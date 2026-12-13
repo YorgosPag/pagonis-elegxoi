@@ -31,7 +31,7 @@ node scripts/anevasma.mjs kolokytha
 - **Αυτόματο ανέβασμα κάθε 10 λεπτά** (Task Scheduler: `Pagonis\Anevasma elegxon`, μόνο όσο είσαι συνδεδεμένος στα Windows, χωρίς παράθυρο). Ανεβάζει **μόνο ό,τι άλλαξε**: δεδομένα με το `anevasma.mjs` (με επαλήθευση), σελίδα με `viewer.mjs` + deploy μόνο του hosting. Περιμένει τα αρχεία να μην έχουν αλλάξει 2 λεπτά, ώστε να μην ανέβει μισή έκδοση.
 - **Κουμπί «Ανέβασμα ελέγχων»** στην επιφάνεια εργασίας: το ίδιο, τώρα (`node scripts/sygxronismos.mjs --tora`).
 
-Το «άλλαξε;» κρίνεται τοπικά (sha256 του τελευταίου επιτυχημένου ανεβάσματος στο `.katastasi/`), χωρίς ανάγνωση της βάσης· έτσι το αυτόματο δεν τρώει το μηνιαίο όριο λήψεων του Spark. Αποτέλεσμα: `.katastasi/istoriko.log` και `_ANEVASMA_KATASTASI.txt` στον φάκελο του έργου. Αν γράφει σφάλμα σύνδεσης: `firebase login --reauth` και μετά το κουμπί.
+Το «άλλαξε;» κρίνεται τοπικά (sha256 του τελευταίου επιτυχημένου ανεβάσματος στο `.katastasi/`), χωρίς ανάγνωση της βάσης· έτσι το αυτόματο δεν τρώει το μηνιαίο όριο λήψεων του Spark. Αποτέλεσμα (και κάθε σφάλμα, ακόμη και πριν από το ανέβασμα): `.katastasi/istoriko.log` και `_ANEVASMA_KATASTASI.txt` στον φάκελο του έργου. Αν γράφει σφάλμα σύνδεσης: `firebase login --reauth` και μετά το κουμπί.
 
 Αν αλλάξει το `ΕΛΕΓΧΟΙ.html`, αλλάζει και το `public/index.html` (για commit). Αφαίρεση: `schtasks /Delete /TN "Pagonis\Anevasma elegxon" /F` και σβήσιμο του εικονιδίου.
 
@@ -47,7 +47,7 @@ node scripts/prosvasi.mjs kolokytha afairese  onoma@gmail.com
 
 ## Νέο έργο
 
-1. Πρόσθεσε το έργο και τον φάκελό του στο `config.json`. Το όνομα είναι ίδιο με το `id` του `ergo.js`.
+1. Πρόσθεσε το έργο και τον φάκελό του στο `config.json`. Το όνομα είναι ίδιο με το `id` του `ergo.js`. Η σελίδα (`public/index.html`) είναι μία για όλα τα έργα και φτιάχνεται από το `ΕΛΕΓΧΟΙ.html` του έργου `"selida"` του `config.json` (σήμερα `kolokytha`)· με πολλά έργα χωρίς `"selida"`, το αυτόματο ανέβασμα ανεβάζει μόνο τα δεδομένα.
 2. `node scripts/anevasma.mjs <έργο>`
 3. `node scripts/prosvasi.mjs <έργο> prosthese <email>` για κάθε άνθρωπο.
 4. Σύνδεσμος: `https://pagonis-elegxoi.web.app/?ergo=<έργο>`
