@@ -11,6 +11,8 @@
 // config.json (αν υπάρχει ένα μόνο έργο, αυτό). Με πολλά έργα χωρίς "selida", η σελίδα δεν ανεβαίνει αυτόματα (μόνο τα δεδομένα).
 // Χαλασμένο config.json: το σφάλμα γράφεται στο αρχείο κατάστασης των έργων του τελευταίου σωστού γύρου (.katastasi/fakeloi.json).
 // Deploy της σελίδας που απέτυχε: μένει σημάδι «εκκρεμεί» στην κατάσταση και ξαναδοκιμάζεται σε κάθε γύρο ώσπου να πετύχει.
+// Δίχτυ ασφαλείας: ΟΠΟΙΟΔΗΠΟΤΕ απρόβλεπτο σφάλμα γράφεται κι αυτό στο αρχείο κατάστασης των έργων — το ανέβασμα δεν
+// σταματά ποτέ σιωπηλά.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -62,7 +64,10 @@ function apotypomata(fakelos, meSelida) {
 
 /** Από ποιο έργο φτιάχνεται η (μία) σελίδα: "selida" του config.json, ή το μόνο έργο. null = κανένα (σελίδα όχι αυτόματα). */
 function ergoSelidas(conf) {
-  const ids = Object.keys(conf.erga || {});
+  if (!conf || typeof conf.erga !== 'object' || conf.erga === null || Array.isArray(conf.erga) || !Object.keys(conf.erga).length) {
+    throw new Error('λείπει ή είναι άδεια η λίστα "erga" (τα έργα και οι φάκελοί τους)');
+  }
+  const ids = Object.keys(conf.erga);
   if (conf.selida != null) {
     if (!ids.includes(conf.selida)) throw new Error(`το "selida": "${conf.selida}" δεν είναι έργο της λίστας erga`);
     return conf.selida;
@@ -90,7 +95,11 @@ function anafora(fakelos, ergo, k) {
     `Αποτύπωμα δεδομένων: ${(k.dedomena || '—').slice(0, 16)}   σελίδας: ${(k.html || '—').slice(0, 16)}`,
     k.sfalma ? `ΣΦΑΛΜΑ ${k.sfalma_ora}: ${k.sfalma}` : 'Σφάλμα: κανένα',
   ];
-  try { writeFileSync(join(fakelos, '_ANEVASMA_KATASTASI.txt'), g.join('\r\n') + '\r\n', 'utf8'); } catch { /* ο φάκελος του έργου ίσως δεν φαίνεται */ }
+  // γράφεται μόνο όταν διαφέρει: έτσι διορθώνεται και ένα παλιό μήνυμα που έμεινε (π.χ. από χαλασμένο .katastasi), χωρίς
+  // να ξαναγράφεται το αρχείο σε κάθε γύρο
+  const p = join(fakelos, '_ANEVASMA_KATASTASI.txt');
+  const keimeno = g.join('\r\n') + '\r\n';
+  try { if (!existsSync(p) || readFileSync(p, 'utf8') !== keimeno) writeFileSync(p, keimeno, 'utf8'); } catch { /* ο φάκελος του έργου ίσως δεν φαίνεται */ }
 }
 
 function grapseSfalma(k, e) {
@@ -113,6 +122,7 @@ function ergo(id, meSelida) {
     const idia = () => a.dedomena === k.dedomena && (!meSelida || (a.html === k.html && !k.ekkremei_selida));
     if (idia()) {
       if (k.sfalma) { delete k.sfalma; delete k.sfalma_ora; allaxe = true; }   // το παλιό σφάλμα λύθηκε
+      else anafora(fakelos, id, k);                                            // το αρχείο κατάστασης να λέει την αλήθεια
       return [];
     }
     allaxe = true;
@@ -175,13 +185,21 @@ function thymisouFakelous(conf) {
   try { writeFileSync(FAKELOI, JSON.stringify(f, null, 1), 'utf8'); } catch { /* χωρίς μνήμη φακέλων */ }
 }
 
-function sfalmaConfig(e) {
-  log(`✗ config.json: ${e.message}`);
+/** Σφάλμα έξω από ένα συγκεκριμένο έργο (config.json ή απρόβλεπτο): log + αρχείο κατάστασης κάθε έργου του τελευταίου σωστού γύρου. */
+function sfalmaGeniko(e, pou) {
+  log(`✗ ${pou}: ${e.message}`);
   let f = {};
-  try { f = JSON.parse(readFileSync(FAKELOI, 'utf8')); } catch { /* πρώτη φορά: μόνο το log */ }
+  try { f = JSON.parse(readFileSync(FAKELOI, 'utf8')); } catch {
+    // χωρίς μνήμη φακέλων (πρώτη φορά ή χαλασμένο .katastasi): όσοι φάκελοι βγαίνουν από το config.json
+    try {
+      for (const id of Object.keys(JSON.parse(readFileSync(join(RIZA, 'config.json'), 'utf8')).erga || {})) {
+        try { f[id] = fakelosErgou(id); } catch { /* */ }
+      }
+    } catch { /* μόνο το log */ }
+  }
   for (const [id, fakelos] of Object.entries(f)) {
     const k = katastasi(id);
-    grapseSfalma(k, new Error(`config.json (${RIZA}): ${e.message} → κανένα έργο δεν ανεβαίνει μέχρι να διορθωθεί`));
+    grapseSfalma(k, new Error(`${pou} (${RIZA}): ${e.message} → κανένα έργο δεν ανεβαίνει μέχρι να διορθωθεί`));
     try { grapseKatastasi(id, k); } catch { /* */ }
     anafora(fakelos, id, k);
   }
@@ -199,13 +217,13 @@ function meKleidaria(fn) {
   try { return fn(); } finally { closeSync(fd); rmSync(kl, { force: true }); }
 }
 
-process.exitCode = meKleidaria(() => {
+function gyros() {
   let conf, selida;
   try {
     conf = JSON.parse(readFileSync(join(RIZA, 'config.json'), 'utf8'));
     selida = ergoSelidas(conf);
   } catch (e) {
-    sfalmaConfig(e);
+    sfalmaGeniko(e, 'config.json');
     return 1;
   }
   thymisouFakelous(conf);
@@ -223,4 +241,12 @@ process.exitCode = meKleidaria(() => {
     }
   }
   return lathos ? 1 : 0;
-});
+}
+
+try {
+  process.exitCode = meKleidaria(gyros);
+} catch (e) {
+  // δίχτυ ασφαλείας: ό,τι δεν προβλέφθηκε πιο πάνω (π.χ. δικαιώματα φακέλου, δίσκος γεμάτος, λάθος στον ίδιο τον κώδικα)
+  try { sfalmaGeniko(e, 'απρόβλεπτο σφάλμα στο αυτόματο ανέβασμα'); } catch { console.error(e); }
+  process.exitCode = 1;
+}
