@@ -210,7 +210,9 @@ function meKleidaria(fn) {
   const kl = join(KAT, 'lock');
   if (existsSync(kl) && Date.now() - statSync(kl).mtimeMs > KLEIDARIA_MS) rmSync(kl, { force: true });
   let fd;
-  try { fd = openSync(kl, 'wx'); } catch {
+  try { fd = openSync(kl, 'wx'); } catch (e) {
+    // «τρέχει ήδη» ΜΟΝΟ όταν η κλειδαριά υπάρχει· κάθε άλλο σφάλμα (δικαιώματα, γεμάτος δίσκος) πάει στο δίχτυ ασφαλείας
+    if (e.code !== 'EEXIST') throw new Error(`δεν φτιάχνεται η κλειδαριά ${kl}: ${e.message}`);
     console.log('Τρέχει ήδη ένα ανέβασμα (αυτόματο ή άλλο κουμπί). Ξαναδοκίμασε σε 1-2 λεπτά.');
     return 2;
   }
