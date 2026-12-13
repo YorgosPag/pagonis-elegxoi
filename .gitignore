@@ -1,0 +1,19 @@
+# Μυστικά
+.env*
+*.pem
+*.key
+*serviceAccount*.json
+*-adminsdk-*.json
+
+# Firebase
+firebase-debug.log
+firebase-debug.*.log
+database-debug.log
+.firebase/
+
+# Δεδομένα έργων: ζουν ΜΟΝΟ στη βάση, ποτέ εδώ
+ergo.js
+katopsi.js
+elegxos_*.js
+
+node_modules/

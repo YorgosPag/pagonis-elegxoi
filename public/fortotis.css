@@ -1,0 +1,7 @@
+#eisodos{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;background:var(--sea);color:#fff;text-align:center}
+#eisodos[hidden],#eisodos button[hidden],#exodos[hidden]{display:none}
+#eisodos h2{margin:0;font-weight:300;font-size:32px}
+#eisodos p{margin:0;max-width:36em;color:#b9cfe0;overflow-wrap:anywhere}
+#eisodos button,#exodos{min-height:44px;padding:8px 20px;border:1px solid var(--sky);border-radius:8px;background:none;color:#fff}
+#syndesi{background:var(--sky)!important;color:var(--sea)!important;font-weight:700}
+#exodos{min-height:32px;margin-top:10px;padding:4px 12px;font-size:13px}
