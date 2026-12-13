@@ -9,6 +9,8 @@
 // ΚΑΘΕ σφάλμα (και πριν από το ανέβασμα, π.χ. χαλασμένο ergo.js ή αρχείο που λείπει) γράφεται ΚΑΙ στο αρχείο κατάστασης.
 // Η σελίδα (public/index.html) είναι ΜΙΑ για όλα τα έργα: φτιάχνεται μόνο από το ΕΛΕΓΧΟΙ.html του έργου "selida" του
 // config.json (αν υπάρχει ένα μόνο έργο, αυτό). Με πολλά έργα χωρίς "selida", η σελίδα δεν ανεβαίνει αυτόματα (μόνο τα δεδομένα).
+// Χαλασμένο config.json: το σφάλμα γράφεται στο αρχείο κατάστασης των έργων του τελευταίου σωστού γύρου (.katastasi/fakeloi.json).
+// Deploy της σελίδας που απέτυχε: μένει σημάδι «εκκρεμεί» στην κατάσταση και ξαναδοκιμάζεται σε κάθε γύρο ώσπου να πετύχει.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -108,7 +110,7 @@ function ergo(id, meSelida) {
   try {
     fakelos = fakelosErgou(id);
     let a = apotypomata(fakelos, meSelida);
-    const idia = () => a.dedomena === k.dedomena && (!meSelida || a.html === k.html);
+    const idia = () => a.dedomena === k.dedomena && (!meSelida || (a.html === k.html && !k.ekkremei_selida));
     if (idia()) {
       if (k.sfalma) { delete k.sfalma; delete k.sfalma_ora; allaxe = true; }   // το παλιό σφάλμα λύθηκε
       return [];
@@ -133,13 +135,16 @@ function ergo(id, meSelida) {
       k.dedomena = a.dedomena;
       ti.push('δεδομένα');
     }
-    if (meSelida && a.html !== k.html) {
+    if (meSelida && (a.html !== k.html || k.ekkremei_selida)) {
       const prin = hashIndex();
       log(`[${id}] ${k.html ? 'η σελίδα (ΕΛΕΓΧΟΙ.html) άλλαξε' : 'πρώτος έλεγχος της σελίδας'}: ${script('viewer.mjs', id)}`);
       const meta = hashIndex();
-      // πρώτη φορά (χωρίς καταγραφή): deploy μόνο αν το viewer.mjs άλλαξε πράγματι το index.html
-      if (k.index ? meta !== k.index : meta !== prin) {
+      // πρώτη φορά (χωρίς καταγραφή): deploy μόνο αν το viewer.mjs άλλαξε πράγματι το index.html·
+      // deploy που είχε αποτύχει (ekkremei_selida): ξανά, ό,τι κι αν δείχνει η σύγκριση
+      if (k.ekkremei_selida || (k.index ? meta !== k.index : meta !== prin)) {
+        k.ekkremei_selida = true;            // μένει γραμμένο αν το deploy αποτύχει (finally)
         firebase(['deploy', '--only', 'hosting', '--non-interactive']);
+        delete k.ekkremei_selida;
         ti.push('σελίδα');
         log(`[${id}] deploy hosting OK· το public/index.html άλλαξε (για commit)`);
       }
@@ -161,6 +166,27 @@ function ergo(id, meSelida) {
   }
 }
 
+const FAKELOI = join(KAT, 'fakeloi.json');
+
+/** Οι φάκελοι των έργων του τελευταίου σωστού γύρου, για να φαίνεται εκεί και ένα σφάλμα του config.json. */
+function thymisouFakelous(conf) {
+  const f = {};
+  for (const id of Object.keys(conf.erga)) { try { f[id] = fakelosErgou(id); } catch { /* γράφεται στον γύρο του έργου */ } }
+  try { writeFileSync(FAKELOI, JSON.stringify(f, null, 1), 'utf8'); } catch { /* χωρίς μνήμη φακέλων */ }
+}
+
+function sfalmaConfig(e) {
+  log(`✗ config.json: ${e.message}`);
+  let f = {};
+  try { f = JSON.parse(readFileSync(FAKELOI, 'utf8')); } catch { /* πρώτη φορά: μόνο το log */ }
+  for (const [id, fakelos] of Object.entries(f)) {
+    const k = katastasi(id);
+    grapseSfalma(k, new Error(`config.json (${RIZA}): ${e.message} → κανένα έργο δεν ανεβαίνει μέχρι να διορθωθεί`));
+    try { grapseKatastasi(id, k); } catch { /* */ }
+    anafora(fakelos, id, k);
+  }
+}
+
 function meKleidaria(fn) {
   mkdirSync(KAT, { recursive: true });
   const kl = join(KAT, 'lock');
@@ -179,9 +205,10 @@ process.exitCode = meKleidaria(() => {
     conf = JSON.parse(readFileSync(join(RIZA, 'config.json'), 'utf8'));
     selida = ergoSelidas(conf);
   } catch (e) {
-    log(`✗ config.json: ${e.message}`);
+    sfalmaConfig(e);
     return 1;
   }
+  thymisouFakelous(conf);
   if (selida === null) log('⚠ Πολλά έργα χωρίς "selida" στο config.json: η σελίδα ΔΕΝ ανεβαίνει αυτόματα, μόνο τα δεδομένα.');
   let lathos = 0;
   for (const id of Object.keys(conf.erga)) {
