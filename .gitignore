@@ -17,3 +17,6 @@ katopsi.js
 elegxos_*.js
 
 node_modules/
+
+# Αυτόματο ανέβασμα: κατάσταση και ιστορικό, μόνο τοπικά
+.katastasi/
