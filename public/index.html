@@ -17,6 +17,50 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 header{background:var(--sea);color:#fff;padding:18px 16px 14px}
 .in{max-width:1400px;margin:0 auto}
 header h1{margin:0;font-weight:300;font-size:clamp(28px,4vw,44px);line-height:1.05}
+/* etaireia: logotypo + stoixeia epikoinwnias (pano aristera) */
+.brand{display:flex;align-items:center;gap:14px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #ffffff24}
+.logo{flex:none;display:block;height:clamp(56px,6vw,76px);width:auto;border-radius:10px;background:#fff}
+.co{margin:0;font-size:13px;line-height:1.45;color:#b9cfe0;font-style:normal}
+.co b{display:block;color:#fff;font-weight:600;font-size:15px;letter-spacing:.02em}
+.co a{color:var(--sky);text-decoration:none}
+.co a:hover,.co a:focus-visible{text-decoration:underline}
+@media(max-width:700px){.brand{gap:10px;align-items:flex-start}.co{font-size:12px}.co b{font-size:13px}}
+/* ekdosi selidas + istoriko (Giorgos 13/12/2026 16:06: «opws oi megaloi»): dedomena ergo.js ekdosi/ekdoseis */
+.ver{margin-left:auto;align-self:center;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;background:#ffffff12;border:1px solid #ffffff38;border-radius:10px;padding:6px 12px;color:#fff;text-align:right;line-height:1.25}
+.ver b{font-weight:600;font-size:14px;letter-spacing:.02em}
+.ver small{font-size:12px;color:#b9cfe0}
+.ver:hover{background:#ffffff24}
+.ver[hidden]{display:none}
+dialog.vd{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0009}
+dialog.vd::backdrop{background:#000a}
+.vdh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:var(--sea);color:#fff}
+.vdh h2{margin:0;font-size:18px;font-weight:600}
+.vdh button{background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:2px 8px;border-radius:8px}
+.vdh button:hover{background:#ffffff24}
+.vdl{list-style:none;margin:0;padding:4px 18px;max-height:min(62vh,560px);overflow:auto}
+.vdl li{padding:10px 0;border-bottom:1px solid var(--line)}
+.vdl li:last-child{border-bottom:0}
+.vdl .vn{font-weight:600}
+.vdl .vt{color:var(--mute);font-size:13px;margin-left:8px}
+.vdl .tg{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px;background:var(--line);color:var(--ink)}
+.vdl .tg.nok{background:var(--pink);color:#fff}
+.vdl li.cur .vn::after{content:' · τρέχουσα';font-weight:400;color:var(--mute);font-size:13px}
+.vdl p{margin:4px 0 0;font-size:14px}
+.vdf{margin:0;padding:10px 18px 14px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line)}
+@media(max-width:700px){.ver{padding:5px 9px}.ver small{display:none}}
+/* omada ergou (Giorgos 13/12/2026 19:01): fotografia, onoma, idiotita, tilefwno, email - dedomena ergo.js omada */
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #ffffff24;list-style:none}
+.team[hidden]{display:none}
+.mb{display:flex;align-items:center;gap:11px;min-width:0}
+.av{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;background:#10304f;border:2px solid #ffffff38}
+.av.no{display:flex;align-items:center;justify-content:center;border:2px dashed #ffffff59;background:transparent;color:#b9cfe0;font-weight:600;font-size:15px;letter-spacing:.04em}
+.mt{min-width:0;font-size:12.5px;line-height:1.35;color:#b9cfe0}
+.mt b{display:block;color:#fff;font-size:14.5px;font-weight:600}
+.mt i{display:block;font-style:normal;color:var(--sky);font-size:12.5px;margin-bottom:1px}
+.mt a{color:#e8f1f8;text-decoration:none;overflow-wrap:anywhere}
+.mt a:hover,.mt a:focus-visible{text-decoration:underline;color:#fff}
+@media(max-width:700px){.team{grid-template-columns:1fr 1fr;gap:10px 12px}.av{width:44px;height:44px}.mt{font-size:12px}.mt b{font-size:13.5px}}
+@media(max-width:420px){.team{grid-template-columns:1fr}}
 #ypo{margin:4px 0 0;font-size:14px;color:#b9cfe0}
 #find{margin:8px 0 0;font-size:18px;color:var(--sky)}
 #find b{color:var(--pink);font-weight:700}
@@ -136,6 +180,13 @@ th{font-weight:600;color:var(--mute)}
 <button id="exodos-othonis" type="button" hidden>Αποσύνδεση</button>
 </section>
 <header><div class="in">
+<div class="brand">
+<img class="logo" src="data:image/webp;base64,UklGRpwWAABXRUJQVlA4IJAWAACQVACdASrdAKAAPikSh0KhoQilGygMAUJZ27hcTDFoN2TM/+u/WTnevW9u3QnmJcw+fj0YeYB+qPpv/lX6c/+34x/sj6gP1y/cD3sfRV6AH+I/1XWNeiP0vv7kektqk3mv+b9sf8//Ez9tPY38L+Z/oH4sf2D/mb+DqQfF/qV9F/t362/1j9uPZp8I/f9+3fkz+wH0C/hv8O/pX5Lf3//tf7n4pOqvS2fO+gL69fP/7x+S/9l/b/13dRfvj/j/cA/hf8b/rv9e/ZP+zf//3cv8B4qflvsA/x3+Yf3f+u/t//gf//9rP79/rP7t+63+V9sv5T/Z/9T/if3e/wf///An+Q/z3/Ff3f/Hf9P/Gf///t+Sn9r/Y+/XQ0yMQpQkCkrbgHaZMt6plwTUfcrei+CrPMPUxDB8jgWIX2aSusjELDgDpTH1pHRS9eFju61mncwBOJYxaoZKpslkJdgLacNFMQZfGbQ6HUOf/VQy4G6+/pX7MS4EwwfZoChmsyUnIIqz+rzcu2MWlmcTa+V5cqFBfcW6Qn+UMsjCF1Baf/RDP/WpCfG9cSqQOg3YqemE6GUhUXMurmE03PtPOPSdfxU9kExHGwMzTJe1cfQefAB5JsEF/q2nAAbswvTm+hs0mQMBI4irRQE1MShk2oA2PyQkVxEo5f0pykta7ynzw1+qM5QOZUrX5I9rD3KUAo3d4gjcudece0aB/F4dDJMkt6yNEyxU+/KxFA8YvHiTmPjCpM59KpB8+BL3/4mVKTVc+VOp1wuNa/AP/Y3PBsg9D/WEWosopcig57Cy/HU7jP9sybLxfnu3SYN9c2YA2/SiNfb0OJC4m3rieiCZlrcyv7nAqbkxELHZqyyqS/rKX1Vf8m/4OGjo3W6wUxXe7gXtfJ+Z9ap6vgGcd7hDoagAAP7/17oDW9PQOR6hGKn4yVUooLMNAPrGdrU4qTHzj8+B4ORRfk9Ki5Lgn/gQeI3IfS4osPFZ7sqeJU8ceufh9n1t63UfktXk2UpxiK8fc2h5E3cKMAF3lOMP3o9mdLY3Nkwiudkqlb+jCbKMqK2vFPIf1nuzRpO0WAeTyqMXjuX/DxX77h7IgY/ZNsAmFLVYYMs/7fcCG7/xZPWIbevAhJ9eH/2hEF5KSNVfBhLbNYcXuhrAP32DGmvVmCO1E+H3WWnoeBQgfeD9zsEKnfg3QBUMW70CaZbWw+OsDVQYx9EbBEKlTCF/58RHn83RW3spv6VztB7ElNYKDknTovbzCam4Al1BrzQY70bGbNVZQcPGuMH2tMx03fnKuwsgQ1RQ0KdibqWgHoq+L8IUQXhvCHWorl/9SsI6LXRBF6sYUF5HpP7KPOnbkMaqiThGQfv15MRuzqfrCQ4gLRDJ1cbzPSfiX79nr91c1l4lYTRzb9jQ2Q7lCVssh0/Z0sC6mkb3pC7gax6yIJY7J4S36Eubuiss8u/lk3YMnVC0q7ojmnY1r4gmGPwsoraEWNCUPh71E8wn4fDE/q5TI0OPQBOgcpi/7hqXBQixpQEl8Ym9UQTZrE0NIpNZ2ZgK1btcRFR+yQVabbatNb07udhtwQkPPvUD3Q6v2WM0Y/Ykvv0GBURdV+Zrm1gPBgA6mChr9NBtsi2Z3ReHPRXnLoqwWcnEEuiaAU5+aIvriLsSmWzcETHwzJFsQFcPgb/yNeGhDa0GYbefG57OPB29wiMguaN+J52BegRv8EJE5AH7wtfWSmAzwX6I5Dl7S+93QhebbE/y6AvEtzkQf9+lHBREJL1s1Ey4Q6VCXVLp93LHmSFp+AU3OkfIoBGf+WjvSaGnSi+lzIj6Lf7WRqLJ4JkFw6omVsfpb4Q89iN6f+cE+xYcpV2lfCmPiDDQYCGRkP2/RCoS34d0Q67G2Tr7n2mUAcCZxkM3JeIYX6ABWGQcgnvq1HijvteiX/JB7AOIALWklUruE5lfYLX8dNDsJ8xLDWVQtGCa25ngyFtPFBmE6zxRdzVSq0JJLENQZzKdiM7cswPQEnkI33uINjyUeIaMrZ+C1GLxBOzxCqz5c4me89H7YKUc+rjBg/5zrD8wXrZHjuOhD0AwwNvUZrbkLU1d+0AAtAk8qzMp2d94gfayGt827IoQEVAWQEA9BgG8cf8yZjO5AE6KdS3oolVSl3HenJZ9yUeL8wtfLM6DQEhdGgyyv8WhIs5KJs3todxo6JEHfhhleHOhWNRTWJrDDOCkWELfaEchTL/ILh9Y12lkJqyCIff2WErvo8o9UXG7MvqR2OmPRLsLrzqZkDW5nj/T4GsHxkDHM1JyBjC47/KuRc7kMfwFjtSc3notlioHdpd7GEiO7VqmSamzVIm9MaNhYfJeW8bknnhbMV2r/+tMqeKtTYwfprLC6liu2qlzVWv9vH/4HTOOiNH6oDi3ihV2tNCrxMWAuOEdIZ+5NqfhIDm2PtJ5GO+HiV63c8Oa4FN8Rs+mif4hEzs8jyBXDImfeid9G3YlD2eevxMCGP50/bPn2IbTtQSh+S215bTTa1nCTeO5GqlFx5pG81DyRLfeWYobIg1VaQs9fwQPfXQPHlBl9TqE7vtln0+OjzMvOwCeQ0xV06V1ON03oVWLgB6y3hGBBaq3vVQEprVJYivOhysLMitIObIMdgyvPXXsT0DyOa9zBk7H8jEmDLrORAlBqoDcyF/PKHOQpB47Q4fEU4ULSggqgFIWMoNuQSzVLD/5VHJzdPEjxSJkqy3ixkVbOjhhzDKYlcyByYsGVKTsLG6gD0ZxaFAhN0ad9cTVgvddF/MDa6bkJRJGBRN8XUGlIV8bIIlBBVUDX3///Z2d3HZzFZU86qwiN4nef+KdK/EdXfwY0ReKvyBqAGSTDxIa2V6QqMITQT1EHSLOy6eI1rZV3ZNokiJIzyKOfJauM8b7z+l8NTxDDrRK2ZAtVakDP/XbK5H9AUXVz0do47FbjG74ZnN0ELgTqXxYhwXEf/2wUE+AbODps7SloGtEEHq9BEA/zgtU9hmyKwZqmLtJ7EWFKChzRGJ929l3Fe1hIMBIDazGX+iXgLguh4BvO+2EfSlSJabLs0p+DQszHWg/q3teRckK4FgBwyDPtQi1ifBE+oHN0U0TB6docxDBvfyPDBp7wMvmScjFgJfJz1ZcVDlOXlsHjASh/aVPJr+Q+90FhKXkw2rzklhqVrCQDWZWt3iSnJeeRDNKarmnwZ36KCM3uW4aOOIAeLum5Qbwff/LRCvssC9TLnXCtHZLKlU6zgF7g4hPKu/mZwE8lIROa+a+PgdwLKEZZNmOvOsYy6meLSwgbycYY4+akPEZTCldnSPjLyX/c/oJND+Q2drwnsf5NX6IIjmGpJcnQPc+wxo1XCmSRgX2geMwFVpCAMVQr4/1kXY4C3mYGnind9ymXHdLa+h5sJco9BquYde7DSBjGIx0q+feYhNZdTrTAoM5k3OcnlA9P0SYRD+u3IEdTJ2kFWhAHEfI0/HBz7OuAfIYFrAarNcJl4oumUDwwni//BLYy1MvmfiPQYkbSHStm6jHODHOPDJFcYgiQURFGk/EKFMNJKAFhS6WTCz0ZHjvDpORuNBYUo57uPK3wBfDbPLv97oSDtQqz3D6vR10HUea6lDNjPUiy5MS+jv69k589iOZv92a3WXHeWorWhWUpCOsNnQi/7T5dKzO9FQxEU8OMq6XNQKv13wjq+tYfGR8wS6QS+p7oRIHnpKB2q2H3pmBIuWT2cg9Oq1zcCzI7fjJ2MLiB0eYlcmjkSW/a5hQ1OMcwYE2FWtRIg2uqbRIRfkLk78wq9ybpdMWC6u0i4a3NgmUqv8TFCtMBQRHhT9+zZKhSxgkiBu1aw4vLqE39VKP0/r8pk0xMXFBeOJ4gZnqYNrS1q/nxlGBgVZphy8RDSbZxwLHPwNK1vxQEEJuaQJMnZnDl1J5VaelQjeIYoKyQSfaZ/x2qxlC9jZiGtwHrvVngdZ49gowrVjEe/pFcNYzfhVqsuszU4e6Vu4346YuoYMdKAXwsNrWOIclIY0o5L1pqGn4if9yDMKrZkiRb8iqUfrF9g17KGRh4XPPnIMY0Up99xt+7HU56EXo/iXrhT3KNn1lQV3ybPViyZYP3+SnO6VjUQ7be7JRq5RIjIOYi42ks0dIpXVIn09vfCr6Db7zTkjh94g8+dYAzlvD8H/s8DvZu0SQbBRVBCSnPMvXr57yRwT61ob/y+8b2Ra+NfyS2W/TyDH6lodLVHWmv/zzyAYfAOyJIOiZ2PzZ0fL/QPhvD5afUOXk+q6XCuxAJTS+ctgXcgWpEVxcm9gZFG5l+yYsDZfcrbiYNgAWzw//hjzREfPzo+1wln3hyIer20KPnOCcLlYGg8ZY8GTNZ58hO0SgUywqRY67kQjibY1joLmBicCeuc61hQ8uqhltYqhPandfnYGItiT1AhB+1m0oazezfogMWpH+mD8dcU04hFpuS6t3eAsnJwl8IgdEJ4QsPSHI2dezp0c6sPbaEjq4EH6oo8SWCvWrk7XAY6Bs0XwB4w8vZMzKTz7EM7IuiL9D4lgU/XJSmI20dtkCzwJ1vYNRg9vOEeb0OB0uJ3imPIScTGKroRMn9nbysNM/3QPIrUNeihvUEiEjxhmCANWtX/Uh65L4BADhcCtdnLJuHU9IZnpSQl3fi4mi76P6GqRINx9QCNktA56D1z3nZxf9VpCkIsQnn1/fRY+5YUYRwJpCSXGII0iDcVCk/p0ABh8QJmdaVUFHwi1KIA6B8lgVVtdKJ446AVHBfFTb+ZPwMjLa9BtWPidKPbup1JtO1RX5BN3XrU60Tg5kVXP3q3r5tLblRRWMcC6TDSSdcGrREkILS848V9A9DBDGjPkZueIHjcjF5g1fsfnRrFiAmpEA7M/af0pow9nGw3X+IFVPdgnmJWhoIWncqKBO53xi1KbR09QhB88WNJhdcQPRQJhwF/VfV4sEY9mAk++4IZS9ntvYnF8XT3dSQe8r9P+5wGdYuSES1DjrCj6FMqUEFjpOX3lGyCU8hEf3xMi+QJ88fD7uCj/nJ5X0d+BD3mKxMZE1clFsCycvtDZc0pkeviKKkYLVOx83b8MtjnLCdl+fnOE94X/2b+Y4yDPmltAphm7xK/I1GloHHQXn5TYOB37TOYPsfwfsSnSvZU0gTf550W2/H6qqn3p/S4IMhWODbdmNv4rsbD9LlDOep9RRBzdK+OE3CPTFyn1YH+ESs/UPb41f9msrSUG9EGMRNBMjkyEJdYi8frlgdm4zPpxROT4FHlM4co4Dw5EF5Hb2vIM2w4EI+Un0NxSp0L4qPSzWFnR7fwoMNwm0Yi97rvpsTlTnaX5R+657GgZ72Puho9C6BH97VJdLq1mTNNyuz+UZgRfnja/rsJSuT5jrmXPmV2+5DFeYwC8Sv2jpMn3JrIR05tlqsDPbuW/jnwUwT6u6xhhHH/ckLJB1wcVEEr6/pGWpjUDgmPWs6EjZwNlcfcOAQGzRbYGY7lzTSWI8EtPSTT++gyLJTLbxZtrnacCWXeLklLo9/ECvThSincUVN+UtOHc2XqYXuILzc19JRnovvKCzvZOcW5+ClOzpT9jEf6NKRROZtqua0EZGzcJTs5ed2ht/i8RsVO6fESwcg+5eKELhZzYyvVFo4NC9KkYf3XEm+A3HglYHxUMVafaFACoC+aVe4T8ffYZmbQgFcCzulTCJayg/4+/bcItbCnJnAQEQoggL1RK18cnTjmEoyRvHrAbEaONLI4PFhcPQt21wqYXB0mc3Ed+ze9Xfi0GjDnJvYKeRpZ4kXAc1fzs+BtqQyO06EiO8r+Tskelkj26n54HbKVod6UupPn0VX7SO9aDCSa2o3c5U//5XL2oUdkLsVnNhTRp5FtCMslfAOBmOxz1T6ql+WsG6fV1jw+hOB/4TV+/gvUcbZNMftm6RUluQrrgHirL/fXTrXAoVmHrYpc8de63u7alDpLRqQh5Rgl7GD22Fg/jsr5DATfoq1iYvBERxY82ox7CAglGA52MKdzetqQGLEpRafQXghsQupGBVFki7EZ7v4S6OFI0N91Xo47TADS27wIz0uf1MgX4O8oqfaaj1PGHdB3Sm7wWAEebexU+CQfu2+GRy2KBDl2ay6HkadmyIWn5NLJTlo6WNhSd8zzmYHC7uGnFgOnU8FKMZyWnxZ0d52qAoh9qksx4KfC6J+6EAAT8xNm9yqBxI3LDJObHgBAmXYg5kuZFT9cTSLaY6dAmFmQMYkcNMHX3hrL7fbo+iHv91/brFD+twVqePCK2A96A54QYfzbDov8K6ACe/B+2vizkhytAt0QUU+liX4+0Tw7sw5IzfoEkIsFD/llLtcnLpKNJuWvcP1FavgBCKvi7Nv+zeCrtaiQzUIYKNeH7Eis9lqt8Lp0OXIFKIrSAfQIpmPuNEsd2u5EYhvwJ53PkBCmeA0ZOIqCBY3+uMHanhlEFLaTVAYKkjt72XKMA+fkcUPThKwPVTQiRR+aa6RyVc3UHg38wLOVOy7+wjGUMDVYMo4R6EWiSZeTjEjjfygmYqDjGKaDiVJWZhr+TY5Ckip1LghkAvxmkFT/EVm1jlsKyuq/nq0oomcHuUd5azZUBolUcsl63WcOJTSzLNvUIKF+UFM31udfU1+Q5JuIsatu+2OLeF+yyI1FQpr+8O0KE3+21e8SF8lX48/TvIUwawNziko5OpKNdwxx8fMhYYWW+Horz30lULUHUMsCX7AQIKOgodX1YMPwiCXRgRFYHMJL/MLla+1EY+htqgs03SBEs86aOT2+4YkPNDsbj86H/aErrdyznGjv8T/LdFjQJd4zYDEfJAyR9XeubWcMiuyz8aEVAMzEPny4JMP45GA1MWMC87Hlf6ccUO9XrJuFGPUeBMB8wh0KgmKmQUVMfQ2qmJdUF8jzxHI1uQdlHiclP6EDofSUoYZJfQ1FAtZbxVSwvapiLCidGmQDePieGeuQ9CyIsp375E3Pd9utpTJaOm5PeGanx3d9k9emtjwC/djpVl8+NrRQSEMve/z8rh1GKcu+1S8C7BBg/nzT3utycvbXi6wopEAzmTGyowPCpOFnZRZ+6pCfTaH/vFPVXxhdfJkv0Lowj2HfEo/DiCoJ8Gj/vyxo3JQBKh2hyJLLAQPQKFgCqjCLG7+VHB8mBPuMnWtN1WTyLHkwibD3VCxeiuqqsTkgVUBfBQal5Zt+bOyZ2I2aLsqU6WKH1H6Rn59j4IEsAT2HKZKTCtJcm5tOgkGXEyEIXoFsbiN/eWZ7ZLlwsyJivtZ5VgoFGF2caJjln0zmRKYeI5/+xPIPKzEUeGV2ZdAOXK7xFHgaPDOxsFHz+lqh/yC0fNgDc+YbXGAwrZ6xVdCueNnNQiZCSkuHc8SnGLJ1ZZDeja3CkzjuCqR472uAscfrSRRlZhbxIoEy0spOK2asM6ce3AwXdi7gLD5Gv7GE8oIVcOxUZoIyBL3qoeYQ4EEB+6T31cs9pYdOQXDlQ+9dceMzk81GYusDbR0vCszPy1h1fbpG4BOs2YbnOYMXfSRkzKNK62u0kLpDQugjWYH5c85k0sw3K1bJbsm50DWUleClLcn3f6tVZk/QnSCYifDco7jgFVXFD0eGZ05reUL/2jg5bUYh6QsSXDSaiwJNEHPSQM3StogxP9OmdYp24+C26eZw00bKG1CI2+MoiS9AytMqcGqUkFf0XxE7rtHARcRMPFZZmrfBhyZtRfPPgmKs27uJesOQAA" width="221" height="160" alt="PAGONIS energo · Ενεργειακή Κατασκευαστική Α.Ε.">
+<address class="co"><b>ΠΑΓΩΝΗΣ ΕΝΕΡΓΕΙΑΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ Α.Ε.</b>6,5 χλμ. Θεσσαλονίκης–Ωραιοκάστρου, ΒΙ.ΠΕ. Ωραιοκάστρου, 570 13 Ωραιόκαστρο Θεσσαλονίκης<br>Τηλ. <a href="tel:+302310686440">2310 686440</a> · <a href="mailto:pagonisenerg@gmail.com">pagonisenerg@gmail.com</a></address>
+<button class="ver" id="ver" type="button" hidden aria-haspopup="dialog"><b id="vern"></b><small id="vert"></small></button>
+</div>
+<ul class="team" id="team" hidden aria-label="Ομάδα έργου"></ul>
+<dialog class="vd" id="vd" aria-labelledby="vdt"><div class="vdh"><h2 id="vdt">Ιστορικό εκδόσεων</h2><button type="button" id="vdx" aria-label="Κλείσιμο">×</button></div><ul class="vdl" id="vdl"></ul><p class="vdf" id="vdf"></p></dialog>
 <h1 id="title">Έλεγχοι έργου</h1>
 <p id="ypo"></p>
 <p id="find">Φόρτωση δεδομένων…</p>
@@ -184,6 +235,44 @@ if (!E || !K || !CH.length) { $('#find').textContent = 'Δεν βρέθηκαν 
 document.title = 'Έλεγχοι · ' + E.titlos;
 $('#title').textContent = 'Έλεγχοι · ' + E.titlos;
 $('#ypo').textContent = E.ypotitlos || '';
+// ekdosi selidas: arithmos + imerominia panw dexia, klik = istoriko ekdosewn (ergo.js: ekdosi, ekdoseis)
+if (E.ekdosi && E.ekdosi.v != null) {
+  const vb = $('#ver'), vd = $('#vd'), ul = $('#vdl'), ev = E.ekdosi;
+  $('#vern').textContent = 'Έκδοση ' + ev.v;
+  $('#vert').textContent = ev.t || '';
+  vb.title = 'Έκδοση ' + ev.v + (ev.t ? ' · ' + ev.t : '') + ' — πάτα για το ιστορικό εκδόσεων';
+  for (const x of (E.ekdoseis && E.ekdoseis.length ? E.ekdoseis : [ev])) {
+    const li = document.createElement('li'), h = document.createElement('div'), n = document.createElement('span'), t = document.createElement('span');
+    if (x.v === ev.v) li.className = 'cur';
+    n.className = 'vn'; n.textContent = 'Έκδοση ' + x.v; t.className = 'vt'; t.textContent = x.t || '';
+    h.append(n, t);
+    for (const g of (x.tags || [])) { const b = document.createElement('span'); b.className = 'tg' + (g === 'ΝΟΚ' ? ' nok' : ''); b.textContent = g; h.append(b); }
+    const p = document.createElement('p'); p.textContent = x.s || '';
+    li.append(h, p); ul.append(li);
+  }
+  $('#vdf').textContent = 'Νέα έκδοση = κάθε δημοσίευση της σελίδας. «ΝΟΚ» = άλλαξαν νούμερα δόμησης· «Σελίδα» = εμφάνιση ή λειτουργίες· «Εμπορικά» = εμπορικά εμβαδά. Τα δεδομένα της σελίδας: αυτόματο φύλλο ' + (E.made || '—') + '.';
+  vb.hidden = false;
+  vb.addEventListener('click', () => { if (vd.showModal) vd.showModal(); else vd.setAttribute('open', ''); });
+  $('#vdx').addEventListener('click', () => vd.close ? vd.close() : vd.removeAttribute('open'));
+  vd.addEventListener('click', e => { if (e.target === vd) vd.close(); });
+}
+// omada ergou: fotografia (h keno plaisio me ta arxika), onoma, idiotita, tilefwno, email (ergo.js: omada)
+if (E.omada && E.omada.length) {
+  const ul = $('#team');
+  for (const m of E.omada) {
+    const li = document.createElement('li'); li.className = 'mb';
+    if (m.foto) { const im = document.createElement('img'); im.className = 'av'; im.src = m.foto; im.alt = m.onoma || ''; im.width = 52; im.height = 52; li.append(im); }
+    else { const d = document.createElement('span'); d.className = 'av no'; d.title = 'Η φωτογραφία έρχεται σύντομα'; d.textContent = (m.onoma || '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase(); li.append(d); }
+    const t = document.createElement('div'); t.className = 'mt';
+    const b = document.createElement('b'); b.textContent = m.onoma || ''; t.append(b);
+    if (m.idiotita) { const i = document.createElement('i'); i.textContent = m.idiotita; t.append(i); }
+    const tel = String(m.tel || '').replace(/\D/g, '');
+    if (tel) { const a = document.createElement('a'); a.href = 'tel:+30' + tel.replace(/^30/, ''); a.textContent = tel.length === 10 ? tel.slice(0, 3) + ' ' + tel.slice(3, 6) + ' ' + tel.slice(6) : tel; t.append(a, document.createElement('br')); }
+    if (m.email) { const a = document.createElement('a'); a.href = 'mailto:' + m.email; a.textContent = m.email; t.append(a); }
+    li.append(t); ul.append(li);
+  }
+  ul.hidden = false;
+}
 // stil kathe elegxou -> CSS
 let css = '';
 for (const c of CH) {
@@ -441,6 +530,7 @@ $('#slist').onclick = e => {
 };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('#vd') && $('#vd').open) return;   // istoriko ekdosewn anoixto: ta plikra tis selidas den trexoun
   const k = e.key.toLowerCase();
   if (/^[0-9]$/.test(k) && E.orofoi.some(o => o.f === +k)) { st.f = +k; save(); overview(); draw(); return; }
   if (k === 'b' || k === 'β') { const ek = C().ekdoxes || []; if (ek.length > 1) { const ks = ek.map(x => x.k); pickV(ks[(ks.indexOf(vk(C())) + 1) % ks.length]); } return; }
