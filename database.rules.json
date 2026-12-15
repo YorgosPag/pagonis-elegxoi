@@ -6,6 +6,11 @@
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true"
       }
+    },
+    "meletes": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true"
+      }
     }
   }
 }

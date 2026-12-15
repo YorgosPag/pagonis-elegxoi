@@ -3,6 +3,8 @@
 //                                          όταν τα αρχεία δεν έχουν αλλάξει τα τελευταία 2' (να μην ανέβει μισή έκδοση)
 //   node scripts/sygxronismos.mjs --tora   το κουμπί «Ανέβασμα ελέγχων»: τώρα (περιμένει έως 1' να ησυχάσουν τα αρχεία)
 // Δεδομένα: με το anevasma.mjs (ανέβασμα + ανάγνωση πίσω + σύγκριση). Σελίδα: viewer.mjs + deploy ΜΟΝΟ του hosting.
+// Μελέτες ακινήτων (αν το έργο έχει "meletes" στο config.json): *.json με το meletes.mjs (ίδια λογική: ανέβασμα +
+// ανάγνωση πίσω + σύγκριση) και meleti.html με το meleti.mjs + deploy του hosting (σελίδα «Κάτοψη μελέτης»).
 // Το «άλλαξε;» κρίνεται τοπικά, με αποτυπώματα sha256 του τελευταίου επιτυχημένου ανεβάσματος (.katastasi/), χωρίς να
 // διαβάζεται η βάση: αλλιώς κάθε 10' θα κατέβαιναν ~3 MB και θα πλησιάζαμε το μηνιαίο όριο του Spark.
 // Αποτέλεσμα: .katastasi/istoriko.log και, για να το βλέπει και το Claude, _ANEVASMA_KATASTASI.txt στον φάκελο του έργου.
@@ -17,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RIZA, fakelosErgou, firebase } from './koina.mjs';
+import { RIZA, fakelosErgou, fakelosMeleton, firebase, listaMeleton } from './koina.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 120_000;        // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 2'
@@ -50,15 +52,32 @@ function arxeiaDedomenon(fakelos) {
   return ['ergo.js', ...arxeia];
 }
 
-/** meSelida: μόνο για το έργο-πηγή της σελίδας μετρά και το ΕΛΕΓΧΟΙ.html (αλλιώς html = null). */
-function apotypomata(fakelos, meSelida) {
+/** meSelida: μόνο για το έργο-πηγή της σελίδας μετρά και το ΕΛΕΓΧΟΙ.html (αλλιώς html = null).
+ *  fMeleton: ο φάκελος μελετών ακινήτων του έργου ή null· μετρά τα *.json (meletes) και, για το έργο-πηγή της σελίδας,
+ *  το meleti.html (meleti_html). Χωρίς φάκελο μελετών και τα δύο null. */
+function apotypomata(fakelos, meSelida, fMeleton) {
   const ded = arxeiaDedomenon(fakelos);
-  const ola = meSelida ? [...ded, 'ΕΛΕΓΧΟΙ.html'] : ded;
-  for (const a of ola) if (!existsSync(join(fakelos, a))) throw new Error(`λείπει το αρχείο ${a} στον φάκελο του έργου`);
+  const ola = (meSelida ? [...ded, 'ΕΛΕΓΧΟΙ.html'] : ded).map(a => join(fakelos, a));
+  for (const p of ola) if (!existsSync(p)) throw new Error(`λείπει το αρχείο ${p.slice(fakelos.length + 1)} στον φάκελο του έργου`);
+  let meletes = null, meleti_html = null;
+  if (fMeleton) {
+    if (!existsSync(fMeleton)) throw new Error(`δεν βρέθηκε ο φάκελος μελετών ${fMeleton}`);
+    const mel = listaMeleton(fMeleton).map(m => m.arxeio);
+    meletes = sha(mel.map(a => `${a}:${sha(readFileSync(join(fMeleton, a)))}`).join('\n'));
+    ola.push(...mel.map(a => join(fMeleton, a)));
+    if (meSelida) {
+      const p = join(fMeleton, 'meleti.html');
+      if (!existsSync(p)) throw new Error('λείπει το meleti.html στον φάκελο μελετών');
+      meleti_html = sha(readFileSync(p));
+      ola.push(p);
+    }
+  }
   return {
     dedomena: sha(ded.map(a => `${a}:${sha(readFileSync(join(fakelos, a)))}`).join('\n')),
     html: meSelida ? sha(readFileSync(join(fakelos, 'ΕΛΕΓΧΟΙ.html'))) : null,
-    neotero: Math.max(...ola.map(a => statSync(join(fakelos, a)).mtimeMs)),
+    meletes,
+    meleti_html,
+    neotero: Math.max(...ola.map(p => statSync(p).mtimeMs)),
   };
 }
 
@@ -83,16 +102,21 @@ function script(onoma, ergo) {
   return exodos;
 }
 
-const hashIndex = () => {
+/** Αποτύπωμα των σελίδων που φτιάχνονται (index.html και, αν υπάρχει, meleti.html). Χωρίς meleti.html είναι ακριβώς
+ *  το παλιό αποτύπωμα του index.html, ώστε η καταγραφή .katastasi να μένει έγκυρη. */
+const hashSelidon = () => {
   const p = join(RIZA, 'public', 'index.html');
-  return existsSync(p) ? sha(readFileSync(p)) : '';
+  const m = join(RIZA, 'public', 'meleti.html');
+  const h = existsSync(p) ? sha(readFileSync(p)) : '';
+  return existsSync(m) ? sha(`${h}\n${sha(readFileSync(m))}`) : h;
 };
 
 function anafora(fakelos, ergo, k) {
   const g = [
     `Αυτόματο ανέβασμα ελέγχων στο https://pagonis-elegxoi.web.app/?ergo=${ergo}  (C:\\pagonis-elegxoi\\scripts\\sygxronismos.mjs)`,
     `Τελευταίο επιτυχημένο ανέβασμα: ${k.teleytaio_ok || '—'}${k.ti ? `  (${k.ti})` : ''}`,
-    `Αποτύπωμα δεδομένων: ${(k.dedomena || '—').slice(0, 16)}   σελίδας: ${(k.html || '—').slice(0, 16)}`,
+    `Αποτύπωμα δεδομένων: ${(k.dedomena || '—').slice(0, 16)}   σελίδας: ${(k.html || '—').slice(0, 16)}`
+      + (k.meletes || k.meleti_html ? `   μελετών: ${(k.meletes || '—').slice(0, 16)}   σελίδας μελέτης: ${(k.meleti_html || '—').slice(0, 16)}` : ''),
     k.sfalma ? `ΣΦΑΛΜΑ ${k.sfalma_ora}: ${k.sfalma}` : 'Σφάλμα: κανένα',
   ];
   // γράφεται μόνο όταν διαφέρει: έτσι διορθώνεται και ένα παλιό μήνυμα που έμεινε (π.χ. από χαλασμένο .katastasi), χωρίς
@@ -118,8 +142,10 @@ function ergo(id, meSelida) {
   let allaxe = false;    // γράφουμε κατάσταση μόνο όταν κάτι έγινε ή άλλαξε, όχι σε κάθε άδειο γύρο
   try {
     fakelos = fakelosErgou(id);
-    let a = apotypomata(fakelos, meSelida);
-    const idia = () => a.dedomena === k.dedomena && (!meSelida || (a.html === k.html && !k.ekkremei_selida));
+    const fMeleton = fakelosMeleton(id);
+    let a = apotypomata(fakelos, meSelida, fMeleton);
+    const selidaIdia = () => a.html === k.html && a.meleti_html === (k.meleti_html ?? null) && !k.ekkremei_selida;
+    const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && (!meSelida || selidaIdia());
     if (idia()) {
       if (k.sfalma) { delete k.sfalma; delete k.sfalma_ora; allaxe = true; }   // το παλιό σφάλμα λύθηκε
       else anafora(fakelos, id, k);                                            // το αρχείο κατάστασης να λέει την αλήθεια
@@ -133,22 +159,34 @@ function ergo(id, meSelida) {
       if (Date.now() >= telos) { allaxe = false; return null; }
       if (TORA) console.log('Τα αρχεία μόλις άλλαξαν, περιμένω να ολοκληρωθεί η αλλαγή…');
       ypnos(5_000);
-      a = apotypomata(fakelos, meSelida);
+      a = apotypomata(fakelos, meSelida, fMeleton);
     }
 
     const ti = [];
     if (a.dedomena !== k.dedomena) {
       log(`[${id}] ανέβασμα δεδομένων…`);
       log(script('anevasma.mjs', id));
-      const meta = apotypomata(fakelos, meSelida);
+      const meta = apotypomata(fakelos, meSelida, fMeleton);
       if (meta.dedomena !== a.dedomena) throw new Error('τα αρχεία άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
       k.dedomena = a.dedomena;
       ti.push('δεδομένα');
     }
-    if (meSelida && (a.html !== k.html || k.ekkremei_selida)) {
-      const prin = hashIndex();
-      log(`[${id}] ${k.html ? 'η σελίδα (ΕΛΕΓΧΟΙ.html) άλλαξε' : 'πρώτος έλεγχος της σελίδας'}: ${script('viewer.mjs', id)}`);
-      const meta = hashIndex();
+    if (a.meletes !== (k.meletes ?? null)) {
+      if (a.meletes) {   // χωρίς φάκελο μελετών (βγήκε από το config.json) δεν σβήνεται τίποτα από τη βάση
+        log(`[${id}] ανέβασμα μελετών ακινήτων…`);
+        log(script('meletes.mjs', id));
+        const meta = apotypomata(fakelos, meSelida, fMeleton);
+        if (meta.meletes !== a.meletes) throw new Error('οι μελέτες άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
+        ti.push('μελέτες');
+      }
+      k.meletes = a.meletes;
+    }
+    if (meSelida && !selidaIdia()) {
+      const prin = hashSelidon();
+      const ti_ekane = [script('viewer.mjs', id)];
+      if (a.meleti_html) ti_ekane.push(script('meleti.mjs', id));
+      log(`[${id}] ${k.html ? 'η σελίδα (ΕΛΕΓΧΟΙ.html ή meleti.html) άλλαξε' : 'πρώτος έλεγχος της σελίδας'}: ${ti_ekane.join(' · ')}`);
+      const meta = hashSelidon();
       // πρώτη φορά (χωρίς καταγραφή): deploy μόνο αν το viewer.mjs άλλαξε πράγματι το index.html·
       // deploy που είχε αποτύχει (ekkremei_selida): ξανά, ό,τι κι αν δείχνει η σύγκριση
       if (k.ekkremei_selida || (k.index ? meta !== k.index : meta !== prin)) {
@@ -156,9 +194,10 @@ function ergo(id, meSelida) {
         firebase(['deploy', '--only', 'hosting', '--non-interactive']);
         delete k.ekkremei_selida;
         ti.push('σελίδα');
-        log(`[${id}] deploy hosting OK· το public/index.html άλλαξε (για commit)`);
+        log(`[${id}] deploy hosting OK· άλλαξε το public/index.html ή το public/meleti.html (για commit)`);
       }
       k.html = a.html;
+      k.meleti_html = a.meleti_html;
       k.index = meta;
     }
     if (ti.length) { k.teleytaio_ok = ora(); k.ti = ti.join(' + '); }

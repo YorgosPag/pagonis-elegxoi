@@ -1,20 +1,42 @@
 // Κοινά των scripts: ρυθμίσεις, κλήση του Firebase CLI, κλειδί email.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ERGO_ID } from '../public/arxeia.js';
+import { ERGO_ID, kleidiMeletis } from '../public/arxeia.js';
 
 export const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROJECT = 'pagonis-elegxoi';
 
-export function fakelosErgou(ergo) {
+function rythmiseisErgou(ergo) {
   if (!ERGO_ID.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. kolokytha');
   const { erga } = JSON.parse(readFileSync(join(RIZA, 'config.json'), 'utf8'));
   const e = Object.hasOwn(erga, ergo) ? erga[ergo] : null;
   if (!e) throw new Error(`Το έργο «${ergo}» δεν υπάρχει στο config.json`);
-  return e.fakelos;
+  return e;
+}
+
+export const fakelosErgou = ergo => rythmiseisErgou(ergo).fakelos;
+
+/** Ο φάκελος με τις μελέτες ακινήτων του έργου ("meletes" στο config.json), ή null αν το έργο δεν έχει. */
+export function fakelosMeleton(ergo) {
+  const f = rythmiseisErgou(ergo).meletes;
+  if (f == null) return null;
+  if (typeof f !== 'string' || !f) throw new Error(`Το "meletes" του έργου «${ergo}» στο config.json δεν είναι φάκελος`);
+  return f;
+}
+
+/** Οι μελέτες του φακέλου: κάθε <κωδικός ακινήτου>.json, με το κλειδί του στη βάση. Δύο αρχεία στο ίδιο κλειδί = σφάλμα. */
+export function listaMeleton(fakelos) {
+  const kleidia = new Map();
+  return readdirSync(fakelos).filter(a => /\.json$/i.test(a)).sort().map(arxeio => {
+    const kodikos = arxeio.slice(0, -'.json'.length);
+    const kleidi = kleidiMeletis(kodikos);
+    if (kleidia.has(kleidi)) throw new Error(`τα ${kleidia.get(kleidi)} και ${arxeio} πέφτουν στο ίδιο κλειδί «${kleidi}» της βάσης`);
+    kleidia.set(kleidi, arxeio);
+    return { arxeio, kodikos, kleidi };
+  });
 }
 
 /** Τρέχει το Firebase CLI, πάντα με ρητό --project, με τον λογαριασμό του Γιώργου. */

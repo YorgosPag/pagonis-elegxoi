@@ -35,6 +35,16 @@ node scripts/anevasma.mjs kolokytha
 
 Αν αλλάξει το `ΕΛΕΓΧΟΙ.html`, αλλάζει και το `public/index.html` (για commit). Αφαίρεση: `schtasks /Delete /TN "Pagonis\Anevasma elegxon" /F` και σβήσιμο του εικονιδίου.
 
+## Κάτοψη μελέτης ακινήτου
+
+Δεύτερη σελίδα, με την ίδια σύνδεση Google και τον ίδιο έλεγχο πρόσβασης ανά έργο:
+
+- Σύνδεσμος: `https://pagonis-elegxoi.web.app/meleti.html?ergo=kolokytha&akinito=<κωδικός ακινήτου>`
+- Η σελίδα (`public/meleti.html`) είναι μία για όλα τα ακίνητα και δεν έχει δεδομένα. Φτιάχνεται από το `meleti.html` του φακέλου μελετών (`"meletes"` στο `config.json`) με `node scripts/meleti.mjs kolokytha`, που προσθέτει μόνο την οθόνη σύνδεσης και το `meleti-fortotis.js`. Μην αλλάζεις το `public/meleti.html` με το χέρι.
+- Δεδομένα: κάθε `<κωδικός>.json` του φακέλου μελετών γίνεται `/meletes/<έργο>/<κλειδί>` (κλειδί = κωδικός με «.» → «_»), ως **ένα κείμενο** μαζί με sha256. Η σελίδα ελέγχει το sha256 πριν δείξει τη μελέτη.
+- Ανέβασμα με το χέρι: `node scripts/meletes.mjs kolokytha` (ανέβασμα + ανάγνωση πίσω + σύγκριση). Με `--elegxos` μόνο έλεγχος.
+- Το αυτόματο ανέβασμα βλέπει και τον φάκελο μελετών: `*.json` → βάση, `meleti.html` → σελίδα + deploy του hosting. Έργο χωρίς `"meletes"` στο `config.json` δεν έχει μελέτες· αν αφαιρεθεί το `"meletes"`, δεν σβήνεται τίποτα από τη βάση.
+
 ## Χρήστες
 
 ```

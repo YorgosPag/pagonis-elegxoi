@@ -13,3 +13,13 @@ export function antistoixia(arxeio) {
 }
 
 export const diavase = (dedomena, kleidi) => kleidi.reduce((d, k) => d?.[k], dedomena);
+
+// Μελέτες ακινήτων: <κωδικός>.json -> /meletes/<έργο>/<κλειδί>. Τη χρησιμοποιούν και η σελίδα (meleti-fortotis.js)
+// και το ανέβασμα (scripts/meletes.mjs).
+export const KODIKOS_AKINITOU = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,59}$/u;
+
+/** Κωδικός ακινήτου -> κλειδί στη βάση: κάθε «.» γίνεται «_», γιατί η Realtime Database δεν δέχεται τελεία σε κλειδί. */
+export function kleidiMeletis(kodikos) {
+  if (!KODIKOS_AKINITOU.test(kodikos || '')) throw new Error(`μη έγκυρος κωδικός ακινήτου: ${kodikos}`);
+  return kodikos.replaceAll('.', '_');
+}
