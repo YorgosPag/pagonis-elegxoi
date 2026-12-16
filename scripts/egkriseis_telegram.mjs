@@ -7,6 +7,7 @@
 //   (όπως το eidopoiisi_ekdosis.ps1)· ΠΟΤΕ σε αρχείο του έργου ή σε συνομιλία.
 // Κανόνες: δέχεται ΜΟΝΟ το chat id του Γιώργου. «Εγκρίνω» → merge μόνο με πράσινους ελέγχους και μόνο της έκδοσης (sha)
 // που είδε στο μήνυμα· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
+// Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,6 +15,8 @@ import { pathToFileURL } from 'node:url';
 import {
   ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, keimenoElegxon, ora, pliktrologio, synopsiElegxon, telegram,
 } from './egkriseis_koina.mjs';
+import { RIZA } from './koina.mjs';
+import { KATHE_MS, mnimiArxeio, sygxronise } from './sygxronismos_fakelou.mjs';
 
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
@@ -161,9 +164,21 @@ async function trexe() {
   let offset = 0; try { offset = JSON.parse(readFileSync(fOffset, 'utf8')).offset || 0; } catch { /* πρώτη φορά */ }
   const mia = process.argv.includes('--mia');
   d.log(`Εγκρίσεις Telegram: σε αναμονή κουμπιών (${mia ? 'ένας γύρος' : 'συνεχώς'})`);
+  const fakelos = {
+    riza: RIZA, mnimi: mnimiArxeio(join(FAKELOS, 'egkriseis_sygxronismos.json')), log: d.log,
+    steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }),
+  };
+  let teleytaioSygx = 0;
   try {
     do {
-      try { ({ offset } = await gyros(d, offset, mia ? 0 : 50)); } catch (e) {
+      try {
+        let apotelesmata;
+        ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : 50));
+        if (apotelesmata.includes('egkrithike') || Date.now() - teleytaioSygx >= KATHE_MS) {
+          teleytaioSygx = Date.now();
+          await sygxronise(fakelos).catch(e => d.log(`✗ συγχρονισμός φακέλου: ${e.message}`));
+        }
+      } catch (e) {
         d.log(`✗ ${e.message}`);
         if (mia) throw e;
         await new Promise(r => setTimeout(r, 30_000));   // χωρίς δίκτυο: ξαναδοκιμάζει σε 30''
