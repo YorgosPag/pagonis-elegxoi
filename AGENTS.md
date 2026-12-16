@@ -11,6 +11,7 @@
 3. **PR** με το πρότυπο: `Closes #n`, «Τι άλλαξε» (φτάνει ως περίληψη στο Telegram), δοκιμές, λίστα ελέγχου.
 4. **Έλεγχοι** (`.github/workflows/elegxoi-pr.yml`): gitleaks, κανένα αρχείο μοντέλου στο `public/`, `node --check`, τεστ.
 5. **Έγκριση** μόνο από τον Γιώργο: κουμπί στο προσωπικό του Telegram (ή merge από το GitHub Mobile). Ο βοηθός **δεν** κάνει merge.
+   Το ίδιο bot εξυπηρετεί **και** το `YorgosPag/pagonis-bim` (BLD-03): ο κωδικός του repository ταξιδεύει μέσα στο κουμπί (`APOTHETIRIA` στο `scripts/egkriseis_koina.mjs`· κουμπί χωρίς κωδικό = pagonis-elegxoi). Νέο repository = νέα γραμμή εκεί, με PR — κουμπί με άγνωστο κωδικό απορρίπτεται.
 6. **Merge** μόνο με πράσινους ελέγχους, από το `scripts/egkriseis_telegram.mjs` (ίχνος: σχόλιο «Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, <ημερομηνία ώρα>» + ετικέτα `egkrithike`).
 
 7. **Συγχρονισμός φακέλου:** μετά από κάθε έγκριση και κάθε 15', το `scripts/sygxronismos_fakelou.mjs` φέρνει τον `C:\pagonis-elegxoi` στο `origin/main` **μόνο με fast-forward**. Δεν ενημερώνει (και στέλνει **μία** ειδοποίηση στο Telegram) αν ο φάκελος δεν είναι στο `main`, έχει αλλαγές σε αρχεία του git, έχει τοπικό commit ή τρέχει ανέβασμα (`.katastasi/lock`). Τα αρχεία εκτός git δεν μετρούν. Άρα **ποτέ** αδέσμευτη δουλειά στον `C:\pagonis-elegxoi`: μόνο σε worktree.

@@ -13,7 +13,8 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, write
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, keimenoElegxon, ora, pliktrologio, synopsiElegxon, telegram,
+  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, keimenoElegxon, onomaPR, ora, pliktrologio, synopsiElegxon,
+  telegram,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
@@ -40,7 +41,18 @@ export function ghCli(repo = REPO) {
   };
 }
 
-/** Μία ενημέρωση του Telegram. d = { chatId, tg, gh, apofasismena: Set, log }. Επιστρέφει τι έγινε (για log και δοκιμές). */
+/** Ένας πελάτης gh ανά repository, μόνο για όσα ξέρει το APOTHETIRIA. */
+export function pelatesGh(ftiaxe = ghCli) {
+  const pelates = new Map();
+  return repo => {
+    if (!Object.values(APOTHETIRIA).includes(repo)) throw new Error(`άγνωστο repository: ${repo}`);
+    if (!pelates.has(repo)) pelates.set(repo, ftiaxe(repo));
+    return pelates.get(repo);
+  };
+}
+
+/** Μία ενημέρωση του Telegram. d = { chatId, tg, gh: repo => πελάτης gh, apofasismena: Set, log }.
+ *  Το repository το λέει ο κωδικός του κουμπιού (APOTHETIRIA)· άγνωστος κωδικός = «Άγνωστο κουμπί», χωρίς κλήση. Επιστρέφει τι έγινε (για log και δοκιμές). */
 export async function xeirisou(u, d) {
   if (u.message) {
     if (String(u.message.chat?.id) === d.chatId && /^\/start\b/.test(u.message.text || '')) {
@@ -61,20 +73,21 @@ export async function xeirisou(u, d) {
   }
   const k = diavaseKoumpi(cq.data);
   if (!k) { await apanta('Άγνωστο κουμπί.'); return 'akyro'; }
-  await apanta(k.praxi === 'e' ? `⏳ Εγκρίνω το PR #${k.n}: ελέγχω…` : `⏳ Απορρίπτω το PR #${k.n}…`);
+  await apanta(k.praxi === 'e' ? `⏳ Εγκρίνω το PR ${onomaPR(k)}: ελέγχω…` : `⏳ Απορρίπτω το PR ${onomaPR(k)}…`);
   const steile = text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true });
   const xoris_koumpia = () => d.tg('editMessageReplyMarkup', {
     chat_id: d.chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] },
   }).catch(() => { /* το μήνυμα ίσως είναι παλιό· δεν πειράζει */ });
 
-  const kleidi = `${k.n}:${k.sha}`;
-  const pr = d.gh.pr(k.n);
+  const kleidi = `${k.repo}:${k.n}:${k.sha}`;
+  const gh = d.gh(k.repo);
+  const pr = gh.pr(k.n);
   const idi = pr.state === 'MERGED' ? 'έχει ήδη συγχωνευθεί'
     : pr.state !== 'OPEN' ? 'είναι κλειστό'
       : pr.etiketes.includes(ETIKETES.egkrithike) || d.apofasismena.has(kleidi) ? 'έχει ήδη εγκριθεί'
         : pr.etiketes.includes(ETIKETES.aporrifthike) ? 'έχει ήδη απορριφθεί' : null;
   if (idi) {
-    await steile(`ℹ️ Το PR #${k.n} ${idi}.`);
+    await steile(`ℹ️ Το PR ${onomaPR(k)} ${idi}.`);
     await xoris_koumpia();
     return 'idi';
   }
@@ -83,40 +96,40 @@ export async function xeirisou(u, d) {
     await xoris_koumpia();
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
-      chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(k.n, pr.sha),
-      text: `🔔 Το PR #${k.n} άλλαξε μετά το μήνυμα· δεν έγινε τίποτα. Νέα έκδοση: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`,
+      chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(k.n, pr.sha, k.kod),
+      text: `🔔 Το PR ${onomaPR(k)} άλλαξε μετά το μήνυμα· δεν έγινε τίποτα. Νέα έκδοση: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`,
     });
     return 'nea-ekdosi';
   }
   if (k.praxi === 'a') {
-    d.gh.sxolio(k.n, `Απορρίφθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
-    d.gh.etiketa(k.n, ETIKETES.aporrifthike, ETIKETES.anamoni);
+    gh.sxolio(k.n, `Απορρίφθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
+    gh.etiketa(k.n, ETIKETES.aporrifthike, ETIKETES.anamoni);
     d.apofasismena.add(kleidi);
     await xoris_koumpia();
-    await steile(`❌ Απορρίφθηκε το PR #${k.n}: ${pr.titlos}\n${pr.url}`);
-    d.log(`[PR #${k.n}] απορρίφθηκε`);
+    await steile(`❌ Απορρίφθηκε το PR ${onomaPR(k)}: ${pr.titlos}\n${pr.url}`);
+    d.log(`[PR ${onomaPR(k)}] απορρίφθηκε`);
     return 'aporrifthike';
   }
   const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
   if (s.katastasi !== 'prasino') {
     const giati = s.katastasi === 'kokkino' ? 'Οι έλεγχοι δεν πέρασαν' : s.katastasi === 'trexei' ? 'Οι έλεγχοι τρέχουν ακόμη· πάτα ξανά σε λίγο' : 'Δεν βρέθηκαν έλεγχοι';
-    await steile(`⚠️ PR #${k.n}: ${giati} (${keimenoElegxon(s)}). Δεν έγινε merge.\n${pr.url}`);
-    d.log(`[PR #${k.n}] έγκριση χωρίς merge: ${keimenoElegxon(s)}`);
+    await steile(`⚠️ PR ${onomaPR(k)}: ${giati} (${keimenoElegxon(s)}). Δεν έγινε merge.\n${pr.url}`);
+    d.log(`[PR ${onomaPR(k)}] έγκριση χωρίς merge: ${keimenoElegxon(s)}`);
     return s.katastasi === 'kokkino' ? 'kokkinoi' : 'xoris-elegxous';
   }
   try {
-    d.gh.merge(k.n, k.sha);
+    gh.merge(k.n, k.sha);
   } catch (e) {
-    await steile(`✗ PR #${k.n}: το merge απέτυχε — ${e.message.slice(0, 300)}\n${pr.url}`);
-    d.log(`✗ [PR #${k.n}] merge: ${e.message}`);
+    await steile(`✗ PR ${onomaPR(k)}: το merge απέτυχε — ${e.message.slice(0, 300)}\n${pr.url}`);
+    d.log(`✗ [PR ${onomaPR(k)}] merge: ${e.message}`);
     return 'sfalma';
   }
   d.apofasismena.add(kleidi);
-  d.gh.sxolio(k.n, `Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
-  d.gh.etiketa(k.n, ETIKETES.egkrithike, ETIKETES.anamoni);
+  gh.sxolio(k.n, `Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
+  gh.etiketa(k.n, ETIKETES.egkrithike, ETIKETES.anamoni);
   await xoris_koumpia();
-  await steile(`✅ Εγκρίθηκε και συγχωνεύτηκε το PR #${k.n}: ${pr.titlos}\n${pr.url}`);
-  d.log(`[PR #${k.n}] εγκρίθηκε, merge ${k.sha.slice(0, 7)}`);
+  await steile(`✅ Εγκρίθηκε και συγχωνεύτηκε το PR ${onomaPR(k)}: ${pr.titlos}\n${pr.url}`);
+  d.log(`[PR ${onomaPR(k)}] εγκρίθηκε, merge ${k.sha.slice(0, 7)}`);
   return 'egkrithike';
 }
 
@@ -156,7 +169,7 @@ async function trexe() {
   writeFileSync(kl, String(process.pid));
   const fOffset = join(FAKELOS, 'egkriseis_offset.json');
   const d = {
-    chatId: String(rythmiseis.chat_id), tg: telegram(diavaseKleidi()), gh: ghCli(rythmiseis.repo || REPO), apofasismena: new Set(),
+    chatId: String(rythmiseis.chat_id), tg: telegram(diavaseKleidi()), gh: pelatesGh(), apofasismena: new Set(),
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
