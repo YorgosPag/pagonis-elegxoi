@@ -2,10 +2,18 @@
 # Γιώργου από ΧΩΡΙΣΤΟ bot (όχι το @Pagonis_Elegxoi_bot), με το αποτέλεσμα των ελέγχων και κουμπιά Εγκρίνω / Απορρίπτω.
 # Τα κουμπιά τα διαβάζει το scripts/egkriseis_telegram.mjs στον υπολογιστή του γραφείου (χωρίς server, χωρίς Blaze).
 # Χωρίς τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID: παραλείπεται με σημείωση, δεν αποτυγχάνει.
+#
+# ΑΣΦΑΛΕΙΑ (GitHub Security Lab, «Preventing pwn requests»): εδώ υπάρχει το κλειδί του bot, άρα ΚΑΝΕΝΑΣ κώδικας του PR
+# δεν τρέχει σε αυτή την εργασία.
+#   - pull_request_target: ο ορισμός του workflow έρχεται από το main, όχι από το PR (ένα PR δεν μπορεί να τον αλλάξει).
+#   - checkout ΧΩΡΙΣ ref: φέρνει το main· το scripts/telegram_pr_minima.mjs που τρέχει είναι του main.
+#   - από το PR περνούν μόνο ΔΕΔΟΜΕΝΑ (τίτλος, κείμενο, sha) μέσω env, ποτέ μέσα σε εντολή του shell.
+#   ⚠️ ΠΟΤΕ checkout του head του PR (ref: …head…) σε αυτό το αρχείο· το ελέγχει τεστ.
+# Συνέπεια: το workflow ισχύει από το merge του στο main και μετά (το PR που το φέρνει δεν το τρέχει).
 name: Ειδοποίηση έγκρισης (Telegram)
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, reopened, ready_for_review]
 
 permissions:
@@ -23,6 +31,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -13,6 +13,8 @@
 5. **Έγκριση** μόνο από τον Γιώργο: κουμπί στο προσωπικό του Telegram (ή merge από το GitHub Mobile). Ο βοηθός **δεν** κάνει merge.
 6. **Merge** μόνο με πράσινους ελέγχους, από το `scripts/egkriseis_telegram.mjs` (ίχνος: σχόλιο «Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, <ημερομηνία ώρα>» + ετικέτα `egkrithike`).
 
+Το `egkriseis_telegram.mjs` ξεκινά μόνο του με τα Windows (`EGKATASTASI_EGKRISEON.cmd`, μία φορά: Task Scheduler «Pagonis\Egkriseis Telegram»). Το workflow του Telegram τρέχει **μόνο κώδικα του main** (`pull_request_target`, χωρίς checkout του PR), επειδή κρατά το κλειδί του bot.
+
 Ετικέτες: `apo-claude`, `selida`, `asfaleia`, `anamoni-egkrisis`, `egkrithike`, `aporrifthike`.
 
 ## Commit και push

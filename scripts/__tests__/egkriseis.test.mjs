@@ -214,6 +214,17 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
     for (const kako of ['', 'x:1:' + SHA, 'e:1:' + SHA.slice(1), 'e:-1:' + SHA, `e:1:${SHA}\n`]) assert.equal(diavaseKoumpi(kako), null);
   });
 
+  test('ασφάλεια: το workflow με το κλειδί δεν τρέχει ΠΟΤΕ κώδικα του PR', () => {
+    const yml = readFileSync(new URL('../../.github/workflows/telegram-egkrisi.yml', import.meta.url), 'utf8');
+    const kodikas = yml.split('\n').filter(g => !/^\s*#/.test(g)).join('\n');
+    assert.match(kodikas, /^ {2}pull_request_target:$/m, 'ο ορισμός του workflow πρέπει να έρχεται από το main');
+    assert.doesNotMatch(kodikas, /^ {2}pull_request:$/m);
+    assert.doesNotMatch(kodikas, /^\s+ref:/m, 'κανένα checkout άλλου ref (π.χ. του head του PR)');
+    for (const g of kodikas.split('\n').filter(x => /^\s+run:/.test(x))) {
+      assert.doesNotMatch(g, /\$\{\{/, `δεδομένα του PR μόνο μέσω env, όχι μέσα στην εντολή: ${g.trim()}`);
+    }
+  });
+
   test('το όνομα της εργασίας Telegram στο workflow = ERGASIA_TELEGRAM', () => {
     const yml = readFileSync(new URL('../../.github/workflows/telegram-egkrisi.yml', import.meta.url), 'utf8');
     assert.match(yml, new RegExp(`^  ${ERGASIA_TELEGRAM}:\\n(?:.*\\n)*?    name: ${ERGASIA_TELEGRAM}$`, 'm'));
