@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { ERGASIA_TELEGRAM, diavaseKoumpi, koumpi, synopsiElegxon, telegram } from '../egkriseis_koina.mjs';
-import { gyros } from '../egkriseis_telegram.mjs';
+import { APOTHETIRIA, ERGASIA_TELEGRAM, REPO, diavaseKoumpi, koumpi, synopsiElegxon, telegram } from '../egkriseis_koina.mjs';
+import { gyros, pelatesGh } from '../egkriseis_telegram.mjs';
+
+const BIM = 'YorgosPag/pagonis-bim';
 import { kyrio as minimaPR, minima, perilipsi } from '../telegram_pr_minima.mjs';
 
 const GIORGOS = '111111';
@@ -52,7 +54,7 @@ beforeEach(() => { kliseis = []; ouraUpdates = []; checkRuns = []; palioPatima =
 
 // ---- ψεύτικο gh ----
 function fakeGh(pr) {
-  const g = { merges: [], sxolia: [], etiketes: [], pr: () => { kliseis.push({ methodos: 'gh:pr' }); return { ...pr, etiketes: [...pr.etiketes] }; } };
+  const g = { repos: [], merges: [], sxolia: [], etiketes: [], pr: () => { kliseis.push({ methodos: 'gh:pr' }); return { ...pr, etiketes: [...pr.etiketes] }; } };
   g.merge = (n, sha) => { kliseis.push({ methodos: 'gh:merge' }); g.merges.push({ n, sha }); pr.state = 'MERGED'; };
   g.sxolio = (n, k) => { kliseis.push({ methodos: 'gh:sxolio' }); g.sxolia.push({ n, k }); };
   g.etiketa = (n, prosthese, afairese) => {
@@ -63,7 +65,9 @@ function fakeGh(pr) {
   return g;
 }
 const neoPR = (o = {}) => ({ state: 'OPEN', sha: SHA, titlos: 'Δοκιμή', url: 'https://github.com/x/y/pull/7', etiketes: ['anamoni-egkrisis'], elegxoi: PRASINOI, ...o });
-const deps = gh => ({ chatId: GIORGOS, tg: telegram('ΨΕΥΤΙΚΟ', vasi), gh, apofasismena: new Set(), log: () => {} });
+const deps = gh => ({
+  chatId: GIORGOS, tg: telegram('ΨΕΥΤΙΚΟ', vasi), gh: repo => { gh.repos.push(repo); return gh; }, apofasismena: new Set(), log: () => {},
+});
 let uid = 100;
 const patima = (data, apo = GIORGOS) => ({
   update_id: uid++,
@@ -177,6 +181,54 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.equal(gh.merges.length, 0);
   });
 
+  test('κουμπί του pagonis-bim → merge ΣΤΟ pagonis-bim, μήνυμα με το όνομά του', async () => {
+    const gh = fakeGh(neoPR());
+    ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
+    const { apotelesmata } = await gyros(deps(gh), 0, 0);
+    assert.deepEqual(apotelesmata, ['egkrithike']);
+    assert.deepEqual([...new Set(gh.repos)], [BIM]);
+    assert.deepEqual(gh.merges, [{ n: 7, sha: SHA }]);
+    amesiApantisi();
+    assert.match(minimata().at(-1), /^✅ Εγκρίθηκε και συγχωνεύτηκε το PR #7 \(pagonis-bim\)/);
+  });
+
+  test('ίδιος αριθμός PR σε δύο repositories = δύο χωριστές αποφάσεις', async () => {
+    const gh = fakeGh(neoPR());
+    const d = deps(gh);
+    ouraUpdates.push(patima(koumpi('a', 7, SHA)));
+    await gyros(d, 0, 0);
+    gh.pr = () => ({ ...neoPR(), etiketes: ['anamoni-egkrisis'] });
+    ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
+    const { apotelesmata } = await gyros(d, 0, 0);
+    assert.deepEqual(apotelesmata, ['egkrithike'], 'η απόρριψη του #7 του pagonis-elegxoi δεν «κλειδώνει» το #7 του pagonis-bim');
+    assert.deepEqual(gh.repos, [REPO, BIM]);
+  });
+
+  test('το PR του pagonis-bim άλλαξε → τα νέα κουμπιά κρατούν τον κωδικό του repository', async () => {
+    const gh = fakeGh(neoPR({ sha: SHA2 }));
+    ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['nea-ekdosi']);
+    const neo = kliseis.find(k => k.methodos === 'sendMessage');
+    assert.equal(neo.soma.reply_markup.inline_keyboard[0][0].callback_data, koumpi('e', 7, SHA2, 'b'));
+  });
+
+  test('κουμπί με άγνωστο κωδικό repository → «Άγνωστο κουμπί», καμία κλήση στο GitHub', async () => {
+    const gh = fakeGh(neoPR());
+    ouraUpdates.push(patima(`e:z:7:${SHA}`));
+    const { apotelesmata } = await gyros(deps(gh), 0, 0);
+    assert.deepEqual(apotelesmata, ['akyro']);
+    assert.deepEqual(gh.repos, []);
+  });
+
+  test('πελάτες gh: ένας ανά repository, μόνο για τα γνωστά', () => {
+    const ftiaxtikan = [];
+    const gh = pelatesGh(repo => { ftiaxtikan.push(repo); return { repo }; });
+    assert.equal(gh(BIM), gh(BIM));
+    assert.equal(gh(REPO).repo, REPO);
+    assert.deepEqual(ftiaxtikan, [BIM, REPO]);
+    assert.throws(() => gh('kapoios/allos'), /άγνωστο repository/);
+  });
+
   test('πλαστό κουμπί → «Άγνωστο κουμπί»', async () => {
     const gh = fakeGh(neoPR());
     ouraUpdates.push(patima('e:7:xyz; rm -rf /'));
@@ -190,7 +242,7 @@ describe('μήνυμα έγκρισης από το GitHub Actions (telegram_pr_
   const ENV = {
     PR_NUMBER: '7', PR_TITLE: 'ΡΟΗ-01 <δοκιμή>', PR_URL: 'https://github.com/x/y/pull/7', PR_SHA: SHA,
     PR_BODY: 'Closes #3\n\n## Τι άλλαξε\nΝέα ροή εγκρίσεων.\n\n## Δοκιμές\nόλες',
-    GITHUB_REPOSITORY: 'x/y', GITHUB_TOKEN: 't', ANAMONI_ELEGXON_S: '0', BIMA_S: '0',
+    GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: 't', ANAMONI_ELEGXON_S: '0', BIMA_S: '0',
   };
 
   test('χωρίς Secrets → παράλειψη με σημείωση, χωρίς σφάλμα και χωρίς κλήση', async () => {
@@ -215,7 +267,23 @@ describe('μήνυμα έγκρισης από το GitHub Actions (telegram_pr_
     assert.doesNotMatch(soma.text, /όλες/, 'μόνο η ενότητα «Τι άλλαξε»');
     assert.match(soma.text, /✅ όλοι πράσινοι \(1\)/);
     assert.deepEqual(soma.reply_markup.inline_keyboard[0].map(b => diavaseKoumpi(b.callback_data)),
-      [{ praxi: 'e', n: 7, sha: SHA }, { praxi: 'a', n: 7, sha: SHA }]);
+      [{ praxi: 'e', n: 7, sha: SHA, kod: '', repo: REPO }, { praxi: 'a', n: 7, sha: SHA, kod: '', repo: REPO }]);
+  });
+
+  test('PR του pagonis-bim → κουμπιά με κωδικό «b» και το όνομα του repository στον τίτλο', async () => {
+    const r = await minimaPR({ ...ENV, GITHUB_REPOSITORY: BIM, TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: GIORGOS, TELEGRAM_API: vasi, GITHUB_API_URL: vasi });
+    assert.equal(r, 'stalthike');
+    const { soma } = kliseis.at(-1);
+    assert.match(soma.text, /Έγκριση PR #7 \(pagonis-bim\)/);
+    assert.equal(soma.reply_markup.inline_keyboard[0][0].callback_data, koumpi('e', 7, SHA, 'b'));
+    assert.equal(diavaseKoumpi(soma.reply_markup.inline_keyboard[0][1].callback_data).repo, BIM);
+  });
+
+  test('άγνωστο repository → σφάλμα ΠΡΙΝ από κάθε κλήση (ποτέ κουμπί που δεν θα αναγνωριστεί)', async () => {
+    await assert.rejects(
+      minimaPR({ ...ENV, GITHUB_REPOSITORY: 'x/y', TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: GIORGOS, TELEGRAM_API: vasi, GITHUB_API_URL: vasi }),
+      /άγνωστο repository/);
+    assert.equal(kliseis.length, 0);
   });
 
   test('περίληψη χωρίς πρότυπο / πολύ μεγάλη', () => {
@@ -236,8 +304,10 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
   });
 
   test('κουμπί: χωράει στα 64 bytes του Telegram και απορρίπτει ό,τι δεν είναι ακριβώς e|a:αριθμός:sha', () => {
-    assert.ok(Buffer.byteLength(koumpi('e', 9999999, SHA)) <= 64);
-    assert.deepEqual(diavaseKoumpi(koumpi('a', 12, SHA)), { praxi: 'a', n: 12, sha: SHA });
+    for (const kod of Object.keys(APOTHETIRIA)) assert.ok(Buffer.byteLength(koumpi('e', 9999999, SHA, kod)) <= 64);
+    assert.deepEqual(diavaseKoumpi(koumpi('a', 12, SHA)), { praxi: 'a', n: 12, sha: SHA, kod: '', repo: REPO });
+    assert.deepEqual(diavaseKoumpi(koumpi('e', 12, SHA, 'b')), { praxi: 'e', n: 12, sha: SHA, kod: 'b', repo: BIM });
+    for (const kako of [`e:z:1:${SHA}`, `e:B:1:${SHA}`, `e:bb:1:${SHA}`, `e::1:${SHA}`]) assert.equal(diavaseKoumpi(kako), null);
     for (const kako of ['', 'x:1:' + SHA, 'e:1:' + SHA.slice(1), 'e:-1:' + SHA, `e:1:${SHA}\n`]) assert.equal(diavaseKoumpi(kako), null);
   });
 

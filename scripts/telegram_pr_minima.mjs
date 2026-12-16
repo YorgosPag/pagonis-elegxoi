@@ -4,7 +4,9 @@
 // Μεταβλητές: PR_NUMBER, PR_TITLE, PR_URL, PR_BODY, PR_SHA, GITHUB_REPOSITORY, GITHUB_TOKEN, GITHUB_API_URL,
 //             TELEGRAM_API (μόνο για δοκιμές), ANAMONI_ELEGXON_S (προεπιλογή 1200), BIMA_S (προεπιλογή 15).
 import { pathToFileURL } from 'node:url';
-import { ERGASIA_TELEGRAM, html, keimenoElegxon, pliktrologio, synopsiElegxon, telegram } from './egkriseis_koina.mjs';
+import {
+  ERGASIA_TELEGRAM, html, keimenoElegxon, kodikosRepo, onomaPR, pliktrologio, synopsiElegxon, telegram,
+} from './egkriseis_koina.mjs';
 
 /** Η ενότητα «Τι άλλαξε» του PR (από το πρότυπο), αλλιώς η αρχή του κειμένου· έως 500 χαρακτήρες. */
 export function perilipsi(soma) {
@@ -18,10 +20,10 @@ export function perilipsi(soma) {
 /** Τα εισιτήρια που κλείνει το PR (Closes/Fixes/Resolves #n). */
 export const eisitiria = soma => [...String(soma || '').matchAll(/\b(?:closes|fixes|resolves)\s+#(\d+)/gi)].map(m => `#${m[1]}`);
 
-export function minima({ n, titlos, url, soma, elegxoi }) {
+export function minima({ n, titlos, url, soma, elegxoi, kod = '' }) {
   const eis = eisitiria(soma);
   return [
-    `🔔 <b>Έγκριση PR #${n}</b>`,
+    `🔔 <b>Έγκριση PR ${html(onomaPR({ n, kod }))}</b>`,
     `<b>${html(titlos)}</b>`,
     `Εισιτήριο: ${eis.length ? eis.join(', ') : '—'}`,
     '',
@@ -54,6 +56,7 @@ export async function kyrio(env = process.env) {
   }
   const n = Number(env.PR_NUMBER), sha = env.PR_SHA;
   if (!n || !/^[0-9a-f]{40}$/.test(sha || '')) throw new Error('λείπει ο αριθμός ή το sha του PR');
+  const kod = kodikosRepo(env.GITHUB_REPOSITORY);   // πριν από κάθε αναμονή: άγνωστο repository = σφάλμα αμέσως
   const elegxoi = await perimeneElegxous({
     api: env.GITHUB_API_URL || 'https://api.github.com', repo: env.GITHUB_REPOSITORY, sha, token: env.GITHUB_TOKEN,
     anamoniS: Number(env.ANAMONI_ELEGXON_S || 1200), bimaS: Number(env.BIMA_S || 15),
@@ -61,10 +64,10 @@ export async function kyrio(env = process.env) {
   const tg = telegram(kleidi, env.TELEGRAM_API || undefined);
   await tg('sendMessage', {
     chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
-    text: minima({ n, titlos: env.PR_TITLE, url: env.PR_URL, soma: env.PR_BODY, elegxoi }),
-    reply_markup: pliktrologio(n, sha),
+    text: minima({ n, titlos: env.PR_TITLE, url: env.PR_URL, soma: env.PR_BODY, elegxoi, kod }),
+    reply_markup: pliktrologio(n, sha, kod),
   });
-  console.log(`✓ Στάλθηκε μήνυμα έγκρισης για το PR #${n} (έλεγχοι: ${keimenoElegxon(elegxoi)})`);
+  console.log(`✓ Στάλθηκε μήνυμα έγκρισης για το PR ${onomaPR({ n, kod })} (έλεγχοι: ${keimenoElegxon(elegxoi)})`);
   return 'stalthike';
 }
 

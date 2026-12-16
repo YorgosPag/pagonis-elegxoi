@@ -2,22 +2,39 @@
 // Τα χρησιμοποιούν το telegram_pr_minima.mjs (GitHub Actions) και το egkriseis_telegram.mjs (υπολογιστής γραφείου).
 
 export const REPO = 'YorgosPag/pagonis-elegxoi';
+/** Τα repositories που εξυπηρετεί το bot, με τον κωδικό τους μέσα στο κουμπί. '' = pagonis-elegxoi (και τα παλιά
+ *  κουμπιά, χωρίς κωδικό). ΜΟΝΟ αυτά: κουμπί με άγνωστο κωδικό απορρίπτεται. Νέο repository = νέα γραμμή εδώ (με PR). */
+export const APOTHETIRIA = Object.freeze({ '': REPO, b: 'YorgosPag/pagonis-bim' });
+
+/** Ο κωδικός ενός repository για το κουμπί· άγνωστο repository = σφάλμα (ποτέ κουμπί που δεν θα αναγνωριστεί). */
+export function kodikosRepo(repo) {
+  const kod = Object.keys(APOTHETIRIA).find(k => APOTHETIRIA[k] === repo);
+  if (kod === undefined) throw new Error(`άγνωστο repository για εγκρίσεις: ${repo}`);
+  return kod;
+}
 /** Το όνομα της εργασίας του telegram-egkrisi.yml: δεν μετρά στους ελέγχους (δεν κρίνει τον κώδικα). */
 export const ERGASIA_TELEGRAM = 'eidopoiisi-telegram';
 export const ETIKETES = { anamoni: 'anamoni-egkrisis', egkrithike: 'egkrithike', aporrifthike: 'aporrifthike' };
 
-/** callback_data του κουμπιού: «e» (εγκρίνω) ή «a» (απορρίπτω), αριθμός PR και η έκδοση (sha) που είδε ο Γιώργος. */
-export const koumpi = (praxi, n, sha) => `${praxi}:${n}:${sha}`;
+/** callback_data του κουμπιού: «e» (εγκρίνω) ή «a» (απορρίπτω), [κωδικός repository,] αριθμός PR και η έκδοση (sha)
+ *  που είδε ο Γιώργος. Χωρίς κωδικό = pagonis-elegxoi, ώστε τα κουμπιά που έχουν ήδη σταλεί να ισχύουν. */
+export const koumpi = (praxi, n, sha, kod = '') => (kod ? `${praxi}:${kod}:${n}:${sha}` : `${praxi}:${n}:${sha}`);
 
 export function diavaseKoumpi(data) {
-  const m = /^([ea]):(\d{1,7}):([0-9a-f]{40})$/.exec(String(data || ''));
-  return m ? { praxi: m[1], n: Number(m[2]), sha: m[3] } : null;
+  const m = /^([ea]):(?:([a-z]):)?(\d{1,7}):([0-9a-f]{40})$/.exec(String(data || ''));
+  if (!m) return null;
+  const kod = m[2] || '';
+  if (!Object.hasOwn(APOTHETIRIA, kod)) return null;
+  return { praxi: m[1], n: Number(m[3]), sha: m[4], kod, repo: APOTHETIRIA[kod] };
 }
 
-export const pliktrologio = (n, sha) => ({
+/** «#7» για το pagonis-elegxoi, «#7 (pagonis-bim)» για τα άλλα. */
+export const onomaPR = ({ n, kod = '' }) => (kod ? `#${n} (${APOTHETIRIA[kod].split('/')[1]})` : `#${n}`);
+
+export const pliktrologio = (n, sha, kod = '') => ({
   inline_keyboard: [[
-    { text: '✅ Εγκρίνω', callback_data: koumpi('e', n, sha) },
-    { text: '❌ Απορρίπτω', callback_data: koumpi('a', n, sha) },
+    { text: '✅ Εγκρίνω', callback_data: koumpi('e', n, sha, kod) },
+    { text: '❌ Απορρίπτω', callback_data: koumpi('a', n, sha, kod) },
   ]],
 });
 
