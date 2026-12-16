@@ -9,127 +9,146 @@
 <title>Κάτοψη μελέτης</title>
 <meta name="claude:search" content="Διαδραστική κάτοψη μελέτης διαμερίσματος με επίπλωση, ηλεκτρολογικά, υδραυλικά, υλικά τοίχων, στάθμες και τρισδιάστατο μοντέλο που περιστρέφεται, με πόρτες, ντουλάπια και συρτάρια που ανοίγουν, όψεις τοίχων Α Β Γ Δ, και αναπτύγματα τοίχων με ζουμ, ύψη και οριζόντιες διαστάσεις πριζών, διακοπτών και σημείων νερού. Θέματα συντονισμού δοκού και τοίχου σε κόκκινο. Κλικ σε εύρημα ελέγχου πηγαίνει στο σημείο, και «Δείξε στο 3D» απομονώνει το στοιχείο. Ήλιος με ημερομηνία και ώρα και σκιές, με τον πραγματικό βορρά από το τοπογραφικό, και ενδεικτική νυχτερινή όψη. Μέτρηση με έλξεις σε κάτοψη, 3D και αναπτύγματα. Μενού αριστερά ανάβει και σβήνει στρώσεις, κλικ σε στοιχείο δείχνει κωδικό και ύψος. Πίνακες χώρων, επίπλων, κουφωμάτων και πινακίδα σχεδίου με σκαρίφημα θέσης.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@300;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#141821,#e8ebf2);--mut:light-dark(#5f6368,#a3a9b6);--line:light-dark(#d9dde3,#2a3142);--navy:#1f2f5c;--acc:#e65100;--panel:light-dark(#f4f6f9,#161d2c);--plan:light-dark(#ffffff,#f2f2ee)}
+/* YFOS:ARXH yfos_pagonis v1.0.0 — ΜΗΝ ΑΛΛΑΖΕΙΣ ΕΔΩ: _CLAUDE/ΥΦΟΣ/yfos_pagonis.tokens.json → scripts/yfos.py (εγχ. §84) */
+:root{color-scheme:light dark;--yfos:"1.0.0";--sea:#0a2540;--sea-2:#10304f;--sea-line:#2d4d6e;--sea-sel:#123a5e;--sea-sel-line:#4b7aa5;--sky:#8fd3ff;--pink:#ff5c8a;--on-accent:#0a2540;--focus:light-dark(#d81b60,#ff5c8a);--orange:#c43e00;--orange-hover:#a83500;--on-orange:#ffffff;--on-orange-mute:#fff4ec;--white:#ffffff;--on-sea:#ffffff;--on-sea-mute:#b9cfe0;--on-sea-soft:#cfe3f2;--on-sea-link:#e8f1f8;--on-sea-veil0:#ffffff12;--on-sea-veil:#ffffff24;--on-sea-veil2:#ffffff38;--on-sea-veil3:#ffffff59;--on-sea-veil4:#ffffff80;--bg:light-dark(#eef3f7,#071a2e);--ink:light-dark(#0d1b2a,#e8f1f8);--mute:light-dark(#4d6275,#9fb3c4);--card:light-dark(#ffffff,#0d2238);--line:light-dark(#d5dee6,#1d3550);--panel:light-dark(#f4f7fa,#0f2740);--paper:light-dark(#ffffff,#0b1d30);--hover:light-dark(#f2f6fa,#12304d);--track:light-dark(#e6edf3,#16304a);--plan:light-dark(#ffffff,#f2f2ee);--plan-ink:#141821;--plan-mute:#555555;--plan-line:#d9dde3;--plan-veil:#fffffff0;--plan-veil2:#ffffffe8;--shade-20:#00000033;--shade-25:#00000044;--shade-40:#00000066;--shade-60:#00000099;--shade-67:#000000aa;--wall:light-dark(#1b2a3a,#d9e6f2);--open:light-dark(#7a8794,#8fa3b5);--furn:light-dark(#c3cbd3,#3a5068);--stair:light-dark(#8a6d5a,#c4a48e);--rail:light-dark(#3f8f4a,#7fd08a);--glass:#9fd6e8;--okb:light-dark(#d9f5df,#103d22);--okc:light-dark(#11602a,#8fe3a6);--wab:light-dark(#fff1c2,#3d3210);--wac:light-dark(#7a5800,#f3d27a);--fab:light-dark(#ffd9e3,#4a1022);--fac:light-dark(#a3002f,#ff9db6);--inb:light-dark(#e3ecf4,#16304a);--inc:light-dark(#38506a,#b9cfe0);--dot-ok:#1f9d55;--dot-warn:#f0b400;--dot-fail:#e0263c;--bad:#c0003a;--mid:#8a6400;--danger:#c62828;--ok-text:#1b7f2a;--find-hover:light-dark(#fff3e0,#3a2412);--find-sel:light-dark(#ffe0b2,#5a3412);--find-line:#ffb74d;--font:Inter, system-ui, sans-serif;--font-head:"Inter Tight", Inter, system-ui, sans-serif;--fw-light:300;--fw-regular:400;--fw-semibold:600;--fw-bold:700;--fs-xs:12px;--fs-sm:14px;--fs-dense:15px;--fs-body:16px;--fs-h2:17px;--r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:14px;--r-pill:999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--touch:44px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* YFOS:TELOS */
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
 .pad{padding-left:max(2.5vw,16px,env(safe-area-inset-left,0px));padding-right:max(2.5vw,16px,env(safe-area-inset-right,0px))}
-header.top{background:var(--navy);color:#fff;display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding-block:14px}
-header.top .logo{background:#fff;border-radius:10px;padding:6px 10px;height:66px;display:flex;align-items:center}
+header.top{background:var(--sea);color:var(--white);display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding-block:14px}
+header.top .logo{background:var(--white);border-radius:10px;padding:6px 10px;height:66px;display:flex;align-items:center}
 header.top .logo img{height:54px;width:auto}
 header.top .co{flex:1 1 300px}
-header.top .co b{font:700 20px/1.15 "Inter Tight",Inter,sans-serif;display:block}
-header.top .co small{display:block;color:#c9d2ea;font-size:13px}
+header.top .co b{font:700 20px/1.15 var(--font-head);display:block}
+header.top .co small{display:block;color:var(--on-sea-mute);font-size:13px}
 header.top .st{text-align:right}
-header.top .st h1{font:700 26px/1.05 "Inter Tight",Inter,sans-serif;margin:0}
-header.top a.back{display:inline-block;margin-top:6px;margin-right:8px;color:#fff;border:1px solid #ffffff80;border-radius:6px;padding:3px 9px;font-size:13px;font-weight:600;text-decoration:none}
-header.top a.back:hover{background:#ffffff22}
-#load{position:absolute;inset:0;display:grid;place-items:center;background:var(--plan);color:#333;font-size:15px;z-index:9;padding:24px;text-align:center}
-header.top .st .ver{display:block;margin-top:5px;font-size:12px;color:var(--mut)}
+header.top .st h1{font:700 26px/1.05 var(--font-head);margin:0}
+header.top a.back{display:inline-block;margin-top:6px;margin-right:8px;color:var(--white);border:1px solid var(--on-sea-veil4);border-radius:6px;padding:3px 9px;font-size:13px;font-weight:600;text-decoration:none}
+header.top a.back:hover{background:var(--on-sea-veil)}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:var(--plan);color:var(--plan-ink);font-size:15px;z-index:9;padding:24px;text-align:center}
+header.top .st .ver{display:block;margin-top:5px;font-size:12px;color:var(--mute)}
 #menu .views{position:sticky;top:-12px;z-index:4;background:var(--bg);padding:8px 0;margin:-8px 0 4px;border-bottom:1px solid var(--line)}
 #chk li{margin:0 0 4px}
 #chk .fnd{all:unset;cursor:pointer;display:block;border-radius:6px;padding:3px 6px;font-size:13px;line-height:1.35}
-#chk .fnd:hover,#chk .fnd:focus-visible{background:#fff3e0;outline:1px solid #ffb74d}
-#chk .fnd[aria-pressed=true]{background:#ffe0b2}
+#chk .fnd:hover,#chk .fnd:focus-visible{background:var(--find-hover);outline:1px solid var(--find-line)}
+#chk .fnd[aria-pressed=true]{background:var(--find-sel)}
 #iact{margin:8px 0 4px;display:flex;gap:6px;flex-wrap:wrap}
-#isob{background:#e65100;color:#fff;border-color:#e65100}
-header.top .st em{display:inline-block;margin-top:6px;background:#c62828;color:#fff;font-style:normal;font-weight:600;font-size:13px;padding:3px 9px;border-radius:3px}
+#isob{background:var(--orange);color:var(--on-orange);border-color:var(--orange)}
+header.top .st em{display:inline-block;margin-top:6px;background:var(--danger);color:var(--white);font-style:normal;font-weight:600;font-size:13px;padding:3px 9px;border-radius:3px}
 .hier{display:flex;flex-wrap:wrap;gap:6px 28px;padding-block:12px;border-bottom:1px solid var(--line);background:var(--panel)}
 .hier div{display:flex;gap:8px;align-items:baseline}
-.hier span{font-size:12px;color:var(--mut);font-weight:600}
-.hier b{font:700 17px/1.2 "Inter Tight",Inter,sans-serif;color:light-dark(var(--navy),#c9d6ff)}
+.hier span{font-size:12px;color:var(--mute);font-weight:600}
+.hier b{font:700 17px/1.2 var(--font-head);color:light-dark(var(--sea),var(--on-sea-soft))}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:0;border-bottom:1px solid var(--line)}
-#menu{border-right:1px solid var(--line);padding:12px;max-height:calc(100vh - 40px);overflow:auto;position:sticky;top:0}
-#menu h3{font-size:12px;color:var(--mut);margin:14px 0 4px;font-weight:600}
+#menu{border-right:1px solid var(--line);padding:12px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
+#menu h3{font-size:12px;color:var(--mute);margin:14px 0 4px;font-weight:600}
 #menu label{display:flex;gap:8px;align-items:center;padding:5px 4px;border-radius:6px;cursor:pointer;font-size:14px}
 #menu label:hover{background:var(--panel)}
 #menu h3 label{font-size:12.5px;font-weight:700;color:var(--ink)}
 #menu .sub{padding-left:14px;border-left:2px solid var(--line);margin-left:8px}
-#menu input[type=checkbox]{width:18px;height:18px;accent-color:var(--navy)}
-.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0003;flex:none}
+#menu input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:0;accent-color:var(--sea)}
+#menu .sub2{padding-left:12px;border-left:2px dotted var(--line);margin-left:10px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--shade-20);flex:none}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .views #v4{grid-column:1/-1}
-#elev{position:absolute;inset:0;overflow:auto;background:var(--plan);color:#141821;padding:12px}
+#elev{position:absolute;inset:0;overflow:auto;background:var(--plan);color:var(--plan-ink);padding:12px}
 #elev .rb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-#elev h4{margin:14px 0 4px;font:700 15px "Inter Tight",Inter,sans-serif}
-#elev svg{width:100%;height:auto;background:#fff;border:1px solid #d9dde3;border-radius:6px}
-#elev .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;margin-top:10px;color:#333}
+#elev h4{margin:14px 0 4px;font:700 15px var(--font-head)}
+#elev svg{width:100%;height:auto;background:var(--white);border:1px solid var(--plan-line);border-radius:6px}
+#elev .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;margin-top:10px;color:var(--plan-ink)}
 #elev .lg span{display:inline-flex;gap:6px;align-items:center}
-#tip{position:absolute;pointer-events:none;z-index:5;background:#141821;color:#fff;font-size:12.5px;line-height:1.35;padding:6px 9px;border-radius:6px;max-width:280px;box-shadow:0 2px 8px #0004}
+#tip{position:absolute;pointer-events:none;z-index:5;background:var(--plan-ink);color:var(--white);font-size:12.5px;line-height:1.35;padding:6px 9px;border-radius:6px;max-width:280px;box-shadow:0 2px 8px var(--shade-25)}
 #tip b{display:block;font-size:13px}
-#plan [data-i].hl,#elev [data-i].hl{filter:drop-shadow(0 0 2.5px #e65100) drop-shadow(0 0 1px #e65100)}
+#plan [data-i].hl,#elev [data-i].hl{filter:drop-shadow(0 0 2.5px var(--orange)) drop-shadow(0 0 1px var(--orange))}
 #elev [data-i]{cursor:pointer}
-button{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:40px;padding:6px 10px;cursor:pointer}
-button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:600 14px var(--font);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:40px;padding:6px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--sea);color:var(--white);border-color:var(--sea)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 .row2{display:flex;gap:6px;margin-top:8px}
 .row2 button{flex:1}
-#stage{position:relative;height:min(82vh,900px);background:var(--plan)}
+#stage{position:relative;height:var(--apph,min(82vh,900px));background:var(--plan)}
 #plan,#three{position:absolute;inset:0;width:100%;height:100%}
 #plan{touch-action:none;cursor:grab}
-#plan text{font-family:Inter,sans-serif}
+#plan text{font-family:var(--font)}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.zoom button{width:44px;height:44px;padding:0;font-size:20px;background:#fff;color:#141821;display:grid;place-items:center}
-.zoom button[aria-pressed=true]{background:#e65100;color:#fff;border-color:#e65100}
-#north{position:absolute;right:6px;top:218px;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 1px 2px #0003)}
+.zoom button{width:44px;height:44px;padding:0;font-size:20px;background:var(--white);color:var(--plan-ink);display:grid;place-items:center}
+.zoom button[aria-pressed=true]{background:var(--orange);color:var(--white);border-color:var(--orange)}
+#north{position:absolute;right:6px;top:218px;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 1px 2px var(--shade-20))}
 #ctl3{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start;max-width:calc(100% - 76px);pointer-events:none}
 #ctl3>*{pointer-events:auto}
-#cut{flex-wrap:wrap;background:#fffffff0;color:#141821;border:1px solid #d9dde3;border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
+#cut{flex-wrap:wrap;background:var(--plan-veil);color:var(--plan-ink);border:1px solid var(--plan-line);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
 #cut input{width:160px}
-#sun{background:#fffffff0;color:#141821;border:1px solid #d9dde3;border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#sun{background:var(--plan-veil);color:var(--plan-ink);border:1px solid var(--plan-line);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #sun button{min-height:34px;padding:0 10px}
 #sun input[type=date],#sun select{min-height:32px;font:inherit}
 #sun input[type=range]{width:150px}
-#sunv{font-variant-numeric:tabular-nums;color:#333}
-#wv{background:#fffffff0;color:#141821;border:1px solid #d9dde3;border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+#sunv{font-variant-numeric:tabular-nums;color:var(--plan-ink)}
+#wv{background:var(--plan-veil);color:var(--plan-ink);border:1px solid var(--plan-line);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 #wv button{min-height:34px;min-width:34px;padding:0 9px}
 #wv select{min-height:34px;font:inherit}
 #elev.one{display:flex;flex-direction:column;overflow:hidden}
-#elev.one .ew{flex:1;min-height:0;position:relative;background:#fff;border:1px solid #d9dde3;border-radius:6px}
+#elev.one .ew{flex:1;min-height:0;position:relative;background:var(--white);border:1px solid var(--plan-line);border-radius:6px}
 #elev.one .ew svg{position:absolute;inset:0;width:100%;height:100%;border:0;touch-action:none;cursor:grab}
-#elev .eh{margin:6px 0 0;font-size:12px;color:#555}
+#elev .eh{margin:6px 0 0;font-size:12px;color:var(--plan-mute)}
 #elev.one{padding-right:66px}
 #elev .lg svg{width:16px;height:10px;border:0;border-radius:0;background:none}
-#hint{position:absolute;left:10px;top:10px;background:#ffffffe8;color:#333;font-size:12.5px;padding:5px 9px;border-radius:6px;border:1px solid #d9dde3}
-#info{border-left:1px solid var(--line);padding:14px;max-height:calc(100vh - 40px);overflow:auto;position:sticky;top:0}
-#info h2{font:700 18px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+#tdockb{position:absolute;right:10px;bottom:10px;z-index:6;background:var(--white);color:var(--plan-ink);font-weight:600;box-shadow:0 2px 8px var(--shade-20)}
+#tpanel .tph{display:flex;align-items:center;gap:8px}#tpanel .tph .tabs{flex:1}#tclose,#tdock2{white-space:nowrap}
+#tgrip{display:none}
+#stage #tpanel{position:absolute;left:0;right:0;bottom:0;height:45%;min-height:120px;max-height:75%;z-index:7;background:var(--bg);color:var(--ink);border-top:2px solid var(--sea);box-shadow:0 -6px 18px var(--shade-20);display:flex;flex-direction:column}
+#stage #tgrip{display:block;flex:none;height:10px;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--mute),var(--mute)) center/44px 3px no-repeat}
+#stage #tpanel .tph{padding:0 10px 4px;border-bottom:1px solid var(--line)}#stage #tpanel .tabs{padding-top:0}#stage #tpanel .tabs button{min-height:34px}
+#stage #tpanel .tbl{flex:1;overflow:auto;padding:8px 12px 16px}
+#hint{position:absolute;left:10px;top:10px;background:var(--plan-veil2);color:var(--plan-ink);font-size:12.5px;padding:5px 9px;border-radius:6px;border:1px solid var(--plan-line)}
+#info{border-left:1px solid var(--line);padding:14px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
+#info h2{font:700 18px/1.2 var(--font-head);margin:0 0 6px}
 #info table{width:100%;border-collapse:collapse;font-size:13.5px}
 #info td,#info th{padding:4px 2px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-#info th{color:var(--mut);font-weight:600;width:42%}
+#info th{color:var(--mute);font-weight:600;width:42%}
 .chk{margin-top:16px;font-size:13px}
-.chk b.ok{color:#1b7f2a}.chk b.no{color:#c62828}
+.chk b.ok{color:var(--ok-text)}.chk b.no{color:var(--danger)}
 .chk li{margin-bottom:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;padding-top:18px}
 .tabs button{min-height:40px}
 .tbl{overflow-x:auto;padding-block:12px 24px}
 table.t{border-collapse:collapse;width:100%;font-size:14px}
-table.t th{background:var(--navy);color:#fff;text-align:left;padding:7px 8px;font-weight:600;font-size:13px}
+table.t th{background:var(--sea);color:var(--white);text-align:left;padding:7px 8px;font-weight:600;font-size:13px}
 table.t td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 table.t tr:nth-child(even) td{background:var(--panel)}
+table.t tr[data-go]{cursor:pointer}
+table.t tr[data-go]:hover td{background:var(--find-hover)}
+table.t tr[data-go][aria-selected=true] td{background:var(--find-sel)}
+table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.tnote{font-size:12.5px;color:var(--mute);margin:0 0 6px}
+#plan.iso>g[data-grp]:not([data-grp=hlf])>*:not(.isoh){opacity:.16}
+#plan .isoh{filter:drop-shadow(0 0 2px var(--orange))}
 .leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px}
 .leg div{display:flex;gap:10px;align-items:center;font-size:13.5px;padding:3px 0;border-bottom:1px solid var(--line)}
-.leg svg{flex:none;background:#fff;border-radius:4px}
+.leg svg{flex:none;background:var(--white);border-radius:4px}
 .tb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0;border:2px solid var(--ink);margin-block:8px 28px}
 .tb table{border-collapse:collapse;width:100%;font-size:13.5px}
-.tb th{text-align:left;color:var(--mut);font-weight:600;padding:5px 10px;width:30%;border-bottom:1px solid var(--line)}
+.tb th{text-align:left;color:var(--mute);font-weight:600;padding:5px 10px;width:30%;border-bottom:1px solid var(--line)}
 .tb td{padding:5px 10px;border-bottom:1px solid var(--line)}
 .tb .key{border-left:2px solid var(--ink);padding:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 #thesi{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel)}
-#thesi summary{cursor:pointer;font:700 14px 'Inter Tight',Inter,sans-serif}
+#thesi summary{cursor:pointer;font:700 14px var(--font-head)}
 #thesi .kp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
-#thesi svg{width:100%;height:auto;background:#fff;border-radius:4px;border:1px solid var(--line)}
-#thesi p{margin:2px 0 0;font-size:11px;color:var(--mut);text-align:center;line-height:1.25}
+#thesi svg{width:100%;height:auto;background:var(--white);border-radius:4px;border:1px solid var(--line)}
+#thesi svg [data-kw],#thesi svg [data-kt],.tb .key svg [data-kw],.tb .key svg [data-kt]{cursor:pointer}
+#thesi p{margin:2px 0 0;font-size:11px;color:var(--mute);text-align:center;line-height:1.25}
 .tb .key h4{grid-column:1/-1;margin:0;font-size:13px}
-.tb .key svg{width:100%;height:auto;background:#fff;border-radius:4px}
-.tb .key p{margin:0;font-size:12px;color:var(--mut);text-align:center}
-.note{font-size:12.5px;color:var(--mut);padding-bottom:28px}
+.tb .key svg{width:100%;height:auto;background:var(--white);border-radius:4px}
+.tb .key p{margin:0;font-size:12px;color:var(--mute);text-align:center}
+.note{font-size:12.5px;color:var(--mute);padding-bottom:28px}
 @media(max-width:1100px){.app{grid-template-columns:220px minmax(0,1fr)}#info{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);position:static;max-height:none}}
 @media(max-width:720px){#menu .views{position:static;margin:0;border:0;padding:0}#wv>span,#cut>label{display:none}#cut input{width:110px}#cut,#wv{padding:6px 8px;gap:5px}.app{grid-template-columns:minmax(0,1fr)}#menu{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px}#menu h3{width:100%}#menu label{border:1px solid var(--line);font-size:13px}.views{width:100%}#stage{height:70vh}.tb{grid-template-columns:minmax(0,1fr)}.tb .key{border-left:0;border-top:2px solid var(--ink)}header.top .st{text-align:left}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
@@ -158,9 +177,10 @@ table.t tr:nth-child(even) td{background:var(--panel)}
   <div id="three" hidden></div>
   <div id="elev" hidden></div>
   <div id="tip" hidden></div>
+  <button id="tdockb" aria-pressed="false" title="Οι πίνακες σε συρτάρι κάτω από την κάτοψη — χωρίς σκρόλαρισμα">▤ Πίνακες</button>
   <div id="hint">Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες</div>
   <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλο το σχέδιο">⤢</button><button id="meas" aria-pressed="false" aria-label="Μέτρηση με έλξεις" title="Μέτρηση με έλξεις (κορυφή, μέσο, κάθετα, ακμή)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button></div>
-  <div id="north" hidden aria-label="Πραγματικός βορράς (από το τοπογραφικό) — περιστρέφεται μαζί με το 3D" title="Πραγματικός βορράς από το τοπογραφικό (ΕΓΣΑ 87)"><svg viewBox="-30 -30 60 60" width="56" height="56"><circle r="27" fill="#fffffff0" stroke="#9aa3ad" stroke-width="1"/><g id="northr"><path d="M0 -13 L5.5 3 L0 0 L-5.5 3 Z" fill="#c62828"/><path d="M0 13 L5.5 3 L0 0 L-5.5 3 Z" fill="#b0bec5"/></g><g id="northl"><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#c62828" font-family="Inter,sans-serif">Β</text></g></svg></div><div id="ctl3"><div id="cut" hidden><label for="cuth">Τομή στο ύψος</label><input id="cuth" type="range" min="20" max="300" value="300"><span id="cutv">χωρίς</span><button id="opn" aria-pressed="false" style="min-height:34px" title="Πόρτες, μπαλκονόπορτες, ντουλάπια, συρτάρια και πόρτες συσκευών">Άνοιγμα φύλλων</button></div>
+  <div id="north" hidden aria-label="Βορράς — πραγματικός, από το τοπογραφικό· ίδιο σύμβολο σε κάτοψη, 3D, σκαρίφημα και PDF· στο 3D γυρίζει με την κάμερα" title="Πραγματικός βορράς από το τοπογραφικό (ΕΓΣΑ 87) — ίδιο σύμβολο παντού"><svg viewBox="-30 -30 60 60" width="56" height="56"><circle r="27" fill="#ffffff" stroke="#0a2540" stroke-width="1.4"/><g id="northr"><path d="M0 -14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#e65100"/><path d="M0 14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#b0bec5"/></g><circle r="1.8" fill="#0a2540"/><g id="northl"><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#0a2540" font-family="Inter,sans-serif">Β</text></g></svg></div><div id="ctl3"><div id="cut" hidden><label for="cuth">Τομή στο ύψος</label><input id="cuth" type="range" min="20" max="300" value="300"><span id="cutv">χωρίς</span><button id="opn" aria-pressed="false" style="min-height:34px" title="Πόρτες, μπαλκονόπορτες, ντουλάπια, συρτάρια και πόρτες συσκευών">Άνοιγμα φύλλων</button></div>
   <div id="wv" hidden><span>Όψη τοίχου</span><select id="wvr" aria-label="Χώρος"></select><button data-d="Α">Α</button><button data-d="Β">Β</button><button data-d="Γ">Γ</button><button data-d="Δ">Δ</button><button id="wvel">Ανάπτυγμα ▸</button><button id="wvfit">Γενική</button></div><div id="sun" hidden><button id="sunb" aria-pressed="false" title="Θέση του ήλιου για Θεσσαλονίκη, με τον πραγματικό βορρά από το τοπογραφικό">☀ Ήλιος</button><span id="sunc" hidden style="display:contents"><select id="sunp" aria-label="Ημέρα"><option value="">ημέρα…</option><option value="12-21">21 Δεκ (χειμώνας)</option><option value="03-20">20 Μαρ (ισημερία)</option><option value="06-21">21 Ιουν (καλοκαίρι)</option></select><input type="date" id="sund" aria-label="Ημερομηνία"><input type="range" id="sunt" min="300" max="1320" step="10" value="720" aria-label="Ώρα"><span id="sunv"></span><label><input type="checkbox" id="sunsh" checked> σκιές</label></span><button id="nightb" aria-pressed="false" title="Ενδεικτική νυχτερινή όψη με τα φωτιστικά — όχι μελέτη φωτισμού">☾ Νύχτα</button></div><button id="isob" hidden>Τέλος απομόνωσης ✕</button></div>
  </div>
  <aside id="info" aria-live="polite">
@@ -173,9 +193,9 @@ table.t tr:nth-child(even) td{background:var(--panel)}
 </div>
 
 <div class="pad">
- <div class="tabs" role="tablist" id="tabs"></div>
- <div class="tbl" id="tbl"></div>
- <h3 style="margin:8px 0 6px;font:700 17px 'Inter Tight',Inter,sans-serif">Πινακίδα σχεδίου (ISO 7200)</h3>
+ <div id="tpanel"><div id="tgrip" role="separator" aria-label="Ύψος πινάκων — σύρετε"></div><div class="tph"><div class="tabs" role="tablist" id="tabs"></div><button id="tdock2" title="Οι πίνακες σε συρτάρι κάτω από την κάτοψη">⤒ Δίπλα στην κάτοψη</button><button id="tclose" hidden aria-label="Κλείσιμο συρταριού πινάκων">✕ Κλείσιμο</button></div>
+ <div class="tbl" id="tbl"></div></div>
+ <h3 style="margin:8px 0 6px;font:700 17px var(--font-head)">Πινακίδα σχεδίου (ISO 7200)</h3>
  <div class="tb"><table><tbody id="fieldsx"></tbody></table>
   <div class="key"><h4>Σκαρίφημα θέσης</h4><div><svg id="ka" viewBox="0 0 100 100"></svg><p id="kap">κτίριο · αξονομετρικό από ΝΔ</p></div><div><svg id="ks" viewBox="0 0 100 100"></svg><p>οικόπεδο · κτίριο Α</p></div><div><svg id="kf" viewBox="0 0 100 100"></svg><p id="kfp"></p></div></div>
  </div>
@@ -196,27 +216,38 @@ document.getElementById('fieldsx').innerHTML=(D.fields||[]).map(f=>'<tr><th>'+es
 document.querySelector('header.top .ver').textContent='Έκδοση '+D.ekdosh+' · '+D.hmeromhnia+' · σχ. '+D.arithmos;document.getElementById('kfp').textContent=ORT+' όροφος · '+AKW;
 const SOCKH=l=>/0,70/.test(l)?70:/1,10/.test(l)?110:/2,20/.test(l)?220:/κ·IP44/.test(l)?130:/IP44/.test(l)?120:30;
 const LAYERS=[
- ['Αρχιτεκτονικά',[['toixoi','Τοίχοι ανά υλικό','#b5703f'],['dokaria','Δοκάρια (πάνω από την τομή)','#444'],['exwsths','Εξώστης','#b0bec5'],['portes','Πόρτες','#1d6fd6'],['mpalk','Μπαλκονόπορτες','#4fa3f7'],['koufwmata','Κωδικοί κουφωμάτων','#0d47a1'],['themata','Θέματα μοντέλου (δοκός / τοίχος)','#e53935']]],
- ['Ζώνες',[['z_hm','Ζώνη ημέρας','#fff4cc'],['z_nx','Ζώνη νύχτας','#dce8fb'],['z_ex','Ζώνη εξυπηρέτησης','#ececec']]],
- ['Επίπλωση',[['epipla_e','Έπιπλα','#5b6770'],['exopl','Εξοπλισμός (κουζίνα, υγιεινή, συσκευές)','#8d8d8d'],['zwnes','Ζώνες χρήσης','#ffd23f'],['diadromh','Διαδρομή ≥ 70','#7cc576'],['fylla_ntoul','Φύλλα ντουλαπιών και ντουλαπών','#8d6e63'],['fylla_sysk','Πόρτες συσκευών','#64b5f6'],['syrtaria','Συρτάρια · ζώνη έλξης','#a1887f']]],
- ['Μετρήσεις',[['diastaseis','Διαστάσεις (ISO 129-1)','#222'],['krisimes','Κρίσιμες αποστάσεις','#1b7f2a'],['stathmes_d','Στάθμες δαπέδου','#222'],['kath_ypsi','Καθαρά ύψη','#555'],['ypsi3d','Ύψη σημείων (3D)','#888'],['anaptygmata','Σημάδια αναπτυγμάτων','#000'],['zwnes_din','Ζώνες εγκατάστασης DIN 18015-3 (αναπτύγματα)','#43a047']]],
- ['Ηλεκτρολογικά',[['fwtistika','Φωτιστικά','#6a1b9a'],['diakoptes','Διακόπτες','#9c4dcc'],['prizes','Πρίζες ισχύος','#c62828']]],
- ['Ασθενή',[['rj45','Δίκτυο RJ45','#00838f'],['tv','TV','#26a69a'],['pinakes','Ηλεκτρικός πίνακας / κατανεμητής','#37474f']]],
- ['Ασφάλεια · θέρμανση · αερισμός',[['asfaleia','Ανιχνευτής καπνού / θυροτηλεόραση','#c62828'],['thermostates','Θερμοστάτες','#e65100'],['exaerismos','Εξαερισμός','#7b1fa2'],['klima','Κλιματισμός','#0277bd']]],
- ['Υδραυλικά',[['nero_k','Κρύο νερό','#1565c0'],['nero_z','Ζεστό νερό','#e53935'],['apoxeteysh','Αποχέτευση','#333'],['stiles','Στήλες','#0d47a1'],['syllektes','Συλλέκτες','#bf360c'],['zwni_synt','Ζώνη συντήρησης','#ff9800'],['kliseis','Κλίσεις','#0d47a1']]]];
-const KEYS=s=>s.t==='light'||s.t==='strip'?'fwtistika':s.t==='switch'?'diakoptes':s.t==='sock'?'prizes':s.t==='data'?[/RJ45/.test(s.lab)?'rj45':'',/TV/.test(s.lab)?'tv':''].filter(Boolean).join(' '):s.t==='box'?(/ΣΕ|ΣΥ/.test(s.lab)?'syllektes':'pinakes'):s.t==='round'?(s.lab==='Θ'?'thermostates':'asfaleia'):s.t==='fan'?'exaerismos':s.t==='drain'?'apoxeteysh':s.t==='slope'?'kliseis':(s.t==='ac'||s.t==='acext')?'klima':s.t==='szone'?'zwni_synt':s.t==='elev'?'anaptygmata':s.t==='dtag'?'koufwmata':s.t==='dim'?'diastaseis':s.t==='crit'?'krisimes':'';
-const FKEY=f=>f.n.startsWith('ΦΡΕΑΤΙΟ')?'stiles':/^[ΚΥ]/.test(f.kwd)?'exopl':'epipla_e';
+ ['S · Φέρων οργανισμός',[['fer_os','Κολόνες και τοιχία Ο/Σ','#3e3e3e'],['dokaria','Δοκάρια (πάνω από την τομή)','#444']]],
+ ['A · Αρχιτεκτονικά',[['toixoi','Τοιχοποιίες ανά υλικό','#b5703f'],['exwsths','Εξώστης','#b0bec5'],['portes','Πόρτες','#1d6fd6'],['mpalk','Μπαλκονόπορτες','#4fa3f7'],['koufwmata','Κωδικοί κουφωμάτων','#0d47a1'],['*','Ζώνες διαμερίσματος','#f5d76e',[['z_hm','Ζώνη ημέρας','#fff4cc'],['z_nx','Ζώνη νύχτας','#dce8fb'],['z_ex','Ζώνη εξυπηρέτησης','#ececec']]]]],
+ ['I · Επίπλωση',[['epipla_e','Έπιπλα','#5b6770'],['*','Φύλλα','#8d6e63',[['fylla_ntoul','Ντουλάπια (κουζίνα, λουτρό)','#8d6e63'],['fylla_ntoulapes','Ντουλάπες','#a1887f'],['fylla_sysk','Πόρτες συσκευών','#64b5f6']]],['syrtaria','Συρτάρια · ζώνη έλξης','#a1887f'],['zwnes','Ζώνες χρήσης','#ffd23f'],['diadromh','Διαδρομή ≥ 70','#7cc576']]],
+ ['Q · Εξοπλισμός',[['exopl_k','Κουζίνα','#8d8d8d'],['exopl_y','Υγιεινή','#78909c'],['exopl_s','Συσκευές','#607d8b']]],
+ ['F · Πυροπροστασία',[['kapnos','Ανιχνευτής καπνού (EN 14604)','#c62828']]],
+ ['P · Υδραυλικά',[['nero_k','Κρύο νερό','#1565c0'],['nero_z','Ζεστό νερό','#e53935'],['apoxeteysh','Αποχέτευση','#333'],['stiles','Στήλες, φρεάτια','#0d47a1'],['syllektes','Συλλέκτες','#bf360c'],['zwni_synt','Ζώνη συντήρησης','#ff9800'],['kliseis','Κλίσεις','#0d47a1']]],
+ ['M · Μηχανολογικά (θέρμανση, αερισμός, κλιματισμός)',[['thermostates','Θερμοστάτες','#e65100'],['exaerismos','Εξαερισμός','#7b1fa2'],['klima','Κλιματισμός','#0277bd']]],
+ ['E · Ηλεκτρολογικά',[['fwtistika','Φωτιστικά','#6a1b9a'],['diakoptes','Διακόπτες','#9c4dcc'],['prizes','Πρίζες ισχύος','#c62828'],['pinakas_il','Ηλεκτρικός πίνακας','#37474f']]],
+ ['T · Ασθενή (τηλεπικοινωνίες)',[['rj45','Δίκτυο RJ45','#00838f'],['tv','TV','#26a69a'],['katanem','Κατανεμητής δικτύου (ONT / router)','#00838f'],['thyrotil','Θυροτηλεόραση','#37474f']]],
+ ['Μετρήσεις (σχολιασμός)',[['diastaseis','Διαστάσεις (ISO 129-1)','#222'],['krisimes','Κρίσιμες αποστάσεις','#1b7f2a'],['stathmes_d','Στάθμες δαπέδου','#222'],['kath_ypsi','Καθαρά ύψη','#555'],['ypsi3d','Ύψη σημείων (3D)','#888'],['anaptygmata','Σημάδια αναπτυγμάτων','#000'],['zwnes_din','Ζώνες εγκατάστασης DIN 18015-3 (αναπτύγματα)','#43a047']]],
+ ['Συντονισμός · θέματα μοντέλου (ISO 19650)',[['themata_d','Δοκοί','#e53935'],['themata_t','Τοίχοι (κενά, σχισμές)','#ef9a9a']]]];
+// LAYERS: omades ana eidikotita me ton kwdiko tis (ISO 13567-2 pedio «φορέας» · seira NCS: S, A, I, Q, F, P, M, E, T)· meta sxoliasmos kai syntonismos (Giorgos 15/12/2026)
+const KEYS=s=>s.t==='light'||s.t==='strip'?'fwtistika':s.t==='switch'?'diakoptes':s.t==='sock'?'prizes':s.t==='data'?[/RJ45/.test(s.lab)?'rj45':'',/TV/.test(s.lab)?'tv':''].filter(Boolean).join(' '):s.t==='box'?(/ΣΕ|ΣΥ/.test(s.lab)?'syllektes':/ΗΠ/.test(s.lab)?'pinakas_il':'katanem'):s.t==='round'?(s.lab==='Θ'?'thermostates':s.lab==='ΘΤ'?'thyrotil':'kapnos'):s.t==='fan'?'exaerismos':s.t==='drain'?'apoxeteysh':s.t==='slope'?'kliseis':(s.t==='ac'||s.t==='acext')?'klima':s.t==='szone'?'zwni_synt':s.t==='elev'?'anaptygmata':s.t==='dtag'?'koufwmata':s.t==='dim'?'diastaseis':s.t==='crit'?'krisimes':'';
+const SYSK=/ψυγε|πλυντ|φούρν|εστί|απορροφ|στεγνωτ|μικροκύμ|θερμοσίφ/i;
+const FKEY=f=>f.n.startsWith('ΦΡΕΑΤΙΟ')?'stiles':/^[ΚΥ]/.test(f.kwd)?(SYSK.test(f.perigrafh||'')?'exopl_s':/^Υ/.test(f.kwd)?'exopl_y':'exopl_k'):'epipla_e';
+const TKEY=t=>/^Η δοκός/.test(t.t)?'themata_d':'themata_t';
+(D.metopes||[]).forEach(m=>{if(m.l==='fylla_ntoul'&&/^ΝΤΟΥΛΑΠΑ/.test(m.n))m.l='fylla_ntoulapes'});
+const LEAF=ls=>ls.flatMap(l=>l[0]==='*'?l[3]:[l]);
 const WK={'Κ':'nero_k','Ζ':'nero_z','Α':'apoxeteysh'};
-const ON={};LAYERS.forEach(g=>g[1].forEach(l=>ON[l[0]]=true));
+const ON={};LAYERS.forEach(g=>LEAF(g[1]).forEach(l=>ON[l[0]]=true));
 const INFO=[];
-const reg=(title,rows)=>{INFO.push([title,rows]);return INFO.length-1};
+const reg=(title,rows)=>{INFO.push([title,rows]);return INFO.length-1};const NO3D=new Set();const NOTD=new Set();
 let CURI=null;const GEO={};
-const show=i=>{CURI=i;const [t,r]=INFO[i];document.getElementById('ih').textContent=t;document.getElementById('it').innerHTML=r.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('');const ia=document.getElementById('iact');if(/^Μέτρηση/.test(t)){ia.innerHTML='';return}ia.innerHTML='<button id="s3d">Δείξε στο 3D ▸</button>';document.getElementById('s3d').onclick=()=>act3d(CURI)};
+const show=i=>{CURI=i;const [t,r]=INFO[i];document.getElementById('ih').textContent=t;document.getElementById('it').innerHTML=r.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('');const ia=document.getElementById('iact');if(/^Μέτρηση/.test(t)||NO3D.has(i)){ia.innerHTML='';return}ia.innerHTML='<button id="s3d">Δείξε στο 3D ▸</button>';document.getElementById('s3d').onclick=()=>act3d(CURI)};
 // ---------------- menu
 const lay=document.getElementById('layers');
-lay.innerHTML=LAYERS.map(([g,ls],gi)=>'<h3><label style="padding:2px 0"><input type="checkbox" id="LG_'+gi+'" data-g="'+gi+'" checked>'+esc(g)+'</label></h3><div class="sub">'+ls.map(([k,t,c])=>'<label><input type="checkbox" id="L_'+k+'" data-k="'+k+'" checked><span class="sw" style="background:'+c+'"></span>'+esc(t)+'</label>').join('')+'</div>').join('');
-const syncG=()=>LAYERS.forEach(([g,ls],gi)=>{const n=ls.filter(l=>ON[l[0]]).length;const cb=document.getElementById('LG_'+gi);cb.checked=n===ls.length;cb.indeterminate=n>0&&n<ls.length});
-lay.addEventListener('change',e=>{const t=e.target;if(t.dataset.g!=null){LAYERS[+t.dataset.g][1].forEach(([k])=>{ON[k]=t.checked;document.getElementById('L_'+k).checked=t.checked})}else if(t.dataset.k){ON[t.dataset.k]=t.checked}else return;syncG();apply()});
+const LBL=([k,t,c])=>'<label><input type="checkbox" id="L_'+k+'" data-k="'+k+'" checked><span class="sw" style="background:'+c+'"></span>'+esc(t)+'</label>';
+lay.innerHTML=LAYERS.map(([g,ls],gi)=>'<h3><label style="padding:2px 0"><input type="checkbox" id="LG_'+gi+'" data-g="'+gi+'" checked>'+esc(g)+'</label></h3><div class="sub">'+ls.map((l,si)=>l[0]==='*'?'<label><input type="checkbox" id="LS_'+gi+'_'+si+'" data-sg="'+gi+'_'+si+'" checked><span class="sw" style="background:'+l[2]+'"></span>'+esc(l[1])+'</label><div class="sub2">'+l[3].map(LBL).join('')+'</div>':LBL(l)).join('')+'</div>').join('');
+const tri=(cb,ks)=>{const n=ks.filter(k=>ON[k]).length;cb.checked=n===ks.length;cb.indeterminate=n>0&&n<ks.length};
+const syncG=()=>LAYERS.forEach(([g,ls],gi)=>{tri(document.getElementById('LG_'+gi),LEAF(ls).map(l=>l[0]));ls.forEach((l,si)=>{if(l[0]==='*')tri(document.getElementById('LS_'+gi+'_'+si),l[3].map(q=>q[0]))})});
+const setK=(ks,v)=>ks.forEach(k=>{ON[k]=v;document.getElementById('L_'+k).checked=v});
+lay.addEventListener('change',e=>{const t=e.target;if(t.dataset.g!=null){setK(LEAF(LAYERS[+t.dataset.g][1]).map(l=>l[0]),t.checked)}else if(t.dataset.sg){const [a,b]=t.dataset.sg.split('_').map(Number);setK(LAYERS[a][1][b][3].map(q=>q[0]),t.checked)}else if(t.dataset.k){ON[t.dataset.k]=t.checked}else return;syncG();apply()});
 document.getElementById('all').onclick=()=>{for(const k in ON){ON[k]=true;document.getElementById('L_'+k).checked=true}syncG();apply()};
 document.getElementById('none').onclick=()=>{for(const k in ON){ON[k]=false;document.getElementById('L_'+k).checked=false}syncG();apply()};
 // ---------------- 2D SVG
@@ -243,20 +274,20 @@ D.zwnes.forEach(z=>el('polygon',{points:pts(z.p),fill:'url(#pZ)',stroke:'#c9a000
  txt(150,1320,'οικοδομική γραμμή',{transform:'rotate(-90 150 -1320)','font-size':7,fill:'#c62828'},G.exwsths);
  txt(200,1225,'ΕΞΩΣΤΗΣ '+(((b[2]-b[0])*(b[3]-b[1]))/1e4).toFixed(1).replace('.',',')+' τ.μ.',{'font-size':11,'font-weight':700},G.exwsths)}
 // walls
-D.walls.forEach(w=>{const f=MATF[w.m]||['#ccc',null];el('polygon',{points:pts(w.p),fill:f[0],stroke:D.mat[w.m].hc,'stroke-width':.7},G.toixoi);if(f[1]){const p=el('polygon',{points:pts(w.p),fill:'url(#'+f[1]+')',stroke:'none'},G.toixoi);click(p,reg(D.mat[w.m].t,[['Σημείωση',D.mat[w.m].n]]))}else{const p=G.toixoi.lastChild;click(p,reg(D.mat[w.m].t,[['Σημείωση',D.mat[w.m].n]]))}});
+D.walls.forEach(w=>{const f=MATF[w.m]||['#ccc',null],wl=w.m==='ΣΚΥΡΟΔΕΜΑ'?'fer_os':'toixoi';el('polygon',{points:pts(w.p),fill:f[0],stroke:D.mat[w.m].hc,'stroke-width':.7,'data-l':wl},G.toixoi);if(f[1]){const p=el('polygon',{points:pts(w.p),fill:'url(#'+f[1]+')',stroke:'none','data-l':wl},G.toixoi);click(p,reg(D.mat[w.m].t,[['Σημείωση',D.mat[w.m].n]]))}else{const p=G.toixoi.lastChild;click(p,reg(D.mat[w.m].t,[['Σημείωση',D.mat[w.m].n]]))}});
 D.etics.forEach(q=>{el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:q[3]-q[1],fill:'#fff5bd',stroke:'#a88c00','stroke-width':.6},G.toixoi);const p=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:q[3]-q[1],fill:'url(#pET)'},G.toixoi);click(p,reg(D.mat.ETICS.t,[['Σημείωση',D.mat.ETICS.n]]))});
 D.beams.forEach(q=>{const z0=Math.max(q[1],595);const r=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:q[3]-z0,fill:'none',stroke:'#444','stroke-dasharray':'7 3','stroke-width':.9},G.dokaria);});
 txt(680,1046.8,'δοκός (πάνω από την τομή) · κ.π. +8,50 → καθαρό 2,40',{'font-size':6.5,fill:'#444'},G.dokaria);
-(D.themata||[]).forEach(t=>{const q=t.b;const r=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:Math.max(q[3]-q[1],1.5),fill:'#e53935','fill-opacity':.55,stroke:'#b71c1c','stroke-width':.8,'stroke-dasharray':'3 2','data-l':'themata'},G.dokaria);click(r,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','σάρωση μοντέλου ΚΥΡΙΟ 14/12 20:28'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
+(D.themata||[]).forEach(t=>{const q=t.b;const r=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:Math.max(q[3]-q[1],1.5),fill:'#e53935','fill-opacity':.55,stroke:'#b71c1c','stroke-width':.8,'stroke-dasharray':'3 2','data-l':TKEY(t)},G.dokaria);click(r,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','σάρωση μοντέλου ΚΥΡΙΟ 14/12 20:28'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
 // openings
 D.anoigmata.forEach(o=>{const k=/ΜΠΑΛΚΟΝΟΠΟΡΤΑ/.test(o.n)?'mpalk':'portes';if(o.sec)el('polygon',{points:pts(o.sec),fill:'none',stroke:'#1d6fd6','stroke-width':1.3,'data-l':k},G.anoigmata);if(o.line){const l=o.line;el('line',{x1:l[0],y1:-l[1],x2:l[2],y2:-l[3],stroke:'#1d6fd6','stroke-width':4,'data-l':k},G.anoigmata)}});
 D.portes_syskeywn.forEach(o=>el('polygon',{points:pts(o.p),fill:'none',stroke:'#1d6fd6','stroke-width':.8,'stroke-dasharray':'3 2','data-l':'fylla_sysk'},G.fylla));
-D.fylla_ntoulapas.forEach(o=>el('polygon',{points:pts(o.p),fill:'none',stroke:'#1d6fd6','stroke-width':.8,'stroke-dasharray':'3 2','data-l':'fylla_ntoul'},G.fylla));
+D.fylla_ntoulapas.forEach(o=>el('polygon',{points:pts(o.p),fill:'none',stroke:'#1d6fd6','stroke-width':.8,'stroke-dasharray':'3 2','data-l':'fylla_ntoulapes'},G.fylla));
 const MTYP={door:'ανοιγόμενο φύλλο',drawer:'συρτάρι',flap:'πόρτα που πέφτει μπροστά',slide:'συρόμενα φύλλα'};
 const MINFO=m=>reg(m.kwd+' — '+m.per,[['Τύπος',MTYP[m.t]],...(m.pull?[['Έλξη / προεξοχή',m.pull+' εκ.']]:[]),['Ύψος φύλλου',Math.round(m.y0)+'–'+Math.round(m.y1)+' εκ.'],['Σημείωση','ενδεικτικό · οριστικό από τον κατασκευαστή επίπλων']]);
 const MGEO=m=>{if(m.h)return [m.h,m.c,m.o];const w=m.a1-m.a0;if(m.ax==='x'){const h=[m.fc,m.hg?m.a1:m.a0];return [h,[m.fc,m.hg?m.a0:m.a1],[m.fc+m.out*w,h[1]]]}const h=[m.hg?m.a1:m.a0,m.fc];return [h,[m.hg?m.a0:m.a1,m.fc],[h[0],m.fc+m.out*w]]};
 const ARCG=(h,c,o)=>{const r=Math.hypot(c[0]-h[0],c[1]-h[1]);const t0=Math.atan2(c[1]-h[1],c[0]-h[0]);let dt=Math.atan2(o[1]-h[1],o[0]-h[0])-t0;dt=(dt+3*Math.PI)%(2*Math.PI)-Math.PI;return {r,t0,dt}};
-(D.metopes||[]).forEach(m=>{if(!m.plan)return;const info=MINFO(m);
+(D.metopes||[]).forEach(m=>{if(!m.plan)return;const info=MINFO(m);if(m.t==='drawer')NOTD.add(info);else if(m.t==='door'){const [h_,c_]=MGEO(m);GEO[info]={bb:[Math.min(h_[0],c_[0]),Math.min(h_[1],c_[1]),Math.max(h_[0],c_[0]),Math.max(h_[1],c_[1])],y0:m.y0,y1:m.y1}}
  if(m.t==='door'){const [h,c,o]=MGEO(m);const a=ARCG(h,c,o);const col=m.up?'#9e9e9e':'#8d6e63',da=m.up?'4 2.5':'none';const p1=[h[0]+a.r*Math.cos(a.t0),h[1]+a.r*Math.sin(a.t0)],p2=[h[0]+a.r*Math.cos(a.t0+a.dt),h[1]+a.r*Math.sin(a.t0+a.dt)];
   const g=el('g',{'data-l':m.l,'data-i':info},G.fylla);el('path',{d:'M'+p1[0]+' '+(-p1[1])+'A'+a.r+' '+a.r+' 0 0 '+(a.dt>0?0:1)+' '+p2[0]+' '+(-p2[1]),fill:'none',stroke:col,'stroke-width':.6,'stroke-dasharray':da},g);el('line',{x1:h[0],y1:-h[1],x2:p2[0],y2:-p2[1],stroke:col,'stroke-width':m.up?.6:1.1,'stroke-dasharray':da},g)}
  else if(m.t==='drawer'){const d=m.pull;let x0,x1,z0,z1;if(m.ax==='x'){x0=Math.min(m.fc,m.fc+m.out*d);x1=Math.max(m.fc,m.fc+m.out*d);z0=m.a0;z1=m.a1}else{z0=Math.min(m.fc,m.fc+m.out*d);z1=Math.max(m.fc,m.fc+m.out*d);x0=m.a0;x1=m.a1}
@@ -287,9 +318,9 @@ S.forEach(s=>{let g,i;
  else if(s.t==='water'){g=el('g',{},G.ydr);[...s.k].forEach((k,j)=>{const x=s.x+9*j;if(k==='Α')el('polygon',{points:pts([[x-4,s.z-3.5],[x+4,s.z-3.5],[x,s.z+4]]),fill:'#333','data-l':WK[k]},g);else el('circle',{cx:x,cy:-s.z,r:3.6,fill:k==='Κ'?'#1565c0':'#e53935',stroke:'#fff','stroke-width':.5,'data-l':WK[k]},g)});i=reg('Σημεία νερού',[['Παροχές',[...s.k].map(k=>({'Κ':'κρύο','Ζ':'ζεστό','Α':'αποχέτευση'}[k])).join(' · ')]])}
  else if(s.t==='drain'){g=el('rect',{x:s.x-5,y:-s.z-5,width:10,height:10,fill:'#333'},G.ydr);i=reg('Σιφώνι δαπέδου ντουζιέρας',[['Κλίση','2% (DIN 18040-2: ≤ 2%)']])}
  else if(s.t==='slope'){g=el('g',{},G.kliseis);el('line',{x1:s.x0,y1:-s.z0,x2:s.x1,y2:-s.z1,stroke:'#0d47a1','stroke-width':1.2,'marker-end':'url(#arr)'},g);if(s.lab)txt((s.x0+s.x1)/2,(s.z0+s.z1)/2+6,s.lab,{'font-size':7,fill:'#0d47a1','font-weight':700},g);i=reg('Κλίση προς την απορροή',[['Τιμή','2%']])}
- else if(s.t==='ac'){g=el('g',{},G.klima);if(s.cone){const [c,rr,a0,a1]=s.cone;const P=[c];for(let k=0;k<=16;k++){const a=(a0+(a1-a0)*k/16)*Math.PI/180;P.push([c[0]+rr*Math.cos(a),c[1]+rr*Math.sin(a)])}el('polygon',{points:pts(P),fill:'#4fc3f7','fill-opacity':.15,stroke:'#0288d1','stroke-dasharray':'3 2','stroke-width':.6},g)}el('rect',{x:s.x0,y:-s.z1,width:s.x1-s.x0,height:s.z1-s.z0,fill:'#e1f5fe',stroke:'#0277bd','stroke-dasharray':'4 2'},g);txt((s.x0+s.x1)/2,(s.z0+s.z1)/2,'ΚΛ',{'font-size':6.5,fill:'#0277bd','font-weight':700},g);i=reg('Κλιματιστικό εσωτερικό',[['Ύψος','2,10–2,40'],['Κανόνας','ο κώνος αέρα όχι στο μαξιλάρι / καναπέ (ενότ. 73)']])}
- else if(s.t==='acext'){g=el('g',{},G.klima);el('rect',{x:s.zone[0],y:-s.zone[3],width:s.zone[2]-s.zone[0],height:s.zone[3]-s.zone[1],fill:'#4fc3f7','fill-opacity':.14,stroke:'#0288d1','stroke-dasharray':'3 2'},g);el('rect',{x:s.x0,y:-s.z1,width:s.x1-s.x0,height:s.z1-s.z0,fill:'#e1f5fe',stroke:'#0277bd'},g);txt((s.x0+s.x1)/2,(s.z0+s.z1)/2,'ΚΛ-ΕΞ',{'font-size':6,fill:'#0277bd','font-weight':700,transform:'rotate(-90 '+((s.x0+s.x1)/2)+' '+(-(s.z0+s.z1)/2)+')'},g);i=reg('Εξωτερική μονάδα multi-split 2 × 1',[['Θέση','εξώστης, πίσω από το στηθαίο, μακριά από τη ζώνη νύχτας'],['Βάση','ενότ. 22, 73 — πρόταση']])}
- else if(s.t==='szone'){g=el('rect',{x:s.x0,y:-s.z1,width:s.x1-s.x0,height:s.z1-s.z0,fill:'#ff9800','fill-opacity':.14,stroke:'#e65100','stroke-dasharray':'4 2'},G.syll);txt((s.x0+s.x1)/2,(s.z0+s.z1)/2,s.lab,{'font-size':6.5,fill:'#e65100'},G.syll);i=reg('Ζώνη συντήρησης',[['Βάθος','70 εκ. μπροστά σε πίνακα / συλλέκτες']])}
+ else if(s.t==='ac'){g=el('g',{},G.klima);if(s.cone){const [c,rr,a0,a1]=s.cone;const P=[c];for(let k=0;k<=16;k++){const a=(a0+(a1-a0)*k/16)*Math.PI/180;P.push([c[0]+rr*Math.cos(a),c[1]+rr*Math.sin(a)])}el('polygon',{points:pts(P),fill:'#4fc3f7','fill-opacity':.15,stroke:'#0288d1','stroke-dasharray':'3 2','stroke-width':.6},g)}el('rect',{x:s.x0,y:-s.z1,width:s.x1-s.x0,height:s.z1-s.z0,fill:'#e1f5fe',stroke:'#0277bd','stroke-dasharray':'4 2'},g);txt((s.x0+s.x1)/2,(s.z0+s.z1)/2,'ΚΛ',{'font-size':6.5,fill:'#0277bd','font-weight':700},g);i=reg('Κλιματιστικό εσωτερικό',[['Ύψος','2,10–2,40'],['Κανόνας','ο κώνος αέρα όχι στο μαξιλάρι / καναπέ (ενότ. 73)']]);GEO[i]={bb:[s.x0,s.z0,s.x1,s.z1],y0:210,y1:240,wall:1}}
+ else if(s.t==='acext'){g=el('g',{},G.klima);el('rect',{x:s.zone[0],y:-s.zone[3],width:s.zone[2]-s.zone[0],height:s.zone[3]-s.zone[1],fill:'#4fc3f7','fill-opacity':.14,stroke:'#0288d1','stroke-dasharray':'3 2'},g);el('rect',{x:s.x0,y:-s.z1,width:s.x1-s.x0,height:s.z1-s.z0,fill:'#e1f5fe',stroke:'#0277bd'},g);txt((s.x0+s.x1)/2,(s.z0+s.z1)/2,'ΚΛ-ΕΞ',{'font-size':6,fill:'#0277bd','font-weight':700,transform:'rotate(-90 '+((s.x0+s.x1)/2)+' '+(-(s.z0+s.z1)/2)+')'},g);i=reg('Εξωτερική μονάδα multi-split 2 × 1',[['Θέση','εξώστης, πίσω από το στηθαίο, μακριά από τη ζώνη νύχτας'],['Βάση','ενότ. 22, 73 — πρόταση']]);GEO[i]={bb:[s.x0,s.z0,s.x1,s.z1],y0:-2,y1:58}}
+ else if(s.t==='szone'){g=el('rect',{x:s.x0,y:-s.z1,width:s.x1-s.x0,height:s.z1-s.z0,fill:'#ff9800','fill-opacity':.14,stroke:'#e65100','stroke-dasharray':'4 2'},G.syll);txt((s.x0+s.x1)/2,(s.z0+s.z1)/2,s.lab,{'font-size':6.5,fill:'#e65100'},G.syll);i=reg('Ζώνη συντήρησης',[['Βάθος','70 εκ. μπροστά σε πίνακα / συλλέκτες']]);NOTD.add(i)}
  else if(s.t==='elev'){g=el('g',{},G.anaptygmata);el('circle',{cx:s.x,cy:-s.z,r:8,fill:'#fff',stroke:'#000'},g);[[90,'Α'],[0,'Β'],[270,'Γ'],[180,'Δ']].forEach(([a,L])=>{const r=a*Math.PI/180;const tr=el('polygon',{points:pts([[s.x+15*Math.cos(r),s.z+15*Math.sin(r)],[s.x+8*Math.cos(r+.6),s.z+8*Math.sin(r+.6)],[s.x+8*Math.cos(r-.6),s.z+8*Math.sin(r-.6)]]),fill:'#000'},g);tr.dataset.room=s.lab;tr.dataset.dir=L;const tt=txt(s.x+21*Math.cos(r),s.z+21*Math.sin(r),L,{'font-size':7,'font-weight':700},g);tt.dataset.room=s.lab;tt.dataset.dir=L});txt(s.x,s.z,s.lab,{'font-size':5.5,'font-weight':700},g);g.dataset.room=s.lab;g.style.cursor='pointer';i=reg('Σημάδι αναπτυγμάτων '+s.lab,[['Τοίχοι','Α βόρειος · Β ανατολικός · Γ νότιος · Δ δυτικός'],['Φύλλα','χωριστά, σε εκκρεμότητα']])}
  else if(s.t==='dtag'){g=el('g',{},G.koufwmata);const L=s.lab.split('\n');const w=Math.max(...L.map(t=>t.length))*4.6+8,h=L.length*9+4;el('rect',{x:s.x-w/2,y:-s.z-h/2,width:w,height:h,rx:3,fill:'#fff',stroke:'#1d6fd6'},g);L.forEach((t,j)=>txt(s.x,s.z+h/2-7-9*j,t,{'font-size':7,fill:'#0d47a1','font-weight':700},g));const k=L[0].split(' ')[0];const r=D.koufwmata.find(q=>q[0]===k)||[k,'','','',''];i=reg(k+' — '+r[2],[['Χώρος',r[1]],['Άνοιγμα Π × Υ',r[3]],['Σημείωση',r[4]]])}
  else if(s.t==='dim'){g=el('g',{},G.diastaseis);const hor=Math.abs(s.z1-s.z0)<Math.abs(s.x1-s.x0);if(hor){const zz=s.z0+s.off,sg=s.off>0?3:-3;el('path',{d:'M'+s.x0+' '+(-s.z0)+'V'+(-(zz+sg))+'M'+s.x1+' '+(-s.z1)+'V'+(-(zz+sg))+'M'+s.x0+' '+(-zz)+'H'+s.x1+'M'+(s.x0-2.5)+' '+(-zz+2.5)+'l5 -5M'+(s.x1-2.5)+' '+(-zz+2.5)+'l5 -5',stroke:'#222','stroke-width':.7,fill:'none'},g);txt((s.x0+s.x1)/2,zz+6,s.txt,{'font-size':9},g)}else{const xx=s.x0+s.off,sg=s.off>0?3:-3;el('path',{d:'M'+s.x0+' '+(-s.z0)+'H'+(xx+sg)+'M'+s.x1+' '+(-s.z1)+'H'+(xx+sg)+'M'+xx+' '+(-s.z0)+'V'+(-s.z1)+'M'+(xx-2.5)+' '+(-s.z0+2.5)+'l5 -5M'+(xx-2.5)+' '+(-s.z1+2.5)+'l5 -5',stroke:'#222','stroke-width':.7,fill:'none'},g);txt(xx-6,(s.z0+s.z1)/2,s.txt,{'font-size':9,transform:'rotate(-90 '+(xx-6)+' '+(-(s.z0+s.z1)/2)+')'},g)}g.dataset.l='diastaseis';return}
@@ -300,7 +331,10 @@ const mk=(id,c)=>{const m=el('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,mark
 // room labels + levels
 D.rooms.forEach(r=>{txt(r.lab[0],r.lab[1]+11,r.name+'  '+String(r.area.toFixed(1)).replace('.',',')+' τ.μ.',{'font-size':11,'font-weight':700,fill:'#222',stroke:'#fff','stroke-width':3,'paint-order':'stroke'},G.rooms);txt(r.lab[0]-24,r.lab[1]-2,'▽ +6,10',{'font-size':9,fill:'#222',stroke:'#fff','stroke-width':3,'paint-order':'stroke','data-l':'stathmes_d'},G.stathmes);txt(r.lab[0]+26,r.lab[1]-2,'Hκ '+r.hk,{'font-size':9,fill:'#222',stroke:'#fff','stroke-width':3,'paint-order':'stroke','data-l':'kath_ypsi'},G.stathmes)});
 // north + scale
-{const g=el('g',{},G.rooms);el('line',{x1:968,y1:-1402,x2:968,y2:-1432,stroke:'#000','stroke-width':1.5,'marker-end':'url(#arr)'},g);txt(968,1392,'Β',{'font-size':11,'font-weight':700},g);el('line',{x1:120,y1:-612,x2:220,y2:-612,stroke:'#111','stroke-width':3},g);txt(170,603,'1 μ.',{'font-size':9},g)}
+const NROT=-((D.geo&&D.geo.vorras_deg)||0);
+const NSTAT=()=>{const N=document.getElementById('north');N.hidden=false;document.getElementById('northr').setAttribute('transform','rotate('+NROT.toFixed(1)+')');const r=Math.PI*NROT/180;document.getElementById('northl').setAttribute('transform','translate('+(Math.sin(r)*20).toFixed(1)+' '+(-Math.cos(r)*20).toFixed(1)+')')};NSTAT();
+const NSYM=(par,cx,cy,sc)=>{const g=el('g',{transform:'translate('+cx+' '+cy+') scale('+sc+')','pointer-events':'none'},par);el('circle',{r:27,fill:'#ffffff','fill-opacity':.92,stroke:'#0a2540','stroke-width':1.4},g);const n=el('g',{transform:'rotate('+NROT.toFixed(1)+')'},g);el('path',{d:'M0 -14 L5.5 3 L0 -1 L-5.5 3 Z',fill:'#e65100'},n);el('path',{d:'M0 14 L5.5 3 L0 -1 L-5.5 3 Z',fill:'#b0bec5'},n);el('circle',{r:1.8,fill:'#0a2540'},g);const r=Math.PI*NROT/180;const t=el('text',{x:(Math.sin(r)*20).toFixed(1),y:(-Math.cos(r)*20).toFixed(1),'text-anchor':'middle','dominant-baseline':'central','font-size':10.5,'font-weight':700,fill:'#0a2540','font-family':'Inter,sans-serif'},g);t.textContent='Β';return g};
+{const g=el('g',{},G.rooms);el('line',{x1:120,y1:-612,x2:220,y2:-612,stroke:'#111','stroke-width':3},g);txt(170,603,'1 μ.',{'font-size':9},g)}
 {const GDEF={diadromh:'diadromh',zwnes:'zwnes',exwsths:'exwsths',toixoi:'toixoi',dokaria:'dokaria',diastaseis:'diastaseis',krisimes:'krisimes',kliseis:'kliseis',anaptygmata:'anaptygmata',koufwmata:'koufwmata',klima:'klima',prizes:'prizes',syll:'zwni_synt',fws:'fwtistika'};for(const k in GDEF)[...G[k].children].forEach(c=>{if(!c.dataset.l)c.dataset.l=GDEF[k]})}
 svg.addEventListener('click',e=>{if(MEAS){measPlan(e);return}let t=e.target;while(t&&t!==svg&&t.dataset.i==null&&t.dataset.room==null)t=t.parentNode;if(!t||t===svg)return;if(t.dataset.room!=null){openElev(t.dataset.room,t.dataset.dir);return}if(t.dataset.i!=null)show(+t.dataset.i)});
 // pan / zoom
@@ -335,7 +369,7 @@ const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document
  const rect=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
  CURK='';D.rooms.forEach((r,j)=>{const fm=prism(r.p,-1,0,M(r.fill),G3.zwnes_hm,reg(r.name,[['Εμβαδόν',String(r.area).replace('.',',')+' τ.μ.'],['Καθαρό ύψος',r.hk]]));fm.userData.z=ZK[r.zwnh]||'';fm.userData.fill=r.fill});
  const MC={'ΣΚΥΡΟΔΕΜΑ':'#5a5a5a','ΟΡΘΟBLOCK':'#e6c9a8','ΜΕΣΟΤΟΙΧΙΑ':'#e3d3ee','ΚΟΙΝΟΧΡΗΣΤΟ':'#d3e0f1','ΤΟΥΒΛΟ_10':'#f1e2d2'};
- CURK='toixoi';(D.walls3d||D.walls).forEach(w=>prism(w.p,0,w.y1||275,M(MC[w.m]||'#ddd'),G3.toixoi,reg(D.mat[w.m].t,[['Ύψος',(w.y1||275)<275?'0–2,40 (σταματά στη δοκό, όπως στο μοντέλο ΚΥΡΙΟ)':'0–2,75 (ως την πλάκα)'],['Σημείωση',D.mat[w.m].n]])));
+ (D.walls3d||D.walls).forEach(w=>(CURK=w.m==='ΣΚΥΡΟΔΕΜΑ'?'fer_os':'toixoi',prism(w.p,0,w.y1||275,M(MC[w.m]||'#ddd'),G3.toixoi,reg(D.mat[w.m].t,[['Ύψος',(w.y1||275)<275?'0–2,40 (σταματά στη δοκό, όπως στο μοντέλο ΚΥΡΙΟ)':'0–2,75 (ως την πλάκα)'],['Σημείωση',D.mat[w.m].n]]))));CURK='toixoi';
  D.etics.forEach(q=>prism(rect(...q),0,275,M('#fff1a8'),G3.toixoi,reg(D.mat.ETICS.t,[])));
  D.lintels.forEach(q=>prism(rect(q[0],q[1],q[2],q[3]),q[4],275,M('#d9c6b0'),G3.toixoi,reg('Πρέκι πάνω από '+q[5],[['Ύψος ανοίγματος',q[4]+' εκ.']])));
  // kasa (plaisio) ana anoigma
@@ -367,7 +401,7 @@ const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document
   else if(m.t==='slide'){const pw=(m.a1-m.a0)/2;[0,1].forEach(i=>{const grp=new T.Group();grp.userData.l=CURK;g.add(grp);const t0=m.fc+m.out*(i?3.5:1),t1=m.fc+m.out*(i?5.5:3);const u0=m.a0+i*pw,u1=u0+pw;
    if(m.ax==='x')box3(grp,Math.min(t0,t1),Math.max(t0,t1),m.y0,m.y1,-u1,-u0,col,null,info);else box3(grp,u0,u1,m.y0,m.y1,-Math.max(t0,t1),-Math.min(t0,t1),col,null,info);
    if(i)OPN.push({o:grp,k:'pos',c:new T.Vector3(0,0,0),v:m.ax==='x'?new T.Vector3(0,0,pw):new T.Vector3(-pw,0,0)})})}});
- CURK='themata';(D.themata||[]).forEach(t=>{const q=t.b;prism(rect(q[0],q[1],q[2],q[3]),q[4],q[5],M('#e53935',{transparent:true,opacity:.75}),G3.toixoi,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','σάρωση μοντέλου ΚΥΡΙΟ 14/12 20:28'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
+ (D.themata||[]).forEach(t=>{CURK=TKEY(t);const q=t.b;prism(rect(q[0],q[1],q[2],q[3]),q[4],q[5],M('#e53935',{transparent:true,opacity:.75}),G3.toixoi,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','σάρωση μοντέλου ΚΥΡΙΟ 14/12 20:28'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
  CURK='dokaria';D.beams.forEach(q=>prism(rect(q[0],Math.max(q[1],600),q[2],q[3]),240,275,M('#7d7d7d'),G3.dokaria,reg('Δοκός',[['Κάτω παρειά','+8,50 → καθαρό 2,40']])));
  CURK='exwsths';const b=D.balc;prism(rect(b[0]-10,b[1]-10,b[2]+10,b[3]+10),-22,-2,M('#cfd8cc'),G3.exwsths,reg('Εξώστης',[['Κλίση','2% προς την ελεύθερη άκρη']]));
  D.parapets.forEach(q=>prism(rect(...q),-2,100,M('#b0bec5',{transparent:true,opacity:.75}),G3.exwsths,reg('Στηθαίο / κιγκλίδωμα εξώστη',[['Ύψος','≈ 1,00 (ενδεικτικό)']])));
@@ -424,7 +458,7 @@ const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document
  const loop=()=>{if(FLY){const u=Math.min(1,(performance.now()-FLY.s)/750),e=u*u*(3-2*u);CAM.position.lerpVectors(FLY.p0,FLY.p1,e);CTL.target.lerpVectors(FLY.t0,FLY.t1,e);CAM.fov=FLY.f0+(FLY.f1-FLY.f0)*e;CAM.updateProjectionMatrix();if(u>=1)FLY=null}
   if(OPC!==OPT){OPC+=Math.sign(OPT-OPC)*Math.min(.035,Math.abs(OPT-OPC));const e=OPC*OPC*(3-2*OPC);OPN.forEach(q=>{if(q.k==='ry')q.o.rotation.y=q.c+(q.v-q.c)*e;else if(q.k==='rz')q.o.rotation.z=q.v*e;else if(q.k==='rx')q.o.rotation.x=q.v*e;else q.o.position.set(q.v.x*e,0,q.v.z*e)})}
   if(mode3){CTL.update();R.render(SC,CAM);const fx=CTL.target.x-CAM.position.x,fz=CTL.target.z-CAM.position.z;if(Math.hypot(fx,fz)>1e-3){const a=Math.atan2(-fx,-fz)*180/Math.PI-((D.geo&&D.geo.vorras_deg)||0);NR.setAttribute('transform','rotate('+a.toFixed(1)+')');const r=Math.PI*a/180;NL.setAttribute('transform','translate('+(Math.sin(r)*20).toFixed(1)+' '+(-Math.cos(r)*20).toFixed(1)+')')}}requestAnimationFrame(loop)};loop();apply();return true};
-const setMode=m=>{if(!m&&typeof unIso==='function')unIso();try{measClearAll()}catch(_){}mode3=m;document.getElementById('hint').hidden=false;document.getElementById('v4').setAttribute('aria-pressed','false');document.getElementById('elev').hidden=true;document.querySelector('.zoom').hidden=false;document.getElementById('v2').setAttribute('aria-pressed',!m);document.getElementById('v3').setAttribute('aria-pressed',m);svg.hidden=m;document.getElementById('three').hidden=!m;document.getElementById('cut').hidden=!m;document.getElementById('wv').hidden=!m;document.getElementById('north').hidden=!m;document.getElementById('sun').hidden=!m;document.getElementById('elev').classList.remove('one');document.getElementById('hint').textContent=m?'Σύρετε για περιστροφή · δεξί κλικ / δύο δάχτυλα για μετακίνηση · ροδέλα για ζουμ · κλικ σε στοιχείο':'Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες';if(m&&!build3()){document.getElementById('hint').textContent='Το 3D χρειάζεται σύνδεση στο διαδίκτυο για τη βιβλιοθήκη three.js.'}};
+const setMode=m=>{if(!m&&typeof unIso==='function')unIso();try{measClearAll()}catch(_){}mode3=m;document.getElementById('hint').hidden=false;document.getElementById('v4').setAttribute('aria-pressed','false');document.getElementById('elev').hidden=true;document.querySelector('.zoom').hidden=false;document.getElementById('v2').setAttribute('aria-pressed',!m);document.getElementById('v3').setAttribute('aria-pressed',m);svg.hidden=m;document.getElementById('three').hidden=!m;document.getElementById('cut').hidden=!m;document.getElementById('wv').hidden=!m;document.getElementById('north').hidden=false;if(!m)NSTAT();document.getElementById('sun').hidden=!m;document.getElementById('elev').classList.remove('one');document.getElementById('hint').textContent=m?'Σύρετε για περιστροφή · δεξί κλικ / δύο δάχτυλα για μετακίνηση · ροδέλα για ζουμ · κλικ σε στοιχείο':'Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες';if(m&&!build3()){document.getElementById('hint').textContent='Το 3D χρειάζεται σύνδεση στο διαδίκτυο για τη βιβλιοθήκη three.js.'}};
 document.getElementById('v2').onclick=()=>setMode(false);document.getElementById('v3').onclick=()=>setMode(true);
 document.getElementById('v4').onclick=()=>openElev(curRoom);
 document.getElementById('opn').onclick=()=>{OPT=OPT?0:1;document.getElementById('opn').setAttribute('aria-pressed',!!OPT);document.getElementById('opn').textContent=OPT?'Κλείσιμο φύλλων':'Άνοιγμα φύλλων'};
@@ -497,7 +531,7 @@ function elevSVG(r,d,H){
  pts.forEach(p=>{if(!nearPoly(p.x,p.z,r.p,25))return;let best=null,bd=1e9;roomEdges(r).forEach(e=>{const v=along(e,p.x,p.z);if(v<e.lo-8||v>e.hi+8)return;const dd=distTo(e,p.x,p.z);if(dd<-3||dd>p.th)return;if(Math.abs(dd)<bd){bd=Math.abs(dd);best=e}});if(p.fix){best=null;let bd2=1e9;const f=p.fix;const xs=f.p.map(q=>q[0]),zs=f.p.map(q=>q[1]);const bb=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)];roomEdges(r).forEach(e=>{const dd=e.d==='Α'?e.c-bb[3]:e.d==='Γ'?bb[2]-e.c:e.d==='Β'?e.c-bb[1]:bb[0]-e.c;if(dd<-5||dd>25)return;const lo=(e.d==='Α'||e.d==='Γ')?bb[0]:bb[2],hi=(e.d==='Α'||e.d==='Γ')?bb[1]:bb[3];if(hi<e.lo-1||lo>e.hi+1)return;const dp=Math.abs(distTo(e,p.x,p.z));if(dp<bd2){bd2=dp;best=e}})}if(!best||best.d!==d)return;
   const sv=S(along(best,p.x,p.z)),y=Y(p.h);const lab=(p.h/100).toFixed(2).replace('.',',');const nr=REF.reduce((a,q)=>Math.abs(q.s-sv)<Math.abs(a.s-sv)?q:a);TK.push({s:sv,y});
   const PN={sock:'Πρίζα',switch:'Διακόπτης',data:'Πρίζα δεδομένων',round:p.lab==='Θ'?'Θερμοστάτης':p.lab==='ΘΤ'?'Θυροτηλεόραση':'Σημείο',light:'Φωτιστικό',strip:'Ταινία LED',ac:'Κλιματιστικό εσωτερικό',box:p.lab}[p.kind]||({'wΚ':'Νερό κρύο','wΖ':'Νερό ζεστό','wΑ':'Αποχέτευση'}[p.kind]);
-  const PK=p.kind==='sock'?'prizes':p.kind==='switch'?'diakoptes':p.kind==='data'?[/RJ45/.test(p.lab)?'rj45':'',/TV/.test(p.lab)?'tv':''].filter(Boolean).join(' '):p.kind==='round'?(p.lab==='Θ'?'thermostates':'asfaleia'):(p.kind==='light'||p.kind==='strip')?'fwtistika':p.kind==='ac'?'klima':p.kind==='box'?(/ΣΕ|ΣΥ/.test(p.lab)?'syllektes':'pinakes'):({'wΚ':'nero_k','wΖ':'nero_z','wΑ':'apoxeteysh'}[p.kind]||'');
+  const PK=p.kind==='sock'?'prizes':p.kind==='switch'?'diakoptes':p.kind==='data'?[/RJ45/.test(p.lab)?'rj45':'',/TV/.test(p.lab)?'tv':''].filter(Boolean).join(' '):p.kind==='round'?(p.lab==='Θ'?'thermostates':p.lab==='ΘΤ'?'thyrotil':'kapnos'):(p.kind==='light'||p.kind==='strip')?'fwtistika':p.kind==='ac'?'klima':p.kind==='box'?(/ΣΕ|ΣΥ/.test(p.lab)?'syllektes':/ΗΠ/.test(p.lab)?'pinakas_il':'katanem'):({'wΚ':'nero_k','wΖ':'nero_z','wΑ':'apoxeteysh'}[p.kind]||'');
   const RI=INFO.length;GEO[RI]={bb:[p.x-6,p.z-6,p.x+6,p.z+6],y0:p.h-8,y1:p.h+8,pt:1};
   add('<g data-tx="'+X(sv)+'" data-ty="'+y+'" data-rx="'+X(nr.s)+'" data-rn="'+esc(nr.n)+'" data-y0="'+Y(0)+'" data-hh="'+lab+'" data-l="'+PK+'" data-i="'+reg(PN+(p.lab&&p.kind!=='box'?' '+p.lab:''),[['Ύψος από το δάπεδο',lab+' μ.'],['Οριζόντια',Math.round(Math.abs(sv-nr.s))+' εκ. από '+nr.n],['Από την αριστερή γωνία',Math.round(sv)+' εκ.'],['Τοίχος',RA[r.id]+'-'+d]])+'">');
   if(p.kind==='sock'){add('<circle cx="'+X(sv)+'" cy="'+y+'" r="5.5" fill="#fff" stroke="#c62828" stroke-width="1.4"/><path d="M'+(X(sv)-3)+' '+y+'h6" stroke="#c62828" stroke-width="1.2"/><text x="'+(X(sv)+8)+'" y="'+(y-6)+'" font-size="7.5" fill="#c62828">'+esc(p.lab)+' · '+lab+'</text>')}
@@ -598,7 +632,7 @@ FND.forEach(f=>{const bb=FBB(f);const y0=Math.min(...f.refs.map(r=>r.y0),0),y1=M
 {const s=D.summary;document.getElementById('chk').innerHTML='<h2 style="font-size:16px;margin:0 0 6px">Έλεγχος επίπλωσης</h2><p><b class="'+(s.SYGKROUSEIS?'no':'ok')+'">'+s.SYGKROUSEIS+' συγκρούσεις</b> · '+s.PROSOXH+' «προσοχή»'+((D.themata||[]).length?' · '+D.themata.length+' θέματα μοντέλου':'')+'</p><p style="font-size:12px;color:var(--mut);margin:0 0 4px">Κλικ σε εύρημα: πάει στο σημείο και τονίζει τα στοιχεία.</p><ul style="padding-left:16px;margin:0">'+FND.map((f,j)=>'<li><button class="fnd" data-f="'+j+'" aria-pressed="false">'+esc(f.t)+'</button></li>').join('')+'</ul>'}
 const HLF=el('g',{'data-grp':'hlf','pointer-events':'none'});let FHL=null;
 const clrHL=()=>{while(HLF.firstChild)HLF.removeChild(HLF.firstChild);if(FHL&&SC){SC.remove(FHL);FHL=null}};
-const fitPlan=bb=>{const st=svg.getBoundingClientRect();const asp=(st.width||900)/(st.height||800);let w=Math.max(bb[2]-bb[0],60)+120,h=Math.max(bb[3]-bb[1],60)+120;if(w/h>asp)h=w/asp;else w=h*asp;const cx=(bb[0]+bb[2])/2,cz=(bb[1]+bb[3])/2;V=[cx-w/2,-cz-h/2,w,h];setV()};
+const fitPlan=bb=>{const st=svg.getBoundingClientRect();const fr=typeof tFrac==='function'?tFrac():0;const asp=(st.width||900)/((st.height||800)*(1-fr));let w=Math.max(bb[2]-bb[0],60)+120,h=Math.max(bb[3]-bb[1],60)+120;if(w/h>asp)h=w/asp;else w=h*asp;const cx=(bb[0]+bb[2])/2,cz=(bb[1]+bb[3])/2;V=[cx-w/2,-cz-h/2,w,h/(1-fr)];setV()};
 const hl3=(f,g)=>{if(!SC)return;const T=THREE;FHL=new T.Group();const mat=new T.MeshBasicMaterial({color:0xff6d00,transparent:true,opacity:.35,depthWrite:false,depthTest:false});
  (f?f.refs:[{polys:[[[g.bb[0],g.bb[1]],[g.bb[2],g.bb[1]],[g.bb[2],g.bb[3]],[g.bb[0],g.bb[3]]]],y0:g.y0??0,y1:g.y1??100}]).forEach(r=>r.polys.forEach(p=>{const sh=new T.Shape();p.forEach((q,j)=>j?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));const ge=new T.ExtrudeGeometry(sh,{depth:Math.max((r.y1||100)-(r.y0||0),2),bevelEnabled:false});const m=new T.Mesh(ge,mat);m.rotation.x=-Math.PI/2;m.position.y=r.y0||0;m.renderOrder=20;FHL.add(m);const ed=new T.LineSegments(new T.EdgesGeometry(ge),new T.LineBasicMaterial({color:0xe65100,depthTest:false}));ed.rotation.x=-Math.PI/2;ed.position.y=r.y0||0;ed.renderOrder=21;FHL.add(ed)}));SC.add(FHL)};
 const fly3=(bb,y0,y1)=>{const T=THREE;const c=new T.Vector3((bb[0]+bb[2])/2,((y0||0)+(y1||100))/2,-(bb[1]+bb[3])/2);const sz=Math.max(bb[2]-bb[0],bb[3]-bb[1],(y1||100)-(y0||0),60);const d=CAM.position.clone().sub(CTL.target).normalize();d.y=Math.max(d.y,.75);d.normalize();flyTo(c.clone().add(d.multiplyScalar(sz*1.9+170)),c,40)};
@@ -607,21 +641,27 @@ function goFinding(j){const f=FND[j];document.querySelectorAll('#chk .fnd').forE
  if(mode3){hl3(f);fly3(bb,GEO[f.i].y0,GEO[f.i].y1);return}
  f.refs.forEach(r=>r.polys.forEach(p=>{el('polygon',{points:pts(p),fill:'#ff6d00','fill-opacity':.28,stroke:'#e65100','stroke-width':2.2,'stroke-dasharray':'6 3'},HLF)}));svg.appendChild(HLF);fitPlan(bb)}
 document.getElementById('chk').addEventListener('click',e=>{const b=e.target.closest('.fnd');if(b)goFinding(+b.dataset.f)});
+const HLH=el('g',{'data-grp':'hlh','pointer-events':'none'});let HH3=null;
+const hovClr=()=>{while(HLH.firstChild)HLH.removeChild(HLH.firstChild);if(HH3&&SC){SC.remove(HH3);HH3=null}};
+const hovRefs=refs=>{if(mode3){if(!SC)return;const keep=FHL;hl3({refs});HH3=FHL;FHL=keep;return}refs.forEach(r=>r.polys.forEach(p=>el('polygon',{points:pts(p),fill:'#ffab40','fill-opacity':.32,stroke:'#e65100','stroke-width':1.6},HLH)));svg.appendChild(HLH)};
+const hovFind=j=>{hovClr();const f=FND[j];if(!f||!f.refs.length)return;hovRefs(f.refs)};
+['mouseover','focusin'].forEach(ev=>document.getElementById('chk').addEventListener(ev,e=>{const b=e.target.closest('.fnd');if(b)hovFind(+b.dataset.f)}));
+['mouseout','focusout'].forEach(ev=>document.getElementById('chk').addEventListener(ev,e=>{const b=e.target.closest('.fnd');if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))hovClr()}));
 // geometria gia «Δείξε στο 3D» apo ta stoixeia tis katopsis
 svg.querySelectorAll('[data-i]').forEach(e=>{const i=+e.dataset.i;if(GEO[i])return;try{const b=e.getBBox();if(b.width||b.height)GEO[i]={bb:[b.x,-(b.y+b.height),b.x+b.width,-b.y]}}catch(_){}});
 // apomonosi (isolate): to stoixeio kanoniko, ola ta alla diafana — opws sta programmata provolis BIM
 let ISO=null;
-function unIso(){if(!ISO)return;ISO.saved.forEach(([o,t,op,dw])=>{o.material.transparent=t;o.material.opacity=op;o.material.depthWrite=dw});ISO.hit.forEach(o=>{delete o.userData.isoE;if(o.userData.isoC!=null){o.material.color.setHex(o.userData.isoC);delete o.userData.isoC}if(o.material.emissive)o.material.emissive.setHex(0)});if(ISO.ol)SC.remove(ISO.ol);ISO=null;document.getElementById('isob').hidden=true;clrHL()}
+function unIso(){if(svg.classList.contains('iso')){svg.classList.remove('iso');svg.querySelectorAll('.isoh').forEach(e=>e.classList.remove('isoh'));document.getElementById('isob').hidden=true;clrHL()}if(!ISO)return;ISO.saved.forEach(([o,t,op,dw])=>{o.material.transparent=t;o.material.opacity=op;o.material.depthWrite=dw});ISO.hit.forEach(o=>{delete o.userData.isoE;if(o.userData.isoC!=null){o.material.color.setHex(o.userData.isoC);delete o.userData.isoC}if(o.material.emissive)o.material.emissive.setHex(0)});if(ISO.ol)SC.remove(ISO.ol);ISO=null;document.getElementById('isob').hidden=true;clrHL()}
 function act3d(i){if(i==null)return;const g=GEO[i];if(g&&g.f){setMode(true);if(!R)return;clrHL();hl3(g.f);fly3(g.bb,g.y0,g.y1);return}
  setMode(true);if(!R)return;unIso();const T=THREE,t=INFO[i][0];const hit=[];const ov=(o,pad)=>{if(!g||!g.bb)return true;const b=new T.Box3().setFromObject(o);if(b.max.x<g.bb[0]-pad||b.min.x>g.bb[2]+pad||-b.min.z<g.bb[1]-pad||-b.max.z>g.bb[3]+pad)return false;if(g.y0!=null&&(b.max.y<g.y0-pad||b.min.y>g.y1+pad))return false;return true};
- SC.traverse(o=>{if(!o.isMesh||o.userData.i==null||!o.visible)return;const j=o.userData.i;if(j===i||(INFO[j]&&INFO[j][0]===t&&ov(o,4)))hit.push(o)});
- if(!hit.length&&g){const skip=new Set(['toixoi','zwnes_hm','zwnes','diadromh','dokaria','themata','exwsths','']);SC.traverse(o=>{if(o.isMesh&&o.userData.i!=null&&o.visible&&!skip.has(o.userData.l)&&ov(o,2))hit.push(o)})}
- if(!hit.length){if(g&&g.bb){hl3(null,g);fly3(g.bb,g.y0,g.y1)}return}
+ SC.traverse(o=>{if(!o.isMesh||o.userData.i==null||!o.visible)return;const j=o.userData.i;if(j===i||(INFO[j]&&(INFO[j][0]===t||(g&&g.mt&&g.mt(INFO[j][0])))&&ov(o,(g&&g.pad)||4)))hit.push(o)});
+ if(!hit.length&&g){const skip=new Set(['toixoi','fer_os','zwnes_hm','zwnes','diadromh','dokaria','themata_d','themata_t','exwsths','']);SC.traverse(o=>{if(o.isMesh&&o.userData.i!=null&&o.visible&&!skip.has(o.userData.l)&&ov(o,2))hit.push(o)})}
+ if(!hit.length){if(g&&g.bb){hl3(g.hv?{refs:g.hv}:null,g);fly3(g.bb,g.y0,g.y1)}return}
  const box=new T.Box3();hit.forEach(o=>box.expandByObject(o));ISO={hit:new Set(hit),saved:[]};
  SC.traverse(o=>{if(!o.material||ISO.hit.has(o)||(FHL&&o.parent===FHL))return;if(!(o.isMesh||o.isLineSegments||o.isSprite))return;const m=o.material;ISO.saved.push([o,m.transparent,m.opacity,m.depthWrite]);m.transparent=true;m.opacity=Math.min(m.opacity,o.isLineSegments?.08:.12);m.depthWrite=false});
  ISO.ol=new T.Group();SC.add(ISO.ol);hit.forEach(o=>{const m=o.material;ISO.saved.push([o,m.transparent,m.opacity,m.depthWrite]);o.userData.isoC=m.color.getHex();m.color.set('#ff6d00');m.transparent=false;m.opacity=1;m.depthWrite=true;o.updateMatrixWorld();const ln=new T.LineSegments(new T.EdgesGeometry(o.geometry,20),new T.LineBasicMaterial({color:0x8c2500,depthTest:false}));ln.matrixAutoUpdate=false;ln.matrix.copy(o.matrixWorld);ln.renderOrder=40;ISO.ol.add(ln)});
  hit.forEach(o=>{if(o.material.emissive){o.userData.isoE=1;o.material.emissive.setHex(0x3a1500)}});document.getElementById('isob').hidden=false;
- fly3([box.min.x,-box.max.z,box.max.x,-box.min.z],box.min.y,box.max.y)}
+ if(g&&g.hv)hl3({refs:g.hv});fly3([box.min.x,-box.max.z,box.max.x,-box.min.z],box.min.y,box.max.y)}
 document.getElementById('isob').onclick=unIso;
 // ---------------- ilios (thesi apo imerominia / ora, Thessaloniki, pragmatikos vorras apo to topografiko) kai nyxta (endeiktika)
 const GEOD=D.geo||{lat:40.64,lon:22.94,vorras_deg:0};
@@ -681,44 +721,105 @@ function measClearAll(){MS.plan={pts:[],k:[]};MS.elev={pts:[],k:[]};if(PMG&&PMG.
 const rayStop=(x,z,dx,dz,room)=>{let best=1e9,lab='τον τοίχο';const P=room.p;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];const ex=b[0]-a[0],ez=b[1]-a[1];const den=dx*ez-dz*ex;if(Math.abs(den)<1e-9)continue;const t=((a[0]-x)*ez-(a[1]-z)*ex)/den,u=((a[0]-x)*dz-(a[1]-z)*dx)/den;if(t>=-.5&&u>=-1e-6&&u<=1+1e-6&&t<best){best=Math.max(t,0);lab='τον τοίχο'}}
  D.lintels.forEach(q=>{const al=(q[3]-q[1])>(q[2]-q[0]);if(dx!==0&&!al){if(z<q[1]-30||z>q[3]+30)return;[q[0],q[2]].forEach(xe=>{const t=(xe-x)/dx;if(t>.5&&t<best){best=t;lab='την παρειά '+q[5]}})}if(dz!==0&&al){if(x<q[0]-30||x>q[2]+30)return;[q[1],q[3]].forEach(ze=>{const t=(ze-z)/dz;if(t>.5&&t<best){best=t;lab='την παρειά '+q[5]}})}});
  return best<1e8?{d:best,lab}:null};
-const tdPlan=(bb)=>{const cx=(bb[0]+bb[2])/2,cz=(bb[1]+bb[3])/2;const room=D.rooms.find(r=>inPoly(cx,cz,r.p))||D.rooms.find(r=>nearPoly(cx,cz,r.p,15));if(!room)return null;const pt=(bb[2]-bb[0])<30&&(bb[3]-bb[1])<30;
+let TDR=null;const tdPlan=(bb,wall)=>{const cx=(bb[0]+bb[2])/2,cz=(bb[1]+bb[3])/2;const room=D.rooms.find(r=>inPoly(cx,cz,r.p))||D.rooms.find(r=>nearPoly(cx,cz,r.p,15));TDR=room||null;if(!room)return null;const pt=(bb[2]-bb[0])<30&&(bb[3]-bb[1])<30;
  const L=rayStop(pt?cx:bb[0],cz,-1,0,room),Rr=rayStop(pt?cx:bb[2],cz,1,0,room),Dn=rayStop(cx,pt?cz:bb[1],0,-1,room),Up=rayStop(cx,pt?cz:bb[3],0,1,room);const out=[];
- const pick=(A,B,sa,sb)=>{const c=[A&&A.d>2?[A,sa]:null,B&&B.d>2?[B,sb]:null].filter(Boolean).sort((p,q)=>p[0].d-q[0].d)[0];return c||null};
+ const pick=(A,B,sa,sb)=>{if(wall&&((A&&A.d<=3)||(B&&B.d<=3)))return null;const c=[A&&A.d>2?[A,sa]:null,B&&B.d>2?[B,sb]:null].filter(Boolean).sort((p,q)=>p[0].d-q[0].d)[0];return c||null};
  const h=pick(L,Rr,[pt?cx:bb[0],cz,-1,0],[pt?cx:bb[2],cz,1,0]),v=pick(Dn,Up,[cx,pt?cz:bb[1],0,-1],[cx,pt?cz:bb[3],0,1]);
  let hh=h,vv=v;if(pt&&hh&&vv){if(vv[0].d<15)vv=null;else if(hh[0].d<15)hh=null}
  [hh,vv].forEach(q=>{if(q){const [r,[x,z,dx,dz]]=q;out.push({a:[x,z],b:[x+dx*r.d,z+dz*r.d],d:r.d,lab:r.lab})}});return out};
 let TDL=null,TDX='';
+// stoixeio panw ston toixo (p.x. klimatistiko): kamia diastasi katheta ston toixo — ypsos apo to teliko dapedo kai apostasi ws tin orofi / ti doko
+const HTXT=g=>{const f=v=>(v/100).toFixed(2).replace('.',',');let t='κάτω παρειά +'+f(g.y0)+' από το τελικό δάπεδο';const r=TDR;if(r){let c=parseFloat(String(r.hk||'').replace(',','.'))*100;const ov=(D.beams||[]).some(q=>q[0]<g.bb[2]+5&&q[2]>g.bb[0]-5&&q[1]<g.bb[3]+5&&q[3]>g.bb[1]-5);const m=String(r.hn||'').match(/(\d,\d\d) κάτω από τη δοκό/);if(ov&&m)c=parseFloat(m[1].replace(',','.'))*100;if(c>0)t+=' · '+Math.round(c-g.y1)+' εκ. ως '+(ov?'τη δοκό':'την οροφή')}return t};
 function tdClear(){if(TDL&&TDL.parentNode)TDL.parentNode.removeChild(TDL);TDL=null;TDX=''}
-function tdShow(root,t){tdClear();const i=+t.dataset.i;if(root===svg){const g=GEO[i];if(!g||!g.bb)return '';const bw=g.bb[2]-g.bb[0],bh=g.bb[3]-g.bb[1];if(bw>400||bh>400)return '';const L=tdPlan(g.bb);if(!L||!L.length)return '';const u=pxu(svg);TDL=el('g',{'pointer-events':'none'});L.forEach(q=>dimLine(TDL,[q.a[0],-q.a[1]],[q.b[0],-q.b[1]],u,Math.round(q.d)+'','#e65100'));return L.map(q=>(Math.abs(q.a[0]-q.b[0])>Math.abs(q.a[1]-q.b[1])?'↔ ':'↕ ')+Math.round(q.d)+' εκ. από '+q.lab).join(' · ')}
+function tdShow(root,t){tdClear();const i=+t.dataset.i;if(root===svg){const g=GEO[i];if(!g||!g.bb)return '';const bw=g.bb[2]-g.bb[0],bh=g.bb[3]-g.bb[1];if(bw>400||bh>400)return '';if(NOTD.has(i))return '';const L=tdPlan(g.bb,g.wall)||[];const hx=g.wall?HTXT(g):'';if(!L.length)return hx;const u=pxu(svg);TDL=el('g',{'pointer-events':'none'});L.forEach(q=>dimLine(TDL,[q.a[0],-q.a[1]],[q.b[0],-q.b[1]],u,Math.round(q.d)+'','#e65100'));return L.map(q=>(Math.abs(q.a[0]-q.b[0])>Math.abs(q.a[1]-q.b[1])?'↔ ':'↕ ')+Math.round(q.d)+' εκ. από '+q.lab).concat(hx?[hx]:[]).join(' · ')}
  if(t.dataset.tx!=null){const sv=t.ownerSVGElement;const u=pxu(sv);const tx=+t.dataset.tx,ty=+t.dataset.ty,rx=+t.dataset.rx,y0=+t.dataset.y0;TDL=document.createElementNS(NS,'g');TDL.setAttribute('pointer-events','none');TDL.setAttribute('data-meas','1');sv.appendChild(TDL);if(Math.abs(tx-rx)>.5)dimLine(TDL,[rx,ty],[tx,ty],u,Math.round(Math.abs(tx-rx))+'','#e65100');if(Math.abs(y0-ty)>.5)dimLine(TDL,[tx,y0],[tx,ty],u,t.dataset.hh,'#e65100');return '↔ '+Math.round(Math.abs(tx-rx))+' εκ. από '+t.dataset.rn+' · ύψος '+t.dataset.hh+' μ.'}return ''}
 function td3(o){const g=GEO[o.userData.i];if(o.geometry&&o.geometry.type==='SphereGeometry'){const w=new THREE.Vector3();o.getWorldPosition(w);const L=tdPlan([w.x-1,-w.z-1,w.x+1,-w.z+1])||[];return L.map(q=>(Math.abs(q.a[0]-q.b[0])>Math.abs(q.a[1]-q.b[1])?'↔ ':'↕ ')+Math.round(q.d)+' εκ. από '+q.lab).concat(['ύψος '+(w.y/100).toFixed(2).replace('.',',')+' μ.']).join(' · ')}return ''}
-// ---------------- tables
+// ---------------- tables — kathe grammi odigei sto stoixeio, me tin idia apomonosi me to «Δείξε στο 3D» (eyrima/grammi -> stoixeia -> opsi, logiki BCF / ISO 16739)
+const GOS={};const goKey=(k,f)=>{if(!GOS[k])GOS[k]=f();return ' data-go="'+esc(k)+'" tabindex="0"'};
+const RQP=q=>[[q[0],q[1]],[q[2],q[1]],[q[2],q[3]],[q[0],q[3]]];
+const stripP=(a,b,w)=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;const nx=-dz/L*w,nz=dx/L*w;return [[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz]]};
+const AREA=v=>String(v.toFixed(2)).replace('.',',');
+const BALCP=()=>[{polys:[RQP(D.balc)],y0:-2,y1:0}].concat(D.parapets.map(q=>({polys:[RQP(q)],y0:-2,y1:100})));
+const APK=[[/τεχνικό ντουλάπι/i,t=>/^(ΗΠ|ΚΔ|ΣΕ|ΣΥ) — /.test(t)||t.startsWith('Ε09 — ')],[/εξαερισμ|απορροφητ/i,t=>t.startsWith('Εξαεριστήρας')||t.startsWith('Κ08 — ')],[/ΣΤ-[ΚΛ]/,t=>t.startsWith('ΣΤ-')],[/κλιματιστικ/i,t=>t.startsWith('Κλιματιστικό')||t.startsWith('Εξωτερική μονάδα')],[/^εξώστης/i,t=>t==='Εξώστης'||t.startsWith('Στηθαίο')]];
 const TABS={
- 'Χώροι':()=>'<table class="t stack"><thead><tr><th>Χώρος</th><th>τ.μ.</th><th>Στάθμη</th><th>Καθαρό ύψος</th><th>Ζώνη</th></tr></thead><tbody>'+D.rooms.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+String(r.area.toFixed(2)).replace('.',',')+'</td><td>+6,10</td><td>'+esc(r.hk+(r.hn?' · '+r.hn:''))+'</td><td>'+esc(r.zwnh)+'</td></tr>').join('')+'<tr><td><b>Σύνολο καθαρό</b></td><td><b>'+String(D.rooms.reduce((a,r)=>a+r.area,0).toFixed(2)).replace('.',',')+'</b></td><td></td><td>Tekton «Ε» = 45,79 (με τοίχους)</td><td></td></tr><tr><td>Εξώστης (ανοιχτός)</td><td>10,62</td><td>κατώφλι ≤ 2</td><td>κλίση 2% προς την άκρη</td><td>εξωτερικός</td></tr></tbody></table>',
- 'Έπιπλα':()=>{const m=new Map();D.epipla.forEach(f=>{if(f.n.startsWith('ΖΩΝΗ'))return;const xs=f.p.map(q=>q[0]),zs=f.p.map(q=>q[1]);const a=Math.max(...xs)-Math.min(...xs),b=Math.max(...zs)-Math.min(...zs);const k=f.kwd+'|'+f.perigrafh;if(!m.has(k))m.set(k,[f.kwd,f.perigrafh,f.xwros,Math.round(Math.max(a,b))+' × '+Math.round(Math.min(a,b)),(f.y0?f.y0+'–':'')+f.y1,0]);m.get(k)[5]++});return '<table class="t stack"><thead><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Χώρος</th><th>Π × Β</th><th>Ύψος</th><th>Τεμ.</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'},
- 'Κουφώματα':()=>'<table class="t stack"><thead><tr><th>Κωδ.</th><th>Χώρος</th><th>Περιγραφή</th><th>Άνοιγμα Π × Υ</th><th>Σημείωση</th></tr></thead><tbody>'+D.koufwmata.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>',
- 'Κρίσιμες αποστάσεις':()=>'<table class="t stack"><thead><tr><th>Απόσταση</th><th>Τιμή</th><th>Ελάχιστο</th><th>Βάση</th></tr></thead><tbody>'+D.krisimes.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+(r[2]||'—')+'</td><td>'+esc(r[3])+'</td></tr>').join('')+'</tbody></table>',
- 'Υλικά':()=>'<table class="t stack"><thead><tr><th>Υλικό</th><th>Σημείωση</th></tr></thead><tbody>'+Object.values(D.mat).map(m=>'<tr><td><span class="sw" style="background:'+m.fc+';display:inline-block;margin-right:8px;vertical-align:-2px"></span>'+esc(m.t)+'</td><td>'+esc(m.n)+'</td></tr>').join('')+'</tbody></table>',
- 'Προς απόφαση':()=>'<table class="t"><thead><tr><th>#</th><th>Θέμα</th></tr></thead><tbody>'+D.apofash.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(t)+'</td></tr>').join('')+'</tbody></table>'};
+ 'Χώροι':()=>{const NMS=new Set(D.rooms.map(r=>r.name));return '<table class="t stack"><thead><tr><th>Χώρος</th><th>τ.μ.</th><th>Στάθμη</th><th>Καθαρό ύψος</th><th>Ζώνη</th></tr></thead><tbody>'+D.rooms.map((r,j)=>'<tr'+goKey('r'+j,()=>({t:r.name,rows:[['Εμβαδόν',AREA(r.area)+' τ.μ.'],['Καθαρό ύψος',r.hk+(r.hn?' · '+r.hn:'')],['Ζώνη',r.zwnh]],m:t=>t===r.name,hv:[0,1]}))+'><td>'+esc(r.name)+'</td><td>'+AREA(r.area)+'</td><td>+6,10</td><td>'+esc(r.hk+(r.hn?' · '+r.hn:''))+'</td><td>'+esc(r.zwnh)+'</td></tr>').join('')
+  +'<tr'+goKey('rT',()=>({t:'Όλοι οι χώροι',rows:[['Σύνολο καθαρό',AREA(D.rooms.reduce((a,r)=>a+r.area,0))+' τ.μ.'],['Tekton «Ε»','45,79 (με τοίχους)']],m:t=>NMS.has(t),hv:[0,1]}))+'><td><b>Σύνολο καθαρό</b></td><td><b>'+AREA(D.rooms.reduce((a,r)=>a+r.area,0))+'</b></td><td></td><td>Tekton «Ε» = 45,79 (με τοίχους)</td><td></td></tr>'
+  +'<tr'+goKey('rB',()=>({t:'Εξώστης',rows:[['Εμβαδόν','10,62 τ.μ.'],['Κατώφλι','≤ 2'],['Κλίση','2% προς την άκρη']],m:t=>t==='Εξώστης'||t.startsWith('Στηθαίο'),P:BALCP()}))+'><td>Εξώστης (ανοιχτός)</td><td>10,62</td><td>κατώφλι ≤ 2</td><td>κλίση 2% προς την άκρη</td><td>εξωτερικός</td></tr></tbody></table>'},
+ 'Έπιπλα':()=>{const m=new Map();D.epipla.forEach(f=>{if(f.n.startsWith('ΖΩΝΗ'))return;const xs=f.p.map(q=>q[0]),zs=f.p.map(q=>q[1]);const a=Math.max(...xs)-Math.min(...xs),b=Math.max(...zs)-Math.min(...zs);const k=f.kwd+'|'+f.perigrafh;if(!m.has(k))m.set(k,[f.kwd,f.perigrafh,f.xwros,Math.round(Math.max(a,b))+' × '+Math.round(Math.min(a,b)),(f.y0?f.y0+'–':'')+f.y1,0]);m.get(k)[5]++});
+  return '<table class="t stack"><thead><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Χώρος</th><th>Π × Β</th><th>Ύψος</th><th>Τεμ.</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>'<tr'+goKey('e:'+r[0]+'|'+r[1],()=>({t:r[0]+' — '+r[1],rows:[['Χώρος',r[2]],['Π × Β',r[3]+' εκ.'],['Ύψος',r[4]+' εκ.'],['Τεμάχια',String(r[5])]],m:t=>t.startsWith(r[0]+' — '),pad:150,P:D.epipla.filter(f=>f.kwd===r[0]&&f.perigrafh===r[1]&&!f.n.startsWith('ΖΩΝΗ')).map(f=>({polys:[f.p],y0:f.y0||0,y1:f.y1||100}))}))+'>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'},
+ 'Κουφώματα':()=>'<table class="t stack"><thead><tr><th>Κωδ.</th><th>Χώρος</th><th>Περιγραφή</th><th>Άνοιγμα Π × Υ</th><th>Σημείωση</th></tr></thead><tbody>'+D.koufwmata.map(r=>'<tr'+goKey('k:'+r[0],()=>({t:r[0]+' — '+r[2],rows:[['Χώρος',r[1]],['Άνοιγμα Π × Υ',r[3]],['Σημείωση',r[4]]],m:t=>t.startsWith(r[0]+' — ')||t==='Πρέκι πάνω από '+r[0],pad:150,P:D.anoigmata.filter(a=>a.code===r[0]&&a.sec).map(a=>({polys:[a.sec],y0:0,y1:a.hl||220})).concat(D.lintels.filter(q=>q[5]===r[0]).map(q=>({polys:[RQP(q)],y0:0,y1:q[4]})))}))+'>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>',
+ 'Κρίσιμες αποστάσεις':()=>'<table class="t stack"><thead><tr><th>Απόσταση</th><th>Τιμή</th><th>Ελάχιστο</th><th>Βάση</th></tr></thead><tbody>'+D.krisimes.map((r,j)=>'<tr'+goKey('c'+j,()=>{const xy=r[4];const ok=!r[2]||r[1]>=r[2]-.5;return {t:'Κρίσιμη απόσταση — '+r[0],rows:[['Τιμή',r[1]+' εκ.'],['Ελάχιστο',r[2]?r[2]+' εκ.':'—'],['Βάση',r[3]],['Αποτέλεσμα',r[2]?(ok?'περνά':'δεν περνά'):'ενδεικτικό']],m:xy?(t=>t==='Κρίσιμη απόσταση'):null,bbm:true,P:xy?[{polys:[stripP([xy[0],xy[1]],[xy[2],xy[3]],4)],y0:0,y1:3}]:null,hv:[0,3]}})+'><td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+(r[2]||'—')+'</td><td>'+esc(r[3])+'</td></tr>').join('')+'</tbody></table>',
+ 'Υλικά':()=>'<table class="t stack"><thead><tr><th>Υλικό</th><th>Σημείωση</th></tr></thead><tbody>'+Object.entries(D.mat).map(([k,m])=>'<tr'+goKey('m:'+k,()=>{const st=k==='ΣΤΗΘΑΙΟ';return {t:m.t,rows:[['Σημείωση',m.n]],m:st?(t=>t.startsWith('Στηθαίο')):(t=>t===m.t),P:st?BALCP().slice(1):null,y1:275}})+'><td><span class="sw" style="background:'+m.fc+';display:inline-block;margin-right:8px;vertical-align:-2px"></span>'+esc(m.t)+'</td><td>'+esc(m.n)+'</td></tr>').join('')+'</tbody></table>',
+ 'Προς απόφαση':()=>'<table class="t"><thead><tr><th>#</th><th>Θέμα</th></tr></thead><tbody>'+D.apofash.map((x,j)=>'<tr'+goKey('a'+j,()=>{const s={t:'Προς απόφαση '+(j+1),rows:[['Θέμα',x]],ap:true};if(/αναπτύγματ/i.test(x)){s.act=()=>document.getElementById('v4').click();s.rows.push(['Πλοήγηση','ανοίγουν τα αναπτύγματα των τοίχων'])}else{const k=APK.find(q=>q[0].test(x));if(k){s.m=k[1];if(/^εξώστης/i.test(x))s.P=BALCP()}else{const R=refsOf(x);if(R.length)s.P=R.map(r=>({polys:r.polys,y0:r.y0,y1:r.y1}))}}return s})+'><td>'+(j+1)+'</td><td>'+esc(x)+'</td></tr>').join('')+'</tbody></table>'};
+const bbOf=P=>{const Q=P.flatMap(r=>r.polys.flat());if(!Q.length)return null;const xs=Q.map(q=>q[0]),zs=Q.map(q=>q[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]};
+const ovb=(a,b,p)=>!!(a&&b)&&!(a[2]<b[0]-p||a[0]>b[2]+p||a[3]<b[1]-p||a[1]>b[3]+p);
+const polyOf=e=>{if(e.tagName==='polygon')return e.getAttribute('points').trim().split(/\s+/).map(q=>{const v=q.split(',').map(Number);return [v[0],-v[1]]});const g=GEO[+e.dataset.i];return g&&g.bb?RQP(g.bb):null};
+function goPrep(s){if(s.i!=null)return;const B0=s.P?bbOf(s.P):null;
+ s.PE=s.m?[...svg.querySelectorAll('[data-i]')].filter(e=>{const j=+e.dataset.i;const t=INFO[j]&&INFO[j][0];if(!t||!s.m(t))return false;return !(s.bbm&&B0)||ovb(GEO[j]&&GEO[j].bb,B0,3)}):[];
+ if(!s.P)s.P=s.PE.map(e=>{const p=polyOf(e);return p&&{polys:[p],y0:s.y0??0,y1:s.y1??275}}).filter(Boolean);
+ s.bb=bbOf(s.P);
+ if(s.ap&&s.PE.length)s.rows.push(['Σχετικά στοιχεία',[...new Set(s.PE.map(e=>INFO[+e.dataset.i][0]))].join(' · ')]);
+ if(!s.bb&&!s.act)s.rows.push(['Θέση στο σχέδιο','δεν έχει οριστεί ακόμη — εκκρεμεί απόφαση']);else if(!s.act)s.rows.push(['Πλοήγηση','η προβολή πηγαίνει στο στοιχείο και το απομονώνει · «Τέλος απομόνωσης ✕» για επαναφορά']);
+ s.i=reg(s.t,s.rows);
+ if(s.bb)GEO[s.i]={bb:s.bb,y0:Math.min(...s.P.map(r=>r.y0??0)),y1:Math.max(...s.P.map(r=>r.y1??100)),mt:s.m,pad:s.pad,hv:s.hv?s.P.map(r=>({polys:r.polys,y0:s.hv[0],y1:s.hv[1]})):null};else NO3D.add(s.i)}
+function isoPlan(s){unIso();
+ s.PE.forEach(e=>{const c=e.closest('[data-grp]>*')||e;c.classList.add('isoh');const pv=c.previousElementSibling;if(pv&&((pv.getAttribute('points')&&pv.getAttribute('points')===c.getAttribute('points'))||(pv.tagName==='rect'&&c.tagName==='rect'&&pv.getAttribute('x')===c.getAttribute('x')&&pv.getAttribute('y')===c.getAttribute('y'))))pv.classList.add('isoh')});
+ s.P.forEach(r=>r.polys.forEach(p=>el('polygon',{points:pts(p),fill:'#ff6d00','fill-opacity':.2,stroke:'#e65100','stroke-width':2,'stroke-dasharray':'6 3'},HLF)));
+ svg.appendChild(HLF);svg.classList.add('iso');document.getElementById('isob').hidden=false;fitPlan(s.bb)}
+function goRow(k){const s=GOS[k];if(!s)return;document.getElementById('tbl').querySelectorAll('tr[data-go]').forEach(r=>r.setAttribute('aria-selected',r.dataset.go===k?'true':'false'));
+ goPrep(s);if(!TDOCK)document.getElementById('stage').scrollIntoView({behavior:'smooth',block:'start'});
+ if(s.act){unIso();show(s.i);s.act();return}
+ if(!document.getElementById('elev').hidden)setMode(false);
+ if(!s.bb){unIso();show(s.i);return}
+ if(mode3){show(s.i);act3d(s.i);return}
+ isoPlan(s);show(s.i)}
 const tabs=document.getElementById('tabs'),tbl=document.getElementById('tbl');
+let TDOCK=false;const tpanel=document.getElementById('tpanel'),tHome=tpanel.parentNode,tNext=tpanel.nextSibling,stageEl=document.getElementById('stage');
+const tFrac=()=>{if(!TDOCK)return 0;const a=tpanel.getBoundingClientRect().height,b=stageEl.getBoundingClientRect().height;return b?Math.min(.85,a/b):0};
+function dock(on){TDOCK=on;if(on)stageEl.appendChild(tpanel);else{tpanel.style.height='';tHome.insertBefore(tpanel,tNext)}document.getElementById('tdockb').hidden=on;document.getElementById('tdockb').setAttribute('aria-pressed',on);document.getElementById('tclose').hidden=!on;document.getElementById('tdock2').hidden=on;try{localStorage.setItem('meleti_tdock',on?'1':'0')}catch(_){}if(on){const b=tabs.querySelector('[aria-pressed=true]');if(b)b.focus({preventScroll:true})}}
+document.getElementById('tdockb').onclick=()=>dock(true);document.getElementById('tdock2').onclick=()=>{dock(true);stageEl.scrollIntoView({behavior:'smooth',block:'start'})};document.getElementById('tclose').onclick=()=>dock(false);
+{const g=document.getElementById('tgrip');let dr=null;g.addEventListener('pointerdown',e=>{if(!TDOCK)return;dr={y:e.clientY,h:tpanel.getBoundingClientRect().height,H:stageEl.getBoundingClientRect().height};g.setPointerCapture(e.pointerId)});g.addEventListener('pointermove',e=>{if(!dr)return;const f=Math.max(.15,Math.min(.75,(dr.h+dr.y-e.clientY)/dr.H));tpanel.style.height=(f*100).toFixed(1)+'%'});['pointerup','pointercancel'].forEach(ev=>g.addEventListener(ev,()=>{dr=null}))}
+try{if(localStorage.getItem('meleti_tdock')==='1')dock(true)}catch(_){}
+// APPH: provoli + syrtari = olo to ypsos tou parathyrou kato apo tin kefalida (opws Revit)· i pinakida menei apo kato me skrol
+{const app=document.querySelector('.app');const setAppH=()=>{if(!app||innerWidth<=720){document.documentElement.style.removeProperty('--apph');return}const top=app.getBoundingClientRect().top+scrollY;document.documentElement.style.setProperty('--apph',Math.max(460,Math.round(innerHeight-top))+'px')};setAppH();addEventListener('resize',setAppH);const ro=new ResizeObserver(setAppH);ro.observe(document.querySelector('header.top'));ro.observe(document.getElementById('hierx'))}
 tabs.innerHTML=Object.keys(TABS).map((k,i)=>'<button role="tab" id="tab'+i+'" aria-pressed="'+(i?'false':'true')+'">'+esc(k)+'</button>').join('');
-const pick=i=>{[...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));tbl.innerHTML=TABS[Object.keys(TABS)[i]]()};
+const pick=i=>{[...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));tbl.innerHTML='<p class="tnote">Κλικ σε γραμμή: πηγαίνει στο στοιχείο στην τρέχουσα προβολή (κάτοψη ή 3D) και το απομονώνει.</p>'+TABS[Object.keys(TABS)[i]]()};
+tbl.addEventListener('click',e=>{const r=e.target.closest('tr[data-go]');if(r)goRow(r.dataset.go)});
+const hovRow=k=>{hovClr();const s=GOS[k];if(!s||s.act)return;goPrep(s);if(!s.P||!s.P.length)return;hovRefs(s.P)};
+['mouseover','focusin'].forEach(ev=>tbl.addEventListener(ev,e=>{const r=e.target.closest('tr[data-go]');if(r)hovRow(r.dataset.go)}));
+['mouseout','focusout'].forEach(ev=>tbl.addEventListener(ev,e=>{const r=e.target.closest('tr[data-go]');if(r&&!(e.relatedTarget&&r.contains(e.relatedTarget)))hovClr()}));
+tbl.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const r=e.target.closest('tr[data-go]');if(r){e.preventDefault();goRow(r.dataset.go)}});
 tabs.onclick=e=>{const b=e.target.closest('button');if(b)pick([...tabs.children].indexOf(b))};pick(0);
 // ---------------- key plan (skarifima thesis): aksonometriko ktiriou me ton orofo, oikopedo, orofos — stin pinakida KAI pano dexia (panta orato)
 if(D.kleidi){const K=D.kleidi;const fit=(polys,sv)=>{const xs=polys.flat().map(p=>p[0]),ys=polys.flat().map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const s=88/Math.max(x1-x0,y1-y0);const ox=6+(88-s*(x1-x0))/2,oy=6+(88-s*(y1-y0))/2;return p=>p.map(q=>[ox+s*(q[0]-x0),100-(oy+s*(q[1]-y0))])};
  const kplan=(ka,ks,kf)=>{
   const o=K.oikopedo.oria;const plot=[[o[0],o[1]],[o[2],o[1]],[o[2],o[3]],[o[0],o[3]]];const f1=fit([plot],ks);const P=p=>f1(p).map(q=>q.join(',')).join(' ');
-  el('polygon',{points:P(plot),fill:'#f1f8e9',stroke:'#33691e','stroke-width':.6},ks);Object.entries(K.ktiria).forEach(([n,p])=>{el('polygon',{points:P(p),fill:n===((K.axon||{}).ktirio||'Α')?'#e65100':'#b0bec5',stroke:'#37474f','stroke-width':.4},ks)});
+  el('polygon',{points:P(plot),fill:'#f1f8e9',stroke:'#33691e','stroke-width':.6},ks);Object.entries(K.ktiria).forEach(([n,p])=>{el('polygon',{points:P(p),fill:n===((K.axon||{}).ktirio||'Α')?'#e65100':'#b0bec5',stroke:'#37474f','stroke-width':.4,'data-kt':n},ks)});
   const ff=fit(K.orofos2.akinita.map(u=>u.poly).concat(K.orofos2.koinoxrista),kf);const F=p=>ff(p).map(q=>q.join(',')).join(' ');
   K.orofos2.koinoxrista.concat(K.orofos2.imiypaithrioi).forEach(p=>el('polygon',{points:F(p),fill:'#eceff1',stroke:'#90a4ae','stroke-width':.3},kf));
-  K.orofos2.akinita.forEach(u=>{const hl=u.kwd===AKW;el('polygon',{points:F(u.poly),fill:hl?'#e65100':'#fff',stroke:'#37474f','stroke-width':.4},kf);const c=ff([u.poly.reduce((a,q)=>[a[0]+q[0]/u.poly.length,a[1]+q[1]/u.poly.length],[0,0])])[0];const t=el('text',{x:c[0],y:c[1],'font-size':3.6,'text-anchor':'middle','dominant-baseline':'central',fill:hl?'#fff':'#37474f','font-weight':hl?700:400},kf);t.textContent=(u.kwd.startsWith('A')?'Α':'Β')+u.kwd.split('-').pop()});
+  K.orofos2.akinita.forEach(u=>{const hl=u.kwd===AKW;el('polygon',{points:F(u.poly),fill:hl?'#e65100':'#fff',stroke:'#37474f','stroke-width':.4,'data-kw':u.kwd},kf);const c=ff([u.poly.reduce((a,q)=>[a[0]+q[0]/u.poly.length,a[1]+q[1]/u.poly.length],[0,0])])[0];const t=el('text',{x:c[0],y:c[1],'font-size':3.6,'text-anchor':'middle','dominant-baseline':'central',fill:hl?'#fff':'#37474f','font-weight':hl?700:400,'pointer-events':'none'},kf);t.textContent=(u.kwd.startsWith('A')?'Α':'Β')+u.kwd.split('-').pop()});
+  NSYM(ks,88,12,.3);NSYM(kf,88,12,.3);
   const A=K.axon;if(!A||!A.outline)return;const c30=Math.cos(Math.PI/6),HF=A.ypsos_orofou_m||3.05;const iso=(p,z)=>[(p[0]-p[1])*c30,(p[0]+p[1])*.5+z];const lv=A.levels.map(l=>l.fp);const top=Math.max(...lv)+1;
   const all=[];[...lv,top].forEach(n=>A.outline.forEach(p=>all.push(iso(p,n*HF))));const f=fit([all],ka);const PS=pl=>f(pl).map(q=>q.join(',')).join(' ');let hlp=null,hln=null;
-  [...lv,top].forEach(n=>{el('polygon',{points:PS(A.outline.map(p=>iso(p,n*HF))),fill:n<top?'#eceff1':'#cfd8dc',stroke:'#78909c','stroke-width':.35,'fill-opacity':.92},ka);const L=A.levels.find(l=>l.fp===n);if(L&&n>0)L.akinita.forEach(u=>{if(u.kwd===AKW){hlp=u.poly;hln=n;return}el('polygon',{points:PS(u.poly.map(p=>iso(p,n*HF))),fill:'none',stroke:'#90a4ae','stroke-width':.2},ka)})});
+  [...lv,top].forEach(n=>{el('polygon',{points:PS(A.outline.map(p=>iso(p,n*HF))),fill:n<top?'#eceff1':'#cfd8dc',stroke:'#78909c','stroke-width':.35,'fill-opacity':.92},ka);const L=A.levels.find(l=>l.fp===n);if(L&&n>0)L.akinita.forEach(u=>{if(u.kwd===AKW){hlp=u.poly;hln=n;return}el('polygon',{points:PS(u.poly.map(p=>iso(p,n*HF))),fill:'#ffffff','fill-opacity':.01,stroke:'#90a4ae','stroke-width':.2,'data-kw':u.kwd},ka)})});
   const xs=A.outline.map(p=>p[0]),ys=A.outline.map(p=>p[1]);[[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.min(...ys)],[Math.min(...xs),Math.max(...ys)]].forEach(c=>{const a=f([iso(c,0)])[0],b=f([iso(c,top*HF)])[0];el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#78909c','stroke-width':.3},ka)});
-  if(hlp){el('polygon',{points:PS(hlp.map(p=>iso(p,hln*HF))),fill:'#e65100',stroke:'#bf360c','stroke-width':.6},ka);const lp=f([iso([Math.min(...xs),Math.min(...ys)],hln*HF+HF*.35)])[0];const t=el('text',{x:Math.max(lp[0]-1.5,8),y:lp[1],'font-size':6,'text-anchor':'end','dominant-baseline':'central',fill:'#e65100','font-weight':700},ka);t.textContent=ORT+' ◄'}};
+  if(hlp){el('polygon',{points:PS(hlp.map(p=>iso(p,hln*HF))),fill:'#e65100',stroke:'#bf360c','stroke-width':.6,'data-kw':AKW},ka);const lp=f([iso([Math.min(...xs),Math.min(...ys)],hln*HF+HF*.35)])[0];const t=el('text',{x:Math.max(lp[0]-1.5,8),y:lp[1],'font-size':6,'text-anchor':'end','dominant-baseline':'central',fill:'#e65100','font-weight':700},ka);t.textContent=ORT+' ◄'}};
  kplan(document.getElementById('ka'),document.getElementById('ks'),document.getElementById('kf'));kplan(document.getElementById('ka2'),document.getElementById('ks2'),document.getElementById('kf2'));
- document.getElementById('kap').textContent='κτίριο '+((K.axon||{}).ktirio||'')+' · αξονομετρικό από ΝΔ';document.getElementById('kap2').textContent='κτίριο '+((K.axon||{}).ktirio||'')+' · '+ORT+' όροφος';document.getElementById('kfp2').textContent=ORT+' όροφος · '+AKS;}
+ document.getElementById('kap').textContent='κτίριο '+((K.axon||{}).ktirio||'')+' · αξονομετρικό από ΝΔ';document.getElementById('kap2').textContent='κτίριο '+((K.axon||{}).ktirio||'')+' · '+ORT+' όροφος';document.getElementById('kfp2').textContent=ORT+' όροφος · '+AKS;
+ // hover / klik sto skarifima (opws stis selides ton megalon kataskeyaston): plirofories kai ploigisi sto akinito
+ const KI=K.info||{},MEL=K.meletes||[];const kt=document.createElement('div');kt.id='ktip';kt.hidden=true;kt.style.cssText='position:fixed;z-index:50;pointer-events:none;background:#141821;color:#fff;font-size:12.5px;line-height:1.35;padding:6px 9px;border-radius:6px;max-width:260px;box-shadow:0 2px 8px #0004';document.body.appendChild(kt);
+ const TYP=(AKV.split('—')[1]||'').trim();
+ const kInfo=e=>{const kw=e.dataset.kw,ktn=e.dataset.kt;if(kw){const i=KI[kw]||{onoma:kw};const me=kw===AKW;return {t:i.onoma+' — '+(i.typos||'')+(me&&TYP?' · '+TYP:''),r:[(i.orofoi||[]).join('–')+(i.orofoi&&i.orofoi.length>1?' (δύο επίπεδα)':' όροφος'),'≈ '+String(i.emb||'').replace('.',',')+' τ.μ. (περίγραμμα κάτοψης)','όψεις: '+((i.pros||[]).join(', ')||'—')+' (πραγματικός βορράς)',me?'αυτό το ακίνητο':MEL.includes(kw)?'κλικ: κάτοψη μελέτης':'κάτοψη μελέτης: όχι ακόμη']}}
+  if(ktn){const i=(K.ktiria_info||{})[ktn]||{};return {t:'Κτίριο '+ktn,r:[(i.orofoi||'—')+' όροφοι με ακίνητα + ισόγειο',(i.akinita||'—')+' ακίνητα']}}return null};
+ const kHL=(e,on)=>{if(!e||e.dataset.kw===AKW)return;e.setAttribute('stroke',on?'#e65100':(e.dataset.kt?'#37474f':(e.closest('#ka,#ka2')?'#90a4ae':'#37474f')));e.setAttribute('stroke-width',on?1.2:(e.closest('#ka,#ka2')?.2:.4))};
+ let kLast=null;['ka','ks','kf','ka2','ks2','kf2'].forEach(id=>{const sv=document.getElementById(id);
+  sv.addEventListener('pointermove',ev=>{const e=ev.target.closest('[data-kw],[data-kt]');if(e!==kLast){kHL(kLast,false);kLast=e;kHL(e,true)}if(!e){kt.hidden=true;return}const inf=kInfo(e);if(!inf){kt.hidden=true;return}kt.innerHTML='<b>'+esc(inf.t)+'</b><br>'+inf.r.map(esc).join('<br>');kt.hidden=false;let x=ev.clientX+14,y=ev.clientY+14;if(x+kt.offsetWidth>innerWidth-6)x=ev.clientX-kt.offsetWidth-14;if(y+kt.offsetHeight>innerHeight-6)y=ev.clientY-kt.offsetHeight-14;kt.style.left=x+'px';kt.style.top=y+'px'});
+  sv.addEventListener('pointerleave',()=>{kt.hidden=true;kHL(kLast,false);kLast=null});
+  sv.addEventListener('click',ev=>{const e=ev.target.closest('[data-kw],[data-kt]');if(!e)return;const kw=e.dataset.kw;
+   if(kw===AKW){setMode(false);document.getElementById('stage').scrollIntoView({behavior:'smooth',block:'start'});return}
+   const q=new URLSearchParams(location.search);if(kw&&MEL.includes(kw)&&q.get('ergo')){location.search='?ergo='+encodeURIComponent(q.get('ergo'))+'&akinito='+encodeURIComponent(kw);return}
+   const inf=kInfo(e);if(inf)show(reg(inf.t,inf.r.map((v,j)=>[(kw?['Όροφος','Εμβαδόν','Όψεις','Κάτοψη μελέτης']:['Όροφοι','Ακίνητα'])[j]||'',v.replace(/^όψεις: /,'').replace(/^κάτοψη μελέτης: /,'')]).concat(kw?[['Διαθεσιμότητα','από το Nestor App (εκκρεμότητα)']]:[])))})});
+}
 }
 // ---------------- kelyfos: ta dedomena erxontai META ti syndesi (selida elegxwn, Firebase Auth + kanones vasis)
 // symvolaio: to hosting orizei window.MELETI_LOAD({ergo, akinito}) -> Promise<antikeimeno h JSON keimeno>
