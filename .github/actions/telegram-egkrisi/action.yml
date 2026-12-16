@@ -1,0 +1,67 @@
+# Κοινό action ειδοποίησης έγκρισης (ΡΟΗ-01, BLD-07): ετικέτα «αναμονή έγκρισης» + μήνυμα στο ΠΡΟΣΩΠΙΚΟ Telegram του
+# Γιώργου με κουμπιά Εγκρίνω / Απορρίπτω. ΜΙΑ πηγή για όλα τα repositories:
+#   - pagonis-elegxoi:  uses: ./.github/actions/telegram-egkrisi            (από το main, μετά το checkout του main)
+#   - pagonis-bim:      uses: YorgosPag/pagonis-elegxoi/.github/actions/telegram-egkrisi@<40ψήφιο SHA>  # σχόλιο έκδοσης
+# Γιατί action και όχι reusable workflow: ένα reusable workflow τρέχει με το token του ΚΑΛΟΥΝΤΟΣ και δεν μπορεί να διαβάσει
+# τα scripts αυτού του ιδιωτικού repository χωρίς επιπλέον κλειδί (PAT)· το action τα φέρνει μαζί του, στο ίδιο SHA.
+# Προϋπόθεση για άλλο repository: Settings → Actions → General → Access → «Accessible from repositories owned by the user».
+#
+# ΑΣΦΑΛΕΙΑ (pull_request_target): εδώ φτάνει το κλειδί του bot, άρα ΚΑΝΕΝΑΣ κώδικας του PR δεν τρέχει.
+#   - τρέχει μόνο κώδικας αυτού του repository (scripts/ δίπλα στο action), στο SHA που κάρφωσε ο καλών·
+#   - τα δεδομένα του PR (τίτλος, κείμενο, sha) περνούν ΜΟΝΟ μέσω env, ποτέ μέσα σε εντολή του shell (το ελέγχει τεστ).
+name: Ειδοποίηση έγκρισης (Telegram)
+description: Ετικέτα anamoni-egkrisis και μήνυμα έγκρισης στο Telegram, αφού τελειώσουν οι έλεγχοι του PR (ΡΟΗ-01).
+
+inputs:
+  telegram-token:
+    description: Secret TELEGRAM_EGKRISI_TOKEN (κενό ⇒ η ειδοποίηση παραλείπεται με σημείωση)
+    required: false
+    default: ''
+  telegram-chat-id:
+    description: Secret TELEGRAM_EGKRISI_CHAT_ID
+    required: false
+    default: ''
+  github-token:
+    description: github.token του καλούντος (checks:read, pull-requests:write, issues:write)
+    required: true
+  pr-number:
+    required: true
+    description: github.event.pull_request.number
+  pr-title:
+    required: true
+    description: github.event.pull_request.title
+  pr-url:
+    required: true
+    description: github.event.pull_request.html_url
+  pr-body:
+    required: false
+    default: ''
+    description: github.event.pull_request.body
+  pr-sha:
+    required: true
+    description: github.event.pull_request.head.sha
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 22
+    - name: Ετικέτα «αναμονή έγκρισης»
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+      run: gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --add-label anamoni-egkrisis || echo "::warning::η ετικέτα anamoni-egkrisis δεν μπήκε"
+    - name: Μήνυμα έγκρισης στο Telegram
+      shell: bash
+      env:
+        TELEGRAM_EGKRISI_TOKEN: ${{ inputs.telegram-token }}
+        TELEGRAM_EGKRISI_CHAT_ID: ${{ inputs.telegram-chat-id }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        PR_TITLE: ${{ inputs.pr-title }}
+        PR_URL: ${{ inputs.pr-url }}
+        PR_BODY: ${{ inputs.pr-body }}
+        PR_SHA: ${{ inputs.pr-sha }}
+      run: node "$GITHUB_ACTION_PATH/../../../scripts/telegram_pr_minima.mjs"
