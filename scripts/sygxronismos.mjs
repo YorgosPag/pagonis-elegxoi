@@ -17,9 +17,18 @@
 // Deploy της σελίδας που απέτυχε: μένει σημάδι «εκκρεμεί» στην κατάσταση και ξαναδοκιμάζεται σε κάθε γύρο ώσπου να πετύχει.
 // Δίχτυ ασφαλείας: ΟΠΟΙΟΔΗΠΟΤΕ απρόβλεπτο σφάλμα γράφεται κι αυτό στο αρχείο κατάστασης των έργων — το ανέβασμα δεν
 // σταματά ποτέ σιωπηλά.
+// Σελίδα = ΟΛΟ το public/ (ό,τι σερβίρει το Hosting): αλλαγή σε οποιοδήποτε αρχείο του (fortotis.js, fortotis.css, …) →
+// deploy. Τα index.html / meleti.html παράγονται από ΕΛΕΓΧΟΙ.html / meleti.html, άρα για το «άλλαξε;» μετρούν οι πηγές
+// τους· το αποτύπωμα ΟΛΩΝ των αρχείων (k.index) κρίνει αν χρειάζεται deploy, μετά την παραγωγή τους.
+// Βιβλιοθήκη 3D: πηγή = elegxoi3d_three-0.170.0.js στον φάκελο "montela"· το public/ κρατά αντίγραφο ίδιο byte προς byte.
+// Άλλο όνομα (νέα έκδοση three.js) → σφάλμα, όχι αυτόματη αλλαγή.
+// Αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*) → σφάλμα πριν από κάθε ανέβασμα: δεν ανεβαίνει τίποτα.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync,
+  statSync, writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, listaMeleton } from './koina.mjs';
 
@@ -29,8 +38,61 @@ const HSYXIA_TORA_MS = 15_000;    // κουμπί: 15''
 const ANAMONI_TORA_MS = 60_000;   // κουμπί: περιμένει έως 1'
 const KLEIDARIA_MS = 15 * 60_000; // κλειδαριά πιο παλιά από 15' = κόλλησε, αγνοείται
 const TORA = process.argv.includes('--tora');
+const PUBLIC = join(RIZA, 'public');
+const PARAGOMENA = new Set(['index.html', 'meleti.html']);          // φτιάχνονται από viewer.mjs / meleti.mjs
+const VIVLIOTHIKI = 'elegxoi3d_three-0.170.0.js';
+const VIVLIOTHIKI_RE = /^elegxoi3d_three-.*\.js$/i;
+const MONTELO_RE = /(^|\/)montelo_|\.(glb|gltf|bin)$/i;               // μοντέλα: ΠΟΤΕ στο Hosting
 
 const sha = b => createHash('sha256').update(b).digest('hex');
+
+/** Τα αρχεία του public/ (σχετικές διαδρομές με /, ταξινομημένα). olaTa = και τα κρυφά, που το Hosting αγνοεί (**\/.*). */
+function arxeiaPublic(olaTa = false, f = PUBLIC, pro = '') {
+  const ap = [];
+  for (const e of readdirSync(f, { withFileTypes: true })) {
+    if (!olaTa && e.name.startsWith('.')) continue;
+    const s = pro + e.name;
+    if (e.isDirectory()) ap.push(...arxeiaPublic(olaTa, join(f, e.name), `${s}/`));
+    else if (olaTa || s !== 'firebase.json') ap.push(s);
+  }
+  return ap.sort();
+}
+
+/** Αποτύπωμα των αρχείων του public/ που σερβίρει το Hosting· choris = χωρίς τα παραγόμενα (για το «άλλαξε;»). */
+function hashPublic(choris = false) {
+  const ap = arxeiaPublic().filter(a => !(choris && PARAGOMENA.has(a)));
+  return { hash: sha(ap.map(a => `${a}:${sha(readFileSync(join(PUBLIC, a)))}`).join('\n')), n: ap.length, ap };
+}
+
+/** Δίχτυ: κανένα αρχείο μοντέλου στο public/ (ούτε κρυφό). Αλλιώς σφάλμα, πριν από κάθε ανέβασμα και πριν από το deploy. */
+function elegxosPublic() {
+  const kaka = arxeiaPublic(true).filter(a => MONTELO_RE.test(a));
+  if (kaka.length) {
+    throw new Error(`αρχείο μοντέλου στο public/: ${kaka.join(', ')} — τα μοντέλα ΠΟΤΕ στο Hosting· δεν ανέβηκε τίποτα. `
+      + `Βγάλ' το από το ${PUBLIC} και ξαναπάτα το κουμπί`);
+  }
+}
+
+/** Η πηγή της βιβλιοθήκης 3D στον φάκελο του μοντέλου. Άλλο όνομα (νέα έκδοση three.js), εκεί ή στο public/ → σφάλμα. */
+function pigiVivliothikis(fMontelon) {
+  const alla = f => readdirSync(f).filter(a => VIVLIOTHIKI_RE.test(a) && a !== VIVLIOTHIKI);
+  const nea = [...alla(fMontelon).map(a => `ΜΟΝΤΕΛΟ_3D/${a}`), ...alla(PUBLIC).map(a => `public/${a}`)];
+  if (nea.length) {
+    throw new Error(`βρέθηκε άλλη έκδοση της βιβλιοθήκης 3D (${nea.join(', ')}) αντί για ${VIVLIOTHIKI}: `
+      + 'δεν αλλάζει αυτόματα — ζήτα την αλλαγή από το VS Code');
+  }
+  const p = join(fMontelon, VIVLIOTHIKI);
+  if (!existsSync(p)) throw new Error(`λείπει η βιβλιοθήκη 3D ${VIVLIOTHIKI} στον φάκελο του μοντέλου 3D`);
+  return p;
+}
+
+/** Αντιγραφή της πηγής στο public/ (πρώτα σε κρυφό προσωρινό, μετά μετονομασία), με έλεγχο byte προς byte. */
+function antigrafiVivliothikis(pigi, hashPigis) {
+  const tmp = join(PUBLIC, `.${VIVLIOTHIKI}.tmp`);
+  copyFileSync(pigi, tmp);
+  if (sha(readFileSync(tmp)) !== hashPigis) { rmSync(tmp, { force: true }); throw new Error('η βιβλιοθήκη 3D άλλαξε την ώρα της αντιγραφής· θα ξαναγίνει στον επόμενο γύρο'); }
+  renameSync(tmp, join(PUBLIC, VIVLIOTHIKI));
+}
 const ora = () => new Date().toLocaleString('el-GR');
 const ypnos = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -83,7 +145,26 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon) {
     montela = sha(mon.map(a => `${a}:${sha(readFileSync(join(fMontelon, a)))}`).join('\n'));
     ola.push(...mon.map(a => join(fMontelon, a)));
   }
+  // Σελίδα (μόνο το έργο-πηγή της): τα αρχεία του public/ εκτός των παραγόμενων (μετρούν ήδη οι πηγές τους) και, αν
+  // υπάρχει φάκελος μοντέλου, η πηγή της βιβλιοθήκης 3D μαζί με το αντίγραφό της στο public/.
+  let selida = null, vivliothiki = null, vivliothiki_public = null, pigi = null;
+  if (meSelida) {
+    const p = hashPublic(true);
+    selida = p.hash;
+    ola.push(...p.ap.map(a => join(PUBLIC, a)));
+    if (fMontelon) {
+      pigi = pigiVivliothikis(fMontelon);
+      vivliothiki = sha(readFileSync(pigi));
+      const ant = join(PUBLIC, VIVLIOTHIKI);
+      vivliothiki_public = existsSync(ant) ? sha(readFileSync(ant)) : null;
+      ola.push(pigi);
+    }
+  }
   return {
+    selida,
+    vivliothiki,
+    vivliothiki_public,
+    pigi,
     dedomena: sha(ded.map(a => `${a}:${sha(readFileSync(join(fakelos, a)))}`).join('\n')),
     html: meSelida ? sha(readFileSync(join(fakelos, 'ΕΛΕΓΧΟΙ.html'))) : null,
     meletes,
@@ -114,15 +195,6 @@ function script(onoma, ergo) {
   return exodos;
 }
 
-/** Αποτύπωμα των σελίδων που φτιάχνονται (index.html και, αν υπάρχει, meleti.html). Χωρίς meleti.html είναι ακριβώς
- *  το παλιό αποτύπωμα του index.html, ώστε η καταγραφή .katastasi να μένει έγκυρη. */
-const hashSelidon = () => {
-  const p = join(RIZA, 'public', 'index.html');
-  const m = join(RIZA, 'public', 'meleti.html');
-  const h = existsSync(p) ? sha(readFileSync(p)) : '';
-  return existsSync(m) ? sha(`${h}\n${sha(readFileSync(m))}`) : h;
-};
-
 function anafora(fakelos, ergo, k) {
   const g = [
     `Αυτόματο ανέβασμα ελέγχων στο https://pagonis-elegxoi.web.app/?ergo=${ergo}  (C:\\pagonis-elegxoi\\scripts\\sygxronismos.mjs)`,
@@ -130,6 +202,7 @@ function anafora(fakelos, ergo, k) {
     `Αποτύπωμα δεδομένων: ${(k.dedomena || '—').slice(0, 16)}   σελίδας: ${(k.html || '—').slice(0, 16)}`
       + (k.meletes || k.meleti_html ? `   μελετών: ${(k.meletes || '—').slice(0, 16)}   σελίδας μελέτης: ${(k.meleti_html || '—').slice(0, 16)}` : ''),
     ...(k.montela ? [`Αποτύπωμα μοντέλων 3D: ${k.montela.slice(0, 16)}`] : []),
+    ...(k.public_n ? [`Αποτύπωμα αρχείων σελίδας (public/): ${k.public_n} αρχεία, ${(k.index || '—').slice(0, 16)}`] : []),
     k.sfalma ? `ΣΦΑΛΜΑ ${k.sfalma_ora}: ${k.sfalma}` : 'Σφάλμα: κανένα',
   ];
   // γράφεται μόνο όταν διαφέρει: έτσι διορθώνεται και ένα παλιό μήνυμα που έμεινε (π.χ. από χαλασμένο .katastasi), χωρίς
@@ -159,7 +232,15 @@ function ergo(id, meSelida) {
     const fMontelon = fakelosMontelon(id);
     const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon);
     let a = metra();
-    const selidaIdia = () => a.html === k.html && a.meleti_html === (k.meleti_html ?? null) && !k.ekkremei_selida;
+    // τι κάνει τη σελίδα «αλλαγμένη»: κενό = ίδια (το αντίγραφο της βιβλιοθήκης μετρά όταν διαφέρει από την πηγή)
+    const aitiesSelidas = () => [
+      a.html !== k.html && 'ΕΛΕΓΧΟΙ.html',
+      a.meleti_html !== (k.meleti_html ?? null) && 'meleti.html',
+      a.selida !== k.public && 'αρχεία του public/',
+      a.vivliothiki !== a.vivliothiki_public && `πηγή της βιβλιοθήκης 3D (${VIVLIOTHIKI})`,
+      k.ekkremei_selida && 'deploy που είχε αποτύχει',
+    ].filter(Boolean);
+    const selidaIdia = () => !aitiesSelidas().length;
     const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && a.montela === (k.montela ?? null)
       && (!meSelida || selidaIdia());
     if (idia()) {
@@ -208,23 +289,32 @@ function ergo(id, meSelida) {
       k.montela = a.montela;
     }
     if (meSelida && !selidaIdia()) {
-      const prin = hashSelidon();
-      const ti_ekane = [script('viewer.mjs', id)];
+      const aities = aitiesSelidas();
+      const ti_ekane = [];
+      if (a.vivliothiki !== a.vivliothiki_public) {
+        antigrafiVivliothikis(a.pigi, a.vivliothiki);
+        ti_ekane.push(`βιβλιοθήκη 3D → public/${VIVLIOTHIKI}`);
+      }
+      ti_ekane.push(script('viewer.mjs', id));
       if (a.meleti_html) ti_ekane.push(script('meleti.mjs', id));
-      log(`[${id}] ${k.html ? 'η σελίδα (ΕΛΕΓΧΟΙ.html ή meleti.html) άλλαξε' : 'πρώτος έλεγχος της σελίδας'}: ${ti_ekane.join(' · ')}`);
-      const meta = hashSelidon();
-      // πρώτη φορά (χωρίς καταγραφή): deploy μόνο αν το viewer.mjs άλλαξε πράγματι το index.html·
-      // deploy που είχε αποτύχει (ekkremei_selida): ξανά, ό,τι κι αν δείχνει η σύγκριση
-      if (k.ekkremei_selida || (k.index ? meta !== k.index : meta !== prin)) {
+      log(`[${id}] ${k.public ? `άλλαξε: ${aities.join(', ')}` : 'πρώτος έλεγχος όλων των αρχείων της σελίδας'}: ${ti_ekane.join(' · ')}`);
+      elegxosPublic();                       // δίχτυ ακριβώς πριν από το deploy
+      const metaChoris = hashPublic(true);   // για το «άλλαξε;» του επόμενου γύρου
+      const meta = hashPublic();             // ΟΛΑ τα αρχεία που θα ανέβουν, με τα παραγόμενα
+      // deploy όταν το public/ διαφέρει από το τελευταίο που ανέβηκε· deploy που είχε αποτύχει: ξανά, ό,τι κι αν δείχνει
+      if (k.ekkremei_selida || meta.hash !== k.index) {
         k.ekkremei_selida = true;            // μένει γραμμένο αν το deploy αποτύχει (finally)
         firebase(['deploy', '--only', 'hosting', '--non-interactive']);
         delete k.ekkremei_selida;
         ti.push('σελίδα');
-        log(`[${id}] deploy hosting OK· άλλαξε το public/index.html ή το public/meleti.html (για commit)`);
+        log(`[${id}] deploy hosting OK (${meta.n} αρχεία του public/)· ό,τι άλλαξε στο public/ θέλει commit`);
       }
       k.html = a.html;
       k.meleti_html = a.meleti_html;
-      k.index = meta;
+      // αυτό που ΜΕΤΡΗΘΗΚΕ πριν από το deploy: αν κάτι άλλαξε στο μεταξύ, ο επόμενος γύρος το ξαναβλέπει και το ανεβάζει
+      k.public = metaChoris.hash;
+      k.index = meta.hash;
+      k.public_n = meta.n;
     }
     if (ti.length) { k.teleytaio_ok = ora(); k.ti = ti.join(' + '); }
     delete k.sfalma; delete k.sfalma_ora;
@@ -294,6 +384,8 @@ function gyros() {
     return 1;
   }
   thymisouFakelous(conf);
+  // μοντέλο στο public/ = κανένα ανέβασμα, ούτε δεδομένων: το σφάλμα γράφεται στο αρχείο κατάστασης κάθε έργου
+  try { elegxosPublic(); } catch (e) { sfalmaGeniko(e, 'public/'); return 1; }
   if (selida === null) log('⚠ Πολλά έργα χωρίς "selida" στο config.json: η σελίδα ΔΕΝ ανεβαίνει αυτόματα, μόνο τα δεδομένα.');
   let lathos = 0;
   for (const id of Object.keys(conf.erga)) {
