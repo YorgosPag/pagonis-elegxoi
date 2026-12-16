@@ -1,0 +1,76 @@
+# Αυτόματοι έλεγχοι σε κάθε PR (ΡΟΗ-01). Τα ονόματα των εργασιών είναι τα ονόματα των ελέγχων που βλέπει η έγκριση.
+name: Έλεγχοι PR
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Εγκατάσταση gitleaks (με έλεγχο checksum)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "$base/$tgz"
+          curl -fsSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $tgz\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "$tgz" gitleaks
+          rm -f "$tgz" "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+      - name: Μυστικά στα commits του PR
+        if: github.event_name == 'pull_request'
+        run: ./gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+      - name: Μυστικά στα αρχεία του κλάδου
+        run: ./gitleaks dir --redact --no-banner .
+
+  montela-public:
+    name: montela-public
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Κανένα αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*)
+        run: node scripts/elegxos_public.mjs
+
+  syntaxi:
+    name: syntaxi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: node --check σε κάθε .js / .mjs
+        run: |
+          git ls-files -z '*.js' '*.mjs' | while IFS= read -r -d '' f; do
+            node --check "$f" || { echo "::error file=$f::συντακτικό σφάλμα"; exit 1; }
+          done
+          echo "✓ $(git ls-files '*.js' '*.mjs' | wc -l) αρχεία χωρίς συντακτικό σφάλμα"
+
+  dokimes:
+    name: dokimes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Τεστ (node --test)
+        run: node --test "scripts/__tests__/*.test.mjs"

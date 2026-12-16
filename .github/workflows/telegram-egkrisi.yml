@@ -1,0 +1,44 @@
+# Ειδοποίηση έγκρισης (ΡΟΗ-01): όταν ένα PR ανοίγει ή γίνεται ready_for_review, μήνυμα στο ΠΡΟΣΩΠΙΚΟ Telegram του
+# Γιώργου από ΧΩΡΙΣΤΟ bot (όχι το @Pagonis_Elegxoi_bot), με το αποτέλεσμα των ελέγχων και κουμπιά Εγκρίνω / Απορρίπτω.
+# Τα κουμπιά τα διαβάζει το scripts/egkriseis_telegram.mjs στον υπολογιστή του γραφείου (χωρίς server, χωρίς Blaze).
+# Χωρίς τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID: παραλείπεται με σημείωση, δεν αποτυγχάνει.
+name: Ειδοποίηση έγκρισης (Telegram)
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  eidopoiisi-telegram:
+    # το όνομα ΠΡΕΠΕΙ να μείνει ίδιο με το ERGASIA_TELEGRAM του scripts/egkriseis_koina.mjs (το ελέγχει τεστ)
+    name: eidopoiisi-telegram
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ετικέτα «αναμονή έγκρισης»
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --add-label anamoni-egkrisis || echo "::warning::η ετικέτα anamoni-egkrisis δεν μπήκε"
+      - name: Μήνυμα έγκρισης στο Telegram
+        env:
+          TELEGRAM_EGKRISI_TOKEN: ${{ secrets.TELEGRAM_EGKRISI_TOKEN }}
+          TELEGRAM_EGKRISI_CHAT_ID: ${{ secrets.TELEGRAM_EGKRISI_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/telegram_pr_minima.mjs
