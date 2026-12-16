@@ -317,9 +317,36 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
     assert.match(kodikas, /^ {2}pull_request_target:$/m, 'ο ορισμός του workflow πρέπει να έρχεται από το main');
     assert.doesNotMatch(kodikas, /^ {2}pull_request:$/m);
     assert.doesNotMatch(kodikas, /^\s+ref:/m, 'κανένα checkout άλλου ref (π.χ. του head του PR)');
+    assert.match(kodikas, /^\s+- uses: \.\/\.github\/actions\/telegram-egkrisi$/m, 'το κοινό action (BLD-07)');
     for (const g of kodikas.split('\n').filter(x => /^\s+run:/.test(x))) {
       assert.doesNotMatch(g, /\$\{\{/, `δεδομένα του PR μόνο μέσω env, όχι μέσα στην εντολή: ${g.trim()}`);
     }
+  });
+
+  test('ασφάλεια: το κοινό action (BLD-07) — δεδομένα μόνο μέσω env, κανένα checkout, μόνο scripts αυτού του repository', () => {
+    const yml = readFileSync(new URL('../../.github/actions/telegram-egkrisi/action.yml', import.meta.url), 'utf8');
+    const kodikas = yml.split('\n').filter(g => !/^\s*#/.test(g)).join('\n');
+    assert.match(kodikas, /^ {2}using: composite$/m);
+    assert.doesNotMatch(kodikas, /actions\/checkout/, 'κανένα checkout μέσα στο action');
+    for (const g of kodikas.split('\n').filter(x => /^\s+run:/.test(x))) {
+      assert.doesNotMatch(g, /\$\{\{/, `δεδομένα μόνο μέσω env, όχι μέσα στην εντολή: ${g.trim()}`);
+    }
+    assert.match(kodikas, /run: node "\$GITHUB_ACTION_PATH\/\.\.\/\.\.\/\.\.\/scripts\/telegram_pr_minima\.mjs"$/m);
+  });
+
+  test('κάθε εξωτερικό action καρφωμένο σε SHA 40 ψηφίων, με σχόλιο έκδοσης (BLD-07)', () => {
+    const arxeia = ['../../.github/workflows/elegxoi-pr.yml', '../../.github/workflows/telegram-egkrisi.yml',
+      '../../.github/actions/telegram-egkrisi/action.yml'];
+    let plithos = 0;
+    for (const a of arxeia) {
+      const yml = readFileSync(new URL(a, import.meta.url), 'utf8');
+      for (const g of yml.split('\n').filter(x => /^\s+(- )?uses: /.test(x))) {
+        if (/uses: \.\//.test(g)) continue;  // τοπικό action: έρχεται από το ίδιο checkout του main
+        plithos++;
+        assert.match(g, /uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+\s*$/, `${a}: ${g.trim()}`);
+      }
+    }
+    assert.ok(plithos >= 8, `βρέθηκαν μόνο ${plithos} εξωτερικά actions`);
   });
 
   test('το όνομα της εργασίας Telegram στο workflow = ERGASIA_TELEGRAM', () => {
