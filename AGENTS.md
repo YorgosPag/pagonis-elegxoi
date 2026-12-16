@@ -14,6 +14,7 @@
 6. **Merge** μόνο με πράσινους ελέγχους, από το `scripts/egkriseis_telegram.mjs` (ίχνος: σχόλιο «Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, <ημερομηνία ώρα>» + ετικέτα `egkrithike`).
 
 7. **Συγχρονισμός φακέλου:** μετά από κάθε έγκριση και κάθε 15', το `scripts/sygxronismos_fakelou.mjs` φέρνει τον `C:\pagonis-elegxoi` στο `origin/main` **μόνο με fast-forward**. Δεν ενημερώνει (και στέλνει **μία** ειδοποίηση στο Telegram) αν ο φάκελος δεν είναι στο `main`, έχει αλλαγές σε αρχεία του git, έχει τοπικό commit ή τρέχει ανέβασμα (`.katastasi/lock`). Τα αρχεία εκτός git δεν μετρούν. Άρα **ποτέ** αδέσμευτη δουλειά στον `C:\pagonis-elegxoi`: μόνο σε worktree.
+8. **Νέος κώδικας του bot:** αν ο συγχρονισμός φέρει αλλαγή σε `scripts/*.mjs`, το `egkriseis_telegram.mjs` ελευθερώνει την κλειδαριά του και ξαναξεκινά μόνο του, για να τρέξει ο νέος κώδικας. Στο πάτημα του Telegram απαντά **αμέσως** («⏳»), γιατί το Telegram δέχεται απάντηση μόνο για ~15''· το αποτέλεσμα έρχεται ως μήνυμα («✅» / «❌» / «⚠️» / «ℹ️»).
 
 Το `egkriseis_telegram.mjs` ξεκινά μόνο του με τα Windows (`EGKATASTASI_EGKRISEON.cmd`, μία φορά: Task Scheduler «Pagonis\Egkriseis Telegram»). Το workflow του Telegram τρέχει **μόνο κώδικα του main** (`pull_request_target`, χωρίς checkout του PR), επειδή κρατά το κλειδί του bot.
 
