@@ -20,7 +20,7 @@ const PRASINOI = [
 ];
 
 // ---- ψεύτικο Telegram API ----
-let server, vasi, kliseis, ouraUpdates, checkRuns;
+let server, vasi, kliseis, ouraUpdates, checkRuns, palioPatima;
 before(async () => {
   server = createServer((req, res) => {
     let s = '';
@@ -34,8 +34,13 @@ before(async () => {
       const [, bot, methodos] = url.pathname.split('/');
       const soma = s ? JSON.parse(s) : {};
       kliseis.push({ bot, methodos, soma });
-      const result = methodos === 'getUpdates' ? ouraUpdates.splice(0) : true;
       res.setHeader('content-type', 'application/json');
+      // όπως το πραγματικό Telegram: πάτημα που απαντιέται αργά (μετά από ~15'') → 400 «query is too old»
+      if (methodos === 'answerCallbackQuery' && palioPatima) {
+        res.end(JSON.stringify({ ok: false, description: 'Bad Request: query is too old and response timeout expired or query ID is invalid' }));
+        return;
+      }
+      const result = methodos === 'getUpdates' ? ouraUpdates.splice(0) : true;
       res.end(JSON.stringify({ ok: true, result }));
     });
   });
@@ -43,14 +48,15 @@ before(async () => {
   vasi = `http://127.0.0.1:${server.address().port}`;
 });
 after(() => server.close());
-beforeEach(() => { kliseis = []; ouraUpdates = []; checkRuns = []; });
+beforeEach(() => { kliseis = []; ouraUpdates = []; checkRuns = []; palioPatima = false; });
 
 // ---- ψεύτικο gh ----
 function fakeGh(pr) {
-  const g = { merges: [], sxolia: [], etiketes: [], pr: () => ({ ...pr, etiketes: [...pr.etiketes] }) };
-  g.merge = (n, sha) => { g.merges.push({ n, sha }); pr.state = 'MERGED'; };
-  g.sxolio = (n, k) => g.sxolia.push({ n, k });
+  const g = { merges: [], sxolia: [], etiketes: [], pr: () => { kliseis.push({ methodos: 'gh:pr' }); return { ...pr, etiketes: [...pr.etiketes] }; } };
+  g.merge = (n, sha) => { kliseis.push({ methodos: 'gh:merge' }); g.merges.push({ n, sha }); pr.state = 'MERGED'; };
+  g.sxolio = (n, k) => { kliseis.push({ methodos: 'gh:sxolio' }); g.sxolia.push({ n, k }); };
   g.etiketa = (n, prosthese, afairese) => {
+    kliseis.push({ methodos: 'gh:etiketa' });
     g.etiketes.push({ n, prosthese, afairese });
     pr.etiketes = [...pr.etiketes.filter(e => e !== afairese), prosthese];
   };
@@ -65,6 +71,9 @@ const patima = (data, apo = GIORGOS) => ({
 });
 const apantiseis = () => kliseis.filter(k => k.methodos === 'answerCallbackQuery').map(k => k.soma.text);
 const minimata = () => kliseis.filter(k => k.methodos === 'sendMessage').map(k => k.soma.text);
+/** Το Telegram θέλει απάντηση σε ~15'': η ΠΡΩΤΗ κλήση μετά το getUpdates είναι η απάντηση, πριν από κάθε κλήση στο GitHub. */
+const amesiApantisi = () => assert.equal(kliseis.filter(k => k.methodos !== 'getUpdates')[0].methodos, 'answerCallbackQuery',
+  `σειρά: ${kliseis.map(k => k.methodos).join(' → ')}`);
 
 describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
   test('εγκρίνω με πράσινους ελέγχους → merge της έκδοσης που είδε, σχόλιο, ετικέτα egkrithike', async () => {
@@ -77,6 +86,21 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.match(gh.sxolia[0].k, /^Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, \d/);
     assert.deepEqual(gh.etiketes, [{ n: 7, prosthese: 'egkrithike', afairese: 'anamoni-egkrisis' }]);
     assert.ok(kliseis.some(k => k.methodos === 'editMessageReplyMarkup'), 'τα κουμπιά βγαίνουν από το μήνυμα');
+    amesiApantisi();
+    assert.match(minimata().at(-1), /^✅ Εγκρίθηκε και συγχωνεύτηκε το PR #7/);
+  });
+
+  test('η απάντηση στο πάτημα αργεί / απορρίπτεται («query is too old») → η έγκριση ΟΛΟΚΛΗΡΩΝΕΤΑΙ: merge, ίχνος, μήνυμα', async () => {
+    palioPatima = true;
+    const gh = fakeGh(neoPR());
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    const { apotelesmata } = await gyros(deps(gh), 0, 0);
+    assert.deepEqual(apotelesmata, ['egkrithike'], 'το «egkrithike» φέρνει και τον άμεσο συγχρονισμό του φακέλου');
+    assert.deepEqual(gh.merges, [{ n: 7, sha: SHA }]);
+    assert.equal(gh.sxolia.length, 1);
+    assert.equal(gh.etiketes[0].prosthese, 'egkrithike');
+    assert.ok(kliseis.some(k => k.methodos === 'editMessageReplyMarkup'));
+    assert.match(minimata().at(-1), /^✅ Εγκρίθηκε και συγχωνεύτηκε/);
   });
 
   test('απορρίπτω → σχόλιο + ετικέτα aporrifthike, χωρίς merge', async () => {
@@ -87,6 +111,7 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.equal(gh.merges.length, 0);
     assert.match(gh.sxolia[0].k, /^Απορρίφθηκε από Γιώργο Παγώνη μέσω Telegram/);
     assert.equal(gh.etiketes[0].prosthese, 'aporrifthike');
+    amesiApantisi();
   });
 
   test('άγνωστο chat id → «Δεν επιτρέπεται», καμία ενέργεια στο GitHub', async () => {
@@ -108,8 +133,8 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     const { apotelesmata } = await gyros(deps(gh), 0, 0);
     assert.deepEqual(apotelesmata, ['kokkinoi']);
     assert.equal(gh.merges.length, 0);
-    assert.match(apantiseis()[0], /^Οι έλεγχοι δεν πέρασαν/);
-    assert.match(minimata()[0], /syntaxi/);
+    amesiApantisi();
+    assert.match(minimata()[0], /^⚠️ PR #7: Οι έλεγχοι δεν πέρασαν.*syntaxi/);
     assert.ok(!kliseis.some(k => k.methodos === 'editMessageReplyMarkup'));
   });
 
@@ -120,7 +145,7 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.deepEqual(apotelesmata, ['egkrithike', 'idi']);
     assert.equal(gh.merges.length, 1);
     assert.equal(gh.sxolia.length, 1);
-    assert.match(apantiseis()[1], /έχει ήδη συγχωνευθεί/);
+    assert.match(minimata().at(-1), /^ℹ️ Το PR #7 έχει ήδη συγχωνευθεί/);
   });
 
   test('διπλό πάτημα στο «Απορρίπτω» και μετά «Εγκρίνω» → καμία δεύτερη απόφαση', async () => {
@@ -140,6 +165,8 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.equal(gh.merges.length, 0);
     const neo = kliseis.find(k => k.methodos === 'sendMessage');
     assert.equal(neo.soma.reply_markup.inline_keyboard[0][0].callback_data, koumpi('e', 7, SHA2));
+    assert.match(neo.soma.text, /άλλαξε μετά το μήνυμα/);
+    amesiApantisi();
   });
 
   test('έλεγχοι που τρέχουν ακόμη → χωρίς merge', async () => {

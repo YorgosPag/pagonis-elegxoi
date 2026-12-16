@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, u
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { KATHE_MS, KLEIDARIA_MS, mnimiArxeio, prepeiSygxronismos, sygxronise } from '../sygxronismos_fakelou.mjs';
+import { KATHE_MS, KLEIDARIA_MS, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from '../sygxronismos_fakelou.mjs';
 
 const ENV = {
   ...process.env, GIT_AUTHOR_NAME: 'Δοκιμή', GIT_AUTHOR_EMAIL: 'dokimi@example.invalid',
@@ -59,6 +59,7 @@ describe('συγχρονισμός φακέλου με το GitHub (sygxronismos
     assert.deepEqual(minimata, [`🔄 Ο φάκελος ενημερώθηκε στο ${neo.slice(0, 7)}: σελίδα 45.1.1`]);
     assert.equal(existsSync(join(fakelos, '.katastasi', 'lock')), false);
     assert.equal(git(fakelos, 'log', '-1', '--format=%P').split(' ').length, 1, 'κανένα merge commit');
+    assert.deepEqual(r.allaxan, ['a.txt'], 'λέει ποια αρχεία ήρθαν (για την επανεκκίνηση)');
   });
 
   test('αρχείο εκτός git (π.χ. HANDOFF.md) → ΔΕΝ μπλοκάρει, και μένει ανέγγιχτο', async () => {
@@ -191,8 +192,24 @@ describe('συγχρονισμός φακέλου με το GitHub (sygxronismos
   test('ο βρόχος των εγκρίσεων χρησιμοποιεί τον συγχρονισμό (σύνδεση στο egkriseis_telegram.mjs)', () => {
     const kodikas = readFileSync(new URL('../egkriseis_telegram.mjs', import.meta.url), 'utf8');
     assert.match(kodikas, /\(\{ offset, apotelesmata \} = await gyros\(/);
-    assert.match(kodikas, /if \(prepeiSygxronismos\(apotelesmata, teleytaioSygx\)\) \{\s*teleytaioSygx = Date\.now\(\);\s*await sygxronise\(fakelos\)/);
+    assert.match(kodikas, /if \(prepeiSygxronismos\(apotelesmata, teleytaioSygx\)\) \{\s*teleytaioSygx = Date\.now\(\);\s*const s = await sygxronise\(fakelos\)/);
     assert.match(kodikas, /riza: RIZA/);
+  });
+
+  test('επανεκκίνηση του bot ΜΟΝΟ όταν ήρθε νέος κώδικας των scripts', () => {
+    assert.equal(xreiazetaiEpanekkinisi(['scripts/egkriseis_telegram.mjs']), true);
+    assert.equal(xreiazetaiEpanekkinisi(['AGENTS.md', 'scripts/koina.mjs']), true);
+    assert.equal(xreiazetaiEpanekkinisi(['AGENTS.md', 'public/index.html']), false);
+    assert.equal(xreiazetaiEpanekkinisi(['scripts/__tests__/x.test.mjs']), false, 'τα τεστ δεν τρέχουν στο bot');
+    assert.equal(xreiazetaiEpanekkinisi(undefined), false);
+  });
+
+  test('ο βρόχος ξαναξεκινά το bot ΜΕΤΑ την απελευθέρωση της κλειδαριάς (αλλιώς το νέο θα έβλεπε «τρέχει ήδη»)', () => {
+    const kodikas = readFileSync(new URL('../egkriseis_telegram.mjs', import.meta.url), 'utf8');
+    assert.match(kodikas, /xreiazetaiEpanekkinisi\(s\.allaxan\)\) \{[^}]*epanekkinisi = !mia;\s*break;/);
+    const eleftherosi = kodikas.indexOf('} finally { closeSync(fd); rmSync(kl, { force: true }); }');
+    const spawnThesi = kodikas.indexOf('spawn(process.execPath');
+    assert.ok(eleftherosi > 0 && spawnThesi > eleftherosi, 'το spawn πρέπει να έρχεται μετά το finally της κλειδαριάς');
   });
 
   test('το όριο της κλειδαριάς = KLEIDARIA_MS του sygxronismos.mjs', () => {

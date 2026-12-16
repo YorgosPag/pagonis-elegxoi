@@ -8,7 +8,7 @@
 // Κανόνες: δέχεται ΜΟΝΟ το chat id του Γιώργου. «Εγκρίνω» → merge μόνο με πράσινους ελέγχους και μόνο της έκδοσης (sha)
 // που είδε στο μήνυμα· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +16,7 @@ import {
   ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, keimenoElegxon, ora, pliktrologio, synopsiElegxon, telegram,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
-import { mnimiArxeio, prepeiSygxronismos, sygxronise } from './sygxronismos_fakelou.mjs';
+import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
 
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
@@ -50,7 +50,10 @@ export async function xeirisou(u, d) {
   }
   const cq = u.callback_query;
   if (!cq) return 'agnoeitai';
-  const apanta = keimeno => d.tg('answerCallbackQuery', { callback_query_id: cq.id, text: keimeno.slice(0, 190) });
+  // Το Telegram δέχεται απάντηση σε πάτημα μόνο για ~15'' («query is too old»). Απαντάμε ΑΜΕΣΩΣ, πριν από κάθε αργή κλήση
+  // στο GitHub, και το αποτέλεσμα έρχεται ως κανονικό μήνυμα. Αν η απάντηση αποτύχει, η απόφαση ΔΕΝ σταματά στη μέση.
+  const apanta = keimeno => d.tg('answerCallbackQuery', { callback_query_id: cq.id, text: keimeno.slice(0, 190) })
+    .catch(e => d.log(`✗ απάντηση στο πάτημα: ${e.message}`));
   if (String(cq.from?.id) !== d.chatId || String(cq.message?.chat?.id) !== d.chatId) {
     d.log(`✗ κουμπί από άγνωστο λογαριασμό ${cq.from?.id} (chat ${cq.message?.chat?.id}): αγνοήθηκε`);
     await apanta('Δεν επιτρέπεται.');
@@ -58,6 +61,7 @@ export async function xeirisou(u, d) {
   }
   const k = diavaseKoumpi(cq.data);
   if (!k) { await apanta('Άγνωστο κουμπί.'); return 'akyro'; }
+  await apanta(k.praxi === 'e' ? `⏳ Εγκρίνω το PR #${k.n}: ελέγχω…` : `⏳ Απορρίπτω το PR #${k.n}…`);
   const steile = text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true });
   const xoris_koumpia = () => d.tg('editMessageReplyMarkup', {
     chat_id: d.chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] },
@@ -70,18 +74,17 @@ export async function xeirisou(u, d) {
       : pr.etiketes.includes(ETIKETES.egkrithike) || d.apofasismena.has(kleidi) ? 'έχει ήδη εγκριθεί'
         : pr.etiketes.includes(ETIKETES.aporrifthike) ? 'έχει ήδη απορριφθεί' : null;
   if (idi) {
-    await apanta(`Το PR #${k.n} ${idi}.`);
+    await steile(`ℹ️ Το PR #${k.n} ${idi}.`);
     await xoris_koumpia();
     return 'idi';
   }
   if (pr.sha !== k.sha) {
     // το PR άλλαξε μετά το μήνυμα: η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → νέο μήνυμα με την τρέχουσα έκδοση
-    await apanta('Το PR άλλαξε μετά το μήνυμα· σου στέλνω το νέο.');
     await xoris_koumpia();
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
       chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(k.n, pr.sha),
-      text: `🔔 Νέα έκδοση του PR #${k.n}: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`,
+      text: `🔔 Το PR #${k.n} άλλαξε μετά το μήνυμα· δεν έγινε τίποτα. Νέα έκδοση: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`,
     });
     return 'nea-ekdosi';
   }
@@ -89,7 +92,6 @@ export async function xeirisou(u, d) {
     d.gh.sxolio(k.n, `Απορρίφθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
     d.gh.etiketa(k.n, ETIKETES.aporrifthike, ETIKETES.anamoni);
     d.apofasismena.add(kleidi);
-    await apanta(`❌ Το PR #${k.n} απορρίφθηκε.`);
     await xoris_koumpia();
     await steile(`❌ Απορρίφθηκε το PR #${k.n}: ${pr.titlos}\n${pr.url}`);
     d.log(`[PR #${k.n}] απορρίφθηκε`);
@@ -98,7 +100,6 @@ export async function xeirisou(u, d) {
   const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
   if (s.katastasi !== 'prasino') {
     const giati = s.katastasi === 'kokkino' ? 'Οι έλεγχοι δεν πέρασαν' : s.katastasi === 'trexei' ? 'Οι έλεγχοι τρέχουν ακόμη· πάτα ξανά σε λίγο' : 'Δεν βρέθηκαν έλεγχοι';
-    await apanta(`${giati}. Δεν έγινε merge.`);
     await steile(`⚠️ PR #${k.n}: ${giati} (${keimenoElegxon(s)}). Δεν έγινε merge.\n${pr.url}`);
     d.log(`[PR #${k.n}] έγκριση χωρίς merge: ${keimenoElegxon(s)}`);
     return s.katastasi === 'kokkino' ? 'kokkinoi' : 'xoris-elegxous';
@@ -106,7 +107,6 @@ export async function xeirisou(u, d) {
   try {
     d.gh.merge(k.n, k.sha);
   } catch (e) {
-    await apanta('Το merge απέτυχε.');
     await steile(`✗ PR #${k.n}: το merge απέτυχε — ${e.message.slice(0, 300)}\n${pr.url}`);
     d.log(`✗ [PR #${k.n}] merge: ${e.message}`);
     return 'sfalma';
@@ -114,7 +114,6 @@ export async function xeirisou(u, d) {
   d.apofasismena.add(kleidi);
   d.gh.sxolio(k.n, `Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
   d.gh.etiketa(k.n, ETIKETES.egkrithike, ETIKETES.anamoni);
-  await apanta(`✅ Το PR #${k.n} εγκρίθηκε και συγχωνεύτηκε.`);
   await xoris_koumpia();
   await steile(`✅ Εγκρίθηκε και συγχωνεύτηκε το PR #${k.n}: ${pr.titlos}\n${pr.url}`);
   d.log(`[PR #${k.n}] εγκρίθηκε, merge ${k.sha.slice(0, 7)}`);
@@ -169,6 +168,7 @@ async function trexe() {
     steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }),
   };
   let teleytaioSygx = 0;
+  let epanekkinisi = false;
   try {
     do {
       try {
@@ -176,7 +176,12 @@ async function trexe() {
         ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : 50));
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();
-          await sygxronise(fakelos).catch(e => d.log(`✗ συγχρονισμός φακέλου: ${e.message}`));
+          const s = await sygxronise(fakelos).catch(e => { d.log(`✗ συγχρονισμός φακέλου: ${e.message}`); return null; });
+          if (s?.apotelesma === 'enimerothike' && xreiazetaiEpanekkinisi(s.allaxan)) {
+            d.log('ήρθε νέος κώδικας των scripts: επανεκκίνηση για να τρέξει ο νέος');
+            epanekkinisi = !mia;
+            break;
+          }
         }
       } catch (e) {
         d.log(`✗ ${e.message}`);
@@ -185,6 +190,10 @@ async function trexe() {
       }
     } while (!mia);
   } finally { closeSync(fd); rmSync(kl, { force: true }); }
+  // ΜΕΤΑ την απελευθέρωση της κλειδαριάς, αλλιώς το νέο αντίγραφο θα έβλεπε «τρέχει ήδη» και θα έφευγε
+  if (epanekkinisi) {
+    spawn(process.execPath, process.argv.slice(1), { cwd: RIZA, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

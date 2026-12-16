@@ -23,6 +23,9 @@ export const KATHE_MS = 15 * 60_000;
 export const prepeiSygxronismos = (apotelesmata, teleytaio, tora = Date.now()) =>
   apotelesmata.includes('egkrithike') || tora - teleytaio >= KATHE_MS;
 
+/** Ήρθε νέος κώδικας των scripts; Τότε η διεργασία που τρέχει κρατά τον ΠΑΛΙΟ στη μνήμη και πρέπει να ξαναξεκινήσει. */
+export const xreiazetaiEpanekkinisi = allaxan => (allaxan || []).some(f => /^scripts\/[^/]+\.mjs$/.test(f));
+
 /** git μέσα στον φάκελο. Επιστρέφει { ok, out, err }· δεν πετά ποτέ. */
 export const gitSe = riza => args => {
   const r = spawnSync('git', args, { cwd: riza, encoding: 'utf8', windowsHide: true });
@@ -71,7 +74,8 @@ export function elegxeKaiProothise(git) {
   }
   const m = git(['merge', '--ff-only', '--quiet', `origin/${KLADOS}`]);
   if (!m.ok) return empodio('merge', `το git αρνήθηκε το fast-forward: ${m.err.slice(0, 300)}`);
-  return { apotelesma: 'enimerothike', apo: topiko, commit: apomakro, titlos: git(['log', '-1', '--format=%s']).out };
+  const allaxan = git(['diff', '--name-only', topiko, apomakro]).out.split('\n').filter(Boolean);
+  return { apotelesma: 'enimerothike', apo: topiko, commit: apomakro, titlos: git(['log', '-1', '--format=%s']).out, allaxan };
 }
 
 /** Ένας γύρος συγχρονισμού. d = { riza, git?, kleidaria?, mnimi: {diavase, grapse}, steile: async text, log }. */
