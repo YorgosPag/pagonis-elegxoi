@@ -5,6 +5,8 @@
 // Δεδομένα: με το anevasma.mjs (ανέβασμα + ανάγνωση πίσω + σύγκριση). Σελίδα: viewer.mjs + deploy ΜΟΝΟ του hosting.
 // Μελέτες ακινήτων (αν το έργο έχει "meletes" στο config.json): *.json με το meletes.mjs (ίδια λογική: ανέβασμα +
 // ανάγνωση πίσω + σύγκριση) και meleti.html με το meleti.mjs + deploy του hosting (σελίδα «Κάτοψη μελέτης»).
+// Μοντέλο 3D (αν το έργο έχει "montela" στο config.json): montelo_3d_index.json + montelo_3d_*.glb με το montela.mjs (ίδια
+// λογική) στη βάση, /montela/<έργο>. Ποτέ στο Hosting.
 // Το «άλλαξε;» κρίνεται τοπικά, με αποτυπώματα sha256 του τελευταίου επιτυχημένου ανεβάσματος (.katastasi/), χωρίς να
 // διαβάζεται η βάση: αλλιώς κάθε 10' θα κατέβαιναν ~3 MB και θα πλησιάζαμε το μηνιαίο όριο του Spark.
 // Αποτέλεσμα: .katastasi/istoriko.log και, για να το βλέπει και το Claude, _ANEVASMA_KATASTASI.txt στον φάκελο του έργου.
@@ -19,7 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RIZA, fakelosErgou, fakelosMeleton, firebase, listaMeleton } from './koina.mjs';
+import { RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, listaMeleton } from './koina.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 120_000;        // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 2'
@@ -54,8 +56,9 @@ function arxeiaDedomenon(fakelos) {
 
 /** meSelida: μόνο για το έργο-πηγή της σελίδας μετρά και το ΕΛΕΓΧΟΙ.html (αλλιώς html = null).
  *  fMeleton: ο φάκελος μελετών ακινήτων του έργου ή null· μετρά τα *.json (meletes) και, για το έργο-πηγή της σελίδας,
- *  το meleti.html (meleti_html). Χωρίς φάκελο μελετών και τα δύο null. */
-function apotypomata(fakelos, meSelida, fMeleton) {
+ *  το meleti.html (meleti_html). Χωρίς φάκελο μελετών και τα δύο null.
+ *  fMontelon: ο φάκελος του μοντέλου 3D ή null· μετρά το montelo_3d_index.json + τα montelo_3d_*.glb (montela). */
+function apotypomata(fakelos, meSelida, fMeleton, fMontelon) {
   const ded = arxeiaDedomenon(fakelos);
   const ola = (meSelida ? [...ded, 'ΕΛΕΓΧΟΙ.html'] : ded).map(a => join(fakelos, a));
   for (const p of ola) if (!existsSync(p)) throw new Error(`λείπει το αρχείο ${p.slice(fakelos.length + 1)} στον φάκελο του έργου`);
@@ -72,11 +75,20 @@ function apotypomata(fakelos, meSelida, fMeleton) {
       ola.push(p);
     }
   }
+  let montela = null;
+  if (fMontelon) {
+    if (!existsSync(fMontelon)) throw new Error(`δεν βρέθηκε ο φάκελος του μοντέλου 3D ${fMontelon}`);
+    const mon = arxeiaMontelou(fMontelon);
+    if (!existsSync(join(fMontelon, mon[0]))) throw new Error(`λείπει το ${mon[0]} στον φάκελο του μοντέλου 3D`);
+    montela = sha(mon.map(a => `${a}:${sha(readFileSync(join(fMontelon, a)))}`).join('\n'));
+    ola.push(...mon.map(a => join(fMontelon, a)));
+  }
   return {
     dedomena: sha(ded.map(a => `${a}:${sha(readFileSync(join(fakelos, a)))}`).join('\n')),
     html: meSelida ? sha(readFileSync(join(fakelos, 'ΕΛΕΓΧΟΙ.html'))) : null,
     meletes,
     meleti_html,
+    montela,
     neotero: Math.max(...ola.map(p => statSync(p).mtimeMs)),
   };
 }
@@ -117,6 +129,7 @@ function anafora(fakelos, ergo, k) {
     `Τελευταίο επιτυχημένο ανέβασμα: ${k.teleytaio_ok || '—'}${k.ti ? `  (${k.ti})` : ''}`,
     `Αποτύπωμα δεδομένων: ${(k.dedomena || '—').slice(0, 16)}   σελίδας: ${(k.html || '—').slice(0, 16)}`
       + (k.meletes || k.meleti_html ? `   μελετών: ${(k.meletes || '—').slice(0, 16)}   σελίδας μελέτης: ${(k.meleti_html || '—').slice(0, 16)}` : ''),
+    ...(k.montela ? [`Αποτύπωμα μοντέλων 3D: ${k.montela.slice(0, 16)}`] : []),
     k.sfalma ? `ΣΦΑΛΜΑ ${k.sfalma_ora}: ${k.sfalma}` : 'Σφάλμα: κανένα',
   ];
   // γράφεται μόνο όταν διαφέρει: έτσι διορθώνεται και ένα παλιό μήνυμα που έμεινε (π.χ. από χαλασμένο .katastasi), χωρίς
@@ -143,9 +156,12 @@ function ergo(id, meSelida) {
   try {
     fakelos = fakelosErgou(id);
     const fMeleton = fakelosMeleton(id);
-    let a = apotypomata(fakelos, meSelida, fMeleton);
+    const fMontelon = fakelosMontelon(id);
+    const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon);
+    let a = metra();
     const selidaIdia = () => a.html === k.html && a.meleti_html === (k.meleti_html ?? null) && !k.ekkremei_selida;
-    const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && (!meSelida || selidaIdia());
+    const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && a.montela === (k.montela ?? null)
+      && (!meSelida || selidaIdia());
     if (idia()) {
       if (k.sfalma) { delete k.sfalma; delete k.sfalma_ora; allaxe = true; }   // το παλιό σφάλμα λύθηκε
       else anafora(fakelos, id, k);                                            // το αρχείο κατάστασης να λέει την αλήθεια
@@ -159,14 +175,14 @@ function ergo(id, meSelida) {
       if (Date.now() >= telos) { allaxe = false; return null; }
       if (TORA) console.log('Τα αρχεία μόλις άλλαξαν, περιμένω να ολοκληρωθεί η αλλαγή…');
       ypnos(5_000);
-      a = apotypomata(fakelos, meSelida, fMeleton);
+      a = metra();
     }
 
     const ti = [];
     if (a.dedomena !== k.dedomena) {
       log(`[${id}] ανέβασμα δεδομένων…`);
       log(script('anevasma.mjs', id));
-      const meta = apotypomata(fakelos, meSelida, fMeleton);
+      const meta = metra();
       if (meta.dedomena !== a.dedomena) throw new Error('τα αρχεία άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
       k.dedomena = a.dedomena;
       ti.push('δεδομένα');
@@ -175,11 +191,21 @@ function ergo(id, meSelida) {
       if (a.meletes) {   // χωρίς φάκελο μελετών (βγήκε από το config.json) δεν σβήνεται τίποτα από τη βάση
         log(`[${id}] ανέβασμα μελετών ακινήτων…`);
         log(script('meletes.mjs', id));
-        const meta = apotypomata(fakelos, meSelida, fMeleton);
+        const meta = metra();
         if (meta.meletes !== a.meletes) throw new Error('οι μελέτες άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
         ti.push('μελέτες');
       }
       k.meletes = a.meletes;
+    }
+    if (a.montela !== (k.montela ?? null)) {
+      if (a.montela) {   // χωρίς "montela" στο config.json δεν σβήνεται τίποτα από τη βάση
+        log(`[${id}] ανέβασμα μοντέλου 3D…`);
+        log(script('montela.mjs', id));
+        const meta = metra();
+        if (meta.montela !== a.montela) throw new Error('το μοντέλο 3D άλλαξε την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
+        ti.push('μοντέλο 3D');
+      }
+      k.montela = a.montela;
     }
     if (meSelida && !selidaIdia()) {
       const prin = hashSelidon();

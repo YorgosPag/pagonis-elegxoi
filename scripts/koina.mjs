@@ -27,6 +27,22 @@ export function fakelosMeleton(ergo) {
   return f;
 }
 
+/** Ο φάκελος με το μοντέλο 3D του έργου ("montela" στο config.json, ο φάκελος ΜΟΝΤΕΛΟ_3D), ή null αν το έργο δεν έχει. */
+export function fakelosMontelon(ergo) {
+  const f = rythmiseisErgou(ergo).montela;
+  if (f == null) return null;
+  if (typeof f !== 'string' || !f) throw new Error(`Το "montela" του έργου «${ergo}» στο config.json δεν είναι φάκελος`);
+  return f;
+}
+
+export const INDEX_MONTELOU = 'montelo_3d_index.json';
+
+/** Τα αρχεία του μοντέλου 3D: το montelo_3d_index.json και κάθε montelo_3d_*.glb του φακέλου, ταξινομημένα.
+ *  Τα ίδια μετρά το αυτόματο ανέβασμα (αποτύπωμα) και ανεβάζει το montela.mjs. */
+export function arxeiaMontelou(fakelos) {
+  return [INDEX_MONTELOU, ...readdirSync(fakelos).filter(a => /^montelo_3d_.+\.glb$/i.test(a)).sort()];
+}
+
 /** Οι μελέτες του φακέλου: κάθε <κωδικός ακινήτου>.json, με το κλειδί του στη βάση. Δύο αρχεία στο ίδιο κλειδί = σφάλμα. */
 export function listaMeleton(fakelos) {
   const kleidia = new Map();

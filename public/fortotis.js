@@ -39,6 +39,39 @@ function xekina(dedomena) {
 
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 
+// 3D του μοντέλου (συμβόλαιο της σελίδας 45.1.0): η βιβλιοθήκη από το Hosting (μόνο κώδικας), τα μοντέλα ΜΟΝΟ από τη
+// βάση, /montela/<έργο>, πίσω από τη σύνδεση. Ένας όροφος τη φορά, μόνο όταν ο χρήστης ανοίξει το 3D· η σελίδα ελέγχει
+// το sha256 πριν τον δείξει. Χωρίς montela στη βάση το κουμπί «Προβολή» μένει κρυφό.
+const LIB_3D = 'elegxoi3d_three-0.170.0.js';
+const OROFOS_3D = /^[A-Za-z0-9_-]{1,20}$/;
+
+/** Πριν από το X.trexe(): η σελίδα διαβάζει το ELEGXOI3D.lib όταν ξεκινά. */
+function orise3d(db) {
+  const X3 = window.ELEGXOI3D = window.ELEGXOI3D || {};
+  X3.lib = LIB_3D;
+  X3.pigi = async id => {
+    if (!OROFOS_3D.test(String(id))) throw new Error(`μη έγκυρος όροφος 3D: ${id}`);
+    const s = await get(ref(db, `montela/${ergo}/${id}`));
+    if (!s.exists()) throw new Error(`λείπει από τη βάση ο όροφος ${id} του μοντέλου 3D`);
+    return JSON.parse(s.val());   // {sha, b64}
+  };
+}
+
+/** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
+async function fortose3d(db) {
+  let s;
+  try {
+    s = await get(ref(db, `montela/${ergo}/index`));
+  } catch (e) {
+    console.warn('Το μοντέλο 3D δεν φορτώθηκε:', e?.message || e);
+    return;
+  }
+  if (!s.exists()) return;
+  const d = JSON.parse(s.val());
+  const X3 = window.ELEGXOI3D;
+  if (typeof X3.index === 'function') X3.index(d); else X3.idx = d;
+}
+
 async function fortose(db, xristis) {
   deixe('Φόρτωση δεδομένων…');
   let apotelesma;
@@ -53,11 +86,14 @@ async function fortose(db, xristis) {
     return;
   }
   try {
+    orise3d(db);
     xekina(apotelesma.val());
   } catch (e) {
     console.error(e);
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });
+    return;
   }
+  fortose3d(db).catch(e => console.warn('Το μοντέλο 3D δεν άνοιξε:', e?.message || e));
 }
 
 async function arxi() {

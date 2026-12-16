@@ -177,6 +177,38 @@ th{font-weight:600;color:var(--mute)}
 .lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .law{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}
+/* 3D tou montelou (K-086, egx. 86 · Giorgos 16/12/2026 13:48 «Ξεκίνα»): provoli Katopsi / 3D / Katopsi + 3D, idios orofos */
+#prov[hidden]{display:none}
+.v3p{display:none;flex:1}
+.prov-3d .v3p,.prov-dipla .v3p{display:block}
+.prov-3d .pw>.plate:not(.v3p),.prov-3d #layers{display:none}
+.prov-dipla main{grid-template-columns:minmax(0,1fr)}
+.prov-dipla aside{position:static;max-height:none;overflow:visible}
+@media(max-width:980px){.prov-dipla .pw{flex-wrap:wrap}.prov-dipla .pw>.plate{flex:1 1 100%}.prov-dipla #lyp{flex:1 1 100%;width:auto;position:static;max-height:none}.prov-dipla #lyp .ly{flex-direction:row;flex-wrap:wrap}.prov-dipla #lyp .ly button{width:auto}}
+.v3bar{background:var(--sea);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.v3bar .fl.pk button[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.v3bar .fl button:disabled{opacity:.4;cursor:default}
+.v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
+.v3sl[hidden]{display:none}
+.v3sl input{width:min(200px,40vw);accent-color:var(--pink)}
+#v3flip{min-height:44px;min-width:44px;border:1px solid var(--sea-line);border-radius:8px;background:transparent;color:var(--on-sea-soft)}
+.v3c{position:relative}
+#v3{display:block;width:100%;height:min(78vh,900px);touch-action:none}
+#v3:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+#v3name{position:absolute;left:14px;top:10px;font-size:28px;font-weight:300;color:var(--mute);pointer-events:none}
+.v3z button{width:auto;min-width:44px;padding:0 10px;font-size:14px}
+#v3msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 18px;font-size:15px;max-width:80%;text-align:center}
+#v3msg[hidden]{display:none}
+.v3note{padding:8px 14px 10px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--mute)}
+#v3layers[hidden]{display:none}
+#v3layers>span{color:var(--on-sea-soft);font-size:13px;padding:6px 4px 2px;border-top:1px solid var(--sea-line);margin-top:4px}
+.prov-3d #v3layers>span{border-top:0;margin-top:0}
+#info .kod{font-size:22px;font-weight:700;line-height:1.2}
+#info .knm{font-size:15px;color:var(--mute);overflow-wrap:anywhere}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0;font-size:14px}
+#info dt{color:var(--mute)}
+#info dd{margin:0;overflow-wrap:anywhere}
+#info .kpath{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere;margin-top:8px}
 </style>
 <style id="dyn"></style>
 <meta name="robots" content="noindex,nofollow">
@@ -208,6 +240,7 @@ th{font-weight:600;color:var(--mute)}
 <div class="fl" id="checks" role="group" aria-label="Έλεγχος"></div>
 <div class="fl" id="src" role="group" aria-label="Πηγή μέτρησης"></div>
 <div class="fl" id="floors" role="group" aria-label="Όροφος"></div>
+<div class="fl" id="prov" role="group" aria-label="Προβολή" hidden><span>Προβολή:</span><button data-p="katopsi" aria-pressed="true" title="Η κάτοψη του ορόφου με τους ελέγχους">Κάτοψη</button><button data-p="3d" aria-pressed="false" title="Το μοντέλο σε 3D, ίδιος όροφος">3D</button><button data-p="dipla" aria-pressed="false" title="Κάτοψη και 3D δίπλα-δίπλα, ίδιος όροφος">Κάτοψη + 3D</button></div>
 </div></div>
 <main>
 <div class="card wide" id="ov"><details id="ovd"><summary><b>Πίνακας ελέγχων</b><span id="ovsum"></span><span class="ovh">άνοιγμα / κλείσιμο</span></summary><div class="scroll" id="ovt"></div></details></div>
@@ -219,6 +252,21 @@ th{font-weight:600;color:var(--mute)}
 <div id="fname"></div>
 <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλη η κάτοψη" style="font-size:13px">Όλο</button></div>
 <div id="fnote"></div>
+</div>
+<div class="plate v3p" id="v3p" hidden>
+<div class="v3bar" role="toolbar" aria-label="Εργαλεία 3D">
+<div class="fl pk" id="v3modes" role="group" aria-label="Όροφοι στο 3D"><button data-m="one" aria-pressed="false" title="Μόνο ο όροφος">Μόνο</button><button data-m="upto" aria-pressed="true" title="Όλοι οι όροφοι ως τον επιλεγμένο">Ως εδώ</button><button data-m="all" aria-pressed="false" title="Όλο το κτίριο">Όλο</button></div>
+<div class="fl pk" id="v3cuts" role="group" aria-label="Τομή"><span>Τομή</span><button data-c="h" aria-pressed="true" title="Οριζόντια τομή στο +1,00 του ορόφου, όπως η κάτοψη">+1,00</button><button data-c="x" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα x">Κάθ. x</button><button data-c="y" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα y">Κάθ. y</button></div>
+<label class="v3sl" id="v3sl" hidden>θέση <input type="range" id="v3pos" min="0" max="1000" value="500" aria-label="Θέση κατακόρυφης τομής"><button type="button" id="v3flip" title="Αντιστροφή πλευράς" aria-label="Αντιστροφή πλευράς της τομής">⇄</button></label>
+<div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><button data-k="layer" aria-pressed="true">Επίπεδα</button><button data-k="yliko" aria-pressed="false">Υλικά</button></div>
+</div>
+<div class="v3c">
+<canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
+<div id="v3name"></div>
+<div class="zoom v3z"><button id="v3top" title="Κάτοψη από πάνω">Πάνω</button><button id="v3iso" title="Προοπτική από νοτιοδυτικά">3D</button><button id="v3fit" title="Εστίαση σε ό,τι φαίνεται">Εστίαση</button></div>
+<div id="v3msg" hidden></div>
+</div>
+<div class="v3note" id="v3note"></div>
 </div>
 </div>
 <!-- o pinakas ana diamerisma kato apo tin katopsi, se olo to platos: xwraei olokliros (Giorgos 16:50) -->
@@ -233,6 +281,9 @@ th{font-weight:600;color:var(--mute)}
 </aside>
 </main>
 <script>window.ELEGXOI = {C: [], ergo(o) { this.E = o; }, katopsi(o) { this.K = o; }, elegxos(o) { this.C.push(o); }};</script>
+<!-- 3D (egx. 86): ta montelo_3d_*.js kaloun ELEGXOI3D.index(...) / ELEGXOI3D.orofos(id, sha256, base64 GLB). Sti selida twn 4 o fortwtis
+     orizei ELEGXOI3D.pigi = async id => ({sha, b64}) kai ELEGXOI3D.lib (vivliothiki) kai kalei ELEGXOI3D.index(...) apo ti vasi. -->
+<script>window.ELEGXOI3D = Object.assign({idx: null, fl: {}, w: {}, cb: [], index(d) { this.idx = d; this.cb.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); }, orofos(id, sha, b64) { this.fl[id] = {sha, b64}; (this.w[id] || []).forEach(f => f()); delete this.w[id]; }}, window.ELEGXOI3D || {});</script>
 <!-- nea dieythynsi se kathe anoigma: o browser den kratei palia dedomena -->
 <script>
 window.ELEGXOI.trexe = () => {
@@ -261,7 +312,7 @@ if (E.ekdosi && E.ekdosi.v != null) {
     const p = document.createElement('p'); p.textContent = x.s || '';
     li.append(h, p); ul.append(li);
   }
-  $('#vdf').textContent = 'Νέα έκδοση = κάθε δημοσίευση της σελίδας. «ΝΟΚ» = άλλαξαν νούμερα δόμησης· «Σελίδα» = εμφάνιση ή λειτουργίες· «Εμπορικά» = εμπορικά εμβαδά. Τα δεδομένα της σελίδας: αυτόματο φύλλο ' + (E.made || '—') + '.';
+  $('#vdf').textContent = 'Νέα έκδοση = κάθε δημοσίευση της σελίδας. Αρίθμηση με τρία νούμερα από την 45.0.0 (Semantic Versioning, εγχ. §89): 1ο = μεγάλη αλλαγή, 2ο = νέα λειτουργία, 3ο = διόρθωση ή νέα νούμερα. «ΝΟΚ» = άλλαξαν νούμερα δόμησης· «Σελίδα» = εμφάνιση ή λειτουργίες· «Εμπορικά» = εμπορικά εμβαδά. Τα δεδομένα της σελίδας: αυτόματο φύλλο ' + (E.made || '—') + '.';
   vb.hidden = false;
   vb.addEventListener('click', () => { if (vd.showModal) vd.showModal(); else vd.setAttribute('open', ''); });
   $('#vdx').addEventListener('click', () => vd.close ? vd.close() : vd.removeAttribute('open'));
@@ -408,6 +459,7 @@ function draw() {
   notes();
   document.querySelectorAll('#floors button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.f === st.f));
   st.sel = null; layers(); table(); slist(); try { tabs(); barh(); } catch (e) {} info(); fit();
+  try { V3.sync(); } catch (e) {}   // 3D: idios orofos me tin katopsi (egx. 86)
 }
 function notes() {
   const fo = FO(C());
@@ -566,6 +618,238 @@ document.addEventListener('keydown', e => {
   if (k === '+' || k === '=') $('#zin').click();
   if (k === '-') $('#zout').click();
 });
+
+// --- 3D TOU MONTELOU (K-086, egx. 86 · Giorgos 16/12/2026 13:08 «προχώρα», 13:48 «Ξεκίνα»): provoli «3D» / «Κάτοψη + 3D»
+// ston idio orofo me tin katopsi. Dedomena: topika (file:) ta <ergo.montelo3d.topiko>montelo_3d_*.js· sti selida twn 4 MONO apo
+// ti vasi (ELEGXOI3D.pigi + ELEGXOI3D.lib, egx. 86.8)· xwris dedomena 3D to koumpi krivetai. Vivliothiki elegxoi3d_three-0.170.0.js
+// (three.js r170, ena arxeio, xwris CDN): fortwnetai MONO otan anoixei to 3D. Sxediasi mono otan kati allazei (palios ypologistis).
+const V3 = (() => {
+  const X3 = window.ELEGXOI3D, M3 = E.montelo3d || {}, web = /^https?:$/.test(location.protocol);
+  const BASE = !web && M3.topiko ? M3.topiko : '';
+  const LIB = X3.lib || (BASE ? BASE + 'elegxoi3d_three-0.170.0.js' : '');
+  const PV = ['katopsi', '3d', 'dipla'], pb = $('#prov'), box = $('#v3p'), cv = $('#v3');
+  const msg = t => { const m = $('#v3msg'); m.hidden = !t; if (t) m.textContent = t; };
+  const avail = () => !!(X3.idx && Array.isArray(X3.idx.orofoi) && X3.idx.orofoi.length && (typeof X3.pigi === 'function' || BASE));
+  let prov = 'katopsi', eng = null, engP = null;
+  const lyw = document.createElement('div');   // epipeda 3D sto aristero menou, kato apo ta epipeda tis katopsis
+  lyw.className = 'ly'; lyw.id = 'v3layers'; lyw.setAttribute('role', 'group'); lyw.setAttribute('aria-label', 'Επίπεδα 3D'); lyw.hidden = true;
+  $('#lyp').append(lyw);
+  function setProv(p, link) {
+    if (!PV.includes(p) || (p !== 'katopsi' && !avail())) p = 'katopsi';
+    prov = p;
+    PV.forEach(x => document.body.classList.toggle('prov-' + x, x === p));
+    box.hidden = p === 'katopsi'; lyw.hidden = p === 'katopsi';
+    pb.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+    if (link) try {   // statheros syndesmos ana provoli (egx. 88 S3): ?provoli=3d|dipla
+      const u = new URL(location.href); if (p === 'katopsi') u.searchParams.delete('provoli'); else u.searchParams.set('provoli', p);
+      history.replaceState(history.state, '', u);
+    } catch (e) {}
+    try { barh(); } catch (e) {}
+    if (p !== 'katopsi') start();
+  }
+  function ready() {
+    if (!avail()) return;
+    pb.hidden = false; barh();
+    let q = null; try { q = new URLSearchParams(location.search).get('provoli'); } catch (e) {}
+    if (q && q !== 'katopsi' && prov === 'katopsi') setProv(q, false);
+  }
+  X3.cb.push(ready);
+  if (X3.idx) ready();
+  else if (BASE) { const s = document.createElement('script'); s.src = BASE + 'montelo_3d_index.js'; s.onerror = () => s.remove(); document.head.append(s); }
+  pb.onclick = e => { const b = e.target.closest('button[data-p]'); if (b) setProv(b.dataset.p, true); };
+  const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('λείπει το ' + src)); }; document.head.append(s); });
+  function start() {
+    if (!engP) {
+      msg('Φόρτωση της προβολής 3D…');
+      engP = (window.ELEGXOI3D_LIB ? Promise.resolve() : (LIB ? script(LIB) : Promise.reject(new Error('χωρίς βιβλιοθήκη 3D'))))
+        .then(() => { eng = engine(window.ELEGXOI3D_LIB); })
+        .catch(e => { console.error(e); engP = null; if (!eng) msg('Δεν φορτώθηκε η βιβλιοθήκη 3D (' + e.message + '). Δοκίμασε ανανέωση.'); });
+    }
+    engP.then(() => { if (eng) eng.show(); });
+  }
+  function engine(L) {
+    const THREE = L.THREE, IDX = X3.idx, ORDER = IDX.orofoi.map(o => o.id);
+    const flo = id => IDX.orofoi.find(o => o.id === id);
+    const probe = document.createElement('i'); probe.hidden = true; document.body.append(probe);
+    const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };   // lynei kai to light-dark()
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true}); }
+    catch (e) { msg('Ο browser δεν υποστηρίζει WebGL, οπότε το 3D δεν μπορεί να εμφανιστεί.'); throw e; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));   // palios ypologistis: oxi panw apo 1,5 (egx. 86.9)
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .1, 2000);
+    const controls = new L.OrbitControls(camera, cv); controls.enableDamping = false; controls.listenToKeyEvents(cv);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-40, 80, 60); scene.add(sun);
+    const sun2 = new THREE.DirectionalLight(0xffffff, .5); sun2.position.set(50, 30, -40); scene.add(sun2);
+    // gemisma tomis (poche, ISO 128-50): oi pises opseis twn kleistwn sterewn, ligo pisw (polygonOffset)
+    const poche = new THREE.MeshBasicMaterial({side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4});
+    const hiMat = new THREE.MeshBasicMaterial({side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    let pend = false;
+    const render = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; renderer.render(scene, camera); }); };
+    controls.addEventListener('change', render);
+    const theme = () => { scene.background = new THREE.Color(css('--paper')); poche.color.set(css('--wall')); hiMat.color.set(css('--pink')); render(); };
+    theme();
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { theme(); for (const id in FL) paint(FL[id]); render(); }); } catch (e) {}
+    const resize = () => { const r = cv.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); render(); };
+    new ResizeObserver(resize).observe(cv);
+    const fid = () => ORDER.includes(String(st.f)) ? String(st.f) : ORDER[0];
+    const s3 = {floor: fid(), mode: 'upto', cut: {h: true, x: false, y: false}, vpos: .5, vflip: false, kolor: 'layer', off: new Set(), pick: null, fitted: false};
+    const FL = {};   // id -> {group, meshes, feats, ready}
+    const loader = new L.GLTFLoader(); loader.setMeshoptDecoder(L.MeshoptDecoder);
+    const b64bytes = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+    async function sha256hex(u) {
+      if (!(window.crypto && crypto.subtle)) return null;
+      const h = await crypto.subtle.digest('SHA-256', u); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function fetchLocal(id) {
+      if (X3.fl[id]) return Promise.resolve(X3.fl[id]);
+      return new Promise((ok, no) => {
+        (X3.w[id] = X3.w[id] || []).push(() => ok(X3.fl[id]));
+        script(BASE + 'montelo_3d_' + id + '.js').then(() => { if (!X3.fl[id]) no(new Error('το montelo_3d_' + id + '.js δεν έχει δεδομένα')); }).catch(no);
+      });
+    }
+    function loadFloor(id) {
+      if (FL[id]) return FL[id].ready;
+      const rec = FL[id] = {group: new THREE.Group(), meshes: [], feats: []};
+      rec.ready = (async () => {
+        const d = typeof X3.pigi === 'function' ? await X3.pigi(id) : await fetchLocal(id);
+        const u = b64bytes(d.b64), h = await sha256hex(u), ish = (flo(id) || {}).sha256;
+        // elegxos sha256 prin apo tin emfanisi (egx. 86.8): to arxeio = to apotypwma tou kai = to eyretirio
+        if (h && (h !== d.sha || (ish && h !== ish))) throw new Error('ο όροφος ' + id + ': το αρχείο δεν ταιριάζει με το αποτύπωμά του (sha256)');
+        const g = await new Promise((ok, no) => loader.parse(u.buffer, '', ok, no));
+        rec.feats = g.parser.json.meshes[0].extras.features;
+        g.scene.updateMatrixWorld(true);
+        const list = []; g.scene.traverse(o => { if (o.isMesh) list.push(o); });
+        for (const o of list) {
+          const e = o.material.userData || {}, glass = !!e.tzami;
+          const m = new THREE.MeshLambertMaterial({flatShading: true, side: THREE.DoubleSide, transparent: glass, opacity: glass ? .32 : 1, depthWrite: !glass});
+          m.userData = e; o.material = m; o.userData = {ly: e.layer, glass, kleisto: !!e.kleisto, floor: id};
+          rec.meshes.push(o);
+          if (e.kleisto) { const p = new THREE.Mesh(o.geometry, poche); p.raycast = () => {}; p.visible = false; o.add(p); o.userData.twin = p; }
+        }
+        rec.group.add(g.scene); scene.add(rec.group);
+        paint(rec); layerVis();
+      })();
+      rec.ready.catch(() => { delete FL[id]; });
+      return rec.ready;
+    }
+    const vis = () => { const i = ORDER.indexOf(s3.floor); return s3.mode === 'one' ? [s3.floor] : s3.mode === 'all' ? ORDER.slice() : ORDER.slice(0, i + 1); };
+    function paint(rec) {
+      for (const o of rec.meshes) { const e = o.material.userData; o.material.color.set(o.userData.glass ? css('--glass') : (s3.kolor === 'layer' ? e.layer_rgb : e.yliko_rgb)); }
+    }
+    function layerVis() { for (const id in FL) for (const o of FL[id].meshes) o.visible = !s3.off.has(o.userData.ly); }
+    const planes = {h: new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), v: new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)};
+    function bounds() {
+      const b = new THREE.Box3();
+      for (const id of vis()) { const o = flo(id); if (o) b.union(new THREE.Box3(new THREE.Vector3(...o.bbox.slice(0, 3)), new THREE.Vector3(...o.bbox.slice(3)))); }
+      return b;
+    }
+    function applyCuts() {
+      const act = [], fo = flo(s3.floor), hOk = !!(fo && fo.stathmes && fo.stathmes.tomi !== undefined);
+      $('#v3cuts [data-c=h]').disabled = !hOk;
+      if (s3.cut.h && hOk) { planes.h.constant = fo.stathmes.tomi; act.push(planes.h); }   // +1,00 tou orofou, opws i katopsi (egx. 86.7)
+      const vOn = s3.cut.x || s3.cut.y;
+      $('#v3sl').hidden = !vOn;
+      if (vOn) {
+        const b = bounds(), ax = s3.cut.x ? 'x' : 'z', lo = b.min[ax], hi = b.max[ax], p = lo + (hi - lo) * s3.vpos;
+        const n = new THREE.Vector3(s3.cut.x ? 1 : 0, 0, s3.cut.y ? 1 : 0).multiplyScalar(s3.vflip ? -1 : 1);
+        planes.v.normal.copy(n); planes.v.constant = -n.dot(new THREE.Vector3(s3.cut.x ? p : 0, 0, s3.cut.y ? p : 0));
+        act.push(planes.v);
+      }
+      renderer.clippingPlanes = act;
+      const sec = act.length > 0;
+      for (const id in FL) for (const o of FL[id].meshes) {
+        if (!o.userData.kleisto) continue;   // tzamia kai anoixta kelyfi: panta kai oi dyo opseis
+        const side = sec ? THREE.FrontSide : THREE.DoubleSide;
+        if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
+        if (o.userData.twin) o.userData.twin.visible = sec;
+      }
+    }
+    let busy = 0;
+    async function update() {
+      const v = vis(), fo = flo(s3.floor), my = ++busy;
+      $('#v3name').textContent = fo ? fo.onoma : '';
+      for (const id in FL) FL[id].group.visible = v.includes(id);
+      const need = v.filter(id => !FL[id]);
+      if (need.length) msg(need.length === 1 ? 'Φόρτωση ορόφου…' : 'Φόρτωση ' + need.length + ' ορόφων…');
+      try { await Promise.all(v.map(loadFloor)); if (my === busy) msg(''); }
+      catch (e) { console.error(e); msg('Το μοντέλο δεν φορτώθηκε: ' + e.message); }
+      if (my !== busy) return;
+      for (const id in FL) FL[id].group.visible = v.includes(id);
+      applyCuts(); render();
+      if (!s3.fitted) { s3.fitted = true; fit(false); }
+    }
+    function fit(top) {
+      const b = bounds(); if (b.isEmpty()) return;
+      const c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2;
+      const fv = THREE.MathUtils.degToRad(camera.fov / 2), fh = Math.atan(Math.tan(fv) * camera.aspect), d = r / Math.sin(Math.min(fv, fh)) * .92;
+      controls.target.copy(c);
+      if (top) { camera.up.set(0, 0, -1); camera.position.set(c.x, c.y + d, c.z + .001); }
+      else { camera.up.set(0, 1, 0); camera.position.set(c.x - d * .55, c.y + d * .55, c.z + d * .62); }
+      camera.near = d / 200; camera.far = d * 20; camera.updateProjectionMatrix(); controls.update(); render();
+    }
+    $('#v3top').onclick = () => fit(true);
+    $('#v3iso').onclick = () => fit(false);
+    $('#v3fit').onclick = () => fit(camera.up.z === -1);
+    // klik -> stoixeio (kwdikos, onoma, layer, yliko, User Data) sti dejia karta
+    const ray = new THREE.Raycaster(); let down = null;
+    cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    cv.addEventListener('pointerup', e => {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      const r = cv.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const objs = [];
+      for (const id of vis()) if (FL[id] && FL[id].group.visible) for (const o of FL[id].meshes) if (o.visible) objs.push(o);
+      const hits = ray.intersectObjects(objs, false).filter(h => (renderer.clippingPlanes || []).every(p => p.distanceToPoint(h.point) >= 0));
+      pick(hits.find(h => !h.object.userData.glass) || hits[0] || null);
+    });
+    function clearPick() { if (s3.pick) { s3.pick.forEach(m => m.parent && m.parent.remove(m)); s3.pick = null; } }
+    function pick(h) {
+      clearPick();
+      if (!h) { st.sel = null; info(); render(); return; }
+      const o = h.object, id = o.geometry.getAttribute('_feature_id_0').getX(h.face.a), rec = FL[o.userData.floor], f = rec.feats[id];
+      s3.pick = [];
+      for (const m of rec.meshes) {   // ena stoixeio mporei na exei polla ylika (primitives)
+        const fa = m.geometry.getAttribute('_feature_id_0'), ix = m.geometry.index, sel = [];
+        for (let t = 0; t < ix.count; t += 3) if (fa.getX(ix.getX(t)) === id) sel.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+        if (!sel.length) continue;
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', m.geometry.getAttribute('position')); g.setIndex(sel);
+        const hm = new THREE.Mesh(g, hiMat); hm.raycast = () => {}; m.add(hm); s3.pick.push(hm);
+      }
+      showInfo(f, o.userData.floor); render();
+    }
+    function showInfo(f, floor) {
+      const fo = flo(floor), lc = IDX.layers[f.ly] || '#999';
+      const ud = Object.entries(f.ud || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+      $('#info').innerHTML = `<h2>Στοιχείο μοντέλου 3D</h2><div class="kod">${esc(f.kod || f.n)}</div>${f.kod ? `<div class="knm">${esc(f.n)}</div>` : ''}`
+        + `<dl><dt>Επίπεδο</dt><dd><span class="sw" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:${esc(lc)}"></span>${esc(f.ly)}</dd>`
+        + `<dt>Υλικό</dt><dd>${esc(f.mat || '—')}</dd><dt>Όροφος</dt><dd>${esc(fo ? fo.onoma : floor)}</dd>`
+        + (f.apl ? `<dt>Απόδοση</dt><dd>${esc(f.apl)}</dd>` : '') + ud + `</dl><div class="kpath">${esc(f.p || '')}</div>`;
+    }
+    // plikra tis mparas 3D
+    const pressAll = (g, fn) => $(g).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(fn(x))));
+    $('#v3modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; s3.mode = b.dataset.m; pressAll('#v3modes', x => x === b); update(); };
+    $('#v3cuts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c;
+      s3.cut[c] = !s3.cut[c]; if (c === 'x' && s3.cut.x) s3.cut.y = false; if (c === 'y' && s3.cut.y) s3.cut.x = false;
+      pressAll('#v3cuts', x => !!s3.cut[x.dataset.c]); applyCuts(); render(); };
+    $('#v3pos').oninput = e => { s3.vpos = e.target.value / 1000; applyCuts(); render(); };
+    $('#v3flip').onclick = e => { e.preventDefault(); s3.vflip = !s3.vflip; applyCuts(); render(); };
+    $('#v3cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; s3.kolor = b.dataset.k; pressAll('#v3cols', x => x === b); for (const id in FL) paint(FL[id]); render(); };
+    const used = [...new Set((IDX.materials || []).map(m => m.layer))].sort((a, b) => a.localeCompare(b, 'el'));
+    lyw.innerHTML = '<span>Επίπεδα 3D</span>' + used.map(l => `<button data-l3="${esc(l)}" aria-pressed="true"><span class="sw" style="background:${esc(IDX.layers[l] || '#999')}"></span>${esc(l)}</button>`).join('');
+    lyw.onclick = e => { const b = e.target.closest('button[data-l3]'); if (!b) return; const l = b.dataset.l3;
+      s3.off.has(l) ? s3.off.delete(l) : s3.off.add(l); b.setAttribute('aria-pressed', String(!s3.off.has(l))); layerVis(); render(); };
+    const tri = IDX.orofoi.reduce((s, o) => s + (o.trigwna || 0), 0).toLocaleString('el-GR');
+    $('#v3note').textContent = 'Μοντέλο 3D · πηγή ' + ((IDX.pigi || {}).eggrafo || '—') + ' · εξαγωγή ' + ((IDX.pigi || {}).xronos || '—') + ' · ' + tri
+      + ' τρίγωνα. Επίπεδο λεπτομέρειας «μακρινό» (§77.4, §82): χωρίς χερούλια, μεντεσέδες και πηχάκια· τζάμια και ρολά ως απλοί όγκοι. '
+      + 'Οι διαστάσεις μετριούνται στα σχέδια, όχι εδώ. glTF 2.0 / GLB (ISO/IEC 12113), ένα αρχείο ανά όροφο, φόρτωση μόνο ό,τι φαίνεται. Εσωτερικό: μόνο πίσω από σύνδεση (§48).';
+    return {
+      show() { msg(''); resize(); s3.floor = fid(); update(); },
+      sync() { const f = fid(); if (f !== s3.floor) { s3.floor = f; clearPick(); } if (prov !== 'katopsi') update(); }
+    };
+  }
+  return {sync() { if (eng && prov !== 'katopsi') eng.sync(); }};
+})();
 all();
 };
 </script>
