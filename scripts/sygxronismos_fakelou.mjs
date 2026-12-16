@@ -19,6 +19,10 @@ export const KLADOS = 'main';
 export const KLEIDARIA_MS = 15 * 60_000;
 export const KATHE_MS = 15 * 60_000;
 
+/** Πότε τρέχει ο συγχρονισμός: αμέσως μετά από έγκριση, και αλλιώς αν πέρασαν 15' από τον τελευταίο (0 = ποτέ → τώρα). */
+export const prepeiSygxronismos = (apotelesmata, teleytaio, tora = Date.now()) =>
+  apotelesmata.includes('egkrithike') || tora - teleytaio >= KATHE_MS;
+
 /** git μέσα στον φάκελο. Επιστρέφει { ok, out, err }· δεν πετά ποτέ. */
 export const gitSe = riza => args => {
   const r = spawnSync('git', args, { cwd: riza, encoding: 'utf8', windowsHide: true });

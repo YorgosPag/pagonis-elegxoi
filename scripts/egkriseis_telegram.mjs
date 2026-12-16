@@ -16,7 +16,7 @@ import {
   ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, keimenoElegxon, ora, pliktrologio, synopsiElegxon, telegram,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
-import { KATHE_MS, mnimiArxeio, sygxronise } from './sygxronismos_fakelou.mjs';
+import { mnimiArxeio, prepeiSygxronismos, sygxronise } from './sygxronismos_fakelou.mjs';
 
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
@@ -174,7 +174,7 @@ async function trexe() {
       try {
         let apotelesmata;
         ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : 50));
-        if (apotelesmata.includes('egkrithike') || Date.now() - teleytaioSygx >= KATHE_MS) {
+        if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();
           await sygxronise(fakelos).catch(e => d.log(`✗ συγχρονισμός φακέλου: ${e.message}`));
         }

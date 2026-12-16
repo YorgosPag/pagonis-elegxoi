@@ -4,11 +4,11 @@
 //   node --test "scripts/__tests__/*.test.mjs"
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { KLEIDARIA_MS, mnimiArxeio, sygxronise } from '../sygxronismos_fakelou.mjs';
+import { KATHE_MS, KLEIDARIA_MS, mnimiArxeio, prepeiSygxronismos, sygxronise } from '../sygxronismos_fakelou.mjs';
 
 const ENV = {
   ...process.env, GIT_AUTHOR_NAME: 'Δοκιμή', GIT_AUTHOR_EMAIL: 'dokimi@example.invalid',
@@ -104,6 +104,30 @@ describe('συγχρονισμός φακέλου με το GitHub (sygxronismos
     assert.equal(existsSync(join(fakelos, '.katastasi', 'lock')), true);
   });
 
+  test('κλειδαριά πιο παλιά από 15\' (κόλλησε) → αγνοείται, ο φάκελος ενημερώνεται', async () => {
+    mkdirSync(join(fakelos, '.katastasi'));
+    const kl = join(fakelos, '.katastasi', 'lock');
+    writeFileSync(kl, '');
+    const palia = (Date.now() - KLEIDARIA_MS - 60_000) / 1000;
+    utimesSync(kl, palia, palia);
+    const neo = neoStoGitHub();
+    assert.equal((await trexe()).apotelesma, 'enimerothike');
+    assert.equal(head(), neo);
+  });
+
+  test('χωρίς δίκτυο / GitHub (το fetch αποτυγχάνει) → όχι + μία ειδοποίηση, τίποτα δεν αλλάζει', async () => {
+    const prin = head();
+    renameSync(origin, `${origin}.leipei`);
+    const r = await trexe();
+    assert.equal(r.aitia, 'fetch');
+    assert.equal(head(), prin);
+    await trexe();
+    assert.equal(minimata.length, 1);
+    renameSync(`${origin}.leipei`, origin);
+    neoStoGitHub();
+    assert.equal((await trexe()).apotelesma, 'enimerothike', 'όταν γυρίσει το δίκτυο, συνεχίζει μόνος του');
+  });
+
   test('άλλος κλάδος → όχι + ειδοποίηση', async () => {
     git(fakelos, 'checkout', '-q', '-b', 'dokimi');
     neoStoGitHub();
@@ -153,6 +177,22 @@ describe('συγχρονισμός φακέλου με το GitHub (sygxronismos
     assert.equal((await sygxronise(xalasmeno)).eidopoiithike, false);
     assert.equal(mnimi.diavase(), null);
     assert.equal((await trexe()).eidopoiithike, true);
+  });
+
+  test('πότε τρέχει: αμέσως μετά από έγκριση, στην εκκίνηση, και κάθε 15\' — όχι νωρίτερα', () => {
+    const tora = 10 * KATHE_MS;
+    assert.equal(prepeiSygxronismos([], 0, tora), true, 'στην εκκίνηση');
+    assert.equal(prepeiSygxronismos(['minima', 'egkrithike'], tora - 1000, tora), true, 'μετά από έγκριση, χωρίς αναμονή');
+    assert.equal(prepeiSygxronismos(['aporrifthike', 'idi'], tora - 1000, tora), false, 'απόρριψη: δεν αλλάζει το main');
+    assert.equal(prepeiSygxronismos([], tora - KATHE_MS + 1, tora), false);
+    assert.equal(prepeiSygxronismos([], tora - KATHE_MS, tora), true);
+  });
+
+  test('ο βρόχος των εγκρίσεων χρησιμοποιεί τον συγχρονισμό (σύνδεση στο egkriseis_telegram.mjs)', () => {
+    const kodikas = readFileSync(new URL('../egkriseis_telegram.mjs', import.meta.url), 'utf8');
+    assert.match(kodikas, /\(\{ offset, apotelesmata \} = await gyros\(/);
+    assert.match(kodikas, /if \(prepeiSygxronismos\(apotelesmata, teleytaioSygx\)\) \{\s*teleytaioSygx = Date\.now\(\);\s*await sygxronise\(fakelos\)/);
+    assert.match(kodikas, /riza: RIZA/);
   });
 
   test('το όριο της κλειδαριάς = KLEIDARIA_MS του sygxronismos.mjs', () => {
