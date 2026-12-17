@@ -1,11 +1,15 @@
 // GitHub Actions (telegram-egkrisi.yml): περιμένει τους ελέγχους του PR και στέλνει μήνυμα έγκρισης στο ΠΡΟΣΩΠΙΚΟ
 // Telegram του Γιώργου (ξεχωριστό bot, ΟΧΙ το @Pagonis_Elegxoi_bot), με κουμπιά «✅ Εγκρίνω» / «❌ Απορρίπτω».
-// Χωρίς τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID: σημείωση και έξοδος 0 (δεν αποτυγχάνει).
-// Μεταβλητές: PR_NUMBER, PR_TITLE, PR_URL, PR_BODY, PR_SHA, GITHUB_REPOSITORY, GITHUB_TOKEN, GITHUB_API_URL,
+// Χωρίς τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID, ή αν το Telegram δεν απαντήσει «ok»: η εργασία
+// ΑΠΟΤΥΓΧΑΝΕΙ (κόκκινη) με «ΔΕΝ στάλθηκε ειδοποίηση — …» (ΠΥΛΗ-01 σημ. 8: απουσία ρύθμισης = σφάλμα, ποτέ σιωπηλή
+// παράλειψη· η πράσινη παράλειψη έκρυψε τις ειδοποιήσεις των PR #25, #27, #29, #31 του pagonis-bim).
+// Μεταβλητές: PR_NUMBER, PR_TITLE, PR_URL, PR_BODY, PR_SHA, PR_KLADOS, PR_ETIKETES (χωρισμένες με κόμμα),
+//             GITHUB_REPOSITORY, GITHUB_TOKEN, GITHUB_API_URL,
 //             TELEGRAM_API (μόνο για δοκιμές), ANAMONI_ELEGXON_S (προεπιλογή 1200), BIMA_S (προεπιλογή 15).
 import { pathToFileURL } from 'node:url';
 import {
-  ERGASIA_TELEGRAM, html, keimenoElegxon, kodikosRepo, onomaPR, pliktrologio, synopsiElegxon, telegram,
+  ERGASIA_TELEGRAM, ETIKETES, html, keimenoElegxon, kodikosRepo, onomaPR, pliktrologio, synopsiElegxon, telegram,
+  xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 
 /** Η ενότητα «Τι άλλαξε» του PR (από το πρότυπο), αλλιώς η αρχή του κειμένου· έως 500 χαρακτήρες. */
@@ -20,8 +24,10 @@ export function perilipsi(soma) {
 /** Τα εισιτήρια που κλείνει το PR (Closes/Fixes/Resolves #n). */
 export const eisitiria = soma => [...String(soma || '').matchAll(/\b(?:closes|fixes|resolves)\s+#(\d+)/gi)].map(m => `#${m[1]}`);
 
-export function minima({ n, titlos, url, soma, elegxoi, kod = '' }) {
+export function minima({ n, titlos, url, soma, elegxoi, kod = '', klados = '', etiketes = [] }) {
   const eis = eisitiria(soma);
+  const claude = xreiazetaiElegxoClaude({ klados, etiketes })
+    ? [`🔎 Χρειάζεται έλεγχο Claude (ετικέτα ${ETIKETES.elegxthike}) πριν από το merge.`] : [];
   return [
     `🔔 <b>Έγκριση PR ${html(onomaPR({ n, kod }))}</b>`,
     `<b>${html(titlos)}</b>`,
@@ -30,6 +36,7 @@ export function minima({ n, titlos, url, soma, elegxoi, kod = '' }) {
     html(perilipsi(soma)),
     '',
     `Έλεγχοι: ${keimenoElegxon(elegxoi)}`,
+    ...claude,
     `<a href="${html(url)}">Άνοιγμα στο GitHub</a>`,
   ].join('\n');
 }
@@ -50,9 +57,10 @@ export async function perimeneElegxous({ api, repo, sha, token, anamoniS = 1200,
 
 export async function kyrio(env = process.env) {
   const kleidi = env.TELEGRAM_EGKRISI_TOKEN, chat = env.TELEGRAM_EGKRISI_CHAT_ID;
-  if (!kleidi || !chat) {
-    console.log('::notice title=Telegram::Λείπουν τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID — η ειδοποίηση παραλείφθηκε.');
-    return 'paraleipsi';
+  const leipoun = [!kleidi && 'TELEGRAM_EGKRISI_TOKEN', !chat && 'TELEGRAM_EGKRISI_CHAT_ID'].filter(Boolean);
+  if (leipoun.length) {
+    throw new Error(`ΔΕΝ στάλθηκε ειδοποίηση — λείπει το Secret ${leipoun.join(' / ')} του ${env.GITHUB_REPOSITORY || 'repository'} `
+      + '(Settings → Secrets and variables → Actions)');
   }
   const n = Number(env.PR_NUMBER), sha = env.PR_SHA;
   if (!n || !/^[0-9a-f]{40}$/.test(sha || '')) throw new Error('λείπει ο αριθμός ή το sha του PR');
@@ -62,15 +70,19 @@ export async function kyrio(env = process.env) {
     anamoniS: Number(env.ANAMONI_ELEGXON_S || 1200), bimaS: Number(env.BIMA_S || 15),
   });
   const tg = telegram(kleidi, env.TELEGRAM_API || undefined);
-  await tg('sendMessage', {
-    chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
-    text: minima({ n, titlos: env.PR_TITLE, url: env.PR_URL, soma: env.PR_BODY, elegxoi, kod }),
-    reply_markup: pliktrologio(n, sha, kod),
-  });
+  const etiketes = String(env.PR_ETIKETES || '').split(',').map(e => e.trim()).filter(Boolean);
+  try {
+    await tg('sendMessage', {
+      chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
+      text: minima({ n, titlos: env.PR_TITLE, url: env.PR_URL, soma: env.PR_BODY, elegxoi, kod, klados: env.PR_KLADOS, etiketes }),
+      reply_markup: pliktrologio(n, sha, kod),
+    });
+  } catch (e) { throw new Error(`ΔΕΝ στάλθηκε ειδοποίηση — ${e.message}`); }
   console.log(`✓ Στάλθηκε μήνυμα έγκρισης για το PR ${onomaPR({ n, kod })} (έλεγχοι: ${keimenoElegxon(elegxoi)})`);
   return 'stalthike';
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  kyrio().catch(e => { console.error(`✗ ${e.message}`); process.exitCode = 1; });
+  // ::error = σημείωση στη σελίδα του PR· έξοδος 1 = κόκκινη εργασία (ΠΥΛΗ-01 σημ. 8)
+  kyrio().catch(e => { console.error(`::error title=Telegram::✗ ${e.message}`); process.exitCode = 1; });
 }

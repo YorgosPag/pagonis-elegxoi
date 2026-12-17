@@ -5,7 +5,11 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { APOTHETIRIA, ERGASIA_TELEGRAM, REPO, diavaseKoumpi, koumpi, synopsiElegxon, telegram } from '../egkriseis_koina.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, koumpi, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
+} from '../egkriseis_koina.mjs';
 import { gyros, pelatesGh } from '../egkriseis_telegram.mjs';
 
 const BIM = 'YorgosPag/pagonis-bim';
@@ -22,7 +26,7 @@ const PRASINOI = [
 ];
 
 // ---- ψεύτικο Telegram API ----
-let server, vasi, kliseis, ouraUpdates, checkRuns, palioPatima;
+let server, vasi, kliseis, ouraUpdates, checkRuns, palioPatima, tgApotyxia;
 before(async () => {
   server = createServer((req, res) => {
     let s = '';
@@ -42,6 +46,10 @@ before(async () => {
         res.end(JSON.stringify({ ok: false, description: 'Bad Request: query is too old and response timeout expired or query ID is invalid' }));
         return;
       }
+      if (methodos === 'sendMessage' && tgApotyxia) {          // π.χ. λάθος chat id: το Telegram απαντά ok:false
+        res.end(JSON.stringify({ ok: false, description: 'Bad Request: chat not found' }));
+        return;
+      }
       const result = methodos === 'getUpdates' ? ouraUpdates.splice(0) : true;
       res.end(JSON.stringify({ ok: true, result }));
     });
@@ -50,7 +58,7 @@ before(async () => {
   vasi = `http://127.0.0.1:${server.address().port}`;
 });
 after(() => server.close());
-beforeEach(() => { kliseis = []; ouraUpdates = []; checkRuns = []; palioPatima = false; });
+beforeEach(() => { kliseis = []; ouraUpdates = []; checkRuns = []; palioPatima = false; tgApotyxia = false; });
 
 // ---- ψεύτικο gh ----
 function fakeGh(pr) {
@@ -64,7 +72,12 @@ function fakeGh(pr) {
   };
   return g;
 }
-const neoPR = (o = {}) => ({ state: 'OPEN', sha: SHA, titlos: 'Δοκιμή', url: 'https://github.com/x/y/pull/7', etiketes: ['anamoni-egkrisis'], elegxoi: PRASINOI, ...o });
+// προεπιλογή: PR που ο Claude έχει ήδη ελέγξει (ΠΥΛΗ-01)· τα τεστ της πύλης αλλάζουν κλάδο / ετικέτες ρητά
+const ELEGXTHIKE = 'elegxthike-claude';
+const neoPR = (o = {}) => ({
+  state: 'OPEN', sha: SHA, klados: 'ergasia-01', titlos: 'Δοκιμή', url: 'https://github.com/x/y/pull/7',
+  etiketes: ['anamoni-egkrisis', ELEGXTHIKE], elegxoi: PRASINOI, ...o,
+});
 const deps = gh => ({
   chatId: GIORGOS, tg: telegram('ΨΕΥΤΙΚΟ', vasi), gh: repo => { gh.repos.push(repo); return gh; }, apofasismena: new Set(), log: () => {},
 });
@@ -197,7 +210,7 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     const d = deps(gh);
     ouraUpdates.push(patima(koumpi('a', 7, SHA)));
     await gyros(d, 0, 0);
-    gh.pr = () => ({ ...neoPR(), etiketes: ['anamoni-egkrisis'] });
+    gh.pr = () => ({ ...neoPR(), etiketes: ['anamoni-egkrisis', ELEGXTHIKE] });
     ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
     const { apotelesmata } = await gyros(d, 0, 0);
     assert.deepEqual(apotelesmata, ['egkrithike'], 'η απόρριψη του #7 του pagonis-elegxoi δεν «κλειδώνει» το #7 του pagonis-bim');
@@ -245,8 +258,11 @@ describe('μήνυμα έγκρισης από το GitHub Actions (telegram_pr_
     GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: 't', ANAMONI_ELEGXON_S: '0', BIMA_S: '0',
   };
 
-  test('χωρίς Secrets → παράλειψη με σημείωση, χωρίς σφάλμα και χωρίς κλήση', async () => {
-    assert.equal(await minimaPR({ ...ENV }), 'paraleipsi');
+  test('χωρίς Secrets → ΣΦΑΛΜΑ «ΔΕΝ στάλθηκε ειδοποίηση — λείπει …», χωρίς καμία κλήση (ΠΥΛΗ-01 σημ. 8)', async () => {
+    await assert.rejects(minimaPR({ ...ENV }),
+      /^Error: ΔΕΝ στάλθηκε ειδοποίηση — λείπει το Secret TELEGRAM_EGKRISI_TOKEN \/ TELEGRAM_EGKRISI_CHAT_ID του YorgosPag\/pagonis-elegxoi/);
+    await assert.rejects(minimaPR({ ...ENV, TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ' }), /λείπει το Secret TELEGRAM_EGKRISI_CHAT_ID του/);
+    await assert.rejects(minimaPR({ ...ENV, TELEGRAM_EGKRISI_CHAT_ID: GIORGOS }), /λείπει το Secret TELEGRAM_EGKRISI_TOKEN του/);
     assert.equal(kliseis.length, 0);
   });
 
@@ -352,5 +368,116 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
   test('το όνομα της εργασίας Telegram στο workflow = ERGASIA_TELEGRAM', () => {
     const yml = readFileSync(new URL('../../.github/workflows/telegram-egkrisi.yml', import.meta.url), 'utf8');
     assert.match(yml, new RegExp(`^  ${ERGASIA_TELEGRAM}:\\n(?:.*\\n)*?    name: ${ERGASIA_TELEGRAM}$`, 'm'));
+  });
+});
+
+describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο του Claude · η ειδοποίηση δεν περνά ποτέ σιωπηλά', () => {
+  const XORIS = ['anamoni-egkrisis'];   // χωρίς την ετικέτα elegxthike-claude
+
+  test('ο κανόνας: ετικέτα ή κλάδος kanonas/ · άγνωστα = χρειάζεται έλεγχο (ασφαλές από προεπιλογή)', () => {
+    assert.equal(ETIKETES.elegxthike, 'elegxthike-claude');
+    assert.equal(xreiazetaiElegxoClaude({ klados: 'ergasia', etiketes: XORIS }), true);
+    assert.equal(xreiazetaiElegxoClaude({ klados: 'ergasia', etiketes: [...XORIS, ELEGXTHIKE] }), false);
+    assert.equal(xreiazetaiElegxoClaude({ klados: 'kanonas/k-050', etiketes: [] }), false);
+    assert.equal(xreiazetaiElegxoClaude({}), true);
+    for (const klados of ['kanonas', 'k-kanonas/x', 'Kanonas/x', 'x/kanonas/y']) {
+      assert.equal(xreiazetaiElegxoClaude({ klados, etiketes: [] }), true, klados);
+    }
+  });
+
+  test('χωρίς ετικέτα → κανένα merge, «⏳ … περιμένει τον έλεγχο του Claude», τα κουμπιά μένουν, ίχνος στο log', async () => {
+    const gh = fakeGh(neoPR({ etiketes: XORIS }));
+    const log = [];
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    const { apotelesmata } = await gyros({ ...deps(gh), log: m => log.push(m) }, 0, 0);
+    assert.deepEqual(apotelesmata, ['anamoni-claude']);
+    assert.equal(gh.merges.length, 0);
+    assert.deepEqual(gh.etiketes, [], 'καμία αλλαγή ετικετών');
+    assert.deepEqual(gh.sxolia, [], 'κανένα σχόλιο «Εγκρίθηκε»');
+    amesiApantisi();
+    assert.match(minimata().at(-1), /^⏳ PR #7: περιμένει τον έλεγχο του Claude\. Δεν έγινε merge\./);
+    assert.ok(!kliseis.some(k => k.methodos === 'editMessageReplyMarkup'), 'τα κουμπιά μένουν για το νέο πάτημα');
+    assert.match(log.join('\n'), /\[PR #7\] έγκριση χωρίς merge: λείπει η ετικέτα elegxthike-claude/);
+  });
+
+  test('ετικέτα + ίδιο sha → νέο πάτημα κάνει merge της ίδιας έκδοσης', async () => {
+    const pr = neoPR({ etiketes: XORIS });
+    const gh = fakeGh(pr);
+    const d = deps(gh);
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros(d, 0, 0)).apotelesmata, ['anamoni-claude']);
+    pr.etiketes = [...XORIS, ELEGXTHIKE];               // ο Claude έβαλε την ετικέτα
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros(d, 0, 0)).apotelesmata, ['egkrithike']);
+    assert.deepEqual(gh.merges, [{ n: 7, sha: SHA }]);
+  });
+
+  test('κλάδος kanonas/… (PR κανόνα του Claude) → merge χωρίς την ετικέτα', async () => {
+    const gh = fakeGh(neoPR({ klados: 'kanonas/k-050-mia-pigi-oria', etiketes: XORIS }));
+    ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['egkrithike']);
+    assert.deepEqual(gh.merges, [{ n: 7, sha: SHA }]);
+  });
+
+  test('ετικέτα + νέο commit → το παλιό κουμπί δεν εγκρίνει τη νέα έκδοση (νέο μήνυμα, χωρίς merge)', async () => {
+    const gh = fakeGh(neoPR({ sha: SHA2 }));            // η ετικέτα έμεινε, αλλά το PR έχει πια άλλη έκδοση
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['nea-ekdosi']);
+    assert.equal(gh.merges.length, 0);
+  });
+
+  test('κόκκινοι έλεγχοι ΚΑΙ χωρίς ετικέτα → πρώτα οι έλεγχοι (η πύλη έρχεται μετά τους πράσινους)', async () => {
+    const gh = fakeGh(neoPR({ etiketes: XORIS, elegxoi: [...PRASINOI, { name: 'x', status: 'COMPLETED', conclusion: 'FAILURE' }] }));
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['kokkinoi']);
+  });
+
+  test('ετικέτα + νέο commit → το workflow akyrosi-elegxou.yml αφαιρεί την ετικέτα, χωρίς κώδικα του PR', () => {
+    const yml = readFileSync(new URL('../../.github/workflows/akyrosi-elegxou.yml', import.meta.url), 'utf8');
+    const kodikas = yml.split('\n').filter(g => !/^\s*#/.test(g)).join('\n');
+    assert.match(kodikas, /^ {2}pull_request_target:\n {4}types: \[synchronize\]$/m, 'μόνο σε νέο commit, ορισμός από το main');
+    assert.doesNotMatch(kodikas, /^ {2}pull_request:$/m);
+    assert.doesNotMatch(kodikas, /uses:/, 'κανένα action, κανένα checkout');
+    assert.match(kodikas, /if: contains\(github\.event\.pull_request\.labels\.\*\.name, 'elegxthike-claude'\)/);
+    const entoles = kodikas.split('\n').filter(x => /^\s+run:/.test(x));
+    assert.deepEqual(entoles.map(g => g.trim()),
+      ['run: gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --remove-label elegxthike-claude'], 'μία εντολή: μόνο αφαίρεση');
+    assert.match(kodikas, /^permissions:\n {2}pull-requests: write\n {2}issues: write\n/m, 'μόνο τα δικαιώματα της ετικέτας');
+  });
+
+  test('ειδοποίηση: «🔎 Χρειάζεται έλεγχο Claude» όταν λείπει η ετικέτα — όχι με την ετικέτα, όχι σε kanonas/', async () => {
+    const env = {
+      PR_NUMBER: '7', PR_TITLE: 'Τ', PR_URL: 'https://github.com/x/y/pull/7', PR_SHA: SHA, PR_BODY: '', GITHUB_REPOSITORY: REPO,
+      GITHUB_TOKEN: 't', ANAMONI_ELEGXON_S: '0', BIMA_S: '0', TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: GIORGOS,
+      TELEGRAM_API: vasi, GITHUB_API_URL: vasi,
+    };
+    const keimeno = async o => { kliseis = []; await minimaPR({ ...env, ...o }); return kliseis.at(-1).soma.text; };
+    assert.match(await keimeno({ PR_KLADOS: 'ergasia', PR_ETIKETES: '' }),
+      /\n🔎 Χρειάζεται έλεγχο Claude \(ετικέτα elegxthike-claude\) πριν από το merge\.\n/);
+    assert.doesNotMatch(await keimeno({ PR_KLADOS: 'ergasia', PR_ETIKETES: 'anamoni-egkrisis, elegxthike-claude' }), /🔎/);
+    assert.doesNotMatch(await keimeno({ PR_KLADOS: 'kanonas/k-050', PR_ETIKETES: '' }), /🔎/);
+    assert.match(await keimeno({}), /🔎/, 'χωρίς πληροφορία κλάδου / ετικετών = χρειάζεται έλεγχο');
+  });
+
+  test('το Telegram απαντά ok:false → ΣΦΑΛΜΑ «ΔΕΝ στάλθηκε ειδοποίηση — …» (όχι πράσινο), χωρίς το κλειδί στο μήνυμα', async () => {
+    tgApotyxia = true;
+    await assert.rejects(
+      minimaPR({
+        PR_NUMBER: '7', PR_TITLE: 'Τ', PR_URL: 'u', PR_SHA: SHA, GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: 't', ANAMONI_ELEGXON_S: '0',
+        BIMA_S: '0', TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: GIORGOS, TELEGRAM_API: vasi, GITHUB_API_URL: vasi,
+      }),
+      e => /^ΔΕΝ στάλθηκε ειδοποίηση — Telegram sendMessage: Bad Request: chat not found$/.test(e.message)
+        && !e.message.includes('ΨΕΥΤΙΚΟ'));
+  });
+
+  test('ως εντολή (όπως στο GitHub Actions): χωρίς Secrets → έξοδος 1 (κόκκινη εργασία) με ::error', () => {
+    const env = { ...process.env, GITHUB_REPOSITORY: BIM, PR_NUMBER: '7', PR_SHA: SHA };
+    delete env.TELEGRAM_EGKRISI_TOKEN;
+    delete env.TELEGRAM_EGKRISI_CHAT_ID;
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('../telegram_pr_minima.mjs', import.meta.url))],
+      { env, encoding: 'utf8' });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stderr,
+      /^::error title=Telegram::✗ ΔΕΝ στάλθηκε ειδοποίηση — λείπει το Secret TELEGRAM_EGKRISI_TOKEN \/ TELEGRAM_EGKRISI_CHAT_ID του YorgosPag\/pagonis-bim/m);
   });
 });
