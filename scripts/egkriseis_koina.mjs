@@ -86,11 +86,12 @@ export function synopsiElegxon(elegxoi, exaireseis = [ERGASIA_TELEGRAM]) {
         return { onoma, telos: s !== 'pending' && s !== 'expected', ok: s === 'success' };
       }
       // ΠΥΛΗ-04 (3): το GitHub μερικές φορές αφήνει `status: in_progress` σε έλεγχο που έχει ήδη `conclusion` και ώρα
-      // τέλους (#43 του pagonis-bim)· τελειωμένος = completed Ή υπάρχει συμπέρασμα Ή υπάρχει πραγματική ώρα τέλους.
+      // τέλους (#43 του pagonis-bim)· τελειωμένος = completed Ή υπάρχει πραγματική ώρα τέλους. Συμπέρασμα ΧΩΡΙΣ ώρα
+      // τέλους τελειώνει τον έλεγχο μόνο αν είναι αποτυχία (ασφαλής πλευρά)· «success» που ακόμη τρέχει = τρέχει.
       const symperasma = String(c.conclusion || '').toLowerCase();
       const oraTelous = String(c.completed_at || c.completedAt || '');
-      const telos = String(c.status || '').toLowerCase() === 'completed' || !!symperasma
-        || (!!oraTelous && !oraTelous.startsWith('0001-'));
+      const telos = String(c.status || '').toLowerCase() === 'completed' || (!!oraTelous && !oraTelous.startsWith('0001-'))
+        || (!!symperasma && !OK.has(symperasma));
       return { onoma, telos, ok: telos && OK.has(symperasma) };
     })
     .filter(c => !exaireseis.includes(c.onoma));

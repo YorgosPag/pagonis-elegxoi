@@ -10,8 +10,11 @@ import { APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, synopsiElegxon, xreiazetaiEleg
 
 /** Μετά από τόσο χρόνο χωρίς έλεγχο Claude: ΕΝΑ μήνυμα στον Γιώργο και ένα αίτημα-σχόλιο στο PR. */
 export const ORIO_ELEGXOU_MS = 30 * 60_000;
-/** Μετά από τόσο χρόνο χωρίς κατάληξη η έγκριση λήγει (με μήνυμα): καμία έγκριση δεν μένει ξεχασμένη να «πυροδοτήσει» αργότερα. */
+/** Τόσο ζει μια έγκριση σε αναμονή (απόφαση του Γιώργου, 17/12/2026): παλαιότερη ΔΕΝ κάνει ποτέ merge, ακόμη κι αν όλα
+ *  είναι έτοιμα (π.χ. ο υπολογιστής ήταν κλειστός το Σαββατοκύριακο)· λήγει με μήνυμα και θέλει νέο πάτημα. */
 export const ORIO_LIXIS_MS = 24 * 60 * 60_000;
+/** Ανοχή για ρολόι που διορθώθηκε προς τα πίσω: ώρα πατήματος πιο μπροστά από αυτό = άκυρη (αλλιώς δεν θα έληγε ποτέ). */
+export const ANOXI_ROLOGIOU_MS = 5 * 60_000;
 
 /** Μόνο εγγραφές που θα μπορούσε να έχει γράψει το ίδιο το bot: γνωστό repository, αριθμός PR, sha 40 ψηφίων. */
 export const egkyriAnamoni = e => !!e && Object.values(APOTHETIRIA).includes(e.repo) && Object.hasOwn(APOTHETIRIA, e.kod ?? '')
@@ -27,10 +30,12 @@ function mnimi(diavase, grapse) {
       if (!egkyriAnamoni(e)) throw new Error('άκυρη έγκριση σε αναμονή');
       grapse([...diavase().filter(x => egkyriAnamoni(x) && !idio(x, e.repo, e.n)), e]);
     },
+    /** Επιστρέφει την αναμονή που έσβησε (ή null αν δεν υπήρχε), για να το λέει το μήνυμα. */
     svise(repo, n) {
       const prin = diavase();
       const meta = prin.filter(x => egkyriAnamoni(x) && !idio(x, repo, n));
       if (meta.length !== prin.length) grapse(meta);
+      return prin.find(x => egkyriAnamoni(x) && idio(x, repo, n)) || null;
     },
   };
 }
@@ -55,23 +60,28 @@ export function tiLeipei(s, thelei) {
   const l = [];
   if (s.katastasi === 'trexei') l.push(`έλεγχοι που τρέχουν ακόμη (${s.trexoun.join(', ')})`);
   if (s.katastasi === 'kanenas') l.push('δεν βρέθηκαν ακόμη έλεγχοι');
+  if (s.katastasi === 'kokkino') l.push(`έλεγχοι που δεν πέρασαν (${s.kokkina.join(', ')})`);
   if (thelei) l.push('ο έλεγχος του Claude');
   return l.join(' και ');
 }
 
 /** Η κρίση για μία έγκριση σε αναμονή e, με το PR όπως το δίνει το ghCli.pr. Σειρά = η σειρά των κανόνων της έγκρισης.
- *    idi-merged | kleisto | aporrifthike | nea-ekdosi | kokkinoi | etoimo | lixi | anamoni
- *  «etoimo» ΜΟΝΟ με ίδιο sha, πράσινους ελέγχους και περασμένη πύλη Claude· κάθε άγνωστο = όχι έτοιμο. */
+ *    idi-merged | kleisto | aporrifthike | nea-ekdosi | lixi | kokkinoi | etoimo | anamoni
+ *  «etoimo» ΜΟΝΟ με ίδιο sha, πράσινους ελέγχους, περασμένη πύλη Claude ΚΑΙ έγκριση έως 24 ωρών· κάθε άγνωστο = όχι έτοιμο.
+ *  Η λήξη κρίνεται ΠΡΙΝ από το «etoimo» και το «kokkinoi»: ληγμένη έγκριση ούτε κάνει merge ούτε δίνει εντολή στη λωρίδα.
+ *  Ώρα πατήματος στο μέλλον (πέρα από την ανοχή) μετρά ως ληγμένη. Το «etoimo» εδώ δεν είναι ακόμη merge: το
+ *  egkriseis_telegram.mjs διαβάζει πρώτα την απόφαση του Claude («αλλαγές» για το ίδιο sha κόβουν το merge). */
 export function krisi(e, pr, tora = Date.now()) {
   if (pr?.state === 'MERGED') return { eidos: 'idi-merged' };
   if (pr?.state !== 'OPEN') return { eidos: 'kleisto' };
   if ((pr.etiketes || []).includes(ETIKETES.aporrifthike)) return { eidos: 'aporrifthike' };
   if (pr.sha !== e.sha) return { eidos: 'nea-ekdosi' };
   const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
-  if (s.katastasi === 'kokkino') return { eidos: 'kokkinoi', s };
   const thelei = xreiazetaiElegxoClaude(pr);
-  if (s.katastasi === 'prasino' && !thelei) return { eidos: 'etoimo', s };
   const leipei = tiLeipei(s, thelei);
-  if (tora - e.arxi > ORIO_LIXIS_MS) return { eidos: 'lixi', s, thelei, leipei };
+  const ilikia = tora - e.arxi;
+  if (!(ilikia <= ORIO_LIXIS_MS) || ilikia < -ANOXI_ROLOGIOU_MS) return { eidos: 'lixi', s, thelei, leipei, mellon: ilikia < 0 };
+  if (s.katastasi === 'kokkino') return { eidos: 'kokkinoi', s };
+  if (s.katastasi === 'prasino' && !thelei) return { eidos: 'etoimo', s, thelei };
   return { eidos: 'anamoni', s, thelei, leipei, argei: thelei && s.katastasi === 'prasino' && tora - e.arxi > ORIO_ELEGXOU_MS };
 }

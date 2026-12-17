@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { APOTHETIRIA, ENTOLES_LORIDAS, ETIKETES, SIMANSI_ENTOLIS } from './egkriseis_koina.mjs';
+import { APOTHETIRIA, ENTOLES, ENTOLES_LORIDAS, ETIKETES, SIMANSI_ENTOLIS, synopsiElegxon } from './egkriseis_koina.mjs';
 
 export const KATHE_MS = 60_000;
 export const ORIO_KLISIS_MS = 9 * 60_000;
@@ -37,8 +37,10 @@ export function plirisRepo(onoma) {
 /** «Α» / «A» → «Α», «Β» / «B» → «Β» (ελληνικά στα αρχεία, λατινικά δεκτά στη γραμμή εντολών)· αλλιώς null. */
 export const kanonikiLorida = l => ({ 'Α': 'Α', A: 'Α', 'Β': 'Β', B: 'Β' })[String(l || '').trim().toUpperCase()] || null;
 
-/** Η απόφαση από το PR του REST (`pulls/{n}`) και τα σχόλια ([{body, html_url, created_at, author_association}]). */
-export function apofasi(pr, sxolia = []) {
+/** Η απόφαση από το PR του REST (`pulls/{n}`) και τα σχόλια ([{body, html_url, created_at, author_association}]).
+ *  elegxoi (προαιρετικά) = τα check-runs του head: αν δοθούν και ΔΕΝ είναι πια κόκκινα, η εντολή «kokkinoi» έχει
+ *  μπαγιατέψει (οι έλεγχοι ξανάτρεξαν στο ίδιο sha) και αγνοείται. Χωρίς αυτά: η εντολή ισχύει (όπως πριν). */
+export function apofasi(pr, sxolia = [], elegxoi = null) {
   const sha = pr?.head?.sha || null;
   if (pr?.merged || pr?.merged_at) return { eidos: 'MERGED', sha };
   if (pr?.state === 'closed') return { eidos: 'KLEISTO', sha };
@@ -52,7 +54,8 @@ export function apofasi(pr, sxolia = []) {
   if (teleytaia?.m[1] === 'allages') return { eidos: 'ALLAGES', sha, url: teleytaia.s.html_url || '' };
   // ΠΥΛΗ-04: εντολή του bot εγκρίσεων για το ΤΡΕΧΟΝ head (κόκκινοι έλεγχοι, merge που απέτυχε)· μετά τις «αλλαγές» του Claude
   const entoli = teleytaiaMe(SIMANSI_ENTOLIS);
-  if (entoli && ENTOLES_LORIDAS.includes(entoli.m[1])) return { eidos: 'ENTOLI', ti: entoli.m[1], sha, url: entoli.s.html_url || '' };
+  const mpagiatiki = entoli?.m[1] === ENTOLES.kokkinoi && Array.isArray(elegxoi) && synopsiElegxon(elegxoi).katastasi !== 'kokkino';
+  if (entoli && ENTOLES_LORIDAS.includes(entoli.m[1]) && !mpagiatiki) return { eidos: 'ENTOLI', ti: entoli.m[1], sha, url: entoli.s.html_url || '' };
   if (!teleytaia) return { eidos: 'ANAMONI', sha };
   const etiketa = (pr.labels || []).some(l => (l?.name ?? l) === ETIKETES.elegxthike);
   return { eidos: etiketa ? 'DEKTO' : 'ANAMONI', sha };
@@ -117,7 +120,12 @@ export function ghDiavase(repo, n) {
     const sxolia = api(['--paginate', '--slurp', `repos/${repo}/issues/${n}/comments?per_page=100`]).flat();
     const kritikes = api(['--paginate', '--slurp', `repos/${repo}/pulls/${n}/reviews?per_page=100`]).flat()
       .map(k => ({ body: k.body, html_url: k.html_url, created_at: k.submitted_at, author_association: k.author_association }));
-    return apofasi(pr, [...sxolia, ...kritikes]);
+    const a = apofasi(pr, [...sxolia, ...kritikes]);
+    if (a.eidos !== 'ENTOLI' || a.ti !== ENTOLES.kokkinoi) return a;
+    // μόνο τότε μία κλήση ακόμη: ισχύει ακόμη το «κόκκινοι»; (άγνωστο = ισχύει)
+    let elegxoi = null;
+    try { elegxoi = api(['--paginate', '--slurp', `repos/${repo}/commits/${a.sha}/check-runs?per_page=100`]).flatMap(s => s.check_runs || []); } catch { /* */ }
+    return apofasi(pr, [...sxolia, ...kritikes], elegxoi);
   };
 }
 
