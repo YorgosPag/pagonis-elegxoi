@@ -125,14 +125,45 @@ test('Φ1β-1 tomes.js: δίδυμα poche ορατά μόνο στους ορό
   // κουτί πλατύτερο από τα στερεά, ύψος 1..2: τα 4 κατακόρυφα επίπεδα δεν περνούν από κανένα, τα 2 οριζόντια μόνο από τον 0
   t.api.kouti(true, { min: [-6, 1, -6], max: [6, 2, 6] });
   assert.deepEqual(oratoPoche(ctx), ['0']);
-  // στενό κουτί: τα κατακόρυφα επίπεδά του είναι άπειρα (Plane.intersectsBox) ⇒ τέμνουν και τους άλλους ορόφους
+  // στενό κουτί: τα κατακόρυφα επίπεδά του είναι άπειρα (Plane.intersectsBox) και «τέμνουν» και τους ορόφους 1, 2·
+  // όμως αυτοί είναι ολόκληρα πάνω από το πάνω επίπεδο (y ≤ 2) ⇒ δεν φαίνονται καθόλου ⇒ ούτε poche (Φ1γ)
   t.api.kouti(true, { min: [-2, 1, -2], max: [2, 2, 2] });
-  assert.deepEqual(oratoPoche(ctx), ['0', '1', '2']);
+  assert.deepEqual(oratoPoche(ctx), ['0']);
   // κουτί που περικλείει ολόκληρο τον όροφο 2 και κόβει τον 1 στο κάτω επίπεδό του
   t.api.kouti(true, { min: [-6, 5, -6], max: [6, 10, 6] });
   assert.deepEqual(oratoPoche(ctx), ['1']);
   t.api.kouti(false);
   assert.deepEqual(oratoPoche(ctx), []);
+});
+
+// --- Φ1γ: ο γενικός κανόνας — στερεό ολόκληρο στην κομμένη πλευρά ΕΝΟΣ ενεργού επιπέδου δεν φαίνεται ⇒ ούτε poche
+test('Φ1γ pocheOrato: στερεό έξω από στενό κουτί → όχι · οριζόντια + κατακόρυφη → μόνο ό,τι κόβεται ΚΑΙ φαίνεται', () => {
+  const kouti = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(2, 3, 2));
+  const pl = (n, c) => new THREE.Plane(new THREE.Vector3(...n), c);
+  const plB = (min, max) => epipedaKoutiou(min, max).map(p => pl(p.n, p.c));
+  // στενό κουτί τομής ΠΑΝΩ από το στερεό: τα 4 κατακόρυφα επίπεδα το «τέμνουν» (άπειρα), το κάτω το αφήνει όλο απ' έξω
+  assert.equal(pocheOrato(kouti, plB([0.5, 5, 0.5], [1.5, 6, 1.5])), false, 'στερεό έξω από στενό κουτί');
+  assert.equal(pocheOrato(kouti, plB([0.5, 1, 0.5], [1.5, 2, 1.5])), true, 'στενό κουτί μέσα στο ύψος του στερεού');
+  assert.equal(pocheOrato(kouti, plB([-1, 1, 5], [3, 2, 6])), false, 'κουτί δίπλα (κατά z): έξω από το επίπεδο z ≥ 5');
+  const plH = pl([0, -1, 0], 1);   // κρατά y ≤ 1: κόβει το στερεό
+  assert.equal(pocheOrato(kouti, [plH, pl([1, 0, 0], -1)]), true, 'οριζόντια + κατακόρυφη που κόβουν και οι δύο');
+  assert.equal(pocheOrato(kouti, [plH, pl([1, 0, 0], 5)]), true, 'κατακόρυφη που το κρατά ολόκληρο (x ≥ −5)');
+  assert.equal(pocheOrato(kouti, [plH, pl([1, 0, 0], -5)]), false, 'κατακόρυφη που το κόβει ολόκληρο (x ≥ 5)');
+  assert.equal(pocheOrato(kouti, [pl([0, -1, 0], -5), pl([1, 0, 0], -1)]), false, 'κατακόρυφη κόβει, οριζόντια το κόβει όλο (y ≤ −5)');
+});
+
+test('Φ1γ tomes.js: οριζόντια + κατακόρυφη — poche μόνο στους ορόφους που κόβονται ΚΑΙ φαίνονται', () => {
+  const { ctx } = neoCtx();
+  const t = tomes(ctx); ctx.tomes = t;
+  ctx.epilogi = { trexousa: null };
+  const k1 = ctx.FL.get('1').meshes[0].userData.kouti;
+  k1.min.x = 1; k1.max.x = 4;   // όροφος 1 ολόκληρα στο x > 0
+  t.efarmogi();                 // οριζόντια του ορόφου 1 (y ≤ 4): κόβει τον 1, κρατά τον 0, αφήνει τον 2 όλο απ' έξω
+  assert.deepEqual(oratoPoche(ctx), ['1']);
+  t.api.katheti('x'); t.api.thesi(0.5);   // x ≥ 0: κόβει τους 0 και 2, κρατά ολόκληρο τον 1
+  assert.deepEqual(oratoPoche(ctx), ['0', '1'], 'ο 2 «τέμνεται» από την κατακόρυφη αλλά είναι όλος πάνω από την οριζόντια');
+  t.api.anapodi();                        // x ≤ 0: ο 1 ολόκληρος στην κομμένη πλευρά
+  assert.deepEqual(oratoPoche(ctx), ['0']);
 });
 
 // --- (2) καθαρή καταστροφή
