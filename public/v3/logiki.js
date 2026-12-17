@@ -72,12 +72,18 @@ export function epipedaKoutiou(min, max) {
 }
 
 /**
- * Γέμισμα τομής (poche) μόνο όπου κόβει: το δίδυμο ενός κλειστού στερεού φαίνεται μόνο αν το κουτί του τέμνεται από
- * ΕΝΑ τουλάχιστον ενεργό επίπεδο (οριζόντια, κατακόρυφη, κουτί). Κουτί ολόκληρο από τη μία μεριά = ή φαίνεται ακέραιο
- * (δεν χρειάζεται γέμισμα) ή κόβεται ολόκληρο (δεν φαίνεται τίποτα). plana / kouti: THREE.Plane / THREE.Box3
- * (χρησιμοποιείται το Plane.intersectsBox του three.js, όχι δεύτερη υλοποίηση).
+ * Γέμισμα τομής (poche) μόνο όπου κόβει: το δίδυμο ενός κλειστού στερεού φαίνεται μόνο αν (α) το κουτί του τέμνεται
+ * από ΕΝΑ τουλάχιστον ενεργό επίπεδο ΚΑΙ (β) δεν βρίσκεται ολόκληρο στην κομμένη πλευρά ΚΑΝΕΝΟΣ άλλου (Φ1γ): με
+ * clipIntersection = false, στερεό ολόκληρο έξω από ΕΝΑ επίπεδο δεν φαίνεται καθόλου, άρα ούτε poche (π.χ. όροφος έξω
+ * από στενό κουτί τομής, του οποίου τα άπειρα κατακόρυφα επίπεδα τον «τέμνουν»). Ακριβές για ευθυγραμμισμένα κουτιά,
+ * συντηρητικό (δείχνει) για πλάγια επίπεδα. plana / kouti: THREE.Plane / THREE.Box3 (Plane.intersectsBox /
+ * distanceToPoint του three.js· το κέντρο ως απλό {x, y, z}, ώστε το αρχείο να μένει χωρίς three.js).
  */
-export const pocheOrato = (kouti, plana) => !!kouti && plana.some(p => p.intersectsBox(kouti));
+export function pocheOrato(kouti, plana) {
+  if (!kouti || !plana.some(p => p.intersectsBox(kouti))) return false;
+  const { min: a, max: b } = kouti, kentro = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
+  return !plana.some(p => !p.intersectsBox(kouti) && p.distanceToPoint(kentro) < 0);
+}
 
 /** Ποσοστημόριο (0–1) ταξινομημένου πίνακα. */
 function pososto(taxin, p) {

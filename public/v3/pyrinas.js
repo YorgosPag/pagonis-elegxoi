@@ -283,6 +283,7 @@ export function dimiourgia(canvas, r = {}) {
     apodosi: ctx.apodosi.api,
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
     get eswteriko() { return { scene, camera, renderer, FL: ctx.FL }; },
+    /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */
     katastrofi() {
       if (katastrafike) return; katastrafike = true;
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
@@ -290,8 +291,7 @@ export function dimiourgia(canvas, r = {}) {
       ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi();
       for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); rec.poche?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
-      // εκτός σελίδας (unmount) → context ελεύθερο ΤΩΡΑ· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context)
-      if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }
+      if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ
       ev.katharise();
     },
   };
