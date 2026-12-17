@@ -1,6 +1,6 @@
 {
   "name": "@pagonis/v3",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Viewer 3D της Pagonis: ένας κώδικας για τη σελίδα ελέγχων, τη μελέτη ακινήτου και το Nestor App (ES modules, χωρίς build)",
   "license": "UNLICENSED",
@@ -19,6 +19,8 @@
     "./gemisma": "./gemisma.js",
     "./akmes": "./akmes.js",
     "./kyvos": "./kyvos.js",
+    "./axones": "./axones.js",
+    "./gwnia": "./gwnia.js",
     "./dentro": "./dentro.js",
     "./apodosi": "./apodosi.js",
     "./ylika": "./ylika.js",
@@ -27,7 +29,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "index.js", "pyrinas.js", "kamera.js", "emfanisi.js", "gemisma.js", "akmes.js", "ploigisi.js", "epilogi.js", "oratotita.js", "tomes.js", "opseis.js", "kyvos.js", "dentro.js",
+    "index.js", "pyrinas.js", "kamera.js", "emfanisi.js", "gemisma.js", "akmes.js", "ploigisi.js", "epilogi.js", "oratotita.js", "tomes.js", "opseis.js", "kyvos.js", "axones.js", "gwnia.js", "dentro.js",
     "apodosi.js", "ylika.js", "logiki.js", "gegonota.js", "package.json"
   ],
   "peerDependencies": {

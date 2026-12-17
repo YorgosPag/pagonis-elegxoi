@@ -11,6 +11,7 @@ const { tomes } = await import('../../public/v3/tomes.js');
 const { ploigisi } = await import('../../public/v3/ploigisi.js');
 const { epilogi } = await import('../../public/v3/epilogi.js');
 const { kyvos } = await import('../../public/v3/kyvos.js');
+const { axones } = await import('../../public/v3/axones.js');
 const { apodosi } = await import('../../public/v3/apodosi.js');
 const { gemisma } = await import('../../public/v3/gemisma.js');
 const { kameres, valeAnalogia } = await import('../../public/v3/kamera.js');
@@ -162,12 +163,13 @@ function ergaleia(ctx) {
   ctx.epilogi = epilogi(ctx);
   ctx.tomes = tomes(ctx);
   ctx.kyvos = kyvos(ctx);
+  ctx.axones = axones(ctx);
   ctx.apodosi = apodosi(ctx);
 }
 function katastrofi(ctx, ak) {   // η ίδια σειρά με την katastrofi() του πυρήνα
   ak.abort();
   ctx.apodosi.katastrofi();
-  ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi();
+  ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi();
 }
 
 test('Φ1β-2 δημιουργία → καταστροφή ×20 στον ΙΔΙΟ canvas: μετά από κάθε καταστροφή 0 ακροατές, ζωντανός = πάντα ο ίδιος αριθμός', () => {
@@ -199,7 +201,7 @@ test('Φ1β-2 apodosi.katastrofi(): ο χρονοδιακόπτης «σταμά
 
 test('Φ1β-2 κάθε addEventListener σε canvas στα modules του πακέτου περνά το signal του viewer', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const f of ['ploigisi.js', 'epilogi.js', 'tomes.js', 'kyvos.js', 'pyrinas.js', 'apodosi.js', 'emfanisi.js', 'gemisma.js', 'kamera.js']) {
+  for (const f of ['ploigisi.js', 'epilogi.js', 'tomes.js', 'kyvos.js', 'axones.js', 'gwnia.js', 'pyrinas.js', 'apodosi.js', 'emfanisi.js', 'gemisma.js', 'kamera.js']) {
     const k = readFileSync(join(V3, f), 'utf8');
     const kliseis = [...k.matchAll(/canvas\.addEventListener\(/g)].length;
     const meSima = [...k.matchAll(/canvas\.addEventListener\([\s\S]*?\{[^{}]*\bsignal\b[^{}]*\}\);/g)].length;
