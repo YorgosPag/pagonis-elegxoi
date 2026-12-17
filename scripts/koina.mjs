@@ -1,10 +1,10 @@
 // Κοινά των scripts: ρυθμίσεις, κλήση του Firebase CLI, κλειδί email.
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ERGO_ID, kleidiMeletis } from '../public/arxeia.js';
+import { trexeMeOrio } from './me_orio.mjs';
 
 export const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROJECT = 'pagonis-elegxoi';
@@ -55,12 +55,16 @@ export function listaMeleton(fakelos) {
   });
 }
 
-/** Τρέχει το Firebase CLI, πάντα με ρητό --project, με τον λογαριασμό του Γιώργου. */
-export function firebase(orismata) {
+/** Μία κλήση του Firebase CLI: κανονικά έως ~95'' (deploy σε αργή σύνδεση)· πάνω από 4' = κόλλησε. */
+export const ORIO_FIREBASE_MS = 4 * 60_000;
+
+/** Τρέχει το Firebase CLI, πάντα με ρητό --project, με τον λογαριασμό του Γιώργου. Στη λήξη του ορίου κλείνει όλο το
+ *  δέντρο του (cmd → node, Κ-102) και πετά σφάλμα. */
+export function firebase(orismata, orioMs = ORIO_FIREBASE_MS) {
   const ola = [...orismata, '--project', PROJECT];
   // Στα Windows το firebase είναι .cmd και θέλει shell: επιτρέπουμε μόνο ασφαλείς χαρακτήρες.
   for (const o of ola) if (/["%^&|<>!\r\n]/.test(o)) throw new Error(`Μη επιτρεπτός χαρακτήρας σε όρισμα: ${o}`);
-  const r = spawnSync('firebase', ola.map(o => `"${o}"`), { cwd: RIZA, shell: true, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] });
+  const r = trexeMeOrio('firebase', ola, orioMs, { cwd: RIZA, shell: true, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] });
   if (r.status !== 0) throw new Error(`firebase ${orismata[0]} απέτυχε:\n${r.stdout || ''}${r.stderr || ''}`);
   return r.stdout;
 }

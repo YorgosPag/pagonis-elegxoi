@@ -20,20 +20,24 @@
 // Πριν από το ΠΡΩΤΟ ανέβασμα ελέγχονται ΟΛΑ όσα άλλαξαν (--elegxos, χωρίς σύνδεση): αν το μοντέλο 3D δεν περνά, δεν
 // ανεβαίνουν ούτε τα δεδομένα (17/12/2026 09:49: ανέβηκαν τα δεδομένα και μετά απέτυχε το 3D = μισή δημοσίευση).
 // Αποτυχία με ΙΔΙΑ αρχεία ξαναδοκιμάζεται κάθε 10' (όχι κάθε 1': όριο λήψεων του Spark)· νέα αλλαγή ή κουμπί → αμέσως.
+// Κάθε πρόγραμμα που ανοίγει έχει όριο χρόνου και στη λήξη κλείνει με όλο το δέντρο του (Κ-102, me_orio.mjs)· όλος ο
+// γύρος τελειώνει πριν η κλειδαριά του θεωρηθεί κολλημένη (15'), ώστε να μην τρέξουν ποτέ δύο ανεβάσματα μαζί.
 // Σελίδα = ΟΛΟ το public/ (ό,τι σερβίρει το Hosting): αλλαγή σε οποιοδήποτε αρχείο του (fortotis.js, fortotis.css, …) →
 // deploy. Τα index.html / meleti.html παράγονται από ΕΛΕΓΧΟΙ.html / meleti.html, άρα για το «άλλαξε;» μετρούν οι πηγές
 // τους· το αποτύπωμα ΟΛΩΝ των αρχείων (k.index) κρίνει αν χρειάζεται deploy, μετά την παραγωγή τους.
 // Βιβλιοθήκη 3D: πηγή = elegxoi3d_three-0.170.0.js στον φάκελο "montela"· το public/ κρατά αντίγραφο ίδιο byte προς byte.
 // Άλλο όνομα (νέα έκδοση three.js) → σφάλμα, όχι αυτόματη αλλαγή.
 // Αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*) → σφάλμα πριν από κάθε ανέβασμα: δεν ανεβαίνει τίποτα.
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync,
   statSync, writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, listaMeleton } from './koina.mjs';
+import {
+  ORIO_FIREBASE_MS, RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, listaMeleton,
+} from './koina.mjs';
+import { trexeMeOrio } from './me_orio.mjs';
 import { anevainei } from './kanones_public.mjs';
 
 const KAT = join(RIZA, '.katastasi');
@@ -44,6 +48,9 @@ const BIMA_MS = 5_000;            // κάθε πόσο ξανακοιτά τα �
 const HSYXIA_TORA_MS = 15_000;    // κουμπί: 15''
 const ANAMONI_TORA_MS = 60_000;   // κουμπί: περιμένει έως 1'
 const KLEIDARIA_MS = 15 * 60_000; // κλειδαριά πιο παλιά από 15' = κόλλησε, αγνοείται
+const ORIO_GYROU_MS = 13 * 60_000; // όλος ο γύρος· λιγότερο από την κλειδαριά
+const ORIO_SCRIPT_MS = 5 * 60_000; // ένα script (ανέβασμα + ανάγνωση πίσω)
+const ARXI = Date.now();
 const TORA = process.argv.includes('--tora');
 const PUBLIC = join(RIZA, 'public');
 const PARAGOMENA = new Set(['index.html', 'meleti.html']);          // φτιάχνονται από viewer.mjs / meleti.mjs
@@ -195,9 +202,16 @@ function ergoSelidas(conf) {
   return ids.length === 1 ? ids[0] : null;
 }
 
+/** Το όριο της επόμενης κλήσης: ό,τι δίνεται, ποτέ περισσότερο από όσο μένει στον γύρο. */
+function orio(ms) {
+  const menei = ARXI + ORIO_GYROU_MS - Date.now();
+  if (menei <= 0) throw new Error(`ο γύρος ξεπέρασε τα ${ORIO_GYROU_MS / 60_000}'· ό,τι έμεινε θα ανέβει στην επόμενη δοκιμή`);
+  return Math.min(ms, menei);
+}
+
 /** Τρέχει ένα από τα υπάρχοντα scripts (anevasma.mjs, viewer.mjs) και επιστρέφει την έξοδό του, ή πετά σφάλμα. */
 function script(onoma, ergo, ...epiloges) {
-  const r = spawnSync(process.execPath, [join(RIZA, 'scripts', onoma), ergo, ...epiloges], { cwd: RIZA, encoding: 'utf8' });
+  const r = trexeMeOrio(process.execPath, [join(RIZA, 'scripts', onoma), ergo, ...epiloges], orio(ORIO_SCRIPT_MS), { cwd: RIZA, encoding: 'utf8' });
   const exodos = `${r.stdout || ''}${r.stderr || ''}`.trim();
   if (r.status !== 0) throw new Error(`${onoma}: ${exodos || 'απέτυχε'}`);
   return exodos;
@@ -346,7 +360,7 @@ function ergo(id, meSelida) {
       // deploy όταν το public/ διαφέρει από το τελευταίο που ανέβηκε· deploy που είχε αποτύχει: ξανά, ό,τι κι αν δείχνει
       if (k.ekkremei_selida || meta.hash !== k.index) {
         k.ekkremei_selida = true;            // μένει γραμμένο αν το deploy αποτύχει (finally)
-        firebase(['deploy', '--only', 'hosting', '--non-interactive']);
+        firebase(['deploy', '--only', 'hosting', '--non-interactive'], orio(ORIO_FIREBASE_MS));
         delete k.ekkremei_selida;
         ti.push('σελίδα');
         log(`[${id}] deploy hosting OK (${meta.n} αρχεία του public/)· ό,τι άλλαξε στο public/ θέλει commit`);
