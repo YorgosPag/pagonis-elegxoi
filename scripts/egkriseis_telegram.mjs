@@ -21,7 +21,7 @@ import { ghDiavase } from './anamoni_apofasis.mjs';
 import { krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi, tiLeipei } from './egkriseis_anamoni.mjs';
 import {
   APOTHETIRIA, ENTOLES, ERGASIA_TELEGRAM, ETIKETES, KLADOS_KANONA, REPO, diadromesArxeion, diavaseKoumpi, keimenoElegxon, onomaPR, ora,
-  pliktrologio, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
+  pliktrologio, simansiAkyrosis, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
@@ -190,6 +190,7 @@ function entoli(d, gh, k, ti, keimeno) {
 const mnimiTou = d => d.anamones || (d.anamones = mnimiAnamononStiMnimi());
 const toraTou = d => (d.tora || Date.now)();
 const kleidiTou = e => `${e.repo}:${e.n}:${e.sha}`;
+const ypenthymismenaTou = d => d.ypenthymismena || (d.ypenthymismena = new Set());
 /** Αναμονές που έπρεπε να σβηστούν αλλά το αρχείο δεν γράφτηκε: όσο ζει η διεργασία ΔΕΝ ξανακρίνονται (ποτέ merge, ποτέ
  *  δεύτερο μήνυμα)· το σβήσιμο ξαναδοκιμάζεται σε κάθε γύρο. */
 const akyromenaTou = d => d.akyromena || (d.akyromena = new Set());
@@ -217,6 +218,19 @@ async function apofasiTouClaude(d, gh, k) {
   }
 }
 const zitaAllages = (c, sha) => c.a?.eidos === 'ALLAGES' && c.a.sha === sha;
+/** Η έγκριση e έχει ακυρωθεί ΜΟΝΙΜΑ με σήμανση στο PR (simansiAkyrosis); */
+const akyromeniStoPR = (c, e) => !!c.a?.akyromenes?.includes(`${e.sha}:${Number(e.arxi)}`);
+
+/** ΠΥΛΗ-04: η ακύρωση γράφεται ΜΟΝΙΜΑ στο PR (σχόλιο με σήμανση), ώστε να ισχύει και μετά από επανεκκίνηση του bot
+ *  ακόμη κι αν το αρχείο μνήμης δεν γράφτηκε. Δεν πετά· επιστρέφει αν γράφτηκε (ή υπήρχε ήδη). */
+function grapseAkyrosi(d, gh, k, e, giati) {
+  const soma = `${simansiAkyrosis(e.sha, e.arxi)}\nΗ έγκριση σε αναμονή για την έκδοση ${e.sha.slice(0, 7)} ακυρώθηκε από Γιώργο Παγώνη `
+    + `μέσω Telegram (${giati}), ${ora()}.`;
+  try {
+    if (!gh.exeiSxolio?.(k.n, soma)) gh.sxolio(k.n, soma);
+    return true;
+  } catch (err) { d.log(`✗ [PR ${onomaPR(k)}] σχόλιο «ακύρωση αναμονής»: ${err.message}`); return false; }
+}
 
 /** Μία ενημέρωση του Telegram. d = { chatId, tg, gh: repo => πελάτης gh, apofasismena: Set, log, [perimene: ms => Promise] }.
  *  Το repository το λέει ο κωδικός του κουμπιού (APOTHETIRIA)· άγνωστος κωδικός = «Άγνωστο κουμπί», χωρίς κλήση. Επιστρέφει τι έγινε (για log και δοκιμές). */
@@ -257,19 +271,32 @@ export async function xeirisou(u, d) {
   // ΠΥΛΗ-04: ΚΑΘΕ «Απορρίπτω», για οποιαδήποτε έκδοση και πριν από κάθε κλήση στο GitHub, σβήνει την έγκριση σε αναμονή
   // του PR — αλλιώς ένα «Απορρίπτω» σε παλιότερο μήνυμα θα άφηνε την αναμονή ζωντανή και θα ακολουθούσε merge.
   let simeiosi = '';
-  let akyrothike = null;
+  let akyrothike = null;        // η έγκριση σε αναμονή που ακυρώνει αυτό το «Απορρίπτω» (ακόμη κι αν το αρχείο δεν γράφτηκε)
+  let arxeioOk = true;
   if (k.praxi === 'a') {
+    try { akyrothike = mnimiTou(d).oles().find(e => e.repo === k.repo && e.n === k.n) || null; } catch { /* */ }
     const r = sviseIsyxa(d, k.repo, k.n);
-    akyrothike = r.svistike;
+    akyrothike = r.svistike || akyrothike;
+    arxeioOk = !r.sfalma;
     if (akyrothike) {
-      simeiosi = `\n🗑 Η έγκρισή σου σε αναμονή (έκδοση ${akyrothike.sha.slice(0, 7)}) ακυρώθηκε.`;
+      simeiosi = arxeioOk ? `\n🗑 Η έγκρισή σου σε αναμονή (έκδοση ${akyrothike.sha.slice(0, 7)}) ακυρώθηκε.`
+        : `\n🗑 Η έγκρισή σου σε αναμονή (έκδοση ${akyrothike.sha.slice(0, 7)}) ακυρώθηκε (το αρχείο μνήμης δεν γράφτηκε· η ακύρωση γράφεται στο PR).`;
       d.log(`[PR ${onomaPR(k)}] «Απορρίπτω»: ακυρώθηκε η έγκριση σε αναμονή της έκδοσης ${akyrothike.sha.slice(0, 7)}`);
-    } else if (r.sfalma) {
-      simeiosi = '\n⚠️ Η έγκρισή σου σε αναμονή δεν σβήστηκε από το αρχείο, αλλά κλειδώθηκε: δεν θα γίνει merge από αυτήν.';
     }
   }
+  // Η ακύρωση γράφεται ΚΑΙ μόνιμα στο PR (μία φορά): χωρίς αυτήν, αρχείο που δεν γράφτηκε + επανεκκίνηση = merge.
+  // Αν δεν γραφτεί ούτε εκεί ενώ το αρχείο απέτυχε, το μήνυμα το λέει ΡΗΤΑ (ποτέ ψευδής υπόσχεση).
+  let monimi = null;
+  const kataxorise = giati => {
+    if (!akyrothike || monimi !== null) return;
+    monimi = grapseAkyrosi(d, gh, k, akyrothike, giati);
+    if (!monimi && !arxeioOk) {
+      simeiosi += '\n⚠️ Η ακύρωση ΔΕΝ γράφτηκε ούτε στο αρχείο ούτε στο PR: αν το bot ξαναξεκινήσει, η έγκριση θα ξαναζωντανέψει. Πάτα ξανά «Απορρίπτω».';
+    }
+  };
   let pr;
   try { pr = gh.pr(k.n); } catch (e) {
+    kataxorise('«Απορρίπτω»');
     if (!simeiosi) throw e;
     await steile(`✗ PR ${onomaPR(k)}: δεν διαβάστηκε από το GitHub (${e.message.slice(0, 200)}). Πάτα ξανά «Απορρίπτω» σε λίγο.${simeiosi}`);
     throw e;
@@ -279,6 +306,7 @@ export async function xeirisou(u, d) {
       : pr.etiketes.includes(ETIKETES.egkrithike) || d.apofasismena.has(kleidi) ? 'έχει ήδη εγκριθεί'
         : pr.etiketes.includes(ETIKETES.aporrifthike) ? 'έχει ήδη απορριφθεί' : null;
   if (idi) {
+    kataxorise('«Απορρίπτω»');
     d.log(`[PR ${onomaPR(k)}] ${patima} χωρίς ενέργεια: ${idi}`);
     await steile(`ℹ️ Το PR ${onomaPR(k)} ${idi}.${simeiosi}`);
     await xoris_koumpia();
@@ -286,6 +314,7 @@ export async function xeirisou(u, d) {
   }
   if (pr.sha !== k.sha) {
     // το PR άλλαξε μετά το μήνυμα: η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → νέο μήνυμα με την τρέχουσα έκδοση
+    kataxorise('«Απορρίπτω» σε μήνυμα παλαιότερης έκδοσης');
     d.log(`[PR ${onomaPR(k)}] ${patima} χωρίς ενέργεια: παλιό μήνυμα (${k.sha.slice(0, 7)}, τώρα ${pr.sha.slice(0, 7)})· στέλνω νέο`);
     await xoris_koumpia();
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
@@ -294,17 +323,12 @@ export async function xeirisou(u, d) {
       text: `🔔 Το PR ${onomaPR(k)} άλλαξε μετά το μήνυμα· ${simeiosi ? 'η απόρριψη ΔΕΝ καταγράφηκε για τη νέα έκδοση' : 'δεν έγινε τίποτα'}. `
         + `Νέα έκδοση: ${pr.titlos}${simeiosi}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`,
     });
-    if (akyrothike) {
-      try {
-        gh.sxolio(k.n, `Η έγκριση σε αναμονή για την έκδοση ${akyrothike.sha.slice(0, 7)} ακυρώθηκε από Γιώργο Παγώνη μέσω Telegram `
-          + `(«Απορρίπτω» σε μήνυμα παλαιότερης έκδοσης), ${ora()}.`);
-      } catch (e) { d.log(`✗ [PR ${onomaPR(k)}] σχόλιο «ακύρωση αναμονής»: ${e.message}`); }
-    }
     return 'nea-ekdosi';
   }
   const anamones = mnimiTou(d);
   if (k.praxi === 'a') {
     d.apofasismena.add(kleidi);        // η αναμονή σβήστηκε ήδη πιο πάνω (πριν από κάθε έλεγχο έκδοσης)
+    kataxorise('«Απορρίπτω»');
     await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'aporripsi', simeiosi });
     return 'aporrifthike';
   }
@@ -436,6 +460,10 @@ async function miaAnamoni(e, d) {
   }
   // Η απόφαση του Claude διαβάζεται ΚΑΙ πριν από το merge: «αλλαγές» για το ίδιο sha το κόβουν ακόμη κι αν η ετικέτα υπάρχει.
   const claude = kr.eidos === 'etoimo' || kr.thelei ? await apofasiTouClaude(d, gh, k) : { a: null };
+  if (akyromeniStoPR(claude, e)) {
+    // ακυρώθηκε με «Απορρίπτω» (σήμανση στο PR), αλλά το αρχείο δεν είχε γραφτεί: κλείνει σιωπηλά, ΠΟΤΕ merge
+    return telos('akyromeni', null, { koumpia: false });
+  }
   if (zitaAllages(claude, e.sha)) {
     return telos('allages', `🔎 PR ${onoma}: ο Claude ζήτησε αλλαγές. Η λωρίδα το βλέπει μόνη της και διορθώνει· η έγκρισή σου σε αναμονή ακυρώθηκε `
       + `και θα έρθει νέο μήνυμα για τη νέα έκδοση.\n${claude.a.url || pr.url}`);
@@ -456,11 +484,13 @@ async function miaAnamoni(e, d) {
     await metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile });
     return 'egkrithike';
   }
-  if (kr.argei && !e.ypenthymisi) {
+  if (kr.argei && !e.ypenthymisi && !ypenthymismenaTou(d).has(kleidi)) {
     const grafike = entoli(d, gh, k, ENTOLES.elegxos, `Ζητείται έλεγχος Claude: ο Γιώργος έχει ήδη εγκρίνει την έκδοση ${e.sha.slice(0, 7)} και το merge περιμένει μόνο την ετικέτα ${ETIKETES.elegxthike}.`);
     await steile(`⏰ PR ${onoma}: το έχεις εγκρίνει, αλλά ο έλεγχος του Claude δεν έχει γίνει εδώ και 30′. `
       + `${grafike ? 'Το αίτημα ελέγχου γράφτηκε στο PR.' : '⚠️ Το αίτημα ελέγχου ΔΕΝ γράφτηκε στο PR.'} Η έγκρισή σου μένει σε αναμονή.\n${pr.url}`);
-    anamones.vale({ ...e, ypenthymisi: true });
+    // μία υπενθύμιση ακόμη κι αν το αρχείο δεν γράφεται (αλλιώς θα ξαναερχόταν σε κάθε γύρο)
+    ypenthymismenaTou(d).add(kleidi);
+    try { anamones.vale({ ...e, ypenthymisi: true }); } catch (err) { d.log(`✗ [PR ${onoma}] σημάδι υπενθύμισης στην αναμονή: ${err.message}`); }
     d.log(`[PR ${onoma}] έγκριση σε αναμονή (${e.sha.slice(0, 7)}): υπενθύμιση ελέγχου Claude`);
     return 'ypenthymisi';
   }

@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { APOTHETIRIA, ENTOLES, ENTOLES_LORIDAS, ETIKETES, SIMANSI_ENTOLIS, synopsiElegxon } from './egkriseis_koina.mjs';
+import { APOTHETIRIA, ENTOLES, ENTOLES_LORIDAS, ETIKETES, SIMANSI_AKYROSIS, SIMANSI_ENTOLIS, synopsiElegxon } from './egkriseis_koina.mjs';
 
 export const KATHE_MS = 60_000;
 export const ORIO_KLISIS_MS = 9 * 60_000;
@@ -59,6 +59,15 @@ export function apofasi(pr, sxolia = [], elegxoi = null) {
   if (!teleytaia) return { eidos: 'ANAMONI', sha };
   const etiketa = (pr.labels || []).some(l => (l?.name ?? l) === ETIKETES.elegxthike);
   return { eidos: etiketa ? 'DEKTO' : 'ANAMONI', sha };
+}
+
+/** ΠΥΛΗ-04: οι μόνιμες ακυρώσεις εγκρίσεων σε αναμονή («Απορρίπτω») από τα σχόλια μελών: ['<sha>:<arxi>', …]. */
+export function akyromenesAnamones(sxolia = []) {
+  return (sxolia || [])
+    .filter(s => MELI.has(String(s?.author_association || '').toUpperCase()))
+    .map(s => SIMANSI_AKYROSIS.exec(String(s?.body || '')))
+    .filter(Boolean)
+    .map(m => `${m[1]}:${Number(m[2])}`);
 }
 
 export function grammi(a) {
@@ -120,12 +129,14 @@ export function ghDiavase(repo, n) {
     const sxolia = api(['--paginate', '--slurp', `repos/${repo}/issues/${n}/comments?per_page=100`]).flat();
     const kritikes = api(['--paginate', '--slurp', `repos/${repo}/pulls/${n}/reviews?per_page=100`]).flat()
       .map(k => ({ body: k.body, html_url: k.html_url, created_at: k.submitted_at, author_association: k.author_association }));
-    const a = apofasi(pr, [...sxolia, ...kritikes]);
+    // το bot εγκρίσεων κοιτά και τις μόνιμες ακυρώσεις (η λωρίδα αγνοεί το πεδίο)
+    const akyromenes = akyromenesAnamones(sxolia);
+    const a = { ...apofasi(pr, [...sxolia, ...kritikes]), akyromenes };
     if (a.eidos !== 'ENTOLI' || a.ti !== ENTOLES.kokkinoi) return a;
     // μόνο τότε μία κλήση ακόμη: ισχύει ακόμη το «κόκκινοι»; (άγνωστο = ισχύει)
     let elegxoi = null;
     try { elegxoi = api(['--paginate', '--slurp', `repos/${repo}/commits/${a.sha}/check-runs?per_page=100`]).flatMap(s => s.check_runs || []); } catch { /* */ }
-    return apofasi(pr, [...sxolia, ...kritikes], elegxoi);
+    return { ...apofasi(pr, [...sxolia, ...kritikes], elegxoi), akyromenes };
   };
 }
 

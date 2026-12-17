@@ -6,11 +6,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { apofasi, grammi } from '../anamoni_apofasis.mjs';
+import { akyromenesAnamones, apofasi, grammi } from '../anamoni_apofasis.mjs';
 import {
   ANOXI_ROLOGIOU_MS, ORIO_ELEGXOU_MS, ORIO_LIXIS_MS, egkyriAnamoni, krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi,
 } from '../egkriseis_anamoni.mjs';
-import { ERGASIA_TELEGRAM, REPO, koumpi, simansiEntolis, synopsiElegxon } from '../egkriseis_koina.mjs';
+import { ERGASIA_TELEGRAM, REPO, koumpi, simansiAkyrosis, simansiEntolis, synopsiElegxon } from '../egkriseis_koina.mjs';
 import { ANAMONES_MERGE_MS, ORIO_GH_MS, elegxeAnamones, ghCli, gyros, prosorinoSfalma } from '../egkriseis_telegram.mjs';
 
 const BIM = 'YorgosPag/pagonis-bim';
@@ -42,7 +42,9 @@ function stisimo(o = {}) {
     gh.etiketes.push(prosthese);
     pr.etiketes = [...pr.etiketes.filter(e => e !== afairese), prosthese];
   };
-  gh.apofasiClaude = () => gh.claude || { eidos: 'ANAMONI', sha: pr.sha };
+  // όπως το ghDiavase: η απόφαση του Claude ΚΑΙ οι μόνιμες ακυρώσεις από τα σχόλια του PR
+  gh.apofasiClaude = () => ({ ...(gh.claude || { eidos: 'ANAMONI', sha: pr.sha }),
+    akyromenes: akyromenesAnamones(gh.sxolia.map(body => ({ body, author_association: 'OWNER' }))) });
   const tgKliseis = [], oura = [], log = [], anamonesMs = [], repos = [];
   const d = {
     chatId: GIORGOS, apofasismena: new Set(), anamones: mnimiAnamononStiMnimi(), ora: 1_000_000,
@@ -425,7 +427,8 @@ describe('ΠΥΛΗ-04, διορθώσεις μετά τον έλεγχο του 
     assert.deepEqual(await t.pata('a', SHA2), ['nea-ekdosi']);      // «Απορρίπτω» σε μήνυμα άλλης έκδοσης
     assert.equal(t.d.anamones.oles().length, 0, 'η αναμονή του PR σβήνει για οποιαδήποτε έκδοση');
     assert.match(t.minimata().at(-1), /^🔔 Το PR #7 άλλαξε μετά το μήνυμα· η απόρριψη ΔΕΝ καταγράφηκε για τη νέα έκδοση\. .*\n🗑 Η έγκρισή σου σε αναμονή \(έκδοση aaaaaaa\) ακυρώθηκε\./s);
-    assert.ok(t.gh.sxolia.some(k => /^Η έγκριση σε αναμονή για την έκδοση aaaaaaa ακυρώθηκε από Γιώργο Παγώνη/.test(k)), 'ίχνος στο PR');
+    assert.ok(t.gh.sxolia.some(k => k.startsWith(`${simansiAkyrosis(SHA, 1_000_000)}\nΗ έγκριση σε αναμονή για την έκδοση aaaaaaa ακυρώθηκε από Γιώργο Παγώνη`)),
+      'μόνιμο ίχνος στο PR, με σήμανση');
     t.pr.etiketes = ME;
     assert.deepEqual(await elegxeAnamones(t.d), []);
     assert.equal(t.gh.merges.length, 0);
@@ -619,5 +622,54 @@ describe('ΠΥΛΗ-04, διορθώσεις μετά τον έλεγχο του 
     assert.equal(apofasi(pr, sxolia, kokkina).eidos, 'ENTOLI');
     assert.equal(apofasi(pr, sxolia, prasina).eidos, 'DEKTO');
     assert.equal(apofasi(pr, [sx(`${simansiEntolis('merge', SHA)}\nx`, '2')], prasina).eidos, 'ENTOLI', 'η εντολή «merge» δεν κρίνεται από τους ελέγχους');
+  });
+
+  test('(2ος έλεγχος) «Απορρίπτω» σε παλιό μήνυμα + αρχείο που δεν γράφεται + ΕΠΑΝΕΚΚΙΝΗΣΗ του bot → ΚΑΝΕΝΑ merge (μόνιμη σήμανση στο PR)', async () => {
+    const t = stisimo();
+    t.d.anamones = mnimiPouSpaei();
+    await t.pata('e');
+    t.d.anamones.spaei = true;
+    assert.deepEqual(await t.pata('a', SHA2), ['nea-ekdosi']);
+    assert.match(t.minimata().at(-1), /🗑 Η έγκρισή σου σε αναμονή \(έκδοση aaaaaaa\) ακυρώθηκε \(το αρχείο μνήμης δεν γράφτηκε· η ακύρωση γράφεται στο PR\)/);
+    assert.ok(t.gh.sxolia.some(k => k.startsWith(simansiAkyrosis(SHA, 1_000_000))));
+    assert.equal(t.d.anamones.oles().length, 1, 'το αρχείο κρατά ακόμη την έγκριση');
+    // «επανεκκίνηση»: καμία μνήμη της διεργασίας, μόνο το αρχείο (που ξαναγράφεται πια) και το PR
+    t.d.apofasismena = new Set(); delete t.d.akyromena; t.d.anamones.spaei = false;
+    t.pr.etiketes = ME;
+    assert.deepEqual(await elegxeAnamones(t.d), ['akyromeni']);
+    assert.equal(t.gh.merges.length, 0);
+    assert.equal(t.d.anamones.oles().length, 0, 'η αναμονή σβήνει στον πρώτο γύρο της νέας διεργασίας');
+  });
+
+  test('(2ος έλεγχος) η σήμανση ακύρωσης αφορά ΜΟΝΟ εκείνο το πάτημα· νέο «Εγκρίνω» (άλλη ώρα) γίνεται merge κανονικά', async () => {
+    const t = stisimo({ etiketes: ME });
+    t.gh.sxolia.push(`${simansiAkyrosis(SHA, t.d.ora - 60_000)}\nπαλιά ακύρωση`);
+    t.d.anamones.vale({ repo: REPO, kod: '', n: 7, sha: SHA, arxi: t.d.ora, minima: 5 });
+    assert.deepEqual(await elegxeAnamones(t.d), ['egkrithike']);
+    assert.equal(t.gh.merges.length, 1);
+    assert.deepEqual(akyromenesAnamones([{ body: simansiAkyrosis(SHA, 5), author_association: 'NONE' }]), [], 'μόνο σχόλια μελών');
+  });
+
+  test('(2ος έλεγχος) η ακύρωση δεν γράφεται ούτε στο αρχείο ούτε στο PR → το μήνυμα το λέει ρητά (όχι «κλειδώθηκε»)', async () => {
+    const t = stisimo();
+    t.d.anamones = mnimiPouSpaei();
+    await t.pata('e');
+    t.d.anamones.spaei = true;
+    t.gh.sxolio = () => { throw new Error('gh pr comment: timeout'); };
+    assert.deepEqual(await t.pata('a', SHA2), ['nea-ekdosi']);
+    assert.match(t.minimata().at(-1), /⚠️ Η ακύρωση ΔΕΝ γράφτηκε ούτε στο αρχείο ούτε στο PR: .*Πάτα ξανά «Απορρίπτω»\./);
+    assert.ok(!/κλειδώθηκε/.test(t.minimata().at(-1)));
+  });
+
+  test('(2ος έλεγχος) η υπενθύμιση των 30′ έρχεται ΜΙΑ φορά ακόμη κι αν το αρχείο δεν γράφεται', async () => {
+    const t = stisimo();
+    t.d.anamones = mnimiPouSpaei();
+    await t.pata('e');
+    t.d.anamones.spaei = true;
+    t.d.ora += ORIO_ELEGXOU_MS + 1;
+    assert.deepEqual(await elegxeAnamones(t.d), ['ypenthymisi']);
+    const plithos = t.minimata().length;
+    assert.deepEqual(await elegxeAnamones(t.d), ['anamoni']);
+    assert.equal(t.minimata().length, plithos);
   });
 });
