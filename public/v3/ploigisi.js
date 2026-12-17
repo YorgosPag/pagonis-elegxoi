@@ -10,7 +10,7 @@ const TAU_MS = 140;              // σταθερά απόσβεσης της α�
 const METAVASI_MS = 450;
 
 export function ploigisi(ctx) {
-  const { camera, canvas } = ctx;
+  const { camera, canvas, signal } = ctx;
   const controls = new OrbitControls(camera, canvas);
   controls.enableRotate = false;   // την περιστροφή την κάνουμε εμείς (γύρω από το σημείο κλικ)
   controls.enableDamping = true;
@@ -83,11 +83,11 @@ export function ploigisi(ctx) {
     peristrofi = null;
     ctx.zitaSxediasi();
   }
-  canvas.addEventListener('pointerdown', onDown);
-  canvas.addEventListener('pointermove', onMove);
-  canvas.addEventListener('pointerup', onUp);
-  canvas.addEventListener('pointercancel', onUp);
-  canvas.addEventListener('lostpointercapture', e => deiktes.delete(e.pointerId));
+  canvas.addEventListener('pointerdown', onDown, { signal });
+  canvas.addEventListener('pointermove', onMove, { signal });
+  canvas.addEventListener('pointerup', onUp, { signal });
+  canvas.addEventListener('pointercancel', onUp, { signal });
+  canvas.addEventListener('lostpointercapture', e => deiktes.delete(e.pointerId), { signal });
 
   // --- κάθε καρέ: αδράνεια, μετάβαση, απόσβεση OrbitControls, κοντινό / μακρινό επίπεδο
   let proigoumeno = 0;

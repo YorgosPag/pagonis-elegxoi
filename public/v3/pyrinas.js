@@ -13,6 +13,9 @@ import { kyvos } from './kyvos.js';
 import { apodosi } from './apodosi.js';
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc' };
+const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
+const KATASTRAFIKE = 'ο viewer καταστράφηκε πριν φορτωθεί ο όροφος';
+const apothesi = riza => riza.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
 
 /** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array ή {sha, b64} (σχήμα της βάσης /montela). */
 async function seBytes(d) {
@@ -47,8 +50,9 @@ export function dimiourgia(canvas, r = {}) {
   const idx = r.euretirio;
   if (!idx || !Array.isArray(idx.orofoi) || !idx.orofoi.length) throw new TypeError('dimiourgia: λείπει το ευρετήριο ορόφων');
   if (typeof r.fortosi !== 'function') throw new TypeError('dimiourgia: λείπει η συνάρτηση φόρτωσης ορόφου (fortosi)');
+  if (XAMENO_CONTEXT.has(canvas)) throw new TypeError('dimiourgia: ο canvas έχασε το WebGL context του (καταστράφηκε viewer αφού είχε φύγει από τη σελίδα) — χρειάζεται νέος canvas');
 
-  const ev = new Gegonota();
+  const ev = new Gegonota(), ak = new AbortController();   // ak: ΕΝΑ σήμα για όλους τους ακροατές (katastrofi → abort)
   const SEIRA = idx.orofoi.map(o => String(o.id));
   const flo = id => idx.orofoi.find(o => String(o.id) === String(id));
   const xromata = () => ({ ...XROMATA, ...(typeof r.xromata === 'function' ? r.xromata() : r.xromata || {}) });
@@ -65,7 +69,7 @@ export function dimiourgia(canvas, r = {}) {
 
   const xromaEpilogis = { value: new THREE.Color() };
   const ctx = {
-    THREE, canvas, renderer, scene, camera, ev, r, idx, SEIRA, flo,
+    THREE, canvas, renderer, scene, camera, ev, r, idx, SEIRA, flo, signal: ak.signal,
     FL: new Map(),                 // id → {id, group, meshes, feats, kat, ready}
     orofos: SEIRA.includes(String(r.orofos)) ? String(r.orofos) : SEIRA[0],
     leitourgia: ['one', 'upto', 'all'].includes(r.leitourgia) ? r.leitourgia : 'upto',
@@ -79,9 +83,9 @@ export function dimiourgia(canvas, r = {}) {
   };
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
-  let ekkremei = false, katastrafike = false;
+  let ekkremei = false, katastrafike = false, raf = 0;
   function kare(t) {
-    ekkremei = false;
+    ekkremei = false; raf = 0;
     if (katastrafike) return;
     let ksana = false;
     for (const f of ctx.proSxediasi) if (f(t)) ksana = true;
@@ -92,7 +96,7 @@ export function dimiourgia(canvas, r = {}) {
     ctx.apodosi?.katagrafi(t, performance.now() - t0);
     if (ksana) ctx.zitaSxediasi();
   }
-  ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; requestAnimationFrame(kare); } };
+  ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; raf = requestAnimationFrame(kare); } };
 
   // --- μέγεθος: ο canvas ορίζεται από τη σελίδα (CSS)· εδώ μόνο ακολουθούμε
   function megethos() {
@@ -142,10 +146,11 @@ export function dimiourgia(canvas, r = {}) {
     ctx.FL.set(id, rec);
     rec.ready = (async () => {
       const { u, sha } = await seBytes(await r.fortosi(id));
-      const h = await sha256hex(u);
+      const h = await sha256hex(u); if (katastrafike) throw new Error(KATASTRAFIKE);
       // έλεγχος πριν από την εμφάνιση (εγχ. 86.8): το αρχείο = το αποτύπωμά του = το ευρετήριο
       if (h && ((sha && h !== sha) || (fo.sha256 && h !== fo.sha256))) throw new Error(`ο όροφος ${id}: το αρχείο δεν ταιριάζει με το αποτύπωμά του (sha256)`);
       const g = await loader.parseAsync(u.buffer, '');
+      if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }   // unmount όσο γινόταν η ανάλυση: τίποτα στη σκηνή
       rec.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
       rec.kat = new KatastasiStoixeion(rec.feats.length);
       // γέμισμα τομής (poche, ISO 128-50): οι πίσω όψεις των κλειστών στερεών, λίγο πίσω (polygonOffset)
@@ -163,6 +168,8 @@ export function dimiourgia(canvas, r = {}) {
         o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer) };
         rec.meshes.push(o);
         if (e.kleisto) {
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();   // κουτί στον κόσμο: poche μόνο αν το κόβει επίπεδο
+          o.userData.kouti = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
           const p = new THREE.Mesh(o.geometry, rec.poche);
           p.raycast = () => {}; p.visible = false; o.add(p); o.userData.didymo = p;
         }
@@ -226,6 +233,7 @@ export function dimiourgia(canvas, r = {}) {
       await Promise.all(v.map(fortoseOrofo));
       if (my === gyros) ev.emit('katastasi', '');
     } catch (e) {
+      if (katastrafike) return;
       console.error(e);
       ev.emit('katastasi', `Το μοντέλο δεν φορτώθηκε: ${e.message}`);
       ev.emit('sfalma', e);
@@ -276,15 +284,14 @@ export function dimiourgia(canvas, r = {}) {
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
     get eswteriko() { return { scene, camera, renderer, FL: ctx.FL }; },
     katastrofi() {
-      katastrafike = true;
-      ro?.disconnect();
+      if (katastrafike) return; katastrafike = true;
+      ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
+      ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi();
-      for (const rec of ctx.FL.values()) {
-        rec.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-        rec.kat?.dispose(); rec.poche?.dispose();
-      }
-      ctx.FL.clear();
-      renderer.dispose();
+      for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); rec.poche?.dispose(); }
+      ctx.FL.clear(); renderer.dispose();
+      // εκτός σελίδας (unmount) → context ελεύθερο ΤΩΡΑ· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context)
+      if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }
       ev.katharise();
     },
   };

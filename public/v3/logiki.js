@@ -71,6 +71,14 @@ export function epipedaKoutiou(min, max) {
   ];
 }
 
+/**
+ * Γέμισμα τομής (poche) μόνο όπου κόβει: το δίδυμο ενός κλειστού στερεού φαίνεται μόνο αν το κουτί του τέμνεται από
+ * ΕΝΑ τουλάχιστον ενεργό επίπεδο (οριζόντια, κατακόρυφη, κουτί). Κουτί ολόκληρο από τη μία μεριά = ή φαίνεται ακέραιο
+ * (δεν χρειάζεται γέμισμα) ή κόβεται ολόκληρο (δεν φαίνεται τίποτα). plana / kouti: THREE.Plane / THREE.Box3
+ * (χρησιμοποιείται το Plane.intersectsBox του three.js, όχι δεύτερη υλοποίηση).
+ */
+export const pocheOrato = (kouti, plana) => !!kouti && plana.some(p => p.intersectsBox(kouti));
+
 /** Ποσοστημόριο (0–1) ταξινομημένου πίνακα. */
 function pososto(taxin, p) {
   if (!taxin.length) return 0;

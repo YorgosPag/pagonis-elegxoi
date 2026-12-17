@@ -9,7 +9,7 @@ import { KANALI } from './ylika.js';
 const KLIK_PX = 5;
 
 export function epilogi(ctx) {
-  const { canvas, ev } = ctx;
+  const { canvas, ev, signal } = ctx;
   let trexousa = null;         // {orofos, id}
   let kyklos = null;           // κατάσταση του κύκλου επιλογής (logiki.kyklosEpilogis)
   let mono = null;             // «Μόνο αυτό»: {orofos, id}
@@ -49,7 +49,7 @@ export function epilogi(ctx) {
   }
 
   // --- κλικ στο canvas (όχι σύρσιμο: αυτό είναι περιστροφή)
-  canvas.addEventListener('pointerdown', e => { kato = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; });
+  canvas.addEventListener('pointerdown', e => { kato = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; }, { signal });
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
@@ -59,7 +59,7 @@ export function epilogi(ctx) {
     if (kyklos.i < 0) { epilexe(null, null, { apo: '3d' }); return; }
     const h = xtypimata.find(x => x.k === kyklos.kleidia[kyklos.i]);
     epilexe(h.orofos, h.id, { apo: '3d', simeio: h.simeio, kyklos: { i: kyklos.i + 1, n: kleidia.length } });
-  });
+  }, { signal });
 
   // ο όροφος που φορτώνει μετά, ενώ ισχύει «Μόνο αυτό»: κρύβονται όλα του
   ctx.anaFortosi.push(r => { if (mono && r.id !== mono.orofos) r.kat.ola(KANALI.kryfo, true); });
@@ -127,10 +127,14 @@ export function epilogi(ctx) {
         await ctx.fortoseOrofo(orofos);
         return epilexe(orofos, Number(id), { apo });
       },
-      /** Όλα τα στοιχεία με αυτό το PGH_ID (ή άλλη τιμή User Data) στους φορτωμένους ορόφους. */
-      vres(pgh) {
+      /**
+       * Όλα τα στοιχεία με αυτό το GlobalId του IFC (`gid` · BCF 3.0 Components = IfcGuid, Κ-099) ή αυτό το PGH_ID
+       * (προσωρινός δεσμός, όσο υπάρχουν αναφορές με PGH_ID), στους φορτωμένους ορόφους.
+       */
+      vres(timi) {
         const ap = [];
-        for (const r of ctx.FL.values()) r.feats.forEach((f, id) => { if (f.ud?.PGH_ID === pgh) ap.push({ orofos: r.id, id }); });
+        if (timi == null || timi === '') return ap;
+        for (const r of ctx.FL.values()) r.feats.forEach((f, id) => { if (f.gid === timi || f.ud?.PGH_ID === timi) ap.push({ orofos: r.id, id }); });
         return ap;
       },
       apoKatopsi,

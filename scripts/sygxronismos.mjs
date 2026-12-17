@@ -31,6 +31,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, listaMeleton } from './koina.mjs';
+import { anevainei } from './kanones_public.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 120_000;        // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 2'
@@ -46,14 +47,15 @@ const MONTELO_RE = /(^|\/)montelo_|\.(glb|gltf|bin)$/i;               // μον�
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 
-/** Τα αρχεία του public/ (σχετικές διαδρομές με /, ταξινομημένα). olaTa = και τα κρυφά, που το Hosting αγνοεί (**\/.*). */
+/** Τα αρχεία του public/ (σχετικές διαδρομές με /, ταξινομημένα): όσα ανεβάζει το Hosting (hosting.ignore του
+ *  firebase.json: firebase.json, κρυφά **\/.*, σελίδα-δοκιμή v3/dokimi.*). olaTa = όλα, και όσα δεν ανεβαίνουν. */
 function arxeiaPublic(olaTa = false, f = PUBLIC, pro = '') {
   const ap = [];
   for (const e of readdirSync(f, { withFileTypes: true })) {
-    if (!olaTa && e.name.startsWith('.')) continue;
     const s = pro + e.name;
+    if (!olaTa && !anevainei(s)) continue;
     if (e.isDirectory()) ap.push(...arxeiaPublic(olaTa, join(f, e.name), `${s}/`));
-    else if (olaTa || s !== 'firebase.json') ap.push(s);
+    else ap.push(s);
   }
   return ap.sort();
 }

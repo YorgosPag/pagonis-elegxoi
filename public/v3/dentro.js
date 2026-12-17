@@ -122,5 +122,5 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     v3.on('epilogi', p => simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro')),
   ];
   ananeosi();
-  return { ananeosi, katastrofi() { xoris.forEach(f => f()); riza.remove(); } };
+  return { ananeosi, katastrofi() { clearTimeout(anamoni); xoris.forEach(f => f()); riza.remove(); } };
 }

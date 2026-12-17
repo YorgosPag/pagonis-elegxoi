@@ -82,6 +82,8 @@ export function apodosi(ctx) {
 
   return {
     katagrafi,
+    /** Καταστροφή του viewer: κανένας χρονοδιακόπτης δεν τρέχει μετά (θα άγγιζε σκηνή που δεν υπάρχει). */
+    katastrofi() { clearTimeout(timer); timer = null; metrisi = null; },
     api: {
       /** Μέτρηση επιδόσεων: για κάθε λειτουργία, φόρτωση, όψη 3D, περιστροφή `diarkeia` ms. Επιστρέφει αναφορά. */
       async metrisi({ leitourgies = ['one', 'upto', 'all'], diarkeia = 10000, elafry: meElafry = false } = {}) {
