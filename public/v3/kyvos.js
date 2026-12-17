@@ -4,6 +4,7 @@
 // (γωνία του βορρά από τον άξονα +y της κάτοψης, δεξιόστροφα· 0 = ο βορράς είναι το +y της κάτοψης).
 import * as THREE from 'three';
 import { kateythynsiKyvou } from './logiki.js';
+import { sxediaseGwnia } from './gwnia.js';
 
 const MEGETHOS = 96, PERITHORIO = 10;   // px (CSS)
 // σειρά υλικών του BoxGeometry: +x, −x, +y, −y, +z, −z  (κάτοψη +y = −z του 3D)
@@ -15,7 +16,9 @@ export function kyvos(ctx) {
   const skini = new THREE.Scene();
   const kam = new THREE.OrthographicCamera(-0.95, 0.95, 0.95, -0.95, 0.1, 10);
   const omada = new THREE.Group();
-  omada.rotation.y = -THREE.MathUtils.degToRad(Number(ctx.r.vorras_deg) || 0);
+  let vorras_deg = 0;
+  const valeVorra = deg => { vorras_deg = Number(deg) || 0; omada.rotation.y = -THREE.MathUtils.degToRad(vorras_deg); };
+  valeVorra(ctx.r.vorras_deg);
   skini.add(omada);
 
   function yfi(keimeno) {
@@ -49,18 +52,7 @@ export function kyvos(ctx) {
     if (!energos) return;
     const o = orthogonio();
     if (o.W < MEGETHOS * 2 || o.H < MEGETHOS * 1.5) return;
-    kam.position.set(0, 0, 3).applyQuaternion(ctx.camera.quaternion);
-    kam.quaternion.copy(ctx.camera.quaternion);
-    const plana = rr.clippingPlanes, ac = rr.autoClear;
-    rr.clippingPlanes = []; rr.autoClear = false;
-    rr.setScissorTest(true);
-    rr.setViewport(o.x, o.H - o.y - o.h, o.w, o.h);
-    rr.setScissor(o.x, o.H - o.y - o.h, o.w, o.h);
-    rr.clearDepth();
-    rr.render(skini, kam);
-    rr.setScissorTest(false);
-    rr.setViewport(0, 0, o.W, o.H);
-    rr.clippingPlanes = plana; rr.autoClear = ac;
+    sxediaseGwnia(rr, skini, kam, ctx.camera, o);
   });
 
   // --- δείκτης πάνω στον κύβο
@@ -113,7 +105,8 @@ export function kyvos(ctx) {
     katastrofi() { canvas.style.cursor = ''; geo.dispose(); ylika.forEach(m => { m.map.dispose(); m.dispose(); }); akmes.geometry.dispose(); akmes.material.dispose(); deiktis.geometry.dispose(); deiktis.material.dispose(); },
     api: {
       energos(on = !energos) { energos = !!on; ctx.zitaSxediasi(); return energos; },
-      vorras(deg) { omada.rotation.y = -THREE.MathUtils.degToRad(Number(deg) || 0); ctx.zitaSxediasi(); },
+      /** Βορράς σε μοίρες από το +y της κάτοψης, δεξιόστροφα· χωρίς όρισμα επιστρέφει τον τρέχοντα. */
+      vorras(deg) { if (deg !== undefined) { valeVorra(deg); ctx.zitaSxediasi(); } return vorras_deg; },
     },
   };
 }

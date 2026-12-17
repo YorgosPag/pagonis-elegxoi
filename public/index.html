@@ -110,6 +110,8 @@ main{max-width:1400px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-tem
 #plan.drag{cursor:grabbing}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .zoom button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:20px;font-weight:600}
+/* KAT-BOR: to idio symvolo vorra me to meleti.html, kato apo ta koumpia zoum */
+#north{position:absolute;right:4px;top:160px;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 1px 2px var(--shade-20))}
 #fname{position:absolute;left:14px;top:10px;font-size:28px;font-weight:300;color:var(--mute);pointer-events:none}
 #fnote{padding:8px 14px 10px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--mute)}
 .b{fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
@@ -304,6 +306,7 @@ th{font-weight:600;color:var(--mute)}
 <svg id="plan" aria-label="Κάτοψη ορόφου"><defs><pattern id="hx" width=".3" height=".3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".3" height=".3" fill="rgb(224 27 27/.10)"/><line x1="0" y1="0" x2="0" y2=".3" stroke="#e01b1b" stroke-width=".05"/></pattern></defs><g id="g"></g><g id="gtomi"></g></svg>
 <div id="fname"></div>
 <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλη η κάτοψη" style="font-size:13px">Όλο</button></div>
+<div id="north" role="img" aria-label="Πραγματικός βορράς, από το τοπογραφικό (ΕΓΣΑ 87)" hidden><svg viewBox="-30 -30 60 60" width="56" height="56" aria-hidden="true"><circle r="27" fill="#ffffff" stroke="#0a2540" stroke-width="1.4"/><g id="northr"><path d="M0 -14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#e65100"/><path d="M0 14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#b0bec5"/></g><circle r="1.8" fill="#0a2540"/><g id="northl"><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#0a2540" font-family="Inter,sans-serif">Β</text></g></svg></div>
 <div id="fnote"></div>
 </div>
 <div class="plate v3p" id="v3p" hidden>
@@ -682,6 +685,18 @@ document.addEventListener('keydown', e => {
 // ston idio orofo me tin katopsi. Dedomena: topika (file:) ta <ergo.montelo3d.topiko>montelo_3d_*.js· sti selida twn 4 MONO apo
 // ti vasi (ELEGXOI3D.pigi + ELEGXOI3D.lib, egx. 86.8)· xwris dedomena 3D to koumpi krivetai. Vivliothiki elegxoi3d_three-0.170.0.js
 // (three.js r170, ena arxeio, xwris CDN): fortwnetai MONO otan anoixei to 3D. Sxediasi mono otan kati allazei (palios ypologistis).
+// KAT-BOR: pragmatikos vorras, MIA timi gia to velos tis katopsis kai ton kyvo tou 3D. Moires apo to +y tis katopsis, dexiostrofa.
+// Ti dinei o fortwtis (ELEGXOI3D.vorras) apo to geo tis meletis (idia pigi me to meleti.html)· xwris timi: kanena velos, pote «0».
+const VORRAS = {deg: null, cb: []};
+if (typeof window.ELEGXOI3D.vorras === 'function') window.ELEGXOI3D.vorras(E.meletes).then(deg => {
+  if (!Number.isFinite(deg)) return;
+  VORRAS.deg = deg;
+  const r = deg * Math.PI / 180;
+  $('#northr').setAttribute('transform', `rotate(${deg})`);
+  $('#northl').setAttribute('transform', `translate(${Math.sin(r) * 20} ${-Math.cos(r) * 20})`);
+  $('#north').hidden = false;
+  VORRAS.cb.forEach(f => f(deg));
+}).catch(e => console.warn('Ο βορράς δεν φορτώθηκε:', e));
 const V3 = (() => {
   const X3 = window.ELEGXOI3D, M3 = E.montelo3d || {}, web = /^https?:$/.test(location.protocol);
   const BASE = !web && M3.topiko ? M3.topiko : '';
@@ -738,10 +753,11 @@ const V3 = (() => {
     const fid = () => ORDER.includes(String(st.f)) ? String(st.f) : ORDER[0];
     const probe = document.createElement('i'); probe.hidden = true; document.body.append(probe);
     const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };   // lynei kai to light-dark()
-    const v3 = M.dimiourgia(cv, {euretirio: IDX, fortosi: id => X3.pigi(id), orofos: fid(),
+    const v3 = M.dimiourgia(cv, {euretirio: IDX, fortosi: id => X3.pigi(id), orofos: fid(), vorras_deg: VORRAS.deg ?? 0,
       xromata: () => ({fonto: css('--paper'), poche: css('--wall'), epilogi: css('--pink'), tzami: css('--glass'), melani: css('--ink'), xarti: css('--paper'), fantasma: css('--mute')}),
       emfanisi: new URLSearchParams(location.search).get('emfanisi') || UI.emf3d});
     box.classList.add('neo');
+    VORRAS.cb.push(deg => v3.kyvos.vorras(deg));   // i meleti irthe meta to 3D
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema()); } catch (e) {}
     const pressAll = (g, fn) => $(g).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(!!fn(x))));
     v3.on('katastasi', msg);

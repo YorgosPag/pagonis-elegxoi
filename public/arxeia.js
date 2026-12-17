@@ -23,3 +23,11 @@ export function kleidiMeletis(kodikos) {
   if (!KODIKOS_AKINITOU.test(kodikos || '')) throw new Error(`μη έγκυρος κωδικός ακινήτου: ${kodikos}`);
   return kodikos.replaceAll('.', '_');
 }
+
+/**
+ * Βορράς της μελέτης (τοπογραφικό) → γωνία βορρά του viewer, σε μοίρες. ΜΙΑ μετατροπή για βέλος κάτοψης και κύβο.
+ * geo.vorras_deg = το αζιμούθιο του «πάνω» (+y) του σχεδίου· εδώ ο βορράς από το +y, δεξιόστροφα ⇒ αντίθετο πρόσημο
+ * (όπως το NROT του meleti.html). Χωρίς αριθμό → null: κανένας βορράς, ποτέ «0».
+ * Εδώ και όχι στο v3/: η σελίδα τη χρειάζεται πριν (και χωρίς) να φορτωθεί το 3D.
+ */
+export const gwniaVorra = geo => (Number.isFinite(geo?.vorras_deg) ? 0 - geo.vorras_deg : null);

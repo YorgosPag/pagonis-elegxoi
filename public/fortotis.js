@@ -4,7 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
-import { ERGO_ID, antistoixia, diavase } from './arxeia.js';
+import { ERGO_ID, antistoixia, diavase, gwniaVorra, kleidiMeletis } from './arxeia.js';
 
 const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
@@ -57,6 +57,22 @@ function orise3d(db) {
   };
 }
 
+/** Πραγματικός βορράς του έργου: το ίδιο geo με τη μελέτη (meleti.html, τοπογραφικό ΕΓΣΑ 87). Η πρώτη μελέτη που τον έχει· αλλιώς null. */
+function oriseVorra(db) {
+  window.ELEGXOI3D.vorras = async meletes => {
+    for (const { kwd } of meletes || []) {
+      try {
+        const s = await get(ref(db, `meletes/${ergo}/${kleidiMeletis(kwd)}/json`));
+        const deg = s.exists() ? gwniaVorra(JSON.parse(s.val()).geo) : null;
+        if (deg !== null) return deg;
+      } catch (e) {
+        console.warn(`Ο βορράς δεν διαβάστηκε από τη μελέτη ${kwd}:`, e?.message || e);
+      }
+    }
+    return null;
+  };
+}
+
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
 async function fortose3d(db) {
   let s;
@@ -87,6 +103,7 @@ async function fortose(db, xristis) {
   }
   try {
     orise3d(db);
+    oriseVorra(db);
     xekina(apotelesma.val());
   } catch (e) {
     console.error(e);

@@ -15,6 +15,7 @@ import { oratotita } from './oratotita.js';
 import { tomes } from './tomes.js';
 import { opseis } from './opseis.js';
 import { kyvos } from './kyvos.js';
+import { axones } from './axones.js';
 import { apodosi } from './apodosi.js';
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
@@ -126,7 +127,7 @@ export function dimiourgia(canvas, r = {}) {
     renderer.setClearColor(new THREE.Color(x.fonto), 1);   // όχι scene.background: θα έσβηνε το γέμισμα τομής
     xromaEpilogis.value.set(x.epilogi);
     for (const rec of ctx.FL.values()) vapse(rec);
-    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema();
+    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x);
     ctx.zitaSxediasi();
   }
   function vapse(rec) {
@@ -274,6 +275,7 @@ export function dimiourgia(canvas, r = {}) {
   };
   ctx.opseis = opseis(ctx);
   ctx.kyvos = kyvos(ctx);
+  ctx.axones = axones(ctx);
   ctx.apodosi = apodosi(ctx);
   thema();
 
@@ -312,7 +314,7 @@ export function dimiourgia(canvas, r = {}) {
       if (katastrafike) return; katastrafike = true;
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.gemisma.katastrofi();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.gemisma.katastrofi();
       for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ

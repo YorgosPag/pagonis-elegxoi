@@ -13,12 +13,12 @@ const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 const yp = ms => new Promise(r => setTimeout(r, ms));
 
-/** Σχεδιάζει ένα καρέ και μετρά τα χρώματα: {χρώμα: πλήθος}, κβαντισμένα ανά 8. */
+/** Σχεδιάζει ένα καρέ και μετρά τα χρώματα: {χρώμα: πλήθος}, κβαντισμένα ανά 8, χωρίς τη γωνία του συμβόλου αξόνων (κάτω αριστερά, 100 px). */
 const VOITHOI = `
   window.__xromata = () => new Promise(ok => { __v3.sxediase(); requestAnimationFrame(() => requestAnimationFrame(() => {
     const { scene, camera, renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4);
     __v3.sxediase(); requestAnimationFrame(() => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); window.__b = { b, w, h };
-      const m = {}; for (let i = 0; i < b.length; i += 4) { const k = [b[i] >> 3, b[i + 1] >> 3, b[i + 2] >> 3].join(); m[k] = (m[k] || 0) + 1; } ok(m); }); })); });
+      const m = {}, g = 100 * renderer.getPixelRatio(); for (let i = 0; i < b.length; i += 4) { if ((i / 4) % w < g && i / 4 / w < g) continue; const k = [b[i] >> 3, b[i + 1] >> 3, b[i + 2] >> 3].join(); m[k] = (m[k] || 0) + 1; } ok(m); }); })); });
   window.__token = n => { const i = document.createElement('i'); i.style.color = 'var(' + n + ')'; document.body.append(i); const c = getComputedStyle(i).color.match(/\\d+/g).slice(0, 3).map(x => x >> 3).join(); i.remove(); return c; };
   /** Χρώμα στο σημείο του κόσμου (3D). */
   window.__sto = async (...p) => { await __xromata(); const { camera } = __v3.eswteriko; camera.updateMatrixWorld();
