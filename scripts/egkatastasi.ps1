@@ -1,6 +1,6 @@
 ﻿# Εγκατάσταση (μία φορά, με διπλό κλικ στο EGKATASTASI_ANEVASMATOS.cmd, χωρίς δικαιώματα διαχειριστή):
 #   1. κουμπί «Ανέβασμα ελέγχων» στην επιφάνεια εργασίας (scripts\anevasma_tora.cmd)
-#   2. αυτόματο ανέβασμα κάθε 10 λεπτά στον Task Scheduler («Pagonis\Anevasma elegxon»), μόνο όσο είσαι συνδεδεμένος
+#   2. αυτόματο ανέβασμα: έλεγχος κάθε 1 λεπτό στον Task Scheduler («Pagonis\Anevasma elegxon»), μόνο όσο είσαι συνδεδεμένος
 #      στα Windows, χωρίς παράθυρο (scripts\krymmeno.vbs). Ανεβάζει μόνο ό,τι άλλαξε.
 #   3. ένας πρώτος γύρος τώρα, για να φανεί ότι όλα δουλεύουν.
 # Αφαίρεση: schtasks /Delete /TN "Pagonis\Anevasma elegxon" /F   και σβήσιμο του εικονιδίου.
@@ -24,11 +24,11 @@ $s.IconLocation = "$env:SystemRoot\System32\shell32.dll,13"
 $s.Save()
 Write-Host "✓ Κουμπί: $lnk"
 
-# 2. Αυτόματο ανέβασμα κάθε 10 λεπτά (μόνο όταν είσαι συνδεδεμένος, με τον δικό σου λογαριασμό)
+# 2. Αυτόματο ανέβασμα: έλεγχος κάθε 1 λεπτό (μόνο όταν είσαι συνδεδεμένος, με τον δικό σου λογαριασμό)
 $vbs = Join-Path $riza 'scripts\krymmeno.vbs'
-& schtasks.exe /Create /TN 'Pagonis\Anevasma elegxon' /SC MINUTE /MO 10 /TR "wscript.exe $vbs" /F | Out-Null
+& schtasks.exe /Create /TN 'Pagonis\Anevasma elegxon' /SC MINUTE /MO 1 /TR "wscript.exe $vbs" /F | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Η δημιουργία της προγραμματισμένης εργασίας απέτυχε.' }
-Write-Host '✓ Αυτόματο ανέβασμα: κάθε 10 λεπτά (Task Scheduler: Pagonis\Anevasma elegxon)'
+Write-Host '✓ Αυτόματο ανέβασμα: έλεγχος κάθε 1 λεπτό (Task Scheduler: Pagonis\Anevasma elegxon)'
 
 # 3. Πρώτος γύρος τώρα
 Write-Host ''

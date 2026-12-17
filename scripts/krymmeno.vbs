@@ -1,4 +1,4 @@
-' Runs the automatic upload (sygxronismos.mjs) without a window. Started by Task Scheduler every 10 minutes.
+' Runs the automatic upload (sygxronismos.mjs) without a window. Started by Task Scheduler every minute.
 Set fso = CreateObject("Scripting.FileSystemObject")
 riza = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
 Set sh = CreateObject("WScript.Shell")
