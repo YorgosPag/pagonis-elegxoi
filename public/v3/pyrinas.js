@@ -6,6 +6,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
 import { orofoiOratoi, kleidi } from './logiki.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
+import { kameres, valeAnalogia } from './kamera.js';
+import { emfanisi } from './emfanisi.js';
+import { gemisma } from './gemisma.js';
 import { ploigisi } from './ploigisi.js';
 import { epilogi } from './epilogi.js';
 import { oratotita } from './oratotita.js';
@@ -13,10 +16,10 @@ import { tomes } from './tomes.js';
 import { kyvos } from './kyvos.js';
 import { apodosi } from './apodosi.js';
 
-const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc' };
+const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
 const KATASTRAFIKE = 'ο viewer καταστράφηκε πριν φορτωθεί ο όροφος';
-const apothesi = riza => riza.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
 
 /** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array ή {sha, b64} (σχήμα της βάσης /montela). */
 async function seBytes(d) {
@@ -42,7 +45,8 @@ async function sha256hex(u) {
  * @param {object} r ρυθμίσεις:
  *   euretirio   {orofoi:[{id, onoma, stathmes:{tomi}, bbox:[x0,y0,z0,x1,y1,z1], sha256}], layers:{όνομα: '#rgb'}}
  *   fortosi     async id => ArrayBuffer | Uint8Array | {sha, b64}   (από πού έρχεται ο όροφος: βάση, αρχείο, URL)
- *   xromata     () => {fonto, poche, epilogi, tzami}  ή αντικείμενο (χρώματα CSS)
+ *   xromata     () => {fonto, poche, epilogi, tzami, melani (ακμές), xarti (= fonto), fantasma (X-ray)}  ή αντικείμενο (χρώματα CSS)
+ *   emfanisi    'skiasi' | 'grammes' | 'xray' | 'syrma' (emfanisi.js)
  *   orofos, leitourgia ('one' | 'upto' | 'all'), xromatismos ('layer' | 'yliko')
  *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
  */
@@ -58,19 +62,19 @@ export function dimiourgia(canvas, r = {}) {
   const flo = id => idx.orofoi.find(o => String(o.id) === String(id));
   const xromata = () => ({ ...XROMATA, ...(typeof r.xromata === 'function' ? r.xromata() : r.xromata || {}) });
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });   // πετά αν δεν υπάρχει WebGL2
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true });   // πετά αν δεν υπάρχει WebGL2
   const PR_MAX = r.pixelRatioMax ?? 1.5;
   const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, PR_MAX);
   renderer.setPixelRatio(pixelRatio());
   renderer.localClippingEnabled = false;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.1, 2000);
+  const scene = new THREE.Scene(), kam = kameres();   // προεπιλογή: ορθογραφική
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-40, 80, 60); scene.add(sun);
   const sun2 = new THREE.DirectionalLight(0xffffff, 0.5); sun2.position.set(50, 30, -40); scene.add(sun2);
 
   const xromaEpilogis = { value: new THREE.Color() };
   const ctx = {
-    THREE, canvas, renderer, scene, camera, ev, r, idx, SEIRA, flo, signal: ak.signal,
+    THREE, canvas, renderer, scene, kameres: kam, camera: kam.orthografiki /* η ενεργή: την αλλάζει το ploigisi.js */, ev, r, idx, SEIRA, flo, signal: ak.signal,
     FL: new Map(),                 // id → {id, group, meshes, feats, kat, ready}
     orofos: SEIRA.includes(String(r.orofos)) ? String(r.orofos) : SEIRA[0],
     leitourgia: ['one', 'upto', 'all'].includes(r.leitourgia) ? r.leitourgia : 'upto',
@@ -90,8 +94,12 @@ export function dimiourgia(canvas, r = {}) {
     let ksana = false;
     for (const f of ctx.proSxediasi) if (f(t)) ksana = true;
     const t0 = performance.now();
-    renderer.render(scene, camera);
-    ctx.info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };   // πριν από κύβο / επικάλυψη
+    ctx.emfanisi.prinTiSxediasi();
+    const tomi = ctx.gemisma.sxediase(renderer);
+    renderer.autoClear = !tomi;   // με τομή, η οθόνη καθαρίστηκε ήδη και έχει το γέμισμα
+    renderer.render(scene, ctx.camera);
+    renderer.autoClear = true;
+    ctx.info = { calls: tomi + renderer.info.render.calls, triangles: renderer.info.render.triangles };   // πριν από κύβο / επικάλυψη
     for (const f of ctx.metaSxediasi) f(renderer);
     ctx.apodosi?.katagrafi(t, performance.now() - t0);
     if (ksana) ctx.zitaSxediasi();
@@ -104,7 +112,7 @@ export function dimiourgia(canvas, r = {}) {
     if (w < 2 || h < 2) return;
     renderer.setPixelRatio(ctx.elafry ? 1 : pixelRatio());
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    valeAnalogia(kam, w / h);
     ctx.zitaSxediasi();
   }
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(megethos) : null;
@@ -114,9 +122,10 @@ export function dimiourgia(canvas, r = {}) {
   // --- χρώματα
   function thema() {
     const x = xromata();
-    scene.background = new THREE.Color(x.fonto);
+    renderer.setClearColor(new THREE.Color(x.fonto), 1);   // όχι scene.background: θα έσβηνε το γέμισμα τομής
     xromaEpilogis.value.set(x.epilogi);
-    for (const rec of ctx.FL.values()) { rec.poche.color.set(x.poche); vapse(rec); }
+    for (const rec of ctx.FL.values()) vapse(rec);
+    ctx.gemisma.thema(x); ctx.emfanisi.thema(x);
     ctx.zitaSxediasi();
   }
   function vapse(rec) {
@@ -138,7 +147,7 @@ export function dimiourgia(canvas, r = {}) {
     if (ctx.FL.has(id)) return ctx.FL.get(id).ready;
     const fo = flo(id);
     if (!fo) return Promise.reject(new Error(`άγνωστος όροφος ${id}`));
-    const rec = { id, group: new THREE.Group(), meshes: [], feats: [], kat: null, poche: null };
+    const rec = { id, group: new THREE.Group(), meshes: [], feats: [], kat: null };
     rec.group.name = `orofos-${id}`;
     ctx.FL.set(id, rec);
     rec.ready = (async () => {
@@ -150,27 +159,20 @@ export function dimiourgia(canvas, r = {}) {
       if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }   // unmount όσο γινόταν η ανάλυση: τίποτα στη σκηνή
       rec.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
       rec.kat = new KatastasiStoixeion(rec.feats.length);
-      // γέμισμα τομής (poche, ISO 128-50): οι πίσω όψεις των κλειστών στερεών, λίγο πίσω (polygonOffset)
-      rec.poche = meKatastasi(new THREE.MeshBasicMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4, color: xromata().poche }), rec.kat, xromaEpilogis);
       g.scene.updateMatrixWorld(true);
       const lista = [];
       g.scene.traverse(o => { if (o.isMesh) lista.push(o); });
       for (const o of lista) {
         const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami }), rec.kat, xromaEpilogis);
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });   // λίγο πίσω από τις ακμές
         m.userData = e;
         o.material.dispose();
         o.material = m;
         o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry) };
         rec.meshes.push(o);
-        if (e.kleisto) {
-          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();   // κουτί στον κόσμο: poche μόνο αν το κόβει επίπεδο
-          o.userData.kouti = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
-          const p = new THREE.Mesh(o.geometry, rec.poche);
-          p.raycast = () => {}; p.visible = false; o.add(p); o.userData.didymo = p;
-        }
       }
+      ctx.gemisma.vale(rec);
       rec.group.add(g.scene);
       scene.add(rec.group);
       vapse(rec);
@@ -196,22 +198,35 @@ export function dimiourgia(canvas, r = {}) {
   const raycaster = new THREE.Raycaster();
   // xorisTomes: για την κάτοψη (σημ. 30β) — η ακτίνα ξεκινά πάνω από τον όροφο και ΔΕΝ φιλτράρεται από τα επίπεδα τομής
   ctx.aktina = (ndc, apo = null, kateythynsi = null, { xorisTomes = false } = {}) => {
-    if (apo) raycaster.set(apo, kateythynsi); else raycaster.setFromCamera(ndc, camera);
+    if (apo) raycaster.set(apo, kateythynsi); else raycaster.setFromCamera(ndc, ctx.camera);
     const objs = [];
     for (const id of ctx.oratoi()) {
       const rec = ctx.FL.get(id);
       if (rec?.kat && rec.group.visible) for (const o of rec.meshes) if (o.visible) objs.push(o);
     }
-    const plana = xorisTomes ? [] : renderer.clippingPlanes || [];
-    const ap = [];
-    for (const h of raycaster.intersectObjects(objs, false)) {
+    const plana = xorisTomes ? [] : renderer.clippingPlanes || [], { origin, direction } = raycaster.ray;
+    // Γέμισμα τομής: αν η ακτίνα μπαίνει στο ορατό μέρος ήδη ΜΕΣΑ σε στερεό, το πρώτο που συναντά από αυτό είναι πίσω όψη·
+    // χτύπησε δηλαδή την τομή του, στο σημείο όπου η ακτίνα περνά το επίπεδο. Οι άλλες πίσω όψεις δεν μετρούν.
+    const eisodos = Math.max(0, ...plana.filter(p => p.normal.dot(direction) > 1e-9).map(p => -p.distanceToPoint(origin) / p.normal.dot(direction)));
+    const kleista = plana.length ? objs.filter(o => o.material.side === THREE.FrontSide) : [];
+    kleista.forEach(o => { o.material.side = THREE.DoubleSide; });
+    const ola = raycaster.intersectObjects(objs, false);
+    kleista.forEach(o => { o.material.side = THREE.FrontSide; });
+    const ap = [], dei = new Set(), kath = new THREE.Vector3(), stinTomi = [];
+    for (const h of ola) {
       if (!plana.every(p => p.distanceToPoint(h.point) >= -1e-4)) continue;
       const rec = ctx.FL.get(h.object.userData.orofos), fa = h.object.geometry.getAttribute('_feature_id_0');
       const id = fa ? Math.round(fa.getX(h.face.a)) : 0;
       if (rec.kat.get(id, KANALI.kryfo)) continue;
-      ap.push({ orofos: rec.id, id, k: kleidi(rec.id, id), simeio: h.point.clone(), apostasi: h.distance, tzami: h.object.userData.tzami });
+      const k = kleidi(rec.id, id), x = { orofos: rec.id, id, k, simeio: h.point.clone(), apostasi: h.distance, tzami: h.object.userData.tzami };
+      const proto = !dei.has(k); dei.add(k);
+      if (plana.length && kath.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(direction) > 0) {
+        if (proto && rec.gemisma.kommena.has(id)) { stinTomi.push({ ...x, simeio: direction.clone().multiplyScalar(eisodos).add(origin), apostasi: eisodos }); continue; }
+        if (kleista.includes(h.object)) continue;
+      }
+      ap.push(x);
     }
-    return ap;
+    return [...stinTomi, ...ap];
   };
   ctx.ndc = (clientX, clientY) => {
     const b = canvas.getBoundingClientRect();
@@ -245,6 +260,8 @@ export function dimiourgia(canvas, r = {}) {
 
   // --- τα εργαλεία (ένα module το καθένα)
   ctx.oratotita = oratotita(ctx);
+  ctx.gemisma = gemisma(ctx);
+  ctx.emfanisi = emfanisi(ctx);
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
   ctx.tomes = tomes(ctx);
@@ -271,6 +288,8 @@ export function dimiourgia(canvas, r = {}) {
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
     epipedo: (ly, orato) => ctx.oratotita.vale({ ly }, orato),
     epipedaPouXrisimopoiountai: () => [...new Set((idx.materials || []).map(m => m.layer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el')),
+    /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
+    emfanisi: ctx.emfanisi.api,
     thema,
     megethos,
     sxediase: () => ctx.zitaSxediasi(),
@@ -281,14 +300,14 @@ export function dimiourgia(canvas, r = {}) {
     kyvos: ctx.kyvos.api,
     apodosi: ctx.apodosi.api,
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
-    get eswteriko() { return { scene, camera, renderer, FL: ctx.FL }; },
+    get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL }; },
     /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */
     katastrofi() {
       if (katastrafike) return; katastrafike = true;
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi();
-      for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); rec.poche?.dispose(); }
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.gemisma.katastrofi();
+      for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ
       ev.katharise();

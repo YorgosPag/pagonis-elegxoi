@@ -9,6 +9,7 @@ export function oratotita(ctx) {
   // κανόνες για όροφο που θα φορτώσει ΜΕΤΑ (οι φορτωμένοι έχουν ήδη την κατάστασή τους)
   const kleista = new Set();   // επίπεδα που έκλεισαν σε όλους τους ορόφους
   let neoiKryfoi = false;      // απομόνωση: ό,τι έρθει, έρχεται κρυφό
+  let apomonosi = false;       // από το «Μόνο αυτό» ως το «Δείξε όλα»: στο X-ray τα κρυφά φαίνονται γκρίζα (emfanisi.js)
   let mono = null;             // «Μόνο αυτό»: {orofos, id}
 
   /** Τα στοιχεία ενός κόμβου: {orofos, id} στοιχείο · {orofos, ly} επίπεδο ορόφου · {orofos} · {ly} σε όλους · {} όλα. */
@@ -23,9 +24,13 @@ export function oratotita(ctx) {
   /** Πλέγμα χωρίς κανένα ορατό στοιχείο δεν στέλνεται καθόλου στην κάρτα γραφικών (ούτε το γέμισμα τομής του). */
   function efarmogi() {
     for (const r of ctx.FL.values()) for (const o of r.meshes) o.visible = !o.userData.keno && !(ctx.elafry && o.userData.elafry);
+    ctx.emfanisi?.efarmogi();
   }
   function metraKena(r) {
-    for (const o of r.meshes) { const ids = o.userData.ids; o.userData.keno = ids.length > 0 && ids.every(i => r.kat.get(i, KANALI.kryfo)); }
+    for (const o of r.meshes) {
+      const ids = o.userData.ids, n = ids.filter(i => r.kat.get(i, KANALI.kryfo)).length;
+      o.userData.keno = ids.length > 0 && n === ids.length; o.userData.exeiKryfa = n > 0;
+    }
   }
 
   const kryfa = () => [...ctx.FL.values()].reduce((s, r) => s + (r.kat ? r.kat.plithosMe(KANALI.kryfo) : 0), 0);
@@ -42,7 +47,7 @@ export function oratotita(ctx) {
   /** Δείχνει ή κρύβει έναν κόμβο με όλα τα παιδιά του. */
   function vale(k, orato) {
     if (k.orofos == null && k.id == null) {   // ισχύει και για όσους ορόφους δεν έχουν φορτωθεί ακόμη
-      if (k.ly == null) { neoiKryfoi = !orato; kleista.clear(); }
+      if (k.ly == null) { neoiKryfoi = !orato; apomonosi = false; kleista.clear(); }
       else if (orato) kleista.delete(k.ly);
       else kleista.add(k.ly);
     }
@@ -52,7 +57,7 @@ export function oratotita(ctx) {
   }
 
   function monoAuto(k) {
-    neoiKryfoi = true; kleista.clear();
+    neoiKryfoi = apomonosi = true; kleista.clear();
     grapse({}, false); grapse(k, true);
     mono = { ...k };
     allaxe();
@@ -84,5 +89,5 @@ export function oratotita(ctx) {
     efarmogi();
   });
 
-  return { efarmogi, vale, monoAuto, kryfa, api: { vale, komvos, katastasi } };
+  return { efarmogi, vale, monoAuto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, komvos, katastasi } };
 }

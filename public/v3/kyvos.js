@@ -1,5 +1,6 @@
 // Κύβος προσανατολισμού (σημ. 17): μικρή δεύτερη σκηνή στην πάνω δεξιά γωνία του ΙΔΙΟΥ canvas (χωρίς στοιχείο σελίδας).
-// Κλικ σε έδρα, ακμή ή γωνία → ομαλή μετάβαση σε εκείνη την όψη (26 όψεις). Βορράς από ρύθμιση vorras_deg
+// Κλικ σε έδρα, ακμή ή γωνία → ομαλή μετάβαση σε εκείνη την όψη (26 όψεις), πάντα ορθογραφική: έδρες = όψεις
+// (ISO 5456-2), γωνίες = ισομετρικά (ISO 5456-3). Βορράς από ρύθμιση vorras_deg
 // (γωνία του βορρά από τον άξονα +y της κάτοψης, δεξιόστροφα· 0 = ο βορράς είναι το +y της κάτοψης).
 import * as THREE from 'three';
 import { kateythynsiKyvou } from './logiki.js';
@@ -9,7 +10,7 @@ const MEGETHOS = 96, PERITHORIO = 10;   // px (CSS)
 const ETIKETES = ['ΑΝΑΤΟΛΗ', 'ΔΥΣΗ', 'ΠΑΝΩ', 'ΚΑΤΩ', 'ΝΟΤΟΣ', 'ΒΟΡΡΑΣ'];
 
 export function kyvos(ctx) {
-  const { canvas, camera, signal } = ctx;
+  const { canvas, signal } = ctx;
   const egg = canvas.ownerDocument;          // ο ΙΔΙΟΣ ο canvas που δόθηκε: όχι το καθολικό document της σελίδας
   const skini = new THREE.Scene();
   const kam = new THREE.OrthographicCamera(-0.95, 0.95, 0.95, -0.95, 0.1, 10);
@@ -48,8 +49,8 @@ export function kyvos(ctx) {
     if (!energos) return;
     const o = orthogonio();
     if (o.W < MEGETHOS * 2 || o.H < MEGETHOS * 1.5) return;
-    kam.position.set(0, 0, 3).applyQuaternion(camera.quaternion);
-    kam.quaternion.copy(camera.quaternion);
+    kam.position.set(0, 0, 3).applyQuaternion(ctx.camera.quaternion);
+    kam.quaternion.copy(ctx.camera.quaternion);
     const plana = rr.clippingPlanes, ac = rr.autoClear;
     rr.clippingPlanes = []; rr.autoClear = false;
     rr.setScissorTest(true);

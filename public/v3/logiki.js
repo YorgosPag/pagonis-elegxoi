@@ -85,6 +85,25 @@ export function pocheOrato(kouti, plana) {
   return !plana.some(p => !p.intersectsBox(kouti) && p.distanceToPoint(kentro) < 0);
 }
 
+/**
+ * Στοιχεία που ΔΕΝ είναι κλειστά στερεά, ό,τι κι αν δηλώνει το υλικό τους: το διανυσματικό εμβαδό (άθροισμα των καθέτων) ενός
+ * κλειστού κελύφους είναι 0. Σε πλάκες εξωστών λείπει από το GLB η κάτω όψη· αντίθετα, πολλοί τοίχοι δηλώνονται ανοιχτοί και κλείνουν.
+ * anoxi = υπόλοιπο που συγχωρείται, ως ποσοστό της επιφάνειας (μικρές τρύπες της απλοποίησης).
+ * thesi: x, y, z ανά σημείο · deiktes: 3 ανά τρίγωνο · fid: στοιχείο ανά σημείο.
+ */
+export function anoixtaStoixeia(thesi, deiktes, fid, anoxi) {
+  const ana = new Map();
+  for (let t = 0; t + 2 < deiktes.length; t += 3) {
+    const [a, b, c] = [deiktes[t] * 3, deiktes[t + 1] * 3, deiktes[t + 2] * 3];
+    const u = [0, 1, 2].map(i => thesi[b + i] - thesi[a + i]), w = [0, 1, 2].map(i => thesi[c + i] - thesi[a + i]);
+    const k = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], f = fid[deiktes[t]];
+    const s = ana.get(f) || [0, 0, 0, 0]; ana.set(f, s);
+    for (let i = 0; i < 3; i++) s[i] += k[i];
+    s[3] += Math.hypot(...k);
+  }
+  return [...ana].filter(([, s]) => Math.hypot(s[0], s[1], s[2]) > anoxi * s[3]).map(([f]) => f);
+}
+
 /** Ποσοστημόριο (0–1) ταξινομημένου πίνακα. */
 function pososto(taxin, p) {
   if (!taxin.length) return 0;

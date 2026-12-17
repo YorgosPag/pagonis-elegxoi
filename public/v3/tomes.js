@@ -1,7 +1,8 @@
 // Τομές (σημ. 14): οριζόντια στο ύψος τομής του ορόφου (+1,00, όπως η κάτοψη), κατακόρυφη Χ ή Υ με θέση,
-// και ΚΟΥΤΙ ΤΟΜΗΣ = 6 επίπεδα με λαβές (BCF: ClippingPlanes). Γέμισμα τομής (poche) μόνο όπου κόβει ενεργό επίπεδο.
+// και ΚΟΥΤΙ ΤΟΜΗΣ = 6 επίπεδα με λαβές (BCF: ClippingPlanes). Γέμισμα τομής (poche, gemisma.js) μόνο όπου κόβει ενεργό επίπεδο.
 import * as THREE from 'three';
-import { epipedaKoutiou, pocheOrato } from './logiki.js';
+import { misoYpsos } from './kamera.js';
+import { epipedaKoutiou } from './logiki.js';
 
 const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -32,10 +33,7 @@ export function tomes(ctx) {
     rr.render(epikalypsi, ctx.camera);
     rr.clippingPlanes = plana; rr.autoClear = ac;
   });
-  function megethosLavis(p) {
-    const d = ctx.camera.position.distanceTo(p);
-    return Math.max(1e-3, d * Math.tan(THREE.MathUtils.degToRad(ctx.camera.fov / 2)) * 0.022);
-  }
+  const megethosLavis = p => Math.max(1e-3, misoYpsos(ctx.camera, p) * 0.022);
 
   function enimeroseKouti() {
     const { min, max } = s.kouti;
@@ -61,12 +59,11 @@ export function tomes(ctx) {
     epikalypsi.visible = !!s.kouti;
     renderer.clippingPlanes = energa;
     const tomi = energa.length > 0;
+    for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
     for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
       if (!o.userData.kleisto) continue;   // τζάμια και ανοιχτά κελύφη: πάντα και οι δύο όψεις
       const side = tomi ? THREE.FrontSide : THREE.DoubleSide;
       if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
-      // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο (όχι σε όλα τα κλειστά στερεά όλων των ορόφων)
-      if (o.userData.didymo) o.userData.didymo.visible = tomi && pocheOrato(o.userData.kouti, energa);
     }
     ctx.zitaSxediasi();
     ctx.ev.emit('tomi', katastasi());

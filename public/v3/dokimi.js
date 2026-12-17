@@ -25,14 +25,14 @@ async function apoArxeia(files) {
 
 function xromata() {
   const skoteino = matchMedia('(prefers-color-scheme: dark)').matches;
-  return skoteino ? { fonto: '#0c1f33', poche: '#8a7f73', epilogi: '#ff5c8a', tzami: '#6fa3c4' } : { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc' };
+  return skoteino ? { fonto: '#0c1f33', poche: '#8a7f73', epilogi: '#ff5c8a', tzami: '#6fa3c4', melani: '#e8f1f8', fantasma: '#9fb3c4' } : { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#0d1b2a', fantasma: '#4d6275' };
 }
 
 function xekina({ euretirio, fortosi }) {
   $('#pigi').hidden = true; $('nav.bar').hidden = false; $('main').hidden = false;
   const params = new URLSearchParams(location.search);
   const arxikos = params.get('orofos') || String(euretirio.orofoi.find(o => o.stathmes?.tomi !== undefined)?.id ?? euretirio.orofoi[0].id);
-  const v3 = dimiourgia($('#v3'), { euretirio, fortosi, xromata, orofos: arxikos, vorras_deg: Number(params.get('vorras') || 0) });
+  const v3 = dimiourgia($('#v3'), { euretirio, fortosi, xromata, orofos: arxikos, vorras_deg: Number(params.get('vorras') || 0), emfanisi: params.get('emfanisi') });
   window.v3dokimi = v3;   // για έλεγχο από την κονσόλα / τον αυτόματο έλεγχο
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema());
 
@@ -88,6 +88,11 @@ function xekina({ euretirio, fortosi }) {
   // όψη, χρώματα
   $('#opsi').onclick = e => { const b = e.target.closest('button[data-o]'); if (!b) return; ({ pano: v3.kamera.pano, iso: v3.kamera.iso, fit: v3.kamera.estiasi })[b.dataset.o](); };
   $('#xr').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; v3.xromatismos(b.dataset.k); pata($('#xr'), x => x === b); };
+  const emf = t => pata($('#emf'), b => b.dataset.e === t);
+  $('#emf').onclick = e => { const b = e.target.closest('button'); if (b) v3.emfanisi(b.dataset.e); };
+  v3.on('emfanisi', emf); emf(v3.emfanisi());
+  $('#kam').onclick = e => { const b = e.target.closest('button'); if (b) v3.kamera.provoli(b.dataset.v); };
+  v3.on('provoli', p => pata($('#kam'), b => b.dataset.v === p));
 
   // μηνύματα, μετρητής καρέ
   v3.on('katastasi', m => { $('#minima').hidden = !m; $('#minima').textContent = m || ''; });
