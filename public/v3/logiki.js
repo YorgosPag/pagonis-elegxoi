@@ -171,3 +171,156 @@ export function oratotitaBcf(stoixeia, olaGnosta = true) {
     pano_apo_orio: exceptions.length > ORIO_BCF,
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// ΤΟΜ-01: τιμές τομής σε μέτρα, γραμμή τομής στην κάτοψη (ISO 128-3) και ΟΨΗ που μεταφέρεται (BCF 3.0 viewpoint).
+
+const ekat = v => { const r = Math.round(v * 100) / 100; return r === 0 ? 0 : r; };   // εκατοστά, χωρίς −0
+const dyo = v => Math.abs(ekat(v)).toFixed(2).replace('.', ',');
+
+/** Στάθμη όπως στα σχέδια: «+1,20», «−0,35», «±0,00». */
+export const morfiStathmis = v => (ekat(v) === 0 ? '±' : ekat(v) > 0 ? '+' : '−') + dyo(v);
+
+/** Συντεταγμένη: «3,25», «−2,10». */
+export const morfiMetron = v => (ekat(v) < 0 ? '−' : '') + dyo(v);
+
+/** Ό,τι πληκτρολόγησε ο χρήστης → μέτρα· null αν δεν είναι αριθμός. Δέχεται «1,2», «+1.20», «−0,35 μ.», «±0,00». */
+export function diavaseMetra(keimeno) {
+  const t = String(keimeno ?? '').trim().replace(/\s*(μ\.?|m\.?)$/i, '').replace(/[−–]/g, '-').replace(/^±/, '').replace(',', '.');
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
+}
+
+/** Βήμα με τα βέλη: ±0,01 μ. (με Shift ±0,10), πάντα πάνω σε ολόκληρο εκατοστό. */
+export const vimaMetron = (timi, vima) => ekat(ekat(timi) + vima);
+
+const ANOXI_ORIOU = 5e-4;   // μισό χιλιοστό: το «3,25» που γράφτηκε από όριο 3,2504 δεν είναι «εκτός»
+
+/** Τιμή μέσα στα όρια; Εκτός → μήνυμα για τον χρήστη, ΟΧΙ σιωπηλή αποκοπή (ΤΟΜ-01 σημ. 2). */
+export function elegxosOrion(timi, min, max, morfi = morfiMetron) {
+  if (timi == null || !Number.isFinite(timi)) return { ok: false, minima: 'Γράψε αριθμό σε μέτρα, π.χ. 1,20.' };
+  if (timi < min - ANOXI_ORIOU || timi > max + ANOXI_ORIOU) {
+    return { ok: false, minima: `Εκτός ορίων: ${morfi(timi)} μ. Η τομή μπαίνει από ${morfi(min)} έως ${morfi(max)} μ.` };
+  }
+  return { ok: true, timi: Math.min(max, Math.max(min, timi)) };
+}
+
+/**
+ * Κούμπωμα στο εκατοστό ΜΕΣΑ στα όρια: ό,τι δείχνει το πεδίο με δύο δεκαδικά είναι ακριβώς η θέση του επιπέδου. Στα άκρα
+ * στρογγυλεύει προς τα μέσα (όριο −5,137 → −5,13), ώστε να μη βγαίνει εκτός ορίων.
+ */
+export function stoEkatosto(timi, min, max) {
+  const lo = Math.ceil(min * 100 - 1e-6) / 100, hi = Math.floor(max * 100 + 1e-6) / 100;
+  if (lo > hi) return Math.min(max, Math.max(min, timi));   // διάστημα στενότερο από ένα εκατοστό
+  return Math.min(hi, Math.max(lo, ekat(timi)));
+}
+
+/** Θέση πάνω σε διάστημα ↔ κλάσμα 0..1 (το slider). */
+export const klasmaSeMetra = (t, min, max) => min + (max - min) * t;
+export const metraSeKlasma = (m, min, max) => (max > min ? (m - min) / (max - min) : 0);
+
+/** Γράμματα τομών (ISO 128-3: κεφαλαία· χωρίς Ι και Ο, που μοιάζουν με 1 και 0). Μετά το Ω: Α1, Β1… */
+export const GRAMMATA_TOMON = [...'ΑΒΓΔΕΖΗΘΚΛΜΝΞΠΡΣΤΥΦΧΨΩ'];
+export function epomenoGramma(piasmena = []) {
+  const p = new Set(piasmena);
+  for (let k = 0; ; k++) for (const g of GRAMMATA_TOMON) { const o = g + (k || ''); if (!p.has(o)) return o; }
+}
+export const onomaTomis = gramma => `${gramma}-${gramma}`;
+
+/** Ίδια κατακόρυφη τομή: ίδιος άξονας, ίδια πλευρά, θέση με ανοχή 1 mm. */
+export const idiaTomi = (a, b) => !!a && !!b && !!a.katheti && a.katheti === b.katheti && !!a.anapodi === !!b.anapodi && Math.abs(a.metra - b.metra) <= 1e-3;
+
+/** Το γράμμα της ενεργής τομής: της αποθηκευμένης με την οποία ταυτίζεται, αλλιώς το πρώτο ελεύθερο. */
+export function grammaTomis(energi, apothikevmenes = []) {
+  const idia = apothikevmenes.find(t => t.gramma && idiaTomi(energi, t));
+  return idia ? idia.gramma : epomenoGramma(apothikevmenes.map(t => t.gramma).filter(Boolean));
+}
+
+/**
+ * Γραμμή κατακόρυφης τομής στην κάτοψη, σε συντεταγμένες κάτοψης (x, y) του έργου. oria = [x0, y0, x1, y1] της κάτοψης.
+ * thea = κατεύθυνση θέασης (προς το μέρος που ΜΕΝΕΙ): τομή «x» κρατά x ≥ θέση, τομή «y» κρατά y ≤ θέση (3D: z ≥ −y)·
+ * με αναστροφή, το αντίθετο.
+ */
+export function grammiTomis(axonas, metra, anapodi, [x0, y0, x1, y1], perithorio = 0.6) {
+  const s = anapodi ? -1 : 1;
+  return axonas === 'x'
+    ? { a: [metra, y0 - perithorio], b: [metra, y1 + perithorio], thea: [s, 0] }
+    : { a: [x0 - perithorio, metra], b: [x1 + perithorio, metra], thea: [0, -s] };
+}
+
+/** Σύστημα του 3D (Y πάνω) ↔ IFC / BCF (Z πάνω): (x, y, z) → (x, −z, y). */
+const xm = v => (v === 0 ? 0 : -v);
+export const seIfc = ([x, y, z]) => ({ x, y: xm(z), z: y });
+export const apoIfc = ({ x, y, z }) => [x, z, xm(y)];
+
+/** Επίπεδα τομής του viewer ({location, direction} σε άξονες 3D) → BCF ClippingPlanes (άξονες IFC). */
+export const epipedaBcf = epipeda => epipeda.map(p => ({ location: seIfc(p.location), direction: seIfc(p.direction) }));
+
+/** Κάμερα BCF → ό,τι θέλει το ploigisi.orise. Ο στόχος δεν υπάρχει στο BCF: απέχει apostasi πάνω στην κατεύθυνση. */
+export function kameraApoBcf(bcf, apostasi) {
+  const o = bcf?.orthogonal_camera, c = o || bcf?.perspective_camera;
+  if (!c) return null;
+  const thesi = apoIfc(c.camera_view_point), d = apoIfc(c.camera_direction), l = apostasi > 0 ? apostasi : 10;
+  return { provoli: o ? 'orthografiki' : 'prooptiki', thesi, stoxos: thesi.map((v, i) => v + d[i] * l), ypsos: o ? o.view_to_world_scale : undefined };
+}
+
+export const EKDOSI_OPSIS = 1;
+const arithmos = v => typeof v === 'number' && Number.isFinite(v);
+const simeio = p => !!p && arithmos(p.x) && arithmos(p.y) && arithmos(p.z);
+const tria = a => Array.isArray(a) && a.length === 3 && a.every(arithmos);
+
+/**
+ * ΟΨΗ = αποθηκευμένη τομή / όψη με όνομα. ΜΙΑ μορφή για τις αποθηκευμένες όψεις (σημ. 17), τον σύνδεσμο (σημ. 21) και τα
+ * θέματα BCF της Φ2: bcf = viewpoint του BCF 3.0 (κάμερα + clipping_planes + components.visibility, άξονες IFC)·
+ * tomi / orofos / leitourgia / oria = ό,τι χρειάζεται ο viewer και το ΤΟΜ-02 (επίπεδο, όρια, όνομα, όροφος).
+ * Ελέγχει ό,τι έρχεται από σύνδεσμο ή από την αποθήκη: επιστρέφει καθαρό αντίγραφο ή null.
+ */
+export function egkyriOpsi(o) {
+  if (!o || o.v !== EKDOSI_OPSIS || typeof o.onoma !== 'string' || !o.onoma.trim() || o.onoma.length > 80) return null;
+  const t = o.tomi, b = o.bcf, c = b?.orthogonal_camera || b?.perspective_camera, vis = b?.components?.visibility;
+  if (!t || !c || !vis || typeof o.orofos !== 'string' || !['one', 'upto', 'all'].includes(o.leitourgia)) return null;
+  if (!simeio(c.camera_view_point) || !simeio(c.camera_direction) || !simeio(c.camera_up_vector)) return null;
+  if (b.orthogonal_camera ? !(c.view_to_world_scale > 0) : !(c.field_of_view > 0)) return null;
+  if (!(t.katheti === null || t.katheti === 'x' || t.katheti === 'y') || (t.katheti && !arithmos(t.metra))) return null;
+  if (!(t.ypsos === null || arithmos(t.ypsos))) return null;
+  if (t.kouti !== null && !(tria(t.kouti?.min) && tria(t.kouti?.max))) return null;
+  if (!Array.isArray(b.clipping_planes) || b.clipping_planes.length > 8 || !b.clipping_planes.every(p => simeio(p?.location) && simeio(p?.direction))) return null;
+  if (typeof vis.default_visibility !== 'boolean' || !Array.isArray(vis.exceptions) || vis.exceptions.length > 20000) return null;
+  if (!vis.exceptions.every(e => typeof e?.ifc_guid === 'string' && e.ifc_guid.length <= 64)) return null;
+  if (!(o.oria === null || (tria(o.oria?.min) && tria(o.oria?.max))) || !(o.apostasi_stoxou > 0)) return null;
+  const xyz = p => ({ x: p.x, y: p.y, z: p.z }), koina = { camera_view_point: xyz(c.camera_view_point), camera_direction: xyz(c.camera_direction), camera_up_vector: xyz(c.camera_up_vector), aspect_ratio: arithmos(c.aspect_ratio) ? c.aspect_ratio : 1 };
+  return {
+    v: EKDOSI_OPSIS, onoma: o.onoma.trim(), gramma: typeof o.gramma === 'string' && o.gramma.length <= 4 ? o.gramma : null,
+    orofos: o.orofos, leitourgia: o.leitourgia,
+    tomi: {
+      orizontia: !!t.orizontia, ypsos: t.ypsos, anapodiOrizontias: !!t.anapodiOrizontias, katheti: t.katheti, metra: t.katheti ? t.metra : null, anapodi: !!t.anapodi,
+      kouti: t.kouti ? { min: [...t.kouti.min], max: [...t.kouti.max] } : null,
+    },
+    oria: o.oria ? { min: [...o.oria.min], max: [...o.oria.max] } : null,
+    apostasi_stoxou: o.apostasi_stoxou,
+    bcf: {
+      ...(b.orthogonal_camera ? { orthogonal_camera: { ...koina, view_to_world_scale: c.view_to_world_scale } } : { perspective_camera: { ...koina, field_of_view: c.field_of_view } }),
+      clipping_planes: b.clipping_planes.map(p => ({ location: xyz(p.location), direction: xyz(p.direction) })),
+      components: { visibility: { default_visibility: vis.default_visibility, exceptions: vis.exceptions.map(e => ({ ifc_guid: e.ifc_guid })) } },
+    },
+  };
+}
+
+/** Όψη ↔ κείμενο για σύνδεσμο (?opsi=…): JSON σε base64url. Ό,τι δεν διαβάζεται ή δεν είναι έγκυρο → null. */
+export function opsiSeKeimeno(opsi) {
+  const u = new TextEncoder().encode(JSON.stringify(opsi));
+  let s = ''; for (const b of u) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function opsiApoKeimeno(keimeno) {
+  try {
+    const s = atob(String(keimeno).replace(/-/g, '+').replace(/_/g, '/'));
+    return egkyriOpsi(JSON.parse(new TextDecoder().decode(Uint8Array.from(s, ch => ch.charCodeAt(0)))));
+  } catch { return null; }
+}
+
+/** Προτεινόμενο όνομα: «Τομή Α-Α @ x 3,25» · «Οριζόντια τομή @ +1,20» · «Όψη». */
+export function protasiOnomatos(tomi, gramma) {
+  if (tomi.katheti) return `Τομή ${onomaTomis(gramma)} @ ${tomi.katheti} ${morfiMetron(tomi.metra)}`;
+  if (tomi.orizontia && tomi.ypsos != null) return `Οριζόντια τομή @ ${morfiStathmis(tomi.ypsos)}`;
+  return 'Όψη';
+}

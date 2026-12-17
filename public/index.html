@@ -192,7 +192,29 @@ th{font-weight:600;color:var(--mute)}
 .v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
 .v3sl[hidden]{display:none}
 .v3sl input{width:min(200px,40vw);accent-color:var(--pink)}
-#v3flip{min-height:44px;min-width:44px;border:1px solid var(--sea-line);border-radius:8px;background:transparent;color:var(--on-sea-soft)}
+#v3flip,#v3hflip{min-height:44px;min-width:44px;border:1px solid var(--sea-line);border-radius:8px;background:transparent;color:var(--on-sea-soft)}
+/* TOM-01: timi tomis se metra (pliktrologisi), apothikevmenes tomes / opseis, grammi tomis stin katopsi (ISO 128-3) */
+.v3sl input.v3num,#v3opname{min-height:44px;padding:0 8px;border:1px solid var(--sea-line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
+.v3sl input.v3num{width:5.6em;text-align:right;font-variant-numeric:tabular-nums}
+#v3opname{width:min(250px,60vw)}
+.v3num:focus-visible,#v3opname:focus-visible,#v3flip:focus-visible,#v3hflip:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.v3num[aria-invalid=true]{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
+#v3ops,#v3tmsg{flex:1 1 100%}
+#v3ops[hidden],#v3tmsg[hidden],.v3num[hidden],#v3unit[hidden]{display:none}
+#v3oplist{display:flex;flex-wrap:wrap;gap:6px}
+.v3op{display:inline-flex}
+.v3op button:first-child{border-radius:8px 0 0 8px;max-width:min(300px,56vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3op button+button{border-left:0;border-radius:0;padding:0 8px}
+.v3op button:last-child{border-radius:0 8px 8px 0}
+#v3tmsg{background:var(--card);color:var(--ink);border-left:4px solid var(--pink);border-radius:6px;padding:6px 10px;font-size:14px;overflow-wrap:anywhere}
+#gtomi{pointer-events:none}
+.tml,.tmp,.tmv{fill:none;stroke:var(--ink);vector-effect:non-scaling-stroke}
+.tml{stroke-width:1px;stroke-dasharray:16 4 2 4}
+.tmp{stroke-width:3.5px}
+.tmv{stroke-width:1.5px}
+.tmk{fill:var(--ink)}
+.tmt{font-size:.5px;font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--paper);stroke-width:.09px;stroke-linejoin:round}
+.tmg-apo{opacity:.5}
 .v3c{position:relative}
 #v3{display:block;width:100%;height:min(78vh,900px);touch-action:none}
 #v3:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -279,7 +301,7 @@ th{font-weight:600;color:var(--mute)}
 <div class="pw">
 <nav id="lyp" aria-label="Επίπεδα"><button id="lyt" aria-expanded="true" title="Επίπεδα: άνοιγμα / κλείσιμο του μενού">☰ <span>Επίπεδα</span></button><div class="ly" id="layers" role="group" aria-label="Επίπεδα"></div></nav>
 <div class="plate">
-<svg id="plan" aria-label="Κάτοψη ορόφου"><defs><pattern id="hx" width=".3" height=".3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".3" height=".3" fill="rgb(224 27 27/.10)"/><line x1="0" y1="0" x2="0" y2=".3" stroke="#e01b1b" stroke-width=".05"/></pattern></defs><g id="g"></g></svg>
+<svg id="plan" aria-label="Κάτοψη ορόφου"><defs><pattern id="hx" width=".3" height=".3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".3" height=".3" fill="rgb(224 27 27/.10)"/><line x1="0" y1="0" x2="0" y2=".3" stroke="#e01b1b" stroke-width=".05"/></pattern></defs><g id="g"></g><g id="gtomi"></g></svg>
 <div id="fname"></div>
 <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλη η κάτοψη" style="font-size:13px">Όλο</button></div>
 <div id="fnote"></div>
@@ -288,10 +310,13 @@ th{font-weight:600;color:var(--mute)}
 <div class="v3bar" role="toolbar" aria-label="Εργαλεία 3D">
 <div class="fl pk" id="v3modes" role="group" aria-label="Όροφοι στο 3D"><button data-m="one" aria-pressed="false" title="Μόνο ο όροφος">Μόνο</button><button data-m="upto" aria-pressed="true" title="Όλοι οι όροφοι ως τον επιλεγμένο">Ως εδώ</button><button data-m="all" aria-pressed="false" title="Όλο το κτίριο">Όλο</button></div>
 <div class="fl pk" id="v3cuts" role="group" aria-label="Τομή"><span>Τομή</span><button data-c="h" aria-pressed="true" title="Οριζόντια τομή στο +1,00 του ορόφου, όπως η κάτοψη">+1,00</button><button data-c="x" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα x">Κάθ. x</button><button data-c="y" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα y">Κάθ. y</button></div>
-<label class="v3sl" id="v3sl" hidden>θέση <input type="range" id="v3pos" min="0" max="1000" value="500" aria-label="Θέση κατακόρυφης τομής"><button type="button" id="v3flip" title="Αντιστροφή πλευράς" aria-label="Αντιστροφή πλευράς της τομής">⇄</button></label>
+<div class="v3sl" id="v3hsl" hidden><label for="v3hpos">ύψος</label><input type="range" id="v3hpos" min="0" max="1000" value="333"><input class="v3num" type="text" inputmode="decimal" id="v3hrel" autocomplete="off" spellcheck="false" aria-label="Ύψος οριζόντιας τομής από τη στάθμη του ορόφου, σε μέτρα" aria-describedby="v3tmsg" title="Ύψος από τη στάθμη του ορόφου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10"><span>μ. · απόλυτο</span><input class="v3num" type="text" inputmode="decimal" id="v3habs" autocomplete="off" spellcheck="false" aria-label="Ύψος οριζόντιας τομής ως προς το ±0,00 του κτιρίου, σε μέτρα" aria-describedby="v3tmsg" title="Ύψος ως προς το ±0,00 του κτιρίου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10"><span>μ.</span><button type="button" id="v3hflip" title="Αναστροφή: μένει ό,τι είναι πάνω ή κάτω από την τομή (πλήκτρο \)" aria-label="Αναστροφή της οριζόντιας τομής">⇅</button></div>
+<div class="v3sl" id="v3sl" hidden><label for="v3pos" id="v3ax">θέση</label><input type="range" id="v3pos" min="0" max="1000" value="500" aria-label="Θέση κατακόρυφης τομής"><input class="v3num" type="text" inputmode="decimal" id="v3num" autocomplete="off" spellcheck="false" aria-label="Θέση κατακόρυφης τομής στο σύστημα συντεταγμένων του έργου, σε μέτρα" aria-describedby="v3tmsg" title="Θέση στο σύστημα του έργου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10" hidden><span id="v3unit" hidden>μ.</span><button type="button" id="v3flip" title="Αντιστροφή πλευράς" aria-label="Αντιστροφή πλευράς της τομής">⇄</button></div>
 <div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><button data-k="layer" aria-pressed="true">Επίπεδα</button><button data-k="yliko" aria-pressed="false">Υλικά</button></div>
 <div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D" hidden><span>Εμφάνιση</span><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button></div>
 <div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><button data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></div>
+<div class="fl" id="v3ops" hidden><span>Τομές / όψεις</span><input type="text" id="v3opname" maxlength="80" autocomplete="off" aria-label="Όνομα για την αποθήκευση της τομής / όψης"><button type="button" id="v3opsave" title="Αποθηκεύει την τομή, την κάμερα και την ορατότητα με αυτό το όνομα (στον browser σου)">Αποθήκευση</button><span id="v3oplist" role="group" aria-label="Αποθηκευμένες τομές και όψεις"></span></div>
+<div id="v3tmsg" role="status" hidden></div>
 </div>
 <div class="v3c">
 <canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
@@ -684,6 +709,7 @@ const V3 = (() => {
       history.replaceState(history.state, '', u);
     } catch (e) {}
     try { barh(); } catch (e) {}
+    if (eng && eng.prov) eng.prov();
     if (p !== 'katopsi') start();
   }
   function ready() {
@@ -726,10 +752,116 @@ const V3 = (() => {
     $('#v3modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3modes', x => x === b); v3.orofos(null, b.dataset.m); };
     $('#v3cuts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c;
       if (c === 'h') v3.tomi.orizontia(); else v3.tomi.katheti(v3.tomi.katastasi().katheti === c ? null : c); };
-    v3.on('tomi', k => { pressAll('#v3cuts', x => x.dataset.c === 'h' ? k.orizontia : k.katheti === x.dataset.c);
-      $('#v3cuts [data-c=h]').disabled = !k.orizontiaDiathesimi; $('#v3sl').hidden = !k.katheti; });
-    $('#v3pos').oninput = e => v3.tomi.thesi(e.target.value / 1000);
-    $('#v3flip').onclick = e => { e.preventDefault(); v3.tomi.anapodi(); };
+    // --- TOM-01: MIA katastasi tomis (v3.tomi) gia ta pedia, tin etiketa sto 3D, tis apothikevmenes tomes kai ti grammi stin katopsi
+    const LG = M.logiki, OK = SK + ':opseis';
+    let tk = v3.tomi.katastasi(), syr = null, arxiki = null;
+    let opseis = (() => { try { return (JSON.parse(localStorage.getItem(OK) || '[]') || []).map(LG.egkyriOpsi).filter(Boolean); } catch (e) { return []; } })();
+    const pes = t => { const m = $('#v3tmsg'); m.hidden = !t; m.textContent = t || ''; };
+    const pedia = [];
+    // pedio metron: Enter = efarmogi · veli +-0,01 · Shift + veli +-0,10 · ektos oriwn -> minima, i tomi den kounietai
+    function pedio(sel, pare, morfi, vale) {
+      const el = $(sel); let grafei = false;
+      const deixe = () => { if (grafei && document.activeElement === el) return; const v = pare(); el.value = v == null ? '' : morfi(v); };
+      const efarmose = timi => { const r = vale(timi); el.setAttribute('aria-invalid', String(!r.ok)); pes(r.ok ? '' : r.minima); if (r.ok) { grafei = false; deixe(); } };
+      el.addEventListener('input', () => { grafei = true; });
+      el.addEventListener('keydown', e => {
+        e.stopPropagation();   // ta psifia kai ta grammata den ftanoun sta plikra tis selidas (orofoi, epipeda)
+        if (e.key === 'Enter') { e.preventDefault(); efarmose(LG.diavaseMetra(el.value)); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault(); const apo = LG.diavaseMetra(el.value) ?? pare();
+          if (apo != null) efarmose(LG.vimaMetron(apo, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? .1 : .01)));
+        }
+      });
+      el.addEventListener('blur', () => { grafei = false; if (el.getAttribute('aria-invalid') === 'true') { el.setAttribute('aria-invalid', 'false'); pes(''); } deixe(); });
+      pedia.push(deixe);
+    }
+    pedio('#v3hrel', () => tk.ypsos && tk.ypsos.sxetiko, LG.morfiStathmis, v => v3.tomi.ypsos(v));
+    pedio('#v3habs', () => tk.ypsos && tk.ypsos.apolyto, LG.morfiStathmis, v => v3.tomi.ypsos(v, true));
+    pedio('#v3num', () => tk.metra && tk.metra.timi, LG.morfiMetron, v => v3.tomi.metra(v));
+    $('#v3num').hidden = $('#v3unit').hidden = false;
+    $('#v3cuts [data-c=h]').textContent = 'Οριζόντια';
+    $('#v3cuts [data-c=h]').title = 'Οριζόντια τομή· ξεκινά στο +1,00 του ορόφου, όπως η κάτοψη';
+    $('#v3flip').title = 'Αναστροφή: ποια πλευρά της τομής μένει (πλήκτρο \\)';
+    const syre = (el, f) => { syr = el; try { f(el.value / 1000); } finally { syr = null; } };   // to slider pou syretai den to xanagrafoume
+    $('#v3pos').oninput = e => syre(e.target, t => v3.tomi.syre(t));
+    $('#v3hpos').oninput = e => syre(e.target, t => v3.tomi.syreYpsos(t));
+    $('#v3flip').onclick = e => { e.preventDefault(); v3.tomi.anapodi('katheti'); };
+    $('#v3hflip').onclick = () => v3.tomi.anapodi('orizontia');
+    document.addEventListener('keydown', e => {   // anastrofi me to pliktro \ : tis katakoryfis an yparxei, allios tis orizontias
+      if (e.key !== '\\' || e.ctrlKey || e.metaKey || e.altKey || prov === 'katopsi' || ($('#vd') && $('#vd').open)) return;
+      if (e.target.closest && e.target.closest('input,textarea,select')) return;
+      if (tk.katheti || (tk.orizontia && tk.orizontiaDiathesimi)) { e.preventDefault(); v3.tomi.anapodi(); }
+    });
+    // apothikevmenes tomes / opseis: MIA morfi (logiki.egkyriOpsi = viewpoint BCF 3.0 + tomi + orofos), ston browser tou theati
+    const energi = () => tk.katheti ? {katheti: tk.katheti, anapodi: tk.anapodi, metra: tk.metra.timi} : null;
+    const kathetes = () => opseis.filter(o => o.tomi.katheti).map(o => ({katheti: o.tomi.katheti, anapodi: o.tomi.anapodi, metra: o.tomi.metra, gramma: o.gramma, orofos: o.orofos, oria: o.oria}));
+    const gramma = () => energi() ? LG.grammaTomis(energi(), kathetes()) : null;
+    const protasi = () => LG.protasiOnomatos({katheti: tk.katheti, metra: tk.metra && tk.metra.timi, orizontia: tk.orizontia && tk.orizontiaDiathesimi, ypsos: tk.ypsos && tk.ypsos.sxetiko}, gramma());
+    const grapseOpseis = () => { try { localStorage.setItem(OK, JSON.stringify(opseis)); return true; } catch (e) { return false; } };
+    const f3 = v => +v.toFixed(3);
+    // grammi tomis stin katopsi (ISO 128-3): lepti axoniki, paxia akra, veli pros ti theasi, kefalaio gramma sta dyo akra
+    function grammi() {
+      const en = energi(), ap = kathetes(), out = [], eidan = new Set();
+      const mia = (g, gr, cls) => {
+        const ax = g.a[0], ay = -g.a[1], bx = g.b[0], by = -g.b[1], tx = g.thea[0], ty = -g.thea[1], L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L;
+        const akro = (px, py, d) => {   // to velos erxetai apo ti meria tou theati kai akoumpa sto paxy akro
+          const qx = px - tx * .9, qy = py - ty * .9;
+          return `<line class="tmp" x1="${f3(px)}" y1="${f3(py)}" x2="${f3(px + ux * d * .7)}" y2="${f3(py + uy * d * .7)}"/><line class="tmv" x1="${f3(qx)}" y1="${f3(qy)}" x2="${f3(px - tx * .25)}" y2="${f3(py - ty * .25)}"/>`
+            + `<polygon class="tmk" points="${f3(px)},${f3(py)} ${f3(px - tx * .3 + ux * .1)},${f3(py - ty * .3 + uy * .1)} ${f3(px - tx * .3 - ux * .1)},${f3(py - ty * .3 - uy * .1)}"/>`
+            + `<text class="tmt" x="${f3(qx - tx * .4)}" y="${f3(qy - ty * .4)}">${esc(gr)}</text>`;
+        };
+        return `<g class="${cls}" data-tomi="${esc(gr)}" data-thea="${tx},${ty}"><line class="tml" x1="${f3(ax)}" y1="${f3(ay)}" x2="${f3(bx)}" y2="${f3(by)}"/>${akro(ax, ay, 1)}${akro(bx, by, -1)}</g>`;
+      };
+      if (prov !== 'katopsi') {
+        for (const a of ap) {
+          const kl = [a.katheti, a.anapodi, a.metra.toFixed(3)].join('|');
+          if (a.orofos !== v3.trexonOrofos || !a.oria || !a.gramma || LG.idiaTomi(en, a) || eidan.has(kl)) continue;
+          eidan.add(kl); out.push(mia(LG.grammiTomis(a.katheti, a.metra, a.anapodi, [a.oria.min[0], -a.oria.max[2], a.oria.max[0], -a.oria.min[2]]), a.gramma, 'tmg tmg-apo'));
+        }
+        if (en && tk.grammi) out.push(mia(tk.grammi, gramma(), 'tmg'));
+      }
+      $('#gtomi').innerHTML = out.join('');
+    }
+    function listaOpseon() {
+      $('#v3oplist').innerHTML = opseis.map((o, i) => `<span class="v3op"><button type="button" data-o="${i}" title="Άνοιγμα: τομή, κάμερα και ορατότητα όπως αποθηκεύτηκαν">${esc(o.onoma)}</button>`
+        + `<button type="button" data-ln="${i}" title="Αντιγραφή συνδέσμου" aria-label="Αντιγραφή συνδέσμου: ${esc(o.onoma)}">🔗</button>`
+        + `<button type="button" data-x="${i}" title="Διαγραφή" aria-label="Διαγραφή: ${esc(o.onoma)}">×</button></span>`).join('');
+      grammi();
+    }
+    async function anoixeOpsi(o, omala) {
+      if (E.orofoi.some(x => String(x.f) === o.orofos) && String(st.f) !== o.orofos) { st.f = +o.orofos; save(); overview(); draw(); }
+      pressAll('#v3modes', x => x.dataset.m === o.leitourgia);
+      const r = await sioph(() => v3.opsi.anoixe(o, omala));
+      pes(r.ok ? '' : r.minima);
+      return r;
+    }
+    function apothikeyse() {
+      const o = v3.opsi.pare($('#v3opname').value.trim() || protasi(), gramma());
+      if (!o) return pes('Η όψη δεν αποθηκεύτηκε: το όνομα θέλει 1 έως 80 χαρακτήρες.');
+      opseis = opseis.filter(x => x.onoma !== o.onoma).concat(o);   // idio onoma = antikatastasi
+      $('#v3opname').value = ''; listaOpseon();
+      pes(grapseOpseis() ? '' : 'Η όψη κρατήθηκε μόνο ως το κλείσιμο της σελίδας: ο browser δεν δίνει τοπική αποθήκη.');
+      $('#v3opname').placeholder = protasi();
+    }
+    $('#v3opsave').onclick = apothikeyse;
+    $('#v3opname').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); apothikeyse(); } });
+    $('#v3oplist').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.o) return void anoixeOpsi(opseis[+b.dataset.o], true);
+      if (b.dataset.x) { opseis.splice(+b.dataset.x, 1); grapseOpseis(); listaOpseon(); $('#v3opname').placeholder = protasi(); return; }
+      let href = ''; try { const u = new URL(location.href); u.searchParams.set('provoli', prov === 'katopsi' ? '3d' : prov); u.searchParams.set('opsi', LG.opsiSeKeimeno(opseis[+b.dataset.ln])); href = u.href; } catch (e) {}
+      if (!href || href.length > 8000) return pes('Ο σύνδεσμος βγαίνει πολύ μακρύς (πολλά κρυμμένα στοιχεία). Δείξε όλα τα στοιχεία, αποθήκευσε ξανά και δοκίμασε πάλι.');
+      const ok = () => pes('Ο σύνδεσμος αντιγράφηκε. Ανοίγει την ίδια τομή μόνο σε όποιον έχει συνδεθεί.'), oxi = () => pes('Σύνδεσμος: ' + href);
+      try { navigator.clipboard.writeText(href).then(ok, oxi); } catch (e) { oxi(); }
+    };
+    try { const q = new URLSearchParams(location.search).get('opsi'); if (q) { arxiki = LG.opsiApoKeimeno(q); if (!arxiki) pes('Ο σύνδεσμος της όψης δεν διαβάζεται.'); } } catch (e) {}
+    v3.on('tomi', k => { tk = k; pressAll('#v3cuts', x => x.dataset.c === 'h' ? k.orizontia : k.katheti === x.dataset.c);
+      $('#v3cuts [data-c=h]').disabled = !k.orizontiaDiathesimi; $('#v3sl').hidden = !k.katheti; $('#v3hsl').hidden = !(k.orizontia && k.orizontiaDiathesimi);
+      if (k.katheti) { $('#v3ax').textContent = k.katheti + ' ='; if (syr !== $('#v3pos')) $('#v3pos').value = Math.round(k.thesi * 1000); }
+      if (k.ypsos && syr !== $('#v3hpos')) $('#v3hpos').value = Math.round(k.ypsos.klasma * 1000);
+      pedia.forEach(f => f()); $('#v3opname').placeholder = protasi(); grammi(); });
+    v3.on('orofoi', grammi);
+    $('#v3ops').hidden = false; listaOpseon();
     $('#v3cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3cols', x => x === b); v3.xromatismos(b.dataset.k); };
     // emfanisi (3D-PROV 2): o syndesmos ?emfanisi= nika· allios i teleytaia epilogi tou theati (UI.emf3d, ston browser tou)
     const emf = (t, grapse) => { pressAll('#v3emf', x => x.dataset.e === t); if (!grapse) return;
@@ -775,8 +907,9 @@ const V3 = (() => {
       + ' τρίγωνα. Επίπεδο λεπτομέρειας «μακρινό» (§77.4, §82): χωρίς χερούλια, μεντεσέδες και πηχάκια· τζάμια και ρολά ως απλοί όγκοι. '
       + 'Οι διαστάσεις μετριούνται στα σχέδια, όχι εδώ. glTF 2.0 / GLB (ISO/IEC 12113), ένα αρχείο ανά όροφο, φόρτωση μόνο ό,τι φαίνεται. Εσωτερικό: μόνο πίσω από σύνδεση (§48).';
     return {
-      show() { msg(''); v3.megethos(); orofos(); },
-      sync() { orofos(); }
+      show() { msg(''); v3.megethos(); orofos(); if (arxiki) { const o = arxiki; arxiki = null; anoixeOpsi(o, false); } },
+      sync() { orofos(); },
+      prov() { grammi(); }
     };
   }
   // TO PALIO 3D (elegxoi3d_three-0.170.0.js): menei opws itan, wspou na egkrithei to neo sti zwntani selida

@@ -10,4 +10,4 @@ export { dentroDedomena, dentroUI } from './dentro.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
 
-export const EKDOSI = '1.2.0';
+export const EKDOSI = '1.3.0';
