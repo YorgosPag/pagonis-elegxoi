@@ -5,6 +5,8 @@
 // Τυπώνει ΜΙΑ γραμμή και τερματίζει μόνο του, το πολύ σε 9' (όριο του εργαλείου της λωρίδας· Κ-102):
 //   ΔΕΚΤΟ sha=…                  ετικέτα elegxthike-claude ΚΑΙ σήμανση «dekto» του Claude για το ΤΡΕΧΟΝ head
 //   ΑΛΛΑΓΕΣ sha=… σχόλιο=<url>   σήμανση «allages» του Claude για το τρέχον head (η πιο πρόσφατη σήμανση μετρά)
+//   ΕΝΤΟΛΗ τι=… sha=… σχόλιο=<url>  εντολή του bot εγκρίσεων για το τρέχον head (ΠΥΛΗ-04): kokkinoi = κόκκινοι έλεγχοι,
+//                                merge = το merge απέτυχε (π.χ. σύγκρουση) ⇒ διόρθωση κατά το σχόλιο → νέο commit
 //   MERGED sha=…                 έγινε merge
 //   ΚΛΕΙΣΤΟ                      έκλεισε χωρίς merge
 //   ΑΝΑΜΟΝΗ                      τίποτα ακόμη: η λωρίδα ξανακαλεί
@@ -17,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { APOTHETIRIA, ETIKETES } from './egkriseis_koina.mjs';
+import { APOTHETIRIA, ENTOLES, ENTOLES_LORIDAS, ETIKETES, SIMANSI_AKYROSIS, SIMANSI_ENTOLIS, synopsiElegxon } from './egkriseis_koina.mjs';
 
 export const KATHE_MS = 60_000;
 export const ORIO_KLISIS_MS = 9 * 60_000;
@@ -35,26 +37,43 @@ export function plirisRepo(onoma) {
 /** «Α» / «A» → «Α», «Β» / «B» → «Β» (ελληνικά στα αρχεία, λατινικά δεκτά στη γραμμή εντολών)· αλλιώς null. */
 export const kanonikiLorida = l => ({ 'Α': 'Α', A: 'Α', 'Β': 'Β', B: 'Β' })[String(l || '').trim().toUpperCase()] || null;
 
-/** Η απόφαση από το PR του REST (`pulls/{n}`) και τα σχόλια ([{body, html_url, created_at, author_association}]). */
-export function apofasi(pr, sxolia = []) {
+/** Η απόφαση από το PR του REST (`pulls/{n}`) και τα σχόλια ([{body, html_url, created_at, author_association}]).
+ *  elegxoi (προαιρετικά) = τα check-runs του head: αν δοθούν και ΔΕΝ είναι πια κόκκινα, η εντολή «kokkinoi» έχει
+ *  μπαγιατέψει (οι έλεγχοι ξανάτρεξαν στο ίδιο sha) και αγνοείται. Χωρίς αυτά: η εντολή ισχύει (όπως πριν). */
+export function apofasi(pr, sxolia = [], elegxoi = null) {
   const sha = pr?.head?.sha || null;
   if (pr?.merged || pr?.merged_at) return { eidos: 'MERGED', sha };
   if (pr?.state === 'closed') return { eidos: 'KLEISTO', sha };
-  const dikes = (sxolia || [])
-    .filter(s => MELI.has(String(s?.author_association || '').toUpperCase()))
-    .map(s => ({ m: SIMANSI.exec(String(s?.body || '')), s }))
+  const melon = (sxolia || []).filter(s => MELI.has(String(s?.author_association || '').toUpperCase()));
+  const teleytaiaMe = regex => melon
+    .map(s => ({ m: regex.exec(String(s?.body || '')), s }))
     .filter(({ m }) => m && m[2] === sha)
-    .sort((a, b) => String(a.s.created_at || '').localeCompare(String(b.s.created_at || '')));
-  const teleytaia = dikes.at(-1);
+    .sort((a, b) => String(a.s.created_at || '').localeCompare(String(b.s.created_at || '')))
+    .at(-1);
+  const teleytaia = teleytaiaMe(SIMANSI);
+  if (teleytaia?.m[1] === 'allages') return { eidos: 'ALLAGES', sha, url: teleytaia.s.html_url || '' };
+  // ΠΥΛΗ-04: εντολή του bot εγκρίσεων για το ΤΡΕΧΟΝ head (κόκκινοι έλεγχοι, merge που απέτυχε)· μετά τις «αλλαγές» του Claude
+  const entoli = teleytaiaMe(SIMANSI_ENTOLIS);
+  const mpagiatiki = entoli?.m[1] === ENTOLES.kokkinoi && Array.isArray(elegxoi) && synopsiElegxon(elegxoi).katastasi !== 'kokkino';
+  if (entoli && ENTOLES_LORIDAS.includes(entoli.m[1]) && !mpagiatiki) return { eidos: 'ENTOLI', ti: entoli.m[1], sha, url: entoli.s.html_url || '' };
   if (!teleytaia) return { eidos: 'ANAMONI', sha };
-  if (teleytaia.m[1] === 'allages') return { eidos: 'ALLAGES', sha, url: teleytaia.s.html_url || '' };
   const etiketa = (pr.labels || []).some(l => (l?.name ?? l) === ETIKETES.elegxthike);
   return { eidos: etiketa ? 'DEKTO' : 'ANAMONI', sha };
+}
+
+/** ΠΥΛΗ-04: οι μόνιμες ακυρώσεις εγκρίσεων σε αναμονή («Απορρίπτω») από τα σχόλια μελών: οι ώρες eos (ms). */
+export function akyromenesAnamones(sxolia = []) {
+  return (sxolia || [])
+    .filter(s => MELI.has(String(s?.author_association || '').toUpperCase()))
+    .map(s => SIMANSI_AKYROSIS.exec(String(s?.body || '')))
+    .filter(Boolean)
+    .map(m => Number(m[1]));
 }
 
 export function grammi(a) {
   if (a.eidos === 'DEKTO') return `ΔΕΚΤΟ sha=${a.sha}`;
   if (a.eidos === 'ALLAGES') return `ΑΛΛΑΓΕΣ sha=${a.sha} σχόλιο=${a.url}`;
+  if (a.eidos === 'ENTOLI') return `ΕΝΤΟΛΗ τι=${a.ti} sha=${a.sha} σχόλιο=${a.url}`;
   if (a.eidos === 'MERGED') return `MERGED sha=${a.sha}`;
   if (a.eidos === 'KLEISTO') return 'ΚΛΕΙΣΤΟ';
   return 'ΑΝΑΜΟΝΗ';
@@ -110,7 +129,14 @@ export function ghDiavase(repo, n) {
     const sxolia = api(['--paginate', '--slurp', `repos/${repo}/issues/${n}/comments?per_page=100`]).flat();
     const kritikes = api(['--paginate', '--slurp', `repos/${repo}/pulls/${n}/reviews?per_page=100`]).flat()
       .map(k => ({ body: k.body, html_url: k.html_url, created_at: k.submitted_at, author_association: k.author_association }));
-    return apofasi(pr, [...sxolia, ...kritikes]);
+    // το bot εγκρίσεων κοιτά και τις μόνιμες ακυρώσεις (η λωρίδα αγνοεί το πεδίο)
+    const akyromenes = akyromenesAnamones(sxolia);
+    const a = { ...apofasi(pr, [...sxolia, ...kritikes]), akyromenes };
+    if (a.eidos !== 'ENTOLI' || a.ti !== ENTOLES.kokkinoi) return a;
+    // μόνο τότε μία κλήση ακόμη: ισχύει ακόμη το «κόκκινοι»; (άγνωστο = ισχύει)
+    let elegxoi = null;
+    try { elegxoi = api(['--paginate', '--slurp', `repos/${repo}/commits/${a.sha}/check-runs?per_page=100`]).flatMap(s => s.check_runs || []); } catch { /* */ }
+    return { ...apofasi(pr, [...sxolia, ...kritikes], elegxoi), akyromenes };
   };
 }
 

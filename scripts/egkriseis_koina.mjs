@@ -42,6 +42,19 @@ export const xreiazetaiElegxoClaude = ({ klados, etiketes, diadromes }) =>
   !(String(klados || '').startsWith(KLADOS_KANONA) && monoMitroo(diadromes))
   && !(etiketes || []).includes(ETIKETES.elegxthike);
 
+/** ΠΥΛΗ-04: εντολή του bot = σχόλιο στο PR με αυτή τη σήμανση στην πρώτη γραμμή, για την έκδοση (sha) που αφορά.
+ *  Τη διαβάζει το anamoni_apofasis.mjs της λωρίδας. kokkinoi / merge = δουλειά της λωρίδας· elegxos-claude = αίτημα προς
+ *  τον Claude (η λωρίδα το αγνοεί). Νέο commit ⇒ άλλο sha ⇒ η εντολή δεν ισχύει πια. */
+export const ENTOLES = Object.freeze({ kokkinoi: 'kokkinoi', merge: 'merge', elegxos: 'elegxos-claude' });
+export const ENTOLES_LORIDAS = Object.freeze([ENTOLES.kokkinoi, ENTOLES.merge]);
+export const simansiEntolis = (ti, sha) => `<!-- entoli-bot ti=${ti} sha=${sha} -->`;
+export const SIMANSI_ENTOLIS = /^\s*<!--\s*entoli-bot\s+ti=([a-z-]+)\s+sha=([0-9a-f]{40})\s*-->/;
+/** ΠΥΛΗ-04: ΜΟΝΙΜΗ ακύρωση εγκρίσεων σε αναμονή («Απορρίπτω»), γραμμένη στο PR: ζει όσο και το PR, άρα επιζεί
+ *  επανεκκίνησης του bot και αρχείου μνήμης που δεν γράφεται ή δεν διαβάζεται. eos = η ώρα του «Απορρίπτω»: ακυρώνει
+ *  ΚΑΘΕ έγκριση του PR που πατήθηκε έως τότε (arxi ≤ eos)· νέο «Εγκρίνω» αργότερα είναι νέα, έγκυρη έγκριση. */
+export const simansiAkyrosis = eos => `<!-- akyrosi-anamonis eos=${Number(eos)} -->`;
+export const SIMANSI_AKYROSIS = /^\s*<!--\s*akyrosi-anamonis\s+eos=(\d+)\s*-->/;
+
 /** callback_data του κουμπιού: «e» (εγκρίνω) ή «a» (απορρίπτω), [κωδικός repository,] αριθμός PR και η έκδοση (sha)
  *  που είδε ο Γιώργος. Χωρίς κωδικό = pagonis-elegxoi, ώστε τα κουμπιά που έχουν ήδη σταλεί να ισχύουν. */
 export const koumpi = (praxi, n, sha, kod = '') => (kod ? `${praxi}:${kod}:${n}:${sha}` : `${praxi}:${n}:${sha}`);
@@ -77,8 +90,14 @@ export function synopsiElegxon(elegxoi, exaireseis = [ERGASIA_TELEGRAM]) {
         const s = String(c.state).toLowerCase();
         return { onoma, telos: s !== 'pending' && s !== 'expected', ok: s === 'success' };
       }
-      const telos = String(c.status || '').toLowerCase() === 'completed';
-      return { onoma, telos, ok: telos && OK.has(String(c.conclusion || '').toLowerCase()) };
+      // ΠΥΛΗ-04 (3): το GitHub μερικές φορές αφήνει `status: in_progress` σε έλεγχο που έχει ήδη `conclusion` και ώρα
+      // τέλους (#43 του pagonis-bim)· τελειωμένος = completed Ή υπάρχει πραγματική ώρα τέλους. Συμπέρασμα ΧΩΡΙΣ ώρα
+      // τέλους τελειώνει τον έλεγχο μόνο αν είναι αποτυχία (ασφαλής πλευρά)· «success» που ακόμη τρέχει = τρέχει.
+      const symperasma = String(c.conclusion || '').toLowerCase();
+      const oraTelous = String(c.completed_at || c.completedAt || '');
+      const telos = String(c.status || '').toLowerCase() === 'completed' || (!!oraTelous && !oraTelous.startsWith('0001-'))
+        || (!!symperasma && !OK.has(symperasma));
+      return { onoma, telos, ok: telos && OK.has(symperasma) };
     })
     .filter(c => !exaireseis.includes(c.onoma));
   const kokkina = xs.filter(c => c.telos && !c.ok).map(c => c.onoma);
