@@ -4,6 +4,7 @@
 // ΑΠΟΤΥΓΧΑΝΕΙ (κόκκινη) με «ΔΕΝ στάλθηκε ειδοποίηση — …» (ΠΥΛΗ-01 σημ. 8: απουσία ρύθμισης = σφάλμα, ποτέ σιωπηλή
 // παράλειψη· η πράσινη παράλειψη έκρυψε τις ειδοποιήσεις των PR #25, #27, #29, #31 του pagonis-bim).
 // Μεταβλητές: PR_NUMBER, PR_TITLE, PR_URL, PR_BODY, PR_SHA, PR_KLADOS, PR_ETIKETES (χωρισμένες με κόμμα),
+//             ENERGEIA, ETIKETA (github.event.action / label.name· «labeled» ⇒ μήνυμα «έτοιμο για έγκριση», ΠΥΛΗ-05),
 //             PR_ARXEIA_PLITHOS (changed_files· η λίστα αρχείων πρέπει να το καλύπτει, ΠΥΛΗ-02),
 //             GITHUB_REPOSITORY, GITHUB_TOKEN, GITHUB_API_URL,
 //             TELEGRAM_API (μόνο για δοκιμές), ANAMONI_ELEGXON_S (προεπιλογή 1200), BIMA_S (προεπιλογή 15).
@@ -75,7 +76,97 @@ export async function perimeneElegxous({ api, repo, sha, token, anamoniS = 1200,
   }
 }
 
+/** ΠΥΛΗ-05: γιατί ένα PR που μόλις πήρε την ετικέτα elegxthike-claude ΔΕΝ είναι έτοιμο για έγκριση· null = έτοιμο. pr =
+ *  όπως είναι στο GitHub τη στιγμή της αποστολής, sha = η έκδοση που είχε όταν μπήκε η ετικέτα. Ίδιοι λόγοι με όσους
+ *  θα σταματούσαν το πάτημα στο egkriseis_telegram.mjs: κουμπί «Εγκρίνω» φεύγει μόνο αν μπορεί να κάνει merge. */
+export function giatiOxi({ pr, sha, elegxoi }) {
+  const etiketes = pr.labels.map(l => l.name);
+  if (pr.head.sha !== sha) {
+    return `Μπήκε νέο commit μετά τον έλεγχο (${sha.slice(0, 7)} → ${pr.head.sha.slice(0, 7)})· χρειάζεται νέο έλεγχο Claude.`;
+  }
+  if (!etiketes.includes(ETIKETES.elegxthike)) return `Η ετικέτα ${ETIKETES.elegxthike} αφαιρέθηκε· χρειάζεται νέο έλεγχο Claude.`;
+  if (pr.draft) return 'Το PR έγινε ξανά πρόχειρο (draft).';
+  const apofasi = [ETIKETES.aporrifthike, ETIKETES.egkrithike].find(e => etiketes.includes(e));
+  if (apofasi) return `Το PR έχει ήδη την ετικέτα ${apofasi}· όσο μένει, το «Εγκρίνω» δεν κάνει τίποτα.`;
+  if (elegxoi.katastasi !== 'prasino') return 'Οι έλεγχοι δεν είναι πράσινοι. Μόλις γίνουν, η ετικέτα θέλει να βγει και να ξαναμπεί.';
+  return null;
+}
+
+export function minimaEtoimo({ n, kod = '', pr, sha, elegxoi, giati }) {
+  const onoma = html(onomaPR({ n, kod }));
+  return [
+    giati ? `⚠️ <b>PR ${onoma}: ελέγχθηκε, αλλά δεν είναι έτοιμο για έγκριση</b>` : `✅ <b>Ελέγχθηκε — έτοιμο για έγκριση: PR ${onoma}</b>`,
+    `<b>${html(pr.title)}</b>`,
+    ...(giati ? ['', html(giati)] : [`Εισιτήριο: ${eisitiria(pr.body).join(', ') || '—'}`, '', html(perilipsi(pr.body))]),
+    '',
+    `Έκδοση που ελέγχθηκε: <code>${sha.slice(0, 7)}</code>`,
+    `Έλεγχοι: ${html(keimenoElegxon(elegxoi))}`,
+    `<a href="${html(pr.html_url)}">Άνοιγμα στο GitHub</a>`,
+  ].join('\n');
+}
+
+/** Το ίχνος της ΠΥΛΗ-05: σχόλιο στο PR με κρυφό σημάδι ανά έκδοση και είδος μηνύματος. Δύο είδη, ώστε το «δεν είναι έτοιμο»
+ *  να μην κόβει το «έτοιμο» της ίδιας έκδοσης, όταν οι έλεγχοι ξανατρέξουν και γίνουν πράσινοι. */
+export const simadi = (sha, etoimo) => `<!-- pyli-05:${etoimo ? 'etoimo' : 'oxi-etoimo'}:${sha} -->`;
+const GRAFEAS_IXNOUS = 'github-actions[bot]';   // ο χρήστης του github.token· σημάδι σε σχόλιο άλλου δεν μετρά
+
+/** Κλήσεις REST του ίχνους: έως 3 προσπάθειες, 30'' η καθεμία. */
+function github({ api, repo, token, bimaS }) {
+  return async (diadromi, soma) => {
+    for (let i = 1; ; i++) {
+      try {
+        const r = await fetch(`${api}/repos/${repo}/${diadromi}`, {
+          method: soma ? 'POST' : 'GET', signal: AbortSignal.timeout(30_000), body: soma && JSON.stringify(soma),
+          headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.json();
+      } catch (e) {
+        if (i >= 3) throw new Error(`GitHub ${diadromi.split('?')[0]}: ${e.message}`);
+        await new Promise(res => setTimeout(res, bimaS * 1000));
+      }
+    }
+  };
+}
+
+async function exeiIxnos(gh, n, sim) {
+  for (let selida = 1; ; selida++) {
+    const s = await gh(`issues/${n}/comments?per_page=100&page=${selida}`);
+    if (s.some(c => c.user?.login === GRAFEAS_IXNOUS && String(c.body).includes(sim))) return true;
+    if (s.length < 100) return false;
+  }
+}
+
+/** ΠΥΛΗ-05: μπήκε η elegxthike-claude ⇒ ΝΕΟ μήνυμα με κουμπιά για την έκδοση που ελέγχθηκε. Σειρά: αναμονή ελέγχων → το PR
+ *  όπως είναι ΤΩΡΑ → ίχνος → μήνυμα → ίχνος. Το ίχνος που δεν διαβάζεται ή δεν γράφεται δεν κρύβει το μήνυμα (καλύτερα
+ *  διπλό παρά κανένα), αλλά αφήνει ::warning. */
+async function etoimo({ tg, chat, n, sha, kod, api, repo, token, anamoniS, bimaS }) {
+  const gh = github({ api, repo, token, bimaS });
+  const proeidopoiisi = e => console.log(`::warning title=Telegram::ίχνος ΠΥΛΗ-05: ${e.message}`);
+  const elegxoi = await perimeneElegxous({ api, repo, sha, token, anamoniS, bimaS });
+  const pr = await gh(`pulls/${n}`);
+  if (pr.state !== 'open') { console.log(`Το PR ${onomaPR({ n, kod })} έχει ήδη κλείσει: κανένα μήνυμα`); return 'kleisto'; }
+  const giati = giatiOxi({ pr, sha, elegxoi }), sim = simadi(sha, !giati);
+  if (await exeiIxnos(gh, n, sim).catch(e => { proeidopoiisi(e); return false; })) {
+    console.log(`Το μήνυμα για την έκδοση ${sha.slice(0, 7)} έχει ήδη σταλεί: κανένα δεύτερο`);
+    return 'idi';
+  }
+  await tg('sendMessage', {
+    chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, text: minimaEtoimo({ n, kod, pr, sha, elegxoi, giati }),
+    ...(giati ? {} : { reply_markup: pliktrologio(n, sha, kod) }),
+  });
+  const ti = giati ? `«⚠️ δεν είναι έτοιμο για έγκριση» (${giati})` : '«✅ Ελέγχθηκε — έτοιμο για έγκριση»';
+  await gh(`issues/${n}/comments`, { body: `Στάλθηκε στο Telegram: ${ti}, έκδοση ${sha.slice(0, 7)}.\n${sim}` }).catch(proeidopoiisi);
+  console.log(`✓ PR ${onomaPR({ n, kod })}, έκδοση ${sha.slice(0, 7)}: ${ti}`);
+  return giati ? 'oxi-etoimo' : 'etoimo';
+}
+
 export async function kyrio(env = process.env) {
+  const labeled = env.ENERGEIA === 'labeled';
+  if (labeled && env.ETIKETA !== ETIKETES.elegxthike) {
+    console.log(`Ετικέτα «${env.ETIKETA}»: δεν αφορά την έγκριση, κανένα μήνυμα`);
+    return 'alli-etiketa';
+  }
   const kleidi = env.TELEGRAM_EGKRISI_TOKEN, chat = env.TELEGRAM_EGKRISI_CHAT_ID;
   const leipoun = [!kleidi && 'TELEGRAM_EGKRISI_TOKEN', !chat && 'TELEGRAM_EGKRISI_CHAT_ID'].filter(Boolean);
   if (leipoun.length) {
@@ -85,11 +176,15 @@ export async function kyrio(env = process.env) {
   const n = Number(env.PR_NUMBER), sha = env.PR_SHA;
   if (!n || !/^[0-9a-f]{40}$/.test(sha || '')) throw new Error('λείπει ο αριθμός ή το sha του PR');
   const kod = kodikosRepo(env.GITHUB_REPOSITORY);   // πριν από κάθε αναμονή: άγνωστο repository = σφάλμα αμέσως
-  const elegxoi = await perimeneElegxous({
-    api: env.GITHUB_API_URL || 'https://api.github.com', repo: env.GITHUB_REPOSITORY, sha, token: env.GITHUB_TOKEN,
+  const pros = {
+    api: env.GITHUB_API_URL || 'https://api.github.com', repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN,
     anamoniS: Number(env.ANAMONI_ELEGXON_S || 1200), bimaS: Number(env.BIMA_S || 15),
-  });
+  };
   const tg = telegram(kleidi, env.TELEGRAM_API || undefined);
+  if (labeled) {
+    return etoimo({ ...pros, tg, chat, n, sha, kod }).catch(e => { throw new Error(`ΔΕΝ στάλθηκε ειδοποίηση — ${e.message}`); });
+  }
+  const elegxoi = await perimeneElegxous({ ...pros, sha });
   const etiketes = String(env.PR_ETIKETES || '').split(',').map(e => e.trim()).filter(Boolean);
   const klados = env.PR_KLADOS || '';
   const diadromes = klados.startsWith(KLADOS_KANONA)

@@ -52,6 +52,14 @@ inputs:
     required: false
     default: ${{ join(github.event.pull_request.labels.*.name, ',') }}
     description: ετικέτες του PR, χωρισμένες με κόμμα (λείπει η elegxthike-claude ⇒ «χρειάζεται έλεγχο Claude»)
+  energeia:
+    required: false
+    default: ${{ github.event.action }}
+    description: το γεγονός του PR· «labeled» με την elegxthike-claude ⇒ μήνυμα «έτοιμο για έγκριση» (ΠΥΛΗ-05)
+  etiketa:
+    required: false
+    default: ${{ github.event.label.name }}
+    description: η ετικέτα που μόλις μπήκε (μόνο στο labeled)· κάθε άλλη από την elegxthike-claude ⇒ τίποτα
 
 runs:
   using: composite
@@ -60,6 +68,7 @@ runs:
       with:
         node-version: 22
     - name: Ετικέτα «αναμονή έγκρισης»
+      if: inputs.energeia != 'labeled'   # μπήκε στο άνοιγμα· εδώ θα ξαναέμπαινε μετά από απόφαση
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
@@ -79,4 +88,6 @@ runs:
         PR_KLADOS: ${{ inputs.pr-klados }}
         PR_ETIKETES: ${{ inputs.pr-etiketes }}
         PR_ARXEIA_PLITHOS: ${{ inputs.pr-arxeia-plithos }}
+        ENERGEIA: ${{ inputs.energeia }}
+        ETIKETA: ${{ inputs.etiketa }}
       run: node "$GITHUB_ACTION_PATH/../../../scripts/telegram_pr_minima.mjs"
