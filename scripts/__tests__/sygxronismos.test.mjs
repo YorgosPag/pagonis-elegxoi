@@ -12,16 +12,25 @@ import { delimiter, join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { ORIO_FIREBASE_MS } from '../koina.mjs';
+import { trexeMeOrio } from '../me_orio.mjs';
+
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const PIGI = readFileSync(join(REPO, 'scripts/sygxronismos.mjs'), 'utf8');
 const VIV = 'elegxoi3d_three-0.170.0.js';
 const sha = b => createHash('sha256').update(b).digest('hex');
 const XRONOI = { HSYXIA_MS: '1_000', ANAMONI_MS: '2_500', BIMA_MS: '100' };   // στο αντίγραφο
 
-const PSEYTIKO = `import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
+const PSEYTIKO = `import { spawn } from 'node:child_process';
+import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const D = process.env.PSEYTIKO, [entoli, diadromi, arxeio] = process.argv.slice(2);
 appendFileSync(join(D, 'kliseis.txt'), entoli + ' ' + (entoli === 'deploy' ? '' : diadromi) + '\\n');
+if (existsSync(join(D, 'kollimeno_' + entoli.replace(':', '_')))) {            // κολλάει για πάντα, και έχει ανοίξει κι άλλη διεργασία
+  const p = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  writeFileSync(join(D, 'pids.json'), JSON.stringify([process.pid, p.pid]));
+  await new Promise(() => setInterval(() => {}, 1000));
+}
 if (existsSync(join(D, 'xalasmeno'))) { console.error('Error: network timeout'); process.exit(1); }
 const vasi = join(D, 'vasi' + String(diadromi).replaceAll('/', '_') + '.json');
 if (entoli === 'database:set') copyFileSync(arxeio, vasi);
@@ -29,7 +38,15 @@ if (entoli === 'database:get') copyFileSync(vasi, process.argv[process.argv.inde
 `;
 
 const fakeloi = [];
-afterEach(() => { for (const f of fakeloi.splice(0)) rmSync(f, { recursive: true, force: true, maxRetries: 5 }); });
+const zei = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const pidsKollimenou = R => { try { return JSON.parse(readFileSync(join(R, 'pids.json'), 'utf8')); } catch { return []; } };
+// Κ-102: το τεστ κλείνει ό,τι άνοιξε ΚΑΙ όταν αποτύχει (το κολλημένο ψεύτικο firebase)
+afterEach(() => {
+  for (const f of fakeloi.splice(0)) {
+    for (const x of pidsKollimenou(f).filter(zei)) process.kill(x, 'SIGKILL');
+    rmSync(f, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});
 
 function stisimo(xronoi = {}) {
   const R = mkdtempSync(join(tmpdir(), 'sygx-'));
@@ -112,6 +129,53 @@ function anevasmeno(xronoi) {
 }
 const DED = ['database:set /erga/dokimi', 'database:get /erga/dokimi'];
 const MON = ['database:set /montela/dokimi', 'database:get /montela/dokimi'];
+
+/** Οι διεργασίες του κολλημένου firebase έκλεισαν; (έως 5'' για το λειτουργικό) */
+async function ekleisan(t) {
+  const pids = pidsKollimenou(t.R);
+  assert.equal(pids.length, 2);
+  for (let i = 0; i < 50 && pids.some(zei); i++) await new Promise(r => setTimeout(r, 100));
+  assert.deepEqual(pids.filter(zei), [], 'έμειναν ανοιχτές διεργασίες');
+}
+
+describe('Κ-102: όριο χρόνου, και στη λήξη κλείνει ΟΛΟ το δέντρο', () => {
+  test('τα όρια: ο γύρος τελειώνει πριν η κλειδαριά θεωρηθεί κολλημένη · καμία ωμή κλήση spawnSync στο ανέβασμα', () => {
+    const timi = o => Function(`return ${new RegExp(`^const ${o} = ([^;]+);`, 'm').exec(PIGI)[1]}`)();
+    // + 30'' δίχτυ του φύλακα + 45'' περιθώριο
+    assert.ok(timi('ORIO_GYROU_MS') + 75_000 < timi('KLEIDARIA_MS'));
+    assert.ok(timi('ORIO_SCRIPT_MS') > ORIO_FIREBASE_MS, 'το script προλαβαίνει να πει ποια κλήση κόλλησε');
+    for (const a of ['sygxronismos.mjs', 'koina.mjs']) assert.doesNotMatch(readFileSync(join(REPO, 'scripts', a), 'utf8'), /spawnSync\(/, a);
+  });
+
+  test('κολλημένο ανέβασμα δεδομένων → σφάλμα στο αρχείο κατάστασης, ελεύθερη κλειδαριά, καμία διεργασία ανοιχτή', async () => {
+    const t = anevasmeno({ ORIO_SCRIPT_MS: '6_000' });
+    t.dedomena(2); t.palia();
+    writeFileSync(t.p('kollimeno_database_set'), '');
+    const r = t.gyros();
+    assert.equal(r.kodikos, 1, r.exodos);
+    assert.match(t.anafora(), /ΣΦΑΛΜΑ .*ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 6''· έκλεισε μαζί με ό,τι είχε ανοίξει/);
+    assert.ok(!existsSync(t.p('.katastasi/lock')));
+    await ekleisan(t);
+  });
+
+  test('κολλημένο deploy → το ίδιο, και μένει «εκκρεμεί» για νέα δοκιμή · ο γύρος δεν ξεπερνά το συνολικό του όριο', async () => {
+    const t = anevasmeno({ ORIO_GYROU_MS: '10_000' });      // το όριο του deploy είναι 4': εδώ το κόβει ο γύρος
+    writeFileSync(t.p('public/arxeio.css'), 'a{}'); t.palia();
+    writeFileSync(t.p('kollimeno_deploy'), '');
+    const arxi = Date.now();
+    assert.equal(t.gyros().kodikos, 1);
+    assert.ok(Date.now() - arxi < 25_000);
+    assert.match(t.anafora(), /ΣΦΑΛΜΑ .*ΛΗΞΗ ΧΡΟΝΟΥ/);
+    assert.equal(t.k().ekkremei_selida, true);
+    await ekleisan(t);
+  });
+
+  test('κανονικό πρόγραμμα: ίδια έξοδος, κωδικός και stderr με το spawnSync', () => {
+    const r = trexeMeOrio(process.execPath, ['-e', 'console.log("α β"); console.error("γ"); process.exit(3)'], 20_000, { encoding: 'utf8' });
+    assert.deepEqual([r.status, r.stdout.trim(), r.stderr.trim()], [3, 'α β', 'γ']);
+    assert.equal(trexeMeOrio('den-yparxei-tetoio', [], 20_000, { encoding: 'utf8' }).status, 1);
+  });
+});
 
 describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 30\'\' μετά την τελευταία αλλαγή', () => {
   test('οι πραγματικοί χρόνοι: 30\'\' ησυχία, αναμονή μέσα στον γύρο < 1\', ίδια αποτυχία κάθε 10\' · Task Scheduler κάθε 1\'', () => {
