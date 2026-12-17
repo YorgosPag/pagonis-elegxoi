@@ -92,6 +92,16 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     if (epilegmeno) simadepse(epilegmeno, false);
   }
 
+  /** Φέρνει το στοιχείο μέσα στο πλαίσιο του δέντρου. ΟΧΙ scrollIntoView: θα κυλούσε και τη σελίδα, μακριά από το 3D. */
+  function kylise(b) {
+    let p = b.parentElement;
+    while (p && !/auto|scroll/.test(egg.defaultView.getComputedStyle(p).overflowY)) p = p === doxeio ? null : p.parentElement;
+    if (!p) return;
+    const rb = b.getBoundingClientRect(), rp = p.getBoundingClientRect();
+    if (rb.top < rp.top) p.scrollTop -= rp.top - rb.top;
+    else if (rb.bottom > rp.bottom) p.scrollTop += rb.bottom - rp.bottom;
+  }
+
   /** Από το 3D προς το δέντρο: άνοιγμα γονέων, σήμανση, κύλιση. */
   function simadepse(k, kylisi = true) {
     for (const b of lista.querySelectorAll('[aria-current="true"]')) b.removeAttribute('aria-current');
@@ -104,7 +114,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
       const de = d && f && d.querySelector(`details[data-ly="${CSS.escape(f.ly || '—')}"]`);
       if (de) { d.open = true; de.open = true; if (de.children.length === 1) de.dispatchEvent(new egg.defaultView.Event('toggle')); b = lista.querySelector(`button[data-k="${CSS.escape(k)}"]`); }
     }
-    if (b) { b.setAttribute('aria-current', 'true'); if (kylisi) b.scrollIntoView({ block: 'nearest' }); }
+    if (b) { b.setAttribute('aria-current', 'true'); if (kylisi) kylise(b); }
   }
 
   lista.addEventListener('click', e => {

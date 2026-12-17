@@ -1,0 +1,90 @@
+// Ψεύτικα δεδομένα για το τεστ της σελίδας: έργο με 2 ορόφους, έναν έλεγχο και μοντέλο 3D από κουτιά (GLB φτιαγμένο στη μνήμη,
+// ποτέ αρχείο). Ίδιο σχήμα με τη βάση: /erga/<έργο> και /montela/<έργο>/{index, <όροφος>}.
+import { createHash } from 'node:crypto';
+
+const YLIKA = [
+  { layer: 'ΦΕΡΩΝ', layer_rgb: '#c83c3c', yliko_rgb: '#cccccc', tzami: false, kleisto: true },
+  { layer: 'ΚΟΥΦΩΜΑΤΑ', layer_rgb: '#3c78c8', yliko_rgb: '#88aacc', tzami: true, kleisto: false },
+];
+
+/** Κουτί [x0, y0, z0, x1, y1, z1] → 24 σημεία, 36 δείκτες (όψεις προς τα έξω). */
+function kouti([x0, y0, z0, x1, y1, z1]) {
+  const s = [], d = [];
+  for (const [a, b, c, e] of [
+    [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
+    [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]],
+    [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]],
+  ]) { const i = s.length; s.push(a, b, c, e); d.push(i, i + 1, i + 2, i, i + 2, i + 3); }
+  return { s, d };
+}
+
+/** GLB 2.0: ένα mesh, ένα primitive ανά υλικό, _FEATURE_ID_0 ανά σημείο, features στα extras (όπως η εξαγωγή του μοντέλου). */
+function glb(stoixeia) {
+  const meri = [], views = [], accessors = [], primitives = [];
+  let thesi = 0;
+  const vale = (typed, accessor) => {
+    const b = Buffer.from(typed.buffer);
+    views.push({ buffer: 0, byteOffset: thesi, byteLength: b.length }); meri.push(b); thesi += b.length;
+    accessors.push({ bufferView: views.length - 1, ...accessor });
+    return accessors.length - 1;
+  };
+  YLIKA.forEach((_, y) => {
+    const s = [], f = [], d = [];
+    stoixeia.forEach((o, id) => { if (o.y !== y) return; const k = kouti(o.bb), i0 = s.length; s.push(...k.s); f.push(...k.s.map(() => id)); d.push(...k.d.map(i => i + i0)); });
+    if (!s.length) return;
+    const akro = g => [0, 1, 2].map(a => g(...s.map(p => p[a])));
+    primitives.push({
+      attributes: {
+        POSITION: vale(new Float32Array(s.flat()), { componentType: 5126, count: s.length, type: 'VEC3', min: akro(Math.min), max: akro(Math.max) }),
+        _FEATURE_ID_0: vale(new Float32Array(f), { componentType: 5126, count: f.length, type: 'SCALAR' }),
+      },
+      indices: vale(new Uint32Array(d), { componentType: 5125, count: d.length, type: 'SCALAR' }), material: y,
+    });
+  });
+  const features = stoixeia.map(({ bb, y, ...o }) => ({ ...o, bb, ly: YLIKA[y].layer }));
+  const json = Buffer.from(JSON.stringify({
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives, extras: { features } }],
+    materials: YLIKA.map(e => ({ extras: e })), accessors, bufferViews: views, buffers: [{ byteLength: thesi }],
+  }));
+  const kommati = (b, typos, gemisma) => {
+    const g = Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, gemisma)]), h = Buffer.alloc(8);
+    h.writeUInt32LE(g.length, 0); h.write(typos, 4, 'latin1');
+    return Buffer.concat([h, g]);
+  };
+  const soma = Buffer.concat([kommati(json, 'JSON', ' '), kommati(Buffer.concat(meri), 'BIN\0', 0)]), h = Buffer.alloc(12);
+  h.write('glTF', 0, 'latin1'); h.writeUInt32LE(2, 4); h.writeUInt32LE(12 + soma.length, 8);
+  return Buffer.concat([h, soma]);
+}
+
+/** Όροφος στη στάθμη h: κολώνα στη μέση, τοίχος αριστερά, τζάμι δεξιά. Κάτοψη (x, y) = 3D (x, −z). */
+const stoixeiaOrofou = (f, h) => [
+  { n: `ΚΟΛΩΝΑ_${f}_1`, kod: `K${f}.1`, mat: 'ΣΚΥΡΟΔΕΜΑ', p: 'ΦΕΡΩΝ/ΚΟΛΩΝΕΣ', ud: { PGH_ID: `pgh-${f}-1` }, y: 0, bb: [-1, h, -6, 1, h + 3, -4] },
+  { n: `ΤΟΙΧΟΣ_${f}_2`, y: 0, bb: [-5, h, -10, -4.7, h + 3, 0] },
+  { n: `ΤΖΑΜΙ_${f}_3`, y: 1, bb: [4.9, h + 1, -8, 5, h + 2, -2] },
+];
+
+export function pseytikiVasi() {
+  const vasi = {}, orofoi = [];
+  for (const f of [1, 2]) {
+    const h = (f - 1) * 3, b = glb(stoixeiaOrofou(f, h)), sha = createHash('sha256').update(b).digest('hex');
+    vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
+    orofoi.push({ id: String(f), onoma: `${f}ος όροφος`, stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
+  }
+  vasi['montela/kolokytha/index'] = JSON.stringify({
+    orofoi, layers: Object.fromEntries(YLIKA.map(y => [y.layer, y.layer_rgb])), materials: YLIKA, pigi: { eggrafo: 'ΔΟΚΙΜΗ.ifc', xronos: '2026-12-17' },
+  });
+  const orofos = f => ({
+    st: 'ok', badge: `${f}0,00`, note: `Σημείωση ${f}`, tab: { cols: ['Χώρος', 'τ.μ.'], rows: [[`Διαμέρισμα ${f}`, f * 10.5]] },
+    items: { dom: [{ g: 'P', s: 'a', p: [[-5, 0], [-2, 0], [-2, 10], [-5, 10]], a: 30, t: `Δ${f}`, i: { t: `Δόμηση ${f}`, st: 'ok', l: [`Εμβαδόν ${f}`] } }] },
+  });
+  vasi['erga/kolokytha'] = {
+    ergo: JSON.stringify({ id: 'kolokytha', titlos: 'Δοκιμή', defFloor: 1, arxeia: ['katopsi.js', 'elegxos_nok.js'], orofoi: [1, 2].map(f => ({ f, name: `${f}ΟΣ`, bbox: [-5, 0, 5, 10] })) }),
+    katopsi: JSON.stringify({ layers: [{ id: 'base', name: 'Κάτοψη', sw: '#999', key: 'κ', z: 1 }], floors: Object.fromEntries([1, 2].map(f => [f, { base: [{ k: 'wall', s: [[-5, 0, 5, 0, 5, 10, -5, 10, -5, 0]] }], texts: [], model: [] }])) }),
+    elegxoi: { nok: JSON.stringify({
+      id: 'nok', titlos: 'ΝΟΚ', syntomo: 'ΝΟΚ', defv: 'm', ekdoxes: [], nomos: {}, styles: { a: { f: '#8fd3ff', c: '#0a2540', w: 1 } },
+      layers: [{ id: 'dom', name: 'Δόμηση', sw: '#8fd3ff', key: 'δ', z: 2 }],
+      V: { m: { headline: 'Δόμηση **30,00**', subline: 'δοκιμή', plot: { st: 'ok', badge: '30' }, orofoi: { 1: orofos(1), 2: orofos(2) } } },
+    }) },
+  };
+  return vasi;
+}
