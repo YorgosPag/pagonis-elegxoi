@@ -1,0 +1,145 @@
+// Αναμονή της απόφασης του Claude σε ένα PR (ΡΟΗ-02, σύστημα «pull»): η λωρίδα του VS Code, μετά το ΣΤΟΠ, ρωτά το GitHub
+// (μόνο REST, `gh api`) κάθε 60'' και μαθαίνει μόνη της τι ακολουθεί, χωρίς να της επικολλήσει κείμενο ο Γιώργος.
+//   node scripts/anamoni_apofasis.mjs <repository> <PR> [λωρίδα]
+//   π.χ. node scripts/anamoni_apofasis.mjs pagonis-bim 50 Α
+// Τυπώνει ΜΙΑ γραμμή και τερματίζει μόνο του, το πολύ σε 9' (όριο του εργαλείου της λωρίδας· Κ-102):
+//   ΔΕΚΤΟ sha=…                  ετικέτα elegxthike-claude ΚΑΙ σήμανση «dekto» του Claude για το ΤΡΕΧΟΝ head
+//   ΑΛΛΑΓΕΣ sha=… σχόλιο=<url>   σήμανση «allages» του Claude για το τρέχον head (η πιο πρόσφατη σήμανση μετρά)
+//   MERGED sha=…                 έγινε merge
+//   ΚΛΕΙΣΤΟ                      έκλεισε χωρίς merge
+//   ΑΝΑΜΟΝΗ                      τίποτα ακόμη: η λωρίδα ξανακαλεί
+//   ΑΝΑΜΟΝΗ ΟΡΙΟ-60′ telegram=…  συνολικά πάνω από 60' για την ίδια έκδοση: ΕΝΑ μήνυμα Telegram στον Γιώργο, κωδικός εξόδου 2
+//                                ⇒ η λωρίδα κάνει ΣΤΟΠ (όχι σιωπή)
+// Η σήμανση είναι η πρώτη γραμμή κάθε σχολίου ελέγχου του Claude: <!-- elegxos-claude apofasi=dekto|allages sha=<40 ψηφία> -->
+// Σήμανση για παλιό SHA αγνοείται (ο έλεγχος ισχύει μόνο για την έκδοση που είδε, όπως η ετικέτα στην ΠΥΛΗ-01).
+// Μετράνε μόνο σχόλια μελών του repository (OWNER / MEMBER / COLLABORATOR).
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { APOTHETIRIA, ETIKETES } from './egkriseis_koina.mjs';
+
+export const KATHE_MS = 60_000;
+export const ORIO_KLISIS_MS = 9 * 60_000;
+export const ORIO_SYNOLIKO_MS = 60 * 60_000;
+const ORIO_GH_MS = 60_000;
+const MELI = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+const SIMANSI = /^\s*<!--\s*elegxos-claude\s+apofasi=(dekto|allages)\s+sha=([0-9a-f]{40})\s*-->/;
+
+/** «pagonis-bim» ή «YorgosPag/pagonis-bim» → το πλήρες όνομα· ΜΟΝΟ τα repositories του bot (APOTHETIRIA), αλλιώς null. */
+export function plirisRepo(onoma) {
+  const s = String(onoma || '');
+  return Object.values(APOTHETIRIA).find(r => r === s || r.split('/')[1] === s) || null;
+}
+
+/** «Α» / «A» → «Α», «Β» / «B» → «Β» (ελληνικά στα αρχεία, λατινικά δεκτά στη γραμμή εντολών)· αλλιώς null. */
+export const kanonikiLorida = l => ({ 'Α': 'Α', A: 'Α', 'Β': 'Β', B: 'Β' })[String(l || '').trim().toUpperCase()] || null;
+
+/** Η απόφαση από το PR του REST (`pulls/{n}`) και τα σχόλια ([{body, html_url, created_at, author_association}]). */
+export function apofasi(pr, sxolia = []) {
+  const sha = pr?.head?.sha || null;
+  if (pr?.merged || pr?.merged_at) return { eidos: 'MERGED', sha };
+  if (pr?.state === 'closed') return { eidos: 'KLEISTO', sha };
+  const dikes = (sxolia || [])
+    .filter(s => MELI.has(String(s?.author_association || '').toUpperCase()))
+    .map(s => ({ m: SIMANSI.exec(String(s?.body || '')), s }))
+    .filter(({ m }) => m && m[2] === sha)
+    .sort((a, b) => String(a.s.created_at || '').localeCompare(String(b.s.created_at || '')));
+  const teleytaia = dikes.at(-1);
+  if (!teleytaia) return { eidos: 'ANAMONI', sha };
+  if (teleytaia.m[1] === 'allages') return { eidos: 'ALLAGES', sha, url: teleytaia.s.html_url || '' };
+  const etiketa = (pr.labels || []).some(l => (l?.name ?? l) === ETIKETES.elegxthike);
+  return { eidos: etiketa ? 'DEKTO' : 'ANAMONI', sha };
+}
+
+export function grammi(a) {
+  if (a.eidos === 'DEKTO') return `ΔΕΚΤΟ sha=${a.sha}`;
+  if (a.eidos === 'ALLAGES') return `ΑΛΛΑΓΕΣ sha=${a.sha} σχόλιο=${a.url}`;
+  if (a.eidos === 'MERGED') return `MERGED sha=${a.sha}`;
+  if (a.eidos === 'KLEISTO') return 'ΚΛΕΙΣΤΟ';
+  return 'ΑΝΑΜΟΝΗ';
+}
+
+/** Ρωτά κάθε `kathe` ms ώσπου να υπάρξει απόφαση ή να μη χωρά άλλος γύρος στο `orio`. Σφάλμα ανάγνωσης = ΑΝΑΜΟΝΗ
+ *  (ξαναδοκιμάζει στον επόμενο γύρο). Δεν αφήνει χρονόμετρο ανοιχτό: τελειώνει ⇒ η διεργασία μπορεί να βγει. */
+export async function anamene({ diavase, tora = Date.now, kimisou = ms => new Promise(r => setTimeout(r, ms)),
+  kathe = KATHE_MS, orio = ORIO_KLISIS_MS, log = () => {} }) {
+  const arxi = tora();
+  for (;;) {
+    let a;
+    try { a = await diavase(); } catch (e) { log(`ανάγνωση GitHub: ${e.message}`); a = { eidos: 'ANAMONI', sha: null }; }
+    if (a.eidos !== 'ANAMONI' || tora() - arxi + kathe > orio) return a;
+    await kimisou(kathe);
+  }
+}
+
+/** Μία κλήση: αναμονή έως 9', και μέτρηση του ΣΥΝΟΛΙΚΟΥ χρόνου ανάμεσα στις κλήσεις μέσω μνήμης ({sha, arxi, eidopoiithike}).
+ *  Νέα έκδοση (άλλο sha) ⇒ νέα μέτρηση. Απόφαση ⇒ η μνήμη σβήνει. */
+export async function kyrio({ repo, n, lorida, diavase, mnimi, steile, tora = Date.now, kimisou, kathe = KATHE_MS,
+  orioKlisis = ORIO_KLISIS_MS, orioSynoliko = ORIO_SYNOLIKO_MS, log = () => {} }) {
+  const t0 = tora();
+  const m = mnimi.diavase();
+  const ypoloipo = m ? Math.max(0, m.arxi + orioSynoliko - t0) : orioSynoliko;
+  const a = await anamene({ diavase, tora, kimisou, kathe, orio: Math.min(orioKlisis, ypoloipo), log });
+  if (a.eidos !== 'ANAMONI') { mnimi.svise(); return { grammi: grammi(a), kodikos: 0 }; }
+  const idia = m && (!a.sha || !m.sha || a.sha === m.sha);
+  const neo = { sha: a.sha || m?.sha || null, arxi: idia ? m.arxi : t0, eidopoiithike: idia ? !!m.eidopoiithike : false };
+  if (tora() - neo.arxi < orioSynoliko) { mnimi.grapse(neo); return { grammi: 'ΑΝΑΜΟΝΗ', kodikos: 0 }; }
+  let telegram = 'ήδη';
+  if (!neo.eidopoiithike) {
+    const lept = Math.round(orioSynoliko / 60_000);
+    try {
+      await steile(`⏰ Λωρίδα ${lorida || '?'}: περιμένω έλεγχο Claude στο PR #${n} (${repo.split('/')[1]}) πάνω από ${lept}′.\nhttps://github.com/${repo}/pull/${n}`);
+      neo.eidopoiithike = true;
+      telegram = 'στάλθηκε';
+    } catch (e) { log(`Telegram: ${e.message}`); telegram = 'απέτυχε'; }
+  }
+  mnimi.grapse(neo);
+  return { grammi: `ΑΝΑΜΟΝΗ ΟΡΙΟ-60′ telegram=${telegram}`, kodikos: 2 };
+}
+
+/** Ανάγνωση από το GitHub (μόνο REST, μέσω `gh api`, με όριο χρόνου σε κάθε κλήση). */
+export function ghDiavase(repo, n) {
+  const api = args => {
+    const r = spawnSync('gh', ['api', ...args], { encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+    if (r.status !== 0) throw new Error(`gh api ${args.at(-1)}: ${(r.stderr || r.error?.message || '').trim().slice(0, 200)}`);
+    return JSON.parse(r.stdout);
+  };
+  return () => {
+    const pr = api([`repos/${repo}/pulls/${n}`]);
+    const sxolia = api(['--paginate', '--slurp', `repos/${repo}/issues/${n}/comments?per_page=100`]).flat();
+    const kritikes = api(['--paginate', '--slurp', `repos/${repo}/pulls/${n}/reviews?per_page=100`]).flat()
+      .map(k => ({ body: k.body, html_url: k.html_url, created_at: k.submitted_at, author_association: k.author_association }));
+    return apofasi(pr, [...sxolia, ...kritikes]);
+  };
+}
+
+/** Η μνήμη του συνολικού χρόνου, ανά repository και PR, στο %LOCALAPPDATA%\Pagonis\anamoni (ποτέ στο repository). */
+export function mnimiAnamonis(fakelos, repo, n) {
+  const arxeio = join(fakelos, `${repo.replace('/', '_')}_${n}.json`);
+  return {
+    diavase: () => { try { return JSON.parse(readFileSync(arxeio, 'utf8')); } catch { return null; } },
+    grapse: s => { mkdirSync(fakelos, { recursive: true }); writeFileSync(arxeio, JSON.stringify(s)); },
+    svise: () => rmSync(arxeio, { force: true }),
+  };
+}
+
+async function cli([onoma, arithmos, l]) {
+  const repo = plirisRepo(onoma);
+  const n = Number(arithmos);
+  if (!repo || !Number.isInteger(n) || n < 1 || (l != null && !kanonikiLorida(l))) {
+    console.error('Χρήση: node scripts/anamoni_apofasis.mjs <pagonis-elegxoi|pagonis-bim> <αριθμός PR> [Α|Β]');
+    return 1;
+  }
+  const { FAKELOS, steileStonGiorgo } = await import('./egkriseis_telegram.mjs');
+  const { grammi: g, kodikos } = await kyrio({
+    repo, n, lorida: kanonikiLorida(l), diavase: ghDiavase(repo, n), steile: steileStonGiorgo,
+    mnimi: mnimiAnamonis(join(FAKELOS, 'anamoni'), repo, n), log: m => console.error(m),
+  });
+  console.log(g);
+  return kodikos;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  cli(process.argv.slice(2)).then(k => { process.exitCode = k; }, e => { console.error(`✗ ${e.message}`); process.exitCode = 1; });
+}

@@ -20,3 +20,6 @@ node_modules/
 
 # Αυτόματο ανέβασμα: κατάσταση και ιστορικό, μόνο τοπικά
 .katastasi/
+
+# Claude Code: τοπικές ρυθμίσεις του κάθε υπολογιστή (ΡΟΗ-02)
+.claude/settings.local.json
