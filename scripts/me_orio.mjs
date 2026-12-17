@@ -21,12 +21,19 @@ export function trexeMeOrio(entoli, orismata, orioMs, { shell = false, ...epilog
 /** Κλείνει τη διεργασία και όλα τα παιδιά της. Επιστρέφει true αν επιβεβαιώθηκε. */
 function kleiseDentro(pid) {
   if (WINDOWS) return spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, timeout: 15_000 }).status === 0;
-  try { process.kill(-pid, 'SIGKILL'); return true; } catch { return false; }   // όλη η ομάδα (detached)
+  // Linux / CI: όλοι οι απόγονοι από τον πίνακα διεργασιών. Όχι ομάδα (detached): ο φύλακας μπαίνει και μέσα σε φύλακα
+  // (script → firebase) και η εσωτερική ομάδα θα ξέφευγε από τον εξωτερικό.
+  const ps = spawnSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8', timeout: 15_000 });
+  const zevgi = (ps.stdout || '').trim().split('\n').map(g => g.trim().split(/\s+/).map(Number));
+  const dentro = [pid];
+  for (const x of dentro) dentro.push(...zevgi.filter(([, g]) => g === x).map(([p]) => p));   // μεγαλώνει όσο διατρέχεται
+  for (const x of dentro) { try { process.kill(x, 'SIGKILL'); } catch { /* έκλεισε ήδη */ } }
+  return ps.status === 0;
 }
 
 function fylakas([orio, shell, entoli, ...orismata]) {
   const meShell = shell === 'shell';
-  const p = spawn(entoli, meShell ? orismata.map(o => `"${o}"`) : orismata, { stdio: 'inherit', shell: meShell, detached: !WINDOWS });
+  const p = spawn(entoli, meShell ? orismata.map(o => `"${o}"`) : orismata, { stdio: 'inherit', shell: meShell });
   const xronos = setTimeout(() => {
     const ok = kleiseDentro(p.pid);
     console.error(`ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε ${Math.round(Number(orio) / 1000)}''· ${ok ? 'έκλεισε μαζί με ό,τι είχε ανοίξει' : `ΔΕΝ επιβεβαιώθηκε ότι έκλεισε (PID ${p.pid})`}`);
