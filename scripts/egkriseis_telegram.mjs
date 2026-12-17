@@ -7,6 +7,7 @@
 //   (όπως το eidopoiisi_ekdosis.ps1)· ΠΟΤΕ σε αρχείο του έργου ή σε συνομιλία.
 // Κανόνες: δέχεται ΜΟΝΟ το chat id του Γιώργου. «Εγκρίνω» → merge μόνο με πράσινους ελέγχους, μόνο της έκδοσης (sha)
 // που είδε στο μήνυμα και μόνο με την ετικέτα elegxthike-claude (ΠΥΛΗ-01· εκτός κλάδων kanonas/… που αλλάζουν ΜΟΝΟ mitroo/, ΠΥΛΗ-02)· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
+// Μετά το merge κάθε βήμα του ίχνους έχει δικό του try + επαναλήψεις· κουμπιά και μήνυμα γίνονται πάντα (ΠΥΛΗ-03).
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,10 @@ import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } f
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
+/** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */
+export const ANAMONES_MS = Object.freeze([2_000, 5_000, 15_000]);
+/** Όριο κάθε κλήσης gh του ίχνους: μια κρεμασμένη σύνδεση δεν κρατά για πάντα τα κουμπιά και το μήνυμα. */
+const ORIO_IXNOUS_MS = 120_000;
 
 /** Η έξοδος του `gh api --paginate … --jq '.[] | {filename, previous_filename}'` (ένα αντικείμενο JSON ανά γραμμή)
  *  → οι διαδρομές του PR, ή null αν δεν διαβάζεται ή δεν καλύπτει το changed_files (ΠΥΛΗ-02: άγνωστο = έλεγχος). */
@@ -42,9 +47,9 @@ function arxeiaPR(repo, n, plithos) {
 
 /** Το gh CLI για ένα repository: ό,τι χρειάζεται η έγκριση. */
 export function ghCli(repo = REPO) {
-  const gh = args => {
-    const r = spawnSync('gh', [...args, '-R', repo], { encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')}: ${(r.stderr || r.stdout || '').trim()}`);
+  const gh = (args, timeout) => {
+    const r = spawnSync('gh', [...args, '-R', repo], { encoding: 'utf8', timeout });
+    if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')}: ${(r.stderr || r.stdout || r.error?.message || '').trim()}`);
     return r.stdout;
   };
   return {
@@ -60,8 +65,12 @@ export function ghCli(repo = REPO) {
       };
     },
     merge: (n, sha) => gh(['pr', 'merge', String(n), '--merge', '--match-head-commit', sha]),
-    sxolio: (n, keimeno) => gh(['pr', 'comment', String(n), '--body', keimeno]),
-    etiketa: (n, prosthese, afairese) => gh(['pr', 'edit', String(n), '--add-label', prosthese, '--remove-label', afairese]),
+    sxolio: (n, keimeno) => gh(['pr', 'comment', String(n), '--body', keimeno], ORIO_IXNOUS_MS),
+    /** Υπάρχει ήδη αυτό ακριβώς το σχόλιο; (μια κλήση που έληξε μπορεί να είχε φτάσει στο GitHub) */
+    exeiSxolio: (n, keimeno) => JSON.parse(gh(['pr', 'view', String(n), '--json', 'comments'], ORIO_IXNOUS_MS))
+      .comments.some(c => c.body.trim() === keimeno),
+    etiketa: (n, prosthese, afairese) =>
+      gh(['pr', 'edit', String(n), '--add-label', prosthese, '--remove-label', afairese], ORIO_IXNOUS_MS),
   };
 }
 
@@ -75,7 +84,45 @@ export function pelatesGh(ftiaxe = ghCli) {
   };
 }
 
-/** Μία ενημέρωση του Telegram. d = { chatId, tg, gh: repo => πελάτης gh, apofasismena: Set, log }.
+/** Ένα βήμα μετά το merge: δικό του try και έως 3 επαναλήψεις. Δεν πετά ποτέ· επιστρέφει null ή το μήνυμα σφάλματος.
+ *  energeia(prospatheia): 0 = πρώτη φορά. */
+async function vima(d, pr, onoma, energeia) {
+  const perimene = d.perimene || (ms => new Promise(r => setTimeout(r, ms)));
+  for (let i = 0; ; i++) {
+    try { await energeia(i); return null; } catch (e) {
+      const telos = i >= ANAMONES_MS.length;
+      d.log(`✗ [PR ${pr}] ${onoma}, προσπάθεια ${i + 1}/${ANAMONES_MS.length + 1}${telos ? ' (τέλος)' : ''}: ${e.message}`);
+      if (telos) return e.message;
+      await perimene(ANAMONES_MS[i]);
+    }
+  }
+}
+
+/** ΠΥΛΗ-03: ό,τι ακολουθεί ένα επιτυχημένο merge. Κανένα βήμα δεν σταματά τα επόμενα (PR #16: timeout στο σχόλιο άφησε
+ *  το PR χωρίς ετικέτα, τα κουμπιά ζωντανά και τον Γιώργο χωρίς μήνυμα). Τα κουμπιά φεύγουν πρώτα, γιατί το gh μπορεί
+ *  να αργεί λεπτά· το μήνυμα τελευταίο, για να λέει τι απέτυχε. */
+async function metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile }) {
+  const onoma = onomaPR(k);
+  const apotyxies = [];
+  const kane = async (ti, energeia) => {
+    const sfalma = await vima(d, onoma, ti, energeia);
+    if (sfalma) apotyxies.push({ ti, sfalma });
+  };
+  const keimeno = `Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`;   // μία φορά: ίδιο σε κάθε επανάληψη
+  await kane('αφαίρεση κουμπιών', () => afaireseKoumpia().catch(e => {
+    if (!/message is not modified/.test(e.message)) throw e;               // είχαν ήδη φύγει
+  }));
+  await kane('σχόλιο', i => { if (i === 0 || !gh.exeiSxolio(k.n, keimeno)) gh.sxolio(k.n, keimeno); });
+  await kane('ετικέτα', () => gh.etiketa(k.n, ETIKETES.egkrithike, ETIKETES.anamoni));
+  const lathi = apotyxies.map(a => `${a.ti} (${a.sfalma.slice(0, 200)})`).join(' · ');
+  await kane('μήνυμα', () => steile(lathi
+    ? `✅ merge — ⚠️ το ίχνος απέτυχε: ${lathi}\nPR ${onoma}: ${pr.titlos}\n${pr.url}`
+    : `✅ Εγκρίθηκε και συγχωνεύτηκε το PR ${onoma}: ${pr.titlos}\n${pr.url}`));
+  const ti = apotyxies.map(a => a.ti).join(', ');
+  d.log(`[PR ${onoma}] εγκρίθηκε, merge ${k.sha.slice(0, 7)}${ti ? ` — ⚠️ απέτυχαν: ${ti}` : ''}`);
+}
+
+/** Μία ενημέρωση του Telegram. d = { chatId, tg, gh: repo => πελάτης gh, apofasismena: Set, log, [perimene: ms => Promise] }.
  *  Το repository το λέει ο κωδικός του κουμπιού (APOTHETIRIA)· άγνωστος κωδικός = «Άγνωστο κουμπί», χωρίς κλήση. Επιστρέφει τι έγινε (για log και δοκιμές). */
 export async function xeirisou(u, d) {
   if (u.message) {
@@ -96,12 +143,18 @@ export async function xeirisou(u, d) {
     return 'agnostos';
   }
   const k = diavaseKoumpi(cq.data);
-  if (!k) { await apanta('Άγνωστο κουμπί.'); return 'akyro'; }
+  if (!k) {
+    d.log(`✗ άγνωστο κουμπί: ${JSON.stringify(String(cq.data ?? '').slice(0, 64))}`);
+    await apanta('Άγνωστο κουμπί.');
+    return 'akyro';
+  }
   await apanta(k.praxi === 'e' ? `⏳ Εγκρίνω το PR ${onomaPR(k)}: ελέγχω…` : `⏳ Απορρίπτω το PR ${onomaPR(k)}…`);
   const steile = text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true });
-  const xoris_koumpia = () => d.tg('editMessageReplyMarkup', {
+  const afaireseKoumpia = () => d.tg('editMessageReplyMarkup', {
     chat_id: d.chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] },
-  }).catch(() => { /* το μήνυμα ίσως είναι παλιό· δεν πειράζει */ });
+  });
+  const xoris_koumpia = () => afaireseKoumpia().catch(() => { /* το μήνυμα ίσως είναι παλιό· δεν πειράζει */ });
+  const patima = k.praxi === 'e' ? 'πάτημα «Εγκρίνω»' : 'πάτημα «Απορρίπτω»';
 
   const kleidi = `${k.repo}:${k.n}:${k.sha}`;
   const gh = d.gh(k.repo);
@@ -111,12 +164,14 @@ export async function xeirisou(u, d) {
       : pr.etiketes.includes(ETIKETES.egkrithike) || d.apofasismena.has(kleidi) ? 'έχει ήδη εγκριθεί'
         : pr.etiketes.includes(ETIKETES.aporrifthike) ? 'έχει ήδη απορριφθεί' : null;
   if (idi) {
+    d.log(`[PR ${onomaPR(k)}] ${patima} χωρίς ενέργεια: ${idi}`);
     await steile(`ℹ️ Το PR ${onomaPR(k)} ${idi}.`);
     await xoris_koumpia();
     return 'idi';
   }
   if (pr.sha !== k.sha) {
     // το PR άλλαξε μετά το μήνυμα: η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → νέο μήνυμα με την τρέχουσα έκδοση
+    d.log(`[PR ${onomaPR(k)}] ${patima} χωρίς ενέργεια: παλιό μήνυμα (${k.sha.slice(0, 7)}, τώρα ${pr.sha.slice(0, 7)})· στέλνω νέο`);
     await xoris_koumpia();
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
@@ -155,12 +210,8 @@ export async function xeirisou(u, d) {
     return 'sfalma';
   }
   d.apofasismena.add(kleidi);
-  gh.sxolio(k.n, `Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
-  gh.etiketa(k.n, ETIKETES.egkrithike, ETIKETES.anamoni);
-  await xoris_koumpia();
-  await steile(`✅ Εγκρίθηκε και συγχωνεύτηκε το PR ${onomaPR(k)}: ${pr.titlos}\n${pr.url}`);
-  d.log(`[PR ${onomaPR(k)}] εγκρίθηκε, merge ${k.sha.slice(0, 7)}`);
-  return 'egkrithike';
+  await metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile });
+  return 'egkrithike';   // και με ελλιπές ίχνος: το merge έγινε, άρα ακολουθεί συγχρονισμός του φακέλου
 }
 
 /** Ένας γύρος long polling. offset = η πρώτη ενημέρωση που δεν έχει διαβαστεί· επιστρέφει το νέο. */
@@ -168,7 +219,11 @@ export async function gyros(d, offset, timeoutS = 50) {
   const ens = await d.tg('getUpdates', { offset, timeout: timeoutS, allowed_updates: ['callback_query', 'message'] });
   const apotelesmata = [];
   for (const u of ens) {
-    try { apotelesmata.push(await xeirisou(u, d)); } catch (e) { d.log(`✗ ενημέρωση ${u.update_id}: ${e.message}`); apotelesmata.push('sfalma'); }
+    try { apotelesmata.push(await xeirisou(u, d)); } catch (e) {
+      const k = diavaseKoumpi(u.callback_query?.data);
+      d.log(`✗ ενημέρωση ${u.update_id}${k ? ` (${k.repo}#${k.n})` : ''}: ${e.message}`);
+      apotelesmata.push('sfalma');
+    }
     offset = u.update_id + 1;
     d.grapseOffset?.(offset);
   }
