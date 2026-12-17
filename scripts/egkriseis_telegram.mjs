@@ -5,8 +5,8 @@
 // Ρύθμιση μία φορά: powershell -ExecutionPolicy Bypass -File scripts\egkriseis_rythmisi.ps1
 //   Το κλειδί του bot φυλάγεται κρυπτογραφημένο με DPAPI στο %LOCALAPPDATA%\Pagonis\egkriseis_telegram.xml
 //   (όπως το eidopoiisi_ekdosis.ps1)· ΠΟΤΕ σε αρχείο του έργου ή σε συνομιλία.
-// Κανόνες: δέχεται ΜΟΝΟ το chat id του Γιώργου. «Εγκρίνω» → merge μόνο με πράσινους ελέγχους και μόνο της έκδοσης (sha)
-// που είδε στο μήνυμα· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
+// Κανόνες: δέχεται ΜΟΝΟ το chat id του Γιώργου. «Εγκρίνω» → merge μόνο με πράσινους ελέγχους, μόνο της έκδοσης (sha)
+// που είδε στο μήνυμα και μόνο με την ετικέτα elegxthike-claude (ΠΥΛΗ-01· εκτός κλάδων kanonas/…)· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, keimenoElegxon, onomaPR, ora, pliktrologio, synopsiElegxon,
-  telegram,
+  telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
@@ -32,8 +32,11 @@ export function ghCli(repo = REPO) {
   };
   return {
     pr(n) {
-      const j = JSON.parse(gh(['pr', 'view', String(n), '--json', 'state,headRefOid,title,url,labels,statusCheckRollup']));
-      return { state: j.state, sha: j.headRefOid, titlos: j.title, url: j.url, etiketes: j.labels.map(l => l.name), elegxoi: j.statusCheckRollup || [] };
+      const j = JSON.parse(gh(['pr', 'view', String(n), '--json', 'state,headRefOid,headRefName,title,url,labels,statusCheckRollup']));
+      return {
+        state: j.state, sha: j.headRefOid, klados: j.headRefName, titlos: j.title, url: j.url,
+        etiketes: j.labels.map(l => l.name), elegxoi: j.statusCheckRollup || [],
+      };
     },
     merge: (n, sha) => gh(['pr', 'merge', String(n), '--merge', '--match-head-commit', sha]),
     sxolio: (n, keimeno) => gh(['pr', 'comment', String(n), '--body', keimeno]),
@@ -116,6 +119,12 @@ export async function xeirisou(u, d) {
     await steile(`⚠️ PR ${onomaPR(k)}: ${giati} (${keimenoElegxon(s)}). Δεν έγινε merge.\n${pr.url}`);
     d.log(`[PR ${onomaPR(k)}] έγκριση χωρίς merge: ${keimenoElegxon(s)}`);
     return s.katastasi === 'kokkino' ? 'kokkinoi' : 'xoris-elegxous';
+  }
+  if (xreiazetaiElegxoClaude(pr)) {
+    // ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο του Claude· τα κουμπιά μένουν, ώστε μετά την ετικέτα να πατηθεί ξανά
+    await steile(`⏳ PR ${onomaPR(k)}: περιμένει τον έλεγχο του Claude. Δεν έγινε merge.\n${pr.url}`);
+    d.log(`[PR ${onomaPR(k)}] έγκριση χωρίς merge: λείπει η ετικέτα ${ETIKETES.elegxthike}`);
+    return 'anamoni-claude';
   }
   try {
     gh.merge(k.n, k.sha);

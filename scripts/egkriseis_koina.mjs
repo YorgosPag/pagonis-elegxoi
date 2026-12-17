@@ -14,7 +14,17 @@ export function kodikosRepo(repo) {
 }
 /** Το όνομα της εργασίας του telegram-egkrisi.yml: δεν μετρά στους ελέγχους (δεν κρίνει τον κώδικα). */
 export const ERGASIA_TELEGRAM = 'eidopoiisi-telegram';
-export const ETIKETES = { anamoni: 'anamoni-egkrisis', egkrithike: 'egkrithike', aporrifthike: 'aporrifthike' };
+export const ETIKETES = {
+  anamoni: 'anamoni-egkrisis', egkrithike: 'egkrithike', aporrifthike: 'aporrifthike', elegxthike: 'elegxthike-claude',
+};
+/** Κλάδοι των PR κανόνων του Claude: τους έχει ήδη ελέγξει ο ίδιος ο Claude (συντάκτης), δεν περιμένουν την ετικέτα. */
+export const KLADOS_KANONA = 'kanonas/';
+
+/** Πύλη ελέγχου (ΠΥΛΗ-01, «required reviews»): merge μόνο αν ο Claude έβαλε την ετικέτα elegxthike-claude, εκτός από
+ *  τους κλάδους kanonas/…. Ασφαλές από προεπιλογή: άγνωστος κλάδος ή ετικέτες = χρειάζεται έλεγχο. Νέο commit ⇒ η ετικέτα
+ *  φεύγει (workflow akyrosi-elegxou.yml), άρα ο έλεγχος ισχύει μόνο για την έκδοση που είδε ο Claude. */
+export const xreiazetaiElegxoClaude = ({ klados, etiketes }) =>
+  !String(klados || '').startsWith(KLADOS_KANONA) && !(etiketes || []).includes(ETIKETES.elegxthike);
 
 /** callback_data του κουμπιού: «e» (εγκρίνω) ή «a» (απορρίπτω), [κωδικός repository,] αριθμός PR και η έκδοση (sha)
  *  που είδε ο Γιώργος. Χωρίς κωδικό = pagonis-elegxoi, ώστε τα κουμπιά που έχουν ήδη σταλεί να ισχύουν. */

@@ -1,7 +1,7 @@
 # Ειδοποίηση έγκρισης (ΡΟΗ-01): όταν ένα PR ανοίγει ή γίνεται ready_for_review, μήνυμα στο ΠΡΟΣΩΠΙΚΟ Telegram του
 # Γιώργου από ΧΩΡΙΣΤΟ bot (όχι το @Pagonis_Elegxoi_bot), με το αποτέλεσμα των ελέγχων και κουμπιά Εγκρίνω / Απορρίπτω.
 # Τα κουμπιά τα διαβάζει το scripts/egkriseis_telegram.mjs στον υπολογιστή του γραφείου (χωρίς server, χωρίς Blaze).
-# Χωρίς τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID: παραλείπεται με σημείωση, δεν αποτυγχάνει.
+# Χωρίς τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID: η εργασία ΑΠΟΤΥΓΧΑΝΕΙ (ΠΥΛΗ-01 σημ. 8), ποτέ σιωπηλή παράλειψη.
 #
 # ΑΣΦΑΛΕΙΑ (GitHub Security Lab, «Preventing pwn requests»): εδώ υπάρχει το κλειδί του bot, άρα ΚΑΝΕΝΑΣ κώδικας του PR
 # δεν τρέχει σε αυτή την εργασία.
