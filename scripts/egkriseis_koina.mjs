@@ -49,11 +49,11 @@ export const ENTOLES = Object.freeze({ kokkinoi: 'kokkinoi', merge: 'merge', ele
 export const ENTOLES_LORIDAS = Object.freeze([ENTOLES.kokkinoi, ENTOLES.merge]);
 export const simansiEntolis = (ti, sha) => `<!-- entoli-bot ti=${ti} sha=${sha} -->`;
 export const SIMANSI_ENTOLIS = /^\s*<!--\s*entoli-bot\s+ti=([a-z-]+)\s+sha=([0-9a-f]{40})\s*-->/;
-/** ΠΥΛΗ-04: ΜΟΝΙΜΗ ακύρωση μιας έγκρισης σε αναμονή («Απορρίπτω»), γραμμένη στο PR: ζει όσο και το PR, άρα επιζεί
- *  επανεκκίνησης του bot ακόμη κι αν το αρχείο μνήμης δεν γράφτηκε. Αφορά ΜΟΝΟ την έγκριση με αυτό το sha ΚΑΙ αυτή την
- *  ώρα πατήματος (arxi): νέο «Εγκρίνω» αργότερα είναι νέα έγκριση. */
-export const simansiAkyrosis = (sha, arxi) => `<!-- akyrosi-anamonis sha=${sha} arxi=${Number(arxi)} -->`;
-export const SIMANSI_AKYROSIS = /^\s*<!--\s*akyrosi-anamonis\s+sha=([0-9a-f]{40})\s+arxi=(\d+)\s*-->/;
+/** ΠΥΛΗ-04: ΜΟΝΙΜΗ ακύρωση εγκρίσεων σε αναμονή («Απορρίπτω»), γραμμένη στο PR: ζει όσο και το PR, άρα επιζεί
+ *  επανεκκίνησης του bot και αρχείου μνήμης που δεν γράφεται ή δεν διαβάζεται. eos = η ώρα του «Απορρίπτω»: ακυρώνει
+ *  ΚΑΘΕ έγκριση του PR που πατήθηκε έως τότε (arxi ≤ eos)· νέο «Εγκρίνω» αργότερα είναι νέα, έγκυρη έγκριση. */
+export const simansiAkyrosis = eos => `<!-- akyrosi-anamonis eos=${Number(eos)} -->`;
+export const SIMANSI_AKYROSIS = /^\s*<!--\s*akyrosi-anamonis\s+eos=(\d+)\s*-->/;
 
 /** callback_data του κουμπιού: «e» (εγκρίνω) ή «a» (απορρίπτω), [κωδικός repository,] αριθμός PR και η έκδοση (sha)
  *  που είδε ο Γιώργος. Χωρίς κωδικό = pagonis-elegxoi, ώστε τα κουμπιά που έχουν ήδη σταλεί να ισχύουν. */

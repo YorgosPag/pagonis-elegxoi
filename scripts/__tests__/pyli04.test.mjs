@@ -2,7 +2,7 @@
 // Ψεύτικο Telegram (συνάρτηση) και ψεύτικο gh: καμία κλήση στο πραγματικό Telegram ή στο GitHub.
 //   node --test scripts/__tests__/pyli04.test.mjs
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -427,7 +427,7 @@ describe('ΠΥΛΗ-04, διορθώσεις μετά τον έλεγχο του 
     assert.deepEqual(await t.pata('a', SHA2), ['nea-ekdosi']);      // «Απορρίπτω» σε μήνυμα άλλης έκδοσης
     assert.equal(t.d.anamones.oles().length, 0, 'η αναμονή του PR σβήνει για οποιαδήποτε έκδοση');
     assert.match(t.minimata().at(-1), /^🔔 Το PR #7 άλλαξε μετά το μήνυμα· η απόρριψη ΔΕΝ καταγράφηκε για τη νέα έκδοση\. .*\n🗑 Η έγκρισή σου σε αναμονή \(έκδοση aaaaaaa\) ακυρώθηκε\./s);
-    assert.ok(t.gh.sxolia.some(k => k.startsWith(`${simansiAkyrosis(SHA, 1_000_000)}\nΗ έγκριση σε αναμονή για την έκδοση aaaaaaa ακυρώθηκε από Γιώργο Παγώνη`)),
+    assert.ok(t.gh.sxolia.some(k => k.startsWith(`${simansiAkyrosis(1_000_000)}\nΗ έγκριση σε αναμονή για την έκδοση aaaaaaa ακυρώθηκε από Γιώργο Παγώνη`)),
       'μόνιμο ίχνος στο PR, με σήμανση');
     t.pr.etiketes = ME;
     assert.deepEqual(await elegxeAnamones(t.d), []);
@@ -514,8 +514,11 @@ describe('ΠΥΛΗ-04, διορθώσεις μετά τον έλεγχο του 
   /** Μνήμη που το γράψιμό της αποτυγχάνει κατά παραγγελία (EPERM στο rename από antivirus). */
   function mnimiPouSpaei() {
     const m = mnimiAnamononStiMnimi();
-    const x = { spaei: false, oles: m.oles, vale: e => { if (x.spaei) throw new Error('EPERM: rename'); m.vale(e); },
-      svise: (r, n) => { if (x.spaei) throw new Error('EPERM: rename'); return m.svise(r, n); } };
+    // spaei = δεν γράφεται (EPERM στο rename) · kleidomeno = ούτε διαβάζεται (το κλειδώνει το antivirus)
+    const x = { spaei: false, kleidomeno: false,
+      oles: () => { if (x.kleidomeno) throw new Error('το αρχείο αναμονών δεν διαβάζεται (EBUSY)'); return m.oles(); },
+      vale: e => { if (x.spaei || x.kleidomeno) throw new Error('EPERM: rename'); m.vale(e); },
+      svise: (r, n) => { if (x.spaei || x.kleidomeno) throw new Error('EPERM: rename'); return m.svise(r, n); } };
     return x;
   }
 
@@ -631,7 +634,7 @@ describe('ΠΥΛΗ-04, διορθώσεις μετά τον έλεγχο του 
     t.d.anamones.spaei = true;
     assert.deepEqual(await t.pata('a', SHA2), ['nea-ekdosi']);
     assert.match(t.minimata().at(-1), /🗑 Η έγκρισή σου σε αναμονή \(έκδοση aaaaaaa\) ακυρώθηκε \(το αρχείο μνήμης δεν γράφτηκε· η ακύρωση γράφεται στο PR\)/);
-    assert.ok(t.gh.sxolia.some(k => k.startsWith(simansiAkyrosis(SHA, 1_000_000))));
+    assert.ok(t.gh.sxolia.some(k => k.startsWith(simansiAkyrosis(1_000_000))));
     assert.equal(t.d.anamones.oles().length, 1, 'το αρχείο κρατά ακόμη την έγκριση');
     // «επανεκκίνηση»: καμία μνήμη της διεργασίας, μόνο το αρχείο (που ξαναγράφεται πια) και το PR
     t.d.apofasismena = new Set(); delete t.d.akyromena; t.d.anamones.spaei = false;
@@ -643,11 +646,11 @@ describe('ΠΥΛΗ-04, διορθώσεις μετά τον έλεγχο του 
 
   test('(2ος έλεγχος) η σήμανση ακύρωσης αφορά ΜΟΝΟ εκείνο το πάτημα· νέο «Εγκρίνω» (άλλη ώρα) γίνεται merge κανονικά', async () => {
     const t = stisimo({ etiketes: ME });
-    t.gh.sxolia.push(`${simansiAkyrosis(SHA, t.d.ora - 60_000)}\nπαλιά ακύρωση`);
+    t.gh.sxolia.push(`${simansiAkyrosis(t.d.ora - 60_000)}\nπαλιά ακύρωση`);
     t.d.anamones.vale({ repo: REPO, kod: '', n: 7, sha: SHA, arxi: t.d.ora, minima: 5 });
     assert.deepEqual(await elegxeAnamones(t.d), ['egkrithike']);
     assert.equal(t.gh.merges.length, 1);
-    assert.deepEqual(akyromenesAnamones([{ body: simansiAkyrosis(SHA, 5), author_association: 'NONE' }]), [], 'μόνο σχόλια μελών');
+    assert.deepEqual(akyromenesAnamones([{ body: simansiAkyrosis(5), author_association: 'NONE' }]), [], 'μόνο σχόλια μελών');
   });
 
   test('(2ος έλεγχος) η ακύρωση δεν γράφεται ούτε στο αρχείο ούτε στο PR → το μήνυμα το λέει ρητά (όχι «κλειδώθηκε»)', async () => {
@@ -671,5 +674,53 @@ describe('ΠΥΛΗ-04, διορθώσεις μετά τον έλεγχο του 
     const plithos = t.minimata().length;
     assert.deepEqual(await elegxeAnamones(t.d), ['anamoni']);
     assert.equal(t.minimata().length, plithos);
+  });
+
+  test('(3ος έλεγχος) «Απορρίπτω» ενώ το αρχείο ΔΕΝ ΔΙΑΒΑΖΕΤΑΙ (antivirus) → σήμανση με την ώρα στο PR· όταν ξεκλειδώσει, ΚΑΝΕΝΑ merge', async () => {
+    const t = stisimo();
+    t.d.anamones = mnimiPouSpaei();
+    await t.pata('e');
+    t.d.anamones.kleidomeno = true;
+    t.d.ora += 1000;
+    assert.deepEqual(await t.pata('a', SHA2), ['nea-ekdosi']);
+    assert.match(t.minimata().at(-1), /⚠️ Το αρχείο αναμονών δεν διαβάζεται· για ασφάλεια ακυρώνεται με σήμανση στο PR/);
+    assert.ok(t.gh.sxolia.some(k => k.startsWith(`${simansiAkyrosis(t.d.ora)}\nΚάθε έγκριση σε αναμονή μέχρι τώρα ακυρώθηκε`)));
+    assert.deepEqual(await elegxeAnamones(t.d), ['sfalma'], 'κλειδωμένο αρχείο: κανένας γύρος κρίσης');
+    t.d.anamones.kleidomeno = false;                                  // ξεκλειδώνει, και μάλιστα σε νέα διεργασία
+    t.d.apofasismena = new Set(); delete t.d.akyromena;
+    t.pr.etiketes = ME;
+    assert.deepEqual(await elegxeAnamones(t.d), ['akyromeni']);
+    assert.equal(t.gh.merges.length, 0);
+  });
+
+  test('(3ος έλεγχος) αρχείο που είναι φάκελος / δεν διαβάζεται → σφάλμα, ΟΧΙ «καμία αναμονή»· ανύπαρκτο αρχείο = καμία αναμονή', () => {
+    const fak = mkdtempSync(join(tmpdir(), 'pyli04-'));
+    try {
+      assert.deepEqual(mnimiAnamononSeArxeio(join(fak, 'den-yparxei.json')).oles(), []);
+      const fakelos = join(fak, 'fakelos.json');
+      mkdirSync(fakelos);
+      assert.throws(() => mnimiAnamononSeArxeio(fakelos).oles(), /το αρχείο αναμονών δεν διαβάζεται/);
+    } finally { rmSync(fak, { recursive: true, force: true }); }
+  });
+
+  test('(3ος έλεγχος) νέο «Εγκρίνω» μετά από ακύρωση στο PR (αρχείο που δεν γράφτηκε + επανεκκίνηση) → ΝΕΑ ώρα, το merge γίνεται', async () => {
+    const t = stisimo();
+    t.d.anamones.vale({ repo: REPO, kod: '', n: 7, sha: SHA, arxi: t.d.ora, minima: 5 });   // παλιά, «ξαναζωντανεμένη» εγγραφή
+    t.gh.sxolia.push(`${simansiAkyrosis(t.d.ora + 10)}\nακύρωση`);                          // το «Απορρίπτω» που την ακύρωσε
+    t.d.ora += 20;
+    assert.deepEqual(await t.pata('e'), ['anamoni-claude']);
+    assert.match(t.minimata().at(-1), /Η έγκρισή σου είναι ήδη καταγεγραμμένη/);
+    assert.equal(t.d.anamones.oles()[0].arxi, t.d.ora, 'το πάτημα ανανέωσε την ώρα');
+    t.pr.etiketes = ME;
+    assert.deepEqual(await elegxeAnamones(t.d), ['egkrithike']);
+    assert.equal(t.gh.merges.length, 1);
+  });
+
+  test('(3ος έλεγχος) «Εγκρίνω» ενώ το αρχείο δεν διαβάζεται → μήνυμα «ΔΕΝ καταγράφηκε», όχι σιωπή', async () => {
+    const t = stisimo();
+    t.d.anamones = mnimiPouSpaei();
+    t.d.anamones.kleidomeno = true;
+    assert.deepEqual(await t.pata('e'), ['sfalma']);
+    assert.match(t.minimata().at(-1), /^⚠️ PR #7: η έγκρισή σου ΔΕΝ καταγράφηκε/);
   });
 });

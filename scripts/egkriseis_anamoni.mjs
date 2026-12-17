@@ -40,11 +40,20 @@ function mnimi(diavase, grapse) {
   };
 }
 
-/** Μνήμη σε αρχείο του %LOCALAPPDATA%\Pagonis (ποτέ στο repository): επιζεί επανεκκίνησης του bot. Χαλασμένο αρχείο =
- *  καμία αναμονή (ασφαλές από προεπιλογή: χωρίς εγγραφή δεν γίνεται merge). Γράψιμο μέσω προσωρινού + rename. */
+/** Μνήμη σε αρχείο του %LOCALAPPDATA%\Pagonis (ποτέ στο repository): επιζεί επανεκκίνησης του bot. Γράψιμο μέσω
+ *  προσωρινού + rename. ΜΟΝΟ «δεν υπάρχει αρχείο» ή χαλασμένο περιεχόμενο = καμία αναμονή. Αρχείο που ΔΕΝ ΔΙΑΒΑΖΕΤΑΙ
+ *  (κλειδωμένο από antivirus κ.λπ.) = σφάλμα, όχι «καμία αναμονή»: αλλιώς ένα «Απορρίπτω» εκείνη τη στιγμή δεν θα έβρισκε
+ *  τι να ακυρώσει και η έγκριση θα ξαναεμφανιζόταν αργότερα. */
 export function mnimiAnamononSeArxeio(arxeio) {
   return mnimi(
-    () => { try { const x = JSON.parse(readFileSync(arxeio, 'utf8')); return Array.isArray(x) ? x : []; } catch { return []; } },
+    () => {
+      let keimeno;
+      try { keimeno = readFileSync(arxeio, 'utf8'); } catch (e) {
+        if (e.code === 'ENOENT') return [];
+        throw new Error(`το αρχείο αναμονών δεν διαβάζεται (${e.code || e.message})`);
+      }
+      try { const x = JSON.parse(keimeno); return Array.isArray(x) ? x : []; } catch { return []; }
+    },
     xs => { mkdirSync(dirname(arxeio), { recursive: true }); writeFileSync(`${arxeio}.tmp`, JSON.stringify(xs)); renameSync(`${arxeio}.tmp`, arxeio); },
   );
 }

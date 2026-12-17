@@ -219,13 +219,13 @@ async function apofasiTouClaude(d, gh, k) {
 }
 const zitaAllages = (c, sha) => c.a?.eidos === 'ALLAGES' && c.a.sha === sha;
 /** Η έγκριση e έχει ακυρωθεί ΜΟΝΙΜΑ με σήμανση στο PR (simansiAkyrosis); */
-const akyromeniStoPR = (c, e) => !!c.a?.akyromenes?.includes(`${e.sha}:${Number(e.arxi)}`);
+const akyromeniStoPR = (c, e) => !!c.a?.akyromenes?.some(eos => eos >= Number(e.arxi));
 
 /** ΠΥΛΗ-04: η ακύρωση γράφεται ΜΟΝΙΜΑ στο PR (σχόλιο με σήμανση), ώστε να ισχύει και μετά από επανεκκίνηση του bot
  *  ακόμη κι αν το αρχείο μνήμης δεν γράφτηκε. Δεν πετά· επιστρέφει αν γράφτηκε (ή υπήρχε ήδη). */
-function grapseAkyrosi(d, gh, k, e, giati) {
-  const soma = `${simansiAkyrosis(e.sha, e.arxi)}\nΗ έγκριση σε αναμονή για την έκδοση ${e.sha.slice(0, 7)} ακυρώθηκε από Γιώργο Παγώνη `
-    + `μέσω Telegram (${giati}), ${ora()}.`;
+function grapseAkyrosi(d, gh, k, e, eos, giati) {
+  const ti = e ? `Η έγκριση σε αναμονή για την έκδοση ${e.sha.slice(0, 7)}` : 'Κάθε έγκριση σε αναμονή μέχρι τώρα';
+  const soma = `${simansiAkyrosis(eos)}\n${ti} ακυρώθηκε από Γιώργο Παγώνη μέσω Telegram (${giati}), ${ora()}.`;
   try {
     if (!gh.exeiSxolio?.(k.n, soma)) gh.sxolio(k.n, soma);
     return true;
@@ -273,12 +273,16 @@ export async function xeirisou(u, d) {
   let simeiosi = '';
   let akyrothike = null;        // η έγκριση σε αναμονή που ακυρώνει αυτό το «Απορρίπτω» (ακόμη κι αν το αρχείο δεν γράφτηκε)
   let arxeioOk = true;
+  const eos = toraTou(d);       // η ώρα του «Απορρίπτω»: ακυρώνει κάθε έγκριση του PR που πατήθηκε έως τότε
   if (k.praxi === 'a') {
-    try { akyrothike = mnimiTou(d).oles().find(e => e.repo === k.repo && e.n === k.n) || null; } catch { /* */ }
+    let diavastike = true;
+    try { akyrothike = mnimiTou(d).oles().find(e => e.repo === k.repo && e.n === k.n) || null; } catch { diavastike = false; }
     const r = sviseIsyxa(d, k.repo, k.n);
     akyrothike = r.svistike || akyrothike;
-    arxeioOk = !r.sfalma;
-    if (akyrothike) {
+    arxeioOk = diavastike && !r.sfalma;
+    if (!akyrothike && !arxeioOk) {
+      simeiosi = '\n⚠️ Το αρχείο αναμονών δεν διαβάζεται· για ασφάλεια ακυρώνεται με σήμανση στο PR κάθε έγκριση σε αναμονή του PR μέχρι τώρα.';
+    } else if (akyrothike) {
       simeiosi = arxeioOk ? `\n🗑 Η έγκρισή σου σε αναμονή (έκδοση ${akyrothike.sha.slice(0, 7)}) ακυρώθηκε.`
         : `\n🗑 Η έγκρισή σου σε αναμονή (έκδοση ${akyrothike.sha.slice(0, 7)}) ακυρώθηκε (το αρχείο μνήμης δεν γράφτηκε· η ακύρωση γράφεται στο PR).`;
       d.log(`[PR ${onomaPR(k)}] «Απορρίπτω»: ακυρώθηκε η έγκριση σε αναμονή της έκδοσης ${akyrothike.sha.slice(0, 7)}`);
@@ -288,8 +292,8 @@ export async function xeirisou(u, d) {
   // Αν δεν γραφτεί ούτε εκεί ενώ το αρχείο απέτυχε, το μήνυμα το λέει ΡΗΤΑ (ποτέ ψευδής υπόσχεση).
   let monimi = null;
   const kataxorise = giati => {
-    if (!akyrothike || monimi !== null) return;
-    monimi = grapseAkyrosi(d, gh, k, akyrothike, giati);
+    if ((!akyrothike && arxeioOk) || monimi !== null) return;     // τίποτα σε αναμονή, και το αρχείο το βεβαιώνει
+    monimi = grapseAkyrosi(d, gh, k, akyrothike, eos, giati);
     if (!monimi && !arxeioOk) {
       simeiosi += '\n⚠️ Η ακύρωση ΔΕΝ γράφτηκε ούτε στο αρχείο ούτε στο PR: αν το bot ξαναξεκινήσει, η έγκριση θα ξαναζωντανέψει. Πάτα ξανά «Απορρίπτω».';
     }
@@ -355,19 +359,22 @@ export async function xeirisou(u, d) {
   if (s.katastasi !== 'prasino' || thelei || claude.sfalma) {
     // ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο του Claude και τους πράσινους ελέγχους. ΠΥΛΗ-04: η έγκριση καταγράφεται
     // για ΑΥΤΗ την έκδοση και το merge γίνεται μόνο του όταν ετοιμαστούν όλα (elegxeAnamones). Τα κουμπιά μένουν (απόρριψη).
-    const idi = !akyromenaTou(d).has(kleidi) && anamones.oles().some(e => e.repo === k.repo && e.n === k.n && e.sha === k.sha);
     const leipei = tiLeipei(s, thelei) || 'η ανάγνωση της απόφασης του Claude';
+    let idi = false;
+    try {
+      idi = !akyromenaTou(d).has(kleidi) && anamones.oles().some(e => e.repo === k.repo && e.n === k.n && e.sha === k.sha);
+      // ΚΑΘΕ πάτημα γράφεται με τη ΝΕΑ ώρα: νέο «Εγκρίνω» = νέα έγκριση, άρα μια παλιότερη ακύρωση στο PR δεν την πιάνει
+      // (και οι 24 ώρες μετρούν από το τελευταίο πάτημα)
+      anamones.vale({ repo: k.repo, kod: k.kod, n: k.n, sha: k.sha, arxi: toraTou(d), minima: cq.message.message_id, titlos: pr.titlos, url: pr.url });
+      akyromenaTou(d).delete(kleidi);
+    } catch (e) {
+      // ποτέ μόνο το «⏳ ελέγχω…»: αν η καταγραφή αποτύχει, ο Γιώργος το μαθαίνει
+      d.log(`✗ [PR ${onomaPR(k)}] η έγκριση ΔΕΝ καταγράφηκε σε αναμονή: ${e.message}`);
+      await steile(`⚠️ PR ${onomaPR(k)}: η έγκρισή σου ΔΕΝ καταγράφηκε (σφάλμα στο αρχείο μνήμης: ${e.message.slice(0, 200)}). `
+        + `Δεν έγινε merge και δεν θα γίνει μόνο του. Λείπει: ${leipei}. Πάτα ξανά «Εγκρίνω» όταν είναι όλα έτοιμα.\n${pr.url}`);
+      return 'sfalma';
+    }
     if (!idi) {
-      try {
-        anamones.vale({ repo: k.repo, kod: k.kod, n: k.n, sha: k.sha, arxi: toraTou(d), minima: cq.message.message_id, titlos: pr.titlos, url: pr.url });
-        akyromenaTou(d).delete(kleidi);   // νέο πάτημα = νέα, ζωντανή έγκριση
-      } catch (e) {
-        // ποτέ μόνο το «⏳ ελέγχω…»: αν η καταγραφή αποτύχει, ο Γιώργος το μαθαίνει
-        d.log(`✗ [PR ${onomaPR(k)}] η έγκριση ΔΕΝ καταγράφηκε σε αναμονή: ${e.message}`);
-        await steile(`⚠️ PR ${onomaPR(k)}: η έγκρισή σου ΔΕΝ καταγράφηκε (σφάλμα στο αρχείο μνήμης: ${e.message.slice(0, 200)}). `
-          + `Δεν έγινε merge και δεν θα γίνει μόνο του. Λείπει: ${leipei}. Πάτα ξανά «Εγκρίνω» όταν είναι όλα έτοιμα.\n${pr.url}`);
-        return 'sfalma';
-      }
       try {
         gh.sxolio(k.n, `Έγκριση σε αναμονή από Γιώργο Παγώνη μέσω Telegram, ${ora()}, για την έκδοση ${k.sha.slice(0, 7)}: `
           + `το merge θα γίνει αυτόματα μόλις είναι όλα έτοιμα (λείπει: ${leipei}· ΠΥΛΗ-04). Νέο commit ακυρώνει την έγκριση.`);
@@ -501,7 +508,12 @@ async function miaAnamoni(e, d) {
  *  Επιστρέφει τι έγινε με καθεμία («egkrithike» ⇒ ακολουθεί συγχρονισμός του φακέλου, όπως μετά από πάτημα). */
 export async function elegxeAnamones(d) {
   const apotelesmata = [];
-  for (const e of mnimiTou(d).oles()) {
+  let oles;
+  try { oles = mnimiTou(d).oles(); } catch (err) {
+    d.log(`✗ εγκρίσεις σε αναμονή: ${err.message}`);   // αρχείο που δεν διαβάζεται: καμία κρίση, κανένα merge σε αυτόν τον γύρο
+    return ['sfalma'];
+  }
+  for (const e of oles) {
     try { apotelesmata.push(await miaAnamoni(e, d)); } catch (err) {
       d.log(`✗ έγκριση σε αναμονή ${e.repo}#${e.n}: ${err.message}`);
       apotelesmata.push('sfalma');
@@ -547,6 +559,12 @@ export async function steileStonGiorgo(text) {
   return telegram(diavaseKleidi())('sendMessage', { chat_id: String(chat_id), text, disable_web_page_preview: true });
 }
 
+/** Πόσες αναμονές υπάρχουν· αρχείο που δεν διαβάζεται μετρά ως «υπάρχουν» (γρήγοροι γύροι), ΠΟΤΕ ως σφάλμα που
+ *  σταματά τον βρόχο και τα πατήματα. */
+function plithosAnamonon(d) {
+  try { return d.anamones.oles().length; } catch { return 1; }
+}
+
 async function trexe() {
   const rythmiseis = diavaseRythmiseis();
   mkdirSync(FAKELOS, { recursive: true });
@@ -580,7 +598,7 @@ async function trexe() {
       try {
         let apotelesmata;
         // ΠΥΛΗ-04: όσο υπάρχει έγκριση σε αναμονή, ο γύρος κρατά 20'' αντί 50'', ώστε το merge να μην αργεί
-        ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : d.anamones.oles().length ? 20 : 50));
+        ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : plithosAnamonon(d) ? 20 : 50));
         apotelesmata.push(...await elegxeAnamones(d));
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();

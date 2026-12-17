@@ -61,13 +61,13 @@ export function apofasi(pr, sxolia = [], elegxoi = null) {
   return { eidos: etiketa ? 'DEKTO' : 'ANAMONI', sha };
 }
 
-/** ΠΥΛΗ-04: οι μόνιμες ακυρώσεις εγκρίσεων σε αναμονή («Απορρίπτω») από τα σχόλια μελών: ['<sha>:<arxi>', …]. */
+/** ΠΥΛΗ-04: οι μόνιμες ακυρώσεις εγκρίσεων σε αναμονή («Απορρίπτω») από τα σχόλια μελών: οι ώρες eos (ms). */
 export function akyromenesAnamones(sxolia = []) {
   return (sxolia || [])
     .filter(s => MELI.has(String(s?.author_association || '').toUpperCase()))
     .map(s => SIMANSI_AKYROSIS.exec(String(s?.body || '')))
     .filter(Boolean)
-    .map(m => `${m[1]}:${Number(m[2])}`);
+    .map(m => Number(m[1]));
 }
 
 export function grammi(a) {
