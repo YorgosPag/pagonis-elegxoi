@@ -123,3 +123,32 @@ export function tairiazei(keimeno, erotisi) {
 
 /** Ετικέτα στοιχείου (κωδικός, αλλιώς όνομα). */
 export const etiketa = f => (f && (f.kod || f.n)) || '—';
+
+/** Επίπεδο (layer) στοιχείου, όπως το γράφει το δέντρο. */
+export const epipedoStoixeiou = f => (f && f.ly) || '—';
+
+/** Κατάσταση γονέα από τα παιδιά του, σε τιμές aria-checked· null = δεν έχει παιδιά. */
+export const tritiKatastasi = (kryfa, synolo) => (!synolo ? null : !kryfa ? 'true' : kryfa === synolo ? 'false' : 'mixed');
+
+/** Το BCF δεν προορίζεται για λίστες πάνω από 1000 στοιχεία (Φ0, §2). */
+export const ORIO_BCF = 1000;
+
+/**
+ * Ορατότητα → BCF Components / Visibility (ονόματα του BCF API: default_visibility, exceptions[].ifc_guid).
+ * Προεπιλογή = αυτή που δίνει τη μικρότερη λίστα. Με olaGnosta = false (υπάρχουν στοιχεία που δεν φορτώθηκαν, άρα δεν
+ * φαίνονται και δεν ξέρουμε το GlobalId τους) η προεπιλογή είναι ΠΑΝΤΑ «κρυφό»: αλλιώς θα δηλώνονταν ορατά.
+ * @param stoixeia [{gid, orato}]
+ * @returns {{visibility, xoris_gid, pano_apo_orio}} xoris_gid = στοιχεία χωρίς GlobalId που η λίστα ΔΕΝ μπορεί να εκφράσει
+ */
+export function oratotitaBcf(stoixeia, olaGnosta = true) {
+  const orata = new Set(), kryfa = new Set();
+  for (const s of stoixeia) if (s.gid) (s.orato ? orata : kryfa).add(s.gid);
+  for (const g of orata) kryfa.delete(g);   // ένα στοιχείο του IFC σε πολλά κομμάτια: φαίνεται αν φαίνεται έστω ένα
+  const proepilogi = olaGnosta && kryfa.size <= orata.size;
+  const exceptions = [...(proepilogi ? kryfa : orata)].map(ifc_guid => ({ ifc_guid }));
+  return {
+    visibility: { default_visibility: proepilogi, exceptions },
+    xoris_gid: stoixeia.filter(s => !s.gid && s.orato !== proepilogi).length,
+    pano_apo_orio: exceptions.length > ORIO_BCF,
+  };
+}

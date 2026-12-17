@@ -1,21 +1,9 @@
 // Viewer 3D v3 — Φ1β: poche μόνο όπου κόβει (1), καθαρή καταστροφή (2), GlobalId (3).
-// Τρέχει τα ΙΔΙΑ τα modules του πακέτου στη node: το 'three' / 'three/addons/…' λύνεται στο vendor του repository,
-// όπως το import map της σελίδας (ίδια αρχεία, ίδια έκδοση). Το WebGL (context, σχεδίαση) ελέγχεται στον browser.
+// Τα ΙΔΙΑ τα modules του πακέτου στη node (v3_three.mjs). Το WebGL (context, σχεδίαση) ελέγχεται στον browser.
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-
-const V3 = resolve(dirname(fileURLToPath(import.meta.url)), '../../public/v3');
-const THREE_URL = pathToFileURL(join(V3, 'vendor/three/build/three.module.min.js')).href;
-const ADDONS_URL = pathToFileURL(join(V3, 'vendor/three/examples/jsm/')).href;
-register(`data:text/javascript,${encodeURIComponent(`
-export async function resolve(s, c, next) {
-  if (s === 'three') return { url: ${JSON.stringify(THREE_URL)}, shortCircuit: true };
-  if (s.startsWith('three/addons/')) return { url: ${JSON.stringify(ADDONS_URL)} + s.slice(13), shortCircuit: true };
-  return next(s, c);
-}`)}`);
+import { V3 } from './v3_three.mjs';
 
 const THREE = await import('three');
 const { pocheOrato, epipedaKoutiou } = await import('../../public/v3/logiki.js');

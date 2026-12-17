@@ -1,0 +1,88 @@
+// Ορατότητα στοιχείων (3D-ΠΡΟΒ 1): ΜΙΑ κατάσταση ανά στοιχείο, το κανάλι «κρυφό» του ylika.js. Σε αυτήν γράφουν ΟΛΑ: τα
+// κουτάκια του δέντρου (όροφος → επίπεδο → στοιχείο), τα «Επίπεδα 3D» της σελίδας και τα «Μόνο αυτό» / «Κρύψε αυτό» /
+// «Δείξε όλα». Ο γονέας δεν έχει δική του κατάσταση: βγαίνει από τα παιδιά του (ναι / όχι / μερικώς).
+// Προς τα έξω σε μορφή BCF (Components / Visibility: προεπιλογή + εξαιρέσεις κατά GlobalId), όπως τα ClippingPlanes του tomes.js.
+import { epipedoStoixeiou, oratotitaBcf, tritiKatastasi } from './logiki.js';
+import { KANALI } from './ylika.js';
+
+export function oratotita(ctx) {
+  // κανόνες για όροφο που θα φορτώσει ΜΕΤΑ (οι φορτωμένοι έχουν ήδη την κατάστασή τους)
+  const kleista = new Set();   // επίπεδα που έκλεισαν σε όλους τους ορόφους
+  let neoiKryfoi = false;      // απομόνωση: ό,τι έρθει, έρχεται κρυφό
+  let mono = null;             // «Μόνο αυτό»: {orofos, id}
+
+  /** Τα στοιχεία ενός κόμβου: {orofos, id} στοιχείο · {orofos, ly} επίπεδο ορόφου · {orofos} · {ly} σε όλους · {} όλα. */
+  function kathe({ orofos = null, ly = null, id = null }, f) {
+    for (const r of ctx.FL.values()) {
+      if (!r.kat || (orofos != null && r.id !== String(orofos))) continue;
+      if (id != null) { if (r.feats[id]) f(r, id, r.feats[id]); continue; }   // ένα στοιχείο: χωρίς σάρωση του ορόφου
+      r.feats.forEach((s, i) => { if (ly == null || epipedoStoixeiou(s) === ly) f(r, i, s); });
+    }
+  }
+
+  /** Πλέγμα χωρίς κανένα ορατό στοιχείο δεν στέλνεται καθόλου στην κάρτα γραφικών (ούτε το γέμισμα τομής του). */
+  function efarmogi() {
+    for (const r of ctx.FL.values()) for (const o of r.meshes) o.visible = !o.userData.keno && !(ctx.elafry && o.userData.elafry);
+  }
+  function metraKena(r) {
+    for (const o of r.meshes) { const ids = o.userData.ids; o.userData.keno = ids.length > 0 && ids.every(i => r.kat.get(i, KANALI.kryfo)); }
+  }
+
+  const kryfa = () => [...ctx.FL.values()].reduce((s, r) => s + (r.kat ? r.kat.plithosMe(KANALI.kryfo) : 0), 0);
+
+  function allaxe() {
+    for (const r of ctx.FL.values()) if (r.kat) metraKena(r);
+    efarmogi();
+    ctx.zitaSxediasi();
+    ctx.ev.emit('oratotita', { kryfa: kryfa(), mono: mono && { ...mono } });
+  }
+
+  const grapse = (k, orato) => kathe(k, (r, i) => r.kat.set(i, KANALI.kryfo, !orato));
+
+  /** Δείχνει ή κρύβει έναν κόμβο με όλα τα παιδιά του. */
+  function vale(k, orato) {
+    if (k.orofos == null && k.id == null) {   // ισχύει και για όσους ορόφους δεν έχουν φορτωθεί ακόμη
+      if (k.ly == null) { neoiKryfoi = !orato; kleista.clear(); }
+      else if (orato) kleista.delete(k.ly);
+      else kleista.add(k.ly);
+    }
+    mono = null;
+    grapse(k, orato);
+    allaxe();
+  }
+
+  function monoAuto(k) {
+    neoiKryfoi = true; kleista.clear();
+    grapse({}, false); grapse(k, true);
+    mono = { ...k };
+    allaxe();
+  }
+
+  /** 'true' | 'false' | 'mixed' (τιμές του aria-checked)· null αν ο κόμβος δεν υπάρχει. */
+  function komvos(k) {
+    let n = 0, kr = 0;
+    kathe(k, (r, i) => { n++; if (r.kat.get(i, KANALI.kryfo)) kr++; });
+    if (!n && k.ly != null && k.orofos == null) return String(!neoiKryfoi && !kleista.has(k.ly));   // επίπεδο που δεν φορτώθηκε ακόμη
+    return tritiKatastasi(kr, n);
+  }
+
+  /**
+   * Τι φαίνεται ΤΩΡΑ, για την όψη (viewpoint) ενός θέματος BCF. visibility = το κομμάτι του BCF, ακριβές: μετρούν και οι
+   * όροφοι που δεν δείχνει η λειτουργία Μόνο / Ως εδώ / Όλο. Η ελαφριά λειτουργία (apodosi.js) δεν μετρά: είναι στιγμιαία.
+   */
+  function katastasi() {
+    const oratoi = new Set(ctx.oratoi()), st = [];
+    kathe({}, (r, i, s) => st.push({ gid: s.gid, orato: oratoi.has(r.id) && !r.kat.get(i, KANALI.kryfo) }));
+    const afortotoi = ctx.SEIRA.filter(id => !ctx.FL.get(id)?.kat);
+    return { ...oratotitaBcf(st, !afortotoi.length), afortotoi, kryfa: kryfa(), mono: mono && { ...mono } };
+  }
+
+  ctx.anaFortosi.push(r => {
+    if (neoiKryfoi) r.kat.ola(KANALI.kryfo, true);
+    else r.feats.forEach((s, i) => { if (kleista.has(epipedoStoixeiou(s))) r.kat.set(i, KANALI.kryfo, true); });
+    metraKena(r);
+    efarmogi();
+  });
+
+  return { efarmogi, vale, monoAuto, kryfa, api: { vale, komvos, katastasi } };
+}

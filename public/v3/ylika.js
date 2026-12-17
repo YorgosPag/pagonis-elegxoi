@@ -62,6 +62,13 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis) {
   return yliko;
 }
 
+/** Ποια στοιχεία έχει ένα πλέγμα (μοναδικά, από το «fid»). */
+export function stoixeiaPlegmatos(geometria) {
+  const a = geometria.getAttribute('fid'), ids = new Set();
+  for (let i = 0; i < a.count; i++) ids.add(Math.round(a.getX(i)));
+  return [...ids];
+}
+
 /** Το GLB γράφει _FEATURE_ID_0 → στο three.js «_feature_id_0». Ψευδώνυμο «fid» (ίδιο αντικείμενο, χωρίς αντίγραφο). */
 export function psevdonymoFid(geometria) {
   const a = geometria.getAttribute('_feature_id_0');

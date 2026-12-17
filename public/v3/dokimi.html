@@ -47,12 +47,22 @@ main{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:10px;paddi
 #anafora{white-space:pre-wrap;font:12px/1.35 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto}
 .v3-dentro-anaz input{width:100%;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit}
 .v3-dentro-lista{margin-top:6px;font-size:13.5px}
-.v3-dentro-lista details{margin-left:6px}
-.v3-dentro-lista summary{cursor:pointer;padding:3px 0}
-.v3-dentro-xr{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.v3-dentro-st{display:block;width:100%;text-align:left;min-height:30px;margin:1px 0 1px 10px;width:calc(100% - 10px);background:transparent;color:var(--ink);border-color:transparent;font-size:13px}
-.v3-dentro-st:hover{border-color:var(--line)}
-.v3-dentro-st[aria-current=true]{background:var(--pink);color:var(--sea)}
+.v3-dentro-lista [role=group]{margin-left:14px}
+.v3-dentro-gr{display:flex;align-items:center;gap:4px;min-height:30px;padding-right:6px;border-radius:6px;cursor:pointer}
+.v3-dentro-gr:hover{background:var(--paper)}
+.v3-dentro-gr:focus-visible{outline:3px solid var(--pink);outline-offset:-3px}
+.v3-dentro-gr[aria-current=true]{background:var(--pink);color:var(--sea)}
+.v3-dentro-keim{flex:1;min-width:0;overflow-wrap:anywhere}
+.v3-dentro-velos{flex:none;width:14px;text-align:center}
+.v3-dentro-velos::before{content:"▸"}
+[aria-expanded=true]>.v3-dentro-velos::before{content:"▾"}
+.v3-dentro-mati{flex:none;width:28px;height:28px;display:grid;place-items:center}
+.v3-dentro-mati::before{content:"";box-sizing:border-box;width:18px;height:18px;border:2px solid currentColor;border-radius:4px;font-weight:700;font-size:13px;line-height:14px;text-align:center}
+[aria-checked=true]>.v3-dentro-mati::before{content:"✓"}
+[aria-checked=mixed]>.v3-dentro-mati::before{content:"–"}
+.v3-dentro-xr{flex:none;width:10px;height:10px;border-radius:2px;margin-right:2px}
+.v3-dentro-st{font-size:13px}
+[role=group]>.v3-dentro-st{padding-left:18px}
 .v3-dentro-st small{color:var(--mute)}
 .v3-dentro-keno{color:var(--mute)}
 #pigi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px}

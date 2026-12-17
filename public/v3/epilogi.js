@@ -1,6 +1,6 @@
 // Επιλογή (σημ. 13): πρώτο χτύπημα = ό,τι είναι μπροστά (και γυαλί)· ξανά κλικ στο ίδιο σημείο → το επόμενο ΔΙΑΦΟΡΕΤΙΚΟ
 // στοιχείο κάτω από τον δείκτη (κύκλος, όπως το Tab στο Revit), με ένδειξη «1 / 3».
-// Απομόνωση (σημ. 14, 19): «Μόνο αυτό» / «Κρύψε αυτό» / «Δείξε όλα» ανά στοιχείο, στο shader (ylika.js).
+// Απομόνωση (σημ. 14, 19): «Μόνο αυτό» / «Κρύψε αυτό» / «Δείξε όλα» ανά στοιχείο (oratotita.js).
 // Κάτοψη ↔ 3D κατά θέση (σημ. 30β): σημείο κάτοψης → κατακόρυφη ακτίνα από το ύψος τομής του ορόφου.
 import * as THREE from 'three';
 import { kyklosEpilogis, monadika, katopsiSe3d, tridiastatoSeKatopsi } from './logiki.js';
@@ -12,7 +12,6 @@ export function epilogi(ctx) {
   const { canvas, ev, signal } = ctx;
   let trexousa = null;         // {orofos, id}
   let kyklos = null;           // κατάσταση του κύκλου επιλογής (logiki.kyklosEpilogis)
-  let mono = null;             // «Μόνο αυτό»: {orofos, id}
   let kato = null;
 
   const rec = id => ctx.FL.get(String(id));
@@ -61,35 +60,20 @@ export function epilogi(ctx) {
     epilexe(h.orofos, h.id, { apo: '3d', simeio: h.simeio, kyklos: { i: kyklos.i + 1, n: kleidia.length } });
   }, { signal });
 
-  // ο όροφος που φορτώνει μετά, ενώ ισχύει «Μόνο αυτό»: κρύβονται όλα του
-  ctx.anaFortosi.push(r => { if (mono && r.id !== mono.orofos) r.kat.ola(KANALI.kryfo, true); });
-
-  function deixeOla() {
-    mono = null;
-    for (const r of ctx.FL.values()) r.kat?.ola(KANALI.kryfo, false);
-    ctx.zitaSxediasi();
-    ev.emit('oratotita', { kryfa: 0, mono: null });
-  }
+  // απομόνωση: την κατάσταση την κρατά το oratotita.js (η ίδια με τα κουτάκια του δέντρου)
+  const deixeOla = () => ctx.oratotita.vale({}, true);
   function monoAuto() {
     if (!trexousa) return false;
-    mono = { ...trexousa };
-    for (const r of ctx.FL.values()) r.kat?.ola(KANALI.kryfo, true);
-    rec(mono.orofos).kat.set(mono.id, KANALI.kryfo, false);
-    ctx.zitaSxediasi();
-    ev.emit('oratotita', { kryfa: plithosKryfon(), mono: { ...mono } });
+    ctx.oratotita.monoAuto(trexousa);
     return true;
   }
   function krypse() {
     if (!trexousa) return false;
-    const { orofos, id } = trexousa;
+    const k = { ...trexousa };
     epilexe(null, null, { apo: 'api' });
-    rec(orofos).kat.set(id, KANALI.kryfo, true);
-    if (mono && mono.orofos === orofos && mono.id === id) mono = null;
-    ctx.zitaSxediasi();
-    ev.emit('oratotita', { kryfa: plithosKryfon(), mono });
+    ctx.oratotita.vale(k, false);
     return true;
   }
-  const plithosKryfon = () => [...ctx.FL.values()].reduce((s, r) => s + (r.kat ? r.kat.plithosMe(KANALI.kryfo) : 0), 0);
 
   /** Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου. */
   function apoKatopsi(x, y, orofos = ctx.orofos) {
@@ -142,7 +126,7 @@ export function epilogi(ctx) {
       trexousa: () => (trexousa ? plirofories(trexousa.orofos, trexousa.id) : null),
       monoAuto, krypse, deixeOla,
       estiasi: estiasiEpilogis,
-      kryfa: plithosKryfon,
+      kryfa: () => ctx.oratotita.kryfa(),
     },
   };
 }

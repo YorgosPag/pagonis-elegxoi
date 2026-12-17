@@ -1,8 +1,8 @@
 // Δέντρο όροφος → επίπεδο → στοιχείο (σημ. 15), από τα features του GLB (αργότερα από το IFC: IfcRelAggregates /
-// IfcRelContainedInSpatialStructure). Αμφίδρομη επιλογή με το 3D και αναζήτηση.
+// IfcRelContainedInSpatialStructure). Αμφίδρομη επιλογή με το 3D, αναζήτηση και ορατότητα ανά κόμβο (oratotita.js).
 // Δύο μέρη: dentroDedomena (καθαρά δεδομένα) και dentroUI (εμφάνιση ΜΕΣΑ σε δοχείο που δίνει η σελίδα· ό,τι φτιάχνει,
 // το φτιάχνει με το document ΤΟΥ δοχείου, χωρίς να ψάχνει τίποτα άλλο στη σελίδα). Ύφος: κλάσεις v3-dentro-*.
-import { etiketa, tairiazei } from './logiki.js';
+import { apoKleidi, epipedoStoixeiou, etiketa, tairiazei } from './logiki.js';
 
 /** [{orofos, onoma, epipeda: [{ly, xroma, stoixeia: [{id, etiketa, onoma, kod, pgh}]}]}] των ορατών, φορτωμένων ορόφων. */
 export function dentroDedomena(v3) {
@@ -10,7 +10,7 @@ export function dentroDedomena(v3) {
   return v3.oratoiOrofoi().map(orofos => {
     const fo = idx.orofoi.find(o => String(o.id) === orofos), ana = new Map();
     v3.stoixeia(orofos).forEach((f, id) => {
-      const ly = f.ly || '—';
+      const ly = epipedoStoixeiou(f);
       if (!ana.has(ly)) ana.set(ly, []);
       ana.get(ly).push({ id, etiketa: etiketa(f), onoma: f.n || '', kod: f.kod || '', pgh: f.ud?.PGH_ID || '' });
     });
@@ -25,11 +25,15 @@ export function dentroDedomena(v3) {
 const MAX_APOTELESMATA = 300;
 
 /**
- * Εμφάνιση του δέντρου μέσα στο `doxeio`. keimena: προαιρετικά ελληνικά κείμενα (αναζήτηση, κανένα αποτέλεσμα).
+ * Εμφάνιση του δέντρου μέσα στο `doxeio`, κατά το πρότυπο «Tree View» του WAI-ARIA. Κάθε κόμβος έχει κουτάκι ορατότητας
+ * (aria-checked true / false / mixed), που διαβάζει και γράφει ΜΟΝΟ το v3.oratotita: εδώ δεν κρατιέται δεύτερη κατάσταση.
+ * Πλήκτρα: ↑ ↓ Home End = μετακίνηση · → ← = άνοιγμα / κλείσιμο ή παιδί / γονέας · Space = δείξε / κρύψε · Enter = επιλογή.
+ * keimena: προαιρετικά ελληνικά κείμενα (αναζήτηση, κανένα αποτέλεσμα).
  * @returns {{ananeosi(): void, katastrofi(): void}}
  */
 export function dentroUI(doxeio, v3, keimena = {}) {
-  const K = { anazitisi: 'Αναζήτηση στοιχείου', kanena: 'Κανένα στοιχείο.', perissotera: n => `…και ${n} ακόμη· γράψε κάτι πιο συγκεκριμένο.`, ...keimena };
+  const K = { anazitisi: 'Αναζήτηση στοιχείου', kanena: 'Κανένα στοιχείο.', perissotera: n => `…και ${n} ακόμη· γράψε κάτι πιο συγκεκριμένο.`,
+    dentro: 'Δέντρο μοντέλου· επιλεγμένο κουτάκι = φαίνεται στο 3D', mati: 'Δείξε / κρύψε στο 3D (Space)', ...keimena };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -38,59 +42,97 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   const forma = el('form', 'v3-dentro-anaz'); forma.setAttribute('role', 'search');
   const pedio = el('input'); pedio.type = 'search'; pedio.placeholder = K.anazitisi; pedio.setAttribute('aria-label', K.anazitisi);
   forma.append(pedio); forma.addEventListener('submit', e => e.preventDefault());
-  const lista = el('div', 'v3-dentro-lista');
-  riza.append(forma, lista);
+  const lista = el('div', 'v3-dentro-lista'); lista.setAttribute('role', 'tree'); lista.setAttribute('aria-label', K.dentro);
+  const minima = el('p', 'v3-dentro-keno'); minima.setAttribute('role', 'status');
+  riza.append(forma, lista, minima);
   doxeio.append(riza);
 
   let dedomena = [], epilegmeno = null;
+  const komvoi = new WeakMap();   // γραμμή → {k: κόμβος ορατότητας, omada, gemise} (omada, gemise μόνο στους γονείς)
+  const grammes = () => [...lista.querySelectorAll('[role=treeitem]')];
 
-  function koumpi(orofos, s) {
-    const b = el('button', 'v3-dentro-st', s.etiketa);
-    b.type = 'button'; b.dataset.k = `${orofos}#${s.id}`;
-    if (s.kod && s.onoma) b.title = s.onoma;
-    if (epilegmeno === b.dataset.k) b.setAttribute('aria-current', 'true');
-    return b;
+  function grammi(bathmos, k, keimeno, cls, xroma = null) {
+    const g = el('div', `v3-dentro-gr ${cls}`);
+    g.setAttribute('role', 'treeitem'); g.setAttribute('aria-level', bathmos); g.tabIndex = -1;
+    const mati = el('span', 'v3-dentro-mati'); mati.setAttribute('aria-hidden', 'true'); mati.title = K.mati;
+    g.append(mati);
+    if (xroma) { const sw = el('span', 'v3-dentro-xr'); sw.style.background = xroma; g.append(sw); }
+    g.append(el('span', 'v3-dentro-keim', keimeno));
+    komvoi.set(g, { k });
+    simadiaGrammis(g);
+    return g;
+  }
+
+  /** Γραμμή με παιδιά. gemise() → οι γραμμές των παιδιών, που φτιάχνονται μόνο όταν ανοίξει (εκατοντάδες ανά όροφο). */
+  function goneas(g, gemise) {
+    const velos = el('span', 'v3-dentro-velos'); velos.setAttribute('aria-hidden', 'true');
+    g.prepend(velos);
+    g.setAttribute('aria-expanded', 'false');
+    const omada = el('div'); omada.setAttribute('role', 'group'); omada.hidden = true;
+    Object.assign(komvoi.get(g), { omada, gemise });
+    return [g, omada];
+  }
+
+  function anoixe(g, anoixto) {
+    const { omada, gemise } = komvoi.get(g);
+    if (anoixto && !omada.firstChild) omada.append(...gemise());
+    omada.hidden = !anoixto;
+    g.setAttribute('aria-expanded', String(anoixto));
+  }
+
+  function grammiStoixeiou(bathmos, orofos, s) {
+    const g = grammi(bathmos, { orofos, id: s.id }, s.etiketa, 'v3-dentro-st');
+    g.dataset.k = `${orofos}#${s.id}`;
+    if (s.kod && s.onoma) g.title = s.onoma;
+    if (epilegmeno === g.dataset.k) g.setAttribute('aria-current', 'true');
+    return g;
   }
 
   function dentro() {
-    lista.replaceChildren();
     for (const o of dedomena) {
-      const d = el('details', 'v3-dentro-orofos'); d.dataset.orofos = o.orofos;
-      d.append(el('summary', null, `${o.onoma} (${o.epipeda.reduce((s, e) => s + e.stoixeia.length, 0)})`));
-      for (const e of o.epipeda) {
-        const de = el('details', 'v3-dentro-epipedo'); de.dataset.ly = e.ly;
-        const su = el('summary'); const sw = el('span', 'v3-dentro-xr'); sw.dataset.xroma = e.xroma;
-        sw.style.background = e.xroma;
-        su.append(sw, egg.createTextNode(`${e.ly} (${e.stoixeia.length})`));
-        de.append(su);
-        // τα στοιχεία φτιάχνονται μόνο όταν ανοίξει το επίπεδο (εκατοντάδες ανά όροφο)
-        de.addEventListener('toggle', () => { if (de.open && de.children.length === 1) de.append(...e.stoixeia.map(s => koumpi(o.orofos, s))); });
-        d.append(de);
-      }
-      lista.append(d);
+      const go = grammi(1, { orofos: o.orofos }, `${o.onoma} (${o.epipeda.reduce((s, e) => s + e.stoixeia.length, 0)})`, 'v3-dentro-orofos');
+      go.dataset.orofos = o.orofos;
+      lista.append(...goneas(go, () => o.epipeda.flatMap(e => {
+        const ge = grammi(2, { orofos: o.orofos, ly: e.ly }, `${e.ly} (${e.stoixeia.length})`, 'v3-dentro-epipedo', e.xroma);
+        ge.dataset.ly = e.ly;
+        return goneas(ge, () => e.stoixeia.map(s => grammiStoixeiou(3, o.orofos, s)));
+      })));
     }
   }
 
   function apotelesmata(q) {
-    lista.replaceChildren();
     const ap = [];
     for (const o of dedomena) for (const e of o.epipeda) for (const s of e.stoixeia) {
       if (tairiazei(`${s.etiketa} ${s.onoma} ${s.kod} ${s.pgh} ${e.ly} ${o.onoma}`, q)) ap.push({ o, e, s });
     }
-    if (!ap.length) { lista.append(el('p', 'v3-dentro-keno', K.kanena)); return; }
     for (const { o, e, s } of ap.slice(0, MAX_APOTELESMATA)) {
-      const b = koumpi(o.orofos, s);
-      b.append(el('small', null, ` ${o.onoma} · ${e.ly}`));
-      lista.append(b);
+      const g = grammiStoixeiou(1, o.orofos, s);
+      g.lastChild.append(el('small', null, ` ${o.onoma} · ${e.ly}`));
+      lista.append(g);
     }
-    if (ap.length > MAX_APOTELESMATA) lista.append(el('p', 'v3-dentro-keno', K.perissotera(ap.length - MAX_APOTELESMATA)));
+    minima.textContent = !ap.length ? K.kanena : ap.length > MAX_APOTELESMATA ? K.perissotera(ap.length - MAX_APOTELESMATA) : '';
   }
 
   function ananeosi() {
     dedomena = dentroDedomena(v3);
+    lista.replaceChildren(); minima.textContent = '';
     if (pedio.value.trim()) apotelesmata(pedio.value); else dentro();
+    stasi(lista.querySelector('[role=treeitem]'));
     if (epilegmeno) simadepse(epilegmeno, false);
   }
+
+  // --- ορατότητα
+  function simadiaGrammis(g) { g.setAttribute('aria-checked', v3.oratotita.komvos(komvoi.get(g).k) ?? 'false'); }
+  /** Ό,τι δεν φαίνεται ολόκληρο (κρυφό ή μερικώς) → φαίνεται ολόκληρο· αλλιώς κρύβεται. */
+  function enallagi(g) { v3.oratotita.vale(komvoi.get(g).k, g.getAttribute('aria-checked') !== 'true'); }
+
+  // --- εστίαση: ΕΝΑΣ σταθμός Tab για όλο το δέντρο (roving tabindex)
+  function stasi(g) {
+    for (const p of lista.querySelectorAll('[role=treeitem][tabindex="0"]')) p.tabIndex = -1;
+    if (g) g.tabIndex = 0;
+  }
+  function pigaine(g) { if (g) { g.focus({ preventScroll: true }); kylise(g); } }
+  lista.addEventListener('focusin', e => stasi(e.target.closest('[role=treeitem]')));
 
   /** Φέρνει το στοιχείο μέσα στο πλαίσιο του δέντρου. ΟΧΙ scrollIntoView: θα κυλούσε και τη σελίδα, μακριά από το 3D. */
   function kylise(b) {
@@ -107,28 +149,56 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     for (const b of lista.querySelectorAll('[aria-current="true"]')) b.removeAttribute('aria-current');
     epilegmeno = k;
     if (!k) return;
-    let b = lista.querySelector(`button[data-k="${CSS.escape(k)}"]`);
-    if (!b && !pedio.value.trim()) {
-      const [orofos, id] = [k.slice(0, k.lastIndexOf('#')), Number(k.slice(k.lastIndexOf('#') + 1))];
-      const f = v3.stoixeia(orofos)[id], d = lista.querySelector(`details[data-orofos="${CSS.escape(orofos)}"]`);
-      const de = d && f && d.querySelector(`details[data-ly="${CSS.escape(f.ly || '—')}"]`);
-      if (de) { d.open = true; de.open = true; if (de.children.length === 1) de.dispatchEvent(new egg.defaultView.Event('toggle')); b = lista.querySelector(`button[data-k="${CSS.escape(k)}"]`); }
+    const vres = () => lista.querySelector(`[data-k="${CSS.escape(k)}"]`);
+    if (!pedio.value.trim()) {
+      const { orofos, id } = apoKleidi(k), f = v3.stoixeia(orofos)[id], go = lista.querySelector(`[data-orofos="${CSS.escape(orofos)}"]`);
+      if (go && f) {
+        anoixe(go, true);
+        const ge = komvoi.get(go).omada.querySelector(`[data-ly="${CSS.escape(epipedoStoixeiou(f))}"]`);
+        if (ge) anoixe(ge, true);
+      }
     }
-    if (b) { b.setAttribute('aria-current', 'true'); if (kylisi) kylise(b); }
+    const b = vres();
+    if (b) { b.setAttribute('aria-current', 'true'); stasi(b); if (kylisi) kylise(b); }
   }
 
+  /** Κλικ ή Enter στη γραμμή: ο γονέας ανοιγοκλείνει, το στοιχείο επιλέγεται. */
+  function energopoiisi(g) {
+    const { k, omada } = komvoi.get(g);
+    if (omada) anoixe(g, omada.hidden); else v3.epilogi.stoixeio(k.orofos, k.id, 'dentro');
+  }
   lista.addEventListener('click', e => {
-    const b = e.target.closest('button[data-k]');
-    if (!b) return;
-    const k = b.dataset.k, i = k.lastIndexOf('#');
-    v3.epilogi.stoixeio(k.slice(0, i), Number(k.slice(i + 1)), 'dentro');
+    const g = e.target.closest('[role=treeitem]');
+    if (g) (e.target.closest('.v3-dentro-mati') ? enallagi : energopoiisi)(g);
   });
-  lista.addEventListener('dblclick', e => { if (e.target.closest('button[data-k]')) v3.epilogi.estiasi(); });
+  lista.addEventListener('dblclick', e => { if (e.target.closest('[data-k]') && !e.target.closest('.v3-dentro-mati')) v3.epilogi.estiasi(); });
+
+  lista.addEventListener('keydown', e => {
+    const g = e.target.closest('[role=treeitem]');
+    if (!g || e.ctrlKey || e.metaKey || e.altKey) return;
+    const { omada } = komvoi.get(g);
+    const orates = () => grammes().filter(x => !x.closest('[role=group][hidden]'));
+    const geitonas = d => { const l = orates(); return l[l.indexOf(g) + d]; };
+    const pliktra = {
+      ArrowDown: () => pigaine(geitonas(1)),
+      ArrowUp: () => pigaine(geitonas(-1)),
+      Home: () => pigaine(orates()[0]),
+      End: () => pigaine(orates().at(-1)),
+      ArrowRight: () => { if (omada?.hidden) anoixe(g, true); else if (omada) pigaine(omada.firstElementChild); },
+      ArrowLeft: () => { if (omada && !omada.hidden) anoixe(g, false); else pigaine(g.closest('[role=group]')?.previousElementSibling); },
+      ' ': () => enallagi(g),
+      Enter: () => energopoiisi(g),
+    };
+    if (!Object.hasOwn(pliktra, e.key)) return;
+    e.preventDefault(); e.stopPropagation();   // ούτε κύλιση ούτε τα πλήκτρα της σελίδας
+    pliktra[e.key]();
+  });
   let anamoni = null;
   pedio.addEventListener('input', () => { clearTimeout(anamoni); anamoni = setTimeout(ananeosi, 150); });
 
   const xoris = [
     v3.on('orofoi', ananeosi),
+    v3.on('oratotita', () => grammes().forEach(simadiaGrammis)),
     v3.on('epilogi', p => simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro')),
   ];
   ananeosi();
