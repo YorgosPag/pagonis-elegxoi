@@ -43,7 +43,11 @@ inputs:
   pr-klados:
     required: false
     default: ${{ github.event.pull_request.head.ref }}
-    description: κλάδος του PR (kanonas/… ⇒ χωρίς έλεγχο Claude, ΠΥΛΗ-01)
+    description: κλάδος του PR (kanonas/… με αρχεία ΜΟΝΟ στο mitroo/ ⇒ χωρίς έλεγχο Claude, ΠΥΛΗ-01 / ΠΥΛΗ-02)
+  pr-arxeia-plithos:
+    required: false
+    default: ${{ github.event.pull_request.changed_files }}
+    description: πλήθος αρχείων του PR· η λίστα του REST pulls/{n}/files πρέπει να το καλύπτει (ΠΥΛΗ-02, αλλιώς έλεγχος)
   pr-etiketes:
     required: false
     default: ${{ join(github.event.pull_request.labels.*.name, ',') }}
@@ -74,4 +78,5 @@ runs:
         PR_SHA: ${{ inputs.pr-sha }}
         PR_KLADOS: ${{ inputs.pr-klados }}
         PR_ETIKETES: ${{ inputs.pr-etiketes }}
+        PR_ARXEIA_PLITHOS: ${{ inputs.pr-arxeia-plithos }}
       run: node "$GITHUB_ACTION_PATH/../../../scripts/telegram_pr_minima.mjs"

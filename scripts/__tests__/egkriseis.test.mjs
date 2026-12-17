@@ -8,12 +8,13 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, koumpi, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
+  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diadromesArxeion, diavaseKoumpi, koumpi, monoMitroo, synopsiElegxon, telegram,
+  xreiazetaiElegxoClaude,
 } from '../egkriseis_koina.mjs';
-import { gyros, pelatesGh } from '../egkriseis_telegram.mjs';
+import { diadromesApoGhApi, gyros, pelatesGh } from '../egkriseis_telegram.mjs';
 
 const BIM = 'YorgosPag/pagonis-bim';
-import { kyrio as minimaPR, minima, perilipsi } from '../telegram_pr_minima.mjs';
+import { diadromesPR, kyrio as minimaPR, minima, perilipsi } from '../telegram_pr_minima.mjs';
 
 const GIORGOS = '111111';
 const XENOS = '999999';
@@ -26,13 +27,20 @@ const PRASINOI = [
 ];
 
 // ---- ψεύτικο Telegram API ----
-let server, vasi, kliseis, ouraUpdates, checkRuns, palioPatima, tgApotyxia;
+let server, vasi, kliseis, ouraUpdates, checkRuns, palioPatima, tgApotyxia, arxeiaPR, arxeiaApotyxia, arxeiaKliseis;
 before(async () => {
   server = createServer((req, res) => {
     let s = '';
     req.on('data', c => { s += c; });
     req.on('end', () => {
       const url = new URL(req.url, 'http://x');
+      if (/\/pulls\/\d+\/files$/.test(url.pathname)) {      // ψεύτικο REST pulls/{n}/files, με σελίδες (ΠΥΛΗ-02)
+        arxeiaKliseis.push(url.pathname + url.search);
+        if (arxeiaApotyxia) { res.statusCode = 500; res.end('{}'); return; }
+        const selida = Number(url.searchParams.get('page') || 1), ana = Number(url.searchParams.get('per_page') || 30);
+        res.end(JSON.stringify(arxeiaPR.slice((selida - 1) * ana, selida * ana)));
+        return;
+      }
       if (url.pathname.includes('/check-runs')) {            // ψεύτικο GitHub API για το telegram_pr_minima
         res.end(JSON.stringify({ check_runs: checkRuns }));
         return;
@@ -58,7 +66,10 @@ before(async () => {
   vasi = `http://127.0.0.1:${server.address().port}`;
 });
 after(() => server.close());
-beforeEach(() => { kliseis = []; ouraUpdates = []; checkRuns = []; palioPatima = false; tgApotyxia = false; });
+beforeEach(() => {
+  kliseis = []; ouraUpdates = []; checkRuns = []; palioPatima = false; tgApotyxia = false;
+  arxeiaPR = []; arxeiaApotyxia = false; arxeiaKliseis = [];
+});
 
 // ---- ψεύτικο gh ----
 function fakeGh(pr) {
@@ -374,14 +385,14 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
 describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο του Claude · η ειδοποίηση δεν περνά ποτέ σιωπηλά', () => {
   const XORIS = ['anamoni-egkrisis'];   // χωρίς την ετικέτα elegxthike-claude
 
-  test('ο κανόνας: ετικέτα ή κλάδος kanonas/ · άγνωστα = χρειάζεται έλεγχο (ασφαλές από προεπιλογή)', () => {
+  test('ο κανόνας: ετικέτα ή κλάδος kanonas/ (μόνο mitroo/) · άγνωστα = χρειάζεται έλεγχο (ασφαλές από προεπιλογή)', () => {
     assert.equal(ETIKETES.elegxthike, 'elegxthike-claude');
     assert.equal(xreiazetaiElegxoClaude({ klados: 'ergasia', etiketes: XORIS }), true);
     assert.equal(xreiazetaiElegxoClaude({ klados: 'ergasia', etiketes: [...XORIS, ELEGXTHIKE] }), false);
-    assert.equal(xreiazetaiElegxoClaude({ klados: 'kanonas/k-050', etiketes: [] }), false);
+    assert.equal(xreiazetaiElegxoClaude({ klados: 'kanonas/k-050', etiketes: [], diadromes: ['mitroo/K-050.md'] }), false);
     assert.equal(xreiazetaiElegxoClaude({}), true);
     for (const klados of ['kanonas', 'k-kanonas/x', 'Kanonas/x', 'x/kanonas/y']) {
-      assert.equal(xreiazetaiElegxoClaude({ klados, etiketes: [] }), true, klados);
+      assert.equal(xreiazetaiElegxoClaude({ klados, etiketes: [], diadromes: ['mitroo/K-050.md'] }), true, klados);
     }
   });
 
@@ -413,7 +424,7 @@ describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο τ
   });
 
   test('κλάδος kanonas/… (PR κανόνα του Claude) → merge χωρίς την ετικέτα', async () => {
-    const gh = fakeGh(neoPR({ klados: 'kanonas/k-050-mia-pigi-oria', etiketes: XORIS }));
+    const gh = fakeGh(neoPR({ klados: 'kanonas/k-050-mia-pigi-oria', etiketes: XORIS, diadromes: ['mitroo/K-050.md'] }));
     ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
     assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['egkrithike']);
     assert.deepEqual(gh.merges, [{ n: 7, sha: SHA }]);
@@ -455,7 +466,8 @@ describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο τ
     assert.match(await keimeno({ PR_KLADOS: 'ergasia', PR_ETIKETES: '' }),
       /\n🔎 Χρειάζεται έλεγχο Claude \(ετικέτα elegxthike-claude\) πριν από το merge\.\n/);
     assert.doesNotMatch(await keimeno({ PR_KLADOS: 'ergasia', PR_ETIKETES: 'anamoni-egkrisis, elegxthike-claude' }), /🔎/);
-    assert.doesNotMatch(await keimeno({ PR_KLADOS: 'kanonas/k-050', PR_ETIKETES: '' }), /🔎/);
+    arxeiaPR = [{ filename: 'mitroo/K-050.md', previous_filename: null }];
+    assert.doesNotMatch(await keimeno({ PR_KLADOS: 'kanonas/k-050', PR_ETIKETES: '', PR_ARXEIA_PLITHOS: '1' }), /🔎/);
     assert.match(await keimeno({}), /🔎/, 'χωρίς πληροφορία κλάδου / ετικετών = χρειάζεται έλεγχο');
   });
 
@@ -479,5 +491,100 @@ describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο τ
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stderr,
       /^::error title=Telegram::✗ ΔΕΝ στάλθηκε ειδοποίηση — λείπει το Secret TELEGRAM_EGKRISI_TOKEN \/ TELEGRAM_EGKRISI_CHAT_ID του YorgosPag\/pagonis-bim/m);
+  });
+});
+
+describe('ΠΥΛΗ-02: εξαίρεση κατά διαδρομή (μόνο mitroo/), όχι κατά όνομα κλάδου', () => {
+  const XORIS = ['anamoni-egkrisis'];
+  const KANONAS = 'kanonas/k-050';
+  const xreiazetai = diadromes => xreiazetaiElegxoClaude({ klados: KANONAS, etiketes: XORIS, diadromes });
+
+  test('kanonas/ + μόνο mitroo/ → χωρίς έλεγχο · kanonas/ + άλλο αρχείο → έλεγχος · άλλος κλάδος → έλεγχος', () => {
+    assert.equal(xreiazetai(['mitroo/K-050.md', 'mitroo/K-085.md']), false);
+    assert.equal(xreiazetai(['mitroo/K-050.md', 'scripts/egkriseis_koina.mjs']), true);
+    assert.equal(xreiazetaiElegxoClaude({ klados: 'ergasia', etiketes: XORIS, diadromes: ['mitroo/K-050.md'] }), true);
+    assert.equal(xreiazetaiElegxoClaude({ klados: 'ergasia', etiketes: [ELEGXTHIKE], diadromes: ['src/x.py'] }), false, 'η ετικέτα ισχύει πάντα');
+    assert.equal(xreiazetaiElegxoClaude({ klados: KANONAS, etiketes: [ELEGXTHIKE], diadromes: ['src/x.py'] }), false);
+  });
+
+  test('ασφαλές από προεπιλογή: άγνωστη / κενή λίστα, όμοια ονόματα, κεφαλαία → έλεγχος', () => {
+    for (const d of [null, undefined, [], [''], ['mitroo'], ['Mitroo/K-050.md'], ['mitroo2/x.md'], ['x/mitroo/K-050.md'], [7]]) {
+      assert.equal(xreiazetai(d), true, JSON.stringify(d));
+    }
+    assert.equal(monoMitroo(['mitroo/a/b.md']), true);
+  });
+
+  test('μετονομασία προς mitroo/ μετρά ΚΑΙ το παλιό όνομα (μετακίνηση src/x → mitroo/x = έλεγχος)', () => {
+    const d = diadromesArxeion([{ filename: 'mitroo/x.py', previous_filename: 'src/x.py' }], 1);
+    assert.deepEqual(d, ['mitroo/x.py', 'src/x.py']);
+    assert.equal(xreiazetai(d), true);
+    assert.deepEqual(diadromesArxeion([{ filename: 'mitroo/b.md', previous_filename: 'mitroo/a.md' }], 1), ['mitroo/b.md', 'mitroo/a.md']);
+  });
+
+  test('η λίστα πρέπει να καλύπτει το πλήθος του PR (ελλιπής σελιδοποίηση = άγνωστη = έλεγχος)', () => {
+    const ena = [{ filename: 'mitroo/a.md' }];
+    assert.deepEqual(diadromesArxeion(ena, 1), ['mitroo/a.md']);
+    assert.equal(diadromesArxeion(ena, 2), null);
+    assert.equal(diadromesArxeion(null, 1), null);
+    assert.deepEqual(diadromesArxeion(ena, null), ['mitroo/a.md'], 'χωρίς πλήθος: ό,τι δόθηκε');
+  });
+
+  test('bot: έξοδος του gh api --paginate --jq (γραμμές JSON) → διαδρομές· χαλασμένη / ελλιπής → null', () => {
+    const exodos = '{"filename":"mitroo/K-050.md","previous_filename":null}\n{"filename":"mitroo/K-085.md","previous_filename":null}\n';
+    assert.deepEqual(diadromesApoGhApi(exodos, 2), ['mitroo/K-050.md', 'mitroo/K-085.md']);
+    assert.equal(diadromesApoGhApi(exodos, 3), null);
+    assert.equal(diadromesApoGhApi('όχι json', 1), null);
+    assert.equal(xreiazetai(diadromesApoGhApi('', 0)), true, 'κενό PR: καμία εξαίρεση');
+  });
+
+  test('bot: kanonas/ + μόνο mitroo/ → merge χωρίς ετικέτα · kanonas/ + άλλο αρχείο → ⏳ χωρίς merge · άγνωστα αρχεία → ⏳', async () => {
+    for (const [diadromes, anamenetai] of [
+      [['mitroo/K-050.md'], 'egkrithike'],
+      [['mitroo/K-050.md', 'scripts/egkriseis_koina.mjs'], 'anamoni-claude'],
+      [null, 'anamoni-claude'],
+    ]) {
+      const gh = fakeGh(neoPR({ klados: KANONAS, etiketes: XORIS, diadromes }));
+      ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
+      assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, [anamenetai], JSON.stringify(diadromes));
+      assert.equal(gh.merges.length, anamenetai === 'egkrithike' ? 1 : 0);
+    }
+  });
+
+  test('ειδοποίηση: αρχεία από το REST pulls/{n}/files, με σελίδες· άλλο αρχείο στη 2η σελίδα → «🔎»', async () => {
+    const env = {
+      PR_NUMBER: '7', PR_TITLE: 'Τ', PR_URL: 'https://github.com/x/y/pull/7', PR_SHA: SHA, PR_BODY: '', GITHUB_REPOSITORY: BIM,
+      GITHUB_TOKEN: 't', ANAMONI_ELEGXON_S: '0', BIMA_S: '0', TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: GIORGOS,
+      TELEGRAM_API: vasi, GITHUB_API_URL: vasi, PR_KLADOS: KANONAS, PR_ETIKETES: '',
+    };
+    const keimeno = async o => { kliseis = []; await minimaPR({ ...env, ...o }); return kliseis.at(-1).soma.text; };
+    const ekato = Array.from({ length: 100 }, (_, i) => ({ filename: `mitroo/K-${i}.md`, previous_filename: null }));
+
+    arxeiaPR = ekato;
+    assert.doesNotMatch(await keimeno({ PR_ARXEIA_PLITHOS: '100' }), /🔎/);
+    assert.ok(arxeiaKliseis.every(k => k.startsWith('/repos/YorgosPag/pagonis-bim/pulls/7/files?per_page=100&page=')), arxeiaKliseis.join());
+
+    arxeiaPR = [...ekato, { filename: 'src/pagonis_bim/x.py', previous_filename: null }];
+    arxeiaKliseis = [];
+    assert.match(await keimeno({ PR_ARXEIA_PLITHOS: '101' }), /🔎/);
+    assert.equal(arxeiaKliseis.length, 2, 'διαβάστηκε και η 2η σελίδα');
+
+    arxeiaPR = ekato;
+    assert.match(await keimeno({ PR_ARXEIA_PLITHOS: '150' }), /🔎/, 'λίστα που δεν καλύπτει το πλήθος');
+    arxeiaPR = [{ filename: 'mitroo/x.py', previous_filename: 'src/x.py' }];
+    assert.match(await keimeno({ PR_ARXEIA_PLITHOS: '1' }), /🔎/, 'μετονομασία από έξω');
+    arxeiaApotyxia = true;
+    assert.match(await keimeno({ PR_ARXEIA_PLITHOS: '1' }), /🔎/, 'σφάλμα REST = έλεγχος, όχι εξαίρεση');
+  });
+
+  test('ειδοποίηση: άλλος κλάδος → κανένα αίτημα αρχείων (η πύλη δεν τα χρειάζεται)', async () => {
+    arxeiaPR = [{ filename: 'mitroo/K-050.md' }];
+    assert.deepEqual(await diadromesPR({ api: vasi, repo: BIM, n: 7, token: 't', plithos: '1' }), ['mitroo/K-050.md']);
+    arxeiaKliseis = [];
+    await minimaPR({
+      PR_NUMBER: '7', PR_TITLE: 'Τ', PR_URL: 'u', PR_SHA: SHA, GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: 't', ANAMONI_ELEGXON_S: '0',
+      BIMA_S: '0', TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: GIORGOS, TELEGRAM_API: vasi, GITHUB_API_URL: vasi,
+      PR_KLADOS: 'ergasia', PR_ETIKETES: '',
+    });
+    assert.deepEqual(arxeiaKliseis, []);
   });
 });

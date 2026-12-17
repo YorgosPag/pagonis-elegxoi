@@ -6,15 +6,15 @@
 //   Το κλειδί του bot φυλάγεται κρυπτογραφημένο με DPAPI στο %LOCALAPPDATA%\Pagonis\egkriseis_telegram.xml
 //   (όπως το eidopoiisi_ekdosis.ps1)· ΠΟΤΕ σε αρχείο του έργου ή σε συνομιλία.
 // Κανόνες: δέχεται ΜΟΝΟ το chat id του Γιώργου. «Εγκρίνω» → merge μόνο με πράσινους ελέγχους, μόνο της έκδοσης (sha)
-// που είδε στο μήνυμα και μόνο με την ετικέτα elegxthike-claude (ΠΥΛΗ-01· εκτός κλάδων kanonas/…)· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
+// που είδε στο μήνυμα και μόνο με την ετικέτα elegxthike-claude (ΠΥΛΗ-01· εκτός κλάδων kanonas/… που αλλάζουν ΜΟΝΟ mitroo/, ΠΥΛΗ-02)· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diavaseKoumpi, keimenoElegxon, onomaPR, ora, pliktrologio, synopsiElegxon,
-  telegram, xreiazetaiElegxoClaude,
+  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, KLADOS_KANONA, REPO, diadromesArxeion, diavaseKoumpi, keimenoElegxon, onomaPR, ora,
+  pliktrologio, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
@@ -22,6 +22,23 @@ import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } f
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
+
+/** Η έξοδος του `gh api --paginate … --jq '.[] | {filename, previous_filename}'` (ένα αντικείμενο JSON ανά γραμμή)
+ *  → οι διαδρομές του PR, ή null αν δεν διαβάζεται ή δεν καλύπτει το changed_files (ΠΥΛΗ-02: άγνωστο = έλεγχος). */
+export function diadromesApoGhApi(stdout, plithos) {
+  try {
+    const arxeia = String(stdout || '').split('\n').filter(g => g.trim()).map(g => JSON.parse(g));
+    return diadromesArxeion(arxeia, plithos);
+  } catch { return null; }
+}
+
+/** Τα αρχεία ενός PR από το REST (με το παλιό όνομα στις μετονομασίες· το `gh pr view --json files` δεν το δίνει).
+ *  Σφάλμα του gh → null, άρα η πύλη ζητά έλεγχο Claude (ποτέ εξαίρεση από αποτυχία). */
+function arxeiaPR(repo, n, plithos) {
+  const r = spawnSync('gh', ['api', '--paginate', `repos/${repo}/pulls/${Number(n)}/files?per_page=100`,
+    '--jq', '.[] | {filename, previous_filename}'], { encoding: 'utf8' });
+  return r.status === 0 ? diadromesApoGhApi(r.stdout, plithos) : null;
+}
 
 /** Το gh CLI για ένα repository: ό,τι χρειάζεται η έγκριση. */
 export function ghCli(repo = REPO) {
@@ -32,10 +49,14 @@ export function ghCli(repo = REPO) {
   };
   return {
     pr(n) {
-      const j = JSON.parse(gh(['pr', 'view', String(n), '--json', 'state,headRefOid,headRefName,title,url,labels,statusCheckRollup']));
+      const j = JSON.parse(gh(['pr', 'view', String(n), '--json',
+        'state,headRefOid,headRefName,title,url,labels,statusCheckRollup,changedFiles']));
+      const klados = j.headRefName;
       return {
-        state: j.state, sha: j.headRefOid, klados: j.headRefName, titlos: j.title, url: j.url,
+        state: j.state, sha: j.headRefOid, klados, titlos: j.title, url: j.url,
         etiketes: j.labels.map(l => l.name), elegxoi: j.statusCheckRollup || [],
+        // ΠΥΛΗ-02: τα αρχεία χρειάζονται μόνο για την εξαίρεση των kanonas/…· αλλού η πύλη δεν τα κοιτά
+        diadromes: klados?.startsWith(KLADOS_KANONA) ? arxeiaPR(repo, n, j.changedFiles) : null,
       };
     },
     merge: (n, sha) => gh(['pr', 'merge', String(n), '--merge', '--match-head-commit', sha]),
