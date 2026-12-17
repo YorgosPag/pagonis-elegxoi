@@ -9,7 +9,7 @@ const MEGETHOS = 96, PERITHORIO = 10;   // px (CSS)
 const ETIKETES = ['ΑΝΑΤΟΛΗ', 'ΔΥΣΗ', 'ΠΑΝΩ', 'ΚΑΤΩ', 'ΝΟΤΟΣ', 'ΒΟΡΡΑΣ'];
 
 export function kyvos(ctx) {
-  const { canvas, camera } = ctx;
+  const { canvas, camera, signal } = ctx;
   const egg = canvas.ownerDocument;          // ο ΙΔΙΟΣ ο canvas που δόθηκε: όχι το καθολικό document της σελίδας
   const skini = new THREE.Scene();
   const kam = new THREE.OrthographicCamera(-0.95, 0.95, 0.95, -0.95, 0.1, 10);
@@ -90,7 +90,7 @@ export function kyvos(ctx) {
     if (!h?.mesa) return;
     e.stopImmediatePropagation(); e.preventDefault();
     pataei = { id: e.pointerId, dir: h.dir };
-  }, { capture: true });
+  }, { capture: true, signal });
   canvas.addEventListener('pointerup', e => {
     if (!pataei || pataei.id !== e.pointerId) return;
     e.stopImmediatePropagation();
@@ -99,17 +99,17 @@ export function kyvos(ctx) {
     if (!dir) return;
     const kosmos = new THREE.Vector3(...dir).applyAxisAngle(new THREE.Vector3(0, 1, 0), omada.rotation.y);
     ctx.ploigisi.apoKateythynsi(kosmos.toArray());
-  }, { capture: true });
+  }, { capture: true, signal });
   canvas.addEventListener('pointermove', e => {
     if (e.buttons && !pataei) return;
     const h = xtypima(e);
     canvas.style.cursor = h?.dir ? 'pointer' : '';
     deixePerioxi(h?.dir || null);
-  });
-  canvas.addEventListener('pointerleave', () => deixePerioxi(null));
+  }, { signal });
+  canvas.addEventListener('pointerleave', () => deixePerioxi(null), { signal });
 
   return {
-    katastrofi() { geo.dispose(); ylika.forEach(m => { m.map.dispose(); m.dispose(); }); akmes.geometry.dispose(); akmes.material.dispose(); deiktis.geometry.dispose(); deiktis.material.dispose(); },
+    katastrofi() { canvas.style.cursor = ''; geo.dispose(); ylika.forEach(m => { m.map.dispose(); m.dispose(); }); akmes.geometry.dispose(); akmes.material.dispose(); deiktis.geometry.dispose(); deiktis.material.dispose(); },
     api: {
       energos(on = !energos) { energos = !!on; ctx.zitaSxediasi(); return energos; },
       vorras(deg) { omada.rotation.y = -THREE.MathUtils.degToRad(Number(deg) || 0); ctx.zitaSxediasi(); },

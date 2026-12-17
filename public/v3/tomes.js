@@ -1,13 +1,13 @@
 // Τομές (σημ. 14): οριζόντια στο ύψος τομής του ορόφου (+1,00, όπως η κάτοψη), κατακόρυφη Χ ή Υ με θέση,
-// και ΚΟΥΤΙ ΤΟΜΗΣ = 6 επίπεδα με λαβές (BCF: ClippingPlanes). Γέμισμα τομής (poche) όταν κάτι κόβει.
+// και ΚΟΥΤΙ ΤΟΜΗΣ = 6 επίπεδα με λαβές (BCF: ClippingPlanes). Γέμισμα τομής (poche) μόνο όπου κόβει ενεργό επίπεδο.
 import * as THREE from 'three';
-import { epipedaKoutiou } from './logiki.js';
+import { epipedaKoutiou, pocheOrato } from './logiki.js';
 
 const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 export function tomes(ctx) {
-  const { renderer, canvas } = ctx;
+  const { renderer, canvas, signal } = ctx;
   const s = { orizontia: true, katheti: null, thesi: 0.5, anapodi: false, kouti: null };
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const plB = AXONES.map(() => new THREE.Plane());
@@ -65,7 +65,8 @@ export function tomes(ctx) {
       if (!o.userData.kleisto) continue;   // τζάμια και ανοιχτά κελύφη: πάντα και οι δύο όψεις
       const side = tomi ? THREE.FrontSide : THREE.DoubleSide;
       if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
-      if (o.userData.didymo) o.userData.didymo.visible = tomi;
+      // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο (όχι σε όλα τα κλειστά στερεά όλων των ορόφων)
+      if (o.userData.didymo) o.userData.didymo.visible = tomi && pocheOrato(o.userData.kouti, energa);
     }
     ctx.zitaSxediasi();
     ctx.ev.emit('tomi', katastasi());
@@ -95,7 +96,7 @@ export function tomes(ctx) {
     syrsimo = { i, k, dir, arxi: h.object.position.clone(), t0: null, timi0: (a[k] > 0 ? s.kouti.min : s.kouti.max).getComponent(k), id: e.pointerId };
     syrsimo.t0 = simeioStonAxona(e, syrsimo.arxi, dir);
     canvas.setPointerCapture(e.pointerId);
-  }, { capture: true });
+  }, { capture: true, signal });
   canvas.addEventListener('pointermove', e => {
     if (!syrsimo || e.pointerId !== syrsimo.id) return;
     e.stopImmediatePropagation();
@@ -105,10 +106,10 @@ export function tomes(ctx) {
     if (AXONES[i][k] > 0) s.kouti.min.setComponent(k, Math.min(nea, s.kouti.max.getComponent(k) - ELAXISTO));
     else s.kouti.max.setComponent(k, Math.max(nea, s.kouti.min.getComponent(k) + ELAXISTO));
     efarmogi();
-  }, { capture: true });
+  }, { capture: true, signal });
   const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; } };
-  canvas.addEventListener('pointerup', telos, { capture: true });
-  canvas.addEventListener('pointercancel', telos, { capture: true });
+  canvas.addEventListener('pointerup', telos, { capture: true, signal });
+  canvas.addEventListener('pointercancel', telos, { capture: true, signal });
 
   /** Κατάσταση· epipeda σε μορφή BCF ClippingPlane: Location + Direction (προς το μέρος που ΔΕΝ φαίνεται). */
   function katastasi() {

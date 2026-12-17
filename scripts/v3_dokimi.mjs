@@ -20,9 +20,10 @@ export function arxeioGia(url, publicRiza, fMontelon) {
     return fMontelon && MONTELO_ARXEIO.test(onoma) ? join(fMontelon, onoma) : null;
   }
   if (p.endsWith('/')) p += 'index.html';
-  if (p.split('/').some(m => m.startsWith('.'))) return null;
   const f = normalize(join(publicRiza, p));
-  return f.startsWith(publicRiza + sep) ? f : null;
+  if (!f.startsWith(publicRiza + sep)) return null;
+  // κρυφά (.git, .katastasi, …): ΜΕΤΑ το normalize και με ΚΑΙ τα δύο διαχωριστικά (στα Windows και το «\» χωρίζει)
+  return f.slice(publicRiza.length + 1).split(/[\\/]/).some(m => m.startsWith('.')) ? null : f;
 }
 
 // μόνο όταν τρέχει ως πρόγραμμα (τα τεστ εισάγουν το arxeioGia χωρίς να ξεκινά server)
