@@ -3,20 +3,24 @@
 // Μετακίνηση (δεξί κουμπί / δύο δάχτυλα) και ζουμ προς τον δείκτη: OrbitControls του three.js, με απόσβεση.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos } from './kamera.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 const TAXYTITA = 1.0;            // πλήρης κύκλος (2π) όταν ο δείκτης διασχίσει ολόκληρο το ύψος του canvas
 const TAU_MS = 140;              // σταθερά απόσβεσης της αδράνειας
 const METAVASI_MS = 450;
+const KATAKORYFA = 1e-4;         // rad: τόσο γέρνει το «Πάνω», για να ορίζεται ότι ο βορράς είναι πάνω (< 1 cm σε όλο το κτίριο)
 
 export function ploigisi(ctx) {
-  const { camera, canvas, signal } = ctx;
+  const { canvas, signal, kameres } = ctx;
+  let camera = ctx.camera;         // η ενεργή από τις δύο (kamera.js)
   const controls = new OrbitControls(camera, canvas);
   controls.enableRotate = false;   // την περιστροφή την κάνουμε εμείς (γύρω από το σημείο κλικ)
   controls.enableDamping = true;
   controls.dampingFactor = 0.15;
   controls.zoomToCursor = true;
   controls.screenSpacePanning = true;
+  controls.maxZoom = 50;           // ορθογραφική: ως 4 cm ύψος εικόνας
   controls.listenToKeyEvents(canvas);
   controls.addEventListener('change', () => ctx.zitaSxediasi());
   ctx.controls = controls;
@@ -35,7 +39,7 @@ export function ploigisi(ctx) {
   function peristrepse(yaw, pitch) {
     const f = new THREE.Vector3(); camera.getWorldDirection(f);
     const phi = Math.acos(THREE.MathUtils.clamp(f.dot(Y), -1, 1));                 // 0 = προς τα πάνω, π = προς τα κάτω
-    const p = THREE.MathUtils.clamp(phi - pitch, 0.002, Math.PI - 0.002) - phi;     // όριο: όχι πέρα από την κατακόρυφο
+    const p = THREE.MathUtils.clamp(phi - pitch, KATAKORYFA, Math.PI - KATAKORYFA) - phi;     // όριο: όχι πέρα από την κατακόρυφο
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
     const q = new THREE.Quaternion().setFromAxisAngle(Y, yaw).multiply(new THREE.Quaternion().setFromAxisAngle(right, -p));
     camera.position.sub(pivot).applyQuaternion(q).add(pivot);
@@ -47,8 +51,7 @@ export function ploigisi(ctx) {
 
   function megethosKoukkidas() {
     koukkida.position.copy(pivot);
-    const d = camera.position.distanceTo(pivot);
-    koukkida.scale.setScalar(Math.max(1e-3, d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.012));
+    koukkida.scale.setScalar(Math.max(1e-3, misoYpsos(camera, pivot) * 0.012));
   }
 
   // --- δείκτης: ένας δείκτης με το αριστερό κουμπί (ή ένα δάχτυλο) = περιστροφή
@@ -109,34 +112,62 @@ export function ploigisi(ctx) {
     return ksana;
   });
 
+  let olo = null;
   function kontaMakria() {
-    const d = camera.position.distanceTo(controls.target), diag = Math.max(1, ctx.oria(ctx.SEIRA).getSize(new THREE.Vector3()).length());
-    const near = THREE.MathUtils.clamp(d / 150, 0.01, 1), far = Math.max(diag * 4, d * 20);
+    olo ||= ctx.oria(ctx.SEIRA).getBoundingSphere(new THREE.Sphere());
+    const aktina = Math.max(0.5, olo.radius), stoxos = controls.target, f = camera.getWorldDirection(new THREE.Vector3());
+    let near, far;
+    if (camera.isOrthographicCamera) {
+      // Η απόσταση δεν αλλάζει την εικόνα· η κάμερα μένει όμως έξω από ΟΛΟ το μοντέλο (και πίσω από τον στόχο), ώστε να μην
+      // το κόβει και η ακτίνα του κλικ να ξεκινά πάντα από έξω. Βάθος = απόσταση κατά τη διεύθυνση θέασης.
+      const R = aktina + 2, vathos = p => p.clone().sub(camera.position).dot(f);
+      let z = vathos(olo.center), t = vathos(stoxos);
+      const thelo = Math.max(2 * R, z - t + 1);
+      if (z < R + 0.1 || t < 0.5 || z > 2 * thelo) { camera.position.addScaledVector(f, z - thelo); t += thelo - z; z = thelo; }
+      near = Math.max(0.01, Math.min(z - R, t - 1)); far = Math.max(z + R, t + 1);
+    } else {
+      const d = camera.position.distanceTo(stoxos);
+      near = THREE.MathUtils.clamp(d / 150, 0.01, 1); far = Math.max(1, aktina * 2) * 4; far = Math.max(far, d * 20);
+    }
     if (Math.abs(near - camera.near) / camera.near > 0.05 || Math.abs(far - camera.far) / camera.far > 0.05) {
       camera.near = near; camera.far = far; camera.updateProjectionMatrix();
     }
   }
 
-  // --- ομαλή μετάβαση της κάμερας (κύβος, εστίαση, όψη)
-  function metavasiSe(stoxos, thesi, amesa = false) {
-    if (amesa) {
-      controls.target.copy(stoxos); camera.position.copy(thesi); camera.up.copy(Y); camera.lookAt(stoxos);
-      metavasi = null; ctx.zitaSxediasi(); return;
+  // --- η όψη σε μορφή κοινή για τις δύο κάμερες: {stoxos, u = μοναδιαία προς την κάμερα, miso = μισό ύψος εικόνας στον στόχο}
+  const opsi = () => ({ stoxos: controls.target.clone(), u: camera.position.clone().sub(controls.target).normalize(), miso: misoYpsos(camera, controls.target) });
+  function topothetise({ stoxos, u, miso }) {
+    controls.target.copy(stoxos);
+    camera.position.copy(stoxos).addScaledVector(u, camera.isOrthographicCamera ? Math.max(1, (olo?.radius || 0) * 2) : apostasiGiaMiso(miso));
+    if (camera.isOrthographicCamera) { camera.zoom = camera.top / miso; camera.updateProjectionMatrix(); }
+    camera.up.copy(Y); camera.lookAt(stoxos);
+    kontaMakria();
+  }
+
+  /** 'orthografiki' | 'prooptiki': αλλάζει κάμερα χωρίς να αλλάξει στόχος, διεύθυνση και κλίμακα στον στόχο. Χωρίς όρισμα: η τρέχουσα. */
+  function provoli(p) {
+    const nea = kameres[p];
+    if (nea && nea !== camera) {
+      const o = opsi();
+      camera = ctx.camera = controls.object = nea;
+      topothetise(o);
+      ctx.ev.emit('provoli', p);
+      ctx.zitaSxediasi();
     }
-    const apo = { stoxos: controls.target.clone(), dir: camera.position.clone().sub(controls.target), t0: null };
-    const se = { stoxos: stoxos.clone(), dir: thesi.clone().sub(stoxos) };
-    metavasi = { apo, se, la: apo.dir.length(), lb: se.dir.length(), qa: new THREE.Vector3().copy(apo.dir).normalize(), qb: new THREE.Vector3().copy(se.dir).normalize() };
+    return camera.isOrthographicCamera ? 'orthografiki' : 'prooptiki';
+  }
+
+  // --- ομαλή μετάβαση της κάμερας (κύβος, εστίαση, όψη)
+  function metavasiSe(se, amesa = false) {
+    adraneia = null;
+    if (amesa) { topothetise(se); metavasi = null; } else metavasi = { apo: opsi(), se, t0: null };
     ctx.zitaSxediasi();
   }
   function vimaMetavasis(t) {
-    const m = metavasi;
-    if (m.apo.t0 == null) m.apo.t0 = t;
-    const x = Math.min(1, (t - m.apo.t0) / METAVASI_MS), s = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-    const dir = slerpDir(m.qa, m.qb, s).multiplyScalar(THREE.MathUtils.lerp(m.la, m.lb, s));
-    controls.target.lerpVectors(m.apo.stoxos, m.se.stoxos, s);
-    camera.position.copy(controls.target).add(dir);
-    camera.up.copy(Y);
-    camera.lookAt(controls.target);
+    const { apo, se } = metavasi;
+    metavasi.t0 ??= t;
+    const x = Math.min(1, (t - metavasi.t0) / METAVASI_MS), s = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    topothetise({ stoxos: apo.stoxos.clone().lerp(se.stoxos, s), u: slerpDir(apo.u, se.u, s), miso: THREE.MathUtils.lerp(apo.miso, se.miso, s) });
     if (x >= 1) { metavasi = null; ctx.ev.emit('kamera', katastasi()); return false; }
     return true;
   }
@@ -148,39 +179,44 @@ export function ploigisi(ctx) {
     return a.clone().applyAxisAngle(axon.normalize(), Math.acos(dot) * s);
   }
 
-  /** Απόσταση ώστε να χωρά το κουτί στην οθόνη. */
-  function apostasiGia(box) {
-    const r = Math.max(0.5, box.getSize(new THREE.Vector3()).length() / 2);
-    const fv = THREE.MathUtils.degToRad(camera.fov / 2), fh = Math.atan(Math.tan(fv) * camera.aspect);
-    return r / Math.sin(Math.min(fv, fh)) * 0.92;
-  }
-
-  /** Όψη από κατεύθυνση dir (από τον στόχο προς την κάμερα) πάνω σε κουτί. Κατακόρυφα: μικρή κλίση προς +z ⇒ βορράς πάνω. */
-  function apoKateythynsi(dir, box = null, amesa = false) {
+  /** Όψη από κατεύθυνση dir (από τον στόχο προς την κάμερα) πάνω σε κουτί, με την τρέχουσα κάμερα. Κατακόρυφα: ο βορράς πάνω. */
+  function estiaseSe(dir, box, amesa) {
     const b = box && !box.isEmpty() ? box : ctx.oria();
     if (b.isEmpty()) return;
-    const c = b.getCenter(new THREE.Vector3()), d = apostasiGia(b), u = new THREE.Vector3(...dir).normalize();
-    if (Math.abs(u.y) > 0.999) u.set(0, Math.sign(u.y), 0.002 * Math.sign(u.y)).normalize();
-    metavasiSe(c, c.clone().addScaledVector(u, d), amesa);
+    const u = new THREE.Vector3(...dir).normalize();
+    if (Math.hypot(u.x, u.z) < KATAKORYFA) u.set(0, Math.sign(u.y), KATAKORYFA * Math.sign(u.y)).normalize();
+    metavasiSe({ stoxos: b.getCenter(new THREE.Vector3()), u, miso: misoGiaKouti(camera, b, u) }, amesa);
   }
+  /** Τυποποιημένη όψη («Πάνω», «3D», κύβος): πάντα παράλληλη προβολή (ISO 5456-2, 5456-3). */
+  function apoKateythynsi(dir, box = null, amesa = false) { provoli('orthografiki'); estiaseSe(dir, box, amesa); }
 
-  const ISO = [-0.55, 0.55, 0.62];
-  function estiasi(opsi = 'tora', omala = true, box = null) {
-    if (opsi === 'pano') return apoKateythynsi([0, 1, 0], box, !omala);
-    if (opsi === 'iso') return apoKateythynsi(ISO, box, !omala);
+  const ISO = [-1, 1, 1];   // ισομετρική από νοτιοδυτικά: ίσες γωνίες με τους τρεις άξονες (ISO 5456-3)
+  function estiasi(opsiS = 'tora', omala = true, box = null) {
+    if (opsiS === 'pano') return apoKateythynsi([0, 1, 0], box, !omala);
+    if (opsiS === 'iso') return apoKateythynsi(ISO, box, !omala);
     const dir = camera.position.clone().sub(controls.target);
-    return apoKateythynsi(dir.lengthSq() > 1e-9 ? dir.toArray() : ISO, box, !omala);
+    return estiaseSe(dir.lengthSq() > 1e-9 ? dir.toArray() : ISO, box, !omala);
   }
 
-  /** Κατάσταση κάμερας σε μέτρα (για όψεις BCF στη Φ2: CameraViewPoint / CameraDirection / CameraUpVector / FieldOfView). */
+  /** Κατάσταση κάμερας σε μέτρα, στο σύστημα του 3D· bcf = η ίδια για όψη BCF, στο σύστημα του IFC (kamera.js). */
   function katastasi() {
     const d = new THREE.Vector3(); camera.getWorldDirection(d);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-    return { thesi: camera.position.toArray(), stoxos: controls.target.toArray(), kateythynsi: d.toArray(), pano: up.toArray(), fov: camera.fov, aspect: camera.aspect };
+    return {
+      provoli: provoli(), thesi: camera.position.toArray(), stoxos: controls.target.toArray(), kateythynsi: d.toArray(), pano: up.toArray(),
+      ypsos: 2 * misoYpsos(camera, controls.target), fov: camera.isPerspectiveCamera ? camera.fov : null, aspect: analogia(camera), bcf: kameraBcf(camera),
+    };
+  }
+
+  /** Επαναφορά από katastasi(). Χωρίς provoli: μένει η τρέχουσα κάμερα· χωρίς ypsos: η κλίμακα από την απόσταση. */
+  function orise({ thesi, stoxos, provoli: p, ypsos }, omala = true) {
+    provoli(p);
+    const s = new THREE.Vector3(...stoxos), u = new THREE.Vector3(...thesi).sub(s), miso = ypsos ? ypsos / 2 : u.length() / apostasiGiaMiso(1);
+    metavasiSe({ stoxos: s, u: u.normalize(), miso }, !omala);
   }
 
   return {
-    estiasi, apoKateythynsi, metavasiSe, katastasi,
+    estiasi, apoKateythynsi, orise, katastasi, kontaMakria,
     get kineitai() { return !!(peristrofi?.kinithike || adraneia || metavasi); },
     katastrofi() { controls.dispose(); koukkida.geometry.dispose(); koukkida.material.dispose(); },
     api: {
@@ -189,8 +225,7 @@ export function ploigisi(ctx) {
       estiasi: () => estiasi('tora'),
       apo: dir => apoKateythynsi(dir),
       katastasi,
-      /** Επαναφορά όψης (π.χ. από αποθηκευμένη όψη στη Φ2). */
-      orise({ thesi, stoxos }, omala = true) { metavasiSe(new THREE.Vector3(...stoxos), new THREE.Vector3(...thesi), !omala); },
+      provoli, orise,
     },
   };
 }

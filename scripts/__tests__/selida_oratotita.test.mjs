@@ -39,6 +39,8 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
 
     // στοιχείο → οι γονείς «μερικώς»· το κουτάκι δεν ανοίγει ούτε επιλέγει
     await s.klik(O2); await s.klik(FER);
+    // εικόνες στο ισομετρικό: από ακριβώς πάνω (ορθογραφικά) η ίδια κολώνα του κάτω ορόφου καλύπτει ακριβώς το κενό
+    await s.klik('#v3iso'); await kanena(1200);
     const arxiki = await eikona();
     await mati(KOL);
     assert.deepEqual([await tsek(KOL), await tsek(TOIX), await tsek(FER), await tsek(O2), await tsek(O1)], ['false', 'true', 'mixed', 'mixed', 'true']);
@@ -46,6 +48,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     assert.match(await s.trexe(`return document.querySelector('#info').textContent;`), /^Επιλογή/, 'το κουτάκι δεν επιλέγει');
     const xorisKolona = await eikona();
     assert.notEqual(xorisKolona, arxiki, 'η κολώνα έφυγε από την εικόνα');
+    await s.klik('#v3top'); await kanena(1200);
     await s.klik('#v3');
     assert.equal(await s.trexe(`return document.querySelector('#info .kod').textContent;`), 'K1.1', 'το κλικ περνά στην κολώνα του κάτω ορόφου');
 
@@ -103,6 +106,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true}));`);
     await s.perimene(`document.querySelector('.v3-dentro-orofos')`);
     await s.klikSe(...await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + 8, b.bottom - 8];`));   // κενό: καμία επιλογή
+    await s.klik('#v3iso'); await kanena(1200);
     assert.equal(await eikona(), arxiki);
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver/.test(k)), []);
   } finally { await s.kleise(); }

@@ -43,22 +43,45 @@ export class KatastasiStoixeion {
   dispose() { this.tex.dispose(); }
 }
 
+/** Τα σημεία ενός πλέγματος ορόφου στον κόσμο (μ.): {thesi: x, y, z ανά σημείο · fid ανά σημείο · deiktes 3 ανά τρίγωνο}. */
+export function simeiaKosmou(o) {
+  const p = o.geometry.getAttribute('position'), f = o.geometry.getAttribute('fid'), e = o.matrixWorld.elements, n = p.count;
+  const thesi = new Float32Array(n * 3), fid = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    for (let k = 0; k < 3; k++) thesi[i * 3 + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k];
+    fid[i] = Math.round(f.getX(i));
+  }
+  return { thesi, fid, deiktes: o.geometry.index ? o.geometry.index.array : Uint32Array.from({ length: n }, (_, i) => i) };
+}
+
 const VERTEX_DIL = 'attribute float fid;\nflat varying highp int vFid;\n';
-const FRAGMENT_DIL = 'uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uEpil;\nflat varying highp int vFid;\n';
+const FRAGMENT_DIL = 'uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uEpil;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n';
+
+// ακμές (emfanisi.js): η αδιαφάνεια πέφτει όταν οι παράλληλες γραμμές πυκνώνουν κάτω από ~3 px (pykn = απόστασή τους σε μ.,
+// uPx = μ. ανά px σε βάθος 1· στην ορθογραφική w = 1), αλλιώς κάγκελα και σχάρες θα γίνονταν συμπαγές μελάνι από μακριά
+const AKMES_VERTEX = '\n\tvAkmi = clamp(pykn / (uPx * gl_Position.w * 3.0), 0.2, 1.0);';
+
+const XORIS_EMFANISI = { uXarti: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpilA: { value: 0 } };
 
 /**
  * Προσθέτει την κατάσταση στοιχείων σε ένα υλικό του three.js (Lambert ή Basic). Ένα πρόγραμμα shader για όλα
  * (customProgramCacheKey)· τα uniforms ανήκουν στον όροφο. xromaEpilogis = κοινό {value: Color}.
+ * emfanisi = {uXarti, uEpilA} του emfanisi.js (μόνο οι επιφάνειες) · monoKryfa: δείχνει μόνο τα κρυφά (X-ray σε απομόνωση)
+ * · monoEpilegmena = {value: 0 | 1}: μόνο το επιλεγμένο (gemisma.js) · uPx = {value}: ακμές που ξεθωριάζουν όταν πυκνώνουν.
  */
-export function meKatastasi(yliko, katastasi, xromaEpilogis) {
+export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null } = {}) {
   yliko.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis });
+    Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx });
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
-    sh.fragmentShader = FRAGMENT_DIL + sh.fragmentShader
-      .replace('void main() {', 'void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);\n\tif (v3kat.r > 0.5) discard;')
-      .replace('#include <dithering_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, uEpil, 0.72);\n#include <dithering_fragment>');
+    if (uPx) sh.vertexShader = 'attribute float pykn;\nuniform float uPx;\nvarying float vAkmi;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${AKMES_VERTEX}`);
+    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? 'varying float vAkmi;\n' : '') + sh.fragmentShader
+      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : ''))
+      .replace('#include <opaque_fragment>', '\tif (uXarti.w > 0.5 && uXarti.w < 1.5) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>')
+      .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n#include <premultiplied_alpha_fragment>');
   };
-  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}`;
+  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes' : ''}`;
   return yliko;
 }
 

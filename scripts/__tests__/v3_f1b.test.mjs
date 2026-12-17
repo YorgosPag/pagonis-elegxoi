@@ -12,6 +12,9 @@ const { ploigisi } = await import('../../public/v3/ploigisi.js');
 const { epilogi } = await import('../../public/v3/epilogi.js');
 const { kyvos } = await import('../../public/v3/kyvos.js');
 const { apodosi } = await import('../../public/v3/apodosi.js');
+const { gemisma } = await import('../../public/v3/gemisma.js');
+const { kameres, valeAnalogia } = await import('../../public/v3/kamera.js');
+const { KatastasiStoixeion } = await import('../../public/v3/ylika.js');
 
 /** Canvas χωρίς browser: μετρά τους ενεργούς ακροατές (removeEventListener ή abort του signal τους βγάζει). */
 class Canvas extends EventTarget {
@@ -39,24 +42,22 @@ class Canvas extends EventTarget {
   getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight }; }
 }
 
-/** Ένας όροφος με ένα κλειστό στερεό (κουτί ύψους 0..3 + z0) και το δίδυμο poche του, όπως τα φτιάχνει ο πυρήνας. */
+/** Ένας όροφος με ένα κλειστό στερεό (κουτί ύψους 0..3 + z0), όπως τον φτιάχνει ο πυρήνας. */
 function stereo(id, z0) {
   const o = new THREE.Mesh(new THREE.BoxGeometry(10, 3, 10).translate(0, z0 + 1.5, 0), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
   o.updateMatrixWorld(true);
-  o.geometry.computeBoundingBox();
-  const p = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.BackSide }));
-  p.visible = false; o.add(p);
-  o.userData = { kleisto: true, orofos: id, didymo: p, kouti: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld) };
-  return { id, group: new THREE.Group(), meshes: [o], feats: [], kat: null };
+  o.geometry.setAttribute('fid', new THREE.BufferAttribute(new Float32Array(24), 1));
+  o.userData = { kleisto: true, orofos: id, ids: [0] };
+  return { id, group: new THREE.Group(), meshes: [o], feats: [{ bb: [-5, z0, -5, 5, z0 + 3, 5] }], kat: new KatastasiStoixeion(1) };
 }
 
 function neoCtx(canvas = new Canvas()) {
   const ak = new AbortController();
   const euretirio = { orofoi: [0, 1, 2].map(i => ({ id: String(i), stathmes: { tomi: i * 3 + 1 }, bbox: [-5, i * 3, -5, 5, i * 3 + 3, 5] })) };
-  const camera = new THREE.PerspectiveCamera(38, 4 / 3, 0.1, 2000);
+  const kam = kameres(), camera = kam.orthografiki; valeAnalogia(kam, 4 / 3);
   camera.position.set(20, 20, 20); camera.lookAt(0, 0, 0);
   const ctx = {
-    THREE, canvas, camera, scene: new THREE.Scene(), renderer: { clippingPlanes: [], getContext: () => ({}) },
+    THREE, canvas, camera, kameres: kam, xromaEpilogis: { value: new THREE.Color() }, emfanisi: { efarmogi() {}, api: () => 'skiasi' }, scene: new THREE.Scene(), renderer: { clippingPlanes: [], getContext: () => ({}) },
     signal: ak.signal, ev: { emit() {} }, r: {}, idx: euretirio, SEIRA: ['0', '1', '2'],
     flo: id => euretirio.orofoi.find(o => o.id === String(id)),
     FL: new Map(), orofos: '1', leitourgia: 'all',
@@ -64,10 +65,11 @@ function neoCtx(canvas = new Canvas()) {
     zitaSxediasi() {}, ndc: () => new THREE.Vector2(), aktina: () => [],
     oria(ids = ['0', '1', '2']) { const b = new THREE.Box3(); for (const i of ids) { const o = this.flo(i); b.union(new THREE.Box3(new THREE.Vector3(...o.bbox.slice(0, 3)), new THREE.Vector3(...o.bbox.slice(3)))); } return b; },
   };
-  for (let i = 0; i < 3; i++) ctx.FL.set(String(i), stereo(String(i), i * 3));
+  ctx.gemisma = gemisma(ctx);
+  for (let i = 0; i < 3; i++) { const r = stereo(String(i), i * 3); ctx.gemisma.vale(r); ctx.FL.set(String(i), r); }
   return { ctx, ak };
 }
-const oratoPoche = ctx => [...ctx.FL.values()].filter(r => r.meshes[0].userData.didymo.visible).map(r => r.id);
+const oratoPoche = ctx => [...ctx.FL.values()].filter(r => r.gemisma.ola > 0).map(r => r.id);
 
 // --- (1) poche μόνο όπου κόβει
 test('Φ1β-1 pocheOrato = Plane.intersectsBox: κουτί που κόβεται → ναι· ολόκληρο από τη μία μεριά → όχι', () => {
@@ -85,7 +87,7 @@ test('Φ1β-1 pocheOrato = Plane.intersectsBox: κουτί που κόβεται
   assert.equal(pocheOrato(kouti, plMakria), false, 'κουτί τομής μακριά: κανένα επίπεδο δεν περνά από το στερεό');
 });
 
-test('Φ1β-1 tomes.js: δίδυμα poche ορατά μόνο στους ορόφους που τέμνει ενεργό επίπεδο (οριζόντια, κατακόρυφη, κουτί)', () => {
+test('Φ1β-1 tomes.js: poche μόνο στους ορόφους που τέμνει ενεργό επίπεδο (οριζόντια, κατακόρυφη, κουτί)', () => {
   const { ctx } = neoCtx();
   const t = tomes(ctx); ctx.tomes = t;
   ctx.epilogi = { trexousa: null };
@@ -103,7 +105,7 @@ test('Φ1β-1 tomes.js: δίδυμα poche ορατά μόνο στους ορό
   assert.deepEqual(oratoPoche(ctx), ['0', '1', '2']);
   t.api.katheti(null);
   // κατακόρυφη μόνη της, σε στερεό που δεν τη φτάνει: μετακινώ τον όροφο 2 έξω από το επίπεδο x = 0
-  const k2 = ctx.FL.get('2').meshes[0].userData.kouti;
+  const k2 = ctx.FL.get('2').gemisma.koutia[0];
   k2.min.x = 1; k2.max.x = 4;
   t.api.orizontia(false); t.api.katheti('x'); t.api.thesi(0.5);
   assert.deepEqual(oratoPoche(ctx), ['0', '1']);
@@ -144,7 +146,7 @@ test('Φ1γ tomes.js: οριζόντια + κατακόρυφη — poche μόν
   const { ctx } = neoCtx();
   const t = tomes(ctx); ctx.tomes = t;
   ctx.epilogi = { trexousa: null };
-  const k1 = ctx.FL.get('1').meshes[0].userData.kouti;
+  const k1 = ctx.FL.get('1').gemisma.koutia[0];
   k1.min.x = 1; k1.max.x = 4;   // όροφος 1 ολόκληρα στο x > 0
   t.efarmogi();                 // οριζόντια του ορόφου 1 (y ≤ 4): κόβει τον 1, κρατά τον 0, αφήνει τον 2 όλο απ' έξω
   assert.deepEqual(oratoPoche(ctx), ['1']);
@@ -197,7 +199,7 @@ test('Φ1β-2 apodosi.katastrofi(): ο χρονοδιακόπτης «σταμά
 
 test('Φ1β-2 κάθε addEventListener σε canvas στα modules του πακέτου περνά το signal του viewer', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const f of ['ploigisi.js', 'epilogi.js', 'tomes.js', 'kyvos.js', 'pyrinas.js', 'apodosi.js']) {
+  for (const f of ['ploigisi.js', 'epilogi.js', 'tomes.js', 'kyvos.js', 'pyrinas.js', 'apodosi.js', 'emfanisi.js', 'gemisma.js', 'kamera.js']) {
     const k = readFileSync(join(V3, f), 'utf8');
     const kliseis = [...k.matchAll(/canvas\.addEventListener\(/g)].length;
     const meSima = [...k.matchAll(/canvas\.addEventListener\([\s\S]*?\{[^{}]*\bsignal\b[^{}]*\}\);/g)].length;

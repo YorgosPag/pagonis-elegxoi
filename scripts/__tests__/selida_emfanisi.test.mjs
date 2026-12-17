@@ -1,0 +1,159 @@
+// 3D-ΠΡΟΒ 2 στην αληθινή σελίδα, σε Chromium: οι 4 προβολές, η κάμερα, το γέμισμα τομής και το κλικ, με ψεύτικα δεδομένα.
+// Τα χρώματα διαβάζονται από τα εικονοστοιχεία της σχεδίασης, όχι από μεταβλητές του κώδικα.
+import assert from 'node:assert/strict';
+import { dirname, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { pseytikiVasi } from './selida_pseytika.mjs';
+
+const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
+const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
+const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
+const yp = ms => new Promise(r => setTimeout(r, ms));
+
+/** Σχεδιάζει ένα καρέ και μετρά τα χρώματα: {χρώμα: πλήθος}, κβαντισμένα ανά 8. */
+const VOITHOI = `
+  window.__xromata = () => new Promise(ok => { __v3.sxediase(); requestAnimationFrame(() => requestAnimationFrame(() => {
+    const { scene, camera, renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4);
+    __v3.sxediase(); requestAnimationFrame(() => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); window.__b = { b, w, h };
+      const m = {}; for (let i = 0; i < b.length; i += 4) { const k = [b[i] >> 3, b[i + 1] >> 3, b[i + 2] >> 3].join(); m[k] = (m[k] || 0) + 1; } ok(m); }); })); });
+  window.__token = n => { const i = document.createElement('i'); i.style.color = 'var(' + n + ')'; document.body.append(i); const c = getComputedStyle(i).color.match(/\\d+/g).slice(0, 3).map(x => x >> 3).join(); i.remove(); return c; };
+  /** Χρώμα στο σημείο του κόσμου (3D). */
+  window.__sto = async (...p) => { await __xromata(); const { camera } = __v3.eswteriko; camera.updateMatrixWorld();
+    const v = camera.position.clone().set(...p).project(camera), { b, w, h } = window.__b, i = (Math.round((v.y + 1) / 2 * h) * w + Math.round((v.x + 1) / 2 * w)) * 4; return [b[i], b[i + 1], b[i + 2]]; };`;
+
+async function anoixe(opts = {}) {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi, ...opts });
+  await s.perimene(FORTOSE);
+  await s.trexe(VOITHOI);
+  await yp(900);
+  return s;
+}
+const patimeno = (s, g) => s.trexe(`return [...document.querySelectorAll('${g} button[aria-pressed=true]')].map(b => b.dataset.e || b.dataset.v).join();`);
+const url = async s => new URL(await s.trexe('return location.href;')).searchParams.get('emfanisi');
+/** Μοναδικά χρώματα με πάνω από 30 εικονοστοιχεία, και πόσα έχει το μελάνι (--ink). */
+const eikona = s => s.trexe(`const m = await __xromata(); return { ink: m[__token('--ink')] || 0, paper: m[__token('--paper')] || 0, polla: Object.entries(m).filter(e => e[1] > 30).map(e => e[0]) };`);
+const kokkino = c => { const [r, g, b] = c.split(',').map(Number); return r > g + 4 && r > b + 4; };
+const pathitikaLathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
+
+test('4 προβολές: κουμπί, URL, μνήμη ανά θεατή, εικόνα, και κλικ σε κάθε μία', EPILOGES, async () => {
+  const s = await anoixe();
+  try {
+    assert.deepEqual([await patimeno(s, '#v3emf'), await patimeno(s, '#v3kam'), await url(s)], ['skiasi', 'orthografiki', null], 'προεπιλογή');
+    const e = { skiasi: await eikona(s) };
+    for (const t of ['grammes', 'xray', 'syrma']) {
+      await s.klik(`#v3emf [data-e=${t}]`);
+      assert.deepEqual([await patimeno(s, '#v3emf'), await url(s), await s.trexe('return __v3.emfanisi();')], [t, t, t]);
+      e[t] = await eikona(s);
+    }
+    assert.ok(e.skiasi.ink > 200, `σκίαση: οι ακμές φαίνονται (${e.skiasi.ink})`);
+    assert.ok(e.skiasi.polla.some(kokkino), 'σκίαση: το χρώμα του επιπέδου (ΦΕΡΩΝ, κόκκινο)');
+    assert.ok(e.grammes.ink > 200 && !e.grammes.polla.some(kokkino), `κρυμμένες γραμμές: ακμές, κανένα χρώμα επιπέδου (${e.grammes.polla})`);
+    assert.ok(!e.syrma.polla.some(kokkino) && e.syrma.ink > e.grammes.ink, `συρματόπλεγμα: και οι πίσω ακμές (${e.syrma.ink} > ${e.grammes.ink})`);
+    const axno = c => { const [r, g, b] = c.split(',').map(Number); return r > g && r > b && g > 16; };
+    assert.ok(e.xray.polla.some(axno) && !e.xray.polla.some(kokkino), `X-ray: το χρώμα του επιπέδου αχνό, από κάτω φαίνεται το χαρτί (${e.xray.polla})`);
+
+    // το κλικ βρίσκει το στοιχείο σε κάθε προβολή
+    await s.klik('#v3cuts [data-c=h]'); await s.klik('#v3top'); await yp(1200);
+    for (const t of ['syrma', 'xray', 'grammes', 'skiasi']) {
+      await s.klik(`#v3emf [data-e=${t}]`);
+      await s.trexe('await __v3.epilogi.katharise();');
+      await s.klik('#v3');
+      assert.equal(await s.trexe(`return document.querySelector('#info .kod')?.textContent;`), 'K1.1', t);
+    }
+    // ανά θεατή: ανανέωση χωρίς σύνδεσμο κρατά την τελευταία· ο σύνδεσμος νικά
+    await s.klik('#v3emf [data-e=xray]');
+    for (const [q, t] of [['?provoli=3d', 'xray'], ['?provoli=3d&emfanisi=grammes', 'grammes']]) {
+      await s.trexe(`window.__v3 = null; setTimeout(() => { location.href = '/index.html${q}'; });`); await yp(800);
+      await s.perimene(FORTOSE);
+      assert.equal(await patimeno(s, '#v3emf'), t, q);
+    }
+    assert.deepEqual(pathitikaLathi(s), []);
+  } finally { await s.kleise(); }
+});
+
+test('κάμερα: «3D» ισομετρική, «Πάνω» και κύβος ορθογραφικά και από προοπτική· ζουμ, περιστροφή, κουτί τομής σε ορθογραφική', EPILOGES, async () => {
+  const s = await anoixe();
+  const k = () => s.trexe(`const k = __v3.kamera.katastasi(), c = __v3.eswteriko.camera; return { ...k, typos: c.type, zoom: c.zoom };`);
+  const isometriki = d => d.every(v => Math.abs(Math.abs(v) - 1 / Math.sqrt(3)) < 1e-3);
+  try {
+    assert.equal((await k()).typos, 'OrthographicCamera');
+    await s.klik('#v3kam [data-v=prooptiki]');
+    assert.deepEqual([(await k()).typos, await patimeno(s, '#v3kam')], ['PerspectiveCamera', 'prooptiki']);
+    await s.klik('#v3iso'); await yp(1200);
+    const a = await k();
+    assert.equal(a.typos, 'OrthographicCamera'); assert.ok(isometriki(a.kateythynsi), `${a.kateythynsi}`);
+    assert.equal(await patimeno(s, '#v3kam'), 'orthografiki', 'το κουμπί δείχνει την πραγματική κάμερα');
+    await s.klik('#v3kam [data-v=prooptiki]'); await s.klik('#v3top'); await yp(1200);
+    const p = await k();
+    assert.equal(p.typos, 'OrthographicCamera'); assert.ok(p.kateythynsi[1] < -0.999999);
+
+    // ροδέλα: αλλάζει το πλαίσιο (zoom), όχι η απόσταση
+    await s.klik('#v3iso'); await yp(1200);
+    const z = await k(), [x, y] = await s.trexe(`document.querySelector('#v3').scrollIntoView({ block: 'center' }); const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
+    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: -240 }); await yp(900);
+    const z2 = await k();
+    assert.ok(z2.zoom > z.zoom * 1.05 && z2.ypsos < z.ypsos, `zoom ${z.zoom} → ${z2.zoom}`);
+
+    // σύρσιμο: περιστροφή γύρω από το σημείο του κλικ· η κλίμακα μένει
+    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await s.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 6; i++) await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + i * 15, y, button: 'left', buttons: 1 });
+    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + 90, y, button: 'left', clickCount: 1 }); await yp(900);
+    const r = await k();
+    assert.ok(!isometriki(r.kateythynsi), 'γύρισε'); assert.ok(Math.abs(r.ypsos - z2.ypsos) < 1e-6, 'ίδια κλίμακα');
+    assert.ok(r.bcf.orthogonal_camera && Math.abs(r.bcf.orthogonal_camera.view_to_world_scale - r.ypsos) < 1e-9);
+
+    // κουτί τομής: 6 επίπεδα, και το μοντέλο φαίνεται
+    await s.trexe(`__v3.kamera.iso(); __v3.tomi.kouti(true);`); await yp(1200);
+    assert.ok((await eikona(s)).polla.some(kokkino));
+    assert.equal(await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;') >= 6, true);
+    assert.deepEqual(pathitikaLathi(s), []);
+  } finally { await s.kleise(); }
+});
+
+test('γέμισμα τομής: από ακριβώς πάνω η κομμένη κολώνα έχει το χρώμα --wall, η επιλεγμένη το --pink· X-ray σε απομόνωση', EPILOGES, async () => {
+  const s = await anoixe();
+  try {
+    await s.klik('#v3top'); await yp(1200);
+    const stoiva = () => s.trexe(`return { kolona: (await __sto(0.1, 1, -5.1)).map(x => x >> 3).join(), wall: __token('--wall'), dipla: (await __sto(3, 1, -5)).map(x => x >> 3).join(), paper: __token('--paper') };`);
+    const a = await stoiva();
+    assert.equal(a.kolona, a.wall, 'γέμισμα με την τομή +1,00'); assert.equal(a.dipla, a.paper, 'έξω από το στερεό: κενό');
+    await s.klik('#v3');
+    assert.equal(await s.trexe(`return document.querySelector('#info .kod')?.textContent;`), 'K1.1', 'κλικ πάνω στην τομή');
+    const [r, g, b] = await s.trexe('return await __sto(0.1, 1, -5.1);');
+    assert.ok(r > g + 40 && r > b, `επιλεγμένο γέμισμα ροζ: ${[r, g, b]}`);
+    await s.trexe('__v3.epilogi.katharise();');
+    await s.klik('#v3cuts [data-c=h]');
+    assert.notEqual((await stoiva()).kolona, a.wall, 'χωρίς τομή: η πάνω όψη της κολώνας');
+
+    // X-ray: «Μόνο αυτό» → το στοιχείο συμπαγές, ο τοίχος γκρίζος ημιδιάφανος (στις άλλες προβολές: κρυφός)
+    await s.trexe(`const i = __v3.stoixeia('1').findIndex(f => /ΚΟΛΩΝΑ/.test(f.n)); await __v3.epilogi.stoixeio('1', i); __v3.epilogi.monoAuto(); await __v3.epilogi.katharise(); __v3.kamera.iso();`); await yp(1200);
+    const toixos = () => s.trexe(`return (await __sto(-4.7, 1.5, -2)).map(x => x >> 3).join();`);
+    assert.equal(await toixos(), a.paper, 'σκίαση: κρυφός');
+    await s.klik('#v3emf [data-e=xray]');
+    const f = await toixos(), [x, y, w] = f.split(',').map(Number);
+    assert.notEqual(f, a.paper, 'X-ray: φαίνεται'); assert.ok(Math.max(x, y, w) - Math.min(x, y, w) <= 4, `γκρίζο: ${f}`);
+    assert.ok((await eikona(s)).polla.some(kokkino), 'η κολώνα με το χρώμα της');
+    assert.deepEqual(pathitikaLathi(s), []);
+  } finally { await s.kleise(); }
+});
+
+test('σκοτεινό θέμα: ακμές και χαρτί από τα tokens· ελαφριά λειτουργία: χωρίς ακμές, εκτός από το συρματόπλεγμα', EPILOGES, async () => {
+  const s = await anoixe({ query: '?provoli=3d&emfanisi=grammes' });
+  try {
+    const f = await eikona(s), melani = await s.trexe(`return __token('--ink');`);
+    await s.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await yp(900);
+    const d = await eikona(s);
+    assert.ok(f.ink > 200 && d.ink > 200 && d.paper > 1000, `φωτεινό ${f.ink}, σκοτεινό ${d.ink}`);
+    assert.notEqual(await s.trexe(`return __token('--ink');`), melani, 'το θέμα άλλαξε πράγματι');
+    const meElafry = t => s.trexe(`__v3.emfanisi('${t}'); const ap = [];
+      const p = __v3.apodosi.metrisi({ leitourgies: ['one'], diarkeia: 900, akmes: false });
+      await new Promise(r => setTimeout(r, 700)); ap.push([...__v3.eswteriko.FL.values()].some(r => r.akmes?.visible)); await p; ap.push([...__v3.eswteriko.FL.values()].some(r => r.akmes?.visible)); return ap;`);
+    assert.deepEqual(await meElafry('skiasi'), [false, true], 'όσο κινείται χωρίς, μετά με ακμές');
+    assert.deepEqual(await meElafry('syrma'), [true, true]);
+    assert.deepEqual(pathitikaLathi(s), []);
+  } finally { await s.kleise(); }
+});

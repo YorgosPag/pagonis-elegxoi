@@ -188,6 +188,7 @@ th{font-weight:600;color:var(--mute)}
 .v3bar{background:var(--sea);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .v3bar .fl.pk button[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
 .v3bar .fl button:disabled{opacity:.4;cursor:default}
+.v3bar .fl[hidden]{display:none}
 .v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
 .v3sl[hidden]{display:none}
 .v3sl input{width:min(200px,40vw);accent-color:var(--pink)}
@@ -289,6 +290,8 @@ th{font-weight:600;color:var(--mute)}
 <div class="fl pk" id="v3cuts" role="group" aria-label="Τομή"><span>Τομή</span><button data-c="h" aria-pressed="true" title="Οριζόντια τομή στο +1,00 του ορόφου, όπως η κάτοψη">+1,00</button><button data-c="x" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα x">Κάθ. x</button><button data-c="y" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα y">Κάθ. y</button></div>
 <label class="v3sl" id="v3sl" hidden>θέση <input type="range" id="v3pos" min="0" max="1000" value="500" aria-label="Θέση κατακόρυφης τομής"><button type="button" id="v3flip" title="Αντιστροφή πλευράς" aria-label="Αντιστροφή πλευράς της τομής">⇄</button></label>
 <div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><button data-k="layer" aria-pressed="true">Επίπεδα</button><button data-k="yliko" aria-pressed="false">Υλικά</button></div>
+<div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D" hidden><span>Εμφάνιση</span><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button></div>
+<div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><button data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></div>
 </div>
 <div class="v3c">
 <canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
@@ -710,7 +713,8 @@ const V3 = (() => {
     const probe = document.createElement('i'); probe.hidden = true; document.body.append(probe);
     const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };   // lynei kai to light-dark()
     const v3 = M.dimiourgia(cv, {euretirio: IDX, fortosi: id => X3.pigi(id), orofos: fid(),
-      xromata: () => ({fonto: css('--paper'), poche: css('--wall'), epilogi: css('--pink'), tzami: css('--glass')})});
+      xromata: () => ({fonto: css('--paper'), poche: css('--wall'), epilogi: css('--pink'), tzami: css('--glass'), melani: css('--ink'), xarti: css('--paper'), fantasma: css('--mute')}),
+      emfanisi: new URLSearchParams(location.search).get('emfanisi') || UI.emf3d});
     box.classList.add('neo');
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema()); } catch (e) {}
     const pressAll = (g, fn) => $(g).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(!!fn(x))));
@@ -727,6 +731,17 @@ const V3 = (() => {
     $('#v3pos').oninput = e => v3.tomi.thesi(e.target.value / 1000);
     $('#v3flip').onclick = e => { e.preventDefault(); v3.tomi.anapodi(); };
     $('#v3cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3cols', x => x === b); v3.xromatismos(b.dataset.k); };
+    // emfanisi (3D-PROV 2): o syndesmos ?emfanisi= nika· allios i teleytaia epilogi tou theati (UI.emf3d, ston browser tou)
+    const emf = (t, grapse) => { pressAll('#v3emf', x => x.dataset.e === t); if (!grapse) return;
+      try { const u = new URL(location.href); u.searchParams.set('emfanisi', t); history.replaceState(history.state, '', u); } catch (e) {} };
+    $('#v3emf').onclick = e => { const b = e.target.closest('button'); if (b) v3.emfanisi(b.dataset.e); };
+    v3.on('emfanisi', t => { UI.emf3d = t; saveUI(); emf(t, true); });
+    emf(v3.emfanisi(), v3.emfanisi() !== 'skiasi');
+    // kamera: orthografiki = proepilogi· «Πάνω», «3D» kai o kyvos gyrizoun panta se orthografiki, kai to koumpi to deixnei
+    $('#v3kam').onclick = e => { const b = e.target.closest('button'); if (b) v3.kamera.provoli(b.dataset.v); };
+    v3.on('provoli', p => pressAll('#v3kam', x => x.dataset.v === p));
+    $('#v3emf').hidden = $('#v3kam').hidden = false;
+    $('#v3iso').title = 'Ισομετρικό από νοτιοδυτικά (ISO 5456-3)';
     $('#v3top').onclick = () => v3.kamera.pano();
     $('#v3iso').onclick = () => v3.kamera.iso();
     $('#v3fit').onclick = () => v3.kamera.estiasi();
