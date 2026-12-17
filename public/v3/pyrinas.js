@@ -1,0 +1,292 @@
+// Πυρήνας του viewer 3D: σκηνή, κάμερα, φόρτωση ορόφων (GLB, έλεγχος sha256), σχεδίαση ΜΟΝΟ όταν κάτι αλλάζει.
+// Ανεξάρτητο από τη σελίδα (όρος Φ1): δεν διαβάζει DOM ή καθολικές μεταβλητές. Ό,τι χρειάζεται μπαίνει από τις ρυθμίσεις.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Gegonota } from './gegonota.js';
+import { orofoiOratoi, kleidi } from './logiki.js';
+import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid } from './ylika.js';
+import { ploigisi } from './ploigisi.js';
+import { epilogi } from './epilogi.js';
+import { tomes } from './tomes.js';
+import { kyvos } from './kyvos.js';
+import { apodosi } from './apodosi.js';
+
+const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc' };
+
+/** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array ή {sha, b64} (σχήμα της βάσης /montela). */
+async function seBytes(d) {
+  if (d instanceof ArrayBuffer) return { u: new Uint8Array(d), sha: null };
+  if (ArrayBuffer.isView(d)) return { u: new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)), sha: null };
+  if (d && typeof d.b64 === 'string') {
+    const s = atob(d.b64), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return { u, sha: d.sha || null };
+  }
+  throw new Error('η συνάρτηση φόρτωσης επέστρεψε άγνωστη μορφή (θέλει ArrayBuffer, Uint8Array ή {sha, b64})');
+}
+
+async function sha256hex(u) {
+  if (!(globalThis.crypto && crypto.subtle)) return null;   // χωρίς ασφαλές πλαίσιο (http) ο έλεγχος δεν γίνεται
+  const h = await crypto.subtle.digest('SHA-256', u);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Δημιουργία viewer.
+ * @param {HTMLCanvasElement} canvas
+ * @param {object} r ρυθμίσεις:
+ *   euretirio   {orofoi:[{id, onoma, stathmes:{tomi}, bbox:[x0,y0,z0,x1,y1,z1], sha256}], layers:{όνομα: '#rgb'}}
+ *   fortosi     async id => ArrayBuffer | Uint8Array | {sha, b64}   (από πού έρχεται ο όροφος: βάση, αρχείο, URL)
+ *   xromata     () => {fonto, poche, epilogi, tzami}  ή αντικείμενο (χρώματα CSS)
+ *   orofos, leitourgia ('one' | 'upto' | 'all'), xromatismos ('layer' | 'yliko')
+ *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
+ */
+export function dimiourgia(canvas, r = {}) {
+  if (!canvas || typeof canvas.getContext !== 'function') throw new TypeError('dimiourgia(canvas, …): χρειάζεται canvas');
+  const idx = r.euretirio;
+  if (!idx || !Array.isArray(idx.orofoi) || !idx.orofoi.length) throw new TypeError('dimiourgia: λείπει το ευρετήριο ορόφων');
+  if (typeof r.fortosi !== 'function') throw new TypeError('dimiourgia: λείπει η συνάρτηση φόρτωσης ορόφου (fortosi)');
+
+  const ev = new Gegonota();
+  const SEIRA = idx.orofoi.map(o => String(o.id));
+  const flo = id => idx.orofoi.find(o => String(o.id) === String(id));
+  const xromata = () => ({ ...XROMATA, ...(typeof r.xromata === 'function' ? r.xromata() : r.xromata || {}) });
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });   // πετά αν δεν υπάρχει WebGL2
+  const PR_MAX = r.pixelRatioMax ?? 1.5;
+  const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, PR_MAX);
+  renderer.setPixelRatio(pixelRatio());
+  renderer.localClippingEnabled = false;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.1, 2000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-40, 80, 60); scene.add(sun);
+  const sun2 = new THREE.DirectionalLight(0xffffff, 0.5); sun2.position.set(50, 30, -40); scene.add(sun2);
+
+  const xromaEpilogis = { value: new THREE.Color() };
+  const ctx = {
+    THREE, canvas, renderer, scene, camera, ev, r, idx, SEIRA, flo,
+    FL: new Map(),                 // id → {id, group, meshes, feats, kat, ready}
+    orofos: SEIRA.includes(String(r.orofos)) ? String(r.orofos) : SEIRA[0],
+    leitourgia: ['one', 'upto', 'all'].includes(r.leitourgia) ? r.leitourgia : 'upto',
+    xromatismos: r.xromatismos === 'yliko' ? 'yliko' : 'layer',
+    epipedaKleista: new Set(),
+    proSxediasi: [],               // () => true αν θέλει κι άλλο καρέ (απόσβεση, κίνηση)
+    metaSxediasi: [],              // (renderer) => void (κύβος, κουκκίδα)
+    anaFortosi: [],                // (rec) => void, όταν φορτωθεί όροφος
+    oratoi: () => orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia),
+    xromata, xromaEpilogis, pixelRatio,
+  };
+
+  // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
+  let ekkremei = false, katastrafike = false;
+  function kare(t) {
+    ekkremei = false;
+    if (katastrafike) return;
+    let ksana = false;
+    for (const f of ctx.proSxediasi) if (f(t)) ksana = true;
+    const t0 = performance.now();
+    renderer.render(scene, camera);
+    ctx.info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };   // πριν από κύβο / επικάλυψη
+    for (const f of ctx.metaSxediasi) f(renderer);
+    ctx.apodosi?.katagrafi(t, performance.now() - t0);
+    if (ksana) ctx.zitaSxediasi();
+  }
+  ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; requestAnimationFrame(kare); } };
+
+  // --- μέγεθος: ο canvas ορίζεται από τη σελίδα (CSS)· εδώ μόνο ακολουθούμε
+  function megethos() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w < 2 || h < 2) return;
+    renderer.setPixelRatio(ctx.elafry ? 1 : pixelRatio());
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    ctx.zitaSxediasi();
+  }
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(megethos) : null;
+  ro?.observe(canvas);
+  ctx.megethos = megethos;
+
+  // --- χρώματα
+  function thema() {
+    const x = xromata();
+    scene.background = new THREE.Color(x.fonto);
+    xromaEpilogis.value.set(x.epilogi);
+    for (const rec of ctx.FL.values()) { rec.poche.color.set(x.poche); vapse(rec); }
+    ctx.zitaSxediasi();
+  }
+  function vapse(rec) {
+    const x = xromata();
+    for (const o of rec.meshes) {
+      const e = o.material.userData;
+      o.material.color.set(o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
+    }
+  }
+  const oratotitaEpipedon = () => {
+    for (const rec of ctx.FL.values()) for (const o of rec.meshes) o.visible = !ctx.epipedaKleista.has(o.userData.ly) && !(ctx.elafry && o.userData.elafry);
+  };
+  ctx.oratotitaEpipedon = oratotitaEpipedon;
+
+  // --- φόρτωση ορόφου
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const ELAFRIA = new Set(r.elafria_epipeda || ['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ']);
+
+  function fortoseOrofo(id) {
+    id = String(id);
+    if (ctx.FL.has(id)) return ctx.FL.get(id).ready;
+    const fo = flo(id);
+    if (!fo) return Promise.reject(new Error(`άγνωστος όροφος ${id}`));
+    const rec = { id, group: new THREE.Group(), meshes: [], feats: [], kat: null, poche: null };
+    rec.group.name = `orofos-${id}`;
+    ctx.FL.set(id, rec);
+    rec.ready = (async () => {
+      const { u, sha } = await seBytes(await r.fortosi(id));
+      const h = await sha256hex(u);
+      // έλεγχος πριν από την εμφάνιση (εγχ. 86.8): το αρχείο = το αποτύπωμά του = το ευρετήριο
+      if (h && ((sha && h !== sha) || (fo.sha256 && h !== fo.sha256))) throw new Error(`ο όροφος ${id}: το αρχείο δεν ταιριάζει με το αποτύπωμά του (sha256)`);
+      const g = await loader.parseAsync(u.buffer, '');
+      rec.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
+      rec.kat = new KatastasiStoixeion(rec.feats.length);
+      // γέμισμα τομής (poche, ISO 128-50): οι πίσω όψεις των κλειστών στερεών, λίγο πίσω (polygonOffset)
+      rec.poche = meKatastasi(new THREE.MeshBasicMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4, color: xromata().poche }), rec.kat, xromaEpilogis);
+      g.scene.updateMatrixWorld(true);
+      const lista = [];
+      g.scene.traverse(o => { if (o.isMesh) lista.push(o); });
+      for (const o of lista) {
+        const e = o.material.userData || {}, tzami = !!e.tzami;
+        psevdonymoFid(o.geometry);
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami }), rec.kat, xromaEpilogis);
+        m.userData = e;
+        o.material.dispose();
+        o.material = m;
+        o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer) };
+        rec.meshes.push(o);
+        if (e.kleisto) {
+          const p = new THREE.Mesh(o.geometry, rec.poche);
+          p.raycast = () => {}; p.visible = false; o.add(p); o.userData.didymo = p;
+        }
+      }
+      rec.group.add(g.scene);
+      scene.add(rec.group);
+      vapse(rec);
+      oratotitaEpipedon();
+      for (const f of ctx.anaFortosi) f(rec);
+      return rec;
+    })();
+    rec.ready.catch(() => { ctx.FL.delete(id); });
+    return rec.ready;
+  }
+  ctx.fortoseOrofo = fortoseOrofo;
+
+  /** Το κουτί όσων φαίνονται (από το ευρετήριο: δεν χρειάζεται να έχουν φορτωθεί). */
+  ctx.oria = (ids = ctx.oratoi()) => {
+    const b = new THREE.Box3();
+    for (const id of ids) {
+      const o = flo(id);
+      if (o?.bbox) b.union(new THREE.Box3(new THREE.Vector3(...o.bbox.slice(0, 3)), new THREE.Vector3(...o.bbox.slice(3))));
+    }
+    return b;
+  };
+
+  /** Ακτίνα από σημείο της οθόνης (NDC) → χτυπήματα σε ορατά, μη κρυφά, μη κομμένα στοιχεία, με σειρά απόστασης. */
+  const raycaster = new THREE.Raycaster();
+  // xorisTomes: για την κάτοψη (σημ. 30β) — η ακτίνα ξεκινά πάνω από τον όροφο και ΔΕΝ φιλτράρεται από τα επίπεδα τομής
+  ctx.aktina = (ndc, apo = null, kateythynsi = null, { xorisTomes = false } = {}) => {
+    if (apo) raycaster.set(apo, kateythynsi); else raycaster.setFromCamera(ndc, camera);
+    const objs = [];
+    for (const id of ctx.oratoi()) {
+      const rec = ctx.FL.get(id);
+      if (rec?.kat && rec.group.visible) for (const o of rec.meshes) if (o.visible) objs.push(o);
+    }
+    const plana = xorisTomes ? [] : renderer.clippingPlanes || [];
+    const ap = [];
+    for (const h of raycaster.intersectObjects(objs, false)) {
+      if (!plana.every(p => p.distanceToPoint(h.point) >= -1e-4)) continue;
+      const rec = ctx.FL.get(h.object.userData.orofos), fa = h.object.geometry.getAttribute('_feature_id_0');
+      const id = fa ? Math.round(fa.getX(h.face.a)) : 0;
+      if (rec.kat.get(id, KANALI.kryfo)) continue;
+      ap.push({ orofos: rec.id, id, k: kleidi(rec.id, id), simeio: h.point.clone(), apostasi: h.distance, tzami: h.object.userData.tzami });
+    }
+    return ap;
+  };
+  ctx.ndc = (clientX, clientY) => {
+    const b = canvas.getBoundingClientRect();
+    return new THREE.Vector2(((clientX - b.left) / b.width) * 2 - 1, -((clientY - b.top) / b.height) * 2 + 1);
+  };
+
+  // --- όροφοι που φαίνονται: φόρτωση ό,τι λείπει, μετά ορατότητα + τομές
+  let gyros = 0;
+  async function enimerosi() {
+    const v = ctx.oratoi(), my = ++gyros;
+    for (const rec of ctx.FL.values()) rec.group.visible = v.includes(rec.id);
+    const leipoun = v.filter(id => !ctx.FL.has(id));
+    if (leipoun.length) ev.emit('katastasi', leipoun.length === 1 ? 'Φόρτωση ορόφου…' : `Φόρτωση ${leipoun.length} ορόφων…`);
+    try {
+      await Promise.all(v.map(fortoseOrofo));
+      if (my === gyros) ev.emit('katastasi', '');
+    } catch (e) {
+      console.error(e);
+      ev.emit('katastasi', `Το μοντέλο δεν φορτώθηκε: ${e.message}`);
+      ev.emit('sfalma', e);
+    }
+    if (my !== gyros) return;
+    for (const rec of ctx.FL.values()) rec.group.visible = v.includes(rec.id);
+    ctx.tomes.efarmogi();
+    ev.emit('orofoi', { oratoi: v.filter(id => ctx.FL.has(id)), orofos: ctx.orofos, leitourgia: ctx.leitourgia });
+    if (!ctx.prwtiEstiasi) { ctx.prwtiEstiasi = true; ctx.ploigisi.estiasi('iso', false); }
+    ctx.zitaSxediasi();
+  }
+  ctx.enimerosi = enimerosi;
+
+  // --- τα εργαλεία (ένα module το καθένα)
+  ctx.ploigisi = ploigisi(ctx);
+  ctx.epilogi = epilogi(ctx);
+  ctx.tomes = tomes(ctx);
+  ctx.kyvos = kyvos(ctx);
+  ctx.apodosi = apodosi(ctx);
+  thema();
+
+  // --- η διεπαφή προς τη σελίδα
+  const v3 = {
+    on: (t, f) => ev.on(t, f),
+    off: (t, f) => ev.off(t, f),
+    euretirio: idx,
+    /** Όροφος και λειτουργία («one» / «upto» / «all»)· φορτώνει ό,τι λείπει. */
+    orofos(id, leitourgia) {
+      if (id != null && SEIRA.includes(String(id)) && String(id) !== ctx.orofos) { ctx.orofos = String(id); ctx.epilogi.katharise(); }
+      if (leitourgia && ['one', 'upto', 'all'].includes(leitourgia)) ctx.leitourgia = leitourgia;
+      return enimerosi();
+    },
+    get trexonOrofos() { return ctx.orofos; },
+    get leitourgia() { return ctx.leitourgia; },
+    oratoiOrofoi: () => ctx.oratoi().filter(id => ctx.FL.has(id)),
+    stoixeia: id => ctx.FL.get(String(id))?.feats || [],
+    xromatismos(k) { ctx.xromatismos = k === 'yliko' ? 'yliko' : 'layer'; for (const rec of ctx.FL.values()) vapse(rec); ctx.zitaSxediasi(); },
+    epipedo(ly, orato) { if (orato) ctx.epipedaKleista.delete(ly); else ctx.epipedaKleista.add(ly); oratotitaEpipedon(); ctx.zitaSxediasi(); },
+    epipedaPouXrisimopoiountai: () => [...new Set((idx.materials || []).map(m => m.layer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el')),
+    thema,
+    megethos,
+    sxediase: () => ctx.zitaSxediasi(),
+    kamera: ctx.ploigisi.api,
+    epilogi: ctx.epilogi.api,
+    tomi: ctx.tomes.api,
+    kyvos: ctx.kyvos.api,
+    apodosi: ctx.apodosi.api,
+    /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
+    get eswteriko() { return { scene, camera, renderer, FL: ctx.FL }; },
+    katastrofi() {
+      katastrafike = true;
+      ro?.disconnect();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi();
+      for (const rec of ctx.FL.values()) {
+        rec.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+        rec.kat?.dispose(); rec.poche?.dispose();
+      }
+      ctx.FL.clear();
+      renderer.dispose();
+      ev.katharise();
+    },
+  };
+  return v3;
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Δοκιμή viewer 3D (v3)</title>
+<link rel="icon" href="data:,">
+<!-- three.js r170 (MIT), τοπικά, χωρίς CDN: τα modules ζητούν 'three' / 'three/addons/…' όπως από το npm -->
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.min.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--pink:#ff5c8a;--line:light-dark(#d5dbe2,#2d4d6e);--card:light-dark(#fff,#10304f);--ink:light-dark(#0a2540,#e8f1f8);--mute:light-dark(#5a6878,#b9cfe0);--paper:light-dark(#f4f1ea,#0c1f33)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 Inter,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink)}
+header{background:var(--sea);color:#fff;padding:8px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0 12px 0 0;font-weight:600}
+header p{margin:0;color:#b9cfe0;font-size:13px}
+nav.bar{background:var(--sea);padding:6px 10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-top:1px solid #2d4d6e}
+.om{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.om>span{color:#cfe3f2;font-size:13px;margin-right:2px}
+button{min-height:36px;min-width:36px;padding:0 10px;border:1px solid #2d4d6e;border-radius:8px;background:#10304f;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--pink);color:var(--sea);border-color:var(--pink)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+input[type=range]{accent-color:var(--pink);width:150px}
+main{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:10px;padding:10px;height:calc(100vh - 110px);min-height:520px}
+.pin{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;padding:8px}
+.thea{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+#v3{display:block;width:100%;height:100%;touch-action:none}
+#minima{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 18px;max-width:80%;text-align:center}
+#minima[hidden]{display:none}
+#kyklos{position:absolute;left:12px;top:10px;background:var(--pink);color:var(--sea);border-radius:999px;padding:2px 10px;font-weight:700;font-size:13px}
+#kyklos[hidden]{display:none}
+#fps{position:absolute;left:12px;bottom:8px;font:12px/1.3 ui-monospace,Consolas,monospace;color:var(--mute);background:color-mix(in srgb,var(--card) 80%,transparent);padding:2px 6px;border-radius:6px}
+#info h2{font-size:16px;margin:4px 0 6px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:13.5px}
+#info dt{color:var(--mute)}#info dd{margin:0;overflow-wrap:anywhere}
+#katopsi{width:100%;height:240px;border:1px solid var(--line);border-radius:8px;background:var(--paper);margin-top:10px;cursor:crosshair}
+#katopsi rect{fill:none;stroke:var(--mute);stroke-width:.04}
+#katopsi rect.on{stroke:var(--pink);stroke-width:.14;fill:color-mix(in srgb,var(--pink) 25%,transparent)}
+#katopsi circle{fill:var(--pink)}
+#anafora{white-space:pre-wrap;font:12px/1.35 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto}
+.v3-dentro-anaz input{width:100%;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit}
+.v3-dentro-lista{margin-top:6px;font-size:13.5px}
+.v3-dentro-lista details{margin-left:6px}
+.v3-dentro-lista summary{cursor:pointer;padding:3px 0}
+.v3-dentro-xr{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.v3-dentro-st{display:block;width:100%;text-align:left;min-height:30px;margin:1px 0 1px 10px;width:calc(100% - 10px);background:transparent;color:var(--ink);border-color:transparent;font-size:13px}
+.v3-dentro-st:hover{border-color:var(--line)}
+.v3-dentro-st[aria-current=true]{background:var(--pink);color:var(--sea)}
+.v3-dentro-st small{color:var(--mute)}
+.v3-dentro-keno{color:var(--mute)}
+#pigi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px}
+#pigi[hidden]{display:none}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}.thea{height:70vh}}
+</style>
+</head>
+<body>
+<header>
+<h1>Δοκιμή viewer 3D · v3</h1>
+<p>Τα ίδια modules με τη σελίδα, χωρίς κανέναν κώδικα της index.html. Χωρίς δεδομένα στο Hosting: τα μοντέλα έρχονται από αρχεία του υπολογιστή.</p>
+</header>
+<section id="pigi" aria-labelledby="pigi-t">
+<h2 id="pigi-t">Μοντέλο</h2>
+<p>Επίλεξε το <code>montelo_3d_index.json</code> και τα <code>montelo_3d_*.glb</code> (μαζί), ή άνοιξε τη σελίδα από τον τοπικό server: <code>node scripts/v3_dokimi.mjs kolokytha</code>.</p>
+<input type="file" id="arxeia" multiple accept=".json,.glb" aria-label="Αρχεία μοντέλου">
+<p id="pigi-m" role="status"></p>
+</section>
+<nav class="bar" aria-label="Εργαλεία 3D" hidden>
+<div class="om" id="orofoi" role="group" aria-label="Όροφος"><span>Όροφος</span></div>
+<div class="om" id="leit" role="group" aria-label="Όροφοι στο 3D"><button data-m="one">Μόνο</button><button data-m="upto" aria-pressed="true">Ως εδώ</button><button data-m="all">Όλο</button></div>
+<div class="om" id="tomes" role="group" aria-label="Τομή"><span>Τομή</span><button data-t="h" aria-pressed="true">+1,00</button><button data-t="x">Κάθ. x</button><button data-t="y">Κάθ. y</button><input type="range" id="thesi" min="0" max="1000" value="500" aria-label="Θέση κατακόρυφης τομής" hidden><button data-t="flip" hidden aria-label="Αντιστροφή πλευράς">⇄</button><button data-t="box">Κουτί</button></div>
+<div class="om" id="epil" role="group" aria-label="Επιλογή"><span>Επιλογή</span><button data-e="mono" disabled>Μόνο αυτό</button><button data-e="krypse" disabled>Κρύψε αυτό</button><button data-e="ola" disabled>Δείξε όλα</button><button data-e="estiasi" disabled>Εστίαση</button></div>
+<div class="om" id="opsi" role="group" aria-label="Όψη"><button data-o="pano">Πάνω</button><button data-o="iso">3D</button><button data-o="fit">Όλο</button></div>
+<div class="om" id="xr" role="group" aria-label="Χρώματα"><button data-k="layer" aria-pressed="true">Επίπεδα</button><button data-k="yliko">Υλικά</button></div>
+<div class="om"><button id="metrisi">Μέτρηση επιδόσεων</button></div>
+</nav>
+<main hidden>
+<aside class="pin" id="dentro" aria-label="Δέντρο μοντέλου"></aside>
+<div class="thea">
+<canvas id="v3" tabindex="0" aria-label="Μοντέλο 3D. Σύρε για περιστροφή γύρω από το σημείο, δεξί κουμπί για μετακίνηση, ροδέλα για ζουμ, κλικ για επιλογή, ξανά κλικ στο ίδιο σημείο για το επόμενο στοιχείο."></canvas>
+<p id="kyklos" hidden></p>
+<p id="minima" hidden role="status"></p>
+<output id="fps" aria-live="off"></output>
+</div>
+<aside class="pin">
+<section id="info" aria-live="polite"><h2>Επιλογή</h2><p>Κλικ σε στοιχείο του 3D, του δέντρου ή της κάτοψης.</p></section>
+<h2>Κάτοψη (κατά θέση, σημ. 30β)</h2>
+<svg id="katopsi" role="img" aria-label="Απλή κάτοψη του ορόφου από τα όρια των στοιχείων στο ύψος τομής"></svg>
+<pre id="anafora" hidden></pre>
+</aside>
+</main>
+<script type="module" src="./dokimi.js"></script>
+</body>
+</html>
