@@ -209,7 +209,25 @@ th{font-weight:600;color:var(--mute)}
 #info dt{color:var(--mute)}
 #info dd{margin:0;overflow-wrap:anywhere}
 #info .kpath{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere;margin-top:8px}
+/* 3D-v3 (modules public/v3): o kyvos prosanatolismou einai panw dexia ston canvas, ta koumpia kato apo auton · dentro montelou */
+.v3p.neo .v3z{top:116px}
+#v3tree summary{cursor:pointer;font-size:17px;font-weight:700;min-height:32px}
+.v3-dentro-anaz{margin:6px 0}
+.v3-dentro-anaz input{width:100%;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
+.v3-dentro-anaz input:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.v3-dentro-lista{max-height:min(50vh,520px);overflow:auto;overscroll-behavior:contain;font-size:14px}
+.v3-dentro-lista details{margin-left:6px}
+#v3tree .v3-dentro-lista summary{font-size:14px;font-weight:400;padding:4px 0}
+.v3-dentro-xr{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--shade-40)}
+.v3-dentro-st{display:block;width:calc(100% - 10px);margin-left:10px;min-height:32px;padding:3px 8px;text-align:left;background:none;border:0;border-radius:6px;font-size:13.5px;overflow-wrap:anywhere}
+.v3-dentro-st:hover{background:var(--hover)}
+.v3-dentro-st[aria-current=true]{background:var(--pink);color:var(--on-accent)}
+.v3-dentro-st small{opacity:.75}
+.v3-dentro-keno{color:var(--mute)}
 </style>
+<!-- 3D-v3: ta modules v3/ zitoun 'three' / 'three/addons/...' opws apo to npm· three.js r170 (MIT) topika, xwris CDN -->
+<script type="importmap">{"imports": {"three": "./v3/vendor/three/build/three.module.min.js", "three/addons/": "./v3/vendor/three/examples/jsm/"}}</script>
+
 <style id="dyn"></style>
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="fortotis.css">
@@ -274,6 +292,7 @@ th{font-weight:600;color:var(--mute)}
 </div>
 <aside>
 <div class="card" id="info"></div>
+<div class="card" id="v3tcard" hidden><details id="v3tree"><summary>Δέντρο μοντέλου 3D</summary><div id="v3tbox"></div></details></div>
 <div id="atabs" role="tablist" aria-label="Πίνακες"><button data-t="or" role="tab">Όροφος</button><button data-t="li" role="tab">Λίστα</button><button data-t="to" role="tab">Οικόπεδο</button></div>
 <div class="card" data-tab="or"><h2 id="fth">Όροφος</h2><div class="scroll"><table id="ftab"></table></div></div>
 <div class="card" id="lcard" data-tab="li"><h2 id="lth"></h2><p class="mut" id="lin"></p><div class="list" id="slist"></div></div>
@@ -628,6 +647,10 @@ const V3 = (() => {
   const BASE = !web && M3.topiko ? M3.topiko : '';
   const LIB = X3.lib || (BASE ? BASE + 'elegxoi3d_three-0.170.0.js' : '');
   const PV = ['katopsi', '3d', 'dipla'], pb = $('#prov'), box = $('#v3p'), cv = $('#v3');
+  // 3D-v3 (Giorgos 17/12/2026 15:00): i selida twn 4 deixnei to 3D me ta modules v3/ (engineV3). MIA ALLAGI gia epistrofi sto palio 3D:
+  // NEO = false. To palio (engine) trexei akomi topika (file:), opou o browser den fortwnei modules, kai se browser xwris import map.
+  const NEO = true;
+  const neo = NEO && web && typeof X3.pigi === 'function' && !!(HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
   const msg = t => { const m = $('#v3msg'); m.hidden = !t; if (t) m.textContent = t; };
   const avail = () => !!(X3.idx && Array.isArray(X3.idx.orofoi) && X3.idx.orofoi.length && (typeof X3.pigi === 'function' || BASE));
   let prov = 'katopsi', eng = null, engP = null;
@@ -639,6 +662,7 @@ const V3 = (() => {
     prov = p;
     PV.forEach(x => document.body.classList.toggle('prov-' + x, x === p));
     box.hidden = p === 'katopsi'; lyw.hidden = p === 'katopsi';
+    $('#v3tcard').hidden = p === 'katopsi' || !neo;
     pb.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
     if (link) try {   // statheros syndesmos ana provoli (egx. 88 S3): ?provoli=3d|dipla
       const u = new URL(location.href); if (p === 'katopsi') u.searchParams.delete('provoli'); else u.searchParams.set('provoli', p);
@@ -661,12 +685,73 @@ const V3 = (() => {
   function start() {
     if (!engP) {
       msg('Φόρτωση της προβολής 3D…');
-      engP = (window.ELEGXOI3D_LIB ? Promise.resolve() : (LIB ? script(LIB) : Promise.reject(new Error('χωρίς βιβλιοθήκη 3D'))))
-        .then(() => { eng = engine(window.ELEGXOI3D_LIB); })
+      engP = (neo ? import('./v3/index.js').then(M => { eng = engineV3(M); }) : (window.ELEGXOI3D_LIB ? Promise.resolve() : (LIB ? script(LIB) : Promise.reject(new Error('χωρίς βιβλιοθήκη 3D'))))
+        .then(() => { eng = engine(window.ELEGXOI3D_LIB); }))
         .catch(e => { console.error(e); engP = null; if (!eng) msg('Δεν φορτώθηκε η βιβλιοθήκη 3D (' + e.message + '). Δοκίμασε ανανέωση.'); });
     }
     engP.then(() => { if (eng) eng.show(); });
   }
+  // leptos prosarmogeas: ta koumpia tis selidas <-> i diepafi tou v3 (dimiourgia, dentroUI). Idia dedomena: ELEGXOI3D.idx + ELEGXOI3D.pigi
+  function engineV3(M) {
+    const IDX = X3.idx, ORDER = IDX.orofoi.map(o => String(o.id)), flo = id => IDX.orofoi.find(o => String(o.id) === String(id));
+    const fid = () => ORDER.includes(String(st.f)) ? String(st.f) : ORDER[0];
+    const probe = document.createElement('i'); probe.hidden = true; document.body.append(probe);
+    const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };   // lynei kai to light-dark()
+    const v3 = M.dimiourgia(cv, {euretirio: IDX, fortosi: id => X3.pigi(id), orofos: fid(),
+      xromata: () => ({fonto: css('--paper'), poche: css('--wall'), epilogi: css('--pink'), tzami: css('--glass')})});
+    box.classList.add('neo');
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema()); } catch (e) {}
+    const pressAll = (g, fn) => $(g).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(!!fn(x))));
+    v3.on('katastasi', msg);
+    let siopi = false;   // allagi epilogis pou den tin ekane klik sto 3D / sto dentro: i karta «Epilogi» den allazei
+    const sioph = f => { siopi = true; try { return f(); } finally { siopi = false; } };
+    const orofos = () => { const f = fid(); $('#v3name').textContent = (flo(f) || {}).onoma || ''; return sioph(() => v3.orofos(f)); };
+    // leitourgia, tomes, xrwmata, opseis, epipeda: ta idia koumpia me prin
+    $('#v3modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3modes', x => x === b); v3.orofos(null, b.dataset.m); };
+    $('#v3cuts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c;
+      if (c === 'h') v3.tomi.orizontia(); else v3.tomi.katheti(v3.tomi.katastasi().katheti === c ? null : c); };
+    v3.on('tomi', k => { pressAll('#v3cuts', x => x.dataset.c === 'h' ? k.orizontia : k.katheti === x.dataset.c);
+      $('#v3cuts [data-c=h]').disabled = !k.orizontiaDiathesimi; $('#v3sl').hidden = !k.katheti; });
+    $('#v3pos').oninput = e => v3.tomi.thesi(e.target.value / 1000);
+    $('#v3flip').onclick = e => { e.preventDefault(); v3.tomi.anapodi(); };
+    $('#v3cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3cols', x => x === b); v3.xromatismos(b.dataset.k); };
+    $('#v3top').onclick = () => v3.kamera.pano();
+    $('#v3iso').onclick = () => v3.kamera.iso();
+    $('#v3fit').onclick = () => v3.kamera.estiasi();
+    const off = new Set();
+    lyw.innerHTML = '<span>Επίπεδα 3D</span>' + v3.epipedaPouXrisimopoiountai().map(l => `<button data-l3="${esc(l)}" aria-pressed="true"><span class="sw" style="background:${esc(IDX.layers[l] || '#999')}"></span>${esc(l)}</button>`).join('');
+    lyw.onclick = e => { const b = e.target.closest('button[data-l3]'); if (!b) return; const l = b.dataset.l3;
+      off.has(l) ? off.delete(l) : off.add(l); b.setAttribute('aria-pressed', String(!off.has(l))); v3.epipedo(l, !off.has(l)); };
+    // klik -> stoixeio sti dexia karta· xana klik sto idio simeio -> to epomeno apo pisw («2 / 5»)
+    function showInfo(p) {
+      const f = p.stoixeio, ud = Object.entries(f.ud || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+      $('#info').innerHTML = `<h2>Στοιχείο μοντέλου 3D${p.kyklos && p.kyklos.n > 1 ? ` <span class="mut">${p.kyklos.i} / ${p.kyklos.n}</span>` : ''}</h2><div class="kod">${esc(f.kod || f.n)}</div>${f.kod ? `<div class="knm">${esc(f.n)}</div>` : ''}`
+        + `<dl><dt>Επίπεδο</dt><dd><span class="sw" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:${esc(IDX.layers[f.ly] || '#999')}"></span>${esc(f.ly)}</dd>`
+        + `<dt>Υλικό</dt><dd>${esc(f.mat || '—')}</dd><dt>Όροφος</dt><dd>${esc(p.onomaOrofou)}</dd>`
+        + (f.apl ? `<dt>Απόδοση</dt><dd>${esc(f.apl)}</dd>` : '') + ud + `</dl><div class="kpath">${esc(f.p || '')}</div>`;
+    }
+    v3.on('epilogi', p => { if (siopi) return; if (p) showInfo(p); else { st.sel = null; info(); } });
+    // katopsi -> 3D kata thesi: klik stin katopsi epilegei to stoixeio kai sto 3D· an to klik epiase perioxi elegxou, menei i karta tis
+    svg.addEventListener('click', e => {
+      if (moved > 6 || prov !== 'dipla') return;
+      const s = toSvg(e.clientX, e.clientY), p = sioph(() => v3.epilogi.apoKatopsi(s.x, -s.y));
+      if (p && !st.sel) showInfo(p);
+    });
+    // dentro montelou: ftiaxnetai otan anoixei· ta plikra tou pediou anazitisis den ftanoun sta plikra tis selidas (orofoi, epipeda)
+    const tree = $('#v3tree'); let dentro = null;
+    const anoixe = () => { if (tree.open && !dentro) dentro = M.dentroUI($('#v3tbox'), v3); };
+    tree.addEventListener('toggle', anoixe); anoixe();
+    $('#v3tbox').addEventListener('keydown', e => { if (e.target.closest('input')) e.stopPropagation(); });
+    const tri = IDX.orofoi.reduce((s, o) => s + (o.trigwna || 0), 0).toLocaleString('el-GR');
+    $('#v3note').textContent = 'Μοντέλο 3D · πηγή ' + ((IDX.pigi || {}).eggrafo || '—') + ' · εξαγωγή ' + ((IDX.pigi || {}).xronos || '—') + ' · ' + tri
+      + ' τρίγωνα. Επίπεδο λεπτομέρειας «μακρινό» (§77.4, §82): χωρίς χερούλια, μεντεσέδες και πηχάκια· τζάμια και ρολά ως απλοί όγκοι. '
+      + 'Οι διαστάσεις μετριούνται στα σχέδια, όχι εδώ. glTF 2.0 / GLB (ISO/IEC 12113), ένα αρχείο ανά όροφο, φόρτωση μόνο ό,τι φαίνεται. Εσωτερικό: μόνο πίσω από σύνδεση (§48).';
+    return {
+      show() { msg(''); v3.megethos(); orofos(); },
+      sync() { orofos(); }
+    };
+  }
+  // TO PALIO 3D (elegxoi3d_three-0.170.0.js): menei opws itan, wspou na egkrithei to neo sti zwntani selida
   function engine(L) {
     const THREE = L.THREE, IDX = X3.idx, ORDER = IDX.orofoi.map(o => o.id);
     const flo = id => IDX.orofoi.find(o => o.id === id);
