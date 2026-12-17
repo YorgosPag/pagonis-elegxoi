@@ -5,6 +5,8 @@
 // Τυπώνει ΜΙΑ γραμμή και τερματίζει μόνο του, το πολύ σε 9' (όριο του εργαλείου της λωρίδας· Κ-102):
 //   ΔΕΚΤΟ sha=…                  ετικέτα elegxthike-claude ΚΑΙ σήμανση «dekto» του Claude για το ΤΡΕΧΟΝ head
 //   ΑΛΛΑΓΕΣ sha=… σχόλιο=<url>   σήμανση «allages» του Claude για το τρέχον head (η πιο πρόσφατη σήμανση μετρά)
+//   ΕΝΤΟΛΗ τι=… sha=… σχόλιο=<url>  εντολή του bot εγκρίσεων για το τρέχον head (ΠΥΛΗ-04): kokkinoi = κόκκινοι έλεγχοι,
+//                                merge = το merge απέτυχε (π.χ. σύγκρουση) ⇒ διόρθωση κατά το σχόλιο → νέο commit
 //   MERGED sha=…                 έγινε merge
 //   ΚΛΕΙΣΤΟ                      έκλεισε χωρίς merge
 //   ΑΝΑΜΟΝΗ                      τίποτα ακόμη: η λωρίδα ξανακαλεί
@@ -17,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { APOTHETIRIA, ETIKETES } from './egkriseis_koina.mjs';
+import { APOTHETIRIA, ENTOLES_LORIDAS, ETIKETES, SIMANSI_ENTOLIS } from './egkriseis_koina.mjs';
 
 export const KATHE_MS = 60_000;
 export const ORIO_KLISIS_MS = 9 * 60_000;
@@ -40,14 +42,18 @@ export function apofasi(pr, sxolia = []) {
   const sha = pr?.head?.sha || null;
   if (pr?.merged || pr?.merged_at) return { eidos: 'MERGED', sha };
   if (pr?.state === 'closed') return { eidos: 'KLEISTO', sha };
-  const dikes = (sxolia || [])
-    .filter(s => MELI.has(String(s?.author_association || '').toUpperCase()))
-    .map(s => ({ m: SIMANSI.exec(String(s?.body || '')), s }))
+  const melon = (sxolia || []).filter(s => MELI.has(String(s?.author_association || '').toUpperCase()));
+  const teleytaiaMe = regex => melon
+    .map(s => ({ m: regex.exec(String(s?.body || '')), s }))
     .filter(({ m }) => m && m[2] === sha)
-    .sort((a, b) => String(a.s.created_at || '').localeCompare(String(b.s.created_at || '')));
-  const teleytaia = dikes.at(-1);
+    .sort((a, b) => String(a.s.created_at || '').localeCompare(String(b.s.created_at || '')))
+    .at(-1);
+  const teleytaia = teleytaiaMe(SIMANSI);
+  if (teleytaia?.m[1] === 'allages') return { eidos: 'ALLAGES', sha, url: teleytaia.s.html_url || '' };
+  // ΠΥΛΗ-04: εντολή του bot εγκρίσεων για το ΤΡΕΧΟΝ head (κόκκινοι έλεγχοι, merge που απέτυχε)· μετά τις «αλλαγές» του Claude
+  const entoli = teleytaiaMe(SIMANSI_ENTOLIS);
+  if (entoli && ENTOLES_LORIDAS.includes(entoli.m[1])) return { eidos: 'ENTOLI', ti: entoli.m[1], sha, url: entoli.s.html_url || '' };
   if (!teleytaia) return { eidos: 'ANAMONI', sha };
-  if (teleytaia.m[1] === 'allages') return { eidos: 'ALLAGES', sha, url: teleytaia.s.html_url || '' };
   const etiketa = (pr.labels || []).some(l => (l?.name ?? l) === ETIKETES.elegxthike);
   return { eidos: etiketa ? 'DEKTO' : 'ANAMONI', sha };
 }
@@ -55,6 +61,7 @@ export function apofasi(pr, sxolia = []) {
 export function grammi(a) {
   if (a.eidos === 'DEKTO') return `ΔΕΚΤΟ sha=${a.sha}`;
   if (a.eidos === 'ALLAGES') return `ΑΛΛΑΓΕΣ sha=${a.sha} σχόλιο=${a.url}`;
+  if (a.eidos === 'ENTOLI') return `ΕΝΤΟΛΗ τι=${a.ti} sha=${a.sha} σχόλιο=${a.url}`;
   if (a.eidos === 'MERGED') return `MERGED sha=${a.sha}`;
   if (a.eidos === 'KLEISTO') return 'ΚΛΕΙΣΤΟ';
   return 'ΑΝΑΜΟΝΗ';

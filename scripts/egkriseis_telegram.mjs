@@ -8,14 +8,18 @@
 // Κανόνες: δέχεται ΜΟΝΟ το chat id του Γιώργου. «Εγκρίνω» → merge μόνο με πράσινους ελέγχους, μόνο της έκδοσης (sha)
 // που είδε στο μήνυμα και μόνο με την ετικέτα elegxthike-claude (ΠΥΛΗ-01· εκτός κλάδων kanonas/… που αλλάζουν ΜΟΝΟ mitroo/, ΠΥΛΗ-02)· «Απορρίπτω» → σχόλιο + ετικέτα, χωρίς merge. Διπλό πάτημα → «έχει ήδη αποφασιστεί».
 // Μετά το merge κάθε βήμα του ίχνους έχει δικό του try + επαναλήψεις· κουμπιά και μήνυμα γίνονται πάντα (ΠΥΛΗ-03).
+// ΠΥΛΗ-04: ένα «Εγκρίνω» φτάνει. Αν λείπει ο έλεγχος Claude ή τρέχουν έλεγχοι, η έγκριση ΚΑΤΑΓΡΑΦΕΤΑΙ (egkriseis_anamoni.mjs)
+// και σε κάθε γύρο το bot ξανακοιτά: έτοιμα ⇒ merge μόνο του· κάθε άλλη κατάληξη ⇒ σαφές μήνυμα + εντολή-σχόλιο στο PR.
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { ghDiavase } from './anamoni_apofasis.mjs';
+import { krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi, tiLeipei } from './egkriseis_anamoni.mjs';
 import {
-  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, KLADOS_KANONA, REPO, diadromesArxeion, diavaseKoumpi, keimenoElegxon, onomaPR, ora,
-  pliktrologio, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
+  APOTHETIRIA, ENTOLES, ERGASIA_TELEGRAM, ETIKETES, KLADOS_KANONA, REPO, diadromesArxeion, diavaseKoumpi, keimenoElegxon, onomaPR, ora,
+  pliktrologio, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
@@ -25,6 +29,12 @@ const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
 /** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */
 export const ANAMONES_MS = Object.freeze([2_000, 5_000, 15_000]);
+/** ΠΥΛΗ-04 (5): αναμονή πριν από κάθε επανάληψη του merge, ΜΟΝΟ για προσωρινά σφάλματα (#29: «GraphQL: Something went wrong»). */
+export const ANAMONES_MERGE_MS = Object.freeze([5_000, 15_000, 45_000]);
+/** Προσωρινό σφάλμα δικτύου / του GitHub: αξίζει επανάληψη. Κάθε άλλο (σύγκρουση, άλλη κεφαλή, δικαιώματα) = οριστικό. */
+export const prosorinoSfalma = minyma =>
+  /something went wrong|timeout|timed out|ETIMEDOUT|ECONNRESET|EAI_AGAIN|TLS handshake|connection reset|unexpected EOF|HTTP 50[0234]|\b50[234] /i
+    .test(String(minyma || ''));
 /** Όριο κάθε κλήσης gh του ίχνους: μια κρεμασμένη σύνδεση δεν κρατά για πάντα τα κουμπιά και το μήνυμα. */
 const ORIO_IXNOUS_MS = 120_000;
 
@@ -65,6 +75,14 @@ export function ghCli(repo = REPO) {
       };
     },
     merge: (n, sha) => gh(['pr', 'merge', String(n), '--merge', '--match-head-commit', sha]),
+    /** ΠΥΛΗ-04 (5): εναλλακτικός δρόμος όταν αποτυγχάνει το GraphQL του `gh pr merge` — το REST, με τον ΙΔΙΟ έλεγχο κεφαλής (sha). */
+    mergeRest(n, sha) {
+      const r = spawnSync('gh', ['api', '-X', 'PUT', `repos/${repo}/pulls/${Number(n)}/merge`, '-f', `sha=${sha}`, '-f', 'merge_method=merge'],
+        { encoding: 'utf8', timeout: ORIO_IXNOUS_MS });
+      if (r.status !== 0) throw new Error(`gh api merge: ${(r.stderr || r.stdout || r.error?.message || '').trim()}`);
+    },
+    /** Η απόφαση του Claude για το τρέχον head (σήμανση στο σχόλιο ελέγχου του, ΡΟΗ-02): { eidos, sha, url }. */
+    apofasiClaude: n => ghDiavase(repo, Number(n))(),
     sxolio: (n, keimeno) => gh(['pr', 'comment', String(n), '--body', keimeno], ORIO_IXNOUS_MS),
     /** Υπάρχει ήδη αυτό ακριβώς το σχόλιο; (μια κλήση που έληξε μπορεί να είχε φτάσει στο GitHub) */
     exeiSxolio: (n, keimeno) => JSON.parse(gh(['pr', 'view', String(n), '--json', 'comments'], ORIO_IXNOUS_MS))
@@ -102,25 +120,68 @@ async function vima(d, pr, onoma, energeia) {
  *  το PR χωρίς ετικέτα, τα κουμπιά ζωντανά και τον Γιώργο χωρίς μήνυμα). Τα κουμπιά φεύγουν πρώτα, γιατί το gh μπορεί
  *  να αργεί λεπτά· το μήνυμα τελευταίο, για να λέει τι απέτυχε. */
 async function metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile }) {
+  await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'egkrisi' });
+}
+
+/** Το ίχνος μιας απόφασης (ΠΥΛΗ-03 για την έγκριση· ΠΥΛΗ-04 (1): το ίδιο και για την απόρριψη, ώστε αποτυχία του σχολίου
+ *  να μην αφήνει το PR χωρίς ετικέτα και τα κουμπιά ζωντανά). apofasi = 'egkrisi' | 'aporripsi'. */
+async function ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi }) {
+  const egkrisi = apofasi === 'egkrisi';
   const onoma = onomaPR(k);
   const apotyxies = [];
   const kane = async (ti, energeia) => {
     const sfalma = await vima(d, onoma, ti, energeia);
     if (sfalma) apotyxies.push({ ti, sfalma });
   };
-  const keimeno = `Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`;   // μία φορά: ίδιο σε κάθε επανάληψη
+  const keimeno = `${egkrisi ? 'Εγκρίθηκε' : 'Απορρίφθηκε'} από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`;   // μία φορά: ίδιο σε κάθε επανάληψη
   await kane('αφαίρεση κουμπιών', () => afaireseKoumpia().catch(e => {
     if (!/message is not modified/.test(e.message)) throw e;               // είχαν ήδη φύγει
   }));
   await kane('σχόλιο', i => { if (i === 0 || !gh.exeiSxolio(k.n, keimeno)) gh.sxolio(k.n, keimeno); });
-  await kane('ετικέτα', () => gh.etiketa(k.n, ETIKETES.egkrithike, ETIKETES.anamoni));
+  await kane('ετικέτα', () => gh.etiketa(k.n, egkrisi ? ETIKETES.egkrithike : ETIKETES.aporrifthike, ETIKETES.anamoni));
   const lathi = apotyxies.map(a => `${a.ti} (${a.sfalma.slice(0, 200)})`).join(' · ');
+  const kefali = egkrisi ? '✅ merge' : '❌ απόρριψη';
+  const kanoniko = egkrisi ? '✅ Εγκρίθηκε και συγχωνεύτηκε το PR' : '❌ Απορρίφθηκε το PR';
   await kane('μήνυμα', () => steile(lathi
-    ? `✅ merge — ⚠️ το ίχνος απέτυχε: ${lathi}\nPR ${onoma}: ${pr.titlos}\n${pr.url}`
-    : `✅ Εγκρίθηκε και συγχωνεύτηκε το PR ${onoma}: ${pr.titlos}\n${pr.url}`));
+    ? `${kefali} — ⚠️ το ίχνος απέτυχε: ${lathi}\nPR ${onoma}: ${pr.titlos}\n${pr.url}`
+    : `${kanoniko} ${onoma}: ${pr.titlos}\n${pr.url}`));
   const ti = apotyxies.map(a => a.ti).join(', ');
-  d.log(`[PR ${onoma}] εγκρίθηκε, merge ${k.sha.slice(0, 7)}${ti ? ` — ⚠️ απέτυχαν: ${ti}` : ''}`);
+  d.log(`[PR ${onoma}] ${egkrisi ? `εγκρίθηκε, merge ${k.sha.slice(0, 7)}` : 'απορρίφθηκε'}${ti ? ` — ⚠️ απέτυχαν: ${ti}` : ''}`);
 }
+
+/** ΠΥΛΗ-04 (2)(5): το merge, με επανάληψη ΜΟΝΟ για προσωρινά σφάλματα (από τη 2η προσπάθεια μέσω REST, αν υπάρχει) και,
+ *  πριν από κάθε «απέτυχε», έλεγχο αν τελικά έγινε (η απάντηση του GitHub μπορεί να χάθηκε). Πάντα με έλεγχο κεφαλής (sha).
+ *  Δεν πετά ποτέ· επιστρέφει null (έγινε) ή το μήνυμα σφάλματος. */
+async function kaneMerge(d, gh, k) {
+  const perimene = d.perimene || (ms => new Promise(r => setTimeout(r, ms)));
+  const onoma = onomaPR(k);
+  for (let i = 0; ; i++) {
+    try {
+      if (i > 0 && gh.mergeRest) gh.mergeRest(k.n, k.sha); else gh.merge(k.n, k.sha);
+      return null;
+    } catch (e) {
+      let egine = false;
+      try { egine = gh.pr(k.n).state === 'MERGED'; } catch { /* δεν διαβάστηκε: μετρά ως «όχι ακόμη» */ }
+      if (egine) { d.log(`[PR ${onoma}] το merge έγινε, αν και η κλήση απάντησε σφάλμα: ${e.message.slice(0, 200)}`); return null; }
+      const telos = i >= ANAMONES_MERGE_MS.length || !prosorinoSfalma(e.message);
+      d.log(`✗ [PR ${onoma}] merge, προσπάθεια ${i + 1}${telos ? ' (τέλος)' : ''}: ${e.message}`);
+      if (telos) return e.message;
+      await perimene(ANAMONES_MERGE_MS[i]);
+    }
+  }
+}
+
+/** ΠΥΛΗ-04: εντολή = σχόλιο με σήμανση στο PR, για την έκδοση k.sha (τη διαβάζει το anamoni_apofasis.mjs της λωρίδας).
+ *  Ίδιο κείμενο δεν γράφεται δεύτερη φορά. Δεν πετά ποτέ· επιστρέφει αν γράφτηκε (ή υπήρχε ήδη). */
+function entoli(d, gh, k, ti, keimeno) {
+  const soma = `${simansiEntolis(ti, k.sha)}\n${keimeno}`;
+  try {
+    if (!gh.exeiSxolio?.(k.n, soma)) gh.sxolio(k.n, soma);
+    return true;
+  } catch (e) { d.log(`✗ [PR ${onomaPR(k)}] εντολή «${ti}»: ${e.message}`); return false; }
+}
+const mnimiTou = d => d.anamones || (d.anamones = mnimiAnamononStiMnimi());
+const toraTou = d => (d.tora || Date.now)();
 
 /** Μία ενημέρωση του Telegram. d = { chatId, tg, gh: repo => πελάτης gh, apofasismena: Set, log, [perimene: ms => Promise] }.
  *  Το repository το λέει ο κωδικός του κουμπιού (APOTHETIRIA)· άγνωστος κωδικός = «Άγνωστο κουμπί», χωρίς κλήση. Επιστρέφει τι έγινε (για log και δοκιμές). */
@@ -180,38 +241,142 @@ export async function xeirisou(u, d) {
     });
     return 'nea-ekdosi';
   }
+  const anamones = mnimiTou(d);
   if (k.praxi === 'a') {
-    gh.sxolio(k.n, `Απορρίφθηκε από Γιώργο Παγώνη μέσω Telegram, ${ora()}.`);
-    gh.etiketa(k.n, ETIKETES.aporrifthike, ETIKETES.anamoni);
+    anamones.svise(k.repo, k.n);       // ΠΥΛΗ-04: η απόρριψη ακυρώνει και έγκριση σε αναμονή
     d.apofasismena.add(kleidi);
-    await xoris_koumpia();
-    await steile(`❌ Απορρίφθηκε το PR ${onomaPR(k)}: ${pr.titlos}\n${pr.url}`);
-    d.log(`[PR ${onomaPR(k)}] απορρίφθηκε`);
+    await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'aporripsi' });
     return 'aporrifthike';
   }
   const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
-  if (s.katastasi !== 'prasino') {
-    const giati = s.katastasi === 'kokkino' ? 'Οι έλεγχοι δεν πέρασαν' : s.katastasi === 'trexei' ? 'Οι έλεγχοι τρέχουν ακόμη· πάτα ξανά σε λίγο' : 'Δεν βρέθηκαν έλεγχοι';
-    await steile(`⚠️ PR ${onomaPR(k)}: ${giati} (${keimenoElegxon(s)}). Δεν έγινε merge.\n${pr.url}`);
+  if (s.katastasi === 'kokkino') {
+    // κόκκινη έκδοση δεν γίνεται merge ποτέ: καμία αναμονή· η διόρθωση φέρνει νέα έκδοση και νέο μήνυμα
+    anamones.svise(k.repo, k.n);
+    const grafike = entoli(d, gh, k, ENTOLES.kokkinoi, `Οι έλεγχοι δεν πέρασαν: ${s.kokkina.join(', ')}. Ο Γιώργος πάτησε «Εγκρίνω»· χρειάζεται διόρθωση (νέο commit).`);
+    await steile(`⚠️ PR ${onomaPR(k)}: Οι έλεγχοι δεν πέρασαν (${keimenoElegxon(s)}). Δεν έγινε merge.\n`
+      + `${grafike ? '📌 Η εντολή διόρθωσης γράφτηκε στο PR για τη λωρίδα.' : '⚠️ Η εντολή διόρθωσης ΔΕΝ γράφτηκε στο PR.'} Η διόρθωση φέρνει νέα έκδοση και νέο μήνυμα.\n${pr.url}`);
     d.log(`[PR ${onomaPR(k)}] έγκριση χωρίς merge: ${keimenoElegxon(s)}`);
-    return s.katastasi === 'kokkino' ? 'kokkinoi' : 'xoris-elegxous';
+    return 'kokkinoi';
   }
-  if (xreiazetaiElegxoClaude(pr)) {
-    // ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο του Claude· τα κουμπιά μένουν, ώστε μετά την ετικέτα να πατηθεί ξανά
-    await steile(`⏳ PR ${onomaPR(k)}: περιμένει τον έλεγχο του Claude. Δεν έγινε merge.\n${pr.url}`);
-    d.log(`[PR ${onomaPR(k)}] έγκριση χωρίς merge: λείπει η ετικέτα ${ETIKETES.elegxthike}`);
-    return 'anamoni-claude';
+  const thelei = xreiazetaiElegxoClaude(pr);
+  if (s.katastasi !== 'prasino' || thelei) {
+    // ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο του Claude και τους πράσινους ελέγχους. ΠΥΛΗ-04: η έγκριση καταγράφεται
+    // για ΑΥΤΗ την έκδοση και το merge γίνεται μόνο του όταν ετοιμαστούν όλα (elegxeAnamones). Τα κουμπιά μένουν (απόρριψη).
+    const idi = anamones.oles().some(e => e.repo === k.repo && e.n === k.n && e.sha === k.sha);
+    const leipei = tiLeipei(s, thelei);
+    if (!idi) {
+      anamones.vale({ repo: k.repo, kod: k.kod, n: k.n, sha: k.sha, arxi: toraTou(d), minima: cq.message.message_id, titlos: pr.titlos, url: pr.url });
+      try {
+        gh.sxolio(k.n, `Έγκριση σε αναμονή από Γιώργο Παγώνη μέσω Telegram, ${ora()}, για την έκδοση ${k.sha.slice(0, 7)}: `
+          + `το merge θα γίνει αυτόματα μόλις είναι όλα έτοιμα (λείπει: ${leipei}· ΠΥΛΗ-04). Νέο commit ακυρώνει την έγκριση.`);
+      } catch (e) { d.log(`✗ [PR ${onomaPR(k)}] σχόλιο «έγκριση σε αναμονή»: ${e.message}`); }
+    }
+    const kefali = s.katastasi === 'prasino' ? 'περιμένει τον έλεγχο του Claude' : s.katastasi === 'trexei' ? 'οι έλεγχοι τρέχουν ακόμη' : 'δεν βρέθηκαν ακόμη έλεγχοι';
+    await steile(`⏳ PR ${onomaPR(k)}: ${kefali}. Δεν έγινε merge.\n`
+      + `📝 Η έγκρισή σου ${idi ? 'είναι ήδη καταγεγραμμένη' : 'καταγράφηκε'} για την έκδοση ${k.sha.slice(0, 7)}. Λείπει: ${leipei}. `
+      + `Το merge θα γίνει μόνο του μόλις είναι όλα έτοιμα· δεν χρειάζεται να ξαναπατήσεις.\n${pr.url}`);
+    d.log(`[PR ${onomaPR(k)}] έγκριση χωρίς merge: ${thelei && s.katastasi === 'prasino' ? `λείπει η ετικέτα ${ETIKETES.elegxthike}` : keimenoElegxon(s)}`
+      + ` · ${idi ? 'ήδη σε αναμονή' : 'καταγράφηκε σε αναμονή'}`);
+    return s.katastasi === 'prasino' ? 'anamoni-claude' : 'xoris-elegxous';
   }
-  try {
-    gh.merge(k.n, k.sha);
-  } catch (e) {
-    await steile(`✗ PR ${onomaPR(k)}: το merge απέτυχε — ${e.message.slice(0, 300)}\n${pr.url}`);
-    d.log(`✗ [PR ${onomaPR(k)}] merge: ${e.message}`);
+  const sfalma = await kaneMerge(d, gh, k);
+  if (sfalma) {
+    await steile(`✗ PR ${onomaPR(k)}: το merge απέτυχε — ${sfalma.slice(0, 300)}\n${pr.url}`);
     return 'sfalma';
   }
+  anamones.svise(k.repo, k.n);
   d.apofasismena.add(kleidi);
   await metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile });
   return 'egkrithike';   // και με ελλιπές ίχνος: το merge έγινε, άρα ακολουθεί συγχρονισμός του φακέλου
+}
+
+/** ΠΥΛΗ-04: μία έγκριση σε αναμονή, σε έναν γύρο. Το μήνυμα φεύγει ΠΡΙΝ σβηστεί η αναμονή: αν το Telegram αποτύχει, ο
+ *  επόμενος γύρος ξαναδοκιμάζει (ποτέ σιωπηλή κατάληξη). Εξαίρεση το merge: η αναμονή σβήνει αμέσως (ποτέ δεύτερο merge). */
+async function miaAnamoni(e, d) {
+  const k = { n: e.n, sha: e.sha, kod: e.kod || '', repo: e.repo };
+  const onoma = onomaPR(k);
+  const anamones = mnimiTou(d);
+  const gh = d.gh(e.repo);
+  const pr = gh.pr(e.n);
+  const steile = text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true });
+  const afaireseKoumpia = () => (e.minima == null ? Promise.resolve() : d.tg('editMessageReplyMarkup', {
+    chat_id: d.chatId, message_id: e.minima, reply_markup: { inline_keyboard: [] },
+  }));
+  const xorisKoumpia = () => afaireseKoumpia().catch(() => { /* παλιό μήνυμα ή είχαν ήδη φύγει */ });
+  const telos = async (eidos, keimeno, { koumpia = true } = {}) => {
+    if (keimeno) await steile(keimeno);
+    anamones.svise(e.repo, e.n);
+    if (koumpia) await xorisKoumpia();
+    d.log(`[PR ${onoma}] έγκριση σε αναμονή (${e.sha.slice(0, 7)}): ${eidos}`);
+    return eidos;
+  };
+  const kr = krisi(e, pr, toraTou(d));
+  if (kr.eidos === 'idi-merged') return telos('idi', `ℹ️ Το PR ${onoma} συγχωνεύτηκε με άλλον τρόπο (όχι από το bot)· η έγκρισή σου σε αναμονή έκλεισε.\n${pr.url}`);
+  if (kr.eidos === 'kleisto') return telos('kleisto', `⚠️ Το PR ${onoma} έκλεισε χωρίς merge· η έγκρισή σου σε αναμονή ακυρώθηκε.\n${pr.url}`);
+  if (kr.eidos === 'aporrifthike') return telos('aporrifthike-idi', null);
+  if (kr.eidos === 'nea-ekdosi') {
+    // η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → ακυρώνεται, και νέο μήνυμα με κουμπιά της τρέχουσας έκδοσης
+    const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
+    await d.tg('sendMessage', {
+      chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(e.n, pr.sha, k.kod),
+      text: `🔔 Το PR ${onoma} πήρε νέο commit· η έγκρισή σου για την έκδοση ${e.sha.slice(0, 7)} ακυρώθηκε (ισχύει μόνο για ό,τι είδες). `
+        + `Νέα έκδοση ${String(pr.sha).slice(0, 7)}: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`
+        + (xreiazetaiElegxoClaude(pr) ? '\n🔎 Χρειάζεται νέο έλεγχο Claude.' : ''),
+    });
+    return telos('nea-ekdosi', null);
+  }
+  if (kr.eidos === 'kokkinoi') {
+    const grafike = entoli(d, gh, k, ENTOLES.kokkinoi, `Οι έλεγχοι δεν πέρασαν: ${kr.s.kokkina.join(', ')}. Ο Γιώργος έχει πατήσει «Εγκρίνω»· χρειάζεται διόρθωση (νέο commit).`);
+    return telos('kokkinoi', `⚠️ PR ${onoma}: Οι έλεγχοι δεν πέρασαν (${keimenoElegxon(kr.s)}). Η έγκρισή σου σε αναμονή ακυρώθηκε· δεν έγινε merge.\n`
+      + `${grafike ? '📌 Η εντολή διόρθωσης γράφτηκε στο PR για τη λωρίδα.' : '⚠️ Η εντολή διόρθωσης ΔΕΝ γράφτηκε στο PR.'} Η διόρθωση φέρνει νέα έκδοση και νέο μήνυμα.\n${pr.url}`);
+  }
+  if (kr.eidos === 'etoimo') {
+    const sfalma = await kaneMerge(d, gh, k);
+    if (sfalma) {
+      const grafike = entoli(d, gh, k, ENTOLES.merge, `Το merge της εγκεκριμένης έκδοσης απέτυχε: ${sfalma.slice(0, 300)}. Χρειάζεται ενέργεια στον κλάδο (π.χ. ενημέρωση από το main).`);
+      return telos('sfalma', `✗ PR ${onoma}: το merge απέτυχε — ${sfalma.slice(0, 300)}\nΗ έγκρισή σου σε αναμονή ακυρώθηκε. `
+        + `${grafike ? '📌 Η εντολή γράφτηκε στο PR για τη λωρίδα.' : '⚠️ Η εντολή ΔΕΝ γράφτηκε στο PR.'}\n${pr.url}`, { koumpia: false });
+    }
+    anamones.svise(e.repo, e.n);
+    d.apofasismena.add(`${e.repo}:${e.n}:${e.sha}`);
+    d.log(`[PR ${onoma}] έγκριση σε αναμονή (${e.sha.slice(0, 7)}): όλα έτοιμα → merge`);
+    await metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile });
+    return 'egkrithike';
+  }
+  if (kr.thelei) {
+    let a = null;
+    try { a = gh.apofasiClaude ? await gh.apofasiClaude(e.n) : null; } catch (err) { d.log(`✗ [PR ${onoma}] ανάγνωση απόφασης Claude: ${err.message}`); }
+    if (a?.eidos === 'ALLAGES' && a.sha === e.sha) {
+      return telos('allages', `🔎 PR ${onoma}: ο Claude ζήτησε αλλαγές. Η λωρίδα το βλέπει μόνη της και διορθώνει· η έγκρισή σου σε αναμονή ακυρώθηκε `
+        + `και θα έρθει νέο μήνυμα για τη νέα έκδοση.\n${a.url || pr.url}`);
+    }
+  }
+  if (kr.eidos === 'lixi') {
+    return telos('lixi', `⌛ PR ${onoma}: η έγκρισή σου σε αναμονή έληξε μετά από 24 ώρες (έλειπε: ${kr.leipei}). Δεν έγινε merge· πάτα ξανά «Εγκρίνω» όταν θέλεις.\n${pr.url}`,
+      { koumpia: false });
+  }
+  if (kr.argei && !e.ypenthymisi) {
+    const grafike = entoli(d, gh, k, ENTOLES.elegxos, `Ζητείται έλεγχος Claude: ο Γιώργος έχει ήδη εγκρίνει την έκδοση ${e.sha.slice(0, 7)} και το merge περιμένει μόνο την ετικέτα ${ETIKETES.elegxthike}.`);
+    await steile(`⏰ PR ${onoma}: το έχεις εγκρίνει, αλλά ο έλεγχος του Claude δεν έχει γίνει εδώ και 30′. `
+      + `${grafike ? 'Το αίτημα ελέγχου γράφτηκε στο PR.' : '⚠️ Το αίτημα ελέγχου ΔΕΝ γράφτηκε στο PR.'} Η έγκρισή σου μένει σε αναμονή.\n${pr.url}`);
+    anamones.vale({ ...e, ypenthymisi: true });
+    d.log(`[PR ${onoma}] έγκριση σε αναμονή (${e.sha.slice(0, 7)}): υπενθύμιση ελέγχου Claude`);
+    return 'ypenthymisi';
+  }
+  return 'anamoni';
+}
+
+/** ΠΥΛΗ-04: όλες οι εγκρίσεις σε αναμονή, μία-μία· σφάλμα σε μία δεν σταματά τις άλλες (ξαναδοκιμάζεται στον επόμενο γύρο).
+ *  Επιστρέφει τι έγινε με καθεμία («egkrithike» ⇒ ακολουθεί συγχρονισμός του φακέλου, όπως μετά από πάτημα). */
+export async function elegxeAnamones(d) {
+  const apotelesmata = [];
+  for (const e of mnimiTou(d).oles()) {
+    try { apotelesmata.push(await miaAnamoni(e, d)); } catch (err) {
+      d.log(`✗ έγκριση σε αναμονή ${e.repo}#${e.n}: ${err.message}`);
+      apotelesmata.push('sfalma');
+    }
+  }
+  return apotelesmata;
 }
 
 /** Ένας γύρος long polling. offset = η πρώτη ενημέρωση που δεν έχει διαβαστεί· επιστρέφει το νέο. */
@@ -266,6 +431,7 @@ async function trexe() {
   const fOffset = join(FAKELOS, 'egkriseis_offset.json');
   const d = {
     chatId: String(rythmiseis.chat_id), tg: telegram(diavaseKleidi()), gh: pelatesGh(), apofasismena: new Set(),
+    anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
@@ -282,7 +448,9 @@ async function trexe() {
     do {
       try {
         let apotelesmata;
-        ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : 50));
+        // ΠΥΛΗ-04: όσο υπάρχει έγκριση σε αναμονή, ο γύρος κρατά 20'' αντί 50'', ώστε το merge να μην αργεί
+        ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : d.anamones.oles().length ? 20 : 50));
+        apotelesmata.push(...await elegxeAnamones(d));
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();
           const s = await sygxronise(fakelos).catch(e => { d.log(`✗ συγχρονισμός φακέλου: ${e.message}`); return null; });

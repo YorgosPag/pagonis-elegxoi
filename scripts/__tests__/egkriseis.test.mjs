@@ -400,7 +400,7 @@ describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο τ
     }
   });
 
-  test('χωρίς ετικέτα → κανένα merge, «⏳ … περιμένει τον έλεγχο του Claude», τα κουμπιά μένουν, ίχνος στο log', async () => {
+  test('χωρίς ετικέτα → κανένα merge, «⏳ … περιμένει τον έλεγχο του Claude», τα κουμπιά μένουν, ίχνος στο log (ΠΥΛΗ-04: η έγκριση καταγράφεται)', async () => {
     const gh = fakeGh(neoPR({ etiketes: XORIS }));
     const log = [];
     ouraUpdates.push(patima(koumpi('e', 7, SHA)));
@@ -408,7 +408,8 @@ describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο τ
     assert.deepEqual(apotelesmata, ['anamoni-claude']);
     assert.equal(gh.merges.length, 0);
     assert.deepEqual(gh.etiketes, [], 'καμία αλλαγή ετικετών');
-    assert.deepEqual(gh.sxolia, [], 'κανένα σχόλιο «Εγκρίθηκε»');
+    assert.ok(!gh.sxolia.some(x => /^Εγκρίθηκε/.test(x.k)), 'κανένα σχόλιο «Εγκρίθηκε»');
+    assert.match(gh.sxolia[0].k, /^Έγκριση σε αναμονή από Γιώργο Παγώνη/, 'ΠΥΛΗ-04: ίχνος της έγκρισης σε αναμονή');
     amesiApantisi();
     assert.match(minimata().at(-1), /^⏳ PR #7: περιμένει τον έλεγχο του Claude\. Δεν έγινε merge\./);
     assert.ok(!kliseis.some(k => k.methodos === 'editMessageReplyMarkup'), 'τα κουμπιά μένουν για το νέο πάτημα');
