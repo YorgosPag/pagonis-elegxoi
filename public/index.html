@@ -216,12 +216,24 @@ th{font-weight:600;color:var(--mute)}
 .v3-dentro-anaz input{width:100%;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
 .v3-dentro-anaz input:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .v3-dentro-lista{max-height:min(50vh,520px);overflow:auto;overscroll-behavior:contain;font-size:14px}
-.v3-dentro-lista details{margin-left:6px}
-#v3tree .v3-dentro-lista summary{font-size:14px;font-weight:400;padding:4px 0}
-.v3-dentro-xr{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--shade-40)}
-.v3-dentro-st{display:block;width:calc(100% - 10px);margin-left:10px;min-height:32px;padding:3px 8px;text-align:left;background:none;border:0;border-radius:6px;font-size:13.5px;overflow-wrap:anywhere}
-.v3-dentro-st:hover{background:var(--hover)}
-.v3-dentro-st[aria-current=true]{background:var(--pink);color:var(--on-accent)}
+.v3-dentro-lista [role=group]{margin-left:16px}
+.v3-dentro-gr{display:flex;align-items:center;gap:4px;min-height:32px;padding:0 8px 0 0;border-radius:6px;cursor:pointer}
+.v3-dentro-gr:hover{background:var(--hover)}
+.v3-dentro-gr:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.v3-dentro-gr[aria-current=true]{background:var(--pink);color:var(--on-accent)}
+.v3-dentro-keim{flex:1;min-width:0;overflow-wrap:anywhere;padding:3px 0}
+.v3-dentro-velos{flex:none;width:16px;text-align:center}
+.v3-dentro-velos::before{content:"▸"}
+[aria-expanded=true]>.v3-dentro-velos::before{content:"▾"}
+.v3-dentro-mati{flex:none;width:30px;height:30px;display:grid;place-items:center}
+.v3-dentro-mati::before{content:"";box-sizing:border-box;width:18px;height:18px;border:2px solid currentColor;border-radius:4px;font:700 13px/14px var(--font);text-align:center}
+[aria-checked=true]>.v3-dentro-mati::before{content:"✓"}
+[aria-checked=mixed]>.v3-dentro-mati::before{content:"–"}
+@media(pointer:coarse){.v3-dentro-gr{min-height:var(--touch)}.v3-dentro-mati{width:var(--touch);height:var(--touch)}}
+.v3-dentro-xr{flex:none;width:12px;height:12px;border-radius:3px;margin-right:2px;border:1px solid var(--shade-40)}
+.v3-dentro-st{font-size:13.5px}
+[role=group]>.v3-dentro-st{padding-left:20px}
+.ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--sea-sel-line);color:var(--white)}
 .v3-dentro-st small{opacity:.75}
 .v3-dentro-keno{color:var(--mute)}
 </style>
@@ -718,10 +730,11 @@ const V3 = (() => {
     $('#v3top').onclick = () => v3.kamera.pano();
     $('#v3iso').onclick = () => v3.kamera.iso();
     $('#v3fit').onclick = () => v3.kamera.estiasi();
-    const off = new Set();
     lyw.innerHTML = '<span>Επίπεδα 3D</span>' + v3.epipedaPouXrisimopoiountai().map(l => `<button data-l3="${esc(l)}" aria-pressed="true"><span class="sw" style="background:${esc(IDX.layers[l] || '#999')}"></span>${esc(l)}</button>`).join('');
-    lyw.onclick = e => { const b = e.target.closest('button[data-l3]'); if (!b) return; const l = b.dataset.l3;
-      off.has(l) ? off.delete(l) : off.add(l); b.setAttribute('aria-pressed', String(!off.has(l))); v3.epipedo(l, !off.has(l)); };
+    lyw.onclick = e => { const b = e.target.closest('button[data-l3]'); if (b) v3.epipedo(b.dataset.l3, b.getAttribute('aria-pressed') !== 'true'); };
+    // i katastasi twn koumpiwn vgainei apo to v3 (mia pigi me ta koutakia tou dentrou)· «mixed» = kapoia stoixeia tou epipedou krymmena
+    const epipeda = () => lyw.querySelectorAll('button[data-l3]').forEach(b => b.setAttribute('aria-pressed', v3.oratotita.komvos({ly: b.dataset.l3})));
+    v3.on('oratotita', epipeda); v3.on('orofoi', epipeda);
     // klik -> stoixeio sti dexia karta· xana klik sto idio simeio -> to epomeno apo pisw («2 / 5»)
     function showInfo(p) {
       const f = p.stoixeio, ud = Object.entries(f.ud || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');

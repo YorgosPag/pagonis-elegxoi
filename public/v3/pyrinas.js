@@ -5,9 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
 import { orofoiOratoi, kleidi } from './logiki.js';
-import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid } from './ylika.js';
+import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { ploigisi } from './ploigisi.js';
 import { epilogi } from './epilogi.js';
+import { oratotita } from './oratotita.js';
 import { tomes } from './tomes.js';
 import { kyvos } from './kyvos.js';
 import { apodosi } from './apodosi.js';
@@ -74,7 +75,6 @@ export function dimiourgia(canvas, r = {}) {
     orofos: SEIRA.includes(String(r.orofos)) ? String(r.orofos) : SEIRA[0],
     leitourgia: ['one', 'upto', 'all'].includes(r.leitourgia) ? r.leitourgia : 'upto',
     xromatismos: r.xromatismos === 'yliko' ? 'yliko' : 'layer',
-    epipedaKleista: new Set(),
     proSxediasi: [],               // () => true αν θέλει κι άλλο καρέ (απόσβεση, κίνηση)
     metaSxediasi: [],              // (renderer) => void (κύβος, κουκκίδα)
     anaFortosi: [],                // (rec) => void, όταν φορτωθεί όροφος
@@ -126,10 +126,7 @@ export function dimiourgia(canvas, r = {}) {
       o.material.color.set(o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
     }
   }
-  const oratotitaEpipedon = () => {
-    for (const rec of ctx.FL.values()) for (const o of rec.meshes) o.visible = !ctx.epipedaKleista.has(o.userData.ly) && !(ctx.elafry && o.userData.elafry);
-  };
-  ctx.oratotitaEpipedon = oratotitaEpipedon;
+  ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
 
   // --- φόρτωση ορόφου
   const loader = new GLTFLoader();
@@ -165,7 +162,7 @@ export function dimiourgia(canvas, r = {}) {
         m.userData = e;
         o.material.dispose();
         o.material = m;
-        o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer) };
+        o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry) };
         rec.meshes.push(o);
         if (e.kleisto) {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();   // κουτί στον κόσμο: poche μόνο αν το κόβει επίπεδο
@@ -177,7 +174,6 @@ export function dimiourgia(canvas, r = {}) {
       rec.group.add(g.scene);
       scene.add(rec.group);
       vapse(rec);
-      oratotitaEpipedon();
       for (const f of ctx.anaFortosi) f(rec);
       return rec;
     })();
@@ -248,6 +244,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.enimerosi = enimerosi;
 
   // --- τα εργαλεία (ένα module το καθένα)
+  ctx.oratotita = oratotita(ctx);
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
   ctx.tomes = tomes(ctx);
@@ -271,13 +268,15 @@ export function dimiourgia(canvas, r = {}) {
     oratoiOrofoi: () => ctx.oratoi().filter(id => ctx.FL.has(id)),
     stoixeia: id => ctx.FL.get(String(id))?.feats || [],
     xromatismos(k) { ctx.xromatismos = k === 'yliko' ? 'yliko' : 'layer'; for (const rec of ctx.FL.values()) vapse(rec); ctx.zitaSxediasi(); },
-    epipedo(ly, orato) { if (orato) ctx.epipedaKleista.delete(ly); else ctx.epipedaKleista.add(ly); oratotitaEpipedon(); ctx.zitaSxediasi(); },
+    /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
+    epipedo: (ly, orato) => ctx.oratotita.vale({ ly }, orato),
     epipedaPouXrisimopoiountai: () => [...new Set((idx.materials || []).map(m => m.layer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el')),
     thema,
     megethos,
     sxediase: () => ctx.zitaSxediasi(),
     kamera: ctx.ploigisi.api,
     epilogi: ctx.epilogi.api,
+    oratotita: ctx.oratotita.api,
     tomi: ctx.tomes.api,
     kyvos: ctx.kyvos.api,
     apodosi: ctx.apodosi.api,

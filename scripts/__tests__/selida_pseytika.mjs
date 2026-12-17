@@ -41,7 +41,7 @@ function glb(stoixeia) {
       indices: vale(new Uint32Array(d), { componentType: 5125, count: d.length, type: 'SCALAR' }), material: y,
     });
   });
-  const features = stoixeia.map(({ bb, y, ...o }) => ({ ...o, bb, ly: YLIKA[y].layer }));
+  const features = stoixeia.map(({ bb, y, ...o }) => ({ ...o, bb, ly: YLIKA[y].layer, gid: o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
   const json = Buffer.from(JSON.stringify({
     asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives, extras: { features } }],
     materials: YLIKA.map(e => ({ extras: e })), accessors, bufferViews: views, buffers: [{ byteLength: thesi }],
