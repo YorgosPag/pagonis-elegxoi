@@ -82,6 +82,17 @@ export function oratotita(ctx) {
     return { ...oratotitaBcf(st, !afortotoi.length), afortotoi, kryfa: kryfa(), mono: mono && { ...mono } };
   }
 
+  /**
+   * Επαναφορά από όψη (BCF Components / Visibility), για τους ορόφους που δείχνει η λειτουργία: ορατό = προεπιλογή, εκτός
+   * από τις εξαιρέσεις (κατά GlobalId). Οι κανόνες «Επίπεδα 3D» / «Μόνο αυτό» μηδενίζονται· στοιχείο χωρίς GlobalId = προεπιλογή.
+   */
+  function orise({ default_visibility, exceptions }) {
+    const ex = new Set((exceptions || []).map(e => e.ifc_guid)), oratoi = new Set(ctx.oratoi());
+    neoiKryfoi = apomonosi = false; kleista.clear(); mono = null;
+    kathe({}, (r, i, s) => r.kat.set(i, KANALI.kryfo, oratoi.has(r.id) && !(default_visibility !== (!!s.gid && ex.has(s.gid)))));
+    allaxe();
+  }
+
   ctx.anaFortosi.push(r => {
     if (neoiKryfoi) r.kat.ola(KANALI.kryfo, true);
     else r.feats.forEach((s, i) => { if (kleista.has(epipedoStoixeiou(s))) r.kat.set(i, KANALI.kryfo, true); });
@@ -89,5 +100,5 @@ export function oratotita(ctx) {
     efarmogi();
   });
 
-  return { efarmogi, vale, monoAuto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, komvos, katastasi } };
+  return { efarmogi, vale, monoAuto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, komvos, katastasi, orise } };
 }

@@ -13,6 +13,7 @@ import { ploigisi } from './ploigisi.js';
 import { epilogi } from './epilogi.js';
 import { oratotita } from './oratotita.js';
 import { tomes } from './tomes.js';
+import { opseis } from './opseis.js';
 import { kyvos } from './kyvos.js';
 import { apodosi } from './apodosi.js';
 
@@ -125,7 +126,7 @@ export function dimiourgia(canvas, r = {}) {
     renderer.setClearColor(new THREE.Color(x.fonto), 1);   // όχι scene.background: θα έσβηνε το γέμισμα τομής
     xromaEpilogis.value.set(x.epilogi);
     for (const rec of ctx.FL.values()) vapse(rec);
-    ctx.gemisma.thema(x); ctx.emfanisi.thema(x);
+    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema();
     ctx.zitaSxediasi();
   }
   function vapse(rec) {
@@ -265,6 +266,13 @@ export function dimiourgia(canvas, r = {}) {
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
   ctx.tomes = tomes(ctx);
+  /** Όροφος και λειτουργία: ΕΝΑ σημείο για τη σελίδα (v3.orofos) και για το άνοιγμα όψης (opseis.js). */
+  ctx.valeOrofo = (id, leitourgia) => {
+    if (id != null && SEIRA.includes(String(id)) && String(id) !== ctx.orofos) { ctx.orofos = String(id); ctx.epilogi.katharise(); }
+    if (leitourgia && ['one', 'upto', 'all'].includes(leitourgia)) ctx.leitourgia = leitourgia;
+    return enimerosi();
+  };
+  ctx.opseis = opseis(ctx);
   ctx.kyvos = kyvos(ctx);
   ctx.apodosi = apodosi(ctx);
   thema();
@@ -275,11 +283,7 @@ export function dimiourgia(canvas, r = {}) {
     off: (t, f) => ev.off(t, f),
     euretirio: idx,
     /** Όροφος και λειτουργία («one» / «upto» / «all»)· φορτώνει ό,τι λείπει. */
-    orofos(id, leitourgia) {
-      if (id != null && SEIRA.includes(String(id)) && String(id) !== ctx.orofos) { ctx.orofos = String(id); ctx.epilogi.katharise(); }
-      if (leitourgia && ['one', 'upto', 'all'].includes(leitourgia)) ctx.leitourgia = leitourgia;
-      return enimerosi();
-    },
+    orofos: (id, leitourgia) => ctx.valeOrofo(id, leitourgia),
     get trexonOrofos() { return ctx.orofos; },
     get leitourgia() { return ctx.leitourgia; },
     oratoiOrofoi: () => ctx.oratoi().filter(id => ctx.FL.has(id)),
@@ -297,6 +301,8 @@ export function dimiourgia(canvas, r = {}) {
     epilogi: ctx.epilogi.api,
     oratotita: ctx.oratotita.api,
     tomi: ctx.tomes.api,
+    /** Αποθηκευμένη τομή / όψη με όνομα: pare(onoma, gramma) → όψη (BCF 3.0 + τομή + όροφος) · anoixe(opsi) → Promise. */
+    opsi: ctx.opseis.api,
     kyvos: ctx.kyvos.api,
     apodosi: ctx.apodosi.api,
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */

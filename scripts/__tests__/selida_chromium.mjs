@@ -80,11 +80,14 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', plato
   try {
     const thyra = join(profil, 'DevToolsActivePort');
     const ews = Date.now() + 30_000;
-    while (!existsSync(thyra) || !readFileSync(thyra, 'utf8').includes('\n')) {
+    // Windows: όσο το Chromium γράφει το αρχείο, η ανάγνωση μπορεί να δώσει EBUSY ⇒ «όχι ακόμη», όχι αποτυχία
+    const diavase = () => { try { return readFileSync(thyra, 'utf8'); } catch (e) { if (['ENOENT', 'EBUSY', 'EPERM', 'EACCES'].includes(e.code)) return ''; throw e; } };
+    let grammes = '';
+    while (!(grammes = diavase()).includes('\n')) {
       if (ch.exitCode !== null || Date.now() > ews) throw new Error('το Chromium δεν ξεκίνησε');
       await ypnos(100);
     }
-    const lista = await (await fetch(`http://127.0.0.1:${readFileSync(thyra, 'utf8').split('\n')[0]}/json/list`)).json();
+    const lista = await (await fetch(`http://127.0.0.1:${grammes.split('\n')[0]}/json/list`)).json();
     ws = new WebSocket(lista.find(t => t.type === 'page').webSocketDebuggerUrl);
     await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
 

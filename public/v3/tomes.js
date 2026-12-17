@@ -1,15 +1,20 @@
 // Τομές (σημ. 14): οριζόντια στο ύψος τομής του ορόφου (+1,00, όπως η κάτοψη), κατακόρυφη Χ ή Υ με θέση,
 // και ΚΟΥΤΙ ΤΟΜΗΣ = 6 επίπεδα με λαβές (BCF: ClippingPlanes). Γέμισμα τομής (poche, gemisma.js) μόνο όπου κόβει ενεργό επίπεδο.
+// ΤΟΜ-01: ΜΙΑ κατάσταση για όλα — τιμές σε μέτρα (ύψος από τη στάθμη του ορόφου + απόλυτο, θέση Χ / Υ στο σύστημα του έργου),
+// πληκτρολόγηση με έλεγχο ορίων, αναστροφή, ετικέτα πάνω στο επίπεδο, γραμμή τομής για την κάτοψη, επίπεδα σε άξονες IFC.
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
-import { epipedaKoutiou } from './logiki.js';
+import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf } from './logiki.js';
 
 const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 export function tomes(ctx) {
   const { renderer, canvas, signal } = ctx;
-  const s = { orizontia: true, katheti: null, thesi: 0.5, anapodi: false, kouti: null };
+  // ΜΙΑ κατάσταση, σε ΜΕΤΡΑ (η τομή μένει στη θέση της όταν αλλάζουν τα όρια: άλλος όροφος, Μόνο / Ως εδώ / Όλο):
+  // ypsos = ύψος της οριζόντιας από τη στάθμη του ορόφου (null = το ύψος τομής του ορόφου, +1,00)·
+  // metra = θέση της κατακόρυφης στο σύστημα του έργου (null = η μέση των ορίων, στο εκατοστό).
+  const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null };
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const plB = AXONES.map(() => new THREE.Plane());
 
@@ -25,11 +30,40 @@ export function tomes(ctx) {
   });
   epikalypsi.visible = false;
 
+  // --- ετικέτα πάνω στο επίπεδο (ΤΟΜ-01 σημ. 3): στην ίδια επικάλυψη ⇒ χωρίς επίπεδα τομής, χωρίς έλεγχο βάθους, πάντα μπροστά.
+  // Χρώματα από το θέμα της σελίδας (μελάνι πάνω σε χαρτί): διαβάζεται σε φωτεινό και σε σκοτεινό.
+  const YPSOS_YFIS = 72, GRAMMATA = '600 40px Inter, "Segoe UI", Arial, sans-serif';
+  function neaEtiketa() {
+    const c = canvas.ownerDocument.createElement('canvas'); c.width = 8; c.height = YPSOS_YFIS;
+    const yfi = new THREE.CanvasTexture(c); yfi.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: yfi, depthTest: false, depthWrite: false, transparent: true }));
+    sp.center.set(0.5, 0); sp.renderOrder = 1001; sp.visible = false; sp.userData = { c, kleidi: '', keimeno: '', analogia: 1 };
+    epikalypsi.add(sp);
+    return sp;
+  }
+  const etH = neaEtiketa(), etV = neaEtiketa();
+  function grapse(sp, keimeno) {
+    const x = ctx.xromata?.() || {}, melani = x.melani || '#141821', xarti = x.fonto || '#f4f1ea', kleidi = `${keimeno}|${melani}|${xarti}`;
+    if (sp.userData.kleidi === kleidi) return;
+    const c = sp.userData.c; let g = c.getContext('2d');
+    g.font = GRAMMATA;
+    c.width = Math.ceil((g.measureText(keimeno)?.width || keimeno.length * 22) + 36); c.height = YPSOS_YFIS;   // νέο μέγεθος = καθαρός καμβάς
+    g = c.getContext('2d');
+    g.fillStyle = xarti; g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = melani; g.lineWidth = 4; g.strokeRect(2, 2, c.width - 4, c.height - 4);
+    g.fillStyle = melani; g.font = GRAMMATA; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(keimeno, c.width / 2, c.height / 2 + 2);
+    sp.material.map.dispose(); sp.material.map.needsUpdate = true;   // άλλο μέγεθος εικόνας ⇒ νέα υφή στην κάρτα γραφικών
+    Object.assign(sp.userData, { kleidi, keimeno, analogia: c.width / c.height });
+  }
+  const megethosEtiketas = sp => { const y = Math.max(1e-3, misoYpsos(ctx.camera, sp.position) * 0.075); sp.scale.set(y * sp.userData.analogia, y, 1); };
+
   ctx.metaSxediasi.push(rr => {
     if (!epikalypsi.visible) return;
     const plana = rr.clippingPlanes, ac = rr.autoClear;
     rr.clippingPlanes = []; rr.autoClear = false;
     for (const m of labes) m.scale.setScalar(megethosLavis(m.position));
+    for (const sp of [etH, etV]) if (sp.visible) megethosEtiketas(sp);
     rr.render(epikalypsi, ctx.camera);
     rr.clippingPlanes = plana; rr.autoClear = ac;
   });
@@ -46,17 +80,52 @@ export function tomes(ctx) {
     });
   }
 
+  /**
+   * Οριζόντια τομή σε μέτρα: stathmi = η στάθμη του ορόφου (stathmes.L· αλλιώς ύψος τομής − 1,00, όπως ορίζεται το «+1,00»),
+   * sxetiko = ύψος από αυτήν, apolyto = ως προς το ±0,00 του μοντέλου, min / max = τα όρια του ορόφου (σχετικά). null αν ο
+   * όροφος δεν έχει ύψος τομής.
+   */
+  function orizontiaMetra() {
+    const fo = ctx.flo(ctx.orofos), tomi = fo?.stathmes?.tomi;
+    if (tomi === undefined) return null;
+    const stathmi = fo.stathmes.L ?? tomi - 1, min = (fo.bbox?.[1] ?? stathmi) - stathmi, max = (fo.bbox?.[4] ?? tomi + 2) - stathmi;
+    const sxetiko = s.ypsos == null ? tomi - stathmi : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
+    return { sxetiko, apolyto: stathmi + sxetiko, stathmi, min, max, klasma: metraSeKlasma(sxetiko, min, max) };
+  }
+
+  /**
+   * Κατακόρυφη τομή σε μέτρα, στο σύστημα του έργου (κάτοψη x, y· y = −z του 3D): timi, min, max, p3d = η θέση στον άξονα
+   * του 3D, klasma = η θέση του slider (0..1 πάνω στον άξονα του 3D).
+   */
+  function kathetiMetra() {
+    if (!s.katheti) return null;
+    const b = ctx.oria(), ax = s.katheti === 'x' ? 'x' : 'z', pr = s.katheti === 'x' ? 1 : -1;
+    const akra = [pr * b.min[ax], pr * b.max[ax]], min = Math.min(...akra) + 0, max = Math.max(...akra) + 0; // + 0: ποτέ «−0» στα όρια
+    const timi = s.metra == null ? stoEkatosto((min + max) / 2, min, max) : Math.min(max, Math.max(min, s.metra)), p3d = pr * timi === 0 ? 0 : pr * timi;
+    return { timi, min, max, p3d, klasma: metraSeKlasma(p3d, b.min[ax], b.max[ax]), pr, a0: b.min[ax], a1: b.max[ax], oria: b };
+  }
+
   function efarmogi() {
-    const energa = [], fo = ctx.flo(ctx.orofos), hOk = fo?.stathmes?.tomi !== undefined;
-    if (s.orizontia && hOk) { plH.constant = fo.stathmes.tomi; energa.push(plH); }
-    if (s.katheti) {
-      const b = ctx.oria(), ax = s.katheti === 'x' ? 'x' : 'z', p = b.min[ax] + (b.max[ax] - b.min[ax]) * s.thesi;
+    const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
+    etH.visible = etV.visible = false;
+    if (s.orizontia && oriz) {
+      const n = s.anapodiOrizontias ? 1 : -1;   // −1: μένει ό,τι είναι ΚΑΤΩ από το επίπεδο (όπως η κάτοψη)
+      plH.normal.set(0, n, 0); plH.constant = -n * oriz.apolyto; energa.push(plH);
+      etH.position.set(fo.bbox?.[0] ?? 0, oriz.apolyto, fo.bbox?.[5] ?? 0);
+      grapse(etH, `${morfiStathmis(oriz.sxetiko)} μ. (απόλυτο ${morfiStathmis(oriz.apolyto)})`); etH.visible = true;
+    }
+    if (kath) {
+      const p = kath.p3d, b = kath.oria;
       const n = new THREE.Vector3(s.katheti === 'x' ? 1 : 0, 0, s.katheti === 'y' ? 1 : 0).multiplyScalar(s.anapodi ? -1 : 1);
       plV.normal.copy(n); plV.constant = -n.dot(new THREE.Vector3(s.katheti === 'x' ? p : 0, 0, s.katheti === 'y' ? p : 0));
       energa.push(plV);
+      const pano = s.orizontia && oriz && !s.anapodiOrizontias ? oriz.apolyto : b.max.y;   // η πάνω ακμή του επιπέδου που φαίνεται
+      if (s.katheti === 'x') etV.position.set(p, pano, (b.min.z + b.max.z) / 2); else etV.position.set((b.min.x + b.max.x) / 2, pano, p);
+      grapse(etV, `${s.katheti} = ${morfiMetron(kath.timi)} μ.`); etV.visible = true;
     }
     if (s.kouti) { enimeroseKouti(); energa.push(...plB); }
-    epikalypsi.visible = !!s.kouti;
+    akmes.visible = !!s.kouti; for (const m of labes) m.visible = !!s.kouti;
+    epikalypsi.visible = !!s.kouti || etH.visible || etV.visible;
     renderer.clippingPlanes = energa;
     const tomi = energa.length > 0;
     for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
@@ -108,26 +177,82 @@ export function tomes(ctx) {
   canvas.addEventListener('pointerup', telos, { capture: true, signal });
   canvas.addEventListener('pointercancel', telos, { capture: true, signal });
 
-  /** Κατάσταση· epipeda σε μορφή BCF ClippingPlane: Location + Direction (προς το μέρος που ΔΕΝ φαίνεται). */
+  /**
+   * Κατάσταση· epipeda σε μορφή BCF ClippingPlane: Location + Direction (προς το μέρος που ΔΕΝ φαίνεται), σε άξονες του 3D·
+   * bcf.clipping_planes = τα ίδια σε άξονες IFC (Z πάνω), όπως η κάμερα του kamera.js. ypsos / metra = οι τιμές των πεδίων·
+   * grammi = η γραμμή της κατακόρυφης τομής για την κάτοψη (logiki.grammiTomis)· etiketes = ό,τι γράφουν οι ετικέτες στο 3D.
+   */
   function katastasi() {
-    const pl = renderer.clippingPlanes || [];
+    const pl = renderer.clippingPlanes || [], oriz = orizontiaMetra(), kath = kathetiMetra();
+    const xm = v => v + 0; // «−0» → 0: η κατάσταση γίνεται JSON (όψη, σύνδεσμος) και πρέπει να ξαναδιαβάζεται ίδια
+    const epipeda = pl.map(p => ({ location: p.coplanarPoint(new THREE.Vector3()).toArray().map(xm), direction: p.normal.clone().negate().toArray().map(xm) }));
     return {
-      orizontia: s.orizontia, orizontiaDiathesimi: ctx.flo(ctx.orofos)?.stathmes?.tomi !== undefined,
-      katheti: s.katheti, thesi: s.thesi, anapodi: s.anapodi,
+      orizontia: s.orizontia, orizontiaDiathesimi: !!oriz, anapodiOrizontias: s.anapodiOrizontias,
+      ypsos: oriz && { sxetiko: oriz.sxetiko, apolyto: oriz.apolyto, stathmi: oriz.stathmi, min: oriz.min, max: oriz.max, klasma: oriz.klasma },
+      katheti: s.katheti, thesi: kath ? kath.klasma : 0.5, anapodi: s.anapodi,
+      metra: kath && { timi: kath.timi, min: kath.min, max: kath.max },
+      grammi: kath && grammiTomis(s.katheti, kath.timi, s.anapodi, [kath.oria.min.x, -kath.oria.max.z + 0, kath.oria.max.x, -kath.oria.min.z + 0]),
       kouti: s.kouti ? { min: s.kouti.min.toArray(), max: s.kouti.max.toArray() } : null,
-      epipeda: pl.map(p => ({ location: p.coplanarPoint(new THREE.Vector3()).toArray(), direction: p.normal.clone().negate().toArray() })),
+      epipeda, bcf: { clipping_planes: epipedaBcf(epipeda) },
+      etiketes: [etH, etV].filter(sp => sp.visible).map(sp => ({ keimeno: sp.userData.keimeno, thesi: sp.position.toArray() })),
     };
+  }
+
+  /** Ύψος οριζόντιας σε μέτρα: από τη στάθμη του ορόφου, ή (apolyto) ως προς το ±0,00. Εκτός ορίων → {ok: false, minima}, τίποτα δεν αλλάζει. */
+  function ypsos(timi, apolyto = false) {
+    const o = orizontiaMetra();
+    if (!o) return { ok: false, minima: 'Ο όροφος δεν έχει ύψος τομής.' };
+    const d = apolyto ? o.stathmi : 0, e = elegxosOrion(timi, o.min + d, o.max + d, morfiStathmis);
+    if (!e.ok) return e;
+    s.ypsos = e.timi - d; efarmogi();
+    return { ok: true };
+  }
+
+  /** Θέση κατακόρυφης σε μέτρα, στο σύστημα του έργου. Εκτός ορίων → {ok: false, minima}, τίποτα δεν αλλάζει. */
+  function metra(timi) {
+    const k = kathetiMetra();
+    if (!k) return { ok: false, minima: 'Δεν υπάρχει κατακόρυφη τομή.' };
+    const e = elegxosOrion(timi, k.min, k.max);
+    if (!e.ok) return e;
+    s.metra = e.timi; efarmogi();
+    return { ok: true };
+  }
+
+  /** Όλη η τομή μαζί, από αποθηκευμένη όψη (logiki.egkyriOpsi → tomi). Οι τιμές σε μέτρα· ό,τι πέφτει έξω από τα όρια μπαίνει στο όριο. */
+  function orise(t) {
+    const katheti = t.katheti === 'x' || t.katheti === 'y' ? t.katheti : null;
+    Object.assign(s, { orizontia: !!t.orizontia, ypsos: t.ypsos ?? null, anapodiOrizontias: !!t.anapodiOrizontias, katheti, metra: katheti && Number.isFinite(t.metra) ? t.metra : null, anapodi: !!t.anapodi });
+    s.kouti = t.kouti ? { min: new THREE.Vector3(...t.kouti.min), max: new THREE.Vector3(...t.kouti.max) } : null;
+    efarmogi();
   }
 
   return {
     efarmogi,
-    katastrofi() { geoLavis.dispose(); labes.forEach(m => m.material.dispose()); akmes.geometry.dispose(); akmes.material.dispose(); },
+    /** Νέο θέμα (φωτεινό / σκοτεινό): οι ετικέτες ξαναγράφονται με τα νέα χρώματα. */
+    thema() { for (const sp of [etH, etV]) if (sp.visible) grapse(sp, sp.userData.keimeno); ctx.zitaSxediasi(); },
+    katastrofi() {
+      geoLavis.dispose(); labes.forEach(m => m.material.dispose()); akmes.geometry.dispose(); akmes.material.dispose();
+      for (const sp of [etH, etV]) { sp.material.map.dispose(); sp.material.dispose(); }
+    },
     api: {
       orizontia(on = !s.orizontia) { s.orizontia = !!on; efarmogi(); return s.orizontia; },
       /** 'x' | 'y' | null */
-      katheti(axonas) { s.katheti = axonas === 'x' || axonas === 'y' ? axonas : null; efarmogi(); return s.katheti; },
-      thesi(t) { s.thesi = THREE.MathUtils.clamp(Number(t) || 0, 0, 1); efarmogi(); },
-      anapodi() { s.anapodi = !s.anapodi; efarmogi(); },
+      katheti(axonas) {
+        const neos = axonas === 'x' || axonas === 'y' ? axonas : null;
+        if (neos !== s.katheti) s.metra = null;   // άλλος άξονας, άλλη θέση: ξεκινά από τη μέση
+        s.katheti = neos; efarmogi(); return s.katheti;
+      },
+      /** Κλάσμα 0..1 πάνω στα όρια (άξονας του 3D), ακριβώς όπως δόθηκε. Για το slider: syre(). */
+      thesi(t) { const k = kathetiMetra(); if (k) s.metra = k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1); efarmogi(); },
+      /** Τα sliders: κλάσμα 0..1 → θέση κουμπωμένη στο εκατοστό, ώστε το πεδίο (δύο δεκαδικά) να είναι ακριβώς το επίπεδο. */
+      syre(t) { const k = kathetiMetra(); if (!k) return; s.metra = stoEkatosto(k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1), k.min, k.max); efarmogi(); },
+      syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); efarmogi(); },
+      ypsos, metra, orise,
+      /** Αναστροφή: ποια πλευρά μένει. Χωρίς όρισμα: της κατακόρυφης αν υπάρχει, αλλιώς της οριζόντιας. */
+      anapodi(poia = s.katheti ? 'katheti' : 'orizontia') {
+        if (poia === 'orizontia') s.anapodiOrizontias = !s.anapodiOrizontias; else s.anapodi = !s.anapodi;
+        efarmogi();
+      },
       /** Κουτί τομής: γύρω από την επιλογή (+1 μ.) αν υπάρχει, αλλιώς γύρω από ό,τι φαίνεται. Ή ρητά {min, max}. */
       kouti(on = !s.kouti, oria = null) {
         if (!on) { s.kouti = null; efarmogi(); return false; }
