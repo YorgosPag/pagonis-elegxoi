@@ -17,14 +17,30 @@ export const ERGASIA_TELEGRAM = 'eidopoiisi-telegram';
 export const ETIKETES = {
   anamoni: 'anamoni-egkrisis', egkrithike: 'egkrithike', aporrifthike: 'aporrifthike', elegxthike: 'elegxthike-claude',
 };
-/** Κλάδοι των PR κανόνων του Claude: τους έχει ήδη ελέγξει ο ίδιος ο Claude (συντάκτης), δεν περιμένουν την ετικέτα. */
+/** Κλάδοι των PR κανόνων του Claude: τους έχει ήδη ελέγξει ο ίδιος ο Claude (συντάκτης), δεν περιμένουν την ετικέτα —
+ *  ΜΟΝΟ αν αλλάζουν αποκλειστικά αρχεία του μητρώου (ΠΥΛΗ-02). */
 export const KLADOS_KANONA = 'kanonas/';
+export const FAKELOS_MITROOU = 'mitroo/';
 
-/** Πύλη ελέγχου (ΠΥΛΗ-01, «required reviews»): merge μόνο αν ο Claude έβαλε την ετικέτα elegxthike-claude, εκτός από
- *  τους κλάδους kanonas/…. Ασφαλές από προεπιλογή: άγνωστος κλάδος ή ετικέτες = χρειάζεται έλεγχο. Νέο commit ⇒ η ετικέτα
- *  φεύγει (workflow akyrosi-elegxou.yml), άρα ο έλεγχος ισχύει μόνο για την έκδοση που είδε ο Claude. */
-export const xreiazetaiElegxoClaude = ({ klados, etiketes }) =>
-  !String(klados || '').startsWith(KLADOS_KANONA) && !(etiketes || []).includes(ETIKETES.elegxthike);
+/** Οι διαδρομές ενός PR από το REST `pulls/{n}/files` ([{filename, previous_filename}]), με ΚΑΙ το παλιό όνομα στις
+ *  μετονομασίες (μετακίνηση src/x → mitroo/x σβήνει το src/x). plithos = changed_files του PR: αν η λίστα δεν το
+ *  καλύπτει (σελιδοποίηση, όριο 3000 του GitHub) → null = άγνωστη λίστα. */
+export function diadromesArxeion(arxeia, plithos) {
+  if (!Array.isArray(arxeia) || (plithos != null && arxeia.length !== Number(plithos))) return null;
+  return arxeia.flatMap(a => [a?.filename, a?.previous_filename]).filter(d => d != null).map(String);
+}
+
+/** Όλες οι διαδρομές κάτω από mitroo/ (κεφαλαία / άλλο πρόθεμα = όχι). Κενή ή άγνωστη λίστα = όχι. */
+export const monoMitroo = diadromes =>
+  Array.isArray(diadromes) && diadromes.length > 0 && diadromes.every(d => typeof d === 'string' && d.startsWith(FAKELOS_MITROOU));
+
+/** Πύλη ελέγχου (ΠΥΛΗ-01, «required reviews»): merge μόνο αν ο Claude έβαλε την ετικέτα elegxthike-claude. Εξαίρεση
+ *  (ΠΥΛΗ-02, κατά διαδρομή όπως τα CODEOWNERS / rulesets, όχι κατά όνομα): κλάδος kanonas/… ΚΑΙ όλα τα αρχεία (diadromes)
+ *  κάτω από mitroo/. Ασφαλές από προεπιλογή: άγνωστος κλάδος, ετικέτες ή αρχεία = χρειάζεται έλεγχο. Νέο commit ⇒ η
+ *  ετικέτα φεύγει (workflow akyrosi-elegxou.yml), άρα ο έλεγχος ισχύει μόνο για την έκδοση που είδε ο Claude. */
+export const xreiazetaiElegxoClaude = ({ klados, etiketes, diadromes }) =>
+  !(String(klados || '').startsWith(KLADOS_KANONA) && monoMitroo(diadromes))
+  && !(etiketes || []).includes(ETIKETES.elegxthike);
 
 /** callback_data του κουμπιού: «e» (εγκρίνω) ή «a» (απορρίπτω), [κωδικός repository,] αριθμός PR και η έκδοση (sha)
  *  που είδε ο Γιώργος. Χωρίς κωδικό = pagonis-elegxoi, ώστε τα κουμπιά που έχουν ήδη σταλεί να ισχύουν. */
