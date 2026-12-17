@@ -239,9 +239,20 @@ function diavaseKleidi() {
   return r.stdout.trim();
 }
 
-async function trexe() {
+function diavaseRythmiseis() {
   const rythmiseis = JSON.parse(readFileSync(RYTHMISEIS, 'utf8'));
   if (!/^\d+$/.test(String(rythmiseis.chat_id || ''))) throw new Error('Λείπει το chat id του Γιώργου: ξανατρέξε τη ρύθμιση');
+  return rythmiseis;
+}
+
+/** Ένα μήνυμα στο προσωπικό Telegram του Γιώργου, με το ΙΔΙΟ κλειδί και chat id του bot (ΡΟΗ-02: όριο αναμονής). */
+export async function steileStonGiorgo(text) {
+  const { chat_id } = diavaseRythmiseis();
+  return telegram(diavaseKleidi())('sendMessage', { chat_id: String(chat_id), text, disable_web_page_preview: true });
+}
+
+async function trexe() {
+  const rythmiseis = diavaseRythmiseis();
   mkdirSync(FAKELOS, { recursive: true });
   const kl = join(FAKELOS, 'egkriseis_telegram.lock');
   let fd;
