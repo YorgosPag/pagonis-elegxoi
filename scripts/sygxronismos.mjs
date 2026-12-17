@@ -1,6 +1,6 @@
 // Αυτόματο ανέβασμα (συγχρονισμός) των ελέγχων στο Firebase, για όλα τα έργα του config.json.
-//   node scripts/sygxronismos.mjs          για τον Task Scheduler (κάθε 10'): ανεβάζει ΜΟΝΟ ό,τι άλλαξε, και μόνο
-//                                          όταν τα αρχεία δεν έχουν αλλάξει τα τελευταία 2' (να μην ανέβει μισή έκδοση)
+//   node scripts/sygxronismos.mjs          για τον Task Scheduler (κάθε 1'): ανεβάζει ΜΟΝΟ ό,τι άλλαξε, 30'' μετά
+//                                          την τελευταία αλλαγή των αρχείων (να μην ανέβει μισή έκδοση)
 //   node scripts/sygxronismos.mjs --tora   το κουμπί «Ανέβασμα ελέγχων»: τώρα (περιμένει έως 1' να ησυχάσουν τα αρχεία)
 // Δεδομένα: με το anevasma.mjs (ανέβασμα + ανάγνωση πίσω + σύγκριση). Σελίδα: viewer.mjs + deploy ΜΟΝΟ του hosting.
 // Μελέτες ακινήτων (αν το έργο έχει "meletes" στο config.json): *.json με το meletes.mjs (ίδια λογική: ανέβασμα +
@@ -8,15 +8,18 @@
 // Μοντέλο 3D (αν το έργο έχει "montela" στο config.json): montelo_3d_index.json + montelo_3d_*.glb με το montela.mjs (ίδια
 // λογική) στη βάση, /montela/<έργο>. Ποτέ στο Hosting.
 // Το «άλλαξε;» κρίνεται τοπικά, με αποτυπώματα sha256 του τελευταίου επιτυχημένου ανεβάσματος (.katastasi/), χωρίς να
-// διαβάζεται η βάση: αλλιώς κάθε 10' θα κατέβαιναν ~3 MB και θα πλησιάζαμε το μηνιαίο όριο του Spark.
+// διαβάζεται η βάση: αλλιώς σε κάθε γύρο θα κατέβαιναν ~3 MB και θα πλησιάζαμε το μηνιαίο όριο του Spark.
 // Αποτέλεσμα: .katastasi/istoriko.log και, για να το βλέπει και το Claude, _ANEVASMA_KATASTASI.txt στον φάκελο του έργου.
 // ΚΑΘΕ σφάλμα (και πριν από το ανέβασμα, π.χ. χαλασμένο ergo.js ή αρχείο που λείπει) γράφεται ΚΑΙ στο αρχείο κατάστασης.
 // Η σελίδα (public/index.html) είναι ΜΙΑ για όλα τα έργα: φτιάχνεται μόνο από το ΕΛΕΓΧΟΙ.html του έργου "selida" του
 // config.json (αν υπάρχει ένα μόνο έργο, αυτό). Με πολλά έργα χωρίς "selida", η σελίδα δεν ανεβαίνει αυτόματα (μόνο τα δεδομένα).
 // Χαλασμένο config.json: το σφάλμα γράφεται στο αρχείο κατάστασης των έργων του τελευταίου σωστού γύρου (.katastasi/fakeloi.json).
-// Deploy της σελίδας που απέτυχε: μένει σημάδι «εκκρεμεί» στην κατάσταση και ξαναδοκιμάζεται σε κάθε γύρο ώσπου να πετύχει.
+// Deploy της σελίδας που απέτυχε: μένει σημάδι «εκκρεμεί» στην κατάσταση και ξαναδοκιμάζεται (κάθε 10') ώσπου να πετύχει.
 // Δίχτυ ασφαλείας: ΟΠΟΙΟΔΗΠΟΤΕ απρόβλεπτο σφάλμα γράφεται κι αυτό στο αρχείο κατάστασης των έργων — το ανέβασμα δεν
 // σταματά ποτέ σιωπηλά.
+// Πριν από το ΠΡΩΤΟ ανέβασμα ελέγχονται ΟΛΑ όσα άλλαξαν (--elegxos, χωρίς σύνδεση): αν το μοντέλο 3D δεν περνά, δεν
+// ανεβαίνουν ούτε τα δεδομένα (17/12/2026 09:49: ανέβηκαν τα δεδομένα και μετά απέτυχε το 3D = μισή δημοσίευση).
+// Αποτυχία με ΙΔΙΑ αρχεία ξαναδοκιμάζεται κάθε 10' (όχι κάθε 1': όριο λήψεων του Spark)· νέα αλλαγή ή κουμπί → αμέσως.
 // Σελίδα = ΟΛΟ το public/ (ό,τι σερβίρει το Hosting): αλλαγή σε οποιοδήποτε αρχείο του (fortotis.js, fortotis.css, …) →
 // deploy. Τα index.html / meleti.html παράγονται από ΕΛΕΓΧΟΙ.html / meleti.html, άρα για το «άλλαξε;» μετρούν οι πηγές
 // τους· το αποτύπωμα ΟΛΩΝ των αρχείων (k.index) κρίνει αν χρειάζεται deploy, μετά την παραγωγή τους.
@@ -34,7 +37,10 @@ import { RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, fi
 import { anevainei } from './kanones_public.mjs';
 
 const KAT = join(RIZA, '.katastasi');
-const HSYXIA_MS = 120_000;        // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 2'
+const HSYXIA_MS = 30_000;         // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 30''
+const ANAMONI_MS = 45_000;        // αυτόματο: περιμένει μέσα στον γύρο έως 45'', αλλιώς ο επόμενος (σε 1')
+const XANA_MS = 10 * 60_000;      // ίδια αποτυχία με ίδια αρχεία: νέα δοκιμή (και νέα αναφορά) κάθε 10'
+const BIMA_MS = 5_000;            // κάθε πόσο ξανακοιτά τα αρχεία όσο περιμένει
 const HSYXIA_TORA_MS = 15_000;    // κουμπί: 15''
 const ANAMONI_TORA_MS = 60_000;   // κουμπί: περιμένει έως 1'
 const KLEIDARIA_MS = 15 * 60_000; // κλειδαριά πιο παλιά από 15' = κόλλησε, αγνοείται
@@ -190,8 +196,8 @@ function ergoSelidas(conf) {
 }
 
 /** Τρέχει ένα από τα υπάρχοντα scripts (anevasma.mjs, viewer.mjs) και επιστρέφει την έξοδό του, ή πετά σφάλμα. */
-function script(onoma, ergo) {
-  const r = spawnSync(process.execPath, [join(RIZA, 'scripts', onoma), ergo], { cwd: RIZA, encoding: 'utf8' });
+function script(onoma, ergo, ...epiloges) {
+  const r = spawnSync(process.execPath, [join(RIZA, 'scripts', onoma), ergo, ...epiloges], { cwd: RIZA, encoding: 'utf8' });
   const exodos = `${r.stdout || ''}${r.stderr || ''}`.trim();
   if (r.status !== 0) throw new Error(`${onoma}: ${exodos || 'απέτυχε'}`);
   return exodos;
@@ -214,26 +220,51 @@ function anafora(fakelos, ergo, k) {
   try { if (!existsSync(p) || readFileSync(p, 'utf8') !== keimeno) writeFileSync(p, keimeno, 'utf8'); } catch { /* ο φάκελος του έργου ίσως δεν φαίνεται */ }
 }
 
-function grapseSfalma(k, e) {
-  k.sfalma = e.message.split('\n').filter(Boolean).slice(-3).join(' / ');
-  if (/credential|authenticat|firebase login|not logged/i.test(e.message)) {
-    k.sfalma += ' → ΛΥΣΗ: γραμμή εντολών → firebase login --reauth (μία φορά), μετά το κουμπί «Ανέβασμα ελέγχων».';
-  }
-  k.sfalma_ora = ora();
+function keimenoSfalmatos(e) {
+  const s = e.message.split('\n').filter(Boolean).slice(-3).join(' / ');
+  return /credential|authenticat|firebase login|not logged/i.test(e.message)
+    ? `${s} → ΛΥΣΗ: γραμμή εντολών → firebase login --reauth (μία φορά), μετά το κουμπί «Ανέβασμα ελέγχων».` : s;
 }
 
-/** Ένα έργο: επιστρέφει τι ανέβηκε ([] = τίποτα), ή null αν τα αρχεία αλλάζουν ακόμη.
+/** Γράφει το σφάλμα στην κατάσταση. false = το ίδιο σφάλμα γράφτηκε πριν από λιγότερο από 10' (γύρος κάθε 1': να μη
+ *  γεμίζει το ιστορικό και να μην ξαναγράφεται το αρχείο κατάστασης κάθε λεπτό). Το κουμπί γράφει πάντα. */
+function grapseSfalma(k, e) {
+  const s = keimenoSfalmatos(e);
+  if (!TORA && k.sfalma === s && Date.now() - (k.sfalma_ms || 0) < XANA_MS) return false;
+  k.sfalma = s;
+  k.sfalma_ora = ora();
+  k.sfalma_ms = Date.now();
+  return true;
+}
+function svise(k) { for (const a of ['sfalma', 'sfalma_ora', 'sfalma_ms', 'apotyxia']) delete k[a]; }
+
+/** Ένα αποτύπωμα για ΟΛΑ όσα μετρά το έργο: «ίδια αρχεία με την αποτυχία;» */
+const synolo = a => sha(JSON.stringify([a.dedomena, a.html, a.meletes, a.meleti_html, a.montela, a.selida, a.vivliothiki]));
+
+/** Ένα έργο: επιστρέφει τι ανέβηκε ([] = τίποτα), null αν τα αρχεία αλλάζουν ακόμη, ή 'xana' αν τα ίδια αρχεία απέτυχαν
+ *  πριν από λιγότερο από 10' (το σφάλμα μένει γραμμένο).
  *  Ό,τι κι αν πάει στραβά (από την πρώτη ανάγνωση ως το deploy), γράφεται στην κατάσταση και στο αρχείο κατάστασης. */
 function ergo(id, meSelida) {
   const k = katastasi(id);
   let fakelos = null;
+  let apotypoma = null;  // τι προσπαθήσαμε να ανεβάσουμε (null = δεν φτάσαμε σε ανέβασμα)
   let allaxe = false;    // γράφουμε κατάσταση μόνο όταν κάτι έγινε ή άλλαξε, όχι σε κάθε άδειο γύρο
   try {
     fakelos = fakelosErgou(id);
     const fMeleton = fakelosMeleton(id);
     const fMontelon = fakelosMontelon(id);
     const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon);
-    let a = metra();
+    // αρχείο που γράφεται αυτή τη στιγμή (μισό ergo.js, λείπει για λίγο) δεν είναι σφάλμα: ξανά έως 30''. Σφάλμα που
+    // είναι ήδη γραμμένο δεν περιμένει ξανά (να μην κρατά την κλειδαριά σε κάθε γύρο).
+    const metraMeAnoxi = () => {
+      for (const orio = Date.now() + HSYXIA_MS; ;) {
+        try { return metra(); } catch (e) {
+          if (Date.now() >= orio || keimenoSfalmatos(e) === k.sfalma) throw e;
+          ypnos(BIMA_MS);
+        }
+      }
+    };
+    let a = metraMeAnoxi();
     // τι κάνει τη σελίδα «αλλαγμένη»: κενό = ίδια (το αντίγραφο της βιβλιοθήκης μετρά όταν διαφέρει από την πηγή)
     const aitiesSelidas = () => [
       a.html !== k.html && 'ΕΛΕΓΧΟΙ.html',
@@ -246,20 +277,29 @@ function ergo(id, meSelida) {
     const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && a.montela === (k.montela ?? null)
       && (!meSelida || selidaIdia());
     if (idia()) {
-      if (k.sfalma) { delete k.sfalma; delete k.sfalma_ora; allaxe = true; }   // το παλιό σφάλμα λύθηκε
-      else anafora(fakelos, id, k);                                            // το αρχείο κατάστασης να λέει την αλήθεια
+      if (k.sfalma) { svise(k); allaxe = true; }   // το παλιό σφάλμα λύθηκε
+      else anafora(fakelos, id, k);                // το αρχείο κατάστασης να λέει την αλήθεια
       return [];
     }
+    const prosfati = x => !TORA && k.apotyxia?.apotypoma === synolo(x) && Date.now() - k.apotyxia.ms < XANA_MS;
+    if (prosfati(a)) return 'xana';
     allaxe = true;
 
     const hsyxia = TORA ? HSYXIA_TORA_MS : HSYXIA_MS;
-    const telos = Date.now() + (TORA ? ANAMONI_TORA_MS : 0);
+    const telos = Date.now() + (TORA ? ANAMONI_TORA_MS : ANAMONI_MS);
     while (Date.now() - a.neotero < hsyxia) {
       if (Date.now() >= telos) { allaxe = false; return null; }
       if (TORA) console.log('Τα αρχεία μόλις άλλαξαν, περιμένω να ολοκληρωθεί η αλλαγή…');
-      ypnos(5_000);
-      a = metra();
+      ypnos(BIMA_MS);
+      a = metraMeAnoxi();
     }
+    if (idia() || prosfati(a)) { allaxe = false; return idia() ? [] : 'xana'; }   // γύρισαν πίσω όσο περιμέναμε
+    apotypoma = synolo(a);
+
+    // όλοι οι έλεγχοι ΠΡΙΝ από το πρώτο ανέβασμα: ή όλα ή τίποτα
+    if (a.dedomena !== k.dedomena) script('anevasma.mjs', id, '--elegxos');
+    if (a.meletes && a.meletes !== k.meletes) script('meletes.mjs', id, '--elegxos');
+    if (a.montela && a.montela !== k.montela) script('montela.mjs', id, '--elegxos');
 
     const ti = [];
     if (a.dedomena !== k.dedomena) {
@@ -318,12 +358,18 @@ function ergo(id, meSelida) {
       k.index = meta.hash;
       k.public_n = meta.n;
     }
-    if (ti.length) { k.teleytaio_ok = ora(); k.ti = ti.join(' + '); }
-    delete k.sfalma; delete k.sfalma_ora;
+    if (ti.length) {
+      k.teleytaio_ok = ora();
+      k.ti = ti.join(' + ');
+      k.kathysterisi_s = Math.round((Date.now() - a.neotero) / 1000);   // εγγραφή τελευταίου αρχείου → ανεβασμένο και επαληθευμένο
+    }
+    svise(k);
     return ti;
   } catch (e) {
-    grapseSfalma(k, e);
-    allaxe = true;
+    const neo = grapseSfalma(k, e);
+    if (apotypoma) k.apotyxia = { apotypoma, ms: Date.now() };
+    allaxe = neo || apotypoma !== null;
+    e.siopi = !allaxe;
     throw e;
   } finally {
     if (allaxe) {
@@ -344,7 +390,6 @@ function thymisouFakelous(conf) {
 
 /** Σφάλμα έξω από ένα συγκεκριμένο έργο (config.json ή απρόβλεπτο): log + αρχείο κατάστασης κάθε έργου του τελευταίου σωστού γύρου. */
 function sfalmaGeniko(e, pou) {
-  log(`✗ ${pou}: ${e.message}`);
   let f = {};
   try { f = JSON.parse(readFileSync(FAKELOI, 'utf8')); } catch {
     // χωρίς μνήμη φακέλων (πρώτη φορά ή χαλασμένο .katastasi): όσοι φάκελοι βγαίνουν από το config.json
@@ -354,9 +399,12 @@ function sfalmaGeniko(e, pou) {
       }
     } catch { /* μόνο το log */ }
   }
-  for (const [id, fakelos] of Object.entries(f)) {
+  const ola = Object.entries(f).map(([id, fakelos]) => {
     const k = katastasi(id);
-    grapseSfalma(k, new Error(`${pou} (${RIZA}): ${e.message} → κανένα έργο δεν ανεβαίνει μέχρι να διορθωθεί`));
+    return { id, fakelos, k, neo: grapseSfalma(k, new Error(`${pou} (${RIZA}): ${e.message} → κανένα έργο δεν ανεβαίνει μέχρι να διορθωθεί`)) };
+  });
+  if (!ola.length || ola.some(x => x.neo)) log(`✗ ${pou}: ${e.message}`);
+  for (const { id, fakelos, k } of ola.filter(x => x.neo)) {
     try { grapseKatastasi(id, k); } catch { /* */ }
     anafora(fakelos, id, k);
   }
@@ -393,12 +441,13 @@ function gyros() {
   for (const id of Object.keys(conf.erga)) {
     try {
       const ti = ergo(id, id === selida);
-      if (ti === null) console.log(`[${id}] τα αρχεία αλλάζουν ακόμη· ${TORA ? 'πάτα ξανά το κουμπί σε λίγο' : 'επόμενος γύρος σε 10 λεπτά'}.`);
-      else if (ti.length) log(`✓ [${id}] ανέβηκαν: ${ti.join(' + ')} (${ora()}). Η σελίδα δείχνει πλέον την ίδια έκδοση με τα αρχεία.`);
+      if (ti === null) console.log(`[${id}] τα αρχεία αλλάζουν ακόμη· ${TORA ? 'πάτα ξανά το κουμπί σε λίγο' : 'επόμενος γύρος σε 1 λεπτό'}.`);
+      else if (ti === 'xana') console.log(`[${id}] ίδια αρχεία με την τελευταία αποτυχία· νέα δοκιμή κάθε 10 λεπτά, ή αμέσως με νέα αλλαγή ή με το κουμπί.`);
+      else if (ti.length) log(`✓ [${id}] ανέβηκαν: ${ti.join(' + ')} (${ora()}), ${katastasi(id).kathysterisi_s}'' μετά την τελευταία αλλαγή. Η σελίδα δείχνει πλέον την ίδια έκδοση με τα αρχεία.`);
       else if (TORA) console.log(`✓ [${id}] τίποτα νέο: η σελίδα είναι ήδη ενημερωμένη (τελευταίο ανέβασμα: ${katastasi(id).teleytaio_ok || 'πριν από την εγκατάσταση'}).`);
     } catch (e) {
       lathos++;
-      log(`✗ [${id}] ${katastasi(id).sfalma || e.message}`);
+      if (!e.siopi) log(`✗ [${id}] ${katastasi(id).sfalma || e.message}`);
     }
   }
   return lathos ? 1 : 0;
