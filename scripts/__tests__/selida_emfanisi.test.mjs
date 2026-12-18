@@ -158,6 +158,9 @@ test('σκοτεινό θέμα: ακμές και χαρτί από τα tokens
   } finally { await s.kleise(); }
 });
 
+/** Ένα καρέ με τα χρώματα (3D-ΑΚΜ-01). */
+const __sxediase = s => s.trexe('await __xromata(); return 1;');
+
 test('3D-ΑΚΜ-01: οι ακμές έχουν περίγραμμα / εσωτερική, δεύτερο στοιχείο και μέγεθος· η «Σκίαση» σκούρο γκρι, οι «Γραμμές» μελάνι', EPILOGES, async () => {
   const s = await anoixe();
   try {
@@ -176,4 +179,3 @@ test('3D-ΑΚΜ-01: οι ακμές έχουν περίγραμμα / εσωτε
     assert.deepEqual(pathitikaLathi(s), [], 'το shader μεταγλωττίζεται χωρίς σφάλμα σε όλες τις προβολές');
   } finally { await s.kleise(); }
 });
-const __sxediase = s => s.trexe('await __xromata(); return 1;');
