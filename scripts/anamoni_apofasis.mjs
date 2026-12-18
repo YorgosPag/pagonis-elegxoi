@@ -2,6 +2,7 @@
 // (μόνο REST, `gh api`) κάθε 60'' και μαθαίνει μόνη της τι ακολουθεί, χωρίς να της επικολλήσει κείμενο ο Γιώργος.
 //   node scripts/anamoni_apofasis.mjs <repository> <PR> [λωρίδα]
 //   π.χ. node scripts/anamoni_apofasis.mjs pagonis-bim 50 Α
+//   node scripts/anamoni_apofasis.mjs <repository> <PR> [λωρίδα] --mia   μία ερώτηση, χωρίς αναμονή (ΡΟΗ-03)
 // Τυπώνει ΜΙΑ γραμμή και τερματίζει μόνο του, το πολύ σε 9' (όριο του εργαλείου της λωρίδας· Κ-102):
 //   ΔΕΚΤΟ sha=…                  ετικέτα elegxthike-claude ΚΑΙ σήμανση «dekto» του Claude για το ΤΡΕΧΟΝ head
 //   ΑΛΛΑΓΕΣ sha=… σχόλιο=<url>   σήμανση «allages» του Claude για το τρέχον head (η πιο πρόσφατη σήμανση μετρά)
@@ -150,13 +151,22 @@ export function mnimiAnamonis(fakelos, repo, n) {
   };
 }
 
-async function cli([onoma, arithmos, l]) {
+/** ΡΟΗ-03: `--mia` = μία ερώτηση, μία γραμμή, έξοδος σε δευτερόλεπτα (χωρίς αναμονή, χωρίς μέτρηση 60′): η λωρίδα
+ *  κοιτά τα ανοιχτά PR της σε φυσικά σημεία και δεν περιμένει. Σφάλμα ανάγνωσης = ΑΝΑΜΟΝΗ (όπως στον βρόχο). */
+export function miaFora(diavase, log = () => {}) {
+  try { return grammi(diavase()); } catch (e) { log(`ανάγνωση GitHub: ${e.message}`); return 'ΑΝΑΜΟΝΗ'; }
+}
+
+async function cli(args) {
+  const mia = args.includes('--mia');
+  const [onoma, arithmos, l] = args.filter(a => a !== '--mia');
   const repo = plirisRepo(onoma);
   const n = Number(arithmos);
   if (!repo || !Number.isInteger(n) || n < 1 || (l != null && !kanonikiLorida(l))) {
-    console.error('Χρήση: node scripts/anamoni_apofasis.mjs <pagonis-elegxoi|pagonis-bim> <αριθμός PR> [Α|Β]');
+    console.error('Χρήση: node scripts/anamoni_apofasis.mjs <pagonis-elegxoi|pagonis-bim> <αριθμός PR> [Α|Β] [--mia]');
     return 1;
   }
+  if (mia) { console.log(miaFora(ghDiavase(repo, n), m => console.error(m))); return 0; }
   const { FAKELOS, steileStonGiorgo } = await import('./egkriseis_telegram.mjs');
   const { grammi: g, kodikos } = await kyrio({
     repo, n, lorida: kanonikiLorida(l), diavase: ghDiavase(repo, n), steile: steileStonGiorgo,

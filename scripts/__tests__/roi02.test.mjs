@@ -142,11 +142,11 @@ describe('synexeia_loridas', () => {
     assert.match(k, /συνέχεια: γραμμή/);
     for (const xeno of ['συνέχεια-Β', 'ΔΟΥΛΕΙΑ-Β', 'παλιό', 'ξένο']) assert.ok(!k.includes(xeno), `φάνηκε «${xeno}»`);
   });
-  test('η Β βλέπει τη δική της, και «ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ» ⇒ σταμάτα και ρώτα', () => {
+  test('η Β βλέπει τη δική της, και «ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ» ⇒ ερώτηση ΕΡΩΤ-01 και άλλη εφικτή δουλειά', () => {
     const k = synexeia({ fakelosClaude: F, lorida: 'Β', diavase }).join('\n');
     assert.match(k, /συνέχεια-Β/);
     assert.match(k, /ΔΟΥΛΕΙΑ-Β/);
-    assert.match(k, /σταμάτα και ρώτα/);
+    assert.match(k, /ρώτα με ΕΡΩΤ-01/);
     assert.ok(!k.includes('ΔΟΥΛΕΙΑ-Α'));
   });
   test('αρχείο που λείπει ⇒ «δεν βρέθηκε … — ρώτα»', () => {
@@ -170,8 +170,9 @@ describe('synexeia_loridas', () => {
 
 describe('.claude/settings.json', () => {
   const s = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '.claude', 'settings.json'), 'utf8'));
-  test('σύμπτυξη στα 200K και hook SessionStart → synexeia_loridas.mjs', () => {
-    assert.equal(s.autoCompactWindow, 200000);
+  test('σύμπτυξη στα 100K, Sonnet και hook SessionStart → synexeia_loridas.mjs', () => {
+    assert.equal(s.autoCompactWindow, 100000);   // ΡΟΗ-03: οικονομία, το ελάχιστο
+    assert.equal(s.model, 'sonnet');
     const [omada] = s.hooks.SessionStart;
     assert.deepEqual(omada.matcher.split('|').sort(), ['clear', 'compact', 'resume', 'startup']);
     assert.match(omada.hooks[0].command, /scripts\/synexeia_loridas\.mjs" B$/);
