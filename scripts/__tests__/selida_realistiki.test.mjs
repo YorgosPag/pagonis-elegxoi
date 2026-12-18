@@ -52,6 +52,10 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     assert.deepEqual(await katastasi(s), { energi: false, poiotita: null, skies: false, periballon: false, enimeroseisSkias: 0 });
     assert.deepEqual([prin.env, prin.skiesRenderer, prin.ylika, prin.rixnoun], [false, false, 'MeshLambertMaterial', 0]);
     const skiasi = await eikona(s);
+    // 3D-ΑΚΜ-01: οι ακμές της σκίασης είναι πια απαλές (όχι στο χρώμα του μελανιού)· το «μελάνι» των ακμών μετριέται στις «Γραμμές»
+    await s.klik('#v3emf [data-e=grammes]');
+    const grammes = await eikona(s);
+    await s.klik('#v3emf [data-e=skiasi]');
     assert.ok(skiasi.polla.some(kokkino) && skiasi.ink > 200, 'σκίαση: χρώμα επιπέδου και ακμές');
 
     await s.klik('#v3emf [data-e=realistiki]');
@@ -67,7 +71,7 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     assert.ok(!real.polla.some(kokkino), `το χρώμα του ΥΛΙΚΟΥ (γκρι), όχι του επιπέδου (κόκκινο): ${real.polla}`);
     // χωρίς ακμές· ό,τι μένει στο χρώμα του μελανιού είναι το γέμισμα της τομής +1,00
     assert.deepEqual(await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);'), [false], 'χωρίς ακμές');
-    assert.ok(real.ink < skiasi.ink * 0.7, `λιγότερο μελάνι από τη σκίαση (${real.ink} < ${skiasi.ink})`);
+    assert.ok(real.ink < grammes.ink * 0.7, `λιγότερο μελάνι από τις γραμμές (${real.ink} < ${grammes.ink})`);
 
     // υψηλή: σκιές, και φαίνονται (η εικόνα αλλάζει)
     await s.trexe('__v3.realistiki.poiotita("xamili"); await __xromata();');
@@ -89,7 +93,9 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const meta = await s.trexe('return __skini();');
     assert.deepEqual([meta.env, meta.skiesRenderer, meta.ylika, meta.rixnoun, meta.ilios, meta.fota], [false, false, 'MeshLambertMaterial', 0, false, 3]);
     const e = await eikona(s);
-    assert.ok(e.polla.some(kokkino) && e.ink > 200, 'ξανά χρώμα επιπέδου και ακμές');
+    // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
+    assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
+    assert.deepEqual(await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);'), [true], 'ξανά ακμές');
     assert.equal((await katastasi(s)).energi, false);
 
     // ανανέωση με σύνδεσμο: ανοίγει κατευθείαν σε ρεαλιστική

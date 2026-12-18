@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import './v3_three.mjs';
 
 const THREE = await import('three');
-const { akmesStoixeion, PYKNOTITA_MAX } = await import('../../public/v3/akmes.js');
+const { akmesStoixeion, enoseAkmes, einaiPerigramma, PYKNOTITA_MAX } = await import('../../public/v3/akmes.js');
+const { AKMES } = await import('../../public/v3/ylika.js');
 const { anoixtaStoixeia, oratotitaBcf } = await import('../../public/v3/logiki.js');
 const { kameraBcf, kameres, misoYpsos, misoGiaKouti, valeAnalogia } = await import('../../public/v3/kamera.js');
 const { epipedaEisodou } = await import('../../public/v3/gemisma.js');
@@ -56,6 +57,51 @@ test('πυκνότητα: κάγκελα κάθε 10 cm → απόσταση τ�
   assert.ok(Math.max(...orthies) < 0.15, `κάγκελα ${Math.max(...orthies)}`);
   const m = akmes([kouti(3, 3, 3), 0]);
   konta(Math.min(...m.pyknotita), PYKNOTITA_MAX);
+});
+
+// --- 3D-ΑΚΜ-01: καθαρές ακμές
+const enoseOla = (...meri) => enoseAkmes(meri.map(m => akmesStoixeion(...enose(m))));
+const kathetoStin = (a, i, k) => [0, 1, 2].map(j => a[k][i * 4 + j] / 127);
+
+test('ΑΚΜ-01: μία ακμή εκεί που δύο στοιχεία εφάπτονται — και κρατά και τα δύο στοιχεία, για απόκρυψη και επιλογή', () => {
+  const a = [kouti(2, 1, 2, -1), 1], b = [kouti(2, 1, 2, 1), 2];
+  const xorisEnosi = akmes(a, b).n, e = enoseOla(a, b), n = e.fid.length / 2;
+  assert.equal(xorisEnosi, 24);
+  assert.equal(n, 20, '12 + 12 − οι 4 ακμές της κοινής όψης');
+  const koines = [...Array(n).keys()].filter(i => e.fid2[i * 2] > 0);
+  assert.equal(koines.length, 4);
+  for (const i of koines) assert.deepEqual([e.fid[i * 2], e.fid2[i * 2] - 1].sort(), [1, 2], 'η ακμή ανήκει και στα δύο στοιχεία');
+  assert.equal(e.fid2.filter((x, i) => i % 2 === 0 && x === 0).length, 16, 'οι υπόλοιπες: ένα στοιχείο (fid2 + 1 = 0)');
+  // πολύ κοντά (0,2 mm) = ίδια ακμή· πιο μακριά (3 mm) = δύο
+  assert.equal(enoseOla([kouti(2, 1, 2, -1), 1], [kouti(2, 1, 2, 1.0002), 2]).fid.length / 2, 20);
+  assert.equal(enoseOla([kouti(2, 1, 2, -1), 1], [kouti(2, 1, 2, 1.003), 2]).fid.length / 2, 24);
+  // το ίδιο στοιχείο δεν γίνεται δεύτερο στοιχείο του εαυτού του
+  assert.ok(enoseOla([kouti(1, 1, 1), 5], [kouti(1, 1, 1), 5]).fid2.every(x => x === 0));
+});
+
+test('ΑΚΜ-01: τα κάθετα των δύο όψεων → περίγραμμα μόνο όταν η μία όψη κοιτά προς και η άλλη από την κάμερα', () => {
+  const a = akmesStoixeion(...enose([kouti(2, 2, 2), 0]));
+  assert.equal(a.k1.length, a.fid.length * 4);
+  assert.equal(a.megethos[0].toFixed(3), Math.hypot(2, 2, 2).toFixed(3), 'μέγεθος στοιχείου = διαγώνιος του κουτιού του');
+  // η ακμή του κουτιού στο (+1, +1, ·): όψεις +x και +y
+  let vrethike = 0;
+  for (let i = 0; i < a.fid.length; i += 2) {
+    const p = [a.thesi[i * 3], a.thesi[i * 3 + 1]], n1 = kathetoStin(a, i, 'k1'), n2 = kathetoStin(a, i, 'k2');
+    if (Math.abs(p[0] - 1) > 1e-6 || Math.abs(p[1] - 1) > 1e-6) continue;
+    vrethike++;
+    assert.ok(einaiPerigramma(n1, n2, [1, 0.2, 0.3]) === false, 'και οι δύο όψεις κοιτούν την κάμερα: εσωτερική');
+    assert.ok(einaiPerigramma(n1, n2, [1, -0.2, 0.3]) === true, 'η μία κοιτά, η άλλη όχι: περίγραμμα');
+    assert.ok(einaiPerigramma(n1, n2, [-1, -0.2, 0.3]) === false, 'και οι δύο πίσω: εσωτερική (η μπροστινή κρύβει)');
+  }
+  assert.equal(vrethike, 1);
+  // φύλλο χωρίς πάχος (δύο όψεις) και άκρο ανοιχτού κελύφους: πάντα περίγραμμα
+  const f = akmesStoixeion(...enose([new THREE.PlaneGeometry(2, 2), 0]));
+  for (let i = 0; i < f.fid.length; i += 2) assert.ok(einaiPerigramma(kathetoStin(f, i, 'k1'), kathetoStin(f, i, 'k2'), [0.3, 0.2, 1]) && einaiPerigramma(kathetoStin(f, i, 'k1'), kathetoStin(f, i, 'k2'), [0.3, 0.2, -1]));
+});
+
+test('ΑΚΜ-01: ιεραρχία 2:1 και κατώτατο όριο — τα σταθερά του shader (ISO 128-20)', () => {
+  assert.equal(1 / AKMES.esoteriki, 2, 'περίγραμμα : εσωτερική = 2 : 1');
+  assert.ok(AKMES.elaxisto > 0 && AKMES.megethosPx[0] < AKMES.megethosPx[1]);
 });
 
 test('κλειστά στερεά: κουτί ναι, πλάκα χωρίς κάτω όψη όχι (GLB των εξωστών), μικρή τρύπα μόνο με ανοχή', () => {

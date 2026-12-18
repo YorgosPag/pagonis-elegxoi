@@ -58,30 +58,47 @@ export function simeiaKosmou(o) {
 const VERTEX_DIL = 'attribute float fid;\nflat varying highp int vFid;\n';
 const FRAGMENT_DIL = 'uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uEpil;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n';
 
-// ακμές (emfanisi.js): η αδιαφάνεια πέφτει όταν οι παράλληλες γραμμές πυκνώνουν κάτω από ~3 px (pykn = απόστασή τους σε μ.,
-// uPx = μ. ανά px σε βάθος 1· στην ορθογραφική w = 1), αλλιώς κάγκελα και σχάρες θα γίνονταν συμπαγές μελάνι από μακριά
-const AKMES_VERTEX = '\n\tvAkmi = clamp(pykn / (uPx * gl_Position.w * 3.0), 0.2, 1.0);';
+// ακμές (emfanisi.js, 3D-ΑΚΜ-01). Ιεραρχία πάχους (ISO 128-20: φαρδιά προς στενή 2:1) με ένταση, γιατί το WebGL ζωγραφίζει γραμμές 1 px:
+//   · περίγραμμα (οι δύο όψεις της ακμής κοιτούν η μία προς και η άλλη από την κάμερα, ή άκρο φύλλου): πλήρης αδιαφάνεια
+//   · εσωτερική ακμή: ΜΙΣΗ αδιαφάνεια, και σβήνει ως το 0 όταν το στοιχείο της πιάνει λίγα pixel
+// Και τα δύο ξεθωριάζουν όταν οι παράλληλες γραμμές πυκνώνουν κάτω από ~3 px (pykn = απόστασή τους σε μ., uPx = μ. ανά px σε βάθος 1·
+// στην ορθογραφική w = 1), αλλιώς κάγκελα και σχάρες γίνονται συμπαγές μελάνι από μακριά· το περίγραμμα όχι κάτω από «elaxisto».
+export const AKMES = { esoteriki: 0.5, elaxisto: 0.2, megethosPx: [6, 24] };
+const g = x => Number.isInteger(x) ? x.toFixed(1) : String(x);
+const AKMES_VERTEX_DIL = 'attribute float pykn;\nattribute float fid2;\nattribute float megethos;\nattribute vec4 k1;\nattribute vec4 k2;\nuniform float uPx;\nuniform float uIerarxia;\nvarying float vAkmi;\nflat varying highp int vFid2;\n';
+const AKMES_VERTEX = `
+\tvFid2 = int(fid2 + 0.5) - 1;
+\tvec3 akmiThesi = (modelMatrix * vec4(transformed, 1.0)).xyz;
+\tvec3 akmiPros = projectionMatrix[3][3] > 0.5 ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : normalize(cameraPosition - akmiThesi);
+\tbool akmiPerigramma = dot(k2.xyz, k2.xyz) < 0.5 || dot(k1.xyz, akmiPros) * dot(k2.xyz, akmiPros) <= 0.0;
+\tfloat akmiPyknotita = clamp(pykn / (uPx * gl_Position.w * 3.0), 0.0, 1.0);
+\tfloat akmiMegethos = smoothstep(${g(AKMES.megethosPx[0])}, ${g(AKMES.megethosPx[1])}, megethos / (uPx * gl_Position.w));
+\tvAkmi = (akmiPerigramma || uIerarxia < 0.5) ?  max(akmiPyknotita, ${g(AKMES.elaxisto)}) : ${g(AKMES.esoteriki)} * akmiPyknotita * akmiMegethos;`;
+const AKMES_FRAGMENT_DIL = 'varying float vAkmi;\nflat varying highp int vFid2;\n';
+// δεύτερο στοιχείο της ακμής (κοινό όριο δύο στοιχείων): κρύβεται μόνο όταν κρύβονται και τα δύο, επιλέγεται όταν επιλέγεται οποιοδήποτε
+const AKMES_FID2 = '\n\tif (vFid2 >= 0) { vec4 k2 = texelFetch(uKat, ivec2(vFid2 % uKatW, vFid2 / uKatW), 0); if (k2.r < 0.5 && (v3kat.r > 0.5 || k2.g > v3kat.g)) v3kat = k2; }';
 
+const XORIS_IERARXIA = { value: 1 };   // 1 = περίγραμμα / εσωτερικές ακμές, 0 = όλες ίδιες (συρματόπλεγμα)
 const XORIS_EMFANISI = { uXarti: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpilA: { value: 0 } };
 
 /**
  * Προσθέτει την κατάσταση στοιχείων σε ένα υλικό του three.js (Lambert ή Basic). Ένα πρόγραμμα shader για όλα
  * (customProgramCacheKey)· τα uniforms ανήκουν στον όροφο. xromaEpilogis = κοινό {value: Color}.
  * emfanisi = {uXarti, uEpilA} του emfanisi.js (μόνο οι επιφάνειες) · monoKryfa: δείχνει μόνο τα κρυφά (X-ray σε απομόνωση)
- * · monoEpilegmena = {value: 0 | 1}: μόνο το επιλεγμένο (gemisma.js) · uPx = {value}: ακμές που ξεθωριάζουν όταν πυκνώνουν.
+ * · monoEpilegmena = {value: 0 | 1}: μόνο το επιλεγμένο (gemisma.js) · uPx = {value}: ακμές που ξεθωριάζουν όταν πυκνώνουν · ierarxia = {value: 0 | 1}.
  */
-export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null } = {}) {
+export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null, ierarxia = XORIS_IERARXIA } = {}) {
   yliko.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx });
+    Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia });
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
-    if (uPx) sh.vertexShader = 'attribute float pykn;\nuniform float uPx;\nvarying float vAkmi;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${AKMES_VERTEX}`);
-    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? 'varying float vAkmi;\n' : '') + sh.fragmentShader
-      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}`)
+    if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${AKMES_VERTEX}`);
+    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL : '') + sh.fragmentShader
+      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : ''))
       .replace('#include <opaque_fragment>', '\tif (uXarti.w > 0.5 && uXarti.w < 1.5) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>')
       .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n#include <premultiplied_alpha_fragment>');
   };
-  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes' : ''}`;
+  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes2' : ''}`;
   return yliko;
 }
 
