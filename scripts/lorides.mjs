@@ -3,6 +3,8 @@
 //   node scripts/lorides.mjs stop <Α|Β>      hook Stop: η λωρίδα πάει να σταματήσει ⇒ της λέει τι κάνει μετά (decision: block)
 //   node scripts/lorides.mjs zoi <Α|Β>       hook PostToolUse: σημείο ζωής («δουλεύει»)
 //   node scripts/lorides.mjs sfalma <Α|Β>    hook StopFailure: σφάλμα API / όριο χρήσης ⇒ «σταμάτησε» (το bot στέλνει Telegram)
+//   node scripts/lorides.mjs synexeia-oriou <Α|Β>   ΡΟΗ-04, από το Task Scheduler κάθε 10′: αν η λωρίδα σταμάτησε για όριο χρήσης και
+//       ήρθε η ώρα ανανέωσης, τη συνεχίζει ΜΙΑ φορά με «claude -p … --resume <session>» (χωρίς οθόνη)· όχι σε παύση· όχι δύο μαζί
 //   node scripts/lorides.mjs pausi <Α|Β>     hook Interrupt (Esc του Γιώργου) ή η λωρίδα όταν ο Γιώργος γράψει «σταμάτα»
 //   node scripts/lorides.mjs xekina <Α|Β>    hook UserPromptSubmit: μήνυμα «σταμάτα» ⇒ παύση· κάθε άλλο τη σβήνει
 //   node scripts/lorides.mjs anamoni <Α|Β>   η λωρίδα δεν έχει τίποτα εφικτό: περιμένει ΟΠΟΙΑΔΗΠΟΤΕ αλλαγή, κάθε 60″, ≤ 9′:
@@ -22,7 +24,7 @@
 // ξαναπάει να σταματήσει μέσα σε 2′ από το προηγούμενο μπλοκ χωρίς να κάνει τίποτα (stop_hook_active), αφήνεται να
 // σταματήσει ως «stamatise» και ο Γιώργος παίρνει μήνυμα· ποτέ ατέρμονος βρόχος που καίει χρήση.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { anamene, apofasi as apofasiPR, ghDiavase, grammi as grammiPR, kanonikiLorida } from './anamoni_apofasis.mjs';
@@ -177,6 +179,95 @@ export function ghLoridas(L, trexe = spawnSync) {
   };
 }
 
+
+// ---------- ΡΟΗ-04: αυτόματη επανεκκίνηση μετά το όριο χρήσης ----------
+/** Μετά την ώρα ανανέωσης περιμένουμε λίγο (το όριο ανανεώνεται λίγο μετά). */
+export const ANOXI_ANANEOSIS_MS = 2 * 60_000;
+/** Χωρίς γνωστή ώρα ανανέωσης: μία δοκιμή ανά 30′ (ένα αποτυχημένο αίτημα δεν μετρά στο όριο). */
+export const DOKIMI_XORIS_ORA_MS = 30 * 60_000;
+/** Η συνέχεια τρέχει στο παρασκήνιο· πάνω από τόσο θεωρείται κολλημένη και το κλείδωμα λήγει. */
+export const ORIO_SYNEXEIAS_MS = 3 * 60 * 60_000;
+
+/** Η επόμενη φορά που το ρολόι δείχνει ώρα:λεπτά (τοπική ώρα του υπολογιστή, όπως το «resets 9pm» του Claude Code). */
+function epomeniOra(ores, lepta, tora) {
+  const d = new Date(tora); d.setHours(ores, lepta, 0, 0);
+  if (d.getTime() <= tora) d.setDate(d.getDate() + 1);
+  return d.toISOString();
+}
+
+/** Ώρα ανανέωσης από το κείμενο του σφάλματος: ISO · «resets 9pm» / «resets at 9:30 PM» · «retry-after: 120» (δευτ.). Αλλιώς null. */
+export function oraAnaneosis(keimeno, tora = Date.now()) {
+  const s = String(keimeno || '');
+  const iso = /\b(\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)/.exec(s);
+  if (iso) { const ms = Date.parse(iso[1]); if (Number.isFinite(ms)) return new Date(ms).toISOString(); }
+  const ra = /retry[-_ ]after\D{0,4}(\d+)/i.exec(s);
+  if (ra) return new Date(tora + Number(ra[1]) * 1000).toISOString();
+  const re = /resets?\s+(?:at\s+)?(\d{1,2})(?::(\d\d))?\s*(am|pm)?/i.exec(s);
+  if (re) {
+    let o = Number(re[1]); const l = Number(re[2] || 0), ap = (re[3] || '').toLowerCase();
+    if (ap === 'pm' && o < 12) o += 12; if (ap === 'am' && o === 12) o = 0;
+    if (o <= 23 && l <= 59) return epomeniOra(o, l, tora);
+  }
+  return null;
+}
+
+/** Το γεγονός StopFailure (stdin του hook): { orio } αν είναι όριο χρήσης (rate_limit), αλλιώς null (σημερινή συμπεριφορά). */
+export function orioApoSfalma(e = {}, tora = Date.now()) {
+  const eidos = String(e.error ?? e.error_type ?? e.matcher ?? '');
+  if (!/rate[_ -]?limit/i.test(eidos)) return null;
+  const keimeno = [e.error_details, e.last_assistant_message, e.message, e.error_message].filter(x => typeof x === 'string').join(' ');
+  return { session_id: e.session_id || null, cwd: e.cwd || null, apo: new Date(tora).toISOString(), ananeosi: oraAnaneosis(keimeno, tora) };
+}
+
+/** Τι κάνει η εργασία του Task Scheduler: 'tora' | 'oxi-akoma' | 'pausi' | 'kleidomeno' | 'kanena'. */
+export function apofasiSynexeias({ orio, pausi = false, kleidomeno = false, tora = Date.now() }) {
+  if (!orio?.session_id || !orio?.cwd) return 'kanena';
+  if (pausi) return 'pausi';
+  if (kleidomeno) return 'kleidomeno';
+  const ananeosi = Date.parse(orio.ananeosi || '');
+  if (Number.isFinite(ananeosi)) return tora >= ananeosi + ANOXI_ANANEOSIS_MS ? 'tora' : 'oxi-akoma';
+  const prin = Math.max(Date.parse(orio.dokimi || '') || 0, Date.parse(orio.apo || '') || 0);
+  return tora - prin >= DOKIMI_XORIS_ORA_MS ? 'tora' : 'oxi-akoma';
+}
+
+/** Η εντολή της συνέχειας (δεν τρέχει εδώ). Η λωρίδα συνεχίζει την ΙΔΙΑ συνομιλία (κοινό ιστορικό με το VS Code). */
+export function entoliSynexeias(L, orio) {
+  return {
+    entoli: process.env.PAGONIS_CLAUDE || 'claude',
+    orismata: ['-p', `Συνέχισε από εκεί που σταμάτησες (ΡΟΗ-03). Πρώτα: node ${SC}\\lorides.mjs pr ${L}.`, '--resume', orio.session_id, '--permission-mode', 'auto'],
+    cwd: orio.cwd,
+  };
+}
+
+/** Κλείδωμα: ένα αρχείο με την ώρα έναρξης· παλιότερο από ORIO_SYNEXEIAS_MS = κολλημένο, παραβλέπεται. */
+export function kleidomaMnimis(fakelos = FAKELOS_LORIDON) {
+  const arxeio = L => join(fakelos, `${latiniko(L)}.synexeia.lock`);
+  return {
+    kleidomeno: (L, tora = Date.now()) => { try { return tora - Date.parse(readFileSync(arxeio(L), 'utf8')) < ORIO_SYNEXEIAS_MS; } catch { return false; } },
+    kleidose: (L, tora = Date.now()) => { mkdirSync(fakelos, { recursive: true }); writeFileSync(arxeio(L), new Date(tora).toISOString(), { flag: 'w' }); },
+    xekleidose: L => rmSync(arxeio(L), { force: true }),
+  };
+}
+
+/** Εντολή «synexeia-oriou»: κάθε 10′ από το Task Scheduler. Φτηνή όταν δεν υπάρχει όριο (διαβάζει ένα αρχείο και τελειώνει). */
+export function synexeiaOriou(L, { m = mnimiLoridon(), kleidoma = kleidomaMnimis(), trexe = spawnSync, tora = Date.now(), log = console.log } = {}) {
+  const orio = m.diavase(L)?.orio;
+  const apofasi = apofasiSynexeias({ orio, pausi: m.pausi(L), kleidomeno: kleidoma.kleidomeno(L, tora), tora });
+  if (apofasi !== 'tora') { if (apofasi !== 'kanena') log(`λωρίδα ${L}: ${apofasi}`); return apofasi; }
+  const s = m.diavase(L);
+  m.grapse(L, { ...s, orio: { ...orio, dokimi: new Date(tora).toISOString() } });
+  kleidoma.kleidose(L, tora);
+  const { entoli, orismata, cwd } = entoliSynexeias(L, orio);
+  log(`λωρίδα ${L}: συνέχεια μετά το όριο (session ${orio.session_id})`);
+  try {
+    const r = trexe(entoli, orismata, { cwd, encoding: 'utf8', timeout: ORIO_SYNEXEIAS_MS, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    log(`λωρίδα ${L}: η συνέχεια τελείωσε (κωδικός ${r.status ?? r.error?.message})`);
+  } finally { kleidoma.xekleidose(L); }
+  // Επιτυχία: τα hooks της συνεχισμένης λωρίδας γράφουν νέο σημείο ζωής ΧΩΡΙΣ orio. Αν ξανάπιασε το όριο, το StopFailure ξαναγράφει orio.
+  // Αν δεν ξεκίνησε καν, το orio μένει με την ώρα της δοκιμής και η επόμενη θα γίνει σε ≥ 30′.
+  return 'trexe';
+}
+
 /** Bot εγκρίσεων: τα μηνύματα προς τον Γιώργο από τα σημεία ζωής. eidomena = Map(L → { grammi, kleidi }) της μνήμης του bot.
  *  Ένα μήνυμα ανά γεγονός (kleidi = κατάσταση + ώρα). Η πρώτη ανάγνωση μιας λωρίδας δεν βγάζει «νέα γραμμή». */
 export function minymataLoridon(oles, eidomena, tora = Date.now()) {
@@ -184,11 +275,15 @@ export function minymataLoridon(oles, eidomena, tora = Date.now()) {
   for (const { L, s } of oles) {
     const prin = eidomena.get(L);
     const telos = s.katastasi === 'stamatise' || s.katastasi === 'anamoni-orio';
-    const siopi = s.katastasi !== 'pausi' && !telos && tora - Date.parse(s.ora) > ORIO_SIOPIS_MS;
-    const kleidi = telos ? `${s.katastasi}:${s.ora}` : siopi ? `siopi:${s.ora}` : '';
+    const stamatiseOrio = s.katastasi === 'orio' && s.orio;
+    const siopi = s.katastasi !== 'pausi' && !telos && !stamatiseOrio && tora - Date.parse(s.ora) > ORIO_SIOPIS_MS;
+    const kleidi = stamatiseOrio ? `orio:${s.orio.apo}` : telos ? `${s.katastasi}:${s.ora}` : siopi ? `siopi:${s.ora}` : '';
+    if (prin?.kleidi?.startsWith('orio:') && !stamatiseOrio && s.katastasi === 'douleyei') out.push(`▶️ Λωρίδα ${L} συνέχισε μετά το όριο χρήσης`);
     if (prin && s.grammi && s.grammi !== prin.grammi) out.push(`▶️ Λωρίδα ${L}: νέα δουλειά\n${s.grammi}`);
     if (kleidi && kleidi !== prin?.kleidi) {
-      out.push(s.katastasi === 'anamoni-orio'
+      out.push(stamatiseOrio
+        ? `⏸️ Λωρίδα ${L} σταμάτησε: όριο χρήσης, συνεχίζει μόνη της ${s.orio.ananeosi ? '~' + new Date(Date.parse(s.orio.ananeosi) + ANOXI_ANANEOSIS_MS).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' }) : 'σε ≤ 30′ (δεν δόθηκε ώρα ανανέωσης)'}`
+        : s.katastasi === 'anamoni-orio'
         ? `💤 Λωρίδα ${L}: τίποτα εφικτό για ${Math.round(ORIO_ANAMONIS_MS / 60_000)}′, σταμάτησε για να μην καίει χρήση.\nΓράψτε «συνέχισε» στο VS Code της λωρίδας όταν υπάρχει δουλειά.`
         : s.katastasi === 'stamatise'
         ? `⛔ Λωρίδα ${L}: σταμάτησε (${s.logos || 'χωρίς αιτία'}).\nΑνοίξτε το VS Code της λωρίδας και γράψτε «συνέχισε».`
@@ -224,7 +319,7 @@ const diavaseStdin = () => { try { return JSON.parse(readFileSync(0, 'utf8') || 
 
 async function cli([entoli, l], m = mnimiLoridon()) {
   const L = kanonikiLorida(l);
-  if (!L) { console.error('Χρήση: node scripts/lorides.mjs stop|zoi|sfalma|pausi|xekina|anamoni|pr <Α|Β>'); return 1; }
+  if (!L) { console.error('Χρήση: node scripts/lorides.mjs stop|zoi|sfalma|pausi|xekina|anamoni|pr|synexeia-oriou <Α|Β>'); return 1; }
   const prin = m.diavase(L);
   const ora = new Date().toISOString();
   const grammi = prin?.grammi || '';
@@ -243,9 +338,12 @@ async function cli([entoli, l], m = mnimiLoridon()) {
   }
   if (entoli === 'sfalma') {
     const e = diavaseStdin();
+    const orio = orioApoSfalma(e);
+    if (orio) { m.grapse(L, { lorida: L, ora, katastasi: 'orio', logos: 'όριο χρήσης', grammi, orio }); return 0; }   // ΡΟΗ-04: συνεχίζει μόνη της
     m.grapse(L, { lorida: L, ora, katastasi: 'stamatise', logos: `σφάλμα: ${String(e.error || e.error_type || 'API / όριο χρήσης').slice(0, 200)}`, grammi });
     return 0;
   }
+  if (entoli === 'synexeia-oriou') { synexeiaOriou(L, { m }); return 0; }
   if (entoli === 'pausi') { m.valePausi(L, true); m.grapse(L, { lorida: L, ora, katastasi: 'pausi', logos: 'παύση', grammi }); return 0; }
   if (entoli === 'xekina') {
     // «σταμάτα» / «στοπ» / «παύση» ⇒ παύση ΑΠΟ ΤΟ HOOK (όχι από την υπακοή του μοντέλου)· κάθε άλλο μήνυμα τη σβήνει
