@@ -14,6 +14,7 @@
 // Claude για το ίδιο sha κόβουν το merge ακόμη και με την ετικέτα· κάθε κλήση gh έχει όριο χρόνου.
 // ΕΡΩΤ-01: κάθε 5′ μηνύματα στον Γιώργο για τις ερωτήσεις λωρίδων που τον χρειάζονται· η «Απάντηση» (reply) του σε τέτοιο
 // μήνυμα γράφεται στο εισιτήριο της ερώτησης (erotiseis_loridon.mjs).
+// ΡΟΗ-03: κάθε 5′ και τα σημεία ζωής των λωρίδων (lorides.mjs): Telegram για νέα δουλειά, «σταμάτησε», 30′ σιωπή.
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,6 +22,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ghDiavase } from './anamoni_apofasis.mjs';
 import { KATHE_ELEGXO_MS, apantisiGiorgou, elegxeErotiseis, ghErotiseis } from './erotiseis_loridon.mjs';
+import { elegxeLorides, mnimiLoridon } from './lorides.mjs';
 import { krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi, tiLeipei } from './egkriseis_anamoni.mjs';
 import {
   APOTHETIRIA, ENTOLES, ERGASIA_TELEGRAM, ETIKETES, KLADOS_KANONA, REPO, diadromesArxeion, diavaseKoumpi, keimenoElegxon, onomaPR, ora,
@@ -602,6 +604,7 @@ async function trexe() {
   };
   let teleytaioSygx = 0;
   let teleytaioErotiseon = 0;
+  const eidomenaLoridon = new Map();   // ΡΟΗ-03: τι έχει ήδη ειπωθεί στον Γιώργο για κάθε λωρίδα
   let epanekkinisi = false;
   try {
     do {
@@ -613,6 +616,7 @@ async function trexe() {
         if (Date.now() - teleytaioErotiseon >= KATHE_ELEGXO_MS) {   // ΕΡΩΤ-01: δεν σταματά ποτέ τον βρόχο
           teleytaioErotiseon = Date.now();
           await elegxeErotiseis({ gh: d.erotiseis, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ ερωτήσεις λωρίδων: ${e.message}`));
+          await elegxeLorides({ mnimi: mnimiLoridon(), eidomena: eidomenaLoridon, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ λωρίδες: ${e.message}`));
         }
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();

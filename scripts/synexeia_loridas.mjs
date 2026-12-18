@@ -4,6 +4,7 @@
 //   node scripts/synexeia_loridas.mjs <Α|Β>      (δεκτά και τα λατινικά A / B)
 // Τυπώνει ≤ 60 γραμμές: το αρχείο συνέχειας της λωρίδας (_CLAUDE\ΑΠΟ_VSCODE\ΣΥΝΕΧΕΙΑ_ΛΩΡΙΔΑ_<Χ>.md) και την πρώτη γραμμή
 // της ενότητάς της στο _CLAUDE\ΣΕΙΡΑ_ΛΩΡΙΔΩΝ.md που δεν είναι «ΕΓΙΝΕ», με την αρχή της προδιαγραφής που δείχνει.
+// Και (ΡΟΗ-03) τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός, ≤ 10 γραμμές ακόμη.
 // Αρχείο που λείπει ⇒ το λέει καθαρά («δεν βρέθηκε … — ρώτα»). Ποτέ δεν γράφει.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -73,7 +74,7 @@ export function synexeia({ fakelosClaude, lorida, diavase }) {
   if (grammesLoridas(seira, L) == null) return [...out, `δεν βρέθηκε ενότητα «ΛΩΡΙΔΑ ${L}» — ρώτα.`].slice(0, MEGISTO);
   const e = epomeni(seira, L);
   if (!e) return [...out, 'καμία γραμμή που να μην είναι «ΕΓΙΝΕ» — ρώτα τον Claude για νέα σειρά.'].slice(0, MEGISTO);
-  out.push(e.grammi, `Κατάσταση: ${e.katastasi}${/^(ΕΓΚΡΙΘΗΚΕ|ΣΕ ΕΞΕΛΙΞΗ)/.test(e.katastasi) ? '' : ' ⇒ ΔΕΝ ξεκινάς: σταμάτα και ρώτα.'}`);
+  out.push(e.grammi, `Κατάσταση: ${e.katastasi}${/^(ΕΓΚΡΙΘΗΚΕ|ΣΕ ΕΞΕΛΙΞΗ)/.test(e.katastasi) ? '' : ' ⇒ ΔΕΝ την ξεκινάς: ρώτα με ΕΡΩΤ-01 (αν δεν το έκανες) και πιάσε άλλη εφικτή δουλειά (ΡΟΗ-03).'}`);
   const fProd = arxeioProdiagrafon(seira);
   if (!fProd) return [...out, 'δεν βρέθηκε η γραμμή «Προδιαγραφές:» στη σειρά — ρώτα.'].slice(0, MEGISTO);
   const prod = diavase(fProd);
@@ -99,4 +100,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   try { fakelos = fakelosClaude(riza); } catch (e) { console.log(`ΡΟΗ-02: δεν διαβάστηκε το config.json (${e.message}) — ρώτα.`); process.exit(0); }
   const diavase = f => (existsSync(f) ? readFileSync(f, 'utf8') : null);
   console.log(synexeia({ fakelosClaude: fakelos, lorida: process.argv[2], diavase }).join('\n'));
+  // ΡΟΗ-03: και τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός (μία ερώτηση το καθένα· σφάλμα = μία γραμμή)
+  const L = kanonikiLorida(process.argv[2]);
+  if (L) {
+    const { ghLoridas } = await import('./lorides.mjs');
+    let grammes;
+    try {
+      const pr = ghLoridas(L).anoixtaPR();
+      grammes = pr.length ? pr.slice(0, 8).map(p => `#${p.n} (${p.klados}) ${p.grammi}`) : ['κανένα'];
+    } catch (e) { grammes = [`δεν διαβάστηκαν (${e.message.slice(0, 120)})`]; }
+    console.log(['', '## Ανοιχτά PR της λωρίδας (ΡΟΗ-03)', ...grammes].join('\n'));
+  }
 }
