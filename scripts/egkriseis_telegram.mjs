@@ -12,12 +12,15 @@
 // και σε κάθε γύρο το bot ξανακοιτά: έτοιμα ⇒ merge μόνο του· κάθε άλλη κατάληξη ⇒ σαφές μήνυμα + εντολή-σχόλιο στο PR.
 // Έγκριση παλαιότερη των 24 ωρών δεν κάνει ποτέ merge· κάθε «Απορρίπτω» (οποιασδήποτε έκδοσης) σβήνει την αναμονή· «αλλαγές» του
 // Claude για το ίδιο sha κόβουν το merge ακόμη και με την ετικέτα· κάθε κλήση gh έχει όριο χρόνου.
+// ΕΡΩΤ-01: κάθε 5′ μηνύματα στον Γιώργο για τις ερωτήσεις λωρίδων που τον χρειάζονται· η «Απάντηση» (reply) του σε τέτοιο
+// μήνυμα γράφεται στο εισιτήριο της ερώτησης (erotiseis_loridon.mjs).
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ghDiavase } from './anamoni_apofasis.mjs';
+import { KATHE_ELEGXO_MS, apantisiGiorgou, elegxeErotiseis, ghErotiseis } from './erotiseis_loridon.mjs';
 import { krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi, tiLeipei } from './egkriseis_anamoni.mjs';
 import {
   APOTHETIRIA, ENTOLES, ERGASIA_TELEGRAM, ETIKETES, KLADOS_KANONA, REPO, diadromesArxeion, diavaseKoumpi, keimenoElegxon, onomaPR, ora,
@@ -236,6 +239,11 @@ function grapseAkyrosi(d, gh, k, e, eos, giati) {
  *  Το repository το λέει ο κωδικός του κουμπιού (APOTHETIRIA)· άγνωστος κωδικός = «Άγνωστο κουμπί», χωρίς κλήση. Επιστρέφει τι έγινε (για log και δοκιμές). */
 export async function xeirisou(u, d) {
   if (u.message) {
+    // ΕΡΩΤ-01: απάντηση του Γιώργου (reply) σε μήνυμα ερώτησης λωρίδας
+    if (d.erotiseis) {
+      const r = await apantisiGiorgou(u.message, { chatId: d.chatId, gh: d.erotiseis, tg: d.tg, log: d.log });
+      if (r) return `erotisi-${r}`;
+    }
     if (String(u.message.chat?.id) === d.chatId && /^\/start\b/.test(u.message.text || '')) {
       await d.tg('sendMessage', { chat_id: d.chatId, text: 'Το bot εγκρίσεων είναι ενεργό. Τα PR θα έρχονται εδώ.' });
     }
@@ -581,6 +589,7 @@ async function trexe() {
   const d = {
     chatId: String(rythmiseis.chat_id), tg: telegram(diavaseKleidi()), gh: pelatesGh(), apofasismena: new Set(),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
+    erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
@@ -592,6 +601,7 @@ async function trexe() {
     steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }),
   };
   let teleytaioSygx = 0;
+  let teleytaioErotiseon = 0;
   let epanekkinisi = false;
   try {
     do {
@@ -600,6 +610,10 @@ async function trexe() {
         // ΠΥΛΗ-04: όσο υπάρχει έγκριση σε αναμονή, ο γύρος κρατά 20'' αντί 50'', ώστε το merge να μην αργεί
         ({ offset, apotelesmata } = await gyros(d, offset, mia ? 0 : plithosAnamonon(d) ? 20 : 50));
         apotelesmata.push(...await elegxeAnamones(d));
+        if (Date.now() - teleytaioErotiseon >= KATHE_ELEGXO_MS) {   // ΕΡΩΤ-01: δεν σταματά ποτέ τον βρόχο
+          teleytaioErotiseon = Date.now();
+          await elegxeErotiseis({ gh: d.erotiseis, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ ερωτήσεις λωρίδων: ${e.message}`));
+        }
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();
           const s = await sygxronise(fakelos).catch(e => { d.log(`✗ συγχρονισμός φακέλου: ${e.message}`); return null; });
