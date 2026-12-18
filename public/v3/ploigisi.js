@@ -11,6 +11,25 @@ const TAU_MS = 140;              // σταθερά απόσβεσης της α�
 const METAVASI_MS = 450;
 const KATAKORYFA = 1e-4;         // rad: τόσο γέρνει το «Πάνω», για να ορίζεται ότι ο βορράς είναι πάνω (< 1 cm σε όλο το κτίριο)
 
+/**
+ * Ζουμ με δύο δάχτυλα προς το σημείο ανάμεσά τους. Το OrbitControls (r170, ίδιο και στο τρέχον dev) δίνει στο
+ * _updateZoomParameters το κέντρο του τσιμπήματος σε συντεταγμένες ΣΕΛΙΔΑΣ (pageX / pageY), ενώ αυτό αφαιρεί το
+ * getBoundingClientRect, που είναι σε συντεταγμένες ΠΑΡΑΘΥΡΟΥ (clientX / clientY). Όταν η σελίδα έχει κυλήσει (κινητό),
+ * το κέντρο πέφτει κάτω από την οθόνη κατά όσο έχει κυλήσει και όλο το μοντέλο φεύγει προς τα πάνω. Εδώ ξαναδίνουμε το
+ * κέντρο σε συντεταγμένες παραθύρου (κύλιση = pageX − clientX του ίδιου γεγονότος), όπως το ζουμ με τη ροδέλα.
+ */
+export function zoomTsimpimatos(controls) {
+  const arxiko = controls._handleTouchMoveDolly;
+  if (typeof arxiko !== 'function') return;
+  controls._handleTouchMoveDolly = function (event) {
+    arxiko.call(this, event);
+    const allo = this._getSecondPointerPosition(event);
+    if (!this.zoomToCursor || !allo) return;
+    const kx = event.pageX - event.clientX, ky = event.pageY - event.clientY;
+    this._updateZoomParameters((event.pageX + allo.x) / 2 - kx, (event.pageY + allo.y) / 2 - ky);
+  };
+}
+
 export function ploigisi(ctx) {
   const { canvas, signal, kameres } = ctx;
   let camera = ctx.camera;         // η ενεργή από τις δύο (kamera.js)
@@ -22,6 +41,7 @@ export function ploigisi(ctx) {
   controls.screenSpacePanning = true;
   controls.maxZoom = 50;           // ορθογραφική: ως 4 cm ύψος εικόνας
   controls.listenToKeyEvents(canvas);
+  zoomTsimpimatos(controls);
   controls.addEventListener('change', () => ctx.zitaSxediasi());
   ctx.controls = controls;
 
