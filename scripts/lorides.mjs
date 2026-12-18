@@ -86,6 +86,18 @@ export function odigies(L, e) {
   ].join('\n');
 }
 
+/** Εντολές ελέγχου / αναμονής (όχι δουλειά): δεν μηδενίζουν τη μέτρηση της άπρακτης αναμονής (ORIO_ANAMONIS_MS). */
+const ENTOLI_ELEGXOU = /(lorides\.mjs["']?\s+(pr|anamoni)|anamoni_apofasis\.mjs|erotiseis_loridon\.mjs["']?\s+anamoni|synexeia_loridas\.mjs)\b/;
+const ANAGNOSI = new Set(['Read', 'Grep', 'Glob', 'LS', 'TodoWrite', 'TaskList', 'TaskGet']);
+/** Το εργαλείο του PostToolUse είναι έλεγχος ή ανάγνωση (true) ή πραγματική δουλειά (false: Edit / Write / άλλη εντολή); */
+export function ergaleioAnamonis(eisodos = {}) {
+  if (ANAGNOSI.has(String(eisodos.tool_name || ''))) return true;
+  const entoli = String(eisodos.tool_input?.command || '');
+  if (!entoli) return false;
+  // κάθε κομμάτι μιας σύνθετης εντολής πρέπει να είναι έλεγχος (π.χ. «… pr B && git commit» = δουλειά)
+  return entoli.split(/&&|\|\||;|\n/).map(x => x.trim()).filter(Boolean).every(x => ENTOLI_ELEGXOU.test(x));
+}
+
 /** Η απόφαση του hook Stop. Επιστρέφει { exodos (JSON για το Claude Code ή null = σταματά), simeio (σημείο ζωής) }. */
 export function apofasiStop({ L, seira, eisodos = {}, proigoumeno = null, pausi = false, tora = Date.now() }) {
   const e = seira != null && grammesLoridas(seira, L) != null ? epomeni(seira, L) : null;
@@ -223,10 +235,10 @@ async function cli([entoli, l], m = mnimiLoridon()) {
     return 0;
   }
   if (entoli === 'zoi') {
-    // η ίδια η αναμονή είναι εργαλείο: κρατά τη βάση της· κάθε άλλη δουλειά τη σβήνει (νέα βάση στην επόμενη αναμονή)
-    const e = diavaseStdin();
-    const anamoni = /lorides\.mjs["']?\s+anamoni/.test(String(e.tool_input?.command || ''));
-    m.grapse(L, { lorida: L, ora, katastasi: anamoni ? 'anamoni' : 'douleyei', logos: '', grammi, ...(anamoni ? { vasi: prin?.vasi, anamoniApo: prin?.anamoniApo } : {}) });
+    // έλεγχοι και αναγνώσεις δεν είναι δουλειά: κρατούν τη βάση και τη μέτρηση της αναμονής· μόνο πραγματική δουλειά τις σβήνει
+    const elegxos = ergaleioAnamonis(diavaseStdin());
+    m.grapse(L, { lorida: L, ora, katastasi: elegxos && prin?.anamoniApo ? 'anamoni' : 'douleyei', logos: '', grammi,
+      ...(elegxos ? { vasi: prin?.vasi, anamoniApo: prin?.anamoniApo } : {}) });
     return 0;
   }
   if (entoli === 'sfalma') {

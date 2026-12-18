@@ -8,7 +8,7 @@ import { describe, test } from 'node:test';
 import { miaFora } from '../anamoni_apofasis.mjs';
 import {
   ETIKETA_EGKRISIS, ETIKETA_LORIDAS, LEXI_DIAKOPIS, ORIO_ANAMONIS_MS, ORIO_SIOPIS_MS, ORIO_VROXOU_MS, allagi, apofasiStop, egkekrimenes, eikona,
-  elegxeLorides, ghLoridas, minymataLoridon, mnimiLoridon, odigies,
+  elegxeLorides, ergaleioAnamonis, ghLoridas, minymataLoridon, mnimiLoridon, odigies,
 } from '../lorides.mjs';
 
 const SEIRA = [
@@ -218,6 +218,30 @@ describe('δεσμευτικά του ελέγχου Claude (#55)', () => {
     m.grapse('Α', { lorida: 'Α', ora: new Date().toISOString(), katastasi: 'anamoni', grammi: 'γ', anamoniApo: apo });
     trexe('zoi', { tool_input: { command: 'git status' } });
     assert.equal(m.diavase('Α').anamoniApo, undefined);
+  });
+  test('έλεγχοι και αναγνώσεις κρατούν τη μέτρηση· δουλειά τη σβήνει', () => {
+    const b = command => ({ tool_name: 'Bash', tool_input: { command } });
+    for (const e of [b('node "C:/pagonis-elegxoi/scripts/lorides.mjs" pr B'), b('node C:\\pagonis-elegxoi\\scripts\\lorides.mjs anamoni A'),
+      b('node C:/pagonis-elegxoi/scripts/anamoni_apofasis.mjs pagonis-bim 59 Α --mia'), b('node scripts/erotiseis_loridon.mjs anamoni 7'),
+      b('node scripts/synexeia_loridas.mjs A'), { tool_name: 'Read' }, { tool_name: 'Grep' }]) assert.ok(ergaleioAnamonis(e), JSON.stringify(e));
+    for (const e of [b('git status'), b('node lorides.mjs pr B && git commit -m x'), b('node scripts/erotiseis_loridon.mjs neo A q.md'),
+      { tool_name: 'Edit' }, { tool_name: 'Write' }, {}]) assert.ok(!ergaleioAnamonis(e), JSON.stringify(e));
+  });
+  test('ο πραγματικός κύκλος pr → anamoni → stop με μέτρηση > 60′ ⇒ anamoni-orio', () => {
+    const f = mkdtempSync(join(tmpdir(), 'lorides-'));
+    const script = join(import.meta.dirname, '..', 'lorides.mjs');
+    const trexe = (entoli, eisodos) => spawnSync(process.execPath, [script, entoli, 'B'], {
+      input: JSON.stringify(eisodos), encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: f },
+    });
+    const m = mnimiLoridon(join(f, 'Pagonis', 'lorides'));
+    const apo = new Date(Date.now() - 5 * 60 * 60_000).toISOString();
+    m.grapse('Β', { lorida: 'Β', ora: new Date().toISOString(), katastasi: 'anamoni', grammi: 'γ', anamoniApo: apo });
+    trexe('zoi', { tool_name: 'Bash', tool_input: { command: 'node C:\\pagonis-elegxoi\\scripts\\lorides.mjs pr B' } });
+    assert.equal(m.diavase('Β').anamoniApo, apo);
+    trexe('zoi', { tool_name: 'Bash', tool_input: { command: 'node C:\\pagonis-elegxoi\\scripts\\lorides.mjs anamoni B' } });
+    assert.equal(m.diavase('Β').anamoniApo, apo);
+    assert.equal(trexe('stop', {}).stdout, '');
+    assert.equal(m.diavase('Β').katastasi, 'anamoni-orio');
   });
   test('bot: ένα Telegram «τίποτα εφικτό για 60′»', () => {
     const e = new Map();
