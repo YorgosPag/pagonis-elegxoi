@@ -1,15 +1,17 @@
-// Προβολή του μοντέλου (3D-ΠΡΟΒ 2), όπως τα «visual styles» των Revit / Navisworks. Τέσσερις τρόποι:
+// Προβολή του μοντέλου (3D-ΠΡΟΒ 2), όπως τα «visual styles» των Revit / Navisworks. Πέντε τρόποι:
 //   skiasi   σκίαση με ακμές (προεπιλογή)
 //   grammes  κρυμμένες γραμμές: επιφάνειες στο χρώμα του χαρτιού, ακμές με μελάνι· ό,τι είναι πίσω δεν φαίνεται
 //   xray     ημιδιάφανα· σε απομόνωση («Μόνο αυτό») το στοιχείο συμπαγές και τα υπόλοιπα γκρίζα ημιδιάφανα
 //   syrma    συρματόπλεγμα: μόνο ακμές, και οι πίσω
+//   realistiki  (3D-ΠΡΟΒ 3) χρώμα υλικού, φως περιβάλλοντος, σκιές, χωρίς ακμές· φτιάχνεται μόνο όταν διαλεχτεί (realistiki.js)
 // Ακμές: οι πραγματικές του στοιχείου (akmes.js), ΕΝΑ LineSegments ανά όροφο, με την ίδια κατάσταση στοιχείων (ylika.js).
 import * as THREE from 'three';
 import { akmesStoixeion } from './akmes.js';
 import { misoYpsos } from './kamera.js';
 import { meKatastasi, simeiaKosmou } from './ylika.js';
+import { realistiki } from './realistiki.js';
 
-export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma'];
+export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
 
 export function emfanisi(ctx) {
@@ -56,10 +58,22 @@ export function emfanisi(ctx) {
   }
 
   function efarmogi() {
-    const xray = tropos === 'xray', syrma = tropos === 'syrma', apomonosi = ctx.oratotita.apomonosi, diafanes = xray && !apomonosi;
+    const xray = tropos === 'xray', syrma = tropos === 'syrma', real = tropos === 'realistiki', apomonosi = ctx.oratotita.apomonosi, diafanes = xray && !apomonosi;
     // Σε αργό υπολογιστή (apodosi.js) οι ακμές σβήνουν όσο κινείται η εικόνα. Οι «κρυμμένες γραμμές» δείχνουν τότε σκιασμένο
     // χαρτί, αλλιώς θα έμενε κενή οθόνη· στο συρματόπλεγμα οι ακμές μένουν, γιατί δεν υπάρχει τίποτα άλλο.
-    const meAkmes = syrma || !(ctx.elafry || ctx.xorisAkmes), leitourgia = tropos !== 'grammes' ? 0 : meAkmes ? 1 : 2;
+    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes)), leitourgia = tropos !== 'grammes' ? 0 : meAkmes ? 1 : 2;
+    // ρεαλιστική: δικό της υλικό ανά πλέγμα (realistiki.js)· στις άλλες, το υλικό της σκιασμένης. Η πλευρά (τομή) ακολουθεί.
+    if (real && !ctx.realistiki) ctx.realistiki = realistiki(ctx);
+    for (const r of ctx.FL.values()) {
+      if (!r.kat) continue;
+      for (const o of r.meshes) {
+        const m = real ? ctx.realistiki.yliko(o) : o.userData.vasiko;
+        if (o.material === m) continue;
+        if (m.side !== o.material.side) { m.side = o.material.side; m.needsUpdate = true; }
+        o.material = m;
+      }
+    }
+    if (ctx.realistiki && (real || ctx.realistiki.energi)) ctx.realistiki.energo(real);
     const x = leitourgia === 2 ? xarti.clone().lerp(melani, 0.2) : xarti;
     uniforms.uXarti.value.set(x.r, x.g, x.b, leitourgia);
     uniforms.uEpilA.value = diafanes ? XRAY.epilogi : 0;
@@ -93,6 +107,7 @@ export function emfanisi(ctx) {
   function prinTiSxediasi() {
     const c = ctx.camera;
     uPx.value = 2 * misoYpsos(c, c.getWorldDirection(new THREE.Vector3()).add(c.position)) / Math.max(1, ctx.canvas.clientHeight);
+    ctx.realistiki?.prinTiSxediasi();
   }
 
   return {
