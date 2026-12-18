@@ -4,7 +4,7 @@
 //   node scripts/lorides.mjs zoi <Α|Β>       hook PostToolUse: σημείο ζωής («δουλεύει»)
 //   node scripts/lorides.mjs sfalma <Α|Β>    hook StopFailure: σφάλμα API / όριο χρήσης ⇒ «σταμάτησε» (το bot στέλνει Telegram)
 //   node scripts/lorides.mjs pausi <Α|Β>     hook Interrupt (Esc του Γιώργου) ή η λωρίδα όταν ο Γιώργος γράψει «σταμάτα»
-//   node scripts/lorides.mjs xekina <Α|Β>    hook UserPromptSubmit: κάθε μήνυμα του Γιώργου σβήνει την παύση
+//   node scripts/lorides.mjs xekina <Α|Β>    hook UserPromptSubmit: μήνυμα «σταμάτα» ⇒ παύση· κάθε άλλο τη σβήνει
 //   node scripts/lorides.mjs anamoni <Α|Β>   η λωρίδα δεν έχει τίποτα εφικτό: περιμένει ΟΠΟΙΑΔΗΠΟΤΕ αλλαγή, κάθε 60″, ≤ 9′:
 //       «PR <repo>#n <γραμμή του anamoni_apofasis>»  απόφαση σε ανοιχτό PR της (ΑΛΛΑΓΕΣ / ΕΝΤΟΛΗ / MERGED / ΚΛΕΙΣΤΟ)
 //       «ΑΠΑΝΤΗΣΗ #n»                                 ήρθε απάντηση σε ερώτησή της (ΕΡΩΤ-01)
@@ -14,7 +14,9 @@
 //     δουλειά που η λωρίδα έχει ήδη πιάσει (η σειρά ενημερώνεται μόνο από τον Claude).
 //   node scripts/lorides.mjs pr <Α|Β>        τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός (μία ερώτηση το καθένα)
 // Σημείο ζωής: %LOCALAPPDATA%\Pagonis\lorides\<A|B>.json = { lorida, ora, katastasi, logos, grammi }
-//   katastasi: douleyei | anamoni | pausi | stamatise. Το bot (κάθε 5′) στέλνει Telegram: νέα γραμμή · «σταμάτησε» ·
+//   katastasi: douleyei | anamoni | pausi | stamatise | anamoni-orio (συνεχής άπρακτη αναμονή > 60′ ⇒ σταματά).
+//   «σταμάτα» / «στοπ» / «παύση» στην αρχή μηνύματος του Γιώργου ⇒ παύση από το hook UserPromptSubmit.
+//   Το bot (κάθε 5′) στέλνει Telegram: νέα γραμμή · «σταμάτησε» · «τίποτα εφικτό για 60′» ·
 //   κανένα σημείο ζωής για 30′ (κλειστό VS Code, όριο χρήσης, κρέμασμα). Τίποτα για «pausi».
 // Ασφάλεια από βρόχο: το Claude Code παρακάμπτει το Stop μετά από 8 συνεχόμενα μπλοκ χωρίς εργαλείο· εδώ, αν η λωρίδα
 // ξαναπάει να σταματήσει μέσα σε 2′ από το προηγούμενο μπλοκ χωρίς να κάνει τίποτα (stop_hook_active), αφήνεται να
@@ -30,6 +32,11 @@ import { ARXEIO_SEIRAS, epomeni, fakelosClaude, grammesLoridas } from './synexei
 export const FAKELOS_LORIDON = join(process.env.LOCALAPPDATA || '.', 'Pagonis', 'lorides');
 export const ORIO_SIOPIS_MS = 30 * 60_000;
 export const ORIO_VROXOU_MS = 2 * 60_000;
+/** Συνεχής άπρακτη αναμονή (κανένα γεγονός, καμία άλλη δουλειά) πάνω από τόσο ⇒ η λωρίδα σταματά και ο Γιώργος παίρνει ΕΝΑ
+ *  Telegram, ώστε να μην καίγεται χρήση όλη τη νύχτα (όπως το ΑΝΑΜΟΝΗ ΟΡΙΟ-60′ του anamoni_apofasis.mjs). */
+export const ORIO_ANAMONIS_MS = 60 * 60_000;
+/** Μήνυμα του Γιώργου που ξεκινά με λέξη διακοπής ⇒ παύση (δεν στηρίζεται στο αν η λωρίδα θα τρέξει μόνη της την εντολή). */
+export const LEXI_DIAKOPIS = /^[\s«"']*(σταμ[άα]τα|σταματ[ήη]στε|στοπ|stop|π[αά][υύ]ση|pause)(?![\p{L}])/iu;
 /** Λατινικό όνομα αρχείου (κανόνας: ονόματα στον C: μόνο ASCII). */
 export const latiniko = L => ({ 'Α': 'A', 'Β': 'B' })[L];
 const ELLINIKO = { A: 'Α', B: 'Β' };
@@ -85,6 +92,13 @@ export function apofasiStop({ L, seira, eisodos = {}, proigoumeno = null, pausi 
   const grammi = e?.grammi || proigoumeno?.grammi || '';
   const ora = new Date(tora).toISOString();
   if (pausi) return { exodos: null, simeio: { lorida: L, ora, katastasi: 'pausi', logos: 'παύση από τον Γιώργο', grammi } };
+  const anamoniApo = Date.parse(proigoumeno?.anamoniApo || '');
+  if (Number.isFinite(anamoniApo) && tora - anamoniApo > ORIO_ANAMONIS_MS) {
+    return {
+      exodos: null,
+      simeio: { lorida: L, ora, katastasi: 'anamoni-orio', logos: `τίποτα εφικτό για ${Math.round(ORIO_ANAMONIS_MS / 60_000)}′`, grammi },
+    };
+  }
   const proigMplok = proigoumeno?.mplok ? Date.parse(proigoumeno.ora) : NaN;
   if (eisodos.stop_hook_active && Number.isFinite(proigMplok) && tora - proigMplok < ORIO_VROXOU_MS) {
     return {
@@ -95,7 +109,7 @@ export function apofasiStop({ L, seira, eisodos = {}, proigoumeno = null, pausi 
   const logos = seira == null ? `δεν διαβάστηκε το ${ARXEIO_SEIRAS}` : '';
   return {
     exodos: { decision: 'block', reason: odigies(L, e) },
-    simeio: { lorida: L, ora, katastasi: 'douleyei', logos, grammi, mplok: true },
+    simeio: { lorida: L, ora, katastasi: 'douleyei', logos, grammi, mplok: true, ...(proigoumeno?.anamoniApo ? { anamoniApo: proigoumeno.anamoniApo } : {}) },
   };
 }
 
@@ -157,11 +171,14 @@ export function minymataLoridon(oles, eidomena, tora = Date.now()) {
   const out = [];
   for (const { L, s } of oles) {
     const prin = eidomena.get(L);
-    const siopi = s.katastasi !== 'pausi' && s.katastasi !== 'stamatise' && tora - Date.parse(s.ora) > ORIO_SIOPIS_MS;
-    const kleidi = s.katastasi === 'stamatise' ? `stamatise:${s.ora}` : siopi ? `siopi:${s.ora}` : '';
+    const telos = s.katastasi === 'stamatise' || s.katastasi === 'anamoni-orio';
+    const siopi = s.katastasi !== 'pausi' && !telos && tora - Date.parse(s.ora) > ORIO_SIOPIS_MS;
+    const kleidi = telos ? `${s.katastasi}:${s.ora}` : siopi ? `siopi:${s.ora}` : '';
     if (prin && s.grammi && s.grammi !== prin.grammi) out.push(`▶️ Λωρίδα ${L}: νέα δουλειά\n${s.grammi}`);
     if (kleidi && kleidi !== prin?.kleidi) {
-      out.push(s.katastasi === 'stamatise'
+      out.push(s.katastasi === 'anamoni-orio'
+        ? `💤 Λωρίδα ${L}: τίποτα εφικτό για ${Math.round(ORIO_ANAMONIS_MS / 60_000)}′, σταμάτησε για να μην καίει χρήση.\nΓράψτε «συνέχισε» στο VS Code της λωρίδας όταν υπάρχει δουλειά.`
+        : s.katastasi === 'stamatise'
         ? `⛔ Λωρίδα ${L}: σταμάτησε (${s.logos || 'χωρίς αιτία'}).\nΑνοίξτε το VS Code της λωρίδας και γράψτε «συνέχισε».`
         : `⚠️ Λωρίδα ${L}: κανένα σημείο ζωής εδώ και ${Math.round((tora - Date.parse(s.ora)) / 60_000)}′ (κλειστό VS Code, όριο χρήσης ή κόλλημα;).`);
     }
@@ -201,7 +218,7 @@ async function cli([entoli, l], m = mnimiLoridon()) {
   const grammi = prin?.grammi || '';
   if (entoli === 'stop') {
     const { exodos, simeio } = apofasiStop({ L, seira: diavaseSeira(), eisodos: diavaseStdin(), proigoumeno: prin, pausi: m.pausi(L) });
-    m.grapse(L, { ...simeio, vasi: prin?.vasi });   // η βάση της αναμονής μένει ως το επόμενο γεγονός
+    m.grapse(L, { ...simeio, vasi: simeio.katastasi === 'douleyei' ? prin?.vasi : undefined });   // η βάση της αναμονής μένει ως το επόμενο γεγονός
     if (exodos) process.stdout.write(JSON.stringify(exodos));
     return 0;
   }
@@ -209,7 +226,7 @@ async function cli([entoli, l], m = mnimiLoridon()) {
     // η ίδια η αναμονή είναι εργαλείο: κρατά τη βάση της· κάθε άλλη δουλειά τη σβήνει (νέα βάση στην επόμενη αναμονή)
     const e = diavaseStdin();
     const anamoni = /lorides\.mjs["']?\s+anamoni/.test(String(e.tool_input?.command || ''));
-    m.grapse(L, { lorida: L, ora, katastasi: anamoni ? 'anamoni' : 'douleyei', logos: '', grammi, ...(anamoni ? { vasi: prin?.vasi } : {}) });
+    m.grapse(L, { lorida: L, ora, katastasi: anamoni ? 'anamoni' : 'douleyei', logos: '', grammi, ...(anamoni ? { vasi: prin?.vasi, anamoniApo: prin?.anamoniApo } : {}) });
     return 0;
   }
   if (entoli === 'sfalma') {
@@ -218,7 +235,13 @@ async function cli([entoli, l], m = mnimiLoridon()) {
     return 0;
   }
   if (entoli === 'pausi') { m.valePausi(L, true); m.grapse(L, { lorida: L, ora, katastasi: 'pausi', logos: 'παύση', grammi }); return 0; }
-  if (entoli === 'xekina') { m.valePausi(L, false); m.grapse(L, { lorida: L, ora, katastasi: 'douleyei', logos: '', grammi }); return 0; }
+  if (entoli === 'xekina') {
+    // «σταμάτα» / «στοπ» / «παύση» ⇒ παύση ΑΠΟ ΤΟ HOOK (όχι από την υπακοή του μοντέλου)· κάθε άλλο μήνυμα τη σβήνει
+    const stamata = LEXI_DIAKOPIS.test(String(diavaseStdin().prompt || ''));
+    m.valePausi(L, stamata);
+    m.grapse(L, { lorida: L, ora, katastasi: stamata ? 'pausi' : 'douleyei', logos: stamata ? 'παύση από τον Γιώργο' : '', grammi });
+    return 0;
+  }
   const gh = ghLoridas(L);
   if (entoli === 'pr') {
     const pr = gh.anoixtaPR();
@@ -231,13 +254,16 @@ async function cli([entoli, l], m = mnimiLoridon()) {
   if (entoli === 'anamoni') {
     let gegonos = null;
     let vasi = prin?.vasi || null;
+    const anamoniApo = new Date().toISOString();
     await anamene({
       diavase: () => {
         const tora = eikona({ seira: diavaseSeira(), L, pr: gh.anoixtaPR(), erotiseis: gh.erotiseis(), doulies: gh.doulies() });
         if (!vasi) vasi = tora;
         gegonos = allagi(vasi, tora, gh.repo);
         // σημείο ζωής σε κάθε γύρο· η βάση μένει ως το γεγονός, μετά σβήνει (νέα βάση στην επόμενη αναμονή)
-        m.grapse(L, { lorida: L, ora: new Date().toISOString(), katastasi: 'anamoni', logos: 'περιμένει', grammi, ...(gegonos ? {} : { vasi }) });
+        // ΚΑΙ από πότε περιμένει συνεχώς χωρίς γεγονός (όριο ORIO_ANAMONIS_MS στο hook Stop)
+        m.grapse(L, { lorida: L, ora: new Date().toISOString(), katastasi: 'anamoni', logos: 'περιμένει', grammi,
+          ...(gegonos ? {} : { vasi, anamoniApo: prin?.anamoniApo || anamoniApo }) });
         return { eidos: gegonos ? 'GEGONOS' : 'ANAMONI' };
       },
       log: x => console.error(x),

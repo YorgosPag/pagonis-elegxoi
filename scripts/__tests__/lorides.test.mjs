@@ -1,12 +1,13 @@
 // ΡΟΗ-03: καμία λωρίδα δεν στέκεται. Ψεύτικη σειρά, ψεύτικο GitHub, ψεύτικο Telegram, ψεύτικο ρολόι· καμία αληθινή κλήση.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { miaFora } from '../anamoni_apofasis.mjs';
 import {
-  ETIKETA_EGKRISIS, ETIKETA_LORIDAS, ORIO_SIOPIS_MS, ORIO_VROXOU_MS, allagi, apofasiStop, egkekrimenes, eikona,
+  ETIKETA_EGKRISIS, ETIKETA_LORIDAS, LEXI_DIAKOPIS, ORIO_ANAMONIS_MS, ORIO_SIOPIS_MS, ORIO_VROXOU_MS, allagi, apofasiStop, egkekrimenes, eikona,
   elegxeLorides, ghLoridas, minymataLoridon, mnimiLoridon, odigies,
 } from '../lorides.mjs';
 
@@ -164,6 +165,67 @@ describe('mnimiLoridon', () => {
     m.valePausi('Α', false);
     assert.equal(m.pausi('Α'), false);
     assert.deepEqual(m.oles().map(x => x.L), ['Α']);
+  });
+});
+
+describe('δεσμευτικά του ελέγχου Claude (#55)', () => {
+  test('λέξεις διακοπής στην αρχή του μηνύματος· όχι μέσα σε άλλη λέξη ή πρόταση', () => {
+    for (const m of ['σταμάτα', 'Σταματα τώρα', '  στοπ', 'STOP', 'παύση', 'Παυση!', '«σταμάτα»']) assert.ok(LEXI_DIAKOPIS.test(m), m);
+    for (const m of ['συνέχισε', 'μη σταματάς', 'stopwatch', 'σταματάει η λωρίδα;', 'Παυσανίας']) assert.ok(!LEXI_DIAKOPIS.test(m), m);
+  });
+  test('hook UserPromptSubmit: «σταμάτα» ⇒ .pausi ⇒ το Stop αφήνει τη λωρίδα να σταματήσει· «συνέχισε» ⇒ σβήνει', () => {
+    const f = mkdtempSync(join(tmpdir(), 'lorides-'));
+    const script = join(import.meta.dirname, '..', 'lorides.mjs');
+    const trexe = (entoli, eisodos) => spawnSync(process.execPath, [script, entoli, 'A'], {
+      input: JSON.stringify(eisodos), encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: f },
+    });
+    const m = mnimiLoridon(join(f, 'Pagonis', 'lorides'));
+    assert.equal(trexe('xekina', { prompt: 'σταμάτα, φτάνει για σήμερα' }).status, 0);
+    assert.equal(m.pausi('Α'), true);
+    assert.equal(m.diavase('Α').katastasi, 'pausi');
+    assert.equal(apofasiStop({ L: 'Α', seira: SEIRA, pausi: m.pausi('Α'), tora: T0 }).exodos, null);
+    const stop = trexe('stop', {});
+    assert.equal(stop.status, 0);
+    assert.equal(stop.stdout, '');   // κανένα block
+    assert.equal(trexe('xekina', { prompt: 'συνέχισε' }).status, 0);
+    assert.equal(m.pausi('Α'), false);
+    assert.match(trexe('stop', {}).stdout, /"decision":"block"/);
+  });
+  test('όριο άπρακτης αναμονής: πάνω από 60′ συνεχώς ⇒ σταματά ως anamoni-orio', () => {
+    const proig = (lepta) => ({ ora: new Date(T0 - 60_000).toISOString(), anamoniApo: new Date(T0 - lepta * 60_000).toISOString(), grammi: 'γ' });
+    const mesa = apofasiStop({ L: 'Α', seira: SEIRA, proigoumeno: proig(59), tora: T0 });
+    assert.equal(mesa.exodos.decision, 'block');
+    assert.equal(mesa.simeio.anamoniApo, proig(59).anamoniApo);   // η μέτρηση συνεχίζει
+    const exo = apofasiStop({ L: 'Α', seira: SEIRA, proigoumeno: proig(ORIO_ANAMONIS_MS / 60_000 + 1), tora: T0 });
+    assert.equal(exo.exodos, null);
+    assert.equal(exo.simeio.katastasi, 'anamoni-orio');
+    // χωρίς anamoniApo (η λωρίδα δούλεψε στο μεταξύ) ⇒ καμία μέτρηση
+    assert.equal(apofasiStop({ L: 'Α', seira: SEIRA, proigoumeno: { ora: 'x' }, tora: T0 }).exodos.decision, 'block');
+  });
+  test('ο κύκλος anamoni → zoi → stop κρατά τη μέτρηση· άλλο εργαλείο τη σβήνει', () => {
+    const f = mkdtempSync(join(tmpdir(), 'lorides-'));
+    const script = join(import.meta.dirname, '..', 'lorides.mjs');
+    const trexe = (entoli, eisodos) => spawnSync(process.execPath, [script, entoli, 'A'], {
+      input: JSON.stringify(eisodos), encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: f },
+    });
+    const m = mnimiLoridon(join(f, 'Pagonis', 'lorides'));
+    const apo = new Date(Date.now() - 61 * 60_000).toISOString();
+    m.grapse('Α', { lorida: 'Α', ora: new Date().toISOString(), katastasi: 'anamoni', grammi: 'γ', anamoniApo: apo });
+    trexe('zoi', { tool_input: { command: 'node "C:/pagonis-elegxoi/scripts/lorides.mjs" anamoni A' } });
+    assert.equal(m.diavase('Α').anamoniApo, apo);
+    assert.equal(trexe('stop', {}).stdout, '');
+    assert.equal(m.diavase('Α').katastasi, 'anamoni-orio');
+    m.grapse('Α', { lorida: 'Α', ora: new Date().toISOString(), katastasi: 'anamoni', grammi: 'γ', anamoniApo: apo });
+    trexe('zoi', { tool_input: { command: 'git status' } });
+    assert.equal(m.diavase('Α').anamoniApo, undefined);
+  });
+  test('bot: ένα Telegram «τίποτα εφικτό για 60′»', () => {
+    const e = new Map();
+    const s = { lorida: 'Α', ora: new Date(T0).toISOString(), katastasi: 'anamoni-orio', logos: 'x', grammi: 'γ' };
+    const m = minymataLoridon([{ L: 'Α', s }], e, T0 + 10 * ORIO_SIOPIS_MS);
+    assert.equal(m.length, 1);
+    assert.match(m[0], /💤 Λωρίδα Α: τίποτα εφικτό για 60′/);
+    assert.deepEqual(minymataLoridon([{ L: 'Α', s }], e, T0 + 11 * ORIO_SIOPIS_MS), []);
   });
 });
 
