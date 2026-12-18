@@ -17,11 +17,12 @@ import { opseis } from './opseis.js';
 import { kyvos } from './kyvos.js';
 import { axones } from './axones.js';
 import { apodosi } from './apodosi.js';
+import { realistiki } from './realistiki.js';
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
 const KATASTRAFIKE = 'ο viewer καταστράφηκε πριν φορτωθεί ο όροφος';
-const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
+const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); o.userData.vasiko?.dispose(); o.userData.realistiko?.dispose(); } });
 
 /** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array ή {sha, b64} (σχήμα της βάσης /montela). */
 async function seBytes(d) {
@@ -48,7 +49,7 @@ async function sha256hex(u) {
  *   euretirio   {orofoi:[{id, onoma, stathmes:{tomi}, bbox:[x0,y0,z0,x1,y1,z1], sha256}], layers:{όνομα: '#rgb'}}
  *   fortosi     async id => ArrayBuffer | Uint8Array | {sha, b64}   (από πού έρχεται ο όροφος: βάση, αρχείο, URL)
  *   xromata     () => {fonto, poche, epilogi, tzami, melani (ακμές), xarti (= fonto), fantasma (X-ray)}  ή αντικείμενο (χρώματα CSS)
- *   emfanisi    'skiasi' | 'grammes' | 'xray' | 'syrma' (emfanisi.js)
+ *   emfanisi    'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki' (emfanisi.js) · poiotita της ρεαλιστικής (realistiki.js)
  *   orofos, leitourgia ('one' | 'upto' | 'all'), xromatismos ('layer' | 'yliko')
  *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
  */
@@ -70,7 +71,7 @@ export function dimiourgia(canvas, r = {}) {
   renderer.setPixelRatio(pixelRatio());
   renderer.localClippingEnabled = false;
   const scene = new THREE.Scene(), kam = kameres();   // προεπιλογή: ορθογραφική
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-40, 80, 60); scene.add(sun);
   const sun2 = new THREE.DirectionalLight(0xffffff, 0.5); sun2.position.set(50, 30, -40); scene.add(sun2);
 
@@ -86,6 +87,8 @@ export function dimiourgia(canvas, r = {}) {
     anaFortosi: [],                // (rec) => void, όταν φορτωθεί όροφος
     oratoi: () => orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia),
     xromata, xromaEpilogis, pixelRatio,
+    fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
+    realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
   };
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
@@ -127,14 +130,15 @@ export function dimiourgia(canvas, r = {}) {
     renderer.setClearColor(new THREE.Color(x.fonto), 1);   // όχι scene.background: θα έσβηνε το γέμισμα τομής
     xromaEpilogis.value.set(x.epilogi);
     for (const rec of ctx.FL.values()) vapse(rec);
+    ctx.realistiki?.vapse(x);
     ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x);
     ctx.zitaSxediasi();
   }
   function vapse(rec) {
     const x = xromata();
-    for (const o of rec.meshes) {
-      const e = o.material.userData;
-      o.material.color.set(o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
+    for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
+      const e = o.userData.vasiko.userData;
+      o.userData.vasiko.color.set(o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
     }
   }
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
@@ -171,7 +175,7 @@ export function dimiourgia(canvas, r = {}) {
         m.userData = e;
         o.material.dispose();
         o.material = m;
-        o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry) };
+        o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
         rec.meshes.push(o);
       }
       ctx.gemisma.vale(rec);
@@ -294,8 +298,13 @@ export function dimiourgia(canvas, r = {}) {
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
     epipedo: (ly, orato) => ctx.oratotita.vale({ ly }, orato),
     epipedaPouXrisimopoiountai: () => [...new Set((idx.materials || []).map(m => m.layer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el')),
-    /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
+    /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
     emfanisi: ctx.emfanisi.api,
+    /** Ρεαλιστική προβολή: poiotita('ypsili' | 'mesaia' | 'xamili') · katastasi() → {energi, poiotita, skies, periballon, enimeroseisSkias}. */
+    realistiki: {
+      poiotita: p => (ctx.realistiki ??= realistiki(ctx)).api.poiotita(p),
+      katastasi: () => ctx.realistiki?.api.katastasi() ?? { energi: false, poiotita: null, skies: false, periballon: false, enimeroseisSkias: 0 },
+    },
     thema,
     megethos,
     sxediase: () => ctx.zitaSxediasi(),
@@ -314,6 +323,7 @@ export function dimiourgia(canvas, r = {}) {
       if (katastrafike) return; katastrafike = true;
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
+      ctx.realistiki?.katastrofi();
       ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.gemisma.katastrofi();
       for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
