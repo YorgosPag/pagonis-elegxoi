@@ -6,34 +6,36 @@
 //   realistiki  (3D-ΠΡΟΒ 3) χρώμα υλικού, φως περιβάλλοντος, σκιές, χωρίς ακμές· φτιάχνεται μόνο όταν διαλεχτεί (realistiki.js)
 // Ακμές: οι πραγματικές του στοιχείου (akmes.js), ΕΝΑ LineSegments ανά όροφο, με την ίδια κατάσταση στοιχείων (ylika.js).
 import * as THREE from 'three';
-import { akmesStoixeion } from './akmes.js';
+import { akmesStoixeion, enoseAkmes } from './akmes.js';
 import { misoYpsos } from './kamera.js';
 import { meKatastasi, simeiaKosmou } from './ylika.js';
 import { realistiki } from './realistiki.js';
 
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
+const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = χρώμα χαρτιού· η σκιασμένη προβολή χρησιμοποιεί ενδιάμεσο γκρι
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
 
 export function emfanisi(ctx) {
   let tropos = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0];
   // uXarti: rgb + λειτουργία (0 = το χρώμα του υλικού, 1 = επίπεδο χρώμα, 2 = με σκίαση) · uEpilA: ελάχιστη αδιαφάνεια επιλεγμένου
   const uniforms = { uXarti: { value: new THREE.Vector4(1, 1, 1, 0) }, uEpilA: { value: 0 } };
+  const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
   const uPx = { value: 1 };        // μ. ανά px σε βάθος 1 (ylika.js)
-  const xarti = new THREE.Color(), melani = new THREE.Color(), gkri = new THREE.Color();
+  const xarti = new THREE.Color(), melani = new THREE.Color(), gkri = new THREE.Color(), akmiXroma = new THREE.Color();
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
   function ftiaxeAkmes(r) {
     const meri = r.meshes.map(o => { const s = simeiaKosmou(o); return akmesStoixeion(s.thesi, s.deiktes, s.fid); });
-    const enose = k => {
-      const ap = new Float32Array(meri.reduce((s, m) => s + m[k].length, 0));
-      let i = 0; for (const m of meri) { ap.set(m[k], i); i += m[k].length; }
-      return ap;
-    };
+    const ap = enoseAkmes(meri);   // ΜΙΑ ακμή όπου δύο στοιχεία εφάπτονται (akmes.js)
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(enose('thesi'), 3));
-    geo.setAttribute('fid', new THREE.BufferAttribute(enose('fid'), 1));
-    geo.setAttribute('pykn', new THREE.BufferAttribute(enose('pyknotita'), 1));
-    r.akmes = new THREE.LineSegments(geo, meKatastasi(new THREE.LineBasicMaterial({ color: melani, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx }));
+    geo.setAttribute('position', new THREE.BufferAttribute(ap.thesi, 3));
+    geo.setAttribute('fid', new THREE.BufferAttribute(ap.fid, 1));
+    geo.setAttribute('fid2', new THREE.BufferAttribute(ap.fid2, 1));   // δεύτερο στοιχείο της ακμής + 1 (0 = κανένα)
+    geo.setAttribute('pykn', new THREE.BufferAttribute(ap.pyknotita, 1));
+    geo.setAttribute('megethos', new THREE.BufferAttribute(ap.megethos, 1));
+    geo.setAttribute('k1', new THREE.BufferAttribute(ap.k1, 4, true));   // κάθετα των δύο όψεων (Int8, κανονικοποιημένα): περίγραμμα στη GPU
+    geo.setAttribute('k2', new THREE.BufferAttribute(ap.k2, 4, true));
+    r.akmes = new THREE.LineSegments(geo, meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia }));
     r.akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
     r.akmes.name = `akmes-${r.id}`; r.akmes.raycast = () => {};
     r.group.add(r.akmes);
@@ -74,6 +76,8 @@ export function emfanisi(ctx) {
       }
     }
     if (ctx.realistiki && (real || ctx.realistiki.energi)) ctx.realistiki.energo(real);
+    uIerarxia.value = syrma ? 0 : 1;
+    akmiXroma.copy(melani); if (tropos === 'skiasi' || tropos === 'xray') akmiXroma.lerp(xarti, APALOTITA_AKMON);   // «Σκίαση»: σκούρο γκρι, όχι μαύρο· «Γραμμές»: μελάνι, όπως στο χαρτί
     const x = leitourgia === 2 ? xarti.clone().lerp(melani, 0.2) : xarti;
     uniforms.uXarti.value.set(x.r, x.g, x.b, leitourgia);
     uniforms.uEpilA.value = diafanes ? XRAY.epilogi : 0;
@@ -87,7 +91,7 @@ export function emfanisi(ctx) {
         else diafaneia(o.material, false, 1, true);
       }
       if (meAkmes && !r.akmes) ftiaxeAkmes(r);
-      if (r.akmes) { r.akmes.visible = meAkmes; r.akmes.material.opacity = diafanes ? XRAY.akmi : 1; }
+      if (r.akmes) { r.akmes.visible = meAkmes; r.akmes.material.color.copy(akmiXroma); r.akmes.material.opacity = diafanes ? XRAY.akmi : 1; }
       if (xray && apomonosi && !r.fantasmata) ftiaxeFantasmata(r);
       for (const m of r.fantasmata || []) {
         const d = m.userData.apo.userData;
@@ -99,7 +103,7 @@ export function emfanisi(ctx) {
 
   function thema(x) {
     xarti.set(x.xarti || x.fonto); melani.set(x.melani); gkri.set(x.fantasma);
-    for (const r of ctx.FL.values()) { r.akmes?.material.color.copy(melani); r.fantasmata?.[0]?.material.color.copy(gkri); }
+    for (const r of ctx.FL.values()) r.fantasmata?.[0]?.material.color.copy(gkri);   // το χρώμα των ακμών μπαίνει στο efarmogi()
     efarmogi();
   }
 

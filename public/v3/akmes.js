@@ -30,16 +30,42 @@ function enoseSimeia(thesi, fid) {
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/**
- * Είναι ακμή, με αυτά τα κάθετα διανύσματα των τριγώνων που την αγγίζουν; Δύο αντίθετα = εσωτερική ραφή δύο κουτιών, δεν μετρούν.
- * Αν δεν μένει τίποτα: άκρο φύλλου με δύο όψεις και χωρίς πάχος (ένας άξονας) → ναι, γωνία ανάμεσα σε κουτιά → όχι.
- */
-export function einaiAkmi(katheta, orio) {
+/** Τα κάθετα που μένουν όταν ακυρωθούν τα αντίθετα ζεύγη (εσωτερική ραφή δύο κουτιών). */
+function menounKatheta(katheta) {
   const menoun = [];
   for (const k of katheta) {
     const i = menoun.findIndex(m => dot(m, k) < ANTITHETA);
     if (i < 0) menoun.push(k); else menoun.splice(i, 1);
   }
+  return menoun;
+}
+
+/**
+ * Τα δύο κάθετα διανύσματα που ορίζουν το «περίγραμμα» μιας ακμής: οι δύο όψεις που τη μοιράζονται. Αν υπάρχει μία μόνο
+ * (άκρο φύλλου, ή φύλλο με δύο όψεις) η ακμή είναι πάντα περίγραμμα: δεύτερο κάθετο [0, 0, 0].
+ */
+export function katheta2(katheta) {
+  const m = menounKatheta(katheta);
+  if (m.length < 2) return [(m[0] || katheta[0]).slice(), [0, 0, 0]];
+  let j = 1; for (let i = 2; i < m.length; i++) if (dot(m[i], m[0]) < dot(m[j], m[0])) j = i;   // η πιο διαφορετική από την πρώτη
+  return [m[0].slice(), m[j].slice()];
+}
+
+/**
+ * Φαίνεται η ακμή ως περίγραμμα από τη διεύθυνση `pros` (προς την κάμερα); Όταν οι δύο όψεις της κοιτούν η μία προς και η άλλη
+ * από την κάμερα. Ίδιος τύπος με το shader (ylika.js): το τεστ τον ελέγχει εδώ, το shader τον εφαρμόζει στη GPU.
+ */
+export function einaiPerigramma(k1, k2, pros) {
+  if (!k2[0] && !k2[1] && !k2[2]) return true;
+  return dot(k1, pros) * dot(k2, pros) <= 0;
+}
+
+/**
+ * Είναι ακμή, με αυτά τα κάθετα διανύσματα των τριγώνων που την αγγίζουν; Δύο αντίθετα = εσωτερική ραφή δύο κουτιών, δεν μετρούν.
+ * Αν δεν μένει τίποτα: άκρο φύλλου με δύο όψεις και χωρίς πάχος (ένας άξονας) → ναι, γωνία ανάμεσα σε κουτιά → όχι.
+ */
+export function einaiAkmi(katheta, orio) {
+  const menoun = menounKatheta(katheta);
   if (!menoun.length) return katheta.every(k => Math.abs(dot(k, katheta[0])) > -ANTITHETA);
   return menoun.length === 1 || menoun.some(m => dot(m, menoun[0]) < orio);
 }
@@ -82,13 +108,13 @@ function anaEftheia(plevres, thesi, fid) {
 
 /** Σε κάθε διάστημα της ευθείας μαζεύονται τα τρίγωνα που το αγγίζουν· διαδοχικά διαστήματα που είναι ακμή ενώνονται. */
 function akmesEftheias(e, orio) {
-  if (e.tmimata.length === 1) { const { t0, t1, k } = e.tmimata[0]; return einaiAkmi(k, orio) ? [[t0, t1]] : []; }
+  if (e.tmimata.length === 1) { const { t0, t1, k } = e.tmimata[0]; return einaiAkmi(k, orio) ? [[t0, t1, ...katheta2(k)]] : []; }
   const oria = e.tmimata.flatMap(x => [x.t0, x.t1]).sort((x, y) => x - y).filter((x, i, o) => !i || x - o[i - 1] > 1 / AKRIVEIA), ap = [];
   for (let i = 0; i + 1 < oria.length; i++) {
     const m = (oria[i] + oria[i + 1]) / 2, k = [];
     for (const x of e.tmimata) if (x.t0 < m && m < x.t1) k.push(...x.k);
     if (!k.length || !einaiAkmi(k, orio)) continue;
-    if (ap.length && ap[ap.length - 1][1] === oria[i]) ap[ap.length - 1][1] = oria[i + 1]; else ap.push([oria[i], oria[i + 1]]);
+    if (ap.length && ap[ap.length - 1][1] === oria[i]) ap[ap.length - 1][1] = oria[i + 1]; else ap.push([oria[i], oria[i + 1], ...katheta2(k)]);
   }
   return ap;
 }
@@ -112,22 +138,68 @@ function pyknotita(eftheies) {
   });
 }
 
+/** Μέγεθος κάθε στοιχείου (μ., διαγώνιος του κουτιού του), για να σβήνουν οι εσωτερικές ακμές των μικρών στην οθόνη. */
+function megethosAnaStoixeio(thesi, fid) {
+  const o = new Map();
+  for (let i = 0; i < fid.length; i++) {
+    let b = o.get(fid[i]); if (!b) o.set(fid[i], b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+    for (let k = 0; k < 3; k++) { const x = thesi[i * 3 + k]; if (x < b[k]) b[k] = x; if (x > b[k + 3]) b[k + 3] = x; }
+  }
+  for (const [f, b] of o) o.set(f, Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]));
+  return o;
+}
+
+const SYMPAN = 127;   // τα κάθετα αποθηκεύονται ως Int8 (κανονικοποιημένα στο shader): 4 byte ανά κορυφή, όχι 12
+const ka4 = (k, p) => { for (let j = 0; j < 3; j++) p.push(Math.round(k[j] * SYMPAN)); p.push(0); };
+
 /**
  * @param thesi   Float32Array: x, y, z ανά σημείο (μ.)
  * @param deiktes 3 δείκτες ανά τρίγωνο
  * @param fid     αριθμός στοιχείου ανά σημείο
- * @returns {{thesi: Float32Array, fid: Float32Array, pyknotita: Float32Array}} 2 σημεία ανά ακμή
+ * @returns {{thesi: Float32Array, fid: Float32Array, pyknotita: Float32Array, megethos: Float32Array, k1: Int8Array, k2: Int8Array}}
+ *   2 σημεία ανά ακμή· k1 / k2 = τα κάθετα των δύο όψεων (4 Int8 ανά σημείο, /127), megethos = μέγεθος στοιχείου (μ.)
  */
 export function akmesStoixeion(thesi, deiktes, fid, gonia = GONIA_AKMIS) {
-  const orio = Math.cos(gonia * Math.PI / 180), ap = { thesi: [], fid: [], pyknotita: [] };
+  const orio = Math.cos(gonia * Math.PI / 180), ap = { thesi: [], fid: [], pyknotita: [], megethos: [], k1: [], k2: [] }, meg = megethosAnaStoixeio(thesi, fid);
   for (const dieythynsi of anaEftheia(plevresTrigonon(thesi, deiktes, fid, orio), thesi, fid).values()) {
     const eftheies = [...dieythynsi.values()];
     for (const e of eftheies) e.akmes = akmesEftheias(e, orio);
     pyknotita(eftheies);
-    for (const { f, d, o, akmes, pyknotita: p } of eftheies) for (const [t0, t1] of akmes) {
-      for (const t of [t0, t1]) ap.thesi.push(o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]);
-      ap.fid.push(f, f); ap.pyknotita.push(p, p);
+    for (const { f, d, o, akmes, pyknotita: p } of eftheies) for (const [t0, t1, n1, n2] of akmes) {
+      for (const t of [t0, t1]) { ap.thesi.push(o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]); ka4(n1, ap.k1); ka4(n2, ap.k2); }
+      ap.fid.push(f, f); ap.pyknotita.push(p, p); ap.megethos.push(meg.get(f), meg.get(f));
     }
   }
-  return { thesi: Float32Array.from(ap.thesi), fid: Float32Array.from(ap.fid), pyknotita: Float32Array.from(ap.pyknotita) };
+  return { thesi: Float32Array.from(ap.thesi), fid: Float32Array.from(ap.fid), pyknotita: Float32Array.from(ap.pyknotita),
+    megethos: Float32Array.from(ap.megethos), k1: Int8Array.from(ap.k1), k2: Int8Array.from(ap.k2) };
+}
+
+const sygkrine = (a, b) => { for (let k = 0; k < 3; k++) if (a[k] !== b[k]) return a[k] - b[k]; return 0; };
+export const ANOXI_KOINIS_AKMIS = 0.0005;   // μ.· δύο ακμές με άκρα πιο κοντά από 0,5 mm είναι η ίδια ακμή
+
+/**
+ * Ενώνει τις ακμές πολλών πλεγμάτων (αποτελέσματα του akmesStoixeion) σε ένα σύνολο, και κρατά ΜΙΑ ακμή εκεί που δύο διαφορετικά
+ * στοιχεία έχουν την ίδια (εφάπτονται): αλλιώς, με antialiasing, δύο γραμμές στο ίδιο σημείο φαίνονται διπλάσιες.
+ * Η ακμή κρατά και τα δύο στοιχεία (fid, fid2 + 1· 0 = κανένα): κρύβεται μόνο όταν είναι κρυμμένα ΚΑΙ τα δύο, και δείχνεται
+ * επιλεγμένη όταν είναι επιλεγμένο ΟΠΟΙΟΔΗΠΟΤΕ (ylika.js). Ίδια ακμή του ΙΔΙΟΥ στοιχείου από δύο πλέγματα ενώνεται επίσης.
+ * Δεν ενώνονται ακμές που ταιριάζουν μόνο εν μέρει (άλλο μήκος): μένουν και οι δύο.
+ */
+export function enoseAkmes(meri) {
+  const q = x => Math.round(x / ANOXI_KOINIS_AKMIS), fanera = new Map(), ap = [];
+  for (const m of meri) for (let e = 0; e < m.fid.length; e += 2) {
+    const a = [0, 1, 2].map(k => q(m.thesi[e * 3 + k])), b = [0, 1, 2].map(k => q(m.thesi[e * 3 + 3 + k]));
+    const kleidi = (sygkrine(a, b) <= 0 ? [...a, ...b] : [...b, ...a]).join(',');
+    const idio = fanera.get(kleidi);
+    if (idio) { if (idio.fid !== m.fid[e] && idio.fid2 === -1) idio.fid2 = m.fid[e]; idio.pykn = Math.min(idio.pykn, m.pyknotita[e]); continue; }
+    const nea = { m, e, fid: m.fid[e], fid2: -1, pykn: m.pyknotita[e] };
+    fanera.set(kleidi, nea); ap.push(nea);
+  }
+  const n = ap.length, ex = { thesi: new Float32Array(n * 6), fid: new Float32Array(n * 2), fid2: new Float32Array(n * 2), pyknotita: new Float32Array(n * 2),
+    megethos: new Float32Array(n * 2), k1: new Int8Array(n * 8), k2: new Int8Array(n * 8) };
+  ap.forEach(({ m, e, fid, fid2, pykn }, i) => {
+    ex.thesi.set(m.thesi.subarray(e * 3, e * 3 + 6), i * 6);
+    ex.k1.set(m.k1.subarray(e * 4, e * 4 + 8), i * 8); ex.k2.set(m.k2.subarray(e * 4, e * 4 + 8), i * 8);
+    for (let j = 0; j < 2; j++) { ex.fid[i * 2 + j] = fid; ex.fid2[i * 2 + j] = fid2 + 1; ex.pyknotita[i * 2 + j] = pykn; ex.megethos[i * 2 + j] = m.megethos[e + j]; }
+  });
+  return ex;
 }

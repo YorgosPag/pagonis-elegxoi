@@ -157,3 +157,23 @@ test('σκοτεινό θέμα: ακμές και χαρτί από τα tokens
     assert.deepEqual(pathitikaLathi(s), []);
   } finally { await s.kleise(); }
 });
+
+test('3D-ΑΚΜ-01: οι ακμές έχουν περίγραμμα / εσωτερική, δεύτερο στοιχείο και μέγεθος· η «Σκίαση» σκούρο γκρι, οι «Γραμμές» μελάνι', EPILOGES, async () => {
+  const s = await anoixe();
+  try {
+    const a = await s.trexe(`const r = [...__v3.eswteriko.FL.values()].find(r => r.akmes); if (!r) return null;
+      const g = r.akmes.geometry, n = g.getAttribute('position').count;
+      return { n, ap: ['fid', 'fid2', 'pykn', 'megethos', 'k1', 'k2'].map(k => [k, g.getAttribute(k)?.count]), norm: g.getAttribute('k1').normalized, itemK: g.getAttribute('k1').itemSize,
+        megethos: Math.min(...g.getAttribute('megethos').array) > 0 };`);
+    assert.ok(a && a.n > 0, 'ακμές στην προεπιλογή');
+    assert.deepEqual(a.ap.filter(([, c]) => c !== a.n), [], 'όλα τα attribute έχουν ένα στοιχείο ανά κορυφή');
+    assert.ok(a.norm && a.itemK === 4 && a.megethos, 'κάθετα Int8 κανονικοποιημένα· μέγεθος > 0');
+    const skiasi = await eikona(s);
+    await s.klik('#v3emf [data-e=grammes]');
+    const grammes = await eikona(s);
+    assert.ok(grammes.ink > skiasi.ink + 150, `μελάνι (--ink) μόνο στις «Γραμμές»: σκίαση ${skiasi.ink}, γραμμές ${grammes.ink}`);
+    for (const t of ['xray', 'syrma', 'skiasi']) { await s.klik(`#v3emf [data-e=${t}]`); await __sxediase(s); }
+    assert.deepEqual(pathitikaLathi(s), [], 'το shader μεταγλωττίζεται χωρίς σφάλμα σε όλες τις προβολές');
+  } finally { await s.kleise(); }
+});
+const __sxediase = s => s.trexe('await __xromata(); return 1;');
