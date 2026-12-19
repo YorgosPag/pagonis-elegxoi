@@ -29,6 +29,7 @@ import {
   pliktrologio, simansiAkyrosis, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
+import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
 
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
@@ -566,7 +567,7 @@ function diavaseRythmiseis() {
 /** Ένα μήνυμα στο προσωπικό Telegram του Γιώργου, με το ΙΔΙΟ κλειδί και chat id του bot (ΡΟΗ-02: όριο αναμονής). */
 export async function steileStonGiorgo(text) {
   const { chat_id } = diavaseRythmiseis();
-  return telegram(diavaseKleidi())('sendMessage', { chat_id: String(chat_id), text, disable_web_page_preview: true });
+  return telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis })('sendMessage', { chat_id: String(chat_id), text, disable_web_page_preview: true });
 }
 
 /** Πόσες αναμονές υπάρχουν· αρχείο που δεν διαβάζεται μετρά ως «υπάρχουν» (γρήγοροι γύροι), ΠΟΤΕ ως σφάλμα που
@@ -589,7 +590,7 @@ async function trexe() {
   writeFileSync(kl, String(process.pid));
   const fOffset = join(FAKELOS, 'egkriseis_offset.json');
   const d = {
-    chatId: String(rythmiseis.chat_id), tg: telegram(diavaseKleidi()), gh: pelatesGh(), apofasismena: new Set(),
+    chatId: String(rythmiseis.chat_id), tg: telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), gh: pelatesGh(), apofasismena: new Set(),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },

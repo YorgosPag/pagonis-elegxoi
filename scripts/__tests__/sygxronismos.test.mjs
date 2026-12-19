@@ -294,3 +294,56 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.deepEqual(t.kliseis(), []);
   });
 });
+
+describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβάσματος (στο αρχείο-δέκτη, ποτέ πραγματικό Telegram)', () => {
+  const minymata = t => (existsSync(t.p('minymata.txt')) ? readFileSync(t.p('minymata.txt'), 'utf8').split('\n---\n').filter(Boolean) : []);
+  const me = t => { t.env.ANEVASMA_MINYMATA_ARXEIO = t.p('minymata.txt'); return t; };
+
+  test('ανέβασμα σελίδας → ένα μήνυμα με έκδοση, ώρα, αλλαγές και σύνδεσμο· κανένα νέο μήνυμα αν δεν άλλαξε τίποτα', () => {
+    const t = me(stisimo());
+    writeFileSync(t.p('ergo/ΕΚΔΟΣΕΙΣ.json'), JSON.stringify({ ekdoseis: [{ v: '45.12.0', s: 'Νέο κουμπί. Διόρθωση ζουμ' }] }));
+    t.palia();
+    assert.equal(t.gyros().kodikos, 0);
+    const m = minymata(t);
+    assert.equal(m.length, 1);
+    assert.match(m[0], /^✅ Η σελίδα ανέβηκε: έκδοση 45\.12 \(.*\)\nΑλλαγές:\n• Νέο κουμπί\.\n• Διόρθωση ζουμ\nhttps:\/\/pagonis-elegxoi\.web\.app\/\?ergo=dokimi$/);
+    assert.equal(t.k().selida_ekdosi.v, '45.12');
+    t.gyros();
+    assert.equal(minymata(t).length, 1, 'τίποτα νέο → κανένα μήνυμα');
+  });
+
+  test('αποτυχία ανεβάσματος → ένα μήνυμα με αιτία· ίδιο σφάλμα δεν ξαναστέλνεται· λύση → «λειτουργεί ξανά»', () => {
+    const t = me(anevasmeno());
+    rmSync(t.p('minymata.txt'), { force: true });
+    t.dedomena(2); t.palia();
+    writeFileSync(t.p('xalasmeno'), '');
+    assert.equal(t.gyros().kodikos, 1);
+    assert.match(minymata(t)[0], /^⚠ Το ανέβασμα της σελίδας δεν έγινε\.\nΑιτία: .*network timeout/);
+    t.gyros('--tora');
+    assert.equal(minymata(t).length, 1, 'ίδιο σφάλμα: ένα μήνυμα');
+    rmSync(t.p('xalasmeno'));
+    t.allaxeK({ apotyxia: { ...t.k().apotyxia, ms: Date.now() - 601_000 } });
+    assert.equal(t.gyros().kodikos, 0);
+    assert.equal(minymata(t).length, 2);
+    assert.equal(minymata(t)[1], '✅ Το ανέβασμα λειτουργεί ξανά.');
+    t.dedomena(3); t.palia();
+    assert.equal(t.gyros().kodikos, 0);
+    assert.equal(minymata(t).length, 2, 'η ανάκαμψη στέλνεται μία φορά');
+  });
+
+  test('Telegram που πέφτει δεν σταματά το ανέβασμα (κωδικός 0, σημείωση στο ιστορικό)', () => {
+    const t = stisimo();
+    t.env.ANEVASMA_MINYMATA_ARXEIO = t.p('δεν/υπάρχει/φάκελος/minymata.txt');
+    t.palia();
+    assert.equal(t.gyros().kodikos, 0);
+    assert.ok(t.kliseis().includes('deploy'));
+    assert.ok(t.istoriko().some(x => /Telegram/.test(x)));
+  });
+
+  test('μέσα σε δοκιμή, χωρίς αρχείο-δέκτη, δεν στέλνεται τίποτα πουθενά', () => {
+    const t = stisimo();
+    t.palia();
+    assert.equal(t.gyros().kodikos, 0);
+    assert.ok(!existsSync(t.p('minymata.txt')));
+  });
+});

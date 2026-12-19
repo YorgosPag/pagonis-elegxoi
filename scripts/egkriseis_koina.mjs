@@ -116,8 +116,14 @@ export function keimenoElegxon(s) {
 export const html = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 /** Πελάτης του Telegram Bot API. vasi = άλλη διεύθυνση μόνο για δοκιμές (ψεύτικο API). Το κλειδί δεν μπαίνει ποτέ σε μήνυμα σφάλματος. */
-export function telegram(kleidi, vasi = 'https://api.telegram.org') {
+export function telegram(kleidi, vasi = 'https://api.telegram.org', { grammi = null } = {}) {
   return async (methodos, soma = {}) => {
+    // ΑΝΕΒ-03: γραμμή έκδοσης της σελίδας σε κάθε μήνυμα· πρόβλημα στη γραμμή ΠΟΤΕ δεν εμποδίζει το μήνυμα
+    if (grammi && methodos === 'sendMessage' && typeof soma.text === 'string') {
+      let g = '';
+      try { g = await grammi(); } catch { /* χωρίς γραμμή */ }
+      if (g) soma = { ...soma, text: `${soma.text}\n\n${g}` };
+    }
     let r;
     try {
       r = await fetch(`${vasi}/bot${kleidi}/${methodos}`, {
