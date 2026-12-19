@@ -39,6 +39,7 @@ import {
 } from './koina.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
 import { anevainei } from './kanones_public.mjs';
+import * as eidop from './eidopoiiseis_anevasmatos.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 30_000;         // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 30''
@@ -57,6 +58,10 @@ const PARAGOMENA = new Set(['index.html', 'meleti.html']);          // φτιά�
 const VIVLIOTHIKI = 'elegxoi3d_three-0.170.0.js';
 const VIVLIOTHIKI_RE = /^elegxoi3d_three-.*\.js$/i;
 const MONTELO_RE = /(^|\/)montelo_|\.(glb|gltf|bin)$/i;               // μοντέλα: ΠΟΤΕ στο Hosting
+
+// μηνύματα Telegram (ΑΝΕΒ-03): μαζεύονται μέσα στον γύρο και στέλνονται στο τέλος, ΜΕΤΑ την κλειδαριά· αποτυχία τους δεν επηρεάζει το ανέβασμα
+const MINYMATA = [];
+const anakoinose = text => { if (!MINYMATA.includes(text)) MINYMATA.push(text); };
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 
@@ -291,7 +296,10 @@ function ergo(id, meSelida) {
     const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && a.montela === (k.montela ?? null)
       && (!meSelida || selidaIdia());
     if (idia()) {
-      if (k.sfalma) { svise(k); allaxe = true; }   // το παλιό σφάλμα λύθηκε
+      if (k.sfalma) {                              // το παλιό σφάλμα λύθηκε
+        svise(k); allaxe = true;
+        if (eidop.svise(k)) anakoinose(eidop.minymaAnakampsis());
+      }
       else anafora(fakelos, id, k);                // το αρχείο κατάστασης να λέει την αλήθεια
       return [];
     }
@@ -372,15 +380,25 @@ function ergo(id, meSelida) {
       k.index = meta.hash;
       k.public_n = meta.n;
     }
+    if (ti.includes('σελίδα')) {
+      try {
+        const ekdoseis = eidop.diavaseEkdoseis(fakelos);
+        k.selida_ekdosi = eidop.eggrafiEkdosis(ekdoseis, k.index);
+        const anakampsi = eidop.svise(k);
+        if (eidop.grapseEpityxia(k, k.index)) anakoinose(eidop.minymaEpityxias({ rec: k.selida_ekdosi, ergo: id, ekdoseis, anakampsi }));
+      } catch (e3) { log(`⚠ [${id}] η ειδοποίηση ανεβάσματος δεν ετοιμάστηκε: ${e3.message}`); }
+    }
     if (ti.length) {
       k.teleytaio_ok = ora();
       k.ti = ti.join(' + ');
       k.kathysterisi_s = Math.round((Date.now() - a.neotero) / 1000);   // εγγραφή τελευταίου αρχείου → ανεβασμένο και επαληθευμένο
     }
     svise(k);
+    if (eidop.svise(k)) anakoinose(eidop.minymaAnakampsis());   // (αν ανέβηκε και σελίδα, το «λειτουργεί ξανά» μπήκε ήδη στο μήνυμά της)
     return ti;
   } catch (e) {
     const neo = grapseSfalma(k, e);
+    if (neo && eidop.grapseSfalma(k, keimenoSfalmatos(e))) anakoinose(eidop.minymaApotyxias(keimenoSfalmatos(e)));
     if (apotypoma) k.apotyxia = { apotypoma, ms: Date.now() };
     allaxe = neo || apotypoma !== null;
     e.siopi = !allaxe;
@@ -415,7 +433,10 @@ function sfalmaGeniko(e, pou) {
   }
   const ola = Object.entries(f).map(([id, fakelos]) => {
     const k = katastasi(id);
-    return { id, fakelos, k, neo: grapseSfalma(k, new Error(`${pou} (${RIZA}): ${e.message} → κανένα έργο δεν ανεβαίνει μέχρι να διορθωθεί`)) };
+    const lathos = new Error(`${pou} (${RIZA}): ${e.message} → κανένα έργο δεν ανεβαίνει μέχρι να διορθωθεί`);
+    const neo = grapseSfalma(k, lathos);
+    if (neo && eidop.grapseSfalma(k, keimenoSfalmatos(lathos))) anakoinose(eidop.minymaApotyxias(keimenoSfalmatos(lathos)));
+    return { id, fakelos, k, neo };
   });
   if (!ola.length || ola.some(x => x.neo)) log(`✗ ${pou}: ${e.message}`);
   for (const { id, fakelos, k } of ola.filter(x => x.neo)) {
@@ -473,4 +494,25 @@ try {
   // δίχτυ ασφαλείας: ό,τι δεν προβλέφθηκε πιο πάνω (π.χ. δικαιώματα φακέλου, δίσκος γεμάτος, λάθος στον ίδιο τον κώδικα)
   try { sfalmaGeniko(e, 'απρόβλεπτο σφάλμα στο αυτόματο ανέβασμα'); } catch { console.error(e); }
   process.exitCode = 1;
+}
+await steileMinymata();
+
+/** Στέλνει τα μηνύματα του γύρου. Ποτέ δεν αλλάζει το exitCode και ποτέ δεν πετά σφάλμα. */
+async function steileMinymata() {
+  if (!MINYMATA.length) return;
+  try {
+    const arxeio = process.env.ANEVASMA_MINYMATA_ARXEIO;   // δοκιμές: γράφει εδώ αντί για Telegram
+    let tg;
+    if (arxeio) tg = async t => appendFileSync(arxeio, `${t}\n---\n`, 'utf8');
+    else if (process.env.NODE_TEST_CONTEXT) return;         // μέσα σε δοκιμή ΠΟΤΕ πραγματικό Telegram
+    else {
+      const m = await import('./egkriseis_telegram.mjs');
+      tg = m.steileStonGiorgo;
+    }
+    for (const t of MINYMATA) {
+      const r = await eidop.steileXorisKindyno(tg, t);
+      if (!r.ok) log(`⚠ Telegram: ${r.lathos} (το ανέβασμα δεν επηρεάστηκε)`);
+    }
+  } catch (e) { log(`⚠ Telegram: ${e.message} (το ανέβασμα δεν επηρεάστηκε)`); }
+  process.exit(process.exitCode ?? 0);   // ανοιχτή σύνδεση δικτύου δεν κρατά τη διεργασία
 }
