@@ -917,6 +917,15 @@ const V3 = (() => {
     const tree = $('#v3tree'); let dentro = null;
     const anoixe = () => { if (tree.open && !dentro) dentro = M.dentroUI($('#v3tbox'), v3); };
     tree.addEventListener('toggle', anoixe); anoixe();
+    // epilogi apo to 3D / tin katopsi: to dentro anoigei mono tou kai deixnei to stoixeio (xeirokinito kleisimo: xanaanoigei mono se NEA epilogi)
+    let teleftaia = null;
+    v3.on('epilogi', p => {
+      const k = p ? `${p.orofos}#${p.id}` : null, nea = k !== teleftaia; teleftaia = k;
+      if (!p || p.apo === 'dentro' || !nea || tree.open) return;
+      tree.open = true; anoixe();
+      const kyl = (() => { let a = $('#v3tcard').parentElement; while (a && !/auto|scroll/.test(getComputedStyle(a).overflowY)) a = a.parentElement; return a; })();
+      if (kyl && kyl !== document.scrollingElement && kyl !== document.body) { const r = $('#v3tcard').getBoundingClientRect(), q = kyl.getBoundingClientRect(); if (r.top < q.top || r.top > q.bottom - 80) kyl.scrollTop += r.top - q.top - 12; }
+    });
     $('#v3tbox').addEventListener('keydown', e => { if (e.target.closest('input')) e.stopPropagation(); });
     const tri = IDX.orofoi.reduce((s, o) => s + (o.trigwna || 0), 0).toLocaleString('el-GR');
     $('#v3note').textContent = 'Μοντέλο 3D · πηγή ' + ((IDX.pigi || {}).eggrafo || '—') + ' · εξαγωγή ' + ((IDX.pigi || {}).xronos || '—') + ' · ' + tri

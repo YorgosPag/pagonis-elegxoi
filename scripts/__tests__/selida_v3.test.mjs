@@ -85,8 +85,8 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     assert.match(await keimeno(s, '#info'), /^Δόμηση 2/, 'στο ίδιο σημείο υπάρχει και τοίχος του 3D: η κάρτα μένει στον έλεγχο');
 
     // δέντρο: αναζήτηση, τα πλήκτρα δεν αλλάζουν όροφο, κλικ → κάρτα· επιλογή στο 3D δεν κυλά τη σελίδα
-    await s.klik('#v3tree summary');
-    await s.perimene(`document.querySelector('.v3-dentro-anaz input')`);
+    // (η επιλογή από την κάτοψη το έχει ήδη ανοίξει μόνο του· 3D-ΔΕΝΤΡΟ-02)
+    await s.perimene(`document.querySelector('#v3tree').open && document.querySelector('.v3-dentro-anaz input')`);
     await s.klik('.v3-dentro-anaz input');
     for (const k of '1δ') await s.pliktro(k);
     assert.equal(await pata(s, '#floors [data-f="2"]'), 'true');
@@ -102,6 +102,19 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     await s.klikSe(...await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`));
     assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-st[aria-current=true]').textContent;`), 'K2.1', 'το 3D σημαδεύει το στοιχείο στο δέντρο');
     assert.equal(await s.trexe('return scrollY;'), y);
+
+    // 3D-ΔΕΝΤΡΟ-02: το χειροκίνητο κλείσιμο δεν ξανανοίγει με την ίδια επιλογή· νέα επιλογή → ανοίγει μόνο του και δείχνει τη γραμμή
+    const kentro = `const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`;
+    await s.klik('#v3tree summary');
+    assert.equal(await s.trexe(`return document.querySelector('#v3tree').open;`), false);
+    await s.klikSe(...await s.trexe(kentro));
+    assert.equal(await s.trexe(`return document.querySelector('#v3tree').open;`), false, 'ίδια επιλογή → μένει κλειστό');
+    await s.trexe(`document.querySelector('#plan').scrollIntoView({block: 'center'});`);
+    await s.klikSe(...await s.trexe(`const m = document.querySelector('#plan').getScreenCTM(); const q = new DOMPoint(-4.85, -5).matrixTransform(m); return [q.x, q.y];`));   // άλλο στοιχείο (τοίχος) από την κάτοψη = νέα επιλογή
+    await s.perimene(`document.querySelector('#v3tree').open && document.querySelector('.v3-dentro-st[aria-current=true]')`, 'το δέντρο άνοιξε και σημάδεψε το στοιχείο');
+    assert.equal(await s.trexe(`const g = document.querySelector('.v3-dentro-st[aria-current=true]'); let a = g.parentElement;
+      while (a && !/auto|scroll/.test(getComputedStyle(a).overflowY)) a = a.parentElement;
+      if (!a) return true; const rg = g.getBoundingClientRect(), ra = a.getBoundingClientRect(); return rg.top >= ra.top - 1 && rg.bottom <= ra.bottom + 1;`), true, 'η γραμμή μέσα στο ορατό πλαίσιο του δέντρου');
 
     // τα νούμερα και η κάτοψη μένουν ίδια
     await s.klik('#prov [data-p=katopsi]');

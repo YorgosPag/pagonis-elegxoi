@@ -113,6 +113,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     minima.textContent = !ap.length ? K.kanena : ap.length > MAX_APOTELESMATA ? K.perissotera(ap.length - MAX_APOTELESMATA) : '';
   }
 
+  let anamoni = null;
   function ananeosi() {
     dedomena = dentroDedomena(v3);
     lista.replaceChildren(); minima.textContent = '';
@@ -135,12 +136,13 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   lista.addEventListener('focusin', e => stasi(e.target.closest('[role=treeitem]')));
 
   /** Φέρνει το στοιχείο μέσα στο πλαίσιο του δέντρου. ΟΧΙ scrollIntoView: θα κυλούσε και τη σελίδα, μακριά από το 3D. */
-  function kylise(b) {
+  function kylise(b, psila = false) {
     let p = b.parentElement;
     while (p && !/auto|scroll/.test(egg.defaultView.getComputedStyle(p).overflowY)) p = p === doxeio ? null : p.parentElement;
     if (!p) return;
     const rb = b.getBoundingClientRect(), rp = p.getBoundingClientRect();
-    if (rb.top < rp.top) p.scrollTop -= rp.top - rb.top;
+    if (psila) p.scrollTop += rb.top - rp.top - rp.height / 4;   // από το 3D: η γραμμή έρχεται ψηλά, να φαίνεται με την πρώτη ματιά
+    else if (rb.top < rp.top) p.scrollTop -= rp.top - rb.top;
     else if (rb.bottom > rp.bottom) p.scrollTop += rb.bottom - rp.bottom;
   }
 
@@ -150,6 +152,10 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     epilegmeno = k;
     if (!k) return;
     const vres = () => lista.querySelector(`[data-k="${CSS.escape(k)}"]`);
+    if (kylisi && pedio.value.trim()) {   // η αναζήτηση δεν ταιριάζει με το στοιχείο → καθαρίζει, ώστε να φανεί η γραμμή
+      const ap = lista.querySelector(`[data-k="${CSS.escape(k)}"]`);
+      if (!ap) { clearTimeout(anamoni); pedio.value = ''; ananeosi(); }
+    }
     if (!pedio.value.trim()) {
       const { orofos, id } = apoKleidi(k), f = v3.stoixeia(orofos)[id], go = lista.querySelector(`[data-orofos="${CSS.escape(orofos)}"]`);
       if (go && f) {
@@ -159,7 +165,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
       }
     }
     const b = vres();
-    if (b) { b.setAttribute('aria-current', 'true'); stasi(b); if (kylisi) kylise(b); }
+    if (b) { b.setAttribute('aria-current', 'true'); stasi(b); if (kylisi) kylise(b, true); }
   }
 
   /** Κλικ ή Enter στη γραμμή: ο γονέας ανοιγοκλείνει, το στοιχείο επιλέγεται. */
@@ -193,7 +199,6 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     e.preventDefault(); e.stopPropagation();   // ούτε κύλιση ούτε τα πλήκτρα της σελίδας
     pliktra[e.key]();
   });
-  let anamoni = null;
   pedio.addEventListener('input', () => { clearTimeout(anamoni); anamoni = setTimeout(ananeosi, 150); });
 
   const xoris = [
@@ -202,5 +207,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     v3.on('epilogi', p => simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro')),
   ];
   ananeosi();
+  const t0 = v3.epilogi?.trexousa?.();   // δέντρο που ανοίγει όταν υπάρχει ήδη επιλογή στο 3D
+  if (t0) simadepse(`${t0.orofos}#${t0.id}`);
   return { ananeosi, katastrofi() { clearTimeout(anamoni); xoris.forEach(f => f()); riza.remove(); } };
 }
