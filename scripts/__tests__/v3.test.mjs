@@ -179,3 +179,15 @@ test('γεγονότα: on/off, ένας ακροατής που σκάει δε
   } finally { console.error = orig; }
   assert.deepEqual(log, [['a', 1], ['c', 1], ['c', 2]]);
 });
+
+test('3D-ΦΙΝ-01 (#88): ρόλος στρώσης από το υλικό του IFC · φινίρισμα μπροστά από μόνωση, μόνωση μπροστά από φέροντα', () => {
+  const r = L.rolosStrosis;
+  for (const y of ['ΤΟΙΧ_ΧΡΩΜΑ_ΛΕΥΚΟ', 'ΤΟΙΧ_ΣΟΒΑΣ', 'ΔΑΠ_ΠΛΑΚΑΚΙ_60Χ60', 'ΔΑΠ_ΤΣΙΜΕΝΤΟΚΟΝΙΑ', 'ΛΙΘ_ΜΑΡΜΑΡΟ_ΚΑΒΑΛΑΣ', 'ΠΛΑΚΑΚΙ_ΕΞΩΣΤΗ', 'ΜΑΡΜΑΡΟΠΟΔΙΑ', 'Σοβάς', 'ΔΑΠΕΔΟ_ΠΛΑΚΑΚΙ_ΕΣΩΤ']) assert.equal(r(y), 'finirisma', y);
+  for (const y of ['ΜΟΝ_XPS', 'ΜΟΝ_ΣΤΕΓΑΝΩΣΗ', 'ETICS_EPS_10_ΓΡΑΦΙΤΗΣ', 'ΘΕΡΜΟΜΟΝΩΣΗ_EPS']) assert.equal(r(y), 'monosi', y);
+  for (const y of ['ΦΕΡ_ΣΚΥΡΟΔΕΜΑ', 'ΤΟΙΧ_ΤΟΥΒΛΟ', 'ΣΚΥΡΟΔΕΜΑ_ΓΚΡΙ', 'ΠΛΑΚΑ', 'ΚΟΥΦ_ΡΟΛΟ', 'ΜΕΤ_ΚΑΓΚΕΛΟ', '', null, undefined]) assert.equal(r(y), 'vasi', String(y));
+  // μικρότερο offset = πιο κοντά στην κάμερα· όλα θετικά, ώστε οι ακμές (χωρίς offset) να μένουν μπροστά
+  const u = y => L.offsetStrosis(y).polygonOffsetUnits;
+  assert.ok(u('ΔΑΠ_ΠΛΑΚΑΚΙ') < u('ΜΟΝ_XPS') && u('ΜΟΝ_XPS') < u('ΦΕΡ_ΣΚΥΡΟΔΕΜΑ'));
+  assert.ok(Object.values(L.OFFSET_ROLOU).every(([f, n]) => f > 0 && n > 0));
+  assert.deepEqual(L.offsetStrosis('ΦΕΡ_ΣΚΥΡΟΔΕΜΑ'), { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 3 });
+});
