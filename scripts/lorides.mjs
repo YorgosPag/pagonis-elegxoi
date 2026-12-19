@@ -225,9 +225,11 @@ export function apofasiSynexeias({ orio, pausi = false, kleidomeno = false, tora
   if (pausi) return 'pausi';
   if (kleidomeno) return 'kleidomeno';
   const ananeosi = Date.parse(orio.ananeosi || '');
+  const dokimi = Date.parse(orio.dokimi || '') || 0;
+  // μετά από ΚΑΘΕ δοκιμή (π.χ. δεν βρέθηκε το claude, ή τελείωσε χωρίς hook) ξανά όχι πριν περάσουν 30′, ποτέ ανά 10′ επ' αόριστον
+  if (dokimi && tora - dokimi < DOKIMI_XORIS_ORA_MS) return 'oxi-akoma';
   if (Number.isFinite(ananeosi)) return tora >= ananeosi + ANOXI_ANANEOSIS_MS ? 'tora' : 'oxi-akoma';
-  const prin = Math.max(Date.parse(orio.dokimi || '') || 0, Date.parse(orio.apo || '') || 0);
-  return tora - prin >= DOKIMI_XORIS_ORA_MS ? 'tora' : 'oxi-akoma';
+  return tora - Math.max(dokimi, Date.parse(orio.apo || '') || 0) >= DOKIMI_XORIS_ORA_MS ? 'tora' : 'oxi-akoma';
 }
 
 /** Η εντολή της συνέχειας (δεν τρέχει εδώ). Η λωρίδα συνεχίζει την ΙΔΙΑ συνομιλία (κοινό ιστορικό με το VS Code). */
@@ -264,7 +266,7 @@ export function synexeiaOriou(L, { m = mnimiLoridon(), kleidoma = kleidomaMnimis
     log(`λωρίδα ${L}: η συνέχεια τελείωσε (κωδικός ${r.status ?? r.error?.message})`);
   } finally { kleidoma.xekleidose(L); }
   // Επιτυχία: τα hooks της συνεχισμένης λωρίδας γράφουν νέο σημείο ζωής ΧΩΡΙΣ orio. Αν ξανάπιασε το όριο, το StopFailure ξαναγράφει orio.
-  // Αν δεν ξεκίνησε καν, το orio μένει με την ώρα της δοκιμής και η επόμενη θα γίνει σε ≥ 30′.
+  // Αν δεν ξεκίνησε καν, το orio μένει με την ώρα της δοκιμής και η επόμενη θα γίνει σε ≥ 30′ (και με γνωστή ώρα ανανέωσης).
   return 'trexe';
 }
 

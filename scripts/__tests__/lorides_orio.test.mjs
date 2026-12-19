@@ -51,6 +51,12 @@ describe('apofasiSynexeias', () => {
     const d = { ...o, dokimi: new Date(tora(DOKIMI_XORIS_ORA_MS)).toISOString() };
     assert.equal(apofasiSynexeias({ orio: d, tora: tora(DOKIMI_XORIS_ORA_MS + 60_000) }), 'oxi-akoma');
   });
+  test('με γνωστή ώρα ανανέωσης: μετά από δοκιμή ξανά όχι πριν από 30′ (όχι ανά 10′ επ\' αόριστον)', () => {
+    const d = new Date(tora(3600_000 + ANOXI_ANANEOSIS_MS)).toISOString();
+    const o = { ...ORIO, dokimi: d };
+    assert.equal(apofasiSynexeias({ orio: o, tora: tora(3600_000 + ANOXI_ANANEOSIS_MS + 10 * 60_000) }), 'oxi-akoma');
+    assert.equal(apofasiSynexeias({ orio: o, tora: tora(3600_000 + ANOXI_ANANEOSIS_MS + DOKIMI_XORIS_ORA_MS) }), 'tora');
+  });
   test('παύση, κλείδωμα, χωρίς όριο ή χωρίς session', () => {
     const late = tora(24 * 3600_000);
     assert.equal(apofasiSynexeias({ orio: ORIO, pausi: true, tora: late }), 'pausi');
