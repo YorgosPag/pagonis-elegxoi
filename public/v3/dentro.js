@@ -25,6 +25,40 @@ export function dentroDedomena(v3) {
 const MAX_APOTELESMATA = 300;
 
 /**
+ * Κύλιση του κοντινότερου πλαισίου με κύλιση (έως το `orio`), ώστε το στοιχείο να φανεί. ΟΧΙ scrollIntoView: θα κυλούσε και
+ * τη σελίδα, μακριά από το 3D. psila = η γραμμή έρχεται στο πάνω τέταρτο του πλαισίου (επιλογή από το 3D).
+ */
+function kyliseSe(b, orio = null, psila = false) {
+  const dv = b.ownerDocument.defaultView;
+  let p = b.parentElement;
+  while (p && !/auto|scroll/.test(dv.getComputedStyle(p).overflowY)) p = p === orio ? null : p.parentElement;
+  if (!p) return;
+  const rb = b.getBoundingClientRect(), rp = p.getBoundingClientRect();
+  if (psila) p.scrollTop += rb.top - rp.top - rp.height / 4;
+  else if (rb.top < rp.top) p.scrollTop -= rp.top - rb.top;
+  else if (rb.bottom > rp.bottom) p.scrollTop += rb.bottom - rp.bottom;
+}
+
+/**
+ * Το δέντρο (ένα `<details>`) ανοίγει μόνο του όταν γίνεται ΝΕΑ επιλογή εκτός δέντρου (3D, κάτοψη): ftiaxe() το φτιάχνει
+ * (αν δεν υπάρχει ήδη) και δείχνει το στοιχείο. Ίδια επιλογή ή επιλογή από το δέντρο = τίποτα· ό,τι έκλεισε ο χρήστης μένει κλειστό.
+ * Η σελίδα δεν κυλά (μόνο πλαίσια με overflow).
+ * @param {HTMLDetailsElement} details
+ * @param {object} v3  το αντικείμενο του viewer (v3.on)
+ * @param {() => void} ftiaxe  δημιουργεί το dentroUI αν ανοιχτό και δεν υπάρχει
+ * @returns {() => void} αποσύνδεση
+ */
+export function syndeseAnoigma(details, v3, ftiaxe) {
+  let teleftaia = null;
+  return v3.on('epilogi', p => {
+    const k = p ? `${p.orofos}#${p.id}` : null, nea = k !== teleftaia;
+    teleftaia = k;
+    if (!p || p.apo === 'dentro' || !nea || details.open) return;
+    details.open = true; ftiaxe();
+    kyliseSe(details);
+  });
+}
+/**
  * Εμφάνιση του δέντρου μέσα στο `doxeio`, κατά το πρότυπο «Tree View» του WAI-ARIA. Κάθε κόμβος έχει κουτάκι ορατότητας
  * (aria-checked true / false / mixed), που διαβάζει και γράφει ΜΟΝΟ το v3.oratotita: εδώ δεν κρατιέται δεύτερη κατάσταση.
  * Πλήκτρα: ↑ ↓ Home End = μετακίνηση · → ← = άνοιγμα / κλείσιμο ή παιδί / γονέας · Space = δείξε / κρύψε · Enter = επιλογή.
@@ -136,15 +170,8 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   lista.addEventListener('focusin', e => stasi(e.target.closest('[role=treeitem]')));
 
   /** Φέρνει το στοιχείο μέσα στο πλαίσιο του δέντρου. ΟΧΙ scrollIntoView: θα κυλούσε και τη σελίδα, μακριά από το 3D. */
-  function kylise(b, psila = false) {
-    let p = b.parentElement;
-    while (p && !/auto|scroll/.test(egg.defaultView.getComputedStyle(p).overflowY)) p = p === doxeio ? null : p.parentElement;
-    if (!p) return;
-    const rb = b.getBoundingClientRect(), rp = p.getBoundingClientRect();
-    if (psila) p.scrollTop += rb.top - rp.top - rp.height / 4;   // από το 3D: η γραμμή έρχεται ψηλά, να φαίνεται με την πρώτη ματιά
-    else if (rb.top < rp.top) p.scrollTop -= rp.top - rb.top;
-    else if (rb.bottom > rp.bottom) p.scrollTop += rb.bottom - rp.bottom;
-  }
+  const kylise = (b, psila = false) => kyliseSe(b, doxeio, psila);
+
 
   /** Από το 3D προς το δέντρο: άνοιγμα γονέων, σήμανση, κύλιση. */
   function simadepse(k, kylisi = true) {
