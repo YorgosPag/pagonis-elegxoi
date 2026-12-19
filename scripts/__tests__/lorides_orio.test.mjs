@@ -84,7 +84,16 @@ describe('synexeiaOriou', () => {
     // η δοκιμή καταγράφηκε: αν δεν ξεκίνησε, η επόμενη (ακόμη «τώρα» από την ώρα) δεν ξανατρέχει αμέσως όταν δεν υπάρχει ώρα
     assert.ok(m.diavase('Β').orio.dokimi);
   });
-  test('κλειδωμένο ή σε παύση ⇒ δεν τρέχει τίποτα· χωρίς όριο ⇒ τίποτα', () => {
+  test('ENOENT (δεν βρέθηκε το claude) ⇒ καθαρό μήνυμα στο log και το κλείδωμα φεύγει', () => {
+    const f = fakelos(), m = mnimiLoridon(f), k = kleidomaMnimis(f), mhnymata = [];
+    m.grapse('Β', { lorida: 'Β', katastasi: 'orio', orio: ORIO });
+    const tora = T0 + 3600_000 + ANOXI_ANANEOSIS_MS;
+    const trexe = () => ({ status: null, error: Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' }) });
+    assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, log: s => mhnymata.push(s) }), 'trexe');
+    assert.ok(mhnymata.some(s => /δεν βρέθηκε το claude/.test(s) && /PAGONIS_CLAUDE/.test(s)), mhnymata.join(' | '));
+    assert.ok(!mhnymata.some(s => /η συνέχεια τελείωσε/.test(s)));
+    assert.equal(k.kleidomeno('Β', tora), false);
+  });  test('κλειδωμένο ή σε παύση ⇒ δεν τρέχει τίποτα· χωρίς όριο ⇒ τίποτα', () => {
     const f = fakelos(), m = mnimiLoridon(f), k = kleidomaMnimis(f), { kliseis, trexe } = trexeKlisi();
     const tora = T0 + 24 * 3600_000;
     assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, ...ap }), 'kanena');
