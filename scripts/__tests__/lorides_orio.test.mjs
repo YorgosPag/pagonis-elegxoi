@@ -93,7 +93,8 @@ describe('synexeiaOriou', () => {
     assert.ok(mhnymata.some(s => /δεν βρέθηκε το claude/.test(s) && /PAGONIS_CLAUDE/.test(s)), mhnymata.join(' | '));
     assert.ok(!mhnymata.some(s => /η συνέχεια τελείωσε/.test(s)));
     assert.equal(k.kleidomeno('Β', tora), false);
-  });  test('κλειδωμένο ή σε παύση ⇒ δεν τρέχει τίποτα· χωρίς όριο ⇒ τίποτα', () => {
+  });
+  test('κλειδωμένο ή σε παύση ⇒ δεν τρέχει τίποτα· χωρίς όριο ⇒ τίποτα', () => {
     const f = fakelos(), m = mnimiLoridon(f), k = kleidomaMnimis(f), { kliseis, trexe } = trexeKlisi();
     const tora = T0 + 24 * 3600_000;
     assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, ...ap }), 'kanena');

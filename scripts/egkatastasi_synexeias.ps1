@@ -11,8 +11,8 @@ foreach ($e in 'node', 'claude', 'wscript') {
   if (-not (Get-Command $e -ErrorAction SilentlyContinue)) { throw "Δεν βρέθηκε το $e στον υπολογιστή." }
 }
 # Χωρίς shell (ποτέ shell:true) το node βρίσκει μόνο claude.exe, όχι claude.cmd (εγκατάσταση με npm).
-$claudeEntoli = if ($env:PAGONIS_CLAUDE) { $env:PAGONIS_CLAUDE } else { (Get-Command claude).Source }
-if ([IO.Path]::GetExtension($claudeEntoli) -ne '.exe') {
+$claudeEntoli = if ($env:PAGONIS_CLAUDE) { $env:PAGONIS_CLAUDE } else { (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.exe','.com' } | Select-Object -First 1).Source }
+if (-not $claudeEntoli -or [IO.Path]::GetExtension($claudeEntoli) -ne '.exe') {
   throw "Το claude ($claudeEntoli) δεν είναι .exe. Εγκατάστησε τον επίσημο native installer (https://code.claude.com/docs/en/setup) ή όρισε PAGONIS_CLAUDE με την πλήρη διαδρομή του claude.exe."
 }
 $vbs = Join-Path $riza 'scripts\krymmeno_synexeia.vbs'
