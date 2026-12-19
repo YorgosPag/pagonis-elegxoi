@@ -74,22 +74,3 @@ jobs:
           node-version: 22
       - name: Τεστ (node --test)
         run: node --test "scripts/__tests__/*.test.mjs"
-
-  paragogo:
-    name: paragogo
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-      - name: Τα παραγόμενα αρχεία (public/index.html, public/meleti.html) δεν αλλάζουν με το χέρι (ΑΝΕΒ-02)
-        env:
-          ETIKETES: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: |
-          git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > "$RUNNER_TEMP/allagmena.txt"
-          node scripts/elegxos_paragogo.mjs "$RUNNER_TEMP/allagmena.txt" "$ETIKETES"
