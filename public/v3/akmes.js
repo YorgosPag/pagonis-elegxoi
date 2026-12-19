@@ -185,21 +185,39 @@ export const ANOXI_KOINIS_AKMIS = 0.0005;   // μ.· δύο ακμές με άκ
  * Δεν ενώνονται ακμές που ταιριάζουν μόνο εν μέρει (άλλο μήκος): μένουν και οι δύο.
  */
 export function enoseAkmes(meri) {
-  const q = x => Math.round(x / ANOXI_KOINIS_AKMIS), fanera = new Map(), ap = [];
+  // Σημεία: spatial hashing. Κουτιά 4 × ανοχή· ένα σημείο ελέγχει και τα γειτονικά κουτιά μόνο στους άξονες όπου απέχει από το όριο
+  // < ανοχή (αλλιώς δύο σημεία 0,1 mm εκατέρωθεν του ορίου δεν θα ταίριαζαν). Κάθε σημείο παίρνει το id του πρώτου σημείου που
+  // καταχωρήθηκε σε απόσταση ≤ ανοχής. Αριθμητικά κλειδιά (σύγκρουση κλειδιού = απλώς περισσότεροι υποψήφιοι, ελέγχονται με την απόσταση).
+  const KOUTI = ANOXI_KOINIS_AKMIS * 4, kouti = new Map(), px = [], py = [], pz = [], t2 = ANOXI_KOINIS_AKMIS * ANOXI_KOINIS_AKMIS;
+  const klidi = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791);
+  const id = (x, y, z) => {
+    const fx = x / KOUTI, fy = y / KOUTI, fz = z / KOUTI, cx = Math.floor(fx), cy = Math.floor(fy), cz = Math.floor(fz);
+    const ex = ANOXI_KOINIS_AKMIS / KOUTI;
+    const x0 = fx - cx < ex ? -1 : 0, x1 = cx + 1 - fx < ex ? 1 : 0, y0 = fy - cy < ex ? -1 : 0, y1 = cy + 1 - fy < ex ? 1 : 0, z0 = fz - cz < ex ? -1 : 0, z1 = cz + 1 - fz < ex ? 1 : 0;
+    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) for (let k = z0; k <= z1; k++) {
+      const l = kouti.get(klidi(cx + i, cy + j, cz + k)); if (!l) continue;
+      for (const s of l) if ((px[s] - x) ** 2 + (py[s] - y) ** 2 + (pz[s] - z) ** 2 <= t2) return s;
+    }
+    const s = px.push(x) - 1; py.push(y); pz.push(z);
+    const kl = klidi(cx, cy, cz), l = kouti.get(kl); if (l) l.push(s); else kouti.set(kl, [s]);
+    return s;
+  };
+  const fanera = new Map(), ap = [];
   for (const m of meri) for (let e = 0; e < m.fid.length; e += 2) {
-    const a = [0, 1, 2].map(k => q(m.thesi[e * 3 + k])), b = [0, 1, 2].map(k => q(m.thesi[e * 3 + 3 + k]));
-    const kleidi = (sygkrine(a, b) <= 0 ? [...a, ...b] : [...b, ...a]).join(',');
+    const a = id(m.thesi[e * 3], m.thesi[e * 3 + 1], m.thesi[e * 3 + 2]), b = id(m.thesi[e * 3 + 3], m.thesi[e * 3 + 4], m.thesi[e * 3 + 5]);
+    const kleidi = a <= b ? `${a},${b}` : `${b},${a}`;
     const idio = fanera.get(kleidi);
-    if (idio) { if (idio.fid !== m.fid[e] && idio.fid2 === -1) idio.fid2 = m.fid[e]; idio.pykn = Math.min(idio.pykn, m.pyknotita[e]); continue; }
-    const nea = { m, e, fid: m.fid[e], fid2: -1, pykn: m.pyknotita[e] };
+    // Η ενωμένη ακμή κρατά τα k1/k2 του ΠΡΩΤΟΥ στοιχείου και το ΜΕΓΑΛΥΤΕΡΟ megethos (η εσωτερική ακμή δεν σβήνει νωρίτερα).
+    if (idio) { if (idio.fid !== m.fid[e] && idio.fid2 === -1) idio.fid2 = m.fid[e]; idio.pykn = Math.min(idio.pykn, m.pyknotita[e]); idio.meg = Math.max(idio.meg, m.megethos[e]); continue; }
+    const nea = { m, e, fid: m.fid[e], fid2: -1, pykn: m.pyknotita[e], meg: m.megethos[e] };
     fanera.set(kleidi, nea); ap.push(nea);
   }
   const n = ap.length, ex = { thesi: new Float32Array(n * 6), fid: new Float32Array(n * 2), fid2: new Float32Array(n * 2), pyknotita: new Float32Array(n * 2),
     megethos: new Float32Array(n * 2), k1: new Int8Array(n * 8), k2: new Int8Array(n * 8) };
-  ap.forEach(({ m, e, fid, fid2, pykn }, i) => {
+  ap.forEach(({ m, e, fid, fid2, pykn, meg }, i) => {
     ex.thesi.set(m.thesi.subarray(e * 3, e * 3 + 6), i * 6);
     ex.k1.set(m.k1.subarray(e * 4, e * 4 + 8), i * 8); ex.k2.set(m.k2.subarray(e * 4, e * 4 + 8), i * 8);
-    for (let j = 0; j < 2; j++) { ex.fid[i * 2 + j] = fid; ex.fid2[i * 2 + j] = fid2 + 1; ex.pyknotita[i * 2 + j] = pykn; ex.megethos[i * 2 + j] = m.megethos[e + j]; }
+    for (let j = 0; j < 2; j++) { ex.fid[i * 2 + j] = fid; ex.fid2[i * 2 + j] = fid2 + 1; ex.pyknotita[i * 2 + j] = pykn; ex.megethos[i * 2 + j] = meg; }
   });
   return ex;
 }

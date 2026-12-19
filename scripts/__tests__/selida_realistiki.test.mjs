@@ -95,6 +95,7 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const e = await eikona(s);
     // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
     assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
+    await s.trexe('await __xromata(); return 1;'); await yp(300);   // οι ακμές ανάβουν στο επόμενο καρέ
     assert.deepEqual(await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);'), [true], 'ξανά ακμές');
     assert.equal((await katastasi(s)).energi, false);
 
