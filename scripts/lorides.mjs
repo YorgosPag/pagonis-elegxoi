@@ -263,7 +263,8 @@ export function synexeiaOriou(L, { m = mnimiLoridon(), kleidoma = kleidomaMnimis
   log(`λωρίδα ${L}: συνέχεια μετά το όριο (session ${orio.session_id})`);
   try {
     const r = trexe(entoli, orismata, { cwd, encoding: 'utf8', timeout: ORIO_SYNEXEIAS_MS, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
-    log(`λωρίδα ${L}: η συνέχεια τελείωσε (κωδικός ${r.status ?? r.error?.message})`);
+    if (r.error?.code === 'ENOENT') log(`λωρίδα ${L}: δεν βρέθηκε το claude («${entoli}»). Εγκατάσταση με τον επίσημο native installer ή PAGONIS_CLAUDE με πλήρη διαδρομή του claude.exe`);
+    else log(`λωρίδα ${L}: η συνέχεια τελείωσε (κωδικός ${r.status ?? r.error?.message})`);
   } finally { kleidoma.xekleidose(L); }
   // Επιτυχία: τα hooks της συνεχισμένης λωρίδας γράφουν νέο σημείο ζωής ΧΩΡΙΣ orio. Αν ξανάπιασε το όριο, το StopFailure ξαναγράφει orio.
   // Αν δεν ξεκίνησε καν, το orio μένει με την ώρα της δοκιμής και η επόμενη θα γίνει σε ≥ 30′ (και με γνωστή ώρα ανανέωσης).
