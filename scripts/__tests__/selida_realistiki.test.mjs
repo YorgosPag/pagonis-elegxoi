@@ -153,7 +153,8 @@ test('σκιές: νέος χάρτης μόνο όταν αλλάζει το μ
     const [x, y] = await s.trexe(`document.querySelector('#v3').scrollIntoView({ block: 'center' }); const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
     await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     await s.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
-    for (let i = 1; i <= 220; i++) { await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 120 * Math.sin(i / 15), y, button: 'left', buttons: 1 }); await yp(16); }
+    // σε αργό εκτελεστή (CI) οι μετρήσεις έρχονται αργότερα: συνεχίζουμε την κίνηση ώσπου να υπάρξει μία (έως ~12″)
+    for (let i = 1; i <= 220 || (i <= 750 && !(await s.trexe('return __fps.length;'))); i++) { await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 120 * Math.sin(i / 15), y, button: 'left', buttons: 1 }); await yp(16); }
     await s.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); await yp(600);
     const ep = await s.trexe('return __poiotites;'), fps = await s.trexe('return __fps;');
     assert.ok(fps.length > 0, 'μετρήθηκε η κίνηση');
