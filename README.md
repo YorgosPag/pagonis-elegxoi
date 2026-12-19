@@ -83,3 +83,5 @@ firebase deploy --only hosting --project pagonis-elegxoi
 - Κανένα μυστικό στο repository: ούτε service account, ούτε token, ούτε `.env`.
 - Κανένα νέο API key, καμία Cloud Function, κανένα billing.
 - Οι ρυθμίσεις Firebase έρχονται από το Hosting (`/__/firebase/init.json`) και δεν γράφονται στον κώδικα.
+
+Αλλαγή σελίδας (ΑΝΕΒ-02): ό,τι αφορά τον viewer 3D → μόνο public/v3/*.js (ανεβαίνει όπως είναι)· οτιδήποτε άλλο μέσα στη σελίδα (κουμπιά, δοχεία) → μπάλωμα προς τον Claude στο ΑΠΟ_VSCODE\ΠΡΟΣ_CLAUDE_ΕΛΕΓΧΟΙ_ΜΠΑΛΩΜΑ_…. Το public/index.html και το public/meleti.html είναι παραγόμενα: PR που τα αλλάζει αποτυγχάνει (έλεγχος paragogo), εκτός από ετικέτα paragogi όταν το commit είναι ακριβώς η έξοδος του iewer.mjs / meleti.mjs. Ο iewer.mjs σταματά, χωρίς deploy, αν λείπει από τη σελίδα κάτι από το public/v3/apaitoumena_dom.json.

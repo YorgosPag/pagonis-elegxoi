@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RIZA, fakelosErgou, kyrio } from './koina.mjs';
+import { elegxeKaiPeta, fortose } from './viewer_filakas.mjs';
 
 const OTHONI = `<section id="eisodos" aria-labelledby="eisodos-titlos">
 <h2 id="eisodos-titlos">Έλεγχοι έργου</h2>
@@ -30,6 +31,7 @@ kyrio(([ergo]) => {
     if (fores !== 1) throw new Error(`Το σημείο «${palio.trim().slice(0, 60)}» βρέθηκε ${fores} φορές αντί για 1. Άλλαξε ο φορτωτής του viewer;`);
     html = html.replace(palio, () => neo);
   }
+  elegxeKaiPeta(html, fortose(join(RIZA, 'public', 'v3', 'apaitoumena_dom.json')));   // ΑΝΕΒ-02: πριν γραφτεί/ανέβει τίποτα
   writeFileSync(join(RIZA, 'public', 'index.html'), html, 'utf8');
   console.log('✓ public/index.html έτοιμο');
 });
