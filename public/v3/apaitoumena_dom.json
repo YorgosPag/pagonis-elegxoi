@@ -1,0 +1,16 @@
+{
+  "_": "ΑΝΕΒ-02: ό,τι χρειάζεται ο viewer 3D (public/v3) μέσα στη σελίδα. Αν το index.html που παράγεται δεν τα έχει όλα, το ανέβασμα της σελίδας σταματά (scripts/viewer.mjs).",
+  "apaitoumena": [
+    "id=\"v3cols\"",
+    "id=\"v3emf\"",
+    "id=\"v3kam\"",
+    "id=\"v3ops\"",
+    "data-e=\"skiasi\"",
+    "data-e=\"grammes\"",
+    "data-e=\"xray\"",
+    "data-e=\"syrma\"",
+    "data-e=\"realistiki\"",
+    "data-v=\"orthografiki\"",
+    "data-v=\"prooptiki\""
+  ]
+}
