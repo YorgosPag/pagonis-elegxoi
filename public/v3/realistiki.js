@@ -116,7 +116,7 @@ export function realistiki(ctx) {
     const vasi = o.userData.vasiko, e = vasi.userData, tzami = !!o.userData.tzami;
     const m = meKatastasi(new THREE.MeshStandardMaterial({
       flatShading: true, side: vasi.side, roughness: tzami ? 0.08 : 0.85, metalness: 0,
-      transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+      transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
     }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });
     m.userData = e;
     m.color.set(tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || '#999999'));

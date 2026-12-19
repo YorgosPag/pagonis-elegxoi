@@ -324,3 +324,29 @@ export function protasiOnomatos(tomi, gramma) {
   if (tomi.orizontia && tomi.ypsos != null) return `Οριζόντια τομή @ ${morfiStathmis(tomi.ypsos)}`;
   return 'Όψη';
 }
+
+// 3D-ΦΙΝ-01 (#88): ρόλος στρώσης από το όνομα του υλικού του IFC (extras.yliko του GLB, Κ-099), με τα προθέματα της κοινής
+// βιβλιοθήκης υλικών (Κ-028 / Κ-077: ΦΕΡ_, ΤΟΙΧ_, ΜΟΝ_, ΔΑΠ_, ΛΙΘ_ …). Δίχτυ ασφαλείας για z-fighting: όταν δύο όψεις πέσουν
+// στο ίδιο επίπεδο, το φινίρισμα σχεδιάζεται μπροστά από τη μόνωση και η μόνωση μπροστά από τον φέροντα. Δεν κρύβει
+// πραγματικές επικαλύψεις: αυτές τις αναφέρει ο έλεγχος του μοντέλου (pagonis-bim #107).
+const FINIRISMA = /ΧΡΩΜΑ|ΣΟΒΑ|ΠΛΑΚΑΚΙ|ΜΑΡΜΑΡ|ΕΠΙΣΤΡΩΣ|ΕΠΕΝΔΥΣ|ΕΠΙΧΡΙΣ|ΠΛΑΚΙΔ|ΓΡΑΝΙΤ|ΠΑΡΚΕ|ΜΩΣΑΙΚ|ΤΣΙΜΕΝΤΟΚΟΝΙ/;
+const MONOSI = /^ΜΟΝ_|^ETICS|ΜΟΝΩΣ|ΣΤΕΓΑΝ|\bEPS\b|\bXPS\b|_EPS|_XPS|ΠΕΤΡΟΒΑΜΒ|ΥΑΛΟΒΑΜΒ|ΑΦΡΟΥΘΑΝ/;
+
+/** 'finirisma' | 'monosi' | 'vasi' για ένα όνομα υλικού (κεφαλαία, χωρίς τόνους στη σύγκριση). */
+export function rolosStrosis(yliko) {
+  const y = String(yliko || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  if (!y) return 'vasi';
+  if (/^(ΔΑΠ|ΛΙΘ)_/.test(y)) return 'finirisma';
+  if (MONOSI.test(y)) return 'monosi';
+  if (FINIRISMA.test(y)) return 'finirisma';
+  return 'vasi';   // ΦΕΡ_, ΤΟΙΧ_ΤΟΥΒΛΟ, ΚΟΥΦ_, ΜΕΤ_ … και ό,τι άγνωστο
+}
+
+/** polygonOffset (factor, units) ανά ρόλο: όλα λίγο πίσω από τις ακμές (θετικά), η βάση πιο πίσω, το φινίρισμα πιο μπροστά. */
+export const OFFSET_ROLOU = Object.freeze({ vasi: [1, 3], monosi: [1, 2], finirisma: [1, 1] });
+
+/** Οι ρυθμίσεις polygonOffset ενός υλικού three.js για το υλικό του IFC. */
+export function offsetStrosis(yliko) {
+  const [polygonOffsetFactor, polygonOffsetUnits] = OFFSET_ROLOU[rolosStrosis(yliko)];
+  return { polygonOffset: true, polygonOffsetFactor, polygonOffsetUnits };
+}
