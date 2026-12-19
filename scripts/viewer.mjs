@@ -1,10 +1,11 @@
 // Ξαναφτιάχνει το public/index.html από το ΕΛΕΓΧΟΙ.html, αλλάζοντας ΜΟΝΟ τον φορτωτή:
 //   node scripts/viewer.mjs kolokytha
+// Βάζει και τα κουμπιά του viewer που λείπουν (public/v3/koumpia_viewer.json).
 // Κάθε σημείο αλλαγής πρέπει να βρεθεί ακριβώς μία φορά. Αλλιώς σταματά χωρίς να γράψει.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RIZA, fakelosErgou, kyrio } from './koina.mjs';
-import { elegxeKaiPeta, fortose } from './viewer_filakas.mjs';
+import { elegxeKaiPeta, fortose, fortoseKoumpia, symplirose } from './viewer_filakas.mjs';
 
 const OTHONI = `<section id="eisodos" aria-labelledby="eisodos-titlos">
 <h2 id="eisodos-titlos">Έλεγχοι έργου</h2>
@@ -31,6 +32,9 @@ kyrio(([ergo]) => {
     if (fores !== 1) throw new Error(`Το σημείο «${palio.trim().slice(0, 60)}» βρέθηκε ${fores} φορές αντί για 1. Άλλαξε ο φορτωτής του viewer;`);
     html = html.replace(palio, () => neo);
   }
+  const s = symplirose(html, fortoseKoumpia(join(RIZA, 'public', 'v3', 'koumpia_viewer.json')));   // ΑΝΕΒ-02 Φάση 1
+  if (s.mpikan.length) console.log(`  κουμπιά του viewer από το repository: ${s.mpikan.join(', ')}`);
+  html = s.html;
   elegxeKaiPeta(html, fortose(join(RIZA, 'public', 'v3', 'apaitoumena_dom.json')));   // ΑΝΕΒ-02: πριν γραφτεί/ανέβει τίποτα
   writeFileSync(join(RIZA, 'public', 'index.html'), html, 'utf8');
   console.log('✓ public/index.html έτοιμο');
