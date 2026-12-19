@@ -148,20 +148,22 @@ test('σκιές: νέος χάρτης μόνο όταν αλλάζει το μ
     assert.ok(!(await eikona(s)).polla.some(kokkino), 'σκοτεινό θέμα: ακόμη το χρώμα του υλικού');
     assert.equal((await s.trexe('return __skini();')).ylika, 'MeshStandardMaterial');
 
-    // αυτόματη πτώση: συνεχής περιστροφή με το ποντίκι· όσο οι μετρήσεις της κίνησης βγαίνουν κάτω από 30 καρέ/″ → ένα επίπεδο κάτω
-    await s.trexe(`window.__poiotites = []; window.__fps = []; __v3.on('poiotita', e => __poiotites.push(e)); __v3.on('apodosi', e => __fps.push(e.fps));`);
-    const [x, y] = await s.trexe(`document.querySelector('#v3').scrollIntoView({ block: 'center' }); const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
-    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-    await s.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
-    // σε αργό εκτελεστή (CI) οι μετρήσεις έρχονται αργότερα: συνεχίζουμε την κίνηση ώσπου να υπάρξει μία (έως ~12″)
-    for (let i = 1; i <= 220 || (i <= 750 && !(await s.trexe('return __fps.length;'))); i++) { await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 120 * Math.sin(i / 15), y, button: 'left', buttons: 1 }); await yp(16); }
-    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); await yp(600);
-    const ep = await s.trexe('return __poiotites;'), fps = await s.trexe('return __fps;');
-    assert.ok(fps.length > 0, 'μετρήθηκε η κίνηση');
-    if (fps.some(f => f < 30)) assert.ok(ep.some(e => e.aytomata && e.poiotita !== 'ypsili'), `${fps} καρέ/″ → πτώση: ${JSON.stringify(ep)}`);
-    else assert.deepEqual(ep, [], `${fps} καρέ/″: καμία αλλαγή`);
-    assert.ok(ep.every(e => e.aytomata), 'καμία άνοδος, μόνο αυτόματες πτώσεις');
-    assert.ok(ep.length <= 2, 'το πολύ ένα επίπεδο ανά 2″');
+    // αυτόματη πτώση (ΤΕΣΤ-ΣΚΙΕΣ-01, #89): οι μετρήσεις της κίνησης δίνονται από το τεστ, όχι από τα πραγματικά καρέ του
+    // εκτελεστή (headless χωρίς GPU: άλλοτε 60, άλλοτε 3 καρέ/″). Η μέτρηση με ψεύτικο ρολόι ελέγχεται στο v3_realistiki.test.mjs·
+    // εδώ ελέγχεται η σύνδεση μέσα στη σελίδα: γεγονός «apodosi» → πτώση ποιότητας → νέος χάρτης σκιάς.
+    await s.trexe(`const { Gegonota } = await import('./v3/gegonota.js'), on = Gegonota.prototype.on;
+      Gegonota.prototype.on = function (...x) { window.__ev = this; return on.apply(this, x); };
+      try { __v3.off('apodosi', __v3.on('apodosi', () => {})); } finally { Gegonota.prototype.on = on; }
+      window.__poiotites = []; __v3.on('poiotita', e => __poiotites.push(e));`);
+    const metrisi = st => s.trexe(`__ev.emit('apodosi', ${JSON.stringify(st)}); return __poiotites;`);
+    assert.equal((await katastasi(s)).poiotita, 'ypsili');
+    assert.deepEqual(await metrisi({ fps: 58, kare: 40 }), [], 'πάνω από 30 καρέ/″: καμία αλλαγή');
+    assert.deepEqual(await metrisi({ fps: 12, kare: 8 }), [], 'λίγα καρέ: δεν είναι μέτρηση');
+    const d0 = await n();
+    assert.deepEqual(await metrisi({ fps: 12, kare: 30 }), [{ poiotita: 'mesaia', aytomata: true }], 'κάτω από 30 καρέ/″ → ένα επίπεδο κάτω');
+    assert.deepEqual(await metrisi({ fps: 9, kare: 30 }), [{ poiotita: 'mesaia', aytomata: true }], 'το πολύ ένα επίπεδο ανά 2″');
+    assert.equal((await katastasi(s)).poiotita, 'mesaia');
+    assert.ok(await n() > d0, 'νέα ποιότητα → νέος χάρτης σκιάς');
     assert.deepEqual(pathitikaLathi(s), []);
   } finally { await s.kleise(); }
 });
