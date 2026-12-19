@@ -155,6 +155,9 @@ test('σκιές: νέος χάρτης μόνο όταν αλλάζει το μ
       Gegonota.prototype.on = function (...x) { window.__ev = this; return on.apply(this, x); };
       try { __v3.off('apodosi', __v3.on('apodosi', () => {})); } finally { Gegonota.prototype.on = on; }
       window.__poiotites = []; __v3.on('poiotita', e => __poiotites.push(e));`);
+    // πραγματικές μετρήσεις μπορεί να ήρθαν ήδη από τις κινήσεις της κάμερας πιο πάνω (αργός εκτελεστής): ξανά υψηλή, και
+    // αναμονή πάνω από το όριο των 2″ ανάμεσα σε δύο αυτόματες πτώσεις· από εδώ και πέρα καμία κίνηση, άρα καμία πραγματική μέτρηση
+    await s.trexe('__v3.realistiki.poiotita("ypsili"); __poiotites.length = 0;'); await yp(2200);
     const metrisi = st => s.trexe(`__ev.emit('apodosi', ${JSON.stringify(st)}); return __poiotites;`);
     assert.equal((await katastasi(s)).poiotita, 'ypsili');
     assert.deepEqual(await metrisi({ fps: 58, kare: 40 }), [], 'πάνω από 30 καρέ/″: καμία αλλαγή');
