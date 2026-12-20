@@ -79,4 +79,4 @@ jobs:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       - name: Τεστ (node --test)
         shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
-        run: node --test "scripts/__tests__/*.test.mjs"
+        run: node --test --test-concurrency=2 "scripts/__tests__/*.test.mjs"   # ΥΠΟΔ-01: λίγα Chromium μαζί στον κοινό υπολογιστή του γραφείου
