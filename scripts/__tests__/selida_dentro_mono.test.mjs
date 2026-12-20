@@ -44,6 +44,10 @@ test('δέντρο: «Μόνο αυτό» (κουμπί · Alt + κλικ · M) 
     // όροφος: 1 κλικ ⇒ μόνο ο 2ος· τα κουτάκια το λένε σωστά· δεν ανοιγοκλείνει, δεν επιλέγει
     await monoKoumpi(O2);
     assert.deepEqual(await tsek(O2, FER, KOUF, O1), ['true', 'true', 'true', 'false']);
+    // η εστίαση μένει στη γραμμή, όχι στο κουμπί (aria-hidden)· κάθε γραμμή λέει τη συντόμευση· η ομάδα «Όλα / Κανένα» από το K
+    assert.deepEqual(await s.trexe(`const a = document.activeElement; return [a === document.querySelector(${JSON.stringify(O2)}), !!a.closest('[aria-hidden=true]')];`), [true, false]);
+    assert.deepEqual(await s.trexe(`return [...new Set([...document.querySelectorAll('#v3tree [role=treeitem]')].map(g => g.getAttribute('aria-keyshortcuts')))];`), ['M']);
+    assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-ergaleia').getAttribute('aria-label');`), 'Ορατότητα όλων');
     assert.equal(await s.trexe(`return document.querySelector(${JSON.stringify(O2)}).getAttribute('aria-expanded');`), 'true', 'δεν έκλεισε');
     // η απομόνωση μπαίνει στην αποθηκευμένη όψη (BCF: «όλα κρυφά εκτός από…»)
     // (η BCF κρατά τη μικρότερη λίστα: εδώ «ορατά, εκτός από τον 1ο»)· «Όλα» και μετά επαναφορά της όψης = πάλι μόνο ο 2ος
