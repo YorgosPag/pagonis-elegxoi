@@ -1,0 +1,273 @@
+// 3D-ΜΕΣΑ-01 (#44), φάση 1: «Μπες μέσα» σε χώρο — θέση ματιού, περπάτημα με όρια, ματιά, έξοδος, ανθρωπάκι.
+import './v3_three.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const THREE = await import('three');
+const {
+  APO_TOIXO, MEGISTI_KLISI, PERITHORIO, YPSOS_MATIOU, anthropaki, einaiXoros, epitrepetai, kinise, megistosXoros,
+  mesaEnergo, mpesMesa, simeioMesa, xorosApoOthoni, xorosStinAktina,
+} = await import('../../public/v3/mesa.js');
+const index = await import('../../public/v3/index.js');
+
+// Όροφος στη στάθμη 6,00: σαλόνι 5×5, υπνοδωμάτιο 4×4 δίπλα (κοινός τοίχος στο x = 5), χώρος άλλου ορόφου, πλάκα.
+const L = 6;
+const feats = [
+  { n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', bb: [0, L, -8, 5, L + 2.9, -3] },
+  { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', ifc: ['IfcSpace'], bb: [5.2, L, -8, 9.2, L + 2.9, -4] },
+  { n: 'ΑΠΟΘΗΚΗ ΥΠΟΓΕΙΟΥ', ifc: 'IfcSpace', bb: [0, L - 3.2, -8, 20, L - 0.3, 0] },
+  { n: 'ΠΛΑΚΑ', ifc: 'IfcSlab', bb: [-1, L - 0.2, -9, 15, L, 0] },
+  { n: 'ΧΩΡΙΣ bb', ifc: 'IfcSpace' },
+];
+const kontaPin = (a, b, e = 1e-9) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < e, `${a} ≠ ${b}`));
+
+function psevtoV3() {
+  const kliseis = [];
+  let tora = { provoli: 'orthografiki', thesi: [20, 30, 20], stoxos: [4, 6, -5], ypsos: 25 };
+  return {
+    kliseis,
+    kamera: {
+      katastasi: () => structuredClone(tora),
+      orise: (k, omala = true) => { kliseis.push({ ...structuredClone(k), omala }); tora = { ...tora, ...structuredClone(k) }; },
+    },
+  };
+}
+const teleytaia = v3 => v3.kliseis.at(-1);
+
+test('χώρος: μόνο IfcSpace με κουτί· ο μεγαλύτερος σε κάτοψη', () => {
+  assert.deepEqual(feats.map(einaiXoros), [true, true, true, false, false]);
+  assert.equal(megistosXoros(feats, [0, 1]), 0);
+  assert.equal(megistosXoros(feats), 2, 'χωρίς λίστα: όλοι οι χώροι');
+  assert.equal(megistosXoros(feats, [3, 4]), null);
+  assert.equal(megistosXoros(null), null);
+});
+
+test('θέση ματιού: 1,60 πάνω από το δάπεδο, μέσα στον χώρο, ματιά προς το κέντρο κατά τον μακρύ άξονα', () => {
+  const { thesi, stoxos } = simeioMesa({ bb: [0, L, -8, 6, L + 2.9, -4] });   // μακρύς άξονας Χ
+  assert.equal(thesi[1], L + YPSOS_MATIOU);
+  assert.equal(stoxos[1], thesi[1], 'οριζόντια ματιά');
+  kontaPin(thesi, [APO_TOIXO, L + 1.6, -6]);
+  kontaPin(stoxos, [3, L + 1.6, -6]);
+  const z = simeioMesa({ bb: [0, 0, 0, 2, 3, 6] });                            // μακρύς άξονας Ζ
+  kontaPin(z.thesi, [1, 1.6, 6 - APO_TOIXO]);
+  kontaPin(z.stoxos, [1, 1.6, 3]);
+});
+
+test('θέση ματιού: στο σημείο του αφήματος, ποτέ πάνω στον τοίχο· χαμηλό ταβάνι', () => {
+  const bb = [0, 0, 0, 4, 2.9, 4];
+  kontaPin(simeioMesa({ bb, simeio: [1, 1] }).thesi, [1, 1.6, 1]);
+  kontaPin(simeioMesa({ bb, simeio: [-3, 9] }).thesi, [APO_TOIXO, 1.6, 4 - APO_TOIXO]);
+  const k = simeioMesa({ bb, simeio: [2, 2] });
+  assert.ok(Math.hypot(k.stoxos[0] - 2, k.stoxos[2] - 2) >= 0.5, 'πάνω στο κέντρο: η ματιά έχει κατεύθυνση');
+  assert.ok(Math.abs(simeioMesa({ bb: [0, 0, 0, 4, 1.2, 4] }).thesi[1] - 1.1) < 1e-9, 'κάτω από το ταβάνι');
+  assert.equal(simeioMesa({ bb, ypsos: 1.2 }).thesi[1], 1.2);
+  kontaPin(simeioMesa({ bb: [0, 0, 0, 0.4, 3, 4], simeio: [0, 2] }).thesi, [0.2, 1.6, 2]);   // στενός: στη μέση
+});
+
+test('ακτίνα: ο πλησιέστερος χώρος· έξω ή παράλληλα: τίποτα', () => {
+  const pano = xorosStinAktina([2, 20, -5], [0, -1, 0], feats);
+  assert.equal(pano.i, 0); assert.ok(Math.abs(pano.t - (20 - L - 2.9)) < 1e-9);
+  assert.equal(xorosStinAktina([7, 20, -6], [0, -1, 0], feats).i, 1);
+  assert.equal(xorosStinAktina([30, 20, -5], [0, -1, 0], feats), null);
+  assert.equal(xorosStinAktina([2, 20, -5], [0, 1, 0], feats), null, 'πίσω από την αρχή');
+  assert.equal(xorosStinAktina([2, L + 1, -5], [1, 0, 0], feats).t, 0, 'μέσα στον χώρο: t = 0');
+});
+
+test('όρια: μέσα στους χώρους ± περιθώριο, ολίσθηση κατά μήκος του τοίχου', () => {
+  const bbs = [feats[0].bb, feats[1].bb];
+  assert.ok(epitrepetai(5.1, -6, bbs), 'ο λεπτός τοίχος ανάμεσα σε γειτονικούς χώρους περνιέται');
+  assert.ok(epitrepetai(-PERITHORIO, -5, bbs) && !epitrepetai(-PERITHORIO - 0.01, -5, bbs));
+  assert.deepEqual(kinise(1, -5, -2, 0.5, bbs), [1, -4.5], 'πάνω στον τοίχο: μένει η κίνηση κατά μήκος του');
+  assert.deepEqual(kinise(1, -3.1, 0, 1, bbs), [1, -3.1], 'κάθετα στον τοίχο: στάση');
+  assert.deepEqual(kinise(1, -5, 1, 1, bbs), [2, -4]);
+  assert.deepEqual(kinise(1, -5, 1, 5, bbs), [2, -5], 'λοξά στον τοίχο: μένει η κίνηση κατά Χ');
+});
+
+test('μπες μέσα / βήματα / ματιά / έξοδος (χωρίς canvas: μόνο το api)', () => {
+  const v3 = psevtoV3();
+  const prin = v3.kamera.katastasi();
+  let vgike = null;
+  const m = mpesMesa(v3, { feats, xoros: 0, otanVgei: p => { vgike = p; } });
+  assert.ok(m.energo); assert.equal(mesaEnergo(v3), m);
+  const k0 = teleytaia(v3);
+  assert.equal(k0.provoli, 'prooptiki'); assert.equal(k0.omala, true, 'ομαλή είσοδος');
+  kontaPin(k0.thesi, [APO_TOIXO, L + 1.6, -5.5]);
+  assert.ok(k0.stoxos[0] > k0.thesi[0] && Math.abs(k0.stoxos[1] - k0.thesi[1]) < 1e-9, 'κοιτά προς το κέντρο (+Χ)');
+
+  m.vima(1);
+  const k1 = teleytaia(v3);
+  assert.equal(k1.omala, false, 'κάθε βήμα άμεσο');
+  kontaPin(k1.thesi, [APO_TOIXO + 1, L + 1.6, -5.5]);
+  m.vima(0, 1);                                      // δεξιά όταν κοιτάς +Χ (Y πάνω) = +Ζ
+  kontaPin(teleytaia(v3).thesi, [APO_TOIXO + 1, L + 1.6, -4.5]);
+  m.vima(-50);                                       // πίσω, μέσα από τον τοίχο: σταματά στο όριο
+  assert.ok(teleytaia(v3).thesi[0] >= -PERITHORIO);
+  for (let i = 0; i < 100; i++) m.vima(0.5);         // μπροστά: περνά στο υπνοδωμάτιο, όχι στον χώρο του άλλου ορόφου
+  assert.ok(teleytaia(v3).thesi[0] > 9 && teleytaia(v3).thesi[0] <= 9.2 + PERITHORIO);
+
+  m.kita(0, 10);
+  const k2 = teleytaia(v3), d = k2.stoxos.map((v, i) => v - k2.thesi[i]);
+  assert.ok(Math.abs(Math.asin(d[1] / Math.hypot(...d)) - MEGISTI_KLISI) < 1e-9, 'ματιά πάνω έως 80°');
+  assert.equal(m.katastasi().pitch, MEGISTI_KLISI);
+
+  m.exodos();
+  assert.ok(!m.energo); assert.equal(mesaEnergo(v3), null);
+  const kt = teleytaia(v3);
+  assert.deepEqual({ ...kt, omala: undefined }, { ...prin, omala: undefined }, 'πίσω στην προηγούμενη όψη');
+  assert.equal(kt.omala, true);
+  assert.deepEqual(vgike, prin);
+  const n = v3.kliseis.length;
+  m.vima(1); m.exodos();
+  assert.equal(v3.kliseis.length, n, 'μετά την έξοδο: τίποτα');
+});
+
+test('δεύτερο «μπες μέσα»: κρατά την όψη πριν από το πρώτο· όχι χώρος ⇒ null', () => {
+  const v3 = psevtoV3();
+  const prin = v3.kamera.katastasi();
+  let vgikan = 0;
+  const a = mpesMesa(v3, { feats, xoros: 0, otanVgei: () => vgikan++ });
+  const b = mpesMesa(v3, { feats, xoros: 1 });
+  assert.ok(!a.energo && b.energo); assert.equal(vgikan, 0, 'η αλλαγή χώρου δεν είναι έξοδος');
+  assert.deepEqual(b.prin, prin);
+  assert.equal(mpesMesa(v3, { feats, xoros: 3 }), null);
+  assert.equal(mpesMesa(v3, { feats, xoros: 4 }), null);
+  assert.equal(mesaEnergo(v3), b);
+});
+
+// --- ψεύτικο DOM: EventTarget της node, target του γεγονότος = ο canvas
+function psevtoDom() {
+  const raf = [];
+  const dv = Object.assign(new EventTarget(), {
+    requestAnimationFrame: f => { raf.push(f); return raf.length; },
+    cancelAnimationFrame: () => { raf.length = 0; },
+  });
+  const egg = { defaultView: dv, elementFromPoint: () => canvas };
+  const goneas = new EventTarget();
+  const canvas = Object.assign(new EventTarget(), {
+    parentElement: goneas, ownerDocument: egg, setPointerCapture() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
+  });
+  const trexe = t => { const f = raf.splice(0); f.forEach(g => g(t)); };
+  // καρέ ανά 50 ms από t0 έως t1 (το βήμα κόβεται στα 0,1 s ανά καρέ: κρυμμένη καρτέλα)
+  const kare = (t0, t1) => { for (let t = t0; t <= t1; t += 50) trexe(t); };
+  return { dv, egg, goneas, canvas, raf, trexe, kare };
+}
+function gegonos(typos, pedia, target) {
+  const e = new Event(typos, { cancelable: true });
+  Object.assign(e, pedia);
+  if (target) Object.defineProperty(e, 'target', { value: target });
+  return e;
+}
+
+test('canvas: σύρσιμο = ματιά (δεν φτάνει στην πλοήγηση), ροδέλα = βήμα, πλήκτρα = περπάτημα, Esc = έξοδος', () => {
+  const v3 = psevtoV3(), { dv, goneas, canvas, trexe, kare } = psevtoDom();
+  let ploigisi = 0;
+  canvas.addEventListener('pointerdown', () => ploigisi++);
+  const m = mpesMesa(v3, { canvas, feats, xoros: 0 });
+  const yaw0 = m.katastasi().yaw;
+
+  goneas.dispatchEvent(gegonos('pointerdown', { pointerId: 1, button: 0, clientX: 100, clientY: 50 }, canvas));
+  goneas.dispatchEvent(gegonos('pointermove', { pointerId: 1, clientX: 150, clientY: 50 }, canvas));
+  goneas.dispatchEvent(gegonos('pointerup', { pointerId: 1 }, canvas));
+  assert.ok(m.katastasi().yaw < yaw0, 'σύρσιμο δεξιά ⇒ στροφή δεξιά');
+  // (η stopPropagation στο capture του γονέα δεν φαίνεται σε EventTarget χωρίς δέντρο· ελέγχεται ότι κλήθηκε)
+  const e = gegonos('pointerdown', { pointerId: 2, button: 0, clientX: 0, clientY: 0 }, canvas);
+  let stamatise = false; e.stopPropagation = () => { stamatise = true; };
+  goneas.dispatchEvent(e);
+  assert.ok(stamatise); goneas.dispatchEvent(gegonos('pointerup', { pointerId: 2 }, canvas));
+  const allo = gegonos('pointerdown', { pointerId: 3, button: 0 }, {});
+  let kai = false; allo.stopPropagation = () => { kai = true; };
+  goneas.dispatchEvent(allo);
+  assert.ok(!kai, 'κλικ σε κουμπί πάνω από το 3D: δεν το «τρώει»');
+  assert.equal(ploigisi, 0);
+
+  const r0 = m.katastasi(), mprosta = [Math.sin(r0.yaw), Math.cos(r0.yaw)];
+  goneas.dispatchEvent(gegonos('wheel', { deltaY: -100 }, canvas));
+  const r1 = m.katastasi().thesi;
+  kontaPin([r1[0] - r0.thesi[0], r1[2] - r0.thesi[2]], [0.5 * mprosta[0], 0.5 * mprosta[1]], 1e-9);
+
+  const p = m.katastasi().thesi;
+  dv.dispatchEvent(gegonos('keydown', { key: 'w' }));
+  kare(1000, 1500);
+  const meta = m.katastasi().thesi;
+  assert.ok(Math.abs(Math.hypot(meta[0] - p[0], meta[2] - p[2]) - 0.7) < 1e-6, '1,4 μ./s × 0,5 s');
+  dv.dispatchEvent(gegonos('keyup', { key: 'w' }));
+  kare(2000, 2200);
+  dv.dispatchEvent(gegonos('keydown', { key: 'w' }));
+  trexe(2300); trexe(5000);
+  const kopike = m.katastasi().thesi;
+  assert.ok(Math.abs(Math.hypot(kopike[0] - meta[0], kopike[2] - meta[2]) - 0.14) < 1e-6, 'μεγάλο κενό καρέ: έως 0,1 s');
+  dv.dispatchEvent(gegonos('keyup', { key: 'w' })); trexe(5050);
+  meta.splice(0, 3, ...kopike);
+  assert.deepEqual(m.katastasi().thesi, meta, 'αφημένο: στάση');
+  dv.dispatchEvent(gegonos('keydown', { key: 'w' }, { tagName: 'INPUT' }));
+  kare(3000, 3500);
+  assert.deepEqual(m.katastasi().thesi, meta, 'γράφοντας σε πεδίο: τίποτα');
+
+  dv.dispatchEvent(gegonos('keydown', { key: 'Escape' }));
+  assert.ok(!m.energo);
+  const n = v3.kliseis.length;
+  goneas.dispatchEvent(gegonos('wheel', { deltaY: -100 }, canvas));
+  dv.dispatchEvent(gegonos('keydown', { key: 'w' })); kare(4000, 4500);
+  assert.equal(v3.kliseis.length, n, 'μετά την έξοδο: τίποτα');
+  const ex = gegonos('wheel', { deltaY: -100 }, canvas);
+  let fage = false; ex.stopPropagation = () => { fage = true; };
+  goneas.dispatchEvent(ex);
+  assert.ok(!fage, 'μετά την έξοδο: η ροδέλα ξαναπάει στην πλοήγηση (κανένας ακροατής)');
+});
+
+test('κουμπιά οθόνης (κινητό): pata', () => {
+  const v3 = psevtoV3(), { canvas, trexe, kare } = psevtoDom();
+  const m = mpesMesa(v3, { canvas, feats, xoros: 0 });
+  const p = m.katastasi().thesi;
+  m.pata('dexia', true); kare(0, 1000);
+  m.pata('dexia', false); trexe(1100);
+  const q = m.katastasi().thesi;
+  kontaPin([q[0] - p[0], q[2] - p[2]], [0, 1.4], 1e-6);   // κοιτάς +Χ: δεξιά = +Ζ, 1,4 μ. σε 1 s
+});
+
+function kameraPano() {
+  const c = new THREE.PerspectiveCamera(60, 2, 0.1, 100);
+  c.position.set(4.6, 30, -5.5); c.up.set(0, 0, -1); c.lookAt(4.6, 0, -5.5); c.updateMatrixWorld(); c.updateProjectionMatrix();
+  return { eswteriko: { camera: c } };
+}
+
+test('από οθόνη: ο χώρος κάτω από το σημείο και το σημείο στο δάπεδο', () => {
+  const { canvas } = psevtoDom();
+  const v = kameraPano();
+  const kentro = xorosApoOthoni(v, canvas, 100, 50, feats);
+  assert.equal(kentro.i, 0, 'κέντρο οθόνης = x 4,6: σαλόνι (ο χώρος του υπογείου είναι πιο κάτω)');
+  kontaPin(kentro.simeio, [4.6, -5.5], 1e-6);
+  const dexia = xorosApoOthoni(v, canvas, 104, 50, feats);
+  assert.equal(dexia.i, 1, 'λίγο δεξιά: υπνοδωμάτιο');
+  // το σημείο είναι εκεί που η ακτίνα φτάνει στο δάπεδο (y = 6, απόσταση 24), όχι στο πάνω του κουτιού
+  assert.ok(Math.abs(dexia.simeio[0] - (4.6 + 0.04 * 24 * 2 * Math.tan(Math.PI / 6))) < 1e-6);
+  assert.equal(xorosApoOthoni({}, canvas, 100, 50, feats), null);
+});
+
+test('ανθρωπάκι: σύρσιμο και άφημα πάνω στο 3D ⇒ μέσα, στο σημείο· αλλού ⇒ τίποτα', () => {
+  const { canvas, egg } = psevtoDom();
+  const v3 = Object.assign(psevtoV3(), kameraPano());
+  const lavi = Object.assign(new EventTarget(), { setPointerCapture() {} });
+  let mpike = null;
+  const aposyndese = anthropaki(v3, { lavi, canvas, feats: () => feats, otanMpei: a => { mpike = a; } });
+  egg.elementFromPoint = () => lavi;
+  lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 1, button: 0 }));
+  lavi.dispatchEvent(gegonos('pointerup', { pointerId: 1, clientX: 100, clientY: 50 }));
+  assert.equal(mpike, null);
+  egg.elementFromPoint = () => canvas;
+  lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 2, button: 0 }));
+  lavi.dispatchEvent(gegonos('pointerup', { pointerId: 2, clientX: 100, clientY: 50 }));
+  assert.equal(mpike.xoros, 0);
+  kontaPin([mpike.katastasi().thesi[0], mpike.katastasi().thesi[2]], [4.6, -5.5], 1e-6);
+  mpike.exodos(); mpike = null;
+  aposyndese();
+  lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 3, button: 0 }));
+  lavi.dispatchEvent(gegonos('pointerup', { pointerId: 3, clientX: 100, clientY: 50 }));
+  assert.equal(mpike, null, 'μετά την αποσύνδεση: τίποτα');
+});
+
+test('export από το index.js', () => {
+  for (const k of ['mpesMesa', 'anthropaki', 'megistosXoros', 'xorosApoOthoni', 'mesaEnergo']) assert.equal(typeof index[k], 'function', k);
+  assert.equal(index.YPSOS_MATIOU, 1.6);
+});
