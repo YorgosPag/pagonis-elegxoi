@@ -120,8 +120,12 @@ export function grammesElegxouClaude(a) {
 
 export function minimaEtoimo({ n, kod = '', pr, sha, elegxoi, giati, claude = null }) {
   const onoma = html(onomaPR({ n, kod }));
+  const epikefalida = claude?.eidos === 'allages' ? `✏️ <b>PR ${onoma}: ζητήθηκαν αλλαγές — μην εγκρίνεις</b>`
+    : giati ? `⚠️ <b>PR ${onoma}: ελέγχθηκε, αλλά δεν είναι έτοιμο για έγκριση</b>`
+      : !claude || claude.eidos === 'kanena' ? `🔎 <b>PR ${onoma}: αναμένεται έλεγχος Claude</b>`
+        : `✅ <b>Ελέγχθηκε — έτοιμο για έγκριση: PR ${onoma}</b>`;
   return [
-    giati ? `⚠️ <b>PR ${onoma}: ελέγχθηκε, αλλά δεν είναι έτοιμο για έγκριση</b>` : `✅ <b>Ελέγχθηκε — έτοιμο για έγκριση: PR ${onoma}</b>`,
+    epikefalida,
     `<b>${html(pr.title)}</b>`,
     ...(giati ? ['', html(giati)] : [`Εισιτήριο: ${eisitiria(pr.body).join(', ') || '—'}`, '', html(perilipsi(pr.body))]),
     '',
@@ -182,12 +186,14 @@ async function etoimo({ tg, chat, n, sha, kod, api, repo, token, anamoniS, bimaS
   const elegxoi = await perimeneElegxous({ api, repo, sha, token, anamoniS, bimaS });
   const pr = await gh(`pulls/${n}`);
   if (pr.state !== 'open') { console.log(`Το PR ${onomaPR({ n, kod })} έχει ήδη κλείσει: κανένα μήνυμα`); return 'kleisto'; }
-  const giati = giatiOxi({ pr, sha, elegxoi }), sim = simadi(sha, !giati);
+  const claude = apofasiElegxouClaude(await sxoliaPR(gh, n).catch(e => { proeidopoiisi(e); return []; }), sha);
+  const giati = giatiOxi({ pr, sha, elegxoi })
+    || (claude.eidos === 'allages' ? 'Ο έλεγχος Claude ζήτησε αλλαγές· το «Εγκρίνω» δεν προσφέρεται μέχρι νέο έλεγχο.' : null);
+  const sim = simadi(sha, !giati);
   if (await exeiIxnos(gh, n, sim).catch(e => { proeidopoiisi(e); return false; })) {
     console.log(`Το μήνυμα για την έκδοση ${sha.slice(0, 7)} έχει ήδη σταλεί: κανένα δεύτερο`);
     return 'idi';
   }
-  const claude = apofasiElegxouClaude(await sxoliaPR(gh, n).catch(e => { proeidopoiisi(e); return []; }), sha);
   await tg('sendMessage', {
     chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, text: minimaEtoimo({ n, kod, pr, sha, elegxoi, giati, claude }),
     ...(giati ? {} : { reply_markup: pliktrologio(n, sha, kod) }),

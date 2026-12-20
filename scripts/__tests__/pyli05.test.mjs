@@ -64,7 +64,7 @@ describe('ΠΥΛΗ-05: labeled → μήνυμα «έτοιμο για έγκρι
     assert.equal(minimata.length, 1);
     const { text, reply_markup: k, chat_id: chat } = minimata[0];
     assert.equal(chat, '111');
-    assert.match(text, /^✅ <b>Ελέγχθηκε — έτοιμο για έγκριση: PR #7<\/b>\n<b>Δοκιμή &lt;β&gt;<\/b>\nΕισιτήριο: #3\n\nΝέο μήνυμα\.\n/);
+    assert.match(text, /^🔎 <b>PR #7: αναμένεται έλεγχος Claude<\/b>\n<b>Δοκιμή &lt;β&gt;<\/b>\nΕισιτήριο: #3\n\nΝέο μήνυμα\.\n/);
     assert.match(text, /<code>aaaaaaa<\/code>\nΈλεγχοι: ✅ όλοι πράσινοι \(1\)/);
     assert.deepEqual(k.inline_keyboard[0].map(b => b.callback_data), [koumpi('e', 7, SHA), koumpi('a', 7, SHA)]);
     assert.equal(sxolia.length, 1);
