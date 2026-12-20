@@ -13,8 +13,11 @@ const CSS = readFileSync(resolve(PUBLIC, 'platos.css'), 'utf8');
 const JS = readFileSync(resolve(PUBLIC, 'platos.js'), 'utf8');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const SYNDESI = '<script type="module">import { platos } from \'./platos.js\'; window.__platos = platos(document);</script>';
+// Η σελίδα έχει ήδη τη σύνδεση (45.9.1): βγαίνει πρώτα, ώστε το τεστ να τη βάζει μία φορά, με window.__platos / ψεύτικο storage.
+const xorisSyndesi = (k) => k.replace(/<link rel="stylesheet" href="platos\.css">\r?\n?/g, '')
+  .replace(/<script type="module">import \{ platos \} from '\.\/platos\.js'; platos\(document\);<\/script>\r?\n?/g, '');
 const allagi = (p, k) => (p === '/index.html'
-  ? k.replace('</head>', '<link rel="stylesheet" href="platos.css"></head>').replace('</body>', `${SYNDESI}</body>`) : k);
+  ? xorisSyndesi(k).replace('</head>', '<link rel="stylesheet" href="platos.css"></head>').replace('</body>', `${SYNDESI}</body>`) : k);
 
 const anoixe = opts => anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), allagi, ...opts });
 const mesa = s => s.trexe(`const p = document.querySelector('.pw').getBoundingClientRect(), a = document.querySelector('main > aside');
