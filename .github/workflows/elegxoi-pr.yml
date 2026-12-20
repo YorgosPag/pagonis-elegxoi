@@ -70,8 +70,8 @@ jobs:
 
   dokimes:
     name: dokimes
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
-    timeout-minutes: 30   # ΥΠΟΔ-01: στο γραφείο τα τεστ με browser μοιράζονται τον υπολογιστή με τις λωρίδες
+    runs-on: ${{ fromJSON(vars.RUNS_ON_HEAVY || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: βαριά τεστ με Chromium σε ξεχωριστό runner (grafeio2) μέσω vars.RUNS_ON_HEAVY
+    timeout-minutes: 30   # ξεχωριστός runner (grafeio2): δεν μοιράζεται πια τον υπολογιστή με τις λωρίδες
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
