@@ -15,5 +15,6 @@ export { anagnorisiFonis, ypostirixiFonis } from './foni.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
 export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
+export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU } from './mesa.js';
 
 export const EKDOSI = '1.6.0';
