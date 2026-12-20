@@ -367,3 +367,96 @@ export function oratotitaFinirismatos(mAnaPx, lod = LOD_FINIRISMATOS) {
 
 /** Για την ακτίνα επιλογής: η στρώση «υπάρχει» όσο φαίνεται τουλάχιστον μισή (το μέσο της διάστικτης μετάβασης). */
 export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinirismatos(mAnaPx, lod) >= 0.5;
+
+// ΕΠΙΛ-01 (#87): φωτισμός στο πέρασμα και Tab (Revit). Το πολύ μία ακτίνα ανά PERASMA_MS όσο κινείται το ποντίκι.
+export const PERASMA_MS = 50;
+
+/** Επόμενη θέση στον κύκλο του Tab: vima = +1 (Tab) ή −1 (Shift+Tab)· −1 αν δεν υπάρχει τίποτα. */
+export function kyklosTab(i, n, vima = 1) {
+  if (!(n > 0)) return -1;
+  return (((i < 0 ? (vima > 0 ? -1 : 0) : i) + vima) % n + n) % n;
+}
+
+/** «2 από 4»: μόνο όταν κάτω από τον δείκτη υπάρχουν πάνω από ένα στοιχεία. */
+export const endeixiKyklou = (i, n) => (n > 1 && i >= 0 ? `${i + 1} από ${n}` : '');
+
+/** Πότε επιτρέπεται η επόμενη ακτίνα (ms από τώρα· 0 = αμέσως). */
+export const anamoniAktinas = (tora, teleytaia, ms = PERASMA_MS) => Math.max(0, teleytaia + ms - tora);
+
+// ΕΠΙΛ-01 (#87), σημ. 3–5: πολλαπλή επιλογή, ανάλυση επιλογής, επιλογή όμοιων, παράθυρο.
+/** Ανάλυση επιλογής (Navisworks «Selection Resolution»): τι επιλέγει ένα κλικ. Προεπιλογή: το στοιχείο. */
+export const ANALYSEIS = Object.freeze(['stoixeio', 'omada', 'orofos']);
+export const ONOMATA_ANALYSIS = Object.freeze({ stoixeio: 'Στοιχείο', omada: 'Ομάδα', orofos: 'Όροφος' });
+export const egkyriAnalysi = t => (ANALYSEIS.includes(t) ? t : 'stoixeio');
+
+/** Η ομάδα ενός στοιχείου: ο γονέας του στην ιεραρχία του μοντέλου (`p`), αλλιώς η ομάδα του δέντρου (επίπεδο). */
+export const omadaStoixeiou = f => (f && (f.p || epipedoStoixeiou(f))) || null;
+
+/** Ποια στοιχεία του ίδιου ορόφου επιλέγει ένα κλικ στο `id`, κατά την ανάλυση. Πρώτο πάντα το ίδιο το `id`. */
+export function analysiEpilogis(feats, id, analysi) {
+  const f = feats[id];
+  if (!f) return [];
+  const t = egkyriAnalysi(analysi);
+  if (t === 'stoixeio') return [id];
+  const g = omadaStoixeiou(f), ap = [id];
+  feats.forEach((s, i) => { if (i !== id && (t === 'orofos' || omadaStoixeiou(s) === g)) ap.push(i); });
+  return ap;
+}
+
+/**
+ * Κλειδί «ίδιου τύπου» (Revit «Select All Instances», Navisworks «Select Same Type»): κλάση IFC + τύπος, από τα πεδία
+ * `ifc` και `typos` του GLB (bim #130, Κ-099). null όταν το μοντέλο δεν έχει κλάση IFC: τίποτα δεν μαντεύεται από το όνομα.
+ */
+export function kleidiTypou(f) {
+  if (!f || f.ifc == null || f.ifc === '' || (Array.isArray(f.ifc) && !f.ifc.length)) return null;
+  return JSON.stringify([f.ifc, f.typos ?? '']);
+}
+
+/** Τα στοιχεία με ίδια κλάση IFC και ίδιο τύπο με το `protypo` (feature)· [] αν δεν υπάρχει κλάση IFC. */
+export function omoiaStoixeia(feats, protypo) {
+  const k = kleidiTypou(protypo);
+  if (!k) return [];
+  const ap = [];
+  feats.forEach((s, i) => { if (kleidiTypou(s) === k) ap.push(i); });
+  return ap;
+}
+
+/**
+ * Νέο σύνολο επιλογής (κλειδιά, με σειρά): tropos = 'nea' (αντικατάσταση) · 'prosthesi' · 'afairesi' · 'enallagi'
+ * (Ctrl+κλικ: ό,τι ήταν μέσα βγαίνει, τα άλλα μπαίνουν· αν ήταν μέσα το πρώτο, βγαίνει όλη η ομάδα του κλικ).
+ */
+export function syndyasmos(prin, nea, tropos = 'nea') {
+  const s = tropos === 'nea' ? new Set() : new Set(prin);
+  if (tropos === 'afairesi' || (tropos === 'enallagi' && nea.length && s.has(nea[0]))) nea.forEach(k => s.delete(k));
+  else nea.forEach(k => s.add(k));
+  return [...s];
+}
+
+/** Παράθυρο από αριστερά προς δεξιά = «window» (μόνο ό,τι είναι ολόκληρο μέσα)· από δεξιά προς αριστερά = «crossing». */
+export const eidosParathyrou = (x0, x1) => (x1 >= x0 ? 'window' : 'crossing');
+
+/** Το ορθογώνιο ανάμεσα σε δύο σημεία (x, y) → {x0, y0, x1, y1} με x0 ≤ x1, y0 ≤ y1. */
+export const orthogonio = (a, b) => ({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+
+/** Οι 8 κορυφές ενός κουτιού bb = [minx, miny, minz, maxx, maxy, maxz]. */
+export function koryfesKoutiou(bb) {
+  const ap = [];
+  for (const x of [bb[0], bb[3]]) for (const y of [bb[1], bb[4]]) for (const z of [bb[2], bb[5]]) ap.push([x, y, z]);
+  return ap;
+}
+
+/**
+ * Πιάνει το παράθυρο ένα στοιχείο; `simeia` = οι κορυφές του κουτιού του στην οθόνη ({x, y, mprosta}: mprosta = μπροστά
+ * από την κάμερα). window: όλες οι κορυφές μπροστά και μέσα. crossing: το περίγραμμά τους τέμνει το παράθυρο· στοιχείο που
+ * έχει κορυφές πίσω από την κάμερα (στέκεσαι μέσα του) δεν πιάνεται, όπως στο Navisworks.
+ */
+export function piasmenoApoParathyro(simeia, rect, eidos) {
+  if (!simeia.length || !simeia.every(p => p.mprosta)) return false;
+  const xs = simeia.map(p => p.x), ys = simeia.map(p => p.y);
+  const b = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  if (eidos === 'window') return b.x0 >= rect.x0 && b.x1 <= rect.x1 && b.y0 >= rect.y0 && b.y1 <= rect.y1;
+  return b.x0 <= rect.x1 && b.x1 >= rect.x0 && b.y0 <= rect.y1 && b.y1 >= rect.y0;
+}
+
+/** «3 επιλεγμένα» (μόνο όταν είναι πάνω από ένα). */
+export const plithosEpilogis = n => (n > 1 ? `${n} επιλεγμένα` : '');

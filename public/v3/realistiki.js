@@ -168,7 +168,7 @@ export function realistiki(ctx) {
     if (!energi || !ilios.castShadow) return;
     const plana = renderer.clippingPlanes || [];
     let y = `${prosarmogi.poiotita}|${plana.map(p => `${p.normal.x},${p.normal.y},${p.normal.z},${p.constant}`).join(';')}`;
-    for (const rec of ctx.FL.values()) if (rec.kat) y += `|${rec.id}:${rec.group.visible ? 1 : 0}:${rec.kat.tex.version}`;
+    for (const rec of ctx.FL.values()) if (rec.kat) y += `|${rec.id}:${rec.group.visible ? 1 : 0}:${rec.kat.ekdosiKryfon}`;   // όχι tex.version: η επιλογή και το πέρασμα δεν αλλάζουν σκιές
     if (y === ypografi) return;
     ypografi = y;
     grapseTomes(plana, uTomes);

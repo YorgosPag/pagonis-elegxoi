@@ -1,0 +1,69 @@
+// ΕΠΙΛ-01 (#87), σημ. 3–5: μικρή γραμμή πάνω αριστερά στο 3D (κάτω από το όνομα του ορόφου): ανάλυση επιλογής (Στοιχείο / Ομάδα / Όροφος, Navisworks
+// «Selection Resolution»), εργαλείο «Παράθυρο» (plaisio.js), «Όμοια» (Revit «Select All Instances») και πόσα είναι
+// επιλεγμένα. Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα), ίδια σε κάθε σελίδα που έχει τον viewer.
+import { ANALYSEIS, ONOMATA_ANALYSIS, plithosEpilogis } from './logiki.js';
+
+const XORIS_KLASI = 'Χρειάζεται την κλάση IFC των στοιχείων στο μοντέλο (έρχεται με την επόμενη εξαγωγή του GLB)';
+
+export function grammiEpilogis(ctx) {
+  const { canvas, ev } = ctx, goneas = canvas.parentElement, egg = canvas.ownerDocument;
+  if (!goneas || !egg) return { katastrofi() {} };
+  const el = (tag, txt) => { const e = egg.createElement(tag); if (txt != null) e.textContent = txt; return e; };
+  const KOUMPI = { font: 'inherit', minHeight: '30px', padding: '2px 9px', border: '1px solid rgba(255,255,255,.35)', borderRadius: '5px', background: 'transparent', color: 'inherit', cursor: 'pointer' };
+
+  const grammi = el('div');
+  grammi.className = 'v3-grammi-epilogis';
+  grammi.setAttribute('role', 'toolbar');
+  grammi.setAttribute('aria-label', 'Επιλογή στο 3D');
+  Object.assign(grammi.style, {
+    position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 20px)',   // κάτω από το όνομα του ορόφου
+    display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: '6px',
+    background: 'rgba(20,32,44,.82)', color: '#fff', font: '600 13px/1.3 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
+  });
+
+  const etiketa = el('label', 'Επιλογή ');
+  const analysi = el('select');
+  analysi.title = 'Ανάλυση επιλογής: τι επιλέγει ένα κλικ στο 3D';
+  Object.assign(analysi.style, { ...KOUMPI, background: 'rgba(255,255,255,.12)' });
+  for (const t of ANALYSEIS) { const o = el('option', ONOMATA_ANALYSIS[t]); o.value = t; o.style.color = '#000'; analysi.append(o); }
+  analysi.value = ctx.epilogi.api.analysi();
+  analysi.addEventListener('change', () => ctx.epilogi.api.analysi(analysi.value));
+  etiketa.append(analysi);
+
+  const parathyro = el('button', 'Παράθυρο');
+  parathyro.type = 'button';
+  parathyro.title = 'Επιλογή με παράθυρο (και Shift + σύρσιμο): προς τα δεξιά = ολόκληρα μέσα, προς τα αριστερά = ό,τι ακουμπά';
+  parathyro.setAttribute('aria-pressed', 'false');
+  Object.assign(parathyro.style, KOUMPI);
+  parathyro.addEventListener('click', e => { e.stopPropagation(); ctx.plaisio.ergaleio(!ctx.plaisio.ergaleio()); });
+
+  const omoia = el('button', 'Όμοια');
+  omoia.type = 'button';
+  Object.assign(omoia.style, KOUMPI);
+  omoia.addEventListener('click', e => {
+    e.stopPropagation();
+    ctx.epilogi.api.omoia(ctx.leitourgia === 'one' ? 'orofos' : 'ola');   // όσοι όροφοι φαίνονται: ένας ή όλο το κτίριο
+  });
+
+  const plithos = el('span');
+  plithos.setAttribute('role', 'status');
+  grammi.append(etiketa, parathyro, omoia, plithos);
+  goneas.append(grammi);
+
+  function omoiaKatastasi() {
+    const epilogi = !!ctx.epilogi.trexousa, nai = epilogi && ctx.epilogi.api.exeiOmoia();
+    omoia.disabled = !nai;
+    omoia.style.opacity = nai ? '' : '0.5';
+    omoia.style.cursor = nai ? 'pointer' : 'default';
+    omoia.title = !epilogi ? 'Επίλεξε πρώτα ένα στοιχείο: επιλέγει όλα όσα έχουν ίδια κλάση IFC και ίδιο τύπο'
+      : nai ? 'Επιλέγει όλα τα στοιχεία με ίδια κλάση IFC και ίδιο τύπο, στους ορόφους που φαίνονται' : XORIS_KLASI;
+  }
+  const off = [
+    ev.on('epilogi', p => { plithos.textContent = plithosEpilogis(p?.plithos || 0); omoiaKatastasi(); }),
+    ev.on('analysi', t => { analysi.value = t; }),
+    ev.on('ergaleio', o => { parathyro.setAttribute('aria-pressed', String(!!o.parathyro)); parathyro.style.background = o.parathyro ? 'rgba(31,111,214,.85)' : 'transparent'; }),
+  ];
+  omoiaKatastasi();
+
+  return { katastrofi() { off.forEach(f => f()); grammi.remove(); } };
+}

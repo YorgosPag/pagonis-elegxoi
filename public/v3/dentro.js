@@ -48,6 +48,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   doxeio.append(riza);
 
   let dedomena = [], epilegmeno = null;
+  let polla = new Set();          // ΕΠΙΛ-01: όλα τα επιλεγμένα («όροφος#id»), όταν είναι πάνω από ένα
   const komvoi = new WeakMap();   // γραμμή → {k: κόμβος ορατότητας, omada, gemise} (omada, gemise μόνο στους γονείς)
   const grammes = () => [...lista.querySelectorAll('[role=treeitem]')];
 
@@ -85,6 +86,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     g.dataset.k = `${orofos}#${s.id}`;
     if (s.kod && s.onoma) g.title = s.onoma;
     if (epilegmeno === g.dataset.k) g.setAttribute('aria-current', 'true');
+    simadiPollon(g);
     return g;
   }
 
@@ -150,6 +152,18 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   }
 
   /** Από το 3D προς το δέντρο: άνοιγμα γονέων, σήμανση, κύλιση. */
+  /** ΕΠΙΛ-01: πολλαπλή επιλογή = aria-selected στις γραμμές των στοιχείων (WAI-ARIA multi-select tree) + λωρίδα αριστερά. */
+  function simadiPollon(g) {
+    const nai = polla.has(g.dataset.k);
+    if (nai) g.setAttribute('aria-selected', 'true'); else g.removeAttribute('aria-selected');
+    g.style.boxShadow = nai ? 'inset 4px 0 0 #e0457b' : '';
+  }
+  function simadepsePolla(ola) {
+    polla = new Set(ola && ola.length > 1 ? ola.map(x => `${x.orofos}#${x.id}`) : []);
+    lista.setAttribute('aria-multiselectable', String(polla.size > 0));
+    for (const g of lista.querySelectorAll('[data-k]')) simadiPollon(g);
+  }
+
   function simadepse(k, kylisi = true) {
     for (const b of lista.querySelectorAll('[aria-current="true"]')) b.removeAttribute('aria-current');
     epilegmeno = k;
@@ -167,14 +181,15 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     if (b) { b.setAttribute('aria-current', 'true'); stasi(b); if (kylisi) kylise(b); }
   }
 
-  /** Κλικ ή Enter στη γραμμή: ο γονέας ανοιγοκλείνει, το στοιχείο επιλέγεται. */
-  function energopoiisi(g) {
+  /** Κλικ ή Enter στη γραμμή: ο γονέας ανοιγοκλείνει, το στοιχείο επιλέγεται (Ctrl / ⌘ / Shift: προστίθεται ή βγαίνει, ΕΠΙΛ-01). */
+  function energopoiisi(g, e = null) {
     const { k, omada } = komvoi.get(g);
-    if (omada) anoixe(g, omada.hidden); else v3.epilogi.stoixeio(k.orofos, k.id, 'dentro');
+    const tropos = e && (e.ctrlKey || e.metaKey || e.shiftKey) ? 'enallagi' : 'nea';
+    if (omada) anoixe(g, omada.hidden); else v3.epilogi.stoixeio(k.orofos, k.id, 'dentro', tropos);
   }
   lista.addEventListener('click', e => {
     const g = e.target.closest('[role=treeitem]');
-    if (g) (e.target.closest('.v3-dentro-mati') ? enallagi : energopoiisi)(g);
+    if (g) { if (e.target.closest('.v3-dentro-mati')) enallagi(g); else energopoiisi(g, e); }
   });
   lista.addEventListener('dblclick', e => { if (e.target.closest('[data-k]') && !e.target.closest('.v3-dentro-mati')) v3.epilogi.estiasi(); });
 
@@ -204,7 +219,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   const xoris = [
     v3.on('orofoi', ananeosi),
     v3.on('oratotita', () => grammes().forEach(simadiaGrammis)),
-    v3.on('epilogi', p => simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro')),
+    v3.on('epilogi', p => { simadepsePolla(p?.ola); simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro'); }),
   ];
   ananeosi();
   return { ananeosi, katastrofi() { clearTimeout(anamoni); xoris.forEach(f => f()); riza.remove(); } };
