@@ -40,6 +40,7 @@ import {
 import { trexeMeOrio } from './me_orio.mjs';
 import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
+import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 30_000;         // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 30''
@@ -185,7 +186,7 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon) {
     vivliothiki,
     vivliothiki_public,
     pigi,
-    dedomena: sha(ded.map(a => `${a}:${sha(readFileSync(join(fakelos, a)))}`).join('\n')),
+    dedomena: sha([...ded, ...(existsSync(join(fakelos, 'ΕΚΔΟΣΕΙΣ.json')) ? ['ΕΚΔΟΣΕΙΣ.json'] : [])].map(a => `${a}:${sha(readFileSync(join(fakelos, a)))}`).join('\n')),
     html: meSelida ? sha(readFileSync(join(fakelos, 'ΕΛΕΓΧΟΙ.html'))) : null,
     meletes,
     meleti_html,
@@ -326,7 +327,9 @@ function ergo(id, meSelida) {
     const ti = [];
     if (a.dedomena !== k.dedomena) {
       log(`[${id}] ανέβασμα δεδομένων…`);
-      log(script('anevasma.mjs', id));
+      const exodosAnevasmatos = script('anevasma.mjs', id);
+      log(exodosAnevasmatos);
+      for (const g of exodosAnevasmatos.split('\n')) if (g.includes(SIMA_ASYMFONIAS)) anakoinose(`[${id}] ${g.replace(/^⚠\s*/, '')}`);   // #110: όχι σιωπηλά, και στο Telegram
       const meta = metra();
       if (meta.dedomena !== a.dedomena) throw new Error('τα αρχεία άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
       k.dedomena = a.dedomena;
