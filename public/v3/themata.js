@@ -43,6 +43,10 @@ const IFC_GUID_RE = /^[0-9A-Za-z_$]{22}$/;                                      
 const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;  // xs:dateTime με ζώνη ώρας
 const keimeno = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;   // NonEmptyOrBlankString
 const imerominia = s => typeof s === 'string' && DATETIME_RE.test(s) && !Number.isNaN(Date.parse(s));
+/** Έγκυρο BCF Guid / IfcGuid / xs:dateTime (για τα modules που χτίζουν πάνω στα θέματα: themata_bcf.js). */
+export const einaiGuid = g => typeof g === 'string' && GUID_RE.test(g);
+export const einaiIfcGuid = g => typeof g === 'string' && IFC_GUID_RE.test(g);
+export const einaiImerominia = imerominia;
 const syndesmos = s => { try { const u = new URL(s); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; } };
 
 /** Νέο GUID για θέμα (BCF: πεζά, με παύλες). */
@@ -110,11 +114,19 @@ export const etiketes = t => [...new Set([t.kanonas.kodikos, t.kanonas.arthro])]
 
 /**
  * markup.xml ενός θέματος (BCF 3.0). Δέχεται μόνο έγκυρο θέμα (egkyroThema)· αλλιώς ρίχνει σφάλμα, ώστε να μη βγει
- * ποτέ αρχείο που δεν περνά το σχήμα.
+ * ποτέ αρχείο που δεν περνά το σχήμα. ΘΕΜ-01 (#61): προαιρετικά η συζήτηση (Comments) και οι όψεις (Viewpoints), που στο
+ * BCF 3.0 ζουν ΜΕΣΑ στο Topic· τα ονόματα αρχείων <guid>.bcfv / <guid>.png είναι του φακέλου του θέματος στο .bcfzip.
+ * @param sxolia [{guid, syggrafeas, imerominia, keimeno, opsi: guid όψης | null}] (ήδη ελεγμένα: themata_bcf.egkyroSxolio)
+ * @param opseis [{guid, stigmiotypo: true/false}]
  */
-export function markupXml(thema) {
+export function markupXml(thema, { sxolia = [], opseis = [] } = {}) {
   const t = egkyroThema(thema);
   if (!t) throw new Error('ΣΥΝ-01: μη έγκυρο θέμα BCF');
+  const gOpseon = new Set(opseis.map(o => o.guid));
+  if (opseis.some(o => !GUID_RE.test(o.guid)) || gOpseon.size !== opseis.length) throw new Error('ΘΕΜ-01: μη έγκυρη όψη θέματος');
+  if (sxolia.some(c => !GUID_RE.test(c.guid) || !imerominia(c.imerominia) || !keimeno(c.syggrafeas, 80) || !keimeno(c.keimeno, 4000) || (c.opsi != null && !gOpseon.has(c.opsi)))) {
+    throw new Error('ΘΕΜ-01: μη έγκυρο σχόλιο θέματος');
+  }
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<Markup>',
@@ -127,6 +139,21 @@ export function markupXml(thema) {
     `  <CreationAuthor>${xml(t.syggrafeas)}</CreationAuthor>`,
     `  <AssignedTo>${xml(t.ypefthynos)}</AssignedTo>`,
     ...(t.perigrafi ? [`  <Description>${xml(t.perigrafi)}</Description>`] : []),
+    ...(sxolia.length ? ['  <Comments>', ...sxolia.flatMap(c => [
+      `   <Comment Guid="${c.guid}">`,
+      `    <Date>${c.imerominia}</Date>`,
+      `    <Author>${xml(c.syggrafeas.trim())}</Author>`,
+      `    <Comment>${xml(c.keimeno.trim())}</Comment>`,
+      ...(c.opsi ? [`    <Viewpoint Guid="${c.opsi}"/>`] : []),
+      '   </Comment>',
+    ]), '  </Comments>'] : []),
+    ...(opseis.length ? ['  <Viewpoints>', ...opseis.flatMap((o, i) => [
+      `   <ViewPoint Guid="${o.guid}">`,
+      `    <Viewpoint>${o.guid}.bcfv</Viewpoint>`,
+      ...(o.stigmiotypo ? [`    <Snapshot>${o.guid}.png</Snapshot>`] : []),
+      `    <Index>${i}</Index>`,
+      '   </ViewPoint>',
+    ]), '  </Viewpoints>'] : []),
     ' </Topic>',
     '</Markup>',
     '',

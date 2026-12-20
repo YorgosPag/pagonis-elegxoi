@@ -1,0 +1,149 @@
+// ΘΕΜ-01 (#61), φάση 1: ΘΕΜΑ ΔΙΟΡΘΩΣΗΣ πάνω στο 3D = BCF 3.0 Topic + Viewpoint(s) + Comment(s), ένα προς ένα (buildingSMART
+// BCF-XML 3.0: markup.xsd, visinfo.xsd). Καθαρή λογική, χωρίς DOM και χωρίς three (ελέγχεται με `node --test`)· το ΙΔΙΟ module
+// για κάθε 3D του site (Κ-099): ο viewer δίνει μόνο έναν μικρό προσαρμογέα (prosarmogeas_v3.js για το v3).
+// Το θέμα (τίτλος, σοβαρότητα, κανόνας, υπεύθυνος, κατάσταση) είναι αυτό του themata.js (ΣΥΝ-01)· η ΟΨΗ είναι αυτή του
+// logiki.egkyriOpsi (κάμερα + τομές + ορατότητα σε άξονες IFC), την οποία χρησιμοποιούν ήδη οι αποθηκευμένες όψεις.
+import { egkyroThema, markupXml, neoGuid, einaiGuid, einaiIfcGuid, einaiImerominia, SOVAROTITES, EIDIKOTITES, EKDOSI_THEMATOS } from './themata.js';
+import { egkyriOpsi } from './logiki.js';
+
+export const EKDOSI_THEMATOS_3D = 1;
+/** Κανόνας των εντολών διόρθωσης από το 3D (Labels του BCF): ο κωδικός της εργασίας. */
+export const KANONAS_DIORTHOSIS = Object.freeze({ kodikos: 'ΘΕΜ-01', arthro: 'Εντολή διόρθωσης από το 3D', syndesmoi: [] });
+/** Κατάσταση που σημαίνει «εγκρίθηκε / εφαρμόστηκε»: την ορίζει μόνο όποιος εγκρίνει (σημ. 7). */
+export const KATASTASI_EGKRISIS = 'Κλειστό';
+/** Στιγμιότυπο: PNG σε data URL, έως ~1 MB κειμένου (όριο εγγράφου της βάσης στο πλάνο Spark). */
+export const ORIO_STIGMIOTYPOU = 1_000_000;
+const PNG_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+
+const keimeno = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
+
+/** Σχόλιο (BCF Comment: ποιος / πότε / τι, προαιρετικά δεμένο με όψη του θέματος) → καθαρό αντίγραφο ή null. */
+export function egkyroSxolio(c, guidOpseon = []) {
+  if (!c || !einaiGuid(c.guid) || !keimeno(c.syggrafeas, 80) || !einaiImerominia(c.imerominia) || !keimeno(c.keimeno, 4000)) return null;
+  if (c.opsi != null && !guidOpseon.includes(c.opsi)) return null;
+  return { guid: c.guid, syggrafeas: c.syggrafeas.trim(), imerominia: c.imerominia, keimeno: c.keimeno.trim(), opsi: c.opsi ?? null };
+}
+
+/**
+ * Θέμα 3D από την αποθήκη / από σύνδεσμο / πριν την εξαγωγή → καθαρό αντίγραφο ή null.
+ * ΥΠΟΧΡΕΩΤΙΚΑ: έγκυρο θέμα, ΕΝΑ τουλάχιστον στοιχείο (IfcGuid) και ΜΙΑ τουλάχιστον έγκυρη όψη. Χωρίς αυτά η εντολή δεν
+ * δείχνει πού είναι το πρόβλημα, άρα δεν περνά.
+ */
+export function egkyroThema3d(x) {
+  if (!x || x.v !== EKDOSI_THEMATOS_3D) return null;
+  const thema = egkyroThema(x.thema);
+  if (!thema || thema.stoixeia.length === 0) return null;
+  if (!Array.isArray(x.opseis) || x.opseis.length === 0 || x.opseis.length > 20) return null;
+  const opseis = [];
+  for (const o of x.opseis) {
+    const opsi = egkyriOpsi(o?.opsi);
+    if (!opsi || !einaiGuid(o.guid) || opseis.some(p => p.guid === o.guid)) return null;
+    if (!opsi.bcf.components.visibility.exceptions.every(e => einaiIfcGuid(e.ifc_guid))) return null;
+    if (o.stigmiotypo != null && !(typeof o.stigmiotypo === 'string' && o.stigmiotypo.length <= ORIO_STIGMIOTYPOU && PNG_RE.test(o.stigmiotypo))) return null;
+    opseis.push({ guid: o.guid, opsi, stigmiotypo: o.stigmiotypo ?? null });
+  }
+  const g = opseis.map(o => o.guid), sxolia = x.sxolia ?? [];
+  if (!Array.isArray(sxolia) || sxolia.length > 500) return null;
+  const kathara = sxolia.map(c => egkyroSxolio(c, g));
+  if (kathara.includes(null)) return null;
+  if (x.akinito != null && !keimeno(x.akinito, 40)) return null;
+  return { v: EKDOSI_THEMATOS_3D, thema, opseis, sxolia: kathara, akinito: x.akinito ?? null };
+}
+
+/**
+ * Νέα ΕΝΤΟΛΗ ΔΙΟΡΘΩΣΗΣ από το 3D: τίτλος + κείμενο εντολής, δεμένη με τα επιλεγμένα στοιχεία, την όψη και (αν δόθηκε) το
+ * στιγμιότυπο. Νέο θέμα = «Ανοιχτό», τύπος «Θέμα μοντέλου», κανόνας ΘΕΜ-01.
+ * @returns έγκυρο θέμα 3D ή null (χωρίς στοιχείο, χωρίς όψη, χωρίς τίτλο …)
+ */
+export function themaDiorthosis({
+  titlos, entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null,
+  guid = neoGuid(), guidOpsis = neoGuid(), dimiourgia = new Date().toISOString(),
+}) {
+  return egkyroThema3d({
+    v: EKDOSI_THEMATOS_3D,
+    thema: {
+      v: EKDOSI_THEMATOS, guid, typos: 'Θέμα μοντέλου', katastasi: 'Ανοιχτό', titlos, sovarotita, kanonas: KANONAS_DIORTHOSIS,
+      ypefthynos, syggrafeas, dimiourgia, perigrafi: entoli || null, stoixeia: [...new Set(stoixeia ?? [])],
+    },
+    opseis: [{ guid: guidOpsis, opsi, stigmiotypo }],
+    sxolia: [],
+    akinito,
+  });
+}
+
+/** Νέο σχόλιο στη συζήτηση του θέματος → νέο θέμα 3D (το παλιό μένει ίδιο) ή null. */
+export function prosthikiSxoliou(thema3d, { keimeno: k, syggrafeas, opsi = null, guid = neoGuid(), imerominia = new Date().toISOString() }) {
+  const t = egkyroThema3d(thema3d);
+  return t && egkyroThema3d({ ...t, sxolia: [...t.sxolia, { guid, keimeno: k, syggrafeas, opsi, imerominia }] });
+}
+
+/**
+ * Δικαίωμα αλλαγής κατάστασης (σημ. 7): γράφουν όσοι έχουν πρόσβαση στο έργο· στην κατάσταση έγκρισης βάζει ΜΟΝΟ όποιος
+ * εγκρίνει. ΠΟΙΟΣ εγκρίνει το λέει η σελίδα από τη σύνδεση (και το ξαναελέγχουν οι κανόνες της βάσης), όχι αυτό το module.
+ */
+export function mporeiNaOrisei(katastasi, { prosvasi = false, egkrinei = false } = {}) {
+  if (!prosvasi) return false;
+  return katastasi === KATASTASI_EGKRISIS ? egkrinei === true : true;
+}
+
+// ---- Εξαγωγή BCF 3.0: visinfo (.bcfv). Η σειρά των στοιχείων είναι η xs:sequence του visinfo.xsd και δεν αλλάζει. ----
+
+const xmlAttr = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const ar = v => (Object.is(v, -0) ? '0' : String(v));
+const xyz = (onoma, p, b) => [`${b}<${onoma}>`, `${b} <X>${ar(p.x)}</X>`, `${b} <Y>${ar(p.y)}</Y>`, `${b} <Z>${ar(p.z)}</Z>`, `${b}</${onoma}>`];
+const component = (g, b) => `${b}<Component IfcGuid="${xmlAttr(g)}"/>`;
+
+/**
+ * viewpoint.bcfv (BCF 3.0 visinfo.xsd): Components (Selection = τα στοιχεία του θέματος, Visibility = η ορατότητα της
+ * όψης), κάμερα (Orthogonal / Perspective, με AspectRatio), ClippingPlanes. Δέχεται μόνο έγκυρη όψη· αλλιώς σφάλμα.
+ */
+export function viewpointXml({ guid, opsi, epilegmena = [] }) {
+  const o = egkyriOpsi(opsi);
+  if (!o || !einaiGuid(guid)) throw new Error('ΘΕΜ-01: μη έγκυρη όψη BCF');
+  const vis = o.bcf.components.visibility;
+  if (!epilegmena.every(einaiIfcGuid) || !vis.exceptions.every(e => einaiIfcGuid(e.ifc_guid))) throw new Error('ΘΕΜ-01: στοιχείο χωρίς IfcGuid');
+  const orth = o.bcf.orthogonal_camera, c = orth || o.bcf.perspective_camera, kam = orth ? 'OrthogonalCamera' : 'PerspectiveCamera';
+  if (!(c.aspect_ratio > 0) || (!orth && !(c.field_of_view < 180))) throw new Error('ΘΕΜ-01: κάμερα εκτός BCF');   // PositiveDouble · FieldOfView (0, 180)
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<VisualizationInfo Guid="${guid}">`,
+    ' <Components>',
+    ...(epilegmena.length ? ['  <Selection>', ...[...new Set(epilegmena)].map(g => component(g, '   ')), '  </Selection>'] : []),
+    `  <Visibility DefaultVisibility="${vis.default_visibility}">`,
+    ...(vis.exceptions.length ? ['   <Exceptions>', ...vis.exceptions.map(e => component(e.ifc_guid, '    ')), '   </Exceptions>'] : []),
+    '  </Visibility>',
+    ' </Components>',
+    ` <${kam}>`,
+    ...xyz('CameraViewPoint', c.camera_view_point, '  '),
+    ...xyz('CameraDirection', c.camera_direction, '  '),
+    ...xyz('CameraUpVector', c.camera_up_vector, '  '),
+    orth ? `  <ViewToWorldScale>${ar(c.view_to_world_scale)}</ViewToWorldScale>` : `  <FieldOfView>${ar(c.field_of_view)}</FieldOfView>`,
+    `  <AspectRatio>${ar(c.aspect_ratio)}</AspectRatio>`,
+    ` </${kam}>`,
+    ...(o.bcf.clipping_planes.length ? [' <ClippingPlanes>', ...o.bcf.clipping_planes.flatMap(p => [
+      '  <ClippingPlane>', ...xyz('Location', p.location, '   '), ...xyz('Direction', p.direction, '   '), '  </ClippingPlane>',
+    ]), ' </ClippingPlanes>'] : []),
+    '</VisualizationInfo>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Τα αρχεία ενός θέματος για τον φάκελό του στο .bcfzip (<guid θέματος>/…): markup.bcf, ένα .bcfv ανά όψη και το
+ * στιγμιότυπο (.png, ως data URL· το πακετάρισμα σε zip είναι της εξαγωγής του #56).
+ * @returns [{onoma, keimeno} | {onoma, dataUrl}]
+ */
+export function arxeiaThematos(thema3d) {
+  const t = egkyroThema3d(thema3d);
+  if (!t) throw new Error('ΘΕΜ-01: μη έγκυρο θέμα 3D (χωρίς στοιχείο ή όψη;)');
+  const f = t.thema.guid;
+  return [
+    { onoma: `${f}/markup.bcf`, keimeno: markupXml(t.thema, { sxolia: t.sxolia, opseis: t.opseis.map(o => ({ guid: o.guid, stigmiotypo: !!o.stigmiotypo })) }) },
+    ...t.opseis.flatMap(o => [
+      { onoma: `${f}/${o.guid}.bcfv`, keimeno: viewpointXml({ guid: o.guid, opsi: o.opsi, epilegmena: t.thema.stoixeia }) },
+      ...(o.stigmiotypo ? [{ onoma: `${f}/${o.guid}.png`, dataUrl: o.stigmiotypo }] : []),
+    ]),
+  ];
+}
+
+export { SOVAROTITES, EIDIKOTITES };

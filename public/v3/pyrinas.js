@@ -346,6 +346,8 @@ export function dimiourgia(canvas, r = {}) {
     opsi: ctx.opseis.api,
     kyvos: ctx.kyvos.api,
     apodosi: ctx.apodosi.api,
+    /** ΘΕΜ-01: στιγμιότυπο (data URL) με ό,τι δείχνει ο viewer· σχεδιάζει και διαβάζει στο ίδιο βήμα (χωρίς preserveDrawingBuffer). */
+    stigmiotypo(typos = 'image/png') { kare(performance.now()); return canvas.toDataURL(typos); },
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
     get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL }; },
     /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */
