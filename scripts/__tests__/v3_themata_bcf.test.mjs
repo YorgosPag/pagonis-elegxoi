@@ -86,6 +86,13 @@ test('δικαίωμα: χωρίς πρόσβαση τίποτα· «Κλεισ�
   assert.equal(mporeiNaOrisei('Κλειστό', { prosvasi: true }), false);
   assert.equal(mporeiNaOrisei('Κλειστό', { prosvasi: true, egkrinei: 'ναι' }), false, 'μόνο το true μετρά');
   assert.equal(mporeiNaOrisei('Κλειστό', { prosvasi: true, egkrinei: true }), true);
+  // έξοδος από το «Κλειστό» = ακύρωση της έγκρισης: μόνο όποιος εγκρίνει
+  assert.equal(mporeiNaOrisei('Ανοιχτό', { prosvasi: true, apo: 'Κλειστό' }), false, 'Κλειστό → Ανοιχτό χωρίς έγκριση');
+  assert.equal(mporeiNaOrisei('Σε εξέλιξη', { prosvasi: true, egkrinei: 'ναι', apo: 'Κλειστό' }), false);
+  assert.equal(mporeiNaOrisei('Ανοιχτό', { prosvasi: true, egkrinei: true, apo: 'Κλειστό' }), true, 'Κλειστό → Ανοιχτό με έγκριση');
+  assert.equal(mporeiNaOrisei('Προς έλεγχο', { prosvasi: true, apo: 'Σε εξέλιξη' }), true);
+  // άγνωστη κατάσταση = όχι, ακόμη και με πρόσβαση και έγκριση
+  for (const k of ['Άγνωστη', '', null, undefined, 'κλειστό']) assert.equal(mporeiNaOrisei(k, { prosvasi: true, egkrinei: true }), false, String(k));
 });
 
 test('viewpoint.bcfv: σειρά του visinfo.xsd, Selection = στοιχεία, Visibility, ορθή κάμερα, ClippingPlanes', () => {
