@@ -14,12 +14,25 @@ const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 const yp = ms => new Promise(r => setTimeout(r, ms));
 
+/** Μετρά ξανά ώσπου να ισχύσει η συνθήκη ή να περάσει το όριο (όχι σταθερή αναμονή: σε σχεδίαση με λογισμικό αργεί)· επιστρέφει την τελευταία τιμή. */
+async function mexri(metrisi, synthiki, orio = 15_000) {
+  for (const telos = Date.now() + orio; ;) {
+    const v = await metrisi();
+    if (synthiki(v) || Date.now() > telos) return v;
+    await yp(250);
+  }
+}
+
 /** Πόσα εικονοστοιχεία του καρέ είναι «πράσινα» (η στρώση χρώματος), χωρίς τη γωνία των αξόνων (ο άξονας Y είναι πράσινος). */
 const VOITHOI = `
   window.__prasina = () => new Promise(ok => { __v3.sxediase(); requestAnimationFrame(() => requestAnimationFrame(() => {
     const { renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4);
     __v3.sxediase(); requestAnimationFrame(() => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b);
       const g = 100 * renderer.getPixelRatio(); let n = 0; for (let i = 0; i < b.length; i += 4) if (!((i / 4) % w < g && i / 4 / w < g) && b[i + 1] > b[i] + 40 && b[i + 1] > b[i + 2] + 40) n++; ok(n); }); })); });
+  window.__meso = () => { const { renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(4 * 40 * 40);
+    __v3.sxediase(); gl.readPixels((w >> 1) - 20, (h >> 1) - 20, 40, 40, gl.RGBA, gl.UNSIGNED_BYTE, b); const m = [0, 0, 0];
+    for (let i = 0; i < b.length; i += 4) for (let k = 0; k < 3; k++) m[k] += b[i + k];
+    return m.map(x => Math.round(x / 1600)).join(','); };
   window.__thea = x => { __v3.kamera.orise({ provoli: 'prooptiki', thesi: [x, 2.4, -7], stoxos: [-4.7, 2.4, -7] }, false); };`;
 
 test('φινίρισμα μόνο από κοντά: σκίαση και ρεαλιστική · ακτίνα επιλογής · απενεργοποίηση', EPILOGES, async () => {
@@ -44,9 +57,12 @@ test('φινίρισμα μόνο από κοντά: σκίαση και ρεα�
     await s.trexe('await __v3.epilogi.katharise();');
 
     // ρεαλιστική: ίδιος κανόνας
-    await s.klik('#v3emf [data-e=realistiki]'); await yp(600);
-    assert.ok(await metra(2) > 2000, 'ρεαλιστική από κοντά');
-    assert.ok(await metra(160) < 5, 'ρεαλιστική από μακριά');
+    await s.klik('#v3emf [data-e=realistiki]');
+    const realKonta = await mexri(() => metra(2), v => v > 2000);
+    const diag = async () => ` · κέντρο RGB ${await s.trexe('return __meso();')} · ${JSON.stringify(await s.trexe('return __v3.realistiki.katastasi();'))}`;
+    assert.ok(realKonta > 2000, `ρεαλιστική από κοντά: ${realKonta}${realKonta > 2000 ? '' : await diag()}`);
+    const realMakria = await metra(160);
+    assert.ok(realMakria < 5, `ρεαλιστική από μακριά: ${realMakria}`);
     await s.klik('#v3emf [data-e=skiasi]'); await yp(300);
 
     // απενεργοποίηση: πάντα ορατό
