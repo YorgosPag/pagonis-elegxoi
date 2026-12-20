@@ -153,6 +153,15 @@ export const tritiKatastasi = (kryfa, synolo) => (!synolo ? null : !kryfa ? 'tru
 export const ORIO_BCF = 1000;
 
 /**
+ * Τα GlobalId ενός στοιχείου ως λίστα. Στο πραγματικό μοντέλο ένα στοιχείο της προβολής μπορεί να είναι ενωμένα κομμάτια
+ * με `gid` = λίστα από GlobalId (#46)· το BCF 3.0 (Components/Visibility/Exceptions) θέλει ΕΝΑ IfcGuid ανά component.
+ */
+export function gidLista(gid) {
+  if (typeof gid === 'string') return gid ? [gid] : [];
+  return Array.isArray(gid) ? gid.filter(g => typeof g === 'string' && g) : [];
+}
+
+/**
  * Ορατότητα → BCF Components / Visibility (ονόματα του BCF API: default_visibility, exceptions[].ifc_guid).
  * Προεπιλογή = αυτή που δίνει τη μικρότερη λίστα. Με olaGnosta = false (υπάρχουν στοιχεία που δεν φορτώθηκαν, άρα δεν
  * φαίνονται και δεν ξέρουμε το GlobalId τους) η προεπιλογή είναι ΠΑΝΤΑ «κρυφό»: αλλιώς θα δηλώνονταν ορατά.
@@ -161,13 +170,13 @@ export const ORIO_BCF = 1000;
  */
 export function oratotitaBcf(stoixeia, olaGnosta = true) {
   const orata = new Set(), kryfa = new Set();
-  for (const s of stoixeia) if (s.gid) (s.orato ? orata : kryfa).add(s.gid);
+  for (const s of stoixeia) for (const g of gidLista(s.gid)) (s.orato ? orata : kryfa).add(g);
   for (const g of orata) kryfa.delete(g);   // ένα στοιχείο του IFC σε πολλά κομμάτια: φαίνεται αν φαίνεται έστω ένα
   const proepilogi = olaGnosta && kryfa.size <= orata.size;
   const exceptions = [...(proepilogi ? kryfa : orata)].map(ifc_guid => ({ ifc_guid }));
   return {
     visibility: { default_visibility: proepilogi, exceptions },
-    xoris_gid: stoixeia.filter(s => !s.gid && s.orato !== proepilogi).length,
+    xoris_gid: stoixeia.filter(s => !gidLista(s.gid).length && s.orato !== proepilogi).length,
     pano_apo_orio: exceptions.length > ORIO_BCF,
   };
 }
@@ -274,19 +283,27 @@ const tria = a => Array.isArray(a) && a.length === 3 && a.every(arithmos);
  * tomi / orofos / leitourgia / oria = ό,τι χρειάζεται ο viewer και το ΤΟΜ-02 (επίπεδο, όρια, όνομα, όροφος).
  * Ελέγχει ό,τι έρχεται από σύνδεσμο ή από την αποθήκη: επιστρέφει καθαρό αντίγραφο ή null.
  */
-export function egkyriOpsi(o) {
-  if (!o || o.v !== EKDOSI_OPSIS || typeof o.onoma !== 'string' || !o.onoma.trim() || o.onoma.length > 80) return null;
+/** Γιατί δεν είναι έγκυρη μια όψη (κείμενο για τη σελίδα), ή null αν είναι. Τους ίδιους ελέγχους κάνει το egkyriOpsi. */
+export function logosAkyrisOpsis(o) {
+  if (!o || o.v !== EKDOSI_OPSIS) return 'άλλη έκδοση ή κενή όψη';
+  if (typeof o.onoma !== 'string' || !o.onoma.trim() || o.onoma.length > 80) return 'το όνομα θέλει 1 έως 80 χαρακτήρες';
   const t = o.tomi, b = o.bcf, c = b?.orthogonal_camera || b?.perspective_camera, vis = b?.components?.visibility;
-  if (!t || !c || !vis || typeof o.orofos !== 'string' || !['one', 'upto', 'all'].includes(o.leitourgia)) return null;
-  if (!simeio(c.camera_view_point) || !simeio(c.camera_direction) || !simeio(c.camera_up_vector)) return null;
-  if (b.orthogonal_camera ? !(c.view_to_world_scale > 0) : !(c.field_of_view > 0)) return null;
-  if (!(t.katheti === null || t.katheti === 'x' || t.katheti === 'y') || (t.katheti && !arithmos(t.metra))) return null;
-  if (!(t.ypsos === null || arithmos(t.ypsos))) return null;
-  if (t.kouti !== null && !(tria(t.kouti?.min) && tria(t.kouti?.max))) return null;
-  if (!Array.isArray(b.clipping_planes) || b.clipping_planes.length > 8 || !b.clipping_planes.every(p => simeio(p?.location) && simeio(p?.direction))) return null;
-  if (typeof vis.default_visibility !== 'boolean' || !Array.isArray(vis.exceptions) || vis.exceptions.length > 20000) return null;
-  if (!vis.exceptions.every(e => typeof e?.ifc_guid === 'string' && e.ifc_guid.length <= 64)) return null;
-  if (!(o.oria === null || (tria(o.oria?.min) && tria(o.oria?.max))) || !(o.apostasi_stoxou > 0)) return null;
+  if (!t || !c || !vis || typeof o.orofos !== 'string' || !['one', 'upto', 'all'].includes(o.leitourgia)) return 'λείπει η τομή, η κάμερα, η ορατότητα, ο όροφος ή η λειτουργία';
+  if (!simeio(c.camera_view_point) || !simeio(c.camera_direction) || !simeio(c.camera_up_vector)) return 'η κάμερα δεν έχει έγκυρα σημεία';
+  if (b.orthogonal_camera ? !(c.view_to_world_scale > 0) : !(c.field_of_view > 0)) return 'η κλίμακα ή το οπτικό πεδίο της κάμερας δεν είναι θετικά';
+  if (!(t.katheti === null || t.katheti === 'x' || t.katheti === 'y') || (t.katheti && !arithmos(t.metra))) return 'η κατακόρυφη τομή δεν είναι έγκυρη';
+  if (!(t.ypsos === null || arithmos(t.ypsos))) return 'το ύψος της οριζόντιας τομής δεν είναι αριθμός';
+  if (t.kouti !== null && !(tria(t.kouti?.min) && tria(t.kouti?.max))) return 'το κουτί τομής δεν είναι έγκυρο';
+  if (!Array.isArray(b.clipping_planes) || b.clipping_planes.length > 8 || !b.clipping_planes.every(p => simeio(p?.location) && simeio(p?.direction))) return 'τα επίπεδα τομής δεν είναι έγκυρα (έως 8)';
+  if (typeof vis.default_visibility !== 'boolean' || !Array.isArray(vis.exceptions) || vis.exceptions.length > 20000) return 'η ορατότητα δεν είναι έγκυρη (έως 20.000 εξαιρέσεις)';
+  if (!vis.exceptions.every(e => typeof e?.ifc_guid === 'string' && e.ifc_guid.length <= 64)) return 'η ορατότητα έχει εξαίρεση χωρίς ένα GlobalId (έως 64 χαρακτήρες)';
+  if (!(o.oria === null || (tria(o.oria?.min) && tria(o.oria?.max))) || !(o.apostasi_stoxou > 0)) return 'τα όρια ή η απόσταση στόχου δεν είναι έγκυρα';
+  return null;
+}
+
+export function egkyriOpsi(o) {
+  if (logosAkyrisOpsis(o)) return null;
+  const t = o.tomi, b = o.bcf, c = b.orthogonal_camera || b.perspective_camera, vis = b.components.visibility;
   const xyz = p => ({ x: p.x, y: p.y, z: p.z }), koina = { camera_view_point: xyz(c.camera_view_point), camera_direction: xyz(c.camera_direction), camera_up_vector: xyz(c.camera_up_vector), aspect_ratio: arithmos(c.aspect_ratio) ? c.aspect_ratio : 1 };
   return {
     v: EKDOSI_OPSIS, onoma: o.onoma.trim(), gramma: typeof o.gramma === 'string' && o.gramma.length <= 4 ? o.gramma : null,
@@ -370,6 +387,8 @@ export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinir
 
 // 3D-ΦΙΝ-01 (#123): δίχτυ ασφαλείας του «φινίρισμα μόνο από κοντά». Ένα φινίρισμα σβήνει από μακριά ΜΟΝΟ αν από κάτω/πίσω του
 // υπάρχει βασικό στοιχείο (αλλιώς είναι το μόνο που ορίζει την επιφάνεια, π.χ. μπαλκόνι χωρίς πλάκα, και μένει πάντα ορατό).
+/** Κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες). */
+const ELAXISTO_EMVADO_OPSIS = 0.05;
 export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30 });
 
 /**
@@ -389,14 +408,25 @@ export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPS
     const mikos = [0, 1, 2].map(i => f.bb[i + 3] - f.bb[i]);
     const n = mikos.indexOf(Math.min(...mikos)), a = (n + 1) % 3, b = (n + 2) % 3;
     const emvado = mikos[a] * mikos[b];
+    // `ep` (προαιρετικό): εμβαδά όψεων [−x,+x,−y,+y,−z,+z] σε m². Με αυτό, το φινίρισμα καλύπτεται μόνο αν οι βάσεις έχουν
+    // όψη προς τις ίδιες δύο κατευθύνσεις του κάθετου άξονα. Η μέτρηση κρατά ΕΠΙΤΗΔΕΣ το πρόσημο της φοράς των τριγώνων:
+    // #123: η ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_04 έχει κάτω όψη στο y=2,85 αλλά με ανάποδη φορά (κάθετη +y), οπότε με FrontSide (τομές) κόβεται από
+    // κάτω· την ορατή κάτω όψη έχει μόνο το χρώμα ⇒ το χρώμα δεν πρέπει να σβήνει. Το εμβαδό είναι ανά στοιχείο (όχι τοπικό).
+    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= ELAXISTO_EMVADO_OPSIS ? epikalypsi * f.ep[k] : 0) : null;
+    const exoun = [0, 0];
+    let kalyptetai = false;
     for (const v of vaseis) {
       if (v.id === f.id) continue;
       const ox = Math.min(f.bb[a + 3], v.bb[a + 3]) - Math.max(f.bb[a], v.bb[a]);
       const oy = Math.min(f.bb[b + 3], v.bb[b + 3]) - Math.max(f.bb[b], v.bb[b]);
       if (!(ox > 0 && oy > 0)) continue;
       const keno = Math.max(0, f.bb[n] - v.bb[n + 3], v.bb[n] - f.bb[n + 3]);
-      if (keno <= apostasi && (emvado <= 0 || (ox * oy) / emvado >= epikalypsi)) { kalymmena.add(f.id); break; }
+      if (!(keno <= apostasi && (emvado <= 0 || (ox * oy) / emvado >= epikalypsi))) continue;
+      if (!apaitoun) { kalyptetai = true; break; }
+      for (let j = 0; j < 2; j++) exoun[j] += v.ep ? v.ep[2 * n + j] : Infinity;   // βάση χωρίς στοιχεία όψεων = όπως πριν
+      if (exoun[0] >= apaitoun[0] && exoun[1] >= apaitoun[1]) { kalyptetai = true; break; }
     }
+    if (kalyptetai) kalymmena.add(f.id);
   }
   return kalymmena;
 }
@@ -493,3 +523,25 @@ export function piasmenoApoParathyro(simeia, rect, eidos) {
 
 /** «3 επιλεγμένα» (μόνο όταν είναι πάνω από ένα). */
 export const plithosEpilogis = n => (n > 1 ? `${n} επιλεγμένα` : '');
+
+/**
+ * Εμβαδά όψεων ανά στοιχείο: Map id → [−x,+x,−y,+y,−z,+z] σε m². Το εμβαδό κάθε τριγώνου προβάλλεται σε κάθε άξονα
+ * (|n_i|/2, με το πρόσημο της φοράς του· κεκλιμένες όψεις μετρούν και στους δύο άξονες). Στο χώρο του κόσμου (`m` = matrixWorld.elements·
+ * αν det(m)<0 η φορά αντιστρέφεται). Η φορά των τριγώνων μετρά: ανάποδη φορά = όψη προς την αντίθετη κατεύθυνση. `pos`/`fid`: attributes με getX/getY/getZ, `index`: {count,getX} ή null. Μία φορά στη φόρτωση.
+ */
+export function emvadaOpseon(pos, fid, index, m, ana = new Map()) {
+  const nt = index ? index.count : pos.count;
+  const pr = (m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5])) < 0 ? -1 : 1;   // det(m)<0: καθρέφτης ⇒ αντίστροφη φορά
+  const w = k => { const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
+    return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; };
+  for (let t = 0; t + 2 < nt; t += 3) {
+    const ia = index ? index.getX(t) : t, A = w(ia), B = w(index ? index.getX(t + 1) : t + 1), C = w(index ? index.getX(t + 2) : t + 2);
+    const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const ar = Math.hypot(...n) / 2; if (!(ar > 0)) continue;
+    const id = Math.round(fid.getX(ia)), e = ana.get(id) || [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < 3; i++) { const ni = n[i] * pr; if (ni !== 0) e[2 * i + (ni > 0 ? 1 : 0)] += Math.abs(ni) / 2; }
+    ana.set(id, e);
+  }
+  return ana;
+}

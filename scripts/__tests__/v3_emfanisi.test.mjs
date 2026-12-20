@@ -59,6 +59,38 @@ test('πυκνότητα: κάγκελα κάθε 10 cm → απόσταση τ�
   konta(Math.min(...m.pyknotita), PYKNOTITA_MAX);
 });
 
+// --- 3D-ΑΚΜΕΣ-01: ραφές μέσα σε επίπεδη όψη, σε τυχαία θέση και γωνία (όπως ένα περιστραμμένο κτίριο σε συντεταγμένες έργου)
+/** Ψευδοτυχαίοι αριθμοί με σπόρο (mulberry32): το τεστ βγαίνει ίδιο κάθε φορά. */
+const tyxaio = sporos => () => { sporos = (sporos + 0x6D2B79F5) | 0; let t = Math.imul(sporos ^ (sporos >>> 15), 1 | sporos); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+test('3D-ΑΚΜΕΣ-01: ραφή με T-junction σε επίπεδη όψη δεν είναι ακμή, σε όποια θέση και γωνία κι αν πέσει', () => {
+  const r = tyxaio(135), ap = (a, b) => a + r() * (b - a);
+  for (let n = 0; n < 1000; n++) {
+    const ox = ap(-30, 30), oy = ap(-30, 30), oz = ap(0, 20), th = ap(0, Math.PI), L = ap(0.05, 3), ux = Math.cos(th), uy = Math.sin(th);
+    const P = (s, t) => [ox + s * ux - t * uy, oy + s * uy + t * ux, oz];
+    // πάνω: ένα τρίγωνο με ολόκληρη την πλευρά 0–1· κάτω: δύο τρίγωνα με τις μισές (σημείο 2 στη μέση) → ραφή που πατά εν μέρει
+    const a = akmesStoixeion(Float32Array.from([P(0, 0), P(L, 0), P(L / 2, 0), P(L / 2, L / 2), P(L / 2, -L / 2)].flat()),
+      [0, 1, 3, 0, 4, 2, 2, 4, 1], new Int32Array(5).fill(4));
+    assert.equal(a.fid.length / 2, 4, `ρόμβος ${n}: μόνο το περίγραμμα (θ = ${th}, L = ${L}, αρχή ${ox}, ${oy})`);
+  }
+});
+
+test('3D-ΑΚΜΕΣ-01: διαγώνιος τετραπλεύρου με διπλά σημεία που διαφέρουν κατά float δεν είναι ακμή', () => {
+  const r = tyxaio(4012), ap = (a, b) => a + r() * (b - a), j = () => ap(-3e-6, 3e-6);
+  for (let n = 0; n < 1000; n++) {
+    const ox = ap(-30, 30), oy = ap(-30, 30), oz = ap(0, 20), a = ap(0.05, 3), b = ap(0.05, 3);
+    const P = [[ox, oy, oz], [ox + a, oy, oz], [ox + a, oy + b, oz], [ox, oy + b, oz]];
+    const t2 = [[ox + j(), oy + j(), oz], [ox + a + j(), oy + b + j(), oz], P[3]];   // GLB χωρίς κοινούς δείκτες
+    const e = akmesStoixeion(Float32Array.from([P[0], P[1], P[2], ...t2].flat()), [0, 1, 2, 3, 4, 5], new Int32Array(6).fill(3));
+    assert.equal(e.fid.length / 2, 4, `τετράπλευρο ${n}: μόνο οι 4 πλευρές`);
+  }
+});
+
+test('3D-ΑΚΜΕΣ-01: δύο πραγματικές παράλληλες ακμές 1 mm μακριά μένουν δύο (η ανοχή της ευθείας είναι 0,2 mm)', () => {
+  const a = akmes([kouti(2, 1, 0.001), 1]);
+  assert.equal(a.n, 12, 'λεπτή στρώση 1 mm: 12 ακμές, όχι 8');
+});
+
 // --- 3D-ΑΚΜ-01: καθαρές ακμές
 const enoseOla = (...meri) => enoseAkmes(meri.map(m => akmesStoixeion(...enose(m))));
 const kathetoStin = (a, i, k) => [0, 1, 2].map(j => a[k][i * 4 + j] / 127);
