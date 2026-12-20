@@ -14,5 +14,6 @@ export { prosarmogeasV3 } from './prosarmogeas_v3.js';
 export { anagnorisiFonis, ypostirixiFonis } from './foni.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
+export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
 
 export const EKDOSI = '1.6.0';
