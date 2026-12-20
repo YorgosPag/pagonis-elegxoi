@@ -122,7 +122,12 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   }
 
   // --- ορατότητα
-  function simadiaGrammis(g) { g.setAttribute('aria-checked', v3.oratotita.komvos(komvoi.get(g).k) ?? 'false'); }
+  // 3D-ΟΡΑΤ-01: το κρυφό φαίνεται γκρίζο (κείμενο και χρώμα επιπέδου, όχι το κουτάκι), όπως το «hidden (gray)» του Navisworks
+  function simadiaGrammis(g) {
+    const t = v3.oratotita.komvos(komvoi.get(g).k) ?? 'false';
+    g.setAttribute('aria-checked', t);
+    for (const c of g.querySelectorAll('.v3-dentro-keim, .v3-dentro-xr')) c.style.opacity = t === 'false' ? '0.45' : '';
+  }
   /** Ό,τι δεν φαίνεται ολόκληρο (κρυφό ή μερικώς) → φαίνεται ολόκληρο· αλλιώς κρύβεται. */
   function enallagi(g) { v3.oratotita.vale(komvoi.get(g).k, g.getAttribute('aria-checked') !== 'true'); }
 

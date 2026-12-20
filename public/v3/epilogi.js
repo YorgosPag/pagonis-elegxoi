@@ -13,6 +13,7 @@ export function epilogi(ctx) {
   let trexousa = null;         // {orofos, id}
   let kyklos = null;           // κατάσταση του κύκλου επιλογής (logiki.kyklosEpilogis)
   let kato = null;
+  let kryfike = null;          // 3D-ΟΡΑΤ-01: το επιλεγμένο που κρύφτηκε {orofos, id}, ώσπου να ξαναδειχτεί ή να επιλεγεί άλλο
 
   const rec = id => ctx.FL.get(String(id));
 
@@ -34,6 +35,7 @@ export function epilogi(ctx) {
 
   /** Επιλογή στοιχείου (ή κανενός). apo = '3d' | 'dentro' | 'katopsi' | 'api'. */
   function epilexe(orofos, id, extra = {}) {
+    if (extra.apo !== 'kryfike' && kryfike) { kryfike = null; ev.emit('kryfike', null); }
     if (trexousa) rec(trexousa.orofos)?.kat?.set(trexousa.id, KANALI.epilogi, false);
     trexousa = null;
     let pl = null;
@@ -69,10 +71,26 @@ export function epilogi(ctx) {
   }
   function krypse() {
     if (!trexousa) return false;
-    const k = { ...trexousa };
-    epilexe(null, null, { apo: 'api' });
-    ctx.oratotita.vale(k, false);
+    ctx.oratotita.vale({ ...trexousa }, false);   // ο ακροατής παρακάτω καθαρίζει την επιλογή
     return true;
+  }
+
+  // 3D-ΟΡΑΤ-01: κρύφτηκε το επιλεγμένο (από δέντρο, επίπεδο, «Κρύψε», όψη) → φεύγει από την επιλογή, και το «kryfike» το λέει
+  const kryfo = k => !!rec(k.orofos)?.kat?.get(k.id, KANALI.kryfo);
+  ev.on('oratotita', () => {
+    if (trexousa && kryfo(trexousa)) {
+      const k = { ...trexousa };
+      epilexe(null, null, { apo: 'kryfike' });
+      kryfike = k;
+      ev.emit('kryfike', { ...k, stoixeio: rec(k.orofos)?.feats[k.id] || null });
+    } else if (kryfike && !kryfo(kryfike)) { kryfike = null; ev.emit('kryfike', null); }
+  });
+  /** Ξαναδείχνει το στοιχείο που κρύφτηκε όσο ήταν επιλεγμένο και το επιλέγει πάλι. */
+  function deixeKryfo() {
+    if (!kryfike) return null;
+    const k = kryfike;
+    ctx.oratotita.vale(k, true);
+    return epilexe(k.orofos, k.id, { apo: 'api' });
   }
 
   /** Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου. */
@@ -124,7 +142,9 @@ export function epilogi(ctx) {
       apoKatopsi,
       katharise: () => epilexe(null, null, { apo: 'api' }),
       trexousa: () => (trexousa ? plirofories(trexousa.orofos, trexousa.id) : null),
-      monoAuto, krypse, deixeOla,
+      monoAuto, krypse, deixeOla, deixeKryfo,
+      /** Το επιλεγμένο που κρύφτηκε ({orofos, id}) ή null. */
+      kryfike: () => (kryfike ? { ...kryfike } : null),
       estiasi: estiasiEpilogis,
       kryfa: () => ctx.oratotita.kryfa(),
     },
