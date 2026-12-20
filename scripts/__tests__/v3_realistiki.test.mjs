@@ -10,6 +10,8 @@ const THREE = await import('three');
 const R = await import('../../public/v3/realistiki.js');
 const { KatastasiStoixeion } = await import('../../public/v3/ylika.js');
 const { TROPOI } = await import('../../public/v3/emfanisi.js');
+const A = await import('../../public/v3/apodosi.js');
+const { Gegonota } = await import('../../public/v3/gegonota.js');
 
 test('5η θέση στον επιλογέα προβολής, στο πακέτο και στα κουμπιά των δύο σελίδων', () => {
   assert.deepEqual(TROPOI, ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki']);
@@ -84,4 +86,44 @@ test('φως περιβάλλοντος: παράγεται από κώδικα 
   assert.ok(diskos.material.color.r > 1 && diskos.position.y > 0, 'ήλιος: φωτεινότερος από λευκό, πάνω από τον ορίζοντα');
   const kodikas = readFileSync(join(V3, 'realistiki.js'), 'utf8');
   assert.doesNotMatch(kodikas, /\b(fetch|TextureLoader|RGBELoader|EXRLoader|import\(|\.hdr|\.exr|\.jpe?g|\.png)\b/, 'κανένα αρχείο από δίκτυο ή βάση');
+});
+
+// ΤΕΣΤ-ΣΚΙΕΣ-01 (#89): η μέτρηση της κίνησης με ψεύτικο ρολόι, ανεξάρτητη από την ταχύτητα του εκτελεστή
+test('μέτρηση κίνησης (apodosi.js) με ψεύτικο ρολόι: καρέ ανά 50 ms → 20 καρέ/″ → γεγονός · πτώση ποιότητας μία φορά', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { apodosi } = A;
+  const ev = new Gegonota(), metriseis = [];
+  const ctx = {
+    ev, orofos: '1', leitourgia: 'one', elafry: false, xorisAkmes: false, info: { calls: 1, triangles: 3 },
+    renderer: { getContext: () => ({}), getPixelRatio: () => 1 },
+    oratotitaEpipedon() {}, megethos() {}, zitaSxediasi() {}, emfanisi: { efarmogi() {} },
+  };
+  const ap = apodosi(ctx);
+  ev.on('apodosi', st => metriseis.push(st));
+  const pros = R.prosarmogiPoiotitas('ypsili'), allages = [];
+  ev.on('apodosi', st => { const p = pros.metrisi(st, st._t); if (p) allages.push(p); });
+  // 40 καρέ ανά 50 ms (2″ κίνησης), χωρίς πραγματικό χρόνο
+  let vt = 1000;
+  const emit = ev.emit.bind(ev);
+  ev.emit = (typos, d) => emit(typos, typos === 'apodosi' ? { ...d, _t: vt } : d);
+  for (let i = 0; i < 40; i++) { ap.katagrafi(vt, 2); vt += 50; t.mock.timers.tick(10); }
+  assert.ok(metriseis.length >= 1, 'μετρήθηκε η κίνηση');
+  assert.ok(metriseis.every(m => m.fps === 20 && m.kare >= 20), JSON.stringify(metriseis.map(m => [m.fps, m.kare])));
+  assert.deepEqual(allages, ['mesaia'], 'μία πτώση μέσα σε 2″');
+  assert.equal(ctx.elafry, true, 'κάτω από 30 καρέ/″ → ελαφριά λειτουργία όσο κινείται');
+  // σταματά η κίνηση (300 ms χωρίς καρέ) → πίσω στο κανονικό
+  t.mock.timers.tick(300);
+  assert.equal(ctx.elafry, false);
+  ap.katastrofi();
+});
+
+test('μέτρηση κίνησης: καρέ με κενά πάνω από 120 ms δεν είναι συνεχής κίνηση → καμία μέτρηση', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const ev = new Gegonota(), metriseis = [];
+  const ctx = { ev, orofos: '1', leitourgia: 'one', renderer: { getContext: () => ({}), getPixelRatio: () => 1 }, oratotitaEpipedon() {}, megethos() {}, zitaSxediasi() {}, emfanisi: { efarmogi() {} } };
+  const ap = A.apodosi(ctx);
+  ev.on('apodosi', st => metriseis.push(st));
+  for (let i = 0, vt = 0; i < 40; i++, vt += 200) { ap.katagrafi(vt, 2); t.mock.timers.tick(10); }
+  assert.deepEqual(metriseis, []);
+  ap.katastrofi();
 });

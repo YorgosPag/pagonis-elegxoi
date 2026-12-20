@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { leipoun, elegxeKaiPeta, fortose } from '../viewer_filakas.mjs';
+import { leipoun, elegxeKaiPeta, fortose, fortoseKoumpia, symplirose } from '../viewer_filakas.mjs';
 import { paragomenaXorisAdeia } from '../elegxos_paragogo.mjs';
 
 const DOM = new URL('../../public/v3/apaitoumena_dom.json', import.meta.url);
+const KOUMPIA = new URL('../../public/v3/koumpia_viewer.json', import.meta.url);
 const INDEX = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 
 test('φύλακας: το public/index.html του repository έχει όλα όσα χρειάζεται ο viewer', () => {
@@ -26,4 +27,32 @@ test('CI: αλλαγή του index.html χωρίς «paragogi» αποτυγχ�
   assert.deepEqual(paragomenaXorisAdeia(['public/meleti.html'], []), ['public/meleti.html']);
   assert.deepEqual(paragomenaXorisAdeia(['public/index.html'], ['selida', 'paragogi']), []);
   assert.deepEqual(paragomenaXorisAdeia(['public/v3/emfanisi.js'], []), []);
+});
+
+// ΑΝΕΒ-02 Φάση 1: τα κουμπιά του viewer μπαίνουν από το repository όταν λείπουν από το ΕΛΕΓΧΟΙ.html
+const XORIS_REAL = INDEX.replace(/<button data-e="realistiki"[^>]*>[^<]*<\/button>/, '');
+
+test('κουμπιά viewer: ΕΛΕΓΧΟΙ.html χωρίς «Ρεαλιστική» ⇒ βγαίνει ίδιο byte προς byte με το public/index.html', () => {
+  assert.notEqual(XORIS_REAL, INDEX);
+  const { html, mpikan } = symplirose(XORIS_REAL, fortoseKoumpia(KOUMPIA));
+  assert.equal(html, INDEX);
+  assert.deepEqual(mpikan, ['data-e="realistiki"']);
+  assert.doesNotThrow(() => elegxeKaiPeta(html, fortose(DOM)));   // ο φύλακας περνά, άρα γίνεται deploy
+});
+
+test('κουμπιά viewer: όταν το ΕΛΕΓΧΟΙ.html το έχει ήδη, τίποτα δεν αλλάζει (ούτε διπλό)', () => {
+  const { html, mpikan } = symplirose(INDEX, fortoseKoumpia(KOUMPIA));
+  assert.equal(html, INDEX);
+  assert.deepEqual(mpikan, []);
+});
+
+test('κουμπιά viewer: νέο κουμπί μόνο από το repository, χωρίς αλλαγή στο ΕΛΕΓΧΟΙ.html', () => {
+  const neo = { an_leipei: 'data-e="dokimi"', meta: '>Σύρμα</button>', vale: '<button data-e="dokimi">Δοκιμή</button>' };
+  const { html } = symplirose(INDEX, [neo]);
+  assert.ok(html.includes('>Σύρμα</button><button data-e="dokimi">Δοκιμή</button>'));
+});
+
+test('κουμπιά viewer: χωρίς το σημείο εισαγωγής ⇒ σταματά με σαφές μήνυμα', () => {
+  const xoris = XORIS_REAL.replace('>Σύρμα</button>', '>Συρμα</button>');
+  assert.throws(() => symplirose(xoris, fortoseKoumpia(KOUMPIA)), /η σελίδα δεν ανέβηκε: το σημείο «>Σύρμα<\/button>» για το data-e="realistiki" βρέθηκε 0 φορές/);
 });
