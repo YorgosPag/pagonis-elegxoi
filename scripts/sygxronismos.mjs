@@ -383,12 +383,12 @@ function ergo(id, meSelida) {
       k.index = meta.hash;
       k.public_n = meta.n;
     }
-    if (ti.includes('σελίδα')) {
+    // #120: «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα (και με ανέβασμα μόνο δεδομένων, #110)
+    if (ti.includes('σελίδα') || ti.includes('δεδομένα')) {
       try {
         const ekdoseis = eidop.diavaseEkdoseis(fakelos);
-        k.selida_ekdosi = eidop.eggrafiEkdosis(ekdoseis, k.index);
-        const anakampsi = eidop.svise(k);
-        if (eidop.grapseEpityxia(k, k.index)) anakoinose(eidop.minymaEpityxias({ rec: k.selida_ekdosi, ergo: id, ekdoseis, anakampsi }));
+        const ap = eidop.apofasiEpityxias(k, ti, ekdoseis);
+        if (ap?.steile) anakoinose(eidop.minymaEpityxias({ rec: ap.rec, ergo: id, ekdoseis, anakampsi: eidop.svise(k) }));
       } catch (e3) { log(`⚠ [${id}] η ειδοποίηση ανεβάσματος δεν ετοιμάστηκε: ${e3.message}`); }
     }
     if (ti.length) {

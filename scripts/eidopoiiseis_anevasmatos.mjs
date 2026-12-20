@@ -96,11 +96,27 @@ export function svise(k) {
   return true;
 }
 
-/** Ένα μήνυμα επιτυχίας ανά αποτύπωμα σελίδας (κλειδί = hash του public/). false = έχει ήδη σταλεί. */
-export function grapseEpityxia(k, hash) {
-  if (k.eidop_selida === hash) return false;
-  k.eidop_selida = hash;
+/** Ένα μήνυμα επιτυχίας ανά κλειδί (έκδοση ή αποτύπωμα σελίδας). false = έχει ήδη σταλεί. */
+export function grapseEpityxia(k, kleidi) {
+  if (k.eidop_selida === kleidi) return false;
+  k.eidop_selida = kleidi;
   return true;
+}
+
+/** #120: κλειδί ειδοποίησης = η έκδοση που βλέπει ο χρήστης (από το ΕΚΔΟΣΕΙΣ.json που ανέβηκε με τα δεδομένα, #110)·
+ *  χωρίς αριθμό έκδοσης, το αποτύπωμα της σελίδας (όπως πριν). */
+export const kleidiEidopoiisis = rec => (rec?.v ? `v:${rec.v}` : `h:${rec?.hash || ''}`);
+
+/** #120: μετά από επιτυχές ανέβασμα (`ti` = τι ανέβηκε), αν πρέπει να σταλεί «η σελίδα ανέβηκε».
+ *  Νέα έκδοση φτάνει στη σελίδα με ανέβασμα δεδομένων ή σελίδας ⇒ ένα μήνυμα ανά έκδοση, ποτέ πριν ανέβει.
+ *  Επιστρέφει { rec, steile } ή null αν δεν ανέβηκε τίποτα σχετικό. Ενημερώνει τα k.selida_ekdosi / k.eidop_selida. */
+export function apofasiEpityxias(k, ti, ekdoseis, ms = Date.now()) {
+  const selida = ti.includes('σελίδα');
+  if (!selida && !ti.includes('δεδομένα')) return null;
+  const rec = eggrafiEkdosis(ekdoseis, k.index, ms);
+  const steile = grapseEpityxia(k, kleidiEidopoiisis(rec));
+  if (steile || selida || !k.selida_ekdosi) k.selida_ekdosi = rec;
+  return { rec: k.selida_ekdosi, steile };
 }
 
 /** Στέλνει χωρίς ποτέ να ρίξει το ανέβασμα: αποτυχία Telegram → { ok:false }. */
