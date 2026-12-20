@@ -126,3 +126,9 @@
 4. Δεν μετρούν: αρχεία που παράγονται αυτόματα, μετακινήσεις / μετονομασίες χωρίς αλλαγή περιεχομένου.
 
 Πηγές: Google Engineering Practices «Small CLs» (https://google.github.io/eng-practices/review/developer/small-cls.html) · DORA «Working in small batches» (https://dora.dev/capabilities/working-in-small-batches/) · μελέτη SmartBear/Cisco: η ποιότητα του ελέγχου πέφτει πάνω από ~200–400 γραμμές.
+
+## Λωρίδες στο Claude Code app (#105, 20/12/2026)
+
+- **Κείμενα του bot:** τα μηνύματα Telegram λένε «Claude Code» (όχι «VS Code») όπου καλούν τον Γιώργο να ανοίξει τη λωρίδα.
+- **ΡΟΗ-04 με συνεδρίες του app:** οι συνεδρίες του app αποθηκεύονται στο ίδιο μητρώο `~\.claude\projects\<φάκελος>\<session_id>.jsonl` με του CLI, και το hook `StopFailure` δίνει το `session_id` και το `cwd` του. Άρα το `claude -p --resume <session_id>` βρίσκει τη συνεδρία. Δεν έχει δοκιμαστεί ακόμη σε πραγματικό όριο χρήσης: το πρώτο πραγματικό όριο θα το επιβεβαιώσει (σημείωση στο #105).
+- **Μοντέλο:** το `"model": "sonnet"` του `.claude/settings.json` δεν ισχύει πάντα για συνεδρία που ξεκινά από άλλη συνεδρία του app (ξεκίνησε με Opus). Όποιος ξεκινά λωρίδα από συνεδρία δίνει ρητά `model: sonnet` στην εκκίνηση· μέχρι τότε η υλοποίηση μένει στο Sonnet και προδιαγραφές / έλεγχος στο Opus (ΡΟΗ-05).
