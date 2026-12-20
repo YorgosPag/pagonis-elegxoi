@@ -19,6 +19,7 @@ import { axones } from './axones.js';
 import { apodosi } from './apodosi.js';
 import { realistiki } from './realistiki.js';
 import { endeixi } from './endeixi.js';
+import { perasma } from './perasma.js';
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
@@ -275,6 +276,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.emfanisi = emfanisi(ctx);
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
+  ctx.perasma = perasma(ctx);   // ΕΠΙΛ-01: φωτισμός στο πέρασμα + Tab
   ctx.tomes = tomes(ctx);
   /** Όροφος και λειτουργία: ΕΝΑ σημείο για τη σελίδα (v3.orofos) και για το άνοιγμα όψης (opseis.js). */
   ctx.valeOrofo = (id, leitourgia) => {
@@ -332,7 +334,7 @@ export function dimiourgia(canvas, r = {}) {
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.realistiki?.katastrofi();
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi();
       for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ

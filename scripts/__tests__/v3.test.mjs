@@ -211,3 +211,18 @@ test('3D-ΦΙΝ-01 (#88, μέρος 2): φινίρισμα μόνο από κο�
   const m25 = 2 * 25 * Math.tan(19 * Math.PI / 180) / 900;
   assert.ok(m25 > apo && m25 < eos);
 });
+
+test('ΕΠΙΛ-01 (#87): κύκλος του Tab, ένδειξη «2 από 4», όριο ακτινών του περάσματος', () => {
+  assert.deepEqual([0, 1, 2, 3].map(i => L.kyklosTab(i, 4)), [1, 2, 3, 0]);
+  assert.deepEqual([0, 1, 2, 3].map(i => L.kyklosTab(i, 4, -1)), [3, 0, 1, 2]);
+  assert.equal(L.kyklosTab(-1, 3), 0);
+  assert.equal(L.kyklosTab(-1, 3, -1), 2);
+  assert.equal(L.kyklosTab(0, 0), -1);
+  assert.equal(L.endeixiKyklou(1, 4), '2 από 4');
+  assert.equal(L.endeixiKyklou(0, 1), '', 'ένα στοιχείο: καμία ένδειξη');
+  assert.equal(L.endeixiKyklou(-1, 3), '');
+  assert.equal(L.anamoniAktinas(1000, -Infinity), 0);
+  assert.equal(L.anamoniAktinas(1000, 980), L.PERASMA_MS - 20);
+  assert.equal(L.anamoniAktinas(1000, 900), 0);
+  assert.ok(L.PERASMA_MS >= 16, 'το πολύ μία ακτίνα ανά καρέ (60 Hz)');
+});

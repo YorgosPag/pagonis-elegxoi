@@ -367,3 +367,18 @@ export function oratotitaFinirismatos(mAnaPx, lod = LOD_FINIRISMATOS) {
 
 /** Για την ακτίνα επιλογής: η στρώση «υπάρχει» όσο φαίνεται τουλάχιστον μισή (το μέσο της διάστικτης μετάβασης). */
 export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinirismatos(mAnaPx, lod) >= 0.5;
+
+// ΕΠΙΛ-01 (#87): φωτισμός στο πέρασμα και Tab (Revit). Το πολύ μία ακτίνα ανά PERASMA_MS όσο κινείται το ποντίκι.
+export const PERASMA_MS = 50;
+
+/** Επόμενη θέση στον κύκλο του Tab: vima = +1 (Tab) ή −1 (Shift+Tab)· −1 αν δεν υπάρχει τίποτα. */
+export function kyklosTab(i, n, vima = 1) {
+  if (!(n > 0)) return -1;
+  return (((i < 0 ? (vima > 0 ? -1 : 0) : i) + vima) % n + n) % n;
+}
+
+/** «2 από 4»: μόνο όταν κάτω από τον δείκτη υπάρχουν πάνω από ένα στοιχεία. */
+export const endeixiKyklou = (i, n) => (n > 1 && i >= 0 ? `${i + 1} από ${n}` : '');
+
+/** Πότε επιτρέπεται η επόμενη ακτίνα (ms από τώρα· 0 = αμέσως). */
+export const anamoniAktinas = (tora, teleytaia, ms = PERASMA_MS) => Math.max(0, teleytaia + ms - tora);

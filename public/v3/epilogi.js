@@ -1,5 +1,6 @@
 // Επιλογή (σημ. 13): πρώτο χτύπημα = ό,τι είναι μπροστά (και γυαλί)· ξανά κλικ στο ίδιο σημείο → το επόμενο ΔΙΑΦΟΡΕΤΙΚΟ
-// στοιχείο κάτω από τον δείκτη (κύκλος, όπως το Tab στο Revit), με ένδειξη «1 / 3».
+// στοιχείο κάτω από τον δείκτη (κύκλος, όπως το Tab στο Revit), με ένδειξη «1 / 3». Με ποντίκι και Tab (perasma.js),
+// το κλικ επιλέγει ό,τι φωτίζεται.
 // Απομόνωση (σημ. 14, 19): «Μόνο αυτό» / «Κρύψε αυτό» / «Δείξε όλα» ανά στοιχείο (oratotita.js).
 // Κάτοψη ↔ 3D κατά θέση (σημ. 30β): σημείο κάτοψης → κατακόρυφη ακτίνα από το ύψος τομής του ορόφου.
 import * as THREE from 'three';
@@ -54,6 +55,13 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
+    const t = ctx.perasma?.gia(e.clientX, e.clientY, KLIK_PX);
+    if (t) {
+      kyklos = { x: e.clientX, y: e.clientY, t: performance.now(), kleidia: t.kleidia, i: t.i };   // το επόμενο κλικ συνεχίζει από εδώ
+      epilexe(t.orofos, t.id, { apo: '3d', simeio: t.simeio, kyklos: { i: t.i + 1, n: t.n } });
+      return;
+    }
     const xtypimata = ctx.aktina(ctx.ndc(e.clientX, e.clientY));
     const kleidia = monadika(xtypimata.map(h => h.k));
     kyklos = kyklosEpilogis(kyklos, { x: e.clientX, y: e.clientY, t: performance.now() }, kleidia, { px: KLIK_PX });

@@ -127,3 +127,17 @@ test('μέτρηση κίνησης: καρέ με κενά πάνω από 120 
   assert.deepEqual(metriseis, []);
   ap.katastrofi();
 });
+
+test('ΕΠΙΛ-01: επιλογή και πέρασμα του ποντικιού δεν ξαναφτιάχνουν τον χάρτη σκιάς· μόνο τα κρυφά', async () => {
+  const { KANALI } = await import('../../public/v3/ylika.js');
+  const k = new KatastasiStoixeion(4), e0 = k.ekdosiKryfon;
+  k.set(1, KANALI.perasma, true); k.set(2, KANALI.epilogi, true);
+  assert.equal(k.ekdosiKryfon, e0);
+  k.set(3, KANALI.kryfo, true);
+  assert.equal(k.ekdosiKryfon, e0 + 1);
+  k.set(3, KANALI.kryfo, true);
+  assert.equal(k.ekdosiKryfon, e0 + 1, 'ίδια τιμή: καμία αλλαγή');
+  k.ola(KANALI.kryfo, false);
+  assert.equal(k.ekdosiKryfon, e0 + 2);
+  assert.equal(k.get(1, KANALI.perasma), true);
+});
