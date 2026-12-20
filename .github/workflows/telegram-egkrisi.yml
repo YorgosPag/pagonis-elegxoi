@@ -34,7 +34,7 @@ jobs:
     concurrency:
       group: telegram-egkrisi-${{ github.event.action == 'labeled' && github.event.pull_request.number || github.run_id }}
       cancel-in-progress: false
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
+    runs-on: ${{ fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-02: ειδοποιήσεις σε δικό τους ελαφρύ runner (δεν περιμένουν πίσω από τα τεστ)
     timeout-minutes: 30
     steps:
       # μόνο το main αυτού του repository (χωρίς ref): από εκεί έρχεται το κοινό action και τα scripts του
