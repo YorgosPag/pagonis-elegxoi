@@ -61,13 +61,26 @@ export function syndeseAnoigma(details, v3, ftiaxe) {
 /**
  * Εμφάνιση του δέντρου μέσα στο `doxeio`, κατά το πρότυπο «Tree View» του WAI-ARIA. Κάθε κόμβος έχει κουτάκι ορατότητας
  * (aria-checked true / false / mixed), που διαβάζει και γράφει ΜΟΝΟ το v3.oratotita: εδώ δεν κρατιέται δεύτερη κατάσταση.
- * Πλήκτρα: ↑ ↓ Home End = μετακίνηση · → ← = άνοιγμα / κλείσιμο ή παιδί / γονέας · Space = δείξε / κρύψε · Enter = επιλογή.
+ * Πλήκτρα: ↑ ↓ Home End = μετακίνηση · → ← = άνοιγμα / κλείσιμο ή παιδί / γονέας · Space = δείξε / κρύψε · Enter = επιλογή ·
+ * M = «Μόνο αυτό» (3D-ΔΕΝΤΡΟ-01, όπως το Isolate του Revit / APS): ίδιο με το κουμπί της γραμμής και το Alt + κλικ στο κουτάκι.
  * keimena: προαιρετικά ελληνικά κείμενα (αναζήτηση, κανένα αποτέλεσμα).
  * @returns {{ananeosi(): void, katastrofi(): void}}
  */
+// Το κουμπί «Μόνο» φαίνεται στο πέρασμα / στην εστίαση της γραμμής, πάντα στην αφή (στόχος ≥ 44 px, WCAG 2.5.5)
+const STYL = `.v3-dentro-anaz{display:flex;gap:6px;align-items:center}.v3-dentro-anaz input{flex:1;min-width:0}
+.v3-dentro-ergaleia{display:flex;gap:6px;flex:none}
+.v3-dentro-ergaleia button,.v3-dentro-mono{flex:none;min-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.v3-dentro-ergaleia button:hover,.v3-dentro-mono:hover{background:var(--hover)}
+.v3-dentro-ergaleia button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.v3-dentro-mono{visibility:hidden;font-size:12px;min-height:24px;padding:0 8px}.v3-dentro-mono::before{content:attr(data-t)}
+.v3-dentro-gr:hover>.v3-dentro-mono,.v3-dentro-gr:focus>.v3-dentro-mono{visibility:visible}
+@media(pointer:coarse){.v3-dentro-mono{visibility:visible}.v3-dentro-ergaleia button,.v3-dentro-mono{min-height:var(--touch,44px);min-width:var(--touch,44px)}}`;
+
 export function dentroUI(doxeio, v3, keimena = {}) {
   const K = { anazitisi: 'Αναζήτηση στοιχείου', kanena: 'Κανένα στοιχείο.', perissotera: n => `…και ${n} ακόμη· γράψε κάτι πιο συγκεκριμένο.`,
-    dentro: 'Δέντρο μοντέλου· επιλεγμένο κουτάκι = φαίνεται στο 3D', mati: 'Δείξε / κρύψε στο 3D (Space)', ...keimena };
+    dentro: 'Δέντρο μοντέλου· επιλεγμένο κουτάκι = φαίνεται στο 3D', mati: 'Δείξε / κρύψε στο 3D (Space) · Alt + κλικ: μόνο αυτό',
+    ola: 'Όλα', olaT: 'Δείξε όλα τα στοιχεία στο 3D', kanena3d: 'Κανένα', kanena3dT: 'Κρύψε όλα τα στοιχεία στο 3D',
+    mono: 'Μόνο', monoT: 'Μόνο αυτό: κρύβει όλα τα άλλα (πλήκτρο M · Alt + κλικ στο κουτάκι)', olaOmada: 'Ορατότητα όλων', ...keimena };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -76,9 +89,18 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   const forma = el('form', 'v3-dentro-anaz'); forma.setAttribute('role', 'search');
   const pedio = el('input'); pedio.type = 'search'; pedio.placeholder = K.anazitisi; pedio.setAttribute('aria-label', K.anazitisi);
   forma.append(pedio); forma.addEventListener('submit', e => e.preventDefault());
+  // 3D-ΔΕΝΤΡΟ-01: «Όλα» / «Κανένα» δίπλα στην αναζήτηση (ίδιο ύψος: το δέντρο δεν ψηλώνει) (Navisworks «Unhide All», Revit «Reset»)· γράφουν στην ίδια κατάσταση (oratotita.js)
+  const ergaleia = el('div', 'v3-dentro-ergaleia'); ergaleia.setAttribute('role', 'group'); ergaleia.setAttribute('aria-label', K.olaOmada);
+  for (const [txt, tit, orato] of [[K.ola, K.olaT, true], [K.kanena3d, K.kanena3dT, false]]) {
+    const b = el('button', null, txt); b.type = 'button'; b.title = tit; b.dataset.ola = String(orato);
+    b.addEventListener('click', () => v3.oratotita.vale({}, orato));
+    ergaleia.append(b);
+  }
   const lista = el('div', 'v3-dentro-lista'); lista.setAttribute('role', 'tree'); lista.setAttribute('aria-label', K.dentro);
+  lista.setAttribute('aria-keyshortcuts', 'M');
   const minima = el('p', 'v3-dentro-keno'); minima.setAttribute('role', 'status');
-  riza.append(forma, lista, minima);
+  forma.append(ergaleia);
+  riza.append(el('style', null, STYL), forma, lista, minima);   // μέσα στο δέντρο: το module δεν αγγίζει τη σελίδα
   doxeio.append(riza);
 
   let dedomena = [], epilegmeno = null;
@@ -89,10 +111,16 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   function grammi(bathmos, k, keimeno, cls, xroma = null) {
     const g = el('div', `v3-dentro-gr ${cls}`);
     g.setAttribute('role', 'treeitem'); g.setAttribute('aria-level', bathmos); g.tabIndex = -1;
+    g.setAttribute('aria-keyshortcuts', 'M');   // ο αναγνώστης οθόνης το ανακοινώνει στη γραμμή που έχει την εστίαση
     const mati = el('span', 'v3-dentro-mati'); mati.setAttribute('aria-hidden', 'true'); mati.title = K.mati;
     g.append(mati);
     if (xroma) { const sw = el('span', 'v3-dentro-xr'); sw.style.background = xroma; g.append(sw); }
     g.append(el('span', 'v3-dentro-keim', keimeno));
+    // το κουμπί δεν είναι στάση του Tab (roving tabindex του δέντρου): από το πληκτρολόγιο το ίδιο κάνει το M
+    // το κείμενο από το CSS (data-t): το textContent της γραμμής μένει μόνο ο κωδικός / το όνομα
+    const mono = el('button', 'v3-dentro-mono'); mono.dataset.t = K.mono; mono.type = 'button'; mono.tabIndex = -1; mono.title = K.monoT;
+    mono.setAttribute('aria-hidden', 'true');
+    g.append(mono);
     komvoi.set(g, { k });
     simadiaGrammis(g);
     return g;
@@ -167,6 +195,8 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   }
   /** Ό,τι δεν φαίνεται ολόκληρο (κρυφό ή μερικώς) → φαίνεται ολόκληρο· αλλιώς κρύβεται. */
   function enallagi(g) { v3.oratotita.vale(komvoi.get(g).k, g.getAttribute('aria-checked') !== 'true'); }
+  /** «Μόνο αυτό»: ο κόμβος (όροφος, επίπεδο ορόφου ή στοιχείο) φαίνεται, όλα τα άλλα κρύβονται· επαναφορά με «Όλα» / «Δείξε όλα». */
+  function mono(g) { v3.oratotita.monoAuto(komvoi.get(g).k); }
 
   // --- εστίαση: ΕΝΑΣ σταθμός Tab για όλο το δέντρο (roving tabindex)
   function stasi(g) {
@@ -222,13 +252,18 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   }
   lista.addEventListener('click', e => {
     const g = e.target.closest('[role=treeitem]');
-    if (g) { if (e.target.closest('.v3-dentro-mati')) enallagi(g); else energopoiisi(g, e); }
+    if (!g) return;
+    // η εστίαση γυρίζει στη γραμμή: όχι στο κουμπί, που είναι aria-hidden (WAI-ARIA: εστίαση μόνο σε προσβάσιμο στοιχείο)
+    if (e.target.closest('.v3-dentro-mono') || (e.altKey && e.target.closest('.v3-dentro-mati'))) { mono(g); pigaine(g); }
+    else if (e.target.closest('.v3-dentro-mati')) enallagi(g);
+    else energopoiisi(g, e);
   });
-  lista.addEventListener('dblclick', e => { if (e.target.closest('[data-k]') && !e.target.closest('.v3-dentro-mati')) v3.epilogi.estiasi(); });
+  lista.addEventListener('dblclick', e => { if (e.target.closest('[data-k]') && !e.target.closest('.v3-dentro-mati, .v3-dentro-mono')) v3.epilogi.estiasi(); });
 
   lista.addEventListener('keydown', e => {
     const g = e.target.closest('[role=treeitem]');
     if (!g || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!e.shiftKey && (e.code === 'KeyM' || /^[mμ]$/i.test(e.key))) { e.preventDefault(); e.stopPropagation(); mono(g); return; }
     const { omada } = komvoi.get(g);
     const orates = () => grammes().filter(x => !x.closest('[role=group][hidden]'));
     const geitonas = d => { const l = orates(); return l[l.indexOf(g) + d]; };
