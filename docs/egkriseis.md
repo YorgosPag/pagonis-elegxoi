@@ -43,3 +43,36 @@
 - **Επιτυχές ανέβασμα σελίδας:** ένα μήνυμα με έκδοση, ώρα, έως 5 αλλαγές και τον σύνδεσμο `https://pagonis-elegxoi.web.app/?ergo=<έργο>`. Κλειδί αντιδιπλασιασμού το αποτύπωμα της σελίδας.
 - **Αποτυχία ή μπλοκάρισμα από φύλακα:** ένα μήνυμα με την αιτία σε απλά ελληνικά· το ίδιο σφάλμα δεν ξαναστέλνεται πριν περάσουν 6 ώρες. Όταν λυθεί: «Το ανέβασμα λειτουργεί ξανά.»
 - Αποτυχία του Telegram **δεν** σταματά ποτέ το ανέβασμα (τα μηνύματα στέλνονται μετά το ανέβασμα και την κλειδαριά). Στις δοκιμές δεν στέλνεται πραγματικό Telegram (`ANEVASMA_MINYMATA_ARXEIO` = αρχείο-δέκτης). Κώδικας: `scripts/eidopoiiseis_anevasmatos.mjs`.
+
+### Και στο bot «Έλεγχοι Παγώνης» των συνεργατών (#126)
+
+- Τα τρία μηνύματα ανεβάσματος (επιτυχία, αποτυχία, «λειτουργεί ξανά») πάνε **και** στο bot των συνεργατών, **χωρίς** τη γραμμή έκδοσης (αναφέρει PR). Εγκρίσεις, PR, κουμπιά, λωρίδες, ερωτήσεις: **ποτέ** εκεί. Το φίλτρο είναι στο `scripts/telegram_synergaton.mjs` (`giaSynergates`) και το module το εισάγει μόνο το `sygxronismos.mjs` (το ελέγχει τεστ).
+- Χωρίς ρύθμιση: μόνο ο Γιώργος, όπως πριν. Αποτυχία του bot των συνεργατών: **μία** γραμμή «⚠ Telegram συνεργατών: …» στο `.katastasi/istoriko.log`· το ανέβασμα και το μήνυμα στον Γιώργο δεν επηρεάζονται.
+- Δοκιμές: `ANEVASMA_SYNERGATES_ARXEIO` = αρχείο-δέκτης του δεύτερου bot (μόνο μαζί με το `ANEVASMA_MINYMATA_ARXEIO`).
+
+**Ρύθμιση: την κάνει μόνο ο Γιώργος**, μία φορά, στον υπολογιστή του γραφείου (με τον λογαριασμό που τρέχει το αυτόματο ανέβασμα). Το κλειδί **ποτέ** σε αρχείο του Git ή σε συνομιλία με βοηθό. Δύο αρχεία στο `%LOCALAPPDATA%\Pagonis\`:
+
+| Αρχείο | Περιεχόμενο |
+|---|---|
+| `synergates_telegram.xml` | το κλειδί του bot «Έλεγχοι Παγώνης», κρυπτογραφημένο με DPAPI (όπως το `egkriseis_telegram.xml`) |
+| `synergates_telegram.json` | `{ "chat_id": "…" }` της συνομιλίας των συνεργατών (δεν είναι μυστικό· σε ομάδα είναι αρνητικός αριθμός) |
+
+1. Κλειδί (το πληκτρολογείς στο παράθυρο, δεν φαίνεται):
+
+```powershell
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Pagonis" | Out-Null; Read-Host 'Κλειδί του bot «Έλεγχοι Παγώνης»' -AsSecureString | Export-Clixml "$env:LOCALAPPDATA\Pagonis\synergates_telegram.xml"
+```
+
+2. Chat id: γράψε ένα μήνυμα στη συνομιλία των συνεργατών με το bot και μετά τρέξε (δείχνει τις συνομιλίες που είδε το bot):
+
+```powershell
+$k = (New-Object Net.NetworkCredential('x', (Import-Clixml "$env:LOCALAPPDATA\Pagonis\synergates_telegram.xml"))).Password; (Invoke-RestMethod "https://api.telegram.org/bot$k/getUpdates").result | ForEach-Object { $_.message.chat } | Sort-Object id -Unique | Format-Table id, type, title, first_name; Remove-Variable k
+```
+
+3. Γράψε το chat id (αντί για `-100…` βάλε τον αριθμό του βήματος 2):
+
+```powershell
+[IO.File]::WriteAllText("$env:LOCALAPPDATA\Pagonis\synergates_telegram.json", '{ "chat_id": "-100…" }', (New-Object Text.UTF8Encoding($false)))
+```
+
+Από το επόμενο ανέβασμα τα μηνύματα πάνε και στους συνεργάτες. Διακοπή: σβήσε τα δύο αρχεία.
