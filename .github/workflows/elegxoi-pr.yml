@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:   # ΥΠΟΔ-02: νέο commit ακυρώνει το τρέξιμο του παλιού commit· άλλα γεγονότα του ίδιου SHA περιμένουν (όχι «cancelled» στο ίδιο SHA)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
+
 jobs:
   gitleaks:
     name: gitleaks
