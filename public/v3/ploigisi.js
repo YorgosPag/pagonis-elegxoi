@@ -10,6 +10,33 @@ const TAXYTITA = 1.0;            // πλήρης κύκλος (2π) όταν ο 
 const TAU_MS = 140;              // σταθερά απόσβεσης της αδράνειας
 const METAVASI_MS = 450;
 const KATAKORYFA = 1e-4;         // rad: τόσο γέρνει το «Πάνω», για να ορίζεται ότι ο βορράς είναι πάνω (< 1 cm σε όλο το κτίριο)
+export const ELAXISTI_APOSTASI = 0.05;   // μ.: τόσο κοντά φτάνει η προοπτική κάμερα στην επιφάνεια κάτω από τον δείκτη (#47)
+export const MEGISTO_ZOOM = 200;         // ορθογραφική: ως 1 cm ύψος εικόνας (μισό ύψος = 1 / zoom, kamera.js)
+
+/** Κοντινό επίπεδο της προοπτικής για απόσταση d από τον στόχο: πάντα πολύ μικρότερο από το d, ώστε να μην κόβεται
+ *  η επιφάνεια που κοιτάμε από κοντά (#47), και όσο μεγαλύτερο γίνεται, για ακρίβεια βάθους στα μακρινά. */
+export const nearGiaApostasi = d => THREE.MathUtils.clamp(d / 50, 0.001, 1);
+
+/**
+ * Ζουμ με τη ροδέλα προς την ΕΠΙΦΑΝΕΙΑ κάτω από τον δείκτη (#47). Το OrbitControls προχωρά την προοπτική κάμερα κατά
+ * (1 − κλίμακα) × απόσταση από τον ΣΤΟΧΟ· όταν ο στόχος είναι πίσω από έναν τοίχο (π.χ. στο κέντρο του κτιρίου), η κάμερα
+ * περνά μέσα από τον τοίχο. Εδώ, πριν από κάθε βήμα, ο στόχος μπαίνει στο βάθος της επιφάνειας κάτω από τον δείκτη,
+ * πάνω στον άξονα της κάμερας (ο προσανατολισμός δεν αλλάζει)· έτσι το βήμα είναι ανάλογο της απόστασης από την
+ * επιφάνεια, μικραίνει γεωμετρικά και η κάμερα δεν τη φτάνει ποτέ (minDistance = ELAXISTI_APOSTASI).
+ * vres(clientX, clientY) → σημείο της γεωμετρίας κάτω από τον δείκτη (THREE.Vector3) ή null.
+ */
+export function zoomProsEpifaneia(controls, vres) {
+  const arxiko = controls._handleMouseWheel;
+  if (typeof arxiko !== 'function') return;
+  controls._handleMouseWheel = function (event) {
+    const kam = this.object, p = kam.isPerspectiveCamera && this.zoomToCursor ? vres(event.clientX, event.clientY) : null;
+    if (p) {
+      const f = kam.getWorldDirection(new THREE.Vector3()), vathos = p.clone().sub(kam.position).dot(f);
+      if (vathos > 1e-6) this.target.copy(kam.position).addScaledVector(f, Math.max(vathos, this.minDistance));
+    }
+    arxiko.call(this, event);
+  };
+}
 
 /**
  * Ζουμ με δύο δάχτυλα προς το σημείο ανάμεσά τους. Το OrbitControls (r170, ίδιο και στο τρέχον dev) δίνει στο
@@ -39,9 +66,17 @@ export function ploigisi(ctx) {
   controls.dampingFactor = 0.15;
   controls.zoomToCursor = true;
   controls.screenSpacePanning = true;
-  controls.maxZoom = 50;           // ορθογραφική: ως 4 cm ύψος εικόνας
+  controls.maxZoom = MEGISTO_ZOOM;
+  controls.minDistance = ELAXISTI_APOSTASI;
   controls.listenToKeyEvents(canvas);
   zoomTsimpimatos(controls);
+  zoomProsEpifaneia(controls, (x, y) => ctx.aktina(ctx.ndc(x, y))[0]?.simeio ?? null);
+  // F = «Εστίαση» (όπως στα Revit / Navisworks / Autodesk Viewer): στην επιλογή, αλλιώς σε όλο το μοντέλο
+  canvas.addEventListener('keydown', e => {
+    if ((e.key !== 'f' && e.key !== 'F') || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    if (!ctx.epilogi?.api?.estiasi?.()) estiasi('tora');
+  }, { signal });
   controls.addEventListener('change', () => ctx.zitaSxediasi());
   ctx.controls = controls;
 
@@ -147,7 +182,7 @@ export function ploigisi(ctx) {
       near = Math.max(0.01, Math.min(z - R, t - 1)); far = Math.max(z + R, t + 1);
     } else {
       const d = camera.position.distanceTo(stoxos);
-      near = THREE.MathUtils.clamp(d / 150, 0.01, 1); far = Math.max(1, aktina * 2) * 4; far = Math.max(far, d * 20);
+      near = nearGiaApostasi(d); far = Math.max(1, aktina * 2) * 4; far = Math.max(far, d * 20);
     }
     if (Math.abs(near - camera.near) / camera.near > 0.05 || Math.abs(far - camera.far) / camera.far > 0.05) {
       camera.near = near; camera.far = far; camera.updateProjectionMatrix();
