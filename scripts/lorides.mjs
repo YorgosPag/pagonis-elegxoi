@@ -19,7 +19,7 @@
 //   katastasi: douleyei | anamoni | pausi | stamatise | anamoni-orio (συνεχής άπρακτη αναμονή > 60′ ⇒ σταματά).
 //   «σταμάτα» / «στοπ» / «παύση» στην αρχή μηνύματος του Γιώργου ⇒ παύση από το hook UserPromptSubmit.
 //   Το bot (κάθε 5′) στέλνει Telegram: νέα γραμμή · «σταμάτησε» · «τίποτα εφικτό για 60′» ·
-//   κανένα σημείο ζωής για 30′ (κλειστό VS Code, όριο χρήσης, κρέμασμα). Τίποτα για «pausi».
+//   κανένα σημείο ζωής για 30′ (κλειστό Claude Code, όριο χρήσης, κρέμασμα). Τίποτα για «pausi».
 // Ασφάλεια από βρόχο: το Claude Code παρακάμπτει το Stop μετά από 8 συνεχόμενα μπλοκ χωρίς εργαλείο· εδώ, αν η λωρίδα
 // ξαναπάει να σταματήσει μέσα σε 2′ από το προηγούμενο μπλοκ χωρίς να κάνει τίποτα (stop_hook_active), αφήνεται να
 // σταματήσει ως «stamatise» και ο Γιώργος παίρνει μήνυμα· ποτέ ατέρμονος βρόχος που καίει χρήση.
@@ -232,7 +232,7 @@ export function apofasiSynexeias({ orio, pausi = false, kleidomeno = false, tora
   return tora - Math.max(dokimi, Date.parse(orio.apo || '') || 0) >= DOKIMI_XORIS_ORA_MS ? 'tora' : 'oxi-akoma';
 }
 
-/** Η εντολή της συνέχειας (δεν τρέχει εδώ). Η λωρίδα συνεχίζει την ΙΔΙΑ συνομιλία (κοινό ιστορικό με το VS Code). */
+/** Η εντολή της συνέχειας (δεν τρέχει εδώ). Η λωρίδα συνεχίζει την ΙΔΙΑ συνομιλία (κοινό ιστορικό με το Claude Code app). */
 export function entoliSynexeias(L, orio) {
   return {
     entoli: process.env.PAGONIS_CLAUDE || 'claude',
@@ -287,10 +287,10 @@ export function minymataLoridon(oles, eidomena, tora = Date.now()) {
       out.push(stamatiseOrio
         ? `⏸️ Λωρίδα ${L} σταμάτησε: όριο χρήσης, συνεχίζει μόνη της ${s.orio.ananeosi ? '~' + new Date(Date.parse(s.orio.ananeosi) + ANOXI_ANANEOSIS_MS).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' }) : 'σε ≤ 30′ (δεν δόθηκε ώρα ανανέωσης)'}`
         : s.katastasi === 'anamoni-orio'
-        ? `💤 Λωρίδα ${L}: τίποτα εφικτό για ${Math.round(ORIO_ANAMONIS_MS / 60_000)}′, σταμάτησε για να μην καίει χρήση.\nΓράψτε «συνέχισε» στο VS Code της λωρίδας όταν υπάρχει δουλειά.`
+        ? `💤 Λωρίδα ${L}: τίποτα εφικτό για ${Math.round(ORIO_ANAMONIS_MS / 60_000)}′, σταμάτησε για να μην καίει χρήση.\nΓράψτε «συνέχισε» στο Claude Code της λωρίδας όταν υπάρχει δουλειά.`
         : s.katastasi === 'stamatise'
-        ? `⛔ Λωρίδα ${L}: σταμάτησε (${s.logos || 'χωρίς αιτία'}).\nΑνοίξτε το VS Code της λωρίδας και γράψτε «συνέχισε».`
-        : `⚠️ Λωρίδα ${L}: κανένα σημείο ζωής εδώ και ${Math.round((tora - Date.parse(s.ora)) / 60_000)}′ (κλειστό VS Code, όριο χρήσης ή κόλλημα;).`);
+        ? `⛔ Λωρίδα ${L}: σταμάτησε (${s.logos || 'χωρίς αιτία'}).\nΑνοίξτε το Claude Code της λωρίδας και γράψτε «συνέχισε».`
+        : `⚠️ Λωρίδα ${L}: κανένα σημείο ζωής εδώ και ${Math.round((tora - Date.parse(s.ora)) / 60_000)}′ (κλειστό Claude Code, όριο χρήσης ή κόλλημα;).`);
     }
     eidomena.set(L, { grammi: s.grammi || prin?.grammi || '', kleidi: kleidi || prin?.kleidi || '' });
   }

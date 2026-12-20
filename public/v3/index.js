@@ -7,9 +7,15 @@
 //   v3.on('epilogi', e => …);  await v3.orofos('5', 'upto');
 export { dimiourgia } from './pyrinas.js';
 export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
+export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon.js';
+export { themaDiorthosis, egkyroThema3d, prosthikiSxoliou, viewpointXml, arxeiaThematos, mporeiNaOrisei } from './themata_bcf.js';
+export { bcfzip, arxeiaBcf, zipStore, crc32 } from './bcfzip.js';
+export { prosarmogeasV3 } from './prosarmogeas_v3.js';
+export { anagnorisiFonis, ypostirixiFonis } from './foni.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
 export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron, goneasApoPedio } from './meri.js';
 export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
+export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU } from './mesa.js';
 
 export const EKDOSI = '1.6.0';

@@ -1,0 +1,27 @@
+/* ΠΛΑΤΟΣ-01 (εισιτήριο 112, φάση 1): η σελίδα ελέγχων σε όλο το πλάτος της οθόνης.
+   Μπαίνει ΜΕΤΑ το <style> του index.html και αλλάζει μόνο τη διάταξη: κανένα νούμερο ή λογική ελέγχων.
+   Τα @media 980 / 700 / 420 του index.html μένουν όπως είναι· εδώ δεν υπάρχει κανένα δικό τους. */
+
+/* 1. Όλο το πλάτος: φεύγει το όριο των 1400 px της κεφαλίδας, της μπάρας και του main */
+.in,main{max-width:none}
+
+/* 2. Το κείμενο μένει αναγνώσιμο: όριο ~80 χαρακτήρων μόνο στις παραγράφους, όχι στους πίνακες ή στην προβολή */
+main p{max-width:80ch}
+
+/* 3. Δεξί πάνελ κλειστό: μία στήλη, η προβολή παίρνει όλο το πλάτος */
+main.platos-xoris-pannel{grid-template-columns:minmax(0,1fr)}
+main.platos-xoris-pannel>aside{display:none}
+
+/* 4. Τα κουμπιά στη μπάρα (ίδια μορφή με τα .fl button της μπάρας, ≥ 44×44) */
+#platos{margin-left:auto}
+#platos[hidden],#platos button[hidden]{display:none}
+
+/* 5. Πλήρης οθόνη της προβολής (κάτοψη / 3D): γεμίζει την οθόνη, έξοδος με Esc ή με το κουμπί μέσα στην προβολή */
+.pw:fullscreen{background:var(--bg);padding:10px;overflow:auto;align-items:stretch}
+.pw:fullscreen #plan,.pw:fullscreen #v3{height:calc(100vh - 20px)}
+.pw:fullscreen #lyp{max-height:calc(100vh - 20px);top:0}
+.platos-exodos{display:none}
+.pw:fullscreen .platos-exodos{display:block;position:fixed;top:12px;right:12px;z-index:10;min-width:44px;min-height:44px;padding:0 14px;
+  border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
+.platos-exodos:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media print{#platos,.platos-exodos{display:none}}
