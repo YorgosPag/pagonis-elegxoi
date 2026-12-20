@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    shell: bash   # ίδιο shell σε Linux και Windows (Git Bash στο γραφείο)
-
 jobs:
   gitleaks:
     name: gitleaks
@@ -25,6 +21,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Εγκατάσταση gitleaks (με έλεγχο checksum)
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           if [ "$RUNNER_OS" = "Windows" ]; then tgz="gitleaks_${GITLEAKS_VERSION}_windows_x64.zip"; else tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"; fi
@@ -35,8 +32,10 @@ jobs:
           rm -f "$tgz" "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
       - name: Μυστικά στα commits του PR
         if: github.event_name == 'pull_request'
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: ./gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
       - name: Μυστικά στα αρχεία του κλάδου
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: ./gitleaks dir --redact --no-banner .
 
   montela-public:
@@ -49,6 +48,7 @@ jobs:
         with:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       - name: Κανένα αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*)
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: node scripts/elegxos_public.mjs
 
   syntaxi:
@@ -61,6 +61,7 @@ jobs:
         with:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       - name: node --check σε κάθε .js / .mjs
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: |
           git ls-files -z '*.js' '*.mjs' | while IFS= read -r -d '' f; do
             node --check "$f" || { echo "::error file=$f::συντακτικό σφάλμα"; exit 1; }
@@ -77,4 +78,5 @@ jobs:
         with:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       - name: Τεστ (node --test)
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: node --test "scripts/__tests__/*.test.mjs"
