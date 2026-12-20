@@ -47,3 +47,14 @@ test('νεότερο σχόλιο υπερισχύει· το μήνυμα «έ�
   assert.match(m, /ΔΕΚΤΟ/);
   assert.match(m, /όλοι πράσινοι/);
 });
+
+test('επικεφαλίδα ανά κατάσταση ελέγχου Claude (#114)', () => {
+  const base = { n: 5, pr: { title: 'Τ', body: 'Closes #1', html_url: 'https://pr' }, sha: SHA, elegxoi: { katastasi: 'prasino', n: 2, kokkina: [], trexoun: [] } };
+  const ep = claude => minimaEtoimo({ ...base, giati: null, claude }).split('\n')[0];
+  assert.match(ep({ eidos: 'dekto', url: 'https://x' }), /^✅.*έτοιμο για έγκριση/);
+  assert.match(ep({ eidos: 'kanena' }), /^🔎.*αναμένεται έλεγχος Claude/);
+  assert.match(ep(null), /^🔎/);
+  const allages = minimaEtoimo({ ...base, giati: 'λόγος', claude: { eidos: 'allages', url: 'https://x' } }).split('\n')[0];
+  assert.match(allages, /^✏️.*ζητήθηκαν αλλαγές — μην εγκρίνεις/);
+  assert.doesNotMatch(allages, /έτοιμο για έγκριση/);
+});
