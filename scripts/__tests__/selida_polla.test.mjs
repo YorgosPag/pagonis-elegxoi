@@ -105,7 +105,12 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
     assert.equal(await kamera(), prin);
     await s.trexe(`__v3.parathyro(false);`);
     // χωρίς εργαλείο και χωρίς Shift: το σύρσιμο γυρίζει την κάμερα, όπως πριν
-    await syre([x + 20, y + 20], [x - 60, y - 20], 0);
+    // Η κάμερα κινείται με απόσβεση στα επόμενα καρέ και, υπό φορτίο, το πρώτο σύρσιμο μπορεί να χαθεί: περιμένουμε τη
+    // συνθήκη (όχι σταθερό χρόνο) και ξαναδοκιμάζουμε το σύρσιμο έως 3 φορές (#119)
+    for (let prospatheia = 0; prospatheia < 3 && (await kamera()) === prin; prospatheia++) {
+      await syre([x + 20, y + 20], [x - 60, y - 20], 0);
+      for (let i = 0; i < 30 && (await kamera()) === prin; i++) await yp(100);
+    }
     assert.notEqual(await kamera(), prin);
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }
