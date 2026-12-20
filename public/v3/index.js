@@ -10,5 +10,6 @@ export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
 export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
+export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
 
 export const EKDOSI = '1.6.0';
