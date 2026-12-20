@@ -16,6 +16,7 @@
     "./grammi_epilogis": "./grammi_epilogis.js",
     "./oratotita": "./oratotita.js",
     "./tomes": "./tomes.js",
+    "./sygkrouseis": "./sygkrouseis.js",
     "./opseis": "./opseis.js",
     "./kamera": "./kamera.js",
     "./emfanisi": "./emfanisi.js",
