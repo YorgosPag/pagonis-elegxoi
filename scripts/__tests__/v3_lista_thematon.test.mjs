@@ -7,7 +7,7 @@ import { themaApoEvrima } from '../../public/v3/themata.js';
 
 const G1 = '0123456789abcdefABCDEF', G2 = '1123456789abcdefABCD_$', G3 = '2123456789abcdefABCDEF';
 const thema = (stoixeia = [G1, G2]) => themaApoEvrima({
-  eidos: 'ΣΥΓΚΡΟΥΣΗ', titlos: 'Δοκός σε αγωγό', kanonas: { kodikos: 'ΣΥΓΚ-01', arthro: 'ΕΛΟΤ ΕΝ 1992' }, ypefthynos: 'S', syggrafeas: 'Γ.Π.',
+  eidos: 'ΣΥΓΚΡΟΥΣΗ', titlos: 'Δοκός σε αγωγό', kanonas: { kodikos: 'ΣΥΓΚ-01', arthro: 'ΕΛΟΤ ΕΝ 1992' }, ypefthynos: 'S', syggrafeas: 'Έλεγχος ΣΥΝ-01',
   stoixeia, guid: '3f2b8c1e-4a5d-4e6f-8a7b-9c0d1e2f3a4b', dimiourgia: '2026-12-20T10:00:00+02:00',
 });
 

@@ -57,7 +57,10 @@ export function oratotita(ctx) {
     allaxe();
   }
 
-  /** «Μόνο αυτό»: ένα στοιχείο ή πολλά ([{orofos, id}], ΕΠΙΛ-01· στην όψη BCF μετρά το πρώτο). */
+  /**
+   * «Μόνο αυτό»: ένα στοιχείο ή πολλά ([{orofos, id}], ΕΠΙΛ-01· στην όψη BCF μετρά το πρώτο), ή ένας κόμβος του δέντρου
+   * ({orofos} · {orofos, ly}, 3D-ΔΕΝΤΡΟ-01): όλα τα άλλα κρύβονται, και όσοι όροφοι φορτώσουν μετά.
+   */
   function monoAuto(k) {
     const lista = Array.isArray(k) ? k : [k];
     neoiKryfoi = apomonosi = true; kleista.clear();
@@ -108,5 +111,5 @@ export function oratotita(ctx) {
     efarmogi();
   });
 
-  return { efarmogi, vale, monoAuto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, komvos, katastasi, orise } };
+  return { efarmogi, vale, monoAuto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
 }

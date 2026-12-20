@@ -16,7 +16,7 @@ const G1 = '0123456789abcdefABCDEF', G2 = '1123456789abcdefABCD_$', G3 = '212345
 
 const thema = (guid, eidos, titlos, kodikos, stoixeia) => ({
   v: 1, guid, ...{ ΣΥΓΚΡΟΥΣΗ: { sovarotita: 'Κρίσιμο', typos: 'Σύγκρουση' }, ΠΡΟΣΟΧΗ: { sovarotita: 'Σημαντικό', typos: 'Έλεγχος' }, ΘΕΜΑ: { sovarotita: 'Μικρό', typos: 'Θέμα μοντέλου' } }[eidos],
-  katastasi: 'Ανοιχτό', titlos, kanonas: { kodikos, arthro: 'ΝΟΚ άρθ. 11', syndesmoi: [] }, ypefthynos: 'Α', syggrafeas: 'Γ.Π.',
+  katastasi: 'Ανοιχτό', titlos, kanonas: { kodikos, arthro: 'ΝΟΚ άρθ. 11', syndesmoi: [] }, ypefthynos: 'Α', syggrafeas: 'Έλεγχος ΣΥΝ-01',
   dimiourgia: '2026-12-20T10:00:00+02:00', perigrafi: null, stoixeia,
 });
 const THEMATA = [
