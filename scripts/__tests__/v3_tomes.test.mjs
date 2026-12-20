@@ -352,3 +352,47 @@ test('ΤΟΜ-01 ορατότητα από όψη: προεπιλογή «κρυ�
   ctx.oratotita.api.orise({ default_visibility: true, exceptions: [] });
   assert.deepEqual(kryfa(ctx), []);
 });
+
+test('ΤΟΜ-01-Δ1 (#46): στοιχεία με gid = λίστα GlobalId → αποθήκευση → άνοιγμα = ίδια ορατότητα, ένα ifc_guid ανά GUID', async () => {
+  const { ctx, o } = ctxOpseon();
+  const r1 = ctx.FL.get('1');
+  r1.feats = [{ gid: ['L1', 'L2', 'L3'], ly: 'A' }, { gid: 'G1b', ly: 'B' }, { gid: ['L4', 'L5'], ly: 'B' }, { ly: 'B' }];
+  ctx.orofos = '1'; ctx.leitourgia = 'one'; ctx.tomes.efarmogi();
+  r1.kat.set(0, KANALI.kryfo, true); r1.kat.set(3, KANALI.kryfo, true);
+  const opsi = o.pare('TEST');
+  assert.ok(opsi, 'η όψη αποθηκεύεται');
+  const ex = opsi.bcf.components.visibility.exceptions.map(e => e.ifc_guid).sort();
+  assert.ok(ex.every(g => typeof g === 'string'), 'ένα GUID ανά component (BCF 3.0)');
+  assert.deepEqual(ex, opsi.bcf.components.visibility.default_visibility ? ['L1', 'L2', 'L3'] : ['G1b', 'L4', 'L5']);
+  const prin = kryfa(ctx);
+  ctx.oratotita.api.orise({ default_visibility: true, exceptions: [] });
+  assert.deepEqual(kryfa(ctx), []);
+  assert.deepEqual(await o.anoixe(L.opsiApoKeimeno(L.opsiSeKeimeno(opsi))), { ok: true });
+  assert.deepEqual(kryfa(ctx).filter(k => k !== '1:3'), prin.filter(k => k !== '1:3'), 'ίδια ορατότητα (το 1:3 χωρίς GlobalId παίρνει την προεπιλογή)');
+  // στοιχείο που ένα μόνο από τα GUID του είναι στις εξαιρέσεις: φαίνεται / κρύβεται όλο
+  ctx.oratotita.api.orise({ default_visibility: false, exceptions: [{ ifc_guid: 'L5' }] });
+  assert.deepEqual(kryfa(ctx), ['1:0', '1:1', '1:3']);
+});
+
+test('ΤΟΜ-01-Δ1 (#46): η όψη που απορρίπτεται λέει τον πραγματικό λόγο, όχι πάντα «όνομα»', () => {
+  const { ctx, o } = ctxOpseon();
+  ctx.orofos = '1'; ctx.leitourgia = 'one'; ctx.tomes.efarmogi();
+  assert.deepEqual(o.pareMeLogo('   '), { opsi: null, logos: 'το όνομα θέλει 1 έως 80 χαρακτήρες' });
+  const kali = o.pareMeLogo('TEST');
+  assert.equal(kali.logos, null); assert.ok(kali.opsi);
+  const vis = kali.opsi.bcf.components.visibility;
+  const kako = { ...kali.opsi, bcf: { ...kali.opsi.bcf, components: { visibility: { ...vis, exceptions: [{ ifc_guid: ['a', 'b'] }] } } } };
+  assert.equal(L.egkyriOpsi(kako), null);
+  assert.match(L.logosAkyrisOpsis(kako), /GlobalId/);
+  assert.doesNotMatch(L.logosAkyrisOpsis(kako), /όνομα/);
+  assert.equal(L.logosAkyrisOpsis(kali.opsi), null);
+});
+
+test('ΤΟΜ-01-Δ1 (#46): gidLista και oratotitaBcf με λίστες', () => {
+  assert.deepEqual(L.gidLista('a'), ['a']);
+  assert.deepEqual(L.gidLista(['a', '', 3, 'b']), ['a', 'b']);
+  assert.deepEqual([L.gidLista(''), L.gidLista(null), L.gidLista(undefined), L.gidLista({})], [[], [], [], []]);
+  const r = L.oratotitaBcf([{ gid: ['a', 'b'], orato: false }, { gid: 'c', orato: true }, { gid: ['c', 'd'], orato: true }, { gid: [], orato: false }]);
+  assert.deepEqual(r.visibility.exceptions, [{ ifc_guid: 'a' }, { ifc_guid: 'b' }]);
+  assert.equal(r.xoris_gid, 1, 'λίστα χωρίς GUID = χωρίς GlobalId');
+});

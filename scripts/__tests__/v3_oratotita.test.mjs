@@ -74,6 +74,19 @@ test('«Μόνο αυτό»: κρυφός και όροφος που φορτώ�
   assert.equal(api.katastasi().mono, null);
 });
 
+test('3D-ΔΕΝΤΡΟ-01: «Μόνο αυτό» σε κόμβο του δέντρου (όροφος · επίπεδο ορόφου) μέσα από το api', () => {
+  const { api, fortose, kryfa } = neo();
+  fortose('0'); fortose('1');
+  api.monoAuto({ orofos: '1' });
+  fortose('2');
+  assert.deepEqual([kryfa('0'), kryfa('1'), kryfa('2')], ['1111', '0000', '1111']);
+  assert.deepEqual([api.komvos({ orofos: '1' }), api.komvos({ orofos: '0' })], ['true', 'false']);
+  api.monoAuto({ orofos: '0', ly: 'ΦΕΡΩΝ' });
+  assert.deepEqual([kryfa('0'), kryfa('1'), kryfa('2')], ['0011', '1111', '1111']);
+  api.vale({}, true);
+  assert.deepEqual([kryfa('0'), kryfa('1'), kryfa('2')], ['0000', '0000', '0000']);
+});
+
 test('πλέγμα χωρίς ορατό στοιχείο δεν σχεδιάζεται· με ένα ορατό σχεδιάζεται· η ελαφριά λειτουργία μένει ξεχωριστή', () => {
   const { ctx, o, api, fortose } = neo();
   const r = fortose('0'), orata = () => r.meshes.map(m => m.visible);
