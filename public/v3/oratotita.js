@@ -2,7 +2,7 @@
 // κουτάκια του δέντρου (όροφος → επίπεδο → στοιχείο), τα «Επίπεδα 3D» της σελίδας και τα «Μόνο αυτό» / «Κρύψε αυτό» /
 // «Δείξε όλα». Ο γονέας δεν έχει δική του κατάσταση: βγαίνει από τα παιδιά του (ναι / όχι / μερικώς).
 // Προς τα έξω σε μορφή BCF (Components / Visibility: προεπιλογή + εξαιρέσεις κατά GlobalId), όπως τα ClippingPlanes του tomes.js.
-import { epipedoStoixeiou, oratotitaBcf, tritiKatastasi } from './logiki.js';
+import { epipedoStoixeiou, gidLista, oratotitaBcf, tritiKatastasi } from './logiki.js';
 import { KANALI } from './ylika.js';
 
 export function oratotita(ctx) {
@@ -95,12 +95,12 @@ export function oratotita(ctx) {
 
   /**
    * Επαναφορά από όψη (BCF Components / Visibility), για τους ορόφους που δείχνει η λειτουργία: ορατό = προεπιλογή, εκτός
-   * από τις εξαιρέσεις (κατά GlobalId). Οι κανόνες «Επίπεδα 3D» / «Μόνο αυτό» μηδενίζονται· στοιχείο χωρίς GlobalId = προεπιλογή.
+   * από τις εξαιρέσεις (κατά GlobalId). Οι κανόνες «Επίπεδα 3D» / «Μόνο αυτό» μηδενίζονται· στοιχείο χωρίς GlobalId = προεπιλογή· με πολλά (gid λίστα, #46) = εξαίρεση αν είναι κάποιο.
    */
   function orise({ default_visibility, exceptions }) {
     const ex = new Set((exceptions || []).map(e => e.ifc_guid)), oratoi = new Set(ctx.oratoi());
     neoiKryfoi = apomonosi = false; kleista.clear(); mono = null;
-    kathe({}, (r, i, s) => r.kat.set(i, KANALI.kryfo, oratoi.has(r.id) && !(default_visibility !== (!!s.gid && ex.has(s.gid)))));
+    kathe({}, (r, i, s) => r.kat.set(i, KANALI.kryfo, oratoi.has(r.id) && !(default_visibility !== gidLista(s.gid).some(g => ex.has(g)))));
     allaxe();
   }
 

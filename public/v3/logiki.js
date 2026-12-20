@@ -153,6 +153,15 @@ export const tritiKatastasi = (kryfa, synolo) => (!synolo ? null : !kryfa ? 'tru
 export const ORIO_BCF = 1000;
 
 /**
+ * Τα GlobalId ενός στοιχείου ως λίστα. Στο πραγματικό μοντέλο ένα στοιχείο της προβολής μπορεί να είναι ενωμένα κομμάτια
+ * με `gid` = λίστα από GlobalId (#46)· το BCF 3.0 (Components/Visibility/Exceptions) θέλει ΕΝΑ IfcGuid ανά component.
+ */
+export function gidLista(gid) {
+  if (typeof gid === 'string') return gid ? [gid] : [];
+  return Array.isArray(gid) ? gid.filter(g => typeof g === 'string' && g) : [];
+}
+
+/**
  * Ορατότητα → BCF Components / Visibility (ονόματα του BCF API: default_visibility, exceptions[].ifc_guid).
  * Προεπιλογή = αυτή που δίνει τη μικρότερη λίστα. Με olaGnosta = false (υπάρχουν στοιχεία που δεν φορτώθηκαν, άρα δεν
  * φαίνονται και δεν ξέρουμε το GlobalId τους) η προεπιλογή είναι ΠΑΝΤΑ «κρυφό»: αλλιώς θα δηλώνονταν ορατά.
@@ -161,13 +170,13 @@ export const ORIO_BCF = 1000;
  */
 export function oratotitaBcf(stoixeia, olaGnosta = true) {
   const orata = new Set(), kryfa = new Set();
-  for (const s of stoixeia) if (s.gid) (s.orato ? orata : kryfa).add(s.gid);
+  for (const s of stoixeia) for (const g of gidLista(s.gid)) (s.orato ? orata : kryfa).add(g);
   for (const g of orata) kryfa.delete(g);   // ένα στοιχείο του IFC σε πολλά κομμάτια: φαίνεται αν φαίνεται έστω ένα
   const proepilogi = olaGnosta && kryfa.size <= orata.size;
   const exceptions = [...(proepilogi ? kryfa : orata)].map(ifc_guid => ({ ifc_guid }));
   return {
     visibility: { default_visibility: proepilogi, exceptions },
-    xoris_gid: stoixeia.filter(s => !s.gid && s.orato !== proepilogi).length,
+    xoris_gid: stoixeia.filter(s => !gidLista(s.gid).length && s.orato !== proepilogi).length,
     pano_apo_orio: exceptions.length > ORIO_BCF,
   };
 }
@@ -274,19 +283,27 @@ const tria = a => Array.isArray(a) && a.length === 3 && a.every(arithmos);
  * tomi / orofos / leitourgia / oria = ό,τι χρειάζεται ο viewer και το ΤΟΜ-02 (επίπεδο, όρια, όνομα, όροφος).
  * Ελέγχει ό,τι έρχεται από σύνδεσμο ή από την αποθήκη: επιστρέφει καθαρό αντίγραφο ή null.
  */
-export function egkyriOpsi(o) {
-  if (!o || o.v !== EKDOSI_OPSIS || typeof o.onoma !== 'string' || !o.onoma.trim() || o.onoma.length > 80) return null;
+/** Γιατί δεν είναι έγκυρη μια όψη (κείμενο για τη σελίδα), ή null αν είναι. Τους ίδιους ελέγχους κάνει το egkyriOpsi. */
+export function logosAkyrisOpsis(o) {
+  if (!o || o.v !== EKDOSI_OPSIS) return 'άλλη έκδοση ή κενή όψη';
+  if (typeof o.onoma !== 'string' || !o.onoma.trim() || o.onoma.length > 80) return 'το όνομα θέλει 1 έως 80 χαρακτήρες';
   const t = o.tomi, b = o.bcf, c = b?.orthogonal_camera || b?.perspective_camera, vis = b?.components?.visibility;
-  if (!t || !c || !vis || typeof o.orofos !== 'string' || !['one', 'upto', 'all'].includes(o.leitourgia)) return null;
-  if (!simeio(c.camera_view_point) || !simeio(c.camera_direction) || !simeio(c.camera_up_vector)) return null;
-  if (b.orthogonal_camera ? !(c.view_to_world_scale > 0) : !(c.field_of_view > 0)) return null;
-  if (!(t.katheti === null || t.katheti === 'x' || t.katheti === 'y') || (t.katheti && !arithmos(t.metra))) return null;
-  if (!(t.ypsos === null || arithmos(t.ypsos))) return null;
-  if (t.kouti !== null && !(tria(t.kouti?.min) && tria(t.kouti?.max))) return null;
-  if (!Array.isArray(b.clipping_planes) || b.clipping_planes.length > 8 || !b.clipping_planes.every(p => simeio(p?.location) && simeio(p?.direction))) return null;
-  if (typeof vis.default_visibility !== 'boolean' || !Array.isArray(vis.exceptions) || vis.exceptions.length > 20000) return null;
-  if (!vis.exceptions.every(e => typeof e?.ifc_guid === 'string' && e.ifc_guid.length <= 64)) return null;
-  if (!(o.oria === null || (tria(o.oria?.min) && tria(o.oria?.max))) || !(o.apostasi_stoxou > 0)) return null;
+  if (!t || !c || !vis || typeof o.orofos !== 'string' || !['one', 'upto', 'all'].includes(o.leitourgia)) return 'λείπει η τομή, η κάμερα, η ορατότητα, ο όροφος ή η λειτουργία';
+  if (!simeio(c.camera_view_point) || !simeio(c.camera_direction) || !simeio(c.camera_up_vector)) return 'η κάμερα δεν έχει έγκυρα σημεία';
+  if (b.orthogonal_camera ? !(c.view_to_world_scale > 0) : !(c.field_of_view > 0)) return 'η κλίμακα ή το οπτικό πεδίο της κάμερας δεν είναι θετικά';
+  if (!(t.katheti === null || t.katheti === 'x' || t.katheti === 'y') || (t.katheti && !arithmos(t.metra))) return 'η κατακόρυφη τομή δεν είναι έγκυρη';
+  if (!(t.ypsos === null || arithmos(t.ypsos))) return 'το ύψος της οριζόντιας τομής δεν είναι αριθμός';
+  if (t.kouti !== null && !(tria(t.kouti?.min) && tria(t.kouti?.max))) return 'το κουτί τομής δεν είναι έγκυρο';
+  if (!Array.isArray(b.clipping_planes) || b.clipping_planes.length > 8 || !b.clipping_planes.every(p => simeio(p?.location) && simeio(p?.direction))) return 'τα επίπεδα τομής δεν είναι έγκυρα (έως 8)';
+  if (typeof vis.default_visibility !== 'boolean' || !Array.isArray(vis.exceptions) || vis.exceptions.length > 20000) return 'η ορατότητα δεν είναι έγκυρη (έως 20.000 εξαιρέσεις)';
+  if (!vis.exceptions.every(e => typeof e?.ifc_guid === 'string' && e.ifc_guid.length <= 64)) return 'η ορατότητα έχει εξαίρεση χωρίς ένα GlobalId (έως 64 χαρακτήρες)';
+  if (!(o.oria === null || (tria(o.oria?.min) && tria(o.oria?.max))) || !(o.apostasi_stoxou > 0)) return 'τα όρια ή η απόσταση στόχου δεν είναι έγκυρα';
+  return null;
+}
+
+export function egkyriOpsi(o) {
+  if (logosAkyrisOpsis(o)) return null;
+  const t = o.tomi, b = o.bcf, c = b.orthogonal_camera || b.perspective_camera, vis = b.components.visibility;
   const xyz = p => ({ x: p.x, y: p.y, z: p.z }), koina = { camera_view_point: xyz(c.camera_view_point), camera_direction: xyz(c.camera_direction), camera_up_vector: xyz(c.camera_up_vector), aspect_ratio: arithmos(c.aspect_ratio) ? c.aspect_ratio : 1 };
   return {
     v: EKDOSI_OPSIS, onoma: o.onoma.trim(), gramma: typeof o.gramma === 'string' && o.gramma.length <= 4 ? o.gramma : null,

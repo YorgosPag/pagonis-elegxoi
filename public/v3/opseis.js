@@ -1,15 +1,17 @@
 // Όψεις (ΤΟΜ-01 σημ. 5): αποθηκευμένη τομή / όψη με όνομα = τομή + κάμερα + ορατότητα + όροφος, σε ΜΙΑ μορφή που μεταφέρεται
 // (logiki.egkyriOpsi: viewpoint του BCF 3.0 σε άξονες IFC + ό,τι χρειάζεται ο viewer και το ΤΟΜ-02). Δεν κρατά δική του
 // κατάσταση: διαβάζει και γράφει στα tomes.js / ploigisi.js / oratotita.js. ΠΟΥ αποθηκεύεται το αποφασίζει η σελίδα.
-import { EKDOSI_OPSIS, egkyriOpsi, kameraApoBcf } from './logiki.js';
+import { EKDOSI_OPSIS, egkyriOpsi, kameraApoBcf, logosAkyrisOpsis } from './logiki.js';
 
 export function opseis(ctx) {
   let zitimeni = 0;   // ποιο άνοιγμα ζητήθηκε τελευταίο
   /** Η τωρινή όψη με όνομα (και γράμμα τομής «Α», «Β»…, αν είναι κατακόρυφη)· null αν το όνομα δεν στέκει. */
-  function pare(onoma, gramma = null) {
+  function pare(onoma, gramma = null) { return pareMeLogo(onoma, gramma).opsi; }
+  /** Όπως το pare, με τον λόγο αποτυχίας για τη σελίδα: {opsi, logos} (logos = null όταν πέτυχε). */
+  function pareMeLogo(onoma, gramma = null) {
     const t = ctx.tomes.api.katastasi(), k = ctx.ploigisi.katastasi(), o = ctx.oratotita.api.katastasi(), b = ctx.oria();
     const apostasi = Math.hypot(k.thesi[0] - k.stoxos[0], k.thesi[1] - k.stoxos[1], k.thesi[2] - k.stoxos[2]);
-    return egkyriOpsi({
+    const akatergi = {
       v: EKDOSI_OPSIS, onoma: String(onoma ?? ''), gramma, orofos: ctx.orofos, leitourgia: ctx.leitourgia,
       tomi: {
         orizontia: t.orizontia, ypsos: t.ypsos ? t.ypsos.sxetiko : null, anapodiOrizontias: t.anapodiOrizontias,
@@ -18,7 +20,9 @@ export function opseis(ctx) {
       oria: b.isEmpty() ? null : { min: b.min.toArray(), max: b.max.toArray() },
       apostasi_stoxou: apostasi > 0 ? apostasi : 1,
       bcf: { ...k.bcf, clipping_planes: t.bcf.clipping_planes, components: { visibility: o.visibility } },
-    });
+    };
+    const opsi = egkyriOpsi(akatergi);
+    return { opsi, logos: opsi ? null : logosAkyrisOpsis(akatergi) };
   }
 
   /**
@@ -29,7 +33,7 @@ export function opseis(ctx) {
    */
   async function anoixe(opsi, omala = true) {
     const o = egkyriOpsi(opsi);
-    if (!o) return { ok: false, minima: 'Η όψη δεν διαβάζεται.' };
+    if (!o) return { ok: false, minima: `Η όψη δεν διαβάζεται: ${logosAkyrisOpsis(opsi)}.` };
     if (!ctx.SEIRA.includes(o.orofos)) return { ok: false, minima: `Η όψη είναι για όροφο που δεν υπάρχει (${o.orofos}).` };
     const my = ++zitimeni;
     await ctx.valeOrofo(o.orofos, o.leitourgia);
@@ -42,5 +46,5 @@ export function opseis(ctx) {
     return { ok: true };
   }
 
-  return { api: { pare, anoixe } };
+  return { api: { pare, pareMeLogo, anoixe } };
 }
