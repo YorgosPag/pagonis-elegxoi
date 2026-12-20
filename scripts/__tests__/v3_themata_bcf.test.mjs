@@ -134,6 +134,23 @@ test('viewpoint.bcfv: ποτέ αρχείο εκτός σχήματος (μετ�
   assert.throws(() => viewpointXml({ guid: GOPSI, opsi: a }), /κάμερα/);
 });
 
+test('gid = λίστα (ενωμένα κομμάτια, #147): κάθε GlobalId ένα Component· ποτέ λίστα ως IfcGuid', async () => {
+  const x = viewpointXml({ guid: GOPSI, opsi: opsi(), epilegmena: [[G1, G2], G1] });
+  const sel = x.slice(x.indexOf('<Selection>'), x.indexOf('</Selection>'));
+  assert.deepEqual([...sel.matchAll(/IfcGuid="([^"]+)"/g)].map(m => m[1]), [G1, G2]);
+  assert.doesNotMatch(x, /IfcGuid="[^"]*,/, 'καμία λίστα με κόμματα');
+  assert.throws(() => viewpointXml({ guid: GOPSI, opsi: opsi(), epilegmena: [[G1, 'ΟΧΙ_GUID']] }), /IfcGuid/);
+  assert.deepEqual(neo({ stoixeia: [[G1, G2], G2] }).thema.stoixeia, [G1, G2]);
+  const v3 = {
+    epilogi: { epilegmena: () => [{ orofos: '5', id: 0 }, { orofos: '5', id: 1 }, { orofos: '5', id: 2 }] },
+    stoixeia: () => [{ gid: [G1, G2] }, { gid: [] }, { gid: G3 }],
+  };
+  assert.deepEqual(prosarmogeasV3(v3).epilegmena(), { gid: [G1, G2, G3], xoris_gid: 1 });
+  // Visibility: η όψη δέχεται ΕΝΑ GlobalId ανά εξαίρεση (logiki.egkyriOpsi)· λίστα = μη έγκυρη όψη, όχι λίστα στο αρχείο
+  const o = opsi(); o.bcf.components.visibility.exceptions = [{ ifc_guid: [G1, G2] }];
+  assert.throws(() => viewpointXml({ guid: GOPSI, opsi: o }), /όψη/);
+});
+
 test('συζήτηση: νέο σχόλιο (BCF Comment), το παλιό θέμα δεν αλλάζει· σχόλιο σε όψη που δεν υπάρχει δεν περνά', () => {
   const t = neo();
   const t2 = prosthikiSxoliou(t, { keimeno: 'Έγινε στη ΔΟΚΙΜΗ.', syggrafeas: 'Λωρίδα Β', opsi: GOPSI, guid: GSX, imerominia: '2026-12-20T11:00:00Z' });

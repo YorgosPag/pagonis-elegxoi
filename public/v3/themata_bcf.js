@@ -4,7 +4,11 @@
 // Το θέμα (τίτλος, σοβαρότητα, κανόνας, υπεύθυνος, κατάσταση) είναι αυτό του themata.js (ΣΥΝ-01)· η ΟΨΗ είναι αυτή του
 // logiki.egkyriOpsi (κάμερα + τομές + ορατότητα σε άξονες IFC), την οποία χρησιμοποιούν ήδη οι αποθηκευμένες όψεις.
 import { egkyroThema, markupXml, xmlKatharo, KATASTASEIS, neoGuid, einaiGuid, einaiIfcGuid, einaiImerominia, SOVAROTITES, EIDIKOTITES, EKDOSI_THEMATOS } from './themata.js';
-import { egkyriOpsi } from './logiki.js';
+import { egkyriOpsi, gidLista } from './logiki.js';
+
+// Ένα στοιχείο της προβολής μπορεί να έχει gid = λίστα GlobalId (ενωμένα κομμάτια, #46/#147)· το BCF θέλει ΕΝΑ IfcGuid ανά
+// Component. Μη λίστα περνά όπως είναι, ώστε ό,τι δεν είναι IfcGuid να απορρίπτεται και όχι να χάνεται σιωπηλά.
+const ifcGuids = g => (Array.isArray(g) ? gidLista(g) : [g]);
 
 export const EKDOSI_THEMATOS_3D = 1;
 /** Κανόνας των εντολών διόρθωσης από το 3D (Labels του BCF): ο κωδικός της εργασίας. */
@@ -63,7 +67,7 @@ export function themaDiorthosis({
     v: EKDOSI_THEMATOS_3D,
     thema: {
       v: EKDOSI_THEMATOS, guid, typos: 'Θέμα μοντέλου', katastasi: 'Ανοιχτό', titlos, sovarotita, kanonas: KANONAS_DIORTHOSIS,
-      ypefthynos, syggrafeas, dimiourgia, perigrafi: entoli || null, stoixeia: [...new Set(stoixeia ?? [])],
+      ypefthynos, syggrafeas, dimiourgia, perigrafi: entoli || null, stoixeia: [...new Set((stoixeia ?? []).flatMap(ifcGuids))],
     },
     opseis: [{ guid: guidOpsis, opsi, stigmiotypo }],
     sxolia: [],
@@ -105,15 +109,15 @@ const component = (g, b) => `${b}<Component IfcGuid="${xmlAttr(g)}"/>`;
 export function viewpointXml({ guid, opsi, epilegmena = [] }) {
   const o = egkyriOpsi(opsi);
   if (!o || !einaiGuid(guid)) throw new Error('ΘΕΜ-01: μη έγκυρη όψη BCF');
-  const vis = o.bcf.components.visibility;
-  if (!epilegmena.every(einaiIfcGuid) || !vis.exceptions.every(e => einaiIfcGuid(e.ifc_guid))) throw new Error('ΘΕΜ-01: στοιχείο χωρίς IfcGuid');
+  const vis = o.bcf.components.visibility, epil = [...new Set(epilegmena.flatMap(ifcGuids))];   // Visibility: ήδη ένα GlobalId ανά εξαίρεση (egkyriOpsi)
+  if (!epil.every(einaiIfcGuid) || !vis.exceptions.every(e => einaiIfcGuid(e.ifc_guid))) throw new Error('ΘΕΜ-01: στοιχείο χωρίς IfcGuid');
   const orth = o.bcf.orthogonal_camera, c = orth || o.bcf.perspective_camera, kam = orth ? 'OrthogonalCamera' : 'PerspectiveCamera';
   if (!(c.aspect_ratio > 0) || (!orth && !(c.field_of_view < 180))) throw new Error('ΘΕΜ-01: κάμερα εκτός BCF');   // PositiveDouble · FieldOfView (0, 180)
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<VisualizationInfo Guid="${guid}">`,
     ' <Components>',
-    ...(epilegmena.length ? ['  <Selection>', ...[...new Set(epilegmena)].map(g => component(g, '   ')), '  </Selection>'] : []),
+    ...(epil.length ? ['  <Selection>', ...epil.map(g => component(g, '   ')), '  </Selection>'] : []),
     `  <Visibility DefaultVisibility="${vis.default_visibility}">`,
     ...(vis.exceptions.length ? ['   <Exceptions>', ...vis.exceptions.map(e => component(e.ifc_guid, '    ')), '   </Exceptions>'] : []),
     '  </Visibility>',
