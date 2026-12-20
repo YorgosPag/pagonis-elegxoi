@@ -392,8 +392,9 @@ export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPS
     const n = mikos.indexOf(Math.min(...mikos)), a = (n + 1) % 3, b = (n + 2) % 3;
     const emvado = mikos[a] * mikos[b];
     // `ep` (προαιρετικό): εμβαδά όψεων [−x,+x,−y,+y,−z,+z] σε m². Με αυτό, το φινίρισμα καλύπτεται μόνο αν οι βάσεις έχουν
-    // όψη προς τις ίδιες δύο κατευθύνσεις του κάθετου άξονα (αλλιώς είναι το μόνο που κλείνει την επιφάνεια, #123: πλάκα
-    // εξώστη χωρίς κάτω όψη + χρώμα από κάτω ⇒ το χρώμα δεν πρέπει να σβήνει).
+    // όψη προς τις ίδιες δύο κατευθύνσεις του κάθετου άξονα. Η μέτρηση κρατά ΕΠΙΤΗΔΕΣ το πρόσημο της φοράς των τριγώνων:
+    // #123: η ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_04 έχει κάτω όψη στο y=2,85 αλλά με ανάποδη φορά (κάθετη +y), οπότε με FrontSide (τομές) κόβεται από
+    // κάτω· την ορατή κάτω όψη έχει μόνο το χρώμα ⇒ το χρώμα δεν πρέπει να σβήνει. Το εμβαδό είναι ανά στοιχείο (όχι τοπικό).
     const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= ELAXISTO_EMVADO_OPSIS ? epikalypsi * f.ep[k] : 0) : null;
     const exoun = [0, 0];
     let kalyptetai = false;
@@ -507,11 +508,13 @@ export function piasmenoApoParathyro(simeia, rect, eidos) {
 export const plithosEpilogis = n => (n > 1 ? `${n} επιλεγμένα` : '');
 
 /**
- * Εμβαδά όψεων ανά στοιχείο: Map id → [−x,+x,−y,+y,−z,+z] σε m². Κάθε τρίγωνο μετρά στον άξονα της κάθετής του (στο χώρο
- * του κόσμου, `m` = matrixWorld.elements). `pos`/`fid`: attributes με getX/getY/getZ, `index`: {count,getX} ή null. Μία φορά στη φόρτωση.
+ * Εμβαδά όψεων ανά στοιχείο: Map id → [−x,+x,−y,+y,−z,+z] σε m². Το εμβαδό κάθε τριγώνου προβάλλεται σε κάθε άξονα
+ * (|n_i|/2, με το πρόσημο της φοράς του· κεκλιμένες όψεις μετρούν και στους δύο άξονες). Στο χώρο του κόσμου (`m` = matrixWorld.elements·
+ * αν det(m)<0 η φορά αντιστρέφεται). Η φορά των τριγώνων μετρά: ανάποδη φορά = όψη προς την αντίθετη κατεύθυνση. `pos`/`fid`: attributes με getX/getY/getZ, `index`: {count,getX} ή null. Μία φορά στη φόρτωση.
  */
 export function emvadaOpseon(pos, fid, index, m, ana = new Map()) {
   const nt = index ? index.count : pos.count;
+  const pr = (m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5])) < 0 ? -1 : 1;   // det(m)<0: καθρέφτης ⇒ αντίστροφη φορά
   const w = k => { const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
     return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; };
   for (let t = 0; t + 2 < nt; t += 3) {
@@ -519,9 +522,9 @@ export function emvadaOpseon(pos, fid, index, m, ana = new Map()) {
     const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const ar = Math.hypot(...n) / 2; if (!(ar > 0)) continue;
-    const k = [0, 1, 2].reduce((q, i) => Math.abs(n[i]) > Math.abs(n[q]) ? i : q, 0);
     const id = Math.round(fid.getX(ia)), e = ana.get(id) || [0, 0, 0, 0, 0, 0];
-    e[2 * k + (n[k] > 0 ? 1 : 0)] += ar; ana.set(id, e);
+    for (let i = 0; i < 3; i++) { const ni = n[i] * pr; if (ni !== 0) e[2 * i + (ni > 0 ? 1 : 0)] += Math.abs(ni) / 2; }
+    ana.set(id, e);
   }
   return ana;
 }
