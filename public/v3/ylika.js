@@ -89,7 +89,8 @@ const AKMES_FID2 = '\n\tif (vFid2 >= 0) { vec4 k2 = texelFetch(uKat, ivec2(vFid2
 // Φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01, μέρος 2 · logiki.LOD_FINIRISMATOS): μ. ανά px στο σημείο = uPx · w. Ανάμεσα στα δύο όρια
 // το σημείο σβήνει με διάστικτη διαφάνεια (interleaved gradient noise), ώστε να μη χρειάζεται ταξινόμηση ούτε να «πηδά» η εικόνα.
 // Το επιλεγμένο στοιχείο φαίνεται πάντα (επιλογή από το δέντρο ή από πίνακα και από μακριά).
-const LOD_VERTEX_DIL = 'varying float vLodW;\n';
+// aLodKal (ανά κορυφή): 1 = καλύπτεται από βάση ⇒ σβήνει από μακριά· 0 ή απούσα (προεπιλογή του WebGL) ⇒ μένει πάντα ορατό (#123)
+const LOD_VERTEX_DIL = 'varying float vLodW;\nattribute float aLodKal;\n';
 const LOD_FRAGMENT_DIL = 'uniform float uPx;\nuniform vec2 uLod;\nvarying float vLodW;\n';
 const LOD_FRAGMENT = `
 \tif (v3kat.g < 0.5) {
@@ -113,7 +114,7 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
     Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia }, lod && { uPx: lod.uPx, uLod: lod.uLod });
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
     if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${AKMES_VERTEX}`);
-    if (lod) sh.vertexShader = LOD_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLodW = gl_Position.w;');
+    if (lod) sh.vertexShader = LOD_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLodW = gl_Position.w * aLodKal;');
     sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
       .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : ''))
