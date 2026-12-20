@@ -121,7 +121,9 @@
 }
 .k-btn:hover{background:var(--hover)}
 .k-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.k-btn[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sea)}
+/* πατημένο: στο σκοτεινό θέμα το --sea μοιάζει με το --card (1,04:1), άρα περίγραμμα --sky (≥ 3:1, WCAG 1.4.11).
+   Η εξειδίκευση (κλάση + ιδιότητα) υπερισχύει των .k-btn--kyrio / .k-btn--kindynos. */
+.k-btn[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
 .k-btn:disabled,.k-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .k-btn--kyrio{background:var(--orange);color:var(--on-orange);border-color:var(--orange)}
 .k-btn--kyrio:hover{background:var(--orange-hover);border-color:var(--orange-hover)}

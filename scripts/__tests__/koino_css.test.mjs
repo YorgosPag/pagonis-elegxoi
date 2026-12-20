@@ -64,6 +64,16 @@ for (const thema of ['fotino', 'skoteino']) {
   });
 }
 
+test('το πατημένο κουμπί ξεχωρίζει από το μη πατημένο (WCAG 1.4.11, ≥ 3:1)', () => {
+  const kanonas = css.match(/\.k-btn\[aria-pressed="true"\]\{([^}]*)\}/)[1];
+  assert.match(kanonas, /border-color:var\(--sky\)/);
+  assert.match(kanonas, /box-shadow:inset 0 0 0 1px var\(--sky\)/);
+  const r = antithesi(xroma('--sky', 'skoteino'), xroma('--card', 'skoteino'));
+  assert.ok(r >= 3, `--sky σε --card (σκοτεινό): ${r.toFixed(2)}`);
+  const f = antithesi(xroma('--sea', 'fotino'), xroma('--card', 'fotino'));
+  assert.ok(f >= 3, `--sea σε --card (φωτεινό): ${f.toFixed(2)}`);
+});
+
 test('τα κουμπιά χρησιμοποιούν μόνο tokens και έχουν ορατή εστίαση', () => {
   const kanones = css.slice(css.indexOf('.k-btn{'));
   assert.doesNotMatch(kanones.replace(/var\([^)]*\)/g, ''), /#[0-9a-f]{3,8}\b/i);
