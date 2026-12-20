@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
-import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato } from './logiki.js';
+import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata } from './logiki.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
@@ -183,6 +183,20 @@ export function dimiourgia(canvas, r = {}) {
         o.userData = { ly: e.layer, tzami, finirisma, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
         rec.meshes.push(o);
       }
+      // 3D-ΦΙΝ-01 (#123): σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
+      const ana = new Map();
+      for (const o of rec.meshes) for (const i of o.userData.ids) {
+        const x = ana.get(i) || { id: i, bb: rec.feats[i]?.bb, vasi: false, finirisma: false };
+        if (o.userData.finirisma) x.finirisma = true; else if (!o.userData.tzami) x.vasi = true;
+        ana.set(i, x);
+      }
+      rec.finKalymmena = kalymmenaFinirismata([...ana.values()]);
+      for (const o of rec.meshes) {
+        if (!o.userData.finirisma) continue;
+        const fa = o.geometry.getAttribute('fid'), kal = new Float32Array(fa.count);
+        for (let i = 0; i < fa.count; i++) kal[i] = rec.finKalymmena.has(Math.round(fa.getX(i))) ? 1 : 0;
+        o.geometry.setAttribute('aLodKal', new THREE.BufferAttribute(kal, 1));
+      }
       ctx.gemisma.vale(rec);
       rec.group.add(g.scene);
       scene.add(rec.group);
@@ -230,7 +244,7 @@ export function dimiourgia(canvas, r = {}) {
       const id = fa ? Math.round(fa.getX(h.face.a)) : 0;
       if (rec.kat.get(id, KANALI.kryfo)) continue;
       // φινίρισμα που από αυτή την απόσταση δεν σχεδιάζεται (3D-ΦΙΝ-01): η ακτίνα περνά στον όγκο από πίσω, εκτός αν είναι επιλεγμένο
-      if (h.object.userData.finirisma && !finirismaOrato(ctx.emfanisi.mAnaPx(h.point), lodTora()) && !rec.kat.get(id, KANALI.epilogi)) continue;
+      if (h.object.userData.finirisma && rec.finKalymmena?.has(id) && !finirismaOrato(ctx.emfanisi.mAnaPx(h.point), lodTora()) && !rec.kat.get(id, KANALI.epilogi)) continue;
       const k = kleidi(rec.id, id), x = { orofos: rec.id, id, k, simeio: h.point.clone(), apostasi: h.distance, tzami: h.object.userData.tzami };
       const proto = !dei.has(k); dei.add(k);
       if (plana.length && kath.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(direction) > 0) {

@@ -368,6 +368,39 @@ export function oratotitaFinirismatos(mAnaPx, lod = LOD_FINIRISMATOS) {
 /** Για την ακτίνα επιλογής: η στρώση «υπάρχει» όσο φαίνεται τουλάχιστον μισή (το μέσο της διάστικτης μετάβασης). */
 export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinirismatos(mAnaPx, lod) >= 0.5;
 
+// 3D-ΦΙΝ-01 (#123): δίχτυ ασφαλείας του «φινίρισμα μόνο από κοντά». Ένα φινίρισμα σβήνει από μακριά ΜΟΝΟ αν από κάτω/πίσω του
+// υπάρχει βασικό στοιχείο (αλλιώς είναι το μόνο που ορίζει την επιφάνεια, π.χ. μπαλκόνι χωρίς πλάκα, και μένει πάντα ορατό).
+export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30 });
+
+/**
+ * Ποια στοιχεία-φινίρισμα καλύπτονται από βάση. `stoixeia`: [{ id, bb: [x0,y0,z0,x1,y1,z1] σε μέτρα, vasi: έχει στρώση βάσης,
+ * finirisma: έχει στρώση φινιρίσματος }]. Κάθετος άξονας του φινιρίσματος = ο λεπτότερος του κουτιού· καλύπτεται όταν (α) το ίδιο
+ * στοιχείο έχει στρώση βάσης (π.χ. τοίχος με σοβά) ή (β) άλλο στοιχείο με βάση καλύπτει ≥ `epikalypsi` της επιφάνειάς του στην
+ * προβολή κατά τον κάθετο άξονα και απέχει κατά τον άξονα αυτόν ≤ `apostasi` μ. Υπολογίζεται μία φορά στη φόρτωση.
+ * Επιστρέφει Set με τα id που επιτρέπεται να σβήνουν από μακριά.
+ */
+export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPSI_FINIRISMATOS) {
+  const ok = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite) && b[3] >= b[0] && b[4] >= b[1] && b[5] >= b[2];
+  const vaseis = stoixeia.filter(e => e.vasi && ok(e.bb));
+  const kalymmena = new Set();
+  for (const f of stoixeia) {
+    if (!f.finirisma || !ok(f.bb)) continue;
+    if (f.vasi) { kalymmena.add(f.id); continue; }
+    const mikos = [0, 1, 2].map(i => f.bb[i + 3] - f.bb[i]);
+    const n = mikos.indexOf(Math.min(...mikos)), a = (n + 1) % 3, b = (n + 2) % 3;
+    const emvado = mikos[a] * mikos[b];
+    for (const v of vaseis) {
+      if (v.id === f.id) continue;
+      const ox = Math.min(f.bb[a + 3], v.bb[a + 3]) - Math.max(f.bb[a], v.bb[a]);
+      const oy = Math.min(f.bb[b + 3], v.bb[b + 3]) - Math.max(f.bb[b], v.bb[b]);
+      if (!(ox > 0 && oy > 0)) continue;
+      const keno = Math.max(0, f.bb[n] - v.bb[n + 3], v.bb[n] - f.bb[n + 3]);
+      if (keno <= apostasi && (emvado <= 0 || (ox * oy) / emvado >= epikalypsi)) { kalymmena.add(f.id); break; }
+    }
+  }
+  return kalymmena;
+}
+
 // ΕΠΙΛ-01 (#87): φωτισμός στο πέρασμα και Tab (Revit). Το πολύ μία ακτίνα ανά PERASMA_MS όσο κινείται το ποντίκι.
 export const PERASMA_MS = 50;
 
