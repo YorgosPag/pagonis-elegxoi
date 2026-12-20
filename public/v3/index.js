@@ -9,6 +9,6 @@ export { dimiourgia } from './pyrinas.js';
 export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
-export { synola, synoloStoixeiou, klik, katevasma, piso, dentroMeron, synoloApoPedio } from './meri.js';
+export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron, goneasApoPedio } from './meri.js';
 
 export const EKDOSI = '1.6.0';
