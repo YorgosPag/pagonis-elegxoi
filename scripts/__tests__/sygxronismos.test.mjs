@@ -340,6 +340,32 @@ describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβά
     assert.ok(t.istoriko().some(x => /Telegram/.test(x)));
   });
 
+  test('#126: με bot συνεργατών, πάνε και εκεί ΜΟΝΟ τα μηνύματα ανεβάσματος (αποτυχία, «λειτουργεί ξανά»)', () => {
+    const t = me(anevasmeno());
+    const syn = () => (existsSync(t.p('synergates.txt')) ? readFileSync(t.p('synergates.txt'), 'utf8').split('\n---\n').filter(Boolean) : []);
+    t.env.ANEVASMA_SYNERGATES_ARXEIO = t.p('synergates.txt');
+    rmSync(t.p('minymata.txt'), { force: true });
+    t.dedomena(2); t.palia();
+    writeFileSync(t.p('xalasmeno'), '');
+    assert.equal(t.gyros().kodikos, 1);
+    rmSync(t.p('xalasmeno'));
+    t.allaxeK({ apotyxia: { ...t.k().apotyxia, ms: Date.now() - 601_000 } });
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(syn(), minymata(t));
+    assert.equal(syn().length, 2);
+    assert.match(syn()[0], /^⚠ Το ανέβασμα της σελίδας δεν έγινε\./);
+    assert.equal(syn()[1], '✅ Το ανέβασμα λειτουργεί ξανά.');
+  });
+
+  test('#126: bot συνεργατών που πέφτει → ο Γιώργος παίρνει το μήνυμα, κωδικός 0, μία γραμμή στο ιστορικό', () => {
+    const t = me(stisimo());
+    t.env.ANEVASMA_SYNERGATES_ARXEIO = t.p('δεν/υπάρχει/synergates.txt');
+    t.palia();
+    assert.equal(t.gyros().kodikos, 0);
+    assert.equal(minymata(t).length, 1);
+    assert.equal(t.istoriko().filter(x => /Telegram συνεργατών/.test(x)).length, 1);
+  });
+
   test('μέσα σε δοκιμή, χωρίς αρχείο-δέκτη, δεν στέλνεται τίποτα πουθενά', () => {
     const t = stisimo();
     t.palia();
