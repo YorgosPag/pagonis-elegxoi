@@ -117,7 +117,7 @@ export function realistiki(ctx) {
     const m = meKatastasi(new THREE.MeshStandardMaterial({
       flatShading: true, side: vasi.side, roughness: tzami ? 0.08 : 0.85, metalness: 0,
       transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
-    }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });
+    }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: o.userData.finirisma ? ctx.emfanisi.lod : null });   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01)
     m.userData = e;
     m.color.set(tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || '#999999'));
     o.userData.realistiko = m;

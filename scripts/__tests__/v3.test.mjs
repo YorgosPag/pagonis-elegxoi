@@ -191,3 +191,23 @@ test('3D-ΦΙΝ-01 (#88): ρόλος στρώσης από το υλικό το�
   assert.ok(Object.values(L.OFFSET_ROLOU).every(([f, n]) => f > 0 && n > 0));
   assert.deepEqual(L.offsetStrosis('ΦΕΡ_ΣΚΥΡΟΔΕΜΑ'), { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 3 });
 });
+
+test('3D-ΦΙΝ-01 (#88, μέρος 2): φινίρισμα μόνο από κοντά, ομαλή μετάβαση κατά μ. ανά pixel', () => {
+  const { apo, eos } = L.LOD_FINIRISMATOS;
+  assert.ok(apo > 0 && eos > apo);
+  assert.equal(L.oratotitaFinirismatos(0.002), 1);             // από κοντά: πλήρως
+  assert.equal(L.oratotitaFinirismatos(apo), 1);
+  assert.equal(L.oratotitaFinirismatos(eos), 0);               // όλο το κτίριο: καθόλου
+  assert.equal(L.oratotitaFinirismatos(1), 0);
+  assert.ok(Math.abs(L.oratotitaFinirismatos((apo + eos) / 2) - 0.5) < 1e-9);
+  let pro = 1;                                                 // μονότονη, χωρίς πήδημα
+  for (let i = 0; i <= 100; i++) {
+    const a = L.oratotitaFinirismatos(apo + (eos - apo) * i / 100);
+    assert.ok(a <= pro + 1e-12 && pro - a < 0.02); pro = a;
+  }
+  assert.equal(L.oratotitaFinirismatos(NaN), 1);               // άγνωστη κλίμακα: ορατό, ποτέ κενό
+  assert.ok(L.finirismaOrato(apo) && !L.finirismaOrato(eos));
+  // ~25 μ. με FOV 38° σε οθόνη 900 px πέφτει μέσα στη μετάβαση
+  const m25 = 2 * 25 * Math.tan(19 * Math.PI / 180) / 900;
+  assert.ok(m25 > apo && m25 < eos);
+});

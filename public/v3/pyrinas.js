@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
-import { orofoiOratoi, kleidi, offsetStrosis } from './logiki.js';
+import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato } from './logiki.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
@@ -171,11 +171,12 @@ export function dimiourgia(canvas, r = {}) {
       for (const o of lista) {
         const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+        const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
         m.userData = e;
         o.material.dispose();
         o.material = m;
-        o.userData = { ly: e.layer, tzami, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+        o.userData = { ly: e.layer, tzami, finirisma, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
         rec.meshes.push(o);
       }
       ctx.gemisma.vale(rec);
@@ -224,6 +225,8 @@ export function dimiourgia(canvas, r = {}) {
       const rec = ctx.FL.get(h.object.userData.orofos), fa = h.object.geometry.getAttribute('_feature_id_0');
       const id = fa ? Math.round(fa.getX(h.face.a)) : 0;
       if (rec.kat.get(id, KANALI.kryfo)) continue;
+      // φινίρισμα που από αυτή την απόσταση δεν σχεδιάζεται (3D-ΦΙΝ-01): η ακτίνα περνά στον όγκο από πίσω, εκτός αν είναι επιλεγμένο
+      if (h.object.userData.finirisma && !finirismaOrato(ctx.emfanisi.mAnaPx(h.point), lodTora()) && !rec.kat.get(id, KANALI.epilogi)) continue;
       const k = kleidi(rec.id, id), x = { orofos: rec.id, id, k, simeio: h.point.clone(), apostasi: h.distance, tzami: h.object.userData.tzami };
       const proto = !dei.has(k); dei.add(k);
       if (plana.length && kath.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(direction) > 0) {
@@ -234,6 +237,7 @@ export function dimiourgia(canvas, r = {}) {
     }
     return [...stinTomi, ...ap];
   };
+  const lodTora = () => { const v = ctx.emfanisi.lod.uLod.value; return { apo: v.x, eos: v.y }; };
   ctx.ndc = (clientX, clientY) => {
     const b = canvas.getBoundingClientRect();
     return new THREE.Vector2(((clientX - b.left) / b.width) * 2 - 1, -((clientY - b.top) / b.height) * 2 + 1);
@@ -294,6 +298,8 @@ export function dimiourgia(canvas, r = {}) {
     get leitourgia() { return ctx.leitourgia; },
     oratoiOrofoi: () => ctx.oratoi().filter(id => ctx.FL.has(id)),
     stoixeia: id => ctx.FL.get(String(id))?.feats || [],
+    /** Φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01): true = προεπιλογή, false = πάντα ορατό. Χωρίς όρισμα: η τρέχουσα. */
+    finirismaApoKonta: nai => ctx.emfanisi.lodFinirismatos(nai),
     xromatismos(k) { ctx.xromatismos = k === 'yliko' ? 'yliko' : 'layer'; for (const rec of ctx.FL.values()) vapse(rec); ctx.zitaSxediasi(); },
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
     epipedo: (ly, orato) => ctx.oratotita.vale({ ly }, orato),

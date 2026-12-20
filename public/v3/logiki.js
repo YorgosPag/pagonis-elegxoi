@@ -350,3 +350,20 @@ export function offsetStrosis(yliko) {
   const [polygonOffsetFactor, polygonOffsetUnits] = OFFSET_ROLOU[rolosStrosis(yliko)];
   return { polygonOffset: true, polygonOffsetFactor, polygonOffsetUnits };
 }
+
+// 3D-ΦΙΝ-01 (#88, μέρος 2): φινίρισμα μόνο από κοντά. Κριτήριο = μέγεθος στην οθόνη (μ. ανά pixel στο σημείο), όπως το
+// «screen size» LOD των μεγάλων viewers: δουλεύει ίδια σε προοπτική και ορθογραφική και σε κάθε μέγεθος οθόνης. Με FOV 38° και
+// οθόνη ~900 px, 0,015 μ./px ≈ 20 μ. απόσταση και 0,025 μ./px ≈ 33 μ.· εκεί μια στρώση 2–3 εκ. πιάνει κάτω από 2 px.
+// Ανάμεσα στα δύο όρια η στρώση σβήνει σταδιακά (διάστικτη διαφάνεια, χωρίς ταξινόμηση), άρα χωρίς «πήδημα» στην εικόνα.
+export const LOD_FINIRISMATOS = Object.freeze({ apo: 0.015, eos: 0.025 });
+
+/** Πόσο φαίνεται μια στρώση φινιρίσματος (1 = πλήρως, 0 = καθόλου) σε σημείο με `mAnaPx` μέτρα ανά pixel. */
+export function oratotitaFinirismatos(mAnaPx, lod = LOD_FINIRISMATOS) {
+  if (!(mAnaPx > lod.apo)) return 1;
+  if (mAnaPx >= lod.eos) return 0;
+  const x = (mAnaPx - lod.apo) / (lod.eos - lod.apo);
+  return 1 - x * x * (3 - 2 * x);   // ίδιο με το smoothstep του shader
+}
+
+/** Για την ακτίνα επιλογής: η στρώση «υπάρχει» όσο φαίνεται τουλάχιστον μισή (το μέσο της διάστικτης μετάβασης). */
+export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinirismatos(mAnaPx, lod) >= 0.5;
