@@ -1,0 +1,66 @@
+// ΜΕΛ-3D (#65), φάση 1: απομόνωση ακινήτου στον viewer v3. Ίδια GLB με τη σελίδα ελέγχων, ΜΟΝΟ ο όροφος του ακινήτου, και
+// κουτί τομής (BCF ClippingPlanes) από τους χώρους (IfcSpace) του ακινήτου (Κ-085) + περιθώριο, ώστε να φαίνονται εξώστες,
+// κάγκελα και ρολά της πρόσοψης. Όπως το Revit: 3D view με Section Box γύρω από το διαμέρισμα. Καμία δεύτερη γεωμετρία:
+// ό,τι φαίνεται είναι το IFC (Κ-099). Η πλάκα οροφής κρύβεται από προεπιλογή (το κουτί σταματά κάτω από αυτήν).
+// Άξονες: του 3D (Y πάνω, z = −y του έργου), όπως τα bb του GLB και το v3.tomi.kouti.
+
+export const PERITHORIO = 1.0;   // μ., γύρω από τους χώρους (οριζόντια)
+export const KATO = 0.5;         // μ., κάτω από τη στάθμη: φαίνεται η πλάκα δαπέδου με το πάχος της
+export const PANO_OROFIS = 0.05; // μ., πάνω από την πλάκα οροφής όταν ζητείται
+const ELAXISTO_YPSOS = 1.0;      // μ., πλάκα με κάτω παρειά κάτω από στάθμη + 1,00 δεν είναι οροφή
+const MEGISTO_PERITHORIO = 10;
+
+const bbOk = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.isFinite) && bb[0] <= bb[3] && bb[1] <= bb[4] && bb[2] <= bb[5];
+const ifc = (f, k) => f?.ifc === k || (Array.isArray(f?.ifc) && f.ifc.includes(k));
+const temnetaiOrizontia = (a, b) => a[0] <= b[3] && b[0] <= a[3] && a[2] <= b[5] && b[2] <= a[5];
+
+/** Οι δείκτες των χώρων (IfcSpace με bb) του ακινήτου· το ποιος χώρος ανήκει σε ποιο ακίνητο το λέει ο καλών (πεδίο του GLB, Κ-085). */
+export function xoroiAkinitou(feats, einaiTouAkinitou) {
+  if (!Array.isArray(feats) || typeof einaiTouAkinitou !== 'function') return [];
+  const ap = [];
+  feats.forEach((f, i) => { if (ifc(f, 'IfcSpace') && bbOk(f.bb) && einaiTouAkinitou(f)) ap.push(i); });
+  return ap;
+}
+
+/**
+ * Κουτί τομής γύρω από το ακίνητο: {min, max} σε άξονες του 3D, ή null αν δεν γίνεται (χωρίς χώρο, χωρίς στάθμη, άκυρο περιθώριο).
+ * - Οριζόντια: η ένωση των bb των χώρων ± perithorio.
+ * - Κάτω: στάθμη − KATO (η πλάκα δαπέδου φαίνεται με το πάχος της).
+ * - Πάνω, orofi = false (προεπιλογή): η κάτω παρειά της χαμηλότερης πλάκας (IfcSlab) πάνω από τους χώρους, όπως στο IFC·
+ *   χωρίς πλάκα, η επόμενη στάθμη ή το πάνω των χώρων. orofi = true: πάνω από την πλάκα οροφής (+PANO_OROFIS).
+ */
+export function koutiAkinitou({ feats, xoroi, stathmi, epomeniStathmi = null, perithorio = PERITHORIO, orofi = false } = {}) {
+  if (!Array.isArray(feats) || !Array.isArray(xoroi) || !xoroi.length || !Number.isFinite(stathmi)) return null;
+  if (!Number.isFinite(perithorio) || perithorio < 0 || perithorio > MEGISTO_PERITHORIO) return null;
+  if (epomeniStathmi != null && !(Number.isFinite(epomeniStathmi) && epomeniStathmi > stathmi)) return null;
+  const bbs = xoroi.map(i => feats[i]);
+  if (!bbs.every(f => ifc(f, 'IfcSpace') && bbOk(f.bb))) return null;
+  const e = [0, 1, 2].map(k => Math.min(...bbs.map(f => f.bb[k]))).concat([3, 4, 5].map(k => Math.max(...bbs.map(f => f.bb[k]))));
+  const plakes = feats.filter(f => ifc(f, 'IfcSlab') && bbOk(f.bb) && f.bb[1] >= stathmi + ELAXISTO_YPSOS && temnetaiOrizontia(f.bb, e));
+  let pano;
+  if (orofi) pano = Math.max(e[4], epomeniStathmi ?? -Infinity, ...plakes.map(f => f.bb[4])) + PANO_OROFIS;
+  else pano = plakes.length ? Math.min(...plakes.map(f => f.bb[1])) : (epomeniStathmi ?? e[4]);
+  const kato = Math.min(stathmi, e[1]) - KATO;
+  if (!(pano > kato)) return null;
+  const k = v => v + 0;   // ποτέ «−0» (η τομή γίνεται JSON σε όψη / BCF)
+  return { min: [e[0] - perithorio, kato, e[2] - perithorio].map(k), max: [e[3] + perithorio, pano, e[5] + perithorio].map(k) };
+}
+
+/**
+ * Απομόνωση στον v3 (μόνο μέσω του δημόσιου API): ο όροφος σε λειτουργία «Μόνο» (φορτώνει μόνο αυτόν), χωρίς οριζόντια τομή, με κουτί τομής.
+ * → {ok: true, kouti, xoroi} ή {ok: false, minima}. Τίποτα δεν αλλάζει στην τομή αν αποτύχει.
+ */
+export async function apomonoseAkinito(v3, { orofos, einaiTouAkinitou, perithorio = PERITHORIO, orofi = false } = {}) {
+  const orofoi = v3?.euretirio?.orofoi || [], i = orofoi.findIndex(o => String(o.id) === String(orofos));
+  if (i < 0) return { ok: false, minima: `Δεν υπάρχει όροφος ${orofos} στο ευρετήριο.` };
+  const fo = orofoi[i], stathmi = fo.stathmes?.L ?? (fo.stathmes?.tomi != null ? fo.stathmes.tomi - 1 : fo.bbox?.[1]);
+  const ep = orofoi.slice(i + 1).map(o => o.stathmes?.L).find(Number.isFinite) ?? null;
+  await v3.orofos(fo.id, 'one');
+  const feats = v3.stoixeia(fo.id), xoroi = xoroiAkinitou(feats, einaiTouAkinitou);
+  if (!xoroi.length) return { ok: false, minima: 'Το μοντέλο του ορόφου δεν έχει χώρους (IfcSpace) του ακινήτου.' };
+  const kouti = koutiAkinitou({ feats, xoroi, stathmi, epomeniStathmi: ep !== null && ep > stathmi ? ep : null, perithorio, orofi });
+  if (!kouti) return { ok: false, minima: 'Δεν βγαίνει κουτί τομής από τους χώρους του ακινήτου.' };
+  v3.tomi.orizontia(false);   // η οριζόντια +1,00 θα έκοβε το διαμέρισμα: μένει μόνο το κουτί
+  v3.tomi.kouti(true, kouti);
+  return { ok: true, kouti, xoroi: xoroi.length };
+}
