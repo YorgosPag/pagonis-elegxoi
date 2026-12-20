@@ -119,9 +119,9 @@ export async function kyrio({ repo, n, lorida, diavase, mnimi, steile, tora = Da
 }
 
 /** Ανάγνωση από το GitHub (μόνο REST, μέσω `gh api`, με όριο χρόνου σε κάθε κλήση). */
-export function ghDiavase(repo, n) {
+export function ghDiavase(repo, n, trexe = spawnSync) {
   const api = args => {
-    const r = spawnSync('gh', ['api', ...args], { encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+    const r = trexe('gh', ['api', ...args], { encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
     if (r.status !== 0) throw new Error(`gh api ${args.at(-1)}: ${(r.stderr || r.error?.message || '').trim().slice(0, 200)}`);
     return JSON.parse(r.stdout);
   };

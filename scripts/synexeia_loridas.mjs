@@ -102,13 +102,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   console.log(synexeia({ fakelosClaude: fakelos, lorida: process.argv[2], diavase }).join('\n'));
   // ΡΟΗ-03: και τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός (μία ερώτηση το καθένα· σφάλμα = μία γραμμή)
   const L = kanonikiLorida(process.argv[2]);
+  // ΟΧΙ top-level await: το lorides.mjs εισάγει αυτό το αρχείο (κυκλική εξάρτηση)· αν το περιμέναμε μέσα στην
+  // αποτίμηση του ίδιου του αρχείου, κανένα από τα δύο δεν τελείωνε («Detected unsettled top-level await»).
+  // Η εισαγωγή γίνεται αφού τελειώσει η αποτίμηση, με then/catch.
   if (L) {
-    const { ghLoridas } = await import('./lorides.mjs');
-    let grammes;
-    try {
-      const pr = ghLoridas(L).anoixtaPR();
-      grammes = pr.length ? pr.slice(0, 8).map(p => `#${p.n} (${p.klados}) ${p.grammi}`) : ['κανένα'];
-    } catch (e) { grammes = [`δεν διαβάστηκαν (${e.message.slice(0, 120)})`]; }
-    console.log(['', '## Ανοιχτά PR της λωρίδας (ΡΟΗ-03)', ...grammes].join('\n'));
+    import('./lorides.mjs').then(({ ghLoridas }) => {
+      let grammes;
+      try {
+        const pr = ghLoridas(L).anoixtaPR();
+        grammes = pr.length ? pr.slice(0, 8).map(p => `#${p.n} (${p.klados}) ${p.grammi}`) : ['κανένα'];
+      } catch (e) { grammes = [`δεν διαβάστηκαν (${e.message.slice(0, 120)})`]; }
+      console.log(['', '## Ανοιχτά PR της λωρίδας (ΡΟΗ-03)', ...grammes].join('\n'));
+    }).catch(e => console.log(['', '## Ανοιχτά PR της λωρίδας (ΡΟΗ-03)', `δεν διαβάστηκαν (${String(e.message).slice(0, 120)})`].join('\n')));
   }
 }

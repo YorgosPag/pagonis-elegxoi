@@ -43,7 +43,7 @@ export const LEXI_DIAKOPIS = /^[\s«"']*(σταμ[άα]τα|σταματ[ήη]σ
 export const latiniko = L => ({ 'Α': 'A', 'Β': 'B' })[L];
 const ELLINIKO = { A: 'Α', B: 'Β' };
 const SC = 'C:\\pagonis-elegxoi\\scripts';
-/** Το repository κάθε λωρίδας. Τα PR με κλάδο claude/… είναι συνεδριών του cloud, όχι της λωρίδας. */
+/** Το repository κάθε λωρίδας. Τα PR της λωρίδας έχουν κλάδο claude/… (worktrees)· μετράνε όλα τα μη πρόχειρα. */
 export const REPO_LORIDAS = Object.freeze({ 'Α': 'YorgosPag/pagonis-bim', 'Β': 'YorgosPag/pagonis-elegxoi' });
 export const MEGISTA_ANOIXTA_PR = 2;
 /** Εγκεκριμένη δουλειά ως εισιτήριο (ΡΟΗ-03): ανοιχτό εισιτήριο στο repository της λωρίδας με ΚΑΙ τις δύο ετικέτες.
@@ -166,10 +166,10 @@ export function ghLoridas(L, trexe = spawnSync) {
     /** Οι εγκεκριμένες δουλειές-εισιτήρια της λωρίδας (ετικέτες ${ETIKETA_LORIDAS} + ${ETIKETA_EGKRISIS}). */
     doulies: () => api(`repos/${repo}/issues?state=open&labels=${ETIKETA_LORIDAS[L]},${ETIKETA_EGKRISIS}&per_page=100`)
       .filter(i => !i.pull_request).map(i => ({ n: i.number, titlos: i.title, url: i.html_url })),
-    /** Τα ανοιχτά PR της λωρίδας (όχι πρόχειρα, όχι κλάδοι claude/… του cloud) με τη γραμμή απόφασης του καθενός. */
+    /** Τα ανοιχτά PR της λωρίδας (όχι πρόχειρα· οι κλάδοι claude/… είναι των worktrees των λωρίδων, άρα μετράνε) με τη γραμμή απόφασης του καθενός. */
     anoixtaPR: () => api(`repos/${repo}/pulls?state=open&per_page=100`)
-      .filter(p => !p.draft && !String(p.head?.ref || '').startsWith('claude/'))
-      .map(p => ({ n: p.number, titlos: p.title, klados: p.head?.ref, grammi: grammiPR(ghDiavase(repo, p.number)()) })),
+      .filter(p => !p.draft)
+      .map(p => ({ n: p.number, titlos: p.title, klados: p.head?.ref, grammi: grammiPR(ghDiavase(repo, p.number, trexe)()) })),
     /** Οι ανοιχτές ερωτήσεις ΕΡΩΤ-01 της λωρίδας με την κατάστασή τους. */
     erotiseis: () => {
       const gh = ghErotiseis(undefined, trexe);
