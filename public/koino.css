@@ -132,3 +132,38 @@
 .k-btn--pykno{min-height:32px;padding:var(--pykn-pykni);font-size:var(--fs-xs)}
 @media (pointer:coarse){.k-btn--pykno{min-height:var(--touch)}}
 @media (prefers-reduced-motion:reduce){.k-btn{transition:none}}
+
+/* ---- 4. Κέλυφος: επάνω γραμμή κοινή στις δύο σελίδες (εισιτήριο 117, φάση 1· λογική στο kelyfos.js) ----
+   Ύψος σταθερό --kelyfos-ypsos (≤ 56 px). Στο κινητό σβήνουν πρώτα η έκδοση και το όνομα· οι καρτέλες μένουν πάντα ορατές. */
+:root{--kelyfos-ypsos:52px}
+.k-kelyfos{
+  position:sticky;top:0;z-index:50;box-sizing:border-box;
+  display:flex;align-items:center;gap:var(--sp-3);
+  height:var(--kelyfos-ypsos);padding:0 var(--sp-3);overflow:hidden;
+  background:var(--sea);color:var(--on-sea);
+  font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);
+  box-shadow:var(--sk-1)
+}
+.k-kelyfos-brand{display:flex;align-items:center;gap:var(--sp-2);min-width:0;flex:0 1 auto}
+.k-kelyfos-logo{display:block;flex:none;height:36px;width:auto;border-radius:var(--r-sm);background:var(--white)}
+.k-kelyfos-onoma{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:var(--fw-semibold) var(--fs-dense)/1.2 var(--font-head)}
+.k-karteles{display:flex;align-items:stretch;gap:var(--sp-1);flex:none;height:100%}
+.k-kartela{
+  display:flex;align-items:center;padding:0 var(--sp-3);white-space:nowrap;
+  color:var(--on-sea-mute);text-decoration:none;font-weight:var(--fw-semibold);
+  border-bottom:3px solid transparent;border-top:3px solid transparent
+}
+.k-kartela:hover{color:var(--on-sea);background:var(--on-sea-veil0)}
+.k-kartela:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-kartela[aria-current="page"]{color:var(--on-sea);border-bottom-color:var(--sky)}
+.k-kelyfos-deksia{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;flex:none}
+.k-kelyfos-ekdosi{color:var(--on-sea-mute);font-size:var(--fs-xs);white-space:nowrap}
+.k-kelyfos-pdf{min-height:32px}
+@media (max-width:720px){.k-kelyfos-ekdosi{display:none}}
+@media (max-width:480px){
+  .k-kelyfos{gap:var(--sp-2);padding:0 var(--sp-2)}
+  .k-kelyfos-onoma{display:none}
+  .k-kelyfos-logo{height:28px}
+  .k-kartela{padding:0 var(--sp-2)}
+}
+@media print{.k-kelyfos{display:none}}
