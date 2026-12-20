@@ -70,6 +70,7 @@ test('bcfzip: bcf.version, extensions.xml, project.bcfp και φάκελος α
   assert.equal(keimeno(a.get('bcf.version')), versionXml());
   assert.match(keimeno(a.get('bcf.version')), /<Version VersionId="3\.0"\/>/);
   assert.match(keimeno(a.get('project.bcfp')), /<Project ProjectId="66666666-7777-4888-9999-aaaaaaaaaaaa">\n  <Name>Κολοκύθα &amp; Σμύρνης<\/Name>/);
+  assert.match(projectXml({ guid: '66666666-7777-4888-9999-aaaaaaaaaaaa', onoma: 'Α\u000BΒ\uD800Γ' }), /<Name>ΑΒΓ<\/Name>/, 'χωρίς χαρακτήρες που απαγορεύει το XML 1.0');
   const ext = keimeno(a.get('extensions.xml'));
   assert.match(ext, /<TopicLabel>ΘΕΜ-01<\/TopicLabel>/);
   assert.match(ext, /<TopicLabel>ΣΥΓ-01<\/TopicLabel>/);

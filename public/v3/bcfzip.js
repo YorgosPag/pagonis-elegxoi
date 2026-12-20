@@ -2,12 +2,12 @@
 // project.bcfp (προαιρετικά) και ένας φάκελος ανά θέμα (<guid>/markup.bcf, <guid όψης>.bcfv, <guid όψης>.png).
 // Το zip το γράφει το ίδιο το module (μέθοδος STORE, CRC-32, ονόματα UTF-8): χωρίς βιβλιοθήκη, χωρίς DOM, ίδιο σε σελίδα
 // και σε `node --test`. Ίδιο αποτέλεσμα για ίδια είσοδο (σταθερή ημερομηνία αρχείων), ώστε να συγκρίνεται με sha256.
-import { egkyroThema, markupXml, extensionsXml, einaiGuid } from './themata.js';
+import { egkyroThema, markupXml, extensionsXml, einaiGuid, xmlKatharo } from './themata.js';
 import { egkyroThema3d, arxeiaThematos, EKDOSI_THEMATOS_3D } from './themata_bcf.js';
 
 export const EKDOSI_BCF = '3.0';
 
-const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const xml = s => xmlKatharo(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const versionXml = () => `<?xml version="1.0" encoding="UTF-8"?>\n<Version VersionId="${EKDOSI_BCF}"/>\n`;
 
