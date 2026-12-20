@@ -12,7 +12,7 @@ permissions:
 jobs:
   paragogo:
     name: paragogo
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -24,6 +24,7 @@ jobs:
       - name: Τα παραγόμενα αρχεία (public/index.html, public/meleti.html) δεν αλλάζουν με το χέρι
         env:
           ETIKETES: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: |
           git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > "$RUNNER_TEMP/allagmena.txt"
           node scripts/elegxos_paragogo.mjs "$RUNNER_TEMP/allagmena.txt" "$ETIKETES"
