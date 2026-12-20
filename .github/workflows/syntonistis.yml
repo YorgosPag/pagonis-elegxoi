@@ -19,7 +19,7 @@ permissions: {}
 jobs:
   eidopoiisi:
     name: eidopoiisi
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
+    runs-on: ${{ fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-02: ειδοποιήσεις σε δικό τους ελαφρύ runner (δεν περιμένουν πίσω από τα τεστ)
     timeout-minutes: 5
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
