@@ -24,6 +24,10 @@ permissions:
   pull-requests: write
   issues: write
 
+defaults:
+  run:
+    shell: bash   # ίδιο shell σε Linux και Windows (Git Bash στο γραφείο)
+
 jobs:
   eidopoiisi-telegram:
     # το όνομα ΠΡΕΠΕΙ να μείνει ίδιο με το ERGASIA_TELEGRAM του scripts/egkriseis_koina.mjs (το ελέγχει τεστ)
@@ -34,7 +38,7 @@ jobs:
     concurrency:
       group: telegram-egkrisi-${{ github.event.action == 'labeled' && github.event.pull_request.number || github.run_id }}
       cancel-in-progress: false
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
     timeout-minutes: 30
     steps:
       # μόνο το main αυτού του repository (χωρίς ref): από εκεί έρχεται το κοινό action και τα scripts του
