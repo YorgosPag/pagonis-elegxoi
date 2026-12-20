@@ -10,6 +10,7 @@ import { akmesStoixeion, enoseAkmes } from './akmes.js';
 import { misoYpsos } from './kamera.js';
 import { meKatastasi, simeiaKosmou } from './ylika.js';
 import { realistiki } from './realistiki.js';
+import { LOD_FINIRISMATOS } from './logiki.js';
 
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
 const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = χρώμα χαρτιού· η σκιασμένη προβολή χρησιμοποιεί ενδιάμεσο γκρι
@@ -21,6 +22,9 @@ export function emfanisi(ctx) {
   const uniforms = { uXarti: { value: new THREE.Vector4(1, 1, 1, 0) }, uEpilA: { value: 0 } };
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
   const uPx = { value: 1 };        // μ. ανά px σε βάθος 1 (ylika.js)
+  // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01): όρια σε μ./px· «ΟΛΟ» = πάντα ορατό (r.lodFinirismatos === false ή api)
+  const PANTA = new THREE.Vector2(1e9, 2e9), lod = { uPx, uLod: { value: new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) } };
+  if (ctx.r.lodFinirismatos === false) lod.uLod.value.copy(PANTA);
   const xarti = new THREE.Color(), melani = new THREE.Color(), gkri = new THREE.Color(), akmiXroma = new THREE.Color();
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
@@ -115,7 +119,17 @@ export function emfanisi(ctx) {
   }
 
   return {
-    uniforms, efarmogi, thema, prinTiSxediasi,
+    uniforms, efarmogi, thema, prinTiSxediasi, lod,
+    /** Μ. ανά px σε ένα σημείο του κόσμου (για την ακτίνα επιλογής· ίδιο με τον shader). */
+    mAnaPx(simeio) {
+      const c = ctx.camera;
+      return c.isPerspectiveCamera ? uPx.value * Math.max(0, simeio.clone().sub(c.position).dot(c.getWorldDirection(new THREE.Vector3()))) : uPx.value;
+    },
+    /** Φινίρισμα μόνο από κοντά: true (προεπιλογή) ή false = πάντα ορατό. Χωρίς όρισμα επιστρέφει την τρέχουσα. */
+    lodFinirismatos(nai) {
+      if (nai !== undefined) { lod.uLod.value.copy(nai ? new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) : PANTA); ctx.zitaSxediasi(); }
+      return lod.uLod.value.x < PANTA.x;
+    },
     /** X-ray χωρίς απομόνωση: όλα ημιδιάφανα, και το γέμισμα της τομής (gemisma.js). */
     get diafanes() { return tropos === 'xray' && !ctx.oratotita.apomonosi; },
     get adiafaneiaTomis() { return this.diafanes ? XRAY.tomi : 1; },
