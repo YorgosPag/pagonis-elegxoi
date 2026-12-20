@@ -2,15 +2,19 @@
 // λειτουργίες, ώστε το module θεμάτων και το παράθυρο να είναι ΕΝΑ (Κ-099): epilegmena() · opsi() · pigaineSeOpsi() ·
 // stigmiotypo(). Εδώ μόνο ανάγνωση από το v3 (επιλογή, αποθηκευμένη όψη, καμβάς)· καμία δική του κατάσταση.
 import { einaiIfcGuid } from './themata.js';
+import { gidLista } from './logiki.js';
 
 export function prosarmogeasV3(v3) {
-  /** Τα επιλεγμένα στοιχεία: IfcGuid (GlobalId του IFC, BCF Components) μοναδικά· xoris_gid = πόσα δεν έχουν GlobalId. */
+  /**
+   * Τα επιλεγμένα στοιχεία: IfcGuid (GlobalId του IFC, BCF Components) μοναδικά· xoris_gid = πόσα δεν έχουν GlobalId.
+   * Στοιχείο από ενωμένα κομμάτια (gid = λίστα, #147) δίνει ΟΛΑ τα GlobalId του, ένα Component το καθένα.
+   */
   function epilegmena() {
     const gid = new Set();
     let xoris = 0;
     for (const { orofos, id } of v3.epilogi.epilegmena()) {
-      const g = v3.stoixeia(orofos)[id]?.gid;
-      if (einaiIfcGuid(g)) gid.add(g); else xoris++;
+      const g = gidLista(v3.stoixeia(orofos)[id]?.gid).filter(einaiIfcGuid);
+      if (g.length) g.forEach(x => gid.add(x)); else xoris++;
     }
     return { gid: [...gid], xoris_gid: xoris };
   }
