@@ -43,14 +43,15 @@ beforeEach(() => {
     state: 'open', draft: false, title: 'Δοκιμή <β>', html_url: 'https://github.com/x/y/pull/7', head: { sha: SHA },
     body: 'Closes #3\n\n## Τι άλλαξε\nΝέο μήνυμα.\n\n## Δοκιμές\nόλες', labels: [{ name: ETIKETES.anamoni }, { name: ETIKETES.elegxthike }],
   };
-  checkRuns = PRASINOI; sxolia = []; minimata = []; kliseis = []; sfalma = null; stoCheckRuns = null;
+  checkRuns = PRASINOI; sxolia = []; minimata = []; kliseis = []; sfalma = null; stoCheckRuns = null; grammes = [];
 });
 
+let grammes;   // ΤΕΣΤ-NODE-01 (#91): συλλέκτης αντί για stdout (= κανάλι αναφορών του node --test)
 const labeled = (o = {}) => kyrio({
   ENERGEIA: 'labeled', ETIKETA: ETIKETES.elegxthike, PR_NUMBER: '7', PR_SHA: SHA, PR_TITLE: 'παλιός τίτλος', PR_URL: 'x', PR_BODY: '',
   GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: 't', GITHUB_API_URL: vasi, TELEGRAM_API: vasi,
   TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: '111', ANAMONI_ELEGXON_S: '0', BIMA_S: '0', ...o,
-});
+}, { log: m => grammes.push(m) });
 const xorisKoumpi = giati => {
   assert.equal(minimata.length, 1, 'ποτέ σιωπηλά');
   assert.equal(minimata[0].reply_markup, undefined);
@@ -178,5 +179,17 @@ describe('ΠΥΛΗ-05: labeled → μήνυμα «έτοιμο για έγκρι
     assert.match(action, /^ {8}ENERGEIA: \$\{\{ inputs\.energeia \}\}$/m);
     assert.match(action, /^ {8}ETIKETA: \$\{\{ inputs\.etiketa \}\}$/m);
     assert.match(action, /Ετικέτα «αναμονή έγκρισης»\n {6}if: inputs\.energeia != 'labeled'/);
+  });
+});
+
+describe('ΤΕΣΤ-NODE-01 (#91): καμία εγγραφή στο stdout της διεργασίας του node --test', () => {
+  test('το kyrio γράφει μόνο στο log που του δίνεται, ποτέ στο process.stdout', async () => {
+    const grapse = process.stdout.write;
+    let stoStdout = 0;
+    // μόνο κείμενο: ο ίδιος ο runner γράφει δυαδικά (Buffer) στο ίδιο κανάλι
+    process.stdout.write = (...a) => { if (typeof a[0] === 'string') stoStdout += 1; return grapse.apply(process.stdout, a); };
+    try { assert.equal(await labeled(), 'etoimo'); } finally { process.stdout.write = grapse; }
+    assert.equal(stoStdout, 0);
+    assert.ok(grammes.some(g => g.startsWith('✓ PR ')), grammes.join('\n'));
   });
 });

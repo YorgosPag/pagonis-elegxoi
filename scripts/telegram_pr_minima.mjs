@@ -180,18 +180,18 @@ async function exeiIxnos(gh, n, sim) {
 /** ΠΥΛΗ-05: μπήκε η elegxthike-claude ⇒ ΝΕΟ μήνυμα με κουμπιά για την έκδοση που ελέγχθηκε. Σειρά: αναμονή ελέγχων → το PR
  *  όπως είναι ΤΩΡΑ → ίχνος → μήνυμα → ίχνος. Το ίχνος που δεν διαβάζεται ή δεν γράφεται δεν κρύβει το μήνυμα (καλύτερα
  *  διπλό παρά κανένα), αλλά αφήνει ::warning. */
-async function etoimo({ tg, chat, n, sha, kod, api, repo, token, anamoniS, bimaS }) {
+async function etoimo({ tg, chat, n, sha, kod, api, repo, token, anamoniS, bimaS, log }) {
   const gh = github({ api, repo, token, bimaS });
-  const proeidopoiisi = e => console.log(`::warning title=Telegram::ίχνος ΠΥΛΗ-05: ${e.message}`);
+  const proeidopoiisi = e => log(`::warning title=Telegram::ίχνος ΠΥΛΗ-05: ${e.message}`);
   const elegxoi = await perimeneElegxous({ api, repo, sha, token, anamoniS, bimaS });
   const pr = await gh(`pulls/${n}`);
-  if (pr.state !== 'open') { console.log(`Το PR ${onomaPR({ n, kod })} έχει ήδη κλείσει: κανένα μήνυμα`); return 'kleisto'; }
+  if (pr.state !== 'open') { log(`Το PR ${onomaPR({ n, kod })} έχει ήδη κλείσει: κανένα μήνυμα`); return 'kleisto'; }
   const claude = apofasiElegxouClaude(await sxoliaPR(gh, n).catch(e => { proeidopoiisi(e); return []; }), sha);
   const giati = giatiOxi({ pr, sha, elegxoi })
     || (claude.eidos === 'allages' ? 'Ο έλεγχος Claude ζήτησε αλλαγές· το «Εγκρίνω» δεν προσφέρεται μέχρι νέο έλεγχο.' : null);
   const sim = simadi(sha, !giati);
   if (await exeiIxnos(gh, n, sim).catch(e => { proeidopoiisi(e); return false; })) {
-    console.log(`Το μήνυμα για την έκδοση ${sha.slice(0, 7)} έχει ήδη σταλεί: κανένα δεύτερο`);
+    log(`Το μήνυμα για την έκδοση ${sha.slice(0, 7)} έχει ήδη σταλεί: κανένα δεύτερο`);
     return 'idi';
   }
   await tg('sendMessage', {
@@ -200,14 +200,16 @@ async function etoimo({ tg, chat, n, sha, kod, api, repo, token, anamoniS, bimaS
   });
   const ti = giati ? `«⚠️ δεν είναι έτοιμο για έγκριση» (${giati})` : '«✅ Ελέγχθηκε — έτοιμο για έγκριση»';
   await gh(`issues/${n}/comments`, { body: `Στάλθηκε στο Telegram: ${ti}, έκδοση ${sha.slice(0, 7)}.\n${sim}` }).catch(proeidopoiisi);
-  console.log(`✓ PR ${onomaPR({ n, kod })}, έκδοση ${sha.slice(0, 7)}: ${ti}`);
+  log(`✓ PR ${onomaPR({ n, kod })}, έκδοση ${sha.slice(0, 7)}: ${ti}`);
   return giati ? 'oxi-etoimo' : 'etoimo';
 }
 
-export async function kyrio(env = process.env) {
+/** `log`: πού γράφονται τα μηνύματα προόδου. Στα τεστ δίνεται συλλέκτης: ποτέ απευθείας στο stdout της διεργασίας του
+ *  `node --test`, που είναι το κανάλι των αναφορών του (ΤΕΣΤ-NODE-01, #91). */
+export async function kyrio(env = process.env, { log = console.log } = {}) {
   const labeled = env.ENERGEIA === 'labeled';
   if (labeled && env.ETIKETA !== ETIKETES.elegxthike) {
-    console.log(`Ετικέτα «${env.ETIKETA}»: δεν αφορά την έγκριση, κανένα μήνυμα`);
+    log(`Ετικέτα «${env.ETIKETA}»: δεν αφορά την έγκριση, κανένα μήνυμα`);
     return 'alli-etiketa';
   }
   const kleidi = env.TELEGRAM_EGKRISI_TOKEN, chat = env.TELEGRAM_EGKRISI_CHAT_ID;
@@ -225,7 +227,7 @@ export async function kyrio(env = process.env) {
   };
   const tg = telegram(kleidi, env.TELEGRAM_API || undefined);
   if (labeled) {
-    return etoimo({ ...pros, tg, chat, n, sha, kod }).catch(e => { throw new Error(`ΔΕΝ στάλθηκε ειδοποίηση — ${e.message}`); });
+    return etoimo({ ...pros, tg, chat, n, sha, kod, log }).catch(e => { throw new Error(`ΔΕΝ στάλθηκε ειδοποίηση — ${e.message}`); });
   }
   const elegxoi = await perimeneElegxous({ ...pros, sha });
   const etiketes = String(env.PR_ETIKETES || '').split(',').map(e => e.trim()).filter(Boolean);
@@ -243,7 +245,7 @@ export async function kyrio(env = process.env) {
       reply_markup: pliktrologio(n, sha, kod),
     });
   } catch (e) { throw new Error(`ΔΕΝ στάλθηκε ειδοποίηση — ${e.message}`); }
-  console.log(`✓ Στάλθηκε μήνυμα έγκρισης για το PR ${onomaPR({ n, kod })} (έλεγχοι: ${keimenoElegxon(elegxoi)})`);
+  log(`✓ Στάλθηκε μήνυμα έγκρισης για το PR ${onomaPR({ n, kod })} (έλεγχοι: ${keimenoElegxon(elegxoi)})`);
   return 'stalthike';
 }
 

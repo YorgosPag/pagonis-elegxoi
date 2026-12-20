@@ -14,7 +14,10 @@ import {
 import { ANAMONES_MS, diadromesApoGhApi, gyros, pelatesGh } from '../egkriseis_telegram.mjs';
 
 const BIM = 'YorgosPag/pagonis-bim';
-import { diadromesPR, kyrio as minimaPR, minima, perilipsi } from '../telegram_pr_minima.mjs';
+import { diadromesPR, kyrio, minima, perilipsi } from '../telegram_pr_minima.mjs';
+
+// ΤΕΣΤ-NODE-01 (#91): τα μηνύματα προόδου σε συλλέκτη, ποτέ στο stdout (= κανάλι αναφορών του node --test)
+const minimaPR = env => kyrio(env, { log: () => {} });
 
 const GIORGOS = '111111';
 const XENOS = '999999';
