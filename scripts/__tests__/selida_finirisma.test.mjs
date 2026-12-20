@@ -35,7 +35,7 @@ const VOITHOI = `
     return m.map(x => Math.round(x / 1600)).join(','); };
   window.__thea = x => { __v3.kamera.orise({ provoli: 'prooptiki', thesi: [x, 2.4, -7], stoxos: [-4.7, 2.4, -7] }, false); };`;
 
-test('φινίρισμα μόνο από κοντά: σκίαση και ρεαλιστική · ακτίνα επιλογής · απενεργοποίηση', EPILOGES, async () => {
+test('φινίρισμα μόνο από κοντά: σκίαση και ρεαλιστική · ακτίνα επιλογής · απενεργοποίηση', EPILOGES, async t => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ finirisma: true }), query: '?provoli=3d', allagi });
   try {
     await s.perimene(FORTOSE);
@@ -58,7 +58,8 @@ test('φινίρισμα μόνο από κοντά: σκίαση και ρεα�
 
     // ρεαλιστική: ίδιος κανόνας
     await s.klik('#v3emf [data-e=realistiki]');
-    const realKonta = await mexri(() => metra(2), v => v > 2000);
+    const t0 = Date.now(), realKonta = await mexri(() => metra(2), v => v > 2000);
+    t.diagnostic(`ρεαλιστική από κοντά: ${realKonta} πράσινα σε ${Date.now() - t0} ms`);
     const diag = async () => ` · κέντρο RGB ${await s.trexe('return __meso();')} · ${JSON.stringify(await s.trexe('return __v3.realistiki.katastasi();'))}`;
     assert.ok(realKonta > 2000, `ρεαλιστική από κοντά: ${realKonta}${realKonta > 2000 ? '' : await diag()}`);
     const realMakria = await metra(160);
