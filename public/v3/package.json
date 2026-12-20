@@ -27,11 +27,12 @@
     "./ylika": "./ylika.js",
     "./logiki": "./logiki.js",
     "./gegonota": "./gegonota.js",
+    "./endeixi": "./endeixi.js",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js", "pyrinas.js", "kamera.js", "emfanisi.js", "gemisma.js", "akmes.js", "ploigisi.js", "epilogi.js", "oratotita.js", "tomes.js", "opseis.js", "kyvos.js", "axones.js", "gwnia.js", "dentro.js",
-    "apodosi.js", "realistiki.js", "ylika.js", "logiki.js", "gegonota.js", "package.json"
+    "apodosi.js", "realistiki.js", "endeixi.js", "ylika.js", "logiki.js", "gegonota.js", "package.json"
   ],
   "peerDependencies": {
     "three": "0.170.0"

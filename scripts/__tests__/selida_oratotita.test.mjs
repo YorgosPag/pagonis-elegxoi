@@ -76,7 +76,9 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.klik('.v3-dentro-anaz input');
     await pliktro('Tab', 'Home');
     assert.match(await estiasmeno(), /^1ος όροφος/);
-    const y = await s.trexe('return scrollY;');
+    // χώρος κάτω από τη σελίδα: το κρύψιμο του επιλεγμένου αδειάζει την κάρτα του στοιχείου (3D-ΟΡΑΤ-01) και η σελίδα κονταίνει·
+    // χωρίς αυτόν, ο browser θα μίκραινε το scrollY μόνος του. Μετρά μόνο αν το κύλισαν τα πλήκτρα.
+    const y = await s.trexe("document.body.style.paddingBottom = '4000px'; document.documentElement.style.overflowAnchor = 'none'; return scrollY;");
     await pliktro('ArrowLeft');   // η επιλογή του K1.1 στο 3D τον είχε ανοίξει
     assert.equal(await s.trexe(`return document.querySelector('${O1}').getAttribute('aria-expanded');`), 'false');
     await pliktro('ArrowRight', 'ArrowRight');
@@ -91,9 +93,9 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await pliktro('ArrowLeft', 'ArrowDown');
     assert.match(await estiasmeno(), /^2ος όροφος/, 'κλειστή ομάδα: τα παιδιά της δεν μετρούν στα βέλη');
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-dentro-lista [tabindex="0"]').length;`), 1);
+    assert.equal(await s.trexe('return scrollY;'), y, 'τα πλήκτρα δεν κυλούν τη σελίδα');   // πριν από το Tab: η εστίαση έξω από το δέντρο φέρνει ό,τι εστιάστηκε στην οθόνη (browser)
     await pliktro('Tab');
     assert.equal(await s.trexe(`return !!document.activeElement.closest('.v3-dentro-lista');`), false, 'δεύτερο Tab → έξω από το δέντρο');
-    assert.equal(await s.trexe('return scrollY;'), y, 'τα πλήκτρα δεν κυλούν τη σελίδα');
 
     // αποτελέσματα αναζήτησης: και εκεί κουτάκι
     await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.value = 'τοιχος'; i.dispatchEvent(new Event('input', {bubbles: true}));`);
