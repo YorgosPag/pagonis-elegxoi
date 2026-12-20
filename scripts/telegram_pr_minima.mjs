@@ -92,7 +92,33 @@ export function giatiOxi({ pr, sha, elegxoi }) {
   return null;
 }
 
-export function minimaEtoimo({ n, kod = '', pr, sha, elegxoi, giati }) {
+const SIMANSI_ELEGXOU = /^\s*<!--\s*elegxos-claude\s+apofasi=(dekto|allages)\s+sha=([0-9a-f]{40})\s*-->/;
+const MELI = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+
+/** Η απόφαση του ανεξάρτητου ελέγχου Claude (ΠΥΛΗ-01) από τα σχόλια του PR: το νεότερο σχόλιο μέλους με σήμανση
+ *  `<!-- elegxos-claude apofasi=… sha=… -->`. Για άλλο sha ⇒ eidos 'palio'· χωρίς σχόλιο ⇒ 'kanena'. Μόνο ανάγνωση. */
+export function apofasiElegxouClaude(sxolia = [], sha) {
+  let teleutaio = null;
+  for (const c of sxolia) {
+    if (!MELI.has(c.author_association)) continue;
+    const m = SIMANSI_ELEGXOU.exec(String(c.body ?? ''));
+    if (m && (!teleutaio || String(c.created_at) >= String(teleutaio.c.created_at))) teleutaio = { c, m };
+  }
+  if (!teleutaio) return { eidos: 'kanena' };
+  const { c, m } = teleutaio;
+  const grammes = String(c.body).split('\n').slice(1).map(g => g.trim()).filter(Boolean);
+  const synopsi = (grammes[0] || '').replace(/[*_`#>]/g, '').slice(0, 200);
+  return { eidos: m[2] === sha ? m[1] : 'palio', url: c.html_url, synopsi };
+}
+
+export function grammesElegxouClaude(a) {
+  if (!a || a.eidos === 'kanena') return ['Έλεγχος Claude: δεν βρέθηκε σχόλιο ελέγχου'];
+  const sindesmos = a.url ? ` · <a href="${html(a.url)}">σχόλιο ελέγχου</a>` : '';
+  if (a.eidos === 'palio') return [`⚠️ Έλεγχος Claude: ο έλεγχος αφορά παλιό commit${sindesmos}`];
+  return [`${a.eidos === 'dekto' ? '✅ Έλεγχος Claude: ΔΕΚΤΟ' : '✏️ Έλεγχος Claude: ΑΛΛΑΓΕΣ'}${sindesmos}`, ...(a.synopsi ? [html(a.synopsi)] : [])];
+}
+
+export function minimaEtoimo({ n, kod = '', pr, sha, elegxoi, giati, claude = null }) {
   const onoma = html(onomaPR({ n, kod }));
   return [
     giati ? `⚠️ <b>PR ${onoma}: ελέγχθηκε, αλλά δεν είναι έτοιμο για έγκριση</b>` : `✅ <b>Ελέγχθηκε — έτοιμο για έγκριση: PR ${onoma}</b>`,
@@ -101,6 +127,7 @@ export function minimaEtoimo({ n, kod = '', pr, sha, elegxoi, giati }) {
     '',
     `Έκδοση που ελέγχθηκε: <code>${sha.slice(0, 7)}</code>`,
     `Έλεγχοι: ${html(keimenoElegxon(elegxoi))}`,
+    ...(claude ? grammesElegxouClaude(claude) : []),
     `<a href="${html(pr.html_url)}">Άνοιγμα στο GitHub</a>`,
   ].join('\n');
 }
@@ -129,6 +156,15 @@ function github({ api, repo, token, bimaS }) {
   };
 }
 
+async function sxoliaPR(gh, n) {
+  const ola = [];
+  for (let selida = 1; ; selida++) {
+    const s = await gh(`issues/${n}/comments?per_page=100&page=${selida}`);
+    ola.push(...s);
+    if (s.length < 100) return ola;
+  }
+}
+
 async function exeiIxnos(gh, n, sim) {
   for (let selida = 1; ; selida++) {
     const s = await gh(`issues/${n}/comments?per_page=100&page=${selida}`);
@@ -151,8 +187,9 @@ async function etoimo({ tg, chat, n, sha, kod, api, repo, token, anamoniS, bimaS
     console.log(`Το μήνυμα για την έκδοση ${sha.slice(0, 7)} έχει ήδη σταλεί: κανένα δεύτερο`);
     return 'idi';
   }
+  const claude = apofasiElegxouClaude(await sxoliaPR(gh, n).catch(e => { proeidopoiisi(e); return []; }), sha);
   await tg('sendMessage', {
-    chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, text: minimaEtoimo({ n, kod, pr, sha, elegxoi, giati }),
+    chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, text: minimaEtoimo({ n, kod, pr, sha, elegxoi, giati, claude }),
     ...(giati ? {} : { reply_markup: pliktrologio(n, sha, kod) }),
   });
   const ti = giati ? `«⚠️ δεν είναι έτοιμο για έγκριση» (${giati})` : '«✅ Ελέγχθηκε — έτοιμο για έγκριση»';
