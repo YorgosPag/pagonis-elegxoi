@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
-import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata } from './logiki.js';
+import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
@@ -184,9 +184,13 @@ export function dimiourgia(canvas, r = {}) {
         rec.meshes.push(o);
       }
       // 3D-ΦΙΝ-01 (#123): σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
-      const ana = new Map();
+      const ana = new Map(), opseis = new Map();
+      for (const o of rec.meshes) {
+        const fa = o.geometry.getAttribute('fid'); if (!fa) continue;
+        if (!o.userData.tzami) emvadaOpseon(o.geometry.getAttribute('position'), fa, o.geometry.index, o.matrixWorld.elements, opseis);   // #123
+      }
       for (const o of rec.meshes) for (const i of o.userData.ids) {
-        const x = ana.get(i) || { id: i, bb: rec.feats[i]?.bb, vasi: false, finirisma: false };
+        const x = ana.get(i) || { id: i, bb: rec.feats[i]?.bb, ep: opseis.get(i), vasi: false, finirisma: false };
         if (o.userData.finirisma) x.finirisma = true; else if (!o.userData.tzami) x.vasi = true;
         ana.set(i, x);
       }
@@ -348,6 +352,8 @@ export function dimiourgia(canvas, r = {}) {
     opsi: ctx.opseis.api,
     kyvos: ctx.kyvos.api,
     apodosi: ctx.apodosi.api,
+    /** ΘΕΜ-01: στιγμιότυπο (data URL) με ό,τι δείχνει ο viewer· σχεδιάζει και διαβάζει στο ίδιο βήμα (χωρίς preserveDrawingBuffer). */
+    stigmiotypo(typos = 'image/png') { kare(performance.now()); return canvas.toDataURL(typos); },
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
     get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL }; },
     /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */

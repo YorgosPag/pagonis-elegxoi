@@ -83,7 +83,17 @@ const OK = new Set(['success', 'skipped', 'neutral']);
  *  (CheckRun {name,status,conclusion} / StatusContext {context,state}).
  *  katastasi: prasino | kokkino | trexei | kanenas */
 export function synopsiElegxon(elegxoi, exaireseis = [ERGASIA_TELEGRAM]) {
-  const xs = (elegxoi || [])
+  // ΥΠΟΔ-02: ίδιο όνομα πολλές φορές στο ίδιο SHA (π.χ. ακυρωμένο παλιό τρέξιμο + νέο) ⇒ μετρά μόνο το νεότερο,
+  // όπως το branch protection του GitHub. Νεότερο = μεγαλύτερη ώρα έναρξης, μετά μεγαλύτερο id.
+  const neotero = new Map();
+  for (const c of elegxoi || []) {
+    // κλειδί: είδος + workflow + όνομα, ώστε ίδιο όνομα από ΑΛΛΟ workflow να μη σβήνει πραγματικό κόκκινο
+    const k = `${c.state != null && c.status == null ? 'ctx' : (c.app?.slug || 'run')}|${c.workflowName || ''}|${c.name || c.context || '?'}`, p = neotero.get(k);
+    // χωρίς ώρα (null / 0001-…) ⇒ μετρά ως νεότερο (ασφαλής πλευρά: δεν κρύβει έλεγχο που μόλις μπήκε)
+    const ora = x => { const t = String(x.started_at || x.startedAt || x.created_at || x.createdAt || ''); return !t || t.startsWith('0001-') ? '9999' : t; };
+    if (!p || ora(c) > ora(p) || (ora(c) === ora(p) && Number(c.id || 0) > Number(p.id || 0))) neotero.set(k, c);
+  }
+  const xs = [...neotero.values()]
     .map(c => {
       const onoma = c.name || c.context || '?';
       if (c.state != null && c.status == null) {        // StatusContext
