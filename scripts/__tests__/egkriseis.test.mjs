@@ -754,7 +754,7 @@ describe('ΥΠΟΔ-02: μοναδικά ονόματα jobs σε όλα τα wor
       if (arxi < 0) continue;
       let job = null;
       for (const g of grammes.slice(arxi + 1)) {
-        if (/^\S/.test(g)) break;
+        if (/^[^\s#]/.test(g)) break;
         const m = /^ {2}([A-Za-z0-9_-]+):\s*(#.*)?$/.exec(g);
         if (m) { job = m[1]; onomata.set(`${f}#${job}`, job); continue; }
         const n = /^ {4}name:\s*['"]?([^'"#]+?)['"]?\s*(#.*)?$/.exec(g);
