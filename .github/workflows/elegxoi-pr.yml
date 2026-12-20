@@ -12,7 +12,7 @@ permissions:
 jobs:
   gitleaks:
     name: gitleaks
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
@@ -21,23 +21,26 @@ jobs:
         with:
           fetch-depth: 0
       - name: Εγκατάσταση gitleaks (με έλεγχο checksum)
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
-          tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          if [ "$RUNNER_OS" = "Windows" ]; then tgz="gitleaks_${GITLEAKS_VERSION}_windows_x64.zip"; else tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"; fi
           curl -fsSLO "$base/$tgz"
           curl -fsSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           grep " $tgz\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
-          tar -xzf "$tgz" gitleaks
+          if [ "$RUNNER_OS" = "Windows" ]; then unzip -o -q "$tgz" gitleaks.exe; else tar -xzf "$tgz" gitleaks; fi
           rm -f "$tgz" "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
       - name: Μυστικά στα commits του PR
         if: github.event_name == 'pull_request'
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: ./gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
       - name: Μυστικά στα αρχεία του κλάδου
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: ./gitleaks dir --redact --no-banner .
 
   montela-public:
     name: montela-public
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -45,11 +48,12 @@ jobs:
         with:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       - name: Κανένα αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*)
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: node scripts/elegxos_public.mjs
 
   syntaxi:
     name: syntaxi
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -57,6 +61,7 @@ jobs:
         with:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       - name: node --check σε κάθε .js / .mjs
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         run: |
           git ls-files -z '*.js' '*.mjs' | while IFS= read -r -d '' f; do
             node --check "$f" || { echo "::error file=$f::συντακτικό σφάλμα"; exit 1; }
@@ -65,12 +70,13 @@ jobs:
 
   dokimes:
     name: dokimes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
+    timeout-minutes: 30   # ΥΠΟΔ-01: στο γραφείο τα τεστ με browser μοιράζονται τον υπολογιστή με τις λωρίδες
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       - name: Τεστ (node --test)
-        run: node --test "scripts/__tests__/*.test.mjs"
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
+        run: node --test --test-concurrency=2 "scripts/__tests__/*.test.mjs"   # ΥΠΟΔ-01: λίγα Chromium μαζί στον κοινό υπολογιστή του γραφείου
