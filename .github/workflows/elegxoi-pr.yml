@@ -14,9 +14,56 @@ concurrency:   # ΥΠΟΔ-02: νέο commit ακυρώνει το τρέξιμο
   cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
+  # ΥΠΟΔ-03: υπερχείλιση στους runners του GitHub όταν η ουρά του γραφείου γεμίζει (docs/yperxeilisi.md).
+  # Ανενεργό αν vars.YPERXEILISI != '1' ⇒ «skipped» χωρίς runner, και οι δουλειές πάνε στο vars.RUNS_ON όπως πάντα.
+  # ΑΣΦΑΛΕΙΑ: κανένα checkout, κανένας κώδικας του PR, κανένα secret· μόνο ανάγνωση της ουράς (actions: read).
+  # Η λογική της απόφασης = scripts/dromologisi.mjs → apofasi() (το ελέγχει τεστ). Δεν αποτυγχάνει ποτέ: σε σφάλμα → RUNS_ON.
+  dromologisi:
+    name: dromologisi
+    if: vars.YPERXEILISI == '1'
+    runs-on: ${{ fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-02: ελαφρύς runner, δεν περιμένει πίσω από τα τεστ
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      runs_on: ${{ steps.apofasi.outputs.runs_on }}
+    steps:
+      - name: Πόσα τρεξίματα περιμένουν στην ουρά
+        id: oura
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
+        run: |
+          # curl (όχι gh/jq): υπάρχει και στο Git Bash του γραφείου και στο ubuntu· --max-time ώστε να μη λήξει ποτέ το job
+          n=$(curl -fsS --max-time 20 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs?status=queued&per_page=1" \
+            | grep -o "\"total_count\":[[:space:]]*[0-9]*" | head -n 1 | grep -o "[0-9]*\$") || n=""
+          echo "Στην ουρά: ${n:-άγνωστο}"
+          echo "oura=$n" >> "$GITHUB_OUTPUT"
+      - name: Απόφαση runner
+        id: apofasi
+        env:
+          ENERGO: ${{ vars.YPERXEILISI }}
+          OURA: ${{ steps.oura.outputs.oura }}
+          ORIO: ${{ vars.YPERXEILISI_ORIO }}
+          RUNS_ON: ${{ vars.RUNS_ON }}
+        shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
+        run: |
+          kopse() { K="$1"; K="${K#"${K%%[![:space:]]*}"}"; K="${K%"${K##*[![:space:]]}"}"; }   # κενά στις άκρες έξω, χωρίς subshell
+          kopse "$RUNS_ON"; if [ -n "$K" ]; then grafeio="$RUNS_ON"; else grafeio='"ubuntu-latest"'; fi
+          kopse "$OURA"; n="$K"; case "$n" in ''|*[!0-9]*) n="" ;; esac
+          kopse "$ORIO"; o="$K"; case "$o" in ''|*[!0-9]*) o=3 ;; esac
+          runs_on="$grafeio"
+          if [ "$ENERGO" = "1" ] && [ -n "$n" ] && [ "$((10#$n))" -gt "$((10#$o))" ]; then runs_on='"ubuntu-latest"'; fi
+          echo "Ουρά ${n:-άγνωστη}, όριο $o ⇒ runs-on $runs_on"
+          echo "runs_on=$runs_on" >> "$GITHUB_OUTPUT"
+
   gitleaks:
     name: gitleaks
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
+    needs: dromologisi
+    if: ${{ !cancelled() }}   # ΥΠΟΔ-03: τρέχει και όταν το dromologisi είναι skipped (ανενεργό) ή απέτυχε
+    runs-on: ${{ fromJSON(needs.dromologisi.outputs.runs_on || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-03: γραφείο (vars.RUNS_ON) ή υπερχείλιση στο GitHub
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
@@ -44,7 +91,9 @@ jobs:
 
   montela-public:
     name: montela-public
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
+    needs: dromologisi
+    if: ${{ !cancelled() }}   # ΥΠΟΔ-03: τρέχει και όταν το dromologisi είναι skipped (ανενεργό) ή απέτυχε
+    runs-on: ${{ fromJSON(needs.dromologisi.outputs.runs_on || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-03: γραφείο (vars.RUNS_ON) ή υπερχείλιση στο GitHub
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -57,7 +106,9 @@ jobs:
 
   syntaxi:
     name: syntaxi
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
+    needs: dromologisi
+    if: ${{ !cancelled() }}   # ΥΠΟΔ-03: τρέχει και όταν το dromologisi είναι skipped (ανενεργό) ή απέτυχε
+    runs-on: ${{ fromJSON(needs.dromologisi.outputs.runs_on || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-03: γραφείο (vars.RUNS_ON) ή υπερχείλιση στο GitHub
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -74,7 +125,9 @@ jobs:
 
   dokimes:
     name: dokimes
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: self-hosted στο γραφείο με vars.RUNS_ON
+    needs: dromologisi
+    if: ${{ !cancelled() }}   # ΥΠΟΔ-03: τρέχει και όταν το dromologisi είναι skipped (ανενεργό) ή απέτυχε
+    runs-on: ${{ fromJSON(needs.dromologisi.outputs.runs_on || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-03: γραφείο (vars.RUNS_ON) ή υπερχείλιση στο GitHub
     timeout-minutes: 30   # ΥΠΟΔ-01: στο γραφείο τα τεστ με browser μοιράζονται τον υπολογιστή με τις λωρίδες
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
