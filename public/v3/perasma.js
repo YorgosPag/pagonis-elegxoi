@@ -168,6 +168,19 @@ export function perasma(ctx) {
       return { ...h, i, n: lista.length, kleidia: lista.map(a => a.k) };
     },
     svise,
+    /**
+     * 3D-ΔΕΝΤΡΟ-02 (#80): φωτισμός από έξω, π.χ. ποντίκι πάνω σε γραμμή του δέντρου ({orofos, id}· null σβήνει).
+     * Ίδιο κανάλι και χρώμα με το πέρασμα στο 3D. Αν ο δείκτης είναι πάνω στο 3D, κερδίζει εκείνο. Δεν στέλνει γεγονός
+     * `perasma` (αλλιώς το δέντρο θα τονιζόταν από τον εαυτό του).
+     */
+    fotise(k) {
+      if (thesi) return false;
+      const nea = k && rec(k.orofos)?.feats[k.id] ? { orofos: String(k.orofos), id: Number(k.id), k: `${k.orofos}#${k.id}` } : null;
+      if (nea?.k === fotismeno?.k) return !!nea;
+      anapse(fotismeno, false); fotismeno = nea; anapse(fotismeno, true);
+      ctx.zitaSxediasi();
+      return !!nea;
+    },
     katastrofi() { off.forEach(f => f()); clearTimeout(xronos); clearTimeout(piesi?.t); krypseInfo(); anapse(fotismeno, false); etiketa?.remove(); info?.remove(); },
   };
 }

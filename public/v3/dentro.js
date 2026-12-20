@@ -62,6 +62,9 @@ export function syndeseAnoigma(details, v3, ftiaxe) {
  * Εμφάνιση του δέντρου μέσα στο `doxeio`, κατά το πρότυπο «Tree View» του WAI-ARIA. Κάθε κόμβος έχει κουτάκι ορατότητας
  * (aria-checked true / false / mixed), που διαβάζει και γράφει ΜΟΝΟ το v3.oratotita: εδώ δεν κρατιέται δεύτερη κατάσταση.
  * Πλήκτρα: ↑ ↓ Home End = μετακίνηση · → ← = άνοιγμα / κλείσιμο ή παιδί / γονέας · Space = δείξε / κρύψε · Enter = επιλογή ·
+ * Esc = καθαρίζει την επιλογή (3D-ΔΕΝΤΡΟ-02, όπως Navisworks / Revit).
+ * Πέρασμα του ποντικιού (3D-ΔΕΝΤΡΟ-02): πάνω σε γραμμή → απαλός φωτισμός στο 3D (v3.perasma.fotise)· πάνω σε στοιχείο του 3D
+ * (γεγονός `perasma`) → απαλός τονισμός της γραμμής, αν υπάρχει, ΧΩΡΙΣ κύλιση και χωρίς άνοιγμα γονέων.
  * M = «Μόνο αυτό» (3D-ΔΕΝΤΡΟ-01, όπως το Isolate του Revit / APS): ίδιο με το κουμπί της γραμμής και το Alt + κλικ στο κουτάκι.
  * keimena: προαιρετικά ελληνικά κείμενα (αναζήτηση, κανένα αποτέλεσμα).
  * @returns {{ananeosi(): void, katastrofi(): void}}
@@ -105,6 +108,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
 
   let dedomena = [], epilegmeno = null;
   let polla = new Set();          // ΕΠΙΛ-01: όλα τα επιλεγμένα («όροφος#id»), όταν είναι πάνω από ένα
+  let perasma = null;             // 3D-ΔΕΝΤΡΟ-02: «όροφος#id» κάτω από τον δείκτη στο 3D, ή null
   const komvoi = new WeakMap();   // γραμμή → {k: κόμβος ορατότητας, omada, gemise} (omada, gemise μόνο στους γονείς)
   const grammes = () => [...lista.querySelectorAll('[role=treeitem]')];
 
@@ -149,6 +153,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     if (s.kod && s.onoma) g.title = s.onoma;
     if (epilegmeno === g.dataset.k) g.setAttribute('aria-current', 'true');
     simadiPollon(g);
+    simadiPerasmatos(g);
     return g;
   }
 
@@ -223,6 +228,22 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     for (const g of lista.querySelectorAll('[data-k]')) simadiPollon(g);
   }
 
+  /** Τονισμός στο πέρασμα: διάφανο στρώμα πάνω από το φόντο (δεν σβήνει το φόντο του aria-current), μπλε, όχι το ροζ της επιλογής. */
+  function simadiPerasmatos(g) {
+    const nai = perasma != null && g.dataset.k === perasma;
+    g.classList.toggle('v3-dentro-perasma', nai);
+    g.style.backgroundImage = nai ? 'linear-gradient(rgba(64,150,255,.18), rgba(64,150,255,.18))' : '';
+  }
+  function simadepsePerasma(p) {
+    const k = p ? `${p.orofos}#${p.id}` : null;
+    if (k === perasma) return;
+    const palia = perasma && lista.querySelector(`[data-k="${CSS.escape(perasma)}"]`);
+    perasma = k;
+    if (palia) simadiPerasmatos(palia);
+    const nea = k && lista.querySelector(`[data-k="${CSS.escape(k)}"]`);
+    if (nea) simadiPerasmatos(nea);
+  }
+
   function simadepse(k, kylisi = true) {
     for (const b of lista.querySelectorAll('[aria-current="true"]')) b.removeAttribute('aria-current');
     epilegmeno = k;
@@ -258,11 +279,26 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     else if (e.target.closest('.v3-dentro-mati')) enallagi(g);
     else energopoiisi(g, e);
   });
+  // πέρασμα πάνω στο δέντρο → φωτισμός στο 3D. Μόνο ποντίκι (στην αφή δεν υπάρχει πέρασμα)· ένα μήνυμα ανά αλλαγή γραμμής.
+  let fotismeni = null;
+  function fotise(k) {
+    if (k === fotismeni) return;
+    fotismeni = k;
+    v3.perasma?.fotise?.(k ? apoKleidi(k) : null);
+  }
+  lista.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') fotise(e.target.closest?.('[data-k]')?.dataset.k ?? null); });
+  lista.addEventListener('pointerleave', () => fotise(null));
   lista.addEventListener('dblclick', e => { if (e.target.closest('[data-k]') && !e.target.closest('.v3-dentro-mati, .v3-dentro-mono')) v3.epilogi.estiasi(); });
 
   lista.addEventListener('keydown', e => {
     const g = e.target.closest('[role=treeitem]');
     if (!g || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') {   // μόνο όταν υπάρχει επιλογή· αλλιώς το Esc μένει της σελίδας (π.χ. κλείσιμο παραθύρου)
+      if (!epilegmeno && !polla.size) return;
+      e.preventDefault(); e.stopPropagation();
+      v3.epilogi.katharise();
+      return;
+    }
     if (!e.shiftKey && (e.code === 'KeyM' || /^[mμ]$/i.test(e.key))) { e.preventDefault(); e.stopPropagation(); mono(g); return; }
     const { omada } = komvoi.get(g);
     const orates = () => grammes().filter(x => !x.closest('[role=group][hidden]'));
@@ -286,10 +322,11 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   const xoris = [
     v3.on('orofoi', ananeosi),
     v3.on('oratotita', () => grammes().forEach(simadiaGrammis)),
+    v3.on('perasma', simadepsePerasma),
     v3.on('epilogi', p => { simadepsePolla(p?.ola); simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro'); }),
   ];
   ananeosi();
   const t0 = v3.epilogi?.trexousa?.();   // δέντρο που ανοίγει όταν υπάρχει ήδη επιλογή στο 3D
   if (t0) simadepse(`${t0.orofos}#${t0.id}`);
-  return { ananeosi, katastrofi() { clearTimeout(anamoni); xoris.forEach(f => f()); riza.remove(); } };
+  return { ananeosi, katastrofi() { clearTimeout(anamoni); fotise(null); xoris.forEach(f => f()); riza.remove(); } };
 }
