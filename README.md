@@ -75,7 +75,7 @@ firebase deploy --only hosting --project pagonis-elegxoi
 
 ## Εγκατάσταση σε νέο υπολογιστή
 
-1. Node 22 ή νεότερο, Firebase CLI (`firebase login`) και [gitleaks](https://github.com/gitleaks/gitleaks/releases).
+1. Node 24 (ίδια έκδοση με τα workflows· η 22 δεν συνιστάται για τα τεστ), Firebase CLI (`firebase login`) και [gitleaks](https://github.com/gitleaks/gitleaks/releases).
 2. `git config core.hooksPath .githooks` για τον έλεγχο μυστικών πριν από κάθε commit.
 
 ## Ασφάλεια
