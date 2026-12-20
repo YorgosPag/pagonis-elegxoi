@@ -44,8 +44,9 @@ export function oratotita(ctx) {
 
   const grapse = (k, orato) => kathe(k, (r, i) => r.kat.set(i, KANALI.kryfo, !orato));
 
-  /** Δείχνει ή κρύβει έναν κόμβο με όλα τα παιδιά του. */
+  /** Δείχνει ή κρύβει έναν κόμβο με όλα τα παιδιά του (ή πολλά στοιχεία μαζί: [{orofos, id}], ΕΠΙΛ-01). */
   function vale(k, orato) {
+    if (Array.isArray(k)) { mono = null; k.forEach(x => grapse(x, orato)); allaxe(); return; }
     if (k.orofos == null && k.id == null) {   // ισχύει και για όσους ορόφους δεν έχουν φορτωθεί ακόμη
       if (k.ly == null) { neoiKryfoi = !orato; apomonosi = false; kleista.clear(); }
       else if (orato) kleista.delete(k.ly);
@@ -56,10 +57,12 @@ export function oratotita(ctx) {
     allaxe();
   }
 
+  /** «Μόνο αυτό»: ένα στοιχείο ή πολλά ([{orofos, id}], ΕΠΙΛ-01· στην όψη BCF μετρά το πρώτο). */
   function monoAuto(k) {
+    const lista = Array.isArray(k) ? k : [k];
     neoiKryfoi = apomonosi = true; kleista.clear();
-    grapse({}, false); grapse(k, true);
-    mono = { ...k };
+    grapse({}, false); lista.forEach(x => grapse(x, true));
+    mono = { ...lista[0] };
     allaxe();
   }
 
