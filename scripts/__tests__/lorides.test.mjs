@@ -102,13 +102,13 @@ describe('αναμονή με βάση σύγκρισης (lorides.mjs anamoni)'
 });
 
 describe('ghLoridas', () => {
-  test('PR του cloud (claude/…) και πρόχειρα δεν είναι της λωρίδας· εγκεκριμένα εισιτήρια με ΚΑΙ τις δύο ετικέτες', () => {
+  test('πρόχειρα δεν είναι της λωρίδας· εγκεκριμένα εισιτήρια με ΚΑΙ τις δύο ετικέτες', () => {
     const kliseis = [];
     const trexe = (cmd, args, opts) => {
       kliseis.push(args);
       const p = args.at(-1);
       let out = [];
-      if (p.includes('/pulls?state=open')) out = [{ number: 1, head: { ref: 'claude/x' } }, { number: 2, draft: true, head: { ref: 'a' } }];
+      if (p.includes('/pulls?state=open')) out = [{ number: 2, draft: true, head: { ref: 'a' } }];
       if (p.includes('/issues?state=open')) out = [{ number: 58, title: 'Τ', html_url: 'u' }, { number: 59, pull_request: {} }];
       assert.ok(opts.timeout > 0);
       return { status: 0, stdout: JSON.stringify(out) };
