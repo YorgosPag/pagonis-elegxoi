@@ -6,7 +6,7 @@
 //   const v3 = dimiourgia(canvas, { euretirio, fortosi: async id => …, xromata: () => ({…}) });
 //   v3.on('epilogi', e => …);  await v3.orofos('5', 'upto');
 export { dimiourgia } from './pyrinas.js';
-export { dentroDedomena, dentroUI } from './dentro.js';
+export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
 

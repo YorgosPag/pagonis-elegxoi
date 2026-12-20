@@ -25,6 +25,40 @@ export function dentroDedomena(v3) {
 const MAX_APOTELESMATA = 300;
 
 /**
+ * Κύλιση του κοντινότερου πλαισίου με κύλιση (έως το `orio`), ώστε το στοιχείο να φανεί. ΟΧΙ scrollIntoView: θα κυλούσε και
+ * τη σελίδα, μακριά από το 3D. psila = η γραμμή έρχεται στο πάνω τέταρτο του πλαισίου (επιλογή από το 3D).
+ */
+function kyliseSe(b, orio = null, psila = false) {
+  const dv = b.ownerDocument.defaultView;
+  let p = b.parentElement;
+  while (p && !/auto|scroll/.test(dv.getComputedStyle(p).overflowY)) p = p === orio ? null : p.parentElement;
+  if (!p) return;
+  const rb = b.getBoundingClientRect(), rp = p.getBoundingClientRect();
+  if (psila) p.scrollTop += rb.top - rp.top - rp.height / 4;
+  else if (rb.top < rp.top) p.scrollTop -= rp.top - rb.top;
+  else if (rb.bottom > rp.bottom) p.scrollTop += rb.bottom - rp.bottom;
+}
+
+/**
+ * Το δέντρο (ένα `<details>`) ανοίγει μόνο του όταν γίνεται ΝΕΑ επιλογή εκτός δέντρου (3D, κάτοψη): ftiaxe() το φτιάχνει
+ * (αν δεν υπάρχει ήδη) και δείχνει το στοιχείο. Ίδια επιλογή ή επιλογή από το δέντρο = τίποτα· ό,τι έκλεισε ο χρήστης μένει κλειστό.
+ * Η σελίδα δεν κυλά (μόνο πλαίσια με overflow).
+ * @param {HTMLDetailsElement} details
+ * @param {object} v3  το αντικείμενο του viewer (v3.on)
+ * @param {() => void} ftiaxe  δημιουργεί το dentroUI αν ανοιχτό και δεν υπάρχει
+ * @returns {() => void} αποσύνδεση
+ */
+export function syndeseAnoigma(details, v3, ftiaxe) {
+  let teleftaia = null;
+  return v3.on('epilogi', p => {
+    const k = p ? `${p.orofos}#${p.id}` : null, nea = k !== teleftaia;
+    teleftaia = k;
+    if (!p || p.apo === 'dentro' || !nea || details.open) return;
+    details.open = true; ftiaxe();
+    kyliseSe(details);
+  });
+}
+/**
  * Εμφάνιση του δέντρου μέσα στο `doxeio`, κατά το πρότυπο «Tree View» του WAI-ARIA. Κάθε κόμβος έχει κουτάκι ορατότητας
  * (aria-checked true / false / mixed), που διαβάζει και γράφει ΜΟΝΟ το v3.oratotita: εδώ δεν κρατιέται δεύτερη κατάσταση.
  * Πλήκτρα: ↑ ↓ Home End = μετακίνηση · → ← = άνοιγμα / κλείσιμο ή παιδί / γονέας · Space = δείξε / κρύψε · Enter = επιλογή.
@@ -115,6 +149,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     minima.textContent = !ap.length ? K.kanena : ap.length > MAX_APOTELESMATA ? K.perissotera(ap.length - MAX_APOTELESMATA) : '';
   }
 
+  let anamoni = null;
   function ananeosi() {
     dedomena = dentroDedomena(v3);
     lista.replaceChildren(); minima.textContent = '';
@@ -142,14 +177,8 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   lista.addEventListener('focusin', e => stasi(e.target.closest('[role=treeitem]')));
 
   /** Φέρνει το στοιχείο μέσα στο πλαίσιο του δέντρου. ΟΧΙ scrollIntoView: θα κυλούσε και τη σελίδα, μακριά από το 3D. */
-  function kylise(b) {
-    let p = b.parentElement;
-    while (p && !/auto|scroll/.test(egg.defaultView.getComputedStyle(p).overflowY)) p = p === doxeio ? null : p.parentElement;
-    if (!p) return;
-    const rb = b.getBoundingClientRect(), rp = p.getBoundingClientRect();
-    if (rb.top < rp.top) p.scrollTop -= rp.top - rb.top;
-    else if (rb.bottom > rp.bottom) p.scrollTop += rb.bottom - rp.bottom;
-  }
+  const kylise = (b, psila = false) => kyliseSe(b, doxeio, psila);
+
 
   /** Από το 3D προς το δέντρο: άνοιγμα γονέων, σήμανση, κύλιση. */
   /** ΕΠΙΛ-01: πολλαπλή επιλογή = aria-selected στις γραμμές των στοιχείων (WAI-ARIA multi-select tree) + λωρίδα αριστερά. */
@@ -169,6 +198,10 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     epilegmeno = k;
     if (!k) return;
     const vres = () => lista.querySelector(`[data-k="${CSS.escape(k)}"]`);
+    if (kylisi && pedio.value.trim()) {   // η αναζήτηση δεν ταιριάζει με το στοιχείο → καθαρίζει, ώστε να φανεί η γραμμή
+      const ap = lista.querySelector(`[data-k="${CSS.escape(k)}"]`);
+      if (!ap) { clearTimeout(anamoni); pedio.value = ''; ananeosi(); }
+    }
     if (!pedio.value.trim()) {
       const { orofos, id } = apoKleidi(k), f = v3.stoixeia(orofos)[id], go = lista.querySelector(`[data-orofos="${CSS.escape(orofos)}"]`);
       if (go && f) {
@@ -178,7 +211,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
       }
     }
     const b = vres();
-    if (b) { b.setAttribute('aria-current', 'true'); stasi(b); if (kylisi) kylise(b); }
+    if (b) { b.setAttribute('aria-current', 'true'); stasi(b); if (kylisi) kylise(b, true); }
   }
 
   /** Κλικ ή Enter στη γραμμή: ο γονέας ανοιγοκλείνει, το στοιχείο επιλέγεται (Ctrl / ⌘ / Shift: προστίθεται ή βγαίνει, ΕΠΙΛ-01). */
@@ -213,7 +246,6 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     e.preventDefault(); e.stopPropagation();   // ούτε κύλιση ούτε τα πλήκτρα της σελίδας
     pliktra[e.key]();
   });
-  let anamoni = null;
   pedio.addEventListener('input', () => { clearTimeout(anamoni); anamoni = setTimeout(ananeosi, 150); });
 
   const xoris = [
@@ -222,5 +254,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     v3.on('epilogi', p => { simadepsePolla(p?.ola); simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro'); }),
   ];
   ananeosi();
+  const t0 = v3.epilogi?.trexousa?.();   // δέντρο που ανοίγει όταν υπάρχει ήδη επιλογή στο 3D
+  if (t0) simadepse(`${t0.orofos}#${t0.id}`);
   return { ananeosi, katastrofi() { clearTimeout(anamoni); xoris.forEach(f => f()); riza.remove(); } };
 }
