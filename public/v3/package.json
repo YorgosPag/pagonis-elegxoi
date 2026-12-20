@@ -17,6 +17,7 @@
     "./oratotita": "./oratotita.js",
     "./tomes": "./tomes.js",
     "./sygkrouseis": "./sygkrouseis.js",
+    "./sygkrouseis_meletis": "./sygkrouseis_meletis.js",
     "./themata": "./themata.js",
     "./lista_thematon": "./lista_thematon.js",
     "./opseis": "./opseis.js",
@@ -24,6 +25,7 @@
     "./emfanisi": "./emfanisi.js",
     "./gemisma": "./gemisma.js",
     "./akmes": "./akmes.js",
+    "./lod_koufomaton": "./lod_koufomaton.js",
     "./kyvos": "./kyvos.js",
     "./axones": "./axones.js",
     "./gwnia": "./gwnia.js",
@@ -38,8 +40,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "index.js", "pyrinas.js", "kamera.js", "emfanisi.js", "gemisma.js", "akmes.js", "ploigisi.js", "epilogi.js", "perasma.js", "plaisio.js", "grammi_epilogis.js", "oratotita.js", "tomes.js", "opseis.js", "kyvos.js", "axones.js", "gwnia.js", "dentro.js",
-    "apodosi.js", "realistiki.js", "endeixi.js", "ylika.js", "logiki.js", "themata.js", "lista_thematon.js", "gegonota.js", "akinito.js", "package.json"
+    "index.js", "pyrinas.js", "kamera.js", "emfanisi.js", "gemisma.js", "akmes.js", "lod_koufomaton.js", "ploigisi.js", "epilogi.js", "perasma.js", "plaisio.js", "grammi_epilogis.js", "oratotita.js", "tomes.js", "sygkrouseis.js", "sygkrouseis_meletis.js", "opseis.js", "kyvos.js", "axones.js", "gwnia.js", "dentro.js", "apodosi.js", "realistiki.js", "endeixi.js", "ylika.js", "logiki.js", "themata.js", "lista_thematon.js", "gegonota.js", "akinito.js", "package.json"
   ],
   "peerDependencies": {
     "three": "0.170.0"

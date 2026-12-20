@@ -917,7 +917,7 @@ const V3 = (() => {
     const tree = $('#v3tree'); let dentro = null;
     const anoixe = () => { if (tree.open && !dentro) dentro = M.dentroUI($('#v3tbox'), v3); };
     tree.addEventListener('toggle', anoixe); anoixe();
-    M.syndeseAnoigma(tree, v3, anoixe);   // nea epilogi ektos dentrou (3D, katopsi) -> to dentro anoigei mono tou (kodikas sto v3/dentro.js)
+    M.syndeseAnoigma(tree, v3, anoixe);
     $('#v3tbox').addEventListener('keydown', e => { if (e.target.closest('input')) e.stopPropagation(); });
     const tri = IDX.orofoi.reduce((s, o) => s + (o.trigwna || 0), 0).toLocaleString('el-GR');
     $('#v3note').textContent = 'Μοντέλο 3D · πηγή ' + ((IDX.pigi || {}).eggrafo || '—') + ' · εξαγωγή ' + ((IDX.pigi || {}).xronos || '—') + ' · ' + tri
