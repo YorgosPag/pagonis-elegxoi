@@ -9,9 +9,9 @@ on:
 permissions:
   contents: read
 
-concurrency:   # ΥΠΟΔ-02: ένα τρέξιμο ανά PR· νέο commit ή ετικέτα ακυρώνει το παλιό (όχι διπλές εκτελέσεις στην ουρά του γραφείου)
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+concurrency:   # ΥΠΟΔ-02: νέο commit ακυρώνει το τρέξιμο του παλιού commit· άλλα γεγονότα του ίδιου SHA περιμένουν (όχι «cancelled» στο ίδιο SHA)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
   paragogo:

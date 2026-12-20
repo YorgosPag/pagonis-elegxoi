@@ -328,6 +328,17 @@ describe('μήνυμα έγκρισης από το GitHub Actions (telegram_pr_
 });
 
 describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs)', () => {
+  test('ΥΠΟΔ-02: ίδιο όνομα δύο φορές στο ίδιο SHA ⇒ μετρά μόνο το νεότερο (ακυρωμένο παλιό + νέο)', () => {
+    const akyro = { id: 1, name: 'paragogo', status: 'completed', conclusion: 'cancelled', started_at: '2026-12-20T18:25:00Z' };
+    const neo = { id: 2, name: 'paragogo', status: 'completed', conclusion: 'success', started_at: '2026-12-20T18:30:00Z' };
+    assert.equal(synopsiElegxon([akyro, neo]).katastasi, 'prasino');
+    assert.equal(synopsiElegxon([neo, akyro]).katastasi, 'prasino', 'η σειρά δεν μετρά');
+    assert.equal(synopsiElegxon([akyro, { ...neo, status: 'queued', conclusion: null }]).katastasi, 'trexei');
+    assert.equal(synopsiElegxon([{ ...akyro, conclusion: 'success' }, { ...neo, conclusion: 'failure' }]).katastasi, 'kokkino', 'νεότερο κόκκινο μένει κόκκινο');
+    assert.equal(synopsiElegxon([{ ...akyro, started_at: undefined, startedAt: '2026-12-20T18:25:00Z' },
+      { ...neo, started_at: undefined, startedAt: '2026-12-20T18:30:00Z' }]).katastasi, 'prasino', 'και με το statusCheckRollup του gh');
+  });
+
   test('πράσινο / κόκκινο / τρέχει / κανένας, και η εργασία του Telegram δεν μετρά', () => {
     assert.equal(synopsiElegxon(PRASINOI).katastasi, 'prasino');
     assert.equal(synopsiElegxon([{ name: 'a', status: 'completed', conclusion: 'cancelled' }]).katastasi, 'kokkino');
