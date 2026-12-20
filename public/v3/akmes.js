@@ -90,20 +90,53 @@ function plevresTrigonon(thesi, deiktes, fid, orio) {
   return [...ana.values()].filter(e => e.k.length !== 2 || dot(e.k[0], e.k[1]) < orio);
 }
 
-/** Οι πλευρές μαζεμένες ανά ευθεία: στοιχείο → διεύθυνση → ευθεία → [{t0, t1, k}], με t = θέση πάνω στην ευθεία. */
-function anaEftheia(plevres, thesi, fid) {
-  const kvanto = x => Math.floor((x + 0.000237) * 1000), ana = new Map();   // μετατόπιση: οι διαστάσεις πέφτουν σε 0,5 mm, όχι στο όριο
-  for (const { a, b, k } of plevres) {
-    const p = [thesi[a * 3], thesi[a * 3 + 1], thesi[a * 3 + 2]], d = [thesi[b * 3] - p[0], thesi[b * 3 + 1] - p[1], thesi[b * 3 + 2] - p[2]];
-    const l = Math.hypot(...d), kyrio = d.findIndex(x => Math.abs(x) > l * 1e-3), s = d[kyrio] < 0 ? -1 / l : 1 / l;
-    d[0] *= s; d[1] *= s; d[2] *= s;
-    const t = dot(p, d), o = [p[0] - t * d[0], p[1] - t * d[1], p[2] - t * d[2]], tb = t + (s < 0 ? -l : l);
-    const kd = `${fid[a]}|${kvanto(d[0])},${kvanto(d[1])},${kvanto(d[2])}`, ko = `${kvanto(o[0])},${kvanto(o[1])},${kvanto(o[2])}`;
-    let dieythynsi = ana.get(kd); if (!dieythynsi) ana.set(kd, dieythynsi = new Map());
-    let e = dieythynsi.get(ko); if (!e) dieythynsi.set(ko, e = { f: fid[a], d, o, tmimata: [], akmes: [] });
-    e.tmimata.push({ t0: Math.min(t, tb), t1: Math.max(t, tb), k });
+// Ίδια ευθεία = σχεδόν ίδια διεύθυνση και απόσταση ≤ 0,2 mm. Τα κουτιά (spatial hashing) βρίσκουν μόνο τους υποψήφιους· ελέγχονται
+// και τα γειτονικά κουτιά όταν η τιμή πέφτει κοντά στο όριο (αλλιώς δύο κομμάτια της ίδιας ραφής, με διαφορά float, χωρίζονταν σε
+// δύο ευθείες και η ραφή φαινόταν σαν ακμή: 3D-ΑΚΜΕΣ-01).
+const VIMA_D = 0.01, ANOXI_D = 0.002, GONIA_EFTHEIAS = 1e-3;   // διεύθυνση: κουτιά 0,01, ίδια όταν διαφέρει < 1 mrad
+const VIMA_O = 0.002, ANOXI_O = 0.0002;                         // θέση της ευθείας (μ.): κουτιά 2 mm, ίδια όταν απέχει ≤ 0,2 mm
+
+/**
+ * Βρίσκει στο `kouti` την πρώτη καταχώρηση που ταιριάζει με κάποιο από τα `x` (ψάχνει και τα γειτονικά κουτιά όταν η τιμή πέφτει
+ * κοντά στο όριο)· αλλιώς τη βάζει στο κουτί του πρώτου.
+ */
+function vresHVale(kouti, arxi, x, vima, anoxi, tairiazei, nea) {
+  const ep = anoxi / vima;
+  let proto = null;
+  for (const v of x) {
+    const c0 = Math.floor(v[0] / vima), c1 = Math.floor(v[1] / vima), c2 = Math.floor(v[2] / vima), kl = `${arxi}${c0},${c1},${c2}`;
+    if (proto === null) proto = kl;
+    for (const y of kouti.get(kl) || []) if (tairiazei(y)) return y;
+    const g = [c0, c1, c2].map((c, i) => { const r = v[i] / vima - c; return r < ep ? [c, c - 1] : r > 1 - ep ? [c, c + 1] : [c]; });
+    if (g[0].length + g[1].length + g[2].length === 3) continue;   // μακριά από κάθε όριο: μόνο το δικό του κουτί
+    for (const i of g[0]) for (const j of g[1]) for (const k of g[2]) {
+      if (i === c0 && j === c1 && k === c2) continue;
+      for (const y of kouti.get(`${arxi}${i},${j},${k}`) || []) if (tairiazei(y)) return y;
+    }
   }
-  return ana;
+  const y = nea(), l = kouti.get(proto); if (l) l.push(y); else kouti.set(proto, [y]);
+  return y;
+}
+
+/**
+ * Οι πλευρές μαζεμένες ανά ευθεία: στοιχείο και διεύθυνση → ευθεία → [{t0, t1, k}], με t = θέση πάνω στην ευθεία. Όλες οι ευθείες
+ * μιας διεύθυνσης έχουν το ίδιο διάνυσμα D (της πρώτης πλευράς): έτσι η θέση o και το t μετρούν το ίδιο για κάθε κομμάτι.
+ */
+function anaEftheia(plevres, thesi, fid) {
+  const dieythynseis = new Map(), syn = Math.cos(GONIA_EFTHEIAS);
+  for (const { a, b, k } of plevres) {
+    const p = [thesi[a * 3], thesi[a * 3 + 1], thesi[a * 3 + 2]], q = [thesi[b * 3], thesi[b * 3 + 1], thesi[b * 3 + 2]];
+    const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d), kyrio = d.findIndex(x => Math.abs(x) > l * 0.5);
+    const s = d[kyrio] < 0 ? -1 / l : 1 / l;   // πρόσημο: ο κύριος άξονας θετικός (μοναδιαίο ⇒ ένας άξονας ≥ 0,577)
+    d[0] *= s; d[1] *= s; d[2] *= s;           // κοντά στο 0,5 δύο άξονες διεκδικούν: γι' αυτό ψάχνεται και το −d
+    const omada = vresHVale(dieythynseis, `${fid[a]}|`, [d, d.map(x => -x)], VIMA_D, ANOXI_D, x => Math.abs(dot(x.D, d)) >= syn,
+      () => ({ D: d, eftheies: new Map(), lista: [] }));
+    const D = omada.D, tp = dot(p, D), tq = dot(q, D), o = [p[0] - tp * D[0], p[1] - tp * D[1], p[2] - tp * D[2]];
+    const e = vresHVale(omada.eftheies, '', [o], VIMA_O, ANOXI_O, x => Math.hypot(x.o[0] - o[0], x.o[1] - o[1], x.o[2] - o[2]) <= ANOXI_O,
+      () => { const n = { f: fid[a], d: D, o, tmimata: [], akmes: [] }; omada.lista.push(n); return n; });
+    e.tmimata.push({ t0: Math.min(tp, tq), t1: Math.max(tp, tq), k });
+  }
+  return [...dieythynseis.values()].flat().map(x => x.lista);
 }
 
 /** Σε κάθε διάστημα της ευθείας μαζεύονται τα τρίγωνα που το αγγίζουν· διαδοχικά διαστήματα που είναι ακμή ενώνονται. */
@@ -161,8 +194,7 @@ const ka4 = (k, p) => { for (let j = 0; j < 3; j++) p.push(Math.round(k[j] * SYM
  */
 export function akmesStoixeion(thesi, deiktes, fid, gonia = GONIA_AKMIS) {
   const orio = Math.cos(gonia * Math.PI / 180), ap = { thesi: [], fid: [], pyknotita: [], megethos: [], k1: [], k2: [] }, meg = megethosAnaStoixeio(thesi, fid);
-  for (const dieythynsi of anaEftheia(plevresTrigonon(thesi, deiktes, fid, orio), thesi, fid).values()) {
-    const eftheies = [...dieythynsi.values()];
+  for (const eftheies of anaEftheia(plevresTrigonon(thesi, deiktes, fid, orio), thesi, fid)) {
     for (const e of eftheies) e.akmes = akmesEftheias(e, orio);
     pyknotita(eftheies);
     for (const { f, d, o, akmes, pyknotita: p } of eftheies) for (const [t0, t1, n1, n2] of akmes) {
