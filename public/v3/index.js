@@ -7,6 +7,7 @@
 //   v3.on('epilogi', e => …);  await v3.orofos('5', 'upto');
 export { dimiourgia } from './pyrinas.js';
 export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
+export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
 
