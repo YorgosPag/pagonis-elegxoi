@@ -338,6 +338,8 @@ export function dimiourgia(canvas, r = {}) {
     sxediase: () => ctx.zitaSxediasi(),
     kamera: ctx.ploigisi.api,
     epilogi: ctx.epilogi.api,
+    /** 3D-ΔΕΝΤΡΟ-02: απαλός φωτισμός στοιχείου από έξω (πέρασμα πάνω στο δέντρο) · fotise({orofos, id} | null). */
+    perasma: { fotise: k => ctx.perasma.fotise(k) },
     /** Εργαλείο «Παράθυρο» (ΕΠΙΛ-01): true / false· χωρίς όρισμα η κατάσταση. */
     parathyro: nai => ctx.plaisio.ergaleio(nai),
     oratotita: ctx.oratotita.api,
