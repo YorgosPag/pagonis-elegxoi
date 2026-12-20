@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import {
   kyklosEpilogis, monadika, katopsiSe3d, tridiastatoSeKatopsi, kleidi, apoKleidi, analysiEpilogis, egkyriAnalysi,
-  syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro,
+  syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, gidLista,
 } from './logiki.js';
 import { KANALI } from './ylika.js';
 
@@ -238,7 +238,7 @@ export function epilogi(ctx) {
       vres(timi) {
         const ap = [];
         if (timi == null || timi === '') return ap;
-        for (const r of ctx.FL.values()) r.feats.forEach((f, id) => { if (f.gid === timi || f.ud?.PGH_ID === timi) ap.push({ orofos: r.id, id }); });
+        for (const r of ctx.FL.values()) r.feats.forEach((f, id) => { if (gidLista(f.gid).includes(timi) || f.ud?.PGH_ID === timi) ap.push({ orofos: r.id, id }); });
         return ap;
       },
       apoKatopsi,
