@@ -505,17 +505,16 @@ async function steileMinymata() {
   if (!MINYMATA.length) return;
   try {
     const arxeio = process.env.ANEVASMA_MINYMATA_ARXEIO;   // δοκιμές: γράφει εδώ αντί για Telegram
-    let tg;
-    if (arxeio) tg = async t => appendFileSync(arxeio, `${t}\n---\n`, 'utf8');
+    let tg, tgSyn = null;
+    const arxeioSyn = process.env.ANEVASMA_SYNERGATES_ARXEIO;   // δοκιμές: ο δεύτερος παραλήπτης (#126)
+    if (arxeio) { tg = async t => appendFileSync(arxeio, `${t}\n---\n`, 'utf8'); if (arxeioSyn) tgSyn = async t => appendFileSync(arxeioSyn, `${t}\n---\n`, 'utf8'); }
     else if (process.env.NODE_TEST_CONTEXT) return;         // μέσα σε δοκιμή ΠΟΤΕ πραγματικό Telegram
     else {
       const m = await import('./egkriseis_telegram.mjs');
       tg = m.steileStonGiorgo;
+      try { tgSyn = m.paralaptisSynergaton(); } catch (e) { log(`⚠ Telegram συνεργατών: ${e.message} (το ανέβασμα δεν επηρεάστηκε)`); }
     }
-    for (const t of MINYMATA) {
-      const r = await eidop.steileXorisKindyno(tg, t);
-      if (!r.ok) log(`⚠ Telegram: ${r.lathos} (το ανέβασμα δεν επηρεάστηκε)`);
-    }
+    for (const t of MINYMATA) await eidop.steileSeParalipton(tg, tgSyn, t, log);
   } catch (e) { log(`⚠ Telegram: ${e.message} (το ανέβασμα δεν επηρεάστηκε)`); }
   process.exit(process.exitCode ?? 0);   // ανοιχτή σύνδεση δικτύου δεν κρατά τη διεργασία
 }

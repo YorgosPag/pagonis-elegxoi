@@ -35,6 +35,9 @@ import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } f
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
+// ΜΟΝΟ για ειδοποιήσεις ανεβάσματος (#126): το παλιό bot «Έλεγχοι Παγώνης» που διαβάζουν συνεργάτες· ρύθμιση εκτός Git (DPAPI)
+const CRED_SYNERGATES = join(FAKELOS, 'synergates_telegram.xml');
+const RYTHMISEIS_SYNERGATES = join(FAKELOS, 'synergates_telegram.json');
 /** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */
 export const ANAMONES_MS = Object.freeze([2_000, 5_000, 15_000]);
 /** ΠΥΛΗ-04 (5): αναμονή πριν από κάθε επανάληψη του merge, ΜΟΝΟ για προσωρινά σφάλματα (#29: «GraphQL: Something went wrong»). */
@@ -549,11 +552,11 @@ export async function gyros(d, offset, timeoutS = 50) {
   return { offset, apotelesmata };
 }
 
-function diavaseKleidi() {
-  if (!existsSync(CRED)) throw new Error('Δεν έχει γίνει ρύθμιση: τρέξε scripts\\egkriseis_rythmisi.ps1');
+function diavaseKleidi(cred = CRED) {
+  if (!existsSync(cred)) throw new Error('Δεν έχει γίνει ρύθμιση: τρέξε scripts\\egkriseis_rythmisi.ps1');
   const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
     "$s = Import-Clixml -LiteralPath $env:EGK_CRED; [Console]::Out.Write((New-Object Net.NetworkCredential('x', $s)).Password)"],
-  { encoding: 'utf8', env: { ...process.env, EGK_CRED: CRED } });
+  { encoding: 'utf8', env: { ...process.env, EGK_CRED: cred } });
   if (r.status !== 0 || !r.stdout) throw new Error('Το κλειδί δεν διαβάστηκε (DPAPI): ξανατρέξε τη ρύθμιση');
   return r.stdout.trim();
 }
@@ -568,6 +571,18 @@ function diavaseRythmiseis() {
 export async function steileStonGiorgo(text) {
   const { chat_id } = diavaseRythmiseis();
   return telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis })('sendMessage', { chat_id: String(chat_id), text, disable_web_page_preview: true });
+}
+
+/**
+ * Ένα μήνυμα ανεβάσματος στο bot των συνεργατών (#126). Προαιρετικό: χωρίς ρύθμιση (κλειδί + chat id εκτός Git) επιστρέφει null
+ * και δεν στέλνει τίποτα. Δεν χρησιμοποιείται ποτέ για εγκρίσεις, PR, κουμπιά ή λωρίδες.
+ */
+export function paralaptisSynergaton() {
+  if (!existsSync(CRED_SYNERGATES) || !existsSync(RYTHMISEIS_SYNERGATES)) return null;
+  const { chat_id } = JSON.parse(readFileSync(RYTHMISEIS_SYNERGATES, 'utf8'));
+  if (!/^-?\d+$/.test(String(chat_id || ''))) throw new Error('Λάθος chat id στη ρύθμιση συνεργατών');
+  const tg = telegram(diavaseKleidi(CRED_SYNERGATES), undefined, { grammi: diavaseGrammiEkdosis });
+  return text => tg('sendMessage', { chat_id: String(chat_id), text, disable_web_page_preview: true });
 }
 
 /** Πόσες αναμονές υπάρχουν· αρχείο που δεν διαβάζεται μετρά ως «υπάρχουν» (γρήγοροι γύροι), ΠΟΤΕ ως σφάλμα που

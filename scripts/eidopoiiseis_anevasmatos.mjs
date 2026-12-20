@@ -131,6 +131,21 @@ export async function steileXorisKindyno(tg, text, orioMs = 20_000) {
   } catch (e) { return { ok: false, lathos: e.message }; } finally { clearTimeout(xronos); }
 }
 
+/**
+ * Στέλνει ένα μήνυμα ανεβάσματος στον Γιώργο και, αν υπάρχει, στο bot των συνεργατών (#126). Κάθε παραλήπτης ανεξάρτητα:
+ * η αποτυχία του δεύτερου δεν επηρεάζει το μήνυμα στον Γιώργο ούτε το ανέβασμα (μία γραμμή στο log).
+ */
+export async function steileSeParalipton(tgGiorgos, tgSynergates, text, log = () => {}) {
+  const r = await steileXorisKindyno(tgGiorgos, text);
+  if (!r.ok) log(`⚠ Telegram: ${r.lathos} (το ανέβασμα δεν επηρεάστηκε)`);
+  if (tgSynergates) {
+    const s = await steileXorisKindyno(tgSynergates, text);
+    if (!s.ok) log(`⚠ Telegram συνεργατών: ${s.lathos} (το ανέβασμα δεν επηρεάστηκε)`);
+    return { giorgos: r, synergates: s };
+  }
+  return { giorgos: r, synergates: null };
+}
+
 // ── Η γραμμή έκδοσης του bot: διαβάζει την κατάσταση και το ΕΚΔΟΣΕΙΣ.json, ρωτά το GitHub για ανοιχτά PR ──
 
 let cachePR = { ms: 0, lista: [] };

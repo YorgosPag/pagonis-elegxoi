@@ -331,6 +331,15 @@ describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβά
     assert.equal(minymata(t).length, 2, 'η ανάκαμψη στέλνεται μία φορά');
   });
 
+  test('#126: με αρχείο δεύτερου παραλήπτη το μήνυμα ανεβάσματος πάει και εκεί· χωρίς, μόνο στον πρώτο', () => {
+    const t = me(stisimo());
+    t.env.ANEVASMA_SYNERGATES_ARXEIO = t.p('synergates.txt');
+    t.palia();
+    assert.equal(t.gyros().kodikos, 0);
+    assert.equal(minymata(t).length, 1);
+    assert.equal(readFileSync(t.p('synergates.txt'), 'utf8'), readFileSync(t.p('minymata.txt'), 'utf8'));
+  });
+
   test('Telegram που πέφτει δεν σταματά το ανέβασμα (κωδικός 0, σημείωση στο ιστορικό)', () => {
     const t = stisimo();
     t.env.ANEVASMA_MINYMATA_ARXEIO = t.p('δεν/υπάρχει/φάκελος/minymata.txt');
