@@ -5,3 +5,7 @@
 #eisodos button,#exodos{min-height:44px;padding:8px 20px;border:1px solid var(--sky);border-radius:8px;background:none;color:#fff}
 #syndesi{background:var(--sky)!important;color:var(--sea)!important;font-weight:700}
 #exodos{min-height:32px;margin-top:10px;padding:4px 12px;font-size:13px}
+/* 3D-ΟΡΑΤ-01 (#82, σημ. 1): «Επίπεδα 3D» με μερικά στοιχεία κρυμμένα (από το δέντρο) στους ορόφους που φαίνονται· όχι μόνο
+   αχνό: μισογεμάτο κουμπί και λέξη, όπως το «μερικώς» του δέντρου. Η κατάσταση έρχεται από το v3 (oratotita.komvos). */
+.ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--sea-sel-line);color:var(--white);opacity:1;background:linear-gradient(90deg,var(--sea-sel) 50%,transparent 50%)}
+.ly button[aria-pressed=mixed]::after{content:"μερικά κρυμμένα";font-size:11px;padding:1px 6px;border-radius:8px;background:var(--sea-sel-line);color:var(--white);white-space:nowrap}
