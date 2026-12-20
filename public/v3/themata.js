@@ -106,7 +106,10 @@ export function filtroSovarotitas(themata, epiloges = null) {
 
 // ---- Εξαγωγή BCF 3.0 (XML). Η σειρά των στοιχείων είναι η xs:sequence του markup.xsd και δεν αλλάζει. ----
 
-const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+// Χαρακτήρες που απαγορεύει το XML 1.0 (π.χ. \v, \f από επικόλληση Word, μοναχικά surrogates) φεύγουν: αλλιώς Revit / Solibri /
+// BIMcollab απορρίπτουν το markup.bcf. Εξαγόμενο, για να το χρησιμοποιεί και το visinfo (themata_bcf.js).
+export const xmlKatharo = s => String(s).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '');
+const xml = s => xmlKatharo(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 const lista = (exo, mesa, times) => times.length ? [`  <${exo}>`, ...times.map(x => `   <${mesa}>${xml(x)}</${mesa}>`), `  </${exo}>`] : [];
 
 /** Labels του θέματος: ο κωδικός του ελέγχου και το άρθρο / πρότυπο (μοναδικά). */

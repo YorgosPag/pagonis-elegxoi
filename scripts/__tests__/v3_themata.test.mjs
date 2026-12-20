@@ -130,6 +130,14 @@ test('markup.xml: χωρίς συνδέσμους / περιγραφή παρα�
   assert.throws(() => markupXml({ ...t, kanonas: null }), /μη έγκυρο θέμα/);
 });
 
+test('markup.xml: χαρακτήρες που απαγορεύει το XML 1.0 (\\v, \\x01, μοναχικό surrogate) φεύγουν· τα επιτρεπτά μένουν', () => {
+  const t = themaApoEvrima({ ...vasi(), perigrafi: 'α\u000Bβ\u0001γ\uD800δ\fε\tζ\u{1F600}η' });
+  const x = markupXml(t);
+  assert.doesNotMatch(x, /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/, 'κανένας ελεγκτικός χαρακτήρας εκτός από \\t \\n \\r');
+  assert.doesNotMatch(x, /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF])/, 'κανένα μοναχικό surrogate');
+  assert.match(x, /αβγδε\tζ\u{1F600}η/u, 'τα επιτρεπτά (και emoji) μένουν');
+});
+
 test('extensions.xml: οι επιτρεπτές τιμές (Priorities, TopicStatuses, Users, TopicLabels) από την ΙΔΙΑ πηγή', () => {
   const t = themaApoEvrima(vasi());
   const x = extensionsXml([t, { ...t, kanonas: null }]);

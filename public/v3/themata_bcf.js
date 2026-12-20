@@ -3,7 +3,7 @@
 // για κάθε 3D του site (Κ-099): ο viewer δίνει μόνο έναν μικρό προσαρμογέα (prosarmogeas_v3.js για το v3).
 // Το θέμα (τίτλος, σοβαρότητα, κανόνας, υπεύθυνος, κατάσταση) είναι αυτό του themata.js (ΣΥΝ-01)· η ΟΨΗ είναι αυτή του
 // logiki.egkyriOpsi (κάμερα + τομές + ορατότητα σε άξονες IFC), την οποία χρησιμοποιούν ήδη οι αποθηκευμένες όψεις.
-import { egkyroThema, markupXml, neoGuid, einaiGuid, einaiIfcGuid, einaiImerominia, SOVAROTITES, EIDIKOTITES, EKDOSI_THEMATOS } from './themata.js';
+import { egkyroThema, markupXml, xmlKatharo, KATASTASEIS, neoGuid, einaiGuid, einaiIfcGuid, einaiImerominia, SOVAROTITES, EIDIKOTITES, EKDOSI_THEMATOS } from './themata.js';
 import { egkyriOpsi } from './logiki.js';
 
 export const EKDOSI_THEMATOS_3D = 1;
@@ -71,7 +71,10 @@ export function themaDiorthosis({
   });
 }
 
-/** Νέο σχόλιο στη συζήτηση του θέματος → νέο θέμα 3D (το παλιό μένει ίδιο) ή null. */
+/**
+ * Νέο σχόλιο στη συζήτηση του θέματος → νέο θέμα 3D (το παλιό μένει ίδιο) ή null. Ποιος έχει πρόσβαση ΔΕΝ ελέγχεται εδώ:
+ * το ελέγχουν η σελίδα (σύνδεση) και οι κανόνες της βάσης.
+ */
 export function prosthikiSxoliou(thema3d, { keimeno: k, syggrafeas, opsi = null, guid = neoGuid(), imerominia = new Date().toISOString() }) {
   const t = egkyroThema3d(thema3d);
   return t && egkyroThema3d({ ...t, sxolia: [...t.sxolia, { guid, keimeno: k, syggrafeas, opsi, imerominia }] });
@@ -79,16 +82,18 @@ export function prosthikiSxoliou(thema3d, { keimeno: k, syggrafeas, opsi = null,
 
 /**
  * Δικαίωμα αλλαγής κατάστασης (σημ. 7): γράφουν όσοι έχουν πρόσβαση στο έργο· στην κατάσταση έγκρισης βάζει ΜΟΝΟ όποιος
- * εγκρίνει. ΠΟΙΟΣ εγκρίνει το λέει η σελίδα από τη σύνδεση (και το ξαναελέγχουν οι κανόνες της βάσης), όχι αυτό το module.
+ * εγκρίνει, και ΜΟΝΟ αυτός τη βγάζει από εκεί (`apo` = η τωρινή κατάσταση: αλλιώς η έγκριση ακυρώνεται από οποιονδήποτε).
+ * Άγνωστη κατάσταση = όχι. ΠΟΙΟΣ εγκρίνει το λέει η σελίδα από τη σύνδεση (και το ξαναελέγχουν οι κανόνες της βάσης), όχι αυτό το module.
  */
-export function mporeiNaOrisei(katastasi, { prosvasi = false, egkrinei = false } = {}) {
-  if (!prosvasi) return false;
-  return katastasi === KATASTASI_EGKRISIS ? egkrinei === true : true;
+export function mporeiNaOrisei(katastasi, { prosvasi = false, egkrinei = false, apo = null } = {}) {
+  if (!prosvasi || !KATASTASEIS.includes(katastasi)) return false;
+  if (katastasi === KATASTASI_EGKRISIS || apo === KATASTASI_EGKRISIS) return egkrinei === true;
+  return true;
 }
 
 // ---- Εξαγωγή BCF 3.0: visinfo (.bcfv). Η σειρά των στοιχείων είναι η xs:sequence του visinfo.xsd και δεν αλλάζει. ----
 
-const xmlAttr = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const xmlAttr = s => xmlKatharo(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const ar = v => (Object.is(v, -0) ? '0' : String(v));
 const xyz = (onoma, p, b) => [`${b}<${onoma}>`, `${b} <X>${ar(p.x)}</X>`, `${b} <Y>${ar(p.y)}</Y>`, `${b} <Z>${ar(p.z)}</Z>`, `${b}</${onoma}>`];
 const component = (g, b) => `${b}<Component IfcGuid="${xmlAttr(g)}"/>`;
