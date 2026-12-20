@@ -337,6 +337,9 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
     assert.equal(synopsiElegxon([{ ...akyro, conclusion: 'success' }, { ...neo, conclusion: 'failure' }]).katastasi, 'kokkino', 'νεότερο κόκκινο μένει κόκκινο');
     assert.equal(synopsiElegxon([{ ...akyro, started_at: undefined, startedAt: '2026-12-20T18:25:00Z' },
       { ...neo, started_at: undefined, startedAt: '2026-12-20T18:30:00Z' }]).katastasi, 'prasino', 'και με το statusCheckRollup του gh');
+    assert.equal(synopsiElegxon([{ name: 'paragogo', status: 'COMPLETED', conclusion: 'FAILURE', startedAt: '2026-12-20T18:25:00Z', workflowName: 'A' },
+      { name: 'paragogo', status: 'COMPLETED', conclusion: 'SUCCESS', startedAt: '2026-12-20T18:30:00Z', workflowName: 'B' }]).katastasi, 'kokkino', 'άλλο workflow ⇒ δεν σβήνει το κόκκινο');
+    assert.equal(synopsiElegxon([akyro, { ...neo, status: 'queued', conclusion: null, started_at: '0001-01-01T00:00:00Z' }]).katastasi, 'trexei', 'νέο χωρίς ώρα μετρά ως νεότερο');
   });
 
   test('πράσινο / κόκκινο / τρέχει / κανένας, και η εργασία του Telegram δεν μετρά', () => {
@@ -737,5 +740,31 @@ describe('ΠΥΛΗ-03: μετά το merge κανένα βήμα δεν σταμ
     ouraUpdates.push({ update_id: 5, message: { chat: { id: Number(GIORGOS) }, text: '/start' } });
     await gyros(d, 0, 0);
     assert.match(log.at(-1), /^✗ ενημέρωση 5: Telegram sendMessage/);
+  });
+});
+
+describe('ΥΠΟΔ-02: μοναδικά ονόματα jobs σε όλα τα workflows', () => {
+  test('το REST check-runs δεν έχει workflow· διπλό όνομα job θα έκρυβε κόκκινο', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const fak = new URL('../../.github/workflows/', import.meta.url);
+    const onomata = new Map();
+    for (const f of readdirSync(fak).filter(x => /\.ya?ml$/.test(x))) {
+      const grammes = readFileSync(new URL(f, fak), 'utf8').split(/\r?\n/);
+      const arxi = grammes.findIndex(g => /^jobs:\s*$/.test(g));
+      if (arxi < 0) continue;
+      let job = null;
+      for (const g of grammes.slice(arxi + 1)) {
+        if (/^\S/.test(g)) break;
+        const m = /^ {2}([A-Za-z0-9_-]+):\s*(#.*)?$/.exec(g);
+        if (m) { job = m[1]; onomata.set(`${f}#${job}`, job); continue; }
+        const n = /^ {4}name:\s*['"]?([^'"#]+?)['"]?\s*(#.*)?$/.exec(g);
+        if (n && job) onomata.set(`${f}#${job}`, n[1]);
+      }
+    }
+    const metrisi = {};
+    for (const [pou, on] of onomata) (metrisi[on] ||= []).push(pou);
+    const diplA = Object.entries(metrisi).filter(([, p]) => p.length > 1);
+    assert.ok(onomata.size > 0, 'βρέθηκαν jobs');
+    assert.deepEqual(diplA, [], 'διπλά ονόματα jobs');
   });
 });

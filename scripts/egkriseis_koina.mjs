@@ -87,8 +87,10 @@ export function synopsiElegxon(elegxoi, exaireseis = [ERGASIA_TELEGRAM]) {
   // όπως το branch protection του GitHub. Νεότερο = μεγαλύτερη ώρα έναρξης, μετά μεγαλύτερο id.
   const neotero = new Map();
   for (const c of elegxoi || []) {
-    const k = c.name || c.context || '?', p = neotero.get(k);
-    const ora = x => String(x.started_at || x.startedAt || x.created_at || x.createdAt || '');
+    // κλειδί: είδος + workflow + όνομα, ώστε ίδιο όνομα από ΑΛΛΟ workflow να μη σβήνει πραγματικό κόκκινο
+    const k = `${c.state != null && c.status == null ? 'ctx' : (c.app?.slug || 'run')}|${c.workflowName || ''}|${c.name || c.context || '?'}`, p = neotero.get(k);
+    // χωρίς ώρα (null / 0001-…) ⇒ μετρά ως νεότερο (ασφαλής πλευρά: δεν κρύβει έλεγχο που μόλις μπήκε)
+    const ora = x => { const t = String(x.started_at || x.startedAt || x.created_at || x.createdAt || ''); return !t || t.startsWith('0001-') ? '9999' : t; };
     if (!p || ora(c) > ora(p) || (ora(c) === ora(p) && Number(c.id || 0) > Number(p.id || 0))) neotero.set(k, c);
   }
   const xs = [...neotero.values()]
