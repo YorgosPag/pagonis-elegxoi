@@ -63,10 +63,15 @@ export function oratotita(ctx) {
     allaxe();
   }
 
-  /** 'true' | 'false' | 'mixed' (τιμές του aria-checked)· null αν ο κόμβος δεν υπάρχει. */
+  /**
+   * 'true' | 'false' | 'mixed' (τιμές του aria-checked)· null αν ο κόμβος δεν υπάρχει.
+   * Επίπεδο σε όλους ({ly}, το κουμπί «Επίπεδα 3D»): μετρούν οι όροφοι που φαίνονται τώρα (3D-ΟΡΑΤ-01, σημ. 1), ώστε το
+   * κουμπί να λέει ό,τι βλέπει ο θεατής· ένα επίπεδο κρυμμένο από το δέντρο σε όροφο που δεν φαίνεται δεν το κάνει «μερικώς».
+   */
   function komvos(k) {
     let n = 0, kr = 0;
-    kathe(k, (r, i) => { n++; if (r.kat.get(i, KANALI.kryfo)) kr++; });
+    const oloEpipedo = k.ly != null && k.orofos == null && k.id == null, oratoi = oloEpipedo ? new Set(ctx.oratoi()) : null;
+    kathe(k, (r, i) => { if (oratoi && !oratoi.has(r.id)) return; n++; if (r.kat.get(i, KANALI.kryfo)) kr++; });
     if (!n && k.ly != null && k.orofos == null) return String(!neoiKryfoi && !kleista.has(k.ly));   // επίπεδο που δεν φορτώθηκε ακόμη
     return tritiKatastasi(kr, n);
   }

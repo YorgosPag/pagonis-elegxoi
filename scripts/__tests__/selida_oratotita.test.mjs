@@ -72,6 +72,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.klik('#v3layers [data-l3="ΦΕΡΩΝ"]');
     assert.deepEqual([await koumpi('ΦΕΡΩΝ'), await tsek(O1)], ['true', 'true']);
 
+
     // πληκτρολόγιο: ένας σταθμός Tab, βέλη, Space = ορατότητα, Enter = επιλογή· τίποτα δεν φτάνει στη σελίδα
     await s.klik('.v3-dentro-anaz input');
     await pliktro('Tab', 'Home');
@@ -110,6 +111,21 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.klikSe(...await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + 8, b.bottom - 8];`));   // κενό: καμία επιλογή
     await s.klik('#v3iso'); await kanena(1200);
     assert.equal(await eikona(), arxiki);
+    // 3D-ΟΡΑΤ-01 σημ. 1: το κουμπί λέει τι ισχύει στους ορόφους που φαίνονται τώρα· «μερικώς» με καθαρή ένδειξη
+    const anoixeO2 = async () => { await s.perimene(`document.querySelector('${O2}')`); if (!await s.trexe(`return !!document.querySelector(${JSON.stringify(FER)});`)) await s.klik(O2); };
+    await anoixeO2(); await mati(FER);
+    assert.equal(await koumpi('ΦΕΡΩΝ'), 'mixed', '«Ως εδώ» 2ος: ο 1ος δείχνει ακόμη το ΦΕΡΩΝ του');
+    assert.equal(await s.trexe(`return getComputedStyle(document.querySelector('#v3layers [data-l3="ΦΕΡΩΝ"]'), '::after').content;`), '"μερικά κρυμμένα"');
+    await s.klik('#floors [data-f="1"]');
+    await s.perimene(`${ETOIMO} === '1ος όροφος'`);
+    assert.equal(await koumpi('ΦΕΡΩΝ'), 'true', 'στον 1ο δεν φαίνεται ο 2ος: όχι «μερικώς» από κάτι που δεν βλέπεις');
+    await s.klik('#floors [data-f="2"]');
+    await s.perimene(`${ETOIMO} === '2ος όροφος'`);
+    assert.equal(await koumpi('ΦΕΡΩΝ'), 'mixed');
+    await s.klik('#v3layers [data-l3="ΦΕΡΩΝ"]');
+    assert.equal(await koumpi('ΦΕΡΩΝ'), 'true', 'κλικ στο «μερικώς» = όλα ορατά, όπως το κουτάκι του δέντρου');
+    await anoixeO2();
+    assert.equal(await tsek(FER), 'true');
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver/.test(k)), []);
   } finally { await s.kleise(); }
 });
