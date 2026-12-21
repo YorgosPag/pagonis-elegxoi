@@ -90,9 +90,12 @@ export function epilogi(ctx) {
     meri = nea.length ? m : null;
     const pl = trexousa && plirofories(trexousa.orofos, trexousa.id, nea.length > 1 ? { ...extra, kyklos: undefined } : extra);
     ctx.zitaSxediasi();
-    ev.emit('epilogi', pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
-      ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null);
-    return pl;
+    // #263: η επιστροφή = ό,τι και το συμβάν (με `ola` / `plithos`): η κάτοψη της «Κάτοψη + 3D» καλεί apoKatopsi
+    // σιωπηλά (χωρίς το συμβάν) και ζωγραφίζει από την επιστροφή, οπότε χωρίς `ola` έμενε κόκκινο μόνο το τελευταίο.
+    const p = pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
+      ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null;
+    ev.emit('epilogi', p);
+    return p;
   }
 
   /**
