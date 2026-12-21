@@ -6,8 +6,19 @@ import { egkyroThema3d, prosthikiSxoliou } from './themata_bcf.js';
 
 export const MEGISTO_MIKOS = 4000;   // = όριο egkyroSxolio
 
-/** «2026-12-20T10:00:00+02:00» → «2026-12-20 10:00» (ώρα όπως γράφτηκε, χωρίς μετατροπή ζώνης) */
-export const morfiImerominias = s => String(s ?? '').slice(0, 16).replace('T', ' ');
+/**
+ * «2026-12-20T10:00:00Z» → «2026-12-20 12:00» στην τοπική ώρα (το prosthikiSxoliou γράφει UTC)· `zoni` = IANA (π.χ. «Europe/Athens»),
+ * κενή = η ζώνη της συσκευής. Ό,τι δεν είναι έγκυρη ημερομηνία φαίνεται όπως είναι (κομμένο στα 16), δεν κρύβεται.
+ */
+export function morfiImerominias(s, zoni) {
+  const t = String(s ?? '');
+  const d = new Date(t);
+  if (!t || Number.isNaN(d.getTime())) return t.slice(0, 16).replace('T', ' ');
+  const m = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: zoni || undefined, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(d).map(p => [p.type, p.value]));
+  return `${m.year}-${m.month}-${m.day} ${m.hour}:${m.minute}`;
+}
 
 /**
  * @param {HTMLElement} doxeio

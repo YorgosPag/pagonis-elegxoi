@@ -23,7 +23,7 @@ const opsi = () => ({
 const THEMA3D = {
   ...themaDiorthosis({ titlos: 'Διόρθωση', stoixeia: [G1], opsi: opsi(), syggrafeas: 'Γιώργος', ypefthynos: 'Α',
     guid: '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', guidOpsis: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', dimiourgia: '2026-12-20T10:00:00.000Z' }),
-  sxolia: [{ guid: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', syggrafeas: 'Ηλέκτρα', imerominia: '2026-12-20T11:30:00+02:00', keimeno: 'Δες <b>εδώ</b>', opsi: null }],
+  sxolia: [{ guid: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', syggrafeas: 'Ηλέκτρα', imerominia: '2026-12-20T09:30:00Z', keimeno: 'Δες <b>εδώ</b>', opsi: null }],
 };
 
 test('syzitisi.js: καμία καθολική μεταβλητή του φυλλομετρητή, και μπαίνει στη λίστα αρχείων του πακέτου', () => {
@@ -49,7 +49,10 @@ test('συζήτηση: λίστα σχολίων (κείμενο, όχι HTML),
     assert.equal(await s.trexe(`return document.querySelector('.v3-syzitisi-apostoli').disabled;`), true);
 
     await s.trexe(`__ui.ananeosi(${JSON.stringify(THEMA3D)});`);
-    assert.deepEqual(await sxolia(), [['Ηλέκτρα', '2026-12-20 11:30', 'Δες <b>εδώ</b>']], 'το <b> μένει κείμενο');
+    // η ώρα φαίνεται στην τοπική ζώνη της συσκευής (ανεξάρτητος υπολογισμός μέσα στη σελίδα)
+    const topiki = await s.trexe(`const d = new Date('2026-12-20T09:30:00Z'), p = n => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());`);
+    assert.deepEqual(await sxolia(), [['Ηλέκτρα', topiki, 'Δες <b>εδώ</b>']], 'το <b> μένει κείμενο');
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-syzitisi-periexomeno b').length;`), 0);
 
     // κενό σχόλιο: μήνυμα, καμία αλλαγή
