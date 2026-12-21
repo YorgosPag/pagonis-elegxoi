@@ -181,6 +181,20 @@ test('ΚΑΤ-ΕΡΓ-01 καρφίτσες κάτοψης: σημείο του θ
   assert.equal(kentroKoution([]), null);
 });
 
+test('ΘΕΜ-BCF καρφίτσες κάτοψης: «Κλειστό» κρυφά από προεπιλογή (κοινό φίλτρο), «Προς έλεγχο» με δαχτυλίδι', async () => {
+  const { filtroThematon } = await import('../../public/v3/filtro_thematon.js');
+  const me = (g, katastasi) => { const t = neo({ guid: g, katopsi: { x: 1, y: 2, orofos: '5' } }); return { ...t, thema: { ...t.thema, katastasi } }; };
+  const l = [me('a1111111-2222-4333-8444-555555555555', 'Ανοιχτό'), me('b1111111-2222-4333-8444-555555555555', 'Προς έλεγχο'), me('c1111111-2222-4333-8444-555555555555', 'Κλειστό')];
+  assert.deepEqual(karfitsesKatopsis(l, '5').map(p => p.katastasi), ['Ανοιχτό', 'Προς έλεγχο']);
+  filtroThematon.orise({ emfanisiKleiston: true });
+  try { assert.deepEqual(karfitsesKatopsis(l, '5').map(p => p.katastasi), ['Ανοιχτό', 'Προς έλεγχο', 'Κλειστό']); } finally { filtroThematon.epanafora(); }
+  assert.deepEqual(karfitsesKatopsis(l, '5', { katastaseis: ['Κλειστό'] }).map(p => p.katastasi), ['Κλειστό'], 'ρητό φίλτρο');
+  assert.deepEqual(karfitsesKatopsis(l, '5', { katastaseis: null }).length, 3, 'null = όλες');
+  const s = svgKarfitson(karfitsesKatopsis(l, '5'), 1);
+  assert.equal((s.match(/class="k2-elegxos"/g) || []).length, 1, 'δαχτυλίδι μόνο στην «Προς έλεγχο»');
+  assert.equal((s.match(/class="k2-karfitsa"/g) || []).length, 2, 'η κλάση της καρφίτσας μένει ίδια (η σελίδα τη χρησιμοποιεί)');
+});
+
 // ---------- γρήγορο θέμα: κουμπί «+ Θέμα» και μενού δεξιού κλικ ----------
 
 test('ΚΑΤ-ΕΡΓ-01 «+ Θέμα»: κουτί της επιλογής 3D στην οθόνη (8 γωνίες), πίσω από την κάμερα → null', () => {

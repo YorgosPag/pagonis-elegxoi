@@ -7,6 +7,7 @@ import './v3_three.mjs';
 const THREE = await import('three');
 const { thesiKarfitsas, karfitsesApoThemata, karfitses, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS, antithesi } = await import('../../public/v3/karfitses.js');
 const { KATASTASEIS } = await import('../../public/v3/themata.js');
+const { filtroThematon } = await import('../../public/v3/filtro_thematon.js');
 const { kameres, valeAnalogia } = await import('../../public/v3/kamera.js');
 
 test('κάθε κατάσταση του ΣΥΝ-01 έχει χρώμα και γράμμα (όχι μόνο χρώμα, WCAG 1.4.1)', () => {
@@ -97,6 +98,8 @@ test('viewer: κουμπιά με χρώμα, γράμμα και aria-label· �
   assert.equal(strosi.getAttribute('aria-label'), 'Θέματα στο 3D');
   assert.deepEqual([a.style.background, a.style.color, a.firstChild.textContent, a.getAttribute('aria-label')], ['#d62d20', '#ffffff', 'Α', 'Θέμα: Θέμα a · Ανοιχτό']);
   assert.deepEqual([b.style.background, b.style.color], ['#d4a106', '#1a1a1a']);
+  assert.deepEqual([a.className, b.className], ['v3-karfitsa', 'v3-karfitsa v3-karfitsa-elegxos'], 'ΘΕΜ-BCF: η «Προς έλεγχο» ξεχωρίζει (δαχτυλίδι)');
+  assert.match(styl.textContent, /\.v3-karfitsa\.v3-karfitsa-elegxos\{box-shadow:/);
   t.ctx.metaSxediasi.forEach(f => f());
   assert.equal(a.hidden, false);
   assert.ok(parseFloat(a.style.left) < parseFloat(b.style.left) && parseFloat(a.style.top) < parseFloat(b.style.top), 'από πάνω: το a βορειοδυτικά του b');
@@ -116,9 +119,16 @@ test('viewer: κουμπιά με χρώμα, γράμμα και aria-label· �
   assert.equal(strosi.paidia.length, 1, 'μόνο το <style>');
   t.ctx.oratoi = () => ['1', '2'];
   k.vale([thema('c', 'Κλειστό', ['G2'])]);
+  assert.equal(strosi.paidia.length, 1, 'ΘΕΜ-BCF: τα «Κλειστό» κρυφά από προεπιλογή (κοινό φίλτρο)');
+  filtroThematon.orise({ emfanisiKleiston: true });   // «Εμφάνιση κλειστών» → ξαναϋπολογίζεται χωρίς νέο vale
   assert.deepEqual(strosi.paidia.slice(1).map(x => x.dataset.guid), ['c']);
   assert.deepEqual(k.lista().map(x => x.guid), ['c']);
+  filtroThematon.epanafora();
+  assert.equal(strosi.paidia.length, 1, 'πίσω στην προεπιλογή: κρυφό ξανά');
   k.katastrofi();
+  filtroThematon.orise({ emfanisiKleiston: true });   // μετά την καταστροφή: κανένας ακροατής, τίποτα δεν ξαναζωγραφίζεται
+  assert.equal(t.goneas.paidia.length, 0);
+  filtroThematon.epanafora();
   assert.equal(t.goneas.paidia.length, 0);
   assert.equal(t.ctx.metaSxediasi.length + t.ctx.anaFortosi.length + t.akroates.size, 0, 'καθαρή καταστροφή');
 });
