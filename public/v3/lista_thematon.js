@@ -86,6 +86,18 @@ const STYL_ENTOLI = 'flex:1 1 100%;width:100%;margin:.15rem 0 .1rem;white-space:
 const STYL_KLEISTI = ';display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden';
 const STYL_EPILOGI = 'background:var(--v3-themata-epilogi-fonto, rgba(37,99,235,.12));box-shadow:inset 3px 0 0 var(--v3-themata-epilogi, #2563eb)';
 
+// ΘΕΜ-ΠΙΝΕΖΑ (#231, Γιώργος 21/12/2026): το κλειστό θέμα κρύβεται από το φίλτρο· όπως το «Undo» του Gmail / Jira, σύντομο μήνυμα
+// «Το θέμα «…» έκλεισε — Αναίρεση» για ~10 ″, και ο μετρητής «Εμφάνιση κλειστών (n)» ξεχωρίζει.
+const STYL_KLEISTA = 'display:inline-flex;align-items:center;gap:.3rem;font-weight:600;padding:.1rem .55rem;border:1px solid currentColor;border-radius:999px;cursor:pointer';
+const STYL_TOAST = 'display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.35rem 0;padding:.45rem .7rem;border-radius:6px;background:var(--v3-themata-toast-fonto, #1f2937);color:var(--v3-themata-toast, #ffffff)';
+export const XRONOS_ANAIRESIS = 10000;
+/** true όταν η αλλαγή palio → neo κλείνει το θέμα (τότε δείχνεται «Αναίρεση»). */
+export const kleinei = (palio, neo) => !!palio && !!neo && palio.katastasi !== KLEISTO && neo.katastasi === KLEISTO;
+/** Το κείμενο του μηνύματος μετά το κλείσιμο (ο τίτλος κόβεται στους 60 χαρακτήρες). */
+export function minimaKleisimatos(thema) {
+  const t = String(thema?.titlos || '').trim(), s = t.length > 60 ? t.slice(0, 59) + '…' : t;
+  return s ? `Το θέμα «${s}» έκλεισε.` : 'Το θέμα έκλεισε.';
+}
 const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο' : `Δεν βρέθηκαν ${n} στοιχεία`) + ' του θέματος στους φορτωμένους ορόφους.';
 
 /**
@@ -105,10 +117,12 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     epanafora: '↺ Επαναφορά (Ανοιχτό)', epanaforaTitlos: 'Η διόρθωση δεν στέκει: το θέμα ξανανοίγει',
     kryfo: 'Το θέμα κρύβεται από το φίλτρο κατάστασης (π.χ. «Εμφάνιση κλειστών»).', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.',
     entoli: 'Εντολή διόρθωσης', antigrafiEntolis: 'Αντιγραφή', antigrafiEntolisTitlos: 'Αντιγραφή της εντολής διόρθωσης (για νέο θέμα)',
+    anairesi: 'Αναίρεση', anairesiTitlos: 'Το θέμα ξανανοίγει στην κατάσταση που είχε',
     antigraftikeEntoli: 'Η εντολή αντιγράφηκε.', xorisProxeiro: 'Δεν επιτρέπεται το πρόχειρο: επίλεξε το κείμενο και αντίγραψέ το με Ctrl+C.',
     ...keimena,
   };
   const egg = doxeio.ownerDocument;
+  const styl = (e, c) => { if (e.style) e.style.cssText = c; };   // (ψεύτικο έγγραφο των τεστ: χωρίς style)
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   const riza = el('section', 'v3-themata');
@@ -135,13 +149,25 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   const kleistaEt = el('label', 'v3-themata-kleista'), kleista = el('input'), kleistaK = el('span');
   kleista.type = 'checkbox';
   kleista.addEventListener('change', () => filtro.orise({ emfanisiKleiston: kleista.checked }));
-  kleistaEt.append(kleista, kleistaK);
+  kleistaEt.append(kleista, kleistaK); styl(kleistaEt, STYL_KLEISTA);
   const badge = el('span', 'v3-themata-elegxos-badge'); badge.setAttribute('role', 'status');
   filtraKat.append(...kchips, kleistaEt, badge);
   const lista = el('ul', 'v3-themata-lista');
   lista.setAttribute('aria-label', K.lista);
   const minima = el('p', 'v3-themata-minima'); minima.setAttribute('role', 'status');
-  riza.append(filtra, filtraKat, lista, minima);
+  const toast = el('div', 'v3-themata-toast'); toast.setAttribute('role', 'status'); styl(toast, STYL_TOAST); toast.hidden = true;
+  let toastXr = null;
+  const krypseToast = () => { if (toastXr) egg.defaultView?.clearTimeout?.(toastXr); toastXr = null; toast.hidden = true; toast.replaceChildren(); };
+  /** «Το θέμα «…» έκλεισε — Αναίρεση»: η αναίρεση γυρίζει το θέμα στην προηγούμενη κατάσταση. */
+  function deixeToast(neo, proigoumeni) {
+    krypseToast();
+    const b = el('button', 'v3-themata-anairesi', K.anairesi); b.type = 'button'; b.title = K.anairesiTitlos;
+    b.addEventListener('click', () => { krypseToast(); allaxePedio(neo.guid, 'katastasi', proigoumeni, 'katastasi'); });
+    toast.append(el('span', null, minimaKleisimatos(neo)), b); toast.hidden = false;
+    toastXr = egg.defaultView?.setTimeout?.(krypseToast, XRONOS_ANAIRESIS) ?? null;
+    return b;
+  }
+  riza.append(filtra, filtraKat, toast, lista, minima);
   doxeio.append(riza);
 
   let themata = [], epilegmeno = null;   // guid του φωτισμένου θέματος (καρφίτσα / λίστα) ή null
@@ -164,8 +190,13 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     const i = themata.findIndex(t => t.guid === guid);
     const neo = i < 0 ? null : egkyroThema({ ...themata[i], [pedio]: timi });
     if (!neo) { zografise(); return; }
+    const palio = themata[i];
     themata[i] = neo;
     allagi(neo);
+    if (kleinei(palio, neo) && !filtroKatastasis([neo], filtro.pare()).length) {   // κρύφτηκε: εστίαση στην «Αναίρεση»
+      zografise(); minima.textContent = K.kryfo; deixeToast(neo, palio.katastasi).focus?.(); return;
+    }
+    if (kleinei(palio, neo)) deixeToast(neo, palio.katastasi);
     zografise(guid, estiasi);
   }
 
@@ -279,6 +310,6 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     epilegmeno: () => epilegmeno,
     /** «Από προηγούμενο»: οι πρόσφατες εντολές διόρθωσης των θεμάτων της λίστας. */
     prosfataKeimena: (rythmiseis) => prosfataKeimena(themata, rythmiseis),
-    katastrofi() { offFiltro(); egg.removeEventListener?.('keydown', pliktro); riza.remove(); themata = []; epilegmeno = null; },
+    katastrofi() { krypseToast(); offFiltro(); egg.removeEventListener?.('keydown', pliktro); riza.remove(); themata = []; epilegmeno = null; },
   };
 }
