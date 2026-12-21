@@ -68,11 +68,13 @@ const stoixeiaOrofou = (f, h) => [
 /** ΕΠΙΛ-01: κλάση IFC και τύπος στοιχείου (bim #130), μόνο όταν το ζητά το τεστ. */
 const KLASEIS = [{ ifc: 'IfcColumn', typos: 'Κ 40x40' }, { ifc: 'IfcWall', typos: 'Τ 25' }, { ifc: 'IfcWindow', typos: 'Π 1' }];
 
-export function pseytikiVasi({ finirisma = false, klasi = false } = {}) {
+export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false } = {}) {
   const vasi = {}, orofoi = [], ylika = finirisma ? [...YLIKA, FINIRISMA] : YLIKA;
   for (const f of [1, 2]) {
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o));
     if (finirisma) st.push({ n: `ΧΡΩΜΑ_${f}_4`, y: 2, bb: [-4.7, h, -10, -4.68, h + 3, 0] });
+    // 3D-ΜΕΣΑ-01 (#44): ένας χώρος (IfcSpace) ανά όροφο, ανάμεσα στον τοίχο και στο τζάμι, μόνο όταν το ζητά το τεστ
+    if (xoroi) st.push({ n: `ΣΑΛΟΝΙ_${f}_9`, ifc: 'IfcSpace', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] });
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
     vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
     orofoi.push({ id: String(f), onoma: `${f}ος όροφος`, stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
