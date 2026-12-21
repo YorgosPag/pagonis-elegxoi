@@ -3,9 +3,13 @@
 // Η θέση βγαίνει ΜΟΝΟ από τα στοιχεία του θέματος (BCF Components = IfcGuid → epilogi.vres → κουτί του στοιχείου, Κ-099):
 // πάνω από το κέντρο του κουτιού τους. Θέμα χωρίς στοιχείο στους φορτωμένους ορόφους = καμία καρφίτσα (ποτέ μαντεψιά).
 // Φίλτρο: όροφοι που φαίνονται (ό,τι κρύβει ο όροφος, το κρύβει και η καρφίτσα), ακίνητο, κατάσταση. Ό,τι κόβει η τομή, κρύβεται.
+// ΘΕΜ-BCF: χωρίς ρητό φίλτρο κατάστασης ισχύει το ΚΟΙΝΟ φίλτρο της σελίδας (filtro_thematon.js: τα «Κλειστό» κρυφά από
+// προεπιλογή)· στην αλλαγή του φίλτρου οι καρφίτσες ξαναϋπολογίζονται. Η «Προς έλεγχο» έχει διπλό σκούρο δαχτυλίδι (περιμένει
+// επαλήθευση: ξεχωρίζει και χωρίς χρώμα).
 // Κλικ → anoixe(θέμα) της σελίδας (π.χ. lista_thematon.anoixeThema). Τα θέματα ΔΕΝ αποθηκεύονται εδώ. Το χρώμα δεν είναι η
 // μόνη ένδειξη (WCAG 1.4.1): κάθε καρφίτσα έχει γράμμα κατάστασης και aria-label «Θέμα: τίτλος · κατάσταση».
 import { gidLista } from './logiki.js';
+import { filtroThematon, PROS_ELEGXO } from './filtro_thematon.js';
 
 export const XROMATA_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#d62d20', 'Σε εξέλιξη': '#e8731a', 'Προς έλεγχο': '#d4a106', 'Κλειστό': '#2e9d4f' });
 export const GRAMMA_KATASTASIS = Object.freeze({ 'Ανοιχτό': 'Α', 'Σε εξέλιξη': 'Ε', 'Προς έλεγχο': 'Δ', 'Κλειστό': '✓' });
@@ -23,7 +27,8 @@ export function antithesi(a, b) {
 }
 
 // εστίαση από το πληκτρολόγιο: ορατό περίγραμμα (WCAG 2.4.7), που δεν γίνεται με inline στυλ
-const STYL = `.v3-karfitsa:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;box-shadow:0 0 0 2px #fff}`;
+const STYL = `.v3-karfitsa:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;box-shadow:0 0 0 2px #fff}`
+  + `.v3-karfitsa.v3-karfitsa-elegxos{box-shadow:0 0 0 2px #1a1a1a,0 0 0 4px #fff,0 1px 6px rgba(0,0,0,.5)!important}`;
 
 /** Το θέμα (ΣΥΝ-01) μέσα σε θέμα 3D (ΘΕΜ-01) ή το ίδιο. */
 const themaTou = x => (x?.thema && typeof x.thema === 'object' ? x.thema : x);
@@ -87,7 +92,7 @@ export function karfitses(ctx) {
 
   function ypologise() {
     const vres = g => ctx.epilogi?.api?.vres?.(g) ?? [];
-    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? null });
+    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? filtroThematon.orates() });
     if (strosi) {
       const nea = new Map();
       for (const k of lista) {
@@ -104,6 +109,7 @@ export function karfitses(ctx) {
           b.addEventListener('pointerdown', e => e.stopPropagation());   // όχι περιστροφή / επιλογή από κάτω
         }
         b.dataset.guid = k.guid; b.dataset.katastasi = k.katastasi;
+        b.className = k.katastasi === PROS_ELEGXO ? 'v3-karfitsa v3-karfitsa-elegxos' : 'v3-karfitsa';
         b.style.background = k.xroma; b.style.color = k.keimeno; b.firstChild.textContent = k.gramma;
         b.title = `${k.titlos} · ${k.katastasi}`; b.setAttribute('aria-label', `Θέμα: ${k.titlos} · ${k.katastasi}`);
         nea.set(k.guid, b);
@@ -135,7 +141,7 @@ export function karfitses(ctx) {
     }
   };
   ctx.metaSxediasi.push(provoli);
-  const off = [ev.on('orofoi', () => { if (themata.length) ypologise(); })];
+  const off = [ev.on('orofoi', () => { if (themata.length) ypologise(); }), filtroThematon.on(() => { if (themata.length) ypologise(); })];
   const fortosi = () => { if (themata.length) ypologise(); };
   ctx.anaFortosi.push(fortosi);
 

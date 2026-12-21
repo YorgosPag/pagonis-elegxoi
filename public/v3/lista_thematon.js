@@ -4,6 +4,13 @@
 // και η σελίδα αποφασίζει πού γράφεται. Όπως το dentro.js: εμφάνιση ΜΕΣΑ σε δοχείο της σελίδας, κλάσεις v3-themata-*.
 import { ftiaxeSyndesmo } from './syndesmos_thematos.js';
 import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, filtroSovarotitas } from './themata.js';
+import { KATASTASEIS_FILTROU, KLEISTO, PROS_ELEGXO, filtroKatastasis, filtroThematon, keimenoProsElegxo, metrisiKatastaseon } from './filtro_thematon.js';
+
+// ΘΕΜ-BCF (Γιώργος 21/12/2026, BCF 3.0 / BIMcollab / ACC): φίλτρο κατάστασης στο πάνελ (κοινό με τις καρφίτσες 2D / 3D):
+// κουμπιά ανά ανοιχτή κατάσταση με μετρητές, «Εμφάνιση κλειστών» (κλειστό από προεπιλογή), ένδειξη «n προς έλεγχο».
+// Ροή επαλήθευσης του BCF: ο διορθωτής βάζει «Προς έλεγχο» (η γέφυρα, όταν το issue κλείνει με συγχωνευμένο PR)· στη γραμμή
+// «Προς έλεγχο» φαίνονται «✓ Επαλήθευση — Κλείσιμο» και «↺ Επαναφορά (Ανοιχτό)». Γράφονται με τον ΙΔΙΟ δρόμο (allagi → σελίδα
+// → βάση, κανόνες: «Κλειστό» μόνο ο διαχειριστής).
 
 /**
  * Τα στοιχεία του θέματος στους ΦΟΡΤΩΜΕΝΟΥΣ ορόφους.
@@ -48,10 +55,13 @@ const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο
  *   allagi: κάθε έγκυρη αλλαγή κατάστασης / υπεύθυνου · opsiGia: η αποθηκευμένη όψη του θέματος (ή null)
  * @returns {{ananeosi(themata: object[]): void, themata(): object[], katastrofi(): void}}
  */
-export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {} } = {}) {
+export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {}, filtro = filtroThematon } = {}) {
   const K = {
     lista: 'Θέματα ελέγχου', filtro: 'Φίλτρο σοβαρότητας', kanena: 'Κανένα θέμα.', kanenaFiltro: 'Κανένα θέμα με αυτή τη σοβαρότητα.',
-    katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.', ...keimena,
+    katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', filtroKat: 'Φίλτρο κατάστασης', kleista: 'Εμφάνιση κλειστών',
+    epalitheusi: '✓ Επαλήθευση — Κλείσιμο', epalitheusiTitlos: 'Η διόρθωση ελέγχθηκε: το θέμα γίνεται «Κλειστό»',
+    epanafora: '↺ Επαναφορά (Ανοιχτό)', epanaforaTitlos: 'Η διόρθωση δεν στέκει: το θέμα ξανανοίγει',
+    kryfo: 'Το θέμα κρύβεται από το φίλτρο κατάστασης (π.χ. «Εμφάνιση κλειστών»).', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.', ...keimena,
   };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -69,14 +79,29 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     return b;
   });
   filtra.append(...koumpia);
+  // ΘΕΜ-BCF: φίλτρο κατάστασης (κοινό filtro: ίδιο με τις καρφίτσες) + «Εμφάνιση κλειστών» + «n προς έλεγχο»
+  const filtraKat = el('div', 'v3-themata-filtra v3-themata-filtra-kat');
+  filtraKat.setAttribute('role', 'group'); filtraKat.setAttribute('aria-label', K.filtroKat);
+  const kchips = KATASTASEIS_FILTROU.map(k => {
+    const b = el('button', 'v3-themata-kchip'); b.type = 'button'; b.dataset.katastasi = k; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => filtro.enallagi(k));
+    return b;
+  });
+  const kleistaEt = el('label', 'v3-themata-kleista'), kleista = el('input'), kleistaK = el('span');
+  kleista.type = 'checkbox';
+  kleista.addEventListener('change', () => filtro.orise({ emfanisiKleiston: kleista.checked }));
+  kleistaEt.append(kleista, kleistaK);
+  const badge = el('span', 'v3-themata-elegxos-badge'); badge.setAttribute('role', 'status');
+  filtraKat.append(...kchips, kleistaEt, badge);
   const lista = el('ul', 'v3-themata-lista');
   lista.setAttribute('aria-label', K.lista);
   const minima = el('p', 'v3-themata-minima'); minima.setAttribute('role', 'status');
-  riza.append(filtra, lista, minima);
+  riza.append(filtra, filtraKat, lista, minima);
   doxeio.append(riza);
 
   let themata = [];
   const epiloges = new Set();
+  const offFiltro = filtro.on(() => zografise());
 
   function epilogi(onoma, times, timi, allaxe) {
     const s = el('select', `v3-themata-${onoma}`);
@@ -86,14 +111,14 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     return s;
   }
 
-  /** Αλλαγή ενός πεδίου: μόνο αν το θέμα μένει έγκυρο· η σελίδα το μαθαίνει με allagi(). */
-  function allaxePedio(guid, pedio, timi) {
+  /** Αλλαγή ενός πεδίου: μόνο αν το θέμα μένει έγκυρο· η σελίδα το μαθαίνει με allagi(). estiasi = πεδίο που κρατά την εστίαση. */
+  function allaxePedio(guid, pedio, timi, estiasi = pedio) {
     const i = themata.findIndex(t => t.guid === guid);
     const neo = i < 0 ? null : egkyroThema({ ...themata[i], [pedio]: timi });
     if (!neo) { zografise(); return; }
     themata[i] = neo;
     allagi(neo);
-    zografise(guid, pedio);
+    zografise(guid, estiasi);
   }
 
   function grammi(t) {
@@ -119,21 +144,40 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     g.append(sov, anoixe, kan, syn,
       epilogi('katastasi', KATASTASEIS, t.katastasi, v => allaxePedio(t.guid, 'katastasi', v)),
       epilogi('ypefthynos', EIDIKOTITES, t.ypefthynos, v => allaxePedio(t.guid, 'ypefthynos', v)));
+    if (t.katastasi === PROS_ELEGXO) {   // BCF: ο ελεγκτής επαληθεύει ή ξανανοίγει
+      const kl = el('button', 'v3-themata-epalitheusi', K.epalitheusi); kl.type = 'button'; kl.title = K.epalitheusiTitlos;
+      kl.addEventListener('click', () => allaxePedio(t.guid, 'katastasi', KLEISTO));
+      const an = el('button', 'v3-themata-epanafora', K.epanafora); an.type = 'button'; an.title = K.epanaforaTitlos;
+      an.addEventListener('click', () => allaxePedio(t.guid, 'katastasi', 'Ανοιχτό'));
+      g.append(kl, an);
+    }
     return g;
   }
 
   /** Ξαναφτιάχνει τη λίστα· estiasi = [guid, πεδίο]: η εστίαση μένει στο ίδιο πεδίο του ίδιου θέματος (που ίσως άλλαξε θέση). */
   function zografise(...estiasi) {
-    const { themata: orata, metrisi } = filtroSovarotitas(themata, epiloges);
+    const { themata: anaSov, metrisi } = filtroSovarotitas(themata, epiloges);
+    const f = filtro.pare(), orata = filtroKatastasis(anaSov, f), mk = metrisiKatastaseon(themata);
     koumpia.forEach(b => {
       const s = b.dataset.sovarotita;
       b.textContent = `${s} (${metrisi[s]})`;
       b.setAttribute('aria-pressed', String(epiloges.has(s)));
     });
+    kchips.forEach(b => {
+      const k = b.dataset.katastasi;
+      b.textContent = `${k} (${mk[k]})`;
+      b.setAttribute('aria-pressed', String(f.katastaseis.includes(k)));
+    });
+    kleista.checked = f.emfanisiKleiston; kleistaK.textContent = `${K.kleista} (${mk[KLEISTO]})`;
+    badge.textContent = keimenoProsElegxo(mk[PROS_ELEGXO]); badge.hidden = !mk[PROS_ELEGXO];
     lista.replaceChildren(...orata.map(grammi));
     if (!orata.length) minima.textContent = themata.length ? K.kanenaFiltro : K.kanena;
     else if (minima.textContent === K.kanena || minima.textContent === K.kanenaFiltro) minima.textContent = '';
-    if (estiasi.length) lista.querySelector(`[data-guid="${estiasi[0]}"] .v3-themata-${estiasi[1]}`)?.focus();
+    if (estiasi.length) {
+      const e = lista.querySelector(`[data-guid="${estiasi[0]}"] .v3-themata-${estiasi[1]}`);
+      if (e) e.focus();
+      else if (themata.some(t => t.guid === estiasi[0])) { minima.textContent = K.kryfo; kleista.focus(); }   // κρύφτηκε από το φίλτρο
+    }
   }
 
   zografise();
@@ -146,9 +190,10 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
       const t = themata.find(x => x.guid === guid);
       if (!t) return false;
       const r = await anoixeThema(v3, t, opsiGia(t.guid));
-      if (!r.akyri) minima.textContent = [r.minima, r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : ''].filter(Boolean).join(' ');
+      const kryfo = filtroKatastasis([t], filtro.pare()).length ? '' : K.kryfo;
+      if (!r.akyri) minima.textContent = [r.minima, r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : '', kryfo].filter(Boolean).join(' ');
       return true;
     },
-    katastrofi() { riza.remove(); themata = []; },
+    katastrofi() { offFiltro(); riza.remove(); themata = []; },
   };
 }

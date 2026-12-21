@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { eggrafiApoThema, themaApoEggrafi } from '../../public/v3/themata_vasi.js';
 import {
-  ETIKETA, KATHE_KLEISIMO_MS, ORIO_GYROU, SIMANSI, ghThemata, gyrosGefyras, issuesAnaGuid, katharoGh, keimenoTelegram,
+  ANOIXTES, ETIKETA, KATHE_KLEISIMO_MS, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaMePrApo, gyrosGefyras, issuesAnaGuid, katharoGh, keimenoTelegram,
   mnimiSeArxeio, mnimiStiMnimi, onomaSyntakti, simansi, somaIssue, syndesmos, titlosIssue, vasiFirebase, xorisEmail,
 } from '../gefyra_thematon.mjs';
 
@@ -41,6 +41,16 @@ function pseytikiVasi(dentro = {}) {
     dentro, zitithikan,
     lista(ergo) { zitithikan.push(`lista ${ergo}`); return Object.keys(dentro[ergo] || {}); },
     pedio(ergo, guid, p) { zitithikan.push(`${ergo}/${guid}/${p}`); return dentro[ergo]?.[guid]?.[p] ?? null; },
+    egrapse: [],
+    /** Ψεύτικο multi-path update: γράφει στο δέντρο όπως η βάση. */
+    prosElegxo(ergo, guid, e) {
+      elegxosEnimerosis(guid, e);
+      this.egrapse.push([ergo, guid, e]);
+      const t = dentro[ergo][guid];
+      for (const [k, v] of Object.entries(e)) {
+        if (k.startsWith('sxolia/')) t.sxolia = { ...(t.sxolia || {}), [k.slice(7)]: v }; else t[k] = v;
+      }
+    },
   };
 }
 
@@ -58,6 +68,9 @@ function pseytikoGh({ issues = [], sfalmaDimiourgias = false } = {}) {
       return { n: i.number, url: i.url };
     },
     kleise(nn, sxolio) { kleistikan.push([nn, sxolio]); },
+    kleistaPr: new Map(), anoixtikan: [],
+    kleistaMePr() { return new Map(this.kleistaPr); },
+    anoixe(nn, sxolio) { this.anoixtikan.push([nn, sxolio]); },
   };
 }
 
@@ -69,13 +82,13 @@ function rythmisi({ vasi = pseytikiVasi(), gh = pseytikoGh(), mnimi = mnimiStiMn
 
 test('νέο θέμα → ένα issue με σήμανση + ένα μήνυμα· ο δεύτερος γύρος δεν ξανακάνει τίποτα', async () => {
   const r = rythmisi({ vasi: pseytikiVasi({ kolokytha: { [GUID]: eggrafi() } }) });
-  assert.deepEqual(await gyrosGefyras(r.d), { nea: 1, kleistikan: 0 });
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 1, kleistikan: 0, prosElegxo: 0 });
   assert.equal(r.gh.dimiourgithikan.length, 1);
   assert.equal(SIMANSI.exec(r.gh.dimiourgithikan[0].body)[1], GUID);
   assert.equal(r.minymata.length, 1);
   assert.match(r.minymata[0], /Φρεάτιο εκτός θέσης/);
   assert.match(r.minymata[0], /issues\/101/);
-  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0 });
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0 });
   assert.equal(r.gh.dimiourgithikan.length, 1);
   assert.equal(r.minymata.length, 1);
 });
@@ -84,7 +97,7 @@ test('idempotent: χαμένη μνήμη (επανεκκίνηση / διακο
   const vasi = pseytikiVasi({ kolokytha: { [GUID]: eggrafi() } });
   const gh = pseytikoGh({ issues: [{ number: 7, url: 'https://github.com/x/y/issues/7', body: `${simansi(GUID)}\nπαλιό` }] });
   const r = rythmisi({ vasi, gh });
-  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0 });
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0 });
   assert.equal(gh.dimiourgithikan.length, 0);
   assert.match(r.minymata[0], /issues\/7/);
 });
@@ -235,4 +248,144 @@ test('πραγματικός πελάτης gh: ετικέτα μία φορά, 
   assert.doesNotThrow(() => g.kleise(42, 'κλείνει'));
   assert.equal(g.issues()[0].number, 1);
   assert.ok(kliseis.find(k => k.args[1] === 'list').args.includes('all'));
+});
+
+// ---------------- ΘΕΜ-BCF: «Προς έλεγχο» από συγχωνευμένο PR ----------------
+
+test('ΘΕΜ-BCF: issue κλειστό από ΣΥΓΧΩΝΕΥΜΕΝΟ PR ⇒ «Προς έλεγχο» + σχόλιο, ΠΟΤΕ «Κλειστό»· μία φορά ανά PR', async () => {
+  const vasi = pseytikiVasi({ kolokytha: { [GUID]: eggrafi() } });
+  let tora = 10 * KATHE_KLEISIMO_MS;
+  const r = rythmisi({ vasi });
+  r.d.tora = () => tora;
+  await gyrosGefyras(r.d);   // issue #101
+  r.gh.kleistaPr.set(101, 77);
+  tora += KATHE_KLEISIMO_MS;
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 1 });
+  const t = vasi.dentro.kolokytha[GUID];
+  assert.equal(t.katastasi, PROS_ELEGXO);
+  assert.deepEqual(Object.values(t.sxolia).map(c => [c.uid, c.keimeno]), [[UID_GEFYRAS, 'Διορθώθηκε με PR #77 — προς έλεγχο']]);
+  assert.equal(r.gh.kleistikan.length, 0, 'το issue έκλεισε ήδη από το PR· η γέφυρα δεν το ξανακλείνει');
+  assert.equal(themaApoEggrafi(GUID, t).thema.katastasi, PROS_ELEGXO, 'η σελίδα το διαβάζει');
+  tora += KATHE_KLEISIMO_MS;
+  assert.equal((await gyrosGefyras(r.d)).prosElegxo, 0, 'ίδιο PR: τίποτα ξανά');
+  assert.equal(vasi.egrapse.length, 1);
+
+  // επαναφορά στη σελίδα (Ανοιχτό) ⇒ το issue ξανανοίγει με σχόλιο· νέο PR ⇒ ξανά «Προς έλεγχο»
+  t.katastasi = 'Ανοιχτό';
+  r.gh.kleistaPr.delete(101);
+  tora += KATHE_KLEISIMO_MS;
+  await gyrosGefyras(r.d);
+  assert.deepEqual(r.gh.anoixtikan.map(([n]) => n), [101]);
+  assert.match(r.gh.anoixtikan[0][1], /ξανάνοιξε/);
+  tora += KATHE_KLEISIMO_MS;
+  await gyrosGefyras(r.d);
+  assert.equal(r.gh.anoixtikan.length, 1, 'μία φορά');
+  r.gh.kleistaPr.set(101, 80);
+  tora += KATHE_KLEISIMO_MS;
+  assert.equal((await gyrosGefyras(r.d)).prosElegxo, 1);
+  assert.equal(Object.keys(t.sxolia).length, 2);
+
+  // επαλήθευση στη σελίδα (Κλειστό, από τον διαχειριστή) ⇒ σχόλιο επαλήθευσης στο issue
+  t.katastasi = 'Κλειστό';
+  tora += KATHE_KLEISIMO_MS;
+  assert.equal((await gyrosGefyras(r.d)).kleistikan, 1);
+  assert.match(r.gh.kleistikan[0][1], /επαληθεύτηκε/);
+  assert.equal(vasi.egrapse.length, 2, 'η γέφυρα δεν γράφει ποτέ «Κλειστό»');
+  assert.ok(vasi.egrapse.every(([, , e]) => e.katastasi === PROS_ELEGXO));
+});
+
+test('ΘΕΜ-BCF: «Προς έλεγχο» μόνο από Ανοιχτό / Σε εξέλιξη· ήδη «Κλειστό» ή «Προς έλεγχο» δεν αγγίζεται· σφάλμα gh δεν σταματά τον γύρο', async () => {
+  assert.deepEqual(ANOIXTES, ['Ανοιχτό', 'Σε εξέλιξη']);
+  const G2 = guidN(2), G3 = guidN(3), G4 = guidN(4);
+  const vasi = pseytikiVasi({ kolokytha: { [GUID]: eggrafi(), [G2]: eggrafi(G2), [G3]: eggrafi(G3), [G4]: eggrafi(G4) } });
+  let tora = 10 * KATHE_KLEISIMO_MS;
+  const r = rythmisi({ vasi });
+  r.d.tora = () => tora;
+  await gyrosGefyras(r.d);   // #101..#104
+  vasi.dentro.kolokytha[GUID].katastasi = 'Σε εξέλιξη';
+  vasi.dentro.kolokytha[G2].katastasi = 'Κλειστό';
+  vasi.dentro.kolokytha[G3].katastasi = PROS_ELEGXO;
+  for (const n of [101, 102, 103]) r.gh.kleistaPr.set(n, 50);
+  tora += KATHE_KLEISIMO_MS;
+  const ap = await gyrosGefyras(r.d);
+  assert.equal(ap.prosElegxo, 1);
+  assert.deepEqual(vasi.egrapse.map(([, g]) => g), [GUID]);
+  assert.equal(vasi.dentro.kolokytha[G2].katastasi, 'Κλειστό');
+  assert.equal(ap.kleistikan, 1, 'το «Κλειστό» της σελίδας κλείνει το issue όπως πριν');
+  // gh που αποτυγχάνει: ο γύρος συνεχίζει (κλείσιμο από τη σελίδα δουλεύει)
+  r.gh.kleistaMePr = () => { throw new Error('δίκτυο'); };
+  vasi.dentro.kolokytha[G4].katastasi = 'Κλειστό';
+  tora += KATHE_KLEISIMO_MS;
+  assert.equal((await gyrosGefyras(r.d)).kleistikan, 1);
+});
+
+test('ΘΕΜ-BCF: η εγγραφή είναι ΑΚΡΙΒΩΣ katastasi + ένα σχόλιο· οτιδήποτε άλλο απορρίπτεται', () => {
+  const e = enimerosiProsElegxo({ guid: GUID, pr: 7, tora: Date.UTC(2026, 11, 21) });
+  assert.deepEqual(Object.keys(e), ['katastasi', `sxolia/${guidSxoliou(GUID, 7)}`]);
+  assert.match(guidSxoliou(GUID, 7), /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
+  assert.equal(guidSxoliou(GUID, 7), guidSxoliou(GUID, 7), 'σταθερό: επανάληψη = ίδιο κλειδί');
+  assert.notEqual(guidSxoliou(GUID, 7), guidSxoliou(GUID, 8));
+  assert.doesNotThrow(() => elegxosEnimerosis(GUID, e));
+  const sx = Object.keys(e)[1];
+  for (const kako of [
+    { ...e, katastasi: 'Κλειστό' }, { ...e, ypefthynos: 'S' }, { katastasi: PROS_ELEGXO }, { ...e, json: '{}' },
+    { katastasi: PROS_ELEGXO, [sx]: { ...e[sx], uid: 'u-allos' } }, { katastasi: PROS_ELEGXO, [sx]: { ...e[sx], keimeno: 'ό,τι να ναι' } },
+    { katastasi: PROS_ELEGXO, [sx]: { ...e[sx], opsi: GUID } }, { katastasi: PROS_ELEGXO, 'sxolia/../json': e[sx] },
+  ]) assert.throws(() => elegxosEnimerosis(GUID, kako), /ΜΟΝΟ/);
+  assert.throws(() => enimerosiProsElegxo({ guid: '../x', pr: 7, tora: 0 }));
+  assert.throws(() => enimerosiProsElegxo({ guid: GUID, pr: 0, tora: 0 }));
+});
+
+test('ΘΕΜ-BCF: kleistaMePrApo κρατά ΜΟΝΟ συγχωνευμένα PR (όχι χέρι, commit, κλειστό χωρίς merge)', () => {
+  const issue = (number, closer) => ({ number, timelineItems: { nodes: closer === undefined ? [] : [{ closer }] } });
+  const m = kleistaMePrApo({ data: { repository: { issues: { nodes: [
+    issue(1, { __typename: 'PullRequest', number: 9, merged: true }),
+    issue(2, null),                                                   // με το χέρι ή από τη γέφυρα
+    issue(3, { __typename: 'Commit' }),
+    issue(4, { __typename: 'PullRequest', number: 10, merged: false }),
+    issue(5),
+  ] } } } });
+  assert.deepEqual([...m], [[1, 9]]);
+  assert.equal(kleistaMePrApo(null).size, 0);
+});
+
+test('ΘΕΜ-BCF πραγματικοί πελάτες: ένα database:update με αρχείο και --force· gh api graphql χωρίς -R· σχόλιο και σε κλειστό issue', () => {
+  const kliseis = [];
+  let katastasi = 'Ανοιχτό', grafthike = null;
+  const fb = orismata => {
+    kliseis.push(orismata);
+    if (orismata[0] === 'database:get') writeFileSync(orismata[orismata.indexOf('--output') + 1], JSON.stringify(katastasi));
+    if (orismata[0] === 'database:update') grafthike = JSON.parse(readFileSync(orismata[2], 'utf8'));
+  };
+  const v = vasiFirebase(fb), e = enimerosiProsElegxo({ guid: GUID, pr: 7, tora: 0 });
+  v.prosElegxo('kolokytha', GUID, e);
+  assert.deepEqual(kliseis.map(k => k[0]), ['database:get', 'database:update']);
+  assert.equal(kliseis[0][1], `/themata/kolokytha/${GUID}/katastasi`);
+  assert.deepEqual([kliseis[1][1], kliseis[1][3]], [`/themata/kolokytha/${GUID}`, '--force']);
+  assert.deepEqual(grafthike, e);
+  katastasi = 'Κλειστό';
+  assert.throws(() => v.prosElegxo('kolokytha', GUID, e), /δεν είναι πια ανοιχτό/);
+  katastasi = null;
+  assert.throws(() => v.prosElegxo('kolokytha', GUID, e), /δεν υπάρχει/);
+  assert.throws(() => v.prosElegxo('kolokytha', GUID, { katastasi: 'Κλειστό' }), /ΜΟΝΟ/);
+  assert.throws(() => v.prosElegxo('../x', GUID, e), /άκυρη/);
+  assert.equal(kliseis.filter(k => k[0] === 'database:update').length, 1, 'καμία άλλη εγγραφή');
+
+  const gk = [];
+  const trexe = (cmd, args, opts) => {
+    gk.push({ args, input: opts.input });
+    if (args[0] === 'api') return { status: 0, stdout: JSON.stringify({ data: { repository: { issues: { nodes: [{ number: 5, timelineItems: { nodes: [{ closer: { __typename: 'PullRequest', number: 6, merged: true } }] } }] } } } }) };
+    if (args[1] === 'close') return { status: 1, stderr: '! Issue #5 is already closed' };
+    if (args[1] === 'reopen') return { status: 1, stderr: '! Issue #5 is already open' };
+    return { status: 0, stdout: '' };
+  };
+  const g = ghThemata('YorgosPag/pagonis-elegxoi', trexe);
+  assert.deepEqual([...g.kleistaMePr()], [[5, 6]]);
+  const api = gk[0].args;
+  assert.ok(!api.includes('-R') && api.includes('owner=YorgosPag') && api.includes('name=pagonis-elegxoi'));
+  assert.match(api.find(a => a.startsWith('query=')), /labels: \["thema-3d"\]/);
+  g.kleise(5, 'επαληθεύτηκε');
+  assert.deepEqual(gk.slice(1).map(k => [k.args.slice(0, 3).join(' '), k.input ?? null]), [['issue comment 5', 'επαληθεύτηκε'], ['issue close 5', null]]);
+  g.anoixe(5, 'ξανάνοιξε');
+  assert.deepEqual(gk.slice(3).map(k => k.args.slice(0, 3).join(' ')), ['issue reopen 5', 'issue comment 5']);
 });

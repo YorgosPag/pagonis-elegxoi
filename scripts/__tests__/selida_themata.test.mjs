@@ -61,6 +61,9 @@ test('θέματα: φίλτρο σοβαρότητας με μετρητές, �
     await s.klik('.v3-themata-chip[data-sovarotita="Μικρό"]');
     assert.equal((await grammes()).length, 3, 'κανένα πατημένο = όλα');
 
+    // ΘΕΜ-BCF: τα «Κλειστό» κρύβονται από προεπιλογή· εδώ «Εμφάνιση κλειστών», ώστε το θέμα να μένει στη λίστα μετά το κλείσιμο
+    assert.equal(await s.trexe(`return document.querySelector('.v3-themata-kleista input').checked;`), false);
+    await s.trexe(`document.querySelector('.v3-themata-kleista input').click();`);
     // κατάσταση και υπεύθυνος: η σελίδα παίρνει το έγκυρο θέμα, η σειρά ξαναβγαίνει, η εστίαση μένει στο ίδιο πεδίο
     await s.trexe(`const g = document.querySelector('[data-guid$="1"] .v3-themata-katastasi'); g.focus(); g.value = 'Κλειστό'; g.dispatchEvent(new Event('change'));`);
     assert.deepEqual(await s.trexe('return __allages.map(t => [t.guid.slice(-1), t.katastasi, t.ypefthynos]);'), [['1', 'Κλειστό', 'Α']]);
