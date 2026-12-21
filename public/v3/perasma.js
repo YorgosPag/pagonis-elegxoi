@@ -14,7 +14,7 @@
 //     γράμματα 12px, πλάτος ως 280px με αναδίπλωση, πάντα μέσα στο παράθυρο.
 import { KANALI } from './ylika.js';
 import { ypodeixi } from './ypodeixi.js';
-import { PERASMA_MS, anamoniAktinas, epipedoStoixeiou, etiketa as etiketaStoixeiou, kyklosTab, monadika } from './logiki.js';
+import { PERASMA_MS, anamoniAktinas, epipedoStoixeiou, etiketaMeSima as etiketaStoixeiou, kyklosTab, monadika } from './logiki.js';
 
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 export const INFO_MS = 400;      // ακινησία πριν από την ετικέτα (300–500 ms: να μην αναβοσβήνει)
