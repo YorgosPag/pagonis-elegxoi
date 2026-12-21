@@ -2,6 +2,7 @@
 // αλλαγή κατάστασης και υπεύθυνου, και άνοιγμα θέματος = όψη του (viewpoint BCF 3.0, opseis.js) + επιλογή των στοιχείων του
 // (BCF Components = IfcGuid του IFC, epilogi.vres). Τα θέματα ΔΕΝ αποθηκεύονται εδώ: κάθε αλλαγή πάει στη σελίδα με allagi(θέμα),
 // και η σελίδα αποφασίζει πού γράφεται. Όπως το dentro.js: εμφάνιση ΜΕΣΑ σε δοχείο της σελίδας, κλάσεις v3-themata-*.
+import { ftiaxeSyndesmo } from './syndesmos_thematos.js';
 import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, filtroSovarotitas } from './themata.js';
 
 /**
@@ -50,7 +51,7 @@ const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο
 export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {} } = {}) {
   const K = {
     lista: 'Θέματα ελέγχου', filtro: 'Φίλτρο σοβαρότητας', kanena: 'Κανένα θέμα.', kanenaFiltro: 'Κανένα θέμα με αυτή τη σοβαρότητα.',
-    katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', anoixe: 'Δείξε το θέμα στο 3D', ...keimena,
+    katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.', ...keimena,
   };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -108,7 +109,14 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
       minima.textContent = [r.minima, leipoun].filter(Boolean).join(' ');
     });
     const kan = el('span', 'v3-themata-kanonas', t.kanonas.kodikos); kan.title = t.kanonas.arthro;
-    g.append(sov, anoixe, kan,
+    const syn = el('button', 'v3-themata-syndesmos', '🔗'); syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi);
+    syn.addEventListener('click', async () => {
+      const s = ftiaxeSyndesmo(egg.defaultView.location.href, t.guid);
+      if (!s) { minima.textContent = K.apotyxia; return; }   // σελίδα που δεν είναι http(s): κανένας σύνδεσμος
+      try { await egg.defaultView.navigator.clipboard.writeText(s); minima.textContent = K.antigraftike; }
+      catch { minima.textContent = s; }   // χωρίς πρόχειρο (http, άρνηση): δείχνεται ο σύνδεσμος να τον αντιγράψει με το χέρι
+    });
+    g.append(sov, anoixe, kan, syn,
       epilogi('katastasi', KATASTASEIS, t.katastasi, v => allaxePedio(t.guid, 'katastasi', v)),
       epilogi('ypefthynos', EIDIKOTITES, t.ypefthynos, v => allaxePedio(t.guid, 'ypefthynos', v)));
     return g;
@@ -133,6 +141,14 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     /** Νέα θέματα από τη σελίδα (π.χ. μετά από φόρτωση)· τα άκυρα αγνοούνται. Το φίλτρο μένει. */
     ananeosi(nea) { themata = (nea || []).map(egkyroThema).filter(Boolean); zografise(); },
     themata: () => themata.map(t => egkyroThema(t)),
+    /** Άνοιγμα θέματος με το guid του (σύνδεσμος κοινοποίησης): όψη + επιλογή. false αν το θέμα δεν υπάρχει στη λίστα. */
+    async anoixe(guid) {
+      const t = themata.find(x => x.guid === guid);
+      if (!t) return false;
+      const r = await anoixeThema(v3, t, opsiGia(t.guid));
+      if (!r.akyri) minima.textContent = [r.minima, r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : ''].filter(Boolean).join(' ');
+      return true;
+    },
     katastrofi() { riza.remove(); themata = []; },
   };
 }

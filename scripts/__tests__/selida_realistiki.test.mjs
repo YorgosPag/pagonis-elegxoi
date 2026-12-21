@@ -33,6 +33,7 @@ const VOITHOI = `
 async function anoixe(opts = {}) {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi, ...opts });
   await s.perimene(FORTOSE);
+  await s.trexe('return __v3.omalaEtoima();');   // 3D-ΑΚΜ-02: η ομαλή σκίαση (αδρανή διαστήματα) πριν από κάθε μέτρηση
   await s.trexe(VOITHOI);
   await yp(900);
   return s;

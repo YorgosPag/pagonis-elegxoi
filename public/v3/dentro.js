@@ -2,7 +2,7 @@
 // IfcRelContainedInSpatialStructure). Αμφίδρομη επιλογή με το 3D, αναζήτηση και ορατότητα ανά κόμβο (oratotita.js).
 // Δύο μέρη: dentroDedomena (καθαρά δεδομένα) και dentroUI (εμφάνιση ΜΕΣΑ σε δοχείο που δίνει η σελίδα· ό,τι φτιάχνει,
 // το φτιάχνει με το document ΤΟΥ δοχείου, χωρίς να ψάχνει τίποτα άλλο στη σελίδα). Ύφος: κλάσεις v3-dentro-*.
-import { apoKleidi, epipedoStoixeiou, etiketa, tairiazei } from './logiki.js';
+import { apoKleidi, epipedoStoixeiou, etiketa, kommatiaTairiasmatos, tairiazei } from './logiki.js';
 
 /** [{orofos, onoma, epipeda: [{ly, xroma, stoixeia: [{id, etiketa, onoma, kod, pgh}]}]}] των ορατών, φορτωμένων ορόφων. */
 export function dentroDedomena(v3) {
@@ -23,6 +23,29 @@ export function dentroDedomena(v3) {
 }
 
 const MAX_APOTELESMATA = 300;
+
+/**
+ * 3D-ΔΕΝΤΡΟ-01 (#45): τι δείχνει μια γραμμή αποτελέσματος, ώστε να φαίνεται ΠΟΥ ταίριαξε η αναζήτηση (Navisworks «Find
+ * Items», VS Code): [{keimeno, pedio}] = η ετικέτα, ο όροφος · το επίπεδο, και κάθε ΚΡΥΦΟ πεδίο (όνομα όταν η ετικέτα
+ * είναι ο κωδικός, PGH_ID) που περιέχει λέξη της αναζήτησης, με το όνομα του πεδίου. Καθαρά δεδομένα.
+ */
+export function kommatiaApotelesmatos({ o, e, s }, q, onomata = { onoma: 'όνομα', kod: 'κωδικός', pgh: 'PGH' }) {
+  const ap = [{ keimeno: s.etiketa, pedio: null }, { keimeno: ` ${o.onoma} · ${e.ly}`, pedio: null, mikro: true }];
+  for (const p of ['onoma', 'kod', 'pgh']) {
+    const t = s[p];
+    if (!t || t === s.etiketa || !kommatiaTairiasmatos(t, q).length) continue;
+    ap.push({ keimeno: t, pedio: onomata[p], mikro: true });
+  }
+  return ap;
+}
+
+/** Σύνοψη αποτελεσμάτων ανά όροφο (με τη σειρά των ορόφων): «12 στοιχεία · 1ος όροφος 5 · 2ος όροφος 7». */
+export function synopsiApotelesmaton(ap) {
+  if (!ap.length) return '';
+  const ana = new Map();
+  for (const { o } of ap) ana.set(o.onoma, (ana.get(o.onoma) || 0) + 1);
+  return [`${ap.length} ${ap.length === 1 ? 'στοιχείο' : 'στοιχεία'}`, ...(ana.size > 1 ? [...ana].map(([n, p]) => `${n} ${p}`) : [])].join(' · ');
+}
 
 /**
  * Κύλιση του κοντινότερου πλαισίου με κύλιση (έως το `orio`), ώστε το στοιχείο να φανεί. ΟΧΙ scrollIntoView: θα κυλούσε και
@@ -77,13 +100,15 @@ const STYL = `.v3-dentro-anaz{display:flex;gap:6px;align-items:center}.v3-dentro
 .v3-dentro-ergaleia button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .v3-dentro-mono{visibility:hidden;font-size:12px;min-height:24px;padding:0 8px}.v3-dentro-mono::before{content:attr(data-t)}
 .v3-dentro-gr:hover>.v3-dentro-mono,.v3-dentro-gr:focus>.v3-dentro-mono{visibility:visible}
+.v3-dentro-mark{background:none;color:inherit;font-weight:700;text-decoration:underline}
 @media(pointer:coarse){.v3-dentro-mono{visibility:visible}.v3-dentro-ergaleia button,.v3-dentro-mono{min-height:var(--touch,44px);min-width:var(--touch,44px)}}`;
 
 export function dentroUI(doxeio, v3, keimena = {}) {
   const K = { anazitisi: 'Αναζήτηση στοιχείου', kanena: 'Κανένα στοιχείο.', perissotera: n => `…και ${n} ακόμη· γράψε κάτι πιο συγκεκριμένο.`,
     dentro: 'Δέντρο μοντέλου· επιλεγμένο κουτάκι = φαίνεται στο 3D', mati: 'Δείξε / κρύψε στο 3D (Space) · Alt + κλικ: μόνο αυτό',
     ola: 'Όλα', olaT: 'Δείξε όλα τα στοιχεία στο 3D', kanena3d: 'Κανένα', kanena3dT: 'Κρύψε όλα τα στοιχεία στο 3D',
-    mono: 'Μόνο', monoT: 'Μόνο αυτό: κρύβει όλα τα άλλα (πλήκτρο M · Alt + κλικ στο κουτάκι)', olaOmada: 'Ορατότητα όλων', ...keimena };
+    mono: 'Μόνο', monoT: 'Μόνο αυτό: κρύβει όλα τα άλλα (πλήκτρο M · Alt + κλικ στο κουτάκι)', olaOmada: 'Ορατότητα όλων',
+    pedia: { onoma: 'όνομα', kod: 'κωδικός', pgh: 'PGH' }, ...keimena };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -169,17 +194,40 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     }
   }
 
+  /** Κείμενο με τα κομμάτια που ταίριαξαν σε <mark> (3D-ΔΕΝΤΡΟ-01, #45). */
+  function meTonismo(keimeno, q) {
+    const f = egg.createDocumentFragment();
+    let i = 0;
+    for (const [a, b] of kommatiaTairiasmatos(keimeno, q)) {
+      if (a > i) f.append(keimeno.slice(i, a));
+      f.append(el('mark', 'v3-dentro-mark', keimeno.slice(a, b)));
+      i = b;
+    }
+    if (i < keimeno.length) f.append(keimeno.slice(i));
+    return f;
+  }
+
   function apotelesmata(q) {
     const ap = [];
     for (const o of dedomena) for (const e of o.epipeda) for (const s of e.stoixeia) {
       if (tairiazei(`${s.etiketa} ${s.onoma} ${s.kod} ${s.pgh} ${e.ly} ${o.onoma}`, q)) ap.push({ o, e, s });
     }
-    for (const { o, e, s } of ap.slice(0, MAX_APOTELESMATA)) {
-      const g = grammiStoixeiou(1, o.orofos, s);
-      g.lastChild.append(el('small', null, ` ${o.onoma} · ${e.ly}`));
+    for (const a of ap.slice(0, MAX_APOTELESMATA)) {
+      const g = grammiStoixeiou(1, a.o.orofos, a.s), keim = g.querySelector('.v3-dentro-keim');
+      // η ετικέτα, ο όροφος · το επίπεδο και ΠΟΥ ταίριαξε (κρυφό πεδίο με το όνομά του), με τονισμό· μέσα στο κείμενο της
+      // γραμμής (πριν: μέσα στο κουμπί «Μόνο», που φαίνεται μόνο στο πέρασμα)
+      keim.replaceChildren();
+      for (const k of kommatiaApotelesmatos(a, q, K.pedia)) {
+        const t = meTonismo(k.keimeno, q);
+        if (!k.mikro) { keim.append(t); continue; }
+        const m = el('small', k.pedio ? 'v3-dentro-pedio' : null);
+        if (k.pedio) m.append(` · ${k.pedio}: `);
+        m.append(t);
+        keim.append(m);
+      }
       lista.append(g);
     }
-    minima.textContent = !ap.length ? K.kanena : ap.length > MAX_APOTELESMATA ? K.perissotera(ap.length - MAX_APOTELESMATA) : '';
+    minima.textContent = !ap.length ? K.kanena : ap.length > MAX_APOTELESMATA ? K.perissotera(ap.length - MAX_APOTELESMATA) : synopsiApotelesmaton(ap);
   }
 
   let anamoni = null;
