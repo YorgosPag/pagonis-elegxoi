@@ -66,7 +66,7 @@ const arxika = onoma => {
 
 /** Κουμπί + αναδυόμενο (Esc ή κλικ έξω το κλείνει και η εστίαση γυρίζει στο κουμπί). Επιστρέφει {koumpi, panel, anoikse, klise}. */
 const ANOIXTA = new WeakMap();   // έγγραφο → σύνολο των `klise` των αναδυομένων (ένα ανοιχτό τη φορά)
-function anadyomeno(doc, klasi, koumpi, panel) {
+function anadyomeno(doc, klasi, koumpi, panel, otanAnoigei) {
   const id = `k-pop-${klasi}`;
   panel.id = id;
   panel.hidden = true;
@@ -90,6 +90,7 @@ function anadyomeno(doc, klasi, koumpi, panel) {
     }
     panel.hidden = false;
     koumpi.setAttribute('aria-expanded', 'true');
+    otanAnoigei?.();
   };
   koumpi.addEventListener('click', () => (panel.hidden ? anoikse() : klise()));
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') klise(true); });
@@ -99,13 +100,39 @@ function anadyomeno(doc, klasi, koumpi, panel) {
 }
 
 /**
+ * ΕΙΔΕ-01 «Είδε την έκδοση» (όπως το «Viewed by» του ACC / BIMcollab): με κάθε άνοιγμα του «Ομάδα» ρωτά τον πάροχο
+ * (o.episkepseis ή, στη σελίδα ελέγχων, ELEGXOI3D.episkepseis από το fortotis.js — η ίδια γέφυρα με τα themataDb)
+ * και γράφει δίπλα σε κάθε μέλος «✓ είδε την 45.22.0 · 21/12 15:10» ή «δεν την έχει δει ακόμα». Χωρίς πάροχο: τίποτα
+ * (ούτε η σημείωση). Τίποτα δεν διαβάζεται πριν ανοίξει το αναδυόμενο. Μόνο μέθοδοι DOM.
+ */
+function eide(doc, o, p, melh) {
+  const paroxos = typeof o.episkepseis === 'function' ? o.episkepseis : doc.defaultView?.ELEGXOI3D?.episkepseis;
+  if (typeof paroxos !== 'function' || !melh.length) return;
+  if (!melh.simeiosi) {
+    melh.simeiosi = stoixeio(doc, 'li', 'k-pop-simeiosi', SIMEIOSI_EPISKEPSEON);
+    melh.simeiosi.setAttribute('role', 'note');
+    p.append(melh.simeiosi);
+  }
+  Promise.resolve().then(() => paroxos(melh.map(m => m.email))).then(ana => {
+    for (const m of melh) {
+      const keimeno = ana?.get?.(m.email.toLowerCase());
+      if (typeof keimeno !== 'string') continue;
+      if (!m.s) { m.s = stoixeio(doc, 'span', 'k-pop-eide'); m.k.append(m.s); }
+      m.s.textContent = keimeno;
+      m.s.className = keimeno.startsWith('✓') ? 'k-pop-eide k-pop-eide--nai' : 'k-pop-eide';
+    }
+  }).catch(e => console.warn('«Είδε την έκδοση»: δεν διαβάστηκε', e?.message || e));
+}
+
+/**
  * Χτίζει το κέλυφος μέσα στο `riza` (συνήθως ένα <header>), σβήνοντας ό,τι είχε.
  * @param {Element} riza
  * @param {{ selida: 'elegxoi'|'meleti', onoma?: string, ekdosi?: string, logotypo?: string,
  *           logotypoAlt?: string, search?: string|URLSearchParams|object, pdf?: (e: Event) => void,
  *           logariasmos?: { onoma?: string, email?: string, exodos: (e: Event) => void },
  *           omada?: { onoma: string, rolos?: string, foto?: string, tel?: string, email?: string }[],
- *           anoiximoMeletis?: (e: Event) => void }} o
+ *           anoiximoMeletis?: (e: Event) => void, episkepseis?: (emails: string[]) => Promise<Map<string, string>> }} o
+ *   episkepseis: ΕΙΔΕ-01, βλ. eide() πιο πάνω.
  *   logariasmos: μενού πάνω δεξιά (αρχικά) → όνομα, email, «Αποσύνδεση»· omada: κουμπί «Ομάδα» με αναδυόμενη λίστα: ανά μέλος
  *     στρογγυλή φωτογραφία 40 px (foto: data:image/… ή https· αλλιώς τα αρχικά), όνομα, ρόλος, τηλέφωνο (tel:+30…), email
  *     (mailto:). Φωτεινή επιφάνεια με σκούρα γράμματα, όπως τα μενού / popover (Material, Autodesk): είναι μενού, όχι tooltip.
@@ -115,6 +142,9 @@ function anadyomeno(doc, klasi, koumpi, panel) {
  * @returns {{ riza: Element, kartela: (s: string) => HTMLAnchorElement|null, enimerose: (alla: object) => void }}
  *   enimerose({ onoma?, ekdosi?, search? }): π.χ. όταν ο χρήστης αλλάζει όροφο, οι καρτέλες κρατούν τον νέο.
  */
+/** ΕΙΔΕ-01: η σημείωση (GDPR, ενημέρωση των μελών) στο κάτω μέρος του «Ομάδα», όταν η σελίδα καταγράφει επισκέψεις. */
+export const SIMEIOSI_EPISKEPSEON = 'Καταγράφεται πότε κάθε μέλος άνοιξε κάθε έκδοση (μόνο για την ομάδα του έργου).';
+
 export function kelyfos(riza, o) {
   if (!riza?.ownerDocument) throw new Error('kelyfos: χρειάζεται στοιχείο-ρίζα μέσα σε έγγραφο');
   if (!SELIDES[o?.selida]) throw new Error(`kelyfos: άγνωστη σελίδα: ${o?.selida}`);
@@ -166,6 +196,7 @@ export function kelyfos(riza, o) {
     const b = stoixeio(doc, 'button', 'k-btn k-btn--pykno k-kelyfos-omada', 'Ομάδα');
     b.type = 'button';
     const p = stoixeio(doc, 'ul', 'k-pop k-pop-omada');
+    const melh = [];   // ΕΙΔΕ-01: { email, k } για τη γραμμή «είδε την έκδοση»
     // #117 (Γιώργος 21/12/2026): τα πλήρη στοιχεία του μέλους, όπως η παλιά λωρίδα «ομάδα έργου». Μόνο μέθοδοι DOM (όχι innerHTML).
     for (const m of o.omada) {
       if (!m?.onoma) continue;
@@ -189,8 +220,9 @@ export function kelyfos(riza, o) {
       if (e) { const a = stoixeio(doc, 'a', 'k-pop-email', String(m.email).trim()); a.href = e; k.append(a); }
       li.append(k);
       p.append(li);
+      if (e) melh.push({ email: String(m.email).trim(), k });
     }
-    anadyomeno(doc, 'omada', b, p);
+    anadyomeno(doc, 'omada', b, p, () => eide(doc, o, p, melh));
     deksia.append(b, p);
   }
   if (o.logariasmos && typeof o.logariasmos.exodos === 'function') {
