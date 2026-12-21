@@ -175,6 +175,16 @@ export const etiketa = f => (f && (f.kod || f.n)) || '—';
 /** Επίπεδο (layer) στοιχείου, όπως το γράφει το δέντρο. */
 export const epipedoStoixeiou = f => (f && f.ly) || '—';
 
+/**
+ * 3D-HOVER-01 (#48) / ΚΑΤ-HOVER-01 (#263): «Πλάκα εξώστη · ΦΕΡΩΝ · 5ος» = όνομα / κωδικός, κατηγορία (επίπεδο του δέντρου),
+ * όροφος. Το ΙΔΙΟ κείμενο στην ετικέτα του 3D (perasma.js) και της κάτοψης (perasma_katopsis.js). Κενό χωρίς στοιχείο.
+ */
+export function keimenoPerasmatos(f, onomaOrofou) {
+  if (!f) return '';
+  const ly = epipedoStoixeiou(f);
+  return [etiketa(f), ly === '—' ? '' : ly, onomaOrofou || ''].filter(Boolean).join(' · ');
+}
+
 /** Κατάσταση γονέα από τα παιδιά του, σε τιμές aria-checked· null = δεν έχει παιδιά. */
 export const tritiKatastasi = (kryfa, synolo) => (!synolo ? null : !kryfa ? 'true' : kryfa === synolo ? 'false' : 'mixed');
 
