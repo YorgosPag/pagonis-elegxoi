@@ -1,0 +1,79 @@
+// Φρουρός βρόχων των λωρίδων (ΡΟΗ-05, φάση 1). Τον καλούν τα hooks του Claude Code:
+//   node scripts/frouros_loridon.mjs meta <Α|Β>    hook PostToolUse: καταγράφει την κλήση (και αν απέτυχε)
+//   node scripts/frouros_loridon.mjs prin <Α|Β>    hook PreToolUse: αρνείται κλήση που επαναλήφθηκε πάνω από το όριο
+// Όρια μόνο από το scripts/oria_loridon.json. Ένα hook ποτέ δεν ρίχνει τη λωρίδα: κάθε σφάλμα ⇒ έξοδος 0 χωρίς έξοδο.
+// Δουλεύει σε Windows και Linux (ο φάκελος κατάστασης: LOCALAPPDATA ή ~/.local/state).
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const ORIA = JSON.parse(readFileSync(join(RIZA, 'scripts', 'oria_loridon.json'), 'utf8'));
+
+export const apotypoma = (ergaleio, eisodos) =>
+  `${ergaleio}:${createHash('sha1').update(JSON.stringify(eisodos ?? null)).digest('hex').slice(0, 12)}`;
+
+/** Κατάσταση: { teleftaia: αποτύπωμα, idia: πόσες στη σειρά, apotyxies: { αποτύπωμα: πόσες στη σειρά } }. */
+export const arxiki = () => ({ teleftaia: null, idia: 0, apotyxies: {} });
+
+/** Μετά από κλήση: ενημερώνει τους μετρητές. Επιστρέφει { katastasi, minyma } (minyma = προειδοποίηση ή null). */
+export function katagrapse(k, { ergaleio, eisodos, apetyxe }, oria = ORIA) {
+  const ap = apotypoma(ergaleio, eisodos);
+  const idia = k.teleftaia === ap ? k.idia + 1 : 1;
+  const apotyxies = { ...k.apotyxies };
+  if (apetyxe) apotyxies[ap] = (apotyxies[ap] || 0) + 1; else delete apotyxies[ap];
+  let minyma = null;
+  if (apotyxies[ap] >= oria.idiaApotyxia.stop) minyma = `Ίδια αποτυχία ${apotyxies[ap]} φορές (${ergaleio}): όριο επαναλήψεων. Γράψε ερώτηση (ΕΡΩΤ-01) και πιάσε την επόμενη εφικτή δουλειά (ΡΟΗ-03).`;
+  else if (idia >= oria.idiaKlisi.proeidopoiisi && idia < oria.idiaKlisi.stop) minyma = `Ίδια κλήση ${idia} φορές στη σειρά (${ergaleio}): άλλαξε προσέγγιση ή γράψε ερώτηση.`;
+  return { katastasi: { teleftaia: ap, idia, apotyxies }, minyma };
+}
+
+/** Πριν από κλήση: αρνείται αν θα ήταν η (stop)-οστή ίδια κλήση στη σειρά ή η ίδια αποτυχία ξανά μετά το όριο. */
+export function aporripse(k, { ergaleio, eisodos }, oria = ORIA) {
+  const ap = apotypoma(ergaleio, eisodos);
+  if (k.teleftaia === ap && k.idia + 1 >= oria.idiaKlisi.stop) return `Η ίδια κλήση έγινε ήδη ${k.idia} φορές στη σειρά (${ergaleio}). Άλλαξε προσέγγιση ή γράψε ερώτηση (ΕΡΩΤ-01).`;
+  if ((k.apotyxies[ap] || 0) >= oria.idiaApotyxia.stop) return `Η ίδια εντολή απέτυχε ${k.apotyxies[ap]} φορές (${ergaleio}). Γράψε ερώτηση (ΕΡΩΤ-01) και πιάσε άλλη δουλειά.`;
+  return null;
+}
+
+const fakelos = () => process.env.PAGONIS_FROUROS_FAKELOS
+  || join(process.env.LOCALAPPDATA || join(homedir(), '.local', 'state'), 'Pagonis', 'frouros');
+const arxeio = L => join(fakelos(), `${L}.json`);
+const diavase = L => { try { return { ...arxiki(), ...JSON.parse(readFileSync(arxeio(L), 'utf8')) }; } catch { return arxiki(); } };
+const grapse = (L, k) => { mkdirSync(fakelos(), { recursive: true }); writeFileSync(arxeio(L), JSON.stringify(k)); };
+
+/** Αποτυχία από το PostToolUse: είτε tool_response.is_error / success:false είτε Bash με exit_code ≠ 0. */
+export function apetyxe(e) {
+  const r = e.tool_response;
+  if (!r || typeof r !== 'object') return false;
+  return r.is_error === true || r.success === false || (Number.isInteger(r.exit_code) && r.exit_code !== 0)
+    || (Number.isInteger(r.exitCode) && r.exitCode !== 0);
+}
+
+export function cli([entoli, L], eisodosHook) {
+  if (!['Α', 'Β', 'A', 'B'].includes(L)) return { kodikos: 0, exodos: null };
+  const e = eisodosHook || {};
+  const klisi = { ergaleio: e.tool_name || '', eisodos: e.tool_input };
+  const k = diavase(L);
+  if (entoli === 'meta') {
+    const { katastasi, minyma } = katagrapse(k, { ...klisi, apetyxe: apetyxe(e) });
+    grapse(L, katastasi);
+    return { kodikos: 0, exodos: minyma ? { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: minyma } } : null };
+  }
+  if (entoli === 'prin') {
+    const logos = aporripse(k, klisi);
+    return { kodikos: 0, exodos: logos ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: logos } } : null };
+  }
+  return { kodikos: 0, exodos: null };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  try {
+    let e = {}; try { e = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { /* κενό */ }
+    const { exodos } = cli(process.argv.slice(2), e);
+    if (exodos) process.stdout.write(JSON.stringify(exodos));
+  } catch (x) { console.error(`✗ frouros: ${x.message}`); }
+  process.exitCode = 0;
+}

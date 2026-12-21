@@ -258,11 +258,14 @@ test('anamoni_apofasis --mia: μία ανάγνωση, σφάλμα = ΑΝΑΜΟ
   assert.equal(miaFora(() => { throw new Error('δίκτυο'); }), 'ΑΝΑΜΟΝΗ');
 });
 
-test('.claude/settings.json: τα hooks της λωρίδας Β καλούν το lorides.mjs του C:\\pagonis-elegxoi', () => {
+test('.claude/settings.json: τα hooks της λωρίδας Β καλούν το lorides.mjs με φορητή διαδρομή και ο φρουρός είναι δεμένος (ΡΟΗ-05)', () => {
   const s = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '.claude', 'settings.json'), 'utf8'));
   for (const [gegonos, entoli] of [['Stop', 'stop'], ['StopFailure', 'sfalma'], ['PostToolUse', 'zoi'], ['UserPromptSubmit', 'xekina'], ['Interrupt', 'pausi']]) {
-    assert.equal(s.hooks[gegonos][0].hooks[0].command, `node "C:/pagonis-elegxoi/scripts/lorides.mjs" ${entoli} B`, gegonos);
+    assert.equal(s.hooks[gegonos][0].hooks[0].command, `node "$CLAUDE_PROJECT_DIR/scripts/lorides.mjs" ${entoli} B`, gegonos);
   }
+  assert.equal(s.hooks.PostToolUse[0].hooks[1].command, 'node "$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs" meta B');
+  assert.equal(s.hooks.PreToolUse[0].hooks[0].command, 'node "$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs" prin B');
+  assert.ok(!JSON.stringify(s).includes('C:/'), 'καμία διαδρομή Windows στα hooks');
 });
 
 test('AGENTS.md σύντομο, με παραπομπές στα docs/', () => {
