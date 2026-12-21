@@ -14,6 +14,7 @@ export { prosarmogeasV3 } from './prosarmogeas_v3.js';
 export { anagnorisiFonis, ypostirixiFonis } from './foni.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
+export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron, goneasApoPedio } from './meri.js';
 export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
 export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU } from './mesa.js';
 
