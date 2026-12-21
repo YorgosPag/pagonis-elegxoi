@@ -28,6 +28,8 @@ test('οι καρτέλες κρατούν έργο, ακίνητο, όροφο 
 // ---------- δομή, με ελάχιστο ψεύτικο DOM ----------
 function pseytikoEggrafo() {
   const doc = {
+    pops: [],
+    querySelectorAll() { return doc.pops; },
     createElement(tag) {
       const e = {
         tagName: tag.toUpperCase(), ownerDocument: doc, children: [], attrs: {}, dataset: {}, akroates: {},
@@ -37,6 +39,7 @@ function pseytikoEggrafo() {
         append(...c) { e.children.push(...c); }, replaceChildren() { e.children = []; },
         addEventListener(t, f) { e.akroates[t] = f; },
       };
+      if (tag === 'ul' || tag === 'div') doc.pops.push(e);
       return e;
     },
   };
@@ -181,4 +184,69 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
     await s.kleise();
     rmSync(riza, { recursive: true, force: true });
   }
+});
+
+// ---------- #117 φάση 2: μενού λογαριασμού και «Ομάδα» ----------
+test('μενού λογαριασμού: αρχικά, όνομα, email, «Αποσύνδεση»· άνοιγμα/κλείσιμο με κλικ και Esc, ίδιο και στις δύο σελίδες', () => {
+  const doc = pseytikoEggrafo();
+  const xtise = selida => { const h = doc.createElement('header'); let exodos = 0; const k = kelyfos(h, { selida, onoma: 'Χ', logariasmos: { onoma: 'Γιώργος Παγώνης', email: 'g@example.org', exodos: () => exodos++ } }); return { h, k, exodos: () => exodos }; };
+  const a = xtise('elegxoi'), b = xtise('meleti');
+  assert.deepEqual(domi(a.h), domi(b.h));
+  const deksia = a.h.children[2];
+  const [koumpi, panel] = deksia.children.slice(-2);
+  assert.equal(koumpi.className, 'k-kelyfos-logariasmos');
+  assert.equal(koumpi.textContent, 'ΓΠ');
+  assert.equal(koumpi.getAttribute('aria-label'), 'Λογαριασμός: Γιώργος Παγώνης');
+  assert.equal(koumpi.getAttribute('aria-haspopup'), 'true');
+  assert.equal(koumpi.getAttribute('aria-controls'), panel.id);
+  assert.equal(panel.hidden, true);
+  assert.equal(koumpi.getAttribute('aria-expanded'), 'false');
+  koumpi.akroates.click();
+  assert.equal(panel.hidden, false);
+  assert.equal(koumpi.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(panel.children.map(x => x.textContent), ['Γιώργος Παγώνης', 'g@example.org', 'Αποσύνδεση']);
+  panel.children[2].akroates.click();
+  assert.equal(a.exodos(), 1);
+  panel.akroates.keydown({ key: 'Escape' });
+  assert.equal(panel.hidden, true, 'Esc κλείνει');
+  assert.equal(koumpi.getAttribute('aria-expanded'), 'false');
+  koumpi.akroates.click(); koumpi.akroates.click();
+  assert.equal(panel.hidden, true, 'δεύτερο κλικ κλείνει');
+  // χωρίς όνομα: το email δίνει τα αρχικά· αλλαγή λογαριασμού ενημερώνεται
+  a.k.enimerose({ logariasmos: { email: 'maria@example.org' } });
+  assert.equal(koumpi.textContent, 'M');
+  assert.equal(panel.children[0].hidden, true);
+  a.k.enimerose({ logariasmos: { onoma: 'Ελένη', email: 'e@example.org' } });
+  assert.equal(koumpi.textContent, 'Ε');
+  // χωρίς συνάρτηση εξόδου δεν υπάρχει μενού (ποτέ κουμπί που δεν κάνει τίποτα)
+  const c = doc.createElement('header'); kelyfos(c, { selida: 'meleti', logariasmos: { onoma: 'Χ' } });
+  assert.ok(!domi(c).some(x => x.includes('k-kelyfos-logariasmos')));
+});
+
+test('«Ομάδα»: αναδυόμενη λίστα μελών, μόνο όταν δοθούν μέλη', () => {
+  const doc = pseytikoEggrafo(), h = doc.createElement('header');
+  kelyfos(h, { selida: 'elegxoi', omada: [{ onoma: 'Α. Παπά', rolos: 'Αρχιτέκτων' }, { onoma: 'Β. Νίκου' }] });
+  const [koumpi, panel] = h.children[2].children.slice(1);
+  assert.equal(koumpi.textContent, 'Ομάδα');
+  assert.deepEqual(panel.children.map(x => x.textContent), ['Α. Παπά — Αρχιτέκτων', 'Β. Νίκου']);
+  assert.equal(panel.hidden, true);
+  koumpi.akroates.click(); assert.equal(panel.hidden, false);
+  const c = doc.createElement('header'); kelyfos(c, { selida: 'elegxoi', omada: [] });
+  assert.ok(!domi(c).some(x => x.includes('omada')));
+});
+
+test('CSS: αναδυόμενο κρυφό με [hidden], πάνω από το περιεχόμενο· λογαριασμός ≥ 32 px', () => {
+  assert.match(css, /\.k-pop\[hidden\]\{display:none\}/);
+  assert.match(css, /\.k-pop\{[^}]*z-index:50/);
+  assert.match(css, /\.k-kelyfos-logariasmos\{[^}]*width:32px;height:32px/);
+});
+
+test('ένα αναδυόμενο τη φορά: το άνοιγμα του ενός κλείνει το άλλο', () => {
+  const doc = pseytikoEggrafo(), h = doc.createElement('header');
+  kelyfos(h, { selida: 'elegxoi', omada: [{ onoma: 'Α' }], logariasmos: { onoma: 'Χ Υ', exodos() {} } });
+  const [, kO, pO, kL, pL] = h.children[2].children;
+  kO.akroates.click(); assert.equal(pO.hidden, false);
+  kL.akroates.click();
+  assert.equal(pL.hidden, false);
+  assert.equal(pO.hidden, true);
 });
