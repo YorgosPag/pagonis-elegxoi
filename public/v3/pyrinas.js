@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
 import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
-import { KatastasiStoixeion, KANALI, meKatastasi, omaliSkiasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
+import { KatastasiStoixeion, KANALI, meKatastasi, ouraOmalis, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
 import { gemisma } from './gemisma.js';
@@ -176,13 +176,12 @@ export function dimiourgia(canvas, r = {}) {
       for (const o of lista) {
         const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
-        const omalo = omaliSkiasi(o.geometry);   // 3D-ΑΚΜ-02: ομαλή σκίαση μόνο όπου υπάρχουν καμπύλες
         const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: !omalo, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
         m.userData = e;
         o.material.dispose();
         o.material = m;
-        o.userData = { ly: e.layer, tzami, finirisma, omalo, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+        o.userData = { ly: e.layer, tzami, finirisma, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
         rec.meshes.push(o);
       }
       // 3D-ΦΙΝ-01 (#123): σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
@@ -208,6 +207,8 @@ export function dimiourgia(canvas, r = {}) {
       scene.add(rec.group);
       vapse(rec);
       for (const f of ctx.anaFortosi) f(rec);
+      // 3D-ΑΚΜ-02: ομαλή σκίαση των καμπυλών σε αδρανή διαστήματα, όχι στη φόρτωση (στο κινητό θα κρατούσε την οθόνη δευτερόλεπτα)
+      rec.omala = ouraOmalis(rec.meshes, { energo: o => { ctx.emfanisi.omalo?.(rec, o); ctx.zitaSxediasi(); } });
       return rec;
     })();
     rec.ready.catch(() => { ctx.FL.delete(id); });
@@ -372,7 +373,7 @@ export function dimiourgia(canvas, r = {}) {
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.realistiki?.katastrofi();
       ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.karfitses?.katastrofi();
-      for (const rec of ctx.FL.values()) { apothesi(rec.group); rec.kat?.dispose(); }
+      for (const rec of ctx.FL.values()) { rec.omala?.akyrosi(); apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ
       ev.katharise();

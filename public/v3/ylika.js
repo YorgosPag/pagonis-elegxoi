@@ -141,33 +141,69 @@ export function psevdonymoFid(geometria) {
   return a || null;
 }
 
-const PEDIA = ['getX', 'getY', 'getZ', 'getW'];
+/** Η κοινή ανάλυση καμπυλών του πλέγματος (μάσκα των βημάτων καμπύλης, akmes.js): ακμές και ομαλή σκίαση την υπολογίζουν μία φορά. */
+export const cacheKampylon = geometria => (geometria.userData.kampyles ??= {});
+
+/** Αντίγραφο χαρακτηριστικού με τις κορυφές `pigi`, ίδιου τύπου και ίδιου normalized (και από interleaved). */
+function antigrafo(a, pigi) {
+  const c = a.itemSize, inter = a.isInterleavedBufferAttribute, src = inter ? a.data.array : a.array, vima = inter ? a.data.stride : c, arxi = inter ? a.offset : 0;
+  const x = new src.constructor(pigi.length * c);
+  for (let i = 0; i < pigi.length; i++) for (let k = 0; k < c; k++) x[i * c + k] = src[pigi[i] * vima + arxi + k];
+  return new THREE.BufferAttribute(x, c, a.normalized);
+}
 
 /**
- * Ομαλή σκίαση στις καμπύλες του πλέγματος (3D-ΑΚΜ-02, #180): κάθετα ανά κορυφή από το akmes.js, και οι κορυφές στις ακμές
- * διπλασιάζονται (κάθε χαρακτηριστικό αντιγράφεται· ψευδώνυμα όπως «fid» μένουν το ίδιο αντικείμενο). Πλέγμα χωρίς καμπύλες: δεν
- * αλλάζει τίποτα, επιστρέφει false και μένει η επίπεδη σκίαση (flatShading). Χρειάζεται το «fid» (psevdonymoFid πρώτα).
+ * Ομαλή σκίαση στις καμπύλες του πλέγματος (3D-ΑΚΜ-02, #180): κάθετα ανά κορυφή από το akmes.js (Int8, normalized), και οι
+ * κορυφές στις ακμές διπλασιάζονται (κάθε χαρακτηριστικό αντιγράφεται με τον τύπο του· ψευδώνυμα όπως «fid» μένουν το ίδιο
+ * αντικείμενο). Πλέγμα χωρίς καμπύλες: δεν αλλάζει τίποτα, επιστρέφει false και μένει η επίπεδη σκίαση (flatShading).
+ * Χρειάζεται το «fid» (psevdonymoFid πρώτα). Τα παλιά buffers της GPU ελευθερώνονται (dispose· το three.js ανεβάζει τα νέα).
  */
 export function omaliSkiasi(geometria) {
+  const cache = cacheKampylon(geometria);
+  if (cache.maska === null) return false;
   const p = geometria.getAttribute('position'), f = geometria.getAttribute('fid'), n = p.count;
   const thesi = new Float32Array(n * 3), fid = new Int32Array(n);
   for (let i = 0; i < n; i++) { thesi[i * 3] = p.getX(i); thesi[i * 3 + 1] = p.getY(i); thesi[i * 3 + 2] = p.getZ(i); fid[i] = Math.round(f.getX(i)); }
-  const ap = kanonikaKampylon(thesi, geometria.index ? geometria.index.array : Uint32Array.from({ length: n }, (_, i) => i), fid);
+  const ap = kanonikaKampylon(thesi, geometria.index ? geometria.index.array : Uint32Array.from({ length: n }, (_, i) => i), fid, cache);
   if (!ap) return false;
-  const nea = new Map(), m = ap.pigi.length;
+  geometria.dispose();
+  const nea = new Map();
   for (const [onoma, a] of Object.entries(geometria.attributes)) {
     if (onoma === 'normal') continue;
-    if (!nea.has(a)) {
-      const c = a.itemSize, x = new Float32Array(m * c), get = PEDIA.slice(0, c);
-      for (let i = 0; i < m; i++) for (let k = 0; k < c; k++) x[i * c + k] = a[get[k]](ap.pigi[i]);
-      nea.set(a, new THREE.BufferAttribute(x, c));
-    }
+    if (!nea.has(a)) nea.set(a, antigrafo(a, ap.pigi));
     geometria.setAttribute(onoma, nea.get(a));
   }
-  geometria.setAttribute('normal', new THREE.BufferAttribute(ap.kanonika, 3));
-  geometria.setIndex(new THREE.BufferAttribute(ap.deiktes, 1));
+  geometria.setAttribute('normal', new THREE.BufferAttribute(ap.kanonika, 3, true));
+  geometria.setIndex(new THREE.BufferAttribute(ap.pigi.length < 65536 ? Uint16Array.from(ap.deiktes) : ap.deiktes, 1));
   geometria.morphAttributes = {};
   geometria.clearGroups();
   geometria.computeBoundingBox(); geometria.computeBoundingSphere();
   return true;
+}
+
+const idleProepilogi = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 1000 }) : setTimeout(f, 0));
+
+/**
+ * Η ομαλή σκίαση ΜΕΤΑ τη φόρτωση (3D-ΑΚΜ-02): το μοντέλο φαίνεται αμέσως με επίπεδη σκίαση, και ένα πλέγμα ανά αδρανές διάστημα
+ * (requestIdleCallback, αλλιώς setTimeout) περνά από το omaliSkiasi. Όταν βγει καμπύλο: userData.omalo, flatShading = false στο
+ * βασικό και στο ρεαλιστικό υλικό (αν υπάρχει), και `energo(o)` για τα υπόλοιπα (φαντάσματα, νέα σχεδίαση).
+ * @returns {{telos: Promise<boolean>, akyrosi(): void}}  telos: true όταν τελείωσαν όλα, false αν ακυρώθηκε
+ */
+export function ouraOmalis(plegmata, { idle = idleProepilogi, energo = () => {} } = {}) {
+  const oura = plegmata.slice();
+  let akyro = false, teleiose;
+  const telos = new Promise(r => { teleiose = r; });
+  const vima = () => {
+    if (akyro) return teleiose(false);
+    const o = oura.shift();
+    if (!o) return teleiose(true);
+    if (omaliSkiasi(o.geometry)) {
+      o.userData.omalo = true;
+      for (const m of [o.userData.vasiko, o.userData.realistiko]) if (m) { m.flatShading = false; m.needsUpdate = true; }
+      energo(o);
+    }
+    idle(vima);
+  };
+  idle(vima);
+  return { telos, akyrosi() { akyro = true; } };
 }

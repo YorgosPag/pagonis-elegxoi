@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import './v3_three.mjs';
 
 const THREE = await import('three');
-const { akmesStoixeion, kanonikaKampylon, GONIA_AKMIS } = await import('../../public/v3/akmes.js');
-const { omaliSkiasi, psevdonymoFid } = await import('../../public/v3/ylika.js');
+const { akmesStoixeion, kanonikaKampylon, maskaKampylon, GONIA_AKMIS } = await import('../../public/v3/akmes.js');
+const { omaliSkiasi, ouraOmalis, cacheKampylon, psevdonymoFid } = await import('../../public/v3/ylika.js');
 
 /** Κλειστός ημικύλινδρος: ακτίνα 1, μήκος 2 (άξονας z), N λωρίδες στην καμπύλη, επίπεδη βάση στο y = 0, δύο ημικύκλια στα άκρα. */
 function imikylindros(N, dx = 0) {
@@ -71,35 +71,37 @@ test('ομαλά κάθετα: στην καμπύλη ακτινικά, στι�
     const plithosTrig = deiktes.length / 3;
     assert.equal(ap.deiktes.length, plithosTrig * 3, 'κανένα τρίγωνο δεν χάνεται');
     for (let i = 0; i < ap.deiktes.length; i++) {
-      const v = ap.deiktes[i], p = ap.pigi[v], x = thesi[p * 3], y = thesi[p * 3 + 1], z = thesi[p * 3 + 2], k = ap.kanonika.subarray(v * 3, v * 3 + 3);
-      const t = Math.floor(i / 3);
-      assert.ok(Math.abs(Math.hypot(...k) - 1) < 1e-5);
+      const v = ap.deiktes[i], p = ap.pigi[v], x = thesi[p * 3], y = thesi[p * 3 + 1], z = thesi[p * 3 + 2], k = [...ap.kanonika.subarray(v * 3, v * 3 + 3)].map(c => c / 127);
+      const t = Math.floor(i / 3), e = 0.02;   // Int8: ακρίβεια ~1/127
+      assert.ok(Math.abs(Math.hypot(...k) - 1) < e);
       if (t < 2 * N && y < 1e-6) {   // άκρο της καμπύλης (ακμή με τη βάση): μόνο η πρώτη λωρίδα, μισό βήμα από την ακτίνα
-        assert.ok(Math.abs(k[2]) < 1e-6 && k[0] * x + k[1] * y > Math.cos(Math.PI / N) - 1e-6);
+        assert.ok(Math.abs(k[2]) < e && k[0] * x + k[1] * y > Math.cos(Math.PI / N) - e);
       } else if (t < 2 * N) {   // λωρίδες της καμπύλης: κάθετο = ακτίνα (x, y, 0)
-        assert.ok(Math.abs(k[0] - x) < 1e-5 && Math.abs(k[1] - y) < 1e-5 && Math.abs(k[2]) < 1e-6, `καμπύλη ${[...k]} ≠ ${[x, y]}`);
-      } else if (t < 2 * N + 2) assert.deepEqual([...k].map(x => Math.round(x) + 0), [0, -1, 0]);
-      else if (t < 4 * N + 2) assert.deepEqual([...k].map(x => Math.round(x) + 0), [0, 0, z < 1 ? -1 : 1]);
-      else assert.equal(Math.max(...[...k].map(Math.abs)), 1, 'κουτί: επίπεδη σκίαση');
+        assert.ok(Math.abs(k[0] - x) < e && Math.abs(k[1] - y) < e && Math.abs(k[2]) < e, `καμπύλη ${k} ≠ ${[x, y]}`);
+      } else if (t < 2 * N + 2) assert.deepEqual(k.map(x => Math.round(x) + 0), [0, -1, 0]);
+      else if (t < 4 * N + 2) assert.deepEqual(k.map(x => Math.round(x) + 0), [0, 0, z < 1 ? -1 : 1]);
+      else assert.equal(Math.max(...k.map(Math.abs)), 1, 'κουτί: επίπεδη σκίαση');
     }
   }
 });
 
+/** BufferGeometry από μέρη, με «fid»· `typos` = τύπος του _feature_id_0 (π.χ. Uint16Array, όπως στο GLB). */
+function plegma(meri, typos = Float32Array) {
+  const [thesi, deiktes, fid] = enose(...meri), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(thesi, 3));
+  g.setAttribute('_feature_id_0', new THREE.BufferAttribute(typos.from(fid), 1));
+  g.setIndex(new THREE.BufferAttribute(deiktes, 1));
+  psevdonymoFid(g);
+  return g;
+}
+
 test('omaliSkiasi: το πλέγμα με καμπύλη παίρνει κάθετα και διπλές κορυφές στις ακμές· το κουτί μένει ίδιο', () => {
-  const plegma = (...meri) => {
-    const [thesi, deiktes, fid] = enose(...meri), g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(thesi, 3));
-    g.setAttribute('_feature_id_0', new THREE.BufferAttribute(Float32Array.from(fid), 1));
-    g.setIndex(new THREE.BufferAttribute(deiktes, 1));
-    psevdonymoFid(g);
-    return g;
-  };
-  const k = plegma([kouti(0), 4]), prin = k.getAttribute('position');
+  const k = plegma([[kouti(0), 4]]), prin = k.getAttribute('position');
   assert.equal(omaliSkiasi(k), false);
   assert.equal(k.getAttribute('position'), prin);
   assert.equal(k.getAttribute('normal'), undefined);
 
-  const g = plegma([imikylindros(8), 2], [kouti(3), 5]), n0 = g.getAttribute('position').count, t0 = g.index.count;
+  const g = plegma([[imikylindros(8), 2], [kouti(3), 5]]), n0 = g.getAttribute('position').count, t0 = g.index.count;
   assert.equal(omaliSkiasi(g), true);
   const p = g.getAttribute('position'), n = g.getAttribute('normal');
   assert.ok(p.count > n0, 'οι κορυφές των ακμών διπλασιάστηκαν');
@@ -108,4 +110,89 @@ test('omaliSkiasi: το πλέγμα με καμπύλη παίρνει κάθε
   assert.equal(g.getAttribute('fid'), g.getAttribute('_feature_id_0'), 'το ψευδώνυμο μένει το ίδιο αντικείμενο');
   const fids = new Set(); for (let i = 0; i < p.count; i++) fids.add(g.getAttribute('fid').getX(i));
   assert.deepEqual([...fids].sort(), [2, 5]);
+});
+
+test('omaliSkiasi κρατά τον τύπο και το normalized κάθε χαρακτηριστικού (και interleaved)', () => {
+  const g = plegma([[imikylindros(8), 300]], Uint16Array), n = g.getAttribute('position').count;
+  const xr = new THREE.BufferAttribute(new Uint8Array(n * 4).fill(200), 4, true);
+  const ib = new THREE.InterleavedBuffer(new Int16Array(n * 4).map((_, i) => i), 4);
+  g.setAttribute('color', xr);
+  g.setAttribute('uv', new THREE.InterleavedBufferAttribute(ib, 2, 1, false));
+  assert.equal(omaliSkiasi(g), true);
+  const fid = g.getAttribute('fid'), c = g.getAttribute('color'), uv = g.getAttribute('uv'), nr = g.getAttribute('normal');
+  assert.ok(fid.array instanceof Uint16Array && !fid.normalized);
+  assert.equal(fid.getX(0), 300);
+  assert.ok(c.array instanceof Uint8Array && c.normalized && c.itemSize === 4);
+  assert.equal(c.array[0], 200);
+  assert.ok(uv.array instanceof Int16Array && uv.itemSize === 2);
+  assert.ok(g.getAttribute('position').array instanceof Float32Array);
+  assert.ok(nr.array instanceof Int8Array && nr.normalized, 'κάθετα Int8 κανονικοποιημένα (¼ της μνήμης)');
+  assert.ok(g.index.array instanceof Uint16Array, 'λίγες κορυφές → δείκτες 16 bit');
+  // το uv της νέας κορυφής = το uv της αρχικής της
+  const ap = kanonikaKampylon(...enose([imikylindros(8), 300]));
+  for (let i = 0; i < ap.pigi.length; i++) assert.equal(uv.getX(i), ap.pigi[i] * 4 + 1);
+});
+
+test('γρήγορη έξοδος: χωρίς ραφή 0,5°–40° η μάσκα είναι null (κουτιά, ορθές γωνίες)', () => {
+  assert.equal(maskaKampylon(...enose([kouti(0), 0], [kouti(2), 1])), null);
+  const m = maskaKampylon(...enose([imikylindros(8), 0]));
+  assert.ok(m instanceof Uint8Array);
+  let bits = 0; for (const x of m) for (let j = 0; j < 3; j++) if (x & (1 << j)) bits++;
+  assert.equal(bits, 7 * 2, '7 ραφές της καμπύλης, η καθεμία σε δύο τρίγωνα');
+});
+
+test('η ανάλυση καμπυλών υπολογίζεται μία φορά: οι ακμές γεμίζουν το cache, η ομαλή σκίαση το ξαναχρησιμοποιεί (και αντίστροφα)', () => {
+  const args = enose([imikylindros(8), 0], [kouti(3), 1]), cache = {};
+  const a = akmesStoixeion(...args, undefined, cache);
+  assert.ok(cache.maska instanceof Uint8Array);
+  const maska = cache.maska;
+  // απόδειξη ότι διαβάζεται: με ψεύτικη μάσκα «καμία καμπύλη» οι ραφές ξαναγίνονται ακμές
+  assert.equal(akmesStoixeion(...args, undefined, { maska: new Uint8Array(maska.length) }).fid.length / 2, a.fid.length / 2 + 7);
+  assert.equal(kanonikaKampylon(...args, { maska: new Uint8Array(maska.length) }), null);
+  assert.equal(kanonikaKampylon(...args, { maska: null }), null);
+  assert.deepEqual(kanonikaKampylon(...args, cache), kanonikaKampylon(...args));
+  assert.equal(cache.maska, maska);
+
+  // πλέγμα: ακμές πρώτα → cache στο geometry.userData → omaliSkiasi → οι ακμές του νέου πλέγματος (ίδια σειρά τριγώνων) ίδιες
+  const g = plegma([[imikylindros(8), 0], [kouti(3), 1]]), c = cacheKampylon(g);
+  const akmesApo = () => { const p = g.getAttribute('position'), f = g.getAttribute('fid');
+    return akmesStoixeion(Float32Array.from({ length: p.count * 3 }, (_, i) => p.array[i]), g.index.array, Int32Array.from({ length: p.count }, (_, i) => f.getX(i)), undefined, c); };
+  const prin = akmesApo(), m = c.maska;
+  assert.ok(m);
+  assert.equal(omaliSkiasi(g), true);
+  assert.equal(c.maska, m, 'το omaliSkiasi δεν ξαναϋπολόγισε τη μάσκα');
+  assert.equal(akmesApo().fid.length, prin.fid.length);
+  const kouti1 = plegma([[kouti(0), 0]]);
+  assert.equal(omaliSkiasi(kouti1), false);
+  assert.equal(cacheKampylon(kouti1).maska, null, 'και το «καμία καμπύλη» μένει στο cache');
+});
+
+test('ouraOmalis: φόρτωση επίπεδη, ένα πλέγμα ανά αδρανές διάστημα, και στο τέλος flatShading = false μόνο στα καμπύλα', async () => {
+  const ylika = () => ({ vasiko: new THREE.MeshLambertMaterial({ flatShading: true }), realistiko: new THREE.MeshStandardMaterial({ flatShading: true }) });
+  const kampylo = { geometry: plegma([[imikylindros(8), 0]]), userData: ylika() }, epipedo = { geometry: plegma([[kouti(0), 1]]), userData: ylika() };
+  const anamoni = [], energa = [];
+  const q = ouraOmalis([epipedo, kampylo], { idle: f => anamoni.push(f), energo: o => energa.push(o) });
+  assert.equal(anamoni.length, 1, 'τίποτα συγχρονισμένα');
+  assert.equal(kampylo.userData.vasiko.flatShading, true);
+  const v0 = kampylo.userData.vasiko.version;
+  anamoni.shift()();   // κουτί
+  assert.equal(epipedo.userData.vasiko.flatShading, true);
+  assert.equal(kampylo.userData.vasiko.flatShading, true, 'ένα πλέγμα ανά διάστημα');
+  anamoni.shift()();   // ημικύλινδρος
+  for (const m of [kampylo.userData.vasiko, kampylo.userData.realistiko]) assert.equal(m.flatShading, false);
+  assert.ok(kampylo.userData.vasiko.version > v0, 'needsUpdate');
+  assert.equal(kampylo.userData.omalo, true);
+  assert.equal(epipedo.userData.omalo, undefined);
+  assert.deepEqual(energa, [kampylo]);
+  anamoni.shift()();
+  assert.equal(await q.telos, true);
+
+  // με την προεπιλογή (setTimeout στο node) τελειώνει μόνο του· ακύρωση = σταματά
+  const b = { geometry: plegma([[imikylindros(32), 0]]), userData: ylika() };
+  assert.equal(await ouraOmalis([b]).telos, true);
+  assert.equal(b.userData.vasiko.flatShading, false);
+  const c = { geometry: plegma([[imikylindros(8), 0]]), userData: ylika() }, qc = ouraOmalis([c]);
+  qc.akyrosi();
+  assert.equal(await qc.telos, false);
+  assert.equal(c.userData.vasiko.flatShading, true);
 });

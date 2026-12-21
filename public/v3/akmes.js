@@ -72,7 +72,8 @@ export function einaiAkmi(katheta, orio) {
 
 /** Τα τρίγωνα (κάθετο και ενωμένες κορυφές) και οι πλευρές τους, με τα κάθετα και τα τρίγωνα που τις μοιράζονται. */
 function trigonaKaiPlevres(thesi, deiktes, fid) {
-  const n = fid.length, ena = enoseSimeia(thesi, fid), ana = new Map(), tri = [];
+  const ena = enoseSimeia(thesi, fid);
+  const n = fid.length, ana = new Map(), tri = { t: [], v: [], k: [], length: 0 };   // ανά τρίγωνο, χωρίς αντικείμενο ανά τρίγωνο
   for (let t = 0; t + 2 < deiktes.length; t += 3) {
     const v = [ena[deiktes[t]], ena[deiktes[t + 1]], ena[deiktes[t + 2]]];
     if (v[0] === v[1] || v[1] === v[2] || v[2] === v[0]) continue;
@@ -82,13 +83,13 @@ function trigonaKaiPlevres(thesi, deiktes, fid) {
     const k = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx], l = Math.hypot(...k);
     if (l < 1e-12) continue;   // εκφυλισμένο τρίγωνο
     k[0] /= l; k[1] /= l; k[2] /= l;
-    const ti = tri.push({ t, v, k }) - 1;
+    const ti = tri.length++; tri.t.push(t); tri.v.push(v); tri.k.push(k);
     for (let j = 0; j < 3; j++) {
       const a = v[j], b = v[(j + 1) % 3], kl = a < b ? a * n + b : b * n + a, e = ana.get(kl);
-      if (e) { e.k.push(k); e.tr.push(ti); } else ana.set(kl, { a, b, k: [k], tr: [ti] });
+      if (e) { e.k.push(k); if (e.k.length === 2) e.t1 = ti; } else ana.set(kl, { a, b, k: [k], t0: ti, t1: -1 });
     }
   }
-  return { ena, tri, ana };
+  return { tri, ana };
 }
 
 // Καμπύλες επιφάνειες (3D-ΑΚΜ-02, #180). Ένας κύλινδρος του IFC είναι λωρίδες επίπεδων όψεων: με λίγα τμήματα (8 στο ημικύκλιο =
@@ -102,21 +103,28 @@ const IDIOS_AXONAS = 0.995, LOGOS_GONIAS = 2;      // άξονες ως ~6° κ�
 function riza(g, i) { while (g[i] !== i) { g[i] = g[g[i]]; i = g[i]; } return i; }
 function enose2(g, a, b) { a = riza(g, a); b = riza(g, b); if (a !== b) g[b] = a; }
 
+/** Οι όψεις: τρίγωνα ενωμένα με συνεπίπεδες ραφές (g: τρίγωνο → ρίζα της όψης του). */
+function synepipedes(tri, ana) {
+  const g = new Int32Array(tri.length).map((_, i) => i);
+  for (const e of ana.values()) if (e.k.length === 2 && dot(e.k[0], e.k[1]) >= SYNEPIPEDA) enose2(g, e.t0, e.t1);
+  return g;
+}
+
 /** Οι πλευρές που είναι βήματα καμπύλης (κλειδιά του `ana`), και οι όψεις (g: τρίγωνο → ρίζα της όψης του). */
 function vimataKampylis(tri, ana) {
-  const g = new Int32Array(tri.length).map((_, i) => i), oria = Math.cos(GONIA_KAMPYLIS * Math.PI / 180), kl = [], A = [], B = [];
+  const g = synepipedes(tri, ana), oria = Math.cos(GONIA_KAMPYLIS * Math.PI / 180), kl = [], A = [], B = [];
   for (const [k, e] of ana) {
-    if (e.tr.length !== 2) continue;
+    if (e.k.length !== 2) continue;
     const c = dot(e.k[0], e.k[1]);
-    if (c >= SYNEPIPEDA) enose2(g, e.tr[0], e.tr[1]); else if (c >= oria) kl.push(k);
+    if (c < SYNEPIPEDA && c >= oria) kl.push(k);
   }
   // υποψήφιες ραφές ανάμεσα σε δύο όψεις: άξονας κάμψης και γωνία, και ανά όψη η λίστα τους (CSR, χωρίς αντικείμενα ανά ραφή)
   const m = kl.length, ax = new Float64Array(m * 3), th = new Float64Array(m), plithos = new Int32Array(tri.length + 1);
   let j = 0;
   for (let i = 0; i < m; i++) {
-    const e = ana.get(kl[i]), a = riza(g, e.tr[0]), b = riza(g, e.tr[1]);
+    const e = ana.get(kl[i]), a = riza(g, e.t0), b = riza(g, e.t1);
     if (a === b) continue;
-    const ka = tri[a].k, kb = tri[b].k, x = ka[1] * kb[2] - ka[2] * kb[1], y = ka[2] * kb[0] - ka[0] * kb[2], z = ka[0] * kb[1] - ka[1] * kb[0];
+    const ka = tri.k[a], kb = tri.k[b], x = ka[1] * kb[2] - ka[2] * kb[1], y = ka[2] * kb[0] - ka[0] * kb[2], z = ka[0] * kb[1] - ka[1] * kb[0];
     const l = Math.hypot(x, y, z); if (l < 1e-9) continue;
     kl[j] = kl[i]; A[j] = a; B[j] = b; ax[j * 3] = x / l; ax[j * 3 + 1] = y / l; ax[j * 3 + 2] = z / l; th[j] = Math.asin(Math.min(1, l));
     plithos[a + 1]++; plithos[b + 1]++; j++;
@@ -138,22 +146,71 @@ function vimataKampylis(tri, ana) {
   return { g, vimata };
 }
 
+/** Μάσκα ανά τρίγωνο του πλέγματος (με τη σειρά των δεικτών): bit j = η πλευρά j → j+1 είναι βήμα καμπύλης. */
+function maskaApoVimata(tri, n, vimata, T) {
+  const maska = new Uint8Array(T);
+  for (let i = 0; i < tri.length; i++) for (let j = 0; j < 3; j++) {
+    const t = tri.t[i], v = tri.v[i];
+    const a = v[j], b = v[(j + 1) % 3];
+    if (vimata.has(a < b ? a * n + b : b * n + a)) maska[t / 3] |= 1 << j;
+  }
+  return maska;
+}
+function vimataApoMaska(tri, n, maska) {
+  const vimata = new Set();
+  for (let i = 0; i < tri.length; i++) { const v = tri.v[i], x = maska[tri.t[i] / 3]; if (x) for (let j = 0; j < 3; j++) if (x & (1 << j)) { const a = v[j], b = v[(j + 1) % 3]; vimata.add(a < b ? a * n + b : b * n + a); } }
+  return vimata;
+}
+
+/**
+ * Ανάλυση καμπυλών ενός πλέγματος. Το `cache` (π.χ. geometry.userData.kampyles) κρατά τη μάσκα (null = καμία καμπύλη): όποιος
+ * από ακμές (akmesStoixeion) και ομαλή σκίαση (kanonikaKampylon) τρέξει πρώτος την υπολογίζει, ο δεύτερος την ξαναχρησιμοποιεί.
+ * Η μάσκα δένεται με τη σειρά των τριγώνων, που η ομαλή σκίαση κρατά ίδια.
+ */
+function analysi(thesi, deiktes, fid, cache, orio = null) {
+  const { tri, ana } = trigonaKaiPlevres(thesi, deiktes, fid), n = fid.length, keno = { tri, ana, vimata: new Set(), g: null };
+  if (cache.maska === null) return keno;
+  if (cache.maska) return { tri, ana, vimata: vimataApoMaska(tri, n, cache.maska), g: null };
+  // γρήγορη έξοδος: καμία ραφή από 0,5° ως GONIA_KAMPYLIS → καμία καμπύλη. Για τις ακμές (orio) μετρούν μόνο οι ραφές πάνω από το
+  // όριο τους: αν δεν υπάρχει καμία, η καμπυλότητα δεν αλλάζει τίποτα και η ανάλυση μένει για την ομαλή σκίαση (σε αδρανές διάστημα).
+  const oria = Math.cos(GONIA_KAMPYLIS * Math.PI / 180);
+  let ypopsifia = false, krinei = false;
+  for (const e of ana.values()) {
+    if (e.k.length !== 2) continue;
+    const c = dot(e.k[0], e.k[1]);
+    if (c >= oria && c < SYNEPIPEDA) { ypopsifia = true; if (orio === null || c < orio) { krinei = true; break; } }
+  }
+  if (!ypopsifia) { cache.maska = null; return keno; }
+  if (!krinei) return keno;
+  const { g, vimata } = vimataKampylis(tri, ana);
+  cache.maska = vimata.size ? maskaApoVimata(tri, n, vimata, Math.floor(deiktes.length / 3)) : null;
+  return { tri, ana, vimata, g };
+}
+
+/** Η μάσκα των βημάτων καμπύλης (null = καμία καμπύλη), για τεστ και για προϋπολογισμό. */
+export function maskaKampylon(thesi, deiktes, fid, cache = {}) { analysi(thesi, deiktes, fid, cache); return cache.maska; }
+
 /** Οι πλευρές των τριγώνων που μπορεί να είναι ακμές: όχι δύο συνεπίπεδα τρίγωνα, όχι βήμα καμπύλης. */
-function plevresTrigonon(thesi, deiktes, fid, orio) {
-  const { tri, ana } = trigonaKaiPlevres(thesi, deiktes, fid), { vimata } = vimataKampylis(tri, ana);
-  return [...ana].filter(([kl, e]) => !vimata.has(kl) && (e.k.length !== 2 || dot(e.k[0], e.k[1]) < orio)).map(([, e]) => e);
+function plevresTrigonon(thesi, deiktes, fid, orio, cache) {
+  const { ana, vimata } = analysi(thesi, deiktes, fid, cache, orio);
+  const ap = [];
+  if (vimata.size) { for (const [kl, e] of ana) if (!vimata.has(kl) && (e.k.length !== 2 || dot(e.k[0], e.k[1]) < orio)) ap.push(e); }
+  else for (const e of ana.values()) if (e.k.length !== 2 || dot(e.k[0], e.k[1]) < orio) ap.push(e);
+  return ap;
 }
 
 /**
  * Ομαλή σκίαση των καμπυλών (3D-ΑΚΜ-02): κάθετο ανά κορυφή = μέσο (με βάρος τη γωνία της κορυφής) των τριγώνων της ίδιας ομαλής
  * επιφάνειας (ενωμένης με συνεπίπεδες ραφές ή βήματα καμπύλης)· στις επίπεδες όψεις βγαίνει το κάθετο της όψης. Κορυφή που την
- * μοιράζονται δύο επιφάνειες (ακμή) διπλασιάζεται. Χωρίς καμπύλες → null (το πλέγμα μένει με επίπεδη σκίαση).
- * @returns {{pigi: Uint32Array, deiktes: Uint32Array, kanonika: Float32Array} | null}  pigi = νέα κορυφή → αρχική κορυφή
+ * μοιράζονται δύο επιφάνειες (ακμή) διπλασιάζεται. Τα τρίγωνα μένουν με την ίδια σειρά (και τα εκφυλισμένα), ώστε η μάσκα του
+ * `cache` να ισχύει και μετά. Χωρίς καμπύλες → null (το πλέγμα μένει με επίπεδη σκίαση).
+ * @returns {{pigi: Uint32Array, deiktes: Uint32Array, kanonika: Int8Array} | null}  pigi = νέα κορυφή → αρχική κορυφή· κάθετα ×127
  */
-export function kanonikaKampylon(thesi, deiktes, fid) {
-  const { tri, ana } = trigonaKaiPlevres(thesi, deiktes, fid), { g, vimata } = vimataKampylis(tri, ana);
-  if (!vimata.size) return null;
-  for (const kl of vimata) { const e = ana.get(kl); enose2(g, e.tr[0], e.tr[1]); }
+export function kanonikaKampylon(thesi, deiktes, fid, cache = {}) {
+  const x = analysi(thesi, deiktes, fid, cache);
+  if (!x.vimata.size) return null;
+  const { tri, ana, vimata } = x, g = x.g || synepipedes(tri, ana);
+  for (const kl of vimata) { const e = ana.get(kl); enose2(g, e.t0, e.t1); }
   const T = tri.length, om = new Int32Array(T), gonia = (o, a, b) => {
     const ux = thesi[a * 3] - thesi[o * 3], uy = thesi[a * 3 + 1] - thesi[o * 3 + 1], uz = thesi[a * 3 + 2] - thesi[o * 3 + 2];
     const wx = thesi[b * 3] - thesi[o * 3], wy = thesi[b * 3 + 1] - thesi[o * 3 + 1], wz = thesi[b * 3 + 2] - thesi[o * 3 + 2];
@@ -163,7 +220,7 @@ export function kanonikaKampylon(thesi, deiktes, fid) {
   // κορυφή × επιφάνεια → θέση στο athr (ενωμένη κορυφή) και στη νέα κορυφή (αρχική κορυφή)
   const thesiAthr = new Map(), athr = [], gonies = new Int32Array(T * 3);
   for (let i = 0; i < T; i++) {
-    const { v, k } = tri[i];
+    const v = tri.v[i], k = tri.k[i];
     for (let j = 0; j < 3; j++) {
       const kl = v[j] * T + om[i], b = gonia(v[j], v[(j + 1) % 3], v[(j + 2) % 3]);
       let x = thesiAthr.get(kl);
@@ -171,21 +228,25 @@ export function kanonikaKampylon(thesi, deiktes, fid) {
       athr[x] += k[0] * b; athr[x + 1] += k[1] * b; athr[x + 2] += k[2] * b; gonies[i * 3 + j] = x;
     }
   }
-  const nees = new Map(), pigi = [], kanonika = [], nd = new Uint32Array(T * 3);
-  for (let i = 0; i < T; i++) {
-    const t = tri[i].t;
+  const R = Math.floor(deiktes.length / 3), apoRaw = new Int32Array(R).fill(-1);
+  for (let i = 0; i < T; i++) apoRaw[tri.t[i] / 3] = i;
+  const nees = new Map(), pigi = [], kanonika = [], nd = new Uint32Array(R * 3);
+  for (let r = 0; r < R; r++) {
+    const i = apoRaw[r];
     for (let j = 0; j < 3; j++) {
-      const vi = deiktes[t + j], kl = vi * T + om[i];
+      const vi = deiktes[r * 3 + j], kl = vi * (T + 1) + (i < 0 ? T : om[i]);   // εκφυλισμένο τρίγωνο: δική του «επιφάνεια» T
       let x = nees.get(kl);
       if (x === undefined) {
-        const s = gonies[i * 3 + j], l = Math.hypot(athr[s], athr[s + 1], athr[s + 2]) || 1;
-        x = pigi.push(vi) - 1; kanonika.push(athr[s] / l, athr[s + 1] / l, athr[s + 2] / l); nees.set(kl, x);
+        if (i < 0) kanonika.push(0, 0, SYMPAN);
+        else { const s = gonies[i * 3 + j], l = Math.hypot(athr[s], athr[s + 1], athr[s + 2]) || 1; kanonika.push(...[athr[s], athr[s + 1], athr[s + 2]].map(y => Math.round(y / l * SYMPAN))); }
+        x = pigi.push(vi) - 1; nees.set(kl, x);
       }
-      nd[i * 3 + j] = x;
+      nd[r * 3 + j] = x;
     }
   }
-  return { pigi: Uint32Array.from(pigi), deiktes: nd, kanonika: Float32Array.from(kanonika) };
+  return { pigi: Uint32Array.from(pigi), deiktes: nd, kanonika: Int8Array.from(kanonika) };
 }
+
 
 // Ίδια ευθεία = σχεδόν ίδια διεύθυνση και απόσταση ≤ 0,2 mm. Τα κουτιά (spatial hashing) βρίσκουν μόνο τους υποψήφιους· ελέγχονται
 // και τα γειτονικά κουτιά όταν η τιμή πέφτει κοντά στο όριο (αλλιώς δύο κομμάτια της ίδιας ραφής, με διαφορά float, χωρίζονταν σε
@@ -289,9 +350,9 @@ const ka4 = (k, p) => { for (let j = 0; j < 3; j++) p.push(Math.round(k[j] * SYM
  * @returns {{thesi: Float32Array, fid: Float32Array, pyknotita: Float32Array, megethos: Float32Array, k1: Int8Array, k2: Int8Array}}
  *   2 σημεία ανά ακμή· k1 / k2 = τα κάθετα των δύο όψεων (4 Int8 ανά σημείο, /127), megethos = μέγεθος στοιχείου (μ.)
  */
-export function akmesStoixeion(thesi, deiktes, fid, gonia = GONIA_AKMIS) {
+export function akmesStoixeion(thesi, deiktes, fid, gonia = GONIA_AKMIS, cache = {}) {
   const orio = Math.cos(gonia * Math.PI / 180), ap = { thesi: [], fid: [], pyknotita: [], megethos: [], k1: [], k2: [] }, meg = megethosAnaStoixeio(thesi, fid);
-  for (const eftheies of anaEftheia(plevresTrigonon(thesi, deiktes, fid, orio), thesi, fid)) {
+  for (const eftheies of anaEftheia(plevresTrigonon(thesi, deiktes, fid, orio, cache), thesi, fid)) {
     for (const e of eftheies) e.akmes = akmesEftheias(e, orio);
     pyknotita(eftheies);
     for (const { f, d, o, akmes, pyknotita: p } of eftheies) for (const [t0, t1, n1, n2] of akmes) {
