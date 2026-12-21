@@ -31,3 +31,11 @@ export function kleidiMeletis(kodikos) {
  * Εδώ και όχι στο v3/: η σελίδα τη χρειάζεται πριν (και χωρίς) να φορτωθεί το 3D.
  */
 export const gwniaVorra = geo => (Number.isFinite(geo?.vorras_deg) ? 0 - geo.vorras_deg : null);
+
+/** ΚΕΛΥΦΟΣ (#117 / #172): όνομα και email για το μενού λογαριασμού, ΜΟΝΟ από τον χρήστη του auth που υπάρχει ήδη
+ *  (displayName, email)· τίποτε άλλο (ούτε uid, ούτε φωτογραφία, ούτε τηλέφωνο). Χωρίς χρήστη: null. */
+export function stoixeiaXristi(xristis) {
+  if (!xristis) return null;
+  const keimeno = v => (typeof v === 'string' ? v.trim() : '');
+  return Object.freeze({ onoma: keimeno(xristis.displayName), email: keimeno(xristis.email) });
+}
