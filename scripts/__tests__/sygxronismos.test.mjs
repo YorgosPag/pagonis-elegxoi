@@ -250,6 +250,26 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.equal(t.k().apotyxia, undefined);
   });
 
+  test('ΚΛΑΣΗ-02: νέα ρύθμιση "glb_klasi" ή νέο IFC → το μοντέλο 3D ξανανεβαίνει· αποτυχία του glb-klasi δεν σταματά το ανέβασμα', () => {
+    const t = anevasmeno();
+    const ifc = t.p('model.ifc');
+    writeFileSync(ifc, 'ISO-10303-21;');
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    conf.erga.dokimi.glb_klasi = { ifc, python: t.p('den_yparxei_python.exe'), pagonis_bim: t.R };
+    writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON, 'μόνο το μοντέλο, με τα GLB όπως είναι');
+    assert.ok(t.istoriko().some(x => x.includes('ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: δεν βρέθηκε η Python')));
+    assert.match(t.anafora(), /Σφάλμα: κανένα/);
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [], 'ίδια ρύθμιση, ίδιο IFC: τίποτα');
+    writeFileSync(ifc, 'ISO-10303-21; νέα αναθεώρηση');
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON, 'νέο IFC → ξανά');
+  });
+
   test('αποτυχία δικτύου: τα ΙΔΙΑ αρχεία ξανά μόνο μετά από 10\' · νέα αλλαγή ή κουμπί → αμέσως', () => {
     const t = anevasmeno();
     t.dedomena(2); t.palia();

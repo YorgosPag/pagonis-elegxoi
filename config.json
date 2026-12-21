@@ -4,7 +4,12 @@
     "kolokytha": {
       "fakelos": "F:/Shared/Pagonis - Ecobuild/ΕΡΓΑ/ΖΕΡΒΑ_ΚΟΛΟΚΥΘΑ_ΣΜΥΡΝΗΣ_ΕΥΟΣΜΟΣ/015_ΠΡΟΜΕΛΕΤΕΣ/ΣΧΕΔΙΟ_ΓΡΗΓΟΡΗ/ΦΩΤΟΡΕΑΛΙΣΜΟΙ/_CLAUDE/ΕΛΕΓΧΟΙ",
       "meletes": "F:/Shared/Pagonis - Ecobuild/ΕΡΓΑ/ΖΕΡΒΑ_ΚΟΛΟΚΥΘΑ_ΣΜΥΡΝΗΣ_ΕΥΟΣΜΟΣ/015_ΠΡΟΜΕΛΕΤΕΣ/ΣΧΕΔΙΟ_ΓΡΗΓΟΡΗ/ΦΩΤΟΡΕΑΛΙΣΜΟΙ/_CLAUDE/ΜΕΛΕΤΕΣ_ΑΚΙΝΗΤΩΝ/kolokytha",
-      "montela": "F:/Shared/Pagonis - Ecobuild/ΕΡΓΑ/ΖΕΡΒΑ_ΚΟΛΟΚΥΘΑ_ΣΜΥΡΝΗΣ_ΕΥΟΣΜΟΣ/015_ΠΡΟΜΕΛΕΤΕΣ/ΣΧΕΔΙΟ_ΓΡΗΓΟΡΗ/ΦΩΤΟΡΕΑΛΙΣΜΟΙ/_CLAUDE/ΜΟΝΤΕΛΟ_3D"
+      "montela": "F:/Shared/Pagonis - Ecobuild/ΕΡΓΑ/ΖΕΡΒΑ_ΚΟΛΟΚΥΘΑ_ΣΜΥΡΝΗΣ_ΕΥΟΣΜΟΣ/015_ΠΡΟΜΕΛΕΤΕΣ/ΣΧΕΔΙΟ_ΓΡΗΓΟΡΗ/ΦΩΤΟΡΕΑΛΙΣΜΟΙ/_CLAUDE/ΜΟΝΤΕΛΟ_3D",
+      "glb_klasi": {
+        "ifc": "F:/Shared/Pagonis - Ecobuild/ΕΡΓΑ/ΖΕΡΒΑ_ΚΟΛΟΚΥΘΑ_ΣΜΥΡΝΗΣ_ΕΥΟΣΜΟΣ/015_ΠΡΟΜΕΛΕΤΕΣ/ΣΧΕΔΙΟ_ΓΡΗΓΟΡΗ/ΦΩΤΟΡΕΑΛΙΣΜΟΙ/_CLAUDE/BIM/10_SHARED/KOLEVO-PGE-A-ZZ-M3-A-0001.ifc",
+        "python": "C:/pagonis-bim/.venv/Scripts/python.exe",
+        "pagonis_bim": "C:/pagonis-bim/src"
+      }
     }
   }
 }
