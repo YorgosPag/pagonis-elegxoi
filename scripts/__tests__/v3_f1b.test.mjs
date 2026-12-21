@@ -157,6 +157,22 @@ test('Φ1γ tomes.js: οριζόντια + κατακόρυφη — poche μόν
   assert.deepEqual(oratoPoche(ctx), ['0']);
 });
 
+test('#47 tomes.api.kouti(): κουτί τομής γύρω από ΟΛΗ την επιλογή (+1 μ.)· χωρίς επιλογή γύρω από ό,τι φαίνεται', () => {
+  const { ctx } = neoCtx();
+  const t = tomes(ctx); ctx.tomes = t;
+  ctx.FL.get('1').feats = [{ bb: [0, 3, 0, 1, 4, 1] }, { bb: [2, 3.5, -2, 3, 5, -1] }, {}];
+  ctx.FL.get('2').feats = [{ bb: [-4, 6, 3, -3, 7, 4] }];
+  ctx.epilogi = { trexousa: { orofos: '1', id: 0 }, api: { epilegmena: () => [{ orofos: '1', id: 0 }, { orofos: '1', id: 1 }, { orofos: '1', id: 2 }, { orofos: '2', id: 0 }] } };
+  assert.equal(t.api.kouti(true), true);
+  assert.deepEqual(t.api.katastasi().kouti, { min: [-5, 2, -3], max: [4, 8, 5] });
+  ctx.epilogi = { trexousa: { orofos: '1', id: 0 } };   // χωρίς api: όπως πριν, μόνο το τρέχον
+  t.api.kouti(true);
+  assert.deepEqual(t.api.katastasi().kouti, { min: [-1, 2, -1], max: [2, 5, 2] });
+  ctx.epilogi = { trexousa: null, api: { epilegmena: () => [] } };
+  t.api.kouti(true);
+  assert.deepEqual(t.api.katastasi().kouti.min.map(x => Math.round(x * 100) / 100), [-5.05, -0.05, -5.05]);
+});
+
 // --- (2) καθαρή καταστροφή
 function ergaleia(ctx) {
   ctx.ploigisi = ploigisi(ctx);

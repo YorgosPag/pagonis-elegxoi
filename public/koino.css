@@ -1,4 +1,4 @@
-/* koino.css — κοινά σχέδια (design tokens) και στοιχεία για όλες τις σελίδες (#116, φάση 1).
+/* koino.css — κοινά σχέδια (design tokens) και στοιχεία για όλες τις σελίδες (#116, φάσεις 1–2).
    Το πρώτο μπλοκ :root είναι ΑΥΤΟΥΣΙΟ αντίγραφο του :root των index.html και meleti.html·
    το τεστ scripts/__tests__/koino_css.test.mjs ελέγχει ότι δεν αποκλίνουν.
    Μία θεματική: φωτεινή/σκοτεινή με prefers-color-scheme μέσω light-dark().
@@ -167,3 +167,72 @@
   .k-kartela{padding:0 var(--sp-2)}
 }
 @media print{.k-kelyfos{display:none}}
+
+/* ---- 5. Συστατικά φάσης 2 (εισιτήριο 116): segmented, chip-φίλτρο, καρτέλες, πάνελ, σήμα, πίνακας ----
+   Μόνο tokens. Το «επιλεγμένο» ξεχωρίζει και χωρίς χρώμα (WCAG 1.4.1): ✓ + έντονη γραφή + περίγραμμα. */
+
+/* Segmented: ενιαίο «χάπι» για αμοιβαία αποκλειόμενες επιλογές. <div class="k-seg" role="radiogroup"> με
+   <button role="radio" aria-checked="true|false" class="k-seg-epilogi"> (ή aria-pressed). */
+.k-seg{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);overflow:hidden}
+.k-seg-epilogi{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);
+  min-height:32px;padding:0 var(--sp-3);margin:0;
+  font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:transparent;
+  border:0;border-left:1px solid var(--line);border-radius:0;cursor:pointer;white-space:nowrap
+}
+.k-seg-epilogi:first-child{border-left:0}
+.k-seg-epilogi:hover{background:var(--hover)}
+.k-seg-epilogi:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-seg-epilogi[aria-checked="true"],.k-seg-epilogi[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);font-weight:var(--fw-bold);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-seg-epilogi[aria-checked="true"]::before,.k-seg-epilogi[aria-pressed="true"]::before{content:"\2713"}
+.k-seg-epilogi:disabled{opacity:.5;cursor:not-allowed}
+@media (pointer:coarse){.k-seg-epilogi{min-height:var(--touch)}}
+
+/* Chip-φίλτρο: ενεργοποιείται/απενεργοποιείται με aria-pressed. */
+.k-chip{
+  display:inline-flex;align-items:center;gap:var(--sp-1);min-height:32px;padding:0 var(--sp-3);
+  font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);color:var(--ink);background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r-pill);cursor:pointer
+}
+.k-chip:hover{background:var(--hover)}
+.k-chip:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.k-chip[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-chip[aria-pressed="true"]::before{content:"\2713"}
+@media (pointer:coarse){.k-chip{min-height:var(--touch)}}
+
+/* Καρτέλες περιεχομένου: <div role="tablist" class="k-tabs"> με <button role="tab" aria-selected>. */
+.k-tabs{display:flex;gap:var(--sp-1);border-bottom:1px solid var(--line)}
+.k-tab{
+  min-height:36px;padding:0 var(--sp-3);margin-bottom:-1px;
+  font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font);color:var(--mute);background:transparent;
+  border:0;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap
+}
+.k-tab:hover{color:var(--ink);background:var(--hover)}
+.k-tab:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pink)}
+@media (pointer:coarse){.k-tab{min-height:var(--touch)}}
+
+/* Πάνελ που κλείνει: <section class="k-pane" data-anoikto="true|false"> με <header class="k-pane-kefali"> (κουμπί) + <div class="k-pane-soma">.
+   Κλειστό: κρύβεται το σώμα· η κεφαλίδα μένει και μπορεί να δείχνει το χειρότερο εύρημα (.k-sima). */
+.k-pane{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sk-1)}
+.k-pane-kefali{display:flex;align-items:center;gap:var(--sp-2);min-height:40px;padding:0 var(--sp-3);color:var(--ink);font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font)}
+.k-pane-soma{padding:var(--sp-3);border-top:1px solid var(--line)}
+.k-pane[data-anoikto="false"] .k-pane-soma{display:none}
+
+/* Σήμα κατάστασης: ok / prosoxi / sfalma / plirof — κείμενο + σύμβολο, ποτέ μόνο χρώμα. */
+.k-sima{display:inline-flex;align-items:center;gap:var(--sp-1);padding:2px var(--sp-2);border-radius:var(--r-pill);font:var(--fw-semibold) var(--fs-xs)/1.3 var(--font);background:var(--inb);color:var(--inc)}
+.k-sima--ok{background:var(--okb);color:var(--okc)}
+.k-sima--ok::before{content:"\2713"}
+.k-sima--prosoxi{background:var(--wab);color:var(--wac)}
+.k-sima--prosoxi::before{content:"\26A0"}
+.k-sima--sfalma{background:var(--fab);color:var(--fac)}
+.k-sima--sfalma::before{content:"\2716"}
+
+/* Πίνακας με πυκνότητα (IBM Carbon: 48 / 32 / 24 px γραμμή): data-pykn = aneti | simpagis | pykni (προεπιλογή: aneti). */
+.k-pinakas{width:100%;border-collapse:collapse;color:var(--ink);font:var(--fw-regular) var(--fs-pykn)/1.3 var(--font)}
+.k-pinakas th{text-align:left;font-weight:var(--fw-semibold);color:var(--mute);border-bottom:1px solid var(--line)}
+.k-pinakas td,.k-pinakas th{height:48px;padding:0 var(--sp-3);border-bottom:1px solid var(--line)}
+.k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{height:32px}
+.k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
+.k-pinakas tbody tr:hover{background:var(--hover)}
+@media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
