@@ -65,5 +65,17 @@ export function grammiEpilogis(ctx) {
   ];
   omoiaKatastasi();
 
+  // 3D-ΔΕΝΤΡΟ-02 (#80): στην αφή δεν υπάρχει Ctrl· «Πολλαπλή» = κάθε άγγιγμα βάζει / βγάζει (epilogi.api.pollapli)
+  if (egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches && ctx.epilogi.api.pollapli) {
+    const polla = el('button', 'Πολλαπλή');
+    polla.type = 'button';
+    polla.title = 'Πολλαπλή επιλογή: κάθε άγγιγμα στο 3D προσθέτει ή βγάζει στοιχείο';
+    polla.setAttribute('aria-pressed', String(!!ctx.epilogi.api.pollapli()));
+    Object.assign(polla.style, KOUMPI, { minHeight: '44px' });
+    polla.addEventListener('click', e => { e.stopPropagation(); ctx.epilogi.api.pollapli(!ctx.epilogi.api.pollapli()); });
+    grammi.insertBefore(polla, plithos);
+    off.push(ev.on('pollapli', nai => { polla.setAttribute('aria-pressed', String(!!nai)); polla.style.background = nai ? 'rgba(31,111,214,.85)' : 'transparent'; }));
+  }
+
   return { katastrofi() { off.forEach(f => f()); grammi.remove(); } };
 }
