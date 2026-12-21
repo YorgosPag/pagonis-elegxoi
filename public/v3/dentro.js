@@ -3,22 +3,72 @@
 // Δύο μέρη: dentroDedomena (καθαρά δεδομένα) και dentroUI (εμφάνιση ΜΕΣΑ σε δοχείο που δίνει η σελίδα· ό,τι φτιάχνει,
 // το φτιάχνει με το document ΤΟΥ δοχείου, χωρίς να ψάχνει τίποτα άλλο στη σελίδα). Ύφος: κλάσεις v3-dentro-*.
 import { apoKleidi, epipedoStoixeiou, etiketa, kommatiaTairiasmatos, tairiazei } from './logiki.js';
+import { dentroMeron, rizaStoixeiou, synola, synoloStoixeiou } from './meri.js';
 
-/** [{orofos, onoma, epipeda: [{ly, xroma, stoixeia: [{id, etiketa, onoma, kod, pgh}]}]}] των ορατών, φορτωμένων ορόφων. */
+const sygkrisi = (a, b) => a.localeCompare(b, 'el', { numeric: true });
+const etiketaKomvou = n => (n.synolo ? n.onoma : n.etiketa);
+
+/**
+ * ΕΠΙΛ-02 (#134), φάση 3: τα σύνολα (IfcRelAggregates, πεδίο `p`, meri.js) ως κόμβοι του δέντρου με τα μέρη από κάτω.
+ * Κάθε εξωτερικό σύνολο μπαίνει στο επίπεδο του ΠΡΩΤΟΥ του στοιχείου, με ΟΛΑ τα μέλη του (και όσα έχουν άλλο επίπεδο), ώστε
+ * κάθε στοιχείο να φαίνεται μία φορά. → {ana: Map ly → [κόμβοι], thesi: Map id → {ly, synola: [κλειδιά από έξω προς τα μέσα]}}
+ * κόμβος = στοιχείο ({id, etiketa, …}) ή {synolo, onoma, meli: [id…], paidia: [κόμβοι…]}· η κεφαλή είναι το πρώτο παιδί.
+ * null όταν ο όροφος δεν έχει κανένα σύνολο: το δέντρο μένει όπως πριν (τα GLB χωρίς `p`).
+ */
+export function synolaDentrou(feats, stoixeioTou) {
+  const s = synola(feats);
+  if (!s.size) return null;
+  const ana = new Map(), thesi = new Map();
+  const valeSe = (ly, n) => { if (!ana.has(ly)) ana.set(ly, []); ana.get(ly).push(n); };
+  const metatropi = (n, ly) => {
+    if (n.eidos === 'stoixeio') {
+      const x = synoloStoixeiou(s, n.id), path = [];
+      for (let k = x?.kleidi, ida = new Set(); k != null && !ida.has(k); k = s.get(k)?.goneas) { ida.add(k); path.unshift(k); }
+      thesi.set(n.id, { ly, synola: path });
+      return stoixeioTou(n.id);
+    }
+    const meri = n.paidia.map(p => metatropi(p, ly)).sort((a, b) => sygkrisi(etiketaKomvou(a), etiketaKomvou(b)));
+    const paidia = [...(n.kefali == null ? [] : [metatropi({ eidos: 'stoixeio', id: n.kefali }, ly)]), ...meri];
+    const meli = paidia.flatMap(p => (p.synolo ? p.meli : [p.id]));
+    return { synolo: n.kleidi, onoma: n.onoma, meli, paidia };
+  };
+  const proto = new Map();   // εξωτερικό σύνολο → το πρώτο του στοιχείο (ένα πέρασμα)
+  feats.forEach((_, id) => { const r = rizaStoixeiou(s, id); if (r && !proto.has(r.kleidi)) proto.set(r.kleidi, id); });
+  for (const n of dentroMeron(feats, s)) {
+    if (n.eidos === 'stoixeio') { valeSe(epipedoStoixeiou(feats[n.id]), stoixeioTou(n.id)); continue; }
+    const ly = epipedoStoixeiou(feats[proto.get(n.kleidi)]);
+    valeSe(ly, metatropi(n, ly));
+  }
+  return { ana, thesi };
+}
+
+/**
+ * [{orofos, onoma, epipeda: [{ly, xroma, stoixeia: [{id, etiketa, onoma, kod, pgh}], dentro?}], thesi?}] των ορατών,
+ * φορτωμένων ορόφων. stoixeia = ΟΛΑ τα στοιχεία του επιπέδου στο δέντρο (για αναζήτηση και πλήθος)· dentro (μόνο όταν ο
+ * όροφος έχει σύνολα) = οι κόμβοι με τα σύνολα εμφωλευμένα· thesi = πού βρίσκεται κάθε μέλος συνόλου (για το άνοιγμα).
+ */
 export function dentroDedomena(v3) {
   const idx = v3.euretirio, layers = idx.layers || {};
   return v3.oratoiOrofoi().map(orofos => {
-    const fo = idx.orofoi.find(o => String(o.id) === orofos), ana = new Map();
-    v3.stoixeia(orofos).forEach((f, id) => {
-      const ly = epipedoStoixeiou(f);
-      if (!ana.has(ly)) ana.set(ly, []);
-      ana.get(ly).push({ id, etiketa: etiketa(f), onoma: f.n || '', kod: f.kod || '', pgh: f.ud?.PGH_ID || '' });
+    const fo = idx.orofoi.find(o => String(o.id) === orofos), feats = v3.stoixeia(orofos);
+    const stoixeioTou = id => { const f = feats[id]; return { id, etiketa: etiketa(f), onoma: f.n || '', kod: f.kod || '', pgh: f.ud?.PGH_ID || '' }; };
+    const sd = synolaDentrou(feats, stoixeioTou), ana = new Map();
+    if (sd) {
+      const ola = n => (n.synolo ? n.paidia.flatMap(ola) : [n]);
+      for (const [ly, komvoi] of sd.ana) ana.set(ly, { stoixeia: komvoi.flatMap(ola), dentro: komvoi });
+    } else {
+      feats.forEach((f, id) => {
+        const ly = epipedoStoixeiou(f);
+        if (!ana.has(ly)) ana.set(ly, { stoixeia: [] });
+        ana.get(ly).stoixeia.push(stoixeioTou(id));
+      });
+    }
+    const epipeda = [...ana.entries()].sort((a, b) => a[0].localeCompare(b[0], 'el')).map(([ly, e]) => {
+      e.stoixeia.sort((a, b) => sygkrisi(a.etiketa, b.etiketa));
+      e.dentro?.sort((a, b) => sygkrisi(etiketaKomvou(a), etiketaKomvou(b)));   // τα μέρη ταξινομήθηκαν στο synolaDentrou
+      return { ly, xroma: layers[ly] || '#999999', ...e };
     });
-    const epipeda = [...ana.entries()].sort((a, b) => a[0].localeCompare(b[0], 'el')).map(([ly, stoixeia]) => ({
-      ly, xroma: layers[ly] || '#999999',
-      stoixeia: stoixeia.sort((a, b) => a.etiketa.localeCompare(b.etiketa, 'el', { numeric: true })),
-    }));
-    return { orofos, onoma: fo?.onoma || orofos, epipeda };
+    return { orofos, onoma: fo?.onoma || orofos, epipeda, ...(sd ? { thesi: sd.thesi } : {}) };
   });
 }
 
@@ -189,9 +239,17 @@ export function dentroUI(doxeio, v3, keimena = {}) {
       lista.append(...goneas(go, () => o.epipeda.flatMap(e => {
         const ge = grammi(2, { orofos: o.orofos, ly: e.ly }, `${e.ly} (${e.stoixeia.length})`, 'v3-dentro-epipedo', e.xroma);
         ge.dataset.ly = e.ly;
-        return goneas(ge, () => e.stoixeia.map(s => grammiStoixeiou(3, o.orofos, s)));
+        return goneas(ge, () => (e.dentro ? e.dentro.flatMap(n => komvosDentrou(3, o.orofos, n)) : e.stoixeia.map(s => grammiStoixeiou(3, o.orofos, s))));
       })));
     }
+  }
+
+  /** ΕΠΙΛ-02 (#134): στοιχείο, ή σύνολο ως γονέας με τα μέρη του από κάτω (κουτάκι και «Μόνο» για όλα τα μέλη μαζί). */
+  function komvosDentrou(bathmos, orofos, n) {
+    if (!n.synolo) return [grammiStoixeiou(bathmos, orofos, n)];
+    const g = grammi(bathmos, n.meli.map(id => ({ orofos, id })), `${n.onoma} (${n.meli.length})`, 'v3-dentro-synolo');
+    g.dataset.synolo = n.synolo;
+    return goneas(g, () => n.paidia.flatMap(p => komvosDentrou(bathmos + 1, orofos, p)));
   }
 
   /** Κείμενο με τα κομμάτια που ταίριαξαν σε <mark> (3D-ΔΕΝΤΡΟ-01, #45). */
@@ -305,8 +363,15 @@ export function dentroUI(doxeio, v3, keimena = {}) {
       const { orofos, id } = apoKleidi(k), f = v3.stoixeia(orofos)[id], go = lista.querySelector(`[data-orofos="${CSS.escape(orofos)}"]`);
       if (go && f) {
         anoixe(go, true);
-        const ge = komvoi.get(go).omada.querySelector(`[data-ly="${CSS.escape(epipedoStoixeiou(f))}"]`);
-        if (ge) anoixe(ge, true);
+        // μέλος συνόλου (ΕΠΙΛ-02): το επίπεδο του συνόλου και τα σύνολα από έξω προς τα μέσα
+        const th = dedomena.find(o => o.orofos === orofos)?.thesi?.get(id);
+        let g = komvoi.get(go).omada.querySelector(`[data-ly="${CSS.escape(th?.ly ?? epipedoStoixeiou(f))}"]`);
+        if (g) anoixe(g, true);
+        for (const kl of th?.synola ?? []) {
+          g = g && komvoi.get(g).omada.querySelector(`:scope > [data-synolo="${CSS.escape(kl)}"]`);
+          if (!g) break;
+          anoixe(g, true);
+        }
       }
     }
     const b = vres();
