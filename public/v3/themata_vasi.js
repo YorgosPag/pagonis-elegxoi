@@ -6,7 +6,8 @@
 // Χωρίς βάση (file:, χωρίς σύνδεση) → themataTopika: η αποθήκη του φυλλομετρητή, όπως πριν (μόνο αυτός ο φυλλομετρητής).
 // Το module δεν αγγίζει καθολικά της σελίδας: η βάση (fb) και η τοπική αποθήκη δίνονται από τη σελίδα.
 import { egkyroThema3d, KATASTASI_EGKRISIS } from './themata_bcf.js';
-import { KATASTASEIS, EIDIKOTITES } from './themata.js';
+import { KATASTASEIS, EIDIKOTITES, neoGuid } from './themata.js';
+import { eggrafiFotografias, xoros } from './fotografia_themata.js';
 
 export const ORIO_JSON = 200_000;            // = database.rules.json themata/$ergo/$guid/json
 export const ORIO_STIGMIOTYPOU_VASIS = 300_000;   // = database.rules.json …/stigmiotypo (PNG 640 px· αλλιώς μικραίνει ή φεύγει)
@@ -61,7 +62,7 @@ const katharo = t => { const { uid, ...r } = t; return r; };   // το uid μέ�
  */
 export function themataVasi({ fb, ergo, xristis, allagi = () => {}, sfalma = () => {} }) {
   const uid = xristis?.uid || null, riza = `${RIZA}/${ergo}`;
-  let apoVasi = [], themata = [], diax = false, fortothike = false;
+  let apoVasi = [], themata = [], diax = false, fortothike = false, fotoMeta = {};
   const steile = () => { themata = taxi(themata); allagi(themata.map(katharo)); };
   const vres = g => themata.find(t => t.thema.guid === g) || null;
   const piso = (minima, e) => { if (e) console.warn(minima, e?.message || e); themata = apoVasi.slice(); steile(); sfalma(minima); return false; };
@@ -70,6 +71,7 @@ export function themataVasi({ fb, ergo, xristis, allagi = () => {}, sfalma = () 
   const akyrosi1 = fb.onValue(fb.ref(riza), s => {
     const v = s.val() || {};
     apoVasi = Object.entries(v).map(([g, e]) => themaApoEggrafi(g, e)).filter(Boolean);
+    fotoMeta = Object.fromEntries(Object.entries(v).map(([g, e]) => [g, e && typeof e.fotografies === 'object' && e.fotografies ? e.fotografies : {}]));
     themata = apoVasi.slice(); fortothike = true; steile();
   }, e => sfalma(arneitai(e) ? 'Δεν έχεις πρόσβαση στα θέματα αυτού του έργου.' : 'Τα θέματα δεν διαβάστηκαν.'));
   const akyrosi2 = xristis?.email
@@ -87,6 +89,31 @@ export function themataVasi({ fb, ergo, xristis, allagi = () => {}, sfalma = () 
     fortothike: () => fortothike,
     themata: () => themata.map(katharo),
     diaxeiristis: () => diax,
+    /** Ελαφριές εγγραφές φωτογραφιών ενός θέματος (νεότερη πρώτα). Τα δεδομένα διαβάζονται μία μία: fotografia(). */
+    fotografies: guid => Object.entries(fotoMeta[guid] || {}).map(([g, f]) => ({ guid: g, ...f })).sort((a, b) => String(b.imerominia).localeCompare(String(a.imerominia))),
+    /** Μετρητής χώρου όλων των φωτογραφιών του έργου (προειδοποίηση στο 70%). */
+    xoros: () => xoros(Object.values(fotoMeta).map(fotografies => ({ fotografies }))),
+    /** Νέα φωτογραφία (ήδη συμπιεσμένη, fotografia_themata.sympiesi) στο θέμα. Πρώτα τα βαριά δεδομένα, μετά η ελαφριά εγγραφή. */
+    async prosthesiFotografias(guid, dedomena, tg = null) {
+      if (!uid) return piso('Χωρίς σύνδεση δεν γράφεις φωτογραφία.');
+      if (!vres(guid)) return piso('Το θέμα δεν υπάρχει πια.');
+      if (this.xoros().gemato) return piso('Ο χώρος φωτογραφιών της βάσης γέμισε.');
+      const e = eggrafiFotografias({ dedomena, uid, tg });
+      if (!e) return piso('Η φωτογραφία είναι πολύ μεγάλη ή άκυρη (μόνο JPEG ως ~150 KB).');
+      const f = neoGuid();
+      fotoMeta = { ...fotoMeta, [guid]: { ...(fotoMeta[guid] || {}), [f]: e.elafri } }; steile();
+      const ok = await grapse(async () => { await fb.set(fb.ref(`fotografies/${ergo}/${guid}/${f}`), e.vari); await fb.set(fb.ref(`${riza}/${guid}/fotografies/${f}`), e.elafri); }, 'Η βάση αρνήθηκε τη φωτογραφία.');
+      return ok ? f : false;
+    },
+    /** Τα δεδομένα μίας φωτογραφίας (data URL) ή null. */
+    fotografia: (guid, f) => new Promise(ok => {
+      let akyro = () => {}, teliose = false;
+      akyro = fb.onValue(fb.ref(`fotografies/${ergo}/${guid}/${f}`), s => { teliose = true; ok(s.val()?.dedomena ?? null); try { akyro(); } catch { /* ok */ } }, () => ok(null));
+      if (teliose) try { akyro(); } catch { /* ok */ }
+    }),
+    async afairesiFotografias(guid, f) {
+      return grapse(async () => { await fb.remove(fb.ref(`${riza}/${guid}/fotografies/${f}`)); await fb.remove(fb.ref(`fotografies/${ergo}/${guid}/${f}`)); }, 'Η βάση αρνήθηκε τη διαγραφή (μόνο ο συγγραφέας).');
+    },
     /** Νέο θέμα (από τον συνδεδεμένο). */
     async prosthese(thema3d) {
       if (!uid) return piso('Χωρίς σύνδεση δεν γράφεις θέμα.');

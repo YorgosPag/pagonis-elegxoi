@@ -25,6 +25,7 @@
     "./evrimata": "./evrimata.js",
     "./themata_bcf": "./themata_bcf.js",
     "./themata_vasi": "./themata_vasi.js",
+    "./fotografia_themata": "./fotografia_themata.js",
     "./syndesmos_thematos": "./syndesmos_thematos.js",
     "./bcfzip": "./bcfzip.js",
     "./prosarmogeas_v3": "./prosarmogeas_v3.js",
@@ -55,7 +56,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "index.js", "pyrinas.js", "kamera.js", "emfanisi.js", "gemisma.js", "akmes.js", "lod_koufomaton.js", "ploigisi.js", "epilogi.js", "perasma.js", "plaisio.js", "grammi_epilogis.js", "oratotita.js", "tomes.js", "sygkrouseis.js", "sygkrouseis_meletis.js", "opseis.js", "kyvos.js", "axones.js", "gwnia.js", "dentro.js", "apodosi.js", "realistiki.js", "endeixi.js", "ylika.js", "logiki.js", "themata.js", "lista_thematon.js", "syzitisi.js", "perioxi.js", "themata_bcf.js", "themata_vasi.js", "syndesmos_thematos.js", "bcfzip.js", "prosarmogeas_v3.js", "foni.js", "evrimata.js", "gegonota.js", "meri.js", "akinito.js", "karfitses.js", "meleti3d.js", "mesa.js", "anthropaki_ui.js", "karta.js", "package.json"
+    "index.js", "pyrinas.js", "kamera.js", "emfanisi.js", "gemisma.js", "akmes.js", "lod_koufomaton.js", "ploigisi.js", "epilogi.js", "perasma.js", "plaisio.js", "grammi_epilogis.js", "oratotita.js", "tomes.js", "sygkrouseis.js", "sygkrouseis_meletis.js", "opseis.js", "kyvos.js", "axones.js", "gwnia.js", "dentro.js", "apodosi.js", "realistiki.js", "endeixi.js", "ylika.js", "logiki.js", "themata.js", "lista_thematon.js", "syzitisi.js", "perioxi.js", "themata_bcf.js", "themata_vasi.js", "fotografia_themata.js", "syndesmos_thematos.js", "bcfzip.js", "prosarmogeas_v3.js", "foni.js", "evrimata.js", "gegonota.js", "meri.js", "akinito.js", "karfitses.js", "meleti3d.js", "mesa.js", "anthropaki_ui.js", "karta.js", "package.json"
   ],
   "peerDependencies": {
     "three": "0.170.0"
