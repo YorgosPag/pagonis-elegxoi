@@ -1,0 +1,105 @@
+// ΚΛΑΣΗ-02: πριν ανέβει το μοντέλο 3D, τα GLB περνούν από την εντολή `glb-klasi` του pagonis-bim (ΚΛΑΣΗ-01, #130/#170),
+// ώστε κάθε feature με `gid` να έχει και `ifc` (Κλάση.PredefinedType), `typos` (όνομα τύπου) και `goneas` (GlobalId του
+// «όλου» στο IfcRelAggregates). Η σελίδα τα διαβάζει ήδη: «Όμοια» και συναρμολογήματα στο δέντρο ανάβουν μόνα τους.
+//
+// Ρύθμιση, στο config.json του έργου (χωρίς "glb_klasi" = κανένας εμπλουτισμός, όπως πριν):
+//   "glb_klasi": { "ifc": "<το IFC από το οποίο βγήκαν τα GLB>",
+//                  "python": "C:/pagonis-bim/.venv/Scripts/python.exe", "pagonis_bim": "C:/pagonis-bim/src" }
+//
+// Ασφάλεια:
+// - Ο φάκελος του μοντέλου (_CLAUDE\ΜΟΝΤΕΛΟ_3D) και το IFC ΜΟΝΟ διαβάζονται: το index και τα GLB αντιγράφονται στον
+//   ιδιωτικό προσωρινό φάκελο του ανεβάσματος (mkdtemp, σβήνεται στο τέλος) και η εντολή δουλεύει ΜΟΝΟ πάνω στο αντίγραφο
+//   (όχι στα ~50 MB του montelo_3d.bin του φακέλου), με έξοδο σε άλλον υποφάκελο του ίδιου προσωρινού.
+//   Έτσι δεν χρειάζεται «γράψε σε προσωρινό και μετονόμασε»: κανένα μόνιμο αρχείο δεν ξαναγράφεται ποτέ.
+// - Η έξοδος χρησιμοποιείται ΜΟΝΟ αν η εντολή τελείωσε με 0 μέσα στο όριο ΚΑΙ περάσει τον έλεγχο (ίδια GLB, ίδιοι όροφοι,
+//   sha256 του index = sha256 κάθε GLB, γεωμετρία ίδια byte προς byte). Αλλιώς: ανεβαίνουν τα GLB όπως είναι, με
+//   προειδοποίηση στα ελληνικά (φαίνεται στο .katastasi/istoriko.log). Αποτυχία του εμπλουτισμού δεν σταματά ποτέ το ανέβασμα.
+// - Ντετερμινιστικό και ταυτοδύναμο: ίδια GLB + ίδιο IFC ⇒ ίδια bytes· εμπλουτισμένο GLB ξανά από την εντολή ⇒ ίδια bytes.
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { delimiter, join, win32 } from 'node:path';
+import { INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
+import { trexeMeOrio } from './me_orio.mjs';
+
+/** Όριο της εντολής (στο μοντέλο του έργου: ~11''). Μικρότερο από το όριο όλου του montela.mjs (5'). */
+export const ORIO_GLB_KLASI_MS = 2 * 60_000;
+export const ANAFORA = 'glb_klasi.json';
+const PROEPILOGES = Object.freeze({ python: 'C:/pagonis-bim/.venv/Scripts/python.exe', pagonis_bim: 'C:/pagonis-bim/src' });
+
+const sha = b => createHash('sha256').update(b).digest('hex');
+
+/** Οι ρυθμίσεις "glb_klasi" ενός έργου (το αντικείμενο του config.json) σε μορφή εκτέλεσης· null = δεν έχει ρυθμιστεί. */
+export function rythmiseis(r) {
+  if (r == null) return null;
+  if (typeof r !== 'object' || Array.isArray(r)) throw new Error('το "glb_klasi" του config.json δεν είναι αντικείμενο');
+  const t = { ...PROEPILOGES, ...r };
+  for (const k of ['ifc', 'python', 'pagonis_bim']) {
+    if (typeof t[k] !== 'string' || !t[k] || !win32.isAbsolute(t[k])) throw new Error(`το "glb_klasi.${k}" του config.json δεν είναι πλήρης διαδρομή`);
+  }
+  return { ifc: t.ifc, python: t.python, pagonis_bim: t.pagonis_bim };
+}
+
+function deikse(r) {
+  const k = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).filter(Boolean);
+  return k.slice(-3).join(' | ') || (r.error ? r.error.message : `κωδικός ${r.status}`);
+}
+
+/** Ελέγχει την έξοδο της εντολής απέναντι στην είσοδο. Πετά σφάλμα αν κάτι δεν ταιριάζει. Επιστρέφει την αναφορά. */
+export function elegxeExodo(eisodos, exodos) {
+  const prin = arxeiaMontelou(eisodos);
+  if (!existsSync(join(exodos, INDEX_MONTELOU))) throw new Error(`λείπει το ${INDEX_MONTELOU} από την έξοδο`);
+  const meta = arxeiaMontelou(exodos);
+  if (prin.join('\n') !== meta.join('\n')) throw new Error(`άλλα αρχεία στην έξοδο (${meta.join(', ')}) από την είσοδο (${prin.join(', ')})`);
+  let anafora, ixPrin, ixMeta;
+  try { anafora = JSON.parse(readFileSync(join(exodos, ANAFORA), 'utf8')); } catch (e) { throw new Error(`${ANAFORA}: ${e.message}`); }
+  try {
+    ixPrin = JSON.parse(readFileSync(join(eisodos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, ''));
+    ixMeta = JSON.parse(readFileSync(join(exodos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, ''));
+  } catch (e) { throw new Error(`${INDEX_MONTELOU}: ${e.message}`); }
+  if (anafora?.synolo?.alla_chunks_idia !== true) throw new Error('η γεωμετρία (BIN) δεν έμεινε ίδια byte προς byte');
+  const id = ix => (Array.isArray(ix?.orofoi) ? ix.orofoi : []).map(o => String(o?.id)).join(',');
+  if (!id(ixMeta) || id(ixPrin) !== id(ixMeta)) throw new Error('άλλοι όροφοι στο index της εξόδου');
+  for (const o of ixMeta.orofoi) {
+    const arxeio = `montelo_3d_${o.id}.glb`;
+    if (sha(readFileSync(join(exodos, arxeio))) !== o.sha256) throw new Error(`${arxeio}: το sha256 δεν είναι αυτό του index`);
+  }
+  return anafora;
+}
+
+/** Εμπλουτίζει τα GLB του φακέλου `fakelos` σε υποφάκελο του `prosorinos`.
+ *  Επιστρέφει { fakelos, minyma }: τον φάκελο από τον οποίο θα ανέβει το μοντέλο (ο εμπλουτισμένος ή, σε κάθε αποτυχία,
+ *  ο αρχικός) και μία γραμμή για το ιστορικό (null όταν δεν έχει ρυθμιστεί). ΠΟΤΕ δεν πετά σφάλμα.
+ *  `r` = το "glb_klasi" του config.json (ακατέργαστο)· `trexe` αλλάζει μόνο στα τεστ. */
+export function emploutise(fakelos, r, prosorinos, { trexe = trexeMeOrio, orioMs = ORIO_GLB_KLASI_MS } = {}) {
+  try {
+    const ry = rythmiseis(r);
+    if (!ry) return { fakelos, minyma: null };
+    if (!existsSync(ry.ifc) || !statSync(ry.ifc).isFile()) throw new Error(`δεν βρέθηκε το IFC ${ry.ifc}`);
+    if (!existsSync(ry.python)) throw new Error(`δεν βρέθηκε η Python ${ry.python}`);
+    const eisodos = join(prosorinos, 'glb_klasi_eisodos'), exodos = join(prosorinos, 'glb_klasi');
+    if (existsSync(eisodos) || existsSync(exodos)) throw new Error(`ο προσωρινός φάκελος ${exodos} υπάρχει ήδη`);
+    mkdirSync(eisodos);
+    for (const a of arxeiaMontelou(fakelos)) copyFileSync(join(fakelos, a), join(eisodos, a));
+    const env = {
+      ...process.env,
+      PYTHONPATH: [ry.pagonis_bim, process.env.PYTHONPATH].filter(Boolean).join(delimiter),
+      PYTHONIOENCODING: 'utf-8',
+    };
+    const res = trexe(ry.python, ['-m', 'pagonis_bim', 'glb-klasi', eisodos, ry.ifc, exodos], orioMs,
+      { cwd: prosorinos, env, encoding: 'utf8', windowsHide: true });
+    if (res.error || res.status !== 0) throw new Error(`η εντολή απέτυχε: ${deikse(res)}`);
+    const s = elegxeExodo(eisodos, exodos).synolo || {};
+    const agnosta = Number(s.agnosta_gid) || 0;
+    return {
+      fakelos: exodos,
+      minyma: `✓ glb-klasi: κλάση IFC, τύπος και γονέας σε ${s.me_gid}/${s.features} στοιχεία (${s.glb} GLB)` +
+        (agnosta ? ` · ⚠ ${agnosta} GlobalId δεν υπάρχουν στο IFC (κενά πεδία σε αυτά) — μήπως το IFC είναι άλλης αναθεώρησης;` : ''),
+    };
+  } catch (e) {
+    return {
+      fakelos,
+      minyma: `⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: ${e.message}. Το μοντέλο 3D ανεβαίνει όπως είναι, ΧΩΡΙΣ κλάση IFC / τύπο / γονέα` +
+        ' («Όμοια» και συναρμολογήματα μένουν σβηστά). Το ανέβασμα δεν επηρεάζεται.',
+    };
+  }
+}
