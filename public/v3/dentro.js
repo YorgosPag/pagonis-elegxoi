@@ -9,12 +9,12 @@ const sygkrisi = (a, b) => a.localeCompare(b, 'el', { numeric: true });
 const etiketaKomvou = n => (n.synolo ? n.onoma : n.etiketa);
 
 /**
- * ΕΠΙΛ-02 (#134), φάση 3: τα σύνολα (IfcRelAggregates, πεδίο `p`, meri.js) ως κόμβοι του δέντρου με τα μέρη από κάτω.
+ * ΕΠΙΛ-02 (#134), φάση 3: τα σύνολα (IfcRelAggregates, πεδίο `goneas`, meri.js) ως κόμβοι του δέντρου με τα μέρη από κάτω.
  * Κάθε εξωτερικό σύνολο μπαίνει στο επίπεδο του ΠΡΩΤΟΥ του στοιχείου, με ΟΛΑ τα μέλη του (και όσα έχουν άλλο επίπεδο), ώστε
  * κάθε στοιχείο να φαίνεται μία φορά. → {ana: Map ly → [κόμβοι], thesi: Map id → {ly, synola: [κλειδιά από έξω προς τα μέσα]}}
  * κόμβος = στοιχείο ({id, etiketa, …}) ή {synolo, onoma, meli: [id…], paidia: [κόμβοι…]}· η κεφαλή είναι το πρώτο παιδί.
  * Σύνολο με ένα μόνο μέλος δεν γίνεται κόμβος. null όταν ο όροφος δεν έχει κανένα σύνολο με δύο ή περισσότερα μέλη: το
- * δέντρο μένει ακριβώς όπως πριν (τα GLB χωρίς `p`).
+ * δέντρο μένει ακριβώς όπως πριν (τα GLB χωρίς `goneas`).
  */
 export function synolaDentrou(feats, stoixeioTou) {
   const s = synola(feats);

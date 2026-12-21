@@ -1,5 +1,5 @@
-// ΕΠΙΛ-02 (#134), φάση 3: σύνολα (IfcRelAggregates, πεδίο `p`) ως κόμβοι του δέντρου με τα μέρη από κάτω.
-// Ψεύτικα δεδομένα με `p`· χωρίς `p` το δέντρο μένει ακριβώς όπως πριν. Καθαρή λογική, χωρίς DOM.
+// ΕΠΙΛ-02 (#134), φάση 3: σύνολα (IfcRelAggregates, πεδίο `goneas` του glb-klasi) ως κόμβοι του δέντρου με τα μέρη από κάτω.
+// Ψεύτικα δεδομένα με `goneas`· χωρίς `goneas` το δέντρο μένει ακριβώς όπως πριν (το `p` = διαδρομή σκηνής δεν μετρά).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './v3_three.mjs';
@@ -11,14 +11,14 @@ const { KatastasiStoixeion, KANALI } = await import('../../public/v3/ylika.js');
 // 6 τοίχος μόνος · 7, 8 μάρμαρα του Μ (χωρίς κεφαλή, ΜΑΡΜΑΡΑ)
 const F = [
   { n: 'Σκάλα', kod: 'ΣΚ-01', gid: 'Σ', ly: 'ΣΚΑΛΕΣ' },
-  { n: 'Σκαλοπάτι 1', gid: 'a', p: 'Σ', ly: 'ΣΚΑΛΕΣ' },
-  { n: 'Κάγκελο', kod: 'ΚΓ-02', gid: 'Κ', p: 'Σ', ly: 'ΚΑΓΚΕΛΑ' },
-  { n: 'Ράβδος 2', gid: 'r2', p: 'Κ', ly: 'ΚΑΓΚΕΛΑ' },
-  { n: 'Ράβδος 1', gid: 'r1', p: 'Κ', ly: 'ΚΑΓΚΕΛΑ' },
-  { n: 'Σκαλοπάτι 2', gid: 'b', p: 'Σ', ly: 'ΣΚΑΛΕΣ' },
+  { n: 'Σκαλοπάτι 1', gid: 'a', goneas: 'Σ', ly: 'ΣΚΑΛΕΣ' },
+  { n: 'Κάγκελο', kod: 'ΚΓ-02', gid: 'Κ', goneas: 'Σ', ly: 'ΚΑΓΚΕΛΑ' },
+  { n: 'Ράβδος 2', gid: 'r2', goneas: 'Κ', ly: 'ΚΑΓΚΕΛΑ' },
+  { n: 'Ράβδος 1', gid: 'r1', goneas: 'Κ', ly: 'ΚΑΓΚΕΛΑ' },
+  { n: 'Σκαλοπάτι 2', gid: 'b', goneas: 'Σ', ly: 'ΣΚΑΛΕΣ' },
   { n: 'Τοίχος', gid: 'w', ly: 'ΤΟΙΧΟΙ' },
-  { n: 'Μάρμαρο β', gid: 'm2', p: 'Μ', ly: 'ΜΑΡΜΑΡΑ' },
-  { n: 'Μάρμαρο α', gid: 'm1', p: 'Μ', ly: 'ΜΑΡΜΑΡΑ' },
+  { n: 'Μάρμαρο β', gid: 'm2', goneas: 'Μ', ly: 'ΜΑΡΜΑΡΑ' },
+  { n: 'Μάρμαρο α', gid: 'm1', goneas: 'Μ', ly: 'ΜΑΡΜΑΡΑ' },
 ];
 const stoixeioTou = id => ({ id, etiketa: F[id].kod || F[id].n });
 const v3Me = feats => ({ euretirio: { orofoi: [{ id: '1', onoma: '1ος' }], layers: {} }, oratoiOrofoi: () => ['1'], stoixeia: () => feats });
@@ -40,8 +40,8 @@ test('synolaDentrou: εμφωλευμένα σύνολα, κεφαλή πρώτ�
   assert.equal(thesi.has(6), false, 'μόνο στοιχείο: καμία θέση, ισχύει το δικό του επίπεδο');
 });
 
-test('χωρίς `p`: κανένα σύνολο → null, και το dentroDedomena δεν αλλάζει μορφή (ενεργοποιείται μόνο του με το `p`)', () => {
-  const xoris = F.map(({ p, ...f }) => f);
+test('χωρίς `goneas`: κανένα σύνολο → null, και το dentroDedomena δεν αλλάζει μορφή (ενεργοποιείται μόνο του με το `goneas`)', () => {
+  const xoris = F.map(({ goneas, ...f }) => f);
   assert.equal(synolaDentrou(xoris, stoixeioTou), null);
   const [o] = dentroDedomena(v3Me(xoris));
   assert.equal(o.thesi, undefined);
@@ -51,7 +51,7 @@ test('χωρίς `p`: κανένα σύνολο → null, και το dentroDedo
   assert.deepEqual(Object.keys(o.epipeda[0].stoixeia[0]), ['id', 'etiketa', 'onoma', 'kod', 'pgh']);
 });
 
-test('dentroDedomena με `p`: επίπεδα με dentro + όλα τα μέλη στο stoixeia (αναζήτηση, πλήθος), thesi για το άνοιγμα', () => {
+test('dentroDedomena με `goneas`: επίπεδα με dentro + όλα τα μέλη στο stoixeia (αναζήτηση, πλήθος), thesi για το άνοιγμα', () => {
   const [o] = dentroDedomena(v3Me(F));
   assert.deepEqual(o.epipeda.map(e => e.ly), ['ΜΑΡΜΑΡΑ', 'ΣΚΑΛΕΣ', 'ΤΟΙΧΟΙ']);
   const sk = o.epipeda[1];
@@ -76,17 +76,27 @@ test('oratotita.komvos με λίστα: η κατάσταση του κουτα�
   assert.equal(api.komvos([]), null);
 });
 
-test('«σύνολο» ενός μέλους δεν γίνεται κόμβος (π.χ. τα ψεύτικα δεδομένα των τεστ σελίδας, p = διαδρομή χωρίς κεφαλή)', () => {
-  const mono = [{ n: 'ΚΟΛΩΝΑ', kod: 'K2.1', p: 'ΦΕΡΩΝ/ΚΟΛΩΝΕΣ', ly: 'ΦΕΡΩΝ' }, { n: 'ΤΟΙΧΟΣ', ly: 'ΦΕΡΩΝ' }];
+test('«σύνολο» ενός μέλους δεν γίνεται κόμβος (γονέας χωρίς κεφαλή με ένα μόνο μέρος)', () => {
+  const mono = [{ n: 'ΚΟΛΩΝΑ', kod: 'K2.1', goneas: 'ΣΥΝ-1', ly: 'ΦΕΡΩΝ' }, { n: 'ΤΟΙΧΟΣ', ly: 'ΦΕΡΩΝ' }];
   assert.equal(synolaDentrou(mono, id => ({ id, etiketa: mono[id].kod || mono[id].n })), null);
   const [o] = dentroDedomena(v3Me(mono));
   assert.equal(o.thesi, undefined);
   assert.ok(o.epipeda.every(e => !('dentro' in e)));
   // δίπλα σε κανονικό σύνολο: τα σύνολα ενός μέλους (Χ, Υ) μένουν απλά στοιχεία, χωρίς θέση
-  const f = [{ n: 'Σκάλα', gid: 'Σ', ly: 'Σ' }, { n: 'Κάγκελο', gid: 'Κ', p: 'Σ', ly: 'Σ' }, { n: 'Ράβδος', gid: 'r', p: 'Χ', ly: 'Σ' },
-    { n: 'Σκαλοπάτι', gid: 'a', p: 'Σ', ly: 'Σ' }, { n: 'Μόνη', gid: 'm', p: 'Υ', ly: 'Σ' }];
+  const f = [{ n: 'Σκάλα', gid: 'Σ', ly: 'Σ' }, { n: 'Κάγκελο', gid: 'Κ', goneas: 'Σ', ly: 'Σ' }, { n: 'Ράβδος', gid: 'r', goneas: 'Χ', ly: 'Σ' },
+    { n: 'Σκαλοπάτι', gid: 'a', goneas: 'Σ', ly: 'Σ' }, { n: 'Μόνη', gid: 'm', goneas: 'Υ', ly: 'Σ' }];
   const { ana, thesi } = synolaDentrou(f, id => ({ id, etiketa: f[id].n }));
   assert.equal(morfi(ana.get('Σ')), 'Σ[3](Σκάλα Κάγκελο Σκαλοπάτι) Ράβδος Μόνη');
   assert.equal(thesi.has(4) || thesi.has(2), false);
   assert.deepEqual(thesi.get(1), { ly: 'Σ', synola: ['Σ'] });
+});
+
+test('μόνο `p` (διαδρομή σκηνής / kpath), χωρίς `goneas`: ΚΑΝΕΝΑ σύνολο, ούτε στο δέντρο ούτε στην «Ομάδα»', async () => {
+  const { omadaStoixeiou, analysiEpilogis } = await import('../../public/v3/logiki.js');
+  const mePath = F.map(({ goneas, ...f }) => ({ ...f, p: `ΟΡΟΦΟΣ_1/${f.ly}` }));
+  assert.equal(synolaDentrou(mePath, stoixeioTou), null);
+  assert.ok(dentroDedomena(v3Me(mePath))[0].epipeda.every(e => !('dentro' in e)));
+  assert.equal(omadaStoixeiou(mePath[1]), 'ΣΚΑΛΕΣ', 'η ομάδα είναι το επίπεδο, όχι η διαδρομή');
+  assert.equal(omadaStoixeiou(F[1]), 'Σ', 'με goneas: το σύνολο');
+  assert.deepEqual(analysiEpilogis(mePath, 3, 'omada'), [3, 2, 4], 'ίδιο επίπεδο ΚΑΓΚΕΛΑ');
 });

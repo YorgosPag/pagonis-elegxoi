@@ -7,23 +7,23 @@ import { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, 
 const feats = [
   { n: 'Τοίχος', gid: 'W1' },
   { n: 'Κάγκελο Β1', kod: 'ΚΓ-01', gid: 'K1' },
-  { n: 'Ράβδος', gid: 'R1', p: 'K1' },
-  { n: 'Ράβδος', gid: 'R2', p: 'K1' },
-  { n: 'Κουπαστή', gid: 'R3', p: 'K1' },
+  { n: 'Ράβδος', gid: 'R1', goneas: 'K1' },
+  { n: 'Ράβδος', gid: 'R2', goneas: 'K1' },
+  { n: 'Κουπαστή', gid: 'R3', goneas: 'K1' },
   { n: 'Πλάκα', gid: 'S1' },
-  { n: 'Μάρμαρο α', gid: 'M1a', p: 'M1' },
-  { n: 'Μάρμαρο β', gid: 'M1b', p: 'M1' },
+  { n: 'Μάρμαρο α', gid: 'M1a', goneas: 'M1' },
+  { n: 'Μάρμαρο β', gid: 'M1b', goneas: 'M1' },
 ];
 const s = synola(feats);
 
 // Δύο επίπεδα: σκάλα Σ (κεφαλή 0) → σκαλοπάτι 1, κάγκελο Κ (κεφαλή 2, μέρος της Σ) → ράβδοι 3, 4 · σκαλοπάτι 5 · 6 μόνο
 const f2 = [
   { n: 'Σκάλα', kod: 'ΣΚ-01', gid: 'Σ' },
-  { n: 'Σκαλοπάτι 1', gid: 'a', p: 'Σ' },
-  { n: 'Κάγκελο', kod: 'ΚΓ-02', gid: 'Κ', p: 'Σ' },
-  { n: 'Ράβδος', gid: 'r1', p: 'Κ' },
-  { n: 'Ράβδος', gid: 'r2', p: 'Κ' },
-  { n: 'Σκαλοπάτι 2', gid: 'b', p: 'Σ' },
+  { n: 'Σκαλοπάτι 1', gid: 'a', goneas: 'Σ' },
+  { n: 'Κάγκελο', kod: 'ΚΓ-02', gid: 'Κ', goneas: 'Σ' },
+  { n: 'Ράβδος', gid: 'r1', goneas: 'Κ' },
+  { n: 'Ράβδος', gid: 'r2', goneas: 'Κ' },
+  { n: 'Σκαλοπάτι 2', gid: 'b', goneas: 'Σ' },
   { n: 'Τοίχος', gid: 'w' },
 ];
 const s2 = synola(f2);
@@ -37,14 +37,16 @@ test('synola: κεφαλή + άμεσα παιδιά με σειρά, σύνολ
   assert.equal(synoloStoixeiou(s, 7).kleidi, 'M1');
   assert.equal(synola(null).size, 0);
   // κεφαλή που δείχνει στον εαυτό της δεν γίνεται μέρος της
-  assert.deepEqual(synola([{ gid: 'A', p: 'A' }, { gid: 'B', p: 'A' }]).get('A').paidia, [1]);
+  assert.deepEqual(synola([{ gid: 'A', goneas: 'A' }, { gid: 'B', goneas: 'A' }]).get('A').paidia, [1]);
 });
 
-test('synola: ΕΝΑ πεδίο γονέα (p)· άλλο μόνο αν το δώσει ο καλών· τίποτα από το όνομα', () => {
+test('synola: ΕΝΑ πεδίο γονέα (goneas)· άλλο μόνο αν το δώσει ο καλών· τίποτα από το όνομα', () => {
   assert.equal(synola([{ n: 'x', synolo: 'G' }, { n: 'y', synolo: 'G' }]).size, 0, 'το παλιό synolo δεν διαβάζεται πια');
   assert.deepEqual(synola([{ n: 'x', s: 'G' }, { n: 'y', s: 'G' }], f => f.s ?? null).get('G').paidia, [0, 1]);
   assert.equal(synola([{ n: 'Ράβδος κάγκελου' }, { n: 'Ράβδος κάγκελου' }]).size, 0);
-  assert.equal(synola([{ p: '' }, { p: 7 }]).size, 0, 'κενό ή μη κείμενο = χωρίς γονέα');
+  assert.equal(synola([{ goneas: '' }, { goneas: 7 }]).size, 0, 'κενό ή μη κείμενο = χωρίς γονέα');
+  // το `p` είναι η διαδρομή της σκηνής (kpath), όχι γονέας: στοιχεία με ίδιο `p` και χωρίς `goneas` ΔΕΝ ομαδοποιούνται
+  assert.equal(synola([{ gid: 'a', p: 'ΟΡΟΦΟΣ_1/ΚΑΓΚΕΛΑ' }, { gid: 'b', p: 'ΟΡΟΦΟΣ_1/ΚΑΓΚΕΛΑ' }, { gid: 'c', p: 'a' }]).size, 0);
 });
 
 test('πολλά επίπεδα: υπο-σύνολο στη θέση της κεφαλής του, ρίζα, όλοι οι απόγονοι μία φορά', () => {
@@ -60,7 +62,7 @@ test('πολλά επίπεδα: υπο-σύνολο στη θέση της κε
 });
 
 test('κύκλος A → B → A: κανένα σύνολο δεν χάνεται, τίποτα δεν κολλά, τίποτα διπλό', () => {
-  const fk = [{ gid: 'A', p: 'B' }, { gid: 'B', p: 'A' }, { gid: 'x', p: 'A' }, { gid: 'y', p: 'B' }];
+  const fk = [{ gid: 'A', goneas: 'B' }, { gid: 'B', goneas: 'A' }, { gid: 'x', goneas: 'A' }, { gid: 'y', goneas: 'B' }];
   const sk = synola(fk);
   assert.deepEqual([...sk.keys()].sort(), ['A', 'B']);
   const r = rizaStoixeiou(sk, 2).kleidi;
@@ -74,7 +76,7 @@ test('κύκλος A → B → A: κανένα σύνολο δεν χάνετα�
   assert.deepEqual(metra.filter(x => typeof x === 'string').sort(), ['A', 'B']);
   assert.deepEqual(metra.filter(x => typeof x === 'number').sort(), [2, 3]);
   // ως και κύκλος τριών και αυτοαναφορά: τερματίζει
-  const f3 = [{ gid: 'A', p: 'C' }, { gid: 'B', p: 'A' }, { gid: 'C', p: 'B' }];
+  const f3 = [{ gid: 'A', goneas: 'C' }, { gid: 'B', goneas: 'A' }, { gid: 'C', goneas: 'B' }];
   assert.deepEqual(olaTou(synola(f3), rizaStoixeiou(synola(f3), 0).kleidi).sort(), [0, 1, 2]);
 });
 
@@ -127,7 +129,7 @@ test('katevasma: άκυρο id → η επιλογή ΜΕΝΕΙ· μόνο στ�
 });
 
 test('σύνολο με ένα μόνο μέρος: κλικ = και τα δύο, Tab μένει στο ίδιο', () => {
-  const s1 = synola([{ gid: 'G', n: 'Κεφαλή' }, { gid: 'g', p: 'G' }]);
+  const s1 = synola([{ gid: 'G', n: 'Κεφαλή' }, { gid: 'g', goneas: 'G' }]);
   const k = klik(s1, 1);
   assert.deepEqual(k.ids, [0, 1]);
   const t = katevasma(s1, k);
@@ -168,7 +170,7 @@ test('απόδοση: 20.000 στοιχεία σε 2.000 σύνολα τριών
   const N = 20000, f = [];
   for (let i = 0; i < N; i++) {
     const g = Math.floor(i / 10);
-    f.push(i % 10 === 0 ? { gid: `S${g}`, p: g % 2 ? `S${g - 1}` : undefined } : { gid: `e${i}`, p: `S${g}` });
+    f.push(i % 10 === 0 ? { gid: `S${g}`, goneas: g % 2 ? `S${g - 1}` : undefined } : { gid: `e${i}`, goneas: `S${g}` });
   }
   const t0 = performance.now();
   const sp = synola(f);

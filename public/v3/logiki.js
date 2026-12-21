@@ -481,8 +481,11 @@ export const ANALYSEIS = Object.freeze(['stoixeio', 'omada', 'orofos']);
 export const ONOMATA_ANALYSIS = Object.freeze({ stoixeio: 'Στοιχείο', omada: 'Ομάδα', orofos: 'Όροφος' });
 export const egkyriAnalysi = t => (ANALYSEIS.includes(t) ? t : 'stoixeio');
 
-/** Η ομάδα ενός στοιχείου: ο γονέας του στην ιεραρχία του μοντέλου (`p`), αλλιώς η ομάδα του δέντρου (επίπεδο). */
-export const omadaStoixeiou = f => (f && (f.p || epipedoStoixeiou(f))) || null;
+/**
+ * Η ομάδα ενός στοιχείου: το σύνολο στο οποίο ανήκει (`goneas` = GlobalId του συνόλου, IfcRelAggregates, ΕΠΙΛ-02),
+ * αλλιώς η ομάδα του δέντρου (επίπεδο). ΟΧΙ το `p`: είναι η διαδρομή της σκηνής (kpath), όχι γονέας στο IFC.
+ */
+export const omadaStoixeiou = f => (f && ((typeof f.goneas === 'string' && f.goneas) || epipedoStoixeiou(f))) || null;
 
 /** Ποια στοιχεία του ίδιου ορόφου επιλέγει ένα κλικ στο `id`, κατά την ανάλυση. Πρώτο πάντα το ίδιο το `id`. */
 export function analysiEpilogis(feats, id, analysi) {

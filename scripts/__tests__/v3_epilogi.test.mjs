@@ -4,19 +4,19 @@ import { test } from 'node:test';
 import * as L from '../../public/v3/logiki.js';
 
 const FEATS = [
-  { n: 'Τ1', ly: 'ΤΟΙΧΟΙ', p: 'ΤΟΙΧΟΙ/ΒΟΡΕΙΑ', ifc: 'IfcWall', typos: 'Τ25' },
-  { n: 'Τ2', ly: 'ΤΟΙΧΟΙ', p: 'ΤΟΙΧΟΙ/ΒΟΡΕΙΑ', ifc: 'IfcWall', typos: 'Τ10' },
-  { n: 'Τ3', ly: 'ΤΟΙΧΟΙ', p: 'ΤΟΙΧΟΙ/ΝΟΤΙΑ', ifc: 'IfcWall', typos: 'Τ25' },
+  { n: 'Τ1', ly: 'ΤΟΙΧΟΙ', goneas: 'G-ΒΟΡΕΙΑ', ifc: 'IfcWall', typos: 'Τ25' },
+  { n: 'Τ2', ly: 'ΤΟΙΧΟΙ', goneas: 'G-ΒΟΡΕΙΑ', ifc: 'IfcWall', typos: 'Τ10' },
+  { n: 'Τ3', ly: 'ΤΟΙΧΟΙ', goneas: 'G-ΝΟΤΙΑ', ifc: 'IfcWall', typos: 'Τ25' },
   { n: 'Κ1', ly: 'ΦΕΡΩΝ', ifc: 'IfcColumn' },
   { n: 'Κ2', ly: 'ΦΕΡΩΝ', ifc: 'IfcColumn', typos: '' },
   { n: 'Χ', ly: 'ΦΕΡΩΝ' },
 ];
 
-test('ανάλυση επιλογής: Στοιχείο = το ίδιο · Ομάδα = ίδιος γονέας (p), αλλιώς ίδιο επίπεδο · Όροφος = όλα, πρώτο το κλικ', () => {
+test('ανάλυση επιλογής: Στοιχείο = το ίδιο · Ομάδα = ίδιο σύνολο (goneas), αλλιώς ίδιο επίπεδο · Όροφος = όλα, πρώτο το κλικ', () => {
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'stoixeio'), [1]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'omada'), [1, 0]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 2, 'omada'), [2]);
-  assert.deepEqual(L.analysiEpilogis(FEATS, 3, 'omada'), [3, 4, 5], 'χωρίς p: η ομάδα του δέντρου (επίπεδο)');
+  assert.deepEqual(L.analysiEpilogis(FEATS, 3, 'omada'), [3, 4, 5], 'χωρίς goneas: η ομάδα του δέντρου (επίπεδο)');
   assert.deepEqual(L.analysiEpilogis(FEATS, 4, 'orofos'), [4, 0, 1, 2, 3, 5]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 9, 'orofos'), [], 'άγνωστο στοιχείο');
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'kati'), [1], 'άγνωστη τιμή = Στοιχείο');
