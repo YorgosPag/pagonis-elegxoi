@@ -12,14 +12,14 @@ test('ο σύνδεσμος πηγαίνει και ξαναδιαβάζεται
   assert.equal(diavaseSyndesmo(new URL(s).hash), GUID);
 });
 
-test('το guid κανονικοποιείται σε πεζά και αντικαθιστά παλιό hash και κρατά την ερώτηση', () => {
-  const s = ftiaxeSyndesmo(`${SEL}?ergo=A#kati`, GUID.toUpperCase());
+test('αντικαθιστά παλιό hash, κρατά την ερώτηση, και η ανάγνωση ανέχεται κεφαλαία', () => {
+  const s = ftiaxeSyndesmo(`${SEL}?ergo=A#kati`, GUID);
   assert.equal(s, `${SEL}?ergo=A#thema=${GUID}`);
   assert.equal(diavaseSyndesmo('#thema=' + GUID.toUpperCase()), GUID);
 });
 
 test('άκυρες είσοδοι δίνουν null (guid, href, πρωτόκολλο)', () => {
-  for (const g of [null, undefined, '', 'x', GUID + 'a', `${GUID}"><script>`, 5]) assert.equal(ftiaxeSyndesmo(SEL, g), null);
+  for (const g of [GUID.toUpperCase(), null, undefined, '', 'x', GUID + 'a', `${GUID}"><script>`, 5]) assert.equal(ftiaxeSyndesmo(SEL, g), null);
   for (const h of ['', 'όχι url', 'javascript:alert(1)', 'file:///c:/x']) assert.equal(ftiaxeSyndesmo(h, GUID), null);
   for (const h of [null, '', '#', '#thema=', '#thema=xyz', `#thema=${GUID};drop`, `#allo=${GUID}`]) assert.equal(diavaseSyndesmo(h), null);
 });
@@ -33,5 +33,6 @@ test('η λίστα θεμάτων έχει κουμπί αντιγραφής σ
   const k = readFileSync(new URL('../../public/v3/lista_thematon.js', import.meta.url), 'utf8');
   assert.match(k, /from '\.\/syndesmos_thematos\.js'/);
   assert.match(k, /v3-themata-syndesmos/);
+  assert.match(k, /if \(!s\)/, 'null σύνδεσμος δεν αντιγράφεται');
   assert.match(k, /async anoixe\(guid\)/);
 });

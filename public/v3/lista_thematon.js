@@ -51,7 +51,7 @@ const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο
 export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {} } = {}) {
   const K = {
     lista: 'Θέματα ελέγχου', filtro: 'Φίλτρο σοβαρότητας', kanena: 'Κανένα θέμα.', kanenaFiltro: 'Κανένα θέμα με αυτή τη σοβαρότητα.',
-    katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', ...keimena,
+    katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.', ...keimena,
   };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -112,6 +112,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     const syn = el('button', 'v3-themata-syndesmos', '🔗'); syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi);
     syn.addEventListener('click', async () => {
       const s = ftiaxeSyndesmo(egg.defaultView.location.href, t.guid);
+      if (!s) { minima.textContent = K.apotyxia; return; }   // σελίδα που δεν είναι http(s): κανένας σύνδεσμος
       try { await egg.defaultView.navigator.clipboard.writeText(s); minima.textContent = K.antigraftike; }
       catch { minima.textContent = s; }   // χωρίς πρόχειρο (http, άρνηση): δείχνεται ο σύνδεσμος να τον αντιγράψει με το χέρι
     });
