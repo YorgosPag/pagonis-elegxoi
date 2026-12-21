@@ -82,9 +82,27 @@ export function neoEpilegmeno(themata, guid) {
   return guid && (themata || []).some(t => t && t.guid === guid) ? guid : null;
 }
 
-const STYL_ENTOLI = 'flex:1 1 100%;width:100%;margin:.15rem 0 .1rem;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;cursor:text;font-size:.92em;color:var(--v3-themata-entoli, inherit)';
-const STYL_KLEISTI = ';display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden';
-const STYL_EPILOGI = 'background:var(--v3-themata-epilogi-fonto, rgba(37,99,235,.12));box-shadow:inset 3px 0 0 var(--v3-themata-epilogi, #2563eb)';
+const STYL_ENTOLI = 'min-width:0;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;cursor:text;font-size:.92em;line-height:1.35;color:var(--v3-themata-entoli, inherit)';
+const STYL_KLEISTI = ';display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden';
+const STYL_EPILOGI = ';background:var(--v3-themata-epilogi-fonto, rgba(37,99,235,.12));box-shadow:inset 3px 0 0 var(--v3-themata-epilogi, #2563eb)';
+
+// ΘΕΜ-ΛΙΣΤΑ-UI (#269, Γιώργος 21/12/2026): στη στενή στήλη (~260–420 px) η γραμμή χάλαγε, γιατί η σελίδα δίνει στο <li> πλέγμα
+// 4 στηλών και κάθε νέο στοιχείο (εντολή, «Αντιγραφή», επαλήθευση) γινόταν κελί του. Όπως οι λίστες θεμάτων BIMcollab / ACC,
+// η γραμμή είναι στήλη από μπλοκ: (1) σοβαρότητα · σήμα κανόνα · εικονίδιο δεξιά, (2) τίτλος ως 2 γραμμές, (3) κατάσταση +
+// υπεύθυνος, (4) [επαλήθευση], (5) εντολή + «Αντιγραφή» δεξιά. Inline στυλ (νικούν τις κλάσεις της σελίδας), flex / grid με
+// min-width:0 και overflow-wrap:anywhere, χωρίς απόλυτη θέση.
+const STYL_GR = 'display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;padding:6px 4px 6px 8px';
+const STYL_KEFALI = 'display:flex;align-items:center;gap:6px;min-width:0';
+const STYL_SOV = 'flex:none;white-space:nowrap';
+const STYL_SIMA = 'flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.5;padding:0 .45rem;border:1px solid currentColor;border-radius:999px';
+const STYL_EIKONIDIO = 'flex:none;margin-left:auto;line-height:1;padding:.15rem .3rem;cursor:pointer';
+const STYL_TITLOS = 'display:block;width:100%;min-width:0;margin:0;padding:0;text-align:left;font:inherit;font-weight:600;line-height:1.3;cursor:pointer';
+const STYL_TITLOS_KEIMENO = 'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere';
+const STYL_SEIRA = 'display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0';
+const STYL_PEDIO = 'flex:1 1 7rem;min-width:0;max-width:100%';
+const STYL_KOUMPI_SEIRAS = 'flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left';
+const STYL_ENTOLI_BLOK = 'display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:start;min-width:0';
+const STYL_ANTIGRAFI = 'flex:none;white-space:nowrap;font-size:11px;line-height:1.4;padding:.05rem .4rem;cursor:pointer';
 
 // ΘΕΜ-ΠΙΝΕΖΑ (#231, Γιώργος 21/12/2026): το κλειστό θέμα κρύβεται από το φίλτρο· όπως το «Undo» του Gmail / Jira, σύντομο μήνυμα
 // «Το θέμα «…» έκλεισε — Αναίρεση» για ~10 ″, και ο μετρητής «Εμφάνιση κλειστών (n)» ξεχωρίζει.
@@ -155,15 +173,18 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   const lista = el('ul', 'v3-themata-lista');
   lista.setAttribute('aria-label', K.lista);
   const minima = el('p', 'v3-themata-minima'); minima.setAttribute('role', 'status');
-  const toast = el('div', 'v3-themata-toast'); toast.setAttribute('role', 'status'); styl(toast, STYL_TOAST); toast.hidden = true;
+  const toast = el('div', 'v3-themata-toast'); toast.setAttribute('role', 'status');
+  // ΘΕΜ-ΛΙΣΤΑ-UI (#269): το inline display:flex νικούσε το [hidden]{display:none} της σελίδας → κενή σκούρα μπάρα· το display ακολουθεί το hidden
+  const toastOrato = nai => { toast.hidden = !nai; styl(toast, STYL_TOAST + (nai ? '' : ';display:none')); };
+  toastOrato(false);
   let toastXr = null;
-  const krypseToast = () => { if (toastXr) egg.defaultView?.clearTimeout?.(toastXr); toastXr = null; toast.hidden = true; toast.replaceChildren(); };
+  const krypseToast = () => { if (toastXr) egg.defaultView?.clearTimeout?.(toastXr); toastXr = null; toastOrato(false); toast.replaceChildren(); };
   /** «Το θέμα «…» έκλεισε — Αναίρεση»: η αναίρεση γυρίζει το θέμα στην προηγούμενη κατάσταση. */
   function deixeToast(neo, proigoumeni) {
     krypseToast();
     const b = el('button', 'v3-themata-anairesi', K.anairesi); b.type = 'button'; b.title = K.anairesiTitlos;
     b.addEventListener('click', () => { krypseToast(); allaxePedio(neo.guid, 'katastasi', proigoumeni, 'katastasi'); });
-    toast.append(el('span', null, minimaKleisimatos(neo)), b); toast.hidden = false;
+    toast.append(el('span', null, minimaKleisimatos(neo)), b); toastOrato(true);
     toastXr = egg.defaultView?.setTimeout?.(krypseToast, XRONOS_ANAIRESIS) ?? null;
     return b;
   }
@@ -179,7 +200,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
 
   function epilogi(onoma, times, timi, allaxe) {
     const s = el('select', `v3-themata-${onoma}`);
-    s.setAttribute('aria-label', K[onoma]);
+    s.setAttribute('aria-label', K[onoma]); styl(s, STYL_PEDIO);
     for (const x of times) { const o = el('option', null, x); o.value = x; o.selected = x === timi; s.append(o); }
     s.addEventListener('change', () => allaxe(s.value));
     return s;
@@ -203,11 +224,15 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   function grammi(t) {
     const g = el('li', 'v3-themata-gr');
     g.dataset.guid = t.guid; g.dataset.sovarotita = t.sovarotita; g.dataset.katastasi = t.katastasi;
-    const sov = el('span', 'v3-themata-sov', t.sovarotita);
+    const sov = el('span', 'v3-themata-sov', t.sovarotita); styl(sov, STYL_SOV);
     const epil = t.guid === epilegmeno;
-    if (epil) { g.classList.add('v3-themata-epilegmeno'); g.setAttribute('aria-current', 'true'); g.style.cssText = STYL_EPILOGI; }
-    const anoixe = el('button', 'v3-themata-anoixe', t.titlos); anoixe.type = 'button';
-    anoixe.title = `${K.anoixe} · ${t.kanonas.kodikos} · ${t.kanonas.arthro}`;
+    styl(g, STYL_GR + (epil ? STYL_EPILOGI : ''));
+    if (epil) { g.className += ' v3-themata-epilegmeno'; g.setAttribute('aria-current', 'true'); }
+    // ο τίτλος: ως 2 γραμμές με «…»· ολόκληρος στο κείμενο του κουμπιού (όνομα για αναγνώστη οθόνης) και στο title
+    const anoixe = el('button', 'v3-themata-anoixe'); anoixe.type = 'button'; styl(anoixe, STYL_TITLOS);
+    const titlos = el('span', 'v3-themata-titlos', t.titlos); styl(titlos, STYL_TITLOS_KEIMENO);
+    anoixe.append(titlos);
+    anoixe.title = `${t.titlos}\n${K.anoixe} · ${t.kanonas.kodikos} · ${t.kanonas.arthro}`;
     anoixe.addEventListener('click', async () => {
       epilexe(t.guid, { estiasi: true });
       const r = await anoixeThema(v3, t, opsiGia(t.guid));
@@ -215,41 +240,50 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
       const leipoun = r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : '';
       minima.textContent = [r.minima, leipoun].filter(Boolean).join(' ');
     });
-    const kan = el('span', 'v3-themata-kanonas', t.kanonas.kodikos); kan.title = t.kanonas.arthro;
-    const syn = el('button', 'v3-themata-syndesmos', '🔗'); syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi);
+    const kan = el('span', 'v3-themata-kanonas', t.kanonas.kodikos); kan.title = `${t.kanonas.kodikos} · ${t.kanonas.arthro}`; styl(kan, STYL_SIMA);
+    const syn = el('button', 'v3-themata-syndesmos', '🔗'); syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi); styl(syn, STYL_EIKONIDIO);
     syn.addEventListener('click', async () => {
       const s = ftiaxeSyndesmo(egg.defaultView.location.href, t.guid);
       if (!s) { minima.textContent = K.apotyxia; return; }   // σελίδα που δεν είναι http(s): κανένας σύνδεσμος
       try { await egg.defaultView.navigator.clipboard.writeText(s); minima.textContent = K.antigraftike; }
       catch { minima.textContent = s; }   // χωρίς πρόχειρο (http, άρνηση): δείχνεται ο σύνδεσμος να τον αντιγράψει με το χέρι
     });
-    g.append(sov, anoixe, kan, syn,
+    const kefali = el('div', 'v3-themata-kefali'); styl(kefali, STYL_KEFALI);
+    kefali.append(sov, kan, syn);
+    const pedia = el('div', 'v3-themata-pedia'); styl(pedia, STYL_SEIRA);
+    pedia.append(
       epilogi('katastasi', KATASTASEIS, t.katastasi, v => allaxePedio(t.guid, 'katastasi', v)),
       epilogi('ypefthynos', EIDIKOTITES, t.ypefthynos, v => allaxePedio(t.guid, 'ypefthynos', v)));
+    g.append(kefali, anoixe, pedia);
     if (t.katastasi === PROS_ELEGXO) {   // BCF: ο ελεγκτής επαληθεύει ή ξανανοίγει
       const kl = el('button', 'v3-themata-epalitheusi', K.epalitheusi); kl.type = 'button'; kl.title = K.epalitheusiTitlos;
       kl.addEventListener('click', () => allaxePedio(t.guid, 'katastasi', KLEISTO));
       const an = el('button', 'v3-themata-epanafora', K.epanafora); an.type = 'button'; an.title = K.epanaforaTitlos;
       an.addEventListener('click', () => allaxePedio(t.guid, 'katastasi', 'Ανοιχτό'));
-      g.append(kl, an);
+      styl(kl, STYL_KOUMPI_SEIRAS); styl(an, STYL_KOUMPI_SEIRAS);
+      const ep = el('div', 'v3-themata-elegxos'); styl(ep, STYL_SEIRA);
+      ep.append(kl, an);
+      g.append(ep);
     }
-    if (t.perigrafi) {   // η εντολή διόρθωσης: 1–2 γραμμές, ολόκληρη στο επιλεγμένο· επιλέξιμη + «Αντιγραφή»
+    if (t.perigrafi) {   // η εντολή διόρθωσης: 1–2 γραμμές, ολόκληρη στο επιλεγμένο· επιλέξιμη + «Αντιγραφή» δεξιά, στο ίδιο μπλοκ
       const { keimeno, perikopike } = syntomoKeimeno(t.perigrafi);
       const p = el('p', 'v3-themata-entoli', epil ? t.perigrafi : keimeno);
       p.setAttribute('aria-label', K.entoli);
-      p.style.cssText = STYL_ENTOLI + (epil ? '' : STYL_KLEISTI);
+      styl(p, STYL_ENTOLI + (epil ? '' : STYL_KLEISTI));
       if (perikopike) { p.title = t.perigrafi; p.setAttribute('aria-expanded', String(epil)); }
-      const ant = el('button', 'v3-themata-antigrafi', K.antigrafiEntolis); ant.type = 'button'; ant.title = K.antigrafiEntolisTitlos;
+      const ant = el('button', 'v3-themata-antigrafi', K.antigrafiEntolis); ant.type = 'button'; ant.title = K.antigrafiEntolisTitlos; styl(ant, STYL_ANTIGRAFI);
       ant.addEventListener('click', async () => {
         try { await egg.defaultView.navigator.clipboard.writeText(t.perigrafi); minima.textContent = K.antigraftikeEntoli; }
         catch {   // χωρίς πρόχειρο (http, άρνηση): ολόκληρο το κείμενο, επιλεγμένο, για Ctrl+C
-          p.textContent = t.perigrafi; p.style.cssText = STYL_ENTOLI;
+          p.textContent = t.perigrafi; styl(p, STYL_ENTOLI);
           const sel = egg.defaultView.getSelection?.(), r = egg.createRange?.();
           if (sel && r) { r.selectNodeContents(p); sel.removeAllRanges(); sel.addRange(r); }
           minima.textContent = K.xorisProxeiro;
         }
       });
-      g.append(p, ant);
+      const blok = el('div', 'v3-themata-entoli-blok'); styl(blok, STYL_ENTOLI_BLOK);
+      blok.append(p, ant);
+      g.append(blok);
     }
     return g;
   }
