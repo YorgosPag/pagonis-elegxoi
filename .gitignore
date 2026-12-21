@@ -23,3 +23,6 @@ node_modules/
 
 # Claude Code: τοπικές ρυθμίσεις του κάθε υπολογιστή (ΡΟΗ-02)
 .claude/settings.local.json
+
+# ΕΚΔ-02: η έκδοση του κώδικα γράφεται αυτόματα σε κάθε deploy (sygxronismos.mjs), ποτέ με το χέρι
+public/ekdosi.json
