@@ -66,6 +66,8 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
       assert.fail(`${e.message}\n${diag}`);
     }
     assert.equal(await s.trexe('return __v3.kamera.katastasi().provoli;'), 'prooptiki');
+    // η κάμερα πάει ομαλά: περιμένουμε να φτάσει σε ύψος ματιού (1,60 πάνω από το δάπεδο του 1ου ή του 2ου ορόφου)
+    await s.perimene('[1.6, 4.6].some(v => Math.abs(__v3.kamera.katastasi().thesi[1] - v) < 0.05)', 'ύψος ματιού');
     const y = await ypsos();
     assert.ok([1.6, 4.6].some(v => Math.abs(y - v) < 0.05), `ύψος ματιού πάνω από το δάπεδο ενός χώρου: ${y}`);
     assert.equal(await s.trexe(`return document.querySelector(${JSON.stringify(LAVI)}).hidden;`), true);
