@@ -1,0 +1,152 @@
+// 3D-ΜΕΣΑ-01 (#44), φάση 2: το ανθρωπάκι μέσα στο 3D (anthropaki_ui.js) — διαθεσιμότητα από τους χώρους, κλικ = μεγαλύτερος
+// χώρος, «Έξοδος», κουμπιά κίνησης (api.pata), τέλος με το σήμα του viewer. Ψεύτικο DOM (EventTarget της node), χωρίς browser.
+import './v3_three.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const { anthropakiUI, plithosXoron, orofoiAnazitisis, KEIMENA, KOUMPIA_KINISIS } = await import('../../public/v3/anthropaki_ui.js');
+const { Gegonota } = await import('../../public/v3/gegonota.js');
+const THREE = await import('three');
+
+const L = 3;
+const XOROI = [
+  { n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', bb: [0, L, -8, 6, L + 2.9, -3] },
+  { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', ifc: 'IfcSpace', bb: [6.2, L, -8, 9, L + 2.9, -5] },
+  { n: 'ΤΟΙΧΟΣ', ifc: 'IfcWall', bb: [6, L, -8, 6.2, L + 3, -3] },
+];
+const XORIS = [{ n: 'ΚΟΛΩΝΑ', ifc: 'IfcColumn', bb: [-1, 0, -6, 1, 3, -4] }, { n: 'ΧΩΡΟΣ ΧΩΡΙΣ bb', ifc: 'IfcSpace' }];
+
+test('plithosXoron: μόνο IfcSpace με κουτί · orofoiAnazitisis: ο τρέχων πρώτα', () => {
+  assert.equal(plithosXoron(XOROI), 2);
+  assert.equal(plithosXoron(XORIS), 0);
+  assert.equal(plithosXoron(null), 0);
+  assert.deepEqual(orofoiAnazitisis('2', ['0', '1', '2']), ['2', '0', '1']);
+  assert.deepEqual(orofoiAnazitisis(2, [0, 1]), ['2', '0', '1'], 'ο τρέχων και όταν δεν είναι στη λίστα');
+  assert.deepEqual(orofoiAnazitisis(null, ['0']), ['0']);
+  assert.deepEqual(KOUMPIA_KINISIS.map(k => k[0]).sort(), ['aristera', 'dexia', 'mpros', 'piso']);
+});
+
+// --- ψεύτικο DOM
+class Stoixeio extends EventTarget {
+  constructor(egg, tag) { super(); Object.assign(this, { egg, tagName: tag.toUpperCase(), style: {}, dataset: {}, paidia: [], attrs: {}, hidden: false, parentElement: null, className: '', textContent: '', title: '' }); }
+  append(...c) { for (const x of c) if (typeof x === 'object') { x.parentElement = this; this.paidia.push(x); } }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return this.attrs[k] ?? null; }
+  remove() { if (this.parentElement) this.parentElement.paidia = this.parentElement.paidia.filter(c => c !== this); this.parentElement = null; }
+  get ownerDocument() { return this.egg; }
+  focus() { this.egg.activeElement = this; }
+  setPointerCapture() {}
+  get classList() { return { add() {}, remove() {} }; }
+  ola() { return [this, ...this.paidia.flatMap(p => p.ola())]; }
+}
+
+function neo({ fs = XOROI, fortomenos = true } = {}) {
+  const raf = [];
+  const dv = Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false }), requestAnimationFrame: f => (raf.push(f), raf.length), cancelAnimationFrame() {} });
+  const egg = { defaultView: dv, activeElement: null, createElement: t => new Stoixeio(egg, t) };
+  const goneas = new Stoixeio(egg, 'div');
+  const canvas = new Stoixeio(egg, 'canvas');
+  goneas.append(canvas);
+  egg.elementFromPoint = () => null;
+  const kliseis = [];
+  let tora = { provoli: 'orthografiki', thesi: [20, 30, 20], stoxos: [4, 4, -5], ypsos: 25 };
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+  const ak = new AbortController();
+  const ctx = {
+    canvas, ev: new Gegonota(), signal: ak.signal, camera, FL: new Map(), orofos: '1', oratoi: () => ['1'], anaFortosi: [],
+    ploigisi: { api: { katastasi: () => structuredClone(tora), orise: (k, omala = true) => { kliseis.push({ ...structuredClone(k), omala }); tora = { ...tora, ...structuredClone(k) }; } } },
+  };
+  const fortose = () => { ctx.FL.set('1', { id: '1', feats: fs }); ctx.anaFortosi.forEach(f => f()); };
+  if (fortomenos) fortose();
+  const ui = anthropakiUI(ctx);
+  const vres = cls => goneas.ola().find(e => e.className === cls);
+  const olaCls = cls => goneas.ola().filter(e => e.className === cls);
+  return { ctx, ui, goneas, egg, ak, kliseis, raf, fortose, vres, olaCls, lavi: vres('v3-mesa-anthropaki'), tora: () => tora };
+}
+const gegonos = (typos, extra = {}) => Object.assign(new Event(typos), { button: 0, pointerId: 1, clientX: 0, clientY: 0, ...extra });
+
+test('χωρίς χώρους: ορατό αλλά ανενεργό (aria-disabled), με tooltip που λέει γιατί· το κλικ δεν κάνει τίποτα', () => {
+  const t = neo({ fs: XORIS });
+  assert.equal(t.lavi.hidden, false);
+  assert.equal(t.lavi.getAttribute('aria-disabled'), 'true');
+  assert.equal(t.lavi.title, KEIMENA.xoris);
+  assert.match(t.lavi.title, /IfcSpace/);
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.kliseis.length, 0);
+  assert.equal(t.ui.mesa, false);
+  t.ak.abort();
+});
+
+test('ενεργοποιείται μόνο του όταν φορτωθεί όροφος με χώρους (anaFortosi / orofoi)', () => {
+  const t = neo({ fortomenos: false });
+  assert.equal(t.lavi.getAttribute('aria-disabled'), 'true');
+  t.fortose();
+  assert.equal(t.lavi.getAttribute('aria-disabled'), 'false');
+  assert.equal(t.lavi.title, KEIMENA.laviT);
+  assert.equal(t.ui.diathesimo, true);
+  t.ctx.FL.clear(); t.ctx.ev.emit('orofoi', {});
+  assert.equal(t.ui.diathesimo, false, 'κάθε αλλαγή ορόφων ξαναμετρά');
+  t.ak.abort();
+});
+
+test('κλικ = μέσα στον μεγαλύτερο χώρο· «Έξοδος» και κουμπιά κίνησης· έξοδος γυρίζει την όψη και το ανθρωπάκι', () => {
+  const t = neo();
+  const prin = t.tora();
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, true);
+  const mesa = t.kliseis.at(-1);
+  assert.equal(mesa.provoli, 'prooptiki');
+  assert.ok(mesa.thesi[0] > 0 && mesa.thesi[0] < 6 && mesa.thesi[2] > -8 && mesa.thesi[2] < -3, 'στο ΣΑΛΟΝΙ (το μεγαλύτερο)');
+  assert.ok(Math.abs(mesa.thesi[1] - (L + 1.6)) < 1e-9, 'ύψος ματιού');
+  assert.equal(t.lavi.hidden, true);
+  const omada = t.vres('v3-mesa-mesa');
+  assert.equal(omada.hidden, false);
+  assert.equal(t.egg.activeElement, t.vres('v3-mesa-exodos'), 'η εστίαση στην «Έξοδο»');
+
+  // κουμπί «Μπροστά» κρατημένο ⇒ περπάτημα στο επόμενο καρέ (api.pata)· άφημα ⇒ σταματά
+  const mpros = t.olaCls('v3-mesa-kinisi').find(b => b.dataset.kat === 'mpros');
+  const z0 = t.kliseis.at(-1).thesi;
+  mpros.dispatchEvent(gegonos('pointerdown'));
+  assert.equal(t.raf.length, 1, 'ζητήθηκε καρέ');
+  t.raf.shift()(1000); t.raf.shift()?.(1100);
+  const z1 = t.kliseis.at(-1).thesi;
+  assert.ok(Math.hypot(z1[0] - z0[0], z1[2] - z0[2]) > 0.05, 'μετακινήθηκε');
+  mpros.dispatchEvent(gegonos('pointerup'));
+  const n = t.kliseis.length;
+  t.raf.splice(0).forEach(f => f(1200));
+  assert.equal(t.kliseis.length, n, 'μετά το άφημα δεν κινείται');
+  // πληκτρολόγιο (click με detail 0): ένα βήμα
+  t.olaCls('v3-mesa-kinisi').find(b => b.dataset.kat === 'dexia').dispatchEvent(Object.assign(new Event('click'), { detail: 0 }));
+  assert.equal(t.kliseis.length, n + 1);
+
+  t.vres('v3-mesa-exodos').dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, false);
+  assert.deepEqual(t.kliseis.at(-1).thesi, prin.thesi, 'πίσω στην όψη πριν');
+  assert.equal(t.lavi.hidden, false);
+  assert.equal(omada.hidden, true);
+  t.ak.abort();
+});
+
+test('σύρσιμο: το κλικ που ακολουθεί το σύρσιμο δεν ξαναμπαίνει· άφημα έξω από τον καμβά = τίποτα', () => {
+  const t = neo();
+  t.lavi.dispatchEvent(gegonos('pointerdown', { clientX: 0, clientY: 0 }));
+  t.lavi.dispatchEvent(gegonos('pointermove', { clientX: 40, clientY: 30 }));
+  t.lavi.dispatchEvent(gegonos('pointerup', { clientX: 40, clientY: 30 }));   // elementFromPoint = null: όχι ο καμβάς
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, false);
+  assert.equal(t.kliseis.length, 0);
+  t.ak.abort();
+});
+
+test('τέλος του viewer (signal): φεύγει από τη σελίδα, βγαίνει από το «μέσα» χωρίς κίνηση κάμερας', () => {
+  const t = neo();
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, true);
+  const n = t.kliseis.length;
+  t.ak.abort();
+  assert.equal(t.vres('v3-mesa'), undefined, 'το στοιχείο αφαιρέθηκε');
+  assert.equal(t.kliseis.length, n, 'καμία επαναφορά κάμερας στην καταστροφή');
+  t.ctx.canvas.dispatchEvent(gegonos('pointerdown'));
+  t.egg.defaultView.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
+  assert.equal(t.raf.length, 0, 'η περιήγηση έκλεισε: τα πλήκτρα δεν κινούν πια');
+});
