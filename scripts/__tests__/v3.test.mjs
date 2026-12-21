@@ -12,7 +12,8 @@ import { MONTELO_ARXEIO, arxeioGia } from '../v3_dokimi.mjs';
 
 const V3 = resolve(dirname(fileURLToPath(import.meta.url)), '../../public/v3');
 const pkg = JSON.parse(readFileSync(join(V3, 'package.json'), 'utf8'));
-const MODULES = Object.values(pkg.exports).filter(f => f.endsWith('.js')).map(f => f.slice(2));
+// Κάθε .js του φακέλου (εκτός από τον κώδικα της σελίδας-δοκιμής) εξάγεται με το wildcard «./*»: νέο module = νέο αρχείο, χωρίς αλλαγή στο package.json.
+const MODULES = readdirSync(V3).filter(f => f.endsWith('.js') && f !== 'dokimi.js');
 const keimeno = f => readFileSync(join(V3, f), 'utf8');
 // χωρίς σχόλια και κείμενα, για να μη μετρά μια λέξη μέσα σε σχόλιο
 const kodikas = f => keimeno(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1').replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, "''");
@@ -41,12 +42,11 @@ test('package.json: ES module, exports προς αρχεία που υπάρχο
   assert.equal(pkg.private, true);
   assert.equal(pkg.peerDependencies.three, '0.170.0');
   assert.equal(pkg.exports['.'], './index.js');
-  for (const [k, v] of Object.entries(pkg.exports)) assert.ok(existsSync(join(V3, v)), `exports «${k}» → ${v}`);
-  for (const f of pkg.files) assert.ok(existsSync(join(V3, f)), `files: ${f}`);
+  assert.equal(pkg.exports['./*'], './*.js');
+  assert.deepEqual(pkg.files, ['*.js', '!dokimi.js', 'package.json']);
+  for (const f of MODULES) assert.ok(existsSync(join(V3, f)), `module: ${f}`);
   // κάθε module του φακέλου είναι στο πακέτο (εκτός από τον κώδικα της σελίδας-δοκιμής)
-  const ola = readdirSync(V3).filter(f => f.endsWith('.js') && f !== 'dokimi.js');
-  assert.deepEqual(ola.sort(), MODULES.sort());
-  assert.ok(!pkg.files.includes('dokimi.js') && !pkg.files.some(f => f.startsWith('vendor')));
+  assert.ok(!MODULES.includes('dokimi.js') && pkg.files.includes('!dokimi.js') && !pkg.files.some(f => f.startsWith('vendor')));
 });
 
 test('index.js εξάγει dimiourgia, dentroUI, logiki, EKDOSI = έκδοση του package.json', () => {

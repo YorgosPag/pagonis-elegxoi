@@ -74,7 +74,7 @@ test('μονάδα χωρίς καθολικά + δηλωμένη στο πακ�
   const src = readFileSync(new URL('../../public/v3/perioxi.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(src, /\b(document|window|localStorage|location|navigator|globalThis|self)\b(?!\s*:)/);
   const pk = JSON.parse(readFileSync(new URL('../../public/v3/package.json', import.meta.url), 'utf8'));
-  assert.equal(pk.exports['./perioxi'], './perioxi.js');
-  assert.ok(pk.files.includes('perioxi.js'));
+  assert.equal(pk.exports['./*'], './*.js');   // ΠΑΚΕΤΟ-01: κάθε module εξάγεται μέσω του wildcard
+  assert.ok(pk.files.includes('*.js'));
   assert.match(readFileSync(new URL('../../public/v3/index.js', import.meta.url), 'utf8'), /stoixeiaPerioxis[^\n]*'\.\/perioxi\.js'/);
 });
