@@ -20,5 +20,6 @@ export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
 export { karfitsesApoThemata, thesiKarfitsas, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS } from './karfitses.js';
 export { anoixeMeleti3d } from './meleti3d.js';
 export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU } from './mesa.js';
+export { energeiesEpilogis, koinesTimes, titlosPollon, PEDIA_KARTAS, POIKILEI } from './karta.js';
 
 export const EKDOSI = '1.6.0';
