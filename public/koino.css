@@ -244,7 +244,7 @@
 .k-pinakas tbody tr:hover{background:var(--hover)}
 @media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
 
-/* ---- 6. Μενού (dropdown, #112, απόφαση Γιώργου 21/12): λογική στο menou.js ----
+/* ---- 6. Μενού (dropdown, εισιτήριο 112, απόφαση Γιώργου 21/12): λογική στο menou.js ----
    <span class="k-menou"><button class="k-menou-koumpi">Εμφάνιση: Σκίαση ▾</button><div class="k-menou-lista" role="menu">…</div></span>
    Επιλογές = τα <button> της ομάδας (role=menuitemradio, aria-checked)· το επιλεγμένο έχει ✓ (WCAG 1.4.1). */
 .k-menou{position:relative;display:inline-flex;flex:none}
