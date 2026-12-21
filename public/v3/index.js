@@ -23,5 +23,7 @@ export { karfitsesApoThemata, thesiKarfitsas, XROMATA_KATASTASIS, GRAMMA_KATASTA
 export { anoixeMeleti3d } from './meleti3d.js';
 export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU } from './mesa.js';
 export { energeiesEpilogis, koinesTimes, titlosPollon, PEDIA_KARTAS, POIKILEI } from './karta.js';
+export * as syndesiOpseon from './syndesi_opseon.js';
+export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODEIXIS } from './ypodeixi.js';
 
 export const EKDOSI = '1.6.0';

@@ -95,6 +95,8 @@ test('Φ1β-1 tomes.js: poche μόνο στους ορόφους που τέμν
   // οριζόντια (ενεργή από προεπιλογή): ύψος τομής ορόφου 1 = 4,00 → κόβει ΜΟΝΟ τον όροφο 1 (3..6)
   t.efarmogi();
   assert.deepEqual(oratoPoche(ctx), ['1']);
+  // με τομή οι όψεις μένουν διπλές: ανάποδα τρίγωνα (καθρεφτισμένα κομμάτια) δεν πετιούνται, κανένα κούφωμα μέσα από τοίχο
+  for (const r of ctx.FL.values()) assert.equal(r.meshes[0].material.side, THREE.DoubleSide, `όροφος ${r.id} με τομή`);
   // χωρίς τομή: κανένα poche, και οι δύο όψεις
   t.api.orizontia(false);
   assert.deepEqual(oratoPoche(ctx), []);
