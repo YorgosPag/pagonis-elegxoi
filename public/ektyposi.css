@@ -1,0 +1,48 @@
+/* ektyposi.css — αναφορά ελέγχων σε A4 (λογική στο ektyposi.js, απόφαση Γιώργου 21/12). Μόνο μεταβλητές χρωμάτων.
+   Στην οθόνη η αναφορά δεν φαίνεται· στο χαρτί: κεφαλίδα + σύνοψη, μετά η προβολή όπως είναι (κάτοψη / 3D ως εικόνα)
+   και οι πίνακες ευρημάτων. Κανένα κουμπί, μενού, μπάρα εργαλείων ή πεδίο. */
+.k-typ,.k-typ-3d{display:none}
+
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:var(--white);color:var(--ink)}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  /* 1. Η αναφορά: κεφαλίδα (λογότυπο, έργο, ημερομηνία, έκδοση) και σύνοψη */
+  .k-typ{display:block;margin:0 0 6mm}
+  .k-typ-kefali{display:flex;align-items:center;gap:4mm;padding-bottom:3mm;margin-bottom:4mm;border-bottom:1px solid var(--line)}
+  .k-typ-logo{height:14mm;width:auto}
+  .k-typ-titloi{flex:1}
+  .k-typ-titlos{margin:0;font-size:16pt;font-weight:600}
+  .k-typ-ergo{margin:1mm 0 0;font-size:11pt}
+  .k-typ-meta{margin:0;font-size:9pt;color:var(--mute);text-align:right;white-space:nowrap}
+  .k-typ-synopsi{width:100%;border-collapse:collapse;font-size:9pt;break-inside:avoid}
+  .k-typ-synopsi caption{text-align:left;font-weight:600;font-size:10pt;margin-bottom:2mm}
+  .k-typ-synopsi th,.k-typ-synopsi td{border:1px solid var(--line);padding:1mm 2mm;text-align:right}
+  .k-typ-synopsi th:first-child,.k-typ-synopsi td:first-child{text-align:left}
+  .k-typ-synolo th,.k-typ-synolo td{font-weight:700}
+  td.k-typ-s-fail{background:var(--fab);color:var(--fac)}
+  td.k-typ-s-warn{background:var(--wab);color:var(--wac)}
+  td.k-typ-s-ok{background:var(--okb);color:var(--okc)}
+
+  /* 2. Το 3D ως εικόνα στη θέση του καμβά */
+  .k-typ-3d{display:block;width:100%;height:auto;break-inside:avoid}
+  canvas{display:none!important}
+
+  /* 3. Ό,τι είναι χειρισμός δεν τυπώνεται: κουμπιά, μενού, μπάρες εργαλείων, πεδία, αναδυόμενα */
+  button,input,select,textarea,summary,nav,dialog,[role="toolbar"],[role="tablist"],[role="menu"],
+  .k-kelyfos,.k-menou,.k-seg,.bar,.zoom,.v3bar,#lyp,#platos,.k-anaz,.k-anaz-anoigma,.k-pop{display:none!important}
+  /* τα κουτιά κατάστασης του πίνακα ελέγχων είναι κουμπιά στην οθόνη: στο χαρτί μένουν ως κείμενο με το χρώμα τους */
+  table button{display:inline-flex!important;border:0!important;background:none;padding:0;min-height:0;font:inherit;color:inherit}
+  td>button[class*="s-"]{padding:1mm 2mm!important;border-radius:2px}
+
+  /* 4. Διάταξη: μία στήλη, πλήρες πλάτος, πίνακες χωρίς κύλιση, χωρίς σπάσιμο μέσα στις γραμμές */
+  main,.pw{display:block!important;max-width:none!important;padding:0!important}
+  aside{display:block!important}
+  .scroll{overflow:visible!important}
+  table{width:100%;font-size:9pt}
+  tr,img,svg,.plate{break-inside:avoid}
+  #plan{height:auto!important;max-height:170mm;width:100%}
+  .card{border:0;padding:0;margin:0 0 4mm}
+  a{color:inherit;text-decoration:none}
+}
