@@ -282,3 +282,28 @@ test('Chromium: το ανοιχτό αναδυόμενο φαίνεται (δε�
     rmSync(riza, { recursive: true, force: true });
   }
 });
+
+test('anoiximoMeletis (σελίδα ελέγχων, απόφαση 21/12): η καρτέλα «Κάτοψη μελέτης» ανοίγει το παράθυρο ακινήτων· Ctrl / ⌘ / Shift / μεσαίο = ο σύνδεσμος', () => {
+  const doc = pseytikoEggrafo(), h = doc.createElement('header');
+  let anoixe = 0;
+  const k = kelyfos(h, { selida: 'elegxoi', search: '?ergo=k', anoiximoMeletis: () => anoixe++ });
+  const m = k.kartela('meleti'), el = k.kartela('elegxoi');
+  assert.equal(m.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(m.href, '/meleti.html?ergo=k', 'ο σύνδεσμος μένει (νέα καρτέλα, αντιγραφή)');
+  assert.equal(el.akroates.click, undefined, 'η τρέχουσα καρτέλα δεν αλλάζει');
+  const klik = (pedia = {}) => { const e = { button: 0, prevented: false, preventDefault() { e.prevented = true; }, ...pedia }; m.akroates.click(e); return e; };
+  assert.equal(klik().prevented, true);
+  assert.equal(anoixe, 1);
+  for (const p of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    assert.equal(klik(p).prevented, false, JSON.stringify(p));
+  }
+  assert.equal(anoixe, 1);
+  // χωρίς την επιλογή (π.χ. στη σελίδα μελέτης) τίποτα δεν αλλάζει
+  const g = doc.createElement('header');
+  const k2 = kelyfos(g, { selida: 'elegxoi', anoiximoMeletis: 'όχι συνάρτηση' });
+  assert.equal(k2.kartela('meleti').getAttribute('aria-haspopup'), null);
+  assert.equal(k2.kartela('meleti').akroates.click, undefined);
+  const g2 = doc.createElement('header');
+  const k3 = kelyfos(g2, { selida: 'meleti', anoiximoMeletis: () => anoixe++ });
+  assert.equal(k3.kartela('meleti').getAttribute('aria-haspopup'), null, 'στη μελέτη η καρτέλα είναι η τρέχουσα');
+});

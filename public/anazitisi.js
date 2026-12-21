@@ -36,6 +36,24 @@ export function psakse(akinita, erotima) {
   return akinita.map((a, i) => ({ a, i, v: vathmos(a) })).filter(x => x.v >= 0).sort((x, y) => x.v - y.v || x.i - y.i).map(x => x.a);
 }
 
+/**
+ * Η λίστα για το παράθυρο, ομαδοποιημένη κτίριο → όροφος (απόφαση Γιώργου 21/12: η καρτέλα «Κάτοψη μελέτης» ανοίγει τα 32 ακίνητα
+ * ανά κτίριο και όροφο). Επικεφαλίδα μπαίνει όταν αλλάζει το κτίριο / ο όροφος από το προηγούμενο ακίνητο: η σειρά της λίστας
+ * (και της κατάταξης του psakse) μένει ακριβώς η ίδια. → [{eidos:'ktirio', keimeno} | {eidos:'orofos', keimeno} | {eidos:'akinito', a, i}]
+ */
+export function meEpikefalides(akinita) {
+  const out = [];
+  let k = null, o = null;
+  akinita.forEach((a, i) => {
+    const kt = a.ktirio ?? '', or = a.orofos ?? '';
+    if (kt !== k) { if (kt) out.push({ eidos: 'ktirio', keimeno: `Κτίριο ${kt}` }); o = null; }
+    if (or !== o || kt !== k) { if (or) out.push({ eidos: 'orofos', keimeno: or }); }
+    k = kt; o = or;
+    out.push({ eidos: 'akinito', a, i });
+  });
+  return out;
+}
+
 function stoixeio(doc, tag, klasi, props = {}) {
   const e = doc.createElement(tag);
   if (klasi) e.className = klasi;
@@ -73,24 +91,31 @@ export function anazitisi(doc, { akinita = [], ergo = '', search = '', pigaino, 
   riza.append(kouti);
   body.append(riza);
 
-  let apotelesmata = [], epilegmeno = 0, prin = null;
+  let apotelesmata = [], epilegmeno = 0, prin = null, epiloges = [];
 
   const zografise = () => {
     ul.textContent = '';
-    apotelesmata.forEach((a, i) => {
+    epiloges = [];
+    for (const x of meEpikefalides(apotelesmata)) {
+      if (x.eidos !== 'akinito') {   // επικεφαλίδα κτιρίου / ορόφου: δεν είναι επιλογή (τα βέλη την προσπερνούν)
+        ul.append(stoixeio(doc, 'li', `k-anaz-${x.eidos}`, { role: 'presentation', textContent: x.keimeno }));
+        continue;
+      }
+      const { a, i } = x;
       const li = stoixeio(doc, 'li', 'k-anaz-epilogi', { role: 'option', id: `anazitisi-${i}`, 'aria-selected': String(i === epilegmeno) });
       li.append(stoixeio(doc, 'b', 'k-anaz-kwd', { textContent: a.kwd }),
         stoixeio(doc, 'span', 'k-anaz-perigrafi', { textContent: [a.onoma, a.typos, a.ktirio ? `κτίριο ${a.ktirio}` : '', a.orofos].filter(Boolean).join(' · ') }));
       li.addEventListener('mousemove', () => { if (epilegmeno !== i) { epilegmeno = i; markaro(); } });
       li.addEventListener('click', () => anoixeTo(a));
       ul.append(li);
-    });
+      epiloges.push(li);
+    }
     katastasi.textContent = apotelesmata.length ? `${apotelesmata.length} ${apotelesmata.length === 1 ? 'ακίνητο' : 'ακίνητα'}` : 'Κανένα ακίνητο δεν ταιριάζει.';
     markaro(false);
   };
   const markaro = (kylise = true) => {
-    [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === epilegmeno)));
-    const li = ul.children[epilegmeno];
+    epiloges.forEach((li, i) => li.setAttribute('aria-selected', String(i === epilegmeno)));
+    const li = epiloges[epilegmeno];
     if (li) { pedio.setAttribute('aria-activedescendant', li.id); if (kylise) li.scrollIntoView?.({ block: 'nearest' }); } else pedio.removeAttribute('aria-activedescendant');
   };
   const anoixeTo = a => { kleise(false); paei(link(a)); };

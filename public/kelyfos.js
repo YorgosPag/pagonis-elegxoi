@@ -83,9 +83,11 @@ function anadyomeno(doc, klasi, koumpi, panel) {
  * @param {{ selida: 'elegxoi'|'meleti', onoma?: string, ekdosi?: string, logotypo?: string,
  *           logotypoAlt?: string, search?: string|URLSearchParams|object, pdf?: (e: Event) => void,
  *           logariasmos?: { onoma?: string, email?: string, exodos: (e: Event) => void },
- *           omada?: { onoma: string, rolos?: string }[] }} o
+ *           omada?: { onoma: string, rolos?: string }[], anoiximoMeletis?: (e: Event) => void }} o
  *   logariasmos: μενού πάνω δεξιά (αρχικά) → όνομα, email, «Αποσύνδεση»· omada: κουμπί «Ομάδα» με αναδυόμενη λίστα.
  *   pdf: αν δοθεί, εμφανίζεται κουμπί «PDF» που την καλεί (η σελίδα αποφασίζει τι εκτυπώνει).
+ *   anoiximoMeletis: (σελίδα ελέγχων, απόφαση Γιώργου 21/12) η καρτέλα «Κάτοψη μελέτης» ανοίγει το παράθυρο με τα ακίνητα
+ *     ανά κτίριο → όροφο (π.χ. anazitisi().anoixe) αντί να πάει κατευθείαν. Ctrl / ⌘ / Shift / μεσαίο κλικ: ο σύνδεσμος, όπως πριν.
  * @returns {{ riza: Element, kartela: (s: string) => HTMLAnchorElement|null, enimerose: (alla: object) => void }}
  *   enimerose({ onoma?, ekdosi?, search? }): π.χ. όταν ο χρήστης αλλάζει όροφο, οι καρτέλες κρατούν τον νέο.
  */
@@ -113,6 +115,14 @@ export function kelyfos(riza, o) {
     const a = stoixeio(doc, 'a', 'k-kartela', s.etiketa);
     a.dataset.selida = k;
     if (k === o.selida) a.setAttribute('aria-current', 'page');
+    else if (k === 'meleti' && typeof o.anoiximoMeletis === 'function') {
+      a.setAttribute('aria-haspopup', 'dialog');
+      a.addEventListener('click', e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button ?? 0) !== 0) return;   // νέα καρτέλα / παράθυρο: ο σύνδεσμος
+        e.preventDefault();
+        o.anoiximoMeletis(e);
+      });
+    }
     karteles[k] = a;
     nav.append(a);
   }
