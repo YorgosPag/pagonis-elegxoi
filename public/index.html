@@ -6,6 +6,8 @@
 <title>Έλεγχοι έργου</title>
 <meta name="claude:search" content="Σελίδα ελέγχων ενός οικοδομικού έργου πριν από την πολεοδομία: πίνακας πράσινο/κόκκινο ανά όροφο και έλεγχο (ΝΟΚ και όσοι άλλοι προστεθούν), κάτοψη ορόφου με επίπεδα που ανάβουν και σβήνουν, πίνακες, όρια και άρθρα νόμου. Σκούρο μπλε πλαίσιο, λευκό φύλλο σχεδίου, χρωματιστές περιοχές.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@300;600;700&display=swap" rel="stylesheet">
+<!-- #116 / #117: κοινό σύστημα σχεδίασης (koino.css) πριν από το <style> της σελίδας -->
+<link rel="stylesheet" href="koino.css">
 <style>
 /* YFOS:ARXH yfos_pagonis v1.0.0 — ΜΗΝ ΑΛΛΑΖΕΙΣ ΕΔΩ: _CLAUDE/ΥΦΟΣ/yfos_pagonis.tokens.json → scripts/yfos.py (εγχ. §84) */
 :root{color-scheme:light dark;--yfos:"1.0.0";--sea:#0a2540;--sea-2:#10304f;--sea-line:#2d4d6e;--sea-sel:#123a5e;--sea-sel-line:#4b7aa5;--sky:#8fd3ff;--pink:#ff5c8a;--on-accent:#0a2540;--focus:light-dark(#d81b60,#ff5c8a);--orange:#c43e00;--orange-hover:#a83500;--on-orange:#ffffff;--on-orange-mute:#fff4ec;--white:#ffffff;--on-sea:#ffffff;--on-sea-mute:#b9cfe0;--on-sea-soft:#cfe3f2;--on-sea-link:#e8f1f8;--on-sea-veil0:#ffffff12;--on-sea-veil:#ffffff24;--on-sea-veil2:#ffffff38;--on-sea-veil3:#ffffff59;--on-sea-veil4:#ffffff80;--bg:light-dark(#eef3f7,#071a2e);--ink:light-dark(#0d1b2a,#e8f1f8);--mute:light-dark(#4d6275,#9fb3c4);--card:light-dark(#ffffff,#0d2238);--line:light-dark(#d5dee6,#1d3550);--panel:light-dark(#f4f7fa,#0f2740);--paper:light-dark(#ffffff,#0b1d30);--hover:light-dark(#f2f6fa,#12304d);--track:light-dark(#e6edf3,#16304a);--plan:light-dark(#ffffff,#f2f2ee);--plan-ink:#141821;--plan-mute:#555555;--plan-line:#d9dde3;--plan-veil:#fffffff0;--plan-veil2:#ffffffe8;--shade-20:#00000033;--shade-25:#00000044;--shade-40:#00000066;--shade-60:#00000099;--shade-67:#000000aa;--wall:light-dark(#1b2a3a,#d9e6f2);--open:light-dark(#7a8794,#8fa3b5);--furn:light-dark(#c3cbd3,#3a5068);--stair:light-dark(#8a6d5a,#c4a48e);--rail:light-dark(#3f8f4a,#7fd08a);--glass:#9fd6e8;--okb:light-dark(#d9f5df,#103d22);--okc:light-dark(#11602a,#8fe3a6);--wab:light-dark(#fff1c2,#3d3210);--wac:light-dark(#7a5800,#f3d27a);--fab:light-dark(#ffd9e3,#4a1022);--fac:light-dark(#a3002f,#ff9db6);--inb:light-dark(#e3ecf4,#16304a);--inc:light-dark(#38506a,#b9cfe0);--dot-ok:#1f9d55;--dot-warn:#f0b400;--dot-fail:#e0263c;--bad:#c0003a;--mid:#8a6400;--danger:#c62828;--ok-text:#1b7f2a;--find-hover:light-dark(#fff3e0,#3a2412);--find-sel:light-dark(#ffe0b2,#5a3412);--find-line:#ffb74d;--font:Inter, system-ui, sans-serif;--font-head:"Inter Tight", Inter, system-ui, sans-serif;--fw-light:300;--fw-regular:400;--fw-semibold:600;--fw-bold:700;--fs-xs:12px;--fs-sm:14px;--fs-dense:15px;--fs-body:16px;--fs-h2:17px;--r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:14px;--r-pill:999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--touch:44px}
@@ -16,7 +18,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-header{background:var(--sea);color:var(--white);padding:18px 16px 14px}
+header:not(.k-kelyfos){background:var(--sea);color:var(--white);padding:18px 16px 14px}
 .in{max-width:1400px;margin:0 auto}
 header h1{margin:0;font-weight:300;font-size:clamp(28px,4vw,44px);line-height:1.05}
 /* etaireia: logotypo + stoixeia epikoinwnias (pano aristera) */
@@ -75,13 +77,13 @@ dialog.vd::backdrop{background:var(--shade-67)}
 #find{margin:8px 0 0;font-size:18px;color:var(--sky)}
 #find b{color:var(--pink);font-weight:700}
 #made{margin:4px 0 0;font-size:13px;color:var(--on-sea-mute)}
-.bar{background:var(--sea);padding:0 16px 12px;position:sticky;top:0;z-index:5}
+.bar{background:var(--sea);padding:0 16px 12px;position:sticky;top:var(--kelyfos-ypsos,0);z-index:5}
 .bar .in{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .fl,.ly{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .fl>span{color:var(--on-sea-soft);font-size:14px;margin-right:2px}
-.fl button{min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
-.fl button[aria-pressed=true]{background:var(--sky);color:var(--sea);border-color:var(--sky)}
-#checks button[aria-pressed=true],#src button[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.fl button:not(.k-seg-epilogi){min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
+.fl button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--sky);color:var(--sea);border-color:var(--sky)}
+#checks button:not(.k-seg-epilogi)[aria-pressed=true],#src button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
 .ly button{min-height:40px;padding:0 10px;border-radius:20px;border:1px solid var(--sea-line);background:transparent;color:var(--on-sea-soft);font-size:14px;display:flex;gap:7px;align-items:center}
 .ly button[aria-pressed=true]{background:var(--sea-sel);color:var(--white);border-color:var(--sea-sel-line)}
 .ly button[aria-pressed=false]{opacity:.55}
@@ -188,7 +190,7 @@ th{font-weight:600;color:var(--mute)}
 .prov-dipla aside{position:static;max-height:none;overflow:visible}
 @media(max-width:980px){.prov-dipla .pw{flex-wrap:wrap}.prov-dipla .pw>.plate{flex:1 1 100%}.prov-dipla #lyp{flex:1 1 100%;width:auto;position:static;max-height:none}.prov-dipla #lyp .ly{flex-direction:row;flex-wrap:wrap}.prov-dipla #lyp .ly button{width:auto}}
 .v3bar{background:var(--sea);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.v3bar .fl.pk button[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.v3bar .fl.pk button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
 .v3bar .fl button:disabled{opacity:.4;cursor:default}
 .v3bar .fl[hidden]{display:none}
 .v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
@@ -261,6 +263,30 @@ th{font-weight:600;color:var(--mute)}
 .ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--sea-sel-line);color:var(--white)}
 .v3-dentro-st small{opacity:.75}
 .v3-dentro-keno{color:var(--mute)}
+/* #112 / #117 (wiring2): κέλυφος 52 px + σύνοψη σε μία γραμμή αντί για την κεφαλίδα των ~480 px· εταιρεία και ομάδα στο υποσέλιδο.
+   Επιλογές που αποκλείονται αμοιβαία = segmented του koino.css (.k-seg)· το ροζ μένει μόνο για «δεν περνά». */
+.k-kelyfos .ver{padding:3px 10px;border-radius:var(--r-md,8px)}
+.k-kelyfos .ver b{font-size:13px}.k-kelyfos .ver small{font-size:11px}
+.synopsi{background:var(--sea);color:var(--white);padding:4px 16px 6px}
+.synopsi .in{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
+.synopsi h1{margin:0;font-weight:400;font-size:20px;line-height:1.3}
+.synopsi #find{margin:0;font-size:15px}
+.synopsi details{font-size:13px;color:var(--on-sea-mute)}
+.synopsi summary{cursor:pointer;color:var(--sky);min-height:24px}
+.synopsi summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.synopsi details[open]{flex-basis:100%}
+.synopsi #ypo,.synopsi #made{margin:2px 0 0}
+.pod .mel{margin:0 0 12px}
+/* wiring2 v2 (απόφαση 21/12 σημ. 4): «Όροφοι», «Τομή», «Εμφάνιση» του 3D σε μενού (menou.js) ⇒ η μπάρα 3D σε μία γραμμή */
+.k-menou[hidden]{display:none}
+/* 21/12: στη διπλή προβολή η μπάρα δεν χωρά σε μία γραμμή· όπως στους viewer BIM, αναδιπλώνεται σε δεύτερη γραμμή αντί για κύλιση (η κύλιση έκοβε και τα μενού) */
+.v3bar{flex-wrap:wrap;overflow:visible}
+#v3tomi{background:var(--sea);color:var(--white);border-color:var(--sea-line);padding:8px;gap:8px;min-width:min(460px,90vw)}
+#v3tomi #v3ops,#v3tomi #v3tmsg{flex:none}
+.fl .k-seg,.v3bar .k-seg{flex:none}
+.pod{background:var(--sea);color:var(--white);padding:16px}
+.pod .team{border-bottom:0;margin:12px 0 0;padding:0}
+@media print{.synopsi details:not([open]),.pod .team{display:none}}
 </style>
 <!-- 3D-v3: ta modules v3/ zitoun 'three' / 'three/addons/...' opws apo to npm· three.js r170 (MIT) topika, xwris CDN -->
 <script type="importmap">{"imports": {"three": "./v3/vendor/three/build/three.module.min.js", "three/addons/": "./v3/vendor/three/examples/jsm/"}}</script>
@@ -270,6 +296,8 @@ th{font-weight:600;color:var(--mute)}
 <link rel="stylesheet" href="platos.css">
 <!-- grigori anazitisi akinitou Ctrl+K (PR #171) -->
 <link rel="stylesheet" href="anazitisi.css">
+<!-- αναφορά ελέγχων A4 για το PDF του κελύφους (PR #199) -->
+<link rel="stylesheet" href="ektyposi.css">
 <script type="module">import { platos } from './platos.js'; platos(document);</script>
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="fortotis.css">
@@ -281,21 +309,23 @@ th{font-weight:600;color:var(--mute)}
 <button id="syndesi" type="button" hidden>Σύνδεση με Google</button>
 <button id="exodos-othonis" type="button" hidden>Αποσύνδεση</button>
 </section>
-<header><div class="in">
-<div class="brand">
-<img class="logo" src="data:image/webp;base64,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" width="221" height="160" alt="PAGONIS energo · Ενεργειακή Κατασκευαστική Α.Ε.">
-<address class="co"><b>ΠΑΓΩΝΗΣ ΕΝΕΡΓΕΙΑΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ Α.Ε.</b>6,5 χλμ. Θεσσαλονίκης–Ωραιοκάστρου, ΒΙ.ΠΕ. Ωραιοκάστρου, 570 13 Ωραιόκαστρο Θεσσαλονίκης<br>Τηλ. <a href="tel:+302310686440">2310 686440</a> · <a href="mailto:pagonisenerg@gmail.com">pagonisenerg@gmail.com</a></address>
+<!-- #117 (kelyfos.js, PR #154 / #172 / #196 / #198): κοινή επάνω γραμμή. Στο hosting τη χτίζει το kelyfos.js (καρτέλες «Έλεγχοι | Κάτοψη μελέτης»,
+     «Ομάδα», λογαριασμός)· τοπικά (file:) μένει αυτή η στατική. Τα #ver και #exodos μένουν τα ίδια στοιχεία (το #exodos το θέλει το fortotis.js). -->
+<header id="kelyfos" class="k-kelyfos">
+<div class="k-kelyfos-brand"><img class="k-kelyfos-logo" src="data:image/webp;base64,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" width="221" height="160" alt="PAGONIS energo · Ενεργειακή Κατασκευαστική Α.Ε."></div>
+<div class="k-kelyfos-deksia">
 <button class="ver" id="ver" type="button" hidden aria-haspopup="dialog"><b id="vern"></b><small id="vert"></small></button>
 </div>
-<ul class="team" id="team" hidden aria-label="Ομάδα έργου"></ul>
+</header>
 <dialog class="vd" id="vd" aria-labelledby="vdt"><div class="vdh"><h2 id="vdt">Ιστορικό εκδόσεων</h2><button type="button" id="vdx" aria-label="Κλείσιμο">×</button></div><ul class="vdl" id="vdl"></ul><p class="vdf" id="vdf"></p></dialog>
+<div class="synopsi"><div class="in">
 <h1 id="title">Έλεγχοι έργου</h1>
-<p id="ypo"></p>
-<div class="mel" id="mel" hidden aria-label="Κατόψεις μελέτης ακινήτων"></div>
 <p id="find">Φόρτωση δεδομένων…</p>
+<details id="synd"><summary>Λεπτομέρειες</summary><p id="ypo"></p>
 <p id="made"></p>
 <button id="exodos" type="button" hidden>Αποσύνδεση</button>
-</div></header>
+</details>
+</div></div>
 <div class="bar"><div class="in">
 <div class="fl" id="checks" role="group" aria-label="Έλεγχος"></div>
 <div class="fl" id="src" role="group" aria-label="Πηγή μέτρησης"></div>
@@ -316,15 +346,17 @@ th{font-weight:600;color:var(--mute)}
 </div>
 <div class="plate v3p" id="v3p" hidden>
 <div class="v3bar" role="toolbar" aria-label="Εργαλεία 3D">
-<div class="fl pk" id="v3modes" role="group" aria-label="Όροφοι στο 3D"><button data-m="one" aria-pressed="false" title="Μόνο ο όροφος">Μόνο</button><button data-m="upto" aria-pressed="true" title="Όλοι οι όροφοι ως τον επιλεγμένο">Ως εδώ</button><button data-m="all" aria-pressed="false" title="Όλο το κτίριο">Όλο</button></div>
-<div class="fl pk" id="v3cuts" role="group" aria-label="Τομή"><span>Τομή</span><button data-c="h" aria-pressed="true" title="Οριζόντια τομή στο +1,00 του ορόφου, όπως η κάτοψη">+1,00</button><button data-c="x" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα x">Κάθ. x</button><button data-c="y" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα y">Κάθ. y</button></div>
+<span class="k-menou" id="v3modesm"><button class="k-menou-koumpi" type="button" id="v3modesk" hidden>Όροφοι</button><div class="fl pk" id="v3modes" role="group" aria-label="Όροφοι στο 3D"><button data-m="one" aria-pressed="false" title="Μόνο ο όροφος">Μόνο</button><button data-m="upto" aria-pressed="true" title="Όλοι οι όροφοι ως τον επιλεγμένο">Ως εδώ</button><button data-m="all" aria-pressed="false" title="Όλο το κτίριο">Όλο</button></div></span>
+<span class="k-menou" id="v3tomim"><button class="k-menou-koumpi" type="button" id="v3tomik" hidden>Τομή</button><div id="v3tomi" role="group" aria-label="Τομή">
+<div class="fl pk" id="v3cuts" role="group" aria-label="Τομή"><button data-c="h" aria-pressed="true" title="Οριζόντια τομή στο +1,00 του ορόφου, όπως η κάτοψη">+1,00</button><button data-c="x" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα x">Κάθ. x</button><button data-c="y" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα y">Κάθ. y</button></div>
 <div class="v3sl" id="v3hsl" hidden><label for="v3hpos">ύψος</label><input type="range" id="v3hpos" min="0" max="1000" value="333"><input class="v3num" type="text" inputmode="decimal" id="v3hrel" autocomplete="off" spellcheck="false" aria-label="Ύψος οριζόντιας τομής από τη στάθμη του ορόφου, σε μέτρα" aria-describedby="v3tmsg" title="Ύψος από τη στάθμη του ορόφου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10"><span>μ. · απόλυτο</span><input class="v3num" type="text" inputmode="decimal" id="v3habs" autocomplete="off" spellcheck="false" aria-label="Ύψος οριζόντιας τομής ως προς το ±0,00 του κτιρίου, σε μέτρα" aria-describedby="v3tmsg" title="Ύψος ως προς το ±0,00 του κτιρίου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10"><span>μ.</span><button type="button" id="v3hflip" title="Αναστροφή: μένει ό,τι είναι πάνω ή κάτω από την τομή (πλήκτρο \)" aria-label="Αναστροφή της οριζόντιας τομής">⇅</button></div>
 <div class="v3sl" id="v3sl" hidden><label for="v3pos" id="v3ax">θέση</label><input type="range" id="v3pos" min="0" max="1000" value="500" aria-label="Θέση κατακόρυφης τομής"><input class="v3num" type="text" inputmode="decimal" id="v3num" autocomplete="off" spellcheck="false" aria-label="Θέση κατακόρυφης τομής στο σύστημα συντεταγμένων του έργου, σε μέτρα" aria-describedby="v3tmsg" title="Θέση στο σύστημα του έργου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10" hidden><span id="v3unit" hidden>μ.</span><button type="button" id="v3flip" title="Αντιστροφή πλευράς" aria-label="Αντιστροφή πλευράς της τομής">⇄</button></div>
-<div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><button data-k="layer" aria-pressed="true">Επίπεδα</button><button data-k="yliko" aria-pressed="false">Υλικά</button></div>
-<div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D" hidden><span>Εμφάνιση</span><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button><button data-e="realistiki" aria-pressed="false" title="Ρεαλιστική: χρώμα υλικού, φως περιβάλλοντος και σκιές· φτιάχνεται μόνο όταν τη διαλέξεις, η ποιότητα προσαρμόζεται στον υπολογιστή">Ρεαλιστική</button></div>
-<div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><button data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></div>
 <div class="fl" id="v3ops" hidden><span>Τομές / όψεις</span><input type="text" id="v3opname" maxlength="80" autocomplete="off" aria-label="Όνομα για την αποθήκευση της τομής / όψης"><button type="button" id="v3opsave" title="Αποθηκεύει την τομή, την κάμερα και την ορατότητα με αυτό το όνομα (στον browser σου)">Αποθήκευση</button><span id="v3oplist" role="group" aria-label="Αποθηκευμένες τομές και όψεις"></span></div>
 <div id="v3tmsg" role="status" hidden></div>
+</div></span>
+<div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><span class="k-seg"><button class="k-seg-epilogi" data-k="layer" aria-pressed="true">Επίπεδα</button><button class="k-seg-epilogi" data-k="yliko" aria-pressed="false">Υλικά</button></span></div>
+<span class="k-menou" id="v3emfm" hidden><button class="k-menou-koumpi" type="button" id="v3emfk" hidden>Εμφάνιση</button><div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D"><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button><button data-e="realistiki" aria-pressed="false" title="Ρεαλιστική: χρώμα υλικού, φως περιβάλλοντος και σκιές· φτιάχνεται μόνο όταν τη διαλέξεις, η ποιότητα προσαρμόζεται στον υπολογιστή">Ρεαλιστική</button></div></span>
+<div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><span class="k-seg"><button class="k-seg-epilogi" data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button class="k-seg-epilogi" data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></span></div>
 </div>
 <div class="v3c">
 <canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
@@ -347,6 +379,13 @@ th{font-weight:600;color:var(--mute)}
 <div class="card" data-tab="to"><h2>Σύνολο οικοπέδου</h2><div id="tot"></div></div>
 </aside>
 </main>
+<!-- #117 σημ. 3: στοιχεία εταιρείας και ομάδα έργου εκτός της επάνω γραμμής -->
+<footer class="pod"><div class="in">
+<!-- κατόψεις μελέτης: τοπικά (file:) σύνδεσμοι εδώ· στο hosting τις ανοίγει η καρτέλα «Κάτοψη μελέτης» / Ctrl+K (πάνελ ανά κτίριο → όροφο) -->
+<div class="mel" id="mel" hidden aria-label="Κατόψεις μελέτης ακινήτων"></div>
+<address class="co"><b>ΠΑΓΩΝΗΣ ΕΝΕΡΓΕΙΑΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ Α.Ε.</b>6,5 χλμ. Θεσσαλονίκης–Ωραιοκάστρου, ΒΙ.ΠΕ. Ωραιοκάστρου, 570 13 Ωραιόκαστρο Θεσσαλονίκης<br>Τηλ. <a href="tel:+302310686440">2310 686440</a> · <a href="mailto:pagonisenerg@gmail.com">pagonisenerg@gmail.com</a></address>
+<ul class="team" id="team" hidden aria-label="Ομάδα έργου"></ul>
+</div></footer>
 <script>window.ELEGXOI = {C: [], ergo(o) { this.E = o; }, katopsi(o) { this.K = o; }, elegxos(o) { this.C.push(o); }};</script>
 <!-- 3D (egx. 86): ta montelo_3d_*.js kaloun ELEGXOI3D.index(...) / ELEGXOI3D.orofos(id, sha256, base64 GLB). Sti selida twn 4 o fortwtis
      orizei ELEGXOI3D.pigi = async id => ({sha, b64}) kai ELEGXOI3D.lib (vivliothiki) kai kalei ELEGXOI3D.index(...) apo ti vasi. -->
@@ -385,6 +424,41 @@ if (E.ekdosi && E.ekdosi.v != null) {
   $('#vdx').addEventListener('click', () => vd.close ? vd.close() : vd.removeAttribute('open'));
   vd.addEventListener('click', e => { if (e.target === vd) vd.close(); });
 }
+// KELYFOS (#117 / #154 / #172): koini epano grammi apo to kelyfos.js, mono sto hosting (http/https)· topika (file:) menei i statiki.
+// Ta #ver (istoriko ekdoseon) kai #exodos (to xrisimopoiei to fortotis.js) einai ta IDIA stoixeia: metakinountai, den xanaftiaxnontai.
+// Logariasmos: mono an o fortotis exei grapsei X.xristis = {onoma, email} (PR #196)· tote i «Aposyndesi» zei sto menou logariasmou.
+// Kartela «Katopsi meletis»: anoigei to panel akiniton ana ktirio -> orofo (anazitisi.js, PR #198)· Ctrl+K to idio.
+// PDF: anafora elegxon A4 (ektyposi.js, PR #199)· Menou 3D: menou.js (PR #197).
+let ANAZ = null, TYP = null;
+if (/^https?:$/.test(location.protocol)) {
+  import('./menou.js').then(({ menou }) => {
+    for (const [k, l, etiketa, pedia] of [['#v3modesk', '#v3modes', 'Όροφοι', false], ['#v3tomik', '#v3tomi', 'Τομή', true], ['#v3emfk', '#v3emf', 'Εμφάνιση', false]]) {
+      const koumpi = $(k), lista = $(l);
+      if (!pedia) lista.classList.remove('fl', 'pk');   // στυλ του μενού (koino.css), όχι των κουμπιών της μπάρας
+      menou(koumpi, lista, { etiketa, pedia });
+      koumpi.hidden = false;
+    }
+  }).catch(e => console.error(e));
+  import('./ektyposi.js').then(({ ektyposi, synopsiApoPinaka }) => {
+    const logo = $('#kelyfos .k-kelyfos-logo'), v = $('#ver b');
+    TYP = ektyposi(document, { titlos: 'Αναφορά ελέγχων', onoma: E.titlos || '', ekdosi: v ? v.textContent.trim() : '',
+      logotypo: logo ? logo.src : '', logotypoAlt: logo ? logo.alt : '', anoixe: ['#ovd'],
+      elegxoi: () => synopsiApoPinaka($('#ovt')), kamvas: $('#v3'), stigmiotypo: () => (X.stigmiotypo3d ? X.stigmiotypo3d() : null) });
+  }).catch(e => console.error(e));
+}
+if (/^https?:$/.test(location.protocol)) import('./kelyfos.js').then(({ kelyfos }) => {
+  const h = $('#kelyfos'), logo = h.querySelector('.k-kelyfos-logo'), ver = $('#ver'), ex = $('#exodos'), xr = X.xristis;
+  kelyfos(h, {
+    selida: 'elegxoi', onoma: E.titlos || '', logotypo: logo ? logo.src : '', logotypoAlt: logo ? logo.alt : '',
+    search: location.search, pdf: () => (TYP ? TYP.typose() : print()),
+    anoiximoMeletis: ANAZ ? () => ANAZ.then(a => a && a.anoixe()) : undefined,
+    omada: (E.omada || []).filter(m => m && m.onoma).map(m => ({ onoma: m.onoma, rolos: m.idiotita || '' })),
+    logariasmos: xr ? { onoma: xr.onoma || '', email: xr.email || '', exodos: () => ex.click() } : undefined,
+  });
+  const deksia = h.querySelector('.k-kelyfos-deksia');
+  deksia.prepend(ver);
+  if (xr) { ex.hidden = true; h.append(ex); } else deksia.append(ex);
+}).catch(e => console.error(e));
 // katopseis meletis akinitwn: ena koumpi ana akinito me meleti (ergo.js: meletes). Sto hosting -> meleti.html?ergo=&akinito=
 // (ta dedomena erxontai meta ti syndesi), topika (file:) -> to arxeio tis meletis dipla sto ergo.
 if (E.meletes && E.meletes.length) {
@@ -398,9 +472,9 @@ if (E.meletes && E.meletes.length) {
     a.title = 'Άνοιγμα της κάτοψης μελέτης του ακινήτου ' + m.kwd + (web ? ' (με την ίδια σύνδεση)' : ' (τοπικό αρχείο)');
     a.append(b, sm); box.append(a);
   }
-  box.hidden = box.querySelectorAll('a').length === 0;
+  box.hidden = web || box.querySelectorAll('a').length === 0;   // wiring2 v2: στο hosting τις ανοίγει η καρτέλα «Κάτοψη μελέτης» / Ctrl+K
   // ANAZITISI-01 (#112, PR #171): grigori anazitisi akinitou me Ctrl+K / ⌘K -> Enter anoigei tin katopsi meletis
-  if (web) import('./anazitisi.js').then(m => m.anazitisi(document, { ergo: E.id, search: location.search, akinita: E.meletes })).catch(e => console.error(e));
+  if (web) ANAZ = import('./anazitisi.js').then(m => m.anazitisi(document, { ergo: E.id, search: location.search, akinita: E.meletes, koumpi: false })).catch(e => { console.error(e); return null; });
 }
 // omada ergou: fotografia (h keno plaisio me ta arxika), onoma, idiotita, tilefwno, email (ergo.js: omada)
 if (E.omada && E.omada.length) {
@@ -484,14 +558,14 @@ function header() {
   document.querySelectorAll('#checks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === st.c));
   const ek = c.ekdoxes || [];
   $('#src').style.display = ek.length > 1 ? '' : 'none';
-  $('#src').innerHTML = ek.length > 1 ? '<span>Πηγή:</span>' + ek.map(x => `<button data-v="${x.k}" aria-pressed="${x.k === vk(c)}" title="${esc(x.desc)}">${esc(x.name)}</button>`).join('') + '<kbd>Β</kbd>' : '';
+  $('#src').innerHTML = ek.length > 1 ? '<span>Πηγή:</span>' + '<span class="k-seg">' + ek.map(x => `<button class="k-seg-epilogi" data-v="${x.k}" aria-pressed="${x.k === vk(c)}" title="${esc(x.desc)}">${esc(x.name)}</button>`).join('') + '</span><kbd>Β</kbd>' : '';
   $('#layers').innerHTML = allLayers().map(l => `<button data-l="${l.id}" aria-pressed="${isOn(l)}"><span class="sw" style="background:${l.sw}"></span>${esc(l.name)} <kbd>${esc((l.key || '').toUpperCase())}</kbd></button>`).join('');
 }
-$('#checks').innerHTML = CH.length > 1 ? '<span>Έλεγχος:</span>' + CH.map(c => `<button data-c="${c.id}" title="${esc(c.titlos)}">${esc(c.syntomo)}</button>`).join('') : '<span>Έλεγχος:</span>' + `<button data-c="${CH[0].id}" title="${esc(CH[0].titlos)}">${esc(CH[0].syntomo)}</button>`;
+$('#checks').innerHTML = CH.length > 1 ? '<span>Έλεγχος:</span><span class="k-seg">' + CH.map(c => `<button class="k-seg-epilogi" data-c="${c.id}" title="${esc(c.titlos)}">${esc(c.syntomo)}</button>`).join('') + '</span>' : '<span>Έλεγχος:</span>' + `<button data-c="${CH[0].id}" title="${esc(CH[0].titlos)}">${esc(CH[0].syntomo)}</button>`;
 $('#checks').onclick = e => { const b = e.target.closest('button'); if (b) { st.c = b.dataset.c; save(); all(); } };
 $('#src').onclick = e => { const b = e.target.closest('button'); if (b) pickV(b.dataset.v); };
 function pickV(v) { st.v[st.c] = v; save(); all(); }
-$('#floors').innerHTML = E.orofoi.map(o => `<button data-f="${o.f}" aria-pressed="false">${esc(o.name)} <kbd>${o.f}</kbd></button>`).join('');
+$('#floors').innerHTML = '<span class="k-seg">' + E.orofoi.map(o => `<button class="k-seg-epilogi" data-f="${o.f}" aria-pressed="false">${esc(o.name)} <kbd>${o.f}</kbd></button>`).join('') + '</span>';
 
 // --- sxedio
 const fsz = (o, t) => { const w = o.wh ? o.wh[0] : 2, hh = o.wh ? o.wh[1] : 2; return Math.max(.14, Math.min(.5, w / (String(t).length * .6), hh * .3)).toFixed(3); };
@@ -764,6 +838,7 @@ const V3 = (() => {
       xromata: () => ({fonto: css('--paper'), poche: css('--wall'), epilogi: css('--pink'), tzami: css('--glass'), melani: css('--ink'), xarti: css('--paper'), fantasma: css('--mute')}),
       emfanisi: new URLSearchParams(location.search).get('emfanisi') || UI.emf3d});
     box.classList.add('neo');
+    X.stigmiotypo3d = () => v3.stigmiotypo('image/png');   // wiring2 v2: το 3D ως εικόνα στην αναφορά PDF (ektyposi.js)
     VORRAS.cb.push(deg => v3.kyvos.vorras(deg));   // i meleti irthe meta to 3D
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema()); } catch (e) {}
     const pressAll = (g, fn) => $(g).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(!!fn(x))));
@@ -896,7 +971,7 @@ const V3 = (() => {
     // kamera: orthografiki = proepilogi· «Πάνω», «3D» kai o kyvos gyrizoun panta se orthografiki, kai to koumpi to deixnei
     $('#v3kam').onclick = e => { const b = e.target.closest('button'); if (b) v3.kamera.provoli(b.dataset.v); };
     v3.on('provoli', p => pressAll('#v3kam', x => x.dataset.v === p));
-    $('#v3emf').hidden = $('#v3kam').hidden = false;
+    $('#v3emfm').hidden = $('#v3kam').hidden = false;   // wiring2 v2: το μενού «Εμφάνιση» (v3emfm) αντί για την ομάδα
     $('#v3iso').title = 'Ισομετρικό από νοτιοδυτικά (ISO 5456-3)';
     $('#v3top').onclick = () => v3.kamera.pano();
     $('#v3iso').onclick = () => v3.kamera.iso();
