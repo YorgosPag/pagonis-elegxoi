@@ -92,3 +92,32 @@ test('ετικέτα στο πέρασμα: μετά από ακινησία · 
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }
 });
+
+test('πέρασμα σε κενό μέσα στο 3D: ούτε τονισμός ούτε ετικέτα· από στοιχείο σε κενό: σβήνουν και τα δύο', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
+  const info = () => s.trexe(`const e = document.querySelector('.v3-perasma-info'); return e && !e.hidden ? e.textContent : '';`);
+  const fotismena = () => s.trexe(`return [...__v3.eswteriko.FL.values()].flatMap(r => r.feats.map((f, i) => (r.kat.get(i, 2) ? f.n : null))).filter(Boolean).join();`);
+  const pontiki = (x, y) => s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  try {
+    await s.perimene(FORTOSE);
+    if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
+    const [x, y] = await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
+
+    // πρώτα πάνω στην κολώνα: τονισμός και ετικέτα (το ίδιο σημείο με το προηγούμενο τεστ)
+    await s.trexe(`__v3.kamera.orise({ provoli: 'prooptiki', thesi: [4, 1.5, -5], stoxos: [-4.7, 1.5, -5] }, false);`);
+    await yp(400);
+    await pontiki(x, y);
+    await s.perimene(`(document.querySelector('.v3-perasma-info')?.textContent || '') === ${JSON.stringify(KEIMENO)} && !document.querySelector('.v3-perasma-info').hidden`, 'ετικέτα πάνω στην κολώνα');
+    assert.equal(await fotismena(), 'ΚΟΛΩΝΑ_1_1');
+
+    // η κάμερα κοιτάζει μακριά από το κτίριο (ανατολικά): στο κέντρο δεν υπάρχει τίποτα
+    await s.trexe(`__v3.kamera.orise({ provoli: 'prooptiki', thesi: [20, 1.5, -5], stoxos: [40, 1.5, -5] }, false);`);
+    await yp(400);
+    await pontiki(x + 1, y);
+    await s.perimene(`!document.querySelector('.v3-perasma-info') || document.querySelector('.v3-perasma-info').hidden`, 'η ετικέτα σβήνει στο κενό');
+    await yp(700);   // πάνω από INFO_MS ακίνητος στο κενό
+    assert.equal(await info(), '', 'καμία ετικέτα στο κενό');
+    assert.equal(await fotismena(), '', 'κανένας τονισμός στο κενό');
+    assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
+  } finally { await s.kleise(); }
+});
