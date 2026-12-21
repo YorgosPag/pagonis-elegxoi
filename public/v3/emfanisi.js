@@ -47,10 +47,10 @@ export function emfanisi(ctx) {
 
   /** Τα κρυμμένα από την απομόνωση, γκρίζα: ίδια γεωμετρία, υλικό που δείχνει ΜΟΝΟ τα κρυφά στοιχεία. Δεν επιλέγονται. */
   function ftiaxeFantasmata(r) {
-    const yl = new THREE.MeshLambertMaterial({ color: gkri, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, depthWrite: false, forceSinglePass: true });
-    meKatastasi(yl, r.kat, ctx.xromaEpilogis, { monoKryfa: true });
+    // επίπεδη σκίαση, εκτός από τα πλέγματα με καμπύλες (3D-ΑΚΜ-02: ομαλή, με τα κάθετα του pyrinas.js)
+    const yl = [true, false].map(flatShading => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, depthWrite: false, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true }));
     r.fantasmata = r.meshes.map(o => {
-      const m = new THREE.Mesh(o.geometry, yl);
+      const m = new THREE.Mesh(o.geometry, yl[o.userData.omalo ? 1 : 0]);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld);
       m.raycast = () => {}; m.userData.apo = o;
       r.group.add(m);
@@ -107,7 +107,7 @@ export function emfanisi(ctx) {
 
   function thema(x) {
     xarti.set(x.xarti || x.fonto); melani.set(x.melani); gkri.set(x.fantasma);
-    for (const r of ctx.FL.values()) r.fantasmata?.[0]?.material.color.copy(gkri);   // το χρώμα των ακμών μπαίνει στο efarmogi()
+    for (const r of ctx.FL.values()) for (const m of new Set(r.fantasmata?.map(x => x.material))) m.color.copy(gkri);   // το χρώμα των ακμών μπαίνει στο efarmogi()
     efarmogi();
   }
 

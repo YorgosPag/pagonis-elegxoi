@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
 import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
-import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
+import { KatastasiStoixeion, KANALI, meKatastasi, omaliSkiasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
 import { gemisma } from './gemisma.js';
@@ -176,12 +176,13 @@ export function dimiourgia(canvas, r = {}) {
       for (const o of lista) {
         const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
+        const omalo = omaliSkiasi(o.geometry);   // 3D-ΑΚΜ-02: ομαλή σκίαση μόνο όπου υπάρχουν καμπύλες
         const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: !omalo, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
         m.userData = e;
         o.material.dispose();
         o.material = m;
-        o.userData = { ly: e.layer, tzami, finirisma, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+        o.userData = { ly: e.layer, tzami, finirisma, omalo, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
         rec.meshes.push(o);
       }
       // 3D-ΦΙΝ-01 (#123): σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
