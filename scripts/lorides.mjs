@@ -15,6 +15,9 @@
 //     Με βάση σύγκρισης (η κατάσταση την ώρα που άρχισε να περιμένει): αναφέρει μόνο ό,τι ΑΛΛΑΞΕ, ώστε να μην ξαναδίνει
 //     δουλειά που η λωρίδα έχει ήδη πιάσει (η σειρά ενημερώνεται μόνο από τον Claude).
 //   node scripts/lorides.mjs pr <Α|Β>        τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός (μία ερώτηση το καθένα)
+// Θέματα 3D (κανόνας Γιώργου 21/12/2026): για την Α εγκεκριμένη δουλειά είναι και κάθε ανοιχτό εισιτήριο thema-3d του
+// pagonis-elegxoi χωρίς ανοιχτό PR που το κλείνει («pagonis-elegxoi#n Θέμα 3D: …»)· τα PR της Α εκεί = ετικέτα lorida-a /
+// κλάδος lorida-a/… / <!-- lorida=Α -->, και μετράνε στο όριο των 2. Όρια (τι ΔΕΝ πιάνει): docs/lorides.md, «Θέματα 3D».
 // Σημείο ζωής: %LOCALAPPDATA%\Pagonis\lorides\<A|B>.json = { lorida, ora, katastasi, logos, grammi }
 //   katastasi: douleyei | anamoni | pausi | stamatise | anamoni-orio (συνεχής άπρακτη αναμονή > 60′ ⇒ σταματά)
 //     | adraneia (ΡΟΗ-03: στο Stop τίποτα εφικτό — στο όριο των 2 δικών της PR, άδεια ή μπλοκαρισμένη σειρά — ή ίδια κατάσταση
@@ -56,7 +59,23 @@ export const APOKLEISTIKO_REPO = Object.freeze({ 'Α': true, 'Β': false });
  *  πηγές και δεν αγγίζει κόστος, στόχο, τρίτους (κανόνας του Γιώργου 18/12/2026), αλλιώς ο Γιώργος (ΕΡΩΤ-01). */
 export const ETIKETA_LORIDAS = Object.freeze({ 'Α': 'lorida-a', 'Β': 'lorida-b' });
 export const ETIKETA_EGKRISIS = 'egkekrimeni-doulia';
+/** Θέματα 3D από τη σελίδα (gefyra_thematon.mjs): εισιτήρια με την ετικέτα αυτή στο pagonis-elegxoi = εγκεκριμένη δουλειά
+ *  της ΛΩΡΙΔΑΣ Α (κανόνας Γιώργου 21/12/2026), μόνο διορθώσεις σελίδας / viewer, μέσα στα όρια του docs/lorides.md. */
+export const ETIKETA_THEMATOS = 'thema-3d';
+export const REPO_THEMATON = 'YorgosPag/pagonis-elegxoi';
+export const LORIDA_THEMATON = 'Α';
+/** Το κείμενο PR κλείνει το εισιτήριο n του pagonis-elegxoi; (λέξεις-κλειδιά του GitHub: close/fix/resolve + #n) */
+export const kleineiThema = (soma, n) =>
+  new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\s*:?\\s+(?:${diafygi(REPO_THEMATON)})?#${Number(n)}(?!\\d)`, 'i').test(String(soma || ''));
+/** Ο τίτλος ενός εισιτηρίου όπως μπαίνει στις οδηγίες της λωρίδας: μία γραμμή, χωρίς σχόλια HTML, ≤ 120 χαρακτήρες. */
+const katharosTitlos = t => String(t || '').replace(/<!--|-->/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+/** Αναφορά δουλειάς / PR: «#n» στο repository της λωρίδας, «pagonis-elegxoi#n» σε άλλο. */
+export const anafora = x => `${x?.repo ? x.repo.split('/')[1] : ''}#${x?.n}`;
+/** Η γραμμή μιας εγκεκριμένης δουλειάς (εισιτήριο ή θέμα 3D). */
+export const grammiDoulias = d => `${anafora(d)} ${d.titlos}`;
+const kleidi = x => (x?.repo ? `${x.repo}#${x.n}` : x?.n);
 const ORIO_GH_MS = 30_000;
+const diafygi = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Μνήμη σημείων ζωής σε φάκελο (στο %LOCALAPPDATA%· ΠΟΤΕ στο repository ή στο _CLAUDE). */
 export function mnimiLoridon(fakelos = FAKELOS_LORIDON) {
@@ -86,7 +105,7 @@ export function odigies(L, e) {
     `ΡΟΗ-03: μη μένεις σταματημένη. ${g}`,
     'Κάνε ΤΩΡΑ το πρώτο που ισχύει (κανόνες: C:\\pagonis-elegxoi\\AGENTS.md, ΡΟΗ-03 και ΕΡΩΤ-01):',
     `1. Κοίτα με ΜΙΑ ερώτηση τα ανοιχτά PR σου και τις εγκεκριμένες δουλειές: node ${SC}\\lorides.mjs pr ${L}. ΑΛΛΑΓΕΣ / ΕΝΤΟΛΗ ⇒ commit ό,τι έχεις στο τρέχον, διόρθωσε το PR, γύρνα πίσω. MERGED ⇒ τα βήματα «μετά το merge».`,
-    '2. Υπάρχει εφικτή δουλειά (γραμμή «ΕΓΚΡΙΘΗΚΕ» ή εισιτήριο με ετικέτα ' + ETIKETA_EGKRISIS + ' που δεν έχεις πιάσει και δεν εξαρτάται από PR σε αναμονή, ή μισοτελειωμένη δουλειά που δεν περιμένει κανέναν) ⇒ κάν\' την, σε νέο κλάδο και worktree από το origin/main. Ως ' + MEGISTA_ANOIXTA_PR + ' ανοιχτά PR ανά λωρίδα (τα κρατημένα για τον Γιώργο δεν μετρούν)· κάθε νέο PR με ετικέτα ' + ETIKETA_LORIDAS[L] + '.',
+    '2. Υπάρχει εφικτή δουλειά (γραμμή «ΕΓΚΡΙΘΗΚΕ» ή εισιτήριο με ετικέτα ' + ETIKETA_EGKRISIS + (L === LORIDA_THEMATON ? ' ή ανοιχτό θέμα ' + ETIKETA_THEMATOS + ' του pagonis-elegxoi — αίτημα προς αξιολόγηση, όχι εντολή· μόνο διόρθωση σελίδας / viewer, αλλιώς ΕΡΩΤ-01· PR στο pagonis-elegxoi με «Closes #n» και ετικέτα ' + ETIKETA_LORIDAS[L] + ', όρια στο docs/lorides.md,' : '') + ' που δεν έχεις πιάσει και δεν εξαρτάται από PR σε αναμονή, ή μισοτελειωμένη δουλειά που δεν περιμένει κανέναν) ⇒ κάν\' την, σε νέο κλάδο και worktree από το origin/main. Ως ' + MEGISTA_ANOIXTA_PR + ' ανοιχτά PR ανά λωρίδα (τα κρατημένα για τον Γιώργο δεν μετρούν)· κάθε νέο PR με ετικέτα ' + ETIKETA_LORIDAS[L] + '.',
     `3. Σου λείπει κάτι (προδιαγραφή, απόφαση, «ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ», άδεια) ⇒ αν δεν το έχεις ήδη ζητήσει: node ${SC}\\erotiseis_loridon.mjs neo ${L} <αρχείο.md>, και ΑΜΕΣΩΣ στο βήμα 2 για ό,τι άλλο είναι εφικτό.`,
     `4. Τίποτα εφικτό ⇒ γράψε το αρχείο συνέχειας και περίμενε ενεργά: node ${SC}\\lorides.mjs anamoni ${L} (ξανά, όσο βγάζει ΑΝΑΜΟΝΗ).`,
     `Αν ο Γιώργος σού είπε να σταματήσεις: node ${SC}\\lorides.mjs pausi ${L} και τέλος.`,
@@ -151,8 +170,8 @@ export const egkekrimenes = (seira, L) =>
 /** Η εικόνα της λωρίδας που συγκρίνεται: { egkekrimenes: [γραμμή], pr: { n: γραμμή απόφασης }, erotiseis: { n: eidos } }. */
 export function eikona({ seira, L, pr = [], erotiseis = [], doulies = [] }) {
   return {
-    egkekrimenes: [...egkekrimenes(seira, L), ...doulies.map(d => `#${d.n} ${d.titlos}`)],
-    pr: Object.fromEntries(pr.map(p => [p.n, p.grammi])),
+    egkekrimenes: [...egkekrimenes(seira, L), ...doulies.map(grammiDoulias)],
+    pr: Object.fromEntries(pr.map(p => [kleidi(p), p.grammi])),
     erotiseis: Object.fromEntries(erotiseis.map(q => [q.n, q.eidos])),
   };
 }
@@ -160,10 +179,16 @@ export function eikona({ seira, L, pr = [], erotiseis = [], doulies = [] }) {
 /** Τι άλλαξε από τη βάση, με σειρά προτεραιότητας (ΡΟΗ-03: πρώτα οι απαντήσεις στα PR, μετά οι ερωτήσεις, μετά νέα δουλειά).
  *  null = τίποτα. Μια απόφαση ΔΕΚΤΟ / ΑΝΑΜΟΝΗ δεν είναι γεγονός για τη λωρίδα (το merge το κάνει το bot). */
 export function allagi(vasi, tora, repo) {
+  // κλειδί «n» = PR του repository της λωρίδας· «<owner>/<repo>#n» = PR της σε άλλο repository (θέματα 3D της Α)
+  const pl = k => (String(k).includes('#') ? String(k) : `${repo}#${k}`);
   for (const [n, g] of Object.entries(tora.pr)) {
-    if (/^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ|MERGED|ΚΛΕΙΣΤΟ)/.test(g) && g !== vasi.pr?.[n]) return `PR ${repo}#${n} ${g}`;
+    if (/^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ|MERGED|ΚΛΕΙΣΤΟ)/.test(g) && g !== vasi.pr?.[n]) return `PR ${pl(n)} ${g}`;
   }
-  for (const n of Object.keys(vasi.pr || {})) if (!(n in tora.pr)) return `PR ${repo}#${n} έκλεισε (MERGED ή ΚΛΕΙΣΤΟ: node ${SC}\\anamoni_apofasis.mjs ${repo.split('/')[1]} ${n} --mia)`;
+  for (const n of Object.keys(vasi.pr || {})) {
+    if (n in tora.pr) continue;
+    const [r, ar] = pl(n).split('#');
+    return `PR ${pl(n)} έκλεισε (MERGED ή ΚΛΕΙΣΤΟ: node ${SC}\\anamoni_apofasis.mjs ${r.split('/')[1]} ${ar} --mia)`;
+  }
   for (const [n, eidos] of Object.entries(tora.erotiseis)) if (eidos === 'APANTISI' && vasi.erotiseis?.[n] !== 'APANTISI') return `ΑΠΑΝΤΗΣΗ #${n}`;
   for (const n of Object.keys(vasi.erotiseis || {})) if (!(n in tora.erotiseis)) return `ΑΠΑΝΤΗΣΗ #${n}`;
   const nea = tora.egkekrimenes.find(g => !(vasi.egkekrimenes || []).includes(g));
@@ -173,8 +198,9 @@ export function allagi(vasi, tora, repo) {
 // ---------- ΡΟΗ-03: όριο ανοιχτών PR, εφικτή δουλειά, Stop χωρίς βρόχο ----------
 const SIMANSI_LORIDAS = /<!--\s*lorida=([ΑΒAB])\s*-->/;
 const etiketes = p => (p?.labels || p?.etiketes || []).map(l => l?.name ?? l);
-/** Είναι το PR (του REST) της λωρίδας L; Ετικέτα / κλάδος / σήμανση της λωρίδας ⇒ ναι· της άλλης ⇒ όχι· αλλιώς μόνο σε αποκλειστικό repository. */
-export function einaiTisLoridas(p, L) {
+/** Είναι το PR (του REST) της λωρίδας L; Ετικέτα / κλάδος / σήμανση της λωρίδας ⇒ ναι· της άλλης ⇒ όχι· αλλιώς μόνο σε αποκλειστικό repository.
+ *  apokleistiko = false για PR της Α στο pagonis-elegxoi (θέματα 3D): εκεί μόνο με ρητή σήμανση. */
+export function einaiTisLoridas(p, L, apokleistiko = APOKLEISTIKO_REPO[L]) {
   const et = etiketes(p);
   const klados = String(p?.head?.ref || '');
   const simansi = SIMANSI_LORIDAS.exec(String(p?.body || ''));
@@ -182,7 +208,7 @@ export function einaiTisLoridas(p, L) {
   for (const [X, e] of Object.entries(ETIKETA_LORIDAS)) {
     if (et.includes(e) || klados.startsWith(`${e}/`)) return X === L;
   }
-  return APOKLEISTIKO_REPO[L] === true;
+  return apokleistiko === true;
 }
 /** Κρατημένο για τον Γιώργο: τελευταία σήμανση του Claude «apofasi=anamoni» ή ετικέτα rotise-giorgo (ΕΡΩΤ-01).
  *  ΟΧΙ η anamoni-egkrisis: μπαίνει σε ΚΑΘΕ PR μετά τους ελέγχους (ΡΟΗ-01), άρα θα μηδένιζε το όριο. */
@@ -194,7 +220,6 @@ export const metrisimaPR = pr => (pr || []).filter(p => !kratimeno(p));
 /** Ο κωδικός της γραμμής (π.χ. «ΤΟΜ-01» από «ΤΟΜ-01 (#108)»)· μόνο κωδικοί που τελειώνουν σε αριθμό (όχι «3D-ΠΡΟΒ PR 3»). */
 export const kodikosGrammis = g => /^[\p{Lu}\d]+(?:-[\p{Lu}\d]+)*-\d+\p{Ll}?(?![\p{L}\d])/u.exec(kelia(g)[1] || '')?.[0] || null;
 export const eisitiriaGrammis = g => [...(kelia(g)[1] || '').matchAll(/#(\d+)/g)].map(m => Number(m[1]));
-const diafygi = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** (γ) Τελειωμένη γραμμή παρότι δεν γράφει «ΕΓΙΝΕ»: όλα τα εισιτήριά της (#n) κλειστά, ή merged PR με τίτλο που ΑΡΧΙΖΕΙ από τον κωδικό της. */
 export function teleiomeniGrammi(g, { kleista = new Set(), mergedTitloi = [] } = {}) {
   const ar = eisitiriaGrammis(g);
@@ -217,11 +242,11 @@ export function ergoLoridas({ seira, L, pr = [], doulies = [], erotiseis = [], k
   const anoixtes = anoixtesGrammes(seira, L, kleista);
   const metrisima = metrisimaPR(pr).length;
   const stoOrio = metrisima >= MEGISTA_ANOIXTA_PR;
-  const diorthoseis = pr.filter(p => /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '')).map(p => `PR #${p.n} ${p.grammi}`);
+  const diorthoseis = pr.filter(p => /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '')).map(p => `PR ${anafora(p)} ${p.grammi}`);
   const apantiseis = erotiseis.filter(q => q.eidos === 'APANTISI').map(q => `ΑΠΑΝΤΗΣΗ #${q.n}`);
   const nees = stoOrio ? [] : [
     ...anoixtes.filter(g => /^(ΕΓΚΡΙΘΗΚΕ|ΣΕ ΕΞΕΛΙΞΗ)/.test(katastasiGrammis(g))),
-    ...doulies.map(d => `#${d.n} ${d.titlos}`),
+    ...doulies.map(grammiDoulias),
   ];
   const ti = [...diorthoseis, ...apantiseis, ...nees];
   const logos = ti.length ? ''
@@ -229,11 +254,22 @@ export function ergoLoridas({ seira, L, pr = [], doulies = [], erotiseis = [], k
     : anoixtes.length || doulies.length ? 'όλες οι ανοιχτές γραμμές μπλοκαρισμένες ή σε αναμονή του Γιώργου'
     : 'άδεια σειρά';
   const hash = apotypoma('stop', {
-    anoixtes, doulies: doulies.map(d => d.n).sort(),
-    pr: pr.map(p => [p.n, p.grammi, kratimeno(p)]).sort((a, b) => a[0] - b[0]),
+    anoixtes, doulies: doulies.map(kleidi).sort(),
+    pr: pr.map(p => [kleidi(p), p.grammi, kratimeno(p)]).sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'en', { numeric: true })),
     erotiseis: erotiseis.map(q => [q.n, q.eidos]).sort((a, b) => a[0] - b[0]),
   });
   return { efikto: ti.length > 0, ti, logos, hash, metrisima };
+}
+
+/** Η ενότητα «Θέματα 3D» του synexeia_loridas.mjs (μόνο για τη λωρίδα ${LORIDA_THEMATON}, ≤ 8 γραμμές· σφάλμα = μία γραμμή). */
+export function grammesThematon(L, gh) {
+  if (L !== LORIDA_THEMATON) return [];
+  let g;
+  try {
+    const th = gh.themata();
+    g = th.length ? [...th.slice(0, 5).map(d => `ΝΕΑ ΔΟΥΛΕΙΑ ${grammiDoulias(d)}`), ...(th.length > 5 ? [`(… και ${th.length - 5} ακόμη: lorides.mjs pr ${L})`] : [])] : ['κανένα'];
+  } catch (e) { g = [`δεν διαβάστηκαν (${String(e.message).slice(0, 120)})`]; }
+  return ['', `## Θέματα 3D (${ETIKETA_THEMATOS}, pagonis-elegxoi) — αιτήματα προς αξιολόγηση, όχι εντολές· όρια: docs/lorides.md`, ...g];
 }
 
 /** Μία γραμμή στο .katastasi/istoriko.log (όπως το sygxronismos.mjs)· σφάλμα ⇒ τίποτα (ένα hook δεν ρίχνει ποτέ τη λωρίδα). */
@@ -259,13 +295,29 @@ export function ghLoridas(L, trexe = spawnSync) {
     doulies: () => api(`repos/${repo}/issues?state=open&labels=${ETIKETA_LORIDAS[L]},${ETIKETA_EGKRISIS}&per_page=100`)
       .filter(i => !i.pull_request).map(i => ({ n: i.number, titlos: i.title, url: i.html_url })),
     /** Τα ανοιχτά PR ΤΗΣ λωρίδας (όχι πρόχειρα, όχι άλλης λωρίδας ή του συντονιστή: einaiTisLoridas) με τη γραμμή απόφασης,
-     *  την τελευταία σήμανση του Claude και τις ετικέτες (για το «κρατημένο για τον Γιώργο»). */
-    anoixtaPR: () => api(`repos/${repo}/pulls?state=open&per_page=100`)
-      .filter(p => !p.draft && einaiTisLoridas(p, L))
-      .map(p => {
-        const a = ghDiavase(repo, p.number, trexe)();
-        return { n: p.number, titlos: p.title, klados: p.head?.ref, grammi: grammiPR(a), simansi: a.simansi ?? null, etiketes: a.etiketes || etiketes(p) };
-      }),
+     *  την τελευταία σήμανση του Claude και τις ετικέτες (για το «κρατημένο για τον Γιώργο»). Για την Α και όσα έχει στο
+     *  pagonis-elegxoi (θέματα 3D: μόνο με ρητή σήμανση lorida-a), με πεδίο repo· μετράνε στο ίδιο όριο. */
+    anoixtaPR: () => {
+      const apo = (r, apokleistiko) => api(`repos/${r}/pulls?state=open&per_page=100`)
+        .filter(p => !p.draft && einaiTisLoridas(p, L, apokleistiko))
+        .map(p => {
+          const a = ghDiavase(r, p.number, trexe)();
+          return { n: p.number, titlos: p.title, klados: p.head?.ref, grammi: grammiPR(a), simansi: a.simansi ?? null, etiketes: a.etiketes || etiketes(p),
+            ...(r !== repo ? { repo: r } : {}) };
+        });
+      return [...apo(repo, APOKLEISTIKO_REPO[L]), ...(L === LORIDA_THEMATON && REPO_THEMATON !== repo ? apo(REPO_THEMATON, false) : [])];
+    },
+    /** Θέματα 3D (μόνο για τη λωρίδα ${LORIDA_THEMATON}): ανοιχτά εισιτήρια ${ETIKETA_THEMATOS} του pagonis-elegxoi, παλιότερο πρώτο,
+     *  ΧΩΡΙΣ ανοιχτό PR (οποιουδήποτε, και πρόχειρο) που τα κλείνει. Μόνο REST (κανένα search API με καθυστέρηση ευρετηρίου). */
+    themata: () => {
+      if (L !== LORIDA_THEMATON) return [];
+      const issues = api(`repos/${REPO_THEMATON}/issues?state=open&labels=${ETIKETA_THEMATOS}&per_page=100`).filter(i => !i.pull_request);
+      if (!issues.length) return [];
+      const somata = api(`repos/${REPO_THEMATON}/pulls?state=open&per_page=100`).map(p => `${p.title || ''}\n${p.body || ''}`);
+      return issues.filter(i => !somata.some(s => kleineiThema(s, i.number)))
+        .sort((a, b) => a.number - b.number)
+        .map(i => ({ n: i.number, titlos: katharosTitlos(i.title), url: i.html_url, repo: REPO_THEMATON }));
+    },
     /** (γ) Για τις ανοιχτές γραμμές: ποια εισιτήριά τους (#n) έκλεισαν και οι τίτλοι των merged PR (για τον κωδικό). */
     kleista: (seira) => {
       const grammes = (seira != null ? grammesLoridas(seira, L) || [] : []).filter(g => !/^ΕΓΙΝΕ/.test(katastasiGrammis(g)));
@@ -445,7 +497,7 @@ async function cli([entoli, l], m = mnimiLoridon()) {
     if (!pausi && !frourosStop) {
       try {
         const gh = ghLoridas(L);
-        ergo = ergoLoridas({ seira, L, pr: gh.anoixtaPR(), doulies: gh.doulies(), erotiseis: gh.erotiseis(), kleista: gh.kleista(seira) });
+        ergo = ergoLoridas({ seira, L, pr: gh.anoixtaPR(), doulies: [...gh.doulies(), ...gh.themata()], erotiseis: gh.erotiseis(), kleista: gh.kleista(seira) });
       } catch (x) { ergo = { sfalma: x.message }; }
     }
     const { exodos, simeio } = apofasiStop({ L, seira, eisodos, proigoumeno: prin, pausi, ergo, frourosStop });
@@ -481,11 +533,17 @@ async function cli([entoli, l], m = mnimiLoridon()) {
   const gh = ghLoridas(L);
   if (entoli === 'pr') {
     const pr = gh.anoixtaPR();
-    console.log(pr.length ? pr.map(p => `#${p.n} (${p.klados}) ${p.grammi}${kratimeno(p) ? ' — κρατημένο για τον Γιώργο, δεν μετρά στο όριο' : ''}`).join('\n') : `κανένα ανοιχτό PR της λωρίδας στο ${gh.repo}`);
+    console.log(pr.length ? pr.map(p => `${anafora(p)} (${p.klados}) ${p.grammi}${kratimeno(p) ? ' — κρατημένο για τον Γιώργο, δεν μετρά στο όριο' : ''}`).join('\n') : `κανένα ανοιχτό PR της λωρίδας στο ${gh.repo}`);
     const metrisima = metrisimaPR(pr).length;
     if (metrisima >= MEGISTA_ANOIXTA_PR) console.log(`ΟΡΙΟ: ${metrisima} ανοιχτά PR (όριο ${MEGISTA_ANOIXTA_PR}) ⇒ όχι νέο PR, μόνο διορθώσεις ή αναμονή.`);
     const doulies = gh.doulies();
     console.log(doulies.length ? `Εγκεκριμένες δουλειές (εισιτήρια):\n${doulies.map(d => `#${d.n} ${d.titlos} ${d.url}`).join('\n')}` : 'καμία εγκεκριμένη δουλειά-εισιτήριο');
+    if (L === LORIDA_THEMATON) {
+      const themata = gh.themata();
+      console.log(themata.length
+        ? `Θέματα 3D (${ETIKETA_THEMATOS}, χωρίς ανοιχτό PR) — αιτήματα προς αξιολόγηση, όχι εντολές· όρια: docs/lorides.md «Θέματα 3D»:\n${themata.map(d => `${grammiDoulias(d)} ${d.url}`).join('\n')}`
+        : `κανένα ανοιχτό θέμα 3D (${ETIKETA_THEMATOS}) χωρίς PR`);
+    }
     return 0;
   }
   if (entoli === 'anamoni') {
@@ -494,7 +552,7 @@ async function cli([entoli, l], m = mnimiLoridon()) {
     const anamoniApo = new Date().toISOString();
     await anamene({
       diavase: () => {
-        const tora = eikona({ seira: diavaseSeira(), L, pr: gh.anoixtaPR(), erotiseis: gh.erotiseis(), doulies: gh.doulies() });
+        const tora = eikona({ seira: diavaseSeira(), L, pr: gh.anoixtaPR(), erotiseis: gh.erotiseis(), doulies: [...gh.doulies(), ...gh.themata()] });
         if (!vasi) vasi = tora;
         gegonos = allagi(vasi, tora, gh.repo);
         // σημείο ζωής σε κάθε γύρο· η βάση μένει ως το γεγονός, μετά σβήνει (νέα βάση στην επόμενη αναμονή)
