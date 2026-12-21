@@ -30,7 +30,7 @@ export const CSS_PERASMATOS = `.${KLASI_PERASMATOS}{pointer-events:none}`
 
 /** Βάζει το στυλ μία φορά ανά έγγραφο. */
 export function valeStylPerasmatos(doc) {
-  if (!doc?.createElement || doc.getElementById?.(ID_STYL)) return;
+  if (!doc?.createElement || (doc.head || doc.body)?.querySelector?.(`style#${ID_STYL}`)) return;
   const s = doc.createElement('style');
   s.id = ID_STYL; s.textContent = CSS_PERASMATOS;
   (doc.head || doc.body)?.append?.(s);

@@ -33,7 +33,7 @@ function egrafo() {
   doc.head = stoixeio('head'); doc.body = stoixeio('body'); doc.documentElement = { clientWidth: 1200, clientHeight: 800 };
   doc.createElement = t => { const e = stoixeio(t); e.ownerDocument = doc; return e; };
   doc.createElementNS = (_, t) => doc.createElement(t);
-  doc.getElementById = id => doc.head.children.find(c => c.id === id) || null;
+  doc.head.querySelector = sel => doc.head.children.find(c => `style#${c.id}` === sel) || null;
   doc.querySelector = sel => doc.body.children.find(c => !c.hidden && c.className.split(' ').includes(sel.replace(/^\./, ''))) || null;
   return doc;
 }
