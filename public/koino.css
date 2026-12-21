@@ -1,0 +1,134 @@
+/* koino.css — κοινά σχέδια (design tokens) και στοιχεία για όλες τις σελίδες (#116, φάση 1).
+   Το πρώτο μπλοκ :root είναι ΑΥΤΟΥΣΙΟ αντίγραφο του :root των index.html και meleti.html·
+   το τεστ scripts/__tests__/koino_css.test.mjs ελέγχει ότι δεν αποκλίνουν.
+   Μία θεματική: φωτεινή/σκοτεινή με prefers-color-scheme μέσω light-dark().
+   Χρώματα ειδικοτήτων (S/A/I/Q/F/P/M/E/T) εξαιρούνται: ζουν στη λογική των ελέγχων. */
+
+/* ---- 1. Βασικά tokens (από τις σελίδες, αυτούσια) ---- */
+:root{
+  color-scheme:light dark;
+  --yfos:"1.0.0";
+  --sea:#0a2540;
+  --sea-2:#10304f;
+  --sea-line:#2d4d6e;
+  --sea-sel:#123a5e;
+  --sea-sel-line:#4b7aa5;
+  --sky:#8fd3ff;
+  --pink:#ff5c8a;
+  --on-accent:#0a2540;
+  --focus:light-dark(#d81b60,#ff5c8a);
+  --orange:#c43e00;
+  --orange-hover:#a83500;
+  --on-orange:#ffffff;
+  --on-orange-mute:#fff4ec;
+  --white:#ffffff;
+  --on-sea:#ffffff;
+  --on-sea-mute:#b9cfe0;
+  --on-sea-soft:#cfe3f2;
+  --on-sea-link:#e8f1f8;
+  --on-sea-veil0:#ffffff12;
+  --on-sea-veil:#ffffff24;
+  --on-sea-veil2:#ffffff38;
+  --on-sea-veil3:#ffffff59;
+  --on-sea-veil4:#ffffff80;
+  --bg:light-dark(#eef3f7,#071a2e);
+  --ink:light-dark(#0d1b2a,#e8f1f8);
+  --mute:light-dark(#4d6275,#9fb3c4);
+  --card:light-dark(#ffffff,#0d2238);
+  --line:light-dark(#d5dee6,#1d3550);
+  --panel:light-dark(#f4f7fa,#0f2740);
+  --paper:light-dark(#ffffff,#0b1d30);
+  --hover:light-dark(#f2f6fa,#12304d);
+  --track:light-dark(#e6edf3,#16304a);
+  --plan:light-dark(#ffffff,#f2f2ee);
+  --plan-ink:#141821;
+  --plan-mute:#555555;
+  --plan-line:#d9dde3;
+  --plan-veil:#fffffff0;
+  --plan-veil2:#ffffffe8;
+  --shade-20:#00000033;
+  --shade-25:#00000044;
+  --shade-40:#00000066;
+  --shade-60:#00000099;
+  --shade-67:#000000aa;
+  --wall:light-dark(#1b2a3a,#d9e6f2);
+  --open:light-dark(#7a8794,#8fa3b5);
+  --furn:light-dark(#c3cbd3,#3a5068);
+  --stair:light-dark(#8a6d5a,#c4a48e);
+  --rail:light-dark(#3f8f4a,#7fd08a);
+  --glass:#9fd6e8;
+  --okb:light-dark(#d9f5df,#103d22);
+  --okc:light-dark(#11602a,#8fe3a6);
+  --wab:light-dark(#fff1c2,#3d3210);
+  --wac:light-dark(#7a5800,#f3d27a);
+  --fab:light-dark(#ffd9e3,#4a1022);
+  --fac:light-dark(#a3002f,#ff9db6);
+  --inb:light-dark(#e3ecf4,#16304a);
+  --inc:light-dark(#38506a,#b9cfe0);
+  --dot-ok:#1f9d55;
+  --dot-warn:#f0b400;
+  --dot-fail:#e0263c;
+  --bad:#c0003a;
+  --mid:#8a6400;
+  --danger:#c62828;
+  --ok-text:#1b7f2a;
+  --find-hover:light-dark(#fff3e0,#3a2412);
+  --find-sel:light-dark(#ffe0b2,#5a3412);
+  --find-line:#ffb74d;
+  --font:Inter, system-ui, sans-serif;
+  --font-head:"Inter Tight", Inter, system-ui, sans-serif;
+  --fw-light:300;
+  --fw-regular:400;
+  --fw-semibold:600;
+  --fw-bold:700;
+  --fs-xs:12px;
+  --fs-sm:14px;
+  --fs-dense:15px;
+  --fs-body:16px;
+  --fs-h2:17px;
+  --r-sm:6px;
+  --r-md:8px;
+  --r-lg:10px;
+  --r-xl:14px;
+  --r-pill:999px;
+  --sp-1:4px;
+  --sp-2:8px;
+  --sp-3:12px;
+  --sp-4:16px;
+  --sp-5:24px;
+  --touch:44px
+}
+
+/* ---- 2. Νέα tokens: σκιές, πυκνότητα ---- */
+:root{
+  --sk-1:0 1px 2px var(--shade-20);
+  --sk-2:0 2px 8px var(--shade-25);
+  --sk-3:0 8px 24px var(--shade-40);
+  --pykn-kanoniki:var(--sp-2) var(--sp-3);
+  --pykn-pykni:var(--sp-1) var(--sp-2);
+  --fs-pykn:var(--fs-sm)
+}
+
+/* ---- 3. Κουμπιά: .k-btn (δευτερεύον), .k-btn--kyrio, .k-btn--kindynos ---- */
+.k-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
+  min-height:var(--touch);padding:0 var(--sp-4);
+  font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font);
+  color:var(--ink);background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r-md);
+  cursor:pointer;text-decoration:none;
+  transition:background-color .12s ease,border-color .12s ease
+}
+.k-btn:hover{background:var(--hover)}
+.k-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* πατημένο: στο σκοτεινό θέμα το --sea μοιάζει με το --card (1,04:1), άρα περίγραμμα --sky (≥ 3:1, WCAG 1.4.11).
+   Η εξειδίκευση (κλάση + ιδιότητα) υπερισχύει των .k-btn--kyrio / .k-btn--kindynos. */
+.k-btn[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-btn:disabled,.k-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.k-btn--kyrio{background:var(--orange);color:var(--on-orange);border-color:var(--orange)}
+.k-btn--kyrio:hover{background:var(--orange-hover);border-color:var(--orange-hover)}
+.k-btn--kindynos{background:var(--danger);color:var(--white);border-color:var(--danger)}
+.k-btn--kindynos:hover{filter:brightness(.9)}
+.k-btn--pykno{min-height:32px;padding:var(--pykn-pykni);font-size:var(--fs-xs)}
+@media (pointer:coarse){.k-btn--pykno{min-height:var(--touch)}}
+@media (prefers-reduced-motion:reduce){.k-btn{transition:none}}
