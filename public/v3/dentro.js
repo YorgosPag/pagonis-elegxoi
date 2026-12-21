@@ -25,6 +25,20 @@ export function dentroDedomena(v3) {
 const MAX_APOTELESMATA = 300;
 
 /**
+ * Shift + κλικ στο δέντρο (ΕΠΙΛ-01 #87 / 3D-ΔΕΝΤΡΟ-02 #80, όπως Explorer / Navisworks / WAI-ARIA multi-select tree): οι
+ * γραμμές από την άγκυρα ως το `eos`, με τη σειρά που φαίνονται, με το `eos` ΠΡΩΤΟ (γίνεται το τρέχον στοιχείο).
+ * Άγκυρα που δεν φαίνεται (κλειστός γονέας, άλλη αναζήτηση) ή λείπει: μόνο το `eos`. Καθαρά δεδομένα.
+ */
+export function evrosGrammon(oratesKleidia, agkyra, eos) {
+  const j = oratesKleidia.indexOf(eos);
+  if (j < 0) return [];
+  const i = agkyra == null ? -1 : oratesKleidia.indexOf(agkyra);
+  if (i < 0) return [eos];
+  const evros = oratesKleidia.slice(Math.min(i, j), Math.max(i, j) + 1);
+  return [eos, ...evros.filter(k => k !== eos)];
+}
+
+/**
  * 3D-ΔΕΝΤΡΟ-01 (#45): τι δείχνει μια γραμμή αποτελέσματος, ώστε να φαίνεται ΠΟΥ ταίριαξε η αναζήτηση (Navisworks «Find
  * Items», VS Code): [{keimeno, pedio}] = η ετικέτα, ο όροφος · το επίπεδο, και κάθε ΚΡΥΦΟ πεδίο (όνομα όταν η ετικέτα
  * είναι ο κωδικός, PGH_ID) που περιέχει λέξη της αναζήτησης, με το όνομα του πεδίου. Καθαρά δεδομένα.
@@ -85,7 +99,7 @@ export function syndeseAnoigma(details, v3, ftiaxe) {
  * Εμφάνιση του δέντρου μέσα στο `doxeio`, κατά το πρότυπο «Tree View» του WAI-ARIA. Κάθε κόμβος έχει κουτάκι ορατότητας
  * (aria-checked true / false / mixed), που διαβάζει και γράφει ΜΟΝΟ το v3.oratotita: εδώ δεν κρατιέται δεύτερη κατάσταση.
  * Πλήκτρα: ↑ ↓ Home End = μετακίνηση · → ← = άνοιγμα / κλείσιμο ή παιδί / γονέας · Space = δείξε / κρύψε · Enter = επιλογή ·
- * Esc = καθαρίζει την επιλογή (3D-ΔΕΝΤΡΟ-02, όπως Navisworks / Revit).
+ * Esc = καθαρίζει την επιλογή (3D-ΔΕΝΤΡΟ-02, όπως Navisworks / Revit) · Shift + ↑ ↓ / Shift + κλικ = εύρος από την άγκυρα.
  * Πέρασμα του ποντικιού (3D-ΔΕΝΤΡΟ-02): πάνω σε γραμμή → απαλός φωτισμός στο 3D (v3.perasma.fotise)· πάνω σε στοιχείο του 3D
  * (γεγονός `perasma`) → απαλός τονισμός της γραμμής, αν υπάρχει, ΧΩΡΙΣ κύλιση και χωρίς άνοιγμα γονέων.
  * M = «Μόνο αυτό» (3D-ΔΕΝΤΡΟ-01, όπως το Isolate του Revit / APS): ίδιο με το κουμπί της γραμμής και το Alt + κλικ στο κουτάκι.
@@ -313,11 +327,23 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     if (b) { b.setAttribute('aria-current', 'true'); stasi(b); if (kylisi) kylise(b, true); }
   }
 
-  /** Κλικ ή Enter στη γραμμή: ο γονέας ανοιγοκλείνει, το στοιχείο επιλέγεται (Ctrl / ⌘ / Shift: προστίθεται ή βγαίνει, ΕΠΙΛ-01). */
+  /**
+   * Κλικ ή Enter στη γραμμή: ο γονέας ανοιγοκλείνει, το στοιχείο επιλέγεται. Ctrl / ⌘: προστίθεται ή βγαίνει (ΕΠΙΛ-01).
+   * Shift: όλες οι ορατές γραμμές από την άγκυρα (το τελευταίο κλικ χωρίς Shift) ως αυτήν· Ctrl / ⌘ + Shift: προστίθενται.
+   */
+  let agkyra = null;
+  const oratesGrammesStoixeion = () => grammes().filter(x => x.dataset.k && !x.closest('[role=group][hidden]'));
+  function evros(g, prosthesi) {
+    const kl = evrosGrammon(oratesGrammesStoixeion().map(x => x.dataset.k), agkyra ?? epilegmeno, g.dataset.k);
+    v3.epilogi.polla(kl.map(apoKleidi), prosthesi ? 'prosthesi' : 'nea', 'dentro');
+  }
   function energopoiisi(g, e = null) {
     const { k, omada } = komvoi.get(g);
-    const tropos = e && (e.ctrlKey || e.metaKey || e.shiftKey) ? 'enallagi' : 'nea';
-    if (omada) anoixe(g, omada.hidden); else v3.epilogi.stoixeio(k.orofos, k.id, 'dentro', tropos);
+    if (omada) { anoixe(g, omada.hidden); return; }
+    const ctrl = !!(e && (e.ctrlKey || e.metaKey));
+    if (e?.shiftKey && v3.epilogi.polla) { evros(g, ctrl); g.focus({ preventScroll: true }); return; }
+    agkyra = g.dataset.k;
+    v3.epilogi.stoixeio(k.orofos, k.id, 'dentro', ctrl ? 'enallagi' : 'nea');
   }
   lista.addEventListener('click', e => {
     const g = e.target.closest('[role=treeitem]');
@@ -336,6 +362,8 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   }
   lista.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') fotise(e.target.closest?.('[data-k]')?.dataset.k ?? null); });
   lista.addEventListener('pointerleave', () => fotise(null));
+  // Shift + κλικ: όχι επιλογή κειμένου του browser ανάμεσα στις γραμμές (η εστίαση μπαίνει στο energopoiisi)
+  lista.addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('[data-k]')) e.preventDefault(); });
   lista.addEventListener('dblclick', e => { if (e.target.closest('[data-k]') && !e.target.closest('.v3-dentro-mati, .v3-dentro-mono')) v3.epilogi.estiasi(); });
 
   lista.addEventListener('keydown', e => {
@@ -351,15 +379,17 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     const { omada } = komvoi.get(g);
     const orates = () => grammes().filter(x => !x.closest('[role=group][hidden]'));
     const geitonas = d => { const l = orates(); return l[l.indexOf(g) + d]; };
+    // Shift + ↑ / ↓ (WAI-ARIA multi-select tree): η εστίαση πάει στη γραμμή και η επιλογή γίνεται το εύρος από την άγκυρα
+    const metakinisi = x => { pigaine(x); if (e.shiftKey && x?.dataset.k && v3.epilogi.polla) { agkyra ??= g.dataset.k ?? epilegmeno; evros(x, false); } };
     const pliktra = {
-      ArrowDown: () => pigaine(geitonas(1)),
-      ArrowUp: () => pigaine(geitonas(-1)),
+      ArrowDown: () => metakinisi(geitonas(1)),
+      ArrowUp: () => metakinisi(geitonas(-1)),
       Home: () => pigaine(orates()[0]),
       End: () => pigaine(orates().at(-1)),
       ArrowRight: () => { if (omada?.hidden) anoixe(g, true); else if (omada) pigaine(omada.firstElementChild); },
       ArrowLeft: () => { if (omada && !omada.hidden) anoixe(g, false); else pigaine(g.closest('[role=group]')?.previousElementSibling); },
       ' ': () => enallagi(g),
-      Enter: () => energopoiisi(g),
+      Enter: () => energopoiisi(g, e),
     };
     if (!Object.hasOwn(pliktra, e.key)) return;
     e.preventDefault(); e.stopPropagation();   // ούτε κύλιση ούτε τα πλήκτρα της σελίδας
@@ -371,7 +401,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     v3.on('orofoi', ananeosi),
     v3.on('oratotita', () => grammes().forEach(simadiaGrammis)),
     v3.on('perasma', simadepsePerasma),
-    v3.on('epilogi', p => { simadepsePolla(p?.ola); simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro'); }),
+    v3.on('epilogi', p => { if (p?.apo !== 'dentro') agkyra = null; simadepsePolla(p?.ola); simadepse(p ? `${p.orofos}#${p.id}` : null, p?.apo !== 'dentro'); }),
   ];
   ananeosi();
   const t0 = v3.epilogi?.trexousa?.();   // δέντρο που ανοίγει όταν υπάρχει ήδη επιλογή στο 3D
