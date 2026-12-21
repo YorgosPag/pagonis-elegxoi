@@ -1,6 +1,9 @@
 // Φρουρός βρόχων των λωρίδων (ΡΟΗ-05, φάση 1). Τον καλούν τα hooks του Claude Code:
 //   node scripts/frouros_loridon.mjs meta <Α|Β>    hook PostToolUse: καταγράφει την κλήση (και αν απέτυχε)
-//   node scripts/frouros_loridon.mjs prin <Α|Β>    hook PreToolUse: αρνείται κλήση που επαναλήφθηκε πάνω από το όριο
+//   node scripts/frouros_loridon.mjs prin <Α|Β>    hook PreToolUse: αρνείται κλήση που επαναλήφθηκε πάνω από το όριο (ή αν η λωρίδα είναι σε στοπ)
+//   node scripts/frouros_loridon.mjs symptyxi <Α|Β>  hook SessionStart (matcher compact): 3 συμπτύξεις σε 30′ ⇒ στοπ
+//   node scripts/frouros_loridon.mjs sfalma <Α|Β>    hook StopFailure: 2 σφάλματα API / context_exceeded σε 30′ ⇒ στοπ (καμία αυτόματη επανεκκίνηση)
+//   node scripts/frouros_loridon.mjs xekina <Α|Β>    hook UserPromptSubmit: νέο μήνυμα του Γιώργου ⇒ μηδενίζει τους μετρητές
 // Όρια μόνο από το scripts/oria_loridon.json. Ένα hook ποτέ δεν ρίχνει τη λωρίδα: κάθε σφάλμα ⇒ έξοδος 0 χωρίς έξοδο.
 // Δουλεύει σε Windows και Linux (ο φάκελος κατάστασης: LOCALAPPDATA ή ~/.local/state).
 import { createHash } from 'node:crypto';
@@ -16,9 +19,22 @@ export const apotypoma = (ergaleio, eisodos) =>
   `${ergaleio}:${createHash('sha1').update(JSON.stringify(eisodos ?? null)).digest('hex').slice(0, 12)}`;
 
 /** Κατάσταση: { teleftaia: αποτύπωμα, idia: πόσες στη σειρά, apotyxies: { αποτύπωμα: πόσες στη σειρά } }. */
-export const arxiki = () => ({ teleftaia: null, idia: 0, apotyxies: {} });
+export const arxiki = () => ({ teleftaia: null, idia: 0, apotyxies: {}, gegonota: { symptyxi: [], sfalmaApi: [] }, stop: null });
 
 /** Μετά από κλήση: ενημερώνει τους μετρητές. Επιστρέφει { katastasi, minyma } (minyma = προειδοποίηση ή null). */
+/** Καταγράφει γεγονός (symptyxi | sfalmaApi) με ώρα· στοπ όταν μέσα στο παράθυρο φτάσει το όριο. */
+export function katagrapseGegonos(k, eidos, tora, oria = ORIA) {
+  const o = oria[eidos];
+  const apo = tora - o.parathyro_lepta * 60_000;
+  const lista = [...(k.gegonota?.[eidos] || []).filter(t => t > apo), tora];
+  const gegonota = { ...(k.gegonota || {}), [eidos]: lista };
+  const stop = lista.length >= o.stop ? `frouros-${eidos}` : k.stop;
+  const minyma = lista.length >= o.stop
+    ? `⛔ Φρουρός: ${lista.length} γεγονότα «${eidos}» σε ${o.parathyro_lepta}′. Γράψε το αρχείο συνέχειας και σταμάτα· συνέχεια μόνο με νέο μήνυμα του Γιώργου.`
+    : null;
+  return { katastasi: { ...k, gegonota, stop }, minyma };
+}
+
 export function katagrapse(k, { ergaleio, eisodos, apetyxe }, oria = ORIA) {
   const ap = apotypoma(ergaleio, eisodos);
   const idia = k.teleftaia === ap ? k.idia + 1 : 1;
@@ -27,11 +43,12 @@ export function katagrapse(k, { ergaleio, eisodos, apetyxe }, oria = ORIA) {
   let minyma = null;
   if (apotyxies[ap] >= oria.idiaApotyxia.stop) minyma = `Ίδια αποτυχία ${apotyxies[ap]} φορές (${ergaleio}): όριο επαναλήψεων. Γράψε ερώτηση (ΕΡΩΤ-01) και πιάσε την επόμενη εφικτή δουλειά (ΡΟΗ-03).`;
   else if (idia >= oria.idiaKlisi.proeidopoiisi && idia < oria.idiaKlisi.stop) minyma = `Ίδια κλήση ${idia} φορές στη σειρά (${ergaleio}): άλλαξε προσέγγιση ή γράψε ερώτηση.`;
-  return { katastasi: { teleftaia: ap, idia, apotyxies }, minyma };
+  return { katastasi: { ...k, teleftaia: ap, idia, apotyxies }, minyma };
 }
 
 /** Πριν από κλήση: αρνείται αν θα ήταν η (stop)-οστή ίδια κλήση στη σειρά ή η ίδια αποτυχία ξανά μετά το όριο. */
 export function aporripse(k, { ergaleio, eisodos }, oria = ORIA) {
+  if (k.stop) return `Η λωρίδα είναι σε στοπ (${k.stop}). Γράψε το αρχείο συνέχειας και περίμενε νέο μήνυμα του Γιώργου.`;
   const ap = apotypoma(ergaleio, eisodos);
   if (k.teleftaia === ap && k.idia + 1 >= oria.idiaKlisi.stop) return `Η ίδια κλήση έγινε ήδη ${k.idia} φορές στη σειρά (${ergaleio}). Άλλαξε προσέγγιση ή γράψε ερώτηση (ΕΡΩΤ-01).`;
   if ((k.apotyxies[ap] || 0) >= oria.idiaApotyxia.stop) return `Η ίδια εντολή απέτυχε ${k.apotyxies[ap]} φορές (${ergaleio}). Γράψε ερώτηση (ΕΡΩΤ-01) και πιάσε άλλη δουλειά.`;
@@ -66,6 +83,14 @@ export function cli([entoli, L], eisodosHook) {
     const logos = aporripse(k, klisi);
     return { kodikos: 0, exodos: logos ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: logos } } : null };
   }
+  if (entoli === 'symptyxi' || entoli === 'sfalma') {
+    const eidos = entoli === 'symptyxi' ? 'symptyxi' : 'sfalmaApi';
+    const { katastasi, minyma } = katagrapseGegonos(k, eidos, (e.tora ?? Date.now()));
+    grapse(L, katastasi);
+    const ev = entoli === 'symptyxi' ? 'SessionStart' : 'StopFailure';
+    return { kodikos: 0, exodos: minyma ? { hookSpecificOutput: { hookEventName: ev, additionalContext: minyma } } : null };
+  }
+  if (entoli === 'xekina') { grapse(L, arxiki()); return { kodikos: 0, exodos: null }; }
   return { kodikos: 0, exodos: null };
 }
 

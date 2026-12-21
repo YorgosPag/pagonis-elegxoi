@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { aporripse, apetyxe, apotypoma, arxiki, cli, katagrapse, ORIA } from '../frouros_loridon.mjs';
+import { aporripse, apetyxe, apotypoma, arxiki, cli, katagrapse, katagrapseGegonos, ORIA } from '../frouros_loridon.mjs';
 
 const K = { ergaleio: 'Read', eisodos: { file_path: 'a' } };
 
@@ -70,4 +70,48 @@ test('cli: meta + prin μέσω αρχείου κατάστασης, και άγ
   assert.equal(cli(['prin', 'Β'], e).exodos.hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(cli(['prin', 'Α'], e).exodos, null);
   assert.equal(cli(['prin', 'Χ'], e).exodos, null);
+});
+
+const L = 60_000;
+
+test('σύμπτυξη σε κύκλο: 3 μέσα σε 30′ ⇒ στοπ· παλιά γεγονότα δεν μετρούν', () => {
+  let k = arxiki(); let r;
+  for (const t of [0, 10 * L]) { r = katagrapseGegonos(k, 'symptyxi', t); k = r.katastasi; assert.equal(r.minyma, null); }
+  r = katagrapseGegonos(k, 'symptyxi', 20 * L);
+  assert.match(r.minyma, /3 γεγονότα/);
+  assert.equal(r.katastasi.stop, 'frouros-symptyxi');
+  // η πρώτη βγαίνει εκτός παραθύρου στο 31′: μένουν 2 ⇒ κανένα νέο στοπ
+  const r2 = katagrapseGegonos({ ...arxiki(), gegonota: { symptyxi: [0, 10 * L], sfalmaApi: [] } }, 'symptyxi', 31 * L);
+  assert.equal(r2.minyma, null);
+  assert.equal(r2.katastasi.stop, null);
+});
+
+test('σφάλμα API: 2 σε 30′ ⇒ στοπ', () => {
+  let r = katagrapseGegonos(arxiki(), 'sfalmaApi', 0);
+  assert.equal(r.minyma, null);
+  r = katagrapseGegonos(r.katastasi, 'sfalmaApi', 5 * L);
+  assert.equal(r.katastasi.stop, 'frouros-sfalmaApi');
+});
+
+test('σε στοπ αρνείται κάθε κλήση, και το xekina (νέο μήνυμα) τη λύνει· το meta κρατά το στοπ', () => {
+  process.env.PAGONIS_FROUROS_FAKELOS = mkdtempSync(join(tmpdir(), 'frouros-'));
+  const e = { tool_name: 'Bash', tool_input: { command: 'ls' } };
+  cli(['sfalma', 'Β'], { tora: 0 });
+  cli(['sfalma', 'Β'], { tora: L });
+  assert.equal(cli(['prin', 'Β'], e).exodos.hookSpecificOutput.permissionDecision, 'deny');
+  cli(['meta', 'Β'], e);
+  assert.match(cli(['prin', 'Β'], e).exodos.hookSpecificOutput.permissionDecisionReason, /σε στοπ/);
+  cli(['xekina', 'Β'], {});
+  assert.equal(cli(['prin', 'Β'], e).exodos, null);
+});
+
+test('οι νέοι φρουροί είναι δεμένοι στα hooks και τα όρια στο json', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '.claude', 'settings.json'), 'utf8'));
+  const c = ev => JSON.stringify(s.hooks[ev]);
+  assert.match(c('SessionStart'), /frouros_loridon.mjs\\" symptyxi B/);
+  assert.match(c('StopFailure'), /frouros_loridon.mjs\\" sfalma B/);
+  assert.match(c('UserPromptSubmit'), /frouros_loridon.mjs\\" xekina B/);
+  assert.equal(ORIA.symptyxi.stop, 3);
+  assert.equal(ORIA.sfalmaApi.stop, 2);
 });
