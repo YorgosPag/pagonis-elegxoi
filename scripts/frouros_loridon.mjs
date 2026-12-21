@@ -1,7 +1,7 @@
 // Φρουρός βρόχων των λωρίδων (ΡΟΗ-05, φάση 1). Τον καλούν τα hooks του Claude Code:
 //   node scripts/frouros_loridon.mjs meta <Α|Β>    hook PostToolUse: καταγράφει την κλήση (και αν απέτυχε)
 //   node scripts/frouros_loridon.mjs prin <Α|Β>    hook PreToolUse: αρνείται κλήση που επαναλήφθηκε πάνω από το όριο (ή αν η λωρίδα είναι σε στοπ)
-//   node scripts/frouros_loridon.mjs symptyxi <Α|Β>  hook SessionStart (matcher compact): 3 συμπτύξεις σε 30′ ⇒ στοπ
+//   node scripts/frouros_loridon.mjs symptyxi <Α|Β>  hook SessionStart (matcher compact): 5 συμπτύξεις σε 60′ ⇒ στοπ
 //   node scripts/frouros_loridon.mjs sfalma <Α|Β>    hook StopFailure: 2 σφάλματα API / context_exceeded σε 30′ ⇒ στοπ (καμία αυτόματη επανεκκίνηση)
 //   node scripts/frouros_loridon.mjs xekina <Α|Β>    hook UserPromptSubmit: νέο μήνυμα του Γιώργου ⇒ μηδενίζει τους μετρητές (ΟΧΙ τον προϋπολογισμό δουλειάς)
 //   node scripts/frouros_loridon.mjs nea-douleia <Α|Β>  μηδενίζει τον προϋπολογισμό (κλήσεις, συμπτύξεις) στην αρχή νέου εισιτηρίου

@@ -74,14 +74,14 @@ test('cli: meta + prin μέσω αρχείου κατάστασης, και άγ
 
 const L = 60_000;
 
-test('σύμπτυξη σε κύκλο: 3 μέσα σε 30′ ⇒ στοπ· παλιά γεγονότα δεν μετρούν', () => {
+test('σύμπτυξη σε κύκλο: 5 μέσα σε 60′ ⇒ στοπ· παλιά γεγονότα δεν μετρούν', () => {
   let k = arxiki(); let r;
-  for (const t of [0, 10 * L]) { r = katagrapseGegonos(k, 'symptyxi', t); k = r.katastasi; assert.equal(r.minyma, null); }
-  r = katagrapseGegonos(k, 'symptyxi', 20 * L);
-  assert.match(r.minyma, /3 γεγονότα/);
+  for (const t of [0, 10 * L, 20 * L, 30 * L]) { r = katagrapseGegonos(k, 'symptyxi', t); k = r.katastasi; assert.equal(r.minyma, null); }
+  r = katagrapseGegonos(k, 'symptyxi', 40 * L);
+  assert.match(r.minyma, /5 γεγονότα/);
   assert.equal(r.katastasi.stop, 'frouros-symptyxi');
-  // η πρώτη βγαίνει εκτός παραθύρου στο 31′: μένουν 2 ⇒ κανένα νέο στοπ
-  const r2 = katagrapseGegonos({ ...arxiki(), gegonota: { symptyxi: [0, 10 * L], sfalmaApi: [] } }, 'symptyxi', 31 * L);
+  // η πρώτη βγαίνει εκτός παραθύρου στο 61′: μένουν 4 ⇒ κανένα νέο στοπ
+  const r2 = katagrapseGegonos({ ...arxiki(), gegonota: { symptyxi: [0, 10 * L, 20 * L, 30 * L], sfalmaApi: [] } }, 'symptyxi', 61 * L);
   assert.equal(r2.minyma, null);
   assert.equal(r2.katastasi.stop, null);
 });
@@ -112,26 +112,27 @@ test('οι νέοι φρουροί είναι δεμένοι στα hooks και
   assert.match(c('SessionStart'), /frouros_loridon.mjs\\" symptyxi B/);
   assert.match(c('StopFailure'), /frouros_loridon.mjs\\" sfalma B/);
   assert.match(c('UserPromptSubmit'), /frouros_loridon.mjs\\" xekina B/);
-  assert.equal(ORIA.symptyxi.stop, 3);
+  assert.equal(ORIA.symptyxi.stop, 5);
+  assert.equal(ORIA.symptyxi.parathyro_lepta, 60);
   assert.equal(ORIA.sfalmaApi.stop, 2);
 });
 
 test('προϋπολογισμός: μήνυμα στο 80% και στο 100% (μία φορά το καθένα), όχι στοπ λωρίδας', () => {
   let k = arxiki(); const m = [];
-  for (let i = 0; i < 250; i++) { const r = metra(k, 'klisis'); k = r.katastasi; if (r.minyma) m.push([i + 1, r.minyma]); }
-  assert.deepEqual(m.map(x => x[0]), [200, 250]);
+  for (let i = 0; i < 600; i++) { const r = metra(k, 'klisis'); k = r.katastasi; if (r.minyma) m.push([i + 1, r.minyma]); }
+  assert.deepEqual(m.map(x => x[0]), [480, 600]);
   assert.match(m[0][1], /80%/);
   assert.match(m[1][1], /σπάσε το εισιτήριο/);
   assert.equal(k.stop, null);
   assert.equal(metra(k, 'klisis').minyma, null);
 });
 
-test('προϋπολογισμός: 4 συμπτύξεις εξαντλούν τη δουλειά, και το όριο έρχεται μόνο από το json', () => {
+test('προϋπολογισμός: 8 συμπτύξεις εξαντλούν τη δουλειά, και το όριο έρχεται μόνο από το json', () => {
   let k = arxiki(); let r;
-  for (let i = 0; i < 4; i++) { r = metra(k, 'symptyxeis'); k = r.katastasi; }
+  for (let i = 0; i < 8; i++) { r = metra(k, 'symptyxeis'); k = r.katastasi; }
   assert.match(r.minyma, /εξαντλήθηκε/);
-  assert.equal(ORIA.proypologismos.klisis, 250);
-  assert.equal(ORIA.proypologismos.symptyxeis, 4);
+  assert.equal(ORIA.proypologismos.klisis, 600);
+  assert.equal(ORIA.proypologismos.symptyxeis, 8);
 });
 
 test('tokens από transcript και γραμμή κόστους', () => {
