@@ -127,13 +127,11 @@ export function tomes(ctx) {
     akmes.visible = !!s.kouti; for (const m of labes) m.visible = !!s.kouti;
     epikalypsi.visible = !!s.kouti || etH.visible || etV.visible;
     renderer.clippingPlanes = energa;
-    const tomi = energa.length > 0;
     for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
-    for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
-      if (!o.userData.kleisto) continue;   // τζάμια και ανοιχτά κελύφη: πάντα και οι δύο όψεις
-      const side = tomi ? THREE.FrontSide : THREE.DoubleSide;
-      if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
-    }
+    // Οι όψεις μένουν ΠΑΝΤΑ διπλές, και με τομή. Πριν, με τομή τα «κλειστά» γίνονταν FrontSide: όπου η εξαγωγή έχει τρίγωνα με
+    // ανάποδη φορά (καθρεφτισμένα κομμάτια μέσα σε ένα στοιχείο), η κοντινή όψη του τοίχου πετιόταν και φαίνονταν μέσα από αυτόν
+    // τα κουφώματα που είναι πίσω του. Το γέμισμα (gemisma.js) σχεδιάζεται πριν και γράφει βάθος πάνω στο επίπεδο, άρα το
+    // εσωτερικό ενός κομμένου στερεού κρύβεται έτσι κι αλλιώς· η φορά των τριγώνων δεν παίζει πια ρόλο (όπως στα BIM viewers).
     ctx.zitaSxediasi();
     ctx.ev.emit('tomi', katastasi());
   }

@@ -8,6 +8,8 @@ const YLIKA = [
 ];
 // 3D-ΦΙΝ-01: στρώση χρώματος 2 εκ. πάνω στον τοίχο (μόνο με pseytikiVasi({ finirisma: true }))
 const FINIRISMA = { layer: 'ΦΙΝΙΡΙΣΜΑ', layer_rgb: '#30c030', yliko: 'ΤΟΙΧ_ΧΡΩΜΑ_ΠΡΑΣΙΝΟ', yliko_rgb: '#30c030', tzami: false, kleisto: true };
+// Κλειστό στερεό με ΑΝΑΠΟΔΗ φορά τριγώνων (καθρεφτισμένο κομμάτι στην εξαγωγή), μόνο με pseytikiVasi({ anapodo: true })
+const ANAPODO = { layer: 'ΑΝΑΠΟΔΟ', layer_rgb: '#30c030', yliko_rgb: '#30c030', tzami: false, kleisto: true };
 
 /** Κουτί [x0, y0, z0, x1, y1, z1] → 24 σημεία, 36 δείκτες (όψεις προς τα έξω). */
 function kouti([x0, y0, z0, x1, y1, z1]) {
@@ -32,7 +34,11 @@ function glb(stoixeia, ylika = YLIKA) {
   };
   ylika.forEach((_, y) => {
     const s = [], f = [], d = [];
-    stoixeia.forEach((o, id) => { if (o.y !== y) return; const k = kouti(o.bb), i0 = s.length; s.push(...k.s); f.push(...k.s.map(() => id)); d.push(...k.d.map(i => i + i0)); });
+    stoixeia.forEach((o, id) => {
+      if (o.y !== y) return;
+      const k = kouti(o.bb), i0 = s.length, dd = o.anapodo ? k.d.map((_, j) => k.d[j - (j % 3) + [0, 2, 1][j % 3]]) : k.d;   // a,b,c → a,c,b
+      s.push(...k.s); f.push(...k.s.map(() => id)); d.push(...dd.map(i => i + i0));
+    });
     if (!s.length) return;
     const akro = g => [0, 1, 2].map(a => g(...s.map(p => p[a])));
     primitives.push({
@@ -43,7 +49,7 @@ function glb(stoixeia, ylika = YLIKA) {
       indices: vale(new Uint32Array(d), { componentType: 5125, count: d.length, type: 'SCALAR' }), material: y,
     });
   });
-  const features = stoixeia.map(({ bb, y, ...o }) => ({ ...o, bb, ly: ylika[y].layer, gid: o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
+  const features = stoixeia.map(({ bb, y, anapodo, ...o }) => ({ ...o, bb, ly: ylika[y].layer, gid: o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
   const json = Buffer.from(JSON.stringify({
     asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives, extras: { features } }],
     materials: ylika.map(e => ({ extras: e })), accessors, bufferViews: views, buffers: [{ byteLength: thesi }],
@@ -68,11 +74,13 @@ const stoixeiaOrofou = (f, h) => [
 /** ΕΠΙΛ-01: κλάση IFC και τύπος στοιχείου (bim #130), μόνο όταν το ζητά το τεστ. */
 const KLASEIS = [{ ifc: 'IfcColumn', typos: 'Κ 40x40' }, { ifc: 'IfcWall', typos: 'Τ 25' }, { ifc: 'IfcWindow', typos: 'Π 1' }];
 
-export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false } = {}) {
-  const vasi = {}, orofoi = [], ylika = finirisma ? [...YLIKA, FINIRISMA] : YLIKA;
+export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, anapodo = false } = {}) {
+  const vasi = {}, orofoi = [], ylika = [...YLIKA, ...(finirisma ? [FINIRISMA] : []), ...(anapodo ? [ANAPODO] : [])];
   for (const f of [1, 2]) {
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o));
     if (finirisma) st.push({ n: `ΧΡΩΜΑ_${f}_4`, y: 2, bb: [-4.7, h, -10, -4.68, h + 3, 0] });
+    // ΤΟΜ-ΦΟΡΑ: κέλυφος με ανάποδα τρίγωνα ΓΥΡΩ από την κολώνα (0,5 μ. γύρω της): από έξω φαίνεται μόνο αυτό, ποτέ η κολώνα
+    if (anapodo) st.push({ n: `ΚΕΛΥΦΟΣ_${f}_5`, y: ylika.indexOf(ANAPODO), anapodo: true, bb: [-1.5, h, -6.5, 1.5, h + 3, -3.5] });
     // 3D-ΜΕΣΑ-01 (#44): ένας χώρος (IfcSpace) ανά όροφο, ανάμεσα στον τοίχο και στο τζάμι, μόνο όταν το ζητά το τεστ
     if (xoroi) st.push({ n: `ΣΑΛΟΝΙ_${f}_9`, ifc: 'IfcSpace', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] });
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
