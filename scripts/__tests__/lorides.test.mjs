@@ -277,3 +277,12 @@ test('AGENTS.md σύντομο, με παραπομπές στα docs/', () => {
   assert.match(readFileSync(join(riza, 'docs', 'lorides.md'), 'utf8'), /ΡΟΗ-03/);
   assert.match(readFileSync(join(riza, 'docs', 'egkriseis.md'), 'utf8'), /ΠΥΛΗ-04/);
 });
+
+test('ΡΟΗ-05: effortLevel medium, ενότητα στο docs/lorides.md και Compact instructions στο AGENTS.md (< 60 γραμμές)', () => {
+  const riza = join(import.meta.dirname, '..', '..');
+  assert.equal(JSON.parse(readFileSync(join(riza, '.claude', 'settings.json'), 'utf8')).effortLevel, 'medium');
+  assert.match(readFileSync(join(riza, 'docs', 'lorides.md'), 'utf8'), /## ΡΟΗ-05 — οικονομία tokens/);
+  const a = readFileSync(join(riza, 'AGENTS.md'), 'utf8');
+  assert.match(a, /## Compact instructions/);
+  assert.ok(a.trimEnd().split('\n').length < 60, 'AGENTS.md < 60 γραμμές');
+});
