@@ -16,7 +16,8 @@ export function grammiEpilogis(ctx) {
   grammi.setAttribute('role', 'toolbar');
   grammi.setAttribute('aria-label', 'Επιλογή στο 3D');
   Object.assign(grammi.style, {
-    position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 20px)',   // κάτω από το όνομα του ορόφου
+    // κάτω από το όνομα του ορόφου· ποτέ πάνω από τον κύβο πλοήγησης (kyvos.js: 96 px + 10 px δεξιά), ούτε όταν αναδιπλώνεται
+    position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
     display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: '6px',
     background: 'rgba(20,32,44,.82)', color: '#fff', font: '600 13px/1.3 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
   });
@@ -37,7 +38,8 @@ export function grammiEpilogis(ctx) {
   Object.assign(parathyro.style, KOUMPI);
   parathyro.addEventListener('click', e => { e.stopPropagation(); ctx.plaisio.ergaleio(!ctx.plaisio.ergaleio()); });
 
-  const zoom = el('button', 'Ζουμ παράθυρο');
+  const zoom = el('button', 'Ζουμ');
+  zoom.setAttribute('aria-label', 'Ζουμ παράθυρο');
   zoom.type = 'button';
   zoom.title = 'Σύρε ορθογώνιο στο 3D: η προβολή γεμίζει με αυτό (μία φορά· Esc = ακύρωση)';
   zoom.setAttribute('aria-pressed', 'false');
