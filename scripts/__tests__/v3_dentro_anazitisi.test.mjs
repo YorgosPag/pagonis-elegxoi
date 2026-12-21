@@ -14,6 +14,8 @@ test('kommatiaTairiasmatos: ίδιος κανόνας με το tairiazei (χω�
   assert.deepEqual(kommati('Ρολό', 'ρολο'), ['Ρολό'], 'και ο τόνος στο τέλος');
   assert.deepEqual(kommati('Ρολο\u0301 F1', 'ρολο'), ['Ρολο\u0301'], 'κείμενο σε NFD: ο συνδυαστικός τόνος ανήκει στο γράμμα');
   assert.deepEqual(kommati('abc abc', 'b'), ['b', 'b'], 'κάθε εμφάνιση');
+  assert.deepEqual(kommati('ΤΟΙΧΟΣ ΒΑΡΥΣ', 'τοιχος'), ['ΤΟΙΧΟΣ'], 'κεφαλαίο τελικό Σ = ς της αναζήτησης');
+  assert.ok(tairiazei('ΤΟΙΧΟΣ ΒΑΡΥΣ', 'τοιχος') && tairiazei('τοίχος', 'ΤΟΙΧΟΣ'));
   assert.deepEqual(kommatiaTairiasmatos('Ράβδος', 'αβδ ρα'), [[0, 4]], 'επικαλυπτόμενα κομμάτια ενώνονται');
   assert.deepEqual(kommati('F1-03 ΦΥΛΛΑΡΑΚΙΑ', 'f1 φυλλ'), ['F1', 'ΦΥΛΛ'], 'πολλές λέξεις, με σειρά');
   assert.deepEqual(kommatiaTairiasmatos('Τοίχος', ''), []);

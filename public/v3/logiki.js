@@ -133,7 +133,8 @@ export function statistikaKare(diastimata) {
 }
 
 /** Αναζήτηση στο δέντρο: χωρίς τόνους, κεφαλαία/πεζά ίδια, όλες οι λέξεις πρέπει να υπάρχουν. */
-export const kanonikopoiisi = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// τελικό ς = σ: αλλιώς το toLowerCase γράμμα-γράμμα (kommatiaTairiasmatos) δίνει «σ» και όλη η λέξη «ς»
+export const kanonikopoiisi = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ς/g, 'σ');
 
 export function tairiazei(keimeno, erotisi) {
   const k = kanonikopoiisi(keimeno);
