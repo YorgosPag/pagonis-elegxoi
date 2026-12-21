@@ -57,6 +57,32 @@ export function zoomTsimpimatos(controls) {
   };
 }
 
+/**
+ * Παράθυρο ζουμ (#47, AutoCAD «ZOOM Window», Revit «Zoom in Region»): η όψη που γεμίζει την προβολή με το ορθογώνιο.
+ * rect = {x0, y0, x1, y1} και b = {left, top, width, height} (ο canvas) σε client px. simeio = σημείο της γεωμετρίας κάτω
+ * από το κέντρο του ορθογωνίου, ή null: τότε στο βάθος του τρέχοντος στόχου. Ίδια διεύθυνση θέασης, νέο κέντρο, κλίμακα
+ * ώστε να χωρά ΟΛΟ το ορθογώνιο (η μεγάλη πλευρά του κατά την αναλογία της προβολής), ως τα όρια του κοντινού ζουμ.
+ * → {stoxos, u (προς την κάμερα), miso (μισό ύψος εικόνας στον στόχο)} ή null (ορθογώνιο ≤ 5 px ή στόχος πίσω από την κάμερα).
+ */
+export function opsiParathyrou(camera, stoxos, rect, b, simeio = null) {
+  const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
+  if (!(w > PARATHYRO_PX && h > PARATHYRO_PX) || !(b.width > 0 && b.height > 0)) return null;
+  camera.updateMatrixWorld();
+  const ndc = new THREE.Vector2(((rect.x0 + rect.x1) / 2 - b.left) / b.width * 2 - 1, -(((rect.y0 + rect.y1) / 2 - b.top) / b.height) * 2 + 1);
+  const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera);
+  const { ray } = rc;
+  const f = camera.getWorldDirection(new THREE.Vector3());
+  const vathos = p => p.clone().sub(camera.position).dot(f);
+  const v = simeio && vathos(simeio) > 1e-6 ? vathos(simeio) : vathos(stoxos);
+  if (camera.isPerspectiveCamera && !(v > 1e-6)) return null;
+  const neos = ray.origin.clone().addScaledVector(ray.direction, (v - vathos(ray.origin)) / ray.direction.dot(f));
+  const elaxisto = camera.isOrthographicCamera ? camera.top / MEGISTO_ZOOM : ELAXISTI_APOSTASI / apostasiGiaMiso(1);
+  // μισό ύψος στο ΒΑΘΟΣ v (πάνω στον άξονα), όχι στην απόσταση του νέου στόχου: εκεί θα σταθεί η κάμερα (topothetise)
+  const miso = Math.max(elaxisto, misoYpsos(camera, camera.position.clone().addScaledVector(f, v)) * Math.max(w / b.width, h / b.height));
+  return { stoxos: neos, u: f.negate(), miso };
+}
+const PARATHYRO_PX = 5;
+
 export function ploigisi(ctx) {
   const { canvas, signal, kameres } = ctx;
   let camera = ctx.camera;         // η ενεργή από τις δύο (kamera.js)
@@ -270,8 +296,17 @@ export function ploigisi(ctx) {
     metavasiSe({ stoxos: s, u: u.normalize(), miso }, !omala);
   }
 
+  /** Παράθυρο ζουμ (#47): rect = {x0, y0, x1, y1} σε clientX / clientY. Βάθος = η γεωμετρία στο κέντρο του. true αν έγινε. */
+  function zoomParathyro(rect, amesa = false) {
+    const h = ctx.aktina(ctx.ndc((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2))[0];
+    const se = opsiParathyrou(camera, controls.target, rect, canvas.getBoundingClientRect(), h?.simeio ?? null);
+    if (!se) return false;
+    metavasiSe(se, amesa);
+    return true;
+  }
+
   return {
-    estiasi, apoKateythynsi, orise, katastasi, kontaMakria,
+    estiasi, apoKateythynsi, orise, katastasi, kontaMakria, zoomParathyro,
     get kineitai() { return !!(peristrofi?.kinithike || adraneia || metavasi); },
     katastrofi() { controls.dispose(); koukkida.geometry.dispose(); koukkida.material.dispose(); },
     api: {
@@ -279,6 +314,8 @@ export function ploigisi(ctx) {
       iso: () => estiasi('iso'),
       estiasi: () => estiasi('tora'),
       apo: dir => apoKateythynsi(dir),
+      /** Παράθυρο ζουμ (#47): rect = {x0, y0, x1, y1} σε clientX / clientY. */
+      zoomParathyro: (rect, amesa = false) => zoomParathyro(rect, amesa),
       katastasi,
       provoli, orise,
     },
