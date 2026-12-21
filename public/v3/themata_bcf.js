@@ -5,6 +5,7 @@
 // logiki.egkyriOpsi (κάμερα + τομές + ορατότητα σε άξονες IFC), την οποία χρησιμοποιούν ήδη οι αποθηκευμένες όψεις.
 import { egkyroThema, markupXml, xmlKatharo, KATASTASEIS, neoGuid, einaiGuid, einaiIfcGuid, einaiImerominia, SOVAROTITES, EIDIKOTITES, EKDOSI_THEMATOS } from './themata.js';
 import { egkyriOpsi, gidLista } from './logiki.js';
+import { egkyroPlaisio } from './plaisio_thematos.js';
 
 // Ένα στοιχείο της προβολής μπορεί να έχει gid = λίστα GlobalId (ενωμένα κομμάτια, #46/#147)· το BCF θέλει ΕΝΑ IfcGuid ανά
 // Component. Μη λίστα περνά όπως είναι, ώστε ό,τι δεν είναι IfcGuid να απορρίπτεται και όχι να χάνεται σιωπηλά.
@@ -50,6 +51,8 @@ export function egkyroSimeioKatopsis(s) {
  * ΥΠΟΧΡΕΩΤΙΚΑ: έγκυρο θέμα, ΕΝΑ τουλάχιστον στοιχείο (IfcGuid) και ΜΙΑ τουλάχιστον έγκυρη όψη. Χωρίς αυτά η εντολή δεν
  * δείχνει πού είναι το πρόβλημα, άρα δεν περνά. ΚΑΤ-ΕΡΓ-01: θέμα καρφωμένο στην κάτοψη (katopsi = {x, y, orofos}) δείχνει το
  * πού με το σημείο του, άρα περνά και χωρίς στοιχείο (σημείο της κάτοψης χωρίς στοιχείο 3D από κάτω). Άκυρο σημείο = άκυρο θέμα.
+ * ΘΕΜ-ΠΛΑΙΣΙΟ: plaisio = το αυτόματο πλαίσιο της δημιουργίας (plaisio_thematos.egkyroPlaisio). Είναι μόνο πληροφορία: άκυρο
+ * πλαίσιο φεύγει σιωπηλά, το θέμα ΔΕΝ χάνεται.
  */
 export function egkyroThema3d(x) {
   if (!x || x.v !== EKDOSI_THEMATOS_3D) return null;
@@ -71,16 +74,17 @@ export function egkyroThema3d(x) {
   const kathara = sxolia.map(c => egkyroSxolio(c, g));
   if (kathara.includes(null)) return null;
   if (x.akinito != null && !keimeno(x.akinito, 40)) return null;
-  return { v: EKDOSI_THEMATOS_3D, thema, opseis, sxolia: kathara, akinito: x.akinito ?? null, ...(katopsi ? { katopsi } : {}) };
+  const plaisio = x.plaisio == null ? null : egkyroPlaisio(x.plaisio);
+  return { v: EKDOSI_THEMATOS_3D, thema, opseis, sxolia: kathara, akinito: x.akinito ?? null, ...(katopsi ? { katopsi } : {}), ...(plaisio ? { plaisio } : {}) };
 }
 
 /**
  * Νέα ΕΝΤΟΛΗ ΔΙΟΡΘΩΣΗΣ από το 3D: τίτλος + κείμενο εντολής, δεμένη με τα επιλεγμένα στοιχεία, την όψη και (αν δόθηκε) το
- * στιγμιότυπο. Νέο θέμα = «Ανοιχτό», τύπος «Θέμα μοντέλου», κανόνας ΘΕΜ-01.
+ * στιγμιότυπο. Νέο θέμα = «Ανοιχτό», τύπος «Θέμα μοντέλου», κανόνας ΘΕΜ-01. plaisio = το αυτόματο πλαίσιο (ΘΕΜ-ΠΛΑΙΣΙΟ).
  * @returns έγκυρο θέμα 3D ή null (χωρίς στοιχείο, χωρίς όψη, χωρίς τίτλο …)
  */
 export function themaDiorthosis({
-  titlos, entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null, katopsi = null,
+  titlos, entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null, katopsi = null, plaisio = null,
   guid = neoGuid(), guidOpsis = neoGuid(), dimiourgia = new Date().toISOString(),
 }) {
   return egkyroThema3d({
@@ -93,6 +97,7 @@ export function themaDiorthosis({
     sxolia: [],
     akinito,
     katopsi,
+    plaisio,
   });
 }
 

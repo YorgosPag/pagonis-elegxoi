@@ -33,5 +33,6 @@ export { filtroThematon, oratesKatastaseis, filtroKatastasis, metrisiKatastaseon
 export { egkyroSimeioKatopsis } from './themata_bcf.js';
 export * as grigoroThema from './grigoro_thema.js';
 export * as diataxi from './diataxi.js';
+export * as plaisioThematos from './plaisio_thematos.js';
 
-export const EKDOSI = '1.6.0';
+export const EKDOSI = '1.7.0';
