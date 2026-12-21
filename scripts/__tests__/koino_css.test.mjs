@@ -1,4 +1,4 @@
-// #116 φάση 1: koino.css — tokens ίδια με τις σελίδες, αντίθεση ≥ 4.5:1 (WCAG 2.2 §1.4.3).
+// #116 φάσεις 1–2: koino.css — tokens ίδια με τις σελίδες, αντίθεση ≥ 4.5:1 (WCAG 2.2 §1.4.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -75,7 +75,7 @@ test('το πατημένο κουμπί ξεχωρίζει από το μη π�
 });
 
 test('τα κουμπιά χρησιμοποιούν μόνο tokens και έχουν ορατή εστίαση', () => {
-  const kanones = css.slice(css.indexOf('.k-btn{'));
+  const kanones = css.slice(css.indexOf('.k-btn{')).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(kanones.replace(/var\([^)]*\)/g, ''), /#[0-9a-f]{3,8}\b/i);
   assert.match(css, /\.k-btn:focus-visible\{[^}]*var\(--focus\)/);
   assert.match(css, /\.k-btn\{[^}]*min-height:var\(--touch\)/);
@@ -84,5 +84,52 @@ test('τα κουμπιά χρησιμοποιούν μόνο tokens και έχ
 test('καμία σελίδα δεν ορίζει δικό της .btn ή .k-btn', () => {
   for (const p of ['index.html', 'meleti.html', 'fortotis.css']) {
     assert.doesNotMatch(ana(p), /(^|[\s,}])\.(k-)?btn[\s{.:,[]/m, p);
+  }
+});
+
+// ---- Φάση 2 (#116): segmented, chip, καρτέλες, πάνελ, σήμα, πίνακας ----
+const fasi2 = css.slice(css.indexOf('/* ---- 5.')).replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('φάση 2: μόνο tokens, κανένα hex στα νέα συστατικά', () => {
+  assert.ok(fasi2.length > 500);
+  assert.doesNotMatch(fasi2.replace(/var\([^)]*\)/g, ''), /#[0-9a-f]{3,8}\b/i);
+});
+
+test('φάση 2: κάθε διαδραστικό συστατικό έχει ορατή εστίαση', () => {
+  for (const k of ['.k-seg-epilogi', '.k-chip', '.k-tab']) {
+    assert.ok(fasi2.includes(`${k}:focus-visible{outline:3px solid var(--focus)`), k);
+  }
+});
+
+test('φάση 2: «επιλεγμένο» και «σήμα» ξεχωρίζουν και χωρίς χρώμα (WCAG 1.4.1)', () => {
+  assert.match(fasi2, /\.k-seg-epilogi\[aria-checked="true"\]::before,[^{]*\{content:"\\2713"\}/);
+  assert.match(fasi2, /\.k-chip\[aria-pressed="true"\]::before\{content:"\\2713"\}/);
+  for (const m of ['ok', 'prosoxi', 'sfalma']) assert.match(fasi2, new RegExp(`\\.k-sima--${m}::before\\{content:"`));
+  assert.match(fasi2, /\.k-tab\[aria-selected="true"\]\{[^}]*border-bottom-color/);
+});
+
+test('φάση 2: ύψη — επιφάνεια εργασίας ≤ 40 px, αφή ≥ 44 px (WCAG 2.2 §2.5.8)', () => {
+  for (const m of fasi2.matchAll(/min-height:(\d+)px/g)) assert.ok(Number(m[1]) <= 40, m[0]);
+  for (const k of ['.k-seg-epilogi', '.k-chip', '.k-tab']) {
+    assert.ok(fasi2.includes(`@media (pointer:coarse){${k}{min-height:var(--touch)}}`), k);
+  }
+});
+
+test('φάση 2: πυκνότητα πίνακα 48 / 32 / 24 px (Carbon)', () => {
+  assert.match(fasi2, /\.k-pinakas td,\.k-pinakas th\{height:48px/);
+  assert.match(fasi2, /data-pykn="simpagis"\] td[^{]*\{height:32px\}/);
+  assert.match(fasi2, /data-pykn="pykni"\] td[^{]*\{height:24px/);
+});
+
+test('φάση 2: το πάνελ κρύβει το σώμα όταν είναι κλειστό, η κεφαλίδα μένει', () => {
+  assert.match(fasi2, /\.k-pane\[data-anoikto="false"\] \.k-pane-soma\{display:none\}/);
+  assert.doesNotMatch(fasi2, /\.k-pane-kefali\{[^}]*display:none/);
+});
+
+test('φάση 2: αντίθεση των σημάτων ≥ 4.5:1 σε φωτεινό και σκοτεινό (ήδη στα ζεύγη)', () => {
+  for (const thema of ['fotino', 'skoteino']) {
+    for (const [k, f] of [['--okc', '--okb'], ['--wac', '--wab'], ['--fac', '--fab'], ['--inc', '--inb'], ['--mute', '--panel']]) {
+      assert.ok(antithesi(xroma(k, thema), xroma(f, thema)) >= 4.5, `${k}/${f} ${thema}`);
+    }
   }
 });
