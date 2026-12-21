@@ -140,6 +140,34 @@ export function tairiazei(keimeno, erotisi) {
   return kanonikopoiisi(erotisi).split(/\s+/).filter(Boolean).every(l => k.includes(l));
 }
 
+/**
+ * 3D-ΔΕΝΤΡΟ-01 (#45): ΠΟΥ ταιριάζει η αναζήτηση μέσα στο κείμενο, με τον ίδιο κανόνα με το `tairiazei` (χωρίς τόνους,
+ * χωρίς πεζά / κεφαλαία, κάθε λέξη της αναζήτησης). → [[apo, eos], …] στο ΑΡΧΙΚΟ κείμενο (eos αποκλειστικό), με σειρά,
+ * ενωμένα όπου επικαλύπτονται· [] αν καμία λέξη δεν βρίσκεται. Για τονισμό (<mark>) στα αποτελέσματα, όπως Navisworks / VS Code.
+ */
+export function kommatiaTairiasmatos(keimeno, erotisi) {
+  const k = String(keimeno ?? ''), arxi = [];   // arxi[i] = θέση στο αρχικό του i-οστού χαρακτήρα του κανονικοποιημένου
+  let n = '';
+  for (let i = 0; i < k.length;) {
+    const cp = k.codePointAt(i), c = String.fromCodePoint(cp), m = kanonikopoiisi(c);
+    for (let j = 0; j < m.length; j++) arxi.push(i);
+    n += m; i += c.length;
+  }
+  arxi.push(k.length);
+  const ap = [];
+  for (const l of new Set(kanonikopoiisi(erotisi).split(/\s+/).filter(Boolean))) {
+    for (let j = n.indexOf(l); j !== -1; j = n.indexOf(l, j + 1)) {
+      let eos = arxi[j + l.length];
+      while (eos < k.length && kanonikopoiisi(k[eos]) === '') eos++;   // οι τόνοι που ακολουθούν ανήκουν στο γράμμα
+      ap.push([arxi[j], eos]);
+    }
+  }
+  ap.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const enomena = [];
+  for (const [a, b] of ap) { const t = enomena.at(-1); if (t && a <= t[1]) t[1] = Math.max(t[1], b); else enomena.push([a, b]); }
+  return enomena;
+}
+
 /** Ετικέτα στοιχείου (κωδικός, αλλιώς όνομα). */
 export const etiketa = f => (f && (f.kod || f.n)) || '—';
 
