@@ -1,0 +1,43 @@
+// ΚΑΤ-ΕΡΓ-01: διάταξη εφαρμογής (πάνελ ιδιοτήτων με καρτέλες, ομάδες / φίλτρο ιδιοτήτων, λιτό πέρασμα κάτοψης). Χωρίς browser.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { KARTELES, ARXIKI, katastasiPanel, pliktroKartelas, omadesIdiotiton, kanonikopoiisi, tairiazei, keimenoPerasmatosKatopsis } from '../../public/v3/diataxi.js';
+
+test('ΚΑΤ-ΕΡΓ-01 πάνελ: ανοίγει με επιλογή (στις Ιδιότητες, όχι αν γράφεις θέμα), κλείνει, καρτέλες', () => {
+  assert.deepEqual(KARTELES.map(k => k.etiketa), ['Ιδιότητες', 'Δέντρο', 'Θέματα']);
+  assert.deepEqual(ARXIKI, { anoixto: false, kartela: 'idiotites' });
+  assert.deepEqual(katastasiPanel(ARXIKI, { tipos: 'epilogi' }), { anoixto: true, kartela: 'idiotites' });
+  assert.deepEqual(katastasiPanel({ anoixto: false, kartela: 'dentro' }, { tipos: 'epilogi' }), { anoixto: true, kartela: 'idiotites' });
+  assert.deepEqual(katastasiPanel({ anoixto: true, kartela: 'themata' }, { tipos: 'epilogi' }), { anoixto: true, kartela: 'themata' });
+  assert.deepEqual(katastasiPanel(ARXIKI, { tipos: 'kartela', id: 'dentro' }), { anoixto: true, kartela: 'dentro' });
+  assert.deepEqual(katastasiPanel({ anoixto: true, kartela: 'dentro' }, { tipos: 'kartela', id: 'xxx' }), { anoixto: true, kartela: 'dentro' });
+  assert.deepEqual(katastasiPanel({ anoixto: true, kartela: 'dentro' }, { tipos: 'kleise' }), { anoixto: false, kartela: 'dentro' });
+  assert.equal(katastasiPanel({ anoixto: true, kartela: 'dentro' }, { tipos: 'enallagi' }).anoixto, false);
+  assert.deepEqual(katastasiPanel({ anoixto: true, kartela: 'themata' }, { tipos: 'themataKleisan' }), { anoixto: true, kartela: 'idiotites' });
+  assert.deepEqual(katastasiPanel(null, {}), ARXIKI);
+  assert.deepEqual([pliktroKartelas(0, 'ArrowRight'), pliktroKartelas(2, 'ArrowRight'), pliktroKartelas(0, 'ArrowLeft'), pliktroKartelas(1, 'Home'), pliktroKartelas(0, 'End'), pliktroKartelas(0, 'a')], [1, 0, 2, 0, 2, null]);
+});
+
+test('ΚΑΤ-ΕΡΓ-01 ιδιότητες: «Βασικά» πρώτη και ανοιχτή, ομάδες ανά πρόθεμα κλειστές, «Άλλες» τελευταία', () => {
+  const o = omadesIdiotiton(['Pset_WallCommon.IsExternal', 'Επίπεδο', 'Σημείωση', 'Pset_WallCommon.FireRating', 'Υλικό', 'Qto: Μήκος']);
+  assert.deepEqual(o.map(x => [x.onoma, x.anoixti, x.deiktes]), [
+    ['Βασικά', true, [1, 4]], ['Pset_WallCommon', false, [0, 3]], ['Qto', false, [5]], ['Άλλες', false, [2]]]);
+  assert.deepEqual(omadesIdiotiton(['Σημείωση']).map(x => [x.onoma, x.anoixti]), [['Άλλες', true]], 'χωρίς βασικά: η πρώτη ανοιχτή');
+  assert.deepEqual(omadesIdiotiton([]), []);
+});
+
+test('ΚΑΤ-ΕΡΓ-01 φίλτρο ιδιοτήτων: χωρίς τόνους / κεφαλαία, όλες οι λέξεις, σε όνομα ή τιμή', () => {
+  assert.equal(kanonikopoiisi('  Ύψος   ΤΟΊΧΟΥ  '), 'υψοσ τοιχου');
+  assert.equal(tairiazei('Υλικό', 'Σκυρόδεμα C25', 'σκυροδεμα'), true);
+  assert.equal(tairiazei('Υλικό', 'Σκυρόδεμα C25', 'υλικο c25'), true);
+  assert.equal(tairiazei('Υλικό', 'Σκυρόδεμα C25', 'ύψος'), false);
+  assert.equal(tairiazei('Υλικό', 'x', '   '), true);
+});
+
+test('ΚΑΤ-ΕΡΓ-01 πέρασμα κάτοψης: κωδικός, είδος, εμβαδόν· χωρίς όροφο και κτίριο, το πολύ 3 μέρη', () => {
+  assert.equal(keimenoPerasmatosKatopsis('A-DI-3.01 · Διαμέρισμα Α3.1 · 3ΟΣ · κτίριο Α', '62,36 τ.μ.'), 'A-DI-3.01 · Διαμέρισμα Α3.1 · 62,36 τ.μ.');
+  assert.equal(keimenoPerasmatosKatopsis('Κλειστό μόνο στο μοντέλο IFC', '12,30 τ.μ.'), 'Κλειστό μόνο στο μοντέλο IFC · 12,30 τ.μ.');
+  assert.equal(keimenoPerasmatosKatopsis('Α · Β · Γ · Δ'), 'Α · Β · Γ');
+  assert.equal(keimenoPerasmatosKatopsis('Ισόγειο · Ισόγειο · Πυλωτή', ''), 'Ισόγειο', 'το πρώτο μένει πάντα');
+  assert.equal(keimenoPerasmatosKatopsis('', ''), '');
+});

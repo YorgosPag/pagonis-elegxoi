@@ -31,5 +31,6 @@ export * as apotypoma3d from './apotypoma_3d.js';
 export { karfitsesKatopsis, svgKarfitson, kentroKoution } from './themata_katopsis.js';
 export { egkyroSimeioKatopsis } from './themata_bcf.js';
 export * as grigoroThema from './grigoro_thema.js';
+export * as diataxi from './diataxi.js';
 
 export const EKDOSI = '1.6.0';
