@@ -7,16 +7,16 @@
     "stop": 3
   },
   "symptyxi": {
-    "stop": 3,
-    "parathyro_lepta": 30
+    "stop": 5,
+    "parathyro_lepta": 60
   },
   "sfalmaApi": {
     "stop": 2,
     "parathyro_lepta": 30
   },
   "proypologismos": {
-    "klisis": 250,
-    "symptyxeis": 4,
+    "klisis": 600,
+    "symptyxeis": 8,
     "proeidopoiisi_pososto": 80
   }
 }
