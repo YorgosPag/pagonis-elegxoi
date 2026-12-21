@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { kanonika, psakse, syntomos } from '../../public/anazitisi.js';
+import { einaiCtrlK, kanonika, psakse, syntomos } from '../../public/anazitisi.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
@@ -196,4 +196,15 @@ test('Chromium: το κουμπί «Αναζήτηση» στη μπάρα (γι
     await s.klik('.k-anaz-anoigma');
     assert.equal((await katastasi(s)).anoixto, true);
   } finally { await s.kleise(); }
+});
+
+test('Ctrl+K πιάνεται και με ελληνικό πληκτρολόγιο (e.key «κ», e.code KeyK)', () => {
+  assert.equal(einaiCtrlK({ ctrlKey: true, key: 'k', code: 'KeyK' }), true);
+  assert.equal(einaiCtrlK({ ctrlKey: true, key: 'κ', code: 'KeyK' }), true);   // ελληνική διάταξη
+  assert.equal(einaiCtrlK({ ctrlKey: true, key: 'Κ', code: '' }), true);
+  assert.equal(einaiCtrlK({ metaKey: true, key: 'κ', code: 'KeyK' }), true);   // ⌘K
+  assert.equal(einaiCtrlK({ ctrlKey: true, key: 'λ', code: 'KeyL' }), false);
+  assert.equal(einaiCtrlK({ key: 'κ', code: 'KeyK' }), false);                  // χωρίς Ctrl: απλό γράμμα
+  assert.equal(einaiCtrlK({ ctrlKey: true, shiftKey: true, key: 'K', code: 'KeyK' }), false);
+  assert.equal(einaiCtrlK({ ctrlKey: true, altKey: true, key: 'k', code: 'KeyK' }), false);
 });
