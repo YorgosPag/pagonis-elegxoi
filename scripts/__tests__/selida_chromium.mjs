@@ -133,9 +133,16 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', plato
     /** Πραγματικό κλικ: σε στοιχείο (στο κέντρο του, ή σε [x, y] από το κέντρο). */
     const klik = async (epilogeas, [dx, dy] = [0, 0]) => {
       const p = await trexe(`const e = document.querySelector(${JSON.stringify(epilogeas)}); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(), x = b.left + b.width / 2 + ${dx}, y = b.top + b.height / 2 + ${dy};
-        const u = document.elementFromPoint(x, y); return [x, y, !!u && (e.contains(u) || u.contains(e))];`);
+        const u = document.elementFromPoint(x, y);
+        window.__klikStoxos = undefined; window.__klikE = e;   // πού έπεσε ΠΡΑΓΜΑΤΙΚΑ το πάτημα (η διάταξη μπορεί να άλλαξε μετά τη μέτρηση)
+        addEventListener('pointerdown', ev => { window.__klikStoxos = ev.target; }, { capture: true, once: true });
+        return [x, y, !!u && (e.contains(u) || u.contains(e))];`);
       if (!p[2]) throw new Error(`κλικ στο ${epilogeas}: το σκεπάζει άλλο στοιχείο`);   // π.χ. η κολλημένη μπάρα της σελίδας
       await klikSe(p[0], p[1]);
+      const pou = await trexe(`const e = window.__klikE, t = window.__klikStoxos; delete window.__klikStoxos; delete window.__klikE;
+        return !t || e.contains(t) || t.contains(e) ? '' : (t.id ? '#' + t.id : t.tagName.toLowerCase() + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\\s+/).join('.') : ''));`)
+        .catch(() => '');   // το κλικ άλλαξε σελίδα (πλοήγηση): δεν υπάρχει τίποτα να ελεγχθεί
+      if (pou) throw new Error(`κλικ στο ${epilogeas}: το πάτημα έπεσε στο ${pou} (η σελίδα άλλαξε διάταξη ανάμεσα στη μέτρηση και στο κλικ)`);
     };
     const klikSe = async (x, y) => {
       const b = { x, y, button: 'left', clickCount: 1 };
