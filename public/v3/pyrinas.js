@@ -376,6 +376,8 @@ export function dimiourgia(canvas, r = {}) {
     stigmiotypo(typos = 'image/png') { kare(performance.now()); return canvas.toDataURL(typos); },
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
     get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL }; },
+    /** 3D-ΑΚΜ-02: Promise που λύνεται όταν οι φορτωμένοι όροφοι τελείωσαν την ομαλή σκίαση των καμπυλών (για τεστ και μετρήσεις). */
+    omalaEtoima: () => Promise.all([...ctx.FL.values()].map(r => r.ready.then(() => r.omala?.telos, () => null))).then(() => true),
     /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */
     katastrofi() {
       if (katastrafike) return; katastrafike = true;
