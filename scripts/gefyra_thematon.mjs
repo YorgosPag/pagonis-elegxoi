@@ -13,6 +13,9 @@
 // μόνο τα μικρά πεδία json, katastasi, ypefthynos. Το stigmiotypo (εικόνα έως 300 KB) δεν ζητείται ποτέ.
 // Ένα issue ανά guid (idempotent): το σώμα έχει κρυφή σήμανση <!-- thema-3d guid=… -->· πριν από κάθε δημιουργία το bot
 // διαβάζει τα issues της ετικέτας και, αν βρει τη σήμανση, κρατά το υπάρχον (π.χ. μετά από διακοπή ανάμεσα στα βήματα).
+// ΘΕΜ-ΠΛΑΙΣΙΟ (Γιώργος 21/12/2026, BCF: το θέμα διαβάζεται χωρίς viewer): πίνακας «Πλαίσιο» στο issue και μία γραμμή στο Telegram
+// (όροφος, χώρος, στοιχείο, αναθεώρηση μοντέλου · έκδοση σελίδας, προέλευση + σημείο). ΜΟΝΟ τεχνικά πεδία από το json του θέματος·
+// καμία εικόνα στο GitHub (το στιγμιότυπο μένει στη σελίδα / βάση), κανένα όνομα πέρα από τον «Συντάκτη» που ήδη στέλνεται.
 // Εδώ οι καθαρές συναρτήσεις και ο γύρος με δοσμένους πελάτες· οι πραγματικοί (firebase, gh) στο τέλος του αρχείου.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -21,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { ERGO_ID } from '../public/arxeia.js';
 import { GUID_RE } from '../public/v3/themata.js';
 import { themaApoEggrafi } from '../public/v3/themata_vasi.js';
+import { grammesPlaisiou, syntomoPlaisio } from '../public/v3/plaisio_thematos.js';
 import { REPO } from './egkriseis_koina.mjs';
 import { RIZA, firebase, mePrososrino } from './koina.mjs';
 
@@ -68,6 +72,15 @@ export const onomaSyntakti = s => {
 
 const kopse = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
+/** Κελί πίνακα Markdown: όπως katharoGh, και το «|» δεν σπάει τον πίνακα. */
+const keli = s => katharoGh(s).replaceAll('|', '\\|');
+
+/** Ο πίνακας «Πλαίσιο» του issue (κενός αν το θέμα δεν έχει πλαίσιο: παλιά θέματα). */
+export function pinakasPlaisiou(plaisio) {
+  const g = grammesPlaisiou(plaisio, { orio: 10 });
+  return g.length ? ['**Πλαίσιο** (αυτόματο, τη στιγμή της δημιουργίας)', '', '| | |', '|---|---|', ...g.map(({ k, v }) => `| ${keli(k)} | ${keli(v)} |`), ''] : [];
+}
+
 /** Τίτλος του issue (όριο GitHub 256). */
 export const titlosIssue = t => kopse(`Θέμα 3D: ${xorisEmail(t.thema.titlos).replaceAll('@', '＠')}`, 250);
 
@@ -93,6 +106,7 @@ export function somaIssue({ ergo, guid, t }) {
     ...(t.akinito ? [`| Ακίνητο | ${katharoGh(t.akinito)} |`] : []),
     `| Guid | \`${guid}\` |`,
     '',
+    ...pinakasPlaisiou(t.plaisio),
     `**Στοιχεία (GlobalId)**: ${st.length}`,
     ...st.slice(0, ORIO).map(g => `- \`${g}\``),
     ...(st.length > ORIO ? [`- … και άλλα ${st.length - ORIO}`] : []),
@@ -107,8 +121,10 @@ export function somaIssue({ ergo, guid, t }) {
 export function keimenoTelegram({ ergo, guid, t, issue }) {
   const th = t.thema;
   const entoli = th.perigrafi ? `\n${kopse(xorisEmail(th.perigrafi), 300)}` : '';
+  const pl = syntomoPlaisio(t.plaisio), plaisio = pl ? `📍 ${kopse(xorisEmail(pl), 300)}\n` : '';
   return `🧩 Νέο θέμα 3D: ${kopse(xorisEmail(th.titlos), 150)}${entoli}\n`
     + `${th.sovarotita} · ${th.ypefthynos} · ${onomaSyntakti(th.syggrafeas)} · ${(th.stoixeia || []).length} στοιχεία\n`
+    + plaisio
     + `${issue?.url || `GitHub #${issue?.n}`}\n${syndesmos(ergo, guid)}`;
 }
 

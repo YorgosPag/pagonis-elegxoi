@@ -2,7 +2,10 @@
 // δοχείο, δεν αγγίζει τη σελίδα. Το σχόλιο περνά ΠΑΝΤΑ από themata_bcf.prosthikiSxoliou (ίδιος έλεγχος με την εξαγωγή
 // BCF)· η μονάδα δεν αποθηκεύει τίποτα, ειδοποιεί τη σελίδα με allagi(neoThema3d). Ποιος έχει δικαίωμα να γράψει το
 // ελέγχουν η σύνδεση της σελίδας και οι κανόνες της βάσης (σημ. 7), όχι αυτή η μονάδα.
+// ΘΕΜ-ΠΛΑΙΣΙΟ: πάνω από τα σχόλια, το αυτόματο πλαίσιο του θέματος (όροφος, χώρος, στοιχείο, αναθεώρηση, προέλευση) ΜΟΝΟ για
+// ανάγνωση, όπως το «Details» ενός issue στο BIMcollab / ACC.
 import { egkyroThema3d, prosthikiSxoliou } from './themata_bcf.js';
+import { dlPlaisiou } from './plaisio_thematos.js';
 
 export const MEGISTO_MIKOS = 4000;   // = όριο egkyroSxolio
 
@@ -44,8 +47,9 @@ export function syzitisiUI(doxeio, { syggrafeas = '', allagi = () => {}, keimena
   pedio.setAttribute('aria-label', K.etiketa);
   const koumpi = el('button', 'v3-syzitisi-apostoli', K.apostoli); koumpi.type = 'submit';
   const minima = el('p', 'v3-syzitisi-minima'); minima.setAttribute('role', 'status');
+  const plaisio = el('div', 'v3-syzitisi-plaisio');
   forma.append(pedio, koumpi);
-  riza.append(lista, forma, minima);
+  riza.append(plaisio, lista, forma, minima);
   doxeio.append(riza);
 
   let thema3d = null;
@@ -62,7 +66,8 @@ export function syzitisiUI(doxeio, { syggrafeas = '', allagi = () => {}, keimena
   }
 
   function zografise() {
-    const sx = thema3d?.sxolia ?? [];
+    const sx = thema3d?.sxolia ?? [], pl = thema3d?.plaisio ? dlPlaisiou(egg, thema3d.plaisio) : null;
+    plaisio.replaceChildren(...(pl ? [pl] : []));
     lista.replaceChildren(...sx.map(sxolio));
     const energi = !!thema3d && !!String(syggrafeas).trim();
     pedio.disabled = koumpi.disabled = !energi;

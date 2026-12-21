@@ -1,6 +1,6 @@
 {
   "name": "@pagonis/v3",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "Viewer 3D της Pagonis: ένας κώδικας για τη σελίδα ελέγχων, τη μελέτη ακινήτου και το Nestor App (ES modules, χωρίς build)",
   "license": "UNLICENSED",

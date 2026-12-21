@@ -9,7 +9,7 @@ import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { eggrafiApoThema, themaApoEggrafi } from '../../public/v3/themata_vasi.js';
 import {
   ANOIXTES, ETIKETA, KATHE_KLEISIMO_MS, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaMePrApo, gyrosGefyras, issuesAnaGuid, katharoGh, keimenoTelegram,
-  mnimiSeArxeio, mnimiStiMnimi, onomaSyntakti, simansi, somaIssue, syndesmos, titlosIssue, vasiFirebase, xorisEmail,
+  mnimiSeArxeio, mnimiStiMnimi, onomaSyntakti, pinakasPlaisiou, simansi, somaIssue, syndesmos, titlosIssue, vasiFirebase, xorisEmail,
 } from '../gefyra_thematon.mjs';
 
 const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
@@ -388,4 +388,27 @@ test('ΘΕΜ-BCF πραγματικοί πελάτες: ένα database:update �
   assert.deepEqual(gk.slice(1).map(k => [k.args.slice(0, 3).join(' '), k.input ?? null]), [['issue comment 5', 'επαληθεύτηκε'], ['issue close 5', null]]);
   g.anoixe(5, 'ξανάνοιξε');
   assert.deepEqual(gk.slice(3).map(k => k.args.slice(0, 3).join(' ')), ['issue reopen 5', 'issue comment 5']);
+});
+
+test('ΘΕΜ-ΠΛΑΙΣΙΟ: πίνακας «Πλαίσιο» στο issue και γραμμή 📍 στο Telegram, μόνο τεχνικά πεδία, ποτέ εικόνα', async () => {
+  const plaisio = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'A-ME-5.02 · ΣΚ-1', stoixeia: [{ gid: G1, klasi: 'IfcCovering', onoma: 'ΠΑΤΗΜΑ|5 <b>' }],
+    anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 12.345, y: -3.21 } };
+  const t = themaApoEggrafi(GUID, eggrafi(GUID, { plaisio }));
+  const soma = somaIssue({ ergo: 'kolokytha', guid: GUID, t });
+  for (const x of ['**Πλαίσιο**', '| Όροφος | 5ΟΣ |', '| Χώρος | A-ME-5.02 · ΣΚ-1 |', '| Μοντέλο · σελίδα | P05 · 45.22.0 |', '| Προέλευση | Κάτοψη · x 12,35 · y −3,21 μ. |']) assert.ok(soma.includes(x), x);
+  assert.ok(soma.includes('| Στοιχείο | IfcCovering · ΠΑΤΗΜΑ\\|5 &lt;b&gt; |'), 'το «|» και το HTML δεν σπάνε τον πίνακα');
+  assert.ok(!soma.includes('data:image'), 'καμία εικόνα στο GitHub');
+  assert.ok(soma.indexOf('**Πλαίσιο**') < soma.indexOf('**Στοιχεία (GlobalId)**'));
+  const tg = keimenoTelegram({ ergo: 'kolokytha', guid: GUID, t, issue: { n: 3 } });
+  assert.ok(tg.includes('📍 5ΟΣ · A-ME-5.02 · ΣΚ-1 · IfcCovering · ΠΑΤΗΜΑ|5 <b> · P05 · 45.22.0 · Κάτοψη'), tg);
+  // παλιό θέμα χωρίς πλαίσιο: ίδιο σώμα με πριν, κανένα 📍
+  const paleo = themaApoEggrafi(GUID, eggrafi());
+  assert.ok(!somaIssue({ ergo: 'kolokytha', guid: GUID, t: paleo }).includes('Πλαίσιο'));
+  assert.ok(!keimenoTelegram({ ergo: 'kolokytha', guid: GUID, t: paleo, issue: { n: 3 } }).includes('📍'));
+  assert.deepEqual(pinakasPlaisiou(null), []);
+  // ο γύρος της γέφυρας διαβάζει ΜΟΝΟ json / katastasi / ypefthynos: το πλαίσιο έρχεται μέσα στο json
+  const { d, gh, minymata } = rythmisi({ vasi: pseytikiVasi({ kolokytha: { [GUID]: eggrafi(GUID, { plaisio }) } }) });
+  await gyrosGefyras(d);
+  assert.ok(gh.dimiourgithikan[0].body.includes('| Όροφος | 5ΟΣ |'));
+  assert.ok(minymata[0].includes('📍 5ΟΣ'));
 });
