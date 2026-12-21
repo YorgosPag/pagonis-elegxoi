@@ -79,7 +79,8 @@ test('κλικ σε μέρος = όλο το εξωτερικό σύνολο, τ
   t.ak.abort();
 });
 
-test('Tab / Shift+Tab / Enter / Esc με τον δείκτη στο 3D· χωρίς δείκτη ή σε πεδίο κειμένου μένουν της σελίδας', () => {
+const tik = () => new Promise(r => setTimeout(r, 5));
+test('Tab / Shift+Tab / Enter / Esc με τον δείκτη στο 3D· χωρίς δείκτη ή σε πεδίο κειμένου μένουν της σελίδας', async () => {
   const t = neoCtx();
   t.klikSto([4]);
   let ev = t.pliktro('Tab');
@@ -96,15 +97,38 @@ test('Tab / Shift+Tab / Enter / Esc με τον δείκτη στο 3D· χωρ�
   assert.deepEqual(t.e.api.meri(), { orofos: '1', synolo: 'Κ', meros: 3, ids: [3] });
   t.pliktro('Tab', { shiftKey: true });
   assert.deepEqual(t.epilegmena(), [4]);
-  t.pliktro('Escape');
-  assert.deepEqual(t.epilegmena(), [2, 3, 4]);
-  t.pliktro('Escape');
-  assert.deepEqual(t.epilegmena(), [0, 1, 2, 3, 4, 5]);
   ev = t.pliktro('Escape');
+  assert.equal(ev.defaultPrevented, false, 'το Esc των μερών δεν «καταναλώνει» το γεγονός');
+  assert.deepEqual(t.epilegmena(), [4], 'εφαρμόζεται ΜΕΤΑ από τους άλλους ακροατές');
+  await tik();
+  assert.deepEqual(t.epilegmena(), [2, 3, 4]);
+  t.pliktro('Escape'); await tik();
+  assert.deepEqual(t.epilegmena(), [0, 1, 2, 3, 4, 5]);
+  ev = t.pliktro('Escape'); await tik();
   assert.equal(ev.defaultPrevented, false, 'στο εξωτερικό σύνολο το Esc μένει της σελίδας');
   assert.deepEqual(t.epilegmena(), [0, 1, 2, 3, 4, 5]);
   t.egg.activeElement = { closest: s => (s.includes('input') ? {} : null) };
   assert.equal(t.pliktro('Tab').defaultPrevented, false, 'σε πεδίο κειμένου το Tab μένει του πεδίου');
+  t.ak.abort();
+});
+
+test('Esc που το πήρε άλλος (σύρσιμο / ζουμ του plaisio, ετικέτα του perasma, «Μπες μέσα»): τα μέρη δεν αλλάζουν', async () => {
+  const t = neoCtx();
+  t.klikSto([4]); t.pointer('pointerenter');
+  t.pliktro('Tab'); t.pliktro('Tab');
+  assert.deepEqual(t.epilegmena(), [2, 3, 4]);
+  // ακροατές που γράφτηκαν ΜΕΤΑ το epilogi (όπως plaisio / perasma στο document) και στο «window» (mesa.js)
+  let piaseTo = true;
+  t.egg.addEventListener('keydown', e => { if (e.key === 'Escape' && piaseTo) e.preventDefault(); });
+  t.pliktro('Escape'); await tik();
+  assert.deepEqual(t.epilegmena(), [2, 3, 4], 'ο άλλος ακροατής το πήρε: η επιλογή μένει');
+  piaseTo = false;
+  let eftase = false;
+  t.egg.addEventListener('keydown', e => { if (e.key === 'Escape') eftase = true; });
+  t.pliktro('Escape');
+  assert.equal(eftase, true, 'το Esc φτάνει και στους επόμενους ακροατές (καμία stopImmediatePropagation)');
+  await tik();
+  assert.deepEqual(t.epilegmena(), [0, 1, 2, 3, 4, 5]);
   t.ak.abort();
 });
 

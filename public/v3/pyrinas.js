@@ -346,6 +346,8 @@ export function dimiourgia(canvas, r = {}) {
     perasma: { fotise: k => ctx.perasma.fotise(k) },
     /** Εργαλείο «Παράθυρο» (ΕΠΙΛ-01): true / false· χωρίς όρισμα η κατάσταση. */
     parathyro: nai => ctx.plaisio.ergaleio(nai),
+    /** Εργαλείο «Ζουμ παράθυρο» (3D-ZOOM-01, #47): true / false· χωρίς όρισμα η κατάσταση. Κλείνει μόνο του μετά το ζουμ. */
+    zoomParathyro: nai => ctx.plaisio.zoom(nai),
     oratotita: ctx.oratotita.api,
     tomi: ctx.tomes.api,
     /** Αποθηκευμένη τομή / όψη με όνομα: pare(onoma, gramma) → όψη (BCF 3.0 + τομή + όροφος) · anoixe(opsi) → Promise. */

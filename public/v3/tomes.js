@@ -253,14 +253,22 @@ export function tomes(ctx) {
         if (poia === 'orizontia') s.anapodiOrizontias = !s.anapodiOrizontias; else s.anapodi = !s.anapodi;
         efarmogi();
       },
-      /** Κουτί τομής: γύρω από την επιλογή (+1 μ.) αν υπάρχει, αλλιώς γύρω από ό,τι φαίνεται. Ή ρητά {min, max}. */
+      /**
+       * Κουτί τομής: γύρω από ΟΛΗ την επιλογή (+1 μ.: Revit «Selection Box», Navisworks «Fit Selection», #47) αν υπάρχει,
+       * αλλιώς γύρω από ό,τι φαίνεται. Ή ρητά {min, max}.
+       */
       kouti(on = !s.kouti, oria = null) {
         if (!on) { s.kouti = null; efarmogi(); return false; }
         let b;
         if (oria) b = new THREE.Box3(new THREE.Vector3(...oria.min), new THREE.Vector3(...oria.max));
         else {
-          const ep = ctx.epilogi.trexousa, f = ep && ctx.FL.get(ep.orofos)?.feats[ep.id];
-          b = f?.bb ? new THREE.Box3(new THREE.Vector3(...f.bb.slice(0, 3)), new THREE.Vector3(...f.bb.slice(3))).expandByScalar(1) : ctx.oria().expandByScalar(0.05);
+          const ep = ctx.epilogi.api?.epilegmena?.() ?? (ctx.epilogi.trexousa ? [ctx.epilogi.trexousa] : []);
+          const e = new THREE.Box3();
+          for (const { orofos, id } of ep) {
+            const f = ctx.FL.get(String(orofos))?.feats[id];
+            if (f?.bb) e.union(new THREE.Box3(new THREE.Vector3(...f.bb.slice(0, 3)), new THREE.Vector3(...f.bb.slice(3))));
+          }
+          b = !e.isEmpty() ? e.expandByScalar(1) : ctx.oria().expandByScalar(0.05);
         }
         if (b.isEmpty()) return false;
         s.kouti = { min: b.min.clone(), max: b.max.clone() };
