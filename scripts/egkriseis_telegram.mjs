@@ -16,6 +16,7 @@
 // μήνυμα γράφεται στο εισιτήριο της ερώτησης (erotiseis_loridon.mjs).
 // ΡΟΗ-03: κάθε 5′ και τα σημεία ζωής των λωρίδων (lorides.mjs): Telegram για νέα δουλειά, «σταμάτησε», 30′ σιωπή.
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
+// ΘΕΜ-01 (#61, #182): κάθε 60'' η γέφυρα θεμάτων 3D (gefyra_thematon.mjs): νέο θέμα της σελίδας → issue στο GitHub + Telegram.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,6 +30,9 @@ import {
   pliktrologio, simansiAkyrosis, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
+import {
+  ANAMONI_SFALMATOS_MS, KATHE_THEMATA_MS, ergaApoConfig, ghThemata, gyrosGefyras, mnimiSeArxeio, vasiFirebase,
+} from './gefyra_thematon.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
 
@@ -605,6 +609,8 @@ async function trexe() {
   };
   let teleytaioSygx = 0;
   let teleytaioErotiseon = 0;
+  let epomenoThematon = 0;
+  const gefyra = { vasi: vasiFirebase(), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
   const eidomenaLoridon = new Map();   // ΡΟΗ-03: τι έχει ήδη ειπωθεί στον Γιώργο για κάθε λωρίδα
   let epanekkinisi = false;
   try {
@@ -618,6 +624,11 @@ async function trexe() {
           teleytaioErotiseon = Date.now();
           await elegxeErotiseis({ gh: d.erotiseis, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ ερωτήσεις λωρίδων: ${e.message}`));
           await elegxeLorides({ mnimi: mnimiLoridon(), eidomena: eidomenaLoridon, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ λωρίδες: ${e.message}`));
+        }
+        if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
+          epomenoThematon = Date.now() + KATHE_THEMATA_MS;
+          await (async () => gyrosGefyras({ ...gefyra, erga: ergaApoConfig() }))()
+            .catch(e => { d.log(`✗ γέφυρα θεμάτων: ${e.message.slice(0, 300)}`); epomenoThematon = Date.now() + ANAMONI_SFALMATOS_MS; });
         }
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();
