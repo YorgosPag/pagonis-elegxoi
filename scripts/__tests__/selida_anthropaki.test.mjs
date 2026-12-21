@@ -52,11 +52,19 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
       return [[l.left + l.width / 2, l.top + l.height / 2], [b.left + b.width / 2, (pano + kato) / 2]];`);
     assert.equal(await s.trexe(`return document.elementFromPoint(${apo[0]}, ${apo[1]})?.className;`), LAVI.slice(1), 'το ανθρωπάκι κάτω από τον δείκτη');
     assert.equal(await s.trexe(`return document.elementFromPoint(${pros[0]}, ${pros[1]})?.id;`), 'v3', 'ο καμβάς στο σημείο αφήματος');
+    await s.trexe(`window.__ag = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click']) document.addEventListener(t, e => __ag.push([t, e.pointerId, e.target.id || e.target.className]), true);`);
     await pontiki('mouseMoved', apo);
     await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
     for (let i = 1; i <= 8; i++) await pontiki('mouseMoved', [apo[0] + (pros[0] - apo[0]) * i / 8, apo[1] + (pros[1] - apo[1]) * i / 8], { buttons: 1 });
     await pontiki('mouseReleased', pros, { button: 'left', clickCount: 1 });
-    await s.perimene(`!document.querySelector(${JSON.stringify(MESA)}).hidden`);
+    try { await s.perimene(`!document.querySelector(${JSON.stringify(MESA)}).hidden`, 'μέσα μετά το σύρσιμο', 5000); } catch (e) {
+      const diag = await s.trexe(`const M = await import('./v3/mesa.js'), c = document.querySelector('#v3');
+        const fs = __v3.oratoiOrofoi().map(id => __v3.stoixeia(id).filter(M.einaiXoros).map(f => f.bb));
+        const st = __v3.oratoiOrofoi().map(id => __v3.stoixeia(id));
+        return JSON.stringify({ ag: __ag, kam: __v3.kamera.katastasi(), xoroi: fs, rect: c.getBoundingClientRect(),
+          hit: st.map(f => M.xorosApoOthoni(__v3, c, ${pros[0]}, ${pros[1]}, f)), mesa: !!M.mesaEnergo(__v3) });`);
+      assert.fail(`${e.message}\n${diag}`);
+    }
     assert.equal(await s.trexe('return __v3.kamera.katastasi().provoli;'), 'prooptiki');
     const y = await ypsos();
     assert.ok([1.6, 4.6].some(v => Math.abs(y - v) < 0.05), `ύψος ματιού πάνω από το δάπεδο ενός χώρου: ${y}`);
