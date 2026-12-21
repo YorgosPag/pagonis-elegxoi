@@ -16,7 +16,7 @@ const { Gegonota } = await import('../../public/v3/gegonota.js');
 test('5η θέση στον επιλογέα προβολής, στο πακέτο και στα κουμπιά των δύο σελίδων', () => {
   assert.deepEqual(TROPOI, ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki']);
   const pak = JSON.parse(readFileSync(join(V3, 'package.json'), 'utf8'));
-  assert.ok(pak.files.includes('realistiki.js') && pak.exports['./realistiki'] === './realistiki.js');
+  assert.ok(pak.files.includes('*.js') && pak.exports['./*'] === './*.js');
   for (const s of [join(V3, '../index.html'), join(V3, 'dokimi.html')]) assert.match(readFileSync(s, 'utf8'), /<button data-e="realistiki" aria-pressed="false"[^>]*>Ρεαλιστική<\/button>/, s);
 });
 
