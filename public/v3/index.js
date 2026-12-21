@@ -8,6 +8,7 @@
 export { dimiourgia } from './pyrinas.js';
 export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
 export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon.js';
+export { syzitisiUI, morfiImerominias } from './syzitisi.js';
 export { themaDiorthosis, egkyroThema3d, prosthikiSxoliou, viewpointXml, arxeiaThematos, mporeiNaOrisei } from './themata_bcf.js';
 export { bcfzip, arxeiaBcf, zipStore, crc32 } from './bcfzip.js';
 export { prosarmogeasV3 } from './prosarmogeas_v3.js';
