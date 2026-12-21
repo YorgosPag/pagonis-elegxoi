@@ -184,6 +184,7 @@ test('ouraOmalis: φόρτωση επίπεδη, ένα πλέγμα ανά αδ
   assert.equal(kampylo.userData.omalo, true);
   assert.equal(epipedo.userData.omalo, undefined);
   assert.deepEqual(energa, [kampylo]);
+  assert.equal(q.allages, 1);
   anamoni.shift()();
   assert.equal(await q.telos, true);
 

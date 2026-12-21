@@ -218,7 +218,7 @@ export function dimiourgia(canvas, r = {}) {
       // 3D-ΑΚΜ-02: ομαλή σκίαση των καμπυλών σε αδρανή διαστήματα, όχι στη φόρτωση (στο κινητό θα κρατούσε την οθόνη δευτερόλεπτα)
       // Μία σχεδίαση στο τέλος, όχι ανά πλέγμα: διαδοχικά καρέ θα μετρούσαν ως «κίνηση» (apodosi.js) και θα έσβηναν τις ακμές.
       rec.omala = ouraOmalis(rec.meshes, { idle: otanIremei, energo: o => ctx.emfanisi.omalo?.(rec, o) });
-      rec.omala.telos.then(ok => { if (ok) ctx.zitaSxediasi(); });
+      rec.omala.telos.then(ok => { if (ok && rec.omala.allages) ctx.zitaSxediasi(); });   // χωρίς καμπύλες: κανένα καρέ
       return rec;
     })();
     rec.ready.catch(() => { ctx.FL.delete(id); });

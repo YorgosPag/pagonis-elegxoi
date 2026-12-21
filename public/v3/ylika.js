@@ -188,11 +188,12 @@ const idleProepilogi = f => (typeof requestIdleCallback === 'function' ? request
  * Η ομαλή σκίαση ΜΕΤΑ τη φόρτωση (3D-ΑΚΜ-02): το μοντέλο φαίνεται αμέσως με επίπεδη σκίαση, και ένα πλέγμα ανά αδρανές διάστημα
  * (requestIdleCallback, αλλιώς setTimeout) περνά από το omaliSkiasi. Όταν βγει καμπύλο: userData.omalo, flatShading = false στο
  * βασικό και στο ρεαλιστικό υλικό (αν υπάρχει), και `energo(o)` για τα υπόλοιπα (φαντάσματα, νέα σχεδίαση).
- * @returns {{telos: Promise<boolean>, akyrosi(): void}}  telos: true όταν τελείωσαν όλα, false αν ακυρώθηκε
+ * @returns {{telos: Promise<boolean>, akyrosi(): void, allages: number}}  telos: true όταν τελείωσαν όλα, false αν ακυρώθηκε·
+ *   allages = πόσα πλέγματα πήραν ομαλή σκίαση
  */
 export function ouraOmalis(plegmata, { idle = idleProepilogi, energo = () => {} } = {}) {
   const oura = plegmata.slice();
-  let akyro = false, teleiose;
+  let akyro = false, allages = 0, teleiose;
   const telos = new Promise(r => { teleiose = r; });
   const vima = () => {
     if (akyro) return teleiose(false);
@@ -201,10 +202,10 @@ export function ouraOmalis(plegmata, { idle = idleProepilogi, energo = () => {} 
     if (omaliSkiasi(o.geometry)) {
       o.userData.omalo = true;
       for (const m of [o.userData.vasiko, o.userData.realistiko]) if (m) { m.flatShading = false; m.needsUpdate = true; }
-      energo(o);
+      allages++; energo(o);
     }
     idle(vima);
   };
   idle(vima);
-  return { telos, akyrosi() { akyro = true; } };
+  return { telos, akyrosi() { akyro = true; }, get allages() { return allages; } };
 }

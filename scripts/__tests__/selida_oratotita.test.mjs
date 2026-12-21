@@ -41,8 +41,6 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.klik(O2); await s.klik(FER);
     // εικόνες στο ισομετρικό: από ακριβώς πάνω (ορθογραφικά) η ίδια κολώνα του κάτω ορόφου καλύπτει ακριβώς το κενό
     await s.klik('#v3iso'); await kanena(1200);
-    // 3D-ΑΚΜ-02: η ομαλή σκίαση των καμπυλών γίνεται σε αδρανή διαστήματα· η αρχική εικόνα μετά από αυτήν, αλλιώς η τελική θα διέφερε
-    await s.trexe('await Promise.all([...__v3.eswteriko.FL.values()].map(r => r.omala?.telos)); return 1;');
     const arxiki = await eikona();
     await mati(KOL);
     assert.deepEqual([await tsek(KOL), await tsek(TOIX), await tsek(FER), await tsek(O2), await tsek(O1)], ['false', 'true', 'mixed', 'mixed', 'true']);
