@@ -215,7 +215,11 @@ export function fantasmata(ctx) {
       if (Math.abs(pa.z) > 1 && Math.abs(pb.z) > 1) continue;   // πίσω από την κάμερα / έξω από το βάθος
       scr.push({ id: t.id, a: seOthoni(pa), b: seOthoni(pb) });
     }
-    return kontinotero(scr, [clientX - b.left, clientY - b.top], px)?.id ?? null;
+    const id = kontinotero(scr, [clientX - b.left, clientY - b.top], px)?.id ?? null;
+    // Το στοιχείο του μοντέλου κάτω από τον δείκτη έχει προτεραιότητα (όπως το Underlay του Revit, που δεν επιλέγεται
+    // πάνω από ορατή γεωμετρία). Η ακτίνα ρίχνεται μόνο όταν υπάρχει υποψήφιο φάντασμα, άρα σπάνια.
+    if (id && ctx.aktina && ctx.ndc && ctx.aktina(ctx.ndc(clientX, clientY)).length) return null;
+    return id;
   }
 
   function fotise(id, e = null) {

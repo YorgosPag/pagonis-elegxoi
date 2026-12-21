@@ -159,6 +159,11 @@ test('fantasmata (module): κλικ πάνω σε φάντασμα → μετά�
   const x = (v.x + 1) / 2 * 800, y = (1 - v.y) / 2 * 600;
   assert.equal(f.ston(x, y), '2');
   assert.equal(f.klik(-500, -500), false);
+  // στοιχείο του μοντέλου κάτω από τον δείκτη: προτεραιότητα στην επιλογή του, όχι στο φάντασμα
+  ctx.ndc = () => ({ x: 0, y: 0 }); ctx.aktina = () => [{ k: '1:0' }];
+  assert.equal(f.ston(x, y), null);
+  assert.equal(f.klik(x, y), false);
+  ctx.aktina = () => [];
   assert.deepEqual(allages, []);
   assert.equal(f.klik(x, y), true);
   assert.deepEqual(allages, [['2', 'upto']]);
