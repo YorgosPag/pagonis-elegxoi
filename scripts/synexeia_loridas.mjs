@@ -17,7 +17,7 @@ export const ARXEIO_SEIRAS = 'ΣΕΙΡΑ_ΛΩΡΙΔΩΝ.md';
 export const arxeioSynexeias = lorida => join('ΑΠΟ_VSCODE', `ΣΥΝΕΧΕΙΑ_ΛΩΡΙΔΑ_${lorida}.md`);
 
 const grammes = keimeno => keimeno.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
-const kelia = g => g.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(k => k.trim());
+export const kelia = g => g.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(k => k.trim());
 
 /** Οι γραμμές του πίνακα της ενότητας «## ΛΩΡΙΔΑ <Χ>» (χωρίς επικεφαλίδα και διαχωριστικό). null = δεν βρέθηκε ενότητα. */
 export function grammesLoridas(seira, lorida) {

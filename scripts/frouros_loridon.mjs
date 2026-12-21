@@ -59,6 +59,8 @@ const fakelos = () => process.env.PAGONIS_FROUROS_FAKELOS
   || join(process.env.LOCALAPPDATA || join(homedir(), '.local', 'state'), 'Pagonis', 'frouros');
 const arxeio = L => join(fakelos(), `${L}.json`);
 const diavase = L => { try { return { ...arxiki(), ...JSON.parse(readFileSync(arxeio(L), 'utf8')) }; } catch { return arxiki(); } };
+/** Η κατάσταση του φρουρού για τη λωρίδα (λατινικό A|B, όπως στα hooks)· το lorides.mjs stop αφήνει τη λωρίδα να σταματήσει όταν stop ≠ null. */
+export const katastasiFrourou = L => diavase(L);
 const grapse = (L, k) => { mkdirSync(fakelos(), { recursive: true }); writeFileSync(arxeio(L), JSON.stringify(k)); };
 
 /** Αποτυχία από το PostToolUse: είτε tool_response.is_error / success:false είτε Bash με exit_code ≠ 0. */
