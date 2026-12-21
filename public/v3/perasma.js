@@ -7,7 +7,10 @@
 //   · 3D-HOVER-01 (#48): μετά από INFO_MS ακινησίας, μικρή ετικέτα «όνομα · κατηγορία · όροφος» (Revit tooltip, Navisworks
 //     Quick Properties). Στην αφή, με παρατεταμένο άγγιγμα (PIESI_MS). WCAG 2.1 §1.4.13: κλείνει με Esc, μένει όσο ο δείκτης
 //     είναι πάνω της, δεν καλύπτει τον δείκτη. Ποτέ κατά το σύρσιμο ή την περιστροφή.
+//   · ΥΠΟΔΕΙΞΗ (21/12/2026): οι δύο ετικέτες έχουν το ΚΟΙΝΟ στυλ της κάτοψης και του 3D (ypodeixi.js): σκούρο φόντο, λευκά
+//     γράμματα 12px, πλάτος ως 280px με αναδίπλωση, πάντα μέσα στο παράθυρο.
 import { KANALI } from './ylika.js';
+import { ypodeixi } from './ypodeixi.js';
 import { PERASMA_MS, anamoniAktinas, endeixiKyklou, epipedoStoixeiou, etiketa as etiketaStoixeiou, kyklosTab, monadika } from './logiki.js';
 
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
@@ -32,29 +35,12 @@ export function perasma(ctx) {
   let infoXronos = null, infoK = null, aporrifthike = null;   // aporrifthike = κλειδί που έκλεισε με Esc (ως την αλλαγή στοιχείου)
   let piesi = null;            // αφή: {id, x, y, t, egine}
 
-  // ετικέτα «2 από 4» δίπλα στον δείκτη (μόνο όταν κάτω του υπάρχουν πολλά στοιχεία)
-  const etiketa = egg && goneas ? egg.createElement('div') : null;
-  if (etiketa) {
-    etiketa.className = 'v3-perasma';
-    etiketa.setAttribute('aria-live', 'polite');
-    etiketa.hidden = true;
-    Object.assign(etiketa.style, {
-      position: 'absolute', zIndex: '3', pointerEvents: 'none', padding: '2px 7px', borderRadius: '4px', whiteSpace: 'nowrap',
-      background: 'rgba(20,32,44,.86)', color: '#fff', font: '600 12px/1.4 system-ui, sans-serif',
-    });
-    goneas.append(etiketa);
-  }
-  const info = egg && goneas ? egg.createElement('div') : null;
-  if (info) {
-    info.className = 'v3-perasma-info';
-    info.setAttribute('role', 'tooltip');
-    info.hidden = true;
-    Object.assign(info.style, {
-      position: 'absolute', zIndex: '3', pointerEvents: 'none', padding: '3px 8px', borderRadius: '4px', whiteSpace: 'nowrap',
-      background: 'rgba(20,32,44,.92)', color: '#fff', font: '12px/1.4 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.3)',
-    });
-    goneas.append(info);
-  }
+  // ετικέτα «2 από 4» δίπλα στον δείκτη (μόνο όταν κάτω του υπάρχουν πολλά στοιχεία)· ίδιο στυλ με την ετικέτα στοιχείου
+  const yEtiketa = egg && goneas ? ypodeixi(egg, { goneas, klaseis: 'v3-perasma', rolos: null }) : null;
+  const etiketa = yEtiketa?.stoixeio || null;
+  etiketa?.setAttribute('aria-live', 'polite');
+  const yInfo = egg && goneas ? ypodeixi(egg, { goneas, klaseis: 'v3-perasma-info' }) : null;
+  const info = yInfo?.stoixeio || null;
 
   const rec = id => ctx.FL.get(String(id));
   function anapse(k, nai) { if (k) rec(k.orofos)?.kat?.set(k.id, KANALI.perasma, nai); }
@@ -72,9 +58,7 @@ export function perasma(ctx) {
       const f = h && rec(h.orofos)?.feats[h.id], t = endeixiKyklou(i, lista.length);
       etiketa.hidden = !t || !thesi;
       if (!etiketa.hidden) {
-        etiketa.textContent = `${t} · ${f?.kod || f?.n || ''}${tab ? '' : ' · Tab'}`;
-        const b = goneas.getBoundingClientRect();
-        etiketa.style.left = `${thesi.x - b.left + 14}px`; etiketa.style.top = `${thesi.y - b.top + 16}px`;
+        yEtiketa.deixe(`${t} · ${f?.kod || f?.n || ''}${tab ? '' : ' · Tab'}`, thesi.x, thesi.y);
       }
     }
     if (info && !info.hidden && h?.k !== infoK) krypseInfo();
@@ -90,11 +74,10 @@ export function perasma(ctx) {
     infoXronos = null;
     const h = lista[i];
     if (!info || !h || !thesi || ctx.ploigisi?.kineitai || h.k === aporrifthike || (!info.hidden && infoK === h.k)) return;
-    info.textContent = keimenoPerasmatos(rec(h.orofos)?.feats[h.id], ctx.flo?.(h.orofos)?.onoma || h.orofos);
-    // κάτω δεξιά από τον δείκτη (δεν τον καλύπτει), κάτω από την ένδειξη «2 από 4» όταν φαίνεται
-    const b = goneas.getBoundingClientRect(), kato = etiketa && !etiketa.hidden ? 40 : 18;
-    info.style.left = `${thesi.x - b.left + 14}px`; info.style.top = `${thesi.y - b.top + kato}px`;
-    info.hidden = false; infoK = h.k;
+    // κάτω δεξιά από τον δείκτη (δεν τον καλύπτει), κάτω από την ένδειξη «2 από 4» όταν φαίνεται· μέσα στο παράθυρο
+    const kato = etiketa && !etiketa.hidden ? etiketa.getBoundingClientRect().height + 22 : 18;
+    yInfo.deixe(keimenoPerasmatos(rec(h.orofos)?.feats[h.id], ctx.flo?.(h.orofos)?.onoma || h.orofos), thesi.x, thesi.y, { dy: kato });
+    infoK = h.k;
   }
   /** Ο δείκτης πάνω στην ετικέτα (WCAG 1.4.13, «hoverable»): μένει ό,τι δείχνει. */
   function panoStoInfo(e) {
@@ -181,6 +164,6 @@ export function perasma(ctx) {
       ctx.zitaSxediasi();
       return !!nea;
     },
-    katastrofi() { off.forEach(f => f()); clearTimeout(xronos); clearTimeout(piesi?.t); krypseInfo(); anapse(fotismeno, false); etiketa?.remove(); info?.remove(); },
+    katastrofi() { off.forEach(f => f()); clearTimeout(xronos); clearTimeout(piesi?.t); krypseInfo(); anapse(fotismeno, false); yEtiketa?.katastrofi(); yInfo?.katastrofi(); },
   };
 }

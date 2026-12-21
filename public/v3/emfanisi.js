@@ -64,6 +64,20 @@ export function emfanisi(ctx) {
     Object.assign(m, { transparent, opacity, depthWrite, forceSinglePass });
   }
 
+  /**
+   * Πλευρά των υλικών: ΠΑΝΤΑ διπλή, εκτός από X-ray με τομή, όπου τα κλειστά στερεά δείχνουν μόνο τις μπροστινές όψεις (ένα
+   * στρώμα διαφάνειας, όχι δύο). Στις αδιαφανείς προβολές ΔΕΝ γίνεται FrontSide (ΤΟΜ-ΦΟΡΑ): η εξαγωγή αφήνει καθρεφτισμένα
+   * κομμάτια με ανάποδα τρίγωνα και η κοντινή όψη τους πεταγόταν (κουφώματα μέσα από τοίχο). Το γέμισμα (gemisma.js) γράφει
+   * βάθος πάνω στο επίπεδο πριν από το μοντέλο, άρα το εσωτερικό ενός κομμένου στερεού κρύβεται χωρίς FrontSide.
+   */
+  function pleyres() {
+    const monoMprosta = tropos === 'xray' && !ctx.oratotita.apomonosi && (ctx.renderer?.clippingPlanes?.length || 0) > 0;
+    for (const r of ctx.FL.values()) for (const o of r.meshes) {
+      const side = monoMprosta && o.userData.kleisto ? THREE.FrontSide : THREE.DoubleSide;
+      if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
+    }
+  }
+
   function efarmogi() {
     const xray = tropos === 'xray', syrma = tropos === 'syrma', real = tropos === 'realistiki', apomonosi = ctx.oratotita.apomonosi, diafanes = xray && !apomonosi;
     // Σε αργό υπολογιστή (apodosi.js) οι ακμές σβήνουν όσο κινείται η εικόνα. Οι «κρυμμένες γραμμές» δείχνουν τότε σκιασμένο
@@ -103,6 +117,7 @@ export function emfanisi(ctx) {
         m.visible = xray && apomonosi && d.exeiKryfa && !(ctx.elafry && d.elafry);
       }
     }
+    pleyres();
     ctx.zitaSxediasi();
   }
 
@@ -120,7 +135,7 @@ export function emfanisi(ctx) {
   }
 
   return {
-    uniforms, efarmogi, thema, prinTiSxediasi, lod,
+    uniforms, efarmogi, thema, prinTiSxediasi, lod, pleyres,
     /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και το φάντασμά του, αν υπάρχει, με το ομαλό υλικό. */
     omalo(r, o) {
       const f = r.fantasmata?.find(m => m.userData.apo === o);

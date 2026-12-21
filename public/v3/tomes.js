@@ -127,13 +127,11 @@ export function tomes(ctx) {
     akmes.visible = !!s.kouti; for (const m of labes) m.visible = !!s.kouti;
     epikalypsi.visible = !!s.kouti || etH.visible || etV.visible;
     renderer.clippingPlanes = energa;
-    const tomi = energa.length > 0;
     for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
-    for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
-      if (!o.userData.kleisto) continue;   // τζάμια και ανοιχτά κελύφη: πάντα και οι δύο όψεις
-      const side = tomi ? THREE.FrontSide : THREE.DoubleSide;
-      if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
-    }
+    // Πλευρά των υλικών (ΤΟΜ-ΦΟΡΑ): διπλή και με τομή, εκτός από X-ray (emfanisi.pleyres). Πριν, με τομή τα «κλειστά» γίνονταν
+    // FrontSide σε κάθε προβολή: σε καθρεφτισμένα κομμάτια με ανάποδα τρίγωνα η κοντινή όψη του τοίχου πετιόταν και φαίνονταν
+    // μέσα από αυτόν τα κουφώματα που είναι πίσω του. Το γέμισμα (gemisma.js) γράφει βάθος πάνω στο επίπεδο πριν από το μοντέλο.
+    ctx.emfanisi?.pleyres?.();
     ctx.zitaSxediasi();
     ctx.ev.emit('tomi', katastasi());
   }
