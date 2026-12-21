@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { KRATIMENA, SELIDES, kelyfos, syndesmos } from '../../public/kelyfos.js';
+import { KRATIMENA, SELIDES, asfalisFoto, kelyfos, mailto, syndesmos, tilefono } from '../../public/kelyfos.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 
 const PUBLIC = new URL('../../public/', import.meta.url);
@@ -228,11 +228,41 @@ test('«Ομάδα»: αναδυόμενη λίστα μελών, μόνο ότ�
   kelyfos(h, { selida: 'elegxoi', omada: [{ onoma: 'Α. Παπά', rolos: 'Αρχιτέκτων' }, { onoma: 'Β. Νίκου' }] });
   const [koumpi, panel] = h.children[2].children.slice(1);
   assert.equal(koumpi.textContent, 'Ομάδα');
-  assert.deepEqual(panel.children.map(x => x.textContent), ['Α. Παπά — Αρχιτέκτων', 'Β. Νίκου']);
+  const keimena = li => ola(li).map(x => x.textContent).filter(Boolean);
+  assert.deepEqual(panel.children.map(keimena), [['ΑΠ', 'Α. Παπά', 'Αρχιτέκτων'], ['ΒΝ', 'Β. Νίκου']], 'χωρίς φωτογραφία: τα αρχικά');
   assert.equal(panel.hidden, true);
   koumpi.akroates.click(); assert.equal(panel.hidden, false);
   const c = doc.createElement('header'); kelyfos(c, { selida: 'elegxoi', omada: [] });
   assert.ok(!domi(c).some(x => x.includes('omada')));
+});
+
+test('«Ομάδα» (#117): φωτογραφία 40 px ή αρχικά, όνομα, ρόλος, τηλέφωνο tel:, email mailto:, μόνο με DOM', () => {
+  const doc = pseytikoEggrafo(), h = doc.createElement('header');
+  const FOTO = 'data:image/webp;base64,UklGRg==';
+  kelyfos(h, { selida: 'elegxoi', omada: [
+    { onoma: 'Όνομα Επώνυμο', rolos: 'Μηχανικός', foto: FOTO, tel: '690 000 0000', email: 'onoma@example.com' },
+    { onoma: 'Άλλο Μέλος', foto: 'javascript:alert(1)', tel: 'abc', email: 'όχι email' },
+    { onoma: 'Τρίτο', foto: 'http://example.com/a.jpg', tel: '+30 210 000 0000' },
+    { rolos: 'χωρίς όνομα' },
+  ] });
+  const panel = h.children[2].children[2];
+  assert.equal(panel.children.length, 3, 'μέλος χωρίς όνομα δεν μπαίνει');
+  const [a, b, c] = panel.children;
+  assert.equal(a.className, 'k-pop-melos');
+  const [img, k] = a.children;
+  assert.deepEqual([img.tagName, img.className, img.src, img.width, img.height, img.alt], ['IMG', 'k-pop-av', FOTO, 40, 40, '']);
+  assert.deepEqual(k.children.map(x => [x.tagName, x.className, x.textContent, x.href]), [
+    ['STRONG', 'k-pop-onoma', 'Όνομα Επώνυμο', undefined], ['SPAN', 'k-pop-rolos', 'Μηχανικός', undefined],
+    ['A', 'k-pop-tel', '690 000 0000', 'tel:+306900000000'], ['A', 'k-pop-email', 'onoma@example.com', 'mailto:onoma@example.com']]);
+  assert.deepEqual([b.children[0].tagName, b.children[0].textContent, b.children[0].attrs['aria-hidden']], ['SPAN', 'ΑΜ', 'true'], 'javascript: → αρχικά');
+  assert.equal(b.children[1].children.length, 1, 'άκυρο τηλέφωνο / email δεν γράφονται');
+  assert.equal(c.children[0].tagName, 'SPAN', 'http: (όχι https) → αρχικά');
+  assert.equal(c.children[1].children[1].href, 'tel:+302100000000');
+  assert.equal(asfalisFoto('https://example.com/a.webp'), 'https://example.com/a.webp');
+  assert.equal(asfalisFoto('data:text/html;base64,PGI+'), null);
+  assert.equal(mailto('onoma@example.com?subject=x'), null);
+  assert.equal(tilefono('123'), null);
+  assert.match(css, /\.k-pop-av\{[^}]*width:40px;height:40px;border-radius:50%/);
 });
 
 test('CSS: αναδυόμενο κρυφό με [hidden], πάνω από το περιεχόμενο· λογαριασμός ≥ 32 px', () => {

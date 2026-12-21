@@ -14,7 +14,7 @@ export { themaDiorthosis, egkyroThema3d, prosthikiSxoliou, viewpointXml, arxeiaT
 export { apothikiThematon, themataVasi, themataTopika, eggrafiApoThema, themaApoEggrafi, kleidiEmail as kleidiDiaxeiristi, ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 export { bcfzip, arxeiaBcf, zipStore, crc32 } from './bcfzip.js';
 export { prosarmogeasV3 } from './prosarmogeas_v3.js';
-export { anagnorisiFonis, ypostirixiFonis } from './foni.js';
+export { anagnorisiFonis, ypostirixiFonis, enoseKeimeno, valeStoDromea, ENDEIXI_TOPIKA, ENDEIXI_PAROXOS } from './foni.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
 export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron, goneasApoPedio, pliktroMeri } from './meri.js';
@@ -25,5 +25,11 @@ export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_
 export { energeiesEpilogis, koinesTimes, titlosPollon, PEDIA_KARTAS, POIKILEI } from './karta.js';
 export * as syndesiOpseon from './syndesi_opseon.js';
 export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODEIXIS } from './ypodeixi.js';
+
+export * as ergaleiaKatopsis from './ergaleia_katopsis.js';
+export * as apotypoma3d from './apotypoma_3d.js';
+export { karfitsesKatopsis, svgKarfitson, kentroKoution } from './themata_katopsis.js';
+export { egkyroSimeioKatopsis } from './themata_bcf.js';
+export * as grigoroThema from './grigoro_thema.js';
 
 export const EKDOSI = '1.6.0';

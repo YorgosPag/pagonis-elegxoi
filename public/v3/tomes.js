@@ -4,6 +4,7 @@
 // πληκτρολόγηση με έλεγχο ορίων, αναστροφή, ετικέτα πάνω στο επίπεδο, γραμμή τομής για την κάτοψη, επίπεδα σε άξονες IFC.
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
+import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
 import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf } from './logiki.js';
 
 const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
@@ -41,7 +42,30 @@ export function tomes(ctx) {
     epikalypsi.add(sp);
     return sp;
   }
-  const etH = neaEtiketa(), etV = neaEtiketa();
+  const etV = neaEtiketa();
+  // ΚΑΤ-ΕΡΓ-01 (Γιώργος 21/12/2026): το ύψος της οριζόντιας τομής ΔΕΝ ζωγραφίζεται πια μέσα στο μοντέλο (έπιανε χώρο και
+  // έκρυβε το κτίριο). Μικρή ένδειξη κατάστασης σε σταθερή γωνία του καμβά, κάτω αριστερά δίπλα στο σύμβολο αξόνων, όπως οι
+  // ενδείξεις κατάστασης του Revit / Navisworks. ΙΔΙΑ όψη με την κοινή υπόδειξη (ypodeixi.js: σκούρο φόντο, λευκά 12px),
+  // συμπαγής γιατί μένει μόνιμα. Ο κανόνας CSS είναι ο κοινός (KLASI_YPODEIXIS)· εδώ μόνο θέση και περιθώριο.
+  const KLASI_YPSOUS = 'v3-tomi-ypsos';
+  const etH = (() => {
+    const goneas = canvas.parentElement, egg = canvas.ownerDocument, el = goneas && egg?.createElement ? egg.createElement('div') : null;
+    if (el?.style) {
+      valeStylYpodeixis(egg);
+      el.className = `${KLASI_YPODEIXIS} ${KLASI_YPSOUS}`;
+      el.setAttribute?.('role', 'status');
+      el.setAttribute?.('aria-label', 'Ύψος οριζόντιας τομής');
+      // πάνω από τον κοινό κανόνα (position: fixed, πάνω αριστερά): μέσα στον καμβά, κάτω αριστερά, δεξιά από το σύμβολο αξόνων (92 px)
+      Object.assign(el.style, { position: 'absolute', left: '100px', bottom: '8px', top: 'auto', padding: '1px 6px', zIndex: '3', whiteSpace: 'nowrap' });
+      el.hidden = true;
+      goneas.append?.(el);
+    }
+    return { el, visible: false, keimeno: '' };
+  })();
+  const deixeYpsos = keimeno => {
+    etH.visible = !!keimeno; etH.keimeno = keimeno || '';
+    if (etH.el) { if (etH.el.textContent !== etH.keimeno) etH.el.textContent = etH.keimeno; etH.el.hidden = !keimeno; }
+  };
   function grapse(sp, keimeno) {
     const x = ctx.xromata?.() || {}, melani = x.melani || '#141821', xarti = x.fonto || '#f4f1ea', kleidi = `${keimeno}|${melani}|${xarti}`;
     if (sp.userData.kleidi === kleidi) return;
@@ -63,7 +87,7 @@ export function tomes(ctx) {
     const plana = rr.clippingPlanes, ac = rr.autoClear;
     rr.clippingPlanes = []; rr.autoClear = false;
     for (const m of labes) m.scale.setScalar(megethosLavis(m.position));
-    for (const sp of [etH, etV]) if (sp.visible) megethosEtiketas(sp);
+    if (etV.visible) megethosEtiketas(etV);
     rr.render(epikalypsi, ctx.camera);
     rr.clippingPlanes = plana; rr.autoClear = ac;
   });
@@ -107,12 +131,12 @@ export function tomes(ctx) {
 
   function efarmogi() {
     const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
-    etH.visible = etV.visible = false;
+    etV.visible = false;
+    let ypsos = '';
     if (s.orizontia && oriz) {
       const n = s.anapodiOrizontias ? 1 : -1;   // −1: μένει ό,τι είναι ΚΑΤΩ από το επίπεδο (όπως η κάτοψη)
       plH.normal.set(0, n, 0); plH.constant = -n * oriz.apolyto; energa.push(plH);
-      etH.position.set(fo.bbox?.[0] ?? 0, oriz.apolyto, fo.bbox?.[5] ?? 0);
-      grapse(etH, `${morfiStathmis(oriz.sxetiko)} μ. (απόλυτο ${morfiStathmis(oriz.apolyto)})`); etH.visible = true;
+      ypsos = `${morfiStathmis(oriz.sxetiko)} μ. (απόλυτο ${morfiStathmis(oriz.apolyto)})`;
     }
     if (kath) {
       const p = kath.p3d, b = kath.oria;
@@ -123,9 +147,10 @@ export function tomes(ctx) {
       if (s.katheti === 'x') etV.position.set(p, pano, (b.min.z + b.max.z) / 2); else etV.position.set((b.min.x + b.max.x) / 2, pano, p);
       grapse(etV, `${s.katheti} = ${morfiMetron(kath.timi)} μ.`); etV.visible = true;
     }
+    deixeYpsos(ypsos);   // χωρίς οριζόντια τομή: κρυφή
     if (s.kouti) { enimeroseKouti(); energa.push(...plB); }
     akmes.visible = !!s.kouti; for (const m of labes) m.visible = !!s.kouti;
-    epikalypsi.visible = !!s.kouti || etH.visible || etV.visible;
+    epikalypsi.visible = !!s.kouti || etV.visible;
     renderer.clippingPlanes = energa;
     for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
     // Πλευρά των υλικών (ΤΟΜ-ΦΟΡΑ): διπλή και με τομή, εκτός από X-ray (emfanisi.pleyres). Πριν, με τομή τα «κλειστά» γίνονταν
@@ -192,7 +217,9 @@ export function tomes(ctx) {
       grammi: kath && grammiTomis(s.katheti, kath.timi, s.anapodi, [kath.oria.min.x, -kath.oria.max.z + 0, kath.oria.max.x, -kath.oria.min.z + 0]),
       kouti: s.kouti ? { min: s.kouti.min.toArray(), max: s.kouti.max.toArray() } : null,
       epipeda, bcf: { clipping_planes: epipedaBcf(epipeda) },
-      etiketes: [etH, etV].filter(sp => sp.visible).map(sp => ({ keimeno: sp.userData.keimeno, thesi: sp.position.toArray() })),
+      // η οριζόντια: ένδειξη στη γωνία του καμβά (thesi null, gonia)· η κατακόρυφη: ετικέτα πάνω στο επίπεδο
+      etiketes: [...(etH.visible ? [{ keimeno: etH.keimeno, thesi: null, gonia: 'kato-aristera' }] : []),
+        ...(etV.visible ? [{ keimeno: etV.userData.keimeno, thesi: etV.position.toArray() }] : [])],
     };
   }
 
@@ -227,10 +254,10 @@ export function tomes(ctx) {
   return {
     efarmogi,
     /** Νέο θέμα (φωτεινό / σκοτεινό): οι ετικέτες ξαναγράφονται με τα νέα χρώματα. */
-    thema() { for (const sp of [etH, etV]) if (sp.visible) grapse(sp, sp.userData.keimeno); ctx.zitaSxediasi(); },
+    thema() { if (etV.visible) grapse(etV, etV.userData.keimeno); ctx.zitaSxediasi(); },
     katastrofi() {
       geoLavis.dispose(); labes.forEach(m => m.material.dispose()); akmes.geometry.dispose(); akmes.material.dispose();
-      for (const sp of [etH, etV]) { sp.material.map.dispose(); sp.material.dispose(); }
+      etV.material.map.dispose(); etV.material.dispose(); etH.el?.remove?.();
     },
     api: {
       orizontia(on = !s.orizontia) { s.orizontia = !!on; efarmogi(); return s.orizontia; },

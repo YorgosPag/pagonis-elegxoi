@@ -28,15 +28,35 @@ export function egkyroSxolio(c, guidOpseon = []) {
   return { guid: c.guid, syggrafeas: c.syggrafeas.trim(), imerominia: c.imerominia, keimeno: c.keimeno.trim(), opsi: c.opsi ?? null };
 }
 
+/** Όριο συντεταγμένων κάτοψης (μ.): πολύ πέρα από κάθε έργο, ώστε να κόβονται μόνο τα σκουπίδια. */
+const ORIO_KATOPSIS = 1e6;
+
+/**
+ * ΚΑΤ-ΕΡΓ-01 (Γιώργος 21/12/2026): το σημείο ενός θέματος που καρφώθηκε πάνω στην κάτοψη 2D → καθαρό αντίγραφο ή null.
+ * {x, y} σε μέτρα του έργου (ίδιες συντεταγμένες με τα πολύγωνα της κάτοψης και το epilogi.apoKatopsi), στρογγυλά στο χιλιοστό,
+ * και orofos = ο όροφος της κάτοψης (κείμενο). Ζει μέσα στο json του θέματος: ίδια εγγραφή της βάσης, ίδιοι κανόνες.
+ */
+export function egkyroSimeioKatopsis(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (![s.x, s.y].every(v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= ORIO_KATOPSIS)) return null;
+  const orofos = typeof s.orofos === 'number' && Number.isFinite(s.orofos) ? String(s.orofos) : s.orofos;
+  if (typeof orofos !== 'string' || !orofos.trim() || orofos.length > 40) return null;
+  const k = v => Math.round(v * 1000) / 1000 + 0;   // ποτέ «−0»
+  return { x: k(s.x), y: k(s.y), orofos: orofos.trim() };
+}
+
 /**
  * Θέμα 3D από την αποθήκη / από σύνδεσμο / πριν την εξαγωγή → καθαρό αντίγραφο ή null.
  * ΥΠΟΧΡΕΩΤΙΚΑ: έγκυρο θέμα, ΕΝΑ τουλάχιστον στοιχείο (IfcGuid) και ΜΙΑ τουλάχιστον έγκυρη όψη. Χωρίς αυτά η εντολή δεν
- * δείχνει πού είναι το πρόβλημα, άρα δεν περνά.
+ * δείχνει πού είναι το πρόβλημα, άρα δεν περνά. ΚΑΤ-ΕΡΓ-01: θέμα καρφωμένο στην κάτοψη (katopsi = {x, y, orofos}) δείχνει το
+ * πού με το σημείο του, άρα περνά και χωρίς στοιχείο (σημείο της κάτοψης χωρίς στοιχείο 3D από κάτω). Άκυρο σημείο = άκυρο θέμα.
  */
 export function egkyroThema3d(x) {
   if (!x || x.v !== EKDOSI_THEMATOS_3D) return null;
   const thema = egkyroThema(x.thema);
-  if (!thema || thema.stoixeia.length === 0) return null;
+  const katopsi = x.katopsi == null ? null : egkyroSimeioKatopsis(x.katopsi);
+  if (x.katopsi != null && !katopsi) return null;
+  if (!thema || (thema.stoixeia.length === 0 && !katopsi)) return null;
   if (!Array.isArray(x.opseis) || x.opseis.length === 0 || x.opseis.length > 20) return null;
   const opseis = [];
   for (const o of x.opseis) {
@@ -51,7 +71,7 @@ export function egkyroThema3d(x) {
   const kathara = sxolia.map(c => egkyroSxolio(c, g));
   if (kathara.includes(null)) return null;
   if (x.akinito != null && !keimeno(x.akinito, 40)) return null;
-  return { v: EKDOSI_THEMATOS_3D, thema, opseis, sxolia: kathara, akinito: x.akinito ?? null };
+  return { v: EKDOSI_THEMATOS_3D, thema, opseis, sxolia: kathara, akinito: x.akinito ?? null, ...(katopsi ? { katopsi } : {}) };
 }
 
 /**
@@ -60,7 +80,7 @@ export function egkyroThema3d(x) {
  * @returns έγκυρο θέμα 3D ή null (χωρίς στοιχείο, χωρίς όψη, χωρίς τίτλο …)
  */
 export function themaDiorthosis({
-  titlos, entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null,
+  titlos, entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null, katopsi = null,
   guid = neoGuid(), guidOpsis = neoGuid(), dimiourgia = new Date().toISOString(),
 }) {
   return egkyroThema3d({
@@ -72,6 +92,7 @@ export function themaDiorthosis({
     opseis: [{ guid: guidOpsis, opsi, stigmiotypo }],
     sxolia: [],
     akinito,
+    katopsi,
   });
 }
 
