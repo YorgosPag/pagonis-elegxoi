@@ -181,7 +181,8 @@ export function omaliSkiasi(geometria) {
   return true;
 }
 
-const idleProepilogi = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 1000 }) : setTimeout(f, 0));
+// χωρίς timeout: όσο κινείται η εικόνα δεν υπάρχει αδράνεια, και ένα πλέγμα στη μέση της κίνησης θα έριχνε τα καρέ
+const idleProepilogi = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f) : setTimeout(f, 0));
 
 /**
  * Η ομαλή σκίαση ΜΕΤΑ τη φόρτωση (3D-ΑΚΜ-02): το μοντέλο φαίνεται αμέσως με επίπεδη σκίαση, και ένα πλέγμα ανά αδρανές διάστημα
