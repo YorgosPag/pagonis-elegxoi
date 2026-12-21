@@ -332,6 +332,38 @@ describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβά
     assert.equal(minymata(t).length, 1, 'τίποτα νέο → κανένα μήνυμα');
   });
 
+  test('#280: μοντέλο ανεβασμένο ΧΩΡΙΣ κλάση IFC → ένα μήνυμα, νέα δοκιμή μετά από 10\' (κουμπί: αμέσως)· με επιτυχία σβήνει', () => {
+    const t = me(anevasmeno());
+    const ifc = t.p('model.ifc');
+    writeFileSync(ifc, 'ISO-10303-21;');
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    conf.erga.dokimi.glb_klasi = { ifc, python: t.p('den_yparxei_python.exe'), pagonis_bim: t.R };
+    writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON);
+    assert.equal(minymata(t).length, 1);
+    assert.match(minymata(t)[0], /^\[dokimi\] ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: δεν βρέθηκε η Python.*ΧΩΡΙΣ κλάση IFC \/ τύπο \/ γονέα.*Νέα δοκιμή κάθε 10'\.$/s);
+    assert.equal(t.k().xoris_klasi.montela, t.k().montela);
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [], 'όχι κάθε λεπτό');
+    t.allaxeK({ xoris_klasi: { ...t.k().xoris_klasi, ms: Date.now() - 601_000 } });
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON, 'μετά από 10\' ξανά, μόνο το μοντέλο');
+    assert.match(r.exodos + t.istoriko().join('\n'), /νέα δοκιμή εμπλουτισμού/);
+    assert.equal(minymata(t).length, 1, 'ίδιο μοντέλο → κανένα νέο μήνυμα');
+    assert.equal(t.gyros('--tora').kodikos, 0);
+    assert.deepEqual(t.kliseis(), MON, 'κουμπί → αμέσως');
+    delete conf.erga.dokimi.glb_klasi;            // χωρίς εμπλουτισμό: καμία προειδοποίηση → σβήνει η σημείωση
+    writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), MON);
+    assert.equal(t.k().xoris_klasi, undefined);
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), []);
+  });
+
   test('αποτυχία ανεβάσματος → ένα μήνυμα με αιτία· ίδιο σφάλμα δεν ξαναστέλνεται· λύση → «λειτουργεί ξανά»', () => {
     const t = me(anevasmeno());
     rmSync(t.p('minymata.txt'), { force: true });

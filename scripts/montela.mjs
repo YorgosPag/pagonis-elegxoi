@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { emploutise } from './glb_klasi.mjs';
+import { SIMA_XORIS_KLASI, emploutise } from './glb_klasi.mjs';
 import { INDEX_MONTELOU, arxeiaMontelou, fakelosMontelon, firebase, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
 
 const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
@@ -71,7 +71,7 @@ kyrio(([ergo, epilogi]) => {
     let et;
     try { et = etoimase(fakelos); } catch (e) {
       if (fakelos === fMontelon) throw e;
-      console.log(`⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: τα εμπλουτισμένα GLB δεν περνούν τον έλεγχο του ανεβάσματος (${e.message}). Το μοντέλο 3D ανεβαίνει όπως είναι, ΧΩΡΙΣ κλάση IFC / τύπο / γονέα.`);
+      console.log(`⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: τα εμπλουτισμένα GLB δεν περνούν τον έλεγχο του ανεβάσματος (${e.message}). Το μοντέλο 3D ανεβαίνει όπως είναι, ${SIMA_XORIS_KLASI}.`);
       et = etoimase(fMontelon);
     }
     const { dedomena } = et;

@@ -42,6 +42,7 @@ import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
 import * as synergates from './telegram_synergaton.mjs';
 import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
+import { SIMA_XORIS_KLASI } from './glb_klasi.mjs';
 import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
 
 const KAT = join(RIZA, '.katastasi');
@@ -306,7 +307,11 @@ function ergo(id, meSelida) {
       k.ekkremei_selida && 'deploy που είχε αποτύχει',
     ].filter(Boolean);
     const selidaIdia = () => !aitiesSelidas().length;
-    const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && a.montela === (k.montela ?? null)
+    // #280: μοντέλο που ανέβηκε ΧΩΡΙΣ κλάση IFC / τύπο / γονέα (το glb-klasi απέτυχε) → ξανά μετά από 10' (κουμπί: αμέσως),
+    // αλλιώς θα έμενε χωρίς αυτά ώσπου να αλλάξει το ίδιο το μοντέλο
+    const xanaKlasi = () => Boolean(a.montela) && k.xoris_klasi?.montela === a.montela && k.montela === a.montela
+      && (TORA || Date.now() - k.xoris_klasi.ms >= XANA_MS);
+    const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && a.montela === (k.montela ?? null) && !xanaKlasi()
       && (!meSelida || selidaIdia());
     if (idia()) {
       if (k.sfalma) {                              // το παλιό σφάλμα λύθηκε
@@ -334,7 +339,7 @@ function ergo(id, meSelida) {
     // όλοι οι έλεγχοι ΠΡΙΝ από το πρώτο ανέβασμα: ή όλα ή τίποτα
     if (a.dedomena !== k.dedomena) script('anevasma.mjs', id, '--elegxos');
     if (a.meletes && a.meletes !== k.meletes) script('meletes.mjs', id, '--elegxos');
-    if (a.montela && a.montela !== k.montela) script('montela.mjs', id, '--elegxos');
+    if (a.montela && (a.montela !== k.montela || xanaKlasi())) script('montela.mjs', id, '--elegxos');
 
     const ti = [];
     if (a.dedomena !== k.dedomena) {
@@ -357,14 +362,27 @@ function ergo(id, meSelida) {
       }
       k.meletes = a.meletes;
     }
-    if (a.montela !== (k.montela ?? null)) {
+    if (a.montela !== (k.montela ?? null) || xanaKlasi()) {
       if (a.montela) {   // χωρίς "montela" στο config.json δεν σβήνεται τίποτα από τη βάση
-        log(`[${id}] ανέβασμα μοντέλου 3D…`);
-        log(script('montela.mjs', id));
+        const xana = xanaKlasi();
+        log(`[${id}] ${xana ? 'νέα δοκιμή εμπλουτισμού (glb-klasi) και ' : ''}ανέβασμα μοντέλου 3D…`);
+        const exodosMontelon = script('montela.mjs', id);
+        log(exodosMontelon);
         const meta = metra();
         if (meta.montela !== a.montela) throw new Error('το μοντέλο 3D άλλαξε την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
         ti.push('μοντέλο 3D');
-      }
+        if (exodosMontelon.includes(SIMA_XORIS_KLASI)) {
+          // μία ειδοποίηση ανά μοντέλο, όχι σε κάθε νέα δοκιμή
+          if (k.xoris_klasi?.montela !== a.montela) {
+            const g = exodosMontelon.split('\n').find(x => x.includes(SIMA_XORIS_KLASI)) || '';
+            anakoinose(`[${id}] ${g.replace(/^⚠\s*/, '')} Νέα δοκιμή κάθε ${XANA_MS / 60_000}'.`);
+          }
+          k.xoris_klasi = { montela: a.montela, ms: Date.now() };
+        } else {
+          if (k.xoris_klasi) log(`[${id}] glb-klasi: το μοντέλο 3D έχει πλέον κλάση IFC / τύπο / γονέα`);
+          delete k.xoris_klasi;
+        }
+      } else delete k.xoris_klasi;
       k.montela = a.montela;
     }
     if (meSelida && !selidaIdia()) {
