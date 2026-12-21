@@ -176,6 +176,9 @@ export function keimenoSimeiou(s, apo) {
 /** Ένα στοιχείο σε κείμενο: «IfcCovering · ΠΑΤΗΜΑ_5_04» (ή μόνο ό,τι υπάρχει· αλλιώς το GlobalId). */
 export const keimenoStoixeiou = s => [s.klasi, s.onoma].filter(Boolean).join(DIAXORISTIKO) || s.gid || '';
 
+/** ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα σε σημείο της κάτοψης χωρίς στοιχείο από κάτω (κενό, γραμμή DWG) → «Κάτοψη · σημείο». */
+const monoSimeio = p => p.apo === 'katopsi' && p.stoixeia.length === 0;
+
 /**
  * Οι γραμμές του πλαισίου για εμφάνιση (φόρμα, συζήτηση, issue, Telegram): [{k, v}], μόνο όσες έχουν τιμή.
  * orio = πόσα στοιχεία γράφονται ονομαστικά (τα υπόλοιπα «+n ακόμη»).
@@ -189,7 +192,7 @@ export function grammesPlaisiou(plaisio, { orio = 3 } = {}) {
   if (st.length) g.push({ k: st.length === 1 ? 'Στοιχείο' : 'Στοιχεία', v: st.slice(0, orio).map(keimenoStoixeiou).join('; ') + (st.length > orio ? ` (+${st.length - orio} ακόμη)` : '') });
   if (p.anatheorisi || p.ekdosi) g.push({ k: 'Μοντέλο · σελίδα', v: [p.anatheorisi || '—', p.ekdosi || '—'].join(DIAXORISTIKO) });
   const sm = keimenoSimeiou(p.simeio, p.apo);
-  g.push({ k: 'Προέλευση', v: KEIMENO_APO[p.apo] + (sm ? DIAXORISTIKO + sm : '') });
+  g.push({ k: 'Προέλευση', v: [KEIMENO_APO[p.apo], monoSimeio(p) ? 'σημείο' : null, sm].filter(Boolean).join(DIAXORISTIKO) });
   return g;
 }
 
@@ -199,7 +202,7 @@ export function syntomoPlaisio(plaisio) {
   if (!p) return '';
   const st = p.stoixeia;
   return [p.orofos, p.xoros, st.length ? keimenoStoixeiou(st[0]) + (st.length > 1 ? ` (+${st.length - 1})` : '') : null,
-    p.anatheorisi, p.ekdosi, KEIMENO_APO[p.apo]].filter(Boolean).join(DIAXORISTIKO);
+    p.anatheorisi, p.ekdosi, KEIMENO_APO[p.apo], monoSimeio(p) ? 'σημείο' : null].filter(Boolean).join(DIAXORISTIKO);
 }
 
 /**

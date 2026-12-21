@@ -151,7 +151,7 @@ test('dlPlaisiou: <dl> μόνο για ανάγνωση, textContent (ποτέ H
   const dl = dlPlaisiou(doc, { apo: 'katopsi', orofos: '<b>5</b>' });
   assert.equal(dl.tag, 'dl');
   assert.equal(dl.className, 'v3-plaisio');
-  assert.deepEqual(dl.children.map(c => [c.tag, c.textContent]), [['dt', 'Όροφος'], ['dd', '<b>5</b>'], ['dt', 'Προέλευση'], ['dd', 'Κάτοψη']]);
+  assert.deepEqual(dl.children.map(c => [c.tag, c.textContent]), [['dt', 'Όροφος'], ['dd', '<b>5</b>'], ['dt', 'Προέλευση'], ['dd', 'Κάτοψη · σημείο']], 'ΘΕΜ-ΠΙΝΕΖΑ: κάτοψη χωρίς στοιχείο = σημείο');
   assert.equal(dlPlaisiou(doc, null), null);
 });
 

@@ -2,6 +2,8 @@
 // κόκκινη «Ανοιχτό» · πορτοκαλί «Σε εξέλιξη» · κίτρινη «Προς έλεγχο» (ΔΟΚΙΜΗ) · πράσινη «Κλειστό» (εγκρίθηκε / εφαρμόστηκε).
 // Η θέση βγαίνει ΜΟΝΟ από τα στοιχεία του θέματος (BCF Components = IfcGuid → epilogi.vres → κουτί του στοιχείου, Κ-099):
 // πάνω από το κέντρο του κουτιού τους. Θέμα χωρίς στοιχείο στους φορτωμένους ορόφους = καμία καρφίτσα (ποτέ μαντεψιά).
+// ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα καρφωμένο σε σημείο της κάτοψης (katopsi = {x, y, orofos}) χωρίς στοιχείο που βρίσκεται = καρφίτσα
+// στο ΙΔΙΟ σημείο: (x, ύψος του ορόφου, −y) (σύμβαση logiki.tridiastatoSeKatopsi). Δεν είναι μαντεψιά: το σημείο το έδωσε ο χρήστης.
 // Φίλτρο: όροφοι που φαίνονται (ό,τι κρύβει ο όροφος, το κρύβει και η καρφίτσα), ακίνητο, κατάσταση. Ό,τι κόβει η τομή, κρύβεται.
 // ΘΕΜ-BCF: χωρίς ρητό φίλτρο κατάστασης ισχύει το ΚΟΙΝΟ φίλτρο της σελίδας (filtro_thematon.js: τα «Κλειστό» κρυφά από
 // προεπιλογή)· στην αλλαγή του φίλτρου οι καρφίτσες ξαναϋπολογίζονται. Η «Προς έλεγχο» έχει διπλό σκούρο δαχτυλίδι (περιμένει
@@ -9,6 +11,7 @@
 // Κλικ → anoixe(θέμα) της σελίδας (π.χ. lista_thematon.anoixeThema). Τα θέματα ΔΕΝ αποθηκεύονται εδώ. Το χρώμα δεν είναι η
 // μόνη ένδειξη (WCAG 1.4.1): κάθε καρφίτσα έχει γράμμα κατάστασης και aria-label «Θέμα: τίτλος · κατάσταση».
 import { gidLista } from './logiki.js';
+import { egkyroSimeioKatopsis } from './themata_bcf.js';
 import { filtroThematon, PROS_ELEGXO } from './filtro_thematon.js';
 
 export const XROMATA_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#d62d20', 'Σε εξέλιξη': '#e8731a', 'Προς έλεγχο': '#d4a106', 'Κλειστό': '#2e9d4f' });
@@ -45,11 +48,30 @@ export function thesiKarfitsas(bbs, ypsos = 0.3) {
 }
 
 /**
+ * Ύψος (y του 3D, μ.) για καρφίτσα σημείου κάτοψης, από τον δείκτη του ορόφου (ctx.flo): η στάθμη τομής της κάτοψης
+ * (stathmes.tomi, +1,00 από το δάπεδο) ή, χωρίς αυτήν, κάτω άκρο του ορόφου + 1 μ. null όταν δεν ξέρουμε (καμία καρφίτσα).
+ */
+export function ypsosOrofouApoFlo(fo) {
+  const t = fo?.stathmes?.tomi;
+  if (typeof t === 'number' && Number.isFinite(t)) return t;
+  const z = Array.isArray(fo?.bbox) ? fo.bbox[1] : NaN;
+  return typeof z === 'number' && Number.isFinite(z) ? z + 1 : null;
+}
+
+/** Θέση καρφίτσας ενός σημείου κάτοψης στο 3D: [x, ύψος, −y] ή null (άκυρο σημείο / άγνωστο ύψος). */
+export function thesiApoKatopsi(katopsi, ypsosOrofou) {
+  const k = egkyroSimeioKatopsis(katopsi);
+  const h = k && typeof ypsosOrofou === 'function' ? ypsosOrofou(k.orofos) : null;
+  return typeof h === 'number' && Number.isFinite(h) ? [k.x, h, k.y === 0 ? 0 : -k.y] : null;
+}
+
+/**
  * Καρφίτσες από θέματα: [{guid, titlos, katastasi, xroma, gramma, thesi, orofoi, thema}] μόνο για όσα έχουν θέση.
  * vres(IfcGuid) → [{orofos, id}] (epilogi.vres) · bbGia({orofos, id}) → bb ή null.
  * filtro: {orofoi?: [id] (ορατοί όροφοι), akinito?: κωδικός, katastaseis?: [κατάσταση]}.
+ * ypsosOrofou(orofos) → μ. (προαιρετικό): για τα θέματα σημείου κάτοψης· τα στοιχεία, όταν βρίσκονται, έχουν προτεραιότητα.
  */
-export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akinito = null, katastaseis = null } = {}) {
+export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akinito = null, katastaseis = null, ypsosOrofou = null } = {}) {
   const ap = [];
   for (const x of themata || []) {
     const t = themaTou(x);
@@ -58,10 +80,14 @@ export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akini
     if (katastaseis && !katastaseis.includes(t.katastasi)) continue;
     const stoixeia = t.stoixeia.flatMap(g => gidLista(g)).flatMap(g => vres(g) || [])
       .filter(s => !orofoi || orofoi.includes(String(s.orofos)));
-    const thesi = thesiKarfitsas(stoixeia.map(bbGia));
+    let thesi = thesiKarfitsas(stoixeia.map(bbGia)), oroi = [...new Set(stoixeia.map(s => String(s.orofos)))];
+    if (!thesi && x?.katopsi) {
+      const k = egkyroSimeioKatopsis(x.katopsi);
+      if (k && (!orofoi || orofoi.map(String).includes(k.orofos))) { thesi = thesiApoKatopsi(k, ypsosOrofou); oroi = [k.orofos]; }
+    }
     if (!thesi) continue;
     ap.push({ guid: t.guid, titlos: t.titlos || '', katastasi: t.katastasi, xroma: XROMATA_KATASTASIS[t.katastasi], keimeno: KEIMENO_KATASTASIS[t.katastasi],
-      gramma: GRAMMA_KATASTASIS[t.katastasi], thesi, orofoi: [...new Set(stoixeia.map(s => String(s.orofos)))], thema: x });
+      gramma: GRAMMA_KATASTASIS[t.katastasi], thesi, orofoi: oroi, thema: x });
   }
   return ap;
 }
@@ -92,7 +118,8 @@ export function karfitses(ctx) {
 
   function ypologise() {
     const vres = g => ctx.epilogi?.api?.vres?.(g) ?? [];
-    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? filtroThematon.orates() });
+    const ypsosOrofou = id => ypsosOrofouApoFlo(ctx.flo?.(String(id)));
+    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? filtroThematon.orates(), ypsosOrofou });
     if (strosi) {
       const nea = new Map();
       for (const k of lista) {

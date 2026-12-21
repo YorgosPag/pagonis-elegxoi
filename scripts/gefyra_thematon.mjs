@@ -17,6 +17,8 @@
 // (όροφος, χώρος, στοιχείο, αναθεώρηση μοντέλου · έκδοση σελίδας, προέλευση + σημείο). ΜΟΝΟ τεχνικά πεδία από το json του θέματος·
 // καμία εικόνα στο GitHub (το στιγμιότυπο μένει στη σελίδα / βάση), κανένα όνομα πέρα από τον «Συντάκτη» που ήδη στέλνεται.
 // Εδώ οι καθαρές συναρτήσεις και ο γύρος με δοσμένους πελάτες· οι πραγματικοί (firebase, gh) στο τέλος του αρχείου.
+// ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα σε σημείο της κάτοψης χωρίς στοιχείο → γραμμή «Σημείο / Γραμμή κάτοψης» στο issue και «σημείο κάτοψης»
+// αντί για «0 στοιχεία» στο Telegram.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -25,6 +27,7 @@ import { ERGO_ID } from '../public/arxeia.js';
 import { GUID_RE } from '../public/v3/themata.js';
 import { themaApoEggrafi } from '../public/v3/themata_vasi.js';
 import { grammesPlaisiou, syntomoPlaisio } from '../public/v3/plaisio_thematos.js';
+import { egkyroSimeioKatopsis, mikosKatopsis } from '../public/v3/themata_bcf.js';
 import { REPO } from './egkriseis_koina.mjs';
 import { RIZA, firebase, mePrososrino } from './koina.mjs';
 
@@ -81,6 +84,19 @@ export function pinakasPlaisiou(plaisio) {
   return g.length ? ['**Πλαίσιο** (αυτόματο, τη στιγμή της δημιουργίας)', '', '| | |', '|---|---|', ...g.map(({ k, v }) => `| ${keli(k)} | ${keli(v)} |`), ''] : [];
 }
 
+const arith = v => v.toFixed(2).replace('-', '−').replace('.', ',');
+
+/**
+ * ΘΕΜ-ΠΙΝΕΖΑ (#231): το σημείο κάτοψης του θέματος σε κείμενο: «x 12,35 · y −3,21 μ. · όροφος 2» ή, με δεύτερο άκρο,
+ * «x … · y … → x … · y … μ. (μήκος 4,00 μ.) · όροφος 2». Κενό αν το θέμα δεν έχει σημείο κάτοψης.
+ */
+export function keimenoKatopsis(katopsi) {
+  const k = egkyroSimeioKatopsis(katopsi);
+  if (!k) return '';
+  const xy = p => `x ${arith(p.x)} · y ${arith(p.y)}`;
+  return (k.b ? `${xy(k)} → ${xy(k.b)} μ. (μήκος ${arith(mikosKatopsis(k))} μ.)` : `${xy(k)} μ.`) + ` · όροφος ${k.orofos}`;
+}
+
 /** Τίτλος του issue (όριο GitHub 256). */
 export const titlosIssue = t => kopse(`Θέμα 3D: ${xorisEmail(t.thema.titlos).replaceAll('@', '＠')}`, 250);
 
@@ -104,10 +120,11 @@ export function somaIssue({ ergo, guid, t }) {
     `| Ημερομηνία | ${katharoGh(th.dimiourgia)} |`,
     `| Έργο | ${katharoGh(ergo)} |`,
     ...(t.akinito ? [`| Ακίνητο | ${katharoGh(t.akinito)} |`] : []),
+    ...(t.katopsi ? [`| ${t.katopsi.b ? 'Γραμμή κάτοψης' : 'Σημείο κάτοψης'} | ${keli(keimenoKatopsis(t.katopsi))} |`] : []),
     `| Guid | \`${guid}\` |`,
     '',
     ...pinakasPlaisiou(t.plaisio),
-    `**Στοιχεία (GlobalId)**: ${st.length}`,
+    `**Στοιχεία (GlobalId)**: ${st.length || (t.katopsi ? 'κανένα — θέμα σε σημείο της κάτοψης' : 0)}`,
     ...st.slice(0, ORIO).map(g => `- \`${g}\``),
     ...(st.length > ORIO ? [`- … και άλλα ${st.length - ORIO}`] : []),
     '',
@@ -117,13 +134,21 @@ export function somaIssue({ ergo, guid, t }) {
   ].join('\n');
 }
 
+/** Πόσα στοιχεία, ή (θέμα σε σημείο της κάτοψης χωρίς στοιχείο) «σημείο κάτοψης» / «γραμμή κάτοψης 4,00 μ.». */
+const posa = t => {
+  const n = (t.thema.stoixeia || []).length;
+  if (n || !t.katopsi) return `${n} στοιχεία`;
+  const m = mikosKatopsis(t.katopsi);
+  return m != null ? `γραμμή κάτοψης ${arith(m)} μ.` : 'σημείο κάτοψης';
+};
+
 /** Σύντομο μήνυμα Telegram (απλό κείμενο). */
 export function keimenoTelegram({ ergo, guid, t, issue }) {
   const th = t.thema;
   const entoli = th.perigrafi ? `\n${kopse(xorisEmail(th.perigrafi), 300)}` : '';
   const pl = syntomoPlaisio(t.plaisio), plaisio = pl ? `📍 ${kopse(xorisEmail(pl), 300)}\n` : '';
   return `🧩 Νέο θέμα 3D: ${kopse(xorisEmail(th.titlos), 150)}${entoli}\n`
-    + `${th.sovarotita} · ${th.ypefthynos} · ${onomaSyntakti(th.syggrafeas)} · ${(th.stoixeia || []).length} στοιχεία\n`
+    + `${th.sovarotita} · ${th.ypefthynos} · ${onomaSyntakti(th.syggrafeas)} · ${posa(t)}\n`
     + plaisio
     + `${issue?.url || `GitHub #${issue?.n}`}\n${syndesmos(ergo, guid)}`;
 }

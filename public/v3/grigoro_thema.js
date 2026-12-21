@@ -64,12 +64,25 @@ export function thesiMenou({ x, y }, { w, h }, { vw, vh }, akri = 4) {
 /**
  * Τα στοιχεία του μενού του δεξιού κλικ. stoxos = υπάρχει αντικείμενο κάτω από τον δείκτη (αλλιώς «Νέο θέμα» ανενεργό:
  * το μενού φαίνεται, ώστε ο χρήστης να βλέπει τι υπάρχει). «Εστίαση» πάντα: στην επιλογή ή, χωρίς επιλογή, σε όλα.
+ * ΘΕΜ-ΠΙΝΕΖΑ (#231): simeio = το κλικ έγινε σε σημείο της κάτοψης 2D (έχει συντεταγμένες έργου). Τότε το θέμα μπαίνει ΚΑΙ
+ * χωρίς στοιχείο από κάτω (κενό, γραμμή DWG), όπως οι πινέζες του ACC / BIMcollab: «Νέο θέμα εδώ» (ένα σημείο) και
+ * «Νέο θέμα από εδώ ως…» (Α→Β, δεύτερο κλικ). Με στοιχείο από κάτω μένει και το «Νέο θέμα» του στοιχείου, πρώτο.
  */
-export function stoixeiaMenou({ stoxos = false } = {}) {
+export function stoixeiaMenou({ stoxos = false, simeio = false } = {}) {
   return [
-    { id: 'neo-thema', etiketa: 'Νέο θέμα', energo: !!stoxos },
+    ...(stoxos || !simeio ? [{ id: 'neo-thema', etiketa: 'Νέο θέμα', energo: !!stoxos }] : []),
+    ...(simeio ? [
+      { id: 'neo-thema-edo', etiketa: 'Νέο θέμα εδώ', energo: true },
+      { id: 'neo-thema-grammi', etiketa: 'Νέο θέμα από εδώ ως…', energo: true },
+    ] : []),
     { id: 'estiasi', etiketa: stoxos ? 'Εστίαση στην επιλογή' : 'Εστίαση σε όλα', energo: true },
   ];
+}
+
+/** ΘΕΜ-ΠΙΝΕΖΑ (#231): «N στοιχεία» της φόρμας νέου θέματος από τα GlobalId της επιλογής (μοναδικά)· κανένα = ''. */
+export function keimenoStoixeion(gids) {
+  const n = new Set((gids || []).filter(g => typeof g === 'string' && g)).size;
+  return n === 0 ? '' : n === 1 ? '1 στοιχείο' : `${n} στοιχεία`;
 }
 
 /** Πλοήγηση με βέλη (WAI-ARIA menu): το επόμενο ΕΝΕΡΓΟ στοιχείο από το i προς τα vima (±1), κυκλικά· −1 αν κανένα. */

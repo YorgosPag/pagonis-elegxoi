@@ -97,8 +97,9 @@ const apoBase64 = dataUrl => {
  * Τα αρχεία του .bcfzip (χωρίς πακετάρισμα): για έλεγχο και για τα τεστ.
  * themata: θέματα 3D (themata_bcf, με όψεις / στιγμιότυπα / σχόλια) ή σκέτα θέματα ευρημάτων (themata.js, μόνο markup).
  * Άκυρο θέμα ή διπλό guid ⇒ σφάλμα: η εξαγωγή δεν «πετά» σιωπηλά θέματα.
+ * ypsosOrofou(orofos) → μέτρα (προαιρετικό, ΘΕΜ-ΠΙΝΕΖΑ #231): ύψος της γραμμής Α→Β των θεμάτων της κάτοψης (BCF Lines).
  */
-export function arxeiaBcf(themata, { ergo = null } = {}) {
+export function arxeiaBcf(themata, { ergo = null, ypsosOrofou = null } = {}) {
   if (!Array.isArray(themata)) throw new Error('ΣΥΝ-01: τα θέματα πρέπει να είναι πίνακας');
   const enc = new TextEncoder(), kathara = [], arxeia = [], guids = new Set();
   themata.forEach((x, i) => {
@@ -106,7 +107,7 @@ export function arxeiaBcf(themata, { ergo = null } = {}) {
     if (x?.v === EKDOSI_THEMATOS_3D && x.thema) {
       const t = egkyroThema3d(x);
       if (!t) throw new Error(`ΣΥΝ-01: μη έγκυρο θέμα 3D στη θέση ${i}`);
-      thema = t.thema; lista = arxeiaThematos(t);
+      thema = t.thema; lista = arxeiaThematos(t, { ypsosOrofou });
     } else {
       thema = egkyroThema(x);
       if (!thema) throw new Error(`ΣΥΝ-01: μη έγκυρο θέμα στη θέση ${i}`);
@@ -124,4 +125,5 @@ export function arxeiaBcf(themata, { ergo = null } = {}) {
 }
 
 /** Όλα τα θέματα → .bcfzip (Uint8Array). Στη σελίδα: new Blob([bcfzip(…)], {type: 'application/octet-stream'}). */
-export const bcfzip = (themata, { ergo = null, imerominia } = {}) => zipStore(arxeiaBcf(themata, { ergo }), { imerominia });
+export const bcfzip = (themata, { ergo = null, imerominia, ypsosOrofou = null } = {}) =>
+  zipStore(arxeiaBcf(themata, { ergo, ypsosOrofou }), { imerominia });

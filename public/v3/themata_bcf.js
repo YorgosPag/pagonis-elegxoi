@@ -32,18 +32,42 @@ export function egkyroSxolio(c, guidOpseon = []) {
 /** Όριο συντεταγμένων κάτοψης (μ.): πολύ πέρα από κάθε έργο, ώστε να κόβονται μόνο τα σκουπίδια. */
 const ORIO_KATOPSIS = 1e6;
 
+const arithmos = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= ORIO_KATOPSIS;
+const xiliosta = v => Math.round(v * 1000) / 1000 + 0;   // στο χιλιοστό, ποτέ «−0»
+
 /**
  * ΚΑΤ-ΕΡΓ-01 (Γιώργος 21/12/2026): το σημείο ενός θέματος που καρφώθηκε πάνω στην κάτοψη 2D → καθαρό αντίγραφο ή null.
  * {x, y} σε μέτρα του έργου (ίδιες συντεταγμένες με τα πολύγωνα της κάτοψης και το epilogi.apoKatopsi), στρογγυλά στο χιλιοστό,
  * και orofos = ο όροφος της κάτοψης (κείμενο). Ζει μέσα στο json του θέματος: ίδια εγγραφή της βάσης, ίδιοι κανόνες.
+ * ΘΕΜ-ΠΙΝΕΖΑ (#231): προαιρετικό δεύτερο σημείο b = {x, y} στον ίδιο όροφο, για «από εδώ ως εκεί» (Α→Β). Άκυρο b = άκυρο
+ * σημείο (όχι σιωπηλή απώλεια)· b ίδιο με το Α (στο χιλιοστό) φεύγει: δεν είναι γραμμή.
  */
 export function egkyroSimeioKatopsis(s) {
   if (!s || typeof s !== 'object') return null;
-  if (![s.x, s.y].every(v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= ORIO_KATOPSIS)) return null;
+  if (![s.x, s.y].every(arithmos)) return null;
   const orofos = typeof s.orofos === 'number' && Number.isFinite(s.orofos) ? String(s.orofos) : s.orofos;
   if (typeof orofos !== 'string' || !orofos.trim() || orofos.length > 40) return null;
-  const k = v => Math.round(v * 1000) / 1000 + 0;   // ποτέ «−0»
-  return { x: k(s.x), y: k(s.y), orofos: orofos.trim() };
+  const a = { x: xiliosta(s.x), y: xiliosta(s.y), orofos: orofos.trim() };
+  if (s.b == null) return a;
+  if (typeof s.b !== 'object' || ![s.b.x, s.b.y].every(arithmos)) return null;
+  const b = { x: xiliosta(s.b.x), y: xiliosta(s.b.y) };
+  return b.x === a.x && b.y === a.y ? a : { ...a, b };
+}
+
+/**
+ * ΘΕΜ-ΠΙΝΕΖΑ (#231): δύο κλικ στην κάτοψη (Α, Β = {x, y, orofos}) → σημείο κάτοψης με b, ή null. Το Β πρέπει να είναι στον
+ * ΙΔΙΟ όροφο με το Α (μία γραμμή = μία κάτοψη)· Β ίδιο με το Α δίνει απλό σημείο.
+ */
+export function grammiKatopsis(a, b) {
+  const A = egkyroSimeioKatopsis(a), B = egkyroSimeioKatopsis(b);
+  if (!A || !B || A.orofos !== B.orofos) return null;
+  return egkyroSimeioKatopsis({ x: A.x, y: A.y, orofos: A.orofos, b: { x: B.x, y: B.y } });
+}
+
+/** Μήκος Α→Β του σημείου κάτοψης σε μέτρα (στο χιλιοστό) ή null όταν είναι ένα σημείο. */
+export function mikosKatopsis(s) {
+  const k = egkyroSimeioKatopsis(s);
+  return k?.b ? xiliosta(Math.hypot(k.b.x - k.x, k.b.y - k.y)) : null;
 }
 
 /**
@@ -130,15 +154,19 @@ const component = (g, b) => `${b}<Component IfcGuid="${xmlAttr(g)}"/>`;
 
 /**
  * viewpoint.bcfv (BCF 3.0 visinfo.xsd): Components (Selection = τα στοιχεία του θέματος, Visibility = η ορατότητα της
- * όψης), κάμερα (Orthogonal / Perspective, με AspectRatio), ClippingPlanes. Δέχεται μόνο έγκυρη όψη· αλλιώς σφάλμα.
+ * όψης), κάμερα (Orthogonal / Perspective, με AspectRatio), Lines, ClippingPlanes. Δέχεται μόνο έγκυρη όψη· αλλιώς σφάλμα.
+ * ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα σε σημείο της κάτοψης = viewpoint ΧΩΡΙΣ Selection (κανένα στοιχείο)· grammes = [{apo, eos}]
+ * σε άξονες IFC ({x, y, z}, z = ύψος) για το «από εδώ ως εκεί» (BCF Lines / Line: StartPoint, EndPoint).
  */
-export function viewpointXml({ guid, opsi, epilegmena = [] }) {
+export function viewpointXml({ guid, opsi, epilegmena = [], grammes = [] }) {
   const o = egkyriOpsi(opsi);
   if (!o || !einaiGuid(guid)) throw new Error('ΘΕΜ-01: μη έγκυρη όψη BCF');
   const vis = o.bcf.components.visibility, epil = [...new Set(epilegmena.flatMap(ifcGuids))];   // Visibility: ήδη ένα GlobalId ανά εξαίρεση (egkyriOpsi)
   if (!epil.every(einaiIfcGuid) || !vis.exceptions.every(e => einaiIfcGuid(e.ifc_guid))) throw new Error('ΘΕΜ-01: στοιχείο χωρίς IfcGuid');
   const orth = o.bcf.orthogonal_camera, c = orth || o.bcf.perspective_camera, kam = orth ? 'OrthogonalCamera' : 'PerspectiveCamera';
   if (!(c.aspect_ratio > 0) || (!orth && !(c.field_of_view < 180))) throw new Error('ΘΕΜ-01: κάμερα εκτός BCF');   // PositiveDouble · FieldOfView (0, 180)
+  const simeio = p => p && ['x', 'y', 'z'].every(k => typeof p[k] === 'number' && Number.isFinite(p[k]));
+  if (!Array.isArray(grammes) || !grammes.every(l => simeio(l?.apo) && simeio(l?.eos))) throw new Error('ΘΕΜ-01: μη έγκυρη γραμμή BCF');
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<VisualizationInfo Guid="${guid}">`,
@@ -155,6 +183,9 @@ export function viewpointXml({ guid, opsi, epilegmena = [] }) {
     orth ? `  <ViewToWorldScale>${ar(c.view_to_world_scale)}</ViewToWorldScale>` : `  <FieldOfView>${ar(c.field_of_view)}</FieldOfView>`,
     `  <AspectRatio>${ar(c.aspect_ratio)}</AspectRatio>`,
     ` </${kam}>`,
+    ...(grammes.length ? [' <Lines>', ...grammes.flatMap(l => [
+      '  <Line>', ...xyz('StartPoint', l.apo, '   '), ...xyz('EndPoint', l.eos, '   '), '  </Line>',
+    ]), ' </Lines>'] : []),
     ...(o.bcf.clipping_planes.length ? [' <ClippingPlanes>', ...o.bcf.clipping_planes.flatMap(p => [
       '  <ClippingPlane>', ...xyz('Location', p.location, '   '), ...xyz('Direction', p.direction, '   '), '  </ClippingPlane>',
     ]), ' </ClippingPlanes>'] : []),
@@ -164,18 +195,30 @@ export function viewpointXml({ guid, opsi, epilegmena = [] }) {
 }
 
 /**
+ * ΘΕΜ-ΠΙΝΕΖΑ (#231): η γραμμή Α→Β ενός θέματος της κάτοψης σε άξονες IFC (x, y της κάτοψης, z = ύψος του ορόφου), ή []
+ * όταν το θέμα δεν έχει Α→Β ή δεν ξέρουμε το ύψος του ορόφου. ypsosOrofou(orofos) → μέτρα (π.χ. η στάθμη τομής της κάτοψης).
+ */
+export function grammesKatopsisBcf(thema3d, ypsosOrofou) {
+  const k = thema3d?.katopsi && egkyroSimeioKatopsis(thema3d.katopsi);
+  if (!k?.b || typeof ypsosOrofou !== 'function') return [];
+  const z = ypsosOrofou(k.orofos);
+  if (typeof z !== 'number' || !Number.isFinite(z)) return [];
+  return [{ apo: { x: k.x, y: k.y, z }, eos: { x: k.b.x, y: k.b.y, z } }];
+}
+
+/**
  * Τα αρχεία ενός θέματος για τον φάκελό του στο .bcfzip (<guid θέματος>/…): markup.bcf, ένα .bcfv ανά όψη και το
- * στιγμιότυπο (.png, ως data URL· το πακετάρισμα σε zip είναι της εξαγωγής του #56).
+ * στιγμιότυπο (.png, ως data URL· το πακετάρισμα σε zip είναι της εξαγωγής του #56). ypsosOrofou: βλ. grammesKatopsisBcf.
  * @returns [{onoma, keimeno} | {onoma, dataUrl}]
  */
-export function arxeiaThematos(thema3d) {
+export function arxeiaThematos(thema3d, { ypsosOrofou = null } = {}) {
   const t = egkyroThema3d(thema3d);
   if (!t) throw new Error('ΘΕΜ-01: μη έγκυρο θέμα 3D (χωρίς στοιχείο ή όψη;)');
-  const f = t.thema.guid;
+  const f = t.thema.guid, grammes = grammesKatopsisBcf(t, ypsosOrofou);
   return [
     { onoma: `${f}/markup.bcf`, keimeno: markupXml(t.thema, { sxolia: t.sxolia, opseis: t.opseis.map(o => ({ guid: o.guid, stigmiotypo: !!o.stigmiotypo })) }) },
     ...t.opseis.flatMap(o => [
-      { onoma: `${f}/${o.guid}.bcfv`, keimeno: viewpointXml({ guid: o.guid, opsi: o.opsi, epilegmena: t.thema.stoixeia }) },
+      { onoma: `${f}/${o.guid}.bcfv`, keimeno: viewpointXml({ guid: o.guid, opsi: o.opsi, epilegmena: t.thema.stoixeia, grammes }) },
       ...(o.stigmiotypo ? [{ onoma: `${f}/${o.guid}.png`, dataUrl: o.stigmiotypo }] : []),
     ]),
   ];

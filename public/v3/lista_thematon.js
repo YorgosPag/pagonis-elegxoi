@@ -44,6 +44,48 @@ export async function anoixeThema(v3, thema, opsi = null) {
   return { ok: !minima, minima, epilegmena: vrethikan.length, leipoun };
 }
 
+// ΘΕΜ-ΠΙΝΕΖΑ (#231, Γιώργος 21/12/2026): η γραμμή δείχνει ΚΑΙ την εντολή διόρθωσης (BCF Description), όχι μόνο τον τίτλο
+// (πολλοί τίτλοι μοιάζουν: «5ΟΣ · 40% · Τοίχος»): 1–2 γραμμές στη λίστα, όλο το κείμενο στο επιλεγμένο / ανοιγμένο θέμα,
+// επιλέξιμο κείμενο + «Αντιγραφή». Το επιλεγμένο θέμα (κλικ σε καρφίτσα ή στη λίστα) φωτίζεται και έρχεται σε θέα (όπως ACC /
+// BIMcollab: aria-current), φεύγει με Esc. Τα στυλ μπαίνουν inline με μεταβλητές + προεπιλογές, ώστε να δουλεύουν χωρίς CSS σελίδας.
+
+/** Οι πρώτες `n` γραμμές (και ως `maxXar` χαρακτήρες) του κειμένου· perikopike = κόπηκε κάτι. Κενό / null → ''. */
+export function syntomoKeimeno(keimeno, { grammes = 2, maxXar = 240 } = {}) {
+  const k = typeof keimeno === 'string' ? keimeno.replace(/\r\n?/g, '\n').trim() : '';
+  if (!k) return { keimeno: '', perikopike: false };
+  const ol = k.split('\n');
+  let syn = ol.slice(0, Math.max(1, grammes)).join('\n');
+  if (syn.length > maxXar) syn = syn.slice(0, maxXar).trimEnd();
+  const perikopike = syn.length < k.length;
+  return { keimeno: perikopike ? `${syn}…` : syn, perikopike };
+}
+
+/**
+ * «Από προηγούμενο»: οι εντολές διόρθωσης (perigrafi) των θεμάτων, μοναδικές, η πιο πρόσφατη πρώτη (dimiourgia),
+ * το πολύ `orio`. Άκυρα θέματα και κενά κείμενα αγνοούνται· ίδιο κείμενο με άλλα κενά = ίδιο.
+ */
+export function prosfataKeimena(themata, { orio = 10 } = {}) {
+  const ola = (themata || []).map(egkyroThema).filter(t => t && t.perigrafi)
+    .sort((a, b) => (Date.parse(b.dimiourgia) || 0) - (Date.parse(a.dimiourgia) || 0));
+  const eidame = new Set(), ap = [];
+  for (const t of ola) {
+    const kl = t.perigrafi.replace(/\s+/g, ' ').trim();
+    if (eidame.has(kl)) continue;
+    eidame.add(kl); ap.push(t.perigrafi);
+    if (ap.length >= orio) break;
+  }
+  return ap;
+}
+
+/** Νέο επιλεγμένο θέμα: guid που υπάρχει στη λίστα, αλλιώς κανένα (null). */
+export function neoEpilegmeno(themata, guid) {
+  return guid && (themata || []).some(t => t && t.guid === guid) ? guid : null;
+}
+
+const STYL_ENTOLI = 'flex:1 1 100%;width:100%;margin:.15rem 0 .1rem;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;cursor:text;font-size:.92em;color:var(--v3-themata-entoli, inherit)';
+const STYL_KLEISTI = ';display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden';
+const STYL_EPILOGI = 'background:var(--v3-themata-epilogi-fonto, rgba(37,99,235,.12));box-shadow:inset 3px 0 0 var(--v3-themata-epilogi, #2563eb)';
+
 const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο' : `Δεν βρέθηκαν ${n} στοιχεία`) + ' του θέματος στους φορτωμένους ορόφους.';
 
 /**
@@ -61,7 +103,10 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', filtroKat: 'Φίλτρο κατάστασης', kleista: 'Εμφάνιση κλειστών',
     epalitheusi: '✓ Επαλήθευση — Κλείσιμο', epalitheusiTitlos: 'Η διόρθωση ελέγχθηκε: το θέμα γίνεται «Κλειστό»',
     epanafora: '↺ Επαναφορά (Ανοιχτό)', epanaforaTitlos: 'Η διόρθωση δεν στέκει: το θέμα ξανανοίγει',
-    kryfo: 'Το θέμα κρύβεται από το φίλτρο κατάστασης (π.χ. «Εμφάνιση κλειστών»).', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.', ...keimena,
+    kryfo: 'Το θέμα κρύβεται από το φίλτρο κατάστασης (π.χ. «Εμφάνιση κλειστών»).', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.',
+    entoli: 'Εντολή διόρθωσης', antigrafiEntolis: 'Αντιγραφή', antigrafiEntolisTitlos: 'Αντιγραφή της εντολής διόρθωσης (για νέο θέμα)',
+    antigraftikeEntoli: 'Η εντολή αντιγράφηκε.', xorisProxeiro: 'Δεν επιτρέπεται το πρόχειρο: επίλεξε το κείμενο και αντίγραψέ το με Ctrl+C.',
+    ...keimena,
   };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -99,8 +144,11 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   riza.append(filtra, filtraKat, lista, minima);
   doxeio.append(riza);
 
-  let themata = [];
+  let themata = [], epilegmeno = null;   // guid του φωτισμένου θέματος (καρφίτσα / λίστα) ή null
   const epiloges = new Set();
+  // Esc: φεύγει η επισήμανση (δεν σταματά το Esc για τη σελίδα / το 3D)
+  const pliktro = e => { if (e.key === 'Escape' && epilegmeno) epilexe(null); };
+  egg.addEventListener?.('keydown', pliktro);   // (έγγραφο χωρίς συμβάντα, π.χ. ψεύτικο των τεστ: χωρίς Esc)
   const offFiltro = filtro.on(() => zografise());
 
   function epilogi(onoma, times, timi, allaxe) {
@@ -125,9 +173,12 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     const g = el('li', 'v3-themata-gr');
     g.dataset.guid = t.guid; g.dataset.sovarotita = t.sovarotita; g.dataset.katastasi = t.katastasi;
     const sov = el('span', 'v3-themata-sov', t.sovarotita);
+    const epil = t.guid === epilegmeno;
+    if (epil) { g.classList.add('v3-themata-epilegmeno'); g.setAttribute('aria-current', 'true'); g.style.cssText = STYL_EPILOGI; }
     const anoixe = el('button', 'v3-themata-anoixe', t.titlos); anoixe.type = 'button';
     anoixe.title = `${K.anoixe} · ${t.kanonas.kodikos} · ${t.kanonas.arthro}`;
     anoixe.addEventListener('click', async () => {
+      epilexe(t.guid, { estiasi: true });
       const r = await anoixeThema(v3, t, opsiGia(t.guid));
       if (r.akyri) return;
       const leipoun = r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : '';
@@ -151,7 +202,34 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
       an.addEventListener('click', () => allaxePedio(t.guid, 'katastasi', 'Ανοιχτό'));
       g.append(kl, an);
     }
+    if (t.perigrafi) {   // η εντολή διόρθωσης: 1–2 γραμμές, ολόκληρη στο επιλεγμένο· επιλέξιμη + «Αντιγραφή»
+      const { keimeno, perikopike } = syntomoKeimeno(t.perigrafi);
+      const p = el('p', 'v3-themata-entoli', epil ? t.perigrafi : keimeno);
+      p.setAttribute('aria-label', K.entoli);
+      p.style.cssText = STYL_ENTOLI + (epil ? '' : STYL_KLEISTI);
+      if (perikopike) { p.title = t.perigrafi; p.setAttribute('aria-expanded', String(epil)); }
+      const ant = el('button', 'v3-themata-antigrafi', K.antigrafiEntolis); ant.type = 'button'; ant.title = K.antigrafiEntolisTitlos;
+      ant.addEventListener('click', async () => {
+        try { await egg.defaultView.navigator.clipboard.writeText(t.perigrafi); minima.textContent = K.antigraftikeEntoli; }
+        catch {   // χωρίς πρόχειρο (http, άρνηση): ολόκληρο το κείμενο, επιλεγμένο, για Ctrl+C
+          p.textContent = t.perigrafi; p.style.cssText = STYL_ENTOLI;
+          const sel = egg.defaultView.getSelection?.(), r = egg.createRange?.();
+          if (sel && r) { r.selectNodeContents(p); sel.removeAllRanges(); sel.addRange(r); }
+          minima.textContent = K.xorisProxeiro;
+        }
+      });
+      g.append(p, ant);
+    }
     return g;
+  }
+
+  /** Φωτίζει το θέμα `guid` (null = κανένα) και το φέρνει σε θέα· χωρίς να ανοίγει όψη ή επιλογή στο 3D. */
+  function epilexe(guid, { estiasi = false } = {}) {
+    epilegmeno = neoEpilegmeno(themata, guid);
+    zografise(...(estiasi && epilegmeno ? [epilegmeno, 'anoixe'] : []));   // κλικ στη λίστα: η εστίαση μένει στο κουμπί
+    const e = epilegmeno && lista.querySelector(`[data-guid="${epilegmeno}"]`);
+    if (e) e.scrollIntoView?.({ block: 'nearest' });
+    return !!e;
   }
 
   /** Ξαναφτιάχνει τη λίστα· estiasi = [guid, πεδίο]: η εστίαση μένει στο ίδιο πεδίο του ίδιου θέματος (που ίσως άλλαξε θέση). */
@@ -183,17 +261,24 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   zografise();
   return {
     /** Νέα θέματα από τη σελίδα (π.χ. μετά από φόρτωση)· τα άκυρα αγνοούνται. Το φίλτρο μένει. */
-    ananeosi(nea) { themata = (nea || []).map(egkyroThema).filter(Boolean); zografise(); },
+    ananeosi(nea) { themata = (nea || []).map(egkyroThema).filter(Boolean); epilegmeno = neoEpilegmeno(themata, epilegmeno); zografise(); },
     themata: () => themata.map(t => egkyroThema(t)),
     /** Άνοιγμα θέματος με το guid του (σύνδεσμος κοινοποίησης): όψη + επιλογή. false αν το θέμα δεν υπάρχει στη λίστα. */
     async anoixe(guid) {
       const t = themata.find(x => x.guid === guid);
       if (!t) return false;
+      epilexe(guid);   // ΘΕΜ-ΠΙΝΕΖΑ: κλικ σε καρφίτσα → η γραμμή φωτίζεται και έρχεται σε θέα
       const r = await anoixeThema(v3, t, opsiGia(t.guid));
       const kryfo = filtroKatastasis([t], filtro.pare()).length ? '' : K.kryfo;
       if (!r.akyri) minima.textContent = [r.minima, r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : '', kryfo].filter(Boolean).join(' ');
       return true;
     },
-    katastrofi() { offFiltro(); riza.remove(); themata = []; },
+    /** Επισήμανση χωρίς άνοιγμα (π.χ. η σελίδα καθάρισε την επιλογή: epilexe(null)). false αν δεν φαίνεται στη λίστα. */
+    epilexe,
+    /** Το φωτισμένο θέμα (guid) ή null. */
+    epilegmeno: () => epilegmeno,
+    /** «Από προηγούμενο»: οι πρόσφατες εντολές διόρθωσης των θεμάτων της λίστας. */
+    prosfataKeimena: (rythmiseis) => prosfataKeimena(themata, rythmiseis),
+    katastrofi() { offFiltro(); egg.removeEventListener?.('keydown', pliktro); riza.remove(); themata = []; epilegmeno = null; },
   };
 }
