@@ -97,7 +97,7 @@ export function dimiourgia(canvas, r = {}) {
   };
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
-  let ekkremei = false, katastrafike = false, raf = 0;
+  let ekkremei = false, katastrafike = false, raf = 0, teleytaioKare = 0;
   function kare(t) {
     ekkremei = false; raf = 0;
     if (katastrafike) return;
@@ -112,8 +112,16 @@ export function dimiourgia(canvas, r = {}) {
     ctx.info = { calls: tomi + renderer.info.render.calls, triangles: renderer.info.render.triangles };   // πριν από κύβο / επικάλυψη
     for (const f of ctx.metaSxediasi) f(renderer);
     ctx.apodosi?.katagrafi(t, performance.now() - t0);
+    teleytaioKare = performance.now();
     if (ksana) ctx.zitaSxediasi();
   }
+  // 3D-ΑΚΜ-02: δουλειά παρασκηνίου (ομαλή σκίαση) μόνο όταν η εικόνα ηρεμεί: κανένα καρέ για HREMIA_MS. Ένα αδρανές διάστημα
+  // ανάμεσα σε καρέ μιας κίνησης δεν φτάνει: ένα μεγάλο πλέγμα θα έριχνε τα καρέ (apodosi: ακμές, ποιότητα σκιών).
+  const HREMIA_MS = 600, idle = globalThis.requestIdleCallback ? f => requestIdleCallback(f) : f => setTimeout(f, 0);
+  const otanIremei = f => {
+    const dokimi = () => { if (katastrafike) return; if (ekkremei || performance.now() - teleytaioKare < HREMIA_MS) setTimeout(dokimi, HREMIA_MS); else idle(() => (ekkremei ? dokimi() : f())); };
+    dokimi();
+  };
   ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; raf = requestAnimationFrame(kare); } };
 
   // --- μέγεθος: ο canvas ορίζεται από τη σελίδα (CSS)· εδώ μόνο ακολουθούμε
@@ -209,7 +217,7 @@ export function dimiourgia(canvas, r = {}) {
       for (const f of ctx.anaFortosi) f(rec);
       // 3D-ΑΚΜ-02: ομαλή σκίαση των καμπυλών σε αδρανή διαστήματα, όχι στη φόρτωση (στο κινητό θα κρατούσε την οθόνη δευτερόλεπτα)
       // Μία σχεδίαση στο τέλος, όχι ανά πλέγμα: διαδοχικά καρέ θα μετρούσαν ως «κίνηση» (apodosi.js) και θα έσβηναν τις ακμές.
-      rec.omala = ouraOmalis(rec.meshes, { energo: o => ctx.emfanisi.omalo?.(rec, o) });
+      rec.omala = ouraOmalis(rec.meshes, { idle: otanIremei, energo: o => ctx.emfanisi.omalo?.(rec, o) });
       rec.omala.telos.then(ok => { if (ok) ctx.zitaSxediasi(); });
       return rec;
     })();
