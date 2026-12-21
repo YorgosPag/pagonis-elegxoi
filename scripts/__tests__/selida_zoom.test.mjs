@@ -41,6 +41,9 @@ const VOITHOI = `
 async function anoixe() {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   await s.perimene(FORTOSE);
+  // χωρίς οριζόντια τομή (όπως τα άλλα τεστ 3D): οι μετρήσεις εδώ δεν λογαριάζουν τα επίπεδα τομής
+  if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
+  await s.perimene('__v3.eswteriko.renderer.clippingPlanes.length === 0', 'η οριζόντια τομή έκλεισε');
   await s.trexe(VOITHOI);
   return s;
 }
