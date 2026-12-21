@@ -132,10 +132,11 @@ test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), π
     assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs')], ['+1,50', '+4,50']);
     assert.ok(konta((await tomi(s)).epipeda[0].location[1], 4.5));
 
-    // ετικέτα στο 3D: η ίδια τιμή, πάνω στο επίπεδο
+    // ετικέτες: η ίδια τιμή· η κατακόρυφη πάνω στο επίπεδο, το ύψος της οριζόντιας (ΚΑΤ-ΕΡΓ-01) ένδειξη DOM κάτω αριστερά
     k = await tomi(s);
     assert.deepEqual(k.etiketes.map(e => e.keimeno), ['+1,50 μ. (απόλυτο +4,50)', 'x = 2,00 μ.']);
-    assert.ok(konta(k.etiketes[0].thesi[1], 4.5) && konta(k.etiketes[1].thesi[0], 2));
+    assert.ok(k.etiketes[0].thesi === null && k.etiketes[0].gonia === 'kato-aristera' && konta(k.etiketes[1].thesi[0], 2));
+    assert.equal(await keimeno(s, '.v3-tomi-ypsos'), '+1,50 μ. (απόλυτο +4,50)');
     assert.deepEqual(lathi(s), []);
   } finally { await s.kleise(); }
 });
