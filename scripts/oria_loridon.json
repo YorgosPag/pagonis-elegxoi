@@ -13,5 +13,10 @@
   "sfalmaApi": {
     "stop": 2,
     "parathyro_lepta": 30
+  },
+  "proypologismos": {
+    "klisis": 250,
+    "symptyxeis": 4,
+    "proeidopoiisi_pososto": 80
   }
 }
