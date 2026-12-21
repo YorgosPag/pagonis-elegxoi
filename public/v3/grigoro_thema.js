@@ -79,6 +79,12 @@ export function stoixeiaMenou({ stoxos = false, simeio = false } = {}) {
   ];
 }
 
+/** ΘΕΜ-ΠΙΝΕΖΑ (#231): «N στοιχεία» της φόρμας νέου θέματος από τα GlobalId της επιλογής (μοναδικά)· κανένα = ''. */
+export function keimenoStoixeion(gids) {
+  const n = new Set((gids || []).filter(g => typeof g === 'string' && g)).size;
+  return n === 0 ? '' : n === 1 ? '1 στοιχείο' : `${n} στοιχεία`;
+}
+
 /** Πλοήγηση με βέλη (WAI-ARIA menu): το επόμενο ΕΝΕΡΓΟ στοιχείο από το i προς τα vima (±1), κυκλικά· −1 αν κανένα. */
 export function epomenoEnergo(stoixeia, i, vima = 1) {
   const n = (stoixeia || []).length;

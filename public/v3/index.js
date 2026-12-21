@@ -8,6 +8,7 @@
 export { dimiourgia } from './pyrinas.js';
 export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
 export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon.js';
+export { neoEpilegmeno, prosfataKeimena, syntomoKeimeno } from './lista_thematon.js';
 export { syzitisiUI, morfiImerominias } from './syzitisi.js';
 export { kouti as koutiPerioxis, stoixeiaPerioxis, epipedaPerioxis, bcfEpipedaPerioxis, perigrafiPerioxis } from './perioxi.js';
 export { themaDiorthosis, egkyroThema3d, prosthikiSxoliou, viewpointXml, arxeiaThematos, mporeiNaOrisei } from './themata_bcf.js';

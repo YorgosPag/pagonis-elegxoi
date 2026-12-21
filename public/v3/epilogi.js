@@ -29,7 +29,7 @@
 import * as THREE from 'three';
 import {
   kyklosEpilogis, monadika, katopsiSe3d, tridiastatoSeKatopsi, kleidi, apoKleidi, analysiEpilogis, egkyriAnalysi,
-  syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, gidLista,
+  syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, piasmenoStinKatopsi, gidLista,
 } from './logiki.js';
 import { KANALI } from './ylika.js';
 import { synola, klik as klikMeri, katevasma, pliktroMeri, synoloStoixeiou, olaTou, ypopsifioi as ypopsifioiMeri, keimenoMeron } from './meri.js';
@@ -283,21 +283,38 @@ export function epilogi(ctx) {
     return epilexe(k.orofos, k.id, { apo: 'api' });
   }
 
-  /** Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου. */
-  function apoKatopsi(x, y, orofos = ctx.orofos) {
+  /**
+   * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου.
+   * ΘΕΜ-ΠΙΝΕΖΑ (#231): tropos = 'enallagi' (Ctrl+κλικ: μπαίνει / βγαίνει από την επιλογή, κλικ στο κενό δεν την αδειάζει).
+   */
+  function apoKatopsi(x, y, orofos = ctx.orofos, { tropos = 'nea' } = {}) {
     // Η κάτοψη δείχνει ό,τι κόβει το ύψος τομής ΚΑΙ ό,τι φαίνεται κάτω από αυτό. Η ακτίνα ξεκινά ΠΑΝΩ από τον όροφο
     // (αν ξεκινούσε στο ύψος τομής, θα ήταν ΜΕΣΑ στην κομμένη κολώνα και δεν θα τη χτυπούσε), χωρίς τα επίπεδα τομής,
     // και κρατά μόνο στοιχεία που αρχίζουν κάτω από το ύψος τομής: όχι πρέκια, φωτιστικά οροφής, ό,τι κρέμεται από πάνω.
     orofos = String(orofos);
     const fo = ctx.flo(orofos), p = katopsiSe3d(x, y), r = rec(orofos);
-    if (!r) { epilexe(null, null, { apo: 'katopsi' }); return null; }
+    if (!r) { epilexe(null, null, { apo: 'katopsi', tropos }); return null; }
     const ypsos = fo?.stathmes?.tomi ?? Infinity;
     const korifi = r.feats.reduce((m, f) => (f.bb ? Math.max(m, f.bb[4]) : m), -Infinity) + 1;
     const ap = ctx.aktina(null, new THREE.Vector3(p.x, korifi, p.z), new THREE.Vector3(0, -1, 0), { xorisTomes: true })
       .filter(h => h.orofos === orofos && (r.feats[h.id]?.bb?.[1] ?? -Infinity) <= ypsos + 1e-3);
     const h = ap.find(a => !a.tzami) || ap[0];
-    if (!h) { epilexe(null, null, { apo: 'katopsi' }); return null; }
-    return epilexe(h.orofos, h.id, { apo: 'katopsi', simeio: h.simeio });
+    if (!h) { epilexe(null, null, { apo: 'katopsi', tropos }); return null; }
+    return epilexe(h.orofos, h.id, { apo: 'katopsi', simeio: h.simeio, tropos });
+  }
+
+  /**
+   * ΘΕΜ-ΠΙΝΕΖΑ (#231): παράθυρο στην κάτοψη (rect σε μ. κάτοψης, logiki.orthogonio) → επιλογή στο ΙΔΙΟ σύνολο με το 3D.
+   * eidos 'window' | 'crossing' (logiki.eidosParathyrou) · tropos όπως το parathyro του 3D. Χωρίς τα κρυφά. → πόσα πιάστηκαν.
+   */
+  function parathyroKatopsis(rect, eidos = 'window', tropos = 'nea', orofos = ctx.orofos) {
+    orofos = String(orofos);
+    const r = rec(orofos);
+    if (!r?.kat) return 0;
+    const ypsos = ctx.flo(orofos)?.stathmes?.tomi ?? Infinity, nea = [];
+    r.feats.forEach((f, i) => { if (f?.bb && !r.kat.get(i, KANALI.kryfo) && piasmenoStinKatopsi(f.bb, rect, eidos, ypsos)) nea.push(kleidi(r.id, i)); });
+    valeSynolo(syndyasmos(synolo, nea, tropos), { apo: 'parathyro' });
+    return nea.length;
   }
 
   /** Εστίαση της κάμερας σε όλα τα επιλεγμένα (με περιθώριο), από την τρέχουσα κατεύθυνση. */
@@ -407,7 +424,7 @@ export function epilogi(ctx) {
         for (const r of ctx.FL.values()) r.feats.forEach((f, id) => { if (gidLista(f.gid).includes(timi) || f.ud?.PGH_ID === timi) ap.push({ orofos: r.id, id }); });
         return ap;
       },
-      apoKatopsi,
+      apoKatopsi, parathyroKatopsis,
       /** ΚΑΤ-ΕΡΓ-01: το πρώτο ορατό στοιχείο κάτω από το σημείο της οθόνης (clientX / clientY) → {orofos, id} ή null· ΔΕΝ αλλάζει
        *  την επιλογή (για το μενού του δεξιού κλικ: «δεξί κλικ σε μη επιλεγμένο το επιλέγει πρώτα» το κάνει η σελίδα). */
       stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y))[0]; return h ? { orofos: h.orofos, id: h.id } : null; },

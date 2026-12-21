@@ -560,6 +560,19 @@ export function piasmenoApoParathyro(simeia, rect, eidos) {
   return b.x0 <= rect.x1 && b.x1 >= rect.x0 && b.y0 <= rect.y1 && b.y1 >= rect.y0;
 }
 
+/**
+ * ΘΕΜ-ΠΙΝΕΖΑ (#231): πιάνει το παράθυρο της ΚΑΤΟΨΗΣ ένα στοιχείο; bb = [minx, miny, minz, maxx, maxy, maxz] του 3D
+ * (x, ύψος, −y), rect = {x0, y0, x1, y1} σε συντεταγμένες κάτοψης (μ.). Η κάτοψη βλέπει από πάνω ό,τι αρχίζει κάτω από
+ * το ύψος τομής (όπως apoKatopsi): στοιχείο που αρχίζει πάνω από αυτό (πρέκι, φωτιστικό οροφής) δεν πιάνεται.
+ * window: ολόκληρο μέσα · crossing: τέμνει (ίδιοι κανόνες με το piasmenoApoParathyro του 3D).
+ */
+export function piasmenoStinKatopsi(bb, rect, eidos, ypsosTomis = Infinity) {
+  if (!Array.isArray(bb) || bb.length < 6 || !bb.every(Number.isFinite) || !(bb[1] <= ypsosTomis + 1e-3)) return false;
+  const b = { x0: bb[0], x1: bb[3], y0: -bb[5], y1: -bb[2] };
+  if (eidos === 'window') return b.x0 >= rect.x0 && b.x1 <= rect.x1 && b.y0 >= rect.y0 && b.y1 <= rect.y1;
+  return b.x0 <= rect.x1 && b.x1 >= rect.x0 && b.y0 <= rect.y1 && b.y1 >= rect.y0;
+}
+
 /** «3 επιλεγμένα» (μόνο όταν είναι πάνω από ένα). */
 export const plithosEpilogis = n => (n > 1 ? `${n} επιλεγμένα` : '');
 
