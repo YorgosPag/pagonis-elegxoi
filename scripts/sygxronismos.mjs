@@ -42,7 +42,7 @@ import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
 import * as synergates from './telegram_synergaton.mjs';
 import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
-import { ARXEIO_EKDOSIS, grapseEkdosiKodika } from './ekdosi_kodika.mjs';
+import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 30_000;         // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 30''
@@ -374,8 +374,9 @@ function ergo(id, meSelida) {
       // deploy όταν το public/ διαφέρει από το τελευταίο που ανέβηκε· deploy που είχε αποτύχει: ξανά, ό,τι κι αν δείχνει
       if (k.ekkremei_selida || meta.hash !== k.index) {
         k.ekkremei_selida = true;            // μένει γραμμένο αν το deploy αποτύχει (finally)
-        const ek = grapseEkdosiKodika(PUBLIC, RIZA);   // ΕΚΔ-02: ποιο commit ανεβαίνει, και πότε
-        log(`[${id}] έκδοση κώδικα: ${ek ? `${ek.sha.slice(0, 7)} (${ek.kladi ?? 'χωρίς κλάδο'})` : 'άγνωστη (όχι repository git)· χωρίς ένδειξη'}`);
+        const { ekdosi: ek, sfalma: sfalmaEk } = asfalesGrapseEkdosiKodika(PUBLIC, RIZA);   // ΕΚΔ-02: ποιο commit ανεβαίνει, και πότε· αποτυχία ⇒ deploy χωρίς ένδειξη
+        if (sfalmaEk) log(`[${id}] έκδοση κώδικα: η εγγραφή απέτυχε (${sfalmaEk})· deploy χωρίς ένδειξη`);
+        else log(`[${id}] έκδοση κώδικα: ${ek ? `${ek.sha.slice(0, 7)} (${ek.kladi ?? 'χωρίς κλάδο'})` : 'άγνωστη (όχι repository git)· χωρίς ένδειξη'}`);
         firebase(['deploy', '--only', 'hosting', '--non-interactive'], orio(ORIO_FIREBASE_MS));
         delete k.ekkremei_selida;
         ti.push('σελίδα');

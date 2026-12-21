@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ARXEIO_EKDOSIS, grapseEkdosiKodika, shaApoGit } from '../ekdosi_kodika.mjs';
+import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika, grapseEkdosiKodika, shaApoGit } from '../ekdosi_kodika.mjs';
 import { ARXEIO, URL_COMMIT, egkyri, ekdosiKodika, keimenoKodika, oraKeimeno } from '../../public/ekdosi.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
@@ -73,7 +73,7 @@ test('ekdosi.json: δεν μπαίνει στο git, δεν μετρά στο «
   assert.match(readFileSync(join(REPO, '.gitignore'), 'utf8'), /^public\/ekdosi\.json$/m);
   const s = readFileSync(join(REPO, 'scripts/sygxronismos.mjs'), 'utf8');
   assert.match(s, /arxeiaPublic\(\)\.filter\(a => a !== ARXEIO_EKDOSIS/);
-  const grafi = s.indexOf('grapseEkdosiKodika(PUBLIC, RIZA)'), deploy = s.indexOf("firebase(['deploy', '--only', 'hosting'");
+  const grafi = s.indexOf('asfalesGrapseEkdosiKodika(PUBLIC, RIZA)'), deploy = s.indexOf("firebase(['deploy', '--only', 'hosting'");
   assert.ok(grafi > 0 && deploy > grafi, 'εγγραφή ακριβώς πριν από το deploy');
   assert.ok(s.lastIndexOf('const meta = hashPublic()', grafi) > 0, 'το αποτύπωμα μετρήθηκε πριν από την εγγραφή');
 });
@@ -128,4 +128,23 @@ test('σελίδα σε Chromium: χωρίς ekdosi.json τίποτα · με ek
     assert.equal(await s.trexe("return document.querySelectorAll('#verk, #vdk, #vdk a').length;"), 3);
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }
+});
+
+test('ασφαλής εγγραφή: αποτυχία εγγραφής δεν ρίχνει σφάλμα (το deploy γίνεται χωρίς ένδειξη)· το sygxronismos την καλεί', () => {
+  const d = mkdtempSync(join(tmpdir(), 'ekd02-asf-'));
+  try {
+    mkdirSync(join(d, '.git'));
+    writeFileSync(join(d, '.git', 'HEAD'), `${A}\n`);
+    const ok = asfalesGrapseEkdosiKodika(d, d, new Date('2026-12-21T10:00:00Z'));
+    assert.equal(ok.sfalma, null);
+    assert.equal(ok.ekdosi.sha, A);
+    // ανύπαρκτος φάκελος public ⇒ η writeFileSync ρίχνει· δεν διαδίδεται
+    const r = asfalesGrapseEkdosiKodika(join(d, 'den-yparxei'), d);
+    assert.equal(r.ekdosi, null);
+    assert.ok(r.sfalma);
+    assert.throws(() => grapseEkdosiKodika(join(d, 'den-yparxei'), d), 'η απλή συνάρτηση ρίχνει');
+    const src = readFileSync(join(REPO, 'scripts', 'sygxronismos.mjs'), 'utf8');
+    assert.match(src, /asfalesGrapseEkdosiKodika\(PUBLIC, RIZA\)/);
+    assert.doesNotMatch(src, /[^e]grapseEkdosiKodika\(PUBLIC/);
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

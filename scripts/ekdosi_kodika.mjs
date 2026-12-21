@@ -59,3 +59,13 @@ export function grapseEkdosiKodika(publicF, riza, tora = new Date()) {
   writeFileSync(arxeio, `${JSON.stringify(ekdosi, null, 2)}\n`);
   return ekdosi;
 }
+
+/** Όπως η `grapseEkdosiKodika`, αλλά ποτέ δεν ρίχνει: αποτυχία εγγραφής ⇒ {ekdosi: null, sfalma} και το deploy γίνεται χωρίς ένδειξη
+ *  (αλλιώς το `ekkremei_selida` θα μπλόκαρε το deploy σε κάθε γύρο για ένα βοηθητικό αρχείο). */
+export function asfalesGrapseEkdosiKodika(publicF, riza, tora = new Date()) {
+  try { return { ekdosi: grapseEkdosiKodika(publicF, riza, tora), sfalma: null }; }
+  catch (e) {
+    try { rmSync(join(publicF, ARXEIO_EKDOSIS), { force: true }); } catch { /* καμία λάθος (παλιά) ένδειξη */ }
+    return { ekdosi: null, sfalma: e?.message ?? String(e) };
+  }
+}
