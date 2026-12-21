@@ -28,6 +28,7 @@ const PSEYTIKA = {
     export const signInWithPopup = async () => {}; export const signOut = async () => {};
     export const onAuthStateChanged = (a, f) => { setTimeout(() => f({ uid: 'dokimi', email: 'dokimi@example.com' })); };`,
   'firebase-database.js': `export const getDatabase = () => ({}); export const ref = (db, p) => p;
+    export const onValue = () => () => {}; export const set = async () => {}; export const update = async () => {};
     export const get = async p => { const r = await fetch('/__vasi/' + p); const v = await r.json(); return { exists: () => v !== null, val: () => v }; };`,
 };
 

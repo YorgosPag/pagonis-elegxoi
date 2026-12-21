@@ -3,7 +3,7 @@
 // γι' αυτό δεν υπάρχει κανένα κλειδί μέσα στον κώδικα.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
-import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, antistoixia, diavase, gwniaVorra, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
 
 const PROEPILOGI = 'kolokytha';
@@ -74,6 +74,19 @@ function oriseVorra(db) {
   };
 }
 
+/**
+ * Κοινά θέματα 3D (#56 / #61 σημ. 7): η σελίδα παίρνει τη βάση ΜΟΝΟ από εδώ (ELEGXOI3D.themataDb) και τη δίνει στο
+ * v3/themata_vasi.js. Κόμβος themata/<έργο>· τι επιτρέπεται το λένε οι κανόνες (database.rules.json). Χωρίς αυτό (file:)
+ * η σελίδα μένει στην αποθήκη του φυλλομετρητή.
+ */
+function oriseThemata(db, xristis) {
+  window.ELEGXOI3D.themataDb = Object.freeze({
+    ergo,
+    xristis: Object.freeze({ uid: xristis.uid, email: xristis.email || '' }),
+    fb: Object.freeze({ ref: p => ref(db, p), onValue, set, update }),
+  });
+}
+
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
 async function fortose3d(db) {
   let s;
@@ -105,6 +118,7 @@ async function fortose(db, xristis) {
   try {
     orise3d(db);
     oriseVorra(db);
+    oriseThemata(db, xristis);
     xekina(apotelesma.val(), xristis);
   } catch (e) {
     console.error(e);
