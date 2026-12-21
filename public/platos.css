@@ -25,3 +25,8 @@ main.platos-xoris-pannel>aside{display:none}
   border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
 .platos-exodos:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 @media print{#platos,.platos-exodos{display:none}}
+
+/* 6. Ροδέλα πάνω στη δεξιά στήλη και στο δέντρο 3D: κυλά πρώτα το πλαίσιο και στο τέλος του τη σελίδα.
+   Το `overscroll-behavior:contain` του index.html κατάπινε τη ροδέλα όταν το πλαίσιο ήταν στο τέλος ή δεν είχε τι να κυλήσει. */
+@media(min-width:981px){main>aside{overscroll-behavior:auto}}
+.v3-dentro-lista{overscroll-behavior:auto}
