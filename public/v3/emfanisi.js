@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { akmesStoixeion, enoseAkmes } from './akmes.js';
 import { misoYpsos } from './kamera.js';
-import { meKatastasi, simeiaKosmou } from './ylika.js';
+import { cacheKampylon, meKatastasi, simeiaKosmou } from './ylika.js';
 import { realistiki } from './realistiki.js';
 import { LOD_FINIRISMATOS } from './logiki.js';
 
@@ -29,7 +29,7 @@ export function emfanisi(ctx) {
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
   function ftiaxeAkmes(r) {
-    const meri = r.meshes.map(o => { const s = simeiaKosmou(o); return akmesStoixeion(s.thesi, s.deiktes, s.fid); });
+    const meri = r.meshes.map(o => { const s = simeiaKosmou(o); return akmesStoixeion(s.thesi, s.deiktes, s.fid, undefined, cacheKampylon(o.geometry)); });   // κοινή ανάλυση καμπυλών με την ομαλή σκίαση
     const ap = enoseAkmes(meri);   // ΜΙΑ ακμή όπου δύο στοιχεία εφάπτονται (akmes.js)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(ap.thesi, 3));
@@ -47,10 +47,11 @@ export function emfanisi(ctx) {
 
   /** Τα κρυμμένα από την απομόνωση, γκρίζα: ίδια γεωμετρία, υλικό που δείχνει ΜΟΝΟ τα κρυφά στοιχεία. Δεν επιλέγονται. */
   function ftiaxeFantasmata(r) {
-    const yl = new THREE.MeshLambertMaterial({ color: gkri, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, depthWrite: false, forceSinglePass: true });
-    meKatastasi(yl, r.kat, ctx.xromaEpilogis, { monoKryfa: true });
+    // επίπεδη σκίαση, εκτός από τα πλέγματα με καμπύλες (3D-ΑΚΜ-02: ομαλή, με τα κάθετα του pyrinas.js)
+    const yl = [true, false].map(flatShading => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, depthWrite: false, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true }));
+    r.ylFantasmaton = yl;
     r.fantasmata = r.meshes.map(o => {
-      const m = new THREE.Mesh(o.geometry, yl);
+      const m = new THREE.Mesh(o.geometry, yl[o.userData.omalo ? 1 : 0]);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld);
       m.raycast = () => {}; m.userData.apo = o;
       r.group.add(m);
@@ -107,7 +108,7 @@ export function emfanisi(ctx) {
 
   function thema(x) {
     xarti.set(x.xarti || x.fonto); melani.set(x.melani); gkri.set(x.fantasma);
-    for (const r of ctx.FL.values()) r.fantasmata?.[0]?.material.color.copy(gkri);   // το χρώμα των ακμών μπαίνει στο efarmogi()
+    for (const r of ctx.FL.values()) for (const m of new Set(r.fantasmata?.map(x => x.material))) m.color.copy(gkri);   // το χρώμα των ακμών μπαίνει στο efarmogi()
     efarmogi();
   }
 
@@ -120,6 +121,11 @@ export function emfanisi(ctx) {
 
   return {
     uniforms, efarmogi, thema, prinTiSxediasi, lod,
+    /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και το φάντασμά του, αν υπάρχει, με το ομαλό υλικό. */
+    omalo(r, o) {
+      const f = r.fantasmata?.find(m => m.userData.apo === o);
+      if (f) f.material = r.ylFantasmaton[1];
+    },
     /** Μ. ανά px σε ένα σημείο του κόσμου (για την ακτίνα επιλογής· ίδιο με τον shader). */
     mAnaPx(simeio) {
       const c = ctx.camera;

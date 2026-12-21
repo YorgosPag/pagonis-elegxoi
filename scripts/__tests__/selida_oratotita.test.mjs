@@ -8,13 +8,14 @@ import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
-const ETOIMO = `document.querySelector('#v3msg').hidden && document.querySelector('#v3name').textContent`;
+const ETOIMO = `window.__v3 && document.querySelector('#v3msg').hidden && document.querySelector('#v3name').textContent`;
+const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 const KODIKOI = { Tab: 9, Enter: 13, ' ': 32, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 const O1 = '.v3-dentro-orofos[data-orofos="1"]', O2 = '.v3-dentro-orofos[data-orofos="2"]';
 const FER = `${O2} + [role=group] [data-ly="ΦΕΡΩΝ"]`, KOUF = `${O2} + [role=group] [data-ly="ΚΟΥΦΩΜΑΤΑ"]`, KOL = '[data-k="2#0"]', TOIX = '[data-k="2#1"]';
 
 test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδιά, «μερικώς»), πληκτρολόγιο, ίδια κατάσταση με τα «Επίπεδα 3D»', EPILOGES, async () => {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d' });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   const tsek = e => s.trexe(`return document.querySelector(${JSON.stringify(e)}).getAttribute('aria-checked');`);
   const koumpi = l => s.trexe(`return document.querySelector('#v3layers [data-l3="${l}"]').getAttribute('aria-pressed');`);
   const estiasmeno = () => s.trexe(`const a = document.activeElement; return a.querySelector('.v3-dentro-keim')?.textContent ?? a.tagName;`);
@@ -41,6 +42,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.klik(O2); await s.klik(FER);
     // εικόνες στο ισομετρικό: από ακριβώς πάνω (ορθογραφικά) η ίδια κολώνα του κάτω ορόφου καλύπτει ακριβώς το κενό
     await s.klik('#v3iso'); await kanena(1200);
+    await s.trexe('return __v3.omalaEtoima();');   // 3D-ΑΚΜ-02: η ομαλή σκίαση πριν από την αρχική εικόνα
     const arxiki = await eikona();
     await mati(KOL);
     assert.deepEqual([await tsek(KOL), await tsek(TOIX), await tsek(FER), await tsek(O2), await tsek(O1)], ['false', 'true', 'mixed', 'mixed', 'true']);
