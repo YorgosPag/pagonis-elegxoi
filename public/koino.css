@@ -1,0 +1,278 @@
+/* koino.css — κοινά σχέδια (design tokens) και στοιχεία για όλες τις σελίδες (#116, φάσεις 1–2).
+   Το πρώτο μπλοκ :root είναι ΑΥΤΟΥΣΙΟ αντίγραφο του :root των index.html και meleti.html·
+   το τεστ scripts/__tests__/koino_css.test.mjs ελέγχει ότι δεν αποκλίνουν.
+   Μία θεματική: φωτεινή/σκοτεινή με prefers-color-scheme μέσω light-dark().
+   Χρώματα ειδικοτήτων (S/A/I/Q/F/P/M/E/T) εξαιρούνται: ζουν στη λογική των ελέγχων. */
+
+/* ---- 1. Βασικά tokens (από τις σελίδες, αυτούσια) ---- */
+:root{
+  color-scheme:light dark;
+  --yfos:"1.0.0";
+  --sea:#0a2540;
+  --sea-2:#10304f;
+  --sea-line:#2d4d6e;
+  --sea-sel:#123a5e;
+  --sea-sel-line:#4b7aa5;
+  --sky:#8fd3ff;
+  --pink:#ff5c8a;
+  --on-accent:#0a2540;
+  --focus:light-dark(#d81b60,#ff5c8a);
+  --orange:#c43e00;
+  --orange-hover:#a83500;
+  --on-orange:#ffffff;
+  --on-orange-mute:#fff4ec;
+  --white:#ffffff;
+  --on-sea:#ffffff;
+  --on-sea-mute:#b9cfe0;
+  --on-sea-soft:#cfe3f2;
+  --on-sea-link:#e8f1f8;
+  --on-sea-veil0:#ffffff12;
+  --on-sea-veil:#ffffff24;
+  --on-sea-veil2:#ffffff38;
+  --on-sea-veil3:#ffffff59;
+  --on-sea-veil4:#ffffff80;
+  --bg:light-dark(#eef3f7,#071a2e);
+  --ink:light-dark(#0d1b2a,#e8f1f8);
+  --mute:light-dark(#4d6275,#9fb3c4);
+  --card:light-dark(#ffffff,#0d2238);
+  --line:light-dark(#d5dee6,#1d3550);
+  --panel:light-dark(#f4f7fa,#0f2740);
+  --paper:light-dark(#ffffff,#0b1d30);
+  --hover:light-dark(#f2f6fa,#12304d);
+  --track:light-dark(#e6edf3,#16304a);
+  --plan:light-dark(#ffffff,#f2f2ee);
+  --plan-ink:#141821;
+  --plan-mute:#555555;
+  --plan-line:#d9dde3;
+  --plan-veil:#fffffff0;
+  --plan-veil2:#ffffffe8;
+  --shade-20:#00000033;
+  --shade-25:#00000044;
+  --shade-40:#00000066;
+  --shade-60:#00000099;
+  --shade-67:#000000aa;
+  --wall:light-dark(#1b2a3a,#d9e6f2);
+  --open:light-dark(#7a8794,#8fa3b5);
+  --furn:light-dark(#c3cbd3,#3a5068);
+  --stair:light-dark(#8a6d5a,#c4a48e);
+  --rail:light-dark(#3f8f4a,#7fd08a);
+  --glass:#9fd6e8;
+  --okb:light-dark(#d9f5df,#103d22);
+  --okc:light-dark(#11602a,#8fe3a6);
+  --wab:light-dark(#fff1c2,#3d3210);
+  --wac:light-dark(#7a5800,#f3d27a);
+  --fab:light-dark(#ffd9e3,#4a1022);
+  --fac:light-dark(#a3002f,#ff9db6);
+  --inb:light-dark(#e3ecf4,#16304a);
+  --inc:light-dark(#38506a,#b9cfe0);
+  --dot-ok:#1f9d55;
+  --dot-warn:#f0b400;
+  --dot-fail:#e0263c;
+  --bad:#c0003a;
+  --mid:#8a6400;
+  --danger:#c62828;
+  --ok-text:#1b7f2a;
+  --find-hover:light-dark(#fff3e0,#3a2412);
+  --find-sel:light-dark(#ffe0b2,#5a3412);
+  --find-line:#ffb74d;
+  --font:Inter, system-ui, sans-serif;
+  --font-head:"Inter Tight", Inter, system-ui, sans-serif;
+  --fw-light:300;
+  --fw-regular:400;
+  --fw-semibold:600;
+  --fw-bold:700;
+  --fs-xs:12px;
+  --fs-sm:14px;
+  --fs-dense:15px;
+  --fs-body:16px;
+  --fs-h2:17px;
+  --r-sm:6px;
+  --r-md:8px;
+  --r-lg:10px;
+  --r-xl:14px;
+  --r-pill:999px;
+  --sp-1:4px;
+  --sp-2:8px;
+  --sp-3:12px;
+  --sp-4:16px;
+  --sp-5:24px;
+  --touch:44px
+}
+
+/* ---- 2. Νέα tokens: σκιές, πυκνότητα ---- */
+:root{
+  --sk-1:0 1px 2px var(--shade-20);
+  --sk-2:0 2px 8px var(--shade-25);
+  --sk-3:0 8px 24px var(--shade-40);
+  --pykn-kanoniki:var(--sp-2) var(--sp-3);
+  --pykn-pykni:var(--sp-1) var(--sp-2);
+  --fs-pykn:var(--fs-sm)
+}
+
+/* ---- 3. Κουμπιά: .k-btn (δευτερεύον), .k-btn--kyrio, .k-btn--kindynos ---- */
+.k-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
+  min-height:var(--touch);padding:0 var(--sp-4);
+  font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font);
+  color:var(--ink);background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r-md);
+  cursor:pointer;text-decoration:none;
+  transition:background-color .12s ease,border-color .12s ease
+}
+.k-btn:hover{background:var(--hover)}
+.k-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* πατημένο: στο σκοτεινό θέμα το --sea μοιάζει με το --card (1,04:1), άρα περίγραμμα --sky (≥ 3:1, WCAG 1.4.11).
+   Η εξειδίκευση (κλάση + ιδιότητα) υπερισχύει των .k-btn--kyrio / .k-btn--kindynos. */
+.k-btn[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-btn:disabled,.k-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.k-btn--kyrio{background:var(--orange);color:var(--on-orange);border-color:var(--orange)}
+.k-btn--kyrio:hover{background:var(--orange-hover);border-color:var(--orange-hover)}
+.k-btn--kindynos{background:var(--danger);color:var(--white);border-color:var(--danger)}
+.k-btn--kindynos:hover{filter:brightness(.9)}
+.k-btn--pykno{min-height:32px;padding:var(--pykn-pykni);font-size:var(--fs-xs)}
+@media (pointer:coarse){.k-btn--pykno{min-height:var(--touch)}}
+@media (prefers-reduced-motion:reduce){.k-btn{transition:none}}
+
+/* ---- 4. Κέλυφος: επάνω γραμμή κοινή στις δύο σελίδες (εισιτήριο 117, φάση 1· λογική στο kelyfos.js) ----
+   Ύψος σταθερό --kelyfos-ypsos (≤ 56 px). Στο κινητό σβήνουν πρώτα η έκδοση και το όνομα· οι καρτέλες μένουν πάντα ορατές. */
+:root{--kelyfos-ypsos:52px}
+.k-kelyfos{
+  position:sticky;top:0;z-index:50;box-sizing:border-box;
+  display:flex;align-items:center;gap:var(--sp-3);
+  height:var(--kelyfos-ypsos);padding:0 var(--sp-3);overflow:hidden;
+  background:var(--sea);color:var(--on-sea);
+  font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);
+  box-shadow:var(--sk-1)
+}
+.k-kelyfos-brand{display:flex;align-items:center;gap:var(--sp-2);min-width:0;flex:0 1 auto}
+.k-kelyfos-logo{display:block;flex:none;height:36px;width:auto;border-radius:var(--r-sm);background:var(--white)}
+.k-kelyfos-onoma{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:var(--fw-semibold) var(--fs-dense)/1.2 var(--font-head)}
+.k-karteles{display:flex;align-items:stretch;gap:var(--sp-1);flex:none;height:100%}
+.k-kartela{
+  display:flex;align-items:center;padding:0 var(--sp-3);white-space:nowrap;
+  color:var(--on-sea-mute);text-decoration:none;font-weight:var(--fw-semibold);
+  border-bottom:3px solid transparent;border-top:3px solid transparent
+}
+.k-kartela:hover{color:var(--on-sea);background:var(--on-sea-veil0)}
+.k-kartela:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-kartela[aria-current="page"]{color:var(--on-sea);border-bottom-color:var(--sky)}
+.k-kelyfos-deksia{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;flex:none}
+.k-kelyfos-ekdosi{color:var(--on-sea-mute);font-size:var(--fs-xs);white-space:nowrap}
+.k-kelyfos-pdf,.k-kelyfos-omada{min-height:32px}
+.k-kelyfos-deksia{position:relative}
+.k-kelyfos-logariasmos{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--on-sea-mute);border-radius:50%;background:transparent;color:var(--on-sea);font:var(--fw-semibold) var(--fs-xs)/1 var(--font-head);cursor:pointer}
+.k-kelyfos-logariasmos:hover{background:var(--on-sea-veil0)}
+.k-kelyfos-logariasmos:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.k-pop{position:fixed;top:var(--kelyfos-ypsos);right:var(--sp-2);z-index:60;display:flex;flex-direction:column;gap:var(--sp-1);min-width:200px;max-width:min(320px,92vw);margin:0;padding:var(--sp-2);list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sk-3)}
+.k-pop[hidden]{display:none}
+.k-pop-email{font-size:var(--fs-xs);overflow-wrap:anywhere}
+@media (max-width:720px){.k-kelyfos-ekdosi{display:none}}
+@media (max-width:480px){
+  .k-kelyfos{gap:var(--sp-2);padding:0 var(--sp-2)}
+  .k-kelyfos-onoma{display:none}
+  .k-kelyfos-logo{height:28px}
+  .k-kartela{padding:0 var(--sp-2)}
+}
+@media print{.k-kelyfos{display:none}}
+
+/* ---- 5. Συστατικά φάσης 2 (εισιτήριο 116): segmented, chip-φίλτρο, καρτέλες, πάνελ, σήμα, πίνακας ----
+   Μόνο tokens. Το «επιλεγμένο» ξεχωρίζει και χωρίς χρώμα (WCAG 1.4.1): ✓ + έντονη γραφή + περίγραμμα. */
+
+/* Segmented: ενιαίο «χάπι» για αμοιβαία αποκλειόμενες επιλογές. <div class="k-seg" role="radiogroup"> με
+   <button role="radio" aria-checked="true|false" class="k-seg-epilogi"> (ή aria-pressed). */
+.k-seg{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);overflow:hidden}
+.k-seg-epilogi{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);
+  min-height:32px;padding:0 var(--sp-3);margin:0;
+  font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:transparent;
+  border:0;border-left:1px solid var(--line);border-radius:0;cursor:pointer;white-space:nowrap
+}
+.k-seg-epilogi:first-child{border-left:0}
+.k-seg-epilogi:hover{background:var(--hover)}
+.k-seg-epilogi:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-seg-epilogi[aria-checked="true"],.k-seg-epilogi[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);font-weight:var(--fw-bold);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-seg-epilogi[aria-checked="true"]::before,.k-seg-epilogi[aria-pressed="true"]::before{content:"\2713"}
+.k-seg-epilogi:disabled{opacity:.5;cursor:not-allowed}
+@media (pointer:coarse){.k-seg-epilogi{min-height:var(--touch)}}
+
+/* Chip-φίλτρο: ενεργοποιείται/απενεργοποιείται με aria-pressed. */
+.k-chip{
+  display:inline-flex;align-items:center;gap:var(--sp-1);min-height:32px;padding:0 var(--sp-3);
+  font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);color:var(--ink);background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r-pill);cursor:pointer
+}
+.k-chip:hover{background:var(--hover)}
+.k-chip:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.k-chip[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-chip[aria-pressed="true"]::before{content:"\2713"}
+@media (pointer:coarse){.k-chip{min-height:var(--touch)}}
+
+/* Καρτέλες περιεχομένου: <div role="tablist" class="k-tabs"> με <button role="tab" aria-selected>. */
+.k-tabs{display:flex;gap:var(--sp-1);border-bottom:1px solid var(--line)}
+.k-tab{
+  min-height:36px;padding:0 var(--sp-3);margin-bottom:-1px;
+  font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font);color:var(--mute);background:transparent;
+  border:0;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap
+}
+.k-tab:hover{color:var(--ink);background:var(--hover)}
+.k-tab:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pink)}
+@media (pointer:coarse){.k-tab{min-height:var(--touch)}}
+
+/* Πάνελ που κλείνει: <section class="k-pane" data-anoikto="true|false"> με <header class="k-pane-kefali"> (κουμπί) + <div class="k-pane-soma">.
+   Κλειστό: κρύβεται το σώμα· η κεφαλίδα μένει και μπορεί να δείχνει το χειρότερο εύρημα (.k-sima). */
+.k-pane{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sk-1)}
+.k-pane-kefali{display:flex;align-items:center;gap:var(--sp-2);min-height:40px;padding:0 var(--sp-3);color:var(--ink);font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font)}
+.k-pane-soma{padding:var(--sp-3);border-top:1px solid var(--line)}
+.k-pane[data-anoikto="false"] .k-pane-soma{display:none}
+
+/* Σήμα κατάστασης: ok / prosoxi / sfalma / plirof — κείμενο + σύμβολο, ποτέ μόνο χρώμα. */
+.k-sima{display:inline-flex;align-items:center;gap:var(--sp-1);padding:2px var(--sp-2);border-radius:var(--r-pill);font:var(--fw-semibold) var(--fs-xs)/1.3 var(--font);background:var(--inb);color:var(--inc)}
+.k-sima--ok{background:var(--okb);color:var(--okc)}
+.k-sima--ok::before{content:"\2713"}
+.k-sima--prosoxi{background:var(--wab);color:var(--wac)}
+.k-sima--prosoxi::before{content:"\26A0"}
+.k-sima--sfalma{background:var(--fab);color:var(--fac)}
+.k-sima--sfalma::before{content:"\2716"}
+
+/* Πίνακας με πυκνότητα (IBM Carbon: 48 / 32 / 24 px γραμμή): data-pykn = aneti | simpagis | pykni (προεπιλογή: aneti). */
+.k-pinakas{width:100%;border-collapse:collapse;color:var(--ink);font:var(--fw-regular) var(--fs-pykn)/1.3 var(--font)}
+.k-pinakas th{text-align:left;font-weight:var(--fw-semibold);color:var(--mute);border-bottom:1px solid var(--line)}
+.k-pinakas td,.k-pinakas th{height:48px;padding:0 var(--sp-3);border-bottom:1px solid var(--line)}
+.k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{height:32px}
+.k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
+.k-pinakas tbody tr:hover{background:var(--hover)}
+@media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
+
+/* ---- 6. Μενού (dropdown, εισιτήριο 112, απόφαση Γιώργου 21/12): λογική στο menou.js ----
+   <span class="k-menou"><button class="k-menou-koumpi">Εμφάνιση: Σκίαση ▾</button><div class="k-menou-lista" role="menu">…</div></span>
+   Επιλογές = τα <button> της ομάδας (role=menuitemradio, aria-checked)· το επιλεγμένο έχει ✓ (WCAG 1.4.1). */
+.k-menou{position:relative;display:inline-flex;flex:none}
+.k-menou-koumpi{
+  display:inline-flex;align-items:center;gap:var(--sp-1);min-height:32px;padding:0 var(--sp-3);margin:0;
+  font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r-md);cursor:pointer;white-space:nowrap
+}
+.k-menou-koumpi:hover{background:var(--hover)}
+.k-menou-koumpi:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.k-menou-koumpi[aria-expanded="true"]{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-menou-velos{font-size:var(--fs-xs);color:var(--mute)}
+.k-menou-lista{
+  position:absolute;top:calc(100% + var(--sp-1));left:0;z-index:40;display:flex;flex-direction:column;gap:2px;
+  min-width:100%;max-height:min(60vh,420px);overflow:auto;padding:var(--sp-1);
+  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sk-2)
+}
+.k-menou-lista[hidden]{display:none}
+.k-menou-lista button{
+  display:flex;align-items:center;gap:var(--sp-2);min-height:32px;padding:0 var(--sp-3);margin:0;text-align:left;
+  font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:transparent;
+  border:0;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap
+}
+.k-menou-lista button:hover,.k-menou-lista button:focus{background:var(--hover)}
+.k-menou-lista button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-menou-lista button[aria-checked="true"]{font-weight:var(--fw-semibold)}
+.k-menou-lista button[aria-checked="true"]::before{content:"\2713"}
+.k-menou-lista button[aria-checked="false"]::before{content:"";display:inline-block;width:1ch}
+.k-menou-lista button:disabled{opacity:.5;cursor:not-allowed}
+@media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
+@media print{.k-menou-lista{display:none}}

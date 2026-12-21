@@ -35,13 +35,14 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ORIO_FIREBASE_MS, RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, listaMeleton,
+  ORIO_FIREBASE_MS, RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, glbKlasiErgou, listaMeleton,
 } from './koina.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
 import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
 import * as synergates from './telegram_synergaton.mjs';
 import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
+import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 30_000;         // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 30''
@@ -82,7 +83,8 @@ function arxeiaPublic(olaTa = false, f = PUBLIC, pro = '') {
 
 /** Αποτύπωμα των αρχείων του public/ που σερβίρει το Hosting· choris = χωρίς τα παραγόμενα (για το «άλλαξε;»). */
 function hashPublic(choris = false) {
-  const ap = arxeiaPublic().filter(a => !(choris && PARAGOMENA.has(a)));
+  // το ekdosi.json (ΕΚΔ-02) γράφεται σε κάθε deploy: αν μετρούσε, κάθε γύρος θα έβλεπε «άλλαξε» και θα ξανάκανε deploy
+  const ap = arxeiaPublic().filter(a => a !== ARXEIO_EKDOSIS && !(choris && PARAGOMENA.has(a)));
   return { hash: sha(ap.map(a => `${a}:${sha(readFileSync(join(PUBLIC, a)))}`).join('\n')), n: ap.length, ap };
 }
 
@@ -141,8 +143,10 @@ function arxeiaDedomenon(fakelos) {
 /** meSelida: μόνο για το έργο-πηγή της σελίδας μετρά και το ΕΛΕΓΧΟΙ.html (αλλιώς html = null).
  *  fMeleton: ο φάκελος μελετών ακινήτων του έργου ή null· μετρά τα *.json (meletes) και, για το έργο-πηγή της σελίδας,
  *  το meleti.html (meleti_html). Χωρίς φάκελο μελετών και τα δύο null.
- *  fMontelon: ο φάκελος του μοντέλου 3D ή null· μετρά το montelo_3d_index.json + τα montelo_3d_*.glb (montela). */
-function apotypomata(fakelos, meSelida, fMeleton, fMontelon) {
+ *  fMontelon: ο φάκελος του μοντέλου 3D ή null· μετρά το montelo_3d_index.json + τα montelo_3d_*.glb (montela).
+ *  glbKlasi: το "glb_klasi" του έργου (ΚΛΑΣΗ-02) ή null· μετρά στο montela οι ρυθμίσεις και το μέγεθος / η ώρα του IFC
+ *  (όχι sha: 60 MB σε κάθε γύρο), ώστε νέα ρύθμιση ή νέο IFC να ξανανεβάζει το μοντέλο με τα νέα πεδία. */
+function apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi = null) {
   const ded = arxeiaDedomenon(fakelos);
   const ola = (meSelida ? [...ded, 'ΕΛΕΓΧΟΙ.html'] : ded).map(a => join(fakelos, a));
   for (const p of ola) if (!existsSync(p)) throw new Error(`λείπει το αρχείο ${p.slice(fakelos.length + 1)} στον φάκελο του έργου`);
@@ -164,7 +168,8 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon) {
     if (!existsSync(fMontelon)) throw new Error(`δεν βρέθηκε ο φάκελος του μοντέλου 3D ${fMontelon}`);
     const mon = arxeiaMontelou(fMontelon);
     if (!existsSync(join(fMontelon, mon[0]))) throw new Error(`λείπει το ${mon[0]} στον φάκελο του μοντέλου 3D`);
-    montela = sha(mon.map(a => `${a}:${sha(readFileSync(join(fMontelon, a)))}`).join('\n'));
+    const gk = glbKlasi == null ? [] : [`glb_klasi:${JSON.stringify(glbKlasi)}:${statIfc(glbKlasi)}`];
+    montela = sha([...mon.map(a => `${a}:${sha(readFileSync(join(fMontelon, a)))}`), ...gk].join('\n'));
     ola.push(...mon.map(a => join(fMontelon, a)));
   }
   // Σελίδα (μόνο το έργο-πηγή της): τα αρχεία του public/ εκτός των παραγόμενων (μετρούν ήδη οι πηγές τους) και, αν
@@ -194,6 +199,11 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon) {
     montela,
     neotero: Math.max(...ola.map(p => statSync(p).mtimeMs)),
   };
+}
+
+/** Μέγεθος και ώρα του IFC του glb-klasi, για το αποτύπωμα· ποτέ σφάλμα (λείπει → το glb_klasi.mjs προειδοποιεί). */
+function statIfc(glbKlasi) {
+  try { const s = statSync(glbKlasi.ifc); return `${s.size}:${Math.round(s.mtimeMs)}`; } catch { return 'λείπει'; }
 }
 
 /** Από ποιο έργο φτιάχνεται η (μία) σελίδα: "selida" του config.json, ή το μόνο έργο. null = κανένα (σελίδα όχι αυτόματα). */
@@ -274,7 +284,8 @@ function ergo(id, meSelida) {
     fakelos = fakelosErgou(id);
     const fMeleton = fakelosMeleton(id);
     const fMontelon = fakelosMontelon(id);
-    const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon);
+    const glbKlasi = fMontelon ? glbKlasiErgou(id) : null;
+    const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi);
     // αρχείο που γράφεται αυτή τη στιγμή (μισό ergo.js, λείπει για λίγο) δεν είναι σφάλμα: ξανά έως 30''. Σφάλμα που
     // είναι ήδη γραμμένο δεν περιμένει ξανά (να μην κρατά την κλειδαριά σε κάθε γύρο).
     const metraMeAnoxi = () => {
@@ -372,6 +383,9 @@ function ergo(id, meSelida) {
       // deploy όταν το public/ διαφέρει από το τελευταίο που ανέβηκε· deploy που είχε αποτύχει: ξανά, ό,τι κι αν δείχνει
       if (k.ekkremei_selida || meta.hash !== k.index) {
         k.ekkremei_selida = true;            // μένει γραμμένο αν το deploy αποτύχει (finally)
+        const { ekdosi: ek, sfalma: sfalmaEk } = asfalesGrapseEkdosiKodika(PUBLIC, RIZA);   // ΕΚΔ-02: ποιο commit ανεβαίνει, και πότε· αποτυχία ⇒ deploy χωρίς ένδειξη
+        if (sfalmaEk) log(`[${id}] έκδοση κώδικα: η εγγραφή απέτυχε (${sfalmaEk})· deploy χωρίς ένδειξη`);
+        else log(`[${id}] έκδοση κώδικα: ${ek ? `${ek.sha.slice(0, 7)} (${ek.kladi ?? 'χωρίς κλάδο'})` : 'άγνωστη (όχι repository git)· χωρίς ένδειξη'}`);
         firebase(['deploy', '--only', 'hosting', '--non-interactive'], orio(ORIO_FIREBASE_MS));
         delete k.ekkremei_selida;
         ti.push('σελίδα');

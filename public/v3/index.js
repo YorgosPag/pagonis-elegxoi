@@ -8,13 +8,19 @@
 export { dimiourgia } from './pyrinas.js';
 export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
 export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon.js';
+export { syzitisiUI, morfiImerominias } from './syzitisi.js';
+export { kouti as koutiPerioxis, stoixeiaPerioxis, epipedaPerioxis, bcfEpipedaPerioxis, perigrafiPerioxis } from './perioxi.js';
 export { themaDiorthosis, egkyroThema3d, prosthikiSxoliou, viewpointXml, arxeiaThematos, mporeiNaOrisei } from './themata_bcf.js';
 export { bcfzip, arxeiaBcf, zipStore, crc32 } from './bcfzip.js';
 export { prosarmogeasV3 } from './prosarmogeas_v3.js';
 export { anagnorisiFonis, ypostirixiFonis } from './foni.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
+export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron, goneasApoPedio, pliktroMeri } from './meri.js';
 export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
+export { karfitsesApoThemata, thesiKarfitsas, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS } from './karfitses.js';
+export { anoixeMeleti3d } from './meleti3d.js';
 export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU } from './mesa.js';
+export { energeiesEpilogis, koinesTimes, titlosPollon, PEDIA_KARTAS, POIKILEI } from './karta.js';
 
 export const EKDOSI = '1.6.0';

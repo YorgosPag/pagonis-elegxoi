@@ -267,6 +267,28 @@ test('ανθρωπάκι: σύρσιμο και άφημα πάνω στο 3D �
   assert.equal(mpike, null, 'μετά την αποσύνδεση: τίποτα');
 });
 
+test('ανθρωπάκι: άφημα χωρίς pointer capture (το pointerup πάει στον καμβά) ⇒ το πιάνει το έγγραφο, μία φορά', () => {
+  const { canvas, egg } = psevtoDom();
+  const eggET = Object.assign(new EventTarget(), egg);
+  canvas.ownerDocument = eggET;
+  const v3 = Object.assign(psevtoV3(), kameraPano());
+  const lavi = Object.assign(new EventTarget(), { setPointerCapture() {} });
+  const mpikan = [];
+  const aposyndese = anthropaki(v3, { lavi, canvas, feats: () => feats, otanMpei: a => mpikan.push(a) });
+  eggET.dispatchEvent(gegonos('pointerup', { pointerId: 9, clientX: 100, clientY: 50 }));
+  assert.equal(mpikan.length, 0, 'χωρίς πάτημα στο ανθρωπάκι: τίποτα');
+  lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 4, button: 0 }));
+  eggET.dispatchEvent(gegonos('pointerup', { pointerId: 5, clientX: 100, clientY: 50 }));
+  assert.equal(mpikan.length, 0, 'άλλος δείκτης');
+  eggET.dispatchEvent(gegonos('pointerup', { pointerId: 4, clientX: 100, clientY: 50 }));
+  assert.equal(mpikan.length, 1, 'μπήκε από το pointerup του εγγράφου');
+  lavi.dispatchEvent(gegonos('pointerup', { pointerId: 4, clientX: 100, clientY: 50 }));
+  assert.equal(mpikan.length, 1, 'όχι δεύτερη φορά');
+  assert.equal(mpikan[0].xoros, 0);
+  mpikan[0].exodos();
+  aposyndese();
+});
+
 test('export από το index.js', () => {
   for (const k of ['mpesMesa', 'anthropaki', 'megistosXoros', 'xorosApoOthoni', 'mesaEnergo']) assert.equal(typeof index[k], 'function', k);
   assert.equal(index.YPSOS_MATIOU, 1.6);

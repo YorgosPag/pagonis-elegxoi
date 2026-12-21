@@ -4,7 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
-import { ERGO_ID, antistoixia, diavase, gwniaVorra, kleidiMeletis } from './arxeia.js';
+import { ERGO_ID, antistoixia, diavase, gwniaVorra, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
 
 const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
@@ -22,9 +22,10 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   exodosOthonis.hidden = !mporeiExodo;
 }
 
-function xekina(dedomena) {
+function xekina(dedomena, xristis) {
   const E = JSON.parse(dedomena.ergo);
   const X = window.ELEGXOI;
+  X.xristis = stoixeiaXristi(xristis);   // μενού λογαριασμού του κελύφους (#172): μόνο όνομα + email, πριν από το X.trexe()
   X.ergo(E);
   for (const arxeio of E.arxeia) {
     const { kleidi, synartisi } = antistoixia(arxeio);
@@ -104,7 +105,7 @@ async function fortose(db, xristis) {
   try {
     orise3d(db);
     oriseVorra(db);
-    xekina(apotelesma.val());
+    xekina(apotelesma.val(), xristis);
   } catch (e) {
     console.error(e);
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });

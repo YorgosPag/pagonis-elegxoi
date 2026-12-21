@@ -12,6 +12,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" symptyxi B",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
@@ -19,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/pagonis-elegxoi/scripts/lorides.mjs\" stop B",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lorides.mjs\" stop B",
             "timeout": 60
           }
         ]
@@ -30,8 +40,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/pagonis-elegxoi/scripts/lorides.mjs\" sfalma B",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lorides.mjs\" sfalma B",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" sfalma B",
+            "timeout": 10
           }
         ]
       }
@@ -41,7 +56,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/pagonis-elegxoi/scripts/lorides.mjs\" zoi B",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lorides.mjs\" zoi B",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" meta B",
             "timeout": 10
           }
         ]
@@ -52,7 +72,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/pagonis-elegxoi/scripts/lorides.mjs\" xekina B",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lorides.mjs\" xekina B",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" xekina B",
             "timeout": 10
           }
         ]
@@ -63,11 +88,23 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/pagonis-elegxoi/scripts/lorides.mjs\" pausi B",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lorides.mjs\" pausi B",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" prin B",
             "timeout": 10
           }
         ]
       }
     ]
-  }
+  },
+  "effortLevel": "medium"
 }

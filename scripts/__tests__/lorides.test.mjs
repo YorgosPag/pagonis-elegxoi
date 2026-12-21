@@ -177,7 +177,7 @@ describe('δεσμευτικά του ελέγχου Claude (#55)', () => {
     const f = mkdtempSync(join(tmpdir(), 'lorides-'));
     const script = join(import.meta.dirname, '..', 'lorides.mjs');
     const trexe = (entoli, eisodos) => spawnSync(process.execPath, [script, entoli, 'A'], {
-      input: JSON.stringify(eisodos), encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: f },
+      input: JSON.stringify(eisodos), encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: f, PATH: f, Path: f },   // χωρίς gh: καμία αληθινή κλήση (ΡΟΗ-03)
     });
     const m = mnimiLoridon(join(f, 'Pagonis', 'lorides'));
     assert.equal(trexe('xekina', { prompt: 'σταμάτα, φτάνει για σήμερα' }).status, 0);
@@ -189,7 +189,10 @@ describe('δεσμευτικά του ελέγχου Claude (#55)', () => {
     assert.equal(stop.stdout, '');   // κανένα block
     assert.equal(trexe('xekina', { prompt: 'συνέχισε' }).status, 0);
     assert.equal(m.pausi('Α'), false);
-    assert.match(trexe('stop', {}).stdout, /"decision":"block"/);
+    // χωρίς παύση το Stop κοιτά το GitHub· εδώ δεν διαβάζεται ⇒ σταματά ως «adraneia» (ΡΟΗ-03: ποτέ βρόχος), όχι «pausi»
+    assert.equal(trexe('stop', {}).stdout, '');
+    assert.equal(m.diavase('Α').katastasi, 'adraneia');
+    assert.match(m.diavase('Α').logos, /GitHub/);
   });
   test('όριο άπρακτης αναμονής: πάνω από 60′ συνεχώς ⇒ σταματά ως anamoni-orio', () => {
     const proig = (lepta) => ({ ora: new Date(T0 - 60_000).toISOString(), anamoniApo: new Date(T0 - lepta * 60_000).toISOString(), grammi: 'γ' });
@@ -258,11 +261,14 @@ test('anamoni_apofasis --mia: μία ανάγνωση, σφάλμα = ΑΝΑΜΟ
   assert.equal(miaFora(() => { throw new Error('δίκτυο'); }), 'ΑΝΑΜΟΝΗ');
 });
 
-test('.claude/settings.json: τα hooks της λωρίδας Β καλούν το lorides.mjs του C:\\pagonis-elegxoi', () => {
+test('.claude/settings.json: τα hooks της λωρίδας Β καλούν το lorides.mjs με φορητή διαδρομή και ο φρουρός είναι δεμένος (ΡΟΗ-05)', () => {
   const s = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '.claude', 'settings.json'), 'utf8'));
   for (const [gegonos, entoli] of [['Stop', 'stop'], ['StopFailure', 'sfalma'], ['PostToolUse', 'zoi'], ['UserPromptSubmit', 'xekina'], ['Interrupt', 'pausi']]) {
-    assert.equal(s.hooks[gegonos][0].hooks[0].command, `node "C:/pagonis-elegxoi/scripts/lorides.mjs" ${entoli} B`, gegonos);
+    assert.equal(s.hooks[gegonos][0].hooks[0].command, `node "$CLAUDE_PROJECT_DIR/scripts/lorides.mjs" ${entoli} B`, gegonos);
   }
+  assert.equal(s.hooks.PostToolUse[0].hooks[1].command, 'node "$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs" meta B');
+  assert.equal(s.hooks.PreToolUse[0].hooks[0].command, 'node "$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs" prin B');
+  assert.ok(!JSON.stringify(s).includes('C:/'), 'καμία διαδρομή Windows στα hooks');
 });
 
 test('AGENTS.md σύντομο, με παραπομπές στα docs/', () => {
@@ -273,4 +279,13 @@ test('AGENTS.md σύντομο, με παραπομπές στα docs/', () => {
   assert.match(a, /docs\/egkriseis\.md/);
   assert.match(readFileSync(join(riza, 'docs', 'lorides.md'), 'utf8'), /ΡΟΗ-03/);
   assert.match(readFileSync(join(riza, 'docs', 'egkriseis.md'), 'utf8'), /ΠΥΛΗ-04/);
+});
+
+test('ΡΟΗ-05: effortLevel medium, ενότητα στο docs/lorides.md και Compact instructions στο AGENTS.md (< 60 γραμμές)', () => {
+  const riza = join(import.meta.dirname, '..', '..');
+  assert.equal(JSON.parse(readFileSync(join(riza, '.claude', 'settings.json'), 'utf8')).effortLevel, 'medium');
+  assert.match(readFileSync(join(riza, 'docs', 'lorides.md'), 'utf8'), /## ΡΟΗ-05 — οικονομία tokens/);
+  const a = readFileSync(join(riza, 'AGENTS.md'), 'utf8');
+  assert.match(a, /## Compact instructions/);
+  assert.ok(a.trimEnd().split('\n').length < 60, 'AGENTS.md < 60 γραμμές');
 });

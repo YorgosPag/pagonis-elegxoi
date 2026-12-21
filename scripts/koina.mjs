@@ -35,6 +35,9 @@ export function fakelosMontelon(ergo) {
   return f;
 }
 
+/** Το "glb_klasi" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_klasi.mjs) ή null (ΚΛΑΣΗ-02). */
+export const glbKlasiErgou = ergo => rythmiseisErgou(ergo).glb_klasi ?? null;
+
 export const INDEX_MONTELOU = 'montelo_3d_index.json';
 
 /** Τα αρχεία του μοντέλου 3D: το montelo_3d_index.json και κάθε montelo_3d_*.glb του φακέλου, ταξινομημένα.

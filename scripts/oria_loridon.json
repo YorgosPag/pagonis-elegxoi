@@ -1,0 +1,22 @@
+{
+  "idiaKlisi": {
+    "proeidopoiisi": 3,
+    "stop": 5
+  },
+  "idiaApotyxia": {
+    "stop": 3
+  },
+  "symptyxi": {
+    "stop": 3,
+    "parathyro_lepta": 30
+  },
+  "sfalmaApi": {
+    "stop": 2,
+    "parathyro_lepta": 30
+  },
+  "proypologismos": {
+    "klisis": 250,
+    "symptyxeis": 4,
+    "proeidopoiisi_pososto": 80
+  }
+}

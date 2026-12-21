@@ -38,7 +38,7 @@ export function apoEidos(eidos) {
 /** Μόνο η σοβαρότητα (Priority) του είδους, ή null. */
 export const sovarotitaApoEidos = eidos => apoEidos(eidos)?.sovarotita ?? null;
 
-const GUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;   // shared-types.xsd: Guid (πεζά)
+export const GUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;   // shared-types.xsd: Guid (πεζά)
 const IFC_GUID_RE = /^[0-9A-Za-z_$]{22}$/;                                             // shared-types.xsd: IfcGuid
 const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;  // xs:dateTime με ζώνη ώρας
 const keimeno = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;   // NonEmptyOrBlankString

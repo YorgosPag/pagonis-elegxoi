@@ -6,10 +6,13 @@
 // Κάθε όροφος διαβάζεται χωριστά από τη σελίδα (ELEGXOI3D.pigi), μόνο όταν ανοίξει το 3D. Το sha κάθε ορόφου πρέπει να
 // είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Μία εγγραφή για όλο το έργο
 // (ή όλα ή τίποτα), μετά ανάγνωση πίσω και σύγκριση με τα τοπικά. Τα μοντέλα ΠΟΤΕ στο Hosting: μόνο στη βάση.
+// ΚΛΑΣΗ-02: με "glb_klasi" στο config.json τα GLB περνούν πρώτα από το glb-klasi του pagonis-bim (glb_klasi.mjs), σε
+// προσωρινό φάκελο· ανεβαίνουν τα εμπλουτισμένα GLB και το index τους. Αποτυχία → τα GLB όπως είναι, με προειδοποίηση.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { INDEX_MONTELOU, arxeiaMontelou, fakelosMontelon, firebase, kyrio, mePrososrino } from './koina.mjs';
+import { emploutise } from './glb_klasi.mjs';
+import { INDEX_MONTELOU, arxeiaMontelou, fakelosMontelon, firebase, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
 
 const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
 const OROFOS = /^[A-Za-z0-9_-]{1,20}$/;
@@ -21,9 +24,7 @@ function elegxeOrio(onoma, keimeno) {
   return bytes;
 }
 
-function etoimase(ergo) {
-  const fakelos = fakelosMontelon(ergo);
-  if (!fakelos) throw new Error(`Το έργο «${ergo}» δεν έχει "montela" στο config.json`);
+function etoimase(fakelos) {
   const index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^﻿/, '');
   let ix;
   try { ix = JSON.parse(index); } catch (e) { throw new Error(`${INDEX_MONTELOU}: μη έγκυρο JSON (${e.message})`); }
@@ -58,18 +59,30 @@ function diafores(dedomena, piso) {
 
 kyrio(([ergo, epilogi]) => {
   if (epilogi && epilogi !== '--elegxos') throw new Error(`Άγνωστη επιλογή: ${epilogi}`);
-  const { index, orofoi, dedomena } = etoimase(ergo);
+  const fMontelon = fakelosMontelon(ergo);
+  if (!fMontelon) throw new Error(`Το έργο «${ergo}» δεν έχει "montela" στο config.json`);
   const monoElegxos = epilogi === '--elegxos';
 
-  const piso = mePrososrino(f => {
+  const { index, orofoi, dedomena, piso } = mePrososrino(f => {
+    let r = null;
+    try { r = glbKlasiErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
+    const { fakelos, minyma } = emploutise(fMontelon, r, f);
+    if (minyma) console.log(minyma);
+    let et;
+    try { et = etoimase(fakelos); } catch (e) {
+      if (fakelos === fMontelon) throw e;
+      console.log(`⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: τα εμπλουτισμένα GLB δεν περνούν τον έλεγχο του ανεβάσματος (${e.message}). Το μοντέλο 3D ανεβαίνει όπως είναι, ΧΩΡΙΣ κλάση IFC / τύπο / γονέα.`);
+      et = etoimase(fMontelon);
+    }
+    const { dedomena } = et;
     const pano = join(f, 'pano.json');
     writeFileSync(pano, JSON.stringify(dedomena), 'utf8');
-    if (monoElegxos) return JSON.parse(readFileSync(pano, 'utf8'));
+    if (monoElegxos) return { ...et, piso: JSON.parse(readFileSync(pano, 'utf8')) };
     const kato = join(f, 'kato.json');
     console.log(`Ανέβασμα μοντέλου 3D «${ergo}»…`);
     firebase(['database:set', `/montela/${ergo}`, pano, '--force']); // μία εγγραφή: ή όλα ή τίποτα
     firebase(['database:get', `/montela/${ergo}`, '--output', kato]);
-    return JSON.parse(readFileSync(kato, 'utf8'));
+    return { ...et, piso: JSON.parse(readFileSync(kato, 'utf8')) };
   });
 
   console.log(`  ${index.arxeio.padEnd(24)} ${(index.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/index`);

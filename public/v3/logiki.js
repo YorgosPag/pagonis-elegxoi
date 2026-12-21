@@ -133,11 +133,40 @@ export function statistikaKare(diastimata) {
 }
 
 /** Αναζήτηση στο δέντρο: χωρίς τόνους, κεφαλαία/πεζά ίδια, όλες οι λέξεις πρέπει να υπάρχουν. */
-export const kanonikopoiisi = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// τελικό ς = σ: αλλιώς το toLowerCase γράμμα-γράμμα (kommatiaTairiasmatos) δίνει «σ» και όλη η λέξη «ς»
+export const kanonikopoiisi = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ς/g, 'σ');
 
 export function tairiazei(keimeno, erotisi) {
   const k = kanonikopoiisi(keimeno);
   return kanonikopoiisi(erotisi).split(/\s+/).filter(Boolean).every(l => k.includes(l));
+}
+
+/**
+ * 3D-ΔΕΝΤΡΟ-01 (#45): ΠΟΥ ταιριάζει η αναζήτηση μέσα στο κείμενο, με τον ίδιο κανόνα με το `tairiazei` (χωρίς τόνους,
+ * χωρίς πεζά / κεφαλαία, κάθε λέξη της αναζήτησης). → [[apo, eos], …] στο ΑΡΧΙΚΟ κείμενο (eos αποκλειστικό), με σειρά,
+ * ενωμένα όπου επικαλύπτονται· [] αν καμία λέξη δεν βρίσκεται. Για τονισμό (<mark>) στα αποτελέσματα, όπως Navisworks / VS Code.
+ */
+export function kommatiaTairiasmatos(keimeno, erotisi) {
+  const k = String(keimeno ?? ''), arxi = [];   // arxi[i] = θέση στο αρχικό του i-οστού χαρακτήρα του κανονικοποιημένου
+  let n = '';
+  for (let i = 0; i < k.length;) {
+    const cp = k.codePointAt(i), c = String.fromCodePoint(cp), m = kanonikopoiisi(c);
+    for (let j = 0; j < m.length; j++) arxi.push(i);
+    n += m; i += c.length;
+  }
+  arxi.push(k.length);
+  const ap = [];
+  for (const l of new Set(kanonikopoiisi(erotisi).split(/\s+/).filter(Boolean))) {
+    for (let j = n.indexOf(l); j !== -1; j = n.indexOf(l, j + 1)) {
+      let eos = arxi[j + l.length];
+      while (eos < k.length && kanonikopoiisi(k[eos]) === '') eos++;   // οι τόνοι που ακολουθούν ανήκουν στο γράμμα
+      ap.push([arxi[j], eos]);
+    }
+  }
+  ap.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const enomena = [];
+  for (const [a, b] of ap) { const t = enomena.at(-1); if (t && a <= t[1]) t[1] = Math.max(t[1], b); else enomena.push([a, b]); }
+  return enomena;
 }
 
 /** Ετικέτα στοιχείου (κωδικός, αλλιώς όνομα). */
@@ -452,8 +481,11 @@ export const ANALYSEIS = Object.freeze(['stoixeio', 'omada', 'orofos']);
 export const ONOMATA_ANALYSIS = Object.freeze({ stoixeio: 'Στοιχείο', omada: 'Ομάδα', orofos: 'Όροφος' });
 export const egkyriAnalysi = t => (ANALYSEIS.includes(t) ? t : 'stoixeio');
 
-/** Η ομάδα ενός στοιχείου: ο γονέας του στην ιεραρχία του μοντέλου (`p`), αλλιώς η ομάδα του δέντρου (επίπεδο). */
-export const omadaStoixeiou = f => (f && (f.p || epipedoStoixeiou(f))) || null;
+/**
+ * Η ομάδα ενός στοιχείου: το σύνολο στο οποίο ανήκει (`goneas` = GlobalId του συνόλου, IfcRelAggregates, ΕΠΙΛ-02),
+ * αλλιώς η ομάδα του δέντρου (επίπεδο). ΟΧΙ το `p`: είναι η διαδρομή της σκηνής (kpath), όχι γονέας στο IFC.
+ */
+export const omadaStoixeiou = f => (f && ((typeof f.goneas === 'string' && f.goneas) || epipedoStoixeiou(f))) || null;
 
 /** Ποια στοιχεία του ίδιου ορόφου επιλέγει ένα κλικ στο `id`, κατά την ανάλυση. Πρώτο πάντα το ίδιο το `id`. */
 export function analysiEpilogis(feats, id, analysi) {
@@ -466,16 +498,23 @@ export function analysiEpilogis(feats, id, analysi) {
   return ap;
 }
 
+const kenoPedio = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+
 /**
- * Κλειδί «ίδιου τύπου» (Revit «Select All Instances», Navisworks «Select Same Type»): κλάση IFC + τύπος, από τα πεδία
- * `ifc` και `typos` του GLB (bim #130, Κ-099). null όταν το μοντέλο δεν έχει κλάση IFC: τίποτα δεν μαντεύεται από το όνομα.
+ * Κλειδί «ίδιου τύπου» (Revit «Select All Instances», Navisworks «Select Same Type»), από τα πεδία `typos` (όνομα τύπου)
+ * και `ifc` (κλάση IFC) που γράφει στο GLB η εντολή glb-klasi του pagonis-bim (#170 / #202, Κ-099). Προτεραιότητα:
+ * 1. `typos`: ίδιο όνομα τύπου (και ίδια κλάση IFC, όταν υπάρχει: IfcColumnType ≠ IfcBeamType με ίδιο όνομα), σε κάθε επίπεδο·
+ * 2. αλλιώς `ifc` + επίπεδο (`ly`): ίδια κλάση στο ίδιο επίπεδο·
+ * 3. αλλιώς null: το «Όμοια» μένει ανενεργό, όπως πριν από το glb-klasi. Τίποτα δεν μαντεύεται από το όνομα.
  */
 export function kleidiTypou(f) {
-  if (!f || f.ifc == null || f.ifc === '' || (Array.isArray(f.ifc) && !f.ifc.length)) return null;
-  return JSON.stringify([f.ifc, f.typos ?? '']);
+  if (!f) return null;
+  if (!kenoPedio(f.typos)) return JSON.stringify(['typos', f.typos, kenoPedio(f.ifc) ? '' : f.ifc]);
+  if (!kenoPedio(f.ifc)) return JSON.stringify(['ifc', f.ifc, epipedoStoixeiou(f)]);
+  return null;
 }
 
-/** Τα στοιχεία με ίδια κλάση IFC και ίδιο τύπο με το `protypo` (feature)· [] αν δεν υπάρχει κλάση IFC. */
+/** Τα στοιχεία με ίδιο κλειδί τύπου (kleidiTypou) με το `protypo` (feature)· [] αν δεν έχει ούτε `typos` ούτε `ifc`. */
 export function omoiaStoixeia(feats, protypo) {
   const k = kleidiTypou(protypo);
   if (!k) return [];

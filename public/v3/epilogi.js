@@ -5,26 +5,45 @@
 // Κάτοψη ↔ 3D κατά θέση (σημ. 30β): σημείο κάτοψης → κατακόρυφη ακτίνα από το ύψος τομής του ορόφου.
 // ΕΠΙΛ-01 (#87), σημ. 3–5: ΠΟΛΛΑΠΛΗ επιλογή (σύνολο στο κανάλι «επιλογή»· το πρώτο = «τρέχον», για κάρτα, τομές, εστίαση).
 //   · Ctrl / ⌘ / Shift + κλικ: προσθέτει ή βγάζει (όπως Revit / Navisworks). Κλικ στο κενό χωρίς πλήκτρο: καθαρίζει.
-//   · Ανάλυση επιλογής (Navisworks «Selection Resolution»): Στοιχείο / Ομάδα (γονέας `p` ή επίπεδο) / Όροφος, για το κλικ στο 3D.
-//   · Επιλογή όμοιων: ίδια κλάση IFC + ίδιος τύπος (πεδία `ifc`, `typos` του GLB, bim #130), στον όροφο ή σε όλους.
+//   · Ανάλυση επιλογής (Navisworks «Selection Resolution»): Στοιχείο / Ομάδα (σύνολο `goneas` ή επίπεδο) / Όροφος, για το κλικ στο 3D.
+//   · Επιλογή όμοιων: ίδιος τύπος, αλλιώς ίδια κλάση IFC στο ίδιο επίπεδο (πεδία `typos`, `ifc` του glb-klasi, logiki.kleidiTypou), στον όροφο ή σε όλους.
 //   · Παράθυρο (window / crossing) πάνω στα κουτιά των στοιχείων (plaisio.js σχεδιάζει το ορθογώνιο).
 //   Γεγονός «epilogi»: { ...το τρέχον, plithos, ola: [{orofos, id}] } ή null· όποιος διαβάζει μόνο το τρέχον δεν αλλάζει.
+// ΕΠΙΛ-02 (#134), φάση 2: σύνολο και μέρη (meri.js, πεδίο `goneas` = GlobalId του συνόλου, IfcRelAggregates / IfcRelNests).
+//   · Κλικ στο 3D (ανάλυση «Στοιχείο») σε μέρος συνόλου = ΟΛΟ το εξωτερικό σύνολο· τρέχον = η κεφαλή (ή το πρώτο μέρος).
+//   · Με το ποντίκι πάνω στο 3D: Tab / Shift+Tab = επόμενο / προηγούμενο μέρος, Enter = μέσα στο υπο-σύνολο,
+//     Esc = ένα επίπεδο πίσω (στο εξωτερικό σύνολο το Esc μένει της σελίδας). Διπλό κλικ = ένα επίπεδο πιο μέσα.
+//   · Το Tab των μερών προηγείται του Tab σε βάθος (perasma.js) μόνο όσο η επιλογή είναι σύνολο: το epilogi δημιουργείται
+//     πριν από το perasma (pyrinas.js), άρα ο ακροατής του document τρέχει πρώτος.
+//   · Το γεγονός «epilogi» έχει και `meri: {synolo, meros}` όταν η επιλογή είναι σύνολο ή μέρος του.
+// 3D-ΔΕΝΤΡΟ-02 (#80): Ctrl+H = «Κρύψε» την επιλογή (Navisworks), με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
+//   «Πολλαπλή επιλογή» (api.pollapli) για την αφή, όπου δεν υπάρχει Ctrl: κάθε άγγιγμα βάζει / βγάζει.
 import * as THREE from 'three';
 import {
   kyklosEpilogis, monadika, katopsiSe3d, tridiastatoSeKatopsi, kleidi, apoKleidi, analysiEpilogis, egkyriAnalysi,
   syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, gidLista,
 } from './logiki.js';
 import { KANALI } from './ylika.js';
+import { synola, klik as klikMeri, katevasma, pliktroMeri } from './meri.js';
 
 const KLIK_PX = 5;
+const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true], [role=tree]';
+const SYNOLA = new WeakMap();   // feats ορόφου → σύνολα (meri.synola), μία φορά ανά φόρτωση
+const synolaOrofou = r => { let s = SYNOLA.get(r.feats); if (!s) SYNOLA.set(r.feats, s = synola(r.feats)); return s; };
+const PEDIO_KEIMENOU = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 
 export function epilogi(ctx) {
-  const { canvas, ev, signal } = ctx;
+  const { canvas, ev, signal } = ctx, egg = canvas.ownerDocument;
   let trexousa = null;         // {orofos, id}
   let kyklos = null;           // κατάσταση του κύκλου επιλογής (logiki.kyklosEpilogis)
   let kato = null;
   let kryfike = null;          // 3D-ΟΡΑΤ-01: το επιλεγμένο που κρύφτηκε {orofos, id}, ώσπου να ξαναδειχτεί ή να επιλεγεί άλλο
   let synolo = [];             // ΕΠΙΛ-01: κλειδιά «όροφος#id» όλων των επιλεγμένων, με σειρά· synolo[0] = trexousa
+  let meri = null;             // ΕΠΙΛ-02: {orofos, k} όταν η επιλογή είναι σύνολο ή μέρος του (k = κατάσταση του meri.js)
+  let teleytaioKlik = null;    // {orofos, id}: το στοιχείο του τελευταίου κλικ στο 3D
+  let prinKlik = null;         // {meri, h} όπως ήταν ΠΡΙΝ από το τελευταίο κλικ: το διπλό κλικ ξεκινά από το πρώτο του κλικ
+  let panoSto3d = false;       // ο δείκτης είναι πάνω στο 3D (Tab των μερών, Ctrl+H)
+  let pollapli = false;        // #80: κάθε κλικ / άγγιγμα στο 3D βάζει / βγάζει (όπως το Ctrl+κλικ)
   const MNIMI = 'analysiEpilogis';
   let analysi = egkyriAnalysi(ctx.r.analysiEpilogis ?? ctx.r.mnimi?.get?.(MNIMI));
 
@@ -51,7 +70,7 @@ export function epilogi(ctx) {
    * Νέο σύνολο επιλογής (κλειδιά, με σειρά). proto = το κλειδί που γίνεται «τρέχον» αν είναι μέσα (αλλιώς το πρώτο).
    * apo = '3d' | 'dentro' | 'katopsi' | 'parathyro' | 'omoia' | 'api' | 'kryfike'.
    */
-  function valeSynolo(kleidia, extra = {}, proto = null) {
+  function valeSynolo(kleidia, { meri: m = null, ...extra } = {}, proto = null) {
     if (extra.apo !== 'kryfike' && kryfike) { kryfike = null; ev.emit('kryfike', null); }
     const nea = monadika(kleidia.map(String)).filter(k => { const { orofos, id } = apoKleidi(k); return !!rec(orofos)?.feats[id] && !!rec(orofos).kat; });
     if (proto != null && nea.includes(proto)) nea.splice(nea.indexOf(proto), 1), nea.unshift(proto);
@@ -60,23 +79,67 @@ export function epilogi(ctx) {
     for (const k of nea) { const { orofos, id } = apoKleidi(k); rec(orofos).kat.set(id, KANALI.epilogi, true); }
     synolo = nea;
     trexousa = nea.length ? apoKleidi(nea[0]) : null;
+    meri = nea.length ? m : null;
     const pl = trexousa && plirofories(trexousa.orofos, trexousa.id, nea.length > 1 ? { ...extra, kyklos: undefined } : extra);
     ctx.zitaSxediasi();
-    ev.emit('epilogi', pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi) } : null);
+    ev.emit('epilogi', pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
+      ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null);
     return pl;
   }
 
   /**
    * Επιλογή στοιχείου (ή κανενός). extra.tropos = 'nea' | 'prosthesi' | 'afairesi' | 'enallagi' (logiki.syndyasmos)·
    * extra.analysi = true: το κλικ επιλέγει κατά την ανάλυση επιλογής (Στοιχείο / Ομάδα / Όροφος), χωρίς τα κρυφά.
+   * ΕΠΙΛ-02: με ανάλυση «Στοιχείο», μέρος συνόλου → όλο το εξωτερικό σύνολο (με Ctrl+κλικ μπαίνει / βγαίνει όλο μαζί).
    */
   function epilexe(orofos, id, extra = {}) {
     const { tropos = 'nea', analysi: meAnalysi = false, ...allo } = extra;
     if (orofos == null || id == null || !rec(orofos)?.kat) return tropos === 'nea' ? valeSynolo([], allo) : null;
-    const r = rec(orofos), k = kleidi(r.id, id);
-    const ids = meAnalysi ? analysiEpilogis(r.feats, id, analysi).filter(i => i === id || !r.kat.get(i, KANALI.kryfo)) : [id];
+    const r = rec(orofos);
+    let k = kleidi(r.id, id), m = null;
+    const sm = meAnalysi && analysi === 'stoixeio' ? klikMeri(synolaOrofou(r), id) : null;
+    if (sm?.synolo != null) m = { orofos: r.id, k: sm };
+    const ids = (m ? sm.ids : meAnalysi ? analysiEpilogis(r.feats, id, analysi) : [id]).filter(i => i === id || !r.kat.get(i, KANALI.kryfo));
+    if (m) k = kleidi(r.id, ids[0]);   // τρέχον = η κεφαλή του συνόλου (ή το πρώτο ορατό μέρος του)
     const nea = syndyasmos(synolo, ids.map(i => kleidi(r.id, i)), tropos);
-    return valeSynolo(nea, allo, k);
+    return valeSynolo(nea, { ...allo, meri: tropos === 'nea' ? m : null }, k);
+  }
+
+  /** ΕΠΙΛ-02: εφαρμόζει μια κατάσταση του meri.js (null = καμία επιλογή). Τα κρυφά μέρη δεν επιλέγονται. */
+  function efarmoseMeri(orofos, k, apo = '3d') {
+    const r = rec(orofos);
+    if (!k || !r?.kat) return valeSynolo([], { apo });
+    const ids = k.ids.filter(i => !r.kat.get(i, KANALI.kryfo));
+    if (!ids.length) return null;
+    const proto = kleidi(r.id, typeof k.meros === 'number' && ids.includes(k.meros) ? k.meros : ids[0]);
+    return valeSynolo(ids.map(i => kleidi(r.id, i)), { apo, meri: k.synolo != null ? { orofos: r.id, k } : null }, proto);
+  }
+
+  /** ΕΠΙΛ-02: Tab / Shift+Tab / Enter / Esc πάνω στο σύνολο. true αν το πλήκτρο αφορούσε τα μέρη (και εφαρμόστηκε). */
+  function pliktro(key, mod = {}, apo = '3d') {
+    const r = meri && rec(meri.orofos);
+    if (!r?.kat) return false;
+    const s = synolaOrofou(r), e = { ...mod, key };
+    let n = pliktroMeri(s, meri.k, e);
+    if (n === undefined) return false;
+    // Tab: προσπερνά μέρη που είναι όλα κρυφά (το πολύ ένας γύρος)
+    const N = s.get(meri.k.synolo)?.paidia.length ?? 0, kryfa = x => x.ids.every(i => r.kat.get(i, KANALI.kryfo));
+    for (let i = 0; key === 'Tab' && n && i < N && kryfa(n); i++) n = pliktroMeri(s, n, e);
+    if (n && kryfa(n)) return true;   // κανένα ορατό μέρος: η επιλογή μένει
+    efarmoseMeri(r.id, n, apo);
+    return true;
+  }
+
+  /** ΕΠΙΛ-02: διπλό κλικ = ένα επίπεδο πιο μέσα προς το στοιχείο `id`, ξεκινώντας από την κατάσταση `apo` (ή από το κλικ). */
+  function mesaPros(orofos, id, apo = meri) {
+    const r = rec(orofos);
+    if (!r?.kat || analysi !== 'stoixeio') return false;
+    const s = synolaOrofou(r);
+    if (!s.size) return false;
+    const n = katevasma(s, apo?.orofos === r.id ? apo.k : null, { id: Number(id) });
+    if (n?.synolo == null) return false;
+    efarmoseMeri(r.id, n, '3d');
+    return true;
   }
 
   // --- κλικ στο canvas (όχι σύρσιμο: αυτό είναι περιστροφή)
@@ -84,11 +147,13 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
-    const tropos = e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
+    prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
+    const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
     const t = ctx.perasma?.gia(e.clientX, e.clientY, KLIK_PX);
     if (t) {
       kyklos = { x: e.clientX, y: e.clientY, t: performance.now(), kleidia: t.kleidia, i: t.i };   // το επόμενο κλικ συνεχίζει από εδώ
+      teleytaioKlik = { orofos: t.orofos, id: t.id };
       epilexe(t.orofos, t.id, { apo: '3d', simeio: t.simeio, kyklos: { i: t.i + 1, n: t.n }, tropos, analysi: true });
       return;
     }
@@ -97,7 +162,33 @@ export function epilogi(ctx) {
     kyklos = kyklosEpilogis(kyklos, { x: e.clientX, y: e.clientY, t: performance.now() }, kleidia, { px: KLIK_PX });
     if (kyklos.i < 0) { if (tropos === 'nea') epilexe(null, null, { apo: '3d' }); return; }   // Ctrl+κλικ στο κενό: τίποτα
     const h = xtypimata.find(x => x.k === kyklos.kleidia[kyklos.i]);
+    teleytaioKlik = { orofos: h.orofos, id: h.id };
     epilexe(h.orofos, h.id, { apo: '3d', simeio: h.simeio, kyklos: { i: kyklos.i + 1, n: kleidia.length }, tropos, analysi: true });
+  }, { signal });
+
+  // ΕΠΙΛ-02: διπλό κλικ = ένα επίπεδο μέσα, προς το στοιχείο του ΠΡΩΤΟΥ κλικ και από την επιλογή που έκανε εκείνο
+  // (το δεύτερο κλικ μπορεί να προχώρησε ήδη τον κύκλο σε βάθος).
+  canvas.addEventListener('dblclick', e => {
+    if (e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !prinKlik?.h) return;
+    const { meri: m, h } = prinKlik;
+    if (mesaPros(h.orofos, h.id, m)) e.preventDefault?.();
+  }, { signal });
+  canvas.addEventListener('pointerenter', () => { panoSto3d = true; }, { signal });
+  canvas.addEventListener('pointerleave', () => { panoSto3d = false; }, { signal });
+  // Esc: ΜΕΤΑ από όλους τους άλλους ακροατές (setTimeout 0) και μόνο αν κανείς δεν το πήρε (defaultPrevented): ακύρωση
+  // συρσίματος / εργαλείου ζουμ (plaisio.js), κλείσιμο ετικέτας (perasma.js), έξοδος από το «Μπες μέσα» (mesa.js, στο window)
+  // προηγούνται. Το Esc των μερών δεν σταματά και δεν «καταναλώνει» το γεγονός.
+  egg?.addEventListener?.('keydown', e => {
+    if (!meri || e.defaultPrevented || !(panoSto3d || egg.activeElement === canvas) || egg.activeElement?.closest?.(KEIMENO)) return;
+    const mod = { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey };
+    if (e.key === 'Escape') {
+      const prin = meri;
+      setTimeout(() => { if (!e.defaultPrevented && meri === prin) pliktro('Escape', mod); }, 0);
+      return;
+    }
+    if (!pliktro(e.key, mod)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();   // Tab: όχι και ο κύκλος σε βάθος του perasma.js
   }, { signal });
 
   // απομόνωση: την κατάσταση την κρατά το oratotita.js (η ίδια με τα κουτάκια του δέντρου)
@@ -112,6 +203,25 @@ export function epilogi(ctx) {
     if (!trexousa) return false;
     ctx.oratotita.vale(synolo.length > 1 ? epilegmena() : { ...trexousa }, false);   // ο ακροατής παρακάτω καθαρίζει την επιλογή
     return true;
+  }
+
+  // #80: Ctrl+H = «Κρύψε» (Navisworks). Μόνο με επιλογή και με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
+  // αλλιώς το πλήκτρο μένει του browser. Όχι σε πεδίο κειμένου.
+  // (το panoSto3d το κρατούν οι ακροατές pointerenter / pointerleave του ΕΠΙΛ-02, παραπάνω)
+  egg?.addEventListener?.('keydown', e => {
+    if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !(e.code === 'KeyH' || /^[hη]$/i.test(e.key)) || !trexousa) return;
+    const f = egg.activeElement;
+    if (f?.closest?.(PEDIO_KEIMENOU) || !(panoSto3d || f === canvas || f?.closest?.('[role=tree]'))) return;
+    e.preventDefault();
+    krypse();
+  }, { signal });
+
+  /** #80: «Πολλαπλή επιλογή» (για την αφή): χωρίς όρισμα η κατάσταση· με όρισμα την αλλάζει και το λέει («pollapli»). */
+  function orisePollapli(nai) {
+    if (nai === undefined) return pollapli;
+    pollapli = !!nai;
+    ev.emit('pollapli', pollapli);
+    return pollapli;
   }
 
   // 3D-ΟΡΑΤ-01: κρύφτηκε επιλεγμένο (από δέντρο, επίπεδο, «Κρύψε», όψη) → φεύγει από την επιλογή· αν δεν έμεινε κανένα,
@@ -230,7 +340,14 @@ export function epilogi(ctx) {
       /** Επιλογή πολλών μαζί ([{orofos, id}]), π.χ. από πίνακα ή θέμα BCF· tropos όπως στο logiki.syndyasmos. */
       polla: (lista, tropos = 'nea', apo = 'api') => valeSynolo(syndyasmos(synolo, (lista || []).map(k => kleidi(k.orofos, k.id)), tropos), { apo }),
       analysi: orisaAnalysi,
+      /** ΕΠΙΛ-02: η κατάσταση συνόλου / μέρους {orofos, synolo, meros, ids} ή null (η επιλογή δεν είναι σύνολο). */
+      meri: () => (meri ? { orofos: meri.orofos, synolo: meri.k.synolo, meros: meri.k.meros, ids: [...meri.k.ids] } : null),
+      /** ΕΠΙΛ-02: ό,τι κάνει το πλήκτρο στο 3D ('Tab' | 'Enter' | 'Escape', mod = {shiftKey}). true αν αφορούσε τα μέρη. */
+      meriPliktro: (key, mod = {}) => pliktro(key, mod, 'api'),
+      /** ΕΠΙΛ-02: ό,τι κάνει το διπλό κλικ στο στοιχείο {orofos, id}: ένα επίπεδο πιο μέσα προς αυτό. */
+      meriMesa: (orofos, id) => mesaPros(String(orofos), id),
       exeiOmoia, omoia, parathyro,
+      pollapli: orisePollapli,
       /**
        * Όλα τα στοιχεία με αυτό το GlobalId του IFC (`gid` · BCF 3.0 Components = IfcGuid, Κ-099) ή αυτό το PGH_ID
        * (προσωρινός δεσμός, όσο υπάρχουν αναφορές με PGH_ID), στους φορτωμένους ορόφους.
