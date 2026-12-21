@@ -28,6 +28,7 @@ export const ORIO_SYNOLIKO_MS = 60 * 60_000;
 const ORIO_GH_MS = 60_000;
 const MELI = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const SIMANSI = /^\s*<!--\s*elegxos-claude\s+apofasi=(dekto|allages)\s+sha=([0-9a-f]{40})\s*-->/;
+const SIMANSI_KATHE = /^\s*<!--\s*elegxos-claude\s+apofasi=([\w-]+)/;
 
 /** «pagonis-bim» ή «YorgosPag/pagonis-bim» → το πλήρες όνομα· ΜΟΝΟ τα repositories του bot (APOTHETIRIA), αλλιώς null. */
 export function plirisRepo(onoma) {
@@ -69,6 +70,18 @@ export function akyromenesAnamones(sxolia = []) {
     .map(s => SIMANSI_AKYROSIS.exec(String(s?.body || '')))
     .filter(Boolean)
     .map(m => Number(m[1]));
+}
+
+/** ΡΟΗ-03: η απόφαση της ΤΕΛΕΥΤΑΙΑΣ σήμανσης «elegxos-claude» μέλους, για οποιοδήποτε sha και οποιαδήποτε απόφαση
+ *  (και «anamoni» = κρατημένο για τον Γιώργο)· null αν δεν υπάρχει. Το χρησιμοποιεί το όριο ανοιχτών PR των λωρίδων. */
+export function teleytaiaSimansi(sxolia = []) {
+  const t = (sxolia || [])
+    .filter(s => MELI.has(String(s?.author_association || '').toUpperCase()))
+    .map(s => ({ m: SIMANSI_KATHE.exec(String(s?.body || '')), s }))
+    .filter(({ m }) => m)
+    .sort((a, b) => String(a.s.created_at || '').localeCompare(String(b.s.created_at || '')))
+    .at(-1);
+  return t ? t.m[1] : null;
 }
 
 export function grammi(a) {
@@ -132,12 +145,14 @@ export function ghDiavase(repo, n, trexe = spawnSync) {
       .map(k => ({ body: k.body, html_url: k.html_url, created_at: k.submitted_at, author_association: k.author_association }));
     // το bot εγκρίσεων κοιτά και τις μόνιμες ακυρώσεις (η λωρίδα αγνοεί το πεδίο)
     const akyromenes = akyromenesAnamones(sxolia);
-    const a = { ...apofasi(pr, [...sxolia, ...kritikes]), akyromenes };
+    // ΡΟΗ-03: και η τελευταία σήμανση του Claude + οι ετικέτες (όριο ανοιχτών PR: τα κρατημένα για τον Γιώργο δεν μετρούν)
+    const extra = { akyromenes, simansi: teleytaiaSimansi([...sxolia, ...kritikes]), etiketes: (pr.labels || []).map(l => l?.name ?? l) };
+    const a = { ...apofasi(pr, [...sxolia, ...kritikes]), ...extra };
     if (a.eidos !== 'ENTOLI' || a.ti !== ENTOLES.kokkinoi) return a;
     // μόνο τότε μία κλήση ακόμη: ισχύει ακόμη το «κόκκινοι»; (άγνωστο = ισχύει)
     let elegxoi = null;
     try { elegxoi = api(['--paginate', '--slurp', `repos/${repo}/commits/${a.sha}/check-runs?per_page=100`]).flatMap(s => s.check_runs || []); } catch { /* */ }
-    return { ...apofasi(pr, [...sxolia, ...kritikes], elegxoi), akyromenes };
+    return { ...apofasi(pr, [...sxolia, ...kritikes], elegxoi), ...extra };
   };
 }
 
