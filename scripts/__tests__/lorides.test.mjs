@@ -177,7 +177,7 @@ describe('δεσμευτικά του ελέγχου Claude (#55)', () => {
     const f = mkdtempSync(join(tmpdir(), 'lorides-'));
     const script = join(import.meta.dirname, '..', 'lorides.mjs');
     const trexe = (entoli, eisodos) => spawnSync(process.execPath, [script, entoli, 'A'], {
-      input: JSON.stringify(eisodos), encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: f },
+      input: JSON.stringify(eisodos), encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: f, PATH: f, Path: f },   // χωρίς gh: καμία αληθινή κλήση (ΡΟΗ-03)
     });
     const m = mnimiLoridon(join(f, 'Pagonis', 'lorides'));
     assert.equal(trexe('xekina', { prompt: 'σταμάτα, φτάνει για σήμερα' }).status, 0);
@@ -189,7 +189,10 @@ describe('δεσμευτικά του ελέγχου Claude (#55)', () => {
     assert.equal(stop.stdout, '');   // κανένα block
     assert.equal(trexe('xekina', { prompt: 'συνέχισε' }).status, 0);
     assert.equal(m.pausi('Α'), false);
-    assert.match(trexe('stop', {}).stdout, /"decision":"block"/);
+    // χωρίς παύση το Stop κοιτά το GitHub· εδώ δεν διαβάζεται ⇒ σταματά ως «adraneia» (ΡΟΗ-03: ποτέ βρόχος), όχι «pausi»
+    assert.equal(trexe('stop', {}).stdout, '');
+    assert.equal(m.diavase('Α').katastasi, 'adraneia');
+    assert.match(m.diavase('Α').logos, /GitHub/);
   });
   test('όριο άπρακτης αναμονής: πάνω από 60′ συνεχώς ⇒ σταματά ως anamoni-orio', () => {
     const proig = (lepta) => ({ ora: new Date(T0 - 60_000).toISOString(), anamoniApo: new Date(T0 - lepta * 60_000).toISOString(), grammi: 'γ' });
