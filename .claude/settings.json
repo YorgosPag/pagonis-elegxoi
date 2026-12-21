@@ -12,6 +12,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" symptyxi B",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
@@ -32,6 +42,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lorides.mjs\" sfalma B",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" sfalma B",
+            "timeout": 10
           }
         ]
       }
@@ -58,6 +73,11 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lorides.mjs\" xekina B",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs\" xekina B",
             "timeout": 10
           }
         ]
