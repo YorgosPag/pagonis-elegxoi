@@ -44,6 +44,7 @@ const arxika = onoma => {
 };
 
 /** Κουμπί + αναδυόμενο (Esc ή κλικ έξω το κλείνει και η εστίαση γυρίζει στο κουμπί). Επιστρέφει {koumpi, panel, anoikse, klise}. */
+const ANOIXTA = new WeakMap();   // έγγραφο → σύνολο των `klise` των αναδυομένων (ένα ανοιχτό τη φορά)
 function anadyomeno(doc, klasi, koumpi, panel) {
   const id = `k-pop-${klasi}`;
   panel.id = id;
@@ -57,8 +58,15 @@ function anadyomeno(doc, klasi, koumpi, panel) {
     koumpi.setAttribute('aria-expanded', 'false');
     if (epistrofi) koumpi.focus?.();
   };
+  if (!ANOIXTA.has(doc)) ANOIXTA.set(doc, new Set());
+  ANOIXTA.get(doc).add(klise);
   const anoikse = () => {
-    for (const alla of doc.querySelectorAll?.('.k-pop') ?? []) if (alla !== panel) alla.hidden = true;
+    for (const alla of ANOIXTA.get(doc)) if (alla !== klise) alla();   // κλείνει και το aria-expanded του άλλου κουμπιού
+    const r = koumpi.getBoundingClientRect?.();
+    if (r && panel.style) {   // position:fixed: δεν κόβεται από το overflow της γραμμής
+      panel.style.top = `${Math.round(r.bottom) + 4}px`;
+      panel.style.right = `${Math.max(0, Math.round((doc.defaultView?.innerWidth ?? r.right) - r.right))}px`;
+    }
     panel.hidden = false;
     koumpi.setAttribute('aria-expanded', 'true');
   };

@@ -163,7 +163,7 @@
 .k-kelyfos-logariasmos{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--on-sea-mute);border-radius:50%;background:transparent;color:var(--on-sea);font:var(--fw-semibold) var(--fs-xs)/1 var(--font-head);cursor:pointer}
 .k-kelyfos-logariasmos:hover{background:var(--on-sea-veil0)}
 .k-kelyfos-logariasmos:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.k-pop{position:absolute;top:calc(100% + var(--sp-1));right:0;z-index:50;display:flex;flex-direction:column;gap:var(--sp-1);min-width:200px;max-width:min(320px,92vw);margin:0;padding:var(--sp-2);list-style:none;background:var(--white);color:var(--ink,#1a1a1a);border:1px solid var(--line,#ccd);border-radius:var(--r-sm);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.k-pop{position:fixed;top:var(--kelyfos-ypsos);right:var(--sp-2);z-index:60;display:flex;flex-direction:column;gap:var(--sp-1);min-width:200px;max-width:min(320px,92vw);margin:0;padding:var(--sp-2);list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sk-3)}
 .k-pop[hidden]{display:none}
 .k-pop-email{font-size:var(--fs-xs);overflow-wrap:anywhere}
 @media (max-width:720px){.k-kelyfos-ekdosi{display:none}}

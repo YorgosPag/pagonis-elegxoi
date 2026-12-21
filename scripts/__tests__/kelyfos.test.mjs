@@ -237,7 +237,7 @@ test('«Ομάδα»: αναδυόμενη λίστα μελών, μόνο ότ�
 
 test('CSS: αναδυόμενο κρυφό με [hidden], πάνω από το περιεχόμενο· λογαριασμός ≥ 32 px', () => {
   assert.match(css, /\.k-pop\[hidden\]\{display:none\}/);
-  assert.match(css, /\.k-pop\{[^}]*z-index:50/);
+  assert.match(css, /\.k-pop\{[^}]*z-index:60/);
   assert.match(css, /\.k-kelyfos-logariasmos\{[^}]*width:32px;height:32px/);
 });
 
@@ -249,4 +249,36 @@ test('ένα αναδυόμενο τη φορά: το άνοιγμα του εν
   kL.akroates.click();
   assert.equal(pL.hidden, false);
   assert.equal(pO.hidden, true);
+  assert.equal(kO.getAttribute('aria-expanded'), 'false', 'το κουμπί του κλεισμένου αναδυόμενου δεν μένει ανοιχτό');
+  assert.equal(kL.getAttribute('aria-expanded'), 'true');
+});
+
+test('CSS: το αναδυόμενο είναι fixed (δεν κόβεται από το overflow της γραμμής) και χρησιμοποιεί τα σύμβολα του θέματος', () => {
+  const pop = css.match(/\.k-pop\{[^}]*\}/)[0];
+  assert.match(pop, /position:fixed/);
+  assert.doesNotMatch(pop, /#[0-9a-f]{3,6}|rgba\(|var\(--white\)/i, 'καμία σταθερή τιμή / λευκό φόντο');
+  for (const v of ['--card', '--ink', '--line', '--sk-3']) assert.ok(pop.includes(`var(${v})`), v);
+});
+
+test('Chromium: το ανοιχτό αναδυόμενο φαίνεται (δεν κόβεται από τη γραμμή) και είναι πάνω από το περιεχόμενο', EPILOGES, async () => {
+  const riza = mkdtempSync(join(tmpdir(), 'kelyfos-'));
+  cpSync(new URL('koino.css', PUBLIC), join(riza, 'koino.css'));
+  cpSync(new URL('kelyfos.js', PUBLIC), join(riza, 'kelyfos.js'));
+  writeFileSync(join(riza, 'index.html'), SELIDA.replace("{ selida, ...o }", "{ selida, ...o, logariasmos: { onoma: 'Γιώργος Παγώνης', email: 'g@example.org', exodos() {} } }"));
+  const s = await anoixeSelida({ publicRiza: riza, vasi: {}, query: '' });
+  try {
+    await s.perimene('window.ETOIMO');
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, deviceScaleFactor: 1, mobile: false });
+    const r = await s.trexe(`
+      const h = document.getElementById('h-elegxoi'), k = h.querySelector('.k-kelyfos-logariasmos'), p = h.querySelector('.k-pop');
+      k.click(); await new Promise(r => requestAnimationFrame(r));
+      const b = p.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
+      const e = document.elementFromPoint(x, y);
+      return { orato: !p.hidden && b.height > 20, mesa: p.contains(e), aria: k.getAttribute('aria-expanded') };`);
+    assert.deepEqual(r, { orato: true, mesa: true, aria: 'true' });
+    assert.deepEqual(s.konsola, []);
+  } finally {
+    await s.kleise();
+    rmSync(riza, { recursive: true, force: true });
+  }
 });
