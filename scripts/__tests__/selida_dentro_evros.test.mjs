@@ -53,7 +53,7 @@ test('δέντρο: Shift + κλικ = εύρος · Ctrl + Shift + κλικ = �
     assert.equal(ep[0], c, 'το Shift + κλικ γίνεται το τρέχον');
     assert.deepEqual([...ep].sort(), [...kl].sort());
     assert.deepEqual((await simadia()).sort(), [...kl].sort(), 'aria-selected σε όλες τις γραμμές του εύρους');
-    assert.equal(await s.trexe(`return document.querySelector('[aria-current=true]')?.dataset.k;`), c);
+    assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-lista [aria-current=true]')?.dataset.k;`), c);
     assert.equal(await s.trexe(`return String(getSelection());`), '', 'καμία επιλογή κειμένου από το Shift + κλικ');
 
     // ίδια άγκυρα: Shift + κλικ στη δεύτερη ⇒ μόνο οι δύο πρώτες (το εύρος αντικαθιστά, δεν προσθέτει)
