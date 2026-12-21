@@ -142,3 +142,17 @@ export function dentroMeron(feats, s, keimenoSynolou = n => `Σύνολο (${n} 
   });
   return ap;
 }
+
+/**
+ * Φάση 2 (σύνδεση στο epilogi.js): πλήκτρο → νέα κατάσταση, ή undefined όταν το πλήκτρο δεν αφορά τα μέρη (μένει της
+ * σελίδας: εστίαση με Tab, κλείσιμο παραθύρου με Esc κ.λπ.). Μόνο όταν η επιλογή είναι σύνολο.
+ * Tab / Shift+Tab = επόμενο / προηγούμενο άμεσο μέρος· Enter = μέσα στο επιλεγμένο υπο-σύνολο· Esc = ένα επίπεδο πίσω,
+ * εκτός αν είναι ήδη επιλεγμένο όλο το εξωτερικό σύνολο (εκεί το Esc δεν το παίρνουμε).
+ */
+export function pliktroMeri(s, k, { key, shiftKey = false, ctrlKey = false, altKey = false, metaKey = false } = {}) {
+  if (!k?.synolo || !s?.get(k.synolo) || ctrlKey || altKey || metaKey) return undefined;
+  if (key === 'Tab') return katevasma(s, k, { vima: shiftKey ? -1 : 1 });
+  if (key === 'Enter' && !shiftKey) return typeof k.meros === 'string' ? katevasma(s, k, { mesa: true }) : undefined;
+  if (key === 'Escape' && !shiftKey) return k.meros == null ? undefined : piso(s, k);
+  return undefined;
+}

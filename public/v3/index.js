@@ -14,7 +14,7 @@ export { prosarmogeasV3 } from './prosarmogeas_v3.js';
 export { anagnorisiFonis, ypostirixiFonis } from './foni.js';
 export { Gegonota } from './gegonota.js';
 export * as logiki from './logiki.js';
-export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron, goneasApoPedio } from './meri.js';
+export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron, goneasApoPedio, pliktroMeri } from './meri.js';
 export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
 export { karfitsesApoThemata, thesiKarfitsas, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS } from './karfitses.js';
 export { anoixeMeleti3d } from './meleti3d.js';
