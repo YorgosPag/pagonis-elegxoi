@@ -14,9 +14,10 @@
 // 3D-ΟΡΟΦ-02 (#279, απόφαση Γιώργου 22/12/2026, «Ghost Story» του ArchiCAD / Underlay του Revit): όταν ο όροφος από πάνω
 // έχει φορτωθεί, σχεδιάζεται με ΟΛΕΣ τις πραγματικές ακμές του (παράθυρα, ποδιές, κορδόνια, κάγκελα…), αχνές σαν όψη σε
 // διαφάνεια: οι πίσω φαίνονται μέσα από τις μπροστινές, οι μπροστινές λίγο πιο έντονες, πολύ αχνό γέμισμα. Οι ακμές είναι
-// οι ίδιες με της προβολής (emfanisi.akmesOrofou, μία φορά ανά όροφο, κοινή γεωμετρία). Οι όροφοι από πάνω προφορτώνονται
-// ένας ένας όταν ηρεμεί η εικόνα (ctx.otanIremei) και μένουν κρυφοί· `fantasmataFortosi: false` το κλείνει. Ώσπου να
-// φορτωθούν (και στην ελαφριά λειτουργία) μένει το περίγραμμα που περιγράφεται παραπάνω.
+// οι ίδιες με της προβολής (emfanisi.akmesOrofou, μία φορά ανά όροφο, κοινή γεωμετρία). Όροφος που δεν έχει φορτωθεί (και
+// η ελαφριά λειτουργία) κρατά το περίγραμμα που περιγράφεται παραπάνω. Προφόρτωση των ορόφων από πάνω (ένας ένας όταν
+// ηρεμεί η εικόνα, ctx.otanIremei, κρυφοί) ΜΟΝΟ με `fantasmataFortosi: true`: κλειστή από προεπιλογή, καμία επιπλέον
+// κίνηση από τη βάση (πλάνο Spark).
 //
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
@@ -248,7 +249,7 @@ export function fantasmata(ctx) {
   // --- προφόρτωση των ορόφων από πάνω (μία κάθε φορά, όταν ηρεμεί η εικόνα): χωρίς αυτούς δεν υπάρχουν πραγματικές ακμές
   let fortonei = false;
   function profortose() {
-    if (fortonei || katastrafike || !ctx.fortoseOrofo || ctx.r?.fantasmataFortosi === false) return;
+    if (fortonei || katastrafike || !ctx.fortoseOrofo || ctx.r?.fantasmataFortosi !== true) return;   // κλειστή από προεπιλογή (Spark)
     if (!giaProfortosi(panw(), ctx.FL, apetyxan).length) return;
     fortonei = true;
     otanIremei(() => {

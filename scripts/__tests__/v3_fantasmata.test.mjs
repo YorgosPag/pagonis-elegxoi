@@ -265,8 +265,9 @@ test('Ghost Story: κλικ με ακτίνα στο γέμισμα του φα�
   assert.deepEqual(allages, [['2', 'upto']]);
 });
 
-test('Ghost Story: προφόρτωση των ορόφων από πάνω, ένας ένας, κρυφοί· όχι με fantasmataFortosi: false ή χωρίς φαντάσματα', async () => {
+test('Ghost Story: προφόρτωση μόνο με fantasmataFortosi: true, ένας ένας, κρυφοί· όχι από προεπιλογή ή χωρίς φαντάσματα', async () => {
   const { ctx, f } = neoCtx();
+  ctx.r.fantasmataFortosi = true;
   const fortoseis = [], ekkremoun = [];
   ctx.otanIremei = fn => fn();
   ctx.oratoi = () => ['0'];
@@ -288,17 +289,18 @@ test('Ghost Story: προφόρτωση των ορόφων από πάνω, έ�
   assert.deepEqual(fortoseis, ['1', '2'], 'κανένας άλλος από πάνω');
   // αποτυχία: δεν ξαναδοκιμάζει σε βρόχο
   const b = neoCtx(), kl = [];
-  b.ctx.otanIremei = fn => fn();
+  b.ctx.otanIremei = fn => fn(); b.ctx.r.fantasmataFortosi = true;
   b.ctx.fortoseOrofo = id => { kl.push(id); return Promise.reject(new Error('x')); };
   b.f.api(true);
   await new Promise(r => setTimeout(r, 0));
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(kl, ['1', '2']);
-  // απενεργοποιημένα
+  // απενεργοποιημένα: από προεπιλογή (καμία επιπλέον κίνηση στο Spark) και με false
   const c = neoCtx(), kc = [];
-  c.ctx.otanIremei = fn => fn(); c.ctx.r.fantasmataFortosi = false;
+  c.ctx.otanIremei = fn => fn();
   c.ctx.fortoseOrofo = id => { kc.push(id); return Promise.resolve(); };
   c.f.api(true);
+  c.ctx.r.fantasmataFortosi = false; c.f.api(true);
   c.f.api(false); c.ctx.r.fantasmataFortosi = true; c.f.api(false);
   assert.deepEqual(kc, []);
   f.katastrofi();
