@@ -9,6 +9,10 @@ import { pseytikiVasi } from './selida_pseytika.mjs';
 import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+// Η σελίδα ανοίγει με την προβολή 3D: όσο φορτώνει, η σελίδα ξαναστήνει τη διάταξη (πάνελ, κουμπιά που εμφανίζονται)
+// και ό,τι είναι στο τέλος του body μετακινείται. Τα κλικ γίνονται ΜΟΝΟ αφού τελειώσει η φόρτωση (ίδια συνθήκη με τα άλλα τεστ 3D).
+const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
+const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const G1 = '2O2Fr$t4X7Zf8NOew3FLOH';
 const opsi = () => ({
@@ -37,10 +41,11 @@ test('syzitisi.js: καμία καθολική μεταβλητή του φυλ�
 });
 
 test('συζήτηση: λίστα σχολίων (κείμενο, όχι HTML), αποστολή με κουμπί και Ctrl+Enter, κενό / χωρίς σύνδεση', EPILOGES, async () => {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d' });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   const sxolia = () => s.trexe(`return [...document.querySelectorAll('.v3-syzitisi-sxolio')].map(g => [g.querySelector('.v3-syzitisi-poios').textContent, g.querySelector('.v3-syzitisi-pote').textContent, g.querySelector('.v3-syzitisi-periexomeno').textContent]);`);
   const minima = () => s.trexe(`return document.querySelector('.v3-syzitisi-minima').textContent;`);
   try {
+    await s.perimene(FORTOSE, 'η προβολή 3D φόρτωσε (η διάταξη της σελίδας δεν αλλάζει πια)');
     await s.trexe(`const d = document.createElement('div'); document.body.append(d);
       const m = await import('/v3/syzitisi.js');
       window.__allages = [];
