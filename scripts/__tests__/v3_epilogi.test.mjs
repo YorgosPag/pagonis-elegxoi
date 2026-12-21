@@ -25,14 +25,51 @@ test('ανάλυση επιλογής: Στοιχείο = το ίδιο · Ομ�
   assert.deepEqual(L.ANALYSEIS.map(t => L.ONOMATA_ANALYSIS[t]), ['Στοιχείο', 'Ομάδα', 'Όροφος']);
 });
 
-test('όμοια: ίδια κλάση IFC + ίδιος τύπος (κενός τύπος = κανένας) · χωρίς κλάση IFC τίποτα (Κ-099, όχι από το όνομα)', () => {
+test('όμοια: ίδιος τύπος · χωρίς τύπο ίδια κλάση IFC στο ίδιο επίπεδο · χωρίς τίποτα κανένα (Κ-099, όχι από το όνομα)', () => {
   assert.deepEqual(L.omoiaStoixeia(FEATS, FEATS[0]), [0, 2]);
   assert.deepEqual(L.omoiaStoixeia(FEATS, FEATS[1]), [1]);
-  assert.deepEqual(L.omoiaStoixeia(FEATS, FEATS[3]), [3, 4], 'χωρίς typos = κενός typos');
+  assert.deepEqual(L.omoiaStoixeia(FEATS, FEATS[3]), [3, 4], 'χωρίς typos (ή κενός) = κλάση IFC + επίπεδο');
   assert.deepEqual(L.omoiaStoixeia(FEATS, FEATS[5]), []);
   assert.equal(L.kleidiTypou(FEATS[5]), null);
   assert.equal(L.kleidiTypou({ ifc: [] }), null);
   assert.notEqual(L.kleidiTypou({ ifc: ['IfcWall', 'IfcSlab'] }), L.kleidiTypou({ ifc: ['IfcWall'] }), 'όγκοι από πολλά στοιχεία: λίστα');
+});
+
+// glb-klasi (bim #170 / #202): `typos` = όνομα τύπου, `ifc` = κλάση IFC, δίπλα στο `goneas`
+const KL = [
+  { n: 'Κ1', ly: 'ΦΕΡΩΝ', ifc: 'IfcColumn', typos: 'Κ 40x40' },
+  { n: 'Κ2', ly: 'ΦΕΡΩΝ_ΥΠΟΓΕΙΟΥ', ifc: 'IfcColumn', typos: 'Κ 40x40' },   // ίδιος τύπος σε άλλο επίπεδο: όμοιο
+  { n: 'Δ1', ly: 'ΦΕΡΩΝ', ifc: 'IfcBeam', typos: 'Κ 40x40' },               // ίδιο όνομα, άλλη κλάση: ΟΧΙ
+  { n: 'Κ3', ly: 'ΦΕΡΩΝ', ifc: 'IfcColumn', typos: 'Κ 30x30' },
+  { n: 'Π1', ly: 'ΚΟΥΦΩΜΑΤΑ', ifc: 'IfcWindow' },                           // χωρίς τύπο: κλάση + επίπεδο
+  { n: 'Π2', ly: 'ΚΟΥΦΩΜΑΤΑ', ifc: 'IfcWindow' },
+  { n: 'Π3', ly: 'ΚΟΥΦΩΜΑΤΑ_ΑΥΛΗΣ', ifc: 'IfcWindow' },                     // άλλο επίπεδο: ΟΧΙ
+  { n: 'Π4', ly: 'ΚΟΥΦΩΜΑΤΑ', ifc: 'IfcWindow', typos: 'Π 1' },             // έχει τύπο: δεν ανήκει στα «χωρίς τύπο»
+  { n: 'Τ1', ly: 'ΤΟΙΧΟΙ', typos: 'Τ25' },                                  // τύπος χωρίς κλάση: αρκεί ο τύπος
+  { n: 'Τ2', ly: 'ΑΛΛΟ', typos: 'Τ25' },
+  { n: 'Τ3', ly: 'ΤΟΙΧΟΙ', ifc: 'IfcWall', typos: 'Τ25' },                  // ίδιο όνομα, με κλάση: άλλο κλειδί
+];
+
+test('όμοια με τα πεδία του glb-klasi: προτεραιότητα typos, μετά ifc + ly', () => {
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[0]), [0, 1], 'ίδιος τύπος, ανεξάρτητα από το επίπεδο· όχι η δοκός με ίδιο όνομα');
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[2]), [2]);
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[3]), [3]);
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[4]), [4, 5], 'χωρίς τύπο: ίδια κλάση στο ίδιο επίπεδο');
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[6]), [6]);
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[7]), [7]);
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[8]), [8, 9], 'τύπος χωρίς κλάση');
+  assert.deepEqual(L.omoiaStoixeia(KL, KL[10]), [10]);
+  assert.equal(L.kleidiTypou({ ifc: 'IfcWall', typos: [] }), L.kleidiTypou({ ifc: 'IfcWall' }), 'κενή λίστα τύπων = χωρίς τύπο');
+  assert.notEqual(L.kleidiTypou({ typos: ['Τ25', 'Τ10'] }), L.kleidiTypou({ typos: ['Τ25'] }), 'όγκοι από πολλά στοιχεία: λίστα');
+});
+
+test('όμοια ΧΩΡΙΣ τα πεδία (GLB πριν από το glb-klasi): όπως σήμερα, ανενεργό, τίποτα από το όνομα ή το επίπεδο', () => {
+  const xoris = [{ n: 'Κ1', ly: 'ΦΕΡΩΝ', kod: 'K1.1', mat: 'ΣΚΥΡΟΔΕΜΑ', p: 'ΦΕΡΩΝ/ΚΟΛΩΝΕΣ', goneas: 'G' }, { n: 'Κ1', ly: 'ΦΕΡΩΝ', kod: 'K1.1' }];
+  assert.equal(L.kleidiTypou(xoris[0]), null);
+  assert.equal(L.kleidiTypou(xoris[1]), null);
+  assert.deepEqual(L.omoiaStoixeia(xoris, xoris[0]), []);
+  assert.equal(L.kleidiTypou({ ifc: '', typos: '' }), null);
+  assert.equal(L.kleidiTypou(null), null);
 });
 
 test('συνδυασμός: νέα / πρόσθεση / αφαίρεση / εναλλαγή (Ctrl+κλικ), με σταθερή σειρά', () => {

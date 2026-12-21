@@ -498,16 +498,23 @@ export function analysiEpilogis(feats, id, analysi) {
   return ap;
 }
 
+const kenoPedio = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+
 /**
- * Κλειδί «ίδιου τύπου» (Revit «Select All Instances», Navisworks «Select Same Type»): κλάση IFC + τύπος, από τα πεδία
- * `ifc` και `typos` του GLB (bim #130, Κ-099). null όταν το μοντέλο δεν έχει κλάση IFC: τίποτα δεν μαντεύεται από το όνομα.
+ * Κλειδί «ίδιου τύπου» (Revit «Select All Instances», Navisworks «Select Same Type»), από τα πεδία `typos` (όνομα τύπου)
+ * και `ifc` (κλάση IFC) που γράφει στο GLB η εντολή glb-klasi του pagonis-bim (#170 / #202, Κ-099). Προτεραιότητα:
+ * 1. `typos`: ίδιο όνομα τύπου (και ίδια κλάση IFC, όταν υπάρχει: IfcColumnType ≠ IfcBeamType με ίδιο όνομα), σε κάθε επίπεδο·
+ * 2. αλλιώς `ifc` + επίπεδο (`ly`): ίδια κλάση στο ίδιο επίπεδο·
+ * 3. αλλιώς null: το «Όμοια» μένει ανενεργό, όπως πριν από το glb-klasi. Τίποτα δεν μαντεύεται από το όνομα.
  */
 export function kleidiTypou(f) {
-  if (!f || f.ifc == null || f.ifc === '' || (Array.isArray(f.ifc) && !f.ifc.length)) return null;
-  return JSON.stringify([f.ifc, f.typos ?? '']);
+  if (!f) return null;
+  if (!kenoPedio(f.typos)) return JSON.stringify(['typos', f.typos, kenoPedio(f.ifc) ? '' : f.ifc]);
+  if (!kenoPedio(f.ifc)) return JSON.stringify(['ifc', f.ifc, epipedoStoixeiou(f)]);
+  return null;
 }
 
-/** Τα στοιχεία με ίδια κλάση IFC και ίδιο τύπο με το `protypo` (feature)· [] αν δεν υπάρχει κλάση IFC. */
+/** Τα στοιχεία με ίδιο κλειδί τύπου (kleidiTypou) με το `protypo` (feature)· [] αν δεν έχει ούτε `typos` ούτε `ifc`. */
 export function omoiaStoixeia(feats, protypo) {
   const k = kleidiTypou(protypo);
   if (!k) return [];

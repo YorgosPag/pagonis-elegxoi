@@ -3,7 +3,7 @@
 // επιλεγμένα· και «Ζουμ παράθυρο» (3D-ZOOM-01, #47). Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα), ίδια σε κάθε σελίδα που έχει τον viewer.
 import { ANALYSEIS, ONOMATA_ANALYSIS, plithosEpilogis } from './logiki.js';
 
-const XORIS_KLASI = 'Χρειάζεται την κλάση IFC των στοιχείων στο μοντέλο (έρχεται με την επόμενη εξαγωγή του GLB)';
+const XORIS_KLASI = 'Χρειάζεται τον τύπο ή την κλάση IFC των στοιχείων στο μοντέλο (έρχονται με την επόμενη εξαγωγή του GLB)';
 
 export function grammiEpilogis(ctx) {
   const { canvas, ev } = ctx, goneas = canvas.parentElement, egg = canvas.ownerDocument;
@@ -64,8 +64,8 @@ export function grammiEpilogis(ctx) {
     omoia.disabled = !nai;
     omoia.style.opacity = nai ? '' : '0.5';
     omoia.style.cursor = nai ? 'pointer' : 'default';
-    omoia.title = !epilogi ? 'Επίλεξε πρώτα ένα στοιχείο: επιλέγει όλα όσα έχουν ίδια κλάση IFC και ίδιο τύπο'
-      : nai ? 'Επιλέγει όλα τα στοιχεία με ίδια κλάση IFC και ίδιο τύπο, στους ορόφους που φαίνονται' : XORIS_KLASI;
+    omoia.title = !epilogi ? 'Επίλεξε πρώτα ένα στοιχείο: επιλέγει όλα όσα έχουν ίδιο τύπο (ή ίδια κλάση IFC στο ίδιο επίπεδο)'
+      : nai ? 'Επιλέγει όλα τα στοιχεία με ίδιο τύπο (ή, χωρίς τύπο, ίδια κλάση IFC στο ίδιο επίπεδο), στους ορόφους που φαίνονται' : XORIS_KLASI;
   }
   const off = [
     ev.on('epilogi', p => { plithos.textContent = plithosEpilogis(p?.plithos || 0); omoiaKatastasi(); }),
