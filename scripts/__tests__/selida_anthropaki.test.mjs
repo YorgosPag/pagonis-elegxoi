@@ -19,7 +19,6 @@ const anoixe = async vasi => {
   await s.perimene(`document.querySelector(${JSON.stringify(LAVI)})`);
   return s;
 };
-const kentro = (s, e) => s.trexe(`const b = document.querySelector(${JSON.stringify(e)}).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
 const katharh = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 
 test('ανθρωπάκι χωρίς χώρους: ορατό, ανενεργό, tooltip που λέει γιατί· το κλικ δεν μπαίνει πουθενά', EPILOGES, async () => {
@@ -46,7 +45,13 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     const prin = await s.trexe('return __v3.kamera.katastasi();');
 
     // σύρσιμο από το ανθρωπάκι στο κέντρο του 3D
-    const apo = await kentro(s, LAVI), pros = await kentro(s, '#v3');
+    // ο καμβάς μέσα στην οθόνη (το ανθρωπάκι είναι στην κάτω άκρη του)· άφημα στη μέση του ορατού μέρους του
+    const [apo, pros] = await s.trexe(`const c = document.querySelector('#v3'); c.scrollIntoView({ block: 'end' });
+      const l = document.querySelector(${JSON.stringify(LAVI)}).getBoundingClientRect(), b = c.getBoundingClientRect();
+      const pano = Math.max(b.top, 0), kato = Math.min(b.bottom, innerHeight);
+      return [[l.left + l.width / 2, l.top + l.height / 2], [b.left + b.width / 2, (pano + kato) / 2]];`);
+    assert.equal(await s.trexe(`return document.elementFromPoint(${apo[0]}, ${apo[1]})?.className;`), LAVI.slice(1), 'το ανθρωπάκι κάτω από τον δείκτη');
+    assert.equal(await s.trexe(`return document.elementFromPoint(${pros[0]}, ${pros[1]})?.id;`), 'v3', 'ο καμβάς στο σημείο αφήματος');
     await pontiki('mouseMoved', apo);
     await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
     for (let i = 1; i <= 8; i++) await pontiki('mouseMoved', [apo[0] + (pros[0] - apo[0]) * i / 8, apo[1] + (pros[1] - apo[1]) * i / 8], { buttons: 1 });
