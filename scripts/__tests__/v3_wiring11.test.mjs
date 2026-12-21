@@ -82,3 +82,23 @@ test('φόρμα θέματος από την κάτοψη: «N στοιχεία
   assert.equal(keimenoStoixeion(['A', 'B', 'A']), '2 στοιχεία');
   assert.equal(keimenoStoixeion([]) || 'κανένα στοιχείο 3D: μπαίνει μόνο το σημείο', 'κανένα στοιχείο 3D: μπαίνει μόνο το σημείο');
 });
+
+// ΘΕΜ-ΠΙΝΕΖΑ: «Το θέμα «…» έκλεισε — Αναίρεση» (καθαρή λογική της lista_thematon.js)
+import { kleinei, minimaKleisimatos, XRONOS_ANAIRESIS } from '../../public/v3/lista_thematon.js';
+
+test('kleinei: μόνο η μετάβαση σε «Κλειστό» από άλλη κατάσταση', () => {
+  assert.equal(kleinei({ katastasi: 'Ανοιχτό' }, { katastasi: 'Κλειστό' }), true);
+  assert.equal(kleinei({ katastasi: 'Προς έλεγχο' }, { katastasi: 'Κλειστό' }), true);
+  assert.equal(kleinei({ katastasi: 'Κλειστό' }, { katastasi: 'Κλειστό' }), false);
+  assert.equal(kleinei({ katastasi: 'Κλειστό' }, { katastasi: 'Ανοιχτό' }), false);
+  assert.equal(kleinei({ katastasi: 'Ανοιχτό' }, { katastasi: 'Σε εξέλιξη' }), false);
+  assert.equal(kleinei(null, { katastasi: 'Κλειστό' }), false);
+});
+
+test('minimaKleisimatos: τίτλος στο μήνυμα, κομμένος στους 60 χαρακτήρες', () => {
+  assert.equal(minimaKleisimatos({ titlos: 'Ύψος στηθαίου' }), 'Το θέμα «Ύψος στηθαίου» έκλεισε.');
+  assert.equal(minimaKleisimatos({ titlos: '' }), 'Το θέμα έκλεισε.');
+  const m = minimaKleisimatos({ titlos: 'α'.repeat(100) });
+  assert.ok(m.includes('α'.repeat(59) + '…') && !m.includes('α'.repeat(60)));
+  assert.equal(XRONOS_ANAIRESIS, 10000);
+});
