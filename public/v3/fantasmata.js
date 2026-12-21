@@ -8,8 +8,15 @@
 //   1. fo.perigramma του ευρετηρίου (κάτοψη [[x, y], …]), όταν το δώσει το pagonis-bim από το IFC (Κ-099: μία πηγή)·
 //   2. το κυρτό περίβλημα των κουτιών (bb) των στοιχείων του ορόφου, αν ο όροφος έχει ήδη φορτωθεί (δεδομένα του GLB)·
 //   3. το κουτί του ορόφου στο ευρετήριο (bbox).
-// Κανένα νέο κατέβασμα ορόφου μόνο για το φάντασμα. Σε κάθε καρέ ξαναβρίσκονται μόνο οι πίσω πλευρές (λίγες δεκάδες ακμές):
+// Το περίγραμμα δεν χρειάζεται κατέβασμα του ορόφου (το Ghost Story πιο κάτω χρειάζεται). Σε κάθε καρέ ξαναβρίσκονται μόνο οι πίσω πλευρές (λίγες δεκάδες ακμές):
 // καμία επίπτωση στον ρυθμό καρέ. Σε καθαρή κάτοψη από πάνω δεν υπάρχουν πίσω πλευρές, άρα τίποτα δεν σχεδιάζεται.
+//
+// 3D-ΟΡΟΦ-02 (#279, απόφαση Γιώργου 22/12/2026, «Ghost Story» του ArchiCAD / Underlay του Revit): όταν ο όροφος από πάνω
+// έχει φορτωθεί, σχεδιάζεται με ΟΛΕΣ τις πραγματικές ακμές του (παράθυρα, ποδιές, κορδόνια, κάγκελα…), αχνές σαν όψη σε
+// διαφάνεια: οι πίσω φαίνονται μέσα από τις μπροστινές, οι μπροστινές λίγο πιο έντονες, πολύ αχνό γέμισμα. Οι ακμές είναι
+// οι ίδιες με της προβολής (emfanisi.akmesOrofou, μία φορά ανά όροφο, κοινή γεωμετρία). Οι όροφοι από πάνω προφορτώνονται
+// ένας ένας όταν ηρεμεί η εικόνα (ctx.otanIremei) και μένουν κρυφοί· `fantasmataFortosi: false` το κλείνει. Ώσπου να
+// φορτωθούν (και στην ελαφριά λειτουργία) μένει το περίγραμμα που περιγράφεται παραπάνω.
 //
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
@@ -127,27 +134,132 @@ export function kontinotero(tmimata, p, px) {
   return ap;
 }
 
-/** Το module του viewer: σκηνή μόνο με γραμμές, σχεδιάζεται μετά το μοντέλο, χωρίς τα επίπεδα τομής. */
+/**
+ * 3D-ΟΡΟΦ-02: οι όροφοι-φαντάσματα που λείπουν από τη μνήμη, με τη σειρά που θα προφορτωθούν (ο κοντινότερος πρώτα).
+ * @param panw yperkeimenoi(…)  @param FL οι όροφοι που υπάρχουν ήδη (φορτωμένοι ή σε φόρτωση)  @param apetyxan όσοι απέτυχαν
+ */
+export function giaProfortosi(panw, FL, apetyxan = new Set()) {
+  return (panw || []).filter(id => !FL.has(id) && !apetyxan.has(id));
+}
+
+/**
+ * 3D-ΟΡΟΦ-02: πώς σχεδιάζεται ο όροφος-φάντασμα σε αυτό το καρέ: 'akmes' (όλες οι πραγματικές ακμές, Ghost Story) όταν ο
+ * όροφος έχει φορτωθεί και οι ακμές του είναι έτοιμες· αλλιώς (ή στην ελαφριά λειτουργία / σε κίνηση χωρίς ακμές) 'perigramma'.
+ */
+export function eidosFantasmatos({ fortomenos = false, etoimo = false, elafry = false } = {}) {
+  return fortomenos && etoimo && !elafry ? 'akmes' : 'perigramma';
+}
+
+/** Διαφάνειες του Ghost Story: όλες οι ακμές αχνές (και οι πίσω, μέσα από τις μπροστινές), λίγο πιο έντονες οι μπροστινές. */
+export const GHOST = { akmes: 0.2, mpros: 0.22, gemisma: 0.05, fotos: 0.55 };
+
+/**
+ * Το module του viewer. Τρεις σκηνές, σχεδιάζονται μετά το μοντέλο και χωρίς τα επίπεδα τομής:
+ *   Α. όλες οι ακμές των ορόφων-φαντασμάτων, αχνές, χωρίς εγγραφή βάθους: φαίνονται και οι πίσω όψεις «σαν σε διαφάνεια»·
+ *   Β. πολύ αχνό γέμισμα που ΓΡΑΦΕΙ βάθος (λίγο πίσω, polygonOffset)·
+ *   Γ. οι ίδιες ακμές ξανά: περνούν μόνο οι μπροστινές, που έτσι φαίνονται λίγο πιο έντονες.
+ * Οι ακμές είναι ΟΙ ΙΔΙΕΣ με της προβολής (emfanisi.akmesOrofou: μία φορά ανά όροφο, κοινή γεωμετρία)· όροφος που δεν έχει
+ * φορτωθεί ακόμη (ή ελαφριά λειτουργία) δείχνει μόνο το παλιό περίγραμμα (3D-ΟΡΟΦ-01). Κανένα από αυτά δεν το βλέπει η ακτίνα
+ * επιλογής (ctx.aktina ψάχνει μόνο ορατούς ορόφους)· το κλικ στο φάντασμα έχει δική του ακτίνα, μόνο στα γεμίσματά του.
+ */
 export function fantasmata(ctx) {
   const { THREE, canvas, ev, signal } = ctx;
-  const skini = new THREE.Scene();
+  const skini = new THREE.Scene(), skiniPiso = new THREE.Scene(), skiniGemisma = new THREE.Scene(), skiniMpros = new THREE.Scene();
   const yliko = new THREE.LineBasicMaterial({ color: 0x8b95a1, transparent: true, opacity: ADIAFANEIA, depthWrite: false });
   const ylikoFotos = new THREE.LineBasicMaterial({ color: 0x141821, transparent: true, opacity: ADIAFANEIA_FOTOS, depthWrite: false });
+  const ylikoAkmon = new THREE.LineBasicMaterial({ color: 0x8b95a1, transparent: true, opacity: GHOST.akmes, depthWrite: false });
+  const ylikoMpros = new THREE.LineBasicMaterial({ color: 0x8b95a1, transparent: true, opacity: GHOST.mpros, depthWrite: false });
+  const ylikoFotosAkmon = new THREE.LineBasicMaterial({ color: 0x141821, transparent: true, opacity: GHOST.fotos, depthWrite: false });
+  const ylikoGemismatos = new THREE.MeshBasicMaterial({ color: 0x8b95a1, transparent: true, opacity: GHOST.gemisma, depthWrite: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const ylika = [yliko, ylikoFotos, ylikoAkmon, ylikoMpros, ylikoFotosAkmon, ylikoGemismatos];
   const grammes = new THREE.LineSegments(new THREE.BufferGeometry(), yliko);
   const fotos = new THREE.LineSegments(new THREE.BufferGeometry(), ylikoFotos);
   grammes.frustumCulled = fotos.frustumCulled = false;   // αλλάζουν κάθε καρέ· το κουτί τους δεν ξαναϋπολογίζεται
   fotos.renderOrder = 1;
   skini.add(grammes, fotos);
 
-  let energo = ctx.r?.fantasmata !== false, fotismeno = null, tmimata3d = [];   // [{id, a: Vector3, b: Vector3}] του τελευταίου καρέ
+  let energo = ctx.r?.fantasmata !== false, fotismeno = null, tmimata3d = [], akmesTora = [], katastrafike = false;   // tmimata3d: [{id, a, b}] του τελευταίου καρέ
   const perigrammata = new Map();   // id → {poly, apo} | null (μία φορά ανά όροφο· ξανά όταν φορτωθεί ο όροφος)
-  const dir = new THREE.Vector3(), pa = new THREE.Vector3(), pb = new THREE.Vector3();
+  const ghost = new Map();          // id → {rec, geo, piso, mpros, gemismata, kouti}: μία φορά ανά όροφο (3D-ΟΡΟΦ-02)
+  const seAnamoni = new Set(), profortomenoi = new Set(), apetyxan = new Set();
+  const dir = new THREE.Vector3(), pa = new THREE.Vector3(), pb = new THREE.Vector3(), kt = new THREE.Box3();
+  const aktina = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const otanIremei = f => (ctx.otanIremei || (g => setTimeout(g, 0)))(f);   // το ctx.otanIremei μπαίνει από τον pyrinas
 
   function perigramma(id) {
     if (!perigrammata.has(id)) perigrammata.set(id, perigrammaOrofou(ctx.flo(id), ctx.FL.get(id)?.feats || null));
     return perigrammata.get(id);
   }
-  ctx.anaFortosi.push(rec => { if (perigrammata.get(rec.id)?.apo === 'bbox') perigrammata.delete(rec.id); });
+  ctx.anaFortosi.push(rec => {
+    if (perigrammata.get(rec.id)?.apo === 'bbox') perigrammata.delete(rec.id);
+    // όροφος που φορτώθηκε μόνο για το φάντασμα: κρυφός ως το επόμενο enimerosi (τρέχει πριν από κάθε καρέ: δεν αναβοσβήνει)
+    if (profortomenoi.has(rec.id) && !ctx.oratoi?.().includes(rec.id)) rec.group.visible = false;
+    ctx.zitaSxediasi();
+  });
+
+  // --- Ghost Story: οι ακμές του ορόφου (κοινές με την προβολή) και ένα αχνό γέμισμα που δίνει «μπρος / πίσω»
+  function ftiaxeGhost(rec) {
+    const pigi = ctx.emfanisi?.akmesOrofou?.(rec), thesi = pigi?.getAttribute?.('position');
+    if (!thesi) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', thesi);   // ΙΔΙΟ attribute: καμία αντιγραφή, κανένας νέος υπολογισμός
+    const piso = new THREE.LineSegments(geo, ylikoAkmon), mpros = new THREE.LineSegments(geo, ylikoMpros);
+    const kouti = new THREE.Box3(), gemismata = [];
+    for (const o of rec.meshes) {
+      if (o.userData?.tzami) continue;   // τα τζάμια μένουν διάφανα: φαίνονται μόνο τα κουφώματα
+      const m = new THREE.Mesh(o.geometry, ylikoGemismatos);
+      m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld);
+      m.userData.apo = o;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      kouti.union(kt.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+      gemismata.push(m);
+    }
+    for (const x of [piso, mpros, ...gemismata]) { x.visible = false; x.renderOrder = 2; }
+    skiniPiso.add(piso); skiniMpros.add(mpros); if (gemismata.length) skiniGemisma.add(...gemismata);
+    return { rec, geo, piso, mpros, gemismata, kouti };
+  }
+
+  function petaGhost(id) {
+    const e = ghost.get(id); if (!e) return;
+    skiniPiso.remove(e.piso); skiniMpros.remove(e.mpros); if (e.gemismata.length) skiniGemisma.remove(...e.gemismata);
+    e.geo.dispose();   // μόνο η δική μας BufferGeometry· τα πλέγματα του ορόφου και οι ακμές της προβολής μένουν
+    ghost.delete(id);
+  }
+
+  /** Το φάντασμα του ορόφου αν είναι έτοιμο· αλλιώς ζητά να φτιαχτεί όταν ηρεμήσει η εικόνα (όχι μέσα σε καρέ). */
+  function ghostOrofou(id) {
+    const rec = ctx.FL.get(id);
+    const e = ghost.get(id);
+    if (e && e.rec === rec) return e;
+    if (e) petaGhost(id);   // άλλαξε το μοντέλο
+    if (!rec?.kat || !ctx.emfanisi?.akmesOrofou) return null;
+    if (rec.akmes) { const n = ftiaxeGhost(rec); if (n) ghost.set(id, n); return n; }   // οι ακμές υπάρχουν ήδη: φτηνό
+    if (!seAnamoni.has(id)) {
+      seAnamoni.add(id);
+      otanIremei(() => {
+        seAnamoni.delete(id);
+        if (katastrafike || ctx.FL.get(id) !== rec || ghost.has(id)) return;
+        const n = ftiaxeGhost(rec); if (n) { ghost.set(id, n); ctx.zitaSxediasi(); }
+      });
+    }
+    return null;
+  }
+
+  // --- προφόρτωση των ορόφων από πάνω (μία κάθε φορά, όταν ηρεμεί η εικόνα): χωρίς αυτούς δεν υπάρχουν πραγματικές ακμές
+  let fortonei = false;
+  function profortose() {
+    if (fortonei || katastrafike || !ctx.fortoseOrofo || ctx.r?.fantasmataFortosi === false) return;
+    if (!giaProfortosi(panw(), ctx.FL, apetyxan).length) return;
+    fortonei = true;
+    otanIremei(() => {
+      const id = katastrafike ? null : giaProfortosi(panw(), ctx.FL, apetyxan)[0];
+      if (id == null) { fortonei = false; return; }
+      profortomenoi.add(id);
+      let p; try { p = ctx.fortoseOrofo(id); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).catch(() => { apetyxan.add(id); })
+        .finally(() => { fortonei = false; if (!katastrafike) { ctx.zitaSxediasi(); profortose(); } });
+    });
+  }
 
   function valeGeometria(obj, arr) {
     const g = obj.geometry, a = g.getAttribute('position');
@@ -162,16 +274,34 @@ export function fantasmata(ctx) {
 
   const panw = () => (energo ? yperkeimenoi(ctx.SEIRA, ctx.orofos, ctx.leitourgia) : []);
 
-  /** Ξαναβρίσκει τις πίσω πλευρές για την τωρινή κάμερα (λίγες δεκάδες ακμές). */
+  /**
+   * Ποιοι όροφοι δείχνονται με όλες τις ακμές (akmesTora) και, για τους υπόλοιπους, οι πίσω πλευρές του περιγράμματος για
+   * την τωρινή κάμερα (λίγες δεκάδες ακμές). Επιστρέφει {akmes, perigramma}: τι έχει να σχεδιαστεί.
+   */
   function ypologise() {
     const ids = panw(), cam = ctx.camera;
-    tmimata3d = [];
-    if (!ids.length) { grammes.visible = fotos.visible = false; return false; }
+    tmimata3d = []; akmesTora = [];
+    for (const e of ghost.values()) for (const x of [e.piso, e.mpros, ...e.gemismata]) x.visible = false;
+    for (const id of ghost.keys()) if (!ctx.FL.has(id)) petaGhost(id);
+    if (!ids.length) { grammes.visible = fotos.visible = false; return { akmes: false, perigramma: false }; }
     cam.getWorldDirection(dir);
+    const katopsi = Math.hypot(dir.x, dir.z) < ORIO_KATOPSIS;   // καθαρή κάτοψη από πάνω: κανένα φάντασμα (όπως στο 3D-ΟΡΟΦ-01)
     const opsi = { kateythynsi: [dir.x, dir.y, dir.z], thesi: cam.isOrthographicCamera ? null : [cam.position.x, -cam.position.z] };
+    const elafry = !!(ctx.elafry || ctx.xorisAkmes);
     const ola = [];
     let fotArr = [];
     for (const id of ids) {
+      const rec = ctx.FL.get(id), e = rec?.kat && !elafry ? ghostOrofou(id) : null;
+      if (eidosFantasmatos({ fortomenos: !!rec?.kat, etoimo: !!e, elafry }) === 'akmes') {
+        if (katopsi) continue;
+        akmesTora.push(id);
+        const fot = id === fotismeno;
+        e.piso.material = e.mpros.material = fot ? ylikoFotosAkmon : ylikoAkmon;
+        if (!fot) e.mpros.material = ylikoMpros;
+        e.piso.visible = e.mpros.visible = true;
+        for (const m of e.gemismata) m.visible = m.userData.apo.visible !== false;   // κρυφά επίπεδα: ούτε στο φάντασμα
+        continue;
+      }
       const p = perigramma(id), st = stathmesOrofou(ctx.flo(id));
       if (!p || !st) continue;
       const piso = pisoAkmes(p.poly, opsi);
@@ -182,14 +312,16 @@ export function fantasmata(ctx) {
     }
     valeGeometria(grammes, ola);
     valeGeometria(fotos, fotArr);
-    return ola.length > 0;
+    return { akmes: akmesTora.length > 0, perigramma: ola.length > 0 || fotArr.length > 0 };
   }
 
   ctx.metaSxediasi.push(rr => {
-    if (!ypologise()) return;
+    const ti = ypologise();
+    if (!ti.akmes && !ti.perigramma) return;
     const plana = rr.clippingPlanes, ac = rr.autoClear;
     rr.clippingPlanes = []; rr.autoClear = false;   // τα φαντάσματα είναι ΠΑΝΩ από την οριζόντια τομή: δεν κόβονται
-    rr.render(skini, ctx.camera);
+    if (ti.akmes) { rr.render(skiniPiso, ctx.camera); rr.render(skiniGemisma, ctx.camera); rr.render(skiniMpros, ctx.camera); }
+    if (ti.perigramma) rr.render(skini, ctx.camera);
     rr.clippingPlanes = plana; rr.autoClear = ac;
   });
 
@@ -205,17 +337,35 @@ export function fantasmata(ctx) {
   }
   const onoma = id => ctx.flo(id)?.onoma || `Όροφος ${id}`;
 
+  /** Ο όροφος με όλες τις ακμές που χτυπά η ακτίνα του δείκτη (στα γεμίσματά του), ο κοντινότερος· αλλιώς null. */
+  function stoGhost(clientX, clientY, b) {
+    if (!akmesTora.length || !(b.width > 0 && b.height > 0)) return null;
+    ndc.set((clientX - b.left) / b.width * 2 - 1, -((clientY - b.top) / b.height) * 2 + 1);
+    aktina.setFromCamera(ndc, ctx.camera);
+    let ap = null;
+    for (const id of akmesTora) {
+      const e = ghost.get(id);
+      if (!e || !aktina.ray.intersectsBox(e.kouti)) continue;   // φτηνός έλεγχος πρώτα: το κουτί του ορόφου
+      const h = aktina.intersectObjects(e.gemismata.filter(m => m.visible), false)[0];
+      if (h && (!ap || h.distance < ap.d)) ap = { id, d: h.distance };
+    }
+    return ap?.id ?? null;
+  }
+
   /** Ο όροφος-φάντασμα κάτω από σημείο της οθόνης (clientX, clientY) ή null. */
   function ston(clientX, clientY, px = KLIK_PX.mouse) {
-    if (!tmimata3d.length) return null;
+    if (!tmimata3d.length && !akmesTora.length) return null;
     const b = canvas.getBoundingClientRect(), cam = ctx.camera, scr = [];
-    const seOthoni = v => [(v.x + 1) / 2 * b.width, (1 - v.y) / 2 * b.height];
-    for (const t of tmimata3d) {
-      pa.set(...t.a).project(cam); pb.set(...t.b).project(cam);
-      if (Math.abs(pa.z) > 1 && Math.abs(pb.z) > 1) continue;   // πίσω από την κάμερα / έξω από το βάθος
-      scr.push({ id: t.id, a: seOthoni(pa), b: seOthoni(pb) });
+    let id = stoGhost(clientX, clientY, b);
+    if (!id && tmimata3d.length) {
+      const seOthoni = v => [(v.x + 1) / 2 * b.width, (1 - v.y) / 2 * b.height];
+      for (const t of tmimata3d) {
+        pa.set(...t.a).project(cam); pb.set(...t.b).project(cam);
+        if (Math.abs(pa.z) > 1 && Math.abs(pb.z) > 1) continue;   // πίσω από την κάμερα / έξω από το βάθος
+        scr.push({ id: t.id, a: seOthoni(pa), b: seOthoni(pb) });
+      }
+      id = kontinotero(scr, [clientX - b.left, clientY - b.top], px)?.id ?? null;
     }
-    const id = kontinotero(scr, [clientX - b.left, clientY - b.top], px)?.id ?? null;
     // Το στοιχείο του μοντέλου κάτω από τον δείκτη έχει προτεραιότητα (όπως το Underlay του Revit, που δεν επιλέγεται
     // πάνω από ορατή γεωμετρία). Η ακτίνα ρίχνεται μόνο όταν υπάρχει υποψήφιο φάντασμα, άρα σπάνια.
     if (id && ctx.aktina && ctx.ndc && ctx.aktina(ctx.ndc(clientX, clientY)).length) return null;
@@ -239,12 +389,13 @@ export function fantasmata(ctx) {
     fotise(ston(e.clientX, e.clientY), e);
   }, { signal });
   canvas.addEventListener('pointerleave', () => { if (fotismeno) fotise(null); }, { signal });
-  const off = [ev.on('orofoi', () => { fotise(null); ctx.zitaSxediasi(); })];
+  const off = [ev.on('orofoi', () => { fotise(null); ctx.zitaSxediasi(); profortose(); })];
 
   function thema(x = ctx.xromata()) {
-    yliko.color.set(x.fantasma || '#8b95a1');
-    ylikoFotos.color.set(x.melani || '#141821');
-    if (etiketa?.style) { etiketa.style.background = x.melani || '#141821'; etiketa.style.color = x.fonto || '#f4f1ea'; }
+    const f = x.fantasma || '#8b95a1', m = x.melani || '#141821';
+    for (const y of [yliko, ylikoAkmon, ylikoMpros, ylikoGemismatos]) y.color.set(f);
+    for (const y of [ylikoFotos, ylikoFotosAkmon]) y.color.set(m);
+    if (etiketa?.style) { etiketa.style.background = m; etiketa.style.color = x.fonto || '#f4f1ea'; }
     ctx.zitaSxediasi();
   }
 
@@ -263,14 +414,18 @@ export function fantasmata(ctx) {
     /** true / false: φαίνονται τα φαντάσματα· χωρίς όρισμα η κατάσταση. */
     api(nai) {
       if (nai === undefined) return energo;
-      energo = !!nai; if (!energo) fotise(null);
+      energo = !!nai; if (!energo) fotise(null); else profortose();
       ctx.zitaSxediasi();
       return energo;
     },
     get tmimata() { return tmimata3d; },
+    /** Οι όροφοι που σχεδιάστηκαν στο τελευταίο καρέ με όλες τις ακμές (Ghost Story). */
+    get meAkmes() { return akmesTora; },
     katastrofi() {
+      katastrafike = true;
       off.forEach(f => f()); etiketa?.remove?.();
-      grammes.geometry.dispose(); fotos.geometry.dispose(); yliko.dispose(); ylikoFotos.dispose();
+      for (const id of [...ghost.keys()]) petaGhost(id);
+      grammes.geometry.dispose(); fotos.geometry.dispose(); ylika.forEach(y => y.dispose());
     },
   };
 }

@@ -1,10 +1,11 @@
 // 3D-ΟΡΟΦ-01 (#220) — αχνές πίσω ακμές των ορόφων από πάνω: καθαρή λογική (χωρίς three.js / DOM).
+// 3D-ΟΡΟΦ-02 (#279) — Ghost Story: όλες οι ακμές των φορτωμένων ορόφων από πάνω, προφόρτωση, κλικ με ακτίνα στο γέμισμα.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './v3_three.mjs';
 import {
   yperkeimenoi, embado, katharoPerigramma, perigrammaOrofou, stathmesOrofou, pisoAkmes, grammesFantasmatos,
-  apostasiTmimatos, kontinotero, ORIO_KATOPSIS, fantasmata,
+  apostasiTmimatos, kontinotero, ORIO_KATOPSIS, fantasmata, giaProfortosi, eidosFantasmatos,
 } from '../../public/v3/fantasmata.js';
 
 const THREE = await import('three');
@@ -168,4 +169,137 @@ test('fantasmata (module): κλικ πάνω σε φάντασμα → μετά�
   assert.equal(f.klik(x, y), true);
   assert.deepEqual(allages, [['2', 'upto']]);
   assert.deepEqual(gegonota.at(-1), ['fantasma', { orofos: '2' }]);
+});
+
+// ---------------------------------------------------------------- 3D-ΟΡΟΦ-02 (#279): Ghost Story
+
+test('giaProfortosi: οι όροφοι από πάνω που λείπουν, ο κοντινότερος πρώτα, χωρίς όσους απέτυχαν', () => {
+  const FL = new Map([['2', {}]]);
+  assert.deepEqual(giaProfortosi(['1', '2', '3'], FL), ['1', '3']);
+  assert.deepEqual(giaProfortosi(['1', '2', '3'], FL, new Set(['1'])), ['3']);
+  assert.deepEqual(giaProfortosi([], FL), []);
+  assert.deepEqual(giaProfortosi(null, FL), []);
+});
+
+test('eidosFantasmatos: όλες οι ακμές μόνο για φορτωμένο όροφο με έτοιμες ακμές, όχι στην ελαφριά λειτουργία', () => {
+  assert.equal(eidosFantasmatos({ fortomenos: true, etoimo: true }), 'akmes');
+  assert.equal(eidosFantasmatos({ fortomenos: true, etoimo: true, elafry: true }), 'perigramma');
+  assert.equal(eidosFantasmatos({ fortomenos: true, etoimo: false }), 'perigramma');
+  assert.equal(eidosFantasmatos({ fortomenos: false, etoimo: true }), 'perigramma');
+  assert.equal(eidosFantasmatos(), 'perigramma');
+});
+
+/** Φορτωμένος όροφος: ένα κουτί 10×3×10 στη στάθμη του (όπως το ευρετήριο του neoCtx). */
+function orofosMeKouti(id) {
+  const y = 3 * Number(id), group = new THREE.Group();
+  const o = new THREE.Mesh(new THREE.BoxGeometry(10, 3, 10)); o.position.set(5, y + 1.5, -5);
+  const tz = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)); tz.userData.tzami = true;
+  group.add(o, tz); group.updateMatrixWorld(true);
+  return { id, group, meshes: [o, tz], feats: [], kat: {} };
+}
+/** emfanisi με μόνο το akmesOrofou: μετρά πόσες φορές ζητήθηκαν ακμές και κρατά τη γεωμετρία στον όροφο (όπως το αληθινό). */
+function psevtikiEmfanisi() {
+  const e = { kliseis: 0, akmesOrofou(r) { e.kliseis++; if (!r.akmes) { const g = new THREE.EdgesGeometry(r.meshes[0].geometry, 25); g.applyMatrix4(r.meshes[0].matrixWorld); r.akmes = { geometry: g }; } return r.akmes.geometry; } };
+  return e;
+}
+
+test('Ghost Story: ο φορτωμένος όροφος από πάνω με όλες τις ακμές (3 περάσματα), ο αφόρτωτος με περίγραμμα· ακμές μία φορά', () => {
+  const { ctx, f, kare } = neoCtx();
+  ctx.emfanisi = psevtikiEmfanisi();
+  const r2 = orofosMeKouti('2'); r2.akmes = null; ctx.emfanisi.akmesOrofou(r2); ctx.emfanisi.kliseis = 0;   // ακμές έτοιμες από την προβολή
+  ctx.FL.set('2', r2);
+  koita(ctx.camera, [-20, 25, 20]);
+  assert.equal(kare(), 4, 'ακμές (πίσω) + γέμισμα + ακμές (μπροστά) + περίγραμμα του ορόφου 1');
+  assert.deepEqual(f.meAkmes, ['2']);
+  assert.deepEqual([...new Set(f.tmimata.map(t => t.id))], ['1']);
+  kare(); kare();
+  assert.equal(ctx.emfanisi.kliseis, 1, 'οι ακμές του ορόφου ζητούνται μία φορά (cache), όχι ανά καρέ');
+  // ελαφριά λειτουργία / κίνηση χωρίς ακμές: πίσω στο φτηνό περίγραμμα
+  ctx.xorisAkmes = true;
+  assert.equal(kare(), 1);
+  assert.deepEqual(f.meAkmes, []);
+  assert.deepEqual([...new Set(f.tmimata.map(t => t.id))], ['1', '2']);
+  ctx.xorisAkmes = false;
+  // κάτοψη από πάνω, «all», τελευταίος όροφος: τίποτα
+  koita(ctx.camera, [5, 40, -5.0001]); assert.equal(kare(), 0);
+  koita(ctx.camera, [-20, 25, 20]);
+  ctx.leitourgia = 'all'; assert.equal(kare(), 0); ctx.leitourgia = 'upto';
+  // άλλαξε το μοντέλο: νέος όροφος 2 → οι ακμές ξαναζητούνται, του παλιού πετιούνται
+  ctx.FL.set('2', orofosMeKouti('2'));
+  assert.equal(kare(), 1, 'οι ακμές του νέου ορόφου δεν υπάρχουν ακόμη: περίγραμμα ως την αδράνεια');
+  f.katastrofi();
+});
+
+test('Ghost Story: ακμές που δεν υπάρχουν ακόμη φτιάχνονται όταν ηρεμεί η εικόνα, όχι μέσα στο καρέ', () => {
+  const { ctx, f, kare } = neoCtx();
+  const oura = [];
+  ctx.otanIremei = fn => oura.push(fn);
+  ctx.emfanisi = psevtikiEmfanisi();
+  ctx.FL.set('2', orofosMeKouti('2'));
+  koita(ctx.camera, [-20, 25, 20]);
+  assert.equal(kare(), 1);
+  assert.equal(ctx.emfanisi.kliseis, 0);
+  kare();
+  assert.equal(oura.length, 1, 'μία αίτηση ανά όροφο, όχι ανά καρέ');
+  oura.shift()();
+  assert.equal(ctx.emfanisi.kliseis, 1);
+  assert.equal(kare(), 4);
+  assert.deepEqual(f.meAkmes, ['2']);
+});
+
+test('Ghost Story: κλικ με ακτίνα στο γέμισμα του φαντάσματος → μετάβαση· στοιχείο του μοντέλου μπροστά → προτεραιότητα', () => {
+  const { ctx, f, kare, allages } = neoCtx();
+  ctx.emfanisi = psevtikiEmfanisi();
+  const r2 = orofosMeKouti('2'); ctx.emfanisi.akmesOrofou(r2);
+  ctx.FL.set('2', r2);
+  ctx.camera.zoom = 1 / 15;   // θέαση ~40 × 30 μ.: όλο το κτίριο στην οθόνη
+  koita(ctx.camera, [-20, 25, 20]);
+  kare();
+  const v = new THREE.Vector3(5, 7.5, -5).project(ctx.camera), x = (v.x + 1) / 2 * 800, y = (1 - v.y) / 2 * 600;
+  assert.equal(f.ston(x, y), '2', 'μέσα στον όγκο του ορόφου, όχι μόνο πάνω σε ακμή');
+  assert.equal(f.ston(-500, -500), null);
+  ctx.ndc = () => ({ x: 0, y: 0 }); ctx.aktina = () => [{ k: '1:0' }];
+  assert.equal(f.klik(x, y), false);
+  ctx.aktina = () => [];
+  assert.equal(f.klik(x, y), true);
+  assert.deepEqual(allages, [['2', 'upto']]);
+});
+
+test('Ghost Story: προφόρτωση των ορόφων από πάνω, ένας ένας, κρυφοί· όχι με fantasmataFortosi: false ή χωρίς φαντάσματα', async () => {
+  const { ctx, f } = neoCtx();
+  const fortoseis = [], ekkremoun = [];
+  ctx.otanIremei = fn => fn();
+  ctx.oratoi = () => ['0'];
+  ctx.fortoseOrofo = id => {
+    fortoseis.push(id);
+    const rec = orofosMeKouti(id); ctx.FL.set(id, rec);
+    return new Promise(res => ekkremoun.push(() => { for (const h of ctx.anaFortosi) h(rec); res(rec); }));
+  };
+  f.api(true);
+  assert.deepEqual(fortoseis, ['1'], 'ένας κάθε φορά, ο κοντινότερος πρώτα');
+  f.api(true);
+  assert.deepEqual(fortoseis, ['1'], 'όχι δεύτερη παράλληλη φόρτωση');
+  ekkremoun.shift()();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(ctx.FL.get('1').group.visible, false, 'ο προφορτωμένος όροφος δεν φαίνεται στο μοντέλο');
+  assert.deepEqual(fortoseis, ['1', '2']);
+  ekkremoun.shift()();
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(fortoseis, ['1', '2'], 'κανένας άλλος από πάνω');
+  // αποτυχία: δεν ξαναδοκιμάζει σε βρόχο
+  const b = neoCtx(), kl = [];
+  b.ctx.otanIremei = fn => fn();
+  b.ctx.fortoseOrofo = id => { kl.push(id); return Promise.reject(new Error('x')); };
+  b.f.api(true);
+  await new Promise(r => setTimeout(r, 0));
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(kl, ['1', '2']);
+  // απενεργοποιημένα
+  const c = neoCtx(), kc = [];
+  c.ctx.otanIremei = fn => fn(); c.ctx.r.fantasmataFortosi = false;
+  c.ctx.fortoseOrofo = id => { kc.push(id); return Promise.resolve(); };
+  c.f.api(true);
+  c.f.api(false); c.ctx.r.fantasmataFortosi = true; c.f.api(false);
+  assert.deepEqual(kc, []);
+  f.katastrofi();
 });
