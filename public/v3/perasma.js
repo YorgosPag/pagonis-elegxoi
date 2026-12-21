@@ -148,7 +148,7 @@ export function perasma(ctx) {
   canvas.addEventListener('pointercancel', telosAfis, { signal });
 
   egg?.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && info && !info.hidden) { aporrifthike = infoK; krypseInfo(); return; }
+    if (e.key === 'Escape' && info && !info.hidden) { e.preventDefault(); aporrifthike = infoK; krypseInfo(); return; }   // το Esc το πήρε η ετικέτα (όχι και το epilogi.js)
     if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !thesi || lista.length < 2) return;
     if (egg.activeElement?.closest?.(KEIMENO)) return;
     e.preventDefault();

@@ -171,11 +171,20 @@ export function epilogi(ctx) {
   }, { signal });
   canvas.addEventListener('pointerenter', () => { panoSto3d = true; }, { signal });
   canvas.addEventListener('pointerleave', () => { panoSto3d = false; }, { signal });
+  // Esc: ΜΕΤΑ από όλους τους άλλους ακροατές (setTimeout 0) και μόνο αν κανείς δεν το πήρε (defaultPrevented): ακύρωση
+  // συρσίματος / εργαλείου ζουμ (plaisio.js), κλείσιμο ετικέτας (perasma.js), έξοδος από το «Μπες μέσα» (mesa.js, στο window)
+  // προηγούνται. Το Esc των μερών δεν σταματά και δεν «καταναλώνει» το γεγονός.
   egg?.addEventListener?.('keydown', e => {
     if (!meri || e.defaultPrevented || !(panoSto3d || egg.activeElement === canvas) || egg.activeElement?.closest?.(KEIMENO)) return;
-    if (!pliktro(e.key, { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey })) return;
+    const mod = { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey };
+    if (e.key === 'Escape') {
+      const prin = meri;
+      setTimeout(() => { if (!e.defaultPrevented && meri === prin) pliktro('Escape', mod); }, 0);
+      return;
+    }
+    if (!pliktro(e.key, mod)) return;
     e.preventDefault();
-    e.stopImmediatePropagation();   // όχι και ο κύκλος σε βάθος του perasma.js
+    e.stopImmediatePropagation();   // Tab: όχι και ο κύκλος σε βάθος του perasma.js
   }, { signal });
 
   // απομόνωση: την κατάσταση την κρατά το oratotita.js (η ίδια με τα κουτάκια του δέντρου)
