@@ -262,5 +262,9 @@ export function anthropaki(v3, { lavi, canvas, feats, otanMpei = null, otanVgei 
   };
   lavi.addEventListener('pointerup', telos, { signal });
   lavi.addEventListener('pointercancel', telos, { signal });
+  // και στο έγγραφο: χωρίς pointer capture (π.χ. Chromium όταν ο δείκτης φεύγει πάνω από τον καμβά) το άφημα πάει στον καμβά
+  const egg = canvas?.ownerDocument;
+  egg?.addEventListener?.('pointerup', telos, { capture: true, signal });
+  egg?.addEventListener?.('pointercancel', telos, { capture: true, signal });
   return () => ac.abort();
 }
