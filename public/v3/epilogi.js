@@ -160,6 +160,7 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
     const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
