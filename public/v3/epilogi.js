@@ -359,6 +359,9 @@ export function epilogi(ctx) {
         return ap;
       },
       apoKatopsi,
+      /** ΚΑΤ-ΕΡΓ-01: το πρώτο ορατό στοιχείο κάτω από το σημείο της οθόνης (clientX / clientY) → {orofos, id} ή null· ΔΕΝ αλλάζει
+       *  την επιλογή (για το μενού του δεξιού κλικ: «δεξί κλικ σε μη επιλεγμένο το επιλέγει πρώτα» το κάνει η σελίδα). */
+      stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y))[0]; return h ? { orofos: h.orofos, id: h.id } : null; },
       katharise: () => epilexe(null, null, { apo: 'api' }),
       trexousa: () => (trexousa ? plirofories(trexousa.orofos, trexousa.id) : null),
       monoAuto, krypse, deixeOla, deixeKryfo,

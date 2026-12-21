@@ -24,6 +24,18 @@ export function enoseKeimeno(yparxon, neo) {
 }
 
 /**
+ * ΚΑΤ-ΕΡΓ-01: η υπαγόρευση μπαίνει ΣΤΟΝ ΔΡΟΜΕΑ, όχι μόνο στο τέλος: pro = το κείμενο πριν από τον δρομέα, meta = μετά.
+ * Κενό ανάμεσα όπου χρειάζεται, όριο μήκους (maxlength του πεδίου). → {keimeno, thesi} (thesi = ο δρομέας μετά το νέο κείμενο).
+ */
+export function valeStoDromea(pro, neo, meta = '', orio = Infinity) {
+  const a = String(pro ?? ''), b = String(neo ?? '').trim(), c = String(meta ?? '');
+  if (!b) return { keimeno: (a + c).slice(0, orio), thesi: Math.min(a.length, orio) };
+  const mesa = (a && !/\s$/.test(a) ? ' ' : '') + b + (c && !/^\s/.test(c) ? ' ' : '');
+  const keimeno = (a + mesa + c).slice(0, orio);
+  return { keimeno, thesi: Math.min(a.length + mesa.length - (c && !/^\s/.test(c) ? 1 : 0), keimeno.length) };
+}
+
+/**
  * Μία αναγνώριση (πάτημα μικροφώνου → παύση ομιλίας). Επιστρέφει null αν δεν υπάρχει υποστήριξη.
  * oteKeimeno({ telika, endiamesa }) σε κάθε αποτέλεσμα · oteTelos() στο τέλος · oteSfalma(minima).
  * @returns {{ arxise(), stamata(), get topika(): boolean, get endeixi(): string }}

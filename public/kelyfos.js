@@ -38,6 +38,27 @@ function stoixeio(doc, tag, klasi, keimeno) {
   return e;
 }
 
+/** Φωτογραφία μέλους: ΜΟΝΟ εικόνα σε data URI (data:image/…) ή https· οτιδήποτε άλλο (javascript:, http:, κενό) → null. */
+export function asfalisFoto(foto) {
+  if (typeof foto !== 'string') return null;
+  const f = foto.trim();
+  if (/^data:image\/(png|jpe?g|webp|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(f)) return f;
+  try { const u = new URL(f); return u.protocol === 'https:' ? u.href : null; } catch { return null; }
+}
+
+/** Τηλέφωνο → { href: 'tel:+30…', keimeno: '69x xxx xxxx' } ή null (ψηφία μόνο· ελληνικός αριθμός 10 ψηφίων, με ή χωρίς 30). */
+export function tilefono(tel) {
+  const d = String(tel ?? '').replace(/\D/g, '').replace(/^(00)?30(?=\d{10}$)/, '');
+  if (d.length < 5 || d.length > 15) return null;
+  return { href: `tel:+30${d}`, keimeno: d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : d };
+}
+
+/** Email → 'mailto:…' ή null (απλός έλεγχος μορφής, χωρίς κενά και χωρίς παραμέτρους). */
+export function mailto(email) {
+  const e = String(email ?? '').trim();
+  return /^[^\s@?&#/:]+@[^\s@?&#/:]+\.[^\s@?&#/:]+$/.test(e) ? `mailto:${e}` : null;
+}
+
 const arxika = onoma => {
   const l = String(onoma ?? '').trim().split(/\s+/).filter(Boolean);
   return ((l[0]?.[0] ?? '') + (l.length > 1 ? l[l.length - 1][0] : '')).toLocaleUpperCase('el') || '?';
@@ -83,8 +104,11 @@ function anadyomeno(doc, klasi, koumpi, panel) {
  * @param {{ selida: 'elegxoi'|'meleti', onoma?: string, ekdosi?: string, logotypo?: string,
  *           logotypoAlt?: string, search?: string|URLSearchParams|object, pdf?: (e: Event) => void,
  *           logariasmos?: { onoma?: string, email?: string, exodos: (e: Event) => void },
- *           omada?: { onoma: string, rolos?: string }[], anoiximoMeletis?: (e: Event) => void }} o
- *   logariasmos: μενού πάνω δεξιά (αρχικά) → όνομα, email, «Αποσύνδεση»· omada: κουμπί «Ομάδα» με αναδυόμενη λίστα.
+ *           omada?: { onoma: string, rolos?: string, foto?: string, tel?: string, email?: string }[],
+ *           anoiximoMeletis?: (e: Event) => void }} o
+ *   logariasmos: μενού πάνω δεξιά (αρχικά) → όνομα, email, «Αποσύνδεση»· omada: κουμπί «Ομάδα» με αναδυόμενη λίστα: ανά μέλος
+ *     στρογγυλή φωτογραφία 40 px (foto: data:image/… ή https· αλλιώς τα αρχικά), όνομα, ρόλος, τηλέφωνο (tel:+30…), email
+ *     (mailto:). Φωτεινή επιφάνεια με σκούρα γράμματα, όπως τα μενού / popover (Material, Autodesk): είναι μενού, όχι tooltip.
  *   pdf: αν δοθεί, εμφανίζεται κουμπί «PDF» που την καλεί (η σελίδα αποφασίζει τι εκτυπώνει).
  *   anoiximoMeletis: (σελίδα ελέγχων, απόφαση Γιώργου 21/12) η καρτέλα «Κάτοψη μελέτης» ανοίγει το παράθυρο με τα ακίνητα
  *     ανά κτίριο → όροφο (π.χ. anazitisi().anoixe) αντί να πάει κατευθείαν. Ctrl / ⌘ / Shift / μεσαίο κλικ: ο σύνδεσμος, όπως πριν.
@@ -142,8 +166,28 @@ export function kelyfos(riza, o) {
     const b = stoixeio(doc, 'button', 'k-btn k-btn--pykno k-kelyfos-omada', 'Ομάδα');
     b.type = 'button';
     const p = stoixeio(doc, 'ul', 'k-pop k-pop-omada');
+    // #117 (Γιώργος 21/12/2026): τα πλήρη στοιχεία του μέλους, όπως η παλιά λωρίδα «ομάδα έργου». Μόνο μέθοδοι DOM (όχι innerHTML).
     for (const m of o.omada) {
-      const li = stoixeio(doc, 'li', null, m.rolos ? `${m.onoma} — ${m.rolos}` : m.onoma);
+      if (!m?.onoma) continue;
+      const li = stoixeio(doc, 'li', 'k-pop-melos');
+      const foto = asfalisFoto(m.foto);
+      if (foto) {
+        const im = stoixeio(doc, 'img', 'k-pop-av');
+        im.src = foto; im.alt = ''; im.width = 40; im.height = 40;   // διακοσμητική: το όνομα γράφεται δίπλα
+        li.append(im);
+      } else {
+        const a = stoixeio(doc, 'span', 'k-pop-av k-pop-av--arxika', arxika(m.onoma));
+        a.setAttribute('aria-hidden', 'true');
+        li.append(a);
+      }
+      const k = stoixeio(doc, 'span', 'k-pop-melos-k');
+      k.append(stoixeio(doc, 'strong', 'k-pop-onoma', m.onoma));
+      if (m.rolos) k.append(stoixeio(doc, 'span', 'k-pop-rolos', m.rolos));
+      const t = tilefono(m.tel);
+      if (t) { const a = stoixeio(doc, 'a', 'k-pop-tel', t.keimeno); a.href = t.href; k.append(a); }
+      const e = mailto(m.email);
+      if (e) { const a = stoixeio(doc, 'a', 'k-pop-email', String(m.email).trim()); a.href = e; k.append(a); }
+      li.append(k);
       p.append(li);
     }
     anadyomeno(doc, 'omada', b, p);
