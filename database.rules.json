@@ -22,6 +22,29 @@
         ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $email"
       }
     },
+    "episkepseis": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        "$ekdosi": {
+          "$uid": {
+            ".write": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true && auth.uid == $uid && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['t', 'ekdosi', 'm']) && $ekdosi.matches(/^[0-9]{1,4}(-[0-9]{1,4}){1,2}$/) && newData.child('ekdosi').isString() && newData.child('ekdosi').val().replace('.', '-') == $ekdosi",
+            "t": {
+              ".validate": "newData.val() == now"
+            },
+            "ekdosi": {
+              ".validate": "newData.isString() && newData.val().length <= 14"
+            },
+            "m": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+            },
+            "$allo": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
     "themata": {
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",

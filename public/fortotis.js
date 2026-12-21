@@ -3,8 +3,9 @@
 // γι' αυτό δεν υπάρχει κανένα κλειδί μέσα στον κώδικα.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
-import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+import { getDatabase, ref, get, onValue, set, update, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, antistoixia, diavase, gwniaVorra, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
+import { katagrapse, paroxos } from './episkepseis.js';
 
 const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
@@ -36,6 +37,7 @@ function xekina(dedomena, xristis) {
   othoni.hidden = true;
   exodos.hidden = false;
   X.trexe();
+  return E;
 }
 
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
@@ -87,6 +89,18 @@ function oriseThemata(db, xristis) {
   });
 }
 
+/**
+ * ΕΙΔΕ-01 «Είδε την έκδοση»: μία εγγραφή ανά χρήστη ανά έκδοση (episkepseis/<έργο>/<έκδοση>/<uid>) και ο πάροχος που
+ * διαβάζει το «Ομάδα» του κελύφους ΜΟΝΟ όταν ανοίγει (ELEGXOI3D.episkepseis). Εδώ φτάνει μόνο συνδεδεμένος χρήστης·
+ * αποτυχία (π.χ. κανόνες που δεν ανέβηκαν ακόμη) δεν πειράζει τη σελίδα.
+ */
+function episkepsi(db, xristis, ekdosi) {
+  const fb = { ref: p => ref(db, p), get, set, serverTimestamp };
+  const p = paroxos({ fb, ergo, ekdosi });
+  if (p) window.ELEGXOI3D.episkepseis = p;
+  katagrapse({ fb, ergo, ekdosi, xristis }).catch(e => console.warn('Η επίσκεψη δεν καταγράφηκε:', e?.message || e));
+}
+
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
 async function fortose3d(db) {
   let s;
@@ -119,7 +133,8 @@ async function fortose(db, xristis) {
     orise3d(db);
     oriseVorra(db);
     oriseThemata(db, xristis);
-    xekina(apotelesma.val(), xristis);
+    const E = xekina(apotelesma.val(), xristis);
+    try { episkepsi(db, xristis, E?.ekdosi?.v); } catch (e) { console.warn('«Είδε την έκδοση»:', e?.message || e); }
   } catch (e) {
     console.error(e);
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });
