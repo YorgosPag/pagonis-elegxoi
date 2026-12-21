@@ -17,8 +17,8 @@ export function kanonika(s) {
 /** Το σύντομο όνομα μέσα στην παρένθεση: «A-DI-2.03 (A2.3)» → «A2.3». */
 /** Ctrl+K / ⌘K, όποια διάταξη πληκτρολογίου κι αν είναι ενεργή: με ελληνικά το e.key είναι «κ», οπότε
  *  κοιτάμε και τη φυσική θέση του πλήκτρου (e.code === 'KeyK'). */
-export const einaiCtrlK = e => !!e && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
-  && (e.code === 'KeyK' || ['k', 'κ'].includes(String(e.key).toLowerCase()));
+export const einaiCtrlK = e => !!(e && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
+  && (e.code === 'KeyK' || ['k', 'κ'].includes(String(e.key).toLowerCase())));
 export const syntomos = kwd => /\(([^)]+)\)\s*$/.exec(String(kwd ?? ''))?.[1] ?? '';
 
 /**
