@@ -75,3 +75,18 @@ test('oratotita.komvos με λίστα: η κατάσταση του κουτα�
   assert.equal(api.komvos({ orofos: '1', id: 6 }), 'true', 'τα άλλα στοιχεία δεν άλλαξαν');
   assert.equal(api.komvos([]), null);
 });
+
+test('«σύνολο» ενός μέλους δεν γίνεται κόμβος (π.χ. τα ψεύτικα δεδομένα των τεστ σελίδας, p = διαδρομή χωρίς κεφαλή)', () => {
+  const mono = [{ n: 'ΚΟΛΩΝΑ', kod: 'K2.1', p: 'ΦΕΡΩΝ/ΚΟΛΩΝΕΣ', ly: 'ΦΕΡΩΝ' }, { n: 'ΤΟΙΧΟΣ', ly: 'ΦΕΡΩΝ' }];
+  assert.equal(synolaDentrou(mono, id => ({ id, etiketa: mono[id].kod || mono[id].n })), null);
+  const [o] = dentroDedomena(v3Me(mono));
+  assert.equal(o.thesi, undefined);
+  assert.ok(o.epipeda.every(e => !('dentro' in e)));
+  // δίπλα σε κανονικό σύνολο: τα σύνολα ενός μέλους (Χ, Υ) μένουν απλά στοιχεία, χωρίς θέση
+  const f = [{ n: 'Σκάλα', gid: 'Σ', ly: 'Σ' }, { n: 'Κάγκελο', gid: 'Κ', p: 'Σ', ly: 'Σ' }, { n: 'Ράβδος', gid: 'r', p: 'Χ', ly: 'Σ' },
+    { n: 'Σκαλοπάτι', gid: 'a', p: 'Σ', ly: 'Σ' }, { n: 'Μόνη', gid: 'm', p: 'Υ', ly: 'Σ' }];
+  const { ana, thesi } = synolaDentrou(f, id => ({ id, etiketa: f[id].n }));
+  assert.equal(morfi(ana.get('Σ')), 'Σ[3](Σκάλα Κάγκελο Σκαλοπάτι) Ράβδος Μόνη');
+  assert.equal(thesi.has(4) || thesi.has(2), false);
+  assert.deepEqual(thesi.get(1), { ly: 'Σ', synola: ['Σ'] });
+});

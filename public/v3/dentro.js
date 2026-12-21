@@ -13,12 +13,14 @@ const etiketaKomvou = n => (n.synolo ? n.onoma : n.etiketa);
  * Κάθε εξωτερικό σύνολο μπαίνει στο επίπεδο του ΠΡΩΤΟΥ του στοιχείου, με ΟΛΑ τα μέλη του (και όσα έχουν άλλο επίπεδο), ώστε
  * κάθε στοιχείο να φαίνεται μία φορά. → {ana: Map ly → [κόμβοι], thesi: Map id → {ly, synola: [κλειδιά από έξω προς τα μέσα]}}
  * κόμβος = στοιχείο ({id, etiketa, …}) ή {synolo, onoma, meli: [id…], paidia: [κόμβοι…]}· η κεφαλή είναι το πρώτο παιδί.
- * null όταν ο όροφος δεν έχει κανένα σύνολο: το δέντρο μένει όπως πριν (τα GLB χωρίς `p`).
+ * Σύνολο με ένα μόνο μέλος δεν γίνεται κόμβος. null όταν ο όροφος δεν έχει κανένα σύνολο με δύο ή περισσότερα μέλη: το
+ * δέντρο μένει ακριβώς όπως πριν (τα GLB χωρίς `p`).
  */
 export function synolaDentrou(feats, stoixeioTou) {
   const s = synola(feats);
   if (!s.size) return null;
   const ana = new Map(), thesi = new Map();
+  let pragmatika = 0;
   const valeSe = (ly, n) => { if (!ana.has(ly)) ana.set(ly, []); ana.get(ly).push(n); };
   const metatropi = (n, ly) => {
     if (n.eidos === 'stoixeio') {
@@ -30,6 +32,11 @@ export function synolaDentrou(feats, stoixeioTou) {
     const meri = n.paidia.map(p => metatropi(p, ly)).sort((a, b) => sygkrisi(etiketaKomvou(a), etiketaKomvou(b)));
     const paidia = [...(n.kefali == null ? [] : [metatropi({ eidos: 'stoixeio', id: n.kefali }, ly)]), ...meri];
     const meli = paidia.flatMap(p => (p.synolo ? p.meli : [p.id]));
+    if (meli.length < 2) {   // «σύνολο» ενός στοιχείου: δεν είναι κόμβος, το στοιχείο φαίνεται μόνο του
+      for (const id of meli) { const t = thesi.get(id); t.synola = t.synola.filter(k => k !== n.kleidi); if (!t.synola.length) thesi.delete(id); }
+      return paidia[0];
+    }
+    pragmatika++;
     return { synolo: n.kleidi, onoma: n.onoma, meli, paidia };
   };
   const proto = new Map();   // εξωτερικό σύνολο → το πρώτο του στοιχείο (ένα πέρασμα)
@@ -39,7 +46,7 @@ export function synolaDentrou(feats, stoixeioTou) {
     const ly = epipedoStoixeiou(feats[proto.get(n.kleidi)]);
     valeSe(ly, metatropi(n, ly));
   }
-  return { ana, thesi };
+  return pragmatika ? { ana, thesi } : null;
 }
 
 /**
