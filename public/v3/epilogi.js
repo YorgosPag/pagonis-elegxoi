@@ -284,21 +284,29 @@ export function epilogi(ctx) {
   }
 
   /**
-   * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου.
-   * ΘΕΜ-ΠΙΝΕΖΑ (#231): tropos = 'enallagi' (Ctrl+κλικ: μπαίνει / βγαίνει από την επιλογή, κλικ στο κενό δεν την αδειάζει).
+   * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου:
+   * {orofos, id, simeio, …} ή null. ΔΕΝ αλλάζει την επιλογή (ΚΑΤ-HOVER-01, #263: το πέρασμα της κάτοψης ρωτά το ίδιο).
    */
-  function apoKatopsi(x, y, orofos = ctx.orofos, { tropos = 'nea' } = {}) {
+  function stinKatopsi(x, y, orofos = ctx.orofos) {
     // Η κάτοψη δείχνει ό,τι κόβει το ύψος τομής ΚΑΙ ό,τι φαίνεται κάτω από αυτό. Η ακτίνα ξεκινά ΠΑΝΩ από τον όροφο
     // (αν ξεκινούσε στο ύψος τομής, θα ήταν ΜΕΣΑ στην κομμένη κολώνα και δεν θα τη χτυπούσε), χωρίς τα επίπεδα τομής,
     // και κρατά μόνο στοιχεία που αρχίζουν κάτω από το ύψος τομής: όχι πρέκια, φωτιστικά οροφής, ό,τι κρέμεται από πάνω.
     orofos = String(orofos);
     const fo = ctx.flo(orofos), p = katopsiSe3d(x, y), r = rec(orofos);
-    if (!r) { epilexe(null, null, { apo: 'katopsi', tropos }); return null; }
+    if (!r) return null;
     const ypsos = fo?.stathmes?.tomi ?? Infinity;
     const korifi = r.feats.reduce((m, f) => (f.bb ? Math.max(m, f.bb[4]) : m), -Infinity) + 1;
     const ap = ctx.aktina(null, new THREE.Vector3(p.x, korifi, p.z), new THREE.Vector3(0, -1, 0), { xorisTomes: true })
       .filter(h => h.orofos === orofos && (r.feats[h.id]?.bb?.[1] ?? -Infinity) <= ypsos + 1e-3);
-    const h = ap.find(a => !a.tzami) || ap[0];
+    return ap.find(a => !a.tzami) || ap[0] || null;
+  }
+
+  /**
+   * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → επιλογή του στοιχείου που βρίσκει το stinKatopsi.
+   * ΘΕΜ-ΠΙΝΕΖΑ (#231): tropos = 'enallagi' (Ctrl+κλικ: μπαίνει / βγαίνει από την επιλογή, κλικ στο κενό δεν την αδειάζει).
+   */
+  function apoKatopsi(x, y, orofos = ctx.orofos, { tropos = 'nea' } = {}) {
+    const h = stinKatopsi(x, y, orofos);
     if (!h) { epilexe(null, null, { apo: 'katopsi', tropos }); return null; }
     return epilexe(h.orofos, h.id, { apo: 'katopsi', simeio: h.simeio, tropos });
   }
@@ -425,6 +433,8 @@ export function epilogi(ctx) {
         return ap;
       },
       apoKatopsi, parathyroKatopsis,
+      /** ΚΑΤ-HOVER-01 (#263): το στοιχείο κάτω από σημείο της κάτοψης (x, y σε μ.) → {orofos, id} ή null· ΔΕΝ αλλάζει την επιλογή. */
+      stinKatopsi(x, y, orofos) { const h = stinKatopsi(x, y, orofos ?? ctx.orofos); return h ? { orofos: h.orofos, id: h.id } : null; },
       /** ΚΑΤ-ΕΡΓ-01: το πρώτο ορατό στοιχείο κάτω από το σημείο της οθόνης (clientX / clientY) → {orofos, id} ή null· ΔΕΝ αλλάζει
        *  την επιλογή (για το μενού του δεξιού κλικ: «δεξί κλικ σε μη επιλεγμένο το επιλέγει πρώτα» το κάνει η σελίδα). */
       stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y))[0]; return h ? { orofos: h.orofos, id: h.id } : null; },
