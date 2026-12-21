@@ -28,6 +28,8 @@ test('οι καρτέλες κρατούν έργο, ακίνητο, όροφο 
 // ---------- δομή, με ελάχιστο ψεύτικο DOM ----------
 function pseytikoEggrafo() {
   const doc = {
+    pops: [],
+    querySelectorAll() { return doc.pops; },
     createElement(tag) {
       const e = {
         tagName: tag.toUpperCase(), ownerDocument: doc, children: [], attrs: {}, dataset: {}, akroates: {},
@@ -37,6 +39,7 @@ function pseytikoEggrafo() {
         append(...c) { e.children.push(...c); }, replaceChildren() { e.children = []; },
         addEventListener(t, f) { e.akroates[t] = f; },
       };
+      if (tag === 'ul' || tag === 'div') doc.pops.push(e);
       return e;
     },
   };
@@ -176,6 +179,103 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
     // sticky: μετά από κύλιση η πρώτη γραμμή μένει πάνω
     const top = await s.trexe(`window.scrollTo(0, 600); await new Promise(r => requestAnimationFrame(r)); return document.getElementById('h-elegxoi').getBoundingClientRect().top;`);
     assert.equal(top, 0, 'sticky');
+    assert.deepEqual(s.konsola, []);
+  } finally {
+    await s.kleise();
+    rmSync(riza, { recursive: true, force: true });
+  }
+});
+
+// ---------- #117 φάση 2: μενού λογαριασμού και «Ομάδα» ----------
+test('μενού λογαριασμού: αρχικά, όνομα, email, «Αποσύνδεση»· άνοιγμα/κλείσιμο με κλικ και Esc, ίδιο και στις δύο σελίδες', () => {
+  const doc = pseytikoEggrafo();
+  const xtise = selida => { const h = doc.createElement('header'); let exodos = 0; const k = kelyfos(h, { selida, onoma: 'Χ', logariasmos: { onoma: 'Γιώργος Παγώνης', email: 'g@example.org', exodos: () => exodos++ } }); return { h, k, exodos: () => exodos }; };
+  const a = xtise('elegxoi'), b = xtise('meleti');
+  assert.deepEqual(domi(a.h), domi(b.h));
+  const deksia = a.h.children[2];
+  const [koumpi, panel] = deksia.children.slice(-2);
+  assert.equal(koumpi.className, 'k-kelyfos-logariasmos');
+  assert.equal(koumpi.textContent, 'ΓΠ');
+  assert.equal(koumpi.getAttribute('aria-label'), 'Λογαριασμός: Γιώργος Παγώνης');
+  assert.equal(koumpi.getAttribute('aria-haspopup'), 'true');
+  assert.equal(koumpi.getAttribute('aria-controls'), panel.id);
+  assert.equal(panel.hidden, true);
+  assert.equal(koumpi.getAttribute('aria-expanded'), 'false');
+  koumpi.akroates.click();
+  assert.equal(panel.hidden, false);
+  assert.equal(koumpi.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(panel.children.map(x => x.textContent), ['Γιώργος Παγώνης', 'g@example.org', 'Αποσύνδεση']);
+  panel.children[2].akroates.click();
+  assert.equal(a.exodos(), 1);
+  panel.akroates.keydown({ key: 'Escape' });
+  assert.equal(panel.hidden, true, 'Esc κλείνει');
+  assert.equal(koumpi.getAttribute('aria-expanded'), 'false');
+  koumpi.akroates.click(); koumpi.akroates.click();
+  assert.equal(panel.hidden, true, 'δεύτερο κλικ κλείνει');
+  // χωρίς όνομα: το email δίνει τα αρχικά· αλλαγή λογαριασμού ενημερώνεται
+  a.k.enimerose({ logariasmos: { email: 'maria@example.org' } });
+  assert.equal(koumpi.textContent, 'M');
+  assert.equal(panel.children[0].hidden, true);
+  a.k.enimerose({ logariasmos: { onoma: 'Ελένη', email: 'e@example.org' } });
+  assert.equal(koumpi.textContent, 'Ε');
+  // χωρίς συνάρτηση εξόδου δεν υπάρχει μενού (ποτέ κουμπί που δεν κάνει τίποτα)
+  const c = doc.createElement('header'); kelyfos(c, { selida: 'meleti', logariasmos: { onoma: 'Χ' } });
+  assert.ok(!domi(c).some(x => x.includes('k-kelyfos-logariasmos')));
+});
+
+test('«Ομάδα»: αναδυόμενη λίστα μελών, μόνο όταν δοθούν μέλη', () => {
+  const doc = pseytikoEggrafo(), h = doc.createElement('header');
+  kelyfos(h, { selida: 'elegxoi', omada: [{ onoma: 'Α. Παπά', rolos: 'Αρχιτέκτων' }, { onoma: 'Β. Νίκου' }] });
+  const [koumpi, panel] = h.children[2].children.slice(1);
+  assert.equal(koumpi.textContent, 'Ομάδα');
+  assert.deepEqual(panel.children.map(x => x.textContent), ['Α. Παπά — Αρχιτέκτων', 'Β. Νίκου']);
+  assert.equal(panel.hidden, true);
+  koumpi.akroates.click(); assert.equal(panel.hidden, false);
+  const c = doc.createElement('header'); kelyfos(c, { selida: 'elegxoi', omada: [] });
+  assert.ok(!domi(c).some(x => x.includes('omada')));
+});
+
+test('CSS: αναδυόμενο κρυφό με [hidden], πάνω από το περιεχόμενο· λογαριασμός ≥ 32 px', () => {
+  assert.match(css, /\.k-pop\[hidden\]\{display:none\}/);
+  assert.match(css, /\.k-pop\{[^}]*z-index:60/);
+  assert.match(css, /\.k-kelyfos-logariasmos\{[^}]*width:32px;height:32px/);
+});
+
+test('ένα αναδυόμενο τη φορά: το άνοιγμα του ενός κλείνει το άλλο', () => {
+  const doc = pseytikoEggrafo(), h = doc.createElement('header');
+  kelyfos(h, { selida: 'elegxoi', omada: [{ onoma: 'Α' }], logariasmos: { onoma: 'Χ Υ', exodos() {} } });
+  const [, kO, pO, kL, pL] = h.children[2].children;
+  kO.akroates.click(); assert.equal(pO.hidden, false);
+  kL.akroates.click();
+  assert.equal(pL.hidden, false);
+  assert.equal(pO.hidden, true);
+  assert.equal(kO.getAttribute('aria-expanded'), 'false', 'το κουμπί του κλεισμένου αναδυόμενου δεν μένει ανοιχτό');
+  assert.equal(kL.getAttribute('aria-expanded'), 'true');
+});
+
+test('CSS: το αναδυόμενο είναι fixed (δεν κόβεται από το overflow της γραμμής) και χρησιμοποιεί τα σύμβολα του θέματος', () => {
+  const pop = css.match(/\.k-pop\{[^}]*\}/)[0];
+  assert.match(pop, /position:fixed/);
+  assert.doesNotMatch(pop, /#[0-9a-f]{3,6}|rgba\(|var\(--white\)/i, 'καμία σταθερή τιμή / λευκό φόντο');
+  for (const v of ['--card', '--ink', '--line', '--sk-3']) assert.ok(pop.includes(`var(${v})`), v);
+});
+
+test('Chromium: το ανοιχτό αναδυόμενο φαίνεται (δεν κόβεται από τη γραμμή) και είναι πάνω από το περιεχόμενο', EPILOGES, async () => {
+  const riza = mkdtempSync(join(tmpdir(), 'kelyfos-'));
+  cpSync(new URL('koino.css', PUBLIC), join(riza, 'koino.css'));
+  cpSync(new URL('kelyfos.js', PUBLIC), join(riza, 'kelyfos.js'));
+  writeFileSync(join(riza, 'index.html'), SELIDA.replace("{ selida, ...o }", "{ selida, ...o, logariasmos: { onoma: 'Γιώργος Παγώνης', email: 'g@example.org', exodos() {} } }"));
+  const s = await anoixeSelida({ publicRiza: riza, vasi: {}, query: '' });
+  try {
+    await s.perimene('window.ETOIMO');
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, deviceScaleFactor: 1, mobile: false });
+    const r = await s.trexe(`
+      const h = document.getElementById('h-elegxoi'), k = h.querySelector('.k-kelyfos-logariasmos'), p = h.querySelector('.k-pop');
+      k.click(); await new Promise(r => requestAnimationFrame(r));
+      const b = p.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
+      const e = document.elementFromPoint(x, y);
+      return { orato: !p.hidden && b.height > 20, mesa: p.contains(e), aria: k.getAttribute('aria-expanded') };`);
+    assert.deepEqual(r, { orato: true, mesa: true, aria: 'true' });
     assert.deepEqual(s.konsola, []);
   } finally {
     await s.kleise();
