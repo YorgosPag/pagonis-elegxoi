@@ -16,6 +16,8 @@
 //   · Το Tab των μερών προηγείται του Tab σε βάθος (perasma.js) μόνο όσο η επιλογή είναι σύνολο: το epilogi δημιουργείται
 //     πριν από το perasma (pyrinas.js), άρα ο ακροατής του document τρέχει πρώτος.
 //   · Το γεγονός «epilogi» έχει και `meri: {synolo, meros}` όταν η επιλογή είναι σύνολο ή μέρος του.
+// 3D-ΔΕΝΤΡΟ-02 (#80): Ctrl+H = «Κρύψε» την επιλογή (Navisworks), με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
+//   «Πολλαπλή επιλογή» (api.pollapli) για την αφή, όπου δεν υπάρχει Ctrl: κάθε άγγιγμα βάζει / βγάζει.
 import * as THREE from 'three';
 import {
   kyklosEpilogis, monadika, katopsiSe3d, tridiastatoSeKatopsi, kleidi, apoKleidi, analysiEpilogis, egkyriAnalysi,
@@ -28,6 +30,7 @@ const KLIK_PX = 5;
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true], [role=tree]';
 const SYNOLA = new WeakMap();   // feats ορόφου → σύνολα (meri.synola), μία φορά ανά φόρτωση
 const synolaOrofou = r => { let s = SYNOLA.get(r.feats); if (!s) SYNOLA.set(r.feats, s = synola(r.feats)); return s; };
+const PEDIO_KEIMENOU = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 
 export function epilogi(ctx) {
   const { canvas, ev, signal } = ctx, egg = canvas.ownerDocument;
@@ -39,7 +42,8 @@ export function epilogi(ctx) {
   let meri = null;             // ΕΠΙΛ-02: {orofos, k} όταν η επιλογή είναι σύνολο ή μέρος του (k = κατάσταση του meri.js)
   let teleytaioKlik = null;    // {orofos, id}: το στοιχείο του τελευταίου κλικ στο 3D
   let prinKlik = null;         // {meri, h} όπως ήταν ΠΡΙΝ από το τελευταίο κλικ: το διπλό κλικ ξεκινά από το πρώτο του κλικ
-  let panoSto3d = false;
+  let panoSto3d = false;       // ο δείκτης είναι πάνω στο 3D (Tab των μερών, Ctrl+H)
+  let pollapli = false;        // #80: κάθε κλικ / άγγιγμα στο 3D βάζει / βγάζει (όπως το Ctrl+κλικ)
   const MNIMI = 'analysiEpilogis';
   let analysi = egkyriAnalysi(ctx.r.analysiEpilogis ?? ctx.r.mnimi?.get?.(MNIMI));
 
@@ -144,7 +148,7 @@ export function epilogi(ctx) {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
-    const tropos = e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
+    const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
     const t = ctx.perasma?.gia(e.clientX, e.clientY, KLIK_PX);
     if (t) {
@@ -199,6 +203,25 @@ export function epilogi(ctx) {
     if (!trexousa) return false;
     ctx.oratotita.vale(synolo.length > 1 ? epilegmena() : { ...trexousa }, false);   // ο ακροατής παρακάτω καθαρίζει την επιλογή
     return true;
+  }
+
+  // #80: Ctrl+H = «Κρύψε» (Navisworks). Μόνο με επιλογή και με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
+  // αλλιώς το πλήκτρο μένει του browser. Όχι σε πεδίο κειμένου.
+  // (το panoSto3d το κρατούν οι ακροατές pointerenter / pointerleave του ΕΠΙΛ-02, παραπάνω)
+  egg?.addEventListener?.('keydown', e => {
+    if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !(e.code === 'KeyH' || /^[hη]$/i.test(e.key)) || !trexousa) return;
+    const f = egg.activeElement;
+    if (f?.closest?.(PEDIO_KEIMENOU) || !(panoSto3d || f === canvas || f?.closest?.('[role=tree]'))) return;
+    e.preventDefault();
+    krypse();
+  }, { signal });
+
+  /** #80: «Πολλαπλή επιλογή» (για την αφή): χωρίς όρισμα η κατάσταση· με όρισμα την αλλάζει και το λέει («pollapli»). */
+  function orisePollapli(nai) {
+    if (nai === undefined) return pollapli;
+    pollapli = !!nai;
+    ev.emit('pollapli', pollapli);
+    return pollapli;
   }
 
   // 3D-ΟΡΑΤ-01: κρύφτηκε επιλεγμένο (από δέντρο, επίπεδο, «Κρύψε», όψη) → φεύγει από την επιλογή· αν δεν έμεινε κανένα,
@@ -324,6 +347,7 @@ export function epilogi(ctx) {
       /** ΕΠΙΛ-02: ό,τι κάνει το διπλό κλικ στο στοιχείο {orofos, id}: ένα επίπεδο πιο μέσα προς αυτό. */
       meriMesa: (orofos, id) => mesaPros(String(orofos), id),
       exeiOmoia, omoia, parathyro,
+      pollapli: orisePollapli,
       /**
        * Όλα τα στοιχεία με αυτό το GlobalId του IFC (`gid` · BCF 3.0 Components = IfcGuid, Κ-099) ή αυτό το PGH_ID
        * (προσωρινός δεσμός, όσο υπάρχουν αναφορές με PGH_ID), στους φορτωμένους ορόφους.
