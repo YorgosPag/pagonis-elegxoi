@@ -148,7 +148,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   const epiloges = new Set();
   // Esc: φεύγει η επισήμανση (δεν σταματά το Esc για τη σελίδα / το 3D)
   const pliktro = e => { if (e.key === 'Escape' && epilegmeno) epilexe(null); };
-  egg.addEventListener('keydown', pliktro);
+  egg.addEventListener?.('keydown', pliktro);   // (έγγραφο χωρίς συμβάντα, π.χ. ψεύτικο των τεστ: χωρίς Esc)
   const offFiltro = filtro.on(() => zografise());
 
   function epilogi(onoma, times, timi, allaxe) {
@@ -279,6 +279,6 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     epilegmeno: () => epilegmeno,
     /** «Από προηγούμενο»: οι πρόσφατες εντολές διόρθωσης των θεμάτων της λίστας. */
     prosfataKeimena: (rythmiseis) => prosfataKeimena(themata, rythmiseis),
-    katastrofi() { offFiltro(); egg.removeEventListener('keydown', pliktro); riza.remove(); themata = []; epilegmeno = null; },
+    katastrofi() { offFiltro(); egg.removeEventListener?.('keydown', pliktro); riza.remove(); themata = []; epilegmeno = null; },
   };
 }
