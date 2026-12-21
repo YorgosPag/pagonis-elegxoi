@@ -9,6 +9,21 @@ import { gidLista } from './logiki.js';
 
 export const XROMATA_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#d62d20', 'Σε εξέλιξη': '#e8731a', 'Προς έλεγχο': '#d4a106', 'Κλειστό': '#2e9d4f' });
 export const GRAMMA_KATASTASIS = Object.freeze({ 'Ανοιχτό': 'Α', 'Σε εξέλιξη': 'Ε', 'Προς έλεγχο': 'Δ', 'Κλειστό': '✓' });
+/** Χρώμα του γράμματος ανά κατάσταση: αντίθεση ≥ 4,5:1 με το φόντο της καρφίτσας (WCAG 1.4.3· το ελέγχει τεστ). */
+export const KEIMENO_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#ffffff', 'Σε εξέλιξη': '#1a1a1a', 'Προς έλεγχο': '#1a1a1a', 'Κλειστό': '#1a1a1a' });
+
+/** Λόγος αντίθεσης δύο χρωμάτων #rrggbb (WCAG 2.x: σχετική φωτεινότητα sRGB). */
+export function antithesi(a, b) {
+  const L = h => {
+    const [r, g, bl] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const x = L(a), y = L(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+// εστίαση από το πληκτρολόγιο: ορατό περίγραμμα (WCAG 2.4.7), που δεν γίνεται με inline στυλ
+const STYL = `.v3-karfitsa:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;box-shadow:0 0 0 2px #fff}`;
 
 /** Το θέμα (ΣΥΝ-01) μέσα σε θέμα 3D (ΘΕΜ-01) ή το ίδιο. */
 const themaTou = x => (x?.thema && typeof x.thema === 'object' ? x.thema : x);
@@ -40,7 +55,7 @@ export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akini
       .filter(s => !orofoi || orofoi.includes(String(s.orofos)));
     const thesi = thesiKarfitsas(stoixeia.map(bbGia));
     if (!thesi) continue;
-    ap.push({ guid: t.guid, titlos: t.titlos || '', katastasi: t.katastasi, xroma: XROMATA_KATASTASIS[t.katastasi],
+    ap.push({ guid: t.guid, titlos: t.titlos || '', katastasi: t.katastasi, xroma: XROMATA_KATASTASIS[t.katastasi], keimeno: KEIMENO_KATASTASIS[t.katastasi],
       gramma: GRAMMA_KATASTASIS[t.katastasi], thesi, orofoi: [...new Set(stoixeia.map(s => String(s.orofos)))], thema: x });
   }
   return ap;
@@ -61,6 +76,8 @@ export function karfitses(ctx) {
     strosi.setAttribute('role', 'group');
     strosi.setAttribute('aria-label', 'Θέματα στο 3D');
     Object.assign(strosi.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', zIndex: '2' });
+    const styl = egg.createElement('style'); styl.textContent = STYL;
+    strosi.append(styl);
     goneas.append(strosi);
   }
   let themata = [], epiloges = {}, lista = [], koumpia = new Map();
@@ -80,14 +97,14 @@ export function karfitses(ctx) {
           b.type = 'button'; b.className = 'v3-karfitsa';
           Object.assign(b.style, { position: 'absolute', width: `${m}px`, height: `${m}px`, marginLeft: `${-m / 2}px`, marginTop: `${-m}px`,
             borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.45)',
-            color: '#fff', font: '700 11px/1 system-ui, sans-serif', padding: '0', cursor: 'pointer' });
+            font: '700 11px/1 system-ui, sans-serif', padding: '0', cursor: 'pointer' });
           b.append(egg.createElement('span'));
           b.firstChild.style.display = 'inline-block'; b.firstChild.style.transform = 'rotate(45deg)';
           b.addEventListener('click', e => { e.stopPropagation(); const x = lista.find(l => l.guid === b.dataset.guid); if (x) { ev.emit('karfitsa', x.thema); epiloges.anoixe?.(x.thema); } });
           b.addEventListener('pointerdown', e => e.stopPropagation());   // όχι περιστροφή / επιλογή από κάτω
         }
         b.dataset.guid = k.guid; b.dataset.katastasi = k.katastasi;
-        b.style.background = k.xroma; b.firstChild.textContent = k.gramma;
+        b.style.background = k.xroma; b.style.color = k.keimeno; b.firstChild.textContent = k.gramma;
         b.title = `${k.titlos} · ${k.katastasi}`; b.setAttribute('aria-label', `Θέμα: ${k.titlos} · ${k.katastasi}`);
         nea.set(k.guid, b);
         strosi.append(b);

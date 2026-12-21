@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import './v3_three.mjs';
 
 const THREE = await import('three');
-const { thesiKarfitsas, karfitsesApoThemata, karfitses, XROMATA_KATASTASIS, GRAMMA_KATASTASIS } = await import('../../public/v3/karfitses.js');
+const { thesiKarfitsas, karfitsesApoThemata, karfitses, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS, antithesi } = await import('../../public/v3/karfitses.js');
 const { KATASTASEIS } = await import('../../public/v3/themata.js');
 const { kameres, valeAnalogia } = await import('../../public/v3/kamera.js');
 
@@ -13,6 +13,17 @@ test('κάθε κατάσταση του ΣΥΝ-01 έχει χρώμα και γ
   assert.deepEqual(Object.keys(XROMATA_KATASTASIS), [...KATASTASEIS]);
   assert.deepEqual(Object.keys(GRAMMA_KATASTASIS), [...KATASTASEIS]);
   assert.equal(new Set(Object.values(XROMATA_KATASTASIS)).size, KATASTASEIS.length);
+});
+
+test('αντίθεση γράμματος / φόντου ≥ 4,5:1 σε κάθε κατάσταση (WCAG 1.4.3)', () => {
+  assert.equal(antithesi('#000000', '#ffffff').toFixed(0), '21');
+  assert.equal(antithesi('#777777', '#777777'), 1);
+  assert.deepEqual(Object.keys(KEIMENO_KATASTASIS), [...KATASTASEIS]);
+  for (const k of KATASTASEIS) {
+    const l = antithesi(XROMATA_KATASTASIS[k], KEIMENO_KATASTASIS[k]);
+    assert.ok(l >= 4.5, `${k}: ${l.toFixed(2)}:1`);
+  }
+  assert.ok(antithesi(XROMATA_KATASTASIS['Προς έλεγχο'], '#ffffff') < 4.5, 'το λευκό στο κίτρινο θα αποτύγχανε (η αιτία της αλλαγής)');
 });
 
 test('θέση: κέντρο των κουτιών, πάνω από την κορυφή· κανένα έγκυρο κουτί = null', () => {
@@ -80,9 +91,12 @@ test('viewer: κουμπιά με χρώμα, γράμμα και aria-label· �
   const t = neoCtx(), k = karfitses(t.ctx);
   const anoixtike = [];
   assert.equal(k.vale([thema('a', 'Ανοιχτό', ['G0']), thema('b', 'Προς έλεγχο', ['G1'])], { anoixe: x => anoixtike.push(x.thema.guid) }), 2);
-  const strosi = t.goneas.paidia[0], [a, b] = strosi.paidia;
+  const strosi = t.goneas.paidia[0], [styl, a, b] = strosi.paidia;
+  assert.equal(styl.tagName, 'STYLE');
+  assert.match(styl.textContent, /\.v3-karfitsa:focus-visible\{outline:3px solid/);
   assert.equal(strosi.getAttribute('aria-label'), 'Θέματα στο 3D');
-  assert.deepEqual([a.style.background, a.firstChild.textContent, a.getAttribute('aria-label')], ['#d62d20', 'Α', 'Θέμα: Θέμα a · Ανοιχτό']);
+  assert.deepEqual([a.style.background, a.style.color, a.firstChild.textContent, a.getAttribute('aria-label')], ['#d62d20', '#ffffff', 'Α', 'Θέμα: Θέμα a · Ανοιχτό']);
+  assert.deepEqual([b.style.background, b.style.color], ['#d4a106', '#1a1a1a']);
   t.ctx.metaSxediasi.forEach(f => f());
   assert.equal(a.hidden, false);
   assert.ok(parseFloat(a.style.left) < parseFloat(b.style.left) && parseFloat(a.style.top) < parseFloat(b.style.top), 'από πάνω: το a βορειοδυτικά του b');
@@ -99,10 +113,10 @@ test('viewer: κουμπιά με χρώμα, γράμμα και aria-label· �
   // όροφος που κρύβεται → η καρφίτσα του φεύγει· νέο σύνολο θεμάτων → παλιά κουμπιά φεύγουν
   t.ctx.oratoi = () => ['2'];
   t.akroates.get('orofoi')();
-  assert.equal(strosi.paidia.length, 0);
+  assert.equal(strosi.paidia.length, 1, 'μόνο το <style>');
   t.ctx.oratoi = () => ['1', '2'];
   k.vale([thema('c', 'Κλειστό', ['G2'])]);
-  assert.deepEqual(strosi.paidia.map(x => x.dataset.guid), ['c']);
+  assert.deepEqual(strosi.paidia.slice(1).map(x => x.dataset.guid), ['c']);
   assert.deepEqual(k.lista().map(x => x.guid), ['c']);
   k.katastrofi();
   assert.equal(t.goneas.paidia.length, 0);
