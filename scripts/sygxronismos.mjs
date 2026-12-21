@@ -35,8 +35,10 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ORIO_FIREBASE_MS, RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, glbKlasiErgou, listaMeleton,
+  ORIO_FIREBASE_MS, RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, glbKlasiErgou,
+  katopsiMontelouErgou, listaMeleton,
 } from './koina.mjs';
+import { meProairetika } from '../public/arxeia.js';
 import { trexeMeOrio } from './me_orio.mjs';
 import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
@@ -130,14 +132,14 @@ function katastasi(ergo) {
 }
 const grapseKatastasi = (ergo, k) => writeFileSync(join(KAT, `${ergo}.json`), JSON.stringify(k, null, 1), 'utf8');
 
-/** Τα αρχεία δεδομένων του έργου: ergo.js + η λίστα arxeia του. */
+/** Τα αρχεία δεδομένων του έργου: ergo.js + η λίστα arxeia του + τα προαιρετικά που υπάρχουν (katopsi_montelo.js, #274). */
 function arxeiaDedomenon(fakelos) {
   const s = readFileSync(join(fakelos, 'ergo.js'), 'utf8').replace(/^\uFEFF/, '').trim();
   const m = /^ELEGXOI\.ergo\(([\s\S]*)\)\s*;?$/.exec(s);
   if (!m) throw new Error('ergo.js: δεν είναι μία κλήση ELEGXOI.ergo(…)');
   const { arxeia } = JSON.parse(m[1]);
   if (!Array.isArray(arxeia) || !arxeia.length) throw new Error('ergo.js: λείπει η λίστα arxeia');
-  return ['ergo.js', ...arxeia];
+  return ['ergo.js', ...meProairetika(arxeia, a => existsSync(join(fakelos, a)))];
 }
 
 /** meSelida: μόνο για το έργο-πηγή της σελίδας μετρά και το ΕΛΕΓΧΟΙ.html (αλλιώς html = null).
@@ -234,6 +236,18 @@ function script(onoma, ergo, ...epiloges) {
   return exodos;
 }
 
+/** ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): τρέχει το katopsi_montelou.mjs. Σφάλμα του ΔΕΝ σταματά το ανέβασμα των ελέγχων (μένει το παλιό
+ *  katopsi_montelo.js)· γράφεται στο log και στο αρχείο κατάστασης μόνο όταν αλλάζει, όχι σε κάθε γύρο. */
+function katopsiMontelou(id, k) {
+  let m;
+  try { m = script('katopsi_montelou.mjs', id); } catch (e) { m = `✗ ${keimenoSfalmatos(e)}`; }
+  m = m.split('\n').filter(x => /^[✓⚠✗]/.test(x.trim())).join(' / ') || undefined;
+  if (m === k.katopsi_montelou) return;
+  if (m) log(`[${id}] κάτοψη μοντέλου: ${m}`);
+  k.katopsi_montelou = m;
+  try { grapseKatastasi(id, k); } catch { /* γράφεται στο τέλος του γύρου */ }
+}
+
 function anafora(fakelos, ergo, k) {
   const g = [
     `Αυτόματο ανέβασμα ελέγχων στο https://pagonis-elegxoi.web.app/?ergo=${ergo}  (C:\\pagonis-elegxoi\\scripts\\sygxronismos.mjs)`,
@@ -241,6 +255,7 @@ function anafora(fakelos, ergo, k) {
     `Αποτύπωμα δεδομένων: ${(k.dedomena || '—').slice(0, 16)}   σελίδας: ${(k.html || '—').slice(0, 16)}`
       + (k.meletes || k.meleti_html ? `   μελετών: ${(k.meletes || '—').slice(0, 16)}   σελίδας μελέτης: ${(k.meleti_html || '—').slice(0, 16)}` : ''),
     ...(k.montela ? [`Αποτύπωμα μοντέλων 3D: ${k.montela.slice(0, 16)}`] : []),
+    ...(k.katopsi_montelou ? [`Κάτοψη μοντέλου: ${k.katopsi_montelou}`] : []),
     ...(k.public_n ? [`Αποτύπωμα αρχείων σελίδας (public/): ${k.public_n} αρχεία, ${(k.index || '—').slice(0, 16)}`] : []),
     k.sfalma ? `ΣΦΑΛΜΑ ${k.sfalma_ora}: ${k.sfalma}` : 'Σφάλμα: κανένα',
   ];
@@ -296,6 +311,9 @@ function ergo(id, meSelida) {
         }
       }
     };
+    // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): πρώτα η κάτοψη του μοντέλου από τα DXF της τρέχουσας αναθεώρησης (ίδια πηγή → δεν γράφει
+    // τίποτα)· μετά μετριέται μαζί με τα άλλα δεδομένα και ανεβαίνει από το ίδιο κανάλι.
+    if (katopsiMontelouErgou(id)) katopsiMontelou(id, k);
     let a = metraMeAnoxi();
     // τι κάνει τη σελίδα «αλλαγμένη»: κενό = ίδια (το αντίγραφο της βιβλιοθήκης μετρά όταν διαφέρει από την πηγή)
     const aitiesSelidas = () => [
