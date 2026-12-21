@@ -78,6 +78,19 @@ test('Ctrl+κλικ στην κάτοψη (apoKatopsi, tropos enallagi): μπα�
   assert.deepEqual(gids(epilegmena(gegonota)), ['A'], 'απλό κλικ: νέα επιλογή');
 });
 
+test('#263: η επιστροφή του apoKatopsi φέρνει ΟΛΗ την επιλογή (ola, plithos), όπως το συμβάν — η κάτοψη ζωγραφίζει απ’ αυτήν', () => {
+  const { e, gegonota, ktypa } = neoCtx();
+  ktypa(0); const p1 = e.api.apoKatopsi(1.5, -3.5);
+  assert.deepEqual(gids(p1), ['A']);
+  ktypa(1); const p2 = e.api.apoKatopsi(5.5, -3.5, undefined, { tropos: 'enallagi' });
+  assert.deepEqual(gids(p2), ['A', 'B'], 'Ctrl+κλικ: και τα δύο, όχι μόνο το τελευταίο');
+  assert.equal(p2.plithos, 2);
+  assert.deepEqual(p2, epilegmena(gegonota), 'ίδιο αντικείμενο με το συμβάν «epilogi»');
+  ktypa(1); const p3 = e.api.apoKatopsi(5.5, -3.5, undefined, { tropos: 'enallagi' });
+  assert.deepEqual(gids(p3), ['A'], 'Ctrl+κλικ ξανά: βγαίνει, μένει το άλλο');
+  ktypa(0); assert.equal(e.api.apoKatopsi(1.5, -3.5, undefined, { tropos: 'enallagi' }), null, 'άδειασε: null, όπως το συμβάν');
+});
+
 test('φόρμα θέματος από την κάτοψη: «N στοιχεία» από τα GlobalId της επιλογής, κενό → κείμενο της σελίδας', () => {
   assert.equal(keimenoStoixeion(['A', 'B', 'A']), '2 στοιχεία');
   assert.equal(keimenoStoixeion([]) || 'κανένα στοιχείο 3D: μπαίνει μόνο το σημείο', 'κανένα στοιχείο 3D: μπαίνει μόνο το σημείο');

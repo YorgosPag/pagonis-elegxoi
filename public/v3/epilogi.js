@@ -90,9 +90,12 @@ export function epilogi(ctx) {
     meri = nea.length ? m : null;
     const pl = trexousa && plirofories(trexousa.orofos, trexousa.id, nea.length > 1 ? { ...extra, kyklos: undefined } : extra);
     ctx.zitaSxediasi();
-    ev.emit('epilogi', pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
-      ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null);
-    return pl;
+    // #263: η επιστροφή = ό,τι και το συμβάν (με `ola` / `plithos`): η κάτοψη της «Κάτοψη + 3D» καλεί apoKatopsi
+    // σιωπηλά (χωρίς το συμβάν) και ζωγραφίζει από την επιστροφή, οπότε χωρίς `ola` έμενε κόκκινο μόνο το τελευταίο.
+    const p = pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
+      ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null;
+    ev.emit('epilogi', p);
+    return p;
   }
 
   /**
@@ -160,6 +163,7 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
     const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
