@@ -1,0 +1,199 @@
+// ΑΝΑΖΗΤΗΣΗ-01 (εισιτήριο 112, συμπλήρωμα): γρήγορη αναζήτηση ακινήτου με Ctrl+K.
+// Μονάδα: ταίριασμα, και οι 32 κωδικοί, σύνδεσμος με ergo + akinito. Chromium: το αληθινό index.html με ψεύτικα δεδομένα.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { kanonika, psakse, syntomos } from '../../public/anazitisi.js';
+import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { pseytikiVasi } from './selida_pseytika.mjs';
+
+const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+const CSS = readFileSync(resolve(PUBLIC, 'anazitisi.css'), 'utf8');
+const JS = readFileSync(resolve(PUBLIC, 'anazitisi.js'), 'utf8');
+const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
+
+// Τα 32 ακίνητα του έργου: κτίρια Α και Β, όροφοι 1–4, 4 ακίνητα ανά όροφο· μορφή κωδικού «A-DI-2.03 (A2.3)».
+const AKINITA = ['A', 'B'].flatMap(k => [1, 2, 3, 4].flatMap(f => [1, 2, 3, 4].map(n => ({
+  kwd: `${k}-DI-${f}.${String(n).padStart(2, '0')} (${k}${f}.${n})`, onoma: `Διαμέρισμα ${k}${f}.${n}`,
+  typos: n % 2 ? '1 υπνοδωμάτιο' : '2 υπνοδωμάτια', ktirio: k, orofos: `${f}ος όροφος` }))));
+
+test('32 ακίνητα στα δεδομένα του τεστ', () => assert.equal(AKINITA.length, 32));
+
+test('κάθε ένας από τους 32 κωδικούς βρίσκεται: με τον πλήρη κωδικό (μοναδικός) και με το σύντομο όνομα (πρώτος)', () => {
+  for (const a of AKINITA) {
+    assert.deepEqual(psakse(AKINITA, a.kwd).map(x => x.kwd), [a.kwd], `πλήρης κωδικός ${a.kwd}`);
+    assert.equal(psakse(AKINITA, syntomos(a.kwd))[0].kwd, a.kwd, `σύντομο όνομα ${syntomos(a.kwd)}`);
+  }
+});
+
+test('«A2» δίνει τα ακίνητα του 2ου ορόφου του Α πρώτα · ελληνικό «Α2» και πεζά «a2» το ίδιο · χωρίς τόνους, με τόνους', () => {
+  const lat = psakse(AKINITA, 'A2').map(a => a.kwd);
+  assert.deepEqual(lat.slice(0, 4), AKINITA.filter(a => a.kwd.startsWith('A-DI-2.')).map(a => a.kwd));
+  assert.deepEqual(psakse(AKINITA, 'Α2').map(a => a.kwd), lat, 'ελληνικό Α');
+  assert.deepEqual(psakse(AKINITA, 'a2').map(a => a.kwd), lat, 'πεζά');
+  assert.equal(psakse(AKINITA, 'υπνοδωματι').length, 32);
+  assert.equal(psakse(AKINITA, 'υπνοδωματιο').length, 16);
+  assert.equal(psakse(AKINITA, '1 ΥΠΝΟΔΩΜΆΤΙΟ').length, 16);
+  assert.equal(psakse(AKINITA, 'B3.2')[0].kwd, 'B-DI-3.02 (B3.2)');
+  assert.equal(psakse(AKINITA, 'Β3.2')[0].kwd, 'B-DI-3.02 (B3.2)', 'ελληνικό Β');
+  assert.deepEqual(psakse(AKINITA, 'zzz'), []);
+  assert.equal(psakse(AKINITA, '').length, 32, 'κενό ερώτημα = όλη η λίστα');
+  assert.equal(kanonika('ΌΡΟΦΟΣ'), kanonika('οροφοσ'));
+});
+
+test('JS: καμία καθολική μεταβλητή του browser, όλα από το έγγραφο', () => {
+  const kodikas = JS.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/'[^'\n]*'/g, "''").replace(/`[^`]*`/g, '``');
+  for (const k of ['document', 'window', 'localStorage', 'location', 'navigator', 'globalThis', 'self'])
+    assert.doesNotMatch(kodikas, new RegExp(`(?<![.\\w])${k}\\b`), `χρησιμοποιεί το καθολικό ${k}`);
+});
+
+test('CSS: μόνο μεταβλητές χρωμάτων που υπάρχουν στο index.html · επιλεγμένη γραμμή με ✓ και χωρίς χρώμα · στόχοι αφής 44 px · focus-visible', () => {
+  const xoris = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(xoris, /#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i);
+  const index = readFileSync(resolve(PUBLIC, 'index.html'), 'utf8');
+  for (const m of xoris.matchAll(/var\((--[\w-]+)\)/g)) assert.match(index, new RegExp(`${m[1]}:`), `${m[1]} υπάρχει στο index.html`);
+  assert.match(xoris, /\.k-anaz-epilogi\[aria-selected="true"\]::before\{content:"\\2713"/);
+  assert.match(xoris, /\.k-anaz-epilogi\[aria-selected="true"\] \.k-anaz-kwd\{font-weight:800\}/);
+  assert.match(xoris, /\.k-anaz-pedio\{[^}]*min-height:44px/);
+  assert.match(xoris, /\.k-anaz-epilogi\{[^}]*min-height:44px/);
+  assert.match(xoris, /\.k-anaz-pedio:focus-visible/);
+});
+
+// ---- Chromium ----
+const SYNDESI = (extra = '') => `<script type="module">import { anazitisi } from './anazitisi.js';
+  window.__pigaino = []; window.__anaz = anazitisi(document, { ergo: 'ergo-test', search: '?ergo=ergo-test&provoli=3d&orofos=2', akinita: ${JSON.stringify(AKINITA)}, pigaino: u => window.__pigaino.push(u)${extra} });</script>`;
+const allagi = (p, k) => (p === '/index.html' ? k.replace('</head>', '<link rel="stylesheet" href="anazitisi.css"></head>').replace('</body>', `${SYNDESI()}</body>`) : k);
+const anoixe = opts => anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), allagi, ...opts });
+const MOD = { ctrl: 2, meta: 4 };
+const pliktro = async (s, key, { code = key, vk = 0, modifiers = 0, text } = {}) => {
+  await s.cdp('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, modifiers, ...(text ? { text } : {}) });
+  await s.cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, modifiers });
+};
+const ctrlK = (s, modifiers = MOD.ctrl) => pliktro(s, 'k', { code: 'KeyK', vk: 75, modifiers });
+const grapse = async (s, keimeno) => { await s.cdp('Input.insertText', { text: keimeno }); };
+const katastasi = s => s.trexe(`const d = document.getElementById('anazitisi'); return { anoixto: !d.hidden, ekso: document.activeElement === d.querySelector('input'),
+  epilogi: [...d.querySelectorAll('[role=option]')].map(o => [o.querySelector('b').textContent, o.getAttribute('aria-selected')]),
+  active: d.querySelector('input').getAttribute('aria-activedescendant'), kyliX: document.documentElement.scrollWidth - document.documentElement.clientWidth };`);
+const LATHI = k => !/GPU stall|GL Driver|GPU-process/i.test(k);
+
+test('Chromium: Ctrl+K ανοίγει · «A2» δείχνει τον 2ο όροφο του Α · βέλη · Enter πάει στο meleti.html με ergo + akinito + orofos · Esc κλείνει και επιστρέφει την εστίαση', EPILOGES, async () => {
+  const s = await anoixe({ platos: 1400, ypsos: 900 });
+  try {
+    await s.perimene('window.__anaz');
+    assert.equal((await katastasi(s)).anoixto, false);
+    await ctrlK(s);
+    await s.perimene('!document.getElementById("anazitisi").hidden', 'άνοιξε με Ctrl+K');
+    let k = await katastasi(s);
+    assert.ok(k.ekso, 'η εστίαση πάει στο πεδίο');
+    assert.equal(k.epilogi.length, 32);
+    await grapse(s, 'A2');
+    k = await katastasi(s);
+    assert.deepEqual(k.epilogi.slice(0, 4).map(e => e[0]), AKINITA.filter(a => a.kwd.startsWith('A-DI-2.')).map(a => a.kwd));
+    assert.deepEqual(k.epilogi[0], ['A-DI-2.01 (A2.1)', 'true']);
+    assert.equal(k.active, 'anazitisi-0');
+    await pliktro(s, 'ArrowDown', { vk: 40 });
+    k = await katastasi(s);
+    assert.deepEqual([k.epilogi[0][1], k.epilogi[1][1], k.active], ['false', 'true', 'anazitisi-1']);
+    await pliktro(s, 'ArrowUp', { vk: 38 });
+    await pliktro(s, 'ArrowUp', { vk: 38 });   // κυκλικά: από την πρώτη πάει στην τελευταία
+    k = await katastasi(s);
+    assert.equal(k.epilogi.findIndex(e => e[1] === 'true'), k.epilogi.length - 1);
+    await pliktro(s, 'ArrowDown', { vk: 40 });
+    await pliktro(s, 'ArrowDown', { vk: 40 });
+    await pliktro(s, 'Enter', { vk: 13 });
+    const url = await s.trexe('return window.__pigaino;');
+    assert.deepEqual(url, ['/meleti.html?ergo=ergo-test&akinito=A-DI-2.02+%28A2.2%29&orofos=2']);
+    const q = new URL(url[0], 'http://x').searchParams;
+    assert.equal(q.get('ergo'), 'ergo-test');
+    assert.equal(q.get('akinito'), 'A-DI-2.02 (A2.2)');
+    assert.equal(q.has('provoli'), false, 'οι παράμετροι της προβολής δεν ταξιδεύουν');
+    assert.equal((await katastasi(s)).anoixto, false, 'μετά το Enter κλείνει');
+
+    // Esc κλείνει και η εστίαση γυρίζει εκεί που ήταν
+    await s.trexe('document.body.tabIndex = -1; document.body.focus();');
+    await ctrlK(s);
+    await s.perimene('!document.getElementById("anazitisi").hidden');
+    await pliktro(s, 'Escape', { vk: 27 });
+    assert.equal((await katastasi(s)).anoixto, false);
+    assert.equal(await s.trexe('return document.activeElement === document.body;'), true, 'η εστίαση γύρισε πίσω');
+    // Ctrl+K δεύτερη φορά ανοιχτό = κλείνει· ⌘K (meta) ανοίγει
+    await ctrlK(s, MOD.meta);
+    await s.perimene('!document.getElementById("anazitisi").hidden', '⌘K');
+    await ctrlK(s);
+    assert.equal((await katastasi(s)).anoixto, false, 'ξανά Ctrl+K = κλείνει');
+    assert.deepEqual(s.konsola.filter(LATHI), []);
+  } finally { await s.kleise(); }
+});
+
+test('Chromium: κάθε ένας από τους 32 κωδικούς βρίσκεται από το ανοιχτό πεδίο και ο σύνδεσμος κρατά ergo + akinito', EPILOGES, async () => {
+  const s = await anoixe({ platos: 1400, ypsos: 900 });
+  try {
+    await s.perimene('window.__anaz');
+    await s.trexe('window.__anaz.anoixe();');
+    for (const a of AKINITA) {
+      await s.trexe('const i = document.querySelector("#anazitisi input"); i.value = ""; i.dispatchEvent(new Event("input"));');
+      await grapse(s, syntomos(a.kwd));
+      const k = await katastasi(s);
+      assert.equal(k.epilogi[0][0], a.kwd, `«${syntomos(a.kwd)}» βρίσκει ${a.kwd}`);
+      await pliktro(s, 'Enter', { vk: 13 });
+      await s.trexe('window.__anaz.anoixe();');
+    }
+    const urls = await s.trexe('return window.__pigaino;');
+    assert.equal(urls.length, 32);
+    urls.forEach((u, i) => {
+      const q = new URL(u, 'http://x').searchParams;
+      assert.equal(q.get('ergo'), 'ergo-test');
+      assert.equal(q.get('akinito'), AKINITA[i].kwd);
+    });
+  } finally { await s.kleise(); }
+});
+
+test('Chromium: κανένα αποτέλεσμα · παγίδα εστίασης (Tab) · κλικ σε γραμμή και σε φόντο · στόχοι ≥ 44 px και χωρίς οριζόντια κύλιση σε 1000 / 375 / 320 px', EPILOGES, async () => {
+  const s = await anoixe({ platos: 1400, ypsos: 900 });
+  try {
+    await s.perimene('window.__anaz');
+    await s.trexe('window.__anaz.anoixe();');
+    await grapse(s, 'zzz');
+    let k = await katastasi(s);
+    assert.equal(k.epilogi.length, 0);
+    assert.match(await s.trexe('return document.querySelector(".k-anaz-katastasi").textContent;'), /Κανένα ακίνητο/);
+    await pliktro(s, 'Enter', { vk: 13 });
+    assert.deepEqual(await s.trexe('return window.__pigaino;'), [], 'χωρίς αποτέλεσμα το Enter δεν πηγαίνει πουθενά');
+    await pliktro(s, 'Tab', { vk: 9 });
+    assert.equal(await s.trexe('return document.activeElement.className;'), 'k-anaz-kleisimo');
+    await pliktro(s, 'Tab', { vk: 9 });
+    assert.equal(await s.trexe('return document.activeElement.tagName;'), 'INPUT', 'η εστίαση κυκλώνει μέσα στο παράθυρο');
+    for (const w of [1000, 375, 320]) {
+      await s.cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 700, deviceScaleFactor: 1, mobile: w < 500 });
+      await s.trexe('const i = document.querySelector("#anazitisi input"); i.value = "A"; i.dispatchEvent(new Event("input"));');
+      const m = await s.trexe(`const r = e => { const b = document.querySelector(e).getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height), b.left >= 0 && b.right <= innerWidth]; };
+        return { kyliX: document.documentElement.scrollWidth - document.documentElement.clientWidth, pedio: r('.k-anaz-pedio'), kleisimo: r('.k-anaz-kleisimo'), epilogi: r('.k-anaz-epilogi'), kouti: r('.k-anaz-kouti') };`);
+      assert.equal(m.kyliX, 0, `${w} px: οριζόντια κύλιση`);
+      for (const [onoma, [pl, yp, mesa]] of Object.entries(m).filter(([n]) => n !== 'kyliX')) {
+        assert.ok(mesa, `${w} px: «${onoma}» μέσα στην οθόνη`);
+        if (onoma !== 'kouti') assert.ok(pl >= 44 && yp >= 44, `${w} px: «${onoma}» ${pl}×${yp}`);
+      }
+    }
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+    await s.trexe('const i = document.querySelector("#anazitisi input"); i.value = "B4.4"; i.dispatchEvent(new Event("input"));');
+    await s.klik('.k-anaz-epilogi');
+    assert.deepEqual(await s.trexe('return window.__pigaino;'), ['/meleti.html?ergo=ergo-test&akinito=B-DI-4.04+%28B4.4%29&orofos=2']);
+    await s.trexe('window.__anaz.anoixe();');
+    await s.klikSe(5, 5);   // το φόντο έξω από το πλαίσιο
+    assert.equal((await katastasi(s)).anoixto, false, 'κλικ στο φόντο κλείνει');
+    assert.deepEqual(s.konsola.filter(LATHI), []);
+  } finally { await s.kleise(); }
+});
+
+test('Chromium: το κουμπί «Αναζήτηση» στη μπάρα (για αφή) ανοίγει το παράθυρο και έχει στόχο ≥ 44 px', EPILOGES, async () => {
+  const s = await anoixe({ platos: 1400, ypsos: 900 });
+  try {
+    await s.perimene('window.__anaz && document.querySelector(".k-anaz-anoigma")');
+    const b = await s.trexe('const r = document.querySelector(".k-anaz-anoigma").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)];');
+    assert.ok(b[0] >= 44 && b[1] >= 44, `κουμπί ${b}`);
+    await s.klik('.k-anaz-anoigma');
+    assert.equal((await katastasi(s)).anoixto, true);
+  } finally { await s.kleise(); }
+});
