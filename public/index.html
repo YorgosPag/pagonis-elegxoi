@@ -863,15 +863,26 @@ function zoomAt(cx, cy, k) { const p = toSvg(cx, cy); setVB(p.x - (p.x - vb[0]) 
 svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? .85 : 1 / .85); }, {passive: false});
 const ptrs = new Map(); let moved = 0, pinch = 0;
 let pA = null, parathyro2d = null;   // wiring11 (#231): Shift+σύρσιμο = παράθυρο επιλογής· το parathyro2d το ορίζει το 3D (μόνο «Κάτοψη + 3D»)
-svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; svg.classList.add('drag'); if (e.shiftKey && e.button === 0 && parathyro2d && parathyro2d(null)) pA = {x: e.clientX, y: e.clientY}; });   // wiring11
+// #47 (3D-ZOOM-01, 2D): Alt+σύρσιμο = «Παράθυρο ζουμ» (AutoCAD ZOOM Window, Revit Zoom in Region): η περιοχή γεμίζει την κάτοψη
+let zW = null;
+function zWtelos(e, ok) {
+  if (!zW) return; const z = zW; zW = null; z.el.remove();
+  const w = Math.abs(e.clientX - z.x), h = Math.abs(e.clientY - z.y); if (!ok || w < 6 || h < 6) return;
+  const a = toSvg(Math.min(z.x, e.clientX), Math.min(z.y, e.clientY)), b = toSvg(Math.max(z.x, e.clientX), Math.max(z.y, e.clientY));
+  const r = svg.getBoundingClientRect(), asp = r.width / r.height, bw = b.x - a.x, bh = b.y - a.y, W = Math.max(bw, bh * asp), H = W / asp;
+  setVB((a.x + b.x) / 2 - W / 2, (a.y + b.y) / 2 - H / 2, W, H);
+}
+svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; svg.classList.add('drag');
+  if (e.altKey && e.button === 0 && !e.shiftKey) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;pointer-events:none;border:1.5px dashed #ff5c8a;background:rgba(255,92,138,.12);z-index:50'; document.body.appendChild(el); zW = {x: e.clientX, y: e.clientY, el}; moved = 99; } if (e.shiftKey && e.button === 0 && parathyro2d && parathyro2d(null)) pA = {x: e.clientX, y: e.clientY}; });   // wiring11
 svg.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return;
   const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (zW) { const z = zW; Object.assign(z.el.style, {left: Math.min(z.x, e.clientX) + 'px', top: Math.min(z.y, e.clientY) + 'px', width: Math.abs(e.clientX - z.x) + 'px', height: Math.abs(e.clientY - z.y) + 'px'}); return; }
   if (pA) { moved = Math.max(moved, Math.abs(e.clientX - pA.x) + Math.abs(e.clientY - pA.y)); parathyro2d(pA, e, false); return; }   // wiring11: παράθυρο, όχι pan
   if (ptrs.size === 1) { const s = svg.getScreenCTM().a, dx = e.clientX - old[0], dy = e.clientY - old[1]; moved += Math.abs(dx) + Math.abs(dy); setVB(vb[0] - dx / s, vb[1] - dy / s, vb[2], vb[3]); }
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch / d); pinch = d; moved = 99; }
 });
-const up = e => { if (pA) { parathyro2d(e.type === 'pointerup' && moved > 6 ? pA : null, e, true); pA = null; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (!ptrs.size) svg.classList.remove('drag'); };   // wiring11
+const up = e => { zWtelos(e, e.type === 'pointerup'); if (pA) { parathyro2d(e.type === 'pointerup' && moved > 6 ? pA : null, e, true); pA = null; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (!ptrs.size) svg.classList.remove('drag'); };   // wiring11
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 // to svg kratá to pointer (setPointerCapture), opote to e.target tou click einai to svg: pairnoume oti einai katw apo to daktylo
 svg.addEventListener('click', e => { if (moved > 6 || ((e.ctrlKey || e.metaKey) && document.body.classList.contains('prov-dipla'))) return; const u = document.elementFromPoint(e.clientX, e.clientY), t = u && u.closest ? u.closest('path[data-k]') : null; select(t ? t.dataset.k : null, t ? +t.dataset.i : 0, false); });
@@ -1343,7 +1354,7 @@ document.addEventListener('keydown', e => {
   if (k === 'b' || k === 'β') { const ek = C().ekdoxes || []; if (ek.length > 1) { const ks = ek.map(x => x.k); pickV(ks[(ks.indexOf(vk(C())) + 1) % ks.length]); } return; }
   const l = allLayers().find(l => l.key === k || l.lat === k || (k === 'ς' && l.key === 'σ'));
   if (l) { st.on[l.id] = !isOn(l); save(); layers(); notes(); return; }
-  if (k === 'f' || k === 'φ') fit();
+  if (k === 'f' || k === 'φ') { if (st.sel) select(st.sel.k, st.sel.i, true); else fit(); }   // #47: F = εστίαση στο επιλεγμένο (όπως Revit/Navisworks/ACC), αλλιώς όλος ο όροφος
   if (k === '+' || k === '=') $('#zin').click();
   if (k === '-') $('#zout').click();
 });
