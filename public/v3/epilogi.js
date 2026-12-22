@@ -163,6 +163,7 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    if (ctx.metrisi?.energo) return;   // ΣΥΓ-01: όσο μετράμε, το κλικ είναι σημείο μέτρησης (metrisi3d.js), όχι επιλογή
     if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
     const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
