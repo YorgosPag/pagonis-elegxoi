@@ -78,9 +78,29 @@ jobs:
     timeout-minutes: 30   # ξεχωριστός runner (grafeio2): δεν μοιράζεται πια τον υπολογιστή με τις λωρίδες
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0   # CI-ΕΠΗΡ-01: το git diff base...head θέλει το ιστορικό
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
+      # CI-ΕΠΗΡ-01: στο PR τρέχουν μόνο τα τεστ που επηρεάζει η αλλαγή (γράφημα εξαρτήσεων από τον κώδικα, scripts/epireazomena_test.mjs:
+      # όπως το «affected» του Nx / Bazel)· σε κάθε αβεβαιότητα, σε workflow / package / βοηθητικά τεστ / koina.mjs και σε κάθε άλλο
+      # γεγονός (workflow_dispatch): ΟΛΗ η σουίτα. Ίδιο όνομα job (dokimes), άρα η πύλη και το auto-merge δεν αλλάζουν.
       - name: Τεστ (node --test)
         shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
-        run: node --test --test-concurrency=2 "scripts/__tests__/*.test.mjs"   # ΥΠΟΔ-01: λίγα Chromium μαζί στον κοινό υπολογιστή του γραφείου
+        env:
+          GEGONOS: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$GEGONOS" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+            node scripts/epireazomena_test.mjs --base "$BASE_SHA" --head "$HEAD_SHA" > "$RUNNER_TEMP/tests.txt"
+            mapfile -t TESTS < "$RUNNER_TEMP/tests.txt"
+            if [ "${#TESTS[@]}" -eq 0 ]; then echo "::error::η επιλογή τεστ βγήκε κενή"; exit 1; fi
+            echo "Τρέχουν ${#TESTS[@]} αρχεία τεστ:"; printf '  %s\n' "${TESTS[@]}"
+            node --test --test-concurrency=2 "${TESTS[@]}"   # ΥΠΟΔ-01: λίγα Chromium μαζί στον κοινό υπολογιστή του γραφείου
+          else
+            echo "▶ ΟΛΗ η σουίτα (γεγονός: $GEGONOS)"
+            node --test --test-concurrency=2 "scripts/__tests__/*.test.mjs"
+          fi
