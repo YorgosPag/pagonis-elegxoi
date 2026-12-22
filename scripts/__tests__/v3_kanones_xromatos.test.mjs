@@ -91,7 +91,7 @@ test('σύνολο ανά τιμή: κατά πλήθος, πάνω από 15 �
   const polisi = K.synoloKataTimi(['Διαθέσιμο', 'Πωλήθηκε', 'Πωλήθηκε'].map(x => ({ psets: { Ακίνητο: { 'Κατάσταση πώλησης': x } } })), 'Ακίνητο.Κατάσταση πώλησης', { xromata: { 'πωληθηκε': '#c00000', Διαθέσιμο: 'όχι χρώμα' } });
   assert.deepEqual(polisi.kanones.map(k => [k.etiketa, k.xroma]), [['Πωλήθηκε', '#c00000'], ['Διαθέσιμο', K.PALETA[1]]]);
   const log = K.synoloKataTimi([{ psets: { P: { E: true } } }, { psets: { P: { E: false } } }], 'P.E');
-  assert.deepEqual(log.kanones.map(k => k.etiketa).sort(), ['Ναι', 'Όχι']);
+  assert.deepEqual(log.kanones.map(k => k.etiketa).sort((a, b) => a.localeCompare(b, 'el')), ['Ναι', 'Όχι']);
   assert.deepEqual(K.aksiologisi([{ psets: { P: { E: true } } }], log).loipa, 0, 'λογική τιμή: ο κανόνας ταιριάζει');
   assert.equal(K.synoloKataTimi([], 'klasi'), null, 'καμία τιμή = κανένα σύνολο');
 });
