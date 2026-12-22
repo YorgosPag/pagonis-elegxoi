@@ -7,8 +7,8 @@
 //   const m = mpesMesa(v3, { canvas, feats: v3.stoixeia(id), xoros: megistosXoros(feats, xoroi), otanVgei: () => … });
 //   m.pata('mpros', true) … m.pata('mpros', false);   m.exodos();
 //
-// Όριο φάσης 1: το περπάτημα μένει μέσα στα κουτιά (bb) των χώρων του ίδιου δαπέδου, με περιθώριο PERITHORIO,
-// οπότε περνά από χώρο σε γειτονικό χώρο και μέσα από λεπτό τοίχο, όχι μόνο από την πόρτα (πόρτες: φάση 2).
+// Όριο: το περπάτημα μένει μέσα στα κουτιά (bb) των χώρων του ίδιου δαπέδου, με περιθώριο PERITHORIO. Φάση 3: αν το μοντέλο
+// έχει τοίχους (IfcWall…) στο ύψος του σώματος, δεν περνιούνται (ακτίνα 0,2 μ.)· μόνο από τις πόρτες (IfcDoor).
 
 export const YPSOS_MATIOU = 1.6;    // μ. πάνω από το δάπεδο του χώρου
 export const APO_TOIXO = 0.3;       // μ.: η αρχική θέση ποτέ πιο κοντά στον τοίχο
@@ -76,16 +76,47 @@ export function xorosStinAktina(o, d, feats) {
   return kal;
 }
 
-/** Επιτρέπεται το σημείο (x, z); Μέσα σε κάποιο κουτί, μεγαλωμένο κατά perith. */
-export function epitrepetai(x, z, bbs, perith = PERITHORIO) {
-  return bbs.some(b => x >= b[0] - perith && x <= b[3] + perith && z >= b[2] - perith && z <= b[5] + perith);
+export const AKTINA_SOMATOS = 0.2;  // μ.: το σώμα δεν πλησιάζει τον τοίχο πιο κοντά (φάση 3)
+const PAXOS_TOIXOU = 0.6;           // μ.: κουτί τοίχου με μικρότερη πλευρά πάνω από αυτό (Γ, λοξός) δεν μετρά: θα έκλεινε τον χώρο
+const TOIXOI = ['IfcWall', 'IfcWallStandardCase', 'IfcColumn', 'IfcCurtainWall'];
+const bbOk = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite);
+
+/**
+ * Φάση 3 (#44): εμπόδια στο ύψος του σώματος (δάπεδο + 0,2 … μάτι) από τα features: τοίχοι / κολώνες (κουτιά με λεπτή πλευρά)
+ * και πόρτες (IfcDoor), από όπου επιτρέπεται το πέρασμα. { toixoi: [bb], portes: [bb] }· χωρίς τοίχους ⇒ κενά (όριο μόνο οι χώροι).
+ */
+export function empodiaApoFeats(feats, dapedo, ypsos = YPSOS_MATIOU) {
+  const apo = dapedo + 0.2, mexri = dapedo + ypsos;
+  const lista = (feats ?? []).filter(g => bbOk(g?.bb) && g.bb[4] >= apo && g.bb[1] <= mexri);
+  const toixoi = lista.filter(g => klasi(g).some(k => TOIXOI.includes(k)) && Math.min(g.bb[3] - g.bb[0], g.bb[5] - g.bb[2]) <= PAXOS_TOIXOU).map(g => g.bb);
+  const portes = lista.filter(g => klasi(g).includes('IfcDoor')).map(g => g.bb);
+  return { toixoi, portes };
+}
+
+const mesaSe = (x, z, b, r) => x >= b[0] - r && x <= b[3] + r && z >= b[2] - r && z <= b[5] + r;
+/** Το σημείο (x, z) πέφτει πάνω σε τοίχο (με ακτίνα σώματος r) και όχι σε πόρτα; */
+export function stonToixo(x, z, { toixoi = [], portes = [] } = {}, r = AKTINA_SOMATOS) {
+  return toixoi.some(b => mesaSe(x, z, b, r)) && !portes.some(b => mesaSe(x, z, b, r));
+}
+
+/** Επιτρέπεται το σημείο (x, z); Μέσα σε κάποιο κουτί, μεγαλωμένο κατά perith, και (αν δοθούν εμπόδια) όχι πάνω σε τοίχο. */
+export function epitrepetai(x, z, bbs, perith = PERITHORIO, empodia = null) {
+  return bbs.some(b => x >= b[0] - perith && x <= b[3] + perith && z >= b[2] - perith && z <= b[5] + perith) && !(empodia && stonToixo(x, z, empodia));
+}
+
+const VIMA_ELEGXOU = 0.05;   // μ.: μεγάλο βήμα ελέγχεται κατά τμήματα, να μην πηδά πάνω από λεπτό τοίχο
+/** Ελεύθερη διαδρομή (x, z) → (x + dx, z + dz); */
+function eleftheri(x, z, dx, dz, bbs, perith, empodia) {
+  const n = empodia ? Math.max(1, Math.ceil(Math.hypot(dx, dz) / VIMA_ELEGXOU)) : 1;
+  for (let i = 1; i <= n; i++) if (!epitrepetai(x + dx * i / n, z + dz * i / n, bbs, perith, empodia)) return false;
+  return true;
 }
 
 /** Κίνηση από (x, z) κατά (dx, dz) με ολίσθηση στα όρια: πρώτα ολόκληρη, αλλιώς μόνο Χ, αλλιώς μόνο Ζ, αλλιώς τίποτα. */
-export function kinise(x, z, dx, dz, bbs, perith = PERITHORIO) {
-  if (epitrepetai(x + dx, z + dz, bbs, perith)) return [x + dx, z + dz];
-  if (dx && epitrepetai(x + dx, z, bbs, perith)) return [x + dx, z];
-  if (dz && epitrepetai(x, z + dz, bbs, perith)) return [x, z + dz];
+export function kinise(x, z, dx, dz, bbs, perith = PERITHORIO, empodia = null) {
+  if (eleftheri(x, z, dx, dz, bbs, perith, empodia)) return [x + dx, z + dz];
+  if (dx && eleftheri(x, z, dx, 0, bbs, perith, empodia)) return [x + dx, z];
+  if (dz && eleftheri(x, z, 0, dz, bbs, perith, empodia)) return [x, z + dz];
   return [x, z];
 }
 
@@ -121,6 +152,7 @@ export function mpesMesa(v3, { canvas = null, feats, xoros, simeio = null, ypsos
   const arxi = simeioMesa({ bb: f.bb, simeio, ypsos });
   const dapedo = f.bb[1];
   const bbs = feats.filter(g => einaiXoros(g) && Math.abs(g.bb[1] - dapedo) < 0.5).map(g => g.bb);
+  const empodia = empodiaApoFeats(feats, dapedo, ypsos);   // φάση 3: οι τοίχοι σταματούν, από τις πόρτες περνάς
   let [x, y, z] = arxi.thesi;
   const dx0 = arxi.stoxos[0] - x, dz0 = arxi.stoxos[2] - z;
   let yaw = Math.atan2(dx0, dz0), pitch = 0, zontano = true;
@@ -134,7 +166,7 @@ export function mpesMesa(v3, { canvas = null, feats, xoros, simeio = null, ypsos
   function vima(m = 0, p = 0) {
     if (!zontano) return;
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    [x, z] = kinise(x, z, m * fx - p * fz, m * fz + p * fx, bbs);
+    [x, z] = kinise(x, z, m * fx - p * fz, m * fz + p * fx, bbs, PERITHORIO, empodia);
     efarmose();
   }
   function kita(dYaw = 0, dPitch = 0) {
