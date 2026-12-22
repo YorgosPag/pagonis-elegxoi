@@ -37,3 +37,15 @@ export function symplirose(html, koumpia) {
   }
   return { html, mpikan };
 }
+
+/**
+ * Η πηγή της σελίδας: ΕΛΕΓΧΟΙ.html του φακέλου του έργου, ή ένα αντίγραφο με «--pigi <αρχείο>» (δουλειά σε αντίγραφο
+ * έξω από το _CLAUDE, ώστε ο watcher να μη ανεβάσει τίποτα πριν το merge). orismata = ό,τι ακολουθεί το έργο.
+ */
+export function diadromiPigis(orismata, fakelos, enosi) {
+  const i = orismata.indexOf('--pigi');
+  if (i < 0) return enosi(fakelos, 'ΕΛΕΓΧΟΙ.html');
+  const p = orismata[i + 1];
+  if (!p || p.startsWith('--')) throw new Error('το --pigi θέλει διαδρομή αρχείου');
+  return p;
+}

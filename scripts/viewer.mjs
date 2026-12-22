@@ -1,11 +1,12 @@
 // Ξαναφτιάχνει το public/index.html από το ΕΛΕΓΧΟΙ.html, αλλάζοντας ΜΟΝΟ τον φορτωτή:
-//   node scripts/viewer.mjs kolokytha
+//   node scripts/viewer.mjs kolokytha                       (πηγή: ΕΛΕΓΧΟΙ.html του φακέλου του έργου)
+//   node scripts/viewer.mjs kolokytha --pigi <αντίγραφο>    (πηγή: αντίγραφο έξω από το _CLAUDE· ίδιος έλεγχος, ίδια έξοδος)
 // Βάζει και τα κουμπιά του viewer που λείπουν (public/v3/koumpia_viewer.json).
 // Κάθε σημείο αλλαγής πρέπει να βρεθεί ακριβώς μία φορά. Αλλιώς σταματά χωρίς να γράψει.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RIZA, fakelosErgou, kyrio } from './koina.mjs';
-import { elegxeKaiPeta, fortose, fortoseKoumpia, symplirose } from './viewer_filakas.mjs';
+import { diadromiPigis, elegxeKaiPeta, fortose, fortoseKoumpia, symplirose } from './viewer_filakas.mjs';
 
 const OTHONI = `<section id="eisodos" aria-labelledby="eisodos-titlos">
 <h2 id="eisodos-titlos">Έλεγχοι έργου</h2>
@@ -25,8 +26,8 @@ const ALLAGES = [
   ['\nall();\n}\n</script>\n</body>', '\nall();\n};\n</script>\n<script type="module" src="fortotis.js"></script>\n</body>'],
 ];
 
-kyrio(([ergo]) => {
-  let html = readFileSync(join(fakelosErgou(ergo), 'ΕΛΕΓΧΟΙ.html'), 'utf8').replaceAll('\r\n', '\n');
+kyrio(([ergo, ...alla]) => {
+  let html = readFileSync(diadromiPigis(alla, fakelosErgou(ergo), join), 'utf8').replaceAll('\r\n', '\n');
   for (const [palio, neo] of ALLAGES) {
     const fores = html.split(palio).length - 1;
     if (fores !== 1) throw new Error(`Το σημείο «${palio.trim().slice(0, 60)}» βρέθηκε ${fores} φορές αντί για 1. Άλλαξε ο φορτωτής του viewer;`);
