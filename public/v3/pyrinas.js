@@ -59,6 +59,7 @@ async function sha256hex(u) {
  *   emfanisi    'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki' (emfanisi.js) · poiotita της ρεαλιστικής (realistiki.js)
  *   orofos, leitourgia ('one' | 'upto' | 'all'), xromatismos ('layer' | 'yliko')
  *   fantasmata (true): αχνές πίσω ακμές των ορόφων από πάνω (3D-ΟΡΟΦ-01, fantasmata.js)
+ *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
  *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
  */
 export function dimiourgia(canvas, r = {}) {
@@ -374,6 +375,8 @@ export function dimiourgia(canvas, r = {}) {
     zoomParathyro: nai => ctx.plaisio.zoom(nai),
     /** 3D-ΟΡΟΦ-01 (#220): αχνές πίσω ακμές των ορόφων από πάνω (κλικ = μετάβαση)· true / false, χωρίς όρισμα η κατάσταση. */
     fantasmata: nai => ctx.fantasmata.api(nai),
+    /** 3D-ΟΡΟΦ-03 (#331): 'panw' / 'kato' / 'off'· χωρίς όρισμα ο τωρινός τρόπος. */
+    fantasmataTropos: t => ctx.fantasmata.tropos(t),
     oratotita: ctx.oratotita.api,
     tomi: ctx.tomes.api,
     /** Αποθηκευμένη τομή / όψη με όνομα: pare(onoma, gramma) → όψη (BCF 3.0 + τομή + όροφος) · anoixe(opsi) → Promise. */
