@@ -52,5 +52,6 @@ export { eggrafaDedomena, eggrafaUI, eggrafaGid, asfalisSyndesmos, MINYMA_XORIS_
 export { ypopsifies as ypopsifiesKanavou, epilexeEtiketes, xromataEtiketas } from './kanavos.js';
 export { kanonesXromatos, ETOIMA as ETOIMA_KANONON, egkyroSynolo, neaSynola as neaSynolaKanonon, synoloSeKeimeno, synoloApoKeimeno, synoloKataTimi } from './kanones_xromatos.js';
 export { ypomnimaUI } from './ypomnima_ui.js';
+export { egkyroApotelesmaIds, katastasiStoixeiou as katastasiIds, elleipseisStoixeiou, prosthetesIds, synoloIds, idsUI, elleipseisUI, MINYMA_XORIS_IDS } from './ids_plirotita.js';
 
 export const EKDOSI = '1.8.0';
