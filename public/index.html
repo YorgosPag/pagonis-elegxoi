@@ -474,7 +474,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <div class="v3c">
 <canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
 <div id="v3name"></div>
-<div class="zoom v3z"><button id="v3top" title="Κάτοψη από πάνω">Πάνω</button><button id="v3iso" title="Προοπτική από νοτιοδυτικά">3D</button><button id="v3fit" title="Εστίαση σε ό,τι φαίνεται (F: στην επιλογή ή σε όλο το μοντέλο)" aria-keyshortcuts="F">Εστίαση</button></div>
+<div class="zoom v3z"><button id="v3top" title="Κάτοψη από πάνω">Πάνω</button><button id="v3iso" title="Προοπτική από νοτιοδυτικά">3D</button><button id="v3fit" title="Εστίαση σε ό,τι φαίνεται (F: στην επιλογή ή σε όλο το μοντέλο)" aria-keyshortcuts="F">Εστίαση</button><button type="button" id="v3kanavos" aria-pressed="true" aria-keyshortcuts="G" title="Κάναβος και ετικέτες ορόφων / χώρων: άνοιγμα / κλείσιμο (G)" hidden>Κάναβος</button></div>
 <div id="v3msg" hidden></div>
 </div>
 <aside class="v3th" id="v3th" aria-label="Θέματα μοντέλου" hidden>
@@ -1731,6 +1731,7 @@ const V3 = (() => {
       if (!IDS_APOT) { if (d) console.warn('[v3] IDS: το ids δεν είναι αποτέλεσμα IDS (ekdosi_sxhmatos 1)'); return; }
       const r = $('#v3xr'); if (r && r._ids) r._ids.vale(IDS_APOT);
     }).catch(e => console.warn('[v3] IDS:', e));
+    v3.kanavos.koumpi($('#v3kanavos'));   // ΣΥΓ-05 (#364): κουμπί «Κάναβος» (και G, ?kanavos=0)· κρυφό ως να έρθουν δεδομένα
     if (DED) DED.index().then(ix => { if (ix) v3.kanavos.vale(ix); }).catch(e => console.warn('[v3] δεδομένα 3D:', e));
     // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): όροφοι του υπομνήματος κατά στάθμη, όχι αλφαβητικά. Από το index του μοντέλου (id, onoma, stathmes.L),
     // που έχει τα ίδια ονόματα με το υπόμνημα· η σύγκριση φτιάχνεται τη στιγμή της χρήσης (το index φορτώνει αργότερα)
