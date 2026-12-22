@@ -28,6 +28,8 @@
 // Βιβλιοθήκη 3D: πηγή = elegxoi3d_three-0.170.0.js στον φάκελο "montela"· το public/ κρατά αντίγραφο ίδιο byte προς byte.
 // Άλλο όνομα (νέα έκδοση three.js) → σφάλμα, όχι αυτόματη αλλαγή.
 // Αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*) → σφάλμα πριν από κάθε ανέβασμα: δεν ανεβαίνει τίποτα.
+// Μετά το deploy (και σε λήξη χρόνου του) κρίνει η ζωντανή σελίδα: sha256 του index.html / meleti.html ίδιο με το public/
+// (ΣΥΓΧ-ΕΠΑΛ-01, #423, epalithefsi_selidas.mjs).
 import { createHash } from 'node:crypto';
 import {
   appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync,
@@ -57,6 +59,7 @@ const ANAMONI_TORA_MS = 60_000;   // κουμπί: περιμένει έως 1'
 const KLEIDARIA_MS = 15 * 60_000; // κλειδαριά πιο παλιά από 15' = κόλλησε, αγνοείται
 const ORIO_GYROU_MS = 13 * 60_000; // όλος ο γύρος· λιγότερο από την κλειδαριά
 const ORIO_SCRIPT_MS = 5 * 60_000; // ένα script (ανέβασμα + ανάγνωση πίσω)
+const ORIO_EPALITHEFSIS_MS = 60_000; // ΣΥΓΧ-ΕΠΑΛ-01: λήψη index.html + meleti.html από τη ζωντανή σελίδα
 const ARXI = Date.now();
 const TORA = process.argv.includes('--tora');
 const PUBLIC = join(RIZA, 'public');
@@ -422,7 +425,7 @@ function ergo(id, meSelida) {
         const { ekdosi: ek, sfalma: sfalmaEk } = asfalesGrapseEkdosiKodika(PUBLIC, RIZA);   // ΕΚΔ-02: ποιο commit ανεβαίνει, και πότε· αποτυχία ⇒ deploy χωρίς ένδειξη
         if (sfalmaEk) log(`[${id}] έκδοση κώδικα: η εγγραφή απέτυχε (${sfalmaEk})· deploy χωρίς ένδειξη`);
         else log(`[${id}] έκδοση κώδικα: ${ek ? `${ek.sha.slice(0, 7)} (${ek.kladi ?? 'χωρίς κλάδο'})` : 'άγνωστη (όχι repository git)· χωρίς ένδειξη'}`);
-        firebase(['deploy', '--only', 'hosting', '--non-interactive'], orio(ORIO_FIREBASE_MS));
+        deployMeEpalithefsi(id);
         delete k.ekkremei_selida;
         ti.push('σελίδα');
         log(`[${id}] deploy hosting OK (${meta.n} αρχεία του public/)· ό,τι άλλαξε στο public/ θέλει commit`);
@@ -466,6 +469,31 @@ function ergo(id, meSelida) {
 }
 
 const FAKELOI = join(KAT, 'fakeloi.json');
+
+/** ΣΥΓΧ-ΕΠΑΛ-01 (#423): επαλήθευση από τη ζωντανή σελίδα (epalithefsi_selidas.mjs). Επιστρέφει την έξοδό της ή πετά σφάλμα.
+ *  Δικό της σταθερό όριο, έξω από το όριο του γύρου: τρέχει και όταν το deploy έφαγε όλο τον χρόνο του γύρου
+ *  (ο γύρος, 13', + αυτό μένει κάτω από την κλειδαριά, 15'). */
+function epalithefsi() {
+  const r = trexeMeOrio(process.execPath, [join(RIZA, 'scripts', 'epalithefsi_selidas.mjs')], ORIO_EPALITHEFSIS_MS, { cwd: RIZA, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`επαλήθευση της ζωντανής σελίδας: ${(r.stderr || r.stdout || '').trim() || `κωδικός ${r.status}`}`);
+  return (r.stdout || '').trim();
+}
+
+/** Deploy του hosting· την επιτυχία την κρίνει η ζωντανή σελίδα (ΣΥΓΧ-ΕΠΑΛ-01, #423). Λήξη χρόνου του firebase με ζωντανή
+ *  σελίδα ίδια με το public/ = ανέβηκαν (το firebase-tools άργησε να κλείσει μετά το release· το δέντρο του το έκλεισε ήδη
+ *  ο φύλακας). Αλλιώς, και σε κάθε άλλη αποτυχία, σφάλμα όπως πριν. Και μετά από επιτυχές deploy, τελικός έλεγχος. */
+function deployMeEpalithefsi(id) {
+  try {
+    firebase(['deploy', '--only', 'hosting', '--non-interactive'], orio(ORIO_FIREBASE_MS));
+  } catch (e) {
+    if (!/ΛΗΞΗ ΧΡΟΝΟΥ/.test(e?.message || '')) throw e;
+    let ok;
+    try { ok = epalithefsi(); } catch (e2) { throw new Error(`${e.message}\n${e2.message}`); }
+    log(`[${id}] ✓ ανέβηκαν (το firebase άργησε να κλείσει, επαληθεύτηκε από τη ζωντανή σελίδα): ${ok}`);
+    return;
+  }
+  log(`[${id}] επαλήθευση: ${epalithefsi()}`);
+}
 
 /** Οι φάκελοι των έργων του τελευταίου σωστού γύρου, για να φαίνεται εκεί και ένα σφάλμα του config.json. */
 function thymisouFakelous(conf) {
