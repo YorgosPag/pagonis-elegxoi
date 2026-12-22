@@ -5,7 +5,11 @@
 //     έτσι δεν συγκρούονται με τα πλήκτρα του browser (WCAG 2.1.1 / 2.1.4: μονά πλήκτρα μόνο όσο το στοιχείο έχει την εστίαση).
 //   · Κάθε πλήκτρο καλεί την ΙΔΙΑ εντολή με το κουμπί του (v3.epilogi / ploigisi / plaisio), όχι δεύτερη υλοποίηση.
 //   · Esc = καμία επιλογή, ΜΕΤΑ από όλα τα άλλα Esc (μέρη, ζουμ, ετικέτα, παράθυρο απομόνωσης): μόνο αν κανείς δεν το πήρε
-//     (defaultPrevented) και η επιλογή δεν άλλαξε στο μεταξύ.
+//     (defaultPrevented) και η επιλογή δεν άλλαξε στο μεταξύ. Σε σύνολο / μέρος: πρώτα ένα επίπεδο πίσω (meriPliktro), όπου κι αν
+//     είναι η εστίαση μέσα στο 3D (και σε κουμπί του), και μόνο στο εξωτερικό σύνολο καμία επιλογή.
+//   · Κρατημένο πλήκτρο (e.repeat): τίποτα, ώστε το Z / «?» να μην αναβοσβήνει.
+//   · Λίστα ανοιχτή = παράθυρο (WAI-ARIA APG «Dialog (Modal)»): το Esc την κλείνει ΠΡΩΤΟ (capture, πριν από ζουμ / ετικέτα),
+//     το Tab μένει μέσα της, και τα Z / H / I / Shift+H δεν αγγίζουν το μοντέλο.
 // Ό,τι φτιάχνει, το φτιάχνει με το document του canvas.
 
 /** Τα πλήκτρα του 3D, με τη σειρά της λίστας. energeia = ό,τι κάνει αυτό το module (null: το κάνει άλλο module). */
@@ -59,6 +63,7 @@ export function pliktra(ctx) {
   const lista = egg.createElement('div');
   lista.className = 'v3-pliktra';
   lista.setAttribute('role', 'dialog');
+  lista.setAttribute('aria-modal', 'true');
   lista.setAttribute('aria-label', 'Πλήκτρα του 3D');
   lista.tabIndex = -1;
   lista.hidden = true;
@@ -115,16 +120,33 @@ export function pliktra(ctx) {
     voitheia: () => { voitheia(lista.hidden); return true; },
   };
 
+  // Λίστα ανοιχτή: στο capture του document, ΠΡΙΝ από κάθε άλλο ακροατή (plaisio.js, perasma.js, epilogi.js: όλοι στο bubble).
   egg.addEventListener('keydown', e => {
-    if (e.defaultPrevented || !stoEstiasi()) return;
+    if (lista.hidden) return;
+    const mesa = lista.contains(egg.activeElement);
+    if (!mesa && !stoEstiasi()) return;
+    const en = energeiaPliktrou(e);
+    if (en === 'kamia' || (en === 'voitheia' && !e.repeat)) { e.preventDefault(); e.stopPropagation(); voitheia(false); return; }
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {   // παγίδα εστίασης: μόνο το «Κλείσιμο» (και η ίδια η λίστα)
+      e.preventDefault(); e.stopPropagation(); kleise.focus?.(); return;
+    }
+    if (mesa) e.stopPropagation();   // παράθυρο: τα πλήκτρα δεν φτάνουν στο 3D (το Enter / Space του κουμπιού μένουν)
+  }, { signal, capture: true });
+
+  egg.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.repeat || !lista.hidden || !stoEstiasi()) return;
     const en = energeiaPliktrou(e);
     if (!en) return;
     if (en === 'kamia') {
-      if (!lista.hidden) { e.preventDefault(); voitheia(false); return; }
-      if (!api()?.trexousa?.() || (meri && egg.activeElement === canvas)) return;
-      const n = allages;
-      // μετά από τα άλλα Esc (epilogi.js: μέρη, με setTimeout 0 που μπήκε πριν από αυτό) και μόνο αν κανείς δεν το πήρε
-      setTimeout(() => { if (!e.defaultPrevented && n === allages) api()?.katharise?.(); }, 0);
+      if (!api()?.trexousa?.()) return;
+      const n = allages, mod = { shiftKey: e.shiftKey };
+      // μετά από τα άλλα Esc (epilogi.js: μέρη, με setTimeout 0 που μπήκε πριν από αυτό) και μόνο αν κανείς δεν το πήρε:
+      // σε σύνολο πρώτα ένα επίπεδο πίσω (αν το epilogi.js δεν το έκανε, π.χ. εστίαση σε κουμπί του 3D), αλλιώς καμία επιλογή
+      setTimeout(() => {
+        if (e.defaultPrevented || n !== allages) return;
+        if (meri && api()?.meriPliktro?.('Escape', mod)) return;
+        api()?.katharise?.();
+      }, 0);
       return;
     }
     if (ENERGEIES[en]()) e.preventDefault();

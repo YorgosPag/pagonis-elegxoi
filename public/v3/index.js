@@ -46,5 +46,6 @@ export { protasiEidikotitas, eidikotitaStoixeiou } from './protasi_eidikotitas.j
 export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_thematon.js';
 export { ONOMATA_EIDIKOTITON, onomaEidikotitas } from './themata.js';
 export * as idiotitesIfc from './idiotites_ifc.js';
+export { ypopsifies as ypopsifiesKanavou, epilexeEtiketes, xromataEtiketas } from './kanavos.js';
 
 export const EKDOSI = '1.8.0';

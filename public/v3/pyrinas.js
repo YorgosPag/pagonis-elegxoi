@@ -17,6 +17,7 @@ import { fantasmata } from './fantasmata.js';
 import { opseis } from './opseis.js';
 import { kyvos } from './kyvos.js';
 import { axones } from './axones.js';
+import { kanavos } from './kanavos.js';
 import { apodosi } from './apodosi.js';
 import { realistiki } from './realistiki.js';
 import { karfitses } from './karfitses.js';
@@ -153,7 +154,7 @@ export function dimiourgia(canvas, r = {}) {
     xromaEpilogis.value.set(x.epilogi);
     for (const rec of ctx.FL.values()) vapse(rec);
     ctx.realistiki?.vapse(x);
-    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x); ctx.fantasmata.thema(x);
+    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x); ctx.kanavos.thema(x); ctx.fantasmata.thema(x);
     ctx.zitaSxediasi();
   }
   function vapse(rec) {
@@ -331,6 +332,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.opseis = opseis(ctx);
   ctx.kyvos = kyvos(ctx);
   ctx.axones = axones(ctx);
+  ctx.kanavos = kanavos(ctx);   // ΣΥΓ-05 (#364): κάναβος και ετικέτες ορόφων / χώρων
   ctx.apodosi = apodosi(ctx);
   ctx.endeixi = endeixi(ctx);   // 3D-ΟΡΑΤ-01: ένδειξη κρυμμένων πάνω στο 3D
   ctx.pliktra = pliktra(ctx);   // ΣΥΓ-04 (#356): Z / H / I / Shift+H / Esc / «?» όσο το 3D έχει την εστίαση· πριν από τη γραμμή (κουμπί «?»)
@@ -386,6 +388,8 @@ export function dimiourgia(canvas, r = {}) {
     /** 3D-ΟΡΟΦ-03 (#331): 'panw' / 'kato' / 'off'· χωρίς όρισμα ο τωρινός τρόπος. */
     fantasmataTropos: t => ctx.fantasmata.tropos(t),
     oratotita: ctx.oratotita.api,
+    /** ΣΥΓ-05 (#364): κάναβος IfcGrid και ετικέτες ορόφων / χώρων· vale(index ΣΥΓ-Δ) · anoixto(nai) · xoroi(lista). */
+    kanavos: ctx.kanavos.api,
     tomi: ctx.tomes.api,
     /** Αποθηκευμένη τομή / όψη με όνομα: pare(onoma, gramma) → όψη (BCF 3.0 + τομή + όροφος) · anoixe(opsi) → Promise. */
     opsi: ctx.opseis.api,
@@ -403,7 +407,7 @@ export function dimiourgia(canvas, r = {}) {
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.realistiki?.katastrofi();
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi();
       for (const rec of ctx.FL.values()) { rec.omala?.akyrosi(); apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ
