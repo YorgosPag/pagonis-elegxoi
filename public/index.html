@@ -1681,6 +1681,8 @@ const V3 = (() => {
     const DED = X3.d3 || (M.dedomena3d ? M.dedomena3d({fortosi: d => (X3.dedomena3d ? X3.dedomena3d(d) : null),
       sfalma: (d, m) => { if (!/^δεν υπάρχει στη βάση/.test(String(m))) console.warn('[v3] δεδομένα 3D', d + ':', m); }}) : null);
     const IDI = DED && M.idiotitesDedomena ? M.idiotitesDedomena(DED) : null;
+    // ΣΥΓ-08 (#385): έγγραφα του στοιχείου (IfcDocumentReference) από το ΙΔΙΟ index (eggrafa_stoixeiou.js)· σύνδεσμοι μόνο http/https
+    const EGG = DED && M.eggrafaDedomena ? M.eggrafaDedomena(DED) : null;
     if (DED) DED.index().then(ix => { if (ix) v3.kanavos.vale(ix); }).catch(e => console.warn('[v3] δεδομένα 3D:', e));
     try { syndeseAnazitisi(); } catch (e) { console.error('Εύρεση κατά ιδιότητα:', e); }
     try { syndeseMetrisi(); } catch (e) { console.error('Μέτρηση 3D:', e); }
@@ -1852,9 +1854,10 @@ const V3 = (() => {
     let kartaE = null;
     // ΣΥΓ-03 (#378): ΟΛΑ τα Pset / Qto του στοιχείου (Autodesk Viewer Properties), ανά ομάδα, κάτω από τα στοιχεία του GLB.
     // Η θέση μπαίνει αμέσως (μία αλλαγή στο #info, όπως η κάρτα)· το περιεχόμενο έρχεται μετά και γράφεται μόνο αν η επιλογή δεν άλλαξε.
-    let idiAit = 0;
+    let idiAit = 0, eggUI = null;
     function idiotitesIfcKartas(p) {
       const ait = ++idiAit, info = $('#info');
+      if (eggUI) { eggUI.katastrofi(); eggUI = null; }   // ΣΥΓ-08: κάθε νέα κάρτα (ή καμία / πολλαπλή επιλογή) χωρίς τα παλιά έγγραφα
       if (!IDI || !p || p.plithos > 1) return;
       const f = p.stoixeio || {}, gid = (Array.isArray(f.gid) ? f.gid : [f.gid]).find(g => typeof g === 'string' && g);
       const sec = document.createElement('div'); sec.className = 'k5-ifc';
@@ -1863,6 +1866,8 @@ const V3 = (() => {
       if (en) info.insertBefore(sec, en); else info.append(sec);
       const keno = t => { sec.querySelector('.k5-ifc-keno').textContent = t; };
       if (!gid) { keno(M.MINYMA_XORIS_IDIOTITES); return; }
+      if (EGG && M.eggrafaUI) { const w = document.createElement('div'); w.className = 'k5-egg'; sec.after(w);   // «Έγγραφα» κάτω από τις ιδιότητες
+        eggUI = M.eggrafaUI(w, {pigi: EGG}); eggUI.dixe(gid).catch(e => console.warn('[v3] έγγραφα:', e)); }
       (async () => {
         const of = await IDI.orofoi(), r = await IDI.pinakas(gid, of.includes(String(p.orofos)) ? String(p.orofos) : null);
         if (ait !== idiAit || !sec.isConnected) return;
