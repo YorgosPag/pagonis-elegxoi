@@ -85,8 +85,8 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await pliktro('ArrowLeft');   // η επιλογή του K1.1 στο 3D τον είχε ανοίξει
     assert.equal(await s.trexe(`return document.querySelector('${O1}').getAttribute('aria-expanded');`), 'false');
     await pliktro('ArrowRight', 'ArrowRight');
-    assert.match(await estiasmeno(), /^ΚΟΥΦΩΜΑΤΑ/);
-    await pliktro('ArrowDown', 'ArrowRight', 'ArrowDown', ' ');
+    assert.match(await estiasmeno(), /^ΦΕΡΩΝ/, '3D-ΟΜΑΔΕΣ-01 (#45): πρώτα ο φέρων (Α), μετά τα κουφώματα (Β)');
+    await pliktro('ArrowRight', 'ArrowDown', ' ');
     assert.deepEqual([await estiasmeno(), await tsek('[data-k="1#0"]'), await tsek(O1)], ['K1.1', 'false', 'mixed']);
     await pliktro(' ', 'Enter');
     assert.equal(await tsek('[data-k="1#0"]'), 'true');
@@ -94,7 +94,9 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await pliktro('ArrowLeft');
     assert.match(await estiasmeno(), /^ΦΕΡΩΝ/);
     await pliktro('ArrowLeft', 'ArrowDown');
-    assert.match(await estiasmeno(), /^2ος όροφος/, 'κλειστή ομάδα: τα παιδιά της δεν μετρούν στα βέλη');
+    assert.match(await estiasmeno(), /^ΚΟΥΦΩΜΑΤΑ/, 'κλειστή ομάδα: τα παιδιά της δεν μετρούν στα βέλη');
+    await pliktro('ArrowDown');
+    assert.match(await estiasmeno(), /^2ος όροφος/);
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-dentro-lista [tabindex="0"]').length;`), 1);
     assert.equal(await s.trexe('return scrollY;'), y, 'τα πλήκτρα δεν κυλούν τη σελίδα');   // πριν από το Tab: η εστίαση έξω από το δέντρο φέρνει ό,τι εστιάστηκε στην οθόνη (browser)
     await pliktro('Tab');

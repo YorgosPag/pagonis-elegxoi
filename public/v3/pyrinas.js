@@ -25,6 +25,7 @@ import { perasma } from './perasma.js';
 import { plaisio } from './plaisio.js';
 import { grammiEpilogis } from './grammi_epilogis.js';
 import { anthropakiUI } from './anthropaki_ui.js';
+import { seiraEpipedon } from './taxinomisi_epipedon.js';
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
@@ -349,7 +350,8 @@ export function dimiourgia(canvas, r = {}) {
     xromatismos(k) { ctx.xromatismos = k === 'yliko' ? 'yliko' : 'layer'; for (const rec of ctx.FL.values()) vapse(rec); ctx.zitaSxediasi(); },
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
     epipedo: (ly, orato) => ctx.oratotita.vale({ ly }, orato),
-    epipedaPouXrisimopoiountai: () => [...new Set((idx.materials || []).map(m => m.layer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el')),
+    /** Με τη σειρά κατασκευής (3D-ΟΜΑΔΕΣ-01, #45: taxinomisi_epipedon.js), όχι αλφαβητικά. */
+    epipedaPouXrisimopoiountai: () => seiraEpipedon((idx.materials || []).map(m => m.layer)),
     /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
     emfanisi: ctx.emfanisi.api,
     /** Ρεαλιστική προβολή: poiotita('ypsili' | 'mesaia' | 'xamili') · katastasi() → {energi, poiotita, skies, periballon, enimeroseisSkias}. */

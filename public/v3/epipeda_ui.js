@@ -1,0 +1,178 @@
+// 3D-ΟΜΑΔΕΣ-01 (#45): το μενού «Επίπεδα 3D» σε ομάδες (taxinomisi_epipedon.js), μέσα σε δοχείο που δίνει η σελίδα.
+// Κάθε ομάδα: βέλος άνοιγμα / κλείσιμο (θυμάται στην αποθήκη της σελίδας), τετραγωνάκι ναι / όχι / μερικώς, «Μόνο».
+// Πάνω: «Όλα» / «Κανένα». Κάθε επίπεδο: το κουμπί του (button[data-l3], aria-pressed, όπως πριν) και «Μόνο»· Alt + κλικ =
+// «Μόνο αυτό» (Photoshop / Figma). Κενό επίπεδο στους ορόφους που φαίνονται: γκρίζο, ανενεργό, η ρύθμιση μένει (όπως η λίστα
+// της κάτοψης: κλάση keno, «Κενό σε αυτόν τον όροφο»). ΚΑΜΙΑ δική του κατάσταση ορατότητας: γράφει και διαβάζει το
+// oratotita.js (v3.epipedo / v3.oratotita.komvos). Ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου.
+import { epipedoStoixeiou } from './logiki.js';
+import {
+  diavaseKleistes, elegxosTaxinomisis, grapseKleistes, katastasiOmadas, kenaEpipeda, onomaEpipedou, taxinomise, xromaEpipedou,
+} from './taxinomisi_epipedon.js';
+
+export const KLASI = 'v3-ep';
+export const TITLOS_KENOU = 'Κενό σε αυτόν τον όροφο';
+
+/** Ύφος: πάνω στα κουμπιά .ly της σελίδας· sel = ο επιλογέας του δοχείου (με id, για να νικά το «#lyp .ly button»). */
+export const cssEpipedon = sel => `${sel} .${KLASI}-ola{display:flex;gap:6px;padding:2px 0 4px}
+${sel} .${KLASI}-ola button{flex:1 1 0;justify-content:center}
+${sel} .${KLASI}-omada{display:flex;flex-direction:column;gap:inherit;flex:1 1 100%;min-width:0}
+${sel} .${KLASI}-kef,${sel} .${KLASI}-gr{display:flex;gap:4px;align-items:center;min-width:0}
+${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3]{flex:1 1 auto;min-width:0}
+${sel} .${KLASI}-kef>button.${KLASI}-ck{font-weight:600}
+${sel} .${KLASI}-kef>button.${KLASI}-velos,${sel} .${KLASI}-kef>button.${KLASI}-mono,${sel} .${KLASI}-gr>button.${KLASI}-mono{flex:none;width:auto;min-width:32px;padding:0 6px;justify-content:center}
+${sel} .${KLASI}-velos[aria-expanded=false] .${KLASI}-v{transform:rotate(-90deg)}
+${sel} .${KLASI}-v{display:inline-block;transition:transform .12s}
+${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:14px}
+${sel} .${KLASI}-lista[hidden]{display:none}
+${sel} .${KLASI}-ck .${KLASI}-tk{display:inline-block;width:12px;text-align:center}
+${sel} button.${KLASI}-mono{opacity:0}
+${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
+@media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}
+${sel} button.keno{opacity:.3;cursor:not-allowed;background:transparent;border-style:dotted}`;
+
+const SIMADI = { true: '☑', false: '☐', mixed: '◩' };
+
+/**
+ * Φτιάχνει το μενού μέσα στο `doxeio` (σβήνει ό,τι είχε). r.xromata = idx.layers (χρώματα της σελίδας) · r.apothiki =
+ * η αποθήκη της σελίδας (null = μόνο για τη συνεδρία) · r.titlos = η επικεφαλίδα («Επίπεδα 3D») · r.log = για τον έλεγχο (console).
+ * → { ananeosi(), omades(), katastrofi() }
+ */
+export function epipedaUI(doxeio, v3, r = {}) {
+  const doc = doxeio.ownerDocument;
+  const xromata = r.xromata ?? v3.euretirio?.layers ?? {};
+  const apothiki = r.apothiki ?? null;   // ΟΡΟΣ v3: την αποθήκη τη δίνει η σελίδα· χωρίς αυτή, μόνο για τη συνεδρία
+  const kleistes = diavaseKleistes(apothiki);
+  const ola = v3.epipedaPouXrisimopoiountai();
+  let omades = [], kena = new Set(), ypografi = '', mazika = false;
+
+  const riza = doc.head || doc.documentElement;
+  if (doxeio.id && riza && !riza.querySelector?.(`style#${KLASI}-styl-${doxeio.id}`)) {
+    const st = doc.createElement('style'); st.id = `${KLASI}-styl-${doxeio.id}`;
+    st.textContent = cssEpipedon(`#${doxeio.id}`); riza.append(st);
+  }
+
+  const el = (tag, klasi, keimeno) => { const e = doc.createElement(tag); if (klasi) e.className = klasi; if (keimeno != null) e.textContent = keimeno; return e; };
+  const koumpi = (klasi, keimeno, titlos) => { const b = el('button', klasi, keimeno); b.type = 'button'; if (titlos) b.title = titlos; return b; };
+
+  /** Κλάσεις IFC ανά επίπεδο από τους φορτωμένους ορόφους (μόνο για επίπεδα με άγνωστο όνομα, taxinomisi_epipedon.js). */
+  function ifcAna() {
+    const m = new Map();
+    for (const o of v3.oratoiOrofoi()) for (const f of v3.stoixeia(o)) {
+      const ly = epipedoStoixeiou(f); if (!f?.ifc) continue;
+      if (!m.has(ly)) m.set(ly, new Set()); m.get(ly).add(f.ifc);
+    }
+    return m;
+  }
+
+  function xtise() {
+    const ifc = ifcAna();
+    omades = taxinomise(ola, ifc);
+    ypografi = JSON.stringify(omades.map(o => [o.id, o.epipeda]));
+    doxeio.textContent = '';
+    if (r.titlos !== null) doxeio.append(el('span', null, r.titlos ?? 'Επίπεδα 3D'));
+    const pano = el('div', `${KLASI}-ola`);
+    pano.append(koumpi(null, 'Όλα', 'Όλα τα επίπεδα ορατά'), koumpi(null, 'Κανένα', 'Κανένα επίπεδο ορατό'));
+    pano.children[0].dataset.ep = 'ola'; pano.children[1].dataset.ep = 'kanena';
+    doxeio.append(pano);
+    for (const o of omades) {
+      const om = el('div', `${KLASI}-omada`); om.dataset.omada = o.id; om.setAttribute('role', 'group');
+      const kef = el('div', `${KLASI}-kef`), lid = `${doxeio.id || KLASI}-om-${o.id}`;
+      const velos = koumpi(`${KLASI}-velos`, null, `Άνοιγμα / κλείσιμο: ${o.titlos}`);
+      velos.append(el('span', `${KLASI}-v`, '▾')); velos.setAttribute('aria-controls', lid);
+      const ck = koumpi(`${KLASI}-ck`, null, `${o.titlos}: εμφάνιση / απόκρυψη όλης της ομάδας · Alt + κλικ = μόνο αυτή`);
+      ck.setAttribute('role', 'checkbox'); ck.dataset.omadaCk = o.id;
+      ck.append(el('span', `${KLASI}-tk`), doc.createTextNode(` ${o.titlos} (${o.epipeda.length})`));
+      om.setAttribute('aria-label', o.titlos);
+      const mono = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο η ομάδα «${o.titlos}»`); mono.dataset.monoOmada = o.id;
+      kef.append(velos, ck, mono);
+      const lista = el('div', `${KLASI}-lista`); lista.id = lid;
+      for (const ly of o.epipeda) {
+        const gr = el('div', `${KLASI}-gr`);
+        const b = koumpi(null, null, ly); b.dataset.l3 = ly; b.setAttribute('aria-pressed', 'true');
+        const sw = el('span', 'sw'); sw.style.background = xromaEpipedou(ly, xromata);
+        b.append(sw, doc.createTextNode(onomaEpipedou(ly)));
+        const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο το επίπεδο «${onomaEpipedou(ly)}» · ή Alt + κλικ`); m.dataset.monoL3 = ly;
+        gr.append(b, m); lista.append(gr);
+      }
+      om.append(kef, lista); doxeio.append(om);
+      anoigma(o.id, !kleistes.has(o.id), false);
+    }
+    elegxosTaxinomisis(ola, ifc, r.log);
+  }
+
+  function anoigma(id, anoixto, grapse = true) {
+    const om = doxeio.querySelector(`.${KLASI}-omada[data-omada="${id}"]`); if (!om) return;
+    om.querySelector(`.${KLASI}-velos`).setAttribute('aria-expanded', String(anoixto));
+    om.querySelector(`.${KLASI}-lista`).hidden = !anoixto;
+    if (anoixto) kleistes.delete(id); else kleistes.add(id);
+    if (grapse) grapseKleistes(apothiki, kleistes);
+  }
+
+  /** Οι καταστάσεις έρχονται από το oratotita.js· κενά από τους ορατούς ορόφους. */
+  function ananeosi() {
+    if (mazika) return;
+    const oratoi = v3.oratoiOrofoi();
+    if (ola.length && oratoi.length) {
+      const nea = JSON.stringify(taxinomise(ola, ifcAna()).map(o => [o.id, o.epipeda]));
+      if (nea !== ypografi) xtise();
+    }
+    kena = kenaEpipeda(ola, oratoi.map(o => v3.stoixeia(o)), epipedoStoixeiou);
+    const ana = new Map();
+    for (const b of doxeio.querySelectorAll('button[data-l3]')) {
+      const ly = b.dataset.l3, k = v3.oratotita.komvos({ ly }) ?? 'true', keno = kena.has(ly);
+      ana.set(ly, k);
+      b.setAttribute('aria-pressed', k);
+      b.classList.toggle('keno', keno); b.disabled = keno; b.title = keno ? TITLOS_KENOU : ly;
+      const m = b.parentNode.querySelector(`.${KLASI}-mono`); if (m) m.disabled = keno;
+    }
+    for (const o of omades) {
+      const ck = doxeio.querySelector(`[data-omada-ck="${o.id}"]`); if (!ck) continue;
+      const k = katastasiOmadas(o.epipeda.map(ly => [ly, ana.get(ly)]), kena) ?? 'true';
+      const olaKena = o.epipeda.every(ly => kena.has(ly));
+      ck.setAttribute('aria-checked', k); ck.querySelector(`.${KLASI}-tk`).textContent = SIMADI[k];
+      ck.classList.toggle('keno', olaKena); ck.disabled = olaKena;
+      ck.parentNode.querySelector(`.${KLASI}-mono`).disabled = olaKena;
+    }
+  }
+
+  /** Πολλές αλλαγές μαζί: μία ανανέωση στο τέλος. */
+  function mazi(f) {
+    mazika = true;
+    try { f(); } finally { mazika = false; ananeosi(); }
+  }
+  const deixe = (lista, orato) => mazi(() => lista.forEach(ly => v3.epipedo(ly, orato)));
+  const monoAuta = lista => { const s = new Set(lista); mazi(() => ola.forEach(ly => v3.epipedo(ly, s.has(ly)))); };
+  const omadaMe = id => omades.find(o => o.id === id);
+
+  const onClick = e => {
+    const b = e.target.closest?.('button'); if (!b || b.disabled || !doxeio.contains(b)) return;
+    if (b.dataset.ep === 'ola') return deixe(ola, true);
+    if (b.dataset.ep === 'kanena') return deixe(ola, false);
+    if (b.classList.contains(`${KLASI}-velos`)) return anoigma(b.closest(`.${KLASI}-omada`).dataset.omada, b.getAttribute('aria-expanded') !== 'true');
+    if (b.dataset.monoOmada) return monoAuta(omadaMe(b.dataset.monoOmada)?.epipeda || []);
+    if (b.dataset.monoL3) return monoAuta([b.dataset.monoL3]);
+    if (b.dataset.omadaCk) {
+      const o = omadaMe(b.dataset.omadaCk); if (!o) return;
+      if (e.altKey) return monoAuta(o.epipeda);
+      return deixe(o.epipeda, b.getAttribute('aria-checked') !== 'true');
+    }
+    if (b.dataset.l3) {
+      if (e.altKey) return monoAuta([b.dataset.l3]);
+      v3.epipedo(b.dataset.l3, b.getAttribute('aria-pressed') !== 'true');
+    }
+  };
+  doxeio.addEventListener('click', onClick);
+  v3.on('oratotita', ananeosi); v3.on('orofoi', ananeosi);
+  xtise(); ananeosi();
+
+  return {
+    ananeosi,
+    omades: () => omades.map(o => ({ ...o, epipeda: [...o.epipeda] })),
+    kena: () => new Set(kena),
+    anoigma: (id, anoixto) => anoigma(id, anoixto),
+    katastrofi() {
+      doxeio.removeEventListener('click', onClick);
+      v3.off?.('oratotita', ananeosi); v3.off?.('orofoi', ananeosi);
+    },
+  };
+}
