@@ -57,5 +57,5 @@ test('πρόταση: καμία επιλογή = null· μία ειδικότη
 test('πακέτο: εξάγονται από το index.js· καθαρή λογική χωρίς καθολικά της σελίδας', () => {
   const idx = readFileSync(new URL('../../public/v3/index.js', import.meta.url), 'utf8');
   assert.match(idx, /export \{ protasiEidikotitas, eidikotitaStoixeiou \} from '\.\/protasi_eidikotitas\.js';/);
-  assert.match(idx, /export \{ ONOMATA_EIDIKOTITON, onomaEidikotitas \} from '\.\/themata\.js';/);
+  assert.match(idx, /export \{ ONOMATA_EIDIKOTITON, onomaEidikotitas(, [\w, ]+)? \} from '\.\/themata\.js';/);
 });
