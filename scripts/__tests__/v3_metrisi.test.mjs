@@ -427,3 +427,22 @@ test('ΣΥΓ-01β: η γεωμετρία των στοιχείων καθαρί�
   ctx.ev.emit('orofoi', { oratoi: ['1'] });
   assert.equal(t.api.elxi(x + 2, y + 2).simeio.y, 3, 'μετά το «orofoi»: η νέα');
 });
+
+test('ΣΥΓ-01γ: κρατημένο Esc (e.repeat) δεν κλείνει το εργαλείο · το καταναλώνει χωρίς ενέργεια', () => {
+  const doc = psevdoDoc(), goneas = stoixeioDom('div'), mesa = new Set();
+  goneas.contains = x => mesa.has(x);
+  const { t, klik } = stisi({ doc, goneas });
+  const koumpi3d = stoixeioDom('button'); mesa.add(koumpi3d);
+  const esc = (repeat) => { doc.activeElement = koumpi3d; const e = { key: 'Escape', repeat, target: koumpi3d, ctrlKey: false, metaKey: false, altKey: false,
+    shiftKey: false, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopImmediatePropagation() {} };
+    doc.akr.filter(a => a.t === 'keydown').forEach(a => a.f(e)); return e; };
+  t.api.ergaleio('apostasi');
+  klik(...px(0, 0));
+  esc(false);
+  assert.equal(t.api.trexousa().simeia.length, 0, 'πρώτο πάτημα: ακυρώνει τη μέτρηση');
+  const r = esc(true);
+  assert.equal(t.energo, true, 'επανάληψη: το εργαλείο μένει ανοιχτό');
+  assert.ok(r.defaultPrevented, 'η επανάληψη καταναλώνεται (δεν φτάνει στην επιλογή)');
+  esc(false);
+  assert.equal(t.energo, false, 'νέο πάτημα: κλείνει');
+});
