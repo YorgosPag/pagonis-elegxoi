@@ -1,7 +1,7 @@
 // ΚΑΤ-ΕΡΓ-01: διάταξη εφαρμογής (πάνελ ιδιοτήτων με καρτέλες, ομάδες / φίλτρο ιδιοτήτων, λιτό πέρασμα κάτοψης). Χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { KARTELES, ARXIKI, katastasiPanel, pliktroKartelas, omadesIdiotiton, kanonikopoiisi, tairiazei, keimenoPerasmatosKatopsis } from '../../public/v3/diataxi.js';
+import { KARTELES, ARXIKI, katastasiPanel, pigiEpilogis, pliktroKartelas, omadesIdiotiton, kanonikopoiisi, tairiazei, keimenoPerasmatosKatopsis } from '../../public/v3/diataxi.js';
 
 test('ΚΑΤ-ΕΡΓ-01 πάνελ: ανοίγει με επιλογή (στις Ιδιότητες, όχι αν γράφεις θέμα), κλείνει, καρτέλες', () => {
   assert.deepEqual(KARTELES.map(k => k.etiketa), ['Ιδιότητες', 'Δέντρο', 'Θέματα']);
@@ -40,4 +40,21 @@ test('ΚΑΤ-ΕΡΓ-01 πέρασμα κάτοψης: κωδικός, είδος
   assert.equal(keimenoPerasmatosKatopsis('Α · Β · Γ · Δ'), 'Α · Β · Γ');
   assert.equal(keimenoPerasmatosKatopsis('Ισόγειο · Ισόγειο · Πυλωτή', ''), 'Ισόγειο', 'το πρώτο μένει πάντα');
   assert.equal(keimenoPerasmatosKatopsis('', ''), '');
+});
+
+test('διόρθωση σφάλματος ΚΑΤ-ΕΡΓ-01: η επιλογή από το δέντρο κρατά την καρτέλα Δέντρο', () => {
+  const dentro = { anoixto: true, kartela: 'dentro' };
+  assert.deepEqual(katastasiPanel(dentro, { tipos: 'epilogi', pigi: 'dentro' }), dentro, 'επιλογή μέσα στο δέντρο: μένει στο δέντρο');
+  assert.deepEqual(katastasiPanel(dentro, { tipos: 'epilogi' }), { anoixto: true, kartela: 'idiotites' }, 'από το 3D / την κάτοψη: Ιδιότητες');
+  assert.deepEqual(katastasiPanel(dentro, { tipos: 'epilogi', pigi: '' }), { anoixto: true, kartela: 'idiotites' });
+  assert.deepEqual(katastasiPanel({ anoixto: false, kartela: 'dentro' }, { tipos: 'epilogi', pigi: 'dentro' }), { anoixto: true, kartela: 'idiotites' }, 'κλειστό πάνελ: ανοίγει στις Ιδιότητες');
+  assert.deepEqual(katastasiPanel({ anoixto: true, kartela: 'idiotites' }, { tipos: 'epilogi', pigi: 'dentro' }), { anoixto: true, kartela: 'idiotites' });
+  assert.deepEqual(katastasiPanel({ anoixto: true, kartela: 'themata' }, { tipos: 'epilogi', pigi: 'dentro' }), { anoixto: true, kartela: 'themata' });
+  // πηγή: η τελευταία ενέργεια του χρήστη μέσα στο δέντρο ή όχι
+  const komvos = (...paidia) => ({ contains: x => paidia.includes(x) });
+  const grammi = {}, kamvas = {}, d = komvos(grammi);
+  assert.equal(pigiEpilogis(grammi, d), 'dentro');
+  assert.equal(pigiEpilogis(kamvas, d), '');
+  assert.equal(pigiEpilogis(null, d), '');
+  assert.equal(pigiEpilogis(grammi, null), '');
 });

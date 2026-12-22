@@ -13,7 +13,8 @@ export const ARXIKI = Object.freeze({ anoixto: false, kartela: 'idiotites' });
 
 /**
  * Η κατάσταση του πάνελ {anoixto, kartela} μετά από ένα γεγονός:
- *  - {tipos: 'epilogi'}: νέα επιλογή → ανοίγει· στις «Ιδιότητες», εκτός αν ο χρήστης γράφει θέμα (μένει στα «Θέματα»)
+ *  - {tipos: 'epilogi', pigi}: νέα επιλογή → ανοίγει· στις «Ιδιότητες», εκτός αν ο χρήστης γράφει θέμα (μένει στα «Θέματα»)
+ *    ή αν διάλεξε μέσα από το ανοιχτό «Δέντρο» (pigi 'dentro': μένει στο δέντρο, όπως το Selection Tree του Navisworks / ACC)
  *  - {tipos: 'kartela', id}: ανοίγει σε αυτή την καρτέλα (άγνωστη → καμία αλλαγή)
  *  - {tipos: 'kleise'} / {tipos: 'enallagi'}: κλείνει / ανοίγει-κλείνει
  *  - {tipos: 'themataKleisan'}: έκλεισε το πάνελ «Θέματα» → η καρτέλα γυρίζει στις «Ιδιότητες» (το πάνελ μένει όπως είναι)
@@ -21,7 +22,7 @@ export const ARXIKI = Object.freeze({ anoixto: false, kartela: 'idiotites' });
 export function katastasiPanel(k = ARXIKI, g = {}) {
   const s = { anoixto: !!k?.anoixto, kartela: IDS.includes(k?.kartela) ? k.kartela : 'idiotites' };
   switch (g?.tipos) {
-    case 'epilogi': return { anoixto: true, kartela: s.kartela === 'themata' ? 'themata' : 'idiotites' };
+    case 'epilogi': return { anoixto: true, kartela: s.kartela === 'themata' || (s.kartela === 'dentro' && s.anoixto && g.pigi === 'dentro') ? s.kartela : 'idiotites' };
     case 'kartela': return IDS.includes(g.id) ? { anoixto: true, kartela: g.id } : s;
     case 'kleise': return { ...s, anoixto: false };
     case 'enallagi': return { ...s, anoixto: !s.anoixto };
@@ -31,6 +32,14 @@ export function katastasiPanel(k = ARXIKI, g = {}) {
 }
 
 /** Πλοήγηση καρτελών (WAI-ARIA tabs): ←/→ κυκλικά, Home / End. Επιστρέφει τον νέο δείκτη ή null για άλλο πλήκτρο. */
+/**
+ * Από πού ήρθε η επιλογή: 'dentro' όταν η τελευταία ενέργεια του χρήστη (πάτημα ή πλήκτρο) έγινε μέσα στο δέντρο, αλλιώς ''
+ * (3D, κάτοψη, σύνδεσμος). `stoxos` / `dentro`: κόμβοι με contains() (ή null).
+ */
+export function pigiEpilogis(stoxos, dentro) {
+  return stoxos && dentro && typeof dentro.contains === 'function' && dentro.contains(stoxos) ? 'dentro' : '';
+}
+
 export function pliktroKartelas(i, key, n = KARTELES.length) {
   if (!(n > 0)) return null;
   if (key === 'ArrowRight') return (i + 1) % n;
