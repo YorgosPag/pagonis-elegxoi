@@ -39,6 +39,8 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     // κάναβος (#364): οι άξονες του index (Α, Β, 1) γίνονται ετικέτες πάνω στο 3D, χωρίς τίποτα χειροποίητο
     await s.perimene(`document.querySelectorAll('.v3-kanavos-eti[data-eidos=kanavos]').length > 0`);
     const etiketes = await s.trexe(`return [...document.querySelectorAll('.v3-kanavos-eti[data-eidos=kanavos]')].map(e => e.textContent).sort();`);
+    // ένας κοινός φορτωτής (fortotis ELEGXOI3D.d3) για βορρά, κάναβο και ιδιότητες: το index ζητείται από τη βάση ΜΙΑ φορά
+    assert.equal(await s.trexe(`return performance.getEntriesByType('resource').filter(r => decodeURIComponent(r.name).includes('dedomena3d/kolokytha/index')).length;`), 1);
     assert.ok(etiketes.length && etiketes.every(e => ['1', 'Α', 'Β'].includes(e)), `ετικέτες κανάβου: ${etiketes}`);
 
     // πίνακας ιδιοτήτων: ο τοίχος του 1ου ορόφου (id 1) → Βασικά, Pset_WallCommon, Qto_WallBaseQuantities, με τιμές από το IFC
