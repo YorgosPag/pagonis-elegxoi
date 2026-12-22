@@ -289,6 +289,7 @@ export function metrisi3d(ctx) {
     }
     if (e.key === 'Backspace') { m = M.anairesi(m); pes(M.odigia(m)); ksanaSxediase(); return true; }
     if (e.key === 'Escape') {
+      if (e.repeat) return true;   // κρατημένο Esc: μόνο το πρώτο πάτημα μετρά (αλλιώς η επανάληψη κλείνει αμέσως και το εργαλείο)
       if (m.simeia.length) { m = M.nea(m.eidos); pes(M.odigia(m)); ksanaSxediase(); } else orise(false);
       return true;
     }
