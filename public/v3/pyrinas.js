@@ -125,6 +125,7 @@ export function dimiourgia(canvas, r = {}) {
     const dokimi = () => { if (katastrafike) return; if (ekkremei || performance.now() - teleytaioKare < HREMIA_MS) setTimeout(dokimi, HREMIA_MS); else idle(() => (ekkremei ? dokimi() : f())); };
     dokimi();
   };
+  ctx.otanIremei = otanIremei;   // 3D-ΟΡΟΦ-02 (#279): προφόρτωση των ορόφων-φαντασμάτων μόνο όταν η εικόνα ηρεμεί
   ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; raf = requestAnimationFrame(kare); } };
 
   // --- μέγεθος: ο canvas ορίζεται από τη σελίδα (CSS)· εδώ μόνο ακολουθούμε
