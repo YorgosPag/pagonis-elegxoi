@@ -93,7 +93,7 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     await s.trexe(`const e = document.querySelector('#v3xr .v3-ypomnima-synolo'); e.value = 'e:klasi'; e.dispatchEvent(new Event('change')); return true;`);
     await s.perimene(`document.querySelectorAll('#v3xr .v3-ypomnima-kanonas').length >= 3`);
     const ypomnima = await s.trexe(`return [...document.querySelectorAll('#v3xr .v3-ypomnima-keimeno')].map(e => e.textContent);`);
-    for (const k of ['IfcColumn', 'IfcWall', 'IfcWindow']) assert.ok(ypomnima.includes(k), `υπόμνημα: ${k} σε ${ypomnima}`);
+    for (const k of ['Υποστύλωμα', 'Τοίχος', 'Παράθυρο']) assert.ok(ypomnima.includes(k), `υπόμνημα: ${k} σε ${ypomnima}`);
     assert.equal(await s.trexe(`return __v3.kanones.synolo().onoma;`), 'Κλάση IFC');
     // γραμμή του υπομνήματος → επιλογή των στοιχείων του κανόνα
     await s.trexe(`[...document.querySelectorAll('#v3xr .v3-ypomnima-kanonas')].find(b => b.textContent.startsWith('IfcWall')).click(); return true;`);
