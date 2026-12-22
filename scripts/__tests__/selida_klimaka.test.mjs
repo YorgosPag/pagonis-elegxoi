@@ -36,7 +36,10 @@ test('ΚΑΤ-ΚΛΙΜ κάτοψη: ράβδος και «≈ 1:N» ακολου
     };
     const k0 = await katastasi(s); elegxos(k0, 'αρχή');
     await s.klik('#zin'); await s.klik('#zin');
-    await s.perimene(`document.querySelector('#klime').textContent !== ${JSON.stringify(k0.endeixi)}`);
+    // Η κλίμακα ξαναζωγραφίζεται στο επόμενο requestAnimationFrame: το κείμενο αλλάζει ήδη μετά το 1ο κλικ,
+    // οπότε περιμένουμε δύο καρέ μετά το ΤΕΛΕΥΤΑΙΟ, για να διαβάσουμε την ένδειξη του 2ου ζουμ (όχι του 1ου).
+    await s.trexe(`window.__kat = 0; requestAnimationFrame(() => requestAnimationFrame(() => { window.__kat = 1; }));`);
+    await s.perimene(`window.__kat === 1 && document.querySelector('#klime').textContent !== ${JSON.stringify(k0.endeixi)}`);
     const k1 = await katastasi(s); elegxos(k1, 'ζουμ');
     assert.ok(k1.mAnaPx < k0.mAnaPx * 0.6, 'μεγέθυνση ⇒ μικρότερος παρονομαστής');
     for (const N of ['50', '100', '200']) {

@@ -20,7 +20,9 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // Μόνο δεδομένα και sha256, χωρίς γεωμετρία: δεν φέρνουν 3D.
   'dedomena3d', 'idiotites_ifc',
   // ΔΙΑΓ-02 (#431): οι κανόνες της εντολής «Διαγραφή» (import από το themata_bcf)· καθαρή λογική, χωρίς 3D.
-  'entoles'].map(m => `/v3/${m}.js`));
+  'entoles',
+  // ΚΑΤ-ΚΛΙΜ (#438): η κλίμακα της κάτοψης (ράβδος, «≈ 1:100», ISO 5455)· καθαρή λογική, χωρίς 3D.
+  'klimaka_katopsis'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
 const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
