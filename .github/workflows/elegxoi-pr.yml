@@ -1,16 +1,22 @@
 # Αυτόματοι έλεγχοι σε κάθε PR (ΡΟΗ-01). Τα ονόματα των εργασιών είναι τα ονόματα των ελέγχων που βλέπει η έγκριση.
+# CI-ΕΠΗΡ-01: στο PR το dokimes τρέχει μόνο τα επηρεαζόμενα τεστ· σε κάθε push στο main (μετά από κάθε merge) και στο
+# workflow_dispatch τρέχει ΟΛΗ η σουίτα, για να πιάνεται ό,τι ξέφυγε από την επιλογή. Το push δεν ξυπνά τον συντονιστή
+# (το syntonistis.yml κοιτά μόνο τρεξίματα pull_request) και το gitleaks των commits τρέχει μόνο στο PR.
 name: Έλεγχοι PR
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]   # CI-ΕΠΗΡ-01: ΟΛΗ η σουίτα μετά από κάθε merge
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:   # ΥΠΟΔ-02: νέο commit ακυρώνει το τρέξιμο του παλιού commit· άλλα γεγονότα του ίδιου SHA περιμένουν (όχι «cancelled» στο ίδιο SHA)
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # CI-ΕΠΗΡ-01: στο push ομάδα ανά SHA· με μία ομάδα για το main, δύο γρήγορα merge θα ακύρωναν το πλήρες τρέξιμο που περιμένει
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
   cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
