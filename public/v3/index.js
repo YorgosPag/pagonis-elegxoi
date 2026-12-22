@@ -49,5 +49,7 @@ export * as idiotitesIfc from './idiotites_ifc.js';
 export { dedomena3d } from './dedomena3d.js';
 export { idiotitesDedomena, MINYMA_XORIS_IDIOTITES } from './idiotites_dedomena.js';
 export { ypopsifies as ypopsifiesKanavou, epilexeEtiketes, xromataEtiketas } from './kanavos.js';
+export { kanonesXromatos, ETOIMA as ETOIMA_KANONON, egkyroSynolo, neaSynola as neaSynolaKanonon, synoloSeKeimeno, synoloApoKeimeno, synoloKataTimi } from './kanones_xromatos.js';
+export { ypomnimaUI } from './ypomnima_ui.js';
 
 export const EKDOSI = '1.8.0';
