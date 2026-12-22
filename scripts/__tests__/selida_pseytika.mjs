@@ -97,11 +97,12 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     if (anapodo) st.push({ n: `ΚΕΛΥΦΟΣ_${f}_5`, y: ylika.indexOf(ANAPODO), anapodo: true, bb: [-1.5, h, -6.5, 1.5, h + 3, -3.5] });
     // 3D-ΜΕΣΑ-01 (#44): ένας χώρος (IfcSpace) ανά όροφο, ανάμεσα στον τοίχο και στο τζάμι, μόνο όταν το ζητά το τεστ
     if (xoroi) st.push({ n: `ΣΑΛΟΝΙ_${f}_9`, ifc: 'IfcSpace', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] });
-    // 3D-ΜΕΣΑ-01 (#44) φάση 4: ο χώρος του διαμερίσματος A-DI-<f>.01 (Name = κωδικός) με δύο δωμάτια μέσα του· το A-DI-<f>.02 ΛΕΙΠΕΙ
+    // 3D-ΜΕΣΑ-01 (#44) φάση 4: ο χώρος του διαμερίσματος A-DI-<f>.01 (κωδικός στο kod, όπως η αληθινή εξαγωγή) με δύο
+    // δωμάτια μέσα του· το A-DI-<f>.02 ΛΕΙΠΕΙ
     if (akinita) st.push(
-      { n: `A-DI-${f}.01`, gid: `akin-${f}`, ifc: 'IfcSpace', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] },
-      { n: `A-DI-${f}.01-01`, gid: `dom-${f}-1`, ifc: 'IfcSpace', y: 1, bb: [0.5, h, -9.6, 4.6, h + 2.9, -0.4] },
-      { n: `A-DI-${f}.01-02`, gid: `dom-${f}-2`, ifc: 'IfcSpace', y: 1, bb: [-4.4, h, -9.6, -2, h + 2.9, -6] });
+      { n: `Διαμέρισμα Α${f}.1`, kod: `A-DI-${f}.01`, zoni: `A-DI-${f}.01`, gid: `akin-${f}`, ifc: 'IfcSpace.INTERNAL', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] },
+      { n: `ΣΑΛΟΝΙ_${f}`, kod: `A-DI-${f}.01-01`, gid: `dom-${f}-1`, ifc: 'IfcSpace.INTERNAL', y: 1, bb: [0.5, h, -9.6, 4.6, h + 2.9, -0.4] },
+      { n: `ΥΠΝΟΔΩΜΑΤΙΟ_${f}`, kod: `A-DI-${f}.01-02`, gid: `dom-${f}-2`, ifc: 'IfcSpace.INTERNAL', y: 1, bb: [-4.4, h, -9.6, -2, h + 2.9, -6] });
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
     vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
     orofoi.push({ id: String(f), onoma: onomaOrofou(f), stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
