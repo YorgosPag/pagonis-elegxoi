@@ -33,6 +33,18 @@
             ".validate": false
           }
         },
+        "ids": {
+          ".validate": "newData.hasChildren(['sha', 'json'])",
+          "sha": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+          },
+          "json": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 2000000"
+          },
+          "$allo": {
+            ".validate": false
+          }
+        },
         "orofoi": {
           "$orofos": {
             ".validate": "$orofos.matches(/^[A-Za-z0-9_-]{1,20}$/) && newData.hasChildren(['sha', 'json'])",

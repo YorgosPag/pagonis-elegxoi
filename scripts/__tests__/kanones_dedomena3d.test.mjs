@@ -31,6 +31,7 @@ test('emulator: κανόνες δεδομένων 3D', { skip: !HOST && 'χωρ�
     assert.equal((await kliisi('PUT', `${D}/index`, { sha: SHA, json: '{}' })).ok, true);
     assert.equal((await kliisi('PUT', `${D}/orofoi/1`, { sha: SHA, json: '{"a":1}' })).ok, true);
     assert.equal((await kliisi('PUT', `${D}/orofoi/st`, { sha: SHA, json: '{}' })).ok, true);
+    assert.equal((await kliisi('PUT', `${D}/ids`, { sha: SHA, json: '{"ekdosi_sxhmatos":1}' })).ok, true);
   });
 
   await t.test('ανάγνωση μόνο για τα μέλη του έργου· εγγραφή από client ποτέ', async () => {
@@ -42,5 +43,7 @@ test('emulator: κανόνες δεδομένων 3D', { skip: !HOST && 'χωρ�
     assert.equal((await kliisi('PUT', `${D}/index`, { sha: SHA, json: '{}' }, MELOS)).ok, false, 'μέλος δεν γράφει');
     assert.equal((await kliisi('PUT', `${D}/orofoi/9`, { sha: SHA, json: '{}' }, MELOS)).ok, false);
     assert.equal((await kliisi('DELETE', `${D}/orofoi/1`, undefined, MELOS)).ok, false, 'ούτε σβήνει');
+    assert.equal((await kliisi('GET', `${D}/ids`, undefined, MELOS)).ok, true, 'ΣΥΓ-09 (#404): το ids διαβάζεται');
+    assert.equal((await kliisi('PUT', `${D}/ids`, { sha: SHA, json: '{}' }, MELOS)).ok, false, 'και δεν γράφεται από client');
   });
 });

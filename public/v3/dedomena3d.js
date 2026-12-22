@@ -1,5 +1,6 @@
 // Κοινός φορτωτής των δεδομένων 3D (ΣΥΓ-Δ, εξαγωγή του pagonis-bim): index + δεδομένα ανά όροφο, από τη βάση
-// (/dedomena3d/<έργο>/index και /dedomena3d/<έργο>/orofoi/<όροφος>, βλ. scripts/dedomena3d.mjs και database.rules.json).
+// (/dedomena3d/<έργο>/index, /dedomena3d/<έργο>/orofoi/<όροφος> και /dedomena3d/<έργο>/ids, βλ. scripts/dedomena3d.mjs
+// και database.rules.json).
 // Κ-099: μόνο ό,τι παράγεται από το IFC· εδώ δεν φτιάχνεται τίποτα με το χέρι. Χωρίς DOM, χωρίς καθολικά της σελίδας.
 //   fortosi  async diadromi => {sha, json} | null     ('index' ή 'orofoi/<όροφος>'· από πού έρχεται το αποφασίζει η σελίδα)
 //   kanavos  το v3.kanavos (προαιρετικό): μόλις έρθει το index καλείται kanavos.vale(index)
@@ -58,6 +59,9 @@ export function dedomena3d({ fortosi, kanavos = null, sfalma = () => {} } = {}) 
       if (!o.ok) { cache.set(diadromi, Promise.resolve(null)); return apotyxia(diadromi, o.sfalma); }
       return r.d;
     },
+    /** ΣΥΓ-09 (#404): το ανεβασμένο ids_apotelesma.json (έλεγχος sha256 όπως παραπάνω), αναλυμένο, ή null.
+     *  Το σχήμα το ελέγχει ο καλών με egkyroApotelesmaIds (ids_plirotita.js). */
+    async ids() { return (await apo('ids'))?.d ?? null; },
     /** Ξεχνά ό,τι φορτώθηκε (π.χ. μετά από νέο ανέβασμα). */
     katharise() { cache.clear(); },
   };

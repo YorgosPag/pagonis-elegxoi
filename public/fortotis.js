@@ -61,11 +61,12 @@ function orise3d(db) {
     if (!s.exists()) throw new Error(`λείπει από τη βάση ο όροφος ${id} του μοντέλου 3D`);
     return JSON.parse(s.val());   // {sha, b64}
   };
-  // ΣΥΓ-Δ (#377): δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}.
+  // ΣΥΓ-Δ (#377): δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}·
+  // ΣΥΓ-09 (#404): και ids = αποτέλεσμα του ελέγχου IDS.
   // → {sha, json} ή null όταν λείπουν (η σελίδα δείχνει «δεν υπάρχουν ιδιότητες IFC»). Τον έλεγχο sha256 τον κάνει το v3/dedomena3d.js.
   X3.dedomena3d = async diadromi => {
     const d = String(diadromi);
-    if (d !== 'index' && !(d.startsWith('orofoi/') && OROFOS_3D.test(d.slice(7)))) throw new Error(`μη έγκυρη διαδρομή δεδομένων 3D: ${d}`);
+    if (d !== 'index' && d !== 'ids' && !(d.startsWith('orofoi/') && OROFOS_3D.test(d.slice(7)))) throw new Error(`μη έγκυρη διαδρομή δεδομένων 3D: ${d}`);
     const s = await get(ref(db, `dedomena3d/${ergo}/${d}`));
     if (!s.exists()) return null;
     const v = s.val();

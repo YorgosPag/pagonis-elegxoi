@@ -478,7 +478,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <div id="v3msg" hidden></div>
 </div>
 <aside class="v3th" id="v3th" aria-label="Θέματα μοντέλου" hidden>
-<div class="v3th-k"><h2>Θέματα</h2><button type="button" id="v3thn" title="Νέο θέμα από τα επιλεγμένα στοιχεία, με την όψη και στιγμιότυπο">+ Νέο θέμα</button><button type="button" id="v3thb" title="Όλα τα θέματα σε αρχείο BCF (.bcfzip) για BIMcollab, Solibri, Trimble Connect, ACC, Revit">Εξαγωγή .bcfzip</button><button type="button" id="v3thc" title="Κλείσιμο" aria-label="Κλείσιμο θεμάτων">✕</button></div>
+<div class="v3th-k"><h2>Θέματα</h2><button type="button" id="v3thn" title="Νέο θέμα από τα επιλεγμένα στοιχεία, με την όψη και στιγμιότυπο">+ Νέο θέμα</button><button type="button" id="v3thb" title="Όλα τα θέματα σε αρχείο BCF (.bcfzip) για BIMcollab, Solibri, Trimble Connect, ACC, Revit">Εξαγωγή .bcfzip</button><button type="button" id="v3thi" title="Θέματα από αρχείο BCF (.bcfzip, BCF 3.0 / 2.1) του BIMcollab, Solibri, Navisworks, Revit: οι όψεις μπαίνουν στον τρέχοντα όροφο του 3D" hidden>Εισαγωγή .bcfzip</button><input type="file" id="v3thif" accept=".bcfzip,.bcf,.zip" hidden aria-label="Αρχείο BCF για εισαγωγή"><button type="button" id="v3thc" title="Κλείσιμο" aria-label="Κλείσιμο θεμάτων">✕</button></div>
 <form id="v3thf" hidden novalidate><p id="v3thfn"></p>
 <label>Τίτλος<input type="text" id="v3tht" maxlength="200" autocomplete="off"></label>
 <label>Εντολή διόρθωσης<textarea id="v3the" rows="3" maxlength="4000"></textarea></label><label class="v3th-prev" style="display:none">Από προηγούμενο<select id="v3thprev"><option value="">—</option></select></label><div class="v3th-r k2-foni"><button type="button" id="v3thmic" aria-pressed="false" title="Υπαγόρευση με τη φωνή (ελληνικά): το κείμενο μπαίνει στον δρομέα· κρατιέται μόνο το κείμενο, ποτέ ήχος · Esc: τέλος" hidden>🎤 Υπαγόρευση</button><span class="k2-foni-n" id="v3thmicn" role="status"></span></div>
@@ -1626,6 +1626,44 @@ const V3 = (() => {
         pes('Εξαγωγή ' + themata.length + ' θεμάτων (BCF 3.0).');
       } catch (e) { console.error(e); pes('Η εξαγωγή απέτυχε: ' + e.message); }
     };
+    // ΘΕΜ-BCF-ΕΙΣ-01 (#406 / #408): εισαγωγή .bcfzip (BCF 3.0 / 2.1) στα ΙΔΙΑ θέματα και στην ΙΔΙΑ αποθήκη (v3/bcf_eisagogi.js).
+    // Όπως στο BIMcollab / Solibri: οι όψεις μπαίνουν στον τρέχοντα όροφο του 3D· θέμα με guid που υπάρχει ήδη = παράλειψη (όχι
+    // αντικατάσταση: η βάση κρατά τη συζήτηση)· η βάση γράφει μόνο θέματα 3D, τα χωρίς όψη / στοιχεία μετριούνται και δεν μπαίνουν·
+    // «Κλειστό» από μη διαχειριστή μπαίνει «Προς έλεγχο» (κανόνες της βάσης). Λόγοι απόρριψης και προειδοποιήσεις: στην κονσόλα.
+    const thi = $('#v3thi'), thif = $('#v3thif');
+    if (thi && thif && M.eisagogiBcf) {
+      thi.hidden = false;
+      thi.onclick = () => { if (A.koini && !syggrafeas) { pes('Χωρίς σύνδεση δεν γράφεις θέμα.'); return; } thif.value = ''; thif.click(); };
+      thif.onchange = async () => {
+        const f = thif.files && thif.files[0];
+        if (!f) return;
+        const o = P.opsi('BCF');
+        if (!o) { pes('Η εισαγωγή θέλει ανοιχτό το 3D: οι όψεις μπαίνουν στον όροφο που δείχνει.'); return; }
+        pes('Εισαγωγή «' + f.name + '»…');
+        let r = null;
+        try { r = await M.eisagogiBcf(new Uint8Array(await f.arrayBuffer()), { orofos: o.orofos, leitourgia: o.leitourgia, syggrafeas: syggrafeas || 'BCF' }); }
+        catch (e) { console.error(e); pes('Η εισαγωγή απέτυχε: ' + String(e && e.message || e).replace(/^ΘΕΜ-BCF: /, '')); return; }
+        let mpikan = 0, idia = 0, xoris3d = 0, arnisi = 0, kleista = 0, proto = null;
+        for (const t of r.themata) {
+          if (!t.thema) { xoris3d++; continue; }
+          if (vres(t.thema.guid)) { idia++; continue; }
+          let x = t;
+          if (x.thema.katastasi === 'Κλειστό' && !A.diaxeiristis()) { x = { ...x, thema: { ...x.thema, katastasi: 'Προς έλεγχο' } }; kleista++; }
+          if (await A.prosthese(x)) { mpikan++; proto = proto || x.thema.guid; } else arnisi++;
+        }
+        if (r.aporrifthikan.length) console.warn('Εισαγωγή BCF: απορρίφθηκαν', r.aporrifthikan);
+        if (r.proeidopoiiseis.length) console.warn('Εισαγωγή BCF: προειδοποιήσεις', r.proeidopoiiseis);
+        const m = ['Εισαγωγή BCF ' + r.ekdosi + ': μπήκαν ' + mpikan];
+        if (idia) m.push(idia + ' υπήρχαν ήδη');
+        if (xoris3d) m.push(xoris3d + ' χωρίς όψη ή στοιχεία δεν μπήκαν');
+        if (r.aporrifthikan.length) m.push(r.aporrifthikan.length + ' δεν διαβάστηκαν');
+        if (arnisi) m.push(arnisi + ' τα αρνήθηκε η αποθήκη');
+        if (kleista) m.push(kleista + ' «Κλειστό» μπήκαν «Προς έλεγχο»');
+        if (r.proeidopoiiseis.length) m.push(r.proeidopoiiseis.length + ' προειδοποιήσεις (κονσόλα)');
+        anoixe(true); if (proto) dialexe(proto);
+        pes(m.join(' · ') + '.');
+      };
+    }
     $('#v3thc').onclick = () => anoixe(false);
     kb.onclick = () => anoixe(pan.hidden);
     kb.hidden = false;
@@ -1684,6 +1722,8 @@ const V3 = (() => {
     const IDI = DED && M.idiotitesDedomena ? M.idiotitesDedomena(DED) : null;
     // ΣΥΓ-08 (#385): έγγραφα του στοιχείου (IfcDocumentReference) από το ΙΔΙΟ index (eggrafa_stoixeiou.js)· σύνδεσμοι μόνο http/https
     const EGG = DED && M.eggrafaDedomena ? M.eggrafaDedomena(DED) : null;
+    // ΣΥΓ-09 (#405): αποτέλεσμα IDS (egkyroApotelesmaIds). null ώσπου να απαντηθεί το ΕΡΩΤ-01 #404 (ids() στον ίδιο φορτωτή DED).
+    const IDS_APOT = null;
     if (DED) DED.index().then(ix => { if (ix) v3.kanavos.vale(ix); }).catch(e => console.warn('[v3] δεδομένα 3D:', e));
     // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): όροφοι του υπομνήματος κατά στάθμη, όχι αλφαβητικά. Από το index του μοντέλου (id, onoma, stathmes.L),
     // που έχει τα ίδια ονόματα με το υπόμνημα· η σύγκριση φτιάχνεται τη στιγμή της χρήσης (το index φορτώνει αργότερα)
@@ -1861,8 +1901,20 @@ const V3 = (() => {
         b.textContent = 'Απομόνωση σε παράθυρο'; b.title = 'Δείχνει μόνο την επιλογή σε μικρό παράθυρο 3D· το κύριο 3D μένει όπως είναι';
         b.style.cssText = om.querySelector('button')?.style.cssText || ''; b.addEventListener('click', e => { e.stopPropagation(); apom.anoixe(); }); om.append(b); } }
       idiotitesIfcKartas(p);
+      kartaIds(p);
     }
     let kartaE = null;
+    // ΣΥΓ-09 (#405 / PR #407): ελλείψεις IDS του στοιχείου (ids_plirotita.js), πάνω από τις ενέργειες· μόνο όταν υπάρχει
+    // αποτέλεσμα IDS (IDS_APOT, πιο πάνω) και ένα στοιχείο.
+    let idsKarta = null;
+    function kartaIds(p) {
+      if (idsKarta) { idsKarta.katastrofi(); idsKarta = null; }
+      if (!IDS_APOT || !M.elleipseisUI || !p || p.plithos > 1) return;
+      const info = $('#info'), en = info.querySelector(':scope > .v3-karta-energeies');
+      idsKarta = M.elleipseisUI(info);
+      if (en) info.insertBefore(idsKarta.riza, en);
+      idsKarta.dixe(IDS_APOT, (p.stoixeio || {}).gid);
+    }
     // ΣΥΓ-03 (#378): ΟΛΑ τα Pset / Qto του στοιχείου (Autodesk Viewer Properties), ανά ομάδα, κάτω από τα στοιχεία του GLB.
     // Η θέση μπαίνει αμέσως (μία αλλαγή στο #info, όπως η κάρτα)· το περιεχόμενο έρχεται μετά και γράφεται μόνο αν η επιλογή δεν άλλαξε.
     let idiAit = 0, eggUI = null, idiP = null;
@@ -1953,6 +2005,11 @@ const V3 = (() => {
       const synola = M.neaSynolaKanonon({apothiki: (() => { try { return localStorage; } catch (e) { return null; } })()});
       const etoima = (M.ETOIMA_KANONON || []).filter(e => e.pigi === 'glb');
       riza._ui = M.ypomnimaUI(riza, v3, {synola, etoima});
+      // ΣΥΓ-09 (#405 / PR #407): «Πληρότητα IDS» κάτω από το υπόμνημα· κουμπί «Χρωματισμός IDS» = σύνολο κανόνων του ΣΥΓ-02
+      // (ίδιο υπόμνημα, πλήθη, επιλογή). Η σελίδα δεν έχει δική της v3.kanones.prosthetes, οπότε allo = null.
+      // Χωρίς αποτέλεσμα IDS: «Δεν υπάρχουν δεδομένα IDS» και ανενεργό κουμπί (ΕΡΩΤ-01 #404).
+      if (riza._ids) { try { riza._ids.katastrofi(); } catch (e) {} riza._ids = null; }
+      if (M.idsUI) riza._ids = M.idsUI(riza, v3, {apotelesma: IDS_APOT});
       riza.append(riza.querySelector('.v3xr-apoth'), $('#v3xr-msg'));   // αποθήκευση κάτω από το υπόμνημα
       const onoma = $('#v3xr-onoma'), apoth = $('#v3xr-apoth'), m = $('#v3xr-msg');
       const enimerose = () => { apoth.disabled = !v3.kanones.synolo() || !onoma.value.trim(); };
