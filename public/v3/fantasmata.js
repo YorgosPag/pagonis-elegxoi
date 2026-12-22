@@ -26,6 +26,10 @@
 // βάθους) και μόνο οι ΚΥΡΙΕΣ ακμές (kyriesAkmes: γωνία ≥ 30°, όχι μικρά στοιχεία, όχι πυκνές παράλληλες λεπτομέρειες
 // όπως κάγκελα / περσίδες / στρώσεις). Ο τρέχων όροφος μένει κανονικός και κυρίαρχος.
 //
+// 3D-ΟΡΟΦ-04 (#344, απόφαση Γιώργου 22/12/2026: «γεμίζει πάλι από πάνω… βάλε κουμπί»): όπως στο Revit, όπου η απομόνωση
+// δεν δείχνει τίποτε άλλο, ο αχνός όροφος είναι ΚΛΕΙΣΤΟΣ από προεπιλογή ('off'). Τον ανοίγει το κουμπί «Αχνός όροφος»
+// (axnos_orofos.js, Πάνω / Κάτω, θυμάται την επιλογή) μέσω του tropos().
+//
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
 
@@ -226,7 +230,7 @@ export function fantasmata(ctx) {
   fotos.renderOrder = 1;
   skini.add(grammes, fotos);
 
-  let tropos = TROPOI_FANTASMATOS.includes(ctx.r?.fantasmataTropos) ? ctx.r.fantasmataTropos : 'panw';
+  let tropos = TROPOI_FANTASMATOS.includes(ctx.r?.fantasmataTropos) ? ctx.r.fantasmataTropos : 'off';   // 3D-ΟΡΟΦ-04: κλειστό
   let energo = ctx.r?.fantasmata !== false, fotismeno = null, tmimata3d = [], akmesTora = [], katastrafike = false;   // tmimata3d: [{id, a, b}] του τελευταίου καρέ
   const perigrammata = new Map();   // id → {poly, apo} | null (μία φορά ανά όροφο· ξανά όταν φορτωθεί ο όροφος)
   const ghost = new Map();          // id → {rec, geo, piso, gemismata, kouti}: μία φορά ανά όροφο (3D-ΟΡΟΦ-02 / 03)
