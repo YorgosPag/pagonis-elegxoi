@@ -77,21 +77,22 @@ test('4 προβολές: κουμπί, URL, μνήμη ανά θεατή, ει�
   } finally { await s.kleise(); }
 });
 
-test('κάμερα: «3D» ισομετρική, «Πάνω» και κύβος ορθογραφικά και από προοπτική· ζουμ, περιστροφή, κουτί τομής σε ορθογραφική', EPILOGES, async () => {
+test('κάμερα: «3D» ισομετρική, «Πάνω» κατακόρυφα, με την ίδια κάμερα (V3-ΠΡΟΕΠ-01)· ζουμ, περιστροφή, κουτί τομής σε ορθογραφική', EPILOGES, async () => {
   const s = await anoixe();
   const k = () => s.trexe(`const k = __v3.kamera.katastasi(), c = __v3.eswteriko.camera; return { ...k, typos: c.type, zoom: c.zoom };`);
   const isometriki = d => d.every(v => Math.abs(Math.abs(v) - 1 / Math.sqrt(3)) < 1e-3);
   try {
-    assert.equal((await k()).typos, 'OrthographicCamera');
-    await s.klik('#v3kam [data-v=prooptiki]');
-    assert.deepEqual([(await k()).typos, await patimeno(s, '#v3kam')], ['PerspectiveCamera', 'prooptiki']);
-    await s.klik('#v3iso'); await yp(1200);
-    const a = await k();
-    assert.equal(a.typos, 'OrthographicCamera'); assert.ok(isometriki(a.kateythynsi), `${a.kateythynsi}`);
-    assert.equal(await patimeno(s, '#v3kam'), 'orthografiki', 'το κουμπί δείχνει την πραγματική κάμερα');
-    await s.klik('#v3kam [data-v=prooptiki]'); await s.klik('#v3top'); await yp(1200);
-    const p = await k();
-    assert.equal(p.typos, 'OrthographicCamera'); assert.ok(p.kateythynsi[1] < -0.999999);
+    // «3D» / «Πάνω» κρατούν την κάμερα που διάλεξε ο χρήστης (όπως ο ViewCube των Revit / Autodesk Viewer)
+    for (const [v, typos] of [['prooptiki', 'PerspectiveCamera'], ['orthografiki', 'OrthographicCamera']]) {
+      await s.klik(`#v3kam [data-v=${v}]`);
+      await s.klik('#v3iso'); await yp(1200);
+      const a = await k();
+      assert.equal(a.typos, typos); assert.ok(isometriki(a.kateythynsi), `${v}: ${a.kateythynsi}`);
+      assert.equal(await patimeno(s, '#v3kam'), v, 'το κουμπί δείχνει την πραγματική κάμερα');
+      await s.klik('#v3top'); await yp(1200);
+      const p = await k();
+      assert.equal(p.typos, typos); assert.ok(p.kateythynsi[1] < -0.9999, `${v}: κατακόρυφα ${p.kateythynsi}`);
+    }
 
     // ροδέλα: αλλάζει το πλαίσιο (zoom), όχι η απόσταση
     await s.klik('#v3iso'); await yp(1200);

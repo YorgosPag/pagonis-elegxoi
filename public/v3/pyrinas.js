@@ -59,6 +59,7 @@ async function sha256hex(u) {
  *   xromata     () => {fonto, poche, epilogi, tzami, melani (ακμές), xarti (= fonto), fantasma (X-ray)}  ή αντικείμενο (χρώματα CSS)
  *   emfanisi    'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki' (emfanisi.js) · poiotita της ρεαλιστικής (realistiki.js)
  *   orofos, leitourgia ('one' | 'upto' | 'all'), xromatismos ('layer' | 'yliko')
+ *   provoli ('orthografiki' | 'prooptiki'): η κάμερα στο άνοιγμα (V3-ΠΡΟΕΠ-01)· «Πάνω», «3D» και ο κύβος την κρατούν
  *   fantasmata (true): αχνές πίσω ακμές των ορόφων από πάνω (3D-ΟΡΟΦ-01, fantasmata.js)
  *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
  *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
@@ -80,14 +81,14 @@ export function dimiourgia(canvas, r = {}) {
   const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, PR_MAX);
   renderer.setPixelRatio(pixelRatio());
   renderer.localClippingEnabled = false;
-  const scene = new THREE.Scene(), kam = kameres();   // προεπιλογή: ορθογραφική
+  const scene = new THREE.Scene(), kam = kameres();   // προεπιλογή: ορθογραφική· r.provoli = 'prooptiki' για προοπτική
   const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-40, 80, 60); scene.add(sun);
   const sun2 = new THREE.DirectionalLight(0xffffff, 0.5); sun2.position.set(50, 30, -40); scene.add(sun2);
 
   const xromaEpilogis = { value: new THREE.Color() };
   const ctx = {
-    THREE, canvas, renderer, scene, kameres: kam, camera: kam.orthografiki /* η ενεργή: την αλλάζει το ploigisi.js */, ev, r, idx, SEIRA, flo, signal: ak.signal,
+    THREE, canvas, renderer, scene, kameres: kam, camera: r.provoli === 'prooptiki' ? kam.prooptiki : kam.orthografiki /* η ενεργή: την αλλάζει το ploigisi.js */, ev, r, idx, SEIRA, flo, signal: ak.signal,
     FL: new Map(),                 // id → {id, group, meshes, feats, kat, ready}
     orofos: SEIRA.includes(String(r.orofos)) ? String(r.orofos) : SEIRA[0],
     leitourgia: ['one', 'upto', 'all'].includes(r.leitourgia) ? r.leitourgia : 'upto',
