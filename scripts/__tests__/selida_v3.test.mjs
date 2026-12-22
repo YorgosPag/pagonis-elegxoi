@@ -15,7 +15,10 @@ const LIB = '/elegxoi3d_three-0.170.0.js';
 // Οτιδήποτε άλλο του /v3/ πριν ζητηθεί το 3D = αποτυχία (απόφαση συντονιστή, PR τεστ σελίδας).
 const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
   'oratotita_karfitson', 'diaxoristis', 'filtro_thematon', 'omades_karfitson', 'perasma_katopsis', 'themata_bcf', 'karfitses',
-  'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon'].map(m => `/v3/${m}.js`));
+  'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon',
+  // ΚΑΤ-ΒΟΡ-IFC (#393): ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
+  // Μόνο δεδομένα και sha256, χωρίς γεωμετρία: δεν φέρνουν 3D.
+  'dedomena3d', 'idiotites_ifc'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
 const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
@@ -34,6 +37,36 @@ async function klikKolona(s) {
   await new Promise(r => setTimeout(r, 1200));   // ομαλή μετάβαση της κάμερας (450 ms, αργή σχεδίαση χωρίς GPU)
   await s.klik('#v3');
 }
+
+// Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI, #393) δεν φέρνουν ποτέ 3D: κανένα import του three
+// (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
+const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc'];
+function grafimaImport(arxi) {
+  const eidame = new Map(), oura = [arxi];
+  while (oura.length) {
+    const f = oura.pop();
+    if (eidame.has(f)) continue;
+    const kodikas = readFileSync(f, 'utf8');
+    const prodiagrafes = [...kodikas.matchAll(/(?:\bimport\s*(?:[\w*{}\s,]+\s*from\s*)?|\bexport\s*[\w*{}\s,]+\s*from\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]/g)].map(m => m[1]);
+    eidame.set(f, prodiagrafes);
+    // και ό,τι μοιάζει με import μέσα σε σχόλιο μετρά για το three (αυστηρά)· στο γράφημα μπαίνουν μόνο αρχεία που υπάρχουν
+    for (const p of prodiagrafes) if (p.startsWith('.') && existsSync(resolve(dirname(f), p))) oura.push(resolve(dirname(f), p));
+  }
+  return eidame;
+}
+test('KATOPSI: τα dedomena3d / idiotites_ifc (βορράς από το IFC) δεν κάνουν import το three, ούτε έμμεσα', () => {
+  for (const m of DEDOMENA_KATOPSIS) {
+    assert.ok(KATOPSI.has(`/v3/${m}.js`), `${m} στη λίστα της κάτοψης`);
+    const g = grafimaImport(join(PUBLIC, 'v3', `${m}.js`));
+    for (const [f, pp] of g) {
+      for (const p of pp) {
+        assert.ok(!/three|gltf/i.test(p), `${m}: το ${f} κάνει import το ${p}`);
+      }
+    }
+  }
+  // η μετάλλαξη πιάνεται: ένα module με import 'three' δίνει γράφημα με το three
+  assert.ok([...grafimaImport(join(PUBLIC, 'v3', 'pyrinas.js')).values()].flat().some(p => /three/.test(p)), 'ο έλεγχος βλέπει το three στον πυρήνα');
+});
 
 test('index.html: import map προς αρχεία που υπάρχουν, πριν από κάθε module· μία σημαία για το παλιό 3D', () => {
   const m = /<script type="importmap">([\s\S]*?)<\/script>/.exec(HTML), map = JSON.parse(m[1]).imports;

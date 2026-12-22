@@ -194,6 +194,11 @@ th{font-weight:600;color:var(--mute)}
 .v3bar .fl button:disabled{opacity:.4;cursor:default}
 #ypovathro button:disabled{opacity:.4;cursor:default}
 .v3bar .fl[hidden]{display:none}
+/* ΣΥΓ-02 (#379): μενού «Χρωματισμός»· το υπόμνημα (ypomnima_ui.js) παίρνει χρώματα από τα tokens */
+#v3xr{min-width:240px;max-width:min(360px,90vw)}
+#v3xr:not([hidden]){display:flex;flex-direction:column;gap:6px}   /* όχι σκέτο #v3xr: θα νικούσε το .k-menou-lista[hidden] και το μενού δεν θα έκλεινε */
+.v3xr-apoth{display:flex;gap:6px}.v3xr-apoth input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:2px 6px}
+.v3xr-msg{margin:0}.v3xr-msg:empty{display:none}
 .v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
 .v3sl[hidden]{display:none}
 .v3sl input{width:min(200px,40vw);accent-color:var(--pink)}
@@ -382,6 +387,11 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 .k5-psaxe{display:block;width:100%;box-sizing:border-box;min-height:32px;margin:0 0 8px;font:inherit;font-size:13px}
 .k5-om>summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0 2px;border-top:1px solid var(--line)}
 .k5-om[hidden]{display:none}#info dl>[hidden]{display:none}
+/* ΣΥΓ-03 (#378): ιδιότητες IFC στην κάρτα + εύρεση κατά ιδιότητα (Navisworks Find Items / ACC Search) */
+.k5-ifc>h3{font-size:13px;margin:10px 0 2px}.k5-ifc-keno{font-size:13px;color:var(--mute);padding:4px 0}
+.k5-anaz{margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid var(--line)}.k5-anaz>summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}
+.k5-anaz select,.k5-anaz input{display:block;width:100%;box-sizing:border-box;min-height:32px;margin:4px 0 0;font:inherit;font-size:13px}
+.k5-anaz-gr{display:flex;gap:4px}.k5-anaz-gr select{flex:0 0 40%}.k5-anaz button{margin-top:6px;min-height:32px}.k5-anaz-msg{font-size:12px;color:var(--mute);margin-top:4px}
 @media(max-width:760px){html.k5 .prov-3d .v3p.k5-on,html.k5 .prov-dipla .v3p.k5-on{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "c" "th" "note"}.k5-pan{border-left:0;border-top:1px solid var(--line);max-height:60dvh}}
 #v3thst{font-size:14px;margin:12px 0 4px}
 .v3-syzitisi-lista{list-style:none;margin:0;padding:0}.v3-syzitisi-sxolio{border-bottom:1px solid var(--line);padding:4px 0}
@@ -458,7 +468,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><span class="k-seg"><button class="k-seg-epilogi" data-k="layer" aria-pressed="true">Επίπεδα</button><button class="k-seg-epilogi" data-k="yliko" aria-pressed="false">Υλικά</button></span></div>
 <span class="k-menou" id="v3emfm" hidden><button class="k-menou-koumpi" type="button" id="v3emfk" hidden>Εμφάνιση</button><div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D"><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button><button data-e="realistiki" aria-pressed="false" title="Ρεαλιστική: χρώμα υλικού, φως περιβάλλοντος και σκιές· φτιάχνεται μόνο όταν τη διαλέξεις, η ποιότητα προσαρμόζεται στον υπολογιστή">Ρεαλιστική</button></div></span>
 <div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><span class="k-seg"><button class="k-seg-epilogi" data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button class="k-seg-epilogi" data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></span><button type="button" id="v3apom" title="Απομόνωση της επιλογής σε μικρό παράθυρο 3D" hidden>Απομόνωση</button></div>
-<button type="button" class="v3thk" id="k5anoixe" aria-controls="k5pan" aria-expanded="false" title="Πάνελ ιδιοτήτων, δέντρου και θεμάτων">Ιδιότητες</button><button type="button" class="v3thk" id="v3thk" aria-pressed="false" aria-controls="v3th" title="Θέματα του μοντέλου: λίστα, συζήτηση, καρφίτσες στο 3D, εξαγωγή BCF" hidden>Θέματα</button>
+<span class="k-menou" id="v3metm" hidden><button class="k-menou-koumpi" type="button" id="v3metk" hidden>Μέτρηση</button><div class="fl pk" id="v3met" role="group" aria-label="Μέτρηση στο 3D"><button data-t="apostasi" aria-pressed="false" title="Απόσταση ανάμεσα σε δύο σημεία (με έλξη σε κορυφές / ακμές)">Απόσταση</button><button data-t="emvado" aria-pressed="false" title="Εμβαδό πολυγώνου· διπλό κλικ ή Enter κλείνει">Εμβαδό</button><button data-t="gonia" aria-pressed="false" title="Γωνία από τρία σημεία">Γωνία</button><button data-t="ypsometro" aria-pressed="false" title="Υψόμετρο σημείου">Υψόμετρο</button><button data-t="elaxisti" aria-pressed="false" title="Ελάχιστη απόσταση ανάμεσα σε δύο στοιχεία">Ελάχιστη απόσταση</button><button data-t="katharise" title="Σβήνει όλες τις μετρήσεις από την οθόνη">Καθαρισμός</button></div></span><span class="k-menou" id="v3xrm" hidden><button class="k-menou-koumpi" type="button" id="v3xrk" hidden>Χρωματισμός</button><div class="v3xr" id="v3xr" role="group" aria-label="Χρωματισμός κατά κανόνα"><div class="v3xr-apoth"><input type="text" id="v3xr-onoma" maxlength="80" autocomplete="off" aria-label="Όνομα για την αποθήκευση του χρωματισμού"><button type="button" id="v3xr-apoth" title="Αποθηκεύει τον τρέχοντα χρωματισμό σε αυτόν τον browser" disabled>Αποθήκευση</button></div><p class="v3xr-msg" id="v3xr-msg" role="status"></p></div></span><button type="button" class="v3thk" id="k5anoixe" aria-controls="k5pan" aria-expanded="false" title="Πάνελ ιδιοτήτων, δέντρου και θεμάτων">Ιδιότητες</button><button type="button" class="v3thk" id="v3thk" aria-pressed="false" aria-controls="v3th" title="Θέματα του μοντέλου: λίστα, συζήτηση, καρφίτσες στο 3D, εξαγωγή BCF" hidden>Θέματα</button>
 </div>
 <div class="v3c">
 <canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
@@ -478,7 +488,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <h3 id="v3thst">Συζήτηση</h3>
 <div id="v3ths"></div>
 </aside>
-<aside class="k5-pan" id="k5pan" aria-label="Ιδιότητες, δέντρο και θέματα"><div class="k5-tabs" role="tablist" aria-label="Πάνελ 3D"><button type="button" role="tab" id="k5t-idiotites" aria-controls="k5p-idiotites" aria-selected="true">Ιδιότητες</button><button type="button" role="tab" id="k5t-dentro" aria-controls="k5p-dentro" aria-selected="false" tabindex="-1">Δέντρο</button><button type="button" role="tab" id="k5t-themata" aria-controls="k5p-themata" aria-selected="false" tabindex="-1">Θέματα</button><button type="button" class="k5-kleise" id="k5kleise" aria-label="Κλείσιμο του πάνελ" title="Κλείσιμο· ξανανοίγει με την επόμενη επιλογή">×</button></div><div class="k5-sel" role="tabpanel" id="k5p-idiotites" aria-labelledby="k5t-idiotites"><input type="search" class="k5-psaxe" id="k5psaxe" placeholder="Αναζήτηση ιδιότητας" aria-label="Αναζήτηση στις ιδιότητες" autocomplete="off" spellcheck="false"></div><div class="k5-sel" role="tabpanel" id="k5p-dentro" aria-labelledby="k5t-dentro" hidden></div><div class="k5-sel" role="tabpanel" id="k5p-themata" aria-labelledby="k5t-themata" hidden></div></aside><div class="v3note" id="v3note"></div>
+<aside class="k5-pan" id="k5pan" aria-label="Ιδιότητες, δέντρο και θέματα"><div class="k5-tabs" role="tablist" aria-label="Πάνελ 3D"><button type="button" role="tab" id="k5t-idiotites" aria-controls="k5p-idiotites" aria-selected="true">Ιδιότητες</button><button type="button" role="tab" id="k5t-dentro" aria-controls="k5p-dentro" aria-selected="false" tabindex="-1">Δέντρο</button><button type="button" role="tab" id="k5t-themata" aria-controls="k5p-themata" aria-selected="false" tabindex="-1">Θέματα</button><button type="button" class="k5-kleise" id="k5kleise" aria-label="Κλείσιμο του πάνελ" title="Κλείσιμο· ξανανοίγει με την επόμενη επιλογή">×</button></div><div class="k5-sel" role="tabpanel" id="k5p-idiotites" aria-labelledby="k5t-idiotites"><input type="search" class="k5-psaxe" id="k5psaxe" placeholder="Αναζήτηση ιδιότητας" aria-label="Αναζήτηση στις ιδιότητες" autocomplete="off" spellcheck="false"><details class="k5-anaz" id="k5anaz" hidden><summary>Εύρεση στοιχείων κατά ιδιότητα IFC</summary><select id="k5anaz-id" aria-label="Ιδιότητα IFC"><option value="">— ιδιότητα —</option></select><div class="k5-anaz-gr"><select id="k5anaz-tel" aria-label="Τελεστής"></select><input type="text" id="k5anaz-timi" aria-label="Τιμή" placeholder="τιμή" autocomplete="off" spellcheck="false"></div><button type="button" id="k5anaz-vres" title="Επιλέγει στο 3D και στο δέντρο τα στοιχεία που ταιριάζουν">Εύρεση</button><div class="k5-anaz-msg" id="k5anaz-msg" role="status"></div></details></div><div class="k5-sel" role="tabpanel" id="k5p-dentro" aria-labelledby="k5t-dentro" hidden></div><div class="k5-sel" role="tabpanel" id="k5p-themata" aria-labelledby="k5t-themata" hidden></div></aside><div class="v3note" id="v3note"></div>
 </div>
 </div>
 <!-- o pinakas ana diamerisma kato apo tin katopsi, se olo to platos: xwraei olokliros (Giorgos 16:50) -->
@@ -547,7 +557,7 @@ if (E.ekdosi && E.ekdosi.v != null) {
 let ANAZ = null, TYP = null;
 if (/^https?:$/.test(location.protocol)) {
   import('./menou.js').then(({ menou }) => {
-    for (const [k, l, etiketa, pedia] of [['#v3modesk', '#v3modes', 'Όροφοι', false], ['#v3tomik', '#v3tomi', 'Τομή', true], ['#v3emfk', '#v3emf', 'Εμφάνιση', false]]) {
+    for (const [k, l, etiketa, pedia] of [['#v3modesk', '#v3modes', 'Όροφοι', false], ['#v3tomik', '#v3tomi', 'Τομή', true], ['#v3emfk', '#v3emf', 'Εμφάνιση', false], ['#v3metk', '#v3met', 'Μέτρηση', false], ['#v3xrk', '#v3xr', 'Χρωματισμός', true]]) {
       const koumpi = $(k), lista = $(l);
       if (!pedia) lista.classList.remove('fl', 'pk');   // στυλ του μενού (koino.css), όχι των κουμπιών της μπάρας
       menou(koumpi, lista, { etiketa, pedia });
@@ -1658,6 +1668,17 @@ const V3 = (() => {
     $('#v3apom').addEventListener('click', e => { e.stopPropagation(); if (!apom.anoixe()) msg('Διάλεξε πρώτα στοιχείο στο 3D ή στο δέντρο.'); });
     X.stigmiotypo3d = () => v3.stigmiotypo('image/png');   // wiring2 v2: το 3D ως εικόνα στην αναφορά PDF (ektyposi.js)
     try { themataV3(M, v3); } catch (e) { console.error('Θέματα 3D:', e); }   // wiring3 (#56 / #61)
+    // ΣΥΓ-Δ (#377) · ΣΥΓ-03 (#378) · ΣΥΓ-05 (#364): δεδομένα 3D από το IFC (/dedomena3d/<έργο>, fortotis.js). Το index πάει
+    // στον κάναβο (v3.kanavos.vale)· οι ιδιότητες ανά όροφο φορτώνονται όταν χρειαστούν. Χωρίς δεδομένα: «δεν υπάρχουν ιδιότητες IFC».
+    // Ένας φορτωτής για βορρά, κάναβο και ιδιότητες: ο κοινός του fortotis (X3.d3, το index διαβάζεται μία φορά)·
+    // μόνο χωρίς αυτόν (π.χ. file:) φτιάχνεται εδώ. «δεν υπάρχει στη βάση» = κανονική κατάσταση, όχι προειδοποίηση.
+    const DED = X3.d3 || (M.dedomena3d ? M.dedomena3d({fortosi: d => (X3.dedomena3d ? X3.dedomena3d(d) : null),
+      sfalma: (d, m) => { if (!/^δεν υπάρχει στη βάση/.test(String(m))) console.warn('[v3] δεδομένα 3D', d + ':', m); }}) : null);
+    const IDI = DED && M.idiotitesDedomena ? M.idiotitesDedomena(DED) : null;
+    if (DED) DED.index().then(ix => { if (ix) v3.kanavos.vale(ix); }).catch(e => console.warn('[v3] δεδομένα 3D:', e));
+    try { syndeseAnazitisi(); } catch (e) { console.error('Εύρεση κατά ιδιότητα:', e); }
+    try { syndeseMetrisi(); } catch (e) { console.error('Μέτρηση 3D:', e); }
+    try { syndeseXromatismo(); } catch (e) { console.error('Χρωματισμός 3D:', e); }
     VORRAS.cb.push(deg => v3.kyvos.vorras(deg));   // i meleti irthe meta to 3D
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema()); } catch (e) {}
     const pressAll = (g, fn) => $(g).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(!!fn(x))));
@@ -1820,8 +1841,108 @@ const V3 = (() => {
       { const om = $('#info .v3-karta-energeies'); if (om) { const b = document.createElement('button'); b.type = 'button'; b.dataset.e = 'apom';
         b.textContent = 'Απομόνωση σε παράθυρο'; b.title = 'Δείχνει μόνο την επιλογή σε μικρό παράθυρο 3D· το κύριο 3D μένει όπως είναι';
         b.style.cssText = om.querySelector('button')?.style.cssText || ''; b.addEventListener('click', e => { e.stopPropagation(); apom.anoixe(); }); om.append(b); } }
+      idiotitesIfcKartas(p);
     }
     let kartaE = null;
+    // ΣΥΓ-03 (#378): ΟΛΑ τα Pset / Qto του στοιχείου (Autodesk Viewer Properties), ανά ομάδα, κάτω από τα στοιχεία του GLB.
+    // Η θέση μπαίνει αμέσως (μία αλλαγή στο #info, όπως η κάρτα)· το περιεχόμενο έρχεται μετά και γράφεται μόνο αν η επιλογή δεν άλλαξε.
+    let idiAit = 0;
+    function idiotitesIfcKartas(p) {
+      const ait = ++idiAit, info = $('#info');
+      if (!IDI || !p || p.plithos > 1) return;
+      const f = p.stoixeio || {}, gid = (Array.isArray(f.gid) ? f.gid : [f.gid]).find(g => typeof g === 'string' && g);
+      const sec = document.createElement('div'); sec.className = 'k5-ifc';
+      sec.innerHTML = '<h3>Ιδιότητες IFC</h3><div class="k5-ifc-keno" role="status">Φόρτωση…</div>';
+      const en = info.querySelector(':scope > .v3-karta-energeies');
+      if (en) info.insertBefore(sec, en); else info.append(sec);
+      const keno = t => { sec.querySelector('.k5-ifc-keno').textContent = t; };
+      if (!gid) { keno(M.MINYMA_XORIS_IDIOTITES); return; }
+      (async () => {
+        const of = await IDI.orofoi(), r = await IDI.pinakas(gid, of.includes(String(p.orofos)) ? String(p.orofos) : null);
+        if (ait !== idiAit || !sec.isConnected) return;
+        if (!r.ok) { keno(r.minyma || M.MINYMA_XORIS_IDIOTITES); return; }
+        sec.innerHTML = '<h3>Ιδιότητες IFC</h3>' + r.omades.map(o => `<details class="k5-om"${o.anoixti ? ' open' : ''}><summary>${esc(o.onoma)} (${o.grammes.length})</summary><dl>`
+          + o.grammes.map(g => `<dt>${esc(g.onoma)}</dt><dd>${esc(g.keimeno ?? g.timi ?? '')}</dd>`).join('') + '</dl></details>').join('');
+        const ps = $('#k5psaxe'); if (ps && ps.value) ps.dispatchEvent(new Event('input'));   // το φίλτρο του πάνελ πιάνει και αυτές
+      })().catch(e => { if (ait === idiAit) keno('Σφάλμα: ' + e.message); });
+    }
+    // ΣΥΓ-03 (#378): εύρεση κατά ιδιότητα «ιδιότητα · τελεστής · τιμή» (Navisworks Find Items / ACC Search)· τα αποτελέσματα
+    // επιλέγονται στο 3D και στο δέντρο (v3.epilogi.polla). Η λίστα ιδιοτήτων φορτώνεται όταν ανοίξει η φόρμα.
+    function syndeseAnazitisi() {
+      const box = $('#k5anaz'); if (!box || !IDI) return;
+      const sId = $('#k5anaz-id'), sTel = $('#k5anaz-tel'), tm = $('#k5anaz-timi'), vr = $('#k5anaz-vres'), mm = $('#k5anaz-msg');
+      const XORIS_TIMI = new Set(['yparxei', 'den_yparxei']);
+      sTel.innerHTML = ((M.idiotitesIfc || {}).TELESTES || []).map(t => `<option value="${esc(t.id)}">${esc(t.etiketa)}</option>`).join('');
+      sTel.addEventListener('change', () => { tm.disabled = XORIS_TIMI.has(sTel.value); });
+      box.hidden = false;
+      let gemise = null;
+      const fortose = () => gemise ??= (async () => {
+        mm.textContent = 'Φόρτωση ιδιοτήτων…';
+        const l = (await IDI.katastasi()) === 'diathesima' ? await IDI.diathesimes() : [];
+        if (!l.length) { mm.textContent = M.MINYMA_XORIS_IDIOTITES; [sId, sTel, tm, vr].forEach(x => { x.disabled = true; }); return; }
+        sId.innerHTML = '<option value="">— ιδιότητα —</option>' + l.map(x => `<option value="${esc(x.diadromi)}">${esc(x.omada)} · ${esc(x.onoma)} (${x.plithos})</option>`).join('');
+        mm.textContent = '';
+      })().catch(e => { gemise = null; mm.textContent = 'Σφάλμα: ' + e.message; });
+      box.addEventListener('toggle', () => { if (box.open) fortose(); });
+      box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target === tm) vr.click(); });
+      vr.addEventListener('click', async e => {
+        e.stopPropagation();
+        await fortose();
+        if (!sId.value) { mm.textContent = 'Διάλεξε ιδιότητα.'; return; }
+        mm.textContent = 'Αναζήτηση…';
+        try {
+          const r = await IDI.anazitisi({kanones: [{idiotita: sId.value, telestis: sTel.value, timi: tm.value}]});
+          if (!r.ok) { mm.textContent = r.minyma || M.MINYMA_XORIS_IDIOTITES; return; }
+          const s = await IDI.stoixeia(o => v3.stoixeia(o) || [], r.apotelesmata);
+          if (s.stoixeia.length) v3.epilogi.polla(s.stoixeia, 'nea', 'anazitisi');
+          mm.textContent = !r.apotelesmata.length ? 'Κανένα στοιχείο δεν ταιριάζει.'
+            : `${r.apotelesmata.length} ${r.apotelesmata.length === 1 ? 'στοιχείο' : 'στοιχεία'}· επιλέχθηκαν ${s.stoixeia.length} στο 3D`
+              + (s.xoris3d.length ? ` (${s.xoris3d.length} χωρίς γεωμετρία στους ορόφους που φαίνονται)` : '')
+              + (r.apotyxan && r.apotyxan.length ? ` · δεν φορτώθηκαν: ${r.apotyxan.join(', ')}` : '');
+        } catch (x) { mm.textContent = 'Σφάλμα: ' + x.message; }
+      });
+    }
+    // #361: μέτρηση στο 3D (απόσταση, εμβαδό, γωνία, υψόμετρο, ελάχιστη απόσταση)· τα πλήκτρα της τα έχει ο πυρήνας.
+    // ΣΥΓ-02 (#379 / #381): χρωματισμός κατά κανόνα με υπόμνημα (ypomnima_ui.js) στο μενού «Χρωματισμός» της μπάρας του 3D.
+    // Έτοιμα μόνο τα σύνολα «Μοντέλο» (κλάση, όροφος, επίπεδο, υλικό: από το GLB)· τα σύνολα της σελίδας (διαμέρισμα,
+    // πώληση, ΔΟΚΙΜΗ) θέλουν v3.kanones.prosthetes με δεδομένα που η σελίδα δεν έχει ακόμη, οπότε δεν προσφέρονται.
+    // Τα αποθηκευμένα σύνολα ζουν στο localStorage της σελίδας (neaSynolaKanonon, κλειδί v3-synola-kanonon).
+    function syndeseXromatismo() {
+      const riza = $('#v3xr');
+      if (!M.ypomnimaUI || !M.neaSynolaKanonon || !v3.kanones || !riza) return;
+      if (riza._ui) { try { riza._ui.katastrofi(); } catch (e) {} }
+      if (riza._off) { try { riza._off(); } catch (e) {} }
+      const synola = M.neaSynolaKanonon({apothiki: (() => { try { return localStorage; } catch (e) { return null; } })()});
+      const etoima = (M.ETOIMA_KANONON || []).filter(e => e.pigi === 'glb');
+      riza._ui = M.ypomnimaUI(riza, v3, {synola, etoima});
+      riza.append(riza.querySelector('.v3xr-apoth'), $('#v3xr-msg'));   // αποθήκευση κάτω από το υπόμνημα
+      const onoma = $('#v3xr-onoma'), apoth = $('#v3xr-apoth'), m = $('#v3xr-msg');
+      const enimerose = () => { apoth.disabled = !v3.kanones.synolo() || !onoma.value.trim(); };
+      riza._off = v3.on('kanones', () => { m.textContent = ''; enimerose(); });
+      onoma.oninput = enimerose;
+      onoma.onkeydown = e => { if (e.key === 'Enter' && !apoth.disabled) { e.preventDefault(); apoth.click(); } };
+      apoth.onclick = () => {
+        const s = v3.kanones.synolo();
+        if (!s || !onoma.value.trim()) return;
+        const ok = synola.apothikefse({...s, onoma: onoma.value.trim()});
+        m.textContent = ok ? `Αποθηκεύτηκε: ${ok.onoma}` : 'Δεν αποθηκεύτηκε (όριο 50 συνόλων).';
+        if (ok) { onoma.value = ''; enimerose(); }
+      };
+      enimerose();
+      $('#v3xrm').hidden = false;
+    }
+    function syndeseMetrisi() {
+      const g = $('#v3met'), m = v3.metrisi; if (!g || !m) return;
+      $('#v3metm').hidden = false;
+      g.addEventListener('click', e => {
+        const b = e.target.closest('button[data-t]'); if (!b) return;
+        e.stopPropagation();
+        if (b.dataset.t === 'katharise') { m.katharise(); return; }
+        m.ergaleio(m.ergaleio() && m.eidos() === b.dataset.t ? false : b.dataset.t);
+      });
+      v3.on('metrisiErgaleio', x => g.querySelectorAll('button[data-t]:not([data-t="katharise"])')
+        .forEach(b => b.setAttribute('aria-pressed', String(!!(x && x.energo && x.eidos === b.dataset.t)))));
+    }
     // wiring5 (ΚΑΤ-ΕΡΓ-01): ό,τι χρειάζονται τα εργαλεία της κάτοψης από το 3D. Ό,τι αλλάζει την επιλογή γίνεται μέσα σε sioph.
     K2.syndese3d({
       apoKatopsi: (x, y, f) => sioph(() => v3.epilogi.apoKatopsi(x, y, ORDER.includes(String(f)) ? String(f) : undefined)),
