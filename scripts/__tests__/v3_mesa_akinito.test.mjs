@@ -1,0 +1,92 @@
+// 3D-ΜΕΣΑ-01 (#44), φάση 4: «Μπες μέσα» ανά ακίνητο — ταίριασμα με το Name του IfcSpace του ακινήτου (#383, επιλογή 1).
+import './v3_three.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const { KEIMENA, einaiTouAkinitou, katastasiKoumpiou, koumpiMpesMesa, vresAkinito, xorosAkinitou, xorosEisodou } = await import('../../public/v3/mesa_akinito.js');
+const index = await import('../../public/v3/index.js');
+
+// Όροφος Α (στάθμη 3,00): ακίνητο A-DI-1.01 (κουτί 10×8) με δύο δωμάτια, ακίνητο A-DI-1.010 δίπλα, πλάκα.
+const L = 3;
+const orofosA = [
+  { n: 'A-DI-1.01', ifc: 'IfcSpace', bb: [0, L, -8, 10, L + 2.9, 0] },
+  { n: 'A-DI-1.01-01', ifc: 'IfcSpace', bb: [0.2, L, -7.8, 6, L + 2.9, -2] },      // ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ (ο μεγαλύτερος)
+  { n: 'A-DI-1.01-03', ifc: ['IfcSpace'], bb: [6.2, L, -7.8, 9.8, L + 2.9, -4] },  // ΥΠΝΟΔΩΜΑΤΙΟ
+  { n: 'A-DI-1.010', ifc: 'IfcSpace', bb: [11, L, -8, 20, L + 2.9, 0] },
+  { n: '  A-ME-1.02 ', ifc: 'IfcSpace', bb: [30, L, -8, 34, L + 2.9, -4] },       // χωρίς δωμάτια, κενά γύρω από το όνομα
+  { n: 'A-DI-1.01', ifc: 'IfcSlab', bb: [0, L - 0.2, -8, 10, L, 0] },             // ίδιο όνομα, όχι χώρος
+];
+const orofosB = [{ n: 'A-DI-2.01', ifc: 'IfcSpace', bb: [0, 6, -8, 10, 8.9, 0] }];
+
+test('ακριβής ισότητα: ο κωδικός πιάνει μόνο τον χώρο του ακινήτου (όχι 1.010, όχι δωμάτια, όχι άλλες κλάσεις)', () => {
+  const tou = einaiTouAkinitou('A-DI-1.01');
+  assert.deepEqual(orofosA.map(tou), [true, false, false, false, false, false]);
+  assert.equal(xorosAkinitou(orofosA, 'A-DI-1.01'), 0);
+  assert.equal(xorosAkinitou(orofosA, 'A-DI-1.010'), 3);
+  assert.equal(xorosAkinitou(orofosA, ' A-ME-1.02'), 4, 'trim και στις δύο πλευρές');
+  assert.equal(xorosAkinitou(orofosA, 'a-di-1.01'), null, 'πεζά: όχι (το Name είναι ακριβές)');
+});
+
+test('δωμάτιο: το όνομά του δεν ταιριάζει ως ακίνητο', () => {
+  assert.equal(xorosAkinitou(orofosA, 'A-DI-1.01-0'), null);
+  assert.equal(einaiTouAkinitou('A-DI-1.01')(orofosA[2]), false);
+});
+
+test('κωδικός που λείπει / κενός: τίποτα', () => {
+  assert.equal(xorosAkinitou(orofosA, 'A-DI-9.99'), null);
+  assert.equal(xorosEisodou(orofosA, 'A-DI-9.99'), null);
+  assert.equal(xorosAkinitou(orofosA, ''), null);
+  assert.equal(xorosAkinitou(orofosA, null), null);
+  assert.equal(xorosAkinitou(null, 'A-DI-1.01'), null);
+  assert.equal(einaiTouAkinitou('')({ n: '', ifc: 'IfcSpace' }), false);
+});
+
+test('είσοδος: στο μεγαλύτερο δωμάτιο του ακινήτου· χωρίς δωμάτια, στον χώρο του ακινήτου', () => {
+  assert.equal(xorosEisodou(orofosA, 'A-DI-1.01'), 1);
+  assert.equal(xorosEisodou(orofosA, 'A-ME-1.02'), 4);
+  assert.equal(xorosEisodou(orofosA, 'A-DI-1.010'), 3, 'ο γείτονας δεν «κλέβει» δωμάτια');
+});
+
+test('πολλοί όροφοι: βρίσκει τον όροφο· πρώτα ο ζητούμενος· δέχεται Map με rec.feats', () => {
+  const FL = new Map([['1', { feats: orofosA }], ['2', { feats: orofosB }]]);
+  assert.deepEqual(vresAkinito(FL, 'A-DI-2.01'), { orofos: '2', akinito: 0, xoros: 0 });
+  assert.deepEqual(vresAkinito(FL, 'A-DI-1.01', '2'), { orofos: '1', akinito: 0, xoros: 1 });
+  assert.deepEqual(vresAkinito([[1, orofosA]], 'A-DI-1.01'), { orofos: '1', akinito: 0, xoros: 1 });
+  assert.equal(vresAkinito(FL, 'A-DI-9.99'), null);
+  assert.equal(vresAkinito(null, 'A-DI-1.01'), null);
+});
+
+function psevtoDoc() {
+  return {
+    createElement: tag => {
+      const akroates = {}, attrs = {};
+      return {
+        tag, dataset: {}, style: {}, textContent: '', title: '',
+        setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: k => attrs[k] ?? null,
+        addEventListener: (t, f) => { (akroates[t] ??= []).push(f); },
+        click() { (akroates.click ?? []).forEach(f => f({ stopPropagation() {} })); },
+      };
+    },
+  };
+}
+
+test('κουμπί: ενεργό με tooltip· χωρίς χώρο aria-disabled + «Ο χώρος του ακινήτου δεν υπάρχει στο μοντέλο»', () => {
+  const patimata = [];
+  const k = koumpiMpesMesa(psevtoDoc(), { kwd: ' A-DI-1.01 ', vrethike: true, otanPatithei: kwd => patimata.push(kwd) });
+  assert.equal(k.stoixeio.getAttribute('aria-disabled'), 'false');
+  assert.equal(k.stoixeio.dataset.akinito, 'A-DI-1.01');
+  assert.match(k.stoixeio.title, /A-DI-1\.01/);
+  k.stoixeio.click();
+  assert.deepEqual(patimata, ['A-DI-1.01']);
+  k.enimerose(false);
+  assert.equal(k.stoixeio.getAttribute('aria-disabled'), 'true');
+  assert.equal(k.stoixeio.title, KEIMENA.xoris);
+  assert.equal(KEIMENA.xoris, 'Ο χώρος του ακινήτου δεν υπάρχει στο μοντέλο');
+  k.stoixeio.click();
+  assert.equal(patimata.length, 1, 'ανενεργό: κανένα πάτημα');
+  assert.deepEqual(katastasiKoumpiou('X', false), { energo: false, title: KEIMENA.xoris });
+});
+
+test('εξάγονται από το index του v3', () => {
+  for (const k of ['einaiTouAkinitou', 'xorosAkinitou', 'xorosEisodou', 'vresAkinito', 'koumpiMpesMesa']) assert.equal(typeof index[k], 'function', k);
+});

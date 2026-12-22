@@ -4,6 +4,7 @@
 // Χωρίς χώρους στα δεδομένα του ορόφου: το κουμπί μένει ορατό αλλά ανενεργό (aria-disabled), με tooltip που λέει γιατί.
 // Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα). Τέλος με το ctx.signal (katastrofi του viewer).
 import { anthropaki, einaiXoros, megistosXoros, mpesMesa, mesaEnergo } from './mesa.js';
+import { vresAkinito } from './mesa_akinito.js';
 
 export const KEIMENA = Object.freeze({
   lavi: 'Μπες μέσα',
@@ -135,7 +136,21 @@ export function anthropakiUI(ctx) {
     return !!a;
   }
 
+  // 3D-ΜΕΣΑ-01 φάση 4: «Μπες μέσα» ανά ακίνητο (κωδικός = Name του IfcSpace του ακινήτου, #383). Ψάχνει στους φορτωμένους
+  // ορόφους (ο όροφος `orofos` φορτώνεται πρώτα, αν δοθεί), πηγαίνει στον όροφο του ακινήτου και μπαίνει στο μεγαλύτερο δωμάτιο.
+  const vres = (kwd, protos = ctx.orofos) => vresAkinito(ctx.FL, kwd, protos);
+  async function akinito(kwd, { orofos = null } = {}) {
+    if (orofos != null) await ctx.valeOrofo?.(orofos);
+    const h = vres(kwd, orofos ?? ctx.orofos);
+    if (!h) return false;
+    if (h.orofos !== ctx.orofos) await ctx.valeOrofo?.(h.orofos);
+    const fs = feats(h.orofos);
+    const a = mpesMesa(v3, { canvas, feats: fs, xoros: h.xoros, otanVgei: vgike });
+    if (a) mpike(a);
+    return !!a;
+  }
+
   function katastrofi() { xoris.forEach(f => f?.()); off(); api?.exodos({ epanafora: false, sigi: true }); riza.remove(); }
   signal?.addEventListener('abort', katastrofi, { once: true });
-  return { katastrofi, metakinise, get diathesimo() { return diathesimo; }, get mesa() { return !!api; } };
+  return { katastrofi, metakinise, akinito, vres, get diathesimo() { return diathesimo; }, get mesa() { return !!api; } };
 }
