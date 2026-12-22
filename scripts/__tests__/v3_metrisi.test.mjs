@@ -135,10 +135,10 @@ test('geometriaStoixeiou: 12 τρίγωνα, 12 πραγματικές ακμέ�
 });
 
 /** Ψεύτικο ctx: κάμερα από πάνω, ακτίνα που χτυπά το κουτί στο (x, 2, z), canvas 200×200 με ακροατές. */
-function stisi({ doc = null } = {}) {
+function stisi({ doc = null, goneas = null } = {}) {
   const akroates = [], gegonota = [], akoui = {};
   const canvas = {
-    style: {}, ownerDocument: doc, parentElement: null,
+    style: {}, ownerDocument: doc, parentElement: goneas,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }),
     addEventListener: (t, f, o) => akroates.push({ t, f, capture: !!o?.capture }),
   };
@@ -355,7 +355,7 @@ test('εργαλείο 3D: Esc με τον δείκτη πάνω στο 3D ακ�
   esc({ tagName: 'BUTTON' });
   assert.equal(t.api.trexousa().simeia.length, 1, 'δείκτης έξω από το 3D: τίποτα');
   steile('pointerenter', {});
-  esc({ tagName: 'INPUT' });
+  esc({ tagName: 'INPUT', closest: sel => (sel.includes('input') ? {} : null) });
   assert.equal(t.api.trexousa().simeia.length, 1, 'σε πεδίο κειμένου: τίποτα');
   assert.ok(esc({ tagName: 'BUTTON' }).defaultPrevented);
   assert.equal(t.api.trexousa().simeia.length, 0, 'ακυρώθηκε');
@@ -368,4 +368,62 @@ test('εργαλείο 3D: Esc με τον δείκτη πάνω στο 3D ακ�
   const o = plegma(7); o.position.y = 1; o.updateMatrixWorld(true);
   ctx.FL.set('1', { id: '1', meshes: [o] });
   assert.equal(t.api.elxi(x + 2, y + 2)?.simeio.y, 3, 'νέα γεωμετρία, όχι η αποθηκευμένη');
+});
+
+// ψεύτικο DOM, όσο χρειάζεται: στοιχεία με closest() (σε επιλογέα που αναφέρει την ετικέτα τους) και ένα document με activeElement
+function stoixeioDom(tag, { dialogos = false } = {}) {
+  const el = { tagName: tag.toUpperCase(), style: {}, children: [], setAttribute() {}, remove() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), append(...c) { el.children.push(...c); }, get lastChild() { return el.children.at(-1); },
+    closest: sel => (sel.split(',').some(x => x.trim().split(/[\s[]/)[0] === tag) || (dialogos && sel.includes('dialog')) ? el : null) };
+  return el;
+}
+function psevdoDoc() {
+  return { akr: [], activeElement: null, dialogoi: false,
+    addEventListener(t, f) { this.akr.push({ t, f }); }, querySelector(sel) { return sel === 'dialog[open]' && this.dialogoi ? {} : null; },
+    createElementNS: (_, t) => stoixeioDom(t), createElement: t => stoixeioDom(t) };
+}
+
+test('ΣΥΓ-01β: Esc με την εστίαση σε κουμπί του 3D ακυρώνει · όχι από πεδίο κειμένου, παράθυρο διαλόγου ή εστίαση έξω από το 3D', () => {
+  const doc = psevdoDoc(), goneas = stoixeioDom('div'), mesa = new Set();
+  goneas.contains = x => mesa.has(x);
+  const { t, klik } = stisi({ doc, goneas });
+  const koumpi3d = stoixeioDom('button'), koumpiExo = stoixeioDom('button'), pedio = stoixeioDom('input'), dialogos = stoixeioDom('button', { dialogos: true });
+  mesa.add(koumpi3d); mesa.add(pedio); mesa.add(dialogos);
+  const esc = target => { doc.activeElement = target; const e = { key: 'Escape', target, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false,
+    defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopImmediatePropagation() {} };
+    doc.akr.filter(a => a.t === 'keydown').forEach(a => a.f(e)); return e; };
+  t.api.ergaleio('apostasi');
+  klik(...px(0, 0));
+  esc(koumpiExo);
+  assert.equal(t.api.trexousa().simeia.length, 1, 'εστίαση και δείκτης έξω από το 3D: τίποτα');
+  esc(pedio);
+  assert.equal(t.api.trexousa().simeia.length, 1, 'πεδίο κειμένου μέσα στο 3D: το Esc είναι δικό του');
+  esc(dialogos);
+  assert.equal(t.api.trexousa().simeia.length, 1, 'παράθυρο διαλόγου (π.χ. η λίστα «?»): το Esc είναι δικό του');
+  doc.dialogoi = true; esc(koumpi3d); doc.dialogoi = false;
+  assert.equal(t.api.trexousa().simeia.length, 1, 'ανοιχτό <dialog> στη σελίδα: τίποτα');
+  assert.ok(esc(koumpi3d).defaultPrevented, 'το pliktra.js βλέπει defaultPrevented και δεν σβήνει την επιλογή');
+  assert.equal(t.api.trexousa().simeia.length, 0, 'κουμπί του 3D: ακυρώθηκε');
+  esc(koumpi3d);
+  assert.equal(t.energo, false, 'δεύτερο Esc: κλείνει το εργαλείο');
+  esc(koumpi3d);
+  assert.equal(t.energo, false, 'κλειστό εργαλείο: το Esc δεν το αγγίζει');
+});
+
+test('ΣΥΓ-01β: η γεωμετρία των στοιχείων καθαρίζει με το γεγονός «orofoi» · κανένα raycast όσο η μέτρηση είναι κλειστή', () => {
+  const { t, ctx, steile } = stisi();
+  let aktines = 0;
+  const aktina = ctx.aktina;
+  ctx.aktina = (...x) => { aktines++; return aktina(...x); };
+  steile('pointermove', { clientX: 50, clientY: 50 });
+  assert.equal(aktines, 0, 'κλειστό εργαλείο: καμία ακτίνα');
+  t.api.ergaleio('apostasi');
+  const [x, y] = px(0, 0);
+  assert.deepEqual(t.api.elxi(x + 2, y + 2).simeio, P(0, 2, 0));
+  // ίδιο rec, αλλαγμένα πλέγματα (π.χ. ξαναφόρτωση στη θέση του): μόνο το γεγονός το πιάνει
+  const o = plegma(7); o.position.y = 1; o.updateMatrixWorld(true);
+  ctx.FL.get('1').meshes = [o];
+  assert.equal(t.api.elxi(x + 2, y + 2).simeio.y, 2, 'χωρίς γεγονός: η αποθηκευμένη');
+  ctx.ev.emit('orofoi', { oratoi: ['1'] });
+  assert.equal(t.api.elxi(x + 2, y + 2).simeio.y, 3, 'μετά το «orofoi»: η νέα');
 });

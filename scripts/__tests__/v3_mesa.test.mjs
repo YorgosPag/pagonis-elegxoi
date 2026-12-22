@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 const THREE = await import('three');
 const {
-  APO_TOIXO, MEGISTI_KLISI, PERITHORIO, YPSOS_MATIOU, anthropaki, einaiXoros, epitrepetai, kinise, megistosXoros,
+  APO_TOIXO, MEGISTI_KLISI, PERITHORIO, YPSOS_MATIOU, anthropaki, einaiXoros, empodiaApoFeats, epitrepetai, kinise, megistosXoros, stonToixo,
   mesaEnergo, mpesMesa, simeioMesa, xorosApoOthoni, xorosStinAktina,
 } = await import('../../public/v3/mesa.js');
 const index = await import('../../public/v3/index.js');
@@ -292,4 +292,23 @@ test('ανθρωπάκι: άφημα χωρίς pointer capture (το pointerup 
 test('export από το index.js', () => {
   for (const k of ['mpesMesa', 'anthropaki', 'megistosXoros', 'xorosApoOthoni', 'mesaEnergo']) assert.equal(typeof index[k], 'function', k);
   assert.equal(index.YPSOS_MATIOU, 1.6);
+});
+
+test('φάση 3: τοίχοι σταματούν το περπάτημα, οι πόρτες το αφήνουν· χωρίς τοίχους ισχύει το παλιό όριο', () => {
+  const xoroi = [feats[0].bb, feats[1].bb];
+  const toixos = { n: 'ΤΟΙΧΟΣ', ifc: 'IfcWallStandardCase', bb: [5, L, -8, 5.2, L + 2.9, -3] };   // κοινός τοίχος x 5…5,2
+  const porta = { n: 'ΠΟΡΤΑ', ifc: 'IfcDoor', bb: [4.95, L, -6, 5.25, L + 2.1, -5.1] };
+  const gamma = { n: 'ΓΩΝΙΑΚΟΣ', ifc: 'IfcWall', bb: [0, L, -8, 3, L + 2.9, -5] };            // κουτί Γ: πλευρές > 0,6 μ. ⇒ αγνοείται
+  const parathyro = { n: 'ΥΠΕΡΘΥΡΟ', ifc: 'IfcWall', bb: [6, L + 2.2, -8, 6.2, L + 2.9, -4] };  // πάνω από το σώμα ⇒ αγνοείται
+  const e = empodiaApoFeats([...feats, toixos, porta, gamma, parathyro], L);
+  assert.equal(e.toixoi.length, 1); assert.equal(e.portes.length, 1);
+  assert.ok(stonToixo(5.1, -7, e) && !stonToixo(5.1, -5.5, e), 'η πόρτα ανοίγει το πέρασμα, ο τοίχος όχι');
+  assert.ok(!stonToixo(4.7, -7, e) && stonToixo(4.85, -7, e), 'το σώμα (0,2 μ.) μένει μακριά από τον τοίχο');
+  assert.ok(!epitrepetai(5.1, -7, xoroi, PERITHORIO, e) && epitrepetai(5.1, -5.5, xoroi, PERITHORIO, e));
+  assert.ok(epitrepetai(5.1, -7, xoroi), 'χωρίς εμπόδια: παλιά συμπεριφορά');
+  assert.deepEqual(kinise(4.5, -7, 2, 0, xoroi, PERITHORIO, e), [4.5, -7], 'κάθετα στον τοίχο: στάση');
+  assert.deepEqual(kinise(4.5, -7, 2, 0.5, xoroi, PERITHORIO, e), [4.5, -6.5], 'λοξά: ολίσθηση κατά μήκος του τοίχου');
+  assert.deepEqual(kinise(4.5, -5.5, 2, 0, xoroi, PERITHORIO, e), [6.5, -5.5], 'από την πόρτα περνά');
+  assert.deepEqual(empodiaApoFeats(feats, L), { toixoi: [], portes: [] });
+  assert.deepEqual(empodiaApoFeats(null, L), { toixoi: [], portes: [] });
 });
