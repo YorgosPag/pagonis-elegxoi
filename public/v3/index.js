@@ -44,7 +44,7 @@ export * as diataxi from './diataxi.js';
 export * as plaisioThematos from './plaisio_thematos.js';
 export { protasiEidikotitas, eidikotitaStoixeiou } from './protasi_eidikotitas.js';
 export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_thematon.js';
-export { ONOMATA_EIDIKOTITON, onomaEidikotitas } from './themata.js';
+export { ONOMATA_EIDIKOTITON, onomaEidikotitas, TYPOI_XEIROKINITON } from './themata.js';
 export * as idiotitesIfc from './idiotites_ifc.js';
 export { dedomena3d } from './dedomena3d.js';
 export { idiotitesDedomena, MINYMA_XORIS_IDIOTITES } from './idiotites_dedomena.js';
