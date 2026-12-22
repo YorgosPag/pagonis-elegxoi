@@ -46,7 +46,7 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     // οι 4 άξονες (και ο χωρίς AxisTag) ως διακεκομμένες γραμμές στη σκηνή· ετικέτες ορόφων με όνομα από το ευρετήριο των GLB (το ΣΥΓ-Δ δεν έχει bbox)
     await s.perimene(`__v3.kanavos.grammes() === 4`);
     await s.perimene(`document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]').length > 0`);
-    assert.ok((await s.trexe(`return [...document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]')].map(e => e.textContent);`)).every(t => /^\dος όροφος$/.test(t)));
+    assert.ok((await s.trexe(`return [...document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]')].map(e => e.textContent);`)).every(t => ['Όροφος Α', 'Όροφος Β'].includes(t)));   // το όνομα του ευρετηρίου των GLB (#400), όχι το id
 
     // πίνακας ιδιοτήτων: ο τοίχος του 1ου ορόφου (id 1) → Βασικά, Pset_WallCommon, Qto_WallBaseQuantities, με τιμές από το IFC
     await epilexe(s, 1, 1);
