@@ -47,6 +47,35 @@ export function kleidiMeletis(kodikos) {
  */
 export const gwniaVorra = geo => (Number.isFinite(geo?.vorras_deg) ? 0 - geo.vorras_deg : null);
 
+/** ΕΓΣΑ 87 / ΤΜ87 (EPSG:2100): κεντρικός μεσημβρινός 24°. */
+const TM87 = /(^|\D)2100(\D|$)|GGRS87|ΕΓΣΑ|TM87/i;
+const RAD = Math.PI / 180;
+
+/**
+ * ΚΑΤ-ΒΟΡ-IFC (#365, Κ-099): ο βορράς από το IFC, δηλαδή το `voras` του dedomena_3d_index.json (ΣΥΓ-Δ, pagonis-bim
+ * dedomena3d). `gonia_moires` = από τον +Y του IFC, ΑΡΙΣΤΕΡΟΣΤΡΟΦΑ· ο viewer θέλει από το +y, ΔΕΞΙΟΣΤΡΟΦΑ ⇒ αντίθετο πρόσημο.
+ *   TrueNorth     → ο πραγματικός βορράς του IFC, όπως είναι.
+ *   MapConversion → βορράς ΚΑΝΑΒΟΥ· σε ΕΓΣΑ 87 με γεωγραφική θέση του IfcSite προστίθεται η σύγκλιση των μεσημβρινών
+ *                   (ΤΜ87, γ = atan(tan(λ − 24°) · sin φ)) ⇒ πραγματικός βορράς. Αλλιώς μένει βορράς κανάβου (`kanavos: true`).
+ *   axonas_Y      → το IFC δεν δίνει βορρά: deg = null (κανένα βέλος, ποτέ «0»).
+ * → {deg, pigi, kanavos} · null όταν δεν υπάρχει index / πεδίο `voras` (τότε η σελίδα δοκιμάζει τη μεταβατική πηγή).
+ */
+export function gwniaVorraIfc(index) {
+  const v = index?.voras;
+  if (!v || typeof v !== 'object') return null;
+  const pigi = String(v.pigi ?? '');
+  const g = Number(v.gonia_moires);
+  if (pigi === 'axonas_Y' || !Number.isFinite(g)) return { deg: null, pigi, kanavos: false };
+  const deg = 0 - g;
+  if (pigi !== 'MapConversion') return { deg, pigi, kanavos: false };
+  const phi = Number(index?.oikopedo?.geo_platos), lam = Number(index?.oikopedo?.geo_mikos);
+  if (!TM87.test(String(index?.geoanafora?.crs ?? '')) || !Number.isFinite(phi) || !Number.isFinite(lam) || (phi === 0 && lam === 0)) {
+    return { deg, pigi, kanavos: true };
+  }
+  const sygklisi = Math.atan(Math.tan((lam - 24) * RAD) * Math.sin(phi * RAD)) / RAD;
+  return { deg: deg - sygklisi, pigi, kanavos: false };
+}
+
 /** ΚΕΛΥΦΟΣ (#117 / #172): όνομα και email για το μενού λογαριασμού, ΜΟΝΟ από τον χρήστη του auth που υπάρχει ήδη
  *  (displayName, email)· τίποτε άλλο (ούτε uid, ούτε φωτογραφία, ούτε τηλέφωνο). Χωρίς χρήστη: null. */
 export function stoixeiaXristi(xristis) {
