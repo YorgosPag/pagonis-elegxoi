@@ -5,6 +5,9 @@
 //   · issue που έκλεισε από ΣΥΓΧΩΝΕΥΜΕΝΟ PR («Closes #n»· ClosedEvent.closer = PullRequest με merged) ⇒ το θέμα γίνεται
 //     «Προς έλεγχο» + σχόλιο «Διορθώθηκε με PR #n — προς έλεγχο». ΠΟΤΕ «Κλειστό» αυτόματα· issue που έκλεισε με το χέρι ή από
 //     τη γέφυρα δεν μετρά. Μόνο από «Ανοιχτό» / «Σε εξέλιξη».
+//   · ΘΕΜ-ΑΝΑΘ (Γιώργος 22/12/2026): οι αναθεωρήσεις του μοντέλου ΔΕΝ είναι PR. Δεύτερη αιτία, ίδια εγγραφή: issue κλειστό ως
+//     COMPLETED που το ΤΕΛΕΥΤΑΙΟ του σχόλιο (από μέλος του repository) αρχίζει «Εφαρμόστηκε στην αναθεώρηση P10» ⇒ «Προς έλεγχο»
+//     + σχόλιο «Εφαρμόστηκε στην P10 — προς έλεγχο», μία φορά ανά (θέμα, αναθεώρηση). NOT_PLANNED ή χωρίς σήμανση: τίποτα.
 //   · Αυτή είναι η ΜΟΝΗ εγγραφή της γέφυρας στη βάση: ΕΝΑ multi-path update στο themata/<έργο>/<guid> με ΑΚΡΙΒΩΣ δύο κλειδιά,
 //     katastasi = «Προς έλεγχο» και ένα σχόλιο sxolia/<guid>. Το ελέγχει ο πελάτης (vasiFirebase.prosElegxo) πριν από το CLI.
 //   · Η σελίδα «↺ Επαναφορά (Ανοιχτό)» ⇒ το issue ξανανοίγει με σχόλιο· «✓ Επαλήθευση — Κλείσιμο» ⇒ σχόλιο στο (ήδη κλειστό) issue.
@@ -19,6 +22,8 @@
 // Εδώ οι καθαρές συναρτήσεις και ο γύρος με δοσμένους πελάτες· οι πραγματικοί (firebase, gh) στο τέλος του αρχείου.
 // ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα σε σημείο της κάτοψης χωρίς στοιχείο → γραμμή «Σημείο / Γραμμή κάτοψης» στο issue και «σημείο κάτοψης»
 // αντί για «0 στοιχεία» στο Telegram.
+// ΘΕΜ-ΑΡΙΘ (Γιώργος 22/12/2026): το Telegram ξεκινά με τον αριθμό του issue («🧩 Νέο θέμα 3D #336: …»)· το μήνυμα φεύγει αφού
+// υπάρξει το issue, άρα ο αριθμός είναι γνωστός· αν λείπει, το μήνυμα φεύγει χωρίς αυτόν (ποτέ αποτυχία).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -142,35 +147,52 @@ const posa = t => {
   return m != null ? `γραμμή κάτοψης ${arith(m)} μ.` : 'σημείο κάτοψης';
 };
 
-/** Σύντομο μήνυμα Telegram (απλό κείμενο). */
+/** «#336» αν ο αριθμός του issue είναι γνωστός, αλλιώς κενό (το μήνυμα φεύγει και χωρίς αυτόν). */
+export const arithmosIssue = issue => (Number.isInteger(issue?.n) && issue.n > 0 ? `#${issue.n}` : '');
+
+/** Σύντομο μήνυμα Telegram (απλό κείμενο). Πρώτη γραμμή: «🧩 Νέο θέμα 3D #336: <τίτλος>». */
 export function keimenoTelegram({ ergo, guid, t, issue }) {
-  const th = t.thema;
+  const th = t.thema, n = arithmosIssue(issue);
   const entoli = th.perigrafi ? `\n${kopse(xorisEmail(th.perigrafi), 300)}` : '';
   const pl = syntomoPlaisio(t.plaisio), plaisio = pl ? `📍 ${kopse(xorisEmail(pl), 300)}\n` : '';
-  return `🧩 Νέο θέμα 3D: ${kopse(xorisEmail(th.titlos), 150)}${entoli}\n`
+  const gh = issue?.url || (n ? `GitHub ${n}` : '');
+  return `🧩 Νέο θέμα 3D${n ? ` ${n}` : ''}: ${kopse(xorisEmail(th.titlos), 150)}${entoli}\n`
     + `${th.sovarotita} · ${th.ypefthynos} · ${onomaSyntakti(th.syggrafeas)} · ${posa(t)}\n`
     + plaisio
-    + `${issue?.url || `GitHub #${issue?.n}`}\n${syndesmos(ergo, guid)}`;
+    + `${gh ? `${gh}\n` : ''}${syndesmos(ergo, guid)}`;
 }
 
 export const keimenoKleisimatos = (meEpalitheusi = false) => (meEpalitheusi
   ? '✓ Η διόρθωση επαληθεύτηκε στη σελίδα: το θέμα έγινε «Κλειστό».'
   : 'Το θέμα έγινε «Κλειστό» στη σελίδα· το issue κλείνει αυτόματα.');
 export const keimenoProsElegxo = pr => `Διορθώθηκε με PR #${pr} — προς έλεγχο`;
+export const keimenoAnatheorisis = an => `Εφαρμόστηκε στην ${an} — προς έλεγχο`;
+/** Η σταθερή σήμανση στην αρχή του τελευταίου σχολίου ενός issue που κλείνει με αναθεώρηση μοντέλου (όχι PR). */
+export const SIMANSI_ANATHEORISIS = /^Εφαρμόστηκε στην αναθεώρηση (P\d{2})\b/;
+const ANATHEORISI = /^P\d{2}$/;
+/** Μόνο σχόλια μελών του repository μετρούν (ο ξένος δεν αλλάζει κατάσταση θέματος). */
+export const MELI = Object.freeze(['OWNER', 'MEMBER', 'COLLABORATOR']);
 export const keimenoEpanaforas = () => '↺ Η επαλήθευση στη σελίδα δεν πέρασε: το θέμα ξανάνοιξε («Ανοιχτό»)· χρειάζεται νέα διόρθωση.';
 
-/** Σταθερό guid σχολίου ανά (θέμα, PR): μια επανάληψη γράφει το ΙΔΙΟ κλειδί (idempotent). */
-export function guidSxoliou(guid, pr) {
-  const h = createHash('sha256').update(`thema-3d/${guid}/pr/${pr}`).digest('hex');
+/** Σταθερό guid σχολίου ανά (θέμα, PR) ή (θέμα, αναθεώρηση): μια επανάληψη γράφει το ΙΔΙΟ κλειδί (idempotent). */
+export function guidSxoliou(guid, pr, eidos = 'pr') {
+  const h = createHash('sha256').update(`thema-3d/${guid}/${eidos}/${pr}`).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${(8 + (parseInt(h[16], 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-/** Η ΜΟΝΗ εγγραφή της γέφυρας: { katastasi: «Προς έλεγχο», "sxolia/<guid>": σχόλιο } (σχήμα = database.rules.json). */
-export function enimerosiProsElegxo({ guid, pr, tora }) {
-  if (!GUID_RE.test(guid || '') || !Number.isInteger(pr) || pr <= 0) throw new Error('άκυρο θέμα ή PR για «Προς έλεγχο»');
+/**
+ * Η ΜΟΝΗ εγγραφή της γέφυρας: { katastasi: «Προς έλεγχο», "sxolia/<guid>": σχόλιο } (σχήμα = database.rules.json).
+ * Αιτία: ΕΙΤΕ pr (συγχωνευμένο PR) ΕΙΤΕ anatheorisi («P10», αναθεώρηση μοντέλου).
+ */
+export function enimerosiProsElegxo({ guid, pr, anatheorisi, tora }) {
+  if (!GUID_RE.test(guid || '')) throw new Error('άκυρο θέμα για «Προς έλεγχο»');
+  const mePr = pr !== undefined;
+  if (mePr === (anatheorisi !== undefined)) throw new Error('«Προς έλεγχο»: ή PR ή αναθεώρηση, ακριβώς ένα');
+  if (mePr ? !Number.isInteger(pr) || pr <= 0 : !ANATHEORISI.test(String(anatheorisi))) throw new Error('άκυρο PR ή αναθεώρηση για «Προς έλεγχο»');
+  const sx = mePr ? guidSxoliou(guid, pr) : guidSxoliou(guid, anatheorisi, 'anatheorisi');
   return {
     katastasi: PROS_ELEGXO,
-    [`sxolia/${guidSxoliou(guid, pr)}`]: { uid: UID_GEFYRAS, syggrafeas: SYGGRAFEAS_GEFYRAS, keimeno: keimenoProsElegxo(pr), imerominia: new Date(tora).toISOString() },
+    [`sxolia/${sx}`]: { uid: UID_GEFYRAS, syggrafeas: SYGGRAFEAS_GEFYRAS, keimeno: mePr ? keimenoProsElegxo(pr) : keimenoAnatheorisis(anatheorisi), imerominia: new Date(tora).toISOString() },
   };
 }
 
@@ -181,21 +203,33 @@ export function elegxosEnimerosis(guid, e) {
   const c = sx && e[sx];
   const ok = k.length === 2 && k.includes('katastasi') && e.katastasi === PROS_ELEGXO && sx && GUID_RE.test(sx.slice(7))
     && c && typeof c === 'object' && Object.keys(c).sort().join() === 'imerominia,keimeno,syggrafeas,uid'
-    && c.uid === UID_GEFYRAS && c.syggrafeas === SYGGRAFEAS_GEFYRAS && /^Διορθώθηκε με PR #\d+ — προς έλεγχο$/.test(c.keimeno)
+    && c.uid === UID_GEFYRAS && c.syggrafeas === SYGGRAFEAS_GEFYRAS && /^(Διορθώθηκε με PR #\d+|Εφαρμόστηκε στην P\d{2}) — προς έλεγχο$/.test(c.keimeno)
     && typeof c.imerominia === 'string' && c.imerominia.length <= 40 && GUID_RE.test(guid || '');
   if (!ok) throw new Error('η γέφυρα γράφει ΜΟΝΟ katastasi = «Προς έλεγχο» και ένα σχόλιο');
   return e;
 }
 
-/** Από την απάντηση GraphQL: αριθμός issue → αριθμός ΣΥΓΧΩΝΕΥΜΕΝΟΥ PR που το έκλεισε (τελευταίο ClosedEvent). */
-export function kleistaMePrApo(apantisi) {
+/**
+ * Από την απάντηση GraphQL: αριθμός issue → αιτία «Προς έλεγχο»:
+ *   { pr }          · το έκλεισε ΣΥΓΧΩΝΕΥΜΕΝΟ PR (τελευταίο ClosedEvent)· προηγείται·
+ *   { anatheorisi } · κλειστό ως COMPLETED και το ΤΕΛΕΥΤΑΙΟ σχόλιο, από μέλος, αρχίζει «Εφαρμόστηκε στην αναθεώρηση P10».
+ * Κλειστό ως NOT_PLANNED / DUPLICATE ή χωρίς σήμανση: δεν μπαίνει.
+ */
+export function kleistaApo(apantisi) {
   const m = new Map();
   for (const i of apantisi?.data?.repository?.issues?.nodes || []) {
-    const c = i?.timelineItems?.nodes?.at(-1)?.closer;
-    if (Number.isInteger(i?.number) && c?.__typename === 'PullRequest' && c.merged === true && Number.isInteger(c.number)) m.set(i.number, c.number);
+    if (!Number.isInteger(i?.number)) continue;
+    const c = i.timelineItems?.nodes?.at(-1)?.closer;
+    if (c?.__typename === 'PullRequest' && c.merged === true && Number.isInteger(c.number)) { m.set(i.number, { pr: c.number }); continue; }
+    const s = i.comments?.nodes?.at(-1);
+    const an = i.stateReason === 'COMPLETED' && MELI.includes(s?.authorAssociation) && SIMANSI_ANATHEORISIS.exec(String(s?.body ?? '').trimStart())?.[1];
+    if (an) m.set(i.number, { anatheorisi: an });
   }
   return m;
 }
+
+/** Μόνο τα συγχωνευμένα PR: αριθμός issue → αριθμός PR. */
+export const kleistaMePrApo = apantisi => new Map([...kleistaApo(apantisi)].filter(([, a]) => a.pr).map(([n, a]) => [n, a.pr]));
 
 /** Από τα σώματα των issues της ετικέτας: guid → αριθμός issue (ο μικρότερος, αν κάποτε βρεθούν δύο). */
 export function issuesAnaGuid(issues) {
@@ -245,7 +279,7 @@ export function mnimiStiMnimi() {
  * d = { vasi: { lista(ergo) → guid[], pedio(ergo, guid, onoma) → τιμή },
  *       gh: { issues() → [{number, url, body}], dimiourgise({titlos, soma}) → {n, url}, kleise(n, sxolio) },
  *       steile(text), mnimi, erga: string[], log, tora: () => ms }
- *       vasi.prosElegxo(ergo, guid, enimerosi) · gh.kleistaMePr() → Map(issue → PR) · gh.anoixe(n, sxolio)
+ *       vasi.prosElegxo(ergo, guid, enimerosi) · gh.kleista() → Map(issue → {pr} | {anatheorisi}) · gh.anoixe(n, sxolio)
  * Επιστρέφει { nea, kleistikan, prosElegxo } (πόσα issues άνοιξαν / έκλεισαν, πόσα θέματα έγιναν «Προς έλεγχο»).
  */
 export async function gyrosGefyras(d) {
@@ -281,20 +315,20 @@ export async function gyrosGefyras(d) {
       const [ergo, guid] = k.split('/');
       return e.n && !e.kleisto && !e.akyro && d.erga.includes(ergo) && GUID_RE.test(guid || '');
     });
-    // 1) issues που έκλεισαν από συγχωνευμένο PR → «Προς έλεγχο» (μία φορά ανά PR)
-    let kleistaPr = new Map();
-    try { kleistaPr = await d.gh.kleistaMePr(); } catch (er) { log(`✗ γέφυρα: τα κλεισμένα issues δεν διαβάστηκαν (${er.message})`); }
+    // 1) issues που έκλεισαν από συγχωνευμένο PR ή με αναθεώρηση μοντέλου → «Προς έλεγχο» (μία φορά ανά PR / αναθεώρηση)
+    let kleista = new Map();
+    try { kleista = await d.gh.kleista(); } catch (er) { log(`✗ γέφυρα: τα κλεισμένα issues δεν διαβάστηκαν (${er.message})`); }
     for (const [k, e] of egkyra()) {
-      const pr = kleistaPr.get(e.n);
-      if (!pr || e.pr === pr) continue;
+      const { pr, anatheorisi } = kleista.get(e.n) || {};
+      if (pr ? e.pr === pr : !anatheorisi || e.anatheorisi === anatheorisi) continue;
       const [ergo, guid] = k.split('/');
       const kat = await d.vasi.pedio(ergo, guid, 'katastasi');
       if (ANOIXTES.includes(kat)) {
-        await d.vasi.prosElegxo(ergo, guid, enimerosiProsElegxo({ guid, pr, tora }));
+        await d.vasi.prosElegxo(ergo, guid, enimerosiProsElegxo(pr ? { guid, pr, tora } : { guid, anatheorisi, tora }));
         prosElegxo++;
-        log(`θέμα ${k}: issue #${e.n} έκλεισε με PR #${pr} → «Προς έλεγχο»`);
+        log(`θέμα ${k}: issue #${e.n} έκλεισε ${pr ? `με PR #${pr}` : `με την αναθεώρηση ${anatheorisi}`} → «Προς έλεγχο»`);
       }
-      d.mnimi.vale(k, { pr, prosElegxo: kat !== KLEISTO });
+      d.mnimi.vale(k, { ...(pr ? { pr } : { anatheorisi }), prosElegxo: kat !== KLEISTO });
     }
     // 2) κατάσταση στη σελίδα: «Κλειστό» → σχόλιο + κλείσιμο· επαναφορά από «Προς έλεγχο» → το issue ξανανοίγει
     for (const [k, e] of egkyra()) {
@@ -353,7 +387,8 @@ export function vasiFirebase(fb = firebase) {
 }
 
 const ERWTIMA_KLEISTON = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
-  issues(first: 50, states: CLOSED, labels: ["${ETIKETA}"], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number
+  issues(first: 50, states: CLOSED, labels: ["${ETIKETA}"], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number stateReason
+    comments(last: 1) { nodes { body authorAssociation } }
     timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) { nodes { ... on ClosedEvent { closer { __typename ... on PullRequest { number merged } } } } } } } } }`;
 
 /** Τα issues μέσω gh. trexe = άλλο spawnSync για δοκιμές. */
@@ -389,10 +424,10 @@ export function ghThemata(repo = REPO, trexe = spawnSync) {
       }
       gh(['issue', 'comment', String(n), '--body-file', '-'], sxolio);
     },
-    /** Τα 50 πιο πρόσφατα κλεισμένα issues της ετικέτας: αριθμός → PR που τα έκλεισε, ΜΟΝΟ αν συγχωνεύτηκε. */
-    kleistaMePr() {
+    /** Τα 50 πιο πρόσφατα κλεισμένα issues της ετικέτας (ΕΝΑ ερώτημα): αριθμός → { pr } ή { anatheorisi } (kleistaApo). */
+    kleista() {
       const [owner, name] = repo.split('/');
-      return kleistaMePrApo(JSON.parse(gh(['api', 'graphql', '-f', `query=${ERWTIMA_KLEISTON}`, '-F', `owner=${owner}`, '-F', `name=${name}`], undefined, false)));
+      return kleistaApo(JSON.parse(gh(['api', 'graphql', '-f', `query=${ERWTIMA_KLEISTON}`, '-F', `owner=${owner}`, '-F', `name=${name}`], undefined, false)));
     },
   };
 }
