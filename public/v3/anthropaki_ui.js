@@ -76,9 +76,9 @@ export function anthropakiUI(ctx) {
 
   // --- μέσα / έξω
   let api = null;
-  function mpike(a) {
+  function mpike(a, { xorisEstiasi = false } = {}) {
     api = a; lavi.hidden = true; mesa.hidden = false; mesa.style.display = 'grid';
-    exodos.focus?.({ preventScroll: true });
+    if (!xorisEstiasi) exodos.focus?.({ preventScroll: true });
     ev.emit?.('mesa', { energo: true, xoros: a.xoros });
   }
   function vgike() {
@@ -119,7 +119,23 @@ export function anthropakiUI(ctx) {
   ctx.anaFortosi?.push(() => enimerose());
   enimerose();
 
+  // ΣΥΓ-06 (μικρός χάρτης): μετακίνηση στο σημείο [x, z], στον μικρότερο χώρο που το περιέχει· η εστίαση μένει εκεί που είναι
+  function metakinise(P) {
+    if (!diathesimo || !Array.isArray(P) || !P.every(Number.isFinite)) return false;
+    const fs = vresFeats(), [x, z] = P;
+    let kal = null, e = Infinity;
+    fs.forEach((f, i) => {
+      if (!einaiXoros(f) || x < f.bb[0] || x > f.bb[3] || z < f.bb[2] || z > f.bb[5]) return;
+      const em = (f.bb[3] - f.bb[0]) * (f.bb[5] - f.bb[2]);
+      if (em < e) { kal = i; e = em; }
+    });
+    if (kal === null) return false;
+    const a = mpesMesa(v3, { canvas, feats: fs, xoros: kal, simeio: [x, z], otanVgei: vgike });
+    if (a) mpike(a, { xorisEstiasi: true });
+    return !!a;
+  }
+
   function katastrofi() { xoris.forEach(f => f?.()); off(); api?.exodos({ epanafora: false, sigi: true }); riza.remove(); }
   signal?.addEventListener('abort', katastrofi, { once: true });
-  return { katastrofi, get diathesimo() { return diathesimo; }, get mesa() { return !!api; } };
+  return { katastrofi, metakinise, get diathesimo() { return diathesimo; }, get mesa() { return !!api; } };
 }

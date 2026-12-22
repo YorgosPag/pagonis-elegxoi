@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import {
   EKDOSI_THEMATOS_3D, KATASTASI_EGKRISIS, arxeiaThematos, egkyroThema3d, mporeiNaOrisei, prosthikiSxoliou, themaDiorthosis, viewpointXml,
 } from '../../public/v3/themata_bcf.js';
-import { markupXml } from '../../public/v3/themata.js';
+import { markupXml, etiketaThematos } from '../../public/v3/themata.js';
 import { ENDEIXI_PAROXOS, ENDEIXI_TOPIKA, anagnorisiFonis, enoseKeimeno, ypostirixiFonis } from '../../public/v3/foni.js';
 import { prosarmogeasV3 } from '../../public/v3/prosarmogeas_v3.js';
 
@@ -46,7 +46,7 @@ test('νέα εντολή διόρθωσης: στοιχεία (μοναδικά
   assert.equal(t.v, EKDOSI_THEMATOS_3D);
   assert.deepEqual(t.thema.stoixeia, [G1, G2]);
   assert.equal(t.thema.katastasi, 'Ανοιχτό');
-  assert.equal(t.thema.typos, 'Θέμα μοντέλου');
+  assert.equal(t.thema.typos, 'Πρόβλημα');
   assert.equal(t.thema.sovarotita, 'Σημαντικό');
   assert.equal(t.thema.kanonas.kodikos, 'ΘΕΜ-01');
   assert.equal(t.opseis.length, 1);
@@ -285,4 +285,28 @@ test('προσαρμογέας v3: IfcGuid των επιλεγμένων (μον
   assert.deepEqual(klisi, [['pare', 'Θέμα'], ['anoixe', true], ['stigmiotypo', 'image/png']]);
   const t = themaDiorthosis({ titlos: 'x', stoixeia: p.epilegmena().gid, opsi: p.opsi(), stigmiotypo: p.stigmiotypo(), syggrafeas: 'Γ', ypefthynos: 'S' });
   assert.ok(t, 'ό,τι δίνει ο προσαρμογέας φτιάχνει έγκυρο θέμα');
+});
+
+test('ΘΕΜ-ΤΥΠΟΣ-01 (#390): τύπος θέματος στη φόρμα, badge «τύπος · #αριθμός», κωδικός κανόνα μόνο από έλεγχο', () => {
+  for (const typos of ['Πρόβλημα', 'Σύγκρουση', 'Αίτημα', 'Παρατήρηση']) assert.equal(neo({ typos }).thema.typos, typos);
+  assert.equal(neo({ typos: undefined }).thema.typos, 'Πρόβλημα', 'προεπιλογή: Πρόβλημα');
+  assert.equal(neo({ typos: 'Έλεγχος' }), null, 'ο τύπος «Έλεγχος» είναι μόνο των αυτόματων θεμάτων');
+  assert.equal(neo({ typos: 'ΛΑΘΟΣ' }), null);
+  const t = neo({ typos: 'Αίτημα' }).thema;
+  assert.equal(etiketaThematos(t, '#382'), 'Αίτημα · #382');
+  assert.equal(etiketaThematos(t), 'Αίτημα', 'χωρίς αριθμό: μόνο ο τύπος· ποτέ «ΘΕΜ-01»');
+  const apoElegxo = { typos: 'Έλεγχος', kanonas: { kodikos: 'Κ-101', arthro: 'Ελάχιστο ύψος', syndesmoi: [] } };
+  assert.equal(etiketaThematos(apoElegxo, '#7'), 'Έλεγχος · #7 · Κ-101');
+  const palio = { ...t, typos: 'Θέμα μοντέλου' };
+  assert.equal(etiketaThematos(palio, '#9'), 'Πρόβλημα · #9', 'τα υπάρχοντα θέματα εμφανίζονται ως «Πρόβλημα»');
+  assert.ok(egkyroThema3d({ ...neo(), thema: { ...neo().thema, typos: 'Θέμα μοντέλου' } }), 'τα παλιά θέματα δεν χάνονται');
+});
+
+test('ΘΕΜ-ΤΥΠΟΣ-01 (#390): η εξαγωγή .bcfzip γράφει σωστό TopicType', () => {
+  const markup = t => arxeiaThematos(t).find(a => a.onoma.endsWith('markup.bcf')).keimeno;
+  assert.match(markup(neo({ typos: 'Σύγκρουση' })), /TopicType="Σύγκρουση"/);
+  assert.match(markup(neo({ typos: 'Παρατήρηση' })), /TopicType="Παρατήρηση"/);
+  const palio = neo(); palio.thema.typos = 'Θέμα μοντέλου';
+  assert.match(markup(palio), /TopicType="Πρόβλημα"/);
+  assert.doesNotMatch(markup(palio), /Θέμα μοντέλου/);
 });

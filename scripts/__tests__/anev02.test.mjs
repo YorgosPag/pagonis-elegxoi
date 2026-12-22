@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { leipoun, elegxeKaiPeta, fortose, fortoseKoumpia, symplirose } from '../viewer_filakas.mjs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { diadromiPigis, leipoun, elegxeKaiPeta, fortose, fortoseKoumpia, symplirose } from '../viewer_filakas.mjs';
 import { paragomenaXorisAdeia } from '../elegxos_paragogo.mjs';
 
 const DOM = new URL('../../public/v3/apaitoumena_dom.json', import.meta.url);
@@ -55,4 +57,25 @@ test('κουμπιά viewer: νέο κουμπί μόνο από το repository
 test('κουμπιά viewer: χωρίς το σημείο εισαγωγής ⇒ σταματά με σαφές μήνυμα', () => {
   const xoris = XORIS_REAL.replace('>Σύρμα</button>', '>Συρμα</button>');
   assert.throws(() => symplirose(xoris, fortoseKoumpia(KOUMPIA)), /η σελίδα δεν ανέβηκε: το σημείο «>Σύρμα<\/button>» για το data-e="realistiki" βρέθηκε 0 φορές/);
+});
+
+// Σύνδεση dedomena3d: ο viewer διαβάζει και αντίγραφο της πηγής (--pigi), ώστε η δουλειά να μη φτάνει στο _CLAUDE πριν το merge
+test('viewer: πηγή χωρίς --pigi = ΕΛΕΓΧΟΙ.html του φακέλου· με --pigi = το αντίγραφο· --pigi χωρίς αρχείο σταματά', () => {
+  const enosi = (a, b) => `${a}/${b}`;
+  assert.equal(diadromiPigis([], 'F:/ergo', enosi), 'F:/ergo/ΕΛΕΓΧΟΙ.html');
+  // υπάρχον αρχείο .html → αυτό (αληθινό αρχείο στον δίσκο, όχι ψεύτικος έλεγχος)
+  const fak = mkdtempSync(join(tmpdir(), 'pigi-')), arxeio = join(fak, 'ΕΛΕΓΧΟΙ.html');
+  try {
+    writeFileSync(arxeio, '<!DOCTYPE html>');
+    assert.equal(diadromiPigis(['--pigi', arxeio], 'F:/ergo', enosi), arxeio);
+    // αρχείο που δεν υπάρχει → σφάλμα, ΟΧΙ η προεπιλογή του φακέλου
+    assert.throws(() => diadromiPigis(['--pigi', join(fak, 'λείπει.html')], 'F:/ergo', enosi), /δεν υπάρχει/);
+    // φάκελος με κατάληξη .html δεν είναι αρχείο
+    assert.throws(() => diadromiPigis(['--pigi', fak + '.html'], 'F:/ergo', enosi), /δεν υπάρχει/);
+    // όχι .html → σφάλμα, ακόμη κι αν υπάρχει
+    writeFileSync(join(fak, 'pigi.txt'), 'x');
+    assert.throws(() => diadromiPigis(['--pigi', join(fak, 'pigi.txt')], 'F:/ergo', enosi), /\.html/);
+  } finally { rmSync(fak, { recursive: true, force: true }); }
+  assert.throws(() => diadromiPigis(['--pigi'], 'F:/ergo', enosi), /--pigi/);
+  assert.throws(() => diadromiPigis(['--pigi', '--allo'], 'F:/ergo', enosi), /--pigi/);
 });

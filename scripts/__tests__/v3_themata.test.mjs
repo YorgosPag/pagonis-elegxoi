@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  EIDIKOTITES, EKDOSI_THEMATOS, KATASTASEIS, SOVAROTITES, TYPOI,
+  EIDIKOTITES, EKDOSI_THEMATOS, KATASTASEIS, SOVAROTITES, TYPOI, etiketaThematos, typosEmfanisis,
   apoEidos, egkyroThema, extensionsXml, filtroSovarotitas, markupXml, neoGuid, sovarotitaApoEidos, taxinomisi, themaApoEvrima,
 } from '../../public/v3/themata.js';
 
@@ -147,7 +147,8 @@ test('extensions.xml: οι επιτρεπτές τιμές (Priorities, TopicSta
   assert.ok(sti_seira(p, SEIRA_EXT), 'σειρά του extensions.xsd');
   for (const s of SOVAROTITES) assert.ok(x.includes(`<Priority>${s}</Priority>`), s);
   for (const s of KATASTASEIS) assert.ok(x.includes(`<TopicStatus>${s}</TopicStatus>`), s);
-  for (const s of TYPOI) assert.ok(x.includes(`<TopicType>${s}</TopicType>`), s);
+  for (const s of new Set(TYPOI.map(typosEmfanisis))) assert.ok(x.includes(`<TopicType>${s}</TopicType>`), s);
+  assert.ok(!x.includes('<TopicType>Θέμα μοντέλου</TopicType>'), 'το παλιό όνομα δεν εξάγεται');
   for (const s of EIDIKOTITES) assert.ok(x.includes(`<User>${s}</User>`), s);
   assert.equal((x.match(/<TopicLabel>/g) || []).length, 2, 'μόνο οι κανόνες του έγκυρου θέματος');
   assert.deepEqual(paidia(extensionsXml(), 1), ['TopicTypes', 'TopicStatuses', 'Priorities', 'Users'], 'χωρίς θέματα: χωρίς TopicLabels');

@@ -61,6 +61,16 @@ function orise3d(db) {
     if (!s.exists()) throw new Error(`λείπει από τη βάση ο όροφος ${id} του μοντέλου 3D`);
     return JSON.parse(s.val());   // {sha, b64}
   };
+  // ΣΥΓ-Δ (#377): δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}.
+  // → {sha, json} ή null όταν λείπουν (η σελίδα δείχνει «δεν υπάρχουν ιδιότητες IFC»). Τον έλεγχο sha256 τον κάνει το v3/dedomena3d.js.
+  X3.dedomena3d = async diadromi => {
+    const d = String(diadromi);
+    if (d !== 'index' && !(d.startsWith('orofoi/') && OROFOS_3D.test(d.slice(7)))) throw new Error(`μη έγκυρη διαδρομή δεδομένων 3D: ${d}`);
+    const s = await get(ref(db, `dedomena3d/${ergo}/${d}`));
+    if (!s.exists()) return null;
+    const v = s.val();
+    return typeof v === 'string' ? JSON.parse(v) : v;
+  };
 }
 
 /**
@@ -69,8 +79,11 @@ function orise3d(db) {
  * null. Μόνο όταν το index δεν υπάρχει ακόμη στη βάση: μεταβατικά το geo της μελέτης (meleti.html, ως τη ΜΕΛ-IFC).
  */
 function oriseVorra(db) {
-  const d3 = dedomena3d({
-    fortosi: async p => { const s = await get(ref(db, `dedomena3d/${ergo}/${p}`)); const v = s.exists() ? s.val() : null; return typeof v === 'string' ? JSON.parse(v) : v; },
+  // ΕΝΑΣ κοινός φορτωτής για βορρά, κάναβο και ιδιότητες (η σελίδα τον παίρνει από το ELEGXOI3D.d3): το index διαβάζεται μία φορά.
+  // «δεν υπάρχει στη βάση» = έργο χωρίς δεδομένα IFC ακόμη· κανονική κατάσταση, όχι προειδοποίηση.
+  const X3 = window.ELEGXOI3D;
+  const d3 = X3.d3 = dedomena3d({
+    fortosi: X3.dedomena3d,
     sfalma: (p, m) => { if (!/δεν υπάρχει στη βάση/.test(m)) console.warn(`Δεδομένα 3D (${p}): ${m}`); },
   });
   window.ELEGXOI3D.vorras = async meletes => {
