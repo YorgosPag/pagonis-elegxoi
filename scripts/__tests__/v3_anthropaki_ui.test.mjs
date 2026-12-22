@@ -150,3 +150,44 @@ test('τέλος του viewer (signal): φεύγει από τη σελίδα, 
   t.egg.defaultView.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
   assert.equal(t.raf.length, 0, 'η περιήγηση έκλεισε: τα πλήκτρα δεν κινούν πια');
 });
+
+test('ΣΥΓ-06 metakinise (μικρός χάρτης): στον μικρότερο χώρο που περιέχει το σημείο, εκεί, χωρίς να κλέβει την εστίαση', () => {
+  const t = neo();
+  const mesa = [];
+  t.ctx.ev.on('mesa', m => mesa.push(m));
+  t.egg.activeElement = 'χάρτης';
+  assert.equal(t.ui.metakinise([7, -6]), true);
+  assert.equal(t.ui.mesa, true);
+  assert.equal(mesa[0]?.energo, true);
+  assert.equal(mesa[0].xoros, 1, 'το ΥΠΝΟΔΩΜΑΤΙΟ (όχι ο τοίχος, όχι το σαλόνι)');
+  const k = t.kliseis.at(-1);
+  assert.ok(Math.abs(k.thesi[0] - 7) < 1e-9 && Math.abs(k.thesi[2] + 6) < 1e-9, 'στο σημείο του χάρτη');
+  assert.equal(k.provoli, 'prooptiki');
+  assert.equal(t.egg.activeElement, 'χάρτης', 'η εστίαση μένει στον χάρτη');
+  // ήδη μέσα: ξανά, σε άλλον χώρο· η έξοδος γυρνά στην όψη πριν από την ΠΡΩΤΗ είσοδο
+  assert.equal(t.ui.metakinise([2, -5]), true);
+  assert.equal(mesa.at(-1).xoros, 0);
+  assert.equal(t.ui.metakinise([20, 20]), false, 'έξω από χώρο: όχι');
+  assert.equal(t.ui.metakinise([NaN, 0]), false);
+  t.vres('v3-mesa-exodos').dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, false);
+  assert.deepEqual(t.tora().stoxos, [4, 4, -5], 'επαναφορά στην αρχική όψη');
+  t.ak.abort();
+});
+
+test('ΣΥΓ-06 metakinise χωρίς χώρους: false', () => {
+  const t = neo({ fs: XORIS });
+  assert.equal(t.ui.metakinise([0, -5]), false);
+  assert.equal(t.kliseis.length, 0);
+  t.ak.abort();
+});
+
+test('ΣΥΓ-06 metakinise: χώρος μέσα σε χώρο ⇒ ο μικρότερος · έξω κατά z ⇒ όχι', () => {
+  const t = neo({ fs: [...XOROI, { n: 'ΔΙΑΜΕΡΙΣΜΑ', ifc: 'IfcSpace', bb: [0, L, -8, 9, L + 2.9, -3] }] });
+  const mesa = [];
+  t.ctx.ev.on('mesa', m => mesa.push(m));
+  assert.equal(t.ui.metakinise([7, 5]), false, 'x μέσα, z έξω');
+  assert.equal(t.ui.metakinise([7, -6]), true);
+  assert.equal(mesa.at(-1).xoros, 1, 'το ΥΠΝΟΔΩΜΑΤΙΟ, όχι το ΔΙΑΜΕΡΙΣΜΑ που το περιέχει');
+  t.ak.abort();
+});
