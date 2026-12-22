@@ -39,6 +39,7 @@ export * as grigoroThema from './grigoro_thema.js';
 export * as diataxi from './diataxi.js';
 export * as plaisioThematos from './plaisio_thematos.js';
 export { protasiEidikotitas, eidikotitaStoixeiou } from './protasi_eidikotitas.js';
+export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_thematon.js';
 export { ONOMATA_EIDIKOTITON, onomaEidikotitas } from './themata.js';
 
 export const EKDOSI = '1.8.0';

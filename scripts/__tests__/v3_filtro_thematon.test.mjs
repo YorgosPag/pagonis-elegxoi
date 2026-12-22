@@ -122,3 +122,18 @@ test('ΘΕΜ-ΕΙΔ: η λίστα δείχνει «Αρχιτεκτονικό /
   s.value = 'S'; s.dispatchEvent(new Event('change'));
   assert.deepEqual(allages, ['S']);
 });
+
+test('ΘΕΜ-ΑΡ: η κάρτα δείχνει «#336» αντί για τον κωδικό του κανόνα· ο κωδικός μένει στο tooltip· χωρίς αριθμό όπως πριν', () => {
+  const { riza } = dom();
+  const ui = listaThematonUI(riza, {}, { filtro: neoFiltro() });
+  ui.ananeosi([th(1, 'Ανοιχτό'), th(2, 'Ανοιχτό')]);
+  const [g1, g2] = ui.themata().map(t => t.guid);
+  ui.arithmoi(new Map([[g1, 336]]));
+  const sima = g => riza.querySelector(`[data-guid="${g}"] .v3-themata-kanonas`);
+  assert.deepEqual([sima(g1).textContent, sima(g1).title], ['#336', 'Θέμα #336 · Κ-1 · ΝΟΚ']);
+  assert.ok(sima(g1).className.includes('v3-themata-arithmos'));
+  assert.match(riza.querySelector(`[data-guid="${g1}"] .v3-themata-anoixe`).title, /^#336 Θέμα 1\n.* · Κ-1 · ΝΟΚ$/);
+  assert.deepEqual([sima(g2).textContent, sima(g2).title], ['Κ-2', 'Κ-2 · ΝΟΚ']);
+  ui.arithmoi(null);
+  assert.equal(sima(g1).textContent, 'Κ-1');
+});

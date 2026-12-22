@@ -132,3 +132,13 @@ test('viewer: κουμπιά με χρώμα, γράμμα και aria-label· �
   assert.equal(t.goneas.paidia.length, 0);
   assert.equal(t.ctx.metaSxediasi.length + t.ctx.anaFortosi.length + t.akroates.size, 0, 'καθαρή καταστροφή');
 });
+
+test('ΘΕΜ-ΑΡ: η καρφίτσα δείχνει τον αριθμό του issue στο tooltip και στο aria-label (όταν υπάρχει)', () => {
+  filtroThematon.orise({ emfanisiKleiston: false, katastaseis: [] });
+  const t = neoCtx(), k = karfitses(t.ctx);
+  k.vale([thema('a', 'Ανοιχτό', ['G0']), thema('b', 'Ανοιχτό', ['G1'])], { arithmos: g => (g === 'a' ? 336 : undefined) });
+  const [, a, b] = t.goneas.paidia[0].paidia;
+  assert.deepEqual([a.title, a.getAttribute('aria-label')], ['#336 · Θέμα a · Ανοιχτό', 'Θέμα #336: Θέμα a · Ανοιχτό']);
+  assert.deepEqual([b.title, b.getAttribute('aria-label')], ['Θέμα b · Ανοιχτό', 'Θέμα: Θέμα b · Ανοιχτό']);
+  k.katastrofi();
+});

@@ -13,6 +13,7 @@
 import { gidLista } from './logiki.js';
 import { egkyroSimeioKatopsis } from './themata_bcf.js';
 import { filtroThematon, KLEISTO, PROS_ELEGXO } from './filtro_thematon.js';
+import { etiketaArithmou } from './arithmoi_thematon.js';
 
 export const XROMATA_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#d62d20', 'Σε εξέλιξη': '#e8731a', 'Προς έλεγχο': '#d4a106', 'Κλειστό': '#2e9d4f' });
 export const GRAMMA_KATASTASIS = Object.freeze({ 'Ανοιχτό': 'Α', 'Σε εξέλιξη': 'Ε', 'Προς έλεγχο': 'Δ', 'Κλειστό': '✓' });
@@ -105,7 +106,7 @@ export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akini
 const MEGETHOS = 22;   // px (CSS)· στην αφή 44 (WCAG 2.5.5)
 
 /**
- * Καρφίτσες πάνω στον viewer (ctx του πυρήνα). vale(themata, {anoixe, akinito, katastaseis}) τις ορίζει· ξαναϋπολογίζονται
+ * Καρφίτσες πάνω στον viewer (ctx του πυρήνα). vale(themata, {anoixe, akinito, katastaseis, arithmos: guid → n}) τις ορίζει· ξαναϋπολογίζονται
  * όταν αλλάζουν οι όροφοι που φαίνονται ή φορτώνεται όροφος. Κουμπιά HTML πάνω από τον καμβά, προβολή σε κάθε καρέ.
  */
 export function karfitses(ctx) {
@@ -150,7 +151,8 @@ export function karfitses(ctx) {
         const o = opsiKarfitsas(k.katastasi, m);   // η κατάσταση αλλάζει στο ίδιο κουμπί: μέγεθος / αδιαφάνεια κάθε φορά
         Object.assign(b.style, { width: `${o.m}px`, height: `${o.m}px`, marginLeft: `${-o.m / 2}px`, marginTop: `${-o.m}px`, opacity: String(o.adiafaneia) });
         b.style.background = k.xroma; b.style.color = k.keimeno; b.firstChild.textContent = k.gramma;
-        b.title = `${k.titlos} · ${k.katastasi}`; b.setAttribute('aria-label', `Θέμα: ${k.titlos} · ${k.katastasi}`);
+        const ar = etiketaArithmou(epiloges.arithmos?.(k.guid)), pro = ar ? `${ar} · ` : '';   // ΘΕΜ-ΑΡ
+        b.title = `${pro}${k.titlos} · ${k.katastasi}`; b.setAttribute('aria-label', `Θέμα${ar ? ` ${ar}` : ''}: ${k.titlos} · ${k.katastasi}`);
         nea.set(k.guid, b);
         strosi.append(b);
       }

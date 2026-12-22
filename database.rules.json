@@ -45,6 +45,15 @@
         }
       }
     },
+    "themata_ar": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        "$guid": {
+          ".write": false,
+          ".validate": "newData.isNumber() && newData.val() >= 1 && $guid.matches(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/)"
+        }
+      }
+    },
     "themata": {
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",

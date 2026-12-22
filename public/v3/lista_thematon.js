@@ -3,6 +3,7 @@
 // (BCF Components = IfcGuid του IFC, epilogi.vres). Τα θέματα ΔΕΝ αποθηκεύονται εδώ: κάθε αλλαγή πάει στη σελίδα με allagi(θέμα),
 // και η σελίδα αποφασίζει πού γράφεται. Όπως το dentro.js: εμφάνιση ΜΕΣΑ σε δοχείο της σελίδας, κλάσεις v3-themata-*.
 import { ftiaxeSyndesmo } from './syndesmos_thematos.js';
+import { etiketaArithmou } from './arithmoi_thematon.js';
 import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, filtroSovarotitas, onomaEidikotitas } from './themata.js';
 import { KATASTASEIS_FILTROU, KLEISTO, PROS_ELEGXO, filtroKatastasis, filtroThematon, keimenoProsElegxo, metrisiKatastaseon } from './filtro_thematon.js';
 
@@ -11,6 +12,8 @@ import { KATASTASEIS_FILTROU, KLEISTO, PROS_ELEGXO, filtroKatastasis, filtroThem
 // Ροή επαλήθευσης του BCF: ο διορθωτής βάζει «Προς έλεγχο» (η γέφυρα, όταν το issue κλείνει με συγχωνευμένο PR)· στη γραμμή
 // «Προς έλεγχο» φαίνονται «✓ Επαλήθευση — Κλείσιμο» και «↺ Επαναφορά (Ανοιχτό)». Γράφονται με τον ΙΔΙΟ δρόμο (allagi → σελίδα
 // → βάση, κανόνες: «Κλειστό» μόνο ο διαχειριστής).
+// ΘΕΜ-ΑΡ (Γιώργος 22/12/2026): ο αριθμός του issue («#336», arithmoi_thematon.js) στη θέση του κωδικού του κανόνα· ο κωδικός
+// («ΘΕΜ-01») μένει στο tooltip. Χωρίς αριθμό ακόμη: ο κωδικός, όπως πριν.
 
 /**
  * Τα στοιχεία του θέματος στους ΦΟΡΤΩΜΕΝΟΥΣ ορόφους.
@@ -125,7 +128,7 @@ const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο
  * @param {object} v3  ο viewer (epilogi, opsi)
  * @param {{allagi?: (thema: object) => void, opsiGia?: (guid: string) => object|null, keimena?: object}} [rythmiseis]
  *   allagi: κάθε έγκυρη αλλαγή κατάστασης / υπεύθυνου · opsiGia: η αποθηκευμένη όψη του θέματος (ή null)
- * @returns {{ananeosi(themata: object[]): void, themata(): object[], katastrofi(): void}}
+ * @returns {{ananeosi(themata: object[]): void, arithmoi(m: Map<string, number>): void, themata(): object[], katastrofi(): void}}
  */
 export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {}, filtro = filtroThematon } = {}) {
   const K = {
@@ -191,7 +194,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   riza.append(filtra, filtraKat, toast, lista, minima);
   doxeio.append(riza);
 
-  let themata = [], epilegmeno = null;   // guid του φωτισμένου θέματος (καρφίτσα / λίστα) ή null
+  let themata = [], epilegmeno = null, arithmoi = new Map();   // guid του φωτισμένου θέματος (καρφίτσα / λίστα) ή null
   const epiloges = new Set();
   // Esc: φεύγει η επισήμανση (δεν σταματά το Esc για τη σελίδα / το 3D)
   const pliktro = e => { if (e.key === 'Escape' && epilegmeno) epilexe(null); };
@@ -233,7 +236,8 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     const anoixe = el('button', 'v3-themata-anoixe'); anoixe.type = 'button'; styl(anoixe, STYL_TITLOS);
     const titlos = el('span', 'v3-themata-titlos', t.titlos); styl(titlos, STYL_TITLOS_KEIMENO);
     anoixe.append(titlos);
-    anoixe.title = `${t.titlos}\n${K.anoixe} · ${t.kanonas.kodikos} · ${t.kanonas.arthro}`;
+    const ar = etiketaArithmou(arithmoi.get(t.guid)), kanonas = `${t.kanonas.kodikos} · ${t.kanonas.arthro}`;
+    anoixe.title = `${ar ? `${ar} ` : ''}${t.titlos}\n${K.anoixe} · ${kanonas}`;
     anoixe.addEventListener('click', async () => {
       epilexe(t.guid, { estiasi: true });
       const r = await anoixeThema(v3, t, opsiGia(t.guid));
@@ -241,7 +245,8 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
       const leipoun = r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : '';
       minima.textContent = [r.minima, leipoun].filter(Boolean).join(' ');
     });
-    const kan = el('span', 'v3-themata-kanonas', t.kanonas.kodikos); kan.title = `${t.kanonas.kodikos} · ${t.kanonas.arthro}`; styl(kan, STYL_SIMA);
+    const kan = el('span', ar ? 'v3-themata-kanonas v3-themata-arithmos' : 'v3-themata-kanonas', ar || t.kanonas.kodikos);
+    kan.title = ar ? `Θέμα ${ar} · ${kanonas}` : kanonas; styl(kan, STYL_SIMA);
     const syn = el('button', 'v3-themata-syndesmos', '🔗'); syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi); styl(syn, STYL_EIKONIDIO);
     syn.addEventListener('click', async () => {
       const s = ftiaxeSyndesmo(egg.defaultView.location.href, t.guid);
@@ -329,6 +334,8 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     /** Νέα θέματα από τη σελίδα (π.χ. μετά από φόρτωση)· τα άκυρα αγνοούνται. Το φίλτρο μένει. */
     ananeosi(nea) { themata = (nea || []).map(egkyroThema).filter(Boolean); epilegmeno = neoEpilegmeno(themata, epilegmeno); zografise(); },
     themata: () => themata.map(t => egkyroThema(t)),
+    /** ΘΕΜ-ΑΡ: guid → αριθμός issue (από akroasiArithmon)· ξαναζωγραφίζει. */
+    arithmoi(m) { arithmoi = m instanceof Map ? m : new Map(); zografise(); },
     /** Άνοιγμα θέματος με το guid του (σύνδεσμος κοινοποίησης): όψη + επιλογή. false αν το θέμα δεν υπάρχει στη λίστα. */
     async anoixe(guid) {
       const t = themata.find(x => x.guid === guid);
