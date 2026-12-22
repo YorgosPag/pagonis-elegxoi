@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -14,9 +14,10 @@ const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('ne
 const yp = ms => new Promise(r => setTimeout(r, ms));
 const MM = 1e-3;
 
-async function anoixe(query = '?provoli=3d') {
+async function anoixe(query = '?provoli=3d', klasiko = true) {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query, allagi });
   await s.perimene(FORTOSE);
+  if (klasiko) await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ (όχι σε σύνδεσμο όψης: εκεί νικά ο σύνδεσμος)
   return s;
 }
 const timi = (s, e) => s.trexe(`return document.querySelector(${JSON.stringify(e)}).value;`);
@@ -297,7 +298,7 @@ test('ΤΟΜ-01 αποθηκευμένη τομή: όνομα → ένα κλι�
     // άλλος browser (άδεια τοπική αποθήκη): ο σύνδεσμος ανοίγει την ίδια τομή, κάμερα, ορατότητα, όροφο
     const u = new URL(href);
     assert.deepEqual([u.searchParams.get('provoli'), /^[A-Za-z0-9_-]+$/.test(u.searchParams.get('opsi'))], ['dipla', true]);
-    const s2 = await anoixe(u.search);
+    const s2 = await anoixe(u.search, false);
     try {
       await s2.perimene(`__v3.trexonOrofos === '2' && __v3.tomi.katastasi().katheti === 'y' && __v3.oratoiOrofoi().includes('2')`);
       await yp(1200);

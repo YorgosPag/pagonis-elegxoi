@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, anoixeDentro } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -31,7 +31,7 @@ test('δέντρο: Shift + κλικ = εύρος · Ctrl + Shift + κλικ = �
     await s.perimene(ETOIMO);
     await s.klik('#floors [data-f="2"]');
     await s.perimene(`${ETOIMO} === '2ος όροφος'`);
-    await s.klik('#v3tree summary');
+    await anoixeDentro(s);
     await s.perimene(`document.querySelector(${JSON.stringify(O2)})`);
     await s.klik(O2);
     // δύο επίπεδα ανοιχτά: το εύρος περνά από το ένα στο άλλο, με τη σειρά που φαίνονται οι γραμμές

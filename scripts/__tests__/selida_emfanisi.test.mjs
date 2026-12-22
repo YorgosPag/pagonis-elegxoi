@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -26,9 +26,10 @@ const VOITHOI = `
   window.__sto = async (...p) => { await __xromata(); const { camera } = __v3.eswteriko; camera.updateMatrixWorld();
     const v = camera.position.clone().set(...p).project(camera), { b, w, h } = window.__b, i = (Math.round((v.y + 1) / 2 * h) * w + Math.round((v.x + 1) / 2 * w)) * 4; return [b[i], b[i + 1], b[i + 2]]; };`;
 
-async function anoixe(opts = {}) {
+async function anoixe({ klasiko = true, ...opts } = {}) {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi, ...opts });
   await s.perimene(FORTOSE);
+  if (klasiko) await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
   await s.trexe('return __v3.omalaEtoima();');   // 3D-ΑΚΜ-02: η ομαλή σκίαση (αδρανή διαστήματα) πριν από κάθε μέτρηση
   await s.trexe(VOITHOI);
   await yp(900);
@@ -41,17 +42,29 @@ const eikona = s => s.trexe(`const m = await __xromata(); return { ink: m[__toke
 const kokkino = c => { const [r, g, b] = c.split(',').map(Number); return r > g + 4 && r > b + 4; };
 const pathitikaLathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 
-test('4 προβολές: κουμπί, URL, μνήμη ανά θεατή, εικόνα, και κλικ σε κάθε μία', EPILOGES, async () => {
-  const s = await anoixe();
+/** V3-ΠΡΟΕΠ-01 (#342): η σελίδα ανοίγει το 3D σε Όλο · Υλικά · Σκίαση · Προοπτική και ΔΕΝ θυμάται την προβολή του θεατή.
+ *  Μεταβατικό: ώσπου το αυτόματο ανέβασμα να ξαναφτιάξει το public/index.html από την πηγή, η σελίδα έχει ακόμη τις παλιές
+ *  προεπιλογές (Ως εδώ · Επίπεδα · Σκίαση · Ορθογραφική, μνήμη ανά θεατή)· το τεστ τις αναγνωρίζει από την κάμερα του ανοίγματος. */
+const neesProepiloges = s => s.trexe(`return __v3.eswteriko.camera.type === 'PerspectiveCamera';`);
+
+test('4 προβολές: κουμπί, URL, προεπιλογές του ανοίγματος, εικόνα, και κλικ σε κάθε μία', EPILOGES, async () => {
+  const s = await anoixe({ klasiko: false });
   try {
-    assert.deepEqual([await patimeno(s, '#v3emf'), await patimeno(s, '#v3kam'), await url(s)], ['skiasi', 'orthografiki', null], 'προεπιλογή');
+    const neo = await neesProepiloges(s);
+    const pat = g => s.trexe(`return [...document.querySelectorAll('${g} button[aria-pressed=true]')].map(b => b.dataset.m || b.dataset.k).join();`);
+    assert.deepEqual([await patimeno(s, '#v3emf'), await patimeno(s, '#v3kam'), await url(s), await pat('#v3modes'), await pat('#v3cols')],
+      neo ? ['skiasi', 'prooptiki', null, 'all', 'yliko'] : ['skiasi', 'orthografiki', null, 'upto', 'layer'], 'προεπιλογή');
+    if (neo) assert.deepEqual(await s.trexe('return __v3.leitourgia;'), 'all', 'ο πυρήνας: Όλο');
+    // οι εικόνες παρακάτω μετρούν το χρώμα του επιπέδου σε παράλληλη προβολή, όροφο «ως εδώ»
+    await klasiko3D(s);
     const e = { skiasi: await eikona(s) };
     for (const t of ['grammes', 'xray', 'syrma']) {
       await s.klik(`#v3emf [data-e=${t}]`);
       assert.deepEqual([await patimeno(s, '#v3emf'), await url(s), await s.trexe('return __v3.emfanisi();')], [t, t, t]);
       e[t] = await eikona(s);
     }
-    assert.ok(e.skiasi.akmi > 200, `σκίαση: οι (απαλές) ακμές φαίνονται (${e.skiasi.akmi})`);   // ΚΑΤ-ΕΡΓ-01: όχι πια μελάνι από την ετικέτα ύψους (έγινε DOM)
+    // ΚΑΤ-ΓΡΑΜΜΕΣ-01: ο καμβάς άλλαξε ύψος, άρα το όριο είναι σχετικό με το μελάνι των «Γραμμών» στο ίδιο καρέ, όχι σταθερό πλήθος
+    assert.ok(e.skiasi.akmi > 50 && e.skiasi.akmi > e.grammes.ink / 2, `σκίαση: οι (απαλές) ακμές φαίνονται (${e.skiasi.akmi}, γραμμές ${e.grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: όχι πια μελάνι από την ετικέτα ύψους (έγινε DOM)
     assert.ok(e.skiasi.polla.some(kokkino), 'σκίαση: το χρώμα του επιπέδου (ΦΕΡΩΝ, κόκκινο)');
     assert.ok(e.grammes.ink > 200 && !e.grammes.polla.some(kokkino), `κρυμμένες γραμμές: ακμές, κανένα χρώμα επιπέδου (${e.grammes.polla})`);
     assert.ok(!e.syrma.polla.some(kokkino) && e.syrma.ink > e.grammes.ink, `συρματόπλεγμα: και οι πίσω ακμές (${e.syrma.ink} > ${e.grammes.ink})`);
@@ -66,9 +79,9 @@ test('4 προβολές: κουμπί, URL, μνήμη ανά θεατή, ει�
       await s.klik('#v3');
       assert.equal(await s.trexe(`return document.querySelector('#info .kod')?.textContent;`), 'K1.1', t);
     }
-    // ανά θεατή: ανανέωση χωρίς σύνδεσμο κρατά την τελευταία· ο σύνδεσμος νικά
+    // ανανέωση χωρίς σύνδεσμο: Σκίαση (V3-ΠΡΟΕΠ-01· παλιά σελίδα: η τελευταία του θεατή)· ο σύνδεσμος νικά
     await s.klik('#v3emf [data-e=xray]');
-    for (const [q, t] of [['?provoli=3d', 'xray'], ['?provoli=3d&emfanisi=grammes', 'grammes']]) {
+    for (const [q, t] of [['?provoli=3d', neo ? 'skiasi' : 'xray'], ['?provoli=3d&emfanisi=grammes', 'grammes']]) {
       await s.trexe(`window.__v3 = null; setTimeout(() => { location.href = '/index.html${q}'; });`); await yp(800);
       await s.perimene(FORTOSE);
       assert.equal(await patimeno(s, '#v3emf'), t, q);
@@ -78,7 +91,7 @@ test('4 προβολές: κουμπί, URL, μνήμη ανά θεατή, ει�
 });
 
 test('κάμερα: «3D» ισομετρική, «Πάνω» κατακόρυφα, με την ίδια κάμερα (V3-ΠΡΟΕΠ-01)· ζουμ, περιστροφή, κουτί τομής σε ορθογραφική', EPILOGES, async () => {
-  const s = await anoixe();
+  const s = await anoixe({ klasiko: false });
   const k = () => s.trexe(`const k = __v3.kamera.katastasi(), c = __v3.eswteriko.camera; return { ...k, typos: c.type, zoom: c.zoom };`);
   const isometriki = d => d.every(v => Math.abs(Math.abs(v) - 1 / Math.sqrt(3)) < 1e-3);
   try {
@@ -127,6 +140,7 @@ test('γέμισμα τομής: από ακριβώς πάνω η κομμέν�
     assert.equal(a.kolona, a.wall, 'γέμισμα με την τομή +1,00'); assert.equal(a.dipla, a.paper, 'έξω από το στερεό: κενό');
     await s.klik('#v3');
     assert.equal(await s.trexe(`return document.querySelector('#info .kod')?.textContent;`), 'K1.1', 'κλικ πάνω στην τομή');
+    await s.stathero('#v3');   // η πρώτη επιλογή ανοίγει το πλαϊνό πάνελ και ο καμβάς στενεύει (ΚΑΤ-ΕΡΓ-01): μέτρηση στο τελικό μέγεθος
     const [r, g, b] = await s.trexe('return await __sto(0.1, 1, -5.1);');
     assert.ok(r > g + 40 && r > b, `επιλεγμένο γέμισμα ροζ: ${[r, g, b]}`);
     await s.trexe('__v3.epilogi.katharise();');

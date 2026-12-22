@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -32,9 +32,10 @@ const VOITHOI = `
       rixnoun: m.filter(o => o.castShadow).length, dexontai: m.filter(o => o.receiveShadow).length, ilios: scene.getObjectByName('realistiki-ilios')?.visible ?? null,
       fota: scene.children.filter(o => o.isLight && o.visible && o.name !== 'realistiki-ilios').length }; };`;
 
-async function anoixe(opts = {}) {
+async function anoixe({ klasiko = true, ...opts } = {}) {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi, ...opts });
   await s.perimene(FORTOSE);
+  if (klasiko) await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
   await s.trexe('return __v3.omalaEtoima();');   // 3D-ΑΚΜ-02: η ομαλή σκίαση (αδρανή διαστήματα) πριν από κάθε μέτρηση
   await s.trexe(VOITHOI);
   await yp(900);
@@ -59,7 +60,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     await s.klik('#v3emf [data-e=grammes]');
     const grammes = await eikona(s);
     await s.klik('#v3emf [data-e=skiasi]');
-    assert.ok(skiasi.polla.some(kokkino) && skiasi.akmi > 200, `σκίαση: χρώμα επιπέδου και (απαλές) ακμές (${skiasi.akmi})`);   // ΚΑΤ-ΕΡΓ-01: η ετικέτα ύψους έγινε DOM
+    // ΚΑΤ-ΓΡΑΜΜΕΣ-01: όριο σχετικό με το μελάνι των «Γραμμών» (ο καμβάς άλλαξε ύψος)
+    assert.ok(skiasi.polla.some(kokkino) && skiasi.akmi > 50 && skiasi.akmi > grammes.ink / 2, `σκίαση: χρώμα επιπέδου και (απαλές) ακμές (${skiasi.akmi}, γραμμές ${grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: η ετικέτα ύψους έγινε DOM
 
     await s.klik('#v3emf [data-e=realistiki]');
     assert.deepEqual([await patimeno(s, '#v3emf'), await url(s), await s.trexe('return __v3.emfanisi();')], ['realistiki', 'realistiki', 'realistiki']);
@@ -73,7 +75,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const real = await eikona(s);
     assert.ok(!real.polla.some(kokkino), `το χρώμα του ΥΛΙΚΟΥ (γκρι), όχι του επιπέδου (κόκκινο): ${real.polla}`);
     // χωρίς ακμές· ό,τι μένει στο χρώμα του μελανιού είναι το γέμισμα της τομής +1,00
-    assert.deepEqual(await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);'), [false], 'χωρίς ακμές');
+    const akmes = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');   // V3-ΠΡΟΕΠ-01: «Όλο» = όλοι οι όροφοι
+    assert.ok(akmes.length >= 1 && akmes.every(v => v === false), `χωρίς ακμές: ${akmes}`);
     assert.ok(real.ink < grammes.ink * 0.7, `λιγότερο μελάνι από τις γραμμές (${real.ink} < ${grammes.ink})`);
 
     // υψηλή: σκιές, και φαίνονται (η εικόνα αλλάζει)
@@ -99,7 +102,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
     assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
     await s.trexe('await __xromata(); return 1;'); await yp(300);   // οι ακμές ανάβουν στο επόμενο καρέ
-    assert.deepEqual(await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);'), [true], 'ξανά ακμές');
+    const xana = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');
+    assert.ok(xana.length >= 1 && xana.every(Boolean), `ξανά ακμές: ${xana}`);
     assert.equal((await katastasi(s)).energi, false);
 
     // ανανέωση με σύνδεσμο: ανοίγει κατευθείαν σε ρεαλιστική
@@ -124,6 +128,8 @@ test('σκιές: νέος χάρτης μόνο όταν αλλάζει το μ
     await s.trexe('__v3.kamera.iso();'); await yp(1300);
 
     // κρυφό στοιχείο: νέος χάρτης, και η εικόνα αλλάζει
+    // διάταξη k5: η πρώτη επιλογή ανοίγει το πάνελ δίπλα στο 3D και ο καμβάς αλλάζει μέγεθος· μία επιλογή πριν από τη λήψη αναφοράς
+    await s.trexe(`await __v3.epilogi.stoixeio('1', __v3.stoixeia('1').findIndex(f => /ΚΟΛΩΝΑ/.test(f.n))); await __v3.epilogi.katharise();`); await yp(800);
     await s.trexe('await __diafora();');
     await s.trexe(`const i = __v3.stoixeia('1').findIndex(f => /ΚΟΛΩΝΑ/.test(f.n)); await __v3.epilogi.stoixeio('1', i); __v3.epilogi.krypse(); await __v3.epilogi.katharise();`);
     assert.equal(await s.trexe('return __v3.epilogi.kryfa();'), 1);

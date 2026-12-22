@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, anoixeDentro } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -47,7 +47,7 @@ test('κρυμμένα: ένδειξη με πλήθος και «Δείξε ό�
     e = await endeixi();
     assert.match(e.keimeno, new RegExp(`Κρυμμένα: ${n} στοιχεί`));
     assert.equal(await s.trexe('return __v3.epilogi.trexousa();'), null, 'και από το δέντρο: το κρυμμένο επιλεγμένο φεύγει');
-    await s.klik('#v3tree summary');
+    await anoixeDentro(s);
     await s.perimene(`document.querySelectorAll('.v3-dentro-orofos').length >= 1`);
     await s.klik('.v3-dentro-orofos[data-orofos="1"]');
     const gkri = await s.trexe(`const g = document.querySelector('.v3-dentro-orofos[data-orofos="1"] + [role=group] [data-ly="${ly}"]'); return g && [g.getAttribute('aria-checked'), g.querySelector('.v3-dentro-keim').style.opacity, g.querySelector('.v3-dentro-mati').style.opacity];`);

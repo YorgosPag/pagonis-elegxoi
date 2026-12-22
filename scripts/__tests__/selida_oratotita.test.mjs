@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D, anoixeDentro } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -30,11 +30,12 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
   };
   try {
     await s.perimene(ETOIMO);
+    await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
     await s.klik('#floors [data-f="2"]');
     await s.perimene(`${ETOIMO} === '2ος όροφος'`);
     await s.klik('#v3cuts [data-c=h]');   // χωρίς τομή
     await s.klik('#v3top'); await kanena(1200);
-    await s.klik('#v3tree summary');
+    await anoixeDentro(s);
     await s.perimene(`document.querySelectorAll('.v3-dentro-orofos').length === 2`);
     assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-lista').getAttribute('role');`), 'tree');
 

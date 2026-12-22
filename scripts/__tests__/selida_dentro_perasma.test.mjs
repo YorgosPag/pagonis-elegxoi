@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, anoixeDentro } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -30,7 +30,7 @@ test('δέντρο ↔ 3D: πέρασμα και στις δύο πλευρές 
     assert.ok(kolona >= 0 && toixos >= 0);
 
     // ανοιχτό δέντρο με ανοιγμένους γονείς: επιλογή από «έξω» και μετά καθαρισμός
-    if (!(await s.trexe(`return document.querySelector('#v3tree').open;`))) await s.klik('#v3tree summary');
+    await anoixeDentro(s);
     await s.perimene(`document.querySelectorAll('.v3-dentro-orofos').length >= 1`);
     await s.trexe(`await __v3.epilogi.stoixeio('1', ${kolona}, 'katopsi'); await __v3.epilogi.stoixeio('1', ${toixos}, 'katopsi');`);
     await s.perimene(`document.querySelector('[data-k="1#${kolona}"]') && document.querySelector('[data-k="1#${toixos}"]')`);
@@ -51,6 +51,7 @@ test('δέντρο ↔ 3D: πέρασμα και στις δύο πλευρές 
     assert.deepEqual([await fotismena(), await tonismenes()], ['', ''], 'έξω από το 3D σβήνουν και τα δύο');
 
     // δέντρο → 3D: ποντίκι πάνω στη γραμμή του τοίχου φωτίζει τον τοίχο· έξω από τη λίστα σβήνει
+    await anoixeDentro(s);   // ΚΑΤ-ΕΡΓ-01: η επιλογή από την κάτοψη γύρισε το πάνελ στις «Ιδιότητες»
     const [gx, gy] = await s.trexe(`const g = document.querySelector('[data-k="1#${toixos}"]'); g.scrollIntoView({block: 'center'}); const b = g.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
     await pontiki(gx, gy); await yp(100);
     assert.equal(await fotismena(), 'ΤΟΙΧΟΣ_1_2');

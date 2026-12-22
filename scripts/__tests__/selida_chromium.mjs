@@ -51,7 +51,7 @@ async function server(publicRiza, vasi, allagi) {
   return { url: `http://127.0.0.1:${s.address().port}`, zitithikan, kleise: () => { s.closeAllConnections(); s.close(); } };
 }
 
-/** Ανοίγει τη σελίδα. Επιστρέφει { trexe, perimene, klik, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
+/** Ανοίγει τη σελίδα. Επιστρέφει { trexe, perimene, klik, stathero, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
 export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
   const chromium = vresChromium();
   if (!chromium) throw new Error('δεν βρέθηκε Chromium (CHROME_BIN)');
@@ -132,16 +132,44 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', plato
       }
     };
     /** Πραγματικό κλικ: σε στοιχείο (στο κέντρο του, ή σε [x, y] από το κέντρο). */
+    // περιμένει ώσπου η θέση και το μέγεθος του στοιχείου μείνουν ίδια για 3 διαδοχικά frames (ως ~1,5″)
+    const stathero = epilogeas => trexe(`const e = document.querySelector(${JSON.stringify(epilogeas)}); if (!e) return;
+      let p = '', idia = 0; for (let i = 0; i < 90 && idia < 3; i++) { await new Promise(r => requestAnimationFrame(r));
+        const b = e.getBoundingClientRect(), k = [b.left, b.top, b.width, b.height].join(); idia = k === p ? idia + 1 : 0; p = k; }`);
     const klik = async (epilogeas, [dx, dy] = [0, 0]) => {
+      // Στόχος μέσα σε κλειστό αναδυόμενο μενού (menou.js: «Τομή», «Εμφάνιση», «Όροφοι»), σε κλειστό πάνελ ή σε μη επιλεγμένη
+      // καρτέλα (διάταξη 3D, #k5pan): ο χρήστης ανοίγει πρώτα, από έξω προς τα μέσα, ό,τι τον κρύβει, με το κουμπί που το
+      // ελέγχει (WAI-ARIA: aria-controls + aria-expanded / aria-selected). Ίδιο κλικ με του χρήστη, όχι αλλαγή κατάστασης.
+      const anoigma = await trexe(`const e = document.querySelector(${JSON.stringify(epilogeas)});
+        let kryfo = null;   // το εξωτερικότερο: ανοίγει πρώτο, τα εσωτερικά στο επόμενο πέρασμα
+        for (let x = e && e.parentElement; x; x = x.parentElement) {
+          const k = x.id && [...document.querySelectorAll('[aria-controls="' + x.id + '"]')].find(b => !x.contains(b));
+          if (k && (x.hidden || k.getAttribute('aria-expanded') === 'false' || k.getAttribute('aria-selected') === 'false')) kryfo = k;
+        }
+        return !kryfo ? '' : kryfo.id ? '#' + kryfo.id : '[aria-controls="' + kryfo.getAttribute('aria-controls') + '"]';`);
+      if (anoigma && anoigma !== epilogeas) {
+        await klik(anoigma);
+        await klik(epilogeas, [dx, dy]);
+        // αναδυόμενο μενού (aria-haspopup) που μένει ανοιχτό μετά την επιλογή (menou.js «Τομή», με πεδία): ο χρήστης το κλείνει
+        // με το ίδιο κουμπί, ώστε να μη σκεπάζει το 3D ούτε να κρατά την εστίαση στα επόμενα βήματα του τεστ· όχι όταν ο στόχος
+        // είναι πεδίο (ο χρήστης θα γράψει μέσα του)
+        const anoixto = await trexe(`const k = document.querySelector(${JSON.stringify(anoigma)}); const e = document.querySelector(${JSON.stringify(epilogeas)});
+          return !!k && k.hasAttribute('aria-haspopup') && k.getAttribute('aria-expanded') === 'true' && !(e && e.matches('input, textarea, select, [contenteditable]'));`).catch(() => false);
+        if (anoixto) await klik(anoigma);
+        return;
+      }
+      await stathero(epilogeas);   // η διάταξη ησυχάζει πρώτα (π.χ. η μπάρα #k2bar ψηλώνει καθώς γεμίζει και τα κουμπιά ζουμ ακολουθούν ένα frame μετά)
       const p = await trexe(`const e = document.querySelector(${JSON.stringify(epilogeas)}); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(), x = b.left + b.width / 2 + ${dx}, y = b.top + b.height / 2 + ${dy};
         const u = document.elementFromPoint(x, y);
         window.__klikStoxos = undefined; window.__klikE = e;   // πού έπεσε ΠΡΑΓΜΑΤΙΚΑ το πάτημα (η διάταξη μπορεί να άλλαξε μετά τη μέτρηση)
-        addEventListener('pointerdown', ev => { window.__klikStoxos = ev.target; }, { capture: true, once: true });
-        return [x, y, !!u && (e.contains(u) || u.contains(e))];`);
-      if (!p[2]) throw new Error(`κλικ στο ${epilogeas}: το σκεπάζει άλλο στοιχείο`);   // π.χ. η κολλημένη μπάρα της σελίδας
+        // κρίνεται ΤΗ ΣΤΙΓΜΗ του πατήματος: η σελίδα μπορεί μετά να ξαναχτίσει το περιεχόμενο του κουμπιού (π.χ. marks() στο #floors)
+        addEventListener('pointerdown', ev => { const t = ev.target; window.__klikStoxos = e.contains(t) || t.contains(e) ? ''
+          : (t.id ? '#' + t.id : t.tagName.toLowerCase() + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\\s+/).join('.') : '')); }, { capture: true, once: true });
+        const ok = !!u && (e.contains(u) || u.contains(e));
+        return [x, y, ok, ok || !u ? '' : (u.id ? '#' + u.id : u.tagName.toLowerCase() + (typeof u.className === 'string' && u.className.trim() ? '.' + u.className.trim().split(/\\s+/).join('.') : ''))];`);
+      if (!p[2]) throw new Error(`κλικ στο ${epilogeas}: το σκεπάζει άλλο στοιχείο${p[3] ? ` (${p[3]})` : ''}`);   // π.χ. η κολλημένη μπάρα της σελίδας
       await klikSe(p[0], p[1]);
-      const pou = await trexe(`const e = window.__klikE, t = window.__klikStoxos; delete window.__klikStoxos; delete window.__klikE;
-        return !t || e.contains(t) || t.contains(e) ? '' : (t.id ? '#' + t.id : t.tagName.toLowerCase() + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\\s+/).join('.') : ''));`)
+      const pou = await trexe(`const t = window.__klikStoxos; delete window.__klikStoxos; delete window.__klikE; return t || '';`)
         .catch(() => '');   // το κλικ άλλαξε σελίδα (πλοήγηση): δεν υπάρχει τίποτα να ελεγχθεί
       if (pou) throw new Error(`κλικ στο ${epilogeas}: το πάτημα έπεσε στο ${pou} (η σελίδα άλλαξε διάταξη ανάμεσα στη μέτρηση και στο κλικ)`);
     };
@@ -159,6 +187,25 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', plato
 
     await cdp('Page.navigate', { url: `${srv.url}/index.html${query}` });
     await perimene(`document.getElementById('eisodos')?.hidden`, 'η σελίδα φόρτωσε τα δεδομένα');
-    return { trexe, perimene, klik, klikSe, pliktro, eikona, konsola, zitithikan: srv.zitithikan, cdp, kleise };
+    return { trexe, perimene, klik, klikSe, stathero, pliktro, eikona, konsola, zitithikan: srv.zitithikan, cdp, kleise };
   } catch (e) { await kleise(); throw e; }
+}
+export async function klasiko3D(s) {
+  const allaxe = await s.trexe(`const p = [['#v3modes', 'm', 'upto'], ['#v3cols', 'k', 'layer'], ['#v3kam', 'v', 'orthografiki']]
+      .map(([g, d, v]) => document.querySelector(g + ' [data-' + d + '="' + v + '"]')).filter(b => b && b.getAttribute('aria-pressed') !== 'true');
+    p.forEach(b => b.click()); return p.length;`);
+  if (allaxe) {
+    await s.perimene(`['#v3modes [data-m=upto]', '#v3cols [data-k=layer]', '#v3kam [data-v=orthografiki]'].every(e => document.querySelector(e).getAttribute('aria-pressed') === 'true')
+      && document.querySelector('#v3msg').hidden`, 'κλασική κατάσταση 3D');
+    await new Promise(r => setTimeout(r, 600));
+  }
+  return allaxe;
+}
+/** Η σελίδα έχει τις προεπιλογές του V3-ΠΡΟΕΠ-01 (το 3D άνοιξε σε προοπτική);  μεταβατικό, ώσπου το public/index.html να ξαναφτιαχτεί από την πηγή. */
+export const neesProepiloges = s => s.trexe(`return document.querySelector('#v3kam [data-v=prooptiki]')?.getAttribute('aria-pressed') === 'true';`);
+/** Ανοίγει το δέντρο μοντέλου όπως ο χρήστης. Με τη διάταξη k5 το δέντρο είναι στην καρτέλα «Δέντρο» του πάνελ (#k5pan), που το ανοίγει μόνη της·
+ *  ένα τυφλό κλικ στο «summary» θα το ΕΚΛΕΙΝΕ. Χωρίς k5: κλικ στο «summary» μόνο αν είναι κλειστό. */
+export async function anoixeDentro(s) {
+  if (await s.trexe(`return !!document.querySelector('#k5t-dentro');`)) await s.klik('#k5t-dentro');
+  if (!(await s.trexe(`return document.querySelector('#v3tree').open;`))) await s.klik('#v3tree summary');
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -36,17 +36,23 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
   const analysi = t => s.trexe(`const e = document.querySelector('.v3-grammi-epilogis select'); e.value = '${t}'; e.dispatchEvent(new Event('change')); return __v3.epilogi.analysi();`);
   try {
     await s.perimene(FORTOSE);
+    await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
     if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
     await s.trexe(`await __v3.orofos('1', 'one');`);
     // από ανατολικά, στο ύψος 2,5 (πάνω από το τζάμι): η κολώνα (K1.1) μπροστά και ο τοίχος πίσω της, που φαίνεται και δίπλα της
     await s.trexe(`__v3.kamera.orise({ provoli: 'prooptiki', thesi: [12, 2.5, -5], stoxos: [-4.7, 2.5, -5] }, false);`);
     await yp(400);
-    const [x, y] = await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
-    const keno = () => klik(x, y + 360);   // κάτω από όλα: καθαρίζει την επιλογή και τον κύκλο του ξανά-κλικ
+    // το πάνελ ανοίγει με την πρώτη επιλογή και ο καμβάς στενεύει (ΚΑΤ-ΕΡΓ-01): κέντρο και κενό μετριούνται τη στιγμή του κλικ
+    const thesi = () => s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); const c = __v3.eswteriko.renderer.domElement, x = b.left + b.width / 2;
+      // κάτω από όλα, μέσα στον καμβά και όχι πάνω σε στοιχείο της σελίδας που τον σκεπάζει
+      const k = [30, 45, 60, 80, 100].map(d => b.bottom - d).find(y => document.elementFromPoint(x, y) === c);
+      return [x, b.top + b.height / 2, k];`);
+    const kentro = async (m = 0) => { const [x, y] = await thesi(); return klik(x, y, m); };
+    const keno = async () => { const [x, , kato] = await thesi(); assert.ok(kato, 'σημείο κενού μέσα στον καμβά'); return klik(x, kato); };   // καθαρίζει την επιλογή και τον κύκλο του ξανά-κλικ
     assert.equal(await s.trexe(`return !!document.querySelector('.v3-grammi-epilogis') && document.querySelector('.v3-grammi-epilogis select').value;`), 'stoixeio');
 
     // κλικ = ένα · Ctrl+κλικ σε άλλο σημείο (ο τοίχος, δίπλα στην κολώνα) = πρόσθεση · ξανά Ctrl+κλικ = αφαίρεση
-    await klik(x, y);
+    await kentro();
     assert.equal(await epilegmena(), 'ΚΟΛΩΝΑ_1_1');
     assert.equal(await grammi(), '');
     const [xt, yt] = await s.trexe(`const v = new __v3.eswteriko.camera.position.constructor(-4.7, 2.5, -8.2).project(__v3.eswteriko.camera), b = __v3.eswteriko.renderer.domElement.getBoundingClientRect();
@@ -61,11 +67,11 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
 
     // ανάλυση επιλογής: Όροφος = όλα του ορόφου · Ομάδα = ίδιος γονέας (εδώ μόνο η κολώνα έχει goneas· το p είναι διαδρομή σκηνής) · τιμή θυμάται το γεγονός
     assert.equal(await analysi('orofos'), 'orofos');
-    await keno(); await klik(x, y);
+    await keno(); await kentro();
     assert.equal(await epilegmena(), 'ΚΟΛΩΝΑ_1_1,ΤΖΑΜΙ_1_3,ΤΟΙΧΟΣ_1_2');
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-dentro-lista [aria-selected=true]').length <= 3;`), true);
     assert.equal(await analysi('omada'), 'omada');
-    await keno(); await klik(x, y);
+    await keno(); await kentro();
     assert.equal(await epilegmena(), 'ΚΟΛΩΝΑ_1_1');
     await analysi('stoixeio');
 
@@ -73,13 +79,14 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
     await s.trexe(`document.querySelector('.v3-grammi-epilogis button:nth-of-type(2)').click();`);
     assert.equal(await epilegmena(), 'ΚΟΛΩΝΑ_1_1');
     await s.trexe(`await __v3.orofos('1', 'all');`); await yp(300);
-    await keno(); await klik(x, y);
+    await keno(); await kentro();
     await s.trexe(`document.querySelector('.v3-grammi-epilogis button:nth-of-type(2)').click();`);
     assert.equal(await epilegmena(), 'ΚΟΛΩΝΑ_1_1,ΚΟΛΩΝΑ_2_1');
     assert.equal(await grammi(), '2 επιλεγμένα');
     await s.trexe(`await __v3.orofos('1', 'one');`); await yp(300);
 
     // παράθυρο: μικρό ορθογώνιο γύρω από το κέντρο. Window (→) = τίποτα ολόκληρο μέσα· crossing (←) = κολώνα + τοίχος πίσω
+    const [x, y] = await thesi();
     const prin = await kamera();
     await syre([x - 20, y - 20], [x + 20, y + 20]);
     assert.equal(await epilegmena(), '', 'window: τίποτα ολόκληρο μέσα');
