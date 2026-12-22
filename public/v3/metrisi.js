@@ -175,24 +175,50 @@ export function elaxistiTrigonon(A, B) {
 export function elaxistiApostasi(A, B) {
   const nA = Math.floor((A?.length || 0) / 9), nB = Math.floor((B?.length || 0) / 9);
   if (!nA || !nB) return null;
-  // χωρίς πίνακα όλων των ζευγών (nA·nB): τα τρίγωνα του Α κατά την απόσταση από το κουτί όλου του Β, του Β κατά την απόσταση
-  // από το κουτί όλου του Α · τα κοντινά ζεύγη έρχονται πρώτα, οπότε το «καλύτερο ως τώρα» μικραίνει γρήγορα και κόβει τα υπόλοιπα
+  // δέντρο κουτιών (BVH) σε κάθε στοιχείο και διπλή διάσχιση «κοντινότερο πρώτα», όπως το three-mesh-bvh (closestPointToGeometry):
+  // ζεύγος κόμβων που απέχει όσο ή περισσότερο από το καλύτερο ως τώρα δεν ανοίγεται · O(n log n) αντί για O(nA·nB) και όταν
+  // το ένα στοιχείο είναι μέσα στο κουτί του άλλου (διαγώνιο δοκάρι πάνω από πλάκα, σωλήνας μέσα σε σκάλα)
   const kA = Array.from({ length: nA }, (_, i) => kouti(A, i * 9)), kB = Array.from({ length: nB }, (_, j) => kouti(B, j * 9));
-  const enosi = k => k.reduce((u, b) => u.map((v, n) => (n < 3 ? Math.min : Math.max)(v, b[n])));
-  const olA = enosi(kA), olB = enosi(kB);
-  const seiraA = kA.map((k, i) => [apostasiKoution(k, olB), i]).sort((x, y) => x[0] - y[0]);
-  const seiraB = kB.map((k, j) => [apostasiKoution(k, olA), j]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const dA = dentro(kA), dB = dentro(kB);
   let best = null;
-  for (const [katA, i] of seiraA) {
-    if (best && katA >= best.apostasi) break;   // κάτω όριο για όλα τα επόμενα τρίγωνα του Α
-    for (const j of seiraB) {
-      if (best && apostasiKoution(kA[i], kB[j]) >= best.apostasi) continue;
-      const r = elaxistiTrigonon(trigono(A, i * 9), trigono(B, j * 9));
-      if (!best || r.apostasi < best.apostasi) best = r;
-      if (best.apostasi === 0) return best;
+  const fyllo = (na, nb) => {
+    for (let p = na.lo; p < na.hi; p++) {
+      const i = dA.idx[p];
+      for (let q = nb.lo; q < nb.hi; q++) {
+        const j = dB.idx[q];
+        if (best && apostasiKoution(kA[i], kB[j]) >= best.apostasi) continue;
+        const r = elaxistiTrigonon(trigono(A, i * 9), trigono(B, j * 9));
+        if (!best || r.apostasi < best.apostasi) best = r;
+      }
     }
-  }
+  };
+  const zeygos = (na, nb, kat) => {
+    if (best && (best.apostasi === 0 || kat >= best.apostasi)) return;
+    if (!na.a && !nb.a) { fyllo(na, nb); return; }
+    const spaseA = !nb.a || (na.a && megethos(na.k) >= megethos(nb.k));
+    const x = spaseA ? [[na.a, nb], [na.b, nb]] : [[na, nb.a], [na, nb.b]];
+    const d = x.map(([u, v]) => apostasiKoution(u.k, v.k));
+    const seira = d[0] <= d[1] ? [0, 1] : [1, 0];
+    for (const n of seira) zeygos(x[n][0], x[n][1], d[n]);
+  };
+  zeygos(dA.riza, dB.riza, apostasiKoution(dA.riza.k, dB.riza.k));
   return best;
+}
+const megethos = k => Math.hypot(k[3] - k[0], k[4] - k[1], k[5] - k[2]);
+/** BVH πάνω σε κουτιά τριγώνων: μέση τιμή στον μεγαλύτερο άξονα, ως 4 τρίγωνα ανά φύλλο. idx = σειρά των τριγώνων στα φύλλα. */
+function dentro(K) {
+  const idx = K.map((_, i) => i), kentro = (i, a) => K[i][a] + K[i][a + 3];
+  const ftiaxe = (lo, hi) => {
+    const k = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let p = lo; p < hi; p++) for (let a = 0; a < 3; a++) { const b = K[idx[p]]; if (b[a] < k[a]) k[a] = b[a]; if (b[a + 3] > k[a + 3]) k[a + 3] = b[a + 3]; }
+    if (hi - lo <= 4) return { k, lo, hi };
+    const ex = [k[3] - k[0], k[4] - k[1], k[5] - k[2]], ax = ex.indexOf(Math.max(...ex));
+    const s = idx.slice(lo, hi).sort((u, v) => kentro(u, ax) - kentro(v, ax));
+    for (let p = lo; p < hi; p++) idx[p] = s[p - lo];
+    const mid = (lo + hi) >> 1;
+    return { k, lo, hi, a: ftiaxe(lo, mid), b: ftiaxe(mid, hi) };
+  };
+  return { riza: ftiaxe(0, K.length), idx };
 }
 
 // ---------------------------------------------------------------- έλξη (snap)

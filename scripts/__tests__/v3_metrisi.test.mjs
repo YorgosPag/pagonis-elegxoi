@@ -136,7 +136,7 @@ test('geometriaStoixeiou: 12 τρίγωνα, 12 πραγματικές ακμέ�
 
 /** Ψεύτικο ctx: κάμερα από πάνω, ακτίνα που χτυπά το κουτί στο (x, 2, z), canvas 200×200 με ακροατές. */
 function stisi() {
-  const akroates = [], gegonota = [];
+  const akroates = [], gegonota = [], akoui = {};
   const canvas = {
     style: {}, ownerDocument: null, parentElement: null,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }),
@@ -148,7 +148,7 @@ function stisi() {
   const ctx = {
     THREE, canvas, camera, signal: null, FL: new Map([['1', rec]]), r: { refElevation: 40 }, idx: {}, orofos: '1',
     flo: () => ({ stathmes: { L: 0 } }), metaSxediasi: [], zitaSxediasi: () => {},
-    ev: { emit: (t, e) => gegonota.push([t, e]), on: () => {} },
+    ev: { emit: (t, e) => { gegonota.push([t, e]); for (const f of akoui[t] ?? []) f(e); }, on: (t, f) => (akoui[t] ??= []).push(f) },
     ndc: (x, y) => new THREE.Vector2(x / 100 - 1, 1 - y / 100),
     aktina: ndc => {   // κάθετα από πάνω: σημείο στην πάνω όψη του κουτιού (y = 2) αν x, z μέσα στο 0..2
       const x = ndc.x * 2 + 1, z = 1 - ndc.y * 2;
@@ -275,4 +275,32 @@ test('εργαλείο 3D: διπλό κλικ = ένα σημείο · ελάχ
   const ap1 = t.api.metriseis().at(-1).apotelesma;
   for (let i = 0; i < 5; i++) { ctx.metaSxediasi.forEach(f => f()); fores += t.api.metriseis().at(-1).apotelesma === ap1 ? 0 : 1; }
   assert.equal(fores, 0, 'ίδιο αποτέλεσμα από την κρυφή μνήμη'); kontaSe(ap1.timi, 1);
+});
+
+test('ελάχιστη απόσταση: μπλεγμένα στοιχεία (το ένα μέσα στο κουτί του άλλου) · σωστή και χωρίς τετραγωνικό κόστος', () => {
+  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const tri = (T, c, e) => { for (let k = 0; k < 9; k++) T.push(c[k % 3] + (r() - 0.5) * e); };
+  const plaka = n => { const T = []; for (let i = 0; i < n; i++) tri(T, [r() * 10, 0, r() * 10], 0.3); return T; };
+  const dokari = n => { const T = []; for (let i = 0; i < n; i++) { const t = r(); tri(T, [t * 10, 0.5 + t * 2.5 + r() * 0.2, t * 10], 0.2); } return T; };
+  const pt = (T, i) => [0, 3, 6].map(k => P(T[i + k], T[i + k + 1], T[i + k + 2]));
+  const A = dokari(150), B = plaka(150);
+  let ex = Infinity;
+  for (let i = 0; i < A.length; i += 9) for (let j = 0; j < B.length; j += 9) ex = Math.min(ex, M.elaxistiTrigonon(pt(A, i), pt(B, j)).apostasi);
+  assert.ok(Math.abs(M.elaxistiApostasi(A, B).apostasi - ex) < 1e-9, 'ίδια με την εξαντλητική');
+  const A2 = dokari(10000), B2 = plaka(10000), t0 = performance.now();
+  assert.ok(M.elaxistiApostasi(A2, B2));
+  assert.ok(performance.now() - t0 < 2000, 'διαγώνιο δοκάρι πάνω από πλάκα, 10000 × 10000 τρίγωνα (ήταν δεκάδες δευτερόλεπτα)');
+});
+
+test('εργαλείο 3D: ανοίγει και όταν είναι ανοιχτό το «Ζουμ παράθυρο» (το κλείσιμό του δεν ξανακλείνει τη μέτρηση)', () => {
+  const { t, ctx, gegonota } = stisi();
+  // όπως το plaisio.js: orise(p, z) → γεγονός «ergaleio» {parathyro, zoom}
+  let parathyro = false, zoom = true;
+  const orise = (p, z) => { parathyro = !!p; zoom = !!z && !parathyro; ctx.ev.emit('ergaleio', { parathyro, zoom }); };
+  ctx.plaisio = { ergaleio: nai => (orise(nai, zoom && !nai), parathyro), zoom: nai => (orise(parathyro && !nai, nai), zoom) };
+  assert.equal(t.api.ergaleio('apostasi'), true);
+  assert.equal(t.energo, true); assert.equal(zoom, false, 'το ζουμ έκλεισε');
+  assert.deepEqual(gegonota.filter(g => g[0] === 'metrisiErgaleio'), [['metrisiErgaleio', { energo: true, eidos: 'apostasi' }]]);
+  ctx.plaisio.zoom(true);
+  assert.equal(t.energo, false, 'άλλο εργαλείο ανοίγει → η μέτρηση κλείνει');
 });

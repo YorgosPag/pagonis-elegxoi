@@ -198,9 +198,11 @@ export function metrisi3d(ctx) {
     const neo = !!nai, alloEidos = neo && eidos !== m.eidos;
     if (alloEidos) m = M.nea(eidos);
     if (neo === energo && !alloEidos) { ksanaSxediase(); return energo; }
+    // τα εργαλεία του plaisio κλείνουν ΠΡΙΝ γίνει energo: το γεγονός «ergaleio» που στέλνουν δεν πρέπει να κλείσει τη μέτρηση
+    if (neo) { ctx.plaisio?.ergaleio?.(false); ctx.plaisio?.zoom?.(false); }
     energo = neo;
-    if (energo) { ctx.plaisio?.ergaleio?.(false); ctx.plaisio?.zoom?.(false); pes(M.odigia(m)); }
-    else { m = M.nea(m.eidos); elxi = null; stavros = null; }
+    if (energo) pes(M.odigia(m));
+    else { m = M.nea(m.eidos); elxi = null; stavros = null; cacheStoixeion.clear(); }
     canvas.style.cursor = energo ? 'crosshair' : '';
     ev.emit('metrisiErgaleio', { energo, eidos: m.eidos });
     ksanaSxediase();
@@ -216,7 +218,7 @@ export function metrisi3d(ctx) {
     deiktis = { x: e.clientX, y: e.clientY }; stavros = null;
     if (raf) return;
     const pr = egg?.defaultView?.requestAnimationFrame ?? (f => setTimeout(f, 16));
-    raf = pr(() => { raf = 0; if (!energo || !deiktis) return; elxi = vres(deiktis.x, deiktis.y); sxediase(); });
+    raf = pr(() => { raf = 0; if (signal?.aborted || !energo || !deiktis) return; elxi = vres(deiktis.x, deiktis.y); sxediase(); });
   }, { signal, capture: true });
   canvas.addEventListener('pointerleave', () => { if (energo && !stavros) { elxi = null; sxediase(); } }, { signal });
   canvas.addEventListener('pointerdown', e => { kato = energo && e.isPrimary && (e.pointerType === 'touch' || e.button === 0) ? { x: e.clientX, y: e.clientY } : null; }, { signal, capture: true });
