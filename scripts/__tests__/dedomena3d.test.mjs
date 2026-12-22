@@ -45,6 +45,30 @@ test('script: sxedio ανεβάζει μόνο ό,τι άλλαξε και δι�
   assert.deepEqual(S.sxedio(t, { index: t.index, orofoi: t.orofoi }), { grapse: [], sviste: [] });
 }));
 
+// ΣΥΓ-09 (#404): προαιρετικό ids_apotelesma.json στον ίδιο φάκελο → /dedomena3d/<έργο>/ids
+const IDS = JSON.stringify({ ekdosi_sxhmatos: 1, synopsi: { katastasi: 'apotyxia' }, prodiagrafes: [], stoixeia: { a: { katastasi: 'apotyxia', elleipseis: [] } } });
+test('script: ids_apotelesma.json προαιρετικό· με sha256· λάθος σχήμα ή JSON = σφάλμα', () => {
+  me(fakelos(), f => assert.equal(S.etoimase(f).ids, null, 'χωρίς αρχείο ⇒ null, όχι σφάλμα'));
+  me(fakelos(), f => {
+    writeFileSync(join(f, 'ids_apotelesma.json'), IDS);
+    const t = S.etoimase(f);
+    assert.deepEqual(t.ids, { sha: S.sha256(IDS), json: IDS });
+  });
+  me(fakelos(), f => { writeFileSync(join(f, 'ids_apotelesma.json'), JSON.stringify({ ekdosi_sxhmatos: 2, stoixeia: {} })); assert.throws(() => S.etoimase(f), /ekdosi_sxhmatos 1/); });
+  me(fakelos(), f => { writeFileSync(join(f, 'ids_apotelesma.json'), JSON.stringify({ ekdosi_sxhmatos: 1 })); assert.throws(() => S.etoimase(f), /stoixeia/); });
+  me(fakelos(), f => { writeFileSync(join(f, 'ids_apotelesma.json'), '{"ekdosi_sxhmatos":1,'); assert.throws(() => S.etoimase(f), /ids_apotelesma\.json: μη έγκυρο JSON/); });
+});
+
+test('script: sxedio για το ids — νέο ⇒ γράφεται, ίδιο ⇒ τίποτα, λείπει από τον φάκελο ⇒ σβήνεται', () => me(fakelos(), f => {
+  writeFileSync(join(f, 'ids_apotelesma.json'), IDS);
+  const t = S.etoimase(f), idia = { index: t.index, orofoi: t.orofoi };
+  assert.deepEqual(S.sxedio(t, idia), { grapse: [['ids', t.ids]], sviste: [] });
+  assert.deepEqual(S.sxedio(t, { ...idia, ids: t.ids }), { grapse: [], sviste: [] });
+  assert.deepEqual(S.sxedio(t, { ...idia, ids: { ...t.ids, sha: 'c'.repeat(64) } }).grapse.map(g => g[0]), ['ids']);
+  assert.deepEqual(S.sxedio({ ...t, ids: null }, { ...idia, ids: t.ids }), { grapse: [], sviste: ['ids'] });
+  assert.deepEqual(S.sxedio({ index: t.index, orofoi: t.orofoi }, idia), { grapse: [], sviste: [] }, 'χωρίς ids πουθενά');
+}));
+
 test('script: ορίσματα (--dokimi, --fakelos, env) και κανένα όριο πάνω από τους κανόνες', () => {
   assert.deepEqual(S.orismata(['kolokytha', '--fakelos=/x', '--dokimi'], {}), { ergo: 'kolokytha', fakelos: '/x', dokimi: true });
   assert.equal(S.orismata(['kolokytha'], { DEDOMENA3D_FAKELOS: '/y' }).fakelos, '/y');
@@ -53,6 +77,7 @@ test('script: ορίσματα (--dokimi, --fakelos, env) και κανένα ό
   const R = JSON.parse(awaitRules).rules.dedomena3d.$ergo;
   assert.match(R.index.json['.validate'], new RegExp(`length <= ${S.ORIO_INDEX}\\b`));
   assert.match(R.orofoi.$orofos.json['.validate'], new RegExp(`length <= ${S.ORIO_OROFOU}\\b`));
+  assert.match(R.ids.json['.validate'], new RegExp(`length <= ${S.ORIO_IDS}\\b`));
 });
 
 test('κανόνες: ίδια ανάγνωση με montela, καμία εγγραφή από client, κλειστό σχήμα', () => {
@@ -62,6 +87,9 @@ test('κανόνες: ίδια ανάγνωση με montela, καμία εγγ�
   assert.equal(D.$allo['.validate'], false);
   assert.equal(D.index.$allo['.validate'], false);
   assert.equal(D.orofoi.$orofos.$allo['.validate'], false);
+  assert.equal(D.ids.$allo['.validate'], false);
+  assert.equal(D.ids['.validate'], D.index['.validate']);
+  assert.equal(D.ids.sha['.validate'], D.index.sha['.validate']);
   assert.equal(R.montela.$ergo['.write'], undefined, 'οι υπόλοιποι κόμβοι δεν αλλάζουν');
 });
 
@@ -103,4 +131,19 @@ test('φορτωτής: λάθος sha, λάθος μορφή, ξένο md5 ή �
   assert.equal(await ok().orofos('2'), null, 'όροφος που δεν είναι στο index');
   assert.equal(await ok().orofos('../x'), null);
   assert.ok(sf.some(s => /sha256/.test(s)) && sf.some(s => /μη έγκυρο JSON/.test(s)));
+});
+
+test('φορτωτής: ids() — έλεγχος sha256 και cache όπως το index· λείπει ή λάθος ⇒ null', async () => {
+  const { klisis, fortosi } = vasi({ ids: IDS });
+  const f = dedomena3d({ fortosi });
+  const a = await f.ids(); await f.ids();
+  assert.equal(a.ekdosi_sxhmatos, 1); assert.equal(a.stoixeia.a.katastasi, 'apotyxia');
+  assert.deepEqual(klisis, ['ids'], 'μία φόρτωση, χωρίς να χρειαστεί το index');
+  assert.equal(await dedomena3d(vasi()).ids(), null, 'δεν υπάρχει στη βάση');
+  assert.equal(await dedomena3d(vasi({ ids: { sha: 'a'.repeat(64), json: IDS } })).ids(), null, 'λάθος sha256');
+});
+
+test('fortotis.js: η διαδρομή ids επιτρέπεται, άλλη άγνωστη όχι', () => {
+  const k = readFileSync(new URL('../../public/fortotis.js', import.meta.url), 'utf8');
+  assert.match(k, /d !== 'index' && d !== 'ids' && !\(d\.startsWith\('orofoi\/'\)/);
 });
