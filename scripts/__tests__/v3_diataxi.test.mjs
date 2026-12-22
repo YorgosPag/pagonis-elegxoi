@@ -23,6 +23,7 @@ test('ΚΑΤ-ΕΡΓ-01 ιδιότητες: «Βασικά» πρώτη και α
   assert.deepEqual(o.map(x => [x.onoma, x.anoixti, x.deiktes]), [
     ['Βασικά', true, [1, 4]], ['Pset_WallCommon', false, [0, 3]], ['Qto', false, [5]], ['Άλλες', false, [2]]]);
   assert.deepEqual(omadesIdiotiton(['Σημείωση']).map(x => [x.onoma, x.anoixti]), [['Άλλες', true]], 'χωρίς βασικά: η πρώτη ανοιχτή');
+  assert.deepEqual(omadesIdiotiton(['Σημείωση', 'Κλάση']).map(x => [x.onoma, x.deiktes]), [['Βασικά', [1]], ['Άλλες', [0]]], 'η ελληνική κλάση IFC (#400) στα βασικά');
   assert.deepEqual(omadesIdiotiton([]), []);
 });
 

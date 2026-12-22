@@ -50,7 +50,7 @@ export function pliktroKartelas(i, key, n = KARTELES.length) {
 }
 
 /** Οι βασικές ιδιότητες της κάρτας του 3D: πρώτη ομάδα, ανοιχτή. */
-export const BASIKA = Object.freeze(['Επίπεδο', 'Υλικό', 'Όροφος', 'Απόδοση', 'Κατηγορία', 'Τύπος', 'Όνομα']);
+export const BASIKA = Object.freeze(['Κλάση', 'Επίπεδο', 'Υλικό', 'Όροφος', 'Απόδοση', 'Κατηγορία', 'Τύπος', 'Όνομα']);   // «Κλάση»: ελληνικό όνομα κλάσης IFC (#400)
 const DIAXORISTIS = /^(.+?)\s*(?:[.:]|\s\/\s|\s·\s)\s*(.+)$/;
 
 /**

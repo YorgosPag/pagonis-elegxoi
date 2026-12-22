@@ -31,7 +31,8 @@ async function vres(s, idiotita, telestis, timi = '') {
 }
 
 test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά ιδιότητα (3D + δέντρο) · κάναβος · Μέτρηση', EPILOGES, async () => {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ klasi: true, dedomena3d: true }), query: '?provoli=3d', allagi });
+  // #400: ονόματα ορόφων αλφαβητικά ανάποδα από τη στάθμη (ο 1 λέγεται «Β», ο 2 «Α»)
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ klasi: true, dedomena3d: true, onomaOrofou: f => (f === 1 ? 'Όροφος Β' : 'Όροφος Α') }), query: '?provoli=3d', allagi });
   const epilegmena = () => s.trexe(`return __v3.epilogi.epilegmena().map(k => __v3.stoixeia(k.orofos)[k.id].n).sort().join();`);
   try {
     await s.perimene(FORTOSE);
@@ -46,17 +47,31 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     // πίνακας ιδιοτήτων: ο τοίχος του 1ου ορόφου (id 1) → Βασικά, Pset_WallCommon, Qto_WallBaseQuantities, με τιμές από το IFC
     await epilexe(s, 1, 1);
     await s.perimene(`document.querySelectorAll('#info .k5-ifc details').length === 3`);
-    assert.deepEqual(await omades(s), ['Βασικά (3)', 'Pset_WallCommon (2)', 'Qto_WallBaseQuantities (2)']);
+    // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): ελληνικά ονόματα ομάδων / ιδιοτήτων, το όνομα του IFC στο tooltip
+    assert.deepEqual(await omades(s), ['Βασικά (3)', 'Τοίχοι · Pset_WallCommon (2)', 'Τοίχοι · Qto_WallBaseQuantities (2)']);
     const g = await grammes(s);
-    for (const x of ['Κλάση IFC=IfcWall', 'IsExternal=Ναι', 'FireRating=REI 90', 'NetSideArea=29,4']) assert.ok(g.includes(x), `γραμμή ${x} στο ${g}`);
+    for (const x of ['Κλάση IFC=Τοίχος', 'Εξωτερικό=Ναι', 'Πυραντίσταση=REI 90', 'Καθαρή πλευρική επιφάνεια (m²)=29,4']) assert.ok(g.includes(x), `γραμμή ${x} στο ${g}`);
+    assert.equal(await s.trexe(`return [...document.querySelectorAll('#info .k5-ifc dt')].find(e => e.textContent === 'Πυραντίσταση').title;`), 'Pset_WallCommon · FireRating');
+    assert.equal(await s.trexe(`return [...document.querySelectorAll('#info .k5-ifc summary')][1].title;`), 'Pset_WallCommon');
+    // «Τεχνικά πεδία»: η κάρτα ξαναζωγραφίζεται στη θέση της (μία ενότητα) και δείχνει και τα τεχνικά πεδία· ξανά κλικ → όπως πριν
+    const tex = () => s.trexe(`document.querySelector('#k5anaz-tex input').click(); return true;`);
+    await tex();
+    assert.equal(await s.trexe(`return document.querySelectorAll('#info .k5-ifc').length;`), 1, 'μία ενότητα «Ιδιότητες IFC»');
+    const gt = await grammes(s);
+    assert.ok(gt.length >= g.length && g.every(x => gt.includes(x)), `τεχνικά: προσθέτει γραμμές, δεν κρύβει: ${gt}`);
+    await tex();
+    assert.deepEqual(await grammes(s), g);
+    // η κάρτα του GLB: «Κλάση» ελληνικά (βασική ιδιότητα, πριν το «Υλικό»), η κλάση IFC στο tooltip
+    assert.deepEqual(await s.trexe(`const dt = [...document.querySelectorAll('#info dt')].find(e => !e.closest('.k5-ifc') && e.textContent === 'Κλάση');
+      return dt ? [dt.nextElementSibling.textContent, dt.nextElementSibling.title, dt.nextElementSibling.nextElementSibling.textContent] : null;`), ['Τοίχος', 'IfcWall', 'Υλικό']);
     assert.equal(await s.trexe(`return document.querySelectorAll('#info .k5-ifc details[open]').length;`), 1, 'μόνο η πρώτη ομάδα ανοιχτή');
     // άλλη επιλογή: ο πίνακας αλλάζει (κολώνα), όχι διπλός
     await epilexe(s, 1, 0);
-    await s.perimene(`[...document.querySelectorAll('#info .k5-ifc summary')].some(e => e.textContent.startsWith('Pset_ColumnCommon'))`);
+    await s.perimene(`[...document.querySelectorAll('#info .k5-ifc summary')].some(e => e.textContent.includes('Pset_ColumnCommon'))`);
     assert.equal(await s.trexe(`return document.querySelectorAll('#info .k5-ifc').length;`), 1);
     // το φίλτρο του πάνελ πιάνει και τις ιδιότητες IFC
-    await s.trexe(`const p = document.querySelector('#k5psaxe'); p.value = 'LoadBearing'; p.dispatchEvent(new Event('input')); return true;`);
-    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#info .k5-ifc dt')].filter(e => !e.hidden).map(e => e.textContent);`), ['LoadBearing']);
+    await s.trexe(`const p = document.querySelector('#k5psaxe'); p.value = 'Φέρων'; p.dispatchEvent(new Event('input')); return true;`);
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#info .k5-ifc dt')].filter(e => !e.hidden).map(e => e.textContent);`), ['Φέρων']);
     await s.trexe(`const p = document.querySelector('#k5psaxe'); p.value = ''; p.dispatchEvent(new Event('input')); return true;`);
 
     // εύρεση: «Pset_WallCommon.IsExternal υπάρχει» → οι 2 τοίχοι (το τζάμι έχει IsExternal σε άλλο Pset, το Pset_WindowCommon)
@@ -71,6 +86,17 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     // με τιμή: κείμενο που περιέχει «REI» → πάλι οι 2 τοίχοι · κάτι που δεν ταιριάζει → κανένα, η επιλογή δεν αλλάζει
     assert.match(await vres(s, 'Pset_WallCommon.FireRating', 'periexei', 'REI'), /^2 στοιχεία/);
     assert.match(await vres(s, 'Pset_WallCommon.FireRating', 'isa', 'EI 30'), /^Κανένα/);
+    // #400: η λίστα ανά κατηγορία (optgroup), ελληνικά, το IFC στο tooltip· «Τεχνικά πεδία» ξαναφτιάχνει λίστα και κάρτα
+    const lista = () => s.trexe(`return [...document.querySelectorAll('#k5anaz-id optgroup')].map(g => g.label + ': ' + [...g.children].map(o => o.textContent).join(' ; '));`);
+    const l1 = await lista();
+    assert.ok(l1.includes('Τοίχοι: Εξωτερικό (2) ; Καθαρή πλευρική επιφάνεια (m²) (2) ; Πλάτος (m) (2) ; Πυραντίσταση (2)'), l1.join(' | '));
+    assert.equal(await s.trexe(`return document.querySelector('#k5anaz-id option[value="Pset_WallCommon.FireRating"]').title;`), 'Pset_WallCommon · FireRating');
+    assert.equal(await s.trexe(`return document.querySelector('#k5anaz-id').value;`), 'Pset_WallCommon.FireRating', 'η επιλογή μένει');
+    assert.equal(await s.trexe(`const t = document.querySelector('#k5anaz-tex'); if (t.hidden) return 'κρυφό'; t.querySelector('input').click(); return 'ok';`), 'ok');
+    assert.equal(await s.trexe(`return document.querySelector('#k5anaz-id').value;`), 'Pset_WallCommon.FireRating', 'η επιλογή μένει μετά το «Τεχνικά πεδία»');
+    assert.ok((await lista()).length >= l1.length);
+    assert.ok(await s.trexe(`return document.querySelectorAll('#info .k5-ifc').length;`) <= 1, 'καμία διπλή ενότητα «Ιδιότητες IFC»');
+    await s.trexe(`document.querySelector('#k5anaz-tex input').click(); return true;`);
     assert.equal(await epilegmena(), 'ΤΟΙΧΟΣ_1_2,ΤΟΙΧΟΣ_2_2');
 
     // Μέτρηση (#361): κουμπί στη μπάρα του 3D, ανοίγει / κλείνει το εργαλείο, το aria-pressed ακολουθεί
@@ -95,6 +121,12 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     const ypomnima = await s.trexe(`return [...document.querySelectorAll('#v3xr .v3-ypomnima-keimeno')].map(e => e.textContent);`);
     for (const k of ['Υποστύλωμα', 'Τοίχος', 'Παράθυρο']) assert.ok(ypomnima.includes(k), `υπόμνημα: ${k} σε ${ypomnima}`);
     assert.equal(await s.trexe(`return __v3.kanones.synolo().onoma;`), 'Κλάση IFC');
+    // #400: «Όροφος» με τα ονόματα ορόφων του πυρήνα (όχι «[object Object]»), κατά στάθμη
+    await s.trexe(`const e = document.querySelector('#v3xr .v3-ypomnima-synolo'); e.value = 'e:orofos'; e.dispatchEvent(new Event('change')); return true;`);
+    await s.perimene(`__v3.kanones.synolo() && __v3.kanones.synolo().onoma === 'Όροφος'`);
+    assert.deepEqual(await s.trexe(`return __v3.kanones.synolo().kanones.map(k => k.etiketa);`), ['Όροφος Β', 'Όροφος Α'], 'κατά στάθμη, όχι αλφαβητικά');
+    await s.trexe(`const e = document.querySelector('#v3xr .v3-ypomnima-synolo'); e.value = 'e:klasi'; e.dispatchEvent(new Event('change')); return true;`);
+    await s.perimene(`__v3.kanones.synolo() && __v3.kanones.synolo().onoma === 'Κλάση IFC'`);
     // γραμμή του υπομνήματος → επιλογή των στοιχείων του κανόνα
     await s.trexe(`[...document.querySelectorAll('#v3xr .v3-ypomnima-kanonas')].find(b => b.textContent.startsWith('Τοίχος')).click(); return true;`);
     await s.perimene(`__v3.epilogi.epilegmena().length > 0`);
