@@ -47,6 +47,23 @@ export function kleidiMeletis(kodikos) {
  */
 export const gwniaVorra = geo => (Number.isFinite(geo?.vorras_deg) ? 0 - geo.vorras_deg : null);
 
+/**
+ * Μία εγγραφή {sha, json} των δεδομένων 3D (ΣΥΓ-Δ) → το αντικείμενο, μόνο αν το sha256 του κειμένου ταιριάζει· αλλιώς σφάλμα.
+ * Ίδιος έλεγχος με το v3/dedomena3d.js, εδώ για την κάτοψη, που δεν φορτώνει modules του 3D. Χωρίς crypto.subtle
+ * (μη ασφαλές πλαίσιο) ο έλεγχος δεν γίνεται, όπως και στο v3.
+ */
+export async function eggrafiIfc(e) {
+  if (typeof e?.json !== 'string' || !/^[0-9a-f]{64}$/.test(String(e?.sha))) throw new Error('άγνωστη μορφή εγγραφής (θέλει {sha, json})');
+  if (globalThis.crypto?.subtle) {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(e.json));
+    const sha = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (sha !== e.sha) throw new Error('το κείμενο δεν ταιριάζει με το αποτύπωμά του (sha256)');
+  }
+  const d = JSON.parse(e.json);
+  if (!d || typeof d !== 'object') throw new Error('όχι αντικείμενο');
+  return d;
+}
+
 /** ΕΓΣΑ 87 / ΤΜ87 (EPSG:2100): κεντρικός μεσημβρινός 24°. */
 const TM87 = /(^|\D)2100(\D|$)|GGRS87|ΕΓΣΑ|TM87/i;
 const RAD = Math.PI / 180;

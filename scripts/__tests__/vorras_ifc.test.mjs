@@ -3,7 +3,8 @@
 // (dedomena3d/exagogi.py, voras()): gonia_moires = atan2(-x, y), από τον +Y, αριστερόστροφα.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gwniaVorra, gwniaVorraIfc } from '../../public/arxeia.js';
+import { createHash } from 'node:crypto';
+import { eggrafiIfc, gwniaVorra, gwniaVorraIfc } from '../../public/arxeia.js';
 
 const DEG = 180 / Math.PI;
 /** Όπως το exagogi.voras(): (x, y) = διάνυσμα του βορρά στο επίπεδο του IFC. */
@@ -50,4 +51,14 @@ test('axonas_Y: το IFC δεν έχει βορρά ⇒ deg null (κανένα �
   assert.deepEqual(gwniaVorraIfc({ voras: voras('axonas_Y', 0, 1) }), { deg: null, pigi: 'axonas_Y', kanavos: false });
   assert.equal(gwniaVorraIfc({ voras: { pigi: 'TrueNorth', gonia_moires: 'x' } }).deg, null);
   for (const ix of [null, undefined, {}, { voras: null }, { voras: 'TrueNorth' }]) assert.equal(gwniaVorraIfc(ix), null);
+});
+
+test('eggrafiIfc: {sha, json} → αντικείμενο μόνο με σωστό sha256 (ίδιος έλεγχος με το v3, χωρίς να φορτωθεί το v3)', async () => {
+  const json = JSON.stringify({ voras: { pigi: 'TrueNorth', gonia_moires: 3 } }), sha = createHash('sha256').update(json).digest('hex');
+  assert.deepEqual(await eggrafiIfc({ sha, json }), JSON.parse(json));
+  await assert.rejects(eggrafiIfc({ sha: '0'.repeat(64), json }), /sha256/);
+  await assert.rejects(eggrafiIfc({ sha, json: json + ' ' }), /sha256/);
+  for (const e of [null, {}, { sha: 'x', json }, { sha, json: 3 }]) await assert.rejects(eggrafiIfc(e), /μορφή/);
+  const n = 'null';
+  await assert.rejects(eggrafiIfc({ sha: createHash('sha256').update(n).digest('hex'), json: n }), /αντικείμενο/);
 });

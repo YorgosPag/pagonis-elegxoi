@@ -4,8 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import { getDatabase, ref, get, onValue, set, update, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
-import { ERGO_ID, antistoixia, diavase, gwniaVorra, gwniaVorraIfc, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
-import { dedomena3d } from './v3/dedomena3d.js';
+import { ERGO_ID, antistoixia, diavase, eggrafiIfc, gwniaVorra, gwniaVorraIfc, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
 import { katagrapse, paroxos } from './episkepseis.js';
 
 const PROEPILOGI = 'kolokytha';
@@ -65,16 +64,21 @@ function orise3d(db) {
 
 /**
  * Πραγματικός βορράς του έργου (ΚΑΤ-ΒΟΡ-IFC #365, Κ-099): ΠΡΩΤΑ από το IFC, δηλαδή το `voras` του dedomena_3d index
- * (/dedomena3d/<έργο>/index, ΣΥΓ-Δ, έλεγχος sha256 από τον κοινό φορτωτή). Το IFC λέει ρητά «κανένας βορράς» (axonas_Y) →
+ * (/dedomena3d/<έργο>/index, ΣΥΓ-Δ, έλεγχος sha256). ΚΑΝΕΝΑ module του v3 εδώ: η κάτοψη δεν φορτώνει κώδικα 3D
+ * πριν ζητηθεί το 3D (selida_v3.test.mjs). Το IFC λέει ρητά «κανένας βορράς» (axonas_Y) →
  * null. Μόνο όταν το index δεν υπάρχει ακόμη στη βάση: μεταβατικά το geo της μελέτης (meleti.html, ως τη ΜΕΛ-IFC).
  */
 function oriseVorra(db) {
-  const d3 = dedomena3d({
-    fortosi: async p => { const s = await get(ref(db, `dedomena3d/${ergo}/${p}`)); const v = s.exists() ? s.val() : null; return typeof v === 'string' ? JSON.parse(v) : v; },
-    sfalma: (p, m) => { if (!/δεν υπάρχει στη βάση/.test(m)) console.warn(`Δεδομένα 3D (${p}): ${m}`); },
-  });
+  const indexIfc = async () => {
+    try {
+      const s = await get(ref(db, `dedomena3d/${ergo}/index`));
+      if (!s.exists()) return null;   // δεν ανέβηκε ακόμη: μεταβατικά η μελέτη, χωρίς προειδοποίηση
+      const v = s.val();
+      return await eggrafiIfc(typeof v === 'string' ? JSON.parse(v) : v);
+    } catch (e) { console.warn('Δεδομένα 3D (index):', e?.message || e); return null; }
+  };
   window.ELEGXOI3D.vorras = async meletes => {
-    const ifc = gwniaVorraIfc(await d3.index());
+    const ifc = gwniaVorraIfc(await indexIfc());
     if (ifc) {
       if (ifc.deg === null) console.warn('Λείπει ο βορράς από το IFC (κανένα TrueNorth / IfcMapConversion): κανένα βέλος βορρά.');
       else if (ifc.kanavos) console.info('Βορράς κανάβου από το IfcMapConversion (χωρίς σύγκλιση μεσημβρινών).');
