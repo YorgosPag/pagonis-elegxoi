@@ -1,0 +1,32 @@
+# ΠΡΟΣΩΡΙΝΟ (ΤΕΣΤ-ΡΕΑΛ-01, #420): 20 συνεχόμενα τρεξίματα του selida_realistiki με φόρτο CPU. Τρέχει μόνο στο PR και σβήνεται πριν από το merge.
+name: Προσωρινό 420
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/proswrino-420.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  eikosi-treximata:
+    name: eikosi-treximata
+    runs-on: ${{ fromJSON(vars.RUNS_ON_HEAVY || vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: 20 τρεξίματα με φόρτο CPU
+        shell: bash
+        run: |
+          for i in 1 2; do node -e 'for(;;){}' & done
+          fail=0
+          for i in $(seq 1 20); do
+            if node --test scripts/__tests__/selida_realistiki.test.mjs > "/tmp/run_$i.log" 2>&1; then echo "τρέξιμο $i: ΟΚ"; else echo "τρέξιμο $i: ΑΠΟΤΥΧΙΑ"; tail -30 "/tmp/run_$i.log"; fail=$((fail+1)); fi
+          done
+          echo "αποτυχίες: $fail / 20"
+          kill $(jobs -p) 2>/dev/null || true
+          [ "$fail" -eq 0 ]

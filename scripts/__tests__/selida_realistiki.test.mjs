@@ -101,10 +101,14 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const e = await eikona(s);
     // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
     assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
-    await s.trexe('await __xromata(); return 1;');   // οι ακμές ανάβουν σε επόμενο καρέ: αναμονή ως να ανάψουν (όχι σταθερά 300 ms, ασταθές στο CI)
-    await s.perimene(`[...__v3.eswteriko.FL.values()].every(r => r.akmes?.visible)`).catch(() => {});
-    const xana = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');
-    assert.ok(xana.length >= 1 && xana.every(Boolean), `ξανά ακμές: ${xana}`);
+    await s.trexe('await __xromata(); return 1;');
+    // ΤΕΣΤ-ΡΕΑΛ-01 (#420): σε αργή απόδοση η σελίδα σβήνει τις ακμές όσο σχεδιάζονται συνεχόμενα καρέ και τις ξανανάβει 300 ms αφού σταματήσει η σχεδίαση.
+    // Αναμονή με συνθήκη (όριο 10″, μέσα στη σελίδα ώστε να πιαστεί η στιγμή που είναι όλες αναμμένες), όχι σταθερός χρόνος· αν δεν ανάψουν, αποτυγχάνει με μήνυμα.
+    const xana = await s.trexe(`const t0 = Date.now(); let v = [];
+      for (;;) { v = [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);
+        if (v.length >= 1 && v.every(Boolean) || Date.now() - t0 > 10000) break; await new Promise(r => setTimeout(r, 25)); }
+      return v;`);
+    assert.ok(xana.length >= 1 && xana.every(Boolean), `ξανά ακμές: οι ακμές δεν ξαναάναψαν σε 10″ (${xana})`);
     assert.equal((await katastasi(s)).energi, false);
 
     // ανανέωση με σύνδεσμο: ανοίγει κατευθείαν σε ρεαλιστική
