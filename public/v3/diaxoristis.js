@@ -77,14 +77,14 @@ body.diax-syrsimo iframe,body.diax-syrsimo canvas,body.diax-syrsimo svg{pointer-
 /**
  * Σύνδεση στη σελίδα. pw = το .pw (flex), aristero = .plate.k2 (κάτοψη), dexi = .plate.v3p (3D).
  * r.energo() → true μόνο στην «Κάτοψη + 3D» · r.megethos() = υπάρχον resize της μηχανής 3D (μία φορά ανά καρέ)
- * r.apothiki = localStorage (ή null) · r.raf = requestAnimationFrame (για τα τεστ).
+ * r.apothiki = η αποθήκη της σελίδας (ή null) · r.raf = requestAnimationFrame (για τα τεστ).
  * Επιστρέφει { lavi, timi(), orise(r), katastrofi() }.
  */
 export function syndeseDiaxoristi(pw, aristero, dexi, r = {}) {
-  const doc = pw.ownerDocument || globalThis.document;
+  const doc = pw.ownerDocument;   // κανένα καθολικό της σελίδας (ΟΡΟΣ του πακέτου v3)
   const energo = r.energo || (() => true);
   const megethos = r.megethos || (() => {});
-  const apothiki = r.apothiki === undefined ? (() => { try { return globalThis.localStorage; } catch { return null; } })() : r.apothiki;
+  const apothiki = r.apothiki || null;   // την αποθήκη τη δίνει η σελίδα (localStorage)· χωρίς αυτή, μόνο για τη συνεδρία
   const raf = r.raf || (f => (globalThis.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(f, 16)));
 
   const lavi = doc.createElement('div');
