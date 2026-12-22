@@ -48,16 +48,48 @@ class Stoixeio extends EventTarget {
   ola() { return [this, ...this.paidia.flatMap(p => p.ola())]; }
 }
 
-function neo({ epilogi = true } = {}) {
-  const egg = Object.assign(new EventTarget(), { activeElement: null });
+// document με φάσεις: πρώτα οι ακροατές capture, μετά οι bubble (με τη σειρά εγγραφής), εκτός αν κάποιος capture κάλεσε stopPropagation
+function neoEgg() {
+  const akr = [];
+  return {
+    activeElement: null,
+    addEventListener(type, f, o = {}) {
+      const x = { type, f, capture: !!o.capture };
+      akr.push(x);
+      o.signal?.addEventListener('abort', () => akr.splice(akr.indexOf(x), 1));
+    },
+    removeEventListener(type, f) { const i = akr.findIndex(x => x.type === type && x.f === f); if (i >= 0) akr.splice(i, 1); },
+    dispatchEvent(e) {
+      let stamatise = false;
+      const stop = e.stopPropagation.bind(e);
+      e.stopPropagation = () => { stamatise = true; stop(); };
+      for (const fasi of [true, false]) {
+        if (!fasi && stamatise) break;
+        for (const x of akr.filter(a => a.type === e.type && a.capture === fasi)) x.f(e);
+      }
+      return !e.defaultPrevented;
+    },
+  };
+}
+
+function neo({ epilogi = true, prin = null } = {}) {
+  const egg = neoEgg();
   egg.createElement = t => new Stoixeio(egg, t);
   const selida = new Stoixeio(egg, 'body'), goneas = new Stoixeio(egg, 'div'), canvas = new Stoixeio(egg, 'canvas');
-  const pedio = new Stoixeio(egg, 'input'), exo = new Stoixeio(egg, 'button');
-  selida.append(goneas, exo); goneas.append(canvas, pedio);
+  const pedio = new Stoixeio(egg, 'input'), exo = new Stoixeio(egg, 'button'), koumpi = new Stoixeio(egg, 'button');
+  selida.append(goneas, exo); goneas.append(canvas, pedio, koumpi);
+  if (prin) egg.addEventListener('keydown', prin);   // άλλο module (π.χ. plaisio.js) που μπήκε ΠΡΙΝ από το pliktra.js
   const ev = new Gegonota(), ak = new AbortController(), kliseis = [];
-  let trexousa = epilogi ? { orofos: '1', id: 4 } : null, zoom = false;
+  let trexousa = epilogi ? { orofos: '1', id: 4 } : null, zoom = false, epipeda = 0;
   const api = {
     trexousa: () => trexousa,
+    // ένα επίπεδο πίσω όσο υπάρχουν επίπεδα (μέρος → σύνολο)· στο εξωτερικό σύνολο false, όπως το epilogi.js
+    meriPliktro: (key, mod) => {
+      kliseis.push(`meri:${key}${mod?.shiftKey ? '+shift' : ''}`);
+      if (key !== 'Escape' || !epipeda) return false;
+      epipeda--; ev.emit('epilogi', { plithos: 1, meri: { synolo: 1, meros: epipeda ? 2 : null } });
+      return true;
+    },
     katharise: () => { kliseis.push('katharise'); trexousa = null; ev.emit('epilogi', null); },
     krypse: () => { kliseis.push('krypse'); return !!trexousa; },
     monoAuto: () => { kliseis.push('mono'); return !!trexousa; },
@@ -73,8 +105,9 @@ function neo({ epilogi = true } = {}) {
     egg.dispatchEvent(e);
     return e;
   };
-  return { egg, goneas, canvas, pedio, exo, ev, ak, api, kliseis, p, pata, lista: () => goneas.paidia.find(c => c.attrs.role === 'dialog'),
-    epilexe: x => { trexousa = x; ev.emit('epilogi', x && { plithos: 1 }); } };
+  return { egg, goneas, canvas, pedio, exo, koumpi, ev, ak, api, kliseis, p, pata, lista: () => goneas.paidia.find(c => c.attrs.role === 'dialog'),
+    epilexe: x => { trexousa = x; ev.emit('epilogi', x && { plithos: 1 }); },
+    synolo: n => { epipeda = n; trexousa = { orofos: '1', id: 7 }; ev.emit('epilogi', { plithos: 1, meri: { synolo: 1, meros: n ? 2 : null } }); } };
 }
 
 test('Z / H / I / Shift+H: η ίδια εντολή με τα κουμπιά, μόνο με την εστίαση στο 3D, preventDefault μόνο όταν έγινε κάτι', () => {
@@ -119,12 +152,7 @@ test('Esc = καμία επιλογή: μετά από τους άλλους, ό
   await perimene(0);
   assert.equal(t.kliseis.length, 1, 'η επιλογή άλλαξε στο μεταξύ: μένει');
 
-  t.ev.emit('epilogi', { plithos: 1, meri: { synolo: 1, meros: 2 } });
-  t.pata('Escape', 'Escape');
-  await perimene(0);
-  assert.equal(t.kliseis.length, 1, 'σύνολο με εστίαση στον canvas: το Esc είναι του epilogi.js');
-
-  t.ev.emit('epilogi', { plithos: 1 });
+  t.epilexe({ orofos: '1', id: 6 });
   t.exo.focus();
   t.pata('Escape', 'Escape');
   await perimene(0);
@@ -159,4 +187,89 @@ test('«?»: ανοίγει / κλείνει τη λίστα, Esc την κλε�
   t.canvas.focus();
   t.pata('h', 'KeyH');
   assert.deepEqual(t.kliseis, [], 'μετά το τέλος: κανένα πλήκτρο');
+});
+
+test('κρατημένο πλήκτρο (e.repeat): τίποτα, ώστε το Z / «?» να μην αναβοσβήνει', async () => {
+  const t = neo();
+  t.canvas.focus();
+  t.pata('z', 'KeyZ');
+  for (let i = 0; i < 5; i++) assert.equal(t.pata('z', 'KeyZ', { repeat: true }).defaultPrevented, false);
+  assert.deepEqual(t.kliseis, ['zoom:true'], 'ένα πάτημα = ένα ζουμ, όσο κι αν κρατηθεί');
+  t.pata('?', 'Slash', { shiftKey: true });
+  t.pata('?', 'Slash', { shiftKey: true, repeat: true });
+  t.pata('?', 'Slash', { shiftKey: true, repeat: true });
+  assert.equal(t.p.voitheia(), true, 'η λίστα μένει ανοιχτή');
+  t.p.voitheia(false); t.canvas.focus();
+  t.pata('Escape', 'Escape', { repeat: true });
+  await perimene(0);
+  assert.deepEqual(t.kliseis, ['zoom:true'], 'ούτε το κρατημένο Esc καθαρίζει');
+});
+
+test('λίστα ανοιχτή: ΕΝΑ Esc την κλείνει πρώτα, ακόμη κι αν άλλος (ζουμ / ετικέτα) θα έπαιρνε το Esc', async () => {
+  const alloi = [];
+  const t = neo({ prin: e => { alloi.push(e.key); if (e.key === 'Escape') e.preventDefault(); } });
+  t.canvas.focus();
+  t.pata('?', 'Slash', { shiftKey: true });
+  assert.equal(t.p.voitheia(), true);
+  alloi.length = 0;
+  const e = t.pata('Escape', 'Escape');
+  assert.equal(t.p.voitheia(), false, 'έκλεισε με το πρώτο Esc');
+  assert.equal(e.defaultPrevented, true);
+  assert.deepEqual(alloi, [], 'το Esc δεν έφτασε στο ζουμ / ετικέτα: ακυρώνονται με το επόμενο');
+  assert.equal(t.egg.activeElement, t.canvas);
+  await perimene(0);
+  assert.deepEqual(t.kliseis, [], 'ούτε η επιλογή');
+  t.pata('Escape', 'Escape');
+  assert.deepEqual(alloi, ['Escape'], 'το δεύτερο Esc πάει πια στους άλλους');
+});
+
+test('λίστα ανοιχτή: Z / H / I / Shift+H δεν αγγίζουν το μοντέλο · παγίδα εστίασης στο Tab · aria-modal', () => {
+  const alloi = [];
+  const t = neo({ prin: e => alloi.push(e.key) });
+  t.canvas.focus();
+  t.pata('?', 'Slash', { shiftKey: true });
+  const lista = t.lista(), kleise = lista.paidia.find(c => c.tagName === 'BUTTON');
+  assert.equal(lista.attrs['aria-modal'], 'true');
+  alloi.length = 0;
+  for (const [k, c, m] of [['z', 'KeyZ'], ['h', 'KeyH'], ['i', 'KeyI'], ['H', 'KeyH', { shiftKey: true }]]) t.pata(k, c, m);
+  assert.deepEqual(t.kliseis, [], 'τίποτα στο μοντέλο');
+  assert.deepEqual(alloi, [], 'ούτε σε άλλα modules (F, Ctrl+H, Tab των μερών): η λίστα είναι παράθυρο');
+  assert.equal(t.pata('Tab', 'Tab').defaultPrevented, true);
+  assert.equal(t.egg.activeElement, kleise, 'Tab: στο «Κλείσιμο»');
+  t.pata('Tab', 'Tab', { shiftKey: true });
+  assert.equal(t.egg.activeElement, kleise, 'Shift+Tab: μένει μέσα');
+  assert.deepEqual(alloi, []);
+  t.canvas.focus();   // κλικ στο 3D με τη λίστα ανοιχτή
+  t.pata('h', 'KeyH');
+  assert.deepEqual(t.kliseis, [], 'ούτε με την εστίαση στον canvas, όσο η λίστα είναι ανοιχτή');
+  assert.equal(t.pata('?', 'Slash', { shiftKey: true }).defaultPrevented, true);
+  assert.equal(t.p.voitheia(), false, '«?» την κλείνει');
+  t.pata('h', 'KeyH');
+  assert.deepEqual(t.kliseis, ['krypse'], 'κλειστή: τα πλήκτρα ξαναδουλεύουν');
+});
+
+test('σύνολο: Esc = ένα επίπεδο πίσω και με την εστίαση σε κουμπί του 3D· καμία επιλογή μόνο στο εξωτερικό σύνολο', async () => {
+  const t = neo();
+  t.synolo(2);
+  t.koumpi.focus();
+  t.pata('Escape', 'Escape');
+  await perimene(0);
+  assert.deepEqual(t.kliseis, ['meri:Escape'], 'ένα επίπεδο πίσω, όχι καθάρισμα');
+  t.pata('Escape', 'Escape');
+  await perimene(0);
+  assert.deepEqual(t.kliseis, ['meri:Escape', 'meri:Escape']);
+  t.pata('Escape', 'Escape');
+  await perimene(0);
+  assert.deepEqual(t.kliseis, ['meri:Escape', 'meri:Escape', 'meri:Escape', 'katharise'], 'εξωτερικό σύνολο: καμία επιλογή');
+
+  const u = neo();
+  u.synolo(1);
+  u.canvas.focus();
+  u.pata('Escape', 'Escape');
+  u.synolo(0);   // το epilogi.js (εστίαση στον canvas) πήγε πίσω πρώτο
+  await perimene(0);
+  assert.deepEqual(u.kliseis, [], 'το πήρε το epilogi.js: όχι δεύτερο βήμα πίσω');
+  u.pata('Escape', 'Escape');
+  await perimene(0);
+  assert.deepEqual(u.kliseis, ['meri:Escape', 'katharise'], 'εξωτερικό σύνολο με εστίαση στον canvas: καμία επιλογή');
 });
