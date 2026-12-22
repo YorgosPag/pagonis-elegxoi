@@ -12,11 +12,11 @@ const FEATS = [
   { n: 'Χ', ly: 'ΦΕΡΩΝ' },
 ];
 
-test('ανάλυση επιλογής: Στοιχείο = το ίδιο · Ομάδα = ίδιο σύνολο (goneas), αλλιώς ίδιο επίπεδο · Όροφος = όλα, πρώτο το κλικ', () => {
+test('ανάλυση επιλογής: Στοιχείο = το ίδιο · Ομάδα = ίδιο σύνολο (goneas), αλλιώς μόνο το ίδιο · Όροφος = όλα, πρώτο το κλικ', () => {
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'stoixeio'), [1]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'omada'), [1, 0]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 2, 'omada'), [2]);
-  assert.deepEqual(L.analysiEpilogis(FEATS, 3, 'omada'), [3, 4, 5], 'χωρίς goneas: η ομάδα του δέντρου (επίπεδο)');
+  assert.deepEqual(L.analysiEpilogis(FEATS, 3, 'omada'), [3], 'χωρίς goneas και gid: μόνο το ίδιο, ΟΧΙ όλο το επίπεδο (#281)');
   assert.deepEqual(L.analysiEpilogis(FEATS, 4, 'orofos'), [4, 0, 1, 2, 3, 5]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 9, 'orofos'), [], 'άγνωστο στοιχείο');
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'kati'), [1], 'άγνωστη τιμή = Στοιχείο');
@@ -102,4 +102,39 @@ test('πλήθος επιλογής: μόνο όταν είναι πάνω απ�
   assert.equal(L.plithosEpilogis(0), '');
   assert.equal(L.plithosEpilogis(1), '');
   assert.equal(L.plithosEpilogis(3), '3 επιλεγμένα');
+});
+
+// ΕΠΙΛ-GID-01 (#281): κλικ σε ένα παράθυρο του P07 έπιανε όλο το επίπεδο ΚΟΥΦΩΜΑΤΑ του ορόφου
+test('#281: «Ομάδα» μόνο από GlobalId / γονέα· ποτέ επίπεδο ή όνομα (τα ονόματα επαναλαμβάνονται)', () => {
+  const F = [
+    { n: 'ΠΟΡΤΕΣ_3×5', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'P1', ifc: 'IfcWindow' },                   // 0 το ίδιο το παράθυρο Π1
+    { n: 'Πλαίσιο', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'm1', goneas: 'P1', ifc: 'IfcMember' },        // 1 μέρος του Π1
+    { n: 'Τζάμι', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'g1', goneas: 'P1', ifc: 'IfcPlate' },           // 2 μέρος του Π1
+    { n: 'ΠΟΡΤΕΣ_3×5', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'P2', ifc: 'IfcWindow' },                   // 3 άλλο παράθυρο, ΙΔΙΟ όνομα
+    { n: 'Πλαίσιο', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'm2', goneas: 'P2', ifc: 'IfcMember' },        // 4 μέρος του Π2
+    { n: 'ΠΟΡΤΕΣ_3×5', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'P3', ifc: 'IfcWindow' },                   // 5 παράθυρο χωρίς μέρη
+    { n: 'ΠΟΡΤΕΣ_3×5', ly: 'ΚΟΥΦΩΜΑΤΑ' },                                                 // 6 χωρίς καμία ταυτότητα
+    { n: 'ΠΟΡΤΕΣ_3×5', ly: 'ΚΟΥΦΩΜΑΤΑ' },                                                 // 7 χωρίς καμία ταυτότητα
+    { n: 'Συγχωνευμένο', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: ['P2', 'x'] },                             // 8 συγχωνευμένο: πρώτο gid
+  ];
+  assert.deepEqual(L.analysiEpilogis(F, 1, 'omada'), [1, 0, 2], 'μέρος: όλο το Π1 μαζί με το ίδιο το παράθυρο');
+  assert.deepEqual(L.analysiEpilogis(F, 0, 'omada'), [0, 1, 2], 'το παράθυρο: τα μέρη του');
+  assert.deepEqual(L.analysiEpilogis(F, 5, 'omada'), [5], 'παράθυρο χωρίς μέρη: μόνο το ίδιο, όχι τα ομώνυμα');
+  assert.deepEqual(L.analysiEpilogis(F, 6, 'omada'), [6], 'χωρίς ταυτότητα: μόνο το ίδιο, όχι τα άλλα χωρίς ταυτότητα');
+  assert.deepEqual(L.analysiEpilogis(F, 8, 'omada'), [8, 3, 4]);
+  assert.equal(L.omadaStoixeiou(F[1]), 'P1');
+  assert.equal(L.omadaStoixeiou(F[5]), 'P3');
+  assert.equal(L.omadaStoixeiou(F[6]), null);
+  assert.equal(L.omadaStoixeiou({ gid: '', ly: 'Χ' }), null);
+  assert.equal(L.omadaStoixeiou(null), null);
+});
+
+test('#281: σήμα (IFC Tag) δίπλα στο όνομα, όταν υπάρχει', () => {
+  assert.equal(L.simaStoixeiou({ n: 'ΠΟΡΤΕΣ_3×5', tag: ' Κ2.01 ' }), 'Κ2.01');
+  assert.equal(L.simaStoixeiou({ n: 'ΠΟΡΤΕΣ_3×5' }), '');
+  assert.equal(L.simaStoixeiou({ tag: 12 }), '');
+  assert.equal(L.etiketaMeSima({ n: 'ΠΟΡΤΕΣ_3×5', tag: 'Κ2.01' }), 'ΠΟΡΤΕΣ_3×5 · Κ2.01');
+  assert.equal(L.etiketaMeSima({ n: 'ΠΟΡΤΕΣ_3×5', tag: '   ' }), 'ΠΟΡΤΕΣ_3×5');
+  assert.equal(L.etiketaMeSima({ kod: 'Κ2.01', n: 'x', tag: 'Κ2.01' }), 'Κ2.01', 'όχι δύο φορές το ίδιο');
+  assert.equal(L.etiketaMeSima(null), '—');
 });

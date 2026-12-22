@@ -96,7 +96,7 @@ test('μόνο `p` (διαδρομή σκηνής / kpath), χωρίς `goneas`:
   const mePath = F.map(({ goneas, ...f }) => ({ ...f, p: `ΟΡΟΦΟΣ_1/${f.ly}` }));
   assert.equal(synolaDentrou(mePath, stoixeioTou), null);
   assert.ok(dentroDedomena(v3Me(mePath))[0].epipeda.every(e => !('dentro' in e)));
-  assert.equal(omadaStoixeiou(mePath[1]), 'ΣΚΑΛΕΣ', 'η ομάδα είναι το επίπεδο, όχι η διαδρομή');
+  assert.equal(omadaStoixeiou(mePath[1]), 'a', 'η ομάδα είναι το ίδιο το στοιχείο, όχι η διαδρομή ούτε το επίπεδο (#281)');
   assert.equal(omadaStoixeiou(F[1]), 'Σ', 'με goneas: το σύνολο');
-  assert.deepEqual(analysiEpilogis(mePath, 3, 'omada'), [3, 2, 4], 'ίδιο επίπεδο ΚΑΓΚΕΛΑ');
+  assert.deepEqual(analysiEpilogis(mePath, 3, 'omada'), [3], 'μόνο το ίδιο, όχι όλο το επίπεδο ΚΑΓΚΕΛΑ (#281)');
 });

@@ -172,6 +172,18 @@ export function kommatiaTairiasmatos(keimeno, erotisi) {
 /** Ετικέτα στοιχείου (κωδικός, αλλιώς όνομα). */
 export const etiketa = f => (f && (f.kod || f.n)) || '—';
 
+/**
+ * ΕΠΙΛ-GID-01 (#281): το αναγνώσιμο σήμα του στοιχείου (IFC `Tag`, π.χ. «Κ2.01»), όταν το γράφει ο εμπλουτισμός (`tag`).
+ * Το όνομα (`n`) είναι ο τύπος και επαναλαμβάνεται· το σήμα ξεχωρίζει το στοιχείο στα μάτια, η επιλογή μένει στο GlobalId.
+ */
+export const simaStoixeiou = f => (f && typeof f.tag === 'string' && f.tag.trim()) || '';
+
+/** Ετικέτα με το σήμα δίπλα, όταν υπάρχει και δεν είναι ήδη η ίδια η ετικέτα: «ΠΟΡΤΕΣ_3×5 · Κ2.01». */
+export const etiketaMeSima = f => {
+  const e = etiketa(f), t = simaStoixeiou(f);
+  return t && t !== e ? `${e} · ${t}` : e;
+};
+
 /** Επίπεδο (layer) στοιχείου, όπως το γράφει το δέντρο. */
 export const epipedoStoixeiou = f => (f && f.ly) || '—';
 
@@ -182,7 +194,7 @@ export const epipedoStoixeiou = f => (f && f.ly) || '—';
 export function keimenoPerasmatos(f, onomaOrofou) {
   if (!f) return '';
   const ly = epipedoStoixeiou(f);
-  return [etiketa(f), ly === '—' ? '' : ly, onomaOrofou || ''].filter(Boolean).join(' · ');
+  return [etiketaMeSima(f), ly === '—' ? '' : ly, onomaOrofou || ''].filter(Boolean).join(' · ');
 }
 
 /** Κατάσταση γονέα από τα παιδιά του, σε τιμές aria-checked· null = δεν έχει παιδιά. */
@@ -491,11 +503,21 @@ export const ANALYSEIS = Object.freeze(['stoixeio', 'omada', 'orofos']);
 export const ONOMATA_ANALYSIS = Object.freeze({ stoixeio: 'Στοιχείο', omada: 'Ομάδα', orofos: 'Όροφος' });
 export const egkyriAnalysi = t => (ANALYSEIS.includes(t) ? t : 'stoixeio');
 
+/** Το GlobalId ενός στοιχείου (συγχωνευμένο στοιχείο: το πρώτο του), ή null. */
+const gidStoixeiou = f => {
+  const g = f && f.gid;
+  if (typeof g === 'string') return g || null;
+  return Array.isArray(g) && typeof g[0] === 'string' && g[0] ? g[0] : null;
+};
+
 /**
- * Η ομάδα ενός στοιχείου: το σύνολο στο οποίο ανήκει (`goneas` = GlobalId του συνόλου, IfcRelAggregates, ΕΠΙΛ-02),
- * αλλιώς η ομάδα του δέντρου (επίπεδο). ΟΧΙ το `p`: είναι η διαδρομή της σκηνής (kpath), όχι γονέας στο IFC.
+ * Η ομάδα ενός στοιχείου, ΜΟΝΟ από ταυτότητες IFC (ΕΠΙΛ-GID-01, #281, απόφαση Γιώργου 22/12/2026, όπως Revit / ArchiCAD):
+ * το σύνολο στο οποίο ανήκει (`goneas` = GlobalId του συνόλου, IfcRelAggregates, ΕΠΙΛ-02), αλλιώς το ίδιο το στοιχείο
+ * (το GlobalId του· έτσι το ίδιο το σύνολο πάει μαζί με τα μέρη του). Ποτέ το επίπεδο (layer) ή το όνομα: το P07 έχει 572
+ * στοιχεία στο επίπεδο ΚΟΥΦΩΜΑΤΑ, και το κλικ σε ένα παράθυρο χωρίς `goneas` τα έπιανε όλα του ορόφου.
+ * ΟΧΙ το `p`: είναι η διαδρομή της σκηνής (kpath), όχι γονέας στο IFC. null = καμία ταυτότητα: μόνο το ίδιο.
  */
-export const omadaStoixeiou = f => (f && ((typeof f.goneas === 'string' && f.goneas) || epipedoStoixeiou(f))) || null;
+export const omadaStoixeiou = f => (f && ((typeof f.goneas === 'string' && f.goneas) || gidStoixeiou(f))) || null;
 
 /** Ποια στοιχεία του ίδιου ορόφου επιλέγει ένα κλικ στο `id`, κατά την ανάλυση. Πρώτο πάντα το ίδιο το `id`. */
 export function analysiEpilogis(feats, id, analysi) {
@@ -504,6 +526,7 @@ export function analysiEpilogis(feats, id, analysi) {
   const t = egkyriAnalysi(analysi);
   if (t === 'stoixeio') return [id];
   const g = omadaStoixeiou(f), ap = [id];
+  if (t === 'omada' && g == null) return ap;   // χωρίς GlobalId και γονέα: μόνο το ίδιο, ποτέ «όλα όσα δεν έχουν»
   feats.forEach((s, i) => { if (i !== id && (t === 'orofos' || omadaStoixeiou(s) === g)) ap.push(i); });
   return ap;
 }
