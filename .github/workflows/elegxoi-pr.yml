@@ -1,5 +1,5 @@
 # Αυτόματοι έλεγχοι σε κάθε PR (ΡΟΗ-01). Τα ονόματα των εργασιών είναι τα ονόματα των ελέγχων που βλέπει η έγκριση.
-# CI-ΕΠΗΡ-01: στο PR το dokimes τρέχει μόνο τα επηρεαζόμενα τεστ· σε κάθε push στο main (μετά από κάθε merge) και στο
+# CI-ΕΠΗΡ-01: στο PR το dokimes τρέχει μόνο τα επηρεαζόμενα τεστ (σε 4 παράλληλα τμήματα, ΤΕΣΤ-ΠΑΡ-02)· σε κάθε push στο main (μετά από κάθε merge) και στο
 # workflow_dispatch τρέχει ΟΛΗ η σουίτα, για να πιάνεται ό,τι ξέφυγε από την επιλογή. Το push δεν ξυπνά τον συντονιστή
 # (το syntonistis.yml κοιτά μόνο τρεξίματα pull_request) και το gitleaks των commits τρέχει μόνο στο PR.
 name: Έλεγχοι PR
@@ -78,10 +78,16 @@ jobs:
           done
           echo "✓ $(git ls-files '*.js' '*.mjs' | wc -l) αρχεία χωρίς συντακτικό σφάλμα"
 
-  dokimes:
-    name: dokimes
+  # ΤΕΣΤ-ΠΑΡ-02: τα τεστ τρέχουν παράλληλα σε 4 τμήματα (matrix, όπως το sharding των μεγάλων CI: Jest / Playwright --shard),
+  # το καθένα με --test-concurrency = πυρήνες του runner. Το required check μένει «dokimes» (τελικό job παρακάτω).
+  dokimes-tmima:
+    name: dokimes-tmima (${{ matrix.tmima }}/4)
     runs-on: ${{ fromJSON(vars.RUNS_ON_HEAVY || vars.RUNS_ON || '"ubuntu-latest"') }}   # ΥΠΟΔ-01: βαριά τεστ με Chromium σε ξεχωριστό runner (grafeio2) μέσω vars.RUNS_ON_HEAVY
-    timeout-minutes: 30   # ξεχωριστός runner (grafeio2): δεν μοιράζεται πια τον υπολογιστή με τις λωρίδες
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false   # να φαίνονται όλα τα σφάλματα, όχι μόνο του πρώτου τμήματος
+      matrix:
+        tmima: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -91,22 +97,42 @@ jobs:
           node-version: 24   # ΤΕΣΤ-NODE-01 (#92): ο test runner της 22 χαλά τυχαία τα μηνύματα των αρχείων τεστ (λύθηκε στην 24)
       # CI-ΕΠΗΡ-01: στο PR τρέχουν μόνο τα τεστ που επηρεάζει η αλλαγή (γράφημα εξαρτήσεων από τον κώδικα, scripts/epireazomena_test.mjs:
       # όπως το «affected» του Nx / Bazel)· σε κάθε αβεβαιότητα, σε workflow / package / βοηθητικά τεστ / koina.mjs και σε κάθε άλλο
-      # γεγονός (workflow_dispatch): ΟΛΗ η σουίτα. Ίδιο όνομα job (dokimes), άρα η πύλη και το auto-merge δεν αλλάζουν.
-      - name: Τεστ (node --test)
+      # γεγονός (push / workflow_dispatch): ΟΛΗ η σουίτα. Και τα δύο μοιράζονται στα 4 τμήματα με --test-shard.
+      - name: Τεστ (node --test, τμήμα ${{ matrix.tmima }}/4)
         shell: bash   # ΥΠΟΔ-01: ίδιο shell σε Linux και Windows
         env:
           GEGONOS: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TMIMA: ${{ matrix.tmima }}
         run: |
           set -euo pipefail
+          PYRINES="$(nproc 2>/dev/null || echo 2)"
+          echo "Τμήμα $TMIMA/4 · --test-concurrency=$PYRINES (πυρήνες του runner)"
           if [ "$GEGONOS" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
             node scripts/epireazomena_test.mjs --base "$BASE_SHA" --head "$HEAD_SHA" > "$RUNNER_TEMP/tests.txt"
             mapfile -t TESTS < "$RUNNER_TEMP/tests.txt"
             if [ "${#TESTS[@]}" -eq 0 ]; then echo "::error::η επιλογή τεστ βγήκε κενή"; exit 1; fi
-            echo "Τρέχουν ${#TESTS[@]} αρχεία τεστ:"; printf '  %s\n' "${TESTS[@]}"
-            node --test --test-concurrency=2 "${TESTS[@]}"   # ΥΠΟΔ-01: λίγα Chromium μαζί στον κοινό υπολογιστή του γραφείου
+            echo "Επιλέχθηκαν ${#TESTS[@]} αρχεία τεστ (μοιράζονται στα 4 τμήματα):"; printf '  %s\n' "${TESTS[@]}"
+            node --test --test-shard="$TMIMA/4" --test-concurrency="$PYRINES" "${TESTS[@]}"
           else
             echo "▶ ΟΛΗ η σουίτα (γεγονός: $GEGONOS)"
-            node --test --test-concurrency=2 "scripts/__tests__/*.test.mjs"
+            node --test --test-shard="$TMIMA/4" --test-concurrency="$PYRINES" "scripts/__tests__/*.test.mjs"
           fi
+
+  # ΤΕΣΤ-ΠΑΡ-02: το required check της πύλης και του bot (ERGASIES / check «dokimes»). Πράσινο ΜΟΝΟ αν πέρασαν ΚΑΙ τα 4 τμήματα·
+  # always() ώστε αποτυχία ή ακύρωση τμήματος να δίνει κόκκινο «dokimes» και όχι «skipped» (που μετρά ως πέρασμα).
+  dokimes:
+    name: dokimes
+    needs: [dokimes-tmima]
+    if: always()
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}   # ελαφρύ: μόνο ελέγχει τα needs
+    timeout-minutes: 5
+    steps:
+      - name: Όλα τα τμήματα πράσινα;
+        shell: bash
+        env:
+          APOTELESMA: ${{ needs.dokimes-tmima.result }}
+        run: |
+          echo "Αποτέλεσμα τμημάτων: $APOTELESMA"
+          [ "$APOTELESMA" = "success" ] || { echo "::error::τα τεστ δεν πέρασαν σε όλα τα τμήματα ($APOTELESMA)"; exit 1; }
