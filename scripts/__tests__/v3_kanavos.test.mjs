@@ -101,3 +101,9 @@ test('η υπογραφή τομής αλλάζει όταν αλλάζει ή �
   assert.notEqual(ypografiEpipedon([p(0, 1, 0, 2)]), ypografiEpipedon([]), 'αφαίρεση');
   assert.equal(ypografiEpipedon([p(0, 1, 0, 2)]), ypografiEpipedon([p(0, 1, 0, 2)]), 'ίδιο = ίδια υπογραφή');
 });
+
+test('η υπογραφή κατάστασης του κάναβου περιλαμβάνει τα επίπεδα τομής (σύνδεση)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../../public/v3/kanavos.js', import.meta.url), 'utf8');
+  assert.match(src, /ypografiEpipedon\(ctx\.renderer\??\.clippingPlanes\)/, 'η ypografiEpipedon πρέπει να μπαίνει στην υπογραφή του cache');
+});
