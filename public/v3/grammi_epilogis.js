@@ -2,6 +2,7 @@
 // «Selection Resolution»), εργαλείο «Παράθυρο» (plaisio.js), «Όμοια» (Revit «Select All Instances») και πόσα είναι
 // επιλεγμένα· και «Ζουμ παράθυρο» (3D-ZOOM-01, #47). Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα), ίδια σε κάθε σελίδα που έχει τον viewer.
 import { ANALYSEIS, ONOMATA_ANALYSIS, plithosEpilogis } from './logiki.js';
+import { ariaPliktrou } from './pliktra.js';
 
 const XORIS_KLASI = 'Χρειάζεται τον τύπο ή την κλάση IFC των στοιχείων στο μοντέλο (έρχονται με την επόμενη εξαγωγή του GLB)';
 
@@ -43,6 +44,7 @@ export function grammiEpilogis(ctx) {
   zoom.type = 'button';
   zoom.title = 'Σύρε ορθογώνιο στο 3D: η προβολή γεμίζει με αυτό (μία φορά· Esc = ακύρωση)';
   zoom.setAttribute('aria-pressed', 'false');
+  zoom.setAttribute('aria-keyshortcuts', ariaPliktrou('zoom'));
   Object.assign(zoom.style, KOUMPI);
   zoom.addEventListener('click', e => { e.stopPropagation(); ctx.plaisio.zoom?.(!ctx.plaisio.zoom()); });
 
@@ -54,9 +56,27 @@ export function grammiEpilogis(ctx) {
     ctx.epilogi.api.omoia(ctx.leitourgia === 'one' ? 'orofos' : 'ola');   // όσοι όροφοι φαίνονται: ένας ή όλο το κτίριο
   });
 
+  // ΣΥΓ-04 (#356): ίδια εντολή με το F (ploigisi.js / epilogi.estiasi) και με τη λίστα του «?» (pliktra.js), για την αφή
+  const estiasi = el('button', 'Εστίαση');
+  estiasi.type = 'button';
+  estiasi.title = 'Εστίαση (F): στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή';
+  estiasi.setAttribute('aria-keyshortcuts', 'F');
+  Object.assign(estiasi.style, KOUMPI);
+  estiasi.addEventListener('click', e => { e.stopPropagation(); if (!ctx.epilogi.api.estiasi?.()) ctx.ploigisi?.estiasi?.('tora'); });
+
+  const voitheia = el('button', '?');
+  voitheia.type = 'button';
+  voitheia.title = 'Πλήκτρα του 3D (?)';
+  voitheia.setAttribute('aria-label', 'Πλήκτρα του 3D');
+  voitheia.setAttribute('aria-keyshortcuts', ariaPliktrou('voitheia'));
+  voitheia.setAttribute('aria-pressed', 'false');
+  Object.assign(voitheia.style, KOUMPI);
+  voitheia.addEventListener('click', e => { e.stopPropagation(); ctx.pliktra?.voitheia?.(!ctx.pliktra.voitheia()); });
+
   const plithos = el('span');
   plithos.setAttribute('role', 'status');
-  grammi.append(etiketa, parathyro, omoia, zoom, plithos);   // το «Ζουμ» μετά το «Όμοια»: η σειρά των παλιών κουμπιών μένει
+  // το «Ζουμ» μετά το «Όμοια», «Εστίαση» και «?» στο τέλος: η σειρά των παλιών κουμπιών μένει
+  grammi.append(etiketa, parathyro, omoia, zoom, estiasi, voitheia, plithos);
   goneas.append(grammi);
 
   function omoiaKatastasi() {
@@ -70,6 +90,7 @@ export function grammiEpilogis(ctx) {
   const off = [
     ev.on('epilogi', p => { plithos.textContent = plithosEpilogis(p?.plithos || 0); omoiaKatastasi(); }),
     ev.on('analysi', t => { analysi.value = t; }),
+    ev.on('voitheiaPliktron', nai => { voitheia.setAttribute('aria-pressed', String(!!nai)); }),
     ev.on('ergaleio', o => {
       parathyro.setAttribute('aria-pressed', String(!!o.parathyro)); parathyro.style.background = o.parathyro ? 'rgba(31,111,214,.85)' : 'transparent';
       zoom.setAttribute('aria-pressed', String(!!o.zoom)); zoom.style.background = o.zoom ? 'rgba(217,130,43,.85)' : 'transparent';
