@@ -43,6 +43,10 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     // ένας κοινός φορτωτής (fortotis ELEGXOI3D.d3) για βορρά, κάναβο και ιδιότητες: το index ζητείται από τη βάση ΜΙΑ φορά
     assert.equal(await s.trexe(`return performance.getEntriesByType('resource').filter(r => decodeURIComponent(r.name).includes('dedomena3d/kolokytha/index')).length;`), 1);
     assert.ok(etiketes.length && etiketes.every(e => ['1', 'Α', 'Β'].includes(e)), `ετικέτες κανάβου: ${etiketes}`);
+    // οι 4 άξονες (και ο χωρίς AxisTag) ως διακεκομμένες γραμμές στη σκηνή· ετικέτες ορόφων με όνομα από το ευρετήριο των GLB (το ΣΥΓ-Δ δεν έχει bbox)
+    await s.perimene(`__v3.kanavos.grammes() === 4`);
+    await s.perimene(`document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]').length > 0`);
+    assert.ok((await s.trexe(`return [...document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]')].map(e => e.textContent);`)).every(t => /^\dος όροφος$/.test(t)));
 
     // πίνακας ιδιοτήτων: ο τοίχος του 1ου ορόφου (id 1) → Βασικά, Pset_WallCommon, Qto_WallBaseQuantities, με τιμές από το IFC
     await epilexe(s, 1, 1);
@@ -155,6 +159,7 @@ test('χωρίς δεδομένα IFC: «δεν υπάρχουν ιδιότητ�
     assert.equal(await vres(s, 'Pset_WallCommon.IsExternal', 'yparxei'), MINYMA);
     assert.equal(await s.trexe(`return document.querySelector('#k5anaz-vres').disabled;`), true);
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-kanavos-eti').length;`), 0);
+    assert.equal(await s.trexe(`return __v3.kanavos.grammes();`), 0, 'καμία γραμμή κανάβου χωρίς δεδομένα');
     // η απουσία δεδομένων 3D είναι κανονική κατάσταση: καμία προειδοποίηση ή σφάλμα στην κονσόλα
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }
