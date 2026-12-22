@@ -268,8 +268,9 @@ export function ploigisi(ctx) {
     if (Math.hypot(u.x, u.z) < KATAKORYFA) u.set(0, Math.sign(u.y), KATAKORYFA * Math.sign(u.y)).normalize();
     metavasiSe({ stoxos: b.getCenter(new THREE.Vector3()), u, miso: misoGiaKouti(camera, b, u) }, amesa);
   }
-  /** Τυποποιημένη όψη («Πάνω», «3D», κύβος): πάντα παράλληλη προβολή (ISO 5456-2, 5456-3). */
-  function apoKateythynsi(dir, box = null, amesa = false) { provoli('orthografiki'); estiaseSe(dir, box, amesa); }
+  /** Τυποποιημένη όψη («Πάνω», «3D», κύβος) με την ΤΡΕΧΟΥΣΑ κάμερα (V3-ΠΡΟΕΠ-01, όπως ο ViewCube των Revit / Autodesk Viewer):
+   *  η προοπτική μένει προοπτική· η ορθογραφική δίνει τις παράλληλες όψεις του ISO 5456-2 / 5456-3. */
+  function apoKateythynsi(dir, box = null, amesa = false) { estiaseSe(dir, box, amesa); }
 
   const ISO = [-1, 1, 1];   // ισομετρική από νοτιοδυτικά: ίσες γωνίες με τους τρεις άξονες (ISO 5456-3)
   function estiasi(opsiS = 'tora', omala = true, box = null) {
