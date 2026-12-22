@@ -69,6 +69,9 @@ export function xromataEtiketas(x) {
   return { fonto, melani: alla };
 }
 
+/** Η υπογραφή των επιπέδων τομής: αλλαγή ή μετακίνηση τομής με σταθερή κάμερα ξανασχεδιάζει τις ετικέτες. */
+export const ypografiEpipedon = (plana = []) => plana.map(p => [p.normal.x, p.normal.y, p.normal.z, p.constant].join(',')).join(';');
+
 const STYL = '.v3-kanavos-eti{position:absolute;transform:translate(-50%,-50%);padding:3px 6px;border-radius:9px;font:600 12px/1.2 Inter,"Segoe UI",Arial,sans-serif;white-space:nowrap;pointer-events:none;z-index:1;border:1px solid currentColor}';
 
 /**
@@ -90,7 +93,7 @@ export function kanavos(ctx) {
   const oratoi = () => new Set(ctx.oratoi ? ctx.oratoi() : []);
   function ypografiKatastasis(W, H) {
     const e = ctx.camera.matrixWorldInverse.elements, p = ctx.camera.projectionMatrix.elements;
-    return [W, H, ...e, ...p, [...oratoi()].join(','), thema.fonto, thema.melani, brwmiko].join('|');
+    return [W, H, ...e, ...p, [...oratoi()].join(','), ypografiEpipedon(ctx.renderer?.clippingPlanes), thema.fonto, thema.melani, brwmiko].join('|');
   }
   function sxediase() {
     if (!strosi || !THREE) return;
