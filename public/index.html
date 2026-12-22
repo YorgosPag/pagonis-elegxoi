@@ -392,6 +392,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 .k5-anaz{margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid var(--line)}.k5-anaz>summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}
 .k5-anaz select,.k5-anaz input{display:block;width:100%;box-sizing:border-box;min-height:32px;margin:4px 0 0;font:inherit;font-size:13px}
 .k5-anaz-gr{display:flex;gap:4px}.k5-anaz-gr select{flex:0 0 40%}.k5-anaz button{margin-top:6px;min-height:32px}.k5-anaz-msg{font-size:12px;color:var(--mute);margin-top:4px}
+.k5-anaz .k5-anaz-tex{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px;min-height:24px}.k5-anaz .k5-anaz-tex input{display:inline;width:auto;min-height:0;margin:0}
 @media(max-width:760px){html.k5 .prov-3d .v3p.k5-on,html.k5 .prov-dipla .v3p.k5-on{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "c" "th" "note"}.k5-pan{border-left:0;border-top:1px solid var(--line);max-height:60dvh}}
 #v3thst{font-size:14px;margin:12px 0 4px}
 .v3-syzitisi-lista{list-style:none;margin:0;padding:0}.v3-syzitisi-sxolio{border-bottom:1px solid var(--line);padding:4px 0}
@@ -489,7 +490,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <h3 id="v3thst">Συζήτηση</h3>
 <div id="v3ths"></div>
 </aside>
-<aside class="k5-pan" id="k5pan" aria-label="Ιδιότητες, δέντρο και θέματα"><div class="k5-tabs" role="tablist" aria-label="Πάνελ 3D"><button type="button" role="tab" id="k5t-idiotites" aria-controls="k5p-idiotites" aria-selected="true">Ιδιότητες</button><button type="button" role="tab" id="k5t-dentro" aria-controls="k5p-dentro" aria-selected="false" tabindex="-1">Δέντρο</button><button type="button" role="tab" id="k5t-themata" aria-controls="k5p-themata" aria-selected="false" tabindex="-1">Θέματα</button><button type="button" class="k5-kleise" id="k5kleise" aria-label="Κλείσιμο του πάνελ" title="Κλείσιμο· ξανανοίγει με την επόμενη επιλογή">×</button></div><div class="k5-sel" role="tabpanel" id="k5p-idiotites" aria-labelledby="k5t-idiotites"><input type="search" class="k5-psaxe" id="k5psaxe" placeholder="Αναζήτηση ιδιότητας" aria-label="Αναζήτηση στις ιδιότητες" autocomplete="off" spellcheck="false"><details class="k5-anaz" id="k5anaz" hidden><summary>Εύρεση στοιχείων κατά ιδιότητα IFC</summary><select id="k5anaz-id" aria-label="Ιδιότητα IFC"><option value="">— ιδιότητα —</option></select><div class="k5-anaz-gr"><select id="k5anaz-tel" aria-label="Τελεστής"></select><input type="text" id="k5anaz-timi" aria-label="Τιμή" placeholder="τιμή" autocomplete="off" spellcheck="false"></div><button type="button" id="k5anaz-vres" title="Επιλέγει στο 3D και στο δέντρο τα στοιχεία που ταιριάζουν">Εύρεση</button><div class="k5-anaz-msg" id="k5anaz-msg" role="status"></div></details></div><div class="k5-sel" role="tabpanel" id="k5p-dentro" aria-labelledby="k5t-dentro" hidden></div><div class="k5-sel" role="tabpanel" id="k5p-themata" aria-labelledby="k5t-themata" hidden></div></aside><div class="v3note" id="v3note"></div>
+<aside class="k5-pan" id="k5pan" aria-label="Ιδιότητες, δέντρο και θέματα"><div class="k5-tabs" role="tablist" aria-label="Πάνελ 3D"><button type="button" role="tab" id="k5t-idiotites" aria-controls="k5p-idiotites" aria-selected="true">Ιδιότητες</button><button type="button" role="tab" id="k5t-dentro" aria-controls="k5p-dentro" aria-selected="false" tabindex="-1">Δέντρο</button><button type="button" role="tab" id="k5t-themata" aria-controls="k5p-themata" aria-selected="false" tabindex="-1">Θέματα</button><button type="button" class="k5-kleise" id="k5kleise" aria-label="Κλείσιμο του πάνελ" title="Κλείσιμο· ξανανοίγει με την επόμενη επιλογή">×</button></div><div class="k5-sel" role="tabpanel" id="k5p-idiotites" aria-labelledby="k5t-idiotites"><input type="search" class="k5-psaxe" id="k5psaxe" placeholder="Αναζήτηση ιδιότητας" aria-label="Αναζήτηση στις ιδιότητες" autocomplete="off" spellcheck="false"><details class="k5-anaz" id="k5anaz" hidden><summary>Εύρεση στοιχείων κατά ιδιότητα IFC</summary><select id="k5anaz-id" aria-label="Ιδιότητα IFC"><option value="">— ιδιότητα —</option></select><label class="k5-anaz-tex" id="k5anaz-tex" hidden title="Δείχνει και τα πεδία χωρίς ελληνικό όνομα (GUID, IFC κλάσεις, εσωτερικά), στη λίστα και στην κάρτα"><input type="checkbox"> Τεχνικά πεδία</label><div class="k5-anaz-gr"><select id="k5anaz-tel" aria-label="Τελεστής"></select><input type="text" id="k5anaz-timi" aria-label="Τιμή" placeholder="τιμή" autocomplete="off" spellcheck="false"></div><button type="button" id="k5anaz-vres" title="Επιλέγει στο 3D και στο δέντρο τα στοιχεία που ταιριάζουν">Εύρεση</button><div class="k5-anaz-msg" id="k5anaz-msg" role="status"></div></details></div><div class="k5-sel" role="tabpanel" id="k5p-dentro" aria-labelledby="k5t-dentro" hidden></div><div class="k5-sel" role="tabpanel" id="k5p-themata" aria-labelledby="k5t-themata" hidden></div></aside><div class="v3note" id="v3note"></div>
 </div>
 </div>
 <!-- o pinakas ana diamerisma kato apo tin katopsi, se olo to platos: xwraei olokliros (Giorgos 16:50) -->
@@ -1684,6 +1685,12 @@ const V3 = (() => {
     // ΣΥΓ-08 (#385): έγγραφα του στοιχείου (IfcDocumentReference) από το ΙΔΙΟ index (eggrafa_stoixeiou.js)· σύνδεσμοι μόνο http/https
     const EGG = DED && M.eggrafaDedomena ? M.eggrafaDedomena(DED) : null;
     if (DED) DED.index().then(ix => { if (ix) v3.kanavos.vale(ix); }).catch(e => console.warn('[v3] δεδομένα 3D:', e));
+    // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): όροφοι του υπομνήματος κατά στάθμη, όχι αλφαβητικά. Από το index του μοντέλου (id, onoma, stathmes.L),
+    // που έχει τα ίδια ονόματα με το υπόμνημα· η σύγκριση φτιάχνεται τη στιγμή της χρήσης (το index φορτώνει αργότερα)
+    if (M.onomataIfc && v3.kanones && v3.kanones.seiraOrofon) { let sIx = null, sFn = null;
+      v3.kanones.seiraOrofon((a, b) => { const ix = window.ELEGXOI3D && window.ELEGXOI3D.idx;
+        if (ix !== sIx) { sIx = ix; sFn = M.onomataIfc.sygkrisiOrofon({orofoi: ((ix && ix.orofoi) || []).map(o => ({id: o.id, onoma: o.onoma, bbox: [0, 0, o.stathmes && Number.isFinite(o.stathmes.L) ? o.stathmes.L : (Array.isArray(o.bbox) ? o.bbox[1] : null)]}))}); }
+        return sFn(a, b); }); }
     try { syndeseAnazitisi(); } catch (e) { console.error('Εύρεση κατά ιδιότητα:', e); }
     try { syndeseMetrisi(); } catch (e) { console.error('Μέτρηση 3D:', e); }
     try { syndeseXromatismo(); } catch (e) { console.error('Χρωματισμός 3D:', e); }
@@ -1833,17 +1840,21 @@ const V3 = (() => {
     if (lyw._epUI) { try { lyw._epUI.katastrofi(); } catch (e) {} }
     lyw._epUI = M.epipedaUI(lyw, v3, {xromata: IDX.layers, apothiki: (() => { try { return localStorage; } catch (e) { return null; } })()});
     // klik -> stoixeio sti dexia karta· xana klik sto idio simeio -> to epomeno apo pisw («2 / 5»)
+    // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): ελληνικά ονόματα κλάσεων / ιδιοτήτων IFC (onomata_ifc.js)· «Τεχνικά πεδία» = και τα πεδία χωρίς μετάφραση
+    const klasiEl = k => (M.onomataIfc ? M.onomataIfc.onomaKlasis(k) : '') || k;
+    let texnikaIfc = false;
     function showInfo(p) {
       const f = p.stoixeio, ud = Object.entries(f.ud || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
       $('#info').innerHTML = `<h2>Στοιχείο μοντέλου 3D${p.kyklos && p.kyklos.n > 1 ? ` <span class="mut">${p.kyklos.i} / ${p.kyklos.n}</span>` : ''}</h2><div class="kod">${esc(f.kod || f.n)}</div>${f.kod ? `<div class="knm">${esc(f.n)}</div>` : ''}`
         + `<dl><dt>Επίπεδο</dt><dd><span class="sw" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:${esc(IDX.layers[f.ly] || '#999')}"></span>${esc(f.ly)}</dd>`
+        + (f.ifc ? `<dt>Κλάση</dt><dd title="${esc(f.ifc)}">${esc(klasiEl(f.ifc))}</dd>` : '')   // #400: ελληνικά, το IFC στο tooltip
         + `<dt>Υλικό</dt><dd>${esc(f.mat || '—')}</dd><dt>Όροφος</dt><dd>${esc(p.onomaOrofou)}</dd>`
         + (f.apl ? `<dt>Απόδοση</dt><dd>${esc(f.apl)}</dd>` : '') + ud + `</dl><div class="kpath">${esc(f.p || '')}</div>`;
       // 3D-DENTRO-02 (#80, PR #179): polla epilegmena -> «N stoixeia» + koines times (alliws «poikilei»)· koumpia «Mono auto / Krypse / Deixe ola»
       if (p.plithos > 1) {
         const kt = M.koinesTimes(p.ola.map(x => v3.stoixeia(x.orofos)[x.id]));
         $('#info').innerHTML = `<h2>Στοιχεία μοντέλου 3D</h2><div class="kod">${esc(M.titlosPollon(p.ola, id => (flo(id) || {}).onoma || id))}</div><dl>`
-          + kt.map(t => `<dt>${esc(t.onoma)}</dt><dd>${t.timi === M.POIKILEI ? '<i>ποικίλει</i>' : esc(t.timi)}</dd>`).join('') + '</dl>';
+          + kt.map(t => `<dt>${esc(t.pedio === 'ifc' ? 'Κλάση' : t.onoma)}</dt><dd>${t.timi === M.POIKILEI ? '<i>ποικίλει</i>' : esc(t.pedio === 'ifc' ? klasiEl(t.timi) : t.timi)}</dd>`).join('') + '</dl>';
       }
       kartaE?.katastrofi(); kartaE = M.energeiesEpilogis($('#info'), v3);
       { const om = $('#info .v3-karta-energeies'); if (om) { const b = document.createElement('button'); b.type = 'button'; b.dataset.e = 'apom';
@@ -1854,9 +1865,10 @@ const V3 = (() => {
     let kartaE = null;
     // ΣΥΓ-03 (#378): ΟΛΑ τα Pset / Qto του στοιχείου (Autodesk Viewer Properties), ανά ομάδα, κάτω από τα στοιχεία του GLB.
     // Η θέση μπαίνει αμέσως (μία αλλαγή στο #info, όπως η κάρτα)· το περιεχόμενο έρχεται μετά και γράφεται μόνο αν η επιλογή δεν άλλαξε.
-    let idiAit = 0, eggUI = null;
+    let idiAit = 0, eggUI = null, idiP = null;
     function idiotitesIfcKartas(p) {
-      const ait = ++idiAit, info = $('#info');
+      const ait = ++idiAit, info = $('#info'); idiP = p;
+      info.querySelectorAll(':scope > .k5-ifc, :scope > .k5-egg').forEach(x => x.remove());   // #400: ξαναζωγράφισμα χωρίς διπλή ενότητα
       if (eggUI) { eggUI.katastrofi(); eggUI = null; }   // ΣΥΓ-08: κάθε νέα κάρτα (ή καμία / πολλαπλή επιλογή) χωρίς τα παλιά έγγραφα
       if (!IDI || !p || p.plithos > 1) return;
       const f = p.stoixeio || {}, gid = (Array.isArray(f.gid) ? f.gid : [f.gid]).find(g => typeof g === 'string' && g);
@@ -1872,8 +1884,9 @@ const V3 = (() => {
         const of = await IDI.orofoi(), r = await IDI.pinakas(gid, of.includes(String(p.orofos)) ? String(p.orofos) : null);
         if (ait !== idiAit || !sec.isConnected) return;
         if (!r.ok) { keno(r.minyma || M.MINYMA_XORIS_IDIOTITES); return; }
-        sec.innerHTML = '<h3>Ιδιότητες IFC</h3>' + r.omades.map(o => `<details class="k5-om"${o.anoixti ? ' open' : ''}><summary>${esc(o.onoma)} (${o.grammes.length})</summary><dl>`
-          + o.grammes.map(g => `<dt>${esc(g.onoma)}</dt><dd>${esc(g.keimeno ?? g.timi ?? '')}</dd>`).join('') + '</dl></details>').join('');
+        const omades = M.onomataIfc ? M.onomataIfc.onomataPinaka(r.omades, {texnika: texnikaIfc}) : r.omades;
+        sec.innerHTML = '<h3>Ιδιότητες IFC</h3>' + omades.map(o => `<details class="k5-om"${o.anoixti ? ' open' : ''}><summary${o.titlosOmadas ? ` title="${esc(o.titlosOmadas)}"` : ''}>${esc(o.onoma)} (${o.grammes.length})</summary><dl>`
+          + o.grammes.map(g => `<dt${g.titlos ? ` title="${esc(g.titlos)}"` : ''}>${esc(g.onoma)}</dt><dd>${esc(g.kleidi === 'klasi' && o.eidos === 'vasika' ? klasiEl(g.keimeno ?? g.timi ?? '') : (g.keimeno ?? g.timi ?? ''))}</dd>`).join('') + '</dl></details>').join('');
         const ps = $('#k5psaxe'); if (ps && ps.value) ps.dispatchEvent(new Event('input'));   // το φίλτρο του πάνελ πιάνει και αυτές
       })().catch(e => { if (ait === idiAit) keno('Σφάλμα: ' + e.message); });
     }
@@ -1891,9 +1904,23 @@ const V3 = (() => {
         mm.textContent = 'Φόρτωση ιδιοτήτων…';
         const l = (await IDI.katastasi()) === 'diathesima' ? await IDI.diathesimes() : [];
         if (!l.length) { mm.textContent = M.MINYMA_XORIS_IDIOTITES; [sId, sTel, tm, vr].forEach(x => { x.disabled = true; }); return; }
-        sId.innerHTML = '<option value="">— ιδιότητα —</option>' + l.map(x => `<option value="${esc(x.diadromi)}">${esc(x.omada)} · ${esc(x.onoma)} (${x.plithos})</option>`).join('');
+        lista = l; gemiseLista();
         mm.textContent = '';
       })().catch(e => { gemise = null; mm.textContent = 'Σφάλμα: ' + e.message; });
+      // #400: ελληνικά ονόματα ανά κατηγορία (optgroup)· το IFC όνομα στο tooltip· τα τεχνικά μόνο με «Τεχνικά πεδία»
+      let lista = [];
+      function gemiseLista() {
+        const pr = sId.value, opt = x => `<option value="${esc(x.diadromi)}" title="${esc(x.titlos || x.diadromi)}">${esc(x.onoma + (x.monada ? ` (${x.monada})` : ''))} (${x.plithos})</option>`;
+        sId.innerHTML = '<option value="">— ιδιότητα —</option>' + (M.onomataIfc
+          ? M.onomataIfc.omadopoiisiIdiotiton(lista, {texnika: texnikaIfc}).map(o => `<optgroup label="${esc(o.kategoria)}">${o.idiotites.map(opt).join('')}</optgroup>`).join('')
+          : lista.map(x => `<option value="${esc(x.diadromi)}">${esc(x.omada)} · ${esc(x.onoma)} (${x.plithos})</option>`).join(''));
+        if (pr && sId.querySelector(`option[value="${CSS.escape(pr)}"]`)) sId.value = pr;
+      }
+      const tx = $('#k5anaz-tex');
+      if (tx) { tx.hidden = !M.onomataIfc; tx.querySelector('input').addEventListener('change', e => {
+        texnikaIfc = e.target.checked; gemiseLista();
+        if (idiP && $('#info .k5-ifc')) idiotitesIfcKartas(idiP);   // και η κάρτα που φαίνεται
+      }); }
       box.addEventListener('toggle', () => { if (box.open) fortose(); });
       box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target === tm) vr.click(); });
       vr.addEventListener('click', async e => {
