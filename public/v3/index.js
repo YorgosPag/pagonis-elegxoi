@@ -32,7 +32,10 @@ export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODE
 
 export * as ergaleiaKatopsis from './ergaleia_katopsis.js';
 export * as apotypoma3d from './apotypoma_3d.js';
-export { karfitsesKatopsis, svgKarfitson, kentroKoution } from './themata_katopsis.js';
+export { karfitsesKatopsis, svgKarfitson, kentroKoution, svgKarfitsonOmades, oriaOmadas } from './themata_katopsis.js';
+export { oratotitaKarfitson, neaOratotita, oratesKarfitses, TROPOI as TROPOI_ORATOTITAS } from './oratotita_karfitson.js';
+export { oratotitaKarfitsonUI } from './oratotita_karfitson_ui.js';
+export { omadopoiisi, epeigousaKatastasi, etiketaOmadas, periorismos, AKTINA_OMADAS } from './omades_karfitson.js';
 export { filtroThematon, oratesKatastaseis, filtroKatastasis, metrisiKatastaseon, KATASTASEIS_FILTROU } from './filtro_thematon.js';
 export { egkyroSimeioKatopsis, grammiKatopsis, mikosKatopsis, grammesKatopsisBcf } from './themata_bcf.js';
 export * as grigoroThema from './grigoro_thema.js';
