@@ -135,10 +135,10 @@ test('geometriaStoixeiou: 12 τρίγωνα, 12 πραγματικές ακμέ�
 });
 
 /** Ψεύτικο ctx: κάμερα από πάνω, ακτίνα που χτυπά το κουτί στο (x, 2, z), canvas 200×200 με ακροατές. */
-function stisi() {
+function stisi({ doc = null } = {}) {
   const akroates = [], gegonota = [], akoui = {};
   const canvas = {
-    style: {}, ownerDocument: null, parentElement: null,
+    style: {}, ownerDocument: doc, parentElement: null,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }),
     addEventListener: (t, f, o) => akroates.push({ t, f, capture: !!o?.capture }),
   };
@@ -331,4 +331,41 @@ test('εργαλείο 3D: ελάχιστη απόσταση δεν δέχετα
   ctx.canvas.style.cursor = 'zoom-in';   // άλλο εργαλείο άνοιξε και έβαλε τον δικό του δείκτη
   t.api.ergaleio(false);
   assert.equal(ctx.canvas.style.cursor, 'zoom-in');
+});
+
+test('έλξη: η ορατότητα ελέγχεται νωχελικά · μία κλήση όταν ο πρώτος υποψήφιος φαίνεται', () => {
+  const akmes = [[P(0, 0, 0), P(4, 0, 0)], [P(0, 2, 0), P(4, 2, 0)], [P(0, 0, 0), P(0, 2, 0)]];
+  const proj = p => ({ x: 100 + p.x * 50, y: 100 - p.y * 50 }), deiktis = { x: 103, y: 100 };
+  let n = 0;
+  const e = M.elxi3d({ akmes, proj, deiktis, orato: () => { n++; return true; } });
+  assert.equal(e.eidos, 'koryfi'); assert.equal(n, 1, 'μία ακτίνα, όχι μία για κάθε «καλύτερο ως τώρα»');
+  n = 0;
+  const k = M.elxi3d({ akmes, proj, deiktis, orato: p => { n++; return p.x > 0; } });
+  assert.notEqual(k.eidos, 'koryfi'); assert.ok(n >= 2);
+});
+
+test('εργαλείο 3D: Esc με τον δείκτη πάνω στο 3D ακυρώνει και με την εστίαση αλλού · ο όροφος που φορτώθηκε ξανά δεν δίνει παλιά γεωμετρία', () => {
+  const doc = { akr: [], addEventListener(t, f, o) { this.akr.push({ t, f }); } };
+  const { t, ctx, klik, steile } = stisi({ doc });
+  const esc = (target, extra = {}) => { const e = { key: 'Escape', target, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, defaultPrevented: false,
+    preventDefault() { this.defaultPrevented = true; }, stopImmediatePropagation() {}, ...extra }; doc.akr.filter(a => a.t === 'keydown').forEach(a => a.f(e)); return e; };
+  t.api.ergaleio('apostasi');
+  klik(...px(0, 0));
+  assert.equal(t.api.trexousa().simeia.length, 1);
+  esc({ tagName: 'BUTTON' });
+  assert.equal(t.api.trexousa().simeia.length, 1, 'δείκτης έξω από το 3D: τίποτα');
+  steile('pointerenter', {});
+  esc({ tagName: 'INPUT' });
+  assert.equal(t.api.trexousa().simeia.length, 1, 'σε πεδίο κειμένου: τίποτα');
+  assert.ok(esc({ tagName: 'BUTTON' }).defaultPrevented);
+  assert.equal(t.api.trexousa().simeia.length, 0, 'ακυρώθηκε');
+  esc({ tagName: 'BUTTON' });
+  assert.equal(t.energo, false, 'δεύτερο Esc: κλείνει το εργαλείο');
+  // ξαναφόρτωση ορόφου: νέο rec με το στοιχείο μετακινημένο 1 μ. πάνω
+  t.api.ergaleio('apostasi');
+  const [x, y] = px(0, 0);
+  assert.deepEqual(t.api.elxi(x + 2, y + 2).simeio, P(0, 2, 0));
+  const o = plegma(7); o.position.y = 1; o.updateMatrixWorld(true);
+  ctx.FL.set('1', { id: '1', meshes: [o] });
+  assert.equal(t.api.elxi(x + 2, y + 2)?.simeio.y, 3, 'νέα γεωμετρία, όχι η αποθηκευμένη');
 });

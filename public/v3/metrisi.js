@@ -237,15 +237,15 @@ export function elxi3d({ akmes = [], epifaneia = null, proj, deiktis, aktina = n
   // ισοπαλία στην οθόνη (≤ ½ px: π.χ. πάνω και κάτω κορυφή στην κάτοψη) → κερδίζει ό,τι είναι πιο κοντά στο σημείο που χτυπήθηκε
   // (η ορατή πλευρά), όχι ό,τι ήρθε πρώτο
   const e3 = epifaneia && simeio(epifaneia), d3 = p => (e3 ? Math.hypot(p.x - e3.x, p.y - e3.y, p.z - e3.z) : 0);
-  // η ορατότητα (ακτίνα) ελέγχεται τελευταία: μόνο για υποψήφιο που θα κέρδιζε
-  const kalytero = (d, p, dB, pB) => d <= anoxiPx && (!pB || d < dB - 0.5 || (d <= dB + 0.5 && d3(p) < d3(pB))) && (!orato || orato(p) !== false);
-  let koryfi = null, dk = anoxiPx, meso = null, dm = anoxiPx, akmi = null, da = anoxiPx;
+  // υποψήφιοι ανά κατηγορία μέσα στην ανοχή, ο καλύτερος πρώτος (ισοπαλία ≤ ½ px: πιο κοντά στο σημείο που χτυπήθηκε)
+  const kat = { koryfi: [], meso: [], akmi: [] };
+  const vale = (lista, d, p, akmi) => { if (d <= anoxiPx) lista.push({ d, p, akmi }); };
   for (const e of akmes || []) {
     const a = simeio(e?.[0]), b = simeio(e?.[1]);
     if (!a || !b) continue;
-    for (const p of [a, b]) { const d = dOthonis(p); if (kalytero(d, p, dk, koryfi)) { dk = d; koryfi = p; } }
-    const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }, d = dOthonis(m);
-    if (kalytero(d, m, dm, meso?.p)) { dm = d; meso = { p: m, akmi: [a, b] }; }
+    for (const p of [a, b]) vale(kat.koryfi, dOthonis(p), p);
+    const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
+    vale(kat.meso, dOthonis(m), m, [a, b]);
     // σημείο της ακμής πλησιέστερα στην ακτίνα (ακριβές και υπό προοπτική)· χωρίς ακτίνα, στο τμήμα της οθόνης
     let q;
     if (aktina?.o && aktina?.d) {
@@ -257,12 +257,16 @@ export function elxi3d({ akmes = [], epifaneia = null, proj, deiktis, aktina = n
       const t = plisiesteroSeTmima3({ x: deiktis.x, y: deiktis.y, z: 0 }, { x: sa.x, y: sa.y, z: 0 }, { x: sb.x, y: sb.y, z: 0 }).t;
       q = syn(a, afairesi(b, a), t);
     }
-    const dq = dOthonis(q);
-    if (kalytero(dq, q, da, akmi?.p)) { da = dq; akmi = { p: q, akmi: [a, b] }; }
+    vale(kat.akmi, dOthonis(q), q, [a, b]);
   }
-  if (koryfi) return { simeio: koryfi, eidos: 'koryfi' };
-  if (meso) return { simeio: meso.p, eidos: 'meso', akmi: meso.akmi };
-  if (akmi) return { simeio: akmi.p, eidos: 'akmi', akmi: akmi.akmi };
+  const seira = (x, y) => (Math.abs(x.d - y.d) <= 0.5 ? d3(x.p) - d3(y.p) : x.d - y.d);
+  // η ορατότητα (ακτίνα, ακριβή) ελέγχεται νωχελικά, με τη σειρά της προτεραιότητας: συνήθως μία κλήση, για τον νικητή
+  for (const eidos of ['koryfi', 'meso', 'akmi']) {
+    for (const c of kat[eidos].sort(seira)) {
+      if (orato && orato(c.p) === false) continue;
+      return eidos === 'koryfi' ? { simeio: c.p, eidos } : { simeio: c.p, eidos, akmi: c.akmi };
+    }
+  }
   return epifaneia ? { simeio: simeio(epifaneia), eidos: 'epifaneia' } : null;
 }
 

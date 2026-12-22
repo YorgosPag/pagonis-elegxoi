@@ -89,8 +89,10 @@ export function metrisi3d(ctx) {
 
   function stoixeio(orofos, id) {
     const k = `${orofos}#${id}`;
+    // ο όροφος φορτώθηκε ξανά (νέο rec, νέα πλέγματα) → η αποθηκευμένη γεωμετρία είναι παλιά
+    const rec = ctx.FL.get(String(orofos));
     let g = cacheStoixeion.get(k);
-    if (!g) { g = geometriaStoixeiou(ctx.FL.get(String(orofos)), id, cacheSimeion); cacheStoixeion.set(k, g); }
+    if (!g || g.rec !== rec) { g = { rec, ...geometriaStoixeiou(rec, id, cacheSimeion) }; cacheStoixeion.set(k, g); }
     return g;
   }
 
@@ -103,7 +105,7 @@ export function metrisi3d(ctx) {
     vP.set(p.x, p.y, p.z);
     if ((ctx.renderer?.clippingPlanes || []).some(pl => pl.distanceToPoint(vP) < -1e-4)) return false;
     const v = vP.clone().project(ctx.camera);
-    if (v.z > 1) return false;
+    if (v.z > 1 || v.z < -1) return false;   // πίσω από την κάμερα, πέρα από το far ή πριν από το near
     const h = ctx.aktina(new THREE.Vector2(v.x, v.y))[0];
     if (!h?.simeio) return true;   // καμία όψη μπροστά (ακμή στο περίγραμμα)
     ctx.camera.getWorldDirection(vD);
@@ -241,7 +243,10 @@ export function metrisi3d(ctx) {
     const pr = egg?.defaultView?.requestAnimationFrame ?? (f => setTimeout(f, 16));
     raf = pr(() => { raf = 0; if (signal?.aborted || !energo || !deiktis) return; elxi = vres(deiktis.x, deiktis.y); sxediase(); });
   }, { signal, capture: true });
-  canvas.addEventListener('pointerleave', () => { if (energo && !stavros) { elxi = null; sxediase(); } }, { signal });
+  let pano = false;   // ο δείκτης είναι πάνω στο 3D
+  canvas.addEventListener('pointerenter', () => { pano = true; }, { signal });
+  // έξω: σβήνει και ο δείκτης, ώστε ένα rAF που εκκρεμεί να μην ξαναβάλει το σημάδι
+  canvas.addEventListener('pointerleave', () => { pano = false; if (energo && !stavros) { deiktis = null; elxi = null; sxediase(); } }, { signal });
   canvas.addEventListener('pointerdown', e => { kato = energo && e.isPrimary && (e.pointerType === 'touch' || e.button === 0) ? { x: e.clientX, y: e.clientY } : null; }, { signal, capture: true });
   canvas.addEventListener('pointerup', e => {
     if (!energo || !kato || !e.isPrimary || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
@@ -289,6 +294,15 @@ export function metrisi3d(ctx) {
   }
   // στη φάση capture του canvas: πριν από τα βέλη του OrbitControls (μετακίνηση κάμερας) και το Esc της επιλογής
   canvas.addEventListener('keydown', e => {
+    if (!pliktro(e)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, { signal, capture: true });
+  // Esc με τον δείκτη πάνω στο 3D ακυρώνει τη μέτρηση και όταν η εστίαση είναι αλλού (όχι σε πεδίο κειμένου)· μόνο το Esc,
+  // τα υπόλοιπα πλήκτρα θέλουν την εστίαση (WCAG 2.1.4)
+  egg?.addEventListener?.('keydown', e => {
+    if (e.key !== 'Escape' || !energo || !pano || e.defaultPrevented || e.target === canvas) return;
+    const t = e.target, tag = t?.tagName;
+    if (t?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (!pliktro(e)) return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, { signal, capture: true });
