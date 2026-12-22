@@ -143,9 +143,11 @@ export function epipedaUI(doxeio, v3, r = {}) {
       if (ypografiTora(taxinomise(ola, ifc), foreas(ifc)) !== ypografi) xtise();
     }
     kena = kenaEpipeda(ola, oratoi.map(o => v3.stoixeia(o)), epipedoStoixeiou);
+    for (const ly of ola) if (v3.xoroi?.einai?.(ly)) kena.delete(ly);   // 3D-ΜΕΣΑ-01 (#44): οι χώροι ζουν στο δικό τους GLB (lazy)
     const ana = new Map();
     for (const b of doxeio.querySelectorAll('button[data-l3]')) {
-      const ly = b.dataset.l3, k = v3.oratotita.komvos({ ly }) ?? 'true', keno = kena.has(ly);
+      const ly = b.dataset.l3, keno = kena.has(ly);
+      const k = v3.xoroi?.einai?.(ly) ? String(v3.xoroi.orato(ly)) : (v3.oratotita.komvos({ ly }) ?? 'true');
       ana.set(ly, k);
       b.setAttribute('aria-pressed', k);
       b.classList.toggle('keno', keno); b.disabled = keno; b.title = keno ? TITLOS_KENOU : ly;
