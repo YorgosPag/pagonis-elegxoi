@@ -115,6 +115,14 @@ main{max-width:1400px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-tem
 /* KAT-BOR: to idio symvolo vorra me to meleti.html, kato apo ta koumpia zoum */
 #north{position:absolute;right:4px;top:160px;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 1px 2px var(--shade-20))}
 #fname{position:absolute;left:14px;top:10px;font-size:28px;font-weight:300;color:var(--mute);pointer-events:none}
+/* ΚΑΤ-ΚΛΙΜ: κλίμακα της κάτοψης κάτω αριστερά (όπως η γραφική κλίμακα των σχεδίων και των χαρτών)· ακολουθεί το ζουμ */
+.klimaka{position:absolute;left:10px;bottom:52px;display:flex;flex-direction:column;gap:2px;padding:2px 8px 6px;background:rgb(255 255 255/.9);border:1px solid var(--line);border-radius:8px;font-size:12px;color:#0a2540}
+.klimaka[hidden]{display:none}
+.klimaka svg{display:block;font-family:Inter,sans-serif;overflow:visible}
+.klim-g{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#klime{font-weight:600;min-width:58px;font-variant-numeric:tabular-nums}
+.klim-g button{font-size:12px;padding:2px 6px;min-height:24px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+.klim-g button[aria-pressed="true"]{background:#0a2540;color:#fff;border-color:#0a2540}
 #fnote{padding:8px 14px 10px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--mute)}
 .b{fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
 .k-wall{stroke:var(--wall);stroke-width:1.3}.k-open{stroke:var(--open)}.k-furn{stroke:var(--furn)}.k-stair{stroke:var(--stair)}.k-rail{stroke:var(--rail)}
@@ -456,6 +464,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <div id="fname"></div>
 <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλη η κάτοψη" style="font-size:13px">Όλο</button></div>
 <div id="north" role="img" aria-label="Πραγματικός βορράς, από το τοπογραφικό (ΕΓΣΑ 87)" hidden><svg viewBox="-30 -30 60 60" width="56" height="56" aria-hidden="true"><circle r="27" fill="#ffffff" stroke="#0a2540" stroke-width="1.4"/><g id="northr"><path d="M0 -14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#e65100"/><path d="M0 14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#b0bec5"/></g><circle r="1.8" fill="#0a2540"/><g id="northl"><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#0a2540" font-family="Inter,sans-serif">Β</text></g></svg></div>
+<div id="klimaka" class="klimaka" role="group" aria-label="Κλίμακα κάτοψης" hidden><svg id="klimr" width="140" height="24" role="img" aria-label="Γραφική κλίμακα"></svg><div class="klim-g"><span id="klime" role="status" title="Ονομαστική κλίμακα στην οθόνη. «≈»: ο browser δεν ξέρει τις πραγματικές ίντσες της οθόνης (βαθμονόμηση με το «Οθόνη…»)· στην εκτύπωση ισχύει ακριβώς. Η γραφική κλίμακα από πάνω είναι πάντα σωστή."></span><button type="button" data-klim="50" aria-pressed="false" title="Ζουμ στην κλίμακα 1:50 (ISO 5455)">1:50</button><button type="button" data-klim="100" aria-pressed="false" title="Ζουμ στην κλίμακα 1:100 (ISO 5455)">1:100</button><button type="button" data-klim="200" aria-pressed="false" title="Ζουμ στην κλίμακα 1:200 (ISO 5455)">1:200</button><button type="button" id="klimv" title="Βαθμονόμηση οθόνης (μία φορά ανά οθόνη): μετράς με χάρακα τη γραφική κλίμακα και η ένδειξη γίνεται ακριβής">Οθόνη…</button></div></div>
 <div id="fnote"></div>
 </div>
 <div class="plate v3p" id="v3p" hidden>
@@ -932,6 +941,44 @@ svg.addEventListener('dblclick', e => zoomAt(e.clientX, e.clientY, .5));
 $('#zin').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, .7); };
 $('#zout').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / .7); };
 $('#zfit').onclick = fit;
+// ΚΑΤ-ΚΛΙΜ (Γιώργος 22/12/2026): η κλίμακα της κάτοψης ακολουθεί το ζουμ, όπως στα μεγάλα CAD: γραφική (ράβδος σε μ.,
+// σωστή σε κάθε οθόνη), ονομαστική «≈ 1:100» (px της CSS· ακριβής μετά από βαθμονόμηση μία φορά ανά οθόνη), κουμπιά στις
+// τυπικές κλίμακες ISO 5455 (1:50 · 1:100 · 1:200). Λογική: v3/klimaka_katopsis.js· εδώ μόνο η καλωδίωση. Σε file: κρυφή.
+(() => {
+  const box = $('#klimaka'); let KL = null, raf = 0;
+  const mAnaPx = () => { const m = svg.getScreenCTM(); return m && m.a ? 1 / m.a : 0; };
+  const apothiki = () => { try { return localStorage; } catch (e) { return null; } };
+  const kleidi = () => KL.kleidiOthonis(screen, devicePixelRatio);
+  const pxAnaMm = () => KL.diavaseVathmonomisi(apothiki(), kleidi()) || undefined;
+  function zografise() {
+    raf = 0;
+    const m = mAnaPx(); if (!KL || !m) return;
+    const p = pxAnaMm(), r = KL.rabdos(m), ar = $('#klimr');
+    if (r) { ar.setAttribute('width', Math.ceil(r.px + 16)); ar.setAttribute('aria-label', 'Γραφική κλίμακα: ' + r.etiketa); ar.innerHTML = KL.svgRabdou(r); }
+    $('#klime').textContent = KL.endeixi(m, {pxAnaMm: p, vathmonomeni: !!p});
+    box.querySelectorAll('[data-klim]').forEach(b => b.setAttribute('aria-pressed', String(KL.einaiSti(+b.dataset.klim, m, p))));
+    box.style.bottom = ($('#fnote').offsetHeight + 8) + 'px';
+  }
+  const ksana = () => { if (KL && !raf) raf = requestAnimationFrame(zografise); };
+  function vathmonomise() {
+    const r = KL.rabdos(mAnaPx()); if (!r) return;
+    const t = prompt('Βαθμονόμηση οθόνης (μία φορά ανά οθόνη): μέτρησε με χάρακα τη γραφική κλίμακα κάτω αριστερά, από το «0» ως το «' + r.etiketa + '». Πόσα χιλιοστά είναι;\n(κενό = καμία αλλαγή · 0 = επαναφορά στο «≈»)', '');
+    if (t == null || !t.trim()) return;
+    const mm = +t.trim().replace(',', '.');
+    if (mm === 0) KL.grapseVathmonomisi(apothiki(), kleidi(), null);
+    else { const p = KL.vathmonomisi(r.px, mm); if (!p || !KL.grapseVathmonomisi(apothiki(), kleidi(), p)) { alert('Η τιμή δεν ταιριάζει σε οθόνη: δεν άλλαξε τίποτα.'); return; } }
+    zografise();
+  }
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !KL) return;
+    if (b.id === 'klimv') { vathmonomise(); return; }
+    const k = KL.syntelestisGia(+b.dataset.klim, mAnaPx(), pxAnaMm());   // κούμπωμα: ακριβώς 1:N, γύρω από το κέντρο
+    if (k) { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, k); }
+  });
+  metaVB.push(ksana);
+  try { new ResizeObserver(ksana).observe(svg); } catch (e) {}
+  if (/^https?:$/.test(location.protocol)) import('./v3/klimaka_katopsis.js').then(m => { KL = m; box.hidden = false; zografise(); }).catch(e => console.warn('Κλίμακα κάτοψης:', e));
+})();
 // wiring5 (ΚΑΤ-ΕΡΓ-01, Γιώργος 21/12/2026): ΕΡΓΑΛΕΙΑ ΤΗΣ ΚΑΤΟΨΗΣ, όπως οι μεγάλοι (Revit, ArchiCAD, ACC, BIMcollab): κάθε όψη
 // έχει τα δικά της εργαλεία στο ίδιο στυλ, και οι κοινές λειτουργίες υπάρχουν και στις δύο. Τρεις εντολές:
 //  · Θέματα: κλικ στην κάτοψη = νέο θέμα με το σημείο και τον όροφο, δεμένο με το στοιχείο 3D από κάτω όπου υπάρχει (ίδιο πάνελ,
