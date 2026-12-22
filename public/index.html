@@ -175,6 +175,8 @@ main>*,aside>*{min-width:0}
 #ftab2{width:100%}
 #ftab2 td,#ftab2 th{white-space:nowrap}
 #ftab2 tr[data-r]:hover td{background:color-mix(in srgb,var(--pink) 8%,transparent)}
+#ftab2 .v3-mesa-akinito{min-height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;white-space:nowrap}
+#ftab2 .v3-mesa-akinito:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 td:first-child,th:first-child{text-align:left}
@@ -790,6 +792,7 @@ function table2() {
   if (!T) return;
   $('#t2h').textContent = T.t || ''; $('#t2in').textContent = T.intro || '';
   $('#ftab2').innerHTML = '<tr>' + T.cols.map(x => `<th>${esc(x)}</th>`).join('') + '</tr>' + T.rows.map((r, i) => `<tr${T.sel && T.sel[i] ? ` data-r="${i}" style="cursor:pointer"` : ''}${T.gr && T.gr[i] ? ` data-gr="${esc(T.gr[i])}"` : ''}>` + r.map((x, j) => `<td>${j && typeof x === 'number' ? fmt(x) : esc(x)}</td>`).join('') + '</tr>').join('');
+  if (X.mpesMesa) X.mpesMesa.grammes(T);   // 3D-ΜΕΣΑ-01 (#44): «Μπες μέσα» ανά διαμέρισμα (στήλη 3D, μόνο με το νέο 3D)
 }
 function slist() {
   const L = FO(C()).lista;
@@ -1470,7 +1473,37 @@ const V3 = (() => {
     pb.hidden = false; barh(); K2.diathesimo3d();
     let q = null; try { q = new URLSearchParams(location.search).get('provoli'); } catch (e) {}
     if (q && q !== 'katopsi' && prov === 'katopsi') setProv(q, false);
+    if ($('#ftab2').rows.length) table2();   // 3D-ΜΕΣΑ-01: η στήλη «Μπες μέσα» μόλις υπάρξει 3D
   }
+  // 3D-ΜΕΣΑ-01 (#44) φάση 4: «Μπες μέσα» ανά διαμέρισμα στον πίνακα «Δόμηση ανά διαμέρισμα» (v3/mesa_akinito.js, όπως το «Go to view» του Revit).
+  // Ταίριασμα: kod του IfcSpace = κωδικός της γραμμής, ακριβής ισότητα (#383, επιλογή 1). Ώσπου να φορτωθεί ο όροφος στο 3D το κουμπί
+  // είναι ενεργό· μετά, όταν ο χώρος λείπει: ανενεργό με tooltip. Το κλικ ανοίγει το 3D και μπαίνει στο διαμέρισμα (Έξοδος / Esc: πίσω).
+  let MA = null, MAp = null, kp = [];
+  const vrethike = kwd => !(eng && eng.vres) || !!eng.vres(kwd);   // άγνωστο ακόμη ⇒ ενεργό
+  async function mpesAkinito(kwd) {
+    if (prov === 'katopsi') setProv('3d', true); else start();
+    try { await engP; } catch (e) { return; }
+    if (!eng || !eng.akinito) return;
+    box.scrollIntoView({block: 'start', behavior: 'smooth'});
+    if (!(await eng.akinito(kwd))) { msg('Ο χώρος του ακινήτου ' + kwd + ' δεν υπάρχει στο μοντέλο.'); setTimeout(() => msg(''), 4000); }
+    X.mpesMesa.enimerose();
+  }
+  X.mpesMesa = {
+    grammes(T) {
+      kp = [];
+      if (!neo || !avail() || !T || !T.gr) return;
+      if (!MA) { MAp ??= import('./v3/mesa_akinito.js').then(m => { MA = m; table2(); }).catch(e => console.warn('[v3] Μπες μέσα:', e)); return; }
+      const tr = $('#ftab2').rows;
+      if (tr[0]) { const th = document.createElement('th'); th.textContent = '3D'; tr[0].append(th); }
+      T.rows.forEach((r, i) => {
+        const td = document.createElement('td'); if (tr[i + 1]) tr[i + 1].append(td);
+        if (!T.gr[i]) return;
+        const kwd = String(r[0]), k = MA.koumpiMpesMesa(document, {kwd, vrethike: vrethike(kwd), otanPatithei: mpesAkinito});
+        td.append(k.stoixeio); kp.push({kwd, k});
+      });
+    },
+    enimerose() { kp.forEach(x => x.k.enimerose(vrethike(x.kwd))); }
+  };
   X3.cb.push(ready);
   if (X3.idx) ready();
   else if (BASE) { const s = document.createElement('script'); s.src = BASE + 'montelo_3d_index.js'; s.onerror = () => s.remove(); document.head.append(s); }
@@ -1794,6 +1827,7 @@ const V3 = (() => {
     v3.on('katastasi', msg);
     let siopi = false;   // allagi epilogis pou den tin ekane klik sto 3D / sto dentro: i karta «Epilogi» den allazei
     const sioph = f => { siopi = true; try { return f(); } finally { siopi = false; } };
+    const mesaEnimerosi = p => Promise.resolve(p).then(() => X.mpesMesa && X.mpesMesa.enimerose(), () => {});   // 3D-ΜΕΣΑ-01: κουμπιά μετά τη φόρτωση ορόφου
     const orofos = () => { const f = fid(); $('#v3name').textContent = (flo(f) || {}).onoma || ''; return sioph(() => v3.orofos(f)); };
     // 3D-OROF-01 (#220): klik se orofo-fantasma sto 3D -> o idios orofos kai stin katopsi / ston epilogea (to 3D ton exei idi valei)
     v3.on('fantasma', k => { const f = String(k.orofos); if (f === fid() || !E.orofoi.some(x => String(x.f) === f)) return;
@@ -2212,8 +2246,11 @@ const V3 = (() => {
       + ' τρίγωνα. Επίπεδο λεπτομέρειας «μακρινό» (§77.4, §82): χωρίς χερούλια, μεντεσέδες και πηχάκια· τζάμια και ρολά ως απλοί όγκοι. '
       + 'Οι διαστάσεις μετριούνται στα σχέδια, όχι εδώ. glTF 2.0 / GLB (ISO/IEC 12113), ένα αρχείο ανά όροφο, φόρτωση μόνο ό,τι φαίνεται. Εσωτερικό: μόνο πίσω από σύνδεση (§48).';
     return {
-      show() { msg(''); v3.megethos(); orofos(); if (arxiki) { const o = arxiki; arxiki = null; anoixeOpsi(o, false); } },
-      sync() { orofos(); },
+      show() { msg(''); v3.megethos(); mesaEnimerosi(orofos()); if (arxiki) { const o = arxiki; arxiki = null; anoixeOpsi(o, false); } },
+      sync() { mesaEnimerosi(orofos()); },
+      // 3D-ΜΕΣΑ-01 (#44): «Μπες μέσα» ανά διαμέρισμα (v3.mesa, pyrinas.js)· ο όροφος της κάτοψης, ώστε να φορτωθεί πριν από την αναζήτηση
+      akinito: kwd => v3.mesa.akinito(kwd, {orofos: fid()}),
+      vres: kwd => v3.mesa.vres(kwd),
       prov() { grammi(); },
       megethos() { v3.megethos(); }
     };

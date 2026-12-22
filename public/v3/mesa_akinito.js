@@ -1,10 +1,12 @@
 // 3D-ΜΕΣΑ-01 (#44), φάση 4: «Μπες μέσα» ανά ακίνητο (γραμμή του πίνακα «Δόμηση ανά διαμέρισμα», σελίδα μελέτης).
-// Ταίριασμα με το όνομα του χώρου του ακινήτου, όπως Revit / ArchiCAD (απάντηση συντονιστή στο #383, επιλογή 1):
-// IfcSpace με Name === κωδικός ακινήτου (π.χ. «A-DI-1.01»), στο GLB το πεδίο `n`. ΑΚΡΙΒΗΣ ισότητα (μετά από trim):
-// το «A-DI-1.01» δεν πιάνει το «A-DI-1.010», ούτε τα δωμάτια «A-DI-1.01-03». Καμία αντιστοίχιση με θέση (επιλογή 2: όχι).
+// Ταίριασμα με τον κωδικό του χώρου του ακινήτου (#383, επιλογή 1· διόρθωση μετά τον έλεγχο με αληθινό μοντέλο, σχόλιο
+// 7968791958 στο #44, απόφαση συντονιστή (α)): στο GLB ο κωδικός «A-DI-1.01» είναι στο πεδίο `kod` (το `n` είναι
+// περιγραφή, π.χ. «Διαμέρισμα Α1.1») και η κλάση είναι «IfcSpace» ή «IfcSpace.<υποτύπος>» (INTERNAL, USERDEFINED…).
+// ΑΚΡΙΒΗΣ ισότητα (μετά από trim): το «A-DI-1.01» δεν πιάνει το «A-DI-1.010», ούτε τα δωμάτια «A-DI-1.01-03», ούτε τον
+// ημιυπαίθριο «A-DI-1.01 ΗΜ-1». Καμία αντιστοίχιση με θέση (επιλογή 2: όχι).
 // Κωδικός χωρίς χώρο στο μοντέλο ⇒ κουμπί ανενεργό με tooltip. Καθαρή λογική + ένα κουμπί DOM· καμία αναφορά σε
 // καθολικά της σελίδας (η σύνδεση στη σελίδα ανήκει στον συντονιστή, οδηγίες στο PR).
-import { einaiXoros, megistosXoros } from './mesa.js';
+import { einaiIfcSpace, einaiXoros, megistosXoros } from './mesa.js';
 
 export const KEIMENA = Object.freeze({
   koumpi: 'Μπες μέσα',
@@ -12,13 +14,12 @@ export const KEIMENA = Object.freeze({
   xoris: 'Ο χώρος του ακινήτου δεν υπάρχει στο μοντέλο',
 });
 
-const ifc = (f, k) => f?.ifc === k || (Array.isArray(f?.ifc) && f.ifc.includes(k));
 const kodikos = k => (k == null ? '' : String(k).trim());
 
-/** Κριτήριο: ο χώρος (IfcSpace) του ακινήτου με κωδικό kwd· ακριβής ισότητα με το όνομα. Κενός κωδικός: τίποτα. */
+/** Κριτήριο: ο χώρος (IfcSpace) του ακινήτου με κωδικό kwd· ακριβής ισότητα με το πεδίο `kod`. Κενός κωδικός: τίποτα. */
 export function einaiTouAkinitou(kwd) {
   const k = kodikos(kwd);
-  return f => k !== '' && ifc(f, 'IfcSpace') && f?.n != null && String(f.n).trim() === k;
+  return f => k !== '' && einaiIfcSpace(f) && f?.kod != null && String(f.kod).trim() === k;
 }
 
 /** Ο δείκτης του χώρου του ακινήτου (IfcSpace με κουτί) στα feats, ή null. Αν υπάρχουν πολλοί, ο μεγαλύτερος. */
@@ -42,7 +43,9 @@ export function xorosEisodou(feats, kwd) {
   const a = xorosAkinitou(feats, kwd);
   if (a === null) return null;
   const B = feats[a].bb, tou = einaiTouAkinitou(kwd), domatia = [];
-  feats.forEach((f, i) => { if (einaiXoros(f) && !tou(f) && mesaStoKouti(f, B)) domatia.push(i); });
+  // Δωμάτιο: χώρος χωρίς δικό του κωδικό ή με κωδικό «<ακίνητο>-…»· ποτέ άλλο ακίνητο ή ημιυπαίθριος («… ΗΜ-1»).
+  const k = kodikos(kwd), domatio = f => { const d = kodikos(f?.kod); return d === '' || d.startsWith(`${k}-`); };
+  feats.forEach((f, i) => { if (einaiXoros(f) && !tou(f) && domatio(f) && mesaStoKouti(f, B)) domatia.push(i); });
   return megistosXoros(feats, domatia) ?? a;
 }
 

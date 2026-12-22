@@ -1,4 +1,6 @@
-// 3D-ΜΕΣΑ-01 (#44), φάση 4: «Μπες μέσα» ανά ακίνητο — ταίριασμα με το Name του IfcSpace του ακινήτου (#383, επιλογή 1).
+// 3D-ΜΕΣΑ-01 (#44), φάση 4: «Μπες μέσα» ανά ακίνητο — ταίριασμα με τον κωδικό (`kod`) του IfcSpace του ακινήτου (#383).
+// Τα σχήματα των πεδίων είναι αυτά της αληθινής εξαγωγής (σχόλιο 7968791958 στο #44): n = περιγραφή, kod = zoni = κωδικός,
+// ifc = «IfcSpace.INTERNAL» / «IfcSpace.USERDEFINED»· συνθετικά δεδομένα, κανένα πραγματικό μοντέλο.
 import './v3_three.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -9,22 +11,30 @@ const index = await import('../../public/v3/index.js');
 // Όροφος Α (στάθμη 3,00): ακίνητο A-DI-1.01 (κουτί 10×8) με δύο δωμάτια, ακίνητο A-DI-1.010 δίπλα, πλάκα.
 const L = 3;
 const orofosA = [
-  { n: 'A-DI-1.01', ifc: 'IfcSpace', bb: [0, L, -8, 10, L + 2.9, 0] },
-  { n: 'A-DI-1.01-01', ifc: 'IfcSpace', bb: [0.2, L, -7.8, 6, L + 2.9, -2] },      // ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ (ο μεγαλύτερος)
-  { n: 'A-DI-1.01-03', ifc: ['IfcSpace'], bb: [6.2, L, -7.8, 9.8, L + 2.9, -4] },  // ΥΠΝΟΔΩΜΑΤΙΟ
-  { n: 'A-DI-1.010', ifc: 'IfcSpace', bb: [11, L, -8, 20, L + 2.9, 0] },
-  { n: '  A-ME-1.02 ', ifc: 'IfcSpace', bb: [30, L, -8, 34, L + 2.9, -4] },       // χωρίς δωμάτια, κενά γύρω από το όνομα
-  { n: 'A-DI-1.01', ifc: 'IfcSlab', bb: [0, L - 0.2, -8, 10, L, 0] },             // ίδιο όνομα, όχι χώρος
+  { n: 'Διαμέρισμα Α1.1', kod: 'A-DI-1.01', zoni: 'A-DI-1.01', ifc: 'IfcSpace.INTERNAL', bb: [0, L, -8, 10, L + 2.9, 0] },
+  { n: 'ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ', kod: 'A-DI-1.01-01', ifc: 'IfcSpace', bb: [0.2, L, -7.8, 6, L + 2.9, -2] }, // ο μεγαλύτερος
+  { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', kod: 'A-DI-1.01-03', ifc: ['IfcSpace.INTERNAL'], bb: [6.2, L, -7.8, 9.8, L + 2.9, -4] },
+  { n: 'Διαμέρισμα Α1.10', kod: 'A-DI-1.010', ifc: 'IfcSpace.INTERNAL', bb: [11, L, -8, 20, L + 2.9, 0] },
+  { n: 'Μεζονέτα', kod: '  A-ME-1.02 ', ifc: 'IfcSpace.USERDEFINED', bb: [30, L, -8, 34, L + 2.9, -4] }, // κενά γύρω από τον κωδικό
+  { n: 'Πλάκα', kod: 'A-DI-1.01', ifc: 'IfcSlab', bb: [0, L - 0.2, -8, 10, L, 0] },                      // ίδιος κωδικός, όχι χώρος
+  // ημιυπαίθριος του A-DI-1.01, ΜΕΓΑΛΥΤΕΡΟΣ από το σαλόνι, με κέντρο μέσα στο κουτί: ούτε ακίνητο ούτε δωμάτιο εισόδου
+  { n: 'Ημιυπαίθριος', kod: 'A-DI-1.01 ΗΜ-1', ifc: 'IfcSpace.USERDEFINED', bb: [0.1, L, -7.9, 9.9, L + 2.9, -0.1] },
+  { n: 'A-DI-1.05', ifc: 'IfcSpace.INTERNAL', bb: [40, L, -8, 44, L + 2.9, -4] },  // κωδικός μόνο στο Name: δεν ταιριάζει πια
+  { n: 'Τύπος', kod: 'A-DI-1.06', ifc: 'IfcSpaceType', bb: [50, L, -8, 54, L + 2.9, -4] },  // όχι IfcSpace
 ];
-const orofosB = [{ n: 'A-DI-2.01', ifc: 'IfcSpace', bb: [0, 6, -8, 10, 8.9, 0] }];
+const orofosB = [{ n: 'Διαμέρισμα Α2.1', kod: 'A-DI-2.01', ifc: 'IfcSpace.INTERNAL', bb: [0, 6, -8, 10, 8.9, 0] }];
 
 test('ακριβής ισότητα: ο κωδικός πιάνει μόνο τον χώρο του ακινήτου (όχι 1.010, όχι δωμάτια, όχι άλλες κλάσεις)', () => {
   const tou = einaiTouAkinitou('A-DI-1.01');
-  assert.deepEqual(orofosA.map(tou), [true, false, false, false, false, false]);
+  assert.deepEqual(orofosA.map(tou), [true, false, false, false, false, false, false, false, false]);
   assert.equal(xorosAkinitou(orofosA, 'A-DI-1.01'), 0);
   assert.equal(xorosAkinitou(orofosA, 'A-DI-1.010'), 3);
   assert.equal(xorosAkinitou(orofosA, ' A-ME-1.02'), 4, 'trim και στις δύο πλευρές');
-  assert.equal(xorosAkinitou(orofosA, 'a-di-1.01'), null, 'πεζά: όχι (το Name είναι ακριβές)');
+  assert.equal(xorosAkinitou(orofosA, 'a-di-1.01'), null, 'πεζά: όχι (ο κωδικός είναι ακριβής)');
+  assert.equal(xorosAkinitou(orofosA, 'Διαμέρισμα Α1.1'), null, 'η περιγραφή (n) δεν είναι κωδικός');
+  assert.equal(xorosAkinitou(orofosA, 'A-DI-1.05'), null, 'κωδικός μόνο στο Name: όχι');
+  assert.equal(xorosAkinitou(orofosA, 'A-DI-1.06'), null, 'IfcSpaceType: όχι');
+  assert.equal(xorosAkinitou(orofosA, 'A-DI-1.01 ΗΜ-1'), 6, 'ο ημιυπαίθριος έχει δικό του κωδικό');
 });
 
 test('δωμάτιο: το όνομά του δεν ταιριάζει ως ακίνητο', () => {
@@ -38,11 +48,11 @@ test('κωδικός που λείπει / κενός: τίποτα', () => {
   assert.equal(xorosAkinitou(orofosA, ''), null);
   assert.equal(xorosAkinitou(orofosA, null), null);
   assert.equal(xorosAkinitou(null, 'A-DI-1.01'), null);
-  assert.equal(einaiTouAkinitou('')({ n: '', ifc: 'IfcSpace' }), false);
+  assert.equal(einaiTouAkinitou('')({ n: '', kod: '', ifc: 'IfcSpace' }), false);
 });
 
 test('είσοδος: στο μεγαλύτερο δωμάτιο του ακινήτου· χωρίς δωμάτια, στον χώρο του ακινήτου', () => {
-  assert.equal(xorosEisodou(orofosA, 'A-DI-1.01'), 1);
+  assert.equal(xorosEisodou(orofosA, 'A-DI-1.01'), 1, 'στο σαλόνι, όχι στον (μεγαλύτερο) ημιυπαίθριο');
   assert.equal(xorosEisodou(orofosA, 'A-ME-1.02'), 4);
   assert.equal(xorosEisodou(orofosA, 'A-DI-1.010'), 3, 'ο γείτονας δεν «κλέβει» δωμάτια');
 });

@@ -3,51 +3,18 @@
 // Από τον φάκελο του μοντέλου ("montela" στο config.json, ο φάκελος ΜΟΝΤΕΛΟ_3D):
 //   /montela/<έργο>/index      = το montelo_3d_index.json, ως ένα κείμενο
 //   /montela/<έργο>/<όροφος>   = κείμενο JSON {"sha": <sha256 του GLB>, "b64": <GLB σε base64>}   (όροφοι του index: 0…6, st)
+//   /montela/<έργο>/xoroi      = το ίδιο για το GLB των χώρων IfcSpace, μόνο το αρχείο του index.xoroi, με ίδια bytes και
+//                                sha256 (3D-ΜΕΣΑ-01, #44)· αν λείπει, ανεβαίνουν τα υπόλοιπα. Έλεγχοι: montela_etoimasia.mjs.
 // Κάθε όροφος διαβάζεται χωριστά από τη σελίδα (ELEGXOI3D.pigi), μόνο όταν ανοίξει το 3D. Το sha κάθε ορόφου πρέπει να
 // είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Μία εγγραφή για όλο το έργο
 // (ή όλα ή τίποτα), μετά ανάγνωση πίσω και σύγκριση με τα τοπικά. Τα μοντέλα ΠΟΤΕ στο Hosting: μόνο στη βάση.
 // ΚΛΑΣΗ-02: με "glb_klasi" στο config.json τα GLB περνούν πρώτα από το glb-klasi του pagonis-bim (glb_klasi.mjs), σε
 // προσωρινό φάκελο· ανεβαίνουν τα εμπλουτισμένα GLB και το index τους. Αποτυχία → τα GLB όπως είναι, με προειδοποίηση.
-import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SIMA_XORIS_KLASI, emploutise } from './glb_klasi.mjs';
-import { INDEX_MONTELOU, arxeiaMontelou, fakelosMontelon, firebase, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
-
-const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
-const OROFOS = /^[A-Za-z0-9_-]{1,20}$/;
-const hash = b => createHash('sha256').update(b).digest('hex');
-
-function elegxeOrio(onoma, keimeno) {
-  const bytes = Buffer.byteLength(keimeno, 'utf8');
-  if (bytes >= ORIO) throw new Error(`${onoma}: ${bytes} bytes, πάνω από το όριο των 10 MB`);
-  return bytes;
-}
-
-function etoimase(fakelos) {
-  const index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^﻿/, '');
-  let ix;
-  try { ix = JSON.parse(index); } catch (e) { throw new Error(`${INDEX_MONTELOU}: μη έγκυρο JSON (${e.message})`); }
-  if (!Array.isArray(ix.orofoi) || !ix.orofoi.length) throw new Error(`${INDEX_MONTELOU}: λείπει η λίστα orofoi`);
-
-  const glb = new Set(arxeiaMontelou(fakelos).filter(a => a !== INDEX_MONTELOU));
-  const orofoi = ix.orofoi.map(o => {
-    const id = String(o?.id ?? '');
-    if (!OROFOS.test(id) || id === 'index') throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
-    const arxeio = `montelo_3d_${id}.glb`;
-    if (!glb.delete(arxeio)) throw new Error(`λείπει το ${arxeio} (όροφος του ${INDEX_MONTELOU})`);
-    const bytes = readFileSync(join(fakelos, arxeio));
-    const sha = hash(bytes);
-    if (sha !== o.sha256) throw new Error(`${arxeio}: το sha256 του (${sha.slice(0, 12)}) δεν είναι αυτό του ${INDEX_MONTELOU} (${String(o.sha256).slice(0, 12)})`);
-    const json = JSON.stringify({ sha, b64: bytes.toString('base64') });
-    return { id, arxeio, json, sha, bytes: elegxeOrio(arxeio, json) };
-  });
-  if (new Set(orofoi.map(o => o.id)).size !== orofoi.length) throw new Error(`${INDEX_MONTELOU}: διπλός όροφος`);
-  if (glb.size) throw new Error(`αρχεία που δεν είναι στο ${INDEX_MONTELOU}: ${[...glb].join(', ')}`);
-
-  const dedomena = { index, ...Object.fromEntries(orofoi.map(o => [o.id, o.json])) };
-  return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, dedomena };
-}
+import { fakelosMontelon, firebase, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
+import { KLEIDI_XORON, etoimase } from './montela_etoimasia.mjs';
 
 /** Συγκρίνει ό,τι διαβάστηκε πίσω με τα τοπικά. Επιστρέφει λίστα διαφορών. */
 function diafores(dedomena, piso) {
@@ -63,7 +30,7 @@ kyrio(([ergo, epilogi]) => {
   if (!fMontelon) throw new Error(`Το έργο «${ergo}» δεν έχει "montela" στο config.json`);
   const monoElegxos = epilogi === '--elegxos';
 
-  const { index, orofoi, dedomena, piso } = mePrososrino(f => {
+  const { index, orofoi, xoroi, dedomena, piso } = mePrososrino(f => {
     let r = null;
     try { r = glbKlasiErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
     const { fakelos, minyma } = emploutise(fMontelon, r, f);
@@ -89,6 +56,8 @@ kyrio(([ergo, epilogi]) => {
   for (const o of orofoi) {
     console.log(`  ${o.arxeio.padEnd(24)} ${(o.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${o.id}   sha256 ${o.sha.slice(0, 12)}`);
   }
+  if (xoroi?.leipei) console.log(`  ${xoroi.arxeio.padEnd(24)} δεν υπάρχει στον φάκελο: το index το δηλώνει, δεν ανεβαίνει`);
+  else if (xoroi) console.log(`  ${xoroi.arxeio.padEnd(24)} ${(xoroi.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${KLEIDI_XORON}   sha256 ${xoroi.sha.slice(0, 12)}`);
   const d = diafores(dedomena, piso);
   if (d.length) {
     throw new Error(monoElegxos
