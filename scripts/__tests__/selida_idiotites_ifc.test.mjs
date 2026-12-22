@@ -121,5 +121,7 @@ test('χωρίς δεδομένα IFC: «δεν υπάρχουν ιδιότητ�
     assert.equal(await vres(s, 'Pset_WallCommon.IsExternal', 'yparxei'), MINYMA);
     assert.equal(await s.trexe(`return document.querySelector('#k5anaz-vres').disabled;`), true);
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-kanavos-eti').length;`), 0);
+    // η απουσία δεδομένων 3D είναι κανονική κατάσταση: καμία προειδοποίηση ή σφάλμα στην κονσόλα
+    assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }
 });
