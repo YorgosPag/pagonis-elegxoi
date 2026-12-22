@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { eggrafiApoThema, themaApoEggrafi } from '../../public/v3/themata_vasi.js';
 import {
-  ANOIXTES, ETIKETA, KATHE_KLEISIMO_MS, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, gyrosGefyras, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
+  ANOIXTES, ETIKETA, KATHE_KLEISIMO_MS, ORIO_ARITHMON, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, gyrosGefyras, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
   mnimiSeArxeio, mnimiStiMnimi, onomaSyntakti, pinakasPlaisiou, simansi, somaIssue, syndesmos, titlosIssue, vasiFirebase, xorisEmail,
 } from '../gefyra_thematon.mjs';
 
@@ -84,13 +84,13 @@ function rythmisi({ vasi = pseytikiVasi(), gh = pseytikoGh(), mnimi = mnimiStiMn
 
 test('νέο θέμα → ένα issue με σήμανση + ένα μήνυμα· ο δεύτερος γύρος δεν ξανακάνει τίποτα', async () => {
   const r = rythmisi({ vasi: pseytikiVasi({ kolokytha: { [GUID]: eggrafi() } }) });
-  assert.deepEqual(await gyrosGefyras(r.d), { nea: 1, kleistikan: 0, prosElegxo: 0 });
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 1, kleistikan: 0, prosElegxo: 0, arithmoi: 0 });
   assert.equal(r.gh.dimiourgithikan.length, 1);
   assert.equal(SIMANSI.exec(r.gh.dimiourgithikan[0].body)[1], GUID);
   assert.equal(r.minymata.length, 1);
   assert.match(r.minymata[0], /Φρεάτιο εκτός θέσης/);
   assert.match(r.minymata[0], /issues\/101/);
-  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0 });
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0, arithmoi: 0 });
   assert.equal(r.gh.dimiourgithikan.length, 1);
   assert.equal(r.minymata.length, 1);
 });
@@ -99,7 +99,7 @@ test('idempotent: χαμένη μνήμη (επανεκκίνηση / διακο
   const vasi = pseytikiVasi({ kolokytha: { [GUID]: eggrafi() } });
   const gh = pseytikoGh({ issues: [{ number: 7, url: 'https://github.com/x/y/issues/7', body: `${simansi(GUID)}\nπαλιό` }] });
   const r = rythmisi({ vasi, gh });
-  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0 });
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0, arithmoi: 0 });
   assert.equal(gh.dimiourgithikan.length, 0);
   assert.match(r.minymata[0], /issues\/7/);
 });
@@ -262,7 +262,7 @@ test('ΘΕΜ-BCF: issue κλειστό από ΣΥΓΧΩΝΕΥΜΕΝΟ PR ⇒ «
   await gyrosGefyras(r.d);   // issue #101
   r.gh.kleistaPr.set(101, 77);
   tora += KATHE_KLEISIMO_MS;
-  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 1 });
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 1, arithmoi: 0 });
   const t = vasi.dentro.kolokytha[GUID];
   assert.equal(t.katastasi, PROS_ELEGXO);
   assert.deepEqual(Object.values(t.sxolia).map(c => [c.uid, c.keimeno]), [[UID_GEFYRAS, 'Διορθώθηκε με PR #77 — προς έλεγχο']]);
@@ -503,4 +503,64 @@ test('ΘΕΜ-ΑΝΑΘ: issue κλειστό με αναθεώρηση ⇒ «Πρ
   assert.equal(Object.keys(t.sxolia).length, 2);
   assert.ok(vasi.egrapse.every(([, , e]) => e.katastasi === PROS_ELEGXO && Object.keys(e).length === 2));
   assert.equal(r.gh.kleistikan.length, 1, 'μόνο το «Κλειστό» της σελίδας (#102) έκλεισε issue');
+});
+
+// ---- ΘΕΜ-ΑΡ: ο αριθμός του issue στη βάση (themata_ar/<έργο>/<guid> = n), για κάρτα και καρφίτσα ----
+const meArithmous = (vasi, { sfalma = false } = {}) => Object.assign(vasi, {
+  arithmoi: [],
+  arithmos(ergo, guid, n) { if (sfalma) throw new Error('firebase: δίκτυο'); this.arithmoi.push([ergo, guid, n]); },
+});
+
+test('ΘΕΜ-ΑΡ: νέο θέμα ⇒ ο αριθμός γράφεται ΜΙΑ φορά, πριν από το Telegram· ο δεύτερος γύρος δεν ξαναγράφει', async () => {
+  const vasi = meArithmous(pseytikiVasi({ kolokytha: { [GUID]: eggrafi() } }));
+  const r = rythmisi({ vasi });
+  const steile = r.d.steile;
+  r.d.steile = async t => { assert.equal(vasi.arithmoi.length, 1, 'ο αριθμός πριν από το μήνυμα'); return steile(t); };
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 1, kleistikan: 0, prosElegxo: 0, arithmoi: 1 });
+  assert.deepEqual(vasi.arithmoi, [['kolokytha', GUID, 101]]);
+  assert.equal(r.mnimi.pare(`kolokytha/${GUID}`).ar, 101);
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0, arithmoi: 0 });
+  assert.equal(vasi.arithmoi.length, 1);
+});
+
+test(`ΘΕΜ-ΑΡ: συμπλήρωση των παλιών θεμάτων από τη μνήμη, το πολύ ${ORIO_ARITHMON} ανά γύρο· άκυρα / ξένα έργα όχι`, async () => {
+  const vasi = meArithmous(pseytikiVasi());
+  const r = rythmisi({ vasi });
+  for (let i = 1; i <= ORIO_ARITHMON + 3; i++) r.mnimi.vale(`kolokytha/${guidN(i)}`, { n: 200 + i, telegram: true, ...(i === 1 ? { kleisto: true } : {}) });
+  r.mnimi.vale(`kolokytha/${guidN(90)}`, { akyro: true });
+  r.mnimi.vale(`allo/${guidN(91)}`, { n: 5, telegram: true });
+  r.mnimi.vale('kolokytha/oxi-guid', { n: 6, telegram: true });
+  assert.equal((await gyrosGefyras(r.d)).arithmoi, ORIO_ARITHMON);
+  assert.equal((await gyrosGefyras(r.d)).arithmoi, 3);
+  assert.equal((await gyrosGefyras(r.d)).arithmoi, 0);
+  assert.equal(vasi.arithmoi.length, ORIO_ARITHMON + 3);
+  assert.ok(vasi.arithmoi.some(([, g, n]) => g === guidN(1) && n === 201), 'και τα κλειστά (φαίνονται με «Εμφάνιση κλειστών»)');
+  assert.ok(vasi.arithmoi.every(([e, g, n]) => e === 'kolokytha' && /^[0-9a-f-]{36}$/.test(g) && n > 200));
+});
+
+test('ΘΕΜ-ΑΡ: αποτυχία εγγραφής του αριθμού δεν σταματά issue / Telegram· ξαναδοκιμάζει στον επόμενο γύρο', async () => {
+  const vasi = meArithmous(pseytikiVasi({ kolokytha: { [GUID]: eggrafi() } }), { sfalma: true });
+  const log = [];
+  const r = rythmisi({ vasi });
+  r.d.log = m => log.push(m);
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 1, kleistikan: 0, prosElegxo: 0, arithmoi: 0 });
+  assert.equal(r.minymata.length, 1);
+  assert.ok(log.some(m => /#101 δεν γράφτηκε/.test(m)));
+  vasi.arithmos = function (ergo, guid, n) { this.arithmoi.push([ergo, guid, n]); };
+  assert.equal((await gyrosGefyras(r.d)).arithmoi, 1);
+  assert.equal(r.minymata.length, 1, 'κανένα δεύτερο μήνυμα');
+});
+
+test('ΘΕΜ-ΑΡ πραγματικός πελάτης: ένα database:set στο /themata_ar/<έργο>/<guid> με αριθμό· τίποτε άλλο', () => {
+  const kliseis = [];
+  let grafthike;
+  const fb = orismata => { kliseis.push(orismata); grafthike = JSON.parse(readFileSync(orismata[2], 'utf8')); };
+  const v = vasiFirebase(fb);
+  v.arithmos('kolokytha', GUID, 336);
+  assert.deepEqual(kliseis.map(k => [k[0], k[1], k[3]]), [['database:set', `/themata_ar/kolokytha/${GUID}`, '--force']]);
+  assert.equal(grafthike, 336);
+  for (const [e, g, n] of [['../x', GUID, 1], ['kolokytha', 'x', 1], ['kolokytha', GUID, 0], ['kolokytha', GUID, 1.5], ['kolokytha', GUID, '7']]) {
+    assert.throws(() => v.arithmos(e, g, n), /άκυρος αριθμός/);
+  }
+  assert.equal(kliseis.length, 1);
 });

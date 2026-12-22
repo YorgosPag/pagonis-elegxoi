@@ -8,7 +8,7 @@
 //   · ΘΕΜ-ΑΝΑΘ (Γιώργος 22/12/2026): οι αναθεωρήσεις του μοντέλου ΔΕΝ είναι PR. Δεύτερη αιτία, ίδια εγγραφή: issue κλειστό ως
 //     COMPLETED που το ΤΕΛΕΥΤΑΙΟ του σχόλιο (από μέλος του repository) αρχίζει «Εφαρμόστηκε στην αναθεώρηση P10» ⇒ «Προς έλεγχο»
 //     + σχόλιο «Εφαρμόστηκε στην P10 — προς έλεγχο», μία φορά ανά (θέμα, αναθεώρηση). NOT_PLANNED ή χωρίς σήμανση: τίποτα.
-//   · Αυτή είναι η ΜΟΝΗ εγγραφή της γέφυρας στη βάση: ΕΝΑ multi-path update στο themata/<έργο>/<guid> με ΑΚΡΙΒΩΣ δύο κλειδιά,
+//   · Αυτή είναι η ΜΟΝΗ εγγραφή της γέφυρας στα θέματα (themata/· ο αριθμός, ΘΕΜ-ΑΡ, σε χωριστό κόμβο): ΕΝΑ multi-path update στο themata/<έργο>/<guid> με ΑΚΡΙΒΩΣ δύο κλειδιά,
 //     katastasi = «Προς έλεγχο» και ένα σχόλιο sxolia/<guid>. Το ελέγχει ο πελάτης (vasiFirebase.prosElegxo) πριν από το CLI.
 //   · Η σελίδα «↺ Επαναφορά (Ανοιχτό)» ⇒ το issue ξανανοίγει με σχόλιο· «✓ Επαλήθευση — Κλείσιμο» ⇒ σχόλιο στο (ήδη κλειστό) issue.
 // Χωρίς Cloud Functions / Storage / Blaze (πλάνο Spark): το τρέχει το bot των εγκρίσεων (egkriseis_telegram.mjs).
@@ -24,6 +24,11 @@
 // αντί για «0 στοιχεία» στο Telegram.
 // ΘΕΜ-ΑΡΙΘ (Γιώργος 22/12/2026): το Telegram ξεκινά με τον αριθμό του issue («🧩 Νέο θέμα 3D #336: …»)· το μήνυμα φεύγει αφού
 // υπάρξει το issue, άρα ο αριθμός είναι γνωστός· αν λείπει, το μήνυμα φεύγει χωρίς αυτόν (ποτέ αποτυχία).
+// ΘΕΜ-ΑΡ (Γιώργος 22/12/2026, «Εγκρίνω» την πρόταση themata_ar): ο αριθμός του issue γράφεται και στη βάση,
+// themata_ar/<έργο>/<guid> = n, για την κάρτα και την καρφίτσα της σελίδας («#336»). ΔΕΥΤΕΡΗ και τελευταία εγγραφή της γέφυρας:
+// ένας αριθμός, μία φορά ανά θέμα (η μνήμη κρατά ar = n), ΠΡΙΝ από το Telegram· για τα θέματα που υπήρχαν ήδη, συμπλήρωση
+// ORIO_ARITHMON ανά γύρο από τη μνήμη. Αποτυχία = γραμμή στο log, ξανά στον επόμενο γύρο (ποτέ εμπόδιο για issue / Telegram).
+// Για τη σελίδα ο κόμβος είναι μόνο ανάγνωσης (database.rules.json: .write false)· γράφει μόνο το Firebase CLI του διαχειριστή.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -55,6 +60,9 @@ export const ANAMONI_SFALMATOS_MS = 10 * 60_000;
 export const ORIO_GYROU = 5;
 /** Τα μόνα πεδία που διαβάζει για ένα θέμα. ΠΟΤΕ stigmiotypo. */
 export const PEDIA = Object.freeze(['json', 'katastasi', 'ypefthynos']);
+/** Πόσοι αριθμοί θεμάτων γράφονται το πολύ ανά γύρο (συμπλήρωση των παλιών). */
+export const ORIO_ARITHMON = 20;
+export const RIZA_ARITHMON = 'themata_ar';
 export const ARXEIO_MNIMIS = join(RIZA, '.katastasi', 'gefyra_thematon.json');
 const ORIO_GH_MS = 60_000;
 const ORIO_FIREBASE_MS = 60_000;
@@ -181,7 +189,7 @@ export function guidSxoliou(guid, pr, eidos = 'pr') {
 }
 
 /**
- * Η ΜΟΝΗ εγγραφή της γέφυρας: { katastasi: «Προς έλεγχο», "sxolia/<guid>": σχόλιο } (σχήμα = database.rules.json).
+ * Η ΜΟΝΗ εγγραφή της γέφυρας στο themata/: { katastasi: «Προς έλεγχο», "sxolia/<guid>": σχόλιο } (σχήμα = database.rules.json).
  * Αιτία: ΕΙΤΕ pr (συγχωνευμένο PR) ΕΙΤΕ anatheorisi («P10», αναθεώρηση μοντέλου).
  */
 export function enimerosiProsElegxo({ guid, pr, anatheorisi, tora }) {
@@ -241,7 +249,7 @@ export function issuesAnaGuid(issues) {
   return m;
 }
 
-/** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro } }, kleisimo }. */
+/** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro, ar } }, kleisimo }. */
 function mnimi(diavase, grapse) {
   return {
     ola: () => diavase(),
@@ -280,12 +288,20 @@ export function mnimiStiMnimi() {
  *       gh: { issues() → [{number, url, body}], dimiourgise({titlos, soma}) → {n, url}, kleise(n, sxolio) },
  *       steile(text), mnimi, erga: string[], log, tora: () => ms }
  *       vasi.prosElegxo(ergo, guid, enimerosi) · gh.kleista() → Map(issue → {pr} | {anatheorisi}) · gh.anoixe(n, sxolio)
- * Επιστρέφει { nea, kleistikan, prosElegxo } (πόσα issues άνοιξαν / έκλεισαν, πόσα θέματα έγιναν «Προς έλεγχο»).
+ *       vasi.arithmos(ergo, guid, n) (ΘΕΜ-ΑΡ· προαιρετικό)
+ * Επιστρέφει { nea, kleistikan, prosElegxo, arithmoi } (πόσα issues άνοιξαν / έκλεισαν, πόσα θέματα έγιναν «Προς έλεγχο»,
+ * πόσοι αριθμοί γράφτηκαν).
  */
 export async function gyrosGefyras(d) {
   const tora = (d.tora || Date.now)();
   const log = d.log || (() => {});
-  let nea = 0, kleistikan = 0, prosElegxo = 0, issues = null;
+  let nea = 0, kleistikan = 0, prosElegxo = 0, arithmoi = 0, issues = null;
+  const grapseArithmo = async (k, e) => {   // ΘΕΜ-ΑΡ: μία φορά ανά θέμα· αποτυχία = log, ξανά στον επόμενο γύρο
+    if (!d.vasi.arithmos || !Number.isInteger(e?.n) || e.ar === e.n) return;
+    const [ergo, guid] = k.split('/');
+    try { await d.vasi.arithmos(ergo, guid, e.n); d.mnimi.vale(k, { ar: e.n }); arithmoi++; }
+    catch (er) { log(`✗ θέμα ${k}: ο αριθμός #${e.n} δεν γράφτηκε στη βάση (${er.message})`); }
+  };
   for (const ergo of d.erga.filter(e => ERGO_ID.test(e))) {
     const guids = (await d.vasi.lista(ergo)).filter(g => GUID_RE.test(g)).sort();
     const ekremi = guids.filter(g => { const e = d.mnimi.pare(`${ergo}/${g}`); return !e || (!e.akyro && !e.telegram); });
@@ -306,10 +322,17 @@ export async function gyrosGefyras(d) {
         log(`θέμα ${k} → issue #${issue.n}${idi ? ' (υπήρχε ήδη)' : ''}`);
         e = d.mnimi.pare(k);
       }
+      await grapseArithmo(k, e);
       await d.steile(keimenoTelegram({ ergo, guid, t, issue: { n: e.n, url: e.url } }));
       d.mnimi.vale(k, { telegram: true });
     }
   }
+  // ΘΕΜ-ΑΡ: συμπλήρωση των θεμάτων που έχουν issue αλλά όχι ακόμη αριθμό στη βάση (π.χ. όσα υπήρχαν πριν)
+  const xorisAr = Object.entries(d.mnimi.ola().themata).filter(([k, e]) => {
+    const [ergo, guid] = k.split('/');
+    return Number.isInteger(e.n) && e.ar !== e.n && !e.akyro && d.erga.includes(ergo) && GUID_RE.test(guid || '');
+  });
+  for (const [k, e] of xorisAr.slice(0, ORIO_ARITHMON)) await grapseArithmo(k, e);
   if (tora - d.mnimi.kleisimo() >= KATHE_KLEISIMO_MS) {
     const egkyra = () => Object.entries(d.mnimi.ola().themata).filter(([k, e]) => {
       const [ergo, guid] = k.split('/');
@@ -347,7 +370,7 @@ export async function gyrosGefyras(d) {
     }
     d.mnimi.valeKleisimo(tora);
   }
-  return { nea, kleistikan, prosElegxo };
+  return { nea, kleistikan, prosElegxo, arithmoi };
 }
 
 // ---- Πραγματικοί πελάτες (υπολογιστής γραφείου) ----
@@ -370,7 +393,7 @@ export function vasiFirebase(fb = firebase) {
       if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid) || !PEDIA.includes(onoma)) throw new Error(`άκυρη διαδρομή θέματος: ${ergo}/${guid}/${onoma}`);
       return diavase([`/themata/${ergo}/${guid}/${onoma}`]);
     },
-    /** Η ΜΟΝΗ εγγραφή: katastasi = «Προς έλεγχο» + ένα σχόλιο, σε ΕΝΑ update (ή όλα ή τίποτα). Υπάρχον θέμα μόνο. */
+    /** Η ΜΟΝΗ εγγραφή στο themata/: katastasi = «Προς έλεγχο» + ένα σχόλιο, σε ΕΝΑ update (ή όλα ή τίποτα). Υπάρχον θέμα μόνο. */
     prosElegxo(ergo, guid, enimerosi) {
       if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid)) throw new Error(`άκυρη διαδρομή θέματος: ${ergo}/${guid}`);
       elegxosEnimerosis(guid, enimerosi);
@@ -381,6 +404,15 @@ export function vasiFirebase(fb = firebase) {
         const arxeio = join(f, 'prosElegxo.json');
         writeFileSync(arxeio, JSON.stringify(enimerosi));
         fb(['database:update', `/themata/${ergo}/${guid}`, arxeio, '--force'], ORIO_FIREBASE_MS);
+      });
+    },
+    /** ΘΕΜ-ΑΡ: themata_ar/<έργο>/<guid> = n (ένας θετικός ακέραιος· τίποτε άλλο). */
+    arithmos(ergo, guid, n) {
+      if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid) || !Number.isInteger(n) || n <= 0) throw new Error(`άκυρος αριθμός θέματος: ${ergo}/${guid} = ${n}`);
+      mePrososrino(f => {
+        const arxeio = join(f, 'arithmos.json');
+        writeFileSync(arxeio, JSON.stringify(n));
+        fb(['database:set', `/${RIZA_ARITHMON}/${ergo}/${guid}`, arxeio, '--force'], ORIO_FIREBASE_MS);
       });
     },
   };
