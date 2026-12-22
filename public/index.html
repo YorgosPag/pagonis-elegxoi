@@ -1670,7 +1670,8 @@ const V3 = (() => {
     // ΣΥΓ-Δ (#377) · ΣΥΓ-03 (#378) · ΣΥΓ-05 (#364): δεδομένα 3D από το IFC (/dedomena3d/<έργο>, fortotis.js). Το index πάει
     // στον κάναβο (v3.kanavos.vale)· οι ιδιότητες ανά όροφο φορτώνονται όταν χρειαστούν. Χωρίς δεδομένα: «δεν υπάρχουν ιδιότητες IFC».
     const DED = M.dedomena3d ? M.dedomena3d({fortosi: d => (X3.dedomena3d ? X3.dedomena3d(d) : null), kanavos: v3.kanavos,
-      sfalma: (d, m) => console.warn('[v3] δεδομένα 3D', d + ':', m)}) : null;
+      // «δεν υπάρχει στη βάση» = έργο χωρίς δεδομένα IFC ακόμη: κανονική κατάσταση, όχι προειδοποίηση (η κάρτα το λέει ήδη)
+      sfalma: (d, m) => { if (!/^δεν υπάρχει στη βάση/.test(String(m))) console.warn('[v3] δεδομένα 3D', d + ':', m); }}) : null;
     const IDI = DED && M.idiotitesDedomena ? M.idiotitesDedomena(DED) : null;
     if (DED) DED.index().catch(e => console.warn('[v3] δεδομένα 3D:', e));
     try { syndeseAnazitisi(); } catch (e) { console.error('Εύρεση κατά ιδιότητα:', e); }
