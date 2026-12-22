@@ -37,6 +37,16 @@ if (entoli === 'database:set') copyFileSync(arxeio, vasi);
 if (entoli === 'database:get') copyFileSync(vasi, process.argv[process.argv.indexOf('--output') + 1]);
 `;
 
+// ΣΥΓΧ-ΕΠΑΛ-01 (#423): ψεύτικη επαλήθευση της ζωντανής σελίδας· «zontani_diaforetiki» στον φάκελο = η σελίδα διαφέρει
+const PSEYTIKI_EPALITHEFSI = `import { appendFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+const D = process.env.PSEYTIKO;
+appendFileSync(join(D, 'epalithefseis.txt'), 'x\\n');
+if (existsSync(join(D, 'zontani_diaforetiki'))) { console.error('✗ index.html: η ζωντανή σελίδα διαφέρει'); process.exit(1); }
+console.log('✓ ίδια με το public/: index.html');
+`;
+const epalithefseis = t => (existsSync(t.p('epalithefseis.txt')) ? readFileSync(t.p('epalithefseis.txt'), 'utf8').trim().split('\n').length : 0);
+
 const fakeloi = [];
 const zei = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const pidsKollimenou = R => { try { return JSON.parse(readFileSync(join(R, 'pids.json'), 'utf8')); } catch { return []; } };
@@ -64,6 +74,7 @@ function stisimo(xronoi = {}) {
   }
   writeFileSync(p('scripts/sygxronismos.mjs'), s);
   writeFileSync(p('scripts/viewer.mjs'), "console.log('✓ ψεύτικη σελίδα');\n");
+  writeFileSync(p('scripts/epalithefsi_selidas.mjs'), PSEYTIKI_EPALITHEFSI);   // ΣΥΓΧ-ΕΠΑΛ-01: καμία σύνδεση
   writeFileSync(p('config.json'), JSON.stringify({ selida: 'dokimi', erga: { dokimi: { fakelos: p('ergo'), montela: p('3d') } } }));
   writeFileSync(p('bin/firebase.mjs'), PSEYTIKO);
   writeFileSync(p('bin/firebase.cmd'), `@"${process.execPath}" "%~dp0firebase.mjs" %*\r\n`);
@@ -162,12 +173,38 @@ describe('Κ-102: όριο χρόνου, και στη λήξη κλείνει �
     const t = anevasmeno({ ORIO_GYROU_MS: '10_000' });      // το όριο του deploy είναι 4': εδώ το κόβει ο γύρος
     writeFileSync(t.p('public/arxeio.css'), 'a{}'); t.palia();
     writeFileSync(t.p('kollimeno_deploy'), '');
+    writeFileSync(t.p('zontani_diaforetiki'), '');           // ΣΥΓΧ-ΕΠΑΛ-01: η ζωντανή σελίδα ΔΕΝ είναι η νέα
     const arxi = Date.now();
     assert.equal(t.gyros().kodikos, 1);
     assert.ok(Date.now() - arxi < 25_000);
     assert.match(t.anafora(), /ΣΦΑΛΜΑ .*ΛΗΞΗ ΧΡΟΝΟΥ/);
+    assert.match(t.anafora(), /επαλήθευση της ζωντανής σελίδας: ✗ index\.html: η ζωντανή σελίδα διαφέρει/);
     assert.equal(t.k().ekkremei_selida, true);
     await ekleisan(t);
+  });
+
+  test('ΣΥΓΧ-ΕΠΑΛ-01 (#423): λήξη χρόνου του deploy με ζωντανή σελίδα ίδια με το public/ → «✓ ανέβηκαν», χωρίς σφάλμα', async () => {
+    const t = anevasmeno({ ORIO_GYROU_MS: '10_000' });
+    writeFileSync(t.p('public/arxeio.css'), 'a{}'); t.palia();
+    writeFileSync(t.p('kollimeno_deploy'), '');
+    const r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.ok(t.istoriko().some(g => /✓ ανέβηκαν \(το firebase άργησε να κλείσει, επαληθεύτηκε από τη ζωντανή σελίδα\)/.test(g)));
+    assert.equal(t.k().ekkremei_selida, undefined);
+    assert.doesNotMatch(t.anafora(), /ΣΦΑΛΜΑ/);
+    await ekleisan(t);                                        // ο φύλακας έκλεισε το κολλημένο firebase, όπως πριν
+  });
+
+  test('ΣΥΓΧ-ΕΠΑΛ-01 (#423): επιτυχές deploy → τελική επαλήθευση· αν η ζωντανή σελίδα διαφέρει, αποτυχία και «εκκρεμεί»', () => {
+    const t = anevasmeno();
+    assert.equal(epalithefseis(t), 1);                        // και το πρώτο deploy επαληθεύτηκε
+    writeFileSync(t.p('public/arxeio.css'), 'a{}'); t.palia();
+    writeFileSync(t.p('zontani_diaforetiki'), '');
+    assert.equal(t.gyros().kodikos, 1);
+    assert.ok(t.kliseis().includes('deploy'));
+    assert.equal(epalithefseis(t), 2);
+    assert.match(t.anafora(), /ΣΦΑΛΜΑ .*επαλήθευση της ζωντανής σελίδας/);
+    assert.equal(t.k().ekkremei_selida, true);
   });
 
   test('κανονικό πρόγραμμα: ίδια έξοδος, κωδικός και stderr με το spawnSync', () => {
