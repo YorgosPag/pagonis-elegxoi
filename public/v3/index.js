@@ -28,6 +28,7 @@ export { karfitsesApoThemata, thesiKarfitsas, thesiApoKatopsi, ypsosOrofouApoFlo
 export { anoixeMeleti3d } from './meleti3d.js';
 export { parathyroApomonosis, skiniApomonosis, stoixeiaKomvou, apoGid as apomonosiApoGid, plaisiosi as plaisiosiApomonosis } from './parathyro_apomonosis.js';
 export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU } from './mesa.js';
+export { einaiTouAkinitou, xorosAkinitou, xorosEisodou, vresAkinito, koumpiMpesMesa } from './mesa_akinito.js';
 export { energeiesEpilogis, koinesTimes, titlosPollon, PEDIA_KARTAS, POIKILEI } from './karta.js';
 export * as syndesiOpseon from './syndesi_opseon.js';
 export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODEIXIS } from './ypodeixi.js';

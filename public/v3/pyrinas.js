@@ -416,6 +416,8 @@ export function dimiourgia(canvas, r = {}) {
     opsi: ctx.opseis.api,
     kyvos: ctx.kyvos.api,
     mikrosXartis: ctx.mikrosXartis.api,
+    /** 3D-ΜΕΣΑ-01 (#44) φάση 4: «Μπες μέσα» ανά ακίνητο· akinito(κωδικός, {orofos}) → Promise<bool> · vres(κωδικός) → {orofos, akinito, xoros} | null. */
+    mesa: { akinito: async (kwd, r) => (await ctx.anthropaki.akinito?.(kwd, r)) ?? false, vres: kwd => ctx.anthropaki.vres?.(kwd) ?? null },
     apodosi: ctx.apodosi.api,
     /** ΘΕΜ-01: στιγμιότυπο (data URL) με ό,τι δείχνει ο viewer· σχεδιάζει και διαβάζει στο ίδιο βήμα (χωρίς preserveDrawingBuffer). */
     stigmiotypo: ctx.stigmiotypo,

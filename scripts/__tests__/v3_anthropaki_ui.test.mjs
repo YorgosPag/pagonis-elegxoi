@@ -191,3 +191,27 @@ test('ΣΥΓ-06 metakinise: χώρος μέσα σε χώρο ⇒ ο μικρό�
   assert.equal(mesa.at(-1).xoros, 1, 'το ΥΠΝΟΔΩΜΑΤΙΟ, όχι το ΔΙΑΜΕΡΙΣΜΑ που το περιέχει');
   t.ak.abort();
 });
+
+test('3D-ΜΕΣΑ-01 φάση 4 akinito: Name του IfcSpace του ακινήτου, μετάβαση στον όροφό του, μέσα στο μεγαλύτερο δωμάτιο', async () => {
+  const t = neo();
+  const B = [
+    { n: 'A-DI-2.01', ifc: 'IfcSpace', bb: [0, 6, -8, 10, 8.9, 0] },
+    { n: 'A-DI-2.01-01', ifc: 'IfcSpace', bb: [0.2, 6, -7.8, 6, 8.9, -2] },
+    { n: 'A-DI-2.01-02', ifc: 'IfcSpace', bb: [6.2, 6, -7.8, 9.8, 8.9, -5] },
+  ];
+  t.ctx.FL.set('2', { id: '2', feats: B });
+  const pigi = [];
+  t.ctx.valeOrofo = async id => { pigi.push(String(id)); t.ctx.orofos = String(id); };
+  const mesa = [];
+  t.ctx.ev.on('mesa', m => mesa.push(m));
+  assert.deepEqual(t.ui.vres('A-DI-2.01'), { orofos: '2', akinito: 0, xoros: 1 });
+  assert.equal(t.ui.vres('A-DI-2.0'), null, 'ακριβής ισότητα');
+  assert.equal(await t.ui.akinito('A-DI-9.99'), false, 'κωδικός που λείπει');
+  assert.equal(t.kliseis.length, 0);
+  assert.equal(await t.ui.akinito('A-DI-2.01'), true);
+  assert.deepEqual(pigi, ['2'], 'πήγε στον όροφο του ακινήτου');
+  assert.equal(mesa.at(-1).xoros, 1, 'το μεγαλύτερο δωμάτιο');
+  assert.equal(t.kliseis.at(-1).thesi[1], 6 + 1.6, 'ύψος ματιού πάνω από το δάπεδο του ορόφου');
+  assert.equal(t.ui.mesa, true);
+  t.ak.abort();
+});

@@ -1,0 +1,87 @@
+// 3D-ΜΕΣΑ-01 (#44), φάση 4: «Μπες μέσα» ανά ακίνητο (γραμμή του πίνακα «Δόμηση ανά διαμέρισμα», σελίδα μελέτης).
+// Ταίριασμα με το όνομα του χώρου του ακινήτου, όπως Revit / ArchiCAD (απάντηση συντονιστή στο #383, επιλογή 1):
+// IfcSpace με Name === κωδικός ακινήτου (π.χ. «A-DI-1.01»), στο GLB το πεδίο `n`. ΑΚΡΙΒΗΣ ισότητα (μετά από trim):
+// το «A-DI-1.01» δεν πιάνει το «A-DI-1.010», ούτε τα δωμάτια «A-DI-1.01-03». Καμία αντιστοίχιση με θέση (επιλογή 2: όχι).
+// Κωδικός χωρίς χώρο στο μοντέλο ⇒ κουμπί ανενεργό με tooltip. Καθαρή λογική + ένα κουμπί DOM· καμία αναφορά σε
+// καθολικά της σελίδας (η σύνδεση στη σελίδα ανήκει στον συντονιστή, οδηγίες στο PR).
+import { einaiXoros, megistosXoros } from './mesa.js';
+
+export const KEIMENA = Object.freeze({
+  koumpi: 'Μπες μέσα',
+  koumpiT: kwd => `Μπες μέσα στο ${kwd}: περπάτημα στο ύψος ματιού (Esc για έξοδο)`,
+  xoris: 'Ο χώρος του ακινήτου δεν υπάρχει στο μοντέλο',
+});
+
+const ifc = (f, k) => f?.ifc === k || (Array.isArray(f?.ifc) && f.ifc.includes(k));
+const kodikos = k => (k == null ? '' : String(k).trim());
+
+/** Κριτήριο: ο χώρος (IfcSpace) του ακινήτου με κωδικό kwd· ακριβής ισότητα με το όνομα. Κενός κωδικός: τίποτα. */
+export function einaiTouAkinitou(kwd) {
+  const k = kodikos(kwd);
+  return f => k !== '' && ifc(f, 'IfcSpace') && f?.n != null && String(f.n).trim() === k;
+}
+
+/** Ο δείκτης του χώρου του ακινήτου (IfcSpace με κουτί) στα feats, ή null. Αν υπάρχουν πολλοί, ο μεγαλύτερος. */
+export function xorosAkinitou(feats, kwd) {
+  if (!Array.isArray(feats)) return null;
+  const tou = einaiTouAkinitou(kwd), lista = [];
+  feats.forEach((f, i) => { if (einaiXoros(f) && tou(f)) lista.push(i); });
+  return megistosXoros(feats, lista);
+}
+
+const mesaStoKouti = (f, B) => {
+  const cx = (f.bb[0] + f.bb[3]) / 2, cz = (f.bb[2] + f.bb[5]) / 2;
+  return cx >= B[0] && cx <= B[3] && cz >= B[2] && cz <= B[5] && Math.abs(f.bb[1] - B[1]) < 0.5;
+};
+
+/**
+ * Ο χώρος όπου μπαίνεις: ο μεγαλύτερος χώρος (δωμάτιο, π.χ. ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ) με κέντρο μέσα στο κουτί του ακινήτου και
+ * στο ίδιο δάπεδο· χωρίς δωμάτια, ο ίδιος ο χώρος του ακινήτου. null αν ο κωδικός δεν βρίσκει χώρο.
+ */
+export function xorosEisodou(feats, kwd) {
+  const a = xorosAkinitou(feats, kwd);
+  if (a === null) return null;
+  const B = feats[a].bb, tou = einaiTouAkinitou(kwd), domatia = [];
+  feats.forEach((f, i) => { if (einaiXoros(f) && !tou(f) && mesaStoKouti(f, B)) domatia.push(i); });
+  return megistosXoros(feats, domatia) ?? a;
+}
+
+/**
+ * Αναζήτηση σε πολλούς ορόφους: orofoi = Iterable από [id, feats] (π.χ. ctx.FL με rec.feats, ή Map id → feats).
+ * → { orofos, akinito, xoros } (δείκτες στα feats του ορόφου) ή null. Πρώτος ο όροφος `protos`, αν δοθεί.
+ */
+export function vresAkinito(orofoi, kwd, protos = null) {
+  const l = [...(orofoi ?? [])].map(([id, v]) => [String(id), Array.isArray(v) ? v : (v?.feats ?? [])]);
+  if (protos != null) l.sort((x, y) => (y[0] === String(protos)) - (x[0] === String(protos)));
+  for (const [orofos, feats] of l) {
+    const akinito = xorosAkinitou(feats, kwd);
+    if (akinito !== null) return { orofos, akinito, xoros: xorosEisodou(feats, kwd) };
+  }
+  return null;
+}
+
+/** Κατάσταση του κουμπιού μιας γραμμής: { energo, title }. */
+export const katastasiKoumpiou = (kwd, vrethike) =>
+  (vrethike ? { energo: true, title: KEIMENA.koumpiT(kodikos(kwd)) } : { energo: false, title: KEIMENA.xoris });
+
+/**
+ * Κουμπί «Μπες μέσα» για μια γραμμή του πίνακα. vrethike: αν ο χώρος του ακινήτου υπάρχει στο μοντέλο.
+ * Ανενεργό = aria-disabled (όχι disabled), ώστε το tooltip να φαίνεται και να εστιάζεται (όπως το ανθρωπάκι).
+ * otanPatithei(kwd) καλείται μόνο όταν είναι ενεργό. → { stoixeio, enimerose(vrethike) }.
+ */
+export function koumpiMpesMesa(doc, { kwd, vrethike = false, otanPatithei = null } = {}) {
+  const b = doc.createElement('button');
+  b.type = 'button'; b.className = 'v3-mesa-akinito'; b.textContent = `🚶 ${KEIMENA.koumpi}`;
+  b.dataset.akinito = kodikos(kwd);
+  let energo = false;
+  function enimerose(v) {
+    const k = katastasiKoumpiou(kwd, v);
+    energo = k.energo;
+    b.title = k.title; b.setAttribute('aria-label', `${KEIMENA.koumpi}: ${kodikos(kwd)}`);
+    b.setAttribute('aria-disabled', String(!energo));
+    b.style.opacity = energo ? '' : '0.5'; b.style.cursor = energo ? 'pointer' : 'not-allowed';
+  }
+  b.addEventListener('click', e => { e.stopPropagation?.(); if (energo) otanPatithei?.(kodikos(kwd)); });
+  enimerose(vrethike);
+  return { stoixeio: b, enimerose };
+}
