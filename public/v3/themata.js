@@ -18,7 +18,20 @@ export const ONOMATA_EIDIKOTITON = Object.freeze({ 'Α': 'Αρχιτεκτονι
 /** Κωδικός → όνομα («S» → «Στατικό»)· άγνωστος κωδικός → ο ίδιος. */
 export const onomaEidikotitas = k => ONOMATA_EIDIKOTITON[k] ?? k;
 /** BCF TopicType. */
-export const TYPOI = Object.freeze(['Σύγκρουση', 'Έλεγχος', 'IDS', 'Θέμα μοντέλου']);
+export const TYPOI = Object.freeze(['Σύγκρουση', 'Έλεγχος', 'IDS', 'Θέμα μοντέλου', 'Πρόβλημα', 'Αίτημα', 'Παρατήρηση']);
+/** ΘΕΜ-ΤΥΠΟΣ-01 (#390): οι τύποι που διαλέγει ο χρήστης στη φόρμα «Νέο θέμα» (BCF TopicType: Issue / Clash / Request / Remark). Πρώτος = προεπιλογή. */
+export const TYPOI_XEIROKINITON = Object.freeze(['Πρόβλημα', 'Σύγκρουση', 'Αίτημα', 'Παρατήρηση']);
+/** Ο κωδικός κανόνα που γράφουν ΟΛΑ τα θέματα με το χέρι από το 3D (themata_bcf.KANONAS_DIORTHOSIS): δεν λέει τίποτα στον χρήστη. */
+export const KODIKOS_XEIROKINITOU = 'ΘΕΜ-01';
+/** Το παλιό «Θέμα μοντέλου» (θέματα πριν το #390) εμφανίζεται και εξάγεται ως «Πρόβλημα»· οι άλλοι τύποι όπως είναι. */
+export const typosEmfanisis = typos => (typos === 'Θέμα μοντέλου' ? 'Πρόβλημα' : typos);
+/** Κείμενο του badge στην κάρτα: «Πρόβλημα · #382»· ο κωδικός κανόνα (Κ-101 …) μόνο όταν το θέμα βγήκε από αυτόματο έλεγχο. */
+export function etiketaThematos(t, arithmos = '') {
+  const meri = [typosEmfanisis(t.typos)];
+  if (arithmos) meri.push(arithmos);
+  if (t.kanonas?.kodikos && t.kanonas.kodikos !== KODIKOS_XEIROKINITOU) meri.push(t.kanonas.kodikos);
+  return meri.join(' · ');
+}
 
 /**
  * ΣΤΑΘΕΡΗ αντιστοίχιση από τα σημερινά είδη ευρημάτων (σελίδα μελέτης: ΣΥΓΚΡΟΥΣΗ / ΠΡΟΣΟΧΗ / ΘΕΜΑ) σε σοβαρότητα και
@@ -137,7 +150,7 @@ export function markupXml(thema, { sxolia = [], opseis = [] } = {}) {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<Markup>',
-    ` <Topic Guid="${t.guid}" TopicType="${xml(t.typos)}" TopicStatus="${xml(t.katastasi)}">`,
+    ` <Topic Guid="${t.guid}" TopicType="${xml(typosEmfanisis(t.typos))}" TopicStatus="${xml(t.katastasi)}">`,
     ...lista('ReferenceLinks', 'ReferenceLink', t.kanonas.syndesmoi),
     `  <Title>${xml(t.titlos)}</Title>`,
     `  <Priority>${xml(t.sovarotita)}</Priority>`,
@@ -177,7 +190,7 @@ export function extensionsXml(themata = []) {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<Extensions>',
-    ...omada('TopicTypes', 'TopicType', TYPOI),
+    ...omada('TopicTypes', 'TopicType', [...new Set(TYPOI.map(typosEmfanisis))]),
     ...omada('TopicStatuses', 'TopicStatus', KATASTASEIS),
     ...omada('Priorities', 'Priority', SOVAROTITES),
     ...omada('TopicLabels', 'TopicLabel', labels),
