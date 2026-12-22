@@ -260,7 +260,7 @@ export function kanonesXromatos(ctx) {
   function stoixeia(r) {
     const c = cache.get(r);
     if (c && c.ekdosi === ekdosi) return c.l;
-    const onomaOrofou = ctx.flo?.(r.id) ?? r.id;
+    const fo = ctx.flo?.(r.id), onomaOrofou = (typeof fo === 'string' ? fo : fo?.onoma) || r.id;   // ο πυρήνας δίνει {id, onoma, …}
     const l = (r.feats || []).map(f => stoixeioKanonon(f, { orofos: r.id, onomaOrofou, dedomena, prosthetes }));
     cache.set(r, { ekdosi, l });
     return l;
@@ -365,6 +365,8 @@ export function kanonesXromatos(ctx) {
     dedomena(d) { dedomena = d ?? null; ekdosi++; if (synolo) efarmogi(); },
     /** Τα δεδομένα της σελίδας: fn(feature, orofos) → {ομάδα: {ιδιότητα: τιμή}} ή null. */
     prosthetes(fn) { prosthetes = typeof fn === 'function' ? fn : null; ekdosi++; if (synolo) efarmogi(); },
+    /** Σειρά ορόφων στο έτοιμο «Όροφος»: (α, β) → σύγκριση (onomata_ifc.sygkrisiOrofon(index) της σελίδας) ή null. */
+    seiraOrofon(fn) { ctx.seiraOrofon = typeof fn === 'function' ? fn : null; },   // ισχύει από το επόμενο etoimo('orofos')
   };
 
   return {

@@ -11,6 +11,7 @@ const K = await import('../../public/v3/kanones_xromatos.js');
 const { ypomnimaUI } = await import('../../public/v3/ypomnima_ui.js');
 const { antithesi } = await import('../../public/v3/karfitses.js');
 const M = await import('../../public/v3/index.js');
+const { sygkrisiOrofon } = await import('../../public/v3/onomata_ifc.js');
 
 const GID = c => c.repeat(22);   // GlobalId 22 χαρακτήρων
 const kanonas = (etiketa, idiotita, timi, xroma, extra = {}) => ({ etiketa, synthikes: [{ idiotita, telestis: 'isa', timi }], xroma, ...extra });
@@ -131,7 +132,7 @@ const FEATS = o => [{ ifc: 'IfcWall', ly: 'ΦΕΡΩΝ', kod: `W${o}` }, { ifc: '
 function neo({ oratoi = ['0', '1', '2'] } = {}) {
   const gegonota = [], akroates = new Map();
   const ctx = {
-    FL: new Map(), anaFortosi: [], kare: 0, zitaSxediasi() { ctx.kare++; }, flo: id => `Όροφος ${id}`, oratoi: () => oratoi,
+    FL: new Map(), anaFortosi: [], kare: 0, zitaSxediasi() { ctx.kare++; }, flo: id => ({ id, onoma: `Όροφος ${id}` }) /* όπως ο πυρήνας: αντικείμενο */, oratoi: () => oratoi,
     ev: { emit: (t, d) => { gegonota.push([t, d]); (akroates.get(t) || []).forEach(f => f(d)); }, on: (t, f) => { akroates.set(t, [...(akroates.get(t) || []), f]); return () => akroates.set(t, akroates.get(t).filter(x => x !== f)); } },
   };
   ctx.oratotita = oratotita(ctx);
@@ -220,6 +221,18 @@ test('ελεγκτής: έτοιμα σύνολα από το GLB και από 
   const prin = t.ctx.anaFortosi.length;
   t.k.katastrofi();
   assert.equal(t.ctx.anaFortosi.length, prin - 1);
+});
+
+test('ελεγκτής (#400): όνομα ορόφου από το αντικείμενο του πυρήνα· σειρά ορόφων κατά στάθμη από τη σελίδα (seiraOrofon)', () => {
+  const t = neo();
+  t.fortose('0'); t.fortose('1'); t.fortose('2');
+  assert.deepEqual(t.api.etoimo('orofos').kanones.map(k => k.etiketa), ['Όροφος 0', 'Όροφος 1', 'Όροφος 2'], 'ποτέ «[object Object]»');
+  t.api.seiraOrofon(sygkrisiOrofon({ orofoi: [{ id: '2', onoma: 'Όροφος 2', bbox: [0, 0, -3, 1, 1, 0] }, { id: '1', onoma: 'Όροφος 1', bbox: [0, 0, 0, 1, 1, 3] }, { id: '0', onoma: 'Όροφος 0', bbox: [0, 0, 3, 1, 1, 6] }] }));
+  assert.deepEqual(t.api.etoimo('orofos').kanones.map(k => k.etiketa), ['Όροφος 2', 'Όροφος 1', 'Όροφος 0'], 'κατά στάθμη από τη σελίδα, όχι αλφαβητικά');
+  t.api.seiraOrofon(null);
+  assert.deepEqual(t.api.etoimo('orofos').kanones.map(k => k.etiketa), ['Όροφος 0', 'Όροφος 1', 'Όροφος 2']);
+  t.api.seiraOrofon('όχι συνάρτηση');
+  assert.deepEqual(t.api.etoimo('orofos').kanones.map(k => k.etiketa), ['Όροφος 0', 'Όροφος 1', 'Όροφος 2']);
 });
 
 // ─── shader ────────────────────────────────────────────────────────────────────────────────────────────────────────

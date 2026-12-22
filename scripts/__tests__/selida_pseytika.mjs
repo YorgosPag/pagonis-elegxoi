@@ -83,7 +83,7 @@ const IDIOTITES_IFC = [
 ];
 const shaKeimenou = t => createHash('sha256').update(t, 'utf8').digest('hex');
 
-export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, anapodo = false, dedomena3d = false, eggrafa = false } = {}) {
+export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, anapodo = false, dedomena3d = false, eggrafa = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
   const vasi = {}, orofoi = [], orofoi3d = [], ylika = [...YLIKA, ...(finirisma ? [FINIRISMA] : []), ...(anapodo ? [ANAPODO] : [])];
   for (const f of [1, 2]) {
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o)).map((o, i) => (dedomena3d ? { ...o, gid: gidIfc(f, i) } : o));
@@ -99,7 +99,7 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     if (xoroi) st.push({ n: `ΣΑΛΟΝΙ_${f}_9`, ifc: 'IfcSpace', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] });
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
     vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
-    orofoi.push({ id: String(f), onoma: `${f}ος όροφος`, stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
+    orofoi.push({ id: String(f), onoma: onomaOrofou(f), stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
   }
   vasi['montela/kolokytha/index'] = JSON.stringify({
     orofoi, layers: Object.fromEntries(ylika.map(y => [y.layer, y.layer_rgb])), materials: ylika, pigi: { eggrafo: 'ΔΟΚΙΜΗ.ifc', xronos: '2026-12-17' },
