@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -29,6 +29,7 @@ test('ΤΟΜ-ΦΟΡΑ: με οριζόντια τομή, στερεό με αν�
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ anapodo: true }), query: '?provoli=3d', allagi });
   try {
     await s.perimene(FORTOSE);
+    await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
     await s.trexe('return __v3.omalaEtoima();');
     await s.trexe(VOITHOI);
     await s.trexe('__v3.kamera.iso();'); await yp(1200);

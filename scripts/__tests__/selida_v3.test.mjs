@@ -4,13 +4,22 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D, neesProepiloges } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const HTML = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
 const SIMAIA = 'const NEO = true;';
 const LIB = '/elegxoi3d_three-0.170.0.js';
+// Modules της κάτοψης που φορτώνει η σελίδα από την αρχή (καρφίτσες, θέματα, πέρασμα, διάταξη…): κανένα δεν φέρνει 3D.
+// Οτιδήποτε άλλο του /v3/ πριν ζητηθεί το 3D = αποτυχία (απόφαση συντονιστή, PR τεστ σελίδας).
+const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
+  'oratotita_karfitson', 'diaxoristis', 'filtro_thematon', 'omades_karfitson', 'perasma_katopsis', 'themata_bcf', 'karfitses',
+  'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon'].map(m => `/v3/${m}.js`));
+// 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
+// οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
+const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
+const ektosKatopsis = z => z.filter(p => p.startsWith('/v3/') && !KATOPSI.has(p));
 // στο CI το Chromium είναι υποχρεωτικό (αλλιώς το τεστ θα «περνούσε» χωρίς να τρέξει)
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 
@@ -38,20 +47,25 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi() });
   try {
     await s.perimene(`!document.querySelector('#prov').hidden`);
-    assert.ok(!s.zitithikan.some(p => p.startsWith('/v3/') || p === LIB), 'τίποτα από το 3D πριν το ζητήσει ο χρήστης');
+    assert.deepEqual(ektosKatopsis(s.zitithikan), [], 'μόνο τα modules της κάτοψης πριν ζητηθεί το 3D');
+    assert.deepEqual(s.zitithikan.filter(VARY), [], 'τίποτα από το 3D (three, πυρήνας, κάμερα, τομές, εμφάνιση, ρεαλιστική, μοντέλα) πριν το ζητήσει ο χρήστης');
     const prin = await s.trexe(`return ['#g', '#ftab', '#ovt', '#find'].map(e => document.querySelector(e).innerHTML);`);
 
     await s.klik('#prov [data-p="3d"]');
     await s.perimene(FORTOSE);
     assert.ok(s.zitithikan.includes('/v3/pyrinas.js') && !s.zitithikan.includes(LIB), 'τα v3, όχι η παλιά βιβλιοθήκη');
-    assert.ok(s.zitithikan.includes('/__vasi/montela/kolokytha/1') && !s.zitithikan.includes('/__vasi/montela/kolokytha/2'), 'μόνο ο όροφος που φαίνεται');
+    // V3-ΠΡΟΕΠ-01: με «Όλο» (νέα προεπιλογή) φορτώνουν όλοι οι όροφοι· με «Ως εδώ» μόνο ο όροφος που φαίνεται
+    const neo = await neesProepiloges(s);
+    assert.ok(s.zitithikan.includes('/__vasi/montela/kolokytha/1') && (neo || !s.zitithikan.includes('/__vasi/montela/kolokytha/2')), 'μόνο ο όροφος που φαίνεται');
     assert.equal(await keimeno(s, '#v3name'), '1ος όροφος');
     assert.equal(new URL(await s.trexe('return location.href;')).searchParams.get('provoli'), '3d');
+    await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
 
     await klikKolona(s);
     assert.equal(await keimeno(s, '#info .kod'), 'K1.1');
     assert.equal(await keimeno(s, '#info .knm'), 'ΚΟΛΩΝΑ_1_1');
-    assert.match(await keimeno(s, '#info dl'), /Επίπεδο\s*ΦΕΡΩΝ.*Υλικό\s*ΣΚΥΡΟΔΕΜΑ.*Όροφος\s*1ος όροφος.*PGH_ID\s*pgh-1-1/);
+    // οι ιδιότητες σε ομάδες (Βασικά / Άλλες…): όλες οι λίστες της κάρτας
+    assert.match(await s.trexe(`return [...document.querySelectorAll('#info dl')].map(d => d.textContent).join('');`), /Επίπεδο\s*ΦΕΡΩΝ.*Υλικό\s*ΣΚΥΡΟΔΕΜΑ.*Όροφος\s*1ος όροφος.*PGH_ID\s*pgh-1-1/);
 
     // η εικόνα αλλάζει: χρώματα υλικών ≠ χρώματα επιπέδων, σβηστό επίπεδο ≠ αναμμένο
     const a = await s.eikona();
@@ -98,6 +112,7 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true}));`);
     await s.perimene(`document.querySelector('.v3-dentro-orofos')`);
     await s.trexe(`document.querySelector('#v3p').scrollIntoView({block: 'start'});`);
+    await s.klik('#v3top'); await new Promise(r => setTimeout(r, 1200));   // η κάμερα ξανά από πάνω στον όροφο: το κέντρο του καμβά = η κολώνα, όπως στο klikKolona
     const y = await s.trexe('return scrollY;');
     await s.klikSe(...await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`));
     assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-st[aria-current=true]').textContent;`), 'K2.1', 'το 3D σημαδεύει το στοιχείο στο δέντρο');
@@ -135,11 +150,13 @@ test('όροφος που δεν ταιριάζει με το αποτύπωμά
   } finally { await s.kleise(); }
 });
 
-test('επιστροφή με ΜΙΑ αλλαγή: NEO = false → το παλιό 3D, χωρίς κανένα module του v3', EPILOGES, async () => {
+test('επιστροφή με ΜΙΑ αλλαγή: NEO = false → το παλιό 3D, χωρίς κανένα module 3D του v3', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi: (p, k) => (p === '/index.html' ? k.replace(SIMAIA, 'const NEO = false;') : k) });
   try {
     await s.perimene(FORTOSE);
-    assert.ok(s.zitithikan.includes(LIB) && !s.zitithikan.some(p => p.startsWith('/v3/')));
+    assert.ok(s.zitithikan.includes(LIB), 'η παλιά βιβλιοθήκη');
+    assert.deepEqual(ektosKatopsis(s.zitithikan), [], 'κανένα module 3D του v3, μόνο της κάτοψης');
+    assert.deepEqual(s.zitithikan.filter(p => p.startsWith('/v3/') && VARY(p)), []);
     assert.equal(await s.trexe(`return document.querySelector('#v3tcard').hidden;`), true);
     await klikKolona(s);
     assert.equal(await keimeno(s, '#info .kod'), 'K1.1');

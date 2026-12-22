@@ -7,7 +7,7 @@ const YLIKA = [
   { layer: 'ΚΟΥΦΩΜΑΤΑ', layer_rgb: '#3c78c8', yliko_rgb: '#88aacc', tzami: true, kleisto: false },
 ];
 // 3D-ΦΙΝ-01: στρώση χρώματος 2 εκ. πάνω στον τοίχο (μόνο με pseytikiVasi({ finirisma: true }))
-const FINIRISMA = { layer: 'ΦΙΝΙΡΙΣΜΑ', layer_rgb: '#30c030', yliko: 'ΤΟΙΧ_ΧΡΩΜΑ_ΠΡΑΣΙΝΟ', yliko_rgb: '#30c030', tzami: false, kleisto: true };
+const FINIRISMA = { layer: 'ΤΟΙΧΟΠΟΙΙΕΣ', layer_rgb: '#30c030', yliko: 'ΤΟΙΧ_ΧΡΩΜΑ_ΠΡΑΣΙΝΟ', yliko_rgb: '#30c030', tzami: false, kleisto: true };
 // Κλειστό στερεό με ΑΝΑΠΟΔΗ φορά τριγώνων (καθρεφτισμένο κομμάτι στην εξαγωγή), μόνο με pseytikiVasi({ anapodo: true })
 const ANAPODO = { layer: 'ΑΝΑΠΟΔΟ', layer_rgb: '#30c030', yliko_rgb: '#30c030', tzami: false, kleisto: true };
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 import './v3_three.mjs';
 
@@ -33,6 +33,7 @@ test('ετικέτα στο πέρασμα: μετά από ακινησία · 
     .then(() => s.cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: 27 }));
   try {
     await s.perimene(FORTOSE);
+    await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
     if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
     // από ανατολικά, στο ύψος 1,5: η κολώνα (K1.1) μπροστά
     await s.trexe(`__v3.kamera.orise({ provoli: 'prooptiki', thesi: [4, 1.5, -5], stoxos: [-4.7, 1.5, -5] }, false);`);
@@ -101,6 +102,7 @@ test('πέρασμα σε κενό μέσα στο 3D: ούτε τονισμός
   const pontiki = (x, y) => s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   try {
     await s.perimene(FORTOSE);
+    await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
     if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
     const [x, y] = await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
 
