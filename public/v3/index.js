@@ -47,5 +47,7 @@ export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_th
 export { ONOMATA_EIDIKOTITON, onomaEidikotitas } from './themata.js';
 export * as idiotitesIfc from './idiotites_ifc.js';
 export { ypopsifies as ypopsifiesKanavou, epilexeEtiketes, xromataEtiketas } from './kanavos.js';
+export { kanonesXromatos, ETOIMA as ETOIMA_KANONON, egkyroSynolo, neaSynola as neaSynolaKanonon, synoloSeKeimeno, synoloApoKeimeno, synoloKataTimi } from './kanones_xromatos.js';
+export { ypomnimaUI } from './ypomnima_ui.js';
 
 export const EKDOSI = '1.8.0';
