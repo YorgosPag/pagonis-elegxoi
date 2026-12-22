@@ -195,7 +195,8 @@ th{font-weight:600;color:var(--mute)}
 #ypovathro button:disabled{opacity:.4;cursor:default}
 .v3bar .fl[hidden]{display:none}
 /* ΣΥΓ-02 (#379): μενού «Χρωματισμός»· το υπόμνημα (ypomnima_ui.js) παίρνει χρώματα από τα tokens */
-#v3xr{min-width:240px;max-width:min(360px,90vw);display:flex;flex-direction:column;gap:6px}
+#v3xr{min-width:240px;max-width:min(360px,90vw)}
+#v3xr:not([hidden]){display:flex;flex-direction:column;gap:6px}   /* όχι σκέτο #v3xr: θα νικούσε το .k-menou-lista[hidden] και το μενού δεν θα έκλεινε */
 .v3xr-apoth{display:flex;gap:6px}.v3xr-apoth input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:2px 6px}
 .v3xr-msg{margin:0}.v3xr-msg:empty{display:none}
 .v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
@@ -1851,7 +1852,8 @@ const V3 = (() => {
       const f = p.stoixeio || {}, gid = (Array.isArray(f.gid) ? f.gid : [f.gid]).find(g => typeof g === 'string' && g);
       const sec = document.createElement('div'); sec.className = 'k5-ifc';
       sec.innerHTML = '<h3>Ιδιότητες IFC</h3><div class="k5-ifc-keno" role="status">Φόρτωση…</div>';
-      info.insertBefore(sec, info.querySelector('.v3-karta-energeies'));
+      const en = info.querySelector(':scope > .v3-karta-energeies');
+      if (en) info.insertBefore(sec, en); else info.append(sec);
       const keno = t => { sec.querySelector('.k5-ifc-keno').textContent = t; };
       if (!gid) { keno(M.MINYMA_XORIS_IDIOTITES); return; }
       (async () => {
