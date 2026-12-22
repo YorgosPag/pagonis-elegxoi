@@ -44,7 +44,20 @@ test('κοινό φίλτρο με αποθήκη: ξεκινά από τη μν
   assert.equal(neoFiltro(undefined, { apothiki: a }).pare().emfanisiKleiston, false, 'νέα φόρτωση = η τελευταία επιλογή');
   assert.equal(neoFiltro(undefined, { apothiki: apothiki() }).pare().emfanisiKleiston, false, 'χωρίς μνήμη = κλειστά κρυφά');
   assert.equal(neoFiltro(undefined, { apothiki: arnitiki }).orise({ emfanisiKleiston: true }), true, 'αποθήκη που αρνείται: το φίλτρο δουλεύει');
-  assert.deepEqual(filtroThematon.pare(), { emfanisiKleiston: false, katastaseis: [] }, 'στο Node το κοινό φίλτρο = προεπιλογή (χωρίς localStorage)');
+  assert.deepEqual(filtroThematon.pare(), { emfanisiKleiston: false, katastaseis: [] }, 'το κοινό φίλτρο ξεκινά από την προεπιλογή (χωρίς αποθήκη)');
+});
+
+test('syndeseApothiki: η σελίδα δίνει την αποθήκη μετά· εφαρμόζει τη μνήμη, ειδοποιεί, και από εκεί και πέρα γράφει', () => {
+  const f = neoFiltro(), kliseis = [];
+  f.on(x => kliseis.push(x.emfanisiKleiston));
+  assert.equal(f.syndeseApothiki(apothiki()), false, 'τίποτα αποθηκευμένο = καμία αλλαγή');
+  const a = apothiki({ [KLEIDI_KLEISTON]: '1' });
+  assert.equal(f.syndeseApothiki(a), true);
+  assert.deepEqual(kliseis, [true], 'οι καρφίτσες ξαναϋπολογίζονται');
+  f.orise({ emfanisiKleiston: false });
+  assert.equal(a.m.get(KLEIDI_KLEISTON), '0');
+  assert.equal(f.syndeseApothiki(arnitiki), false, 'αποθήκη που αρνείται = σιωπηλά τίποτα');
+  assert.equal(f.syndeseApothiki(null), false);
 });
 
 test('όψη καρφίτσας: «Κλειστό» αχνή και μικρότερη, οι άλλες ως έχουν (ίδιες τιμές 2D / 3D)', () => {
