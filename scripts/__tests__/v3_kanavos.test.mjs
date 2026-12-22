@@ -1,44 +1,65 @@
-// ΣΥΓ-05 (#364): κάναβος και ετικέτες· καθαρή λογική σε συνθετικά δεδομένα (χωρίς three.js και browser).
+// ΣΥΓ-05 (#364): κάναβος και ετικέτες· καθαρή λογική σε συνθετικά δεδομένα με το σχήμα του pagonis-bim (dedomena_3d_index.schema.json),
+// και οι γραμμές των αξόνων στη σκηνή με το αληθινό three.js (χωρίς browser).
+import './v3_three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { ypografiEpipedon, ypopsifies, epilexeEtiketes, xromataEtiketas, ELAXISTI_ANTITHESI } = await import('../../public/v3/kanavos.js');
+const { ypografiEpipedon, ypopsifies, epilexeEtiketes, xromataEtiketas, thesisGrammon, kanavos, ELAXISTI_ANTITHESI } = await import('../../public/v3/kanavos.js');
+const THREE = await import('three');
 const { antithesi } = await import('../../public/v3/karfitses.js');
 
+// Όπως τα γράφει το exagogi.py του pagonis-bim: ένας IfcGrid ανά εγγραφή, οι άξονες U / V / W μέσα του, σημεία ΗΔΗ σε συντεταγμένες σελίδας.
+const axonas = (etiketa, arxi, telos, omada = 'U') => ({ etiketa, omada, kampyli: arxi ? 'IfcPolyline' : 'IfcCircle', arxi, telos });
+const GID = '0123456789abcdefghijkl';
 const INDEX = {
   kanavos: [
-    { onoma: 'A', arxi: [0, 0, 0], telos: [10, 0, 0] },
-    { onoma: 'B', arxi: null, telos: [10, 5, 0] },
-    { onoma: 'C', arxi: [0, 0, 0], telos: null },
-    { onoma: 'D', arxi: [0, 6, 0], telos: [10, 6, 0], orofos: '2' },
+    { global_id: GID, onoma: 'Κάναβος', orofos: null, axones: [
+      axonas('A', [0, 0, 0], [10, 0, 0]),
+      axonas('B', null, null),                         // καμπύλη που δεν είναι ευθεία (π.χ. IfcCircle)
+      axonas('C', [0, 0, 0], null, 'V'),
+      axonas(null, [0, 0, 2], [10, 0, 2], 'V'),         // χωρίς AxisTag: γραμμή χωρίς ετικέτα
+    ] },
+    { global_id: GID.replace('0', 'Z'), onoma: null, orofos: '2', axones: [axonas('D', [0, 6, 0], [10, 6, 0])] },
   ],
   orofoi: [
-    { id: '1', onoma: 'Ισόγειο', perigrafi: 'Καταστήματα', bbox: [0, 0, 0, 10, 3, 6] },
-    { id: '2', onoma: 'Α΄ όροφος', bbox: [0, 3, 0, 10, 6, 6] },
+    { id: '1', onoma: 'Ισόγειο', perigrafi: 'Καταστήματα', stathmi_m: 0, bbox: [0, 0, 0, 10, 3, 6] },
+    { id: '2', onoma: 'Α΄ όροφος', perigrafi: null, stathmi_m: 3, bbox: [0, 3, 0, 10, 6, 6] },
   ],
   xoroi: [{ guid: 'g1', onoma: 'Σαλόνι', thesi: [2, 1, 3], orofos: '1' }],
 };
 
-test('άξονας με arxi ή telos = null δεν σχεδιάζεται', () => {
-  const o = ypopsifies(INDEX).filter(u => u.eidos === 'kanavos').map(u => u.onoma);
-  assert.deepEqual(o, ['A', 'D']);
+test('άξονας με arxi ή telos = null δεν σχεδιάζεται· άξονας χωρίς etiketa: γραμμή χωρίς ετικέτα', () => {
+  const k = ypopsifies(INDEX).filter(u => u.eidos === 'kanavos');
+  assert.deepEqual(k.map(u => u.onoma), ['A', '', 'D']);
+  assert.deepEqual(k[1].theseis, [], 'καμία θέση ετικέτας για άξονα χωρίς etiketa');
+  assert.equal(thesisGrammon(k).length, 3 * 6, 'τρεις γραμμές');
 });
 
-test('όροφος που δεν φαίνεται κρύβει τον άξονα, τον όροφο και τους χώρους του', () => {
+test('κάναβος σε όροφο που δεν φαίνεται κρύβεται· όροφος που δεν φαίνεται κρύβει και τους χώρους του· κάναβος χωρίς όροφο μένει', () => {
   const ora = new Set(['1']);
   const u = ypopsifies(INDEX, { orato: id => ora.has(id) });
-  assert.deepEqual(u.map(x => x.onoma), ['A', 'Ισόγειο', 'Σαλόνι']);
+  assert.deepEqual(u.map(x => x.onoma), ['A', '', 'Ισόγειο', 'Σαλόνι']);
   assert.equal(u.find(x => x.eidos === 'orofos').keimeno, 'Ισόγειο · Καταστήματα');
 });
 
 test('χωρίς δεδομένα ή με σκουπίδια: καμία υποψήφια, κανένα σφάλμα', () => {
-  for (const x of [null, undefined, 5, {}, { kanavos: 'x', orofoi: 3 }, { orofoi: [{ id: '1', bbox: [1, 2] }] }]) assert.deepEqual(ypopsifies(x), []);
+  for (const x of [null, undefined, 5, {}, { kanavos: 'x', orofoi: 3 }, { orofoi: [{ id: '1', bbox: [1, 2] }] },
+    { kanavos: [null, { axones: 'x' }, { axones: [null, axonas('Ε', [0, 0], [1, 1, 1]), axonas('Ζ', [0, 0, NaN], [1, 1, 1])] }] }]) assert.deepEqual(ypopsifies(x), [], JSON.stringify(x));
 });
 
-test('οι άξονες IFC (Z πάνω) γίνονται άξονες 3D (Y πάνω, Y_ifc → −Z)', () => {
-  const [a] = ypopsifies({ kanavos: [{ onoma: 'A', arxi: [1, 2, 3], telos: [4, 5, 6] }] });
-  assert.deepEqual(a.grammi[0], [1, 3, -2]);
-  assert.deepEqual(a.grammi[1], [4, 6, -5]);
+test('τα σημεία του index είναι ΗΔΗ συντεταγμένες της σελίδας (x = x_ifc, y = z_ifc, z = −y_ifc): χωρίς δεύτερη μετατροπή', () => {
+  const [a] = ypopsifies({ kanavos: [{ global_id: GID, onoma: null, orofos: null, axones: [axonas('A', [1, 2, 3], [4, 5, 6])] }] });
+  assert.deepEqual(a.grammi, [[1, 2, 3], [4, 5, 6]]);
+  assert.deepEqual(a.theseis, [[1, 2, 3], [4, 5, 6]]);
+});
+
+test('όροφος του ΣΥΓ-Δ χωρίς bbox (όπως στο σχήμα): bbox και όνομα από το ευρετήριο των GLB', () => {
+  const ix = { orofoi: [{ id: '1', onoma: 'Ισόγειο', perigrafi: null, stathmi_m: 0 }, { id: '2', onoma: null, perigrafi: null, stathmi_m: 3 }, { id: 'xo', onoma: null }] };
+  const glb = { 1: { onoma: 'ΙΣΟΓΕΙΟ', bbox: [0, 0, 0, 10, 3, 6] }, 2: { onoma: 'Α ΟΡΟΦΟΣ', bbox: [0, 3, 0, 10, 6, 6] } };
+  const u = ypopsifies(ix, { orofosGlb: id => glb[id] });
+  assert.deepEqual(u.map(x => x.keimeno), ['Ισόγειο', 'Α ΟΡΟΦΟΣ'], 'το όνομα του ΣΥΓ-Δ προηγείται· ο όροφος χωρίς bbox πουθενά δεν σχεδιάζεται');
+  assert.deepEqual(u[1].theseis, [[0, 3, 3]]);
+  assert.deepEqual(ypopsifies(ix), [], 'χωρίς ευρετήριο GLB: τίποτα');
 });
 
 const proboli = (x, y, mprosta = true) => () => ({ x, y, mprosta });
@@ -78,8 +99,9 @@ test('πίσω από την κάμερα, έξω από τον καμβά ή κ
   assert.equal(epilexeEtiketes(u, { ...ola, proboli: proboli(200, 150) }).length, 1);
 });
 
-test('άξονας: ετικέτα και στα δύο άκρα', () => {
-  const [a] = ypopsifies({ kanavos: [{ onoma: 'A', arxi: [0, 0, 0], telos: [50, 0, 0] }] });
+test('άξονας: ετικέτα και στα δύο άκρα· ετικέτα χωρίς κείμενο ποτέ', () => {
+  assert.equal(epilexeEtiketes([{ eidos: 'kanavos', keimeno: '', theseis: [[0, 0, 0]] }], { ...ola, proboli: proboli(200, 150) }).length, 0);
+  const [a] = ypopsifies({ kanavos: [{ global_id: GID, onoma: null, orofos: null, axones: [axonas('A', [0, 0, 0], [50, 0, 0])] }] });
   const e = epilexeEtiketes([a], { ...ola, proboli: ([x]) => ({ x: 60 + x * 6, y: 100, mprosta: true }) });
   assert.equal(e.length, 2);
 });
@@ -106,4 +128,45 @@ test('η υπογραφή κατάστασης του κάναβου περιλ�
   const { readFile } = await import('node:fs/promises');
   const src = await readFile(new URL('../../public/v3/kanavos.js', import.meta.url), 'utf8');
   assert.match(src, /ypografiEpipedon\(ctx\.renderer\??\.clippingPlanes\)/, 'η ypografiEpipedon πρέπει να μπαίνει στην υπογραφή του cache');
+});
+
+/** Ψεύτικος πυρήνας: αληθινή σκηνή three.js, χωρίς DOM (οι ετικέτες HTML δεν φτιάχνονται, οι γραμμές ναι). */
+function pyrinas(ora = ['1', '2']) {
+  const ctx = { THREE, canvas: { ownerDocument: null, parentElement: null }, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(),
+    metaSxediasi: [], proSxediasi: [], oratoi: () => ora, zitaSxediasi() { ctx.zitimata++; }, zitimata: 0,
+    idx: { orofoi: [] }, flo: () => null };
+  const k = kanavos(ctx);
+  const kare = () => ctx.proSxediasi.forEach(f => f());
+  const grammi = () => ctx.scene.getObjectByName('v3-kanavos');
+  return { ctx, k, kare, grammi };
+}
+
+test('γραμμές αξόνων: ένα LineSegments στη σκηνή, μόνο με δεδομένα και ανοιχτό· κλείσιμο, όροφος, καταστροφή', () => {
+  const { ctx, k, kare, grammi } = pyrinas(['1']);
+  kare();
+  assert.equal(grammi().visible, false, 'χωρίς index: τίποτα');
+  k.api.vale(INDEX); kare();
+  assert.equal(grammi().visible, true);
+  assert.equal(grammi().geometry.getAttribute('position').count, 2 * 2, 'A + ο άξονας χωρίς ετικέτα· ο D είναι στον κρυφό όροφο 2');
+  assert.ok(grammi().geometry.getAttribute('lineDistance'), 'διακεκομμένη: computeLineDistances');
+  assert.equal(k.api.grammes(), 2);
+  k.api.anoixto(false); kare();
+  assert.equal(grammi().visible, false, 'κλειστό');
+  k.api.anoixto(true); kare();
+  assert.equal(grammi().visible, true);
+  k.thema({ fonto: '#101418', melani: '#e8eaed' }); kare();
+  assert.equal(grammi().material.color.getHexString(), 'e8eaed', 'χρώμα από το θέμα');
+  k.katastrofi();
+  assert.equal(grammi(), undefined);
+  assert.equal(ctx.proSxediasi.length + ctx.metaSxediasi.length, 0);
+});
+
+test('γραμμές: καμία δουλειά ανά καρέ όταν δεν αλλάζει τίποτα (η γεωμετρία μένει η ίδια)', () => {
+  const { k, kare, grammi } = pyrinas();
+  k.api.vale(INDEX); kare();
+  const g = grammi().geometry;
+  for (let i = 0; i < 5; i++) kare();
+  assert.equal(grammi().geometry, g);
+  k.api.vale(null); kare();
+  assert.equal(grammi().visible, false, 'καθαρισμός');
 });
