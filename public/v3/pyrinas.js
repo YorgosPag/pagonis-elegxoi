@@ -25,6 +25,7 @@ import { perasma } from './perasma.js';
 import { plaisio } from './plaisio.js';
 import { grammiEpilogis } from './grammi_epilogis.js';
 import { pliktra } from './pliktra.js';
+import { apotypose, exagogiOpsis } from './exagogi_opsis.js';
 import { anthropakiUI } from './anthropaki_ui.js';
 import { seiraEpipedon } from './taxinomisi_epipedon.js';
 
@@ -334,6 +335,8 @@ export function dimiourgia(canvas, r = {}) {
   ctx.endeixi = endeixi(ctx);   // 3D-ΟΡΑΤ-01: ένδειξη κρυμμένων πάνω στο 3D
   ctx.pliktra = pliktra(ctx);   // ΣΥΓ-04 (#356): Z / H / I / Shift+H / Esc / «?» όσο το 3D έχει την εστίαση· πριν από τη γραμμή (κουμπί «?»)
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
+  ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now()), typos, klimaka);
+  ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07 (#367): κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01 (#44): ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
   thema();
 
@@ -389,7 +392,9 @@ export function dimiourgia(canvas, r = {}) {
     kyvos: ctx.kyvos.api,
     apodosi: ctx.apodosi.api,
     /** ΘΕΜ-01: στιγμιότυπο (data URL) με ό,τι δείχνει ο viewer· σχεδιάζει και διαβάζει στο ίδιο βήμα (χωρίς preserveDrawingBuffer). */
-    stigmiotypo(typos = 'image/png') { kare(performance.now()); return canvas.toDataURL(typos); },
+    stigmiotypo: ctx.stigmiotypo,
+    /** ΣΥΓ-07: png(1 | 2 | 4) · pdf('A4' | 'A3') → Promise<{onoma, bytes, …}>. */
+    exagogi: ctx.exagogi.api,
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
     get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL }; },
     /** 3D-ΑΚΜ-02: Promise που λύνεται όταν οι φορτωμένοι όροφοι τελείωσαν την ομαλή σκίαση των καμπυλών (για τεστ και μετρήσεις). */
