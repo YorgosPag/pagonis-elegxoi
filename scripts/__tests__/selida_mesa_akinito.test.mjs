@@ -35,7 +35,7 @@ test('«Μπες μέσα» ανά διαμέρισμα: κλικ από την 
     assert.equal(k.provoli, 'prooptiki');
     assert.ok(k.thesi[0] > 0.5 && k.thesi[0] < 4.6 && k.thesi[2] > -9.6 && k.thesi[2] < -0.4, `μέσα στο μεγαλύτερο δωμάτιο: ${k.thesi}`);
 
-    // μετά τη φόρτωση του ορόφου: το A-DI-1.02 (δεν υπάρχει IfcSpace με αυτό το Name) ανενεργό, με το tooltip του #383
+    // μετά τη φόρτωση του ορόφου: το A-DI-1.02 (δεν υπάρχει IfcSpace με αυτό το kod) ανενεργό, με το tooltip του #383
     await s.perimene(`document.querySelector(${JSON.stringify(KOUMPI('A-DI-1.02'))}).getAttribute('aria-disabled') === 'true'`, 'ανενεργό χωρίς χώρο');
     assert.equal(await attr('A-DI-1.02', 'title'), 'Ο χώρος του ακινήτου δεν υπάρχει στο μοντέλο');
     assert.equal(await attr('A-DI-1.01', 'aria-disabled'), 'false');
@@ -44,6 +44,10 @@ test('«Μπες μέσα» ανά διαμέρισμα: κλικ από την 
     await s.klik('.v3-mesa-exodos');
     await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden`, 'έξοδος');
     await s.perimene('__v3.kamera.katastasi().thesi[1] > 3', 'πίσω στην όψη πριν');
+    // η επιστροφή είναι κίνηση: περιμένουμε να σταθεί η κάμερα πριν κρατήσουμε τη θέση (αλλιώς το «πριν» είναι στη μέση της)
+    await s.perimene(`(() => { const t = JSON.stringify(__v3.kamera.katastasi().thesi), ok = t === window.__mesaProhgoumeni; window.__mesaProhgoumeni = t; return ok; })()`, 'κάμερα σταθερή');
+    await new Promise(r => setTimeout(r, 300));
+    await s.perimene(`(() => { const t = JSON.stringify(__v3.kamera.katastasi().thesi), ok = t === window.__mesaProhgoumeni; window.__mesaProhgoumeni = t; return ok; })()`, 'κάμερα σταθερή');
     const prin = await s.trexe('return __v3.kamera.katastasi().thesi;');
     await s.trexe(`document.querySelector(${JSON.stringify(KOUMPI('A-DI-1.02'))}).click();`);
     await new Promise(r => setTimeout(r, 500));

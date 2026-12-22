@@ -192,12 +192,12 @@ test('ΣΥΓ-06 metakinise: χώρος μέσα σε χώρο ⇒ ο μικρό�
   t.ak.abort();
 });
 
-test('3D-ΜΕΣΑ-01 φάση 4 akinito: Name του IfcSpace του ακινήτου, μετάβαση στον όροφό του, μέσα στο μεγαλύτερο δωμάτιο', async () => {
+test('3D-ΜΕΣΑ-01 φάση 4 akinito: kod του IfcSpace του ακινήτου, μετάβαση στον όροφό του, μέσα στο μεγαλύτερο δωμάτιο', async () => {
   const t = neo();
   const B = [
-    { n: 'A-DI-2.01', ifc: 'IfcSpace', bb: [0, 6, -8, 10, 8.9, 0] },
-    { n: 'A-DI-2.01-01', ifc: 'IfcSpace', bb: [0.2, 6, -7.8, 6, 8.9, -2] },
-    { n: 'A-DI-2.01-02', ifc: 'IfcSpace', bb: [6.2, 6, -7.8, 9.8, 8.9, -5] },
+    { n: 'Διαμέρισμα Α2.1', kod: 'A-DI-2.01', ifc: 'IfcSpace.INTERNAL', bb: [0, 6, -8, 10, 8.9, 0] },
+    { n: 'ΣΑΛΟΝΙ', kod: 'A-DI-2.01-01', ifc: 'IfcSpace.INTERNAL', bb: [0.2, 6, -7.8, 6, 8.9, -2] },
+    { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', kod: 'A-DI-2.01-02', ifc: 'IfcSpace.USERDEFINED', bb: [6.2, 6, -7.8, 9.8, 8.9, -5] },
   ];
   t.ctx.FL.set('2', { id: '2', feats: B });
   const pigi = [];
