@@ -326,6 +326,9 @@ th{font-weight:600;color:var(--mute)}
 .k2bar>.fl[hidden]{display:none}
 .k2msg{color:#fff;font-size:12px;opacity:.9}.k2msg:empty{display:none}
 .plate.k2{--k2h:0px}.plate.k2>.zoom,.plate.k2>#fname{top:calc(var(--k2h) + 10px)}.plate.k2>#north{top:calc(var(--k2h) + 160px)}
+#klim{position:absolute;right:4px;top:222px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:3px 6px 2px;background:rgb(255 255 255/.88);border:1px solid var(--line);border-radius:8px;filter:drop-shadow(0 1px 2px var(--shade-20))}#klim[hidden]{display:none}
+#klim select{font:600 12px/1.2 Inter,sans-serif;color:#0a2540;background:transparent;border:1px solid var(--line);border-radius:6px;padding:2px 4px;min-height:24px}#klimr{line-height:0}
+.plate.k2>#klim{top:calc(var(--k2h) + 222px)}
 #plan.k2-ergaleio{cursor:crosshair}
 #gk2e,#gk2m{pointer-events:none}
 .k2-metrisi{stroke:var(--pink);stroke-width:2;stroke-dasharray:6 3;vector-effect:non-scaling-stroke}
@@ -454,6 +457,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <div id="fname"></div>
 <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλη η κάτοψη" style="font-size:13px">Όλο</button></div>
 <div id="north" role="img" aria-label="Πραγματικός βορράς, από το τοπογραφικό (ΕΓΣΑ 87)" hidden><svg viewBox="-30 -30 60 60" width="56" height="56" aria-hidden="true"><circle r="27" fill="#ffffff" stroke="#0a2540" stroke-width="1.4"/><g id="northr"><path d="M0 -14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#e65100"/><path d="M0 14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#b0bec5"/></g><circle r="1.8" fill="#0a2540"/><g id="northl"><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#0a2540" font-family="Inter,sans-serif">Β</text></g></svg></div>
+<div id="klim" role="group" aria-label="Κλίμακα κάτοψης" hidden><select id="klims" aria-label="Κλίμακα κάτοψης (ISO 5455): η επιλογή ζουμάρει ακριβώς στην κλίμακα" title="Κλίμακα της οθόνης (≈: κατά προσέγγιση, 1 px = 1/96 ίντσας). Διάλεξε τυπική κλίμακα ISO 5455 για ζουμ ακριβώς σε αυτήν"></select><div id="klimr" role="img" aria-label="Γραφική κλίμακα"></div></div>
 <div id="fnote"></div>
 </div>
 <div class="plate v3p" id="v3p" hidden>
@@ -1194,6 +1198,29 @@ const K2 = (() => {
   metaVB.push(stoVB);
   try { new ResizeObserver(() => { k2h(); karfitses(); }).observe(svg); new ResizeObserver(k2h).observe(bar); } catch (e) {}
   k2h();
+  // ΚΑΤ-ΚΛΙΜ (#434, Γιώργος 22/12/2026): η κλίμακα της κάτοψης ακολουθεί το ζουμ. Γραφική κλίμακα 1-2-5 × 10ⁿ μ. (όπως ArcGIS /
+  // Revit Graphic Scale), «≈ 1:100» (1 px = 1/96 ίντσας, όπως η ένδειξη του ArchiCAD) και λίστα των τυπικών κλιμάκων ISO 5455
+  // (όπως η λίστα κλιμάκων του AutoCAD / το View Scale του Revit): η επιλογή ζουμάρει ΑΚΡΙΒΩΣ στην κλίμακα, γύρω από το κέντρο.
+  // Η λογική στο v3/klimaka_katopsis.js· εδώ μόνο ζωγραφική και σύνδεση.
+  if (/^https?:$/.test(location.protocol)) import('./v3/klimaka_katopsis.js').then(KL => {
+    const kb = $('#klim'), ks = $('#klims'), kr = $('#klimr'), keim = n => '1:' + KL.morfiParonomasti(n);
+    ks.innerHTML = KL.ISO5455.map(n => `<option value="${n}">${keim(n)}</option>`).join('');
+    function ananeoseKlimaka() {
+      const mpp = klimaka(), r = KL.ravdos(mpp), N = KL.koubomaIso(KL.paronomastis(mpp));
+      kb.hidden = !r || !N;
+      if (kb.hidden) return;
+      kr.innerHTML = KL.svgRavdou(r); kr.setAttribute('aria-label', 'Γραφική κλίμακα: ' + r.etiketa);
+      [...ks.options].forEach(o => { o.textContent = keim(+o.value); });
+      ks.value = String(N); ks.options[ks.selectedIndex].textContent = KL.endeixi(mpp);
+    }
+    ks.addEventListener('change', () => {
+      const r = svg.getBoundingClientRect(), v = KL.vbGiaKlimaka(vb, r.width, r.height, +ks.value);
+      if (v) setVB(...v); else ananeoseKlimaka();
+    });
+    metaVB.push(ananeoseKlimaka);
+    try { new ResizeObserver(ananeoseKlimaka).observe(svg); } catch (e) {}
+    ananeoseKlimaka();
+  }).catch(e => console.warn('Κλίμακα κάτοψης:', e));
   if (/^https?:$/.test(location.protocol)) Promise.all(['ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'ypodeixi', 'grigoro_thema', 'oratotita_karfitson', 'omades_karfitson'].map(m => import(`./v3/${m}.js`)))
     .then(([a, b, c, d, g, o, om]) => {
       EK = a; TK = b; AP = c; GT = g; Y = d.ypodeixi(document, {klaseis: 'ypodeixi-metrisis'}); bEs.disabled = bMe.disabled = false;

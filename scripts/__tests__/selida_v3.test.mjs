@@ -18,7 +18,9 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon',
   // ΚΑΤ-ΒΟΡ-IFC (#393): ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
   // Μόνο δεδομένα και sha256, χωρίς γεωμετρία: δεν φέρνουν 3D.
-  'dedomena3d', 'idiotites_ifc'].map(m => `/v3/${m}.js`));
+  'dedomena3d', 'idiotites_ifc',
+  // ΚΑΤ-ΚΛΙΜ (#434): γραφική κλίμακα και «≈ 1:100» της κάτοψης· καθαρή λογική, χωρίς 3D.
+  'klimaka_katopsis'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
 const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
