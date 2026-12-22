@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { ORIO_GLB_KLASI_MS, emploutise, rythmiseis } from '../glb_klasi.mjs';
+import { ORIO_GLB_KLASI_MS, SIMA_XORIS_KLASI, deikse, emploutise, rythmiseis } from '../glb_klasi.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -63,6 +63,7 @@ function runner(kliseis, epiloges = {}) {
   return (entoli, orismata, orio, ep) => {
     kliseis.push({ entoli, orismata, orio, ep });
     assert.deepEqual(orismata.slice(0, 3), ['-m', 'pagonis_bim', 'glb-klasi']);
+    if (epiloges.etimedout) return { status: null, signal: 'SIGTERM', stdout: '', stderr: '', error: Object.assign(new Error('spawnSync C:\\Windows\\node.exe ETIMEDOUT'), { code: 'ETIMEDOUT' }) };
     if (epiloges.status) return { status: epiloges.status, stdout: '', stderr: epiloges.stderr ?? '' };
     if (!epiloges.tipota) pseytikiGlbKlasi(orismata[3], orismata[5], epiloges);
     return { status: 0, stdout: '', stderr: '' };
@@ -103,7 +104,7 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     const { fakelos, minyma } = emploutise(s.m, s.rythm, s.tmp, { trexe: runner(k) });
     assert.notEqual(fakelos, s.m);
     assert.ok(fakelos.startsWith(s.tmp), 'η έξοδος μόνο μέσα στον προσωρινό φάκελο');
-    assert.match(minyma, /^✓ glb-klasi: .* 3\/4 στοιχεία \(2 GLB\) · ⚠ 1 GlobalId δεν υπάρχουν στο IFC/);
+    assert.match(minyma, /^✓ glb-klasi: .* 3\/4 στοιχεία \(2 GLB, σε \d+,\d''\) · ⚠ 1 GlobalId δεν υπάρχουν στο IFC/);
     assert.deepEqual(s.fotografia(), prin, 'ο φάκελος του μοντέλου έμεινε ίδιος byte προς byte');
     // κλήση: Python του pagonis-bim, PYTHONPATH = src, utf-8, όριο, cwd = προσωρινός
     assert.equal(k.length, 1);
@@ -134,6 +135,8 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
   const apotyxies = [
     ['η εντολή βγαίνει με σφάλμα', { status: 1, stderr: 'ModuleNotFoundError: No module named ifcopenshell' }, /η εντολή απέτυχε: ModuleNotFoundError/],
     ['λήξη χρόνου', { status: 124, stderr: "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 120''" }, /ΛΗΞΗ ΧΡΟΝΟΥ/],
+    // #280: έληξε το εξωτερικό χρονόμετρο του spawnSync → όχι «spawnSync … ETIMEDOUT» αλλά τι σημαίνει
+    ['ETIMEDOUT του spawnSync', { etimedout: true }, /η εντολή απέτυχε: δεν τελείωσε ούτε σε 120'' \(συνήθως ~10''\), και η διεργασία έκλεισε αναγκαστικά/],
     ['0 αλλά καμία έξοδος', { tipota: true }, /λείπει το montelo_3d_index\.json από την έξοδο/],
     ['λάθος sha256 στο index της εξόδου', { xalase: 'sha' }, /το sha256 δεν είναι αυτό του index/],
     ['άλλαξε η γεωμετρία', { xalase: 'bin' }, /η γεωμετρία \(BIN\) δεν έμεινε ίδια/],
@@ -146,6 +149,8 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
       assert.match(minyma, /^⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: /);
       assert.match(minyma, re);
       assert.match(minyma, /ανεβαίνει όπως είναι, ΧΩΡΙΣ κλάση IFC/);
+      assert.ok(minyma.includes(SIMA_XORIS_KLASI), 'το σήμα που βλέπει το sygxronismos.mjs για νέα δοκιμή (#280)');
+      assert.doesNotMatch(minyma, /spawnSync/);
       assert.deepEqual(s.fotografia(), prin);
     });
   }
@@ -163,6 +168,15 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
       assert.match(minyma, re);
     }
     assert.equal(k.length, 0);
+  });
+
+  test('#280 deikse: ETIMEDOUT με το όριο που δόθηκε· με stderr, και οι γραμμές του· αλλιώς ίδια συμπεριφορά', () => {
+    const lixi = { status: null, stdout: '', stderr: "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 60''", error: Object.assign(new Error('spawnSync x ETIMEDOUT'), { code: 'ETIMEDOUT' }) };
+    assert.match(deikse(lixi, 60_000), /^δεν τελείωσε ούτε σε 60'' .* · ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 60''$/);
+    assert.doesNotMatch(deikse(lixi, 60_000), /spawnSync/);
+    assert.equal(deikse({ status: 124, stdout: '', stderr: "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 120''" }), "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 120''");
+    assert.equal(deikse({ status: 2, stdout: '', stderr: '' }), 'κωδικός 2');
+    assert.equal(deikse({ status: null, error: new Error('spawn x ENOENT') }), 'spawn x ENOENT');
   });
 
   test('ρυθμίσεις: προεπιλογές για Python και pagonis-bim, μόνο το IFC είναι υποχρεωτικό', () => {

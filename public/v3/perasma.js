@@ -14,14 +14,13 @@
 //     γράμματα 12px, πλάτος ως 280px με αναδίπλωση, πάντα μέσα στο παράθυρο.
 import { KANALI } from './ylika.js';
 import { ypodeixi } from './ypodeixi.js';
-import { PERASMA_MS, anamoniAktinas, epipedoStoixeiou, etiketaMeSima as etiketaStoixeiou, kyklosTab, monadika } from './logiki.js';
+import { PERASMA_MS, anamoniAktinas, keimenoPerasmatos, kyklosTab, monadika } from './logiki.js';
 
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 export const INFO_MS = 400;      // ακινησία πριν από την ετικέτα (300–500 ms: να μην αναβοσβήνει)
 export const PIESI_MS = 500;     // παρατεταμένο άγγιγμα
 const PIESI_PX = 8;              // πιο πολύ = σύρσιμο, όχι παρατεταμένο άγγιγμα
 
-/** «Πλάκα εξώστη · ΦΕΡΩΝ · 5ος»: όνομα / κωδικός, κατηγορία (επίπεδο του δέντρου), όροφος. Κενό χωρίς στοιχείο. */
 /** ΕΠΙΛ-03: «K1.1 · Tab: επόμενο (1/2)»· σύνολο / μέρος πολλών στοιχείων: «Σύνολο ΣΚ-01 (6)» / «Μέρος ΚΓ-02 (3)». */
 export function keimenoYpopsifiou(h, feats, i, n) {
   if (!h) return '';
@@ -31,11 +30,8 @@ export function keimenoYpopsifiou(h, feats, i, n) {
   return n > 1 && i >= 0 ? `${ti} · Tab: επόμενο (${i + 1}/${n})` : ti;
 }
 
-export function keimenoPerasmatos(f, onomaOrofou) {
-  if (!f) return '';
-  const ly = epipedoStoixeiou(f);
-  return [etiketaStoixeiou(f), ly === '—' ? '' : ly, onomaOrofou || ''].filter(Boolean).join(' · ');
-}
+/** «Πλάκα εξώστη · ΦΕΡΩΝ · 5ος»: ζει στο logiki.js (ΚΑΤ-HOVER-01, #263: κοινό με την κάτοψη)· μένει εξαγωγή και από εδώ. */
+export { keimenoPerasmatos };
 
 export function perasma(ctx) {
   const { canvas, ev, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;

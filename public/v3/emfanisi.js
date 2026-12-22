@@ -26,6 +26,7 @@ export function emfanisi(ctx) {
   const PANTA = new THREE.Vector2(1e9, 2e9), lod = { uPx, uLod: { value: new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) } };
   if (ctx.r.lodFinirismatos === false) lod.uLod.value.copy(PANTA);
   const xarti = new THREE.Color(), melani = new THREE.Color(), gkri = new THREE.Color(), akmiXroma = new THREE.Color();
+  let meAkmesTora = true;   // το τελευταίο efarmogi(): φαίνονται οι ακμές; (για ακμές που φτιάχνονται εκτός efarmogi, akmesOrofou)
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
   function ftiaxeAkmes(r) {
@@ -96,6 +97,7 @@ export function emfanisi(ctx) {
     }
     if (ctx.realistiki && (real || ctx.realistiki.energi)) ctx.realistiki.energo(real);
     uIerarxia.value = syrma ? 0 : 1;
+    meAkmesTora = meAkmes;
     akmiXroma.copy(melani); if (tropos === 'skiasi' || tropos === 'xray') akmiXroma.lerp(xarti, APALOTITA_AKMON);   // «Σκίαση»: σκούρο γκρι, όχι μαύρο· «Γραμμές»: μελάνι, όπως στο χαρτί
     const x = leitourgia === 2 ? xarti.clone().lerp(melani, 0.2) : xarti;
     uniforms.uXarti.value.set(x.r, x.g, x.b, leitourgia);
@@ -136,6 +138,15 @@ export function emfanisi(ctx) {
 
   return {
     uniforms, efarmogi, thema, prinTiSxediasi, lod, pleyres,
+    /**
+     * 3D-ΟΡΟΦ-02 (#279): η γεωμετρία των ακμών του ορόφου (ΙΔΙΕΣ με της προβολής, μία φορά ανά όροφο), και για όροφο που δεν
+     * φαίνεται: τα φαντάσματα (fantasmata.js) τη μοιράζονται, δεν ξαναϋπολογίζουν. null αν ο όροφος δεν έχει φορτωθεί.
+     */
+    akmesOrofou(r) {
+      if (!r?.kat) return null;
+      if (!r.akmes) { ftiaxeAkmes(r); r.akmes.visible = meAkmesTora; r.akmes.material.opacity = this.diafanes ? XRAY.akmi : 1; }
+      return r.akmes.geometry;
+    },
     /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και το φάντασμά του, αν υπάρχει, με το ομαλό υλικό. */
     omalo(r, o) {
       const f = r.fantasmata?.find(m => m.userData.apo === o);
