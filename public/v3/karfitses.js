@@ -12,12 +12,22 @@
 // μόνη ένδειξη (WCAG 1.4.1): κάθε καρφίτσα έχει γράμμα κατάστασης και aria-label «Θέμα: τίτλος · κατάσταση».
 import { gidLista } from './logiki.js';
 import { egkyroSimeioKatopsis } from './themata_bcf.js';
-import { filtroThematon, PROS_ELEGXO } from './filtro_thematon.js';
+import { filtroThematon, KLEISTO, PROS_ELEGXO } from './filtro_thematon.js';
 
 export const XROMATA_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#d62d20', 'Σε εξέλιξη': '#e8731a', 'Προς έλεγχο': '#d4a106', 'Κλειστό': '#2e9d4f' });
 export const GRAMMA_KATASTASIS = Object.freeze({ 'Ανοιχτό': 'Α', 'Σε εξέλιξη': 'Ε', 'Προς έλεγχο': 'Δ', 'Κλειστό': '✓' });
 /** Χρώμα του γράμματος ανά κατάσταση: αντίθεση ≥ 4,5:1 με το φόντο της καρφίτσας (WCAG 1.4.3· το ελέγχει τεστ). */
 export const KEIMENO_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#ffffff', 'Σε εξέλιξη': '#1a1a1a', 'Προς έλεγχο': '#1a1a1a', 'Κλειστό': '#1a1a1a' });
+
+// ΘΕΜ-ΚΛΕΙΣΤΑ-01 (#333): τα «Κλειστό» φαίνονται μόνο με «Εμφάνιση κλειστών» (κοινό φίλτρο, μνήμη στον browser) και τότε
+// ως ΑΧΝΕΣ πράσινες, ΜΙΚΡΟΤΕΡΕΣ καρφίτσες (όπως τα resolved του BIMcollab): δεν ανταγωνίζονται τα ανοιχτά. Ίδιες τιμές 2D / 3D.
+export const KLIMAKA_KLEISTOU = 0.7;
+export const ADIAFANEIA_KLEISTOU = 0.55;
+
+/** Μέγεθος (px) και αδιαφάνεια της καρφίτσας ανά κατάσταση: τα «Κλειστό» μικρότερα και αχνά, τα άλλα ως έχουν. */
+export function opsiKarfitsas(katastasi, megethos) {
+  return katastasi === KLEISTO ? { m: Math.round(megethos * KLIMAKA_KLEISTOU), adiafaneia: ADIAFANEIA_KLEISTOU } : { m: megethos, adiafaneia: 1 };
+}
 
 /** Λόγος αντίθεσης δύο χρωμάτων #rrggbb (WCAG 2.x: σχετική φωτεινότητα sRGB). */
 export function antithesi(a, b) {
@@ -127,7 +137,7 @@ export function karfitses(ctx) {
         if (!b) {
           b = egg.createElement('button');
           b.type = 'button'; b.className = 'v3-karfitsa';
-          Object.assign(b.style, { position: 'absolute', width: `${m}px`, height: `${m}px`, marginLeft: `${-m / 2}px`, marginTop: `${-m}px`,
+          Object.assign(b.style, { position: 'absolute',
             borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.45)',
             font: '700 11px/1 system-ui, sans-serif', padding: '0', cursor: 'pointer' });
           b.append(egg.createElement('span'));
@@ -136,7 +146,9 @@ export function karfitses(ctx) {
           b.addEventListener('pointerdown', e => e.stopPropagation());   // όχι περιστροφή / επιλογή από κάτω
         }
         b.dataset.guid = k.guid; b.dataset.katastasi = k.katastasi;
-        b.className = k.katastasi === PROS_ELEGXO ? 'v3-karfitsa v3-karfitsa-elegxos' : 'v3-karfitsa';
+        b.className = k.katastasi === PROS_ELEGXO ? 'v3-karfitsa v3-karfitsa-elegxos' : k.katastasi === KLEISTO ? 'v3-karfitsa v3-karfitsa-kleisto' : 'v3-karfitsa';
+        const o = opsiKarfitsas(k.katastasi, m);   // η κατάσταση αλλάζει στο ίδιο κουμπί: μέγεθος / αδιαφάνεια κάθε φορά
+        Object.assign(b.style, { width: `${o.m}px`, height: `${o.m}px`, marginLeft: `${-o.m / 2}px`, marginTop: `${-o.m}px`, opacity: String(o.adiafaneia) });
         b.style.background = k.xroma; b.style.color = k.keimeno; b.firstChild.textContent = k.gramma;
         b.title = `${k.titlos} · ${k.katastasi}`; b.setAttribute('aria-label', `Θέμα: ${k.titlos} · ${k.katastasi}`);
         nea.set(k.guid, b);

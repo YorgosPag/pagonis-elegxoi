@@ -8,9 +8,9 @@
 // ΘΕΜ-ΠΙΝΕΖΑ (#231): σημείο με δεύτερο άκρο (katopsi.b, «από εδώ ως εκεί») = καρφίτσα στο Α και διακεκομμένη γραμμή ως το Β.
 // Χρώμα και γράμμα κατάστασης ΙΔΙΑ με τις καρφίτσες του 3D (karfitses.js)· το χρώμα δεν είναι η μόνη ένδειξη (WCAG 1.4.1).
 import { egkyroSimeioKatopsis } from './themata_bcf.js';
-import { XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS } from './karfitses.js';
+import { ADIAFANEIA_KLEISTOU, KLIMAKA_KLEISTOU, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS } from './karfitses.js';
 import { apotypoma, enosiKoution } from './syndesi_opseon.js';
-import { filtroThematon, PROS_ELEGXO } from './filtro_thematon.js';
+import { filtroThematon, KLEISTO, PROS_ELEGXO } from './filtro_thematon.js';
 
 const themaTou = x => (x?.thema && typeof x.thema === 'object' ? x.thema : x);
 const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -51,6 +51,8 @@ export function karfitsesKatopsis(themata, orofos, { thesiStoixeion = null, kata
  * (role, tabindex, aria-label «Θέμα: τίτλος · κατάσταση»)· η μύτη της ακουμπά στο σημείο. Η κλίμακα ζει σε data-k2s, ώστε η
  * σελίδα να την αλλάζει στο ζουμ χωρίς να ξαναγράφει τίποτα. Με b: διακεκομμένη γραμμή Α→Β στο χρώμα της κατάστασης, ΠΙΣΩ από
  * την καρφίτσα, με σταθερό πάχος στην οθόνη (vector-effect) και μικρό κύκλο στο Β.
+ * ΘΕΜ-ΚΛΕΙΣΤΑ-01 (#333): «Κλειστό» (φαίνεται μόνο με «Εμφάνιση κλειστών») = αχνή (opacity) και μικρότερη· η μικρότερη κλίμακα
+ * είναι ΕΣΩΤΕΡΙΚΗ ομάδα κάτω από το data-k2s, ώστε η σελίδα να ξαναγράφει την κλίμακα του ζουμ χωρίς να τη χάνει.
  */
 export function svgKarfitson(karfitses, k) {
   if (!(k > 0)) return '';
@@ -58,10 +60,11 @@ export function svgKarfitson(karfitses, k) {
     ? `<line class="k2-grammi" x1="0" y1="0" x2="${f3(p.b.x - p.x)}" y2="${f3(p.y - p.b.y)}" stroke="${p.xroma}" stroke-width="3" stroke-dasharray="8 4" vector-effect="non-scaling-stroke"/>`
       + `<g transform="translate(${f3(p.b.x - p.x)} ${f3(p.y - p.b.y)})"><circle data-k2s="1" transform="scale(${f3(k)})" r="5" fill="${p.xroma}" stroke="#ffffff" stroke-width="2"/></g>`
     : '');
-  return (karfitses || []).map(p => `<g class="k2-karfitsa" data-guid="${xml(p.guid)}" role="button" tabindex="0" aria-label="${xml(`Θέμα: ${p.titlos} · ${p.katastasi}`)}" transform="translate(${f3(p.x)} ${f3(-p.y)})">`
+  const kl = p => p.katastasi === KLEISTO;
+  return (karfitses || []).map(p => `<g class="k2-karfitsa" data-guid="${xml(p.guid)}" role="button" tabindex="0" aria-label="${xml(`Θέμα: ${p.titlos} · ${p.katastasi}`)}" transform="translate(${f3(p.x)} ${f3(-p.y)})"${kl(p) ? ` data-kleisto="1" opacity="${ADIAFANEIA_KLEISTOU}"` : ''}>`
     + grammi(p)
-    + `<g data-k2s="1" transform="scale(${f3(k)})"><path d="M0 0L-6 -12A11 11 0 1 1 6 -12Z" fill="${p.xroma}" stroke="#ffffff" stroke-width="2"/>`
+    + `<g data-k2s="1" transform="scale(${f3(k)})">${kl(p) ? `<g transform="scale(${KLIMAKA_KLEISTOU})">` : ''}<path d="M0 0L-6 -12A11 11 0 1 1 6 -12Z" fill="${p.xroma}" stroke="#ffffff" stroke-width="2"/>`
     + (p.katastasi === PROS_ELEGXO ? '<circle class="k2-elegxos" cx="0" cy="-19" r="14" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-dasharray="4 2"/>' : '')
     + `<text x="0" y="-19" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="${p.keimeno}">${xml(p.gramma)}</text>`
-    + `<title>${xml(`${p.titlos} · ${p.katastasi}`)}</title></g></g>`).join('');
+    + `<title>${xml(`${p.titlos} · ${p.katastasi}`)}</title>${kl(p) ? '</g>' : ''}</g></g>`).join('');
 }

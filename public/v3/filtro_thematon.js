@@ -44,9 +44,30 @@ export function filtroKatastasis(themata, f = FILTRO_PROEPILOGI) {
   return (themata || []).filter(x => orates.has(themaTou(x)?.katastasi));
 }
 
-/** Μια κοινή κατάσταση φίλτρου με ακροατές. */
-export function neoFiltro(arxi = FILTRO_PROEPILOGI) {
-  let f = kanonikoFiltro(arxi);
+// ΘΕΜ-ΚΛΕΙΣΤΑ-01 (#333, Γιώργος 22/12/2026: «να εξαφανίζεται η πινέζα»): ο διακόπτης «Εμφάνιση κλειστών» θυμάται την επιλογή
+// στον browser (localStorage), ΜΕΣΑ στο ίδιο κοινό φίλτρο: ένα κλειδί, μόνο αυτό το boolean (οι καταστάσεις δεν κρατιούνται).
+// Το module δεν αγγίζει καθολικά της σελίδας (ΟΡΟΣ του v3): η σελίδα δίνει την αποθήκη μία φορά,
+// filtroThematon.syndeseApothiki(localStorage). Αποθήκη που λείπει ή αρνείται (ιδιωτική περιήγηση) = προεπιλογή, ποτέ σφάλμα.
+export const KLEIDI_KLEISTON = 'v3-themata-emfanisi-kleiston';
+
+/** Η αποθηκευμένη επιλογή «Εμφάνιση κλειστών» (true / false) ή null (τίποτα αποθηκευμένο / άγνωστη τιμή / χωρίς αποθήκη). */
+export function diavaseKleista(apothiki) {
+  try {
+    const v = apothiki?.getItem?.(KLEIDI_KLEISTON);
+    return v === '1' ? true : v === '0' ? false : null;
+  } catch { return null; }
+}
+
+/** Γράφει την επιλογή· σιωπηλά τίποτα αν η αποθήκη λείπει ή αρνείται. */
+export function grapseKleista(apothiki, emfanisi) {
+  try { apothiki?.setItem?.(KLEIDI_KLEISTON, emfanisi ? '1' : '0'); } catch { /* χωρίς μνήμη: απλώς δεν θυμάται */ }
+}
+
+/** Μια κοινή κατάσταση φίλτρου με ακροατές. apothiki = {getItem, setItem}: θυμάται το «Εμφάνιση κλειστών». */
+export function neoFiltro(arxi = FILTRO_PROEPILOGI, { apothiki: arxikiApothiki = null } = {}) {
+  let apothiki = arxikiApothiki;
+  const mnimi = diavaseKleista(apothiki);
+  let f = kanonikoFiltro(mnimi == null ? arxi : { ...arxi, emfanisiKleiston: mnimi });
   const akroates = new Set();
   const api = {
     pare: () => ({ emfanisiKleiston: f.emfanisiKleiston, katastaseis: [...f.katastaseis] }),
@@ -55,6 +76,7 @@ export function neoFiltro(arxi = FILTRO_PROEPILOGI) {
     orise(meros = {}) {
       const neo = kanonikoFiltro({ ...f, ...meros });
       if (neo.emfanisiKleiston === f.emfanisiKleiston && neo.katastaseis.join('|') === f.katastaseis.join('|')) return false;
+      if (neo.emfanisiKleiston !== f.emfanisiKleiston) grapseKleista(apothiki, neo.emfanisiKleiston);
       f = neo;
       for (const a of [...akroates]) { try { a(api.pare()); } catch (e) { console.error(e); } }
       return true;
@@ -66,6 +88,12 @@ export function neoFiltro(arxi = FILTRO_PROEPILOGI) {
       return api.orise({ katastaseis: [...s] });
     },
     epanafora() { return api.orise(FILTRO_PROEPILOGI); },
+    /** Η σελίδα δίνει την αποθήκη (localStorage): εφαρμόζεται η αποθηκευμένη επιλογή (ακροατές ειδοποιούνται αν άλλαξε). */
+    syndeseApothiki(a) {
+      apothiki = a ?? null;
+      const m = diavaseKleista(apothiki);
+      return m == null ? false : api.orise({ emfanisiKleiston: m });
+    },
     /** Ακροατής αλλαγών· επιστρέφει συνάρτηση αποσύνδεσης. */
     on(fn) { akroates.add(fn); return () => akroates.delete(fn); },
   };
