@@ -1,0 +1,137 @@
+// ΣΥΓ-04 (#356): πλήκτρα του 3D (Autodesk Viewer: Fit to View / Zoom Window · Revit: Temporary Hide / Isolate) και λίστα
+// τους με «?». Ένα σημείο για τα πλήκτρα που ΔΕΝ είχαν ήδη δικό τους (το F είναι στο ploigisi.js, το Ctrl+H στο epilogi.js,
+// το Tab / Enter / Esc των μερών στο epilogi.js): εδώ μόνο τα νέα, και η λίστα με ΟΛΑ.
+//   · Πιάνονται μόνο όσο η εστίαση είναι μέσα στο 3D (canvas ή κουμπιά του), όχι σε πεδίο κειμένου, και ποτέ με Ctrl / Alt / ⌘:
+//     έτσι δεν συγκρούονται με τα πλήκτρα του browser (WCAG 2.1.1 / 2.1.4: μονά πλήκτρα μόνο όσο το στοιχείο έχει την εστίαση).
+//   · Κάθε πλήκτρο καλεί την ΙΔΙΑ εντολή με το κουμπί του (v3.epilogi / ploigisi / plaisio), όχι δεύτερη υλοποίηση.
+//   · Esc = καμία επιλογή, ΜΕΤΑ από όλα τα άλλα Esc (μέρη, ζουμ, ετικέτα, παράθυρο απομόνωσης): μόνο αν κανείς δεν το πήρε
+//     (defaultPrevented) και η επιλογή δεν άλλαξε στο μεταξύ.
+// Ό,τι φτιάχνει, το φτιάχνει με το document του canvas.
+
+/** Τα πλήκτρα του 3D, με τη σειρά της λίστας. energeia = ό,τι κάνει αυτό το module (null: το κάνει άλλο module). */
+export const PLIKTRA_3D = Object.freeze([
+  { energeia: null, pliktra: 'F', aria: 'F', keimeno: 'Εστίαση: στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή' },
+  { energeia: 'zoom', pliktra: 'Z', aria: 'Z', keimeno: 'Ζουμ σε κουτί: σύρε ορθογώνιο (Esc = ακύρωση)' },
+  { energeia: 'krypse', pliktra: 'H', aria: 'H', keimeno: 'Κρύψε την επιλογή (και Ctrl+H)' },
+  { energeia: 'mono', pliktra: 'I', aria: 'I', keimeno: 'Μόνο αυτό: απομόνωση της επιλογής' },
+  { energeia: 'ola', pliktra: 'Shift+H', aria: 'Shift+H', keimeno: 'Δείξε όλα (ό,τι κρύφτηκε)' },
+  { energeia: 'kamia', pliktra: 'Esc', aria: 'Escape', keimeno: 'Καμία επιλογή (σε σύνολο: πρώτα ένα επίπεδο πίσω)' },
+  { energeia: null, pliktra: 'Tab', aria: 'Tab', keimeno: 'Σε σύνολο: επόμενο μέρος (Shift+Tab: προηγούμενο, Enter: μέσα)' },
+  { energeia: null, pliktra: 'Shift + σύρσιμο', aria: null, keimeno: 'Επιλογή με παράθυρο (δεξιά: ολόκληρα μέσα · αριστερά: ό,τι ακουμπά)' },
+  { energeia: null, pliktra: 'Ctrl + κλικ', aria: null, keimeno: 'Πρόσθεση στην επιλογή (Alt + κλικ: αφαίρεση)' },
+  { energeia: 'voitheia', pliktra: '?', aria: 'Shift+?', keimeno: 'Αυτή η λίστα' },
+]);
+
+const PEDIO_KEIMENOU = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
+
+/**
+ * Ποια ενέργεια του module ζητά το πλήκτρο: 'zoom' | 'krypse' | 'mono' | 'ola' | 'kamia' | 'voitheia' | null.
+ * Με τον κωδικό του πλήκτρου (e.code), ώστε να δουλεύει και με ελληνικό πληκτρολόγιο. Καθαρή λογική.
+ */
+export function energeiaPliktrou({ key, code = '', shiftKey = false, ctrlKey = false, altKey = false, metaKey = false } = {}) {
+  if (ctrlKey || altKey || metaKey) return null;
+  if (key === '?') return 'voitheia';
+  if (key === 'Escape') return shiftKey ? null : 'kamia';
+  const gramma = (kodikas, lat, ell) => code === kodikas || key === lat || key === lat.toUpperCase() || key === ell || key === ell.toUpperCase();
+  if (gramma('KeyH', 'h', 'η')) return shiftKey ? 'ola' : 'krypse';
+  if (shiftKey) return null;
+  if (gramma('KeyZ', 'z', 'ζ')) return 'zoom';
+  if (gramma('KeyI', 'i', 'ι')) return 'mono';
+  return null;
+}
+
+/** Η τιμή του aria-keyshortcuts για ένα κουμπί που κάνει την ενέργεια `energeia` (ή για το F: 'F'). */
+export const ariaPliktrou = energeia => PLIKTRA_3D.find(p => p.energeia === energeia)?.aria ?? null;
+
+/**
+ * Σύνδεση στον viewer: ctx.canvas μέσα σε ένα δοχείο (parentElement) · ctx.epilogi.api · ctx.plaisio · ctx.ev · ctx.signal.
+ * → {voitheia(nai?), katastrofi()}
+ */
+export function pliktra(ctx) {
+  const { canvas, ev, signal } = ctx, goneas = canvas.parentElement, egg = canvas.ownerDocument;
+  if (!goneas || !egg) return { voitheia: () => false, katastrofi() {} };
+  const api = () => ctx.epilogi?.api;
+  let allages = 0;      // μετρητής αλλαγών επιλογής: το Esc καθαρίζει μόνο αν δεν άλλαξε κάτι στο μεταξύ
+  let meri = false;     // η επιλογή είναι σύνολο / μέρος: το Esc το χειρίζεται το epilogi.js (ένα επίπεδο πίσω)
+  const off = [ev.on('epilogi', p => { allages++; meri = !!p?.meri; })];
+
+  // --- λίστα πλήκτρων («?»)
+  const lista = egg.createElement('div');
+  lista.className = 'v3-pliktra';
+  lista.setAttribute('role', 'dialog');
+  lista.setAttribute('aria-label', 'Πλήκτρα του 3D');
+  lista.tabIndex = -1;
+  lista.hidden = true;
+  Object.assign(lista.style, {
+    position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: '5', maxWidth: 'calc(100% - 24px)',
+    maxHeight: 'calc(100% - 24px)', overflow: 'auto', padding: '10px 14px', borderRadius: '8px', boxShadow: '0 2px 12px rgba(0,0,0,.35)',
+    background: 'var(--paper, #fff)', color: 'var(--ink, #141821)', border: '1px solid var(--line, rgba(0,0,0,.2))', font: '13px/1.45 system-ui, sans-serif',
+  });
+  const titlos = egg.createElement('div');
+  titlos.textContent = 'Πλήκτρα του 3D (όσο το 3D έχει την εστίαση)';
+  Object.assign(titlos.style, { fontWeight: '700', margin: '0 0 6px' });
+  const pinakas = egg.createElement('dl');
+  Object.assign(pinakas.style, { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 12px', margin: '0' });
+  for (const p of PLIKTRA_3D) {
+    const dt = egg.createElement('dt'), dd = egg.createElement('dd');
+    const kbd = egg.createElement('kbd');
+    kbd.textContent = p.pliktra;
+    Object.assign(kbd.style, { font: '600 12px ui-monospace, monospace', padding: '0 5px', border: '1px solid var(--line, rgba(0,0,0,.3))', borderRadius: '4px', whiteSpace: 'nowrap' });
+    dt.append(kbd); dd.textContent = p.keimeno; dd.style.margin = '0';
+    pinakas.append(dt, dd);
+  }
+  const kleise = egg.createElement('button');
+  kleise.type = 'button'; kleise.textContent = 'Κλείσιμο'; kleise.className = 'v3-pliktra-kleise';
+  Object.assign(kleise.style, { marginTop: '8px', minHeight: '30px', padding: '0 12px', font: 'inherit', cursor: 'pointer' });
+  kleise.addEventListener('click', e => { e.stopPropagation(); voitheia(false); }, { signal });
+  lista.append(titlos, pinakas, kleise);
+  goneas.append(lista);
+
+  let prin = null;   // πού ήταν η εστίαση πριν ανοίξει η λίστα
+  function voitheia(nai) {
+    if (nai === undefined) return !lista.hidden;
+    if (!!nai === !lista.hidden) return !!nai;
+    if (nai) { prin = egg.activeElement; lista.hidden = false; lista.focus?.(); }
+    else {
+      const ixe = lista.contains(egg.activeElement);
+      lista.hidden = true;
+      if (ixe) (prin && goneas.contains(prin) ? prin : canvas).focus?.();
+      prin = null;
+    }
+    ev.emit('voitheiaPliktron', !lista.hidden);
+    return !lista.hidden;
+  }
+
+  const stoEstiasi = () => {
+    const a = egg.activeElement;
+    return !!a && goneas.contains(a) && !a.closest?.(PEDIO_KEIMENOU);
+  };
+
+  const ENERGEIES = {
+    zoom: () => { ctx.plaisio?.zoom?.(!ctx.plaisio.zoom()); return true; },
+    krypse: () => !!api()?.krypse?.(),
+    mono: () => !!api()?.monoAuto?.(),
+    ola: () => { if (!api()?.deixeOla) return false; api().deixeOla(); return true; },
+    voitheia: () => { voitheia(lista.hidden); return true; },
+  };
+
+  egg.addEventListener('keydown', e => {
+    if (e.defaultPrevented || !stoEstiasi()) return;
+    const en = energeiaPliktrou(e);
+    if (!en) return;
+    if (en === 'kamia') {
+      if (!lista.hidden) { e.preventDefault(); voitheia(false); return; }
+      if (!api()?.trexousa?.() || (meri && egg.activeElement === canvas)) return;
+      const n = allages;
+      // μετά από τα άλλα Esc (epilogi.js: μέρη, με setTimeout 0 που μπήκε πριν από αυτό) και μόνο αν κανείς δεν το πήρε
+      setTimeout(() => { if (!e.defaultPrevented && n === allages) api()?.katharise?.(); }, 0);
+      return;
+    }
+    if (ENERGEIES[en]()) e.preventDefault();
+  }, { signal });
+
+  return {
+    voitheia,
+    katastrofi() { off.forEach(f => f?.()); lista.remove(); },
+  };
+}
