@@ -36,8 +36,8 @@ function fylakas([orio, shell, entoli, ...orismata]) {
   // Με shell: ΜΙΑ γραμμή εντολής (DEP0190 της Node 24: ορίσματα μαζί με shell δεν επιτρέπονται πια χωρίς προειδοποίηση, που
   // θα έμπαινε στο stderr και θα άλλαζε το κείμενο κάθε σφάλματος). Ίδια γραμμή με όσα ένωνε μέχρι τώρα η Node.
   const p = meShell
-    ? spawn([entoli, ...orismata.map(o => `"${o}"`)].join(' '), { stdio: 'inherit', shell: true })
-    : spawn(entoli, orismata, { stdio: 'inherit' });
+    ? spawn([entoli, ...orismata.map(o => `"${o}"`)].join(' '), { stdio: 'inherit', shell: true, windowsHide: true })
+    : spawn(entoli, orismata, { stdio: 'inherit', windowsHide: true });
   const xronos = setTimeout(() => {
     const ok = kleiseDentro(p.pid);
     console.error(`ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε ${Math.round(Number(orio) / 1000)}''· ${ok ? 'έκλεισε μαζί με ό,τι είχε ανοίξει' : `ΔΕΝ επιβεβαιώθηκε ότι έκλεισε (PID ${p.pid})`}`);
