@@ -21,6 +21,7 @@ export const ONOMATA_KLASEON = Object.freeze({
   IfcPipeSegment: 'Σωλήνας', IfcDuctSegment: 'Αεραγωγός', IfcFlowSegment: 'Τμήμα δικτύου', IfcFlowFitting: 'Εξάρτημα δικτύου',
   IfcFlowTerminal: 'Απόληξη δικτύου', IfcDistributionElement: 'Στοιχείο δικτύου', IfcPump: 'Αντλία',
   IfcTransportElement: 'Στοιχείο μεταφοράς', IfcReinforcingBar: 'Ράβδος οπλισμού', IfcGrid: 'Κάναβος',
+  IfcBuildingElementPart: 'Τμήμα δομικού στοιχείου',
 });
 
 /** Ελληνικό όνομα τιμής PredefinedType (μόνο όσες χρησιμεύουν στο έργο)· ό,τι άλλο δεν προστίθεται. */
@@ -28,14 +29,22 @@ export const ONOMATA_PREDEFINED = Object.freeze({
   FLOOR: 'Δάπεδο', BASESLAB: 'Πλάκα θεμελίωσης', ROOF: 'Δώμα', LANDING: 'Πλατύσκαλο', CEILING: 'Ψευδοροφή', CLADDING: 'Επένδυση όψης',
   FLOORING: 'Δάπεδο (επίστρωση)', INSULATION: 'Μόνωση', MEMBRANE: 'Μεμβράνη', SLEEVING: 'Περίβλημα', WRAPPING: 'Περιτύλιγμα',
   STANDARD: 'Κανονικός', PARTITIONING: 'Διαχωριστικός', SHEAR: 'Διατμητικός', RETAININGWALL: 'Τοίχος αντιστήριξης', PARAPET: 'Στηθαίο',
+  MOLDING: 'Κορνίζα', SHUTTER: 'Παντζούρι', BEAM: 'Δοκός', COLUMN: 'Υποστύλωμα', POINTSOURCE: 'Σημειακή πηγή',
+  // USERDEFINED / NOTDEFINED δεν έχουν όνομα επίτηδες: βγαίνει μόνο το όνομα της κλάσης
 });
 
 const klasiKleidi = k => String(k ?? '').trim();
 
-/** «Πλάκα», ή «Πλάκα · Δάπεδο» όταν δοθεί PredefinedType που έχει ελληνικό όνομα. Άγνωστη κλάση → το όνομα του IFC. */
+/** «Πλάκα», ή «Πλάκα · Δάπεδο» όταν δοθεί PredefinedType (ή «IfcSlab.FLOOR») που έχει ελληνικό όνομα. Άγνωστη κλάση → το όνομα του IFC. */
 export function onomaKlasis(klasi, predefined = null) {
-  const k = klasiKleidi(klasi);
+  let k = klasiKleidi(klasi);
   if (!k) return '';
+  // Στα πραγματικά δεδομένα η κλάση έρχεται ως ένα κείμενο «IfcWall.STANDARD» (Κλάση.PredefinedType)
+  const i = k.indexOf('.');
+  if (i > 0 && ONOMATA_KLASEON[k.slice(0, i)]) {
+    if (predefined == null) predefined = k.slice(i + 1);
+    k = k.slice(0, i);
+  }
   const on = ONOMATA_KLASEON[k];
   if (!on) return k;
   const p = predefined == null ? '' : ONOMATA_PREDEFINED[String(predefined).toUpperCase()];
