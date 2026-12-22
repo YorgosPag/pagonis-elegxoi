@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { ypopsifies, epilexeEtiketes, xromataEtiketas, ELAXISTI_ANTITHESI } = await import('../../public/v3/kanavos.js');
+const { ypografiEpipedon, ypopsifies, epilexeEtiketes, xromataEtiketas, ELAXISTI_ANTITHESI } = await import('../../public/v3/kanavos.js');
 const { antithesi } = await import('../../public/v3/karfitses.js');
 
 const INDEX = {
@@ -90,4 +90,14 @@ test('αντίθεση ≥ 4,5:1 σε φωτεινό και σκοτεινό θ�
     assert.ok(antithesi(c.melani, c.fonto) >= ELAXISTI_ANTITHESI, JSON.stringify(x));
   }
   assert.deepEqual(xromataEtiketas({ fonto: '#ffffff', melani: '#1a1a1a' }), { fonto: '#ffffff', melani: '#1a1a1a' }, 'καλά χρώματα μένουν ως έχουν');
+});
+
+test('η υπογραφή τομής αλλάζει όταν αλλάζει ή μετακινείται το επίπεδο (αλλιώς οι ετικέτες δεν ξαναϋπολογίζονται με σταθερή κάμερα)', () => {
+  const p = (nx, ny, nz, c) => ({ normal: { x: nx, y: ny, z: nz }, constant: c });
+  assert.equal(ypografiEpipedon(), '');
+  assert.equal(ypografiEpipedon([]), '');
+  assert.notEqual(ypografiEpipedon([p(0, 1, 0, 2)]), ypografiEpipedon([p(0, 1, 0, 3)]), 'μετακίνηση');
+  assert.notEqual(ypografiEpipedon([p(0, 1, 0, 2)]), ypografiEpipedon([p(1, 0, 0, 2)]), 'αλλαγή κατεύθυνσης');
+  assert.notEqual(ypografiEpipedon([p(0, 1, 0, 2)]), ypografiEpipedon([]), 'αφαίρεση');
+  assert.equal(ypografiEpipedon([p(0, 1, 0, 2)]), ypografiEpipedon([p(0, 1, 0, 2)]), 'ίδιο = ίδια υπογραφή');
 });
