@@ -10,6 +10,18 @@
 import { antithesi } from './karfitses.js';
 
 export const ELAXISTI_ANTITHESI = 4.5;   // WCAG 1.4.3
+
+/** Η αρχική κατάσταση από το URL: «?kanavos=0» = κλειστό· κάθε άλλο (ή τίποτα) = ανοιχτό. Καθαρή λογική. */
+export function kanavosApoUrl(search) {
+  try { return new URLSearchParams(search || '').get('kanavos') !== '0'; } catch (e) { return true; }
+}
+
+/** Το URL με την κατάσταση: ανοιχτό = χωρίς παράμετρο (το προεπιλεγμένο), κλειστό = «kanavos=0». Οι άλλες παράμετροι μένουν. */
+export function urlMeKanavo(href, anoixto) {
+  const u = new URL(href);
+  if (anoixto) u.searchParams.delete('kanavos'); else u.searchParams.set('kanavos', '0');
+  return u.toString();
+}
 export const PROTERAIOTITA = Object.freeze({ kanavos: 0, orofos: 1, xoros: 2 });
 const HORIZ = 6, VERT = 3;   // px: ο χώρος γύρω από το κείμενο της ετικέτας
 
@@ -100,6 +112,20 @@ export function kanavos(ctx) {
     Object.assign(strosi.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', zIndex: '1', pointerEvents: 'none' });
     const styl = egg.createElement('style'); styl.textContent = STYL; strosi.append(styl); goneas.append(strosi);
   }
+  // Κουμπί «Κάναβος» (το δίνει η σελίδα: api.koumpi), πλήκτρο G (pliktra.js) και «?kanavos=0»: ΜΙΑ κατάσταση, μία εντολή (orise).
+  const parathyro = egg?.defaultView || null;
+  let koumpi = null, ak = new AbortController();
+  anoixto = kanavosApoUrl(parathyro?.location?.search);
+  function deixeKoumpi() {
+    if (!koumpi) return;
+    koumpi.hidden = !index;   // χωρίς δεδομένα ΣΥΓ-Δ δεν υπάρχει τίποτα να ανοίξει
+    koumpi.setAttribute('aria-pressed', String(anoixto));
+  }
+  function orise(nai) {
+    anoixto = !!nai; deixeKoumpi(); zita();
+    try { parathyro.history.replaceState(parathyro.history.state, '', urlMeKanavo(parathyro.location.href, anoixto)); } catch (e) {}
+    return anoixto;
+  }
   const v = THREE ? new THREE.Vector3() : null;
   let metrisi = null;
   // Οι γραμμές των αξόνων: ΕΝΑ LineSegments στη σκηνή (διακεκομμένο, όπως το Revit)· οι τομές του renderer το κόβουν όπως και το μοντέλο.
@@ -165,14 +191,24 @@ export function kanavos(ctx) {
     thema(x) { thema = { fonto: x.fonto, melani: x.melani }; zita(); },
     katastrofi() {
       for (const [l, f] of [[ctx.metaSxediasi, sxediase], [ctx.proSxediasi, enimeroseGrammes]]) { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }
-      strosi?.remove();
+      strosi?.remove(); ak.abort();
       if (grammes) { ctx.scene.remove(grammes); grammes.geometry.dispose(); grammes.material.dispose(); }
     },
     api: {
       /** Δέχεται την εξαγωγή ΣΥΓ-Δ (index με kanavos / orofoi / xoroi)· null = καθαρισμός. */
-      vale(idx) { index = idx && typeof idx === 'object' ? idx : null; zita(); return ypopsifies(index).length; },
-      /** true / false· χωρίς όρισμα η κατάσταση. */
-      anoixto(nai) { if (typeof nai === 'boolean') { anoixto = nai; zita(); } return anoixto; },
+      vale(idx) { index = idx && typeof idx === 'object' ? idx : null; deixeKoumpi(); zita(); return ypopsifies(index).length; },
+      /** true / false· χωρίς όρισμα η κατάσταση. Ίδια εντολή με το κουμπί και το G (και το URL). */
+      anoixto(nai) { return typeof nai === 'boolean' ? orise(nai) : anoixto; },
+      /** Άνοιγμα ↔ κλείσιμο (κουμπί, πλήκτρο G)· → η νέα κατάσταση. */
+      enallagi: () => orise(!anoixto),
+      /** Το κουμπί της σελίδας (π.χ. #v3kanavos): κλικ = enallagi, aria-pressed, κρυφό χωρίς δεδομένα. null = αποσύνδεση. */
+      koumpi(b) {
+        ak.abort(); ak = new AbortController();
+        koumpi = b || null;
+        koumpi?.addEventListener('click', () => orise(!anoixto), { signal: ak.signal });
+        deixeKoumpi();
+        return koumpi;
+      },
       /** Χώροι (IfcSpace) από τα φορτωμένα στοιχεία (Φ4): [{guid, onoma, thesi, orofos}]. */
       xoroi(lista) { xoroi = Array.isArray(lista) ? lista : []; zita(); return xoroi.length; },
       /** Πόσοι άξονες φαίνονται τώρα ως γραμμές στη σκηνή (για έλεγχο / τεστ σελίδας). */

@@ -19,6 +19,7 @@ export const PLIKTRA_3D = Object.freeze([
   { energeia: 'krypse', pliktra: 'H', aria: 'H', keimeno: 'Κρύψε την επιλογή (και Ctrl+H)' },
   { energeia: 'mono', pliktra: 'I', aria: 'I', keimeno: 'Μόνο αυτό: απομόνωση της επιλογής' },
   { energeia: 'ola', pliktra: 'Shift+H', aria: 'Shift+H', keimeno: 'Δείξε όλα (ό,τι κρύφτηκε)' },
+  { energeia: 'kanavos', pliktra: 'G', aria: 'G', keimeno: 'Κάναβος και ετικέτες ορόφων / χώρων: άνοιγμα / κλείσιμο' },
   { energeia: 'kamia', pliktra: 'Esc', aria: 'Escape', keimeno: 'Καμία επιλογή (σε σύνολο: πρώτα ένα επίπεδο πίσω)' },
   { energeia: null, pliktra: 'Tab', aria: 'Tab', keimeno: 'Σε σύνολο: επόμενο μέρος (Shift+Tab: προηγούμενο, Enter: μέσα)' },
   { energeia: null, pliktra: 'Shift + σύρσιμο', aria: null, keimeno: 'Επιλογή με παράθυρο (δεξιά: ολόκληρα μέσα · αριστερά: ό,τι ακουμπά)' },
@@ -29,7 +30,7 @@ export const PLIKTRA_3D = Object.freeze([
 const PEDIO_KEIMENOU = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 
 /**
- * Ποια ενέργεια του module ζητά το πλήκτρο: 'zoom' | 'krypse' | 'mono' | 'ola' | 'kamia' | 'voitheia' | null.
+ * Ποια ενέργεια του module ζητά το πλήκτρο: 'zoom' | 'krypse' | 'mono' | 'ola' | 'kanavos' | 'kamia' | 'voitheia' | null.
  * Με τον κωδικό του πλήκτρου (e.code), ώστε να δουλεύει και με ελληνικό πληκτρολόγιο. Καθαρή λογική.
  */
 export function energeiaPliktrou({ key, code = '', shiftKey = false, ctrlKey = false, altKey = false, metaKey = false } = {}) {
@@ -41,6 +42,7 @@ export function energeiaPliktrou({ key, code = '', shiftKey = false, ctrlKey = f
   if (shiftKey) return null;
   if (gramma('KeyZ', 'z', 'ζ')) return 'zoom';
   if (gramma('KeyI', 'i', 'ι')) return 'mono';
+  if (gramma('KeyG', 'g', 'γ')) return 'kanavos';   // Grid (ΣΥΓ-05)
   return null;
 }
 
@@ -116,6 +118,7 @@ export function pliktra(ctx) {
     zoom: () => { ctx.plaisio?.zoom?.(!ctx.plaisio.zoom()); return true; },
     krypse: () => !!api()?.krypse?.(),
     mono: () => !!api()?.monoAuto?.(),
+    kanavos: () => { const k = ctx.kanavos?.api; if (!k?.enallagi) return false; k.enallagi(); return true; },
     ola: () => { if (!api()?.deixeOla) return false; api().deixeOla(); return true; },
     voitheia: () => { voitheia(lista.hidden); return true; },
   };
