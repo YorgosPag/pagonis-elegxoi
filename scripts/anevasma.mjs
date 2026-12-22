@@ -1,10 +1,10 @@
 // Ανέβασμα δεδομένων:  node scripts/anevasma.mjs kolokytha
 // Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/anevasma.mjs kolokytha --elegxos
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { antistoixia, diavase } from '../public/arxeia.js';
+import { antistoixia, diavase, meProairetika } from '../public/arxeia.js';
 import { diavaseEkdoseis } from './eidopoiiseis_anevasmatos.mjs';
 import { miaPigiEkdosis } from './ekdosi_mia_pigi.mjs';
 import { fakelosErgou, firebase, kyrio, mePrososrino } from './koina.mjs';
@@ -36,6 +36,11 @@ function etoimase(ergo) {
   const mia = miaPigiEkdosis(E.timi, diavaseEkdoseis(fakelos));
   if (mia.timi !== E.timi) { E.timi = mia.timi; E.json = JSON.stringify(mia.timi); E.bytes = Buffer.byteLength(E.json, 'utf8'); }
   if (mia.asymfonia) console.log('⚠ ' + mia.asymfonia);
+  // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): η κάτοψη του μοντέλου (katopsi_montelo.js) ανεβαίνει μόνο όταν υπάρχει στον φάκελο.
+  const oles = meProairetika(E.timi.arxeia, a => existsSync(join(fakelos, a)));
+  if (oles.length !== E.timi.arxeia.length) {
+    E.timi = { ...E.timi, arxeia: oles }; E.json = JSON.stringify(E.timi); E.bytes = Buffer.byteLength(E.json, 'utf8');
+  }
   const arxeia = [E, ...E.timi.arxeia.map(a => diavaseArxeio(fakelos, a))];
 
   const dedomena = { meta: { enimerosi: new Date().toISOString(), pigi: arxeia.map(a => a.arxeio).join(', ') } };

@@ -7,12 +7,27 @@ export const ERGO_ID = /^[a-z0-9_-]{1,40}$/;
 export function antistoixia(arxeio) {
   if (arxeio === 'ergo.js') return { kleidi: ['ergo'], synartisi: 'ergo' };
   if (arxeio === 'katopsi.js') return { kleidi: ['katopsi'], synartisi: 'katopsi' };
+  if (arxeio === 'katopsi_montelo.js') return { kleidi: ['katopsi_montelo'], synartisi: 'katopsiMontelou' };
   const m = /^elegxos_([A-Za-z0-9_-]{1,40})\.js$/.exec(arxeio);
   if (m) return { kleidi: ['elegxoi', m[1]], synartisi: 'elegxos' };
   throw new Error(`Άγνωστο αρχείο δεδομένων: ${arxeio}`);
 }
 
 export const diavase = (dedomena, kleidi) => kleidi.reduce((d, k) => d?.[k], dedomena);
+
+/**
+ * ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): αρχεία που ΔΕΝ γράφονται στο `arxeia` του ergo.js (το φτιάχνει η πηγή ΕΛΕΓΧΟΙ) αλλά, όταν
+ * υπάρχουν στον φάκελο, ανεβαίνουν μαζί του. Το `katopsi_montelo.js` το γράφει το scripts/katopsi_montelou.mjs από
+ * τις κατόψεις DXF του μοντέλου (pagonis_bim katopseis-dxf).
+ */
+export const PROAIRETIKA_DEDOMENA = Object.freeze(['katopsi_montelo.js']);
+
+/** Λίστα αρχείων + τα προαιρετικά που υπάρχουν (yparxei(όνομα) → boolean) και δεν είναι ήδη μέσα. Νέος πίνακας. */
+export function meProairetika(arxeia, yparxei) {
+  const lista = [...(arxeia || [])];
+  for (const a of PROAIRETIKA_DEDOMENA) if (!lista.includes(a) && yparxei(a)) lista.push(a);
+  return lista;
+}
 
 // Μελέτες ακινήτων: <κωδικός>.json -> /meletes/<έργο>/<κλειδί>. Τη χρησιμοποιούν και η σελίδα (meleti-fortotis.js)
 // και το ανέβασμα (scripts/meletes.mjs).

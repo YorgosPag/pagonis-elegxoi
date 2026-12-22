@@ -28,6 +28,8 @@ function xekina(dedomena, xristis) {
   const X = window.ELEGXOI;
   X.xristis = stoixeiaXristi(xristis);   // μενού λογαριασμού του κελύφους (#172): μόνο όνομα + email, πριν από το X.trexe()
   X.ergo(E);
+  // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): σελίδα χωρίς τη σύνδεση της κάτοψης μοντέλου κρατά απλώς τα δεδομένα, δεν σπάει.
+  if (typeof X.katopsiMontelou !== 'function') X.katopsiMontelou = function (o) { this.KM = o; };
   for (const arxeio of E.arxeia) {
     const { kleidi, synartisi } = antistoixia(arxeio);
     const keimeno = diavase(dedomena, kleidi);
