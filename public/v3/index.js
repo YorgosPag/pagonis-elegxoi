@@ -31,6 +31,7 @@ export * as syndesiOpseon from './syndesi_opseon.js';
 export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODEIXIS } from './ypodeixi.js';
 
 export * as ergaleiaKatopsis from './ergaleia_katopsis.js';
+export * as metrisi from './metrisi.js';
 export * as apotypoma3d from './apotypoma_3d.js';
 export { karfitsesKatopsis, svgKarfitson, kentroKoution, svgKarfitsonOmades, oriaOmadas } from './themata_katopsis.js';
 export { oratotitaKarfitson, neaOratotita, oratesKarfitses, TROPOI as TROPOI_ORATOTITAS } from './oratotita_karfitson.js';
@@ -44,5 +45,7 @@ export * as plaisioThematos from './plaisio_thematos.js';
 export { protasiEidikotitas, eidikotitaStoixeiou } from './protasi_eidikotitas.js';
 export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_thematon.js';
 export { ONOMATA_EIDIKOTITON, onomaEidikotitas } from './themata.js';
+export * as idiotitesIfc from './idiotites_ifc.js';
+export { ypopsifies as ypopsifiesKanavou, epilexeEtiketes, xromataEtiketas } from './kanavos.js';
 
 export const EKDOSI = '1.8.0';

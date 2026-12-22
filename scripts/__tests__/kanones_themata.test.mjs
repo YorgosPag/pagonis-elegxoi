@@ -138,6 +138,35 @@ test('emulator: κανόνες θεμάτων', { skip: !HOST && 'χωρίς FIR
     assert.equal((await kliisi('DELETE', `${T}/${G1}`, undefined, MELOS)).ok, true);
   });
 
+  await t.test('φωτογραφίες θεμάτων (ΘΕΜ-01): ξένος, μη δημιουργός, ασυμφωνία μεγέθους, διαγραφή θέματος με φωτογραφίες', async () => {
+    await arxi();
+    const F1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', F2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const dedomena = 'data:image/jpeg;base64,' + 'A'.repeat(40);
+    const foto = (uid, d = dedomena) => ({ uid, dedomena: d, megethos: d.length, imerominia: '2026-12-22T10:00:00.000Z' });
+    const meta = (uid, d = dedomena) => ({ uid, megethos: d.length, imerominia: '2026-12-22T10:00:00.000Z' });
+    const FOTO = `fotografies/${ERGO}/${G1}/${F1}`, META = `${T}/${G1}/fotografies/${F1}`;
+    assert.equal((await kliisi('PUT', FOTO, foto(MELOS.uid), MELOS)).ok, false, 'φωτογραφία σε θέμα που δεν υπάρχει');
+    assert.ok((await kliisi('PUT', `${T}/${G1}`, eggrafi(MELOS.uid), MELOS)).ok);
+    assert.equal((await kliisi('PUT', FOTO, foto(MELOS.uid), XENOS)).ok, false, 'ξένος (χωρίς πρόσβαση στο έργο) δεν γράφει');
+    assert.equal((await kliisi('GET', FOTO, undefined, XENOS)).ok, false, 'ξένος δεν διαβάζει');
+    assert.equal((await kliisi('PUT', FOTO, foto(ALLOS.uid), MELOS)).ok, false, 'ξένο uid');
+    assert.equal((await kliisi('PUT', FOTO, { ...foto(MELOS.uid), megethos: 5 }, MELOS)).ok, false, 'megethos ≠ μήκος δεδομένων');
+    assert.equal((await kliisi('PUT', FOTO, foto(MELOS.uid, 'data:image/png;base64,' + 'A'.repeat(40)), MELOS)).ok, false, 'μόνο JPEG');
+    assert.equal((await kliisi('PUT', FOTO, foto(MELOS.uid), MELOS)).ok, true, 'μέλος ανεβάζει');
+    assert.equal((await kliisi('GET', FOTO, undefined, ALLOS)).ok, true, 'άλλο μέλος διαβάζει');
+    assert.equal((await kliisi('PUT', META, meta(MELOS.uid, dedomena + 'B'), MELOS)).ok, false, 'ασυμφωνία megethos με το σώμα');
+    assert.equal((await kliisi('PUT', META, meta(MELOS.uid), ALLOS)).ok, false, 'συσχέτιση στο όνομα άλλου uid');
+    assert.equal((await kliisi('PUT', META, meta(MELOS.uid), MELOS)).ok, true, 'συσχέτιση με το θέμα');
+    assert.equal((await kliisi('DELETE', FOTO, undefined, ALLOS)).ok, false, 'μη δημιουργός δεν σβήνει');
+    assert.equal((await kliisi('DELETE', FOTO, undefined, DIAX)).ok, false, 'ούτε ο διαχειριστής');
+    assert.equal((await kliisi('DELETE', `${T}/${G1}`, undefined, MELOS)).ok, false, 'θέμα με φωτογραφίες δεν σβήνεται');
+    assert.equal((await kliisi('DELETE', META, undefined, ALLOS)).ok, false, 'μη δημιουργός δεν λύνει τη συσχέτιση');
+    assert.equal((await kliisi('DELETE', META, undefined, MELOS)).ok, true);
+    assert.equal((await kliisi('DELETE', FOTO, undefined, MELOS)).ok, true, 'ο δημιουργός σβήνει');
+    assert.equal((await kliisi('DELETE', `${T}/${G1}`, undefined, MELOS)).ok, true, 'χωρίς φωτογραφίες σβήνεται');
+    assert.equal((await kliisi('PUT', `fotografies/${ERGO}/${G2}/${F2}`, foto(MELOS.uid), MELOS)).ok, false, 'ούτε σε θέμα που διαγράφηκε');
+  });
+
   await t.test('διαχειριστές: ο καθένας διαβάζει ΜΟΝΟ τη δική του εγγραφή, κανείς δεν γράφει από τη σελίδα', async () => {
     await arxi();
     assert.equal((await kliisi('GET', `diaxeiristes/${k(DIAX.email)}`, undefined, DIAX)).timi, true);
