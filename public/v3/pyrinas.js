@@ -28,6 +28,7 @@ import { grammiEpilogis } from './grammi_epilogis.js';
 import { pliktra } from './pliktra.js';
 import { anthropakiUI } from './anthropaki_ui.js';
 import { seiraEpipedon } from './taxinomisi_epipedon.js';
+import { metrisi3d } from './metrisi3d.js';
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
@@ -366,6 +367,8 @@ export function dimiourgia(canvas, r = {}) {
     },
     thema,
     /** ΘΕΜ-01 (#61): καρφίτσες θεμάτων στο 3D · vale(θέματα, {anoixe, akinito, katastaseis}) → πόσες φαίνονται · lista(). */
+    /** ΣΥΓ-01: μέτρηση (απόσταση, εμβαδό, γωνία, υψόμετρο, ελάχιστη απόσταση) με έλξη· φτιάχνεται την πρώτη φορά (metrisi3d.js). */
+    get metrisi() { return (ctx.metrisi ??= metrisi3d(ctx)).api; },
     karfitses: {
       vale: (themata, epiloges) => (ctx.karfitses ??= karfitses(ctx)).vale(themata, epiloges),
       lista: () => ctx.karfitses?.lista() ?? [],
@@ -404,7 +407,7 @@ export function dimiourgia(canvas, r = {}) {
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.realistiki?.katastrofi();
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi();
       for (const rec of ctx.FL.values()) { rec.omala?.akyrosi(); apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ

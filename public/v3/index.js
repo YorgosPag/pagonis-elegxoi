@@ -31,6 +31,7 @@ export * as syndesiOpseon from './syndesi_opseon.js';
 export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODEIXIS } from './ypodeixi.js';
 
 export * as ergaleiaKatopsis from './ergaleia_katopsis.js';
+export * as metrisi from './metrisi.js';
 export * as apotypoma3d from './apotypoma_3d.js';
 export { karfitsesKatopsis, svgKarfitson, kentroKoution, svgKarfitsonOmades, oriaOmadas } from './themata_katopsis.js';
 export { oratotitaKarfitson, neaOratotita, oratesKarfitses, TROPOI as TROPOI_ORATOTITAS } from './oratotita_karfitson.js';

@@ -45,7 +45,7 @@ export function plaisio(ctx) {
   canvas.addEventListener('pointerdown', e => {
     syrsimo = null;
     if (!e.isPrimary || !(e.pointerType === 'touch' || e.button === 0)) return;
-    if (!zoom && !ergaleio && !(e.shiftKey && e.pointerType === 'mouse')) return;
+    if (!zoom && !ergaleio && !(e.shiftKey && e.pointerType === 'mouse' && !ctx.metrisi?.energo)) return;   // όχι παράθυρο με Shift όσο μετράμε
     syrsimo = { id: e.pointerId, a: { x: e.clientX, y: e.clientY }, b: { x: e.clientX, y: e.clientY }, energo: false,
       tropos: e.ctrlKey || e.metaKey ? 'prosthesi' : e.altKey ? 'afairesi' : 'nea', zoom };
     try { canvas.setPointerCapture(e.pointerId); } catch { /* δεν πειράζει */ }
