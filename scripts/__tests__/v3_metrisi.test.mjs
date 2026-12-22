@@ -304,3 +304,31 @@ test('εργαλείο 3D: ανοίγει και όταν είναι ανοιχ�
   ctx.plaisio.zoom(true);
   assert.equal(t.energo, false, 'άλλο εργαλείο ανοίγει → η μέτρηση κλείνει');
 });
+
+test('έλξη: μόνο ό,τι φαίνεται · κρυμμένη κορυφή (πίσω όψη τοίχου 20 εκ.) ή κομμένη από τομή δεν πιάνεται', () => {
+  // τοίχος: μπροστινή κορυφή F (z = 0,20) και πίσω B (z = 0), η B 2,5 px πιο κοντά στον δείκτη στην οθόνη
+  const F = P(0, 0, 0.2), B = P(0, 0, 0), proj = p => (p.z > 0.1 ? { x: 102.5, y: 100 } : { x: 100, y: 100 });
+  const akmes = [[F, P(4, 0, 0.2)], [B, P(4, 0, 0)]], deiktis = { x: 100, y: 100 };
+  assert.deepEqual(M.elxi3d({ akmes, proj, deiktis }).simeio, B, 'χωρίς ορατότητα: η πιο κοντινή στην οθόνη');
+  const e = M.elxi3d({ akmes, proj, deiktis, orato: p => p.z > 0.1 });
+  assert.equal(e.eidos, 'koryfi'); assert.deepEqual(e.simeio, F, 'με ορατότητα: η ορατή μπροστινή');
+  // 3D: τομή στο 1,5 μ. κόβει την πάνω όψη (y = 2) · η κάτω κορυφή (y = 0) κρύβεται πίσω από την όψη που χτυπά η ακτίνα
+  const { t, ctx } = stisi();
+  t.api.ergaleio('apostasi');
+  const [x, y] = px(0, 0);
+  assert.deepEqual(t.api.elxi(x + 2, y + 2).simeio, P(0, 2, 0), 'χωρίς τομή: η ορατή πάνω κορυφή');
+  ctx.renderer = { clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.5)] };
+  assert.notEqual(t.api.elxi(x + 2, y + 2)?.eidos, 'koryfi', 'κομμένη πάνω, κρυμμένη κάτω: καμία κορυφή');
+});
+
+test('εργαλείο 3D: ελάχιστη απόσταση δεν δέχεται το ίδιο στοιχείο δύο φορές · το κλείσιμο δεν σβήνει τον δείκτη άλλου εργαλείου', () => {
+  const { t, ctx, klik } = stisi();
+  t.api.ergaleio('elaxisti');
+  klik(...px(1, 1)); klik(...px(1.5, 1.5));
+  assert.equal(t.api.metriseis().length, 0, 'ίδιο στοιχείο: όχι 0,00');
+  assert.equal(t.api.trexousa().simeia.length, 1, 'μένει μόνο το πρώτο σημείο');
+  assert.equal(ctx.canvas.style.cursor, 'crosshair');
+  ctx.canvas.style.cursor = 'zoom-in';   // άλλο εργαλείο άνοιξε και έβαλε τον δικό του δείκτη
+  t.api.ergaleio(false);
+  assert.equal(ctx.canvas.style.cursor, 'zoom-in');
+});

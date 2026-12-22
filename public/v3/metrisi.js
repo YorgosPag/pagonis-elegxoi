@@ -227,15 +227,18 @@ function dentro(K) {
  * Έλξη στο 3D. akmes = [[a, b], …] οι ΠΡΑΓΜΑΤΙΚΕΣ ακμές του στοιχείου κάτω από τον δείκτη (όχι οι διαγώνιοι των τριγώνων,
  * akmes.js) σε συντεταγμένες σκηνής · epifaneia = το σημείο της ακτίνας πάνω στο στοιχείο (ή null) · proj(p) → {x, y} px οθόνης ·
  * deiktis = {x, y} px του δείκτη · aktina = {o, d} η ακτίνα του δείκτη (για ακριβές σημείο πάνω σε ακμή υπό προοπτική).
- * Σειρά: κορυφή > μέσο > ακμή > επιφάνεια, μέσα σε anoxiPx. → {simeio, eidos, akmi?} ή null (κενό).
+ * Σειρά: κορυφή > μέσο > ακμή > επιφάνεια, μέσα σε anoxiPx. orato(p) → false = ο υποψήφιος δεν φαίνεται (κρυμμένος πίσω από
+ * όψη ή κομμένος από τομή) και δεν μετρά: όπως στο Autodesk Viewer, η έλξη πιάνει μόνο ό,τι βλέπει ο χρήστης.
+ * → {simeio, eidos, akmi?} ή null (κενό).
  */
-export function elxi3d({ akmes = [], epifaneia = null, proj, deiktis, aktina = null, anoxiPx = ANOXI_PX } = {}) {
+export function elxi3d({ akmes = [], epifaneia = null, proj, deiktis, aktina = null, anoxiPx = ANOXI_PX, orato = null } = {}) {
   if (typeof proj !== 'function' || !deiktis) return epifaneia ? { simeio: simeio(epifaneia), eidos: 'epifaneia' } : null;
   const dOthonis = p => { const s = proj(p); return s && arithmos(s.x) && arithmos(s.y) ? Math.hypot(s.x - deiktis.x, s.y - deiktis.y) : Infinity; };
   // ισοπαλία στην οθόνη (≤ ½ px: π.χ. πάνω και κάτω κορυφή στην κάτοψη) → κερδίζει ό,τι είναι πιο κοντά στο σημείο που χτυπήθηκε
   // (η ορατή πλευρά), όχι ό,τι ήρθε πρώτο
   const e3 = epifaneia && simeio(epifaneia), d3 = p => (e3 ? Math.hypot(p.x - e3.x, p.y - e3.y, p.z - e3.z) : 0);
-  const kalytero = (d, p, dB, pB) => d <= anoxiPx && (!pB || d < dB - 0.5 || (d <= dB + 0.5 && d3(p) < d3(pB)));
+  // η ορατότητα (ακτίνα) ελέγχεται τελευταία: μόνο για υποψήφιο που θα κέρδιζε
+  const kalytero = (d, p, dB, pB) => d <= anoxiPx && (!pB || d < dB - 0.5 || (d <= dB + 0.5 && d3(p) < d3(pB))) && (!orato || orato(p) !== false);
   let koryfi = null, dk = anoxiPx, meso = null, dm = anoxiPx, akmi = null, da = anoxiPx;
   for (const e of akmes || []) {
     const a = simeio(e?.[0]), b = simeio(e?.[1]);

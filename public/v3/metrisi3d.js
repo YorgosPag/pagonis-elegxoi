@@ -3,7 +3,7 @@
 //   · κλικ (≤ 5 px, όπως η επιλογή) = σημείο · σύρσιμο = περιστροφή, όπως πάντα · διπλό κλικ / Enter = κλείσιμο εμβαδού
 //   · έλξη στις ΠΡΑΓΜΑΤΙΚΕΣ ακμές του στοιχείου κάτω από τον δείκτη (akmes.js: όχι οι διαγώνιοι των τριγώνων), με σημάδι:
 //     τετράγωνο = κορυφή (Endpoint), τρίγωνο = μέσο (Midpoint), ρόμβος = ακμή (Nearest), κύκλος = επιφάνεια
-//   · ό,τι κρύβεται ή κόβεται από τομή δεν μετριέται (ctx.aktina)
+//   · ό,τι κρύβεται ή κόβεται από τομή δεν μετριέται: επιφάνεια (ctx.aktina) και κορυφές / ακμές της έλξης (orato)
 //   · πληκτρολόγιο (WCAG 2.1.1), μόνο όσο το εργαλείο είναι ανοιχτό και το 3D έχει την εστίαση: βέλη = σταυρόνημα (Shift: 1 px),
 //     Enter / Space = σημείο (Enter στο εμβαδό με ≥ 3 σημεία = κλείσιμο), Backspace = αναίρεση, Esc = ακύρωση / κλείσιμο εργαλείου.
 //     Κανένα γράμμα: τα γράμματα είναι των εντολών προβολής (F, H, I, …).
@@ -13,6 +13,7 @@ import * as M from './metrisi.js';
 import { akmesStoixeion } from './akmes.js';
 import { simeiaKosmou } from './ylika.js';
 
+const ANOXI_BATHOUS = 0.01;   // μ.: κάτι πιο μπροστά από αυτό κρύβει το σημείο της έλξης
 const DIPLO_MS = 500;   // διπλό κλικ: όριο των συστημάτων (Windows 500 ms)
 const KLIK_PX = 5;   // ίδιο με το epilogi.js: ως 5 px κλικ, πέρα σύρσιμο (περιστροφή)
 
@@ -93,6 +94,23 @@ export function metrisi3d(ctx) {
     return g;
   }
 
+  /**
+   * Φαίνεται το σημείο p; Όχι αν το κόβει επίπεδο τομής (όπως οι καρφίτσες) ή αν η ακτίνα προς αυτό χτυπά κάτι πιο μπροστά
+   * (π.χ. η πίσω κορυφή ενός τοίχου 20 εκ. πίσω από την μπροστινή όψη). Βάθος κατά τη διεύθυνση της κάμερας, ανοχή 1 εκ.
+   */
+  const vP = new THREE.Vector3(), vD = new THREE.Vector3(), vH = new THREE.Vector3();
+  function orato(p) {
+    vP.set(p.x, p.y, p.z);
+    if ((ctx.renderer?.clippingPlanes || []).some(pl => pl.distanceToPoint(vP) < -1e-4)) return false;
+    const v = vP.clone().project(ctx.camera);
+    if (v.z > 1) return false;
+    const h = ctx.aktina(new THREE.Vector2(v.x, v.y))[0];
+    if (!h?.simeio) return true;   // καμία όψη μπροστά (ακμή στο περίγραμμα)
+    ctx.camera.getWorldDirection(vD);
+    const bathos = x => vH.copy(x).sub(ctx.camera.position).dot(vD);
+    return bathos(h.simeio) >= bathos(vP) - ANOXI_BATHOUS;
+  }
+
   /** Έλξη στο σημείο (clientX, clientY): {simeio, eidos, orofos, id} ή null (κενό). */
   function vres(clientX, clientY) {
     const ndc = ctx.ndc(clientX, clientY), h = ctx.aktina(ndc)[0];
@@ -101,7 +119,7 @@ export function metrisi3d(ctx) {
     const b = rect(), { origin: o, direction: d } = raycaster.ray;
     const e = M.elxi3d({
       akmes: stoixeio(h.orofos, h.id).akmes, epifaneia: h.simeio, proj, deiktis: { x: clientX - b.left, y: clientY - b.top },
-      aktina: { o: { x: o.x, y: o.y, z: o.z }, d: { x: d.x, y: d.y, z: d.z } },
+      aktina: { o: { x: o.x, y: o.y, z: o.z }, d: { x: d.x, y: d.y, z: d.z } }, orato,
     });
     return e && { ...e, orofos: h.orofos, id: h.id };
   }
@@ -180,6 +198,8 @@ export function metrisi3d(ctx) {
   // ------------------------------------------------------------ ενέργειες
   function valeSimeio(e) {
     if (!e) return false;
+    // ελάχιστη απόσταση: το δεύτερο στοιχείο πρέπει να είναι άλλο (το ίδιο δίνει 0,00)
+    if (m.eidos === 'elaxisti' && m.stoixeia.some(s => s && s.orofos === e.orofos && s.id === e.id)) { pes('Διάλεξε άλλο στοιχείο.'); return false; }
     m = M.prosthese(m, e.simeio, e.orofos != null ? { orofos: e.orofos, id: e.id } : null);
     telos();
     return true;
@@ -203,7 +223,8 @@ export function metrisi3d(ctx) {
     energo = neo;
     if (energo) pes(M.odigia(m));
     else { m = M.nea(m.eidos); elxi = null; stavros = null; cacheStoixeion.clear(); }
-    canvas.style.cursor = energo ? 'crosshair' : '';
+    // στο κλείσιμο, ο δείκτης μένει όπως τον έβαλε άλλο εργαλείο (π.χ. zoom-in του «Ζουμ παράθυρο»)
+    if (energo) canvas.style.cursor = 'crosshair'; else if (canvas.style.cursor === 'crosshair') canvas.style.cursor = '';
     ev.emit('metrisiErgaleio', { energo, eidos: m.eidos });
     ksanaSxediase();
     return energo;
