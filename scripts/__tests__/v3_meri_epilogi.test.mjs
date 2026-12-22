@@ -132,6 +132,21 @@ test('Esc που το πήρε άλλος (σύρσιμο / ζουμ του plai
   t.ak.abort();
 });
 
+test('κρατημένο Esc (e.repeat): οι επαναλήψεις δεν ανεβαίνουν επίπεδα στα μέρη', async () => {
+  const t = neoCtx();
+  t.klikSto([4]); t.pointer('pointerenter');
+  t.pliktro('Tab'); t.pliktro('Tab'); t.pliktro('Enter');
+  assert.deepEqual(t.epilegmena(), [3]);
+  t.pliktro('Escape'); await tik();
+  assert.deepEqual(t.epilegmena(), [2, 3, 4], 'το πρώτο πάτημα ανεβαίνει ένα επίπεδο');
+  const ev = t.pliktro('Escape', { repeat: true }); await tik();
+  assert.equal(ev.defaultPrevented, false, 'η επανάληψη δεν καταναλώνεται');
+  assert.deepEqual(t.epilegmena(), [2, 3, 4], 'η επανάληψη δεν ανεβαίνει άλλο επίπεδο');
+  t.pliktro('Escape'); await tik();
+  assert.deepEqual(t.epilegmena(), [0, 1, 2, 3, 4, 5], 'νέο πάτημα: ένα επίπεδο ακόμη');
+  t.ak.abort();
+});
+
 test('Tab προσπερνά κρυφά μέρη· κρυφά μέρη δεν επιλέγονται με το κλικ', () => {
   const t = neoCtx();
   t.r.kat.set(1, KANALI.kryfo, true);

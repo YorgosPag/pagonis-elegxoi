@@ -208,6 +208,7 @@ export function epilogi(ctx) {
     if (!meri || e.defaultPrevented || !(panoSto3d || egg.activeElement === canvas) || egg.activeElement?.closest?.(KEIMENO)) return;
     const mod = { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey };
     if (e.key === 'Escape') {
+      if (e.repeat) return;   // κρατημένο Esc: μόνο το πρώτο πάτημα ανεβαίνει ένα επίπεδο (όχι συνεχόμενα ως το εξωτερικό σύνολο)
       const prin = meri;
       setTimeout(() => { if (!e.defaultPrevented && meri === prin) pliktro('Escape', mod); }, 0);
       return;

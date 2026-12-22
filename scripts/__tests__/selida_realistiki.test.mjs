@@ -101,7 +101,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const e = await eikona(s);
     // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
     assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
-    await s.trexe('await __xromata(); return 1;'); await yp(300);   // οι ακμές ανάβουν στο επόμενο καρέ
+    await s.trexe('await __xromata(); return 1;');   // οι ακμές ανάβουν σε επόμενο καρέ: αναμονή ως να ανάψουν (όχι σταθερά 300 ms, ασταθές στο CI)
+    await s.perimene(`[...__v3.eswteriko.FL.values()].every(r => r.akmes?.visible)`).catch(() => {});
     const xana = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');
     assert.ok(xana.length >= 1 && xana.every(Boolean), `ξανά ακμές: ${xana}`);
     assert.equal((await katastasi(s)).energi, false);
