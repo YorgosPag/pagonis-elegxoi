@@ -1,0 +1,106 @@
+// Δεδομένα 3D (#360, προετοιμασία): λογική sha του scripts/dedomena3d.mjs, φορτωτής v3/dedomena3d.js, κανόνες βάσης.
+// Τίποτα δεν συνδέεται με Firebase (ο έλεγχος κανόνων στον emulator βρίσκεται στο kanones_dedomena3d.test.mjs).
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+import { readFileSync } from 'node:fs';
+const awaitRules = readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8');
+const S = await import('../dedomena3d.mjs');
+const { dedomena3d, sha256Keimenou } = await import('../../public/v3/dedomena3d.js');
+
+const orofos = id => JSON.stringify({ ekdosi_sxhmatos: 1, orofos: { id }, stoixeia: {} });
+const fakelos = (afairese = []) => {
+  const f = mkdtempSync(join(tmpdir(), 'dedomena3d-'));
+  const orofoi = ['1', '2'].map(id => ({ id, sha256: S.sha256(orofos(id)) }));
+  writeFileSync(join(f, 'dedomena_3d_index.json'), JSON.stringify({ orofoi }));
+  for (const id of ['1', '2']) if (!afairese.includes(id)) writeFileSync(join(f, `dedomena_3d_${id}.json`), orofos(id));
+  return f;
+};
+const me = (f, fn) => { try { return fn(f); } finally { rmSync(f, { recursive: true, force: true }); } };
+
+test('script: etoimase διαβάζει index + ορόφους και ελέγχει το sha256', () => me(fakelos(), f => {
+  const t = S.etoimase(f);
+  assert.deepEqual(Object.keys(t.orofoi), ['1', '2']);
+  assert.equal(t.orofoi['1'].sha, S.sha256(orofos('1')));
+  assert.equal(t.index.sha, S.sha256(t.index.json));
+}));
+
+test('script: λείπει όροφος, λάθος sha ή περισσευούμενο αρχείο = σφάλμα', () => {
+  me(fakelos(['2']), f => assert.throws(() => S.etoimase(f), /λείπει το dedomena_3d_2\.json/));
+  me(fakelos(), f => { writeFileSync(join(f, 'dedomena_3d_2.json'), orofos('2') + ' '); assert.throws(() => S.etoimase(f), /sha256/); });
+  me(fakelos(), f => { writeFileSync(join(f, 'dedomena_3d_9.json'), '{}'); assert.throws(() => S.etoimase(f), /δεν είναι στο dedomena_3d_index/); });
+  assert.throws(() => S.etoimase(null), /--fakelos/);
+});
+
+test('script: sxedio ανεβάζει μόνο ό,τι άλλαξε και διαγράφει τους περιττούς ορόφους', () => me(fakelos(), f => {
+  const t = S.etoimase(f);
+  assert.deepEqual(S.sxedio(t, null).grapse.map(g => g[0]).sort(), ['index', 'orofoi/1', 'orofoi/2']);
+  const vasi = { index: t.index, orofoi: { 1: t.orofoi['1'], 2: { ...t.orofoi['2'], sha: 'a'.repeat(64) }, 3: { sha: 'b'.repeat(64), json: '{}' } } };
+  const s = S.sxedio(t, vasi);
+  assert.deepEqual(s.grapse.map(g => g[0]), ['orofoi/2']);
+  assert.deepEqual(s.sviste, ['orofoi/3']);
+  assert.deepEqual(S.sxedio(t, { index: t.index, orofoi: t.orofoi }), { grapse: [], sviste: [] });
+}));
+
+test('script: ορίσματα (--dokimi, --fakelos, env) και κανένα όριο πάνω από τους κανόνες', () => {
+  assert.deepEqual(S.orismata(['kolokytha', '--fakelos=/x', '--dokimi'], {}), { ergo: 'kolokytha', fakelos: '/x', dokimi: true });
+  assert.equal(S.orismata(['kolokytha'], { DEDOMENA3D_FAKELOS: '/y' }).fakelos, '/y');
+  assert.throws(() => S.orismata(['kolokytha', '--oxi'], {}), /Άγνωστη επιλογή/);
+  assert.throws(() => S.orismata([], {}), /όνομα έργου/);
+  const R = JSON.parse(awaitRules).rules.dedomena3d.$ergo;
+  assert.match(R.index.json['.validate'], new RegExp(`length <= ${S.ORIO_INDEX}\\b`));
+  assert.match(R.orofoi.$orofos.json['.validate'], new RegExp(`length <= ${S.ORIO_OROFOU}\\b`));
+});
+
+test('κανόνες: ίδια ανάγνωση με montela, καμία εγγραφή από client, κλειστό σχήμα', () => {
+  const R = JSON.parse(awaitRules).rules, D = R.dedomena3d.$ergo;
+  assert.equal(D['.read'], R.montela.$ergo['.read']);
+  assert.equal(D['.write'], false);
+  assert.equal(D.$allo['.validate'], false);
+  assert.equal(D.index.$allo['.validate'], false);
+  assert.equal(D.orofoi.$orofos.$allo['.validate'], false);
+  assert.equal(R.montela.$ergo['.write'], undefined, 'οι υπόλοιποι κόμβοι δεν αλλάζουν');
+});
+
+// ── φορτωτής ──
+const eggrafi = keimeno => ({ sha: S.sha256(keimeno), json: keimeno });
+function vasi(ekfrasi = {}) {
+  const t = { index: JSON.stringify({ orofoi: [{ id: '1', sha256: S.sha256(orofos('1')) }] }), 'orofoi/1': orofos('1'), ...ekfrasi };
+  const klisis = [];
+  return { klisis, fortosi: async d => { klisis.push(d); const k = t[d]; return k == null ? null : (typeof k === 'object' ? k : eggrafi(k)); } };
+}
+
+test('φορτωτής: index → kanavos.vale· όροφος με έλεγχο sha· cache μία φορά', async () => {
+  const { klisis, fortosi } = vasi(); const vale = []; const f = dedomena3d({ fortosi, kanavos: { vale: x => vale.push(x) } });
+  const ix = await f.index(); await f.index();
+  assert.equal(ix.orofoi.length, 1); assert.equal(vale.length, 1);
+  const d = await f.orofos('1'); await f.orofos('1');
+  assert.equal(d.orofos.id, '1');
+  assert.deepEqual(klisis, ['index', 'orofoi/1']);
+  assert.equal(await sha256Keimenou('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+});
+
+test('φορτωτής: λείπουν δεδομένα ⇒ null + ειδοποίηση, χωρίς σφάλμα', async () => {
+  const sf = []; const f = dedomena3d({ fortosi: async () => null, sfalma: (d, m) => sf.push([d, m]) });
+  assert.equal(await f.index(), null); assert.equal(await f.orofos('1'), null);
+  assert.ok(sf.length >= 2);
+  const g = dedomena3d({ fortosi: async () => { throw new Error('δίκτυο'); } });
+  assert.equal(await g.index(), null);
+  assert.throws(() => dedomena3d({}), /fortosi/);
+});
+
+test('φορτωτής: λάθος sha, λάθος μορφή, ξένο md5 ή όροφος εκτός index ⇒ null', async () => {
+  const sf = [];
+  const ok = (t) => dedomena3d({ ...vasi(t), sfalma: (d, m) => sf.push(`${d}: ${m}`) });
+  assert.equal(await ok({ index: { sha: 'a'.repeat(64), json: '{"orofoi":[]}' } }).index(), null);
+  assert.equal(await ok({ index: { sha: 'oxi', json: '{}' } }).index(), null);
+  assert.equal(await ok({ index: '[1' }).index(), null);
+  const f = ok({ 'orofoi/1': orofos('1') + ' ' });   // αρχείο διαφορετικό από το sha του index
+  f.katharise(); assert.equal(await f.orofos('1'), null);
+  assert.equal(await ok().orofos('2'), null, 'όροφος που δεν είναι στο index');
+  assert.equal(await ok().orofos('../x'), null);
+  assert.ok(sf.some(s => /sha256/.test(s)) && sf.some(s => /μη έγκυρο JSON/.test(s)));
+});
