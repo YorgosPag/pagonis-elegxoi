@@ -9,6 +9,7 @@ export { dimiourgia } from './pyrinas.js';
 export { dentroDedomena, dentroUI, syndeseAnoigma } from './dentro.js';
 export { epipedaUI } from './epipeda_ui.js';
 export * as taxinomisiEpipedon from './taxinomisi_epipedon.js';
+export * as foreasOrganismos from './foreas_organismos.js';
 export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon.js';
 export { neoEpilegmeno, prosfataKeimena, syntomoKeimeno } from './lista_thematon.js';
 export { syzitisiUI, morfiImerominias } from './syzitisi.js';

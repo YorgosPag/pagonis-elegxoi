@@ -83,7 +83,7 @@ const IDIOTITES_IFC = [
 ];
 const shaKeimenou = t => createHash('sha256').update(t, 'utf8').digest('hex');
 
-export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, anapodo = false, dedomena3d = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
+export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, anapodo = false, dedomena3d = false, eggrafa = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
   const vasi = {}, orofoi = [], orofoi3d = [], ylika = [...YLIKA, ...(finirisma ? [FINIRISMA] : []), ...(anapodo ? [ANAPODO] : [])];
   for (const f of [1, 2]) {
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o)).map((o, i) => (dedomena3d ? { ...o, gid: gidIfc(f, i) } : o));
@@ -106,7 +106,12 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
   });
   if (dedomena3d) {   // index: όροφοι με το sha256 τους + άξονες κανάβου σε συντεταγμένες IFC (Z πάνω· 3D (x, y, z) = IFC (x, −z, y))
     const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [
-      { onoma: 'Α', arxi: [-5, 0, 0], telos: [-5, 10, 0] }, { onoma: 'Β', arxi: [5, 0, 0], telos: [5, 10, 0] }, { onoma: '1', arxi: [-5, 0, 0], telos: [5, 0, 0] }] });
+      { onoma: 'Α', arxi: [-5, 0, 0], telos: [-5, 10, 0] }, { onoma: 'Β', arxi: [5, 0, 0], telos: [5, 10, 0] }, { onoma: '1', arxi: [-5, 0, 0], telos: [5, 0, 0] }],
+      // ΣΥΓ-08 (#385): IfcDocumentReference του τοίχου (στοιχείο 1 του 1ου ορόφου)· ένας ασφαλής σύνδεσμος, ένας javascript:, ένας τοπικός
+      ...(eggrafa ? { eggrafa: [
+        { kleidi: 'd1', eidos: 'IfcDocumentReference', tautotita: 'ΤΠ-01', onoma: 'Τεχνική περιγραφή', topothesia: 'https://example.com/tp.pdf', stoixeia: [gidIfc(1, 1)] },
+        { kleidi: 'd2', eidos: 'IfcDocumentReference', tautotita: null, onoma: 'Κακός σύνδεσμος', topothesia: 'javascript:alert(1)', stoixeia: [gidIfc(1, 1)] },
+        { kleidi: 'd3', eidos: 'IfcDocumentReference', tautotita: null, onoma: 'Σχέδιο κολώνας', topothesia: 'https://example.com/k.pdf', stoixeia: [gidIfc(1, 0)] }] } : {}) });
     vasi['dedomena3d/kolokytha/index'] = { sha: shaKeimenou(json), json };
   }
   const orofos = f => ({
