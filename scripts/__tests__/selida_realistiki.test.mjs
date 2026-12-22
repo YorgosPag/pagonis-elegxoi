@@ -20,6 +20,8 @@ const VOITHOI = `
     const { renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4);
     __v3.sxediase(); requestAnimationFrame(() => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); window.__b = { b, w, h };
       const m = {}, g = 100 * renderer.getPixelRatio(); for (let i = 0; i < b.length; i += 4) { if ((i / 4) % w < g && i / 4 / w < g) continue; const k = [b[i] >> 3, b[i + 1] >> 3, b[i + 2] >> 3].join(); m[k] = (m[k] || 0) + 1; } ok(m); }); })); });
+  /** ΚΑΤ-ΕΡΓ-01: πόσα εικονοστοιχεία έχουν το χρώμα των ορατών ακμών (LineSegments) της σκηνής, όπως βγαίνει στην οθόνη (sRGB). */
+  window.__akmi = m => { const k = new Set(); __v3.eswteriko.scene.traverseVisible(o => { if (o.isLineSegments && o.material && o.material.color) k.add(Object.values(o.material.color.getRGB({}, 'srgb')).map(x => Math.round(x * 255) >> 3).join()); }); return [...k].reduce((a, x) => a + (m[x] || 0), 0); };
   window.__token = n => { const i = document.createElement('i'); i.style.color = 'var(' + n + ')'; document.body.append(i); const c = getComputedStyle(i).color.match(/\\d+/g).slice(0, 3).map(x => x >> 3).join(); i.remove(); return c; };
   /** Πόσα εικονοστοιχεία άλλαξαν (> 24 σε κάποιο κανάλι) από την προηγούμενη λήψη· η λήψη μένει για την επόμενη σύγκριση. */
   window.__diafora = async () => { const a = window.__b?.b; await __xromata(); const b = window.__b.b; if (!a || a.length !== b.length) return -1;
@@ -40,7 +42,7 @@ async function anoixe(opts = {}) {
 }
 const patimeno = (s, g) => s.trexe(`return [...document.querySelectorAll('${g} button[aria-pressed=true]')].map(b => b.dataset.e || b.dataset.v).join();`);
 const url = async s => new URL(await s.trexe('return location.href;')).searchParams.get('emfanisi');
-const eikona = s => s.trexe(`const m = await __xromata(); return { ink: m[__token('--ink')] || 0, polla: Object.entries(m).filter(e => e[1] > 30).map(e => e[0]) };`);
+const eikona = s => s.trexe(`const m = await __xromata(); return { ink: m[__token('--ink')] || 0, akmi: __akmi(m), polla: Object.entries(m).filter(e => e[1] > 30).map(e => e[0]) };`);
 const kokkino = c => { const [r, g, b] = c.split(',').map(Number); return r > g + 4 && r > b + 4; };
 const katastasi = s => s.trexe('return __v3.realistiki.katastasi();');
 const pathitikaLathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
@@ -57,7 +59,7 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     await s.klik('#v3emf [data-e=grammes]');
     const grammes = await eikona(s);
     await s.klik('#v3emf [data-e=skiasi]');
-    assert.ok(skiasi.polla.some(kokkino) && skiasi.ink > 200, 'σκίαση: χρώμα επιπέδου και ακμές');
+    assert.ok(skiasi.polla.some(kokkino) && skiasi.akmi > 200, `σκίαση: χρώμα επιπέδου και (απαλές) ακμές (${skiasi.akmi})`);   // ΚΑΤ-ΕΡΓ-01: η ετικέτα ύψους έγινε DOM
 
     await s.klik('#v3emf [data-e=realistiki]');
     assert.deepEqual([await patimeno(s, '#v3emf'), await url(s), await s.trexe('return __v3.emfanisi();')], ['realistiki', 'realistiki', 'realistiki']);

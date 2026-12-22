@@ -47,14 +47,14 @@ test('χωρίς `goneas`: κανένα σύνολο → null, και το dentr
   assert.equal(o.thesi, undefined);
   assert.ok(o.epipeda.every(e => !('dentro' in e)));
   assert.deepEqual(o.epipeda.map(e => [e.ly, e.stoixeia.map(s => s.id)]),
-    [['ΚΑΓΚΕΛΑ', [2, 4, 3]], ['ΜΑΡΜΑΡΑ', [8, 7]], ['ΣΚΑΛΕΣ', [0, 1, 5]], ['ΤΟΙΧΟΙ', [6]]]);
+    [['ΣΚΑΛΕΣ', [0, 1, 5]], ['ΚΑΓΚΕΛΑ', [2, 4, 3]], ['ΜΑΡΜΑΡΑ', [8, 7]], ['ΤΟΙΧΟΙ', [6]]], 'σειρά: ομάδες του #45, «Λοιπά» τελευταία');
   assert.deepEqual(Object.keys(o.epipeda[0].stoixeia[0]), ['id', 'etiketa', 'onoma', 'kod', 'pgh']);
 });
 
 test('dentroDedomena με `goneas`: επίπεδα με dentro + όλα τα μέλη στο stoixeia (αναζήτηση, πλήθος), thesi για το άνοιγμα', () => {
   const [o] = dentroDedomena(v3Me(F));
-  assert.deepEqual(o.epipeda.map(e => e.ly), ['ΜΑΡΜΑΡΑ', 'ΣΚΑΛΕΣ', 'ΤΟΙΧΟΙ']);
-  const sk = o.epipeda[1];
+  assert.deepEqual(o.epipeda.map(e => e.ly), ['ΣΚΑΛΕΣ', 'ΜΑΡΜΑΡΑ', 'ΤΟΙΧΟΙ']);
+  const sk = o.epipeda[0];
   assert.equal(sk.stoixeia.length, 6, 'το πλήθος του επιπέδου μετρά όλα τα μέλη');
   assert.deepEqual(sk.stoixeia.map(s => s.etiketa), ['ΚΓ-02', 'Ράβδος 1', 'Ράβδος 2', 'ΣΚ-01', 'Σκαλοπάτι 1', 'Σκαλοπάτι 2']);
   assert.equal(sk.dentro.length, 1);
@@ -96,7 +96,7 @@ test('μόνο `p` (διαδρομή σκηνής / kpath), χωρίς `goneas`:
   const mePath = F.map(({ goneas, ...f }) => ({ ...f, p: `ΟΡΟΦΟΣ_1/${f.ly}` }));
   assert.equal(synolaDentrou(mePath, stoixeioTou), null);
   assert.ok(dentroDedomena(v3Me(mePath))[0].epipeda.every(e => !('dentro' in e)));
-  assert.equal(omadaStoixeiou(mePath[1]), 'ΣΚΑΛΕΣ', 'η ομάδα είναι το επίπεδο, όχι η διαδρομή');
+  assert.equal(omadaStoixeiou(mePath[1]), 'a', 'η ομάδα είναι το ίδιο το στοιχείο, όχι η διαδρομή ούτε το επίπεδο (#281)');
   assert.equal(omadaStoixeiou(F[1]), 'Σ', 'με goneas: το σύνολο');
-  assert.deepEqual(analysiEpilogis(mePath, 3, 'omada'), [3, 2, 4], 'ίδιο επίπεδο ΚΑΓΚΕΛΑ');
+  assert.deepEqual(analysiEpilogis(mePath, 3, 'omada'), [3], 'μόνο το ίδιο, όχι όλο το επίπεδο ΚΑΓΚΕΛΑ (#281)');
 });

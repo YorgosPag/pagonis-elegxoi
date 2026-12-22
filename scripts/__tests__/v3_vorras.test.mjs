@@ -6,7 +6,7 @@ import './v3_three.mjs';
 const THREE = await import('three');
 const { gwniaVorra } = await import('../../public/arxeia.js');
 const { seIfc } = await import('../../public/v3/logiki.js');
-const { kyvos } = await import('../../public/v3/kyvos.js');
+const { kyvos, MEGETHOS_KYVOU, PERITHORIO_KYVOU, PYXIDA, simeiaPyxidas } = await import('../../public/v3/kyvos.js');
 const { axones } = await import('../../public/v3/axones.js');
 
 const RAD = Math.PI / 180;
@@ -57,11 +57,43 @@ test('ΚΑΤ-ΒΟΡ κύβος: κλικ στις έδρες ΒΟΡΡΑΣ / ΑΝ
         const a = (az + deg) * RAD, x = Math.sin(a), y = Math.cos(a);   // κάτοψη: δεξιόστροφα από το +y
         kitaxe(ctx.camera, [x * 10, 0, -y * 10]);                        // κοιτάζω την έδρα κατάματα
         const rr = sxediastis(); ctx.metaSxediasi.forEach(f => f(rr));
-        const b = { clientX: 800 - 10 - 48, clientY: 10 + 48, pointerId: 1 };   // κέντρο του κύβου
+        const b = { clientX: 800 - PERITHORIO_KYVOU - MEGETHOS_KYVOU / 2, clientY: PERITHORIO_KYVOU + MEGETHOS_KYVOU / 2, pointerId: 1 };   // κέντρο του κύβου
         for (const t of ['pointerdown', 'pointerup']) ctx.canvas.dispatchEvent(Object.assign(new Event(t, { cancelable: true }), b));
         const d = ctx.ploigisi.pros;
         assert.ok(d && Math.abs(d[0] - x) < 1e-6 && Math.abs(d[1]) < 1e-6 && Math.abs(-d[2] - y) < 1e-6, `${onoma} με βορρά ${deg}°: ${d}`);
       }
+    }
+  }
+});
+
+test('ΚΑΤ-ΕΡΓ-01 πυξίδα του κύβου (όπως ViewCube): Β / Α / Ν / Δ γύρω από τη βάση, το Β δείχνει τον βορρά της κάτοψης', () => {
+  assert.deepEqual(simeiaPyxidas(1, 0).map(s => [s.gramma, s.thesi.map(v => v + 0)]), [['Β', [0, 0, -1]], ['Α', [1, 0, 0]], ['Ν', [0, 0, 1]], ['Δ', [-1, 0, 0]]]);
+  assert.equal(PYXIDA.xromaVorra, '#e65100', 'ίδιο πορτοκαλί με τη μύτη του βέλους βορρά της κάτοψης');
+  for (const deg of [0, 0.5101, 30, -75]) {
+    for (const tropos of ['rythmisi', 'argotera']) {
+      const ctx = neo(tropos === 'rythmisi' ? deg : 0), k = kyvos(ctx);
+      if (tropos === 'argotera') k.api.vorras(deg);
+      kitaxe(ctx.camera, [3, 4, 5]);
+      const rr = sxediastis(); ctx.metaSxediasi.forEach(f => f(rr));
+      const skini = rr.k.at(-1).skini;
+      for (const [g, az] of [['Β', 0], ['Α', 90], ['Ν', 180], ['Δ', 270]]) {
+        const o = skini.getObjectByName(`pyxida-${g}`);
+        assert.ok(o && o.isSprite, g);
+        const p = new THREE.Vector3(); o.getWorldPosition(p);
+        const plan = [p.x, -p.z], a = (az + deg) * RAD;   // κάτοψη: δεξιόστροφα από το +y
+        assert.ok(Math.abs(plan[0] / Math.hypot(...plan) - Math.sin(a)) < 1e-6 && Math.abs(plan[1] / Math.hypot(...plan) - Math.cos(a)) < 1e-6, `${g} με βορρά ${deg}°`);
+        assert.ok(p.y < -0.5, 'κάτω από τη βάση του κύβου');
+      }
+      // όλη η πυξίδα χωρά στο τετράγωνο του κύβου (ορθογραφική ±1,2) από κάθε κατεύθυνση
+      for (const apo of [[0, 10, 0], [10, 0, 0], [5, 4, -6], [-4, 3, 4]]) {
+        kitaxe(ctx.camera, apo); const r2 = sxediastis(); ctx.metaSxediasi.forEach(f => f(r2));
+        r2.k.at(-1).skini.getObjectByName('pyxida').traverse(o => {
+          if (!o.isSprite) return;
+          const q = new THREE.Vector3(); o.getWorldPosition(q); q.project(r2.k.at(-1).kam);
+          assert.ok(Math.abs(q.x) <= 0.92 && Math.abs(q.y) <= 0.92, `${o.name} μέσα στο τετράγωνο από ${apo}: ${q.x}, ${q.y}`);
+        });
+      }
+      k.katastrofi();
     }
   }
 });

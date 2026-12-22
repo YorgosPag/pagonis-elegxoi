@@ -28,7 +28,8 @@ describe('ghLoridas.anoixtaPR (#106)', () => {
     const pr = ghLoridas('Α', trexe).anoixtaPR();
     assert.deepEqual(pr.map(p => [p.n, p.klados]), [[127, 'claude/lim-01-k105']]);
     assert.equal(typeof pr[0].grammi, 'string');
-    assert.ok(kliseis.every(k => k.startsWith('repos/YorgosPag/pagonis-bim/')), kliseis.join(' | '));
+    // + η λίστα των ανοιχτών PR του pagonis-elegxoi (θέματα 3D της Α, 21/12/2026)· τα PR χωρίς σήμανση lorida-a εκεί δεν διαβάζονται
+    assert.ok(kliseis.every(k => k.startsWith('repos/YorgosPag/pagonis-bim/') || k === 'repos/YorgosPag/pagonis-elegxoi/pulls?state=open&per_page=100'), kliseis.join(' | '));
   });
 });
 

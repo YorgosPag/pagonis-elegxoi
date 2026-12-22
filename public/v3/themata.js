@@ -13,6 +13,10 @@ export const SOVAROTITES = Object.freeze(['Κρίσιμο', 'Σημαντικό'
 export const KATASTASEIS = Object.freeze(['Ανοιχτό', 'Σε εξέλιξη', 'Προς έλεγχο', 'Κλειστό']);
 /** BCF AssignedTo ως ρόλος ειδικότητας: Αρχιτεκτονικά / Στατικά / Ηλεκτρομηχανολογικά. */
 export const EIDIKOTITES = Object.freeze(['Α', 'S', 'Η/Μ']);
+/** ΘΕΜ-ΕΙΔ (Γιώργος 22/12/2026): ΟΝΟΜΑ που βλέπει ο χρήστης για κάθε κωδικό· ο κωδικός μένει ίδιος στη βάση και στο BCF AssignedTo. */
+export const ONOMATA_EIDIKOTITON = Object.freeze({ 'Α': 'Αρχιτεκτονικό', S: 'Στατικό', 'Η/Μ': 'Η/Μ' });
+/** Κωδικός → όνομα («S» → «Στατικό»)· άγνωστος κωδικός → ο ίδιος. */
+export const onomaEidikotitas = k => ONOMATA_EIDIKOTITON[k] ?? k;
 /** BCF TopicType. */
 export const TYPOI = Object.freeze(['Σύγκρουση', 'Έλεγχος', 'IDS', 'Θέμα μοντέλου']);
 

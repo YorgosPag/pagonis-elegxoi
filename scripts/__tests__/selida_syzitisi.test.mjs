@@ -36,8 +36,8 @@ test('syzitisi.js: καμία καθολική μεταβλητή του φυλ�
     assert.ok(!new RegExp(`(?<![\\w.$])${g}(?![\\w$])`).test(src), `βρέθηκε ${g}`);
   }
   const pk = JSON.parse(readFileSync(resolve(PUBLIC, 'v3/package.json'), 'utf8'));
-  assert.equal(pk.exports['./syzitisi'], './syzitisi.js');
-  assert.ok(pk.files.includes('syzitisi.js'));
+  assert.equal(pk.exports['./*'], './*.js');   // ΠΑΚΕΤΟ-01: κάθε module εξάγεται μέσω του wildcard
+  assert.ok(pk.files.includes('*.js'));
 });
 
 test('συζήτηση: λίστα σχολίων (κείμενο, όχι HTML), αποστολή με κουμπί και Ctrl+Enter, κενό / χωρίς σύνδεση', EPILOGES, async () => {

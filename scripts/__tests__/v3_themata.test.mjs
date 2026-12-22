@@ -155,6 +155,6 @@ test('extensions.xml: οι επιτρεπτές τιμές (Priorities, TopicSta
 
 test('package.json του v3: το themata.js εξάγεται και δημοσιεύεται', () => {
   const pk = JSON.parse(readFileSync(new URL('../../public/v3/package.json', import.meta.url), 'utf8'));
-  assert.equal(pk.exports['./themata'], './themata.js');
-  assert.ok(pk.files.includes('themata.js'));
+  assert.equal(pk.exports['./*'], './*.js');
+  assert.ok(pk.files.includes('*.js'));
 });

@@ -16,15 +16,23 @@
 //   · Το Tab των μερών προηγείται του Tab σε βάθος (perasma.js) μόνο όσο η επιλογή είναι σύνολο: το epilogi δημιουργείται
 //     πριν από το perasma (pyrinas.js), άρα ο ακροατής του document τρέχει πρώτος.
 //   · Το γεγονός «epilogi» έχει και `meri: {synolo, meros}` όταν η επιλογή είναι σύνολο ή μέρος του.
+// ΕΠΙΛ-03 (Tab όπως το Revit, απόφαση Γιώργου 21/12/2026):
+//   · Με τον δείκτη πάνω σε στοιχείο συνόλου, το Tab του perasma.js κυκλώνει τους υποψηφίους (ypopsifioi() εδώ → meri.js):
+//     όλο το σύνολο → κάθε μέρος του → το επόμενο στοιχείο που επικαλύπτεται, με «Tab: επόμενο (2/7)». Το κλικ επιλέγει
+//     ό,τι φωτίζεται (σύνολο ή μέρος, με την κατάσταση των μερών, άρα το Tab μετά το κλικ συνεχίζει από εκεί).
+//   · Μετά το κλικ σε σύνολο: ένδειξη «Tab: επόμενο (2/7) · Esc: όλο το σύνολο» κάτω στη μέση του 3D (αριστερά οι άξονες, δεξιά το ανθρωπάκι) (role=status).
+//   · Ανάλυση «Ομάδα» σε στοιχείο με `goneas`: το Tab βγάζει τα μέρη του άμεσου συνόλου (πριν: τίποτα).
+//   · Η κάτοψη 2D ακολουθεί μέσω του γεγονότος «epilogi» (syndesi_opseon), όπως κάθε επιλογή.
+//   · Tab μόνο με τον δείκτη πάνω στο 3D ή την εστίαση στον καμβά, ποτέ μέσα σε πεδίο κειμένου ή στο δέντρο.
 // 3D-ΔΕΝΤΡΟ-02 (#80): Ctrl+H = «Κρύψε» την επιλογή (Navisworks), με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
 //   «Πολλαπλή επιλογή» (api.pollapli) για την αφή, όπου δεν υπάρχει Ctrl: κάθε άγγιγμα βάζει / βγάζει.
 import * as THREE from 'three';
 import {
   kyklosEpilogis, monadika, katopsiSe3d, tridiastatoSeKatopsi, kleidi, apoKleidi, analysiEpilogis, egkyriAnalysi,
-  syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, gidLista,
+  syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, piasmenoStinKatopsi, gidLista,
 } from './logiki.js';
 import { KANALI } from './ylika.js';
-import { synola, klik as klikMeri, katevasma, pliktroMeri } from './meri.js';
+import { synola, klik as klikMeri, katevasma, pliktroMeri, synoloStoixeiou, olaTou, ypopsifioi as ypopsifioiMeri, keimenoMeron } from './meri.js';
 
 const KLIK_PX = 5;
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true], [role=tree]';
@@ -82,9 +90,12 @@ export function epilogi(ctx) {
     meri = nea.length ? m : null;
     const pl = trexousa && plirofories(trexousa.orofos, trexousa.id, nea.length > 1 ? { ...extra, kyklos: undefined } : extra);
     ctx.zitaSxediasi();
-    ev.emit('epilogi', pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
-      ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null);
-    return pl;
+    // #263: η επιστροφή = ό,τι και το συμβάν (με `ola` / `plithos`): η κάτοψη της «Κάτοψη + 3D» καλεί apoKatopsi
+    // σιωπηλά (χωρίς το συμβάν) και ζωγραφίζει από την επιστροφή, οπότε χωρίς `ola` έμενε κόκκινο μόνο το τελευταίο.
+    const p = pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
+      ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null;
+    ev.emit('epilogi', p);
+    return p;
   }
 
   /**
@@ -99,20 +110,25 @@ export function epilogi(ctx) {
     let k = kleidi(r.id, id), m = null;
     const sm = meAnalysi && analysi === 'stoixeio' ? klikMeri(synolaOrofou(r), id) : null;
     if (sm?.synolo != null) m = { orofos: r.id, k: sm };
-    const ids = (m ? sm.ids : meAnalysi ? analysiEpilogis(r.feats, id, analysi) : [id]).filter(i => i === id || !r.kat.get(i, KANALI.kryfo));
-    if (m) k = kleidi(r.id, ids[0]);   // τρέχον = η κεφαλή του συνόλου (ή το πρώτο ορατό μέρος του)
+    // ΕΠΙΛ-03: ανάλυση «Ομάδα» σε μέρος συνόλου (`goneas`): ίδια στοιχεία με πριν, αλλά το Tab βγάζει τα μέρη του άμεσου συνόλου
+    if (meAnalysi && analysi === 'omada' && tropos === 'nea') {
+      const s = synolaOrofou(r), x = synoloStoixeiou(s, id);
+      if (x && x.kleidi === r.feats[id]?.goneas) m = { orofos: r.id, k: { ids: olaTou(s, x.kleidi), synolo: x.kleidi, meros: null } };
+    }
+    const ids = (sm?.synolo != null ? sm.ids : meAnalysi ? analysiEpilogis(r.feats, id, analysi) : [id]).filter(i => i === id || !r.kat.get(i, KANALI.kryfo));
+    if (sm?.synolo != null) k = kleidi(r.id, ids[0]);   // τρέχον = η κεφαλή του συνόλου (ή το πρώτο ορατό μέρος του)
     const nea = syndyasmos(synolo, ids.map(i => kleidi(r.id, i)), tropos);
     return valeSynolo(nea, { ...allo, meri: tropos === 'nea' ? m : null }, k);
   }
 
   /** ΕΠΙΛ-02: εφαρμόζει μια κατάσταση του meri.js (null = καμία επιλογή). Τα κρυφά μέρη δεν επιλέγονται. */
-  function efarmoseMeri(orofos, k, apo = '3d') {
+  function efarmoseMeri(orofos, k, apo = '3d', extra = {}) {
     const r = rec(orofos);
     if (!k || !r?.kat) return valeSynolo([], { apo });
     const ids = k.ids.filter(i => !r.kat.get(i, KANALI.kryfo));
     if (!ids.length) return null;
     const proto = kleidi(r.id, typeof k.meros === 'number' && ids.includes(k.meros) ? k.meros : ids[0]);
-    return valeSynolo(ids.map(i => kleidi(r.id, i)), { apo, meri: k.synolo != null ? { orofos: r.id, k } : null }, proto);
+    return valeSynolo(ids.map(i => kleidi(r.id, i)), { ...extra, apo, meri: k.synolo != null ? { orofos: r.id, k } : null }, proto);
   }
 
   /** ΕΠΙΛ-02: Tab / Shift+Tab / Enter / Esc πάνω στο σύνολο. true αν το πλήκτρο αφορούσε τα μέρη (και εφαρμόστηκε). */
@@ -147,6 +163,7 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
     const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
@@ -154,7 +171,15 @@ export function epilogi(ctx) {
     if (t) {
       kyklos = { x: e.clientX, y: e.clientY, t: performance.now(), kleidia: t.kleidia, i: t.i };   // το επόμενο κλικ συνεχίζει από εδώ
       teleytaioKlik = { orofos: t.orofos, id: t.id };
-      epilexe(t.orofos, t.id, { apo: '3d', simeio: t.simeio, kyklos: { i: t.i + 1, n: t.n }, tropos, analysi: true });
+      const extra = { apo: '3d', simeio: t.simeio, kyklos: { i: t.i + 1, n: t.n } };
+      // ΕΠΙΛ-03: ο υποψήφιος του Tab είναι σύνολο ή μέρος του → η κατάσταση των μερών, ώστε το Tab να συνεχίζει από εκεί
+      if (t.meri && tropos === 'nea') { efarmoseMeri(t.orofos, t.meri, '3d', extra); return; }
+      if (t.meri?.meros != null && t.ids?.length) {   // Ctrl+κλικ σε μέρος: μπαίνει / βγαίνει ΜΟΝΟ το μέρος
+        const r = rec(t.orofos);
+        if (r?.kat) valeSynolo(syndyasmos(synolo, t.ids.map(i => kleidi(r.id, i)), tropos), extra, kleidi(r.id, t.id));
+        return;
+      }
+      epilexe(t.orofos, t.id, { ...extra, tropos, analysi: true });
       return;
     }
     const xtypimata = ctx.aktina(ctx.ndc(e.clientX, e.clientY));
@@ -190,6 +215,26 @@ export function epilogi(ctx) {
     e.preventDefault();
     e.stopImmediatePropagation();   // Tab: όχι και ο κύκλος σε βάθος του perasma.js
   }, { signal });
+
+  // ΕΠΙΛ-03: ένδειξη «Tab: επόμενο (2/7) · Esc: όλο το σύνολο» όσο η επιλογή είναι σύνολο (γραμμή κατάστασης του Revit)
+  const goneas = canvas.parentElement;
+  const endeixiMeron = egg?.createElement && goneas?.append ? egg.createElement('div') : null;
+  if (endeixiMeron) {
+    endeixiMeron.className = 'v3-meri-endeixi';
+    endeixiMeron.setAttribute('role', 'status');
+    endeixiMeron.hidden = true;
+    Object.assign(endeixiMeron.style ?? {}, {
+      position: 'absolute', left: '50%', bottom: '10px', transform: 'translateX(-50%)', zIndex: '3', maxWidth: 'calc(100% - 180px)', pointerEvents: 'none',
+      padding: '4px 8px', borderRadius: '6px', background: 'rgba(20,24,33,.85)', color: '#fff', font: '12px/1.3 system-ui, sans-serif',
+    });
+    goneas.append(endeixiMeron);
+  }
+  const off = [ev.on?.('epilogi', () => {
+    if (!endeixiMeron) return;
+    const r = meri && rec(meri.orofos), t = r ? keimenoMeron(synolaOrofou(r), meri.k) : '';
+    endeixiMeron.textContent = t;
+    endeixiMeron.hidden = !t;
+  })];
 
   // απομόνωση: την κατάσταση την κρατά το oratotita.js (η ίδια με τα κουτάκια του δέντρου)
   const deixeOla = () => ctx.oratotita.vale({}, true);
@@ -242,21 +287,46 @@ export function epilogi(ctx) {
     return epilexe(k.orofos, k.id, { apo: 'api' });
   }
 
-  /** Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου. */
-  function apoKatopsi(x, y, orofos = ctx.orofos) {
+  /**
+   * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου:
+   * {orofos, id, simeio, …} ή null. ΔΕΝ αλλάζει την επιλογή (ΚΑΤ-HOVER-01, #263: το πέρασμα της κάτοψης ρωτά το ίδιο).
+   */
+  function stinKatopsi(x, y, orofos = ctx.orofos) {
     // Η κάτοψη δείχνει ό,τι κόβει το ύψος τομής ΚΑΙ ό,τι φαίνεται κάτω από αυτό. Η ακτίνα ξεκινά ΠΑΝΩ από τον όροφο
     // (αν ξεκινούσε στο ύψος τομής, θα ήταν ΜΕΣΑ στην κομμένη κολώνα και δεν θα τη χτυπούσε), χωρίς τα επίπεδα τομής,
     // και κρατά μόνο στοιχεία που αρχίζουν κάτω από το ύψος τομής: όχι πρέκια, φωτιστικά οροφής, ό,τι κρέμεται από πάνω.
     orofos = String(orofos);
     const fo = ctx.flo(orofos), p = katopsiSe3d(x, y), r = rec(orofos);
-    if (!r) { epilexe(null, null, { apo: 'katopsi' }); return null; }
+    if (!r) return null;
     const ypsos = fo?.stathmes?.tomi ?? Infinity;
     const korifi = r.feats.reduce((m, f) => (f.bb ? Math.max(m, f.bb[4]) : m), -Infinity) + 1;
     const ap = ctx.aktina(null, new THREE.Vector3(p.x, korifi, p.z), new THREE.Vector3(0, -1, 0), { xorisTomes: true })
       .filter(h => h.orofos === orofos && (r.feats[h.id]?.bb?.[1] ?? -Infinity) <= ypsos + 1e-3);
-    const h = ap.find(a => !a.tzami) || ap[0];
-    if (!h) { epilexe(null, null, { apo: 'katopsi' }); return null; }
-    return epilexe(h.orofos, h.id, { apo: 'katopsi', simeio: h.simeio });
+    return ap.find(a => !a.tzami) || ap[0] || null;
+  }
+
+  /**
+   * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → επιλογή του στοιχείου που βρίσκει το stinKatopsi.
+   * ΘΕΜ-ΠΙΝΕΖΑ (#231): tropos = 'enallagi' (Ctrl+κλικ: μπαίνει / βγαίνει από την επιλογή, κλικ στο κενό δεν την αδειάζει).
+   */
+  function apoKatopsi(x, y, orofos = ctx.orofos, { tropos = 'nea' } = {}) {
+    const h = stinKatopsi(x, y, orofos);
+    if (!h) { epilexe(null, null, { apo: 'katopsi', tropos }); return null; }
+    return epilexe(h.orofos, h.id, { apo: 'katopsi', simeio: h.simeio, tropos });
+  }
+
+  /**
+   * ΘΕΜ-ΠΙΝΕΖΑ (#231): παράθυρο στην κάτοψη (rect σε μ. κάτοψης, logiki.orthogonio) → επιλογή στο ΙΔΙΟ σύνολο με το 3D.
+   * eidos 'window' | 'crossing' (logiki.eidosParathyrou) · tropos όπως το parathyro του 3D. Χωρίς τα κρυφά. → πόσα πιάστηκαν.
+   */
+  function parathyroKatopsis(rect, eidos = 'window', tropos = 'nea', orofos = ctx.orofos) {
+    orofos = String(orofos);
+    const r = rec(orofos);
+    if (!r?.kat) return 0;
+    const ypsos = ctx.flo(orofos)?.stathmes?.tomi ?? Infinity, nea = [];
+    r.feats.forEach((f, i) => { if (f?.bb && !r.kat.get(i, KANALI.kryfo) && piasmenoStinKatopsi(f.bb, rect, eidos, ypsos)) nea.push(kleidi(r.id, i)); });
+    valeSynolo(syndyasmos(synolo, nea, tropos), { apo: 'parathyro' });
+    return nea.length;
   }
 
   /** Εστίαση της κάμερας σε όλα τα επιλεγμένα (με περιθώριο), από την τρέχουσα κατεύθυνση. */
@@ -327,7 +397,15 @@ export function epilogi(ctx) {
   return {
     katharise: () => { if (synolo.length) valeSynolo([], { apo: 'api' }); kyklos = null; },
     parathyro,
-    katastrofi() {},
+    katastrofi() { off.forEach(f => f?.()); endeixiMeron?.remove?.(); },
+    /**
+     * ΕΠΙΛ-03: χτυπήματα κάτω από τον δείκτη (ένα ανά στοιχείο, μπροστά → πίσω) → υποψήφιοι του Tab (meri.ypopsifioi), για το
+     * perasma.js. Μόνο με ανάλυση «Στοιχείο» (εκεί το κλικ επιλέγει σύνολα)· αλλιώς ένας υποψήφιος ανά στοιχείο, όπως πριν.
+     */
+    ypopsifioi(hits) {
+      if (analysi !== 'stoixeio') return (hits || []).map(h => ({ ...h, ids: [h.id], meri: null, kefali: null }));
+      return ypopsifioiMeri(hits, o => { const r = rec(o); return r?.kat ? synolaOrofou(r) : null; }, (o, i) => !!rec(o)?.kat?.get(i, KANALI.kryfo));
+    },
     get trexousa() { return trexousa; },
     api: {
       /** Επιλογή από έξω (δέντρο, πίνακας, θέμα BCF). Φορτώνει τον όροφο αν χρειάζεται. */
@@ -358,7 +436,12 @@ export function epilogi(ctx) {
         for (const r of ctx.FL.values()) r.feats.forEach((f, id) => { if (gidLista(f.gid).includes(timi) || f.ud?.PGH_ID === timi) ap.push({ orofos: r.id, id }); });
         return ap;
       },
-      apoKatopsi,
+      apoKatopsi, parathyroKatopsis,
+      /** ΚΑΤ-HOVER-01 (#263): το στοιχείο κάτω από σημείο της κάτοψης (x, y σε μ.) → {orofos, id} ή null· ΔΕΝ αλλάζει την επιλογή. */
+      stinKatopsi(x, y, orofos) { const h = stinKatopsi(x, y, orofos ?? ctx.orofos); return h ? { orofos: h.orofos, id: h.id } : null; },
+      /** ΚΑΤ-ΕΡΓ-01: το πρώτο ορατό στοιχείο κάτω από το σημείο της οθόνης (clientX / clientY) → {orofos, id} ή null· ΔΕΝ αλλάζει
+       *  την επιλογή (για το μενού του δεξιού κλικ: «δεξί κλικ σε μη επιλεγμένο το επιλέγει πρώτα» το κάνει η σελίδα). */
+      stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y))[0]; return h ? { orofos: h.orofos, id: h.id } : null; },
       katharise: () => epilexe(null, null, { apo: 'api' }),
       trexousa: () => (trexousa ? plirofories(trexousa.orofos, trexousa.id) : null),
       monoAuto, krypse, deixeOla, deixeKryfo,

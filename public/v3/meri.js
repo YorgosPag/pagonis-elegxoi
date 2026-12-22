@@ -157,3 +157,52 @@ export function pliktroMeri(s, k, { key, shiftKey = false, ctrlKey = false, altK
   if (key === 'Escape' && !shiftKey) return k.meros == null ? undefined : piso(s, k);
   return undefined;
 }
+
+/**
+ * ΕΠΙΛ-03 (Tab όπως το Revit, απόφαση Γιώργου 21/12/2026): οι υποψήφιοι κάτω από τον δείκτη, με τη σειρά του Tab.
+ * hits = ένα χτύπημα ανά στοιχείο, από μπροστά προς τα πίσω ({orofos, id, k, …}, ctx.aktina). Για κάθε χτύπημα:
+ *   · στοιχείο συνόλου → ΠΡΩΤΑ όλο το εξωτερικό σύνολο, μετά κάθε άμεσο μέρος του (στοιχείο ή υπο-σύνολο)· τα επόμενα χτυπήματα
+ *     του ίδιου συνόλου δεν ξαναμπαίνουν·
+ *   · στοιχείο χωρίς σύνολο → το ίδιο·
+ * ώσπου να φτάσει στο επόμενο στοιχείο που επικαλύπτεται. Υποψήφιος: {…χτύπημα, id: αντιπρόσωπος, k: μοναδικό κλειδί,
+ * ids: ό,τι φωτίζεται, meri: κατάσταση του meri.js ή null}. Μέρη με ΟΛΑ τα στοιχεία κρυφά δεν μπαίνουν· μέρος με τα ίδια
+ * ακριβώς στοιχεία με το σύνολο (σύνολο ενός μέρους, χωρίς κεφαλή) δεν μπαίνει δεύτερη φορά. Το κλειδί είναι το `k` του
+ * χτυπήματος όταν ο υποψήφιος είναι ένα στοιχείο (ώστε το ξανά-κλικ να συνεχίζει τον κύκλο), αλλιώς «όροφος#Σκλειδί».
+ * synolaGia(orofos) → τα σύνολα του ορόφου (synola) ή null· kryfo(orofos, id) → true αν είναι κρυφό.
+ */
+export function ypopsifioi(hits, synolaGia, kryfo = () => false) {
+  const ap = [], eginan = new Set();
+  const valE = (h, ids, meri, kleidi, kefali = null) => {
+    const orata = ids.filter(i => !kryfo(h.orofos, i));
+    if (!orata.length) return;
+    const k = ids.length === 1 ? `${h.orofos}#${ids[0]}` : `${h.orofos}#Σ${kleidi}`;
+    if (ap.some(a => a.k === k)) return;
+    ap.push({ ...h, id: ids.length === 1 ? ids[0] : (orata.includes(h.id) ? h.id : orata[0]), k, ids, meri, kefali });
+  };
+  for (const h of hits || []) {
+    const s = synolaGia?.(h.orofos), x = s && rizaStoixeiou(s, h.id);
+    if (!x) { valE(h, [h.id], null, null); continue; }
+    const kl = `${h.orofos}|${x.kleidi}`;
+    if (eginan.has(kl)) continue;
+    eginan.add(kl);
+    const ola = olaTou(s, x.kleidi);
+    valE(h, ola, katastasi(s, x.kleidi, null), x.kleidi, x.kefali);
+    for (const p of x.paidia) {
+      const ids = olaTou(s, p);
+      if (ids.length === ola.length) continue;   // σύνολο ενός μέρους: ίδια στοιχεία με το σύνολο
+      valE(h, ids, katastasi(s, x.kleidi, p), p, typeof p === 'number' ? p : s.get(p)?.kefali ?? null);
+    }
+  }
+  return ap;
+}
+
+/**
+ * ΕΠΙΛ-03: η ένδειξη μετά το κλικ σε σύνολο, όπως η γραμμή κατάστασης του Revit: «Tab: επόμενο (2/7) · Esc: όλο το σύνολο».
+ * (0/N) = επιλεγμένο όλο το σύνολο. Κενό όταν η επιλογή δεν είναι σύνολο ή το σύνολο έχει ένα μόνο μέρος.
+ */
+export function keimenoMeron(s, k) {
+  const x = k?.synolo != null ? s?.get(k.synolo) : null, n = x?.paidia.length ?? 0;
+  if (n < 2) return '';
+  const i = k.meros == null ? 0 : x.paidia.indexOf(k.meros) + 1;
+  return `Tab: επόμενο (${i}/${n})${k.meros == null ? '' : ' · Esc: όλο το σύνολο'}`;
+}

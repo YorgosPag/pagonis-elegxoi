@@ -152,12 +152,12 @@ test('κλειστά στερεά: κουτί ναι, πλάκα χωρίς κά
 });
 
 // --- κάμερες
-function neaKamera({ aspect = 4 / 3 } = {}) {
+function neaKamera({ aspect = 4 / 3, provoli = 'orthografiki' } = {}) {
   const ak = new AbortController(), kam = kameres(), gegonota = [];
   valeAnalogia(kam, aspect);
   const canvas = Object.assign(new EventTarget(), { style: {}, clientWidth: 800, clientHeight: 600, getRootNode() { return this; }, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) });
   const oria = () => new THREE.Box3(new THREE.Vector3(-10, 0, -8), new THREE.Vector3(6, 15, 12));
-  const ctx = { THREE, canvas, kameres: kam, camera: kam.orthografiki, scene: new THREE.Scene(), signal: ak.signal, xromaEpilogis: { value: new THREE.Color() }, ev: { emit: (t, d) => gegonota.push([t, d]) },
+  const ctx = { THREE, canvas, kameres: kam, camera: kam[provoli], scene: new THREE.Scene(), signal: ak.signal, xromaEpilogis: { value: new THREE.Color() }, ev: { emit: (t, d) => gegonota.push([t, d]) },
     SEIRA: ['0'], proSxediasi: [], metaSxediasi: [], zitaSxediasi() {}, ndc: () => new THREE.Vector2(), aktina: () => [], oria, r: {} };
   ctx.ploigisi = ploigisi(ctx);
   ctx.ploigisi.estiasi('iso', false);
@@ -182,20 +182,36 @@ test('αρχή = «3D» = ισομετρική (ISO 5456-3): OrthographicCamera,
   assert.ok(o.z <= 1, 'μέσα στο near / far');
 });
 
-test('οι 8 γωνίες του κύβου = τα 8 ισομετρικά· «Πάνω» κατακόρυφο με τον βορρά πάνω· και από προοπτική γυρίζουν ορθογραφικά', () => {
-  for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) {
+test('οι 8 γωνίες του κύβου = τα 8 ισομετρικά· «Πάνω» κατακόρυφο με τον βορρά πάνω· με την ΙΔΙΑ κάμερα (V3-ΠΡΟΕΠ-01)', () => {
+  for (const p of ['orthografiki', 'prooptiki']) {
+    for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) {
+      const { ctx, api } = neaKamera();
+      api.provoli(p);
+      ctx.ploigisi.apoKateythynsi([x, y, z], null, true);
+      assert.equal(api.katastasi().provoli, p, 'ο κύβος κρατά την κάμερα');
+      api.katastasi().kateythynsi.forEach((v, i) => konta(v, -[x, y, z][i] / Math.sqrt(3), 1e-6));
+    }
     const { ctx, api } = neaKamera();
-    api.provoli('prooptiki');
-    ctx.ploigisi.apoKateythynsi([x, y, z], null, true);
-    assert.ok(ctx.camera.isOrthographicCamera);
-    api.katastasi().kateythynsi.forEach((v, i) => konta(v, -[x, y, z][i] / Math.sqrt(3), 1e-6));
+    api.provoli(p);
+    for (const o of ['pano', 'iso']) {
+      ctx.ploigisi.estiasi(o, false);
+      const k = api.katastasi();
+      assert.equal(k.provoli, p, `«${o}» κρατά την κάμερα`);
+      if (o === 'pano') { konta(k.kateythynsi[1], -1, 1e-6); konta(k.pano[2], -1, 1e-6); }
+      const s = stinOthoni(ctx);
+      // προοπτική: σφαίρα γύρω από το κουτί × 0.92 (misoGiaKouti) → οι κοντινές γωνίες ως ~10 % έξω, όπως και σήμερα
+      assert.ok(s.x <= (p === 'prooptiki' ? 1.15 : 1) && s.x > 0.5 && s.z <= 1, `${p} / ${o}: το κτίριο στην οθόνη (${s.x}, ${s.z})`);
+      assert.ok(!ctx.oria().containsPoint(ctx.camera.position), 'η κάμερα έξω από το κτίριο');
+    }
   }
-  const { ctx, api } = neaKamera();
-  api.provoli('prooptiki');
-  ctx.ploigisi.estiasi('pano', false);
-  const k = api.katastasi();
-  assert.equal(k.provoli, 'orthografiki');
-  konta(k.kateythynsi[1], -1, 1e-6); konta(k.pano[2], -1, 1e-6);
+});
+
+test('αρχική κάμερα προοπτική (r.provoli): η πρώτη εστίαση «3D» τη κρατά, χωρίς γεγονός «provoli»', () => {
+  const { ctx, api, gegonota } = neaKamera({ provoli: 'prooptiki' });
+  assert.ok(ctx.camera.isPerspectiveCamera);
+  assert.equal(api.katastasi().provoli, 'prooptiki');
+  api.katastasi().kateythynsi.forEach((v, i) => konta(v, [1, -1, -1][i] / Math.sqrt(3), 1e-6));
+  assert.deepEqual(gegonota.filter(g => g[0] === 'provoli'), []);
 });
 
 test('Ορθογραφική ↔ Προοπτική: ίδιος στόχος, ίδια διεύθυνση, ίδια κλίμακα στον στόχο· γεγονός «provoli»', () => {

@@ -21,9 +21,14 @@ import { delimiter, join, win32 } from 'node:path';
 import { INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
 
-/** Όριο της εντολής (στο μοντέλο του έργου: ~11''). Μικρότερο από το όριο όλου του montela.mjs (5'). */
+/** Όριο της εντολής. Μέτρηση στο P07 (22/12/2026, 64 MB IFC, 6573 IfcProduct, 4822 στοιχεία σε 8 GLB): 10,1'' συνολικά
+ *  (ifcopenshell.open 4,9''). Το 2' αφήνει ~12× περιθώριο και μένει μικρότερο από το όριο όλου του montela.mjs (5'). */
 export const ORIO_GLB_KLASI_MS = 2 * 60_000;
 export const ANAFORA = 'glb_klasi.json';
+/** Το κοινό κομμάτι κάθε προειδοποίησης «ανέβηκε χωρίς εμπλουτισμό» (glb_klasi.mjs, montela.mjs). Το sygxronismos.mjs το
+ *  βρίσκει στην έξοδο του montela.mjs και ξαναδοκιμάζει τον εμπλουτισμό σε επόμενο γύρο (#280): αλλιώς το μοντέλο θα έμενε
+ *  χωρίς κλάση / τύπο / γονέα ώσπου να αλλάξει ξανά το ίδιο το μοντέλο. */
+export const SIMA_XORIS_KLASI = 'ΧΩΡΙΣ κλάση IFC / τύπο / γονέα';
 const PROEPILOGES = Object.freeze({ python: 'C:/pagonis-bim/.venv/Scripts/python.exe', pagonis_bim: 'C:/pagonis-bim/src' });
 
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -39,9 +44,15 @@ export function rythmiseis(r) {
   return { ifc: t.ifc, python: t.python, pagonis_bim: t.pagonis_bim };
 }
 
-function deikse(r) {
+/** Γιατί απέτυχε η εντολή, σε μία γραμμή. Αν έληξε το εξωτερικό χρονόμετρο του spawnSync (ο φύλακας του me_orio.mjs δεν
+ *  πρόλαβε να κλείσει τη διεργασία: φορτωμένος υπολογιστής ή αρχείο που κολλάει στον δίσκο), όχι το «spawnSync … ETIMEDOUT»
+ *  της Node (#280: P07, 21/12/2026) αλλά τι σημαίνει. */
+export function deikse(r, orioMs = ORIO_GLB_KLASI_MS) {
   const k = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).filter(Boolean);
-  return k.slice(-3).join(' | ') || (r.error ? r.error.message : `κωδικός ${r.status}`);
+  const lixi = r.error?.code === 'ETIMEDOUT'
+    ? `δεν τελείωσε ούτε σε ${Math.round(orioMs / 1000)}'' (συνήθως ~10''), και η διεργασία έκλεισε αναγκαστικά — μάλλον πολύ φορτωμένος υπολογιστής ή το IFC κόλλησε στον δίσκο`
+    : null;
+  return [lixi, k.slice(-3).join(' | ')].filter(Boolean).join(' · ') || (r.error ? r.error.message : `κωδικός ${r.status}`);
 }
 
 /** Ελέγχει την έξοδο της εντολής απέναντι στην είσοδο. Πετά σφάλμα αν κάτι δεν ταιριάζει. Επιστρέφει την αναφορά. */
@@ -85,21 +96,23 @@ export function emploutise(fakelos, r, prosorinos, { trexe = trexeMeOrio, orioMs
       PYTHONPATH: [ry.pagonis_bim, process.env.PYTHONPATH].filter(Boolean).join(delimiter),
       PYTHONIOENCODING: 'utf-8',
     };
+    const arxi = Date.now();
     const res = trexe(ry.python, ['-m', 'pagonis_bim', 'glb-klasi', eisodos, ry.ifc, exodos], orioMs,
       { cwd: prosorinos, env, encoding: 'utf8', windowsHide: true });
-    if (res.error || res.status !== 0) throw new Error(`η εντολή απέτυχε: ${deikse(res)}`);
+    if (res.error || res.status !== 0) throw new Error(`η εντολή απέτυχε: ${deikse(res, orioMs)}`);
+    const diarkeia = ((Date.now() - arxi) / 1000).toFixed(1).replace('.', ',');
     const s = elegxeExodo(eisodos, exodos).synolo || {};
     const agnosta = Number(s.agnosta_gid) || 0;
     return {
       fakelos: exodos,
-      minyma: `✓ glb-klasi: κλάση IFC, τύπος και γονέας σε ${s.me_gid}/${s.features} στοιχεία (${s.glb} GLB)` +
+      minyma: `✓ glb-klasi: κλάση IFC, τύπος και γονέας σε ${s.me_gid}/${s.features} στοιχεία (${s.glb} GLB, σε ${diarkeia}'')` +
         (agnosta ? ` · ⚠ ${agnosta} GlobalId δεν υπάρχουν στο IFC (κενά πεδία σε αυτά) — μήπως το IFC είναι άλλης αναθεώρησης;` : ''),
     };
   } catch (e) {
     return {
       fakelos,
-      minyma: `⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: ${e.message}. Το μοντέλο 3D ανεβαίνει όπως είναι, ΧΩΡΙΣ κλάση IFC / τύπο / γονέα` +
-        ' («Όμοια» και συναρμολογήματα μένουν σβηστά). Το ανέβασμα δεν επηρεάζεται.',
+      minyma: `⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: ${e.message}. Το μοντέλο 3D ανεβαίνει όπως είναι, ${SIMA_XORIS_KLASI}` +
+        ' («Όμοια» και συναρμολογήματα μένουν σβηστά). Το ανέβασμα δεν επηρεάζεται· ο εμπλουτισμός ξαναδοκιμάζεται σε επόμενο γύρο.',
     };
   }
 }

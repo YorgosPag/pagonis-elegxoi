@@ -4,6 +4,9 @@
 //   · Το πολύ μία ακτίνα ανά PERASMA_MS (logiki.js) και καμία όσο κινείται η κάμερα ή είναι πατημένο κουμπί (περιστροφή).
 //   · Tab / Shift+Tab, με το ποντίκι πάνω στο 3D: επόμενο / προηγούμενο στοιχείο κατά μήκος της ακτίνας, με ένδειξη «2 από 4».
 //     Το κλικ επιλέγει αυτό που φωτίζεται (epilogi.js). Πεδία κειμένου κρατούν το Tab τους.
+//   · ΕΠΙΛ-03 (Tab όπως το Revit, 21/12/2026): οι υποψήφιοι έρχονται από το epilogi.ypopsifioi(): στοιχείο συνόλου →
+//     ΠΡΩΤΑ όλο το σύνολο (φωτίζεται ολόκληρο), μετά κάθε μέρος του, μετά το επόμενο στοιχείο που επικαλύπτεται. Ένδειξη
+//     «όνομα · Tab: επόμενο (2/7)» όταν υπάρχουν πάνω από ένας υποψήφιοι (και για σύνολο κάτω από τον δείκτη μόνο του).
 //   · 3D-HOVER-01 (#48): μετά από INFO_MS ακινησίας, μικρή ετικέτα «όνομα · κατηγορία · όροφος» (Revit tooltip, Navisworks
 //     Quick Properties). Στην αφή, με παρατεταμένο άγγιγμα (PIESI_MS). WCAG 2.1 §1.4.13: κλείνει με Esc, μένει όσο ο δείκτης
 //     είναι πάνω της, δεν καλύπτει τον δείκτη. Ποτέ κατά το σύρσιμο ή την περιστροφή.
@@ -11,19 +14,24 @@
 //     γράμματα 12px, πλάτος ως 280px με αναδίπλωση, πάντα μέσα στο παράθυρο.
 import { KANALI } from './ylika.js';
 import { ypodeixi } from './ypodeixi.js';
-import { PERASMA_MS, anamoniAktinas, endeixiKyklou, epipedoStoixeiou, etiketa as etiketaStoixeiou, kyklosTab, monadika } from './logiki.js';
+import { PERASMA_MS, anamoniAktinas, keimenoPerasmatos, kyklosTab, monadika } from './logiki.js';
 
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 export const INFO_MS = 400;      // ακινησία πριν από την ετικέτα (300–500 ms: να μην αναβοσβήνει)
 export const PIESI_MS = 500;     // παρατεταμένο άγγιγμα
 const PIESI_PX = 8;              // πιο πολύ = σύρσιμο, όχι παρατεταμένο άγγιγμα
 
-/** «Πλάκα εξώστη · ΦΕΡΩΝ · 5ος»: όνομα / κωδικός, κατηγορία (επίπεδο του δέντρου), όροφος. Κενό χωρίς στοιχείο. */
-export function keimenoPerasmatos(f, onomaOrofou) {
-  if (!f) return '';
-  const ly = epipedoStoixeiou(f);
-  return [etiketaStoixeiou(f), ly === '—' ? '' : ly, onomaOrofou || ''].filter(Boolean).join(' · ');
+/** ΕΠΙΛ-03: «K1.1 · Tab: επόμενο (1/2)»· σύνολο / μέρος πολλών στοιχείων: «Σύνολο ΣΚ-01 (6)» / «Μέρος ΚΓ-02 (3)». */
+export function keimenoYpopsifiou(h, feats, i, n) {
+  if (!h) return '';
+  const ids = h.ids || [h.id], f = feats?.[h.kefali ?? h.id];
+  const onoma = f?.kod || f?.n || '';
+  const ti = ids.length > 1 ? `${h.meri?.meros == null ? 'Σύνολο' : 'Μέρος'}${onoma && h.kefali != null ? ` ${onoma}` : ''} (${ids.length})` : onoma;
+  return n > 1 && i >= 0 ? `${ti} · Tab: επόμενο (${i + 1}/${n})` : ti;
 }
+
+/** «Πλάκα εξώστη · ΦΕΡΩΝ · 5ος»: ζει στο logiki.js (ΚΑΤ-HOVER-01, #263: κοινό με την κάτοψη)· μένει εξαγωγή και από εδώ. */
+export { keimenoPerasmatos };
 
 export function perasma(ctx) {
   const { canvas, ev, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
@@ -43,23 +51,20 @@ export function perasma(ctx) {
   const info = yInfo?.stoixeio || null;
 
   const rec = id => ctx.FL.get(String(id));
-  function anapse(k, nai) { if (k) rec(k.orofos)?.kat?.set(k.id, KANALI.perasma, nai); }
+  function anapse(k, nai) { if (k) for (const id of k.ids || [k.id]) rec(k.orofos)?.kat?.set(id, KANALI.perasma, nai); }
 
   function deixe() {
     const h = lista[i] || null;
     if (h?.k !== fotismeno?.k) {
       aporrifthike = null;
       anapse(fotismeno, false);
-      fotismeno = h && { orofos: h.orofos, id: h.id, k: h.k };
+      fotismeno = h && { orofos: h.orofos, id: h.id, k: h.k, ids: h.ids || [h.id] };
       anapse(fotismeno, true);
       ctx.zitaSxediasi();
     }
     if (etiketa) {
-      const f = h && rec(h.orofos)?.feats[h.id], t = endeixiKyklou(i, lista.length);
-      etiketa.hidden = !t || !thesi;
-      if (!etiketa.hidden) {
-        yEtiketa.deixe(`${t} · ${f?.kod || f?.n || ''}${tab ? '' : ' · Tab'}`, thesi.x, thesi.y);
-      }
+      etiketa.hidden = lista.length < 2 || i < 0 || !thesi;
+      if (!etiketa.hidden) yEtiketa.deixe(keimenoYpopsifiou(h, rec(h.orofos)?.feats, i, lista.length), thesi.x, thesi.y);
     }
     if (info && !info.hidden && h?.k !== infoK) krypseInfo();
     ev.emit('perasma', h ? { orofos: h.orofos, id: h.id, i: i + 1, n: lista.length, tab } : null);
@@ -97,10 +102,11 @@ export function perasma(ctx) {
     xronos = null;
     if (!thesi || ctx.ploigisi?.kineitai) return;
     teleytaia = performance.now();
-    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y)), kleidia = monadika(xt.map(h => h.k));
-    // μικρή κίνηση του ποντικιού δεν χαλά ό,τι διάλεξε το Tab, όσο το στοιχείο είναι ακόμη κάτω από τον δείκτη
-    const kratise = tab ? kleidia.indexOf(lista[i]?.k) : -1;
-    lista = kleidia.map(k => xt.find(h => h.k === k));
+    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y)), hits = monadika(xt.map(h => h.k)).map(k => xt.find(h => h.k === k));
+    const nea = typeof ctx.epilogi?.ypopsifioi === 'function' ? ctx.epilogi.ypopsifioi(hits) : hits;   // ΕΠΙΛ-03
+    // μικρή κίνηση του ποντικιού δεν χαλά ό,τι διάλεξε το Tab, όσο ο υποψήφιος είναι ακόμη κάτω από τον δείκτη
+    const kratise = tab ? nea.findIndex(h => h.k === lista[i]?.k) : -1;
+    lista = nea;
     if (kratise >= 0) i = kratise; else { i = lista.length ? 0 : -1; tab = false; }
     deixe();
   }

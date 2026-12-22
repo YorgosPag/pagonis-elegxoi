@@ -186,17 +186,17 @@ test('ΤΟΜ-01 αναστροφή: αλλάζει η πλευρά που μέν
   assert.deepEqual(epipedo(ctx, 0).menei, [0, -1, 0], 'χωρίς κατακόρυφη, το πλήκτρο γυρίζει την οριζόντια');
 });
 
-test('ΤΟΜ-01 ετικέτα στο 3D: ίδια τιμή με το πεδίο, πάνω στο επίπεδο, χωρίς έλεγχο βάθους, και ακολουθεί', () => {
+test('ΤΟΜ-01 ετικέτες: ίδια τιμή με το πεδίο· το ύψος σε ένδειξη στη γωνία (ΚΑΤ-ΕΡΓ-01), η κατακόρυφη πάνω στο επίπεδο, και ακολουθούν', () => {
   const { ctx, t } = neoCtx();
   t.katheti('x'); t.metra(1.2);
   let e = t.katastasi().etiketes;
   assert.deepEqual(e.map(x => x.keimeno), ['+1,00 μ. (απόλυτο +1,00)', 'x = 1,20 μ.']);
-  assert.ok(Math.abs(e[0].thesi[1] - 1) < MM, 'η οριζόντια ετικέτα στο ύψος του επιπέδου');
+  assert.deepEqual([e[0].thesi, e[0].gonia], [null, 'kato-aristera'], 'ΚΑΤ-ΕΡΓ-01: το ύψος δεν ζωγραφίζεται πια μέσα στο μοντέλο');
   assert.ok(Math.abs(e[1].thesi[0] - 1.2) < MM, 'η κατακόρυφη ετικέτα πάνω στο επίπεδο');
   t.metra(-2.5); t.ypsos(2);
   e = t.katastasi().etiketes;
   assert.deepEqual(e.map(x => x.keimeno), ['+2,00 μ. (απόλυτο +2,00)', 'x = −2,50 μ.']);
-  assert.ok(Math.abs(e[1].thesi[0] - -2.5) < MM && Math.abs(e[0].thesi[1] - 2) < MM);
+  assert.ok(Math.abs(e[1].thesi[0] - -2.5) < MM);
   ctx.orofos = '2'; ctx.tomes.efarmogi();
   assert.equal(t.katastasi().etiketes[0].keimeno, '+2,00 μ. (απόλυτο +5,10)');
   t.orizontia(false); t.katheti(null);
@@ -212,6 +212,36 @@ test('ΤΟΜ-01 ετικέτα στο 3D: ίδια τιμή με το πεδίο
   assert.equal(sprites.length, 1);
   assert.equal(sprites[0].material.depthTest, false);
   assert.ok(sprites[0].scale.y > 0 && sprites[0].scale.x >= sprites[0].scale.y, 'μέγεθος σταθερό στην οθόνη, από την κάμερα');
+});
+
+test('ΚΑΤ-ΕΡΓ-01 ύψος τομής: μικρή ένδειξη κάτω αριστερά στον καμβά, με την ΚΟΙΝΗ υπόδειξη (ένας κανόνας CSS), κρυφή χωρίς τομή', () => {
+  const stoixeio = () => ({ style: {}, hidden: false, textContent: '', className: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, remove() { this.vgike = true; } });
+  const styles = [], paidia = [];
+  const head = { querySelector: () => styles[0] || null, append: x => styles.push(x) };
+  const { ctx } = neoCtx();
+  const canvas = new Canvas();
+  const doc = canvas.ownerDocument; const ftiaxe = doc.createElement;
+  canvas.ownerDocument = { head, createElement: t => (t === 'canvas' ? ftiaxe() : stoixeio()) };
+  canvas.parentElement = { append: x => paidia.push(x) };
+  const t = tomes({ ...ctx, canvas });
+  assert.equal(paidia.length, 1);
+  const el = paidia[0];
+  assert.equal(el.className, 'v3-ypodeixi v3-tomi-ypsos');
+  assert.equal(el.attrs.role, 'status');
+  assert.equal(styles.length, 1, 'ο κοινός κανόνας της υπόδειξης, μία φορά');
+  assert.deepEqual([el.style.position, el.style.left, el.style.bottom], ['absolute', '100px', '8px']);
+  t.efarmogi();
+  assert.deepEqual([el.hidden, el.textContent], [false, '+1,00 μ. (απόλυτο +1,00)']);
+  t.api.ypsos(2);
+  assert.equal(el.textContent, '+2,00 μ. (απόλυτο +2,00)');
+  t.api.orizontia(false);
+  assert.equal(el.hidden, true, 'χωρίς οριζόντια τομή: κρυφή');
+  // κανένα sprite για το ύψος: με μόνο την οριζόντια τομή η επικάλυψη δεν σχεδιάζει τίποτα
+  t.api.orizontia(true);
+  const kl = []; ctx.metaSxediasi.at(-1)({ clippingPlanes: [], autoClear: true, render: () => kl.push(1) });
+  assert.equal(kl.length, 0);
+  t.katastrofi();
+  assert.equal(el.vgike, true);
 });
 
 test('ΤΟΜ-01 γραμμή τομής για την κάτοψη: από την ΙΔΙΑ κατάσταση, στη σωστή θέση, βέλη προς ό,τι μένει', () => {

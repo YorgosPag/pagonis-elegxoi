@@ -66,8 +66,8 @@ test('anoixeThema: άκυρο θέμα (χωρίς κανόνα) δεν αγγί
 
 test('package.json και index.js: το module εξάγεται', async () => {
   const pk = JSON.parse(readFileSync(new URL('../../public/v3/package.json', import.meta.url), 'utf8'));
-  assert.equal(pk.exports['./lista_thematon'], './lista_thematon.js');
-  assert.ok(pk.files.includes('lista_thematon.js'));
+  assert.equal(pk.exports['./*'], './*.js');
+  assert.ok(pk.files.includes('*.js'));
   const idx = readFileSync(new URL('../../public/v3/index.js', import.meta.url), 'utf8');
   assert.match(idx, /export \{ anoixeThema, listaThematonUI, stoixeiaThematos \} from '\.\/lista_thematon\.js';/);
 });

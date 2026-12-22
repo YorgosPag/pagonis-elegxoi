@@ -167,7 +167,8 @@ test('Ctrl+κλικ βάζει / βγάζει όλο το σύνολο· ανά�
   t.e.api.analysi('omada');
   t.klikSto([3], 500, 500);
   assert.deepEqual(t.epilegmena(), [3, 4], 'Ομάδα = ίδιος γονέας p (ΕΠΙΛ-01)');
-  assert.equal(t.e.api.meri(), null);
+  // ΕΠΙΛ-03: ίδια στοιχεία, αλλά με κατάσταση μερών του ΑΜΕΣΟΥ συνόλου (Κ), ώστε το Tab να βγάζει τα μέρη του (πριν: τίποτα)
+  assert.deepEqual([t.e.api.meri().synolo, t.e.api.meri().meros], ['Κ', null]);
   t.e.api.analysi('stoixeio');
   t.klikSto([3], 100, 500);
   assert.equal(t.e.api.meri().synolo, 'Σ');

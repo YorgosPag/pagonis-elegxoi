@@ -61,8 +61,12 @@ test('δέντρο: Shift + κλικ = εύρος · Ctrl + Shift + κλικ = �
     await s.perimene(`__v3.epilogi.epilegmena().length === 2`);
     assert.deepEqual((await epilegmena()).sort(), [a, b].sort());
 
-    // Shift + ↓ από τη δεύτερη ⇒ το εύρος μεγαλώνει κατά μία, η εστίαση στη νέα γραμμή
-    for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40, modifiers: SHIFT });
+    // Shift + ↓ από τη δεύτερη ⇒ το εύρος μεγαλώνει κατά μία, η εστίαση στη νέα γραμμή. 3D-ΟΜΑΔΕΣ-01 (#45): ΦΕΡΩΝ πριν από
+    // ΚΟΥΦΩΜΑΤΑ, οπότε ανάμεσα στη δεύτερη και την τρίτη γραμμή στοιχείου υπάρχει η κεφαλίδα του επιπέδου: δύο βήματα, και το εύρος την περνά
+    const shiftKato = async () => { for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40, modifiers: SHIFT }); };
+    await shiftKato();
+    assert.equal(await s.trexe(`return document.activeElement?.dataset.ly;`), 'ΚΟΥΦΩΜΑΤΑ', 'η κεφαλίδα του επόμενου επιπέδου');
+    await shiftKato();
     await s.perimene(`__v3.epilogi.epilegmena().length === 3`);
     assert.deepEqual((await epilegmena()).sort(), kl.slice(0, 3).sort());
     assert.equal(await s.trexe(`return document.activeElement?.dataset.k;`), kl[2]);

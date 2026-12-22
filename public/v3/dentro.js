@@ -4,6 +4,7 @@
 // το φτιάχνει με το document ΤΟΥ δοχείου, χωρίς να ψάχνει τίποτα άλλο στη σελίδα). Ύφος: κλάσεις v3-dentro-*.
 import { apoKleidi, epipedoStoixeiou, etiketa, kommatiaTairiasmatos, tairiazei } from './logiki.js';
 import { dentroMeron, rizaStoixeiou, synola, synoloStoixeiou } from './meri.js';
+import { sygkrisiEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
 
 const sygkrisi = (a, b) => a.localeCompare(b, 'el', { numeric: true });
 const etiketaKomvou = n => (n.synolo ? n.onoma : n.etiketa);
@@ -70,10 +71,11 @@ export function dentroDedomena(v3) {
         ana.get(ly).stoixeia.push(stoixeioTou(id));
       });
     }
-    const epipeda = [...ana.entries()].sort((a, b) => a[0].localeCompare(b[0], 'el')).map(([ly, e]) => {
+    const seira = sygkrisiEpipedon();   // 3D-ΟΜΑΔΕΣ-01 (#45): σειρά κατασκευής, ίδια με τα «Επίπεδα 3D»
+    const epipeda = [...ana.entries()].sort((a, b) => seira(a[0], b[0])).map(([ly, e]) => {
       e.stoixeia.sort((a, b) => sygkrisi(a.etiketa, b.etiketa));
       e.dentro?.sort((a, b) => sygkrisi(etiketaKomvou(a), etiketaKomvou(b)));   // τα μέρη ταξινομήθηκαν στο synolaDentrou
-      return { ly, xroma: layers[ly] || '#999999', ...e };
+      return { ly, xroma: xromaEpipedou(ly, layers), ...e };
     });
     return { orofos, onoma: fo?.onoma || orofos, epipeda, ...(sd ? { thesi: sd.thesi } : {}) };
   });

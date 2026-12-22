@@ -14,7 +14,7 @@ const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('ne
 const yp = ms => new Promise(r => setTimeout(r, ms));
 const PERASMA = 2;   // ylika.KANALI.perasma
 
-test('πέρασμα: απαλός φωτισμός πριν από το κλικ · Tab / Shift+Tab κατά μήκος της ακτίνας με «2 από 2» · κλικ = ό,τι φωτίζεται · όχι στην αφή', EPILOGES, async () => {
+test('πέρασμα: απαλός φωτισμός πριν από το κλικ · Tab / Shift+Tab κατά μήκος της ακτίνας με «Tab: επόμενο (2/2)» · κλικ = ό,τι φωτίζεται · όχι στην αφή', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   const fotismena = () => s.trexe(`const r = __v3.eswteriko.FL.get('1'); return r.feats.map((f, i) => r.kat.get(i, ${PERASMA}) ? f.n : null).filter(Boolean).join();`);
   const etiketa = () => s.trexe(`const e = document.querySelector('.v3-perasma'); return e && !e.hidden ? e.textContent : '';`);
@@ -35,14 +35,14 @@ test('πέρασμα: απαλός φωτισμός πριν από το κλι�
 
     await pontiki('mouseMoved', x, y); await yp(250);
     assert.equal(await fotismena(), 'ΚΟΛΩΝΑ_1_1', 'φωτίζεται ό,τι είναι μπροστά');
-    assert.equal(await etiketa(), '1 από 2 · K1.1 · Tab');
+    assert.equal(await etiketa(), 'K1.1 · Tab: επόμενο (1/2)');
     const fos = await kentro();
     assert.ok(fos.some((v, k) => Math.abs(v - prin[k]) > 12), `το χρώμα άλλαξε: ${prin} → ${fos}`);
     assert.equal(await s.trexe('return __v3.epilogi.trexousa();'), null, 'το πέρασμα δεν επιλέγει');
 
     await s.trexe('window.__estia = document.activeElement;');
     await tab(false);
-    assert.deepEqual([await fotismena(), await etiketa()], ['ΤΟΙΧΟΣ_1_2', '2 από 2 · ΤΟΙΧΟΣ_1_2']);
+    assert.deepEqual([await fotismena(), await etiketa()], ['ΤΟΙΧΟΣ_1_2', 'ΤΟΙΧΟΣ_1_2 · Tab: επόμενο (2/2)']);
     await tab(false);
     assert.equal(await fotismena(), 'ΚΟΛΩΝΑ_1_1', 'κύκλος: μετά το τελευταίο, πάλι το πρώτο');
     await tab(true);

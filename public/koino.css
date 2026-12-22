@@ -166,6 +166,17 @@
 .k-pop{position:fixed;top:var(--kelyfos-ypsos);right:var(--sp-2);z-index:60;display:flex;flex-direction:column;gap:var(--sp-1);min-width:200px;max-width:min(320px,92vw);margin:0;padding:var(--sp-2);list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sk-3)}
 .k-pop[hidden]{display:none}
 .k-pop-email{font-size:var(--fs-xs);overflow-wrap:anywhere}
+/* «Ομάδα» (εισιτήριο 117, 21/12/2026): φωτογραφία 40 px (ή αρχικά), όνομα, ρόλος, τηλέφωνο, email */
+.k-pop-melos{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) 0}
+.k-pop-av{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--line)}
+.k-pop-av--arxika{display:grid;place-items:center;color:var(--ink);font-weight:600;font-size:var(--fs-xs)}
+.k-pop-melos-k{display:flex;flex-direction:column;min-width:0;font-size:var(--fs-xs);line-height:1.35}
+.k-pop-melos-k .k-pop-onoma{font-size:var(--fs-sm)}
+.k-pop-rolos{color:var(--mute)}
+.k-pop-melos-k a{color:inherit;overflow-wrap:anywhere}
+.k-pop-eide{color:var(--mute)}
+.k-pop-eide--nai{color:var(--ok-text)}
+.k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
 @media (max-width:720px){.k-kelyfos-ekdosi{display:none}}
 @media (max-width:480px){
   .k-kelyfos{gap:var(--sp-2);padding:0 var(--sp-2)}

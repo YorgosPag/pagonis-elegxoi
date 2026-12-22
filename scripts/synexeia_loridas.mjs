@@ -4,7 +4,8 @@
 //   node scripts/synexeia_loridas.mjs <Α|Β>      (δεκτά και τα λατινικά A / B)
 // Τυπώνει ≤ 60 γραμμές: το αρχείο συνέχειας της λωρίδας (_CLAUDE\ΑΠΟ_VSCODE\ΣΥΝΕΧΕΙΑ_ΛΩΡΙΔΑ_<Χ>.md) και την πρώτη γραμμή
 // της ενότητάς της στο _CLAUDE\ΣΕΙΡΑ_ΛΩΡΙΔΩΝ.md που δεν είναι «ΕΓΙΝΕ», με την αρχή της προδιαγραφής που δείχνει.
-// Και (ΡΟΗ-03) τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός, ≤ 10 γραμμές ακόμη.
+// Και (ΡΟΗ-03) τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός, ≤ 10 γραμμές ακόμη· για την Α και τα ανοιχτά θέματα 3D
+// (thema-3d του pagonis-elegxoi, χωρίς PR) ως εγκεκριμένη δουλειά, ≤ 8 γραμμές ακόμη (κανόνας Γιώργου 21/12/2026).
 // Αρχείο που λείπει ⇒ το λέει καθαρά («δεν βρέθηκε … — ρώτα»). Ποτέ δεν γράφει.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -106,13 +107,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   // αποτίμηση του ίδιου του αρχείου, κανένα από τα δύο δεν τελείωνε («Detected unsettled top-level await»).
   // Η εισαγωγή γίνεται αφού τελειώσει η αποτίμηση, με then/catch.
   if (L) {
-    import('./lorides.mjs').then(({ ghLoridas }) => {
+    import('./lorides.mjs').then(({ ghLoridas, anafora, grammesThematon }) => {
+      const gh = ghLoridas(L);
       let grammes;
       try {
-        const pr = ghLoridas(L).anoixtaPR();
-        grammes = pr.length ? pr.slice(0, 8).map(p => `#${p.n} (${p.klados}) ${p.grammi}`) : ['κανένα'];
+        const pr = gh.anoixtaPR();
+        grammes = pr.length ? pr.slice(0, 8).map(p => `${anafora(p)} (${p.klados}) ${p.grammi}`) : ['κανένα'];
       } catch (e) { grammes = [`δεν διαβάστηκαν (${e.message.slice(0, 120)})`]; }
-      console.log(['', '## Ανοιχτά PR της λωρίδας (ΡΟΗ-03)', ...grammes].join('\n'));
+      console.log(['', '## Ανοιχτά PR της λωρίδας (ΡΟΗ-03)', ...grammes, ...grammesThematon(L, gh)].join('\n'));
     }).catch(e => console.log(['', '## Ανοιχτά PR της λωρίδας (ΡΟΗ-03)', `δεν διαβάστηκαν (${String(e.message).slice(0, 120)})`].join('\n')));
   }
 }

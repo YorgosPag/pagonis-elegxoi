@@ -22,6 +22,18 @@ test('κανόνες: themata/$ergo με την ΙΔΙΑ πρόσβαση με �
   for (const k of ['erga', 'meletes', 'montela']) assert.equal(Object.keys(R[k].$ergo).join(), '.read', `${k}: μόνο ανάγνωση, όπως πριν`);
 });
 
+test('ΘΕΜ-ΑΡ κανόνες: themata_ar = ίδια ανάγνωση με τα themata, ΚΑΜΙΑ εγγραφή από τη σελίδα (μόνο η γέφυρα, CLI διαχειριστή)', async () => {
+  const A = R.themata_ar.$ergo;
+  assert.equal(A['.read'], PROSVASI);
+  assert.equal(A['.write'], undefined);
+  assert.equal(A.$guid['.write'], false);
+  assert.match(A.$guid['.validate'], /newData\.isNumber\(\)/);
+  assert.equal(R.themata_ar['.write'], undefined);
+  const { RIZA_ARITHMON } = await import('../../public/v3/arithmoi_thematon.js');
+  const G = await import('../gefyra_thematon.mjs');
+  assert.equal(RIZA_ARITHMON, 'themata_ar'); assert.equal(G.RIZA_ARITHMON, 'themata_ar');
+});
+
 test('κανόνες: όρια = όρια του v3/themata_vasi.js', async () => {
   const V = await import('../../public/v3/themata_vasi.js');
   assert.match(R.themata.$ergo.$guid.json['.validate'], new RegExp(`length <= ${V.ORIO_JSON}\\b`));

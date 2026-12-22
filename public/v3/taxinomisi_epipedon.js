@@ -1,0 +1,184 @@
+// 3D-ΟΜΑΔΕΣ-01 (#45, απόφαση Γιώργου 17/12 και 22/12/2026): ΜΙΑ πηγή για τη σειρά και τις ομάδες των επιπέδων του
+// μοντέλου. Τη διαβάζουν το μενού «Επίπεδα 3D» (epipeda_ui.js), το δέντρο μοντέλου (dentro.js), η λίστα του πυρήνα
+// (pyrinas.js: epipedaPouXrisimopoiountai) και, μέσω της σελίδας, το υπόμνημα της κάτοψης και τα «Χρώματα → Επίπεδα».
+//
+// Ομαδοποίηση ανά σύστημα του κτιρίου, με τη σειρά που χτίζεται, όπως οι μεγάλοι:
+// - UniFormat II (ASTM E1557) / OmniClass πίνακας 21: A Substructure · B Shell · C Interiors · D Services.
+// - Uniclass 2015, πίνακας Ss (Systems): Ss_20 Φέρων · Ss_25 Τοίχοι / κέλυφος · Ss_30 Στέγες, δάπεδα · Ss_35 Σκάλες ·
+//   Ss_70 Ηλεκτρολογικά.
+// - Revit: ομάδες κατηγοριών (Structure / Architecture / MEP).
+// Νέο επίπεδο χωρίς ομάδα ⇒ «Λοιπά» (τελευταία) και αναφορά (anaforaLoipon / elegxosTaxinomisis, τεστ). Αργότερα η
+// αντιστοίχιση θα έρχεται από την εξαγωγή (Uniclass ανά στοιχείο, IfcClassificationReference· C-07-ΣΥΝ, pagonis-bim).
+// Καθαρή λογική, χωρίς DOM.
+
+/**
+ * Οι ομάδες με τη σειρά τους· epipeda = τα ονόματα επιπέδων του μοντέλου (κανονικοποιημένα) με τη σειρά κατασκευής.
+ * Το ΦΕΡΩΝ είναι το γενικό επίπεδο του φέροντα (σήμερα όλος ο φέρων σε ένα): μπαίνει μετά τα ειδικά του, πριν από τα σενάζ.
+ */
+export const OMADES = Object.freeze([
+  Object.freeze({ id: 'A', gramma: 'Α', onoma: 'Φέρων οργανισμός', uniformat: 'A · B10', uniclass: 'Ss_20',
+    epipeda: Object.freeze(['ΘΕΜΕΛΙΩΣΗ', 'ΥΠΟΣΤΥΛΩΜΑΤΑ', 'ΤΟΙΧΙΑ', 'ΔΟΚΟΙ', 'ΠΛΑΚΕΣ', 'ΦΕΡΩΝ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', 'ΣΚΑΛΕΣ']) }),
+  Object.freeze({ id: 'B', gramma: 'Β', onoma: 'Κέλυφος', uniformat: 'B20 · B30', uniclass: 'Ss_25 · Ss_30',
+    epipeda: Object.freeze(['ΤΟΙΧΟΠΟΙΙΕΣ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΟΥΦΩΜΑΤΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΚΑΓΚΕΛΑ', 'ΣΤΕΓΗ', 'ΥΔΡΟΡΡΟΕΣ']) }),
+  Object.freeze({ id: 'C', gramma: 'Γ', onoma: 'Εσωτερικά', uniformat: 'C', uniclass: 'Ss_30 · Ss_40',
+    epipeda: Object.freeze(['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']) }),
+  Object.freeze({ id: 'D', gramma: 'Δ', onoma: 'Η/Μ', uniformat: 'D', uniclass: 'Ss_70',
+    epipeda: Object.freeze(['ΦΩΤΙΣΤΙΚΑ']) }),
+]);
+
+/** Η ομάδα για ό,τι δεν αντιστοιχίζεται: πάντα τελευταία. */
+export const LOIPA = Object.freeze({ id: 'L', gramma: '', onoma: 'Λοιπά', uniformat: '', uniclass: '', epipeda: Object.freeze([]) });
+
+/** Ονόματα στη λίστα (το όνομα του μοντέλου μένει στο title και στο data-l3). */
+export const ONOMATA = Object.freeze({
+  ΘΕΜΕΛΙΩΣΗ: 'Θεμελίωση', ΥΠΟΣΤΥΛΩΜΑΤΑ: 'Υποστυλώματα', ΤΟΙΧΙΑ: 'Τοιχία', ΔΟΚΟΙ: 'Δοκοί', ΠΛΑΚΕΣ: 'Πλάκες',
+  ΦΕΡΩΝ: 'Φέρων', ΣΕΝΑΖ_ΠΡΕΚΙΑ: 'Σενάζ / πρέκια', ΣΚΑΛΕΣ: 'Σκάλες',
+  ΤΟΙΧΟΠΟΙΙΕΣ: 'Τοιχοποιίες', ΘΕΡΜΟΠΡΟΣΟΨΗ: 'Θερμοπρόσοψη', ΚΟΥΦΩΜΑΤΑ: 'Κουφώματα', ΕΞΩΣΤΕΣ: 'Εξώστες', ΕΡΚΕΡ: 'Έρκερ',
+  ΚΑΓΚΕΛΑ: 'Κάγκελα', ΣΤΕΓΗ: 'Στέγη', ΥΔΡΟΡΡΟΕΣ: 'Υδρορροές',
+  ΔΑΠΕΔΑ: 'Δάπεδα', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'Διακοσμητικά',
+  ΦΩΤΙΣΤΙΚΑ: 'Φωτιστικά',
+});
+
+/** Άλλα ονόματα για το ίδιο επίπεδο (μόνο όσα έχουν δει τα σχέδια του γραφείου). */
+export const SYNONYMA = Object.freeze({ ΚΟΛΩΝΕΣ: 'ΥΠΟΣΤΥΛΩΜΑΤΑ', ΘΕΜΕΛΙΑ: 'ΘΕΜΕΛΙΩΣΗ', ΣΕΝΑΖ: 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', ΠΡΕΚΙΑ: 'ΣΕΝΑΖ_ΠΡΕΚΙΑ' });
+
+/**
+ * Κλάση IFC → ομάδα, μόνο για επίπεδο με άγνωστο όνομα (το όνομα του επιπέδου πάντα νικά). Όλα τα στοιχεία του επιπέδου
+ * πρέπει να δείχνουν την ίδια ομάδα· αλλιώς «Λοιπά» (δεν μαντεύουμε).
+ */
+export const IFC_SE_OMADA = Object.freeze({
+  IfcFooting: 'A', IfcPile: 'A', IfcColumn: 'A', IfcBeam: 'A', IfcMember: 'A', IfcStair: 'A', IfcStairFlight: 'A',
+  IfcRamp: 'A', IfcRampFlight: 'A',
+  IfcWall: 'B', IfcWallStandardCase: 'B', IfcCurtainWall: 'B', IfcWindow: 'B', IfcDoor: 'B', IfcRailing: 'B', IfcRoof: 'B',
+  IfcCovering: 'C', IfcFurnishingElement: 'C', IfcFurniture: 'C',
+  IfcLightFixture: 'D', IfcLamp: 'D', IfcFlowSegment: 'D', IfcFlowTerminal: 'D', IfcFlowFitting: 'D', IfcPipeSegment: 'D',
+  IfcDuctSegment: 'D', IfcCableSegment: 'D', IfcSanitaryTerminal: 'D', IfcElectricAppliance: 'D', IfcDistributionElement: 'D',
+});
+
+const OLES = [...OMADES, LOIPA];
+const ANA_ID = new Map(OLES.map(o => [o.id, o]));
+const THESI = new Map();   // κανονικό όνομα → {omada, seira}
+OMADES.forEach((o, i) => o.epipeda.forEach((ly, j) => THESI.set(ly, { omada: o.id, seira: i * 100 + j })));
+
+/** Κεφαλαία, χωρίς τόνους / διαλυτικά, κενά και παύλες → «_». ΣΕΝΑΖ-ΠΡΕΚΙΑ, «Σενάζ πρέκια» → ΣΕΝΑΖ_ΠΡΕΚΙΑ. */
+export function kanoniko(ly) {
+  return String(ly ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/[\s\-]+/g, '_');
+}
+
+/** Το κανονικό όνομα της λίστας που αντιστοιχεί στο επίπεδο, ή null. «ΦΕΡΩΝ/ΚΟΛΩΝΕΣ»: πρώτα ολόκληρο, μετά το τελευταίο κομμάτι, μετά το πρώτο. */
+export function gnostoEpipedo(ly) {
+  const k = kanoniko(ly), dok = [k, ...k.split('/').reverse()];
+  for (const x of dok) { const y = SYNONYMA[x] || x; if (THESI.has(y)) return y; }
+  return null;
+}
+
+/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
+export function omadaEpipedou(ly, ifc) {
+  const g = gnostoEpipedo(ly);
+  if (g) return THESI.get(g).omada;
+  const omades = new Set([...(ifc || [])].filter(Boolean).map(k => IFC_SE_OMADA[k] || 'L'));
+  return omades.size === 1 ? [...omades][0] : 'L';
+}
+
+/** Η ομάδα (αντικείμενο) με το id της. */
+export const omada = id => ANA_ID.get(id) || LOIPA;
+
+/** Όνομα για τη λίστα: το ελληνικό του γνωστού επιπέδου, αλλιώς όπως το γράφει το μοντέλο. */
+export function onomaEpipedou(ly) {
+  const g = gnostoEpipedo(ly);
+  return g && kanoniko(ly) === g ? ONOMATA[g] : String(ly ?? '');
+}
+
+/** Χρώμα επιπέδου: του μοντέλου (idx.layers), αλλιώς ουδέτερο γκρι. Ένα σημείο για μενού, δέντρο και υπόμνημα. */
+export const xromaEpipedou = (ly, xromata) => (xromata && xromata[ly]) || '#999999';
+
+const sygkrisiOnomaton = (a, b) => String(a).localeCompare(String(b), 'el', { numeric: true });
+
+/** Θέση στη σειρά: [ομάδα, θέση μέσα στην ομάδα, όνομα]. Λοιπά στο τέλος, αλφαβητικά. */
+function kleidiSeiras(ly, ifc) {
+  const g = gnostoEpipedo(ly);
+  if (g) return [OLES.findIndex(o => o.id === THESI.get(g).omada), THESI.get(g).seira];
+  const om = omadaEpipedou(ly, ifc);
+  return [OLES.findIndex(o => o.id === om), Infinity];
+}
+
+/** Συγκριτής για sort: σειρά κατασκευής (ομάδα → θέση), ισοπαλία αλφαβητικά. ifcAna = ly → κλάσεις IFC (προαιρετικό). */
+export function sygkrisiEpipedon(ifcAna) {
+  const ifc = ly => (ifcAna && (ifcAna.get ? ifcAna.get(ly) : ifcAna[ly])) || null;
+  return (a, b) => {
+    const [ga, sa] = kleidiSeiras(a, ifc(a)), [gb, sb] = kleidiSeiras(b, ifc(b));
+    return ga - gb || (sa === sb ? 0 : sa < sb ? -1 : 1) || sygkrisiOnomaton(a, b);
+  };
+}
+
+/** Τα επίπεδα με τη σειρά κατασκευής (νέος πίνακας, χωρίς διπλά και κενά ονόματα). */
+export const seiraEpipedon = (epipeda, ifcAna) => [...new Set([...(epipeda || [])].filter(x => x != null && x !== ''))].sort(sygkrisiEpipedon(ifcAna));
+
+/**
+ * Τα επίπεδα σε ομάδες, μόνο οι ομάδες που έχουν κάτι, με τη σειρά τους· «Λοιπά» τελευταία.
+ * → [{id, gramma, onoma, titlos, epipeda: [ly…]}]
+ */
+export function taxinomise(epipeda, ifcAna) {
+  const ifc = ly => (ifcAna && (ifcAna.get ? ifcAna.get(ly) : ifcAna[ly])) || null;
+  const ana = new Map();
+  for (const ly of seiraEpipedon(epipeda, ifcAna)) {
+    const id = omadaEpipedou(ly, ifc(ly));
+    if (!ana.has(id)) ana.set(id, []);
+    ana.get(id).push(ly);
+  }
+  return OLES.filter(o => ana.has(o.id)).map(o => ({ id: o.id, gramma: o.gramma, onoma: o.onoma, titlos: titlosOmadas(o), epipeda: ana.get(o.id) }));
+}
+
+/** «Α. Φέρων οργανισμός» · «Λοιπά». */
+export const titlosOmadas = o => (o.gramma ? `${o.gramma}. ${o.onoma}` : o.onoma);
+
+/** Τα επίπεδα που πήγαν στα «Λοιπά» (θέλουν θέση στο OMADES ή σε SYNONYMA). */
+export const anaforaLoipon = (epipeda, ifcAna) => taxinomise(epipeda, ifcAna).find(o => o.id === LOIPA.id)?.epipeda || [];
+
+/** Ο έλεγχος της σελίδας: αναφέρει στην κονσόλα όσα δεν αντιστοιχίστηκαν. → η λίστα τους. */
+export function elegxosTaxinomisis(epipeda, ifcAna, log = globalThis.console) {
+  const l = anaforaLoipon(epipeda, ifcAna);
+  if (l.length) log?.warn?.(`3D-ΟΜΑΔΕΣ-01: επίπεδα χωρίς ομάδα (πάνε στα «Λοιπά»): ${l.join(', ')} — προσθήκη στο taxinomisi_epipedon.js`);
+  return l;
+}
+
+/**
+ * Τρι-κατάσταση ομάδας από τις καταστάσεις των επιπέδων της ('true' | 'false' | 'mixed', όπως το aria-checked).
+ * Μετρούν τα μη κενά· αν είναι όλα κενά, μετρούν όλα. Καμία κατάσταση → null.
+ */
+export function katastasiOmadas(katastaseis, kena) {
+  const ola = [...katastaseis].filter(([, k]) => k != null);
+  const metroun = ola.some(([ly]) => !kena?.has(ly)) ? ola.filter(([ly]) => !kena?.has(ly)) : ola;
+  if (!metroun.length) return null;
+  if (metroun.every(([, k]) => k === 'true')) return 'true';
+  if (metroun.every(([, k]) => k === 'false')) return 'false';
+  return 'mixed';
+}
+
+/**
+ * Κενά επίπεδα: όσα δεν έχουν κανένα στοιχείο στους ορατούς, φορτωμένους ορόφους. Χωρίς φορτωμένο όροφο → κανένα κενό
+ * (δεν ξέρουμε ακόμη). stoixeiaOrofon = [[feats…] ανά ορατό όροφο]· epipedo = f → όνομα επιπέδου.
+ */
+export function kenaEpipeda(epipeda, stoixeiaOrofon, epipedo = f => (f && f.ly) || '—') {
+  const orofoi = [...(stoixeiaOrofon || [])].filter(fs => fs && fs.length);
+  if (!orofoi.length) return new Set();
+  const yparxoun = new Set();
+  for (const fs of orofoi) for (const f of fs) yparxoun.add(epipedo(f));
+  return new Set([...epipeda].filter(ly => !yparxoun.has(ly)));
+}
+
+/** Κλειστές ομάδες στο localStorage (ή σε ό,τι αποθήκη δώσει η σελίδα). */
+export const KLEIDI_ANOIGMATOS = 'v3.epipeda.kleistes';
+
+/** → Set με τα id των κλειστών ομάδων· χωρίς αποθήκη ή με χαλασμένη τιμή → κενό. */
+export function diavaseKleistes(apothiki) {
+  try {
+    const v = JSON.parse(apothiki?.getItem(KLEIDI_ANOIGMATOS) ?? '[]');
+    return new Set(Array.isArray(v) ? v.filter(x => typeof x === 'string') : []);
+  } catch { return new Set(); }
+}
+
+/** Γράφει τις κλειστές ομάδες· σιωπηλά αν η αποθήκη λείπει ή είναι γεμάτη / κλειστή (ιδιωτική περιήγηση). */
+export function grapseKleistes(apothiki, kleistes) {
+  try { apothiki?.setItem(KLEIDI_ANOIGMATOS, JSON.stringify([...kleistes].sort())); } catch { /* μόνο για τη συνεδρία */ }
+}
