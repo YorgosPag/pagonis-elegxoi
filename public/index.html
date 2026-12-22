@@ -6,6 +6,8 @@
 <title>Έλεγχοι έργου</title>
 <meta name="claude:search" content="Σελίδα ελέγχων ενός οικοδομικού έργου πριν από την πολεοδομία: πίνακας πράσινο/κόκκινο ανά όροφο και έλεγχο (ΝΟΚ και όσοι άλλοι προστεθούν), κάτοψη ορόφου με επίπεδα που ανάβουν και σβήνουν, πίνακες, όρια και άρθρα νόμου. Σκούρο μπλε πλαίσιο, λευκό φύλλο σχεδίου, χρωματιστές περιοχές.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@300;600;700&display=swap" rel="stylesheet">
+<!-- #116 / #117: κοινό σύστημα σχεδίασης (koino.css) πριν από το <style> της σελίδας -->
+<link rel="stylesheet" href="koino.css">
 <style>
 /* YFOS:ARXH yfos_pagonis v1.0.0 — ΜΗΝ ΑΛΛΑΖΕΙΣ ΕΔΩ: _CLAUDE/ΥΦΟΣ/yfos_pagonis.tokens.json → scripts/yfos.py (εγχ. §84) */
 :root{color-scheme:light dark;--yfos:"1.0.0";--sea:#0a2540;--sea-2:#10304f;--sea-line:#2d4d6e;--sea-sel:#123a5e;--sea-sel-line:#4b7aa5;--sky:#8fd3ff;--pink:#ff5c8a;--on-accent:#0a2540;--focus:light-dark(#d81b60,#ff5c8a);--orange:#c43e00;--orange-hover:#a83500;--on-orange:#ffffff;--on-orange-mute:#fff4ec;--white:#ffffff;--on-sea:#ffffff;--on-sea-mute:#b9cfe0;--on-sea-soft:#cfe3f2;--on-sea-link:#e8f1f8;--on-sea-veil0:#ffffff12;--on-sea-veil:#ffffff24;--on-sea-veil2:#ffffff38;--on-sea-veil3:#ffffff59;--on-sea-veil4:#ffffff80;--bg:light-dark(#eef3f7,#071a2e);--ink:light-dark(#0d1b2a,#e8f1f8);--mute:light-dark(#4d6275,#9fb3c4);--card:light-dark(#ffffff,#0d2238);--line:light-dark(#d5dee6,#1d3550);--panel:light-dark(#f4f7fa,#0f2740);--paper:light-dark(#ffffff,#0b1d30);--hover:light-dark(#f2f6fa,#12304d);--track:light-dark(#e6edf3,#16304a);--plan:light-dark(#ffffff,#f2f2ee);--plan-ink:#141821;--plan-mute:#555555;--plan-line:#d9dde3;--plan-veil:#fffffff0;--plan-veil2:#ffffffe8;--shade-20:#00000033;--shade-25:#00000044;--shade-40:#00000066;--shade-60:#00000099;--shade-67:#000000aa;--wall:light-dark(#1b2a3a,#d9e6f2);--open:light-dark(#7a8794,#8fa3b5);--furn:light-dark(#c3cbd3,#3a5068);--stair:light-dark(#8a6d5a,#c4a48e);--rail:light-dark(#3f8f4a,#7fd08a);--glass:#9fd6e8;--okb:light-dark(#d9f5df,#103d22);--okc:light-dark(#11602a,#8fe3a6);--wab:light-dark(#fff1c2,#3d3210);--wac:light-dark(#7a5800,#f3d27a);--fab:light-dark(#ffd9e3,#4a1022);--fac:light-dark(#a3002f,#ff9db6);--inb:light-dark(#e3ecf4,#16304a);--inc:light-dark(#38506a,#b9cfe0);--dot-ok:#1f9d55;--dot-warn:#f0b400;--dot-fail:#e0263c;--bad:#c0003a;--mid:#8a6400;--danger:#c62828;--ok-text:#1b7f2a;--find-hover:light-dark(#fff3e0,#3a2412);--find-sel:light-dark(#ffe0b2,#5a3412);--find-line:#ffb74d;--font:Inter, system-ui, sans-serif;--font-head:"Inter Tight", Inter, system-ui, sans-serif;--fw-light:300;--fw-regular:400;--fw-semibold:600;--fw-bold:700;--fs-xs:12px;--fs-sm:14px;--fs-dense:15px;--fs-body:16px;--fs-h2:17px;--r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:14px;--r-pill:999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--touch:44px}
@@ -16,7 +18,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-header{background:var(--sea);color:var(--white);padding:18px 16px 14px}
+header:not(.k-kelyfos){background:var(--sea);color:var(--white);padding:18px 16px 14px}
 .in{max-width:1400px;margin:0 auto}
 header h1{margin:0;font-weight:300;font-size:clamp(28px,4vw,44px);line-height:1.05}
 /* etaireia: logotypo + stoixeia epikoinwnias (pano aristera) */
@@ -75,13 +77,13 @@ dialog.vd::backdrop{background:var(--shade-67)}
 #find{margin:8px 0 0;font-size:18px;color:var(--sky)}
 #find b{color:var(--pink);font-weight:700}
 #made{margin:4px 0 0;font-size:13px;color:var(--on-sea-mute)}
-.bar{background:var(--sea);padding:0 16px 12px;position:sticky;top:0;z-index:5}
+.bar{background:var(--sea);padding:0 16px 12px;position:sticky;top:var(--kelyfos-ypsos,0);z-index:5}
 .bar .in{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .fl,.ly{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .fl>span{color:var(--on-sea-soft);font-size:14px;margin-right:2px}
-.fl button{min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
-.fl button[aria-pressed=true]{background:var(--sky);color:var(--sea);border-color:var(--sky)}
-#checks button[aria-pressed=true],#src button[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.fl button:not(.k-seg-epilogi){min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
+.fl button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--sky);color:var(--sea);border-color:var(--sky)}
+#checks button:not(.k-seg-epilogi)[aria-pressed=true],#src button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
 .ly button{min-height:40px;padding:0 10px;border-radius:20px;border:1px solid var(--sea-line);background:transparent;color:var(--on-sea-soft);font-size:14px;display:flex;gap:7px;align-items:center}
 .ly button[aria-pressed=true]{background:var(--sea-sel);color:var(--white);border-color:var(--sea-sel-line)}
 .ly button[aria-pressed=false]{opacity:.55}
@@ -188,8 +190,9 @@ th{font-weight:600;color:var(--mute)}
 .prov-dipla aside{position:static;max-height:none;overflow:visible}
 @media(max-width:980px){.prov-dipla .pw{flex-wrap:wrap}.prov-dipla .pw>.plate{flex:1 1 100%}.prov-dipla #lyp{flex:1 1 100%;width:auto;position:static;max-height:none}.prov-dipla #lyp .ly{flex-direction:row;flex-wrap:wrap}.prov-dipla #lyp .ly button{width:auto}}
 .v3bar{background:var(--sea);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.v3bar .fl.pk button[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.v3bar .fl.pk button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
 .v3bar .fl button:disabled{opacity:.4;cursor:default}
+#ypovathro button:disabled{opacity:.4;cursor:default}
 .v3bar .fl[hidden]{display:none}
 .v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
 .v3sl[hidden]{display:none}
@@ -259,8 +262,131 @@ th{font-weight:600;color:var(--mute)}
 .v3-dentro-st{font-size:13.5px}
 [role=group]>.v3-dentro-st{padding-left:20px}
 .ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--sea-sel-line);color:var(--white)}
+.ly button.keno{opacity:.3;cursor:not-allowed;background:transparent;border-style:dotted}
 .v3-dentro-st small{opacity:.75}
 .v3-dentro-keno{color:var(--mute)}
+/* #112 / #117 (wiring2): κέλυφος 52 px + σύνοψη σε μία γραμμή αντί για την κεφαλίδα των ~480 px· εταιρεία και ομάδα στο υποσέλιδο.
+   Επιλογές που αποκλείονται αμοιβαία = segmented του koino.css (.k-seg)· το ροζ μένει μόνο για «δεν περνά». */
+.k-kelyfos .ver{padding:3px 10px;border-radius:var(--r-md,8px)}
+.k-kelyfos .ver b{font-size:13px}.k-kelyfos .ver small{font-size:11px}
+.synopsi{background:var(--sea);color:var(--white);padding:4px 16px 6px}
+.synopsi .in{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
+.synopsi h1{margin:0;font-weight:400;font-size:20px;line-height:1.3}
+.synopsi #find{margin:0;font-size:15px}
+.synopsi details{font-size:13px;color:var(--on-sea-mute)}
+.synopsi summary{cursor:pointer;color:var(--sky);min-height:24px}
+.synopsi summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.synopsi details[open]{flex-basis:100%}
+.synopsi #ypo,.synopsi #made{margin:2px 0 0}
+.pod .mel{margin:0 0 12px}
+/* wiring2 v2 (απόφαση 21/12 σημ. 4): «Όροφοι», «Τομή», «Εμφάνιση» του 3D σε μενού (menou.js) ⇒ η μπάρα 3D σε μία γραμμή */
+.k-menou[hidden]{display:none}
+/* 21/12: στη διπλή προβολή η μπάρα δεν χωρά σε μία γραμμή· όπως στους viewer BIM, αναδιπλώνεται σε δεύτερη γραμμή αντί για κύλιση (η κύλιση έκοβε και τα μενού) */
+.v3bar{flex-wrap:wrap;overflow:visible}
+#v3tomi{background:var(--sea);color:var(--white);border-color:var(--sea-line);padding:8px;gap:8px;min-width:min(460px,90vw)}
+#v3tomi #v3ops,#v3tomi #v3tmsg{flex:none}
+.fl .k-seg,.v3bar .k-seg{flex:none}
+.pod{background:var(--sea);color:var(--white);padding:16px}
+.pod .team{border-bottom:0;margin:12px 0 0;padding:0}
+@media print{.synopsi details:not([open]),.pod .team{display:none}}
+/* wiring3 (#56 / #61): ΘΕΜΑΤΑ όπως στους viewer BIM (BIMcollab, Trimble Connect, ACC Issues): πλαϊνό πάνελ ΔΙΠΛΑ στο 3D
+   (ο καμβάς στενεύει, ResizeObserver), καρφίτσες πάνω στο μοντέλο. Το πάνελ κυλά μόνο το ίδιο· η .v3bar μένει wrap / visible. */
+.prov-3d .v3p.th-on,.prov-dipla .v3p.th-on{display:grid;grid-template-columns:minmax(0,1fr) min(380px,42%);grid-template-areas:"bar bar" "c th" "note note"}
+.v3p.th-on>.v3bar{grid-area:bar}.v3p.th-on>.v3c{grid-area:c;min-width:0}.v3p.th-on>.v3th{grid-area:th}.v3p.th-on>.v3note{grid-area:note}
+@media (max-width:760px){.prov-3d .v3p.th-on,.prov-dipla .v3p.th-on{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "c" "th" "note"}}
+.v3th{background:var(--card);color:var(--ink);border-left:1px solid var(--line);padding:8px 10px;max-height:min(78vh,900px);overflow-y:auto;font-size:13px}
+.v3th[hidden]{display:none}
+.v3th-k{display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:-8px;background:var(--card);padding:4px 0;z-index:1}
+.v3th-k h2{margin:0 auto 0 0;font-size:16px}
+.v3th button,.v3th select,.v3th input,.v3th textarea{font:inherit;min-height:32px}
+.v3th form{display:grid;gap:6px;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.v3th form label{display:grid;gap:2px}.v3th-r{display:flex;flex-wrap:wrap;gap:6px}
+#v3thmsg:empty{display:none}#v3thmsg{margin:4px 0;color:var(--mute)}
+.v3-themata-filtra{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.v3-themata-chip[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.v3-themata-lista{list-style:none;margin:0;padding:0}
+.v3-themata-gr{display:grid;grid-template-columns:auto 1fr auto auto;gap:2px 6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.v3-themata-gr select{grid-row:2}.v3-themata-katastasi{grid-column:1/3}.v3-themata-ypefthynos{grid-column:3/5}
+.v3-themata-sov{font-weight:600}[data-sovarotita=Κρίσιμο] .v3-themata-sov{color:var(--pink)}
+.v3-themata-anoixe{text-align:left;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0}
+.v3-themata-kanonas{color:var(--mute);font-size:11px}
+.v3-themata-minima:empty,.v3-syzitisi-minima:empty{display:none}
+/* wiring5 (ΚΑΤ-ΕΡΓ-01, Γιώργος 21/12/2026): εργαλεία της κάτοψης στο στυλ της .v3bar· επιλογή όπως οι μεγάλοι (χρώμα επιλογής,
+   ημιδιαφανές γέμισμα, παχύ περίγραμμα σταθερό στην οθόνη)· πέρασμα πιο αχνό από την επιλογή. */
+.k2bar{background:var(--sea);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;overflow:visible}
+.k2bar .fl.pk button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.k2bar .fl button:disabled{opacity:.4;cursor:default}
+.k2bar .fl [hidden]{display:none}
+/* ΚΑΤ-ΓΡΑΜΜΕΣ-01 (Γιώργος 22/12/2026): Πηγή, Κάτοψη μοντέλου, Υπόβαθρο ζουν στη γραμμή της κάτοψης, όπως το View Control Bar του Revit */
+.k2bar>.fl[hidden]{display:none}
+.k2msg{color:#fff;font-size:12px;opacity:.9}.k2msg:empty{display:none}
+.plate.k2{--k2h:0px}.plate.k2>.zoom,.plate.k2>#fname{top:calc(var(--k2h) + 10px)}.plate.k2>#north{top:calc(var(--k2h) + 160px)}
+#plan.k2-ergaleio{cursor:crosshair}
+#gk2e,#gk2m{pointer-events:none}
+.k2-metrisi{stroke:var(--pink);stroke-width:2;stroke-dasharray:6 3;vector-effect:non-scaling-stroke}
+.k2-akro{fill:var(--pink)}
+.k2-elxi{fill:none;stroke:#0b57d0;stroke-width:2;vector-effect:non-scaling-stroke}
+.k2-karfitsa{cursor:pointer}.k2-karfitsa:focus{outline:none}.k2-karfitsa:focus-visible path{stroke:#0b57d0;stroke-width:3}
+.k2-karfitsa.k2-prosorini{opacity:.75}
+.k2-epilogi3d-g{fill:color-mix(in srgb,var(--pink) 32%,transparent);stroke:none}
+.k2-epilogi3d-a{fill:none;stroke:var(--pink);stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.p.sel{fill:color-mix(in srgb,var(--pink) 24%,transparent)!important;stroke-width:3!important}
+.p.k2-hover:not(.sel){stroke:var(--pink);stroke-opacity:.6;stroke-width:2}
+/* wiring5: γρήγορο θέμα (όπως ACC / BIMcollab): «+ Θέμα» δίπλα στην επιλογή, μενού δεξιού κλικ και αναδυόμενη φόρμα· φωτεινή
+   επιφάνεια με σκούρα γράμματα, όπως τα μενού (Material, Autodesk) */
+.k2-grig{position:fixed;z-index:45;min-height:28px;padding:2px 10px;border-radius:14px;border:1px solid var(--pink);background:var(--pink);color:var(--on-accent);font:600 12px/1.2 system-ui,"Segoe UI",sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+.k2-grig:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.k2-grig[hidden],.k2-menou[hidden],.k2-pop[hidden]{display:none}
+.k2-menou{position:fixed;z-index:61;min-width:180px;padding:4px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px}
+.k2-menou [role=menuitem]{display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:0;border-radius:0;color:inherit;font:inherit;cursor:pointer}
+.k2-menou [role=menuitem]:hover:not([aria-disabled=true]),.k2-menou [role=menuitem]:focus{background:color-mix(in srgb,var(--pink) 16%,transparent);outline:none}
+.k2-menou [role=menuitem][aria-disabled=true]{opacity:.45;cursor:default}
+.k2-pop{position:fixed;z-index:60;box-sizing:border-box;width:min(340px,92vw);max-height:80vh;overflow:auto;padding:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.k2-pop form{display:grid;gap:6px;margin:0}.k2-pop form label{display:grid;gap:2px}
+/* wiring8 (ΘΕΜ-ΠΛΑΙΣΙΟ, Γιώργος 21/12/2026): αυτόματο πλαίσιο του θέματος, μόνο για ανάγνωση (v3/plaisio_thematos.js) */
+.v3-plaisio{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;padding:4px 6px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.v3-plaisio dt{color:var(--mute)}.v3-plaisio dd{margin:0;overflow-wrap:anywhere}
+.k2-pop button,.k2-pop select,.k2-pop input,.k2-pop textarea{font:inherit;min-height:32px}
+.k2-foni{align-items:center}.k2-foni-n{font-size:11px;color:var(--mute)}.k2-foni-n:empty{display:none}
+.k2-pop-msg{margin:0 0 6px;font-size:12px}.k2-pop-msg:empty{display:none}
+#v3thmic[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+/* wiring5: ΔΙΑΤΑΞΗ ΕΦΑΡΜΟΓΗΣ μόνο στις προβολές «3D» και «Κάτοψη + 3D» (όπως Autodesk Docs / ACC, BIMcollab, Dalux): η όψη
+   χωρά στην οθόνη (χωρίς σταθερά 900 px), τα επίπεδα και οι λίστες κυλούν ΜΕΣΑ τους, οι ιδιότητες σε πάνελ δεξιά μέσα στο 3D
+   με καρτέλες «Ιδιότητες | Δέντρο | Θέματα» (ίδιο πλέγμα με το παλιό .v3p.th-on). Οι πίνακες μένουν από κάτω. Μόνο με html.k5. */
+html.k5{--k5h:calc(100dvh - var(--kelyfos-ypsos,0px) - var(--barh,64px) - 24px)}
+@media(min-width:981px){
+html.k5 .prov-3d .pw,html.k5 .prov-dipla .pw{height:max(420px,var(--k5h));align-items:stretch}
+html.k5 .prov-3d #lyp,html.k5 .prov-dipla #lyp{position:static;max-height:none;min-height:0;overflow:auto}
+html.k5 .prov-dipla .pw>.plate:not(.v3p){display:flex;flex-direction:column;min-height:0}
+html.k5 .prov-dipla #plan{flex:1;height:auto;min-height:0}
+html.k5 .prov-3d .v3p,html.k5 .prov-dipla .v3p{min-height:0}
+html.k5 .prov-3d #v3,html.k5 .prov-dipla #v3{height:100%}
+html.k5 .prov-3d .v3note,html.k5 .prov-dipla .v3note{max-height:3.2em;overflow:auto}
+html.k5 .k5-pan{max-height:none}
+}
+html.k5 .prov-3d .v3p,html.k5 .prov-dipla .v3p{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "c" "note"}
+html.k5 .prov-3d .v3p.k5-on,html.k5 .prov-dipla .v3p.k5-on{grid-template-columns:minmax(0,1fr) min(380px,40%);grid-template-areas:"bar bar" "c th" "note note"}
+html.k5 .v3p>.v3bar{grid-area:bar}html.k5 .v3p>.v3c{grid-area:c;min-width:0;min-height:0}html.k5 .v3p>.v3note{grid-area:note}
+.k5-pan{grid-area:th;display:none;flex-direction:column;min-width:0;min-height:0;max-height:80dvh;border-left:1px solid var(--line);background:var(--card);color:var(--ink)}
+html.k5 .v3p.k5-on>.k5-pan{display:flex}
+#k5anoixe{display:none}html.k5 .v3p:not(.k5-on) #k5anoixe{display:inline-flex}
+.k5-tabs{display:flex;gap:2px;align-items:center;border-bottom:1px solid var(--line);padding:2px 4px 0;flex:none}
+.k5-tabs [role=tab]{min-height:34px;padding:4px 10px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.k5-tabs [role=tab][aria-selected=true]{border-bottom-color:var(--pink);font-weight:600}
+.k5-tabs [role=tab]:focus-visible,.k5-kleise:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k5-tabs [role=tab][hidden]{display:none}
+.k5-kleise{margin-left:auto;min-width:34px;min-height:34px;background:none;border:0;color:inherit;font-size:18px;cursor:pointer}
+.k5-sel{flex:1;min-height:0;overflow:auto;padding:8px 10px}.k5-sel[hidden]{display:none}
+.k5-pan #info,.k5-pan #v3tcard,.k5-pan #v3th{border:0;box-shadow:none;padding:0;margin:0;background:none;max-height:none}
+.k5-pan #info .kod{position:sticky;top:-8px;z-index:1;background:var(--card);padding:2px 0}
+.k5-psaxe{display:block;width:100%;box-sizing:border-box;min-height:32px;margin:0 0 8px;font:inherit;font-size:13px}
+.k5-om>summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0 2px;border-top:1px solid var(--line)}
+.k5-om[hidden]{display:none}#info dl>[hidden]{display:none}
+@media(max-width:760px){html.k5 .prov-3d .v3p.k5-on,html.k5 .prov-dipla .v3p.k5-on{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "c" "th" "note"}.k5-pan{border-left:0;border-top:1px solid var(--line);max-height:60dvh}}
+#v3thst{font-size:14px;margin:12px 0 4px}
+.v3-syzitisi-lista{list-style:none;margin:0;padding:0}.v3-syzitisi-sxolio{border-bottom:1px solid var(--line);padding:4px 0}
+.v3-syzitisi-kefalida,.v3-syzitisi-periexomeno{margin:0}.v3-syzitisi-pote{color:var(--mute);font-size:11px}
+.v3-syzitisi-periexomeno{white-space:pre-wrap}.v3-syzitisi-forma{display:grid;gap:4px;margin-top:6px}
 </style>
 <!-- 3D-v3: ta modules v3/ zitoun 'three' / 'three/addons/...' opws apo to npm· three.js r170 (MIT) topika, xwris CDN -->
 <script type="importmap">{"imports": {"three": "./v3/vendor/three/build/three.module.min.js", "three/addons/": "./v3/vendor/three/examples/jsm/"}}</script>
@@ -270,6 +396,8 @@ th{font-weight:600;color:var(--mute)}
 <link rel="stylesheet" href="platos.css">
 <!-- grigori anazitisi akinitou Ctrl+K (PR #171) -->
 <link rel="stylesheet" href="anazitisi.css">
+<!-- αναφορά ελέγχων A4 για το PDF του κελύφους (PR #199) -->
+<link rel="stylesheet" href="ektyposi.css">
 <script type="module">import { platos } from './platos.js'; platos(document);</script>
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="fortotis.css">
@@ -281,24 +409,25 @@ th{font-weight:600;color:var(--mute)}
 <button id="syndesi" type="button" hidden>Σύνδεση με Google</button>
 <button id="exodos-othonis" type="button" hidden>Αποσύνδεση</button>
 </section>
-<header><div class="in">
-<div class="brand">
-<img class="logo" src="data:image/webp;base64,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" width="221" height="160" alt="PAGONIS energo · Ενεργειακή Κατασκευαστική Α.Ε.">
-<address class="co"><b>ΠΑΓΩΝΗΣ ΕΝΕΡΓΕΙΑΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ Α.Ε.</b>6,5 χλμ. Θεσσαλονίκης–Ωραιοκάστρου, ΒΙ.ΠΕ. Ωραιοκάστρου, 570 13 Ωραιόκαστρο Θεσσαλονίκης<br>Τηλ. <a href="tel:+302310686440">2310 686440</a> · <a href="mailto:pagonisenerg@gmail.com">pagonisenerg@gmail.com</a></address>
+<!-- #117 (kelyfos.js, PR #154 / #172 / #196 / #198): κοινή επάνω γραμμή. Στο hosting τη χτίζει το kelyfos.js (καρτέλες «Έλεγχοι | Κάτοψη μελέτης»,
+     «Ομάδα», λογαριασμός)· τοπικά (file:) μένει αυτή η στατική. Τα #ver και #exodos μένουν τα ίδια στοιχεία (το #exodos το θέλει το fortotis.js). -->
+<header id="kelyfos" class="k-kelyfos">
+<div class="k-kelyfos-brand"><img class="k-kelyfos-logo" src="data:image/webp;base64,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" width="221" height="160" alt="PAGONIS energo · Ενεργειακή Κατασκευαστική Α.Ε."></div>
+<div class="k-kelyfos-deksia">
 <button class="ver" id="ver" type="button" hidden aria-haspopup="dialog"><b id="vern"></b><small id="vert"></small></button>
 </div>
-<ul class="team" id="team" hidden aria-label="Ομάδα έργου"></ul>
+</header>
 <dialog class="vd" id="vd" aria-labelledby="vdt"><div class="vdh"><h2 id="vdt">Ιστορικό εκδόσεων</h2><button type="button" id="vdx" aria-label="Κλείσιμο">×</button></div><ul class="vdl" id="vdl"></ul><p class="vdf" id="vdf"></p></dialog>
+<div class="synopsi"><div class="in">
 <h1 id="title">Έλεγχοι έργου</h1>
-<p id="ypo"></p>
-<div class="mel" id="mel" hidden aria-label="Κατόψεις μελέτης ακινήτων"></div>
 <p id="find">Φόρτωση δεδομένων…</p>
+<details id="synd"><summary>Λεπτομέρειες</summary><p id="ypo"></p>
 <p id="made"></p>
 <button id="exodos" type="button" hidden>Αποσύνδεση</button>
-</div></header>
+</details>
+</div></div>
 <div class="bar"><div class="in">
 <div class="fl" id="checks" role="group" aria-label="Έλεγχος"></div>
-<div class="fl" id="src" role="group" aria-label="Πηγή μέτρησης"></div>
 <div class="fl" id="floors" role="group" aria-label="Όροφος"></div>
 <div class="fl" id="prov" role="group" aria-label="Προβολή" hidden><span>Προβολή:</span><button data-p="katopsi" aria-pressed="true" title="Η κάτοψη του ορόφου με τους ελέγχους">Κάτοψη</button><button data-p="3d" aria-pressed="false" title="Το μοντέλο σε 3D, ίδιος όροφος">3D</button><button data-p="dipla" aria-pressed="false" title="Κάτοψη και 3D δίπλα-δίπλα, ίδιος όροφος">Κάτοψη + 3D</button></div>
 </div></div>
@@ -307,7 +436,9 @@ th{font-weight:600;color:var(--mute)}
 <div>
 <div class="pw">
 <nav id="lyp" aria-label="Επίπεδα"><button id="lyt" aria-expanded="true" title="Επίπεδα: άνοιγμα / κλείσιμο του μενού">☰ <span>Επίπεδα</span></button><div class="ly" id="layers" role="group" aria-label="Επίπεδα"></div></nav>
-<div class="plate">
+<div class="plate k2">
+<div class="k2bar" id="k2bar" role="toolbar" aria-label="Εργαλεία κάτοψης"><div class="fl pk" id="k2tools" role="group" aria-label="Εργαλεία κάτοψης"><button type="button" id="k2thema" aria-pressed="false" title="Θέματα: κλικ σε σημείο της κάτοψης = νέο θέμα καρφωμένο εκεί (και στο στοιχείο 3D από κάτω) · ανοίγει το πάνελ «Θέματα» · Esc ακύρωση" hidden>Θέματα</button><button type="button" id="k2estiasi" title="Επιλογή / Εστίαση: η κάτοψη στην επιλεγμένη περιοχή ή στο επιλεγμένο στοιχείο (χωρίς επιλογή: όλη η κάτοψη)· στην «Κάτοψη + 3D» εστιάζει και το 3D" disabled>Εστίαση</button><button type="button" id="k2metrisi" aria-pressed="false" title="Μέτρηση απόστασης: κλικ στην αρχή και στο τέλος, με έλξη σε κορυφές (□) και ακμές (◇) · Esc ακύρωση" disabled>Μέτρηση</button></div><div class="fl" id="src" role="group" aria-label="Πηγή μέτρησης"></div><div class="fl" id="kmseg" role="group" aria-label="Κάτοψη μοντέλου"></div><div class="fl" id="ypovathro" role="group" aria-label="Υπόβαθρο κάτοψης" hidden></div><span class="k2msg" id="k2msg" role="status" aria-live="polite"></span></div>
+<button type="button" class="k2-grig" id="k2grig" title="Νέο θέμα (εντολή διόρθωσης) από την επιλογή" hidden>+ Θέμα</button><div class="k2-menou" id="k2menou" role="menu" aria-label="Ενέργειες" hidden></div><div class="k2-pop" id="k2pop" role="dialog" aria-label="Νέο θέμα" hidden><p class="k2-pop-msg" id="k2popmsg" role="status"></p></div>
 <svg id="plan" aria-label="Κάτοψη ορόφου"><defs><pattern id="hx" width=".3" height=".3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".3" height=".3" fill="rgb(224 27 27/.10)"/><line x1="0" y1="0" x2="0" y2=".3" stroke="#e01b1b" stroke-width=".05"/></pattern></defs><g id="g"></g><g id="gtomi"></g></svg>
 <div id="fname"></div>
 <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλη η κάτοψη" style="font-size:13px">Όλο</button></div>
@@ -316,15 +447,18 @@ th{font-weight:600;color:var(--mute)}
 </div>
 <div class="plate v3p" id="v3p" hidden>
 <div class="v3bar" role="toolbar" aria-label="Εργαλεία 3D">
-<div class="fl pk" id="v3modes" role="group" aria-label="Όροφοι στο 3D"><button data-m="one" aria-pressed="false" title="Μόνο ο όροφος">Μόνο</button><button data-m="upto" aria-pressed="true" title="Όλοι οι όροφοι ως τον επιλεγμένο">Ως εδώ</button><button data-m="all" aria-pressed="false" title="Όλο το κτίριο">Όλο</button></div>
-<div class="fl pk" id="v3cuts" role="group" aria-label="Τομή"><span>Τομή</span><button data-c="h" aria-pressed="true" title="Οριζόντια τομή στο +1,00 του ορόφου, όπως η κάτοψη">+1,00</button><button data-c="x" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα x">Κάθ. x</button><button data-c="y" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα y">Κάθ. y</button></div>
+<span class="k-menou" id="v3modesm"><button class="k-menou-koumpi" type="button" id="v3modesk" hidden>Όροφοι</button><div class="fl pk" id="v3modes" role="group" aria-label="Όροφοι στο 3D"><button data-m="one" aria-pressed="false" title="Μόνο ο όροφος">Μόνο</button><button data-m="upto" aria-pressed="true" title="Όλοι οι όροφοι ως τον επιλεγμένο">Ως εδώ</button><button data-m="all" aria-pressed="false" title="Όλο το κτίριο">Όλο</button></div></span><div class="fl pk" id="v3axnos" role="group" aria-label="Αχνός όροφος" hidden></div>
+<span class="k-menou" id="v3tomim"><button class="k-menou-koumpi" type="button" id="v3tomik" hidden>Τομή</button><div id="v3tomi" role="group" aria-label="Τομή">
+<div class="fl pk" id="v3cuts" role="group" aria-label="Τομή"><button data-c="h" aria-pressed="true" title="Οριζόντια τομή στο +1,00 του ορόφου, όπως η κάτοψη">+1,00</button><button data-c="x" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα x">Κάθ. x</button><button data-c="y" aria-pressed="false" title="Κατακόρυφη τομή κάθετη στον άξονα y">Κάθ. y</button></div>
 <div class="v3sl" id="v3hsl" hidden><label for="v3hpos">ύψος</label><input type="range" id="v3hpos" min="0" max="1000" value="333"><input class="v3num" type="text" inputmode="decimal" id="v3hrel" autocomplete="off" spellcheck="false" aria-label="Ύψος οριζόντιας τομής από τη στάθμη του ορόφου, σε μέτρα" aria-describedby="v3tmsg" title="Ύψος από τη στάθμη του ορόφου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10"><span>μ. · απόλυτο</span><input class="v3num" type="text" inputmode="decimal" id="v3habs" autocomplete="off" spellcheck="false" aria-label="Ύψος οριζόντιας τομής ως προς το ±0,00 του κτιρίου, σε μέτρα" aria-describedby="v3tmsg" title="Ύψος ως προς το ±0,00 του κτιρίου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10"><span>μ.</span><button type="button" id="v3hflip" title="Αναστροφή: μένει ό,τι είναι πάνω ή κάτω από την τομή (πλήκτρο \)" aria-label="Αναστροφή της οριζόντιας τομής">⇅</button></div>
 <div class="v3sl" id="v3sl" hidden><label for="v3pos" id="v3ax">θέση</label><input type="range" id="v3pos" min="0" max="1000" value="500" aria-label="Θέση κατακόρυφης τομής"><input class="v3num" type="text" inputmode="decimal" id="v3num" autocomplete="off" spellcheck="false" aria-label="Θέση κατακόρυφης τομής στο σύστημα συντεταγμένων του έργου, σε μέτρα" aria-describedby="v3tmsg" title="Θέση στο σύστημα του έργου. Enter = εφαρμογή · βέλη ±0,01 · Shift + βέλη ±0,10" hidden><span id="v3unit" hidden>μ.</span><button type="button" id="v3flip" title="Αντιστροφή πλευράς" aria-label="Αντιστροφή πλευράς της τομής">⇄</button></div>
-<div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><button data-k="layer" aria-pressed="true">Επίπεδα</button><button data-k="yliko" aria-pressed="false">Υλικά</button></div>
-<div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D" hidden><span>Εμφάνιση</span><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button><button data-e="realistiki" aria-pressed="false" title="Ρεαλιστική: χρώμα υλικού, φως περιβάλλοντος και σκιές· φτιάχνεται μόνο όταν τη διαλέξεις, η ποιότητα προσαρμόζεται στον υπολογιστή">Ρεαλιστική</button></div>
-<div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><button data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></div>
 <div class="fl" id="v3ops" hidden><span>Τομές / όψεις</span><input type="text" id="v3opname" maxlength="80" autocomplete="off" aria-label="Όνομα για την αποθήκευση της τομής / όψης"><button type="button" id="v3opsave" title="Αποθηκεύει την τομή, την κάμερα και την ορατότητα με αυτό το όνομα (στον browser σου)">Αποθήκευση</button><span id="v3oplist" role="group" aria-label="Αποθηκευμένες τομές και όψεις"></span></div>
 <div id="v3tmsg" role="status" hidden></div>
+</div></span>
+<div class="fl pk" id="v3cols" role="group" aria-label="Χρώματα 3D"><span>Χρώματα</span><span class="k-seg"><button class="k-seg-epilogi" data-k="layer" aria-pressed="true">Επίπεδα</button><button class="k-seg-epilogi" data-k="yliko" aria-pressed="false">Υλικά</button></span></div>
+<span class="k-menou" id="v3emfm" hidden><button class="k-menou-koumpi" type="button" id="v3emfk" hidden>Εμφάνιση</button><div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D"><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button><button data-e="realistiki" aria-pressed="false" title="Ρεαλιστική: χρώμα υλικού, φως περιβάλλοντος και σκιές· φτιάχνεται μόνο όταν τη διαλέξεις, η ποιότητα προσαρμόζεται στον υπολογιστή">Ρεαλιστική</button></div></span>
+<div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><span class="k-seg"><button class="k-seg-epilogi" data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button class="k-seg-epilogi" data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></span><button type="button" id="v3apom" title="Απομόνωση της επιλογής σε μικρό παράθυρο 3D" hidden>Απομόνωση</button></div>
+<button type="button" class="v3thk" id="k5anoixe" aria-controls="k5pan" aria-expanded="false" title="Πάνελ ιδιοτήτων, δέντρου και θεμάτων">Ιδιότητες</button><button type="button" class="v3thk" id="v3thk" aria-pressed="false" aria-controls="v3th" title="Θέματα του μοντέλου: λίστα, συζήτηση, καρφίτσες στο 3D, εξαγωγή BCF" hidden>Θέματα</button>
 </div>
 <div class="v3c">
 <canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
@@ -332,7 +466,19 @@ th{font-weight:600;color:var(--mute)}
 <div class="zoom v3z"><button id="v3top" title="Κάτοψη από πάνω">Πάνω</button><button id="v3iso" title="Προοπτική από νοτιοδυτικά">3D</button><button id="v3fit" title="Εστίαση σε ό,τι φαίνεται (F: στην επιλογή ή σε όλο το μοντέλο)" aria-keyshortcuts="F">Εστίαση</button></div>
 <div id="v3msg" hidden></div>
 </div>
-<div class="v3note" id="v3note"></div>
+<aside class="v3th" id="v3th" aria-label="Θέματα μοντέλου" hidden>
+<div class="v3th-k"><h2>Θέματα</h2><button type="button" id="v3thn" title="Νέο θέμα από τα επιλεγμένα στοιχεία, με την όψη και στιγμιότυπο">+ Νέο θέμα</button><button type="button" id="v3thb" title="Όλα τα θέματα σε αρχείο BCF (.bcfzip) για BIMcollab, Solibri, Trimble Connect, ACC, Revit">Εξαγωγή .bcfzip</button><button type="button" id="v3thc" title="Κλείσιμο" aria-label="Κλείσιμο θεμάτων">✕</button></div>
+<form id="v3thf" hidden novalidate><p id="v3thfn"></p>
+<label>Τίτλος<input type="text" id="v3tht" maxlength="200" autocomplete="off"></label>
+<label>Εντολή διόρθωσης<textarea id="v3the" rows="3" maxlength="4000"></textarea></label><label class="v3th-prev" style="display:none">Από προηγούμενο<select id="v3thprev"><option value="">—</option></select></label><div class="v3th-r k2-foni"><button type="button" id="v3thmic" aria-pressed="false" title="Υπαγόρευση με τη φωνή (ελληνικά): το κείμενο μπαίνει στον δρομέα· κρατιέται μόνο το κείμενο, ποτέ ήχος · Esc: τέλος" hidden>🎤 Υπαγόρευση</button><span class="k2-foni-n" id="v3thmicn" role="status"></span></div>
+<div class="v3th-r"><label>Σοβαρότητα<select id="v3thsv"><option>Κρίσιμο</option><option selected>Σημαντικό</option><option>Μικρό</option></select></label><label>Υπεύθυνος<select id="v3thy"><option value="Α">Α · αρχιτέκτονας</option><option value="S">S · στατικός</option><option value="Η/Μ">Η/Μ</option></select></label></div>
+<div class="v3th-r"><button type="submit">Αποθήκευση θέματος</button><button type="button" id="v3thfa">Άκυρο</button></div></form>
+<p id="v3thmsg" role="status"></p>
+<div id="v3thl"></div>
+<h3 id="v3thst">Συζήτηση</h3>
+<div id="v3ths"></div>
+</aside>
+<aside class="k5-pan" id="k5pan" aria-label="Ιδιότητες, δέντρο και θέματα"><div class="k5-tabs" role="tablist" aria-label="Πάνελ 3D"><button type="button" role="tab" id="k5t-idiotites" aria-controls="k5p-idiotites" aria-selected="true">Ιδιότητες</button><button type="button" role="tab" id="k5t-dentro" aria-controls="k5p-dentro" aria-selected="false" tabindex="-1">Δέντρο</button><button type="button" role="tab" id="k5t-themata" aria-controls="k5p-themata" aria-selected="false" tabindex="-1">Θέματα</button><button type="button" class="k5-kleise" id="k5kleise" aria-label="Κλείσιμο του πάνελ" title="Κλείσιμο· ξανανοίγει με την επόμενη επιλογή">×</button></div><div class="k5-sel" role="tabpanel" id="k5p-idiotites" aria-labelledby="k5t-idiotites"><input type="search" class="k5-psaxe" id="k5psaxe" placeholder="Αναζήτηση ιδιότητας" aria-label="Αναζήτηση στις ιδιότητες" autocomplete="off" spellcheck="false"></div><div class="k5-sel" role="tabpanel" id="k5p-dentro" aria-labelledby="k5t-dentro" hidden></div><div class="k5-sel" role="tabpanel" id="k5p-themata" aria-labelledby="k5t-themata" hidden></div></aside><div class="v3note" id="v3note"></div>
 </div>
 </div>
 <!-- o pinakas ana diamerisma kato apo tin katopsi, se olo to platos: xwraei olokliros (Giorgos 16:50) -->
@@ -347,11 +493,19 @@ th{font-weight:600;color:var(--mute)}
 <div class="card" data-tab="to"><h2>Σύνολο οικοπέδου</h2><div id="tot"></div></div>
 </aside>
 </main>
-<script>window.ELEGXOI = {C: [], ergo(o) { this.E = o; }, katopsi(o) { this.K = o; }, elegxos(o) { this.C.push(o); }};</script>
+<!-- #117 σημ. 3: στοιχεία εταιρείας και ομάδα έργου εκτός της επάνω γραμμής -->
+<footer class="pod"><div class="in">
+<!-- κατόψεις μελέτης: τοπικά (file:) σύνδεσμοι εδώ· στο hosting τις ανοίγει η καρτέλα «Κάτοψη μελέτης» / Ctrl+K (πάνελ ανά κτίριο → όροφο) -->
+<div class="mel" id="mel" hidden aria-label="Κατόψεις μελέτης ακινήτων"></div>
+<address class="co"><b>ΠΑΓΩΝΗΣ ΕΝΕΡΓΕΙΑΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ Α.Ε.</b>6,5 χλμ. Θεσσαλονίκης–Ωραιοκάστρου, ΒΙ.ΠΕ. Ωραιοκάστρου, 570 13 Ωραιόκαστρο Θεσσαλονίκης<br>Τηλ. <a href="tel:+302310686440">2310 686440</a> · <a href="mailto:pagonisenerg@gmail.com">pagonisenerg@gmail.com</a></address>
+<ul class="team" id="team" hidden aria-label="Ομάδα έργου"></ul>
+</div></footer>
+<script>window.ELEGXOI = {C: [], ergo(o) { this.E = o; }, katopsi(o) { this.K = o; }, katopsiMontelou(o) { this.KM = o; }, elegxos(o) { this.C.push(o); }};</script>
 <!-- 3D (egx. 86): ta montelo_3d_*.js kaloun ELEGXOI3D.index(...) / ELEGXOI3D.orofos(id, sha256, base64 GLB). Sti selida twn 4 o fortwtis
      orizei ELEGXOI3D.pigi = async id => ({sha, b64}) kai ELEGXOI3D.lib (vivliothiki) kai kalei ELEGXOI3D.index(...) apo ti vasi. -->
 <script>window.ELEGXOI3D = Object.assign({idx: null, fl: {}, w: {}, cb: [], index(d) { this.idx = d; this.cb.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); }, orofos(id, sha, b64) { this.fl[id] = {sha, b64}; (this.w[id] || []).forEach(f => f()); delete this.w[id]; }}, window.ELEGXOI3D || {});</script>
 <!-- nea dieythynsi se kathe anoigma: o browser den kratei palia dedomena -->
+<script>if (location.protocol === 'file:' && !(window.ELEGXOI.E && window.ELEGXOI.E.arxeia || []).includes('katopsi_montelo.js')) document.write('<script src="katopsi_montelo.js?t=' + Date.now() + '" onerror="0"><\/script>');   // KAT-MONTELO-01 (#274): proairetiko</script>
 <script>
 window.ELEGXOI.trexe = () => {
 const X = window.ELEGXOI, E = X.E, K = X.K, CH = X.C;
@@ -385,6 +539,41 @@ if (E.ekdosi && E.ekdosi.v != null) {
   $('#vdx').addEventListener('click', () => vd.close ? vd.close() : vd.removeAttribute('open'));
   vd.addEventListener('click', e => { if (e.target === vd) vd.close(); });
 }
+// KELYFOS (#117 / #154 / #172): koini epano grammi apo to kelyfos.js, mono sto hosting (http/https)· topika (file:) menei i statiki.
+// Ta #ver (istoriko ekdoseon) kai #exodos (to xrisimopoiei to fortotis.js) einai ta IDIA stoixeia: metakinountai, den xanaftiaxnontai.
+// Logariasmos: mono an o fortotis exei grapsei X.xristis = {onoma, email} (PR #196)· tote i «Aposyndesi» zei sto menou logariasmou.
+// Kartela «Katopsi meletis»: anoigei to panel akiniton ana ktirio -> orofo (anazitisi.js, PR #198)· Ctrl+K to idio.
+// PDF: anafora elegxon A4 (ektyposi.js, PR #199)· Menou 3D: menou.js (PR #197).
+let ANAZ = null, TYP = null;
+if (/^https?:$/.test(location.protocol)) {
+  import('./menou.js').then(({ menou }) => {
+    for (const [k, l, etiketa, pedia] of [['#v3modesk', '#v3modes', 'Όροφοι', false], ['#v3tomik', '#v3tomi', 'Τομή', true], ['#v3emfk', '#v3emf', 'Εμφάνιση', false]]) {
+      const koumpi = $(k), lista = $(l);
+      if (!pedia) lista.classList.remove('fl', 'pk');   // στυλ του μενού (koino.css), όχι των κουμπιών της μπάρας
+      menou(koumpi, lista, { etiketa, pedia });
+      koumpi.hidden = false;
+    }
+  }).catch(e => console.error(e));
+  import('./ektyposi.js').then(({ ektyposi, synopsiApoPinaka }) => {
+    const logo = $('#kelyfos .k-kelyfos-logo'), v = $('#ver b');
+    TYP = ektyposi(document, { titlos: 'Αναφορά ελέγχων', onoma: E.titlos || '', ekdosi: v ? v.textContent.trim() : '',
+      logotypo: logo ? logo.src : '', logotypoAlt: logo ? logo.alt : '', anoixe: ['#ovd'],
+      elegxoi: () => synopsiApoPinaka($('#ovt')), kamvas: $('#v3'), stigmiotypo: () => (X.stigmiotypo3d ? X.stigmiotypo3d() : null) });
+  }).catch(e => console.error(e));
+}
+if (/^https?:$/.test(location.protocol)) import('./kelyfos.js').then(({ kelyfos }) => {
+  const h = $('#kelyfos'), logo = h.querySelector('.k-kelyfos-logo'), ver = $('#ver'), ex = $('#exodos'), xr = X.xristis;
+  kelyfos(h, {
+    selida: 'elegxoi', onoma: E.titlos || '', logotypo: logo ? logo.src : '', logotypoAlt: logo ? logo.alt : '',
+    search: location.search, pdf: () => (TYP ? TYP.typose() : print()),
+    anoiximoMeletis: ANAZ ? () => ANAZ.then(a => a && a.anoixe()) : undefined,
+    omada: (E.omada || []).filter(m => m && m.onoma).map(m => ({ onoma: m.onoma, rolos: m.idiotita || '', foto: m.foto || '', tel: m.tel || '', email: m.email || '' })),   // wiring5
+    logariasmos: xr ? { onoma: xr.onoma || '', email: xr.email || '', exodos: () => ex.click() } : undefined,
+  });
+  const deksia = h.querySelector('.k-kelyfos-deksia');
+  deksia.prepend(ver);
+  if (xr) { ex.hidden = true; h.append(ex); } else deksia.append(ex);
+}).catch(e => console.error(e));
 // katopseis meletis akinitwn: ena koumpi ana akinito me meleti (ergo.js: meletes). Sto hosting -> meleti.html?ergo=&akinito=
 // (ta dedomena erxontai meta ti syndesi), topika (file:) -> to arxeio tis meletis dipla sto ergo.
 if (E.meletes && E.meletes.length) {
@@ -398,9 +587,9 @@ if (E.meletes && E.meletes.length) {
     a.title = 'Άνοιγμα της κάτοψης μελέτης του ακινήτου ' + m.kwd + (web ? ' (με την ίδια σύνδεση)' : ' (τοπικό αρχείο)');
     a.append(b, sm); box.append(a);
   }
-  box.hidden = box.querySelectorAll('a').length === 0;
+  box.hidden = web || box.querySelectorAll('a').length === 0;   // wiring2 v2: στο hosting τις ανοίγει η καρτέλα «Κάτοψη μελέτης» / Ctrl+K
   // ANAZITISI-01 (#112, PR #171): grigori anazitisi akinitou me Ctrl+K / ⌘K -> Enter anoigei tin katopsi meletis
-  if (web) import('./anazitisi.js').then(m => m.anazitisi(document, { ergo: E.id, search: location.search, akinita: E.meletes })).catch(e => console.error(e));
+  if (web) ANAZ = import('./anazitisi.js').then(m => m.anazitisi(document, { ergo: E.id, search: location.search, akinita: E.meletes, koumpi: false })).catch(e => { console.error(e); return null; });
 }
 // omada ergou: fotografia (h keno plaisio me ta arxika), onoma, idiotita, tilefwno, email (ergo.js: omada)
 if (E.omada && E.omada.length) {
@@ -449,6 +638,7 @@ const hasData = l => l.sh ? Object.values(K.floors).some(f => (f[l.data || l.id]
 const allLayers = () => [...K.layers.map(l => Object.assign({sh: 1}, l)), ...C().layers].filter(hasData).sort((a, b) => (a.z || 0) - (b.z || 0));
 const isOn = l => st.on[l.id] === undefined ? !l.off : st.on[l.id] !== false;   // l.off: σβηστό αρχικά (π.χ. εμπορικά εμβαδά)
 const layerOf = id => allLayers().find(x => x.id === id) || {id};
+let KMM = null, KMO = [];   // KAT-MONTELO-01 (#274): katopsi apo to montelo IFC (v3/katopsi_montelou.js), stroosi 'montelo'
 const svg = $('#plan'), G = $('#g');
 const pt = ([x, y]) => x + ' ' + (-y);
 const pd = p => 'M' + p.map(pt).join('L') + 'Z';
@@ -484,14 +674,16 @@ function header() {
   document.querySelectorAll('#checks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === st.c));
   const ek = c.ekdoxes || [];
   $('#src').style.display = ek.length > 1 ? '' : 'none';
-  $('#src').innerHTML = ek.length > 1 ? '<span>Πηγή:</span>' + ek.map(x => `<button data-v="${x.k}" aria-pressed="${x.k === vk(c)}" title="${esc(x.desc)}">${esc(x.name)}</button>`).join('') + '<kbd>Β</kbd>' : '';
+  $('#src').innerHTML = ek.length > 1 ? '<span>Πηγή:</span>' + '<span class="k-seg">' + ek.map(x => `<button class="k-seg-epilogi" data-v="${x.k}" aria-pressed="${x.k === vk(c)}" title="${esc(x.desc)}">${esc(x.name)}</button>`).join('') + '</span><kbd>Β</kbd>' : '';
+  $('#kmseg').innerHTML = KMM && KMO.length ? KMM.koumpiaHtml(KMM.katastasiApo(isOn(layerOf('base')), isOn(layerOf('montelo'))), X.KM) : '';
+  $('#kmseg').style.display = KMM && KMO.length ? '' : 'none';
   $('#layers').innerHTML = allLayers().map(l => `<button data-l="${l.id}" aria-pressed="${isOn(l)}"><span class="sw" style="background:${l.sw}"></span>${esc(l.name)} <kbd>${esc((l.key || '').toUpperCase())}</kbd></button>`).join('');
 }
-$('#checks').innerHTML = CH.length > 1 ? '<span>Έλεγχος:</span>' + CH.map(c => `<button data-c="${c.id}" title="${esc(c.titlos)}">${esc(c.syntomo)}</button>`).join('') : '<span>Έλεγχος:</span>' + `<button data-c="${CH[0].id}" title="${esc(CH[0].titlos)}">${esc(CH[0].syntomo)}</button>`;
+$('#checks').innerHTML = CH.length > 1 ? '<span>Έλεγχος:</span><span class="k-seg">' + CH.map(c => `<button class="k-seg-epilogi" data-c="${c.id}" title="${esc(c.titlos)}">${esc(c.syntomo)}</button>`).join('') + '</span>' : '<span>Έλεγχος:</span>' + `<button data-c="${CH[0].id}" title="${esc(CH[0].titlos)}">${esc(CH[0].syntomo)}</button>`;
 $('#checks').onclick = e => { const b = e.target.closest('button'); if (b) { st.c = b.dataset.c; save(); all(); } };
 $('#src').onclick = e => { const b = e.target.closest('button'); if (b) pickV(b.dataset.v); };
 function pickV(v) { st.v[st.c] = v; save(); all(); }
-$('#floors').innerHTML = E.orofoi.map(o => `<button data-f="${o.f}" aria-pressed="false">${esc(o.name)} <kbd>${o.f}</kbd></button>`).join('');
+$('#floors').innerHTML = '<span class="k-seg">' + E.orofoi.map(o => `<button class="k-seg-epilogi" data-f="${o.f}" aria-pressed="false">${esc(o.name)} <kbd>${o.f}</kbd></button>`).join('') + '</span>';
 
 // --- sxedio
 const fsz = (o, t) => { const w = o.wh ? o.wh[0] : 2, hh = o.wh ? o.wh[1] : 2; return Math.max(.14, Math.min(.5, w / (String(t).length * .6), hh * .3)).toFixed(3); };
@@ -500,7 +692,8 @@ function drawLayer(l) {
   const c = C(), f = String(st.f), kf = K.floors[f] || {base: [], texts: [], model: []};
   if (l.sh) {
     if (l.id === 'base') return `<g data-l="base">` + kf.base.map(b => `<path class="b k-${b.k}" d="${b.s.map(fl).join('')}"/>`).join('') + '</g>';
-    if (l.id === 'model') return `<g data-l="model">` + (kf.model || []).map(m => `<path class="m m${m.c}" stroke="${m.rgb}" d="${m.s.map(s => s.length > 2 ? fl(s) : '').join('')}"><title>Μοντέλο C4D · ${esc(m.l)} · ${m.c === 'H' ? 'τομή +1,00' : m.c === 'X' ? 'χαμηλή τομή +0,40' : 'μέσα στην πλάκα'}</title></path>`).join('') + '</g>';
+    if (l.id === 'model') return `<g data-l="model">` + (kf.model || []).map(m => `<path class="m m${m.c}" stroke="${m.rgb}" d="${m.s.map(s => s.length > 2 ? fl(s) : '').join('')}"${(t => ` data-yp="${t}" aria-label="${t}"`)(`Μοντέλο C4D · ${esc(m.l)} · ${m.c === 'H' ? 'τομή +1,00' : m.c === 'X' ? 'χαμηλή τομή +0,40' : 'μέσα στην πλάκα'}`)}></path>`).join('') + '</g>';
+    if (l.id === 'montelo') return KMM ? KMM.svgOrofou(kf) : '';
     if (l.id === 'txt') return `<g data-l="txt">` + (kf.texts || []).map(t => `<text class="tt t${t[4]}" x="${t[0]}" y="${-t[1]}" font-size="${t[2] * .8}">${esc(t[3])}</text>`).join('') + '</g>';
     return '';
   }
@@ -509,7 +702,7 @@ function drawLayer(l) {
   A.forEach((o, i) => {
     const cls = `x-${c.id}-${o.s}`;
     if (o.g === 'P') {
-      h += `<path class="p ${cls}${o.i ? ' ck' : ''}" data-k="${l.id}" data-i="${i}"${o.gr ? ` data-gr="${esc(o.gr)}"` : ''} d="${pd(o.p)}${(o.h || []).map(pd).join('')}">${o.i ? `<title>${esc(o.i.t)} · ${fmt(o.a)} τ.μ.</title>` : ''}</path>`;
+      h += `<path class="p ${cls}${o.i ? ' ck' : ''}" data-k="${l.id}" data-i="${i}"${o.gr ? ` data-gr="${esc(o.gr)}"` : ''}${o.i ? (t => ` data-yp="${t}" aria-label="${t}" data-ypt="${esc(o.i.t)}" data-ypa="${fmt(o.a)} τ.μ."`)(`${esc(o.i.t)} · ${fmt(o.a)} τ.μ.`) : ''} d="${pd(o.p)}${(o.h || []).map(pd).join('')}"></path>`;
       if (o.t) { const r = o.rp || o.p[0]; labs += `<text class="lab l-${l.id}${o.tc ? ' ' + o.tc : ''}" x="${r[0]}" y="${-r[1]}" font-size="${fsz(o, o.t)}">${esc(o.t)}</text>`; }
     } else if (o.g === 'L') h += `<path class="ln ${cls}" d="${ld(o.l)}"/>`;
     else if (o.g === 'T') { const a = o.r === 90 ? -90 : (o.r || 0); labs += `<text class="sl t-${c.id}-${o.s}" x="${o.x}" y="${-o.y}" transform="rotate(${a} ${o.x} ${-o.y})">${esc(o.v)}</text>`; }
@@ -520,10 +713,28 @@ function drawLayer(l) {
   });
   return h + labs + '</g>';
 }
+// 3D-ΟΡΟΦ-04 (#344): υπόβαθρο κάτοψης «Κανένα / Από κάτω / Από πάνω» (Revit Underlay, halftone γκρι, κάτω από όλα)
+var YP = null, ypUI = null;
+import('./v3/ypovathro.js').then(m => {
+  YP = m;
+  const st_ = document.createElement('style'); st_.textContent = m.CSS_YPOVATHROU; document.head.appendChild(st_);
+  const g = $('#ypovathro'); g.hidden = false;
+  ypUI = m.ypovathroUI(g, {kleidi: SK + ':ypovathro', otanAllaxei: () => ypov()});
+  ypov();
+}).catch(e => console.warn('[v3] υπόβαθρο:', e));
+const ypIds = () => E.orofoi.map(o => o.f).filter(f => K.floors[String(f)]);
+function ypov() {   // μόνο το υπόβαθρο· η κάτοψη δεν ξανασχεδιάζεται
+  if (!YP || !ypUI) return;
+  ypUI.diathesima(YP.diathesimaYpovathrou(ypIds(), st.f));
+  const svg = YP.ypovathroKatopsis({orofoi: ypIds(), f: st.f, epilogi: ypUI.epilogi(), floors: K.floors});
+  G.querySelector(':scope > g.ypovathro')?.remove();
+  if (svg) G.insertAdjacentHTML('afterbegin', svg);   // ΠΡΩΤΟ παιδί του #g = κάτω από όλα
+}
 function draw() {
   const o = E.orofoi.find(x => x.f === st.f);
   try { ovsum(); } catch (e) {}
   G.innerHTML = allLayers().map(drawLayer).join('');
+  try { ypov(); } catch (e) { console.warn('[v3] υπόβαθρο:', e); }
   $('#fname').textContent = o ? o.name : '';
   notes();
   document.querySelectorAll('#floors button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.f === st.f));
@@ -538,6 +749,10 @@ function notes() {
 function layers() {
   for (const l of allLayers()) G.querySelectorAll(`[data-l="${l.id}"]`).forEach(g => g.style.display = isOn(l) ? '' : 'none');
   document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', isOn(layerOf(b.dataset.l))));
+  // keno epipedo: xwris periexomeno ston trexonta orofo -> anenergo (h rythmisi menei, anavei ksana se orofo me dedomena)
+  { const fk = String(st.f), kf = K.floors[fk] || {}, ko = (C().koina || {})[fk] || {}, it = FO(C()).items || {};
+    document.querySelectorAll('#layers button').forEach(b => { const l = layerOf(b.dataset.l), k = !(l.sh ? (kf[l.data || l.id] || []).length : ((ko[l.id] || []).length || (it[l.id] || []).length)); b.classList.toggle('keno', k); b.disabled = k; b.title = k ? 'Κενό σε αυτόν τον όροφο' : ''; }); }
+  if (KMM) { const k = KMM.katastasiApo(isOn(layerOf('base')), isOn(layerOf('montelo'))); document.querySelectorAll('#kmseg [data-km]').forEach(b => b.setAttribute('aria-pressed', b.dataset.km === k)); }
   for (const l of C().layers) if (l.hide) svg.classList.toggle(`hide-${C().id}-${l.id}`, isOn(l));
 }
 function table() {
@@ -640,30 +855,475 @@ lyp();
 
 // --- zoom / metakinisi
 let vb = [0, 0, 1, 1];
-const setVB = (x, y, w, h) => { vb = [x, y, w, h]; svg.setAttribute('viewBox', vb.join(' ')); };
+const metaVB = [];   // wiring5: ό,τι ακολουθεί το viewBox (εργαλεία της κάτοψης)
+const setVB = (x, y, w, h) => { vb = [x, y, w, h]; svg.setAttribute('viewBox', vb.join(' ')); metaVB.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
 function fit() { const o = E.orofoi.find(x => x.f === st.f), b = o ? o.bbox : [0, 0, 1, 1]; setVB(b[0] - 1, -b[3] - 1, b[2] - b[0] + 2, b[3] - b[1] + 2); }
 const toSvg = (cx, cy) => { const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(svg.getScreenCTM().inverse()); };
 function zoomAt(cx, cy, k) { const p = toSvg(cx, cy); setVB(p.x - (p.x - vb[0]) * k, p.y - (p.y - vb[1]) * k, vb[2] * k, vb[3] * k); }
 svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? .85 : 1 / .85); }, {passive: false});
 const ptrs = new Map(); let moved = 0, pinch = 0;
-svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; svg.classList.add('drag'); });
+let pA = null, parathyro2d = null;   // wiring11 (#231): Shift+σύρσιμο = παράθυρο επιλογής· το parathyro2d το ορίζει το 3D (μόνο «Κάτοψη + 3D»)
+svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; svg.classList.add('drag'); if (e.shiftKey && e.button === 0 && parathyro2d && parathyro2d(null)) pA = {x: e.clientX, y: e.clientY}; });   // wiring11
 svg.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return;
   const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pA) { moved = Math.max(moved, Math.abs(e.clientX - pA.x) + Math.abs(e.clientY - pA.y)); parathyro2d(pA, e, false); return; }   // wiring11: παράθυρο, όχι pan
   if (ptrs.size === 1) { const s = svg.getScreenCTM().a, dx = e.clientX - old[0], dy = e.clientY - old[1]; moved += Math.abs(dx) + Math.abs(dy); setVB(vb[0] - dx / s, vb[1] - dy / s, vb[2], vb[3]); }
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch / d); pinch = d; moved = 99; }
 });
-const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (!ptrs.size) svg.classList.remove('drag'); };
+const up = e => { if (pA) { parathyro2d(e.type === 'pointerup' && moved > 6 ? pA : null, e, true); pA = null; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (!ptrs.size) svg.classList.remove('drag'); };   // wiring11
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 // to svg kratá to pointer (setPointerCapture), opote to e.target tou click einai to svg: pairnoume oti einai katw apo to daktylo
-svg.addEventListener('click', e => { if (moved > 6) return; const u = document.elementFromPoint(e.clientX, e.clientY), t = u && u.closest ? u.closest('path[data-k]') : null; select(t ? t.dataset.k : null, t ? +t.dataset.i : 0, false); });
+svg.addEventListener('click', e => { if (moved > 6 || ((e.ctrlKey || e.metaKey) && document.body.classList.contains('prov-dipla'))) return; const u = document.elementFromPoint(e.clientX, e.clientY), t = u && u.closest ? u.closest('path[data-k]') : null; select(t ? t.dataset.k : null, t ? +t.dataset.i : 0, false); });
 svg.addEventListener('dblclick', e => zoomAt(e.clientX, e.clientY, .5));
+// wiring4 (ΥΠΟΔΕΙΞΗ, Γιώργος 21/12/2026 «ενοποίησε τα tooltips στο 2D και στο 3D, με σκούρο φόντο, λευκά γράμματα και το μικρό
+// μέγεθος της κάτοψης»): ΕΝΑ tooltip για κάτοψη και 3D, όπως οι μεγάλοι (ACC, Revit, BIMcollab). Στυλ και θέση ΜΟΝΟ στο
+// v3/ypodeixi.js (το ίδιο χρησιμοποιεί το perasma.js του 3D): σκούρο φόντο, λευκά 12px, ως 280px με αναδίπλωση, δίπλα στον
+// δείκτη και μέσα στο παράθυρο. Μετά από 400 ms ακινησίας (όπως το 3D)· κρύβεται με σύρσιμο, ροδέλα, κλικ, Esc. Το πέρασμα
+// μένει σε κάθε όψη (κανένας συγχρονισμός hover). Σε file: (ο browser δεν φορτώνει modules) μένει το εγγενές <title>.
+(() => {
+  let Y = null, xr = null, stoxos = null, thesi = [0, 0];
+  let DX = null;   // wiring5: λιτό πέρασμα (v3/diataxi.js): κωδικός · είδος · εμβαδόν, χωρίς όροφο / κτίριο (φαίνονται ήδη)
+  const keimeno = t => (DX && t.dataset.ypt ? DX.keimenoPerasmatosKatopsis(t.dataset.ypt, t.dataset.ypa) : t.getAttribute('data-yp') || '');
+  const krypse = (kratise) => { clearTimeout(xr); xr = null; if (!kratise) stoxos = null; if (Y) Y.krypse(); };
+  svg.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons || ptrs.size || K2.ergaleio()) { krypse(); return; }
+    const t = e.target && e.target.closest ? e.target.closest('[data-yp]') : null;
+    thesi = [e.clientX, e.clientY];
+    if (t === stoxos) return;
+    krypse(); stoxos = t;
+    if (!t) return;
+    if (!Y) { if (!t.querySelector('title')) { const ti = document.createElementNS('http://www.w3.org/2000/svg', 'title'); ti.textContent = keimeno(t); t.append(ti); } return; }
+    xr = setTimeout(() => { xr = null; if (stoxos === t && t.isConnected) Y.deixe(keimeno(t), thesi[0], thesi[1]); }, 400);
+  });
+  svg.addEventListener('pointerleave', () => krypse());
+  svg.addEventListener('pointerdown', () => krypse(true));
+  svg.addEventListener('wheel', () => krypse(true), {passive: true});
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (xr || (Y && !Y.stoixeio.hidden))) krypse(true); });   // WCAG 1.4.13
+  if (/^https?:$/.test(location.protocol)) import('./v3/ypodeixi.js').then(m => { Y = m.ypodeixi(document, {klaseis: 'ypodeixi-katopsis'}); }).catch(e => console.warn('Υπόδειξη κάτοψης:', e));
+  if (/^https?:$/.test(location.protocol)) import('./v3/diataxi.js').then(m => { DX = m; }).catch(e => console.warn('Πέρασμα κάτοψης:', e));
+})();
 $('#zin').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, .7); };
 $('#zout').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / .7); };
 $('#zfit').onclick = fit;
+// wiring5 (ΚΑΤ-ΕΡΓ-01, Γιώργος 21/12/2026): ΕΡΓΑΛΕΙΑ ΤΗΣ ΚΑΤΟΨΗΣ, όπως οι μεγάλοι (Revit, ArchiCAD, ACC, BIMcollab): κάθε όψη
+// έχει τα δικά της εργαλεία στο ίδιο στυλ, και οι κοινές λειτουργίες υπάρχουν και στις δύο. Τρεις εντολές:
+//  · Θέματα: κλικ στην κάτοψη = νέο θέμα με το σημείο και τον όροφο, δεμένο με το στοιχείο 3D από κάτω όπου υπάρχει (ίδιο πάνελ,
+//    ίδια φόρμα, ίδια εγγραφή της βάσης). Καρφίτσες των θεμάτων και πάνω στην κάτοψη (v3/themata_katopsis.js).
+//  · Εστίαση: η κάτοψη στην επιλογή (περιοχή ή στοιχείο 3D)· στη διπλή προβολή και το 3D (v3.epilogi.estiasi()).
+//  · Μέτρηση: απόσταση με έλξη σε κορυφές και ακμές, σε μ. με 2 δεκαδικά, στο ΚΟΙΝΟ tooltip (v3/ypodeixi.js)· Esc ακύρωση.
+// Και: πέρασμα (hover) στην κάτοψη, αχνότερο από την επιλογή, μόνο σε αυτή την όψη· αποτύπωμα του επιλεγμένου στοιχείου 3D
+// (v3/apotypoma_3d.js: από τη γεωμετρία του GLB). Λογική: modules v3/· εδώ μόνο η καλωδίωση. Σε file: (χωρίς modules) τα
+// εργαλεία μένουν ανενεργά.
+const K2 = (() => {
+  const bar = $('#k2bar'), plate = bar.parentElement, NS = 'http://www.w3.org/2000/svg';
+  const omada = id => { const g = document.createElementNS(NS, 'g'); g.id = id; svg.append(g); return g; };
+  const gE = omada('gk2e'), gK = omada('gk2'), gM = omada('gk2m');   // αποτύπωμα επιλογής 3D · καρφίτσες · μέτρηση
+  const bTh = $('#k2thema'), bEs = $('#k2estiasi'), bMe = $('#k2metrisi');
+  let EK = null, TK = null, AP = null, Y = null, GT = null, othoni = null, E3 = null, TH = null, anamoniThematos = null, teleytaioP = null;   // anamoniThematos = ό,τι περιμένει το πάνελ «Θέματα»
+  let ergaleio = null, metr = {a: null, b: null, e: null}, prosorini = null, themata = [], f0 = st.f, elxiCache = null, raf = 0, hover = null, teleftaio = null;
+  let OR = null, karfitsesOmades = () => {};   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ (#362): κοινή ορατότητα καρφίτσων (oratotita_karfitson.js) · ξαναϋπολογισμός ομάδων στο ζουμ με throttle
+  let PK = null;   // ΚΑΤ-HOVER-01 (#263): πέρασμα στοιχείων 3D στην κάτοψη (perasma_katopsis.js)
+  const pes = t => { $('#k2msg').textContent = t || ''; };
+  const klimaka = () => { const m = svg.getScreenCTM(); return m && m.a ? 1 / m.a : 0; };   // μ. ανά px της οθόνης
+  const k2h = () => plate.style.setProperty('--k2h', bar.offsetHeight + 'px');
+  const dipla = () => document.body.classList.contains('prov-dipla');
+  const pigaineDipla = () => { if (!dipla()) { const b = $('#prov [data-p="dipla"]'); if (b) b.click(); } };   // πάνελ «Θέματα» + 3D
+  const simeio = (cx, cy) => { const p = toSvg(cx, cy); return [p.x, -p.y]; };   // συντεταγμένες έργου (y πάνω)
+  // --- γεωμετρία έλξης: ό,τι φαίνεται στην κάτοψη του ορόφου (τοίχοι, μοντέλο, περιοχές, γραμμές)
+  function grammes() {
+    const kl = [st.f, st.c, vk(C()), JSON.stringify(st.on)].join('|');
+    if (elxiCache && elxiCache.kl === kl) return elxiCache.g;
+    const kf = K.floors[String(st.f)] || {}, out = [];
+    for (const l of allLayers()) {
+      if (!isOn(l)) continue;
+      if (l.sh) {
+        if (l.id === 'base') (kf.base || []).forEach(b => (b.s || []).forEach(x => out.push({s: x})));
+        else if (l.id === 'model') (kf.model || []).forEach(m => (m.s || []).forEach(x => { if (x.length > 2) out.push({s: x}); }));
+        continue;
+      }
+      items(l.id).forEach(o => {
+        if (o.g === 'P' && o.p) { out.push({s: o.p, kleisti: true}); (o.h || []).forEach(h => out.push({s: h, kleisti: true})); }
+        else if (o.g === 'L' && o.l) out.push({s: o.l});
+      });
+    }
+    elxiCache = {kl, g: EK.grammesElxis(out)};
+    return elxiCache.g;
+  }
+  // --- μέτρηση
+  function zografiseMetrisi() {
+    const k = klimaka(); if (!k) return;
+    const b = metr.b || metr.e;
+    gM.innerHTML = (metr.a && b ? EK.svgMetrisis(metr.a, b, k) : '') + (metr.e && !metr.b ? EK.svgElxis(metr.e, k) : '');
+  }
+  const katharisMetrisi = () => { metr = {a: null, b: null, e: null}; gM.innerHTML = ''; if (Y) Y.krypse(); };
+  // --- πέρασμα (hover): η περιοχή κάτω από τον δείκτη, μόνο στην κάτοψη (κανένας συγχρονισμός με το 3D)· μόνο αλλαγή κλάσης
+  function fotise(t) { if (hover === t) return; if (hover) hover.classList.remove('k2-hover'); hover = t; if (t) t.classList.add('k2-hover'); }
+  // --- εργαλείο: null | 'metrisi' | 'thema' (το ένα κλείνει το άλλο, όπως στα CAD)
+  function orise(t) {
+    ergaleio = t;
+    bMe.setAttribute('aria-pressed', String(t === 'metrisi')); bTh.setAttribute('aria-pressed', String(t === 'thema'));
+    svg.classList.toggle('k2-ergaleio', !!t);
+    katharisMetrisi(); fotise(null); if (PK) PK.svise();
+    pes(t === 'metrisi' ? 'Μέτρηση: κλικ στην αρχή και στο τέλος · Esc ακύρωση' : t === 'thema' ? 'Θέμα: κλικ στο σημείο της κάτοψης · Esc ακύρωση' : '');
+  }
+  // ένα καρέ ανά κίνηση (requestAnimationFrame): ούτε ξαναζωγράφισμα της κάτοψης, ούτε τίποτα στο σύρσιμο / τσίμπημα
+  svg.addEventListener('pointermove', e => {
+    teleftaio = e;
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0; const ev = teleftaio; if (!ev) return;
+      if (ergaleio === 'metrisi' && EK && !ptrs.size && !ev.buttons) {
+        metr.e = EK.elxi(simeio(ev.clientX, ev.clientY), grammes(), EK.ANOXI_PX * klimaka());
+        zografiseMetrisi();
+        if (Y && metr.a && !metr.b) Y.deixe(EK.keimenoMetrisis(metr.a, metr.e), ev.clientX, ev.clientY);
+      }
+      if (ergaleio || ptrs.size || ev.buttons || ev.pointerType === 'touch') { fotise(null); return; }
+      const t = ev.target && ev.target.closest ? ev.target.closest('path[data-k]') : null;
+      fotise(t && t.isConnected ? t : null);
+    });
+  });
+  svg.addEventListener('pointerleave', () => { teleftaio = null; fotise(null); if (ergaleio === 'metrisi' && !metr.b) { metr.e = null; zografiseMetrisi(); if (Y) Y.krypse(); } });
+  svg.addEventListener('pointerdown', () => fotise(null));
+  // --- κλικ στην κάτοψη όσο δουλεύει εργαλείο (ή σε καρφίτσα): πριν από την επιλογή περιοχής και τη σύνδεση με το 3D
+  plate.addEventListener('click', e => {
+    if (!(e.target === svg || svg.contains(e.target)) || moved > 6) return;
+    const u = document.elementFromPoint(e.clientX, e.clientY), kf = u && u.closest ? u.closest('.k2-karfitsa[data-guid]') : null;
+    if (kf && !ergaleio) { e.stopPropagation(); anoixeThema(kf.dataset.guid); return; }
+    const om = !ergaleio && u && u.closest ? u.closest('.k2-omada[data-guids]') : null;   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: κύκλος ομάδας = εστίαση
+    if (om) { e.stopPropagation(); patiseOmada(om); return; }
+    if (!ergaleio) return;
+    e.stopPropagation();
+    if (ergaleio === 'metrisi') {
+      const p = EK.elxi(simeio(e.clientX, e.clientY), grammes(), EK.ANOXI_PX * klimaka());
+      if (!metr.a || metr.b) { metr = {a: p, b: null, e: p}; pes('Μέτρηση: κλικ στο τέλος · Esc ακύρωση'); if (Y) Y.krypse(); }
+      else { metr.b = p; const t = EK.keimenoMetrisis(metr.a, p); pes('Απόσταση ' + t); if (Y) Y.deixe(t, e.clientX, e.clientY); }
+      zografiseMetrisi();
+      return;
+    }
+    if (ergaleio === 'thema') {
+      const [x, y] = simeio(e.clientX, e.clientY), s = {x: +x.toFixed(3), y: +y.toFixed(3), orofos: String(st.f)};
+      let p = null; try { p = E3 && dipla() ? E3.apoKatopsi(s.x, s.y, s.orofos) : null; } catch (er) { console.error(er); }
+      epilogi3d(p);
+      orise(null);
+      if (TH && TH.neoApoKatopsi(s, p)) proswrini(s);
+    }
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !ergaleio || (e.target.closest && e.target.closest('input,textarea,select'))) return;
+    if (ergaleio === 'metrisi' && metr.a) { katharisMetrisi(); pes('Μέτρηση: κλικ στην αρχή και στο τέλος · Esc ακύρωση'); } else orise(null);
+  });
+  // --- Θέματα
+  function anoixeThema(g) { pigaineDipla(); if (TH) TH.anoixeThema(g); }
+  bTh.onclick = () => {
+    if (ergaleio === 'thema') { orise(null); return; }
+    pigaineDipla();
+    const kane = () => { TH.anoixe(); orise('thema'); };
+    if (!TH) { anamoniThematos = kane; pes('Φόρτωση του 3D για τα θέματα…'); return; }
+    kane();
+  };
+  function proswrini(s) { prosorini = s; karfitses(); }
+  function karfitses() {
+    const k = klimaka();
+    if (!TK || !k) { gK.innerHTML = ''; return; }
+    const l = TK.karfitsesKatopsis(themata, st.f, {thesiStoixeion: E3 ? E3.thesiStoixeion : null, oratotita: OR ? OR.oratotitaKarfitson.pare() : null});
+    let h = TK.svgKarfitsonOmades(l, k);   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: κοντινές καρφίτσες = ένας κύκλος με τον αριθμό τους
+    if (prosorini && prosorini.orofos === String(st.f)) h += TK.svgKarfitson([{guid: 'neo', titlos: 'Νέο θέμα', katastasi: 'Ανοιχτό', xroma: '#d62d20', keimeno: '#ffffff', gramma: '+', x: prosorini.x, y: prosorini.y}], k)
+      .replace('class="k2-karfitsa" data-guid="neo" role="button" tabindex="0"', 'class="k2-karfitsa k2-prosorini"');
+    gK.innerHTML = h;
+  }
+  gK.addEventListener('keydown', e => { const kf = e.target.closest && e.target.closest('.k2-karfitsa[data-guid]'); if (kf && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); anoixeThema(kf.dataset.guid); } });
+  // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: κλικ / Enter στον κύκλο ομάδας = εστίαση στα όριά της· αν πέφτουν όλες στο ίδιο σημείο, ανοίγει το πρώτο θέμα
+  function patiseOmada(om) {
+    if (om.dataset.simpiptoun) { anoixeThema(om.dataset.guids.split(' ')[0]); return; }
+    const o = TK && EK ? TK.oriaOmadas(om.dataset.oria) : null;
+    if (o) setVB(...EK.plaisioEstiasis([o], 1.5));
+  }
+  gK.addEventListener('keydown', e => { const om = e.target.closest && e.target.closest('.k2-omada[data-guids]'); if (om && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); patiseOmada(om); } });
+  // --- Εστίαση: η κάτοψη στην επιλογή (περιοχή, αποτύπωμα του στοιχείου 3D), αλλιώς όλη· στη διπλή προβολή και το 3D
+  bEs.onclick = () => {
+    const bs = [...G.querySelectorAll('path.sel'), ...(gE.childElementCount ? [gE] : [])].map(x => { try { return x.getBBox(); } catch (er) { return null; } }).filter(b => b && (b.width || b.height));
+    const nv = EK.plaisioEstiasis(bs, 1.5);
+    if (nv) setVB(...nv); else fit();
+    if (E3 && dipla()) try { E3.estiasi(); } catch (er) { console.error(er); }
+  };
+  bMe.onclick = () => orise(ergaleio === 'metrisi' ? null : 'metrisi');
+  // --- αποτύπωμα του επιλεγμένου στοιχείου 3D στην κάτοψη (όπως Revit: η επιλογή φαίνεται στο ίδιο στοιχείο σε κάθε όψη)
+  function epilogi3d(p) {
+    gE.innerHTML = ''; teleytaioP = p || null;
+    if (!p || !AP || !E3) return;
+    const f = String(st.f), ola = (p.ola && p.ola.length ? p.ola : [{orofos: p.orofos, id: p.id}]).filter(x => String(x.orofos) === f).slice(0, AP.ORIO_STOIXEION);
+    if (!ola.length) return;
+    const tr = AP.trigonaStoixeion(E3.plegmata(f), ola.map(x => x.id)), ff = E3.stoixeia(f);
+    const d = AP.svgApotypomaton(ola.map(x => AP.apotypomaStoixeiou(tr.get(Number(x.id)), (ff[x.id] || {}).bb)));
+    if (d.gemisma || d.akmes) gE.innerHTML = `<path class="k2-epilogi3d-g" d="${d.gemisma}"/><path class="k2-epilogi3d-a" d="${d.akmes}"/>`;
+  }
+  // --- ΓΡΗΓΟΡΟ ΘΕΜΑ (όπως ACC / BIMcollab): «+ Θέμα» δίπλα στην επιλογή, μενού στο δεξί κλικ (ΜΟΝΟ στον καμβά 3D και στο SVG
+  // της κάτοψης· αλλού το κανονικό μενού του φυλλομετρητή). Η φόρμα είναι ΜΙΑ (#v3thf του πάνελ): εδώ μόνο θέση και άνοιγμα.
+  const bGr = $('#k2grig'), menouEl = $('#k2menou'), popEl = $('#k2pop');
+  document.body.append(bGr, menouEl, popEl);   // έξω από την κάτοψη: φαίνονται και στην προβολή μόνο 3D
+  let grig = null, menouK = null;   // grig = {opsi: '3d' | '2d'} · menouK = {l, energeies, epistrofi, i}
+  const parathyro = () => ({vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight});
+  const orio = el => { const r = el.getBoundingClientRect(); return {left: r.left, top: r.top, right: r.right, bottom: r.bottom}; };
+  function krypseGrig() { bGr.hidden = true; grig = null; }
+  function deixeGrig(opsi, kouti, o) {
+    if (!GT || bTh.hidden || menouK || !kouti || !o || !popEl.hidden) { krypseGrig(); return; }
+    bGr.hidden = false;
+    const r = bGr.getBoundingClientRect(), t = GT.thesiKoumpiou(kouti, {w: r.width, h: r.height}, o);
+    if (!t) { krypseGrig(); return; }
+    bGr.style.left = t.left + 'px'; bGr.style.top = t.top + 'px'; grig = {opsi};
+  }
+  const epilegmena2d = () => [...G.querySelectorAll('path.sel'), ...(gE.childElementCount ? [gE] : [])];
+  function grig2d() { deixeGrig('2d', GT && GT.enosiOrthogonion(epilegmena2d().map(x => x.getBoundingClientRect())), orio(svg)); }
+  function grig3d(p) {
+    if (!p || !E3 || !GT) { if (!grig || grig.opsi === '3d') krypseGrig(); return; }
+    const x = othoni && othoni(p);
+    deixeGrig('3d', x && GT.koutiOthonis(x.bb, x.view, x.proj, x.plaisio), x && x.orio);
+  }
+  function kentroEpilogis2d() {   // σημείο του θέματος από την επιλογή της κάτοψης: το κέντρο της (συντεταγμένες έργου)
+    const bs = epilegmena2d().map(x => { try { return x.getBBox(); } catch (er) { return null; } }).filter(Boolean), k = EK && EK.plaisioEstiasis(bs, 0, 0);
+    return k ? {x: +(k[0] + k[2] / 2).toFixed(3), y: +(-(k[1] + k[3] / 2)).toFixed(3), orofos: String(st.f)} : null;
+  }
+  function neoThema(opsi, thesi) {   // «+ Θέμα» / «Νέο θέμα»: η ΙΔΙΑ φόρμα, σε μικρό αναδυόμενο εκεί που είναι η επιλογή
+    kleiseMenou(false); krypseGrig(); orise(null);
+    const kane = () => {
+      if (opsi === '3d') { TH.neo3d(thesi); return; }
+      const s = kentroEpilogis2d();
+      if (s && TH.neoApoKatopsi(s, teleytaioP, thesi)) proswrini(s);
+    };
+    if (opsi === '2d') pigaineDipla();
+    if (TH) kane(); else { anamoniThematos = kane; pes('Φόρτωση του 3D για τα θέματα…'); }
+  }
+  bGr.onclick = () => { if (!grig) return; const r = bGr.getBoundingClientRect(); neoThema(grig.opsi, {x: r.left, y: r.bottom + 4}); };
+  function thesePop(thesi) {
+    popEl.hidden = false;
+    const r = popEl.getBoundingClientRect(), t = GT ? GT.thesiMenou(thesi || {x: 20, y: 20}, {w: r.width, h: r.height}, parathyro()) : {left: 20, top: 20};
+    popEl.style.left = t.left + 'px'; popEl.style.top = t.top + 'px';
+  }
+  // μενού δεξιού κλικ (WAI-ARIA menu): βέλη, Home / End, Enter / Space, Esc (γυρίζει την εστίαση), Tab, κλικ έξω κλείνει
+  const estiaseMenou = () => { const b = menouK && menouEl.children[menouK.i]; if (b) b.focus(); };
+  function anoixeMenou(x, y, stoxos, energeies, epistrofi) {
+    if (!GT) return;
+    const l = GT.stoixeiaMenou({stoxos});
+    menouEl.replaceChildren(...l.map((m, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.tabIndex = -1; b.textContent = m.etiketa; b.dataset.i = i;
+      if (!m.energo) b.setAttribute('aria-disabled', 'true');
+      return b;
+    }));
+    menouEl.hidden = false;
+    const r = menouEl.getBoundingClientRect(), t = GT.thesiMenou({x, y}, {w: r.width, h: r.height}, parathyro());
+    menouEl.style.left = t.left + 'px'; menouEl.style.top = t.top + 'px';
+    menouK = {l, energeies, epistrofi, i: GT.epomenoEnergo(l, -1, 1)};
+    estiaseMenou();
+  }
+  function kleiseMenou(epistrofi) {
+    if (!menouK) return;
+    const e = menouK.epistrofi; menouK = null; menouEl.hidden = true;
+    if (epistrofi && e && e.focus) try { e.focus({preventScroll: true}); } catch (er) {}
+  }
+  menouEl.addEventListener('click', e => {
+    const b = e.target.closest('[role=menuitem]');
+    if (!b || !menouK || b.getAttribute('aria-disabled') === 'true') return;
+    const m = menouK, f = m.energeies[m.l[+b.dataset.i].id], r = menouEl.getBoundingClientRect();
+    kleiseMenou(false);
+    if (f) f({x: r.left, y: r.top});
+  });
+  menouEl.addEventListener('keydown', e => {
+    if (!menouK) return;
+    const m = menouK, pane = j => { if (j >= 0) { m.i = j; estiaseMenou(); } };
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pane(GT.epomenoEnergo(m.l, m.i, e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'Home') { e.preventDefault(); pane(GT.epomenoEnergo(m.l, -1, 1)); }
+    else if (e.key === 'End') { e.preventDefault(); pane(GT.epomenoEnergo(m.l, m.l.length, -1)); }
+    else if (e.key === 'Escape') { e.preventDefault(); kleiseMenou(true); }
+    else if (e.key === 'Tab') kleiseMenou(false);
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const b = menouEl.children[m.i]; if (b) b.click(); }
+    e.stopPropagation();   // τα πλήκτρα του μενού δεν φτάνουν στα πλήκτρα της σελίδας / του 3D
+  });
+  document.addEventListener('pointerdown', e => { if (menouK && !menouEl.contains(e.target)) kleiseMenou(false); }, true);
+  addEventListener('scroll', () => { krypseGrig(); kleiseMenou(false); }, true);
+  addEventListener('resize', () => { krypseGrig(); kleiseMenou(false); });
+  // κάτοψη: μετά το κλικ (επιλογή περιοχής και, στη διπλή προβολή, στοιχείου 3D) το «+ Θέμα» δίπλα της· σύρσιμο / ροδέλα το κρύβουν
+  svg.addEventListener('pointerdown', () => { if (grig && grig.opsi === '2d') krypseGrig(); });
+  svg.addEventListener('wheel', () => { if (grig && grig.opsi === '2d') krypseGrig(); }, {passive: true});
+  svg.addEventListener('click', () => { if (moved > 6 || ergaleio) return; requestAnimationFrame(() => { if (st.sel || gE.childElementCount) grig2d(); else if (grig && grig.opsi === '2d') krypseGrig(); }); });
+  svg.addEventListener('contextmenu', e => {
+    if (!GT) return;   // χωρίς τα modules (file:): το κανονικό μενού
+    e.preventDefault();   // ΜΟΝΟ πάνω στην κάτοψη: αλλού το κανονικό μενού
+    if (moved > 6) return;   // δεξί σύρσιμο = μετακίνηση, όχι μενού
+    if (ergaleio) { orise(null); return; }   // όπως τα CAD: το δεξί κλικ τερματίζει το εργαλείο
+    const u = document.elementFromPoint(e.clientX, e.clientY), t = u && u.closest ? u.closest('path[data-k]') : null;
+    if (t && !(st.sel && st.sel.k === t.dataset.k && st.sel.i === +t.dataset.i)) {   // δεξί κλικ σε μη επιλεγμένο: πρώτα επιλογή (Revit, ACC)
+      select(t.dataset.k, +t.dataset.i, false);
+      if (E3 && dipla()) { const [x, y] = simeio(e.clientX, e.clientY); let p = null; try { p = E3.apoKatopsi(x, y, String(st.f)); } catch (er) { console.error(er); } epilogi3d(p); }
+    }
+    krypseGrig();
+    anoixeMenou(e.clientX, e.clientY, !!t, {'neo-thema': th => neoThema('2d', th), estiasi: () => bEs.onclick()}, svg);
+  });
+  // --- ζουμ / όροφος / μέγεθος: σταθερό μέγεθος σημαδιών· άλλος όροφος = ακύρωση μέτρησης, καθαρό αποτύπωμα
+  function stoVB() {
+    if (grig && grig.opsi === '2d') krypseGrig();   // μετακίνηση / ζουμ της κάτοψης: το «+ Θέμα» φεύγει
+    if (st.f !== f0) { f0 = st.f; katharisMetrisi(); gE.innerHTML = ''; hover = null; if (PK) PK.svise(); krypseGrig(); karfitses(); return; }
+    const k = klimaka(); if (!k) return;
+    gK.querySelectorAll('[data-k2s]').forEach(g => g.setAttribute('transform', `scale(${+k.toFixed(5)})`));
+    karfitsesOmades();   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: στο ζουμ αλλάζουν οι αποστάσεις στην οθόνη, άρα και οι ομάδες
+    if (ergaleio === 'metrisi') zografiseMetrisi();
+  }
+  metaVB.push(stoVB);
+  try { new ResizeObserver(() => { k2h(); karfitses(); }).observe(svg); new ResizeObserver(k2h).observe(bar); } catch (e) {}
+  k2h();
+  if (/^https?:$/.test(location.protocol)) Promise.all(['ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'ypodeixi', 'grigoro_thema', 'oratotita_karfitson', 'omades_karfitson'].map(m => import(`./v3/${m}.js`)))
+    .then(([a, b, c, d, g, o, om]) => {
+      EK = a; TK = b; AP = c; GT = g; Y = d.ypodeixi(document, {klaseis: 'ypodeixi-metrisis'}); bEs.disabled = bMe.disabled = false;
+      // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ (#362): μία κοινή ορατότητα για 2D, 3D και πάνελ· ο τρόπος θυμάται στη μνήμη του φυλλομετρητή
+      OR = o; o.oratotitaKarfitson.syndeseApothiki((() => { try { return localStorage; } catch (er) { return null; } })());
+      o.oratotitaKarfitson.on(() => karfitses());
+      karfitsesOmades = om.periorismos(() => karfitses(), 120);
+      karfitses();
+    })
+    .catch(e => { console.warn('Εργαλεία κάτοψης:', e); pes('Τα εργαλεία της κάτοψης δεν φορτώθηκαν.'); });
+  if (/^https?:$/.test(location.protocol)) import('./v3/perasma_katopsis.js').then(m => {   // ΚΑΤ-HOVER-01 (#263): γαλάζιο πέρασμα όπως στο 3D, μόνο στη «Κάτοψη + 3D»· δεν ακούει click
+    PK = m.perasmaKatopsis({
+      svg, prin: gE, simeio, orofos: () => String(st.f),
+      energo: () => dipla() && !ergaleio && !ptrs.size,
+      vres: (x, y, f) => (E3 && E3.stinKatopsi ? E3.stinKatopsi(x, y, f) : null),
+      stoixeia: f => (E3 ? E3.stoixeia(f) : []), plegmata: f => (E3 ? E3.plegmata(f) : []),
+      onomaOrofou: f => (E3 && E3.onomaOrofou ? E3.onomaOrofou(f) : f),
+      fotise3d: k => { if (E3 && E3.fotise) E3.fotise(k); },
+      kato: '.ypodeixi-katopsis',
+    });
+  }).catch(e => console.warn('Πέρασμα κάτοψης:', e));
+  if (/^https?:$/.test(location.protocol)) import('./v3/filtro_thematon.js').then(F => F.filtroThematon.on(() => karfitses())).catch(e => console.warn('Φίλτρο θεμάτων:', e));   // wiring11: οι καρφίτσες 2D ακολουθούν το κοινό φίλτρο κατάστασης (ίδιο με το 3D)
+  else pes('Τα εργαλεία της κάτοψης θέλουν τη σελίδα από το διαδίκτυο.');
+  return {
+    ergaleio: () => ergaleio,
+    epilogi3d: p => { try { epilogi3d(p); } catch (e) { console.error('Αποτύπωμα 3D:', e); } },
+    karfitses: () => { try { karfitses(); } catch (e) { console.error(e); } },
+    kentro: bbs => (TK ? TK.kentroKoution(bbs) : null),
+    diathesimo3d: () => { bTh.hidden = false; },
+    syndese3d: x => { E3 = x; karfitses(); },
+    svisePerasma: () => { if (PK) PK.svise(); },   // ΚΑΤ-HOVER-01
+    themata: x => { TH = x; if (anamoniThematos) { const f = anamoniThematos; anamoniThematos = null; pes(''); f(); } },
+    grig3d: p => { try { grig3d(p); } catch (e) { console.error(e); } },
+    syndeseOthoni: f => { othoni = f; },
+    krypseGrig: () => krypseGrig(),
+    menou: (x, y, stoxos, energeies, epistrofi) => { krypseGrig(); anoixeMenou(x, y, stoxos, energeies, epistrofi); },
+    neoThema: (opsi, thesi) => neoThema(opsi, thesi),
+    etoimo: () => !!GT,
+    syrsimoDexiou: (a, b) => (GT ? GT.syrsimoDexiou(a, b) : false),
+    thesePop: thesi => thesePop(thesi),
+    themataAllaxan: l => { themata = l || []; karfitses(); },
+    proswrini: s => proswrini(s),
+  };
+})();
+
+// wiring5 (ΚΑΤ-ΕΡΓ-01): ΔΙΑΤΑΞΗ ΕΦΑΡΜΟΓΗΣ στις προβολές «3D» και «Κάτοψη + 3D» (η «Κάτοψη» μένει όπως ήταν). Λογική: v3/diataxi.js.
+// Το πάνελ δεξιά στο 3D παίρνει ΤΟΥΣ ΙΔΙΟΥΣ κόμβους #info, #v3tcard, #v3th (μετακίνηση, όχι αντίγραφο) και τους γυρίζει πίσω στη
+// θέση τους στην «Κάτοψη». Ανοίγει μόνο του με κάθε επιλογή, κλείνει με το ×. Η καρτέλα «Θέματα» ΕΙΝΑΙ το πάνελ «Θέματα»
+// (ανοίγει / κλείνει με το ίδιο κουμπί #v3thk). Χωρίς modules (file:) η σελίδα μένει με την παλιά διάταξη.
+const K5 = (() => {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  const pan = $('#k5pan'), v3p = $('#v3p'), kb = $('#v3thk'), th = $('#v3th'), info = $('#info'), dcard = $('#v3tcard'), psaxe = $('#k5psaxe');
+  const tabs = ['idiotites', 'dentro', 'themata'].map(id => $('#k5t-' + id)), sel = ['idiotites', 'dentro', 'themata'].map(id => $('#k5p-' + id));
+  const thesi = el => { const c = document.createComment('k5:' + el.id); el.before(c); return c; };
+  const spiti = [[info, thesi(info)], [dcard, thesi(dcard)], [th, thesi(th)]];
+  let DX = null, k = null, mesa = false, ergo = false;
+  const efarmogi = () => document.body.classList.contains('prov-3d') || document.body.classList.contains('prov-dipla');
+  function metakinise() {
+    const nai = efarmogi() && !!DX;
+    document.documentElement.classList.toggle('k5', nai);
+    if (nai === mesa) return;
+    mesa = nai;
+    if (nai) { sel[0].append(info); sel[1].append(dcard); sel[2].append(th); }
+    else spiti.forEach(([el, c]) => c.after(el));
+    omadopoiise(); efarmose();
+  }
+  function efarmose() {
+    if (!DX || ergo) return;
+    ergo = true;
+    try {
+      const i = DX.KARTELES.findIndex(x => x.id === k.kartela);
+      v3p.classList.toggle('k5-on', mesa && k.anoixto);
+      $('#k5anoixe').setAttribute('aria-expanded', String(mesa && k.anoixto));
+      tabs[2].hidden = kb.hidden;
+      tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(j === i)); t.tabIndex = j === i ? 0 : -1; sel[j].hidden = j !== i; });
+      if (!mesa) return;
+      const thAnoixto = !th.hidden, thelo = k.anoixto && k.kartela === 'themata';
+      if (thAnoixto !== thelo && !kb.hidden) kb.click();   // ΤΟ ΙΔΙΟ κουμπί του πάνελ «Θέματα» (μία πηγή)
+      const tree = $('#v3tree');
+      if (k.anoixto && k.kartela === 'dentro' && tree && !tree.open) tree.open = true;
+    } finally { ergo = false; }
+  }
+  const gegonos = g => { k = DX.katastasiPanel(k, g); efarmose(); };
+  // ομάδες ιδιοτήτων (βασικά ανοιχτά, τα άλλα κλειστά) και φίλτρο, πάνω στην κάρτα που έφτιαξε η σελίδα
+  function omadopoiise() {
+    if (!DX || !mesa) return;
+    for (const dl of [...info.querySelectorAll(':scope > dl')]) {
+      const dt = [...dl.children].filter(x => x.tagName === 'DT');
+      const z = dt.map(t => [t, t.nextElementSibling && t.nextElementSibling.tagName === 'DD' ? t.nextElementSibling : null]);
+      const om = DX.omadesIdiotiton(z.map(x => x[0].textContent));
+      if (om.length < 2) continue;
+      const fr = document.createDocumentFragment();
+      for (const o of om) {
+        const d = document.createElement('details'), su = document.createElement('summary'), l = document.createElement('dl');
+        d.className = 'k5-om'; d.open = o.anoixti; su.textContent = o.onoma + ' (' + o.deiktes.length + ')';
+        o.deiktes.forEach(i => { l.append(z[i][0]); if (z[i][1]) l.append(z[i][1]); });
+        d.append(su, l); fr.append(d);
+      }
+      dl.replaceWith(fr);
+    }
+    filtro();
+  }
+  function filtro() {
+    const q = psaxe.value;
+    info.querySelectorAll('dl > dt').forEach(t => { const d = t.nextElementSibling && t.nextElementSibling.tagName === 'DD' ? t.nextElementSibling : null, ok = DX.tairiazei(t.textContent, d ? d.textContent : '', q); t.hidden = !ok; if (d) d.hidden = !ok; });
+    info.querySelectorAll('.k5-om').forEach(d => { const ok = !!d.querySelector('dt:not([hidden])'); d.hidden = !ok; if (ok && q.trim()) d.open = true; });
+  }
+  psaxe.addEventListener('input', () => { if (DX) filtro(); });
+  psaxe.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape' && psaxe.value) { psaxe.value = ''; filtro(); } });
+  // διόρθωση σφάλματος ΚΑΤ-ΕΡΓ-01: η επιλογή από το δέντρο κρατά την καρτέλα Δέντρο (Navisworks / ACC Selection Tree)·
+  // η πηγή της επιλογής = πού έγινε η τελευταία ενέργεια του χρήστη (πάτημα ή πλήκτρο), κριμένη τη στιγμή της ενέργειας
+  // (το δέντρο μπορεί μετά να ξαναχτίσει τη γραμμή που πατήθηκε)
+  let pigi = '';
+  for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, e => { pigi = DX ? DX.pigiEpilogis(e.target, dcard) : ''; }, {capture: true});
+  // νέα κάρτα στο #info (κλικ στο 3D ή στην κάτοψη): ομάδες + το πάνελ ανοίγει
+  const moInfo = new MutationObserver(() => {
+    if (!DX || !mesa) return;
+    moInfo.disconnect();
+    try { omadopoiise(); } finally { moInfo.observe(info, {childList: true}); }
+    const epilogi = info.querySelector('.kod, dl') || !(info.querySelector(':scope > p.mut') && info.children.length <= 2);
+    if (epilogi) gegonos({tipos: 'epilogi', pigi});
+  });
+  // το πάνελ «Θέματα» ανοίγει / κλείνει από αλλού (κουμπί, καρφίτσα, σύνδεσμος): η καρτέλα ακολουθεί
+  const moTh = new MutationObserver(() => {
+    if (!DX || ergo) return;
+    if (!th.hidden && mesa) gegonos({tipos: 'kartela', id: 'themata'}); else gegonos({tipos: 'themataKleisan'});
+  });
+  tabs.forEach((t, j) => {
+    t.onclick = () => gegonos({tipos: 'kartela', id: DX.KARTELES[j].id});
+    t.addEventListener('keydown', e => {
+      const n = DX.pliktroKartelas(j, e.key); if (n == null) return;
+      e.preventDefault(); e.stopPropagation();
+      let m = n; if (tabs[m].hidden) m = DX.pliktroKartelas(m, e.key === 'ArrowLeft' || e.key === 'End' ? 'ArrowLeft' : 'ArrowRight');
+      gegonos({tipos: 'kartela', id: DX.KARTELES[m].id}); tabs[m].focus();
+    });
+  });
+  $('#k5kleise').onclick = () => { gegonos({tipos: 'kleise'}); $('#k5anoixe').focus(); };
+  $('#k5anoixe').onclick = () => gegonos({tipos: 'kartela', id: k.kartela});
+  pan.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) e.stopPropagation(); });
+  import('./v3/diataxi.js').then(m => {
+    DX = m; k = m.ARXIKI;
+    moInfo.observe(info, {childList: true});
+    moTh.observe(th, {attributes: true, attributeFilter: ['hidden']});
+    new MutationObserver(efarmose).observe(kb, {attributes: true, attributeFilter: ['hidden']});
+    new MutationObserver(metakinise).observe(document.body, {attributes: true, attributeFilter: ['class']});
+    metakinise();
+  }).catch(e => console.warn('Διάταξη 3D:', e));
+  return {};
+})();
 
 // --- symvanta
 $('#floors').onclick = e => { const b = e.target.closest('button'); if (b) { st.f = +b.dataset.f; save(); overview(); draw(); } };
+$('#kmseg').onclick = e => { const b = e.target.closest('button[data-km]'); if (b && KMM) { Object.assign(st.on, KMM.oratotita(b.dataset.km)); save(); layers(); notes(); } };
 $('#layers').onclick = e => { const b = e.target.closest('button'); if (b) { st.on[b.dataset.l] = !isOn(layerOf(b.dataset.l)); save(); layers(); notes(); } };
 $('#ftab2').onclick = e => {
   const r = e.target.closest('tr[data-r]'); if (!r) return;
@@ -732,11 +1392,12 @@ const V3 = (() => {
     } catch (e) {}
     try { barh(); } catch (e) {}
     if (eng && eng.prov) eng.prov();
+    if (p !== 'dipla') { K2.epilogi3d(null); K2.svisePerasma(); }   // wiring5 · ΚΑΤ-HOVER-01: έξω από τη «δίπλα» σβήνει το πέρασμα
     if (p !== 'katopsi') start();
   }
   function ready() {
     if (!avail()) return;
-    pb.hidden = false; barh();
+    pb.hidden = false; barh(); K2.diathesimo3d();
     let q = null; try { q = new URLSearchParams(location.search).get('provoli'); } catch (e) {}
     if (q && q !== 'katopsi' && prov === 'katopsi') setProv(q, false);
   }
@@ -754,6 +1415,218 @@ const V3 = (() => {
     }
     engP.then(() => { if (eng) eng.show(); });
   }
+  // wiring3 (#56 / #61): ΘΕΜΑΤΑ του μοντέλου όπως στους viewer BIM (BIMcollab, Trimble Connect, ACC Issues): λίστα και συζήτηση
+  // σε πλαϊνό πάνελ, καρφίτσες με το χρώμα της κατάστασης στο 3D, εξαγωγή .bcfzip (BCF 3.0). Modules v3/: lista_thematon, syzitisi,
+  // karfitses, themata_bcf, bcfzip, prosarmogeas_v3, syndesmos_thematos, themata_vasi. Αποθήκη: η ΚΟΙΝΗ βάση themata/<έργο>
+  // (ELEGXOI3D.themataDb από το fortotis.js: ζωντανά, για όλη την ομάδα· «Κλειστό» μόνο ο διαχειριστής, κανόνες της βάσης).
+  // Χωρίς βάση (file:) η αποθήκη του φυλλομετρητή (SK + ':themata'), όπως πριν. Σφάλμα εδώ δεν σταματά το 3D.
+  function themataV3(M, v3) {
+    const pan = $('#v3th'), kb = $('#v3thk'), fo = $('#v3thf'), TK = SK + ':themata', P = M.prosarmogeasV3(v3);
+    const xr = X.xristis || null, syggrafeas = xr ? String(xr.onoma || xr.email || '').trim().slice(0, 80) : '';
+    const vasi = (window.ELEGXOI3D || {}).themataDb || null;
+    let themata = [], trexon = null, anamoni = null, A = null, simeio2d = null;   // wiring5: simeio2d = σημείο της κάτοψης του νέου θέματος
+    // wiring8 (ΘΕΜ-ΠΛΑΙΣΙΟ): το αυτόματο πλαίσιο του νέου θέματος· μαζεύεται στο άνοιγμα της φόρμας και φαίνεται μόνο για ανάγνωση
+    const PT = M.plaisioThematos || null, plEl = document.createElement('div'), thtPh = $('#v3tht').placeholder;
+    let plaisio = null, telEpil3d = null;
+    plEl.className = 'v3-plaisio-forma'; $('#v3thfn').after(plEl);
+    v3.on('epilogi', p => { telEpil3d = p || null; });
+    const plaisioTora = (apo, s, p) => {
+      if (!PT) return null;
+      try {
+        const ep = v3.epilogi.epilegmena(), o3 = p && p.orofos != null ? p.orofos : (ep[0] ? ep[0].orofos : null);
+        const f = apo === 'katopsi' ? s.orofos : (o3 != null && M.syndesiOpseon ? M.syndesiOpseon.orofosKatopsis(o3, E.orofoi.map(x => x.f)) : null);
+        const of = E.orofoi.find(x => String(x.f) === String(f)), s2 = apo === 'katopsi' ? s : (p && p.katopsi) || null;
+        const perioxes = f != null && String(f) === String(st.f) ? allLayers().filter(l => !l.sh).flatMap(l => items(l.id).filter(q => q.g === 'P' && q.p && q.t).map(q => ({t: q.t, p: q.p, h: q.h || []}))) : [];
+        return PT.syllogiPlaisiou({ apo, orofos: of ? of.name : o3, perioxes, simeio2d: s2,
+          feats3d: o3 != null ? v3.stoixeia(o3) : null, thesi3d: p && p.thesi ? p.thesi : null,
+          stoixeia: ep.map(x => (v3.stoixeia(x.orofos) || [])[x.id]).filter(Boolean),
+          eggrafo: ((X3.idx || {}).pigi || {}).eggrafo || null, ekdosi: E.ekdosi && E.ekdosi.v != null ? E.ekdosi.v : null });
+      } catch (er) { console.warn('Πλαίσιο θέματος:', er); return null; }
+    };
+    const deixePlaisio = () => {
+      const dl = plaisio && PT ? PT.dlPlaisiou(document, plaisio) : null;
+      plEl.replaceChildren(...(dl ? [dl] : []));
+      const pt = plaisio && PT ? PT.protinomenosTitlos(plaisio) : '';
+      $('#v3tht').placeholder = pt ? 'Προτεινόμενος: ' + pt + ' (Tab για αποδοχή)' : thtPh;   // wiring9: + υπόδειξη
+    };
+    // wiring9 (Γιώργος 21/12/2026): Tab ή → σε ΚΕΝΟ τίτλο = αποδοχή του προτεινόμενου (όπως Gmail / VS Code)· αλλιώς τα πλήκτρα ως συνήθως
+    $('#v3tht').addEventListener('keydown', e => {
+      if ((e.key !== 'Tab' && e.key !== 'ArrowRight') || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+      const t = e.currentTarget, pt = plaisio && PT ? PT.protinomenosTitlos(plaisio) : '';
+      if (t.value !== '' || !pt) return;
+      e.preventDefault(); t.value = pt.slice(0, t.maxLength > 0 ? t.maxLength : pt.length);
+      try { t.setSelectionRange(t.value.length, t.value.length); } catch (er) {}
+    });
+    const pes = t => { $('#v3thmsg').textContent = t || ''; $('#k2popmsg').textContent = t || ''; };   // wiring5: και στο αναδυόμενο «+ Θέμα»
+    const vres = g => themata.find(t => t.thema.guid === g) || null;
+    const etiketa = () => { kb.textContent = 'Θέματα' + (themata.length ? ' (' + themata.length + ')' : ''); };
+    const anoixe = on => { pan.hidden = !on; box.classList.toggle('th-on', on); kb.setAttribute('aria-pressed', String(on)); };
+    let arMap = new Map();   // ΘΕΜ-ΑΡ: guid → αριθμός issue (themata_ar/<έργο>, γράφει μόνο η γέφυρα)
+    const karf = () => { try { v3.karfitses.vale(themata, { arithmos: g => arMap.get(g), oratotita: M.oratotitaKarfitson, omades: true, anoixe: x => { anoixe(true); dialexe(x.thema.guid); lista.anoixe(x.thema.guid); } }); } catch (e) { console.error(e); } };
+    const lista = M.listaThematonUI($('#v3thl'), v3, {
+      keimena: { lista: 'Θέματα μοντέλου', kanena: 'Κανένα θέμα ακόμη. Διάλεξε στοιχεία στο 3D και πάτα «+ Νέο θέμα».' },
+      opsiGia: g => { const t = vres(g); return t ? t.opseis[0].opsi : null; },
+      // κατάσταση / υπεύθυνος από τη λίστα: «Κλειστό» μόνο ο διαχειριστής (αλλιώς η λίστα γυρίζει πίσω με μήνυμα)
+      allagi: t => { A.allaxe(t.guid, { katastasi: t.katastasi, ypefthynos: t.ypefthynos }); },
+    });
+    const syz = M.syzitisiUI($('#v3ths'), { syggrafeas,
+      keimena: { xorisThema: 'Διάλεξε ένα θέμα από τη λίστα ή μια καρφίτσα στο 3D.' },
+      allagi: n => { A.sxoliase(n); } });
+    function dialexe(g) {
+      trexon = vres(g); syz.ananeosi(trexon);
+      M.oratotitaKarfitson.epilexe(trexon ? trexon.thema.guid : null);   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: «Μόνο επιλεγμένο» δείχνει αυτό (και null όταν η επιλογή καθαρίζει)
+      $('#v3thst').textContent = trexon ? 'Συζήτηση · ' + trexon.thema.titlos : 'Συζήτηση';
+    }
+    try { M.oratotitaKarfitsonUI($('#v3thl').parentElement); const ro = $('#v3thl').parentElement.querySelector(':scope > .v3-karf-oratotita'); if (ro) $('#v3thl').before(ro); } catch (e) { console.error('Ορατότητα καρφίτσων:', e); }   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: Όλα / Μόνο επιλεγμένο / Κανένα, πάνω από τη λίστα
+    $('#v3thl').addEventListener('click', e => { const b = e.target.closest('.v3-themata-anoixe'), li = b && b.closest('[data-guid]'); if (li) dialexe(li.dataset.guid); });
+    const ananeose = () => { lista.ananeosi(themata.map(t => t.thema)); etiketa(); karf(); K2.themataAllaxan(themata); };
+    const anoixeSyndesmo = g => {
+      if (!vres(g)) { anoixe(true); pes('Το θέμα του συνδέσμου δεν υπάρχει' + (A.koini ? ' (ή δεν έχεις πρόσβαση).' : ' σε αυτόν τον φυλλομετρητή.')); return; }
+      anoixe(true); dialexe(g); lista.anoixe(g);
+    };
+    // κάθε αλλαγή (δική μας αμέσως, των άλλων ζωντανά από τη βάση) ξαναζωγραφίζει λίστα, καρφίτσες και συζήτηση
+    A = M.apothikiThematon({ vasi, ergo: vasi ? vasi.ergo : E.id, kleidi: TK, sfalma: pes,
+      apothiki: (() => { try { return localStorage; } catch (e) { return null; } })(),
+      allagi: l => {
+        themata = l;
+        if (trexon) { trexon = vres(trexon.thema.guid); syz.ananeosi(trexon); }
+        ananeose();
+        if (anamoni && A && A.fortothike()) { const g = anamoni; anamoni = null; anoixeSyndesmo(g); }
+      } });
+    themata = A.themata();
+    // ΘΕΜ-ΑΡ: «#336» στην κάρτα και στην καρφίτσα· άρνηση / κανόνες που δεν ανέβηκαν = κενός χάρτης (μένει «ΘΕΜ-01»)
+    if (vasi && M.akroasiArithmon) M.akroasiArithmon({ fb: vasi.fb, ergo: vasi.ergo, allagi: m => { arMap = m; lista.arithmoi(m); karf(); } });
+    // νέο θέμα = εντολή διόρθωσης: επιλεγμένα στοιχεία (IfcGuid) + όψη + στιγμιότυπο (μικρό PNG, ώστε να χωρά στην αποθήκη)
+    // PNG 640 px· αν ξεπερνά το όριο της βάσης, 480 και 320 px· αλλιώς το θέμα μπαίνει χωρίς εικόνα
+    const mikro = url => new Promise(ok => {
+      if (!url) return ok(null);
+      const im = new Image();
+      im.onload = () => {
+        for (const w of [640, 480, 320]) {
+          const k = Math.min(1, w / im.width), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          let d = null; try { d = c.toDataURL('image/png'); } catch (e) { return ok(null); }
+          if (d.length <= M.ORIO_STIGMIOTYPOU_VASIS) return ok(d);
+        }
+        ok(null);
+      };
+      im.onerror = () => ok(null); im.src = url;
+    });
+    // wiring5: η φόρμα είναι ΜΙΑ. Στο αναδυόμενο «+ Θέμα» (#k2pop) ΜΕΤΑΚΙΝΕΙΤΑΙ το ίδιο <form> και γυρίζει πίσω στο κλείσιμο.
+    const fThesi = document.createComment('v3thf'), popEl = $('#k2pop'); fo.before(fThesi);
+    const deixeForma = thesi => {
+      const prev = $('#v3thprev'), kk = lista.prosfataKeimena({ orio: 10 });   // wiring11 (#231): «Από προηγούμενο», τα 10 πιο πρόσφατα κείμενα
+      prev.replaceChildren(new Option('—', ''), ...kk.map(k => new Option(k.length > 80 ? k.slice(0, 79) + '…' : k, k))); prev.closest('label').style.display = kk.length ? '' : 'none';   // wiring11
+      prev.onchange = () => { if (prev.value) { $('#v3the').value = prev.value; $('#v3the').focus(); } prev.value = ''; };   // wiring11
+      if (thesi) { popEl.append(fo); fo.hidden = false; K2.thesePop(thesi); }
+      else { if (fThesi.nextSibling !== fo) fThesi.after(fo); popEl.hidden = true; fo.hidden = false; }
+      $('#v3tht').focus();
+    };
+    const formaKleise = () => {
+      micStop(); $('#v3thmicn').textContent = '';
+      fo.hidden = true; fo.reset();
+      if (fThesi.nextSibling !== fo) { fThesi.after(fo); popEl.hidden = true; $('#k2popmsg').textContent = ''; }
+      if (simeio2d) { simeio2d = null; K2.proswrini(null); }
+      plaisio = null; deixePlaisio();   // wiring8
+    };
+    popEl.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); formaKleise(); } e.stopPropagation(); });   // Esc κλείνει· τα γράμματα δεν φτάνουν στη σελίδα
+    const neaForma = thesi => {   // wiring5: «+ Νέο θέμα» του πάνελ (thesi = null) και «+ Θέμα» / δεξί κλικ στο 3D (αναδυόμενο εκεί)
+      if (simeio2d) { simeio2d = null; K2.proswrini(null); }   // νέο θέμα από το 3D, όχι από την κάτοψη
+      if (thesi && (!syggrafeas || !P.epilegmena().gid.length)) anoixe(true);   // το μήνυμα φαίνεται στο πάνελ
+      if (!syggrafeas) { pes('Χωρίς σύνδεση δεν γράφεις θέμα.'); return; }
+      const e = P.epilegmena();
+      if (!e.gid.length) { pes('Διάλεξε πρώτα στοιχείο στο 3D (κλικ· Ctrl + κλικ για πολλά) και ξαναπάτα «+ Νέο θέμα».'); return; }
+      $('#v3thfn').textContent = e.gid.length + (e.gid.length === 1 ? ' στοιχείο' : ' στοιχεία') + (e.xoris_gid ? ' · ' + e.xoris_gid + ' χωρίς IfcGuid δεν μπαίνουν' : '') + ' · μπαίνουν και η όψη και στιγμιότυπο.';
+      plaisio = plaisioTora('3d', null, telEpil3d); deixePlaisio();   // wiring8
+      pes(''); deixeForma(thesi);
+    };
+    $('#v3thn').onclick = () => neaForma(null);
+    $('#v3thfa').onclick = formaKleise;
+    // wiring5 (ΘΕΜ-01 σημ. 2, v3/foni.js): υπαγόρευση στην «Εντολή διόρθωσης». Web Speech API, ελληνικά, ΜΟΝΟ κείμενο (ποτέ ήχος)·
+    // όπου δεν υποστηρίζεται, το κουμπί μένει κρυφό. Το κείμενο μπαίνει στον δρομέα· Esc ή ξανά πάτημα σταματά.
+    const mic = $('#v3thmic'), micn = $('#v3thmicn'), ta = $('#v3the');
+    let akouei = null;
+    const micKatastasi = on => { mic.setAttribute('aria-pressed', String(on)); mic.textContent = on ? '■ Ακούω… (σταμάτα)' : '🎤 Υπαγόρευση'; };
+    function micStop() { const a = akouei; akouei = null; if (a) try { a.stamata(); } catch (e) {} micKatastasi(false); }
+    if (/^https?:$/.test(location.protocol)) import('./v3/foni.js').then(F => {
+      if (!F.ypostirixiFonis(window)) return;   // Firefox, παλιά Safari: χωρίς κουμπί, χωρίς σφάλμα
+      mic.hidden = false;
+      mic.onclick = () => {
+        if (akouei) { micStop(); return; }
+        const orio = ta.maxLength > 0 ? ta.maxLength : Infinity;
+        let pro = ta.value.slice(0, ta.selectionStart), meta = ta.value.slice(ta.selectionEnd);
+        const a = F.anagnorisiFonis({ parathyro: window, glossa: 'el-GR',
+          oteKeimeno: ({ telika, endiamesa }) => {
+            if (akouei !== a) return;
+            if (!telika) { micn.textContent = endiamesa ? '… ' + endiamesa : a.endeixi; return; }
+            const r = F.valeStoDromea(pro, telika, meta, orio);
+            ta.value = r.keimeno; ta.setSelectionRange(r.thesi, r.thesi);
+            pro = r.keimeno.slice(0, r.thesi); meta = r.keimeno.slice(r.thesi); micn.textContent = a.endeixi;
+          },
+          oteTelos: () => { if (akouei === a) { akouei = null; micKatastasi(false); } },
+          oteSfalma: m => { micn.textContent = m; if (akouei === a) { akouei = null; micKatastasi(false); } } });
+        if (!a) return;
+        akouei = a; micKatastasi(true);
+        try { a.arxise(); micn.textContent = a.endeixi; } catch (e) { akouei = null; micKatastasi(false); micn.textContent = 'Η αναγνώριση φωνής δεν ξεκίνησε.'; }
+        ta.focus();
+      };
+    }).catch(e => console.warn('Φωνή:', e));
+    ta.addEventListener('keydown', e => { if (e.key === 'Escape' && akouei) { e.preventDefault(); e.stopPropagation(); micStop(); } });
+    pan.addEventListener('keydown', e => e.stopPropagation());   // φόρμα, συζήτηση: τα γράμματα δεν φτάνουν στα πλήκτρα της σελίδας
+    fo.onsubmit = async ev => {
+      ev.preventDefault();
+      const titlos = $('#v3tht').value.trim() || (plaisio && PT ? PT.protinomenosTitlos(plaisio) : '');   // wiring8: προτεινόμενος τίτλος
+      if (!titlos) { pes('Γράψε τίτλο.'); $('#v3tht').focus(); return; }
+      let st = null; try { st = await mikro(P.stigmiotypo()); } catch (e) {}
+      const arg = { titlos, entoli: $('#v3the').value.trim() || null, stoixeia: P.epilegmena().gid, katopsi: simeio2d, plaisio, opsi: P.opsi(titlos.slice(0, 80)),
+        syggrafeas, ypefthynos: $('#v3thy').value, sovarotita: $('#v3thsv').value, stigmiotypo: st };
+      const t = M.themaDiorthosis(arg) || M.themaDiorthosis({ ...arg, stigmiotypo: null });
+      if (!t) { pes('Το θέμα δεν αποθηκεύτηκε: χρειάζεται τουλάχιστον ένα στοιχείο με IfcGuid και όψη.'); return; }
+      pes(A.koini ? 'Αποθήκευση στην κοινή βάση…' : '');
+      const p = A.prosthese(t);   // κοινή βάση: φαίνεται αμέσως (αισιόδοξα)· αν η βάση το αρνηθεί, φεύγει με μήνυμα
+      if (!A.koini && !(await p)) return;   // τοπικά: γέμισε η αποθήκη → η φόρμα μένει ανοιχτή
+      formaKleise(); dialexe(t.thema.guid);
+      p.then(ok => { if (ok) pes(A.koini ? 'Το θέμα αποθηκεύτηκε στην κοινή βάση του έργου.' : 'Το θέμα αποθηκεύτηκε σε αυτόν τον φυλλομετρητή.'); else dialexe(null); });
+    };
+    $('#v3thb').onclick = () => {
+      if (!themata.length) { pes('Κανένα θέμα για εξαγωγή.'); return; }
+      try {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([M.bcfzip(themata)], { type: 'application/octet-stream' }));
+        a.download = 'themata_' + E.id + '_' + new Date().toISOString().slice(0, 10) + '.bcfzip';
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        pes('Εξαγωγή ' + themata.length + ' θεμάτων (BCF 3.0).');
+      } catch (e) { console.error(e); pes('Η εξαγωγή απέτυχε: ' + e.message); }
+    };
+    $('#v3thc').onclick = () => anoixe(false);
+    kb.onclick = () => anoixe(pan.hidden);
+    kb.hidden = false;
+    // wiring5 (ΚΑΤ-ΕΡΓ-01): θέμα καρφωμένο στην κάτοψη: ίδιο πάνελ, ίδια φόρμα, ίδια εγγραφή. Το στοιχείο 3D κάτω από το σημείο
+    // (αν υπάρχει) είναι ήδη επιλεγμένο στο 3D (epilogi.apoKatopsi), άρα μπαίνει όπως κάθε επιλογή.
+    K2.themata({
+      anoixe: () => anoixe(true),
+      anoixeThema: g => { anoixe(true); dialexe(g); lista.anoixe(g); },
+      neoApoKatopsi(s, p, thesi) {
+        if (!thesi || !syggrafeas) anoixe(true);
+        if (!syggrafeas) { pes('Χωρίς σύνδεση δεν γράφεις θέμα.'); return false; }
+        const e = P.epilegmena(), o = E.orofoi.find(x => String(x.f) === s.orofos);
+        simeio2d = s;
+        $('#v3thfn').textContent = 'Σημείο κάτοψης' + (o ? ' · ' + o.name : '') + ' · ' + (M.grigoroThema.keimenoStoixeion(e.gid) || 'κανένα στοιχείο 3D: μπαίνει μόνο το σημείο') + ' · μπαίνουν και η όψη και στιγμιότυπο.';
+        plaisio = plaisioTora('katopsi', s, p); deixePlaisio();   // wiring8
+        pes(''); deixeForma(thesi || null);
+        return true;
+      },
+      neo3d: thesi => neaForma(thesi),
+    });
+    ananeose();
+    // σύνδεσμος θέματος (#thema=<guid>): ανοίγει το πάνελ και το θέμα με την όψη του
+    import('./v3/syndesmos_thematos.js').then(S => {
+      const g = S.diavaseSyndesmo(location.hash);
+      if (!g) return;
+      if (A.koini && !A.fortothike()) { anamoni = g; anoixe(true); return; }   // η βάση δεν απάντησε ακόμη: ανοίγει με την πρώτη λήψη
+      anoixeSyndesmo(g);
+    }).catch(e => console.error(e));
+  }
   // leptos prosarmogeas: ta koumpia tis selidas <-> i diepafi tou v3 (dimiourgia, dentroUI). Idia dedomena: ELEGXOI3D.idx + ELEGXOI3D.pigi
   function engineV3(M) {
     const IDX = X3.idx, ORDER = IDX.orofoi.map(o => String(o.id)), flo = id => IDX.orofoi.find(o => String(o.id) === String(id));
@@ -762,8 +1635,18 @@ const V3 = (() => {
     const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };   // lynei kai to light-dark()
     const v3 = M.dimiourgia(cv, {euretirio: IDX, fortosi: id => X3.pigi(id), orofos: fid(), vorras_deg: VORRAS.deg ?? 0,
       xromata: () => ({fonto: css('--paper'), poche: css('--wall'), epilogi: css('--pink'), tzami: css('--glass'), melani: css('--ink'), xarti: css('--paper'), fantasma: css('--mute')}),
-      emfanisi: new URLSearchParams(location.search).get('emfanisi') || UI.emf3d});
+      // V3-ΠΡΟΕΠ-01 (#342, Γιώργος 22/12/2026): το 3D ανοίγει σε Όλο · Οριζόντια τομή · Υλικά · Σκίαση · Προοπτική· ο σύνδεσμος (?emfanisi=, ?opsi=) νικά
+      leitourgia: 'all', xromatismos: 'yliko', provoli: 'prooptiki',
+      emfanisi: new URLSearchParams(location.search).get('emfanisi') || 'skiasi'});
     box.classList.add('neo');
+    // 3D-ΟΡΟΦ-04 (#344): αχνός όροφος κλειστός από προεπιλογή, κουμπί «Αχνός όροφος» Πάνω / Κάτω (Ghost Story)
+    import('./v3/axnos_orofos.js').then(A => A.axnosOrofosUI($('#v3axnos'), v3, {kleidi: SK + ':axnos'})).catch(e => console.warn('[v3] αχνός όροφος:', e));
+    // 3D-APOM-01 (#341): apomonosi tis epilogis se mikro kinito parathyro 3D (Revit «Selection Box» / ArchiCAD «3D apo epilogi»)
+    const apom = M.parathyroApomonosis(v3, {eggrafo: document, xromata: () => ({fonto: css('--paper'), melani: css('--ink')})});
+    $('#v3apom').hidden = false;
+    $('#v3apom').addEventListener('click', e => { e.stopPropagation(); if (!apom.anoixe()) msg('Διάλεξε πρώτα στοιχείο στο 3D ή στο δέντρο.'); });
+    X.stigmiotypo3d = () => v3.stigmiotypo('image/png');   // wiring2 v2: το 3D ως εικόνα στην αναφορά PDF (ektyposi.js)
+    try { themataV3(M, v3); } catch (e) { console.error('Θέματα 3D:', e); }   // wiring3 (#56 / #61)
     VORRAS.cb.push(deg => v3.kyvos.vorras(deg));   // i meleti irthe meta to 3D
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema()); } catch (e) {}
     const pressAll = (g, fn) => $(g).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(!!fn(x))));
@@ -771,6 +1654,9 @@ const V3 = (() => {
     let siopi = false;   // allagi epilogis pou den tin ekane klik sto 3D / sto dentro: i karta «Epilogi» den allazei
     const sioph = f => { siopi = true; try { return f(); } finally { siopi = false; } };
     const orofos = () => { const f = fid(); $('#v3name').textContent = (flo(f) || {}).onoma || ''; return sioph(() => v3.orofos(f)); };
+    // 3D-OROF-01 (#220): klik se orofo-fantasma sto 3D -> o idios orofos kai stin katopsi / ston epilogea (to 3D ton exei idi valei)
+    v3.on('fantasma', k => { const f = String(k.orofos); if (f === fid() || !E.orofoi.some(x => String(x.f) === f)) return;
+      st.f = +f; $('#v3name').textContent = (flo(f) || {}).onoma || ''; save(); overview(); draw(); });
     // leitourgia, tomes, xrwmata, opseis, epipeda: ta idia koumpia me prin
     $('#v3modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3modes', x => x === b); v3.orofos(null, b.dataset.m); };
     $('#v3cuts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c;
@@ -887,25 +1773,25 @@ const V3 = (() => {
     v3.on('orofoi', grammi);
     $('#v3ops').hidden = false; listaOpseon();
     $('#v3cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3cols', x => x === b); v3.xromatismos(b.dataset.k); };
-    // emfanisi (3D-PROV 2): o syndesmos ?emfanisi= nika· allios i teleytaia epilogi tou theati (UI.emf3d, ston browser tou)
+    pressAll('#v3modes', x => x.dataset.m === 'all'); pressAll('#v3cols', x => x.dataset.k === 'yliko');   // V3-ΠΡΟΕΠ-01: τα κουμπιά δείχνουν τις προεπιλογές (το παλιό 3D κρατά τις δικές του)
+    // emfanisi (3D-PROV 2, V3-ΠΡΟΕΠ-01): o syndesmos ?emfanisi= nika· allios Σκίαση στο άνοιγμα· i epilogi tou theati menei mono mesa sti synedria (kai ston syndesmo)
     const emf = (t, grapse) => { pressAll('#v3emf', x => x.dataset.e === t); if (!grapse) return;
       try { const u = new URL(location.href); u.searchParams.set('emfanisi', t); history.replaceState(history.state, '', u); } catch (e) {} };
     $('#v3emf').onclick = e => { const b = e.target.closest('button'); if (b) v3.emfanisi(b.dataset.e); };
     v3.on('emfanisi', t => { UI.emf3d = t; saveUI(); emf(t, true); });
     emf(v3.emfanisi(), v3.emfanisi() !== 'skiasi');
-    // kamera: orthografiki = proepilogi· «Πάνω», «3D» kai o kyvos gyrizoun panta se orthografiki, kai to koumpi to deixnei
+    // kamera (V3-ΠΡΟΕΠ-01): prooptiki = proepilogi· «Πάνω», «3D» kai o kyvos kratoun tin trexousa kamera
+    pressAll('#v3kam', x => x.dataset.v === v3.kamera.provoli());
     $('#v3kam').onclick = e => { const b = e.target.closest('button'); if (b) v3.kamera.provoli(b.dataset.v); };
     v3.on('provoli', p => pressAll('#v3kam', x => x.dataset.v === p));
-    $('#v3emf').hidden = $('#v3kam').hidden = false;
-    $('#v3iso').title = 'Ισομετρικό από νοτιοδυτικά (ISO 5456-3)';
+    $('#v3emfm').hidden = $('#v3kam').hidden = false;   // wiring2 v2: το μενού «Εμφάνιση» (v3emfm) αντί για την ομάδα
+    $('#v3iso').title = 'Όψη από νοτιοδυτικά, με την τρέχουσα κάμερα (στην ορθογραφική: ισομετρικό, ISO 5456-3)';
     $('#v3top').onclick = () => v3.kamera.pano();
     $('#v3iso').onclick = () => v3.kamera.iso();
     $('#v3fit').onclick = () => v3.kamera.estiasi();
-    lyw.innerHTML = '<span>Επίπεδα 3D</span>' + v3.epipedaPouXrisimopoiountai().map(l => `<button data-l3="${esc(l)}" aria-pressed="true"><span class="sw" style="background:${esc(IDX.layers[l] || '#999')}"></span>${esc(l)}</button>`).join('');
-    lyw.onclick = e => { const b = e.target.closest('button[data-l3]'); if (b) v3.epipedo(b.dataset.l3, b.getAttribute('aria-pressed') !== 'true'); };
-    // i katastasi twn koumpiwn vgainei apo to v3 (mia pigi me ta koutakia tou dentrou)· «mixed» = kapoia stoixeia tou epipedou krymmena
-    const epipeda = () => lyw.querySelectorAll('button[data-l3]').forEach(b => b.setAttribute('aria-pressed', v3.oratotita.komvos({ly: b.dataset.l3})));
-    v3.on('oratotita', epipeda); v3.on('orofoi', epipeda);
+    // 3D-OMADES-01 (#45): epipeda 3D se omades kai seira kataskevis (UniFormat/Uniclass)· to module akouei oratotita/orofoi kai grafei mono meso v3.epipedo
+    if (lyw._epUI) { try { lyw._epUI.katastrofi(); } catch (e) {} }
+    lyw._epUI = M.epipedaUI(lyw, v3, {xromata: IDX.layers, apothiki: (() => { try { return localStorage; } catch (e) { return null; } })()});
     // klik -> stoixeio sti dexia karta· xana klik sto idio simeio -> to epomeno apo pisw («2 / 5»)
     function showInfo(p) {
       const f = p.stoixeio, ud = Object.entries(f.ud || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
@@ -920,20 +1806,125 @@ const V3 = (() => {
           + kt.map(t => `<dt>${esc(t.onoma)}</dt><dd>${t.timi === M.POIKILEI ? '<i>ποικίλει</i>' : esc(t.timi)}</dd>`).join('') + '</dl>';
       }
       kartaE?.katastrofi(); kartaE = M.energeiesEpilogis($('#info'), v3);
+      { const om = $('#info .v3-karta-energeies'); if (om) { const b = document.createElement('button'); b.type = 'button'; b.dataset.e = 'apom';
+        b.textContent = 'Απομόνωση σε παράθυρο'; b.title = 'Δείχνει μόνο την επιλογή σε μικρό παράθυρο 3D· το κύριο 3D μένει όπως είναι';
+        b.style.cssText = om.querySelector('button')?.style.cssText || ''; b.addEventListener('click', e => { e.stopPropagation(); apom.anoixe(); }); om.append(b); } }
     }
     let kartaE = null;
-    v3.on('epilogi', p => { if (siopi) return; if (p) showInfo(p); else { st.sel = null; info(); } });
+    // wiring5 (ΚΑΤ-ΕΡΓ-01): ό,τι χρειάζονται τα εργαλεία της κάτοψης από το 3D. Ό,τι αλλάζει την επιλογή γίνεται μέσα σε sioph.
+    K2.syndese3d({
+      apoKatopsi: (x, y, f) => sioph(() => v3.epilogi.apoKatopsi(x, y, ORDER.includes(String(f)) ? String(f) : undefined)),
+      estiasi: () => { if (!v3.epilogi.estiasi()) v3.kamera.estiasi(); },
+      stoixeia: f => v3.stoixeia(f),
+      stinKatopsi: (x, y, f) => v3.epilogi.stinKatopsi(x, y, ORDER.includes(String(f)) ? String(f) : undefined),   // ΚΑΤ-HOVER-01: μόνο εύρεση, καμία αλλαγή επιλογής
+      fotise: k => v3.perasma.fotise(k),
+      onomaOrofou: f => (flo(f) || {}).onoma || f,
+      plegmata: f => ((v3.eswteriko.FL.get(String(f)) || {}).meshes || []).map(o => ({position: o.geometry.getAttribute('position'), fid: o.geometry.getAttribute('fid'), index: o.geometry.index, matrix: o.matrixWorld.elements})),
+      thesiStoixeion: x => {   // θέμα από το 3D: κέντρο του αποτυπώματος των στοιχείων του (φορτωμένοι όροφοι)
+        const ss = ((x.thema || {}).stoixeia || []).flatMap(g => v3.epilogi.vres(g)); if (!ss.length) return null;
+        const f = String(ss[0].orofos), c = K2.kentro(ss.filter(q => String(q.orofos) === f).map(q => (v3.stoixeia(q.orofos)[q.id] || {}).bb));
+        return c && {x: c.x, y: c.y, orofos: f};
+      },
+    });
+    v3.on('orofoi', () => K2.karfitses());
+    // wiring5: ΓΡΗΓΟΡΟ ΘΕΜΑ στο 3D. «+ Θέμα» δίπλα στο κουτί της επιλογής στην οθόνη· φεύγει σε περιστροφή / μετακίνηση / ζουμ
+    // και ξαναβγαίνει όταν σταματήσει η κάμερα. Δεξί κλικ ΜΟΝΟ στον καμβά: δικό μας μενού (σε μη επιλεγμένο: πρώτα επιλογή).
+    let epil3d = null, grT = 0;
+    const grigKouti = p => {
+      const k = v3.eswteriko.camera, bb = SO && p && SO.enosiKoution((p.ola || [p]).map(x => (v3.stoixeia(x.orofos)[x.id] || {}).bb));
+      if (!bb) return null;
+      k.updateMatrixWorld(); const r = cv.getBoundingClientRect();
+      return {bb, view: k.matrixWorldInverse.elements, proj: k.projectionMatrix.elements, plaisio: r, orio: {left: r.left, top: r.top, right: r.right, bottom: r.bottom}};
+    };
+    K2.syndeseOthoni(grigKouti);
+    const grigXana = () => { clearTimeout(grT); grT = setTimeout(() => K2.grig3d(epil3d), 200); };
+    v3.on('kinisi', on => { if (on) K2.krypseGrig(); else grigXana(); });
+    v3.on('kamera', grigXana);
+    cv.addEventListener('wheel', () => { K2.krypseGrig(); grigXana(); }, {passive: true});
+    let dexiKato = null;
+    cv.addEventListener('pointerdown', e => { if (e.button === 2) dexiKato = {x: e.clientX, y: e.clientY}; else K2.krypseGrig(); });
+    cv.addEventListener('pointerup', e => { if (e.button !== 2) grigXana(); });
+    cv.addEventListener('contextmenu', e => {
+      if (!K2.etoimo()) return;   // χωρίς τα modules: το κανονικό μενού
+      e.preventDefault();
+      const kato = dexiKato; dexiKato = null;
+      if (K2.syrsimoDexiou(kato, {x: e.clientX, y: e.clientY})) return;   // δεξί σύρσιμο = μετακίνηση, όχι μενού
+      let t = null; try { t = v3.epilogi.stoSimeio ? v3.epilogi.stoSimeio(e.clientX, e.clientY) : null; } catch (er) { console.error(er); }
+      if (t && !v3.epilogi.epilegmena().some(x => String(x.orofos) === String(t.orofos) && Number(x.id) === Number(t.id)))
+        v3.epilogi.stoixeio(t.orofos, t.id, '3d').catch(er => console.error(er));   // Revit / ACC: το δεξί κλικ επιλέγει πρώτα
+      K2.menou(e.clientX, e.clientY, !!t, {'neo-thema': th => K2.neoThema('3d', th), estiasi: () => { if (!v3.epilogi.estiasi()) v3.kamera.estiasi(); }}, cv);
+    });
+    // wiring4 (ΣΥΝΔ-ΟΨΕΩΝ, Γιώργος 21/12/2026): στη διπλή προβολή η επιλογή περνά και στις δύο όψεις, όπως στο Split View
+    // του Autodesk Docs / ACC (επιλογή σε μία όψη -> φωτίζεται και φαίνεται στην άλλη) και στο Revit (η επιλογή ισχύει σε όλες
+    // τις όψεις). Το πέρασμα (hover) ΔΕΝ συγχρονίζεται. Λογική: v3/syndesi_opseon.js. Κανένας βρόχος: ό,τι κάνει η σελίδα στο
+    // 3D γίνεται μέσα σε sioph (το γεγονός γυρίζει αμέσως) και η select() της κάτοψης δεν αγγίζει το 3D.
+    const SO = M.syndesiOpseon || null;
+    const perioxesKatopsis = () => allLayers().filter(l => !l.sh && isOn(l)).flatMap(l => items(l.id).map((o, i) => o.g === 'P' && o.p ? {k: l.id, i, p: o.p, h: o.h || []} : null).filter(Boolean));
+    // 3D -> κάτοψη: η περιοχή κάτω από το στοιχείο (σημείο του κλικ, αλλιώς κέντρο, αλλιώς επικάλυψη), ίδια όψη με το κλικ της κάτοψης
+    function katopsiApo3d(p) {
+      if (!p) { select(null, 0, false); return; }   // κλικ στο κενό του 3D: καθαρίζει και την κάτοψη
+      const f = SO.orofosKatopsis(p.orofos, E.orofoi.map(o => o.f));
+      if (f === null) { select(null, 0, false); return; }   // όροφος που η κάτοψη δεν έχει
+      if (f !== st.f) {   // όπως τα κουμπιά ορόφων· το 3D αλλάζει όροφο και καθαρίζει την επιλογή του, άρα ξαναμπαίνει σιωπηλά
+        const ola = (p.ola && p.ola.length ? p.ola : [{orofos: p.orofos, id: p.id}]).map(x => ({orofos: x.orofos, id: x.id}));
+        st.f = f; save(); overview(); draw();
+        sioph(() => v3.epilogi.polla(ola, 'nea', p.apo || 'api'));
+      }
+      const ff = v3.stoixeia(p.orofos), P = perioxesKatopsis();
+      const stx = [{simeio: p.katopsi, bb: p.stoixeio && p.stoixeio.bb}]
+        .concat((p.ola || []).slice(1).filter(x => String(x.orofos) === String(p.orofos)).map(x => ({simeio: null, bb: (ff[x.id] || {}).bb})));
+      const js = SO.perioxesGiaEpilogi(stx, P);
+      if (!js.length) { select(null, 0, false); return; }   // τίποτα από κάτω: καμία περιοχή
+      select(P[js[0]].k, P[js[0]].i, false);
+      js.slice(1).forEach(j => { const e = G.querySelector(`path[data-k="${P[j].k}"][data-i="${P[j].i}"]`); if (e) e.classList.add('sel', 'selg'); });
+      const bs = [...G.querySelectorAll('path.sel')].map(x => x.getBBox()).filter(b => b.width || b.height);
+      if (!bs.length) return;
+      const x0 = Math.min(...bs.map(b => b.x)), y0 = Math.min(...bs.map(b => b.y));
+      const nv = SO.metakinisiOpsis(vb, {x: x0, y: y0, width: Math.max(...bs.map(b => b.x + b.width)) - x0, height: Math.max(...bs.map(b => b.y + b.height)) - y0});
+      if (nv) setVB(...nv);   // έξω από την οθόνη: η κάτοψη πάει εκεί (ίδιο ζουμ, ή λιγότερο αν δεν χωρά)
+    }
+    v3.on('epilogi', p => {
+      if (siopi) return;
+      if (SO && prov === 'dipla' && !(p && p.apo === 'katopsi')) try { katopsiApo3d(p); } catch (e) { console.error('Σύνδεση όψεων:', e); }
+      if (prov === 'dipla') K2.epilogi3d(p);   // wiring5: το ΙΔΙΟ στοιχείο στην κάτοψη (κενό = καθαρίζει)
+      epil3d = p || null; K2.grig3d(epil3d);   // wiring5: «+ Θέμα» δίπλα στην επιλογή (καμία επιλογή: φεύγει)
+      if (p) showInfo(p); else { st.sel = null; info(); }
+    });
+    // wiring11 (ΘΕΜ-ΠΙΝΕΖΑ #231): Shift+σύρσιμο στην κάτοψη = παράθυρο όπως στο 3D (αριστερά→δεξιά window, ανάποδα crossing)· + Ctrl = εναλλαγή
+    let parR = null;
+    parathyro2d = (a, e, telos) => {   // a = null: σβήνει το ορθογώνιο· → false εκτός «Κάτοψη + 3D» (τότε το Shift+σύρσιμο κάνει pan)
+      if (parR) { parR.remove(); parR = null; }
+      if (prov !== 'dipla') return false;
+      if (!a) return true;
+      const A = toSvg(a.x, a.y), B = toSvg(e.clientX, e.clientY), eidos = M.logiki.eidosParathyrou(a.x, e.clientX);
+      if (telos) { try { v3.epilogi.parathyroKatopsis(M.logiki.orthogonio({x: A.x, y: -A.y}, {x: B.x, y: -B.y}), eidos, (e.ctrlKey || e.metaKey) ? 'enallagi' : 'prosthesi', fid()); } catch (er) { console.error('Παράθυρο κάτοψης:', er); } return true; }
+      parR = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      const at = {x: Math.min(A.x, B.x), y: Math.min(A.y, B.y), width: Math.abs(B.x - A.x), height: Math.abs(B.y - A.y), fill: 'rgba(37,99,235,.08)', stroke: '#2563eb', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none'};
+      if (eidos === 'crossing') at['stroke-dasharray'] = '6 4';
+      for (const k in at) parR.setAttribute(k, at[k]);
+      svg.append(parR); return true;
+    };
     // katopsi -> 3D kata thesi: klik stin katopsi epilegei to stoixeio kai sto 3D· an to klik epiase perioxi elegxou, menei i karta tis
     svg.addEventListener('click', e => {
       if (moved > 6 || prov !== 'dipla') return;
-      const s = toSvg(e.clientX, e.clientY), p = sioph(() => v3.epilogi.apoKatopsi(s.x, -s.y));
+      const s = toSvg(e.clientX, e.clientY), p = sioph(() => v3.epilogi.apoKatopsi(s.x, -s.y, undefined, { tropos: (e.ctrlKey || e.metaKey) ? 'enallagi' : 'nea' }));   // wiring11: Ctrl+κλικ = μπαίνει / βγαίνει
       if (p && !st.sel) showInfo(p);
+      K2.epilogi3d(p);   // wiring5: το στοιχείο 3D που βρέθηκε κάτω από το κλικ, και στην κάτοψη
+      if (p && SO) try {   // wiring4: έξω από την οθόνη του 3D -> εστίαση στην επιλογή (ίδια με το F / «Εστίαση»)
+        const k = v3.eswteriko.camera, bb = SO.enosiKoution((p.ola || [p]).map(x => (v3.stoixeia(x.orofos)[x.id] || {}).bb));
+        if (!SO.fainetaiSto3d(bb, k.matrixWorldInverse.elements, k.projectionMatrix.elements)) v3.epilogi.estiasi();
+      } catch (er) { console.error('Σύνδεση όψεων:', er); }
     });
     // dentro montelou: ftiaxnetai otan anoixei· ta plikra tou pediou anazitisis den ftanoun sta plikra tis selidas (orofoi, epipeda)
     const tree = $('#v3tree'); let dentro = null;
     const anoixe = () => { if (tree.open && !dentro) dentro = M.dentroUI($('#v3tbox'), v3); };
     tree.addEventListener('toggle', anoixe); anoixe();
     M.syndeseAnoigma(tree, v3, anoixe);
+    // 3D-APOM-01: dexi klik se grammi tou dentrou = apomonosi tou komvou (synolo: kefali + ola ta meri)
+    $('#v3tbox').addEventListener('contextmenu', e => { const g = e.target.closest('[data-k],[data-synolo]'); if (!g) return;
+      const orofos = g.closest('[data-orofos]')?.dataset.orofos ?? g.dataset.k?.split('#')[0];
+      const komvos = g.dataset.synolo || Number((g.dataset.k || '').split('#')[1]);
+      const lista = M.stoixeiaKomvou(v3.stoixeia(orofos), orofos, komvos); if (lista.length) { e.preventDefault(); apom.anoixe(lista); } });
     $('#v3tbox').addEventListener('keydown', e => { if (e.target.closest('input')) e.stopPropagation(); });
     const tri = IDX.orofoi.reduce((s, o) => s + (o.trigwna || 0), 0).toLocaleString('el-GR');
     $('#v3note').textContent = 'Μοντέλο 3D · πηγή ' + ((IDX.pigi || {}).eggrafo || '—') + ' · εξαγωγή ' + ((IDX.pigi || {}).xronos || '—') + ' · ' + tri
@@ -942,7 +1933,8 @@ const V3 = (() => {
     return {
       show() { msg(''); v3.megethos(); orofos(); if (arxiki) { const o = arxiki; arxiki = null; anoixeOpsi(o, false); } },
       sync() { orofos(); },
-      prov() { grammi(); }
+      prov() { grammi(); },
+      megethos() { v3.megethos(); }
     };
   }
   // TO PALIO 3D (elegxoi3d_three-0.170.0.js): menei opws itan, wspou na egkrithei to neo sti zwntani selida
@@ -1127,8 +2119,26 @@ const V3 = (() => {
       sync() { const f = fid(); if (f !== s3.floor) { s3.floor = f; clearPick(); } if (prov !== 'katopsi') update(); }
     };
   }
+  // ΚΑΤ-ΔΙΑΧ-01 (#330): διαχωριστής που σέρνεται ανάμεσα σε κάτοψη και 3D, μόνο στην «Κάτοψη + 3D» (v3/diaxoristis.js)
+  if (/^https?:$/.test(location.protocol)) import('./v3/diaxoristis.js').then(M => {
+    document.head.insertAdjacentHTML('beforeend', '<style>' + M.CSS + '</style>');
+    M.syndeseDiaxoristi($('.pw'), $('.pw>.plate.k2'), box, {
+      energo: () => prov === 'dipla',
+      megethos: () => { if (eng && eng.megethos && prov === 'dipla') eng.megethos(); },
+      apothiki: (() => { try { return localStorage; } catch (e) { return null; } })()
+    });
+  }).catch(e => console.warn('Διαχωριστής:', e));
   return {sync() { if (eng && prov !== 'katopsi') eng.sync(); }};
 })();
+// KAT-MONTELO-01 (#274): katopsi tou montelou IFC (katopsi_montelo.js) ws stroosi tis katopsis 2D. To module fortwnetai mono an
+// yparxoun dedomena· xwris module (p.x. file:) i selida menei opws prin.
+if (X.KM) import('./v3/katopsi_montelou.js').then(M => {
+  KMO = M.enoseSeKatopsi(K, X.KM);
+  if (!KMO.length) return;
+  KMM = M;
+  document.head.insertAdjacentHTML('beforeend', '<style>' + M.CSS + '</style>');
+  all();
+}).catch(e => console.warn('Κάτοψη μοντέλου:', e));
 all();
 };
 </script>
