@@ -1,0 +1,73 @@
+// Έλεγχος και προετοιμασία του φακέλου του μοντέλου 3D για το ανέβασμα (montela.mjs). Χωρίς καμία σύνδεση, για να
+// ελέγχεται με τεστ. Ανεβαίνουν:
+//   index                       = το montelo_3d_index.json, ως ένα κείμενο
+//   <όροφος>                    = {"sha", "b64"} του montelo_3d_<id>.glb, για κάθε όροφο του index.orofoi
+//   xoroi (3D-ΜΕΣΑ-01, #44)     = {"sha", "b64"} του GLB των χώρων IfcSpace, ΜΟΝΟ του αρχείου που δηλώνει το index.xoroi,
+//                                 και μόνο αν τα bytes και το sha256 του είναι αυτά του index. Αν το index το δηλώνει αλλά
+//                                 το αρχείο λείπει, το ανέβασμα συνεχίζει χωρίς αυτό (όπως ως τώρα), με σημείωση.
+// Κάθε άλλο GLB στον φάκελο = σφάλμα (ποτέ αρχείο που δεν περιγράφει το index).
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
+
+export const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
+export const KLEIDI_XORON = 'xoroi';
+const OROFOS = /^[A-Za-z0-9_-]{1,20}$/;
+const ARXEIO_XORON = /^montelo_3d_[A-Za-z0-9_-]{1,40}\.glb$/;
+const hash = b => createHash('sha256').update(b).digest('hex');
+
+export function elegxeOrio(onoma, keimeno) {
+  const bytes = Buffer.byteLength(keimeno, 'utf8');
+  if (bytes >= ORIO) throw new Error(`${onoma}: ${bytes} bytes, πάνω από το όριο των 10 MB`);
+  return bytes;
+}
+
+/** Το GLB των χώρων κατά το index.xoroi. Επιστρέφει null όταν το index δεν το δηλώνει,
+ *  { arxeio, leipei: true } όταν το δηλώνει αλλά δεν υπάρχει, αλλιώς { arxeio, json, sha, bytes }. */
+function xoroiGlb(fakelos, ix, glb, arxeiaOrofon) {
+  const x = ix.xoroi;
+  if (x == null) return null;
+  const arxeio = String(x?.arxeio ?? '');
+  if (!ARXEIO_XORON.test(arxeio) || arxeiaOrofon.has(arxeio)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρο xoroi.arxeio «${arxeio}»`);
+  if (!glb.delete(arxeio)) return { arxeio, leipei: true };
+  if (!/^[0-9a-f]{64}$/.test(String(x.sha256))) throw new Error(`${INDEX_MONTELOU}: λείπει το xoroi.sha256 για το ${arxeio}`);
+  const dedomena = readFileSync(join(fakelos, arxeio));
+  if (x.bytes != null && dedomena.length !== x.bytes) {
+    throw new Error(`${arxeio}: ${dedomena.length} bytes, το ${INDEX_MONTELOU} λέει ${x.bytes}`);
+  }
+  const sha = hash(dedomena);
+  if (sha !== x.sha256) throw new Error(`${arxeio}: το sha256 του (${sha.slice(0, 12)}) δεν είναι αυτό του ${INDEX_MONTELOU} (${x.sha256.slice(0, 12)})`);
+  const json = JSON.stringify({ sha, b64: dedomena.toString('base64') });
+  return { arxeio, json, sha, bytes: elegxeOrio(arxeio, json) };
+}
+
+export function etoimase(fakelos) {
+  const index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, '');
+  let ix;
+  try { ix = JSON.parse(index); } catch (e) { throw new Error(`${INDEX_MONTELOU}: μη έγκυρο JSON (${e.message})`); }
+  if (!Array.isArray(ix.orofoi) || !ix.orofoi.length) throw new Error(`${INDEX_MONTELOU}: λείπει η λίστα orofoi`);
+
+  const glb = new Set(arxeiaMontelou(fakelos).filter(a => a !== INDEX_MONTELOU));
+  const orofoi = ix.orofoi.map(o => {
+    const id = String(o?.id ?? '');
+    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_XORON) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
+    const arxeio = `montelo_3d_${id}.glb`;
+    if (!glb.delete(arxeio)) throw new Error(`λείπει το ${arxeio} (όροφος του ${INDEX_MONTELOU})`);
+    const bytes = readFileSync(join(fakelos, arxeio));
+    const sha = hash(bytes);
+    if (sha !== o.sha256) throw new Error(`${arxeio}: το sha256 του (${sha.slice(0, 12)}) δεν είναι αυτό του ${INDEX_MONTELOU} (${String(o.sha256).slice(0, 12)})`);
+    const json = JSON.stringify({ sha, b64: bytes.toString('base64') });
+    return { id, arxeio, json, sha, bytes: elegxeOrio(arxeio, json) };
+  });
+  if (new Set(orofoi.map(o => o.id)).size !== orofoi.length) throw new Error(`${INDEX_MONTELOU}: διπλός όροφος`);
+  const xoroi = xoroiGlb(fakelos, ix, glb, new Set(orofoi.map(o => o.arxeio)));
+  if (glb.size) throw new Error(`αρχεία που δεν είναι στο ${INDEX_MONTELOU}: ${[...glb].join(', ')}`);
+
+  const dedomena = {
+    index,
+    ...Object.fromEntries(orofoi.map(o => [o.id, o.json])),
+    ...(xoroi?.json ? { [KLEIDI_XORON]: xoroi.json } : {}),
+  };
+  return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, xoroi, dedomena };
+}

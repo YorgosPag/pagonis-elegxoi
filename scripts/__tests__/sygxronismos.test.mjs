@@ -287,6 +287,24 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.equal(t.k().apotyxia, undefined);
   });
 
+  test('3D-ΜΕΣΑ-01 (#44): GLB χώρων δηλωμένο στο index.xoroi με ίδιο sha256 → ανεβαίνει μαζί με τους ορόφους', () => {
+    const t = anevasmeno();
+    t.dedomena(2);
+    writeFileSync(t.p('3d/montelo_3d_0.glb'), 'glb2');
+    writeFileSync(t.p('3d/montelo_3d_xoroi.glb'), 'xoroi2');
+    writeFileSync(t.p('3d/montelo_3d_index.json'), JSON.stringify({
+      orofoi: [{ id: '0', sha256: sha('glb2') }],
+      xoroi: { arxeio: 'montelo_3d_xoroi.glb', bytes: 6, sha256: sha('xoroi2'), orato: false },
+    }));
+    t.palia();
+    const r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), [...DED, ...MON]);
+    const vasi = JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
+    assert.deepEqual(JSON.parse(vasi.xoroi), { sha: sha('xoroi2'), b64: Buffer.from('xoroi2').toString('base64') });
+    assert.match(t.anafora(), /Σφάλμα: κανένα/);
+  });
+
   test('ΚΛΑΣΗ-02: νέα ρύθμιση "glb_klasi" ή νέο IFC → το μοντέλο 3D ξανανεβαίνει· αποτυχία του glb-klasi δεν σταματά το ανέβασμα', () => {
     const t = anevasmeno();
     const ifc = t.p('model.ifc');
