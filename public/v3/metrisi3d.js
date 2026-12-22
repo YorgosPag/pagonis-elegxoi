@@ -231,6 +231,8 @@ export function metrisi3d(ctx) {
     ksanaSxediase();
     return energo;
   }
+  // φόρτωση / αλλαγή ορόφων → καμία παλιά γεωμετρία (το stoixeio() ελέγχει και μόνο του αν άλλαξε το rec του ορόφου)
+  ev.on?.('orofoi', () => cacheStoixeion.clear());
   // άλλο εργαλείο (Παράθυρο, Ζουμ παράθυρο) → κλείνει η μέτρηση
   ev.on?.('ergaleio', e => { if (energo && (e?.parathyro || e?.zoom)) orise(false); });
 
@@ -297,12 +299,17 @@ export function metrisi3d(ctx) {
     if (!pliktro(e)) return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, { signal, capture: true });
-  // Esc με τον δείκτη πάνω στο 3D ακυρώνει τη μέτρηση και όταν η εστίαση είναι αλλού (όχι σε πεδίο κειμένου)· μόνο το Esc,
-  // τα υπόλοιπα πλήκτρα θέλουν την εστίαση (WCAG 2.1.4)
+  // Esc ακυρώνει τη μέτρηση και όταν η εστίαση δεν είναι στον canvas: όσο ο δείκτης είναι πάνω στο 3D ή η εστίαση σε κουμπί
+  // του 3D (ίδια λογική με το pliktra.js). Ποτέ από πεδίο κειμένου ή παράθυρο διαλόγου (εκεί το Esc είναι δικό τους)· μόνο το
+  // Esc: τα υπόλοιπα πλήκτρα θέλουν την εστίαση στον canvas (WCAG 2.1.4)
+  const PEDIO_KEIMENOU = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
+  const DIALOGOS = 'dialog, [role=dialog], [role=alertdialog], [aria-modal=true]';
   egg?.addEventListener?.('keydown', e => {
-    if (e.key !== 'Escape' || !energo || !pano || e.defaultPrevented || e.target === canvas) return;
-    const t = e.target, tag = t?.tagName;
-    if (t?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key !== 'Escape' || !energo || e.defaultPrevented || e.target === canvas) return;
+    const t = e.target, a = egg.activeElement;
+    if (t?.isContentEditable || t?.closest?.(PEDIO_KEIMENOU) || t?.closest?.(DIALOGOS) || egg.querySelector?.('dialog[open]')) return;
+    const estiasiMesa = !!a && a !== canvas && !!goneas?.contains?.(a);
+    if (!pano && !estiasiMesa) return;
     if (!pliktro(e)) return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, { signal, capture: true });
