@@ -17,6 +17,9 @@ test('εξαγωγή όψης: PNG ×1/×2/×4, PDF A4/A3, BCF ίδιο, κου�
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   try {
     await s.perimene(FORTOSE);
+    // η αρχική κάμερα (V3-ΠΡΟΕΠ-01) και το πάνελ πρέπει να έχουν ησυχάσει πριν το στιγμιότυπο αναφοράς
+    await s.stathero('#v3');
+    await s.trexe(`let p = '', idia = 0; for (let i = 0; i < 180 && idia < 5; i++) { await new Promise(r => requestAnimationFrame(r)); const k = __v3.stigmiotypo(); idia = k === p ? idia + 1 : 0; p = k; }`);
     const r = await s.trexe(`const c = document.querySelector('#v3'), arxiko = [c.width, c.height], bcf = __v3.stigmiotypo();
       const png = [];
       for (const k of [1, 2, 4]) { const p = await __v3.exagogi.png(k); png.push([p.platos, p.ypsos]); }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeDentro, anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -61,7 +61,8 @@ test('πλήκτρα του 3D: H / I / Shift+H / Z / Esc / «?» μόνο με 
     assert.equal((await kat()).epilogi, true, 'το Esc το πήρε το ζουμ: η επιλογή μένει');
 
     // εκτός 3D (πεδίο αναζήτησης του δέντρου ή η σελίδα): τα πλήκτρα μένουν της σελίδας
-    await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input') || document.body; i.focus();`);
+    await anoixeDentro(s);   // το πεδίο αναζήτησης ζει στην καρτέλα «Δέντρο» του πλαϊνού πάνελ
+    assert.equal(await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.focus(); return document.activeElement === i;`), true, 'εστίαση στο πεδίο αναζήτησης');
     await pata('h');
     assert.equal((await kat()).kryfa, 0, 'H σε πεδίο / εκτός 3D: τίποτα');
     await s.trexe(`document.activeElement.blur();`);

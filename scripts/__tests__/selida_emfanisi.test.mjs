@@ -140,6 +140,7 @@ test('γέμισμα τομής: από ακριβώς πάνω η κομμέν�
     assert.equal(a.kolona, a.wall, 'γέμισμα με την τομή +1,00'); assert.equal(a.dipla, a.paper, 'έξω από το στερεό: κενό');
     await s.klik('#v3');
     assert.equal(await s.trexe(`return document.querySelector('#info .kod')?.textContent;`), 'K1.1', 'κλικ πάνω στην τομή');
+    await s.stathero('#v3');   // η πρώτη επιλογή ανοίγει το πλαϊνό πάνελ και ο καμβάς στενεύει (ΚΑΤ-ΕΡΓ-01): μέτρηση στο τελικό μέγεθος
     const [r, g, b] = await s.trexe('return await __sto(0.1, 1, -5.1);');
     assert.ok(r > g + 40 && r > b, `επιλεγμένο γέμισμα ροζ: ${[r, g, b]}`);
     await s.trexe('__v3.epilogi.katharise();');
