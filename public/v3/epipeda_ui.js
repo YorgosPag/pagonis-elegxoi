@@ -6,8 +6,11 @@
 // oratotita.js (v3.epipedo / v3.oratotita.komvos). Ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου.
 import { epipedoStoixeiou } from './logiki.js';
 import {
-  diavaseKleistes, elegxosTaxinomisis, grapseKleistes, katastasiOmadas, kenaEpipeda, onomaEpipedou, taxinomise, xromaEpipedou,
+  diavaseKleistes, elegxosTaxinomisis, grapseKleistes, katastasiOmadas, kenaEpipeda, omadaEpipedou, onomaEpipedou, taxinomise, xromaEpipedou,
 } from './taxinomisi_epipedon.js';
+import {
+  katastasiGoneas, metanastefsiKleistes, OMADA_FEROUSA, OMADA_SKALES, paidiaMeStoixeia, SKALES, stoixeiaAnaPaidi,
+} from './foreas_organismos.js';
 
 export const KLASI = 'v3-ep';
 export const TITLOS_KENOU = 'Κενό σε αυτόν τον όροφο';
@@ -41,9 +44,10 @@ export function epipedaUI(doxeio, v3, r = {}) {
   const doc = doxeio.ownerDocument;
   const xromata = r.xromata ?? v3.euretirio?.layers ?? {};
   const apothiki = r.apothiki ?? null;   // ΟΡΟΣ v3: την αποθήκη τη δίνει η σελίδα· χωρίς αυτή, μόνο για τη συνεδρία
-  const kleistes = diavaseKleistes(apothiki);
+  const kleistes = (() => { const m = metanastefsiKleistes(diavaseKleistes(apothiki), apothiki); if (m.allakse) grapseKleistes(apothiki, m.kleistes); return m.kleistes; })();
   const ola = v3.epipedaPouXrisimopoiountai();
   let omades = [], kena = new Set(), ypografi = '', mazika = false;
+  let paidia = null, skales = [];   // #386: κατά κλάση IFC (null = δεν υπάρχει πληροφορία κλάσης → παλιό μενού ανά επίπεδο)
 
   const riza = doc.head || doc.documentElement;
   if (doxeio.id && riza && !riza.querySelector?.(`style#${KLASI}-styl-${doxeio.id}`)) {
@@ -64,28 +68,50 @@ export function epipedaUI(doxeio, v3, r = {}) {
     return m;
   }
 
+  /** 3D-ΟΜΑΔΕΣ-02 (#386): παιδιά του φέροντος κατά κλάση IFC + σκάλες, από τα στοιχεία των ορατών ορόφων. */
+  function foreas(ifc) {
+    const ana = stoixeiaAnaPaidi(v3.oratoiOrofoi().map(o => [o, v3.stoixeia(o)]), ly => omadaEpipedou(ly, ifc.get(ly)) === OMADA_FEROUSA);
+    return { paidia: ana.exeiIfc ? paidiaMeStoixeia(ana) : null, skales: ana.exeiIfc ? ana.skales : [] };
+  }
+  const ypografiTora = (om, f) => JSON.stringify([om.map(o => [o.id, o.epipeda]), f.paidia && f.paidia.map(p => [p.id, p.stoixeia.length]), f.skales.length]);
+
   function xtise() {
     const ifc = ifcAna();
     omades = taxinomise(ola, ifc);
-    ypografi = JSON.stringify(omades.map(o => [o.id, o.epipeda]));
+    const fo = foreas(ifc); paidia = fo.paidia; skales = fo.skales;
+    ypografi = ypografiTora(omades, fo);
     doxeio.textContent = '';
     if (r.titlos !== null) doxeio.append(el('span', null, r.titlos ?? 'Επίπεδα 3D'));
     const pano = el('div', `${KLASI}-ola`);
     pano.append(koumpi(null, 'Όλα', 'Όλα τα επίπεδα ορατά'), koumpi(null, 'Κανένα', 'Κανένα επίπεδο ορατό'));
     pano.children[0].dataset.ep = 'ola'; pano.children[1].dataset.ep = 'kanena';
     doxeio.append(pano);
+    const lista_omadon = [];
     for (const o of omades) {
+      if (paidia && o.id === OMADA_FEROUSA) {   // ένας γονέας «Φέρων οργανισμός» με παιδιά κατά κλάση IFC
+        if (paidia.length) lista_omadon.push({ id: o.id, titlos: o.titlos, epipeda: [], paidia: paidia.map(p => ({ id: p.id, titlos: p.titlos })) });
+        if (skales.length) lista_omadon.push({ id: OMADA_SKALES, titlos: SKALES.titlos, epipeda: [], paidia: [{ id: SKALES.id, titlos: SKALES.titlos }] });
+      } else lista_omadon.push(o);
+    }
+    for (const o of lista_omadon) {
       const om = el('div', `${KLASI}-omada`); om.dataset.omada = o.id; om.setAttribute('role', 'group');
       const kef = el('div', `${KLASI}-kef`), lid = `${doxeio.id || KLASI}-om-${o.id}`;
       const velos = koumpi(`${KLASI}-velos`, null, `Άνοιγμα / κλείσιμο: ${o.titlos}`);
       velos.append(el('span', `${KLASI}-v`, '▾')); velos.setAttribute('aria-controls', lid);
       const ck = koumpi(`${KLASI}-ck`, null, `${o.titlos}: εμφάνιση / απόκρυψη όλης της ομάδας · Alt + κλικ = μόνο αυτή`);
       ck.setAttribute('role', 'checkbox'); ck.dataset.omadaCk = o.id;
-      ck.append(el('span', `${KLASI}-tk`), doc.createTextNode(` ${o.titlos} (${o.epipeda.length})`));
+      ck.append(el('span', `${KLASI}-tk`), doc.createTextNode(` ${o.titlos} (${o.paidia ? o.paidia.length : o.epipeda.length})`));
       om.setAttribute('aria-label', o.titlos);
       const mono = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο η ομάδα «${o.titlos}»`); mono.dataset.monoOmada = o.id;
       kef.append(velos, ck, mono);
       const lista = el('div', `${KLASI}-lista`); lista.id = lid;
+      for (const p of o.paidia || []) {
+        const gr = el('div', `${KLASI}-gr`);
+        const b = koumpi(null, null, p.titlos); b.dataset.fk = p.id; b.setAttribute('aria-pressed', 'true');
+        b.append(doc.createTextNode(p.titlos));
+        const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο «${p.titlos}»`); m.dataset.monoFk = p.id;
+        gr.append(b, m); lista.append(gr);
+      }
       for (const ly of o.epipeda) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, ly); b.dataset.l3 = ly; b.setAttribute('aria-pressed', 'true');
@@ -113,8 +139,8 @@ export function epipedaUI(doxeio, v3, r = {}) {
     if (mazika) return;
     const oratoi = v3.oratoiOrofoi();
     if (ola.length && oratoi.length) {
-      const nea = JSON.stringify(taxinomise(ola, ifcAna()).map(o => [o.id, o.epipeda]));
-      if (nea !== ypografi) xtise();
+      const ifc = ifcAna();
+      if (ypografiTora(taxinomise(ola, ifc), foreas(ifc)) !== ypografi) xtise();
     }
     kena = kenaEpipeda(ola, oratoi.map(o => v3.stoixeia(o)), epipedoStoixeiou);
     const ana = new Map();
@@ -125,8 +151,18 @@ export function epipedaUI(doxeio, v3, r = {}) {
       b.classList.toggle('keno', keno); b.disabled = keno; b.title = keno ? TITLOS_KENOU : ly;
       const m = b.parentNode.querySelector(`.${KLASI}-mono`); if (m) m.disabled = keno;
     }
+    const kp = new Map();
+    for (const b of doxeio.querySelectorAll('button[data-fk]')) {
+      const lis = listaPaidiou(b.dataset.fk), k = v3.oratotita.komvos(lis) ?? 'true';
+      kp.set(b.dataset.fk, k); b.setAttribute('aria-pressed', k);
+    }
+    for (const id of [OMADA_FEROUSA, OMADA_SKALES]) {
+      const ck = doxeio.querySelector(`[data-omada-ck="${id}"]`); if (!ck || !paidia) continue;
+      const k = katastasiGoneas(id === OMADA_SKALES ? [kp.get(SKALES.id)] : paidia.map(p => kp.get(p.id))) ?? 'true';
+      ck.setAttribute('aria-checked', k); ck.querySelector(`.${KLASI}-tk`).textContent = SIMADI[k];
+    }
     for (const o of omades) {
-      const ck = doxeio.querySelector(`[data-omada-ck="${o.id}"]`); if (!ck) continue;
+      const ck = doxeio.querySelector(`[data-omada-ck="${o.id}"]`); if (!ck || (paidia && o.id === OMADA_FEROUSA)) continue;
       const k = katastasiOmadas(o.epipeda.map(ly => [ly, ana.get(ly)]), kena) ?? 'true';
       const olaKena = o.epipeda.every(ly => kena.has(ly));
       ck.setAttribute('aria-checked', k); ck.querySelector(`.${KLASI}-tk`).textContent = SIMADI[k];
@@ -143,12 +179,24 @@ export function epipedaUI(doxeio, v3, r = {}) {
   const deixe = (lista, orato) => mazi(() => lista.forEach(ly => v3.epipedo(ly, orato)));
   const monoAuta = lista => { const s = new Set(lista); mazi(() => ola.forEach(ly => v3.epipedo(ly, s.has(ly)))); };
   const omadaMe = id => omades.find(o => o.id === id);
+  /** Τα στοιχεία ενός παιδιού / ομάδας του φέροντος ([{orofos, id}]) από τα τρέχοντα δεδομένα. */
+  const listaPaidiou = id => id === SKALES.id ? skales : (paidia?.find(p => p.id === id)?.stoixeia || []);
+  const listaOmadasF = id => id === OMADA_SKALES ? skales : (paidia || []).flatMap(p => p.stoixeia);
+  const deixeStoixeia = (lis, orato) => { v3.oratotita.vale(lis, orato); ananeosi(); };
+  const monoStoixeia = lis => { v3.oratotita.monoAuto(lis); ananeosi(); };
 
   const onClick = e => {
     const b = e.target.closest?.('button'); if (!b || b.disabled || !doxeio.contains(b)) return;
     if (b.dataset.ep === 'ola') return deixe(ola, true);
     if (b.dataset.ep === 'kanena') return deixe(ola, false);
     if (b.classList.contains(`${KLASI}-velos`)) return anoigma(b.closest(`.${KLASI}-omada`).dataset.omada, b.getAttribute('aria-expanded') !== 'true');
+    if (b.dataset.monoFk) return monoStoixeia(listaPaidiou(b.dataset.monoFk));
+    if (b.dataset.fk) return e.altKey ? monoStoixeia(listaPaidiou(b.dataset.fk)) : deixeStoixeia(listaPaidiou(b.dataset.fk), b.getAttribute('aria-pressed') !== 'true');
+    if (b.dataset.monoOmada && paidia && (b.dataset.monoOmada === OMADA_FEROUSA || b.dataset.monoOmada === OMADA_SKALES)) return monoStoixeia(listaOmadasF(b.dataset.monoOmada));
+    if (b.dataset.omadaCk && paidia && (b.dataset.omadaCk === OMADA_FEROUSA || b.dataset.omadaCk === OMADA_SKALES)) {
+      const lis = listaOmadasF(b.dataset.omadaCk);
+      return e.altKey ? monoStoixeia(lis) : deixeStoixeia(lis, b.getAttribute('aria-checked') !== 'true');
+    }
     if (b.dataset.monoOmada) return monoAuta(omadaMe(b.dataset.monoOmada)?.epipeda || []);
     if (b.dataset.monoL3) return monoAuta([b.dataset.monoL3]);
     if (b.dataset.omadaCk) {
