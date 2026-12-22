@@ -96,7 +96,7 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     for (const k of ['Υποστύλωμα', 'Τοίχος', 'Παράθυρο']) assert.ok(ypomnima.includes(k), `υπόμνημα: ${k} σε ${ypomnima}`);
     assert.equal(await s.trexe(`return __v3.kanones.synolo().onoma;`), 'Κλάση IFC');
     // γραμμή του υπομνήματος → επιλογή των στοιχείων του κανόνα
-    await s.trexe(`[...document.querySelectorAll('#v3xr .v3-ypomnima-kanonas')].find(b => b.textContent.startsWith('IfcWall')).click(); return true;`);
+    await s.trexe(`[...document.querySelectorAll('#v3xr .v3-ypomnima-kanonas')].find(b => b.textContent.startsWith('Τοίχος')).click(); return true;`);
     await s.perimene(`__v3.epilogi.epilegmena().length > 0`);
     assert.ok((await epilegmena()).split(',').every(n => n.startsWith('ΤΟΙΧΟΣ_')), 'μόνο τοίχοι');
     // αποθήκευση: στο localStorage της σελίδας και στη λίστα «Αποθηκευμένα»
