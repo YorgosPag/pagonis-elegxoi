@@ -87,7 +87,7 @@
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
         "$guid": {
-          ".write": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true && ((!data.exists() && newData.child('uid').val() == auth.uid && !newData.child('sxolia').exists()) || (!newData.exists() && data.child('uid').val() == auth.uid && !data.child('sxolia').exists()))",
+          ".write": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true && ((!data.exists() && newData.child('uid').val() == auth.uid && !newData.child('sxolia').exists()) || (!newData.exists() && data.child('uid').val() == auth.uid && !data.child('sxolia').exists() && !data.child('fotografies').exists()))",
           ".validate": "newData.hasChildren(['json', 'katastasi', 'ypefthynos', 'uid']) && $guid.matches(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/)",
           "json": {
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200000"

@@ -102,7 +102,13 @@ export function themataVasi({ fb, ergo, xristis, allagi = () => {}, sfalma = () 
       if (!e) return piso('Η φωτογραφία είναι πολύ μεγάλη ή άκυρη (μόνο JPEG ως ~150 KB).');
       const f = neoGuid();
       fotoMeta = { ...fotoMeta, [guid]: { ...(fotoMeta[guid] || {}), [f]: e.elafri } }; steile();
-      const ok = await grapse(async () => { await fb.set(fb.ref(`fotografies/${ergo}/${guid}/${f}`), e.vari); await fb.set(fb.ref(`${riza}/${guid}/fotografies/${f}`), e.elafri); }, 'Η βάση αρνήθηκε τη φωτογραφία.');
+      const vari = fb.ref(`fotografies/${ergo}/${guid}/${f}`);
+      const ok = await grapse(async () => {
+        await fb.set(vari, e.vari);
+        try { await fb.set(fb.ref(`${riza}/${guid}/fotografies/${f}`), e.elafri); }
+        catch (sf) { try { await fb.remove(vari); } catch { /* ok */ } throw sf; }   // όχι ορφανό βαρύ (δεν θα μετριόταν)
+      }, 'Η βάση αρνήθηκε τη φωτογραφία.');
+      if (!ok) { const { [f]: _, ...loipa } = fotoMeta[guid] || {}; fotoMeta = { ...fotoMeta, [guid]: loipa }; steile(); }
       return ok ? f : false;
     },
     /** Τα δεδομένα μίας φωτογραφίας (data URL) ή null. */
@@ -112,7 +118,7 @@ export function themataVasi({ fb, ergo, xristis, allagi = () => {}, sfalma = () 
       if (teliose) try { akyro(); } catch { /* ok */ }
     }),
     async afairesiFotografias(guid, f) {
-      return grapse(async () => { await fb.remove(fb.ref(`${riza}/${guid}/fotografies/${f}`)); await fb.remove(fb.ref(`fotografies/${ergo}/${guid}/${f}`)); }, 'Η βάση αρνήθηκε τη διαγραφή (μόνο ο συγγραφέας).');
+      return grapse(async () => { await fb.remove(fb.ref(`fotografies/${ergo}/${guid}/${f}`)); await fb.remove(fb.ref(`${riza}/${guid}/fotografies/${f}`)); }, 'Η βάση αρνήθηκε τη διαγραφή (μόνο ο συγγραφέας).');
     },
     /** Νέο θέμα (από τον συνδεδεμένο). */
     async prosthese(thema3d) {
