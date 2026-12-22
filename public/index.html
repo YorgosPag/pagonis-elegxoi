@@ -1670,11 +1670,12 @@ const V3 = (() => {
     try { themataV3(M, v3); } catch (e) { console.error('Θέματα 3D:', e); }   // wiring3 (#56 / #61)
     // ΣΥΓ-Δ (#377) · ΣΥΓ-03 (#378) · ΣΥΓ-05 (#364): δεδομένα 3D από το IFC (/dedomena3d/<έργο>, fortotis.js). Το index πάει
     // στον κάναβο (v3.kanavos.vale)· οι ιδιότητες ανά όροφο φορτώνονται όταν χρειαστούν. Χωρίς δεδομένα: «δεν υπάρχουν ιδιότητες IFC».
-    const DED = M.dedomena3d ? M.dedomena3d({fortosi: d => (X3.dedomena3d ? X3.dedomena3d(d) : null), kanavos: v3.kanavos,
-      // «δεν υπάρχει στη βάση» = έργο χωρίς δεδομένα IFC ακόμη: κανονική κατάσταση, όχι προειδοποίηση (η κάρτα το λέει ήδη)
-      sfalma: (d, m) => { if (!/^δεν υπάρχει στη βάση/.test(String(m))) console.warn('[v3] δεδομένα 3D', d + ':', m); }}) : null;
+    // Ένας φορτωτής για βορρά, κάναβο και ιδιότητες: ο κοινός του fortotis (X3.d3, το index διαβάζεται μία φορά)·
+    // μόνο χωρίς αυτόν (π.χ. file:) φτιάχνεται εδώ. «δεν υπάρχει στη βάση» = κανονική κατάσταση, όχι προειδοποίηση.
+    const DED = X3.d3 || (M.dedomena3d ? M.dedomena3d({fortosi: d => (X3.dedomena3d ? X3.dedomena3d(d) : null),
+      sfalma: (d, m) => { if (!/^δεν υπάρχει στη βάση/.test(String(m))) console.warn('[v3] δεδομένα 3D', d + ':', m); }}) : null);
     const IDI = DED && M.idiotitesDedomena ? M.idiotitesDedomena(DED) : null;
-    if (DED) DED.index().catch(e => console.warn('[v3] δεδομένα 3D:', e));
+    if (DED) DED.index().then(ix => { if (ix) v3.kanavos.vale(ix); }).catch(e => console.warn('[v3] δεδομένα 3D:', e));
     try { syndeseAnazitisi(); } catch (e) { console.error('Εύρεση κατά ιδιότητα:', e); }
     try { syndeseMetrisi(); } catch (e) { console.error('Μέτρηση 3D:', e); }
     try { syndeseXromatismo(); } catch (e) { console.error('Χρωματισμός 3D:', e); }
