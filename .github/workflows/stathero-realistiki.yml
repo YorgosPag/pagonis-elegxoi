@@ -1,0 +1,36 @@
+# ΠΡΟΣΩΡΙΝΟ (#414, σταθεροποίηση του τεστ selida_realistiki «ξανά ακμές»): απόδειξη με 20 συνεχόμενα τρεξίματα στο CI.
+# Τρέχει μόνο σε PR που αλλάζει το τεστ ή αυτό το αρχείο· σβήνεται με τελευταίο commit του ίδιου PR, πριν από το merge.
+name: Σταθερότητα selida_realistiki (20×)
+
+on:
+  pull_request:
+    paths:
+      - scripts/__tests__/selida_realistiki.test.mjs
+      - .github/workflows/stathero-realistiki.yml
+
+permissions:
+  contents: read
+
+jobs:
+  realistiki-20:
+    name: realistiki-20
+    runs-on: ${{ fromJSON(vars.RUNS_ON_HEAVY || vars.RUNS_ON || '"ubuntu-latest"') }}   # ίδιος runner με το «dokimes»
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: 20 συνεχόμενα τρεξίματα, με φόρτο CPU (όπως όταν τρέχουν 2 τεστ σελίδας μαζί)
+        shell: bash
+        run: |
+          node -e "for(;;){}" & fortos=$!
+          trap 'kill $fortos 2>/dev/null || true' EXIT
+          ok=0; fail=0
+          for i in $(seq 1 20); do
+            if node --test scripts/__tests__/selida_realistiki.test.mjs > "real_$i.log" 2>&1; then ok=$((ok+1)); echo "τρέξιμο $i: ✓"
+            else fail=$((fail+1)); echo "::error::τρέξιμο $i: αποτυχία"; grep -E "✖|Error|ξανά" "real_$i.log" | head -10; fi
+          done
+          echo "### selida_realistiki: $ok/20 επιτυχίες" >> "$GITHUB_STEP_SUMMARY"
+          echo "επιτυχίες $ok/20, αποτυχίες $fail"
+          [ "$fail" -eq 0 ]
