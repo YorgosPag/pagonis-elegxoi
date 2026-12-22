@@ -118,7 +118,7 @@ function neoCtx() {
   const gegonota = [], allages = [], ftiaxtike = [];
   const canvas = Object.assign(new EventTarget(), { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) });
   const ctx = {
-    THREE, canvas, camera, r: {}, signal: new AbortController().signal,
+    THREE, canvas, camera, r: { fantasmataTropos: 'panw' }, signal: new AbortController().signal,
     ev: { emit: (t, d) => gegonota.push([t, d]), on: () => () => {} },
     SEIRA: ['0', '1', '2'], flo: id => euretirio.orofoi.find(o => o.id === String(id)), FL: new Map(),
     orofos: '0', leitourgia: 'upto', metaSxediasi: [], anaFortosi: [], zitaSxediasi() {},
@@ -390,4 +390,19 @@ test('3D-ΟΡΟΦ-03 (module): οι ακμές του φαντάσματος ε�
   const b2 = fantasmata({ ...b.ctx, metaSxediasi: [], anaFortosi: [] });
   assert.equal(b2.tropos(), 'off');
   f.katastrofi(); b2.katastrofi();
+});
+
+test('3D-ΟΡΟΦ-04: χωρίς ρύθμιση ο αχνός όροφος είναι ΚΛΕΙΣΤΟΣ (όπως η απομόνωση του Revit)· ανοίγει με tropos()', () => {
+  const { ctx, f: palio, kare } = neoCtx();
+  palio.katastrofi();
+  ctx.r = {}; ctx.metaSxediasi.length = 0;
+  const f = fantasmata(ctx);
+  koita(ctx.camera, [-20, 25, 20]);
+  assert.equal(f.tropos(), 'off');
+  assert.equal(kare(), 0);
+  assert.deepEqual(f.tmimata, []);
+  f.tropos('panw');
+  assert.equal(kare(), 1);
+  assert.deepEqual([...new Set(f.tmimata.map(t => t.id))], ['1']);
+  f.katastrofi();
 });
