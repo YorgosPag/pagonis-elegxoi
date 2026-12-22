@@ -47,6 +47,7 @@ export { protasiEidikotitas, eidikotitaStoixeiou } from './protasi_eidikotitas.j
 export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_thematon.js';
 export { ONOMATA_EIDIKOTITON, onomaEidikotitas, TYPOI_XEIROKINITON } from './themata.js';
 export * as idiotitesIfc from './idiotites_ifc.js';
+export * as onomataIfc from './onomata_ifc.js';   // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400)
 export { dedomena3d } from './dedomena3d.js';
 export { idiotitesDedomena, MINYMA_XORIS_IDIOTITES } from './idiotites_dedomena.js';
 export { eggrafaDedomena, eggrafaUI, eggrafaGid, asfalisSyndesmos, MINYMA_XORIS_EGGRAFA } from './eggrafa_stoixeiou.js';

@@ -200,7 +200,7 @@ test('ελεγκτής: «Καθάρισε» ξαναδείχνει ΜΟΝΟ ό�
 test('ελεγκτής: έτοιμα σύνολα από το GLB και από τη σελίδα (μία πηγή)· δεδομένα ΣΥΓ-Δ· διαθέσιμες ιδιότητες· καταστροφή', () => {
   const t = neo();
   t.fortose('0'); t.fortose('1');
-  assert.deepEqual(t.api.etoimo('klasi').kanones.map(k => k.etiketa), ['IfcDoor', 'IfcSlab', 'IfcSpace', 'IfcWall']);
+  assert.deepEqual(t.api.etoimo('klasi').kanones.map(k => k.etiketa), ['Πόρτα', 'Πλάκα', 'Χώρος', 'Τοίχος']);
   assert.deepEqual(t.api.etoimo('orofos').kanones.map(k => k.etiketa), ['Όροφος 0', 'Όροφος 1']);
   assert.deepEqual(t.api.etoimo('epipedo').kanones.map(k => [k.etiketa, t.api.ypomnima()[0].plithos]).slice(0, 1), [['ΦΕΡΩΝ', 4]]);
   assert.equal(t.api.etoimo('polisi'), null, 'χωρίς τα δεδομένα της σελίδας: τίποτα');
@@ -300,7 +300,7 @@ test('υπόμνημα: επιλογή έτοιμου, γραμμές με δε�
 
   epilogi.value = 'e:klasi'; epilogi.dispatchEvent(new Event('change'));
   const b = vres(r, 'v3-ypomnima-kanonas');
-  assert.deepEqual(b.map(x => vres(x, 'v3-ypomnima-keimeno')[0].textContent), ['IfcDoor', 'IfcSlab', 'IfcSpace', 'IfcWall', 'Λοιπά']);
+  assert.deepEqual(b.map(x => vres(x, 'v3-ypomnima-keimeno')[0].textContent), ['Πόρτα', 'Πλάκα', 'Χώρος', 'Τοίχος', 'Λοιπά']);
   assert.deepEqual(b.map(x => vres(x, 'v3-ypomnima-plithos')[0].textContent), ['1', '1', '1', '1', '0']);
   assert.ok(b.every(x => x.tagName === 'BUTTON' && x.type === 'button'), 'εγγενή κουμπιά: Tab / Enter / Space (WCAG 2.1.1)');
   assert.ok(vres(r, 'v3-ypomnima-deigma').every(x => x.getAttribute('aria-hidden') === 'true' && /var\(--ink/.test(x.style.cssText)));

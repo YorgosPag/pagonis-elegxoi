@@ -1,0 +1,108 @@
+// ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): ελληνικά ονόματα κλάσεων, ιδιοτήτων και ορόφων, μία πηγή αλήθειας.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import './v3_three.mjs';
+
+const {
+  onomaKlasis, onomaIdiotitas, omadopoiisiIdiotiton, onomataPinaka, orofoiKataStathmi, onomaOrofou, sygkrisiOrofon, einaiTexniki, ONOMATA_KLASEON, KATIGORIA_LOIPA,
+} = await import('../../public/v3/onomata_ifc.js');
+const { pinakasIdiotiton, diathesimesIdiotites } = await import('../../public/v3/idiotites_ifc.js');
+const { synoloKataTimi, ETOIMA } = await import('../../public/v3/kanones_xromatos.js');
+
+const INDEX = { orofoi: [
+  { id: 'e', onoma: '1ος όροφος', bbox: [0, 0, 3, 10, 10, 6] }, { id: 'a', onoma: 'Δώμα', bbox: [0, 0, 6, 10, 10, 7] },
+  { id: 'b', onoma: 'Ισόγειο', bbox: [0, 0, 0, 10, 10, 3] }, { id: 'x', onoma: 'Χωρίς στάθμη' },
+] };
+
+test('κλάσεις: ελληνικό όνομα, PredefinedType δίπλα, άγνωστη κλάση → όνομα IFC', () => {
+  assert.equal(onomaKlasis('IfcWall'), 'Τοίχος');
+  assert.equal(onomaKlasis('IfcSlab', 'FLOOR'), 'Πλάκα · Δάπεδο');
+  assert.equal(onomaKlasis('IfcSlab', 'ΑΓΝΩΣΤΟ'), 'Πλάκα');
+  assert.equal(onomaKlasis('IfcBuildingElementProxy'), 'Βοηθητικό στοιχείο');
+  assert.equal(onomaKlasis('IfcΑγνωστη'), 'IfcΑγνωστη');
+  assert.equal(onomaKlasis(null), '');
+  for (const k of ['IfcWall', 'IfcSlab', 'IfcBeam', 'IfcColumn', 'IfcDoor', 'IfcWindow', 'IfcStair', 'IfcRailing', 'IfcCovering', 'IfcSpace', 'IfcBuildingElementProxy']) assert.ok(ONOMATA_KLASEON[k], k);
+});
+
+test('κάθε κλάση IFC που αναφέρεται στα τεστ και στον κώδικα του έργου έχει ελληνικό όνομα', () => {
+  const ifc = new Set();
+  for (const f of ['v3_idiotites_ifc', 'v3_idiotites_dedomena', 'v3_kanones_xromatos']) {
+    for (const m of readFileSync(new URL(`./${f}.test.mjs`, import.meta.url), 'utf8').matchAll(/'(Ifc(?:Wall|Slab|Beam|Column|Door|Window|Stair|Railing|Covering|Space|BuildingElementProxy|Roof|Member|Footing))'/g)) ifc.add(m[1]);
+  }
+  for (const k of ifc) assert.notEqual(onomaKlasis(k), k, `λείπει ελληνικό όνομα για ${k}`);
+});
+
+test('ιδιότητες: κατηγορία → όνομα (μονάδα), τεχνικό όνομα στο titlos', () => {
+  const a = onomaIdiotitas('Qto_WallBaseQuantities.NetVolume');
+  assert.deepEqual([a.etiketa, a.titlos, a.monada, a.kategoria, a.metafrasmeno], ['Τοίχοι → Καθαρός όγκος (m³)', 'Qto_WallBaseQuantities · NetVolume', 'm³', 'Τοίχοι', true]);
+  assert.equal(onomaIdiotitas('Pset_WallCommon.LoadBearing').etiketa, 'Τοίχοι → Φέρων');
+  assert.equal(onomaIdiotitas('Qto_SpaceBaseQuantities.GrossFloorArea').etiketa, 'Χώροι → Μικτό εμβαδό δαπέδου (m²)');
+  assert.equal(onomaIdiotitas('PGH_Χώρος_ακινήτου.Κωδικός_ακινήτου').etiketa, 'Ακίνητο → Κωδικός');
+  assert.equal(onomaIdiotitas('klasi').etiketa, 'Βασικά → Κλάση IFC');
+  assert.equal(onomaIdiotitas('Μοντέλο.Υλικό').kategoria, 'Μοντέλο');
+});
+
+test('ό,τι δεν μεταφράζεται εμφανίζεται με το όνομα του IFC στα «Λοιπά», δεν κρύβεται', () => {
+  const a = onomaIdiotitas('Pset_WallCommon.ΑγνωστηΙδιοτητα'), b = onomaIdiotitas('Κάτι.Άλλο');
+  for (const x of [a, b]) { assert.equal(x.kategoria, KATIGORIA_LOIPA); assert.equal(x.metafrasmeno, false); assert.equal(x.texniko, false); }
+  assert.equal(a.etiketa, 'Pset_WallCommon · ΑγνωστηΙδιοτητα');
+  assert.equal(b.etiketa, 'Κάτι · Άλλο');
+});
+
+test('εσωτερικά πεδία: κρυμμένα εκτός αν ζητηθούν («Τεχνικά πεδία»)', () => {
+  assert.ok(einaiTexniki('PGH_C4D'));
+  assert.ok(einaiTexniki('Κάτι', 'PGH_Στοιχείο'));
+  assert.ok(einaiTexniki('Κάτι', 'Αύξων_εξαγωγής'));
+  assert.ok(!einaiTexniki('Pset_WallCommon', 'LoadBearing'));
+  const dia = [
+    { diadromi: 'klasi', plithos: 5, eidos: 'keimeno' }, { diadromi: 'Pset_WallCommon.LoadBearing', plithos: 3, eidos: 'logiki' },
+    { diadromi: 'Qto_WallBaseQuantities.NetVolume', plithos: 3, eidos: 'arithmos' }, { diadromi: 'PGH_C4D.Κάτι', plithos: 1, eidos: 'keimeno' },
+    { diadromi: 'Κάτι.Αύξων_εξαγωγής', plithos: 1, eidos: 'arithmos' }, { diadromi: 'Ξένο.Πεδίο', plithos: 2, eidos: 'keimeno' },
+    { diadromi: 'PGH_Χώρος_ακινήτου.Κωδικός_ακινήτου', plithos: 4, eidos: 'keimeno' },
+  ];
+  const g = omadopoiisiIdiotiton(dia);
+  assert.deepEqual(g.map(x => x.kategoria), ['Βασικά', 'Ακίνητο', 'Τοίχοι', 'Λοιπά']);
+  assert.deepEqual(g.find(x => x.kategoria === 'Τοίχοι').idiotites.map(x => x.onoma), ['Καθαρός όγκος', 'Φέρων']);
+  assert.equal(g.flatMap(x => x.idiotites).length, 5);
+  const t = omadopoiisiIdiotiton(dia, { texnika: true });
+  assert.equal(t.flatMap(x => x.idiotites).length, 7);
+  assert.ok(g.every(x => x.idiotites.every(i => i.diadromi && i.titlos)), 'η διαδρομή (κανόνας) μένει ο τεχνικός');
+});
+
+test('πίνακας ιδιοτήτων στοιχείου: ελληνικά ονόματα, τεχνικά πεδία κρυμμένα, tooltip με το όνομα IFC', () => {
+  const s = { klasi: 'IfcWall', onoma: 'Τ1', psets: { Pset_WallCommon: { LoadBearing: true }, PGH_C4D: { Χ: 1 } }, qtos: { Qto_WallBaseQuantities: { NetVolume: 2.5 } } };
+  const p = onomataPinaka(pinakasIdiotiton(s));
+  assert.equal(p.length, 3);   // Βασικά, Τοίχοι Pset, Τοίχοι Qto· το PGH_C4D κρυμμένο
+  const w = p.find(o => o.eidos === 'pset');
+  assert.equal(w.onoma, 'Τοίχοι · Pset_WallCommon');
+  assert.deepEqual([w.grammes[0].onoma, w.grammes[0].titlos, w.grammes[0].keimeno], ['Φέρων', 'Pset_WallCommon · LoadBearing', 'Ναι']);
+  assert.equal(p.find(o => o.eidos === 'qto').grammes[0].onoma, 'Καθαρός όγκος (m³)');
+  assert.equal(onomataPinaka(pinakasIdiotiton(s), { texnika: true }).length, 4);
+});
+
+test('όροφοι: κατά στάθμη, όχι αλφαβητικά· όνομα από το index· άγνωστοι στο τέλος', () => {
+  assert.deepEqual(orofoiKataStathmi(INDEX).map(o => o.id), ['b', 'e', 'a', 'x']);
+  assert.equal(onomaOrofou('b', INDEX), 'Ισόγειο');
+  assert.equal(onomaOrofou('zz', INDEX), 'zz');
+  const c = sygkrisiOrofon(INDEX);
+  assert.deepEqual(['Δώμα', '1ος όροφος', 'Ισόγειο', 'Άγνωστος'].sort(c), ['Ισόγειο', '1ος όροφος', 'Δώμα', 'Άγνωστος']);
+  assert.deepEqual(['a', 'e', 'b'].sort(c), ['b', 'e', 'a']);
+  assert.deepEqual(orofoiKataStathmi(null), []);
+});
+
+test('υπόμνημα: ελληνικά ονόματα κλάσεων και ορόφων κατά στάθμη, ο κανόνας κρατά την τεχνική τιμή', () => {
+  const st = [...Array(3).fill({ klasi: 'IfcWall' }), ...Array(2).fill({ klasi: 'IfcSlab' }), { klasi: 'IfcBuildingElementProxy' }];
+  const s = synoloKataTimi(st, 'klasi', { onoma: 'Κλάση IFC', metafrasi: onomaKlasis });
+  assert.deepEqual(s.kanones.map(k => k.etiketa), ['Τοίχος', 'Πλάκα', 'Βοηθητικό στοιχείο']);
+  assert.deepEqual(s.kanones.map(k => k.synthikes[0].timi), ['IfcWall', 'IfcSlab', 'IfcBuildingElementProxy']);
+  const or = ['Δώμα', '1ος όροφος', 'Ισόγειο', 'Ισόγειο', 'Ισόγειο'].map(o => ({ psets: { Μοντέλο: { Όροφος: o } } }));
+  const k = synoloKataTimi(or, 'Μοντέλο.Όροφος', { seira: sygkrisiOrofon(INDEX) });
+  assert.deepEqual(k.kanones.map(x => x.etiketa), ['Ισόγειο', '1ος όροφος', 'Δώμα']);
+  assert.ok(ETOIMA.find(e => e.id === 'klasi').onomata === 'klasi' && ETOIMA.find(e => e.id === 'orofos').onomata === 'orofos');
+});
+
+test('diathesimesIdiotites: η διαδρομή του κανόνα δεν αλλάζει από τα ελληνικά ονόματα', () => {
+  const d = new Map([['1', { stoixeia: { a: { klasi: 'IfcWall', psets: { Pset_WallCommon: { LoadBearing: true } } } } }]]);
+  assert.deepEqual(diathesimesIdiotites(d).map(x => x.diadromi), ['klasi', 'Pset_WallCommon.LoadBearing']);
+});
