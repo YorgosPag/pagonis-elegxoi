@@ -104,9 +104,10 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
   vasi['montela/kolokytha/index'] = JSON.stringify({
     orofoi, layers: Object.fromEntries(ylika.map(y => [y.layer, y.layer_rgb])), materials: ylika, pigi: { eggrafo: 'ΔΟΚΙΜΗ.ifc', xronos: '2026-12-17' },
   });
-  if (dedomena3d) {   // index: όροφοι με το sha256 τους + άξονες κανάβου σε συντεταγμένες IFC (Z πάνω· 3D (x, y, z) = IFC (x, −z, y))
-    const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [
-      { onoma: 'Α', arxi: [-5, 0, 0], telos: [-5, 10, 0] }, { onoma: 'Β', arxi: [5, 0, 0], telos: [5, 10, 0] }, { onoma: '1', arxi: [-5, 0, 0], telos: [5, 0, 0] }],
+  if (dedomena3d) {   // index: όροφοι με το sha256 τους + ένας IfcGrid με το σχήμα του pagonis-bim (σημεία ΗΔΗ σε συντεταγμένες σελίδας: x, z_ifc, −y_ifc)
+    const ax = (etiketa, omada, arxi, telos) => ({ etiketa, omada, kampyli: 'IfcPolyline', arxi, telos });
+    const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [{ global_id: '2O2Fr$t4X7Zf8NOew3FLKI', onoma: 'Κάναβος', orofos: null, axones: [
+      ax('Α', 'U', [-5, 0, 0], [-5, 0, -10]), ax('Β', 'U', [5, 0, 0], [5, 0, -10]), ax('1', 'V', [-5, 0, 0], [5, 0, 0]), ax(null, 'V', [-5, 0, -10], [5, 0, -10])] }],
       // ΣΥΓ-08 (#385): IfcDocumentReference του τοίχου (στοιχείο 1 του 1ου ορόφου)· ένας ασφαλής σύνδεσμος, ένας javascript:, ένας τοπικός
       ...(eggrafa ? { eggrafa: [
         { kleidi: 'd1', eidos: 'IfcDocumentReference', tautotita: 'ΤΠ-01', onoma: 'Τεχνική περιγραφή', topothesia: 'https://example.com/tp.pdf', stoixeia: [gidIfc(1, 1)] },

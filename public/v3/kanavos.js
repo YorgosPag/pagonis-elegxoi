@@ -2,12 +2,11 @@
 // Δεδομένα ΜΟΝΟ από την εξαγωγή ΣΥΓ-Δ (Κ-099): index.kanavos, index.orofoi, και προαιρετικά χώροι (IfcSpace) από τα φορτωμένα στοιχεία.
 // Τίποτα δεν φτιάχνεται με το χέρι· χωρίς index δεν σχεδιάζεται τίποτα. Τα δεδομένα μπαίνουν με v3.kanavos.vale(index).
 //
-// Σχήμα που υποθέτει το module (σε άξονες IFC, μέτρα, Z πάνω· θα επιβεβαιωθεί με το σχήμα dedomena_3d_index.schema.json):
-//   kanavos: [{onoma, arxi: [x, y, z] | null, telos: [x, y, z] | null, orofos?}]
-//   orofoi:  [{id, onoma, perigrafi?, bbox: [x0, y0, z0, x1, y1, z1]  (άξονες 3D, όπως στο ευρετήριο ορόφων)}]
-//   xoroi:   [{guid, onoma, thesi: [x, y, z] (άξονες 3D), orofos}]
+// Σχήμα: pagonis-bim dedomena_3d_index.schema.json (ΣΥΓ-Δ). Συντεταγμένες ΗΔΗ της σελίδας, σε μέτρα (x = x_ifc, y = z_ifc, z = −y_ifc):
+//   kanavos: [{global_id, onoma, orofos | null, axones: [{etiketa | null, omada: U|V|W, kampyli, arxi: [x, y, z] | null, telos | null}]}]
+//   orofoi:  [{id, onoma | null, perigrafi | null, stathmi_m, ...}]: χωρίς bbox· το bbox (και το όνομα, αν λείπει) από το ευρετήριο των GLB
+//   xoroi:   [{guid, onoma, thesi: [x, y, z] (άξονες 3D), orofos}]: όχι στο σχήμα ακόμη· μπαίνουν με v3.kanavos.xoroi(lista) (Φ4)
 // Προτεραιότητα ετικετών (πυκνότητα): κάναβος → όροφοι → χώροι· καμία ετικέτα δεν επικαλύπτει άλλη.
-import { apoIfc } from './logiki.js';
 import { antithesi } from './karfitses.js';
 
 export const ELAXISTI_ANTITHESI = 4.5;   // WCAG 1.4.3
@@ -16,19 +15,29 @@ const HORIZ = 6, VERT = 3;   // px: ο χώρος γύρω από το κείμ�
 
 const arithmoi = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 
-/** Υποψήφιες ετικέτες από το index. orato(id): ο όροφος φαίνεται· ένας άξονας με όροφο που δεν φαίνεται, ή με arxi / telos = null, δεν σχεδιάζεται. */
-export function ypopsifies(index, { orato = () => true } = {}) {
+const lista = x => (Array.isArray(x) ? x : []);
+const kouti6 = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite);
+
+/**
+ * Υποψήφιες ετικέτες από το index. orato(id): ο όροφος φαίνεται· ένας κάναβος με όροφο που δεν φαίνεται, ή ένας άξονας με arxi / telos = null
+ * (καμπύλη που δεν είναι ευθεία), δεν σχεδιάζεται. Άξονας χωρίς etiketa: μόνο γραμμή. orofosGlb(id) → {onoma, bbox} του ευρετηρίου των GLB.
+ */
+export function ypopsifies(index, { orato = () => true, orofosGlb = () => null } = {}) {
   const ap = [];
   if (!index || typeof index !== 'object') return ap;
-  for (const a of Array.isArray(index.kanavos) ? index.kanavos : []) {
-    if (!a || a.onoma == null || !arithmoi(a.arxi) || !arithmoi(a.telos)) continue;
-    if (a.orofos != null && !orato(String(a.orofos))) continue;
-    const [p, q] = [a.arxi, a.telos].map(([x, y, z]) => apoIfc({ x, y, z }));
-    ap.push({ eidos: 'kanavos', onoma: String(a.onoma), keimeno: String(a.onoma), grammi: [p, q], theseis: [p, q] });
+  for (const k of lista(index.kanavos)) {
+    if (!k || (k.orofos != null && !orato(String(k.orofos)))) continue;
+    for (const a of lista(k.axones)) {
+      if (!a || !arithmoi(a.arxi) || !arithmoi(a.telos)) continue;
+      const p = [...a.arxi], q = [...a.telos], et = a.etiketa == null || a.etiketa === '' ? null : String(a.etiketa);
+      ap.push({ eidos: 'kanavos', onoma: et ?? '', keimeno: et ?? '', grammi: [p, q], theseis: et == null ? [] : [p, q] });
+    }
   }
-  for (const o of Array.isArray(index.orofoi) ? index.orofoi : []) {
-    if (!o || o.id == null || !orato(String(o.id)) || !Array.isArray(o.bbox) || o.bbox.length !== 6 || !o.bbox.every(Number.isFinite)) continue;
-    const b = o.bbox, onoma = String(o.onoma ?? o.id);
+  for (const o of lista(index.orofoi)) {
+    if (!o || o.id == null || !orato(String(o.id))) continue;
+    const glb = orofosGlb(String(o.id)) || {}, b = kouti6(o.bbox) ? o.bbox : glb.bbox;
+    if (!kouti6(b)) continue;
+    const onoma = String(o.onoma ?? glb.onoma ?? o.id);
     ap.push({ eidos: 'orofos', onoma, keimeno: o.perigrafi ? `${onoma} · ${o.perigrafi}` : onoma, theseis: [[b[0], b[1], (b[2] + b[5]) / 2]] });
   }
   for (const x of Array.isArray(index.xoroi) ? index.xoroi : []) {
@@ -47,6 +56,7 @@ export function epilexeEtiketes(upopsifies, { proboli, krymmeno = () => false, W
   const epilegmenes = [], kouti = [];
   const sima = [...upopsifies].sort((a, b) => PROTERAIOTITA[a.eidos] - PROTERAIOTITA[b.eidos]);   // σταθερή ταξινόμηση: η σειρά εισόδου μένει μέσα στην ίδια προτεραιότητα
   for (const u of sima) {
+    if (!u.keimeno) continue;
     for (const p of u.theseis) {
       const s = proboli(p);
       if (!s?.mprosta || krymmeno(p)) continue;
@@ -69,6 +79,9 @@ export function xromataEtiketas(x) {
   return { fonto, melani: alla };
 }
 
+/** Τα τμήματα των αξόνων ως πίνακας θέσεων για LineSegments: [x0, y0, z0, x1, y1, z1, ...] (άξονες 3D). */
+export const thesisGrammon = ypop => ypop.filter(u => u.grammi).flatMap(u => [...u.grammi[0], ...u.grammi[1]]);
+
 /** Η υπογραφή των επιπέδων τομής: αλλαγή ή μετακίνηση τομής με σταθερή κάμερα ξανασχεδιάζει τις ετικέτες. */
 export const ypografiEpipedon = (plana = []) => plana.map(p => [p.normal.x, p.normal.y, p.normal.z, p.constant].join(',')).join(';');
 
@@ -89,8 +102,35 @@ export function kanavos(ctx) {
   }
   const v = THREE ? new THREE.Vector3() : null;
   let metrisi = null;
+  // Οι γραμμές των αξόνων: ΕΝΑ LineSegments στη σκηνή (διακεκομμένο, όπως το Revit)· οι τομές του renderer το κόβουν όπως και το μοντέλο.
+  const grammes = THREE && ctx.scene ? new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x000000, dashSize: 1.2, gapSize: 0.4, transparent: true, opacity: 0.8 })) : null;
+  if (grammes) { grammes.name = 'v3-kanavos'; grammes.visible = false; grammes.frustumCulled = false; ctx.scene.add(grammes); }
+  let ypografiGrammon = '';
 
   const oratoi = () => new Set(ctx.oratoi ? ctx.oratoi() : []);
+  const orofosGlb = id => ctx.flo?.(id) || null;
+  /** Οι υποψήφιες με τα τρέχοντα δεδομένα· χωρίς όροφους στο ΣΥΓ-Δ, τα ονόματα από το ευρετήριο των GLB. */
+  function ypopsifiesTora(ora) {
+    const orofoi = lista(index.orofoi).length ? index.orofoi : lista(ctx.idx?.orofoi);
+    return ypopsifies({ ...index, orofoi, xoroi: xoroi.length ? xoroi : index.xoroi }, { orato: id => !ora.size || ora.has(id), orofosGlb });
+  }
+  /** Πριν από το καρέ: οι γραμμές ξαναχτίζονται μόνο όταν αλλάζουν δεδομένα, ορατοί όροφοι, θέμα ή άνοιγμα (αλλιώς μία σύγκριση συμβολοσειράς). */
+  function enimeroseGrammes() {
+    if (!grammes) return false;
+    const ora = oratoi(), y = !index || !anoixto ? 'kleisto' : [[...ora].join(','), thema.melani].join('|');
+    if (y === ypografiGrammon && !grammesBrwmikes) return false;
+    ypografiGrammon = y; grammesBrwmikes = false;
+    const thesis = y === 'kleisto' ? [] : thesisGrammon(ypopsifiesTora(ora));
+    grammes.geometry.dispose();
+    grammes.geometry = new THREE.BufferGeometry();
+    grammes.geometry.setAttribute('position', new THREE.Float32BufferAttribute(thesis, 3));
+    grammes.computeLineDistances();
+    grammes.material.color.set(xromataEtiketas(thema).melani);
+    grammes.visible = thesis.length > 0;
+    return false;
+  }
+  let grammesBrwmikes = true;
+  ctx.proSxediasi.push(enimeroseGrammes);
   function ypografiKatastasis(W, H) {
     const e = ctx.camera.matrixWorldInverse.elements, p = ctx.camera.projectionMatrix.elements;
     return [W, H, ...e, ...p, [...oratoi()].join(','), ypografiEpipedon(ctx.renderer?.clippingPlanes), thema.fonto, thema.melani, brwmiko].join('|');
@@ -106,7 +146,7 @@ export function kanavos(ctx) {
     const ora = oratoi(), plana = ctx.renderer?.clippingPlanes || [], cam = ctx.camera;
     const pr = p => { v.set(...p); const mprosta = v.clone().applyMatrix4(cam.matrixWorldInverse).z < 0; v.project(cam); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, mprosta }; };
     const kr = p => { v.set(...p); return plana.some(pl => pl.distanceToPoint(v) < -1e-4); };
-    const ypop = ypopsifies({ ...index, xoroi: xoroi.length ? xoroi : index.xoroi }, { orato: id => !ora.size || ora.has(id) });
+    const ypop = ypopsifiesTora(ora);
     metrisi ||= egg.createElement('canvas').getContext('2d');
     if (metrisi) metrisi.font = '600 12px Inter, "Segoe UI", Arial, sans-serif';
     const eti = epilexeEtiketes(ypop, { proboli: pr, krymmeno: kr, W, H, metro: k => (metrisi ? metrisi.measureText(k).width : k.length * 7) + 14 });
@@ -119,11 +159,15 @@ export function kanavos(ctx) {
     }
   }
   ctx.metaSxediasi.push(sxediase);
-  const zita = () => { brwmiko = true; ctx.zitaSxediasi?.(); };
+  const zita = () => { brwmiko = true; grammesBrwmikes = true; ctx.zitaSxediasi?.(); };
 
   return {
     thema(x) { thema = { fonto: x.fonto, melani: x.melani }; zita(); },
-    katastrofi() { const i = ctx.metaSxediasi.indexOf(sxediase); if (i >= 0) ctx.metaSxediasi.splice(i, 1); strosi?.remove(); },
+    katastrofi() {
+      for (const [l, f] of [[ctx.metaSxediasi, sxediase], [ctx.proSxediasi, enimeroseGrammes]]) { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }
+      strosi?.remove();
+      if (grammes) { ctx.scene.remove(grammes); grammes.geometry.dispose(); grammes.material.dispose(); }
+    },
     api: {
       /** Δέχεται την εξαγωγή ΣΥΓ-Δ (index με kanavos / orofoi / xoroi)· null = καθαρισμός. */
       vale(idx) { index = idx && typeof idx === 'object' ? idx : null; zita(); return ypopsifies(index).length; },
@@ -131,6 +175,8 @@ export function kanavos(ctx) {
       anoixto(nai) { if (typeof nai === 'boolean') { anoixto = nai; zita(); } return anoixto; },
       /** Χώροι (IfcSpace) από τα φορτωμένα στοιχεία (Φ4): [{guid, onoma, thesi, orofos}]. */
       xoroi(lista) { xoroi = Array.isArray(lista) ? lista : []; zita(); return xoroi.length; },
+      /** Πόσοι άξονες φαίνονται τώρα ως γραμμές στη σκηνή (για έλεγχο / τεστ σελίδας). */
+      grammes: () => (grammes?.visible ? grammes.geometry.getAttribute('position').count / 2 : 0),
     },
   };
 }

@@ -101,8 +101,10 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const e = await eikona(s);
     // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
     assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
-    await s.trexe('await __xromata(); return 1;');   // οι ακμές ανάβουν σε επόμενο καρέ: αναμονή ως να ανάψουν (όχι σταθερά 300 ms, ασταθές στο CI)
-    await s.perimene(`[...__v3.eswteriko.FL.values()].every(r => r.akmes?.visible)`).catch(() => {});
+    // Σε αργή απόδοση (CI, γραφικά με λογισμικό) το apodosi.js σβήνει τις ακμές όσο σχεδιάζονται συνεχόμενα καρέ κάτω από 50/″
+    // και τις ξανανάβει 300 ms αφού σταματήσει η σχεδίαση (σωστή συμπεριφορά της σελίδας). Άρα: αναμονή με συνθήκη ως να ανάψουν,
+    // με όριο 10″ και σαφές μήνυμα· όχι σταθερός χρόνος, και καμία σιωπηλή κατάποση της αποτυχίας.
+    await s.perimene(`[...__v3.eswteriko.FL.values()].every(r => r.akmes?.visible)`, 'ξανά ακμές μετά την ηρεμία της εικόνας (apodosi.js: xorisAkmes)', 10_000);
     const xana = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');
     assert.ok(xana.length >= 1 && xana.every(Boolean), `ξανά ακμές: ${xana}`);
     assert.equal((await katastasi(s)).energi, false);
