@@ -1,6 +1,6 @@
 // ΑΝΕΒ-02: φύλακας πριν το ανέβασμα της σελίδας. Το public/v3/apaitoumena_dom.json λέει τι χρειάζεται ο viewer 3D
 // μέσα στο HTML· αν το παραγόμενο index.html δεν τα έχει όλα, ο viewer σταματά δυνατά (και δεν γίνεται deploy).
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 
 /** Επιστρέφει τη λίστα όσων λείπουν από το html (κενή = όλα εντάξει). */
 export function leipoun(html, apaitoumena) {
@@ -36,4 +36,19 @@ export function symplirose(html, koumpia) {
     mpikan.push(an_leipei);
   }
   return { html, mpikan };
+}
+
+/**
+ * Η πηγή της σελίδας: ΕΛΕΓΧΟΙ.html του φακέλου του έργου, ή ένα αντίγραφο με «--pigi <αρχείο>» (δουλειά σε αντίγραφο
+ * έξω από το _CLAUDE, ώστε ο watcher να μη ανεβάσει τίποτα πριν το merge). orismata = ό,τι ακολουθεί το έργο.
+ */
+export function diadromiPigis(orismata, fakelos, enosi, yparxei = d => existsSync(d) && statSync(d).isFile()) {
+  const i = orismata.indexOf('--pigi');
+  if (i < 0) return enosi(fakelos, 'ΕΛΕΓΧΟΙ.html');
+  const p = orismata[i + 1];
+  if (!p || p.startsWith('--')) throw new Error('το --pigi θέλει διαδρομή αρχείου');
+  // ποτέ σιωπηλή επιστροφή στην προεπιλογή: λάθος διαδρομή = σφάλμα, ώστε να μη βγει σελίδα από άλλη πηγή
+  if (!/\.html$/i.test(p)) throw new Error(`το --pigi θέλει αρχείο .html: ${p}`);
+  if (!yparxei(p)) throw new Error(`το --pigi δείχνει αρχείο που δεν υπάρχει: ${p}`);
+  return p;
 }
