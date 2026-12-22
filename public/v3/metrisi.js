@@ -175,16 +175,22 @@ export function elaxistiTrigonon(A, B) {
 export function elaxistiApostasi(A, B) {
   const nA = Math.floor((A?.length || 0) / 9), nB = Math.floor((B?.length || 0) / 9);
   if (!nA || !nB) return null;
+  // χωρίς πίνακα όλων των ζευγών (nA·nB): τα τρίγωνα του Α κατά την απόσταση από το κουτί όλου του Β, του Β κατά την απόσταση
+  // από το κουτί όλου του Α · τα κοντινά ζεύγη έρχονται πρώτα, οπότε το «καλύτερο ως τώρα» μικραίνει γρήγορα και κόβει τα υπόλοιπα
   const kA = Array.from({ length: nA }, (_, i) => kouti(A, i * 9)), kB = Array.from({ length: nB }, (_, j) => kouti(B, j * 9));
-  const zeygi = [];
-  for (let i = 0; i < nA; i++) for (let j = 0; j < nB; j++) zeygi.push([apostasiKoution(kA[i], kB[j]), i, j]);
-  zeygi.sort((x, y) => x[0] - y[0]);
+  const enosi = k => k.reduce((u, b) => u.map((v, n) => (n < 3 ? Math.min : Math.max)(v, b[n])));
+  const olA = enosi(kA), olB = enosi(kB);
+  const seiraA = kA.map((k, i) => [apostasiKoution(k, olB), i]).sort((x, y) => x[0] - y[0]);
+  const seiraB = kB.map((k, j) => [apostasiKoution(k, olA), j]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   let best = null;
-  for (const [kat, i, j] of zeygi) {
-    if (best && kat >= best.apostasi) break;
-    const r = elaxistiTrigonon(trigono(A, i * 9), trigono(B, j * 9));
-    if (!best || r.apostasi < best.apostasi) best = r;
-    if (best.apostasi === 0) break;
+  for (const [katA, i] of seiraA) {
+    if (best && katA >= best.apostasi) break;   // κάτω όριο για όλα τα επόμενα τρίγωνα του Α
+    for (const j of seiraB) {
+      if (best && apostasiKoution(kA[i], kB[j]) >= best.apostasi) continue;
+      const r = elaxistiTrigonon(trigono(A, i * 9), trigono(B, j * 9));
+      if (!best || r.apostasi < best.apostasi) best = r;
+      if (best.apostasi === 0) return best;
+    }
   }
   return best;
 }

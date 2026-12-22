@@ -13,6 +13,7 @@ import * as M from './metrisi.js';
 import { akmesStoixeion } from './akmes.js';
 import { simeiaKosmou } from './ylika.js';
 
+const DIPLO_MS = 500;   // διπλό κλικ: όριο των συστημάτων (Windows 500 ms)
 const KLIK_PX = 5;   // ίδιο με το epilogi.js: ως 5 px κλικ, πέρα σύρσιμο (περιστροφή)
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -49,11 +50,12 @@ export function geometriaStoixeiou(rec, id, cacheSimeion = new WeakMap()) {
 
 export function metrisi3d(ctx) {
   const { THREE, canvas, ev, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
-  let energo = false, m = M.nea(), metriseis = [], elxi = null, deiktis = null, kato = null, stavros = null;
+  let energo = false, m = M.nea(), metriseis = [], elxi = null, deiktis = null, kato = null, stavros = null, teleftaioKlik = null;
   const cacheSimeion = new WeakMap(), cacheStoixeion = new Map(), raycaster = new THREE.Raycaster();
 
   let svg = null;
-  if (egg && goneas) {
+  const zontanos = !signal?.aborted;   // μετά την katastrofi() του viewer: τίποτα στη σελίδα (δεν θα έφευγε ποτέ)
+  if (egg && goneas && zontanos) {
     svg = egg.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'v3-metrisi');
     svg.setAttribute('aria-hidden', 'true');
@@ -65,7 +67,7 @@ export function metrisi3d(ctx) {
   }
   // ζωντανή περιοχή για αναγνώστες οθόνης: οδηγία και αποτέλεσμα (WCAG 4.1.3)
   let zontano = null;
-  if (egg && goneas) {
+  if (egg && goneas && zontanos) {
     zontano = egg.createElement('div');
     zontano.className = 'v3-metrisi-zontano';
     zontano.setAttribute('role', 'status'); zontano.setAttribute('aria-live', 'polite');
@@ -112,7 +114,14 @@ export function metrisi3d(ctx) {
     const fo = ctx.flo?.(orofos ?? ctx.orofos), L = fo?.stathmes?.L;
     return typeof L === 'number' && Number.isFinite(L) ? L : null;
   };
+  const cacheElaxistis = new WeakMap();   // μέτρηση → αποτέλεσμα: οι τελειωμένες μετρήσεις δεν αλλάζουν
   function ypologise(x, zontanaDeiktis = null) {
+    if (x.eidos === 'elaxisti' && cacheElaxistis.has(x)) return cacheElaxistis.get(x);
+    const ap = ypologiseNeo(x, zontanaDeiktis);
+    if (x.eidos === 'elaxisti' && M.teleiose(x)) cacheElaxistis.set(x, ap);
+    return ap;
+  }
+  function ypologiseNeo(x, zontanaDeiktis) {
     const trigona = x.eidos === 'elaxisti' && x.stoixeia.length >= 2 && x.stoixeia.every(Boolean)
       ? x.stoixeia.map(s => stoixeio(s.orofos, s.id).trigona) : null;
     return M.apotelesma(x, { deiktis: zontanaDeiktis, refElevation: refElevation(), stathmi: stathmi(x.stoixeia[0]?.orofos), trigona });
@@ -186,9 +195,9 @@ export function metrisi3d(ctx) {
     ksanaSxediase();
   }
   function orise(nai, eidos = m.eidos) {
-    const neo = !!nai;
-    if (neo && eidos !== m.eidos) m = M.nea(eidos);
-    if (neo === energo && (!neo || eidos === m.eidos)) { ksanaSxediase(); return energo; }
+    const neo = !!nai, alloEidos = neo && eidos !== m.eidos;
+    if (alloEidos) m = M.nea(eidos);
+    if (neo === energo && !alloEidos) { ksanaSxediase(); return energo; }
     energo = neo;
     if (energo) { ctx.plaisio?.ergaleio?.(false); ctx.plaisio?.zoom?.(false); pes(M.odigia(m)); }
     else { m = M.nea(m.eidos); elxi = null; stavros = null; }
@@ -214,6 +223,10 @@ export function metrisi3d(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!energo || !kato || !e.isPrimary || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    const t = e.timeStamp, proigoumeno = teleftaioKlik;
+    teleftaioKlik = { x: e.clientX, y: e.clientY, t };
+    // δεύτερο κλικ διπλού κλικ στο ίδιο σημείο: όχι διπλό σημείο / νέα μέτρηση· το κλείσιμο το κάνει το dblclick
+    if (proigoumeno && t - proigoumeno.t < DIPLO_MS && Math.hypot(e.clientX - proigoumeno.x, e.clientY - proigoumeno.y) <= KLIK_PX) { teleftaioKlik = null; return; }
     valeSimeio(vres(e.clientX, e.clientY));
   }, { signal, capture: true });
   // διπλό κλικ: κλείνει το εμβαδό· όχι «ένα επίπεδο μέσα» της επιλογής όσο μετράμε

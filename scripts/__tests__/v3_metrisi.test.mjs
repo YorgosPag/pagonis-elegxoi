@@ -238,3 +238,41 @@ test('εργαλείο 3D: ελάχιστη απόσταση ανάμεσα σε
   const ap = s.gegonota.filter(g => g[0] === 'metrisiApotelesma').at(-1)[1];
   assert.equal(ap.eidos, 'elaxisti'); kontaSe(ap.timi, 1); kontaSe(ap.dy, 1);
 });
+
+test('ελάχιστη απόσταση: ίδια με την εξαντλητική σύγκριση όλων των ζευγών · χιλιάδες τρίγωνα σε κλάσματα δευτερολέπτου', () => {
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const soma = (n, dx) => { const T = []; for (let i = 0; i < n; i++) { const c = [r() * 2 + dx, r() * 2, r() * 2]; for (let k = 0; k < 9; k++) T.push(c[k % 3] + r() * 0.3); } return T; };
+  const pt = (T, i) => [0, 3, 6].map(k => P(T[i + k], T[i + k + 1], T[i + k + 2]));
+  for (const dx of [3, 1, 0.5]) {
+    const A = soma(80, 0), B = soma(80, dx);
+    let ex = Infinity;
+    for (let i = 0; i < A.length; i += 9) for (let j = 0; j < B.length; j += 9) ex = Math.min(ex, M.elaxistiTrigonon(pt(A, i), pt(B, j)).apostasi);
+    assert.ok(Math.abs(M.elaxistiApostasi(A, B).apostasi - ex) < 1e-9, `dx = ${dx}`);
+  }
+  const A = soma(2000, 0), B = soma(2000, 3), t0 = performance.now();
+  assert.ok(M.elaxistiApostasi(A, B));
+  assert.ok(performance.now() - t0 < 1000, 'όχι πίνακας όλων των ζευγών (2000 × 2000)');
+});
+
+test('εργαλείο 3D: διπλό κλικ = ένα σημείο · ελάχιστη απόσταση μία φορά (όχι σε κάθε καρέ) · αλλαγή είδους με γεγονός', () => {
+  const { t, ctx, gegonota, steile } = stisi();
+  t.api.ergaleio('apostasi');
+  const [x, y] = px(0, 0);
+  for (const timeStamp of [1000, 1200]) { steile('pointerdown', { clientX: x, clientY: y }); steile('pointerup', { clientX: x, clientY: y, timeStamp }); }
+  assert.equal(t.api.trexousa().simeia.length, 1, 'το δεύτερο κλικ του διπλού δεν κλείνει μέτρηση μηδενικού μήκους');
+  steile('pointerdown', { clientX: x, clientY: y }); steile('pointerup', { clientX: x, clientY: y, timeStamp: 2000 });
+  assert.equal(t.api.metriseis().length, 1, 'αργό δεύτερο κλικ = κανονικό σημείο');
+  t.api.ergaleio('emvado');
+  assert.deepEqual(gegonota.at(-1), ['metrisiErgaleio', { energo: true, eidos: 'emvado' }], 'κουμπιά της σελίδας ενημερώνονται');
+  // ελάχιστη: μετά το τέλος, το σχέδιο δεν ξαναϋπολογίζει
+  const b = plegma(9); b.position.set(0, 3, 0); b.updateMatrixWorld(true); ctx.FL.get('1').meshes.push(b);
+  const aktina = ctx.aktina; let poio = 7;
+  ctx.aktina = ndc => aktina(ndc).map(h => ({ ...h, id: poio }));
+  t.api.ergaleio('elaxisti');
+  steile('pointerdown', { clientX: 100, clientY: 100 }); steile('pointerup', { clientX: 100, clientY: 100 });
+  poio = 9; steile('pointerdown', { clientX: 120, clientY: 120 }); steile('pointerup', { clientX: 120, clientY: 120 });
+  let fores = 0;   // ίδιο αντικείμενο αποτελέσματος = από την κρυφή μνήμη, όχι νέος υπολογισμός
+  const ap1 = t.api.metriseis().at(-1).apotelesma;
+  for (let i = 0; i < 5; i++) { ctx.metaSxediasi.forEach(f => f()); fores += t.api.metriseis().at(-1).apotelesma === ap1 ? 0 : 1; }
+  assert.equal(fores, 0, 'ίδιο αποτέλεσμα από την κρυφή μνήμη'); kontaSe(ap1.timi, 1);
+});
