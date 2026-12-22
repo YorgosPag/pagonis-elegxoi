@@ -12,6 +12,7 @@
 // καμία νέα γεωμετρία, κανένα νέο υλικό. Η απόκρυψη περνά από την ΚΟΙΝΗ ορατότητα (oratotita.js), ώστε δέντρο, «Δείξε όλα»
 // και BCF να βλέπουν το ίδιο· όταν ο κανόνας φύγει, ξαναφαίνονται μόνο όσα έκρυψε ο ίδιος.
 // Το module δεν αγγίζει καθολικά της σελίδας (DOM, localStorage, URL): η σελίδα δίνει αποθήκη και κείμενο του URL.
+import { onomaKlasis } from './onomata_ifc.js';
 import { egkyrosKanonas, tairiazeiKanonas, timiDiadromis, morfiTimis, diathesimesIdiotites } from './idiotites_ifc.js';
 import { gidLista, kanonikopoiisi } from './logiki.js';
 import { KANALI, PALETA_KANONON } from './ylika.js';
@@ -41,8 +42,8 @@ export const PEDIA_MONTELOU = Object.freeze({ epipedo: 'Επίπεδο', yliko: 
  * (v3.kanones.prosthetes) με τις ίδιες ομάδες: «Ακίνητο.Κωδικός», «Ακίνητο.Κατάσταση πώλησης», «ΔΟΚΙΜΗ.Κατάσταση».
  */
 export const ETOIMA = Object.freeze([
-  { id: 'klasi', onoma: 'Κλάση IFC', diadromi: 'klasi', pigi: 'glb' },
-  { id: 'orofos', onoma: 'Όροφος', diadromi: `${OMADA_MONTELOU}.${PEDIA_MONTELOU.orofos}`, pigi: 'glb' },
+  { id: 'klasi', onoma: 'Κλάση IFC', diadromi: 'klasi', pigi: 'glb', onomata: 'klasi' },
+  { id: 'orofos', onoma: 'Όροφος', diadromi: `${OMADA_MONTELOU}.${PEDIA_MONTELOU.orofos}`, pigi: 'glb', onomata: 'orofos' },
   { id: 'epipedo', onoma: 'Επίπεδο', diadromi: `${OMADA_MONTELOU}.${PEDIA_MONTELOU.epipedo}`, pigi: 'glb' },
   { id: 'yliko', onoma: 'Υλικό', diadromi: `${OMADA_MONTELOU}.${PEDIA_MONTELOU.yliko}`, pigi: 'glb' },
   { id: 'diamerisma', onoma: 'Διαμέρισμα', diadromi: 'Ακίνητο.Κωδικός', pigi: 'selida' },
@@ -164,7 +165,7 @@ export function ypomnima(synolo, { ana = [], loipa = 0 } = {}) {
  * οι πρώτες MEGISTOI_KANONES με χρώμα, οι υπόλοιπες στα «Λοιπά» (γκρι). Λίστα τιμών (π.χ. πολλές κλάσεις, #46): μετρά η πρώτη.
  * xromata = {τιμή: '#rrggbb'} από τη σελίδα (π.χ. τα χρώματα του πίνακα πωλήσεων)· αλλιώς η PALETA.
  */
-export function synoloKataTimi(stoixeia, diadromi, { onoma = diadromi, xromata = null } = {}) {
+export function synoloKataTimi(stoixeia, diadromi, { onoma = diadromi, xromata = null, metafrasi = null, seira = null } = {}) {
   const m = new Map();
   for (const s of stoixeia) {
     const v = prwto(timiDiadromis(s, diadromi));
@@ -173,11 +174,11 @@ export function synoloKataTimi(stoixeia, diadromi, { onoma = diadromi, xromata =
     const x = m.get(kl) || { timi: typeof v === 'object' ? kl : v, plithos: 0 };
     x.plithos++; m.set(kl, x);
   }
-  const times = [...m.values()].sort((a, b) => b.plithos - a.plithos || String(a.timi).localeCompare(String(b.timi), 'el', { numeric: true }));
+  const times = [...m.values()].sort((a, b) => (seira ? seira(a.timi, b.timi) : 0) || b.plithos - a.plithos || String(a.timi).localeCompare(String(b.timi), 'el', { numeric: true }));
   const xr = new Map(Object.entries(xromata && typeof xromata === 'object' ? xromata : {}).map(([k, v]) => [kanonikopoiisi(k), v]));
   const kanones = times.slice(0, MEGISTOI_KANONES).map((t, i) => {
     const dosmeno = xr.get(kanonikopoiisi(t.timi));
-    return { etiketa: typeof t.timi === 'boolean' ? (t.timi ? 'Ναι' : 'Όχι') : String(t.timi), synthikes: [{ idiotita: diadromi, telestis: 'isa', timi: typeof t.timi === 'boolean' ? String(t.timi) : t.timi }], xroma: XROMA.test(String(dosmeno ?? '')) ? dosmeno : PALETA[i % PALETA.length] };
+    return { etiketa: typeof t.timi === 'boolean' ? (t.timi ? 'Ναι' : 'Όχι') : (metafrasi ? String(metafrasi(t.timi)) : String(t.timi)), synthikes: [{ idiotita: diadromi, telestis: 'isa', timi: typeof t.timi === 'boolean' ? String(t.timi) : t.timi }], xroma: XROMA.test(String(dosmeno ?? '')) ? dosmeno : PALETA[i % PALETA.length] };
   });
   return egkyroSynolo({ onoma, kanones, ypoloipa: times.length > MEGISTOI_KANONES ? 'gkri' : 'kanena' });
 }
@@ -246,7 +247,7 @@ export function neaSynola({ apothiki: arxiki = null } = {}) {
 // ─── 4. Ο ελεγκτής πάνω στο 3D ───────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Χρωματισμός κατά κανόνα πάνω στον πυρήνα (pyrinas.js): ctx.FL, ctx.flo, ctx.oratoi, ctx.oratotita, ctx.anaFortosi, ctx.ev.
+ * Χρωματισμός κατά κανόνα πάνω στον πυρήνα (pyrinas.js): ctx.FL, ctx.flo, ctx.oratoi, ctx.oratotita, ctx.anaFortosi, ctx.ev, ctx.seiraOrofon (προαιρετικό: σύγκριση ορόφων κατά στάθμη, onomata_ifc.sygkrisiOrofon(index)).
  * Γεγονός «kanones» → {synolo, ypomnima} σε κάθε αλλαγή (και όταν αλλάζουν οι όροφοι που φαίνονται: τα πλήθη μετρούν μόνο εκεί).
  */
 export function kanonesXromatos(ctx) {
@@ -346,7 +347,9 @@ export function kanonesXromatos(ctx) {
     etoimo(id, { xromata = null } = {}) {
       const e = ETOIMA.find(x => x.id === id);
       if (!e) return null;
-      return api.vale(synoloKataTimi(etoimaStoixeia(), e.diadromi, { onoma: e.onoma, xromata }));
+      // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): ελληνικά ονόματα κλάσεων· όροφοι κατά στάθμη (ctx.seiraOrofon = (α, β) → σύγκριση, από το index)
+      const ex = e.onomata === 'klasi' ? { metafrasi: onomaKlasis } : e.onomata === 'orofos' && typeof ctx.seiraOrofon === 'function' ? { seira: ctx.seiraOrofon } : {};
+      return api.vale(synoloKataTimi(etoimaStoixeia(), e.diadromi, { onoma: e.onoma, xromata, ...ex }));
     },
     /** Οι ιδιότητες που υπάρχουν στα φορτωμένα στοιχεία, για τη λίστα «ιδιότητα» (ίδια μορφή με του idiotites_ifc.js). */
     diathesimes() {
