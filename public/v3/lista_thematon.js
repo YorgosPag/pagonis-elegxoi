@@ -3,7 +3,7 @@
 // (BCF Components = IfcGuid του IFC, epilogi.vres). Τα θέματα ΔΕΝ αποθηκεύονται εδώ: κάθε αλλαγή πάει στη σελίδα με allagi(θέμα),
 // και η σελίδα αποφασίζει πού γράφεται. Όπως το dentro.js: εμφάνιση ΜΕΣΑ σε δοχείο της σελίδας, κλάσεις v3-themata-*.
 import { ftiaxeSyndesmo } from './syndesmos_thematos.js';
-import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, filtroSovarotitas } from './themata.js';
+import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, filtroSovarotitas, onomaEidikotitas } from './themata.js';
 import { KATASTASEIS_FILTROU, KLEISTO, PROS_ELEGXO, filtroKatastasis, filtroThematon, keimenoProsElegxo, metrisiKatastaseon } from './filtro_thematon.js';
 
 // ΘΕΜ-BCF (Γιώργος 21/12/2026, BCF 3.0 / BIMcollab / ACC): φίλτρο κατάστασης στο πάνελ (κοινό με τις καρφίτσες 2D / 3D):
@@ -198,10 +198,11 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   egg.addEventListener?.('keydown', pliktro);   // (έγγραφο χωρίς συμβάντα, π.χ. ψεύτικο των τεστ: χωρίς Esc)
   const offFiltro = filtro.on(() => zografise());
 
-  function epilogi(onoma, times, timi, allaxe) {
+  /** onomaTimis: το κείμενο που φαίνεται για κάθε τιμή (π.χ. «Στατικό» για «S»)· η τιμή που γράφεται μένει ο κωδικός. */
+  function epilogi(onoma, times, timi, allaxe, onomaTimis = x => x) {
     const s = el('select', `v3-themata-${onoma}`);
     s.setAttribute('aria-label', K[onoma]); styl(s, STYL_PEDIO);
-    for (const x of times) { const o = el('option', null, x); o.value = x; o.selected = x === timi; s.append(o); }
+    for (const x of times) { const o = el('option', null, onomaTimis(x)); o.value = x; o.selected = x === timi; s.append(o); }
     s.addEventListener('change', () => allaxe(s.value));
     return s;
   }
@@ -253,7 +254,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     const pedia = el('div', 'v3-themata-pedia'); styl(pedia, STYL_SEIRA);
     pedia.append(
       epilogi('katastasi', KATASTASEIS, t.katastasi, v => allaxePedio(t.guid, 'katastasi', v)),
-      epilogi('ypefthynos', EIDIKOTITES, t.ypefthynos, v => allaxePedio(t.guid, 'ypefthynos', v)));
+      epilogi('ypefthynos', EIDIKOTITES, t.ypefthynos, v => allaxePedio(t.guid, 'ypefthynos', v), onomaEidikotitas));
     g.append(kefali, anoixe, pedia);
     if (t.katastasi === PROS_ELEGXO) {   // BCF: ο ελεγκτής επαληθεύει ή ξανανοίγει
       const kl = el('button', 'v3-themata-epalitheusi', K.epalitheusi); kl.type = 'button'; kl.title = K.epalitheusiTitlos;

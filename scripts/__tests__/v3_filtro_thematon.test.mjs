@@ -111,3 +111,14 @@ test('λίστα: κλειστά κρυφά, μετρητές, «n προς έλ
   ui.katastrofi();
   assert.equal(filtro.orise({ emfanisiKleiston: false }), true, 'μετά την καταστροφή κανείς ακροατής δεν σκάει');
 });
+
+test('ΘΕΜ-ΕΙΔ: η λίστα δείχνει «Αρχιτεκτονικό / Στατικό / Η/Μ»· η τιμή που γράφεται μένει ο κωδικός', () => {
+  const { riza } = dom(), allages = [];
+  const ui = listaThematonUI(riza, {}, { allagi: t => allages.push(t.ypefthynos), filtro: neoFiltro() });
+  ui.ananeosi([th(1, 'Ανοιχτό')]);
+  const s = riza.querySelector('.v3-themata-ypefthynos');
+  assert.deepEqual(s.querySelectorAll('option').map(o => [o.value, o.textContent, o.selected]),
+    [['Α', 'Αρχιτεκτονικό', true], ['S', 'Στατικό', false], ['Η/Μ', 'Η/Μ', false]]);
+  s.value = 'S'; s.dispatchEvent(new Event('change'));
+  assert.deepEqual(allages, ['S']);
+});
