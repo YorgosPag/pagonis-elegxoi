@@ -11,6 +11,8 @@ import { egkyroSimeioKatopsis } from './themata_bcf.js';
 import { ADIAFANEIA_KLEISTOU, KLIMAKA_KLEISTOU, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS } from './karfitses.js';
 import { apotypoma, enosiKoution } from './syndesi_opseon.js';
 import { filtroThematon, KLEISTO, PROS_ELEGXO } from './filtro_thematon.js';
+import { omadopoiisi, epeigousaKatastasi, etiketaOmadas, AKTINA_OMADAS } from './omades_karfitson.js';
+import { oratesKarfitses } from './oratotita_karfitson.js';
 
 const themaTou = x => (x?.thema && typeof x.thema === 'object' ? x.thema : x);
 const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -27,8 +29,9 @@ export function kentroKoution(bbs) {
  * b = {x, y}: το δεύτερο άκρο του θέματος (μόνο για apo 'katopsi').
  * apo = 'katopsi' (σημείο του θέματος) ή 'stoixeia' (από τα στοιχεία 3D). thesiStoixeion(θέμα 3D) → {x, y, orofos} | null.
  * katastaseis = οι καταστάσεις που φαίνονται (προεπιλογή: το κοινό φίλτρο της σελίδας, χωρίς τα «Κλειστό»).
+ * oratotita = {tropos, epilegmeno} (ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ, oratotitaKarfitson.pare()): «Όλα» / «Μόνο επιλεγμένο» / «Κανένα»· null = όλα.
  */
-export function karfitsesKatopsis(themata, orofos, { thesiStoixeion = null, katastaseis = filtroThematon.orates() } = {}) {
+export function karfitsesKatopsis(themata, orofos, { thesiStoixeion = null, katastaseis = filtroThematon.orates(), oratotita = null } = {}) {
   const f = orofos == null ? null : String(orofos), ap = [];
   for (const x of themata || []) {
     const t = themaTou(x);
@@ -43,7 +46,7 @@ export function karfitsesKatopsis(themata, orofos, { thesiStoixeion = null, kata
     ap.push({ guid: t.guid, titlos: t.titlos || '', katastasi: t.katastasi, xroma: XROMATA_KATASTASIS[t.katastasi], keimeno: KEIMENO_KATASTASIS[t.katastasi],
       gramma: GRAMMA_KATASTASIS[t.katastasi], x: s.x, y: s.y, ...(apo === 'katopsi' && s.b ? { b: { x: s.b.x, y: s.b.y } } : {}), apo, thema: x });
   }
-  return ap;
+  return oratotita ? oratesKarfitses(ap, oratotita) : ap;
 }
 
 /**
@@ -67,4 +70,41 @@ export function svgKarfitson(karfitses, k) {
     + (p.katastasi === PROS_ELEGXO ? '<circle class="k2-elegxos" cx="0" cy="-19" r="14" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-dasharray="4 2"/>' : '')
     + `<text x="0" y="-19" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="${p.keimeno}">${xml(p.gramma)}</text>`
     + `<title>${xml(`${p.titlos} · ${p.katastasi}`)}</title>${kl(p) ? '</g>' : ''}</g></g>`).join('');
+}
+
+/** μ.: ομάδα με μικρότερη έκταση στην κάτοψη δεν «ανοίγει» με ζουμ (ίδιο σημείο): data-simpiptoun="1". */
+export const ELAXISTI_EKTASI_OMADAS_2D = 0.05;
+
+/**
+ * ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: όπως το svgKarfitson, αλλά οι καρφίτσες που απέχουν < aktina px στην οθόνη (k = μ. ανά px) γίνονται ΕΝΑΣ
+ * κύκλος με τον αριθμό τους, στο χρώμα της πιο επείγουσας κατάστασης (κείμενο με αντίθεση ≥ 4,5:1). Οι μεμονωμένες μένουν
+ * ακριβώς όπως στο svgKarfitson (γράμμα, δαχτυλίδι «Προς έλεγχο», αχνά «Κλειστό»). Ο κύκλος είναι κουμπί: class k2-omada,
+ * role, tabindex, aria-label «12 θέματα», data-guids (κενό ανάμεσα), data-oria = «x y πλάτος ύψος» σε συντεταγμένες του SVG
+ * (όπως το getBBox, για το ergaleiaKatopsis.plaisioEstiasis) και data-simpiptoun="1" όταν όλα είναι στο ίδιο σημείο.
+ * Σταθερό μέγεθος στην οθόνη με data-k2s (η σελίδα αλλάζει την κλίμακα στο ζουμ)· οι ομάδες ξαναϋπολογίζονται όταν η σελίδα
+ * ξαναζωγραφίζει (με throttle στο ζουμ: omades_karfitson.periorismos).
+ */
+export function svgKarfitsonOmades(karfitses, k, { aktina = AKTINA_OMADAS } = {}) {
+  if (!(k > 0)) return '';
+  const l = (karfitses || []).filter(p => Number.isFinite(p?.x) && Number.isFinite(p?.y));
+  const omades = omadopoiisi(l.map(p => ({ guid: p.guid, x: p.x / k, y: -p.y / k, p })), { aktina });
+  return omades.map(o => {
+    if (o.n === 1) return svgKarfitson([o.meli[0].p], k);
+    const meli = o.meli.map(m => m.p), kat = epeigousaKatastasi(meli.map(p => p.katastasi)) || 'Ανοιχτό';
+    const xs = meli.map(p => p.x), ys = meli.map(p => -p.y);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const cx = xs.reduce((a, v) => a + v, 0) / meli.length, cy = ys.reduce((a, v) => a + v, 0) / meli.length;
+    const et = etiketaOmadas(o.n), simp = Math.hypot(w, h) < ELAXISTI_EKTASI_OMADAS_2D;
+    return `<g class="k2-omada" role="button" tabindex="0" aria-label="${xml(et)}" data-guids="${xml(meli.map(p => p.guid).join(' '))}" data-katastasi="${xml(kat)}"`
+      + ` data-oria="${f3(x0)} ${f3(y0)} ${f3(w)} ${f3(h)}"${simp ? ' data-simpiptoun="1"' : ''} transform="translate(${f3(cx)} ${f3(cy)})">`
+      + `<g data-k2s="1" transform="scale(${f3(k)})"><circle r="14" fill="${XROMATA_KATASTASIS[kat]}" stroke="#ffffff" stroke-width="2"/>`
+      + `<text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${KEIMENO_KATASTASIS[kat]}">${o.n}</text>`
+      + `<title>${xml(`${et} · εστίαση`)}</title></g></g>`;
+  }).join('');
+}
+
+/** Το data-oria μιας ομάδας ως κουτί {x, y, width, height} (για το ergaleiaKatopsis.plaisioEstiasis)· null αν είναι άκυρο. */
+export function oriaOmadas(dataOria) {
+  const [x, y, width, height] = String(dataOria ?? '').trim().split(/\s+/).map(Number);
+  return [x, y, width, height].every(Number.isFinite) ? { x, y, width, height } : null;
 }
