@@ -106,3 +106,25 @@ test('diathesimesIdiotites: η διαδρομή του κανόνα δεν αλ�
   const d = new Map([['1', { stoixeia: { a: { klasi: 'IfcWall', psets: { Pset_WallCommon: { LoadBearing: true } } } } }]]);
   assert.deepEqual(diathesimesIdiotites(d).map(x => x.diadromi), ['klasi', 'Pset_WallCommon.LoadBearing']);
 });
+
+test('onomaKlasis: «Κλάση.PREDEFINED» σε ένα κείμενο, όπως στα πραγματικά δεδομένα (ζωντανή 45.27)', () => {
+  assert.equal(onomaKlasis('IfcWall.STANDARD'), 'Τοίχος · Κανονικός');
+  assert.equal(onomaKlasis('IfcCovering.CLADDING'), 'Επένδυση · Επένδυση όψης');
+  assert.equal(onomaKlasis('IfcCovering.FLOORING'), 'Επένδυση · Δάπεδο (επίστρωση)');
+  assert.equal(onomaKlasis('IfcCovering.MOLDING'), 'Επένδυση · Κορνίζα');
+  assert.equal(onomaKlasis('IfcSlab.FLOOR'), 'Πλάκα · Δάπεδο');
+  assert.equal(onomaKlasis('IfcMember.BEAM'), 'Μέλος · Δοκός');
+  assert.equal(onomaKlasis('IfcMember.COLUMN'), 'Μέλος · Υποστύλωμα');
+  assert.equal(onomaKlasis('IfcBeam.BEAM'), 'Δοκός', 'ίδιο όνομα δεν διπλασιάζεται');
+  assert.equal(onomaKlasis('IfcShadingDevice.SHUTTER'), 'Σκίαστρο · Παντζούρι');
+  assert.equal(onomaKlasis('IfcLightFixture.POINTSOURCE'), 'Φωτιστικό · Σημειακή πηγή');
+  // USERDEFINED / NOTDEFINED → μόνο το όνομα της κλάσης
+  assert.equal(onomaKlasis('IfcMember.USERDEFINED'), 'Μέλος');
+  assert.equal(onomaKlasis('IfcBuildingElementPart.NOTDEFINED'), 'Τμήμα δομικού στοιχείου');
+  assert.equal(onomaKlasis('IfcPlate.USERDEFINED'), 'Πλάκα συναρμολόγησης');
+  // άγνωστη κλάση: μένει όλο το όνομα του IFC
+  assert.equal(onomaKlasis('IfcΑγνωστη.STANDARD'), 'IfcΑγνωστη.STANDARD');
+  // καμία τιμή του υπομνήματος δεν μένει με «Ifc…»
+  for (const k of ['IfcWall.STANDARD', 'IfcMember.USERDEFINED', 'IfcCovering.CLADDING', 'IfcBuildingElementPart.USERDEFINED'])
+    assert.doesNotMatch(onomaKlasis(k), /Ifc|\./, k);
+});
