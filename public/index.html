@@ -481,6 +481,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <form id="v3thf" hidden novalidate><p id="v3thfn"></p>
 <label>Τίτλος<input type="text" id="v3tht" maxlength="200" autocomplete="off"></label>
 <label>Εντολή διόρθωσης<textarea id="v3the" rows="3" maxlength="4000"></textarea></label><label class="v3th-prev" style="display:none">Από προηγούμενο<select id="v3thprev"><option value="">—</option></select></label><div class="v3th-r k2-foni"><button type="button" id="v3thmic" aria-pressed="false" title="Υπαγόρευση με τη φωνή (ελληνικά): το κείμενο μπαίνει στον δρομέα· κρατιέται μόνο το κείμενο, ποτέ ήχος · Esc: τέλος" hidden>🎤 Υπαγόρευση</button><span class="k2-foni-n" id="v3thmicn" role="status"></span></div>
+<div class="v3th-r"><label for="v3thtp">Τύπος</label><select id="v3thtp" title="Τύπος θέματος (BCF TopicType)"></select></div>
 <div class="v3th-r"><label>Σοβαρότητα<select id="v3thsv"><option>Κρίσιμο</option><option selected>Σημαντικό</option><option>Μικρό</option></select></label><label>Υπεύθυνος<select id="v3thy"><option value="Α">Α · αρχιτέκτονας</option><option value="S">S · στατικός</option><option value="Η/Μ">Η/Μ</option></select></label></div>
 <div class="v3th-r"><button type="submit">Αποθήκευση θέματος</button><button type="button" id="v3thfa">Άκυρο</button></div></form>
 <p id="v3thmsg" role="status"></p>
@@ -1450,6 +1451,11 @@ const V3 = (() => {
     const PT = M.plaisioThematos || null, plEl = document.createElement('div'), thtPh = $('#v3tht').placeholder;
     let plaisio = null, telEpil3d = null;
     plEl.className = 'v3-plaisio-forma'; $('#v3thfn').after(plEl);
+    // ΘΕΜ-ΤΥΠΟΣ-01 (#390 / #394): «Τύπος» του νέου θέματος από τη ΜΙΑ λίστα του v3/themata.js (BCF TopicType)· προεπιλογή ο πρώτος,
+    // και μετά το fo.reset() (defaultSelected). Χωρίς τη λίστα (παλιό module) το πεδίο κρύβεται και μπαίνει η προεπιλογή της themaDiorthosis.
+    const TYPOI = M.TYPOI_XEIROKINITON || [], tpEl = $('#v3thtp');
+    TYPOI.forEach((t, i) => tpEl.add(new Option(t, t, i === 0, i === 0)));
+    if (!TYPOI.length) tpEl.parentElement.hidden = true;
     v3.on('epilogi', p => { telEpil3d = p || null; });
     const plaisioTora = (apo, s, p) => {
       if (!PT) return null;
@@ -1600,7 +1606,7 @@ const V3 = (() => {
       if (!titlos) { pes('Γράψε τίτλο.'); $('#v3tht').focus(); return; }
       let st = null; try { st = await mikro(P.stigmiotypo()); } catch (e) {}
       const arg = { titlos, entoli: $('#v3the').value.trim() || null, stoixeia: P.epilegmena().gid, katopsi: simeio2d, plaisio, opsi: P.opsi(titlos.slice(0, 80)),
-        syggrafeas, ypefthynos: $('#v3thy').value, sovarotita: $('#v3thsv').value, stigmiotypo: st };
+        syggrafeas, ypefthynos: $('#v3thy').value, sovarotita: $('#v3thsv').value, stigmiotypo: st, ...(TYPOI.length ? { typos: tpEl.value } : {}) };
       const t = M.themaDiorthosis(arg) || M.themaDiorthosis({ ...arg, stigmiotypo: null });
       if (!t) { pes('Το θέμα δεν αποθηκεύτηκε: χρειάζεται τουλάχιστον ένα στοιχείο με IfcGuid και όψη.'); return; }
       pes(A.koini ? 'Αποθήκευση στην κοινή βάση…' : '');
