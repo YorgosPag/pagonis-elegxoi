@@ -4,7 +4,7 @@
 // και η σελίδα αποφασίζει πού γράφεται. Όπως το dentro.js: εμφάνιση ΜΕΣΑ σε δοχείο της σελίδας, κλάσεις v3-themata-*.
 import { ftiaxeSyndesmo } from './syndesmos_thematos.js';
 import { etiketaArithmou } from './arithmoi_thematon.js';
-import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, filtroSovarotitas, onomaEidikotitas } from './themata.js';
+import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, etiketaThematos, filtroSovarotitas, onomaEidikotitas } from './themata.js';
 import { KATASTASEIS_FILTROU, KLEISTO, PROS_ELEGXO, filtroKatastasis, filtroThematon, keimenoProsElegxo, metrisiKatastaseon } from './filtro_thematon.js';
 
 // ΘΕΜ-BCF (Γιώργος 21/12/2026, BCF 3.0 / BIMcollab / ACC): φίλτρο κατάστασης στο πάνελ (κοινό με τις καρφίτσες 2D / 3D):
@@ -245,7 +245,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
       const leipoun = r.leipoun?.length ? leipounKeimeno(r.leipoun.length) : '';
       minima.textContent = [r.minima, leipoun].filter(Boolean).join(' ');
     });
-    const kan = el('span', ar ? 'v3-themata-kanonas v3-themata-arithmos' : 'v3-themata-kanonas', ar || t.kanonas.kodikos);
+    const kan = el('span', ar ? 'v3-themata-kanonas v3-themata-arithmos' : 'v3-themata-kanonas', etiketaThematos(t, ar));
     kan.title = ar ? `Θέμα ${ar} · ${kanonas}` : kanonas; styl(kan, STYL_SIMA);
     const syn = el('button', 'v3-themata-syndesmos', '🔗'); syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi); styl(syn, STYL_EIKONIDIO);
     syn.addEventListener('click', async () => {

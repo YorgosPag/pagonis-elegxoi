@@ -3,7 +3,7 @@
 // για κάθε 3D του site (Κ-099): ο viewer δίνει μόνο έναν μικρό προσαρμογέα (prosarmogeas_v3.js για το v3).
 // Το θέμα (τίτλος, σοβαρότητα, κανόνας, υπεύθυνος, κατάσταση) είναι αυτό του themata.js (ΣΥΝ-01)· η ΟΨΗ είναι αυτή του
 // logiki.egkyriOpsi (κάμερα + τομές + ορατότητα σε άξονες IFC), την οποία χρησιμοποιούν ήδη οι αποθηκευμένες όψεις.
-import { egkyroThema, markupXml, xmlKatharo, KATASTASEIS, neoGuid, einaiGuid, einaiIfcGuid, einaiImerominia, SOVAROTITES, EIDIKOTITES, EKDOSI_THEMATOS } from './themata.js';
+import { egkyroThema, markupXml, KODIKOS_XEIROKINITOU, TYPOI_XEIROKINITON, xmlKatharo, KATASTASEIS, neoGuid, einaiGuid, einaiIfcGuid, einaiImerominia, SOVAROTITES, EIDIKOTITES, EKDOSI_THEMATOS } from './themata.js';
 import { egkyriOpsi, gidLista } from './logiki.js';
 import { egkyroPlaisio } from './plaisio_thematos.js';
 
@@ -13,7 +13,7 @@ const ifcGuids = g => (Array.isArray(g) ? gidLista(g) : [g]);
 
 export const EKDOSI_THEMATOS_3D = 1;
 /** Κανόνας των εντολών διόρθωσης από το 3D (Labels του BCF): ο κωδικός της εργασίας. */
-export const KANONAS_DIORTHOSIS = Object.freeze({ kodikos: 'ΘΕΜ-01', arthro: 'Εντολή διόρθωσης από το 3D', syndesmoi: [] });
+export const KANONAS_DIORTHOSIS = Object.freeze({ kodikos: KODIKOS_XEIROKINITOU, arthro: 'Εντολή διόρθωσης από το 3D', syndesmoi: [] });
 /** Κατάσταση που σημαίνει «εγκρίθηκε / εφαρμόστηκε»: την ορίζει μόνο όποιος εγκρίνει (σημ. 7). */
 export const KATASTASI_EGKRISIS = 'Κλειστό';
 /** Στιγμιότυπο: PNG σε data URL, έως ~1 MB κειμένου (όριο εγγράφου της βάσης στο πλάνο Spark). */
@@ -104,17 +104,17 @@ export function egkyroThema3d(x) {
 
 /**
  * Νέα ΕΝΤΟΛΗ ΔΙΟΡΘΩΣΗΣ από το 3D: τίτλος + κείμενο εντολής, δεμένη με τα επιλεγμένα στοιχεία, την όψη και (αν δόθηκε) το
- * στιγμιότυπο. Νέο θέμα = «Ανοιχτό», τύπος «Θέμα μοντέλου», κανόνας ΘΕΜ-01. plaisio = το αυτόματο πλαίσιο (ΘΕΜ-ΠΛΑΙΣΙΟ).
+ * στιγμιότυπο. Νέο θέμα = «Ανοιχτό», τύπος = typos (#390: Πρόβλημα / Σύγκρουση / Αίτημα / Παρατήρηση, προεπιλογή Πρόβλημα· άλλος τύπος = άκυρο θέμα), κανόνας ΘΕΜ-01. plaisio = το αυτόματο πλαίσιο (ΘΕΜ-ΠΛΑΙΣΙΟ).
  * @returns έγκυρο θέμα 3D ή null (χωρίς στοιχείο, χωρίς όψη, χωρίς τίτλο …)
  */
 export function themaDiorthosis({
-  titlos, entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null, katopsi = null, plaisio = null,
+  titlos, typos = TYPOI_XEIROKINITON[0], entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null, katopsi = null, plaisio = null,
   guid = neoGuid(), guidOpsis = neoGuid(), dimiourgia = new Date().toISOString(),
 }) {
   return egkyroThema3d({
     v: EKDOSI_THEMATOS_3D,
     thema: {
-      v: EKDOSI_THEMATOS, guid, typos: 'Θέμα μοντέλου', katastasi: 'Ανοιχτό', titlos, sovarotita, kanonas: KANONAS_DIORTHOSIS,
+      v: EKDOSI_THEMATOS, guid, typos: TYPOI_XEIROKINITON.includes(typos) ? typos : null, katastasi: 'Ανοιχτό', titlos, sovarotita, kanonas: KANONAS_DIORTHOSIS,
       ypefthynos, syggrafeas, dimiourgia, perigrafi: entoli || null, stoixeia: [...new Set((stoixeia ?? []).flatMap(ifcGuids))],
     },
     opseis: [{ guid: guidOpsis, opsi, stigmiotypo }],
