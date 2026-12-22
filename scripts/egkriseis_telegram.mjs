@@ -16,6 +16,8 @@
 // μήνυμα γράφεται στο εισιτήριο της ερώτησης (erotiseis_loridon.mjs).
 // ΡΟΗ-03: κάθε 5′ και τα σημεία ζωής των λωρίδων (lorides.mjs): Telegram για νέα δουλειά, «σταμάτησε», 30′ σιωπή.
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
+// ΠΥΛΗ-Γ (#436): κάθε 60'' η πύλη (pyli_g.mjs): status dekto-syntonisti, αφαίρεση elegxthike-claude σε νέο commit,
+// μηνύματα «🔔 Έγκριση PR» και «✅ Ελέγχθηκε — έτοιμο για έγκριση» (πριν τα έκαναν τα workflows pull_request_target).
 // ΘΕΜ-01 (#61, #182): κάθε 60'' η γέφυρα θεμάτων 3D (gefyra_thematon.mjs): νέο θέμα της σελίδας → issue στο GitHub + Telegram.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -35,6 +37,7 @@ import {
 } from './gefyra_thematon.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
+import { KATHE_PYLI_MS, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
@@ -610,6 +613,12 @@ async function trexe() {
   let teleytaioSygx = 0;
   let teleytaioErotiseon = 0;
   let epomenoThematon = 0;
+  let epomeniPyli = 0;
+  const pelatesPylis = new Map();
+  const pyli = {
+    gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo)).get(repo),
+    tg: d.tg, chatId: d.chatId, mnimi: mnimiPylisSeArxeio(join(FAKELOS, 'pyli_g.json')), log: d.log,
+  };
   const gefyra = { vasi: vasiFirebase(), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
   const eidomenaLoridon = new Map();   // ΡΟΗ-03: τι έχει ήδη ειπωθεί στον Γιώργο για κάθε λωρίδα
   let epanekkinisi = false;
@@ -624,6 +633,10 @@ async function trexe() {
           teleytaioErotiseon = Date.now();
           await elegxeErotiseis({ gh: d.erotiseis, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ ερωτήσεις λωρίδων: ${e.message}`));
           await elegxeLorides({ mnimi: mnimiLoridon(), eidomena: eidomenaLoridon, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ λωρίδες: ${e.message}`));
+        }
+        if (Date.now() >= epomeniPyli) {   // ΠΥΛΗ-Γ: σφάλμα της πύλης δεν σταματά ποτέ τον βρόχο
+          epomeniPyli = Date.now() + KATHE_PYLI_MS;
+          await gyrosPylis(pyli).catch(e => d.log(`✗ πύλη: ${e.message.slice(0, 300)}`));
         }
         if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
           epomenoThematon = Date.now() + KATHE_THEMATA_MS;

@@ -3,7 +3,7 @@
 //   node --test "scripts/__tests__/*.test.mjs"
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -359,15 +359,14 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
     for (const kako of ['', 'x:1:' + SHA, 'e:1:' + SHA.slice(1), 'e:-1:' + SHA, `e:1:${SHA}\n`]) assert.equal(diavaseKoumpi(kako), null);
   });
 
-  test('ασφάλεια: το workflow με το κλειδί δεν τρέχει ΠΟΤΕ κώδικα του PR', () => {
-    const yml = readFileSync(new URL('../../.github/workflows/telegram-egkrisi.yml', import.meta.url), 'utf8');
-    const kodikas = yml.split('\n').filter(g => !/^\s*#/.test(g)).join('\n');
-    assert.match(kodikas, /^ {2}pull_request_target:$/m, 'ο ορισμός του workflow πρέπει να έρχεται από το main');
-    assert.doesNotMatch(kodikas, /^ {2}pull_request:$/m);
-    assert.doesNotMatch(kodikas, /^\s+ref:/m, 'κανένα checkout άλλου ref (π.χ. του head του PR)');
-    assert.match(kodikas, /^\s+- uses: \.\/\.github\/actions\/telegram-egkrisi$/m, 'το κοινό action (BLD-07)');
-    for (const g of kodikas.split('\n').filter(x => /^\s+run:/.test(x))) {
-      assert.doesNotMatch(g, /\$\{\{/, `δεδομένα του PR μόνο μέσω env, όχι μέσα στην εντολή: ${g.trim()}`);
+  test('ΠΥΛΗ-Γ (#436): κανένα workflow pull_request_target — ειδοποίηση και αφαίρεση ετικέτας τις κάνει το bot (pyli_g.mjs)', () => {
+    const fakelos = new URL('../../.github/workflows/', import.meta.url);
+    const arxeia = readdirSync(fakelos).filter(f => /\.ya?ml$/.test(f));
+    assert.ok(arxeia.includes('elegxoi-pr.yml'));
+    for (const f of ['telegram-egkrisi.yml', 'akyrosi-elegxou.yml']) assert.ok(!arxeia.includes(f), `${f} πρέπει να έχει φύγει`);
+    for (const f of arxeia) {
+      const kodikas = readFileSync(new URL(f, fakelos), 'utf8').split('\n').filter(g => !/^\s*#/.test(g)).join('\n');
+      assert.doesNotMatch(kodikas, /pull_request_target/, f);
     }
   });
 
@@ -383,8 +382,7 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
   });
 
   test('κάθε εξωτερικό action καρφωμένο σε SHA 40 ψηφίων, με σχόλιο έκδοσης (BLD-07)', () => {
-    const arxeia = ['../../.github/workflows/elegxoi-pr.yml', '../../.github/workflows/telegram-egkrisi.yml',
-      '../../.github/actions/telegram-egkrisi/action.yml'];
+    const arxeia = ['../../.github/workflows/elegxoi-pr.yml', '../../.github/actions/telegram-egkrisi/action.yml'];
     let plithos = 0;
     for (const a of arxeia) {
       const yml = readFileSync(new URL(a, import.meta.url), 'utf8');
@@ -395,11 +393,6 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
       }
     }
     assert.ok(plithos >= 8, `βρέθηκαν μόνο ${plithos} εξωτερικά actions`);
-  });
-
-  test('το όνομα της εργασίας Telegram στο workflow = ERGASIA_TELEGRAM', () => {
-    const yml = readFileSync(new URL('../../.github/workflows/telegram-egkrisi.yml', import.meta.url), 'utf8');
-    assert.match(yml, new RegExp(`^  ${ERGASIA_TELEGRAM}:\\n(?:.*\\n)*?    name: ${ERGASIA_TELEGRAM}$`, 'm'));
   });
 });
 
@@ -465,18 +458,6 @@ describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο τ
     assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['kokkinoi']);
   });
 
-  test('ετικέτα + νέο commit → το workflow akyrosi-elegxou.yml αφαιρεί την ετικέτα, χωρίς κώδικα του PR', () => {
-    const yml = readFileSync(new URL('../../.github/workflows/akyrosi-elegxou.yml', import.meta.url), 'utf8');
-    const kodikas = yml.split('\n').filter(g => !/^\s*#/.test(g)).join('\n');
-    assert.match(kodikas, /^ {2}pull_request_target:\n {4}types: \[synchronize\]$/m, 'μόνο σε νέο commit, ορισμός από το main');
-    assert.doesNotMatch(kodikas, /^ {2}pull_request:$/m);
-    assert.doesNotMatch(kodikas, /uses:/, 'κανένα action, κανένα checkout');
-    assert.match(kodikas, /if: contains\(github\.event\.pull_request\.labels\.\*\.name, 'elegxthike-claude'\)/);
-    const entoles = kodikas.split('\n').filter(x => /^\s+run:/.test(x));
-    assert.deepEqual(entoles.map(g => g.trim()),
-      ['run: gh pr edit "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --remove-label elegxthike-claude'], 'μία εντολή: μόνο αφαίρεση');
-    assert.match(kodikas, /^permissions:\n {2}pull-requests: write\n {2}issues: write\n/m, 'μόνο τα δικαιώματα της ετικέτας');
-  });
 
   test('ειδοποίηση: «🔎 Χρειάζεται έλεγχο Claude» όταν λείπει η ετικέτα — όχι με την ετικέτα, όχι σε kanonas/', async () => {
     const env = {
