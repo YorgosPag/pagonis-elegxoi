@@ -14,7 +14,7 @@ export { anoixeThema, listaThematonUI, stoixeiaThematos } from './lista_thematon
 export { neoEpilegmeno, prosfataKeimena, syntomoKeimeno } from './lista_thematon.js';
 export { syzitisiUI, morfiImerominias } from './syzitisi.js';
 export { kouti as koutiPerioxis, stoixeiaPerioxis, epipedaPerioxis, bcfEpipedaPerioxis, perigrafiPerioxis } from './perioxi.js';
-export { themaDiorthosis, egkyroThema3d, prosthikiSxoliou, viewpointXml, arxeiaThematos, mporeiNaOrisei } from './themata_bcf.js';
+export { themaDiorthosis, themaEntolis, egkyroThema3d, prosthikiSxoliou, viewpointXml, arxeiaThematos, mporeiNaOrisei } from './themata_bcf.js';
 export { apothikiThematon, themataVasi, themataTopika, eggrafiApoThema, themaApoEggrafi, kleidiEmail as kleidiDiaxeiristi, ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 export { bcfzip, arxeiaBcf, zipStore, crc32 } from './bcfzip.js';
 export { eisagogiBcf, diavaseZip as diavaseBcfZip, diavaseXml, opsiApoViewpoint, SfalmaBcf, EKDOSEIS_BCF } from './bcf_eisagogi.js';
@@ -56,6 +56,8 @@ export { eggrafaDedomena, eggrafaUI, eggrafaGid, asfalisSyndesmos, MINYMA_XORIS_
 export { ypopsifies as ypopsifiesKanavou, epilexeEtiketes, xromataEtiketas, thesisGrammon as thesisGrammonKanavou } from './kanavos.js';
 export { kanonesXromatos, ETOIMA as ETOIMA_KANONON, egkyroSynolo, neaSynola as neaSynolaKanonon, synoloSeKeimeno, synoloApoKeimeno, synoloKataTimi } from './kanones_xromatos.js';
 export { ypomnimaUI } from './ypomnima_ui.js';
+export * as entoles from './entoles.js';   // ΔΙΑΓ-02 (#431): εντολές μοντέλου ως θέματα BCF
+export { diagrafiUI, KEIMENA_DIAGRAFIS } from './diagrafi_ui.js';
 export { egkyroApotelesmaIds, katastasiStoixeiou as katastasiIds, elleipseisStoixeiou, prosthetesIds, synoloIds, idsUI, elleipseisUI, MINYMA_XORIS_IDS } from './ids_plirotita.js';
 
 export const EKDOSI = '1.8.0';
