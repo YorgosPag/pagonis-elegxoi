@@ -9,6 +9,8 @@ import { RIZA, fakelosMeleton, kyrio, listaMeleton } from './koina.mjs';
 
 // Το κέλυφος δεν έχει <head>: μπαίνουν μπροστά doctype, κωδικοποίηση, viewport, noindex, η εμφάνιση της οθόνης
 // σύνδεσης (τα χρώματα της σελίδας ελέγχων) και ο φορτωτής, πριν από κάθε άλλο script.
+// #116: πρώτο φύλλο στυλ το κοινό koino.css (ίδια tokens και στοιχεία .k-* με τη σελίδα ελέγχων), πριν από το <style>
+// του κελύφους, που έτσι κρατά τον τελευταίο λόγο. Το koino.css έχει μόνο :root και κλάσεις .k-*: η κάτοψη δεν αλλάζει όψη.
 // #117: το κοινό κέλυφος kelyfos.js (επάνω γραμμή με καρτέλες «Έλεγχοι | Κάτοψη μελέτης») φορτώνεται από νωρίς
 // (modulepreload), για να είναι έτοιμο όταν το κέλυφος της σελίδας το καλέσει με import('./kelyfos.js'), όπως στη
 // σελίδα ελέγχων. Το preload δεν εκτελεί τίποτα: χωρίς την κλήση η σελίδα μένει ίδια.
@@ -17,6 +19,7 @@ const ARXI = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="koino.css">
 <link rel="stylesheet" href="fortotis.css">
 <style>:root{--sea:#0a2540;--sky:#8fd3ff}#exodos{color:#fff;border-color:#ffffff80;margin-right:8px}</style>
 <link rel="modulepreload" href="kelyfos.js">
