@@ -1722,8 +1722,15 @@ const V3 = (() => {
     const IDI = DED && M.idiotitesDedomena ? M.idiotitesDedomena(DED) : null;
     // ΣΥΓ-08 (#385): έγγραφα του στοιχείου (IfcDocumentReference) από το ΙΔΙΟ index (eggrafa_stoixeiou.js)· σύνδεσμοι μόνο http/https
     const EGG = DED && M.eggrafaDedomena ? M.eggrafaDedomena(DED) : null;
-    // ΣΥΓ-09 (#405): αποτέλεσμα IDS (egkyroApotelesmaIds). null ώσπου να απαντηθεί το ΕΡΩΤ-01 #404 (ids() στον ίδιο φορτωτή DED).
-    const IDS_APOT = null;
+    // ΣΥΓ-09 (#405 / #404): αποτέλεσμα IDS από τη βάση (/dedomena3d/<έργο>/ids) με τον ΙΔΙΟ φορτωτή DED (έλεγχος sha256),
+    // σε κανονική μορφή (egkyroApotelesmaIds). Ώσπου να φτάσει, ή όταν λείπει: null («Δεν υπάρχουν δεδομένα IDS»). Όταν φτάσει,
+    // ο πίνακας του Χρωματισμού ενημερώνεται (vale)· η κάρτα ελλείψεων το διαβάζει σε κάθε επιλογή.
+    let IDS_APOT = null;
+    if (DED && DED.ids && M.egkyroApotelesmaIds) DED.ids().then(d => {
+      IDS_APOT = d ? M.egkyroApotelesmaIds(d) : null;
+      if (!IDS_APOT) { if (d) console.warn('[v3] IDS: το ids δεν είναι αποτέλεσμα IDS (ekdosi_sxhmatos 1)'); return; }
+      const r = $('#v3xr'); if (r && r._ids) r._ids.vale(IDS_APOT);
+    }).catch(e => console.warn('[v3] IDS:', e));
     if (DED) DED.index().then(ix => { if (ix) v3.kanavos.vale(ix); }).catch(e => console.warn('[v3] δεδομένα 3D:', e));
     // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): όροφοι του υπομνήματος κατά στάθμη, όχι αλφαβητικά. Από το index του μοντέλου (id, onoma, stathmes.L),
     // που έχει τα ίδια ονόματα με το υπόμνημα· η σύγκριση φτιάχνεται τη στιγμή της χρήσης (το index φορτώνει αργότερα)
@@ -2007,7 +2014,7 @@ const V3 = (() => {
       riza._ui = M.ypomnimaUI(riza, v3, {synola, etoima});
       // ΣΥΓ-09 (#405 / PR #407): «Πληρότητα IDS» κάτω από το υπόμνημα· κουμπί «Χρωματισμός IDS» = σύνολο κανόνων του ΣΥΓ-02
       // (ίδιο υπόμνημα, πλήθη, επιλογή). Η σελίδα δεν έχει δική της v3.kanones.prosthetes, οπότε allo = null.
-      // Χωρίς αποτέλεσμα IDS: «Δεν υπάρχουν δεδομένα IDS» και ανενεργό κουμπί (ΕΡΩΤ-01 #404).
+      // Χωρίς αποτέλεσμα IDS (ακόμη ή καθόλου): «Δεν υπάρχουν δεδομένα IDS» και ανενεργό κουμπί· το φέρνει το DED.ids() πιο πάνω.
       if (riza._ids) { try { riza._ids.katastrofi(); } catch (e) {} riza._ids = null; }
       if (M.idsUI) riza._ids = M.idsUI(riza, v3, {apotelesma: IDS_APOT});
       riza.append(riza.querySelector('.v3xr-apoth'), $('#v3xr-msg'));   // αποθήκευση κάτω από το υπόμνημα
