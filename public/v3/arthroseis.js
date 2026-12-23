@@ -246,9 +246,17 @@ export function arthroseisStoixeiou(f, { leitourgia } = {}) {
 export function elegktisKinisis({ THREE, meshes, kinita }) {
   const merh = new Map();   // index → [{mesh, kor, arx}]
   const deiktes = new Set(kinita.map(k => k.index));
-  for (const mesh of meshes || []) {
-    const fa = mesh.geometry?.getAttribute('fid') || mesh.geometry?.getAttribute('_feature_id_0'); if (!fa) continue;
-    const pos = mesh.geometry.getAttribute('position'), anaIndex = new Map();
+  const thesiMesh = new Map();   // mesh → το attribute `position` της στιγμής που κρατήθηκαν οι αρχικές θέσεις
+  const teleftaio = new Map();   // index → {k, t}: τι εφαρμόστηκε τελευταία (για την αναίρεση όταν ξαναχτιστεί το πλέγμα)
+
+  // ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): η ομαλή σκίαση (ylika.omaliSkiasi) ΞΑΝΑΧΤΙΖΕΙ τα attribute του πλέγματος (άλλη σειρά / διπλασιασμός
+  // κορυφών) μετά τη φόρτωση. Οι δείκτες κορυφών (kor) και οι αρχικές θέσεις (arx) που κρατήθηκαν πριν δεν ισχύουν πια: με αυτούς
+  // γράφονταν θέσεις σε λάθος κορυφές και βγαίνουν τεράστια λοξά σχήματα. Γι' αυτό ξανακρατιούνται από το τρέχον πλέγμα.
+  function kratise(mesh) {
+    const pos = mesh.geometry?.getAttribute('position'), fa = mesh.geometry?.getAttribute('fid') || mesh.geometry?.getAttribute('_feature_id_0');
+    thesiMesh.set(mesh, pos);
+    if (!pos || !fa) return;
+    const anaIndex = new Map();
     for (let i = 0; i < fa.count; i++) {
       const id = Math.round(fa.getX(i)); if (!deiktes.has(id)) continue;
       if (!anaIndex.has(id)) anaIndex.set(id, []); anaIndex.get(id).push(i);
@@ -256,7 +264,34 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
     for (const [id, kor] of anaIndex) {
       const arx = new Float32Array(kor.length * 3);
       kor.forEach((v, j) => { arx[j * 3] = pos.getX(v); arx[j * 3 + 1] = pos.getY(v); arx[j * 3 + 2] = pos.getZ(v); });
-      if (!merh.has(id)) merh.set(id, []); merh.get(id).push({ mesh, kor, arx });
+      if (!merh.has(id)) merh.set(id, []); merh.get(id).push({ mesh, kor, arx, anaireti: false });
+    }
+  }
+  for (const mesh of meshes || []) kratise(mesh);
+
+  /** Αν κάποιο πλέγμα ξαναχτίστηκε, κρατά πάλι τις αρχικές (κλειστές) θέσεις του, αναιρώντας ό,τι είχε ήδη εφαρμοστεί. */
+  function elegxeAkyra(tmp) {
+    for (const [mesh, pos] of thesiMesh) {
+      if (mesh.geometry?.getAttribute('position') === pos) continue;
+      for (const [id, lista] of merh) merh.set(id, lista.filter(x => x.mesh !== mesh));
+      kratise(mesh);
+      for (const [id, lista] of merh) {
+        const t = teleftaio.get(id); if (!t || !(t.t > 0)) continue;
+        for (const x of lista) if (x.mesh === mesh && !x.anaireti) { x.anaireti = true; anaireseTheseis(mesh, x, t.k, t.t, tmp); }
+      }
+    }
+  }
+  function anaireseTheseis(mesh, x, k, t, tmp) {
+    const a = k.arthrosi;
+    if (a.typos === 'tyligma') return;   // το τύλιγμα δεν αναιρείται (δεν είναι άκαμπτη κίνηση)· ξαναρχίζει από την τρέχουσα θέση
+    const anti = { ...a, axonas: { ...a.axonas, katefthynsi: a.axonas.katefthynsi.map(c => -c) } };
+    mesh.updateMatrixWorld(true);
+    const M = mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert();
+    for (let j = 0; j < x.kor.length; j++) {
+      tmp.set(x.arx[j * 3], x.arx[j * 3 + 1], x.arx[j * 3 + 2]).applyMatrix4(M);
+      const w = thesiSimeiou(anti, t, [tmp.x, tmp.y, tmp.z]);
+      tmp.set(w[0], w[1], w[2]).applyMatrix4(Minv);
+      x.arx[j * 3] = tmp.x; x.arx[j * 3 + 1] = tmp.y; x.arx[j * 3 + 2] = tmp.z;
     }
   }
   const trexouses = new Map();   // gid|index → τιμή
@@ -264,6 +299,7 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
   const tmp = new THREE.Vector3();
 
   function thesi(timi, { filtro } = {}) {
+    elegxeAkyra(tmp);
     const t = sfigkse(Number(timi) || 0, 0, 1), kinithikan = [], allagmena = new Set();
     for (const k of kinita) {
       if (filtro && !filtro(k)) continue;
@@ -279,7 +315,7 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
         });
         pos.needsUpdate = true; allagmena.add(mesh);
       }
-      trexouses.set(kleidi(k), t);
+      trexouses.set(kleidi(k), t); teleftaio.set(k.index, { k, t });
       kinithikan.push({ gid: k.arthrosi.gid, timi: t });
     }
     for (const mesh of allagmena) { mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere(); }

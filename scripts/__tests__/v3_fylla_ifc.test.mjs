@@ -156,3 +156,38 @@ test('ΚΙΝ-02: fyllaOrofon.thesiTimi(0..1) και η εντολή «Άνοιγ
   const x = M.vresEntoli('anoigma-fyllon');
   assert.ok(x && x.epiloges.includes('#v3fyllak'));
 });
+
+/** Όπως η ylika.omaliSkiasi: ΞΑΝΑΧΤΙΖΕΙ τα attribute του πλέγματος (άλλη σειρά κορυφών + διπλασιασμός) μετά τη φόρτωση. */
+function xanaxtise(mesh) {
+  const g = mesh.geometry, p = g.getAttribute('position'), fa = g.getAttribute('fid'), n = p.count;
+  const seira = [...Array(n).keys()].reverse().flatMap(i => [i, i]);   // ανάποδα και κάθε κορυφή δύο φορές
+  const pos = new Float32Array(seira.length * 3), fid = new Float32Array(seira.length);
+  seira.forEach((i, j) => { pos[j * 3] = p.getX(i); pos[j * 3 + 1] = p.getY(i); pos[j * 3 + 2] = p.getZ(i); fid[j] = fa.getX(i); });
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('fid', new THREE.BufferAttribute(fid, 1));
+}
+
+test('ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): αν το πλέγμα ξαναχτιστεί (ομαλή σκίαση) το άνοιγμα δεν παραμορφώνει τίποτα· το κλείσιμο επαναφέρει', () => {
+  const f = feats(), m = plegma(f), ref = plegma(f), c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  fyllaIfc({ THREE, feats: f, meshes: [ref] }).thesi(90);
+  const anoixto = koryfesKosmou(ref, 0);
+  xanaxtise(m);                 // ο ελεγκτής είχε φτιαχτεί ΠΡΙΝ το ξαναχτίσιμο
+  c.thesi(90);
+  const meta = koryfesKosmou(m, 0), extent = pts => pts.reduce((s, p) => Math.max(s, Math.hypot(p.x, p.y, p.z)), 0);
+  assert.ok(extent(meta) < 5, 'κανένα τεράστιο σχήμα');
+  const kl = (pts) => [...new Set(pts.map(p => p.toArray().map(x => x.toFixed(3)).join()))].sort();
+  assert.deepEqual(kl(meta), kl(anoixto), 'ίδια θέση με το ανοιχτό πλέγμα που δεν ξαναχτίστηκε');
+  for (const i of [1, 2, 3, 4]) assert.deepEqual(kl(koryfesKosmou(m, i)), kl(koryfesKosmou(plegma(f), i)), 'τα άλλα δεν κουνήθηκαν');
+  c.thesi(0);
+  assert.deepEqual(kl(koryfesKosmou(m, 0)), kl(koryfesKosmou(plegma(f), 0)), 'κλείσιμο = αρχική θέση');
+});
+
+test('ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): ξαναχτίσιμο ΜΕΣΑ στο άνοιγμα (ήδη ανοιχτά φύλλα) → σωστή θέση, χωρίς διπλή περιστροφή', () => {
+  const f = feats(), m = plegma(f), c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  c.thesi(60); xanaxtise(m); c.thesi(90);
+  const ref = plegma(f); fyllaIfc({ THREE, feats: f, meshes: [ref] }).thesi(90);
+  const kl = pts => [...new Set(pts.map(p => p.toArray().map(x => x.toFixed(3)).join()))].sort();
+  assert.deepEqual(kl(koryfesKosmou(m, 0)), kl(koryfesKosmou(ref, 0)));
+  c.thesi(0);
+  assert.deepEqual(kl(koryfesKosmou(m, 0)), kl(koryfesKosmou(plegma(f), 0)));
+});
