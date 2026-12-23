@@ -158,3 +158,72 @@ test('ελεγκτής: φίλτρο ανά άρθρωση (π.χ. μόνο το
   assert.deepEqual(e.thesi(1, { filtro: k => k.arthrosi.gid === 'G1' }).map(k => k.gid), ['G1']);
   assert.equal(e.timi('G0'), 0); assert.equal(e.timi('G1'), 1);
 });
+
+// ─── ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): η γεωμετρία ξαναφτιάχνεται μετά τη δημιουργία του ελεγκτή ───────────────────────────────────────
+/** Όπως στο GLB: θέσεις Int16 normalized (KHR_mesh_quantization), fid ψευδώνυμο, πλέγμα κάτω από γονέα με μετατόπιση,
+ *  περιστροφή και κλίμακα. Η κλίμακα του πλέγματος (≈ 11,5 στο αληθινό) φέρνει το [−1, 1] στα μέτρα. */
+function plegmaGlb(bbs) {
+  const S = 8, pos = [], fid = [];
+  bbs.forEach((b, i) => { for (const x of [b[0], b[3]]) for (const y of [b[1], b[4]]) for (const z of [b[2], b[5]]) { pos.push(x / S, y / S, z / S); fid.push(i); } });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(Int16Array.from(pos, v => Math.round(v * 32767)), 3, true));
+  const f = new THREE.BufferAttribute(Uint16Array.from(fid), 1);
+  g.setAttribute('_feature_id_0', f); g.setAttribute('fid', f);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); m.scale.setScalar(S);
+  const goneas = new THREE.Group(); goneas.position.set(-37.6, 1.4, 27.5); goneas.rotation.set(-Math.PI / 2, 0, 0.3); goneas.add(m);
+  goneas.updateMatrixWorld(true);
+  return m;
+}
+/** Ό,τι κάνει το omaliSkiasi (ylika.js) στη γεωμετρία: ΝΕΑ attributes με τις κορυφές σε άλλη σειρά και διπλές, νέοι κάθετοι. */
+function xanaftiaxe(g) {
+  const n = g.getAttribute('position').count, pigi = [];
+  for (let i = n - 1; i >= 0; i--) pigi.push(i, i);   // ανάποδα και διπλά
+  const nea = new Map();
+  for (const [onoma, a] of Object.entries(g.attributes)) {
+    if (!nea.has(a)) { const x = new a.array.constructor(pigi.length * a.itemSize); pigi.forEach((p, i) => { for (let k = 0; k < a.itemSize; k++) x[i * a.itemSize + k] = a.array[p * a.itemSize + k]; }); nea.set(a, new THREE.BufferAttribute(x, a.itemSize, a.normalized)); }
+    g.setAttribute(onoma, nea.get(a));
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from({ length: pigi.length * 3 }, (_, i) => (i % 3 === 0 ? 127 : 0)), 3, true));
+}
+const kosmosOla = mesh => { const p = mesh.geometry.getAttribute('position'), f = mesh.geometry.getAttribute('fid'), out = new Map();
+  for (let i = 0; i < p.count; i++) { const id = Math.round(f.getX(i)), v = new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+    if (!out.has(id)) out.set(id, []); out.get(id).push([v.x, v.y, v.z]); }
+  for (const l of out.values()) l.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  return out; };
+const koutiTou = l => [0, 1, 2].flatMap(k => [Math.min(...l.map(p => p[k])), Math.max(...l.map(p => p[k]))]);
+
+test('ΦΥΛ-ΣΦΑΛΜΑ-01: φύλλο σε μετατοπισμένο/περιστραμμένο γονέα, γεωμετρία που ξαναφτιάχνεται (ομαλή σκίαση) — μόνο το φύλλο γυρίζει γύρω από τον μεντεσέ, το κλείσιμο επαναφέρει', () => {
+  // φύλλο, πλάκα, τοίχος, και φύλλο στην άκρη του κουτιού κβάντισης (±8 μ.) που ανοίγει ΕΞΩ από αυτό
+  const mesh = plegmaGlb([[0, 0, 0, 0.8, 2.1, 0.04], [-3, 0, -2, 3, 0.2, 2], [1, 0, 0, 1.2, 2.5, 0.2], [6.2, 0, 7.9, 7, 2.1, 7.94]]);
+  const arx = kosmosOla(mesh);
+  const pano = new THREE.Vector3(0, 1, 0).transformDirection(mesh.matrixWorld);
+  const fyllo = (index, x, z) => {   // μεντεσές στην ακμή (x, z) του φύλλου (τοπικά), κατακόρυφος άξονας κατά τον γονέα
+    const menteses = new THREE.Vector3(x / 8, 0, z / 8).applyMatrix4(mesh.matrixWorld);
+    return { index, menteses, arthrosi: kali(A.elegxosArthrosis({ gid: `F${index}`, typos: 'peristrofi', axonas: { simeio: menteses.toArray(), katefthynsi: pano.toArray() }, oria: { kato: 0, pano: Math.PI / 2 } })) };
+  };
+  const fylla = [fyllo(0, 0, 0), fyllo(3, 7, 7.9)];
+  const e = A.elegktisKinisis({ THREE, meshes: [mesh], kinita: fylla });
+  e.thesi(0);                         // όπως το angXtisimo: ο ελεγκτής φτιάχνεται πριν την ομαλή σκίαση
+  xanaftiaxe(mesh.geometry);          // …και μετά, σε αδράνεια, η γεωμετρία ξαναφτιάχνεται
+  const E = 2e-3;                     // ακρίβεια Int16 × κλίμακα
+  const elegxe = (timi, minima) => {
+    const twra = kosmosOla(mesh);
+    for (const id of [1, 2]) assert.ok(konta(koutiTou(twra.get(id)), koutiTou(arx.get(id)), E), `${minima}: το στοιχείο ${id} δεν κινήθηκε`);
+    for (const { index, menteses, arthrosi } of fylla) {
+      const k = koutiTou(twra.get(index)), kAn = koutiTou(arx.get(index).map(p => A.thesiSimeiou(arthrosi, timi, p)));
+      assert.ok(konta(k, kAn, E), `${minima}: φύλλο ${index}: άκαμπτη περιστροφή γύρω από τον μεντεσέ ${JSON.stringify(k)} ≠ ${JSON.stringify(kAn)}`);
+      for (const q of twra.get(index)) assert.ok(new THREE.Vector3(...q).distanceTo(menteses) < 2.3, `${minima}: καμία κορυφή μακριά από τον μεντεσέ`);
+    }
+  };
+  e.thesi(1); elegxe(1, 'ανοιχτό');
+  assert.equal(arx.get(0).length * 2, kosmosOla(mesh).get(0).length, 'οι διπλές κορυφές κινούνται κι αυτές');
+  const n = mesh.geometry.getAttribute('normal'), f = mesh.geometry.getAttribute('fid');
+  for (let i = 0; i < n.count; i++) if (f.getX(i) === 0) { const v = new THREE.Vector3().fromBufferAttribute(n, i).transformDirection(mesh.matrixWorld);
+    const w = new THREE.Vector3(1, 0, 0).transformDirection(mesh.matrixWorld).applyAxisAngle(pano, Math.PI / 2); assert.ok(v.distanceTo(w) < 0.02, 'οι κάθετοι του φύλλου γύρισαν μαζί του'); break; }
+  e.thesi(0); elegxe(0, 'κλειστό');
+  // Ξανά, με τη γεωμετρία να αλλάζει ΕΝΩ τα φύλλα είναι ανοιχτά
+  e.thesi(0.5); xanaftiaxe(mesh.geometry);
+  e.thesi(1); elegxe(1, 'ανοιχτό μετά από 2η αλλαγή');
+  e.thesi(0); elegxe(0, 'κλειστό μετά από 2η αλλαγή');
+  assert.ok(e.exeiPlegma(0) && e.exeiPlegma(3));
+});
