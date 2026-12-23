@@ -1,0 +1,105 @@
+// 3D-ΚΟΥΦ-ΦΥΛ-01 (#492 β): τα φύλλα του IFC ανοίγουν γύρω από τον άξονα των μεντεσέδων τους (πραγματικό three, χωρίς browser).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from '../../public/v3/vendor/three/build/three.module.min.js';
+import { einaiFyllo, einaiMentesas, fyllaIfc, GWNIA_ANOIGMATOS, peristrofi, vresFylla } from '../../public/v3/fylla_ifc.js';
+
+// Κόσμος Y-πάνω, όπως το GLB: φύλλο στο επίπεδο X, πλάτος κατά Z (1,0→1,8), ύψος 0→2. Μεντεσέδες στη ΜΙΑ ακμή (z=1,8).
+const bbKouti = (x0, y0, z0, x1, y1, z1) => [x0, y0, z0, x1, y1, z1];
+function feats() {
+  return [
+    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', p: 'ΟΡΟΦΟΣ_1/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', gid: 'GID-FYLLO-A', bb: bbKouti(-0.02, 0.1, 1.0, 0.02, 1.9, 1.8) },
+    { n: 'ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', p: 'ΟΡΟΦΟΣ_1/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', gid: 'GID-MA', bb: bbKouti(-0.01, 1.7, 1.79, 0.01, 1.8, 1.81) },
+    { n: 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', p: 'ΟΡΟΦΟΣ_1/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', gid: 'GID-MK', bb: bbKouti(-0.01, 0.2, 1.79, 0.01, 0.3, 1.81) },
+    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_ΔΕΞΙ', p: 'ΟΡΟΦΟΣ_1/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_ΔΕΞΙ', gid: 'GID-FYLLO-B', bb: bbKouti(5, 0.1, 1.0, 5.04, 1.9, 1.8) },   // χωρίς μεντεσέδες
+    { n: 'ΤΕΛΑΡΟ_1', p: 'ΟΡΟΦΟΣ_1/IfcMember/ΤΕΛΑΡΟ_1', gid: 'GID-TELARO', bb: bbKouti(-0.05, 0, 0.9, 0.05, 2, 1.0) },
+  ];
+}
+/** Πλέγμα με ένα κουτί ανά feature (8 κορυφές ανά feature), attribute fid, μετατόπιση κόμβου ώστε να δοκιμάζεται ο μετασχηματισμός. */
+function plegma(f) {
+  const pos = [], fid = [];
+  f.forEach((x, i) => {
+    const b = x.bb;
+    for (const px of [b[0], b[3]]) for (const py of [b[1], b[4]]) for (const pz of [b[2], b[5]]) { pos.push(px - 10, py, pz + 3); fid.push(i); }   // τοπικές = κόσμος − (10,0,3)
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('fid', new THREE.Float32BufferAttribute(fid, 1));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+  m.position.set(10, 0, -3);
+  m.updateMatrixWorld(true);
+  return m;
+}
+const koryfesKosmou = (mesh, index) => {
+  const fa = mesh.geometry.getAttribute('fid'), p = mesh.geometry.getAttribute('position'), out = [];
+  for (let i = 0; i < fa.count; i++) if (fa.getX(i) === index) out.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld));
+  return out;
+};
+
+test('αναγνώριση: φύλλο = IfcMember ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ[…], μεντεσές = IfcDiscreteAccessory ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ/ΚΑΤΩ', () => {
+  const f = feats();
+  assert.deepEqual(f.map(einaiFyllo), [true, false, false, true, false]);
+  assert.deepEqual(f.map(einaiMentesas), [false, true, true, false, false]);
+  assert.equal(einaiFyllo({ n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ', ifc: 'IfcMember.USERDEFINED' }), true);   // κλάση από το εμπλουτισμένο GLB
+  assert.equal(einaiFyllo({ n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ', p: 'Ο/IfcWindow/x' }), false);
+});
+
+test('άξονας από τη γεωμετρία των μεντεσέδων· φύλλο χωρίς μεντεσέδες δεν μαντεύεται', () => {
+  const r = vresFylla(feats());
+  assert.equal(r.fylla.length, 1);
+  assert.equal(r.fylla[0].gid, 'GID-FYLLO-A');
+  assert.deepEqual(r.fylla[0].axonas.p1, [0, 1.75, 1.8]);
+  assert.deepEqual(r.fylla[0].axonas.p0.map(x => +x.toFixed(6)), [0, 0.25, 1.8]);
+  assert.deepEqual(r.choris.map(c => [c.gid, c.logos]), [['GID-FYLLO-B', 'χωρίς μεντεσέδες']]);
+});
+
+test('thesi(90°): η πλευρά των μεντεσέδων μένει, η ελεύθερη ακμή γυρίζει 90° γύρω από τον κάθετο άξονα· μόνο τα φύλλα με GlobalId κινούνται', () => {
+  const f = feats(), m = plegma(f);
+  const apoKatheEllo = f.map((_, i) => koryfesKosmou(m, i).map(v => v.toArray()));
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  const k = c.thesi(GWNIA_ANOIGMATOS);
+  assert.deepEqual(k, [{ gid: 'GID-FYLLO-A', gwnia: 90 }]);
+  const v = koryfesKosmou(m, 0);
+  for (const p of v) {
+    assert.ok(p.y >= 0.1 - 1e-6 && p.y <= 1.9 + 1e-6, 'το ύψος δεν αλλάζει (άξονας κάθετος)');
+  }
+  // ελεύθερη ακμή (παλιά z=1,0 → απόσταση 0,8 από τον άξονα) τώρα στο επίπεδο z=1,8, σε απόσταση 0,8 από τον άξονα
+  const eleytheres = v.filter(p => Math.abs(Math.abs(p.x) - 0.8) < 0.03);
+  assert.equal(eleytheres.length, 4);
+  for (const p of eleytheres) assert.ok(Math.abs(p.z - 1.8) < 0.03);
+  // τα υπόλοιπα στοιχεία (μεντεσέδες, φύλλο χωρίς άξονα, τελάρο) δεν κινούνται
+  for (const i of [1, 2, 3, 4]) assert.deepEqual(koryfesKosmou(m, i).map(p => p.toArray()), apoKatheEllo[i]);
+});
+
+test('thesi(0) επαναφέρει ακριβώς το κλειστό, και επαναλαμβανόμενα ανοίγματα δεν συσσωρεύουν σφάλμα', () => {
+  const f = feats(), m = plegma(f), apo = koryfesKosmou(m, 0).map(p => p.toArray());
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  for (let i = 0; i < 20; i++) { c.thesi(45); c.thesi(90); c.thesi(0); }
+  koryfesKosmou(m, 0).forEach((p, i) => p.toArray().forEach((x, j) => assert.ok(Math.abs(x - apo[i][j]) < 1e-5)));
+  assert.equal(c.anoikta(), false);
+  c.thesi(30); assert.equal(c.anoikta(), true); assert.equal(c.gwnia(), 30);
+});
+
+test('η γωνία είναι παράμετρος (μοίρες) και η φορά αντιστρέφεται με kateythynsi −1', () => {
+  const f = feats(), m = plegma(f), m2 = plegma(f);
+  fyllaIfc({ THREE, feats: f, meshes: [m] }).thesi(45);
+  fyllaIfc({ THREE, feats: f, meshes: [m2] }).thesi(45, { kateythynsi: -1 });
+  const a = koryfesKosmou(m, 0), b = koryfesKosmou(m2, 0);
+  const fa = a.filter(p => Math.abs(p.z - 1.8) > 0.3), fb = b.filter(p => Math.abs(p.z - 1.8) > 0.3);
+  assert.ok(fa.length === 4 && fb.length === 4 && fa.every(p => p.x < -0.4) && fb.every(p => p.x > 0.4), 'αντίθετες πλευρές του επιπέδου');
+  const p = peristrofi([1, 0, 0], { p0: [0, 0, 0], p1: [0, 1, 0] }, Math.PI / 2);   // δεξιόστροφα γύρω από +Y: x → −z
+  assert.ok(Math.abs(p[0]) < 1e-9 && Math.abs(p[2] + 1) < 1e-9);
+});
+
+test('fyllaOrofon: κινεί όλους τους φορτωμένους ορόφους και αναφέρει τα φύλλα χωρίς άξονα', async () => {
+  const { fyllaOrofon } = await import('../../public/v3/fylla_ifc.js');
+  const f = feats(), m = plegma(f);
+  let sxediaseis = 0;
+  const FL = new Map([['1', { id: '1', meshes: [m], feats: f }], ['2', { id: '2', meshes: [], feats: [] }]]);
+  const o = fyllaOrofon({ THREE, v3: { eswteriko: { FL }, sxediase: () => sxediaseis++ } });
+  assert.deepEqual(o.thesi(90), ['GID-FYLLO-A']);
+  assert.equal(o.gwnia(), 90); assert.equal(sxediaseis, 1); assert.equal(o.plithos(), 1);
+  assert.deepEqual(o.choris().map(x => [x.orofos, x.gid]), [['1', 'GID-FYLLO-B']]);
+  o.thesi(0);
+  assert.ok(koryfesKosmou(m, 0).some(p => Math.abs(p.x) <= 0.02 + 1e-6) && koryfesKosmou(m, 0).every(p => Math.abs(p.x) <= 0.02 + 1e-6));
+});
