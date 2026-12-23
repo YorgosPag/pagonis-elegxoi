@@ -100,6 +100,10 @@ export const STYL_MELETIS = 'sxhmatiko';
 /** #466: ύψος «χωρίς τομή» της σελίδας (εκ., όπως ο ολισθητής #cuth του κελύφους): από εκεί και πάνω η τομή σβήνει. */
 export const XORIS_TOMI_EK = 300;
 
+/** #466: κλειδί της μνήμης του στυλ (όπως το `meleti_tdock` του κελύφους). Τη μνήμη τη δίνει η σελίδα (`mnimi`): το
+ *  πακέτο δεν αγγίζει καθολικά της σελίδας (ΟΡΟΣ του v3.test). */
+export const MNIMI_STYL = 'meleti_styl';
+
 /** Χρώματα της ένδειξης έκδοσης (παράμετρος). */
 export const XROMATA_EKDOSIS = Object.freeze({
   idia: 'background:#e8f5e9;color:#1b5e20;border:1px solid #81c784',
@@ -114,14 +118,20 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * stroseis({THREE, v3, plaisio}) → THREE.Object3D: η ομάδα των στρώσεων της μελέτης (εκ., z = −y), που μπαίνει στη σκηνή.
  * plaisio: προαιρετικό {x0, y0, ana_metro, stathmi} (αλλιώς από τη μελέτη ή με ευθυγράμμιση, stroseis_meletis.js).
  * styl / parametroiStyl: το στυλ προβολής στην αρχή (#466: 'sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
+ *   Η επιλογή του χρήστη μένει στη μνήμη (`mnimi`: {getItem, setItem} της σελίδας, κλειδί MNIMI_STYL) και έχει προτεραιότητα· χωρίς αυτήν, `styl` (STYL_MELETIS).
  * otanAntigrafo(): κουμπί προς το παλιό σχηματικό του κελύφους (αντίγραφο walls3d / beams), μόνο για σύγκριση (#466).
+ *   `otanSxhmatiko` (όνομα του πρώτου commit του #466) γίνεται δεκτό ως συνώνυμο, ώστε παλιό κέλυφος με νέο v3 να μη χάνει
+ *   τον δρόμο προς το παλιό 3D.
  * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi) }
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
-  styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null,
+  styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null, otanSxhmatiko = null, mnimi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida } = {}) {
-  let pl = null, kat = 'adrano', apot = null, ekd = null, stylTora = styl;
+  otanAntigrafo ??= otanSxhmatiko;
+  const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
+  let pl = null, kat = 'adrano', apot = null, ekd = null;
+  let stylTora = apoMnimi in KEIMENA.styl ? apoMnimi : styl in KEIMENA.styl ? styl : STYL_MELETIS;
   const koumpiaStyl = [];
   const v3 = () => (kat === 'etoimo' ? apot?.v3 : null);
   function deixeStyl() { for (const b of koumpiaStyl) b.setAttribute('aria-pressed', String(b.dataset.styl === stylTora)); }
@@ -130,6 +140,11 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     stylTora = v3()?.styl?.(s, parametroiStyl) ?? s;
     deixeStyl();
     return stylTora;
+  }
+  function epilogiXristi(s) {
+    const t = vaneStyl(s);
+    if (t === s) try { mnimi?.setItem?.(MNIMI_STYL, s); } catch { /* ιδιωτική περιήγηση */ }
+    return t;
   }
   function stise() {
     pl = doc.createElement('div');
@@ -150,7 +165,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     for (const k of Object.keys(KEIMENA.styl)) {
       const b = doc.createElement('button');
       b.type = 'button'; b.dataset.styl = k; b.textContent = KEIMENA.styl[k];
-      b.onclick = () => vaneStyl(k);
+      b.onclick = () => epilogiXristi(k);
       koumpiaStyl.push(b); s.append(b);
     }
     if (typeof otanAntigrafo === 'function') {
@@ -203,7 +218,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     apotelesma: () => apot,
     ekdosi: () => ekd,
     /** Στυλ προβολής ('sxhmatiko' | 'realistiko')· χωρίς όρισμα το τρέχον. */
-    styl: s => (s === undefined ? stylTora : vaneStyl(s)),
+    styl: s => (s === undefined ? stylTora : epilogiXristi(s)),
     /** «Τομή στο ύψος»: h σε εκ. πάνω από το δάπεδο του ορόφου (ολισθητής του κελύφους)· h ≥ XORIS_TOMI_EK = χωρίς τομή. */
     tomi(h) {
       const t = v3()?.tomi; if (!t) return false;

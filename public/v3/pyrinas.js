@@ -21,7 +21,7 @@ import { kanavos } from './kanavos.js';
 import { kanonesXromatos } from './kanones_xromatos.js';
 import { apodosi } from './apodosi.js';
 import { realistiki } from './realistiki.js';
-import { STYL, parametroiSxhmatikou, xromaSxhmatikou } from './styl_provolis.js';
+import { STYL, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota } from './styl_provolis.js';
 import { karfitses } from './karfitses.js';
 import { endeixi } from './endeixi.js';
 import { perasma } from './perasma.js';
@@ -381,18 +381,22 @@ export function dimiourgia(canvas, r = {}) {
      * #466: στυλ προβολής πάνω στη γεωμετρία του IFC (styl_provolis.js): 'sxhmatiko' (ανοιχτή παλέτα ανά κατηγορία, ακμές,
      * ρηχές σκιές· `p` = παράμετροι) ή 'realistiko' (χρώματα του IFC, ρεαλιστική προβολή). Χωρίς όρισμα: το τρέχον.
      * Τομές, κάμερα, ήλιος / νύχτα δουλεύουν ίδια και στα δύο: αλλάζουν μόνο χρώματα, ακμές και φώτα.
+     * Ο φωτισμός έχει προτεραιότητα (emfanisiStyl): με Ήλιο ή Νύχτα η προβολή μένει, και τα φώτα του στυλ πολλαπλασιάζουν
+     * την τωρινή κατάσταση (allaxeFota)· το ilios_ui παίρνει τους λόγους με το γεγονός 'styl' για την επαναφορά της Νύχτας.
      */
     styl(onoma, p) {
       if (STYL.includes(onoma)) {
-        ctx.fotaVasi ??= ctx.fota.map(f => f.intensity);
+        const palioi = ctx.styl?.fota ?? null;
         ctx.styl = onoma === 'sxhmatiko' ? parametroiSxhmatikou(p) : null;
-        ctx.fota.forEach((f, i) => { f.intensity = ctx.fotaVasi[i] * (ctx.styl?.fota[i] ?? 1); });
+        const logoi = allaxeFota(ctx.fota, palioi, ctx.styl?.fota ?? null);
         const x = xromata();
         for (const rec of ctx.FL.values()) vapse(rec);
         ctx.realistiki?.vapse(x);
-        if (ctx.emfanisi.api() !== (onoma === 'sxhmatiko' ? 'skiasi' : 'realistiki')) ctx.emfanisi.api(onoma === 'sxhmatiko' ? 'skiasi' : 'realistiki');
+        const fotismos = ctx.ilios?.api?.tropos?.() ?? 'kanoniko', emf = emfanisiStyl(onoma, fotismos);
+        ctx.ev.emit('styl', { onoma, logoi, emfanisi: emfanisiStyl(onoma) });   // πριν την αλλαγή προβολής: το ilios_ui ξέρει ήδη
+        if (ctx.emfanisi.api() !== emf) ctx.emfanisi.api(emf);
         else ctx.emfanisi.efarmogi();   // ακμές και τζάμια του στυλ
-        ctx.ev.emit('styl', onoma);
+        ctx.zitaSxediasi?.();
       }
       return ctx.styl ? 'sxhmatiko' : 'realistiko';
     },

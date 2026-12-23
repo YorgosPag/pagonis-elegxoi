@@ -1,7 +1,7 @@
 // ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): το στυλ προβολής «Σχηματικό» του v3 (styl_provolis.js). Μόνο συνθετικά στοιχεία πλέγματος.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STYL, SXHMATIKO_PROEPILOGI, parametroiSxhmatikou, xromaSxhmatikou } from '../../public/v3/styl_provolis.js';
+import { STYL, SXHMATIKO_PROEPILOGI, ELAXISTO_FOS, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota } from '../../public/v3/styl_provolis.js';
 
 const P = parametroiSxhmatikou();
 
@@ -44,4 +44,39 @@ test('κάθε τιμή είναι παράμετρος: χρώματα, ακμ�
 test('οι προεπιλογές δεν αλλάζουν από τις παραμέτρους μιας κλήσης', () => {
   parametroiSxhmatikou({ akmes: { adiafaneia: 0.1 } });
   assert.equal(parametroiSxhmatikou().akmes.adiafaneia, SXHMATIKO_PROEPILOGI.akmes.adiafaneia);
+});
+
+test('οι κανόνες μένουν ως έχουν: `\\d` δεν γίνεται `\\D` (χωρίς toUpperCase), πεζά με τη σημαία i', () => {
+  const p = parametroiSxhmatikou({ kanones: [{ pedio: 'layer', re: '^ΟΡΟΦΟΣ_\\d+$', xroma: '#123456' }] });
+  assert.equal(xromaSxhmatikou({ layer: 'ΟΡΟΦΟΣ_2' }, false, p), '#123456');
+  assert.equal(xromaSxhmatikou({ layer: 'όροφος_12' }, false, p), '#123456');
+  assert.equal(xromaSxhmatikou({ layer: 'ΟΡΟΦΟΣ_Α' }, false, p), p.allo);
+});
+
+test('λάθος regex: ο κανόνας παραλείπεται και αναφέρεται (akyroi), οι υπόλοιποι δουλεύουν', () => {
+  const p = parametroiSxhmatikou({ kanones: [{ pedio: 'layer', re: '([', xroma: '#000000' }, { pedio: 'layer', re: 'ΤΟΙΧ', xroma: '#abcdef' }] });
+  assert.equal(p.kanones.length, 1);
+  assert.equal(p.akyroi.length, 1);
+  assert.equal(xromaSxhmatikou({ layer: 'ΤΟΙΧΟΣ' }, false, p), '#abcdef');
+});
+
+test('το στυλ και ο φωτισμός: Ήλιος → ρεαλιστική, Νύχτα → σκίαση, σε κάθε στυλ', () => {
+  assert.equal(emfanisiStyl('sxhmatiko'), 'skiasi');
+  assert.equal(emfanisiStyl('realistiko'), 'realistiki');
+  for (const s of STYL) {
+    assert.equal(emfanisiStyl(s, 'ilios'), 'realistiki');
+    assert.equal(emfanisiStyl(s, 'nyxta'), 'skiasi');
+  }
+});
+
+test('τα φώτα του στυλ είναι πολλαπλασιαστές πάνω στην τωρινή κατάσταση (π.χ. Νύχτα), όχι απόλυτες τιμές', () => {
+  const nyxta = [{ intensity: 0.1 }, { intensity: 0 }, { intensity: 0 }];
+  const logoi = allaxeFota(nyxta, null, [1.15, 0.45, 0.45]);   // ρεαλιστικό → σχηματικό
+  assert.deepEqual(logoi, [1.15, 0.45, 0.45]);
+  assert.ok(Math.abs(nyxta[0].intensity - 0.115) < 1e-9 && nyxta[1].intensity === 0, 'η Νύχτα μένει σκοτεινή');
+  const piso = allaxeFota(nyxta, [1.15, 0.45, 0.45], null);    // σχηματικό → ρεαλιστικό: ακριβώς πίσω
+  assert.ok(Math.abs(nyxta[0].intensity - 0.1) < 1e-9);
+  assert.ok(Math.abs(piso[1] - 1 / 0.45) < 1e-9);
+  const p = parametroiSxhmatikou({ fota: [0, 0, 0] });
+  assert.deepEqual(p.fota, [ELAXISTO_FOS, ELAXISTO_FOS, ELAXISTO_FOS], 'κανένα φως στο 0: η αντιστροφή να μένει δυνατή');
 });

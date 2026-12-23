@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
+import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, MNIMI_STYL, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
 import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
 import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
 
@@ -190,6 +190,37 @@ test('στυλ: κουμπί «Παλιό σχηματικό (αντίγραφο
   assert.equal(omada(g1).children.length, 2);
   const b = omada(g2).children.find(x => x.className === 'meleti-v3-antigrafo');
   b.onclick();
+  assert.equal(klisi, 1);
+});
+
+test('στυλ: θυμάται την επιλογή του χρήστη (localStorage)· χωρίς μνήμη ή με άκυρη τιμή, η προεπιλογή «Σχηματικό»', async () => {
+  const apothiki = new Map();
+  const mnimi = { getItem: k => apothiki.get(k) ?? null, setItem: (k, v) => apothiki.set(k, String(v)) };
+  const doc = psevtikoDoc();
+  const p1 = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi, anoixe: ANOIGMA(psevtikosV3([])) });
+  assert.equal(p1.styl(), STYL_MELETIS);
+  await p1.deixe(true);
+  p1.styl('realistiko');
+  assert.equal(apothiki.get(MNIMI_STYL), 'realistiko');
+  const log = [];
+  const p2 = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi, anoixe: ANOIGMA(psevtikosV3(log)) });
+  assert.equal(p2.styl(), 'realistiko', 'η επόμενη φόρτωση ανοίγει με την επιλογή του χρήστη');
+  await p2.deixe(true);
+  assert.equal(log[0][1], 'realistiko');
+  apothiki.set(MNIMI_STYL, 'κάτι');
+  assert.equal(plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi }).styl(), 'sxhmatiko');
+  const kleisti = { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('SecurityError'); } };
+  const p3 = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi: kleisti, anoixe: ANOIGMA(psevtikosV3([])) });
+  assert.equal(p3.styl(), 'sxhmatiko');
+  await p3.deixe(true);
+  assert.equal(p3.styl('realistiko'), 'realistiko', 'κλειστή μνήμη: το στυλ αλλάζει, χωρίς σφάλμα');
+});
+
+test('στυλ: το παλιό όνομα `otanSxhmatiko` (πρώτο commit του #466) γίνεται δεκτό ως συνώνυμο του `otanAntigrafo`', async () => {
+  const doc = psevtikoDoc(), g = doc.createElement('div');
+  let klisi = 0;
+  await plaisioMeleti3d(doc, { goneas: g, kwd: 'X', mnimi: null, otanSxhmatiko: () => klisi++, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
+  g.children[0].children.find(x => x.className === 'meleti-v3-styl').children.find(x => x.className === 'meleti-v3-antigrafo').onclick();
   assert.equal(klisi, 1);
 });
 

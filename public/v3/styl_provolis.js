@@ -35,26 +35,68 @@ export const SXHMATIKO_PROEPILOGI = Object.freeze({
   fota: Object.freeze([1.15, 0.45, 0.45]),
 });
 
-const kanoniko = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+// Χωρίς τόνους (NFD, χωρίς διακριτικά)· τα πεζά / κεφαλαία τα χειρίζεται η σημαία 'iu' της RegExp, ώστε `\d`, `\w` κ.λπ.
+// του κανόνα να μένουν ως έχουν (όχι `\D`).
+const xorisTonous = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-/** Οι παράμετροι του στυλ: προεπιλογές + ό,τι δόθηκε (ρηχή συγχώνευση ανά ομάδα). Άκυρες τιμές αγνοούνται. */
+/** Ο κανόνας με τη RegExp του μεταγλωττισμένη μία φορά· άκυρη RegExp → null (ο κανόνας αγνοείται). */
+function metaglottise(k) {
+  if (!k || typeof k.re !== 'string' || typeof k.xroma !== 'string') return null;
+  try { return { pedio: k.pedio === 'yliko' ? 'yliko' : 'layer', re: k.re, xroma: k.xroma, rx: new RegExp(xorisTonous(k.re), 'iu') }; }
+  catch { return null; }
+}
+
+/** Μικρότερος πολλαπλασιαστής φωτός: όχι 0, ώστε η αλλαγή στυλ να αντιστρέφεται (allaxeFota, λόγος νέος / παλιός). */
+export const ELAXISTO_FOS = 0.01;
+
+/**
+ * Οι παράμετροι του στυλ: προεπιλογές + ό,τι δόθηκε (ρηχή συγχώνευση ανά ομάδα). Άκυρες τιμές και κανόνες με λάθος
+ * RegExp αγνοούνται (μένουν στο `akyroi`). Οι RegExp μεταγλωττίζονται εδώ, μία φορά (όχι σε κάθε χρωματισμό).
+ */
 export function parametroiSxhmatikou(p = {}) {
   const d = SXHMATIKO_PROEPILOGI, ar = (x, o) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : o);
+  const pigi = Array.isArray(p.kanones) ? p.kanones : d.kanones;
+  const kanones = pigi.map(metaglottise);
   return {
-    kanones: Array.isArray(p.kanones) ? p.kanones.filter(k => k && typeof k.re === 'string' && typeof k.xroma === 'string') : d.kanones,
+    kanones: kanones.filter(Boolean),
+    akyroi: pigi.filter((_, i) => !kanones[i]),
     allo: typeof p.allo === 'string' ? p.allo : d.allo,
     tzami: { xroma: p.tzami?.xroma ?? d.tzami.xroma, adiafaneia: ar(p.tzami?.adiafaneia, d.tzami.adiafaneia) },
     akmes: { xroma: p.akmes?.xroma ?? d.akmes.xroma, adiafaneia: ar(p.akmes?.adiafaneia, d.akmes.adiafaneia) },
-    fota: Array.isArray(p.fota) && p.fota.every(Number.isFinite) ? p.fota.map(x => Math.max(0, x)) : d.fota,
+    fota: (Array.isArray(p.fota) && p.fota.every(Number.isFinite) ? p.fota : d.fota).map(x => Math.max(ELAXISTO_FOS, x)),
   };
 }
 
+let proepilogi = null;   // οι μεταγλωττισμένες προεπιλογές, μία φορά
+
 /** Το χρώμα ενός υλικού του IFC (`e` = userData του υλικού: layer, yliko) στο «Σχηματικό». */
-export function xromaSxhmatikou(e, tzami, par = parametroiSxhmatikou()) {
+export function xromaSxhmatikou(e, tzami, par = (proepilogi ??= parametroiSxhmatikou())) {
   if (tzami) return par.tzami.xroma;
   for (const k of par.kanones) {
-    const timi = kanoniko(k.pedio === 'yliko' ? e?.yliko : e?.layer);
-    if (timi && new RegExp(kanoniko(k.re)).test(timi)) return k.xroma;
+    const timi = xorisTonous(k.pedio === 'yliko' ? e?.yliko : e?.layer);
+    if (timi && (k.rx ?? metaglottise(k)?.rx)?.test(timi)) return k.xroma;
   }
   return par.allo;
+}
+
+/**
+ * Η προβολή του v3 για ένα στυλ, με τον φωτισμό (ilios_ui.js) να έχει προτεραιότητα: ο Ήλιος θέλει τη ρεαλιστική, η Νύχτα
+ * τη σκιασμένη. Έτσι η αλλαγή στυλ ΔΕΝ σβήνει τον Ήλιο ή τη Νύχτα· αλλάζει μόνο χρώματα, ακμές και φώτα πάνω τους.
+ */
+export function emfanisiStyl(onoma, fotismos = 'kanoniko') {
+  if (fotismos === 'ilios') return 'realistiki';
+  if (fotismos === 'nyxta') return 'skiasi';
+  return onoma === 'sxhmatiko' ? 'skiasi' : 'realistiki';
+}
+
+/**
+ * Πολλαπλασιαστές φώτων του στυλ πάνω στην ΤΩΡΙΝΗ κατάσταση (κανονικό, Ήλιος ή Νύχτα), όχι πάνω σε σταθερή βάση:
+ * κάθε φως × (νέος / παλιός πολλαπλασιαστής). Η Νύχτα μένει σκοτεινή και η επαναφορά της (ilios_ui) παίρνει τους `logoi`.
+ * @param {{intensity: number}[]} fota  @param {number[]|null} palioi  @param {number[]|null} neoi  (null = χωρίς στυλ, 1)
+ * @returns {number[]} οι λόγοι που εφαρμόστηκαν
+ */
+export function allaxeFota(fota, palioi, neoi) {
+  const logoi = (fota || []).map((_, i) => (neoi?.[i] ?? 1) / Math.max(ELAXISTO_FOS, palioi?.[i] ?? 1));
+  (fota || []).forEach((f, i) => { f.intensity *= logoi[i]; });
+  return logoi;
 }

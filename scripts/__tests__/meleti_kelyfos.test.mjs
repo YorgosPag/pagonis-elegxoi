@@ -42,7 +42,9 @@ test('η παραγόμενη σελίδα μελέτης ανοίγει τον 
 // σύγκριση, ώσπου το στυλ πάνω στο IFC να δείξει το ίδιο.
 test('η σελίδα μελέτης ανοίγει τον v3 με στυλ «Σχηματικό», με τις στρώσεις και τον έλεγχο έκδοσης', () => {
   const html = ana('public/meleti.html');
-  assert.ok(html.includes("styl:'sxhmatiko'"), 'προεπιλογή το στυλ «Σχηματικό»');
+  // η προεπιλογή (STYL_MELETIS = «Σχηματικό») και η μνήμη της επιλογής ζουν στο meleti3d_selida.js, όχι στο κέλυφος
+  assert.ok(!/styl:'(sxhmatiko|realistiko)'/.test(html), 'το κέλυφος δεν γράφει δικό του στυλ');
+  assert.ok(html.includes('mnimi:(()=>{try{return localStorage}catch(_){return null}})()'), 'η σελίδα δίνει τη μνήμη της επιλογής');
   assert.ok(html.includes('meleti:D'), 'η μελέτη (με paragogi.sha256_ifc) πάει στον έλεγχο έκδοσης');
   assert.ok(html.includes('stroseis:({THREE:T,v3})=>'), 'οι στρώσεις χτίζονται με το three του v3');
   assert.ok(html.includes('[SC,ROOT3].forEach('), 'τα ίδια φίλτρα στρώσεων (apply) και στις στρώσεις του v3');
@@ -64,8 +66,17 @@ test('το παλιό σχηματικό μένει (walls3d / beams), μόνο 
 
 test('Τομή στο ύψος, Όψη τοίχου, Ήλιος / Νύχτα, Άνοιγμα φύλλων περνούν στον v3 (και στα δύο στυλ)', () => {
   const html = ana('public/meleti.html');
-  for (const x of ['if(naiV3())V3P.tomi(v);', 'if(naiV3())V3P.opsi([cam[0],cam[1],150],[tgt[0],tgt[1],135])', 'V3P.geniki()',
+  for (const x of ['if(naiV3())V3P.tomi(v);', 'if(naiV3()){if(!V3P.opsi([cam[0],cam[1],150],[tgt[0],tgt[1],135]))', 'V3P.geniki()',
     "V3P.ilios(SUN?'ilios':NIGHT?'nyxta':'kanoniko'", "V3P.ilios(NIGHT?'nyxta':SUN?'ilios':'kanoniko')", 'OPR=requestAnimationFrame(opnLoop)'])
     assert.ok(html.includes(x), `υπάρχει: ${x}`);
   assert.ok(!html.includes("['three','cut','wv','sun'].forEach(i=>document.getElementById(i).hidden=true)"), 'τα χειριστήρια δεν κρύβονται στον v3');
+});
+
+test('ο τονισμός της όψης τοίχου χτίζεται με το three της σκηνής του (όχι δύο three.js σε μία σκηνή) και με φρουρό', () => {
+  const html = ana('public/meleti.html');
+  assert.ok(html.includes('T3=T;ROOT3=stroseis3(T)'), 'κρατά το three του v3');
+  assert.ok(html.includes('const HLWT=()=>naiV3()?T3:THREE'), 'v3 → T3, παλιό σχηματικό → THREE του CDN');
+  assert.ok(/new TT\.BoxGeometry\(W,H3\(r\),1\)/.test(html) && !/new THREE\.BoxGeometry\(W,H3/.test(html), 'το HLW με το TT');
+  assert.ok(html.includes('if(TT&&P3){'), 'χωρίς σκηνή ή three: καμία προσθήκη (όχι TypeError)');
+  assert.ok(html.includes("WVM('Η όψη τοίχου δεν γίνεται"), 'μήνυμα στον χρήστη όταν λείπει το πλαίσιο της μελέτης');
 });

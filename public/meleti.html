@@ -492,7 +492,7 @@ const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document
 // προβολής «Σχηματικό» πάνω στη γεωμετρία του IFC (styl_provolis.js), με κουμπί «Ρεαλιστικό / IFC». Οι στρώσεις της μελέτης μπαίνουν
 // πάνω του, με τα ίδια φίλτρα (apply). Τομή στο ύψος, Όψη τοίχου, Άνοιγμα φύλλων, Ήλιος / Νύχτα δουλεύουν και στα δύο στυλ.
 // Ορατός έλεγχος έκδοσης (sha256 του IFC). Χωρίς window.MELETI3D (π.χ. τοπικό αρχείο) μένει το παλιό σχηματικό.
-let V3P=null,SXHM=false,V3S=null,ROOT3=null,OPR=0;const neo3=m=>!!(m&&window.MELETI3D&&!SXHM);const naiV3=()=>!!(neo3(mode3)&&V3P);
+let V3P=null,SXHM=false,V3S=null,ROOT3=null,T3=null,OPR=0;const neo3=m=>!!(m&&window.MELETI3D&&!SXHM);const naiV3=()=>!!(neo3(mode3)&&V3P);
 const DY_STROSEON=1;// εκ.: οι στρώσεις λίγο πάνω από το δάπεδο του IFC (όχι z-fighting)
 const stroseis3=T=>{const ROOT=new T.Group();ROOT.name='meleti-stroseis';const IN=new T.Group();IN.position.y=DY_STROSEON;ROOT.add(IN);stroseisMeletis(T,IN,[],{},null);return ROOT};
 const opnLoop=()=>{OPR=0;if(OPC!==OPT){OPC+=Math.sign(OPT-OPC)*Math.min(.035,Math.abs(OPT-OPC));const e=OPC*OPC*(3-2*OPC);OPN.forEach(q=>{if(q.k==='ry')q.o.rotation.y=q.c+(q.v-q.c)*e;else if(q.k==='rz')q.o.rotation.z=q.v*e;else if(q.k==='rx')q.o.rotation.x=q.v*e;else q.o.position.set(q.v.x*e,0,q.v.z*e)});if(V3S)V3S.sxediase();OPR=requestAnimationFrame(opnLoop)}};
@@ -502,8 +502,8 @@ const pickStroseis=(v3,T)=>{const cv=v3.eswteriko&&v3.eswteriko.renderer&&v3.esw
  cv.addEventListener('pointerup',e=>{if(!dn||!ROOT3||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;const r=cv.getBoundingClientRect();const rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),v3.eswteriko.camera);
   const h=rc.intersectObject(ROOT3,true).filter(q=>q.object.isMesh&&q.object.userData.i!=null&&orato(q.object))[0];if(h)show(h.object.userData.i)})};
 const v3Katastasi=()=>{if(!naiV3())return;V3P.tomi(+document.getElementById('cuth').value);if(SUN)sunApply();else if(NIGHT)nightApply()};
-const v3Meletis=on=>{if(!on){if(V3P)V3P.deixe(false);return}(V3P?Promise.resolve(V3P):import('./v3/meleti3d_selida.js').then(M=>V3P=M.plaisioMeleti3d(document,{goneas:document.getElementById('stage'),piges:window.MELETI3D,kwd:new URLSearchParams(location.search).get('akinito')||'',meleti:D,styl:'sxhmatiko',
- otanAntigrafo:()=>{SXHM=true;setMode(true)},stroseis:({THREE:T,v3})=>{V3S=v3;ROOT3=stroseis3(T);apply();pickStroseis(v3,T);return ROOT3}}))).then(p=>p.deixe(true)).then(v3Katastasi).catch(e=>{console.warn('[ΜΕΛ-3D] v3:',e);SXHM=true;if(mode3)setMode(true)})};
+const v3Meletis=on=>{if(!on){if(V3P)V3P.deixe(false);return}(V3P?Promise.resolve(V3P):import('./v3/meleti3d_selida.js').then(M=>V3P=M.plaisioMeleti3d(document,{goneas:document.getElementById('stage'),piges:window.MELETI3D,kwd:new URLSearchParams(location.search).get('akinito')||'',meleti:D,mnimi:(()=>{try{return localStorage}catch(_){return null}})(),
+ otanAntigrafo:()=>{SXHM=true;setMode(true)},stroseis:({THREE:T,v3})=>{V3S=v3;T3=T;ROOT3=stroseis3(T);apply();pickStroseis(v3,T);return ROOT3}}))).then(p=>p.deixe(true)).then(v3Katastasi).catch(e=>{console.warn('[ΜΕΛ-3D] v3:',e);SXHM=true;if(mode3)setMode(true)})};
 const setMode=m=>{if(!m&&typeof unIso==='function')unIso();try{measClearAll()}catch(_){}mode3=m;document.getElementById('hint').hidden=false;document.getElementById('v4').setAttribute('aria-pressed','false');document.getElementById('elev').hidden=true;document.querySelector('.zoom').hidden=false;document.getElementById('v2').setAttribute('aria-pressed',!m);document.getElementById('v3').setAttribute('aria-pressed',m);svg.hidden=m;document.getElementById('three').hidden=!m;document.getElementById('cut').hidden=!m;document.getElementById('wv').hidden=!m;document.getElementById('north').hidden=false;if(!m)NSTAT();document.getElementById('sun').hidden=!m;document.getElementById('elev').classList.remove('one');document.getElementById('hint').textContent=m?'Σύρετε για περιστροφή · δεξί κλικ / δύο δάχτυλα για μετακίνηση · ροδέλα για ζουμ · κλικ σε στοιχείο':'Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες';if(!m)SXHM=false;document.getElementById('ctl3').style.zIndex=neo3(m)?'2':'';if(neo3(m)){document.getElementById('three').hidden=true;v3Meletis(true);return}v3Meletis(false);if(m&&!build3()){document.getElementById('hint').textContent='Το 3D χρειάζεται σύνδεση στο διαδίκτυο για τη βιβλιοθήκη three.js.'}};
 document.getElementById('v2').onclick=()=>setMode(false);document.getElementById('v3').onclick=()=>setMode(true);
 document.getElementById('v4').onclick=()=>openElev(curRoom);
@@ -647,20 +647,22 @@ elevBox.addEventListener('click',e=>{if(MEAS){measElev(e);return}let t=e.target;
 // ---------------- opseis toixwn sto 3D (apothikeymenes opseis, opws stous megalous viewers): i kamera koitazei ton toixo apo mesa
 let WV={code:curRoom,d:'Α'};
 const wvr=document.getElementById('wvr');wvr.innerHTML=Object.keys(RM).map(k=>'<option value="'+k+'">'+esc(k+' · '+RNM(k))+'</option>').join('');
-const HLWP=()=>naiV3()&&ROOT3?ROOT3.children[0]:SC;const HLWX=()=>{if(HLW){if(HLW.parent)HLW.parent.remove(HLW);HLW=null}};
+// ο τονισμός της όψης μπαίνει στη σκηνή που φαίνεται, με το three ΤΗΣ σκηνής (v3: module three, T3· αλλιώς το THREE του CDN)
+const HLWP=()=>naiV3()?(ROOT3&&T3?ROOT3.children[0]:null):SC;const HLWT=()=>naiV3()?T3:THREE;
+const WVM=t=>{let s=document.getElementById('wvmsg');if(!s){s=document.createElement('span');s.id='wvmsg';s.setAttribute('role','status');document.getElementById('wv').appendChild(s)}s.textContent=t||'';s.hidden=!t};const HLWX=()=>{if(HLW){if(HLW.parent)HLW.parent.remove(HLW);HLW=null}};
 const wallView=(code,d)=>{if(!CAM&&!naiV3())return;const r=D.rooms.find(q=>q.id===RM[code]);if(!r)return;const E=roomEdges(r).filter(e=>e.d===d);if(!E.length)return;const e=E.reduce((a,b)=>(b.hi-b.lo)>(a.hi-a.lo)?b:a);
  const lo=Math.min(...E.map(q=>q.lo)),hi=Math.max(...E.map(q=>q.hi)),W=hi-lo,mid=(e.lo+e.hi)/2;const tgt=(d==='Α'||d==='Γ')?[mid,e.c]:[e.c,mid];const dir={'Α':[0,-1],'Γ':[0,1],'Β':[-1,0],'Δ':[1,0]}[d];
  let k=6;while(k<2000&&inPoly(tgt[0]+dir[0]*(k+5),tgt[1]+dir[1]*(k+5),r.p))k+=5;const cam=[tgt[0]+dir[0]*Math.max(k-6,30),tgt[1]+dir[1]*Math.max(k-6,30)];const dist=Math.hypot(tgt[0]-cam[0],tgt[1]-cam[1]);
  const asp=CAM&&CAM.aspect||1.6;const hf=2*Math.atan((W/2+15)/dist);let vf=2*Math.atan(Math.tan(hf/2)/asp);vf=Math.max(vf,2*Math.atan(150/dist));const f=Math.min(90,Math.max(40,vf*180/Math.PI));
- if(naiV3())V3P.opsi([cam[0],cam[1],150],[tgt[0],tgt[1],135]);else flyTo(new THREE.Vector3(cam[0],150,-cam[1]),new THREE.Vector3(tgt[0],135,-tgt[1]),f);WV={code,d};
- HLWX();const g=(d==='Α'||d==='Γ')?new THREE.BoxGeometry(W,H3(r),1):new THREE.BoxGeometry(1,H3(r),W);HLW=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xff9800,transparent:true,opacity:.14,depthWrite:false}));const c0=(lo+hi)/2;
- HLW.position.set((d==='Α'||d==='Γ')?c0:e.c+(d==='Β'?-1:1),H3(r)/2,-((d==='Α'||d==='Γ')?e.c+(d==='Α'?-1:1):c0));HLWP().add(HLW);if(V3S)V3S.sxediase();
+ if(naiV3()){if(!V3P.opsi([cam[0],cam[1],150],[tgt[0],tgt[1],135])){HLWX();WVM('Η όψη τοίχου δεν γίνεται στο 3D του IFC: οι στρώσεις της μελέτης δεν τοποθετήθηκαν στο μοντέλο.');return}}else flyTo(new THREE.Vector3(cam[0],150,-cam[1]),new THREE.Vector3(tgt[0],135,-tgt[1]),f);WV={code,d};WVM('');
+ HLWX();const TT=HLWT(),P3=HLWP();if(TT&&P3){const g=(d==='Α'||d==='Γ')?new TT.BoxGeometry(W,H3(r),1):new TT.BoxGeometry(1,H3(r),W);HLW=new TT.Mesh(g,new TT.MeshBasicMaterial({color:0xff9800,transparent:true,opacity:.14,depthWrite:false}));const c0=(lo+hi)/2;
+ HLW.position.set((d==='Α'||d==='Γ')?c0:e.c+(d==='Β'?-1:1),H3(r)/2,-((d==='Α'||d==='Γ')?e.c+(d==='Α'?-1:1):c0));P3.add(HLW)}if(V3S)V3S.sxediase();
  document.querySelectorAll('#wv button[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d))};
 const H3=r=>parseFloat(String(r.hk).replace(',','.'))*100||275;
 document.querySelectorAll('#wv button[data-d]').forEach(b=>b.onclick=()=>wallView(wvr.value,b.dataset.d));
 wvr.onchange=()=>wallView(wvr.value,WV.d);
 document.getElementById('wvel').onclick=()=>openElev(wvr.value,WV.d);
-document.getElementById('wvfit').onclick=()=>{HLWX();document.querySelectorAll('#wv button[data-d]').forEach(b=>b.setAttribute('aria-pressed',false));if(naiV3()){V3P.geniki();if(V3S)V3S.sxediase();return}if(CAM)flyTo(...CAMP(),40)};
+document.getElementById('wvfit').onclick=()=>{HLWX();document.querySelectorAll('#wv button[data-d]').forEach(b=>b.setAttribute('aria-pressed',false));WVM('');if(naiV3()){V3P.geniki();if(V3S)V3S.sxediase();return}if(CAM)flyTo(...CAMP(),40)};
 let hov3=null,hovQ=null;
 const pick3=(cx,cy)=>{if(!R)return null;const T=THREE;const r=R.domElement.getBoundingClientRect();const v=new T.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);const rc=new T.Raycaster();rc.setFromCamera(v,CAM);const h=rc.intersectObjects(SC.children,true).filter(q=>q.object.userData.i!=null&&q.object.visible&&q.object.parent.visible&&(PLANE.constant>=299||q.point.y<=PLANE.constant));return h.length?h[0].object:null};
 document.getElementById('three').addEventListener('pointermove',e=>{if(e.buttons)return;hovQ=[e.clientX,e.clientY]});

@@ -245,6 +245,12 @@ export function iliosUI(ctx) {
     ev.on('dedomena3d', ix => valeGeo(geoApoIndex(ix))),
     ev.on('vorras', () => efarmoseIlio()),
     ev.on('orofoi', () => { if (tropos === 'nyxta') xanaFotistika(); }),
+    // #466: αλλαγή στυλ προβολής (pyrinas.styl) με Ήλιο / Νύχτα ενεργά: η Νύχτα μένει, και όταν σβήσει γυρίζει στα φώτα και
+    // στην προβολή του ΝΕΟΥ στυλ (όχι του στυλ που ίσχυε όταν άναψε)
+    ev.on('styl', s => {
+      if (nyxtaPalia && Array.isArray(s?.logoi)) nyxtaPalia.fota = nyxtaPalia.fota.map((x, i) => x * (s.logoi[i] ?? 1));
+      if (tropos !== 'kanoniko' && s?.emfanisi) proigoumeniEmfanisi = s.emfanisi;
+    }),
     // άλλη προβολή από τον χρήστη: ο Ήλιος θέλει τη ρεαλιστική, η Νύχτα όχι
     ev.on('emfanisi', t => {
       if (allazo) return;
