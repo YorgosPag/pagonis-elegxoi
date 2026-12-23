@@ -15,6 +15,7 @@ import { KLEIDI_XORON } from './xoroi3d.js';
 import { dedomena3d } from './dedomena3d.js';
 import { geoApoIndex } from './ilios.js';
 import { apofygiEtiketon3d, apofygiGrammis } from './epikalypseis.js';
+import { estiasiEvrimatos3d } from './estiasi_evrimatos.js';
 
 export const MINIMATA = Object.freeze({
   xorisPiges: 'Το 3D θέλει σύνδεση: δεν βρέθηκαν οι πηγές του μοντέλου.',
@@ -175,7 +176,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, mnimi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null, est = null;
   let stylTora = apoMnimi in KEIMENA.styl ? apoMnimi : styl in KEIMENA.styl ? styl : STYL_MELETIS;
   const koumpiaStyl = [];
   const v3 = () => (kat === 'etoimo' ? apot?.v3 : null);
@@ -240,7 +241,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     const omada = stroseis({ THREE, v3: apot.v3, plaisio: p });
     if (!omada) return;
     apot.vgaleStroseis = prosartise(apot.v3, omada, p);
-    apot.plaisio = p; apot.stroseis = omada;
+    apot.plaisio = p; apot.stroseis = omada; apot.THREE = THREE;
     const cv = apot.v3.eswteriko?.renderer?.domElement;
     if (typeof otanEpilogi === 'function' && cv) {
       apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan: otanEpilogi });
@@ -323,6 +324,15 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       const v = v3(), p = apot?.plaisio; if (!v?.kamera || !p) return false;
       v.kamera.orise({ thesi: seV3(p, ...apo), stoxos: seV3(p, ...pros), provoli: 'prooptiki' });
       return true;
+    },
+    /** ΣΥΓΚΡ-01 (#557): εύρημα του «Έλεγχος επίπλωσης» στο 3D (estiasi_evrimatos.js): κάμερα στο σημείο, τα στοιχεία
+     *  με χρώμα Α / Β, δείκτης στο σημείο. evrima(null) καθαρίζει. false αν το 3D ή οι στρώσεις δεν είναι έτοιμα. */
+    evrima(f) {
+      const v = v3();
+      if (!v || !apot?.stroseis || !apot.THREE) return false;
+      est ??= estiasiEvrimatos3d({ THREE: apot.THREE, v3: v, plaisio: apot.plaisio, omada: apot.stroseis });
+      if (!f) { est.katharise(); return true; }
+      return est.deixe(f);
     },
     /** «Γενική» της «Όψης τοίχου»: εστίαση στον όροφο που φαίνεται (v3.kamera.estiasi). */
     geniki() { const k = v3()?.kamera; if (!k) return false; k.estiasi(); return true; },
