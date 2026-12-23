@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { kanonikiLorida } from './anamoni_apofasis.mjs';
+import { diavaseConfig } from './rythmiseis.mjs';
 
 export const MEGISTO = 60;
 const MEGISTO_SYNEXEIAS = 30;
@@ -91,7 +92,7 @@ export function synexeia({ fakelosClaude, lorida, diavase }) {
 
 /** Ο φάκελος _CLAUDE: γονικός του φακέλου ΕΛΕΓΧΟΙ της σελίδας (config.json, "selida"). */
 export function fakelosClaude(riza) {
-  const config = JSON.parse(readFileSync(join(riza, 'config.json'), 'utf8'));
+  const config = diavaseConfig(riza);
   return dirname(config.erga[config.selida].fakelos);
 }
 

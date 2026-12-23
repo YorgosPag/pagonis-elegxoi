@@ -57,7 +57,7 @@ node scripts/prosvasi.mjs kolokytha afairese  onoma@gmail.com
 
 ## Νέο έργο
 
-1. Πρόσθεσε το έργο και τον φάκελό του στο `config.json`. Το όνομα είναι ίδιο με το `id` του `ergo.js`. Η σελίδα (`public/index.html`) είναι μία για όλα τα έργα και φτιάχνεται από το `ΕΛΕΓΧΟΙ.html` του έργου `"selida"` του `config.json` (σήμερα `kolokytha`)· με πολλά έργα χωρίς `"selida"`, το αυτόματο ανέβασμα ανεβάζει μόνο τα δεδομένα.
+1. Πρόσθεσε το έργο και τον φάκελό του στο τοπικό `config.local.json` (εκτός git· πρότυπο: `config.example.json`, ADR-0012). Το όνομα είναι ίδιο με το `id` του `ergo.js`. Η σελίδα (`public/index.html`) είναι μία για όλα τα έργα και φτιάχνεται από το `ΕΛΕΓΧΟΙ.html` του έργου `"selida"` του `config.json` (σήμερα `kolokytha`)· με πολλά έργα χωρίς `"selida"`, το αυτόματο ανέβασμα ανεβάζει μόνο τα δεδομένα.
 2. `node scripts/anevasma.mjs <έργο>`
 3. `node scripts/prosvasi.mjs <έργο> prosthese <email>` για κάθε άνθρωπο.
 4. Σύνδεσμος: `https://pagonis-elegxoi.web.app/?ergo=<έργο>`

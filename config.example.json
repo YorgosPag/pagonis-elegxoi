@@ -1,0 +1,21 @@
+{
+  "_simeiosi": "Πρότυπο (ADR-0012). Αντίγραψέ το σε config.local.json (δεν μπαίνει στο git) και βάλε τις διαδρομές του υπολογιστή σου· ή όρισε PAGONIS_CONFIG με πλήρη διαδρομή.",
+  "selida": "paradeigma",
+  "erga": {
+    "paradeigma": {
+      "fakelos": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΕΛΕΓΧΟΙ",
+      "meletes": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΜΕΛΕΤΕΣ",
+      "montela": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΜΟΝΤΕΛΟ_3D",
+      "glb_klasi": {
+        "ifc": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/<ΜΟΝΤΕΛΟ>.ifc",
+        "python": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/.venv/Scripts/python.exe",
+        "pagonis_bim": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/src"
+      },
+      "katopsi_montelou": {
+        "mitroo": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΜΗΤΡΩΟ_ΜΟΝΤΕΛΩΝ>.json",
+        "katopseis": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΚΑΤΟΨΕΙΣ_DXF>",
+        "kodikos": "<ΚΩΔΙΚΟΣ_ΜΟΝΤΕΛΟΥ>"
+      }
+    }
+  }
+}

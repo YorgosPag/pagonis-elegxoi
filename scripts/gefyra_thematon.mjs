@@ -40,6 +40,7 @@ import { grammesPlaisiou, syntomoPlaisio } from '../public/v3/plaisio_thematos.j
 import { egkyroSimeioKatopsis, mikosKatopsis } from '../public/v3/themata_bcf.js';
 import { REPO } from './egkriseis_koina.mjs';
 import { RIZA, firebase, mePrososrino } from './koina.mjs';
+import { diavaseConfig } from './rythmiseis.mjs';
 
 export const ETIKETA = 'thema-3d';
 export const SELIDA = 'https://pagonis-elegxoi.web.app/';
@@ -466,4 +467,4 @@ export function ghThemata(repo = REPO, trexe = spawnSync) {
 
 /** Τα έργα του config.json (ΜΙΑ πηγή). */
 export const ergaApoConfig = (riza = RIZA) =>
-  Object.keys(JSON.parse(readFileSync(join(riza, 'config.json'), 'utf8')).erga || {}).filter(e => ERGO_ID.test(e));
+  Object.keys(diavaseConfig(riza).erga || {}).filter(e => ERGO_ID.test(e));

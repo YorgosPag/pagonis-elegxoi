@@ -98,7 +98,7 @@ function stisimo(xronoi = {}) {
       const tora = Date.now() / 1000 - lepta * 60;
       for (const f of ['ergo', '3d', 'public']) for (const a of readdirSync(p(f))) utimesSync(p(f, a), tora, tora);
     },
-    env: { ...process.env, PSEYTIKO: R },
+    env: { ...process.env, PSEYTIKO: R, PAGONIS_CONFIG: undefined },   // ADR-0012: ποτέ οι αληθινές ρυθμίσεις
     gyros(...orismata) {
       const r = spawnSync(process.execPath, [p('scripts/sygxronismos.mjs'), ...orismata], { env: t.env, encoding: 'utf8' });
       return { kodikos: r.status, exodos: r.stdout + r.stderr };

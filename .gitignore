@@ -26,3 +26,7 @@ node_modules/
 
 # ΕΚΔ-02: η έκδοση του κώδικα γράφεται αυτόματα σε κάθε deploy (sygxronismos.mjs), ποτέ με το χέρι
 public/ekdosi.json
+
+# ADR-0012 (Twelve-Factor III): οι ρυθμίσεις του υπολογιστή ΔΕΝ μπαίνουν στο git· πρότυπο: config.example.json
+config.json
+config.local.json
