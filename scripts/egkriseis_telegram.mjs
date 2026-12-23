@@ -83,7 +83,7 @@ function arxeiaPR(repo, n, plithos, trexe = spawnSync, { orioMs = ORIO_GH_MS, ep
 export const EPANALIPSEIS_GH = 1;
 function meEpanalipsi(trexe, args, timeout, epanalipseis) {
   for (let i = 0; ; i++) {
-    const r = trexe('gh', args, { encoding: 'utf8', timeout });
+    const r = trexe('gh', args, { encoding: 'utf8', timeout, windowsHide: true });
     if (r.status === 0 || i >= epanalipseis || !prosorinoSfalma(r.stderr || r.stdout || r.error?.message)) return r;
   }
 }
@@ -117,7 +117,7 @@ export function ghCli(repo = REPO, trexe = spawnSync, { orioMs = ORIO_GH_MS, epa
     /** ΠΥΛΗ-04 (5): εναλλακτικός δρόμος όταν αποτυγχάνει το GraphQL του `gh pr merge` — το REST, με τον ΙΔΙΟ έλεγχο κεφαλής (sha). */
     mergeRest(n, sha) {
       const r = trexe('gh', ['api', '-X', 'PUT', `repos/${repo}/pulls/${Number(n)}/merge`, '-f', `sha=${sha}`, '-f', 'merge_method=merge'],
-        { encoding: 'utf8', timeout: ORIO_MERGE_MS });
+        { encoding: 'utf8', timeout: ORIO_MERGE_MS, windowsHide: true });
       if (r.status !== 0) throw new Error(`gh api merge: ${(r.stderr || r.stdout || r.error?.message || '').trim()}`);
     },
     /** Η απόφαση του Claude για το τρέχον head (σήμανση στο σχόλιο ελέγχου του, ΡΟΗ-02): { eidos, sha, url }. */
@@ -616,7 +616,7 @@ function diavaseKleidi() {
   if (!existsSync(CRED)) throw new Error('Δεν έχει γίνει ρύθμιση: τρέξε scripts\\egkriseis_rythmisi.ps1');
   const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
     "$s = Import-Clixml -LiteralPath $env:EGK_CRED; [Console]::Out.Write((New-Object Net.NetworkCredential('x', $s)).Password)"],
-  { encoding: 'utf8', env: { ...process.env, EGK_CRED: CRED } });
+  { encoding: 'utf8', env: { ...process.env, EGK_CRED: CRED }, windowsHide: true });
   if (r.status !== 0 || !r.stdout) throw new Error('Το κλειδί δεν διαβάστηκε (DPAPI): ξανατρέξε τη ρύθμιση');
   return r.stdout.trim();
 }

@@ -15,7 +15,7 @@ const PERITHORIO_MS = 30_000;            // δίχτυ: αν κολλήσει κ
  *  epiloges.shell: για .cmd στα Windows· κάθε όρισμα μπαίνει σε εισαγωγικά (ο καλών ελέγχει τους χαρακτήρες). */
 export function trexeMeOrio(entoli, orismata, orioMs, { shell = false, ...epiloges } = {}) {
   return spawnSync(process.execPath, [AFTO, String(Math.round(orioMs)), shell ? 'shell' : '-', entoli, ...orismata],
-    { ...epiloges, timeout: orioMs + PERITHORIO_MS });
+    { windowsHide: true, ...epiloges, timeout: orioMs + PERITHORIO_MS });
 }
 
 /** Κλείνει τη διεργασία και όλα τα παιδιά της. Επιστρέφει true αν επιβεβαιώθηκε. */
@@ -23,7 +23,7 @@ function kleiseDentro(pid) {
   if (WINDOWS) return spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, timeout: 15_000 }).status === 0;
   // Linux / CI: όλοι οι απόγονοι από τον πίνακα διεργασιών. Όχι ομάδα (detached): ο φύλακας μπαίνει και μέσα σε φύλακα
   // (script → firebase) και η εσωτερική ομάδα θα ξέφευγε από τον εξωτερικό.
-  const ps = spawnSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8', timeout: 15_000 });
+  const ps = spawnSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8', timeout: 15_000, windowsHide: true });
   const zevgi = (ps.stdout || '').trim().split('\n').map(g => g.trim().split(/\s+/).map(Number));
   const dentro = [pid];
   for (const x of dentro) dentro.push(...zevgi.filter(([, g]) => g === x).map(([p]) => p));   // μεγαλώνει όσο διατρέχεται
