@@ -1446,8 +1446,7 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (/^[0-9]$/.test(k) && E.orofoi.some(o => o.f === +k)) { st.f = +k; save(); overview(); draw(); return; }
   if (k === 'b' || k === 'β') { const ek = C().ekdoxes || []; if (ek.length > 1) { const ks = ek.map(x => x.k); pickV(ks[(ks.indexOf(vk(C())) + 1) % ks.length]); } return; }
-  // ΕΙΚ-01 (#479): επίπεδο = Shift+γράμμα· το σκέτο γράμμα είναι πια εργαλείο (μητρώο εντολών, v3/mitroo_entolon.js)
-  const l = e.shiftKey && allLayers().find(l => l.key === k || l.lat === k || (k === 'ς' && l.key === 'σ'));
+  const l = allLayers().find(l => l.key === k || l.lat === k || (k === 'ς' && l.key === 'σ'));
   if (l) { st.on[l.id] = !isOn(l); save(); layers(); notes(); return; }
   if (k === 'f' || k === 'φ') { if (st.sel) select(st.sel.k, st.sel.i, true); else fit(); }   // #47: F = εστίαση στο επιλεγμένο (όπως Revit/Navisworks/ACC), αλλιώς όλος ο όροφος
   if (k === '+' || k === '=') $('#zin').click();
