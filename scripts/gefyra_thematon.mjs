@@ -57,6 +57,37 @@ export const KATHE_THEMATA_MS = 60_000;
 export const KATHE_KLEISIMO_MS = 5 * 60_000;
 /** Μετά από σφάλμα (π.χ. χωρίς δίκτυο) ξαναδοκιμάζει σε τόσο. */
 export const ANAMONI_SFALMATOS_MS = 10 * 60_000;
+/** BOT-ΕΠΑΝ-01 (#488): μετά από τόσα ΙΔΙΑ σφάλματα στη σειρά η γέφυρα στέλνει ΜΙΑ ειδοποίηση στο Telegram (με 10' ανάμεσα:
+ *  3 = μισή ώρα). Αλλάζει με το `gefyra_sfalmata_eidopoiisi` (1–100) στο egkriseis_telegram.json. */
+export const SFALMATA_PRIN_EIDOPOIISI = 3;
+export const sfalmataApoRythmiseis = rythmiseis => {
+  const n = Number(rythmiseis?.gefyra_sfalmata_eidopoiisi);
+  return Number.isInteger(n) && n >= 1 && n <= 100 ? n : SFALMATA_PRIN_EIDOPOIISI;
+};
+
+/** BOT-ΕΠΑΝ-01 (#488): φύλακας σφαλμάτων της γέφυρας, ώστε η αποτυχία να μη μένει σιωπηλή μόνο στο log (#488: ENOENT config.json
+ *  για μία ώρα). sfalma(minyma): μετρά τα ΙΔΙΑ συνεχόμενα σφάλματα· στο N-οστό στέλνει ΜΙΑ φορά· άλλο σφάλμα = νέα μέτρηση·
+ *  epitychia() = μηδενισμός (και μήνυμα «ξανά εντάξει» αν είχε ειδοποιήσει). Αποτυχία του Telegram ⇒ ξαναδοκιμάζει στο επόμενο. */
+export function fylakasSfalmatonGefyras({ N = SFALMATA_PRIN_EIDOPOIISI, steile, log = () => {} }) {
+  let teleytaio = null, fores = 0, eidopoiithike = false;
+  return {
+    async sfalma(minyma) {
+      const m = String(minyma ?? '').slice(0, 300);
+      if (m === teleytaio) fores++; else { teleytaio = m; fores = 1; eidopoiithike = false; }
+      if (fores < N || eidopoiithike) return false;
+      try {
+        await steile(`⚠️ Η γέφυρα θεμάτων αποτυγχάνει ${fores} φορές στη σειρά με το ίδιο σφάλμα· τα νέα θέματα δεν φτάνουν στο GitHub:\n${xorisEmail(m)}`);
+        eidopoiithike = true;
+      } catch (e) { log(`✗ ειδοποίηση γέφυρας: ${e.message}`); }
+      return eidopoiithike;
+    },
+    async epitychia() {
+      const eixe = eidopoiithike;
+      teleytaio = null; fores = 0; eidopoiithike = false;
+      if (eixe) await steile('✅ Η γέφυρα θεμάτων δουλεύει ξανά.').catch(e => log(`✗ ειδοποίηση γέφυρας: ${e.message}`));
+    },
+  };
+}
 /** Το πολύ τόσα νέα θέματα ανά γύρο: τα υπόλοιπα στον επόμενο (όχι χείμαρρος μηνυμάτων). */
 export const ORIO_GYROU = 5;
 /** Τα μόνα πεδία που διαβάζει για ένα θέμα. ΠΟΤΕ stigmiotypo. */
