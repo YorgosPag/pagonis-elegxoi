@@ -36,10 +36,13 @@ import {
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import {
-  ANAMONI_SFALMATOS_MS, KATHE_THEMATA_MS, ergaApoConfig, ghThemata, gyrosGefyras, mnimiSeArxeio, vasiFirebase,
+  ANAMONI_SFALMATOS_MS, KATHE_THEMATA_MS, ergaApoConfig, fylakasSfalmatonGefyras, ghThemata, gyrosGefyras, mnimiSeArxeio,
+  sfalmataApoRythmiseis, vasiFirebase,
 } from './gefyra_thematon.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
-import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
+import {
+  apotypomaKodika, fylakasKodika, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi,
+} from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 
@@ -683,6 +686,9 @@ async function trexe() {
     tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
   };
   const gefyra = { vasi: vasiFirebase(), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
+  // BOT-ΕΠΑΝ-01 (#488): ίδιο σφάλμα της γέφυρας N φορές ⇒ ΜΙΑ ειδοποίηση· νέος κώδικας στον δίσκο ⇒ επανεκκίνηση, όποιος κι αν τον έφερε
+  const sfalmataGefyras = fylakasSfalmatonGefyras({ N: sfalmataApoRythmiseis(rythmiseis), steile: fakelos.steile, log: d.log });
+  const kodikas = fylakasKodika({ apotypoma: () => apotypomaKodika(RIZA) });
   const eidomenaLoridon = new Map();   // ΡΟΗ-03: τι έχει ήδη ειπωθεί στον Γιώργο για κάθε λωρίδα
   let epanekkinisi = false;
   try {
@@ -705,7 +711,11 @@ async function trexe() {
         if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
           epomenoThematon = Date.now() + KATHE_THEMATA_MS;
           await (async () => gyrosGefyras({ ...gefyra, erga: ergaApoConfig() }))()
-            .catch(e => { d.log(`✗ γέφυρα θεμάτων: ${e.message.slice(0, 300)}`); epomenoThematon = Date.now() + ANAMONI_SFALMATOS_MS; });
+            .then(() => sfalmataGefyras.epitychia())
+            .catch(async e => {
+              d.log(`✗ γέφυρα θεμάτων: ${e.message.slice(0, 300)}`); epomenoThematon = Date.now() + ANAMONI_SFALMATOS_MS;
+              await sfalmataGefyras.sfalma(e.message).catch(() => {});
+            });
         }
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();
@@ -715,6 +725,11 @@ async function trexe() {
             epanekkinisi = !mia;
             break;
           }
+        }
+        if (!mia && kodikas.allaxe()) {   // BOT-ΕΠΑΝ-01 (#488): τον φάκελο τον προώθησε άλλη διεργασία (ή το χέρι)
+          d.log('ο κώδικας των scripts στον δίσκο άλλαξε: επανεκκίνηση για να τρέξει ο νέος');
+          epanekkinisi = true;
+          break;
         }
       } catch (e) {
         d.log(`✗ ${e.message}`);

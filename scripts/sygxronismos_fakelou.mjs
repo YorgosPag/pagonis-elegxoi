@@ -11,7 +11,8 @@
 //   · το τοπικό main είναι πρόγονος του origin/main (κανένα τοπικό commit).
 // Αλλιώς δεν αλλάζει τίποτα και στέλνεται ΜΙΑ ειδοποίηση ανά αιτία· ίδια αιτία στον επόμενο γύρο → κανένα νέο μήνυμα.
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const KLADOS = 'main';
@@ -25,6 +26,39 @@ export const prepeiSygxronismos = (apotelesmata, teleytaio, tora = Date.now()) =
 
 /** Ήρθε νέος κώδικας των scripts; Τότε η διεργασία που τρέχει κρατά τον ΠΑΛΙΟ στη μνήμη και πρέπει να ξαναξεκινήσει. */
 export const xreiazetaiEpanekkinisi = allaxan => (allaxan || []).some(f => /^scripts\/[^/]+\.mjs$/.test(f));
+
+/** BOT-ΕΠΑΝ-01 (#488): αποτύπωμα (sha256) του κώδικα που φορτώνει το bot = όλα τα scripts/*.mjs (όνομα + περιεχόμενο,
+ *  ταξινομημένα). Τα τεστ (scripts/__tests__) δεν μετρούν, όπως στο xreiazetaiEpanekkinisi. */
+export function apotypomaKodika(riza) {
+  const fakelos = join(riza, 'scripts');
+  const h = createHash('sha256');
+  for (const f of readdirSync(fakelos).filter(f => f.endsWith('.mjs')).sort()) {
+    h.update(f); h.update('\0');
+    try { h.update(readFileSync(join(fakelos, f))); } catch { h.update('?'); }   // σβήστηκε στο μεταξύ: μετρά ως αλλαγή
+    h.update('\0');
+  }
+  return h.digest('hex');
+}
+
+/** BOT-ΕΠΑΝ-01 (#488): φύλακας του κώδικα, όπως το «watch» του nodemon / PM2. Κρατά το αποτύπωμα της εκκίνησης· allaxe() = true
+ *  όταν τα scripts/*.mjs στον δίσκο διαφέρουν από αυτά που φορτώθηκαν, ΟΠΟΙΟΣ κι αν τα άλλαξε (ο συγχρονισμός του bot, άλλη
+ *  διεργασία ή χειροκίνητο pull). Η αιτία του #488: τον φάκελο τον προωθούσε άλλη διεργασία, το bot έβλεπε μόνο «ενήμερος» /
+ *  «αλλαγές» και δεν ξαναξεκινούσε ποτέ. Ζητά το ΙΔΙΟ νέο αποτύπωμα σε `stathera` συνεχόμενους ελέγχους, ώστε να μην
+ *  ξαναξεκινήσει πάνω σε μισό pull. apotypoma = συνάρτηση (για τα τεστ). */
+export function fylakasKodika({ apotypoma, stathera = 2 }) {
+  const arxiko = apotypoma();
+  let teleytaio = arxiko, fores = 0;
+  return {
+    allaxe() {
+      let tora;
+      try { tora = apotypoma(); } catch { return false; }   // φάκελος που δεν διαβάζεται τώρα: ξαναδοκιμάζει στον επόμενο γύρο
+      if (tora === arxiko) { teleytaio = tora; fores = 0; return false; }
+      fores = tora === teleytaio ? fores + 1 : 1;
+      teleytaio = tora;
+      return fores >= stathera;
+    },
+  };
+}
 
 /** git μέσα στον φάκελο. Επιστρέφει { ok, out, err }· δεν πετά ποτέ. */
 export const gitSe = riza => args => {
