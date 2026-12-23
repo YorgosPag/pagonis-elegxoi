@@ -113,6 +113,8 @@ export function dokariaOrofou(feats, stathmi) {
 }
 
 /** #466: το προεπιλεγμένο στυλ προβολής στη σελίδα μελέτης (παράμετρος). */
+/** ΘΕΜ-ΕΠΙΛ-01: η ομάδα στυλ μπαίνει αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 px + 10 px περιθώριο πάνω δεξιά). */
+export const DEXIA_STYL_PX = 132;
 export const STYL_MELETIS = 'sxhmatiko';
 /** #466: ύψος «χωρίς τομή» της σελίδας (εκ., όπως ο ολισθητής #cuth του κελύφους): από εκεί και πάνω η τομή σβήνει. */
 export const XORIS_TOMI_EK = 300;
@@ -170,6 +172,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     pl.style.cssText = 'position:absolute;inset:0;z-index:1';
     const c = doc.createElement('canvas');
     c.style.cssText = 'display:block;width:100%;height:100%';
+    c.tabIndex = 0;   // ΘΕΜ-ΕΠΙΛ-01: ο καμβάς παίρνει εστίαση, ώστε να πιάνουν τα πλήκτρα του 3D (F, H, I, …, N = νέο θέμα)
     c.setAttribute('aria-label', `3D του ακινήτου ${String(kwd ?? '').trim()} από το μοντέλο IFC`);
     const m = doc.createElement('p');
     m.className = 'meleti-v3-minima'; m.setAttribute('role', 'status');
@@ -179,7 +182,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:6px';
     const s = doc.createElement('div');
     s.className = 'meleti-v3-styl'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
-    s.style.cssText = 'position:absolute;right:12px;top:12px;display:flex;gap:4px';
+    // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του
+    s.style.cssText = `position:absolute;right:${DEXIA_STYL_PX}px;top:12px;display:flex;gap:4px;z-index:3`;
     for (const k of Object.keys(KEIMENA.styl)) {
       const b = doc.createElement('button');
       b.type = 'button'; b.dataset.styl = k; b.textContent = KEIMENA.styl[k];
@@ -220,12 +224,14 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     }
     if (p.pigi === 'eythygrammisi') m.textContent = KEIMENA.eythygrammisi;
   }
-  /** ΜΕΛ-ΘΕΜ-01 (#490): κουμπί «Θέμα» + λίστα ανοιχτών θεμάτων του ακινήτου, με το ΙΔΙΟ module θεμάτων του κτιρίου (themata_meleti.js).
+  /** ΜΕΛ-ΘΕΜ-01 (#490): πάνελ θεμάτων του ακινήτου, με το ΙΔΙΟ module θεμάτων του κτιρίου (themata_meleti.js).
+   *  ΘΕΜ-ΕΠΙΛ-01: το «+ Νέο θέμα» ΔΕΝ μπαίνει πια ανάμεσα στα κουμπιά στυλ (έμοιαζε με «θέμα εμφάνισης»)· είναι στην κεφαλή του
+   *  πάνελ, δίπλα στην επιλογή, στο δεξί κλικ και στο πλήκτρο N.
    *  Σφάλμα εδώ δεν σταματά το 3D. Η κοινή βάση έρχεται από τον φορτωτή της σελίδας (window.MELETI_THEMATA_DB) ή από την επιλογή. */
   function valeThemata() {
     if (!apot?.v3?.epilogi || !apot.v3.opsi) return;
     import('./themata_meleti.js').then(M => {
-      thm = M.themataMeletis(doc, { goneas: pl, koumpiGoneas: omadaStyl, v3: apot.v3, kwd, styl: () => stylTora, xoroi: apot.xoroiFeats,
+      thm = M.themataMeletis(doc, { goneas: pl, v3: apot.v3, kwd, styl: () => stylTora, xoroi: apot.xoroiFeats,
         vasi: themataDb ?? doc.defaultView?.MELETI_THEMATA_DB ?? null, ergo: doc.defaultView?.MELETI_ERGO ?? '',
         apothiki: apothiki ?? mnimi });
     }).catch(err => console.warn('Θέματα μελέτης:', err));
