@@ -58,6 +58,8 @@ export { kanonesXromatos, ETOIMA as ETOIMA_KANONON, egkyroSynolo, neaSynola as n
 export { ypomnimaUI } from './ypomnima_ui.js';
 export * as entoles from './entoles.js';   // ΔΙΑΓ-02 (#431): εντολές μοντέλου ως θέματα BCF
 export { diagrafiUI, KEIMENA_DIAGRAFIS } from './diagrafi_ui.js';
+export * as metakinisi from './metakinisi.js';
+export { metakinisiUI, KEIMENA_METAKINISIS } from './metakinisi_ui.js';
 export { egkyroApotelesmaIds, katastasiStoixeiou as katastasiIds, elleipseisStoixeiou, prosthetesIds, synoloIds, idsUI, elleipseisUI, MINYMA_XORIS_IDS } from './ids_plirotita.js';
 
 export const EKDOSI = '1.8.0';

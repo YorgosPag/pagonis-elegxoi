@@ -2,9 +2,13 @@
 // που εφαρμόζονται μετά στο Revit / ArchiCAD). Η σελίδα ΔΕΝ αλλάζει το μοντέλο (μία πηγή αλήθειας, Κ-099): γράφει ένα θέμα
 // «Ανοιχτό» με την εντολή, και το εφαρμόζει το script ΔΙΑΓ-01 (pagonis-bim#302) στο Blender / Bonsai.
 // Η εντολή είναι ΓΕΝΙΚΗ: { entoli: 'diagrafi', guid, guids, klasi, onoma, orofos, fero }. Η διαγραφή είναι η πρώτη· η
-// μετακίνηση θα μπει ως νέα γραμμή στο ENTOLES (με τα δικά της πεδία) πάνω στην ίδια βάση, χωρίς αλλαγή στη ροή.
-// Καθαρή λογική, χωρίς DOM και χωρίς three: ελέγχεται με `node --test`. Το κουμπί είναι στο diagrafi_ui.js.
+// ΜΕΤΑΚΙΝΗΣΗ (ΜΕΤ-ΣΕΛ, pagonis-bim#305 απόφαση 5/5) μπαίνει ως νέα γραμμή με δικά της πεδία: metatopisi {dx, dy, dz} (μ.,
+// παγκόσμιο σύστημα του IFC) και epivevaiothike (απόφαση 3/5: επιβεβαιώθηκε πάνω από το όριο). Το ακριβές αίτημα JSON
+// (σχήμα του pagonis-bim, entoles_koina/aitima.py) βγαίνει από το θέμα με aitimataMetakinisis· το script ΔΕΝ διαβάζει ποτέ
+// το ελεύθερο κείμενο (απόφαση 4/5).
+// Καθαρή λογική, χωρίς DOM και χωρίς three: ελέγχεται με `node --test`. Τα κουμπιά: diagrafi_ui.js, metakinisi_ui.js.
 import { einaiIfcGuid, EKDOSI_THEMATOS } from './themata.js';
+import { egkyriMetatopisi, keimenoMetakinisis, endeixiApostasis } from './metakinisi.js';
 
 /** Οι εντολές που ξέρει η σελίδα: τύπος θέματος (BCF TopicType), κανόνας (Labels) και ρήμα για τα κείμενα. */
 export const ENTOLES = Object.freeze({
@@ -12,6 +16,11 @@ export const ENTOLES = Object.freeze({
     typos: 'Διαγραφή',
     rima: 'Διαγραφή',
     kanonas: Object.freeze({ kodikos: 'ΔΙΑΓ-01', arthro: 'Εντολή μοντέλου: διαγραφή στοιχείου', syndesmoi: Object.freeze([]) }),
+  }),
+  metakinisi: Object.freeze({
+    typos: 'Μετακίνηση',
+    rima: 'Μετακίνηση',
+    kanonas: Object.freeze({ kodikos: 'ΜΕΤ-01', arthro: 'Εντολή μοντέλου: μετακίνηση στοιχείου', syndesmoi: Object.freeze([]) }),
   }),
 });
 /** Τύποι θέματος που ανήκουν σε εντολές (για φίλτρα / εμφάνιση). */
@@ -44,20 +53,26 @@ export function egkyriEntoli(e) {
   if (e.onoma != null && !keimeno(e.onoma, 120)) return null;
   if (e.orofos != null && !keimeno(e.orofos, 40)) return null;
   if (typeof e.fero !== 'boolean') return null;
-  return { entoli: e.entoli, guid: e.guid, guids: [...guids], klasi: e.klasi.trim(), onoma: e.onoma?.trim() ?? null, orofos: e.orofos?.trim() ?? null, fero: e.fero };
+  const x = { entoli: e.entoli, guid: e.guid, guids: [...guids], klasi: e.klasi.trim(), onoma: e.onoma?.trim() ?? null, orofos: e.orofos?.trim() ?? null, fero: e.fero };
+  if (e.entoli !== 'metakinisi') return e.metatopisi == null && e.epivevaiothike == null ? x : null;
+  // Μετακίνηση: μετατόπιση υποχρεωτική και μη μηδενική (στην ανοχή 1e-6 m)· επιβεβαίωση boolean (προεπιλογή false).
+  const metatopisi = egkyriMetatopisi(e.metatopisi);
+  if (!metatopisi || (e.epivevaiothike != null && typeof e.epivevaiothike !== 'boolean')) return null;
+  return { ...x, metatopisi, epivevaiothike: e.epivevaiothike === true };
 }
 
 /**
  * Εντολή από το επιλεγμένο στοιχείο (feature του GLB { gid, ifc, n?, fero?, ly? }). gid = ένα GlobalId ή λίστα (ενωμένα
  * κομμάτια, #46/#147: η εντολή πάει σε όλα). orofos = όνομα ορόφου από τη σελίδα (αλλιώς το ly του στοιχείου).
  */
-export function entoliApoStoixeio(f, { entoli = 'diagrafi', orofos = null } = {}) {
+export function entoliApoStoixeio(f, { entoli = 'diagrafi', orofos = null, metatopisi, epivevaiothike } = {}) {
   if (!f) return null;
   const guids = [...new Set((Array.isArray(f.gid) ? f.gid : [f.gid]).filter(g => typeof g === 'string'))];
   const o = orofos ?? f.ly;
   return egkyriEntoli({
     entoli, guid: guids[0], guids, klasi: f.ifc ?? f.klasi, onoma: keimeno(f.n, 120) ? f.n : null,
     orofos: o == null || o === '' ? null : String(o), fero: einaiFero(f),
+    ...(metatopisi !== undefined ? { metatopisi } : {}), ...(epivevaiothike !== undefined ? { epivevaiothike } : {}),
   });
 }
 
@@ -72,7 +87,10 @@ export function keimenoEpivevaiosis(e) {
   return [
     ...(x.fero ? [PROEIDOPOIISI_FEROU] : []),
     `${rima} του στοιχείου ${keimenoStoixeiou(x)};`,
-    'Δεν σβήνεται τίποτα τώρα: γράφεται αίτημα (θέμα «Ανοιχτό») και το εφαρμόζει ο μελετητής στο μοντέλο.',
+    ...(x.metatopisi ? [`${keimenoMetakinisis(x.metatopisi)} (${endeixiApostasis(x.metatopisi)})`] : []),
+    x.entoli === 'metakinisi'
+      ? 'Δεν μετακινείται τίποτα τώρα: γράφεται αίτημα (θέμα «Ανοιχτό») και το εφαρμόζει ο μελετητής στο μοντέλο.'
+      : 'Δεν σβήνεται τίποτα τώρα: γράφεται αίτημα (θέμα «Ανοιχτό») και το εφαρμόζει ο μελετητής στο μοντέλο.',
   ].join('\n');
 }
 
@@ -104,8 +122,11 @@ export function pediaThematos(e, { ypefthynos = 'Α' } = {}) {
     sovarotita: x.fero ? 'Κρίσιμο' : 'Σημαντικό',
     ypefthynos: x.fero ? 'S' : ypefthynos,
     perigrafi: [
+      // Απόφαση 4/5: η πρώτη γραμμή της μετακίνησης είναι η ανθρώπινη περιγραφή «Μετακίνηση dx=0,10 dy=0 dz=0 m».
+      ...(x.metatopisi ? [keimenoMetakinisis(x.metatopisi)] : []),
       `Εντολή: ${E.rima.toLocaleLowerCase('el')} (${x.entoli})`,
       `GlobalId: ${x.guids.join(', ')}`,
+      ...(x.epivevaiothike ? ['Επιβεβαιώθηκε από τον χρήστη (πάνω από το όριο επιβεβαίωσης).'] : []),
       ...(x.fero ? [PROEIDOPOIISI_FEROU] : []),
     ].join('\n'),
     stoixeia: x.guids,
@@ -136,4 +157,37 @@ export function pliktroDiagrafis(ev) {
   const t = ev.target;
   if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(String(t.tagName || '').toUpperCase()))) return false;
   return true;
+}
+
+/**
+ * ΜΕΤ-ΣΕΛ (απόφαση 4/5): το ΑΚΡΙΒΕΣ αίτημα JSON για το ΜΕΤ-01 του pagonis-bim (entoles_koina/aitima.py), από θέμα
+ * «Μετακίνηση» (thema3d του themata_bcf): ένα αίτημα ανά GlobalId (ενωμένα κομμάτια ⇒ όλα κατά την ίδια μετατόπιση),
+ * συνδεδεμένο με το θέμα μέσω themaId (= GUID του θέματος BCF). Τιμές σε μέτρα, παγκόσμιο σύστημα του IFC.
+ *   { entoli: 'metakinisi', guid, parametroi: { dx, dy, dz, epivevaiothike? }, themaId }
+ * epivevaiothike μπαίνει μόνο όταν ο χρήστης επιβεβαίωσε μετακίνηση πάνω από το όριο (ώστε το script να μη ρωτήσει ξανά).
+ * Μόνο θέματα «Ανοιχτό» / «Σε εξέλιξη»· αλλιώς [] (τίποτα να εφαρμοστεί).
+ */
+export function aitimataMetakinisis(thema3d) {
+  const t = thema3d?.thema, e = egkyriEntoli(thema3d?.entoli);
+  if (!t || t.v !== EKDOSI_THEMATOS || !e || e.entoli !== 'metakinisi' || t.typos !== ENTOLES.metakinisi.typos) return [];
+  if (!['Ανοιχτό', 'Σε εξέλιξη'].includes(t.katastasi) || typeof t.guid !== 'string' || t.guid.length === 0) return [];
+  const { dx, dy, dz } = e.metatopisi;
+  return e.guids.map(guid => ({
+    entoli: 'metakinisi', guid,
+    parametroi: { dx, dy, dz, ...(e.epivevaiothike ? { epivevaiothike: true } : {}) },
+    themaId: t.guid,
+  }));
+}
+
+/** Όλα τα αιτήματα μετακίνησης από λίστα θεμάτων (με τη σειρά τους): η λίστα που διαβάζει το ΜΕΤ-01. */
+export const aitimataApoThemata = themata => (Array.isArray(themata) ? themata.flatMap(aitimataMetakinisis) : []);
+
+/** Έλεγχος ενός αιτήματος μετακίνησης (σχήμα του pagonis-bim): καθαρό αντίγραφο ή null. */
+export function egkyroAitimaMetakinisis(a) {
+  if (!a || a.entoli !== 'metakinisi' || !einaiIfcGuid(a.guid) || typeof a.themaId !== 'string' || a.themaId.length === 0) return null;
+  const p = a.parametroi, m = egkyriMetatopisi(p);
+  if (!m || (p.epivevaiothike != null && p.epivevaiothike !== true)) return null;
+  if (Object.keys(a).some(k => !['entoli', 'guid', 'parametroi', 'themaId'].includes(k))) return null;
+  if (Object.keys(p).some(k => !['dx', 'dy', 'dz', 'epivevaiothike'].includes(k))) return null;
+  return { entoli: 'metakinisi', guid: a.guid, parametroi: { ...m, ...(p.epivevaiothike ? { epivevaiothike: true } : {}) }, themaId: a.themaId };
 }
