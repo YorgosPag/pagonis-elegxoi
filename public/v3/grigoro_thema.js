@@ -98,3 +98,15 @@ export function epomenoEnergo(stoixeia, i, vima = 1) {
 
 /** Το δεξί κλικ ήταν σύρσιμο (μετακίνηση της όψης με το δεξί κουμπί) και όχι κλικ: τότε κανένα μενού. */
 export const syrsimoDexiou = (kato, pano, px = 5) => !!kato && !!pano && Math.hypot(pano.x - kato.x, pano.y - kato.y) > px;
+
+/**
+ * ΘΕΜ-ΕΠΙΛ-01: η συντόμευση «Νέο θέμα από την επιλογή». N (New), όπως τα μονά πλήκτρα του 3D (pliktra.js): χωρίς Ctrl / Alt / ⌘
+ * / Shift και χωρίς κρατημένο πλήκτρο, με τον κωδικό του πλήκτρου ώστε να δουλεύει και με ελληνικό πληκτρολόγιο (ν).
+ * Δεν συγκρούεται με τα F, Z, H, I, G, Esc, Tab, ? του 3D ούτε με πλήκτρα του φυλλομετρητή (WCAG 2.1.4: μόνο όσο η εστίαση
+ * είναι μέσα στο 3D, το ελέγχει όποιος ακούει).
+ */
+export const PLIKTRO_NEOU_THEMATOS = Object.freeze({ pliktra: 'N', aria: 'N', keimeno: 'Νέο θέμα από την επιλογή (και δεξί κλικ → «Νέο θέμα»)' });
+export function einaiPliktroNeouThematos({ key, code = '', shiftKey = false, ctrlKey = false, altKey = false, metaKey = false, repeat = false } = {}) {
+  if (ctrlKey || altKey || metaKey || shiftKey || repeat) return false;
+  return code === 'KeyN' || key === 'n' || key === 'N' || key === 'ν' || key === 'Ν';
+}
