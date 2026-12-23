@@ -156,3 +156,22 @@ test('ΚΙΝ-02: fyllaOrofon.thesiTimi(0..1) και η εντολή «Άνοιγ
   const x = M.vresEntoli('anoigma-fyllon');
   assert.ok(x && x.epiloges.includes('#v3fyllak'));
 });
+
+test('ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): ανοίγει το πραγματικό φύλλο, προφίλ ΜΑΖΙ με το τζάμι του· τζάμι άλλου κουφώματος ή του σταθερού μέρους μένει', () => {
+  const f = feats().map(x => ({ ...x, goneas: 'GID-PARATHYRO' }));
+  f.push(
+    { n: 'ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', p: 'ΟΡΟΦΟΣ_1/IfcPlate/ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', ifc: 'IfcPlate.USERDEFINED', gid: 'GID-TZAMI', goneas: 'GID-PARATHYRO', bb: bbKouti(-0.005, 0.2, 1.1, 0.005, 1.8, 1.7) },          // 5: μέσα στο φύλλο
+    { n: 'ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', p: 'ΟΡΟΦΟΣ_1/IfcPlate/ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', ifc: 'IfcPlate.USERDEFINED', gid: 'GID-TZAMI-ALLO', goneas: 'GID-ALLO', bb: bbKouti(-0.005, 0.2, 1.1, 0.005, 1.8, 1.7) },  // 6: άλλο κούφωμα
+    { n: 'ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', p: 'ΟΡΟΦΟΣ_1/IfcPlate/ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', ifc: 'IfcPlate.USERDEFINED', gid: 'GID-TZAMI-STATHERO', goneas: 'GID-PARATHYRO', bb: bbKouti(-0.005, 0.2, 2.0, 0.005, 1.8, 2.6) },  // 7: σταθερό μέρος
+  );
+  assert.deepEqual(vresFylla(f).fylla.map(l => [l.index, l.meli]), [[0, [5]]]);
+  const m = plegma(f), apo = f.map((_, i) => koryfesKosmou(m, i).map(v => v.toArray()));
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  assert.deepEqual(c.thesi(GWNIA_ANOIGMATOS), [{ gid: 'GID-FYLLO-A', gwnia: 90 }], 'ένα αποτέλεσμα ανά φύλλο');
+  // το τζάμι γυρίζει όπως το προφίλ: σταθερή απόσταση από τον άξονα (x=0, z=1,8), ελεύθερη ακμή στο z≈1,8
+  const axon = p => Math.hypot(p.x, p.z - 1.8), prin = apo[5].map(([x, , z]) => Math.hypot(x, z - 1.8));
+  koryfesKosmou(m, 5).forEach((p, i) => { assert.ok(Math.abs(axon(p) - prin[i]) < 1e-5); assert.ok(Math.abs(p.z - 1.8) < 0.01, 'τζάμι κάθετο στο τελάρο'); });
+  for (const i of [1, 2, 3, 4, 6, 7]) assert.deepEqual(koryfesKosmou(m, i).map(p => p.toArray()), apo[i], `το στοιχείο ${i} δεν κινείται`);
+  c.thesi(0);
+  for (const i of [0, 5]) koryfesKosmou(m, i).forEach((p, j) => p.toArray().forEach((x, k) => assert.ok(Math.abs(x - apo[i][j][k]) < 1e-5)));
+});
