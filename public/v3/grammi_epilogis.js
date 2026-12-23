@@ -1,8 +1,14 @@
 // ΕΠΙΛ-01 (#87), σημ. 3–5: μικρή γραμμή πάνω αριστερά στο 3D (κάτω από το όνομα του ορόφου): ανάλυση επιλογής (Στοιχείο / Ομάδα / Όροφος, Navisworks
 // «Selection Resolution»), εργαλείο «Παράθυρο» (plaisio.js), «Όμοια» (Revit «Select All Instances») και πόσα είναι
 // επιλεγμένα· και «Ζουμ παράθυρο» (3D-ZOOM-01, #47). Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα), ίδια σε κάθε σελίδα που έχει τον viewer.
+// ΕΙΚ-02 (#530): κάθε κουμπί παίρνει εικονίδιο Tabler από το μητρώο εντολών (mitroo_entolon.js: parathyro, omoia, zoom-kouti,
+// estiasi, voitheia, pollapli), στόχο ≥ 24 px και χρώματα από τα tokens (sxediasi.js). Η «Εστίαση» μπαίνει ΜΟΝΟ όταν η σελίδα δεν
+// έχει ήδη δικό της κουμπί εστίασης (#v3fit / #k2estiasi): ένα κουμπί ανά εντολή στο ίδιο 3D.
 import { ANALYSEIS, ONOMATA_ANALYSIS, plithosEpilogis } from './logiki.js';
 import { ariaPliktrou } from './pliktra.js';
+import { eikonidioSvg } from './grammi_ergaleion.js';
+import { vresEntoli } from './mitroo_entolon.js';
+import { token } from './sxediasi.js';
 
 const XORIS_KLASI = 'Χρειάζεται τον τύπο ή την κλάση IFC των στοιχείων στο μοντέλο (έρχονται με την επόμενη εξαγωγή του GLB)';
 
@@ -10,7 +16,20 @@ export function grammiEpilogis(ctx) {
   const { canvas, ev } = ctx, goneas = canvas.parentElement, egg = canvas.ownerDocument;
   if (!goneas || !egg) return { katastrofi() {} };
   const el = (tag, txt) => { const e = egg.createElement(tag); if (txt != null) e.textContent = txt; return e; };
-  const KOUMPI = { font: 'inherit', minHeight: '30px', padding: '2px 9px', border: '1px solid rgba(255,255,255,.35)', borderRadius: '5px', background: 'transparent', color: 'inherit', cursor: 'pointer' };
+  const KOUMPI = { font: 'inherit', minHeight: '30px', minWidth: '30px', padding: '2px 8px', border: `1px solid ${token('color', 'grammi-perigramma')}`, borderRadius: token('radius', 'koumpi'), background: 'transparent', color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' };
+  const ENERGO = token('color', 'energo');
+  /** Εικονίδιο της εντολής `id` του μητρώου μπροστά από το κείμενο (το κείμενο σε span .v3-et)· η κλάση v3ge-<id> τη συνδέει με το μητρώο. */
+  const eikonidio = (b, id) => {
+    const x = vresEntoli(id); if (!x) throw new Error(`Άγνωστη εντολή «${id}».`);
+    b.classList.add(`v3ge-${id === 'zoom-kouti' ? 'zoom' : id}`); b.dataset.entoli = x.id;
+    if (typeof egg.createElementNS !== 'function') return b;
+    const keimeno = b.textContent;
+    b.textContent = '';
+    b.append(eikonidioSvg(egg, x.eikonidio));
+    if (keimeno && x.etiketa === 'panta') { const et = el('span', keimeno); et.className = 'v3-et'; b.append(et); }
+    else if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', x.onoma);
+    return b;
+  };
 
   const grammi = el('div');
   grammi.className = 'v3-grammi-epilogis';
@@ -20,7 +39,7 @@ export function grammiEpilogis(ctx) {
     // κάτω από το όνομα του ορόφου· ποτέ πάνω από τον κύβο πλοήγησης (kyvos.js: 96 px + 10 px δεξιά), ούτε όταν αναδιπλώνεται
     position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
     display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: '6px',
-    background: 'rgba(20,32,44,.82)', color: '#fff', font: '600 13px/1.3 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
+    background: token('color', 'grammi-fonto'), color: token('color', 'grammi-keimeno'), font: '600 13px/1.3 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
   });
 
   const etiketa = el('label', 'Επιλογή ');
@@ -36,7 +55,7 @@ export function grammiEpilogis(ctx) {
   parathyro.type = 'button';
   parathyro.title = 'Επιλογή με παράθυρο (και Shift + σύρσιμο): προς τα δεξιά = ολόκληρα μέσα, προς τα αριστερά = ό,τι ακουμπά';
   parathyro.setAttribute('aria-pressed', 'false');
-  Object.assign(parathyro.style, KOUMPI);
+  Object.assign(parathyro.style, KOUMPI); eikonidio(parathyro, 'parathyro');
   parathyro.addEventListener('click', e => { e.stopPropagation(); ctx.plaisio.ergaleio(!ctx.plaisio.ergaleio()); });
 
   const zoom = el('button', 'Ζουμ');
@@ -45,12 +64,12 @@ export function grammiEpilogis(ctx) {
   zoom.title = 'Σύρε ορθογώνιο στο 3D: η προβολή γεμίζει με αυτό (μία φορά· Esc = ακύρωση)';
   zoom.setAttribute('aria-pressed', 'false');
   zoom.setAttribute('aria-keyshortcuts', ariaPliktrou('zoom'));
-  Object.assign(zoom.style, KOUMPI);
+  Object.assign(zoom.style, KOUMPI); eikonidio(zoom, 'zoom-kouti');
   zoom.addEventListener('click', e => { e.stopPropagation(); ctx.plaisio.zoom?.(!ctx.plaisio.zoom()); });
 
   const omoia = el('button', 'Όμοια');
   omoia.type = 'button';
-  Object.assign(omoia.style, KOUMPI);
+  Object.assign(omoia.style, KOUMPI); eikonidio(omoia, 'omoia');
   omoia.addEventListener('click', e => {
     e.stopPropagation();
     ctx.epilogi.api.omoia(ctx.leitourgia === 'one' ? 'orofos' : 'ola');   // όσοι όροφοι φαίνονται: ένας ή όλο το κτίριο
@@ -61,22 +80,24 @@ export function grammiEpilogis(ctx) {
   estiasi.type = 'button';
   estiasi.title = 'Εστίαση (F): στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή';
   estiasi.setAttribute('aria-keyshortcuts', 'F');
-  Object.assign(estiasi.style, KOUMPI);
+  Object.assign(estiasi.style, KOUMPI); eikonidio(estiasi, 'estiasi');
+  // ΕΙΚ-02: η σελίδα έχει ήδη «Εστίαση» (ίδια εντολή, ίδιο F) ⇒ όχι δεύτερο κουμπί στο ίδιο 3D
+  const diplo = !!egg.querySelector?.('#v3fit, #k2estiasi');
   estiasi.addEventListener('click', e => { e.stopPropagation(); if (!ctx.epilogi.api.estiasi?.()) ctx.ploigisi?.estiasi?.('tora'); });
 
-  const voitheia = el('button', '?');
+  const voitheia = el('button');
   voitheia.type = 'button';
   voitheia.title = 'Πλήκτρα του 3D (?)';
   voitheia.setAttribute('aria-label', 'Πλήκτρα του 3D');
   voitheia.setAttribute('aria-keyshortcuts', ariaPliktrou('voitheia'));
   voitheia.setAttribute('aria-pressed', 'false');
-  Object.assign(voitheia.style, KOUMPI);
+  Object.assign(voitheia.style, KOUMPI); eikonidio(voitheia, 'voitheia');
   voitheia.addEventListener('click', e => { e.stopPropagation(); ctx.pliktra?.voitheia?.(!ctx.pliktra.voitheia()); });
 
   const plithos = el('span');
   plithos.setAttribute('role', 'status');
   // το «Ζουμ» μετά το «Όμοια», «Εστίαση» και «?» στο τέλος: η σειρά των παλιών κουμπιών μένει
-  grammi.append(etiketa, parathyro, omoia, zoom, estiasi, voitheia, plithos);
+  grammi.append(etiketa, parathyro, omoia, zoom, ...(diplo ? [] : [estiasi]), voitheia, plithos);
   goneas.append(grammi);
 
   function omoiaKatastasi() {
@@ -92,8 +113,8 @@ export function grammiEpilogis(ctx) {
     ev.on('analysi', t => { analysi.value = t; }),
     ev.on('voitheiaPliktron', nai => { voitheia.setAttribute('aria-pressed', String(!!nai)); }),
     ev.on('ergaleio', o => {
-      parathyro.setAttribute('aria-pressed', String(!!o.parathyro)); parathyro.style.background = o.parathyro ? 'rgba(31,111,214,.85)' : 'transparent';
-      zoom.setAttribute('aria-pressed', String(!!o.zoom)); zoom.style.background = o.zoom ? 'rgba(217,130,43,.85)' : 'transparent';
+      parathyro.setAttribute('aria-pressed', String(!!o.parathyro)); parathyro.style.background = o.parathyro ? ENERGO : 'transparent';
+      zoom.setAttribute('aria-pressed', String(!!o.zoom)); zoom.style.background = o.zoom ? ENERGO : 'transparent';
     }),
   ];
   omoiaKatastasi();
@@ -104,10 +125,10 @@ export function grammiEpilogis(ctx) {
     polla.type = 'button';
     polla.title = 'Πολλαπλή επιλογή: κάθε άγγιγμα στο 3D προσθέτει ή βγάζει στοιχείο';
     polla.setAttribute('aria-pressed', String(!!ctx.epilogi.api.pollapli()));
-    Object.assign(polla.style, KOUMPI, { minHeight: '44px' });
+    Object.assign(polla.style, KOUMPI, { minHeight: '44px' }); eikonidio(polla, 'pollapli');
     polla.addEventListener('click', e => { e.stopPropagation(); ctx.epilogi.api.pollapli(!ctx.epilogi.api.pollapli()); });
     grammi.insertBefore(polla, plithos);
-    off.push(ev.on('pollapli', nai => { polla.setAttribute('aria-pressed', String(!!nai)); polla.style.background = nai ? 'rgba(31,111,214,.85)' : 'transparent'; }));
+    off.push(ev.on('pollapli', nai => { polla.setAttribute('aria-pressed', String(!!nai)); polla.style.background = nai ? ENERGO : 'transparent'; }));
   }
 
   return { katastrofi() { off.forEach(f => f()); grammi.remove(); } };

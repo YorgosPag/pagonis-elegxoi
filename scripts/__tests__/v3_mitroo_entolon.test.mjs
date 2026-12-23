@@ -33,9 +33,12 @@ test('το sprite είναι ακριβώς η έξοδος της εντολή�
   assert.match(readFileSync(new URL('LICENSE', FAK), 'utf8'), /MIT License/);
 });
 
-test('κάθε .svg του φακέλου χρησιμοποιείται από το μητρώο ή τη γραμμή (μόνο όσα χρειάζονται)', () => {
-  const grammi = readFileSync(new URL('../../public/v3/grammi_ergaleion.js', import.meta.url), 'utf8');
-  const xrisi = new Set(M.MITROO.map(x => x.eikonidio));
+test('κάθε .svg του φακέλου χρησιμοποιείται από το μητρώο, τη γραμμή ή τα εικονίδια IFC (μόνο όσα χρειάζονται)', async () => {
+  // κάθε όνομα εικονιδίου γραμμένο ως 'όνομα' σε κάποιο αρχείο του v3 (π.χ. ilios_ui.js: 'sun') μετρά ως χρήση
+  const V3 = new URL('../../public/v3/', import.meta.url);
+  const grammi = readdirSync(V3).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL(f, V3), 'utf8')).join('\n');
+  const { OLA_TA_EIKONIDIA } = await import('../../public/v3/eikonidia_ifc.js'); // ΕΙΚ-02 (#530): κλάσεις IFC / επίπεδα / μάτι
+  const xrisi = new Set([...M.MITROO.map(x => x.eikonidio), ...OLA_TA_EIKONIDIA, 'chevron-down']);
   for (const o of readdirSync(FAK).filter(f => f.endsWith('.svg')).map(f => f.slice(0, -4))) {
     assert.ok(xrisi.has(o) || grammi.includes(`'${o}'`), `αχρησιμοποίητο εικονίδιο: ${o}`);
   }

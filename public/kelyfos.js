@@ -59,8 +59,9 @@ export function mailto(email) {
   return /^[^\s@?&#/:]+@[^\s@?&#/:]+\.[^\s@?&#/:]+$/.test(e) ? `mailto:${e}` : null;
 }
 
-const arxika = onoma => {
-  const l = String(onoma ?? '').trim().split(/\s+/).filter(Boolean);
+// ΟΜΑΔΑ-01 (#536): «Νέστορας Παγώνης (του Γεωργίου) · Αρχιτέκτονας» → αρχικά από το όνομα μόνο (ΝΠ), όχι από πατρώνυμο / ιδιότητα.
+export const arxika = onoma => {
+  const l = String(onoma ?? '').split('·')[0].replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean);
   return ((l[0]?.[0] ?? '') + (l.length > 1 ? l[l.length - 1][0] : '')).toLocaleUpperCase('el') || '?';
 };
 

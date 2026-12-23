@@ -64,15 +64,18 @@ export function oriaXoron(D) {
  * pigi: 'meleti' (paragogi.plaisio) · 'parametros' (r.plaisio) · 'eythygrammisi' (κέντρο χώρων ↔ κέντρο IfcSpace).
  * @param {object} D τα δεδομένα της μελέτης
  * @param {object[]} feats οι χώροι (IfcSpace) του ορόφου από το GLB χώρων
- * @param {{kwd?: string, plaisio?: {x0, y0, ana_metro?, stathmi?}}} r
+ * Στάθμη (μ.): του πλαισίου, αλλιώς η FFL του ορόφου (ΦΕΡ-ΜΕΛ-01 #532: η μελέτη μετρά από το τελικό δάπεδο, όπως το «Finished
+ * Floor Level» των Revit / ArchiCAD), αλλιώς το κάτω άκρο του IfcSpace. Το IfcSpace κάθεται στη στάθμη L (πάνω στην πλάκα,
+ * 10 εκ. κάτω από το τελικό δάπεδο): με αυτήν οι στρώσεις έπεφταν μέσα στις επενδύσεις δαπέδου (z-fighting, «πλάκες σε σημεία»).
+ * @param {{kwd?: string, plaisio?: {x0, y0, ana_metro?, stathmi?}, ffl?: number}} r
  */
-export function plaisioMeletis(D, feats, { kwd = null, plaisio = null } = {}) {
+export function plaisioMeletis(D, feats, { kwd = null, plaisio = null, ffl = null } = {}) {
   const bb = bbAkinitou(feats, { gid: D?.paragogi?.global_id ?? null, kwd });
   const dosmeno = D?.paragogi?.plaisio ?? plaisio;
   const k0 = Number(dosmeno?.ana_metro);
   const k = Number.isFinite(k0) && k0 > 0 ? k0 : PROEPILOGES.anaMetro;
   const st = Number(dosmeno?.stathmi);
-  const stathmi = Number.isFinite(st) ? st : bb ? bb[1] : null;
+  const stathmi = Number.isFinite(st) ? st : stathmiDapedou({ stathmes: { FFL: ffl } }) ?? (bb ? bb[1] : null);
   if (dosmeno && Number.isFinite(Number(dosmeno.x0)) && Number.isFinite(Number(dosmeno.y0)) && stathmi != null) {
     return { ok: true, x0: Number(dosmeno.x0), y0: Number(dosmeno.y0), k, stathmi, pigi: D?.paragogi?.plaisio ? 'meleti' : 'parametros' };
   }
@@ -81,6 +84,12 @@ export function plaisioMeletis(D, feats, { kwd = null, plaisio = null } = {}) {
   const cxB = (bb[0] + bb[3]) / 2, cY = -(bb[2] + bb[5]) / 2;        // κέντρο IfcSpace σε X, Y του IFC (z glTF = −Y)
   const cx = (o[0] + o[2]) / 2 / k, cy = (o[1] + o[3]) / 2 / k;
   return { ok: true, x0: cxB - cx, y0: cY - cy, k, stathmi, pigi: 'eythygrammisi' };
+}
+
+/** ΦΕΡ-ΜΕΛ-01 (#532): η στάθμη τελικού δαπέδου (FFL, μ.) ενός ορόφου του ευρετηρίου του μοντέλου· null όταν λείπει. */
+export function stathmiDapedou(fo) {
+  const v = fo?.stathmes?.FFL;
+  return v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
 }
 
 /** Θέση και κλίμακα της ομάδας των στρώσεων (χτισμένη σε εκ. με z = −y σελίδας) μέσα στη σκηνή του v3. */

@@ -6,6 +6,8 @@
 // oratotita.js (v3.epipedo / v3.oratotita.komvos). Ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου.
 // ΚΟΥΦ-3D-01 (#467): κάτω από «Όλα» / «Κανένα», διακόπτης «Ρολά» (IfcShadingDevice, rola.js) όταν υπάρχουν ρολά στους ορατούς
 // ορόφους. Κλειστός ⇒ κανένα ρολό δεν φαίνεται, όποιο κι αν είναι το επίπεδό του (και μετά από «Όλα» ή νέο όροφο)· θυμάται.
+// ΕΙΚ-02 (#530): κάθε γραμμή έχει μάτι (eye / eye-off / eye-minus = ορατό / κρυφό / μερικώς, όπως Revit / Navisworks / Figma) και
+// εικονίδιο της κλάσης IFC / του επιπέδου / της ομάδας (eikonidia_ifc.js)· βέλος = chevron-down. Κανένα σύμβολο Unicode ως εικονίδιο.
 import { epipedoStoixeiou } from './logiki.js';
 import {
   diavaseKleistes, elegxosTaxinomisis, grapseKleistes, katastasiOmadas, kenaEpipeda, omadaEpipedou, onomaEpipedou, taxinomise, xromaEpipedou,
@@ -14,6 +16,8 @@ import {
   katastasiGoneas, metanastefsiKleistes, OMADA_FEROUSA, OMADA_SKALES, paidiaMeStoixeia, SKALES, stoixeiaAnaPaidi,
 } from './foreas_organismos.js';
 import { diavaseRola, grapseRola, rolaGiaApokrypsi, stoixeiaRolon, TITLOS_ROLON } from './rola.js';
+import { eikonidioEpipedou, eikonidioMatiou, eikonidioOmadas, eikonidioPaidiou } from './eikonidia_ifc.js';
+import { eikonidioSvg } from './grammi_ergaleion.js';
 
 export const KLASI = 'v3-ep';
 export const TITLOS_KENOU = 'Κενό σε αυτόν τον όροφο';
@@ -32,13 +36,17 @@ ${sel} .${KLASI}-velos[aria-expanded=false] .${KLASI}-v{transform:rotate(-90deg)
 ${sel} .${KLASI}-v{display:inline-block;transition:transform .12s}
 ${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:14px}
 ${sel} .${KLASI}-lista[hidden]{display:none}
-${sel} .${KLASI}-ck .${KLASI}-tk{display:inline-block;width:12px;text-align:center}
+${sel} .${KLASI}-tk{display:inline-flex;flex:none;width:16px;justify-content:center}
+${sel} .${KLASI}-tk .v3-eik,${sel} .${KLASI}-v .v3-eik,${sel} .${KLASI}-kl{width:16px;height:16px;flex:none}
+${sel} [aria-pressed=false]>.${KLASI}-tk,${sel} [aria-checked=false]>.${KLASI}-tk{opacity:.6}
+${sel} .${KLASI}-kef>button,${sel} .${KLASI}-gr>button,${sel} .${KLASI}-ola>button,${sel} .${KLASI}-rola>button{min-height:24px;gap:4px;align-items:center}
 ${sel} button.${KLASI}-mono{opacity:0}
 ${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
 @media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}
 ${sel} button.keno{opacity:.3;cursor:not-allowed;background:transparent;border-style:dotted}`;
 
-const SIMADI = { true: '☑', false: '☐', mixed: '◩' };
+/** Τα σημάδια ορατότητας: εικονίδια του sprite (eikonidia_ifc.js), όχι σύμβολα. */
+export const MATI = Object.freeze({ true: eikonidioMatiou(true), false: eikonidioMatiou(false), mixed: eikonidioMatiou('mixed') });
 
 /**
  * Φτιάχνει το μενού μέσα στο `doxeio` (σβήνει ό,τι είχε). r.xromata = idx.layers (χρώματα της σελίδας) · r.apothiki =
@@ -63,6 +71,20 @@ export function epipedaUI(doxeio, v3, r = {}) {
 
   const el = (tag, klasi, keimeno) => { const e = doc.createElement(tag); if (klasi) e.className = klasi; if (keimeno != null) e.textContent = keimeno; return e; };
   const koumpi = (klasi, keimeno, titlos) => { const b = el('button', klasi, keimeno); b.type = 'button'; if (titlos) b.title = titlos; return b; };
+  /** Εικονίδιο Tabler (svg .v3-eik)· σε έγγραφο χωρίς SVG (τεστ), κενό span με την ίδια κλάση. data-eik = το όνομα (για έλεγχο). */
+  const eik = (onoma, klasi) => {
+    const e = typeof doc.createElementNS === 'function' ? eikonidioSvg(doc, onoma) : el('span', 'v3-eik');
+    e.setAttribute('data-eik', onoma);
+    if (klasi) e.setAttribute('class', `${e.getAttribute('class') || 'v3-eik'} ${klasi}`);
+    return e;
+  };
+  /** Το μάτι μέσα στο span .tk: αλλάζει μόνο όταν αλλάξει η κατάσταση. */
+  const mati = (tk, k) => {
+    const onoma = MATI[k] ?? MATI.true;
+    if (tk.getAttribute('data-mati') === onoma) return;
+    tk.textContent = ''; tk.append(eik(onoma)); tk.setAttribute('data-mati', onoma);
+  };
+  const tkNeo = () => { const t = el('span', `${KLASI}-tk`); t.setAttribute('aria-hidden', 'true'); mati(t, 'true'); return t; };
 
   /** Κλάσεις IFC ανά επίπεδο από τους φορτωμένους ορόφους (μόνο για επίπεδα με άγνωστο όνομα, taxinomisi_epipedon.js). */
   function ifcAna() {
@@ -106,7 +128,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const gr = el('div', `${KLASI}-rola`);
       const b = koumpi(null, null, `${TITLOS_ROLON} (IfcShadingDevice): εμφάνιση / απόκρυψη σε όλους τους ορόφους`);
       b.dataset.rola = '1'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(rolaOrata));
-      b.append(el('span', `${KLASI}-tk`), doc.createTextNode(` ${TITLOS_ROLON} (${rola.length})`));
+      b.append(tkNeo(), eik('align-justified', `${KLASI}-kl`), doc.createTextNode(` ${TITLOS_ROLON} (${rola.length})`));
       gr.append(b); doxeio.append(gr);
     }
     const lista_omadon = [];
@@ -120,10 +142,10 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const om = el('div', `${KLASI}-omada`); om.dataset.omada = o.id; om.setAttribute('role', 'group');
       const kef = el('div', `${KLASI}-kef`), lid = `${doxeio.id || KLASI}-om-${o.id}`;
       const velos = koumpi(`${KLASI}-velos`, null, `Άνοιγμα / κλείσιμο: ${o.titlos}`);
-      velos.append(el('span', `${KLASI}-v`, '▾')); velos.setAttribute('aria-controls', lid);
+      const v = el('span', `${KLASI}-v`); v.append(eik('chevron-down')); velos.append(v); velos.setAttribute('aria-controls', lid);
       const ck = koumpi(`${KLASI}-ck`, null, `${o.titlos}: εμφάνιση / απόκρυψη όλης της ομάδας · Alt + κλικ = μόνο αυτή`);
       ck.setAttribute('role', 'checkbox'); ck.dataset.omadaCk = o.id;
-      ck.append(el('span', `${KLASI}-tk`), doc.createTextNode(` ${o.titlos} (${o.paidia ? o.paidia.length : o.epipeda.length})`));
+      ck.append(tkNeo(), eik(eikonidioOmadas(o.id), `${KLASI}-kl`), doc.createTextNode(` ${o.titlos} (${o.paidia ? o.paidia.length : o.epipeda.length})`));
       om.setAttribute('aria-label', o.titlos);
       const mono = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο η ομάδα «${o.titlos}»`); mono.dataset.monoOmada = o.id;
       kef.append(velos, ck, mono);
@@ -131,7 +153,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       for (const p of o.paidia || []) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, p.titlos); b.dataset.fk = p.id; b.setAttribute('aria-pressed', 'true');
-        b.append(doc.createTextNode(p.titlos));
+        b.append(tkNeo(), eik(eikonidioPaidiou(p.id), `${KLASI}-kl`), doc.createTextNode(p.titlos));
         const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο «${p.titlos}»`); m.dataset.monoFk = p.id;
         gr.append(b, m); lista.append(gr);
       }
@@ -139,7 +161,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, ly); b.dataset.l3 = ly; b.setAttribute('aria-pressed', 'true');
         const sw = el('span', 'sw'); sw.style.background = xromaEpipedou(ly, xromata);
-        b.append(sw, doc.createTextNode(onomaEpipedou(ly)));
+        b.append(tkNeo(), sw, eik(eikonidioEpipedou(ly, ifc.get(ly)), `${KLASI}-kl`), doc.createTextNode(onomaEpipedou(ly)));
         const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο το επίπεδο «${onomaEpipedou(ly)}» · ή Alt + κλικ`); m.dataset.monoL3 = ly;
         gr.append(b, m); lista.append(gr);
       }
@@ -178,27 +200,27 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const ly = b.dataset.l3, keno = kena.has(ly);
       const k = v3.xoroi?.einai?.(ly) ? String(v3.xoroi.orato(ly)) : (xorisRolaKatastasi(ly, xr) ?? v3.oratotita.komvos({ ly }) ?? 'true');
       ana.set(ly, k);
-      b.setAttribute('aria-pressed', k);
+      b.setAttribute('aria-pressed', k); mati(b.querySelector(`.${KLASI}-tk`), k);
       b.classList.toggle('keno', keno); b.disabled = keno; b.title = keno ? TITLOS_KENOU : ly;
       const m = b.parentNode.querySelector(`.${KLASI}-mono`); if (m) m.disabled = keno;
     }
     const kp = new Map();
     for (const b of doxeio.querySelectorAll('button[data-fk]')) {
       const lis = listaPaidiou(b.dataset.fk), k = v3.oratotita.komvos(lis) ?? 'true';
-      kp.set(b.dataset.fk, k); b.setAttribute('aria-pressed', k);
+      kp.set(b.dataset.fk, k); b.setAttribute('aria-pressed', k); mati(b.querySelector(`.${KLASI}-tk`), k);
     }
     const br = doxeio.querySelector('button[data-rola]');
-    if (br) { br.setAttribute('aria-checked', String(rolaOrata)); br.querySelector(`.${KLASI}-tk`).textContent = SIMADI[rolaOrata]; }
+    if (br) { br.setAttribute('aria-checked', String(rolaOrata)); mati(br.querySelector(`.${KLASI}-tk`), String(rolaOrata)); }
     for (const id of [OMADA_FEROUSA, OMADA_SKALES]) {
       const ck = doxeio.querySelector(`[data-omada-ck="${id}"]`); if (!ck || !paidia) continue;
       const k = katastasiGoneas(id === OMADA_SKALES ? [kp.get(SKALES.id)] : paidia.map(p => kp.get(p.id))) ?? 'true';
-      ck.setAttribute('aria-checked', k); ck.querySelector(`.${KLASI}-tk`).textContent = SIMADI[k];
+      ck.setAttribute('aria-checked', k); mati(ck.querySelector(`.${KLASI}-tk`), k);
     }
     for (const o of omades) {
       const ck = doxeio.querySelector(`[data-omada-ck="${o.id}"]`); if (!ck || (paidia && o.id === OMADA_FEROUSA)) continue;
       const k = katastasiOmadas(o.epipeda.map(ly => [ly, ana.get(ly)]), kena) ?? 'true';
       const olaKena = o.epipeda.every(ly => kena.has(ly));
-      ck.setAttribute('aria-checked', k); ck.querySelector(`.${KLASI}-tk`).textContent = SIMADI[k];
+      ck.setAttribute('aria-checked', k); mati(ck.querySelector(`.${KLASI}-tk`), k);
       ck.classList.toggle('keno', olaKena); ck.disabled = olaKena;
       ck.parentNode.querySelector(`.${KLASI}-mono`).disabled = olaKena;
     }

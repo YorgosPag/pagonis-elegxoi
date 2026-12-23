@@ -36,7 +36,7 @@ export const MITROO = Object.freeze([
   e('dipla', 'Κάτοψη + 3D', 'layout-columns', 'panta', ['button[data-p="dipla"]'], null, 'Κάτοψη και 3D δίπλα-δίπλα, στον ίδιο όροφο.'),
   e('panel', 'Πάνελ', 'layout-sidebar-right', 'panta', ['#k5anoixe'], null, 'Ιδιότητες, δέντρο και θέματα του επιλεγμένου στοιχείου.'),
   // Προβολή
-  e('estiasi', 'Εστίαση', 'focus-2', 'panta', ['#k2estiasi', '#v3fit'], { gramma: 'F', pigi: 'allo' }, 'Η κάμερα στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή.'),
+  e('estiasi', 'Εστίαση', 'focus-2', 'panta', ['#k2estiasi', '#v3fit', '.v3-grammi-epilogis .v3ge-estiasi'], { gramma: 'F', pigi: 'allo' }, 'Η κάμερα στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή.'),
   e('zoom-olo', 'Όλο', 'arrows-maximize', 'eikonidio', ['#zfit'], null, 'Όλη η κάτοψη στην οθόνη.'),
   e('orofoi', 'Όροφοι', 'stack-3', 'panta', ['#v3modesk'], null, 'Ποιοι όροφοι φαίνονται στο 3D.'),
   e('kamera', 'Προοπτική', 'perspective', 'panta', ['button[data-v="prooptiki"]'], null, 'Προοπτική προβολή, για παρουσίαση (ISO 5456-4).'),
@@ -50,15 +50,19 @@ export const MITROO = Object.freeze([
   e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
   e('krypse', 'Απόκρυψη', 'eye-off', 'eikonidio', [], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
   e('ola', 'Δείξε όλα', 'eye', 'eikonidio', [], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
-  e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', [], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
+  e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
   e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
+  // Επιλογή στο 3D (ΕΙΚ-02, #530: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
+  e('parathyro', 'Παράθυρο', 'marquee', 'panta', ['.v3-grammi-epilogis .v3ge-parathyro'], null, 'Επιλογή με παράθυρο (και Shift + σύρσιμο): δεξιά = ολόκληρα μέσα, αριστερά = ό,τι ακουμπά.'),
+  e('omoia', 'Όμοια', 'select-all', 'panta', ['.v3-grammi-epilogis .v3ge-omoia'], null, 'Επιλέγει όλα τα στοιχεία με ίδιο τύπο (ή ίδια κλάση IFC στο ίδιο επίπεδο).'),
+  e('pollapli', 'Πολλαπλή', 'hand-finger', 'panta', ['.v3-grammi-epilogis .v3ge-pollapli'], null, 'Αφή: κάθε άγγιγμα στο 3D προσθέτει ή βγάζει στοιχείο από την επιλογή.'),
   // Θέματα
   e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
   e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
   // Άλλα
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
   e('paleta', 'Παλέτα εντολών', 'command', 'eikonidio', ['#v3-paleta-k'], { gramma: 'K', ctrl: true, pigi: 'grammi' }, 'Αναζήτηση και εκτέλεση κάθε εντολής.'),
-  e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', [], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
+  e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', ['.v3-grammi-epilogis .v3ge-voitheia'], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
 ]);
 
 const KATEXEI = Symbol('katexei');
