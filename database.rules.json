@@ -64,6 +64,27 @@
         }
       }
     },
+    "meli": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        "$email": {
+          ".validate": "newData.hasChild('onoma') && $email.matches(/^[a-z0-9,_+-]+@[a-z0-9-]+(,[a-z0-9-]+)+$/)",
+          "onoma": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "patronymo": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "idiotita": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "$allo": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "diaxeiristes": {
       "$email": {
         ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $email"
