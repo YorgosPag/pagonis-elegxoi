@@ -7,7 +7,7 @@ import { getDatabase, ref, get, onValue, set, update, serverTimestamp } from 'ht
 import { ERGO_ID, antistoixia, diavase, gwniaVorra, gwniaVorraIfc, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
 import { dedomena3d } from './v3/dedomena3d.js';
 import { katagrapse, paroxos } from './episkepseis.js';
-import { OROFOS_3D, pigesMontelou } from './montela_piges.js';
+import { pigesMontelou } from './montela_piges.js';
 
 const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
@@ -62,14 +62,8 @@ function orise3d(db) {
   // ΣΥΓ-Δ (#377): δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}·
   // ΣΥΓ-09 (#404): και ids = αποτέλεσμα του ελέγχου IDS.
   // → {sha, json} ή null όταν λείπουν (η σελίδα δείχνει «δεν υπάρχουν ιδιότητες IFC»). Τον έλεγχο sha256 τον κάνει το v3/dedomena3d.js.
-  X3.dedomena3d = async diadromi => {
-    const d = String(diadromi);
-    if (d !== 'index' && d !== 'ids' && !(d.startsWith('orofoi/') && OROFOS_3D.test(d.slice(7)))) throw new Error(`μη έγκυρη διαδρομή δεδομένων 3D: ${d}`);
-    const s = await get(ref(db, `dedomena3d/${ergo}/${d}`));
-    if (!s.exists()) return null;
-    const v = s.val();
-    return typeof v === 'string' ? JSON.parse(v) : v;
-  };
+  // ΗΛΙΟΣ-ΜΕΛ-01: ο ίδιος κώδικας με τη σελίδα μελέτης (montela_piges.js)
+  X3.dedomena3d = diadromi => pigesMontelou({ db, ref, get, ergo }).dedomena3d(diadromi);
 }
 
 /**

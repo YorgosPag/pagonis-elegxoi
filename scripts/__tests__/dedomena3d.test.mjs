@@ -143,7 +143,8 @@ test('φορτωτής: ids() — έλεγχος sha256 και cache όπως τ
   assert.equal(await dedomena3d(vasi({ ids: { sha: 'a'.repeat(64), json: IDS } })).ids(), null, 'λάθος sha256');
 });
 
-test('fortotis.js: η διαδρομή ids επιτρέπεται, άλλη άγνωστη όχι', () => {
-  const k = readFileSync(new URL('../../public/fortotis.js', import.meta.url), 'utf8');
+test('montela_piges.js (κοινό για fortotis.js και meleti-fortotis.js, ΗΛΙΟΣ-ΜΕΛ-01): η διαδρομή ids επιτρέπεται, άλλη άγνωστη όχι', () => {
+  const k = readFileSync(new URL('../../public/montela_piges.js', import.meta.url), 'utf8');
   assert.match(k, /d !== 'index' && d !== 'ids' && !\(d\.startsWith\('orofoi\/'\)/);
+  assert.match(readFileSync(new URL('../../public/fortotis.js', import.meta.url), 'utf8'), /X3\.dedomena3d = diadromi => pigesMontelou\(/);
 });
