@@ -87,7 +87,9 @@ test('πλήκτρα του 3D: H / I / Shift+H / Z / Esc / «?» μόνο με 
     const kamera = () => s.trexe(`return JSON.stringify(__v3.kamera.katastasi());`);
     await s.trexe(`__v3.epilogi.katharise(); __v3.kamera.orise({ thesi: [60, 40, 60], stoxos: [0, 0, 0] }, false);`);
     const prin = await kamera();
-    await s.trexe(`document.querySelector('.v3-grammi-epilogis [aria-keyshortcuts="F"]').click();`);
+    // ΕΙΚ-02 (#530): η σελίδα έχει δικό της «Εστίαση» (#v3fit) ⇒ η γραμμή επιλογής δεν βάζει δεύτερο (ένα κουμπί ανά εντολή)
+    assert.equal(await s.trexe(`return document.querySelectorAll('.v3-grammi-epilogis [aria-keyshortcuts="F"]').length;`), 0, 'καμία διπλή «Εστίαση»');
+    await s.trexe(`document.querySelector('#v3fit').click();`);
     await kanena(1500);
     assert.notEqual(await kamera(), prin, '«Εστίαση» χωρίς επιλογή: στα ορατά');
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver/.test(k)), []);
