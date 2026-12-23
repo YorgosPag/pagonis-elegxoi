@@ -202,8 +202,9 @@ export function gemisma(ctx) {
   /** ΜΕΤΑ από το μοντέλο (pyrinas.js): περίγραμμα, γέμισμα των ανοιχτών, εσωτερικές όψεις τους. Επιστρέφει κλήσεις σχεδίασης. */
   function metaModelou(rr) {
     const epipeda = rr.clippingPlanes, eisodou = epipedaEisodou(ctx.camera, epipeda);
-    if (!eisodou.length || ctx.emfanisi.api() === 'syrma') return 0;
-    return perigramma.sxediase(rr, epipeda, eisodou);
+    if (!eisodou.length) return 0;
+    // ISO 128-23: η γραμμή της τομής φαίνεται σε κάθε προβολή· στο συρματόπλεγμα μόνο αυτή (χωρίς γέμισμα)
+    return perigramma.sxediase(rr, epipeda, eisodou, ctx.emfanisi.api() === 'syrma');
   }
 
   return {

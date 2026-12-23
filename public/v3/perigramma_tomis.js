@@ -243,8 +243,9 @@ export function perigrammaTomis(ctx) {
 
   const kanena = () => { for (const m of skini.children) m.visible = false; };
 
-  /** Μετά από το μοντέλο, με τα ίδια επίπεδα (rr.clippingPlanes) και τα «εισόδου» του gemisma.js. Επιστρέφει κλήσεις σχεδίασης. */
-  function sxediase(rr, epipeda, eisodou) {
+  /** Μετά από το μοντέλο, με τα ίδια επίπεδα (rr.clippingPlanes) και τα «εισόδου» του gemisma.js. Επιστρέφει κλήσεις σχεδίασης.
+   *  monoGrammes (συρματόπλεγμα): μόνο το περίγραμμα, χωρίς γέμισμα ή εσωτερικές όψεις (το συρματόπλεγμα δεν έχει poche). */
+  function sxediase(rr, epipeda, eisodou, monoGrammes = false) {
     if (!eisodou.length || !lista.length) return 0;
     rr.getDrawingBufferSize(res);
     koina.uRes.value.copy(res);
@@ -261,7 +262,7 @@ export function perigrammaTomis(ctx) {
     let calls = 0;
     // 1. εσωτερικές όψεις των ανοιχτών: κομμένες από ΟΛΑ τα επίπεδα, όπως το μοντέλο
     kanena();
-    for (const rec of lista) { const e = rec.perigramma.esoterika; e.visible = rec.group.visible && rec.perigramma.nEsoterika > 0; }
+    for (const rec of lista) { const e = rec.perigramma.esoterika; e.visible = !monoGrammes && rec.group.visible && rec.perigramma.nEsoterika > 0; }
     if (skini.children.some(m => m.visible)) { rr.clippingPlanes = epipeda; rr.render(skini, ctx.camera); calls += rr.info.render.calls; }
     // 2. ανά επίπεδο εισόδου: γέμισμα των κλειστών βρόχων των ανοιχτών και περίγραμμα, κομμένα από τα ΑΛΛΑ επίπεδα
     for (const ep of eisodou) {
@@ -270,7 +271,7 @@ export function perigrammaTomis(ctx) {
         if (!rec.group.visible) continue;
         const x = rec.perigramma.ana.find(y => y.epipedo === ep);
         if (x?.grammes) x.grammes.visible = true;
-        if (x?.gemisma) x.gemisma.visible = true;
+        if (x?.gemisma && !monoGrammes) x.gemisma.visible = true;
       }
       if (!skini.children.some(m => m.visible)) continue;
       rr.clippingPlanes = epipeda.filter(y => y !== ep);

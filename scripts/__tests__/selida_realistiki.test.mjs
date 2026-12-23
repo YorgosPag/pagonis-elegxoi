@@ -78,7 +78,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     // χωρίς ακμές· ό,τι μένει στο χρώμα του μελανιού είναι το γέμισμα της τομής +1,00
     const akmes = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');   // V3-ΠΡΟΕΠ-01: «Όλο» = όλοι οι όροφοι
     assert.ok(akmes.length >= 1 && akmes.every(v => v === false), `χωρίς ακμές: ${akmes}`);
-    assert.ok(real.ink < grammes.ink * 0.7, `λιγότερο μελάνι από τις γραμμές (${real.ink} < ${grammes.ink})`);
+    // ΤΟΜΗ-ISO-01: το περίγραμμα της τομής (μελάνι) υπάρχει και στις δύο, άρα η διαφορά είναι μόνο οι ακμές
+    assert.ok(real.ink < grammes.ink - 50, `λιγότερο μελάνι από τις γραμμές, χωρίς ακμές (${real.ink} < ${grammes.ink})`);
 
     // υψηλή: σκιές, και φαίνονται (η εικόνα αλλάζει)
     await s.trexe('__v3.realistiki.poiotita("xamili"); await __xromata();');
