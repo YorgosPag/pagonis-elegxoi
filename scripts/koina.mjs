@@ -1,17 +1,18 @@
 // Κοινά των scripts: ρυθμίσεις, κλήση του Firebase CLI, κλειδί email.
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ERGO_ID, kleidiMeletis } from '../public/arxeia.js';
 import { trexeMeOrio } from './me_orio.mjs';
+import { diavaseConfig } from './rythmiseis.mjs';
 
 export const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROJECT = 'pagonis-elegxoi';
 
 function rythmiseisErgou(ergo) {
   if (!ERGO_ID.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. kolokytha');
-  const { erga } = JSON.parse(readFileSync(join(RIZA, 'config.json'), 'utf8'));
+  const { erga } = diavaseConfig(RIZA);
   const e = Object.hasOwn(erga, ergo) ? erga[ergo] : null;
   if (!e) throw new Error(`Το έργο «${ergo}» δεν υπάρχει στο config.json`);
   return e;

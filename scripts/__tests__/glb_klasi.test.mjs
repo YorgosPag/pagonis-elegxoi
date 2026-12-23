@@ -194,7 +194,7 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     copyFileSync(join(REPO, 'public/arxeia.js'), join(s.R, 'public/arxeia.js'));
     const trexe = glb_klasi => {
       writeFileSync(join(s.R, 'config.json'), JSON.stringify({ erga: { dokimi: { fakelos: s.R, montela: s.m, ...(glb_klasi ? { glb_klasi } : {}) } } }));
-      return spawnSync(process.execPath, [join(s.R, 'scripts/montela.mjs'), 'dokimi', '--elegxos'], { cwd: s.R, encoding: 'utf8' });
+      return spawnSync(process.execPath, [join(s.R, 'scripts/montela.mjs'), 'dokimi', '--elegxos'], { cwd: s.R, encoding: 'utf8', env: { ...process.env, PAGONIS_CONFIG: undefined } });
     };
     // Python = node: το «-m pagonis_bim» αποτυγχάνει πραγματικά, μέσα από το trexeMeOrio
     const r = trexe({ ...s.rythm });

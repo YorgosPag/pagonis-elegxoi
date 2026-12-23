@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { diavaseConfig } from './rythmiseis.mjs';
 
 export const XANA_SFALMA_MS = 6 * 60 * 60_000;   // ίδιο σφάλμα: νέο μήνυμα μόνο μετά από 6 ώρες
 export const MAX_ALLAGES = 5;
@@ -171,7 +172,7 @@ export async function diavaseGrammiEkdosis({ riza = RIZA, anoixtaPR = anoixtaPRG
     const t = katastasiTelefteasEkdosis(riza);
     if (!t) return '';
     let fakelos = null;
-    try { fakelos = JSON.parse(readFileSync(join(riza, 'config.json'), 'utf8')).erga?.[t.id]?.fakelos; } catch { /* */ }
+    try { fakelos = diavaseConfig(riza).erga?.[t.id]?.fakelos; } catch { /* */ }
     const ekdoseis = fakelos ? diavaseEkdoseis(fakelos) : [];
     let prs = [];
     try { prs = await anoixtaPR(repo); } catch { /* χωρίς GitHub: μόνο η έκδοση */ }

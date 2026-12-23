@@ -48,6 +48,7 @@ import * as synergates from './telegram_synergaton.mjs';
 import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
 import { SIMA_XORIS_KLASI } from './glb_klasi.mjs';
 import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
+import { diavaseConfig } from './rythmiseis.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 const HSYXIA_MS = 30_000;         // αυτόματο: τα αρχεία πρέπει να μην έχουν αλλάξει 30''
@@ -508,7 +509,7 @@ function sfalmaGeniko(e, pou) {
   try { f = JSON.parse(readFileSync(FAKELOI, 'utf8')); } catch {
     // χωρίς μνήμη φακέλων (πρώτη φορά ή χαλασμένο .katastasi): όσοι φάκελοι βγαίνουν από το config.json
     try {
-      for (const id of Object.keys(JSON.parse(readFileSync(join(RIZA, 'config.json'), 'utf8')).erga || {})) {
+      for (const id of Object.keys(diavaseConfig(RIZA).erga || {})) {
         try { f[id] = fakelosErgou(id); } catch { /* */ }
       }
     } catch { /* μόνο το log */ }
@@ -544,7 +545,7 @@ function meKleidaria(fn) {
 function gyros() {
   let conf, selida;
   try {
-    conf = JSON.parse(readFileSync(join(RIZA, 'config.json'), 'utf8'));
+    conf = diavaseConfig(RIZA);
     selida = ergoSelidas(conf);
   } catch (e) {
     sfalmaGeniko(e, 'config.json');
