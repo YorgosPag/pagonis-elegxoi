@@ -1,5 +1,5 @@
 // Δοκιμές του montela_etoimasia.mjs (3D-ΜΕΣΑ-01, #44): το GLB των χώρων (index.xoroi) ανεβαίνει μόνο όταν το δηλώνει το
-// index, με ίδια bytes και sha256· κάθε άλλο GLB απορρίπτεται όπως πριν. Χωρίς σύνδεση.
+// index, με ίδια bytes και sha256· το ίδιο για το GLB των δωματίων (index.domatia, #546)· κάθε άλλο GLB απορρίπτεται. Χωρίς σύνδεση.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
-import { KLEIDI_XORON, etoimase } from '../montela_etoimasia.mjs';
+import { EKSTRA_GLB, KLEIDI_DOMATION, KLEIDI_XORON, etoimase } from '../montela_etoimasia.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const fakeloi = [];
@@ -77,5 +77,76 @@ describe('montela_etoimasia: GLB των χώρων (index.xoroi)', () => {
     const f = fakelos({ xoroi: null, glbXoron: null });
     writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: 'xoroi', sha256: sha('orofos-0') }] }));
     assert.throws(() => etoimase(f), /μη έγκυρος όροφος «xoroi»/);
+  });
+});
+
+// ΑΝΕΒ-ΔΩΜ-01 (#546): το GLB των δωματίων (index.domatia, pagonis-bim#346) με τους ίδιους ελέγχους με τους χώρους.
+/** Φάκελος με όροφο 0, GLB χώρων και GLB δωματίων. `domatia` = η εγγραφή του index (null = καμία). */
+function fakelosDomation({ domatia, glbDomation = 'domatia-glb', alla = {} } = {}) {
+  const f = fakelos({ alla });
+  if (glbDomation != null) writeFileSync(join(f, 'montelo_3d_domatia.glb'), glbDomation);
+  const ix = { orofoi: [{ id: '0', sha256: sha('orofos-0') }],
+    xoroi: { arxeio: 'montelo_3d_xoroi.glb', bytes: Buffer.byteLength('xoroi-glb'), sha256: sha('xoroi-glb') } };
+  if (domatia !== null) {
+    ix.domatia = domatia ?? { arxeio: 'montelo_3d_domatia.glb', js: 'montelo_3d_domatia.js', plithos: 136, orato: false,
+      bytes: Buffer.byteLength('domatia-glb'), sha256: sha('domatia-glb'), stroma: 'Δωμάτια' };
+  }
+  writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify(ix));
+  return f;
+}
+
+describe('montela_etoimasia: GLB των δωματίων (index.domatia, #546)', () => {
+  test('δηλωμένο, ίδια bytes και sha256 → ανεβαίνει στο κλειδί «domatia», δίπλα στους χώρους', () => {
+    const r = etoimase(fakelosDomation());
+    assert.equal(KLEIDI_DOMATION, 'domatia');
+    assert.deepEqual(EKSTRA_GLB, ['xoroi', 'domatia']);
+    assert.equal(r.domatia.arxeio, 'montelo_3d_domatia.glb');
+    assert.equal(r.domatia.sha, sha('domatia-glb'));
+    assert.deepEqual(JSON.parse(r.dedomena.domatia), { sha: sha('domatia-glb'), b64: Buffer.from('domatia-glb').toString('base64') });
+    assert.deepEqual(Object.keys(r.dedomena).sort(), ['0', 'domatia', 'index', 'xoroi']);
+    assert.equal(r.ekstra.domatia, r.domatia);
+  });
+
+  test('sha256 που δεν ταιριάζει → σφάλμα', () => {
+    assert.throws(() => etoimase(fakelosDomation({ glbDomation: 'allo-glb-xx' })),
+      /montelo_3d_domatia\.glb: το sha256 του .* δεν είναι αυτό του montelo_3d_index\.json/);
+  });
+
+  test('bytes που δεν ταιριάζουν → σφάλμα', () => {
+    assert.throws(() => etoimase(fakelosDomation({ glbDomation: 'domatia-glb-megalytero' })),
+      /montelo_3d_domatia\.glb: 22 bytes, το montelo_3d_index\.json λέει 11/);
+  });
+
+  test('χωρίς sha256 → σφάλμα', () => {
+    assert.throws(() => etoimase(fakelosDomation({ domatia: { arxeio: 'montelo_3d_domatia.glb' } })), /λείπει το domatia\.sha256/);
+  });
+
+  test('δηλωμένο αλλά λείπει από τον φάκελο → ανεβαίνουν τα υπόλοιπα, με σημείωση', () => {
+    const r = etoimase(fakelosDomation({ glbDomation: null }));
+    assert.deepEqual(r.domatia, { arxeio: 'montelo_3d_domatia.glb', leipei: true });
+    assert.deepEqual(Object.keys(r.dedomena).sort(), ['0', 'index', 'xoroi']);
+  });
+
+  test('GLB δωματίων χωρίς εγγραφή στο index → απορρίπτεται (το σφάλμα του 23/12)', () => {
+    assert.throws(() => etoimase(fakelosDomation({ domatia: null })),
+      /αρχεία που δεν είναι στο montelo_3d_index\.json: montelo_3d_domatia\.glb/);
+  });
+
+  test('χωρίς domatia στο index και χωρίς αρχείο → όπως πριν, κανένα κλειδί domatia', () => {
+    const r = etoimase(fakelosDomation({ domatia: null, glbDomation: null }));
+    assert.equal(r.domatia, null);
+    assert.deepEqual(Object.keys(r.dedomena).sort(), ['0', 'index', 'xoroi']);
+  });
+
+  test('domatia.arxeio εκτός μορφής, ίδιο με όροφο ή με το αρχείο των χώρων → σφάλμα', () => {
+    for (const arxeio of ['../montelo_3d_domatia.glb', 'domatia.glb', 'montelo_3d_0.glb', 'montelo_3d_xoroi.glb', '']) {
+      assert.throws(() => etoimase(fakelosDomation({ domatia: { arxeio, sha256: sha('domatia-glb') } })), /μη έγκυρο domatia\.arxeio/, arxeio);
+    }
+  });
+
+  test('όροφος με id «domatia» → σφάλμα (το κλειδί ανήκει στα δωμάτια)', () => {
+    const f = fakelos({ xoroi: null, glbXoron: null });
+    writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: 'domatia', sha256: sha('orofos-0') }] }));
+    assert.throws(() => etoimase(f), /μη έγκυρος όροφος «domatia»/);
   });
 });
