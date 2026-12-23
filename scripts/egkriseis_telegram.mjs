@@ -37,7 +37,8 @@ import {
 } from './gefyra_thematon.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
 import { mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from './sygxronismos_fakelou.mjs';
-import { KATHE_PYLI_MS, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
+import { Worker } from 'node:worker_threads';
+import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 
 export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
@@ -615,9 +616,16 @@ async function trexe() {
   let epomenoThematon = 0;
   let epomeniPyli = 0;
   const pelatesPylis = new Map();
+  // ΠΥΛΗ-Γ (#446): η πύλη σε δικό της worker thread, ώστε τα spawnSync της γέφυρας / του συγχρονισμού να μην τη
+  // σταματούν για λεπτά. Το κλειδί περνά μόνο στη μνήμη (workerData). Με --mia, ή αν ο worker πέσει, τρέχει στον βρόχο.
+  const ergatis = mia ? { zei: () => false, stamata: async () => {} } : ergatisPylis({
+    ftiaxe: () => new Worker(new URL('./pyli_g_ergatis.mjs', import.meta.url),
+      { workerData: { kleidi: diavaseKleidi(), chatId: d.chatId, fakelos: FAKELOS } }),
+    log: d.log,
+  });
   const pyli = {
     gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo)).get(repo),
-    tg: d.tg, chatId: d.chatId, mnimi: mnimiPylisSeArxeio(join(FAKELOS, 'pyli_g.json')), log: d.log,
+    tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
   };
   const gefyra = { vasi: vasiFirebase(), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
   const eidomenaLoridon = new Map();   // ΡΟΗ-03: τι έχει ήδη ειπωθεί στον Γιώργο για κάθε λωρίδα
@@ -634,8 +642,9 @@ async function trexe() {
           await elegxeErotiseis({ gh: d.erotiseis, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ ερωτήσεις λωρίδων: ${e.message}`));
           await elegxeLorides({ mnimi: mnimiLoridon(), eidomena: eidomenaLoridon, steile: fakelos.steile, log: d.log }).catch(e => d.log(`✗ λωρίδες: ${e.message}`));
         }
-        if (Date.now() >= epomeniPyli) {   // ΠΥΛΗ-Γ: σφάλμα της πύλης δεν σταματά ποτέ τον βρόχο
+        if (!ergatis.zei() && Date.now() >= epomeniPyli) {   // ΠΥΛΗ-Γ: σφάλμα της πύλης δεν σταματά ποτέ τον βρόχο
           epomeniPyli = Date.now() + KATHE_PYLI_MS;
+          pyli.mnimi ||= mnimiPylisSeArxeio(join(FAKELOS, 'pyli_g.json'));   // ό,τι έγραψε ο worker: κανένα διπλό μήνυμα
           await gyrosPylis(pyli).catch(e => d.log(`✗ πύλη: ${e.message.slice(0, 300)}`));
         }
         if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
@@ -658,7 +667,7 @@ async function trexe() {
         await new Promise(r => setTimeout(r, 30_000));   // χωρίς δίκτυο: ξαναδοκιμάζει σε 30''
       }
     } while (!mia);
-  } finally { closeSync(fd); rmSync(kl, { force: true }); }
+  } finally { await ergatis.stamata(); closeSync(fd); rmSync(kl, { force: true }); }
   // ΜΕΤΑ την απελευθέρωση της κλειδαριάς, αλλιώς το νέο αντίγραφο θα έβλεπε «τρέχει ήδη» και θα έφευγε
   if (epanekkinisi) {
     spawn(process.execPath, process.argv.slice(1), { cwd: RIZA, detached: true, stdio: 'ignore', windowsHide: true }).unref();

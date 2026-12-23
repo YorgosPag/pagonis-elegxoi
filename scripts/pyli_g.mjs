@@ -241,3 +241,39 @@ export async function gyrosPylis(d) {
   }
   return apotelesmata;
 }
+
+/** Ο βρόχος της πύλης: ένας γύρος κάθε KATHE_PYLI_MS, χωρίς επανείσοδο (ο επόμενος ξεκινά μόνο όταν τελειώσει ο
+ *  προηγούμενος). Τρέχει σε δικό του worker thread (pyli_g_ergatis.mjs), ώστε τα spawnSync του κύριου βρόχου
+ *  (γέφυρα θεμάτων / firebase, συγχρονισμός / git, ανέβασμα) να μην τον σταματούν για λεπτά (#446). */
+export async function vroxosPylis(d, { perimene = ms => new Promise(r => setTimeout(r, ms)), synexise = () => true } = {}) {
+  while (synexise()) {
+    await gyrosPylis(d).catch(e => d.log(`✗ πύλη: ${String(e?.message ?? e).slice(0, 300)}`));
+    if (!synexise()) break;
+    await perimene(KATHE_PYLI_MS);
+  }
+}
+
+/** Το κύριο νήμα ξεκινά τον worker της πύλης. ftiaxe() = new Worker(…). Μηνύματα { log } πάνε στο log του bot.
+ *  Αν ο worker πέσει (error / exit χωρίς stamata), zei() = false και το bot ξανατρέχει την πύλη μέσα στον βρόχο του
+ *  (όπως πριν): η πύλη δεν σταματά ποτέ. */
+export function ergatisPylis({ ftiaxe, log }) {
+  let zei = false, stamatise = false, w = null;
+  try {
+    w = ftiaxe();
+    zei = true;
+  } catch (e) {
+    log(`✗ πύλη: ο worker δεν ξεκίνησε (${e.message}) — η πύλη τρέχει μέσα στον βρόχο`);
+    return { zei: () => false, stamata: async () => {} };
+  }
+  w.on('message', m => { if (m && typeof m.log === 'string') log(m.log); });
+  w.on('error', e => { zei = false; log(`✗ πύλη: ο worker έπεσε (${String(e?.message ?? e).slice(0, 300)}) — η πύλη τρέχει μέσα στον βρόχο`); });
+  w.on('exit', code => {
+    if (zei && !stamatise) log(`✗ πύλη: ο worker τερμάτισε (κωδικός ${code}) — η πύλη τρέχει μέσα στον βρόχο`);
+    zei = false;
+  });
+  w.unref?.();   // δεν κρατά ζωντανή τη διεργασία (επανεκκίνηση του bot)
+  return {
+    zei: () => zei,
+    stamata: async () => { stamatise = true; zei = false; try { await w.terminate(); } catch { /* */ } },
+  };
+}
