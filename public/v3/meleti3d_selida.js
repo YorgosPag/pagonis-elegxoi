@@ -9,6 +9,7 @@ import { anoixeMeleti3d } from './meleti3d.js';
 import { elegxosEkdosis, plaisioMeletis, prosartise, seV3 } from './stroseis_meletis.js';
 import { einaiTouAkinitou, vresAkinito } from './mesa_akinito.js';
 import { einaiKlasi } from './akinito.js';
+import { deseEpilogiStroseon } from './epilogi_stroseon.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
 
@@ -133,6 +134,7 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * meleti: τα δεδομένα της μελέτης (D) για τον έλεγχο έκδοσης και τις στρώσεις.
  * stroseis({THREE, v3, plaisio}) → THREE.Object3D: η ομάδα των στρώσεων της μελέτης (εκ., z = −y), που μπαίνει στη σκηνή.
  * plaisio: προαιρετικό {x0, y0, ana_metro, stathmi} (αλλιώς από τη μελέτη ή με ευθυγράμμιση, stroseis_meletis.js).
+ * otanEpilogi(i): κλικ σε στοιχείο των στρώσεων της μελέτης (userData.i, epilogi_stroseon.js, #497)· ο v3 επιλέγει μόνο το IFC.
  * styl / parametroiStyl: το στυλ προβολής στην αρχή (#466: 'sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
  *   Η επιλογή του χρήστη μένει στη μνήμη (`mnimi`: {getItem, setItem} της σελίδας, κλειδί MNIMI_STYL) και έχει προτεραιότητα· χωρίς αυτήν, `styl` (STYL_MELETIS).
  * otanAntigrafo(): κουμπί προς το παλιό σχηματικό του κελύφους (αντίγραφο walls3d / beams), μόνο για σύγκριση (#466).
@@ -142,7 +144,7 @@ export const XROMATA_EKDOSIS = Object.freeze({
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
-  styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null, otanSxhmatiko = null, mnimi = null,
+  styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null, otanSxhmatiko = null, otanEpilogi = null, mnimi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida } = {}) {
   otanAntigrafo ??= otanSxhmatiko;
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
@@ -211,6 +213,10 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     if (!omada) return;
     apot.vgaleStroseis = prosartise(apot.v3, omada, p);
     apot.plaisio = p; apot.stroseis = omada;
+    const cv = apot.v3.eswteriko?.renderer?.domElement;
+    if (typeof otanEpilogi === 'function' && cv) {
+      apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan: otanEpilogi });
+    }
     if (p.pigi === 'eythygrammisi') m.textContent = KEIMENA.eythygrammisi;
   }
   async function ksekina(c, m, e) {
