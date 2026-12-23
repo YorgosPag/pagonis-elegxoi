@@ -214,3 +214,39 @@ test('αποθήκη: παλιά κλειστή Α → κλειστές Α κα�
   assert.equal(omada(doxeio, 'S').querySelector('button.v3-ep-velos').getAttribute('aria-expanded'), 'false');
   assert.deepEqual([...diavaseKleistes(ap)].sort(), ['A', 'S']);
 });
+
+// #386 διόρθωση: η υπογραφή του μενού από τις διευθύνσεις των στοιχείων, όχι από το πλήθος τους
+test('αλλαγή ορόφου με ίδιο πλήθος στοιχείων: τα κουμπιά του φέροντος και των σκαλών δείχνουν τις νέες διευθύνσεις', () => {
+  const OR = {
+    1: [{ ifc: 'IfcColumn', ly: 'ΦΕΡΩΝ' }, { ifc: 'IfcColumn', ly: 'ΦΕΡΩΝ' }, { ifc: 'IfcStair', ly: 'ΣΚΑΛΕΣ' }, { ifc: 'IfcWall', ly: 'ΤΟΙΧΟΠΟΙΙΕΣ' }],
+    2: [{ ifc: 'IfcWall', ly: 'ΤΟΙΧΟΠΟΙΙΕΣ' }, { ifc: 'IfcStair', ly: 'ΣΚΑΛΕΣ' }, { ifc: 'IfcColumn', ly: 'ΦΕΡΩΝ' }, { ifc: 'IfcColumn', ly: 'ΦΕΡΩΝ' }],
+  };
+  let oratoi = ['1'];
+  const kryfa = new Set(), akr = new Map(), emit = t => (akr.get(t) || []).forEach(f => f());
+  const tri = (n, kr) => (!n ? null : kr === 0 ? 'true' : kr === n ? 'false' : 'mixed');
+  const v3 = {
+    euretirio: { layers: {} },
+    epipedaPouXrisimopoiountai: () => seiraEpipedon(['ΦΕΡΩΝ', 'ΣΚΑΛΕΣ', 'ΤΟΙΧΟΠΟΙΙΕΣ']),
+    oratoiOrofoi: () => [...oratoi],
+    stoixeia: o => OR[o] || [],
+    epipedo() {},
+    oratotita: {
+      komvos(k) {
+        const l = Array.isArray(k) ? k : oratoi.flatMap(o => OR[o].map((f, id) => ({ orofos: o, id, f }))).filter(x => x.f.ly === k.ly);
+        return tri(l.length, l.filter(x => kryfa.has(`${x.orofos}:${x.id}`)).length);
+      },
+      vale(k, orato) { for (const x of k) (orato ? kryfa.delete(`${x.orofos}:${x.id}`) : kryfa.add(`${x.orofos}:${x.id}`)); emit('oratotita'); },
+      monoAuto() {},
+    },
+    on: (t, f) => { if (!akr.has(t)) akr.set(t, []); akr.get(t).push(f); },
+  };
+  const doxeio = new Kombos(neoDoc(), 'div'); doxeio.id = 'v3layers';
+  epipedaUI(doxeio, v3, { log: { warn() {} } });
+  const fk = id => doxeio.querySelector(`button[data-fk="${id}"]`);
+  oratoi = ['2']; emit('orofoi');   // ίδιο πλήθος (2 υποστυλώματα, 1 σκάλα), άλλες θέσεις
+  klik(doxeio, fk('ypostylomata'));
+  assert.deepEqual([...kryfa].sort(), ['2:2', '2:3'], 'τα υποστυλώματα του ορόφου 2, όχι οι θέσεις 0/1 του ορόφου 1');
+  klik(doxeio, fk('skales'));
+  assert.ok(kryfa.has('2:1') && !kryfa.has('1:2'), 'η σκάλα του ορόφου 2');
+  assert.equal(fk('ypostylomata').getAttribute('aria-pressed'), 'false');
+});
