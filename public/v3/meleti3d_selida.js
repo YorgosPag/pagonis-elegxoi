@@ -6,7 +6,7 @@
 // ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): ένα 3D. Έπιπλα, Η/Μ, ζώνες, φύλλα και τόξα της μελέτης μπαίνουν ως στρώσεις πάνω στο IFC
 // (stroseis_meletis.js). Η εμφάνιση του σχηματικού μένει ως στυλ προβολής πάνω στο IFC (styl_provolis.js). Ορατός έλεγχος έκδοσης: sha256 του IFC της μελέτης ↔ πηγή του 3D.
 import { anoixeMeleti3d } from './meleti3d.js';
-import { elegxosEkdosis, plaisioMeletis, prosartise, seV3 } from './stroseis_meletis.js';
+import { elegxosEkdosis, plaisioMeletis, prosartise, seV3, stathmiDapedou } from './stroseis_meletis.js';
 import { einaiTouAkinitou, vresAkinito } from './mesa_akinito.js';
 import { einaiKlasi } from './akinito.js';
 import { deseEpilogiStroseon } from './epilogi_stroseon.js';
@@ -95,8 +95,6 @@ export const KEIMENA = Object.freeze({
   eythygrammisi: 'Οι στρώσεις της μελέτης μπήκαν με ευθυγράμμιση στο όριο του ακινήτου (θέσεις κατά προσέγγιση εκατοστών).',
   styl: Object.freeze({ sxhmatiko: 'Σχηματικό', realistiko: 'Ρεαλιστικό / IFC' }),
   stylT: 'Στυλ προβολής του ίδιου μοντέλου IFC (όπως τα «Visual Styles»): Σχηματικό = ανοιχτή παλέτα ανά κατηγορία, Ρεαλιστικό = χρώματα υλικών του IFC',
-  antigrafo: 'Παλιό σχηματικό (αντίγραφο)',
-  antigrafoT: 'Το παλιό σχηματικό 3D από το αντίγραφο walls3d / beams της μελέτης· μένει για σύγκριση ώσπου το «Σχηματικό» πάνω στο IFC δείξει το ίδιο (#466)',
 });
 
 /**
@@ -141,18 +139,15 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * otanEpilogi(i): κλικ σε στοιχείο των στρώσεων της μελέτης (userData.i, epilogi_stroseon.js, #497)· ο v3 επιλέγει μόνο το IFC.
  * styl / parametroiStyl: το στυλ προβολής στην αρχή (#466: 'sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
  *   Η επιλογή του χρήστη μένει στη μνήμη (`mnimi`: {getItem, setItem} της σελίδας, κλειδί MNIMI_STYL) και έχει προτεραιότητα· χωρίς αυτήν, `styl` (STYL_MELETIS).
- * otanAntigrafo(): κουμπί προς το παλιό σχηματικό του κελύφους (αντίγραφο walls3d / beams), μόνο για σύγκριση (#466).
- *   `otanSxhmatiko` (όνομα του πρώτου commit του #466) γίνεται δεκτό ως συνώνυμο, ώστε παλιό κέλυφος με νέο v3 να μη χάνει
- *   τον δρόμο προς το παλιό 3D.
+ * ΦΕΡ-ΜΕΛ-01 (#532): το κουμπί του παλιού σχηματικού (otanAntigrafo / otanSxhmatiko, αντίγραφο walls3d / beams) αποσύρθηκε (Κ-099).
  * piges: {index, pigi} και προαιρετικά dedomena3d(diadromi) → {sha, json} | null (θέση έργου IfcSite για τον Ήλιο) και
  *   vorras(index) → μοίρες | null (βορράς του IFC), ΗΛΙΟΣ-ΜΕΛ-01 (montela_piges.js, meleti-fortotis.js).
  * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi), thesiErgou(), iliosKatastasi() }
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
-  styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null, otanSxhmatiko = null, otanEpilogi = null, mnimi = null,
+  styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, mnimi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
-  otanAntigrafo ??= otanSxhmatiko;
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
   let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null;
   let stylTora = apoMnimi in KEIMENA.styl ? apoMnimi : styl in KEIMENA.styl ? styl : STYL_MELETIS;
@@ -194,12 +189,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       b.onclick = () => epilogiXristi(k);
       koumpiaStyl.push(b); s.append(b);
     }
-    if (typeof otanAntigrafo === 'function') {
-      const b = doc.createElement('button');
-      b.type = 'button'; b.className = 'meleti-v3-antigrafo'; b.textContent = KEIMENA.antigrafo; b.title = KEIMENA.antigrafoT;
-      b.onclick = () => otanAntigrafo();
-      s.append(b);
-    }
+    // ΦΕΡ-ΜΕΛ-01 (#532, Κ-099): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)»· τοίχοι / δοκοί / πλάκες μόνο από το IFC.
     deixeStyl();
     omadaStyl = s;
     pl.append(c, m, e, s);
@@ -215,7 +205,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   }
   async function valeStroseis(m) {
     if (typeof stroseis !== 'function') return;
-    const p = plaisioMeletis(meleti, apot.xoroiFeats, { kwd, plaisio });
+    const fo = apot.euretirio?.orofoi?.find(o => String(o.id) === String(apot.orofos));
+    const p = plaisioMeletis(meleti, apot.xoroiFeats, { kwd, plaisio, ffl: stathmiDapedou(fo) });
     if (!p.ok) { m.textContent = p.minima; return; }
     const THREE = await three();
     const omada = stroseis({ THREE, v3: apot.v3, plaisio: p });
