@@ -63,5 +63,20 @@ export function parathyroZoom(a, b, analogia, oria = ORIA_ZOOM_2D) {
   return [cx - W / 2, cy - H / 2, W, H];
 }
 
+/** Περιθώριο «Εστίασης» (κλάσμα της πλευράς του στοιχείου ανά πλευρά): λίγος αέρας γύρω του, όπως το F των Revit / Navisworks. */
+export const PERITHORIO_ESTIASIS = 0.15;
+
+/**
+ * «Εστίαση» (F) στο επιλεγμένο στοιχείο ή χώρο της κάτοψης (όπως το 3D, ploigisi.js): το πλαίσιο κουτί = [x, y, w, h]
+ * (συντεταγμένες SVG, π.χ. getBBox) γεμίζει την προβολή με αναλογία analogia = πλάτος / ύψος της οθόνης, με περιθώριο ανά
+ * πλευρά. Ίδιο κέντρο· τηρεί τα όρια του ζουμ (ένα σημείο, w = h = 0, δίνει το ελάχιστο πλάτος). → [x, y, w, h] ή null.
+ */
+export function estiasiSeKouti(kouti, analogia, perithorio = PERITHORIO_ESTIASIS, oria = ORIA_ZOOM_2D) {
+  if (!Array.isArray(kouti) || kouti.length !== 4 || !kouti.every(arithmos) || kouti[2] < 0 || kouti[3] < 0) return null;
+  const m = arithmos(perithorio) && perithorio > 0 ? perithorio : 0;
+  const [x, y, w, h] = kouti, dx = w * m, dy = h * m;
+  return parathyroZoom([x - dx, y - dy], [x + w + dx, y + h + dy], analogia, oria);
+}
+
 /** Αρκετά μεγάλο το ορθογώνιο (px οθόνης) για «Παράθυρο ζουμ»; Μικρότερο = απλό κλικ. */
 export const einaiParathyro = (dx, dy, orio = PARATHYRO_PX) => Math.abs(dx) > orio && Math.abs(dy) > orio;
