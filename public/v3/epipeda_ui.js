@@ -166,10 +166,14 @@ export function epipedaUI(doxeio, v3, r = {}) {
     epivoliRolon();
     kena = kenaEpipeda(ola, oratoi.map(o => v3.stoixeia(o)), epipedoStoixeiou);
     for (const ly of ola) if (v3.xoroi?.einai?.(ly)) kena.delete(ly);   // 3D-ΜΕΣΑ-01 (#44): οι χώροι ζουν στο δικό τους GLB (lazy)
+    // #467: ρολά κλειστά ⇒ ορατό = επίπεδο ορατό ΚΑΙ ρολά ανοιχτά· το κουμπί του επιπέδου δείχνει το επίπεδο, όχι τα ρολά
+    // (αλλιώς τα «Κουφώματα» θα ήταν πάντα «μερικώς» και το κλικ θα τα έδειχνε αντί να τα κρύψει). Επίπεδο μόνο με ρολά = κενό.
+    const xr = rolaOrata ? new Map() : xorisRola();
+    for (const [ly, lis] of xr) if (!lis.length) kena.add(ly);
     const ana = new Map();
     for (const b of doxeio.querySelectorAll('button[data-l3]')) {
       const ly = b.dataset.l3, keno = kena.has(ly);
-      const k = v3.xoroi?.einai?.(ly) ? String(v3.xoroi.orato(ly)) : (v3.oratotita.komvos({ ly }) ?? 'true');
+      const k = v3.xoroi?.einai?.(ly) ? String(v3.xoroi.orato(ly)) : (xorisRolaKatastasi(ly, xr) ?? v3.oratotita.komvos({ ly }) ?? 'true');
       ana.set(ly, k);
       b.setAttribute('aria-pressed', k);
       b.classList.toggle('keno', keno); b.disabled = keno; b.title = keno ? TITLOS_KENOU : ly;
@@ -197,6 +201,22 @@ export function epipedaUI(doxeio, v3, r = {}) {
     }
   }
 
+  /**
+   * #467: τα στοιχεία των επιπέδων που έχουν ρολά, ΧΩΡΙΣ τα ρολά ([{orofos, id}] ανά επίπεδο, από τους ορατούς ορόφους). Με αυτά
+   * κρίνεται το επίπεδο όταν ο διακόπτης είναι κλειστός: τα ρολά τα κρύβει ο διακόπτης, όχι το επίπεδο.
+   */
+  function xorisRola() {
+    const m = new Map(), rolaId = new Set(rola.map(x => `${x.orofos}|${x.id}`));
+    for (const x of rola) m.set(x.ly, []);
+    if (!m.size) return m;
+    for (const o of v3.oratoiOrofoi()) v3.stoixeia(o).forEach((f, id) => {
+      const lis = m.get(epipedoStoixeiou(f)); if (lis && !rolaId.has(`${o}|${id}`)) lis.push({ orofos: o, id });
+    });
+    return m;
+  }
+  /** Η κατάσταση του επιπέδου χωρίς τα ρολά του· null = το επίπεδο έχει μόνο ρολά (τίποτα άλλο να δείξει / κρύψει). */
+  const xorisRolaKatastasi = (ly, xr) => { const lis = xr.get(ly); return !lis ? undefined : lis.length ? v3.oratotita.komvos(lis) : null; };
+
   /** #467: διακόπτης κλειστός ⇒ κρύβει όσα ρολά φαίνονται ακόμη (μετά από «Όλα», επίπεδο, νέο όροφο). Χωρίς δεύτερη ανανέωση. */
   function epivoliRolon() {
     if (rolaOrata || !rola.length || v3.oratotita.komvos(dieftynsi(rola)) === 'false') return;
@@ -208,7 +228,8 @@ export function epipedaUI(doxeio, v3, r = {}) {
   /** #467: άνοιγμα / κλείσιμο του διακόπτη. Άνοιγμα: ξαναφαίνονται τα ρολά, εκτός από όσα είναι σε επίπεδο κρυμμένο ολόκληρο. */
   function rolaDiakoptis(orato) {
     rolaOrata = orato; grapseRola(apothiki, orato);
-    const lis = orato ? rola.filter(x => v3.oratotita.komvos({ ly: x.ly }) !== 'false') : rola;
+    const xr = xorisRola();   // επίπεδο κρυμμένο = κρυμμένα όλα τα ΑΛΛΑ στοιχεία του (τα ρολά τα έκρυβε ο διακόπτης)
+    const lis = orato ? rola.filter(x => xorisRolaKatastasi(x.ly, xr) !== 'false') : rola;
     if (lis.length) deixeStoixeia(dieftynsi(lis), orato); else ananeosi();
   }
 
