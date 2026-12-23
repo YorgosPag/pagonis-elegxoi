@@ -18,6 +18,7 @@ import {
   synopsiElegxon, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { apofasiElegxouClaude, giatiOxi, minima, minimaEtoimo, simadi } from './telegram_pr_minima.mjs';
+import { enimeroseMinymataPR } from './telegram_minymata.mjs';
 
 /** Το όνομα του status check (required στο ruleset του main). */
 export const ELEGXOS_DEKTO = 'dekto-syntonisti';
@@ -116,6 +117,8 @@ export function ghPylis(repo, trexe = spawnSync) {
     afairese: (n, etiketa) => gh(['pr', 'edit', String(n), '-R', repo, '--remove-label', etiketa]),
     prosthese: (n, etiketa) => gh(['pr', 'edit', String(n), '-R', repo, '--add-label', etiketa]),
     sxolio: (n, keimeno) => gh(['pr', 'comment', String(n), '-R', repo, '--body', keimeno]),
+    /** TG-ΚΟΥΜΠΙΑ-01: MERGED | CLOSED | OPEN */
+    katastasi: n => JSON.parse(gh(['pr', 'view', String(n), '-R', repo, '--json', 'state'])).state,
   };
 }
 
@@ -220,11 +223,15 @@ export async function gyrosPylis(d) {
   const prwtiFora = d.mnimi.arxiki() && !d.ksekinise;
   const apotelesmata = {};
   const anoixta = new Set();
+  const olaAnoixta = new Set();     // και τα draft: για το μητρώο μηνυμάτων «ανοιχτό» = ό,τι δεν έχει κλείσει
+  const diavastikan = new Set();
   let olaDiavastikan = true;
   for (const repo of Object.values(APOTHETIRIA)) {
     let prs;
     try { prs = d.gh(repo).anoixta(); } catch (e) { d.log(`✗ πύλη ${repo}: ${e.message}`); olaDiavastikan = false; continue; }
+    diavastikan.add(repo);
     for (const pr of prs) {
+      olaAnoixta.add(`${repo}#${pr.n}`);
       if (pr.draft) continue;
       const kl = `${repo}#${pr.n}`;
       anoixta.add(kl);
@@ -239,7 +246,32 @@ export async function gyrosPylis(d) {
     try { d.mnimi.krata(anoixta); } catch { /* */ }
     for (const kl of [...d.katastaseis.keys()]) if (!anoixta.has(kl)) d.katastaseis.delete(kl);
   }
+  if (d.minymata) await sarosiMinymaton(d, olaAnoixta, diavastikan);
   return apotelesmata;
+}
+
+/** TG-ΚΟΥΜΠΙΑ-01 (#545): μηνύματα με κουμπιά για PR που δεν είναι πια ανοιχτά (merge ή κλείσιμο από οποιονδήποτε, π.χ. τον
+ *  συντονιστή ή το GitHub Mobile) γίνονται «✅ Μπήκε» / «⛔ Κλειστό» χωρίς κουμπιά. Μόνο για repositories που διαβάστηκαν
+ *  σε αυτόν τον γύρο· η κατάσταση επιβεβαιώνεται με `gh pr view` (ποτέ «κλειστό» από μια λίστα που ίσως κόπηκε). Δεν πετά. */
+export async function sarosiMinymaton(d, anoixta, diavastikan) {
+  let eggrafes;
+  try { eggrafes = d.minymata.oles(); } catch (e) { d.log(`✗ μητρώο μηνυμάτων: ${e.message}`); return {}; }
+  const egine = {};
+  const prs = new Map();
+  for (const e of eggrafes) {
+    const kl = `${e.repo}#${e.n}`;
+    if (diavastikan.has(e.repo) && !anoixta.has(kl)) prs.set(kl, e);
+  }
+  for (const [kl, e] of prs) {
+    let state;
+    try { state = d.gh(e.repo).katastasi(e.n); } catch (err) { d.log(`✗ πύλη ${kl}: κατάσταση για το μητρώο μηνυμάτων: ${err.message.slice(0, 200)}`); continue; }
+    const katastasi = state === 'MERGED' ? 'mpike' : state === 'CLOSED' ? 'kleisto' : null;
+    if (!katastasi) continue;
+    const n = await enimeroseMinymataPR({ tg: d.tg, chatId: d.chatId, mitroo: d.minymata, log: d.log }, e.repo, e.n, katastasi);
+    egine[kl] = katastasi;
+    d.log(`[PR ${onomaPR({ n: e.n, kod: kodikosRepo(e.repo) })}] ${katastasi === 'mpike' ? 'μπήκε' : 'έκλεισε'}: ${n} μήνυμα(τα) χωρίς κουμπιά`);
+  }
+  return egine;
 }
 
 /** Ο βρόχος της πύλης: ένας γύρος κάθε KATHE_PYLI_MS, χωρίς επανείσοδο (ο επόμενος ξεκινά μόνο όταν τελειώσει ο

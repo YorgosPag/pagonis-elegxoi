@@ -7,15 +7,20 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { telegram } from './egkriseis_koina.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
 import { ghPylis, mnimiPylisSeArxeio, vroxosPylis } from './pyli_g.mjs';
+import { meKatagrafi, mitrooSeArxeio } from './telegram_minymata.mjs';
 
 if (parentPort && workerData) {
   const { kleidi, chatId, fakelos } = workerData;
   const pelates = new Map();
+  const log = m => parentPort.postMessage({ log: m });
+  // TG-ΚΟΥΜΠΙΑ-01 (#545): τα μηνύματα με κουμπιά καταγράφονται· όταν το PR μπει ή κλείσει, η πύλη τα ενημερώνει
+  const minymata = mitrooSeArxeio(join(fakelos, 'telegram_minymata.json'));
   await vroxosPylis({
     gh: repo => pelates.get(repo) || pelates.set(repo, ghPylis(repo)).get(repo),
-    tg: telegram(kleidi, undefined, { grammi: diavaseGrammiEkdosis }),
+    tg: meKatagrafi(telegram(kleidi, undefined, { grammi: diavaseGrammiEkdosis }), minymata, log),
     chatId,
     mnimi: mnimiPylisSeArxeio(join(fakelos, 'pyli_g.json')),
-    log: m => parentPort.postMessage({ log: m }),
+    minymata,
+    log,
   });
 }
