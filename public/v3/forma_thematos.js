@@ -15,7 +15,7 @@ export const KEIMENA_FORMAS = Object.freeze({
   foni: '🎤 Υπαγόρευση', foniStop: '■ Ακούω… (σταμάτα)',
   foniT: 'Υπαγόρευση με τη φωνή (ελληνικά): το κείμενο μπαίνει στον δρομέα· κρατιέται μόνο το κείμενο, ποτέ ήχος · Esc: τέλος',
   foniOxi: 'Η αναγνώριση φωνής δεν ξεκίνησε.', protasi: t => `Προτεινόμενος: ${t} (Tab για αποδοχή)`,
-  xorisTitlo: 'Γράψε τίτλο.', plaisio: 'Πλαίσιο (αυτόματο)', prostheta: 'Μελέτη',
+  xorisTitlo: 'Γράψε τίτλο.', forma: 'Νέο θέμα', plaisio: 'Πλαίσιο (αυτόματο)', prostheta: 'Μελέτη',
 });
 
 /** Η σειρά των μερών της φόρμας (ίδια σε κάθε σελίδα· τα «prostheta» υπάρχουν μόνο όπου η σελίδα τα δίνει). */
@@ -51,7 +51,7 @@ export function thesiFormas({ x, y }, { w, h }, { vw, vh }, { pano = 0, akri = 4
 
 const STYL = `
 .forma-thematos{display:grid;gap:6px;margin:6px 0;padding:8px;border:1px solid var(--line,var(--border,#bbb));border-radius:8px;font-size:13px}
-.forma-thematos[hidden]{display:none}
+.forma-thematos[hidden],.forma-thematos [hidden]{display:none!important}
 .forma-thematos label{display:grid;gap:2px}
 .forma-thematos .v3th-r{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
 .forma-thematos button,.forma-thematos select,.forma-thematos input,.forma-thematos textarea{font:inherit;min-height:32px}
@@ -89,7 +89,7 @@ export function formaThematos(doc, { prothema = 'v3th', forma = null, prostheta 
 
   valeStyl(doc);
   const fo = forma || el('form');
-  fo.id = I.forma; fo.hidden = true; fo.noValidate = true; fo.setAttribute('novalidate', '');
+  fo.id = I.forma; fo.hidden = true; fo.setAttribute('aria-label', K.forma); fo.noValidate = true; fo.setAttribute('novalidate', '');
   if (!String(fo.className || '').split(/\s+/).includes('forma-thematos')) fo.className = `${fo.className || ''} forma-thematos`.trim();
   fo.replaceChildren();
 
@@ -113,7 +113,7 @@ export function formaThematos(doc, { prothema = 'v3th', forma = null, prostheta 
   fo.append(perilipsi, plEl, prEl, etiketa(K.titlos, titlos), etiketa(K.entoli, entoli), prevL, foniR,
     grammi(typosL, typos), grammi(etiketa(K.sovarotita, sovarotita), etiketa(K.ypefthynos, ypefthynos)), grammi(ok, ak));
 
-  let plaisio = null;
+  let plaisio = null, prinEstiasi = null, apothikevei = false;
   const protasi = () => (plaisio ? protinomenosTitlos(plaisio) : '');
   function deixePlaisio() {
     const dl = plaisio ? dlPlaisiou(doc, plaisio, { titlos: K.plaisio }) : null;
@@ -140,6 +140,7 @@ export function formaThematos(doc, { prothema = 'v3th', forma = null, prostheta 
     e.preventDefault(); titlos.value = pt.slice(0, titlos.maxLength > 0 ? titlos.maxLength : pt.length);
     try { titlos.setSelectionRange(titlos.value.length, titlos.value.length); } catch { /* τίποτα */ }
   });
+  akoue(titlos, 'input', () => titlos.removeAttribute('aria-invalid'));
   prev.onchange = () => { if (prev.value) { entoli.value = prev.value; entoli.focus(); } prev.value = ''; };
 
   // Υπαγόρευση στην «Εντολή διόρθωσης»: Web Speech API, ελληνικά, ΜΟΝΟ κείμενο· όπου δεν υποστηρίζεται, το κουμπί μένει κρυφό
@@ -181,6 +182,7 @@ export function formaThematos(doc, { prothema = 'v3th', forma = null, prostheta 
     sovarotita: sovarotita.value, ypefthynos: ypefthynos.value, plaisio,
   });
   function anoixe({ perilipsi: p = '', plaisio: pl = null, prosfata = [] } = {}) {
+    if (fo.hidden) prinEstiasi = doc.activeElement ?? null;   // για επιστροφή της εστίασης στο κλείσιμο (WAI-ARIA APG)
     perilipsi.textContent = p || '';
     plaisio = pl || null; deixePlaisio(); deixeProstheta();
     const kk = (prosfata || []).filter(Boolean);
@@ -192,15 +194,20 @@ export function formaThematos(doc, { prothema = 'v3th', forma = null, prostheta 
   }
   function kleise() {
     micStop(); micn.textContent = '';
-    fo.hidden = true; fo.reset();
+    const ixe = fo.contains?.(doc.activeElement) ?? false;
+    fo.hidden = true; fo.reset(); titlos.removeAttribute('aria-invalid');
     plaisio = null; deixePlaisio();
+    const p = prinEstiasi; prinEstiasi = null;
+    if (ixe && p && p.isConnected !== false && typeof p.focus === 'function') try { p.focus(); } catch { /* τίποτα */ }
   }
   ak.onclick = () => { kleise(); akyro(); };
   fo.onsubmit = async ev => {
     ev?.preventDefault?.();
+    if (apothikevei) return;   // φύλαξη από διπλή υποβολή (διπλό κλικ / Enter)
     const t = timi();
-    if (!t.titlos) { pes(K.xorisTitlo); titlos.focus(); return; }
-    if (await apothikefsi(t)) kleise();
+    if (!t.titlos) { titlos.setAttribute('aria-invalid', 'true'); pes(K.xorisTitlo); titlos.focus(); return; }
+    apothikevei = true; ok.disabled = true;
+    try { if (await apothikefsi(t)) kleise(); } finally { apothikevei = false; ok.disabled = false; }
   };
 
   return {

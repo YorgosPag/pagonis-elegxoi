@@ -20,6 +20,8 @@ function stoixeio(doc, tag) {
     id: '', className: '', placeholder: '', maxLength: -1, selectionStart: 0, selectionEnd: 0, onclick: null, onchange: null, onsubmit: null,
     setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'id') this.id = String(v); if (k === 'maxlength') this.maxLength = Number(v); },
     getAttribute(k) { return this.attrs[k] ?? null; },
+    removeAttribute(k) { delete this.attrs[k]; },
+    contains(x) { for (let n = x; n; n = n.parentNode) if (n === this) return true; return false; },
     append(...c) { for (const x of c) { x.parentNode = this; this.children.push(x); } },
     replaceChildren(...c) { for (const x of this.children) x.parentNode = null; this.children = []; this.append(...c); },
     remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(x => x !== this); this.parentNode = null; },
@@ -169,4 +171,33 @@ test('η σελίδα μελέτης χτίζει τα ίδια πεδία απ�
   assert.deepEqual(dd.map(x => [x.dataset.pedio, x.textContent]), [['akinito', 'A-DI-1.01'], ['styl', ONOMATA_STYL.realistiko]]);
   K.anoixe({});
   assert.equal(K.pedia.prostheta.children.length, 0, 'η σελίδα ελέγχων δεν έχει πρόσθετα');
+});
+
+test('κρυφά πεδία κρύβονται, προσβασιμότητα, επιστροφή εστίασης, φύλαξη από διπλή υποβολή', async () => {
+  const doc = stiseDoc();
+  let telos, kliseis = 0;
+  const F = formaThematos(doc, { apothikefsi: () => { kliseis++; return new Promise(r => { telos = r; }); } });
+  const P = F.pedia;
+  // το [hidden] νικά το «label{display:grid}» (η σελίδα ελέγχων δεν έχει γενικό [hidden])
+  const styl = doc.head.children.find(x => x.id === 'forma-thematos-styl').textContent;
+  assert.match(styl, /\.forma-thematos \[hidden\][^{]*\{display:none!important\}/);
+  assert.equal(F.forma.attrs['aria-label'], KEIMENA_FORMAS.forma);
+  // εστίαση: επιστρέφει εκεί που ήταν μετά από Άκυρο / Esc
+  const koumpi = doc.createElement('button'); koumpi.focus();
+  F.anoixe({}); assert.equal(doc.activeElement, P.titlos);
+  P.akyro.onclick(); assert.equal(doc.activeElement, koumpi, 'Άκυρο: εστίαση πίσω');
+  koumpi.focus(); F.anoixe({});
+  F.forma.fire('keydown', { key: 'Escape' }); assert.equal(doc.activeElement, koumpi, 'Esc: εστίαση πίσω');
+  // κενός τίτλος ⇒ aria-invalid· φεύγει με την πληκτρολόγηση
+  F.anoixe({});
+  await F.forma.onsubmit({ preventDefault() {} });
+  assert.equal(P.titlos.attrs['aria-invalid'], 'true');
+  P.titlos.value = 'Α'; P.titlos.fire('input');
+  assert.equal(P.titlos.attrs['aria-invalid'], undefined);
+  // διπλή υποβολή όσο περιμένει η αποθήκευση ⇒ μία κλήση
+  const a = F.forma.onsubmit({ preventDefault() {} });
+  const b = F.forma.onsubmit({ preventDefault() {} });
+  assert.equal(kliseis, 1); assert.equal(P.apothikefsi.disabled, true);
+  telos(true); await a; await b;
+  assert.equal(P.apothikefsi.disabled, false); assert.equal(F.anoixti(), false);
 });
