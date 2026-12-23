@@ -10,7 +10,7 @@ import { akyromenesAnamones, apofasi, grammi } from '../anamoni_apofasis.mjs';
 import {
   ANOXI_ROLOGIOU_MS, ORIO_ELEGXOU_MS, ORIO_LIXIS_MS, egkyriAnamoni, krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi,
 } from '../egkriseis_anamoni.mjs';
-import { ERGASIA_TELEGRAM, REPO, koumpi, simansiAkyrosis, simansiEntolis, synopsiElegxon } from '../egkriseis_koina.mjs';
+import { ERGASIA_TELEGRAM, REPO, diavaseKoumpi, koumpi, simansiAkyrosis, simansiEntolis, synopsiElegxon } from '../egkriseis_koina.mjs';
 import { ANAMONES_MERGE_MS, ORIO_GH_MS, elegxeAnamones, ghCli, gyros, prosorinoSfalma } from '../egkriseis_telegram.mjs';
 
 const BIM = 'YorgosPag/pagonis-bim';
@@ -60,8 +60,11 @@ function stisimo(o = {}) {
     return (await gyros(d, 0, 0)).apotelesmata;
   };
   const minimata = () => tgKliseis.filter(k => k.methodos === 'sendMessage').map(k => k.soma.text);
-  const koumpiaEfygan = () => tgKliseis.some(k => k.methodos === 'editMessageReplyMarkup' && k.soma.message_id === 5
-    && k.soma.reply_markup.inline_keyboard.length === 0);
+  // η ΤΕΛΕΥΤΑΙΑ αλλαγή των κουμπιών του μηνύματος δεν έχει κανένα κουμπί απόφασης (τα κουμπιά-ενδείξεις δεν μετρούν)
+  const koumpiaEfygan = () => {
+    const m = tgKliseis.filter(k => k.methodos === 'editMessageReplyMarkup' && k.soma.message_id === 5).at(-1);
+    return !!m && !m.soma.reply_markup.inline_keyboard.flat().some(b => diavaseKoumpi(b.callback_data));
+  };
   return { pr, gh, d, log, anamonesMs, repos, tgKliseis, pata, minimata, koumpiaEfygan };
 }
 

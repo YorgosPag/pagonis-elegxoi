@@ -124,7 +124,7 @@ export function epireazomena(allagmena, { arxeia, keimeno, yparxei }) {
   return { pliris: false, tests: [...tests].sort(), logoi };
 }
 
-function git(args) { return execFileSync('git', args, { cwd: RIZA, encoding: 'utf8', maxBuffer: 64 << 20 }); }
+function git(args) { return execFileSync('git', args, { cwd: RIZA, encoding: 'utf8', maxBuffer: 64 << 20, windowsHide: true }); }
 
 function main(argv) {
   const i = argv.indexOf('--arxeia'), b = argv.indexOf('--base'), h = argv.indexOf('--head');

@@ -8,10 +8,12 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diadromesArxeion, diavaseKoumpi, koumpi, monoMitroo, synopsiElegxon, telegram,
+  APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO, diadromesArxeion, diavaseKoumpi, koumpi, monoMitroo, pliktrologio, synopsiElegxon, telegram,
   xreiazetaiElegxoClaude,
 } from '../egkriseis_koina.mjs';
-import { ANAMONES_MS, diadromesApoGhApi, gyros, pelatesGh } from '../egkriseis_telegram.mjs';
+import {
+  ANAMONES_MS, ORIO_GH_MS, PLIROFORIA, diadromesApoGhApi, ghCli, gyros, orioGhApoRythmiseis, pelatesGh,
+} from '../egkriseis_telegram.mjs';
 
 const BIM = 'YorgosPag/pagonis-bim';
 import { diadromesPR, kyrio, minima, perilipsi } from '../telegram_pr_minima.mjs';
@@ -106,6 +108,14 @@ const patima = (data, apo = GIORGOS) => ({
 });
 const apantiseis = () => kliseis.filter(k => k.methodos === 'answerCallbackQuery').map(k => k.soma.text);
 const minimata = () => kliseis.filter(k => k.methodos === 'sendMessage').map(k => k.soma.text);
+/** Κάθε αλλαγή των κουμπιών του μηνύματος, με τη σειρά· και πόσα κουμπιά ΑΠΟΦΑΣΗΣ έχει μία (όχι τα κουμπιά-ενδείξεις). */
+const allagesKoumpion = () => kliseis.filter(k => k.methodos === 'editMessageReplyMarkup').map(k => k.soma.reply_markup);
+const apofaseis = m => m.inline_keyboard.flat().filter(b => diavaseKoumpi(b.callback_data)).length;
+const endeixeis = m => m.inline_keyboard.flat().filter(b => b.callback_data === 'pliroforia').map(b => b.text);
+/** Τα κουμπιά απόφασης έφυγαν: η τελευταία αλλαγή δεν έχει κανένα. */
+const koumpiaEfygan = () => allagesKoumpion().length > 0 && apofaseis(allagesKoumpion().at(-1)) === 0;
+/** Τα κουμπιά απόφασης είναι στη θέση τους: καμία αλλαγή, ή η τελευταία τα ξαναβάζει (και τα δύο). */
+const koumpiaMenoun = () => allagesKoumpion().length === 0 || apofaseis(allagesKoumpion().at(-1)) === 2;
 /** Το Telegram θέλει απάντηση σε ~15'': η ΠΡΩΤΗ κλήση μετά το getUpdates είναι η απάντηση, πριν από κάθε κλήση στο GitHub. */
 const amesiApantisi = () => assert.equal(kliseis.filter(k => k.methodos !== 'getUpdates')[0].methodos, 'answerCallbackQuery',
   `σειρά: ${kliseis.map(k => k.methodos).join(' → ')}`);
@@ -170,7 +180,7 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.equal(gh.merges.length, 0);
     amesiApantisi();
     assert.match(minimata()[0], /^⚠️ PR #7: Οι έλεγχοι δεν πέρασαν.*syntaxi/);
-    assert.ok(!kliseis.some(k => k.methodos === 'editMessageReplyMarkup'));
+    assert.ok(koumpiaMenoun(), 'τα κουμπιά ξαναμπαίνουν μετά το «⏳ σε εξέλιξη»');
   });
 
   test('διπλό πάτημα → ένα merge, το δεύτερο «έχει ήδη συγχωνευθεί»', async () => {
@@ -422,7 +432,7 @@ describe('ΠΥΛΗ-01: κανένα merge πριν από τον έλεγχο τ
     assert.match(gh.sxolia[0].k, /^Έγκριση σε αναμονή από Γιώργο Παγώνη/, 'ΠΥΛΗ-04: ίχνος της έγκρισης σε αναμονή');
     amesiApantisi();
     assert.match(minimata().at(-1), /^⏳ PR #7: περιμένει τον έλεγχο του Claude\. Δεν έγινε merge\./);
-    assert.ok(!kliseis.some(k => k.methodos === 'editMessageReplyMarkup'), 'τα κουμπιά μένουν για το νέο πάτημα');
+    assert.ok(koumpiaMenoun(), 'τα κουμπιά μένουν για το νέο πάτημα');
     assert.match(log.join('\n'), /\[PR #7\] έγκριση χωρίς merge: λείπει η ετικέτα elegxthike-claude/);
   });
 
@@ -617,7 +627,6 @@ describe('ΠΥΛΗ-03: μετά το merge κανένα βήμα δεν σταμ
     ouraUpdates.push(...koumpia.map(k => patima(k)));
     return (await gyros(d, 0, 0)).apotelesmata;
   };
-  const koumpiaEfygan = () => kliseis.some(k => k.methodos === 'editMessageReplyMarkup' && k.soma.reply_markup.inline_keyboard.length === 0);
 
   test('το σχόλιο αποτυγχάνει μία φορά → επανάληψη, πλήρες ίχνος, κανονικό «✅»', async () => {
     const { gh, d, anamones } = stisimo();
@@ -663,9 +672,12 @@ describe('ΠΥΛΗ-03: μετά το merge κανένα βήμα δεν σταμ
 
   test('τα κουμπιά δεν φεύγουν με την πρώτη → επανάληψη · «message is not modified» = είχαν ήδη φύγει', async () => {
     const a = stisimo();
-    tgSfalmata = { editMessageReplyMarkup: ['Bad Gateway'] };
+    // 1η = «⏳ σε εξέλιξη» (η αποτυχία της δεν σταματά τίποτα), 2η = το βήμα του ίχνους που αποτυγχάνει, 3η = η επανάληψή του
+    tgSfalmata = { editMessageReplyMarkup: ['Bad Gateway', 'Bad Gateway'] };
     await pataei(a.d, koumpi('e', 7, SHA));
-    assert.equal(kliseis.filter(k => k.methodos === 'editMessageReplyMarkup').length, 2);
+    assert.equal(kliseis.filter(k => k.methodos === 'editMessageReplyMarkup').length, 3);
+    assert.deepEqual(a.anamones, [ANAMONES_MS[0]]);
+    assert.ok(koumpiaEfygan());
     assert.match(minimata().at(-1), /^✅ Εγκρίθηκε/);
 
     const b = stisimo();
@@ -747,5 +759,124 @@ describe('ΥΠΟΔ-02: μοναδικά ονόματα jobs σε όλα τα wor
     const diplA = Object.entries(metrisi).filter(([, p]) => p.length > 1);
     assert.ok(onomata.size > 0, 'βρέθηκαν jobs');
     assert.deepEqual(diplA, [], 'διπλά ονόματα jobs');
+  });
+});
+
+// Bot εγκρίσεων: το κουμπί αποκρίνεται ΑΜΕΣΑ (log 23/12: κάθε gh ~11'', «query is too old», τα κουμπιά δεν έφευγαν).
+describe('απόκριση του κουμπιού: «Ελήφθη», «⏳ σε εξέλιξη», κατάληξη στο μήνυμα, κουμπιά ξανά σε αποτυχία', () => {
+  /** Οι κλήσεις προς Telegram / gh με τη σειρά τους (χωρίς το getUpdates). */
+  const seira = () => kliseis.filter(k => k.methodos !== 'getUpdates').map(k => k.methodos);
+  const ghTimeout = () => { throw new Error('gh pr view: spawnSync gh ETIMEDOUT'); };
+
+  test('έγκυρο πάτημα → 1η κλήση η απάντηση «Ελήφθη — ελέγχω…», 2η τα κουμπιά «⏳ σε εξέλιξη», ΜΕΤΑ το gh· τέλος «✅ συγχωνεύθηκε»', async () => {
+    const gh = fakeGh(neoPR());
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['egkrithike']);
+    assert.deepEqual(seira().slice(0, 3), ['answerCallbackQuery', 'editMessageReplyMarkup', 'gh:pr'], seira().join(' → '));
+    assert.match(apantiseis()[0], /^Ελήφθη — ελέγχω… \(«Εγκρίνω» για το PR #7\)$/);
+    const [proodos] = allagesKoumpion();
+    assert.equal(apofaseis(proodos), 0, 'κανένα κουμπί απόφασης όσο τρέχει');
+    assert.deepEqual(endeixeis(proodos), ['⏳ σε εξέλιξη: «Εγκρίνω»']);
+    assert.deepEqual(endeixeis(allagesKoumpion().at(-1)), ['✅ συγχωνεύθηκε']);
+    assert.ok(koumpiaEfygan());
+  });
+
+  test('«Απορρίπτω» → «⏳ σε εξέλιξη: «Απορρίπτω»» και τέλος «❌ απορρίφθηκε»', async () => {
+    const gh = fakeGh(neoPR());
+    ouraUpdates.push(patima(koumpi('a', 7, SHA)));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['aporrifthike']);
+    assert.deepEqual(endeixeis(allagesKoumpion()[0]), ['⏳ σε εξέλιξη: «Απορρίπτω»']);
+    assert.deepEqual(endeixeis(allagesKoumpion().at(-1)), ['❌ απορρίφθηκε']);
+  });
+
+  test('το gh κρεμά (ETIMEDOUT) → η απάντηση έχει ήδη φύγει· τα κουμπιά ΞΑΝΑΜΠΑΙΝΟΥΝ με «✗ απέτυχε: …»', async () => {
+    const gh = fakeGh(neoPR());
+    gh.pr = ghTimeout;
+    const log = [];
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros({ ...deps(gh), log: m => log.push(m) }, 0, 0)).apotelesmata, ['sfalma']);
+    amesiApantisi();
+    const telos = allagesKoumpion().at(-1);
+    assert.equal(apofaseis(telos), 2, 'ξανά «Εγκρίνω» και «Απορρίπτω»');
+    assert.deepEqual(telos.inline_keyboard.slice(1), pliktrologio(7, SHA).inline_keyboard, 'τα κουμπιά της ΙΔΙΑΣ έκδοσης');
+    assert.match(endeixeis(telos)[0], /^✗ απέτυχε: gh pr view: spawnSync gh ETIMEDOUT/);
+    assert.ok(endeixeis(telos)[0].length <= 60);
+    assert.match(log.join('\n'), /ETIMEDOUT/);
+    assert.equal(gh.merges.length, 0);
+  });
+
+  test('το merge αποτυγχάνει οριστικά → μήνυμα «✗ … το merge απέτυχε» και τα κουμπιά ξανά, με τον λόγο', async () => {
+    const gh = fakeGh(neoPR());
+    gh.merge = () => { throw new Error('Pull request is not mergeable: conflict'); };
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros({ ...deps(gh), perimene: async () => {} }, 0, 0)).apotelesmata, ['sfalma']);
+    assert.match(minimata().at(-1), /^✗ PR #7: το merge απέτυχε — Pull request is not mergeable/);
+    assert.ok(koumpiaMenoun());
+    assert.match(endeixeis(allagesKoumpion().at(-1))[0], /^✗ απέτυχε: Pull request is not mergeable/);
+  });
+
+  test('η έγκριση περιμένει τον Claude → «⏳ σε εξέλιξη» και μετά ΞΑΝΑ τα ίδια κουμπιά (για «Απορρίπτω»)', async () => {
+    const gh = fakeGh(neoPR({ etiketes: ['anamoni-egkrisis'] }));
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['anamoni-claude']);
+    assert.equal(allagesKoumpion().length, 2);
+    assert.deepEqual(allagesKoumpion().at(-1), pliktrologio(7, SHA));
+  });
+
+  test('πάτημα σε ΠΑΛΙΟ sha → τα κουμπιά του παλιού μηνύματος φεύγουν με «🔁 αντικαταστάθηκε από νέο»· νέο μήνυμα με τη νέα έκδοση', async () => {
+    const gh = fakeGh(neoPR({ sha: SHA2 }));
+    ouraUpdates.push(patima(koumpi('e', 7, SHA)));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['nea-ekdosi']);
+    const palio = allagesKoumpion().at(-1);
+    assert.equal(apofaseis(palio), 0);
+    assert.deepEqual(endeixeis(palio), ['🔁 αντικαταστάθηκε από νέο']);
+    const neo = kliseis.find(k => k.methodos === 'sendMessage');
+    assert.deepEqual(neo.soma.reply_markup, pliktrologio(7, SHA2));
+    assert.equal(gh.merges.length, 0);
+  });
+
+  test('πάτημα στο κουμπί-ένδειξη → απάντηση, καμία κλήση στο GitHub, καμία αλλαγή στο μήνυμα', async () => {
+    const gh = fakeGh(neoPR());
+    ouraUpdates.push(patima(PLIROFORIA));
+    assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['pliroforia']);
+    assert.deepEqual(seira(), ['answerCallbackQuery']);
+    assert.deepEqual(gh.repos, []);
+    assert.equal(diavaseKoumpi(PLIROFORIA), null, 'η ένδειξη δεν διαβάζεται ποτέ ως απόφαση');
+  });
+
+  test('ghCli: όριο χρόνου ως παράμετρος· η ανάγνωση του PR ξαναδοκιμάζεται ΜΙΑ φορά μετά από λήξη χρόνου', () => {
+    const view = JSON.stringify({ state: 'OPEN', headRefOid: SHA, headRefName: 'x', title: 't', url: 'u', labels: [], statusCheckRollup: [], changedFiles: 1 });
+    const kremasmeno = { status: null, stdout: '', stderr: '', error: new Error('spawnSync gh ETIMEDOUT') };
+    const pseftiko = apantiseis => {
+      const k = [];
+      return { k, trexe: (entoli, args, o) => { k.push({ args, o }); return apantiseis.shift() ?? { status: 0, stdout: view, stderr: '' }; } };
+    };
+    // 1η λήξη χρόνου, 2η επιτυχία, με το όριο που δόθηκε
+    let p = pseftiko([kremasmeno]);
+    assert.equal(ghCli(REPO, p.trexe, { orioMs: 90_000 }).pr(7).sha, SHA);
+    assert.equal(p.k.length, 2);
+    assert.deepEqual(p.k.map(x => x.o.timeout), [90_000, 90_000]);
+    // δύο λήξεις → σφάλμα (μία μόνο επανάληψη)
+    p = pseftiko([kremasmeno, kremasmeno]);
+    assert.throws(() => ghCli(REPO, p.trexe).pr(7), /ETIMEDOUT/);
+    assert.equal(p.k.length, 2);
+    assert.equal(p.k[0].o.timeout, ORIO_GH_MS);
+    // οριστικό σφάλμα (π.χ. δεν υπάρχει το PR) → καμία επανάληψη
+    p = pseftiko([{ status: 1, stdout: '', stderr: 'GraphQL: Could not resolve to a PullRequest' }]);
+    assert.throws(() => ghCli(REPO, p.trexe).pr(7), /Could not resolve/);
+    assert.equal(p.k.length, 1);
+    // οι ΕΓΓΡΑΦΕΣ δεν ξαναστέλνονται τυφλά από το ghCli (έχουν δικό τους έλεγχο «έγινε ήδη;»)
+    p = pseftiko([kremasmeno]);
+    assert.throws(() => ghCli(REPO, p.trexe).sxolio(7, 'x'), /ETIMEDOUT/);
+    assert.equal(p.k.length, 1);
+  });
+
+  test('orioGhApoRythmiseis: `orio_gh_s` του αρχείου ρυθμίσεων, αλλιώς 60\'\'· παράλογες τιμές αγνοούνται', () => {
+    assert.equal(ORIO_GH_MS, 60_000);
+    assert.equal(orioGhApoRythmiseis({ chat_id: '1' }), ORIO_GH_MS);
+    assert.equal(orioGhApoRythmiseis({ orio_gh_s: 90 }), 90_000);
+    assert.equal(orioGhApoRythmiseis({ orio_gh_s: '45' }), 45_000);
+    for (const kako of [0, -1, 2, 10_000, 'x', null]) assert.equal(orioGhApoRythmiseis({ orio_gh_s: kako }), ORIO_GH_MS, String(kako));
+    assert.equal(orioGhApoRythmiseis(undefined), ORIO_GH_MS);
   });
 });
