@@ -1,0 +1,165 @@
+// ΕΙΚ-01 (#479): ΜΗΤΡΩΟ ΕΝΤΟΛΩΝ της γραμμής εργαλείων — η ΜΙΑ πηγή για το κουμπί (εικονίδιο + ετικέτα), το tooltip, τη
+// συντόμευση και την παλέτα εντολών (Ctrl+K). Το διαβάζουν η σελίδα ελέγχων και η σελίδα μελέτης (grammi_ergaleion.js)·
+// κανένα κουμπί δεν έχει δικό του όνομα, εικονίδιο ή πλήκτρο εκτός από εδώ. Καθαρή λογική, χωρίς DOM: ελέγχεται με `node --test`.
+//
+// Μοτίβο των μεγάλων (APS / ACC Viewer, Revit, Figma, SketchUp): εικονίδιο + λέξη στα εξειδικευμένα, μόνο εικονίδιο στα
+// καθιερωμένα, tooltip «Όνομα · Συντόμευση» με μία πρόταση από κάτω, παλέτα εντολών. Αποφάσεις Γιώργου 23/12/2026 (#479):
+//   · ετικέτες προεπιλογή «Πάντα», «Συμπαγής» κάτω από ~1400 px (διακόπτης πάντα διαθέσιμος, θυμάται την επιλογή)·
+//   · συντομεύσεις: ΕΝΑ γράμμα για εργαλείο, Shift + γράμμα για επίπεδο (τα επίπεδα είναι δεδομένα του έργου, όχι εντολές εδώ)·
+//   · εικονίδια Tabler (outline, MIT), τοπικά στο public/v3/eikonidia/.
+
+/** Κάτω από αυτό το πλάτος (px) η προεπιλογή γίνεται «Συμπαγής». */
+export const ORIO_SYMPAGOUS = 1400;
+export const TROPOI_ETIKETON = Object.freeze(['panta', 'syntomi']);
+export const KLEIDI_ETIKETON = 'pagonis.v3.etiketes';
+
+/**
+ * Μία εντολή:
+ *   id           μοναδικό, λατινικά (χωρίς κενά)
+ *   onoma        το όνομα στο tooltip, στην παλέτα και στο aria-label
+ *   eikonidio    όνομα εικονιδίου Tabler που υπάρχει στο public/v3/eikonidia/sprite.js
+ *   etiketa      'panta' (λέξη δίπλα στο εικονίδιο, εκτός «Συμπαγούς») | 'eikonidio' (μόνο εικονίδιο: καθιερωμένα)
+ *   epiloges     CSS selectors των υπαρχόντων κουμπιών που παίρνουν αυτή την εντολή (η πρώτη ορατή και ενεργή τρέχει)
+ *   syntomefsi   null | { gramma: 'T', shift?: true, pigi: 'grammi' | 'allo' }
+ *                pigi 'grammi': την πιάνει η γραμμή εργαλείων (πατά το κουμπί)· 'allo': την πιάνει ήδη άλλο module (ploigisi.js,
+ *                pliktra.js, η σελίδα) και εδώ φαίνεται μόνο στο tooltip και στην παλέτα, ώστε να μην τρέξει δύο φορές.
+ *   perigrafi    μία πρόταση κάτω από το όνομα στο tooltip
+ */
+const e = (id, onoma, eikonidio, etiketa, epiloges, syntomefsi, perigrafi) => Object.freeze({
+  id, onoma, eikonidio, etiketa, epiloges: Object.freeze(epiloges), syntomefsi: syntomefsi && Object.freeze(syntomefsi), perigrafi,
+});
+
+export const MITROO = Object.freeze([
+  // Παράθυρο
+  e('katopsi', 'Κάτοψη', 'map', 'panta', ['button[data-p="katopsi"]'], null, 'Μόνο η κάτοψη του ορόφου.'),
+  e('3d', '3D', 'cube', 'panta', ['button[data-p="3d"]'], null, 'Μόνο το τρισδιάστατο μοντέλο.'),
+  e('dipla', 'Κάτοψη + 3D', 'layout-columns', 'panta', ['button[data-p="dipla"]'], null, 'Κάτοψη και 3D δίπλα-δίπλα, στον ίδιο όροφο.'),
+  e('panel', 'Πάνελ', 'layout-sidebar-right', 'panta', ['#k5anoixe'], null, 'Ιδιότητες, δέντρο και θέματα του επιλεγμένου στοιχείου.'),
+  // Προβολή
+  e('estiasi', 'Εστίαση', 'focus-2', 'panta', ['#k2estiasi', '#v3fit'], { gramma: 'F', pigi: 'allo' }, 'Η κάμερα στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή.'),
+  e('zoom-olo', 'Όλο', 'arrows-maximize', 'eikonidio', ['#zfit'], null, 'Όλη η κάτοψη στην οθόνη.'),
+  e('orofoi', 'Όροφοι', 'stack-3', 'panta', ['#v3modesk'], null, 'Ποιοι όροφοι φαίνονται στο 3D.'),
+  e('kamera', 'Προοπτική', 'perspective', 'panta', ['button[data-v="prooptiki"]'], null, 'Προοπτική προβολή, για παρουσίαση (ISO 5456-4).'),
+  e('kanavos', 'Κάναβος', 'grid-3x3', 'panta', ['#v3kanavos'], { gramma: 'G', pigi: 'allo' }, 'Κάναβος και ετικέτες ορόφων / χώρων: άνοιγμα / κλείσιμο.'),
+  e('emfanisi', 'Εμφάνιση', 'adjustments', 'panta', ['#v3emfk'], null, 'Σκίαση, γραμμές, x-ray, σύρμα, ρεαλιστική.'),
+  e('xromata', 'Χρωματισμός', 'palette', 'panta', ['#v3xrk'], null, 'Χρωματισμός των στοιχείων κατά κανόνα.'),
+  e('ypovathro-pigi', 'Υπόβαθρο & πηγή', 'photo', 'panta', ['#v3pop-k'], { gramma: 'U', pigi: 'grammi' }, 'Η πηγή των νούμερων, το σχέδιο της κάτοψης και το υπόβαθρο.'),
+  // Εργαλεία
+  e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
+  e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
+  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
+  e('krypse', 'Απόκρυψη', 'eye-off', 'eikonidio', [], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
+  e('ola', 'Δείξε όλα', 'eye', 'eikonidio', [], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', [], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
+  // Θέματα
+  e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
+  e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
+  // Άλλα
+  e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
+  e('paleta', 'Παλέτα εντολών', 'command', 'eikonidio', ['#v3-paleta-k'], { gramma: 'K', ctrl: true, pigi: 'grammi' }, 'Αναζήτηση και εκτέλεση κάθε εντολής.'),
+  e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', [], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
+]);
+
+const KATEXEI = Symbol('katexei');
+
+/** Η συντόμευση ως κείμενο: «T», «Shift+H», «Ctrl+K». */
+export function keimenoSyntomefsis(s) {
+  if (!s) return '';
+  return [s.ctrl ? 'Ctrl' : '', s.shift ? 'Shift' : '', s.gramma].filter(Boolean).join('+');
+}
+
+/** Το tooltip: { titlos: «Όνομα · Συντόμευση», perigrafi } (χωρίς συντόμευση: μόνο το όνομα). */
+export function tooltip(entoli) {
+  const s = keimenoSyntomefsis(entoli.syntomefsi);
+  return { titlos: s ? `${entoli.onoma} · ${s}` : entoli.onoma, perigrafi: entoli.perigrafi };
+}
+
+/**
+ * Έλεγχος του μητρώου. Επιστρέφει λίστα προβλημάτων (άδεια = εντάξει): διπλό id, άγνωστο εικονίδιο, λάθος ετικέτα,
+ * ίδια συντόμευση σε δύο εντολές (ΕΙΚ-01: «κανένα γράμμα δεν το παίρνουν δύο εντολές»), εντολή «grammi» χωρίς κουμπί.
+ * @param {readonly object[]} mitroo
+ * @param {Record<string,string>} eikonidia  το EIKONIDIA του sprite.js
+ */
+export function elegxosMitroou(mitroo, eikonidia) {
+  const provlimata = [];
+  const idSet = new Set(), syntomefseis = new Map();
+  for (const x of mitroo) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(x.id ?? '')) provlimata.push(`Άκυρο id «${x.id}».`);
+    if (idSet.has(x.id)) provlimata.push(`Διπλό id «${x.id}».`);
+    idSet.add(x.id);
+    if (typeof x.onoma !== 'string' || !x.onoma.trim()) provlimata.push(`Η εντολή «${x.id}» δεν έχει όνομα.`);
+    if (!Object.hasOwn(eikonidia, x.eikonidio)) provlimata.push(`Η εντολή «${x.id}»: το εικονίδιο «${x.eikonidio}» δεν υπάρχει στο sprite.`);
+    if (!['panta', 'eikonidio'].includes(x.etiketa)) provlimata.push(`Η εντολή «${x.id}»: άκυρη ετικέτα «${x.etiketa}».`);
+    if (x.syntomefsi) {
+      const k = keimenoSyntomefsis(x.syntomefsi);
+      if (!x.syntomefsi.gramma) provlimata.push(`Η εντολή «${x.id}»: συντόμευση χωρίς γράμμα.`);
+      if (!['grammi', 'allo'].includes(x.syntomefsi.pigi)) provlimata.push(`Η εντολή «${x.id}»: άκυρη πηγή συντόμευσης «${x.syntomefsi.pigi}».`);
+      // Τα επίπεδα παίρνουν Shift+γράμμα (απόφαση 4): μόνο ό,τι υπήρχε ήδη (Shift+H «Δείξε όλα») επιτρέπεται με Shift.
+      if (x.syntomefsi.shift && x.syntomefsi.pigi === 'grammi') provlimata.push(`Η εντολή «${x.id}»: το Shift+γράμμα ανήκει στα επίπεδα.`);
+      if (syntomefseis.has(k)) provlimata.push(`Η συντόμευση «${k}» την έχουν και οι δύο: «${syntomefseis.get(k)}», «${x.id}».`);
+      syntomefseis.set(k, x.id);
+      if (x.syntomefsi.pigi === 'grammi' && !x.epiloges.length) provlimata.push(`Η εντολή «${x.id}» με συντόμευση «grammi» δεν έχει κουμπί.`);
+    }
+  }
+  return provlimata;
+}
+
+export const vresEntoli = (id, mitroo = MITROO) => mitroo.find(x => x.id === id) ?? null;
+
+/** Ποιος τρόπος ετικετών ισχύει: η αποθηκευμένη επιλογή, αλλιώς αυτόματα από το πλάτος. */
+export function tropoEtiketon({ epilogi = null, platos = Infinity } = {}) {
+  if (TROPOI_ETIKETON.includes(epilogi)) return epilogi;
+  return platos < ORIO_SYMPAGOUS ? 'syntomi' : 'panta';
+}
+
+/** Η αντίθετη επιλογή, για τον διακόπτη «Ετικέτες: Πάντα / Συμπαγής». */
+export const allagiEtiketon = tropos => (tropos === 'panta' ? 'syntomi' : 'panta');
+export const keimenoDiakopti = tropos => `Ετικέτες: ${tropos === 'syntomi' ? 'Συμπαγής' : 'Πάντα'}`;
+
+const PEDIO = /^(INPUT|TEXTAREA|SELECT)$/;
+/** Στοιχείο όπου το πλήκτρο γράφει κείμενο: καμία συντόμευση δεν ενεργεί εκεί (WCAG 2.1.4). */
+export function einaiPediouKeimenou(el) {
+  if (!el) return false;
+  if (PEDIO.test(el.tagName ?? '')) return true;
+  const ce = el.isContentEditable === true || (typeof el.getAttribute === 'function' && ['', 'true', 'plaintext-only'].includes(el.getAttribute('contenteditable') ?? 'x'));
+  return ce;
+}
+
+/** Το ελληνικό γράμμα στο ίδιο φυσικό πλήκτρο του λατινικού (όταν δεν υπάρχει e.code). */
+const ELLINIKA = { Α: 'A', Β: 'B', Ψ: 'C', Δ: 'D', Ε: 'E', Φ: 'F', Γ: 'G', Η: 'H', Ι: 'I', Ξ: 'J', Κ: 'K', Λ: 'L', Μ: 'M', Ν: 'N', Ο: 'O', Π: 'P', Ρ: 'R', Σ: 'S', Τ: 'T', Θ: 'U', Ω: 'V', Χ: 'X', Υ: 'Y', Ζ: 'Z' };
+const latinikoGramma = g => ELLINIKA[g] ?? g;
+
+/**
+ * Ποια εντολή ζητά το πλήκτρο (μόνο όσες έχει η γραμμή εργαλείων, pigi 'grammi'), ή null. Με e.code, ώστε να δουλεύει και με ελληνικό
+ * πληκτρολόγιο. Όχι σε πεδίο κειμένου, όχι κρατημένο πλήκτρο, όχι με Alt / ⌘· το Ctrl μόνο για τις εντολές με ctrl.
+ * @returns {object|null} η εντολή του μητρώου
+ */
+export function entoliPliktrou(ev, mitroo = MITROO) {
+  if (!ev || ev.repeat || ev.altKey || ev.metaKey || ev.isComposing) return null;
+  if (einaiPediouKeimenou(ev.target)) return null;
+  const code = ev.code ?? '';
+  const gramma = latinikoGramma(String(ev.key ?? '').length === 1 ? ev.key.toUpperCase() : '');
+  return mitroo.find(x => {
+    const s = x.syntomefsi;
+    if (!s || s.pigi !== 'grammi') return false;
+    if (!!s.ctrl !== !!(ev.ctrlKey)) return false;
+    if (!s.ctrl && !!s.shift !== !!ev.shiftKey) return false;
+    return code === `Key${s.gramma}` || gramma === s.gramma;
+  }) ?? null;
+}
+
+const katharo = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('el');
+
+/** Παλέτα: οι εντολές που ταιριάζουν στο κείμενο (όνομα, περιγραφή, συντόμευση), με πρώτες αυτές που ξεκινούν από αυτό. */
+export function filtraPaletas(mitroo, keimeno) {
+  const q = katharo(keimeno).trim();
+  if (!q) return [...mitroo];
+  const bathmos = x => {
+    const o = katharo(x.onoma);
+    if (o.startsWith(q)) return 0;
+    if (o.includes(q)) return 1;
+    if (katharo(x.perigrafi).includes(q) || katharo(keimenoSyntomefsis(x.syntomefsi)) === q) return 2;
+    return KATEXEI;
+  };
+  return mitroo.map(x => [bathmos(x), x]).filter(([b]) => b !== KATEXEI).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+}
