@@ -92,12 +92,13 @@ export const AKMES = { esoteriki: 0.5, elaxisto: 0.2, megethosPx: [6, 24] };
 const g = x => Number.isInteger(x) ? x.toFixed(1) : String(x);
 // Μετατόπιση ακμών προς την κάμερα (αντί για polygonOffset factor στις όψεις, logiki.OFFSET_KLISIS): μια γραμμή πάνω σε όψη
 // ραστεροποιείται ως ~px pixel μακριά από το κέντρο του pixel της όψης, άρα θέλει «px · μ.ανά px · εφ(γωνίας όψης)» για να μη
-// σβήνει διάστικτα. Το όριο «megisti» (μ.) κόβει τη λοξή περίπτωση: ακμή στοιχείου πιο πίσω από αυτό δεν περνά ποτέ από όψη.
-export const METATOPISI_AKMON = { px: 1, megisti: 0.01 };
+// σβήνει διάστικτα. Το όριο κόβει τη λοξή περίπτωση: max(«megisti» μ., «megistiPx» px), ώστε από μακριά (πολλά εκ. ανά px,
+// π.χ. 4 προβολές) οι ακμές να μη χάνονται στις όψεις τους· ακμή στοιχείου πιο πίσω από το όριο δεν περνά ποτέ από όψη.
+export const METATOPISI_AKMON = { px: 1, megisti: 0.01, megistiPx: 2 };
 /** Η ίδια μετατόπιση με το shader (μ.): c = |συνημίτονο| της πιο λοξής ορατής όψης της ακμής, mAnaPx = μ. ανά px στο σημείο. */
 export function metatopisiAkmis(c, mAnaPx) {
   const cc = Math.max(Math.abs(c), 1e-3);
-  return Math.min(METATOPISI_AKMON.megisti, METATOPISI_AKMON.px * mAnaPx * Math.sqrt(Math.max(0, 1 - cc * cc)) / cc);
+  return Math.min(Math.max(METATOPISI_AKMON.megisti, METATOPISI_AKMON.megistiPx * mAnaPx), METATOPISI_AKMON.px * mAnaPx * Math.sqrt(Math.max(0, 1 - cc * cc)) / cc);
 }
 const AKMES_VERTEX_DIL = 'attribute float pykn;\nattribute float fid2;\nattribute float megethos;\nattribute vec4 k1;\nattribute vec4 k2;\nuniform float uPx;\nuniform float uIerarxia;\nvarying float vAkmi;\nflat varying highp int vFid2;\n';
 const AKMES_VERTEX = `
@@ -111,7 +112,7 @@ const AKMES_VERTEX = `
 \tfloat akmiC1 = dot(k1.xyz, k1.xyz) < 0.5 ? 1.0 : dot(normalize(k1.xyz), akmiPros), akmiC = abs(akmiC1);   // χωρίς κάθετο: καμία μετατόπιση
 \tif (dot(k2.xyz, k2.xyz) >= 0.5) { float akmiC2 = dot(normalize(k2.xyz), akmiPros); akmiC = abs(akmiC1 > 0.0 && akmiC2 > 0.0 ? min(akmiC1, akmiC2) : max(akmiC1, akmiC2)); }
 \takmiC = max(akmiC, 0.001);
-\tfloat akmiMetat = min(${g(METATOPISI_AKMON.megisti)}, ${g(METATOPISI_AKMON.px)} * uPx * gl_Position.w * sqrt(max(0.0, 1.0 - akmiC * akmiC)) / akmiC);
+\tfloat akmiMetat = min(max(${g(METATOPISI_AKMON.megisti)}, ${g(METATOPISI_AKMON.megistiPx)} * uPx * gl_Position.w), ${g(METATOPISI_AKMON.px)} * uPx * gl_Position.w * sqrt(max(0.0, 1.0 - akmiC * akmiC)) / akmiC);
 \tvec4 akmiMv = mvPosition;
 \takmiMv.xyz += (projectionMatrix[3][3] > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-mvPosition.xyz)) * akmiMetat;
 \tgl_Position = projectionMatrix * akmiMv;`;
