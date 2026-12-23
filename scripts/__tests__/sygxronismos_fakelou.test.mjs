@@ -207,9 +207,11 @@ describe('συγχρονισμός φακέλου με το GitHub (sygxronismos
   test('ο βρόχος ξαναξεκινά το bot ΜΕΤΑ την απελευθέρωση της κλειδαριάς (αλλιώς το νέο θα έβλεπε «τρέχει ήδη»)', () => {
     const kodikas = readFileSync(new URL('../egkriseis_telegram.mjs', import.meta.url), 'utf8');
     assert.match(kodikas, /xreiazetaiEpanekkinisi\(s\.allaxan\)\) \{[^}]*epanekkinisi = !mia;\s*break;/);
-    const eleftherosi = kodikas.indexOf('} finally { closeSync(fd); rmSync(kl, { force: true }); }');
+    // σειρά: τέλος του worker της πύλης (#446) → απελευθέρωση κλειδαριάς → spawn του νέου bot (κανένα διπλό μήνυμα)
+    const eleftherosi = kodikas.indexOf('} finally { await ergatis.stamata(); closeSync(fd); rmSync(kl, { force: true }); }');
     const spawnThesi = kodikas.indexOf('spawn(process.execPath');
     assert.ok(eleftherosi > 0 && spawnThesi > eleftherosi, 'το spawn πρέπει να έρχεται μετά το finally της κλειδαριάς');
+    assert.equal(kodikas.split('closeSync(fd)').length, 2, 'η κλειδαριά απελευθερώνεται μόνο σε ένα σημείο');
   });
 
   test('το όριο της κλειδαριάς = KLEIDARIA_MS του sygxronismos.mjs', () => {

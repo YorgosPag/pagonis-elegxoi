@@ -97,7 +97,7 @@ test('κλικ = μέσα στον μεγαλύτερο χώρο· «Έξοδο�
   const mesa = t.kliseis.at(-1);
   assert.equal(mesa.provoli, 'prooptiki');
   assert.ok(mesa.thesi[0] > 0 && mesa.thesi[0] < 6 && mesa.thesi[2] > -8 && mesa.thesi[2] < -3, 'στο ΣΑΛΟΝΙ (το μεγαλύτερο)');
-  assert.ok(Math.abs(mesa.thesi[1] - (L + 1.6)) < 1e-9, 'ύψος ματιού');
+  assert.ok(Math.abs(mesa.thesi[1] - (L + 1.7)) < 1e-9, 'ύψος ματιού');
   assert.equal(t.lavi.hidden, true);
   const omada = t.vres('v3-mesa-mesa');
   assert.equal(omada.hidden, false);
@@ -211,7 +211,64 @@ test('3D-ΜΕΣΑ-01 φάση 4 akinito: kod του IfcSpace του ακινήτ
   assert.equal(await t.ui.akinito('A-DI-2.01'), true);
   assert.deepEqual(pigi, ['2'], 'πήγε στον όροφο του ακινήτου');
   assert.equal(mesa.at(-1).xoros, 1, 'το μεγαλύτερο δωμάτιο');
-  assert.equal(t.kliseis.at(-1).thesi[1], 6 + 1.6, 'ύψος ματιού πάνω από το δάπεδο του ορόφου');
+  assert.equal(t.kliseis.at(-1).thesi[1], 6 + 1.7, 'ύψος ματιού πάνω από το δάπεδο του ορόφου');
   assert.equal(t.ui.mesa, true);
+  t.ak.abort();
+});
+
+test('#448 ρύθμιση ύψους ματιού: από το ?matia=, ζωντανά μέσα, κόβεται στα όρια, γράφεται στο URL', () => {
+  const istoria = [];
+  const t = neo();
+  // ξανά με URL: ο ψεύτικος defaultView παίρνει location / history πριν φτιαχτεί το UI
+  t.ak.abort();
+  const t2 = (() => {
+    const raf = [];
+    const dv = Object.assign(new EventTarget(), {
+      matchMedia: () => ({ matches: false }), requestAnimationFrame: f => (raf.push(f), raf.length), cancelAnimationFrame() {},
+      location: { search: '?orofos=1&matia=1.20', hash: '#x' },
+      history: { state: null, replaceState: (s, _, u) => { istoria.push(u); dv.location.search = u.split('#')[0]; } },
+    });
+    return dv;
+  })();
+  const egg = { defaultView: t2, activeElement: null, createElement: tg => new t.lavi.constructor(egg, tg) };
+  const goneas = new t.lavi.constructor(egg, 'div'), canvas = new t.lavi.constructor(egg, 'canvas');
+  goneas.append(canvas); egg.elementFromPoint = () => null;
+  const kliseis = []; let tora = { provoli: 'orthografiki', thesi: [20, 30, 20], stoxos: [4, 4, -5] };
+  const ak = new AbortController();
+  const ctx = {
+    canvas, ev: new Gegonota(), signal: ak.signal, camera: new THREE.PerspectiveCamera(50, 1, 0.1, 1000), FL: new Map([['1', { id: '1', feats: XOROI }]]),
+    orofos: '1', oratoi: () => ['1'], anaFortosi: [],
+    ploigisi: { api: { katastasi: () => structuredClone(tora), orise: k => { kliseis.push(structuredClone(k)); tora = { ...tora, ...structuredClone(k) }; } } },
+  };
+  const ui = anthropakiUI(ctx);
+  const pedio = goneas.ola().find(e => e.className === 'v3-mesa-matia-timi');
+  assert.ok(pedio, 'πεδίο ύψους ματιού');
+  assert.equal(pedio.min, '0.9'); assert.equal(pedio.max, '2');
+  assert.equal(ui.ypsos, 1.2, 'από το ?matia=');
+  assert.equal(pedio.value, '1.20');
+  goneas.ola().find(e => e.className === 'v3-mesa-anthropaki').dispatchEvent(gegonos('click'));
+  assert.ok(Math.abs(kliseis.at(-1).thesi[1] - (L + 1.2)) < 1e-9, 'μπαίνει στο ύψος του URL');
+  const [x, , z] = kliseis.at(-1).thesi;
+
+  pedio.value = '1.85'; pedio.dispatchEvent(new Event('input'));
+  assert.ok(Math.abs(kliseis.at(-1).thesi[1] - (L + 1.85)) < 1e-9, 'ζωντανά όσο πληκτρολογείς');
+  kontaPin2([kliseis.at(-1).thesi[0], kliseis.at(-1).thesi[2]], [x, z]);
+  pedio.value = '7'; pedio.dispatchEvent(new Event('change'));
+  assert.equal(ui.ypsos, 2.0, 'εκτός ορίων ⇒ 2,00');
+  assert.equal(pedio.value, '2.00');
+  assert.ok(Math.abs(kliseis.at(-1).thesi[1] - (L + 2.0)) < 1e-9);
+  assert.equal(istoria.at(-1), '?orofos=1&matia=2.00#x', 'στο URL, τα άλλα ίδια');
+  ui.orisYpsos(0.1);
+  assert.equal(ui.ypsos, 0.9);
+  ak.abort();
+});
+const kontaPin2 = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} ≠ ${b}`));
+
+test('#448 ύψος ματιού: χωρίς ?matia= ⇒ 1,70', () => {
+  const t = neo();
+  assert.equal(t.ui.ypsos, 1.7);
+  assert.equal(t.vres('v3-mesa-matia-timi').value, '1.70');
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.ok(Math.abs(t.kliseis.at(-1).thesi[1] - (L + 1.7)) < 1e-9);
   t.ak.abort();
 });

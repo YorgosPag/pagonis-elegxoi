@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { EventEmitter } from 'node:events';
 import { describe, test } from 'node:test';
 import { APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO } from '../egkriseis_koina.mjs';
 import {
-  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, tiPrepei,
+  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, simansiEktosArxis, tiPrepei, vroxosPylis,
 } from '../pyli_g.mjs';
 import { apofasiElegxouClaude, simadi } from '../telegram_pr_minima.mjs';
 
@@ -189,7 +190,49 @@ describe('gyrosPylis', () => {
   });
 });
 
+describe('σήμανση ΔΕΚΤΟ εκτός αρχής (#446)', () => {
+  const ektos = (sha, x = {}) => ({ author_association: 'OWNER', created_at: '2026-12-23T11:00:00Z',
+    body: `Έλεγχος Claude: ΔΕΚΤΟ (${sha})\n\nκείμενο\n<!-- elegxos-claude apofasi=dekto sha=${sha} -->`, ...x });
+  test('simansiEktosArxis: μόνο μέλος, μόνο αυτό το sha, μόνο εκτός αρχής', () => {
+    assert.equal(simansiEktosArxis([ektos(SHA)], SHA), true);
+    assert.equal(simansiEktosArxis([ektos(SHA2)], SHA), false);
+    assert.equal(simansiEktosArxis([ektos(SHA, { author_association: 'NONE' })], SHA), false);
+    assert.equal(simansiEktosArxis([elegxos('dekto', SHA)], SHA), false);
+    assert.equal(simansiEktosArxis([], 'oxi-sha'), false);
+  });
+  test('δεν μετρά ως ΔΕΚΤΟ (αγκύρωση #109)· το status εξηγεί γιατί και το log το γράφει μία φορά', async () => {
+    assert.equal(apofasiElegxouClaude([ektos(SHA)], SHA).eidos, 'kanena');
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] }, sxolia: { [`${REPO}#7`]: [ektos(SHA)] } });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
+    await gyrosPylis(d);
+    await gyrosPylis(d);
+    const st = p.kliseis.filter(k => k[0] === 'status');
+    assert.equal(st.length, 1);
+    assert.equal(st[0][3], 'pending');
+    assert.match(st[0][4], /δεν είναι στην αρχή του σχολίου/);
+    assert.ok(st[0][4].length <= 140);
+    assert.equal(p.log.filter(m => /εκτός πρώτης γραμμής/.test(m)).length, 1);
+  });
+  test('νεότερο σωστό ΔΕΚΤΟ: success, χωρίς την εξήγηση', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] }, sxolia: { [`${REPO}#7`]: [ektos(SHA), elegxos('dekto', SHA, '2026-12-23T12:00:00Z')] } });
+    await gyrosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(true) });
+    const st = p.kliseis.find(k => k[0] === 'status');
+    assert.equal(st[3], 'success');
+  });
+});
+
 describe('mnimiPylisSeArxeio', () => {
+  test('krata γράφει το αρχείο (κλεισμένο PR φεύγει και από τον δίσκο)', () => {
+    const f = mkdtempSync(join(tmpdir(), 'pyli-g-'));
+    try {
+      const arxeio = join(f, 'pyli_g.json');
+      const m = mnimiPylisSeArxeio(arxeio);
+      m.vale('r#1', { protoeida: 5, stalthike: true });
+      m.vale('r#2', { protoeida: 6, stalthike: true });
+      m.krata(new Set(['r#1']));
+      assert.deepEqual(Object.keys(JSON.parse(readFileSync(arxeio, 'utf8')).anoigmata), ['r#1']);
+    } finally { rmSync(f, { recursive: true, force: true }); }
+  });
   test('χωρίς αρχείο = αρχική· γράφει και ξαναδιαβάζει· κρατά μόνο τα ανοιχτά', () => {
     const f = mkdtempSync(join(tmpdir(), 'pyli-g-'));
     try {
@@ -251,5 +294,63 @@ describe('ruleset του main (.github/ruleset-main.json)', () => {
     const yml = readFileSync(new URL('.github/workflows/elegxoi-pr.yml', riza), 'utf8');
     const ergasies = new Set([...yml.matchAll(/^ {4}name: (\S+)$/gm)].map(m => m[1]));
     for (const c of elegxoi) if (c.context !== ELEGXOS_DEKTO) assert.ok(ergasies.has(c.context), c.context);
+  });
+});
+
+describe('πύλη σε δικό της worker (#446): ανεξάρτητη από τα αργά βήματα του βρόχου', () => {
+  test('vroxosPylis: γύρος, αναμονή KATHE_PYLI_MS, ξανά· σφάλμα γύρου δεν σταματά τον βρόχο', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] }, sfalmaAnoixta: new Set([REPO]) });
+    const anamones = [];
+    let gyroi = 0;
+    await vroxosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(true) }, {
+      perimene: async ms => { anamones.push(ms); },
+      synexise: () => gyroi++ < 5,
+    });
+    assert.deepEqual(anamones, [KATHE_PYLI_MS, KATHE_PYLI_MS]);
+    assert.ok(p.log.length >= 1);
+  });
+  test('vroxosPylis: εξαίρεση του γύρου πιάνεται, γράφεται «✗ πύλη» και ο βρόχος συνεχίζει', async () => {
+    const log = [];
+    let gyroi = 0, proti = true;
+    const d = { gh: () => { throw new Error('gh'); }, mnimi: mnimiPylisStiMnimi(true),
+      log: m => { if (proti) { proti = false; throw new Error('σπασμένο log'); } log.push(m); } };
+    await vroxosPylis(d, { perimene: async () => {}, synexise: () => gyroi++ < 3 });
+    assert.ok(log.some(m => /^✗ πύλη: σπασμένο log/.test(m)));
+    assert.equal(gyroi, 4);
+  });
+  const pseytikosWorker = () => Object.assign(new EventEmitter(), { termatistike: false, unref() {}, async terminate() { this.termatistike = true; this.emit('exit', 1); } });
+  test('ergatisPylis: τα log του worker πάνε στο log του bot· stamata τον τερματίζει χωρίς μήνυμα σφάλματος', async () => {
+    const w = pseytikosWorker(), log = [];
+    const e = ergatisPylis({ ftiaxe: () => w, log: m => log.push(m) });
+    assert.equal(e.zei(), true);
+    w.emit('message', { log: 'status-pending' });
+    w.emit('message', { allo: 1 });
+    await e.stamata();
+    assert.equal(w.termatistike, true);
+    assert.equal(e.zei(), false);
+    assert.deepEqual(log, ['status-pending']);
+  });
+  test('ergatisPylis: worker που πέφτει ⇒ zei() false (η πύλη ξανατρέχει στον βρόχο) και γράφεται στο log', () => {
+    for (const ti of ['error', 'exit']) {
+      const w = pseytikosWorker(), log = [];
+      const e = ergatisPylis({ ftiaxe: () => w, log: m => log.push(m) });
+      w.emit(ti, ti === 'error' ? new Error('boom') : 1);
+      assert.equal(e.zei(), false);
+      assert.match(log[0], /τρέχει μέσα στον βρόχο/);
+    }
+  });
+  test('ergatisPylis: worker που δεν ξεκινά ⇒ zei() false, χωρίς εξαίρεση', async () => {
+    const log = [];
+    const e = ergatisPylis({ ftiaxe: () => { throw new Error('όχι'); }, log: m => log.push(m) });
+    assert.equal(e.zei(), false);
+    await e.stamata();
+    assert.match(log[0], /δεν ξεκίνησε/);
+  });
+  test('pyli_g_ergatis.mjs: έξω από worker δεν κάνει τίποτα· ο βρόχος του bot δεν τρέχει την πύλη όσο ζει ο worker', async () => {
+    await import('../pyli_g_ergatis.mjs');
+    const kodikas = readFileSync(new URL('../egkriseis_telegram.mjs', import.meta.url), 'utf8');
+    assert.match(kodikas, /if \(!ergatis\.zei\(\) && Date\.now\(\) >= epomeniPyli\)/);
+    assert.match(kodikas, /finally \{ await ergatis\.stamata\(\); closeSync\(fd\)/);   // πριν φύγει η κλειδαριά: κανένα διπλό μήνυμα
+    assert.doesNotMatch(readFileSync(new URL('../pyli_g_ergatis.mjs', import.meta.url), 'utf8'), /process\.argv|readFileSync/);
   });
 });
