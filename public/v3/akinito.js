@@ -9,6 +9,12 @@ export const KATO = 0.5;         // μ., κάτω από τη στάθμη: φα
 export const PANO_OROFIS = 0.05; // μ., πάνω από την πλάκα οροφής όταν ζητείται
 const ELAXISTO_YPSOS = 1.0;      // μ., πλάκα με κάτω παρειά κάτω από στάθμη + 1,00 δεν είναι οροφή
 const MEGISTO_PERITHORIO = 10;
+// ΚΟΥΤΙ-ΑΚΙΝ-01 (#533): στοιχεία που κλείνουν τους χώρους προς τα έξω (πλάκα εξώστη, κάγκελο, ρολό). Το κουτί μεγαλώνει
+// ώστε να τα περικλείει, ΜΟΝΟ μπροστά από μια όψη των χώρων του ακινήτου (όχι στο πλάι: εκεί είναι ο διπλανός).
+export const KLASEIS_KLEISIMATOS = Object.freeze(['IfcSlab', 'IfcRailing', 'IfcShadingDevice']);
+export const EPAFI = 0.3;              // μ., πόσο κοντά στην όψη αρχίζει ένα στοιχείο κλεισίματος
+export const MEGISTI_PROEXOXI = 3.0;   // μ., το πολύ τόσο πέρα από την όψη (εξώστης· ποτέ ολόκληρη πλάκα ορόφου)
+const ELAXISTI_EPIKALYPSI = 0.02;      // μ., επικάλυψη κατά μήκος της όψης· στο ακριβές όριο = διπλανός
 
 const bbOk = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.isFinite) && bb[0] <= bb[3] && bb[1] <= bb[4] && bb[2] <= bb[5];
 // Κλάση IFC ενός στοιχείου: το πεδίο `ifc` (κείμενο ή λίστα), αλλιώς το τμήμα «Ifc…» της διαδρομής `p` του GLB ορόφου
@@ -30,10 +36,38 @@ export function xoroiAkinitou(feats, einaiTouAkinitou) {
 }
 
 /**
+ * Η έκταση e = [minX, minY, minZ, maxX, maxY, maxZ] των χώρων, μεγαλωμένη ώστε να περικλείει τα στοιχεία κλεισίματος
+ * (KLASEIS_KLEISIMATOS) του ορόφου [kato, pano] που αρχίζουν σε απόσταση ≤ EPAFI από μια όψη της και βρίσκονται ΜΠΡΟΣΤΑ
+ * της (επικαλύπτουν την όψη κατά μήκος). Μεγαλώνει μόνο κάθετα στην όψη και ως MEGISTI_PROEXOXI. Η πλάκα του ορόφου
+ * (που περιέχει τους χώρους) και τα στοιχεία στο πλάι (του διπλανού) δεν μετράνε. Το ποιος χώρος ανήκει στο ακίνητο
+ * το λέει μόνο το IFC (xoroiAkinitou)· εδώ αποφασίζεται μόνο πόσο φαίνεται μπροστά από τις όψεις του (Section Box).
+ */
+export function proektasiKleisimaton(feats, e, kato, pano) {
+  const kleis = (Array.isArray(feats) ? feats : [])
+    .filter(f => bbOk(f?.bb) && KLASEIS_KLEISIMATOS.some(k => ifc(f, k)) && f.bb[4] >= kato && f.bb[1] <= pano).map(f => f.bb);
+  // Δύο περάσματα: πρώτα ό,τι ακουμπά την όψη (πλάκα εξώστη), μετά ό,τι ακουμπά αυτό (κάγκελο στην άκρη της πλάκας).
+  // Το όριο MEGISTI_PROEXOXI μετρά πάντα από τις όψεις των χώρων (e).
+  let t = e.slice();
+  for (let perasma = 0; perasma < 2; perasma++) {
+    const n = t.slice();
+    for (const g of kleis) {
+      for (const [a, b] of [[0, 2], [2, 0]]) {
+        if (Math.min(g[b + 3], e[b + 3]) - Math.max(g[b], e[b]) <= ELAXISTI_EPIKALYPSI) continue;   // στο πλάι
+        if (Math.abs(g[a] - t[a + 3]) <= EPAFI && g[a + 3] > t[a + 3]) n[a + 3] = Math.max(n[a + 3], Math.min(g[a + 3], e[a + 3] + MEGISTI_PROEXOXI));
+        if (Math.abs(g[a + 3] - t[a]) <= EPAFI && g[a] < t[a]) n[a] = Math.min(n[a], Math.max(g[a], e[a] - MEGISTI_PROEXOXI));
+      }
+    }
+    t = n;
+  }
+  return t;
+}
+
+/**
  * Κουτί τομής γύρω από το ακίνητο: {min, max} σε άξονες του 3D, ή null αν δεν γίνεται (χωρίς χώρο, χωρίς στάθμη, άκυρο περιθώριο).
  * Οι δείκτες `xoroi` δείχνουν στο `xoroiFeats` (προεπιλογή: τα ίδια feats)· οι χώροι του μοντέλου ζουν στο χωριστό GLB
  * χώρων (index.xoroi), ενώ οι πλάκες στο GLB του ορόφου.
- * - Οριζόντια: η ένωση των bb των χώρων ± perithorio.
+ * - Οριζόντια: η ένωση των bb των χώρων, μαζί με τα στοιχεία κλεισίματος μπροστά από τις όψεις τους (proektasiKleisimaton),
+ *   ± perithorio. Οι χώροι = όλοι του ακινήτου, εσωτερικοί και εξωτερικοί (mesa_akinito.einaiXorosTouAkinitou, #533).
  * - Κάτω: στάθμη − KATO (η πλάκα δαπέδου φαίνεται με το πάχος της).
  * - Πάνω, orofi = false (προεπιλογή): η κάτω παρειά της χαμηλότερης πλάκας (IfcSlab) πάνω από τους χώρους, όπως στο IFC·
  *   χωρίς πλάκα, η επόμενη στάθμη ή το πάνω των χώρων. orofi = true: πάνω από την πλάκα οροφής (+PANO_OROFIS).
@@ -51,8 +85,9 @@ export function koutiAkinitou({ feats, xoroi, xoroiFeats = feats, stathmi, epome
   else pano = plakes.length ? Math.min(...plakes.map(f => f.bb[1])) : (epomeniStathmi ?? e[4]);
   const kato = Math.min(stathmi, e[1]) - KATO;
   if (!(pano > kato)) return null;
+  const o = proektasiKleisimaton(feats, e, kato, e[4]);
   const k = v => v + 0;   // ποτέ «−0» (η τομή γίνεται JSON σε όψη / BCF)
-  return { min: [e[0] - perithorio, kato, e[2] - perithorio].map(k), max: [e[3] + perithorio, pano, e[5] + perithorio].map(k) };
+  return { min: [o[0] - perithorio, kato, o[2] - perithorio].map(k), max: [o[3] + perithorio, pano, o[5] + perithorio].map(k) };
 }
 
 /**
