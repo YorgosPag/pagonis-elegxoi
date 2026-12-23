@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const THREE = await import('three');
-const { koufomata3d, spaseAnaFeature } = await import('../../public/v3/koufomata3d.js');
+const { koufomata3d, spaseAnaFeature, OFFSET_KONTA } = await import('../../public/v3/koufomata3d.js');
+const L = await import('../../public/v3/logiki.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 
 const SHA = 'a'.repeat(64);
@@ -59,6 +60,7 @@ test('lazy: φορτώνει όταν πλησιάσει κούφωμα, δεί�
   assert.equal(meshes.length, 2);
   assert.deepEqual(meshes.map(m => m.visible), [true, false]);
   assert.equal(meshes[0].material.polygonOffset, true);
+  assert.deepEqual([meshes[0].material.polygonOffsetFactor, meshes[0].material.polygonOffsetUnits], [...OFFSET_KONTA], 'ΑΚΜΕΣ-ΚΟΥΦ-01: μόνο units');
   assert.ok(ctx.kare > 0);
 });
 
@@ -104,4 +106,20 @@ test('ο πυρήνας το συνδέει lazy και το καθαρίζει 
   const { readFileSync } = await import('node:fs');
   const p = readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8');
   for (const s of ["import { koufomata3d } from './koufomata3d.js'", "typeof r.fortosiKonta === 'function'", 'ctx.koufomata?.katastrofi()', 'ctx.fortoseKonta = ']) assert.ok(p.includes(s), s);
+});
+
+// ΑΚΜΕΣ-ΚΟΥΦ-01 (#500, Refs #484): μοντέλο του polygonOffset όπως στο v3_akmes_offset (FOV 38°, 24 bit, 900 px).
+test('ΑΚΜΕΣ-ΚΟΥΦ-01: σε ξυστή γωνία το κοντινό πλαίσιο πίσω από τα φιλαράκια ΔΕΝ περνά μπροστά τους· συμπτωματικά μένει μπροστά από το μακρινό', () => {
+  const n = 0.1, f = 2000, r = 2 ** -24, H = 900, fov = 38 * Math.PI / 180, rad = t => t * Math.PI / 180;
+  const mAnaPx = d => d * 2 * Math.tan(fov / 2) / H;
+  const pisw = ([fa, u], d, th) => fa * mAnaPx(d) * Math.tan(th) + u * r * d * d * (f - n) / (f * n);   // + = πίσω
+  const fil = L.OFFSET_ROLOU.vasi;   // φιλαράκια ρολού (μακρινό GLB)
+  // πλαίσιο Δ πίσω από τα φιλαράκια: περνά όταν (φιλαράκια πίσω) − (πλαίσιο πίσω) ≥ Δ
+  const perna = (konta, d, th, delta) => pisw(fil, d, th) - pisw(konta, d, th) >= delta;
+  assert.ok(perna([-4, -4], 6, rad(85), 0.05), 'έλεγχος του σεναρίου: με factor −4 περνούσε πλαίσιο 5 εκ. πίσω (6 μ., 85°)');
+  assert.equal(OFFSET_KONTA[0], L.OFFSET_KLISIS, 'ίδια κλίση με τις όψεις του μακρινού');
+  for (const d of [2, 6, 12]) for (const t of [0, 60, 80, 85, 88]) {
+    assert.ok(!perna(OFFSET_KONTA, d, rad(t), 0.02), `d ${d}, θ ${t}°: πλαίσιο 2 εκ. πίσω μένει κρυμμένο`);
+    for (const rolos of Object.keys(L.OFFSET_ROLOU)) assert.ok(pisw(OFFSET_KONTA, d, rad(t)) < pisw(L.OFFSET_ROLOU[rolos], d, rad(t)), `συμπτωματικό με «${rolos}»: το κοντινό μπροστά (d ${d}, θ ${t}°)`);
+  }
 });

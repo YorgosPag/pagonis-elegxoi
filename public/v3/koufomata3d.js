@@ -7,6 +7,14 @@
 // (το μακρινό ΔΕΝ κρύβεται: μένει επιλέξιμο και δεν αγγίζει τα κανάλια κατάστασης). Αντιστοίχιση ΜΟΝΟ με GlobalId (Κ-099).
 // Σφάλμα φόρτωσης ή sha ⇒ ο όροφος μένει μακρινός, η σελίδα δεν σπάει· γεγονός 'koufomataLod' {orofos, katastasi}.
 import { koufomataKonta, exeiKonta, antistoixisi } from './lod_koufomaton.js';
+import { OFFSET_KLISIS } from './logiki.js';
+
+/**
+ * polygonOffset [factor, units] των κοντινών (ΑΚΜΕΣ-ΚΟΥΦ-01, #500): ΜΟΝΟ units, όπως οι όψεις του #487 (logiki.OFFSET_KLISIS).
+ * Με factor −4 μια ξυστή όψη ερχόταν μπροστά ως 4 px κλίσης βάθους (εκατοστά), και το πλαίσιο περνούσε μπροστά από τα φιλαράκια
+ * του ρολού. Με ίδια κλίση (0) σε κοντινά και μακρινά, η σειρά όπου συμπίπτουν τη δίνουν μόνο τα units: −4 < +1..+3 του μακρινού.
+ */
+export const OFFSET_KONTA = Object.freeze([OFFSET_KLISIS, -4]);
 
 const ELAXISTO_MS = 150;   // ο έλεγχος απόστασης δεν τρέχει ανά καρέ
 
@@ -53,7 +61,7 @@ export function koufomata3d(ctx) {
       g.scene.traverse(o => {
         if (!o.isMesh) return;
         const e = o.material.userData || {}, tzami = !!e.tzami;
-        const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || '#999999', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+        const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || '#999999', polygonOffset: true, polygonOffsetFactor: OFFSET_KONTA[0], polygonOffsetUnits: OFFSET_KONTA[1] });
         for (const [f, geo] of spaseAnaFeature(THREE, o.geometry)) {
           const m = new THREE.Mesh(geo, yliko); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = false;
           st.group.add(m);
