@@ -423,8 +423,8 @@ export function dimiourgia(canvas, r = {}) {
     /** ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): στρώσεις άλλης πηγής (π.χ. έπιπλα / Η/Μ της μελέτης) πάνω στο μοντέλο· vale(Object3D) → αφαίρεση(). */
     stroseis: {
       vale: o => {
-        scene.add(o); ctx.zitaSxediasi();
-        return () => { scene.remove(o); ctx.zitaSxediasi(); };
+        scene.add(o); const xorisId = ctx.idAkmon.xena(o); ctx.zitaSxediasi();   // #484: τα αδιαφανή τους κρύβουν τις ακμές του IFC
+        return () => { scene.remove(o); xorisId(); ctx.zitaSxediasi(); };
       },
     },
     kamera: ctx.ploigisi.api,

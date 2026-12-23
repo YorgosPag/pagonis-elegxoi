@@ -168,3 +168,28 @@ test('ανά αντικείμενο: κατάσταση και αριθμός ο
   assert.equal(u.uStathero.value, -1); assert.equal(u.uMeLod.value, 1); assert.equal(id.yliko.polygonOffset, false);
   id.katastrofi();
 });
+
+test('στρώσεις άλλης πηγής (μελέτη): τα αδιαφανή τους γράφουν «ξένο» (όροφος 0) και κρύβουν αυστηρά τις ακμές του IFC', () => {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const rec = { meshes: [], group: new THREE.Group(), akmes: { visible: true }, kat: new KatastasiStoixeion(4) };
+  const id = A.idAkmon({ FL: new Map([['1', rec]]), SEIRA: ['1'], scene, camera });
+  const omada = new THREE.Group();
+  const epiplo = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial());
+  const zoni = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35 }));
+  const akmiMeletis = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial());
+  omada.add(epiplo, zoni, akmiMeletis);
+  const afairesi = id.xena(omada);
+  id.sxediase(pseytikosRenderer());
+  assert.ok(epiplo.layers.isEnabled(A.STROSI_ID), 'αδιαφανές έπιπλο: γράφει');
+  assert.ok(!zoni.layers.isEnabled(A.STROSI_ID) && !akmiMeletis.layers.isEnabled(A.STROSI_ID), 'ημιδιάφανη ζώνη, γραμμές: όχι');
+  id.yliko.onBeforeRender(null, null, null, null, epiplo, null);
+  const u = id.yliko.uniforms;
+  assert.equal(u.uOrofos.value, 0); assert.equal(u.uStathero.value, 0); assert.equal(u.uMeLod.value, 0);
+  assert.ok(u.uKat.value?.isDataTexture, 'χωρίς κατάσταση ορόφου: κανένα κρυφό, όχι null');
+  // στη γειτονιά μόνο το έπιπλο (fid 0, όροφος 0), 5 χλστ. μπροστά από τον τοίχο του οποίου η ακμή είναι πίσω του
+  const s = senario({ d: 3, theta: rad(40), delta: 0.005, geitonas: () => A.apokodikopoiisi(A.kodikos(0, 0)) });
+  assert.ok(!A.akmiOrati({ fid: 0, fid2: -1, orofos: 1 }, s.geitonia, s.vathosOpsis, s.vathosAkmis));
+  afairesi();
+  assert.ok(!epiplo.layers.isEnabled(A.STROSI_ID), 'μετά την αφαίρεση δεν γράφει πια');
+  id.katastrofi();
+});

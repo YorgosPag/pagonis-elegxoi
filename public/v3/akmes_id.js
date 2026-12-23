@@ -108,7 +108,8 @@ export const grafeiId = m => !!m && m.visible !== false && !m.transparent && m.d
 /**
  * Το ID buffer του viewer. ctx: {FL, SEIRA, scene, camera, lod?: {uPx, uLod}}.
  * Τα πλέγματα των ορόφων (rec.meshes) μπαίνουν μόνα τους· άλλα (κοντινά κουφώματα) δηλώνουν userData {orofos, idStathero}
- * και ενεργοποιούν τη στρώση STROSI_ID.
+ * και ενεργοποιούν τη στρώση STROSI_ID. Ομάδες άλλης πηγής (στρώσεις της μελέτης, pyrinas stroseis.vale) δηλώνονται με
+ * xena(ομάδα): τα αδιαφανή πλέγματά τους γράφουν «ξένο στοιχείο» (όροφος 0), ώστε καμία ακμή του IFC να μην περνά μέσα τους.
  */
 export function idAkmon(ctx) {
   const rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true, stencilBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
@@ -120,14 +121,18 @@ export function idAkmon(ctx) {
     vertexShader: ID_VERTEX, fragmentShader: idFragment(), clipping: true, side: THREE.DoubleSide,
     uniforms: { uKat: { value: null }, uKatW: { value: 1 }, uOrofos: { value: 0 }, uStathero: { value: -1 }, uMeLod: { value: 0 }, uPx: lod.uPx, uLod: lod.uLod },
   });
-  const arithmos = id => ctx.SEIRA.indexOf(String(id)) + 1;   // 1…255· 0 = φόντο
+  const arithmos = id => ctx.SEIRA.indexOf(String(id)) + 1;   // 1…255· 0 = φόντο ή ξένο στοιχείο
+  const xenes = new Set(), xenaPlegmata = new WeakSet();
+  const xorisKat = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);   // κανένα κρυφό
+  xorisKat.needsUpdate = true;
   // ανά αντικείμενο: η κατάσταση του ορόφου του, ο αριθμός του και τα polygonOffset του υλικού του (ίδια σειρά με την οθόνη)
   yliko.onBeforeRender = (_r, _s, _c, _g, o) => {
-    const rec = ctx.FL.get(String(o.userData.orofos)), u = yliko.uniforms, m = o.material;
-    u.uKat.value = rec?.kat?.tex ?? null; u.uKatW.value = rec?.kat?.w ?? 1;
-    u.uOrofos.value = arithmos(o.userData.orofos);
-    u.uStathero.value = Number.isInteger(o.userData.idStathero) ? o.userData.idStathero : -1;
-    u.uMeLod.value = o.userData.finirisma ? 1 : 0;
+    const u = yliko.uniforms, m = o.material, xeno = xenaPlegmata.has(o);
+    const rec = xeno ? null : ctx.FL.get(String(o.userData.orofos));
+    u.uKat.value = rec?.kat?.tex ?? xorisKat; u.uKatW.value = rec?.kat?.w ?? 1;
+    u.uOrofos.value = xeno ? 0 : arithmos(o.userData.orofos);
+    u.uStathero.value = xeno ? 0 : Number.isInteger(o.userData.idStathero) ? o.userData.idStathero : -1;
+    u.uMeLod.value = !xeno && o.userData.finirisma ? 1 : 0;
     yliko.polygonOffset = !!m?.polygonOffset; yliko.polygonOffsetFactor = m?.polygonOffsetFactor ?? 0; yliko.polygonOffsetUnits = m?.polygonOffsetUnits ?? 0;
     yliko.uniformsNeedUpdate = true;
   };
@@ -149,6 +154,11 @@ export function idAkmon(ctx) {
         if (rec.akmes?.visible && rec.group?.visible !== false) akmes = true;
         for (const o of rec.meshes || []) if (grafeiId(o.material)) o.layers.enable(STROSI_ID); else o.layers.disable(STROSI_ID);
       }
+      for (const omada of xenes) omada.traverse(o => {
+        if (!o.isMesh) return;
+        xenaPlegmata.add(o);
+        if (grafeiId(o.material)) o.layers.enable(STROSI_ID); else o.layers.disable(STROSI_ID);
+      });
       energo.value = akmes ? 1 : 0;
       if (!akmes) return false;
       renderer.getDrawingBufferSize(megethos);
@@ -166,6 +176,11 @@ export function idAkmon(ctx) {
       }
       return true;
     },
-    katastrofi() { rt.depthTexture.dispose(); rt.dispose(); yliko.dispose(); },
+    /** Ομάδα άλλης πηγής (π.χ. στρώσεις της μελέτης): τα αδιαφανή πλέγματά της κρύβουν αυστηρά τις ακμές του IFC. → αφαίρεση(). */
+    xena(omada) {
+      xenes.add(omada);
+      return () => { xenes.delete(omada); omada.traverse(o => { if (o.isMesh) o.layers.disable(STROSI_ID); }); };
+    },
+    katastrofi() { rt.depthTexture.dispose(); rt.dispose(); yliko.dispose(); xorisKat.dispose(); xenes.clear(); },
   };
 }
