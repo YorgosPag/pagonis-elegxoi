@@ -63,7 +63,7 @@ const STYL = `
 .forma-thematos button[type=submit]{font-weight:600}`;
 
 function valeStyl(doc) {
-  if (!doc?.head || doc.getElementById?.('forma-thematos-styl')) return;
+  if (!doc?.head || [...(doc.head.children || [])].some(x => x.id === 'forma-thematos-styl')) return;
   const s = doc.createElement('style'); s.id = 'forma-thematos-styl'; s.textContent = STYL; doc.head.append(s);
 }
 
