@@ -35,29 +35,12 @@ import { seiraEpipedon } from './taxinomisi_epipedon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
+import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D (#65): κοινά με τη σελίδα μελέτης
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
 const KATASTRAFIKE = 'ο viewer καταστράφηκε πριν φορτωθεί ο όροφος';
 const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); o.userData.vasiko?.dispose(); o.userData.realistiko?.dispose(); } });
-
-/** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array ή {sha, b64} (σχήμα της βάσης /montela). */
-async function seBytes(d) {
-  if (d instanceof ArrayBuffer) return { u: new Uint8Array(d), sha: null };
-  if (ArrayBuffer.isView(d)) return { u: new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)), sha: null };
-  if (d && typeof d.b64 === 'string') {
-    const s = atob(d.b64), u = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-    return { u, sha: d.sha || null };
-  }
-  throw new Error('η συνάρτηση φόρτωσης επέστρεψε άγνωστη μορφή (θέλει ArrayBuffer, Uint8Array ή {sha, b64})');
-}
-
-async function sha256hex(u) {
-  if (!(globalThis.crypto && crypto.subtle)) return null;   // χωρίς ασφαλές πλαίσιο (http) ο έλεγχος δεν γίνεται
-  const h = await crypto.subtle.digest('SHA-256', u);
-  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
 
 /**
  * Δημιουργία viewer.

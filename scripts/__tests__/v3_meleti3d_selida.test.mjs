@@ -1,0 +1,155 @@
+// ΜΕΛ-3D (#65), φάση 3: η σελίδα μελέτης βρίσκει τον όροφο του ακινήτου από το GLB των χώρων και ανοίγει τον v3 με κουτί
+// τομής. Δεδομένα στη ΜΟΡΦΗ του πραγματικού μοντέλου: οι όροφοι χωρίς `ifc` (κλάση στη διαδρομή `p`), οι χώροι μόνο στο
+// GLB χώρων με `IfcSpace.INTERNAL`, `kod`, `f`. Ψεύτικος v3 (χωρίς WebGL), ψεύτικη βάση.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { test } from 'node:test';
+import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
+import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
+import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
+
+function glb(features) {
+  let j = Buffer.from(JSON.stringify({ asset: { version: '2.0' }, meshes: [{ extras: { features } }] }), 'utf8');
+  if (j.length % 4) j = Buffer.concat([j, Buffer.alloc(4 - (j.length % 4), 0x20)]);
+  const h = Buffer.alloc(20);
+  h.writeUInt32LE(0x46546C67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + j.length, 8);
+  h.writeUInt32LE(j.length, 12); h.writeUInt32LE(0x4E4F534A, 16);
+  return Buffer.concat([h, j]);
+}
+const sha = b => createHash('sha256').update(b).digest('hex');
+
+const XOROI = [
+  { kod: 'A-DI-2.03', n: 'Διαμέρισμα Α2.3', ly: 'ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', ifc: 'IfcSpace.INTERNAL', f: '2', bb: [-45.217, 3, 22.806, -38.667, 5.85, 30.031] },
+  { kod: 'A-DI-2.01 ΗΜ-1', ifc: 'IfcSpace.USERDEFINED', f: '2', bb: [-30, 3, 20, -28, 5.85, 22] },
+  { kod: 'A-DI-1.01', ifc: 'IfcSpace.INTERNAL', f: '1', bb: [-45, 0, 22, -38, 2.85, 30] },
+];
+const OROFOS_2 = [
+  { n: 'ΠΛΑΚΑ_ΔΑΠΕΔΟΥ_2', p: 'ΟΡΟΦΟΣ_2/IfcSlab/ΠΛΑΚΑ_ΔΑΠΕΔΟΥ_2', bb: [-50, 2.85, 15, -20, 3, 35] },
+  { n: 'ΤΟΙΧΟΣ', p: 'ΟΡΟΦΟΣ_2/IfcWall/Τ1', bb: [-45, 3, 22, -44.8, 5.85, 30] },
+];
+const XB = glb(XOROI);
+const euretirio = {
+  orofoi: [{ id: '1', stathmes: { L: 0 } }, { id: '2', stathmes: { L: 3, FFL: 3, tomi: 4 } }, { id: '3', stathmes: { L: 6 } }],
+  xoroi: { arxeio: 'montelo_3d_xoroi.glb', sha256: sha(XB) },
+};
+const apoB64 = b => ({ sha: sha(b), b64: b.toString('base64') });
+
+function piges(log, { idx = euretirio, xb = XB } = {}) {
+  return {
+    index: async () => idx,
+    pigi: async id => { log.push(['pigi', id]); if (id === 'xoroi') return apoB64(xb); throw new Error(`άγνωστο ${id}`); },
+  };
+}
+function psevtikos(log) {
+  return (canvas, r) => {
+    log.push(['dimiourgia', r.orofos, r.leitourgia]);
+    return {
+      euretirio: r.euretirio,
+      orofos: async (id, m) => { log.push(['orofos', id, m]); },
+      stoixeia: () => OROFOS_2,
+      tomi: { orizontia: v => log.push(['orizontia', v]), kouti: (on, k) => log.push(['kouti', on, k]) },
+      katastrofi: () => log.push(['katastrofi']),
+      fortosi: r.fortosi,
+    };
+  };
+}
+
+test('κλάση IFC: από το `ifc` (με υποτύπο) ή από τη διαδρομή `p` του GLB ορόφου', () => {
+  assert.deepEqual(klaseisIfc(OROFOS_2[0]), ['IfcSlab']);
+  assert.ok(einaiKlasi(OROFOS_2[0], 'IfcSlab'));
+  assert.ok(einaiKlasi(XOROI[0], 'IfcSpace'));
+  assert.ok(!einaiKlasi(XOROI[0], 'IfcSpa'), 'όχι πρόθεμα χωρίς τελεία');
+  assert.ok(!einaiKlasi({ n: 'IfcSlab' }, 'IfcSlab'), 'το όνομα δεν είναι κλάση');
+});
+
+test('GLB: features από το τμήμα JSON· ό,τι δεν είναι GLB απορρίπτεται', async () => {
+  const { u } = await seBytes(apoB64(XB));
+  assert.equal(featuresGlb(u).length, 3);
+  assert.throws(() => featuresGlb(new Uint8Array(40)), /GLB/);
+});
+
+test('χώροι ανά όροφο (πεδίο f, με fid)', () => {
+  const m = xoroiAnaOrofo(XOROI);
+  assert.deepEqual([...m.keys()], ['2', '1']);
+  assert.equal(m.get('2')[1].fid, 1);
+});
+
+test('βρίσκει τον όροφο του ακινήτου με ακριβή κωδικό (όχι τον ημιυπαίθριο)', async () => {
+  const o = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: ' A-DI-2.03 ' });
+  assert.equal(o.ok, true);
+  assert.equal(o.orofos, '2');
+  assert.equal(o.xoroiFeats.length, 2);
+  const x = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: 'A-DI-9.99' });
+  assert.deepEqual(x, { ok: false, minima: MINIMATA.xorisAkinito('A-DI-9.99') });
+});
+
+test('sha256 διαφορετικό από του ευρετηρίου ⇒ τίποτα (κλειστό)', async () => {
+  const idx = { ...euretirio, xoroi: { sha256: '0'.repeat(64) } };
+  const o = await vresOrofoAkinitou({ euretirio: idx, fortosi: async () => apoB64(XB), kwd: 'A-DI-2.03' });
+  assert.deepEqual(o, { ok: false, minima: MINIMATA.akeraio });
+});
+
+test('ανοίγει ΜΟΝΟ τον όροφο 2 με κουτί από τον χώρο του GLB χώρων και πλάκα δαπέδου από τον όροφο', async () => {
+  const log = [];
+  const a = await anoixeMeletiSelida({}, { piges: piges(log), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) });
+  assert.equal(a.ok, true, a.minima);
+  assert.equal(a.orofos, '2');
+  assert.deepEqual(log.find(x => x[0] === 'dimiourgia'), ['dimiourgia', '2', 'one']);
+  const k = log.find(x => x[0] === 'kouti')[2];
+  const r3 = v => Math.round(v * 1000) / 1000;
+  assert.deepEqual(k.min.map(r3), [-46.217, 2.5, 21.806]);
+  assert.deepEqual(k.max.map(r3), [-37.667, 6, 31.031], 'χωρίς πλάκα οροφής στον όροφο: ως την επόμενη στάθμη');
+  assert.ok(log.some(x => x[0] === 'orizontia' && x[1] === false));
+});
+
+test('το GLB χώρων διαβάζεται μία φορά από τη βάση (μνήμη), οι όροφοι περνούν όπως είναι', async () => {
+  const log = [];
+  const f = fortosiMeMnimi(async id => { log.push(id); return id; });
+  await f('xoroi'); await f('xoroi'); await f('2'); await f('2');
+  assert.deepEqual(log, ['xoroi', '2', '2']);
+});
+
+test('χωρίς πηγές / μοντέλο / χώρους: μήνυμα, κανένας viewer', async () => {
+  const log = [];
+  assert.deepEqual(await anoixeMeletiSelida({}, { kwd: 'A-DI-2.03' }), { ok: false, minima: MINIMATA.xorisPiges });
+  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: null }), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) }),
+    { ok: false, minima: MINIMATA.xorisMontelo });
+  const xoris = { orofoi: euretirio.orofoi };
+  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: xoris }), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) }),
+    { ok: false, minima: MINIMATA.xorisXorous });
+  assert.ok(!log.some(x => x[0] === 'dimiourgia'));
+});
+
+function psevtikoDoc() {
+  const ftiaxe = tag => {
+    const e = { tag, children: [], hidden: false, style: {}, attrs: {}, textContent: '', dataset: {},
+      append(...x) { this.children.push(...x); }, setAttribute(k, v) { this.attrs[k] = v; } };
+    return e;
+  };
+  return { createElement: ftiaxe };
+}
+
+test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα, μετά μόνο εμφάνιση / απόκρυψη', async () => {
+  const doc = psevtikoDoc(), goneas = doc.createElement('div'), klisis = [];
+  let sxhm = 0;
+  const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'A-DI-2.03', otanSxhmatiko: () => sxhm++,
+    anoixe: async (c, r) => { klisis.push(r.kwd); return { ok: true } } });
+  assert.equal(goneas.children.length, 0);
+  assert.equal(p.katastasi(), 'adrano');
+  await p.deixe(true);
+  assert.equal(p.katastasi(), 'etoimo');
+  p.deixe(false); p.deixe(true);
+  assert.deepEqual(klisis, ['A-DI-2.03'], 'ένα άνοιγμα');
+  const pl = goneas.children[0];
+  assert.equal(pl.hidden, false);
+  pl.children.find(x => x.tag === 'button').onclick();
+  assert.equal(sxhm, 1);
+});
+
+test('πλαίσιο: αποτυχία ⇒ το μήνυμα στην οθόνη', async () => {
+  const doc = psevtikoDoc(), goneas = doc.createElement('div');
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', anoixe: async () => ({ ok: false, minima: 'όχι' }) });
+  await p.deixe(true);
+  assert.equal(p.katastasi(), 'sfalma');
+  assert.equal(goneas.children[0].children.find(x => x.tag === 'p').textContent, 'όχι');
+});

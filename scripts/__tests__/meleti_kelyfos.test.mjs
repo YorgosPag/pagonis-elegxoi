@@ -18,3 +18,21 @@ test('το kelyfos.js είναι σκέτο module: φορτώνεται χωρ�
   assert.equal(typeof m.kelyfos, 'function');
   assert.equal(m.syndesmos('meleti', '?ergo=k'), '/meleti.html?ergo=k');
 });
+
+// ΜΕΛ-3D (#65): ο viewer v3 στη σελίδα μελέτης θέλει τον ίδιο importmap με τη σελίδα ελέγχων, πριν από κάθε module.
+test('η αρχή της σελίδας μελέτης έχει τον importmap του three (τοπικά, χωρίς CDN) πριν από κάθε module', () => {
+  const im = arxi.indexOf('<script type="importmap">');
+  assert.ok(im >= 0);
+  assert.ok(im < arxi.indexOf('<link rel="modulepreload"') && im < arxi.indexOf('<script type="module"'));
+  const xartis = JSON.parse(arxi.slice(arxi.indexOf('>', im) + 1, arxi.indexOf('</script>', im)));
+  assert.equal(xartis.imports.three, './v3/vendor/three/build/three.module.min.js');
+  assert.ok(existsSync(new URL('../../public/v3/vendor/three/build/three.module.min.js', import.meta.url)));
+  assert.ok(ana('public/index.html').includes(arxi.slice(im, arxi.indexOf('</script>', im) + 9)), 'ίδιος χάρτης με τη σελίδα ελέγχων');
+});
+
+test('η παραγόμενη σελίδα μελέτης ανοίγει τον κοινό v3 (meleti3d_selida.js) και τις πηγές του φορτωτή (MELETI3D)', () => {
+  const html = ana('public/meleti.html');
+  assert.ok(html.includes("import('./v3/meleti3d_selida.js')"));
+  assert.ok(html.includes('window.MELETI3D'));
+  assert.ok(ana('public/meleti-fortotis.js').includes('window.MELETI3D = pigesMontelou('));
+});
