@@ -267,7 +267,10 @@ test('.claude/settings.json: τα hooks της λωρίδας Β καλούν τ
     assert.equal(s.hooks[gegonos][0].hooks[0].command, `node "$CLAUDE_PROJECT_DIR/scripts/lorides.mjs" ${entoli} B`, gegonos);
   }
   assert.equal(s.hooks.PostToolUse[0].hooks[1].command, 'node "$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs" meta B');
-  assert.equal(s.hooks.PreToolUse[0].hooks[0].command, 'node "$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs" prin B');
+  // Ο φρουρός: καταχώριση χωρίς matcher (όλα τα εργαλεία). Άλλες καταχωρίσεις (π.χ. Bash, ήσυχες εντολές) επιτρέπονται.
+  const frouros = s.hooks.PreToolUse.filter((h) => h.hooks.some((x) => x.command === 'node "$CLAUDE_PROJECT_DIR/scripts/frouros_loridon.mjs" prin B'));
+  assert.equal(frouros.length, 1, 'ο φρουρός δεμένος ακριβώς μία φορά στο PreToolUse');
+  assert.equal(frouros[0].matcher, undefined, 'ο φρουρός ισχύει για κάθε εργαλείο');
   assert.ok(!JSON.stringify(s).includes('C:/'), 'καμία διαδρομή Windows στα hooks');
 });
 

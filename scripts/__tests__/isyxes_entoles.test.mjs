@@ -8,7 +8,7 @@ import { apantisi, GRAMMES, isyxi } from '../isyxes_entoles.mjs';
 const RIZA = join(import.meta.dirname, '..', '..');
 
 test('τεστ, build και git log κόβονται στις τελευταίες 80 γραμμές', () => {
-  for (const e of ['node --test scripts/__tests__/a.test.mjs', 'npm test', 'npm run build', 'npx playwright test', 'git log --oneline', 'cd x && node --test']) {
+  for (const e of ['node --test scripts/__tests__/a.test.mjs', 'npm test', 'npm run build', 'npx playwright test', 'git log --oneline']) {
     const n = isyxi(e);
     assert.ok(n, e);
     assert.match(n, /\| tail -n 80; \(exit \$\{PIPESTATUS\[0\]\}\)$/);
@@ -22,7 +22,7 @@ test('άλλες εντολές μένουν όπως είναι', () => {
 });
 
 test('ήδη κομμένη, ανακατευθυνόμενη ή σύνθετη εντολή δεν πειράζεται', () => {
-  for (const e of ['node --test x | tail -5', 'npm test > /tmp/t.log', 'node --test x 2>&1', 'git log -n 5', 'git log -3', 'cat <<EOF\nnpm test\nEOF']) assert.equal(isyxi(e), null, e);
+  for (const e of ['node --test x | tail -5', 'npm test > /tmp/t.log', 'node --test x 2>&1', 'git log -n 5', 'git log -3', 'cd x && node --test', 'cd /c/x && npm test', 'cat <<EOF\nnpm test\nEOF']) assert.equal(isyxi(e), null, e);
 });
 
 test('το hook αλλάζει μόνο Bash στο προσκήνιο και δεν δίνει άδεια', () => {

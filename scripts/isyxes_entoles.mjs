@@ -3,7 +3,10 @@
 // Εντολή τεστ / build / git log χωρίς δικό της κόψιμο ⇒ κρατά μόνο τις τελευταίες N γραμμές της εξόδου.
 // Πρότυπο: η συνταγή «filter test output» της Anthropic (code.claude.com/docs/en/costs): updatedInput με `| tail`.
 // Διαφορά: ο κωδικός εξόδου της εντολής κρατιέται (PIPESTATUS), ώστε το «απέτυχε» να μη χάνεται πίσω από το tail.
-// Δεν δίνει permissionDecision: οι κανονικοί έλεγχοι άδειας ισχύουν όπως πριν. Κάθε σφάλμα ⇒ έξοδος 0 χωρίς έξοδο.
+// Δεν δίνει permissionDecision: οι κανονικοί έλεγχοι άδειας ισχύουν όπως πριν. Πηγή: code.claude.com/docs/en/hooks
+// (PreToolUse, «updatedInput»: αντικαθιστά την είσοδο του εργαλείου και οι κανόνες άδειας ελέγχονται πάνω στη νέα είσοδο·
+// χωρίς permissionDecision ισχύει η κανονική ροή αδειών, ενώ το "allow" θα την παρέκαμπτε). Το ίδιο κάνει και το
+// παράδειγμα της σελίδας code.claude.com/docs/en/costs. Κάθε σφάλμα ⇒ έξοδος 0 χωρίς έξοδο.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -24,6 +27,7 @@ const AFINETAI = [
   />/,           // ανακατεύθυνση σε αρχείο
   /<</,          // heredoc
   /\n/,          // πολλές γραμμές
+  /(?:^|[;&|(\s])cd\s/, // αλλαγή φακέλου: μέσα σε ( … ) δεν θα έμενε για τις επόμενες εντολές
   /\bgit\s+log\b[^;&]*\s(?:-n\s*\d+|-\d+|--max-count)/, // git log με δικό του όριο
 ];
 
