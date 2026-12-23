@@ -33,6 +33,7 @@ import { apotypose, exagogiOpsis } from './exagogi_opsis.js';
 import { anthropakiUI } from './anthropaki_ui.js';
 import { mikrosXartis } from './mikros_xartis.js';
 import { iliosUI } from './ilios_ui.js';
+import { klimaka3d } from './klimaka_3d.js';
 import { seiraEpipedon } from './taxinomisi_epipedon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
@@ -149,7 +150,7 @@ export function dimiourgia(canvas, r = {}) {
     xromaEpilogis.value.set(x.epilogi);
     for (const rec of ctx.FL.values()) vapse(rec);
     ctx.realistiki?.vapse(x);
-    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x); ctx.kanavos.thema(x); ctx.fantasmata.thema(x); ctx.mikrosXartis?.thema(x); ctx.ilios?.thema();
+    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x); ctx.kanavos.thema(x); ctx.fantasmata.thema(x); ctx.mikrosXartis?.thema(x); ctx.ilios?.thema(); ctx.klimaka?.thema(x);
     ctx.zitaSxediasi();
   }
   function vapse(rec) {
@@ -356,6 +357,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01 (#44): ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
   ctx.mikrosXartis = mikrosXartis(ctx);   // ΣΥΓ-06: μικρός χάρτης κάτω αριστερά· τέλος με το ctx.signal
   ctx.ilios = iliosUI(ctx);   // ΗΛΙΟΣ-3D (#450): «Ήλιος» / «Νύχτα» κάτω αριστερά· τέλος με το ctx.signal
+  ctx.klimaka = klimaka3d(ctx);   // ΚΑΤ-ΚΛΙΜ (#568): γραφική κλίμακα + «≈ 1:N» + ISO 5455 κάτω στο κέντρο, μόνο σε κύρια ορθογραφική όψη
   thema();
 
   // --- η διεπαφή προς τη σελίδα
