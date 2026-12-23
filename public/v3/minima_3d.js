@@ -10,6 +10,7 @@
 export const XRONOS_MINIMATOS = 4000;
 /** Το μήνυμα όταν μια εντολή θέλει επιλογή και δεν υπάρχει (Απομόνωση). */
 export const MINIMA_XORIS_EPILOGI = 'Διάλεξε πρώτα στοιχείο στο 3D ή στο δέντρο.';
+export const MINIMA_XORIS_GEOMETRIAS = 'Η επιλογή δεν έχει γεωμετρία σε αυτή την προβολή.';
 
 /**
  * Μήνυμα του 3D μέσα στο `goneas` (το πλαίσιο του canvas).

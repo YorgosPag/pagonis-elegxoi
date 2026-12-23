@@ -188,3 +188,72 @@ test('μητρώο εντολών και πυρήνας: η «Απομόνωση
   assert.match(p, /apomonose: lista => ctx\.apomonose\(lista\)/);
   assert.match(p, /ctx\.minima\.katastrofi\(\)/);
 });
+
+// ─── #525, 2ος γύρος: η επιλογή του 3D φτάνει ως γεωμετρία στο παράθυρο ──────────────────────────────────
+const THREE = await import('three');
+const { psevdonymoFid, stoixeiaPlegmatos } = await import('../../public/v3/ylika.js');
+const { kleidi, apoKleidi, kyklosEpilogis } = await import('../../public/v3/logiki.js');
+const { skiniApomonosis } = await import('../../public/v3/parathyro_apomonosis.js');
+const { MINIMA_XORIS_GEOMETRIAS } = await import('../../public/v3/minima_3d.js');
+
+// όροφος όπως τον φορτώνει ο πυρήνας από το GLB: _feature_id_0 (Uint16, όπως το γράφει το EXT_meshopt) → fid, ids ανά πλέγμα
+function orofosGlb(id, fids) {
+  const g = new THREE.BufferGeometry(), P = [], F = [];
+  fids.forEach((f, t) => { P.push(t, 0, 0, t + 1, 0, 0, t, 1, 0); F.push(f, f, f); });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('_feature_id_0', new THREE.BufferAttribute(new Uint16Array(F), 1));
+  psevdonymoFid(g);
+  const o = new THREE.Mesh(g, new THREE.MeshLambertMaterial());
+  o.updateMatrixWorld(true);
+  o.userData = { orofos: id, ids: stoixeiaPlegmatos(g) };
+  const feats = Array.from({ length: Math.max(...fids) + 1 }, (_, i) => ({ n: `ΣΤΟΙΧΕΙΟ_${i}` }));
+  feats[363] = { n: 'ΚΑΓΚΕΛΟ_6_34', ifc: 'IfcRailing' };
+  return { id, feats, meshes: [o] };
+}
+
+test('#525: κάγκελο από τον κύκλο «1/N» του κλικ (2ο κάτω από τον δείκτη) → το παράθυρο έχει ≥1 στοιχείο με γεωμετρία', () => {
+  const FL = new Map([['6', orofosGlb('6', [575, 363, 363, 12])]]);
+  // δύο στοιχεία κάτω από τον δείκτη: μπροστά το τζάμι (575), πίσω το κάγκελο (363)· δεύτερο κλικ στο ίδιο σημείο = «2/2»
+  const kleidia = [kleidi('6', 575), kleidi('6', 363)];
+  const k1 = kyklosEpilogis(null, { x: 10, y: 10, t: 0 }, kleidia);
+  const k2 = kyklosEpilogis(k1, { x: 11, y: 10, t: 300 }, kleidia);
+  assert.equal(k2.i, 1);
+  const epilegmena = [apoKleidi(k2.kleidia[k2.i])];   // ό,τι δίνει το epilogi.epilegmena() μετά το κλικ
+  assert.deepEqual(epilegmena, [{ orofos: '6', id: 363 }]);
+  const s = skiniApomonosis(FL, epilegmena, { akmes: false });
+  assert.equal(s.plithos, 1);
+  assert.equal(s.trigona, 2, 'τα δύο τρίγωνα του κάγκελου');
+  assert.ok(s.kouti, 'κουτί για την πλαισίωση = υπάρχει γεωμετρία');
+  s.apothesi();
+});
+
+test('#525: επιλογή από mesh του IFC (Ρεαλιστικό) με αριθμητικό όροφο → ίδιο αποτέλεσμα', () => {
+  const FL = new Map([['6', orofosGlb('6', [363])]]);
+  const s = skiniApomonosis(FL, [{ orofos: 6, id: '363' }], { akmes: false });   // όπως από userData του mesh
+  assert.equal(s.plithos, 1);
+  assert.ok(s.kouti);
+  s.apothesi();
+});
+
+test('#525: η επιλογή δεν έχει γεωμετρία σε αυτή την προβολή → το παράθυρο κλείνει και μένει μήνυμα που σβήνει μόνο του', () => {
+  let kleisimata = 0, minima = null;
+  const p = { anoixe: () => 0, kleise: () => { kleisimata++; return true; } };
+  const m = { deixe: t => { minima = t; }, krypse: () => { minima = null; } };
+  const n = apomonoseEpilogis([{ orofos: '6', id: 363 }], { parathyro: () => p, minima: m });
+  assert.equal(n, 0);
+  assert.equal(kleisimata, 1, 'κανένα άδειο παράθυρο ανοιχτό');
+  assert.equal(minima, MINIMA_XORIS_GEOMETRIAS);
+  assert.equal(MINIMA_XORIS_GEOMETRIAS, 'Η επιλογή δεν έχει γεωμετρία σε αυτή την προβολή.');
+  // με γεωμετρία: κανένα κλείσιμο, κανένα μήνυμα
+  kleisimata = 0;
+  assert.equal(apomonoseEpilogis([{ orofos: '6', id: 363 }], { parathyro: () => ({ ...p, anoixe: () => 1 }), minima: m }), 1);
+  assert.equal(kleisimata, 0);
+  assert.equal(minima, null);
+});
+
+test('#525: το παράθυρο μετρά μόνο ό,τι σχεδιάζει, και το «Τίποτα για απομόνωση» κρύβεται όταν υπάρχει γεωμετρία', () => {
+  const p = readFileSync(new URL('../../public/v3/parathyro_apomonosis.js', import.meta.url), 'utf8');
+  // το display:flex του .v3-apom-keno νικούσε το hidden: το κείμενο έμενε πάνω από το στοιχείο
+  assert.match(p, /\.v3-apom-keno\[hidden\]\{display:none\}/);
+  assert.match(p, /return skini\.kouti \? skini\.plithos : 0;/);
+});
