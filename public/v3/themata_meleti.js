@@ -2,14 +2,18 @@
 // ΔΕΝ υπάρχει δεύτερη υλοποίηση: το θέμα το φτιάχνει η themaDiorthosis (themata_bcf.js), τα στοιχεία / η όψη / το στιγμιότυπο
 // έρχονται από τον prosarmogeasV3, η αποθήκη είναι η apothikiThematon (κοινή βάση themata/<έργο> ή τοπική) και η λίστα η
 // listaThematonUI. Εδώ μόνο ό,τι είναι ΔΙΚΟ της μελέτης: τα δύο επιπλέον πεδία του θέματος (ακίνητο, όψη Σχηματικό / Ρεαλιστικό),
-// το φίλτρο «τα θέματα του ακινήτου» και το μικρό κέλυφος (κουμπί «Θέμα», φόρμα, λίστα) πάνω στον καμβά.
+// το φίλτρο «τα θέματα του ακινήτου» και το μικρό κέλυφος (κουμπί «Θέμα», λίστα) πάνω στον καμβά.
+// ΘΕΜ-ΦΟΡΜΑ-01 (#535): η φόρμα «Νέο θέμα» είναι η ΙΔΙΑ με της σελίδας ελέγχων (forma_thematos.js): ίδια πεδία, πλαίσιο, πρόταση
+// τίτλου, «Από προηγούμενο», Υπαγόρευση, λίστα «Υπεύθυνος»· εδώ προστίθενται μόνο τα δικά της (ακίνητο, όψη).
 // Επειδή η αποθήκη είναι η ίδια με του κτιρίου και το θέμα δένεται με IfcGuid, ένα θέμα της μελέτης φαίνεται και στο 3D του
 // κτιρίου, και το αντίστροφο (όσα θέματα του κτιρίου αγγίζουν χώρους του ακινήτου φαίνονται στη λίστα της μελέτης).
 import { themaDiorthosis } from './themata_bcf.js';
 import { apothikiThematon } from './themata_vasi.js';
 import { listaThematonUI } from './lista_thematon.js';
 import { prosarmogeasV3 } from './prosarmogeas_v3.js';
-import { EIDIKOTITES, TYPOI_XEIROKINITON, SOVAROTITES, einaiIfcGuid, onomaEidikotitas } from './themata.js';
+import { einaiIfcGuid } from './themata.js';
+import { formaThematos } from './forma_thematos.js';
+import { syllogiPlaisiou } from './plaisio_thematos.js';
 import { KLEISTO } from './filtro_thematon.js';
 import { ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 import { gidLista } from './logiki.js';
@@ -19,14 +23,20 @@ import { enosiKoution } from './syndesi_opseon.js';
 export const KEIMENA = Object.freeze({
   koumpi: '+ Νέο θέμα', koumpiT: `Νέο θέμα από τα επιλεγμένα στοιχεία του ακινήτου, με την όψη και στιγμιότυπο (πλήκτρο ${PLIKTRO_NEOU_THEMATOS.pliktra}, ή δεξί κλικ → «Νέο θέμα»)`,
   grigoro: '+ Νέο θέμα', grigoroT: `Νέο θέμα από την επιλογή, με την όψη και στιγμιότυπο (πλήκτρο ${PLIKTRO_NEOU_THEMATOS.pliktra})`,
-  titlos: 'Τίτλος', entoli: 'Εντολή διόρθωσης', typos: 'Τύπος', sovarotita: 'Σοβαρότητα', ypefthynos: 'Υπεύθυνος',
-  apothikevse: 'Αποθήκευση', akyro: 'Άκυρο',
+  akinito: 'Ακίνητο', opsi: 'Όψη',
   xorisSyndesi: 'Χωρίς σύνδεση δεν γράφεις θέμα.',
   xorisEpilogi: 'Διάλεξε πρώτα στοιχείο στο 3D (κλικ· Ctrl + κλικ για πολλά): δίπλα του βγαίνει «+ Νέο θέμα». Ή δεξί κλικ πάνω του → «Νέο θέμα».',
   xorisTitlo: 'Γράψε τίτλο.',
   asyn: 'Το θέμα δεν αποθηκεύτηκε: χρειάζεται τουλάχιστον ένα στοιχείο με IfcGuid και όψη.',
   kanena: 'Κανένα ανοιχτό θέμα για το ακίνητο.',
 });
+/** Όψη 3D της μελέτης (styl) → όνομα που βλέπει ο χρήστης. */
+export const ONOMATA_STYL = Object.freeze({ sxhmatiko: 'Σχηματικό', realistiko: 'Ρεαλιστικό' });
+/** Τα δικά της πεδία της μελέτης στη ΚΟΙΝΗ φόρμα (forma_thematos.js, prostheta): ακίνητο και όψη, μόνο για ανάγνωση. */
+export const prosthetaPediaMeletis = ({ kwd, styl = () => null } = {}) => [
+  { id: 'akinito', etiketa: KEIMENA.akinito, timi: () => String(kwd ?? '').trim() },
+  { id: 'styl', etiketa: KEIMENA.opsi, timi: () => { const s = styl(); return ONOMATA_STYL[s] ?? s ?? ''; } },
+];
 export const titlosListas = (kwd, anoixta) => `Θέματα ακινήτου ${String(kwd ?? '').trim()} · ${anoixta} ανοιχτά`;
 
 /** Οι IfcGuid των χώρων (features του GLB χώρων) του ακινήτου: μοναδικοί, μόνο έγκυρα GlobalId. */
@@ -91,21 +101,16 @@ export const THESI_PANEL_PX = 132;
  * @param doc έγγραφο της σελίδας
  * @param r {goneas (το πλαίσιο του 3D), koumpiGoneas (πού μπαίνει το κουμπί· προεπιλογή η κεφαλή του πάνελ), v3, kwd, styl: () => 'sxhmatiko'|'realistiko',
  *   xoroi: features του GLB χώρων του ακινήτου, vasi: { ergo, xristis, fb } | null (κοινή βάση), ergo, apothiki (localStorage),
- *   mikro: async url => μικρότερο στιγμιότυπο}
+ *   mikro: async url => μικρότερο στιγμιότυπο, orofosOnoma(o): όνομα ορόφου για το πλαίσιο, eggrafo / ekdosi: για το πλαίσιο}
  * @returns {{anoixeForma(), kleiseForma(), themata(), katastrofi()}}
  */
-export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl = () => null, xoroi = [], vasi = null, ergo = '', apothiki = null, mikro = mikroStigmiotypo(doc) } = {}) {
+export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl = () => null, xoroi = [], vasi = null, ergo = '', apothiki = null, mikro = mikroStigmiotypo(doc),
+  orofosOnoma = o => o, eggrafo = null, ekdosi = null } = {}) {
   const P = prosarmogeasV3(v3);
   const guids = new Set(guidsXoron(xoroi));
   const xr = vasi?.xristis || null, syggrafeas = xr ? String(xr.email || '').trim().slice(0, 80) : '';
   const ergoId = vasi?.ergo || ergo;
   const el = (tag, cls, txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const dilosi = (lbl, kontrol) => { const l = el('label', null, lbl + ' '); l.style.cssText = 'display:block;margin:4px 0'; l.append(kontrol); return l; };
-  const epilogi = (onoma, onomata, kodikoi) => {
-    const s = el('select'); s.setAttribute('aria-label', onoma);
-    for (const k of kodikoi) { const o = el('option', null, onomata ? onomata(k) : k); o.value = k; s.append(o); }
-    return s;
-  };
 
   const koumpi = el('button', 'meleti-v3-thema', KEIMENA.koumpi);
   koumpi.type = 'button'; koumpi.title = KEIMENA.koumpiT; koumpi.dataset.entoli = 'thema-neo';
@@ -120,24 +125,28 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
   grammiKefalis.append(kefali);
   (koumpiGoneas || grammiKefalis).append(koumpi);
   const minima = el('p', 'meleti-v3-themata-minima'); minima.setAttribute('role', 'status'); minima.style.cssText = 'margin:4px 0;min-height:1em';
-  const fo = el('form', 'meleti-v3-themata-forma'); fo.hidden = true;
-  const tt = el('input'); tt.type = 'text'; tt.maxLength = 120; tt.setAttribute('aria-label', KEIMENA.titlos);
-  const te = el('textarea'); te.rows = 3; te.maxLength = 2000; te.setAttribute('aria-label', KEIMENA.entoli);
-  const tp = epilogi(KEIMENA.typos, null, TYPOI_XEIROKINITON), ts = epilogi(KEIMENA.sovarotita, null, SOVAROTITES), ty = epilogi(KEIMENA.ypefthynos, onomaEidikotitas, EIDIKOTITES);
-  ts.value = 'Σημαντικό';
-  const stoixeia = el('p', 'meleti-v3-themata-stoixeia'); stoixeia.style.cssText = 'margin:0 0 4px';
-  const ok = el('button', null, KEIMENA.apothikevse); ok.type = 'submit';
-  const akyro = el('button', null, KEIMENA.akyro); akyro.type = 'button';
-  fo.append(stoixeia, dilosi(KEIMENA.titlos, tt), dilosi(KEIMENA.entoli, te), dilosi(KEIMENA.typos, tp), dilosi(KEIMENA.sovarotita, ts), dilosi(KEIMENA.ypefthynos, ty), ok, akyro);
   const lista = el('div');
+  let themata = [], A = null, G = null, L = null, telEpil3d = null;
+  const pes = t => { minima.textContent = t || ''; };
+  // ΘΕΜ-ΦΟΡΜΑ-01 (#535): η ΚΟΙΝΗ φόρμα (ίδια με της σελίδας ελέγχων) + τα δικά της πεδία της μελέτης
+  const F = formaThematos(doc, { prothema: 'meleti-th', prostheta: prosthetaPediaMeletis({ kwd, styl }), pes,
+    apothikefsi: t => apothikefse(t), akyro: () => { pes(''); G?.ananeose(); } });
+  const fo = F.forma;
+  fo.classList?.add?.('meleti-v3-themata-forma');
   pan.append(grammiKefalis, minima, fo, lista);
   goneas.append(pan);
   pan.addEventListener('keydown', e => e.stopPropagation());   // τα γράμματα της φόρμας δεν φτάνουν στις συντομεύσεις της σελίδας
-
-  let themata = [], A = null, G = null;
-  const pes = t => { minima.textContent = t || ''; };
+  v3?.on?.('epilogi', p => { telEpil3d = p || null; });
+  /** Το αυτόματο πλαίσιο (plaisio_thematos.js) από την επιλογή του 3D, όπως στη σελίδα ελέγχων· σφάλμα = χωρίς πλαίσιο. */
+  const plaisioTora = () => {
+    try {
+      const ep = v3?.epilogi?.epilegmena?.() || [], o3 = telEpil3d?.orofos ?? ep[0]?.orofos ?? null;
+      return syllogiPlaisiou({ apo: '3d', orofos: o3 != null ? orofosOnoma(o3) : null, feats3d: o3 != null ? v3.stoixeia?.(o3) ?? null : null,
+        thesi3d: telEpil3d?.thesi ?? null, stoixeia: ep.map(x => (v3.stoixeia?.(x.orofos) || [])[x.id]).filter(Boolean), eggrafo, ekdosi });
+    } catch (er) { console.warn('Πλαίσιο θέματος:', er); return null; }
+  };
   const dikaThemata = () => themataAkinitou(themata, { kwd, guids });
-  const L = listaThematonUI(lista, v3, {
+  L = listaThematonUI(lista, v3, {
     keimena: { lista: 'Θέματα ακινήτου', kanena: KEIMENA.kanena },
     opsiGia: g => { const t = themata.find(x => x.thema.guid === g); return t ? t.opseis[0].opsi : null; },
     allagi: t => { A?.allaxe(t.guid, { katastasi: t.katastasi, ypefthynos: t.ypefthynos }); },
@@ -151,35 +160,34 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
     allagi: l => { themata = l; ananeose(); } });
   themata = A.themata(); ananeose();
 
-  function kleiseForma() { fo.hidden = true; fo.reset(); ts.value = 'Σημαντικό'; pes(''); G?.ananeose(); }
+  function kleiseForma() { F.kleise(); pes(''); G?.ananeose(); }
   function anoixeForma() {
     if (!syggrafeas) { pes(KEIMENA.xorisSyndesi); return; }
     const e = P.epilegmena();
     if (!e.gid.length) { pes(KEIMENA.xorisEpilogi); return; }
-    stoixeia.textContent = `${e.gid.length} ${e.gid.length === 1 ? 'στοιχείο' : 'στοιχεία'}${e.xoris_gid ? ` · ${e.xoris_gid} χωρίς IfcGuid δεν μπαίνουν` : ''} · μπαίνουν και η όψη με στιγμιότυπο.`;
-    pes(''); fo.hidden = false; G?.krypse(); tt.focus();
+    const perilipsi = `${e.gid.length} ${e.gid.length === 1 ? 'στοιχείο' : 'στοιχεία'}${e.xoris_gid ? ` · ${e.xoris_gid} χωρίς IfcGuid δεν μπαίνουν` : ''} · μπαίνουν και η όψη και στιγμιότυπο.`;
+    pes(''); G?.krypse();
+    F.anoixe({ perilipsi, plaisio: plaisioTora(), prosfata: L.prosfataKeimena?.({ orio: 10 }) || [] });
   }
   koumpi.onclick = () => (fo.hidden ? anoixeForma() : kleiseForma());
-  akyro.onclick = kleiseForma;
   G = grigoroThemaV3(doc, { goneas, v3, anoixe: anoixeForma, energo: () => fo.hidden });
-  fo.onsubmit = async ev => {
-    ev.preventDefault();
-    const titlos = tt.value.trim();
-    if (!titlos) { pes(KEIMENA.xorisTitlo); tt.focus(); return; }
+  async function apothikefse({ titlos, entoli, typos, sovarotita, ypefthynos, plaisio }) {
     let st = null; try { st = await mikro(P.stigmiotypo()); } catch { /* θέμα χωρίς εικόνα */ }
-    const arg = { titlos, entoli: te.value.trim() || null, typos: tp.value, stoixeia: P.epilegmena().gid, opsi: P.opsi(titlos.slice(0, 80)),
-      syggrafeas, ypefthynos: ty.value, sovarotita: ts.value, stigmiotypo: st, kwd, styl: styl() };
+    const arg = { titlos, entoli, typos, stoixeia: P.epilegmena().gid, opsi: P.opsi(titlos.slice(0, 80)),
+      syggrafeas, ypefthynos, sovarotita, plaisio, stigmiotypo: st, kwd, styl: styl() };
     const t = neoThemaMeletis(arg) || neoThemaMeletis({ ...arg, stigmiotypo: null });
-    if (!t) { pes(KEIMENA.asyn); return; }
+    if (!t) { pes(KEIMENA.asyn); return false; }
     const p = A.prosthese(t);
-    if (!A.koini && !(await p)) return;
-    kleiseForma();
+    if (!A.koini && !(await p)) return false;
+    pes(''); G?.ananeose();
     p.then(k => pes(k ? (A.koini ? 'Το θέμα αποθηκεύτηκε στην κοινή βάση του έργου.' : 'Το θέμα αποθηκεύτηκε σε αυτόν τον φυλλομετρητή.') : ''));
-  };
+    return true;
+  }
 
   return {
     anoixeForma, kleiseForma, themata: dikaThemata,
-    katastrofi() { koumpi.remove(); pan.remove(); L.katastrofi?.(); G.katastrofi(); },
+    forma: F,
+    katastrofi() { koumpi.remove(); pan.remove(); L.katastrofi?.(); G.katastrofi(); F.katastrofi(); },
   };
 }
 
