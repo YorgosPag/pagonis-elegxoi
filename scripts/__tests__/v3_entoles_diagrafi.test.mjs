@@ -47,7 +47,7 @@ test('εντολή: γενική μορφή { entoli, guid, guids, klasi, onoma,
   // μεταλλάξεις
   assert.equal(entoliApoStoixeio({ ...TOIXOS, gid: 'ΟΧΙ_GUID' }), null);
   assert.equal(entoliApoStoixeio({ ...TOIXOS, ifc: undefined }), null);
-  assert.equal(entoliApoStoixeio(TOIXOS, { entoli: 'metakinisi' }), null, 'άγνωστη εντολή (ακόμα)');
+  assert.equal(entoliApoStoixeio(TOIXOS, { entoli: 'metakinisi' }), null, 'μετακίνηση χωρίς μετατόπιση');
   assert.equal(egkyriEntoli({ ...entoliApoStoixeio(TOIXOS), guids: [G2] }), null, 'guid πρέπει να είναι το πρώτο των guids');
   assert.equal(egkyriEntoli({ ...entoliApoStoixeio(TOIXOS), fero: 'ναι' }), null);
   assert.equal(egkyriEntoli({ ...entoliApoStoixeio(TOIXOS), entoli: 'toString' }), null, 'μόνο δικά του κλειδιά του ENTOLES');
