@@ -1,0 +1,255 @@
+// ΠΥΛΗ-Γ (#436): η πύλη του bot (pyli_g.mjs). Ψεύτικο gh και ψεύτικο Telegram· καμία κλήση στα πραγματικά.
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import { APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO } from '../egkriseis_koina.mjs';
+import {
+  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, tiPrepei,
+} from '../pyli_g.mjs';
+import { apofasiElegxouClaude, simadi } from '../telegram_pr_minima.mjs';
+
+const SHA = 'a'.repeat(40), SHA2 = 'b'.repeat(40);
+const PRASINOI = [{ name: 'dokimes', status: 'completed', conclusion: 'success' }];
+const TREXOUN = [{ name: 'dokimes', status: 'in_progress', conclusion: null }];
+const elegxos = (apofasi, sha, ora = '2026-12-23T10:00:00Z') => ({
+  author_association: 'OWNER', created_at: ora, html_url: 'https://x/c', body: `<!-- elegxos-claude apofasi=${apofasi} sha=${sha} -->\nΈλεγχος Claude`,
+});
+const neoPR = (x = {}) => ({
+  n: 7, sha: SHA, klados: 'claude/x', titlos: 'Τίτλος', url: 'https://github.com/x/pull/7', soma: 'Closes #1',
+  etiketes: [], draft: false, elegxoi: PRASINOI, plithos: 1, ...x,
+});
+
+describe('tiPrepei (καθαρή λογική)', () => {
+  test('ΔΕΚΤΟ για το head ⇒ success', () => {
+    const t = tiPrepei(neoPR(), apofasiElegxouClaude([elegxos('dekto', SHA)], SHA));
+    assert.equal(t.status.state, 'success');
+    assert.equal(t.afairesi, false);
+  });
+  test('χωρίς σχόλιο ⇒ pending, η ετικέτα μένει', () => {
+    const t = tiPrepei(neoPR({ etiketes: [ETIKETES.elegxthike] }), apofasiElegxouClaude([], SHA));
+    assert.equal(t.status.state, 'pending');
+    assert.equal(t.afairesi, false);
+  });
+  test('ΑΛΛΑΓΕΣ ⇒ pending', () => {
+    const t = tiPrepei(neoPR(), apofasiElegxouClaude([elegxos('allages', SHA)], SHA));
+    assert.equal(t.status.state, 'pending');
+    assert.match(t.status.perigrafi, /αλλαγές/);
+  });
+  test('ΔΕΚΤΟ για παλιό sha + ετικέτα ⇒ pending και αφαίρεση της ετικέτας', () => {
+    const t = tiPrepei(neoPR({ sha: SHA2, etiketes: [ETIKETES.elegxthike] }), apofasiElegxouClaude([elegxos('dekto', SHA)], SHA2));
+    assert.equal(t.status.state, 'pending');
+    assert.equal(t.afairesi, true);
+  });
+  test('η ετικέτα μόνη της δεν δίνει success', () => {
+    const t = tiPrepei(neoPR({ etiketes: [ETIKETES.elegxthike] }), apofasiElegxouClaude([], SHA));
+    assert.equal(t.status.state, 'pending');
+  });
+  test('ΠΥΛΗ-02: kanonas/ μόνο με mitroo/ ⇒ success χωρίς ΔΕΚΤΟ', () => {
+    const t = tiPrepei(neoPR({ klados: 'kanonas/k1', diadromes: ['mitroo/K-1.json'] }), apofasiElegxouClaude([], SHA));
+    assert.equal(t.status.state, 'success');
+    assert.equal(t.etoimo, null);
+  });
+  test('kanonas/ με αρχείο εκτός mitroo/ ⇒ pending', () => {
+    const t = tiPrepei(neoPR({ klados: 'kanonas/k1', diadromes: ['mitroo/K-1.json', 'scripts/x.mjs'] }), apofasiElegxouClaude([], SHA));
+    assert.equal(t.status.state, 'pending');
+  });
+  test('kanonas/ με άγνωστη λίστα αρχείων ⇒ pending', () => {
+    const t = tiPrepei(neoPR({ klados: 'kanonas/k1', diadromes: null }), apofasiElegxouClaude([], SHA));
+    assert.equal(t.status.state, 'pending');
+  });
+  test('ΠΥΛΗ-05: ΔΕΚΤΟ + ετικέτα + πράσινοι ⇒ έτοιμο, μία φορά ανά έκδοση', () => {
+    const pr = neoPR({ etiketes: [ETIKETES.elegxthike] });
+    const a = apofasiElegxouClaude([elegxos('dekto', SHA)], SHA);
+    const t = tiPrepei(pr, a);
+    assert.equal(t.etoimo.giati, null);
+    assert.equal(t.etoimo.sim, simadi(SHA, true));
+    assert.equal(tiPrepei(pr, a, { ixnoi: [`κείμενο\n${simadi(SHA, true)}`] }).etoimo, null);
+  });
+  test('ΠΥΛΗ-05: όσο τρέχουν οι έλεγχοι ⇒ κανένα μήνυμα', () => {
+    const t = tiPrepei(neoPR({ etiketes: [ETIKETES.elegxthike], elegxoi: TREXOUN }), apofasiElegxouClaude([elegxos('dekto', SHA)], SHA));
+    assert.equal(t.etoimo, null);
+  });
+  test('ΠΥΛΗ-05: κόκκινοι ⇒ «δεν είναι έτοιμο» με το γιατί', () => {
+    const kokkinoi = [{ name: 'dokimes', status: 'completed', conclusion: 'failure' }];
+    const t = tiPrepei(neoPR({ etiketes: [ETIKETES.elegxthike], elegxoi: kokkinoi }), apofasiElegxouClaude([elegxos('dekto', SHA)], SHA));
+    assert.ok(t.etoimo.giati);
+    assert.equal(t.etoimo.sim, simadi(SHA, false));
+  });
+  test('οι δικοί μας έλεγχοι δεν μετρούν («τρέχει» το dekto-syntonisti δεν κρατά το μήνυμα)', () => {
+    const elegxoi = [...PRASINOI, { context: ELEGXOS_DEKTO, state: 'PENDING' }, { name: ERGASIA_TELEGRAM, status: 'in_progress' }];
+    const t = tiPrepei(neoPR({ etiketes: [ETIKETES.elegxthike], elegxoi }), apofasiElegxouClaude([elegxos('dekto', SHA)], SHA));
+    assert.equal(t.etoimo?.giati, null);
+  });
+});
+
+describe('oraAnoigmatos', () => {
+  test('πράσινοι ⇒ τώρα· τρέχουν ⇒ περιμένει ως 20′', () => {
+    assert.equal(oraAnoigmatos(PRASINOI, 0, 1), true);
+    assert.equal(oraAnoigmatos(TREXOUN, 0, ANAMONI_ANOIGMATOS_MS - 1), false);
+    assert.equal(oraAnoigmatos(TREXOUN, 0, ANAMONI_ANOIGMATOS_MS), true);
+    assert.equal(oraAnoigmatos([], 0, 1), false);
+  });
+});
+
+/** Ψεύτικο gh ανά repository: τα PR και τα σχόλια ζουν σε πίνακες· κάθε κλήση καταγράφεται. */
+function pseytiko({ prs = { [REPO]: [] }, sxolia = {}, sfalmaAnoixta = new Set() } = {}) {
+  const kliseis = [], minimata = [], log = [];
+  const gh = repo => ({
+    anoixta() {
+      if (sfalmaAnoixta.has(repo)) throw new Error('δίκτυο');
+      return (prs[repo] || []).map(p => ({ ...p, etiketes: [...p.etiketes] }));
+    },
+    diadromes: () => ['mitroo/K-1.json'],
+    sxolia: n => sxolia[`${repo}#${n}`] || [],
+    status: (sha, state, perigrafi) => kliseis.push(['status', repo, sha, state, perigrafi]),
+    afairese: (n, e) => kliseis.push(['afairese', repo, n, e]),
+    prosthese: (n, e) => kliseis.push(['prosthese', repo, n, e]),
+    sxolio(n, k) { kliseis.push(['sxolio', repo, n]); (sxolia[`${repo}#${n}`] ||= []).push({ author_association: 'OWNER', body: k }); },
+  });
+  const tg = async (methodos, soma) => { minimata.push({ methodos, ...soma }); return true; };
+  return { kliseis, minimata, log, d: { gh, tg, chatId: 1, log: m => log.push(m) } };
+}
+
+describe('gyrosPylis', () => {
+  test('πρώτη εκκίνηση: τα ήδη ανοιχτά PR χωρίς μήνυμα ανοίγματος· status στέλνεται', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] } });
+    await gyrosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(true) });
+    assert.equal(p.minimata.length, 0);
+    assert.deepEqual(p.kliseis.find(k => k[0] === 'status').slice(3, 4), ['pending']);
+  });
+  test('νέο PR: μήνυμα «🔔 Έγκριση PR» με κουμπιά μία φορά + ετικέτα anamoni', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] } });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(false) };
+    await gyrosPylis(d);
+    await gyrosPylis(d);
+    assert.equal(p.minimata.length, 1);
+    assert.match(p.minimata[0].text, /Έγκριση PR/);
+    assert.ok(p.minimata[0].reply_markup.inline_keyboard[0].length === 2);
+    assert.equal(p.kliseis.filter(k => k[0] === 'prosthese' && k[3] === ETIKETES.anamoni).length, 1);
+  });
+  test('νέο PR με ελέγχους που τρέχουν: περιμένει', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR({ elegxoi: TREXOUN })] } });
+    let tora = 1_000;
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(false), tora: () => tora };
+    await gyrosPylis(d);
+    assert.equal(p.minimata.length, 0);
+    tora += ANAMONI_ANOIGMATOS_MS;
+    await gyrosPylis(d);
+    assert.equal(p.minimata.length, 1);
+  });
+  test('το status στέλνεται μόνο όταν αλλάζει', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] } });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
+    await gyrosPylis(d);
+    await gyrosPylis(d);
+    assert.equal(p.kliseis.filter(k => k[0] === 'status').length, 1);
+  });
+  test('νέο commit μετά το ΔΕΚΤΟ: αφαίρεση της elegxthike-claude και pending στο νέο head', async () => {
+    const prs = { [REPO]: [neoPR({ sha: SHA2, etiketes: [ETIKETES.elegxthike] })] };
+    const p = pseytiko({ prs, sxolia: { [`${REPO}#7`]: [elegxos('dekto', SHA)] } });
+    await gyrosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(true) });
+    assert.deepEqual(p.kliseis.find(k => k[0] === 'afairese'), ['afairese', REPO, 7, ETIKETES.elegxthike]);
+    const st = p.kliseis.find(k => k[0] === 'status');
+    assert.equal(st[2], SHA2);
+    assert.equal(st[3], 'pending');
+    assert.equal(p.minimata.length, 0);   // χωρίς ετικέτα πια: κανένα «έτοιμο»
+  });
+  test('ΔΕΚΤΟ + ετικέτα: success και ΠΥΛΗ-05 μία φορά (το ίχνος γράφεται στο PR)', async () => {
+    const prs = { [REPO]: [neoPR({ etiketes: [ETIKETES.elegxthike] })] };
+    const p = pseytiko({ prs, sxolia: { [`${REPO}#7`]: [elegxos('dekto', SHA)] } });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
+    await gyrosPylis(d);
+    await gyrosPylis(d);
+    assert.equal(p.kliseis.find(k => k[0] === 'status')[3], 'success');
+    const etoima = p.minimata.filter(m => /έτοιμο για έγκριση/.test(m.text));
+    assert.equal(etoima.length, 1);
+    assert.ok(etoima[0].reply_markup);
+    assert.equal(p.kliseis.filter(k => k[0] === 'sxolio').length, 1);
+  });
+  test('draft PR: τίποτα', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR({ draft: true })] } });
+    await gyrosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(false) });
+    assert.equal(p.kliseis.length + p.minimata.length, 0);
+  });
+  test('σφάλμα σε ένα repository δεν σταματά τα άλλα· ο γύρος δεν πετά', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR()], [APOTHETIRIA.b]: [neoPR({ n: 9 })] }, sfalmaAnoixta: new Set([REPO]) });
+    const r = await gyrosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(true) });
+    assert.deepEqual(Object.keys(r), [`${APOTHETIRIA.b}#9`]);
+    assert.ok(p.log.some(m => m.includes('δίκτυο')));
+  });
+  test('σφάλμα σε ένα PR ⇒ «sfalma» για αυτό, τα υπόλοιπα συνεχίζουν', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR(), neoPR({ n: 8 })] } });
+    const gh0 = p.d.gh;
+    p.d.gh = repo => ({ ...gh0(repo), sxolia: n => { if (n === 7) throw new Error('χάλασε'); return []; } });
+    const r = await gyrosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(true) });
+    assert.equal(r[`${REPO}#7`], 'sfalma');
+    assert.ok(Array.isArray(r[`${REPO}#8`]));
+  });
+});
+
+describe('mnimiPylisSeArxeio', () => {
+  test('χωρίς αρχείο = αρχική· γράφει και ξαναδιαβάζει· κρατά μόνο τα ανοιχτά', () => {
+    const f = mkdtempSync(join(tmpdir(), 'pyli-g-'));
+    try {
+      const arxeio = join(f, 'yp', 'pyli_g.json');
+      const m = mnimiPylisSeArxeio(arxeio);
+      assert.equal(m.arxiki(), true);
+      m.vale('r#1', { protoeida: 5, stalthike: true });
+      m.vale('r#2', { protoeida: 6, stalthike: false });
+      m.krata(new Set(['r#1']));
+      m.vale('r#1', { protoeida: 5, stalthike: true });
+      const m2 = mnimiPylisSeArxeio(arxeio);
+      assert.equal(m2.arxiki(), false);
+      assert.deepEqual(m2.anoigma('r#1'), { protoeida: 5, stalthike: true });
+      assert.equal(m2.anoigma('r#2'), undefined);
+      assert.deepEqual(Object.keys(JSON.parse(readFileSync(arxeio, 'utf8')).anoigmata), ['r#1']);
+    } finally { rmSync(f, { recursive: true, force: true }); }
+  });
+});
+
+describe('ghPylis (ψεύτικο spawnSync)', () => {
+  test('status: POST statuses/<sha> με context dekto-syntonisti', () => {
+    const kl = [];
+    const trexe = (cmd, args) => { kl.push([cmd, ...args]); return { status: 0, stdout: '{}' }; };
+    ghPylis(REPO, trexe).status(SHA, 'success', 'x'.repeat(200), 'https://u');
+    const a = kl[0];
+    assert.equal(a[0], 'gh');
+    assert.ok(a.includes(`repos/${REPO}/statuses/${SHA}`));
+    assert.ok(a.includes(`context=${ELEGXOS_DEKTO}`));
+    assert.ok(a.includes('state=success'));
+    assert.equal(a.find(x => x.startsWith('description=')).length, 'description='.length + 140);
+  });
+  test('anoixta: μετατροπή του gh pr list', () => {
+    const json = [{ number: 3, headRefOid: SHA, headRefName: 'claude/y', title: 't', url: 'u', body: null,
+      labels: [{ name: 'apo-claude' }], isDraft: false, statusCheckRollup: PRASINOI, changedFiles: 2 }];
+    const pr = ghPylis(REPO, () => ({ status: 0, stdout: JSON.stringify(json) })).anoixta()[0];
+    assert.deepEqual([pr.n, pr.sha, pr.klados, pr.soma, pr.etiketes, pr.plithos], [3, SHA, 'claude/y', '', ['apo-claude'], 2]);
+  });
+  test('αποτυχία του gh ⇒ σφάλμα με το μήνυμα· diadromes ⇒ null', () => {
+    const g = ghPylis(REPO, () => ({ status: 1, stderr: 'HTTP 502' }));
+    assert.throws(() => g.anoixta(), /HTTP 502/);
+    assert.equal(g.diadromes(1, 1), null);
+  });
+});
+
+describe('ruleset του main (.github/ruleset-main.json)', () => {
+  const riza = new URL('../../', import.meta.url);
+  const r = JSON.parse(readFileSync(new URL('.github/ruleset-main.json', riza), 'utf8'));
+  const kanones = Object.fromEntries(r.rules.map(k => [k.type, k]));
+  const elegxoi = kanones.required_status_checks.parameters.required_status_checks;
+  test('required dekto-syntonisti (από οποιαδήποτε πηγή: το βάζει το bot), χωρίς παράκαμψη / force push / διαγραφή', () => {
+    assert.equal(r.enforcement, 'active');
+    assert.deepEqual(r.bypass_actors, []);
+    assert.ok(kanones.deletion && kanones.non_fast_forward);
+    const dekto = elegxoi.find(c => c.context === ELEGXOS_DEKTO);
+    assert.ok(dekto);
+    assert.equal(dekto.integration_id, undefined);
+  });
+  test('οι υπόλοιποι απαιτούμενοι έλεγχοι υπάρχουν ως εργασίες του elegxoi-pr.yml', () => {
+    const yml = readFileSync(new URL('.github/workflows/elegxoi-pr.yml', riza), 'utf8');
+    const ergasies = new Set([...yml.matchAll(/^ {4}name: (\S+)$/gm)].map(m => m[1]));
+    for (const c of elegxoi) if (c.context !== ELEGXOS_DEKTO) assert.ok(ergasies.has(c.context), c.context);
+  });
+});
