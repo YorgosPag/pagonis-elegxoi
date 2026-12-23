@@ -26,7 +26,9 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // ΚΑΤ-ΚΛΙΜ (#438): η κλίμακα της κάτοψης (ράβδος, «≈ 1:100», ISO 5455)· καθαρή λογική, χωρίς 3D.
   'klimaka_katopsis',
   // 3D-ZOOM-01 (#453): το κοινό ζουμ της κάτοψης (ροδέλα, όρια, παράθυρο)· καθαρές συναρτήσεις, χωρίς 3D.
-  'zoom_katopsis'].map(m => `/v3/${m}.js`));
+  'zoom_katopsis',
+  // ΕΙΚ-01 (#479): η κοινή γραμμή εργαλείων (εικονίδια, tooltip, μητρώο εντολών)· καθαρό UI/λογική, χωρίς 3D.
+  'grammi_ergaleion', 'mitroo_entolon', 'eikonidia/sprite'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
 const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
