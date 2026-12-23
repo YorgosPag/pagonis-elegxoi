@@ -118,12 +118,28 @@ export function apoAxonaMentesedon({ p0, p1 }, { gid, moires = GWNIA_PROEPILOGIS
 }
 
 /**
+ * Η εξαγωγή `glb-arthroseis` (pagonis-bim ΚΙΝ-01-Α) γράφει το Pset όπως είναι: πολλές αρθρώσεις = κάθε ιδιότητα λίστα ίδιου
+ * μήκους (IfcPropertyListValue), π.χ. {JointType: ['REVOLUTE','REVOLUTE'], AxisLocation: [[…],[…]], …}. Εδώ γίνεται λίστα
+ * αρθρώσεων [{JointType, AxisLocation, …}]. Μία άρθρωση (JointType κείμενο) ή ήδη λίστα μένει ως έχει.
+ */
+export function anaptyxiPset(arth) {
+  if (!arth || Array.isArray(arth) || arth.typos || !Array.isArray(arth.JointType)) return arth;
+  const n = arth.JointType.length;
+  const dianysmata = new Set(['AxisLocation', 'AxisDirection']);
+  return Array.from({ length: n }, (_, i) => Object.fromEntries(Object.entries(arth).map(([k, v]) => {
+    const anaArthrosi = Array.isArray(v) && v.length === n && (!dianysmata.has(k) || Array.isArray(v[0]));
+    return [k, anaArthrosi ? v[i] : v];
+  })));
+}
+
+/**
  * Πηγή 1: το πεδίο `arth` του feature (λίστα αρθρώσεων σε συντεταγμένες κόσμου του 3D), όπως το γράφει η εξαγωγή από το
  * Pset `PAGONIS_Arthrosi`: [{JointType, AxisLocation:[x,y,z], AxisDirection:[x,y,z], LowerLimit, UpperLimit, DefaultValue?, Mode?}]
  * ή ήδη στο σχήμα της μονάδας ({typos, axonas, oria, timi}). Οι γωνίες του Pset είναι σε μοίρες (μονάδα έργου IfcPlaneAngleMeasure).
  */
 export function apoPedioArth(f) {
-  const lista = Array.isArray(f?.arth) ? f.arth : f?.arth ? [f.arth] : [];
+  const a = anaptyxiPset(f?.arth);
+  const lista = Array.isArray(a) ? a : a ? [a] : [];
   return lista.map((x, i) => {
     const a = x?.typos ? { ...x } : {
       typos: TYPOS_PSET[String(x?.JointType || '').toUpperCase()],
