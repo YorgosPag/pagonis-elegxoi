@@ -129,7 +129,7 @@ function psevtikoDoc() {
   return { createElement: ftiaxe };
 }
 
-test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα, μετά μόνο εμφάνιση / απόκρυψη· κανένα κουμπί σχηματικού (#466)', async () => {
+test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα, μετά μόνο εμφάνιση / απόκρυψη', async () => {
   const doc = psevtikoDoc(), goneas = doc.createElement('div'), klisis = [];
   const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'A-DI-2.03',
     anoixe: async (c, r) => { klisis.push(r.kwd); return { ok: true } } });
@@ -141,7 +141,7 @@ test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα,
   assert.deepEqual(klisis, ['A-DI-2.03'], 'ένα άνοιγμα');
   const pl = goneas.children[0];
   assert.equal(pl.hidden, false);
-  assert.ok(!pl.children.some(x => x.tag === 'button'), 'το σχηματικό 3D αποσύρθηκε');
+  assert.ok(!pl.children.some(x => x.tag === 'button'), 'κανένα κουμπί έξω από την ομάδα στυλ');
   assert.equal(p.ekdosi(), null, 'χωρίς μελέτη: κανένας έλεγχος έκδοσης');
 });
 
@@ -151,4 +151,71 @@ test('πλαίσιο: αποτυχία ⇒ το μήνυμα στην οθόνη
   await p.deixe(true);
   assert.equal(p.katastasi(), 'sfalma');
   assert.equal(goneas.children[0].children.find(x => x.tag === 'p').textContent, 'όχι');
+});
+
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466, διόρθωση 23/12): στυλ προβολής με κουμπί και οι λειτουργίες της μελέτης στον v3, με ψεύτικο v3.
+function psevtikosV3(log) {
+  return {
+    styl: (s, par) => { log.push(['styl', s, par]); return s; },
+    tomi: { orizontia: on => log.push(['orizontia', on]), ypsos: (h, apol) => { log.push(['ypsos', h, apol]); return { ok: true }; } },
+    kamera: { orise: o => log.push(['orise', o]), estiasi: () => log.push(['estiasi']) },
+    ilios: { tropos: t => { log.push(['tropos', t]); return t; }, stigmi: s => log.push(['stigmi', s]) },
+  };
+}
+const ANOIGMA = v3 => async () => ({ ok: true, v3, xoroiFeats: [] });
+
+test('στυλ: προεπιλογή «Σχηματικό» με τις παραμέτρους του· κουμπί «Ρεαλιστικό / IFC» με aria-pressed', async () => {
+  const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div'), par = { akmes: { adiafaneia: 0.5 } };
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', parametroiStyl: par, anoixe: ANOIGMA(psevtikosV3(log)) });
+  assert.equal(p.styl(), 'sxhmatiko');
+  await p.deixe(true);
+  assert.deepEqual(log[0], ['styl', 'sxhmatiko', par], 'το στυλ εφαρμόζεται μόλις ανοίξει');
+  const omada = goneas.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  const [sx, re] = omada.children;
+  assert.equal(sx.textContent, 'Σχηματικό'); assert.equal(re.textContent, 'Ρεαλιστικό / IFC');
+  assert.equal(sx.attrs['aria-pressed'], 'true'); assert.equal(re.attrs['aria-pressed'], 'false');
+  re.onclick();
+  assert.deepEqual(log.at(-1), ['styl', 'realistiko', par]);
+  assert.equal(p.styl(), 'realistiko');
+  assert.equal(re.attrs['aria-pressed'], 'true'); assert.equal(sx.attrs['aria-pressed'], 'false');
+  assert.equal(p.styl('άγνωστο'), 'realistiko', 'άγνωστο στυλ: καμία αλλαγή');
+});
+
+test('στυλ: κουμπί «Παλιό σχηματικό (αντίγραφο)» μόνο όταν το δίνει η σελίδα', async () => {
+  const doc = psevtikoDoc(), g1 = doc.createElement('div'), g2 = doc.createElement('div');
+  let klisi = 0;
+  await plaisioMeleti3d(doc, { goneas: g1, kwd: 'X', anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
+  await plaisioMeleti3d(doc, { goneas: g2, kwd: 'X', otanAntigrafo: () => klisi++, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
+  const omada = g => g.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  assert.equal(omada(g1).children.length, 2);
+  const b = omada(g2).children.find(x => x.className === 'meleti-v3-antigrafo');
+  b.onclick();
+  assert.equal(klisi, 1);
+});
+
+test('λειτουργίες: τομή στο ύψος (εκ. → μ. από τη στάθμη), όψη τοίχου, γενική, ήλιος / νύχτα· ίδιες σε κάθε στυλ', async () => {
+  for (const styl of ['sxhmatiko', 'realistiko']) {
+    const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+    const plaisio = { x0: 10, y0: 20, ana_metro: 100, stathmi: 6 };
+    const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', styl, plaisio, meleti: { mono: 1 }, three: async () => ({}),
+      stroseis: () => ({ position: { set() {} }, scale: { setScalar() {} } }),
+      anoixe: async () => ({ ok: true, v3: { ...psevtikosV3(log), stroseis: { vale: () => () => {} } }, xoroiFeats: [], euretirio: {} }) });
+    assert.equal(p.tomi(150), false, 'πριν ανοίξει: τίποτα');
+    await p.deixe(true);
+    log.length = 0;
+    assert.equal(p.tomi(150), true);
+    assert.deepEqual(log.splice(0), [['orizontia', true], ['ypsos', 1.5, undefined]]);
+    assert.equal(p.tomi(300), true);
+    assert.deepEqual(log.splice(0), [['orizontia', false]], 'στα 3,00 μ. η τομή σβήνει');
+    assert.equal(p.opsi([100, 200, 150], [100, 400, 135]), true);
+    const [[k, o]] = log.splice(0);
+    assert.equal(k, 'orise');
+    assert.deepEqual(o, { thesi: [11, 7.5, -22], stoxos: [11, 7.35, -24], provoli: 'prooptiki' });
+    assert.equal(p.geniki(), true);
+    assert.deepEqual(log.splice(0), [['estiasi']]);
+    assert.equal(p.ilios('ilios', '2026-12-21T12:00'), 'ilios');
+    assert.deepEqual(log.splice(0), [['stigmi', '2026-12-21T12:00'], ['tropos', 'ilios']]);
+    assert.equal(p.ilios('nyxta'), 'nyxta');
+    assert.equal(p.styl(), styl);
+  }
 });

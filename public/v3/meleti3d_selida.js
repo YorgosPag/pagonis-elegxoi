@@ -4,9 +4,9 @@
 // = όροφος), με έλεγχο sha256 έναντι του ευρετηρίου· ύστερα ανοίγει ΜΟΝΟ αυτός ο όροφος με κουτί τομής (meleti3d.js).
 // Κ-099: μία πηγή (το IFC)· καμία δεύτερη γεωμετρία και κανένα αντίγραφο λειτουργιών του v3 μέσα στο meleti.html.
 // ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): ένα 3D. Έπιπλα, Η/Μ, ζώνες, φύλλα και τόξα της μελέτης μπαίνουν ως στρώσεις πάνω στο IFC
-// (stroseis_meletis.js)· το σχηματικό 3D αποσύρθηκε. Ορατός έλεγχος έκδοσης: sha256 του IFC της μελέτης ↔ πηγή του 3D.
+// (stroseis_meletis.js). Η εμφάνιση του σχηματικού μένει ως στυλ προβολής πάνω στο IFC (styl_provolis.js). Ορατός έλεγχος έκδοσης: sha256 του IFC της μελέτης ↔ πηγή του 3D.
 import { anoixeMeleti3d } from './meleti3d.js';
-import { elegxosEkdosis, plaisioMeletis, prosartise } from './stroseis_meletis.js';
+import { elegxosEkdosis, plaisioMeletis, prosartise, seV3 } from './stroseis_meletis.js';
 import { einaiTouAkinitou, vresAkinito } from './mesa_akinito.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
@@ -89,7 +89,16 @@ export async function anoixeMeletiSelida(canvas, r = {}) {
 export const KEIMENA = Object.freeze({
   fortosi: 'Φόρτωση του 3D του ακινήτου από το μοντέλο IFC…',
   eythygrammisi: 'Οι στρώσεις της μελέτης μπήκαν με ευθυγράμμιση στο όριο του ακινήτου (θέσεις κατά προσέγγιση εκατοστών).',
+  styl: Object.freeze({ sxhmatiko: 'Σχηματικό', realistiko: 'Ρεαλιστικό / IFC' }),
+  stylT: 'Στυλ προβολής του ίδιου μοντέλου IFC (όπως τα «Visual Styles»): Σχηματικό = ανοιχτή παλέτα ανά κατηγορία, Ρεαλιστικό = χρώματα υλικών του IFC',
+  antigrafo: 'Παλιό σχηματικό (αντίγραφο)',
+  antigrafoT: 'Το παλιό σχηματικό 3D από το αντίγραφο walls3d / beams της μελέτης· μένει για σύγκριση ώσπου το «Σχηματικό» πάνω στο IFC δείξει το ίδιο (#466)',
 });
+
+/** #466: το προεπιλεγμένο στυλ προβολής στη σελίδα μελέτης (παράμετρος). */
+export const STYL_MELETIS = 'sxhmatiko';
+/** #466: ύψος «χωρίς τομή» της σελίδας (εκ., όπως ο ολισθητής #cuth του κελύφους): από εκεί και πάνω η τομή σβήνει. */
+export const XORIS_TOMI_EK = 300;
 
 /** Χρώματα της ένδειξης έκδοσης (παράμετρος). */
 export const XROMATA_EKDOSIS = Object.freeze({
@@ -104,11 +113,24 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * meleti: τα δεδομένα της μελέτης (D) για τον έλεγχο έκδοσης και τις στρώσεις.
  * stroseis({THREE, v3, plaisio}) → THREE.Object3D: η ομάδα των στρώσεων της μελέτης (εκ., z = −y), που μπαίνει στη σκηνή.
  * plaisio: προαιρετικό {x0, y0, ana_metro, stathmi} (αλλιώς από τη μελέτη ή με ευθυγράμμιση, stroseis_meletis.js).
- * → { deixe(on), katastasi(), apotelesma(), ekdosi() } · katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'.
+ * styl / parametroiStyl: το στυλ προβολής στην αρχή (#466: 'sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
+ * otanAntigrafo(): κουμπί προς το παλιό σχηματικό του κελύφους (αντίγραφο walls3d / beams), μόνο για σύγκριση (#466).
+ * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi) }
+ *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
+  styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida } = {}) {
-  let pl = null, kat = 'adrano', apot = null, ekd = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, stylTora = styl;
+  const koumpiaStyl = [];
+  const v3 = () => (kat === 'etoimo' ? apot?.v3 : null);
+  function deixeStyl() { for (const b of koumpiaStyl) b.setAttribute('aria-pressed', String(b.dataset.styl === stylTora)); }
+  function vaneStyl(s) {
+    if (!(s in KEIMENA.styl)) return stylTora;
+    stylTora = v3()?.styl?.(s, parametroiStyl) ?? s;
+    deixeStyl();
+    return stylTora;
+  }
   function stise() {
     pl = doc.createElement('div');
     pl.className = 'meleti-v3'; pl.hidden = true;
@@ -122,7 +144,23 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     const e = doc.createElement('p');
     e.className = 'meleti-v3-ekdosi'; e.hidden = true;
     e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:6px';
-    pl.append(c, m, e);
+    const s = doc.createElement('div');
+    s.className = 'meleti-v3-styl'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
+    s.style.cssText = 'position:absolute;right:12px;top:12px;display:flex;gap:4px';
+    for (const k of Object.keys(KEIMENA.styl)) {
+      const b = doc.createElement('button');
+      b.type = 'button'; b.dataset.styl = k; b.textContent = KEIMENA.styl[k];
+      b.onclick = () => vaneStyl(k);
+      koumpiaStyl.push(b); s.append(b);
+    }
+    if (typeof otanAntigrafo === 'function') {
+      const b = doc.createElement('button');
+      b.type = 'button'; b.className = 'meleti-v3-antigrafo'; b.textContent = KEIMENA.antigrafo; b.title = KEIMENA.antigrafoT;
+      b.onclick = () => otanAntigrafo();
+      s.append(b);
+    }
+    deixeStyl();
+    pl.append(c, m, e, s);
     goneas.append(pl);
     return { c, m, e };
   }
@@ -149,6 +187,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     apot = await anoixe(c, { piges, kwd });
     if (!apot.ok) { kat = 'sfalma'; m.textContent = apot.minima; return apot; }
     kat = 'etoimo'; m.textContent = '';
+    vaneStyl(stylTora);
     if (meleti) deixeEkdosi(e);
     try { await valeStroseis(m); } catch (err) { m.textContent = `Οι στρώσεις της μελέτης δεν μπήκαν: ${err?.message ?? err}`; }
     return apot;
@@ -163,5 +202,28 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     katastasi: () => kat,
     apotelesma: () => apot,
     ekdosi: () => ekd,
+    /** Στυλ προβολής ('sxhmatiko' | 'realistiko')· χωρίς όρισμα το τρέχον. */
+    styl: s => (s === undefined ? stylTora : vaneStyl(s)),
+    /** «Τομή στο ύψος»: h σε εκ. πάνω από το δάπεδο του ορόφου (ολισθητής του κελύφους)· h ≥ XORIS_TOMI_EK = χωρίς τομή. */
+    tomi(h) {
+      const t = v3()?.tomi; if (!t) return false;
+      if (!(Number(h) < XORIS_TOMI_EK)) { t.orizontia(false); return true; }
+      t.orizontia(true);
+      return t.ypsos(Number(h) / (apot.plaisio?.k ?? 100)).ok !== false;
+    },
+    /** «Όψη τοίχου»: κάμερα από `apo` προς `pros`, σημεία της μελέτης [x, y, h] σε εκ. (z = −y), μέσω του πλαισίου. */
+    opsi(apo, pros) {
+      const v = v3(), p = apot?.plaisio; if (!v?.kamera || !p) return false;
+      v.kamera.orise({ thesi: seV3(p, ...apo), stoxos: seV3(p, ...pros), provoli: 'prooptiki' });
+      return true;
+    },
+    /** «Γενική» της «Όψης τοίχου»: εστίαση στον όροφο που φαίνεται (v3.kamera.estiasi). */
+    geniki() { const k = v3()?.kamera; if (!k) return false; k.estiasi(); return true; },
+    /** «Ήλιος» / «Νύχτα»: 'kanoniko' | 'ilios' | 'nyxta' του v3 (ilios_ui.js), με προαιρετική στιγμή 'YYYY-MM-DDTHH:MM'. */
+    ilios(tropos, stigmi) {
+      const i = v3()?.ilios; if (!i) return null;
+      if (stigmi) i.stigmi(stigmi);
+      return i.tropos(tropos);
+    },
   };
 }

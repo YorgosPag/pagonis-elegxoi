@@ -9,6 +9,7 @@
 // Προσαρμοστική ποιότητα: αρχική κατά συσκευή (μνήμη, κάρτα γραφικών) και αυτόματη πτώση όταν η κίνηση πέσει κάτω από 30 καρέ/″.
 import * as THREE from 'three';
 import { meKatastasi } from './ylika.js';
+import { xromaSxhmatikou } from './styl_provolis.js';
 
 export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
 /** skia: πλευρά του χάρτη σκιάς σε px (0 = χωρίς σκιές) · malaki: μαλακές άκρες (PCF soft). */
@@ -123,7 +124,7 @@ export function realistiki(ctx) {
       transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
     }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: o.userData.finirisma ? ctx.emfanisi.lod : null });   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01)
     m.userData = e;
-    m.color.set(tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || '#999999'));
+    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || '#999999'));   // #466: και ο ήλιος κρατά το στυλ
     o.userData.realistiko = m;
     return m;
   }
@@ -200,7 +201,7 @@ export function realistiki(ctx) {
   function vapse(x) {
     for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
       const m = o.userData.realistiko;
-      if (m) m.color.set(o.userData.tzami ? x.tzami : (m.userData.yliko_rgb || m.userData.layer_rgb || '#999999'));
+      if (m) m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : (m.userData.yliko_rgb || m.userData.layer_rgb || '#999999'));
     }
   }
 

@@ -37,13 +37,35 @@ test('η παραγόμενη σελίδα μελέτης ανοίγει τον 
   assert.ok(ana('public/meleti-fortotis.js').includes('window.MELETI3D = pigesMontelou('));
 });
 
-// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): ένα 3D. Το σχηματικό αποσύρθηκε· οι στρώσεις της μελέτης μπαίνουν στον v3, με τον έλεγχο έκδοσης.
-test('η σελίδα μελέτης δεν έχει σχηματικό 3D ούτε three από CDN· οι στρώσεις και η μελέτη περνούν στον v3', () => {
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466, με τη διόρθωση της 23/12): ένα 3D, ο v3 με το IFC. Η εμφάνιση του σχηματικού μένει ως στυλ προβολής
+// (προεπιλογή «Σχηματικό»)· οι στρώσεις της μελέτης μπαίνουν στον v3· το παλιό σχηματικό (walls3d / beams) μένει μόνο για
+// σύγκριση, ώσπου το στυλ πάνω στο IFC να δείξει το ίδιο.
+test('η σελίδα μελέτης ανοίγει τον v3 με στυλ «Σχηματικό», με τις στρώσεις και τον έλεγχο έκδοσης', () => {
   const html = ana('public/meleti.html');
-  for (const x of ['build3', 'cdnjs.cloudflare.com/ajax/libs/three', 'OrbitControls.js', 'otanSxhmatiko', '(D.walls3d||D.walls).forEach(w=>(CURK=', "CURK='dokaria';D.beams", '// kasa (plaisio) ana anoigma', 'new T.WebGLRenderer'])
-    assert.ok(!html.includes(x), `δεν υπάρχει: ${x}`);
-  assert.ok(html.includes('const stroseis3=T=>'));
+  assert.ok(html.includes("styl:'sxhmatiko'"), 'προεπιλογή το στυλ «Σχηματικό»');
   assert.ok(html.includes('meleti:D'), 'η μελέτη (με paragogi.sha256_ifc) πάει στον έλεγχο έκδοσης');
   assert.ok(html.includes('stroseis:({THREE:T,v3})=>'), 'οι στρώσεις χτίζονται με το three του v3');
   assert.ok(html.includes('[SC,ROOT3].forEach('), 'τα ίδια φίλτρα στρώσεων (apply) και στις στρώσεις του v3');
+});
+
+test('ένας κώδικας στρώσεων για τον v3 και για το παλιό σχηματικό (όχι αντίγραφο)', () => {
+  const html = ana('public/meleti.html');
+  assert.equal(html.split('const stroseisMeletis=(T,IN,PL,G3,ktirio)=>{').length - 1, 1);
+  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null)'), 'στον v3: χωρίς κτίριο από το αντίγραφο');
+  assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,'), 'στο παλιό σχηματικό: με το walls3d / beams');
+  assert.equal(html.split('CURK=FKEY(f)').length - 1, 1, 'τα έπιπλα του 3D χτίζονται σε ένα μόνο σημείο');
+});
+
+test('το παλιό σχηματικό μένει (walls3d / beams), μόνο ως σύγκριση με κουμπί, ώσπου το στυλ πάνω στο IFC δείξει το ίδιο', () => {
+  const html = ana('public/meleti.html');
+  for (const x of ['const build3=', '(D.walls3d||D.walls).forEach(w=>(CURK=', "CURK='dokaria';D.beams", 'otanAntigrafo:()=>{SXHM=true;setMode(true)}'])
+    assert.ok(html.includes(x), `υπάρχει: ${x}`);
+});
+
+test('Τομή στο ύψος, Όψη τοίχου, Ήλιος / Νύχτα, Άνοιγμα φύλλων περνούν στον v3 (και στα δύο στυλ)', () => {
+  const html = ana('public/meleti.html');
+  for (const x of ['if(naiV3())V3P.tomi(v);', 'if(naiV3())V3P.opsi([cam[0],cam[1],150],[tgt[0],tgt[1],135])', 'V3P.geniki()',
+    "V3P.ilios(SUN?'ilios':NIGHT?'nyxta':'kanoniko'", "V3P.ilios(NIGHT?'nyxta':SUN?'ilios':'kanoniko')", 'OPR=requestAnimationFrame(opnLoop)'])
+    assert.ok(html.includes(x), `υπάρχει: ${x}`);
+  assert.ok(!html.includes("['three','cut','wv','sun'].forEach(i=>document.getElementById(i).hidden=true)"), 'τα χειριστήρια δεν κρύβονται στον v3');
 });
