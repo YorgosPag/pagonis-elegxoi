@@ -188,8 +188,8 @@ test('3D-ΦΙΝ-01 (#88): ρόλος στρώσης από το υλικό το�
   // μικρότερο offset = πιο κοντά στην κάμερα· όλα θετικά, ώστε οι ακμές (χωρίς offset) να μένουν μπροστά
   const u = y => L.offsetStrosis(y).polygonOffsetUnits;
   assert.ok(u('ΔΑΠ_ΠΛΑΚΑΚΙ') < u('ΜΟΝ_XPS') && u('ΜΟΝ_XPS') < u('ΦΕΡ_ΣΚΥΡΟΔΕΜΑ'));
-  assert.ok(Object.values(L.OFFSET_ROLOU).every(([f, n]) => f > 0 && n > 0));
-  assert.deepEqual(L.offsetStrosis('ΦΕΡ_ΣΚΥΡΟΔΕΜΑ'), { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 3 });
+  assert.ok(Object.values(L.OFFSET_ROLOU).every(([f, n]) => f === L.OFFSET_KLISIS && n > 0), 'ίδια κλίση για όλους τους ρόλους: τη σειρά τη δίνουν τα units');
+  assert.deepEqual(L.offsetStrosis('ΦΕΡ_ΣΚΥΡΟΔΕΜΑ'), { polygonOffset: true, polygonOffsetFactor: L.OFFSET_KLISIS, polygonOffsetUnits: 3 });
 });
 
 test('3D-ΦΙΝ-01 (#88, μέρος 2): φινίρισμα μόνο από κοντά, ομαλή μετάβαση κατά μ. ανά pixel', () => {

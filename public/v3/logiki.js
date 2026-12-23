@@ -410,8 +410,16 @@ export function rolosStrosis(yliko) {
   return 'vasi';   // ΦΕΡ_, ΤΟΙΧ_ΤΟΥΒΛΟ, ΚΟΥΦ_, ΜΕΤ_ … και ό,τι άγνωστο
 }
 
-/** polygonOffset (factor, units) ανά ρόλο: όλα λίγο πίσω από τις ακμές (θετικά), η βάση πιο πίσω, το φινίρισμα πιο μπροστά. */
-export const OFFSET_ROLOU = Object.freeze({ vasi: [1, 3], monosi: [1, 2], finirisma: [1, 1] });
+/**
+ * Κλίση (polygonOffsetFactor) των όψεων. 0 = μόνο units, που είναι σταθερή μετατόπιση στο βάθος και κρατά τη σειρά των
+ * συμπτωματικών στρώσεων (3D-ΦΙΝ-01: ίδια κλίση ⇒ τη σειρά τη δίνουν μόνο τα units). Με factor 1, μια λοξή όψη πήγαινε
+ * πίσω ως ~1 px κλίσης βάθους, δηλαδή 4–17 εκ. σε 10–20 μ. και 80–85°, και οι ακμές στοιχείων πίσω της (π.χ. κουφώματα
+ * πίσω από τοίχο) περνούσαν μπροστά. Οι ακμές της ίδιας της όψης μένουν μπροστά με τη μετατόπιση ακμών του ylika.js
+ * (METATOPISI_AKMON, με ανώτατο όριο σε μ.), όπως στους μεγάλους viewers: bias στις γραμμές, όχι στις επιφάνειες.
+ */
+export const OFFSET_KLISIS = 0;
+/** polygonOffset (factor, units) ανά ρόλο: όλα λίγο πίσω από τις ακμές (θετικά units), η βάση πιο πίσω, το φινίρισμα πιο μπροστά. */
+export const OFFSET_ROLOU = Object.freeze({ vasi: [OFFSET_KLISIS, 3], monosi: [OFFSET_KLISIS, 2], finirisma: [OFFSET_KLISIS, 1] });
 
 /** Οι ρυθμίσεις polygonOffset ενός υλικού three.js για το υλικό του IFC. */
 export function offsetStrosis(yliko) {
