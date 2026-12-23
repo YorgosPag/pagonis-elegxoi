@@ -58,7 +58,7 @@ class Stoixeio extends EventTarget {
 function apothiki() { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; }
 
 function neo({ tora: arxi = {}, me = {} } = {}) {
-  const para = { matchMedia: () => ({ matches: false }), localStorage: apothiki(), screen: { width: 1920, height: 1080 }, devicePixelRatio: 1 };
+  const para = { matchMedia: () => ({ matches: false }), screen: { width: 1920, height: 1080 }, devicePixelRatio: 1 };
   const egg = { defaultView: para, createElement: t => new Stoixeio(egg, t), createElementNS: (_, t) => new Stoixeio(egg, t) };
   const goneas = new Stoixeio(egg, 'div'), canvas = new Stoixeio(egg, 'canvas');
   canvas.clientHeight = H; goneas.append(canvas);
@@ -66,7 +66,7 @@ function neo({ tora: arxi = {}, me = {} } = {}) {
   const kliseis = [], ak = new AbortController();
   let zitiseis = 0;
   const ctx = {
-    canvas, signal: ak.signal, metaSxediasi: [], zitaSxediasi: () => { zitiseis++; },
+    canvas, signal: ak.signal, r: { apothiki: apothiki() }, metaSxediasi: [], zitaSxediasi: () => { zitiseis++; },
     ploigisi: { api: { katastasi: () => structuredClone(tora), orise: k => { kliseis.push(structuredClone(k)); tora = { ...tora, ...structuredClone(k) }; } } },
     ...me,
   };
@@ -130,7 +130,7 @@ test('klimaka3d: τα κουμπιά κουμπώνουν ακριβώς στο 
 
 test('klimaka3d: η βαθμονόμηση της σελίδας ελέγχων σβήνει το «≈» και μετρά στο κούμπωμα', () => {
   const t = neo(), P = PX_ANA_MM_CSS * 1.25;
-  assert.ok(grapseVathmonomisi(t.para.localStorage, kleidiOthonis(t.para.screen, t.para.devicePixelRatio), P));
+  assert.ok(grapseVathmonomisi(t.ctx.r.apothiki, kleidiOthonis(t.para.screen, t.para.devicePixelRatio), P));
   t.x.api.vale(50); t.kare();
   assert.equal(t.keimeno.textContent, '1:50');
   assert.ok(Math.abs((t.kliseis.at(-1).ypsos / H) * 1000 * P - 50) < 1e-9);

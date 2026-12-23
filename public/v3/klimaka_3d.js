@@ -1,6 +1,6 @@
 // ΚΑΤ-ΚΛΙΜ (#568): η κλίμακα της κάτοψης και στο v3 (μεγάλο 3D), με την ΙΔΙΑ λογική της σελίδας ελέγχων (klimaka_katopsis.js):
 //  · γραφική κλίμακα (ράβδος 1-2-5 μ.) που ακολουθεί το ζουμ·
-//  · ένδειξη «≈ 1:N» (χωρίς «≈» αν η οθόνη βαθμονομήθηκε στη σελίδα ελέγχων: ίδιο κλειδί στο localStorage)·
+//  · ένδειξη «≈ 1:N» (χωρίς «≈» αν η οθόνη βαθμονομήθηκε στη σελίδα ελέγχων: ίδιο κλειδί στην αποθήκη της σελίδας, r.apothiki)·
 //  · κουμπιά που κουμπώνουν στις τυπικές κλίμακες του ISO 5455 (1:20 · 1:50 · 1:100 · 1:200 · 1:500).
 // Φαίνεται ΜΟΝΟ όταν η κλίμακα έχει νόημα: ορθογραφική κάμερα σε κύρια όψη (κάτοψη ή όψη / τομή, ISO 5456-2). Στην προοπτική
 // και στο αξονομετρικό τα μήκη δεν είναι σε κλίμακα (ISO 5455 §1: η κλίμακα αφορά ορθές προβολές), όπως στο Revit, όπου η
@@ -59,9 +59,11 @@ export function klimaka3d(ctx) {
   const keno = { katastrofi() {}, thema() {}, api: { katastasi: () => ({ orato: false, mAnaPx: null, endeixi: '', rabdos: null, patimeno: null }), vale: () => false } };
   if (!goneas || !egg) return keno;
 
-  /** Η βαθμονόμηση της οθόνης από τη σελίδα ελέγχων (ίδιο origin, ίδιο κλειδί)· null = «≈». */
+  /** Η βαθμονόμηση της οθόνης από τη σελίδα ελέγχων (ίδιο origin, ίδιο κλειδί)· null = «≈».
+   *  Την αποθήκη τη δίνει η σελίδα (r.apothiki, όπως στο diaxoristis.js)· το module δεν αγγίζει καθολικά της σελίδας. */
+  const apothiki = ctx.r?.apothiki ?? null;
   const pxAnaMm = () => {
-    try { return diavaseVathmonomisi(para?.localStorage, kleidiOthonis(para?.screen, para?.devicePixelRatio)); } catch (e) { return null; }
+    try { return diavaseVathmonomisi(apothiki, kleidiOthonis(para?.screen, para?.devicePixelRatio)); } catch (e) { return null; }
   };
   const kamera = () => ctx.ploigisi?.api?.katastasi?.() ?? null;
   const H = () => canvas.clientHeight || 0;
