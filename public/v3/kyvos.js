@@ -158,7 +158,7 @@ export function kyvos(ctx) {
     api: {
       energos(on = !energos) { energos = !!on; ctx.zitaSxediasi(); return energos; },
       /** Βορράς σε μοίρες από το +y της κάτοψης, δεξιόστροφα· χωρίς όρισμα επιστρέφει τον τρέχοντα. */
-      vorras(deg) { if (deg !== undefined) { valeVorra(deg); ctx.zitaSxediasi(); } return vorras_deg; },
+      vorras(deg) { if (deg !== undefined) { valeVorra(deg); ctx.ev?.emit('vorras', vorras_deg); ctx.zitaSxediasi(); } return vorras_deg; },   // ΗΛΙΟΣ-3D (#450): ο ήλιος ακολουθεί
     },
   };
 }
