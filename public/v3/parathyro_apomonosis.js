@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
+import { MINIMA_XORIS_EPILOGI } from './minima_3d.js';
 
 export const FOV_APOMONOSIS = 38;
 export const MEGETHOS_PROEPILOGIS = Object.freeze({ w: 360, h: 300 });
@@ -442,6 +443,19 @@ export function parathyroApomonosis(v3, epiloges = {}) {
     synolo: () => synolo.map(x => ({ ...x })),
     get stoixeio() { return panel; },
   };
+}
+
+/**
+ * ΜΗΝ-ΑΠΟΜ-01 (#525): η εντολή «Απομόνωση» του viewer. lista = η ΤΡΕΧΟΥΣΑ επιλογή [{orofos, id}] (ό,τι κι αν την έκανε:
+ * 3D, δέντρο, πάνελ ιδιοτήτων, πίνακας, θέμα, όλα περνούν από το epilogi.js) · parathyro() = το παράθυρο του viewer (ένα) ·
+ * minima = το μήνυμα του 3D (minima_3d.js). Χωρίς επιλογή: μήνυμα που σβήνει μόνο του, το παράθυρο δεν ανοίγει.
+ * → πόσα στοιχεία δείχνει (0 = τίποτα).
+ */
+export function apomonoseEpilogis(lista, { parathyro, minima = null, xorisEpilogi = MINIMA_XORIS_EPILOGI } = {}) {
+  const l = (Array.isArray(lista) ? lista : []).filter(x => x && x.orofos != null && Number.isInteger(Number(x.id)));
+  if (!l.length) { minima?.deixe?.(xorisEpilogi); return 0; }
+  minima?.krypse?.();
+  return parathyro().anoixe(l);
 }
 
 /** Βοηθός για το δέντρο / τα θέματα: κλειδιά «όροφος#id» → [{orofos, id}]. */
