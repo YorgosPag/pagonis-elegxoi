@@ -203,3 +203,32 @@ test('στυλ προβολής χωρίς Ήλιο / Νύχτα: το ilios_ui 
   assert.equal(t.ui.api.tropos(), 'kanoniko');
   assert.deepEqual(t.ctx.fota.map(f => f.intensity), [1.6, 1.5, 0.5]);
 });
+
+// ΗΛΙΟΣ-ΜΕΛ-01: ο Ήλιος χωρίς θέση έργου ΠΟΤΕ σιωπηλά (αναφορά Γιώργου 23/12: «επιλέγω Ήλιο … δεν βλέπω να λειτουργεί τίποτε»)
+test('χωρίς θέση έργου: κουμπί ή api «Ήλιος» ⇒ σαφές μήνυμα στην ένδειξη και γεγονός· σβήνει όταν έρθει η θέση', () => {
+  const t = neo(), b = t.goneas.vres('v3-ilios-koumpi'), e = t.goneas.vres('v3-ilios-endeixi');
+  const gegonota = [];
+  t.ev.on('ilios-xoris-geo', x => gegonota.push(x));
+  assert.equal(e.hidden, true, 'στην αρχή καμία ένδειξη');
+  b.click();
+  assert.equal(t.ui.api.tropos(), 'kanoniko');
+  assert.equal(e.hidden, false);
+  assert.equal(e.textContent, KEIMENA.xorisGeoMinima);
+  assert.equal(t.ui.api.katastasi().minima, KEIMENA.xorisGeoMinima);
+  assert.equal(gegonota.length, 1);
+  assert.equal(t.ui.api.tropos('ilios'), 'kanoniko', 'και από το api (σελίδα μελέτης: V3P.ilios)');
+  assert.equal(gegonota.length, 2);
+  t.ev.emit('dedomena3d', IX);
+  assert.equal(t.ui.api.katastasi().minima, '');
+  assert.equal(t.ui.api.tropos('ilios'), 'ilios');
+  assert.notEqual(e.textContent, KEIMENA.xorisGeoMinima);
+});
+
+test('χωρίς θέση έργου: η Νύχτα σβήνει το μήνυμα του Ήλιου', () => {
+  const t = neo(), e = t.goneas.vres('v3-ilios-endeixi');
+  t.ui.api.tropos('ilios');
+  assert.equal(e.textContent, KEIMENA.xorisGeoMinima);
+  assert.equal(t.ui.api.tropos('nyxta'), 'nyxta');
+  assert.equal(t.ui.api.katastasi().minima, '');
+  assert.notEqual(e.textContent, KEIMENA.xorisGeoMinima);
+});

@@ -1,6 +1,6 @@
 // ΗΛΙΟΣ-3D (#450): «Ήλιος» και «Νύχτα» στο μεγάλο 3D (πρότυπα: Revit Sun Settings / Sun Path, ArchiCAD Sun).
 // Η θέση του ήλιου έρχεται ΜΟΝΟ από το ilios.js· θέση έργου από το IfcSite των δεδομένων 3D (γεγονός «dedomena3d»,
-// από το v3.kanavos.vale), βορράς από το kyvos.vorras() (γεγονός «vorras»). Χωρίς θέση έργου ο Ήλιος δεν ανοίγει.
+// από το v3.kanavos.vale), βορράς από το kyvos.vorras() (γεγονός «vorras»). Χωρίς θέση έργου ο Ήλιος δεν ανοίγει και το λέει στην ένδειξη (ΗΛΙΟΣ-ΜΕΛ-01).
 //   Ήλιος: ρεαλιστική προβολή (realistiki.js) με την κατεύθυνση του ήλιου· κάτω από τον ορίζοντα καμία σκιά.
 //          Ημερομηνία, ώρα, έτοιμες επιλογές (ηλιοστάσια, ισημερίες), «Μελέτη ημέρας» ανατολή → δύση με play / pause.
 //   Νύχτα: σκοτεινό φόντο, χαμηλό φως περιβάλλοντος, ένα φως ανά φωτιστικό του IFC (IfcLightFixture / IfcLamp).
@@ -14,6 +14,8 @@ import {
 export const KEIMENA = Object.freeze({
   ilios: '☀ Ήλιος', iliosT: 'Ήλιος: σκιές για ημερομηνία και ώρα (θέση και βορράς του έργου)',
   xorisGeo: 'Ο Ήλιος χρειάζεται τη θέση του έργου (IfcSite: γεωγραφικό πλάτος / μήκος) στα δεδομένα 3D',
+  // ΗΛΙΟΣ-ΜΕΛ-01: όταν ζητηθεί Ήλιος χωρίς θέση έργου, ΠΟΤΕ σιωπηλή αποτυχία· φαίνεται αυτό στην ένδειξη
+  xorisGeoMinima: 'Ο Ήλιος δεν ανοίγει: λείπει η θέση του έργου (IfcSite: γεωγραφικό πλάτος / μήκος) από τα δεδομένα 3D του IFC.',
   nyxta: '☾ Νύχτα', nyxtaT: 'Νύχτα: σκοτάδι με τα φωτιστικά του μοντέλου (IfcLightFixture)',
   meleti: 'Μελέτη ημέρας', paixe: '▶', pafsi: '❚❚', taxytita: 'Ταχύτητα', etoimes: 'Έτοιμες…',
   fota: n => (n ? `Νύχτα · ${n} φωτιστικά του μοντέλου` : 'Νύχτα · κανένα φωτιστικό (IfcLightFixture) στους ορόφους που φαίνονται'),
@@ -47,7 +49,7 @@ function rythmiseis(r = {}) {
 export function iliosUI(ctx) {
   const { canvas, ev, signal, renderer } = ctx, goneas = canvas?.parentElement, egg = canvas?.ownerDocument, para = egg?.defaultView;
   const P = rythmiseis(ctx.r?.ilios);
-  let tropos = 'kanoniko', stigmi = null, geo = null, proigoumeniEmfanisi = null, allazo = false;
+  let tropos = 'kanoniko', stigmi = null, geo = null, proigoumeniEmfanisi = null, allazo = false, minima = '';
   let timer = null, taxytita = P.meleti.taxytites[0], thesi = null;
   const fotaNyxtas = [];
   let nyxtaPalia = null;
@@ -94,7 +96,7 @@ export function iliosUI(ctx) {
     for (const t of ['pointerdown', 'wheel', 'keydown']) riza.addEventListener(t, e => e.stopPropagation(), { signal });   // όχι στην πλοήγηση / στα πλήκτρα του 3D
     goneas.append(riza);
 
-    bIlios.addEventListener('click', e => { e.stopPropagation(); if (geo || tropos === 'ilios') orise(epomenosTropos(tropos, 'ilios')); }, { signal });
+    bIlios.addEventListener('click', e => { e.stopPropagation(); orise(epomenosTropos(tropos, 'ilios')); }, { signal });   // χωρίς θέση: μήνυμα (orise)
     bNyxta.addEventListener('click', e => { e.stopPropagation(); orise(epomenosTropos(tropos, 'nyxta')); }, { signal });
     const apoPedia = () => { if (imera.value && ora.value) valeStigmi(`${imera.value}T${ora.value}`); };
     imera.addEventListener('change', apoPedia, { signal });
@@ -124,6 +126,7 @@ export function iliosUI(ctx) {
     let k = '';
     if (tropos === 'ilios') k = !geo ? KEIMENA.xorisGeo : thesi ? endeixiIliou(thesi) : '';
     else if (tropos === 'nyxta') k = KEIMENA.fota(fotaNyxtas.length);
+    else if (minima) k = minima;
     ui.endeixi.textContent = k; ui.endeixi.hidden = !k;
   }
 
@@ -202,7 +205,12 @@ export function iliosUI(ctx) {
   // --- αλλαγή τρόπου (ένα σημείο: κουμπιά, URL, api)
   function orise(neos) {
     if (!['kanoniko', 'ilios', 'nyxta'].includes(neos) || neos === tropos) { deixe(); return tropos; }
-    if (neos === 'ilios' && !geo) { deixe(); return tropos; }
+    if (neos === 'ilios' && !geo) {
+      minima = KEIMENA.xorisGeoMinima;
+      ev.emit('ilios-xoris-geo', { minima });
+      deixe(); return tropos;
+    }
+    minima = '';
     const proin = tropos;
     allazo = true;
     try {
@@ -229,6 +237,7 @@ export function iliosUI(ctx) {
 
   function valeGeo(g) {
     geo = g && Number.isFinite(g.lat) && Number.isFinite(g.lon) ? { lat: g.lat, lon: g.lon } : null;
+    if (geo) minima = '';
     if (anamoni === 'ilios' && geo) { anamoni = null; orise('ilios'); }
     else if (tropos === 'ilios' && !geo) orise('kanoniko');
     else efarmoseIlio();
@@ -287,7 +296,7 @@ export function iliosUI(ctx) {
       /** Μελέτη ημέρας: true = play, false = pause· → αν παίζει. */
       meleti: on => (on === undefined ? !!timer : paixeMeleti(!!on)),
       taxytita: x => { if (P.meleti.taxytites.includes(x)) taxytita = x; return taxytita; },
-      katastasi: () => ({ tropos, stigmi, geo: !!geo, az: thesi?.az ?? null, el: thesi?.el ?? null, skies: !!(tropos === 'ilios' && thesi?.el > 0), fota: fotaNyxtas.length, meleti: !!timer }),
+      katastasi: () => ({ tropos, stigmi, geo: !!geo, az: thesi?.az ?? null, el: thesi?.el ?? null, skies: !!(tropos === 'ilios' && thesi?.el > 0), fota: fotaNyxtas.length, meleti: !!timer, minima }),
     },
   };
 }

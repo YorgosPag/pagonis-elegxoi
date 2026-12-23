@@ -262,3 +262,59 @@ test('δοκάρια του ορόφου από τα IfcBeam του GLB: κάτ�
   assert.equal(dokariaOrofou(feats.slice(2), 6.1), null, 'χωρίς δοκάρια: τίποτα');
   assert.equal(dokariaOrofou(feats, null), null, 'χωρίς στάθμη: τίποτα');
 });
+
+// ΗΛΙΟΣ-ΜΕΛ-01 (αναφορά Γιώργου 23/12): στη μελέτη ο Ήλιος δεν έκανε τίποτα, γιατί η θέση του έργου (IfcSite) δεν έφτανε
+// ποτέ στον v3 (το «dedomena3d» το έστελνε μόνο το kanavos.vale της σελίδας ελέγχων). Τώρα: από το index των δεδομένων
+// 3D του IFC, με τον κοινό φορτωτή (sha256). Ψεύτικος Ήλιος που, όπως ο αληθινός, αρνείται χωρίς θέση.
+function psevtikosIlios(log) {
+  let geo = null, tropos = 'kanoniko';
+  return {
+    geo: g => { if (g !== undefined) { geo = g; log.push(['geo', g]); } return geo; },
+    stigmi: s => log.push(['stigmi', s]),
+    tropos: t => { if (t === 'ilios' && !geo) { log.push(['arnisi']); return tropos; } tropos = t; log.push(['tropos', t]); return t; },
+  };
+}
+const INDEX_IFC = { oikopedo: { geo_platos: 40.6834313, geo_mikos: 22.9111928 }, voras: { pigi: 'TrueNorth', gonia_moires: -12 } };
+const eggrafi = d => { const json = JSON.stringify(d); return { sha: sha(Buffer.from(json, 'utf8')), json }; };
+
+test('Ήλιος στη μελέτη: θέση έργου και βορράς από το index του IFC· αίτημα πριν φτάσει η θέση ⇒ μπαίνει μόλις φτάσει', async () => {
+  const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+  let dose; const anamoni = new Promise(r => { dose = r; });
+  const diadromes = [];
+  const piges = { index: async () => ({}), pigi: async () => null,
+    dedomena3d: async d => { diadromes.push(d); await anamoni; return eggrafi(INDEX_IFC); },
+    vorras: ix => -ix.voras.gonia_moires };
+  const v3 = { ilios: psevtikosIlios(log), kyvos: { vorras: d => log.push(['vorras', d]) } };
+  const p = plaisioMeleti3d(doc, { goneas, piges, kwd: 'X', themata: false, anoixe: ANOIGMA(v3) });
+  await p.deixe(true);
+  assert.equal(p.ilios('ilios', '2026-12-21T12:00'), 'kanoniko', 'η θέση δεν έφτασε ακόμη');
+  assert.deepEqual(log.splice(0), [['stigmi', '2026-12-21T12:00'], ['arnisi']]);
+  dose();
+  await p.thesiErgou();
+  assert.deepEqual(diadromes, ['index']);
+  assert.deepEqual(log.splice(0), [['vorras', 12], ['geo', { lat: 40.6834313, lon: 22.9111928 }],
+    ['stigmi', '2026-12-21T12:00'], ['tropos', 'ilios']], 'το αίτημα του χρήστη ξαναμπαίνει');
+  v3.ilios.katastasi = () => ({ tropos: 'ilios', minima: '' });
+  assert.deepEqual(p.iliosKatastasi(), { tropos: 'ilios', minima: '' });
+  p.ilios('ilios', '2026-12-21T15:30');   // ο ολισθητής της ώρας (sunt)
+  assert.deepEqual(log.splice(0), [['stigmi', '2026-12-21T15:30'], ['tropos', 'ilios']]);
+});
+
+test('Ήλιος στη μελέτη: index με αλλοιωμένο sha256 ή χωρίς IfcSite ⇒ geo(null) (μήνυμα του ilios_ui), όχι σιωπηλά', async () => {
+  for (const eg of [{ ...eggrafi(INDEX_IFC), sha: 'f'.repeat(64) }, eggrafi({ oikopedo: {} }), null]) {
+    const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+    const piges = { index: async () => ({}), pigi: async () => null, dedomena3d: async () => eg };
+    const p = plaisioMeleti3d(doc, { goneas, piges, kwd: 'X', themata: false, anoixe: ANOIGMA({ ilios: psevtikosIlios(log) }) });
+    await p.deixe(true); await p.thesiErgou();
+    assert.deepEqual(log.splice(0), [['geo', null]]);
+    assert.equal(p.ilios('ilios'), 'kanoniko');
+  }
+});
+
+test('Ήλιος στη μελέτη: πηγές χωρίς dedomena3d (π.χ. παλιός φορτωτής) ⇒ geo(null), καμία ανάγνωση', async () => {
+  const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+  const p = plaisioMeleti3d(doc, { goneas, piges: { index: async () => ({}), pigi: async () => null }, kwd: 'X', themata: false,
+    anoixe: ANOIGMA({ ilios: psevtikosIlios(log) }) });
+  await p.deixe(true); await p.thesiErgou();
+  assert.deepEqual(log, [['geo', null]]);
+});

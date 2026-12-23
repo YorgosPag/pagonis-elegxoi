@@ -30,3 +30,20 @@ test('ποτέ διαδρομή έξω από τον όροφο ή το έργο
   assert.equal(b.log.length, 0);
   for (const ergo of ['', 'a/b', 'a.b', undefined]) assert.throws(() => pigesMontelou({ ...b, ergo }), /μη έγκυρο έργο/);
 });
+
+// ΗΛΙΟΣ-ΜΕΛ-01: τα δεδομένα 3D του IFC (/dedomena3d/<έργο>) από τον ΙΔΙΟ κώδικα για τις δύο σελίδες.
+test('δεδομένα 3D: index / ids / orofoi/<όροφος> από /dedomena3d/<έργο>· λείπει ⇒ null· κείμενο ή αντικείμενο', async () => {
+  const b = vasi({ 'dedomena3d/kolokytha/index': '{"sha":"ab","json":"{}"}', 'dedomena3d/kolokytha/orofoi/2': { sha: 'cd', json: '{}' } });
+  const p = pigesMontelou({ ...b, ergo: 'kolokytha' });
+  assert.deepEqual(await p.dedomena3d('index'), { sha: 'ab', json: '{}' });
+  assert.deepEqual(await p.dedomena3d('orofoi/2'), { sha: 'cd', json: '{}' });
+  assert.equal(await p.dedomena3d('ids'), null);
+  assert.deepEqual(b.log, ['dedomena3d/kolokytha/index', 'dedomena3d/kolokytha/orofoi/2', 'dedomena3d/kolokytha/ids']);
+});
+
+test('δεδομένα 3D: ποτέ άλλη διαδρομή', async () => {
+  const b = vasi({});
+  const p = pigesMontelou({ ...b, ergo: 'kolokytha' });
+  for (const d of ['../index', 'orofoi/../x', 'orofoi/a/b', 'montela', '', 'orofoi/']) await assert.rejects(p.dedomena3d(d), /μη έγκυρη διαδρομή/);
+  assert.equal(b.log.length, 0);
+});

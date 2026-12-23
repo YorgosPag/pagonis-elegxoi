@@ -12,6 +12,8 @@ import { einaiKlasi } from './akinito.js';
 import { deseEpilogiStroseon } from './epilogi_stroseon.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
+import { dedomena3d } from './dedomena3d.js';
+import { geoApoIndex } from './ilios.js';
 
 export const MINIMATA = Object.freeze({
   xorisPiges: 'Το 3D θέλει σύνδεση: δεν βρέθηκαν οι πηγές του μοντέλου.',
@@ -142,7 +144,9 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * otanAntigrafo(): κουμπί προς το παλιό σχηματικό του κελύφους (αντίγραφο walls3d / beams), μόνο για σύγκριση (#466).
  *   `otanSxhmatiko` (όνομα του πρώτου commit του #466) γίνεται δεκτό ως συνώνυμο, ώστε παλιό κέλυφος με νέο v3 να μη χάνει
  *   τον δρόμο προς το παλιό 3D.
- * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi) }
+ * piges: {index, pigi} και προαιρετικά dedomena3d(diadromi) → {sha, json} | null (θέση έργου IfcSite για τον Ήλιο) και
+ *   vorras(index) → μοίρες | null (βορράς του IFC), ΗΛΙΟΣ-ΜΕΛ-01 (montela_piges.js, meleti-fortotis.js).
+ * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi), thesiErgou(), iliosKatastasi() }
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
@@ -236,6 +240,31 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
         apothiki: apothiki ?? mnimi });
     }).catch(err => console.warn('Θέματα μελέτης:', err));
   }
+  /** ΗΛΙΟΣ-ΜΕΛ-01: ο τελευταίος Ήλιος / Νύχτα που ζήτησε η σελίδα· ξαναμπαίνει μόλις έρθει η θέση του έργου. */
+  let zitoumeno = null, thesiErgou = null;
+  function efarmoseIlio() {
+    const i = v3()?.ilios; if (!i || !zitoumeno) return null;
+    if (zitoumeno.stigmi) i.stigmi(zitoumeno.stigmi);
+    return i.tropos(zitoumeno.tropos);
+  }
+  /**
+   * ΗΛΙΟΣ-ΜΕΛ-01: θέση έργου (IfcSite) και βορράς για τον Ήλιο, από το index των δεδομένων 3D του IFC (Κ-099), με τον
+   * ΚΟΙΝΟ φορτωτή (dedomena3d.js, έλεγχος sha256) όπως η σελίδα ελέγχων. Πριν από αυτό η μελέτη δεν έδινε ποτέ θέση στον v3
+   * (το «dedomena3d» το στέλνει μόνο το kanavos.vale της σελίδας ελέγχων) και ο Ήλιος δεν άναβε, σιωπηλά.
+   * Χωρίς θέση: geo(null) → ο Ήλιος δείχνει μήνυμα (ilios_ui.js), ποτέ σιωπηλή αποτυχία.
+   */
+  async function valeThesiErgou(v) {
+    const i = v?.ilios; if (!i) return;
+    let ix = null;
+    if (typeof piges?.dedomena3d === 'function') {
+      ix = await dedomena3d({ fortosi: d => piges.dedomena3d(d),
+        sfalma: (p, msg) => { if (!/δεν υπάρχει στη βάση/.test(msg)) console.warn(`Δεδομένα 3D (${p}): ${msg}`); } }).index();
+    }
+    const deg = ix && typeof piges.vorras === 'function' ? piges.vorras(ix) : null;
+    if (deg != null && Number.isFinite(Number(deg))) v.kyvos?.vorras?.(Number(deg));
+    if (typeof i.geo === 'function') i.geo(geoApoIndex(ix));
+    if (zitoumeno?.tropos === 'ilios') efarmoseIlio();
+  }
   async function ksekina(c, m, e) {
     kat = 'fortonei'; m.textContent = KEIMENA.fortosi;
     apot = await anoixe(c, { piges, kwd });
@@ -244,6 +273,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     vaneStyl(stylTora);
     if (meleti) deixeEkdosi(e);
     if (themata) valeThemata();
+    thesiErgou = valeThesiErgou(apot.v3).catch(err => console.warn('Θέση έργου (Ήλιος):', err));
     try { await valeStroseis(m); } catch (err) { m.textContent = `Οι στρώσεις της μελέτης δεν μπήκαν: ${err?.message ?? err}`; }
     return apot;
   }
@@ -283,9 +313,13 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     },
     /** «Ήλιος» / «Νύχτα»: 'kanoniko' | 'ilios' | 'nyxta' του v3 (ilios_ui.js), με προαιρετική στιγμή 'YYYY-MM-DDTHH:MM'. */
     ilios(tropos, stigmi) {
-      const i = v3()?.ilios; if (!i) return null;
-      if (stigmi) i.stigmi(stigmi);
-      return i.tropos(tropos);
+      zitoumeno = { tropos, stigmi };
+      return efarmoseIlio();
     },
+    /** ΗΛΙΟΣ-ΜΕΛ-01: Promise που λύνεται όταν διαβαστεί η θέση του έργου (για τα τεστ / τη σελίδα)· null πριν ανοίξει. */
+    thesiErgou: () => thesiErgou,
+    /** ΗΛΙΟΣ-ΜΕΛ-01: η κατάσταση του Ήλιου του v3 ({tropos, stigmi, geo, az, el, minima, …}), για την ένδειξη του κελύφους
+     *  (#sunv)· null πριν ανοίξει. */
+    iliosKatastasi: () => v3()?.ilios?.katastasi?.() ?? null,
   };
 }

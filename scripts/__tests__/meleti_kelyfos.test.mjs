@@ -34,7 +34,7 @@ test('η παραγόμενη σελίδα μελέτης ανοίγει τον 
   const html = ana('public/meleti.html');
   assert.ok(html.includes("import('./v3/meleti3d_selida.js')"));
   assert.ok(html.includes('window.MELETI3D'));
-  assert.ok(ana('public/meleti-fortotis.js').includes('window.MELETI3D = pigesMontelou('));
+  assert.ok(ana('public/meleti-fortotis.js').includes('window.MELETI3D = { ...pigesMontelou('));
 });
 
 // ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466, με τη διόρθωση της 23/12): ένα 3D, ο v3 με το IFC. Η εμφάνιση του σχηματικού μένει ως στυλ προβολής
