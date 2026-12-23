@@ -227,7 +227,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     import('./themata_meleti.js').then(M => {
       thm = M.themataMeletis(doc, { goneas: pl, koumpiGoneas: omadaStyl, v3: apot.v3, kwd, styl: () => stylTora, xoroi: apot.xoroiFeats,
         vasi: themataDb ?? doc.defaultView?.MELETI_THEMATA_DB ?? null, ergo: doc.defaultView?.MELETI_ERGO ?? '',
-        apothiki: apothiki ?? (() => { try { return doc.defaultView?.localStorage ?? null; } catch { return null; } })() });
+        apothiki: apothiki ?? mnimi });
     }).catch(err => console.warn('Θέματα μελέτης:', err));
   }
   async function ksekina(c, m, e) {
