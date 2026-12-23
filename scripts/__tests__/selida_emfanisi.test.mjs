@@ -57,6 +57,8 @@ test('4 προβολές: κουμπί, URL, προεπιλογές του αν�
     if (neo) assert.deepEqual(await s.trexe('return __v3.leitourgia;'), 'all', 'ο πυρήνας: Όλο');
     // οι εικόνες παρακάτω μετρούν το χρώμα του επιπέδου σε παράλληλη προβολή, όροφο «ως εδώ»
     await klasiko3D(s);
+    // ΤΟΜΗ-ISO-01: οι εικόνες μετρούν ακμές και χρώμα επιπέδου· το περίγραμμα της τομής (μελάνι) σβηστό εδώ, το μετρά το selida_tomi_iso
+    await s.trexe('__v3.perigrammaTomis(false);');
     const e = { skiasi: await eikona(s) };
     for (const t of ['grammes', 'xray', 'syrma']) {
       await s.klik(`#v3emf [data-e=${t}]`);
@@ -64,13 +66,14 @@ test('4 προβολές: κουμπί, URL, προεπιλογές του αν�
       e[t] = await eikona(s);
     }
     // ΚΑΤ-ΓΡΑΜΜΕΣ-01: ο καμβάς άλλαξε ύψος, άρα το όριο είναι σχετικό με το μελάνι των «Γραμμών» στο ίδιο καρέ, όχι σταθερό πλήθος
-    // ΤΟΜΗ-ISO-01: στην τομή το περίγραμμα (μελάνι, ISO 128-23) σκεπάζει τις απαλές ακμές που συμπίπτουν, άρα μετρούν και τα δύο
-    assert.ok(e.skiasi.akmi > 50 && e.skiasi.akmi + e.skiasi.ink > e.grammes.ink / 2, `σκίαση: οι (απαλές) ακμές και το περίγραμμα της τομής φαίνονται (${e.skiasi.akmi} + ${e.skiasi.ink}, γραμμές ${e.grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: όχι πια μελάνι από την ετικέτα ύψους (έγινε DOM)
+    assert.ok(e.skiasi.akmi > 50 && e.skiasi.akmi > e.grammes.ink / 2, `σκίαση: οι (απαλές) ακμές φαίνονται (${e.skiasi.akmi}, γραμμές ${e.grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: όχι πια μελάνι από την ετικέτα ύψους (έγινε DOM)
     assert.ok(e.skiasi.polla.some(kokkino), 'σκίαση: το χρώμα του επιπέδου (ΦΕΡΩΝ, κόκκινο)');
     assert.ok(e.grammes.ink > 200 && !e.grammes.polla.some(kokkino), `κρυμμένες γραμμές: ακμές, κανένα χρώμα επιπέδου (${e.grammes.polla})`);
     assert.ok(!e.syrma.polla.some(kokkino) && e.syrma.ink > e.grammes.ink, `συρματόπλεγμα: και οι πίσω ακμές (${e.syrma.ink} > ${e.grammes.ink})`);
     const axno = c => { const [r, g, b] = c.split(',').map(Number); return r > g && r > b && g > 16; };
     assert.ok(e.xray.polla.some(axno) && !e.xray.polla.some(kokkino), `X-ray: το χρώμα του επιπέδου αχνό, από κάτω φαίνεται το χαρτί (${e.xray.polla})`);
+
+    assert.deepEqual(await s.trexe('return __v3.perigrammaTomis(true);'), { energo: true, platos: 3, akmes: 1 });
 
     // το κλικ βρίσκει το στοιχείο σε κάθε προβολή
     await s.klik('#v3cuts [data-c=h]'); await s.klik('#v3top'); await yp(1200);

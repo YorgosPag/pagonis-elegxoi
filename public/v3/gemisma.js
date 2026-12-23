@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { anoixtaStoixeia, pocheOrato } from './logiki.js';
 import { perigrammaTomis } from './perigramma_tomis.js';
+import { PLATOS_AKMON, PLATOS_PERIGRAMMATOS } from './tomi_iso.js';
 import { meKatastasi, simeiaKosmou } from './ylika.js';
 
 const XROMA_XORIS_YLIKO = '#999999';   // όπως το pyrinas.js όταν το υλικό δεν έχει χρώμα
@@ -34,6 +35,7 @@ export function gemisma(ctx) {
   const xroma = new THREE.Color();
   const perigramma = perigrammaTomis(ctx);
   let tropos = ctx.r?.xromaTomis === 'yliko' ? 'yliko' : 'poche';
+  let mePerigramma = true;   // ΤΟΜΗ-ISO-01: το πέρασμα μετά το μοντέλο (περίγραμμα, γέμισμα ανοιχτών, εσωτερικές όψεις)
 
   const yliko = (kat, side) => meKatastasi(new THREE.MeshBasicMaterial({
     side, colorWrite: false, depthWrite: false, depthTest: false,
@@ -202,7 +204,7 @@ export function gemisma(ctx) {
   /** ΜΕΤΑ από το μοντέλο (pyrinas.js): περίγραμμα, γέμισμα των ανοιχτών, εσωτερικές όψεις τους. Επιστρέφει κλήσεις σχεδίασης. */
   function metaModelou(rr) {
     const epipeda = rr.clippingPlanes, eisodou = epipedaEisodou(ctx.camera, epipeda);
-    if (!eisodou.length) return 0;
+    if (!eisodou.length || !mePerigramma) return 0;
     // ISO 128-23: η γραμμή της τομής φαίνεται σε κάθε προβολή· στο συρματόπλεγμα μόνο αυτή (χωρίς γέμισμα)
     return perigramma.sxediase(rr, epipeda, eisodou, ctx.emfanisi.api() === 'syrma');
   }
@@ -211,6 +213,11 @@ export function gemisma(ctx) {
     vale, kommena, sxediase, metaModelou,
     thema(x) { xroma.set(x.poche); perigramma.thema(x); },
     /** 'poche' (ενιαίο χρώμα τομής, προεπιλογή) ή 'yliko' (χρώμα υλικού του IFC). Χωρίς όρισμα: το τρέχον. */
+    /** Περίγραμμα της τομής (ISO 128-23): με boolean ανάβει / σβήνει· επιστρέφει {energo, platos, akmes} (πάχη σε px οθόνης). */
+    perigrammaTomis(k) {
+      if (k !== undefined) mePerigramma = !!k;
+      return { energo: mePerigramma, platos: PLATOS_PERIGRAMMATOS, akmes: PLATOS_AKMON };
+    },
     xromaTomis(t) {
       if (t === undefined) return tropos;
       tropos = t === 'yliko' ? 'yliko' : 'poche';

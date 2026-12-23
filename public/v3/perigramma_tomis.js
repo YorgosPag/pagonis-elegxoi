@@ -59,13 +59,12 @@ void main() {
 }`;
 const GRAMMI_FRAGMENT = `
 uniform vec3 uXroma;
-uniform float uAdiafaneia;
 ${KATASTASI_FRAG}
 #include <clipping_planes_pars_fragment>
 void main() {
 \t#include <clipping_planes_fragment>
 \tkatastasi();
-\tgl_FragColor = vec4(uXroma, uAdiafaneia);
+\tgl_FragColor = vec4(uXroma, 1.0);   // ISO 128-23: η γραμμή της τομής συμπαγής και στο X-ray· ημιδιάφανο μόνο το γέμισμα
 \t#include <colorspace_fragment>
 }`;
 
@@ -254,8 +253,9 @@ export function perigrammaTomis(ctx) {
     const { diafanes = false, adiafaneiaTomis = 1 } = ctx.emfanisi || {};
     koina.uAdiafaneia.value = adiafaneiaTomis;
     for (const rec of lista) for (const m of Object.values(rec.perigramma.yl)) {
+      if (m === rec.perigramma.yl.grammi) continue;
       if (m.transparent !== diafanes) { m.transparent = diafanes; m.needsUpdate = true; }
-      if (m !== rec.perigramma.yl.grammi) m.depthWrite = !diafanes;
+      m.depthWrite = !diafanes;
     }
     const autoClear = rr.autoClear;
     rr.autoClear = false;

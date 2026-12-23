@@ -55,14 +55,15 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const prin = await s.trexe('return __skini();');
     assert.deepEqual(await katastasi(s), { energi: false, poiotita: null, skies: false, periballon: false, enimeroseisSkias: 0 });
     assert.deepEqual([prin.env, prin.skiesRenderer, prin.ylika, prin.rixnoun], [false, false, 'MeshLambertMaterial', 0]);
+    // ΤΟΜΗ-ISO-01: οι εικόνες μετρούν ακμές και χρώμα επιπέδου· το περίγραμμα της τομής (μελάνι) σβηστό εδώ, το μετρά το selida_tomi_iso
+    await s.trexe('__v3.perigrammaTomis(false);');
     const skiasi = await eikona(s);
     // 3D-ΑΚΜ-01: οι ακμές της σκίασης είναι πια απαλές (όχι στο χρώμα του μελανιού)· το «μελάνι» των ακμών μετριέται στις «Γραμμές»
     await s.klik('#v3emf [data-e=grammes]');
     const grammes = await eikona(s);
     await s.klik('#v3emf [data-e=skiasi]');
     // ΚΑΤ-ΓΡΑΜΜΕΣ-01: όριο σχετικό με το μελάνι των «Γραμμών» (ο καμβάς άλλαξε ύψος)
-    // ΤΟΜΗ-ISO-01: το περίγραμμα της τομής (μελάνι) σκεπάζει τις απαλές ακμές που συμπίπτουν, άρα μετρούν και τα δύο
-    assert.ok(skiasi.polla.some(kokkino) && skiasi.akmi > 50 && skiasi.akmi + skiasi.ink > grammes.ink / 2, `σκίαση: χρώμα επιπέδου, (απαλές) ακμές και περίγραμμα τομής (${skiasi.akmi} + ${skiasi.ink}, γραμμές ${grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: η ετικέτα ύψους έγινε DOM
+    assert.ok(skiasi.polla.some(kokkino) && skiasi.akmi > 50 && skiasi.akmi > grammes.ink / 2, `σκίαση: χρώμα επιπέδου και (απαλές) ακμές (${skiasi.akmi}, γραμμές ${grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: η ετικέτα ύψους έγινε DOM
 
     await s.klik('#v3emf [data-e=realistiki]');
     assert.deepEqual([await patimeno(s, '#v3emf'), await url(s), await s.trexe('return __v3.emfanisi();')], ['realistiki', 'realistiki', 'realistiki']);
@@ -78,8 +79,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     // χωρίς ακμές· ό,τι μένει στο χρώμα του μελανιού είναι το γέμισμα της τομής +1,00
     const akmes = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');   // V3-ΠΡΟΕΠ-01: «Όλο» = όλοι οι όροφοι
     assert.ok(akmes.length >= 1 && akmes.every(v => v === false), `χωρίς ακμές: ${akmes}`);
-    // ΤΟΜΗ-ISO-01: το περίγραμμα της τομής (μελάνι) υπάρχει και στις δύο, άρα η διαφορά είναι μόνο οι ακμές
-    assert.ok(real.ink < grammes.ink - 50, `λιγότερο μελάνι από τις γραμμές, χωρίς ακμές (${real.ink} < ${grammes.ink})`);
+    assert.ok(real.ink < grammes.ink * 0.7, `λιγότερο μελάνι από τις γραμμές (${real.ink} < ${grammes.ink})`);
+    await s.trexe('__v3.perigrammaTomis(true);');
 
     // υψηλή: σκιές, και φαίνονται (η εικόνα αλλάζει)
     await s.trexe('__v3.realistiki.poiotita("xamili"); await __xromata();');
