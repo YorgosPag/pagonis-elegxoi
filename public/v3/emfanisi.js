@@ -40,7 +40,7 @@ export function emfanisi(ctx) {
     geo.setAttribute('megethos', new THREE.BufferAttribute(ap.megethos, 1));
     geo.setAttribute('k1', new THREE.BufferAttribute(ap.k1, 4, true));   // κάθετα των δύο όψεων (Int8, κανονικοποιημένα): περίγραμμα στη GPU
     geo.setAttribute('k2', new THREE.BufferAttribute(ap.k2, 4, true));
-    r.akmes = new THREE.LineSegments(geo, meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia }));
+    r.akmes = new THREE.LineSegments(geo, meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null }));   // #484: ανοχή μόνο πάνω στο δικό τους στοιχείο
     r.akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
     r.akmes.name = `akmes-${r.id}`; r.akmes.raycast = () => {};
     r.group.add(r.akmes);
