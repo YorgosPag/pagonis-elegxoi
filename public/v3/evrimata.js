@@ -43,3 +43,65 @@ export function themaApoElegxo({ elegxos, katastasi, titlos, syggrafeas, perigra
     ypefthynos: ypefthynosElegxou(elegxos), syggrafeas, dimiourgia, perigrafi, stoixeia,
   });
 }
+
+// --- Επανέλεγχος (#56): ΣΤΑΘΕΡΟ GUID ανά εύρημα και συγχρονισμός με τα θέματα που υπάρχουν ήδη.
+// Όπως το Solibri / BIMcollab BCF Manager («update issues»): ο ίδιος κανόνας στην ίδια θέση = το ίδιο θέμα σε κάθε έλεγχο,
+// όχι νέο αντίγραφο σε κάθε φόρτωση της σελίδας· οι αλλαγές του χρήστη (κατάσταση, υπεύθυνος, περιγραφή) μένουν.
+
+/** 128 bit από κείμενο (4 × FNV-1a 32 bit με διαφορετικούς σπόρους, ντετερμινιστικό, χωρίς crypto: σύγχρονο και σε node). */
+function hash128(s) {
+  const out = [];
+  for (const sporos of [0x811c9dc5, 0x01000193, 0x9e3779b9, 0x85ebca6b]) {
+    let h = sporos >>> 0;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16;
+    out.push((h >>> 0).toString(16).padStart(8, '0'));
+  }
+  return out.join('');
+}
+
+/**
+ * Σταθερό GUID ευρήματος από (έργο, κωδικός ελέγχου, θέση: όροφος / οικόπεδο / διαμέρισμα). UUID έκδοσης 8 (RFC 9562,
+ * «custom»), πεζά, έγκυρο για το BCF (shared-types.xsd: Guid). → guid ή null αν λείπει κάποιο από τα τρία.
+ */
+export function guidEvrimatos(ergo, kodikos, thesi) {
+  const k = [ergo, kodikos, thesi].map(x => (typeof x === 'string' || typeof x === 'number' ? String(x).trim() : ''));
+  if (k.some(x => !x)) return null;
+  const h = hash128('ΣΥΝ-01\u0000' + k.join('\u0000'));
+  const v = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);   // variant 10xx
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${v}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/** Κατάσταση για εύρημα που ΔΕΝ βρέθηκε ξανά: «Προς έλεγχο» (διορθώθηκε στο μοντέλο, το κλείνει άνθρωπος, όχι αυτόματα). */
+export const KATASTASI_DIORTHOMENOU = 'Προς έλεγχο';
+
+/**
+ * Συγχρονισμός των θεμάτων «Έλεγχος» με τα ευρήματα του τρέχοντος ελέγχου (ταίριασμα κατά guid, βλ. guidEvrimatos):
+ * - νέο εύρημα → νέο θέμα·
+ * - εύρημα που υπάρχει → κρατά κατάσταση, υπεύθυνο, περιγραφή, δημιουργία, συγγραφέα· ανανεώνει σοβαρότητα, τίτλο, κανόνα,
+ *   στοιχεία· αν ήταν «Κλειστό» ή «Προς έλεγχο» ξανανοίγει («Ανοιχτό»: το πρόβλημα ξαναφάνηκε)·
+ * - ανοιχτό θέμα «Έλεγχος» που δεν βρέθηκε → «Προς έλεγχο»· όσα είναι ήδη «Προς έλεγχο» / «Κλειστό» μένουν ως έχουν·
+ * - θέματα άλλων τύπων (χειροκίνητα, συγκρούσεις, IDS …) δεν αγγίζονται.
+ * Δεν αλλάζει τους πίνακες εισόδου. → { themata, nea, enimerosi, epananoigma, prosElegxo } (λίστες guid).
+ */
+export function syngxronismosEvrimaton(yparxonta = [], evrimata = []) {
+  const trexonta = new Map();
+  for (const e of evrimata) { const t = egkyroThema(e); if (t && t.typos === 'Έλεγχος') trexonta.set(t.guid, t); }
+  const nea = [], enimerosi = [], epananoigma = [], prosElegxo = [], eidame = new Set(), themata = [];
+  for (const y of yparxonta) {
+    const t = egkyroThema(y);
+    if (!t || eidame.has(t.guid)) continue;   // άκυρο ή διπλό guid: κρατιέται το πρώτο
+    eidame.add(t.guid);
+    if (t.typos !== 'Έλεγχος') { themata.push(t); continue; }
+    const n = trexonta.get(t.guid);
+    if (n) {
+      const xanaAnoigei = t.katastasi === 'Κλειστό' || t.katastasi === KATASTASI_DIORTHOMENOU;
+      themata.push({ ...t, sovarotita: n.sovarotita, titlos: n.titlos, kanonas: n.kanonas, stoixeia: n.stoixeia, katastasi: xanaAnoigei ? 'Ανοιχτό' : t.katastasi });
+      (xanaAnoigei ? epananoigma : enimerosi).push(t.guid);
+    } else if (t.katastasi === 'Ανοιχτό' || t.katastasi === 'Σε εξέλιξη') {
+      themata.push({ ...t, katastasi: KATASTASI_DIORTHOMENOU }); prosElegxo.push(t.guid);
+    } else themata.push(t);
+  }
+  for (const [g, n] of trexonta) if (!eidame.has(g)) { themata.push(n); nea.push(g); }
+  return { themata, nea, enimerosi, epananoigma, prosElegxo };
+}
