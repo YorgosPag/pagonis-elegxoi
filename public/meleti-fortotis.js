@@ -52,8 +52,8 @@ async function ksekina() {
 }
 
 /** Διαβάζει τη μελέτη από τη βάση. Επιστρέφει το κείμενο JSON· πετά Error με μήνυμα για τον άνθρωπο. */
-async function diavaseMeleti(db, xristis, ergo, akinito, kleidi) {
-  deixe('Φόρτωση της μελέτης…');
+async function diavaseMeleti(db, xristis, ergo, akinito, kleidi, { siopi = false } = {}) {
+  if (!siopi) deixe('Φόρτωση της μελέτης…');
   let apotelesma;
   try {
     apotelesma = await get(ref(db, `meletes/${ergo}/${kleidi}`));
@@ -68,6 +68,53 @@ async function diavaseMeleti(db, xristis, ergo, akinito, kleidi) {
   if (!t || typeof t.json !== 'string') throw new Error(`δεν υπάρχει ακόμη μελέτη για το ακίνητο ${akinito}`);
   if (await sha256(t.json) !== t.sha256) throw new Error('τα δεδομένα της μελέτης δεν ήρθαν ακέραια');
   return t.json;
+}
+
+/** Μνήμη για το GLB των χώρων («xoroi»)· οι όροφοι περνούν όπως είναι. Σε αποτυχία ξαναδοκιμάζει. */
+function mnimiXoron(pigi) {
+  let xoroi = null;
+  return id => {
+    if (String(id) !== 'xoroi') return pigi(id);
+    if (!xoroi) xoroi = Promise.resolve().then(() => pigi(id)).catch(e => { xoroi = null; throw e; });
+    return xoroi;
+  };
+}
+
+// ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): επιλογέας ακινήτου στην επάνω γραμμή (αναζήτηση, λίστα ανά κτίριο και όροφο από το IFC, ◀ ▶,
+// Alt+PageUp / Alt+PageDown) και οι μικρογραφίες «Θέση ακινήτου» ως πλοήγηση. Η αλλαγή γίνεται χωρίς επαναφόρτωση
+// (history.pushState στο ?akinito=) όταν η σελίδα-κέλυφος ορίζει το window.MELETI_ANANEOSI(D, {akinito, kartela}),
+// που ξαναζωγραφίζει τη μελέτη με τα νέα δεδομένα· χωρίς αυτό, κανονική μετάβαση στη νέα διεύθυνση (ίδιο αποτέλεσμα).
+let ploigisiStithike = false;
+async function stisePloigisi({ db, xristis, ergo, akinito }) {
+  if (ploigisiStithike) return;
+  ploigisiStithike = true;
+  const [{ epilogeasAkinitou, ploigisiAkinitou, syndeseMikrografies }, { fortoseAkinita }] = await Promise.all([
+    import('./v3/epilogeas_akinitou.js'), import('./v3/lista_akiniton.js')]);
+  let epilogeas = null;
+  const ploigisi = ploigisiAkinitou({
+    parathyro: window,
+    fortose: async kwd => {
+      if (typeof window.MELETI_ANANEOSI !== 'function') return false;
+      const json = await diavaseMeleti(db, xristis, ergo, kwd, kleidiMeletis(kwd), { siopi: true });
+      const kartela = document.querySelector('#menu .views [aria-pressed="true"]')?.id || null;
+      await window.MELETI_ANANEOSI(JSON.parse(json), { akinito: kwd, kartela });
+      // Η καρτέλα (Κάτοψη / 3D / Αναπτύγματα) μένει ίδια, αν το κέλυφος δεν την κράτησε μόνο του.
+      const b = kartela && document.getElementById(kartela);
+      if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+      return true;
+    },
+    otanAllaxei: kwd => epilogeas?.orise(kwd),
+    otanApotyxei: (kwd, e) => { console.warn('αλλαγή ακινήτου:', e); epilogeas?.minima(`${kwd}: ${e?.message ?? e}`); },
+  });
+  epilogeas = epilogeasAkinitou(document, {
+    trexon: akinito,
+    fortoseLista: () => fortoseAkinita(window.MELETI3D),
+    metavasi: kwd => ploigisi.pigaine(kwd),
+  });
+  const thesi = document.getElementById('backx');
+  if (thesi) thesi.after(epilogeas.stoixeio); else document.querySelector('header .st')?.append(epilogeas.stoixeio);
+  epilogeas.syndesePliktra(document);
+  syndeseMikrografies(document, { epilogeas, ploigisi, epiloges: '#ka,#ks,#kf,#ka2,#ks2,#kf2', axonometrika: '#ka,#ka2' });
 }
 
 window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) => {
@@ -90,6 +137,8 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
         // μελέτης. Ορίζονται ΜΟΝΟ μετά τη σύνδεση· τα μοντέλα μένουν στη βάση, πίσω από τους ίδιους κανόνες πρόσβασης.
         // ΗΛΙΟΣ-ΜΕΛ-01: και τα δεδομένα 3D του IFC (θέση έργου IfcSite, βορράς) για τον Ήλιο, όπως η σελίδα ελέγχων.
         window.MELETI3D = { ...pigesMontelou({ db, ref, get, ergo }), vorras: ix => gwniaVorraIfc(ix)?.deg ?? null };
+        // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): το GLB των χώρων το διαβάζουν και ο επιλογέας ακινήτου και το 3D· μία λήψη (όριο του Spark).
+        window.MELETI3D.pigi = mnimiXoron(window.MELETI3D.pigi);
         // ΜΕΛ-ΘΕΜ-01 (#490): η ΙΔΙΑ κοινή βάση θεμάτων του έργου με τη σελίδα ελέγχων (fortotis.js oriseThemata): θέματα 3D για όλη την
         // ομάδα, πίσω από τους ίδιους κανόνες (database.rules.json). Τη διαβάζει το κοινό module θεμάτων του v3.
         window.MELETI_ERGO = ergo;
@@ -99,6 +148,7 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
           fb: Object.freeze({ ref: p => ref(db, p), onValue, set, update }),
         });
         resolve(json);
+        stisePloigisi({ db, xristis, ergo, akinito }).catch(e => console.warn('επιλογέας ακινήτου:', e));
       }, e => {
         if (!e.othoni) krypse();   // τα άλλα μηνύματα τα δείχνει η ίδια η σελίδα, με σύνδεσμο προς τους ελέγχους
         reject(e);
