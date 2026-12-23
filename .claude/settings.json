@@ -1,6 +1,8 @@
 {
   "model": "sonnet",
   "autoCompactWindow": 200000,
+  "awaySummaryEnabled": false,
+  "promptSuggestionEnabled": false,
   "hooks": {
     "SessionStart": [
       {
