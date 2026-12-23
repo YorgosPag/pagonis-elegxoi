@@ -22,6 +22,16 @@ export function einaiTouAkinitou(kwd) {
   return f => k !== '' && einaiIfcSpace(f) && f?.kod != null && String(f.kod).trim() === k;
 }
 
+/**
+ * ΚΟΥΤΙ-ΑΚΙΝ-01 (#533): ΟΛΟΙ οι χώροι (IfcSpace) του ακινήτου με κωδικό kwd, εσωτερικοί και εξωτερικοί (ημιυπαίθριοι,
+ * εξώστες με Pset_SpaceCommon.IsExternal): ο ίδιος ο χώρος του ακινήτου (`kod`) και κάθε χώρος της ζώνης του (IfcZone,
+ * πεδίο `zoni` του GLB), όπως ο «A-DI-1.01 ΗΜ-1». Μόνο από το IFC (Κ-099)· καμία αντιστοίχιση με θέση. Για το κουτί τομής.
+ */
+export function einaiXorosTouAkinitou(kwd) {
+  const k = kodikos(kwd);
+  return f => k !== '' && einaiIfcSpace(f) && (kodikos(f?.kod) === k || kodikos(f?.zoni) === k);
+}
+
 /** Ο δείκτης του χώρου του ακινήτου (IfcSpace με κουτί) στα feats, ή null. Αν υπάρχουν πολλοί, ο μεγαλύτερος. */
 export function xorosAkinitou(feats, kwd) {
   if (!Array.isArray(feats)) return null;

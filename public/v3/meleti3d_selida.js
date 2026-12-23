@@ -7,7 +7,7 @@
 // (stroseis_meletis.js). Η εμφάνιση του σχηματικού μένει ως στυλ προβολής πάνω στο IFC (styl_provolis.js). Ορατός έλεγχος έκδοσης: sha256 του IFC της μελέτης ↔ πηγή του 3D.
 import { anoixeMeleti3d } from './meleti3d.js';
 import { elegxosEkdosis, plaisioMeletis, prosartise, seV3, stathmiDapedou } from './stroseis_meletis.js';
-import { einaiTouAkinitou, vresAkinito } from './mesa_akinito.js';
+import { einaiXorosTouAkinitou, vresAkinito } from './mesa_akinito.js';
 import { einaiKlasi } from './akinito.js';
 import { deseEpilogiStroseon } from './epilogi_stroseon.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
@@ -82,7 +82,7 @@ export async function anoixeMeletiSelida(canvas, r = {}) {
     const o = await vresOrofoAkinitou({ euretirio, fortosi, kwd });
     if (!o.ok) return o;
     const a = await anoixeMeleti3d(canvas, {
-      euretirio, fortosi, orofos: o.orofos, einaiTouAkinitou: einaiTouAkinitou(kwd), xoroiFeats: o.xoroiFeats,
+      euretirio, fortosi, orofos: o.orofos, einaiTouAkinitou: einaiXorosTouAkinitou(kwd), xoroiFeats: o.xoroiFeats,
       perithorio: r.perithorio, orofi: r.orofi, xromata: r.xromata, dimiourgia: r.dimiourgia,
     });
     return a.ok ? { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats } : a;
