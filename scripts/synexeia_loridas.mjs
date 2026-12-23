@@ -98,10 +98,11 @@ export function fakelosClaude(riza) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const riza = join(dirname(fileURLToPath(import.meta.url)), '..');
-  let fakelos;
-  try { fakelos = fakelosClaude(riza); } catch (e) { console.log(`ΡΟΗ-02: δεν διαβάστηκε το config.json (${e.message}) — ρώτα.`); process.exit(0); }
+  let fakelos = null;
+  // χωρίς ρυθμίσεις (π.χ. worktree χωρίς PAGONIS_CONFIG, ADR-0012): μία γραμμή, και συνεχίζει με τα ανοιχτά PR
+  try { fakelos = fakelosClaude(riza); } catch (e) { console.log(`ΡΟΗ-02: δεν διαβάστηκαν οι ρυθμίσεις (${e.message}) — ρώτα.`); }
   const diavase = f => (existsSync(f) ? readFileSync(f, 'utf8') : null);
-  console.log(synexeia({ fakelosClaude: fakelos, lorida: process.argv[2], diavase }).join('\n'));
+  if (fakelos) console.log(synexeia({ fakelosClaude: fakelos, lorida: process.argv[2], diavase }).join('\n'));
   // ΡΟΗ-03: και τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός (μία ερώτηση το καθένα· σφάλμα = μία γραμμή)
   const L = kanonikiLorida(process.argv[2]);
   // ΟΧΙ top-level await: το lorides.mjs εισάγει αυτό το αρχείο (κυκλική εξάρτηση)· αν το περιμέναμε μέσα στην
