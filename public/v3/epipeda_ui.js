@@ -85,7 +85,10 @@ export function epipedaUI(doxeio, v3, r = {}) {
     return stoixeiaRolon(oroi).map(x => ({ ...x, ly: epipedoStoixeiou(feats.get(x.orofos)[x.id]) }));
   }
   const dieftynsi = lis => lis.map(({ orofos, id }) => ({ orofos, id }));
-  const ypografiTora = (om, f, ro) => JSON.stringify([om.map(o => [o.id, o.epipeda]), f.paidia && f.paidia.map(p => [p.id, p.stoixeia.length]), f.skales.length, ro.length]);
+  // #386: η υπογραφή από τις ΔΙΕΥΘΥΝΣΕΙΣ των στοιχείων (όροφος:θέση), όχι από το πλήθος τους: άλλος όροφος με ίδιο πλήθος
+  // = άλλα στοιχεία, άρα νέες λίστες (αλλιώς τα κουμπιά του φέροντος / των σκαλών θα άλλαζαν τα στοιχεία του προηγούμενου ορόφου).
+  const kleidia = lis => lis.map(x => `${x.orofos}:${x.id}`).join(',');
+  const ypografiTora = (om, f, ro) => JSON.stringify([om.map(o => [o.id, o.epipeda]), f.paidia && f.paidia.map(p => [p.id, kleidia(p.stoixeia)]), kleidia(f.skales), kleidia(ro)]);
 
   function xtise() {
     const ifc = ifcAna();
