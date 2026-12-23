@@ -3,7 +3,7 @@
 // ορόφου (πληκτρολόγιο, αφή χωρίς σύρσιμο). Μέσα: «Έξοδος» και κουμπιά κίνησης για την αφή (api.pata).
 // Χωρίς χώρους στα δεδομένα του ορόφου: το κουμπί μένει ορατό αλλά ανενεργό (aria-disabled), με tooltip που λέει γιατί.
 // Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα). Τέλος με το ctx.signal (katastrofi του viewer).
-import { anthropaki, einaiXoros, megistosXoros, mpesMesa, mesaEnergo } from './mesa.js';
+import { ORIA_MATIOU, anthropaki, einaiXoros, kopseYpsos, megistosXoros, mpesMesa, mesaEnergo, urlMeYpsos, ypsosApoUrl } from './mesa.js';
 import { vresAkinito } from './mesa_akinito.js';
 
 export const KEIMENA = Object.freeze({
@@ -12,6 +12,8 @@ export const KEIMENA = Object.freeze({
   xoris: 'Δεν υπάρχουν χώροι (IfcSpace) στα δεδομένα του ορόφου: το «Μπες μέσα» θέλει τους χώρους στην εξαγωγή του μοντέλου',
   exodos: 'Έξοδος', exodosT: 'Έξοδος στην όψη που είχες πριν (Esc)',
   kinisi: 'Κίνηση μέσα στον χώρο',
+  matia: 'Ύψος ματιού (μ.)',
+  matiaT: 'Ύψος ματιού πάνω από το δάπεδο, σε μέτρα (π.χ. 1,10 για παιδί ή αμαξίδιο). Μένει στη διεύθυνση της σελίδας (?matia=).',
 });
 
 /** Πόσοι χώροι (IfcSpace με κουτί) υπάρχουν στα στοιχεία. Καθαρή λογική. */
@@ -34,6 +36,9 @@ export function anthropakiUI(ctx) {
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const koumpiStyl = { font: '600 13px/1.2 system-ui, sans-serif', minHeight: '32px', minWidth: '32px', padding: '0 10px', borderRadius: '6px',
     border: '1px solid rgba(0,0,0,.25)', background: '#fff', color: '#123', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,.2)', touchAction: 'none' };
+  // #448: ύψος ματιού από το ?matia= (κομμένο στα όρια, ctx.oriaMatiou ή ORIA_MATIOU)· αλλάζει ζωντανά από το πεδίο
+  const oria = ctx.oriaMatiou ?? ORIA_MATIOU, dv = egg.defaultView;
+  let ypsos = ypsosApoUrl(dv?.location?.search, oria);
   const xondro = !!egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches;
   if (xondro) Object.assign(koumpiStyl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
 
@@ -57,11 +62,33 @@ export function anthropakiUI(ctx) {
     return b;
   });
   Object.assign(exodos.style, { gridColumn: '1 / 4', gridRow: '4' });
-  mesa.append(...kinisi, exodos);
+  const matiaEtik = el('label', 'v3-mesa-matia');
+  Object.assign(matiaEtik.style, { gridColumn: '1 / 4', gridRow: '5', display: 'flex', gap: '4px', alignItems: 'center',
+    font: '12px/1.2 system-ui, sans-serif', color: '#123', background: 'rgba(255,255,255,.9)', borderRadius: '6px', padding: '2px 6px' });
+  matiaEtik.title = KEIMENA.matiaT;
+  const matia = el('input', 'v3-mesa-matia-timi');
+  matia.type = 'number'; matia.min = String(oria.min); matia.max = String(oria.max); matia.step = '0.05';
+  matia.value = ypsos.toFixed(2); matia.setAttribute('aria-label', KEIMENA.matia);
+  Object.assign(matia.style, { width: '4.5em', font: 'inherit', minHeight: xondro ? '44px' : '28px' });
+  matiaEtik.append(KEIMENA.matia, matia);
+  mesa.append(...kinisi, exodos, matiaEtik);
   // μέσα στο 3D ο καμβάς παίρνει τα σύρματα (ματιά)· τα κουμπιά μας δεν τα δίνουν στην πλοήγηση
   for (const t of ['pointerdown', 'wheel']) riza.addEventListener(t, e => e.stopPropagation(), { signal });
   riza.append(mesa, lavi);
   goneas.append(riza);
+
+  /** #448: νέο ύψος ματιού (κομμένο στα όρια): ζωντανά στην κάμερα αν είσαι μέσα, στο πεδίο και στο ?matia= του URL. */
+  function orisYpsos(v, { url = true } = {}) {
+    ypsos = kopseYpsos(v, oria);
+    matia.value = ypsos.toFixed(2);
+    api?.orisYpsos?.(ypsos);
+    if (url && dv?.history?.replaceState && dv.location) {
+      try { dv.history.replaceState(dv.history.state, '', urlMeYpsos(dv.location.search, ypsos) + (dv.location.hash ?? '')); } catch { /* file:// κ.λπ. */ }
+    }
+    return ypsos;
+  }
+  matia.addEventListener('change', () => orisYpsos(matia.value), { signal });
+  matia.addEventListener('input', () => { const n = Number(String(matia.value).replace(',', '.')); if (matia.value !== '' && Number.isFinite(n) && n >= oria.min && n <= oria.max) { ypsos = n; api?.orisYpsos?.(n); } }, { signal });
 
   // --- διαθεσιμότητα: χώροι στους ορόφους που φαίνονται
   // 3D-ΜΕΣΑ-01 (#44): οι χώροι του χωριστού GLB (xoroi3d.js) μπαίνουν μετά τα στοιχεία του ορόφου, όταν έχουν φορτωθεί.
@@ -95,7 +122,7 @@ export function anthropakiUI(ctx) {
   // σύρσιμο: ο τρέχων όροφος πρώτα (αυτό βλέπεις από πάνω), μετά οι άλλοι που φαίνονται
   let teleftaioiFeats = null;
   const vresFeats = () => { teleftaioiFeats = oratoi().map(feats).find(f => plithosXoron(f) > 0) ?? []; return teleftaioiFeats; };
-  const off = anthropaki(v3, { lavi, canvas, feats: () => (diathesimo ? vresFeats() : []), otanMpei: mpike, otanVgei: vgike });
+  const off = anthropaki(v3, { lavi, canvas, feats: () => (diathesimo ? vresFeats() : []), otanMpei: mpike, otanVgei: vgike, ypsos: () => ypsos });
 
   // κλικ / Enter χωρίς σύρσιμο: στον μεγαλύτερο χώρο του ορόφου· μετά από σύρσιμο το κλικ αγνοείται
   let arxi = null, syrthike = false;
@@ -112,7 +139,7 @@ export function anthropakiUI(ctx) {
     if (ctx.xoroi?.energo && ctx.xoroi.katastasi() !== 'etoimo') { ctx.xoroi.fortose().then(ok => ok && lavi.click?.()); return; }
     const fs = vresFeats(), xoros = megistosXoros(fs);
     if (xoros == null) return;
-    const a = mpesMesa(v3, { canvas, feats: fs, xoros, otanVgei: vgike });
+    const a = mpesMesa(v3, { canvas, feats: fs, xoros, ypsos, otanVgei: vgike });
     if (a) mpike(a);
   }, { signal });
 
@@ -140,7 +167,7 @@ export function anthropakiUI(ctx) {
       if (em < e) { kal = i; e = em; }
     });
     if (kal === null) return false;
-    const a = mpesMesa(v3, { canvas, feats: fs, xoros: kal, simeio: [x, z], otanVgei: vgike });
+    const a = mpesMesa(v3, { canvas, feats: fs, xoros: kal, simeio: [x, z], ypsos, otanVgei: vgike });
     if (a) mpike(a, { xorisEstiasi: true });
     return !!a;
   }
@@ -155,12 +182,12 @@ export function anthropakiUI(ctx) {
     if (!h) return false;
     if (h.orofos !== ctx.orofos) await ctx.valeOrofo?.(h.orofos);
     const fs = feats(h.orofos);
-    const a = mpesMesa(v3, { canvas, feats: fs, xoros: h.xoros, otanVgei: vgike });
+    const a = mpesMesa(v3, { canvas, feats: fs, xoros: h.xoros, ypsos, otanVgei: vgike });
     if (a) mpike(a);
     return !!a;
   }
 
   function katastrofi() { xoris.forEach(f => f?.()); off(); api?.exodos({ epanafora: false, sigi: true }); riza.remove(); }
   signal?.addEventListener('abort', katastrofi, { once: true });
-  return { katastrofi, metakinise, akinito, vres, get diathesimo() { return diathesimo; }, get mesa() { return !!api; } };
+  return { katastrofi, metakinise, akinito, vres, orisYpsos, get ypsos() { return ypsos; }, get diathesimo() { return diathesimo; }, get mesa() { return !!api; } };
 }

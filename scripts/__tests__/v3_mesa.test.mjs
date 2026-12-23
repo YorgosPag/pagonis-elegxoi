@@ -6,7 +6,7 @@ import { test } from 'node:test';
 const THREE = await import('three');
 const {
   APO_TOIXO, ENDEIXI_SYRSIS, EXODOS_RODELAS, MEGISTI_KLISI, ORIO_KLIK_PX, dontiaRodelas, PERITHORIO, YPSOS_MATIOU, anthropaki, einaiXoros, empodiaApoFeats, epitrepetai, kinise, megistosXoros, stonToixo,
-  mesaEnergo, mpesMesa, simeioMesa, xorosApoOthoni, xorosStinAktina,
+  mesaEnergo, mpesMesa, simeioMesa, xorosApoOthoni, xorosStinAktina, ORIA_MATIOU, kopseYpsos, ypsosApoUrl, urlMeYpsos, yMatiou,
 } = await import('../../public/v3/mesa.js');
 const index = await import('../../public/v3/index.js');
 
@@ -42,26 +42,26 @@ test('χώρος: μόνο IfcSpace με κουτί· ο μεγαλύτερος 
   assert.equal(megistosXoros(null), null);
 });
 
-test('θέση ματιού: 1,60 πάνω από το δάπεδο, μέσα στον χώρο, ματιά προς το κέντρο κατά τον μακρύ άξονα', () => {
+test('θέση ματιού: 1,70 πάνω από το δάπεδο, μέσα στον χώρο, ματιά προς το κέντρο κατά τον μακρύ άξονα', () => {
   const { thesi, stoxos } = simeioMesa({ bb: [0, L, -8, 6, L + 2.9, -4] });   // μακρύς άξονας Χ
   assert.equal(thesi[1], L + YPSOS_MATIOU);
   assert.equal(stoxos[1], thesi[1], 'οριζόντια ματιά');
-  kontaPin(thesi, [APO_TOIXO, L + 1.6, -6]);
-  kontaPin(stoxos, [3, L + 1.6, -6]);
+  kontaPin(thesi, [APO_TOIXO, L + 1.7, -6]);
+  kontaPin(stoxos, [3, L + 1.7, -6]);
   const z = simeioMesa({ bb: [0, 0, 0, 2, 3, 6] });                            // μακρύς άξονας Ζ
-  kontaPin(z.thesi, [1, 1.6, 6 - APO_TOIXO]);
-  kontaPin(z.stoxos, [1, 1.6, 3]);
+  kontaPin(z.thesi, [1, 1.7, 6 - APO_TOIXO]);
+  kontaPin(z.stoxos, [1, 1.7, 3]);
 });
 
 test('θέση ματιού: στο σημείο του αφήματος, ποτέ πάνω στον τοίχο· χαμηλό ταβάνι', () => {
   const bb = [0, 0, 0, 4, 2.9, 4];
-  kontaPin(simeioMesa({ bb, simeio: [1, 1] }).thesi, [1, 1.6, 1]);
-  kontaPin(simeioMesa({ bb, simeio: [-3, 9] }).thesi, [APO_TOIXO, 1.6, 4 - APO_TOIXO]);
+  kontaPin(simeioMesa({ bb, simeio: [1, 1] }).thesi, [1, 1.7, 1]);
+  kontaPin(simeioMesa({ bb, simeio: [-3, 9] }).thesi, [APO_TOIXO, 1.7, 4 - APO_TOIXO]);
   const k = simeioMesa({ bb, simeio: [2, 2] });
   assert.ok(Math.hypot(k.stoxos[0] - 2, k.stoxos[2] - 2) >= 0.5, 'πάνω στο κέντρο: η ματιά έχει κατεύθυνση');
   assert.ok(Math.abs(simeioMesa({ bb: [0, 0, 0, 4, 1.2, 4] }).thesi[1] - 1.1) < 1e-9, 'κάτω από το ταβάνι');
   assert.equal(simeioMesa({ bb, ypsos: 1.2 }).thesi[1], 1.2);
-  kontaPin(simeioMesa({ bb: [0, 0, 0, 0.4, 3, 4], simeio: [0, 2] }).thesi, [0.2, 1.6, 2]);   // στενός: στη μέση
+  kontaPin(simeioMesa({ bb: [0, 0, 0, 0.4, 3, 4], simeio: [0, 2] }).thesi, [0.2, 1.7, 2]);   // στενός: στη μέση
 });
 
 test('ακτίνα: ο πλησιέστερος χώρος· έξω ή παράλληλα: τίποτα', () => {
@@ -91,15 +91,15 @@ test('μπες μέσα / βήματα / ματιά / έξοδος (χωρίς c
   assert.ok(m.energo); assert.equal(mesaEnergo(v3), m);
   const k0 = teleytaia(v3);
   assert.equal(k0.provoli, 'prooptiki'); assert.equal(k0.omala, true, 'ομαλή είσοδος');
-  kontaPin(k0.thesi, [APO_TOIXO, L + 1.6, -5.5]);
+  kontaPin(k0.thesi, [APO_TOIXO, L + 1.7, -5.5]);
   assert.ok(k0.stoxos[0] > k0.thesi[0] && Math.abs(k0.stoxos[1] - k0.thesi[1]) < 1e-9, 'κοιτά προς το κέντρο (+Χ)');
 
   m.vima(1);
   const k1 = teleytaia(v3);
   assert.equal(k1.omala, false, 'κάθε βήμα άμεσο');
-  kontaPin(k1.thesi, [APO_TOIXO + 1, L + 1.6, -5.5]);
+  kontaPin(k1.thesi, [APO_TOIXO + 1, L + 1.7, -5.5]);
   m.vima(0, 1);                                      // δεξιά όταν κοιτάς +Χ (Y πάνω) = +Ζ
-  kontaPin(teleytaia(v3).thesi, [APO_TOIXO + 1, L + 1.6, -4.5]);
+  kontaPin(teleytaia(v3).thesi, [APO_TOIXO + 1, L + 1.7, -4.5]);
   m.vima(-50);                                       // πίσω, μέσα από τον τοίχο: σταματά στο όριο
   assert.ok(teleytaia(v3).thesi[0] >= -PERITHORIO);
   for (let i = 0; i < 100; i++) m.vima(0.5);         // μπροστά: περνά στο υπνοδωμάτιο, όχι στον χώρο του άλλου ορόφου
@@ -507,7 +507,7 @@ test('ΑΝΘΡ-ΣΥΡΣΗ (#448): άκυρο άφημα ⇒ τίποτα, το �
 
 test('export από το index.js', () => {
   for (const k of ['mpesMesa', 'anthropaki', 'megistosXoros', 'xorosApoOthoni', 'mesaEnergo']) assert.equal(typeof index[k], 'function', k);
-  assert.equal(index.YPSOS_MATIOU, 1.6);
+  assert.equal(index.YPSOS_MATIOU, 1.7);
 });
 
 test('φάση 3: τοίχοι σταματούν το περπάτημα, οι πόρτες το αφήνουν· χωρίς τοίχους ισχύει το παλιό όριο', () => {
@@ -527,4 +527,44 @@ test('φάση 3: τοίχοι σταματούν το περπάτημα, οι 
   assert.deepEqual(kinise(4.5, -5.5, 2, 0, xoroi, PERITHORIO, e), [6.5, -5.5], 'από την πόρτα περνά');
   assert.deepEqual(empodiaApoFeats(feats, L), { toixoi: [], portes: [] });
   assert.deepEqual(empodiaApoFeats(null, L), { toixoi: [], portes: [] });
+});
+
+test('#448 ύψος ματιού: προεπιλογή 1,70· ?matia= από το URL· εκτός ορίων ⇒ κόβεται· όρια παράμετροι', () => {
+  assert.equal(YPSOS_MATIOU, 1.7);
+  assert.deepEqual({ ...ORIA_MATIOU }, { min: 0.9, max: 2.0 });
+  assert.equal(ypsosApoUrl(''), 1.7, 'χωρίς ?matia= ⇒ προεπιλογή');
+  assert.equal(ypsosApoUrl(undefined), 1.7);
+  assert.equal(ypsosApoUrl('?orofos=2&matia=1.10'), 1.1);
+  assert.equal(ypsosApoUrl('?matia=1,25'), 1.25, 'και με κόμμα');
+  assert.equal(ypsosApoUrl('?matia=0.3'), 0.9, 'κάτω από το όριο ⇒ 0,90');
+  assert.equal(ypsosApoUrl('?matia=5'), 2.0, 'πάνω από το όριο ⇒ 2,00');
+  assert.equal(ypsosApoUrl('?matia=abc'), 1.7, 'άκυρο ⇒ προεπιλογή');
+  assert.equal(ypsosApoUrl('?matia='), 1.7);
+  assert.equal(ypsosApoUrl('?matia=0.5', { min: 0.4, max: 3 }), 0.5, 'όρια ως παράμετρος');
+  assert.equal(kopseYpsos(2.5, { min: 1, max: 2.2 }), 2.2);
+  assert.equal(urlMeYpsos('?orofos=2&matia=1.6', 1.1), '?orofos=2&matia=1.10');
+  assert.equal(urlMeYpsos('', 1.7), '?matia=1.70');
+  assert.equal(yMatiou([0, L, 0, 1, L + 1.5, 1], 2), L + 1.4, 'ποτέ πάνω από το ταβάνι');
+});
+
+test('#448 ύψος ματιού: η αλλαγή όσο είσαι μέσα μετακινεί την κάμερα στο νέο ύψος (ίδια θέση και ματιά)', () => {
+  const v3 = psevtoV3();
+  const m = mpesMesa(v3, { feats, xoros: 0, ypsos: 1.2 });
+  const dapedo = feats[0].bb[1];
+  assert.ok(Math.abs(teleytaia(v3).thesi[1] - (dapedo + 1.2)) < 1e-9, 'το ύψος της εισόδου');
+  m.kita(0.3, 0.1);
+  const prin = m.katastasi();
+  const y = m.orisYpsos(1.9);
+  const k = teleytaia(v3);
+  assert.ok(Math.abs(y - (dapedo + 1.9)) < 1e-9);
+  kontaPin(k.thesi, [prin.thesi[0], dapedo + 1.9, prin.thesi[2]]);
+  assert.equal(m.katastasi().ypsos, 1.9);
+  assert.equal(m.katastasi().yaw, prin.yaw); assert.equal(m.katastasi().pitch, prin.pitch);
+  assert.ok(Math.abs((k.stoxos[1] - k.thesi[1]) - 2 * Math.sin(prin.pitch)) < 1e-9, 'η ματιά δεν αλλάζει');
+  m.vima(0.5);
+  assert.ok(Math.abs(teleytaia(v3).thesi[1] - (dapedo + 1.9)) < 1e-9, 'το βήμα κρατά το νέο ύψος');
+  m.exodos();
+  const n = v3.kliseis.length;
+  m.orisYpsos(1.0);
+  assert.equal(v3.kliseis.length, n, 'έξω: τίποτα');
 });

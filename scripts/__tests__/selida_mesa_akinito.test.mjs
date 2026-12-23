@@ -30,7 +30,7 @@ test('«Μπες μέσα» ανά διαμέρισμα: κλικ από την 
     // κλικ ⇒ 3D, μέσα στο ΜΕΓΑΛΥΤΕΡΟ δωμάτιο (A-DI-1.01-01: x 0,5…4,6), 1,60 πάνω από το δάπεδο του 1ου ορόφου
     await s.klik(KOUMPI('A-DI-1.01'));
     await s.perimene(`document.body.classList.contains('prov-3d') && window.__v3 && !document.querySelector(${JSON.stringify(MESA)}).hidden`, 'μέσα στο διαμέρισμα');
-    await s.perimene('Math.abs(__v3.kamera.katastasi().thesi[1] - 1.6) < 0.05', 'ύψος ματιού');
+    await s.perimene('Math.abs(__v3.kamera.katastasi().thesi[1] - 1.7) < 0.05', 'ύψος ματιού');
     const k = await s.trexe('return __v3.kamera.katastasi();');
     assert.equal(k.provoli, 'prooptiki');
     assert.ok(k.thesi[0] > 0.5 && k.thesi[0] < 4.6 && k.thesi[2] > -9.6 && k.thesi[2] < -0.4, `μέσα στο μεγαλύτερο δωμάτιο: ${k.thesi}`);

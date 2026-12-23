@@ -78,7 +78,7 @@ test('μικρός χάρτης στην περιήγηση «μέσα»: ανο
     await pontiki('mouseMoved', [x, y]);
     await pontiki('mousePressed', [x, y], { button: 'left', buttons: 1, clickCount: 1 });
     await pontiki('mouseReleased', [x, y], { button: 'left', clickCount: 1 });
-    await s.perimene(`(([a, h, b]) => Math.abs(a - 3) < 0.3 && Math.abs(b + 2) < 0.3 && [1.6, 4.6].some(v => Math.abs(h - v) < 0.05))(__v3.kamera.katastasi().thesi)`, 'μάτι στο σημείο, ύψος ματιού');
+    await s.perimene(`(([a, h, b]) => Math.abs(a - 3) < 0.3 && Math.abs(b + 2) < 0.3 && [1.7, 4.7].some(v => Math.abs(h - v) < 0.05))(__v3.kamera.katastasi().thesi)`, 'μάτι στο σημείο, ύψος ματιού');
     assert.equal(await s.trexe(`return !document.querySelector('.v3-mesa-mesa').hidden;`), true, 'ακόμη μέσα');
     await s.klik('.v3-mesa-exodos');
     await s.perimene(`document.querySelector('.v3-mesa-mesa').hidden`);
