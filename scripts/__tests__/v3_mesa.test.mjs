@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 const THREE = await import('three');
 const {
-  APO_TOIXO, MEGISTI_KLISI, PERITHORIO, YPSOS_MATIOU, anthropaki, einaiXoros, empodiaApoFeats, epitrepetai, kinise, megistosXoros, stonToixo,
+  APO_TOIXO, ENDEIXI_SYRSIS, MEGISTI_KLISI, PERITHORIO, YPSOS_MATIOU, anthropaki, einaiXoros, empodiaApoFeats, epitrepetai, kinise, megistosXoros, stonToixo,
   mesaEnergo, mpesMesa, simeioMesa, xorosApoOthoni, xorosStinAktina,
 } = await import('../../public/v3/mesa.js');
 const index = await import('../../public/v3/index.js');
@@ -287,6 +287,121 @@ test('ανθρωπάκι: άφημα χωρίς pointer capture (το pointerup 
   assert.equal(mpikan[0].xoros, 0);
   mpikan[0].exodos();
   aposyndese();
+});
+
+// ΑΝΘΡ-ΣΥΡΣΗ (#448): DOM με createElement, για το εικονίδιο που ακολουθεί τον δείκτη
+function domSyrsis() {
+  const d = psevtoDom();
+  const eggET = Object.assign(new EventTarget(), d.egg);
+  d.canvas.ownerDocument = eggET;
+  const mpikan = [], afairethikan = [];
+  let kato = d.canvas;
+  eggET.elementFromPoint = () => kato;
+  eggET.documentElement = { style: { cursor: '' } };
+  eggET.body = { paidia: [], append(x) { this.paidia.push(x); } };
+  eggET.createElement = () => ({
+    className: '', textContent: '', style: {}, dataset: {}, attr: {}, offsetWidth: 0,
+    setAttribute(k, v) { this.attr[k] = v; }, remove() { afairethikan.push(this); },
+  });
+  const lavi = Object.assign(new EventTarget(), {
+    textContent: '🚶', style: { cursor: 'grab' }, classList: { add() {}, remove() {} }, setPointerCapture() {},
+    getBoundingClientRect: () => ({ left: 170, top: 80, width: 20, height: 20 }),
+  });
+  return { ...d, egg: eggET, lavi, mpikan, afairethikan, valeKato: x => { kato = x; } };
+}
+const thesiFantasmatos = (f, m = ENDEIXI_SYRSIS.megethos) => [parseFloat(f.style.left) + m / 2, parseFloat(f.style.top) + m / 2];
+
+test('ΑΝΘΡ-ΣΥΡΣΗ (#448): όσο σέρνεις το εικονίδιο ακολουθεί τον δείκτη, grabbing, ένδειξη έγκυρο / άκυρο, άφημα ⇒ μέσα', () => {
+  const D = domSyrsis();
+  const v3 = Object.assign(psevtoV3(), kameraPano());
+  const aposyndese = anthropaki(v3, { lavi: D.lavi, canvas: D.canvas, feats: () => feats, otanMpei: a => D.mpikan.push(a) });
+  D.valeKato(D.lavi);
+  D.lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 1, button: 0, clientX: 180, clientY: 90 }));
+  const f = D.egg.body.paidia[0];
+  assert.ok(f, 'το εικονίδιο της σύρσης μπήκε στη σελίδα');
+  assert.equal(f.className, 'v3-mesa-fantasma');
+  assert.equal(f.textContent, '🚶');
+  assert.equal(f.style.pointerEvents, 'none', 'δεν κρύβει τον καμβά από το elementFromPoint');
+  assert.equal(f.style.position, 'fixed');
+  kontaPin(thesiFantasmatos(f), [180, 90]);
+  assert.equal(f.dataset.egkyro, 'false', 'πάνω από το κουμπί: άκυρο');
+  assert.equal(f.style.borderColor, ENDEIXI_SYRSIS.xromaAkyro);
+  assert.equal(D.egg.documentElement.style.cursor, 'grabbing');
+  assert.equal(D.lavi.style.cursor, 'grabbing');
+
+  // κίνηση (στο έγγραφο: χωρίς capture) πάνω από χώρο του 3D ⇒ η θέση αμέσως, η ένδειξη στο επόμενο καρέ
+  D.valeKato(D.canvas);
+  for (const [x, y] of [[150, 80], [120, 60], [100, 50]]) {
+    D.egg.dispatchEvent(gegonos('pointermove', { pointerId: 1, clientX: x, clientY: y }));
+    kontaPin(thesiFantasmatos(f), [x, y]);
+  }
+  assert.equal(D.raf.length, 1, 'ένας έλεγχος στόχου ανά καρέ');
+  D.trexe(0);
+  assert.equal(f.dataset.egkyro, 'true');
+  assert.equal(f.style.borderColor, ENDEIXI_SYRSIS.xromaEgkyro);
+  assert.equal(f.style.opacity, '1');
+
+  // καμβάς αλλά όχι χώρος (γωνία της όψης) ⇒ άκυρο· κίνηση άλλου δείκτη ⇒ αγνοείται
+  D.lavi.dispatchEvent(gegonos('pointermove', { pointerId: 1, clientX: 1, clientY: 1 }));
+  D.trexe(16);
+  assert.equal(f.dataset.egkyro, 'false');
+  assert.equal(f.style.opacity, String(ENDEIXI_SYRSIS.diafaneiaAkyro));
+  D.egg.dispatchEvent(gegonos('pointermove', { pointerId: 7, clientX: 50, clientY: 50 }));
+  kontaPin(thesiFantasmatos(f), [1, 1]);
+
+  D.lavi.dispatchEvent(gegonos('pointermove', { pointerId: 1, clientX: 100, clientY: 50 }));
+  D.lavi.dispatchEvent(gegonos('pointerup', { pointerId: 1, clientX: 100, clientY: 50 }));
+  assert.equal(D.mpikan.length, 1, 'έγκυρο άφημα ⇒ μέσα');
+  assert.equal(D.mpikan[0].xoros, 0);
+  assert.deepEqual(D.afairethikan, [f], 'το εικονίδιο της σύρσης φεύγει');
+  assert.equal(D.raf.length, 0, 'ο εκκρεμής έλεγχος ακυρώθηκε');
+  assert.equal(D.egg.documentElement.style.cursor, '');
+  assert.equal(D.lavi.style.cursor, 'grab', 'ο δείκτης του κουμπιού όπως πριν');
+  D.mpikan[0].exodos();
+  aposyndese();
+});
+
+test('ΑΝΘΡ-ΣΥΡΣΗ (#448): άκυρο άφημα ⇒ τίποτα, το εικονίδιο γυρίζει στο κουμπί και σβήνει· αφή· παράμετροι', async () => {
+  const D = domSyrsis();
+  const v3 = Object.assign(psevtoV3(), kameraPano());
+  const aposyndese = anthropaki(v3, { lavi: D.lavi, canvas: D.canvas, feats: () => feats, otanMpei: a => D.mpikan.push(a),
+    endeixi: { megethos: 60, xromaEgkyro: '#00aa00', epistrofiMs: 30 } });
+  // αφή (pointerType touch): ίδια ροή
+  D.lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 3, pointerType: 'touch', button: 0, clientX: 100, clientY: 50 }));
+  const f = D.egg.body.paidia[0];
+  assert.equal(f.style.width, '60px');
+  kontaPin(thesiFantasmatos(f, 60), [100, 50]);
+  assert.equal(f.dataset.egkyro, 'true', 'η πρώτη ένδειξη αμέσως');
+  assert.equal(f.style.borderColor, '#00aa00');
+  D.egg.dispatchEvent(gegonos('pointermove', { pointerId: 3, pointerType: 'touch', clientX: 1, clientY: 1 }));
+  kontaPin(thesiFantasmatos(f, 60), [1, 1]);
+  D.egg.dispatchEvent(gegonos('pointerup', { pointerId: 3, pointerType: 'touch', clientX: 1, clientY: 1 }));
+  assert.equal(D.mpikan.length, 0, 'άκυρο άφημα: δεν μπαίνει');
+  kontaPin(thesiFantasmatos(f, 60), [180, 90]);   // πίσω στο κέντρο του κουμπιού
+  assert.equal(f.style.opacity, '0');
+  assert.match(f.style.transition, /30ms/);
+  assert.deepEqual(D.afairethikan, [], 'σβήνει μετά την κίνηση επιστροφής');
+  await new Promise(r => setTimeout(r, 80));
+  assert.deepEqual(D.afairethikan, [f]);
+
+  // pointercancel ⇒ καμία είσοδος, κι ας είναι πάνω από χώρο
+  D.lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 4, button: 0, clientX: 100, clientY: 50 }));
+  D.lavi.dispatchEvent(gegonos('pointercancel', { pointerId: 4, clientX: 100, clientY: 50 }));
+  assert.equal(D.mpikan.length, 0);
+  // αποσύνδεση στη μέση της σύρσης ⇒ το εικονίδιο φεύγει, ο δείκτης επανέρχεται
+  D.lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 5, button: 0, clientX: 100, clientY: 50 }));
+  const g = D.egg.body.paidia.at(-1);
+  aposyndese();
+  assert.ok(D.afairethikan.includes(g));
+  assert.equal(D.egg.documentElement.style.cursor, '');
+  // δεξί κουμπί ⇒ καμία σύρση
+  const plithos = D.egg.body.paidia.length;
+  const D2 = domSyrsis();
+  const off2 = anthropaki(v3, { lavi: D2.lavi, canvas: D2.canvas, feats: () => feats });
+  D2.lavi.dispatchEvent(gegonos('pointerdown', { pointerId: 6, button: 2, clientX: 100, clientY: 50 }));
+  assert.equal(D2.egg.body.paidia.length, 0);
+  off2();
+  assert.ok(plithos >= 3);
 });
 
 test('export από το index.js', () => {

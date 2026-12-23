@@ -268,37 +268,121 @@ export function mpesMesa(v3, { canvas = null, feats, xoros, simeio = null, ypsos
 export const mesaEnergo = v3 => energa.get(v3) ?? null;
 
 /**
- * Ανθρωπάκι: το στοιχείο `lavi` (κουμπί της σελίδας) σέρνεται και αφήνεται πάνω στο 3D ⇒ «Μπες μέσα» στον χώρο κάτω
- * από το σημείο, εκεί που το άφησες. Αφημένο αλλού ή χωρίς χώρο: τίποτα. Επιστρέφει συνάρτηση αποσύνδεσης.
- * feats(): τα στοιχεία του τρέχοντος ορόφου τη στιγμή του αφήματος· otanMpei(api) / otanVgei(prin) για τη σελίδα.
+ * ΑΝΘΡ-ΣΥΡΣΗ (#448): η ένδειξη του συρσίματος, όπως στο Street View. Όλες οι τιμές είναι παράμετροι
+ * (anthropaki(…, { endeixi: { megethos: 48 } })). megethos/perigramma σε pixel, epistrofiMs = η κίνηση πίσω σε άκυρο άφημα.
  */
-export function anthropaki(v3, { lavi, canvas, feats, otanMpei = null, otanVgei = null, ypsos = YPSOS_MATIOU }) {
+export const ENDEIXI_SYRSIS = Object.freeze({
+  megethos: 44, perigramma: 3, xromaEgkyro: '#1a73e8', fontoEgkyro: 'rgba(26,115,232,.18)',
+  xromaAkyro: '#d93025', fontoAkyro: 'rgba(217,48,37,.10)', diafaneiaAkyro: 0.6, epistrofiMs: 180, zIndex: 2147483000,
+});
+
+/**
+ * Ανθρωπάκι: σύρε το lavi και άφησέ το πάνω στο 3D ⇒ μπες στον χώρο κάτω από το σημείο (otanMpei(api)).
+ * Όσο σέρνεις (ποντίκι ή αφή): ένα αντίγραφο του εικονιδίου ακολουθεί τον δείκτη (.v3-mesa-fantasma, data-egkyro true/false),
+ * με κύκλο στόχου στο χρώμα «έγκυρο» πάνω από χώρο και «άκυρο» αλλού· δείκτης grabbing. Άκυρο άφημα ⇒ πίσω στη θέση του.
+ * feats(): τα στοιχεία του τρέχοντος ορόφου· otanMpei(api) / otanVgei(prin) για τη σελίδα. Επιστρέφει συνάρτηση αποσύνδεσης.
+ */
+export function anthropaki(v3, { lavi, canvas, feats, otanMpei = null, otanVgei = null, ypsos = YPSOS_MATIOU, endeixi = {} }) {
+  const E = { ...ENDEIXI_SYRSIS, ...endeixi };
   const ac = new AbortController(), signal = ac.signal;
-  let pano = null;
+  const egg = canvas?.ownerDocument;
+  let pano = null, fantasma = null, kersosPrin = '', kersosEggrafou = '';
+
+  // ο χώρος κάτω από το σημείο της οθόνης, μόνο αν εκεί είναι ο καμβάς (όχι κουμπί, πίνακας κ.λπ.)
+  const stoxos = (x, y) => {
+    if (egg?.elementFromPoint?.(x, y) !== canvas) return null;
+    const fs = feats();
+    const h = xorosApoOthoni(v3, canvas, x, y, fs);
+    return h ? { h, fs } : null;
+  };
+  const vafe = egkyro => {
+    if (!fantasma) return;
+    fantasma.dataset.egkyro = String(egkyro);
+    Object.assign(fantasma.style, {
+      borderColor: egkyro ? E.xromaEgkyro : E.xromaAkyro, background: egkyro ? E.fontoEgkyro : E.fontoAkyro,
+      opacity: egkyro ? '1' : String(E.diafaneiaAkyro),
+    });
+  };
+  // η θέση αλλάζει σε κάθε κίνηση· ο έλεγχος του στόχου (ακτίνα στους χώρους) μία φορά ανά καρέ
+  let kare = null, teleytaio = null;
+  const elegxe = () => { kare = null; if (fantasma && teleytaio) vafe(!!stoxos(...teleytaio)); };
+  const metakinise = (x, y, amesa = false) => {
+    if (!fantasma) return;
+    fantasma.style.left = `${x - E.megethos / 2}px`; fantasma.style.top = `${y - E.megethos / 2}px`;
+    teleytaio = [x, y];
+    const raf = egg?.defaultView?.requestAnimationFrame;
+    if (amesa || typeof raf !== 'function') elegxe();
+    else if (kare === null) kare = raf(elegxe);
+  };
+  const ftiaxeFantasma = (x, y) => {
+    if (typeof egg?.createElement !== 'function') return;   // χωρίς DOM (τεστ): μόνο η λογική του αφήματος
+    fantasma = egg.createElement('div');
+    fantasma.className = 'v3-mesa-fantasma';
+    fantasma.setAttribute?.('aria-hidden', 'true');
+    fantasma.textContent = lavi.textContent ?? '';
+    Object.assign(fantasma.style, {
+      position: 'fixed', width: `${E.megethos}px`, height: `${E.megethos}px`, boxSizing: 'border-box', borderRadius: '50%',
+      border: `${E.perigramma}px solid`, display: 'grid', placeItems: 'center', fontSize: `${Math.round(E.megethos * 0.5)}px`,
+      pointerEvents: 'none', zIndex: String(E.zIndex), userSelect: 'none', cursor: 'grabbing',
+    });
+    (egg.body ?? egg.documentElement)?.append?.(fantasma);
+    metakinise(x, y, true);
+  };
+  const svise = (piso = false) => {
+    const f = fantasma;
+    fantasma = null; teleytaio = null;
+    if (kare !== null) { egg?.defaultView?.cancelAnimationFrame?.(kare); kare = null; }
+    if (!f) return;
+    const r = piso ? lavi.getBoundingClientRect?.() : null;
+    if (!r || !(E.epistrofiMs > 0)) { f.remove?.(); return; }
+    // άκυρο άφημα: γυρίζει πίσω στο κουμπί και σβήνει
+    Object.assign(f.style, { transition: `left ${E.epistrofiMs}ms ease-in, top ${E.epistrofiMs}ms ease-in, opacity ${E.epistrofiMs}ms` });
+    f.offsetWidth;   // reflow, για να ξεκινήσει η μετάβαση
+    Object.assign(f.style, { left: `${r.left + r.width / 2 - E.megethos / 2}px`, top: `${r.top + r.height / 2 - E.megethos / 2}px`, opacity: '0' });
+    (egg?.defaultView?.setTimeout ?? setTimeout)(() => f.remove?.(), E.epistrofiMs + 20);
+  };
+  const kersoras = nai => {
+    const s = egg?.documentElement?.style;
+    if (nai) {
+      kersosPrin = lavi.style?.cursor ?? '';
+      if (lavi.style) lavi.style.cursor = 'grabbing';
+      if (s) { kersosEggrafou = s.cursor; s.cursor = 'grabbing'; }
+    } else {
+      if (lavi.style && lavi.style.cursor === 'grabbing') lavi.style.cursor = kersosPrin;
+      if (s) s.cursor = kersosEggrafou;
+    }
+  };
+
   lavi.addEventListener('pointerdown', e => {
     if ((e.button ?? 0) !== 0) return;
     e.preventDefault?.();
     pano = e.pointerId;
     lavi.setPointerCapture?.(e.pointerId);
     lavi.classList?.add('syretai');
+    kersoras(true);
+    svise();
+    ftiaxeFantasma(e.clientX, e.clientY);
   }, { signal });
+  const kinisi = e => {
+    if (pano === null || e.pointerId !== pano) return;
+    metakinise(e.clientX, e.clientY);
+  };
   const telos = e => {
     if (pano === null || e.pointerId !== pano) return;
     pano = null;
     lavi.classList?.remove('syretai');
-    if (e.type === 'pointercancel') return;
-    const pou = canvas.ownerDocument?.elementFromPoint?.(e.clientX, e.clientY);
-    if (pou !== canvas) return;
-    const fs = feats(), h = xorosApoOthoni(v3, canvas, e.clientX, e.clientY, fs);
-    if (!h) return;
-    const api = mpesMesa(v3, { canvas, feats: fs, xoros: h.i, simeio: h.simeio, ypsos, otanVgei });
+    kersoras(false);
+    const s = e.type === 'pointercancel' ? null : stoxos(e.clientX, e.clientY);
+    const api = s ? mpesMesa(v3, { canvas, feats: s.fs, xoros: s.h.i, simeio: s.h.simeio, ypsos, otanVgei }) : null;
+    svise(!api);
     if (api) otanMpei?.(api);
   };
+  lavi.addEventListener('pointermove', kinisi, { signal });
   lavi.addEventListener('pointerup', telos, { signal });
   lavi.addEventListener('pointercancel', telos, { signal });
-  // και στο έγγραφο: χωρίς pointer capture (π.χ. Chromium όταν ο δείκτης φεύγει πάνω από τον καμβά) το άφημα πάει στον καμβά
-  const egg = canvas?.ownerDocument;
+  // και στο έγγραφο: χωρίς pointer capture (π.χ. Chromium όταν ο δείκτης φεύγει πάνω από τον καμβά) κίνηση και άφημα πάνε στον καμβά
+  egg?.addEventListener?.('pointermove', kinisi, { capture: true, signal });
   egg?.addEventListener?.('pointerup', telos, { capture: true, signal });
   egg?.addEventListener?.('pointercancel', telos, { capture: true, signal });
-  return () => ac.abort();
+  return () => { ac.abort(); if (pano !== null) { pano = null; kersoras(false); } svise(); };
 }

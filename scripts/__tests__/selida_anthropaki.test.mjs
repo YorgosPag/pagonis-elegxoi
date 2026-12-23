@@ -55,8 +55,20 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     await s.trexe(`window.__ag = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click']) document.addEventListener(t, e => __ag.push([t, e.pointerId, e.target.id || e.target.className]), true);`);
     await pontiki('mouseMoved', apo);
     await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
-    for (let i = 1; i <= 8; i++) await pontiki('mouseMoved', [apo[0] + (pros[0] - apo[0]) * i / 8, apo[1] + (pros[1] - apo[1]) * i / 8], { buttons: 1 });
+    // ΑΝΘΡ-ΣΥΡΣΗ (#448): σε κάθε βήμα το εικονίδιο της σύρσης είναι κάτω από τον δείκτη (ανοχή 3 px), δείκτης grabbing
+    const fantasma = `(() => { const f = document.querySelector('.v3-mesa-fantasma'); if (!f) return null; const r = f.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, egkyro: f.dataset.egkyro, kersoras: document.documentElement.style.cursor }; })()`;
+    for (let i = 1; i <= 8; i++) {
+      const p = [apo[0] + (pros[0] - apo[0]) * i / 8, apo[1] + (pros[1] - apo[1]) * i / 8];
+      await pontiki('mouseMoved', p, { buttons: 1 });
+      const f = await s.trexe(`return ${fantasma};`);
+      assert.ok(f, `βήμα ${i}: το εικονίδιο της σύρσης στη σελίδα`);
+      assert.ok(Math.hypot(f.x - p[0], f.y - p[1]) <= 3, `βήμα ${i}: το εικονίδιο στον δείκτη (${f.x}, ${f.y}) ≠ (${p[0]}, ${p[1]})`);
+      assert.equal(f.kersoras, 'grabbing');
+    }
+    await s.perimene(`${fantasma}?.egkyro === 'true'`, 'ένδειξη «έγκυρο» πάνω από χώρο', 3000);
     await pontiki('mouseReleased', pros, { button: 'left', clickCount: 1 });
+    assert.equal(await s.trexe(`return document.querySelectorAll('.v3-mesa-fantasma').length;`), 0, 'μετά το άφημα το εικονίδιο φεύγει');
     try { await s.perimene(`!document.querySelector(${JSON.stringify(MESA)}).hidden`, 'μέσα μετά το σύρσιμο', 5000); } catch (e) {
       const diag = await s.trexe(`const M = await import('./v3/mesa.js'), c = document.querySelector('#v3');
         const fs = __v3.oratoiOrofoi().map(id => __v3.stoixeia(id).filter(M.einaiXoros).map(f => f.bb));
@@ -84,6 +96,16 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     assert.equal(await mesa(), true);
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden`);
+
+    // ΑΝΘΡ-ΣΥΡΣΗ (#448): άκυρο άφημα (πίσω πάνω στο κουμπί) ⇒ δεν μπαίνει, το εικονίδιο γυρίζει και σβήνει
+    await pontiki('mouseMoved', apo);
+    await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
+    for (const p of [[apo[0] - 40, apo[1] - 40], [apo[0] - 20, apo[1] - 20], apo]) await pontiki('mouseMoved', p, { buttons: 1 });
+    await s.perimene(`document.querySelector('.v3-mesa-fantasma')?.dataset.egkyro === 'false'`, 'ένδειξη «άκυρο» πάνω από το κουμπί', 3000);
+    await pontiki('mouseReleased', apo, { button: 'left', clickCount: 1 });
+    await s.perimene(`!document.querySelector('.v3-mesa-fantasma')`, 'το εικονίδιο σβήνει μετά την επιστροφή', 3000);
+    assert.equal(await mesa(), false, 'άκυρο άφημα: έξω');
+    assert.equal(await s.trexe(`return document.documentElement.style.cursor;`), '');
     assert.deepEqual(katharh(s), []);
   } finally { await s.kleise(); }
 });

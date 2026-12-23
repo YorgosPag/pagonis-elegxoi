@@ -101,7 +101,10 @@ export function anthropakiUI(ctx) {
   let arxi = null, syrthike = false;
   // 3D-ΜΕΣΑ-01 (#44): με το πιάσιμο του ανθρωπάκου ξεκινά (lazy) η φόρτωση των χώρων, αν δεν έχει γίνει
   lavi.addEventListener('pointerdown', e => { arxi = [e.clientX, e.clientY]; syrthike = false; if (ctx.xoroi?.energo) ctx.xoroi.fortose(); }, { signal });
-  lavi.addEventListener('pointermove', e => { if (arxi && Math.hypot(e.clientX - arxi[0], e.clientY - arxi[1]) > 5) syrthike = true; }, { signal });
+  // και στο έγγραφο (ΑΝΘΡ-ΣΥΡΣΗ #448): χωρίς pointer capture η κίνηση πάει στον καμβά· σύρση πίσω στο κουμπί ≠ κλικ
+  const kinithike = e => { if (arxi && Math.hypot(e.clientX - arxi[0], e.clientY - arxi[1]) > 5) syrthike = true; };
+  lavi.addEventListener('pointermove', kinithike, { signal });
+  egg?.addEventListener?.('pointermove', kinithike, { capture: true, signal });
   lavi.addEventListener('click', e => {
     e.stopPropagation();
     const htan = syrthike; syrthike = false; arxi = null;
