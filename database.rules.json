@@ -79,6 +79,9 @@
           "idiotita": {
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
           },
+          "eikona": {
+            ".validate": "newData.isString() && newData.val().length <= 28000 && newData.val().matches(/^data:image\\/(jpeg|webp|png);base64,[A-Za-z0-9+\\/]+=*$/)"
+          },
           "$allo": {
             ".validate": false
           }

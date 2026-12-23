@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { arxika, kelyfos } from '../../public/kelyfos.js';
-import { RIZA, egkyroMelos, emfanisiMelous, idioMe, kleidiMelous, mitrooApo, omadaMeMitroo, onomaMelous, xristisMeMitroo } from '../../public/meli.js';
-import { analyse } from '../meli.mjs';
+import { MEGISTI_EIKONA, RIZA, egkyriEikona, egkyroMelos, emfanisiMelous, idioMe, kleidiMelous, mitrooApo, omadaMeMitroo, onomaMelous, xristisMeMitroo } from '../../public/meli.js';
+import { analyse, dataUrlEikonas, MEGISTA_BYTES, mikrografia } from '../meli.mjs';
+import { asfalisFoto } from '../../public/kelyfos.js';
 import { onomaSyntakti } from '../gefyra_thematon.mjs';
 
 const A = 'nestoras.a@dokimi.example', B = 'nestoras.b@dokimi.example';
@@ -124,10 +125,12 @@ test('κανόνες meli/$ergo: ανάγνωση μόνο με πρόσβαση
   assert.equal(M['.write'], false);
   assert.equal(R.meli['.write'], undefined);
   assert.equal(M.$email['.write'], undefined);
-  assert.deepEqual(Object.keys(M.$email).filter(k => !k.startsWith('.')).sort(), ['$allo', 'idiotita', 'onoma', 'patronymo']);
+  assert.deepEqual(Object.keys(M.$email).filter(k => !k.startsWith('.')).sort(), ['$allo', 'eikona', 'idiotita', 'onoma', 'patronymo']);
   assert.equal(M.$email.$allo['.validate'], false);
   assert.match(M.$email.onoma['.validate'], /<= 60/);
   assert.match(M.$email.patronymo['.validate'], /<= 40/);
+  assert.match(M.$email.eikona['.validate'], new RegExp(`<= ${MEGISTI_EIKONA}\\b`));
+  assert.match(M.$email.eikona['.validate'], /data:image/);
 });
 
 test('fortotis.js: μητρώο μία φορά πριν από την εκκίνηση· κανένα στοιχείο στο repo', () => {
@@ -140,4 +143,64 @@ test('fortotis.js: μητρώο μία φορά πριν από την εκκί�
     assert.doesNotMatch(s, /@(?!dokimi\.example)[a-z0-9-]+\.[a-z]/i, `${f}: κανένα email`);
     assert.doesNotMatch(s, /\b69\d{8}\b|\b2\d{9}\b/, `${f}: κανένα τηλέφωνο`);
   }
+});
+
+// ΟΜΑΔΑ-01 (#536, προσθήκη 23/12): εικόνα μέλους (avatar) μόνο στη βάση, ως μικρογραφία data URL· χωρίς εικόνα, αρχικά.
+const EIK = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+
+test('εικόνα μέλους: μόνο data URL jpeg/webp/png, ως ~20 KB· άκυρη παραλείπεται, το μέλος μένει', () => {
+  assert.equal(egkyriEikona(EIK), EIK);
+  assert.equal(egkyriEikona('data:image/webp;base64,UklGRg=='), 'data:image/webp;base64,UklGRg==');
+  for (const kako of ['https://x.example/a.jpg', 'javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=',
+    'data:text/html;base64,PGI+', `data:image/jpeg;base64,${'A'.repeat(MEGISTI_EIKONA)}`, 42]) {
+    assert.equal(egkyriEikona(kako), null, String(kako).slice(0, 30));
+  }
+  assert.equal(egkyroMelos({ ...NESTORAS_GE, eikona: EIK }).eikona, EIK);
+  const xoris = egkyroMelos({ ...NESTORAS_GE, eikona: 'javascript:x' });
+  assert.equal(xoris.onoma, 'Νέστορας Παγώνης');
+  assert.equal(xoris.eikona, undefined);
+  assert.equal(emfanisiMelous({ ...NESTORAS_GE, eikona: EIK }), emfanisiMelous(NESTORAS_GE));
+  assert.equal(asfalisFoto(EIK), EIK, 'το κέλυφος τη δέχεται');
+});
+
+test('Ομάδα: η εικόνα του μητρώου γίνεται foto· χωρίς εικόνα μένει το foto του ergo.js ή τα αρχικά', () => {
+  const m = mitrooApo({ [kleidiMelous(A)]: NESTORAS_GR, [kleidiMelous(B)]: { ...NESTORAS_GE, eikona: EIK } });
+  const o = omadaMeMitroo([{ onoma: 'Ν', email: A, foto: 'https://x.example/p.jpg' }, { onoma: 'Ν', email: B }], m);
+  assert.equal(o[0].foto, 'https://x.example/p.jpg');
+  assert.equal(o[1].foto, EIK);
+  const prostheto = omadaMeMitroo([], m);
+  assert.equal(prostheto.find(x => x.onoma.includes('Γεωργίου')).foto, EIK);
+  assert.equal(prostheto.find(x => x.onoma.includes('Γρηγορίου')).foto, undefined);
+});
+
+test('scripts/meli.mjs: εντολές eikona / xoris-eikona και έλεγχος μεγέθους', () => {
+  assert.deepEqual(analyse(['eikona', B, 'C:/x/foto.jpeg']), { entoli: 'eikona', kleidi: kleidiMelous(B), arxeio: 'C:/x/foto.jpeg' });
+  assert.deepEqual(analyse(['xoris-eikona', B]), { entoli: 'xoris-eikona', kleidi: kleidiMelous(B) });
+  assert.throws(() => analyse(['eikona', B]), /Χρήση/);
+  assert.throws(() => analyse(['eikona', B, 'a', 'b']), /Χρήση/);
+  assert.match(dataUrlEikonas(Buffer.from([0xff, 0xd8, 0xff, 0xe0])), /^data:image\/jpeg;base64,/);
+  assert.throws(() => dataUrlEikonas(Buffer.alloc(MEGISTA_BYTES + 1)));
+  assert.throws(() => dataUrlEikonas(Buffer.alloc(0)));
+  assert.ok(Math.ceil(MEGISTA_BYTES / 3) * 4 + 23 <= MEGISTI_EIKONA, 'ό,τι περνά το script χωρά στους κανόνες');
+});
+
+test('σμίκρυνση (μόνο Windows): εικόνα 300×200 → 128×128 jpeg κάτω από 20 KB', { skip: process.platform !== 'win32' }, async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const f = mkdtempSync(join(tmpdir(), 'meli-'));
+  try {
+    const apo = join(f, 'a.png');
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      'Add-Type -AssemblyName System.Drawing; $b = New-Object System.Drawing.Bitmap 300, 200; $b.Save($env:MELI_T); $b.Dispose()'],
+    { windowsHide: true, env: { ...process.env, MELI_T: apo } });
+    assert.equal(r.status, 0);
+    const url = mikrografia(apo);
+    assert.equal(egkyriEikona(url), url);
+    const b = Buffer.from(url.split(',')[1], 'base64');
+    assert.ok(b.length <= MEGISTA_BYTES);
+    const sof = b.indexOf(Buffer.from([0xff, 0xc0]));
+    assert.deepEqual([b.readUInt16BE(sof + 5), b.readUInt16BE(sof + 7)], [128, 128]);
+  } finally { rmSync(f, { recursive: true, force: true }); }
 });

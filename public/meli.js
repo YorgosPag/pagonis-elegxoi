@@ -3,7 +3,7 @@
 // ίδια μετατροπή με το epitrepomenoi), εμφάνιση = πλήρες όνομα + πατρώνυμο + ιδιότητα. ΔΕΝ βασιζόμαστε στο όνομα του
 // λογαριασμού Google: δύο «Νέστορας Παγώνης» φαίνονται παντού διαφορετικά:
 //   «Νέστορας Παγώνης (του Γρηγορίου) · Οικονομολόγος» / «Νέστορας Παγώνης (του Γεωργίου) · Αρχιτέκτονας μηχανικός».
-// Βάση: meli/<έργο>/<κλειδί email> = { onoma, patronymo?, idiotita? }· το γράφει ΜΟΝΟ ο Γιώργος με
+// Βάση: meli/<έργο>/<κλειδί email> = { onoma, patronymo?, idiotita?, eikona? }· το γράφει ΜΟΝΟ ο Γιώργος με
 // `node scripts/meli.mjs` (κανόνες: database.rules.json, meli/$ergo). Κανένα τηλέφωνο, κανένα email ως τιμή.
 // Καθαρές συναρτήσεις, χωρίς DOM και χωρίς δίκτυο: τις χρησιμοποιούν ο fortotis.js (σελίδα) και το scripts/meli.mjs.
 
@@ -13,6 +13,17 @@ export const ORIA = Object.freeze({ onoma: 60, patronymo: 40, idiotita: 60 });
 /** Ανώτατο μήκος του συγγραφέα θέματος / σχολίου (themata.js, κανόνες sxolia/syggrafeas). */
 export const MEGISTO_SYGGRAFEA = 80;
 const PEDIA = Object.keys(ORIA);
+/**
+ * Εικόνα μέλους (avatar): μικρογραφία ~128×128 jpeg/webp/png ως data URL, κάτω από ~20 KB (όπως οι φωτογραφίες προφίλ
+ * του ACC / Google Workspace). Ζει ΜΟΝΟ στη βάση (τη διαβάζουν οι επιτρεπόμενοι του έργου), ποτέ στο git / public/.
+ */
+export const MEGISTI_EIKONA = 28000;
+const EIKONA = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/** Έγκυρη εικόνα μέλους ή null. */
+export function egkyriEikona(v) {
+  return typeof v === 'string' && v.length <= MEGISTI_EIKONA && EIKONA.test(v) ? v : null;
+}
 
 const keimeno = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
@@ -28,7 +39,7 @@ export function kleidiMelous(email) {
  */
 export function egkyroMelos(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
-  if (Object.keys(m).some(k => !PEDIA.includes(k))) return null;
+  if (Object.keys(m).some(k => !PEDIA.includes(k) && k !== 'eikona')) return null;
   const o = {};
   for (const k of PEDIA) {
     if (m[k] != null && typeof m[k] !== 'string') return null;
@@ -37,6 +48,8 @@ export function egkyroMelos(m) {
     if (v) o[k] = v;
   }
   if (o.patronymo) o.patronymo = o.patronymo.replace(/^(του|της)\s+/i, '');
+  const eikona = egkyriEikona(m.eikona);   // άκυρη εικόνα: παραλείπεται, το μέλος μένει (φαίνονται τα αρχικά)
+  if (eikona) o.eikona = eikona;
   return o.onoma ? Object.freeze(o) : null;
 }
 
@@ -90,8 +103,9 @@ export function xristisMeMitroo(xristis, mitroo) {
 
 /**
  * Η «Ομάδα» του ergo.js (onoma, idiotita, foto, tel, email) με το μητρώο: για κάθε μέλος με εγγραφή, onoma = όνομα +
- * πατρώνυμο και idiotita = ιδιότητα του μητρώου (αυτό υπερισχύει). Τα υπόλοιπα πεδία μένουν ως έχουν. Μέλη του μητρώου
- * που λείπουν από το ergo.js προστίθενται (μόνο όνομα και ιδιότητα). Επιστρέφει νέο πίνακα· δεν αλλάζει τον αρχικό.
+ * πατρώνυμο, idiotita = ιδιότητα και foto = εικόνα του μητρώου (αυτά υπερισχύουν· χωρίς εικόνα μένει το foto του
+ * ergo.js, αλλιώς τα αρχικά). Τα υπόλοιπα πεδία μένουν ως έχουν. Μέλη του μητρώου που λείπουν από το ergo.js
+ * προστίθενται (όνομα, ιδιότητα, εικόνα). Επιστρέφει νέο πίνακα· δεν αλλάζει τον αρχικό.
  */
 export function omadaMeMitroo(omada, mitroo) {
   const lista = Array.isArray(omada) ? omada : [];
@@ -102,8 +116,10 @@ export function omadaMeMitroo(omada, mitroo) {
     const e = k && mitroo.get(k);
     if (!e) return m;
     eida.add(k);
-    return { ...m, onoma: onomaMelous(e), idiotita: e.idiotita || m.idiotita || '' };
+    return { ...m, onoma: onomaMelous(e), idiotita: e.idiotita || m.idiotita || '', foto: e.eikona || m.foto || '' };
   });
-  for (const [k, e] of mitroo) if (!eida.has(k)) out.push({ onoma: onomaMelous(e), idiotita: e.idiotita || '' });
+  for (const [k, e] of mitroo) {
+    if (!eida.has(k)) out.push({ onoma: onomaMelous(e), idiotita: e.idiotita || '', ...(e.eikona ? { foto: e.eikona } : {}) });
+  }
   return out;
 }
