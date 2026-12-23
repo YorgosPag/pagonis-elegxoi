@@ -66,3 +66,25 @@ test('shader ακμών: μετατόπιση μετά τον υπολογισμ
   opsi.onBeforeCompile(sh2);
   assert.ok(!sh2.vertexShader.includes('akmiMv'), 'οι όψεις δεν μετατοπίζονται');
 });
+
+// #484, 2η περίπτωση (ζωντανή 45.38, πριν από το #487): διπλό κούφωμα ΚΟΜΜΕΝΟ από την οριζόντια τομή, ρολό μισοκατεβασμένο. Η τομή
+// αφαιρεί το κουτί του ρολού και το πάνω μέρος του τοίχου, οπότε η κάμερα βλέπει από ψηλά τα φιλαράκια σχεδόν ξυστά (κατακόρυφες
+// όψεις, ματιά προς τα κάτω). Εκεί το παλιό factor έσπρωχνε τις όψεις των φιλαριών πίσω και περνούσαν οι ακμές του πλαισίου. Στο
+// διπλανό, άκοπο κούφωμα το κουτί κρύβει τα φιλαράκια: γι' αυτό φαινόταν μόνο στο κομμένο.
+test('κομμένο από την τομή: τα φιλαράκια του ρολού, ξυστά από ψηλά, κρύβουν τις ακμές του πλαισίου πίσω τους', () => {
+  assert.ok(perna([1, 3], 6, rad(85), 0.03), 'έλεγχος του σεναρίου: με το παλιό factor (6 μ., 85°) περνούσε πλαίσιο 3 εκ. πίσω');
+  for (const d of [3, 6, 12]) for (const t of [60, 75, 85, 88]) for (const delta of [0.03, 0.05, 0.08]) {
+    const th = rad(t);
+    assert.ok(!perna(L.OFFSET_ROLOU.vasi, d, th, delta, metatopisiAkmis(Math.cos(th), mAnaPx(d))), `d ${d}, θ ${t}°, πλαίσιο ${delta} μ. πίσω`);
+  }
+});
+
+test('κομμένο από την τομή: η ακμή κόβεται στο ΙΔΙΟ σημείο με την όψη (η μετατόπιση δεν αγγίζει το mvPosition του clipping)', () => {
+  const m = meKatastasi(new THREE.LineBasicMaterial(), new KatastasiStoixeion(4), { value: new THREE.Color() }, { uPx: { value: 1 } });
+  const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+  m.onBeforeCompile(sh);
+  const v = sh.vertexShader, klip = v.indexOf('#include <clipping_planes_vertex>');
+  assert.ok(klip > v.indexOf('gl_Position = projectionMatrix * akmiMv;'), 'το clipping υπολογίζεται μετά τη μετατόπιση');
+  assert.match(THREE.ShaderChunk.clipping_planes_vertex, /vClipPosition = - mvPosition\.xyz/, 'το clipping διαβάζει το mvPosition');
+  assert.doesNotMatch(v, /mvPosition(\.xyz)?\s*[+\-*]?=(?!=)/, 'το mvPosition δεν αλλάζει: η ακμή δεν βγαίνει πάνω από το επίπεδο της τομής ούτε κόβεται νωρίτερα');
+});
