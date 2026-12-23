@@ -49,6 +49,7 @@ export { themataMeletis, neoThemaMeletis, aforaAkinito, themataAkinitou, anoixta
 export * as grigoroThema from './grigoro_thema.js';
 export * as diataxi from './diataxi.js';
 export * as plaisioThematos from './plaisio_thematos.js';
+export * as formaThematos from './forma_thematos.js';   // ΘΕΜ-ΦΟΡΜΑ-01 (#535): ΜΙΑ φόρμα «Νέο θέμα» για κτίριο και μελέτη
 export { protasiEidikotitas, eidikotitaStoixeiou } from './protasi_eidikotitas.js';
 export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_thematon.js';
 export { ONOMATA_EIDIKOTITON, onomaEidikotitas, TYPOI_XEIROKINITON } from './themata.js';
