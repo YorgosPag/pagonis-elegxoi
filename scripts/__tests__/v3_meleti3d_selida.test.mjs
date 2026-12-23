@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, MNIMI_STYL, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
+import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
 import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
 import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
 
@@ -249,4 +249,16 @@ test('λειτουργίες: τομή στο ύψος (εκ. → μ. από τ�
     assert.equal(p.ilios('nyxta'), 'nyxta');
     assert.equal(p.styl(), styl);
   }
+});
+
+test('δοκάρια του ορόφου από τα IfcBeam του GLB: κάτω / πάνω παρειά σε εκ. από τη στάθμη (κείμενο σελίδας από το μοντέλο)', () => {
+  const feats = [
+    { ifc: 'IfcBeam', bb: [0, 8.6, 0, 4, 8.95, 0.3] },
+    { p: 'Κτίριο/2ος/IfcBeam/Δ2', bb: [0, 8.65, 0, 4, 8.9, 0.3] },
+    { ifc: 'IfcWall', bb: [0, 6.1, 0, 4, 8.95, 0.2] },
+    { ifc: 'IfcBeam' },
+  ];
+  assert.deepEqual(dokariaOrofou(feats, 6.1), { kato_ek: 250, pano_ek: 285, kato_apol: 8.6 });
+  assert.equal(dokariaOrofou(feats.slice(2), 6.1), null, 'χωρίς δοκάρια: τίποτα');
+  assert.equal(dokariaOrofou(feats, null), null, 'χωρίς στάθμη: τίποτα');
 });

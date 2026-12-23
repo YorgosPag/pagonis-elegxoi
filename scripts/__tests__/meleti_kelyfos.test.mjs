@@ -66,7 +66,7 @@ test('το παλιό σχηματικό μένει (walls3d / beams), μόνο 
 
 test('Τομή στο ύψος, Όψη τοίχου, Ήλιος / Νύχτα, Άνοιγμα φύλλων περνούν στον v3 (και στα δύο στυλ)', () => {
   const html = ana('public/meleti.html');
-  for (const x of ['if(naiV3())V3P.tomi(v);', 'if(naiV3()){if(!V3P.opsi([cam[0],cam[1],150],[tgt[0],tgt[1],135]))', 'V3P.geniki()',
+  for (const x of ['if(naiV3())V3P.tomi(v);', 'if(naiV3()){if(!V3P.opsi([cam[0],cam[1],YPSI.matia],[tgt[0],tgt[1],YPSI.stoxos]))', 'V3P.geniki()',
     "V3P.ilios(SUN?'ilios':NIGHT?'nyxta':'kanoniko'", "V3P.ilios(NIGHT?'nyxta':SUN?'ilios':'kanoniko')", 'OPR=requestAnimationFrame(opnLoop)'])
     assert.ok(html.includes(x), `υπάρχει: ${x}`);
   assert.ok(!html.includes("['three','cut','wv','sun'].forEach(i=>document.getElementById(i).hidden=true)"), 'τα χειριστήρια δεν κρύβονται στον v3');
@@ -79,4 +79,13 @@ test('ο τονισμός της όψης τοίχου χτίζεται με τ�
   assert.ok(/new TT\.BoxGeometry\(W,H3\(r\),1\)/.test(html) && !/new THREE\.BoxGeometry\(W,H3/.test(html), 'το HLW με το TT');
   assert.ok(html.includes('if(TT&&P3){'), 'χωρίς σκηνή ή three: καμία προσθήκη (όχι TypeError)');
   assert.ok(html.includes("WVM('Η όψη τοίχου δεν γίνεται"), 'μήνυμα στον χρήστη όταν λείπει το πλαίσιο της μελέτης');
+});
+
+test('κανένα σταθερό κείμενο μοντέλου στο κέλυφος: η δοκός από τα IfcBeam, τα ύψη παράμετροι (#466, ΑΛΛΑΓΕΣ σημ. 7)', () => {
+  const html = ana('public/meleti.html');
+  for (const x of ['+8,50', 'καθαρό 2,40', 'ΚΥΡΙΟ 14/12', "?145:s.tag==='Φ4'?200:270", "?145:q.tag==='Φ4'?200:262", 'cam[1],150]', 'cam[0],150,'])
+    assert.ok(!html.includes(x), `δεν υπάρχει πια: ${x}`);
+  assert.ok(html.includes("const YPSI={fos:{'Φ2':145,'Φ4':200},fosAllo:270,fosAlloNyxta:262,matia:150,stoxos:135}"), 'τα ύψη σε ένα σημείο');
+  assert.ok(html.includes('const DOKOS_ANTIGRAFO={kato:240,pano:275}'), 'η δοκός του αντιγράφου σε ένα σημείο');
+  assert.ok(html.includes('const dk=V3P.dokaria&&V3P.dokaria();if(dk)DOKL.textContent=keimenoDokou(dk)'), 'η ετικέτα της κάτοψης από το IFC');
 });

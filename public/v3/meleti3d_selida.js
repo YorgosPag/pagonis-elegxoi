@@ -8,6 +8,7 @@
 import { anoixeMeleti3d } from './meleti3d.js';
 import { elegxosEkdosis, plaisioMeletis, prosartise, seV3 } from './stroseis_meletis.js';
 import { einaiTouAkinitou, vresAkinito } from './mesa_akinito.js';
+import { einaiKlasi } from './akinito.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
 
@@ -94,6 +95,21 @@ export const KEIMENA = Object.freeze({
   antigrafo: 'Παλιό σχηματικό (αντίγραφο)',
   antigrafoT: 'Το παλιό σχηματικό 3D από το αντίγραφο walls3d / beams της μελέτης· μένει για σύγκριση ώσπου το «Σχηματικό» πάνω στο IFC δείξει το ίδιο (#466)',
 });
+
+/**
+ * #466: κάτω / πάνω παρειά των δοκαριών (IfcBeam) ενός ορόφου από τα features του GLB (bb σε μ., y πάνω), σε εκ. πάνω από
+ * τη στάθμη του πλαισίου της μελέτης· `kato_apol` = απόλυτη στάθμη της κάτω παρειάς (μ.). Χωρίς δοκάρια / στάθμη: null.
+ */
+export function dokariaOrofou(feats, stathmi) {
+  const st = Number(stathmi);
+  let kato = Infinity, pano = -Infinity;
+  for (const f of feats || []) {
+    if (!einaiKlasi(f, 'IfcBeam') || !Array.isArray(f.bb) || f.bb.length < 6) continue;
+    kato = Math.min(kato, f.bb[1]); pano = Math.max(pano, f.bb[4]);
+  }
+  if (!Number.isFinite(kato) || stathmi == null || !Number.isFinite(st)) return null;
+  return { kato_ek: Math.round((kato - st) * 100), pano_ek: Math.round((pano - st) * 100), kato_apol: kato };
+}
 
 /** #466: το προεπιλεγμένο στυλ προβολής στη σελίδα μελέτης (παράμετρος). */
 export const STYL_MELETIS = 'sxhmatiko';
@@ -234,6 +250,11 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     },
     /** «Γενική» της «Όψης τοίχου»: εστίαση στον όροφο που φαίνεται (v3.kamera.estiasi). */
     geniki() { const k = v3()?.kamera; if (!k) return false; k.estiasi(); return true; },
+    /** Δοκάρια του ορόφου του ακινήτου από το IFC (dokariaOrofou), για τα κείμενα της σελίδας· null πριν ανοίξει. */
+    dokaria() {
+      const v = v3(), p = apot?.plaisio; if (!v?.stoixeia || !p) return null;
+      return dokariaOrofou(v.stoixeia(apot.orofos), p.stathmi);
+    },
     /** «Ήλιος» / «Νύχτα»: 'kanoniko' | 'ilios' | 'nyxta' του v3 (ilios_ui.js), με προαιρετική στιγμή 'YYYY-MM-DDTHH:MM'. */
     ilios(tropos, stigmi) {
       const i = v3()?.ilios; if (!i) return null;
