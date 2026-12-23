@@ -9,8 +9,11 @@
 // Προσαρμοστική ποιότητα: αρχική κατά συσκευή (μνήμη, κάρτα γραφικών) και αυτόματη πτώση όταν η κίνηση πέσει κάτω από 30 καρέ/″.
 import * as THREE from 'three';
 import { meKatastasi } from './ylika.js';
+import { xromaSxhmatikou } from './styl_provolis.js';
 
 export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
+/** Αδιαφάνεια του τζαμιού στη ρεαλιστική, όταν δεν την ορίζει στυλ προβολής. */
+export const ADIAFANEIA_TZAMIOU = 0.32;
 /** skia: πλευρά του χάρτη σκιάς σε px (0 = χωρίς σκιές) · malaki: μαλακές άκρες (PCF soft). */
 export const RYTHMISEIS = { ypsili: { skia: 2048, malaki: true }, mesaia: { skia: 1024, malaki: false }, xamili: { skia: 0, malaki: false } };
 export const ORIO_FPS = 30;
@@ -114,16 +117,19 @@ export function realistiki(ctx) {
   ilios.visible = false;
   scene.add(ilios, ilios.target);
 
+  /** Αδιαφάνεια του τζαμιού: του στυλ «Σχηματικό» (#466, styl_provolis.js) ή η προεπιλογή. */
+  const adiafaneiaTzamiou = () => ctx.styl?.tzami.adiafaneia ?? ADIAFANEIA_TZAMIOU;
+
   /** Υλικό PBR ενός πλέγματος, φτιαγμένο την πρώτη φορά που χρειάζεται. Χρώμα = υλικό του IFC· τζάμι = το χρώμα του θέματος. */
   function yliko(o) {
     if (o.userData.realistiko) return o.userData.realistiko;
     const vasi = o.userData.vasiko, e = vasi.userData, tzami = !!o.userData.tzami;
     const m = meKatastasi(new THREE.MeshStandardMaterial({
       flatShading: !o.userData.omalo, side: vasi.side, roughness: tzami ? 0.08 : 0.85, metalness: 0,
-      transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
+      transparent: tzami, opacity: tzami ? adiafaneiaTzamiou() : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
     }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: o.userData.finirisma ? ctx.emfanisi.lod : null });   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01)
     m.userData = e;
-    m.color.set(tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || '#999999'));
+    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || '#999999'));   // #466: και ο ήλιος κρατά το στυλ
     o.userData.realistiko = m;
     return m;
   }
@@ -200,7 +206,9 @@ export function realistiki(ctx) {
   function vapse(x) {
     for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
       const m = o.userData.realistiko;
-      if (m) m.color.set(o.userData.tzami ? x.tzami : (m.userData.yliko_rgb || m.userData.layer_rgb || '#999999'));
+      if (!m) continue;
+      m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : (m.userData.yliko_rgb || m.userData.layer_rgb || '#999999'));
+      if (o.userData.tzami) m.opacity = adiafaneiaTzamiou();
     }
   }
 

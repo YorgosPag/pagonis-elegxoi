@@ -248,6 +248,11 @@ const LEAF=ls=>ls.flatMap(l=>l[0]==='*'?l[3]:[l]);
 const WK={'Κ':'nero_k','Ζ':'nero_z','Α':'apoxeteysh'};
 const ON={};LAYERS.forEach(g=>LEAF(g[1]).forEach(l=>ON[l[0]]=true));
 const INFO=[];
+// #466: ύψη της μελέτης (εκ. από το δάπεδο) ως παράμετροι: φωτιστικά ανά κωδικό, μάτια / στόχος της «Όψης τοίχου»
+const YPSI={fos:{'Φ2':145,'Φ4':200},fosAllo:270,fosAlloNyxta:262,matia:150,stoxos:135};const ypsosFotos=(tag,nyxta)=>YPSI.fos[tag]??(nyxta?YPSI.fosAlloNyxta:YPSI.fosAllo);
+// η δοκός του παλιού σχηματικού (αντίγραφο walls3d / beams, μόνο για σύγκριση)· η αληθινή από τα IfcBeam του μοντέλου (V3P.dokaria)
+const DOKOS_ANTIGRAFO={kato:240,pano:275};const m2=ek=>(ek/100).toFixed(2).replace('.',',');
+const keimenoDokou=d=>'δοκός (πάνω από την τομή)'+(d?' · κ.π. '+(d.kato_apol<0?'−':'+')+Math.abs(d.kato_apol).toFixed(2).replace('.',',')+' → καθαρό '+m2(d.kato_ek)+' (IFC)':'');
 const reg=(title,rows)=>{INFO.push([title,rows]);return INFO.length-1};const NO3D=new Set();const NOTD=new Set();
 let CURI=null;const GEO={};
 const show=i=>{CURI=i;const [t,r]=INFO[i];document.getElementById('ih').textContent=t;document.getElementById('it').innerHTML=r.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('');const ia=document.getElementById('iact');if(/^Μέτρηση/.test(t)||NO3D.has(i)){ia.innerHTML='';return}ia.innerHTML='<button id="s3d">Δείξε στο 3D ▸</button>';document.getElementById('s3d').onclick=()=>act3d(CURI)};
@@ -288,8 +293,8 @@ if(HASB){const b=D.balc;const r=el('rect',{x:b[0],y:-b[3],width:b[2]-b[0],height
 D.walls.forEach(w=>{const f=MATF[w.m]||['#ccc',null],wl=w.m==='ΣΚΥΡΟΔΕΜΑ'?'fer_os':'toixoi';el('polygon',{points:pts(w.p),fill:f[0],stroke:D.mat[w.m].hc,'stroke-width':.7,'data-l':wl},G.toixoi);if(f[1]){const p=el('polygon',{points:pts(w.p),fill:'url(#'+f[1]+')',stroke:'none','data-l':wl},G.toixoi);click(p,reg(D.mat[w.m].t,[['Σημείωση',D.mat[w.m].n]]))}else{const p=G.toixoi.lastChild;click(p,reg(D.mat[w.m].t,[['Σημείωση',D.mat[w.m].n]]))}});
 D.etics.forEach(q=>{el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:q[3]-q[1],fill:'#fff5bd',stroke:'#a88c00','stroke-width':.6},G.toixoi);const p=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:q[3]-q[1],fill:'url(#pET)'},G.toixoi);click(p,reg(D.mat.ETICS.t,[['Σημείωση',D.mat.ETICS.n]]))});
 D.beams.forEach(q=>{const z0=Math.max(q[1],595);const r=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:q[3]-z0,fill:'none',stroke:'#444','stroke-dasharray':'7 3','stroke-width':.9},G.dokaria);});
-txt(680,1046.8,'δοκός (πάνω από την τομή) · κ.π. +8,50 → καθαρό 2,40',{'font-size':6.5,fill:'#444'},G.dokaria);
-(D.themata||[]).forEach(t=>{const q=t.b;const r=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:Math.max(q[3]-q[1],1.5),fill:'#e53935','fill-opacity':.55,stroke:'#b71c1c','stroke-width':.8,'stroke-dasharray':'3 2','data-l':TKEY(t)},G.dokaria);click(r,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','σάρωση μοντέλου ΚΥΡΙΟ 14/12 20:28'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
+const DOKL=txt(680,1046.8,keimenoDokou(null),{'font-size':6.5,fill:'#444'},G.dokaria);
+(D.themata||[]).forEach(t=>{const q=t.b;const r=el('rect',{x:q[0],y:-q[3],width:q[2]-q[0],height:Math.max(q[3]-q[1],1.5),fill:'#e53935','fill-opacity':.55,stroke:'#b71c1c','stroke-width':.8,'stroke-dasharray':'3 2','data-l':TKEY(t)},G.dokaria);click(r,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','θέματα του μοντέλου της μελέτης'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
 // openings
 D.anoigmata.forEach(o=>{const k=/ΜΠΑΛΚΟΝΟΠΟΡΤΑ/.test(o.n)?'mpalk':'portes';if(o.sec)el('polygon',{points:pts(o.sec),fill:'none',stroke:'#1d6fd6','stroke-width':1.3,'data-l':k},G.anoigmata);if(o.line){const l=o.line;el('line',{x1:l[0],y1:-l[1],x2:l[2],y2:-l[3],stroke:'#1d6fd6','stroke-width':4,'data-l':k},G.anoigmata)}});
 D.portes_syskeywn.forEach(o=>el('polygon',{points:pts(o.p),fill:'none',stroke:'#1d6fd6','stroke-width':.8,'stroke-dasharray':'3 2','data-l':'fylla_sysk'},G.fylla));
@@ -375,34 +380,25 @@ const OPN=[];let OPT=0,OPC=0,FLY=null,HLW=null,DL=null,HEMI=null;const NR=docume
 const flyTo=(p,t,f)=>{if(!CAM)return;FLY={p0:CAM.position.clone(),t0:CTL.target.clone(),f0:CAM.fov,p1:p,t1:t,f1:f,s:performance.now()}};
 const z3=f=>{if(!CAM)return;const t=CTL.target;CAM.position.sub(t).multiplyScalar(f).add(t);CTL.update()};
 const fit3=()=>{if(!CAM)return;FLY=null;CAM.fov=40;CAM.updateProjectionMatrix();{const [c_,t_]=CAMP();CAM.position.copy(c_);CTL.target.copy(t_)}CTL.update()};
-const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document.getElementById('three');
- R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.localClippingEnabled=true;box.appendChild(R.domElement);
- SC=new T.Scene();SC.background=new T.Color('#eef1f5');CAM=new T.PerspectiveCamera(40,1,5,20000);
- HEMI=new T.HemisphereLight(0xffffff,0x8899aa,.95);SC.add(HEMI);const dl=new T.DirectionalLight(0xffffff,.55);DL=dl;dl.position.set(-400,900,600);SC.add(dl);SC.add(dl.target);
- PLANE=new T.Plane(new T.Vector3(0,-1,0),300);
- const keys=['toixoi','dokaria','exwsths','anoigmata','koufwmata','zwnes_hm','epipla','zwnes','diadromh','fylla','diastaseis','krisimes','stathmes','anaptygmata','fws','prizes','diktyo','asfaleia','klima','ydr','syll','kliseis'];keys.forEach(k=>{G3[k]=new T.Group();SC.add(G3[k])});
- const M=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c,clippingPlanes:[PLANE]},o||{}));
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): οι στρώσεις της μελέτης (ζώνες, φύλλα και τόξα, μέτωπα επίπλων, έπιπλα, Η/Μ, θέματα, διαδρομή) με τους
+// κωδικούς ISO 13567 (userData.l), σε εκ. σελίδας με z = −y. Ένας κώδικας για δύο χρήσεις: (α) πάνω στο IFC του v3 (stroseis3,
+// χωρίς δικό του κτίριο) και (β) το παλιό σχηματικό (build3), που προσθέτει με το ktirio το αντίγραφο walls3d / beams. Το (β) μένει
+// μόνο για σύγκριση, ώσπου το στυλ «Σχηματικό» πάνω στο IFC να δείξει το ίδιο (απόφαση Γιώργου, #466).
+let CURK='';
+const stroseisMeletis=(T,IN,PL,G3,ktirio)=>{
+ const keys=['toixoi','dokaria','exwsths','anoigmata','koufwmata','zwnes_hm','epipla','zwnes','diadromh','fylla','diastaseis','krisimes','stathmes','anaptygmata','fws','prizes','diktyo','asfaleia','klima','ydr','syll','kliseis'];keys.forEach(k=>{G3[k]=new T.Group();IN.add(G3[k])});
+ const M=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c,clippingPlanes:PL},o||{}));
  const shape=p=>{const s=new T.Shape();p.forEach((q,j)=>j?s.lineTo(q[0],q[1]):s.moveTo(q[0],q[1]));return s};
- let CURK='';
- const prism=(p,y0,y1,mat,g,info)=>{const ge=new T.ExtrudeGeometry(shape(p),{depth:Math.max(y1-y0,.5),bevelEnabled:false});const m=new T.Mesh(ge,mat);m.rotation.x=-Math.PI/2;m.position.y=y0;if(info!=null){m.userData.i=info;if(!GEO[info]){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);GEO[info]={bb:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)],y0,y1}}}m.userData.l=CURK;g.add(m);const ed=new T.LineSegments(new T.EdgesGeometry(ge,30),new T.LineBasicMaterial({color:0x333333,transparent:true,opacity:.35,clippingPlanes:[PLANE]}));ed.rotation.x=-Math.PI/2;ed.position.y=y0;ed.userData.l=CURK;g.add(ed);return m};
+ const prism=(p,y0,y1,mat,g,info)=>{const ge=new T.ExtrudeGeometry(shape(p),{depth:Math.max(y1-y0,.5),bevelEnabled:false});const m=new T.Mesh(ge,mat);m.rotation.x=-Math.PI/2;m.position.y=y0;if(info!=null){m.userData.i=info;if(!GEO[info]){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);GEO[info]={bb:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)],y0,y1}}}m.userData.l=CURK;g.add(m);const ed=new T.LineSegments(new T.EdgesGeometry(ge,30),new T.LineBasicMaterial({color:0x333333,transparent:true,opacity:.35,clippingPlanes:PL}));ed.rotation.x=-Math.PI/2;ed.position.y=y0;ed.userData.l=CURK;g.add(ed);return m};
  const rect=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
  CURK='';D.rooms.forEach((r,j)=>{const fm=prism(r.p,-1,0,M(r.fill),G3.zwnes_hm,reg(r.name,[['Εμβαδόν',String(r.area).replace('.',',')+' τ.μ.'],['Καθαρό ύψος',r.hk]]));fm.userData.z=ZK[r.zwnh]||'';fm.userData.fill=r.fill});
- const MC={'ΣΚΥΡΟΔΕΜΑ':'#5a5a5a','ΟΡΘΟBLOCK':'#e6c9a8','ΜΕΣΟΤΟΙΧΙΑ':'#e3d3ee','ΚΟΙΝΟΧΡΗΣΤΟ':'#d3e0f1','ΤΟΥΒΛΟ_10':'#f1e2d2'};
- (D.walls3d||D.walls).forEach(w=>(CURK=w.m==='ΣΚΥΡΟΔΕΜΑ'?'fer_os':'toixoi',prism(w.p,0,w.y1||275,M(MC[w.m]||'#ddd'),G3.toixoi,reg(D.mat[w.m].t,[['Ύψος',(w.y1||275)<275?'0–2,40 (σταματά στη δοκό, όπως στο μοντέλο ΚΥΡΙΟ)':'0–2,75 (ως την πλάκα)'],['Σημείωση',D.mat[w.m].n]]))));CURK='toixoi';
- D.etics.forEach(q=>prism(rect(...q),0,275,M('#fff1a8'),G3.toixoi,reg(D.mat.ETICS.t,[])));
- D.lintels.forEach(q=>prism(rect(q[0],q[1],q[2],q[3]),q[4],275,M('#d9c6b0'),G3.toixoi,reg('Πρέκι πάνω από '+q[5],[['Ύψος ανοίγματος',q[4]+' εκ.']])));
- // kasa (plaisio) ana anoigma
- D.lintels.forEach(q=>{const code=q[5],mp=code.startsWith('ΜΠ');CURK=mp?'mpalk':'portes';const kr=D.koufwmata.find(r=>r[0]===code)||[code,'','','',''];
-  const along=(q[3]-q[1])>(q[2]-q[0]);const a0=along?q[1]:q[0],a1=along?q[3]:q[2];const tm=along?(q[0]+q[2])/2:(q[1]+q[3])/2;const h=q[4];
-  const info=reg(code+' — '+kr[2],[['Άνοιγμα Π × Υ',kr[3]||Math.round(a1-a0)+' × '+h],['Σημείωση',kr[4]]]);
-  const B=(u0,u1,v0,v1,y0,y1,c,op)=>prism(along?rect(v0,u0,v1,u1):rect(u0,v0,u1,v1),y0,y1,M(c,op||{}),G3.anoigmata,info);
-  const fc=mp?'#eceff1':'#8d6e63';B(a0,a1,tm-4,tm+4,h-5,h,fc);B(a0,a0+5,tm-4,tm+4,0,h-5,fc);B(a1-5,a1,tm-4,tm+4,0,h-5,fc);if(mp)B(a0,a1,tm-4,tm+4,0,2,'#b0bec5')});
+if(ktirio)ktirio(1,{M,prism,rect,shape});
  // fylla me menteses: anoigoun / kleinoun (koumpi «Άνοιγμα φύλλων») · idio kremasma kai tokso me tin katopsi
- const box3=(par,x0,x1,y0,y1,z0,z1,c,op,info,edge)=>{const ge=new T.BoxGeometry(Math.max(x1-x0,.3),Math.max(y1-y0,.3),Math.max(z1-z0,.3));const m=new T.Mesh(ge,M(c,op||{}));m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);if(info!=null)m.userData.i=info;m.userData.l=CURK;par.add(m);if(edge!==false){const ed=new T.LineSegments(new T.EdgesGeometry(ge),new T.LineBasicMaterial({color:0x333333,transparent:true,opacity:.45,clippingPlanes:[PLANE]}));ed.position.copy(m.position);ed.userData.l=CURK;par.add(ed)}return m};
+ const box3=(par,x0,x1,y0,y1,z0,z1,c,op,info,edge)=>{const ge=new T.BoxGeometry(Math.max(x1-x0,.3),Math.max(y1-y0,.3),Math.max(z1-z0,.3));const m=new T.Mesh(ge,M(c,op||{}));m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);if(info!=null)m.userData.i=info;m.userData.l=CURK;par.add(m);if(edge!==false){const ed=new T.LineSegments(new T.EdgesGeometry(ge),new T.LineBasicMaterial({color:0x333333,transparent:true,opacity:.45,clippingPlanes:PL}));ed.position.copy(m.position);ed.userData.l=CURK;par.add(ed)}return m};
  const pivotLeaf=(g,h,c,o,y0,build,arcY)=>{const w=Math.hypot(c[0]-h[0],c[1]-h[1]);const pc=Math.atan2(c[1]-h[1],c[0]-h[0]);let dt=Math.atan2(o[1]-h[1],o[0]-h[0])-pc;dt=(dt+3*Math.PI)%(2*Math.PI)-Math.PI;
   const pv=new T.Group();pv.position.set(h[0],y0,-h[1]);pv.rotation.y=pc;pv.userData.l=CURK;g.add(pv);build(pv,w,dt>0?-1:1);OPN.push({o:pv,k:'ry',c:pc,v:pc+dt});
-  if(arcY!=null){const st=dt>0?pc:pc+dt,ln=Math.abs(dt);const ring=new T.Mesh(new T.RingGeometry(w-.9,w,40,1,st,ln),new T.MeshBasicMaterial({color:0x8d6e63,side:T.DoubleSide,clippingPlanes:[PLANE]}));ring.rotation.x=-Math.PI/2;ring.position.set(h[0],arcY+.15,-h[1]);ring.userData.l=CURK;g.add(ring);
-   const sec=new T.Mesh(new T.CircleGeometry(w,40,st,ln),new T.MeshBasicMaterial({color:0xffb74d,side:T.DoubleSide,transparent:true,opacity:.16,depthWrite:false,clippingPlanes:[PLANE]}));sec.rotation.x=-Math.PI/2;sec.position.set(h[0],arcY+.1,-h[1]);sec.userData.l=CURK;g.add(sec)}return pv};
+  if(arcY!=null){const st=dt>0?pc:pc+dt,ln=Math.abs(dt);const ring=new T.Mesh(new T.RingGeometry(w-.9,w,40,1,st,ln),new T.MeshBasicMaterial({color:0x8d6e63,side:T.DoubleSide,clippingPlanes:PL}));ring.rotation.x=-Math.PI/2;ring.position.set(h[0],arcY+.15,-h[1]);ring.userData.l=CURK;g.add(ring);
+   const sec=new T.Mesh(new T.CircleGeometry(w,40,st,ln),new T.MeshBasicMaterial({color:0xffb74d,side:T.DoubleSide,transparent:true,opacity:.16,depthWrite:false,clippingPlanes:PL}));sec.rotation.x=-Math.PI/2;sec.position.set(h[0],arcY+.1,-h[1]);sec.userData.l=CURK;g.add(sec)}return pv};
  D.anoigmata.forEach(a=>{if(!a.h)return;const mp=a.code.startsWith('ΜΠ');CURK=mp?'mpalk':'portes';const kr=D.koufwmata.find(r=>r[0]===a.code)||[a.code,'','','',''];const H=a.hl-5;
   const w0=Math.round(Math.hypot(a.c[0]-a.h[0],a.c[1]-a.h[1]));const info=reg(a.code+' — φύλλο '+w0,[['Κούφωμα',kr[2]],['Άνοιγμα Π × Υ',kr[3]],['Φορά','όπως το τόξο της κάτοψης'],['Ανοιχτό / κλειστό','κουμπί «Άνοιγμα φύλλων»']]);
   pivotLeaf(G3.anoigmata,a.h,a.c,a.o,0,(pv,w,sd)=>{const z0=sd<0?-5:0,z1=sd<0?0:5;if(mp){const pc='#f5f5f5';box3(pv,0,6,2,H,z0,z1,pc,null,info);box3(pv,w-6,w,2,H,z0,z1,pc,null,info);box3(pv,6,w-6,2,11,z0,z1,pc,null,info);box3(pv,6,w-6,H-8,H,z0,z1,pc,null,info);box3(pv,6,w-6,11,H-8,z0+2,z1-2,'#9fd3f5',{transparent:true,opacity:.35},info,false)}
@@ -420,17 +416,15 @@ const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document
   else if(m.t==='slide'){const pw=(m.a1-m.a0)/2;[0,1].forEach(i=>{const grp=new T.Group();grp.userData.l=CURK;g.add(grp);const t0=m.fc+m.out*(i?3.5:1),t1=m.fc+m.out*(i?5.5:3);const u0=m.a0+i*pw,u1=u0+pw;
    if(m.ax==='x')box3(grp,Math.min(t0,t1),Math.max(t0,t1),m.y0,m.y1,-u1,-u0,col,null,info);else box3(grp,u0,u1,m.y0,m.y1,-Math.max(t0,t1),-Math.min(t0,t1),col,null,info);
    if(i)OPN.push({o:grp,k:'pos',c:new T.Vector3(0,0,0),v:m.ax==='x'?new T.Vector3(0,0,pw):new T.Vector3(-pw,0,0)})})}});
- (D.themata||[]).forEach(t=>{CURK=TKEY(t);const q=t.b;prism(rect(q[0],q[1],q[2],q[3]),q[4],q[5],M('#e53935',{transparent:true,opacity:.75}),G3.toixoi,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','σάρωση μοντέλου ΚΥΡΙΟ 14/12 20:28'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
- CURK='dokaria';D.beams.forEach(q=>prism(rect(q[0],Math.max(q[1],600),q[2],q[3]),240,275,M('#7d7d7d'),G3.dokaria,reg('Δοκός',[['Κάτω παρειά','+8,50 → καθαρό 2,40']])));
- CURK='exwsths';if(HASB){const b=D.balc;prism(rect(b[0]-10,b[1]-10,b[2]+10,b[3]+10),-22,-2,M('#cfd8cc'),G3.exwsths,reg('Εξώστης',[['Κλίση','2% προς την ελεύθερη άκρη']]))}
- D.parapets.forEach(q=>prism(rect(...q),-2,100,M('#b0bec5',{transparent:true,opacity:.75}),G3.exwsths,reg('Στηθαίο / κιγκλίδωμα εξώστη',[['Ύψος','≈ 1,00 (ενδεικτικό)']])));
+ (D.themata||[]).forEach(t=>{CURK=TKEY(t);const q=t.b;prism(rect(q[0],q[1],q[2],q[3]),q[4],q[5],M('#e53935',{transparent:true,opacity:.75}),G3.toixoi,reg('Θέμα μοντέλου (δοκός / τοίχος)',[['Τι',t.t],['Πηγή','θέματα του μοντέλου της μελέτης'],['Ενέργεια','απόφαση + στατικός · αλλαγή μοντέλου μόνο με έγκριση']]))});
+if(ktirio)ktirio(2,{M,prism,rect,shape});
  D.epipla.forEach(f=>{if(f.n.startsWith('ΖΩΝΗ'))return;CURK=FKEY(f);const shaft=f.n.startsWith('ΦΡΕΑΤΙΟ');const up=f.y0>=145;const c=shaft?(f.n.includes('Λ')?'#0d47a1':'#e65100'):f.n.startsWith('ΝΤΟΥΛΑΠΑ')?'#c8b89a':f.n.startsWith('ΚΟΥΖ')||f.n.startsWith('ΠΑΝΩ')||f.n.startsWith('ΨΥΓ')||f.n.startsWith('ΑΠΟΡ')?'#e8e2d6':f.n.startsWith('ΚΡΕΒ')?'#9fb4cc':f.n.startsWith('ΚΑΝΑΠ')?'#8c9aa8':/ΝΤΟΥΖ|ΛΕΚΑΝ|ΝΙΠΤ|ΠΛΥΝΤ/.test(f.n)?'#f5f7fa':'#a88f73';
   prism(f.p,f.y0,f.y1,M(c,up?{transparent:true,opacity:.8}:{}),shaft?G3.ydr:G3.epipla,reg(f.kwd+' — '+f.perigrafh,[['Χώρος',f.xwros],['Ύψος',(f.y0||0)+'–'+f.y1+' εκ.']]))});
- const dot=(x,z,y,c,g,i,r)=>{const m=new T.Mesh(new T.SphereGeometry(r||5,12,8),new T.MeshBasicMaterial({color:c,clippingPlanes:[PLANE]}));m.position.set(x,y,-z);m.userData.i=i;m.userData.l=CURK;g.add(m);hlab(x,z,y,CURK);return m};
- const hlab=(x,z,y,req)=>{const cv=document.createElement('canvas');cv.width=96;cv.height=40;const c=cv.getContext('2d');c.fillStyle='rgba(255,255,255,.92)';c.fillRect(0,0,96,40);c.strokeStyle='#555';c.strokeRect(1,1,94,38);c.fillStyle='#111';c.font='bold 24px Inter, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText((y/100).toFixed(2).replace('.',','),48,21);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false,clippingPlanes:[PLANE]}));sp.scale.set(22,9,1);sp.position.set(x,y+12,-z);sp.userData.l='ypsi3d';sp.userData.req=req;sp.renderOrder=9;SC.add(sp)};
+ const dot=(x,z,y,c,g,i,r)=>{const m=new T.Mesh(new T.SphereGeometry(r||5,12,8),new T.MeshBasicMaterial({color:c,clippingPlanes:PL}));m.position.set(x,y,-z);m.userData.i=i;m.userData.l=CURK;g.add(m);hlab(x,z,y,CURK);return m};
+ const hlab=(x,z,y,req)=>{const cv=document.createElement('canvas');cv.width=96;cv.height=40;const c=cv.getContext('2d');c.fillStyle='rgba(255,255,255,.92)';c.fillRect(0,0,96,40);c.strokeStyle='#555';c.strokeRect(1,1,94,38);c.fillStyle='#111';c.font='bold 24px Inter, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText((y/100).toFixed(2).replace('.',','),48,21);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false,clippingPlanes:PL}));sp.scale.set(22,9,1);sp.position.set(x,y+12,-z);sp.userData.l='ypsi3d';sp.userData.req=req;sp.renderOrder=9;IN.add(sp)};
  const cube=(x0,z0,x1,z1,y0,y1,c,g,i)=>prism(rect(x0,z0,x1,z1),y0,y1,M(c),g,i);
  S.forEach(s=>{CURK=KEYS(s);
-  if(s.t==='light')dot(s.x,s.z,s.tag==='Φ2'?145:s.tag==='Φ4'?200:270,'#8e24aa',G3.fws,reg(s.tag+' — '+(LT[s.tag]||''),[]),6);
+  if(s.t==='light')dot(s.x,s.z,ypsosFotos(s.tag),'#8e24aa',G3.fws,reg(s.tag+' — '+(LT[s.tag]||''),[]),6);
   else if(s.t==='strip')cube(s.x-1,s.z0,s.x+1,s.z1,144,146,'#ce93d8',G3.fws,reg('Φ5 — Ταινία LED',[['Ύψος','1,45']]));
   else if(s.t==='switch')dot(s.x,s.z,105,'#6a1b9a',G3.fws,reg('Διακόπτης',[['Ύψος','1,05']]),3.5);
   else if(s.t==='sock')dot(s.x,s.z,SOCKH(s.lab),'#c62828',G3.prizes,reg('Πρίζα '+s.lab,[['Ύψος',(SOCKH(s.lab)/100).toFixed(2).replace('.',',')]]),4);
@@ -442,10 +436,32 @@ const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document
   else if(s.t==='drain')cube(s.x-5,s.z-5,s.x+5,s.z+5,0,1,'#333',G3.ydr,reg('Σιφώνι ντουζιέρας',[]));
   else if(s.t==='ac'){cube(s.x0,s.z0,s.x1,s.z1,210,240,'#e1f5fe',G3.klima,reg('Κλιματιστικό εσωτερικό',[['Ύψος','2,10–2,40']]));}
   else if(s.t==='acext')cube(s.x0,s.z0,s.x1,s.z1,-2,58,'#e1f5fe',G3.klima,reg('Εξωτερική μονάδα multi-split',[['Θέση','εξώστης']]));
-  else if(s.t==='szone'){const m=new T.Mesh(new T.BoxGeometry(s.x1-s.x0,180,s.z1-s.z0),new T.MeshBasicMaterial({color:0xff9800,transparent:true,opacity:.15,clippingPlanes:[PLANE]}));m.position.set((s.x0+s.x1)/2,90,-(s.z0+s.z1)/2);m.userData.l='zwni_synt';G3.syll.add(m)}
+  else if(s.t==='szone'){const m=new T.Mesh(new T.BoxGeometry(s.x1-s.x0,180,s.z1-s.z0),new T.MeshBasicMaterial({color:0xff9800,transparent:true,opacity:.15,clippingPlanes:PL}));m.position.set((s.x0+s.x1)/2,90,-(s.z0+s.z1)/2);m.userData.l='zwni_synt';G3.syll.add(m)}
  });
  CURK='diadromh';D.diadromh.forEach(p=>prism(p,0,.6,M('#7cc576',{transparent:true,opacity:.45}),G3.diadromh,null));
  CURK='zwnes';D.zwnes.forEach(z=>prism(z.p,.6,1.2,M('#ffd23f',{transparent:true,opacity:.35}),G3.zwnes,null));
+};
+const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document.getElementById('three');
+ R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.localClippingEnabled=true;box.appendChild(R.domElement);
+ SC=new T.Scene();SC.background=new T.Color('#eef1f5');CAM=new T.PerspectiveCamera(40,1,5,20000);
+ HEMI=new T.HemisphereLight(0xffffff,0x8899aa,.95);SC.add(HEMI);const dl=new T.DirectionalLight(0xffffff,.55);DL=dl;dl.position.set(-400,900,600);SC.add(dl);SC.add(dl.target);
+ PLANE=new T.Plane(new T.Vector3(0,-1,0),300);
+  stroseisMeletis(T,SC,[PLANE],G3,(f,{M,prism,rect,shape})=>{if(f===1){
+ const MC={'ΣΚΥΡΟΔΕΜΑ':'#5a5a5a','ΟΡΘΟBLOCK':'#e6c9a8','ΜΕΣΟΤΟΙΧΙΑ':'#e3d3ee','ΚΟΙΝΟΧΡΗΣΤΟ':'#d3e0f1','ΤΟΥΒΛΟ_10':'#f1e2d2'};
+ (D.walls3d||D.walls).forEach(w=>(CURK=w.m==='ΣΚΥΡΟΔΕΜΑ'?'fer_os':'toixoi',prism(w.p,0,w.y1||275,M(MC[w.m]||'#ddd'),G3.toixoi,reg(D.mat[w.m].t,[['Ύψος',(w.y1||275)<275?'0–2,40 (σταματά στη δοκό, όπως στο μοντέλο ΚΥΡΙΟ)':'0–2,75 (ως την πλάκα)'],['Σημείωση',D.mat[w.m].n]]))));CURK='toixoi';
+ D.etics.forEach(q=>prism(rect(...q),0,275,M('#fff1a8'),G3.toixoi,reg(D.mat.ETICS.t,[])));
+ D.lintels.forEach(q=>prism(rect(q[0],q[1],q[2],q[3]),q[4],275,M('#d9c6b0'),G3.toixoi,reg('Πρέκι πάνω από '+q[5],[['Ύψος ανοίγματος',q[4]+' εκ.']])));
+ // kasa (plaisio) ana anoigma
+ D.lintels.forEach(q=>{const code=q[5],mp=code.startsWith('ΜΠ');CURK=mp?'mpalk':'portes';const kr=D.koufwmata.find(r=>r[0]===code)||[code,'','','',''];
+  const along=(q[3]-q[1])>(q[2]-q[0]);const a0=along?q[1]:q[0],a1=along?q[3]:q[2];const tm=along?(q[0]+q[2])/2:(q[1]+q[3])/2;const h=q[4];
+  const info=reg(code+' — '+kr[2],[['Άνοιγμα Π × Υ',kr[3]||Math.round(a1-a0)+' × '+h],['Σημείωση',kr[4]]]);
+  const B=(u0,u1,v0,v1,y0,y1,c,op)=>prism(along?rect(v0,u0,v1,u1):rect(u0,v0,u1,v1),y0,y1,M(c,op||{}),G3.anoigmata,info);
+  const fc=mp?'#eceff1':'#8d6e63';B(a0,a1,tm-4,tm+4,h-5,h,fc);B(a0,a0+5,tm-4,tm+4,0,h-5,fc);B(a1-5,a1,tm-4,tm+4,0,h-5,fc);if(mp)B(a0,a1,tm-4,tm+4,0,2,'#b0bec5')});
+  }else{
+ CURK='dokaria';D.beams.forEach(q=>prism(rect(q[0],Math.max(q[1],600),q[2],q[3]),DOKOS_ANTIGRAFO.kato,DOKOS_ANTIGRAFO.pano,M('#7d7d7d'),G3.dokaria,reg('Δοκός',[['Κάτω παρειά','καθαρό '+m2(DOKOS_ANTIGRAFO.kato)+' (αντίγραφο walls3d / beams· στο 3D του IFC από το μοντέλο)']])));
+ CURK='exwsths';if(HASB){const b=D.balc;prism(rect(b[0]-10,b[1]-10,b[2]+10,b[3]+10),-22,-2,M('#cfd8cc'),G3.exwsths,reg('Εξώστης',[['Κλίση','2% προς την ελεύθερη άκρη']]))}
+ D.parapets.forEach(q=>prism(rect(...q),-2,100,M('#b0bec5',{transparent:true,opacity:.75}),G3.exwsths,reg('Στηθαίο / κιγκλίδωμα εξώστη',[['Ύψος','≈ 1,00 (ενδεικτικό)']])));
+  }});
  const MG=new T.Group();SC.add(MG);let mp=[];
  const lbl=(t,p)=>{const cv=document.createElement('canvas');cv.width=200;cv.height=56;const c=cv.getContext('2d');c.fillStyle='#e65100';c.fillRect(0,0,200,56);c.fillStyle='#fff';c.font='bold 32px Inter, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,100,29);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false}));sp.scale.set(50,14,1);sp.position.copy(p);sp.renderOrder=11;MG.add(sp)};
  const SNC={'κορυφή':0x00c853,'μέσο ακμής':0x00b8d4,'πάνω σε ακμή':0xffd600,'κέντρο σημείου':0xd500f9,'επιφάνεια':0xe65100};
@@ -477,21 +493,32 @@ const build3=()=>{if(R||!window.THREE)return!!R;const T=THREE;const box=document
  const loop=()=>{if(FLY){const u=Math.min(1,(performance.now()-FLY.s)/750),e=u*u*(3-2*u);CAM.position.lerpVectors(FLY.p0,FLY.p1,e);CTL.target.lerpVectors(FLY.t0,FLY.t1,e);CAM.fov=FLY.f0+(FLY.f1-FLY.f0)*e;CAM.updateProjectionMatrix();if(u>=1)FLY=null}
   if(OPC!==OPT){OPC+=Math.sign(OPT-OPC)*Math.min(.035,Math.abs(OPT-OPC));const e=OPC*OPC*(3-2*OPC);OPN.forEach(q=>{if(q.k==='ry')q.o.rotation.y=q.c+(q.v-q.c)*e;else if(q.k==='rz')q.o.rotation.z=q.v*e;else if(q.k==='rx')q.o.rotation.x=q.v*e;else q.o.position.set(q.v.x*e,0,q.v.z*e)})}
   if(mode3){CTL.update();R.render(SC,CAM);const fx=CTL.target.x-CAM.position.x,fz=CTL.target.z-CAM.position.z;if(Math.hypot(fx,fz)>1e-3){const a=Math.atan2(-fx,-fz)*180/Math.PI-((D.geo&&D.geo.vorras_deg)||0);NR.setAttribute('transform','rotate('+a.toFixed(1)+')');const r=Math.PI*a/180;NL.setAttribute('transform','translate('+(Math.sin(r)*20).toFixed(1)+' '+(-Math.cos(r)*20).toFixed(1)+')')}}requestAnimationFrame(loop)};loop();apply();return true};
-// ΜΕΛ-3D (#65): το 3D = ο viewer v3 του έργου (ίδια GLB του IFC με τη σελίδα ελέγχων, μόνο ο όροφος, κουτί τομής στο ακίνητο)·
-// ήλιος/νύχτα, μέτρηση, επιλογή, «Μπες μέσα», zoom από τον κοινό v3, κανένα αντίγραφο εδώ. Το σχηματικό 3D μένει μεταβατικά
-// για έπιπλα / Η/Μ (κουμπί μέσα στο v3)· χωρίς window.MELETI3D (π.χ. τοπικό αρχείο) μένει μόνο αυτό.
-let V3P=null,SXHM=false;const neo3=m=>!!(m&&window.MELETI3D&&!SXHM);
-const v3Meletis=on=>{if(!on){if(V3P)V3P.deixe(false);return}(V3P?Promise.resolve(V3P):import('./v3/meleti3d_selida.js').then(M=>V3P=M.plaisioMeleti3d(document,{goneas:document.getElementById('stage'),piges:window.MELETI3D,kwd:new URLSearchParams(location.search).get('akinito')||'',otanSxhmatiko:()=>{SXHM=true;setMode(true)}}))).then(p=>p.deixe(true)).catch(e=>{console.warn('[ΜΕΛ-3D] v3:',e);SXHM=true;if(mode3)setMode(true)})};
-const setMode=m=>{if(!m&&typeof unIso==='function')unIso();try{measClearAll()}catch(_){}mode3=m;document.getElementById('hint').hidden=false;document.getElementById('v4').setAttribute('aria-pressed','false');document.getElementById('elev').hidden=true;document.querySelector('.zoom').hidden=false;document.getElementById('v2').setAttribute('aria-pressed',!m);document.getElementById('v3').setAttribute('aria-pressed',m);svg.hidden=m;document.getElementById('three').hidden=!m;document.getElementById('cut').hidden=!m;document.getElementById('wv').hidden=!m;document.getElementById('north').hidden=false;if(!m)NSTAT();document.getElementById('sun').hidden=!m;document.getElementById('elev').classList.remove('one');document.getElementById('hint').textContent=m?'Σύρετε για περιστροφή · δεξί κλικ / δύο δάχτυλα για μετακίνηση · ροδέλα για ζουμ · κλικ σε στοιχείο':'Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες';if(!m)SXHM=false;if(neo3(m)){['three','cut','wv','sun'].forEach(i=>document.getElementById(i).hidden=true);v3Meletis(true);return}v3Meletis(false);if(m&&!build3()){document.getElementById('hint').textContent='Το 3D χρειάζεται σύνδεση στο διαδίκτυο για τη βιβλιοθήκη three.js.'}};
+// ΜΕΛ-3D (#65) + ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): το 3D = ο viewer v3 του έργου (ίδια GLB του IFC με τη σελίδα ελέγχων). Προεπιλογή το στυλ
+// προβολής «Σχηματικό» πάνω στη γεωμετρία του IFC (styl_provolis.js), με κουμπί «Ρεαλιστικό / IFC». Οι στρώσεις της μελέτης μπαίνουν
+// πάνω του, με τα ίδια φίλτρα (apply). Τομή στο ύψος, Όψη τοίχου, Άνοιγμα φύλλων, Ήλιος / Νύχτα δουλεύουν και στα δύο στυλ.
+// Ορατός έλεγχος έκδοσης (sha256 του IFC). Χωρίς window.MELETI3D (π.χ. τοπικό αρχείο) μένει το παλιό σχηματικό.
+let V3P=null,SXHM=false,V3S=null,ROOT3=null,T3=null,OPR=0;const neo3=m=>!!(m&&window.MELETI3D&&!SXHM);const naiV3=()=>!!(neo3(mode3)&&V3P);
+const DY_STROSEON=1;// εκ.: οι στρώσεις λίγο πάνω από το δάπεδο του IFC (όχι z-fighting)
+const stroseis3=T=>{const ROOT=new T.Group();ROOT.name='meleti-stroseis';const IN=new T.Group();IN.position.y=DY_STROSEON;ROOT.add(IN);stroseisMeletis(T,IN,[],{},null);return ROOT};
+const opnLoop=()=>{OPR=0;if(OPC!==OPT){OPC+=Math.sign(OPT-OPC)*Math.min(.035,Math.abs(OPT-OPC));const e=OPC*OPC*(3-2*OPC);OPN.forEach(q=>{if(q.k==='ry')q.o.rotation.y=q.c+(q.v-q.c)*e;else if(q.k==='rz')q.o.rotation.z=q.v*e;else if(q.k==='rx')q.o.rotation.x=q.v*e;else q.o.position.set(q.v.x*e,0,q.v.z*e)});if(V3S)V3S.sxediase();OPR=requestAnimationFrame(opnLoop)}};
+const pickStroseis=(v3,T)=>{const cv=v3.eswteriko&&v3.eswteriko.renderer&&v3.eswteriko.renderer.domElement;if(!cv)return;let dn=null;
+ const orato=o=>{for(let x=o;x;x=x.parent)if(!x.visible)return false;return true};
+ cv.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+ cv.addEventListener('pointerup',e=>{if(!dn||!ROOT3||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;const r=cv.getBoundingClientRect();const rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),v3.eswteriko.camera);
+  const h=rc.intersectObject(ROOT3,true).filter(q=>q.object.isMesh&&q.object.userData.i!=null&&orato(q.object))[0];if(h)show(h.object.userData.i)})};
+const v3Katastasi=()=>{if(!naiV3())return;const dk=V3P.dokaria&&V3P.dokaria();if(dk)DOKL.textContent=keimenoDokou(dk);V3P.tomi(+document.getElementById('cuth').value);if(SUN)sunApply();else if(NIGHT)nightApply()};
+const v3Meletis=on=>{if(!on){if(V3P)V3P.deixe(false);return}(V3P?Promise.resolve(V3P):import('./v3/meleti3d_selida.js').then(M=>V3P=M.plaisioMeleti3d(document,{goneas:document.getElementById('stage'),piges:window.MELETI3D,kwd:new URLSearchParams(location.search).get('akinito')||'',meleti:D,mnimi:(()=>{try{return localStorage}catch(_){return null}})(),
+ otanAntigrafo:()=>{SXHM=true;setMode(true)},stroseis:({THREE:T,v3})=>{V3S=v3;T3=T;ROOT3=stroseis3(T);apply();pickStroseis(v3,T);return ROOT3}}))).then(p=>p.deixe(true)).then(v3Katastasi).catch(e=>{console.warn('[ΜΕΛ-3D] v3:',e);SXHM=true;if(mode3)setMode(true)})};
+const setMode=m=>{if(!m&&typeof unIso==='function')unIso();try{measClearAll()}catch(_){}mode3=m;document.getElementById('hint').hidden=false;document.getElementById('v4').setAttribute('aria-pressed','false');document.getElementById('elev').hidden=true;document.querySelector('.zoom').hidden=false;document.getElementById('v2').setAttribute('aria-pressed',!m);document.getElementById('v3').setAttribute('aria-pressed',m);svg.hidden=m;document.getElementById('three').hidden=!m;document.getElementById('cut').hidden=!m;document.getElementById('wv').hidden=!m;document.getElementById('north').hidden=false;if(!m)NSTAT();document.getElementById('sun').hidden=!m;document.getElementById('elev').classList.remove('one');document.getElementById('hint').textContent=m?'Σύρετε για περιστροφή · δεξί κλικ / δύο δάχτυλα για μετακίνηση · ροδέλα για ζουμ · κλικ σε στοιχείο':'Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες';if(!m)SXHM=false;document.getElementById('ctl3').style.zIndex=neo3(m)?'2':'';if(neo3(m)){document.getElementById('three').hidden=true;v3Meletis(true);return}v3Meletis(false);if(m&&!build3()){document.getElementById('hint').textContent='Το 3D χρειάζεται σύνδεση στο διαδίκτυο για τη βιβλιοθήκη three.js.'}};
 document.getElementById('v2').onclick=()=>setMode(false);document.getElementById('v3').onclick=()=>setMode(true);
 document.getElementById('v4').onclick=()=>openElev(curRoom);
-document.getElementById('opn').onclick=()=>{OPT=OPT?0:1;document.getElementById('opn').setAttribute('aria-pressed',!!OPT);document.getElementById('opn').textContent=OPT?'Κλείσιμο φύλλων':'Άνοιγμα φύλλων'};
+document.getElementById('opn').onclick=()=>{OPT=OPT?0:1;document.getElementById('opn').setAttribute('aria-pressed',!!OPT);document.getElementById('opn').textContent=OPT?'Κλείσιμο φύλλων':'Άνοιγμα φύλλων';if(V3S&&!OPR)OPR=requestAnimationFrame(opnLoop)};
 document.getElementById('meas').onclick=()=>{MEAS=!MEAS;document.getElementById('meas').setAttribute('aria-pressed',MEAS);measClearAll();const h=document.getElementById('hint');if(MEAS){if(document.getElementById('elev').hidden)h.hidden=false;h.textContent='Μέτρηση: κλικ σε δύο σημεία · έλξη σε κορυφή ■, μέσο ▲, κάθετα ⊥, ακμή ✕ · τρίτο κλικ = νέα μέτρηση · ξανά το κουμπί = τέλος'}else{h.textContent=mode3?'Σύρετε για περιστροφή · δεξί κλικ / δύο δάχτυλα για μετακίνηση · ροδέλα για ζουμ · κλικ σε στοιχείο':'Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες';if(!document.getElementById('elev').hidden)h.hidden=true}};
-const cut=document.getElementById('cuth');cut.oninput=()=>{const v=+cut.value;if(PLANE)PLANE.constant=v>=300?300:v;document.getElementById('cutv').textContent=v>=300?'χωρίς':(v/100).toFixed(2).replace('.',',')+' μ.'};
+const cut=document.getElementById('cuth');cut.oninput=()=>{const v=+cut.value;if(PLANE)PLANE.constant=v>=300?300:v;if(naiV3())V3P.tomi(v);document.getElementById('cutv').textContent=v>=300?'χωρίς':(v/100).toFixed(2).replace('.',',')+' μ.'};
 function apply(){const vis=l=>!l||String(l).split(' ').some(k=>ON[k]);
 document.querySelectorAll('#plan [data-l],#elev [data-l]').forEach(e=>e.style.display=vis(e.dataset.l)?'':'none');
 G.zwnes_hm.querySelectorAll('polygon').forEach(p=>p.setAttribute('fill',ON[p.dataset.z]?p.dataset.fill:'#ffffff'));
-if(SC)SC.traverse(o=>{if(o.userData&&o.userData.fill&&o.material&&o.userData.z!=null){o.material.color.set(ON[o.userData.z]?o.userData.fill:'#ffffff');return}if(o.userData&&o.userData.l!=null&&o.userData.l!=='')o.visible=vis(o.userData.l)&&(o.userData.req==null||vis(o.userData.req))})}
+[SC,ROOT3].forEach(S3=>S3&&S3.traverse(o=>{if(o.userData&&o.userData.fill&&o.material&&o.userData.z!=null){o.material.color.set(ON[o.userData.z]?o.userData.fill:'#ffffff');return}if(o.userData&&o.userData.l!=null&&o.userData.l!=='')o.visible=vis(o.userData.l)&&(o.userData.req==null||vis(o.userData.req))}));if(V3S)V3S.sxediase()}
 apply();
 // ---------------- ANAPTYGMATA TOIXWN (ISO 7519: opseis toixwn apo mesa) — apo ta idia stoixeia me tin katopsi
 // #454: oi xwroi twn anaptygmatwn apo to D.rooms (oxi stathero sinolo· stis aftomates leipei syxna to ΧΟΛ)
@@ -515,7 +542,7 @@ const along=(e,x,z)=>(e.d==='Α'||e.d==='Γ')?x:z;
 const H_WATER=(k,x,z)=>{let best=null,bd=1e9;D.epipla.forEach(f=>{const xs=f.p.map(q=>q[0]),zs=f.p.map(q=>q[1]);const cx=Math.max(Math.min(...xs),Math.min(x,Math.max(...xs))),cz=Math.max(Math.min(...zs),Math.min(z,Math.max(...zs)));const d=Math.hypot(cx-x,cz-z);if(d<bd){bd=d;best=f.n}});best=best||'';
  if(/ΛΕΚΑΝΗ/.test(best))return k==='Α'?22:100;if(/ΝΤΟΥΖ/.test(best))return k==='Α'?0:110;if(/ΠΛΥΝΤΗΡΙΟ_ΠΙΑΤΩΝ/.test(best))return k==='Α'?50:40;if(/ΠΛΥΝΤΗΡΙΟ/.test(best))return k==='Α'?60:100;return k==='Α'?45:55};
 const FIX=(x,z)=>{let best=null,bd=1e9;D.epipla.forEach(f=>{if(f.n.startsWith('ΖΩΝΗ')||f.n.startsWith('ΦΡΕΑΤΙΟ')||f.y0>=145)return;const xs=f.p.map(q=>q[0]),zs=f.p.map(q=>q[1]);const cx=Math.max(Math.min(...xs),Math.min(x,Math.max(...xs))),cz=Math.max(Math.min(...zs),Math.min(z,Math.max(...zs)));const d=Math.hypot(cx-x,cz-z);if(d<bd){bd=d;best=f}});return bd<40?best:null};
-const SYMH=s=>s.t==='sock'?[SOCKH(s.lab)]:s.t==='switch'?[105]:s.t==='data'?[30]:s.t==='round'?(s.lab==='ΑΚ'?null:[150]):s.t==='light'?(s.tag==='Φ4'?[200]:null):null;
+const SYMH=s=>s.t==='sock'?[SOCKH(s.lab)]:s.t==='switch'?[105]:s.t==='data'?[30]:s.t==='round'?(s.lab==='ΑΚ'?null:[150]):s.t==='light'?(s.tag==='Φ4'?[ypsosFotos('Φ4')]:null):null;
 function elevSVG(r,d,H){
  const E=roomEdges(r).filter(e=>e.d===d);if(!E.length)return '';
  const LO=Math.min(...E.map(e=>e.lo)),HI=Math.max(...E.map(e=>e.hi));
@@ -625,19 +652,22 @@ elevBox.addEventListener('click',e=>{if(MEAS){measElev(e);return}let t=e.target;
 // ---------------- opseis toixwn sto 3D (apothikeymenes opseis, opws stous megalous viewers): i kamera koitazei ton toixo apo mesa
 let WV={code:curRoom,d:'Α'};
 const wvr=document.getElementById('wvr');wvr.innerHTML=Object.keys(RM).map(k=>'<option value="'+k+'">'+esc(k+' · '+RNM(k))+'</option>').join('');
-const wallView=(code,d)=>{if(!CAM)return;const r=D.rooms.find(q=>q.id===RM[code]);if(!r)return;const E=roomEdges(r).filter(e=>e.d===d);if(!E.length)return;const e=E.reduce((a,b)=>(b.hi-b.lo)>(a.hi-a.lo)?b:a);
+// ο τονισμός της όψης μπαίνει στη σκηνή που φαίνεται, με το three ΤΗΣ σκηνής (v3: module three, T3· αλλιώς το THREE του CDN)
+const HLWP=()=>naiV3()?(ROOT3&&T3?ROOT3.children[0]:null):SC;const HLWT=()=>naiV3()?T3:THREE;
+const WVM=t=>{let s=document.getElementById('wvmsg');if(!s){s=document.createElement('span');s.id='wvmsg';s.setAttribute('role','status');document.getElementById('wv').appendChild(s)}s.textContent=t||'';s.hidden=!t};const HLWX=()=>{if(HLW){if(HLW.parent)HLW.parent.remove(HLW);HLW=null}};
+const wallView=(code,d)=>{if(!CAM&&!naiV3())return;const r=D.rooms.find(q=>q.id===RM[code]);if(!r)return;const E=roomEdges(r).filter(e=>e.d===d);if(!E.length)return;const e=E.reduce((a,b)=>(b.hi-b.lo)>(a.hi-a.lo)?b:a);
  const lo=Math.min(...E.map(q=>q.lo)),hi=Math.max(...E.map(q=>q.hi)),W=hi-lo,mid=(e.lo+e.hi)/2;const tgt=(d==='Α'||d==='Γ')?[mid,e.c]:[e.c,mid];const dir={'Α':[0,-1],'Γ':[0,1],'Β':[-1,0],'Δ':[1,0]}[d];
  let k=6;while(k<2000&&inPoly(tgt[0]+dir[0]*(k+5),tgt[1]+dir[1]*(k+5),r.p))k+=5;const cam=[tgt[0]+dir[0]*Math.max(k-6,30),tgt[1]+dir[1]*Math.max(k-6,30)];const dist=Math.hypot(tgt[0]-cam[0],tgt[1]-cam[1]);
- const asp=CAM.aspect||1.6;const hf=2*Math.atan((W/2+15)/dist);let vf=2*Math.atan(Math.tan(hf/2)/asp);vf=Math.max(vf,2*Math.atan(150/dist));const f=Math.min(90,Math.max(40,vf*180/Math.PI));
- flyTo(new THREE.Vector3(cam[0],150,-cam[1]),new THREE.Vector3(tgt[0],135,-tgt[1]),f);WV={code,d};
- if(HLW){SC.remove(HLW);HLW=null}const g=(d==='Α'||d==='Γ')?new THREE.BoxGeometry(W,H3(r),1):new THREE.BoxGeometry(1,H3(r),W);HLW=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xff9800,transparent:true,opacity:.14,depthWrite:false}));const c0=(lo+hi)/2;
- HLW.position.set((d==='Α'||d==='Γ')?c0:e.c+(d==='Β'?-1:1),H3(r)/2,-((d==='Α'||d==='Γ')?e.c+(d==='Α'?-1:1):c0));SC.add(HLW);
+ const asp=CAM&&CAM.aspect||1.6;const hf=2*Math.atan((W/2+15)/dist);let vf=2*Math.atan(Math.tan(hf/2)/asp);vf=Math.max(vf,2*Math.atan(150/dist));const f=Math.min(90,Math.max(40,vf*180/Math.PI));
+ if(naiV3()){if(!V3P.opsi([cam[0],cam[1],YPSI.matia],[tgt[0],tgt[1],YPSI.stoxos])){HLWX();WVM('Η όψη τοίχου δεν γίνεται στο 3D του IFC: οι στρώσεις της μελέτης δεν τοποθετήθηκαν στο μοντέλο.');return}}else flyTo(new THREE.Vector3(cam[0],YPSI.matia,-cam[1]),new THREE.Vector3(tgt[0],YPSI.stoxos,-tgt[1]),f);WV={code,d};WVM('');
+ HLWX();const TT=HLWT(),P3=HLWP();if(TT&&P3){const g=(d==='Α'||d==='Γ')?new TT.BoxGeometry(W,H3(r),1):new TT.BoxGeometry(1,H3(r),W);HLW=new TT.Mesh(g,new TT.MeshBasicMaterial({color:0xff9800,transparent:true,opacity:.14,depthWrite:false}));const c0=(lo+hi)/2;
+ HLW.position.set((d==='Α'||d==='Γ')?c0:e.c+(d==='Β'?-1:1),H3(r)/2,-((d==='Α'||d==='Γ')?e.c+(d==='Α'?-1:1):c0));P3.add(HLW)}if(V3S)V3S.sxediase();
  document.querySelectorAll('#wv button[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d))};
 const H3=r=>parseFloat(String(r.hk).replace(',','.'))*100||275;
 document.querySelectorAll('#wv button[data-d]').forEach(b=>b.onclick=()=>wallView(wvr.value,b.dataset.d));
 wvr.onchange=()=>wallView(wvr.value,WV.d);
 document.getElementById('wvel').onclick=()=>openElev(wvr.value,WV.d);
-document.getElementById('wvfit').onclick=()=>{if(HLW){SC.remove(HLW);HLW=null}document.querySelectorAll('#wv button[data-d]').forEach(b=>b.setAttribute('aria-pressed',false));flyTo(...CAMP(),40)};
+document.getElementById('wvfit').onclick=()=>{HLWX();document.querySelectorAll('#wv button[data-d]').forEach(b=>b.setAttribute('aria-pressed',false));WVM('');if(naiV3()){V3P.geniki();if(V3S)V3S.sxediase();return}if(CAM)flyTo(...CAMP(),40)};
 let hov3=null,hovQ=null;
 const pick3=(cx,cy)=>{if(!R)return null;const T=THREE;const r=R.domElement.getBoundingClientRect();const v=new T.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);const rc=new T.Raycaster();rc.setFromCamera(v,CAM);const h=rc.intersectObjects(SC.children,true).filter(q=>q.object.userData.i!=null&&q.object.visible&&q.object.parent.visible&&(PLANE.constant>=299||q.point.y<=PLANE.constant));return h.length?h[0].object:null};
 document.getElementById('three').addEventListener('pointermove',e=>{if(e.buttons)return;hovQ=[e.clientX,e.clientY]});
@@ -665,7 +695,7 @@ const hl3=(f,g)=>{if(!SC)return;const T=THREE;FHL=new T.Group();const mat=new T.
 const fly3=(bb,y0,y1)=>{const T=THREE;const c=new T.Vector3((bb[0]+bb[2])/2,((y0||0)+(y1||100))/2,-(bb[1]+bb[3])/2);const sz=Math.max(bb[2]-bb[0],bb[3]-bb[1],(y1||100)-(y0||0),60);const d=CAM.position.clone().sub(CTL.target).normalize();d.y=Math.max(d.y,.75);d.normalize();flyTo(c.clone().add(d.multiplyScalar(sz*1.9+170)),c,40)};
 function goFinding(j){const f=FND[j];document.querySelectorAll('#chk .fnd').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===j));show(f.i);clrHL();const bb=FBB(f);if(!bb)return;
  if(!document.getElementById('elev').hidden)setMode(false);
- if(mode3){hl3(f);fly3(bb,GEO[f.i].y0,GEO[f.i].y1);return}
+ if(mode3){if(R){hl3(f);fly3(bb,GEO[f.i].y0,GEO[f.i].y1)}return}
  f.refs.forEach(r=>r.polys.forEach(p=>{el('polygon',{points:pts(p),fill:'#ff6d00','fill-opacity':.28,stroke:'#e65100','stroke-width':2.2,'stroke-dasharray':'6 3'},HLF)}));svg.appendChild(HLF);fitPlan(bb)}
 document.getElementById('chk').addEventListener('click',e=>{const b=e.target.closest('.fnd');if(b)goFinding(+b.dataset.f)});
 const HLH=el('g',{'data-grp':'hlh','pointer-events':'none'});let HH3=null;
@@ -704,10 +734,10 @@ const shadowsOn=on=>{if(!R)return;R.shadowMap.enabled=on;R.shadowMap.type=THREE.
 const PRVx=()=>null;
 const ensureCasters=()=>{if(RCAST.length||!SC)return;const T=THREE;const inv=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});const box=(x0,z0,x1,z1,y0,y1)=>{const m=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),inv);m.position.set((x0+x1)/2,(y0+y1)/2,-(z0+z1)/2);m.visible=false;SC.add(m);RCAST.push(m)};
  const xs=D.walls.flatMap(w=>w.p.map(q=>q[0])),zs=D.walls.flatMap(w=>w.p.map(q=>q[1]));box(Math.min(...xs)-10,Math.min(...zs)-10,Math.max(...xs)+10,Math.max(...zs)+10,275,300);if(HASB){const b=D.balc;box(b[0]-10,b[1]-10,b[2]+10,b[3]+10,278,300)}};
-const sunApply=()=>{if(!R||!DL)return;const u=sunUI();const sv=document.getElementById('sunv');if(!SUN||!u){HEMI.intensity=NIGHT?.08:.95;DL.intensity=NIGHT?0:.55;DL.position.set(BBC[0]-1020,900,-BBC[1]+1630);DL.target.position.set(BBC[0],0,-BBC[1]);shadowsOn(false);return}
+const sunApply=()=>{if(naiV3()){const v=document.getElementById('sund').value,t=+document.getElementById('sunt').value;V3P.ilios(SUN?'ilios':NIGHT?'nyxta':'kanoniko',SUN&&v?v+'T'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'):undefined);return}if(!R||!DL)return;const u=sunUI();const sv=document.getElementById('sunv');if(!SUN||!u){HEMI.intensity=NIGHT?.08:.95;DL.intensity=NIGHT?0:.55;DL.position.set(BBC[0]-1020,900,-BBC[1]+1630);DL.target.position.set(BBC[0],0,-BBC[1]);shadowsOn(false);return}
  const p=sunPos(u.ms);const a=(p.az-(GEOD.vorras_deg||0))*Math.PI/180,e=p.el*Math.PI/180;sv.textContent=u.lab+' · ύψος '+p.el.toFixed(1).replace('.',',')+'° · αζιμούθιο '+p.az.toFixed(1).replace('.',',')+'°'+(p.el<=0?' · κάτω από τον ορίζοντα':'');
  const c=new THREE.Vector3(BBC[0],0,-BBC[1]);DL.target.position.copy(c);DL.position.set(c.x+Math.sin(a)*Math.cos(e)*3000,c.y+Math.sin(e)*3000,c.z-Math.cos(a)*Math.cos(e)*3000);DL.intensity=p.el>0?Math.min(1.1,.35+Math.sin(e)*1.2):0;HEMI.intensity=p.el>0?.55:.18;ensureCasters();shadowsOn(document.getElementById('sunsh').checked&&p.el>0)};
-const nightApply=()=>{if(!SC)return;const T=THREE;if(NIGHT){SC.background=new T.Color('#0b1020');if(!NLT.length){(D.symvola||[]).forEach(q=>{if(q.t==='light'){const y=q.tag==='Φ2'?145:q.tag==='Φ4'?200:262;const L=new T.PointLight(0xffd6a0,.9,520,2);L.position.set(q.x,y,-q.z);SC.add(L);NLT.push(L)}else if(q.t==='strip'){[q.z0,(q.z0+q.z1)/2,q.z1].forEach(z=>{const L=new T.PointLight(0xffe0b0,.35,220,2);L.position.set(q.x,142,-z);SC.add(L);NLT.push(L)})}})}NLT.forEach(L=>L.visible=true);HEMI.intensity=.08;if(!SUN)DL.intensity=0}
+const nightApply=()=>{if(naiV3()){V3P.ilios(NIGHT?'nyxta':SUN?'ilios':'kanoniko');return}if(!SC)return;const T=THREE;if(NIGHT){SC.background=new T.Color('#0b1020');if(!NLT.length){(D.symvola||[]).forEach(q=>{if(q.t==='light'){const y=ypsosFotos(q.tag,true);const L=new T.PointLight(0xffd6a0,.9,520,2);L.position.set(q.x,y,-q.z);SC.add(L);NLT.push(L)}else if(q.t==='strip'){[q.z0,(q.z0+q.z1)/2,q.z1].forEach(z=>{const L=new T.PointLight(0xffe0b0,.35,220,2);L.position.set(q.x,142,-z);SC.add(L);NLT.push(L)})}})}NLT.forEach(L=>L.visible=true);HEMI.intensity=.08;if(!SUN)DL.intensity=0}
  else{SC.background=new T.Color('#eef1f5');NLT.forEach(L=>L.visible=false);HEMI.intensity=SUN?.55:.95;if(!SUN)DL.intensity=.55}SC.traverse(o=>{if(o.material)o.material.needsUpdate=true})};
 {const now=new Date();const d=document.getElementById('sund');d.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')}
 document.getElementById('sunb').onclick=()=>{SUN=!SUN;if(SUN&&NIGHT){NIGHT=false;document.getElementById('nightb').setAttribute('aria-pressed',false);nightApply()}document.getElementById('sunb').setAttribute('aria-pressed',SUN);document.getElementById('sunc').hidden=!SUN;sunApply()};

@@ -98,7 +98,9 @@ export function emfanisi(ctx) {
     if (ctx.realistiki && (real || ctx.realistiki.energi)) ctx.realistiki.energo(real);
     uIerarxia.value = syrma ? 0 : 1;
     meAkmesTora = meAkmes;
-    akmiXroma.copy(melani); if (tropos === 'skiasi' || tropos === 'xray') akmiXroma.lerp(xarti, APALOTITA_AKMON);   // «Σκίαση»: σκούρο γκρι, όχι μαύρο· «Γραμμές»: μελάνι, όπως στο χαρτί
+    akmiXroma.copy(melani); if (tropos === 'skiasi' || tropos === 'xray') akmiXroma.lerp(xarti, APALOTITA_AKMON);
+    const styl = tropos === 'skiasi' ? ctx.styl : null;   // #466: το «Σχηματικό» ορίζει ακμές και τζάμια του (styl_provolis.js)
+    if (styl) akmiXroma.set(styl.akmes.xroma);   // «Σκίαση»: σκούρο γκρι, όχι μαύρο· «Γραμμές»: μελάνι, όπως στο χαρτί
     const x = leitourgia === 2 ? xarti.clone().lerp(melani, 0.2) : xarti;
     uniforms.uXarti.value.set(x.r, x.g, x.b, leitourgia);
     uniforms.uEpilA.value = diafanes ? XRAY.epilogi : 0;
@@ -108,11 +110,11 @@ export function emfanisi(ctx) {
         const tzami = o.userData.tzami;
         o.material.visible = !syrma;   // όχι o.visible: το κλικ βρίσκει τα στοιχεία και στο συρματόπλεγμα
         if (diafanes) diafaneia(o.material, true, tzami ? XRAY.tzami : XRAY.epifaneia, false, true);
-        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, 0.32, false);
+        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, styl ? styl.tzami.adiafaneia : 0.32, false);
         else diafaneia(o.material, false, 1, true);
       }
       if (meAkmes && !r.akmes) ftiaxeAkmes(r);
-      if (r.akmes) { r.akmes.visible = meAkmes; r.akmes.material.color.copy(akmiXroma); r.akmes.material.opacity = diafanes ? XRAY.akmi : 1; }
+      if (r.akmes) { r.akmes.visible = meAkmes; r.akmes.material.color.copy(akmiXroma); r.akmes.material.opacity = diafanes ? XRAY.akmi : styl ? styl.akmes.adiafaneia : 1; }
       if (xray && apomonosi && !r.fantasmata) ftiaxeFantasmata(r);
       for (const m of r.fantasmata || []) {
         const d = m.userData.apo.userData;

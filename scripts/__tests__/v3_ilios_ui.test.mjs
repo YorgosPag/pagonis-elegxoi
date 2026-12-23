@@ -181,3 +181,25 @@ test('URL στην αρχή: ?ilios=… περιμένει τη θέση έργ�
   assert.equal(n.goneas.ola().some(x => x.className === 'v3-ilios'), false);
   assert.equal(n.fonto(), '#ffffff');
 });
+
+// #466: αλλαγή στυλ προβολής (pyrinas.styl) με τη Νύχτα αναμμένη: η Νύχτα μένει και η επαναφορά δίνει τα φώτα του ΝΕΟΥ στυλ.
+test('στυλ προβολής κατά τη Νύχτα: η επαναφορά παίρνει τους πολλαπλασιαστές του στυλ και την προβολή του', () => {
+  const t = neo();
+  t.goneas.vres('v3-nyxta-koumpi').click();
+  const skoteina = t.ctx.fota.map(f => f.intensity);
+  // ό,τι κάνει το pyrinas.styl: allaxeFota πάνω στην τωρινή κατάσταση, και μετά το γεγονός με τους λόγους
+  t.ctx.fota.forEach(f => { f.intensity *= 2; });
+  t.ev.emit('styl', { onoma: 'realistiko', logoi: [2, 2, 2], emfanisi: 'realistiki' });
+  assert.equal(t.ui.api.tropos(), 'nyxta', 'η αλλαγή στυλ δεν σβήνει τη Νύχτα');
+  assert.deepEqual(t.ctx.fota.map(f => f.intensity), skoteina.map(x => x * 2));
+  t.goneas.vres('v3-nyxta-koumpi').click();
+  assert.equal(t.ui.api.tropos(), 'kanoniko');
+  assert.deepEqual(t.ctx.fota.map(f => f.intensity), [3.2, 3, 1], 'επαναφορά στα φώτα του νέου στυλ, όχι του παλιού');
+});
+
+test('στυλ προβολής χωρίς Ήλιο / Νύχτα: το ilios_ui δεν αγγίζει τίποτα', () => {
+  const t = neo();
+  t.ev.emit('styl', { onoma: 'sxhmatiko', logoi: [0.5, 0.5, 0.5], emfanisi: 'skiasi' });
+  assert.equal(t.ui.api.tropos(), 'kanoniko');
+  assert.deepEqual(t.ctx.fota.map(f => f.intensity), [1.6, 1.5, 0.5]);
+});

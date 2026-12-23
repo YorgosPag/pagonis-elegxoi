@@ -21,6 +21,7 @@ import { kanavos } from './kanavos.js';
 import { kanonesXromatos } from './kanones_xromatos.js';
 import { apodosi } from './apodosi.js';
 import { realistiki } from './realistiki.js';
+import { STYL, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota } from './styl_provolis.js';
 import { karfitses } from './karfitses.js';
 import { endeixi } from './endeixi.js';
 import { perasma } from './perasma.js';
@@ -94,6 +95,7 @@ export function dimiourgia(canvas, r = {}) {
     xromata, xromaEpilogis, pixelRatio,
     fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
     realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
+    styl: null,                    // #466: παράμετροι του «Σχηματικού» (styl_provolis.js) όταν είναι ενεργό· null = χρώματα του IFC
   };
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
@@ -152,7 +154,7 @@ export function dimiourgia(canvas, r = {}) {
     const x = xromata();
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
-      o.userData.vasiko.color.set(o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
+      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
     }
   }
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
@@ -375,6 +377,29 @@ export function dimiourgia(canvas, r = {}) {
     xoroi: ctx.xoroi,
     /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
     emfanisi: ctx.emfanisi.api,
+    /**
+     * #466: στυλ προβολής πάνω στη γεωμετρία του IFC (styl_provolis.js): 'sxhmatiko' (ανοιχτή παλέτα ανά κατηγορία, ακμές,
+     * ρηχές σκιές· `p` = παράμετροι) ή 'realistiko' (χρώματα του IFC, ρεαλιστική προβολή). Χωρίς όρισμα: το τρέχον.
+     * Τομές, κάμερα, ήλιος / νύχτα δουλεύουν ίδια και στα δύο: αλλάζουν μόνο χρώματα, ακμές και φώτα.
+     * Ο φωτισμός έχει προτεραιότητα (emfanisiStyl): με Ήλιο ή Νύχτα η προβολή μένει, και τα φώτα του στυλ πολλαπλασιάζουν
+     * την τωρινή κατάσταση (allaxeFota)· το ilios_ui παίρνει τους λόγους με το γεγονός 'styl' για την επαναφορά της Νύχτας.
+     */
+    styl(onoma, p) {
+      if (STYL.includes(onoma)) {
+        const palioi = ctx.styl?.fota ?? null;
+        ctx.styl = onoma === 'sxhmatiko' ? parametroiSxhmatikou(p) : null;
+        const logoi = allaxeFota(ctx.fota, palioi, ctx.styl?.fota ?? null);
+        const x = xromata();
+        for (const rec of ctx.FL.values()) vapse(rec);
+        ctx.realistiki?.vapse(x);
+        const fotismos = ctx.ilios?.api?.tropos?.() ?? 'kanoniko', emf = emfanisiStyl(onoma, fotismos);
+        ctx.ev.emit('styl', { onoma, logoi, emfanisi: emfanisiStyl(onoma) });   // πριν την αλλαγή προβολής: το ilios_ui ξέρει ήδη
+        if (ctx.emfanisi.api() !== emf) ctx.emfanisi.api(emf);
+        else ctx.emfanisi.efarmogi();   // ακμές και τζάμια του στυλ
+        ctx.zitaSxediasi?.();
+      }
+      return ctx.styl ? 'sxhmatiko' : 'realistiko';
+    },
     /** Ρεαλιστική προβολή: poiotita('ypsili' | 'mesaia' | 'xamili') · katastasi() → {energi, poiotita, skies, periballon, enimeroseisSkias}. */
     realistiki: {
       poiotita: p => (ctx.realistiki ??= realistiki(ctx)).api.poiotita(p),
@@ -392,6 +417,13 @@ export function dimiourgia(canvas, r = {}) {
     },
     megethos,
     sxediase: () => ctx.zitaSxediasi(),
+    /** ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): στρώσεις άλλης πηγής (π.χ. έπιπλα / Η/Μ της μελέτης) πάνω στο μοντέλο· vale(Object3D) → αφαίρεση(). */
+    stroseis: {
+      vale: o => {
+        scene.add(o); ctx.zitaSxediasi();
+        return () => { scene.remove(o); ctx.zitaSxediasi(); };
+      },
+    },
     kamera: ctx.ploigisi.api,
     epilogi: ctx.epilogi.api,
     /** 3D-ΔΕΝΤΡΟ-02: απαλός φωτισμός στοιχείου από έξω (πέρασμα πάνω στο δέντρο) · fotise({orofos, id} | null). */
