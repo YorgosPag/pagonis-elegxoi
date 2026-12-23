@@ -293,6 +293,15 @@ th{font-weight:600;color:var(--mute)}
 .synopsi summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .synopsi details[open]{flex-basis:100%}
 .synopsi #ypo,.synopsi #made{margin:2px 0 0}
+/* #112 σημ. 1 και 5: η κεντρική πρόταση σε μία γραμμή (το πρώτο της κομμάτι) με σήματα κατάστασης· το χειρότερο εύρημα των
+   ορόφων φαίνεται πάντα, ακόμη και με κλειστή την παράγραφο (ποτέ κρυμμένο πρόβλημα). Κλικ ⇒ όλη η παράγραφος (#fpar). */
+.synopsi #fdet{font-size:15px;color:var(--white)}
+.synopsi #fdet>summary{color:var(--sky);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.synopsi #fdet>summary::-webkit-details-marker{display:none}
+.synopsi #fdet>summary::after{content:'▸ όλη η σύνοψη';font-size:12px;color:var(--on-sea-mute)}
+.synopsi #fdet[open]>summary::after{content:'▾'}
+.synopsi #find b{color:var(--pink)}
+.synopsi #fpar{margin:2px 0 0;font-size:14px;color:var(--sky);max-width:80ch}
 .pod .mel{margin:0 0 12px}
 /* wiring2 v2 (απόφαση 21/12 σημ. 4): «Όροφοι», «Τομή», «Εμφάνιση» του 3D σε μενού (menou.js) ⇒ η μπάρα 3D σε μία γραμμή */
 .k-menou[hidden]{display:none}
@@ -303,7 +312,7 @@ th{font-weight:600;color:var(--mute)}
 .fl .k-seg,.v3bar .k-seg{flex:none}
 .pod{background:var(--sea);color:var(--white);padding:16px}
 .pod .team{border-bottom:0;margin:12px 0 0;padding:0}
-@media print{.synopsi details:not([open]),.pod .team{display:none}}
+@media print{#synd:not([open]),.pod .team{display:none}}
 /* wiring3 (#56 / #61): ΘΕΜΑΤΑ όπως στους viewer BIM (BIMcollab, Trimble Connect, ACC Issues): πλαϊνό πάνελ ΔΙΠΛΑ στο 3D
    (ο καμβάς στενεύει, ResizeObserver), καρφίτσες πάνω στο μοντέλο. Το πάνελ κυλά μόνο το ίδιο· η .v3bar μένει wrap / visible. */
 .prov-3d .v3p.th-on,.prov-dipla .v3p.th-on{display:grid;grid-template-columns:minmax(0,1fr) min(380px,42%);grid-template-areas:"bar bar" "c th" "note note"}
@@ -441,7 +450,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <dialog class="vd" id="vd" aria-labelledby="vdt"><div class="vdh"><h2 id="vdt">Ιστορικό εκδόσεων</h2><button type="button" id="vdx" aria-label="Κλείσιμο">×</button></div><ul class="vdl" id="vdl"></ul><p class="vdf" id="vdf"></p></dialog>
 <div class="synopsi"><div class="in">
 <h1 id="title">Έλεγχοι έργου</h1>
-<p id="find">Φόρτωση δεδομένων…</p>
+<details id="fdet"><summary id="find">Φόρτωση δεδομένων…</summary><p id="fpar"></p></details>
 <details id="synd"><summary>Λεπτομέρειες</summary><p id="ypo"></p>
 <p id="made"></p>
 <button id="exodos" type="button" hidden>Αποσύνδεση</button>
@@ -690,9 +699,26 @@ function ovsum() {
 $('#ovt').onclick = e => { const b = e.target.closest('button[data-c]'); if (!b) return; st.c = b.dataset.c; if (b.dataset.f !== undefined) st.f = +b.dataset.f; save(); all(); };
 
 // --- header kai koumpia
+// #112 σημ. 1 / 5: μία γραμμή = το πρώτο κομμάτι της κεντρικής πρότασης (δόμηση) + σήμα οικοπέδου + σήμα του ΧΕΙΡΟΤΕΡΟΥ ορόφου
+// (Δεν περνά > Προσοχή > Πληροφορία > Εντάξει), με «+N» όταν κι άλλοι όροφοι έχουν την ίδια κατάσταση.
+const SOVAROTITA = ['fail', 'warn', 'info', 'ok'];
+function simataSynopsis(v) {
+  const sov = x => { const i = SOVAROTITA.indexOf(x); return i < 0 ? SOVAROTITA.length : i; };
+  const chip = (x, keim) => `<span class="chip s-${esc(x)}" title="${esc((STN[x] || STN.na)[1])}">${(STN[x] || STN.na)[0]} ${esc(keim)}</span>`;
+  let h = `<span>${md(String(v.headline || '').split(' · ')[0])}</span>`;
+  if (v.plot) h += chip(v.plot.st || 'na', 'Οικόπεδο: ' + (v.plot.badge || (STN[v.plot.st] || STN.na)[1]));
+  const fl = E.orofoi.map(o => ({o, x: (v.orofoi || {})[String(o.f)]})).filter(z => z.x && z.x.st);
+  if (fl.length) {
+    const m = Math.min(...fl.map(z => sov(z.x.st))), idia = fl.filter(z => sov(z.x.st) === m), z = idia[0];
+    h += z.x.st === 'ok' ? chip('ok', 'Όλοι οι όροφοι: εντάξει')
+      : chip(z.x.st, z.o.name + ': ' + (z.x.badge || (STN[z.x.st] || STN.na)[1]) + (idia.length > 1 ? ` · +${idia.length - 1} όροφοι` : ''));
+  }
+  return h;
+}
 function header() {
   const c = C(), v = V(c);
-  $('#find').innerHTML = md(v.headline || '');
+  $('#find').innerHTML = simataSynopsis(v);
+  $('#fpar').innerHTML = md(v.headline || '');
   $('#made').textContent = v.subline || '';
   document.querySelectorAll('#checks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === st.c));
   const ek = c.ekdoxes || [];
