@@ -347,3 +347,16 @@ test('ΠΡΟΒΟΛΗ-01: κλειστή μνήμη ή άκυρη τιμή ⇒ π
   const a = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi: { getItem: () => 'τίποτα', setItem() {} } });
   assert.equal(a.provoli(), 'orthografiki');
 });
+test('ΠΡΟΒΟΛΗ-01: χωρίς μνήμη, αλλαγή Σχηματικό → Ρεαλιστικό γίνεται προοπτικό· το γεγονός provoli του v3 ενημερώνει τα κουμπιά', async () => {
+  const doc = psevtikoDoc(), log = [], goneas = doc.createElement('div'), ak = [];
+  const v = v3Kameras(log); v.on = (ev, f) => { ak.push([ev, f]); return () => {}; };
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', mnimi: { getItem: () => null, setItem() {} }, styl: 'sxhmatiko', anoixe: ANOIGMA(v) });
+  await p.deixe(true);
+  assert.equal(p.provoli(), 'orthografiki');
+  const st = goneas.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  st.children.find(b => b.dataset.styl === 'realistiko').onclick();
+  assert.deepEqual(log.at(-1), ['provoli', 'prooptiki']);
+  assert.equal(p.provoli(), 'prooptiki');
+  const g = ak.find(x => x[0] === 'provoli'); assert.ok(g, 'εγγραφή στο γεγονός provoli');
+  g[1]('orthografiki'); assert.equal(p.provoli(), 'orthografiki');
+});

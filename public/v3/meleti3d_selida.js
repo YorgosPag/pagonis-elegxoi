@@ -211,6 +211,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   function epilogiXristi(s) {
     const t = vaneStyl(s);
     if (t === s) try { mnimi?.setItem?.(MNIMI_STYL, s); } catch { /* ιδιωτική περιήγηση */ }
+    let dikia = null; try { dikia = mnimi?.getItem?.(MNIMI_PROVOLI); } catch { /* ιδιωτική περιήγηση */ }
+    if (!(dikia in KEIMENA.provoli)) vaneProvoli(provoliProepilogis(t));   // χωρίς δική του επιλογή: η προβολή ακολουθεί το στυλ
     return t;
   }
   function stise() {
@@ -325,6 +327,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     kat = 'etoimo'; m.textContent = '';
     vaneStyl(stylTora);
     vaneProvoli(provoliTora);
+    apot.v3?.on?.('provoli', p => { if (p in KEIMENA.provoli) { provoliTora = p; deixeProvoli(); } });
     if (meleti) deixeEkdosi(e);
     if (themata) valeThemata();
     thesiErgou = valeThesiErgou(apot.v3).catch(err => console.warn('Θέση έργου (Ήλιος):', err));
