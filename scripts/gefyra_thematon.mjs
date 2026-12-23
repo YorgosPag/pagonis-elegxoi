@@ -13,7 +13,13 @@
 //   · Η σελίδα «↺ Επαναφορά (Ανοιχτό)» ⇒ το issue ξανανοίγει με σχόλιο· «✓ Επαλήθευση — Κλείσιμο» ⇒ σχόλιο στο (ήδη κλειστό) issue.
 // Χωρίς Cloud Functions / Storage / Blaze (πλάνο Spark): το τρέχει το bot των εγκρίσεων (egkriseis_telegram.mjs).
 // Οικονομία λήψεων (Spark: 10 GB/μήνα): σε κάθε γύρο ΜΟΝΟ λίστα κλειδιών (database:get --shallow)· για κάθε ΝΕΟ θέμα
-// μόνο τα μικρά πεδία json, katastasi, ypefthynos. Το stigmiotypo (εικόνα έως 300 KB) δεν ζητείται ποτέ.
+// ΜΙΑ ανάγνωση του κόμβου του (ΓΕΦ-ΑΝΘ-01, #518: αντί για τρεις, μία ανά πεδίο· κάθε κλήση του CLI κοστίζει ≈7'' μόνο
+// στο ξεκίνημα). Ο κόμβος έχει και το stigmiotypo (εικόνα έως 300 KB), που κατεβαίνει μία φορά ανά νέο θέμα και πετιέται
+// αμέσως: κρατιούνται μόνο τα json, katastasi, ypefthynos· η εικόνα δεν φεύγει ποτέ προς GitHub / Telegram.
+// Λογαριασμός Spark: ≤ 300 KB × νέα θέματα· ακόμη και 1.000 θέματα τον μήνα = 0,3 GB από τα 10 GB.
+// ΓΕΦ-ΑΝΘ-01 (#518): οι ΑΝΑΓΝΩΣΕΙΣ ξαναδοκιμάζονται (EPANALIPSI_ANAGNOSIS: exponential backoff με full jitter, η πρακτική
+// του AWS Architecture Blog / Google SRE)· οι ΕΓΓΡΑΦΕΣ γίνονται μία φορά, όπως πριν (όλα ή τίποτα). Κάθε αποτυχία γράφει
+// κωδικό εξόδου + stderr του CLI στο log και στο μήνυμα του σφάλματος (άρα και στην ειδοποίηση του #488).
 // Ένα issue ανά guid (idempotent): το σώμα έχει κρυφή σήμανση <!-- thema-3d guid=… -->· πριν από κάθε δημιουργία το bot
 // διαβάζει τα issues της ετικέτας και, αν βρει τη σήμανση, κρατά το υπάρχον (π.χ. μετά από διακοπή ανάμεσα στα βήματα).
 // ΘΕΜ-ΠΛΑΙΣΙΟ (Γιώργος 21/12/2026, BCF: το θέμα διαβάζεται χωρίς viewer): πίνακας «Πλαίσιο» στο issue και μία γραμμή στο Telegram
@@ -40,6 +46,7 @@ import { grammesPlaisiou, syntomoPlaisio } from '../public/v3/plaisio_thematos.j
 import { egkyroSimeioKatopsis, mikosKatopsis } from '../public/v3/themata_bcf.js';
 import { REPO } from './egkriseis_koina.mjs';
 import { RIZA, firebase, mePrososrino } from './koina.mjs';
+import { LIXI } from './me_orio.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
 
 export const ETIKETA = 'thema-3d';
@@ -97,7 +104,25 @@ export const ORIO_ARITHMON = 20;
 export const RIZA_ARITHMON = 'themata_ar';
 export const ARXEIO_MNIMIS = join(RIZA, '.katastasi', 'gefyra_thematon.json');
 const ORIO_GH_MS = 60_000;
-const ORIO_FIREBASE_MS = 60_000;
+/** ΓΕΦ-ΑΝΘ-01 (#518): όριο ανά κλήση του Firebase CLI (ήταν 60'': κάποιες αναγνώσεις κολλούσαν λίγο πάνω από αυτό). */
+export const ORIO_FIREBASE_MS = 120_000;
+/** ΓΕΦ-ΑΝΘ-01 (#518): επανάληψη ΜΟΝΟ των αναγνώσεων. Αναμονή πριν από την προσπάθεια i+1 (i = 0, 1, …):
+ *  τυχαία στο [0, min(megistoMs, vasiMs · 2^i)] (full jitter). */
+export const EPANALIPSI_ANAGNOSIS = Object.freeze({ prospatheies: 3, vasiMs: 5_000, megistoMs: 30_000 });
+export const kathysterisi = (i, tyxaio = Math.random, { vasiMs, megistoMs } = EPANALIPSI_ANAGNOSIS) =>
+  Math.round(Math.min(1, Math.max(0, tyxaio())) * Math.min(megistoMs, vasiMs * 2 ** i));
+
+const mianGrammi = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+/** ΓΕΦ-ΑΝΘ-01 (#518): σφάλμα του Firebase CLI σε μία γραμμή: «κωδικός 124 (λήξη χρόνου) · <stderr>». Πάντα με κωδικό,
+ *  και «κενό stderr» όταν το CLI δεν είπε τίποτα (πριν έβγαινε κενό μήνυμα). Χωρίς email (πάει και στο Telegram). */
+export function perigrafiSfalmatosFirebase(e) {
+  const k = e?.kodikos;
+  const kodikos = Number.isInteger(k) ? `κωδικός ${k}${k === LIXI ? ' (λήξη χρόνου)' : ''}` : e?.sima ? `σήμα ${e.sima}` : 'χωρίς κωδικό εξόδου';
+  const keimeno = 'stderr' in Object(e)
+    ? mianGrammi(e.stderr) || mianGrammi(e.stdout)
+    : mianGrammi(String(e?.message ?? '').replace(/^firebase \S+ απέτυχε:/, ''));
+  return xorisEmail(`${kodikos} · ${keimeno ? kopse(keimeno, 200) : 'κενό stderr'}`);
+}
 
 export const simansi = guid => `<!-- thema-3d guid=${guid} -->`;
 export const SIMANSI = /<!--\s*thema-3d\s+guid=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\s*-->/;
@@ -316,7 +341,7 @@ export function mnimiStiMnimi() {
 
 /**
  * Ένας γύρος της γέφυρας.
- * d = { vasi: { lista(ergo) → guid[], pedio(ergo, guid, onoma) → τιμή },
+ * d = { vasi: { lista(ergo) → guid[], thema(ergo, guid) → { json, katastasi, ypefthynos }, pedio(ergo, guid, onoma) → τιμή },
  *       gh: { issues() → [{number, url, body}], dimiourgise({titlos, soma}) → {n, url}, kleise(n, sxolio) },
  *       steile(text), mnimi, erga: string[], log, tora: () => ms }
  *       vasi.prosElegxo(ergo, guid, enimerosi) · gh.kleista() → Map(issue → {pr} | {anatheorisi}) · gh.anoixe(n, sxolio)
@@ -339,9 +364,7 @@ export async function gyrosGefyras(d) {
     const ekremi = guids.filter(g => { const e = d.mnimi.pare(`${ergo}/${g}`); return !e || (!e.akyro && !e.telegram); });
     for (const guid of ekremi.slice(0, ORIO_GYROU)) {
       const k = `${ergo}/${guid}`;
-      const pedia = {};
-      for (const p of PEDIA) pedia[p] = await d.vasi.pedio(ergo, guid, p);
-      const t = themaApoEggrafi(guid, pedia);
+      const t = themaApoEggrafi(guid, await d.vasi.thema(ergo, guid));   // ΓΕΦ-ΑΝΘ-01: μία ανάγνωση, όχι μία ανά πεδίο
       if (!t) { log(`✗ θέμα ${k}: δεν διαβάζεται, το προσπερνώ`); d.mnimi.vale(k, { akyro: true }); continue; }
       let e = d.mnimi.pare(k) || {};
       if (!e.n) {
@@ -407,35 +430,62 @@ export async function gyrosGefyras(d) {
 
 // ---- Πραγματικοί πελάτες (υπολογιστής γραφείου) ----
 
-/** Η βάση μέσω Firebase CLI (λογαριασμός του Γιώργου, όπως prosvasi.mjs / sygxronismos.mjs). fb = άλλο firebase για δοκιμές. */
-export function vasiFirebase(fb = firebase) {
-  const diavase = orismata => mePrososrino(f => {
+/**
+ * Η βάση μέσω Firebase CLI (λογαριασμός του Γιώργου, όπως prosvasi.mjs / sygxronismos.mjs). fb = άλλο firebase για δοκιμές.
+ * ΓΕΦ-ΑΝΘ-01 (#518): οι αναγνώσεις (lista, thema, pedio) είναι ασύγχρονες και ξαναδοκιμάζονται έως
+ * epanalipsi.prospatheies φορές· κάθε αποτυχημένη προσπάθεια = γραμμή στο log με κωδικό + stderr. Οι εγγραφές μία φορά.
+ * koimisou / tyxaio: για δοκιμές (χωρίς πραγματική αναμονή, χωρίς τύχη).
+ */
+export function vasiFirebase(fb = firebase, {
+  log = () => {}, orioMs = ORIO_FIREBASE_MS, epanalipsi = EPANALIPSI_ANAGNOSIS,
+  koimisou = ms => new Promise(r => setTimeout(r, ms)), tyxaio = Math.random,
+} = {}) {
+  const miaAnagnosi = orismata => mePrososrino(f => {
     const ex = join(f, 'timi.json');
-    fb(['database:get', ...orismata, '--output', ex], ORIO_FIREBASE_MS);
+    fb(['database:get', ...orismata, '--output', ex], orioMs);
     const k = readFileSync(ex, 'utf8').trim();
     return k ? JSON.parse(k) : null;
   });
+  const diavase = async orismata => {
+    const n = Math.max(1, epanalipsi.prospatheies | 0);
+    let teleytaio;
+    for (let i = 0; i < n; i++) {
+      if (i) await koimisou(kathysterisi(i - 1, tyxaio, epanalipsi));
+      try { return miaAnagnosi(orismata); } catch (e) {
+        teleytaio = e;
+        log(`✗ firebase database:get ${orismata[0]} (προσπάθεια ${i + 1}/${n}): ${perigrafiSfalmatosFirebase(e)}`);
+      }
+    }
+    // σταθερό κείμενο (χωρίς χρόνους / προσπάθειες): ο φύλακας του #488 μετρά τα ΙΔΙΑ σφάλματα στη σειρά
+    throw Object.assign(new Error(`firebase database:get ${orismata[0]} απέτυχε ${n} φορές· ${perigrafiSfalmatosFirebase(teleytaio)}`), { aitia: teleytaio });
+  };
   return {
-    lista(ergo) {
+    async lista(ergo) {
       if (!ERGO_ID.test(ergo)) throw new Error(`άκυρο έργο: ${ergo}`);
-      const x = diavase([`/themata/${ergo}`, '--shallow']);
+      const x = await diavase([`/themata/${ergo}`, '--shallow']);
       return x && typeof x === 'object' ? Object.keys(x) : [];
     },
-    pedio(ergo, guid, onoma) {
+    /** ΜΙΑ ανάγνωση του κόμβου ενός θέματος → { json, katastasi, ypefthynos } (μόνο τα PEDIA· το stigmiotypo πετιέται). */
+    async thema(ergo, guid) {
+      if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid)) throw new Error(`άκυρη διαδρομή θέματος: ${ergo}/${guid}`);
+      const x = await diavase([`/themata/${ergo}/${guid}`]);
+      return Object.fromEntries(PEDIA.map(p => [p, x && typeof x === 'object' ? x[p] ?? null : null]));
+    },
+    async pedio(ergo, guid, onoma) {
       if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid) || !PEDIA.includes(onoma)) throw new Error(`άκυρη διαδρομή θέματος: ${ergo}/${guid}/${onoma}`);
       return diavase([`/themata/${ergo}/${guid}/${onoma}`]);
     },
     /** Η ΜΟΝΗ εγγραφή στο themata/: katastasi = «Προς έλεγχο» + ένα σχόλιο, σε ΕΝΑ update (ή όλα ή τίποτα). Υπάρχον θέμα μόνο. */
-    prosElegxo(ergo, guid, enimerosi) {
+    async prosElegxo(ergo, guid, enimerosi) {
       if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid)) throw new Error(`άκυρη διαδρομή θέματος: ${ergo}/${guid}`);
       elegxosEnimerosis(guid, enimerosi);
       // ξανά η κατάσταση ακριβώς πριν: θέμα που σβήστηκε ή άλλαξε στο μεταξύ δεν αγγίζεται (ούτε φτιάχνεται ορφανός κόμβος)
-      const kat = diavase([`/themata/${ergo}/${guid}/katastasi`]);
+      const kat = await diavase([`/themata/${ergo}/${guid}/katastasi`]);
       if (!ANOIXTES.includes(kat)) throw new Error(`το θέμα ${ergo}/${guid} δεν είναι πια ανοιχτό (${kat ?? 'δεν υπάρχει'})`);
       mePrososrino(f => {
         const arxeio = join(f, 'prosElegxo.json');
         writeFileSync(arxeio, JSON.stringify(enimerosi));
-        fb(['database:update', `/themata/${ergo}/${guid}`, arxeio, '--force'], ORIO_FIREBASE_MS);
+        fb(['database:update', `/themata/${ergo}/${guid}`, arxeio, '--force'], orioMs);   // μία φορά: όχι επανάληψη
       });
     },
     /** ΘΕΜ-ΑΡ: themata_ar/<έργο>/<guid> = n (ένας θετικός ακέραιος· τίποτε άλλο). */
@@ -444,7 +494,7 @@ export function vasiFirebase(fb = firebase) {
       mePrososrino(f => {
         const arxeio = join(f, 'arithmos.json');
         writeFileSync(arxeio, JSON.stringify(n));
-        fb(['database:set', `/${RIZA_ARITHMON}/${ergo}/${guid}`, arxeio, '--force'], ORIO_FIREBASE_MS);
+        fb(['database:set', `/${RIZA_ARITHMON}/${ergo}/${guid}`, arxeio, '--force'], orioMs);   // μία φορά: όχι επανάληψη
       });
     },
   };

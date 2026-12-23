@@ -685,7 +685,7 @@ async function trexe() {
     gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo)).get(repo),
     tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
   };
-  const gefyra = { vasi: vasiFirebase(), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
+  const gefyra = { vasi: vasiFirebase(undefined, { log: d.log }), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
   // BOT-ΕΠΑΝ-01 (#488): ίδιο σφάλμα της γέφυρας N φορές ⇒ ΜΙΑ ειδοποίηση· νέος κώδικας στον δίσκο ⇒ επανεκκίνηση, όποιος κι αν τον έφερε
   const sfalmataGefyras = fylakasSfalmatonGefyras({ N: sfalmataApoRythmiseis(rythmiseis), steile: fakelos.steile, log: d.log });
   const kodikas = fylakasKodika({ apotypoma: () => apotypomaKodika(RIZA) });
