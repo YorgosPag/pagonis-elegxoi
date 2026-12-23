@@ -18,6 +18,19 @@ export const MEGISTI_KLISI = 80 * Math.PI / 180;
 const EVAISTHISIA = 0.004;          // rad ανά pixel συρσίματος
 const VIMA_RODELAS = 0.5;           // μ. ανά «δόντι» ροδέλας
 const MATIA = 2;                    // μ.: ο στόχος της κάμερας μπροστά από το μάτι
+/** #448: ως τόσα px κίνησης το πάτημα είναι κλικ (επιλογή του viewer)· πέρα, σύρσιμο = ματιά. Ίδιο με το KLIK_PX του epilogi.js. */
+export const ORIO_KLIK_PX = 5;
+/**
+ * #448: έξοδος με τη ροδέλα (όπως το ξεζουμάρισμα στο Street View). «Δόντι» = ένα βήμα ροδέλας προς τα έξω (≈ 100 px).
+ * dontia: τόσα συνεχόμενα δόντια προς τα έξω ⇒ έξοδος· dontiaStoOrio: τόσα όταν το βήμα πίσω δεν προχωρά (τοίχος / όριο)·
+ * pausiMs: παύση που μηδενίζει το μέτρημα. Ένα δόντι προς τα μέσα το μηδενίζει επίσης.
+ */
+export const EXODOS_RODELAS = Object.freeze({ dontia: 8, dontiaStoOrio: 3, pausiMs: 800 });
+/** Δόντια ροδέλας ενός γεγονότος wheel (deltaMode 0 = px, 1 = γραμμές, 2 = σελίδες), έως 1 ανά γεγονός. */
+export const dontiaRodelas = e => {
+  const d = Math.abs(e.deltaY ?? 0), k = e.deltaMode === 1 ? 1 / 3 : e.deltaMode === 2 ? 1 : 1 / 100;
+  return Math.min(1, d * k);
+};
 
 const PLIKTRA = {
   w: 'mpros', W: 'mpros', ArrowUp: 'mpros', s: 'piso', S: 'piso', ArrowDown: 'piso',
@@ -144,7 +157,10 @@ const energa = new WeakMap();   // μία περιήγηση «μέσα» ανά
  * Μπες μέσα στον χώρο feats[xoros]. Επιστρέφει { exodos, vima, pata, katastasi, energo } ή null αν δεν είναι χώρος.
  * canvas: για σύρσιμο / ροδέλα / πλήκτρα (χωρίς canvas μόνο το api, π.χ. στα τεστ).
  */
-export function mpesMesa(v3, { canvas = null, feats, xoros, simeio = null, ypsos = YPSOS_MATIOU, otanVgei = null } = {}) {
+export function mpesMesa(v3, {
+  canvas = null, feats, xoros, simeio = null, ypsos = YPSOS_MATIOU, otanVgei = null, orioKlik = ORIO_KLIK_PX, exodosRodelas = {},
+} = {}) {
+  const ER = { ...EXODOS_RODELAS, ...exodosRodelas };
   const f = feats?.[xoros];
   if (!einaiXoros(f)) return null;
   const palio = energa.get(v3);
@@ -177,7 +193,8 @@ export function mpesMesa(v3, { canvas = null, feats, xoros, simeio = null, ypsos
     efarmose();
   }
 
-  // --- είσοδος από τη σελίδα: σύρσιμο = ματιά, ροδέλα = βήμα, πλήκτρα = περπάτημα, Esc = έξοδος
+  // --- είσοδος από τη σελίδα: σύρσιμο = ματιά, κλικ = επιλογή του viewer, ροδέλα = βήμα (πολύ προς τα έξω: έξοδος),
+  //     πλήκτρα = περπάτημα, Esc = έξοδος
   const ac = new AbortController(), signal = ac.signal;
   const patimena = new Set();
   let raf = null, proigoumeno = null, syrsimo = null, grigora = false;
@@ -204,25 +221,41 @@ export function mpesMesa(v3, { canvas = null, feats, xoros, simeio = null, ypsos
   if (goneas && dv) {
     const opts = { capture: true, signal };
     const stoCanvas = e => e.target === canvas;
+    // #448: το πάτημα και το άφημα φτάνουν στον viewer (epilogi.js: κλικ ≤ 5 px = επιλογή, κάρτα, νέο θέμα BCF με την
+    // κάμερα της περιήγησης)· την κίνηση την κρατάμε εμείς, ώστε η πλοήγηση του viewer να μη γυρίζει την κάμερα.
     goneas.addEventListener('pointerdown', e => {
       if (!stoCanvas(e) || (e.button ?? 0) !== 0) return;
-      e.stopPropagation(); e.preventDefault?.();
-      syrsimo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      e.preventDefault?.();
+      syrsimo = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, gyrise: false };
       canvas.setPointerCapture?.(e.pointerId);
     }, opts);
     goneas.addEventListener('pointermove', e => {
       if (!syrsimo || e.pointerId !== syrsimo.id) return;
       e.stopPropagation();
+      if (!syrsimo.gyrise && Math.hypot(e.clientX - syrsimo.x0, e.clientY - syrsimo.y0) <= orioKlik) return;   // ακόμη κλικ
+      syrsimo.gyrise = true;
       kita(-(e.clientX - syrsimo.x) * EVAISTHISIA, -(e.clientY - syrsimo.y) * EVAISTHISIA);
       syrsimo.x = e.clientX; syrsimo.y = e.clientY;
     }, opts);
-    const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopPropagation(); syrsimo = null; } };
+    const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) syrsimo = null; };
     goneas.addEventListener('pointerup', telos, opts);
     goneas.addEventListener('pointercancel', telos, opts);
+    // ροδέλα: βήμα· αρκετά συνεχόμενα δόντια προς τα έξω (λιγότερα όταν το βήμα πίσω δεν προχωρά) ⇒ έξοδος, όπως το «Έξοδος»
+    let exo = 0, exoOrio = 0, rodelaPrin = -Infinity;
+    const tora = () => dv.performance?.now?.() ?? Date.now();
     goneas.addEventListener('wheel', e => {
       if (!stoCanvas(e)) return;
       e.stopPropagation(); e.preventDefault?.();
-      vima(-Math.sign(e.deltaY) * VIMA_RODELAS);
+      const t = tora();
+      if (t - rodelaPrin > ER.pausiMs) { exo = 0; exoOrio = 0; }
+      rodelaPrin = t;
+      if (!(e.deltaY > 0)) { exo = 0; exoOrio = 0; if (e.deltaY < 0) vima(VIMA_RODELAS); return; }
+      const [x0, z0] = [x, z];
+      vima(-VIMA_RODELAS);
+      const d = dontiaRodelas(e);
+      exo += d;
+      if (Math.hypot(x - x0, z - z0) < 1e-6) exoOrio += d;
+      if (exo >= ER.dontia - 1e-9 || exoOrio >= ER.dontiaStoOrio - 1e-9) exodos();
     }, { capture: true, passive: false, signal });
     const pedio = t => /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName ?? '') || t?.isContentEditable;
     dv.addEventListener('keydown', e => {

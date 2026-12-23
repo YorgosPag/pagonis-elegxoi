@@ -97,7 +97,19 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden`);
 
-    // ΑΝΘΡ-ΣΥΡΣΗ (#448): άκυρο άφημα (πίσω πάνω στο κουμπί) ⇒ δεν μπαίνει, το εικονίδιο γυρίζει και σβήνει
+    // #448: ροδέλα προς τα έξω από μέσα ⇒ έξω, όπως το «Έξοδος» (κρύβεται, ξαναφαίνεται το ανθρωπάκι)
+    await s.klik(LAVI);
+    await s.perimene(`!document.querySelector(${JSON.stringify(MESA)}).hidden`);
+    const kentro = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect();
+      return [b.left + b.width / 2, (Math.max(b.top, 0) + Math.min(b.bottom, innerHeight)) / 2];`);
+    for (let i = 0; i < 12; i++) await pontiki('mouseWheel', kentro, { deltaX: 0, deltaY: 100 });
+    await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden && !document.querySelector(${JSON.stringify(LAVI)}).hidden`, 'ροδέλα έξω ⇒ έξοδος', 3000);
+
+    // ΑΝΘΡ-ΣΥΡΣΗ (#448): άκυρο άφημα (πίσω πάνω στο κουμπί) ⇒ δεν μπαίνει, το εικονίδιο γυρίζει και σβήνει.
+    // Το κουμπί ξαναμετριέται: μετά την είσοδο / έξοδο η σελίδα μπορεί να κύλησε.
+    apo.splice(0, 2, ...await s.trexe(`const l = document.querySelector(${JSON.stringify(LAVI)}).getBoundingClientRect();
+      return [l.left + l.width / 2, l.top + l.height / 2];`));
+    assert.equal(await s.trexe(`return document.elementFromPoint(${apo[0]}, ${apo[1]})?.className;`), LAVI.slice(1), 'το ανθρωπάκι κάτω από τον δείκτη (2)');
     await pontiki('mouseMoved', apo);
     await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
     for (const p of [[apo[0] - 40, apo[1] - 40], [apo[0] - 20, apo[1] - 20], apo]) await pontiki('mouseMoved', p, { buttons: 1 });
