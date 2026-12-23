@@ -1602,6 +1602,41 @@ const V3 = (() => {
         if (anamoni && A && A.fortothike()) { const g = anamoni; anamoni = null; anoixeSyndesmo(g); }
       } });
     themata = A.themata();
+    // ΜΕΤ-ΣΕΛ (pagonis-bim#305) · ΔΙΑΓ-02 (#431 / #437): «Διαγραφή» και «Μετακίνηση» δίπλα στην «Κάμερα» του 3D (Revit: Modify ›
+    // Delete / Move). Γράφουν θέμα-εντολή (BCF TopicType «Διαγραφή» / «Μετακίνηση») με την όψη και στιγμιότυπο στην ΙΔΙΑ αποθήκη
+    // θεμάτων (A)· το αίτημα JSON για το pagonis-bim βγαίνει από το θέμα (entoles.js). Η επιλογή μετρά όπως κι αν έγινε: κλικ,
+    // δέντρο, κάτοψη ή από μέσα με το ανθρωπάκι (#449). Delete = «Διαγραφή»· Esc / Enter στο πάνελ της «Μετακίνησης».
+    if (M.diagrafiUI && M.metakinisiUI && M.themaEntolis) {
+      const ent = document.createElement('div');
+      ent.className = 'fl pk'; ent.id = 'v3entoles'; ent.setAttribute('role', 'group'); ent.setAttribute('aria-label', 'Εντολές στοιχείου 3D');
+      $('#v3kam').after(ent);
+      const orofosTou = new WeakMap(), IDX3 = X3.idx || { orofoi: [] };
+      const epilegmena = () => v3.epilogi.epilegmena().map(x => {
+        const ft = (v3.stoixeia(x.orofos) || [])[x.id];
+        if (ft) orofosTou.set(ft, x.orofos);
+        return ft;
+      }).filter(Boolean);
+      const orofos = ft => {
+        const o = orofosTou.get(ft), r = IDX3.orofoi.find(x => String(x.id) === String(o));
+        return r ? (r.onoma || String(o)) : (o != null ? String(o) : null);
+      };
+      const minima = t => { pes(t); msg(t); };
+      const grapse = async e => {
+        let stg = null; try { stg = await mikro(P.stigmiotypo()); } catch (er) {}
+        const opsi = P.opsi(e.entoli === 'metakinisi' ? 'Μετακίνηση' : 'Διαγραφή');
+        const t = M.themaEntolis({ entoli: e, opsi, stigmiotypo: stg, syggrafeas }) || M.themaEntolis({ entoli: e, opsi, syggrafeas });
+        return !!(t && await A.prosthese(t));
+      };
+      const koina = { epilegmena, syndedemenos: () => !!syggrafeas, orofos, grapse, minima };
+      const diag = M.diagrafiUI(ent, koina);
+      const met = M.metakinisiUI(ent, { ...koina, gizmo: v3.metakinisi });
+      X.entoles3d = { diagrafi: diag, metakinisi: met };   // για τα τεστ της σελίδας και τον έλεγχο από την κονσόλα
+      v3.on('epilogi', () => { diag.ananeosi(); met.ananeosi(); });
+      document.addEventListener('keydown', ev => {   // τα πεδία της «Μετακίνησης» το έχουν ήδη πάρει (preventDefault)
+        if (ev.defaultPrevented) return;
+        if (!met.pliktro(ev)) diag.pliktro(ev);
+      });
+    }
     // ΘΕΜ-ΑΡ: «#336» στην κάρτα και στην καρφίτσα· άρνηση / κανόνες που δεν ανέβηκαν = κενός χάρτης (μένει «ΘΕΜ-01»)
     if (vasi && M.akroasiArithmon) M.akroasiArithmon({ fb: vasi.fb, ergo: vasi.ergo, allagi: m => { arMap = m; lista.arithmoi(m); karf(); } });
     // νέο θέμα = εντολή διόρθωσης: επιλεγμένα στοιχεία (IfcGuid) + όψη + στιγμιότυπο (μικρό PNG, ώστε να χωρά στην αποθήκη)
