@@ -270,11 +270,12 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
       for (const { mesh, kor, arx } of merh.get(k.index) || []) {
         mesh.updateMatrixWorld(true);
         const M = mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert(), pos = mesh.geometry.getAttribute('position');
+        const kan = pos.normalized === true, cl = a => (kan ? Math.max(-1, Math.min(1, a)) : a);   // κβαντισμένες θέσεις (KHR_mesh_quantization)
         kor.forEach((v, j) => {
           tmp.set(arx[j * 3], arx[j * 3 + 1], arx[j * 3 + 2]).applyMatrix4(M);
           const w = thesiSimeiou(k.arthrosi, t, [tmp.x, tmp.y, tmp.z]);
           tmp.set(w[0], w[1], w[2]).applyMatrix4(Minv);
-          pos.setXYZ(v, tmp.x, tmp.y, tmp.z);
+          pos.setXYZ(v, cl(tmp.x), cl(tmp.y), cl(tmp.z));
         });
         pos.needsUpdate = true; allagmena.add(mesh);
       }

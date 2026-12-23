@@ -103,3 +103,56 @@ test('fyllaOrofon: κινεί όλους τους φορτωμένους ορό�
   o.thesi(0);
   assert.ok(koryfesKosmou(m, 0).some(p => Math.abs(p.x) <= 0.02 + 1e-6) && koryfesKosmou(m, 0).every(p => Math.abs(p.x) <= 0.02 + 1e-6));
 });
+
+// ΚΙΝ-02 (#528): ο προσαρμογέας πάνω στο arthroseis.js
+test('ΚΙΝ-02: το αποτέλεσμα είναι ίδιο με την απευθείας αλυσίδα vresFylla → apoAxonaMentesedon → elegktisKinisis', async () => {
+  const A = await import('../../public/v3/arthroseis.js');
+  const f = feats(), m1 = plegma(f), m2 = plegma(f);
+  fyllaIfc({ THREE, feats: f, meshes: [m1] }).thesi(60);
+  const l = vresFylla(f).fylla[0];
+  const r = A.apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: 180 });
+  assert.ok(r.ok);
+  A.elegktisKinisis({ THREE, meshes: [m2], kinita: [{ index: l.index, arthrosi: r.arthrosi }] }).thesi(60 / 180);
+  const a = koryfesKosmou(m1, l.index), b = koryfesKosmou(m2, l.index);
+  a.forEach((p, i) => assert.ok(p.distanceTo(b[i]) < 1e-5));
+  // και με το χέρι: δεξιόστροφα 60° γύρω από τον κάθετο άξονα (ίδιο αποτέλεσμα με τον παλιό τύπο)
+  const apo = koryfesKosmou(plegma(f), l.index);
+  a.forEach((p, i) => { const e = peristrofi(apo[i].toArray(), l.axonas, Math.PI / 3); assert.ok(p.distanceTo(new THREE.Vector3(...e)) < 1e-4); });
+});
+
+test('ΚΙΝ-02: επαναφορά χωρίς σφάλμα, αρνητική γωνία / kateythynsi −1 και αλλαγή φοράς ενδιάμεσα', () => {
+  const f = feats(), m = plegma(f), apo = koryfesKosmou(m, 0).map(p => p.toArray());
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  c.thesi(70); c.thesi(-40); c.thesi(30, { kateythynsi: -1 }); c.thesi(0);
+  koryfesKosmou(m, 0).forEach((p, i) => p.toArray().forEach((x, j) => assert.ok(Math.abs(x - apo[i][j]) < 1e-5)));
+  const m2 = plegma(f);
+  fyllaIfc({ THREE, feats: f, meshes: [m2] }).thesi(-45);
+  const g = plegma(f); fyllaIfc({ THREE, feats: f, meshes: [g] }).thesi(45, { kateythynsi: -1 });
+  koryfesKosmou(m2, 0).forEach((p, i) => assert.ok(p.distanceTo(koryfesKosmou(g, 0)[i]) < 1e-5));
+});
+
+test('ΚΙΝ-02: φύλλο χωρίς δύο μεντεσέδες δεν κινείται και αναφέρεται με τον λόγο (Κ-099)', () => {
+  const f = feats(), m = plegma(f), apo = koryfesKosmou(m, 3).map(p => p.toArray());
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  assert.deepEqual(c.thesi(90).map(k => k.gid), ['GID-FYLLO-A']);
+  assert.deepEqual(koryfesKosmou(m, 3).map(p => p.toArray()), apo);
+  assert.deepEqual(c.choris.map(x => x.logos), ['χωρίς μεντεσέδες']);
+  // μόνο ένας μεντεσές → επίσης όχι
+  const f2 = feats().filter(x => x.n !== 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1');
+  assert.equal(fyllaIfc({ THREE, feats: f2, meshes: [plegma(f2)] }).thesi(90).length, 0);
+});
+
+test('ΚΙΝ-02: fyllaOrofon.thesiTimi(0..1) και η εντολή «Άνοιγμα φύλλων» στο μητρώο', async () => {
+  const { fyllaOrofon } = await import('../../public/v3/fylla_ifc.js');
+  const M = await import('../../public/v3/mitroo_entolon.js');
+  const f = feats(), m = plegma(f);
+  const FL = new Map([['1', { id: '1', meshes: [m], feats: f }]]);
+  const o = fyllaOrofon({ THREE, v3: { eswteriko: { FL }, sxediase() {} } });
+  assert.deepEqual(o.thesiTimi(0.5), ['GID-FYLLO-A']);
+  assert.equal(o.gwnia(), 45); assert.equal(o.timi(), 0.5);
+  o.thesiTimi(2); assert.equal(o.gwnia(), 90);
+  o.thesiTimi(0);
+  assert.ok(koryfesKosmou(m, 0).every(p => Math.abs(p.x) <= 0.02 + 1e-6));
+  const x = M.vresEntoli('anoigma-fyllon');
+  assert.ok(x && x.epiloges.includes('#v3fyllak'));
+});
