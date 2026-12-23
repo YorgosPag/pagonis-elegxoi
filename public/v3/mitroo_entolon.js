@@ -51,6 +51,7 @@ export const MITROO = Object.freeze([
   e('krypse', 'Απόκρυψη', 'eye-off', 'eikonidio', [], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
   e('ola', 'Δείξε όλα', 'eye', 'eikonidio', [], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', [], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
+  e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
   // Θέματα
   e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
   e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),

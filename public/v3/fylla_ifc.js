@@ -7,6 +7,10 @@
 // και του κάτω μεντεσέ. Φύλλο χωρίς δύο μεντεσέδες ΔΕΝ κινείται (ούτε μαντεύεται πλευρά): μένει στη λίστα `choris` της αναφοράς.
 // Μετακινούνται οι κορυφές του ίδιου του στοιχείου (ίδιο πλέγμα, ίδιο GlobalId, ίδια επιλογή/χρώμα), από τα αρχικά τους
 // (η θέση «κλειστό» φυλάσσεται μία φορά· η σκίαση είναι flat, χωρίς κάθετους) — άρα το κλείσιμο επαναφέρει ακριβώς το μοντέλο και δεν συσσωρεύεται σφάλμα.
+// ΚΙΝ-02 (#528, ADR-0014): το module είναι πλέον ΛΕΠΤΟΣ ΠΡΟΣΑΡΜΟΓΕΑΣ πάνω στο arthroseis.js (vresFylla → apoAxonaMentesedon →
+// elegktisKinisis)· η περιστροφή και η κίνηση των κορυφών ζουν ΜΟΝΟ εκεί. Εδώ μένει η αναγνώριση φύλλων / μεντεσέδων από τα features.
+
+import { apoAxonaMentesedon, elegktisKinisis, peristrofiSimeiou } from './arthroseis.js';
 
 export const GWNIA_ANOIGMATOS = 90;       // μοίρες, προεπιλογή (στο #477: από το Pset)
 const ANOXI_AGGIGMATOS = 0.03;            // μ.: πόσο μπορούν να απέχουν τα κουτιά φύλλου–μεντεσέ και να θεωρούνται «δίπλα»
@@ -48,60 +52,38 @@ export function vresFylla(feats) {
  */
 export function peristrofi(p, axonas, rad) {
   const d = [axonas.p1[0] - axonas.p0[0], axonas.p1[1] - axonas.p0[1], axonas.p1[2] - axonas.p0[2]];
-  const m = Math.hypot(...d); const k = [d[0] / m, d[1] / m, d[2] / m];
-  const v = [p[0] - axonas.p0[0], p[1] - axonas.p0[1], p[2] - axonas.p0[2]];
-  const c = Math.cos(rad), s = Math.sin(rad), kv = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
-  const kxv = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
-  return [0, 1, 2].map(i => axonas.p0[i] + v[i] * c + kxv[i] * s + k[i] * kv * (1 - c));
+  const m = Math.hypot(...d);
+  return peristrofiSimeiou(p, axonas.p0, [d[0] / m, d[1] / m, d[2] / m], rad);
 }
 
+/** Όριο της άρθρωσης που φτιάχνει ο προσαρμογέας (μοίρες): η `thesi(moires)` δέχεται οποιαδήποτε γωνία ως το όριο. */
+const ORIO_MOIRON = 180;
+
 /**
- * Ο ελεγκτής των φύλλων ενός ορόφου.
+ * Ο ελεγκτής των φύλλων ενός ορόφου (προσαρμογέας πάνω στο arthroseis.js).
  * @param {object} o  { THREE, feats, meshes }: meshes = τα πλέγματα του ορόφου (με attribute `fid` ή `_feature_id_0`).
  * @returns {{ fylla, choris, thesi(moires, {kateythynsi}?): {gid, gwnia}[], gwnia: () => number, anoikta: () => boolean }}
  */
 export function fyllaIfc({ THREE, feats, meshes }) {
   const { fylla, choris } = vresFylla(feats);
-  const apo = new Map();                   // index φύλλου → { mesh, kor: Int[], arxiki: Float32Array (τοπικές), kanonika: bool }
+  // Δύο αρθρώσεις ανά φύλλο (φορά +1 / −1, όριο 0..ORIO_MOIRON μοίρες)· η τιμή 0..1 = |γωνία| / ORIO_MOIRON.
+  const kinita = [];
   for (const l of fylla) {
-    for (const mesh of meshes) {
-      const fa = mesh.geometry.getAttribute('fid') || mesh.geometry.getAttribute('_feature_id_0'); if (!fa) continue;
-      const kor = [];
-      for (let i = 0; i < fa.count; i++) if (Math.round(fa.getX(i)) === l.index) kor.push(i);
-      if (!kor.length) continue;
-      const pos = mesh.geometry.getAttribute('position'), arx = new Float32Array(kor.length * 3);
-      kor.forEach((v, j) => { arx[j * 3] = pos.getX(v); arx[j * 3 + 1] = pos.getY(v); arx[j * 3 + 2] = pos.getZ(v); });
-      const prev = apo.get(l.index);
-      if (prev) prev.merh.push({ mesh, kor, arx }); else apo.set(l.index, { merh: [{ mesh, kor, arx }] });
+    for (const fora of [1, -1]) {
+      const r = apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: ORIO_MOIRON, fora });
+      if (r.ok) kinita.push({ index: l.index, fora, arthrosi: r.arthrosi });
+      else if (fora === 1) choris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: r.logos });
     }
   }
+  const kinisi = elegktisKinisis({ THREE, meshes, kinita });
   let trexousa = 0;
-  const tmp = new THREE.Vector3();
 
   function thesi(moires, { kateythynsi = 1 } = {}) {
-    const rad = THREE.MathUtils.degToRad(Number(moires) || 0) * (kateythynsi < 0 ? -1 : 1);
-    const kinithikan = [];
-    for (const l of fylla) {
-      const x = apo.get(l.index); if (!x) continue;
-      for (const { mesh, kor, arx } of x.merh) {
-        mesh.updateMatrixWorld(true);
-        const M = mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert();
-        const pos = mesh.geometry.getAttribute('position');
-        const kan = pos.normalized === true;
-        kor.forEach((v, j) => {
-          tmp.set(arx[j * 3], arx[j * 3 + 1], arx[j * 3 + 2]).applyMatrix4(M);
-          const w = peristrofi([tmp.x, tmp.y, tmp.z], l.axonas, rad);
-          tmp.set(w[0], w[1], w[2]).applyMatrix4(Minv);
-          const cl = a => (kan ? Math.max(-1, Math.min(1, a)) : a);
-          pos.setXYZ(v, cl(tmp.x), cl(tmp.y), cl(tmp.z));
-        });
-        pos.needsUpdate = true;
-        mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere();
-      }
-      kinithikan.push({ gid: l.gid, gwnia: Number(moires) || 0 });
-    }
-    trexousa = Number(moires) || 0;
-    return kinithikan;
+    const g = Number(moires) || 0;
+    const fora = (g < 0 ? -1 : 1) * (kateythynsi < 0 ? -1 : 1);
+    const k = kinisi.thesi(Math.min(Math.abs(g), ORIO_MOIRON) / ORIO_MOIRON, { filtro: x => x.fora === fora });
+    trexousa = g;
+    return k.filter(x => kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: g }));
   }
 
   return { fylla, choris, thesi, gwnia: () => trexousa, anoikta: () => trexousa !== 0 };
@@ -134,6 +116,9 @@ export function fyllaOrofon({ THREE, v3 }) {
       v3?.sxediase?.();
       return gids;
     },
+    /** Το ίδιο με τιμή 0..1 (κουμπί / ρυθμιστικό «Άνοιγμα φύλλων»): 0 = κλειστά, 1 = τέρμα ανοιχτά (GWNIA_ANOIGMATOS). */
+    thesiTimi(timi, opts) { return this.thesi(GWNIA_ANOIGMATOS * Math.min(1, Math.max(0, Number(timi) || 0)), opts); },
+    timi: () => trexousa / GWNIA_ANOIGMATOS,
     gwnia: () => trexousa,
     /** Φύλλα χωρίς άξονα (δεν κινούνται): { orofos, gid, onoma, logos } */
     choris: () => ola().flatMap(([rec, c]) => c.choris.map(x => ({ orofos: rec.id, ...x }))),
