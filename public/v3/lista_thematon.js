@@ -3,6 +3,7 @@
 // (BCF Components = IfcGuid του IFC, epilogi.vres). Τα θέματα ΔΕΝ αποθηκεύονται εδώ: κάθε αλλαγή πάει στη σελίδα με allagi(θέμα),
 // και η σελίδα αποφασίζει πού γράφεται. Όπως το dentro.js: εμφάνιση ΜΕΣΑ σε δοχείο της σελίδας, κλάσεις v3-themata-*.
 import { ftiaxeSyndesmo } from './syndesmos_thematos.js';
+import { eikonidioSvg } from './grammi_ergaleion.js';
 import { etiketaArithmou } from './arithmoi_thematon.js';
 import { EIDIKOTITES, KATASTASEIS, SOVAROTITES, egkyroThema, etiketaThematos, filtroSovarotitas, onomaEidikotitas } from './themata.js';
 import { KATASTASEIS_FILTROU, KLEISTO, PROS_ELEGXO, filtroKatastasis, filtroThematon, keimenoProsElegxo, metrisiKatastaseon } from './filtro_thematon.js';
@@ -134,7 +135,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   const K = {
     lista: 'Θέματα ελέγχου', filtro: 'Φίλτρο σοβαρότητας', kanena: 'Κανένα θέμα.', kanenaFiltro: 'Κανένα θέμα με αυτή τη σοβαρότητα.',
     katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', filtroKat: 'Φίλτρο κατάστασης', kleista: 'Εμφάνιση κλειστών',
-    epalitheusi: '✓ Επαλήθευση — Κλείσιμο', epalitheusiTitlos: 'Η διόρθωση ελέγχθηκε: το θέμα γίνεται «Κλειστό»',
+    epalitheusi: 'Επαλήθευση — Κλείσιμο', epalitheusiTitlos: 'Η διόρθωση ελέγχθηκε: το θέμα γίνεται «Κλειστό»',
     epanafora: '↺ Επαναφορά (Ανοιχτό)', epanaforaTitlos: 'Η διόρθωση δεν στέκει: το θέμα ξανανοίγει',
     kryfo: 'Το θέμα κρύβεται από το φίλτρο κατάστασης (π.χ. «Εμφάνιση κλειστών»).', anoixe: 'Δείξε το θέμα στο 3D', antigrafi: 'Αντιγραφή συνδέσμου θέματος', antigraftike: 'Ο σύνδεσμος αντιγράφηκε.', apotyxia: 'Δεν φτιάχτηκε σύνδεσμος για αυτή τη σελίδα.',
     entoli: 'Εντολή διόρθωσης', antigrafiEntolis: 'Αντιγραφή', antigrafiEntolisTitlos: 'Αντιγραφή της εντολής διόρθωσης (για νέο θέμα)',
@@ -247,7 +248,9 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     });
     const kan = el('span', ar ? 'v3-themata-kanonas v3-themata-arithmos' : 'v3-themata-kanonas', etiketaThematos(t, ar));
     kan.title = ar ? `Θέμα ${ar} · ${kanonas}` : kanonas; styl(kan, STYL_SIMA);
-    const syn = el('button', 'v3-themata-syndesmos', '🔗'); syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi); styl(syn, STYL_EIKONIDIO);
+    // ΕΙΚ-02 (#530): εικονίδιο Tabler «link» αντί για emoji· χωρίς createElementNS (τεστ) μένει άδειο με aria-label
+    const syn = el('button', 'v3-themata-syndesmos'); if (typeof egg.createElementNS === 'function') syn.append(eikonidioSvg(egg, 'link'));
+    syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi); styl(syn, STYL_EIKONIDIO);
     syn.addEventListener('click', async () => {
       const s = ftiaxeSyndesmo(egg.defaultView.location.href, t.guid);
       if (!s) { minima.textContent = K.apotyxia; return; }   // σελίδα που δεν είναι http(s): κανένας σύνδεσμος

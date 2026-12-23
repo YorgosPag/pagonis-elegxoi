@@ -10,14 +10,24 @@ import {
   PROEPILOGES, ETOIMES, thesiIliou, apoTopiki, seTopiki, kateythynsiSkinis, geoApoIndex, anatoliDysi,
   fotismosApoUrl, urlMeFotismo, epomenosTropos, entasiIliou, endeixiIliou,
 } from './ilios.js';
+import { eikonidioSvg } from './grammi_ergaleion.js';
+
+// ΕΙΚ-02 (#530): εικονίδιο Tabler (sprite) αντί για σύμβολο Unicode (☀ ☾ ▶ ❚❚)· το κείμενο μένει (mono: γίνεται aria-label)
+function eik(b, onoma, keimeno, mono = false) {
+  b.textContent = mono ? '' : keimeno;
+  if (mono && !b.getAttribute?.('aria-label')) b.setAttribute('aria-label', keimeno);
+  const doc = b.ownerDocument;
+  if (typeof doc?.createElementNS === 'function') { const s = eikonidioSvg(doc, onoma); if (b.firstChild) b.insertBefore(s, b.firstChild); else b.append(s); }
+  return b;
+}
 
 export const KEIMENA = Object.freeze({
-  ilios: '☀ Ήλιος', iliosT: 'Ήλιος: σκιές για ημερομηνία και ώρα (θέση και βορράς του έργου)',
+  ilios: 'Ήλιος', iliosT: 'Ήλιος: σκιές για ημερομηνία και ώρα (θέση και βορράς του έργου)',
   xorisGeo: 'Ο Ήλιος χρειάζεται τη θέση του έργου (IfcSite: γεωγραφικό πλάτος / μήκος) στα δεδομένα 3D',
   // ΗΛΙΟΣ-ΜΕΛ-01: όταν ζητηθεί Ήλιος χωρίς θέση έργου, ΠΟΤΕ σιωπηλή αποτυχία· φαίνεται αυτό στην ένδειξη
   xorisGeoMinima: 'Ο Ήλιος δεν ανοίγει: λείπει η θέση του έργου (IfcSite: γεωγραφικό πλάτος / μήκος) από τα δεδομένα 3D του IFC.',
-  nyxta: '☾ Νύχτα', nyxtaT: 'Νύχτα: σκοτάδι με τα φωτιστικά του μοντέλου (IfcLightFixture)',
-  meleti: 'Μελέτη ημέρας', paixe: '▶', pafsi: '❚❚', taxytita: 'Ταχύτητα', etoimes: 'Έτοιμες…',
+  nyxta: 'Νύχτα', nyxtaT: 'Νύχτα: σκοτάδι με τα φωτιστικά του μοντέλου (IfcLightFixture)',
+  meleti: 'Μελέτη ημέρας', paixe: 'Αναπαραγωγή', pafsi: 'Παύση', taxytita: 'Ταχύτητα', etoimes: 'Έτοιμες…',
   fota: n => (n ? `Νύχτα · ${n} φωτιστικά του μοντέλου` : 'Νύχτα · κανένα φωτιστικό (IfcLightFixture) στους ορόφους που φαίνονται'),
 });
 
@@ -82,13 +92,14 @@ export function iliosUI(ctx) {
     const taxy = el('select', 'v3-ilios-taxytita'); taxy.setAttribute('aria-label', KEIMENA.taxytita);
     taxy.append(...P.meleti.taxytites.map(t => epilogi(`${t}×`, String(t))));
     for (const x of [imera, ora, etoimes, taxy]) Object.assign(x.style, { font: '13px system-ui, sans-serif', minHeight: styl.minHeight });
-    Object.assign(paixe.style, styl);
+    Object.assign(paixe.style, styl); eik(paixe, 'player-play', KEIMENA.paixe, true);
     pinakas.append(imera, ora, etoimes, paixe, taxy);
     const endeixi = el('div', 'v3-ilios-endeixi'); endeixi.setAttribute('role', 'status'); endeixi.setAttribute('aria-live', 'polite');
     Object.assign(endeixi.style, { font: '600 12px/1.4 system-ui, sans-serif', color: '#123', background: 'rgba(255,255,255,.92)', padding: '2px 8px', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,.25)' });
     endeixi.hidden = true;
     const grammi = el('div', 'v3-ilios-koumpia'); Object.assign(grammi.style, { display: 'flex', gap: '6px' });
     const bIlios = el('button', 'v3-ilios-koumpi', KEIMENA.ilios), bNyxta = el('button', 'v3-nyxta-koumpi', KEIMENA.nyxta);
+    eik(bIlios, 'sun', KEIMENA.ilios); eik(bNyxta, 'moon', KEIMENA.nyxta);
     for (const b of [bIlios, bNyxta]) { b.type = 'button'; b.setAttribute('aria-pressed', 'false'); Object.assign(b.style, styl); }
     bNyxta.title = KEIMENA.nyxtaT;
     grammi.append(bIlios, bNyxta);
@@ -122,7 +133,7 @@ export function iliosUI(ctx) {
     for (const [b, on] of [[ui.bIlios, tropos === 'ilios'], [ui.bNyxta, tropos === 'nyxta']]) { b.style.background = on ? '#123' : '#fff'; b.style.color = on ? '#fff' : '#123'; }
     ui.pinakas.hidden = tropos !== 'ilios'; ui.pinakas.style.display = tropos === 'ilios' ? 'flex' : 'none';
     if (stigmi) { ui.imera.value = stigmi.slice(0, 10); ui.ora.value = stigmi.slice(11); }
-    ui.paixe.textContent = timer ? KEIMENA.pafsi : KEIMENA.paixe; ui.paixe.setAttribute('aria-pressed', String(!!timer));
+    eik(ui.paixe, timer ? 'player-pause' : 'player-play', timer ? KEIMENA.pafsi : KEIMENA.paixe, true); ui.paixe.setAttribute('aria-pressed', String(!!timer));
     let k = '';
     if (tropos === 'ilios') k = !geo ? KEIMENA.xorisGeo : thesi ? endeixiIliou(thesi) : '';
     else if (tropos === 'nyxta') k = KEIMENA.fota(fotaNyxtas.length);
