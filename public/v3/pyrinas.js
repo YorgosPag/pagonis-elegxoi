@@ -33,6 +33,7 @@ import { mikrosXartis } from './mikros_xartis.js';
 import { seiraEpipedon } from './taxinomisi_epipedon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
+import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 
 const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
@@ -248,6 +249,13 @@ export function dimiourgia(canvas, r = {}) {
     if (h && ((sha && h !== sha) || (shaEuretiriou && h !== shaEuretiriou))) throw new Error(`κουφώματα ορόφου ${id}: το αρχείο δεν ταιριάζει με το αποτύπωμά του (sha256)`);
     return loader.parseAsync(u.buffer, '');
   };
+  /** 3D-ΜΕΣΑ-01 (#44): το GLB των χώρων (r.fortosi('xoroi')), μόνο με sha256 ίσο με του ευρετηρίου (υποχρεωτικό). */
+  ctx.fortoseXorous = async shaEuretiriou => {
+    const { u, sha } = await seBytes(await r.fortosi(KLEIDI_XORON));
+    const h = await sha256hex(u); if (katastrafike) throw new Error(KATASTRAFIKE);
+    if (!shaEuretiriou || h !== shaEuretiriou || (sha && h !== sha)) throw new Error('χώροι: το αρχείο δεν ταιριάζει με το αποτύπωμα του ευρετηρίου (sha256)');
+    return loader.parseAsync(u.buffer, '');
+  };
 
   /** Το κουτί όσων φαίνονται (από το ευρετήριο: δεν χρειάζεται να έχουν φορτωθεί). */
   ctx.oria = (ids = ctx.oratoi()) => {
@@ -354,6 +362,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
   ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now()), typos, klimaka);
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07 (#367): κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
+  ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01 (#44): GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01 (#44): ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
   ctx.mikrosXartis = mikrosXartis(ctx);   // ΣΥΓ-06: μικρός χάρτης κάτω αριστερά· τέλος με το ctx.signal
   thema();
@@ -373,9 +382,11 @@ export function dimiourgia(canvas, r = {}) {
     finirismaApoKonta: nai => ctx.emfanisi.lodFinirismatos(nai),
     xromatismos(k) { ctx.xromatismos = k === 'yliko' ? 'yliko' : 'layer'; for (const rec of ctx.FL.values()) vapse(rec); ctx.zitaSxediasi(); },
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
-    epipedo: (ly, orato) => ctx.oratotita.vale({ ly }, orato),
+    epipedo: (ly, orato) => (ctx.xoroi.einai(ly) ? ctx.xoroi.vale(ly, orato) : ctx.oratotita.vale({ ly }, orato)),
     /** Με τη σειρά κατασκευής (3D-ΟΜΑΔΕΣ-01, #45: taxinomisi_epipedon.js), όχι αλφαβητικά. */
-    epipedaPouXrisimopoiountai: () => seiraEpipedon((idx.materials || []).map(m => m.layer)),
+    epipedaPouXrisimopoiountai: () => seiraEpipedon([...(idx.materials || []).map(m => m.layer), ...ctx.xoroi.epipeda()]),
+    /** 3D-ΜΕΣΑ-01 (#44): οι χώροι (xoroi3d.js): einai(ly) · orato(ly) · vale(ly, orato) · fortose() · katastasi() · featsOrofou(id). */
+    xoroi: ctx.xoroi,
     /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
     emfanisi: ctx.emfanisi.api,
     /** Ρεαλιστική προβολή: poiotita('ypsili' | 'mesaia' | 'xamili') · katastasi() → {energi, poiotita, skies, periballon, enimeroseisSkias}. */

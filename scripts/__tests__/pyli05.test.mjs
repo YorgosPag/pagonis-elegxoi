@@ -168,12 +168,8 @@ describe('ΠΥΛΗ-05: labeled → μήνυμα «έτοιμο για έγκρι
     assert.equal(sxolia.length, 0);
   });
 
-  test('workflow και κοινό action: γεγονός labeled, ίδια ετικέτα με τον κώδικα, γεγονός και ετικέτα περνούν μέσω env', () => {
-    const diavase = f => readFileSync(new URL(`../../.github/${f}`, import.meta.url), 'utf8');
-    const wf = diavase('workflows/telegram-egkrisi.yml'), action = diavase('actions/telegram-egkrisi/action.yml');
-    assert.match(wf, /^ {4}types: \[opened, reopened, ready_for_review, labeled\]$/m);
-    assert.ok(wf.includes(`(github.event.action != 'labeled' || github.event.label.name == '${ETIKETES.elegxthike}')`));
-    assert.match(wf, /^ {6}cancel-in-progress: false$/m);
+  test('κοινό action (για το pagonis-bim): γεγονός και ετικέτα περνούν μέσω env', () => {
+    const action = readFileSync(new URL('../../.github/actions/telegram-egkrisi/action.yml', import.meta.url), 'utf8');
     assert.match(action, /default: \$\{\{ github\.event\.action \}\}/);
     assert.match(action, /default: \$\{\{ github\.event\.label\.name \}\}/);
     assert.match(action, /^ {8}ENERGEIA: \$\{\{ inputs\.energeia \}\}$/m);

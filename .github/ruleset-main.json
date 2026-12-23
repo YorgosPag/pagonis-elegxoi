@@ -1,0 +1,30 @@
+{
+  "name": "main - ΠΥΛΗ-Γ (#436)",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {"context": "gitleaks", "integration_id": 15368},
+          {"context": "montela-public", "integration_id": 15368},
+          {"context": "syntaxi", "integration_id": 15368},
+          {"context": "dokimes", "integration_id": 15368},
+          {"context": "dekto-syntonisti"}
+        ]
+      }
+    }
+  ]
+}

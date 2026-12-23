@@ -25,9 +25,11 @@ const PLIKTRA = {
 };
 
 const klasi = f => (Array.isArray(f?.ifc) ? f.ifc : [f?.ifc]);
+/** Κλάση IfcSpace ή IfcSpace.<PredefinedType> (η εξαγωγή γράφει π.χ. «IfcSpace.INTERNAL», σχόλιο 7968791958 στο #44). */
+export const einaiIfcSpace = f => klasi(f).some(k => /^IfcSpace(\.|$)/.test(String(k ?? '')));
 /** Χώρος = IfcSpace με κουτί [minX, minY, minZ, maxX, maxY, maxZ] (Y πάνω). */
 export function einaiXoros(f) {
-  return !!f && klasi(f).includes('IfcSpace') && Array.isArray(f.bb) && f.bb.length === 6 && f.bb.every(Number.isFinite);
+  return !!f && einaiIfcSpace(f) && Array.isArray(f.bb) && f.bb.length === 6 && f.bb.every(Number.isFinite);
 }
 
 const embado = bb => (bb[3] - bb[0]) * (bb[5] - bb[2]);
