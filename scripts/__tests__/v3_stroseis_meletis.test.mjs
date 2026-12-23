@@ -2,7 +2,7 @@
 // Μόνο συνθετικά δεδομένα· ψεύτικος v3 και ψεύτικο THREE (χωρίς WebGL).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bbAkinitou, elegxosEkdosis, oriaXoron, plaisioMeletis, prosartise, seV3, thesiOmadas } from '../../public/v3/stroseis_meletis.js';
+import { bbAkinitou, elegxosEkdosis, oriaXoron, plaisioMeletis, prosartise, seV3, stathmiDapedou, thesiOmadas } from '../../public/v3/stroseis_meletis.js';
 import { plaisioMeleti3d, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
 
 const A = 'a'.repeat(64), B = 'b'.repeat(64);
@@ -113,4 +113,28 @@ test('πλαίσιο v3: ίδια έκδοση ⇒ ήπια ένδειξη (role
   assert.equal(e.dataset.katastasi, 'idia');
   assert.equal(mpikan.length, 0);
   assert.match(pl.children.find(x => x.className === 'meleti-v3-minima').textContent, /δεν τοποθετούνται/);
+});
+
+// ΦΕΡ-ΜΕΛ-01 (#532): το IfcSpace κάθεται στη στάθμη L (πάνω στην πλάκα)· η μελέτη μετρά από το τελικό δάπεδο (FFL, +0,10).
+// Με το κάτω άκρο του IfcSpace οι στρώσεις έπεφταν 10 εκ. χαμηλά, μέσα στις επενδύσεις δαπέδου (z-fighting).
+test('ΦΕΡ-ΜΕΛ-01: στάθμη = FFL του ορόφου όταν υπάρχει· η στάθμη της μελέτης / παραμέτρου υπερισχύει· αλλιώς το IfcSpace', () => {
+  assert.equal(stathmiDapedou({ stathmes: { L: 3, FFL: 3.1 } }), 3.1);
+  for (const fo of [null, {}, { stathmes: {} }, { stathmes: { FFL: null } }, { stathmes: { FFL: '' } }, { stathmes: { FFL: 'x' } }])
+    assert.equal(stathmiDapedou(fo), null);
+  const pl = plaisioMeletis(D, XOROI, { ffl: 3.1 });
+  assert.equal(pl.stathmi, 3.1, 'από την FFL, όχι από το bb του IfcSpace (3)');
+  assert.deepEqual(seV3(pl, 400, 500).map(r3), [13, 3.1, -17]);
+  assert.equal(plaisioMeletis(D, XOROI, { ffl: null }).stathmi, 3, 'χωρίς FFL: το IfcSpace, όπως πριν');
+  assert.equal(plaisioMeletis(D, XOROI, { plaisio: { x0: 9, y0: 13, stathmi: 7 }, ffl: 3.1 }).stathmi, 7, 'ρητή στάθμη υπερισχύει');
+});
+
+test('ΦΕΡ-ΜΕΛ-01: ο v3 της μελέτης παίρνει τη στάθμη FFL του ορόφου του ακινήτου από το ευρετήριο του μοντέλου', async () => {
+  const doc = psevtikoDoc(), goneas = doc.createElement('div');
+  const v3 = { stroseis: { vale: () => () => {} } };
+  const euretirio = { orofoi: [{ id: 0, stathmes: { L: -3, FFL: -2.9 } }, { id: 1, stathmes: { L: 3, FFL: 3.1 } }] };
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X-1', meleti: D, three: async () => psevtikoThree(),
+    stroseis: ({ THREE }) => new THREE.Group(),
+    anoixe: async () => ({ ok: true, v3, orofos: '1', euretirio, xoroiFeats: XOROI }) });
+  await p.deixe(true);
+  assert.equal(p.apotelesma().plaisio.stathmi, 3.1);
 });

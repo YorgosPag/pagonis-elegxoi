@@ -181,16 +181,12 @@ test('στυλ: προεπιλογή «Σχηματικό» με τις παρα
   assert.equal(p.styl('άγνωστο'), 'realistiko', 'άγνωστο στυλ: καμία αλλαγή');
 });
 
-test('στυλ: κουμπί «Παλιό σχηματικό (αντίγραφο)» μόνο όταν το δίνει η σελίδα', async () => {
-  const doc = psevtikoDoc(), g1 = doc.createElement('div'), g2 = doc.createElement('div');
-  let klisi = 0;
-  await plaisioMeleti3d(doc, { goneas: g1, kwd: 'X', anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  await plaisioMeleti3d(doc, { goneas: g2, kwd: 'X', otanAntigrafo: () => klisi++, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  const omada = g => g.children[0].children.find(x => x.className === 'meleti-v3-styl');
-  assert.equal(omada(g1).children.length, 2);
-  const b = omada(g2).children.find(x => x.className === 'meleti-v3-antigrafo');
-  b.onclick();
-  assert.equal(klisi, 1);
+test('ΦΕΡ-ΜΕΛ-01 (#532): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)», ούτε όταν παλιά σελίδα δίνει otanAntigrafo / otanSxhmatiko', async () => {
+  const doc = psevtikoDoc(), g = doc.createElement('div');
+  await plaisioMeleti3d(doc, { goneas: g, kwd: 'X', otanAntigrafo: () => {}, otanSxhmatiko: () => {}, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
+  const omada = g.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  assert.equal(omada.children.length, 2, 'μόνο τα δύο στυλ του IFC');
+  assert.ok(!omada.children.some(x => x.className === 'meleti-v3-antigrafo'));
 });
 
 test('στυλ: θυμάται την επιλογή του χρήστη (localStorage)· χωρίς μνήμη ή με άκυρη τιμή, η προεπιλογή «Σχηματικό»', async () => {
@@ -216,13 +212,6 @@ test('στυλ: θυμάται την επιλογή του χρήστη (localS
   assert.equal(p3.styl('realistiko'), 'realistiko', 'κλειστή μνήμη: το στυλ αλλάζει, χωρίς σφάλμα');
 });
 
-test('στυλ: το παλιό όνομα `otanSxhmatiko` (πρώτο commit του #466) γίνεται δεκτό ως συνώνυμο του `otanAntigrafo`', async () => {
-  const doc = psevtikoDoc(), g = doc.createElement('div');
-  let klisi = 0;
-  await plaisioMeleti3d(doc, { goneas: g, kwd: 'X', mnimi: null, otanSxhmatiko: () => klisi++, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  g.children[0].children.find(x => x.className === 'meleti-v3-styl').children.find(x => x.className === 'meleti-v3-antigrafo').onclick();
-  assert.equal(klisi, 1);
-});
 
 test('λειτουργίες: τομή στο ύψος (εκ. → μ. από τη στάθμη), όψη τοίχου, γενική, ήλιος / νύχτα· ίδιες σε κάθε στυλ', async () => {
   for (const styl of ['sxhmatiko', 'realistiko']) {
