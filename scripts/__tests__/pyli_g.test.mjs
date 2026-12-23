@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO } from '../egkriseis_koina.mjs';
 import {
-  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, tiPrepei,
+  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, simansiEktosArxis, tiPrepei,
 } from '../pyli_g.mjs';
 import { apofasiElegxouClaude, simadi } from '../telegram_pr_minima.mjs';
 
@@ -189,7 +189,49 @@ describe('gyrosPylis', () => {
   });
 });
 
+describe('σήμανση ΔΕΚΤΟ εκτός αρχής (#446)', () => {
+  const ektos = (sha, x = {}) => ({ author_association: 'OWNER', created_at: '2026-12-23T11:00:00Z',
+    body: `Έλεγχος Claude: ΔΕΚΤΟ (${sha})\n\nκείμενο\n<!-- elegxos-claude apofasi=dekto sha=${sha} -->`, ...x });
+  test('simansiEktosArxis: μόνο μέλος, μόνο αυτό το sha, μόνο εκτός αρχής', () => {
+    assert.equal(simansiEktosArxis([ektos(SHA)], SHA), true);
+    assert.equal(simansiEktosArxis([ektos(SHA2)], SHA), false);
+    assert.equal(simansiEktosArxis([ektos(SHA, { author_association: 'NONE' })], SHA), false);
+    assert.equal(simansiEktosArxis([elegxos('dekto', SHA)], SHA), false);
+    assert.equal(simansiEktosArxis([], 'oxi-sha'), false);
+  });
+  test('δεν μετρά ως ΔΕΚΤΟ (αγκύρωση #109)· το status εξηγεί γιατί και το log το γράφει μία φορά', async () => {
+    assert.equal(apofasiElegxouClaude([ektos(SHA)], SHA).eidos, 'kanena');
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] }, sxolia: { [`${REPO}#7`]: [ektos(SHA)] } });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
+    await gyrosPylis(d);
+    await gyrosPylis(d);
+    const st = p.kliseis.filter(k => k[0] === 'status');
+    assert.equal(st.length, 1);
+    assert.equal(st[0][3], 'pending');
+    assert.match(st[0][4], /δεν είναι στην αρχή του σχολίου/);
+    assert.ok(st[0][4].length <= 140);
+    assert.equal(p.log.filter(m => /εκτός πρώτης γραμμής/.test(m)).length, 1);
+  });
+  test('νεότερο σωστό ΔΕΚΤΟ: success, χωρίς την εξήγηση', async () => {
+    const p = pseytiko({ prs: { [REPO]: [neoPR()] }, sxolia: { [`${REPO}#7`]: [ektos(SHA), elegxos('dekto', SHA, '2026-12-23T12:00:00Z')] } });
+    await gyrosPylis({ ...p.d, mnimi: mnimiPylisStiMnimi(true) });
+    const st = p.kliseis.find(k => k[0] === 'status');
+    assert.equal(st[3], 'success');
+  });
+});
+
 describe('mnimiPylisSeArxeio', () => {
+  test('krata γράφει το αρχείο (κλεισμένο PR φεύγει και από τον δίσκο)', () => {
+    const f = mkdtempSync(join(tmpdir(), 'pyli-g-'));
+    try {
+      const arxeio = join(f, 'pyli_g.json');
+      const m = mnimiPylisSeArxeio(arxeio);
+      m.vale('r#1', { protoeida: 5, stalthike: true });
+      m.vale('r#2', { protoeida: 6, stalthike: true });
+      m.krata(new Set(['r#1']));
+      assert.deepEqual(Object.keys(JSON.parse(readFileSync(arxeio, 'utf8')).anoigmata), ['r#1']);
+    } finally { rmSync(f, { recursive: true, force: true }); }
+  });
   test('χωρίς αρχείο = αρχική· γράφει και ξαναδιαβάζει· κρατά μόνο τα ανοιχτά', () => {
     const f = mkdtempSync(join(tmpdir(), 'pyli-g-'));
     try {
