@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
+import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
 import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
 import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
 
@@ -306,4 +306,44 @@ test('Ήλιος στη μελέτη: πηγές χωρίς dedomena3d (π.χ. �
     anoixe: ANOIGMA({ ilios: psevtikosIlios(log) }) });
   await p.deixe(true); await p.thesiErgou();
   assert.deepEqual(log, [['geo', null]]);
+});
+
+// ΠΡΟΒΟΛΗ-01 (#551): διακόπτης Προοπτικό ↔ Αξονομετρικό (kamera.js / ploigisi.provoli), μνήμη, προεπιλογή ανά στυλ.
+function v3Kameras(log) {
+  const v = psevtikosV3(log); let t = 'orthografiki';
+  v.kamera.provoli = p => { if (p) { t = p; log.push(['provoli', p]); } return t; };
+  return v;
+}
+test('ΠΡΟΒΟΛΗ-01: δύο κουμπιά· «Σχηματικό» ανοίγει αξονομετρικό, «Ρεαλιστικό» προοπτικό· η εναλλαγή καλεί την κάμερα και κρατιέται', async () => {
+  assert.equal(provoliProepilogis('sxhmatiko'), 'orthografiki'); assert.equal(provoliProepilogis('realistiko'), 'prooptiki');
+  const apothiki = new Map(), mnimi = { getItem: k => apothiki.get(k) ?? null, setItem: (k, v) => apothiki.set(k, String(v)) };
+  const doc = psevtikoDoc(), log = [], goneas = doc.createElement('div');
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', mnimi, styl: 'realistiko', anoixe: ANOIGMA(v3Kameras(log)) });
+  assert.equal(p.provoli(), 'prooptiki', 'ρεαλιστικό ⇒ προοπτικό χωρίς επιλογή χρήστη');
+  await p.deixe(true);
+  assert.deepEqual(log.find(x => x[0] === 'provoli'), ['provoli', 'prooptiki'], 'εφαρμόζεται μόλις ανοίξει');
+  const q = goneas.children[0].children.find(x => x.className === 'meleti-v3-provoli');
+  const [pr, ax] = q.children;
+  assert.equal(pr.textContent, 'Προοπτικό'); assert.equal(ax.textContent, 'Αξονομετρικό');
+  assert.equal(pr.attrs['aria-pressed'], 'true'); assert.equal(ax.attrs['aria-pressed'], 'false');
+  ax.onclick();
+  assert.deepEqual(log.at(-1), ['provoli', 'orthografiki']);
+  assert.equal(p.provoli(), 'orthografiki'); assert.equal(apothiki.get(MNIMI_PROVOLI), 'orthografiki');
+  assert.equal(ax.attrs['aria-pressed'], 'true'); assert.equal(pr.attrs['aria-pressed'], 'false');
+  assert.equal(p.provoli('άγνωστο'), 'orthografiki', 'άγνωστο: καμία αλλαγή');
+  // επόμενη φόρτωση: η επιλογή του χρήστη νικά την προεπιλογή του στυλ
+  const log2 = [], p2 = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi, styl: 'realistiko', anoixe: ANOIGMA(v3Kameras(log2)) });
+  assert.equal(p2.provoli(), 'orthografiki');
+  await p2.deixe(true);
+  assert.deepEqual(log2.find(x => x[0] === 'provoli'), ['provoli', 'orthografiki']);
+});
+test('ΠΡΟΒΟΛΗ-01: κλειστή μνήμη ή άκυρη τιμή ⇒ προεπιλογή στυλ, χωρίς σφάλμα· χωρίς v3.kamera δεν σπάει', async () => {
+  const doc = psevtikoDoc();
+  const kleisti = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } };
+  const p = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi: kleisti, anoixe: ANOIGMA({ styl: s => s }) });
+  assert.equal(p.provoli(), 'orthografiki');
+  await p.deixe(true);
+  assert.equal(p.provoli('prooptiki'), 'prooptiki');
+  const a = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi: { getItem: () => 'τίποτα', setItem() {} } });
+  assert.equal(a.provoli(), 'orthografiki');
 });
