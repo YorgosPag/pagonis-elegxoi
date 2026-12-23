@@ -4,6 +4,8 @@
 // «Μόνο αυτό» (Photoshop / Figma). Κενό επίπεδο στους ορόφους που φαίνονται: γκρίζο, ανενεργό, η ρύθμιση μένει (όπως η λίστα
 // της κάτοψης: κλάση keno, «Κενό σε αυτόν τον όροφο»). ΚΑΜΙΑ δική του κατάσταση ορατότητας: γράφει και διαβάζει το
 // oratotita.js (v3.epipedo / v3.oratotita.komvos). Ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου.
+// ΚΟΥΦ-3D-01 (#467): κάτω από «Όλα» / «Κανένα», διακόπτης «Ρολά» (IfcShadingDevice, rola.js) όταν υπάρχουν ρολά στους ορατούς
+// ορόφους. Κλειστός ⇒ κανένα ρολό δεν φαίνεται, όποιο κι αν είναι το επίπεδό του (και μετά από «Όλα» ή νέο όροφο)· θυμάται.
 import { epipedoStoixeiou } from './logiki.js';
 import {
   diavaseKleistes, elegxosTaxinomisis, grapseKleistes, katastasiOmadas, kenaEpipeda, omadaEpipedou, onomaEpipedou, taxinomise, xromaEpipedou,
@@ -11,6 +13,7 @@ import {
 import {
   katastasiGoneas, metanastefsiKleistes, OMADA_FEROUSA, OMADA_SKALES, paidiaMeStoixeia, SKALES, stoixeiaAnaPaidi,
 } from './foreas_organismos.js';
+import { diavaseRola, grapseRola, rolaGiaApokrypsi, stoixeiaRolon, TITLOS_ROLON } from './rola.js';
 
 export const KLASI = 'v3-ep';
 export const TITLOS_KENOU = 'Κενό σε αυτόν τον όροφο';
@@ -18,6 +21,8 @@ export const TITLOS_KENOU = 'Κενό σε αυτόν τον όροφο';
 /** Ύφος: πάνω στα κουμπιά .ly της σελίδας· sel = ο επιλογέας του δοχείου (με id, για να νικά το «#lyp .ly button»). */
 export const cssEpipedon = sel => `${sel} .${KLASI}-ola{display:flex;gap:6px;padding:2px 0 4px}
 ${sel} .${KLASI}-ola button{flex:1 1 0;justify-content:center}
+${sel} .${KLASI}-rola{display:flex;padding:0 0 4px}
+${sel} .${KLASI}-rola>button{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-omada{display:flex;flex-direction:column;gap:inherit;flex:1 1 100%;min-width:0}
 ${sel} .${KLASI}-kef,${sel} .${KLASI}-gr{display:flex;gap:4px;align-items:center;min-width:0}
 ${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3]{flex:1 1 auto;min-width:0}
@@ -47,6 +52,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
   const kleistes = (() => { const m = metanastefsiKleistes(diavaseKleistes(apothiki), apothiki); if (m.allakse) grapseKleistes(apothiki, m.kleistes); return m.kleistes; })();
   const ola = v3.epipedaPouXrisimopoiountai();
   let omades = [], kena = new Set(), ypografi = '', mazika = false;
+  let rola = [], rolaOrata = diavaseRola(apothiki);   // #467: τα ρολά των ορατών ορόφων ([{orofos, id, ly}]) και ο διακόπτης
   let paidia = null, skales = [];   // #386: κατά κλάση IFC (null = δεν υπάρχει πληροφορία κλάσης → παλιό μενού ανά επίπεδο)
 
   const riza = doc.head || doc.documentElement;
@@ -73,19 +79,33 @@ export function epipedaUI(doxeio, v3, r = {}) {
     const ana = stoixeiaAnaPaidi(v3.oratoiOrofoi().map(o => [o, v3.stoixeia(o)]), ly => omadaEpipedou(ly, ifc.get(ly)) === OMADA_FEROUSA);
     return { paidia: ana.exeiIfc ? paidiaMeStoixeia(ana) : null, skales: ana.exeiIfc ? ana.skales : [] };
   }
-  const ypografiTora = (om, f) => JSON.stringify([om.map(o => [o.id, o.epipeda]), f.paidia && f.paidia.map(p => [p.id, p.stoixeia.length]), f.skales.length]);
+  /** #467: τα ρολά των ορατών ορόφων, με το επίπεδο του καθενός (για το άνοιγμα: όχι μέσα σε κρυμμένο επίπεδο). */
+  function rolaTora() {
+    const oroi = v3.oratoiOrofoi().map(o => [o, v3.stoixeia(o)]), feats = new Map(oroi);
+    return stoixeiaRolon(oroi).map(x => ({ ...x, ly: epipedoStoixeiou(feats.get(x.orofos)[x.id]) }));
+  }
+  const dieftynsi = lis => lis.map(({ orofos, id }) => ({ orofos, id }));
+  const ypografiTora = (om, f, ro) => JSON.stringify([om.map(o => [o.id, o.epipeda]), f.paidia && f.paidia.map(p => [p.id, p.stoixeia.length]), f.skales.length, ro.length]);
 
   function xtise() {
     const ifc = ifcAna();
     omades = taxinomise(ola, ifc);
     const fo = foreas(ifc); paidia = fo.paidia; skales = fo.skales;
-    ypografi = ypografiTora(omades, fo);
+    rola = rolaTora();
+    ypografi = ypografiTora(omades, fo, rola);
     doxeio.textContent = '';
     if (r.titlos !== null) doxeio.append(el('span', null, r.titlos ?? 'Επίπεδα 3D'));
     const pano = el('div', `${KLASI}-ola`);
     pano.append(koumpi(null, 'Όλα', 'Όλα τα επίπεδα ορατά'), koumpi(null, 'Κανένα', 'Κανένα επίπεδο ορατό'));
     pano.children[0].dataset.ep = 'ola'; pano.children[1].dataset.ep = 'kanena';
     doxeio.append(pano);
+    if (rola.length) {
+      const gr = el('div', `${KLASI}-rola`);
+      const b = koumpi(null, null, `${TITLOS_ROLON} (IfcShadingDevice): εμφάνιση / απόκρυψη σε όλους τους ορόφους`);
+      b.dataset.rola = '1'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(rolaOrata));
+      b.append(el('span', `${KLASI}-tk`), doc.createTextNode(` ${TITLOS_ROLON} (${rola.length})`));
+      gr.append(b); doxeio.append(gr);
+    }
     const lista_omadon = [];
     for (const o of omades) {
       if (paidia && o.id === OMADA_FEROUSA) {   // ένας γονέας «Φέρων οργανισμός» με παιδιά κατά κλάση IFC
@@ -140,8 +160,10 @@ export function epipedaUI(doxeio, v3, r = {}) {
     const oratoi = v3.oratoiOrofoi();
     if (ola.length && oratoi.length) {
       const ifc = ifcAna();
-      if (ypografiTora(taxinomise(ola, ifc), foreas(ifc)) !== ypografi) xtise();
+      const ro = rolaTora();   // #467: πάντα τα τρέχοντα (άλλος όροφος με ίδιο πλήθος ρολών = άλλα στοιχεία)
+      if (ypografiTora(taxinomise(ola, ifc), foreas(ifc), ro) !== ypografi) xtise(); else rola = ro;
     }
+    epivoliRolon();
     kena = kenaEpipeda(ola, oratoi.map(o => v3.stoixeia(o)), epipedoStoixeiou);
     for (const ly of ola) if (v3.xoroi?.einai?.(ly)) kena.delete(ly);   // 3D-ΜΕΣΑ-01 (#44): οι χώροι ζουν στο δικό τους GLB (lazy)
     const ana = new Map();
@@ -158,6 +180,8 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const lis = listaPaidiou(b.dataset.fk), k = v3.oratotita.komvos(lis) ?? 'true';
       kp.set(b.dataset.fk, k); b.setAttribute('aria-pressed', k);
     }
+    const br = doxeio.querySelector('button[data-rola]');
+    if (br) { br.setAttribute('aria-checked', String(rolaOrata)); br.querySelector(`.${KLASI}-tk`).textContent = SIMADI[rolaOrata]; }
     for (const id of [OMADA_FEROUSA, OMADA_SKALES]) {
       const ck = doxeio.querySelector(`[data-omada-ck="${id}"]`); if (!ck || !paidia) continue;
       const k = katastasiGoneas(id === OMADA_SKALES ? [kp.get(SKALES.id)] : paidia.map(p => kp.get(p.id))) ?? 'true';
@@ -171,6 +195,21 @@ export function epipedaUI(doxeio, v3, r = {}) {
       ck.classList.toggle('keno', olaKena); ck.disabled = olaKena;
       ck.parentNode.querySelector(`.${KLASI}-mono`).disabled = olaKena;
     }
+  }
+
+  /** #467: διακόπτης κλειστός ⇒ κρύβει όσα ρολά φαίνονται ακόμη (μετά από «Όλα», επίπεδο, νέο όροφο). Χωρίς δεύτερη ανανέωση. */
+  function epivoliRolon() {
+    if (rolaOrata || !rola.length || v3.oratotita.komvos(dieftynsi(rola)) === 'false') return;
+    const krypse = rolaGiaApokrypsi(dieftynsi(rola), false, k => v3.oratotita.komvos(k));
+    if (!krypse.length) return;
+    mazika = true;
+    try { v3.oratotita.vale(krypse, false); } finally { mazika = false; }
+  }
+  /** #467: άνοιγμα / κλείσιμο του διακόπτη. Άνοιγμα: ξαναφαίνονται τα ρολά, εκτός από όσα είναι σε επίπεδο κρυμμένο ολόκληρο. */
+  function rolaDiakoptis(orato) {
+    rolaOrata = orato; grapseRola(apothiki, orato);
+    const lis = orato ? rola.filter(x => v3.oratotita.komvos({ ly: x.ly }) !== 'false') : rola;
+    if (lis.length) deixeStoixeia(dieftynsi(lis), orato); else ananeosi();
   }
 
   /** Πολλές αλλαγές μαζί: μία ανανέωση στο τέλος. */
@@ -191,6 +230,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
     const b = e.target.closest?.('button'); if (!b || b.disabled || !doxeio.contains(b)) return;
     if (b.dataset.ep === 'ola') return deixe(ola, true);
     if (b.dataset.ep === 'kanena') return deixe(ola, false);
+    if (b.dataset.rola) return rolaDiakoptis(!rolaOrata);
     if (b.classList.contains(`${KLASI}-velos`)) return anoigma(b.closest(`.${KLASI}-omada`).dataset.omada, b.getAttribute('aria-expanded') !== 'true');
     if (b.dataset.monoFk) return monoStoixeia(listaPaidiou(b.dataset.monoFk));
     if (b.dataset.fk) return e.altKey ? monoStoixeia(listaPaidiou(b.dataset.fk)) : deixeStoixeia(listaPaidiou(b.dataset.fk), b.getAttribute('aria-pressed') !== 'true');
@@ -219,6 +259,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
     ananeosi,
     omades: () => omades.map(o => ({ ...o, epipeda: [...o.epipeda] })),
     kena: () => new Set(kena),
+    rola: () => ({ orata: rolaOrata, plithos: rola.length }),
     anoigma: (id, anoixto) => anoigma(id, anoixto),
     katastrofi() {
       doxeio.removeEventListener('click', onClick);
