@@ -12,7 +12,8 @@ export function kodikosRepo(repo) {
   if (kod === undefined) throw new Error(`άγνωστο repository για εγκρίσεις: ${repo}`);
   return kod;
 }
-/** Το όνομα της εργασίας του telegram-egkrisi.yml: δεν μετρά στους ελέγχους (δεν κρίνει τον κώδικα). */
+/** Το όνομα της εργασίας του παλιού telegram-egkrisi.yml (μένει σε παλιά PR και στο pagonis-bim όσο υπάρχει): δεν μετρά
+ *  στους ελέγχους (δεν κρίνει τον κώδικα). Από τη ΠΥΛΗ-Γ (#436) το μήνυμα το στέλνει το bot (pyli_g.mjs). */
 export const ERGASIA_TELEGRAM = 'eidopoiisi-telegram';
 export const ETIKETES = {
   anamoni: 'anamoni-egkrisis', egkrithike: 'egkrithike', aporrifthike: 'aporrifthike', elegxthike: 'elegxthike-claude',
@@ -37,7 +38,8 @@ export const monoMitroo = diadromes =>
 /** Πύλη ελέγχου (ΠΥΛΗ-01, «required reviews»): merge μόνο αν ο Claude έβαλε την ετικέτα elegxthike-claude. Εξαίρεση
  *  (ΠΥΛΗ-02, κατά διαδρομή όπως τα CODEOWNERS / rulesets, όχι κατά όνομα): κλάδος kanonas/… ΚΑΙ όλα τα αρχεία (diadromes)
  *  κάτω από mitroo/. Ασφαλές από προεπιλογή: άγνωστος κλάδος, ετικέτες ή αρχεία = χρειάζεται έλεγχο. Νέο commit ⇒ η
- *  ετικέτα φεύγει (workflow akyrosi-elegxou.yml), άρα ο έλεγχος ισχύει μόνο για την έκδοση που είδε ο Claude. */
+ *  ετικέτα φεύγει (bot, pyli_g.mjs — ΠΥΛΗ-Γ, #436), άρα ο έλεγχος ισχύει μόνο για την έκδοση που είδε ο Claude· και το
+ *  required status check dekto-syntonisti του main δέχεται μόνο ΔΕΚΤΟ για το ίδιο head. */
 export const xreiazetaiElegxoClaude = ({ klados, etiketes, diadromes }) =>
   !(String(klados || '').startsWith(KLADOS_KANONA) && monoMitroo(diadromes))
   && !(etiketes || []).includes(ETIKETES.elegxthike);
