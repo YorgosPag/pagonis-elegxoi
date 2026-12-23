@@ -176,6 +176,9 @@
 .k-pop-melos-k a{color:inherit;overflow-wrap:anywhere}
 .k-pop-eide{color:var(--mute)}
 .k-pop-eide--nai{color:var(--ok-text)}
+/* ΠΑΡΟΥΣΙΑ-01: «συνδεδεμένος τώρα», πράσινη τελεία (--dot-ok, ίδια σε φωτεινό και σκοτεινό θέμα) με δαχτυλίδι στο χρώμα της κάρτας */
+.k-pop-parousia{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:var(--dot-ok);box-shadow:0 0 0 2px var(--card);vertical-align:middle}
+.k-pop-parousia[hidden]{display:none}
 .k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
 @media (max-width:720px){.k-kelyfos-ekdosi{display:none}}
 @media (max-width:480px){
