@@ -87,6 +87,34 @@ test('3D-ΔΕΝΤΡΟ-01: «Μόνο αυτό» σε κόμβο του δέντ�
   assert.deepEqual([kryfa('0'), kryfa('1'), kryfa('2')], ['0000', '0000', '0000']);
 });
 
+test('3D-ΔΕΝΤΡΟ-01: όψη απομόνωσης = απομόνωση (X-ray) και ισχύει και για όροφο που φορτώνει μετά, ως το «Δείξε όλα»', () => {
+  const { o, api, fortose, kryfa } = neo({ leitourgia: 'upto', orofos: '1' });
+  fortose('0'); fortose('1');
+  api.orise({ default_visibility: false, exceptions: [{ ifc_guid: 'z1' }, { ifc_guid: 'k2' }] });
+  assert.equal(o.apomonosi, true, 'όπως το «Μόνο αυτό»: τα κρυφά φαντάσματα στο X-ray');
+  fortose('2');
+  assert.deepEqual([kryfa('0'), kryfa('1'), kryfa('2')], ['1111', '1101', '0111'], 'ο 2ος: μόνο η εξαίρεση k2, όχι όλος ορατός');
+  // όψη με προεπιλογή «ορατό»: όχι απομόνωση· οι εξαιρέσεις κρύβονται και σε όροφο που φορτώνει μετά
+  const b = neo({ leitourgia: 'upto', orofos: '1' });
+  b.fortose('0'); b.fortose('1');
+  b.api.orise({ default_visibility: true, exceptions: [{ ifc_guid: 't2' }] });
+  assert.equal(b.o.apomonosi, false);
+  b.fortose('2');
+  assert.equal(b.kryfa('2'), '0100');
+  // «Δείξε όλα» σβήνει τον κανόνα της όψης· και το «Μόνο αυτό» τον αντικαθιστά
+  const c = neo({ leitourgia: 'upto', orofos: '1' });
+  c.fortose('0');
+  c.api.orise({ default_visibility: false, exceptions: [] });
+  c.api.vale({}, true);
+  assert.equal(c.o.apomonosi, false);
+  c.fortose('1');
+  assert.equal(c.kryfa('1'), '0000');
+  c.api.orise({ default_visibility: false, exceptions: [] });
+  c.api.monoAuto({ orofos: '1', id: 0 });
+  c.fortose('2');
+  assert.deepEqual([c.kryfa('1'), c.kryfa('2')], ['0111', '1111']);
+});
+
 test('πλέγμα χωρίς ορατό στοιχείο δεν σχεδιάζεται· με ένα ορατό σχεδιάζεται· η ελαφριά λειτουργία μένει ξεχωριστή', () => {
   const { ctx, o, api, fortose } = neo();
   const r = fortose('0'), orata = () => r.meshes.map(m => m.visible);
