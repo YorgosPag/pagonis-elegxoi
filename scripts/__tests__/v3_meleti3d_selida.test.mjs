@@ -129,10 +129,9 @@ function psevtikoDoc() {
   return { createElement: ftiaxe };
 }
 
-test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα, μετά μόνο εμφάνιση / απόκρυψη', async () => {
+test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα, μετά μόνο εμφάνιση / απόκρυψη· κανένα κουμπί σχηματικού (#466)', async () => {
   const doc = psevtikoDoc(), goneas = doc.createElement('div'), klisis = [];
-  let sxhm = 0;
-  const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'A-DI-2.03', otanSxhmatiko: () => sxhm++,
+  const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'A-DI-2.03',
     anoixe: async (c, r) => { klisis.push(r.kwd); return { ok: true } } });
   assert.equal(goneas.children.length, 0);
   assert.equal(p.katastasi(), 'adrano');
@@ -142,8 +141,8 @@ test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα,
   assert.deepEqual(klisis, ['A-DI-2.03'], 'ένα άνοιγμα');
   const pl = goneas.children[0];
   assert.equal(pl.hidden, false);
-  pl.children.find(x => x.tag === 'button').onclick();
-  assert.equal(sxhm, 1);
+  assert.ok(!pl.children.some(x => x.tag === 'button'), 'το σχηματικό 3D αποσύρθηκε');
+  assert.equal(p.ekdosi(), null, 'χωρίς μελέτη: κανένας έλεγχος έκδοσης');
 });
 
 test('πλαίσιο: αποτυχία ⇒ το μήνυμα στην οθόνη', async () => {

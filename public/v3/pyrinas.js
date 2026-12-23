@@ -392,6 +392,13 @@ export function dimiourgia(canvas, r = {}) {
     },
     megethos,
     sxediase: () => ctx.zitaSxediasi(),
+    /** ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): στρώσεις άλλης πηγής (π.χ. έπιπλα / Η/Μ της μελέτης) πάνω στο μοντέλο· vale(Object3D) → αφαίρεση(). */
+    stroseis: {
+      vale: o => {
+        scene.add(o); ctx.zitaSxediasi();
+        return () => { scene.remove(o); ctx.zitaSxediasi(); };
+      },
+    },
     kamera: ctx.ploigisi.api,
     epilogi: ctx.epilogi.api,
     /** 3D-ΔΕΝΤΡΟ-02: απαλός φωτισμός στοιχείου από έξω (πέρασμα πάνω στο δέντρο) · fotise({orofos, id} | null). */

@@ -36,3 +36,14 @@ test('η παραγόμενη σελίδα μελέτης ανοίγει τον 
   assert.ok(html.includes('window.MELETI3D'));
   assert.ok(ana('public/meleti-fortotis.js').includes('window.MELETI3D = pigesMontelou('));
 });
+
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): ένα 3D. Το σχηματικό αποσύρθηκε· οι στρώσεις της μελέτης μπαίνουν στον v3, με τον έλεγχο έκδοσης.
+test('η σελίδα μελέτης δεν έχει σχηματικό 3D ούτε three από CDN· οι στρώσεις και η μελέτη περνούν στον v3', () => {
+  const html = ana('public/meleti.html');
+  for (const x of ['build3', 'cdnjs.cloudflare.com/ajax/libs/three', 'OrbitControls.js', 'otanSxhmatiko', '(D.walls3d||D.walls).forEach(w=>(CURK=', "CURK='dokaria';D.beams", '// kasa (plaisio) ana anoigma', 'new T.WebGLRenderer'])
+    assert.ok(!html.includes(x), `δεν υπάρχει: ${x}`);
+  assert.ok(html.includes('const stroseis3=T=>'));
+  assert.ok(html.includes('meleti:D'), 'η μελέτη (με paragogi.sha256_ifc) πάει στον έλεγχο έκδοσης');
+  assert.ok(html.includes('stroseis:({THREE:T,v3})=>'), 'οι στρώσεις χτίζονται με το three του v3');
+  assert.ok(html.includes('[SC,ROOT3].forEach('), 'τα ίδια φίλτρα στρώσεων (apply) και στις στρώσεις του v3');
+});
