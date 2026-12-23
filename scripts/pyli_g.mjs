@@ -32,7 +32,17 @@ const MELI = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 /** Τι πρέπει να γίνει για ένα PR (καθαρή λογική, χωρίς κλήσεις).
  *  pr = { n, sha, klados, etiketes, diadromes, elegxoi, draft }, apofasi = apofasiElegxouClaude(…, pr.sha).
  *  Επιστρέφει { status: { state, perigrafi }, afairesi: bool, etoimo: null | { giati, sim } }. */
-export function tiPrepei(pr, apofasi, { ixnoi = [] } = {}) {
+/** ΔΕΚΤΟ σχόλιο μέλους για αυτό το sha με τη σήμανση ΟΧΙ στην αρχή: δεν μετρά (apofasiElegxouClaude, αγκύρωση από το #109,
+ *  ώστε σήμανση που απλώς αναφέρεται μέσα σε κείμενο να μην περνά)· το λέμε στο status για να μην ψάχνει κανείς. */
+const MELI_PYLIS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+export function simansiEktosArxis(sxolia = [], sha) {
+  if (!/^[0-9a-f]{40}$/.test(String(sha))) return false;
+  const mesa = new RegExp(`<!--\\s*elegxos-claude\\s+apofasi=dekto\\s+sha=${sha}\\s*-->`);
+  const arxi = new RegExp(`^\\s*<!--\\s*elegxos-claude\\s+apofasi=dekto\\s+sha=${sha}\\s*-->`);
+  return sxolia.some(c => MELI_PYLIS.has(c.author_association) && mesa.test(String(c.body ?? '')) && !arxi.test(String(c.body ?? '')));
+}
+
+export function tiPrepei(pr, apofasi, { ixnoi = [], ektosArxis = false } = {}) {
   // ΠΥΛΗ-02: η εξαίρεση κρίνεται ΧΩΡΙΣ την ετικέτα (το status δεν εμπιστεύεται την ετικέτα, μόνο το ΔΕΚΤΟ)
   const exairesi = !xreiazetaiElegxoClaude({ klados: pr.klados, etiketes: [], diadromes: pr.diadromes });
   const dekto = apofasi?.eidos === 'dekto';
@@ -43,6 +53,9 @@ export function tiPrepei(pr, apofasi, { ixnoi = [] } = {}) {
         allages: `ο Claude ζήτησε αλλαγές για το ${sha7}`,
         palio: `ο έλεγχος του Claude αφορά παλιό commit· χρειάζεται νέο για το ${sha7}`,
       }[apofasi?.eidos] || `αναμένεται έλεγχος Claude (ΔΕΚΤΟ) για το ${sha7}` };
+  if (!exairesi && !dekto && ektosArxis) {
+    status.perigrafi = `η σήμανση ΔΕΚΤΟ για το ${sha7} δεν είναι στην αρχή του σχολίου: νέο σχόλιο με πρώτη γραμμή τη σήμανση`;
+  }
   const etiketa = (pr.etiketes || []).includes(ETIKETES.elegxthike);
   // σύγκριση με το sha της απόφασης: ΜΟΝΟ «αφορά άλλο commit» βγάζει την ετικέτα (χωρίς σχόλιο = δεν ξέρουμε, μένει)
   const afairesi = etiketa && apofasi?.eidos === 'palio';
@@ -121,8 +134,13 @@ export function mnimiPylisSeArxeio(arxeio) {
       mkdirSync(dirname(arxeio), { recursive: true });
       writeFileSync(arxeio, JSON.stringify({ anoigmata: Object.fromEntries(anoigmata) }));
     },
-    krata(kleidia) {   // μόνο τα ανοιχτά PR: το αρχείο δεν μεγαλώνει για πάντα
-      for (const kl of [...anoigmata.keys()]) if (!kleidia.has(kl)) anoigmata.delete(kl);
+    krata(kleidia) {   // μόνο τα ανοιχτά PR: το αρχείο δεν μεγαλώνει για πάντα (και γράφεται, όχι μόνο στη μνήμη)
+      let allaxe = false;
+      for (const kl of [...anoigmata.keys()]) if (!kleidia.has(kl)) { anoigmata.delete(kl); allaxe = true; }
+      if (allaxe) {
+        mkdirSync(dirname(arxeio), { recursive: true });
+        writeFileSync(arxeio, JSON.stringify({ anoigmata: Object.fromEntries(anoigmata) }));
+      }
     },
   };
 }
@@ -164,12 +182,14 @@ async function enaPR(d, repo, pr, prwtiFora) {
   // 1, 2, 4: η απόφαση του Claude για το head
   const sxolia = gh.sxolia(pr.n);
   const apofasi = apofasiElegxouClaude(sxolia, pr.sha);
-  const t = tiPrepei({ ...pr, diadromes }, apofasi, { ixnoi: ixnoiApo(sxolia) });
+  const ektosArxis = apofasi.eidos !== 'dekto' && simansiEktosArxis(sxolia, pr.sha);
+  const t = tiPrepei({ ...pr, diadromes }, apofasi, { ixnoi: ixnoiApo(sxolia), ektosArxis });
   const katastasi = `${pr.sha}:${t.status.state}:${t.status.perigrafi}`;
   if (d.katastaseis.get(kl) !== katastasi) {
     gh.status(pr.sha, t.status.state, t.status.perigrafi, apofasi.url || pr.url);
     d.katastaseis.set(kl, katastasi);
     egine.push(`status-${t.status.state}`);
+    if (ektosArxis) d.log(`[PR ${onoma}] ΔΕΚΤΟ για το ${pr.sha.slice(0, 7)} με τη σήμανση εκτός πρώτης γραμμής: δεν μετρά`);
   }
   if (t.afairesi) {
     gh.afairese(pr.n, ETIKETES.elegxthike);
@@ -220,4 +240,40 @@ export async function gyrosPylis(d) {
     for (const kl of [...d.katastaseis.keys()]) if (!anoixta.has(kl)) d.katastaseis.delete(kl);
   }
   return apotelesmata;
+}
+
+/** Ο βρόχος της πύλης: ένας γύρος κάθε KATHE_PYLI_MS, χωρίς επανείσοδο (ο επόμενος ξεκινά μόνο όταν τελειώσει ο
+ *  προηγούμενος). Τρέχει σε δικό του worker thread (pyli_g_ergatis.mjs), ώστε τα spawnSync του κύριου βρόχου
+ *  (γέφυρα θεμάτων / firebase, συγχρονισμός / git, ανέβασμα) να μην τον σταματούν για λεπτά (#446). */
+export async function vroxosPylis(d, { perimene = ms => new Promise(r => setTimeout(r, ms)), synexise = () => true } = {}) {
+  while (synexise()) {
+    await gyrosPylis(d).catch(e => d.log(`✗ πύλη: ${String(e?.message ?? e).slice(0, 300)}`));
+    if (!synexise()) break;
+    await perimene(KATHE_PYLI_MS);
+  }
+}
+
+/** Το κύριο νήμα ξεκινά τον worker της πύλης. ftiaxe() = new Worker(…). Μηνύματα { log } πάνε στο log του bot.
+ *  Αν ο worker πέσει (error / exit χωρίς stamata), zei() = false και το bot ξανατρέχει την πύλη μέσα στον βρόχο του
+ *  (όπως πριν): η πύλη δεν σταματά ποτέ. */
+export function ergatisPylis({ ftiaxe, log }) {
+  let zei = false, stamatise = false, w = null;
+  try {
+    w = ftiaxe();
+    zei = true;
+  } catch (e) {
+    log(`✗ πύλη: ο worker δεν ξεκίνησε (${e.message}) — η πύλη τρέχει μέσα στον βρόχο`);
+    return { zei: () => false, stamata: async () => {} };
+  }
+  w.on('message', m => { if (m && typeof m.log === 'string') log(m.log); });
+  w.on('error', e => { zei = false; log(`✗ πύλη: ο worker έπεσε (${String(e?.message ?? e).slice(0, 300)}) — η πύλη τρέχει μέσα στον βρόχο`); });
+  w.on('exit', code => {
+    if (zei && !stamatise) log(`✗ πύλη: ο worker τερμάτισε (κωδικός ${code}) — η πύλη τρέχει μέσα στον βρόχο`);
+    zei = false;
+  });
+  w.unref?.();   // δεν κρατά ζωντανή τη διεργασία (επανεκκίνηση του bot)
+  return {
+    zei: () => zei,
+    stamata: async () => { stamatise = true; zei = false; try { await w.terminate(); } catch { /* */ } },
+  };
 }
