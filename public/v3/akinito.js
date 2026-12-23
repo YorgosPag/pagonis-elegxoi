@@ -11,10 +11,14 @@ const ELAXISTO_YPSOS = 1.0;      // μ., πλάκα με κάτω παρειά �
 const MEGISTO_PERITHORIO = 10;
 // ΚΟΥΤΙ-ΑΚΙΝ-01 (#533): στοιχεία που κλείνουν τους χώρους προς τα έξω (πλάκα εξώστη, κάγκελο, ρολό). Το κουτί μεγαλώνει
 // ώστε να τα περικλείει, ΜΟΝΟ μπροστά από μια όψη των χώρων του ακινήτου (όχι στο πλάι: εκεί είναι ο διπλανός).
+// Όριο: η όψη δεν ξέρει αν είναι εξωτερική. Πλάκα ή κάγκελο που ακουμπά εσωτερική όψη (πλατύσκαλο, πλάκα του διπλανού
+// μπροστά από κοινό τοίχο) μεγαλώνει κι αυτό το κουτί, ως MEGISTI_PROEXOXI. Η οριστική λύση είναι οι IfcSpace εξωστών
+// με IsExternal στο IFC (λωρίδα Α, σχόλιο στο #533)· τότε η επέκταση μένει μόνο δίχτυ.
 export const KLASEIS_KLEISIMATOS = Object.freeze(['IfcSlab', 'IfcRailing', 'IfcShadingDevice']);
 export const EPAFI = 0.3;              // μ., πόσο κοντά στην όψη αρχίζει ένα στοιχείο κλεισίματος
 export const MEGISTI_PROEXOXI = 3.0;   // μ., το πολύ τόσο πέρα από την όψη (εξώστης· ποτέ ολόκληρη πλάκα ορόφου)
 const ELAXISTI_EPIKALYPSI = 0.02;      // μ., επικάλυψη κατά μήκος της όψης· στο ακριβές όριο = διπλανός
+const ANOXI_YPSOUS = 0.01;             // μ., κάτω παρειά ως τόσο κάτω από το πάνω των χώρων = του από πάνω ορόφου (στρογγύλευση GLB)
 
 const bbOk = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.isFinite) && bb[0] <= bb[3] && bb[1] <= bb[4] && bb[2] <= bb[5];
 // Κλάση IFC ενός στοιχείου: το πεδίο `ifc` (κείμενο ή λίστα), αλλιώς το τμήμα «Ifc…» της διαδρομής `p` του GLB ορόφου
@@ -37,14 +41,14 @@ export function xoroiAkinitou(feats, einaiTouAkinitou) {
 
 /**
  * Η έκταση e = [minX, minY, minZ, maxX, maxY, maxZ] των χώρων, μεγαλωμένη ώστε να περικλείει τα στοιχεία κλεισίματος
- * (KLASEIS_KLEISIMATOS) του ορόφου [kato, pano] που αρχίζουν σε απόσταση ≤ EPAFI από μια όψη της και βρίσκονται ΜΠΡΟΣΤΑ
+ * (KLASEIS_KLEISIMATOS) του ορόφου (κάτω παρειά μέσα στο [kato, pano)· όχι του από πάνω ορόφου, #538) που αρχίζουν σε απόσταση ≤ EPAFI από μια όψη της και βρίσκονται ΜΠΡΟΣΤΑ
  * της (επικαλύπτουν την όψη κατά μήκος). Μεγαλώνει μόνο κάθετα στην όψη και ως MEGISTI_PROEXOXI. Η πλάκα του ορόφου
  * (που περιέχει τους χώρους) και τα στοιχεία στο πλάι (του διπλανού) δεν μετράνε. Το ποιος χώρος ανήκει στο ακίνητο
  * το λέει μόνο το IFC (xoroiAkinitou)· εδώ αποφασίζεται μόνο πόσο φαίνεται μπροστά από τις όψεις του (Section Box).
  */
 export function proektasiKleisimaton(feats, e, kato, pano) {
   const kleis = (Array.isArray(feats) ? feats : [])
-    .filter(f => bbOk(f?.bb) && KLASEIS_KLEISIMATOS.some(k => ifc(f, k)) && f.bb[4] >= kato && f.bb[1] <= pano).map(f => f.bb);
+    .filter(f => bbOk(f?.bb) && KLASEIS_KLEISIMATOS.some(k => ifc(f, k)) && f.bb[1] >= kato && f.bb[1] < pano - ANOXI_YPSOUS).map(f => f.bb);
   // Δύο περάσματα: πρώτα ό,τι ακουμπά την όψη (πλάκα εξώστη), μετά ό,τι ακουμπά αυτό (κάγκελο στην άκρη της πλάκας).
   // Το όριο MEGISTI_PROEXOXI μετρά πάντα από τις όψεις των χώρων (e).
   let t = e.slice();

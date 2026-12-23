@@ -153,3 +153,28 @@ test('#533: η πλάκα του ορόφου, στοιχεία μακριά ή 
   assert.deepEqual(proektasiKleisimaton([plaka([2, 5, 10, 8, 5.2, 12])], e, -0.5, 3), e, 'άλλος όροφος');
   assert.deepEqual(proektasiKleisimaton([{ ifc: 'IfcRailing' }, null], e, -0.5, 3), e, 'χωρίς bb');
 });
+
+test('#533: στοιχεία του από πάνω ορόφου (κάτω παρειά στο πάνω των χώρων) δεν μεγαλώνουν το κουτί', async () => {
+  const { proektasiKleisimaton } = await import('../../public/v3/akinito.js');
+  // βαθύτερη πλάκα εξώστη (3 μ.) και κάγκελο στον από πάνω όροφο, ακριβώς πάνω από τον εξώστη 2 μ. του ακινήτου
+  const pano = [
+    { p: 'ΟΡΟΦΟΣ_2/IfcSlab/ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_06', bb: [-44, 2.85, 37, -29.3, 3.0, 40] },
+    { p: 'ΟΡΟΦΟΣ_2/IfcRailing/ΤΖΑΜΙ_2_04', bb: [-44, 2.8499999, 37, -29.25, 4.2, 40.01] },   // στρογγύλευση GLB
+  ];
+  const feats = [...ekso.slice(0, 12), ...pano];
+  const k = koutiAkinitou({ feats, xoroi: [0, 1], stathmi: 0, perithorio: 0 });
+  assert.equal(k.max[2], 39.01, 'μόνο ο εξώστης 2 μ. του ακινήτου, όχι του από πάνω');
+  assert.equal(k.max[1], 2.85);
+  const e = [-37.5, 0, 27.8, -28.2, 2.85, 37];
+  assert.deepEqual(proektasiKleisimaton(pano, e, -0.5, 2.85), e);
+  // ο εξώστης του ορόφου (κάτω παρειά κάτω από το πάνω των χώρων) μετρά ακόμα
+  assert.equal(proektasiKleisimaton([{ ifc: 'IfcSlab', bb: [-37, 2.83, 37, -30, 2.85, 38] }], e, -0.5, 2.85)[5], 38);
+});
+
+test('#533 (όριο, καταγραφή): πλάκα μπροστά από εσωτερική όψη μεγαλώνει κι αυτή το κουτί ως MEGISTI_PROEXOXI', async () => {
+  const { MEGISTI_PROEXOXI, proektasiKleisimaton } = await import('../../public/v3/akinito.js');
+  // πλατύσκαλο 4 μ. δίπλα στον κοινό τοίχο x = 10: η όψη δεν ξέρει ότι είναι εσωτερική (λύση: IsExternal, λωρίδα Α)
+  const e = [0, 0, 0, 10, 3, 10];
+  const platyskalo = { p: 'ΟΡΟΦΟΣ_1/IfcSlab/ΠΛΑΤΥΣΚΑΛΟ', bb: [10, -0.2, 2, 14, 0, 8] };
+  assert.equal(proektasiKleisimaton([platyskalo], e, -0.5, 3)[3], 10 + MEGISTI_PROEXOXI);
+});
