@@ -7,6 +7,7 @@ import { getDatabase, ref, get, onValue, set, update, serverTimestamp } from 'ht
 import { ERGO_ID, antistoixia, diavase, gwniaVorra, gwniaVorraIfc, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
 import { dedomena3d } from './v3/dedomena3d.js';
 import { katagrapse, paroxos } from './episkepseis.js';
+import { OROFOS_3D, pigesMontelou } from './montela_piges.js';
 
 const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
@@ -49,18 +50,13 @@ const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 // βάση, /montela/<έργο>, πίσω από τη σύνδεση. Ένας όροφος τη φορά, μόνο όταν ο χρήστης ανοίξει το 3D· η σελίδα ελέγχει
 // το sha256 πριν τον δείξει. Χωρίς montela στη βάση το κουμπί «Προβολή» μένει κρυφό.
 const LIB_3D = 'elegxoi3d_three-0.170.0.js';
-const OROFOS_3D = /^[A-Za-z0-9_-]{1,20}$/;
+// ΜΕΛ-3D (#65): οι πηγές του μοντέλου (index, όροφοι) από το κοινό montela_piges.js, ίδιο με τη σελίδα μελέτης.
 
 /** Πριν από το X.trexe(): η σελίδα διαβάζει το ELEGXOI3D.lib όταν ξεκινά. */
 function orise3d(db) {
   const X3 = window.ELEGXOI3D = window.ELEGXOI3D || {};
   X3.lib = LIB_3D;
-  X3.pigi = async id => {
-    if (!OROFOS_3D.test(String(id))) throw new Error(`μη έγκυρος όροφος 3D: ${id}`);
-    const s = await get(ref(db, `montela/${ergo}/${id}`));
-    if (!s.exists()) throw new Error(`λείπει από τη βάση ο όροφος ${id} του μοντέλου 3D`);
-    return JSON.parse(s.val());   // {sha, b64}
-  };
+  X3.pigi = id => pigesMontelou({ db, ref, get, ergo }).pigi(id);   // {sha, b64}
   // ΣΥΓ-Δ (#377): δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}·
   // ΣΥΓ-09 (#404): και ids = αποτέλεσμα του ελέγχου IDS.
   // → {sha, json} ή null όταν λείπουν (η σελίδα δείχνει «δεν υπάρχουν ιδιότητες IFC»). Τον έλεγχο sha256 τον κάνει το v3/dedomena3d.js.
@@ -134,15 +130,14 @@ function episkepsi(db, xristis, ekdosi) {
 
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
 async function fortose3d(db) {
-  let s;
+  let d;
   try {
-    s = await get(ref(db, `montela/${ergo}/index`));
+    d = await pigesMontelou({ db, ref, get, ergo }).index();
   } catch (e) {
     console.warn('Το μοντέλο 3D δεν φορτώθηκε:', e?.message || e);
     return;
   }
-  if (!s.exists()) return;
-  const d = JSON.parse(s.val());
+  if (!d) return;
   const X3 = window.ELEGXOI3D;
   if (typeof X3.index === 'function') X3.index(d); else X3.idx = d;
 }
