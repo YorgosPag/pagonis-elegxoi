@@ -61,7 +61,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const grammes = await eikona(s);
     await s.klik('#v3emf [data-e=skiasi]');
     // ΚΑΤ-ΓΡΑΜΜΕΣ-01: όριο σχετικό με το μελάνι των «Γραμμών» (ο καμβάς άλλαξε ύψος)
-    assert.ok(skiasi.polla.some(kokkino) && skiasi.akmi > 50 && skiasi.akmi > grammes.ink / 2, `σκίαση: χρώμα επιπέδου και (απαλές) ακμές (${skiasi.akmi}, γραμμές ${grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: η ετικέτα ύψους έγινε DOM
+    // ΤΟΜΗ-ISO-01: το περίγραμμα της τομής (μελάνι) σκεπάζει τις απαλές ακμές που συμπίπτουν, άρα μετρούν και τα δύο
+    assert.ok(skiasi.polla.some(kokkino) && skiasi.akmi > 50 && skiasi.akmi + skiasi.ink > grammes.ink / 2, `σκίαση: χρώμα επιπέδου, (απαλές) ακμές και περίγραμμα τομής (${skiasi.akmi} + ${skiasi.ink}, γραμμές ${grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: η ετικέτα ύψους έγινε DOM
 
     await s.klik('#v3emf [data-e=realistiki]');
     assert.deepEqual([await patimeno(s, '#v3emf'), await url(s), await s.trexe('return __v3.emfanisi();')], ['realistiki', 'realistiki', 'realistiki']);

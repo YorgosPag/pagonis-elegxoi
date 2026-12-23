@@ -64,7 +64,8 @@ test('4 προβολές: κουμπί, URL, προεπιλογές του αν�
       e[t] = await eikona(s);
     }
     // ΚΑΤ-ΓΡΑΜΜΕΣ-01: ο καμβάς άλλαξε ύψος, άρα το όριο είναι σχετικό με το μελάνι των «Γραμμών» στο ίδιο καρέ, όχι σταθερό πλήθος
-    assert.ok(e.skiasi.akmi > 50 && e.skiasi.akmi > e.grammes.ink / 2, `σκίαση: οι (απαλές) ακμές φαίνονται (${e.skiasi.akmi}, γραμμές ${e.grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: όχι πια μελάνι από την ετικέτα ύψους (έγινε DOM)
+    // ΤΟΜΗ-ISO-01: στην τομή το περίγραμμα (μελάνι, ISO 128-23) σκεπάζει τις απαλές ακμές που συμπίπτουν, άρα μετρούν και τα δύο
+    assert.ok(e.skiasi.akmi > 50 && e.skiasi.akmi + e.skiasi.ink > e.grammes.ink / 2, `σκίαση: οι (απαλές) ακμές και το περίγραμμα της τομής φαίνονται (${e.skiasi.akmi} + ${e.skiasi.ink}, γραμμές ${e.grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: όχι πια μελάνι από την ετικέτα ύψους (έγινε DOM)
     assert.ok(e.skiasi.polla.some(kokkino), 'σκίαση: το χρώμα του επιπέδου (ΦΕΡΩΝ, κόκκινο)');
     assert.ok(e.grammes.ink > 200 && !e.grammes.polla.some(kokkino), `κρυμμένες γραμμές: ακμές, κανένα χρώμα επιπέδου (${e.grammes.polla})`);
     assert.ok(!e.syrma.polla.some(kokkino) && e.syrma.ink > e.grammes.ink, `συρματόπλεγμα: και οι πίσω ακμές (${e.syrma.ink} > ${e.grammes.ink})`);
