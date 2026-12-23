@@ -5,10 +5,24 @@
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
 import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
+import { XROMATA_LAVIDON } from './simeia_3d.js';
 import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf } from './logiki.js';
 
 const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+/**
+ * Ποια όψη του κουτιού κινεί η λαβή i (σειρά AXONES), σε άξονες του IFC (Z πάνω· y του IFC = −z του 3D):
+ * {axonas: 'X' | 'Y' | 'Z', akro: 'min' | 'max', onoma}.
+ */
+export function lavidaKoutiou(i) {
+  const a = AXONES[i];
+  if (!a) return null;
+  const k = a.findIndex(v => v !== 0), stoMin3d = a[k] > 0;   // a > 0: η λαβή κάθεται στο min του 3D
+  const axonas = ['X', 'Z', 'Y'][k], akro = k === 2 ? (stoMin3d ? 'max' : 'min') : (stoMin3d ? 'min' : 'max');
+  const onoma = { X: { min: 'αριστερή', max: 'δεξιά' }, Y: { min: 'μπροστινή', max: 'πίσω' }, Z: { min: 'κάτω', max: 'πάνω' } }[axonas][akro];
+  return { axonas, akro, onoma };
+}
 
 export function tomes(ctx) {
   const { renderer, canvas, signal } = ctx;
@@ -25,9 +39,12 @@ export function tomes(ctx) {
   akmes.material.depthTest = false; akmes.material.transparent = true;
   epikalypsi.add(akmes);
   const geoLavis = new THREE.SphereGeometry(1, 20, 14);
+  // ΣΗΜΕΙΑ-HOVER-01 (#558): χρώμα της λαβής = ο άξονας του IFC που μετακινεί, ΟΠΩΣ το σύμβολο αξόνων (axones.js): X κόκκινο,
+  // Y πράσινο, Z (ύψος) μπλε. Πριν, το κατακόρυφο ζεύγος ήταν πράσινο (ο Y του three.js) και διαφωνούσε με το σύμβολο.
   const labes = AXONES.map((a, i) => {
-    const m = new THREE.Mesh(geoLavis, new THREE.MeshBasicMaterial({ color: i < 2 ? 0xd84a4a : i < 4 ? 0x3fa34d : 0x3d7bd9, depthTest: false, transparent: true, opacity: 0.95 }));
-    m.userData.i = i; m.renderOrder = 1000; epikalypsi.add(m); return m;
+    const l = lavidaKoutiou(i);
+    const m = new THREE.Mesh(geoLavis, new THREE.MeshBasicMaterial({ color: XROMATA_LAVIDON[l.axonas], depthTest: false, transparent: true, opacity: 0.95 }));
+    m.userData.i = i; m.userData.lavida = l; m.renderOrder = 1000; epikalypsi.add(m); return m;
   });
   epikalypsi.visible = false;
 
@@ -301,6 +318,8 @@ export function tomes(ctx) {
         return true;
       },
       katastasi,
+      /** ΣΗΜΕΙΑ-HOVER-01 (#558): οι ορατές λαβές του κουτιού (για hover / υπόδειξη), με userData.lavida. */
+      lavides: () => (s.kouti ? labes.filter(m => m.visible) : []),
     },
   };
 }
