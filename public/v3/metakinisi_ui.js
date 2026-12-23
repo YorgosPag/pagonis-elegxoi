@@ -25,7 +25,8 @@ export const KEIMENA_METAKINISIS = Object.freeze({
 });
 
 const STYL_KOUMPI = 'font:inherit;padding:4px 10px;border-radius:4px;cursor:pointer;color:var(--ink,#1a1a1a);background:var(--paper,#ffffff);border:1px solid var(--line,#5f6368)';
-const STYL_PANEL = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;margin-top:4px;border:1px solid var(--line,#5f6368);border-radius:4px;background:var(--paper,#ffffff);color:var(--ink,#1a1a1a)';
+// χωρίς display: το inline display:flex θα νικούσε το [hidden] και το κρυμμένο πάνελ θα έπιανε χώρο (εμφανίσηΠάνελ)
+const STYL_PANEL = 'flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;margin-top:4px;border:1px solid var(--line,#5f6368);border-radius:4px;background:var(--paper,#ffffff);color:var(--ink,#1a1a1a)';
 const STYL_PEDIO = 'font:inherit;width:6em;padding:2px 4px;border:1px solid var(--line,#5f6368);border-radius:3px';
 const AXONES_PEDION = Object.freeze([['dx', 'X'], ['dy', 'Y'], ['dz', 'Z']]);
 
@@ -57,6 +58,9 @@ export function metakinisiUI(doxeio, {
 
   const k = ftiaxe('button', { type: 'button', className: 'v3-metakinisi', textContent: KEIMENA_METAKINISIS.koumpi }, STYL_KOUMPI);
   const panel = ftiaxe('div', { className: 'v3-metakinisi-panel', hidden: true }, STYL_PANEL);
+  /** [hidden] + display μαζί: το hidden για την προσβασιμότητα, το display επειδή το inline στυλ νικά το [hidden] του browser. */
+  const emfanisiPanel = nai => { panel.hidden = !nai; if (panel.style) panel.style.display = nai ? 'flex' : 'none'; };
+  emfanisiPanel(false);
   panel.setAttribute('role', 'group');
   panel.setAttribute('aria-label', KEIMENA_METAKINISIS.koumpi);
   const odigia = ftiaxe('span', { className: 'v3-metakinisi-odigia', textContent: KEIMENA_METAKINISIS.odigia });
@@ -134,7 +138,7 @@ export function metakinisiUI(doxeio, {
     if (anoixti) return true;
     anoixti = { f: s.f, guid: s.vasi.guid };
     for (const [kl] of AXONES_PEDION) pedia[kl].value = '0';
-    panel.hidden = false;
+    emfanisiPanel(true);
     deixe();
     ananeosi();
     try { gizmo?.arxi(s.f, { parametroi: P, allagi: apoGizmo }); } catch { /* χωρίς 3D: μένουν τα πεδία */ }
@@ -145,7 +149,7 @@ export function metakinisiUI(doxeio, {
   function kleise(akyrothike) {
     if (!anoixti) return;
     anoixti = null;
-    panel.hidden = true;
+    emfanisiPanel(false);
     try { gizmo?.telos(); } catch { /* τίποτα */ }
     if (akyrothike) minima(KEIMENA_METAKINISIS.akyrothike);
   }

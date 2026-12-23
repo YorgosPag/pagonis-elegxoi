@@ -281,11 +281,12 @@ test('κουμπί «Μετακίνηση»: ανενεργό με λόγο· ά
   k.dispatchEvent(new Event('click'));
   assert.equal(s.ui.anoixto(), false, 'ανενεργό: δεν ανοίγει');
 
+  assert.deepEqual([s.ui.panel.hidden, s.ui.panel.style.display], [true, 'none'], 'κρυμμένο πάνελ: ούτε χώρο (το inline στυλ νικά το [hidden])');
   s.syn = true; s.ep = [TOIXOS]; s.ui.ananeosi();
   assert.equal(k.getAttribute('aria-disabled'), 'false');
   k.dispatchEvent(new Event('click'));
   assert.equal(s.ui.anoixto(), true);
-  assert.equal(s.ui.panel.hidden, false);
+  assert.deepEqual([s.ui.panel.hidden, s.ui.panel.style.display], [false, 'flex']);
   assert.equal(k.getAttribute('aria-expanded'), 'true');
 
   s.grapse('0,10');

@@ -44,6 +44,8 @@ test('«Διαγραφή» και «Μετακίνηση» στη σελίδα: 
   const s = await anoixe(pseytikiVasi({ klasi: true, dedomena3d: true }));
   try {
     assert.deepEqual([await energo(s, DIAG), await energo(s, MET)], [false, false], 'χωρίς επιλογή: ανενεργά');
+    assert.equal(await s.trexe(`return document.querySelector('#v3entoles').getBoundingClientRect().height <= 50;`), true,
+      'το κρυμμένο πάνελ της «Μετακίνησης» δεν πιάνει χώρο (αλλιώς μετακινεί τον καμβά του 3D)');
     assert.match(await s.trexe(`return document.querySelector('${DIAG}').title;`), /Διάλεξε ένα στοιχείο/);
     await s.klik(DIAG);
     assert.deepEqual([await s.trexe('return __rotiseis.length;'), (await grammena(s)).length], [0, 0], 'ανενεργό: ούτε ερώτηση ούτε θέμα');
