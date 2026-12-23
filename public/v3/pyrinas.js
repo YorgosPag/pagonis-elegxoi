@@ -30,6 +30,7 @@ import { pliktra } from './pliktra.js';
 import { apotypose, exagogiOpsis } from './exagogi_opsis.js';
 import { anthropakiUI } from './anthropaki_ui.js';
 import { mikrosXartis } from './mikros_xartis.js';
+import { iliosUI } from './ilios_ui.js';
 import { seiraEpipedon } from './taxinomisi_epipedon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
@@ -160,7 +161,7 @@ export function dimiourgia(canvas, r = {}) {
     xromaEpilogis.value.set(x.epilogi);
     for (const rec of ctx.FL.values()) vapse(rec);
     ctx.realistiki?.vapse(x);
-    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x); ctx.kanavos.thema(x); ctx.fantasmata.thema(x); ctx.mikrosXartis?.thema(x);
+    ctx.gemisma.thema(x); ctx.emfanisi.thema(x); ctx.tomes.thema(); ctx.axones.thema(x); ctx.kanavos.thema(x); ctx.fantasmata.thema(x); ctx.mikrosXartis?.thema(x); ctx.ilios?.thema();
     ctx.zitaSxediasi();
   }
   function vapse(rec) {
@@ -365,6 +366,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01 (#44): GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01 (#44): ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
   ctx.mikrosXartis = mikrosXartis(ctx);   // ΣΥΓ-06: μικρός χάρτης κάτω αριστερά· τέλος με το ctx.signal
+  ctx.ilios = iliosUI(ctx);   // ΗΛΙΟΣ-3D (#450): «Ήλιος» / «Νύχτα» κάτω αριστερά· τέλος με το ctx.signal
   thema();
 
   // --- η διεπαφή προς τη σελίδα
@@ -426,6 +428,8 @@ export function dimiourgia(canvas, r = {}) {
     /** Αποθηκευμένη τομή / όψη με όνομα: pare(onoma, gramma) → όψη (BCF 3.0 + τομή + όροφος) · anoixe(opsi) → Promise. */
     opsi: ctx.opseis.api,
     kyvos: ctx.kyvos.api,
+    /** ΗΛΙΟΣ-3D (#450): tropos('kanoniko' | 'ilios' | 'nyxta') · stigmi('2026-06-21T14:00') · geo({lat, lon}) · meleti(nai) · taxytita(x) · katastasi(). */
+    ilios: ctx.ilios.api,
     mikrosXartis: ctx.mikrosXartis.api,
     /** 3D-ΜΕΣΑ-01 (#44) φάση 4: «Μπες μέσα» ανά ακίνητο· akinito(κωδικός, {orofos}) → Promise<bool> · vres(κωδικός) → {orofos, akinito, xoros} | null. */
     mesa: { akinito: async (kwd, r) => (await ctx.anthropaki.akinito?.(kwd, r)) ?? false, vres: kwd => ctx.anthropaki.vres?.(kwd) ?? null },

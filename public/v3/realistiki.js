@@ -15,7 +15,9 @@ export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
 export const RYTHMISEIS = { ypsili: { skia: 2048, malaki: true }, mesaia: { skia: 1024, malaki: false }, xamili: { skia: 0, malaki: false } };
 export const ORIO_FPS = 30;
 const MAX_TOMES = 8;                                   // κουτί τομής (6) + οριζόντια + κατακόρυφη
-const ILIOS = new THREE.Vector3(-40, 80, 60).normalize();   // ίδια κατεύθυνση με τον ήλιο της σκιασμένης προβολής (pyrinas.js)
+const ILIOS = new THREE.Vector3(-40, 80, 60).normalize();   // προεπιλογή: ίδια κατεύθυνση με τον ήλιο της σκιασμένης προβολής (pyrinas.js)
+// ΗΛΙΟΣ-3D (#450): ο «Ήλιος» του viewer (ilios_ui.js, θέση από το ilios.js) την αλλάζει με το oriseIlio()· χωρίς αυτόν, η προεπιλογή.
+export const ILIOS_PROEPILOGI = Object.freeze({ entasi: 2.2, periballon: 0.9 });
 const LOGISMIKO = /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i;
 
 /** Αρχική ποιότητα κατά συσκευή: απόδοση με λογισμικό ή ≤ 2 GB → χαμηλή · ≤ 4 GB → μεσαία · αλλιώς υψηλή. */
@@ -103,8 +105,10 @@ export function realistiki(ctx) {
   const uTomes = { uTomes: { value: Array.from({ length: MAX_TOMES }, () => new THREE.Vector4()) }, uNTomes: { value: 0 } };
   const ylikaOrofon = new Map();   // rec → υλικό σκιάς
   let energi = false, periballon = null, ypografi = '', enimeroseisSkias = 0;
+  const kat = ILIOS.clone();   // κατεύθυνση ΠΡΟΣ τον ήλιο
+  let entasiPeriballontos = ILIOS_PROEPILOGI.periballon;
 
-  const ilios = new THREE.DirectionalLight(0xffffff, 2.2);
+  const ilios = new THREE.DirectionalLight(0xffffff, ILIOS_PROEPILOGI.entasi);
   ilios.name = 'realistiki-ilios';
   Object.assign(ilios.shadow, { bias: -0.0004 });
   ilios.visible = false;
@@ -147,7 +151,7 @@ export function realistiki(ctx) {
       ypografi = '';   // ξανά χάρτης σκιάς στο επόμενο καρέ
     }
     renderer.shadowMap.autoUpdate = false;
-    ilios.castShadow = skies;
+    ilios.castShadow = skies && ilios.intensity > 0;   // ήλιος κάτω από τον ορίζοντα: καμία σκιά
     if (skies && ilios.shadow.mapSize.x !== r.skia) { ilios.shadow.mapSize.set(r.skia, r.skia); ilios.shadow.map?.dispose(); ilios.shadow.map = null; ypografi = ''; }
   }
 
@@ -157,7 +161,7 @@ export function realistiki(ctx) {
     if (b.isEmpty()) return;
     const k = b.getCenter(new THREE.Vector3()), R = Math.max(1, b.getSize(new THREE.Vector3()).length() / 2);
     ilios.target.position.copy(k);
-    ilios.position.copy(ILIOS).multiplyScalar(2 * R).add(k);
+    ilios.position.copy(kat).multiplyScalar(2 * R).add(k);
     Object.assign(ilios.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 0.1, far: 4 * R });
     ilios.shadow.camera.updateProjectionMatrix();
     ilios.target.updateMatrixWorld(); ilios.updateMatrixWorld();
@@ -167,7 +171,7 @@ export function realistiki(ctx) {
   function prinTiSxediasi() {
     if (!energi || !ilios.castShadow) return;
     const plana = renderer.clippingPlanes || [];
-    let y = `${prosarmogi.poiotita}|${plana.map(p => `${p.normal.x},${p.normal.y},${p.normal.z},${p.constant}`).join(';')}`;
+    let y = `${prosarmogi.poiotita}|${kat.x},${kat.y},${kat.z}|${plana.map(p => `${p.normal.x},${p.normal.y},${p.normal.z},${p.constant}`).join(';')}`;
     for (const rec of ctx.FL.values()) if (rec.kat) y += `|${rec.id}:${rec.group.visible ? 1 : 0}:${rec.kat.ekdosiKryfon}`;   // όχι tex.version: η επιλογή και το πέρασμα δεν αλλάζουν σκιές
     if (y === ypografi) return;
     ypografi = y;
@@ -182,7 +186,7 @@ export function realistiki(ctx) {
     if (on && !periballon) ftiaxePeriballon();
     energi = on;
     scene.environment = on ? periballon.texture : null;
-    scene.environmentIntensity = 0.9;
+    scene.environmentIntensity = entasiPeriballontos;
     ilios.visible = on;
     for (const f of ctx.fota || []) f.visible = !on;
     for (const rec of ctx.FL.values()) {
@@ -207,8 +211,24 @@ export function realistiki(ctx) {
     if (p) { valePoiotita(); ctx.ev.emit('poiotita', { poiotita: p, aytomata: true }); ctx.zitaSxediasi(); }
   });
 
+  /**
+   * ΗΛΙΟΣ-3D (#450): κατεύθυνση {x, y, z} προς τον ήλιο (ilios.js → kateythynsiSkinis), ένταση και φως περιβάλλοντος·
+   * null = η προεπιλογή. Ένταση 0 (κάτω από τον ορίζοντα) ⇒ καμία σκιά.
+   */
+  function oriseIlio(k) {
+    if (k && [k.x, k.y, k.z].every(Number.isFinite)) kat.set(k.x, k.y, k.z).normalize(); else kat.copy(ILIOS);
+    ilios.intensity = Number.isFinite(k?.entasi) ? Math.max(0, k.entasi) : ILIOS_PROEPILOGI.entasi;
+    entasiPeriballontos = Number.isFinite(k?.periballon) ? Math.max(0, k.periballon) : ILIOS_PROEPILOGI.periballon;
+    if (energi) scene.environmentIntensity = entasiPeriballontos;
+    valePoiotita();
+    ypografi = '';   // νέος χάρτης σκιάς στο επόμενο καρέ
+    ctx.zitaSxediasi?.();
+  }
+
   return {
-    yliko, energo, vapse, prinTiSxediasi,
+    yliko, energo, vapse, prinTiSxediasi, oriseIlio,
+    /** Η τωρινή κατεύθυνση προς τον ήλιο και η ένταση (για τεστ και για την ένδειξη). */
+    ilios: () => ({ x: kat.x, y: kat.y, z: kat.z, entasi: ilios.intensity, skies: !!(energi && ilios.castShadow) }),
     get energi() { return energi; },
     katastrofi() {
       energo(false);

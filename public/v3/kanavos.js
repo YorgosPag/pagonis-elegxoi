@@ -196,7 +196,7 @@ export function kanavos(ctx) {
     },
     api: {
       /** Δέχεται την εξαγωγή ΣΥΓ-Δ (index με kanavos / orofoi / xoroi)· null = καθαρισμός. */
-      vale(idx) { index = idx && typeof idx === 'object' ? idx : null; deixeKoumpi(); zita(); return ypopsifies(index).length; },
+      vale(idx) { index = idx && typeof idx === 'object' ? idx : null; deixeKoumpi(); zita(); ctx.ev?.emit('dedomena3d', index); return ypopsifies(index).length; },   // ΗΛΙΟΣ-3D (#450): και η θέση του έργου (IfcSite) στο ilios_ui.js
       /** true / false· χωρίς όρισμα η κατάσταση. Ίδια εντολή με το κουμπί και το G (και το URL). */
       anoixto(nai) { return typeof nai === 'boolean' ? orise(nai) : anoixto; },
       /** Άνοιγμα ↔ κλείσιμο (κουμπί, πλήκτρο G)· → η νέα κατάσταση. */
