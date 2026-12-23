@@ -8,6 +8,7 @@ import { ERGO_ID, antistoixia, diavase, gwniaVorra, gwniaVorraIfc, kleidiMeletis
 import { dedomena3d } from './v3/dedomena3d.js';
 import { katagrapse, paroxos } from './episkepseis.js';
 import { pigesMontelou } from './montela_piges.js';
+import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
 
 const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
@@ -25,10 +26,14 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   exodosOthonis.hidden = !mporeiExodo;
 }
 
-function xekina(dedomena, xristis) {
+function xekina(dedomena, xristis, mitroo = new Map()) {
   const E = JSON.parse(dedomena.ergo);
   const X = window.ELEGXOI;
-  X.xristis = stoixeiaXristi(xristis);   // μενού λογαριασμού του κελύφους (#172): μόνο όνομα + email, πριν από το X.trexe()
+  // μενού λογαριασμού του κελύφους (#172): μόνο όνομα + email, πριν από την εκκίνηση. ΟΜΑΔΑ-01 (#536): το όνομα από το
+  // μητρώο μελών (όνομα + πατρώνυμο + ιδιότητα), όχι από τον λογαριασμό Google· η σελίδα το γράφει ως συγγραφέα θεμάτων /
+  // σχολίων, άρα το ίδιο φτάνει και στη συζήτηση και στο Telegram (gefyra_thematon.mjs).
+  X.xristis = xristisMeMitroo(stoixeiaXristi(xristis), mitroo);
+  E.omada = omadaMeMitroo(E.omada, mitroo);   // «Ομάδα» (κέλυφος + λίστα): διαφορετικά δύο ίδια ονόματα
   X.ergo(E);
   // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): σελίδα χωρίς τη σύνδεση της κάτοψης μοντέλου κρατά απλώς τα δεδομένα, δεν σπάει.
   if (typeof X.katopsiMontelou !== 'function') X.katopsiMontelou = function (o) { this.KM = o; };
@@ -47,6 +52,20 @@ function xekina(dedomena, xristis) {
 }
 
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
+
+/**
+ * ΟΜΑΔΑ-01 (#536): το μητρώο μελών meli/<έργο> (όνομα, πατρώνυμο, ιδιότητα ανά email· το γράφει ο Γιώργος με
+ * scripts/meli.mjs). Μία ανάγνωση στην εκκίνηση· αν λείπει ή οι κανόνες δεν ανέβηκαν ακόμη: κενό, η σελίδα δουλεύει όπως πριν.
+ */
+async function diavaseMitroo(db) {
+  try {
+    const s = await get(ref(db, `${RIZA_MELON}/${ergo}`));
+    return mitrooApo(s.exists() ? s.val() : null);
+  } catch (e) {
+    if (!arneitai(e)) console.warn('Μητρώο μελών:', e?.message || e);
+    return new Map();
+  }
+}
 
 // 3D του μοντέλου (συμβόλαιο της σελίδας 45.1.0): η βιβλιοθήκη από το Hosting (μόνο κώδικας), τα μοντέλα ΜΟΝΟ από τη
 // βάση, /montela/<έργο>, πίσω από τη σύνδεση. Ένας όροφος τη φορά, μόνο όταν ο χρήστης ανοίξει το 3D· η σελίδα ελέγχει
@@ -155,7 +174,7 @@ async function fortose(db, xristis) {
     orise3d(db);
     oriseVorra(db);
     oriseThemata(db, xristis);
-    const E = xekina(apotelesma.val(), xristis);
+    const E = xekina(apotelesma.val(), xristis, await diavaseMitroo(db));
     try { episkepsi(db, xristis, E?.ekdosi?.v); } catch (e) { console.warn('«Είδε την έκδοση»:', e?.message || e); }
   } catch (e) {
     console.error(e);
