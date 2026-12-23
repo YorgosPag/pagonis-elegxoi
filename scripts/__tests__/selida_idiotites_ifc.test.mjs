@@ -48,6 +48,17 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     await s.perimene(`document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]').length > 0`);
     assert.ok((await s.trexe(`return [...document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]')].map(e => e.textContent);`)).every(t => ['Όροφος Α', 'Όροφος Β'].includes(t)));   // το όνομα του ευρετηρίου των GLB (#400), όχι το id
 
+    // κουμπί «Κάναβος» (koumpia_viewer.json) και πλήκτρο G: ΜΙΑ εντολή, aria-pressed, «?kanavos=0» στο URL, όλα κλειστά / ανοιχτά
+    const kk = () => s.trexe(`const b = document.querySelector('#v3kanavos'); return { orato: !!b && !b.hidden && b.offsetWidth > 0, pressed: b?.getAttribute('aria-pressed'), keys: b?.getAttribute('aria-keyshortcuts'), url: new URLSearchParams(location.search).get('kanavos'), grammes: __v3.kanavos.grammes(), etiketes: document.querySelectorAll('.v3-kanavos-eti').length > 0 };`);
+    assert.deepEqual(await kk(), { orato: true, pressed: 'true', keys: 'G', url: null, grammes: 4, etiketes: true });
+    await s.trexe(`document.querySelector('#v3kanavos').click(); return true;`);
+    await s.perimene(`document.querySelectorAll('.v3-kanavos-eti').length === 0`);
+    assert.deepEqual(await kk(), { orato: true, pressed: 'false', keys: 'G', url: '0', grammes: 0, etiketes: false });
+    await s.trexe(`document.querySelector('#v3').focus(); return true;`);
+    for (const type of ['rawKeyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'g', code: 'KeyG', windowsVirtualKeyCode: 71 });
+    await s.perimene(`__v3.kanavos.grammes() === 4 && document.querySelectorAll('.v3-kanavos-eti').length > 0`);
+    assert.deepEqual(await kk(), { orato: true, pressed: 'true', keys: 'G', url: null, grammes: 4, etiketes: true }, 'G: ξανά ανοιχτό, χωρίς παράμετρο στο URL');
+
     // πίνακας ιδιοτήτων: ο τοίχος του 1ου ορόφου (id 1) → Βασικά, Pset_WallCommon, Qto_WallBaseQuantities, με τιμές από το IFC
     await epilexe(s, 1, 1);
     await s.perimene(`document.querySelectorAll('#info .k5-ifc details').length === 3`);
@@ -160,7 +171,19 @@ test('χωρίς δεδομένα IFC: «δεν υπάρχουν ιδιότητ�
     assert.equal(await s.trexe(`return document.querySelector('#k5anaz-vres').disabled;`), true);
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-kanavos-eti').length;`), 0);
     assert.equal(await s.trexe(`return __v3.kanavos.grammes();`), 0, 'καμία γραμμή κανάβου χωρίς δεδομένα');
+    assert.equal(await s.trexe(`return document.querySelector('#v3kanavos').hidden;`), true, 'χωρίς δεδομένα: κανένα κουμπί «Κάναβος»');
     // η απουσία δεδομένων 3D είναι κανονική κατάσταση: καμία προειδοποίηση ή σφάλμα στην κονσόλα
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
+  } finally { await s.kleise(); }
+});
+
+test('«?kanavos=0»: η σελίδα ανοίγει με κλειστό κάναβο (κουμπί όχι πατημένο, καμία γραμμή / ετικέτα)', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ klasi: true, dedomena3d: true }), query: '?provoli=3d&kanavos=0', allagi });
+  try {
+    await s.perimene(FORTOSE);
+    await s.perimene(`!document.querySelector('#v3kanavos').hidden`);
+    assert.equal(await s.trexe(`return document.querySelector('#v3kanavos').getAttribute('aria-pressed');`), 'false');
+    assert.equal(await s.trexe(`return __v3.kanavos.grammes();`), 0);
+    assert.equal(await s.trexe(`return document.querySelectorAll('.v3-kanavos-eti').length;`), 0);
   } finally { await s.kleise(); }
 });

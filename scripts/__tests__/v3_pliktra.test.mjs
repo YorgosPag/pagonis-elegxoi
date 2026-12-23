@@ -15,6 +15,10 @@ test('energeiaPliktrou: γράμματα με e.code ή ελληνικά, Shift+
   assert.equal(energeiaPliktrou({ key: 'Η', code: 'KeyH', shiftKey: true }), 'ola');
   assert.equal(energeiaPliktrou({ key: 'ι', code: 'KeyI' }), 'mono');
   assert.equal(energeiaPliktrou({ key: 'I', code: 'KeyI', shiftKey: true }), null, 'Shift+I: τίποτα');
+  assert.equal(energeiaPliktrou({ key: 'g', code: 'KeyG' }), 'kanavos', 'G = κάναβος (ΣΥΓ-05)');
+  assert.equal(energeiaPliktrou({ key: 'γ', code: '' }), 'kanavos', 'ελληνικό πληκτρολόγιο χωρίς code');
+  assert.equal(energeiaPliktrou({ key: 'G', code: 'KeyG', shiftKey: true }), null, 'Shift+G: τίποτα');
+  assert.equal(energeiaPliktrou({ key: 'g', code: 'KeyG', ctrlKey: true }), null, 'Ctrl+G μένει του browser');
   assert.equal(energeiaPliktrou({ key: 'Escape', code: 'Escape' }), 'kamia');
   assert.equal(energeiaPliktrou({ key: '?', code: 'Slash', shiftKey: true }), 'voitheia');
   for (const m of ['ctrlKey', 'altKey', 'metaKey']) {
@@ -27,10 +31,11 @@ test('energeiaPliktrou: γράμματα με e.code ή ελληνικά, Shift+
 });
 
 test('PLIKTRA_3D: κάθε ενέργεια του module έχει γραμμή στη λίστα · ariaPliktrou', () => {
-  for (const en of ['zoom', 'krypse', 'mono', 'ola', 'kamia', 'voitheia']) assert.ok(PLIKTRA_3D.some(p => p.energeia === en), en);
+  for (const en of ['zoom', 'krypse', 'mono', 'ola', 'kanavos', 'kamia', 'voitheia']) assert.ok(PLIKTRA_3D.some(p => p.energeia === en), en);
   assert.ok(PLIKTRA_3D.some(p => p.pliktra === 'F'), 'και το F (εστίαση) στη λίστα');
   assert.equal(ariaPliktrou('zoom'), 'Z');
   assert.equal(ariaPliktrou('ola'), 'Shift+H');
+  assert.equal(ariaPliktrou('kanavos'), 'G');
   assert.equal(ariaPliktrou('tipota'), null);
 });
 
@@ -95,8 +100,10 @@ function neo({ epilogi = true, prin = null } = {}) {
     monoAuto: () => { kliseis.push('mono'); return !!trexousa; },
     deixeOla: () => { kliseis.push('ola'); },
   };
+  let kanavos = true;
   const ctx = {
     canvas, ev, signal: ak.signal, epilogi: { api },
+    kanavos: { api: { enallagi: () => { kanavos = !kanavos; kliseis.push(`kanavos:${kanavos}`); return kanavos; } } },
     plaisio: { zoom: n => { if (n === undefined) return zoom; zoom = !!n; kliseis.push(`zoom:${zoom}`); return zoom; } },
   };
   const p = pliktra(ctx);
@@ -131,6 +138,19 @@ test('Z / H / I / Shift+H: η ίδια εντολή με τα κουμπιά, μ
   assert.equal(t.kliseis.length, 5, 'ό,τι πήρε άλλος (defaultPrevented) μένει εκεί');
   t.epilexe(null);
   assert.equal(t.pata('h', 'KeyH').defaultPrevented, false, 'χωρίς επιλογή το H δεν κάνει τίποτα: δεν το κρατά');
+});
+
+test('G: άνοιγμα / κλείσιμο του κανάβου με την ΙΔΙΑ εντολή του κουμπιού (enallagi), και χωρίς επιλογή· όχι σε πεδίο', () => {
+  const t = neo({ epilogi: false });
+  t.pedio.focus();
+  t.pata('g', 'KeyG');
+  assert.deepEqual(t.kliseis, [], 'σε πεδίο κειμένου: τίποτα');
+  t.canvas.focus();
+  assert.equal(t.pata('g', 'KeyG').defaultPrevented, true);
+  t.pata('γ', '');
+  assert.deepEqual(t.kliseis, ['kanavos:false', 'kanavos:true']);
+  assert.equal(t.pata('g', 'KeyG', { repeat: true }).defaultPrevented, false, 'κρατημένο: τίποτα');
+  assert.equal(t.kliseis.length, 2);
 });
 
 test('Esc = καμία επιλογή: μετά από τους άλλους, όχι αν το πήρε άλλος ή άλλαξε η επιλογή, όχι χωρίς εστίαση', async () => {

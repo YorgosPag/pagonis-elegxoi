@@ -4,7 +4,7 @@ import './v3_three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { ypografiEpipedon, ypopsifies, epilexeEtiketes, xromataEtiketas, thesisGrammon, kanavos, ELAXISTI_ANTITHESI } = await import('../../public/v3/kanavos.js');
+const { kanavosApoUrl, urlMeKanavo, ypografiEpipedon, ypopsifies, epilexeEtiketes, xromataEtiketas, thesisGrammon, kanavos, ELAXISTI_ANTITHESI } = await import('../../public/v3/kanavos.js');
 const THREE = await import('three');
 const { antithesi } = await import('../../public/v3/karfitses.js');
 
@@ -169,4 +169,60 @@ test('γραμμές: καμία δουλειά ανά καρέ όταν δεν 
   assert.equal(grammi().geometry, g);
   k.api.vale(null); kare();
   assert.equal(grammi().visible, false, 'καθαρισμός');
+});
+
+test('URL: «?kanavos=0» = κλειστό, αλλιώς ανοιχτό· το URL γράφει μόνο το κλειστό και κρατά τις άλλες παραμέτρους', () => {
+  assert.equal(kanavosApoUrl('?kanavos=0'), false);
+  assert.equal(kanavosApoUrl('?emfanisi=xray&kanavos=0'), false);
+  for (const s of ['', '?kanavos=1', '?kanavos=', '?emfanisi=xray', undefined, null]) assert.equal(kanavosApoUrl(s), true, String(s));
+  assert.equal(urlMeKanavo('https://x.el/?emfanisi=xray#3d', false), 'https://x.el/?emfanisi=xray&kanavos=0#3d');
+  assert.equal(urlMeKanavo('https://x.el/?kanavos=0&emfanisi=xray', true), 'https://x.el/?emfanisi=xray');
+});
+
+/** Ψεύτικο έγγραφο με μόνο το window (location / history), και το κουμπί που δίνει η σελίδα· χωρίς δοχείο, άρα χωρίς ετικέτες HTML. */
+function meKoumpi(search = '') {
+  const koumpi = Object.assign(new EventTarget(), { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  const loc = { href: 'https://x.el/' + search, search };
+  const history = { state: null, replaceState(_s, _t, u) { loc.href = String(u); loc.search = new URL(loc.href).search; } };
+  const egg = { defaultView: { location: loc, history } };
+  const t = pyrinas(['1']);
+  t.k.katastrofi();   // ο πυρήνας χωρίς έγγραφο· ξανά με το έγγραφο
+  const ctx = { ...t.ctx, canvas: { ownerDocument: egg, parentElement: null }, scene: new THREE.Scene(), proSxediasi: [], metaSxediasi: [] };
+  const k = kanavos(ctx);
+  assert.equal(k.api.koumpi(koumpi), koumpi);
+  return { k, koumpi, loc, ctx, kare: () => ctx.proSxediasi.forEach(f => f()) };
+}
+
+test('κουμπί «Κάναβος»: κρυφό χωρίς δεδομένα, aria-pressed, κλικ = ίδια εντολή με το G, URL ενημερώνεται · katastrofi', () => {
+  const { k, koumpi, loc, kare } = meKoumpi('?emfanisi=xray');
+  assert.equal(koumpi.hidden, true, 'χωρίς index: κρυφό');
+  k.api.vale(INDEX); kare();
+  assert.equal(koumpi.hidden, false);
+  assert.equal(koumpi.attrs['aria-pressed'], 'true');
+  assert.equal(k.api.grammes(), 2);
+  koumpi.dispatchEvent(new Event('click')); kare();
+  assert.equal(k.api.anoixto(), false);
+  assert.equal(koumpi.attrs['aria-pressed'], 'false');
+  assert.equal(k.api.grammes(), 0, 'κλειστό: καμία γραμμή');
+  assert.equal(loc.search, '?emfanisi=xray&kanavos=0');
+  assert.equal(k.api.enallagi(), true, 'G (pliktra.js): η ίδια εντολή');
+  assert.equal(koumpi.attrs['aria-pressed'], 'true');
+  assert.equal(loc.search, '?emfanisi=xray');
+  k.api.vale(null);
+  assert.equal(koumpi.hidden, true, 'καθαρισμός: ξανά κρυφό');
+  k.api.koumpi(null);
+  koumpi.dispatchEvent(new Event('click'));
+  assert.equal(k.api.anoixto(), true, 'αποσυνδεδεμένο κουμπί: τίποτα');
+  k.api.koumpi(koumpi);
+  k.katastrofi();
+  koumpi.dispatchEvent(new Event('click'));
+  assert.equal(k.api.anoixto(), true, 'μετά την καταστροφή το κλικ δεν κάνει τίποτα');
+});
+
+test('«?kanavos=0» στο URL: ξεκινά κλειστό (κουμπί όχι πατημένο, καμία γραμμή)', () => {
+  const { k, koumpi, kare } = meKoumpi('?kanavos=0');
+  k.api.vale(INDEX); kare();
+  assert.equal(k.api.anoixto(), false);
+  assert.equal(koumpi.attrs['aria-pressed'], 'false');
+  assert.equal(k.api.grammes(), 0);
 });
