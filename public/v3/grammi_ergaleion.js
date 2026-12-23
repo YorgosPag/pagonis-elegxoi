@@ -117,12 +117,12 @@ export function grammiErgaleion(doc, o = {}) {
   const win = doc.defaultView;
   const riza = o.riza ?? doc;
   const mitroo = o.mitroo ?? MITROO;
-  const mnimi = o.mnimi === undefined ? (() => { try { return win.localStorage; } catch { return null; } })() : o.mnimi;
+  const mnimi = o.mnimi ?? null;   // η μνήμη (localStorage) δίνεται από τη σελίδα: το πακέτο δεν αγγίζει καθολικά
   const ac = new AbortController();
   const { signal } = ac;
   const klisimo = [];
 
-  if (!doc.getElementById(ID_STYLE)) {
+  if (!doc.head.querySelector('#' + ID_STYLE)) {
     const st = doc.createElement('style');
     st.id = ID_STYLE; st.textContent = CSS;
     doc.head.append(st);

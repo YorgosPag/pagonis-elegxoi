@@ -43,7 +43,7 @@ test('package.json: ES module, exports προς αρχεία που υπάρχο
   assert.equal(pkg.peerDependencies.three, '0.170.0');
   assert.equal(pkg.exports['.'], './index.js');
   assert.equal(pkg.exports['./*'], './*.js');
-  assert.deepEqual(pkg.files, ['*.js', '!dokimi.js', 'package.json']);
+  assert.deepEqual(pkg.files, ['*.js', 'eikonidia/sprite.js', '!dokimi.js', 'package.json']);
   for (const f of MODULES) assert.ok(existsSync(join(V3, f)), `module: ${f}`);
   // κάθε module του φακέλου είναι στο πακέτο (εκτός από τον κώδικα της σελίδας-δοκιμής)
   assert.ok(!MODULES.includes('dokimi.js') && pkg.files.includes('!dokimi.js') && !pkg.files.some(f => f.startsWith('vendor')));
