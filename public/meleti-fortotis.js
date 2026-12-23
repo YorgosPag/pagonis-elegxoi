@@ -5,7 +5,7 @@
 // Οι ρυθμίσεις Firebase έρχονται από το ίδιο το Hosting (/__/firebase/init.json): κανένα κλειδί μέσα στον κώδικα.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
-import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, kleidiMeletis } from './arxeia.js';
 import { pigesMontelou } from './montela_piges.js';
 
@@ -89,6 +89,14 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
         // ΜΕΛ-3D (#65): οι ίδιες πηγές του μοντέλου 3D με τη σελίδα ελέγχων (montela_piges.js), για τον viewer v3 της
         // μελέτης. Ορίζονται ΜΟΝΟ μετά τη σύνδεση· τα μοντέλα μένουν στη βάση, πίσω από τους ίδιους κανόνες πρόσβασης.
         window.MELETI3D = pigesMontelou({ db, ref, get, ergo });
+        // ΜΕΛ-ΘΕΜ-01 (#490): η ΙΔΙΑ κοινή βάση θεμάτων του έργου με τη σελίδα ελέγχων (fortotis.js oriseThemata): θέματα 3D για όλη την
+        // ομάδα, πίσω από τους ίδιους κανόνες (database.rules.json). Τη διαβάζει το κοινό module θεμάτων του v3.
+        window.MELETI_ERGO = ergo;
+        window.MELETI_THEMATA_DB = Object.freeze({
+          ergo,
+          xristis: Object.freeze({ uid: xristis.uid, email: xristis.email || '' }),
+          fb: Object.freeze({ ref: p => ref(db, p), onValue, set, update }),
+        });
         resolve(json);
       }, e => {
         if (!e.othoni) krypse();   // τα άλλα μηνύματα τα δείχνει η ίδια η σελίδα, με σύνδεσμο προς τους ελέγχους

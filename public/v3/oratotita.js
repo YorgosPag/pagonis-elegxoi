@@ -11,6 +11,7 @@ export function oratotita(ctx) {
   let neoiKryfoi = false;      // απομόνωση: ό,τι έρθει, έρχεται κρυφό
   let apomonosi = false;       // από το «Μόνο αυτό» ως το «Δείξε όλα»: στο X-ray τα κρυφά φαίνονται γκρίζα (emfanisi.js)
   let mono = null;             // «Μόνο αυτό»: {orofos, id}
+  let kanonasOpsis = null;     // όψη που άνοιξε (BCF): {dv, ex} για όσους ορόφους φορτώσουν μετά (3D-ΔΕΝΤΡΟ-01)
 
   /** Τα στοιχεία ενός κόμβου: {orofos, id} στοιχείο · {orofos, ly} επίπεδο ορόφου · {orofos} · {ly} σε όλους · {} όλα. */
   function kathe({ orofos = null, ly = null, id = null }, f) {
@@ -48,7 +49,7 @@ export function oratotita(ctx) {
   function vale(k, orato) {
     if (Array.isArray(k)) { mono = null; k.forEach(x => grapse(x, orato)); allaxe(); return; }
     if (k.orofos == null && k.id == null) {   // ισχύει και για όσους ορόφους δεν έχουν φορτωθεί ακόμη
-      if (k.ly == null) { neoiKryfoi = !orato; apomonosi = false; kleista.clear(); }
+      if (k.ly == null) { neoiKryfoi = !orato; apomonosi = false; kleista.clear(); kanonasOpsis = null; }
       else if (orato) kleista.delete(k.ly);
       else kleista.add(k.ly);
     }
@@ -63,7 +64,7 @@ export function oratotita(ctx) {
    */
   function monoAuto(k) {
     const lista = Array.isArray(k) ? k : [k];
-    neoiKryfoi = apomonosi = true; kleista.clear();
+    neoiKryfoi = apomonosi = true; kleista.clear(); kanonasOpsis = null;
     grapse({}, false); lista.forEach(x => grapse(x, true));
     mono = { ...lista[0] };
     allaxe();
@@ -100,15 +101,22 @@ export function oratotita(ctx) {
   /**
    * Επαναφορά από όψη (BCF Components / Visibility), για τους ορόφους που δείχνει η λειτουργία: ορατό = προεπιλογή, εκτός
    * από τις εξαιρέσεις (κατά GlobalId). Οι κανόνες «Επίπεδα 3D» / «Μόνο αυτό» μηδενίζονται· στοιχείο χωρίς GlobalId = προεπιλογή· με πολλά (gid λίστα, #46) = εξαίρεση αν είναι κάποιο.
+   * 3D-ΔΕΝΤΡΟ-01: όψη απομόνωσης (προεπιλογή «κρυφό») = απομόνωση, όπως το «Μόνο αυτό» (φαντάσματα στο X-ray)· και ο κανόνας
+   * της όψης ισχύει για όσους ορόφους φορτώσουν μετά (BCF: ό,τι δεν είναι εξαίρεση παίρνει την προεπιλογή), ως το «Δείξε όλα».
    */
   function orise({ default_visibility, exceptions }) {
     const ex = new Set((exceptions || []).map(e => e.ifc_guid)), oratoi = new Set(ctx.oratoi());
-    neoiKryfoi = apomonosi = false; kleista.clear(); mono = null;
-    kathe({}, (r, i, s) => r.kat.set(i, KANALI.kryfo, oratoi.has(r.id) && !(default_visibility !== gidLista(s.gid).some(g => ex.has(g)))));
+    const dv = default_visibility !== false;
+    neoiKryfoi = false; apomonosi = !dv; kleista.clear(); mono = null; kanonasOpsis = { dv, ex };
+    kathe({}, (r, i, s) => r.kat.set(i, KANALI.kryfo, oratoi.has(r.id) && kryfoApoOpsi(s)));
     allaxe();
   }
 
+  /** Κρυφό κατά τον κανόνα της όψης: εξαίρεση ⇔ αντίθετο της προεπιλογής. */
+  function kryfoApoOpsi(s) { return kanonasOpsis.dv === gidLista(s.gid).some(g => kanonasOpsis.ex.has(g)); }
+
   ctx.anaFortosi.push(r => {
+    if (kanonasOpsis) r.feats.forEach((s, i) => r.kat.set(i, KANALI.kryfo, kryfoApoOpsi(s)));
     if (neoiKryfoi) r.kat.ola(KANALI.kryfo, true);
     else r.feats.forEach((s, i) => { if (kleista.has(epipedoStoixeiou(s))) r.kat.set(i, KANALI.kryfo, true); });
     metraKena(r);

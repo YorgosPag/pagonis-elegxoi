@@ -13,6 +13,8 @@ import { egkyriEntoli, pediaThematos } from './entoles.js';
 const ifcGuids = g => (Array.isArray(g) ? gidLista(g) : [g]);
 
 export const EKDOSI_THEMATOS_3D = 1;
+/** ΜΕΛ-ΘΕΜ-01 (#490): όψη του 3D όπου μπήκε το θέμα (μόνο από τη σελίδα μελέτης· το 3D του κτιρίου δεν τη γράφει). */
+export const STYL_THEMATON = Object.freeze(['sxhmatiko', 'realistiko']);
 /** Κανόνας των εντολών διόρθωσης από το 3D (Labels του BCF): ο κωδικός της εργασίας. */
 export const KANONAS_DIORTHOSIS = Object.freeze({ kodikos: KODIKOS_XEIROKINITOU, arthro: 'Εντολή διόρθωσης από το 3D', syndesmoi: [] });
 /** Κατάσταση που σημαίνει «εγκρίθηκε / εφαρμόστηκε»: την ορίζει μόνο όποιος εγκρίνει (σημ. 7). */
@@ -99,12 +101,13 @@ export function egkyroThema3d(x) {
   const kathara = sxolia.map(c => egkyroSxolio(c, g));
   if (kathara.includes(null)) return null;
   if (x.akinito != null && !keimeno(x.akinito, 40)) return null;
+  if (x.styl != null && !STYL_THEMATON.includes(x.styl)) return null;
   const plaisio = x.plaisio == null ? null : egkyroPlaisio(x.plaisio);
   // ΔΙΑΓ-02 (#431): εντολή μοντέλου (entoles.js). Άκυρη εντολή = άκυρο θέμα (η εντολή είναι το νόημα του θέματος)· και τα
   // στοιχεία της πρέπει να είναι ακριβώς τα στοιχεία του θέματος (BCF Selection), ώστε το script να σβήσει ό,τι δείχνει η όψη.
   const entoli = x.entoli == null ? null : egkyriEntoli(x.entoli);
   if (x.entoli != null && (!entoli || entoli.guids.length !== thema.stoixeia.length || !entoli.guids.every(g => thema.stoixeia.includes(g)))) return null;
-  return { v: EKDOSI_THEMATOS_3D, thema, opseis, sxolia: kathara, akinito: x.akinito ?? null, ...(katopsi ? { katopsi } : {}), ...(plaisio ? { plaisio } : {}), ...(entoli ? { entoli } : {}) };
+  return { v: EKDOSI_THEMATOS_3D, thema, opseis, sxolia: kathara, akinito: x.akinito ?? null, ...(x.styl ? { styl: x.styl } : {}), ...(katopsi ? { katopsi } : {}), ...(plaisio ? { plaisio } : {}), ...(entoli ? { entoli } : {}) };
 }
 
 /**
@@ -138,7 +141,7 @@ export function themaEntolis({
  * @returns έγκυρο θέμα 3D ή null (χωρίς στοιχείο, χωρίς όψη, χωρίς τίτλο …)
  */
 export function themaDiorthosis({
-  titlos, typos = TYPOI_XEIROKINITON[0], entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null, katopsi = null, plaisio = null,
+  titlos, typos = TYPOI_XEIROKINITON[0], entoli = null, stoixeia, opsi, stigmiotypo = null, syggrafeas, ypefthynos, sovarotita = 'Σημαντικό', akinito = null, styl = null, katopsi = null, plaisio = null,
   guid = neoGuid(), guidOpsis = neoGuid(), dimiourgia = new Date().toISOString(),
 }) {
   return egkyroThema3d({
@@ -150,6 +153,7 @@ export function themaDiorthosis({
     opseis: [{ guid: guidOpsis, opsi, stigmiotypo }],
     sxolia: [],
     akinito,
+    ...(styl ? { styl } : {}),
     katopsi,
     plaisio,
   });

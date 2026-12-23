@@ -145,10 +145,10 @@ export const XROMATA_EKDOSIS = Object.freeze({
  */
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
   styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null, otanSxhmatiko = null, otanEpilogi = null, mnimi = null,
-  three = () => import('three'), anoixe = anoixeMeletiSelida } = {}) {
+  three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
   otanAntigrafo ??= otanSxhmatiko;
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null;
   let stylTora = apoMnimi in KEIMENA.styl ? apoMnimi : styl in KEIMENA.styl ? styl : STYL_MELETIS;
   const koumpiaStyl = [];
   const v3 = () => (kat === 'etoimo' ? apot?.v3 : null);
@@ -193,6 +193,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       s.append(b);
     }
     deixeStyl();
+    omadaStyl = s;
     pl.append(c, m, e, s);
     goneas.append(pl);
     return { c, m, e };
@@ -219,6 +220,16 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     }
     if (p.pigi === 'eythygrammisi') m.textContent = KEIMENA.eythygrammisi;
   }
+  /** ΜΕΛ-ΘΕΜ-01 (#490): κουμπί «Θέμα» + λίστα ανοιχτών θεμάτων του ακινήτου, με το ΙΔΙΟ module θεμάτων του κτιρίου (themata_meleti.js).
+   *  Σφάλμα εδώ δεν σταματά το 3D. Η κοινή βάση έρχεται από τον φορτωτή της σελίδας (window.MELETI_THEMATA_DB) ή από την επιλογή. */
+  function valeThemata() {
+    if (!apot?.v3?.epilogi || !apot.v3.opsi) return;
+    import('./themata_meleti.js').then(M => {
+      thm = M.themataMeletis(doc, { goneas: pl, koumpiGoneas: omadaStyl, v3: apot.v3, kwd, styl: () => stylTora, xoroi: apot.xoroiFeats,
+        vasi: themataDb ?? doc.defaultView?.MELETI_THEMATA_DB ?? null, ergo: doc.defaultView?.MELETI_ERGO ?? '',
+        apothiki: apothiki ?? mnimi });
+    }).catch(err => console.warn('Θέματα μελέτης:', err));
+  }
   async function ksekina(c, m, e) {
     kat = 'fortonei'; m.textContent = KEIMENA.fortosi;
     apot = await anoixe(c, { piges, kwd });
@@ -226,6 +237,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     kat = 'etoimo'; m.textContent = '';
     vaneStyl(stylTora);
     if (meleti) deixeEkdosi(e);
+    if (themata) valeThemata();
     try { await valeStroseis(m); } catch (err) { m.textContent = `Οι στρώσεις της μελέτης δεν μπήκαν: ${err?.message ?? err}`; }
     return apot;
   }
@@ -238,6 +250,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     },
     katastasi: () => kat,
     apotelesma: () => apot,
+    /** Τα θέματα του ακινήτου (κοινό module θεμάτων)· null πριν ανοίξει. */
+    themata: () => thm,
     ekdosi: () => ekd,
     /** Στυλ προβολής ('sxhmatiko' | 'realistiko')· χωρίς όρισμα το τρέχον. */
     styl: s => (s === undefined ? stylTora : epilogiXristi(s)),
