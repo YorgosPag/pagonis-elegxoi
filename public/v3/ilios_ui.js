@@ -11,6 +11,7 @@ import {
   fotismosApoUrl, urlMeFotismo, epomenosTropos, entasiIliou, endeixiIliou,
 } from './ilios.js';
 import { eikonidioSvg } from './grammi_ergaleion.js';
+import { valeStiGonia } from './gonia_elegxon.js';
 
 // ΕΙΚ-02 (#530): εικονίδιο Tabler (sprite) αντί για σύμβολο Unicode (☀ ☾ ▶ ❚❚)· το κείμενο μένει (mono: γίνεται aria-label)
 function eik(b, onoma, keimeno, mono = false) {
@@ -78,8 +79,8 @@ export function iliosUI(ctx) {
       border: '1px solid rgba(0,0,0,.25)', background: '#fff', color: '#123', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,.2)' };
     if (para?.matchMedia?.('(pointer: coarse)')?.matches) Object.assign(styl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
     const riza = el('div', 'v3-ilios');
-    // σε σειρά, χαμηλά: ο μικρός χάρτης είναι από πάνω (mikros_xartis.js), το ανθρωπάκι δεξιά (anthropaki_ui.js)
-    Object.assign(riza.style, { position: 'absolute', left: '10px', bottom: '10px', zIndex: '3', display: 'flex', flexWrap: 'wrap-reverse', alignItems: 'center', gap: '6px', maxWidth: 'calc(100% - 140px)' });
+    // ΕΠΙΚ-3D-01 (#553): στη ροή του κοινού κοντέινερ κάτω αριστερά (gonia_elegxon.js), όχι σε σταθερή θέση· το ανθρωπάκι δεξιά (anthropaki_ui.js)
+    Object.assign(riza.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' });
     const pinakas = el('div', 'v3-ilios-pinakas'); pinakas.hidden = true;
     pinakas.setAttribute('role', 'group'); pinakas.setAttribute('aria-label', KEIMENA.ilios);
     Object.assign(pinakas.style, { display: 'none', flexWrap: 'wrap', gap: '4px', alignItems: 'center', padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,.92)', boxShadow: '0 1px 4px rgba(0,0,0,.25)', font: '13px system-ui, sans-serif', color: '#123', maxWidth: 'calc(100vw - 40px)' });
@@ -105,7 +106,7 @@ export function iliosUI(ctx) {
     grammi.append(bIlios, bNyxta);
     riza.append(grammi, pinakas, endeixi);
     for (const t of ['pointerdown', 'wheel', 'keydown']) riza.addEventListener(t, e => e.stopPropagation(), { signal });   // όχι στην πλοήγηση / στα πλήκτρα του 3D
-    goneas.append(riza);
+    valeStiGonia(goneas, riza, 'ilios');
 
     bIlios.addEventListener('click', e => { e.stopPropagation(); orise(epomenosTropos(tropos, 'ilios')); }, { signal });   // χωρίς θέση: μήνυμα (orise)
     bNyxta.addEventListener('click', e => { e.stopPropagation(); orise(epomenosTropos(tropos, 'nyxta')); }, { signal });
