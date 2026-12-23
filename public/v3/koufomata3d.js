@@ -8,6 +8,7 @@
 // Σφάλμα φόρτωσης ή sha ⇒ ο όροφος μένει μακρινός, η σελίδα δεν σπάει· γεγονός 'koufomataLod' {orofos, katastasi}.
 import { koufomataKonta, exeiKonta, antistoixisi } from './lod_koufomaton.js';
 import { OFFSET_KLISIS } from './logiki.js';
+import { STROSI_ID } from './akmes_id.js';
 
 /**
  * polygonOffset [factor, units] των κοντινών (ΑΚΜΕΣ-ΚΟΥΦ-01, #500): ΜΟΝΟ units, όπως οι όψεις του #487 (logiki.OFFSET_KLISIS).
@@ -70,6 +71,12 @@ export function koufomata3d(ctx) {
         }
       });
       st.zevgaria = antistoixisi(rec.feats, st.koufomata.map(k => k.id), featsKonta).zevgaria;
+      // #484: τα αδιαφανή κοντινά μέρη γράφουν στο ID buffer με το id του κουφώματος του ορόφου, ώστε οι ακμές του να
+      // κρατούν την ανοχή βάθους πάνω του και να κρύβονται αυστηρά πίσω από ξένα στοιχεία (akmes_id.js).
+      for (const [kid, jj] of st.zevgaria) for (const j of jj) for (const m of st.meri.get(j) || []) {
+        if (m.userData.idStathero !== undefined || m.material.transparent) continue;
+        m.userData = { orofos: rec.id, idStathero: kid }; m.layers.enable(STROSI_ID);
+      }
       st.group.name = `koufomata-konta-${rec.id}`;
       st.katastasi = 'etoimo';
       rec.group.add(st.group);

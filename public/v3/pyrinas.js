@@ -8,6 +8,7 @@ import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kaly
 import { KatastasiStoixeion, KANALI, meKatastasi, ouraOmalis, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
+import { idAkmon } from './akmes_id.js';
 import { gemisma } from './gemisma.js';
 import { ploigisi } from './ploigisi.js';
 import { epilogi } from './epilogi.js';
@@ -107,6 +108,7 @@ export function dimiourgia(canvas, r = {}) {
     for (const f of ctx.proSxediasi) if (f(t)) ksana = true;
     const t0 = performance.now();
     ctx.emfanisi.prinTiSxediasi();
+    ctx.idAkmon.sxediase(renderer);   // #484: ποιο στοιχείο φαίνεται σε κάθε pixel, πριν από τις ακμές (akmes_id.js)
     const tomi = ctx.gemisma.sxediase(renderer);
     renderer.autoClear = !tomi;   // με τομή, η οθόνη καθαρίστηκε ήδη και έχει το γέμισμα
     renderer.render(scene, ctx.camera);
@@ -325,6 +327,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.oratotita = oratotita(ctx);
   ctx.gemisma = gemisma(ctx);
   ctx.emfanisi = emfanisi(ctx);
+  ctx.idAkmon = idAkmon({ FL: ctx.FL, SEIRA, scene, get camera() { return ctx.camera; }, lod: ctx.emfanisi.lod });   // #484, κοινό με τη μελέτη
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
   ctx.perasma = perasma(ctx);   // ΕΠΙΛ-01: φωτισμός στο πέρασμα + Tab
@@ -420,8 +423,8 @@ export function dimiourgia(canvas, r = {}) {
     /** ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): στρώσεις άλλης πηγής (π.χ. έπιπλα / Η/Μ της μελέτης) πάνω στο μοντέλο· vale(Object3D) → αφαίρεση(). */
     stroseis: {
       vale: o => {
-        scene.add(o); ctx.zitaSxediasi();
-        return () => { scene.remove(o); ctx.zitaSxediasi(); };
+        scene.add(o); const xorisId = ctx.idAkmon.xena(o); ctx.zitaSxediasi();   // #484: τα αδιαφανή τους κρύβουν τις ακμές του IFC
+        return () => { scene.remove(o); xorisId(); ctx.zitaSxediasi(); };
       },
     },
     kamera: ctx.ploigisi.api,
@@ -466,7 +469,7 @@ export function dimiourgia(canvas, r = {}) {
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.realistiki?.katastrofi();
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi(); ctx.idAkmon.katastrofi();
       for (const rec of ctx.FL.values()) { rec.omala?.akyrosi(); apothesi(rec.group); rec.kat?.dispose(); }
       ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ
