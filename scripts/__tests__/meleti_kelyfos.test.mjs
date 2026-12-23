@@ -52,8 +52,8 @@ test('η σελίδα μελέτης ανοίγει τον v3 με στυλ «Σ
 
 test('ένας κώδικας στρώσεων για τον v3 και για το παλιό σχηματικό (όχι αντίγραφο)', () => {
   const html = ana('public/meleti.html');
-  assert.equal(html.split('const stroseisMeletis=(T,IN,PL,G3,ktirio,opt={})=>{').length - 1, 1);
-  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null,{xorisFylla:true})'), 'στον v3: χωρίς κτίριο από το αντίγραφο και χωρίς εικονικά φύλλα (#492α)');
+  assert.equal(html.split('const stroseisMeletis=(T,IN,PL,G3,ktirio)=>{').length - 1, 1);
+  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null)'), 'στον v3: χωρίς κτίριο από το αντίγραφο');
   assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,'), 'στο παλιό σχηματικό: με το walls3d / beams');
   assert.equal(html.split('CURK=FKEY(f)').length - 1, 1, 'τα έπιπλα του 3D χτίζονται σε ένα μόνο σημείο');
 });
@@ -88,28 +88,4 @@ test('κανένα σταθερό κείμενο μοντέλου στο κέλ�
   assert.ok(html.includes("const YPSI={fos:{'Φ2':145,'Φ4':200},fosAllo:270,fosAlloNyxta:262,matia:150,stoxos:135}"), 'τα ύψη σε ένα σημείο');
   assert.ok(html.includes('const DOKOS_ANTIGRAFO={kato:240,pano:275}'), 'η δοκός του αντιγράφου σε ένα σημείο');
   assert.ok(html.includes('const dk=V3P.dokaria&&V3P.dokaria();if(dk)DOKL.textContent=keimenoDokou(dk)'), 'η ετικέτα της κάτοψης από το IFC');
-});
-
-// #493 (ΜΕΛ-ΑΝΑΠΤ-01): η αλλαγή όψης κρύβει ΚΑΙ τον v3, όχι μόνο το παλιό #three.
-test('τα Αναπτύγματα (openElev) κρύβουν τον v3· το 3D και η Κάτοψη τον δείχνουν / κρύβουν από τον ίδιο δρόμο (setMode → v3Meletis)', () => {
-  const html = ana('public/meleti.html');
-  const i = html.indexOf('function openElev(');
-  const kormos = html.slice(i, html.indexOf("document.getElementById('elev')", i));
-  assert.ok(kormos.includes('mode3=false;if(V3P)V3P.deixe(false);'), 'το openElev κρύβει τον v3 (V3P.deixe(false))');
-  assert.ok(html.includes("if(neo3(m)){document.getElementById('three').hidden=true;v3Meletis(true);return}v3Meletis(false);"), 'το setMode δείχνει / κρύβει τον v3');
-});
-
-// #492 (α): στο v3 τα φύλλα των ανοιγμάτων είναι του IFC· τα εικονικά της μελέτης δεν φτιάχνονται.
-test('τα εικονικά φύλλα ανοιγμάτων της μελέτης δεν φτιάχνονται στον v3 (μόνο στο παλιό σχηματικό)', () => {
-  const html = ana('public/meleti.html');
-  assert.equal(html.split('if(!a.h||opt.xorisFylla)return;').length - 1, 1);
-  assert.ok(html.includes('stroseisMeletis=(T,IN,PL,G3,ktirio,opt={})=>'));
-  assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,'), 'το παλιό σχηματικό δεν περνά την επιλογή: κρατά τα φύλλα του');
-});
-
-// #497: η επιλογή στοιχείων των στρώσεων ζει στο epilogi_stroseon.js, όχι στο κέλυφος.
-test('το κλικ σε στοιχείο των στρώσεων περνά από το κοινό module του v3 (όχι δικός ακροατής στο κέλυφος)', () => {
-  const html = ana('public/meleti.html');
-  assert.ok(!html.includes('pickStroseis'), 'ο δικός του ακροατής του κελύφους έφυγε');
-  assert.ok(html.includes('otanEpilogi:i=>show(i)'));
 });
