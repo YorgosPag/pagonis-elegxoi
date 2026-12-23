@@ -109,3 +109,6 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
     reject(e);
   });
 });
+
+// ΕΙΚ-01 (#479): ίδια γραμμή εργαλείων με τη σελίδα ελέγχων (εικονίδια, tooltip) στα κουμπιά της μελέτης· χωρίς παλέτα / popover (δεν έχει κάτοψη-πηγή).
+import('./v3/grammi_ergaleion.js').then(m => m.grammiErgaleion(document, { paleta: false, popover: false, mnimi: window.localStorage }), e => console.warn('γραμμή εργαλείων:', e));

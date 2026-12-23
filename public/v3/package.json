@@ -12,7 +12,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "*.js",
+    "*.js", "eikonidia/sprite.js",
     "!dokimi.js",
     "package.json"
   ],

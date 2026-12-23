@@ -41,6 +41,8 @@ function xekina(dedomena, xristis) {
   othoni.hidden = true;
   exodos.hidden = false;
   X.trexe();
+  // ΕΙΚ-01 (#479): κοινή γραμμή εργαλείων (εικονίδια, tooltip, συντομεύσεις, παλέτα Ctrl+K) πάνω στα υπάρχοντα κουμπιά· σφάλμα της δεν σταματά τη σελίδα.
+  Promise.all([import('./v3/grammi_ergaleion.js'), import('./mnimi-selidas.js')]).then(([m, s]) => m.grammiErgaleion(document, { mnimi: s.mnimi }), e => console.warn('γραμμή εργαλείων:', e));
   return E;
 }
 
