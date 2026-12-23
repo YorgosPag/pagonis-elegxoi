@@ -15,6 +15,7 @@
 import { KANALI } from './ylika.js';
 import { ypodeixi } from './ypodeixi.js';
 import { PERASMA_MS, anamoniAktinas, keimenoPerasmatos, kyklosTab, monadika } from './logiki.js';
+import { monadikaXtypimata } from './epikalypseis.js';
 
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 export const INFO_MS = 400;      // ακινησία πριν από την ετικέτα (300–500 ms: να μην αναβοσβήνει)
@@ -102,7 +103,9 @@ export function perasma(ctx) {
     xronos = null;
     if (!thesi || ctx.ploigisi?.kineitai) return;
     teleytaia = performance.now();
-    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y)), hits = monadika(xt.map(h => h.k)).map(k => xt.find(h => h.k === k));
+    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y)), ana = monadika(xt.map(h => h.k)).map(k => xt.find(h => h.k === k));
+    // ΕΠΙΚ-ΜΕΛ-02 (#531): ένα στοιχείο μία φορά, κατά GlobalId (ίδιο στοιχείο σε δύο ορόφους της προβολής), όχι μόνο κατά όροφο#id
+    const hits = monadikaXtypimata(ana, h => ({ gid: rec(h.orofos)?.feats?.[h.id]?.gid, id: h.k })).monadika;
     const nea = typeof ctx.epilogi?.ypopsifioi === 'function' ? ctx.epilogi.ypopsifioi(hits) : hits;   // ΕΠΙΛ-03
     // μικρή κίνηση του ποντικιού δεν χαλά ό,τι διάλεξε το Tab, όσο ο υποψήφιος είναι ακόμη κάτω από τον δείκτη
     const kratise = tab ? nea.findIndex(h => h.k === lista[i]?.k) : -1;

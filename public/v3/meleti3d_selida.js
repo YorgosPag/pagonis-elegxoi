@@ -14,6 +14,7 @@ import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
 import { dedomena3d } from './dedomena3d.js';
 import { geoApoIndex } from './ilios.js';
+import { apofygiEtiketon3d, apofygiGrammis } from './epikalypseis.js';
 
 export const MINIMATA = Object.freeze({
   xorisPiges: 'Το 3D θέλει σύνδεση: δεν βρέθηκαν οι πηγές του μοντέλου.',
@@ -149,6 +150,31 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi), thesiErgou(), iliosKatastasi() }
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
+/** ΕΠΙΚ-ΜΕΛ-02 (#531): μετά από κάθε κίνηση της κάμερας (τέλος περιστροφής / ροδέλα / αλλαγή μεγέθους, με καθυστέρηση
+ *  ETIKETES_MS), οι ετικέτες ύψους της μελέτης που επικαλύπτονται κρύβονται: μένει η πιο κοντινή (Mapbox / Revit).
+ *  → συνάρτηση που αποσυνδέει. Σχεδίαση μόνο όταν χρειάζεται (καμία συνεχής επανάληψη). */
+export const ETIKETES_MS = 120;
+export function deseApofygiEtiketon(cv, THREE, omada, v3) {
+  const win = cv.ownerDocument?.defaultView;
+  let t = null;
+  const trexe = () => {
+    t = null;
+    const camera = v3?.eswteriko?.camera;
+    const r = cv.getBoundingClientRect?.() ?? { width: cv.clientWidth, height: cv.clientHeight };
+    const { krymmenes, synolo } = apofygiEtiketon3d({ THREE, camera, riza: omada, platos: r.width, ypsos: r.height });
+    if (synolo) v3?.sxediase?.();
+    return krymmenes;
+  };
+  const argotera = () => { clearTimeout(t); t = setTimeout(trexe, ETIKETES_MS); };
+  const ac = new AbortController(), { signal } = ac;
+  // στον γονέα (τα γεγονότα ανεβαίνουν από τον καμβά): κανένας ακροατής δεν μπαίνει μπροστά στους ακροατές του καμβά
+  for (const ev of ['pointerup', 'wheel', 'keyup']) cv.parentElement?.addEventListener?.(ev, argotera, { signal, passive: true });
+  win?.addEventListener?.('resize', argotera, { signal });
+  const xe = v3?.on?.('kinisi', k => { if (!k) argotera(); });
+  argotera();
+  return () => { ac.abort(); clearTimeout(t); if (typeof xe === 'function') xe(); };
+}
+
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
   styl = STYL_MELETIS, parametroiStyl = {}, otanAntigrafo = null, otanSxhmatiko = null, otanEpilogi = null, mnimi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
@@ -183,7 +209,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     m.style.cssText = 'position:absolute;left:12px;bottom:12px;margin:0;max-width:60%';
     const e = doc.createElement('p');
     e.className = 'meleti-v3-ekdosi'; e.hidden = true;
-    e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:6px';
+    // ΕΠΙΚ-ΜΕΛ-02 (#531): πάνω από τη γραμμή επιλογής (z 3), που κατεβαίνει κάτω της (apofygiGrammis)
+    e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:6px;z-index:4';
     const s = doc.createElement('div');
     s.className = 'meleti-v3-styl'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
     // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του
@@ -212,6 +239,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     e.dataset.katastasi = ekd.katastasi;
     e.setAttribute('role', ekd.katastasi === 'alli' ? 'alert' : 'status');
     e.style.cssText += ';' + (XROMATA_EKDOSIS[ekd.katastasi] ?? '');
+    apofygiGrammis(e.parentElement, e);
   }
   async function valeStroseis(m) {
     if (typeof stroseis !== 'function') return;
@@ -226,6 +254,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     if (typeof otanEpilogi === 'function' && cv) {
       apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan: otanEpilogi });
     }
+    if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3);
     if (p.pigi === 'eythygrammisi') m.textContent = KEIMENA.eythygrammisi;
   }
   /** ΜΕΛ-ΘΕΜ-01 (#490): πάνελ θεμάτων του ακινήτου, με το ΙΔΙΟ module θεμάτων του κτιρίου (themata_meleti.js).
