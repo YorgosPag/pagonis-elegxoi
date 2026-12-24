@@ -127,3 +127,41 @@ test('κουτί μέσα σε κούφωμα (χωρίς ParentGlobalId): ρο�
   ];
   assert.deepEqual(vresArthromena(f).kinita.map(k => k.onoma), []);
 });
+
+test('θάλαμος ανελκυστήρα: η πόρτα-παιδί του (με arth) ΔΕΝ κινείται με το κουμπί φύλλων (την κινεί ο ανελκυστήρας)', () => {
+  const ARTH = { JointType: 'PRISMATIC', AxisLocation: [0, 0, 0], AxisDirection: [1, 0, 0], LowerLimit: 0, UpperLimit: 0.8 };
+  const f = [
+    { n: 'ΘΑΛΑΜΟΣ', ifc: 'IfcTransportElement.ELEVATOR', gid: 'GID-T1', bb: [0, 0, 0, 1.2, 2.2, 1.4] },
+    { n: 'ΠΟΡΤΑ_ΘΑΛΑΜΟΥ', ifc: 'IfcDoor.DOOR', gid: 'GID-T1-D', goneas: 'GID-T1', arth: [ARTH], bb: [0.1, 0, 1.35, 0.9, 2.1, 1.4] },
+  ];
+  assert.deepEqual(vresArthromena(f).kinita.map(k => k.onoma), []);
+  const mesh = plegma(f), prin = kouti(koryfes(mesh, 1));
+  assert.deepEqual(fyllaIfc({ THREE, feats: f, meshes: [mesh] }).thesi(90), []);
+  assert.deepEqual(kouti(koryfes(mesh, 1)), prin);
+});
+
+test('ορφανή άρθρωση σκιάστρου (ROLL, χωρίς ParentGlobalId) μέσα σε κούφωμα: ΔΕΝ την αρπάζει το κουμπί φύλλων', () => {
+  const f = [
+    { n: 'ΠΑΡΑΘΥΡΟ', ifc: 'IfcWindow.WINDOW', gid: 'GID-W3', bb: [0, 0, 0, 1, 2.2, 0.3] },
+    { n: 'ΦΥΛΛΟ_ΡΟΛΟΥ', ifc: 'IfcBuildingElementPart.NOTDEFINED', gid: 'GID-W3-R',
+      arth: [{ JointType: 'ROLL', AxisLocation: [0, 2, 0], AxisDirection: [1, 0, 0], LowerLimit: 0, UpperLimit: 2 }], bb: [0.05, 0.1, 0.05, 0.95, 2.1, 0.1] },
+  ];
+  assert.deepEqual(vresArthromena(f).kinita.map(k => k.onoma), []);
+});
+
+test('πόρτα με OperationType ΚΑΙ φύλλο-παιδί με μεντεσέδες: κινείται ΜΟΝΟ το φύλλο (μία κίνηση), όχι και το πλαίσιο', () => {
+  const f = [
+    { n: 'ΠΟΡΤΑ', ifc: 'IfcDoor.DOOR', gid: 'GID-D9', operationType: 'SINGLE_SWING_LEFT', plaisio: plaisio([0, 0, 0]), bb: [0, 0, 0, 1, 2.2, 0.1] },
+    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', p: 'Ο/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', gid: 'GID-D9-F', goneas: 'GID-D9', fora: [0, 0, 1], bb: [0, 0.1, 0, 0.9, 2.0, 0.04] },
+    { n: 'ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', p: 'Ο/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', gid: 'GID-D9-MA', bb: [0, 1.7, 0, 0.02, 1.8, 0.02] },
+    { n: 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', p: 'Ο/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', gid: 'GID-D9-MK', bb: [0, 0.2, 0, 0.02, 0.3, 0.02] },
+  ];
+  assert.deepEqual(vresArthromena(f, { fylla: [{ goneas: 'GID-D9', bb: f[1].bb }] }), { kinita: [], choris: [] });
+  const mesh = plegma(f), c = fyllaIfc({ THREE, feats: f, meshes: [mesh] });
+  const plaisioPrin = kouti(koryfes(mesh, 0)), fylloPrin = kouti(koryfes(mesh, 1));
+  assert.equal(c.fylla.length, 1);
+  assert.equal(c.arthromena.length, 0, 'η πηγή 2 δεν εφαρμόζεται στο κούφωμα');
+  assert.deepEqual(c.thesi(90).map(x => x.gid), ['GID-D9-F']);
+  assert.deepEqual(kouti(koryfes(mesh, 0)), plaisioPrin, 'το πλαίσιο μένει');
+  assert.notDeepEqual(kouti(koryfes(mesh, 1)), fylloPrin, 'το φύλλο ανοίγει');
+});

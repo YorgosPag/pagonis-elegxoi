@@ -181,7 +181,7 @@ export function vresArthromena(feats, { fylla = [] } = {}) {
   const allou = f => einaiSkiastro(f) || einaiAnelkystiras(f) || anelkystires.has(f?.goneas)
     || einaiEpiploKlasi(f) || gidEpiplon.has(pgToy(f)) || gidEpiplon.has(f?.goneas)
     || (f?.arth && !pgToy(f) && bbValid(f.bb) && epipla.some(e => bbValid(e.bb) && mesa(f.bb, e.bb)))
-    || (f?.arth && !(Array.isArray(f.arth) ? f.arth[0] : f.arth)?.ParentGlobalId && !einaiKoufoma(f) && orfaniSkiastrou(f, feats));
+    || (f?.arth && !pgToy(f) && !einaiKoufoma(f) && orfaniSkiastrou(f, feats));
   const dika = feats.map(f => (allou(f) ? {} : f));
   const { kinita, choris: ch1 } = vresKinita(dika, { einai: einaiKoufoma, xorisArthrosi: XORIS_ARTH });
   const out = kinita.map(k => ({ index: k.index, gid: k.gid, onoma: k.onoma, arthrosi: k.arthrosi, pigi: 'arth' }));
@@ -189,6 +189,9 @@ export function vresArthromena(feats, { fylla = [] } = {}) {
   const kalyptetai = f => fylla.some(l => (l.goneas && l.goneas === gidToy(f)) || (bbValid(f.bb) && bbValid(l.bb) && mesa(l.bb, f.bb)));
   for (const { index } of ch1.filter(x => x.logos === XORIS_ARTH)) {
     const f = feats[index], gid = gidToy(f);
+    // Κούφωμα με φύλλα-παιδιά από μεντεσέδες (πηγή 3): κινούνται τα φύλλα με τον δικό τους άξονα· το OperationType ΔΕΝ
+    // εφαρμόζεται στο κούφωμα (αλλιώς το πλαίσιο κινείται με την πηγή 2 και το φύλλο ξανά με την πηγή 3: διπλή κίνηση).
+    if (kalyptetai(f)) continue;
     if (f.operationType) {                               // πηγή 2
       const r = protypaApoOperationType(f.operationType, f.plaisio, { gid, leitourgia: 'ANOIGMA' });
       const kales = r.filter(x => x.ok);
@@ -197,7 +200,7 @@ export function vresArthromena(feats, { fylla = [] } = {}) {
       choris.push({ index, gid, onoma: f.n, logos: kales.length ? LOGOS_POLLA_FYLLA : r.find(x => !x.ok).logos });
       continue;
     }
-    if (kalyptetai(f) || !einaiPorta(f)) continue;       // πηγή 3 (μεντεσέδες) ή παράθυρο: αναφέρονται τα φύλλα του
+    if (!einaiPorta(f)) continue;                        // παράθυρο χωρίς πηγή: αναφέρονται τα φύλλα του (vresFylla)
     choris.push({ index, gid, onoma: f.n, logos: LOGOS_PORTA_XORIS_PIGI });
   }
   return { kinita: out, choris };
