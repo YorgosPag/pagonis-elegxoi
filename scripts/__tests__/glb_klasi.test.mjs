@@ -180,12 +180,22 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
   });
 
   test('ρυθμίσεις: καμία προεπιλογή στον κώδικα (ADR-0003) — και τα τρία πεδία υποχρεωτικά', () => {
-    assert.equal(rythmiseis(null), null);
-    const ifc = process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc';
-    assert.throws(() => rythmiseis({ ifc }), /glb_klasi\.python.*πλήρης διαδρομή/);
-    assert.throws(() => rythmiseis({ ifc, python: ifc }), /glb_klasi\.pagonis_bim.*πλήρης διαδρομή/);
-    const r = rythmiseis({ ifc, python: ifc, pagonis_bim: ifc });
-    assert.deepEqual(r, { ifc, python: ifc, pagonis_bim: ifc });
+    const prin = { python: process.env.PAGONIS_GLB_KLASI_PYTHON, pagonis_bim: process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM };
+    try {
+      delete process.env.PAGONIS_GLB_KLASI_PYTHON;
+      delete process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM;
+      assert.equal(rythmiseis(null), null);
+      const ifc = process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc';
+      assert.throws(() => rythmiseis({ ifc }), /glb_klasi\.python.*πλήρης διαδρομή/);
+      assert.throws(() => rythmiseis({ ifc, python: ifc }), /glb_klasi\.pagonis_bim.*πλήρης διαδρομή/);
+      const r = rythmiseis({ ifc, python: ifc, pagonis_bim: ifc });
+      assert.deepEqual(r, { ifc, python: ifc, pagonis_bim: ifc });
+    } finally {
+      for (const [k, v] of Object.entries(prin)) {
+        const onoma = `PAGONIS_GLB_KLASI_${k.toUpperCase()}`;
+        if (v === undefined) delete process.env[onoma]; else process.env[onoma] = v;
+      }
+    }
   });
 
   test('ρυθμίσεις: "python"/"pagonis_bim" και από PAGONIS_GLB_KLASI_* όταν λείπουν από το config.json· το "ifc" όχι', () => {
