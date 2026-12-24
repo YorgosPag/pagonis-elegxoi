@@ -112,7 +112,7 @@ export function cssSystatikou() {
 .${KLASI_KOUMPIOU}:disabled{opacity:.5;cursor:default}
 .${KLASI_KOUMPIOU} .v3-eik{width:${v('size', 'eikonidio')};height:${v('size', 'eikonidio')}}
 .${KLASI_GRAMMIS} select{font:inherit;min-height:${v('size', 'koumpi')};color:inherit;background:rgba(255,255,255,.12);border:1px solid ${v('color', 'grammi-perigramma')};border-radius:${v('radius', 'koumpi')}}
-.${KLASI_GRAMMIS} option{color:#000}
+.${KLASI_GRAMMIS} option{color:var(--ink);background:var(--paper)}
 @media (pointer:coarse){.${KLASI_KOUMPIOU}{min-height:${v('size', 'koumpi-afi')};min-width:${v('size', 'koumpi-afi')}}}`;
 }
 

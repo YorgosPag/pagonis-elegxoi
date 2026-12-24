@@ -53,16 +53,88 @@ function olaTaArxeia() {
   return out.sort();
 }
 
-/** Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος», ή literal px σε border-radius/font-size. */
+const ORIO_SAROSIS = 4000;   // όριο σάρωσης μιας κλήσης THREE (χαρακτήρες): χωρίς κλείσιμο ως εκεί ⇒ καμία εξαίρεση
+
+/** Το τέλος του string που ανοίγει στη θέση j (', ", `), με τις αποδράσεις \x. */
+function telosString(k, j) {
+  const q = k[j];
+  for (let t = j + 1; t < k.length; t++) {
+    if (k[t] === '\\') t++;
+    else if (k[t] === q) return t;
+  }
+  return k.length;
+}
+
+/**
+ * Σάρωση από την αγκύλη / παρένθεση της θέσης i ως το ζευγάρι της, αγνοώντας ό,τι είναι μέσα σε strings.
+ * `stoBatos1(t)` καλείται για κάθε θέση σε βάθος 1. → θέση κλεισίματος, ή -1 αν δεν κλείνει μέσα στο όριο.
+ */
+function sarosi(k, i, stoBatos1 = () => {}) {
+  let vathos = 0;
+  const telos = Math.min(k.length, i + ORIO_SAROSIS);
+  for (let t = i; t < telos; t++) {
+    const c = k[t];
+    if (c === '\'' || c === '"' || c === '`') { t = telosString(k, t); continue; }
+    if (c === '(' || c === '{' || c === '[') { vathos++; continue; }
+    if (c === ')' || c === '}' || c === ']') { if (--vathos === 0) return t; continue; }
+    if (vathos === 1) stoBatos1(t);
+  }
+  return -1;
+}
+
+/**
+ * ADR-0017, σημείο 1 (εισιτήριο 659): το χρώμα υλικού του three.js είναι γεωμετρία στον καμβά, όχι ντύσιμο διεπαφής, και
+ * το three.js δεν διαβάζει var(--…). ΣΤΕΝΗ εξαίρεση: μόνο hex μέσα σε `new THREE.Color(…)` ή στην τιμή της ιδιότητας
+ * `color` του ΠΡΩΤΟΥ επιπέδου ενός `new THREE.…Material({…})`. Τα strings δεν μετρούν στις αγκύλες, ένθετο αντικείμενο
+ * μέσα στο υλικό δεν εξαιρείται, και κλήση που δεν κλείνει μέσα στο όριο δεν εξαιρεί τίποτα. Όχι εξαίρεση ολόκληρου
+ * αρχείου: ένα `color:'#…'` ή `style.color = '#…'` σε DOM κοκκινίζει.
+ */
+function perioxesThree(k) {
+  const perioxes = [];
+  let m;
+  const xromaRe = /new THREE\.Color\(/g;
+  while ((m = xromaRe.exec(k))) {
+    const a = m.index + m[0].length - 1, b = sarosi(k, a);
+    if (b > 0) perioxes.push([a, b]);
+  }
+  const ylikoRe = /new THREE\.\w*Material\(\s*\{/g;
+  while ((m = ylikoRe.exec(k))) {
+    const a = m.index + m[0].length - 1, kleidia = [];
+    let arxi = null;
+    const b = sarosi(k, a, t => {
+      if (arxi === null && /[{,\s]/.test(k[t - 1]) && /^color\s*:/.test(k.slice(t, t + 12))) arxi = t;
+      else if (arxi !== null && k[t] === ',') { kleidia.push([arxi, t]); arxi = null; }
+    });
+    if (b < 0) continue;
+    if (arxi !== null) kleidia.push([arxi, b]);
+    perioxes.push(...kleidia);
+  }
+  return perioxes;
+}
+const mesa = (perioxes, i) => perioxes.some(([a, b]) => i > a && i < b);
+
+/**
+ * Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος» (CSS `ιδιότητα:` ή, εισιτήριο 659,
+ * `style.ιδιότητα =`), ή literal px σε border-radius/font-size. Η τιμή δεν περνά `;` (περνά `${…}` σε template literal).
+ */
 function parabaseis(keimeno, arxeio) {
   const vr = [];
   const anaArxeio = EIDIKOTITON_ANA_ARXEIO[arxeio];
-  const hexRe = /\b(?:background(?:-color)?|border(?:-color)?|color|box-shadow)\s*:\s*[^;]*?#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b/g;
+  const three = perioxesThree(keimeno);
+  const hex = '#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\\b';
+  const hexRe = new RegExp(`\\b(background(?:-color)?|border(?:-color)?|color|box-shadow)\\s*:\\s*[^;]*?${hex}`, 'g');
+  const domRe = new RegExp(`\\.style\\.(?:color|background(?:Color)?|border(?:Color)?|boxShadow)\\s*=\\s*[^;\\n]*?${hex}`, 'g');
   let m;
   while ((m = hexRe.exec(keimeno))) {
-    const hex = m[1].toLowerCase();
-    if (hex.length === 6 && (EIDIKOTITON.has(hex) || SYMVASI_EPILOGIS.has(hex) || anaArxeio?.has(hex))) continue;
-    vr.push(`hex #${hex}`);
+    const h = m[2].toLowerCase(), thesi = m.index + m[0].length - m[2].length;
+    if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h) || anaArxeio?.has(h))) continue;
+    if (mesa(three, thesi)) continue;
+    vr.push(`hex #${h}`);
+  }
+  while ((m = domRe.exec(keimeno))) {
+    const h = m[1].toLowerCase();
+    if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h) || anaArxeio?.has(h))) continue;
+    vr.push(`hex #${h}`);
   }
   const pxRe = /\b(border-radius|font-size)\s*:\s*([0-9.]+px)\b/g;
   while ((m = pxRe.exec(keimeno))) vr.push(`${m[1]}:${m[2]}`);
@@ -94,6 +166,29 @@ test('ADR-0017: η λίστα-όριο του koino.css μόνο μικραίν�
     xorisPiaParabasi, [],
     `Αρχεία χωρίς πια καμία παράβαση — βγάλτε τα από scripts/koino_palia.json (η λίστα μόνο μικραίνει):\n${xorisPiaParabasi.join('\n')}`,
   );
+});
+
+test('ADR-0017 (εισιτήριο 659): στενή εξαίρεση μόνο για χρώμα υλικού του three.js', () => {
+  assert.deepEqual(parabaseis("const c = new THREE.Color('#999999');"), []);
+  assert.deepEqual(parabaseis("new THREE.MeshLambertMaterial({ flatShading: true, color: x || '#999999', side: 2 })"), []);
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ color: new THREE.Color(xr || '#5aa0e6'), transparent: true })"), []);
+  // στο ίδιο αρχείο, ό,τι είναι DOM κοκκινίζει
+  const arxeio = "const c = new THREE.Color('#999999');\nObject.assign(el.style, { color: '#999999' });";
+  assert.deepEqual(parabaseis(arxeio), ['hex #999999']);
+  assert.deepEqual(parabaseis("el.style.color = '#999999';"), ['hex #999999']);
+  assert.deepEqual(parabaseis("el.style.backgroundColor = `#fff`;"), ['hex #fff']);
+  // ένθετο αντικείμενο μέσα στο υλικό δεν εξαιρείται
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ userData: { style: { color: '#123456' } } })"), ['hex #123456']);
+  // αγκύλη μέσα σε string δεν χαλά το ταίριασμα: ό,τι ακολουθεί το υλικό κοκκινίζει
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ name: '{(', color: '#999999' });\nel.style.cssText = 'color:#123456';"), ['hex #123456']);
+  // κλήση που δεν κλείνει δεν εξαιρεί τίποτα
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ color: '#999999'"), ['hex #999999']);
+});
+
+test('ADR-0017 (εισιτήριο 659): hex μετά από ${…} σε template literal πιάνεται', () => {
+  assert.deepEqual(parabaseis("el.style.cssText = `background:${x || '#123456'}`;"), ['hex #123456']);
+  assert.deepEqual(parabaseis("const s = `color:${ok ? '#fff' : '#000'}`;"), ['hex #fff']);
+  assert.deepEqual(parabaseis("el.style.color = `${ok ? '#fff' : 'red'}`;"), ['hex #fff']);
 });
 
 test('ADR-0017: η εξαίρεση EIDIKOTITON_ANA_ARXEIO είναι ανά αρχείο, όχι global', () => {

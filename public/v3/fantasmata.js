@@ -448,7 +448,7 @@ export function fantasmata(ctx) {
     const f = x.fantasma || '#8b95a1', m = x.melani || '#141821';
     for (const y of [yliko, ylikoAkmon]) y.color.set(f);
     for (const y of [ylikoFotos, ylikoFotosAkmon]) y.color.set(m);
-    if (etiketa?.style) { etiketa.style.background = m; etiketa.style.color = x.fonto || '#f4f1ea'; }
+    if (etiketa?.style) { etiketa.style.background = m; etiketa.style.color = x.fonto || 'var(--plan)'; }   // ADR-0017 (εισιτήριο 659): το «χαρτί» της κάτοψης, ανοιχτό και στα δύο θέματα (το φόντο είναι το --plan-ink της μελάνης)
     ctx.zitaSxediasi();
   }
 
