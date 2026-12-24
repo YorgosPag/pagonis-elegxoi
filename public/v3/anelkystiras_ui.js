@@ -1,13 +1,13 @@
 // ΚΙΝ-03 (εισιτήριο 710): κουμπιά «όροφος ▲ / ▼» και επιλογή στάσης του ανελκυστήρα, ίδια στις δύο σελίδες (ΕΛΕΓΧΟΙ.html,
 // meleti.html): ένα κοινό module (μία πηγή), όπως το kiniseis_ui.js. Ο ελεγκτής είναι το anelkystiresOrofon (anelkystiras.js).
 // Πρότυπο: native <button> / <select> / <details> (πληκτρολόγιο χωρίς τίποτα επιπλέον, WCAG 2.1.1) και <output aria-live>
-// για τη στάση (WCAG 4.1.3). Χρώματα: τα κουμπιά παίρνουν τις κλάσεις της σελίδας (.k-btn, tokens), το module δεν βάζει στυλ.
+// για τη στάση (WCAG 4.1.3). Χρώματα: από το στυλ και τα tokens της σελίδας (π.χ. .k-pedio στο select)· το module δεν βάζει στυλ.
 //
 // Αναμενόμενη δομή (μέσα στη ρίζα):
 //   <div id="kinAnelk" role="group" aria-label="Ανελκυστήρας" hidden>
-//     <button type="button" class="k-btn" data-kinisi="kato" aria-label="Όροφος κάτω">▼</button>
+//     <button type="button" data-kinisi="kato" aria-label="Όροφος κάτω">▼</button>
 //     <select class="k-pedio" aria-label="Στάση ανελκυστήρα"></select>
-//     <button type="button" class="k-btn" data-kinisi="pano" aria-label="Όροφος πάνω">▲</button>
+//     <button type="button" data-kinisi="pano" aria-label="Όροφος πάνω">▲</button>
 //     <output aria-live="polite"></output>
 //     <details hidden><summary></summary><ul></ul></details>
 //   </div>

@@ -82,3 +82,17 @@ test('ΚΙΝ-03γ (εισιτήριο 724): χωρίς θάλαμο στο IFC �
     assert.deepEqual(await s.trexe(ORATA), []);
   } finally { await s.kleise(); }
 });
+
+test('ΚΙΝ-03γ (εισιτήριο 724): θάλαμος χωρίς άρθρωση ⇒ φαίνεται μόνο το «Χωρίς πηγή (1)», κανένα ▲ / ▼ / επιλογή', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ anelkystiras: 'choris-arth' }), query: '?provoli=3d', allagi });
+  try {
+    await s.perimene(`window.__v3 && window.__ANL && document.querySelector('#v3msg').hidden && __v3.eswteriko?.FL?.get('1')?.meshes?.length`);
+    await s.perimene(`!document.querySelector('#kinAnelk').hidden`);
+    assert.equal(await s.trexe(`return __ANL.c.plithos();`), 0, 'κανένας θάλαμος που κινείται');
+    assert.deepEqual(await s.trexe(ORATA), [], 'κανένα κουμπί ή επιλογή που δεν κάνει τίποτα');
+    assert.deepEqual(await s.trexe(`return ['[data-kinisi="kato"]', '[data-kinisi="pano"]', 'select', 'output'].map(q => document.querySelector('#kinAnelk ' + q).hidden);`),
+      [true, true, true, true]);
+    assert.equal(await s.trexe(`const d = document.querySelector('#kinAnelk details'); return !d.hidden && d.getClientRects().length > 0 ? d.querySelector('summary').textContent : null;`),
+      'Χωρίς πηγή (1)');
+  } finally { await s.kleise(); }
+});
