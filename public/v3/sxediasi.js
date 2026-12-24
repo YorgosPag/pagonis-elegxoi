@@ -8,24 +8,27 @@ const t = (type, value, description) => Object.freeze(description ? { $type: typ
 
 /** Τα tokens (DTCG). Ομάδες: color, size, space, radius, font. */
 export const TOKENS = Object.freeze({
+  // ADR-0017 (εισιτήριο 662): ΜΙΑ πηγή αλήθειας. Τα χρώματα είναι αναφορές στα tokens του public/koino.css (ανοιχτό και
+  // σκούρο θέμα με light-dark()), όχι δεύτερο αντίγραφο hex. Το τεστ αντίθεσης τα λύνει διαβάζοντας το ίδιο το koino.css.
   color: Object.freeze({
-    // Επιφάνειες: η σκούρα γραμμή πάνω στο 3D και η ανοιχτή του πάνελ
-    'grammi-fonto': t('color', '#14202c', 'Φόντο γραμμής εργαλείων πάνω στο 3D (αδιαφανές για σταθερή αντίθεση).'),
-    'grammi-keimeno': t('color', '#ffffff'),
-    'grammi-perigramma': t('color', '#5b6b7a'),
-    'epifaneia': t('color', '#ffffff', 'Φόντο πάνελ / μενού.'),
-    'keimeno': t('color', '#0d1b2a'),
-    'keimeno-xamilo': t('color', '#4d6275'),
-    'perigramma': t('color', '#8a9aa8'),
+    // Επιφάνειες: η σκούρα γραμμή πάνω στο 3D (ίδια με την επάνω γραμμή, --sea) και η ανοιχτή του πάνελ
+    'grammi-fonto': t('color', 'var(--sea)', 'Φόντο γραμμής εργαλείων πάνω στο 3D (αδιαφανές για σταθερή αντίθεση).'),
+    'grammi-keimeno': t('color', 'var(--on-sea)'),
+    'grammi-perigramma': t('color', 'var(--on-sea-mute)', 'Περίγραμμα πάνω στη γραμμή (≥ 3:1, WCAG 1.4.11).'),
+    'epifaneia': t('color', 'var(--paper)', 'Φόντο πάνελ / μενού.'),
+    'keimeno': t('color', 'var(--ink)'),
+    'keimeno-xamilo': t('color', 'var(--mute)'),
+    'perigramma': t('color', 'var(--line)'),
     // Καταστάσεις: το ΜΟΝΟ χρώμα των κουμπιών
-    'energo': t('color', '#1f5fb8', 'Ενεργό εργαλείο / πατημένο κουμπί.'),
-    'energo-keimeno': t('color', '#ffffff'),
-    'sfalma': t('color', '#b3261e', 'Σφάλμα / NOK.'),
-    'sfalma-keimeno': t('color', '#ffffff'),
-    'proeidopoiisi': t('color', '#f3c03b', 'Προειδοποίηση (κίτρινη λωρίδα).'),
-    'proeidopoiisi-keimeno': t('color', '#1a1300'),
-    'ok': t('color', '#1e6b34'),
-    'ok-keimeno': t('color', '#ffffff'),
+    'energo': t('color', 'var(--sky)', 'Ενεργό εργαλείο / πατημένο κουμπί (το --sky της επάνω γραμμής, ξεχωρίζει πάνω στο --sea).'),
+    'energo-keimeno': t('color', 'var(--on-accent)'),
+    'sfalma': t('color', 'var(--bad)', 'Σφάλμα / NOK.'),
+    'sfalma-keimeno': t('color', 'var(--white)'),
+    'proeidopoiisi': t('color', 'var(--wab)', 'Προειδοποίηση (κίτρινη λωρίδα).'),
+    'proeidopoiisi-keimeno': t('color', 'var(--wac)'),
+    'ok': t('color', 'var(--okb)'),
+    'ok-keimeno': t('color', 'var(--okc)'),
+    'estiasi': t('color', 'var(--focus)', 'Δακτύλιος εστίασης πληκτρολογίου (WCAG 2.4.7), ίδιος με όλη τη σελίδα.'),
   }),
   size: Object.freeze({
     'eikonidio': t('dimension', '16px', 'Tabler outline στα 16 px (ίδιο πάχος γραμμής παντού).'),
@@ -37,14 +40,14 @@ export const TOKENS = Object.freeze({
   space: Object.freeze({
     'xs': t('dimension', '2px'), 's': t('dimension', '4px'), 'm': t('dimension', '6px'), 'l': t('dimension', '8px'),
   }),
-  radius: Object.freeze({ 'koumpi': t('dimension', '5px'), 'grammi': t('dimension', '6px') }),
+  radius: Object.freeze({ 'koumpi': t('dimension', 'var(--r-sm)'), 'grammi': t('dimension', 'var(--r-md)') }),
   font: Object.freeze({
-    'oikogeneia': t('fontFamily', 'system-ui, sans-serif'),
-    'megethos': t('dimension', '13px'),
+    'oikogeneia': t('fontFamily', 'var(--font)'),
+    'megethos': t('dimension', 'var(--fs-sm)'),
   }),
 });
 
-/** Η τιμή ενός token: token('color', 'energo') → '#1f5fb8'. Άγνωστο → σφάλμα (κανένα «μαγικό» χρώμα εκτός μητρώου). */
+/** Η τιμή ενός token: token('color', 'energo') → 'var(--sky)'. Άγνωστο → σφάλμα (κανένα «μαγικό» χρώμα εκτός μητρώου). */
 export function token(omada, onoma) {
   const x = TOKENS[omada]?.[onoma];
   if (!x) throw new Error(`Άγνωστο token «${omada}.${onoma}».`);
@@ -69,7 +72,7 @@ export const tokensJson = () => JSON.stringify(TOKENS, null, 2);
 // ─── WCAG 2.2: αντίθεση ─────────────────────────────────────────────────────────────────────────────
 
 const kanali = c => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-/** Σχετική φωτεινότητα (WCAG 2.x) ενός #rrggbb / #rgb. */
+/** Σχετική φωτεινότητα (WCAG 2.x) ενός #rrggbb / #rgb (τα var(--…) τα λύνει πρώτα το τεστ από το koino.css). */
 export function fotinotita(hex) {
   let h = String(hex).replace('#', '').trim();
   if (h.length === 3) h = [...h].map(c => c + c).join('');
@@ -87,7 +90,11 @@ export function antithesi(a, b) {
 export const ZEVGI_ANTITHESIS = Object.freeze([
   ['grammi-keimeno', 'grammi-fonto'], ['keimeno', 'epifaneia'], ['keimeno-xamilo', 'epifaneia'],
   ['energo-keimeno', 'energo'], ['sfalma-keimeno', 'sfalma'], ['proeidopoiisi-keimeno', 'proeidopoiisi'], ['ok-keimeno', 'ok'],
-  ['grammi-keimeno', 'energo'],
+]);
+
+/** Τα ζεύγη γραφικού / φόντου (περίγραμμα, ενεργή κατάσταση, εστίαση) που πρέπει να περνούν 3:1 (WCAG 1.4.11). */
+export const ZEVGI_GRAFIKON = Object.freeze([
+  ['energo', 'grammi-fonto'], ['grammi-perigramma', 'grammi-fonto'], ['estiasi', 'grammi-fonto'],
 ]);
 
 // ─── Συστατικό: κουμπί και γραμμή εργαλείων ─────────────────────────────────────────────────────────
@@ -103,16 +110,16 @@ export const ID_STYL = 'v3-sxediasi-styl';
  */
 export function cssSystatikou() {
   return `${cssTokens(':root')}
-.${KLASI_GRAMMIS}{display:flex;flex-wrap:wrap;align-items:center;gap:${v('space', 's')};padding:${v('space', 's')} ${v('space', 'm')};border-radius:${v('radius', 'grammi')};background:${v('color', 'grammi-fonto')};color:${v('color', 'grammi-keimeno')};font:600 ${v('font', 'megethos')}/1.3 ${v('font', 'oikogeneia')};box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.${KLASI_GRAMMIS}{display:flex;flex-wrap:wrap;align-items:center;gap:${v('space', 's')};padding:${v('space', 's')} ${v('space', 'm')};border-radius:${v('radius', 'grammi')};background:${v('color', 'grammi-fonto')};color:${v('color', 'grammi-keimeno')};font:var(--fw-semibold) ${v('font', 'megethos')}/1.3 ${v('font', 'oikogeneia')};box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .${KLASI_DIAXORISTI}{align-self:stretch;width:1px;margin:${v('space', 'xs')} ${v('space', 'xs')};background:${v('color', 'grammi-perigramma')}}
 .${KLASI_KOUMPIOU}{display:inline-flex;align-items:center;justify-content:center;gap:${v('space', 's')};box-sizing:border-box;min-width:${v('size', 'stoxos')};min-height:${v('size', 'koumpi')};padding:0 ${v('space', 'm')};font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:${v('radius', 'koumpi')};cursor:pointer}
 .${KLASI_KOUMPIOU}:hover{border-color:${v('color', 'grammi-perigramma')}}
-.${KLASI_KOUMPIOU}:focus-visible{outline:2px solid ${v('color', 'proeidopoiisi')};outline-offset:1px}
+.${KLASI_KOUMPIOU}:focus-visible{outline:2px solid ${v('color', 'estiasi')};outline-offset:1px}
 .${KLASI_KOUMPIOU}[aria-pressed=true]{background:${v('color', 'energo')};color:${v('color', 'energo-keimeno')}}
 .${KLASI_KOUMPIOU}:disabled{opacity:.5;cursor:default}
 .${KLASI_KOUMPIOU} .v3-eik{width:${v('size', 'eikonidio')};height:${v('size', 'eikonidio')}}
-.${KLASI_GRAMMIS} select{font:inherit;min-height:${v('size', 'koumpi')};color:inherit;background:rgba(255,255,255,.12);border:1px solid ${v('color', 'grammi-perigramma')};border-radius:${v('radius', 'koumpi')}}
-.${KLASI_GRAMMIS} option{color:#000}
+.${KLASI_GRAMMIS} select{font:inherit;min-height:${v('size', 'koumpi')};color:inherit;background:var(--on-sea-veil);border:1px solid ${v('color', 'grammi-perigramma')};border-radius:${v('radius', 'koumpi')}}
+.${KLASI_GRAMMIS} option{color:var(--ink);background:var(--paper)}
 @media (pointer:coarse){.${KLASI_KOUMPIOU}{min-height:${v('size', 'koumpi-afi')};min-width:${v('size', 'koumpi-afi')}}}`;
 }
 

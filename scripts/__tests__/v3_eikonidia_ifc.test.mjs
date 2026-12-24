@@ -13,7 +13,7 @@ import { ONOMATA_KLASEON } from '../../public/v3/onomata_ifc.js';
 import { IFC_SE_OMADA, LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
 import { OMADA_SKALES, PAIDIA, SKALES } from '../../public/v3/foreas_organismos.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
-import { TOKENS, ZEVGI_ANTITHESIS, antithesi, cssTokens, cssSystatikou, metavliti, token } from '../../public/v3/sxediasi.js';
+import { TOKENS, ZEVGI_ANTITHESIS, ZEVGI_GRAFIKON, antithesi, cssTokens, cssSystatikou, metavliti, token } from '../../public/v3/sxediasi.js';
 import { epipedaUI, MATI } from '../../public/v3/epipeda_ui.js';
 
 const pigi = f => readFileSync(new URL(`../../public/v3/${f}`, import.meta.url), 'utf8');
@@ -75,14 +75,34 @@ test('κανένα σύμβολο Unicode / emoji ως εικονίδιο στα
   for (const k of Object.values(MATI)) assert.ok(Object.hasOwn(EIKONIDIA, k));
 });
 
+// Λύνει ένα var(--…) από το :root του public/koino.css στο hex του θέματος (light-dark(ανοιχτό, σκούρο)).
+const KOINO = Object.assign({}, ...[...readFileSync(new URL('../../public/koino.css', import.meta.url), 'utf8').matchAll(/:root\{([\s\S]*?)\}/g)]
+  .map(m => Object.fromEntries(m[1].split(';').map(d => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]).filter(([k]) => k.startsWith('--')))));
+function lyse(timi, thema) {
+  let x = timi;
+  for (let n = 0; n < 5 && /^var\(/.test(x ?? ''); n++) x = KOINO[x.slice(4, -1).trim()];
+  const ld = x?.match(/^light-dark\(\s*(#[0-9a-f]+)\s*,\s*(#[0-9a-f]+)\s*\)$/i);
+  if (ld) x = thema === 'anoixto' ? ld[1] : ld[2];
+  assert.match(x ?? '', /^#[0-9a-f]{6}$/i, `${timi} (${thema}): ${x}`);
+  return x;
+}
+
 test('tokens W3C (DTCG): $type / $value, μεταβλητές CSS, αντίθεση ≥ 4.5:1, στόχος ≥ 24 px', () => {
   for (const [omada, lista] of Object.entries(TOKENS)) for (const [onoma, x] of Object.entries(lista)) {
     assert.ok(x.$type && x.$value != null, `${omada}.${onoma}`);
     assert.ok(cssTokens().includes(`${metavliti(omada, onoma)}:${x.$value}`));
   }
-  for (const [a, b] of ZEVGI_ANTITHESIS) {
-    const l = antithesi(token('color', a), token('color', b));
-    assert.ok(l >= 4.5, `${a} πάνω σε ${b}: ${l.toFixed(2)} < 4.5`);
+  // εισιτήριο 662: τα χρώματα είναι ΜΟΝΟ αναφορές στο koino.css (κανένα δεύτερο αντίγραφο hex) και λύνονται από αυτό
+  for (const [onoma, x] of Object.entries(TOKENS.color)) assert.match(x.$value, /^var\(--[a-z0-9-]+\)$/, `color.${onoma}`);
+  for (const thema of ['anoixto', 'skoteino']) {
+    for (const [a, b] of ZEVGI_ANTITHESIS) {
+      const l = antithesi(lyse(token('color', a), thema), lyse(token('color', b), thema));
+      assert.ok(l >= 4.5, `${thema}: ${a} πάνω σε ${b}: ${l.toFixed(2)} < 4.5`);
+    }
+    for (const [a, b] of ZEVGI_GRAFIKON) {
+      const l = antithesi(lyse(token('color', a), thema), lyse(token('color', b), thema));
+      assert.ok(l >= 3, `${thema}: ${a} πάνω σε ${b}: ${l.toFixed(2)} < 3 (WCAG 1.4.11)`);
+    }
   }
   assert.equal(antithesi('#000', '#fff').toFixed(0), '21');
   assert.ok(parseInt(token('size', 'stoxos'), 10) >= 24);

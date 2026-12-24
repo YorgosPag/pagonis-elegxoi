@@ -257,3 +257,13 @@ test('#525: το παράθυρο μετρά μόνο ό,τι σχεδιάζει
   assert.match(p, /\.v3-apom-keno\[hidden\]\{display:none\}/);
   assert.match(p, /return skini\.kouti \? skini\.plithos : 0;/);
 });
+
+test('γραμμή επιλογής (εισιτήριο 662): το πατημένο αλλάζει φόντο ΚΑΙ κείμενο, από τα tokens του koino.css', () => {
+  const { doc, ev } = grammi();
+  const zoom = stoixeio(doc, 'v3ge-zoom');
+  ev.emit('ergaleio', { zoom: true });
+  assert.equal(zoom.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual([zoom.style.background, zoom.style.color], ['var(--sky)', 'var(--on-accent)']);
+  ev.emit('ergaleio', { zoom: false });
+  assert.deepEqual([zoom.getAttribute('aria-pressed'), zoom.style.background, zoom.style.color], ['false', 'transparent', 'inherit']);
+});
