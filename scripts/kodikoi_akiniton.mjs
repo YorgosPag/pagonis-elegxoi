@@ -15,13 +15,20 @@ import { RIZA_KODIKA } from './rythmiseis.mjs';
 /** Οι μόνοι πραγματικοί τύποι ακινήτου του έργου (Κ-099: μόνο το IFC είναι η πηγή τους). */
 const TYPOI_AKINITOU = ['DI', 'ME', 'KA', 'KX', 'TO'];
 
-/** Πραγματικός κωδικός ακινήτου: ένα γράμμα (κτίριο) + παύλα + έναν από τους πραγματικούς τύπους, ακολουθούμενο
- *  από παύλα/αριθμό/κενό/τέλος γραμμής — όχι μέρος μεγαλύτερης λέξης (π.χ. όχι «ΠΡΟΜΕΤΟΧΗ»). Ο συνθετικός κωδικός
- *  (K-QQ-…, N-QQ-…) δεν ταιριάζει ποτέ, αφού «QQ» δεν είναι πραγματικός τύπος. */
+/** Πραγματικός κωδικός ακινήτου: ένα γράμμα κτιρίου (λατινικό ή το ελληνικό ομόγραφό του, π.χ. το ελληνικό
+ *  κεφαλαίο «Α» μοιάζει με το λατινικό «A») + παύλα + έναν από τους πραγματικούς τύπους, ακολουθούμενο από
+ *  παύλα/αριθμό/κενό/τέλος γραμμής — όχι μέρος μεγαλύτερης λέξης (π.χ. όχι «ΠΡΟΜΕΤΟΧΗ»). Ο συνθετικός κωδικός
+ *  (SYNTHETIKO_KTIRIO + SYNTHETIKO_TYPOS) δεν ταιριάζει ποτέ, αφού ο συνθετικός τύπος δεν είναι πραγματικός. */
+const GRAMMA_KTIRIOU = String.raw`[A-Za-z\u0391-\u03A9\u03B1-\u03C9]`;
 const KODIKOS_AKINITOU_PRAGMATIKOS = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])[A-Za-z]-(?:${TYPOI_AKINITOU.join('|')})(?=[-\s]|$)`,
+  String.raw`(?<![\p{L}\p{N}])${GRAMMA_KTIRIOU}-(?:${TYPOI_AKINITOU.join('|')})(?=[-\s]|$)`,
   'u',
 );
+
+/** Συνθετικό πρόθεμα κτιρίου αντί του πραγματικού (#629 Φάση 1): A→K, B→N. */
+export const SYNTHETIKO_KTIRIO = { A: 'K', B: 'N' };
+/** Συνθετικός τύπος ακινήτου αντί DI/ME/KA/KX/TO (#629 Φάση 1). */
+export const SYNTHETIKO_TYPOS = 'QQ';
 
 const PARAGOMENA_PUBLIC = new Set(['public/index.html', 'public/meleti.html']);
 /** Βιβλιοθήκη τρίτων, αντίγραφο byte προς byte στο public/ (ίδια σύμβαση ονόματος με scripts/sygxronismos.mjs). */
@@ -86,7 +93,8 @@ if (import.meta.url === `file://${process.argv[1]?.replaceAll('\\', '/')}` || pr
     console.log('✓ κανένας νέος πραγματικός κωδικός ακινήτου εκτός γνωστών εξαιρέσεων (ADR-0003/ADR-0007)');
   } else {
     for (const { arxeio, grammi, keimeno } of vrethikan) console.error(`${arxeio}:${grammi}: ${keimeno}`);
-    console.error(`\n${vrethikan.length} νέος(οι) πραγματικός(οί) κωδικός(οί) ακινήτου· χρησιμοποίησε τον συνθετικό (K-QQ-…, N-QQ-…), όχι πραγματική τιμή έργου (ADR-0003/ADR-0007, Κ-099).`);
+    const paradeigmata = Object.values(SYNTHETIKO_KTIRIO).map(k => `${k}-${SYNTHETIKO_TYPOS}-…`).join(', ');
+    console.error(`\n${vrethikan.length} νέος(οι) πραγματικός(οί) κωδικός(οί) ακινήτου· χρησιμοποίησε τον συνθετικό (${paradeigmata}), όχι πραγματική τιμή έργου (ADR-0003/ADR-0007, Κ-099).`);
     process.exit(1);
   }
 }
