@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from '../../public/v3/vendor/three/build/three.module.min.js';
 import { fyllaIfc, LOGOS_PORTA_XORIS_PIGI, LOGOS_POLLA_FYLLA, vresArthromena } from '../../public/v3/fylla_ifc.js';
-import { epiplaIfc } from '../../public/v3/epipla_ifc.js';
+import { epiplaIfc, einaiEpiplo } from '../../public/v3/epipla_ifc.js';
+import { KLASEIS_EPIPLON } from '../../public/v3/arthroseis.js';
 
 // Κόσμος Y-πάνω (όπως το GLB). Πλαίσιο πόρτας: πλάτος κατά +X, φορά ανοίγματος +Z, πάνω +Y.
 const plaisio = arxi => ({ arxi, x: [1, 0, 0], y: [0, 0, 1], z: [0, 1, 0], platos: 0.9, ypsos: 2.1 });
@@ -164,4 +165,53 @@ test('πόρτα με OperationType ΚΑΙ φύλλο-παιδί με μεντε
   assert.deepEqual(c.thesi(90).map(x => x.gid), ['GID-D9-F']);
   assert.deepEqual(kouti(koryfes(mesh, 0)), plaisioPrin, 'το πλαίσιο μένει');
   assert.notDeepEqual(kouti(koryfes(mesh, 1)), fylloPrin, 'το φύλλο ανοίγει');
+});
+
+// ─── εισιτήριο 736: φορά στις πηγές 1–2, κοινή λίστα επίπλων, παράθυρο με PartitioningType ───────────────
+
+test('φορά πηγών 1–2: αρνητική γωνία ή kateythynsi −1 ανοίγει τη στρεπτή πόρτα προς την αντίθετη μεριά· επιστροφή στο 0 κλείνει', () => {
+  const f = feats(), mesh = plegma(f), c = fyllaIfc({ THREE, feats: f, meshes: [mesh] });
+  c.thesi(90);
+  const pros = kouti(koryfes(mesh, 0));
+  assert.deepEqual(pros, [-0.04, 0, 0, 0, 2.1, 0.9]);
+  const ap = c.thesi(90, { kateythynsi: -1 });
+  assert.deepEqual(kouti(koryfes(mesh, 0)), [0, 0, -0.9, 0.04, 2.1, 0], 'αντίστροφα: το ελεύθερο άκρο πάει στο z = −0,9');
+  assert.equal(ap.find(x => x.gid === 'GID-D1').gwnia, 90, 'αναφέρεται η γωνία της πραγματικής κίνησης (πρόσημο = φορά)');
+  c.thesi(-90);
+  assert.deepEqual(kouti(koryfes(mesh, 0)), [0, 0, -0.9, 0.04, 2.1, 0], 'g < 0 ισοδυναμεί με kateythynsi −1');
+  assert.equal(c.thesi(-90).find(x => x.gid === 'GID-D1').gwnia, -90);
+  c.thesi(-90, { kateythynsi: -1 });
+  assert.deepEqual(kouti(koryfes(mesh, 0)), pros, 'δύο αντιστροφές = η φορά της πηγής');
+  c.thesi(0);
+  assert.deepEqual(kouti(koryfes(mesh, 0)), [0, 0, 0, 0.9, 2.1, 0.04], 'κλείνει ακριβώς και μετά από αντίστροφη φορά');
+});
+
+test('φορά πηγών 1–2: ολίσθηση δεν αντιστρέφεται (δεν έχει αρνητικό όριο)· η γωνία που αναφέρεται δεν είναι ποτέ αρνητική', () => {
+  const f = feats(), mesh = plegma(f), c = fyllaIfc({ THREE, feats: f, meshes: [mesh] });
+  const ap = c.thesi(-90);
+  assert.deepEqual(kouti(koryfes(mesh, 1)), [3.9, 0, 0, 4.8, 2.1, 0.04], 'η συρόμενη κινείται προς τη δική της φορά');
+  assert.deepEqual(kouti(koryfes(mesh, 5)), [9.8, 0, 0, 10.6, 2.1, 0.04]);
+  assert.equal(ap.find(x => x.gid === 'GID-D2').gwnia, 90);
+  assert.equal(ap.find(x => x.gid === 'GID-D4').gwnia, 90);
+});
+
+test('κοινή λίστα κλάσεων επίπλων: ο ελεγκτής φύλλων και ο ελεγκτής επίπλων βλέπουν τις ίδιες κλάσεις', () => {
+  for (const klasi of KLASEIS_EPIPLON) {
+    const f = [{ n: 'Ε', ifc: `${klasi}.NOTDEFINED`, gid: 'G-E', bb: [0, 0, 0, 1, 1, 1] },
+      { n: 'Π', ifc: 'IfcDoor.DOOR', gid: 'G-P', arth: [SYRTARI], bb: [0.1, 0.1, 0.1, 0.9, 0.9, 0.9] }];
+    assert.equal(einaiEpiplo(f[0]), true, klasi);
+    assert.deepEqual(vresArthromena(f).kinita.map(k => k.onoma), [], `${klasi}: ό,τι είναι μέσα σε έπιπλο το αφήνει το κουμπί φύλλων`);
+  }
+  assert.deepEqual(KLASEIS_EPIPLON, ['IfcFurniture', 'IfcFurnishingElement', 'IfcSystemFurnitureElement']);
+});
+
+test('παράθυρο με PartitioningType αντί για OperationType: ΔΕΝ μπαίνει στη λίστα· η πόρτα με άγνωστο OperationType μπαίνει με λόγο', () => {
+  const f = [
+    { n: 'ΠΑΡΑΘΥΡΟ_ΔΙΠΛΟ', ifc: 'IfcWindow.WINDOW', gid: 'GID-W9', operationType: 'DOUBLE_PANEL_VERTICAL', plaisio: plaisio([0, 1, 0]), bb: [0, 1, 0, 1.2, 2, 0.04] },
+    { n: 'ΠΟΡΤΑ_ΑΓΝΩΣΤΗ', ifc: 'IfcDoor.DOOR', gid: 'GID-D9', operationType: 'ΤΙΠΟΤΑ', plaisio: plaisio([5, 0, 0]), bb: [5, 0, 0, 5.9, 2.1, 0.04] },
+  ];
+  const r = vresArthromena(f);
+  assert.deepEqual(r.kinita, []);
+  assert.deepEqual(r.choris.map(x => x.onoma), ['ΠΟΡΤΑ_ΑΓΝΩΣΤΗ']);
+  assert.match(r.choris[0].logos, /άγνωστο OperationType/);
 });

@@ -21,10 +21,10 @@
 // 2. OperationType + πλαίσιο (protypaApoOperationType) · 3. μεντεσέδες (vresFylla). Η πρώτη πηγή που υπάρχει κερδίζει: φύλλο με
 // `arth` ΔΕΝ ξανακινείται από τους μεντεσέδες. Τα σκίαστρα (κουμπί «Ρολά»), τα έπιπλα (κουμπί «Έπιπλα») και ο θάλαμος του
 // ανελκυστήρα με τα μέρη του έχουν δικό τους ελεγκτή και δεν τα πιάνει αυτό το module (ποτέ δύο ελεγκτές στις ίδιες κορυφές).
-// Πόρτα χωρίς καμία πηγή ⇒ λίστα «δεν κινούνται» με λόγο. Παράθυρο χωρίς πηγή ΔΕΝ μπαίνει στη λίστα: τα φύλλα του
+// Πόρτα χωρίς καμία πηγή ⇒ λίστα «δεν κινούνται» με λόγο. Παράθυρο χωρίς πηγή (ή με PartitioningType αντί για OperationType: διάταξη φύλλων, όχι κίνηση) ΔΕΝ μπαίνει στη λίστα: τα φύλλα του
 // αναφέρονται ένα ένα (vresFylla), και τα σταθερά (FIXEDCASEMENT κ.λπ.) δεν έχουν τίποτα να κινήσουν.
 
-import { apoAxonaMentesedon, elegktisKinisis, peristrofiSimeiou, protypaApoOperationType, proshmoProsFora } from './arthroseis.js';
+import { apoAxonaMentesedon, elegktisKinisis, KLASEIS_EPIPLON, PROTYPA_POREIAS, peristrofiSimeiou, protypaApoOperationType, proshmoProsFora } from './arthroseis.js';
 import { einaiSkiastro, orfaniSkiastrou, vresKinita } from './skiastra_ifc.js';
 import { einaiAnelkystiras } from './anelkystiras.js';
 
@@ -158,8 +158,8 @@ export function foraFyllou(l) {
 const KLASEIS_KOUFOMATON = new Set(['IfcDoor', 'IfcDoorStandardCase', 'IfcWindow', 'IfcWindowStandardCase']);
 /** Κούφωμα (γονέας κινητών φύλλων): IfcDoor / IfcWindow (και τα *StandardCase του IFC4). */
 export const einaiKoufoma = f => KLASEIS_KOUFOMATON.has(klasiToy(f));
-// ίδιες κλάσεις με το epipla_ifc.js (όχι import: εκείνο εισάγει αυτό το module)
-const einaiEpiploKlasi = f => ['IfcFurniture', 'IfcFurnishingElement', 'IfcSystemFurnitureElement'].includes(klasiToy(f));
+// η λίστα κλάσεων επίπλων είναι κοινή με το epipla_ifc.js (ζει στο arthroseis.js, που δεν εισάγει κανένα από τα δύο)
+const einaiEpiploKlasi = f => KLASEIS_EPIPLON.includes(klasiToy(f));
 const einaiPorta = f => /^IfcDoor/.test(klasiToy(f));
 const gidToy = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
 export const LOGOS_PORTA_XORIS_PIGI = 'πόρτα χωρίς πηγή άρθρωσης στο IFC (ούτε Pset PAGONIS_Arthrosi, ούτε OperationType με πλαίσιο, ούτε μεντεσέδες)';
@@ -192,6 +192,11 @@ export function vresArthromena(feats, { fylla = [] } = {}) {
     // Κούφωμα με φύλλα-παιδιά από μεντεσέδες (πηγή 3): κινούνται τα φύλλα με τον δικό τους άξονα· το OperationType ΔΕΝ
     // εφαρμόζεται στο κούφωμα (αλλιώς το πλαίσιο κινείται με την πηγή 2 και το φύλλο ξανά με την πηγή 3: διπλή κίνηση).
     if (kalyptetai(f)) continue;
+    // Παράθυρο με τιμή που δεν είναι πρότυπο κίνησης (π.χ. PartitioningType: SINGLE_PANEL, DOUBLE_PANEL_VERTICAL — περιγράφει τη
+    // διάταξη των φύλλων, όχι κίνηση) = παράθυρο ΧΩΡΙΣ πηγή: δεν μπαίνει στη λίστα, τα φύλλα του αναφέρονται από τους μεντεσέδες.
+    // Η πόρτα με άγνωστο OperationType μένει στη λίστα με λόγο.
+    const gnostoProtypo = String(f.operationType || '').toUpperCase() in PROTYPA_POREIAS;
+    if (f.operationType && !gnostoProtypo && !einaiPorta(f)) continue;
     if (f.operationType) {                               // πηγή 2
       const r = protypaApoOperationType(f.operationType, f.plaisio, { gid, leitourgia: 'ANOIGMA' });
       const kales = r.filter(x => x.ok);
@@ -241,8 +246,11 @@ export function fyllaIfc({ THREE, feats, meshes }) {
     }
   }
   const kinisi = elegktisKinisis({ THREE, meshes, kinita });
-  // ΚΙΝ-07: δεύτερος ελεγκτής για τις αρθρώσεις των πηγών 1–2 (δικά τους όρια και φορά· 90° του κουμπιού = τέρμα ανοιχτό)
-  const kinisiArth = elegktisKinisis({ THREE, meshes, kinita: arth.kinita.map(k => ({ index: k.index, arthrosi: k.arthrosi })) });
+  // ΚΙΝ-07: δεύτερος ελεγκτής για τις αρθρώσεις των πηγών 1–2 (δικά τους όρια και φορά· 90° του κουμπιού = τέρμα ανοιχτό).
+  // Δύο καταχωρίσεις ανά κινητό, όπως στους μεντεσέδες: fora +1 = προς τη δική του πηγή, fora −1 = αντίστροφα. Μόνο η περιστροφή
+  // αντιστρέφεται (καθρέφτης των ορίων)· η ολίσθηση / το τύλιγμα δεν έχουν αρνητικό όριο και κινούνται πάντα προς τη δική τους φορά.
+  const anaPrixi = a => a.typos === 'peristrofi' ? { ...a, oria: { kato: -a.oria.pano, pano: -a.oria.kato } } : a;
+  const kinisiArth = elegktisKinisis({ THREE, meshes, kinita: arth.kinita.flatMap(k => [{ index: k.index, fora: 1, arthrosi: k.arthrosi }, { index: k.index, fora: -1, arthrosi: anaPrixi(k.arthrosi) }]) });
   const arthromena = arth.kinita.filter(k => kinisiArth.exeiPlegma(k.index));
   for (const k of arth.kinita) if (!kinisiArth.exeiPlegma(k.index)) choris.push({ index: k.index, gid: k.gid, onoma: k.onoma, logos: 'άρθρωση στο IFC αλλά χωρίς πλέγμα στο GLB' });
   let trexousa = 0;
@@ -254,8 +262,10 @@ export function fyllaIfc({ THREE, feats, meshes }) {
     trexousa = g;
     const eidi = new Set();   // ένα αποτέλεσμα ανά φύλλο (προφίλ + τζάμι κινούνται με την ίδια άρθρωση)
     const apoMentesedes = k.filter(x => !eidi.has(x.gid) && eidi.add(x.gid) && kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: g }));
-    kinisiArth.thesi(Math.min(Math.abs(g), GWNIA_ANOIGMATOS) / GWNIA_ANOIGMATOS);
-    return [...apoMentesedes, ...arthromena.map(x => ({ gid: x.gid, gwnia: g }))];
+    kinisiArth.thesi(Math.min(Math.abs(g), GWNIA_ANOIGMATOS) / GWNIA_ANOIGMATOS, { filtro: x => x.fora === fora });
+    // gwnia = η γωνία προς την οποία κινήθηκε πράγματι: η περιστροφή ακολουθεί το πρόσημο (αντίστροφη φορά με αρνητική γωνία /
+    // kateythynsi −1), ενώ ό,τι δεν αντιστρέφεται (ολίσθηση, τύλιγμα) κινείται προς τη δική του φορά με |g|, ποτέ αρνητικό.
+    return [...apoMentesedes, ...arthromena.map(x => ({ gid: x.gid, gwnia: x.arthrosi.typos === 'peristrofi' ? g : Math.abs(g) }))];
   }
 
   return { fylla, arthromena, choris, thesi, gwnia: () => trexousa, anoikta: () => trexousa !== 0 };
