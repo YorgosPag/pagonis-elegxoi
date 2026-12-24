@@ -5,10 +5,24 @@
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
 import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
-import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf } from './logiki.js';
+import { XROMATA_LAVIDON } from './simeia_3d.js';
+import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf, debounce } from './logiki.js';
 
 const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+/**
+ * Ποια όψη του κουτιού κινεί η λαβή i (σειρά AXONES), σε άξονες του IFC (Z πάνω· y του IFC = −z του 3D):
+ * {axonas: 'X' | 'Y' | 'Z', akro: 'min' | 'max', onoma}.
+ */
+export function lavidaKoutiou(i) {
+  const a = AXONES[i];
+  if (!a) return null;
+  const k = a.findIndex(v => v !== 0), stoMin3d = a[k] > 0;   // a > 0: η λαβή κάθεται στο min του 3D
+  const axonas = ['X', 'Z', 'Y'][k], akro = k === 2 ? (stoMin3d ? 'max' : 'min') : (stoMin3d ? 'min' : 'max');
+  const onoma = { X: { min: 'αριστερή', max: 'δεξιά' }, Y: { min: 'μπροστινή', max: 'πίσω' }, Z: { min: 'κάτω', max: 'πάνω' } }[axonas][akro];
+  return { axonas, akro, onoma };
+}
 
 export function tomes(ctx) {
   const { renderer, canvas, signal } = ctx;
@@ -18,6 +32,15 @@ export function tomes(ctx) {
   const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null };
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const plB = AXONES.map(() => new THREE.Plane());
+  // ΤΟΜΗ-DEB-01 (#585): το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
+  // (σύρσιμο λαβής, slider) μία ενημέρωση ανά ριπή, όχι μία ανά γεγονός. Leading + trailing: η πρώτη αλλαγή γεμίζει αμέσως
+  // (όπως πριν), οι επόμενες της ριπής μαζεύονται σε μία στο τέλος. Μόνο τα συνεχή γεγονότα (efarmogi(true)) περνούν από τη
+  // ριπή· κάθε μεμονωμένη εντολή (κουμπί, πεδίο, όψη) γεμίζει σύγχρονα (flush), και το τέλος του συρσίματος επίσης.
+  // Τα επίπεδα κοπής (renderer.clippingPlanes) μένουν πάντα σύγχρονα.
+  const gemiseTomi = debounce(energa => {
+    for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
+    ctx.zitaSxediasi();
+  }, 100);
 
   // --- επικάλυψη (ακμές + λαβές του κουτιού): δική της σκηνή, χωρίς επίπεδα τομής, πάντα μπροστά
   const epikalypsi = new THREE.Scene();
@@ -25,9 +48,12 @@ export function tomes(ctx) {
   akmes.material.depthTest = false; akmes.material.transparent = true;
   epikalypsi.add(akmes);
   const geoLavis = new THREE.SphereGeometry(1, 20, 14);
+  // ΣΗΜΕΙΑ-HOVER-01 (#558): χρώμα της λαβής = ο άξονας του IFC που μετακινεί, ΟΠΩΣ το σύμβολο αξόνων (axones.js): X κόκκινο,
+  // Y πράσινο, Z (ύψος) μπλε. Πριν, το κατακόρυφο ζεύγος ήταν πράσινο (ο Y του three.js) και διαφωνούσε με το σύμβολο.
   const labes = AXONES.map((a, i) => {
-    const m = new THREE.Mesh(geoLavis, new THREE.MeshBasicMaterial({ color: i < 2 ? 0xd84a4a : i < 4 ? 0x3fa34d : 0x3d7bd9, depthTest: false, transparent: true, opacity: 0.95 }));
-    m.userData.i = i; m.renderOrder = 1000; epikalypsi.add(m); return m;
+    const l = lavidaKoutiou(i);
+    const m = new THREE.Mesh(geoLavis, new THREE.MeshBasicMaterial({ color: XROMATA_LAVIDON[l.axonas], depthTest: false, transparent: true, opacity: 0.95 }));
+    m.userData.i = i; m.userData.lavida = l; m.renderOrder = 1000; epikalypsi.add(m); return m;
   });
   epikalypsi.visible = false;
 
@@ -129,7 +155,8 @@ export function tomes(ctx) {
     return { timi, min, max, p3d, klasma: metraSeKlasma(p3d, b.min[ax], b.max[ax]), pr, a0: b.min[ax], a1: b.max[ax], oria: b };
   }
 
-  function efarmogi() {
+  /** syneches: γεγονός ριπής (σύρσιμο, slider) → γέμισμα μέσω debounce· αλλιώς αμέσως. */
+  function efarmogi(syneches = false) {
     const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
     etV.visible = false;
     let ypsos = '';
@@ -152,7 +179,7 @@ export function tomes(ctx) {
     akmes.visible = !!s.kouti; for (const m of labes) m.visible = !!s.kouti;
     epikalypsi.visible = !!s.kouti || etV.visible;
     renderer.clippingPlanes = energa;
-    for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
+    gemiseTomi(energa); if (!syneches) gemiseTomi.flush();
     // Πλευρά των υλικών (ΤΟΜ-ΦΟΡΑ): διπλή και με τομή, εκτός από X-ray (emfanisi.pleyres). Πριν, με τομή τα «κλειστά» γίνονταν
     // FrontSide σε κάθε προβολή: σε καθρεφτισμένα κομμάτια με ανάποδα τρίγωνα η κοντινή όψη του τοίχου πετιόταν και φαίνονταν
     // μέσα από αυτόν τα κουφώματα που είναι πίσω του. Το γέμισμα (gemisma.js) γράφει βάθος πάνω στο επίπεδο πριν από το μοντέλο.
@@ -194,9 +221,9 @@ export function tomes(ctx) {
     const { k, i } = syrsimo, nea = syrsimo.timi0 + (t - syrsimo.t0);
     if (AXONES[i][k] > 0) s.kouti.min.setComponent(k, Math.min(nea, s.kouti.max.getComponent(k) - ELAXISTO));
     else s.kouti.max.setComponent(k, Math.max(nea, s.kouti.min.getComponent(k) + ELAXISTO));
-    efarmogi();
+    efarmogi(true);
   }, { capture: true, signal });
-  const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; } };
+  const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; gemiseTomi.flush(); } };
   canvas.addEventListener('pointerup', telos, { capture: true, signal });
   canvas.addEventListener('pointercancel', telos, { capture: true, signal });
 
@@ -256,10 +283,13 @@ export function tomes(ctx) {
     /** Νέο θέμα (φωτεινό / σκοτεινό): οι ετικέτες ξαναγράφονται με τα νέα χρώματα. */
     thema() { if (etV.visible) grapse(etV, etV.userData.keimeno); ctx.zitaSxediasi(); },
     katastrofi() {
+      gemiseTomi.cancel();
       geoLavis.dispose(); labes.forEach(m => m.material.dispose()); akmes.geometry.dispose(); akmes.material.dispose();
       etV.material.map.dispose(); etV.material.dispose(); etH.el?.remove?.();
     },
     api: {
+      /** ΤΟΜΗ-DEB-01: η εκκρεμής ενημέρωση του γεμίσματος (τέλος ριπής) τώρα, π.χ. πριν από μέτρηση ή επιλογή. */
+      gemismaTora() { gemiseTomi.flush(); },
       orizontia(on = !s.orizontia) { s.orizontia = !!on; efarmogi(); return s.orizontia; },
       /** 'x' | 'y' | null */
       katheti(axonas) {
@@ -270,8 +300,8 @@ export function tomes(ctx) {
       /** Κλάσμα 0..1 πάνω στα όρια (άξονας του 3D), ακριβώς όπως δόθηκε. Για το slider: syre(). */
       thesi(t) { const k = kathetiMetra(); if (k) s.metra = k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1); efarmogi(); },
       /** Τα sliders: κλάσμα 0..1 → θέση κουμπωμένη στο εκατοστό, ώστε το πεδίο (δύο δεκαδικά) να είναι ακριβώς το επίπεδο. */
-      syre(t) { const k = kathetiMetra(); if (!k) return; s.metra = stoEkatosto(k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1), k.min, k.max); efarmogi(); },
-      syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); efarmogi(); },
+      syre(t) { const k = kathetiMetra(); if (!k) return; s.metra = stoEkatosto(k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1), k.min, k.max); efarmogi(true); },
+      syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); efarmogi(true); },
       ypsos, metra, orise,
       /** Αναστροφή: ποια πλευρά μένει. Χωρίς όρισμα: της κατακόρυφης αν υπάρχει, αλλιώς της οριζόντιας. */
       anapodi(poia = s.katheti ? 'katheti' : 'orizontia') {
@@ -301,6 +331,8 @@ export function tomes(ctx) {
         return true;
       },
       katastasi,
+      /** ΣΗΜΕΙΑ-HOVER-01 (#558): οι ορατές λαβές του κουτιού (για hover / υπόδειξη), με userData.lavida. */
+      lavides: () => (s.kouti ? labes.filter(m => m.visible) : []),
     },
   };
 }

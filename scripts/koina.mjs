@@ -11,7 +11,7 @@ export const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROJECT = 'pagonis-elegxoi';
 
 function rythmiseisErgou(ergo) {
-  if (!ERGO_ID.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. kolokytha');
+  if (!ERGO_ID.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. <ergo>');
   const { erga } = diavaseConfig(RIZA);
   const e = Object.hasOwn(erga, ergo) ? erga[ergo] : null;
   if (!e) throw new Error(`Το έργο «${ergo}» δεν υπάρχει στο config.json`);
@@ -73,7 +73,13 @@ export function firebase(orismata, orioMs = ORIO_FIREBASE_MS) {
   // Στα Windows το firebase είναι .cmd και θέλει shell: επιτρέπουμε μόνο ασφαλείς χαρακτήρες.
   for (const o of ola) if (/["%^&|<>!\r\n]/.test(o)) throw new Error(`Μη επιτρεπτός χαρακτήρας σε όρισμα: ${o}`);
   const r = trexeMeOrio('firebase', ola, orioMs, { cwd: RIZA, shell: true, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] });
-  if (r.status !== 0) throw new Error(`firebase ${orismata[0]} απέτυχε:\n${r.stdout || ''}${r.stderr || ''}`);
+  if (r.status !== 0) {
+    // ΓΕΦ-ΑΝΘ-01 (#518): ο κωδικός εξόδου και το stderr ΚΑΙ ως πεδία, ώστε ο καλών να γράψει κάτι και όταν η έξοδος είναι κενή
+    const exodos = `${r.stdout || ''}${r.stderr || ''}`;
+    const kena = exodos.trim() ? '' : ` (κωδικός εξόδου ${r.status ?? '—'}${r.signal ? `, σήμα ${r.signal}` : ''}${r.error ? `, ${r.error.message}` : ''}, χωρίς μήνυμα)`;
+    throw Object.assign(new Error(`firebase ${orismata[0]} απέτυχε:\n${exodos}${kena}`),
+      { kodikos: r.status, sima: r.signal || null, stderr: r.stderr || '', stdout: r.stdout || '', aitia: r.error || null });
+  }
   return r.stdout;
 }
 

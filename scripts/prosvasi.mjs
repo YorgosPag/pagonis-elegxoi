@@ -1,7 +1,7 @@
 // Ποιος βλέπει ποιο έργο:
-//   node scripts/prosvasi.mjs kolokytha lista
-//   node scripts/prosvasi.mjs kolokytha prosthese onoma@gmail.com
-//   node scripts/prosvasi.mjs kolokytha afairese  onoma@gmail.com
+//   node scripts/prosvasi.mjs <ergo> lista
+//   node scripts/prosvasi.mjs <ergo> prosthese onoma@gmail.com
+//   node scripts/prosvasi.mjs <ergo> afairese  onoma@gmail.com
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fakelosErgou, firebase, kleidiEmail, kyrio, mePrososrino } from './koina.mjs';

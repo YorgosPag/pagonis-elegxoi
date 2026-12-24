@@ -304,7 +304,7 @@ test('ακύρωση = ΚΑΜΙΑ αποστολή: κουμπί «Ακύρωσ�
   const s = stisimo({ gizmo });
   // 1. κουμπί «Ακύρωση»
   s.ui.anoixe(); s.grapse('1');
-  s.ui.panel.paidia.find(p => p.className === 'v3-metakinisi-akyrosi').dispatchEvent(new Event('click'));
+  s.ui.panel.paidia.find(p => p.className.split(/\s+/).includes('v3-metakinisi-akyrosi')).dispatchEvent(new Event('click'));
   assert.equal(s.ui.anoixto(), false);
   // 2. Esc
   s.ui.anoixe(); s.grapse('1');

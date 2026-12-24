@@ -1,5 +1,5 @@
 // Ανέβασμα των δεδομένων 3D (ΣΥΓ-Δ, εξαγωγή του pagonis-bim):
-//   node scripts/dedomena3d.mjs kolokytha --fakelos=<φάκελος> [--dokimi]
+//   node scripts/dedomena3d.mjs <ergo> --fakelos=<φάκελος> [--dokimi]
 // Ο φάκελος δίνεται στη γραμμή εντολών ή στη μεταβλητή DEDOMENA3D_FAKELOS· καμία διαδρομή δεδομένων δεν μπαίνει στο repo.
 // Αρχεία του φακέλου: dedomena_3d_index.json και dedomena_3d_<όροφος>.json (ένα ανά όροφο του index)·
 // προαιρετικά και ids_apotelesma.json (ΣΥΓ-09, έλεγχος IDS του pagonis-bim, ekdosi_sxhmatos 1· #404).
@@ -84,7 +84,7 @@ export function orismata(argv, env = process.env) {
     else if (e.startsWith('--fakelos=')) fakelos = e.slice('--fakelos='.length);
     else throw new Error(`Άγνωστη επιλογή: ${e}`);
   }
-  if (!/^[a-z0-9_-]{1,40}$/.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. kolokytha');
+  if (!/^[a-z0-9_-]{1,40}$/.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. <ergo>');
   return { ergo, fakelos, dokimi };
 }
 

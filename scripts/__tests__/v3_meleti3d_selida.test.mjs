@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
+import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
 import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
 import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
 
@@ -19,9 +19,9 @@ function glb(features) {
 const sha = b => createHash('sha256').update(b).digest('hex');
 
 const XOROI = [
-  { kod: 'A-DI-2.03', n: 'Διαμέρισμα Α2.3', ly: 'ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', ifc: 'IfcSpace.INTERNAL', f: '2', bb: [-45.217, 3, 22.806, -38.667, 5.85, 30.031] },
-  { kod: 'A-DI-2.01 ΗΜ-1', ifc: 'IfcSpace.USERDEFINED', f: '2', bb: [-30, 3, 20, -28, 5.85, 22] },
-  { kod: 'A-DI-1.01', ifc: 'IfcSpace.INTERNAL', f: '1', bb: [-45, 0, 22, -38, 2.85, 30] },
+  { kod: 'K-QQ-2.03', n: 'Διαμέρισμα Α2.3', ly: 'ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', ifc: 'IfcSpace.INTERNAL', f: '2', bb: [-45.217, 3, 22.806, -38.667, 5.85, 30.031] },
+  { kod: 'K-QQ-2.01 ΗΜ-1', ifc: 'IfcSpace.USERDEFINED', f: '2', bb: [-30, 3, 20, -28, 5.85, 22] },
+  { kod: 'K-QQ-1.01', ifc: 'IfcSpace.INTERNAL', f: '1', bb: [-45, 0, 22, -38, 2.85, 30] },
 ];
 const OROFOS_2 = [
   { n: 'ΠΛΑΚΑ_ΔΑΠΕΔΟΥ_2', p: 'ΟΡΟΦΟΣ_2/IfcSlab/ΠΛΑΚΑ_ΔΑΠΕΔΟΥ_2', bb: [-50, 2.85, 15, -20, 3, 35] },
@@ -75,23 +75,23 @@ test('χώροι ανά όροφο (πεδίο f, με fid)', () => {
 });
 
 test('βρίσκει τον όροφο του ακινήτου με ακριβή κωδικό (όχι τον ημιυπαίθριο)', async () => {
-  const o = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: ' A-DI-2.03 ' });
+  const o = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: ' K-QQ-2.03 ' });
   assert.equal(o.ok, true);
   assert.equal(o.orofos, '2');
   assert.equal(o.xoroiFeats.length, 2);
-  const x = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: 'A-DI-9.99' });
-  assert.deepEqual(x, { ok: false, minima: MINIMATA.xorisAkinito('A-DI-9.99') });
+  const x = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: 'K-QQ-9.99' });
+  assert.deepEqual(x, { ok: false, minima: MINIMATA.xorisAkinito('K-QQ-9.99') });
 });
 
 test('sha256 διαφορετικό από του ευρετηρίου ⇒ τίποτα (κλειστό)', async () => {
   const idx = { ...euretirio, xoroi: { sha256: '0'.repeat(64) } };
-  const o = await vresOrofoAkinitou({ euretirio: idx, fortosi: async () => apoB64(XB), kwd: 'A-DI-2.03' });
+  const o = await vresOrofoAkinitou({ euretirio: idx, fortosi: async () => apoB64(XB), kwd: 'K-QQ-2.03' });
   assert.deepEqual(o, { ok: false, minima: MINIMATA.akeraio });
 });
 
 test('ανοίγει ΜΟΝΟ τον όροφο 2 με κουτί από τον χώρο του GLB χώρων και πλάκα δαπέδου από τον όροφο', async () => {
   const log = [];
-  const a = await anoixeMeletiSelida({}, { piges: piges(log), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) });
+  const a = await anoixeMeletiSelida({}, { piges: piges(log), kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) });
   assert.equal(a.ok, true, a.minima);
   assert.equal(a.orofos, '2');
   assert.deepEqual(log.find(x => x[0] === 'dimiourgia'), ['dimiourgia', '2', 'one']);
@@ -109,13 +109,27 @@ test('το GLB χώρων διαβάζεται μία φορά από τη βά�
   assert.deepEqual(log, ['xoroi', '2', '2']);
 });
 
+test('#580: μία υλοποίηση της μνήμης GLB χώρων (xoroi3d.js) για το 3D και για τη σελίδα μελέτης', async () => {
+  const { fortosiMeMnimi: apoXorous } = await import('../../public/v3/xoroi3d.js');
+  assert.equal(fortosiMeMnimi, apoXorous);
+  const { readFileSync } = await import('node:fs');
+  const fortotis = readFileSync(new URL('../../public/meleti-fortotis.js', import.meta.url), 'utf8');
+  assert.match(fortotis, /import \{ fortosiMeMnimi \} from '\.\/v3\/xoroi3d\.js'/);
+  assert.match(fortotis, /window\.MELETI3D\.pigi = fortosiMeMnimi\(window\.MELETI3D\.pigi\)/);
+  assert.doesNotMatch(fortotis, /function mnimiXoron/);
+  let n = 0;
+  const f = fortosiMeMnimi(async () => { if (++n === 1) throw new Error('δίκτυο'); return 'ok'; });
+  await assert.rejects(f('xoroi'));
+  assert.equal(await f('xoroi'), 'ok', 'σε αποτυχία ξαναδοκιμάζει');
+});
+
 test('χωρίς πηγές / μοντέλο / χώρους: μήνυμα, κανένας viewer', async () => {
   const log = [];
-  assert.deepEqual(await anoixeMeletiSelida({}, { kwd: 'A-DI-2.03' }), { ok: false, minima: MINIMATA.xorisPiges });
-  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: null }), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) }),
+  assert.deepEqual(await anoixeMeletiSelida({}, { kwd: 'K-QQ-2.03' }), { ok: false, minima: MINIMATA.xorisPiges });
+  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: null }), kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) }),
     { ok: false, minima: MINIMATA.xorisMontelo });
   const xoris = { orofoi: euretirio.orofoi };
-  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: xoris }), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) }),
+  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: xoris }), kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) }),
     { ok: false, minima: MINIMATA.xorisXorous });
   assert.ok(!log.some(x => x[0] === 'dimiourgia'));
 });
@@ -131,14 +145,14 @@ function psevtikoDoc() {
 
 test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα, μετά μόνο εμφάνιση / απόκρυψη', async () => {
   const doc = psevtikoDoc(), goneas = doc.createElement('div'), klisis = [];
-  const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'A-DI-2.03',
+  const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'K-QQ-2.03',
     anoixe: async (c, r) => { klisis.push(r.kwd); return { ok: true } } });
   assert.equal(goneas.children.length, 0);
   assert.equal(p.katastasi(), 'adrano');
   await p.deixe(true);
   assert.equal(p.katastasi(), 'etoimo');
   p.deixe(false); p.deixe(true);
-  assert.deepEqual(klisis, ['A-DI-2.03'], 'ένα άνοιγμα');
+  assert.deepEqual(klisis, ['K-QQ-2.03'], 'ένα άνοιγμα');
   const pl = goneas.children[0];
   assert.equal(pl.hidden, false);
   assert.ok(!pl.children.some(x => x.tag === 'button'), 'κανένα κουμπί έξω από την ομάδα στυλ');
@@ -181,16 +195,12 @@ test('στυλ: προεπιλογή «Σχηματικό» με τις παρα
   assert.equal(p.styl('άγνωστο'), 'realistiko', 'άγνωστο στυλ: καμία αλλαγή');
 });
 
-test('στυλ: κουμπί «Παλιό σχηματικό (αντίγραφο)» μόνο όταν το δίνει η σελίδα', async () => {
-  const doc = psevtikoDoc(), g1 = doc.createElement('div'), g2 = doc.createElement('div');
-  let klisi = 0;
-  await plaisioMeleti3d(doc, { goneas: g1, kwd: 'X', anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  await plaisioMeleti3d(doc, { goneas: g2, kwd: 'X', otanAntigrafo: () => klisi++, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  const omada = g => g.children[0].children.find(x => x.className === 'meleti-v3-styl');
-  assert.equal(omada(g1).children.length, 2);
-  const b = omada(g2).children.find(x => x.className === 'meleti-v3-antigrafo');
-  b.onclick();
-  assert.equal(klisi, 1);
+test('ΦΕΡ-ΜΕΛ-01 (#532): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)», ούτε όταν παλιά σελίδα δίνει otanAntigrafo / otanSxhmatiko', async () => {
+  const doc = psevtikoDoc(), g = doc.createElement('div');
+  await plaisioMeleti3d(doc, { goneas: g, kwd: 'X', otanAntigrafo: () => {}, otanSxhmatiko: () => {}, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
+  const omada = g.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  assert.equal(omada.children.length, 2, 'μόνο τα δύο στυλ του IFC');
+  assert.ok(!omada.children.some(x => x.className === 'meleti-v3-antigrafo'));
 });
 
 test('στυλ: θυμάται την επιλογή του χρήστη (localStorage)· χωρίς μνήμη ή με άκυρη τιμή, η προεπιλογή «Σχηματικό»', async () => {
@@ -216,13 +226,6 @@ test('στυλ: θυμάται την επιλογή του χρήστη (localS
   assert.equal(p3.styl('realistiko'), 'realistiko', 'κλειστή μνήμη: το στυλ αλλάζει, χωρίς σφάλμα');
 });
 
-test('στυλ: το παλιό όνομα `otanSxhmatiko` (πρώτο commit του #466) γίνεται δεκτό ως συνώνυμο του `otanAntigrafo`', async () => {
-  const doc = psevtikoDoc(), g = doc.createElement('div');
-  let klisi = 0;
-  await plaisioMeleti3d(doc, { goneas: g, kwd: 'X', mnimi: null, otanSxhmatiko: () => klisi++, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  g.children[0].children.find(x => x.className === 'meleti-v3-styl').children.find(x => x.className === 'meleti-v3-antigrafo').onclick();
-  assert.equal(klisi, 1);
-});
 
 test('λειτουργίες: τομή στο ύψος (εκ. → μ. από τη στάθμη), όψη τοίχου, γενική, ήλιος / νύχτα· ίδιες σε κάθε στυλ', async () => {
   for (const styl of ['sxhmatiko', 'realistiko']) {
@@ -261,4 +264,122 @@ test('δοκάρια του ορόφου από τα IfcBeam του GLB: κάτ�
   assert.deepEqual(dokariaOrofou(feats, 6.1), { kato_ek: 250, pano_ek: 285, kato_apol: 8.6 });
   assert.equal(dokariaOrofou(feats.slice(2), 6.1), null, 'χωρίς δοκάρια: τίποτα');
   assert.equal(dokariaOrofou(feats, null), null, 'χωρίς στάθμη: τίποτα');
+});
+
+// ΗΛΙΟΣ-ΜΕΛ-01 (αναφορά Γιώργου 23/12): στη μελέτη ο Ήλιος δεν έκανε τίποτα, γιατί η θέση του έργου (IfcSite) δεν έφτανε
+// ποτέ στον v3 (το «dedomena3d» το έστελνε μόνο το kanavos.vale της σελίδας ελέγχων). Τώρα: από το index των δεδομένων
+// 3D του IFC, με τον κοινό φορτωτή (sha256). Ψεύτικος Ήλιος που, όπως ο αληθινός, αρνείται χωρίς θέση.
+function psevtikosIlios(log) {
+  let geo = null, tropos = 'kanoniko';
+  return {
+    geo: g => { if (g !== undefined) { geo = g; log.push(['geo', g]); } return geo; },
+    stigmi: s => log.push(['stigmi', s]),
+    tropos: t => { if (t === 'ilios' && !geo) { log.push(['arnisi']); return tropos; } tropos = t; log.push(['tropos', t]); return t; },
+  };
+}
+const INDEX_IFC = { oikopedo: { geo_platos: 40.6834313, geo_mikos: 22.9111928 }, voras: { pigi: 'TrueNorth', gonia_moires: -12 } };
+const eggrafi = d => { const json = JSON.stringify(d); return { sha: sha(Buffer.from(json, 'utf8')), json }; };
+
+test('Ήλιος στη μελέτη: θέση έργου και βορράς από το index του IFC· αίτημα πριν φτάσει η θέση ⇒ μπαίνει μόλις φτάσει', async () => {
+  const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+  let dose; const anamoni = new Promise(r => { dose = r; });
+  const diadromes = [];
+  const piges = { index: async () => ({}), pigi: async () => null,
+    dedomena3d: async d => { diadromes.push(d); await anamoni; return eggrafi(INDEX_IFC); },
+    vorras: ix => -ix.voras.gonia_moires };
+  const v3 = { ilios: psevtikosIlios(log), kyvos: { vorras: d => log.push(['vorras', d]) } };
+  const p = plaisioMeleti3d(doc, { goneas, piges, kwd: 'X', themata: false, anoixe: ANOIGMA(v3) });
+  await p.deixe(true);
+  assert.equal(p.ilios('ilios', '2026-12-21T12:00'), 'kanoniko', 'η θέση δεν έφτασε ακόμη');
+  assert.deepEqual(log.splice(0), [['stigmi', '2026-12-21T12:00'], ['arnisi']]);
+  dose();
+  await p.thesiErgou();
+  assert.deepEqual(diadromes, ['index']);
+  assert.deepEqual(log.splice(0), [['vorras', 12], ['geo', { lat: 40.6834313, lon: 22.9111928 }],
+    ['stigmi', '2026-12-21T12:00'], ['tropos', 'ilios']], 'το αίτημα του χρήστη ξαναμπαίνει');
+  v3.ilios.katastasi = () => ({ tropos: 'ilios', minima: '' });
+  assert.deepEqual(p.iliosKatastasi(), { tropos: 'ilios', minima: '' });
+  p.ilios('ilios', '2026-12-21T15:30');   // ο ολισθητής της ώρας (sunt)
+  assert.deepEqual(log.splice(0), [['stigmi', '2026-12-21T15:30'], ['tropos', 'ilios']]);
+});
+
+test('Ήλιος στη μελέτη: index με αλλοιωμένο sha256 ή χωρίς IfcSite ⇒ geo(null) (μήνυμα του ilios_ui), όχι σιωπηλά', async () => {
+  for (const eg of [{ ...eggrafi(INDEX_IFC), sha: 'f'.repeat(64) }, eggrafi({ oikopedo: {} }), null]) {
+    const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+    const piges = { index: async () => ({}), pigi: async () => null, dedomena3d: async () => eg };
+    const p = plaisioMeleti3d(doc, { goneas, piges, kwd: 'X', themata: false, anoixe: ANOIGMA({ ilios: psevtikosIlios(log) }) });
+    await p.deixe(true); await p.thesiErgou();
+    assert.deepEqual(log.splice(0), [['geo', null]]);
+    assert.equal(p.ilios('ilios'), 'kanoniko');
+  }
+});
+
+test('Ήλιος στη μελέτη: πηγές χωρίς dedomena3d (π.χ. παλιός φορτωτής) ⇒ geo(null), καμία ανάγνωση', async () => {
+  const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+  const p = plaisioMeleti3d(doc, { goneas, piges: { index: async () => ({}), pigi: async () => null }, kwd: 'X', themata: false,
+    anoixe: ANOIGMA({ ilios: psevtikosIlios(log) }) });
+  await p.deixe(true); await p.thesiErgou();
+  assert.deepEqual(log, [['geo', null]]);
+});
+
+// ΠΡΟΒΟΛΗ-01 (#551): διακόπτης Προοπτικό ↔ Αξονομετρικό (kamera.js / ploigisi.provoli), μνήμη, προεπιλογή ανά στυλ.
+function v3Kameras(log) {
+  const v = psevtikosV3(log); let t = 'orthografiki';
+  v.kamera.provoli = p => { if (p) { t = p; log.push(['provoli', p]); } return t; };
+  return v;
+}
+test('ΠΡΟΒΟΛΗ-01: δύο κουμπιά· «Σχηματικό» ανοίγει αξονομετρικό, «Ρεαλιστικό» προοπτικό· η εναλλαγή καλεί την κάμερα και κρατιέται', async () => {
+  assert.equal(provoliProepilogis('sxhmatiko'), 'orthografiki'); assert.equal(provoliProepilogis('realistiko'), 'prooptiki');
+  const apothiki = new Map(), mnimi = { getItem: k => apothiki.get(k) ?? null, setItem: (k, v) => apothiki.set(k, String(v)) };
+  const doc = psevtikoDoc(), log = [], goneas = doc.createElement('div');
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', mnimi, styl: 'realistiko', anoixe: ANOIGMA(v3Kameras(log)) });
+  assert.equal(p.provoli(), 'prooptiki', 'ρεαλιστικό ⇒ προοπτικό χωρίς επιλογή χρήστη');
+  await p.deixe(true);
+  assert.deepEqual(log.find(x => x[0] === 'provoli'), ['provoli', 'prooptiki'], 'εφαρμόζεται μόλις ανοίξει');
+  const q = goneas.children[0].children.find(x => x.className === 'meleti-v3-provoli');
+  const [pr, ax] = q.children;
+  assert.equal(pr.textContent, 'Προοπτικό'); assert.equal(ax.textContent, 'Αξονομετρικό');
+  assert.equal(pr.attrs['aria-pressed'], 'true'); assert.equal(ax.attrs['aria-pressed'], 'false');
+  ax.onclick();
+  assert.deepEqual(log.at(-1), ['provoli', 'orthografiki']);
+  assert.equal(p.provoli(), 'orthografiki'); assert.equal(apothiki.get(MNIMI_PROVOLI), 'orthografiki');
+  assert.equal(ax.attrs['aria-pressed'], 'true'); assert.equal(pr.attrs['aria-pressed'], 'false');
+  assert.equal(p.provoli('άγνωστο'), 'orthografiki', 'άγνωστο: καμία αλλαγή');
+  // επόμενη φόρτωση: η επιλογή του χρήστη νικά την προεπιλογή του στυλ
+  const log2 = [], p2 = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi, styl: 'realistiko', anoixe: ANOIGMA(v3Kameras(log2)) });
+  assert.equal(p2.provoli(), 'orthografiki');
+  await p2.deixe(true);
+  assert.deepEqual(log2.find(x => x[0] === 'provoli'), ['provoli', 'orthografiki']);
+});
+test('ΠΡΟΒΟΛΗ-01: κλειστή μνήμη ή άκυρη τιμή ⇒ προεπιλογή στυλ, χωρίς σφάλμα· χωρίς v3.kamera δεν σπάει', async () => {
+  const doc = psevtikoDoc();
+  const kleisti = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } };
+  const p = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi: kleisti, anoixe: ANOIGMA({ styl: s => s }) });
+  assert.equal(p.provoli(), 'orthografiki');
+  await p.deixe(true);
+  assert.equal(p.provoli('prooptiki'), 'prooptiki');
+  const a = plaisioMeleti3d(doc, { goneas: doc.createElement('div'), kwd: 'X', mnimi: { getItem: () => 'τίποτα', setItem() {} } });
+  assert.equal(a.provoli(), 'orthografiki');
+});
+test('ΠΡΟΒΟΛΗ-01: χωρίς μνήμη, αλλαγή Σχηματικό → Ρεαλιστικό γίνεται προοπτικό· το γεγονός provoli του v3 ενημερώνει τα κουμπιά', async () => {
+  const doc = psevtikoDoc(), log = [], goneas = doc.createElement('div'), ak = [];
+  const v = v3Kameras(log); v.on = (ev, f) => { ak.push([ev, f]); return () => {}; };
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', mnimi: { getItem: () => null, setItem() {} }, styl: 'sxhmatiko', anoixe: ANOIGMA(v) });
+  await p.deixe(true);
+  assert.equal(p.provoli(), 'orthografiki');
+  const st = goneas.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  st.children.find(b => b.dataset.styl === 'realistiko').onclick();
+  assert.deepEqual(log.at(-1), ['provoli', 'prooptiki']);
+  assert.equal(p.provoli(), 'prooptiki');
+  const g = ak.find(x => x[0] === 'provoli'); assert.ok(g, 'εγγραφή στο γεγονός provoli');
+  g[1]('orthografiki'); assert.equal(p.provoli(), 'orthografiki');
+});
+
+test('ADR-0017 (εισιτήριο 658): χρώματα έκδοσης από τα ζεύγη κατάστασης του koino.css, η «άλλη» ξεχωρίζει και χωρίς χρώμα', () => {
+  assert.match(XROMATA_EKDOSIS.idia, /background:var\(--okb\);color:var\(--okc\)/);
+  assert.match(XROMATA_EKDOSIS.alli, /background:var\(--fab\);color:var\(--fac\)/);
+  assert.match(XROMATA_EKDOSIS.agnosti, /background:var\(--wab\);color:var\(--wac\)/);
+  assert.match(XROMATA_EKDOSIS.alli, /border:2px solid/);
+  assert.match(XROMATA_EKDOSIS.alli, /font-weight:600/);
+  for (const v of Object.values(XROMATA_EKDOSIS)) assert.doesNotMatch(v, /#[0-9a-f]{3,8}\b/i);
 });

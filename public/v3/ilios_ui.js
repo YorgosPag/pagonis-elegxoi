@@ -1,6 +1,6 @@
 // ΗΛΙΟΣ-3D (#450): «Ήλιος» και «Νύχτα» στο μεγάλο 3D (πρότυπα: Revit Sun Settings / Sun Path, ArchiCAD Sun).
 // Η θέση του ήλιου έρχεται ΜΟΝΟ από το ilios.js· θέση έργου από το IfcSite των δεδομένων 3D (γεγονός «dedomena3d»,
-// από το v3.kanavos.vale), βορράς από το kyvos.vorras() (γεγονός «vorras»). Χωρίς θέση έργου ο Ήλιος δεν ανοίγει.
+// από το v3.kanavos.vale), βορράς από το kyvos.vorras() (γεγονός «vorras»). Χωρίς θέση έργου ο Ήλιος δεν ανοίγει και το λέει στην ένδειξη (ΗΛΙΟΣ-ΜΕΛ-01).
 //   Ήλιος: ρεαλιστική προβολή (realistiki.js) με την κατεύθυνση του ήλιου· κάτω από τον ορίζοντα καμία σκιά.
 //          Ημερομηνία, ώρα, έτοιμες επιλογές (ηλιοστάσια, ισημερίες), «Μελέτη ημέρας» ανατολή → δύση με play / pause.
 //   Νύχτα: σκοτεινό φόντο, χαμηλό φως περιβάλλοντος, ένα φως ανά φωτιστικό του IFC (IfcLightFixture / IfcLamp).
@@ -10,12 +10,25 @@ import {
   PROEPILOGES, ETOIMES, thesiIliou, apoTopiki, seTopiki, kateythynsiSkinis, geoApoIndex, anatoliDysi,
   fotismosApoUrl, urlMeFotismo, epomenosTropos, entasiIliou, endeixiIliou,
 } from './ilios.js';
+import { eikonidioSvg } from './grammi_ergaleion.js';
+import { valeStiGonia } from './gonia_elegxon.js';
+
+// ΕΙΚ-02 (#530): εικονίδιο Tabler (sprite) αντί για σύμβολο Unicode (☀ ☾ ▶ ❚❚)· το κείμενο μένει (mono: γίνεται aria-label)
+function eik(b, onoma, keimeno, mono = false) {
+  b.textContent = mono ? '' : keimeno;
+  if (mono && !b.getAttribute?.('aria-label')) b.setAttribute('aria-label', keimeno);
+  const doc = b.ownerDocument;
+  if (typeof doc?.createElementNS === 'function') { const s = eikonidioSvg(doc, onoma); if (b.firstChild) b.insertBefore(s, b.firstChild); else b.append(s); }
+  return b;
+}
 
 export const KEIMENA = Object.freeze({
-  ilios: '☀ Ήλιος', iliosT: 'Ήλιος: σκιές για ημερομηνία και ώρα (θέση και βορράς του έργου)',
+  ilios: 'Ήλιος', iliosT: 'Ήλιος: σκιές για ημερομηνία και ώρα (θέση και βορράς του έργου)',
   xorisGeo: 'Ο Ήλιος χρειάζεται τη θέση του έργου (IfcSite: γεωγραφικό πλάτος / μήκος) στα δεδομένα 3D',
-  nyxta: '☾ Νύχτα', nyxtaT: 'Νύχτα: σκοτάδι με τα φωτιστικά του μοντέλου (IfcLightFixture)',
-  meleti: 'Μελέτη ημέρας', paixe: '▶', pafsi: '❚❚', taxytita: 'Ταχύτητα', etoimes: 'Έτοιμες…',
+  // ΗΛΙΟΣ-ΜΕΛ-01: όταν ζητηθεί Ήλιος χωρίς θέση έργου, ΠΟΤΕ σιωπηλή αποτυχία· φαίνεται αυτό στην ένδειξη
+  xorisGeoMinima: 'Ο Ήλιος δεν ανοίγει: λείπει η θέση του έργου (IfcSite: γεωγραφικό πλάτος / μήκος) από τα δεδομένα 3D του IFC.',
+  nyxta: 'Νύχτα', nyxtaT: 'Νύχτα: σκοτάδι με τα φωτιστικά του μοντέλου (IfcLightFixture)',
+  meleti: 'Μελέτη ημέρας', paixe: 'Αναπαραγωγή', pafsi: 'Παύση', taxytita: 'Ταχύτητα', etoimes: 'Έτοιμες…',
   fota: n => (n ? `Νύχτα · ${n} φωτιστικά του μοντέλου` : 'Νύχτα · κανένα φωτιστικό (IfcLightFixture) στους ορόφους που φαίνονται'),
 });
 
@@ -47,7 +60,7 @@ function rythmiseis(r = {}) {
 export function iliosUI(ctx) {
   const { canvas, ev, signal, renderer } = ctx, goneas = canvas?.parentElement, egg = canvas?.ownerDocument, para = egg?.defaultView;
   const P = rythmiseis(ctx.r?.ilios);
-  let tropos = 'kanoniko', stigmi = null, geo = null, proigoumeniEmfanisi = null, allazo = false;
+  let tropos = 'kanoniko', stigmi = null, geo = null, proigoumeniEmfanisi = null, allazo = false, minima = '';
   let timer = null, taxytita = P.meleti.taxytites[0], thesi = null;
   const fotaNyxtas = [];
   let nyxtaPalia = null;
@@ -62,39 +75,43 @@ export function iliosUI(ctx) {
   function ftiaxeUI() {
     const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     const epilogi = (txt, v) => { const o = el('option', null, txt); o.value = v; return o; };
-    const styl = { font: '600 13px/1.2 system-ui, sans-serif', minHeight: '32px', minWidth: '32px', padding: '0 10px', borderRadius: '6px',
-      border: '1px solid rgba(0,0,0,.25)', background: '#fff', color: '#123', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,.2)' };
-    if (para?.matchMedia?.('(pointer: coarse)')?.matches) Object.assign(styl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
+    // ADR-0017 (#644): κουμπιά = .k-btn .k-btn--pykno, πεδία = .k-pedio του koino.css (32 px, 44 px = --touch με pointer:coarse,
+    // WCAG 2.5.8)· το ενεργό «Ήλιος / Νύχτα» = aria-pressed (σήμανση του .k-btn[aria-pressed="true"], WAI-ARIA APG Button),
+    // όχι χρώμα από JS. Πάνω στο 3D μένει μόνο η σκιά.
+    const KL_KOUMPI = 'k-btn k-btn--pykno';
+    const styl = { boxShadow: 'var(--sk-2)' };
     const riza = el('div', 'v3-ilios');
-    // σε σειρά, χαμηλά: ο μικρός χάρτης είναι από πάνω (mikros_xartis.js), το ανθρωπάκι δεξιά (anthropaki_ui.js)
-    Object.assign(riza.style, { position: 'absolute', left: '10px', bottom: '10px', zIndex: '3', display: 'flex', flexWrap: 'wrap-reverse', alignItems: 'center', gap: '6px', maxWidth: 'calc(100% - 140px)' });
+    // ΕΠΙΚ-3D-01 (#553): στη ροή του κοινού κοντέινερ κάτω αριστερά (gonia_elegxon.js), όχι σε σταθερή θέση· το ανθρωπάκι δεξιά (anthropaki_ui.js)
+    Object.assign(riza.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--sp-2)' });
     const pinakas = el('div', 'v3-ilios-pinakas'); pinakas.hidden = true;
     pinakas.setAttribute('role', 'group'); pinakas.setAttribute('aria-label', KEIMENA.ilios);
-    Object.assign(pinakas.style, { display: 'none', flexWrap: 'wrap', gap: '4px', alignItems: 'center', padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,.92)', boxShadow: '0 1px 4px rgba(0,0,0,.25)', font: '13px system-ui, sans-serif', color: '#123', maxWidth: 'calc(100vw - 40px)' });
-    const imera = el('input', 'v3-ilios-imera'); imera.type = 'date'; imera.setAttribute('aria-label', 'Ημερομηνία');
-    const ora = el('input', 'v3-ilios-ora'); ora.type = 'time'; ora.step = '60'; ora.setAttribute('aria-label', 'Ώρα (Ελλάδας)');
-    const etoimes = el('select', 'v3-ilios-etoimes'); etoimes.setAttribute('aria-label', KEIMENA.etoimes);
+    Object.assign(pinakas.style, { display: 'none', flexWrap: 'wrap', gap: 'var(--sp-1)', alignItems: 'center', padding: 'var(--sp-2)', borderRadius: 'var(--r-md)',
+      background: 'var(--card)', border: '1px solid var(--line)', boxShadow: 'var(--sk-2)', font: 'var(--fw-regular) var(--fs-sm)/1.2 var(--font)', color: 'var(--ink)', maxWidth: 'calc(100vw - 40px)' });
+    const imera = el('input', 'v3-ilios-imera k-pedio'); imera.type = 'date'; imera.setAttribute('aria-label', 'Ημερομηνία');
+    const ora = el('input', 'v3-ilios-ora k-pedio'); ora.type = 'time'; ora.step = '60'; ora.setAttribute('aria-label', 'Ώρα (Ελλάδας)');
+    const etoimes = el('select', 'v3-ilios-etoimes k-pedio'); etoimes.setAttribute('aria-label', KEIMENA.etoimes);
     etoimes.append(epilogi(KEIMENA.etoimes, ''), ...ETOIMES.map(e => epilogi(e.etiketa, e.md)));
-    const paixe = el('button', 'v3-ilios-paixe', KEIMENA.paixe); paixe.type = 'button';
+    const paixe = el('button', `v3-ilios-paixe ${KL_KOUMPI}`, KEIMENA.paixe); paixe.type = 'button';
     paixe.title = `${KEIMENA.meleti}: ανατολή → δύση`; paixe.setAttribute('aria-label', KEIMENA.meleti); paixe.setAttribute('aria-pressed', 'false');
-    const taxy = el('select', 'v3-ilios-taxytita'); taxy.setAttribute('aria-label', KEIMENA.taxytita);
+    const taxy = el('select', 'v3-ilios-taxytita k-pedio'); taxy.setAttribute('aria-label', KEIMENA.taxytita);
     taxy.append(...P.meleti.taxytites.map(t => epilogi(`${t}×`, String(t))));
-    for (const x of [imera, ora, etoimes, taxy]) Object.assign(x.style, { font: '13px system-ui, sans-serif', minHeight: styl.minHeight });
-    Object.assign(paixe.style, styl);
+    Object.assign(paixe.style, styl); eik(paixe, 'player-play', KEIMENA.paixe, true);
     pinakas.append(imera, ora, etoimes, paixe, taxy);
     const endeixi = el('div', 'v3-ilios-endeixi'); endeixi.setAttribute('role', 'status'); endeixi.setAttribute('aria-live', 'polite');
-    Object.assign(endeixi.style, { font: '600 12px/1.4 system-ui, sans-serif', color: '#123', background: 'rgba(255,255,255,.92)', padding: '2px 8px', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,.25)' });
+    Object.assign(endeixi.style, { font: 'var(--fw-semibold) var(--fs-xs)/1.4 var(--font)', color: 'var(--ink)', background: 'var(--card)', border: '1px solid var(--line)',
+      padding: '2px var(--sp-2)', borderRadius: 'var(--r-sm)', boxShadow: 'var(--sk-1)' });
     endeixi.hidden = true;
-    const grammi = el('div', 'v3-ilios-koumpia'); Object.assign(grammi.style, { display: 'flex', gap: '6px' });
-    const bIlios = el('button', 'v3-ilios-koumpi', KEIMENA.ilios), bNyxta = el('button', 'v3-nyxta-koumpi', KEIMENA.nyxta);
+    const grammi = el('div', 'v3-ilios-koumpia'); Object.assign(grammi.style, { display: 'flex', gap: 'var(--sp-2)' });
+    const bIlios = el('button', `v3-ilios-koumpi ${KL_KOUMPI}`, KEIMENA.ilios), bNyxta = el('button', `v3-nyxta-koumpi ${KL_KOUMPI}`, KEIMENA.nyxta);
+    eik(bIlios, 'sun', KEIMENA.ilios); eik(bNyxta, 'moon', KEIMENA.nyxta);
     for (const b of [bIlios, bNyxta]) { b.type = 'button'; b.setAttribute('aria-pressed', 'false'); Object.assign(b.style, styl); }
     bNyxta.title = KEIMENA.nyxtaT;
     grammi.append(bIlios, bNyxta);
     riza.append(grammi, pinakas, endeixi);
     for (const t of ['pointerdown', 'wheel', 'keydown']) riza.addEventListener(t, e => e.stopPropagation(), { signal });   // όχι στην πλοήγηση / στα πλήκτρα του 3D
-    goneas.append(riza);
+    valeStiGonia(goneas, riza, 'ilios');
 
-    bIlios.addEventListener('click', e => { e.stopPropagation(); if (geo || tropos === 'ilios') orise(epomenosTropos(tropos, 'ilios')); }, { signal });
+    bIlios.addEventListener('click', e => { e.stopPropagation(); orise(epomenosTropos(tropos, 'ilios')); }, { signal });   // χωρίς θέση: μήνυμα (orise)
     bNyxta.addEventListener('click', e => { e.stopPropagation(); orise(epomenosTropos(tropos, 'nyxta')); }, { signal });
     const apoPedia = () => { if (imera.value && ora.value) valeStigmi(`${imera.value}T${ora.value}`); };
     imera.addEventListener('change', apoPedia, { signal });
@@ -116,14 +133,13 @@ export function iliosUI(ctx) {
     ui.bNyxta.setAttribute('aria-pressed', String(tropos === 'nyxta'));
     ui.bIlios.setAttribute('aria-disabled', String(!geo && tropos !== 'ilios'));   // όχι disabled: το tooltip να φαίνεται
     ui.bIlios.title = geo ? KEIMENA.iliosT : KEIMENA.xorisGeo;
-    ui.bIlios.style.opacity = geo || tropos === 'ilios' ? '' : '0.5';
-    for (const [b, on] of [[ui.bIlios, tropos === 'ilios'], [ui.bNyxta, tropos === 'nyxta']]) { b.style.background = on ? '#123' : '#fff'; b.style.color = on ? '#fff' : '#123'; }
     ui.pinakas.hidden = tropos !== 'ilios'; ui.pinakas.style.display = tropos === 'ilios' ? 'flex' : 'none';
     if (stigmi) { ui.imera.value = stigmi.slice(0, 10); ui.ora.value = stigmi.slice(11); }
-    ui.paixe.textContent = timer ? KEIMENA.pafsi : KEIMENA.paixe; ui.paixe.setAttribute('aria-pressed', String(!!timer));
+    eik(ui.paixe, timer ? 'player-pause' : 'player-play', timer ? KEIMENA.pafsi : KEIMENA.paixe, true); ui.paixe.setAttribute('aria-pressed', String(!!timer));
     let k = '';
     if (tropos === 'ilios') k = !geo ? KEIMENA.xorisGeo : thesi ? endeixiIliou(thesi) : '';
     else if (tropos === 'nyxta') k = KEIMENA.fota(fotaNyxtas.length);
+    else if (minima) k = minima;
     ui.endeixi.textContent = k; ui.endeixi.hidden = !k;
   }
 
@@ -202,7 +218,12 @@ export function iliosUI(ctx) {
   // --- αλλαγή τρόπου (ένα σημείο: κουμπιά, URL, api)
   function orise(neos) {
     if (!['kanoniko', 'ilios', 'nyxta'].includes(neos) || neos === tropos) { deixe(); return tropos; }
-    if (neos === 'ilios' && !geo) { deixe(); return tropos; }
+    if (neos === 'ilios' && !geo) {
+      minima = KEIMENA.xorisGeoMinima;
+      ev.emit('ilios-xoris-geo', { minima });
+      deixe(); return tropos;
+    }
+    minima = '';
     const proin = tropos;
     allazo = true;
     try {
@@ -229,6 +250,7 @@ export function iliosUI(ctx) {
 
   function valeGeo(g) {
     geo = g && Number.isFinite(g.lat) && Number.isFinite(g.lon) ? { lat: g.lat, lon: g.lon } : null;
+    if (geo) minima = '';
     if (anamoni === 'ilios' && geo) { anamoni = null; orise('ilios'); }
     else if (tropos === 'ilios' && !geo) orise('kanoniko');
     else efarmoseIlio();
@@ -287,7 +309,7 @@ export function iliosUI(ctx) {
       /** Μελέτη ημέρας: true = play, false = pause· → αν παίζει. */
       meleti: on => (on === undefined ? !!timer : paixeMeleti(!!on)),
       taxytita: x => { if (P.meleti.taxytites.includes(x)) taxytita = x; return taxytita; },
-      katastasi: () => ({ tropos, stigmi, geo: !!geo, az: thesi?.az ?? null, el: thesi?.el ?? null, skies: !!(tropos === 'ilios' && thesi?.el > 0), fota: fotaNyxtas.length, meleti: !!timer }),
+      katastasi: () => ({ tropos, stigmi, geo: !!geo, az: thesi?.az ?? null, el: thesi?.el ?? null, skies: !!(tropos === 'ilios' && thesi?.el > 0), fota: fotaNyxtas.length, meleti: !!timer, minima }),
     },
   };
 }

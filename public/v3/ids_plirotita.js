@@ -126,20 +126,18 @@ export function synoloIds() {
 
 // ─── 3. Διεπαφή ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const STYL = `.v3-ids{margin:10px 0 0;color:var(--ink,#0d1b2a)}
-.v3-ids h3{margin:0 0 4px;font-size:13px;font-weight:600}
+// ADR-0017 (#639): μόνο tokens του koino.css, χωρίς εφεδρικά hex· το κουμπί είναι .k-btn .k-btn--pykno (πατημένο,
+// hover, disabled, εστίαση και στόχος αφής από το koino.css). Τα XROMATA_IDS είναι χρώματα δεδομένων και δεν αλλάζουν.
+const STYL = `.v3-ids{margin:var(--sp-3) 0 0;color:var(--ink)}
+.v3-ids h3{margin:0 0 var(--sp-1);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
 .v3-ids ul{list-style:none;margin:0;padding:0}
-.v3-ids li{padding:4px 0;border-top:1px solid var(--line,#d5dee6)}
-.v3-ids .v3-ids-prodiagrafi{font-weight:600}
-.v3-ids .v3-ids-sima{font-weight:700;margin-inline-end:4px}
-.v3-ids-meta,.v3-ids-minyma{color:var(--mute,#4d6275);font-size:12px;overflow-wrap:anywhere}
+.v3-ids li{padding:var(--sp-1) 0;border-top:1px solid var(--line)}
+.v3-ids .v3-ids-prodiagrafi{font-weight:var(--fw-semibold)}
+.v3-ids .v3-ids-sima{font-weight:var(--fw-bold);margin-inline-end:var(--sp-1)}
+.v3-ids-meta,.v3-ids-minyma{color:var(--mute);font-size:var(--fs-xs);overflow-wrap:anywhere}
 .v3-ids-minyma{margin:0}
-.v3-ids button{font:inherit;color:var(--ink,#0d1b2a);background:transparent;border:1px solid var(--line,#d5dee6);border-radius:4px;padding:2px 8px;cursor:pointer}
-.v3-ids button[aria-pressed="true"]{border-color:var(--ink,#0d1b2a);font-weight:600}
-.v3-ids button:hover:not(:disabled){background:var(--hover,#f2f6fa)}
-.v3-ids button:disabled{cursor:not-allowed;opacity:.6}
-.v3-ids button:focus-visible{outline:3px solid var(--focus,#d81b60);outline-offset:1px}
-@media(pointer:coarse){.v3-ids button{min-height:var(--touch,44px)}}`;
+.v3-ids .k-btn[aria-pressed="true"]{font-weight:var(--fw-bold)}
+.v3-ids .k-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}`;
 
 export const KEIMENA_IDS = Object.freeze({
   titlos: 'Πληρότητα IDS', xromatismos: 'Χρωματισμός IDS', xoris: MINYMA_XORIS_IDS,
@@ -166,7 +164,7 @@ export function idsUI(doxeio, v3, { apotelesma = null, allo = null, keimena = {}
   riza.setAttribute('aria-labelledby', titlos.id);
   const katastasi = el('p', 'v3-ids-minyma');
   katastasi.setAttribute('role', 'status');
-  const koumpi = el('button', 'v3-ids-xromatismos', K.xromatismos);
+  const koumpi = el('button', 'v3-ids-xromatismos k-btn k-btn--pykno', K.xromatismos);
   koumpi.type = 'button';
   riza.append(el('style', null, STYL), titlos, katastasi, koumpi);
   doxeio.append(riza);

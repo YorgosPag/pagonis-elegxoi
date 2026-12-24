@@ -17,12 +17,13 @@ export const KEIMENA_YPOMNIMATOS = Object.freeze({
   epilexe: n => `επιλογή ${n === 1 ? 'του στοιχείου' : `των ${n} στοιχείων`}`,
 });
 
-const STYL_RIZA = 'display:flex;flex-direction:column;gap:6px;color:var(--ink,#1a1a1a);background:var(--paper,#ffffff)';
-const STYL_PEDIO = 'font:inherit;color:var(--ink,#1a1a1a);background:var(--paper,#ffffff);border:1px solid var(--line,#5f6368);border-radius:4px;padding:2px 6px';
+// ADR-0017 (#639): μόνο tokens του koino.css, χωρίς εφεδρικά hex· επιλογή συνόλου = .k-pedio, «Καθάρισε» = .k-btn.
+// Το χρώμα κάθε δείγματος (g.xroma) είναι χρώμα δεδομένων του κανόνα και δεν αλλάζει.
+const STYL_RIZA = 'display:flex;flex-direction:column;gap:var(--sp-2);color:var(--ink);background:var(--paper);font-size:var(--fs-sm)';
 const STYL_LISTA = 'list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px';
-const STYL_GRAMMI = 'font:inherit;display:flex;align-items:center;gap:8px;width:100%;text-align:start;padding:4px 6px;cursor:pointer;color:var(--ink,#1a1a1a);background:transparent;border:1px solid transparent;border-radius:4px';
+const STYL_GRAMMI = 'font:inherit;display:flex;align-items:center;gap:var(--sp-2);width:100%;text-align:start;padding:var(--sp-1) var(--sp-2);cursor:pointer;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:var(--r-sm)';
 // περίγραμμα σε χρώμα μελανιού: το δείγμα ξεχωρίζει από το φόντο και όταν το χρώμα του είναι κοντά στο χαρτί (WCAG 1.4.11)
-const STYL_DEIGMA = 'flex:none;width:14px;height:14px;border-radius:3px;border:1px solid var(--ink,#1a1a1a)';
+const STYL_DEIGMA = 'flex:none;width:14px;height:14px;border-radius:calc(var(--r-sm) / 2);border:1px solid var(--ink)';
 const STYL_PLITHOS = 'margin-inline-start:auto;font-variant-numeric:tabular-nums';
 
 /**
@@ -41,14 +42,14 @@ export function ypomnimaUI(doxeio, v3, { synola = null, xromata = null, etoima =
   const id = `v3-ypomnima-${Math.random().toString(36).slice(2, 8)}`;
   const etiketa = neo('label', 'v3-ypomnima-etiketa');
   etiketa.textContent = K.synolo; etiketa.htmlFor = `${id}-synolo`;
-  const epilogi = neo('select', 'v3-ypomnima-synolo', STYL_PEDIO);
+  const epilogi = neo('select', 'v3-ypomnima-synolo k-pedio');
   epilogi.id = `${id}-synolo`;
-  const katharise = neo('button', 'v3-ypomnima-katharise', STYL_PEDIO + ';cursor:pointer');
+  const katharise = neo('button', 'v3-ypomnima-katharise k-btn k-btn--pykno');
   katharise.type = 'button'; katharise.textContent = K.katharise;
   const minima = neo('p', 'v3-ypomnima-minima', 'margin:0');
   minima.setAttribute('role', 'status');
   const lista = neo('ul', 'v3-ypomnima-lista', STYL_LISTA);
-  const kefali = neo('div', 'v3-ypomnima-kefali', 'display:flex;gap:6px;align-items:center;flex-wrap:wrap');
+  const kefali = neo('div', 'v3-ypomnima-kefali', 'display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap');
   kefali.append(etiketa, epilogi, katharise);
   riza.append(kefali, lista, minima);
   doxeio.append(riza);

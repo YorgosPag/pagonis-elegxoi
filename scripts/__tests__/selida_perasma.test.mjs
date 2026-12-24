@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import './v3_three.mjs';   // το perasma.js φέρνει το three· εδώ μόνο για το PIESI_MS
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -13,10 +14,15 @@ const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 const yp = ms => new Promise(r => setTimeout(r, ms));
 const PERASMA = 2;   // ylika.KANALI.perasma
+const { PIESI_MS } = await import('../../public/v3/perasma.js');
 
 test('πέρασμα: απαλός φωτισμός πριν από το κλικ · Tab / Shift+Tab κατά μήκος της ακτίνας με «Tab: επόμενο (2/2)» · κλικ = ό,τι φωτίζεται · όχι στην αφή', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
-  const fotismena = () => s.trexe(`const r = __v3.eswteriko.FL.get('1'); return r.feats.map((f, i) => r.kat.get(i, ${PERASMA}) ? f.n : null).filter(Boolean).join();`);
+  const FOTISMENA = `(() => { const r = __v3.eswteriko.FL.get('1'); return r.feats.map((f, i) => r.kat.get(i, ${PERASMA}) ? f.n : null).filter(Boolean).join(); })()`;
+  const fotismena = () => s.trexe(`return ${FOTISMENA};`);
+  // η ακτίνα του περάσματος τρέχει με χρονόμετρο μετά την κίνηση (perasma.js): αναμονή στο αποτέλεσμα, όχι σταθερός χρόνος (#669)
+  const perimeneFos = (n, ti = `φωτίζεται «${n}»`) => s.perimene(`${FOTISMENA} === ${JSON.stringify(n)}`, ti);
+  const epilegmeno = n => s.perimene(`__v3.epilogi.trexousa()?.stoixeio.n === ${JSON.stringify(n)}`, `επιλέχθηκε ${n}`);
   const etiketa = () => s.trexe(`const e = document.querySelector('.v3-perasma'); return e && !e.hidden ? e.textContent : '';`);
   const pontiki = (type, x, y, extra = {}) => s.cdp('Input.dispatchMouseEvent', { type, x, y, ...extra });
   const tab = shift => s.cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: shift ? 8 : 0 })
@@ -33,8 +39,8 @@ test('πέρασμα: απαλός φωτισμός πριν από το κλι�
     const [x, y] = await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
     const prin = await kentro();
 
-    await pontiki('mouseMoved', x, y); await yp(250);
-    assert.equal(await fotismena(), 'ΚΟΛΩΝΑ_1_1', 'φωτίζεται ό,τι είναι μπροστά');
+    await pontiki('mouseMoved', x, y);
+    await perimeneFos('ΚΟΛΩΝΑ_1_1', 'φωτίζεται ό,τι είναι μπροστά');
     assert.equal(await etiketa(), 'K1.1 · Tab: επόμενο (1/2)');
     const fos = await kentro();
     assert.ok(fos.some((v, k) => Math.abs(v - prin[k]) > 12), `το χρώμα άλλαξε: ${prin} → ${fos}`);
@@ -52,21 +58,31 @@ test('πέρασμα: απαλός φωτισμός πριν από το κλι�
     // μικρή κίνηση δεν χαλά την επιλογή του Tab· το κλικ επιλέγει τον τοίχο (το κλικ της σελίδας κάνει πρώτα mouseMoved)
     await pontiki('mouseMoved', x + 1, y); await yp(250);
     assert.equal(await fotismena(), 'ΤΟΙΧΟΣ_1_2');
-    await s.klikSe(x + 1, y); await yp(200);
-    assert.equal(await s.trexe('return __v3.epilogi.trexousa()?.stoixeio.n;'), 'ΤΟΙΧΟΣ_1_2');
+    await s.klikSe(x + 1, y);
+    await epilegmeno('ΤΟΙΧΟΣ_1_2');
     assert.match(await s.trexe(`return document.querySelector('#info').textContent;`), /2 \/ 2/);
-    await s.klikSe(x + 1, y); await yp(200);
-    assert.equal(await s.trexe('return __v3.epilogi.trexousa()?.stoixeio.n;'), 'ΚΟΛΩΝΑ_1_1', 'ξανά κλικ: ο κύκλος συνεχίζει από εκεί');
+    await s.klikSe(x + 1, y);
+    await epilegmeno('ΚΟΛΩΝΑ_1_1');   // ξανά κλικ: ο κύκλος συνεχίζει από εκεί
 
     // έξω από το 3D: τίποτα δεν φωτίζεται και το Tab είναι πάλι της σελίδας
-    await pontiki('mouseMoved', 5, 5); await yp(250);
-    assert.deepEqual([await fotismena(), await etiketa()], ['', '']);
+    await pontiki('mouseMoved', 5, 5);
+    await perimeneFos('', 'έξω από το 3D: τίποτα δεν φωτίζεται');
+    assert.equal(await etiketa(), '');
 
-    // αφή: κανένα πέρασμα
+    // αφή: κανένα πέρασμα. Το touchStart και το touchEnd είναι δύο εντολές CDP· σε φορτωμένο CI μπορεί να απέχουν πάνω από
+    // PIESI_MS, και τότε η σελίδα ΣΩΣΤΑ το διαβάζει ως παρατεταμένο άγγιγμα (perasma.js) — αυτή ήταν η αστάθεια (#669).
+    // Καταγράφουμε στη σελίδα, τη στιγμή που σηκώνεται το δάχτυλο, αν το παρατεταμένο άγγιγμα είχε ήδη γίνει, και ελέγχουμε το αντίστοιχο.
+    await s.trexe(`window.__afi = {}; const c = __v3.eswteriko.renderer.domElement;
+      c.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') __afi.apo = performance.now(); }, { capture: true, once: true });
+      c.addEventListener('pointerup', e => { if (e.pointerType === 'touch') { __afi.eos = performance.now(); __afi.fos = ${FOTISMENA}; } }, { capture: true, once: true });`);
     await s.cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await s.cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await yp(250);
-    assert.equal(await fotismena(), '');
+    await s.perimene('window.__afi.eos != null', 'σηκώθηκε το δάχτυλο');
+    // χρονόμετρο της σελίδας, μετά από το δικό της (PIESI_MS από το pointerdown): ό,τι ήταν να γίνει έχει γίνει ή ακυρωθεί
+    await s.trexe(`return new Promise(r => setTimeout(r, ${PIESI_MS + 100}));`);
+    const afi = await s.trexe('return window.__afi;');
+    if (afi.fos === '') assert.equal(await fotismena(), '', `σύντομο άγγιγμα (${Math.round(afi.eos - afi.apo)} ms): κανένα πέρασμα, ούτε μετά`);
+    else assert.ok(afi.eos - afi.apo >= PIESI_MS - 20, `πέρασμα μόνο σε παρατεταμένο άγγιγμα, όχι σε ${Math.round(afi.eos - afi.apo)} ms`);
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }
 });

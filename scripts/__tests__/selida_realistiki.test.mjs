@@ -55,6 +55,8 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const prin = await s.trexe('return __skini();');
     assert.deepEqual(await katastasi(s), { energi: false, poiotita: null, skies: false, periballon: false, enimeroseisSkias: 0 });
     assert.deepEqual([prin.env, prin.skiesRenderer, prin.ylika, prin.rixnoun], [false, false, 'MeshLambertMaterial', 0]);
+    // ΤΟΜΗ-ISO-01: οι εικόνες μετρούν ακμές και χρώμα επιπέδου· το περίγραμμα της τομής (μελάνι) σβηστό εδώ, το μετρά το selida_tomi_iso
+    await s.trexe('__v3.perigrammaTomis(false);');
     const skiasi = await eikona(s);
     // 3D-ΑΚΜ-01: οι ακμές της σκίασης είναι πια απαλές (όχι στο χρώμα του μελανιού)· το «μελάνι» των ακμών μετριέται στις «Γραμμές»
     await s.klik('#v3emf [data-e=grammes]');
@@ -78,6 +80,7 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     const akmes = await s.trexe('return [...__v3.eswteriko.FL.values()].map(r => !!r.akmes?.visible);');   // V3-ΠΡΟΕΠ-01: «Όλο» = όλοι οι όροφοι
     assert.ok(akmes.length >= 1 && akmes.every(v => v === false), `χωρίς ακμές: ${akmes}`);
     assert.ok(real.ink < grammes.ink * 0.7, `λιγότερο μελάνι από τις γραμμές (${real.ink} < ${grammes.ink})`);
+    await s.trexe('__v3.perigrammaTomis(true);');
 
     // υψηλή: σκιές, και φαίνονται (η εικόνα αλλάζει)
     await s.trexe('__v3.realistiki.poiotita("xamili"); await __xromata();');
@@ -98,8 +101,13 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     await s.klik('#v3emf [data-e=skiasi]');
     const meta = await s.trexe('return __skini();');
     assert.deepEqual([meta.env, meta.skiesRenderer, meta.ylika, meta.rixnoun, meta.ilios, meta.fota], [false, false, 'MeshLambertMaterial', 0, false, 3]);
+    // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές.
+    // ΤΕΣΤ-ΣΤΑΘ-02 (#673): η εικόνα της σκίασης δεν είναι πάντα έτοιμη στο πρώτο καρέ μετά την επιστροφή (η κάμερα της iso()
+    // και η σχεδίαση στο CI, με γραφικά λογισμικού, προχωρούν με τον δικό τους ρυθμό). Αναμονή με συνθήκη στα εικονοστοιχεία
+    // (ίδιο κριτήριο με το kokkino), με όριο 10″ και σαφές μήνυμα· όχι σταθερός χρόνος.
+    await s.perimene(`Object.entries(await __xromata()).some(([c, n]) => { const [r, g, b] = c.split(',').map(Number); return n > 30 && r > g + 4 && r > b + 4; })`,
+      'ξανά χρώμα επιπέδου (κόκκινο) στη σκίαση', 10_000);
     const e = await eikona(s);
-    // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
     assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
     // Σε αργή απόδοση (CI, γραφικά με λογισμικό) το apodosi.js σβήνει τις ακμές όσο σχεδιάζονται συνεχόμενα καρέ κάτω από 50/″
     // και τις ξανανάβει 300 ms αφού σταματήσει η σχεδίαση (σωστή συμπεριφορά της σελίδας). Άρα: αναμονή με συνθήκη ως να ανάψουν,

@@ -3,13 +3,15 @@
 // γι' αυτό δεν υπάρχει κανένα κλειδί μέσα στον κώδικα.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
-import { getDatabase, ref, get, onValue, set, update, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+import { getDatabase, ref, get, onValue, set, update, serverTimestamp, push, onDisconnect } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, antistoixia, diavase, gwniaVorra, gwniaVorraIfc, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
 import { dedomena3d } from './v3/dedomena3d.js';
 import { katagrapse, paroxos } from './episkepseis.js';
-import { OROFOS_3D, pigesMontelou } from './montela_piges.js';
+import { dilose, paroxos as paroxosParousias } from './parousia.js';
+import { pigesMontelou } from './montela_piges.js';
+import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
+import { PROEPILOGI } from './proepilogi.js';
 
-const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
 
 const othoni = document.getElementById('eisodos');
@@ -25,10 +27,14 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   exodosOthonis.hidden = !mporeiExodo;
 }
 
-function xekina(dedomena, xristis) {
+function xekina(dedomena, xristis, mitroo = new Map()) {
   const E = JSON.parse(dedomena.ergo);
   const X = window.ELEGXOI;
-  X.xristis = stoixeiaXristi(xristis);   // μενού λογαριασμού του κελύφους (#172): μόνο όνομα + email, πριν από το X.trexe()
+  // μενού λογαριασμού του κελύφους (#172): μόνο όνομα + email, πριν από την εκκίνηση. ΟΜΑΔΑ-01 (#536): το όνομα από το
+  // μητρώο μελών (όνομα + πατρώνυμο + ιδιότητα), όχι από τον λογαριασμό Google· η σελίδα το γράφει ως συγγραφέα θεμάτων /
+  // σχολίων, άρα το ίδιο φτάνει και στη συζήτηση και στο Telegram (gefyra_thematon.mjs).
+  X.xristis = xristisMeMitroo(stoixeiaXristi(xristis), mitroo);
+  E.omada = omadaMeMitroo(E.omada, mitroo);   // «Ομάδα» (κέλυφος + λίστα): διαφορετικά δύο ίδια ονόματα
   X.ergo(E);
   // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): σελίδα χωρίς τη σύνδεση της κάτοψης μοντέλου κρατά απλώς τα δεδομένα, δεν σπάει.
   if (typeof X.katopsiMontelou !== 'function') X.katopsiMontelou = function (o) { this.KM = o; };
@@ -41,10 +47,26 @@ function xekina(dedomena, xristis) {
   othoni.hidden = true;
   exodos.hidden = false;
   X.trexe();
+  // ΕΙΚ-01 (#479): κοινή γραμμή εργαλείων (εικονίδια, tooltip, συντομεύσεις, παλέτα Ctrl+K) πάνω στα υπάρχοντα κουμπιά· σφάλμα της δεν σταματά τη σελίδα.
+  Promise.all([import('./v3/grammi_ergaleion.js'), import('./mnimi-selidas.js')]).then(([m, s]) => m.grammiErgaleion(document, { mnimi: s.mnimi }), e => console.warn('γραμμή εργαλείων:', e));
   return E;
 }
 
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
+
+/**
+ * ΟΜΑΔΑ-01 (#536): το μητρώο μελών meli/<έργο> (όνομα, πατρώνυμο, ιδιότητα ανά email· το γράφει ο Γιώργος με
+ * scripts/meli.mjs). Μία ανάγνωση στην εκκίνηση· αν λείπει ή οι κανόνες δεν ανέβηκαν ακόμη: κενό, η σελίδα δουλεύει όπως πριν.
+ */
+async function diavaseMitroo(db) {
+  try {
+    const s = await get(ref(db, `${RIZA_MELON}/${ergo}`));
+    return mitrooApo(s.exists() ? s.val() : null);
+  } catch (e) {
+    if (!arneitai(e)) console.warn('Μητρώο μελών:', e?.message || e);
+    return new Map();
+  }
+}
 
 // 3D του μοντέλου (συμβόλαιο της σελίδας 45.1.0): η βιβλιοθήκη από το Hosting (μόνο κώδικας), τα μοντέλα ΜΟΝΟ από τη
 // βάση, /montela/<έργο>, πίσω από τη σύνδεση. Ένας όροφος τη φορά, μόνο όταν ο χρήστης ανοίξει το 3D· η σελίδα ελέγχει
@@ -60,14 +82,8 @@ function orise3d(db) {
   // ΣΥΓ-Δ (#377): δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}·
   // ΣΥΓ-09 (#404): και ids = αποτέλεσμα του ελέγχου IDS.
   // → {sha, json} ή null όταν λείπουν (η σελίδα δείχνει «δεν υπάρχουν ιδιότητες IFC»). Τον έλεγχο sha256 τον κάνει το v3/dedomena3d.js.
-  X3.dedomena3d = async diadromi => {
-    const d = String(diadromi);
-    if (d !== 'index' && d !== 'ids' && !(d.startsWith('orofoi/') && OROFOS_3D.test(d.slice(7)))) throw new Error(`μη έγκυρη διαδρομή δεδομένων 3D: ${d}`);
-    const s = await get(ref(db, `dedomena3d/${ergo}/${d}`));
-    if (!s.exists()) return null;
-    const v = s.val();
-    return typeof v === 'string' ? JSON.parse(v) : v;
-  };
+  // ΗΛΙΟΣ-ΜΕΛ-01: ο ίδιος κώδικας με τη σελίδα μελέτης (montela_piges.js)
+  X3.dedomena3d = diadromi => pigesMontelou({ db, ref, get, ergo }).dedomena3d(diadromi);
 }
 
 /**
@@ -128,6 +144,19 @@ function episkepsi(db, xristis, ekdosi) {
   katagrapse({ fb, ergo, ekdosi, xristis }).catch(e => console.warn('Η επίσκεψη δεν καταγράφηκε:', e?.message || e));
 }
 
+/**
+ * ΠΑΡΟΥΣΙΑ-01 (#549) «Συνδεδεμένος τώρα» (Firebase presence: .info/connected + onDisconnect): ο χρήστης δηλώνει ότι είναι
+ * μέσα (parousia/<έργο>/<uid>/<σύνδεση>) και το «Ομάδα» του κελύφους ακούει ΜΟΝΟ όσο είναι ανοιχτό (ELEGXOI3D.parousia).
+ * Εδώ φτάνει μόνο συνδεδεμένος χρήστης με πρόσβαση στο έργο· αποτυχία (π.χ. κανόνες που δεν ανέβηκαν ακόμη) δεν πειράζει τη σελίδα.
+ */
+function parousia(db, xristis) {
+  const fb = { ref: p => ref(db, p), onValue, push, onDisconnect, set, serverTimestamp };
+  const p = paroxosParousias({ fb, ergo });
+  if (p) window.ELEGXOI3D.parousia = p;
+  const sfalma = e => console.warn('«Συνδεδεμένος τώρα»: η παρουσία δεν γράφτηκε:', e?.message || e);
+  dilose({ fb, ergo, xristis, sfalma }).catch(sfalma);
+}
+
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
 async function fortose3d(db) {
   let d;
@@ -159,8 +188,9 @@ async function fortose(db, xristis) {
     orise3d(db);
     oriseVorra(db);
     oriseThemata(db, xristis);
-    const E = xekina(apotelesma.val(), xristis);
+    const E = xekina(apotelesma.val(), xristis, await diavaseMitroo(db));
     try { episkepsi(db, xristis, E?.ekdosi?.v); } catch (e) { console.warn('«Είδε την έκδοση»:', e?.message || e); }
+    try { parousia(db, xristis); } catch (e) { console.warn('«Συνδεδεμένος τώρα»:', e?.message || e); }
   } catch (e) {
     console.error(e);
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });

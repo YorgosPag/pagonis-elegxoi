@@ -1446,7 +1446,8 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (/^[0-9]$/.test(k) && E.orofoi.some(o => o.f === +k)) { st.f = +k; save(); overview(); draw(); return; }
   if (k === 'b' || k === 'β') { const ek = C().ekdoxes || []; if (ek.length > 1) { const ks = ek.map(x => x.k); pickV(ks[(ks.indexOf(vk(C())) + 1) % ks.length]); } return; }
-  const l = allLayers().find(l => l.key === k || l.lat === k || (k === 'ς' && l.key === 'σ'));
+  // ΕΙΚ-01 (#479): επίπεδο = Shift+γράμμα· το σκέτο γράμμα είναι πια εργαλείο (μητρώο εντολών, v3/mitroo_entolon.js)
+  const l = e.shiftKey && allLayers().find(l => l.key === k || l.lat === k || (k === 'ς' && l.key === 'σ'));
   if (l) { st.on[l.id] = !isOn(l); save(); layers(); notes(); return; }
   if (k === 'f' || k === 'φ') { if (st.sel) select(st.sel.k, st.sel.i, true); else fit(); }   // #47: F = εστίαση στο επιλεγμένο (όπως Revit/Navisworks/ACC), αλλιώς όλος ο όροφος
   if (k === '+' || k === '=') $('#zin').click();
@@ -1523,16 +1524,23 @@ const V3 = (() => {
   X.mpesMesa = {
     grammes(T) {
       kp = [];
-      if (!neo || !avail() || !T || !T.gr) return;
-      if (!MA) { MAp ??= import('./v3/mesa_akinito.js').then(m => { MA = m; table2(); }).catch(e => console.warn('[v3] Μπες μέσα:', e)); return; }
+      if (!T) return;
       const tr = $('#ftab2').rows;
-      if (tr[0]) { const th = document.createElement('th'); th.textContent = '3D'; tr[0].append(th); }
-      T.rows.forEach((r, i) => {
-        const td = document.createElement('td'); if (tr[i + 1]) tr[i + 1].append(td);
-        if (!T.gr[i]) return;
-        const kwd = String(r[0]), k = MA.koumpiMpesMesa(document, {kwd, vrethike: vrethike(kwd), otanPatithei: mpesAkinito});
-        td.append(k.stoixeio); kp.push({kwd, k});
-      });
+      // ΣΕΛ-ΔΙΑΤ-02 (#690): ο κωδικός μπαίνει σε ΚΑΘΕ γραμμή, και χωρίς «Μπες μέσα» (χωρίς T.gr / ώσπου να φορτωθεί το mesa_akinito)
+      (T.rows || []).forEach((r, i) => { if (tr[i + 1]) tr[i + 1].dataset.kwd = String(r[0]); });
+      if (neo && avail() && T.gr) {
+        if (!MA) MAp ??= import('./v3/mesa_akinito.js').then(m => { MA = m; table2(); }).catch(e => console.warn('[v3] Μπες μέσα:', e));
+        else {
+          if (tr[0]) { const th = document.createElement('th'); th.textContent = '3D'; tr[0].append(th); }
+          T.rows.forEach((r, i) => {
+            const td = document.createElement('td'); if (tr[i + 1]) tr[i + 1].append(td);
+            if (!T.gr[i]) return;
+            const kwd = String(r[0]), k = MA.koumpiMpesMesa(document, {kwd, vrethike: vrethike(kwd), otanPatithei: mpesAkinito});
+            td.append(k.stoixeio); kp.push({kwd, k});
+          });
+        }
+      }
+      if (X.selDiat) X.selDiat.prosarmose();   // ΣΕΛ-ΔΙΑΤ (#679): roving tabindex στις γραμμές (WCAG 2.1.1)· #690: πάντα
     },
     enimerose() { kp.forEach(x => x.k.enimerose(vrethike(x.kwd))); }
   };
@@ -1852,6 +1860,8 @@ const V3 = (() => {
       leitourgia: 'all', xromatismos: 'yliko', provoli: 'prooptiki',
       emfanisi: new URLSearchParams(location.search).get('emfanisi') || 'skiasi'});
     box.classList.add('neo');
+    // ΣΕΛ-ΔΙΑΤ (#679): πίνακας «Δόμηση ανά διαμέρισμα» ↔ 3D (προ-επισήμανση, επιλογή, σταθερό 3D με κουμπί· sel_diat.js)
+    import('./v3/sel_diat.js').then(m => { X.selDiat = m.syndeseSelida({pinakas: $('#ftab2'), v3, kwdGrammis: tr => tr.dataset.kwd || ''}); }).catch(e => console.warn('[v3] ΣΕΛ-ΔΙΑΤ:', e));
     // 3D-ΟΡΟΦ-04 (#344): αχνός όροφος κλειστός από προεπιλογή, κουμπί «Αχνός όροφος» Πάνω / Κάτω (Ghost Story)
     import('./v3/axnos_orofos.js').then(A => A.axnosOrofosUI($('#v3axnos'), v3, {kleidi: SK + ':axnos'})).catch(e => console.warn('[v3] αχνός όροφος:', e));
     // 3D-APOM-01 (#341): apomonosi tis epilogis se mikro kinito parathyro 3D (Revit «Selection Box» / ArchiCAD «3D apo epilogi»)

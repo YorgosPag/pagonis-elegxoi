@@ -1,5 +1,5 @@
-// Ανέβασμα μελετών ακινήτων:  node scripts/meletes.mjs kolokytha
-// Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/meletes.mjs kolokytha --elegxos
+// Ανέβασμα μελετών ακινήτων:  node scripts/meletes.mjs <ergo>
+// Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/meletes.mjs <ergo> --elegxos
 // Κάθε <κωδικός ακινήτου>.json του φακέλου μελετών ("meletes" στο config.json) γίνεται
 //   /meletes/<έργο>/<κλειδί> = { json: <όλο το κείμενο>, sha256, arxeio, enimerosi }      (κλειδί: «.» -> «_»)
 // Ένα κείμενο και όχι δέντρο, γιατί η βάση σβήνει τα null και τους κενούς πίνακες. Μία εγγραφή για όλο το έργο

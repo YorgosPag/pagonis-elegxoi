@@ -1,4 +1,4 @@
-// ΣΥΓ-ΜΕΛ-01 (#62): σκληρή σύγκρουση S × άλλα, με κουτιά γνωστών διαστάσεων (τα δύο φρεάτια του A-DI-2.03 στα μέτρα).
+// ΣΥΓ-ΜΕΛ-01 (#62): σκληρή σύγκρουση S × άλλα, με κουτιά γνωστών διαστάσεων (τα δύο φρεάτια του K-QQ-2.03 στα μέτρα).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { omadaApoIfc, epikalypsiKoution, vresSygkrouseis, ANOXI_SYGKROUSIS } from '../../public/v3/sygkrouseis.js';

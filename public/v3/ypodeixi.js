@@ -11,10 +11,14 @@ const ID_STYL = 'v3-ypodeixi-css';
 export const APOSTASI = { dx: 14, dy: 18 };
 const AKRI = 4;   // px από την άκρη του παραθύρου
 
+// ADR-0017: tokens του koino.css. Η υπόδειξη μένει σκόπιμα σκούρη ανεξάρτητα από το θέμα της σελίδας (η ίδια η απόφαση
+// Γιώργου 21/12/2026 το ζητά ρητά, και είναι η συνήθης πρακτική native tooltips/ACC/Revit/BIMcollab) — γι' αυτό
+// --sea/--on-sea (σταθερά), ίδια λογική με το snackbar του 3D (minima_3d.js). Δηλωμένη αλλαγή: border-radius 3px→
+// --r-sm (6px)· το φόντο ήταν ημιδιάφανο (rgba .92)· γίνεται συμπαγές.
 export const CSS_YPODEIXIS = `.${KLASI_YPODEIXIS}{position:fixed;left:0;top:0;z-index:40;pointer-events:none;box-sizing:border-box;`
-  + 'max-width:min(280px,calc(100vw - 8px));padding:2px 6px;border-radius:3px;background:rgba(20,32,44,.92);color:#fff;'
-  + 'font:400 12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere;text-align:left;'
-  + `box-shadow:0 1px 3px rgba(0,0,0,.3)}.${KLASI_YPODEIXIS}[hidden]{display:none}`;
+  + 'max-width:min(280px,calc(100vw - 8px));padding:2px 6px;border-radius:var(--r-sm);background:var(--sea);color:var(--on-sea);'
+  + 'font:var(--fw-regular) var(--fs-xs)/1.35 var(--font);white-space:normal;overflow-wrap:anywhere;text-align:left;'
+  + `box-shadow:var(--sk-1)}.${KLASI_YPODEIXIS}[hidden]{display:none}`;
 
 /** Βάζει τον κανόνα CSS στο έγγραφο, μία φορά. true αν υπάρχει (ή μπήκε). */
 export function valeStylYpodeixis(doc) {

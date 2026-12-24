@@ -9,6 +9,7 @@
 // Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα). Τέλος με το ctx.signal (katastrofi του viewer).
 import * as THREE from 'three';
 import { meKatastasi } from './ylika.js';
+import { valeStiGonia } from './gonia_elegxon.js';
 
 export const KEIMENA = Object.freeze({
   koumpi: 'Μικρός χάρτης',
@@ -75,21 +76,18 @@ export function mikrosXartis(ctx) {
   const keno = { katastrofi() {}, thema() {}, api: { anoixe: () => false, katastasi: () => ({ anoixtos: false, orofos: null, oria: null, deiktis: null }), metakinise: () => false } };
   if (!goneas || !egg) return keno;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const koumpiStyl = { font: '600 13px/1.2 system-ui, sans-serif', minHeight: '32px', minWidth: '32px', padding: '0 8px', borderRadius: '6px',
-    border: '1px solid rgba(0,0,0,.25)', background: '#fff', color: '#123', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,.2)' };
-  if (egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches) Object.assign(koumpiStyl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
 
-  // κάτω αριστερά, πάνω από τους άξονες (axones.js: 84 px + περιθώριο)
+  // κάτω αριστερά, πάνω από τους άξονες: στη ροή του κοινού κοντέινερ (ΕΠΙΚ-3D-01, #553, gonia_elegxon.js), όχι σε σταθερή θέση
   const riza = el('div', 'v3-xartis');
-  Object.assign(riza.style, { position: 'absolute', left: '10px', bottom: '100px', zIndex: '3', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' });
-  const koumpi = el('button', 'v3-xartis-koumpi', '🗺');
+  Object.assign(riza.style, { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' });
+  const koumpi = el('button', 'v3-xartis-koumpi k-btn k-btn--pykno', '🗺');
   koumpi.type = 'button'; koumpi.title = KEIMENA.koumpiT;
   koumpi.setAttribute('aria-label', KEIMENA.koumpi); koumpi.setAttribute('aria-pressed', 'false');
-  Object.assign(koumpi.style, koumpiStyl, { fontSize: '17px' });
+  Object.assign(koumpi.style, { fontSize: '17px' });
   const plaisio = el('div', 'v3-xartis-plaisio'); plaisio.hidden = true;
   Object.assign(plaisio.style, { display: 'none', flexDirection: 'column', borderRadius: '6px', overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,.3)' });
   const titlos = el('div', 'v3-xartis-titlos', '');
-  Object.assign(titlos.style, { font: '600 11px/1.6 system-ui, sans-serif', padding: '0 6px' });
+  Object.assign(titlos.style, { font: 'var(--fw-semibold) var(--fs-xs)/1.6 var(--font)', padding: '0 6px' });
   const kamvas = el('canvas', 'v3-xartis-kamvas');
   kamvas.tabIndex = 0;
   kamvas.setAttribute('role', 'application'); kamvas.setAttribute('aria-roledescription', 'χάρτης'); kamvas.setAttribute('aria-label', KEIMENA.xartis);
@@ -98,7 +96,7 @@ export function mikrosXartis(ctx) {
   riza.append(plaisio, koumpi);
   // τα κλικ / σύρματα / ροδέλα του χάρτη δεν περνούν στην πλοήγηση του 3D
   for (const t of ['pointerdown', 'wheel', 'click', 'dblclick']) riza.addEventListener(t, e => e.stopPropagation(), { signal });
-  goneas.append(riza);
+  valeStiGonia(goneas, riza, 'xartis');
 
   // --- η εικόνα της κάτοψης (μόνο όταν αλλάζει κάτι)
   let rt = null, eikona = null, ylika = new WeakMap(), vromiki = true, teleytaio = '', oria = null, orofosEikonas = null;
@@ -156,7 +154,9 @@ export function mikrosXartis(ctx) {
     const k = ctx.ploigisi.api.katastasi();
     const kleidi = JSON.stringify([k.provoli, k.thesi, k.stoxos, k.kateythynsi, k.fov, k.aspect]);
     if (!vromiki && kleidi === teleytaio) return;
-    if (vromiki) { vromiki = false; ftiaxeEikona(); }
+    // όροφος που δεν έχει φορτώσει (#610): καμία εικόνα (όχι η κάτοψη του προηγούμενου με τα όρια του νέου) και ο χάρτης
+    // μένει «βρόμικος», ώστε να ξαναδοκιμάσει στο επόμενο καρέ / στη φόρτωση (anaFortosi → lerose)
+    if (vromiki) { vromiki = false; if (!ftiaxeEikona()) { eikona = null; vromiki = true; } }
     teleytaio = kleidi;
     const pr = ctx.pixelRatio?.() ?? 1, n = Math.round(MEGETHOS * pr);
     if (kamvas.width !== n) { kamvas.width = n; kamvas.height = n; }

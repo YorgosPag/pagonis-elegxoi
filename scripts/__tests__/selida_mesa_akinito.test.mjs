@@ -20,36 +20,35 @@ test('«Μπες μέσα» ανά διαμέρισμα: κλικ από την 
   const attr = (kwd, a) => s.trexe(`return document.querySelector(${JSON.stringify(KOUMPI(kwd))})?.getAttribute(${JSON.stringify(a)}) ?? null;`);
   try {
     // πριν από το 3D: στήλη «3D», κουμπί σε κάθε διαμέρισμα, ενεργό (ο όροφος δεν έχει φορτωθεί ακόμη), όχι στη γραμμή συνόλου
-    await s.perimene(`document.querySelector(${JSON.stringify(KOUMPI('A-DI-1.01'))})`, 'κουμπί στον πίνακα');
+    await s.perimene(`document.querySelector(${JSON.stringify(KOUMPI('K-QQ-1.01'))})`, 'κουμπί στον πίνακα');
     assert.equal(await s.trexe(`return document.body.classList.contains('prov-3d');`), false, 'ξεκινά από την κάτοψη');
     const [epikef, plithos, synolo] = await s.trexe(`const t = document.querySelector('#ftab2');
       return [t.rows[0].lastElementChild.textContent, t.querySelectorAll('.v3-mesa-akinito').length, t.rows[3].lastElementChild.children.length];`);
     assert.deepEqual([epikef, plithos, synolo], ['3D', 2, 0]);
-    assert.equal(await attr('A-DI-1.02', 'aria-disabled'), 'false', 'άγνωστο ακόμη ⇒ ενεργό');
+    assert.equal(await attr('K-QQ-1.02', 'aria-disabled'), 'false', 'άγνωστο ακόμη ⇒ ενεργό');
 
-    // κλικ ⇒ 3D, μέσα στο ΜΕΓΑΛΥΤΕΡΟ δωμάτιο (A-DI-1.01-01: x 0,5…4,6), 1,60 πάνω από το δάπεδο του 1ου ορόφου
-    await s.klik(KOUMPI('A-DI-1.01'));
+    // κλικ ⇒ 3D, μέσα στο ΜΕΓΑΛΥΤΕΡΟ δωμάτιο (K-QQ-1.01-01: x 0,5…4,6), 1,60 πάνω από το δάπεδο του 1ου ορόφου
+    await s.klik(KOUMPI('K-QQ-1.01'));
     await s.perimene(`document.body.classList.contains('prov-3d') && window.__v3 && !document.querySelector(${JSON.stringify(MESA)}).hidden`, 'μέσα στο διαμέρισμα');
     await s.perimene('Math.abs(__v3.kamera.katastasi().thesi[1] - 1.7) < 0.05', 'ύψος ματιού');
     const k = await s.trexe('return __v3.kamera.katastasi();');
     assert.equal(k.provoli, 'prooptiki');
     assert.ok(k.thesi[0] > 0.5 && k.thesi[0] < 4.6 && k.thesi[2] > -9.6 && k.thesi[2] < -0.4, `μέσα στο μεγαλύτερο δωμάτιο: ${k.thesi}`);
 
-    // μετά τη φόρτωση του ορόφου: το A-DI-1.02 (δεν υπάρχει IfcSpace με αυτό το kod) ανενεργό, με το tooltip του #383
-    await s.perimene(`document.querySelector(${JSON.stringify(KOUMPI('A-DI-1.02'))}).getAttribute('aria-disabled') === 'true'`, 'ανενεργό χωρίς χώρο');
-    assert.equal(await attr('A-DI-1.02', 'title'), 'Ο χώρος του ακινήτου δεν υπάρχει στο μοντέλο');
-    assert.equal(await attr('A-DI-1.01', 'aria-disabled'), 'false');
+    // μετά τη φόρτωση του ορόφου: το K-QQ-1.02 (δεν υπάρχει IfcSpace με αυτό το kod) ανενεργό, με το tooltip του #383
+    await s.perimene(`document.querySelector(${JSON.stringify(KOUMPI('K-QQ-1.02'))}).getAttribute('aria-disabled') === 'true'`, 'ανενεργό χωρίς χώρο');
+    assert.equal(await attr('K-QQ-1.02', 'title'), 'Ο χώρος του ακινήτου δεν υπάρχει στο μοντέλο');
+    assert.equal(await attr('K-QQ-1.01', 'aria-disabled'), 'false');
 
     // έξω, και κλικ στο ανενεργό: η κάμερα δεν κινείται, δεν μπαίνει πουθενά
+    // Η επιστροφή είναι ομαλή μετάβαση· στο τέλος της η σελίδα στέλνει 'kamera' με την τελική κατάσταση (ploigisi.js).
+    // Περιμένουμε ΑΥΤΟ (με θέση έξω), όχι «δύο ίδιες αναγνώσεις»: σε αργό CI δύο αναγνώσεις πέφτουν στο ίδιο καρέ (#669).
+    await s.trexe(`window.__kameraTelos = null; __v3.on('kamera', k => { window.__kameraTelos = k; });`);
     await s.klik('.v3-mesa-exodos');
     await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden`, 'έξοδος');
-    await s.perimene('__v3.kamera.katastasi().thesi[1] > 3', 'πίσω στην όψη πριν');
-    // η επιστροφή είναι κίνηση: περιμένουμε να σταθεί η κάμερα πριν κρατήσουμε τη θέση (αλλιώς το «πριν» είναι στη μέση της)
-    await s.perimene(`(() => { const t = JSON.stringify(__v3.kamera.katastasi().thesi), ok = t === window.__mesaProhgoumeni; window.__mesaProhgoumeni = t; return ok; })()`, 'κάμερα σταθερή');
-    await new Promise(r => setTimeout(r, 300));
-    await s.perimene(`(() => { const t = JSON.stringify(__v3.kamera.katastasi().thesi), ok = t === window.__mesaProhgoumeni; window.__mesaProhgoumeni = t; return ok; })()`, 'κάμερα σταθερή');
+    await s.perimene('window.__kameraTelos && window.__kameraTelos.thesi[1] > 3', 'η κάμερα σταμάτησε πίσω στην όψη πριν');
     const prin = await s.trexe('return __v3.kamera.katastasi().thesi;');
-    await s.trexe(`document.querySelector(${JSON.stringify(KOUMPI('A-DI-1.02'))}).click();`);
+    await s.trexe(`document.querySelector(${JSON.stringify(KOUMPI('K-QQ-1.02'))}).click();`);
     await new Promise(r => setTimeout(r, 500));
     assert.equal(await s.trexe(`return document.querySelector(${JSON.stringify(MESA)}).hidden;`), true);
     assert.deepEqual(await s.trexe('return __v3.kamera.katastasi().thesi;'), prin);

@@ -59,14 +59,15 @@ export function mailto(email) {
   return /^[^\s@?&#/:]+@[^\s@?&#/:]+\.[^\s@?&#/:]+$/.test(e) ? `mailto:${e}` : null;
 }
 
-const arxika = onoma => {
-  const l = String(onoma ?? '').trim().split(/\s+/).filter(Boolean);
+// ΟΜΑΔΑ-01 (#536): «Νέστορας Παγώνης (του Γεωργίου) · Αρχιτέκτονας» → αρχικά από το όνομα μόνο (ΝΠ), όχι από πατρώνυμο / ιδιότητα.
+export const arxika = onoma => {
+  const l = String(onoma ?? '').split('·')[0].replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean);
   return ((l[0]?.[0] ?? '') + (l.length > 1 ? l[l.length - 1][0] : '')).toLocaleUpperCase('el') || '?';
 };
 
 /** Κουμπί + αναδυόμενο (Esc ή κλικ έξω το κλείνει και η εστίαση γυρίζει στο κουμπί). Επιστρέφει {koumpi, panel, anoikse, klise}. */
 const ANOIXTA = new WeakMap();   // έγγραφο → σύνολο των `klise` των αναδυομένων (ένα ανοιχτό τη φορά)
-function anadyomeno(doc, klasi, koumpi, panel, otanAnoigei) {
+function anadyomeno(doc, klasi, koumpi, panel, otanAnoigei, otanKleinei) {
   const id = `k-pop-${klasi}`;
   panel.id = id;
   panel.hidden = true;
@@ -77,6 +78,7 @@ function anadyomeno(doc, klasi, koumpi, panel, otanAnoigei) {
     if (panel.hidden) return;
     panel.hidden = true;
     koumpi.setAttribute('aria-expanded', 'false');
+    otanKleinei?.();
     if (epistrofi) koumpi.focus?.();
   };
   if (!ANOIXTA.has(doc)) ANOIXTA.set(doc, new Set());
@@ -125,14 +127,42 @@ function eide(doc, o, p, melh) {
 }
 
 /**
+ * ΠΑΡΟΥΣΙΑ-01 (#549) «Συνδεδεμένος τώρα» (presence, όπως Google Docs / Teams): όσο είναι ανοιχτό το «Ομάδα» ακούει τον πάροχο
+ * (o.parousia ή ELEGXOI3D.parousia από το fortotis.js) και δείχνει πράσινη τελεία δίπλα στο όνομα όποιου είναι μέσα τώρα.
+ * Επιστρέφει τη συνάρτηση που σταματά την ακρόαση (στο κλείσιμο). Χωρίς πάροχο: τίποτα. Μόνο μέθοδοι DOM.
+ */
+function parousia(doc, o, melh) {
+  const paroxos = typeof o.parousia === 'function' ? o.parousia : doc.defaultView?.ELEGXOI3D?.parousia;
+  if (typeof paroxos !== 'function' || !melh.length) return null;
+  const sfalma = e => console.warn('«Συνδεδεμένος τώρα»: δεν διαβάστηκε', e?.message || e);
+  try {
+    const stamata = paroxos(melh.map(m => m.email), ana => {
+      for (const m of melh) {
+        const mesa = ana?.get?.(m.email.toLowerCase()) === true;
+        if (mesa && !m.t) {
+          m.t = stoixeio(doc, 'span', 'k-pop-parousia');
+          m.t.setAttribute('role', 'img');
+          m.t.setAttribute('aria-label', 'συνδεδεμένος τώρα');
+          m.t.title = 'συνδεδεμένος τώρα';
+          (m.onoma ?? m.k).append(m.t);   // μέσα στο όνομα: η τελεία ακολουθεί το όνομα, όπως στο Teams
+        }
+        if (m.t) m.t.hidden = !mesa;
+      }
+    }, sfalma);
+    return typeof stamata === 'function' ? stamata : null;
+  } catch (e) { sfalma(e); return null; }
+}
+
+/**
  * Χτίζει το κέλυφος μέσα στο `riza` (συνήθως ένα <header>), σβήνοντας ό,τι είχε.
  * @param {Element} riza
  * @param {{ selida: 'elegxoi'|'meleti', onoma?: string, ekdosi?: string, logotypo?: string,
  *           logotypoAlt?: string, search?: string|URLSearchParams|object, pdf?: (e: Event) => void,
  *           logariasmos?: { onoma?: string, email?: string, exodos: (e: Event) => void },
  *           omada?: { onoma: string, rolos?: string, foto?: string, tel?: string, email?: string }[],
- *           anoiximoMeletis?: (e: Event) => void, episkepseis?: (emails: string[]) => Promise<Map<string, string>> }} o
- *   episkepseis: ΕΙΔΕ-01, βλ. eide() πιο πάνω.
+ *           anoiximoMeletis?: (e: Event) => void, episkepseis?: (emails: string[]) => Promise<Map<string, string>>,
+ *           parousia?: (emails: string[], otanAllazei: (ana: Map<string, boolean>) => void, sfalma?: (e: any) => void) => () => void }} o
+ *   episkepseis: ΕΙΔΕ-01, βλ. eide() πιο πάνω· parousia: ΠΑΡΟΥΣΙΑ-01, βλ. parousia() πιο πάνω.
  *   logariasmos: μενού πάνω δεξιά (αρχικά) → όνομα, email, «Αποσύνδεση»· omada: κουμπί «Ομάδα» με αναδυόμενη λίστα: ανά μέλος
  *     στρογγυλή φωτογραφία 40 px (foto: data:image/… ή https· αλλιώς τα αρχικά), όνομα, ρόλος, τηλέφωνο (tel:+30…), email
  *     (mailto:). Φωτεινή επιφάνεια με σκούρα γράμματα, όπως τα μενού / popover (Material, Autodesk): είναι μενού, όχι tooltip.
@@ -196,7 +226,7 @@ export function kelyfos(riza, o) {
     const b = stoixeio(doc, 'button', 'k-btn k-btn--pykno k-kelyfos-omada', 'Ομάδα');
     b.type = 'button';
     const p = stoixeio(doc, 'ul', 'k-pop k-pop-omada');
-    const melh = [];   // ΕΙΔΕ-01: { email, k } για τη γραμμή «είδε την έκδοση»
+    const melh = [];   // ΕΙΔΕ-01 / ΠΑΡΟΥΣΙΑ-01: { email, k } για τη γραμμή «είδε την έκδοση» και την τελεία «συνδεδεμένος τώρα»
     // #117 (Γιώργος 21/12/2026): τα πλήρη στοιχεία του μέλους, όπως η παλιά λωρίδα «ομάδα έργου». Μόνο μέθοδοι DOM (όχι innerHTML).
     for (const m of o.omada) {
       if (!m?.onoma) continue;
@@ -212,7 +242,8 @@ export function kelyfos(riza, o) {
         li.append(a);
       }
       const k = stoixeio(doc, 'span', 'k-pop-melos-k');
-      k.append(stoixeio(doc, 'strong', 'k-pop-onoma', m.onoma));
+      const onomaM = stoixeio(doc, 'strong', 'k-pop-onoma', m.onoma);
+      k.append(onomaM);
       if (m.rolos) k.append(stoixeio(doc, 'span', 'k-pop-rolos', m.rolos));
       const t = tilefono(m.tel);
       if (t) { const a = stoixeio(doc, 'a', 'k-pop-tel', t.keimeno); a.href = t.href; k.append(a); }
@@ -220,9 +251,14 @@ export function kelyfos(riza, o) {
       if (e) { const a = stoixeio(doc, 'a', 'k-pop-email', String(m.email).trim()); a.href = e; k.append(a); }
       li.append(k);
       p.append(li);
-      if (e) melh.push({ email: String(m.email).trim(), k });
+      if (e) melh.push({ email: String(m.email).trim(), k, onoma: onomaM });
     }
-    anadyomeno(doc, 'omada', b, p, () => eide(doc, o, p, melh));
+    let stamataParousia = null;
+    anadyomeno(doc, 'omada', b, p, () => {
+      eide(doc, o, p, melh);
+      stamataParousia?.();
+      stamataParousia = parousia(doc, o, melh);
+    }, () => { stamataParousia?.(); stamataParousia = null; });
     deksia.append(b, p);
   }
   if (o.logariasmos && typeof o.logariasmos.exodos === 'function') {

@@ -138,7 +138,7 @@ function neo({ fortomenos = true, me = {} } = {}) {
   ctx.mikrosXartis = x;
   const vres = cls => goneas.ola().find(e => e.className === cls);
   const kare = () => ctx.metaSxediasi.forEach(f => f(renderer));
-  return { ctx, x, api: x.api, goneas, egg, ak, kliseis, renderer, scene, rec, kare, vres, koumpi: vres('v3-xartis-koumpi'), kamvas: vres('v3-xartis-kamvas'),
+  return { ctx, x, api: x.api, goneas, egg, ak, kliseis, renderer, scene, rec, kare, vres, koumpi: vres('v3-xartis-koumpi k-btn k-btn--pykno'), kamvas: vres('v3-xartis-kamvas'),
     plaisio: vres('v3-xartis-plaisio'), tora: () => tora, orise: k => { tora = { ...tora, ...k }; }, zitiseis: () => zitiseis };
 }
 const gegonos = (typos, extra = {}) => Object.assign(new Event(typos), { button: 0, clientX: 0, clientY: 0, ...extra });
@@ -228,6 +228,31 @@ test('ανά καρέ: ξανασχεδιάζει μόνο όταν κουνηθ
   t.ctx.anaFortosi.forEach(g => g({ id: '2' }));
   t.kare();
   assert.equal(renders(), 14, 'φόρτωση άλλου ορόφου: όχι');
+  t.ak.abort();
+});
+
+test('όροφος που δεν έχει φορτώσει (#610): καμία παλιά κάτοψη· μόλις φορτώσει, η σωστή εικόνα', () => {
+  const BBOX2 = [-5, 3, -10, 5, 6, 0];
+  const t = neo({ me: { flo: id => ({ '1': { onoma: 'Α΄ όροφος', bbox: BBOX, stathmes: { L: 0, tomi: 1 } }, '2': { onoma: 'Β΄ όροφος', bbox: BBOX2, stathmes: { L: 3, tomi: 4 } } })[String(id)] ?? null } });
+  t.api.anoixe(true);
+  t.kare();
+  const renders = () => t.renderer.kliseis.filter(k => k[0] === 'render').length;
+  const draws = () => t.kamvas.c2.kl.filter(k => k[0] === 'drawImage').length;
+  assert.deepEqual([renders(), draws()], [2, 1], 'Α΄ όροφος: εικόνα');
+  t.ctx.orofos = '2';
+  t.ctx.ev.emit('orofoi', {});
+  t.kare();
+  assert.deepEqual([renders(), draws()], [2, 1], 'Β΄ όροφος χωρίς φόρτωση: ούτε render ούτε η παλιά εικόνα');
+  assert.equal(t.api.katastasi().orofos, '2');
+  t.kare();
+  assert.equal(draws(), 1, 'ακόμη όχι: καμία παλιά εικόνα στο επόμενο καρέ');
+  const rec2 = { ...t.rec, id: '2' };
+  t.ctx.FL.set('2', rec2);
+  t.ctx.anaFortosi.forEach(g => g(rec2));
+  t.kare();
+  assert.deepEqual([renders(), draws()], [4, 2], 'μετά τη φόρτωση: η εικόνα του Β΄');
+  const kam = t.renderer.kliseis.filter(k => k[0] === 'render').at(-1)[1].kam;
+  assert.ok(Math.abs(kam.position.y - (BBOX2[4] + 10)) < 1e-9, 'κάμερα πάνω από τον Β΄ όροφο');
   t.ak.abort();
 });
 

@@ -64,6 +64,30 @@
         }
       }
     },
+    "meli": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        "$email": {
+          ".validate": "newData.hasChild('onoma') && $email.matches(/^[a-z0-9,_+-]+@[a-z0-9-]+(,[a-z0-9-]+)+$/)",
+          "onoma": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "patronymo": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "idiotita": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "eikona": {
+            ".validate": "newData.isString() && newData.val().length <= 28000 && newData.val().matches(/^data:image\\/(jpeg|webp|png);base64,[A-Za-z0-9+\\/]+=*$/)"
+          },
+          "$allo": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "diaxeiristes": {
       "$email": {
         ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $email"
@@ -113,6 +137,26 @@
             },
             "m": {
               ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+            },
+            "$allo": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "parousia": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        "$uid": {
+          "$syndesi": {
+            ".write": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true && auth.uid == $uid",
+            ".validate": "newData.hasChildren(['m', 't']) && $syndesi.matches(/^[-0-9A-Za-z_]{20}$/)",
+            "m": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+            },
+            "t": {
+              ".validate": "newData.val() == now"
             },
             "$allo": {
               ".validate": false

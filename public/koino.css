@@ -176,6 +176,9 @@
 .k-pop-melos-k a{color:inherit;overflow-wrap:anywhere}
 .k-pop-eide{color:var(--mute)}
 .k-pop-eide--nai{color:var(--ok-text)}
+/* ΠΑΡΟΥΣΙΑ-01: «συνδεδεμένος τώρα», πράσινη τελεία (--dot-ok, ίδια σε φωτεινό και σκοτεινό θέμα) με δαχτυλίδι στο χρώμα της κάρτας */
+.k-pop-parousia{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:var(--dot-ok);box-shadow:0 0 0 2px var(--card);vertical-align:middle}
+.k-pop-parousia[hidden]{display:none}
 .k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
 @media (max-width:720px){.k-kelyfos-ekdosi{display:none}}
 @media (max-width:480px){
@@ -254,6 +257,15 @@
 .k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
 .k-pinakas tbody tr:hover{background:var(--hover)}
 @media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
+
+/* Πεδίο φόρμας (input / select / textarea), ADR-0017 (εισιτήριο 639): ίδιο ύψος με το .k-btn--pykno, ορατή εστίαση, στόχος αφής. */
+.k-pedio{min-height:32px;padding:var(--sp-1) var(--sp-2);font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm)}
+.k-pedio:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.k-pedio:disabled{opacity:.5;cursor:not-allowed}
+@media (pointer:coarse){.k-pedio{min-height:var(--touch)}}
+/* [hidden] νικά το display των κλάσεων (ADR-0017, εισιτήριο 644): κουμπί, πεδίο ή σήμα που κρύβεται με .hidden = true
+   δεν ξαναφαίνεται επειδή το .k-btn / .k-sima ορίζουν display:inline-flex (HTML, «the hidden attribute»). */
+.k-btn[hidden],.k-pedio[hidden],.k-sima[hidden]{display:none}
 
 /* ---- 6. Μενού (dropdown, εισιτήριο 112, απόφαση Γιώργου 21/12): λογική στο menou.js ----
    <span class="k-menou"><button class="k-menou-koumpi">Εμφάνιση: Σκίαση ▾</button><div class="k-menou-lista" role="menu">…</div></span>

@@ -1,0 +1,235 @@
+// ΚΙΝ-02 βήμα 2 (#528, ADR-0014): ρολά και πατζούρια (IfcShadingDevice) κινούνται στο 3D, 0 / 50 / 100 % ή με ρυθμιστικό.
+// Μία πηγή αλήθειας (Κ-099): η άρθρωση έρχεται ΜΟΝΟ από το πεδίο `arth` των features, που γράφει η εντολή `glb-arthroseis`
+// του pagonis-bim (ΚΙΝ-01-Α, Pset `PAGONIS_Arthrosi`: ROLL = τύλιγμα, REVOLUTE = πατζούρι, PRISMATIC = συρόμενο).
+// Χωρίς άρθρωση στο IFC τίποτα δεν κινείται· το στοιχείο μπαίνει στη λίστα `choris` με τον λόγο (τίποτα δεν μαντεύεται).
+//
+// Κινείται μόνο το σώμα που έχει την άρθρωση: η κουρτίνα του ρολού (χωριστό feature με δικό του GlobalId), όχι το κουτί και
+// οι οδηγοί. Ρολό με ROLL πάνω στο ίδιο το IfcShadingDevice (ένα σώμα, χωρίς χωριστή κουρτίνα) ΔΕΝ κινείται: θα παραμορφώνονταν
+// και οι οδηγοί. Το τύλιγμα το κάνει το arthroseis.js: η κουρτίνα ανεβαίνει και «μαζεύεται» στη γραμμή τυλίγματος (κάτω μέρος
+// του κουτιού), όπως το clipping plane των viewers. Λεπτός προσαρμογέας, όπως το fylla_ifc.js· χωρίς DOM και χωρίς καθολικά:
+// το requestAnimationFrame και το prefers-reduced-motion τα δίνει η σελίδα (raf, meiomeni).
+//
+// Κίνηση: χρονική (frame-rate independent), DIARKEIA_MS με ομαλή καμπύλη (ease-in-out)· με μειωμένη κίνηση (WCAG 2.3.3) αμέσως.
+
+import { apoPedioArth, elegktisKinisis } from './arthroseis.js';
+import { omalo } from './anoigma_fyllon.js';
+
+export const DIARKEIA_MS = 1500;
+export const THESEIS = Object.freeze([0, 0.5, 1]);    // κουμπιά 0 / 50 / 100 %
+const ANOXI = 0.03;                                     // μ.: ανοχή για «η κουρτίνα είναι μέσα στο ρολό»
+const KARE_MS = 1000 / 60, MEGISTO_BIMA_MS = 100;
+
+// IfcShadingDeviceTypeEnum (IFC 4.3): τα σκίαστρα που ανοιγοκλείνουν. Το AWNING / JALOUSIE δεν είναι ρολό ούτε πατζούρι.
+const KINITOI_TYPOI = new Set(['SHUTTER', 'USERDEFINED', 'NOTDEFINED', '']);
+
+const klasiToy = f => (typeof f?.ifc === 'string' ? f.ifc.split('.')[0] : String(f?.p || '').split('/')[1] || '');
+const gidToy = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
+// PredefinedType από το πεδίο `ifc` («IfcShadingDevice.SHUTTER»)· η glb-arthroseis δεν γράφει operationType για σκίαστρα.
+const typosToy = f => String(typeof f?.ifc === 'string' ? f.ifc.split('.')[1] || '' : '').toUpperCase();
+// Ο γονέας του aggregate (IfcRelAggregates) όπως τον γράφει το GLB: όλα τα μέρη ενός ρολού έχουν τον ίδιο.
+const aggregateToy = f => (typeof f?.goneas === 'string' && f.goneas ? f.goneas : null);
+
+/** Σκίαστρο που ανοιγοκλείνει: IfcShadingDevice SHUTTER / USERDEFINED (π.χ. ROLLERSHUTTER) / χωρίς τύπο. */
+export const einaiSkiastro = f => klasiToy(f) === 'IfcShadingDevice' && KINITOI_TYPOI.has(typosToy(f));
+
+const bbValid = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.isFinite);
+const mesa = (a, b, e = ANOXI) => a[0] >= b[0] - e && a[1] >= b[1] - e && a[2] >= b[2] - e && a[3] <= b[3] + e && a[4] <= b[4] + e && a[5] <= b[5] + e;
+const parentGid = f => (Array.isArray(f?.arth) ? f.arth[0] : f?.arth)?.ParentGlobalId;
+
+/**
+ * Άρθρωση με γονέα που δεν βρέθηκε (#680): ανήκει στα σκίαστρα; Ναι όταν είναι ROLL (ισχύει μόνο σε ρολό), όταν έχει το ίδιο
+ * `goneas` με σκίαστρο, ή όταν το κουτί της είναι μέσα σε κουτί σκιάστρου. Όλες οι άλλες πάνε στα έπιπλα (epipla_ifc.js: η
+ * άρνηση του ίδιου κανόνα), ώστε κάθε τέτοια άρθρωση να αναφέρεται ακριβώς μία φορά και όχι σε κάθε είδος.
+ */
+export function orfaniSkiastrou(f, feats) {
+  const a = Array.isArray(f?.arth) ? f.arth[0] : f?.arth;
+  if (String(a?.JointType || '').toUpperCase() === 'ROLL') return true;
+  const agg = aggregateToy(f);
+  return feats.some(s => s !== f && einaiSkiastro(s)
+    && ((agg && aggregateToy(s) === agg) || (bbValid(f.bb) && bbValid(s.bb) && mesa(f.bb, s.bb))));
+}
+
+/** Από τις αρθρώσεις ενός στοιχείου: η κύρια (Mode ANOIGMA, αλλιώς η πρώτη). */
+const kyria = l => l.find(a => !a.leitourgia || String(a.leitourgia).toUpperCase() === 'ANOIGMA') || l[0];
+
+/**
+ * Από τα features ενός ορόφου: τα κινητά των σκιάστρων και όσα δεν κινούνται (με λόγο).
+ * Κινητό = feature με `arth` που είναι το ίδιο σκίαστρο, ή μέρος του (ParentGlobalId = GlobalId σκιάστρου, ή κουτί μέσα στο κουτί του).
+ * Τα υπόλοιπα μέρη του ίδιου ρολού (ίδιο `goneas`, π.χ. κουτί και οδηγοί) μένουν ακίνητα σκόπιμα και δεν μπαίνουν στη λίστα.
+ * @returns {{kinita: {index, gid, onoma, arthrosi, skiastro}[], choris: {index, gid, onoma, logos}[]}}
+ */
+export function vresSkiastra(feats) {
+  return vresKinita(feats, {
+    einai: einaiSkiastro,
+    elegxos: (arthrosi, idio, pateras) => (arthrosi.typos === 'tyligma' && idio && !pateras
+      ? 'ρολό χωρίς χωριστή κουρτίνα στο GLB (θα κινούνταν και το κουτί με τους οδηγούς)' : null),
+    xorisArthrosi: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην κουρτίνα ή στο φύλλο)',
+    orfani: orfaniSkiastrou,
+  });
+}
+
+/**
+ * Γενική αναγνώριση κινητών μερών (σκίαστρα, έπιπλα): `einai(f)` = το στοιχείο-γονέας· κινητό = feature με `arth` που είναι
+ * το ίδιο γονέας ή μέρος του (ParentGlobalId, ή κουτί μέσα στο κουτί του). `elegxos(arthrosi, idio, pateras)` = λόγος για να
+ * ΜΗΝ κινηθεί (ή null)· `xorisArthrosi` = λόγος για γονέα χωρίς καμία άρθρωση. Το πεδίο `skiastro` = GlobalId του γονέα.
+ * `orfani(f, feats)` = αυτό το είδος αναφέρει την άρθρωση που ο γονέας της (ParentGlobalId) δεν υπάρχει σε κανένα feature του
+ * ορόφου. Γονέας που υπάρχει αλλά είναι άλλου είδους: δεν αναφέρεται εδώ.
+ * @returns {{kinita: {index, gid, onoma, arthrosi, skiastro}[], choris: {index, gid, onoma, logos}[]}}
+ */
+export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, orfani = () => false }) {
+  const skiastra = [];
+  feats.forEach((f, index) => { if (einai(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null, agg: aggregateToy(f) }); });
+  const anaGid = new Map(skiastra.filter(s => s.gid).map(s => [s.gid, s]));
+  const olaGid = new Set(feats.flatMap(f => f?.gid ?? []));   // κάθε GlobalId του ορόφου, όποιου είδους
+  const kinita = [], choris = [], kalyftike = new Set(), kalyftikeAgg = new Set();
+
+  feats.forEach((f, index) => {
+    if (!f?.arth) return;
+    const gid = gidToy(f), idio = einai(f);
+    // Με ParentGlobalId αποφασίζει μόνο αυτό· το κουτί (bb) μόνο όταν λείπει (αλλιώς π.χ. τζάμι μέσα στο κουτί «αρπάζεται»).
+    const pg = parentGid(f);
+    const pateras = pg ? anaGid.get(pg) || null : (!idio && bbValid(f.bb) ? skiastra.find(s => s.bb && mesa(f.bb, s.bb)) : null);
+    if (!idio && !pateras) {                             // άλλο κινητό: όχι δουλειά αυτού του είδους
+      // … εκτός αν ο γονέας δεν υπάρχει πουθενά στον όροφο (λάθος ή ξένο GlobalId): δεν χάνεται σιωπηλά (#680)
+      if (pg && !olaGid.has(pg) && orfani(f, feats)) choris.push({ index, gid, onoma: f.n, logos: `ο γονέας ${pg} της άρθρωσης δεν βρέθηκε στον όροφο (ParentGlobalId στο PAGONIS_Arthrosi)` });
+      return;
+    }
+    const skiastro = idio && !pateras ? anaGid.get(gid) || { index, gid } : pateras;
+    kalyftike.add(skiastro.index);
+    if (idio) kalyftike.add(index);
+    for (const a of [aggregateToy(f), skiastro.agg]) if (a) kalyftikeAgg.add(a);
+    const lista = apoPedioArth(f);
+    const kales = lista.filter(r => r.ok).map(r => r.arthrosi);
+    if (!kales.length) { choris.push({ index, gid, onoma: f.n, logos: lista.find(r => !r.ok)?.logos || 'κενή άρθρωση PAGONIS_Arthrosi' }); return; }
+    const arthrosi = kyria(kales);
+    const empodio = elegxos(arthrosi, idio, pateras);
+    if (empodio) { choris.push({ index, gid, onoma: f.n, logos: empodio }); return; }
+    kinita.push({ index, gid, onoma: f.n, arthrosi, skiastro: skiastro.gid });
+  });
+
+  for (const s of skiastra) {
+    if (kalyftike.has(s.index) || (s.agg && kalyftikeAgg.has(s.agg))) continue;   // κουτί / οδηγοί ρολού που κινείται: ακίνητα σκόπιμα
+    choris.push({ index: s.index, gid: s.gid, onoma: s.onoma, logos: xorisArthrosi });
+  }
+  return { kinita, choris };
+}
+
+/**
+ * Ο ελεγκτής των σκιάστρων ενός ορόφου. thesi(t): t ∈ 0..1 για όλα (0 = κλειστό, όπως στο IFC· 1 = τέρμα ανοιχτό / τυλιγμένο).
+ * @param {object} o { THREE, feats, meshes }
+ */
+export function skiastraIfc({ THREE, feats, meshes }) {
+  return kinitaIfc({ THREE, meshes, ...vresSkiastra(feats) });
+}
+
+/** Γενικός ελεγκτής ενός ορόφου από το αποτέλεσμα του vresKinita (ίδια διεπαφή με το skiastraIfc). */
+export function kinitaIfc({ THREE, meshes, kinita, choris }) {
+  const kinisi = elegktisKinisis({ THREE, meshes, kinita: kinita.map(k => ({ index: k.index, arthrosi: k.arthrosi })) });
+  const mePlegma = kinita.filter(k => kinisi.exeiPlegma(k.index));
+  // Κινητό με άρθρωση αλλά χωρίς πλέγμα στο GLB: δεν χάνεται σιωπηλά, μπαίνει στη λίστα με λόγο.
+  const xorisPlegma = kinita.filter(k => !kinisi.exeiPlegma(k.index))
+    .map(k => ({ index: k.index, gid: k.gid, onoma: k.onoma, logos: 'άρθρωση στο IFC αλλά χωρίς πλέγμα στο GLB' }));
+  let trexousa = 0;
+  return {
+    kinita: mePlegma,
+    choris: [...choris, ...xorisPlegma],
+    /** Όλα στην ίδια θέση t. Επιστρέφει [{gid, timi}] όσων έχουν πλέγμα. akrives = false στα ενδιάμεσα καρέ (βλ. arthroseis.js). */
+    thesi(t, { akrives = true } = {}) {
+      trexousa = Math.min(1, Math.max(0, Number(t) || 0));
+      kinisi.thesi(trexousa, { akrives });
+      return mePlegma.map(k => ({ gid: k.gid, timi: trexousa }));
+    },
+    /** Κάθε στοιχείο στην αποθηκευμένη κατάστασή του στο IFC (DefaultValue, ήδη 0..1 από τον έλεγχο της άρθρωσης). */
+    proepilogi() {
+      for (const k of mePlegma) kinisi.thesi(k.arthrosi.timi, { filtro: x => x.index === k.index });
+      const times = new Set(mePlegma.map(k => k.arthrosi.timi));
+      trexousa = times.size === 1 ? [...times][0] : (times.size ? null : trexousa);
+      return mePlegma.map(k => ({ gid: k.gid, timi: k.arthrosi.timi }));
+    },
+    /** Η κοινή θέση όλων· null όταν η proepilogi τα άφησε σε διαφορετικές θέσεις. */
+    timi: () => trexousa,
+  };
+}
+
+/**
+ * Χρονική μετάβαση μιας τιμής 0..1 (καθαρή λογική, χωρίς DOM): στοχος(t) αλλάζει τον στόχο, vima(tora) προχωρά ένα καρέ.
+ * Η καμπύλη είναι ease-in-out (smoothstep) πάνω στη διαδρομή από την αφετηρία ως τον στόχο.
+ */
+export function metavasi({ efarmose, diarkeia = DIARKEIA_MS, arxi = 0 } = {}) {
+  let apo = arxi, pros = arxi, proodos = 1, teleftaio = null, timi = arxi;
+  const set = v => { timi = v; if (typeof efarmose === 'function') efarmose(v); return v; };
+  return {
+    get timi() { return timi; },
+    get telikos() { return pros; },
+    get kineitai() { return proodos < 1; },
+    /** Νέος στόχος· ξεκινά από την τρέχουσα θέση (και στη μέση μιας κίνησης). amesa = χωρίς κίνηση. */
+    stoxos(t, { amesa = false } = {}) {
+      pros = Math.min(1, Math.max(0, Number(t) || 0));
+      apo = timi; teleftaio = null;
+      if (amesa || apo === pros) { proodos = 1; set(pros); return false; }
+      proodos = 0; return true;
+    },
+    /** Ένα καρέ στον χρόνο `tora` (ms). true όσο κινείται. */
+    vima(tora) {
+      if (proodos >= 1) { teleftaio = null; return false; }
+      const dt = teleftaio == null ? KARE_MS : Math.min(MEGISTO_BIMA_MS, Math.max(0, tora - teleftaio));
+      teleftaio = tora;
+      // η διάρκεια αφορά ολόκληρη τη διαδρομή 0→1· μισή διαδρομή = μισός χρόνος
+      const mikos = Math.abs(pros - apo) || 1;
+      proodos = Math.min(1, proodos + dt / (diarkeia * mikos));
+      set(apo + (pros - apo) * omalo(proodos));
+      return proodos < 1;
+    },
+  };
+}
+
+/**
+ * Όλοι οι φορτωμένοι όροφοι του v3 μαζί (κουμπιά / ρυθμιστικό «Ρολά» στη σελίδα μελέτης και στο 3D του κτιρίου).
+ * @param {object} o { THREE, v3, raf, meiomeni }: raf = requestAnimationFrame της σελίδας· meiomeni() = true όταν ο χρήστης
+ *   ζητά μειωμένη κίνηση (prefers-reduced-motion). Χωρίς raf η αλλαγή γίνεται αμέσως.
+ */
+export function skiastraOrofon(o) {
+  return kinitaOrofon({ ...o, ftiaxe: skiastraIfc });
+}
+
+/** Γενική εκδοχή του skiastraOrofon: `ftiaxe({THREE, feats, meshes})` = ο ελεγκτής ενός ορόφου (skiastraIfc, epiplaIfc …). */
+export function kinitaOrofon({ THREE, v3, raf = null, meiomeni = () => false, diarkeia = DIARKEIA_MS, ftiaxe }) {
+  const ele = new WeakMap();   // rec → ελεγκτής (ο όροφος που ξεφορτώνεται δεν κρατιέται στη μνήμη)
+  let trexousa = 0, trexei = false;
+  const ola = () => {
+    const FL = v3?.eswteriko?.FL; if (!FL) return [];
+    const out = [];
+    for (const rec of FL.values()) {
+      if (!rec.meshes?.length || !rec.feats?.length) continue;
+      if (!ele.has(rec)) { const c = ftiaxe({ THREE, feats: rec.feats, meshes: rec.meshes }); if (trexousa) c.thesi(trexousa); ele.set(rec, c); }
+      out.push([rec, ele.get(rec)]);
+    }
+    return out;
+  };
+  // Ενδιάμεσο καρέ (η μετάβαση κινείται ακόμη): φθηνά όρια πλέγματος· τελευταίο καρέ ή άμεση αλλαγή: ακριβή.
+  const efarmose = t => { trexousa = t; const akrives = !m?.kineitai; for (const [, c] of ola()) c.thesi(t, { akrives }); v3?.sxediase?.(); };
+  const m = metavasi({ efarmose, diarkeia });
+  const kare = tora => { if (m.vima(tora)) raf(kare); else trexei = false; };
+
+  return {
+    /** Αμέσως στη θέση t (0..1). Επιστρέφει τα GlobalId που κινήθηκαν. */
+    thesiTimi(t) {
+      m.stoxos(t, { amesa: true });
+      return ola().flatMap(([, c]) => c.kinita.map(k => k.gid));
+    },
+    /** Ομαλά προς τη θέση t (κουμπιά 0 / 50 / 100 %, ρυθμιστικό). Με μειωμένη κίνηση ή χωρίς raf: αμέσως. */
+    pros(t) {
+      const amesa = typeof raf !== 'function' || !!meiomeni();
+      if (!m.stoxos(t, { amesa }) || trexei) return;
+      trexei = true; raf(kare);
+    },
+    /** Νέος όροφος φορτώθηκε: παίρνει αμέσως την τρέχουσα θέση. */
+    metaXtisimo() { for (const [, c] of ola()) c.thesi(trexousa); v3?.sxediase?.(); },
+    timi: () => trexousa,
+    stoxos: () => m.telikos,
+    kineitai: () => m.kineitai,
+    /** Στοιχεία που δεν κινούνται: { orofos, gid, onoma, logos } */
+    choris: () => ola().flatMap(([rec, c]) => c.choris.map(x => ({ orofos: rec.id, ...x }))),
+    plithos: () => ola().reduce((s, [, c]) => s + c.kinita.length, 0),
+  };
+}

@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { eggrafiApoThema, themaApoEggrafi } from '../../public/v3/themata_vasi.js';
 import {
-  ANOIXTES, ETIKETA, KATHE_KLEISIMO_MS, ORIO_ARITHMON, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, gyrosGefyras, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
+  ANOIXTES, EPANALIPSI_ANAGNOSIS, ETIKETA, KATHE_KLEISIMO_MS, ORIO_FIREBASE_MS, kathysterisi, perigrafiSfalmatosFirebase, ORIO_ARITHMON, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, gyrosGefyras, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
   mnimiSeArxeio, mnimiStiMnimi, onomaSyntakti, pinakasPlaisiou, simansi, somaIssue, syndesmos, titlosIssue, vasiFirebase, xorisEmail,
 } from '../gefyra_thematon.mjs';
 
@@ -41,6 +41,12 @@ function pseytikiVasi(dentro = {}) {
     dentro, zitithikan,
     lista(ergo) { zitithikan.push(`lista ${ergo}`); return Object.keys(dentro[ergo] || {}); },
     pedio(ergo, guid, p) { zitithikan.push(`${ergo}/${guid}/${p}`); return dentro[ergo]?.[guid]?.[p] ?? null; },
+    /** Όπως ο πραγματικός: ΜΙΑ ανάγνωση του κόμβου, κρατά μόνο json / katastasi / ypefthynos. */
+    thema(ergo, guid) {
+      zitithikan.push(`${ergo}/${guid}`);
+      const t = dentro[ergo]?.[guid];
+      return { json: t?.json ?? null, katastasi: t?.katastasi ?? null, ypefthynos: t?.ypefthynos ?? null };
+    },
     egrapse: [],
     /** Ψεύτικο multi-path update: γράφει στο δέντρο όπως η βάση. */
     prosElegxo(ergo, guid, e) {
@@ -125,7 +131,7 @@ test('αποτυχία δημιουργίας issue ⇒ τίποτα στη μν
   assert.equal(r.mnimi.pare(`kolokytha/${GUID}`), null);
 });
 
-test('μόνο λίστα κλειδιών + τα μικρά πεδία των ΝΕΩΝ θεμάτων· ποτέ stigmiotypo', async () => {
+test('μόνο λίστα κλειδιών + ΜΙΑ ανάγνωση ανά ΝΕΟ θέμα (ΓΕΦ-ΑΝΘ-01)· ποτέ stigmiotypo ως πεδίο', async () => {
   const G2 = guidN(2);
   const vasi = pseytikiVasi({ kolokytha: { [GUID]: eggrafi(), [G2]: eggrafi(G2) } });
   assert.ok(vasi.dentro.kolokytha[GUID].stigmiotypo, 'η εγγραφή έχει εικόνα');
@@ -133,25 +139,35 @@ test('μόνο λίστα κλειδιών + τα μικρά πεδία των �
   r.mnimi.vale(`kolokytha/${GUID}`, { n: 5, telegram: true });
   await gyrosGefyras(r.d);
   assert.deepEqual(vasi.zitithikan.filter(z => !z.startsWith('lista') && !z.endsWith('/katastasi')).sort(),
-    [`kolokytha/${G2}/json`, `kolokytha/${G2}/ypefthynos`]);
+    [`kolokytha/${G2}`]);
   assert.ok(!vasi.zitithikan.some(z => z.includes('stigmiotypo')));
 });
 
-test('πραγματικός πελάτης βάσης: --shallow για τη λίστα, ρητό πεδίο για το θέμα, ποτέ stigmiotypo', () => {
+test('πραγματικός πελάτης βάσης: --shallow για τη λίστα, ΕΝΑΣ κόμβος για το θέμα (το stigmiotypo πετιέται), ρητό πεδίο', async () => {
   const kliseis = [];
-  const fb = orismata => {
+  const fb = (orismata, orio) => {
     kliseis.push(orismata);
+    assert.equal(orio, ORIO_FIREBASE_MS);
     const ex = orismata[orismata.indexOf('--output') + 1];
-    writeFileSync(ex, orismata.includes('--shallow') ? JSON.stringify({ [GUID]: true, 'oxi-guid': true }) : JSON.stringify('Ανοιχτό'));
+    const timi = orismata.includes('--shallow') ? { [GUID]: true, 'oxi-guid': true }
+      : orismata[1] === `/themata/kolokytha/${GUID}` ? eggrafi() : 'Ανοιχτό';
+    writeFileSync(ex, JSON.stringify(timi));
   };
   const v = vasiFirebase(fb);
-  assert.deepEqual(v.lista('kolokytha'), [GUID, 'oxi-guid']);
-  assert.equal(v.pedio('kolokytha', GUID, 'katastasi'), 'Ανοιχτό');
+  assert.deepEqual(await v.lista('kolokytha'), [GUID, 'oxi-guid']);
+  const th = await v.thema('kolokytha', GUID);
+  assert.deepEqual(Object.keys(th), ['json', 'katastasi', 'ypefthynos'], 'μόνο τα μικρά πεδία· όχι stigmiotypo, όχι uid');
+  assert.ok(themaApoEggrafi(GUID, th), 'το θέμα διαβάζεται από τη μία ανάγνωση');
+  assert.equal(await v.pedio('kolokytha', GUID, 'katastasi'), 'Ανοιχτό');
   assert.deepEqual(kliseis[0].slice(0, 3), ['database:get', '/themata/kolokytha', '--shallow']);
-  assert.equal(kliseis[1][1], `/themata/kolokytha/${GUID}/katastasi`);
-  assert.throws(() => v.pedio('kolokytha', GUID, 'stigmiotypo'), /άκυρη διαδρομή/);
-  assert.throws(() => v.pedio('kolokytha', '../x', 'json'), /άκυρη διαδρομή/);
-  assert.throws(() => v.lista('Κακό έργο'), /άκυρο έργο/);
+  assert.equal(kliseis[1][1], `/themata/kolokytha/${GUID}`);
+  assert.equal(kliseis[2][1], `/themata/kolokytha/${GUID}/katastasi`);
+  assert.deepEqual(Object.keys(await vasiFirebase(o => writeFileSync(o[o.indexOf('--output') + 1], '')).thema('kolokytha', GUID)).length, 3, 'θέμα που δεν υπάρχει = κενά πεδία');
+  await assert.rejects(v.pedio('kolokytha', GUID, 'stigmiotypo'), /άκυρη διαδρομή/);
+  await assert.rejects(v.pedio('kolokytha', '../x', 'json'), /άκυρη διαδρομή/);
+  await assert.rejects(v.thema('kolokytha', '../x'), /άκυρη διαδρομή/);
+  await assert.rejects(v.lista('Κακό έργο'), /άκυρο έργο/);
+  assert.equal(kliseis.length, 3, 'άκυρα ορίσματα: καμία κλήση');
   assert.ok(!kliseis.flat().some(o => String(o).includes('stigmiotypo')));
 });
 
@@ -161,7 +177,7 @@ test('άκυρο θέμα: σημειώνεται και δεν ξαναδιαβ
   await gyrosGefyras(r.d);
   await gyrosGefyras(r.d);
   assert.equal(r.gh.dimiourgithikan.length, 0);
-  assert.equal(vasi.zitithikan.filter(z => z.endsWith('/json')).length, 1);
+  assert.equal(vasi.zitithikan.filter(z => z === `kolokytha/${GUID}`).length, 1);
   assert.ok(!vasi.zitithikan.some(z => z.includes('oxi-guid')));
 });
 
@@ -351,7 +367,7 @@ test('ΘΕΜ-BCF: kleistaMePrApo κρατά ΜΟΝΟ συγχωνευμένα PR
   assert.equal(kleistaMePrApo(null).size, 0);
 });
 
-test('ΘΕΜ-BCF πραγματικοί πελάτες: ένα database:update με αρχείο και --force· gh api graphql χωρίς -R· σχόλιο και σε κλειστό issue', () => {
+test('ΘΕΜ-BCF πραγματικοί πελάτες: ένα database:update με αρχείο και --force· gh api graphql χωρίς -R· σχόλιο και σε κλειστό issue', async () => {
   const kliseis = [];
   let katastasi = 'Ανοιχτό', grafthike = null;
   const fb = orismata => {
@@ -360,17 +376,17 @@ test('ΘΕΜ-BCF πραγματικοί πελάτες: ένα database:update �
     if (orismata[0] === 'database:update') grafthike = JSON.parse(readFileSync(orismata[2], 'utf8'));
   };
   const v = vasiFirebase(fb), e = enimerosiProsElegxo({ guid: GUID, pr: 7, tora: 0 });
-  v.prosElegxo('kolokytha', GUID, e);
+  await v.prosElegxo('kolokytha', GUID, e);
   assert.deepEqual(kliseis.map(k => k[0]), ['database:get', 'database:update']);
   assert.equal(kliseis[0][1], `/themata/kolokytha/${GUID}/katastasi`);
   assert.deepEqual([kliseis[1][1], kliseis[1][3]], [`/themata/kolokytha/${GUID}`, '--force']);
   assert.deepEqual(grafthike, e);
   katastasi = 'Κλειστό';
-  assert.throws(() => v.prosElegxo('kolokytha', GUID, e), /δεν είναι πια ανοιχτό/);
+  await assert.rejects(v.prosElegxo('kolokytha', GUID, e), /δεν είναι πια ανοιχτό/);
   katastasi = null;
-  assert.throws(() => v.prosElegxo('kolokytha', GUID, e), /δεν υπάρχει/);
-  assert.throws(() => v.prosElegxo('kolokytha', GUID, { katastasi: 'Κλειστό' }), /ΜΟΝΟ/);
-  assert.throws(() => v.prosElegxo('../x', GUID, e), /άκυρη/);
+  await assert.rejects(v.prosElegxo('kolokytha', GUID, e), /δεν υπάρχει/);
+  await assert.rejects(v.prosElegxo('kolokytha', GUID, { katastasi: 'Κλειστό' }), /ΜΟΝΟ/);
+  await assert.rejects(v.prosElegxo('../x', GUID, e), /άκυρη/);
   assert.equal(kliseis.filter(k => k[0] === 'database:update').length, 1, 'καμία άλλη εγγραφή');
 
   const gk = [];
@@ -394,16 +410,16 @@ test('ΘΕΜ-BCF πραγματικοί πελάτες: ένα database:update �
 });
 
 test('ΘΕΜ-ΠΛΑΙΣΙΟ: πίνακας «Πλαίσιο» στο issue και γραμμή 📍 στο Telegram, μόνο τεχνικά πεδία, ποτέ εικόνα', async () => {
-  const plaisio = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'A-ME-5.02 · ΣΚ-1', stoixeia: [{ gid: G1, klasi: 'IfcCovering', onoma: 'ΠΑΤΗΜΑ|5 <b>' }],
+  const plaisio = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'K-QQ-5.02 · ΣΚ-1', stoixeia: [{ gid: G1, klasi: 'IfcCovering', onoma: 'ΠΑΤΗΜΑ|5 <b>' }],
     anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 12.345, y: -3.21 } };
   const t = themaApoEggrafi(GUID, eggrafi(GUID, { plaisio }));
   const soma = somaIssue({ ergo: 'kolokytha', guid: GUID, t });
-  for (const x of ['**Πλαίσιο**', '| Όροφος | 5ΟΣ |', '| Χώρος | A-ME-5.02 · ΣΚ-1 |', '| Μοντέλο · σελίδα | P05 · 45.22.0 |', '| Προέλευση | Κάτοψη · x 12,35 · y −3,21 μ. |']) assert.ok(soma.includes(x), x);
+  for (const x of ['**Πλαίσιο**', '| Όροφος | 5ΟΣ |', '| Χώρος | K-QQ-5.02 · ΣΚ-1 |', '| Μοντέλο · σελίδα | P05 · 45.22.0 |', '| Προέλευση | Κάτοψη · x 12,35 · y −3,21 μ. |']) assert.ok(soma.includes(x), x);
   assert.ok(soma.includes('| Στοιχείο | IfcCovering · ΠΑΤΗΜΑ\\|5 &lt;b&gt; |'), 'το «|» και το HTML δεν σπάνε τον πίνακα');
   assert.ok(!soma.includes('data:image'), 'καμία εικόνα στο GitHub');
   assert.ok(soma.indexOf('**Πλαίσιο**') < soma.indexOf('**Στοιχεία (GlobalId)**'));
   const tg = keimenoTelegram({ ergo: 'kolokytha', guid: GUID, t, issue: { n: 3 } });
-  assert.ok(tg.includes('📍 5ΟΣ · A-ME-5.02 · ΣΚ-1 · IfcCovering · ΠΑΤΗΜΑ|5 <b> · P05 · 45.22.0 · Κάτοψη'), tg);
+  assert.ok(tg.includes('📍 5ΟΣ · K-QQ-5.02 · ΣΚ-1 · IfcCovering · ΠΑΤΗΜΑ|5 <b> · P05 · 45.22.0 · Κάτοψη'), tg);
   // παλιό θέμα χωρίς πλαίσιο: ίδιο σώμα με πριν, κανένα 📍
   const paleo = themaApoEggrafi(GUID, eggrafi());
   assert.ok(!somaIssue({ ergo: 'kolokytha', guid: GUID, t: paleo }).includes('Πλαίσιο'));
@@ -563,4 +579,103 @@ test('ΘΕΜ-ΑΡ πραγματικός πελάτης: ένα database:set σ�
     assert.throws(() => v.arithmos(e, g, n), /άκυρος αριθμός/);
   }
   assert.equal(kliseis.length, 1);
+});
+
+// ---- ΓΕΦ-ΑΝΘ-01 (#518): επανάληψη αναγνώσεων με backoff + jitter, όριο 120'', κωδικός + stderr του CLI ----
+/** Σφάλμα όπως αυτό του firebase() στο koina.mjs (κωδικός, stderr ως πεδία). */
+const sfalmaFb = (kodikos, stderr = '') => Object.assign(new Error(`firebase database:get απέτυχε:\n${stderr}`), { kodikos, sima: null, stderr, stdout: '' });
+const LIXI_STDERR = "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 120''· έκλεισε μαζί με ό,τι είχε ανοίξει";
+
+/** Ψεύτικο firebase που αποτυγχάνει όσες φορές λέει το sfalmata και μετά απαντά· καταγράφει αναμονές και log. */
+function pseytikoFb(sfalmata = [], timi = { [GUID]: true }) {
+  const kliseis = [], anamones = [], log = [];
+  const fb = (orismata, orio) => {
+    kliseis.push({ orismata, orio });
+    const s = sfalmata.shift();
+    if (s) throw s;
+    writeFileSync(orismata[orismata.indexOf('--output') + 1], JSON.stringify(timi));
+  };
+  const v = vasiFirebase(fb, { log: m => log.push(m), koimisou: async ms => { anamones.push(ms); }, tyxaio: () => 1 });
+  return { v, kliseis, anamones, log };
+}
+
+test('ΓΕΦ-ΑΝΘ-01: όριο 120\'\' ανά κλήση· 3 προσπάθειες με exponential backoff και full jitter', () => {
+  assert.equal(ORIO_FIREBASE_MS, 120_000);
+  assert.deepEqual({ ...EPANALIPSI_ANAGNOSIS }, { prospatheies: 3, vasiMs: 5_000, megistoMs: 30_000 });
+  assert.deepEqual([0, 1, 2, 3, 4].map(i => kathysterisi(i, () => 1)), [5_000, 10_000, 20_000, 30_000, 30_000], 'διπλασιάζεται, με ταβάνι');
+  assert.equal(kathysterisi(2, () => 0), 0, 'full jitter: από 0');
+  assert.equal(kathysterisi(1, () => 0.5), 5_000);
+  assert.equal(kathysterisi(0, () => 7), 5_000, 'τύχη εκτός [0, 1] κόβεται');
+});
+
+test('ΓΕΦ-ΑΝΘ-01: κόλλημα → επανάληψη → επιτυχία· κάθε αποτυχία στο log με κωδικό και stderr', async () => {
+  const { v, kliseis, anamones, log } = pseytikoFb([sfalmaFb(124, LIXI_STDERR), sfalmaFb(124, LIXI_STDERR)]);
+  assert.deepEqual(await v.lista('kolokytha'), [GUID]);
+  assert.equal(kliseis.length, 3);
+  assert.ok(kliseis.every(k => k.orio === 120_000));
+  assert.deepEqual(anamones, [5_000, 10_000], 'αναμονή ΑΝΑΜΕΣΑ στις προσπάθειες, όχι πριν από την πρώτη');
+  assert.equal(log.length, 2);
+  assert.match(log[0], /προσπάθεια 1\/3\): κωδικός 124 \(λήξη χρόνου\) · ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 120''/);
+  assert.match(log[1], /^✗ firebase database:get \/themata\/kolokytha \(προσπάθεια 2\/3\)/);
+});
+
+test('ΓΕΦ-ΑΝΘ-01: κενό stderr → καταγράφεται ο κωδικός· μετά από 3 αποτυχίες σφάλμα με σταθερό κείμενο (για τον φύλακα του #488)', async () => {
+  const { v, kliseis, log } = pseytikoFb([sfalmaFb(1), sfalmaFb(1), sfalmaFb(1)]);
+  await assert.rejects(v.thema('kolokytha', GUID), e => {
+    assert.equal(e.message, `firebase database:get /themata/kolokytha/${GUID} απέτυχε 3 φορές· κωδικός 1 · κενό stderr`);
+    assert.equal(e.aitia.kodikos, 1);
+    return true;
+  });
+  assert.equal(kliseis.length, 3);
+  assert.equal(log.length, 3);
+  assert.ok(log.every(m => m.endsWith('κωδικός 1 · κενό stderr')), 'ποτέ κενό μήνυμα');
+  // ίδια αποτυχία δύο φορές = ΙΔΙΟ μήνυμα (ο φύλακας μετρά τα ίδια σφάλματα στη σειρά)
+  const a = pseytikoFb([sfalmaFb(1), sfalmaFb(1), sfalmaFb(1)]), b = pseytikoFb([sfalmaFb(1), sfalmaFb(1), sfalmaFb(1)]);
+  const m = async x => x.v.lista('kolokytha').catch(e => e.message);
+  assert.equal(await m(a), await m(b));
+});
+
+test('ΓΕΦ-ΑΝΘ-01: οι ΕΓΓΡΑΦΕΣ δεν ξαναδοκιμάζονται (όλα ή τίποτα)· η ανάγνωση πριν από την εγγραφή ναι', async () => {
+  const kliseis = [];
+  let sfalmataGet = 1;
+  const fb = orismata => {
+    kliseis.push(orismata[0]);
+    if (orismata[0] === 'database:get') {
+      if (sfalmataGet-- > 0) throw sfalmaFb(124, LIXI_STDERR);
+      writeFileSync(orismata[orismata.indexOf('--output') + 1], JSON.stringify('Ανοιχτό'));
+      return;
+    }
+    throw sfalmaFb(2, 'Error: HTTP Error: 503');
+  };
+  const v = vasiFirebase(fb, { koimisou: async () => {}, tyxaio: () => 0 });
+  await assert.rejects(v.prosElegxo('kolokytha', GUID, enimerosiProsElegxo({ guid: GUID, pr: 7, tora: 0 })), /503/);
+  assert.deepEqual(kliseis, ['database:get', 'database:get', 'database:update'], 'ένα update, καμία επανάληψη');
+  kliseis.length = 0;
+  assert.throws(() => v.arithmos('kolokytha', GUID, 5), /503/);
+  assert.deepEqual(kliseis, ['database:set']);
+});
+
+test('ΓΕΦ-ΑΝΘ-01: perigrafiSfalmatosFirebase — κωδικός πάντα, stderr σε μία γραμμή, χωρίς email', () => {
+  assert.equal(perigrafiSfalmatosFirebase(sfalmaFb(124, `${LIXI_STDERR}\n`)), `κωδικός 124 (λήξη χρόνου) · ${LIXI_STDERR}`);
+  assert.equal(perigrafiSfalmatosFirebase(sfalmaFb(1, '  \n ')), 'κωδικός 1 · κενό stderr');
+  assert.equal(perigrafiSfalmatosFirebase(Object.assign(new Error('x'), { kodikos: null, sima: 'SIGTERM', stderr: '', stdout: 'Error: auth\nline 2' })), 'σήμα SIGTERM · Error: auth line 2');
+  assert.equal(perigrafiSfalmatosFirebase(sfalmaFb(1, `Error: λογαριασμός ${EMAIL}`)), 'κωδικός 1 · Error: λογαριασμός (email κρυμμένο)');
+  assert.equal(perigrafiSfalmatosFirebase(new SyntaxError('Unexpected token')), 'χωρίς κωδικό εξόδου · Unexpected token');
+  assert.ok(perigrafiSfalmatosFirebase(sfalmaFb(1, 'α'.repeat(500))).length < 230);
+});
+
+test('ΓΕΦ-ΑΝΘ-01: ο γύρος — κόλλημα στη λίστα ξεπερνιέται χωρίς σφάλμα γύρου, ένα issue', async () => {
+  let fores = 0;
+  const fb = orismata => {
+    const ex = orismata[orismata.indexOf('--output') + 1];
+    if (orismata.includes('--shallow')) {
+      if (fores++ === 0) throw sfalmaFb(124, LIXI_STDERR);
+      return writeFileSync(ex, JSON.stringify({ [GUID]: true }));
+    }
+    writeFileSync(ex, JSON.stringify(eggrafi()));
+  };
+  const r = rythmisi({ vasi: vasiFirebase(fb, { koimisou: async () => {}, tyxaio: () => 0 }) });
+  r.d.vasi.arithmos = () => {};
+  assert.equal((await gyrosGefyras(r.d)).nea, 1);
+  assert.equal(r.minymata.length, 1);
 });

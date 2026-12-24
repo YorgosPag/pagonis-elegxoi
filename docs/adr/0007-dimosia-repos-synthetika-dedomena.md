@@ -29,5 +29,7 @@ decision-makers: Γιώργος
 
 * `scripts/__tests__/kanones_public.test.mjs` και `scripts/elegxos_public.mjs` (έλεγχος `montela-public` του PR): κανένα μοντέλο στο `public/`.
 * gitleaks στο `.github/workflows/elegxoi-pr.yml` και στο `.githooks/pre-commit`: κανένα κλειδί.
+* `scripts/__tests__/kodikoi_akiniton.test.mjs` (#629, ομάδα «ακίνητο»): κανένας πραγματικός κωδικός ακινήτου σε κώδικα ή τεστ — μόνο συνθετικός (βλ. ADR-0003).
+* `scripts/onoma_ergou.mjs` και `scripts/__tests__/onoma_ergou.test.mjs` (#629, ομάδα «όνομα»): κανένα πραγματικό όνομα έργου σε κώδικα ή τεστ — μόνο `<ergo>` (βλ. ADR-0003).
 
-Λείπει έλεγχος για ονόματα και τιμές του έργου στον κώδικα (βλ. ADR-0003).
+Λείπει έλεγχος για τις υπόλοιπες τιμές του έργου στον κώδικα (βλ. ADR-0003).

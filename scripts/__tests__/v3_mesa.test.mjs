@@ -9,6 +9,7 @@ const {
   mesaEnergo, mpesMesa, simeioMesa, xorosApoOthoni, xorosStinAktina, ORIA_MATIOU, kopseYpsos, ypsosApoUrl, urlMeYpsos, yMatiou,
 } = await import('../../public/v3/mesa.js');
 const index = await import('../../public/v3/index.js');
+const { ypologismosNdc } = await import('../../public/v3/pyrinas.js');
 
 // Όροφος στη στάθμη 6,00: σαλόνι 5×5, υπνοδωμάτιο 4×4 δίπλα (κοινός τοίχος στο x = 5), χώρος άλλου ορόφου, πλάκα.
 const L = 6;
@@ -567,4 +568,141 @@ test('#448 ύψος ματιού: η αλλαγή όσο είσαι μέσα μ�
   const n = v3.kliseis.length;
   m.orisYpsos(1.0);
   assert.equal(v3.kliseis.length, n, 'έξω: τίποτα');
+});
+
+// --- #44 (ΟΥΡΑ-02): κλείδωμα δείκτη, όπως τα PointerLockControls του three.js
+function psevtoDomKleidoma() {
+  const D = psevtoDom();
+  const egg = Object.assign(new EventTarget(), D.egg, {
+    pointerLockElement: null, exits: 0,
+    exitPointerLock() { this.exits++; this.pointerLockElement = null; this.dispatchEvent(new Event('pointerlockchange')); },
+  });
+  let aitimata = 0;
+  Object.assign(D.canvas, {
+    ownerDocument: egg,
+    requestPointerLock() { aitimata++; egg.pointerLockElement = D.canvas; egg.dispatchEvent(new Event('pointerlockchange')); },
+  });
+  return { ...D, egg, aitimata: () => aitimata };
+}
+
+test('#44 κλείδωμα δείκτη: διπλό κλικ κλειδώνει, το ποντίκι γυρίζει τη ματιά χωρίς σύρσιμο, Esc ξεκλειδώνει, δεύτερο Esc βγάζει', () => {
+  const v3 = psevtoV3(), D = psevtoDomKleidoma();
+  const m = mpesMesa(v3, { canvas: D.canvas, feats, xoros: 0 });
+  assert.equal(m.klidomeno, false);
+
+  D.goneas.dispatchEvent(gegonos('dblclick', {}, {}));
+  assert.equal(D.aitimata(), 0, 'διπλό κλικ σε κουμπί πάνω από το 3D: τίποτα');
+  D.goneas.dispatchEvent(gegonos('dblclick', {}, D.canvas));
+  assert.equal(D.aitimata(), 1);
+  assert.equal(m.klidomeno, true);
+
+  const { yaw: yaw0, pitch: pitch0 } = m.katastasi();
+  const kin = stamatima(gegonos('pointermove', { pointerId: 1, movementX: 50, movementY: -25 }, D.canvas));
+  D.goneas.dispatchEvent(kin.e);
+  assert.ok(Math.abs(m.katastasi().yaw - (yaw0 - 50 * 0.004)) < 1e-9, 'κίνηση δεξιά ⇒ στροφή δεξιά, χωρίς πάτημα');
+  assert.ok(m.katastasi().pitch > pitch0, 'κίνηση πάνω ⇒ ματιά πάνω');
+  assert.ok(kin.nai, 'η κίνηση δεν φτάνει στην πλοήγηση του viewer');
+  const kato = stamatima(gegonos('pointerdown', { pointerId: 1, button: 0, clientX: 100, clientY: 50 }, D.canvas));
+  D.goneas.dispatchEvent(kato.e);
+  assert.ok(!kato.nai && !kato.e.defaultPrevented, 'κλειδωμένο: το κλικ πάει στον viewer (επιλογή)');
+
+  D.dv.dispatchEvent(gegonos('keydown', { key: 'Escape' }));
+  assert.equal(D.egg.exits, 1);
+  assert.equal(m.klidomeno, false);
+  assert.ok(m.energo, 'το πρώτο Esc μόνο ξεκλειδώνει');
+  D.dv.dispatchEvent(gegonos('keydown', { key: 'Escape' }));
+  assert.ok(m.energo, 'Esc αμέσως μετά το ξεκλείδωμα: το ίδιο πάτημα (ο browser το στέλνει και στη σελίδα)');
+
+  // ο browser ξεκλείδωσε μόνος του (π.χ. Esc που δεν έφτασε στη σελίδα): ίδια συμπεριφορά
+  D.goneas.dispatchEvent(gegonos('dblclick', {}, D.canvas));
+  assert.equal(m.klidomeno, true);
+  D.egg.pointerLockElement = null; D.egg.dispatchEvent(new Event('pointerlockchange'));
+  assert.equal(m.klidomeno, false);
+  assert.ok(m.energo);
+});
+
+test('#44 κλείδωμα δείκτη: έξοδος ξεκλειδώνει, μετά την έξοδο κανένας ακροατής, kleidoma: false ⇒ καθόλου', async () => {
+  const v3 = psevtoV3(), D = psevtoDomKleidoma();
+  const m = mpesMesa(v3, { canvas: D.canvas, feats, xoros: 0 });
+  D.goneas.dispatchEvent(gegonos('dblclick', {}, D.canvas));
+  m.exodos();
+  assert.equal(D.egg.exits, 1, 'η έξοδος αφήνει τον δείκτη ελεύθερο');
+  assert.equal(m.klidomeno, false);
+  D.goneas.dispatchEvent(gegonos('dblclick', {}, D.canvas));
+  assert.equal(D.aitimata(), 1, 'μετά την έξοδο το διπλό κλικ ανήκει ξανά στη σελίδα');
+
+  const v = psevtoV3(), E = psevtoDomKleidoma();
+  const m2 = mpesMesa(v, { canvas: E.canvas, feats, xoros: 0, kleidoma: false });
+  E.goneas.dispatchEvent(gegonos('dblclick', {}, E.canvas));
+  assert.equal(E.aitimata(), 0);
+  assert.equal(m2.klidomeno, false);
+
+  // ο browser αρνείται (Promise που απορρίπτεται): κανένα σφάλμα, μένει το σύρσιμο
+  const w = psevtoV3(), F = psevtoDom();
+  let klisi = 0;
+  Object.assign(F.canvas, { ownerDocument: Object.assign(new EventTarget(), F.egg), requestPointerLock: () => { klisi++; return Promise.reject(new Error('όχι')); } });
+  const m3 = mpesMesa(w, { canvas: F.canvas, feats, xoros: 0 });
+  F.goneas.dispatchEvent(gegonos('dblclick', {}, F.canvas));
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(klisi, 1);
+  assert.equal(m3.klidomeno, false);
+  m3.exodos();
+});
+
+// #579: η ακτίνα επιλογής, όσο ο δείκτης είναι κλειδωμένος, πάει πάντα από το κέντρο του καμβά
+test('#579 ypologismosNdc: κλειδωμένο ⇒ πάντα κέντρο (0, 0) όσο κι αν είναι παγωμένο το clientX/clientY· ξεκλείδωτο ⇒ ίδιο με πριν', () => {
+  const D = psevtoDomKleidoma();
+  assert.deepEqual(ypologismosNdc(D.canvas, 150, 20), [0.5, 0.6], 'ξεκλείδωτο: κανονικός υπολογισμός per-pixel');
+
+  D.canvas.requestPointerLock();
+  assert.equal(D.egg.pointerLockElement, D.canvas);
+  assert.deepEqual(ypologismosNdc(D.canvas, 150, 20), [0, 0], 'κλειδωμένο: πάντα το κέντρο, ό,τι clientX/clientY κι αν δοθεί (παγωμένο)');
+  assert.deepEqual(ypologismosNdc(D.canvas, 0, 0), [0, 0], 'κλειδωμένο: το ίδιο και με άλλα clientX/clientY');
+
+  D.egg.exitPointerLock();
+  assert.deepEqual(ypologismosNdc(D.canvas, 150, 20), [0.5, 0.6], 'μετά το ξεκλείδωμα: ξανά ο κανονικός υπολογισμός');
+});
+
+test('#44 KLEIDOMA_DEIKTI στο πακέτο', async () => {
+  const { KLEIDOMA_DEIKTI } = await import('../../public/v3/mesa.js');
+  assert.ok(Object.isFrozen(KLEIDOMA_DEIKTI) && KLEIDOMA_DEIKTI.esc_ms > 0);
+});
+
+// #579: σταυρόνημα στο κέντρο + υπενθύμιση «Esc», μόνο όσο ο δείκτης είναι κλειδωμένος
+function psevtoDomKleidomaMeDom() {
+  const D = psevtoDomKleidoma();
+  const afairethikan = [];
+  const paidia = [];
+  D.egg.createElement = () => ({
+    style: {}, textContent: '', attr: {},
+    setAttribute(k, v) { this.attr[k] = v; },
+    append(...p) { this.paidia = (this.paidia ?? []).concat(p); },
+    remove() { afairethikan.push(this); },
+  });
+  D.goneas.append = (...els) => paidia.push(...els);
+  return { ...D, paidia, afairethikan };
+}
+
+test('#579 σταυρόνημα + υπενθύμιση Esc: κρυφά αρχικά, εμφανίζονται στο κλείδωμα, κρύβονται στο ξεκλείδωμα, φεύγουν στην έξοδο', () => {
+  const v3 = psevtoV3(), D = psevtoDomKleidomaMeDom();
+  const m = mpesMesa(v3, { canvas: D.canvas, feats, xoros: 0 });
+  assert.equal(D.paidia.length, 2, 'μπήκαν το σταυρόνημα και η υπενθύμιση');
+  const [stayronima, ypodeixi] = D.paidia;
+  assert.equal(stayronima.attr['aria-hidden'], 'true');
+  assert.equal(ypodeixi.textContent, 'Esc: ελευθερώνει τον δείκτη');
+  assert.equal(stayronima.style.display, 'none', 'κρυφό πριν το κλείδωμα');
+  assert.equal(ypodeixi.style.display, 'none');
+
+  D.goneas.dispatchEvent(gegonos('dblclick', {}, D.canvas));
+  assert.equal(m.klidomeno, true);
+  assert.equal(stayronima.style.display, 'block', 'εμφανίζεται με το κλείδωμα');
+  assert.equal(ypodeixi.style.display, 'block');
+
+  D.egg.exitPointerLock();
+  assert.equal(m.klidomeno, false);
+  assert.equal(stayronima.style.display, 'none', 'κρύβεται με το ξεκλείδωμα');
+  assert.equal(ypodeixi.style.display, 'none');
+
+  m.exodos();
+  assert.deepEqual(D.afairethikan, [stayronima, ypodeixi], 'φεύγουν και τα δύο στην έξοδο');
 });

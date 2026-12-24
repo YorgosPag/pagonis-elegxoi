@@ -9,9 +9,9 @@ import {
 
 const m100 = 100 / (1000 * PX_ANA_MM_CSS);   // μ. ανά px στο 1:100 χωρίς βαθμονόμηση (≈ 0,02646)
 
-test('ΚΑΤ-ΚΛΙΜ ISO 5455: οι τυπικές κλίμακες και τα κουμπιά 1:50 · 1:100 · 1:200', () => {
+test('ΚΑΤ-ΚΛΙΜ ISO 5455: οι τυπικές κλίμακες και τα κουμπιά 1:20 · 1:50 · 1:100 · 1:200 · 1:500', () => {
   assert.deepEqual(ISO_5455, [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]);
-  assert.deepEqual(KOUMPIA, [50, 100, 200]);
+  assert.deepEqual(KOUMPIA, [20, 50, 100, 200, 500]);
   assert.ok(KOUMPIA.every(k => ISO_5455.includes(k)));
   assert.ok(Math.abs(PX_ANA_MM_CSS - 3.7795) < 1e-4, '96 px ανά ίντσα της CSS');
 });

@@ -32,6 +32,7 @@ import {
   syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, piasmenoStinKatopsi, gidLista,
 } from './logiki.js';
 import { KANALI } from './ylika.js';
+import { troposKlik } from './epilogi_katopsis.js';
 import { synola, klik as klikMeri, katevasma, pliktroMeri, synoloStoixeiou, olaTou, ypopsifioi as ypopsifioiMeri, keimenoMeron } from './meri.js';
 
 const KLIK_PX = 5;
@@ -166,7 +167,7 @@ export function epilogi(ctx) {
     if (ctx.metrisi?.energo) return;   // ΣΥΓ-01: όσο μετράμε, το κλικ είναι σημείο μέτρησης (metrisi3d.js), όχι επιλογή
     if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
-    const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
+    const tropos = pollapli ? 'enallagi' : troposKlik(e);   // ΕΠΙΛ-2D-01: ίδιος τρόπος με το κλικ της κάτοψης
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
     const t = ctx.perasma?.gia(e.clientX, e.clientY, KLIK_PX);
     if (t) {
@@ -219,6 +220,7 @@ export function epilogi(ctx) {
   }, { signal });
 
   // ΕΠΙΛ-03: ένδειξη «Tab: επόμενο (2/7) · Esc: όλο το σύνολο» όσο η επιλογή είναι σύνολο (γραμμή κατάστασης του Revit)
+  // ADR-0017 (εισιτήριο 658): ίδιο ντύσιμο με τις σκούρες ετικέτες του 3D (minima_3d.js, ypodeixi.js): --sea/--on-sea σταθερά.
   const goneas = canvas.parentElement;
   const endeixiMeron = egg?.createElement && goneas?.append ? egg.createElement('div') : null;
   if (endeixiMeron) {
@@ -227,7 +229,7 @@ export function epilogi(ctx) {
     endeixiMeron.hidden = true;
     Object.assign(endeixiMeron.style ?? {}, {
       position: 'absolute', left: '50%', bottom: '10px', transform: 'translateX(-50%)', zIndex: '3', maxWidth: 'calc(100% - 180px)', pointerEvents: 'none',
-      padding: '4px 8px', borderRadius: '6px', background: 'rgba(20,24,33,.85)', color: '#fff', font: '12px/1.3 system-ui, sans-serif',
+      padding: '4px 8px', borderRadius: 'var(--r-sm)', background: 'var(--sea)', color: 'var(--on-sea)', font: 'var(--fw-regular) var(--fs-xs)/1.3 var(--font)',
     });
     goneas.append(endeixiMeron);
   }

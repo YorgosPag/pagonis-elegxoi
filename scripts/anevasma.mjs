@@ -1,5 +1,5 @@
-// Ανέβασμα δεδομένων:  node scripts/anevasma.mjs kolokytha
-// Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/anevasma.mjs kolokytha --elegxos
+// Ανέβασμα δεδομένων:  node scripts/anevasma.mjs <ergo>
+// Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/anevasma.mjs <ergo> --elegxos
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

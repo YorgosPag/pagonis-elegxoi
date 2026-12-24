@@ -14,9 +14,9 @@ const CSS = readFileSync(resolve(PUBLIC, 'anazitisi.css'), 'utf8');
 const JS = readFileSync(resolve(PUBLIC, 'anazitisi.js'), 'utf8');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 
-// Τα 32 ακίνητα του έργου: κτίρια Α και Β, όροφοι 1–4, 4 ακίνητα ανά όροφο· μορφή κωδικού «A-DI-2.03 (A2.3)».
-const AKINITA = ['A', 'B'].flatMap(k => [1, 2, 3, 4].flatMap(f => [1, 2, 3, 4].map(n => ({
-  kwd: `${k}-DI-${f}.${String(n).padStart(2, '0')} (${k}${f}.${n})`, onoma: `Διαμέρισμα ${k}${f}.${n}`,
+// Τα 32 ακίνητα του έργου: κτίρια K και N, όροφοι 1–4, 4 ακίνητα ανά όροφο· μορφή κωδικού «K-QQ-2.03 (K2.3)».
+const AKINITA = ['K', 'N'].flatMap(k => [1, 2, 3, 4].flatMap(f => [1, 2, 3, 4].map(n => ({
+  kwd: `${k}-QQ-${f}.${String(n).padStart(2, '0')} (${k}${f}.${n})`, onoma: `Διαμέρισμα ${k}${f}.${n}`,
   typos: n % 2 ? '1 υπνοδωμάτιο' : '2 υπνοδωμάτια', ktirio: k, orofos: `${f}ος όροφος` }))));
 
 test('32 ακίνητα στα δεδομένα του τεστ', () => assert.equal(AKINITA.length, 32));
@@ -28,16 +28,16 @@ test('κάθε ένας από τους 32 κωδικούς βρίσκεται: 
   }
 });
 
-test('«A2» δίνει τα ακίνητα του 2ου ορόφου του Α πρώτα · ελληνικό «Α2» και πεζά «a2» το ίδιο · χωρίς τόνους, με τόνους', () => {
-  const lat = psakse(AKINITA, 'A2').map(a => a.kwd);
-  assert.deepEqual(lat.slice(0, 4), AKINITA.filter(a => a.kwd.startsWith('A-DI-2.')).map(a => a.kwd));
-  assert.deepEqual(psakse(AKINITA, 'Α2').map(a => a.kwd), lat, 'ελληνικό Α');
-  assert.deepEqual(psakse(AKINITA, 'a2').map(a => a.kwd), lat, 'πεζά');
+test('«K2» δίνει τα ακίνητα του 2ου ορόφου του K πρώτα · ελληνικό «Κ2» και πεζά «k2» το ίδιο · χωρίς τόνους, με τόνους', () => {
+  const lat = psakse(AKINITA, 'K2').map(a => a.kwd);
+  assert.deepEqual(lat.slice(0, 4), AKINITA.filter(a => a.kwd.startsWith('K-QQ-2.')).map(a => a.kwd));
+  assert.deepEqual(psakse(AKINITA, 'Κ2').map(a => a.kwd), lat, 'ελληνικό Κ');
+  assert.deepEqual(psakse(AKINITA, 'k2').map(a => a.kwd), lat, 'πεζά');
   assert.equal(psakse(AKINITA, 'υπνοδωματι').length, 32);
   assert.equal(psakse(AKINITA, 'υπνοδωματιο').length, 16);
   assert.equal(psakse(AKINITA, '1 ΥΠΝΟΔΩΜΆΤΙΟ').length, 16);
-  assert.equal(psakse(AKINITA, 'B3.2')[0].kwd, 'B-DI-3.02 (B3.2)');
-  assert.equal(psakse(AKINITA, 'Β3.2')[0].kwd, 'B-DI-3.02 (B3.2)', 'ελληνικό Β');
+  assert.equal(psakse(AKINITA, 'N3.2')[0].kwd, 'N-QQ-3.02 (N3.2)');
+  assert.equal(psakse(AKINITA, 'Ν3.2')[0].kwd, 'N-QQ-3.02 (N3.2)', 'ελληνικό Ν');
   assert.deepEqual(psakse(AKINITA, 'zzz'), []);
   assert.equal(psakse(AKINITA, '').length, 32, 'κενό ερώτημα = όλη η λίστα');
   assert.equal(kanonika('ΌΡΟΦΟΣ'), kanonika('οροφοσ'));
@@ -88,10 +88,10 @@ test('Chromium: Ctrl+K ανοίγει · «A2» δείχνει τον 2ο όρο
     let k = await katastasi(s);
     assert.ok(k.ekso, 'η εστίαση πάει στο πεδίο');
     assert.equal(k.epilogi.length, 32);
-    await grapse(s, 'A2');
+    await grapse(s, 'K2');
     k = await katastasi(s);
-    assert.deepEqual(k.epilogi.slice(0, 4).map(e => e[0]), AKINITA.filter(a => a.kwd.startsWith('A-DI-2.')).map(a => a.kwd));
-    assert.deepEqual(k.epilogi[0], ['A-DI-2.01 (A2.1)', 'true']);
+    assert.deepEqual(k.epilogi.slice(0, 4).map(e => e[0]), AKINITA.filter(a => a.kwd.startsWith('K-QQ-2.')).map(a => a.kwd));
+    assert.deepEqual(k.epilogi[0], ['K-QQ-2.01 (K2.1)', 'true']);
     assert.equal(k.active, 'anazitisi-0');
     await pliktro(s, 'ArrowDown', { vk: 40 });
     k = await katastasi(s);
@@ -104,10 +104,10 @@ test('Chromium: Ctrl+K ανοίγει · «A2» δείχνει τον 2ο όρο
     await pliktro(s, 'ArrowDown', { vk: 40 });
     await pliktro(s, 'Enter', { vk: 13 });
     const url = await s.trexe('return window.__pigaino;');
-    assert.deepEqual(url, ['/meleti.html?ergo=ergo-test&akinito=A-DI-2.02+%28A2.2%29&orofos=2']);
+    assert.deepEqual(url, ['/meleti.html?ergo=ergo-test&akinito=K-QQ-2.02+%28K2.2%29&orofos=2']);
     const q = new URL(url[0], 'http://x').searchParams;
     assert.equal(q.get('ergo'), 'ergo-test');
-    assert.equal(q.get('akinito'), 'A-DI-2.02 (A2.2)');
+    assert.equal(q.get('akinito'), 'K-QQ-2.02 (K2.2)');
     assert.equal(q.has('provoli'), false, 'οι παράμετροι της προβολής δεν ταξιδεύουν');
     assert.equal((await katastasi(s)).anoixto, false, 'μετά το Enter κλείνει');
 
@@ -167,7 +167,7 @@ test('Chromium: κανένα αποτέλεσμα · παγίδα εστίαση
     assert.equal(await s.trexe('return document.activeElement.tagName;'), 'INPUT', 'η εστίαση κυκλώνει μέσα στο παράθυρο');
     for (const w of [1000, 375, 320]) {
       await s.cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 700, deviceScaleFactor: 1, mobile: w < 500 });
-      await s.trexe('const i = document.querySelector("#anazitisi input"); i.value = "A"; i.dispatchEvent(new Event("input"));');
+      await s.trexe('const i = document.querySelector("#anazitisi input"); i.value = "K"; i.dispatchEvent(new Event("input"));');
       const m = await s.trexe(`const r = e => { const b = document.querySelector(e).getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height), b.left >= 0 && b.right <= innerWidth]; };
         return { kyliX: document.documentElement.scrollWidth - document.documentElement.clientWidth, pedio: r('.k-anaz-pedio'), kleisimo: r('.k-anaz-kleisimo'), epilogi: r('.k-anaz-epilogi'), kouti: r('.k-anaz-kouti') };`);
       assert.equal(m.kyliX, 0, `${w} px: οριζόντια κύλιση`);
@@ -177,9 +177,9 @@ test('Chromium: κανένα αποτέλεσμα · παγίδα εστίαση
       }
     }
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
-    await s.trexe('const i = document.querySelector("#anazitisi input"); i.value = "B4.4"; i.dispatchEvent(new Event("input"));');
+    await s.trexe('const i = document.querySelector("#anazitisi input"); i.value = "N4.4"; i.dispatchEvent(new Event("input"));');
     await s.klik('.k-anaz-epilogi');
-    assert.deepEqual(await s.trexe('return window.__pigaino;'), ['/meleti.html?ergo=ergo-test&akinito=B-DI-4.04+%28B4.4%29&orofos=2']);
+    assert.deepEqual(await s.trexe('return window.__pigaino;'), ['/meleti.html?ergo=ergo-test&akinito=N-QQ-4.04+%28N4.4%29&orofos=2']);
     await s.trexe('window.__anaz.anoixe();');
     await s.klikSe(5, 5);   // το φόντο έξω από το πλαίσιο
     assert.equal((await katastasi(s)).anoixto, false, 'κλικ στο φόντο κλείνει');
@@ -212,18 +212,18 @@ test('Ctrl+K πιάνεται και με ελληνικό πληκτρολόγ�
 test('meEpikefalides: κτίριο → όροφος, ίδια σειρά με τη λίστα (και με την κατάταξη του psakse)', () => {
   const x = meEpikefalides(AKINITA);
   assert.equal(x.filter(e => e.eidos === 'akinito').length, 32);
-  assert.deepEqual(x.filter(e => e.eidos === 'ktirio').map(e => e.keimeno), ['Κτίριο A', 'Κτίριο B']);
+  assert.deepEqual(x.filter(e => e.eidos === 'ktirio').map(e => e.keimeno), ['Κτίριο K', 'Κτίριο N']);
   assert.equal(x.filter(e => e.eidos === 'orofos').length, 8);
-  assert.deepEqual(x.slice(0, 3).map(e => e.eidos === 'akinito' ? e.a.kwd : e.keimeno), ['Κτίριο A', '1ος όροφος', 'A-DI-1.01 (A1.1)']);
+  assert.deepEqual(x.slice(0, 3).map(e => e.eidos === 'akinito' ? e.a.kwd : e.keimeno), ['Κτίριο K', '1ος όροφος', 'K-QQ-1.01 (K1.1)']);
   assert.deepEqual(x.filter(e => e.eidos === 'akinito').map(e => e.i), [...Array(32).keys()], 'καμία αλλαγή σειράς');
   // ίδιος όροφος σε άλλο κτίριο: νέα επικεφαλίδα ορόφου
-  const y = meEpikefalides([{ kwd: '1', ktirio: 'A', orofos: '1ος' }, { kwd: '2', ktirio: 'B', orofos: '1ος' }, { kwd: '3', ktirio: 'B', orofos: '1ος' }]);
-  assert.deepEqual(y.map(e => e.eidos === 'akinito' ? e.a.kwd : e.keimeno), ['Κτίριο A', '1ος', '1', 'Κτίριο B', '1ος', '2', '3']);
+  const y = meEpikefalides([{ kwd: '1', ktirio: 'K', orofos: '1ος' }, { kwd: '2', ktirio: 'N', orofos: '1ος' }, { kwd: '3', ktirio: 'N', orofos: '1ος' }]);
+  assert.deepEqual(y.map(e => e.eidos === 'akinito' ? e.a.kwd : e.keimeno), ['Κτίριο K', '1ος', '1', 'Κτίριο N', '1ος', '2', '3']);
   // χωρίς κτίριο / όροφο: καμία επικεφαλίδα
   assert.deepEqual(meEpikefalides([{ kwd: 'X' }]).map(e => e.eidos), ['akinito']);
   // αποτέλεσμα αναζήτησης: οι επικεφαλίδες ακολουθούν τη σειρά της κατάταξης
-  const z = meEpikefalides(psakse(AKINITA, 'A2'));
-  assert.deepEqual(z.slice(0, 2).map(e => e.keimeno), ['Κτίριο A', '2ος όροφος']);
+  const z = meEpikefalides(psakse(AKINITA, 'K2'));
+  assert.deepEqual(z.slice(0, 2).map(e => e.keimeno), ['Κτίριο K', '2ος όροφος']);
 });
 
 test('Chromium: ανοιχτό χωρίς ερώτημα = 32 ακίνητα ανά κτίριο → όροφο· οι επικεφαλίδες δεν είναι επιλογές (τα βέλη τις προσπερνούν)', EPILOGES, async () => {
@@ -236,11 +236,11 @@ test('Chromium: ανοιχτό χωρίς ερώτημα = 32 ακίνητα α�
       return { ktiria: [...l.querySelectorAll('.k-anaz-ktirio')].map(e => e.textContent), orofoi: l.querySelectorAll('.k-anaz-orofos').length,
         rolos: [...l.querySelectorAll('.k-anaz-ktirio, .k-anaz-orofos')].every(e => e.getAttribute('role') === 'presentation'),
         prota: [...l.children].slice(0, 3).map(e => e.className), epiloges: l.querySelectorAll('[role=option]').length };`);
-    assert.deepEqual(r, { ktiria: ['Κτίριο A', 'Κτίριο B'], orofoi: 8, rolos: true, prota: ['k-anaz-ktirio', 'k-anaz-orofos', 'k-anaz-epilogi'], epiloges: 32 });
+    assert.deepEqual(r, { ktiria: ['Κτίριο K', 'Κτίριο N'], orofoi: 8, rolos: true, prota: ['k-anaz-ktirio', 'k-anaz-orofos', 'k-anaz-epilogi'], epiloges: 32 });
     for (let i = 0; i < 4; i++) await pliktro(s, 'ArrowDown', { vk: 40 });
     const k = await katastasi(s);
     assert.equal(k.active, 'anazitisi-4', 'από την 4η του 1ου ορόφου στην 1η του 2ου, χωρίς στάση στην επικεφαλίδα');
-    assert.equal(k.epilogi[4][0], 'A-DI-2.01 (A2.1)');
+    assert.equal(k.epilogi[4][0], 'K-QQ-2.01 (K2.1)');
     assert.deepEqual(s.konsola.filter(LATHI), []);
   } finally { await s.kleise(); }
 });

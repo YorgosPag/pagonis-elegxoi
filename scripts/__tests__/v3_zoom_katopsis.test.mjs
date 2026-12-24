@@ -1,7 +1,7 @@
 // 3D-ZOOM-01 (#47, κατόψεις 2D): κοινό ζουμ των κατόψεων SVG (public/v3/zoom_katopsis.js), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RODELA, ORIA_ZOOM_2D, PARATHYRO_PX, syntelestisRodelas, zoomSeSimeio, parathyroZoom, einaiParathyro } from '../../public/v3/zoom_katopsis.js';
+import { RODELA, ORIA_ZOOM_2D, PARATHYRO_PX, syntelestisRodelas, zoomSeSimeio, parathyroZoom, einaiParathyro, estiasiSeKouti, PERITHORIO_ESTIASIS } from '../../public/v3/zoom_katopsis.js';
 
 const konta = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 const thesiOthonis = (vb, p) => [(p[0] - vb[0]) / vb[2], (p[1] - vb[1]) / vb[3]];   // κλάσμα της οθόνης όπου φαίνεται το p
@@ -95,4 +95,26 @@ test('παράθυρο ή κλικ', () => {
   assert.equal(einaiParathyro(6, 50), false);
   assert.equal(einaiParathyro(50, 3), false);
   assert.equal(einaiParathyro(3, 3, 2), true);
+});
+
+test('«Εστίαση» (F) στο επιλεγμένο: γεμίζει την προβολή με περιθώριο, ίδιο κέντρο, μέσα στα όρια', () => {
+  assert.equal(PERITHORIO_ESTIASIS, 0.15);
+  // εξώστης 4 × 1 μ. σε οθόνη 2:1: πλάτος 4 + 2·0,6 = 5,2 (το ύψος 1,3·2 = 2,6 χωρά)
+  let n = estiasiSeKouti([10, 20, 4, 1], 2);
+  konta(n[2], 5.2); konta(n[3], 2.6); konta(n[0] + n[2] / 2, 12); konta(n[1] + n[3] / 2, 20.5);
+  assert.ok(n[0] < 10 && n[0] + n[2] > 14 && n[1] < 20 && n[1] + n[3] > 21);   // όλο το στοιχείο μέσα, με αέρα
+  // ψηλός χώρος σε φαρδιά οθόνη: κρατά το ύψος
+  n = estiasiSeKouti([0, 0, 2, 10], 2, 0);
+  konta(n[3], 10); konta(n[2], 20);
+  // σημείο (w = h = 0): το ελάχιστο πλάτος, όχι άπειρο ζουμ
+  n = estiasiSeKouti([5, 5, 0, 0], 1);
+  konta(n[2], ORIA_ZOOM_2D.elaxisto); konta(n[0] + n[2] / 2, 5);
+  // τεράστιο: κόβεται στο μέγιστο
+  n = estiasiSeKouti([0, 0, 1e6, 1e6], 1);
+  konta(n[2], ORIA_ZOOM_2D.megisto);
+  // άκυρα
+  assert.equal(estiasiSeKouti(null, 1), null);
+  assert.equal(estiasiSeKouti([0, 0, -1, 1], 1), null);
+  assert.equal(estiasiSeKouti([0, 0, 1, NaN], 1), null);
+  assert.equal(estiasiSeKouti([0, 0, 1, 1], 0), null);
 });

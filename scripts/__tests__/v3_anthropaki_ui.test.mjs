@@ -59,8 +59,8 @@ function neo({ fs = XOROI, fortomenos = true } = {}) {
   const fortose = () => { ctx.FL.set('1', { id: '1', feats: fs }); ctx.anaFortosi.forEach(f => f()); };
   if (fortomenos) fortose();
   const ui = anthropakiUI(ctx);
-  const vres = cls => goneas.ola().find(e => e.className === cls);
-  const olaCls = cls => goneas.ola().filter(e => e.className === cls);
+  const vres = cls => goneas.ola().find(e => e.className.split(' ').includes(cls));
+  const olaCls = cls => goneas.ola().filter(e => e.className.split(' ').includes(cls));
   return { ctx, ui, goneas, egg, ak, kliseis, raf, fortose, vres, olaCls, lavi: vres('v3-mesa-anthropaki'), tora: () => tora };
 }
 const gegonos = (typos, extra = {}) => Object.assign(new Event(typos), { button: 0, pointerId: 1, clientX: 0, clientY: 0, ...extra });
@@ -195,20 +195,20 @@ test('ΣΥΓ-06 metakinise: χώρος μέσα σε χώρο ⇒ ο μικρό�
 test('3D-ΜΕΣΑ-01 φάση 4 akinito: kod του IfcSpace του ακινήτου, μετάβαση στον όροφό του, μέσα στο μεγαλύτερο δωμάτιο', async () => {
   const t = neo();
   const B = [
-    { n: 'Διαμέρισμα Α2.1', kod: 'A-DI-2.01', ifc: 'IfcSpace.INTERNAL', bb: [0, 6, -8, 10, 8.9, 0] },
-    { n: 'ΣΑΛΟΝΙ', kod: 'A-DI-2.01-01', ifc: 'IfcSpace.INTERNAL', bb: [0.2, 6, -7.8, 6, 8.9, -2] },
-    { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', kod: 'A-DI-2.01-02', ifc: 'IfcSpace.USERDEFINED', bb: [6.2, 6, -7.8, 9.8, 8.9, -5] },
+    { n: 'Διαμέρισμα Α2.1', kod: 'K-QQ-2.01', ifc: 'IfcSpace.INTERNAL', bb: [0, 6, -8, 10, 8.9, 0] },
+    { n: 'ΣΑΛΟΝΙ', kod: 'K-QQ-2.01-01', ifc: 'IfcSpace.INTERNAL', bb: [0.2, 6, -7.8, 6, 8.9, -2] },
+    { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', kod: 'K-QQ-2.01-02', ifc: 'IfcSpace.USERDEFINED', bb: [6.2, 6, -7.8, 9.8, 8.9, -5] },
   ];
   t.ctx.FL.set('2', { id: '2', feats: B });
   const pigi = [];
   t.ctx.valeOrofo = async id => { pigi.push(String(id)); t.ctx.orofos = String(id); };
   const mesa = [];
   t.ctx.ev.on('mesa', m => mesa.push(m));
-  assert.deepEqual(t.ui.vres('A-DI-2.01'), { orofos: '2', akinito: 0, xoros: 1 });
-  assert.equal(t.ui.vres('A-DI-2.0'), null, 'ακριβής ισότητα');
-  assert.equal(await t.ui.akinito('A-DI-9.99'), false, 'κωδικός που λείπει');
+  assert.deepEqual(t.ui.vres('K-QQ-2.01'), { orofos: '2', akinito: 0, xoros: 1 });
+  assert.equal(t.ui.vres('K-QQ-2.0'), null, 'ακριβής ισότητα');
+  assert.equal(await t.ui.akinito('K-QQ-9.99'), false, 'κωδικός που λείπει');
   assert.equal(t.kliseis.length, 0);
-  assert.equal(await t.ui.akinito('A-DI-2.01'), true);
+  assert.equal(await t.ui.akinito('K-QQ-2.01'), true);
   assert.deepEqual(pigi, ['2'], 'πήγε στον όροφο του ακινήτου');
   assert.equal(mesa.at(-1).xoros, 1, 'το μεγαλύτερο δωμάτιο');
   assert.equal(t.kliseis.at(-1).thesi[1], 6 + 1.7, 'ύψος ματιού πάνω από το δάπεδο του ορόφου');
@@ -241,12 +241,12 @@ test('#448 ρύθμιση ύψους ματιού: από το ?matia=, ζωντ
     ploigisi: { api: { katastasi: () => structuredClone(tora), orise: k => { kliseis.push(structuredClone(k)); tora = { ...tora, ...structuredClone(k) }; } } },
   };
   const ui = anthropakiUI(ctx);
-  const pedio = goneas.ola().find(e => e.className === 'v3-mesa-matia-timi');
+  const pedio = goneas.ola().find(e => e.className.split(' ').includes('v3-mesa-matia-timi'));
   assert.ok(pedio, 'πεδίο ύψους ματιού');
   assert.equal(pedio.min, '0.9'); assert.equal(pedio.max, '2');
   assert.equal(ui.ypsos, 1.2, 'από το ?matia=');
   assert.equal(pedio.value, '1.20');
-  goneas.ola().find(e => e.className === 'v3-mesa-anthropaki').dispatchEvent(gegonos('click'));
+  goneas.ola().find(e => e.className.split(' ').includes('v3-mesa-anthropaki')).dispatchEvent(gegonos('click'));
   assert.ok(Math.abs(kliseis.at(-1).thesi[1] - (L + 1.2)) < 1e-9, 'μπαίνει στο ύψος του URL');
   const [x, , z] = kliseis.at(-1).thesi;
 

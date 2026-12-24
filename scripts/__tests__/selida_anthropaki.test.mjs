@@ -50,7 +50,7 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
       const l = document.querySelector(${JSON.stringify(LAVI)}).getBoundingClientRect(), b = c.getBoundingClientRect();
       const pano = Math.max(b.top, 0), kato = Math.min(b.bottom, innerHeight);
       return [[l.left + l.width / 2, l.top + l.height / 2], [b.left + b.width / 2, (pano + kato) / 2]];`);
-    assert.equal(await s.trexe(`return document.elementFromPoint(${apo[0]}, ${apo[1]})?.className;`), LAVI.slice(1), 'το ανθρωπάκι κάτω από τον δείκτη');
+    assert.equal(await s.trexe(`return !!document.elementFromPoint(${apo[0]}, ${apo[1]})?.classList.contains('${LAVI.slice(1)}');`), true, 'το ανθρωπάκι κάτω από τον δείκτη');
     assert.equal(await s.trexe(`return document.elementFromPoint(${pros[0]}, ${pros[1]})?.id;`), 'v3', 'ο καμβάς στο σημείο αφήματος');
     await s.trexe(`window.__ag = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click']) document.addEventListener(t, e => __ag.push([t, e.pointerId, e.target.id || e.target.className]), true);`);
     await pontiki('mouseMoved', apo);
@@ -109,7 +109,7 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     // Το κουμπί ξαναμετριέται: μετά την είσοδο / έξοδο η σελίδα μπορεί να κύλησε.
     apo.splice(0, 2, ...await s.trexe(`const l = document.querySelector(${JSON.stringify(LAVI)}).getBoundingClientRect();
       return [l.left + l.width / 2, l.top + l.height / 2];`));
-    assert.equal(await s.trexe(`return document.elementFromPoint(${apo[0]}, ${apo[1]})?.className;`), LAVI.slice(1), 'το ανθρωπάκι κάτω από τον δείκτη (2)');
+    assert.equal(await s.trexe(`return !!document.elementFromPoint(${apo[0]}, ${apo[1]})?.classList.contains('${LAVI.slice(1)}');`), true, 'το ανθρωπάκι κάτω από τον δείκτη (2)');
     await pontiki('mouseMoved', apo);
     await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
     for (const p of [[apo[0] - 40, apo[1] - 40], [apo[0] - 20, apo[1] - 20], apo]) await pontiki('mouseMoved', p, { buttons: 1 });

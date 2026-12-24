@@ -10,8 +10,8 @@ const { Gegonota } = await import('../../public/v3/gegonota.js');
 
 const SHA = 'b'.repeat(64);
 const FEATS = [
-  { kod: 'A-DI-1.01', n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', f: '1', bb: [0, 3, -8, 6, 5.9, -3] },
-  { kod: 'A-DI-2.01', n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', f: '2', bb: [0, 6, -8, 6, 8.9, -3] },
+  { kod: 'K-QQ-1.01', n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', f: '1', bb: [0, 3, -8, 6, 5.9, -3] },
+  { kod: 'K-QQ-2.01', n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', f: '2', bb: [0, 6, -8, 6, 8.9, -3] },
   { kod: 'K-1', n: 'ΚΛΙΜΑΚΟΣΤΑΣΙΟ', ifc: 'IfcSpace', f: '1', bb: [7, 3, -8, 9, 5.9, -6] },
 ];
 function mesh(fid, layer) {
@@ -90,8 +90,8 @@ test('featsOrofou: οι χώροι του ορόφου με fid, [] πριν φ�
   const x = xoroi3d(ctx);
   assert.deepEqual(x.featsOrofou('1'), []);
   await x.fortose();
-  assert.deepEqual(x.featsOrofou('1').map(f => [f.kod, f.fid]), [['A-DI-1.01', 0], ['K-1', 2]]);
-  assert.deepEqual(x.featsOrofou(2).map(f => f.kod), ['A-DI-2.01']);
+  assert.deepEqual(x.featsOrofou('1').map(f => [f.kod, f.fid]), [['K-QQ-1.01', 0], ['K-1', 2]]);
+  assert.deepEqual(x.featsOrofou(2).map(f => f.kod), ['K-QQ-2.01']);
   assert.deepEqual(x.orofoi().sort(), ['1', '2']);
 });
 

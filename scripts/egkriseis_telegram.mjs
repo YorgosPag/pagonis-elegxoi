@@ -21,12 +21,16 @@
 // Μετά από κάθε έγκριση και κάθε 15': fast-forward του φακέλου στο origin/main (sygxronismos_fakelou.mjs).
 // ΠΥΛΗ-Γ (#436): κάθε 60'' η πύλη (pyli_g.mjs): status dekto-syntonisti, αφαίρεση elegxthike-claude σε νέο commit,
 // μηνύματα «🔔 Έγκριση PR» και «✅ Ελέγχθηκε — έτοιμο για έγκριση» (πριν τα έκαναν τα workflows pull_request_target).
+// TG-ΚΟΥΜΠΙΑ-01 (#545): τα πατήματα τα παίρνει και τα απαντά αμέσως ο δέκτης σε δικό του worker (telegram_paralavi.mjs)·
+// κάθε μήνυμα με κουμπιά καταγράφεται (telegram_minymata.mjs) και, όταν το PR εγκριθεί / μπει / κλείσει, γίνεται «✅ Εγκρίθηκε» /
+// «✅ Μπήκε» / «⛔ Κλειστό» χωρίς κουμπιά.
 // ΘΕΜ-01 (#61, #182): κάθε 60'' η γέφυρα θεμάτων 3D (gefyra_thematon.mjs): νέο θέμα της σελίδας → issue στο GitHub + Telegram.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ghDiavase } from './anamoni_apofasis.mjs';
+import { fakelosPagonis } from './fakelos_katastasis.mjs';
 import { KATHE_ELEGXO_MS, apantisiGiorgou, elegxeErotiseis, ghErotiseis } from './erotiseis_loridon.mjs';
 import { elegxeLorides, mnimiLoridon } from './lorides.mjs';
 import { krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi, tiLeipei } from './egkriseis_anamoni.mjs';
@@ -44,9 +48,14 @@ import {
   apotypomaKodika, fylakasKodika, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi,
 } from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
+import { KATHE_MITROO_MS, enimeroseMitroo } from './mitroo_ergasion.mjs';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
+import { prosorinoSfalma } from './gh_async.mjs';
+import { stamatiseBot } from './bot_stamatima.mjs';
+import { enimeroseMinymataPR, meKatagrafi, mitrooSeArxeio } from './telegram_minymata.mjs';
+import { PLIROFORIA, endeixi, ergatisParalavis } from './telegram_paralavi.mjs';
 
-export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
+export const FAKELOS = fakelosPagonis();
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
 /** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */
@@ -54,9 +63,7 @@ export const ANAMONES_MS = Object.freeze([2_000, 5_000, 15_000]);
 /** ΠΥΛΗ-04 (5): αναμονή πριν από κάθε επανάληψη του merge, ΜΟΝΟ για προσωρινά σφάλματα (#29: «GraphQL: Something went wrong»). */
 export const ANAMONES_MERGE_MS = Object.freeze([5_000, 15_000, 45_000]);
 /** Προσωρινό σφάλμα δικτύου / του GitHub: αξίζει επανάληψη. Κάθε άλλο (σύγκρουση, άλλη κεφαλή, δικαιώματα) = οριστικό. */
-export const prosorinoSfalma = minyma =>
-  /something went wrong|timeout|timed out|ETIMEDOUT|ECONNRESET|EAI_AGAIN|TLS handshake|connection reset|unexpected EOF|HTTP 50[0234]|\b50[234] /i
-    .test(String(minyma || ''));
+export { prosorinoSfalma };
 /** Όριο κάθε κλήσης gh του ίχνους: μια κρεμασμένη σύνδεση δεν κρατά για πάντα τα κουμπιά και το μήνυμα. */
 const ORIO_IXNOUS_MS = 120_000;
 /** Όριο των κλήσεων gh που γίνονται σε ΚΑΘΕ γύρο (ανάγνωση PR, αρχεία, merge): μια κρεμασμένη κλήση δεν σταματά τον βρόχο
@@ -163,6 +170,8 @@ async function vima(d, pr, onoma, energeia) {
  *  να αργεί λεπτά· το μήνυμα τελευταίο, για να λέει τι απέτυχε. */
 async function metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile }) {
   await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'egkrisi' });
+  // ΜΗΤΡ-ΕΡΓ-01 (#688): το μητρώο ολοκληρωμένων ξαναγράφεται μετά από κάθε merge· σφάλμα του δεν επηρεάζει ποτέ το merge.
+  if (d.mitrooErgasion) await d.mitrooErgasion().catch(e => d.log?.(`μητρώο εργασιών: ${e.message}`));   // μόνο στον πραγματικό βρόχο· τα τεστ δεν καλούν GitHub
 }
 
 /** Το ίχνος μιας απόφασης (ΠΥΛΗ-03 για την έγκριση· ΠΥΛΗ-04 (1): το ίδιο και για την απόρριψη, ώστε αποτυχία του σχολίου
@@ -285,8 +294,10 @@ export async function xeirisou(u, d) {
   if (!cq) return 'agnoeitai';
   // Το Telegram δέχεται απάντηση σε πάτημα μόνο για ~15'' («query is too old»). Απαντάμε ΑΜΕΣΩΣ, πριν από κάθε αργή κλήση
   // στο GitHub, και το αποτέλεσμα έρχεται ως κανονικό μήνυμα. Αν η απάντηση αποτύχει, η απόφαση ΔΕΝ σταματά στη μέση.
-  const apanta = keimeno => d.tg('answerCallbackQuery', { callback_query_id: cq.id, text: keimeno.slice(0, 190) })
-    .catch(e => d.log(`✗ απάντηση στο πάτημα: ${e.message}`));
+  // TG-ΚΟΥΜΠΙΑ-01 (#545): ο δέκτης (telegram_paralavi.mjs) έχει ήδη απαντήσει και βάλει «⏳» ⇒ εδώ καμία δεύτερη απάντηση
+  const apanta = keimeno => (u.apantithike ? Promise.resolve()
+    : d.tg('answerCallbackQuery', { callback_query_id: cq.id, text: keimeno.slice(0, 190) })
+      .catch(e => d.log(`✗ απάντηση στο πάτημα: ${e.message}`)));
   if (String(cq.from?.id) !== d.chatId || String(cq.message?.chat?.id) !== d.chatId) {
     d.log(`✗ κουμπί από άγνωστο λογαριασμό ${cq.from?.id} (chat ${cq.message?.chat?.id}): αγνοήθηκε`);
     await apanta('Δεν επιτρέπεται.');
@@ -307,23 +318,40 @@ export async function xeirisou(u, d) {
   // ελήφθη, ακόμη κι αν το GitHub αργεί λεπτά. Στο τέλος: η κατάληξη στη θέση τους, ή τα κουμπιά ξανά αν χρειάζονται.
   const koumpia = reply_markup => d.tg('editMessageReplyMarkup', { chat_id: d.chatId, message_id: cq.message.message_id, reply_markup })
     .catch(e => { if (!/message is not modified/.test(e.message)) d.log(`✗ [PR ${onomaPR(k)}] κουμπιά του μηνύματος: ${e.message}`); });
-  await koumpia(endeixi(k.praxi === 'e' ? '⏳ σε εξέλιξη: «Εγκρίνω»' : '⏳ σε εξέλιξη: «Απορρίπτω»'));
+  if (!u.apantithike) await koumpia(endeixi(k.praxi === 'e' ? '⏳ σε εξέλιξη: «Εγκρίνω»' : '⏳ σε εξέλιξη: «Απορρίπτω»'));
   const apotyxia = { logos: null };
   let apotelesma;
   try { apotelesma = await ektelesePatima(cq, k, d, apotyxia); } catch (e) {
     await koumpia(meKoumpia(k, `✗ απέτυχε: ${e.message}`));
     throw e;
   }
-  if (KRATOUN_KOUMPIA.has(apotelesma)) await koumpia(meKoumpia(k, apotyxia.logos && `✗ απέτυχε: ${apotyxia.logos}`));
+  const katastasi = KATASTASI_APOTELESMATOS[apotelesma] || (apotelesma === 'idi' ? apotyxia.katastasi : null);
+  // TG-ΚΟΥΜΠΙΑ-01: έγκριση σε αναμονή ⇒ «✅ Εγκρίθηκε» με μόνο το «❌ Απορρίπτω»· αν το μήνυμα δεν έχει κείμενο (παλιό), τα κουμπιά όπως πριν
+  const egkrisiSeAnamoni = katastasi === 'egkrithike' && typeof cq.message?.text === 'string' && cq.message.text;
+  if (KRATOUN_KOUMPIA.has(apotelesma) && !egkrisiSeAnamoni) await koumpia(meKoumpia(k, apotyxia.logos && `✗ απέτυχε: ${apotyxia.logos}`));
+  if (katastasi) await enimeroseMinymata(d, k, katastasi, cq.message);
   return apotelesma;
 }
 
-/** callback_data του κουμπιού-ένδειξης: δεν διαβάζεται ως απόφαση (diavaseKoumpi → null). */
-export const PLIROFORIA = 'pliroforia';
+/** Η κατάσταση που δείχνουν τα μηνύματα του PR μετά από ένα πάτημα (TG-ΚΟΥΜΠΙΑ-01). */
+const KATASTASI_APOTELESMATOS = Object.freeze({
+  egkrithike: 'mpike', aporrifthike: 'aporrifthike', 'anamoni-claude': 'egkrithike', 'xoris-elegxous': 'egkrithike',
+});
+
+/** Τα μηνύματα του PR (μητρώο + το μήνυμα του πατήματος, αν έχει κείμενο) γίνονται «✅ Εγκρίθηκε» / «✅ Μπήκε» / «⛔ Κλειστό» /
+ *  «❌ Απορρίφθηκε» χωρίς κουμπιά. Δεν πετά ποτέ (enimeroseMinymataPR)· χωρίς μητρώο και χωρίς κείμενο δεν κάνει τίποτα. */
+async function enimeroseMinymata(d, k, katastasi, minyma = null) {
+  const m = minyma && typeof minyma.text === 'string' && minyma.text ? minyma : null;
+  if (!d.mitroo && !m) return 0;
+  // έγκριση / απόρριψη αφορούν την έκδοση του κουμπιού· «μπήκε» / «κλειστό» όλο το PR
+  const sha = katastasi === 'egkrithike' || katastasi === 'aporrifthike' ? k.sha : null;
+  return enimeroseMinymataPR(d, k.repo, k.n, katastasi, { minyma: m, k, sha });
+}
+
+/** callback_data του κουμπιού-ένδειξης και το κουμπί-ένδειξη: ζουν στο telegram_paralavi.mjs (τα χρησιμοποιεί και ο δέκτης). */
+export { PLIROFORIA, endeixi };
 /** Καταλήξεις όπου η απόφαση ΔΕΝ ολοκληρώθηκε και ο Γιώργος πρέπει να μπορεί να ξαναπατήσει (ή να απορρίψει). */
 const KRATOUN_KOUMPIA = new Set(['kokkinoi', 'allages', 'anamoni-claude', 'xoris-elegxous', 'sfalma']);
-/** Ένα κουμπί-ένδειξη στη θέση των κουμπιών απόφασης (το Telegram κόβει μεγάλα κείμενα· κρατάμε 60 χαρακτήρες). */
-export const endeixi = keimeno => ({ inline_keyboard: [[{ text: String(keimeno).slice(0, 60), callback_data: PLIROFORIA }]] });
 /** Τα κουμπιά απόφασης της ΙΔΙΑΣ έκδοσης, με προαιρετική ένδειξη από πάνω (π.χ. «✗ απέτυχε: …»). */
 const meKoumpia = (k, keimeno) => {
   const p = pliktrologio(k.n, k.sha, k.kod);
@@ -385,6 +413,7 @@ async function ektelesePatima(cq, k, d, apotyxia) {
       : pr.etiketes.includes(ETIKETES.egkrithike) || d.apofasismena.has(kleidi) ? 'έχει ήδη εγκριθεί'
         : pr.etiketes.includes(ETIKETES.aporrifthike) ? 'έχει ήδη απορριφθεί' : null;
   if (idi) {
+    apotyxia.katastasi = pr.state === 'MERGED' ? 'mpike' : pr.state !== 'OPEN' ? 'kleisto' : null;
     kataxorise('«Απορρίπτω»');
     d.log(`[PR ${onomaPR(k)}] ${patima} χωρίς ενέργεια: ${idi}`);
     await steile(`ℹ️ Το PR ${onomaPR(k)} ${idi}.${simeiosi}`);
@@ -591,7 +620,15 @@ export async function elegxeAnamones(d) {
     return ['sfalma'];
   }
   for (const e of oles) {
-    try { apotelesmata.push(await miaAnamoni(e, d)); } catch (err) {
+    try {
+      const r = await miaAnamoni(e, d);
+      apotelesmata.push(r);
+      // TG-ΚΟΥΜΠΙΑ-01: τα μηνύματα του PR στο μητρώο δείχνουν την κατάληξη, χωρίς κουμπιά
+      const katastasi = { egkrithike: 'mpike', idi: 'mpike', kleisto: 'kleisto', 'aporrifthike-idi': 'aporrifthike', kokkinoi: 'akyrothike', 'nea-ekdosi': 'akyrothike' }[r];
+      if (katastasi && d.mitroo) {
+        await enimeroseMinymataPR(d, e.repo, e.n, katastasi, { sha: katastasi === 'akyrothike' ? e.sha : null });
+      }
+    } catch (err) {
       d.log(`✗ έγκριση σε αναμονή ${e.repo}#${e.n}: ${err.message}`);
       apotelesmata.push('sfalma');
     }
@@ -599,9 +636,14 @@ export async function elegxeAnamones(d) {
   return apotelesmata;
 }
 
-/** Ένας γύρος long polling. offset = η πρώτη ενημέρωση που δεν έχει διαβαστεί· επιστρέφει το νέο. */
+/** Ένας γύρος long polling. offset = η πρώτη ενημέρωση που δεν έχει διαβαστεί· επιστρέφει το νέο.
+ *  TG-ΚΟΥΜΠΙΑ-01 (#545): με ζωντανό δέκτη (d.paralavi, worker) οι ενημερώσεις έρχονται από την ουρά του, ήδη απαντημένες·
+ *  getUpdates εδώ ΜΟΝΟ χωρίς δέκτη (--mia, ή ο worker έπεσε), από μετά την τελευταία που ήρθε από αυτόν. */
 export async function gyros(d, offset, timeoutS = 50) {
-  const ens = await d.tg('getUpdates', { offset, timeout: timeoutS, allowed_updates: ['callback_query', 'message'] });
+  const p = d.paralavi;
+  if (p) offset = Math.max(offset, p.offset());
+  const ens = p && (p.zei() || p.ekkremi()) ? await p.pare(timeoutS * 1000)
+    : await d.tg('getUpdates', { offset, timeout: timeoutS, allowed_updates: ['callback_query', 'message'] });
   const apotelesmata = [];
   for (const u of ens) {
     try { apotelesmata.push(await xeirisou(u, d)); } catch (e) {
@@ -609,7 +651,7 @@ export async function gyros(d, offset, timeoutS = 50) {
       d.log(`✗ ενημέρωση ${u.update_id}${k ? ` (${k.repo}#${k.n})` : ''}: ${e.message}`);
       apotelesmata.push('sfalma');
     }
-    offset = u.update_id + 1;
+    offset = Math.max(offset, u.update_id + 1);
     d.grapseOffset?.(offset);
   }
   return { offset, apotelesmata };
@@ -655,10 +697,14 @@ async function trexe() {
   }
   writeFileSync(kl, String(process.pid));
   const fOffset = join(FAKELOS, 'egkriseis_offset.json');
+  // TG-ΚΟΥΜΠΙΑ-01: κάθε μήνυμα με κουμπιά καταγράφεται, ώστε να ενημερώνεται όταν το PR εγκριθεί / μπει / κλείσει
+  const mitroo = mitrooSeArxeio(join(FAKELOS, 'telegram_minymata.json'));
   const d = {
-    chatId: String(rythmiseis.chat_id), tg: telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), gh: pelatesGh(repo => ghCli(repo, spawnSync, { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
+    mitroo,
+    chatId: String(rythmiseis.chat_id), tg: meKatagrafi(telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), mitroo), gh: pelatesGh(repo => ghCli(repo, spawnSync, { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
+    mitrooErgasion: () => enimeroseMitroo({ log: m => d.log(m) }),
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
@@ -672,20 +718,30 @@ async function trexe() {
   let teleytaioSygx = 0;
   let teleytaioErotiseon = 0;
   let epomenoThematon = 0;
+  let epomenoMitroo = 0;
   let epomeniPyli = 0;
   const pelatesPylis = new Map();
   // ΠΥΛΗ-Γ (#446): η πύλη σε δικό της worker thread, ώστε τα spawnSync της γέφυρας / του συγχρονισμού να μην τη
   // σταματούν για λεπτά. Το κλειδί περνά μόνο στη μνήμη (workerData). Με --mia, ή αν ο worker πέσει, τρέχει στον βρόχο.
-  const ergatis = mia ? { zei: () => false, stamata: async () => {} } : ergatisPylis({
+  const ergatisPyl = mia ? { zei: () => false, stamata: async () => {} } : ergatisPylis({
     ftiaxe: () => new Worker(new URL('./pyli_g_ergatis.mjs', import.meta.url),
       { workerData: { kleidi: diavaseKleidi(), chatId: d.chatId, fakelos: FAKELOS } }),
     log: d.log,
   });
+  // TG-ΚΟΥΜΠΙΑ-01 (#545): ο δέκτης των πατημάτων σε δικό του worker: απάντηση σε δευτερόλεπτα, όσο κι αν μπλοκάρει ο βρόχος.
+  // Με --mia, ή αν ο worker πέσει, το gyros ξαναπαίρνει τις ενημερώσεις μόνο του (όπως πριν).
+  d.paralavi = mia ? null : ergatisParalavis({
+    ftiaxe: () => new Worker(new URL('./telegram_paralavi_ergatis.mjs', import.meta.url),
+      { workerData: { kleidi: diavaseKleidi(), chatId: d.chatId, fakelos: FAKELOS } }),
+    log: d.log,
+  });
+  // και οι δύο workers τελειώνουν πριν φύγει η κλειδαριά (κανένα διπλό μήνυμα, κανένα δεύτερο getUpdates)
+  const ergatis = { zei: ergatisPyl.zei, stamata: () => Promise.all([ergatisPyl.stamata(), d.paralavi?.stamata()]) };
   const pyli = {
     gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo)).get(repo),
-    tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
+    tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log, minymata: mitroo,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
   };
-  const gefyra = { vasi: vasiFirebase(), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
+  const gefyra = { vasi: vasiFirebase(undefined, { log: d.log }), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
   // BOT-ΕΠΑΝ-01 (#488): ίδιο σφάλμα της γέφυρας N φορές ⇒ ΜΙΑ ειδοποίηση· νέος κώδικας στον δίσκο ⇒ επανεκκίνηση, όποιος κι αν τον έφερε
   const sfalmataGefyras = fylakasSfalmatonGefyras({ N: sfalmataApoRythmiseis(rythmiseis), steile: fakelos.steile, log: d.log });
   const kodikas = fylakasKodika({ apotypoma: () => apotypomaKodika(RIZA) });
@@ -707,6 +763,10 @@ async function trexe() {
           epomeniPyli = Date.now() + KATHE_PYLI_MS;
           pyli.mnimi ||= mnimiPylisSeArxeio(join(FAKELOS, 'pyli_g.json'));   // ό,τι έγραψε ο worker: κανένα διπλό μήνυμα
           await gyrosPylis(pyli).catch(e => d.log(`✗ πύλη: ${e.message.slice(0, 300)}`));
+        }
+        if (Date.now() >= epomenoMitroo) {   // ΜΗΤΡ-ΕΡΓ-01 (#688): και τα merge από το web· idempotent (χωρίς αλλαγή δεν γίνεται edit)
+          epomenoMitroo = Date.now() + KATHE_MITROO_MS;
+          await d.mitrooErgasion().catch(e => d.log(`μητρώο εργασιών: ${e.message.slice(0, 300)}`));
         }
         if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
           epomenoThematon = Date.now() + KATHE_THEMATA_MS;
@@ -744,6 +804,11 @@ async function trexe() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href && process.argv.includes('--stamata')) {
+  // #576: το Stop-ScheduledTask κλείνει μόνο το wscript· αυτό κλείνει το ίδιο το node από την κλειδαριά (αρχείο PID)
+  const r = stamatiseBot(join(FAKELOS, 'egkriseis_telegram.lock'));
+  console.log(r.minyma);
+  if (!r.stamatise && r.pid) process.exitCode = 1;
+} else if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   trexe().catch(e => { console.error(`✗ ${e.message}`); process.exitCode = 1; });
 }
