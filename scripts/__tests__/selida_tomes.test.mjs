@@ -11,7 +11,6 @@ const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
-const yp = ms => new Promise(r => setTimeout(r, ms));
 const MM = 1e-3;
 
 async function anoixe(query = '?provoli=3d', klasiko = true) {
@@ -44,6 +43,15 @@ const grammes = s => s.trexe(`return [...document.querySelectorAll('#gtomi .tmg'
   return { apo: g.classList.contains('tmg-apo'), gramma: g.dataset.tomi, thea: g.dataset.thea, x1: +l.getAttribute('x1'), y1: +l.getAttribute('y1'), x2: +l.getAttribute('x2'), y2: +l.getAttribute('y2'),
     grammata: [...g.querySelectorAll('.tmt')].map(t => t.textContent), veli: g.querySelectorAll('.tmk').length, paxia: g.querySelectorAll('.tmp').length, mikos: Math.max(b.width, b.height) }; });`);
 const lathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
+/**
+ * Ενέργεια που ξεκινά ομαλή μετάβαση της κάμερας, και αναμονή ώσπου να τελειώσει: η σελίδα στέλνει 'kamera' στο τέλος
+ * κάθε μετάβασης (ploigisi.js). Ακούμε ΠΡΙΝ από την ενέργεια. Αντί για σταθερό χρόνο, που σε αργό CI δεν φτάνει (#669).
+ */
+async function meKinisiKameras(s, energeia) {
+  await s.trexe(`window.__kameraTelos = false; __v3.on('kamera', function f() { window.__kameraTelos = true; __v3.off('kamera', f); });`);
+  await energeia();
+  await s.perimene('window.__kameraTelos', 'τέλος της μετάβασης της κάμερας');
+}
 const konta = (a, b, an = MM) => Math.abs(a - b) < an;
 
 test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), πληκτρολόγηση = σύρσιμο, βέλη ±0,01 / ±0,10, εκτός ορίων → μήνυμα', EPILOGES, async () => {
@@ -213,6 +221,9 @@ const OPSI = `(() => { const t = __v3.tomi.katastasi(), k = __v3.kamera.katastas
   return JSON.parse(JSON.stringify({ epipeda: t.epipeda, tomi: [t.orizontia, t.anapodiOrizontias, t.katheti, t.anapodi, t.metra && t.metra.timi, t.ypsos && t.ypsos.sxetiko],
     kamera: [k.provoli, ...k.thesi, ...k.kateythynsi, ...k.pano, k.ypsos], oratotita: [o.visibility.default_visibility, o.visibility.exceptions.map(e => e.ifc_guid).sort(), o.kryfa], orofos: __v3.trexonOrofos, leitourgia: __v3.leitourgia,
     koumpia: [...document.querySelectorAll('#v3modes [aria-pressed=true], #v3cuts [aria-pressed=true], #floors [aria-pressed=true]')].map(b => b.dataset.m || b.dataset.c || b.dataset.f) })); })()`;
+/** Αναμονή ώσπου η κάμερα να είναι η κάμερα της όψης A (ίδια σύγκριση με το idiaOpsi). */
+const kameraOpsis = (s, A) => s.perimene(`(() => { const k = __v3.kamera.katastasi(), a = ${JSON.stringify(A.kamera)}, b = [k.provoli, ...k.thesi, ...k.kateythynsi, ...k.pano, k.ypsos];
+  return b[0] === a[0] && b.slice(1).every((v, i) => Math.abs(v - a[i + 1]) < 1e-3); })()`, 'η κάμερα έφτασε στην κάμερα της όψης');
 function idiaOpsi(a, b, ti) {
   assert.deepEqual({ ...a, kamera: null }, { ...b, kamera: null }, ti);
   assert.equal(a.kamera[0], b.kamera[0], `${ti}: προβολή κάμερας`);
@@ -233,7 +244,7 @@ test('ΤΟΜ-01 αποθηκευμένη τομή: όνομα → ένα κλι�
     await grapse(s, '#v3hrel', '1,2'); await afise(s);
     const gid = await s.trexe(`const gid = __v3.stoixeia('2')[1].gid; if (!gid) throw new Error('στοιχείο χωρίς gid'); __v3.oratotita.vale({ orofos: '2', id: 1 }, false); return gid;`);
     const orato = ([proepilogi, exairesi], g) => proepilogi !== exairesi.includes(g), allo = await s.trexe(`return __v3.stoixeia('2')[0].gid;`);
-    await s.klik('#v3top'); await yp(1300);
+    await meKinisiKameras(s, () => s.klik('#v3top'));
     const A = await s.trexe(`return ${OPSI};`);
     assert.deepEqual(A.tomi, [true, false, 'y', true, 3.25, 1.2]);
     assert.deepEqual([orato(A.oratotita, gid), orato(A.oratotita, allo)], [false, true], 'ένα κρυμμένο στοιχείο του ορόφου');
@@ -259,7 +270,7 @@ test('ΤΟΜ-01 αποθηκευμένη τομή: όνομα → ένα κλι�
     await s.klik('#v3cuts [data-c=x]'); await s.klik('#v3cuts [data-c=h]');
     await s.klik('#v3modes [data-m=upto]');
     await s.trexe(`__v3.oratotita.vale({}, true);`);
-    await s.klik('#v3iso'); await yp(1300);
+    await meKinisiKameras(s, () => s.klik('#v3iso'));
     let g = await grammes(s);
     assert.deepEqual(g.map(x => [x.apo, x.gramma]), [[true, 'Α'], [false, 'Β']], 'η αποθηκευμένη μένει αχνή στον όροφό της· η νέα τομή παίρνει το επόμενο γράμμα');
     await s.klik('#floors [data-f="1"]');
@@ -267,9 +278,9 @@ test('ΤΟΜ-01 αποθηκευμένη τομή: όνομα → ένα κλι�
     assert.deepEqual((await grammes(s)).map(x => [x.apo, x.gramma]), [[false, 'Β']], 'σε άλλον όροφο η αποθηκευμένη δεν σχεδιάζεται');
     assert.notDeepEqual((await s.trexe(`return ${OPSI};`)).epipeda, A.epipeda);
     // …και ΕΝΑ κλικ τα φέρνει πίσω
-    await s.klik('#v3oplist [data-o="0"]');
+    await meKinisiKameras(s, () => s.klik('#v3oplist [data-o="0"]'));   // όροφος, τομή, ορατότητα, και ΜΕΤΑ η κάμερα (opseis.js)
     await s.perimene(`__v3.trexonOrofos === '2' && __v3.tomi.katastasi().katheti === 'y'`);
-    await yp(1500);
+    await kameraOpsis(s, A).catch(() => {});   // αν η αλλαγή ορόφου έκανε δική της μετάβαση πριν· αλλιώς το idiaOpsi λέει πού διαφέρει
     idiaOpsi(await s.trexe(`return ${OPSI};`), A, 'άνοιγμα με ένα κλικ');
     assert.deepEqual([await timi(s, '#v3num'), await timi(s, '#v3hrel'), await timi(s, '#v3habs')], ['3,25', '+1,20', '+4,20']);
 
@@ -301,7 +312,9 @@ test('ΤΟΜ-01 αποθηκευμένη τομή: όνομα → ένα κλι�
     const s2 = await anoixe(u.search, false);
     try {
       await s2.perimene(`__v3.trexonOrofos === '2' && __v3.tomi.katastasi().katheti === 'y' && __v3.oratoiOrofoi().includes('2')`);
-      await yp(1200);
+      // η όψη άνοιξε με τη φόρτωση (το 'kamera' μπορεί να ήρθε πριν ακούσουμε): περιμένουμε να φτάσει η κάμερα στην κάμερα της Α·
+      // αν δεν φτάσει ποτέ, το idiaOpsi παρακάτω λέει πού διαφέρει
+      await kameraOpsis(s2, A).catch(() => {});
       assert.equal(await s2.trexe(`return document.querySelectorAll('#v3oplist [data-o]').length;`), 0, 'τίποτα αποθηκευμένο εδώ: όλα ήρθαν από τον σύνδεσμο');
       idiaOpsi(await s2.trexe(`return ${OPSI};`), A, 'άνοιγμα από σύνδεσμο');
       assert.deepEqual(lathi(s2), []);
