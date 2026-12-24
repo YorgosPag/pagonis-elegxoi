@@ -93,10 +93,10 @@ describe('(γ) γραμμές της σειράς που έχουν ήδη γί�
 });
 
 describe('hook Stop: χωρίς δουλειά ή χωρίς αλλαγή ⇒ σταματά (όχι βρόχος)', () => {
-  test('στο όριο (2 δικά της PR που μετράνε) ⇒ σταματά, με αιτία· τα κρατημένα δεν τη φέρνουν στο όριο', () => {
-    const stoOrio = ergoLoridas({ seira: SEIRA, L: 'Β', pr: [pr(1), pr(2)] });
+  test('στο όριο (3 δικά της PR, #702 που μετράνε) ⇒ σταματά, με αιτία· τα κρατημένα δεν τη φέρνουν στο όριο', () => {
+    const stoOrio = ergoLoridas({ seira: SEIRA, L: 'Β', pr: [pr(1), pr(2), pr(3)] });
     assert.equal(stoOrio.efikto, false);
-    assert.match(stoOrio.logos, new RegExp(`στο όριο: 2/${MEGISTA_ANOIXTA_PR}`));
+    assert.match(stoOrio.logos, new RegExp(`στο όριο: 3/${MEGISTA_ANOIXTA_PR}`));
     const { exodos, simeio } = apofasiStop({ L: 'Β', seira: SEIRA, ergo: stoOrio, tora: T0 });
     assert.equal(exodos, null);
     assert.equal(simeio.katastasi, 'adraneia');

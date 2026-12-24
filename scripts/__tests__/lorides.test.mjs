@@ -55,10 +55,10 @@ describe('apofasiStop (hook Stop)', () => {
     assert.equal(exodos.decision, 'block');
     assert.match(simeio.logos, /ΣΕΙΡΑ/);
   });
-  test('οι οδηγίες λένε: δεν περιμένεις άπρακτη, όριο 2 PR', () => {
+  test('οι οδηγίες λένε: δεν περιμένεις άπρακτη, όριο 3 PR (#702)', () => {
     const o = odigies('Β', null);
     assert.match(o, /εφικτή/);
-    assert.match(o, /2 ανοιχτά PR/);
+    assert.match(o, /Ως 3 ανοιχτά PR/);
     assert.match(o, new RegExp(ETIKETA_EGKRISIS));
   });
 });

@@ -19,10 +19,10 @@
 //       (παλιότερο πρώτο) και για τα άλλα γιατί είναι πιασμένα· μόνο ανάγνωση (κανένα σχόλιο / ετικέτα / σημείο ζωής), μόνο REST
 // Θέματα 3D (κανόνας Γιώργου 21/12/2026): για την Α εγκεκριμένη δουλειά είναι και κάθε ανοιχτό εισιτήριο thema-3d του
 // pagonis-elegxoi χωρίς ανοιχτό PR που το κλείνει («pagonis-elegxoi#n Θέμα 3D: …»)· τα PR της Α εκεί = ετικέτα lorida-a /
-// κλάδος lorida-a/… / <!-- lorida=Α -->, και μετράνε στο όριο των 2. Όρια (τι ΔΕΝ πιάνει): docs/lorides.md, «Θέματα 3D».
+// κλάδος lorida-a/… / <!-- lorida=Α -->, και μετράνε στο όριο των 3 (MEGISTA_ANOIXTA_PR). Όρια (τι ΔΕΝ πιάνει): docs/lorides.md, «Θέματα 3D».
 // Σημείο ζωής: %LOCALAPPDATA%\Pagonis\lorides\<A|B>.json = { lorida, ora, katastasi, logos, grammi }
 //   katastasi: douleyei | anamoni | pausi | stamatise | anamoni-orio (συνεχής άπρακτη αναμονή > 60′ ⇒ σταματά)
-//     | adraneia (ΡΟΗ-03: στο Stop τίποτα εφικτό — στο όριο των 2 δικών της PR, άδεια ή μπλοκαρισμένη σειρά — ή ίδια κατάσταση
+//     | adraneia (ΡΟΗ-03: στο Stop τίποτα εφικτό — στο όριο των 3 δικών της PR, άδεια ή μπλοκαρισμένη σειρά — ή ίδια κατάσταση
 //       με το προηγούμενο ξύπνημα (hashStop) ⇒ σταματά χωρίς block, μία γραμμή στο .katastasi/istoriko.log).
 //   «σταμάτα» / «στοπ» / «παύση» στην αρχή μηνύματος του Γιώργου ⇒ παύση από το hook UserPromptSubmit.
 //   Το bot (κάθε 5′) στέλνει Telegram: νέα γραμμή · «σταμάτησε» · «τίποτα εφικτό για 60′» ·
@@ -55,7 +55,7 @@ const SC = 'C:\\pagonis-elegxoi\\scripts';
 /** Το repository κάθε λωρίδας. Στο pagonis-bim (μόνο της Α) δικά της είναι όλα τα μη πρόχειρα PR (#106)· στο pagonis-elegxoi
  *  (κοινό με τον συντονιστή) δικά της ΜΟΝΟ όσα έχουν ετικέτα lorida-b, κλάδο lorida-b/… ή σήμανση <!-- lorida=Β --> (ΡΟΗ-03). */
 export const REPO_LORIDAS = Object.freeze({ 'Α': 'YorgosPag/pagonis-bim', 'Β': 'YorgosPag/pagonis-elegxoi' });
-export const MEGISTA_ANOIXTA_PR = 2;
+export const MEGISTA_ANOIXTA_PR = 3;   // απόφαση Γιώργου 24/12/2026 (#702): 2 → 3
 export const APOKLEISTIKO_REPO = Object.freeze({ 'Α': true, 'Β': false });
 /** Εγκεκριμένη δουλειά ως εισιτήριο (ΡΟΗ-03): ανοιχτό εισιτήριο στο repository της λωρίδας με ΚΑΙ τις δύο ετικέτες.
  *  Την ετικέτα έγκρισης τη βάζει ο Claude-συντονιστής όταν η προδιαγραφή ακολουθεί πρότυπα / πρακτική των μεγάλων με
