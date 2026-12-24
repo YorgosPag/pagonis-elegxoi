@@ -27,13 +27,23 @@ const bbValid = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.is
 const kentro = bb => [(bb[0] + bb[3]) / 2, (bb[1] + bb[4]) / 2, (bb[2] + bb[5]) / 2];
 const aggizoun = (a, b, e = ANOXI_AGGIGMATOS) => a[0] <= b[3] + e && b[0] <= a[3] + e && a[1] <= b[4] + e && b[1] <= a[4] + e && a[2] <= b[5] + e && b[2] <= a[5] + e;
 
+/** Υαλοπίνακας: IfcPlate (π.χ. «ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ»), το glazing του panel κατά το IFC4. */
+export const einaiTzami = f => klasiToy(f) === 'IfcPlate';
+const mesa = (a, b, e = ANOXI_AGGIGMATOS) => a[0] >= b[0] - e && a[1] >= b[1] - e && a[2] >= b[2] - e && a[3] <= b[3] + e && a[4] <= b[4] + e && a[5] <= b[5] + e;
+
 /**
- * Από τα features ενός ορόφου: τα φύλλα με τον άξονά τους. Άξονας = {p0: κάτω μεντεσές, p1: πάνω μεντεσές} (κέντρα, κόσμος).
- * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}}[], choris: {index, gid, onoma, logos}[]}}
+ * Από τα features ενός ορόφου: τα φύλλα με τον άξονά τους.
+ * ΦΥΛ-ΣΦΑΛΜΑ-01 (#550, απόφαση Γιώργου 24/12): ανοίγει το ΠΡΑΓΜΑΤΙΚΟ φύλλο του κουφώματος, δηλαδή το προφίλ (IfcMember) ΜΑΖΙ με
+ * τον υαλοπίνακά του: τα IfcPlate του ίδιου κουφώματος (ίδιος `goneas`) που βρίσκονται μέσα στο κουτί του φύλλου (`meli`).
+ * Πριν γύριζε μόνο το ανθρακί προφίλ και το τζάμι έμενε στο τελάρο. Τίποτα δεν φτιάχνεται από κώδικα· ό,τι λείπει από το GLB μένει κλειστό. Άξονας = {p0: κάτω μεντεσές, p1: πάνω μεντεσές} (κέντρα, κόσμος).
+ * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, meli: number[]}[], choris: {index, gid, onoma, logos}[]}}
  */
 export function vresFylla(feats) {
   const mentesedes = [];
   feats.forEach((f, index) => { if (einaiMentesas(f) && bbValid(f.bb)) mentesedes.push({ index, bb: f.bb, c: kentro(f.bb), pano: /ΕΠΑΝΩ/.test(f.n) }); });
+  const tzamia = [];
+  feats.forEach((f, index) => { if (einaiTzami(f) && f.goneas && bbValid(f.bb)) tzamia.push({ index, f }); });
+  const tzamiaTou = fyllo => tzamia.filter(t => t.f.goneas === fyllo.goneas && mesa(t.f.bb, fyllo.bb)).map(t => t.index);
   const fylla = [], choris = [];
   feats.forEach((f, index) => {
     if (!einaiFyllo(f)) return;
@@ -42,7 +52,7 @@ export function vresFylla(feats) {
     const diplana = mentesedes.filter(m => aggizoun(f.bb, m.bb));
     const pano = diplana.filter(m => m.pano), kato = diplana.filter(m => !m.pano);
     if (pano.length !== 1 || kato.length !== 1) { choris.push({ index, gid, onoma: f.n, logos: diplana.length ? `μεντεσέδες πάνω ${pano.length}, κάτω ${kato.length}` : 'χωρίς μεντεσέδες' }); return; }
-    fylla.push({ index, gid, onoma: f.n, axonas: { p0: kato[0].c, p1: pano[0].c } });
+    fylla.push({ index, gid, onoma: f.n, axonas: { p0: kato[0].c, p1: pano[0].c }, meli: tzamiaTou(f) });
   });
   return { fylla, choris };
 }
@@ -71,7 +81,7 @@ export function fyllaIfc({ THREE, feats, meshes }) {
   for (const l of fylla) {
     for (const fora of [1, -1]) {
       const r = apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: ORIO_MOIRON, fora });
-      if (r.ok) kinita.push({ index: l.index, fora, arthrosi: r.arthrosi });
+      if (r.ok) for (const index of [l.index, ...(l.meli || [])]) kinita.push({ index, fora, arthrosi: r.arthrosi });
       else if (fora === 1) choris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: r.logos });
     }
   }
@@ -83,7 +93,8 @@ export function fyllaIfc({ THREE, feats, meshes }) {
     const fora = (g < 0 ? -1 : 1) * (kateythynsi < 0 ? -1 : 1);
     const k = kinisi.thesi(Math.min(Math.abs(g), ORIO_MOIRON) / ORIO_MOIRON, { filtro: x => x.fora === fora });
     trexousa = g;
-    return k.filter(x => kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: g }));
+    const eidi = new Set();   // ένα αποτέλεσμα ανά φύλλο (προφίλ + τζάμι κινούνται με την ίδια άρθρωση)
+    return k.filter(x => !eidi.has(x.gid) && eidi.add(x.gid) && kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: g }));
   }
 
   return { fylla, choris, thesi, gwnia: () => trexousa, anoikta: () => trexousa !== 0 };

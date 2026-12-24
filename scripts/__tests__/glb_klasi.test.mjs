@@ -179,11 +179,42 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     assert.equal(deikse({ status: null, error: new Error('spawn x ENOENT') }), 'spawn x ENOENT');
   });
 
-  test('ρυθμίσεις: προεπιλογές για Python και pagonis-bim, μόνο το IFC είναι υποχρεωτικό', () => {
-    assert.equal(rythmiseis(null), null);
-    const r = rythmiseis({ ifc: process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc' });
-    assert.equal(r.python, 'C:/pagonis-bim/.venv/Scripts/python.exe');
-    assert.equal(r.pagonis_bim, 'C:/pagonis-bim/src');
+  test('ρυθμίσεις: καμία προεπιλογή στον κώδικα (ADR-0003) — και τα τρία πεδία υποχρεωτικά', () => {
+    const prin = { python: process.env.PAGONIS_GLB_KLASI_PYTHON, pagonis_bim: process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM };
+    try {
+      delete process.env.PAGONIS_GLB_KLASI_PYTHON;
+      delete process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM;
+      assert.equal(rythmiseis(null), null);
+      const ifc = process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc';
+      assert.throws(() => rythmiseis({ ifc }), /glb_klasi\.python.*πλήρης διαδρομή/);
+      assert.throws(() => rythmiseis({ ifc, python: ifc }), /glb_klasi\.pagonis_bim.*πλήρης διαδρομή/);
+      const r = rythmiseis({ ifc, python: ifc, pagonis_bim: ifc });
+      assert.deepEqual(r, { ifc, python: ifc, pagonis_bim: ifc });
+    } finally {
+      for (const [k, v] of Object.entries(prin)) {
+        const onoma = `PAGONIS_GLB_KLASI_${k.toUpperCase()}`;
+        if (v === undefined) delete process.env[onoma]; else process.env[onoma] = v;
+      }
+    }
+  });
+
+  test('ρυθμίσεις: "python"/"pagonis_bim" και από PAGONIS_GLB_KLASI_* όταν λείπουν από το config.json· το "ifc" όχι', () => {
+    const ifc = process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc';
+    const kalo = process.platform === 'win32' ? 'C:/y.exe' : '/y';
+    const prin = { python: process.env.PAGONIS_GLB_KLASI_PYTHON, pagonis_bim: process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM };
+    try {
+      process.env.PAGONIS_GLB_KLASI_PYTHON = kalo;
+      process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM = kalo;
+      assert.deepEqual(rythmiseis({ ifc }), { ifc, python: kalo, pagonis_bim: kalo });
+      assert.deepEqual(rythmiseis({ ifc, python: ifc, pagonis_bim: ifc }), { ifc, python: ifc, pagonis_bim: ifc }); // το config.json προηγείται
+      delete process.env.PAGONIS_GLB_KLASI_PYTHON;
+      assert.throws(() => rythmiseis({ ifc, pagonis_bim: ifc }), /glb_klasi\.python.*πλήρης διαδρομή/);
+    } finally {
+      for (const [k, v] of Object.entries(prin)) {
+        const onoma = `PAGONIS_GLB_KLASI_${k.toUpperCase()}`;
+        if (v === undefined) delete process.env[onoma]; else process.env[onoma] = v;
+      }
+    }
   });
 
   test('montela.mjs --elegxos: αποτυχία του glb-klasi δεν σταματά τον έλεγχο (προειδοποίηση + τα GLB όπως είναι)', () => {
@@ -192,6 +223,8 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     mkdirSync(join(s.R, 'public'));
     for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), join(s.R, 'scripts', a));
     copyFileSync(join(REPO, 'public/arxeia.js'), join(s.R, 'public/arxeia.js'));
+    mkdirSync(join(s.R, 'public/v3'));
+    copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), join(s.R, 'public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
     const trexe = glb_klasi => {
       writeFileSync(join(s.R, 'config.json'), JSON.stringify({ erga: { dokimi: { fakelos: s.R, montela: s.m, ...(glb_klasi ? { glb_klasi } : {}) } } }));
       return spawnSync(process.execPath, [join(s.R, 'scripts/montela.mjs'), 'dokimi', '--elegxos'], { cwd: s.R, encoding: 'utf8', env: { ...process.env, PAGONIS_CONFIG: undefined } });

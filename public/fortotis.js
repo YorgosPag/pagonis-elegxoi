@@ -3,10 +3,11 @@
 // γι' αυτό δεν υπάρχει κανένα κλειδί μέσα στον κώδικα.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
-import { getDatabase, ref, get, onValue, set, update, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+import { getDatabase, ref, get, onValue, set, update, serverTimestamp, push, onDisconnect } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, antistoixia, diavase, gwniaVorra, gwniaVorraIfc, kleidiMeletis, stoixeiaXristi } from './arxeia.js';
 import { dedomena3d } from './v3/dedomena3d.js';
 import { katagrapse, paroxos } from './episkepseis.js';
+import { dilose, paroxos as paroxosParousias } from './parousia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
 
@@ -143,6 +144,19 @@ function episkepsi(db, xristis, ekdosi) {
   katagrapse({ fb, ergo, ekdosi, xristis }).catch(e => console.warn('Η επίσκεψη δεν καταγράφηκε:', e?.message || e));
 }
 
+/**
+ * ΠΑΡΟΥΣΙΑ-01 (#549) «Συνδεδεμένος τώρα» (Firebase presence: .info/connected + onDisconnect): ο χρήστης δηλώνει ότι είναι
+ * μέσα (parousia/<έργο>/<uid>/<σύνδεση>) και το «Ομάδα» του κελύφους ακούει ΜΟΝΟ όσο είναι ανοιχτό (ELEGXOI3D.parousia).
+ * Εδώ φτάνει μόνο συνδεδεμένος χρήστης με πρόσβαση στο έργο· αποτυχία (π.χ. κανόνες που δεν ανέβηκαν ακόμη) δεν πειράζει τη σελίδα.
+ */
+function parousia(db, xristis) {
+  const fb = { ref: p => ref(db, p), onValue, push, onDisconnect, set, serverTimestamp };
+  const p = paroxosParousias({ fb, ergo });
+  if (p) window.ELEGXOI3D.parousia = p;
+  const sfalma = e => console.warn('«Συνδεδεμένος τώρα»: η παρουσία δεν γράφτηκε:', e?.message || e);
+  dilose({ fb, ergo, xristis, sfalma }).catch(sfalma);
+}
+
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
 async function fortose3d(db) {
   let d;
@@ -176,6 +190,7 @@ async function fortose(db, xristis) {
     oriseThemata(db, xristis);
     const E = xekina(apotelesma.val(), xristis, await diavaseMitroo(db));
     try { episkepsi(db, xristis, E?.ekdosi?.v); } catch (e) { console.warn('«Είδε την έκδοση»:', e?.message || e); }
+    try { parousia(db, xristis); } catch (e) { console.warn('«Συνδεδεμένος τώρα»:', e?.message || e); }
   } catch (e) {
     console.error(e);
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });

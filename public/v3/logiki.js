@@ -104,6 +104,24 @@ export function anoixtaStoixeia(thesi, deiktes, fid, anoxi) {
   return [...ana].filter(([, s]) => Math.hypot(s[0], s[1], s[2]) > anoxi * s[3]).map(([f]) => f);
 }
 
+/**
+ * ΤΟΜΗ-DEB-01 (#585): debounce με leading και trailing, όπως το debounce του lodash. Η πρώτη κλήση μιας ριπής
+ * εκτελείται αμέσως (καμία καθυστέρηση στη μεμονωμένη αλλαγή). Οι επόμενες, ως ms από την τελευταία, μαζεύονται σε
+ * ΜΙΑ κλήση στο τέλος της ριπής, με τα τελευταία ορίσματα. flush(): η εκκρεμής κλήση τώρα· cancel(): πετιέται.
+ */
+export function debounce(fn, ms) {
+  let xronos = null, ekkremei = null;
+  const lixi = () => { xronos = null; if (ekkremei) { const a = ekkremei; ekkremei = null; fn(...a); } };
+  function d(...a) {
+    if (xronos === null) fn(...a); else ekkremei = a;
+    clearTimeout(xronos); xronos = setTimeout(lixi, ms);
+  }
+  d.flush = () => { if (xronos !== null) { clearTimeout(xronos); lixi(); } };
+  d.cancel = () => { clearTimeout(xronos); xronos = null; ekkremei = null; };
+  d.ekkremei = () => ekkremei !== null;
+  return d;
+}
+
 /** Ποσοστημόριο (0–1) ταξινομημένου πίνακα. */
 function pososto(taxin, p) {
   if (!taxin.length) return 0;

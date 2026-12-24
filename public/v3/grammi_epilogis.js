@@ -4,6 +4,8 @@
 // ΕΙΚ-02 (#530): κάθε κουμπί παίρνει εικονίδιο Tabler από το μητρώο εντολών (mitroo_entolon.js: parathyro, omoia, zoom-kouti,
 // estiasi, voitheia, pollapli), στόχο ≥ 24 px και χρώματα από τα tokens (sxediasi.js). Η «Εστίαση» μπαίνει ΜΟΝΟ όταν η σελίδα δεν
 // έχει ήδη δικό της κουμπί εστίασης (#v3fit / #k2estiasi): ένα κουμπί ανά εντολή στο ίδιο 3D.
+// ΜΗΝ-ΑΠΟΜ-01 (#525): «Απομόνωση» (I) της τρέχουσας επιλογής σε μικρό παράθυρο 3D (ctx.apomonose, pyrinas.js), σε ΚΑΘΕ σελίδα
+// και προβολή του viewer (και στη μελέτη, Σχηματικό / Ρεαλιστικό)· μόνο αν η σελίδα δεν έχει ήδη δικό της #v3apom.
 import { ANALYSEIS, ONOMATA_ANALYSIS, plithosEpilogis } from './logiki.js';
 import { ariaPliktrou } from './pliktra.js';
 import { eikonidioSvg } from './grammi_ergaleion.js';
@@ -85,6 +87,19 @@ export function grammiEpilogis(ctx) {
   const diplo = !!egg.querySelector?.('#v3fit, #k2estiasi');
   estiasi.addEventListener('click', e => { e.stopPropagation(); if (!ctx.epilogi.api.estiasi?.()) ctx.ploigisi?.estiasi?.('tora'); });
 
+  // ΜΗΝ-ΑΠΟΜ-01 (#525): η επιλογή από όπου κι αν ήρθε (3D, δέντρο, κάτοψη)· χωρίς επιλογή δείχνει μήνυμα που σβήνει μόνο του
+  const apomonosi = el('button', 'Απομόνωση');
+  apomonosi.type = 'button';
+  Object.assign(apomonosi.style, KOUMPI); eikonidio(apomonosi, 'apomonosi');
+  const diploApom = !!egg.querySelector?.('#v3apom') || typeof ctx.apomonose !== 'function';
+  apomonosi.addEventListener('click', e => { e.stopPropagation(); ctx.apomonose?.(); });
+  function apomonosiKatastasi() {
+    const nai = !!ctx.epilogi.trexousa;
+    apomonosi.setAttribute('aria-disabled', String(!nai));   // όχι disabled: το πάτημα χωρίς επιλογή εξηγεί τι λείπει
+    apomonosi.style.opacity = nai ? '' : '0.5';
+    apomonosi.title = nai ? 'Απομόνωση της επιλογής σε μικρό παράθυρο 3D' : 'Επίλεξε πρώτα στοιχείο στο 3D ή στο δέντρο: δείχνεται μόνο του σε μικρό παράθυρο 3D';
+  }
+
   const voitheia = el('button');
   voitheia.type = 'button';
   voitheia.title = 'Πλήκτρα του 3D (?)';
@@ -97,7 +112,7 @@ export function grammiEpilogis(ctx) {
   const plithos = el('span');
   plithos.setAttribute('role', 'status');
   // το «Ζουμ» μετά το «Όμοια», «Εστίαση» και «?» στο τέλος: η σειρά των παλιών κουμπιών μένει
-  grammi.append(etiketa, parathyro, omoia, zoom, ...(diplo ? [] : [estiasi]), voitheia, plithos);
+  grammi.append(etiketa, parathyro, omoia, zoom, ...(diplo ? [] : [estiasi]), ...(diploApom ? [] : [apomonosi]), voitheia, plithos);
   goneas.append(grammi);
 
   function omoiaKatastasi() {
@@ -109,7 +124,7 @@ export function grammiEpilogis(ctx) {
       : nai ? 'Επιλέγει όλα τα στοιχεία με ίδιο τύπο (ή, χωρίς τύπο, ίδια κλάση IFC στο ίδιο επίπεδο), στους ορόφους που φαίνονται' : XORIS_KLASI;
   }
   const off = [
-    ev.on('epilogi', p => { plithos.textContent = plithosEpilogis(p?.plithos || 0); omoiaKatastasi(); }),
+    ev.on('epilogi', p => { plithos.textContent = plithosEpilogis(p?.plithos || 0); omoiaKatastasi(); apomonosiKatastasi(); }),
     ev.on('analysi', t => { analysi.value = t; }),
     ev.on('voitheiaPliktron', nai => { voitheia.setAttribute('aria-pressed', String(!!nai)); }),
     ev.on('ergaleio', o => {
@@ -117,7 +132,7 @@ export function grammiEpilogis(ctx) {
       zoom.setAttribute('aria-pressed', String(!!o.zoom)); zoom.style.background = o.zoom ? ENERGO : 'transparent';
     }),
   ];
-  omoiaKatastasi();
+  omoiaKatastasi(); apomonosiKatastasi();
 
   // 3D-ΔΕΝΤΡΟ-02 (#80): στην αφή δεν υπάρχει Ctrl· «Πολλαπλή» = κάθε άγγιγμα βάζει / βγάζει (epilogi.api.pollapli)
   if (egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches && ctx.epilogi.api.pollapli) {

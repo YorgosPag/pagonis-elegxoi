@@ -35,9 +35,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { anamene, apofasi as apofasiPR, ghDiavase, grammi as grammiPR, kanonikiLorida } from './anamoni_apofasis.mjs';
 import { ghErotiseis, katastasi as katastasiErotisis, SIMANSI_EROTISIS } from './erotiseis_loridon.mjs';
 import { apotypoma, katastasiFrourou } from './frouros_loridon.mjs';
-import { ARXEIO_SEIRAS, epomeni, fakelosClaude, grammesLoridas, kelia } from './synexeia_loridas.mjs';
+import { fakelosPagonis } from './fakelos_katastasis.mjs';
+import { ARXEIO_SEIRAS, efiktiKatastasi, epomeni, fakelosClaude, grammesLoridas, kelia } from './synexeia_loridas.mjs';
 
-export const FAKELOS_LORIDON = join(process.env.LOCALAPPDATA || '.', 'Pagonis', 'lorides');
+export const FAKELOS_LORIDON = fakelosPagonis('lorides');
 export const ORIO_SIOPIS_MS = 30 * 60_000;
 export const ORIO_VROXOU_MS = 2 * 60_000;
 /** Συνεχής άπρακτη αναμονή (κανένα γεγονός, καμία άλλη δουλειά) πάνω από τόσο ⇒ η λωρίδα σταματά και ο Γιώργος παίρνει ΕΝΑ
@@ -165,7 +166,7 @@ export function apofasiStop({ L, seira, eisodos = {}, proigoumeno = null, pausi 
 
 /** Οι γραμμές «ΕΓΚΡΙΘΗΚΕ» της λωρίδας (όλες, όχι μόνο η πρώτη: ΡΟΗ-03 = πιάνει και την επόμενη ανεξάρτητη). */
 export const egkekrimenes = (seira, L) =>
-  (seira != null ? grammesLoridas(seira, L) || [] : []).map(g => g.trim()).filter(g => /\|\s*ΕΓΚΡΙΘΗΚΕ[^|]*\|?\s*$/.test(g));
+  (seira != null ? grammesLoridas(seira, L) || [] : []).map(g => g.trim()).filter(g => efiktiKatastasi(katastasiGrammis(g), /^ΕΓΚΡΙΘΗΚΕ/));
 
 /** Η εικόνα της λωρίδας που συγκρίνεται: { egkekrimenes: [γραμμή], pr: { n: γραμμή απόφασης }, erotiseis: { n: eidos } }. */
 export function eikona({ seira, L, pr = [], erotiseis = [], doulies = [] }) {
@@ -245,7 +246,7 @@ export function ergoLoridas({ seira, L, pr = [], doulies = [], erotiseis = [], k
   const diorthoseis = pr.filter(p => /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '')).map(p => `PR ${anafora(p)} ${p.grammi}`);
   const apantiseis = erotiseis.filter(q => q.eidos === 'APANTISI').map(q => `ΑΠΑΝΤΗΣΗ #${q.n}`);
   const nees = stoOrio ? [] : [
-    ...anoixtes.filter(g => /^(ΕΓΚΡΙΘΗΚΕ|ΣΕ ΕΞΕΛΙΞΗ)/.test(katastasiGrammis(g))),
+    ...anoixtes.filter(g => efiktiKatastasi(katastasiGrammis(g))),
     ...doulies.map(grammiDoulias),
   ];
   const ti = [...diorthoseis, ...apantiseis, ...nees];
