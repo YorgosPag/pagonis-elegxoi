@@ -339,24 +339,29 @@ export function dikiAnalipsi(soma, n, klados) {
 }
 
 /** Πού τρέχει η συνεδρία: { klados (null = άγνωστος ⇒ όπως πριν το #654), syntonistis (κύριος φάκελος στο main, όχι worktree),
- *  kladoi (οι κλάδοι που είναι ανοιχτοί σε κάποιο worktree· null = άγνωστο, #742) }. */
+ *  kladoi (οι κλάδοι που είναι ανοιχτοί σε κάποιο worktree· null = άγνωστο, εισιτήριο 742) }. */
 export function synedria(L, cwd = process.cwd(), trexe = spawnSync) {
   const r = trexe('git', ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir', '--abbrev-ref', 'HEAD'],
     { cwd, encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true });
   if (r.status !== 0) return { klados: null, syntonistis: false, kladoi: null };
   const [fakelos, koinos, klados] = String(r.stdout).trim().split(/\r?\n/);
-  const w = trexe('git', ['worktree', 'list', '--porcelain'], { cwd, encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true });
+  const w = trexe('git', ['worktree', 'list', '--porcelain'], { cwd, encoding: 'utf8', timeout: 5_000, windowsHide: true });
   const kladoi = w.status === 0 ? String(w.stdout).split(/\r?\n/).flatMap(g => /^branch refs\/heads\/(.+)$/.exec(g)?.[1] ?? []) : null;
   return { klados: klados || null, syntonistis: L === LORIDA_SYNTONISTI && klados === 'main' && fakelos === koinos, kladoi };
 }
 
-/** Οι δουλειές εισιτηρίων της συνεδρίας: ο συντονιστής δεν υλοποιεί ⇒ καμία (και στο Stop και στην anamoni, #742). */
+/** Οι δουλειές εισιτηρίων της συνεδρίας: ο συντονιστής δεν υλοποιεί ⇒ καμία (και στο Stop και στην anamoni, εισιτήριο 742). */
 export const douliesSynedrias = (gh, syn) => (syn.syntonistis ? [] : [...gh.efiktes(syn), ...gh.themata()]);
 
+/** Η εικόνα της anamoni για τη συνεδρία (PR και δουλειές όπως τα βλέπει αυτή· συντονιστής: καμία δουλειά, εισιτήριο 742). */
+export const eikonaSynedrias = ({ gh, syn, seira, L }) =>
+  eikona({ seira, L, pr: prSynedrias(gh.anoixtaPR(), syn), erotiseis: gh.erotiseis(), doulies: douliesSynedrias(gh, syn) });
+
 /** Τα PR όπως αφορούν τη συνεδρία: ΑΛΛΑΓΕΣ / ΕΝΤΟΛΗ σε κλάδο άλλης συνεδρίας = ΑΝΑΜΟΝΗ. Κανένα δεν χάνεται (μετράνε στο όριο).
- *  Εξαίρεση (#742): αν ο κλάδος του PR δεν είναι ανοιχτός σε κανένα worktree (kladoi), μένει εφικτό για τις συνεδρίες της λωρίδας. */
-export const prSynedrias = (pr, { klados = null, kladoi = null } = {}) => (pr || []).map(p =>
-  (klados && p.klados !== klados && !(kladoi && !kladoi.includes(p.klados)) && /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '') ? { ...p, grammi: 'ΑΝΑΜΟΝΗ' } : p));
+ *  Εξαίρεση (εισιτήριο 742): αν ο κλάδος του PR δεν είναι ανοιχτός σε κανένα worktree (kladoi), μένει εφικτό για τις συνεδρίες της λωρίδας,
+ *  όχι για τον συντονιστή. Σημείωση: worktree που μπορεί να γίνει prune κρατά τον κλάδο «ανοιχτό». */
+export const prSynedrias = (pr, { klados = null, kladoi = null, syntonistis = false } = {}) => (pr || []).map(p =>
+  (klados && p.klados !== klados && !(kladoi && !syntonistis && !kladoi.includes(p.klados)) && /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '') ? { ...p, grammi: 'ΑΝΑΜΟΝΗ' } : p));
 
 /** Οι γραμμές της εντολής epomeno (το πρώτο ελεύθερο, μετά τα υπόλοιπα). */
 export function grammesEpomenou(katataxi) {
@@ -691,7 +696,7 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
     const syn = synedria(L);   // #654
     await anamene({
       diavase: () => {
-        const tora = eikona({ seira: diavaseSeira(), L, pr: prSynedrias(gh.anoixtaPR(), syn), erotiseis: gh.erotiseis(), doulies: douliesSynedrias(gh, syn) });
+        const tora = eikonaSynedrias({ gh, syn, seira: diavaseSeira(), L });
         if (!vasi) vasi = tora;
         gegonos = allagi(vasi, tora, gh.repo);
         // σημείο ζωής σε κάθε γύρο· η βάση μένει ως το γεγονός, μετά σβήνει (νέα βάση στην επόμενη αναμονή)

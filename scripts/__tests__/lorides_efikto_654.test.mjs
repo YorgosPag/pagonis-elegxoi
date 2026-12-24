@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { allagi, apofasiStop, dikiAnalipsi, eikona, douliesSynedrias, ergoLoridas, ghLoridas, prSynedrias, synedria } from '../lorides.mjs';
+import { allagi, apofasiStop, dikiAnalipsi, eikona, douliesSynedrias, eikonaSynedrias, ergoLoridas, ghLoridas, prSynedrias, synedria } from '../lorides.mjs';
 
 const TORA = Date.parse('2026-12-24T20:00:00Z');
 const sx = body => [{ body, author_association: 'OWNER', created_at: '2026-12-24T19:00:00Z' }];
@@ -18,7 +18,7 @@ const gh = sxolia => ghLoridas('Β', (cmd, args) => {
 });
 const SXOLIA = { 10: sx('πήρα το #10. Κλάδος `claude/alla-10`.'), 11: sx('πήρα το #11') };
 const ns = d => d.map(x => x.n);
-const syn = (...a) => { const { kladoi, ...r } = synedria(...a); return r; };   // το kladoi έχει δικό του τεστ (#742)
+const syn = (...a) => { const { kladoi, ...r } = synedria(...a); return r; };   // το kladoi έχει δικό του τεστ (εισιτήριο 742)
 
 describe('1. εισιτήρια: πιασμένα από άλλους όχι, δικά της και ελεύθερα ναι', () => {
   test('ανάληψη ή ανάθεση ⇒ όχι εφικτό για άλλη συνεδρία', () => {
@@ -89,7 +89,7 @@ describe('3. συντονιστής: κύριος φάκελος στο main, ό
   });
 });
 
-describe('4. #742: ΑΛΛΑΓΕΣ σε PR χωρίς ανοιχτό worktree μένουν εφικτές· η anamoni του συντονιστή δεν παίρνει νέα δουλειά', () => {
+describe('4. εισιτήριο 742: ΑΛΛΑΓΕΣ σε PR χωρίς ανοιχτό worktree μένουν εφικτές· η anamoni του συντονιστή δεν παίρνει νέα δουλειά', () => {
   const PR = [{ n: 50, klados: 'claude/a', grammi: 'ΑΛΛΑΓΕΣ sha=x' }];
   const ti = (klados, kladoi) => ergoLoridas({ seira: '', L: 'Β', pr: prSynedrias(PR, { klados, kladoi }) }).ti;
 
@@ -110,6 +110,17 @@ describe('4. #742: ΑΛΛΑΓΕΣ σε PR χωρίς ανοιχτό worktree μ�
       assert.deepEqual([...synedria('Β', wt).kladoi].sort(), ['claude/x', 'main']);
       assert.equal(synedria('Β', join(riza, 'den-yparxei')).kladoi, null);
     } finally { rmSync(riza, { recursive: true, force: true }); }
+  });
+
+  test('συντονιστής: ΑΛΛΑΓΕΣ σε PR χωρίς worktree μένει ΑΝΑΜΟΝΗ (και στην anamoni)', () => {
+    assert.deepEqual(ti('main', ['main']).length, 1, 'λωρίδα στο main (όχι συντονιστής): εφικτό');
+    assert.equal(prSynedrias(PR, { klados: 'main', syntonistis: true, kladoi: ['main'] })[0].grammi, 'ΑΝΑΜΟΝΗ');
+    const g = { anoixtaPR: () => PR, erotiseis: () => [], efiktes: () => [{ n: 13, titlos: 't', url: 'u' }], themata: () => [] };
+    const e = syn => eikonaSynedrias({ gh: g, syn, seira: '', L: 'Β' });
+    const s = { klados: 'main', kladoi: ['main'] };
+    assert.deepEqual(Object.values(e({ ...s, syntonistis: true }).pr), ['ΑΝΑΜΟΝΗ']);
+    assert.equal(e({ ...s, syntonistis: true }).egkekrimenes.length, 0, 'συντονιστής: καμία δουλειά εισιτηρίου');
+    assert.equal(e({ ...s, syntonistis: false }).egkekrimenes.length, 1);
   });
 
   test('συντονιστής: καμία δουλειά εισιτηρίου (Stop και anamoni)· λωρίδα ⇒ τα εισιτήρια', () => {
