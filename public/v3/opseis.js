@@ -1,7 +1,8 @@
 // Όψεις (ΤΟΜ-01 σημ. 5): αποθηκευμένη τομή / όψη με όνομα = τομή + κάμερα + ορατότητα + όροφος, σε ΜΙΑ μορφή που μεταφέρεται
 // (logiki.egkyriOpsi: viewpoint του BCF 3.0 σε άξονες IFC + ό,τι χρειάζεται ο viewer και το ΤΟΜ-02). Δεν κρατά δική του
-// κατάσταση: διαβάζει και γράφει στα tomes.js / ploigisi.js / oratotita.js. ΠΟΥ αποθηκεύεται το αποφασίζει η σελίδα.
-import { EKDOSI_OPSIS, egkyriOpsi, kameraApoBcf, logosAkyrisOpsis } from './logiki.js';
+// κατάσταση: διαβάζει και γράφει στα tomes.js / ploigisi.js / oratotita.js και (προαιρετικά, εισιτήριο 513) στο ctx.arthroseis
+// = {katastasi(): [{ifc_guid, timi}], orise(λίστα)} με την τιμή 0..1 κάθε κινητού μέρους (φύλλο, ρολό, έπιπλο, ανελκυστήρας). ΠΟΥ αποθηκεύεται το αποφασίζει η σελίδα.
+import { EKDOSI_OPSIS, egkyriOpsi, kathariArthroseis, kameraApoBcf, logosAkyrisOpsis } from './logiki.js';
 
 export function opseis(ctx) {
   let zitimeni = 0;   // ποιο άνοιγμα ζητήθηκε τελευταίο
@@ -20,6 +21,7 @@ export function opseis(ctx) {
       },
       oria: b.isEmpty() ? null : { min: b.min.toArray(), max: b.max.toArray() },
       apostasi_stoxou: apostasi > 0 ? apostasi : 1,
+      ...(ctx.arthroseis ? { arthroseis: kathariArthroseis(ctx.arthroseis.katastasi()) } : {}),
       bcf: { ...k.bcf, clipping_planes: t.bcf.clipping_planes, components: { visibility: o.visibility } },
     };
     const opsi = egkyriOpsi(akatergi);
@@ -41,6 +43,7 @@ export function opseis(ctx) {
     if (my !== zitimeni || ctx.orofos !== o.orofos) return { ok: true, akyri: true };
     ctx.tomes.api.orise(o.tomi);
     ctx.oratotita.api.orise(o.bcf.components.visibility);
+    ctx.arthroseis?.orise(kathariArthroseis(o.arthroseis));   // όψη χωρίς το πεδίο (παλιά) ⇒ όλα κλειστά, όπως πριν
     const k = kameraApoBcf(o.bcf, o.apostasi_stoxou);
     if (k) ctx.ploigisi.orise(k, omala);
     ctx.ev.emit('opsi', { onoma: o.onoma, gramma: o.gramma });
