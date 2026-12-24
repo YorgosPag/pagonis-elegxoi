@@ -12,6 +12,7 @@
 //   · Μετακινείται από την κεφαλίδα, αλλάζει μέγεθος από τη γωνία, κλείνει με × και με Esc (εστίαση ή δείκτης στο παράθυρο).
 // Όρος v3: τίποτα καθολικό· το document το δίνει η σελίδα (ή βγαίνει από τον canvas του viewer).
 import * as THREE from 'three';
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
@@ -296,7 +297,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
 
   const xromata = () => {
     const x = typeof epiloges.xromata === 'function' ? epiloges.xromata() : epiloges.xromata || {};
-    const fonto = x.fonto || `#${eso().renderer?.getClearColor?.(new THREE.Color()).getHexString?.() || 'f4f1ea'}`;
+    const fonto = x.fonto || (h => (h ? `#${h}` : FONTO_KAMVA))(eso().renderer?.getClearColor?.(new THREE.Color()).getHexString?.());
     return { fonto, melani: x.melani || '#141821' };
   };
 

@@ -41,10 +41,11 @@ import { seiraEpipedon } from './taxinomisi_epipedon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D (#65): κοινά με τη σελίδα μελέτης
 
-const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
+const XROMATA = { fonto: FONTO_KAMVA, poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
 const KATASTRAFIKE = 'ο viewer καταστράφηκε πριν φορτωθεί ο όροφος';
 const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); o.userData.vasiko?.dispose(); o.userData.realistiko?.dispose(); } });

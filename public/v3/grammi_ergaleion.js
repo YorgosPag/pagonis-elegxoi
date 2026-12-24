@@ -11,6 +11,7 @@ import { EIKONIDIA } from './eikonidia/sprite.js';
 import {
   MITROO, KLEIDI_ETIKETON, tooltip, tropoEtiketon, allagiEtiketon, keimenoDiakopti, entoliPliktrou, filtraPaletas, keimenoSyntomefsis,
 } from './mitroo_entolon.js';
+import { ergaleiaKinitou } from './ergaleia_kinitou.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const ID_STYLE = 'v3-grammi-style';
@@ -27,6 +28,10 @@ const CSS = `
 .v3-pop{position:relative;display:inline-block}
 .v3-pop-panel{position:absolute;z-index:70;top:calc(100% + 4px);left:0;display:flex;flex-direction:column;gap:8px;min-width:240px;max-width:min(420px,92vw);padding:10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.3)}
 .v3-pop-panel[hidden]{display:none}
+.v3-pop-panel{transition:opacity .15s ease,transform .15s ease,display .15s allow-discrete}
+.v3-pop-panel[hidden]{opacity:0;transform:translateY(-3px);pointer-events:none}
+@starting-style{.v3-pop-panel:not([hidden]){opacity:0;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.v3-pop-panel{transition:none}}
 .v3-pop-panel h3{margin:0 0 3px;font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .v3-pop-kat{opacity:.8;font-size:.9em}
 .v3-pal{position:fixed;inset:0;z-index:95;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(0,0,0,.35)}
@@ -208,6 +213,10 @@ export function grammiErgaleion(doc, o = {}) {
   // --- popover «Υπόβαθρο & πηγή»
   const popover = o.popover === false ? null : ftiaxePopover(doc, riza, mitroo, signal);
   if (popover) klisimo.push(popover.katastrofi);
+
+  // --- κινητό (ADR-0017): ό,τι δεν είναι η βασική προβολή μπαίνει στο «⋯»
+  const kinito = ergaleiaKinitou(doc);
+  klisimo.push(kinito.katastrofi);
 
   // --- παλέτα εντολών (Ctrl+K)
   let pal = null;
