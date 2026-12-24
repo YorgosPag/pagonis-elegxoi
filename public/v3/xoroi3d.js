@@ -47,6 +47,8 @@ export function xoroi3d(ctx) {
       const ly = m.material?.userData?.layer ?? '';
       const d = ix.diafaneia?.[ly] ?? m.material?.userData?.diafaneia ?? 0.75;
       const xr = ix.layers?.[ly] ?? m.material?.userData?.layer_rgb;
+      // ADR-0017: προεπιλεγμένη απόχρωση υλικού 3D (fallback όταν λείπει layer_rgb) — rendering γεωμετρίας, όχι
+      // ντύσιμο διεπαφής· ίδια λογική με το σημείο 12 του ADR (φόντο καμβά), εξαίρεση YLIKA_3D στο τεστ.
       m.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(xr || '#5aa0e6'), transparent: true, opacity: Math.max(0.05, 1 - d), depthWrite: false, side: THREE.DoubleSide });
       m.userData = { ...m.userData, ly, xoroi: true };
       m.raycast = () => {};   // όχι στην επιλογή / στις μετρήσεις

@@ -20,6 +20,10 @@ const EIDIKOTITON = new Set([
   '661100', '882255', '999933', 'aa4499', 'cc79a7', 'd55e00', 'd4a106', 'd62d20',
 ]);
 
+// Προεπιλεγμένα χρώματα υλικών στο 3D (fallback όταν λείπει layer_rgb/user data): rendering γεωμετρίας/δεδομένων
+// μέσα στη σκηνή WebGL (THREE.Color), όχι ντύσιμο διεπαφής — ίδια λογική με το ADR-0017 σημείο 12 (φόντο καμβά 3D/2D).
+const YLIKA_3D = new Set(['5aa0e6']);
+
 // public/v3/vendor/: κώδικας τρίτων (three.js, MIT) — δεν είναι δικός μας κώδικας διεπαφής, εξαιρείται.
 const EKTOS_FAKELOU = new Set(['vendor']);
 
@@ -47,7 +51,7 @@ function parabaseis(keimeno) {
   let m;
   while ((m = hexRe.exec(keimeno))) {
     const hex = m[1].toLowerCase();
-    if (hex.length === 6 && EIDIKOTITON.has(hex)) continue;
+    if (hex.length === 6 && (EIDIKOTITON.has(hex) || YLIKA_3D.has(hex))) continue;
     vr.push(`hex #${hex}`);
   }
   const pxRe = /\b(border-radius|font-size)\s*:\s*([0-9.]+px)\b/g;
