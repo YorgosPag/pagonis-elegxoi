@@ -29,20 +29,24 @@ export const KEIMENA = Object.freeze({
 const kodikos = k => (k == null ? '' : String(k).trim());
 let metritis = 0;
 
-const STYL = `.v3-ea{position:relative;display:inline-flex;align-items:center;gap:4px;margin:0 8px;font-size:13px;vertical-align:middle}
-.v3-ea button{font:inherit;cursor:pointer;border:1px solid #ffffff80;background:transparent;color:inherit;border-radius:4px;padding:2px 8px}
+// ADR-0016: τιμές από το koino.css (καμία νέα hardcoded τιμή)· #ffffff80→--on-sea-veil4, #fff→--white,
+// #141821→--plan-ink, #b0bec5/#90a4ae/#eceff1→--line, 4px/6px border-radius→--r-sm/--r-md, 11.5–13px→--fs-xs/--fs-sm,
+// #0004 σκιά→--sk-3 (ίδια σκιά με .k-pop), #37474f/#546e7a→--mute, #e3f2fd→--hover, #1d6fd6→--sea-sel-line,
+// #e65100→--orange (ένα μόνο χρώμα έμφασης), #7a4f01→--wac (ίδιο με το σήμα προσοχής .k-sima--prosoxi).
+const STYL = `.v3-ea{position:relative;display:inline-flex;align-items:center;gap:4px;margin:0 8px;font-size:var(--fs-sm);vertical-align:middle}
+.v3-ea button{font:inherit;cursor:pointer;border:1px solid var(--on-sea-veil4);background:transparent;color:inherit;border-radius:var(--r-sm);padding:2px 8px}
 .v3-ea button[disabled]{opacity:.45;cursor:default}
 .v3-ea-trexon{font-weight:700;min-width:7em}
-.v3-ea-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:60;width:min(360px,90vw);background:#fff;color:#141821;border:1px solid #b0bec5;border-radius:6px;box-shadow:0 4px 14px #0004;padding:6px}
-.v3-ea-panel input{width:100%;box-sizing:border-box;font:inherit;padding:4px 6px;border:1px solid #90a4ae;border-radius:4px}
-.v3-ea-filtro{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:12px;color:#37474f}
-.v3-ea-filtro button{border-color:#90a4ae;color:#0d47a1;padding:0 6px}
+.v3-ea-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:60;width:min(360px,90vw);background:var(--white);color:var(--plan-ink);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sk-3);padding:6px}
+.v3-ea-panel input{width:100%;box-sizing:border-box;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.v3-ea-filtro{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:var(--fs-xs);color:var(--mute)}
+.v3-ea-filtro button{border-color:var(--line);color:var(--sea);padding:0 6px}
 .v3-ea-lista{list-style:none;margin:6px 0 0;padding:0;max-height:min(60vh,420px);overflow:auto}
-.v3-ea-omada{font-size:11.5px;font-weight:700;color:#546e7a;padding:6px 4px 2px;border-bottom:1px solid #eceff1}
-.v3-ea-epilogi{padding:4px 6px;border-radius:4px;cursor:pointer}
-.v3-ea-epilogi[aria-selected="true"]{background:#e3f2fd;outline:1px solid #1d6fd6}
-.v3-ea-epilogi[aria-current="page"]{font-weight:700;color:#e65100}
-.v3-ea-minima{font-size:12px;color:#7a4f01;padding:4px}`;
+.v3-ea-omada{font-size:var(--fs-xs);font-weight:700;color:var(--mute);padding:6px 4px 2px;border-bottom:1px solid var(--line)}
+.v3-ea-epilogi{padding:4px 6px;border-radius:var(--r-sm);cursor:pointer}
+.v3-ea-epilogi[aria-selected="true"]{background:var(--hover);outline:1px solid var(--sea-sel-line)}
+.v3-ea-epilogi[aria-current="page"]{font-weight:700;color:var(--orange)}
+.v3-ea-minima{font-size:var(--fs-xs);color:var(--wac);padding:4px}`;
 
 /**
  * Ο επιλογέας. fortoseLista: () => Promise<λίστα από το lista_akiniton.js> (καλείται μία φορά, όταν χρειαστεί).
