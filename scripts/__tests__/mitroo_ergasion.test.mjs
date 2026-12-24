@@ -91,8 +91,8 @@ describe('μητρώο εργασιών', () => {
     assert.equal((await enimeroseMitroo({ trexe: g.trexe })).allage, 'dimiourgia');
   });
   test('δεδομένο έργου στον τίτλο PR: όσα γράφει ο συγγραφέας του PR περνούν ως έχουν (το μητρώο δεν φιλτράρει ονόματα)', () => {
-    const b = ftiaxeBody([{ repo: 'YorgosPag/pagonis-bim', number: 5, title: 'KOLEVO τίτλος', mergedAt: '2026-12-01T00:00:00Z', body: 'KOLEVO μέσα στο σώμα', labels: [] }]);
-    assert.ok(b.includes('KOLEVO τίτλος'));
-    assert.ok(!b.includes('KOLEVO μέσα στο σώμα'), 'το σώμα του PR δεν μπαίνει ποτέ, μόνο οι αριθμοί των εισιτηρίων');
+    const b = ftiaxeBody([{ repo: 'YorgosPag/pagonis-bim', number: 5, title: 'ΕΡΓΟ-Χ τίτλος', mergedAt: '2026-12-01T00:00:00Z', body: 'ΕΡΓΟ-Χ μέσα στο σώμα', labels: [] }]);
+    assert.ok(b.includes('ΕΡΓΟ-Χ τίτλος'));
+    assert.ok(!b.includes('ΕΡΓΟ-Χ μέσα στο σώμα'), 'το σώμα του PR δεν μπαίνει ποτέ, μόνο οι αριθμοί των εισιτηρίων');
   });
 });
