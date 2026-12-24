@@ -338,18 +338,25 @@ export function dikiAnalipsi(soma, n, klados) {
   return kladoi ? kladoi.includes(klados) : new RegExp(`(?<!\\d)${Number(n)}(?!\\d)`).test(klados);
 }
 
-/** Πού τρέχει η συνεδρία: { klados (null = άγνωστος ⇒ όπως πριν το #654), syntonistis (κύριος φάκελος στο main, όχι worktree) }. */
+/** Πού τρέχει η συνεδρία: { klados (null = άγνωστος ⇒ όπως πριν το #654), syntonistis (κύριος φάκελος στο main, όχι worktree),
+ *  kladoi (οι κλάδοι που είναι ανοιχτοί σε κάποιο worktree· null = άγνωστο, #742) }. */
 export function synedria(L, cwd = process.cwd(), trexe = spawnSync) {
   const r = trexe('git', ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir', '--abbrev-ref', 'HEAD'],
     { cwd, encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true });
-  if (r.status !== 0) return { klados: null, syntonistis: false };
+  if (r.status !== 0) return { klados: null, syntonistis: false, kladoi: null };
   const [fakelos, koinos, klados] = String(r.stdout).trim().split(/\r?\n/);
-  return { klados: klados || null, syntonistis: L === LORIDA_SYNTONISTI && klados === 'main' && fakelos === koinos };
+  const w = trexe('git', ['worktree', 'list', '--porcelain'], { cwd, encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true });
+  const kladoi = w.status === 0 ? String(w.stdout).split(/\r?\n/).flatMap(g => /^branch refs\/heads\/(.+)$/.exec(g)?.[1] ?? []) : null;
+  return { klados: klados || null, syntonistis: L === LORIDA_SYNTONISTI && klados === 'main' && fakelos === koinos, kladoi };
 }
 
-/** Τα PR όπως αφορούν τη συνεδρία: ΑΛΛΑΓΕΣ / ΕΝΤΟΛΗ σε κλάδο άλλης συνεδρίας = ΑΝΑΜΟΝΗ. Κανένα δεν χάνεται (μετράνε στο όριο). */
-export const prSynedrias = (pr, { klados = null } = {}) => (pr || []).map(p =>
-  (klados && p.klados !== klados && /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '') ? { ...p, grammi: 'ΑΝΑΜΟΝΗ' } : p));
+/** Οι δουλειές εισιτηρίων της συνεδρίας: ο συντονιστής δεν υλοποιεί ⇒ καμία (και στο Stop και στην anamoni, #742). */
+export const douliesSynedrias = (gh, syn) => (syn.syntonistis ? [] : [...gh.efiktes(syn), ...gh.themata()]);
+
+/** Τα PR όπως αφορούν τη συνεδρία: ΑΛΛΑΓΕΣ / ΕΝΤΟΛΗ σε κλάδο άλλης συνεδρίας = ΑΝΑΜΟΝΗ. Κανένα δεν χάνεται (μετράνε στο όριο).
+ *  Εξαίρεση (#742): αν ο κλάδος του PR δεν είναι ανοιχτός σε κανένα worktree (kladoi), μένει εφικτό για τις συνεδρίες της λωρίδας. */
+export const prSynedrias = (pr, { klados = null, kladoi = null } = {}) => (pr || []).map(p =>
+  (klados && p.klados !== klados && !(kladoi && !kladoi.includes(p.klados)) && /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '') ? { ...p, grammi: 'ΑΝΑΜΟΝΗ' } : p));
 
 /** Οι γραμμές της εντολής epomeno (το πρώτο ελεύθερο, μετά τα υπόλοιπα). */
 export function grammesEpomenou(katataxi) {
@@ -627,7 +634,7 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
       try {
         const gh = ghLoridas(L);
         const syn = synedria(L, eisodos.cwd || process.cwd());   // #654: εφικτό μόνο ό,τι μπορεί να κάνει ΑΥΤΗ η συνεδρία
-        ergo = ergoLoridas({ seira, L, pr: prSynedrias(gh.anoixtaPR(), syn), doulies: syn.syntonistis ? [] : [...gh.efiktes(syn), ...gh.themata()],
+        ergo = ergoLoridas({ seira, L, pr: prSynedrias(gh.anoixtaPR(), syn), doulies: douliesSynedrias(gh, syn),
           erotiseis: gh.erotiseis(), kleista: gh.kleista(seira), syntonistis: syn.syntonistis });
       } catch (x) { ergo = { sfalma: x.message }; }
     }
@@ -684,7 +691,7 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
     const syn = synedria(L);   // #654
     await anamene({
       diavase: () => {
-        const tora = eikona({ seira: diavaseSeira(), L, pr: prSynedrias(gh.anoixtaPR(), syn), erotiseis: gh.erotiseis(), doulies: [...gh.efiktes(syn), ...gh.themata()] });
+        const tora = eikona({ seira: diavaseSeira(), L, pr: prSynedrias(gh.anoixtaPR(), syn), erotiseis: gh.erotiseis(), doulies: douliesSynedrias(gh, syn) });
         if (!vasi) vasi = tora;
         gegonos = allagi(vasi, tora, gh.repo);
         // σημείο ζωής σε κάθε γύρο· η βάση μένει ως το γεγονός, μετά σβήνει (νέα βάση στην επόμενη αναμονή)

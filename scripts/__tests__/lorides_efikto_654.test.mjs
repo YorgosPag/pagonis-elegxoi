@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { allagi, apofasiStop, dikiAnalipsi, eikona, ergoLoridas, ghLoridas, prSynedrias, synedria } from '../lorides.mjs';
+import { allagi, apofasiStop, dikiAnalipsi, eikona, douliesSynedrias, ergoLoridas, ghLoridas, prSynedrias, synedria } from '../lorides.mjs';
 
 const TORA = Date.parse('2026-12-24T20:00:00Z');
 const sx = body => [{ body, author_association: 'OWNER', created_at: '2026-12-24T19:00:00Z' }];
@@ -18,6 +18,7 @@ const gh = sxolia => ghLoridas('Β', (cmd, args) => {
 });
 const SXOLIA = { 10: sx('πήρα το #10. Κλάδος `claude/alla-10`.'), 11: sx('πήρα το #11') };
 const ns = d => d.map(x => x.n);
+const syn = (...a) => { const { kladoi, ...r } = synedria(...a); return r; };   // το kladoi έχει δικό του τεστ (#742)
 
 describe('1. εισιτήρια: πιασμένα από άλλους όχι, δικά της και ελεύθερα ναι', () => {
   test('ανάληψη ή ανάθεση ⇒ όχι εφικτό για άλλη συνεδρία', () => {
@@ -75,15 +76,45 @@ describe('3. συντονιστής: κύριος φάκελος στο main, ό
     try {
       execFileSync('git', ['init', '-q', '-b', 'main', kyrios], { windowsHide: true });
       git('commit', '-q', '--allow-empty', '-m', 'x', '--no-gpg-sign');
-      assert.deepEqual(synedria('Β', kyrios), { klados: 'main', syntonistis: true });
+      assert.deepEqual(syn('Β', kyrios), { klados: 'main', syntonistis: true });
       assert.equal(synedria('Α', kyrios).syntonistis, false, 'στο pagonis-bim δεν ισχύει');
       git('worktree', 'add', '-q', '-b', 'claude/x', wt);
-      assert.deepEqual(synedria('Β', wt), { klados: 'claude/x', syntonistis: false });
+      assert.deepEqual(syn('Β', wt), { klados: 'claude/x', syntonistis: false });
       git('checkout', '-q', '-b', 'claude/y');
-      assert.deepEqual(synedria('Β', kyrios), { klados: 'claude/y', syntonistis: false });
+      assert.deepEqual(syn('Β', kyrios), { klados: 'claude/y', syntonistis: false });
       execFileSync('git', ['-C', wt, 'checkout', '-q', 'main'], { stdio: 'pipe', windowsHide: true });
-      assert.deepEqual(synedria('Β', wt), { klados: 'main', syntonistis: false }, 'worktree στο main: λωρίδα που ξεκινά');
-      assert.deepEqual(synedria('Β', join(riza, 'den-yparxei')), { klados: null, syntonistis: false });
+      assert.deepEqual(syn('Β', wt), { klados: 'main', syntonistis: false }, 'worktree στο main: λωρίδα που ξεκινά');
+      assert.deepEqual(syn('Β', join(riza, 'den-yparxei')), { klados: null, syntonistis: false });
     } finally { rmSync(riza, { recursive: true, force: true }); }
+  });
+});
+
+describe('4. #742: ΑΛΛΑΓΕΣ σε PR χωρίς ανοιχτό worktree μένουν εφικτές· η anamoni του συντονιστή δεν παίρνει νέα δουλειά', () => {
+  const PR = [{ n: 50, klados: 'claude/a', grammi: 'ΑΛΛΑΓΕΣ sha=x' }];
+  const ti = (klados, kladoi) => ergoLoridas({ seira: '', L: 'Β', pr: prSynedrias(PR, { klados, kladoi }) }).ti;
+
+  test('κλάδος σε άλλο worktree ⇒ δεν φαίνεται· σε κανένα ⇒ φαίνεται· άγνωστη λίστα ⇒ όπως πριν', () => {
+    assert.deepEqual(ti('claude/z', ['claude/a', 'claude/z']), []);
+    assert.deepEqual(ti('claude/z', ['claude/z']), ['PR #50 ΑΛΛΑΓΕΣ sha=x']);
+    assert.deepEqual(ti('claude/z', null), []);
+    assert.deepEqual(ti('claude/a', ['claude/a']), ['PR #50 ΑΛΛΑΓΕΣ sha=x']);
+  });
+
+  test('synedria σε αληθινό git: kladoi από τα worktrees· εκτός git ⇒ null', () => {
+    const riza = mkdtempSync(join(tmpdir(), 'efikto742-')), kyrios = join(riza, 'k'), wt = join(riza, 'w');
+    const git = (...a) => execFileSync('git', ['-C', kyrios, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { stdio: 'pipe', windowsHide: true });
+    try {
+      execFileSync('git', ['init', '-q', '-b', 'main', kyrios], { windowsHide: true });
+      git('commit', '-q', '--allow-empty', '-m', 'x', '--no-gpg-sign');
+      git('worktree', 'add', '-q', '-b', 'claude/x', wt);
+      assert.deepEqual([...synedria('Β', wt).kladoi].sort(), ['claude/x', 'main']);
+      assert.equal(synedria('Β', join(riza, 'den-yparxei')).kladoi, null);
+    } finally { rmSync(riza, { recursive: true, force: true }); }
+  });
+
+  test('συντονιστής: καμία δουλειά εισιτηρίου (Stop και anamoni)· λωρίδα ⇒ τα εισιτήρια', () => {
+    const g = { efiktes: () => [{ n: 13 }], themata: () => [{ n: 14 }] };
+    assert.deepEqual(douliesSynedrias(g, { syntonistis: true }), []);
+    assert.deepEqual(douliesSynedrias(g, { syntonistis: false }).map(d => d.n), [13, 14]);
   });
 });
