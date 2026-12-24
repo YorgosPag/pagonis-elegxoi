@@ -62,6 +62,8 @@ export function koufomata3d(ctx) {
       g.scene.traverse(o => {
         if (!o.isMesh) return;
         const e = o.material.userData || {}, tzami = !!e.tzami;
+        // ADR-0017: προεπιλεγμένη απόχρωση υλικού 3D (fallback όταν λείπουν layer_rgb/yliko_rgb) — rendering
+        // γεωμετρίας, όχι ντύσιμο διεπαφής· ίδια λογική με το σημείο 12 του ADR, εξαίρεση YLIKA_3D στο τεστ.
         const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || '#999999', polygonOffset: true, polygonOffsetFactor: OFFSET_KONTA[0], polygonOffsetUnits: OFFSET_KONTA[1] });
         for (const [f, geo] of spaseAnaFeature(THREE, o.geometry)) {
           const m = new THREE.Mesh(geo, yliko); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = false;
