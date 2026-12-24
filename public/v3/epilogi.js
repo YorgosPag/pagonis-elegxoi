@@ -32,6 +32,7 @@ import {
   syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, piasmenoStinKatopsi, gidLista,
 } from './logiki.js';
 import { KANALI } from './ylika.js';
+import { troposKlik } from './epilogi_katopsis.js';
 import { synola, klik as klikMeri, katevasma, pliktroMeri, synoloStoixeiou, olaTou, ypopsifioi as ypopsifioiMeri, keimenoMeron } from './meri.js';
 
 const KLIK_PX = 5;
@@ -166,7 +167,7 @@ export function epilogi(ctx) {
     if (ctx.metrisi?.energo) return;   // ΣΥΓ-01: όσο μετράμε, το κλικ είναι σημείο μέτρησης (metrisi3d.js), όχι επιλογή
     if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
-    const tropos = pollapli || e.ctrlKey || e.metaKey || e.shiftKey ? 'enallagi' : 'nea';
+    const tropos = pollapli ? 'enallagi' : troposKlik(e);   // ΕΠΙΛ-2D-01: ίδιος τρόπος με το κλικ της κάτοψης
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
     const t = ctx.perasma?.gia(e.clientX, e.clientY, KLIK_PX);
     if (t) {

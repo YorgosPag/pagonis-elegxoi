@@ -36,6 +36,7 @@ export * as syndesiOpseon from './syndesi_opseon.js';
 export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODEIXIS } from './ypodeixi.js';
 
 export * as ergaleiaKatopsis from './ergaleia_katopsis.js';
+export * as epilogiKatopsis from './epilogi_katopsis.js';   // ΕΠΙΛ-2D-01 (#221): πολλαπλή επιλογή στην κάτοψη
 export * as zoomKatopsis from './zoom_katopsis.js';   // #47: κοινό ζουμ των κατόψεων 2D
 export * as metrisi from './metrisi.js';
 export * as apotypoma3d from './apotypoma_3d.js';

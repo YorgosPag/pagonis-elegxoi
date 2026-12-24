@@ -8,6 +8,7 @@
 // Μία χρήση, όπως στο AutoCAD: μετά το ζουμ το εργαλείο κλείνει. Esc = ακύρωση (και κλείσιμο του εργαλείου).
 // Τα δύο εργαλεία αποκλείουν το ένα το άλλο· γεγονός «ergaleio»: {parathyro, zoom}.
 import { eidosParathyrou, orthogonio } from './logiki.js';
+import { troposParathyrou } from './epilogi_katopsis.js';
 
 const KLIK_PX = 5;
 const STYL = {
@@ -47,7 +48,7 @@ export function plaisio(ctx) {
     if (!e.isPrimary || !(e.pointerType === 'touch' || e.button === 0)) return;
     if (!zoom && !ergaleio && !(e.shiftKey && e.pointerType === 'mouse' && !ctx.metrisi?.energo)) return;   // όχι παράθυρο με Shift όσο μετράμε
     syrsimo = { id: e.pointerId, a: { x: e.clientX, y: e.clientY }, b: { x: e.clientX, y: e.clientY }, energo: false,
-      tropos: e.ctrlKey || e.metaKey ? 'prosthesi' : e.altKey ? 'afairesi' : 'nea', zoom };
+      tropos: troposParathyrou(e), zoom };   // ΕΠΙΛ-2D-01: ίδιος τρόπος με το παράθυρο της κάτοψης
     try { canvas.setPointerCapture(e.pointerId); } catch { /* δεν πειράζει */ }
   }, { signal, capture: true });
   canvas.addEventListener('pointermove', e => {
