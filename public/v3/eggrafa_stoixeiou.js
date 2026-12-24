@@ -77,17 +77,18 @@ export function eggrafaDedomena(dedomena3d) {
   };
 }
 
-const STYL = `.v3-eggrafa{margin:10px 0 0;color:var(--ink,#0d1b2a)}
-.v3-eggrafa h3{margin:0 0 4px;font-size:13px;font-weight:600}
+// ADR-0017 (#639): μόνο tokens του koino.css, χωρίς εφεδρικά hex. Τίτλος ομάδας = --fs-sm + --fw-semibold, δευτερεύον = --fs-xs.
+const STYL = `.v3-eggrafa{margin:var(--sp-3) 0 0;color:var(--ink)}
+.v3-eggrafa h3{margin:0 0 var(--sp-1);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
 .v3-eggrafa ul{list-style:none;margin:0;padding:0}
-.v3-eggrafa li{padding:4px 0;border-top:1px solid var(--line,#d5dee6)}
-.v3-eggrafa a{color:var(--ink,#0d1b2a);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
-.v3-eggrafa a:hover{background:var(--hover,#f2f6fa)}
-.v3-eggrafa a:focus-visible{outline:3px solid var(--focus,#d81b60);outline-offset:1px}
-.v3-eggrafa .v3-eggrafa-onoma{font-weight:600}
-.v3-eggrafa-meta,.v3-eggrafa-minyma{color:var(--mute,#4d6275);font-size:12px;overflow-wrap:anywhere}
+.v3-eggrafa li{padding:var(--sp-1) 0;border-top:1px solid var(--line)}
+.v3-eggrafa a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.v3-eggrafa a:hover{background:var(--hover)}
+.v3-eggrafa a:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.v3-eggrafa .v3-eggrafa-onoma{font-weight:var(--fw-semibold)}
+.v3-eggrafa-meta,.v3-eggrafa-minyma{color:var(--mute);font-size:var(--fs-xs);overflow-wrap:anywhere}
 .v3-eggrafa-minyma{margin:0}
-@media(pointer:coarse){.v3-eggrafa a{display:inline-block;min-height:var(--touch,44px);line-height:var(--touch,44px)}}`;
+@media(pointer:coarse){.v3-eggrafa a{display:inline-block;min-height:var(--touch);line-height:var(--touch)}}`;
 
 export const KEIMENA_EGGRAFON = Object.freeze({
   titlos: 'Έγγραφα', kanena: 'Το στοιχείο δεν έχει έγγραφα.', fortosi: 'Φόρτωση εγγράφων…', xoris: MINYMA_XORIS_EGGRAFA,

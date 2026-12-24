@@ -122,7 +122,8 @@ function eggrafo() {
   return doc;
 }
 const ola = e => [e, ...e.paidia.flatMap(ola)];
-const vres = (e, cls) => ola(e).filter(x => x.className === cls);
+// κλάση ανάμεσα στις κλάσεις του στοιχείου (π.χ. «v3-ids-xromatismos k-btn k-btn--pykno», ADR-0017)
+const vres = (e, cls) => ola(e).filter(x => String(x.className).split(/\s+/).includes(cls));
 const keimeno = e => [e.textContent, ...e.paidia.map(keimeno)].join('');
 
 test('πίνακας IDS: χωρίς δεδομένα = καθαρή ένδειξη, κουμπί ανενεργό, κανένας χρωματισμός', () => {

@@ -12,7 +12,8 @@ export const KEIMENA_DIAGRAFIS = Object.freeze({
   apetyxe: 'Το αίτημα δεν γράφτηκε.',
 });
 
-const STYL_KOUMPI = 'font:inherit;padding:4px 10px;border-radius:4px;cursor:pointer;color:var(--ink,#1a1a1a);background:var(--paper,#ffffff);border:1px solid var(--line,#5f6368)';
+// ADR-0017 (#639): .k-btn του koino.css (απλό, όχι --kindynos: το κουμπί μόνο ανοίγει την επιβεβαίωση· την ενέργεια
+// την ολοκληρώνει το «OK» της επιβεβαίωσης). Το ανενεργό το ντύνει το [aria-disabled="true"] του koino.css.
 
 /**
  * Το κουμπί μέσα στο `doxeio`.
@@ -30,9 +31,8 @@ export function diagrafiUI(doxeio, { epilegmena, syndedemenos, orofos = () => nu
   const rotise = epivevaiosi ?? (k => (win?.confirm ? win.confirm(k) : false));
   const k = doc.createElement('button');
   k.type = 'button';
-  k.className = 'v3-diagrafi';
+  k.className = 'v3-diagrafi k-btn k-btn--pykno';
   k.textContent = KEIMENA_DIAGRAFIS.koumpi;
-  k.setAttribute('style', STYL_KOUMPI);
   doxeio.append(k);
   let trexei = false;
 
@@ -47,7 +47,6 @@ export function diagrafiUI(doxeio, { epilegmena, syndedemenos, orofos = () => nu
     const s = katastasi();
     const energo = s.ok && !trexei;
     k.setAttribute('aria-disabled', energo ? 'false' : 'true');
-    k.style.opacity = energo ? '' : '0.55';
     k.title = s.ok ? (s.entoli.fero ? `${KEIMENA_DIAGRAFIS.titlos}\n${PROEIDOPOIISI_FEROU}` : KEIMENA_DIAGRAFIS.titlos) : s.logos;
     if (s.entoli?.fero) k.dataset.fero = '1'; else delete k.dataset.fero;
     return s;
