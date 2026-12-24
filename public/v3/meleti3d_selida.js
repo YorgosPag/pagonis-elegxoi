@@ -132,7 +132,7 @@ export const XROMATA_EKDOSIS = Object.freeze({
   idia: 'background:var(--okb);color:var(--okc);border:1px solid var(--okc)',
   alli: 'background:var(--fab);color:var(--fac);border:2px solid var(--fac);font-weight:600',
   agnosti: 'background:var(--wab);color:var(--wac);border:1px solid var(--wac)',
-  xeiropoiiti: 'background:var(--inb);color:var(--inc);border:1px solid var(--inc)', // #713: πληροφορία, όχι προειδοποίηση
+  xeiropoiiti: 'background:var(--inb);color:var(--inc);border:1px solid var(--inc)', // ΜΕΛ-ΕΚΔ-02: πληροφορία, όχι προειδοποίηση
 });
 
 /**
