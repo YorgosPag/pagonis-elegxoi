@@ -12,10 +12,10 @@ export const KEIMENA_ORATOTITAS = Object.freeze({
   }),
 });
 
-const STYL_OMADA = 'display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap';
-const STYL_KOUMPI = 'font:inherit;padding:2px 8px;border-radius:12px;border:1px solid #5f6368;cursor:pointer';
-const STYL_PATIMENO = ';background:#0b57d0;color:#ffffff;border-color:#0b57d0';   // 7,0:1 (WCAG 1.4.3)
-const STYL_APLO = ';background:#ffffff;color:#1a1a1a';
+// ADR-0017: τα κουμπιά-εναλλαγές γίνονται το ήδη υπάρχον .k-seg/.k-seg-epilogi (ίδιο μοτίβο με κάθε άλλη ομάδα
+// αμοιβαία αποκλειόμενων προβολών) αντί για χειροποίητα χρώματα/γωνία· το [aria-pressed] του .k-seg-epilogi δίνει
+// ήδη το ίδιο οπτικό αποτέλεσμα (--sea/--on-sea, ήδη ελεγμένη αντίθεση) χωρίς δεύτερο χρωματικό ζευγάρι.
+const STYL_OMADA = 'gap:4px;flex-wrap:wrap';
 
 /**
  * Τα κουμπιά μέσα στο `doxeio`. Επιστρέφει {riza, ananeosi(), katastrofi()}.
@@ -24,16 +24,15 @@ const STYL_APLO = ';background:#ffffff;color:#1a1a1a';
 export function oratotitaKarfitsonUI(doxeio, { oratotita = oratotitaKarfitson, keimena = {} } = {}) {
   const K = { ...KEIMENA_ORATOTITAS, ...keimena, titloi: { ...KEIMENA_ORATOTITAS.titloi, ...(keimena.titloi || {}) } };
   const egg = doxeio.ownerDocument;
-  const styl = (e, c) => { if (e.style) e.style.cssText = c; };
   const riza = egg.createElement('div');
-  riza.className = 'v3-karf-oratotita';
+  riza.className = 'v3-karf-oratotita k-seg';
   riza.setAttribute('role', 'group'); riza.setAttribute('aria-label', K.omada);
-  styl(riza, STYL_OMADA);
+  if (riza.style) riza.style.cssText = STYL_OMADA;
   const etiketa = egg.createElement('span');
   etiketa.className = 'v3-karf-oratotita-etiketa'; etiketa.textContent = `${K.omada}:`; etiketa.setAttribute('aria-hidden', 'true');
   const koumpia = TROPOI.map(t => {
     const b = egg.createElement('button');
-    b.type = 'button'; b.className = 'v3-karf-tropos'; b.dataset.tropos = t;
+    b.type = 'button'; b.className = 'v3-karf-tropos k-seg-epilogi'; b.dataset.tropos = t;
     b.textContent = ETIKETES_TROPON[t]; b.title = K.titloi[t];
     b.addEventListener('click', () => oratotita.orise(t));
     return b;
@@ -43,11 +42,7 @@ export function oratotitaKarfitsonUI(doxeio, { oratotita = oratotitaKarfitson, k
 
   function ananeosi() {
     const t = oratotita.tropos();
-    for (const b of koumpia) {
-      const p = b.dataset.tropos === t;
-      b.setAttribute('aria-pressed', String(p));
-      styl(b, STYL_KOUMPI + (p ? STYL_PATIMENO : STYL_APLO));
-    }
+    for (const b of koumpia) b.setAttribute('aria-pressed', String(b.dataset.tropos === t));
   }
   const off = oratotita.on(ananeosi);
   ananeosi();
