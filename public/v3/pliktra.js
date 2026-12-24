@@ -69,27 +69,32 @@ export function pliktra(ctx) {
   lista.setAttribute('aria-label', 'Πλήκτρα του 3D');
   lista.tabIndex = -1;
   lista.hidden = true;
+  // ADR-0017: tokens/κλάσεις του koino.css — ίδιο μοτίβο θέμα-ευαίσθητου popover με το ήδη υπάρχον .k-pop/.k-menou-lista
+  // (background/color/border/border-radius/box-shadow, όχι σταθερό άσπρο). Δηλωμένες αλλαγές μεγέθους (όχι ακριβώς «ίδιες
+  // οπτικές τιμές»): font-size 13px→--fs-sm (14px), το kbd 4px→--r-sm (6px). border-radius 8px→--r-md και το kbd weight/size
+  // 600/12px→--fw-semibold/--fs-xs ήταν ήδη ακριβή. Το κουμπί «Κλείσιμο» γίνεται .k-btn (δευτερεύον)/.k-btn--pykno αντί για
+  // χειροποίητο στυλ.
   Object.assign(lista.style, {
     position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: '5', maxWidth: 'calc(100% - 24px)',
-    maxHeight: 'calc(100% - 24px)', overflow: 'auto', padding: '10px 14px', borderRadius: '8px', boxShadow: '0 2px 12px rgba(0,0,0,.35)',
-    background: 'var(--paper, #fff)', color: 'var(--ink, #141821)', border: '1px solid var(--line, rgba(0,0,0,.2))', font: '13px/1.45 system-ui, sans-serif',
+    maxHeight: 'calc(100% - 24px)', overflow: 'auto', padding: '10px 14px', borderRadius: 'var(--r-md)', boxShadow: 'var(--sk-3)',
+    background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', font: 'var(--fw-regular) var(--fs-sm)/1.45 var(--font)',
   });
   const titlos = egg.createElement('div');
   titlos.textContent = 'Πλήκτρα του 3D (όσο το 3D έχει την εστίαση)';
-  Object.assign(titlos.style, { fontWeight: '700', margin: '0 0 6px' });
+  Object.assign(titlos.style, { fontWeight: 'var(--fw-bold)', margin: '0 0 6px' });
   const pinakas = egg.createElement('dl');
   Object.assign(pinakas.style, { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 12px', margin: '0' });
   for (const p of PLIKTRA_3D) {
     const dt = egg.createElement('dt'), dd = egg.createElement('dd');
     const kbd = egg.createElement('kbd');
     kbd.textContent = p.pliktra;
-    Object.assign(kbd.style, { font: '600 12px ui-monospace, monospace', padding: '0 5px', border: '1px solid var(--line, rgba(0,0,0,.3))', borderRadius: '4px', whiteSpace: 'nowrap' });
+    Object.assign(kbd.style, { font: 'var(--fw-semibold) var(--fs-xs)/1 ui-monospace, monospace', padding: '0 5px', border: '1px solid var(--line)', borderRadius: 'var(--r-sm)', whiteSpace: 'nowrap' });
     dt.append(kbd); dd.textContent = p.keimeno; dd.style.margin = '0';
     pinakas.append(dt, dd);
   }
   const kleise = egg.createElement('button');
-  kleise.type = 'button'; kleise.textContent = 'Κλείσιμο'; kleise.className = 'v3-pliktra-kleise';
-  Object.assign(kleise.style, { marginTop: '8px', minHeight: '30px', padding: '0 12px', font: 'inherit', cursor: 'pointer' });
+  kleise.type = 'button'; kleise.textContent = 'Κλείσιμο'; kleise.className = 'v3-pliktra-kleise k-btn k-btn--pykno';
+  kleise.style.marginTop = '8px';
   kleise.addEventListener('click', e => { e.stopPropagation(); voitheia(false); }, { signal });
   lista.append(titlos, pinakas, kleise);
   goneas.append(lista);
