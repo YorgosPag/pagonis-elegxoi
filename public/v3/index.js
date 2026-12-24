@@ -48,6 +48,7 @@ export { filtroThematon, oratesKatastaseis, filtroKatastasis, metrisiKatastaseon
 export { egkyroSimeioKatopsis, grammiKatopsis, mikosKatopsis, grammesKatopsisBcf } from './themata_bcf.js';
 export { STYL_THEMATON } from './themata_bcf.js';
 export { themataMeletis, neoThemaMeletis, aforaAkinito, themataAkinitou, anoixtaThemata, guidsXoron } from './themata_meleti.js';
+export { themataStoixeion, plithosThematon, protasi, entoliProtasis, zografiseEpilogi, efarmoseProtasi, KEIMENA_EFARMOGIS } from './themata_stoixeiou.js';   // ΕΠΙΛ-ΘΕΜ-01 (#578 σημείο 3)
 export * as grigoroThema from './grigoro_thema.js';
 export * as diataxi from './diataxi.js';
 export * as plaisioThematos from './plaisio_thematos.js';
