@@ -1,5 +1,7 @@
 // Καθαρή λογική του viewer: χωρίς three.js και χωρίς DOM, ώστε να ελέγχεται με `node --test`.
 
+import { einaiIfcGuid } from './themata.js';
+
 /** Κάτοψη (x, y σε μ.) → σύστημα της σελίδας 3D (glTF, Y πάνω): x → x, y → −z (ευρετήριο: «κάτοψη x, y → glTF x, −z»). */
 export const katopsiSe3d = (x, y) => ({ x, z: -y });
 
@@ -352,6 +354,22 @@ const tria = a => Array.isArray(a) && a.length === 3 && a.every(arithmos);
  * tomi / orofos / leitourgia / oria = ό,τι χρειάζεται ο viewer και το ΤΟΜ-02 (επίπεδο, όρια, όνομα, όροφος).
  * Ελέγχει ό,τι έρχεται από σύνδεσμο ή από την αποθήκη: επιστρέφει καθαρό αντίγραφο ή null.
  */
+// Κατάσταση αρθρώσεων (εισιτήριο 513, βήμα 5): προαιρετικό πεδίο της όψης = [{ifc_guid, timi}], timi 0..1 (0 = κλειστό,
+// 1 = τέρμα ανοιχτό, όπως τα κουμπιά). Το πεδίο ΔΕΝ ανήκει στον πυρήνα του BCF 3.0: γράφεται στο viewpoint ως δικό μας
+// προαιρετικό στοιχείο και όποιος δεν το ξέρει το αγνοεί. Όψη χωρίς το πεδίο ανοίγει με όλα κλειστά, όπως πριν.
+export const ORIO_ARTHROSEON = 20000;
+/**
+ * Καθαρίζει την κατάσταση αρθρώσεων ΑΝΑ ΕΓΓΡΑΦΗ: κρατά μόνο όσες έχουν έγκυρο IfcGuid (22 χαρακτήρες) και τιμή 0..1, με τιμή
+ * > 0 (το κλειστό είναι η προεπιλογή)· σε διπλό GlobalId κερδίζει η τελευταία· έως ORIO_ARTHROSEON. Μια χαλασμένη εγγραφή
+ * (ή ολόκληρο πεδίο που δεν είναι λίστα) δεν χαλά την όψη: απλώς δεν μπαίνει.
+ */
+export function kathariArthroseis(a) {
+  if (!Array.isArray(a)) return [];
+  const m = new Map();
+  for (const x of a) if (einaiIfcGuid(x?.ifc_guid) && typeof x.timi === 'number' && x.timi >= 0 && x.timi <= 1) m.set(x.ifc_guid, x.timi);
+  return [...m].filter(([, timi]) => timi > 0).slice(0, ORIO_ARTHROSEON).map(([ifc_guid, timi]) => ({ ifc_guid, timi }));
+}
+
 /** Γιατί δεν είναι έγκυρη μια όψη (κείμενο για τη σελίδα), ή null αν είναι. Τους ίδιους ελέγχους κάνει το egkyriOpsi. */
 export function logosAkyrisOpsis(o) {
   if (!o || o.v !== EKDOSI_OPSIS) return 'άλλη έκδοση ή κενή όψη';
@@ -383,6 +401,8 @@ export function egkyriOpsi(o) {
     },
     oria: o.oria ? { min: [...o.oria.min], max: [...o.oria.max] } : null,
     apostasi_stoxou: o.apostasi_stoxou,
+    // μόνο οι ανοιχτές αρθρώσεις (timi > 0): το κλειστό είναι η προεπιλογή και δεν γράφεται
+    ...(kathariArthroseis(o.arthroseis).length ? { arthroseis: kathariArthroseis(o.arthroseis) } : {}),
     bcf: {
       ...(b.orthogonal_camera ? { orthogonal_camera: { ...koina, view_to_world_scale: c.view_to_world_scale } } : { perspective_camera: { ...koina, field_of_view: c.field_of_view } }),
       clipping_planes: b.clipping_planes.map(p => ({ location: xyz(p.location), direction: xyz(p.direction) })),
