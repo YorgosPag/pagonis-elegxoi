@@ -157,7 +157,9 @@ export function mikrosXartis(ctx) {
     const k = ctx.ploigisi.api.katastasi();
     const kleidi = JSON.stringify([k.provoli, k.thesi, k.stoxos, k.kateythynsi, k.fov, k.aspect]);
     if (!vromiki && kleidi === teleytaio) return;
-    if (vromiki) { vromiki = false; ftiaxeEikona(); }
+    // όροφος που δεν έχει φορτώσει (#610): καμία εικόνα (όχι η κάτοψη του προηγούμενου με τα όρια του νέου) και ο χάρτης
+    // μένει «βρόμικος», ώστε να ξαναδοκιμάσει στο επόμενο καρέ / στη φόρτωση (anaFortosi → lerose)
+    if (vromiki) { vromiki = false; if (!ftiaxeEikona()) { eikona = null; vromiki = true; } }
     teleytaio = kleidi;
     const pr = ctx.pixelRatio?.() ?? 1, n = Math.round(MEGETHOS * pr);
     if (kamvas.width !== n) { kamvas.width = n; kamvas.height = n; }
