@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 
 const THREE = await import('three');
 const E = await import('../../public/v3/epipla_ifc.js');
+const S = await import('../../public/v3/skiastra_ifc.js');
 
 const PORTA = (extra = {}) => [{ JointType: 'REVOLUTE', AxisLocation: [0, 0, 0.6], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 90, DefaultValue: 0, Mode: 'ANOIGMA', ...extra }];
 const SYRTARI = (extra = {}) => [{ JointType: 'PRISMATIC', AxisLocation: [2, 0.6, 0.6], AxisDirection: [0, 0, 1], LowerLimit: 0, UpperLimit: 0.4, DefaultValue: 0, Mode: 'ANOIGMA', ...extra }];
@@ -140,4 +141,37 @@ test('όρια πλέγματος: ενδιάμεσο καρέ μόνο μεγα
   while (oura.length) { tora += 16; oura.shift()(tora); }
   const telos = mh.geometry.boundingBox.clone(); mh.geometry.computeBoundingBox();
   assert.ok(telos.equals(mh.geometry.boundingBox));
+});
+
+const orfanes = l => l.filter(c => /δεν βρέθηκε/.test(c.logos)).map(c => c.gid);
+
+test('#680: ParentGlobalId που δεν υπάρχει στον όροφο: στη λίστα με λόγο, μία φορά (έπιπλα ή σκίαστρα, ποτέ και στα δύο)', () => {
+  const f = feats();
+  f[1].arth = PORTA({ ParentGlobalId: 'GID-AGNOSTO' });
+  const e = E.vresEpipla(f);
+  assert.ok(!e.kinita.some(k => k.gid === 'GID-PORTA'));
+  assert.deepEqual(orfanes(e.choris), ['GID-PORTA']);
+  assert.match(e.choris.find(c => c.gid === 'GID-PORTA').logos, /ο γονέας GID-AGNOSTO .*δεν βρέθηκε/);
+  assert.deepEqual(orfanes(S.vresSkiastra(f).choris), []);
+
+  // Μέρη σκιάστρου: ROLL, φύλλο με ίδιο goneas, φύλλο μέσα στο κουτί του πατζουριού → μόνο στα σκίαστρα
+  const g = feats();
+  g[6].goneas = 'GID-SYNOLO';
+  const part = (gid, extra) => ({ n: gid, ifc: 'IfcBuildingElementPart.NOTDEFINED', gid, arth: PORTA({ ParentGlobalId: 'GID-AGNOSTO' }), bb: [30, 0, 0, 31, 1, 1], ...extra });
+  g.push(part('GID-KOURTINA', { arth: PORTA({ JointType: 'ROLL', ParentGlobalId: 'GID-AGNOSTO' }) }),
+    part('GID-FYLLO-AGG', { goneas: 'GID-SYNOLO' }),
+    part('GID-FYLLO-BB', { bb: [10.1, 0.1, 0, 10.5, 1.9, 0.04] }));
+  assert.deepEqual(orfanes(S.vresSkiastra(g).choris), ['GID-KOURTINA', 'GID-FYLLO-AGG', 'GID-FYLLO-BB']);
+  assert.deepEqual(orfanes(E.vresEpipla(g).choris), []);
+});
+
+test('#680: γονέας που υπάρχει αλλά είναι άλλου είδους: καμία εγγραφή για το μέρος, όπως πριν (και με gid σε λίστα)', () => {
+  for (const gid of ['GID-TOIXOS', ['GID-PROTO', 'GID-TOIXOS']]) {
+    const f = feats();
+    f.push({ n: 'ΤΟΙΧΟΣ', ifc: 'IfcWall.STANDARD', gid, bb: [40, 0, 0, 44, 3, 0.2] });
+    f[1].arth = PORTA({ ParentGlobalId: 'GID-TOIXOS' });
+    for (const x of [E.vresEpipla(f), S.vresSkiastra(f)]) {
+      assert.ok(![...x.kinita, ...x.choris].some(k => k.gid === 'GID-PORTA'));
+    }
+  }
 });
