@@ -1,0 +1,69 @@
+// ΜΗΝ-ΑΠΟΜ-01 (#525): ενημερωτικό μήνυμα πάνω στο 3D που ΣΒΗΝΕΙ ΜΟΝΟ ΤΟΥ (Material Design «snackbar», Autodesk viewer toasts).
+//   · Σβήνει σε ~4 δευτερόλεπτα, ή νωρίτερα στην επόμενη ενέργεια: πάτημα (κλικ / άγγιγμα) μέσα στο 3D ή νέα επιλογή.
+//   · role="status" + aria-live="polite": ο αναγνώστης οθόνης το διαβάζει χωρίς να κλέβει την εστίαση (WCAG 4.1.3).
+//   · Δεν πιάνει τον δείκτη (pointer-events: none): ποτέ δεν κρύβει ή μπλοκάρει το 3D από κάτω.
+// Πριν, η σελίδα έδειχνε το «Διάλεξε πρώτα στοιχείο…» σε δικό της #v3msg που καθάριζε μόνο με αλλαγή προβολής, άρα έμενε
+// στη μέση του 3D και ΜΕΤΑ την επιλογή. Τώρα ο viewer έχει ΕΝΑ μήνυμα με κύκλο ζωής, ίδιο σε κάθε σελίδα (v3.minima).
+// Όρος v3: τίποτα καθολικό· το document βγαίνει από τον γονέα, οι χρονοδιακόπτες δίνονται (για τα τεστ).
+
+/** Πόσο μένει ένα μήνυμα (ms), αν δεν το σβήσει νωρίτερα μια ενέργεια. */
+export const XRONOS_MINIMATOS = 4000;
+/** Το μήνυμα όταν μια εντολή θέλει επιλογή και δεν υπάρχει (Απομόνωση). */
+export const MINIMA_XORIS_EPILOGI = 'Διάλεξε πρώτα στοιχείο στο 3D ή στο δέντρο.';
+export const MINIMA_XORIS_GEOMETRIAS = 'Η επιλογή δεν έχει γεωμετρία σε αυτή την προβολή.';
+
+/**
+ * Μήνυμα του 3D μέσα στο `goneas` (το πλαίσιο του canvas).
+ * epiloges: {ev (γεγονότα του viewer: νέα επιλογή → σβήνει), signal (AbortSignal: τέλος), xronos (ms),
+ *   xronometra: {setTimeout, clearTimeout} (προεπιλογή του παραθύρου)}.
+ * → {deixe(keimeno, {xronos}?), krypse(), orato(), keimeno(), stoixeio, katastrofi()}
+ */
+export function minima3d(goneas, { ev = null, signal = null, xronos = XRONOS_MINIMATOS, xronometra = null } = {}) {
+  const egg = goneas?.ownerDocument;
+  const win = egg?.defaultView || globalThis;
+  const xr = xronometra || { setTimeout: (f, t) => win.setTimeout(f, t), clearTimeout: x => win.clearTimeout(x) };
+  if (!egg?.createElement) return { deixe() {}, krypse() {}, orato: () => false, keimeno: () => '', stoixeio: null, katastrofi() {} };
+
+  const div = egg.createElement('div');
+  div.className = 'v3-minima';
+  div.setAttribute('role', 'status');
+  div.setAttribute('aria-live', 'polite');
+  div.hidden = true;
+  Object.assign(div.style, {
+    position: 'absolute', left: '50%', bottom: '48px', transform: 'translateX(-50%)', zIndex: '4', maxWidth: 'calc(100% - 40px)',
+    padding: '8px 14px', borderRadius: '6px', background: 'rgba(20,24,33,.9)', color: '#fff', font: '13px/1.35 system-ui, sans-serif',
+    textAlign: 'center', pointerEvents: 'none', boxShadow: '0 2px 8px rgba(0,0,0,.3)',
+  });
+  goneas.append(div);
+
+  let xronometro = null;
+  const stamata = () => { if (xronometro != null) xr.clearTimeout(xronometro); xronometro = null; };
+  function krypse() {
+    stamata();
+    if (div.hidden) return false;
+    div.hidden = true; div.textContent = '';
+    return true;
+  }
+  function deixe(keimeno, { xronos: t = xronos } = {}) {
+    const k = String(keimeno ?? '').trim();
+    if (!k) return krypse();
+    stamata();
+    div.textContent = k; div.hidden = false;
+    if (t > 0) xronometro = xr.setTimeout(() => { xronometro = null; krypse(); }, t);
+    return true;
+  }
+
+  // η επόμενη ενέργεια το σβήνει: πάτημα μέσα στο 3D (capture: πριν το φάει κάποιο εργαλείο) ή νέα επιλογή
+  const ak = new AbortController();
+  signal?.addEventListener?.('abort', () => ak.abort(), { once: true });
+  goneas.addEventListener?.('pointerdown', () => krypse(), { capture: true, signal: ak.signal });
+  const off = ev?.on?.('epilogi', p => { if (p) krypse(); });
+
+  return {
+    deixe, krypse,
+    orato: () => !div.hidden,
+    keimeno: () => (div.hidden ? '' : div.textContent),
+    stoixeio: div,
+    katastrofi() { stamata(); ak.abort(); off?.(); div.remove?.(); },
+  };
+}

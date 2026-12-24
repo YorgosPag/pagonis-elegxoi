@@ -57,7 +57,7 @@ test('κανένα διπλό όνομα στην ίδια γραμμή: μητ�
   const onomata = MITROO.map(x => x.onoma);
   assert.equal(new Set(onomata).size, onomata.length, 'διπλό όνομα στο μητρώο');
   const epilogis = MITROO.filter(x => x.epiloges.some(s => s.includes('.v3-grammi-epilogis')));
-  assert.deepEqual(epilogis.map(x => x.id).sort(), ['estiasi', 'omoia', 'parathyro', 'pollapli', 'voitheia', 'zoom-kouti']);
+  assert.deepEqual(epilogis.map(x => x.id).sort(), ['apomonosi', 'estiasi', 'omoia', 'parathyro', 'pollapli', 'voitheia', 'zoom-kouti']);
   // η «Εστίαση» της γραμμής επιλογής μπαίνει μόνο όταν η σελίδα δεν έχει δική της (#v3fit / #k2estiasi)
   assert.match(pigi('grammi_epilogis.js'), /querySelector\?\.\('#v3fit, #k2estiasi'\)/);
 });

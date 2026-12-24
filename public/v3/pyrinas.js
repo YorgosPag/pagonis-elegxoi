@@ -28,6 +28,8 @@ import { endeixi } from './endeixi.js';
 import { perasma } from './perasma.js';
 import { plaisio } from './plaisio.js';
 import { grammiEpilogis } from './grammi_epilogis.js';
+import { minima3d } from './minima_3d.js';
+import { parathyroApomonosis, apomonoseEpilogis } from './parathyro_apomonosis.js';
 import { pliktra } from './pliktra.js';
 import { apotypose, exagogiOpsis } from './exagogi_opsis.js';
 import { anthropakiUI } from './anthropaki_ui.js';
@@ -352,6 +354,12 @@ export function dimiourgia(canvas, r = {}) {
   if (typeof r.fortosiKonta === 'function') ctx.koufomata = koufomata3d(ctx);   // 3D-ΚΟΥΦ-01 (#51): χωρίς r.fortosiKonta δεν φτιάχνεται τίποτα
   ctx.endeixi = endeixi(ctx);   // 3D-ΟΡΑΤ-01: ένδειξη κρυμμένων πάνω στο 3D
   ctx.pliktra = pliktra(ctx);   // ΣΥΓ-04 (#356): Z / H / I / Shift+H / Esc / «?» όσο το 3D έχει την εστίαση· πριν από τη γραμμή (κουμπί «?»)
+  // ΜΗΝ-ΑΠΟΜ-01 (#525): ΕΝΑ μήνυμα του 3D που σβήνει μόνο του (4 s / κλικ / νέα επιλογή) και ΜΙΑ «Απομόνωση» του viewer,
+  // με την τρέχουσα επιλογή από όπου κι αν ήρθε (3D, δέντρο, κάτοψη)· ίδια σε κάθε σελίδα και σε κάθε προβολή (Σχηματικό, Ρεαλιστικό).
+  ctx.minima = minima3d(canvas.parentElement, { ev, signal: ak.signal });
+  let apom = null;
+  ctx.apomonosi = () => (apom ||= parathyroApomonosis(v3, { eggrafo: canvas.ownerDocument }));   // lazy: το παράθυρο φτιάχνεται στο πρώτο άνοιγμα
+  ctx.apomonose = lista => apomonoseEpilogis(Array.isArray(lista) ? lista : ctx.epilogi.api.epilegmena(), { parathyro: ctx.apomonosi, minima: ctx.minima });
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
   ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now()), typos, klimaka);
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07 (#367): κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
@@ -459,6 +467,12 @@ export function dimiourgia(canvas, r = {}) {
     /** 3D-ΜΕΣΑ-01 (#44) φάση 4: «Μπες μέσα» ανά ακίνητο· akinito(κωδικός, {orofos}) → Promise<bool> · vres(κωδικός) → {orofos, akinito, xoros} | null. */
     mesa: { akinito: async (kwd, r) => (await ctx.anthropaki.akinito?.(kwd, r)) ?? false, vres: kwd => ctx.anthropaki.vres?.(kwd) ?? null },
     apodosi: ctx.apodosi.api,
+    /** ΜΗΝ-ΑΠΟΜ-01 (#525): apomonose(λίστα?) → πόσα άνοιξαν στο παράθυρο (χωρίς λίστα: η τρέχουσα επιλογή· 0 ⇒ δείχνει μήνυμα)·
+     *  apomonosi() → το παράθυρο (anoixe / kleise / anoikto)· minima(κείμενο, {xronos}?) / krypseMinima(): μήνυμα που σβήνει μόνο του. */
+    apomonose: lista => ctx.apomonose(lista),
+    apomonosi: () => ctx.apomonosi(),
+    minima: (t, o) => ctx.minima.deixe(t, o),
+    krypseMinima: () => ctx.minima.krypse(),
     /** ΘΕΜ-01: στιγμιότυπο (data URL) με ό,τι δείχνει ο viewer· σχεδιάζει και διαβάζει στο ίδιο βήμα (χωρίς preserveDrawingBuffer). */
     stigmiotypo: ctx.stigmiotypo,
     /** ΣΥΓ-07: png(1 | 2 | 4) · pdf('A4' | 'A3') → Promise<{onoma, bytes, …}>. */
@@ -471,6 +485,7 @@ export function dimiourgia(canvas, r = {}) {
     katastrofi() {
       if (katastrafike) return; katastrafike = true;
       ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
+      apom?.kleise(); ctx.minima.katastrofi();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.realistiki?.katastrofi();
       ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi(); ctx.idAkmon.katastrofi();
