@@ -12,7 +12,7 @@ import { pseytikiVasi } from './selida_pseytika.mjs';
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const CHROMIUM = vresChromium();
 
-test('η σελίδα χωρίς ?ergo= ανοίγει το PROEPILOGI, ίδιο με ρητό ?ergo=<PROEPILOGI>', { skip: !CHROMIUM && 'δεν βρέθηκε Chromium (CHROME_BIN)' }, async () => {
+test('η σελίδα χωρίς ?ergo= ανοίγει το PROEPILOGI, ίδιο με ρητό ?ergo=<PROEPILOGI>', { skip: !CHROMIUM && !process.env.CI && 'δεν βρέθηκε Chromium (CHROME_BIN)' }, async () => {
   const vasi = pseytikiVasi();
   const apotelesmata = [];
   for (const query of ['', `?ergo=${PROEPILOGI}`]) {
