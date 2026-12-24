@@ -221,6 +221,20 @@ test('syndeseSelida (#690): ο στόχος φυλάγεται ανά κωδικ
   assert.equal(klisis, 2);
 });
 
+test('syndeseSelida (#696): νέα φόρτωση ορόφων («orofoi») αδειάζει το cache των στόχων', () => {
+  const s = selida(['K-QQ-1.02']);
+  let klisis = 0;
+  const vres = s.v3.mesa.vres;
+  s.v3.mesa.vres = kwd => { klisis++; return vres(kwd); };
+  syndeseSelida({ pinakas: s.T, v3: s.v3 });
+  s.T.ak.pointerover({ pointerType: 'mouse', target: s.T.rows[1] });
+  s.T.ak.pointerover({ pointerType: 'mouse', target: s.T.rows[1] });
+  assert.equal(klisis, 1);
+  s.akroates.orofoi();
+  s.T.ak.pointerover({ pointerType: 'mouse', target: s.T.rows[1] });
+  assert.equal(klisis, 2, 'νέος υπολογισμός μετά τη φόρτωση');
+});
+
 test('syndeseSelida: κλικ σε γραμμή → επιλογή στο 3D (polla)· κλικ σε κουμπί της γραμμής → τίποτα', () => {
   const s = selida(['K-QQ-1.02', 'K-QQ-1.01']);
   syndeseSelida({ pinakas: s.T, v3: s.v3 });
@@ -265,8 +279,9 @@ test('syndeseSelida: κουμπί «σταθερό 3D» (aria-pressed) και ly
   k.ak.click();
   assert.ok(!s.egg.body.classList.contains(KLASI_STATHERO));
   S.lyse();
-  assert.equal(s.xe(), 1);                                             // ο ακροατής του 3D έφυγε
+  assert.equal(s.xe(), 2);                                             // οι ακροατές του 3D (epilogi, orofoi) έφυγαν
   assert.equal(s.akroates.epilogi, undefined);
+  assert.equal(s.akroates.orofoi, undefined);
   assert.equal(s.T.ak.click, undefined);
   assert.equal(s.T.ak.pointerover, undefined);
   assert.ok(k.afairethike);
@@ -279,12 +294,34 @@ test('syndeseSelida: χωρίς πίνακα ή μηχανή → null', () => {
   assert.equal(syndeseSelida({ pinakas: pinakas([]) }), null);
 });
 
-test('#690: το index.html δίνει data-kwd σε κάθε γραμμή πριν από τον έλεγχο του «Μπες μέσα» (T.gr / mesa_akinito)', async () => {
+// #696: τεστ ΣΥΜΠΕΡΙΦΟΡΑΣ (όχι αναζήτηση κειμένου): η ίδια η X.mpesMesa.grammes του index.html τρέχει με ψεύτικο DOM.
+async function grammesApoIndex(ctx) {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../../public/index.html', import.meta.url), 'utf8');
-  const i = html.indexOf('X.mpesMesa = {'), s = html.slice(i, html.indexOf('enimerose()', i));
-  const kwd = s.indexOf('tr[i + 1].dataset.kwd = String(r[0])'), gr = s.indexOf('T.gr)');
-  assert.ok(i > 0 && kwd > 0 && gr > kwd, 'ο κωδικός μπαίνει πριν από το T.gr');
-  assert.doesNotMatch(s.slice(0, kwd), /return;\s*\}?\s*$|!T\.gr\) return/);
-  assert.match(s.slice(gr), /X\.selDiat\.prosarmose\(\)/);
+  const i = html.indexOf('X.mpesMesa = {'), a = html.indexOf('grammes(T) {', i), b = html.indexOf('enimerose()', a);
+  assert.ok(i > 0 && a > i && b > a, 'X.mpesMesa.grammes στο index.html');
+  const soma = html.slice(a, b).replace(/,\s*$/, '');
+  return new Function('ctx', `with (ctx) { return { ${soma} }; }`)(ctx).grammes;   // sloppy mode: το with δένει τα ονόματα
+}
+function ctxGrammon({ neo = false, gr = false, n = 3 } = {}) {
+  const rows = Array.from({ length: n + 1 }, () => ({ dataset: {}, append() {} }));
+  const ctx = { kp: null, MA: null, MAp: null, neo, avail: () => true, vrethike: () => true, mpesAkinito() {}, table2() {},
+    document: { createElement: () => ({ append() {} }) }, console, $: () => ({ rows }), prosarmogi: 0 };
+  ctx.X = { selDiat: { prosarmose: () => { ctx.prosarmogi++; } } };
+  const T = { rows: Array.from({ length: n }, (_, k) => [`K-QQ-1.0${k + 1}`, 'x']) };
+  if (gr) T.gr = T.rows.map(() => true);
+  return { ctx, rows, T };
+}
+
+test('#690/#696: data-kwd σε ΚΑΘΕ γραμμή και prosarmose() πάντα, με ή χωρίς «Μπες μέσα» (T.gr)', async () => {
+  for (const [neo, gr] of [[false, false], [false, true], [true, false]]) {
+    const { ctx, rows, T } = ctxGrammon({ neo, gr });
+    (await grammesApoIndex(ctx))(T);
+    assert.deepEqual(rows.slice(1).map(r => r.dataset.kwd), ['K-QQ-1.01', 'K-QQ-1.02', 'K-QQ-1.03'], `neo=${neo} gr=${gr}`);
+    assert.equal(rows[0].dataset.kwd, undefined, 'η κεφαλίδα μένει χωρίς κωδικό');
+    assert.equal(ctx.prosarmogi, 1, `neo=${neo} gr=${gr}`);
+  }
+  const { ctx } = ctxGrammon();
+  (await grammesApoIndex(ctx))(null);
+  assert.equal(ctx.prosarmogi, 0, 'χωρίς πίνακα: τίποτα');
 });
