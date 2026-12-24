@@ -1,15 +1,12 @@
 [
   "v3/anthropaki_ui.js",
   "v3/dentro.js",
-  "v3/diagrafi_ui.js",
   "v3/diaxoristis.js",
-  "v3/eggrafa_stoixeiou.js",
   "v3/epilogi.js",
   "v3/epilogi_katopsis.js",
   "v3/exagogi_opsis.js",
   "v3/forma_thematos.js",
   "v3/grammi_ergaleion.js",
-  "v3/ids_plirotita.js",
   "v3/ilios_ui.js",
   "v3/kanavos.js",
   "v3/karfitses.js",
@@ -19,7 +16,6 @@
   "v3/meleti3d_selida.js",
   "v3/mesa.js",
   "v3/metakinisi3d.js",
-  "v3/metakinisi_ui.js",
   "v3/mikros_xartis.js",
   "v3/minima_3d.js",
   "v3/parathyro_apomonosis.js",
@@ -28,6 +24,5 @@
   "v3/sxediasi.js",
   "v3/themata_meleti.js",
   "v3/xoroi3d.js",
-  "v3/ypodeixi.js",
-  "v3/ypomnima_ui.js"
+  "v3/ypodeixi.js"
 ]

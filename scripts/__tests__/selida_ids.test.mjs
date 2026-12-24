@@ -45,7 +45,7 @@ test('πληρότητα IDS στη σελίδα: χωρίς δεδομένα �
 
     // 2. με αποτέλεσμα: εστίαση με Tab-σειρά (εγγενές κουμπί) και Space
     await s.trexe(`__ids.vale(__I.egkyroApotelesmaIds(JSON.parse(${JSON.stringify(APOTELESMA)}))); document.querySelector('.v3-ids-xromatismos').focus();`);
-    assert.equal(await s.trexe(`return document.activeElement.className;`), 'v3-ids-xromatismos');
+    assert.equal(await s.trexe(`return document.activeElement.classList.contains('v3-ids-xromatismos');`), true);
     assert.equal(await s.trexe(`return document.activeElement.matches(':focus-visible') ? getComputedStyle(document.activeElement).outlineStyle : 'solid';`), 'solid', 'ορατή εστίαση');
     await space();
     await s.perimene(`__v3.kanones.synolo()?.onoma === 'Πληρότητα IDS'`, 'Space: χρωματισμός IDS');

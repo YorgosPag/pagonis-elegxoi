@@ -24,10 +24,11 @@ export const KEIMENA_METAKINISIS = Object.freeze({
   akyrothike: 'Η μετακίνηση ακυρώθηκε· δεν στάλθηκε τίποτα.',
 });
 
-const STYL_KOUMPI = 'font:inherit;padding:4px 10px;border-radius:4px;cursor:pointer;color:var(--ink,#1a1a1a);background:var(--paper,#ffffff);border:1px solid var(--line,#5f6368)';
+// ADR-0017 (#639): κουμπιά = .k-btn .k-btn--pykno, πεδία = .k-pedio του koino.css· το πάνελ μόνο με tokens.
+const KL_KOUMPI = 'k-btn k-btn--pykno';
 // χωρίς display: το inline display:flex θα νικούσε το [hidden] και το κρυμμένο πάνελ θα έπιανε χώρο (εμφανίσηΠάνελ)
-const STYL_PANEL = 'flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;margin-top:4px;border:1px solid var(--line,#5f6368);border-radius:4px;background:var(--paper,#ffffff);color:var(--ink,#1a1a1a)';
-const STYL_PEDIO = 'font:inherit;width:6em;padding:2px 4px;border:1px solid var(--line,#5f6368);border-radius:3px';
+const STYL_PANEL = 'flex-wrap:wrap;gap:var(--sp-2);align-items:center;padding:var(--sp-2);margin-top:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--paper);color:var(--ink)';
+const STYL_PEDIO = 'width:6em';
 const AXONES_PEDION = Object.freeze([['dx', 'X'], ['dy', 'Y'], ['dz', 'Z']]);
 
 /**
@@ -56,7 +57,7 @@ export function metakinisiUI(doxeio, {
     return e;
   };
 
-  const k = ftiaxe('button', { type: 'button', className: 'v3-metakinisi', textContent: KEIMENA_METAKINISIS.koumpi }, STYL_KOUMPI);
+  const k = ftiaxe('button', { type: 'button', className: `v3-metakinisi ${KL_KOUMPI}`, textContent: KEIMENA_METAKINISIS.koumpi });
   const panel = ftiaxe('div', { className: 'v3-metakinisi-panel', hidden: true }, STYL_PANEL);
   /** [hidden] + display μαζί: το hidden για την προσβασιμότητα, το display επειδή το inline στυλ νικά το [hidden] του browser. */
   const emfanisiPanel = nai => { panel.hidden = !nai; if (panel.style) panel.style.display = nai ? 'flex' : 'none'; };
@@ -67,7 +68,7 @@ export function metakinisiUI(doxeio, {
   const pedia = {};
   const etiketes = AXONES_PEDION.map(([kl, ax]) => {
     const l = ftiaxe('label', { textContent: `${kl} (${ax}) ` });
-    const i = ftiaxe('input', { type: 'text', value: '0', name: `metakinisi-${kl}`, className: `v3-metakinisi-${kl}` }, STYL_PEDIO);
+    const i = ftiaxe('input', { type: 'text', value: '0', name: `metakinisi-${kl}`, className: `v3-metakinisi-${kl} k-pedio` }, STYL_PEDIO);
     i.setAttribute('inputmode', 'decimal');
     i.setAttribute('autocomplete', 'off');
     i.setAttribute('aria-label', `${kl} σε μέτρα (άξονας ${ax} του IFC)`);
@@ -77,8 +78,8 @@ export function metakinisiUI(doxeio, {
   });
   const endeixi = ftiaxe('output', { className: 'v3-metakinisi-endeixi', textContent: endeixiApostasis(null) });
   endeixi.setAttribute('aria-live', 'polite');
-  const kApostoli = ftiaxe('button', { type: 'button', className: 'v3-metakinisi-apostoli', textContent: KEIMENA_METAKINISIS.apostoli }, STYL_KOUMPI);
-  const kAkyrosi = ftiaxe('button', { type: 'button', className: 'v3-metakinisi-akyrosi', textContent: KEIMENA_METAKINISIS.akyrosi }, STYL_KOUMPI);
+  const kApostoli = ftiaxe('button', { type: 'button', className: `v3-metakinisi-apostoli ${KL_KOUMPI}`, textContent: KEIMENA_METAKINISIS.apostoli });
+  const kAkyrosi = ftiaxe('button', { type: 'button', className: `v3-metakinisi-akyrosi ${KL_KOUMPI}`, textContent: KEIMENA_METAKINISIS.akyrosi });
   panel.append(odigia, ...etiketes, endeixi, kApostoli, kAkyrosi);
   doxeio.append(k, panel);
 
@@ -118,7 +119,6 @@ export function metakinisiUI(doxeio, {
     const energo = s.ok && !trexei;
     k.setAttribute('aria-disabled', energo ? 'false' : 'true');
     k.setAttribute('aria-expanded', anoixti ? 'true' : 'false');
-    k.style.opacity = energo ? '' : '0.55';
     k.title = s.ok ? (s.vasi.fero ? `${KEIMENA_METAKINISIS.titlos}\n${PROEIDOPOIISI_FEROU}` : KEIMENA_METAKINISIS.titlos) : s.logos;
     if (s.vasi?.fero) k.dataset.fero = '1'; else delete k.dataset.fero;
     return s;
