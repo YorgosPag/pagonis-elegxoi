@@ -43,19 +43,21 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
 }
 
 /**
- * Φορτώνει τους δύο ελεγκτές και τους δένει στα #kinRola και #kinEpipla της σελίδας. `moduls` μόνο για τα τεστ.
+ * Φορτώνει τους δύο ελεγκτές και τους δένει στα #kinRola και #kinEpipla μέσα στη `riza` (το document της σελίδας ή
+ * στοιχείο του): το module δεν αγγίζει καθολικά (ΟΡΟΣ του v3). `raf` / `meiomeni` από το παράθυρο της ρίζας· `moduls` μόνο για τα τεστ.
  * @returns {Promise<() => void>} η κοινή ενημέρωση (ήδη δεμένη στο 'orofoi')
  */
-export function syndeseKiniseis(THREE, v3, {
-  doc = globalThis.document,
-  raf = f => globalThis.requestAnimationFrame(f),
-  meiomeni = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+export function syndeseKiniseis(THREE, v3, riza, {
+  raf, meiomeni,
   moduls = Promise.all([import('./skiastra_ifc.js'), import('./epipla_ifc.js')]),
 } = {}) {
+  const egg = riza?.ownerDocument || riza, para = egg?.defaultView;
+  raf ||= f => (para?.requestAnimationFrame ? para.requestAnimationFrame(f) : setTimeout(f, 16));
+  meiomeni ||= () => !!para?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   return moduls.then(([S, E]) => {
     const o = { THREE, v3, raf, meiomeni };
-    const ola = [syndeseKinisi(doc.getElementById('kinRola'), S.skiastraOrofon(o), { doc }),
-                 syndeseKinisi(doc.getElementById('kinEpipla'), E.epiplaOrofon(o), { doc })];
+    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg }),
+                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg })];
     const enimerose = () => ola.forEach(f => f());
     v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
     enimerose();
