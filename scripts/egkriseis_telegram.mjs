@@ -48,7 +48,7 @@ import {
   apotypomaKodika, fylakasKodika, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi,
 } from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
-import { enimeroseMitroo } from './mitroo_ergasion.mjs';
+import { KATHE_MITROO_MS, enimeroseMitroo } from './mitroo_ergasion.mjs';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 import { prosorinoSfalma } from './gh_async.mjs';
 import { stamatiseBot } from './bot_stamatima.mjs';
@@ -718,6 +718,7 @@ async function trexe() {
   let teleytaioSygx = 0;
   let teleytaioErotiseon = 0;
   let epomenoThematon = 0;
+  let epomenoMitroo = 0;
   let epomeniPyli = 0;
   const pelatesPylis = new Map();
   // ΠΥΛΗ-Γ (#446): η πύλη σε δικό της worker thread, ώστε τα spawnSync της γέφυρας / του συγχρονισμού να μην τη
@@ -762,6 +763,10 @@ async function trexe() {
           epomeniPyli = Date.now() + KATHE_PYLI_MS;
           pyli.mnimi ||= mnimiPylisSeArxeio(join(FAKELOS, 'pyli_g.json'));   // ό,τι έγραψε ο worker: κανένα διπλό μήνυμα
           await gyrosPylis(pyli).catch(e => d.log(`✗ πύλη: ${e.message.slice(0, 300)}`));
+        }
+        if (Date.now() >= epomenoMitroo) {   // ΜΗΤΡ-ΕΡΓ-01 (#688): και τα merge από το web· idempotent (χωρίς αλλαγή δεν γίνεται edit)
+          epomenoMitroo = Date.now() + KATHE_MITROO_MS;
+          await d.mitrooErgasion().catch(e => d.log(`μητρώο εργασιών: ${e.message.slice(0, 300)}`));
         }
         if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
           epomenoThematon = Date.now() + KATHE_THEMATA_MS;

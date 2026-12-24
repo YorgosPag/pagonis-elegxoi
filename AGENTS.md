@@ -13,7 +13,7 @@
 4. **Έλεγχοι** (`.github/workflows/elegxoi-pr.yml`): gitleaks, κανένα αρχείο μοντέλου στο `public/`, `node --check`, τεστ. Κάθε εξωτερικό action καρφωμένο σε SHA 40 ψηφίων.
 5. **Πύλη (ΠΥΛΗ-01):** merge **μόνο** με την ετικέτα `elegxthike-claude` (ανεξάρτητος έλεγχος Claude, «δεκτό» για το τρέχον sha· νέο commit ⇒ φεύγει). Εξαίρεση μόνο κλάδοι `kanonas/…` με αρχεία **μόνο** στο `mitroo/` (ΠΥΛΗ-02).
 6. **Έγκριση** μόνο από τον Γιώργο (κουμπί Telegram ή GitHub Mobile)· ένα «Εγκρίνω» φτάνει (ΠΥΛΗ-04). Ο βοηθός **ποτέ** δεν κάνει merge.
-7. Το ίδιο bot εξυπηρετεί και το `pagonis-bim` (`APOTHETIRIA` στο `scripts/egkriseis_koina.mjs`).
+7. Το ίδιο bot εξυπηρετεί και το `pagonis-bim` (`APOTHETIRIA` στο `scripts/egkriseis_koina.mjs`). **Ολοκληρωμένα:** εισιτήριο «ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ» (παράγεται από το bot, όχι με το χέρι).
 
 Ετικέτες: `apo-claude`, `selida`, `asfaleia`, `anamoni-egkrisis`, `egkrithike`, `aporrifthike`, `elegxthike-claude`.
 
@@ -50,7 +50,7 @@
 ## Απαγορεύσεις
 - **Ποτέ αρχεία μοντέλου στο `public/`** (`.glb`, `.gltf`, `.bin`, `montelo_*`): τα μοντέλα ζουν μόνο στη βάση. Το ελέγχουν το αυτόματο ανέβασμα και ο έλεγχος του PR.
 - **Ποτέ κλειδιά** (tokens, κωδικοί, service accounts) σε αρχεία ή σε συνομιλία. Τα κλειδιά τα βάζει ο ίδιος ο Γιώργος: GitHub Secrets (`gh secret set`) ή DPAPI στον υπολογιστή του γραφείου.
-- Πλάνο Firebase **Spark** μόνο (ποτέ Blaze/Storage/Functions)· κάθε εντολή Firebase με `--project pagonis-elegxoi`. **Δίσκος (ΔΙΣΚ-01):** `git worktree remove` μετά το merge· σβήσιμο μόνο cache που ξαναφτιάχνονται· κάθε άλλο σβήσιμο με ναι του Γιώργου. Πλήρες: `docs/diskos.md`. **Ολοκληρωμένα:** εισιτήριο «ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ» (παράγεται από το bot, όχι με το χέρι).
+- Πλάνο Firebase **Spark** μόνο (ποτέ Blaze/Storage/Functions)· κάθε εντολή Firebase με `--project pagonis-elegxoi`. **Δίσκος (ΔΙΣΚ-01):** `git worktree remove` μετά το merge· σβήσιμο μόνο cache που ξαναφτιάχνονται· κάθε άλλο σβήσιμο με ναι του Γιώργου. Πλήρες: `docs/diskos.md`.
 
 ## Ποιος αλλάζει τι
 
