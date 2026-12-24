@@ -10,13 +10,31 @@ import { kyklosTab } from './logiki.js';
 
 export const goneasApoPedio = f => (typeof f?.goneas === 'string' && f.goneas ? f.goneas : null);
 
+// #732: γονείς ΧΩΡΙΣ γεωμετρία (π.χ. ο κόμβος κουρτίνας του ρολού) δεν είναι features, άρα η αλυσίδα κοβόταν εκεί. Ο δικός τους
+// γονέας έρχεται από το ευρετήριο (`goneis[].goneas`, glb-klasi, pagonis-bim#439). Δένονται ΜΟΝΟ γονείς της ίδιας κλάσης, από
+// τις SYNECHEIS: φυλλαράκι → κουρτίνα → ρολό, αλλά όχι ρολό → παράθυρο (το κλικ θα έπιανε και το κούφωμα).
+export const SYNECHEIS = Object.freeze(['IfcShadingDevice']);
+const PROGONOI = new WeakMap();    // features ορόφου → Map GlobalId γονέα → GlobalId του δικού του γονέα
+const klasiGonea = g => (typeof g?.ifc === 'string' ? g.ifc.split('.')[0] : '');
+
+/** Δηλώνει μία φορά, στη φόρτωση του ορόφου, τους γονείς του ευρετηρίου. Παλιό ευρετήριο χωρίς `goneas`: δεν αλλάζει τίποτα. */
+export function diloseGoneis(feats, goneis, klaseis = SYNECHEIS) {
+  if (!Array.isArray(feats) || !Array.isArray(goneis)) return;
+  const ana = new Map(goneis.filter(g => typeof g?.gid === 'string').map(g => [g.gid, g])), m = new Map();
+  for (const [gid, g] of ana) {
+    const pano = ana.get(goneasApoPedio(g));
+    if (pano && pano !== g && klaseis.includes(klasiGonea(g)) && klasiGonea(pano) === klasiGonea(g)) m.set(gid, pano.gid);
+  }
+  PROGONOI.set(feats, m);
+}
+
 const EYRETIRIO = new WeakMap();   // Map συνόλων → { synoloTou: Map id → κλειδί, plithos }
 
 /**
  * Σύνολα ενός ορόφου: Map κλειδί → {kleidi, kefali: id | null, goneas: κλειδί | null, paidia: [id | κλειδί…]}.
  * paidia = τα ΑΜΕΣΑ παιδιά με σειρά δείκτη: στοιχεία (id) και υπο-σύνολα (κλειδί, στη θέση της κεφαλής τους).
- * Υπο-σύνολο δένεται σε γονέα μόνο μέσω της κεφαλής του (το `p` της). Κύκλος (A → B → A): η ακμή που θα τον έκλεινε
- * αγνοείται, οπότε κανένα σύνολο δεν χάνεται. Σύνολο χωρίς κανένα παιδί δεν είναι σύνολο. Ένα πέρασμα με ευρετήριο.
+ * Υπο-σύνολο δένεται σε γονέα μέσω της κεφαλής του (το `goneas` της) ή, χωρίς κεφαλή, μέσω του diloseGoneis (#732).
+ * Κύκλος (A → B → A): η ακμή που θα τον έκλεινε αγνοείται, οπότε κανένα σύνολο δεν χάνεται. Σύνολο χωρίς κανένα παιδί δεν είναι σύνολο. Ένα πέρασμα με ευρετήριο.
  */
 export function synola(feats, goneasTou = goneasApoPedio) {
   const m = new Map(), synoloTou = new Map();
@@ -24,18 +42,30 @@ export function synola(feats, goneasTou = goneasApoPedio) {
   if (!Array.isArray(feats)) return m;
   const goneis = feats.map(f => { const k = goneasTou(f); return k == null || k === f?.gid ? null : k; });
   const kleidia = new Set(goneis.filter(k => k != null));
+  const progonoi = PROGONOI.get(feats);
+  if (progonoi?.size) {
+    const meGeometria = new Set(feats.map(f => f?.gid));
+    // το Set δίνει στον βρόχο και όσα μπαίνουν στη διάρκειά του: ανεβαίνει όλη την αλυσίδα, μία φορά τον κάθε γονέα
+    for (const k of kleidia) if (progonoi.has(k) && !meGeometria.has(k)) kleidia.add(progonoi.get(k));
+  }
   const kefales = new Map();
   feats.forEach((f, id) => { if (kleidia.has(f?.gid) && !kefales.has(f.gid)) kefales.set(f.gid, id); });
   for (const k of kleidia) m.set(k, { kleidi: k, kefali: kefales.get(k) ?? null, goneas: null, paidia: [] });
   for (const [k, id] of kefales) synoloTou.set(id, k);
   const kyklos = (apo, pros) => { for (const ida = new Set(); apo != null && !ida.has(apo); apo = m.get(apo).goneas) { if (apo === pros) return true; ida.add(apo); } return false; };
+  /** Σύνολο χωρίς κεφαλή: παιδί του δικού του γονέα, στη θέση του πρώτου του μέρους (#732). */
+  const dese = k => {
+    const x = m.get(k), g = progonoi?.get(k);
+    if (g == null || x.kefali != null || x.goneas != null || kyklos(g, k)) return;
+    x.goneas = g; m.get(g).paidia.push(k); dese(g);
+  };
   feats.forEach((f, id) => {
     const k = goneis[id];
     if (k == null) return;
     const kef = synoloTou.get(id);
-    if (kef == null) { synoloTou.set(id, k); m.get(k).paidia.push(id); return; }
+    if (kef == null) { synoloTou.set(id, k); m.get(k).paidia.push(id); dese(k); return; }
     if (kyklos(k, kef)) return;   // κεφαλή του kef: το kef γίνεται παιδί του k, εκτός αν έτσι κλείνει κύκλος
-    m.get(kef).goneas = k; m.get(k).paidia.push(kef);
+    m.get(kef).goneas = k; m.get(k).paidia.push(kef); dese(k);
   });
   return m;
 }

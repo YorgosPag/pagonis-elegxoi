@@ -83,7 +83,7 @@ const IDIOTITES_IFC = [
 ];
 const shaKeimenou = t => createHash('sha256').update(t, 'utf8').digest('hex');
 
-export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, akinita = false, anapodo = false, dedomena3d = false, eggrafa = false, fylla = false, anelkystiras = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
+export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, akinita = false, anapodo = false, dedomena3d = false, eggrafa = false, fylla = false, anelkystiras = false, rolo = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
   const vasi = {}, orofoi = [], orofoi3d = [], ylika = [...YLIKA, ...(finirisma ? [FINIRISMA] : []), ...(anapodo ? [ANAPODO] : [])];
   for (const f of [1, 2]) {
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o)).map((o, i) => (dedomena3d ? { ...o, gid: gidIfc(f, i) } : o));
@@ -114,12 +114,16 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     // anelkystiras: 'choris-arth' (εισιτήριο 724) = θάλαμος χωρίς Pset PAGONIS_Arthrosi, όπως το σημερινό IFC του έργου
     if (anelkystiras && f === 1) st.push({ n: 'ΘΑΛΑΜΟΣ_1', ifc: 'IfcTransportElement.ELEVATOR', gid: 'thalamos-1', y: 1, bb: [3, h + 0.02, -3, 4.5, h + 2.3, -1.5],
       ...(anelkystiras === 'choris-arth' ? {} : { arth: [{ JointType: 'PRISMATIC', AxisLocation: [3.75, h, -2.25], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 3, DefaultValue: 0, Mode: 'ANOIGMA' }] }) });
+    // #732: ρολό με κόμβο κουρτίνας χωρίς γεωμετρία (οι γονείς μόνο στο `goneis` του index), μόνο όταν το ζητά το τεστ
+    if (rolo && f === 1) st.push(...[['ΚΟΥΤΙ', 'rolo-1', 2.2, 2.5], ['ΦΥΛΛΑΡΑΚΙ-1', 'kourtina-1', 1.2, 2.2], ['ΦΥΛΛΑΡΑΚΙ-2', 'kourtina-1', 0.2, 1.2]]
+      .map(([n, goneas, z0, z1]) => ({ n, gid: `gid-${n}`, goneas, ifc: 'IfcShadingDevice.USERDEFINED', y: 0, bb: [2, h + z0, -9, 3, h + z1, -8.9] })));
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
     vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
     orofoi.push({ id: String(f), onoma: onomaOrofou(f), stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
   }
   vasi['montela/kolokytha/index'] = JSON.stringify({
     orofoi, layers: Object.fromEntries(ylika.map(y => [y.layer, y.layer_rgb])), materials: ylika, pigi: { eggrafo: 'ΔΟΚΙΜΗ.ifc', xronos: '2026-12-17' },
+    ...(rolo ? { goneis: [{ gid: 'rolo-1', ifc: 'IfcShadingDevice.SHUTTER', goneas: null }, { gid: 'kourtina-1', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'rolo-1' }] } : {}),
   });
   if (dedomena3d) {   // index: όροφοι με το sha256 τους + ένας IfcGrid με το σχήμα του pagonis-bim (σημεία ΗΔΗ σε συντεταγμένες σελίδας: x, z_ifc, −y_ifc)
     const ax = (etiketa, omada, arxi, telos) => ({ etiketa, omada, kampyli: 'IfcPolyline', arxi, telos });

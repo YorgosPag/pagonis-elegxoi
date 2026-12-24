@@ -255,3 +255,13 @@ test('ΚΙΝ-04: πρόγονος που λείπει από τα features ⇒ �
   assert.ok(r.choris.every(c => c.gid === null && /^σύνολο GID-R\d$/.test(c.onoma)));
   assert.equal(r.choris[1].plithos, 17);   // με κουρτίνα (+1 μέρος): ο ανώτερος πρόγονος, όχι η κουρτίνα
 });
+
+test('#732 vresSkiastra: κόμβος κουρτίνας χωρίς γεωμετρία ⇒ μία γραμμή ανά ρολό· παλιό ευρετήριο ⇒ όπως πριν', async () => {
+  const { diloseGoneis } = await import('../../public/v3/meri.js');
+  const m = (gid, goneas) => ({ n: gid, gid, goneas, ifc: 'IfcShadingDevice.USERDEFINED' });
+  const feats = () => [m('kouti', 'R'), m('fyllo1', 'K'), m('fyllo2', 'K')];
+  const goneis = [{ gid: 'R', ifc: 'IfcShadingDevice.SHUTTER', goneas: null }, { gid: 'K', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'R' }];
+  const f = feats(); diloseGoneis(f, goneis);
+  assert.deepEqual(S.vresSkiastra(f).choris.map(c => [c.onoma, c.plithos]), [['σύνολο R', 3]]);
+  assert.deepEqual(S.vresSkiastra(feats()).choris.map(c => [c.onoma, c.plithos]), [['σύνολο R', 1], ['σύνολο K', 2]]);
+});
