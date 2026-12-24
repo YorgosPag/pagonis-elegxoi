@@ -138,7 +138,7 @@ function neo({ fortomenos = true, me = {} } = {}) {
   ctx.mikrosXartis = x;
   const vres = cls => goneas.ola().find(e => e.className === cls);
   const kare = () => ctx.metaSxediasi.forEach(f => f(renderer));
-  return { ctx, x, api: x.api, goneas, egg, ak, kliseis, renderer, scene, rec, kare, vres, koumpi: vres('v3-xartis-koumpi'), kamvas: vres('v3-xartis-kamvas'),
+  return { ctx, x, api: x.api, goneas, egg, ak, kliseis, renderer, scene, rec, kare, vres, koumpi: vres('v3-xartis-koumpi k-btn k-btn--pykno'), kamvas: vres('v3-xartis-kamvas'),
     plaisio: vres('v3-xartis-plaisio'), tora: () => tora, orise: k => { tora = { ...tora, ...k }; }, zitiseis: () => zitiseis };
 }
 const gegonos = (typos, extra = {}) => Object.assign(new Event(typos), { button: 0, clientX: 0, clientY: 0, ...extra });
