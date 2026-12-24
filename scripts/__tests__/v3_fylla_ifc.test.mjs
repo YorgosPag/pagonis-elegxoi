@@ -224,9 +224,30 @@ test('ΚΙΝ-02: foraApoMentesedes — η όψη των μεντεσέδων ο�
   assert.equal(foraApoMentesedes(bb, a), -foraApoMentesedes(bb, { p0: a.p1, p1: a.p0 }));
   assert.equal(foraApoMentesedes(bb, ax(0)(0.035)), 0, 'μεντεσές στο μέσο του πάχους');
   assert.equal(foraApoMentesedes(bbKouti(0, 0, 0, 0.6, 2, 0.8), ax(0)(-0.005)), 0, 'λοξό / τετράγωνο κουτί: χωρίς πλευρά');
-  // αυστηρό κριτήριο: έκκεντρος άξονας αλλά το κουτί του μεντεσέ ΔΕΝ βγαίνει έξω από την όψη ⇒ 0
-  assert.equal(foraApoMentesedes(bb, ax(0)(0.01), [[0.0, 0.1, -0.007, 0.02, 0.2, 0.007]]), 0);
+  // αυστηρό κριτήριο: το κουτί του μεντεσέ βγαίνει έξω από την όψη ⇒ αυτή η όψη
   assert.equal(Math.abs(foraApoMentesedes(bb, ax(0)(-0.005), [[-0.01, 0.1, -0.007, 0.0, 0.2, 0.007]])), 1);
+  // ΦΥΛ-ΚΟΥΤΙΑ-01: το κουτί του μεντεσέ ΜΕΣΑ στο πάχος (όπως στο GLB του έργου) ⇒ πέφτει στον έκκεντρο άξονα (#528), όχι 0
+  assert.equal(foraApoMentesedes(bb, ax(0)(0.01), [[0.0, 0.1, -0.007, 0.02, 0.2, 0.007]]), foraApoMentesedes(bb, ax(0)(0.01)));
+  assert.equal(Math.abs(foraApoMentesedes(bb, ax(0)(0.01), [[0.0, 0.1, -0.007, 0.02, 0.2, 0.007]])), 1);
+  // … αλλά στο μέσο του πάχους μένει 0 και με κουτιά (καμία εικασία)
+  assert.equal(foraApoMentesedes(bb, ax(0)(0.035), [[0.03, 0.1, -0.007, 0.04, 0.2, 0.007]]), 0);
+});
+
+test('ΦΥΛ-ΚΟΥΤΙΑ-01: γεωμετρία του GLB του έργου (μεντεσέδες μέσα στο πάχος, έκκεντροι, χωρίς fora) ⇒ το φύλλο ΚΙΝΕΙΤΑΙ', () => {
+  // αριθμοί από φύλλο του ορόφου 1 (μετατοπισμένοι στην αρχή): πάχος 70 mm κατά x, μεντεσέδες 22 mm προς την όψη +x, ΜΕΣΑ στο πάχος
+  const f = [
+    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', p: 'Ο/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', gid: 'GID-GLB', bb: [0, 0.144, 0.014, 0.07, 2.243, 0.632] },
+    { n: 'ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', p: 'Ο/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', gid: 'GID-GLB-MA', bb: [0.051, 2.142, 0, 0.062, 2.234, 0.013] },
+    { n: 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', p: 'Ο/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', gid: 'GID-GLB-MK', bb: [0.051, 0.153, 0, 0.062, 0.245, 0.013] },
+  ];
+  const l = vresFylla(f).fylla[0];
+  assert.ok(l && !l.fora, 'φύλλο χωρίς fora, με μεντεσέδες');
+  assert.equal(Math.abs(l.proshmoMentesedon), 1, 'η όψη των μεντεσέδων ορίζει πλευρά');
+  const m = plegma(f), apo = koryfesKosmou(m, 0).map(v => v.toArray());
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  assert.deepEqual(c.choris, [], 'κανένα φύλλο στα choris');
+  assert.equal(c.thesi(90).length, 1);
+  assert.ok(koryfesKosmou(m, 0).some((p, j) => p.distanceTo(new THREE.Vector3(...apo[j])) > 0.3), 'το φύλλο γύρισε');
 });
 
 test('ΚΙΝ-02: τοίχος στραμμένος 90° (πάχος κατά Z) — ίδια λογική, αντίθετη όψη ⇒ αντίθετη φορά', () => {

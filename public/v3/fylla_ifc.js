@@ -53,7 +53,7 @@ const ANOXI_PLEYRAS = 0.002;
  * «fora» = η όψη των μεντεσέδων κατά το πάχος. Χωρίς πλευρά (μεντεσέδες στο μέσο του πάχους ή λοξό κουτί) ⇒ 0: καμία εικασία,
  * το φύλλο μένει κλειστό και πάει στο choris (#686).
  * `kouties` (προαιρετικό, #693): τα κουτιά των δύο μεντεσέδων· με αυτά η πλευρά είναι εκείνη όπου ο μεντεσές βγαίνει ΕΞΩ
- * από την όψη του φύλλου (αυστηρό κριτήριο), όχι απλώς όπου ο άξονας είναι έκκεντρος.
+ * από την όψη του φύλλου (αυστηρό κριτήριο)· αν κανένα δεν βγαίνει (μεντεσέδες μέσα στο πάχος), όπου ο άξονας είναι έκκεντρος.
  * @returns {1|-1|0}  proshmoMentesedon
  */
 export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
@@ -68,10 +68,12 @@ export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
   if (kouties.length) {                                       // αυστηρό κριτήριο: το κουτί του μεντεσέ βγαίνει έξω από την όψη
     const eksw = kouties.map(k => (k[paxos + 3] > bb[paxos + 3] + ANOXI_PLEYRAS ? 1 : 0) - (k[paxos] < bb[paxos] - ANOXI_PLEYRAS ? 1 : 0));
     const t = eksw.reduce((x, y) => x + y, 0);
-    s = t > 0 ? 1 : t < 0 ? -1 : 0;
+    // ΦΥΛ-ΚΟΥΤΙΑ-01: στο GLB του έργου οι μεντεσέδες είναι ΜΕΣΑ στο πάχος (προεξέχουν μόνο κατά το πλάτος)· τότε το αυστηρό
+    // κριτήριο δεν λέει τίποτα και αποφασίζει ο έκκεντρος άξονας (#528). Στο μέσο του πάχους μένει 0 (καμία εικασία).
+    if (t) s = t > 0 ? 1 : -1;
   }
   const w = Math.sign(c[platos] - (p0[platos] + p1[platos]) / 2); // από τον άξονα προς το σώμα του φύλλου
-  if (Math.abs(s) < (kouties.length ? 0.5 : ANOXI_PLEYRAS) || !w) return 0;
+  if (Math.abs(s) < ANOXI_PLEYRAS || !w) return 0;
   const moxlos = [0, 0, 0]; moxlos[platos] = w;
   const opsi = [0, 0, 0]; opsi[paxos] = Math.sign(s);
   return proshmoProsFora(d, moxlos, opsi);
