@@ -13,7 +13,7 @@
 4. **Έλεγχοι** (`.github/workflows/elegxoi-pr.yml`): gitleaks, κανένα αρχείο μοντέλου στο `public/`, `node --check`, τεστ. Κάθε εξωτερικό action καρφωμένο σε SHA 40 ψηφίων.
 5. **Πύλη (ΠΥΛΗ-01):** merge **μόνο** με την ετικέτα `elegxthike-claude` (ανεξάρτητος έλεγχος Claude, «δεκτό» για το τρέχον sha· νέο commit ⇒ φεύγει). Εξαίρεση μόνο κλάδοι `kanonas/…` με αρχεία **μόνο** στο `mitroo/` (ΠΥΛΗ-02).
 6. **Έγκριση** μόνο από τον Γιώργο (κουμπί Telegram ή GitHub Mobile)· ένα «Εγκρίνω» φτάνει (ΠΥΛΗ-04). Ο βοηθός **ποτέ** δεν κάνει merge.
-7. Το ίδιο bot εξυπηρετεί και το `pagonis-bim` (`APOTHETIRIA` στο `scripts/egkriseis_koina.mjs`).
+7. Το ίδιο bot εξυπηρετεί και το `pagonis-bim` (`APOTHETIRIA` στο `scripts/egkriseis_koina.mjs`). **Ολοκληρωμένα:** εισιτήριο «ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ» (παράγεται από το bot, όχι με το χέρι).
 
 Ετικέτες: `apo-claude`, `selida`, `asfaleia`, `anamoni-egkrisis`, `egkrithike`, `aporrifthike`, `elegxthike-claude`.
 
