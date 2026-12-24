@@ -59,10 +59,18 @@ test('μικρός χάρτης: κουμπί ⇒ κάτοψη με poche και
     await irema(s, 'η κάμερα ηρέμησε μετά το κλικ');
 
     // πληκτρολόγιο: βέλος πάνω ⇒ βορράς (−z) 1 μ.
-    await s.trexe(`document.querySelector(${q(KAMVAS)}).focus();`);
-    const z0 = await s.trexe('return __v3.kamera.katastasi().stoxos[2];');
+    // ΤΕΣΤ-ΣΤΑΘ-02 (#673): το βήμα μετριέται από τον στόχο που διάβασε ο ίδιος ο χειριστής του πλήκτρου (καταγραφή της
+    // κλήσης orise), όχι από ένα z0 που διαβάστηκε νωρίτερα: αν η κάμερα κινούνταν ακόμη ελάχιστα, το z0 και το σημείο
+    // εκκίνησης του βέλους διέφεραν και ο στόχος «z0 − 1» δεν ερχόταν ποτέ.
+    await s.trexe(`document.querySelector(${q(KAMVAS)}).focus();
+      const api = __v3.kamera, o = api.orise; window.__orise = []; window.__oriseArxiko = o;
+      api.orise = (a, ...r) => { window.__orise.push({ apo: api.katastasi().stoxos, se: a.stoxos }); return o(a, ...r); };`);
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
-    await s.perimene(`Math.abs(__v3.kamera.katastasi().stoxos[2] - (${z0} - 1)) < 0.05`, 'ένα μέτρο βόρεια');
+    await s.perimene('window.__orise.length >= 1', 'το βέλος ζήτησε μετακίνηση');
+    const { apo, se } = await s.trexe('__v3.kamera.orise = window.__oriseArxiko; return window.__orise[0];');
+    assert.equal(await s.trexe('return window.__orise.length;'), 1, 'ένα βέλος = μία μετακίνηση');
+    assert.ok(Math.abs(se[0] - apo[0]) < 1e-9 && Math.abs(se[2] - (apo[2] - 1)) < 1e-9, `ένα μέτρο βόρεια (−z): από ${apo} σε ${se}`);
+    await s.perimene(`Math.abs(__v3.kamera.katastasi().stoxos[2] - (${se[2]})) < 0.05`, 'η κάμερα έφτασε ένα μέτρο βόρεια');
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.perimene(`document.querySelector(${q(PLAISIO)}).hidden`, 'Esc: κλειστός');
     assert.equal(await s.trexe(`return document.activeElement?.className;`), `${KOUMPI.slice(1)} k-btn k-btn--pykno`, 'η εστίαση στο κουμπί');
