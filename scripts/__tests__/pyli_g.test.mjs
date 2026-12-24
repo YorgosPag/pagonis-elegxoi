@@ -7,7 +7,8 @@ import { EventEmitter } from 'node:events';
 import { describe, test } from 'node:test';
 import { APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO } from '../egkriseis_koina.mjs';
 import {
-  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, simansiEktosArxis, tiPrepei, vroxosPylis,
+  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, KATHE_PYLI_MS, SFALMATA_GIA_EIDOPOIISI, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio,
+  mnimiPylisStiMnimi, oraAnoigmatos, prepeiEidopoiisiSfalmatos, simansiEktosArxis, tiPrepei, vroxosPylis,
 } from '../pyli_g.mjs';
 import { apofasiElegxouClaude, simadi } from '../telegram_pr_minima.mjs';
 
@@ -274,6 +275,55 @@ describe('ghPylis (ψεύτικο spawnSync)', () => {
     const g = ghPylis(REPO, () => ({ status: 1, stderr: 'HTTP 502' }));
     assert.throws(() => g.anoixta(), /HTTP 502/);
     assert.equal(g.diadromes(1, 1), null);
+  });
+  test('#576: χωρίς stdin (ποτέ δεν περιμένει είσοδο)', () => {
+    const kl = [];
+    const trexe = (cmd, args, epiloges) => { kl.push(epiloges); return { status: 0, stdout: '{}' }; };
+    ghPylis(REPO, trexe).status(SHA, 'success', 'x');
+    assert.deepEqual(kl[0].stdio, ['ignore', 'pipe', 'pipe']);
+  });
+  test('#576: αποτυχία και μετά επιτυχία ⇒ ξαναδοκιμάζει αντί να σταματήσει αμέσως', () => {
+    let kliseis = 0;
+    const trexe = () => { kliseis++; return kliseis < 2 ? { status: 1, stderr: 'ETIMEDOUT' } : { status: 0, stdout: '{}' }; };
+    assert.doesNotThrow(() => ghPylis(REPO, trexe).status(SHA, 'success', 'x'));
+    assert.equal(kliseis, 2);
+  });
+  test('#576: αποτυχία σε όλες τις προσπάθειες ⇒ σφάλμα με το τελευταίο μήνυμα', () => {
+    let kliseis = 0;
+    const trexe = () => { kliseis++; return { status: 1, stderr: `ETIMEDOUT ${kliseis}` }; };
+    assert.throws(() => ghPylis(REPO, trexe).anoixta(), /ETIMEDOUT 3/);
+    assert.equal(kliseis, 3);   // 1 πρώτη + 2 επαναλήψεις
+  });
+});
+
+describe('#576: ειδοποίηση Telegram μετά από συνεχόμενα σφάλματα ανάγνωσης', () => {
+  test('prepeiEidopoiisiSfalmatos: μόνο στο όριο, μία φορά ανά σειρά αποτυχιών', () => {
+    const sinexomena = new Map(), stalthike = new Set();
+    for (let n = 1; n < SFALMATA_GIA_EIDOPOIISI; n++) {
+      sinexomena.set(REPO, n);
+      assert.equal(prepeiEidopoiisiSfalmatos(sinexomena, stalthike, REPO), false);
+    }
+    sinexomena.set(REPO, SFALMATA_GIA_EIDOPOIISI);
+    assert.equal(prepeiEidopoiisiSfalmatos(sinexomena, stalthike, REPO), true);
+    sinexomena.set(REPO, SFALMATA_GIA_EIDOPOIISI + 1);
+    assert.equal(prepeiEidopoiisiSfalmatos(sinexomena, stalthike, REPO), false);   // δεν ξαναστέλνει κάθε γύρο
+  });
+  test('gyrosPylis: μήνυμα Telegram στο όριο των συνεχόμενων σφαλμάτων, μία φορά· η επιτυχία μηδενίζει το μέτρημα', async () => {
+    const sfalma = new Set([REPO]);
+    const p = pseytiko({ prs: { [REPO]: [] }, sfalmaAnoixta: sfalma });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
+    for (let i = 0; i < SFALMATA_GIA_EIDOPOIISI; i++) await gyrosPylis(d);
+    assert.equal(p.minimata.length, 1);
+    assert.match(p.minimata[0].text, new RegExp(`${SFALMATA_GIA_EIDOPOIISI} συνεχόμενους γύρους`));
+    await gyrosPylis(d);   // ίδιο σφάλμα, πάνω από το όριο: δεν ξαναστέλνει
+    assert.equal(p.minimata.length, 1);
+    sfalma.delete(REPO);
+    await gyrosPylis(d);   // διαβάστηκε: μηδενίζει το μέτρημα
+    sfalma.add(REPO);
+    for (let i = 0; i < SFALMATA_GIA_EIDOPOIISI - 1; i++) await gyrosPylis(d);
+    assert.equal(p.minimata.length, 1);   // ακόμα κάτω από το νέο όριο
+    await gyrosPylis(d);
+    assert.equal(p.minimata.length, 2);   // νέα σειρά αποτυχιών ⇒ νέα ειδοποίηση
   });
 });
 

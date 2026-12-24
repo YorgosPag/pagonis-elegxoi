@@ -26,6 +26,13 @@ export const KATHE_PYLI_MS = 60_000;
 /** Όσο τρέχουν οι έλεγχοι, το πρώτο μήνυμα περιμένει· όχι πάνω από 20′ (όπως το παλιό workflow). */
 export const ANAMONI_ANOIGMATOS_MS = 20 * 60_000;
 const ORIO_GH_MS = 60_000;
+/** #576: το gh κολλούσε επ' άπειρον (ETIMEDOUT σε κάθε γύρο)· πιθανή αιτία περιμένει είσοδο από το stdin, που εδώ
+ *  δεν γράφεται ποτέ. Με stdin 'ignore' η ανάγνωση αποτυγχάνει αμέσως αντί να περιμένει το όριο χρόνου. */
+const GH_STDIO = ['ignore', 'pipe', 'pipe'];
+/** #576: μία αποτυχημένη κλήση δεν θεωρείται οριστική· ξαναδοκιμάζεται πριν σταματήσει ο γύρος για αυτό το PR/repo. */
+const EPANALIPSEIS_GH = 2;
+/** #576: μετά από τόσες συνεχόμενες αποτυχίες ανάγνωσης ενός repository, ειδοποίηση στο Telegram (μία φορά, όχι κάθε γύρο). */
+export const SFALMATA_GIA_EIDOPOIISI = 3;
 /** Οι δικοί μας έλεγχοι δεν κρίνουν τον κώδικα: δεν μετρούν στο «τελείωσαν οι έλεγχοι;». */
 const EXAIRESEIS = [ERGASIA_TELEGRAM, ELEGXOS_DEKTO];
 const MELI = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
@@ -82,12 +89,17 @@ export function oraAnoigmatos(elegxoi, protoeida, tora) {
 const ixnoiApo = sxolia => sxolia
   .filter(c => MELI.has(c.author_association) || c.user?.login === 'github-actions[bot]').map(c => String(c.body ?? ''));
 
-/** Το gh για ένα repository: ό,τι χρειάζεται η πύλη. Κάθε κλήση με όριο χρόνου. trexe = άλλο spawnSync μόνο για δοκιμές. */
+/** Το gh για ένα repository: ό,τι χρειάζεται η πύλη. Κάθε κλήση με όριο χρόνου, χωρίς stdin και με επαναλήψεις
+ *  (#576: το gh κολλούσε σε κάθε γύρο). trexe = άλλο spawnSync μόνο για δοκιμές. */
 export function ghPylis(repo, trexe = spawnSync) {
   const gh = args => {
-    const r = trexe('gh', args, { encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
-    if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')}: ${(r.stderr || r.stdout || r.error?.message || '').trim().slice(0, 300)}`);
-    return r.stdout;
+    let teleftaio;
+    for (let prospatheia = 0; prospatheia <= EPANALIPSEIS_GH; prospatheia++) {
+      const r = trexe('gh', args, { encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024, stdio: GH_STDIO });
+      if (r.status === 0) return r.stdout;
+      teleftaio = new Error(`gh ${args.slice(0, 2).join(' ')}: ${(r.stderr || r.stdout || r.error?.message || '').trim().slice(0, 300)}`);
+    }
+    throw teleftaio;
   };
   const api = (...args) => JSON.parse(gh(['api', ...args]));
   return {
@@ -217,9 +229,19 @@ async function enaPR(d, repo, pr, prwtiFora) {
   return egine;
 }
 
+/** #576: το repo έχει φτάσει ΤΩΡΑ το όριο συνεχόμενων αποτυχιών (όχι νωρίτερα, όχι ξανά σε κάθε επόμενο γύρο).
+ *  sinexomena: Map repo → πλήθος, stalthike: Set repo που ήδη ειδοποιήθηκε για την τρέχουσα σειρά αποτυχιών. */
+export function prepeiEidopoiisiSfalmatos(sinexomena, stalthike, repo) {
+  const oxi = (sinexomena.get(repo) || 0) >= SFALMATA_GIA_EIDOPOIISI && !stalthike.has(repo);
+  if (oxi) stalthike.add(repo);
+  return oxi;
+}
+
 /** Ένας γύρος της πύλης σε όλα τα repositories. Δεν πετά ποτέ· επιστρέφει { 'repo#n': [τι έγινε] | 'sfalma' }. */
 export async function gyrosPylis(d) {
   d.katastaseis ||= new Map();
+  d.sinexomenaSfalmata ||= new Map();
+  d.eidopoiisiStalthike ||= new Set();
   const prwtiFora = d.mnimi.arxiki() && !d.ksekinise;
   const apotelesmata = {};
   const anoixta = new Set();
@@ -228,7 +250,23 @@ export async function gyrosPylis(d) {
   let olaDiavastikan = true;
   for (const repo of Object.values(APOTHETIRIA)) {
     let prs;
-    try { prs = d.gh(repo).anoixta(); } catch (e) { d.log(`✗ πύλη ${repo}: ${e.message}`); olaDiavastikan = false; continue; }
+    try {
+      prs = d.gh(repo).anoixta();
+      d.sinexomenaSfalmata.delete(repo);
+      d.eidopoiisiStalthike.delete(repo);
+    } catch (e) {
+      d.log(`✗ πύλη ${repo}: ${e.message}`);
+      olaDiavastikan = false;
+      d.sinexomenaSfalmata.set(repo, (d.sinexomenaSfalmata.get(repo) || 0) + 1);
+      if (d.tg && prepeiEidopoiisiSfalmatos(d.sinexomenaSfalmata, d.eidopoiisiStalthike, repo)) {
+        const n = d.sinexomenaSfalmata.get(repo);
+        try {
+          await d.tg('sendMessage', { chat_id: d.chatId,
+            text: `⚠️ Η πύλη αποτυγχάνει να διαβάσει το ${repo} εδώ και ${n} συνεχόμενους γύρους: ${e.message.slice(0, 200)}` });
+        } catch (err) { d.log(`✗ πύλη ${repo}: ειδοποίηση Telegram για συνεχόμενα σφάλματα: ${err.message}`); }
+      }
+      continue;
+    }
     diavastikan.add(repo);
     for (const pr of prs) {
       olaAnoixta.add(`${repo}#${pr.n}`);
