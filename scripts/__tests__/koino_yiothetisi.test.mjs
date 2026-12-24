@@ -45,15 +45,55 @@ function olaTaArxeia() {
   return out.sort();
 }
 
-/** Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος», ή literal px σε border-radius/font-size. */
+/** Το κλείσιμο της παρένθεσης / αγκύλης που ανοίγει στη θέση i (ή το τέλος του κειμένου). */
+function kleisimo(k, i) {
+  const anoigma = k[i], kleisimo = anoigma === '(' ? ')' : '}';
+  let vathos = 0;
+  for (let j = i; j < k.length; j++) {
+    if (k[j] === anoigma) vathos++;
+    else if (k[j] === kleisimo && --vathos === 0) return j;
+  }
+  return k.length;
+}
+
+/**
+ * ADR-0017, σημείο 1 (εισιτήριο 659): το χρώμα υλικού του three.js είναι γεωμετρία στον καμβά, όχι ντύσιμο διεπαφής, και
+ * το three.js δεν διαβάζει var(--…). ΣΤΕΝΗ εξαίρεση: μόνο hex μέσα σε `new THREE.Color(…)` ή στην ιδιότητα `color` ενός
+ * `new THREE.…Material({…})`. Όχι εξαίρεση ολόκληρου αρχείου: ένα `color:'#…'` ή `style.color = '#…'` σε DOM κοκκινίζει.
+ */
+function perioxesThree(k) {
+  const xromata = [], ylika = [];
+  let m;
+  const xromaRe = /new THREE\.Color\(/g;
+  while ((m = xromaRe.exec(k))) xromata.push([m.index, kleisimo(k, m.index + m[0].length - 1)]);
+  const ylikoRe = /new THREE\.\w*Material\(\s*\{/g;
+  while ((m = ylikoRe.exec(k))) ylika.push([m.index, kleisimo(k, m.index + m[0].length - 1)]);
+  return { xromata, ylika };
+}
+const mesa = (perioxes, i) => perioxes.some(([a, b]) => i > a && i < b);
+
+/**
+ * Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος» (CSS `ιδιότητα:` ή
+ * `style.ιδιότητα =`), ή literal px σε border-radius/font-size. Η τιμή δεν περνά `;` ούτε `{` (εισιτήριο 659: ένα
+ * `color: Object.freeze({ … })` κλειδί αντικειμένου δεν είναι δήλωση CSS).
+ */
 function parabaseis(keimeno) {
   const vr = [];
-  const hexRe = /\b(?:background(?:-color)?|border(?:-color)?|color|box-shadow)\s*:\s*[^;]*?#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b/g;
+  const three = perioxesThree(keimeno);
+  const hex = '#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\\b';
+  const hexRe = new RegExp(`\\b(background(?:-color)?|border(?:-color)?|color|box-shadow)\\s*:\\s*[^;{]*?${hex}`, 'g');
+  const domRe = new RegExp(`\\.style\\.(?:color|background(?:Color)?|border(?:Color)?|boxShadow)\\s*=\\s*[^;{\\n]*?${hex}`, 'g');
   let m;
   while ((m = hexRe.exec(keimeno))) {
-    const hex = m[1].toLowerCase();
-    if (hex.length === 6 && (EIDIKOTITON.has(hex) || SYMVASI_EPILOGIS.has(hex))) continue;
-    vr.push(`hex #${hex}`);
+    const h = m[2].toLowerCase(), thesi = m.index + m[0].length - m[2].length;
+    if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h))) continue;
+    if (mesa(three.xromata, thesi) || (m[1] === 'color' && mesa(three.ylika, m.index))) continue;
+    vr.push(`hex #${h}`);
+  }
+  while ((m = domRe.exec(keimeno))) {
+    const h = m[1].toLowerCase();
+    if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h))) continue;
+    vr.push(`hex #${h}`);
   }
   const pxRe = /\b(border-radius|font-size)\s*:\s*([0-9.]+px)\b/g;
   while ((m = pxRe.exec(keimeno))) vr.push(`${m[1]}:${m[2]}`);
@@ -85,4 +125,19 @@ test('ADR-0017: η λίστα-όριο του koino.css μόνο μικραίν�
     xorisPiaParabasi, [],
     `Αρχεία χωρίς πια καμία παράβαση — βγάλτε τα από scripts/koino_palia.json (η λίστα μόνο μικραίνει):\n${xorisPiaParabasi.join('\n')}`,
   );
+});
+
+test('ADR-0017 (εισιτήριο 659): στενή εξαίρεση μόνο για χρώμα υλικού του three.js', () => {
+  assert.deepEqual(parabaseis("const c = new THREE.Color('#999999');"), []);
+  assert.deepEqual(parabaseis("new THREE.MeshLambertMaterial({ flatShading: true, color: x || '#999999', side: 2 })"), []);
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ color: new THREE.Color(xr || '#5aa0e6'), transparent: true })"), []);
+  // στο ίδιο αρχείο, ό,τι είναι DOM κοκκινίζει
+  const arxeio = "const c = new THREE.Color('#999999');\nObject.assign(el.style, { color: '#999999' });";
+  assert.deepEqual(parabaseis(arxeio), ['hex #999999']);
+  assert.deepEqual(parabaseis("el.style.color = '#999999';"), ['hex #999999']);
+  assert.deepEqual(parabaseis("el.style.backgroundColor = `#fff`;"), ['hex #fff']);
+  // ιδιότητα άλλη από color μέσα σε υλικό δεν εξαιρείται (π.χ. CSS σε κείμενο μέσα στο ίδιο μπλοκ)
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ name: 'background:#123456' })"), ['hex #123456']);
+  // κλειδί αντικειμένου με όνομα color δεν είναι δήλωση CSS
+  assert.deepEqual(parabaseis("export const T = { color: Object.freeze({ a: t('color', '#14202c') }) };"), []);
 });

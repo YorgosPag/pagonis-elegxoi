@@ -252,21 +252,23 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) 
 
 // ---------------------------------------------------------------- το παράθυρο (DOM + δεύτερος renderer)
 
+// ADR-0017 (εισιτήριο 659): χρώματα, γωνίες και γραμματοσειρά από το koino.css· η κεφαλίδα σκούρα (--sea/--on-sea) και στα
+// δύο θέματα, το πατημένο κουμπί --pink με --on-accent (αντίθεση ≥ 4,5:1· το λευκό πάνω στο ροζ έβγαινε ~2,9:1).
 const CSS = `
-.v3-apom{position:fixed;z-index:40;display:flex;flex-direction:column;background:#fff;border:1px solid rgba(20,24,33,.25);border-radius:8px;
-  box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden;font:12px/1.3 system-ui,sans-serif;color:#141821;outline:none}
-.v3-apom:focus-visible{box-shadow:0 0 0 2px #2b6cb0,0 8px 28px rgba(0,0,0,.22)}
-.v3-apom-kef{display:flex;align-items:center;gap:4px;padding:4px 6px;background:#141821;color:#fff;cursor:move;user-select:none;touch-action:none;min-height:20px}
+.v3-apom{position:fixed;z-index:40;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);
+  box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden;font:var(--fw-regular) var(--fs-xs)/1.3 var(--font);color:var(--ink);outline:none}
+.v3-apom:focus-visible{box-shadow:0 0 0 3px var(--focus),0 8px 28px rgba(0,0,0,.22)}
+.v3-apom-kef{display:flex;align-items:center;gap:4px;padding:4px 6px;background:var(--sea);color:var(--on-sea);cursor:move;user-select:none;touch-action:none;min-height:20px}
 .v3-apom-titlos{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.v3-apom-kef button{border:0;background:transparent;color:inherit;font:inherit;padding:2px 6px;border-radius:4px;cursor:pointer;line-height:1}
-.v3-apom-kef button:hover,.v3-apom-kef button:focus-visible{background:rgba(255,255,255,.18)}
-.v3-apom-kef button[aria-pressed=true]{background:#ff5c8a;color:#fff}
+.v3-apom-kef button{border:0;background:transparent;color:inherit;font:inherit;padding:2px 6px;border-radius:var(--r-sm);cursor:pointer;line-height:1}
+.v3-apom-kef button:hover,.v3-apom-kef button:focus-visible{background:var(--on-sea-veil2)}
+.v3-apom-kef button[aria-pressed=true]{background:var(--pink);color:var(--on-accent)}
 .v3-apom-soma{position:relative;flex:1;min-height:0}
 .v3-apom-soma canvas{display:block;width:100%;height:100%;touch-action:none}
-.v3-apom-keno{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#5b5148}
+.v3-apom-keno{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:var(--mute)}
 .v3-apom-keno[hidden]{display:none}
 .v3-apom-gonia{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;
-  background:linear-gradient(135deg,transparent 50%,rgba(20,24,33,.35) 50%,rgba(20,24,33,.35) 60%,transparent 60%,transparent 72%,rgba(20,24,33,.35) 72%,rgba(20,24,33,.35) 82%,transparent 82%)}
+  background:linear-gradient(135deg,transparent 50%,var(--mute) 50%,var(--mute) 60%,transparent 60%,transparent 72%,var(--mute) 72%,var(--mute) 82%,transparent 82%)}
 @media(pointer:coarse){.v3-apom-kef button{min-width:44px;min-height:44px}.v3-apom-gonia{width:28px;height:28px}}
 `;
 
