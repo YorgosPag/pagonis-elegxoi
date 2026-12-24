@@ -36,6 +36,19 @@ const bbValid = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.is
 const mesa = (a, b, e = ANOXI) => a[0] >= b[0] - e && a[1] >= b[1] - e && a[2] >= b[2] - e && a[3] <= b[3] + e && a[4] <= b[4] + e && a[5] <= b[5] + e;
 const parentGid = f => (Array.isArray(f?.arth) ? f.arth[0] : f?.arth)?.ParentGlobalId;
 
+/**
+ * Άρθρωση με γονέα που δεν βρέθηκε (#680): ανήκει στα σκίαστρα; Ναι όταν είναι ROLL (ισχύει μόνο σε ρολό), όταν έχει το ίδιο
+ * `goneas` με σκίαστρο, ή όταν το κουτί της είναι μέσα σε κουτί σκιάστρου. Όλες οι άλλες πάνε στα έπιπλα (epipla_ifc.js: η
+ * άρνηση του ίδιου κανόνα), ώστε κάθε τέτοια άρθρωση να αναφέρεται ακριβώς μία φορά και όχι σε κάθε είδος.
+ */
+export function orfaniSkiastrou(f, feats) {
+  const a = Array.isArray(f?.arth) ? f.arth[0] : f?.arth;
+  if (String(a?.JointType || '').toUpperCase() === 'ROLL') return true;
+  const agg = aggregateToy(f);
+  return feats.some(s => s !== f && einaiSkiastro(s)
+    && ((agg && aggregateToy(s) === agg) || (bbValid(f.bb) && bbValid(s.bb) && mesa(f.bb, s.bb))));
+}
+
 /** Από τις αρθρώσεις ενός στοιχείου: η κύρια (Mode ANOIGMA, αλλιώς η πρώτη). */
 const kyria = l => l.find(a => !a.leitourgia || String(a.leitourgia).toUpperCase() === 'ANOIGMA') || l[0];
 
@@ -51,6 +64,7 @@ export function vresSkiastra(feats) {
     elegxos: (arthrosi, idio, pateras) => (arthrosi.typos === 'tyligma' && idio && !pateras
       ? 'ρολό χωρίς χωριστή κουρτίνα στο GLB (θα κινούνταν και το κουτί με τους οδηγούς)' : null),
     xorisArthrosi: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην κουρτίνα ή στο φύλλο)',
+    orfani: orfaniSkiastrou,
   });
 }
 
@@ -58,12 +72,15 @@ export function vresSkiastra(feats) {
  * Γενική αναγνώριση κινητών μερών (σκίαστρα, έπιπλα): `einai(f)` = το στοιχείο-γονέας· κινητό = feature με `arth` που είναι
  * το ίδιο γονέας ή μέρος του (ParentGlobalId, ή κουτί μέσα στο κουτί του). `elegxos(arthrosi, idio, pateras)` = λόγος για να
  * ΜΗΝ κινηθεί (ή null)· `xorisArthrosi` = λόγος για γονέα χωρίς καμία άρθρωση. Το πεδίο `skiastro` = GlobalId του γονέα.
+ * `orfani(f, feats)` = αυτό το είδος αναφέρει την άρθρωση που ο γονέας της (ParentGlobalId) δεν υπάρχει σε κανένα feature του
+ * ορόφου. Γονέας που υπάρχει αλλά είναι άλλου είδους: δεν αναφέρεται εδώ.
  * @returns {{kinita: {index, gid, onoma, arthrosi, skiastro}[], choris: {index, gid, onoma, logos}[]}}
  */
-export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi }) {
+export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, orfani = () => false }) {
   const skiastra = [];
   feats.forEach((f, index) => { if (einai(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null, agg: aggregateToy(f) }); });
   const anaGid = new Map(skiastra.filter(s => s.gid).map(s => [s.gid, s]));
+  const olaGid = new Set(feats.flatMap(f => f?.gid ?? []));   // κάθε GlobalId του ορόφου, όποιου είδους
   const kinita = [], choris = [], kalyftike = new Set(), kalyftikeAgg = new Set();
 
   feats.forEach((f, index) => {
@@ -72,7 +89,11 @@ export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi }
     // Με ParentGlobalId αποφασίζει μόνο αυτό· το κουτί (bb) μόνο όταν λείπει (αλλιώς π.χ. τζάμι μέσα στο κουτί «αρπάζεται»).
     const pg = parentGid(f);
     const pateras = pg ? anaGid.get(pg) || null : (!idio && bbValid(f.bb) ? skiastra.find(s => s.bb && mesa(f.bb, s.bb)) : null);
-    if (!idio && !pateras) return;                       // άλλο κινητό: όχι δουλειά αυτού του είδους
+    if (!idio && !pateras) {                             // άλλο κινητό: όχι δουλειά αυτού του είδους
+      // … εκτός αν ο γονέας δεν υπάρχει πουθενά στον όροφο (λάθος ή ξένο GlobalId): δεν χάνεται σιωπηλά (#680)
+      if (pg && !olaGid.has(pg) && orfani(f, feats)) choris.push({ index, gid, onoma: f.n, logos: `ο γονέας ${pg} της άρθρωσης δεν βρέθηκε στον όροφο (ParentGlobalId στο PAGONIS_Arthrosi)` });
+      return;
+    }
     const skiastro = idio && !pateras ? anaGid.get(gid) || { index, gid } : pateras;
     kalyftike.add(skiastro.index);
     if (idio) kalyftike.add(index);
