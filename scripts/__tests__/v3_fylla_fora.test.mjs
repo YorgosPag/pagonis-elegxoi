@@ -15,12 +15,12 @@ function fylloX(onoma, z0, z1, zm, fora, { goneas = 'K1', xm = 0 } = {}) {
     M(`ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_${onoma}`, 'IfcDiscreteAccessory', [xm - 0.01, 0.2, zm - 0.01, xm + 0.01, 0.3, zm + 0.01]),
   ];
 }
-/** Το ίδιο, με τον τοίχο γυρισμένο 90°: φύλλο στο επίπεδο Z, πλάτος κατά X. */
-function fylloZ(onoma, x0, x1, xm, fora) {
+/** Το ίδιο, με τον τοίχο γυρισμένο 90°: φύλλο στο επίπεδο Z (πάχος κατά Z), πλάτος κατά X, μεντεσέδες στο z = zm. */
+function fylloZ(onoma, x0, x1, xm, fora, { zm = 0 } = {}) {
   return [
     M(onoma, 'IfcMember', [x0, 0.1, -0.02, x1, 1.9, 0.02], fora ? { fora } : {}),
-    M(`ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_${onoma}`, 'IfcDiscreteAccessory', [xm - 0.01, 1.7, -0.01, xm + 0.01, 1.8, 0.01]),
-    M(`ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_${onoma}`, 'IfcDiscreteAccessory', [xm - 0.01, 0.2, -0.01, xm + 0.01, 0.3, 0.01]),
+    M(`ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_${onoma}`, 'IfcDiscreteAccessory', [xm - 0.01, 1.7, zm - 0.01, xm + 0.01, 1.8, zm + 0.01]),
+    M(`ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_${onoma}`, 'IfcDiscreteAccessory', [xm - 0.01, 0.2, zm - 0.01, xm + 0.01, 0.3, zm + 0.01]),
   ];
 }
 
@@ -106,8 +106,7 @@ test('χωρίς fora (παλιό GLB) ⇒ η φορά από την όψη τω
     const feats = fylloX('ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', 1.0, 1.8, 1.8, null, { xm });
     const { mesh, c } = stise(feats);
     assert.equal(c.fylla[0].pigiForas, 'mentesedes');
-    const { fora } = foraApoMentesedes(feats[0].bb, c.fylla[0].axonas);
-    assert.equal(c.fylla[0].proshmo, fora);
+    assert.equal(c.fylla[0].proshmo, foraApoMentesedes(feats[0].bb, c.fylla[0].axonas));
     c.thesi(90);
     assert.ok(Math.sign(xm) * meso(mesh, 0, 0) > 0.3, `μεντεσέδες στο x=${xm}: το φύλλο πάει προς την όψη τους`);
   }
@@ -117,7 +116,42 @@ test('σειρά: το fora του IFC κερδίζει τους μεντεσέ�
   const l = fora => ({ ...stise(fylloX('ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', 1.0, 1.8, 1.8, fora, { xm: 0.015 })).c.fylla[0] });
   assert.deepEqual([l([-1, 0, 0]).pigiForas, l([-1, 0, 0]).proshmo], ['ifc', 1]);       // ρητό, αντίθετο από την όψη των μεντεσέδων
   assert.equal(l([0, 0, 1]).pigiForas, 'mentesedes');
-  assert.equal(foraFyllou({ pleura: 'proepilogi', fora: 1 }), null);
+  assert.equal(foraFyllou({ proshmoMentesedon: 0 }), null);
+});
+
+test('τοίχος γυρισμένος 90° (πάχος κατά Z): χωρίς fora, το φύλλο πάει προς την όψη των μεντεσέδων', () => {
+  for (const zm of [0.015, -0.015]) {
+    const { mesh, c } = stise(fylloZ('ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', 0.0, 0.8, 0.0, null, { zm }));
+    assert.equal(c.fylla[0].pigiForas, 'mentesedes');
+    c.thesi(90);
+    assert.ok(Math.sign(zm) * meso(mesh, 0, 2) > 0.3, `μεντεσέδες στο z=${zm}`);
+  }
+});
+
+test('λοξός τοίχος (το κουτί δεν δείχνει πάχος) χωρίς fora ⇒ choris, κανένα πλέγμα δεν κινείται', () => {
+  const feats = [
+    M('ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', 'IfcMember', [0, 0.1, 0, 0.6, 1.9, 0.6]),
+    M('ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', 'IfcDiscreteAccessory', [-0.01, 1.7, -0.01, 0.01, 1.8, 0.01]),
+    M('ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', 'IfcDiscreteAccessory', [-0.01, 0.2, -0.01, 0.01, 0.3, 0.01]),
+  ];
+  const { mesh, c } = stise(feats);
+  assert.equal(c.fylla.length, 0);
+  assert.deepEqual(c.choris.map(x => x.logos), [LOGOS_XORIS_FORA]);
+  const prin = koryfes(mesh, 0);
+  c.thesi(90);
+  assert.deepEqual(koryfes(mesh, 0), prin);
+});
+
+test('fora του IFC αντίθετο από τους μεντεσέδες: κερδίζει το IFC και γράφεται προειδοποίηση στο log', () => {
+  const warn = console.warn, log = [];
+  console.warn = (...a) => log.push(a.join(' '));
+  try {
+    const { c } = stise(fylloX('ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', 1.0, 1.8, 1.8, [-1, 0, 0], { xm: 0.015 }));
+    assert.equal(c.fylla[0].pigiForas, 'ifc');
+    assert.equal(c.fylla[0].diafonia, true);
+  } finally { console.warn = warn; }
+  assert.equal(log.length, 1);
+  assert.match(log[0], /διαφωνούν/);
 });
 
 test('τιμή 0 επαναφέρει ακριβώς τη θέση· το τζάμι ακολουθεί το φύλλο', () => {
@@ -139,5 +173,5 @@ test('fyllaOrofon: φύλλο χωρίς πηγή φοράς στο choris με 
   const o = fyllaOrofon({ THREE, v3: { eswteriko: { FL: new Map([['Ο1', rec]]) }, sxediase() {} } });
   assert.deepEqual(o.choris().map(x => x.logos), [LOGOS_XORIS_FORA]);
   assert.equal(o.plithos(), 0);
-  assert.equal(proshmoFyllou({ axonas: { p0: [0, 0, 0], p1: [0, 1, 0] }, kentro: [0, 0.5, -1], foraIfc: null }), 0);
+  assert.equal(proshmoFyllou({ axonas: { p0: [0, 0, 0], p1: [0, 1, 0] }, kentro: [0, 0.5, -1], fora: null }), 0);
 });
