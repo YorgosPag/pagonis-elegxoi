@@ -59,8 +59,8 @@ function neo({ fs = XOROI, fortomenos = true } = {}) {
   const fortose = () => { ctx.FL.set('1', { id: '1', feats: fs }); ctx.anaFortosi.forEach(f => f()); };
   if (fortomenos) fortose();
   const ui = anthropakiUI(ctx);
-  const vres = cls => goneas.ola().find(e => e.className === cls);
-  const olaCls = cls => goneas.ola().filter(e => e.className === cls);
+  const vres = cls => goneas.ola().find(e => e.className.split(' ').includes(cls));
+  const olaCls = cls => goneas.ola().filter(e => e.className.split(' ').includes(cls));
   return { ctx, ui, goneas, egg, ak, kliseis, raf, fortose, vres, olaCls, lavi: vres('v3-mesa-anthropaki'), tora: () => tora };
 }
 const gegonos = (typos, extra = {}) => Object.assign(new Event(typos), { button: 0, pointerId: 1, clientX: 0, clientY: 0, ...extra });
@@ -241,12 +241,12 @@ test('#448 ρύθμιση ύψους ματιού: από το ?matia=, ζωντ
     ploigisi: { api: { katastasi: () => structuredClone(tora), orise: k => { kliseis.push(structuredClone(k)); tora = { ...tora, ...structuredClone(k) }; } } },
   };
   const ui = anthropakiUI(ctx);
-  const pedio = goneas.ola().find(e => e.className === 'v3-mesa-matia-timi');
+  const pedio = goneas.ola().find(e => e.className.split(' ').includes('v3-mesa-matia-timi'));
   assert.ok(pedio, 'πεδίο ύψους ματιού');
   assert.equal(pedio.min, '0.9'); assert.equal(pedio.max, '2');
   assert.equal(ui.ypsos, 1.2, 'από το ?matia=');
   assert.equal(pedio.value, '1.20');
-  goneas.ola().find(e => e.className === 'v3-mesa-anthropaki').dispatchEvent(gegonos('click'));
+  goneas.ola().find(e => e.className.split(' ').includes('v3-mesa-anthropaki')).dispatchEvent(gegonos('click'));
   assert.ok(Math.abs(kliseis.at(-1).thesi[1] - (L + 1.2)) < 1e-9, 'μπαίνει στο ύψος του URL');
   const [x, , z] = kliseis.at(-1).thesi;
 

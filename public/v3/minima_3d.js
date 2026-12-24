@@ -25,14 +25,17 @@ export function minima3d(goneas, { ev = null, signal = null, xronos = XRONOS_MIN
   if (!egg?.createElement) return { deixe() {}, krypse() {}, orato: () => false, keimeno: () => '', stoixeio: null, katastrofi() {} };
 
   const div = egg.createElement('div');
-  div.className = 'v3-minima k-etiketa-skoteini';
+  div.className = 'v3-minima';
   div.setAttribute('role', 'status');
   div.setAttribute('aria-live', 'polite');
   div.hidden = true;
+  // ADR-0017: tokens του koino.css. Το snackbar μένει σκόπιμα σκούρο ανεξάρτητα από το θέμα της σελίδας (Material Design
+  // convention, το ίδιο ισχύει ήδη για το --sea/--on-sea του πάνω κελύφους) — γι' αυτό --sea/--on-sea (σταθερά), όχι
+  // light-dark() tokens. Δηλωμένη αλλαγή: το φόντο ήταν ημιδιάφανο (rgba .9)· γίνεται συμπαγές, σαν το κέλυφος.
   Object.assign(div.style, {
     position: 'absolute', left: '50%', bottom: '48px', transform: 'translateX(-50%)', zIndex: '4', maxWidth: 'calc(100% - 40px)',
-    padding: '8px 14px', fontFamily: 'system-ui, sans-serif', lineHeight: '1.35',
-    textAlign: 'center', pointerEvents: 'none', boxShadow: '0 2px 8px rgba(0,0,0,.3)',
+    padding: '8px 14px', borderRadius: 'var(--r-sm)', background: 'var(--sea)', color: 'var(--on-sea)', font: 'var(--fw-regular) var(--fs-sm)/1.35 var(--font)',
+    textAlign: 'center', pointerEvents: 'none', boxShadow: 'var(--sk-2)',
   });
   goneas.append(div);
 

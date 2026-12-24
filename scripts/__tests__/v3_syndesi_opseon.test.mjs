@@ -117,9 +117,9 @@ test('index.js εξάγει syndesiOpseon και την υπόδειξη', () =>
   assert.match(k, /export \{[^}]*\bypodeixi\b[^}]*\bvaleStylYpodeixis\b[^}]*\} from '\.\/ypodeixi\.js'/);
 });
 
-test('υπόδειξη: σκούρο φόντο, λευκά, 12px, ως 280px με αναδίπλωση, δεν πιάνει τον δείκτη', () => {
+test('υπόδειξη: σκούρο φόντο (tokens του koino.css), λευκά, ως 280px με αναδίπλωση, δεν πιάνει τον δείκτη', () => {
   assert.match(CSS_YPODEIXIS, new RegExp(`^\\.${KLASI_YPODEIXIS}\\{`));
-  for (const s of ['background:rgba(20,32,44,.92)', 'color:#fff', '12px/', 'max-width:min(280px', 'white-space:normal', 'pointer-events:none', 'position:fixed'])
+  for (const s of ['background:var(--sea)', 'color:var(--on-sea)', 'var(--fs-xs)/', 'max-width:min(280px', 'white-space:normal', 'pointer-events:none', 'position:fixed'])
     assert.ok(CSS_YPODEIXIS.includes(s), s);
   assert.ok(!/nowrap/.test(CSS_YPODEIXIS));
 });

@@ -34,29 +34,31 @@ export function anthropakiUI(ctx) {
   // ο mesa.js μιλά με τη διεπαφή του viewer (kamera, eswteriko)· εδώ, πριν φτιαχτεί το v3, την ίδια από το ctx
   const v3 = { kamera: ctx.ploigisi.api, get eswteriko() { return { camera: ctx.camera }; } };
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const koumpiStyl = { font: '600 13px/1.2 system-ui, sans-serif', minHeight: '32px', minWidth: '32px', padding: '0 10px', borderRadius: '6px',
-    border: '1px solid rgba(0,0,0,.25)', background: '#fff', color: '#123', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,.2)', touchAction: 'none' };
+  // ADR-0017 (#644): κουμπιά = .k-btn .k-btn--pykno του koino.css (32 px, 44 px = --touch με pointer:coarse, WCAG 2.5.8)·
+  // εδώ μόνο ό,τι χρειάζεται πάνω στο 3D (σκιά, πλάτος των τετράγωνων κουμπιών, καμία χειρονομία του browser)
+  const KL_KOUMPI = 'k-btn k-btn--pykno';
+  const koumpiStyl = { minWidth: '32px', boxShadow: 'var(--sk-2)', touchAction: 'none' };
   // #448: ύψος ματιού από το ?matia= (κομμένο στα όρια, ctx.oriaMatiou ή ORIA_MATIOU)· αλλάζει ζωντανά από το πεδίο
   const oria = ctx.oriaMatiou ?? ORIA_MATIOU, dv = egg.defaultView;
   let ypsos = ypsosApoUrl(dv?.location?.search, oria);
   const xondro = !!egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches;
-  if (xondro) Object.assign(koumpiStyl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
+  if (xondro) koumpiStyl.minWidth = 'var(--touch)';   // WCAG 2.5.8
 
   const riza = el('div', 'v3-mesa');
   Object.assign(riza.style, { position: 'absolute', right: '10px', bottom: '10px', zIndex: '3', display: 'flex', gap: '6px', alignItems: 'flex-end' });
-  const lavi = el('button', 'v3-mesa-anthropaki', '🚶');
+  const lavi = el('button', `v3-mesa-anthropaki ${KL_KOUMPI}`, '🚶');
   lavi.type = 'button'; lavi.setAttribute('aria-label', KEIMENA.lavi);
-  Object.assign(lavi.style, koumpiStyl, { fontSize: '20px', cursor: 'grab' });
+  Object.assign(lavi.style, koumpiStyl, { fontSize: 'calc(var(--fs-body) * 1.25)', cursor: 'grab' });
 
   const mesa = el('div', 'v3-mesa-mesa'); mesa.hidden = true;
   mesa.setAttribute('role', 'group'); mesa.setAttribute('aria-label', KEIMENA.kinisi);
   Object.assign(mesa.style, { display: 'grid', gridTemplateColumns: 'repeat(3, auto)', gap: '4px', alignItems: 'center' });
-  const exodos = el('button', 'v3-mesa-exodos', KEIMENA.exodos);
+  const exodos = el('button', `v3-mesa-exodos ${KL_KOUMPI}`, KEIMENA.exodos);
   exodos.type = 'button'; exodos.title = KEIMENA.exodosT; exodos.setAttribute('aria-keyshortcuts', 'Escape');
   Object.assign(exodos.style, koumpiStyl);
   const thesi = { mpros: '2 / 1', aristera: '1 / 2', piso: '2 / 3', dexia: '3 / 2' };
   const kinisi = KOUMPIA_KINISIS.map(([kat, sym, etik]) => {
-    const b = el('button', 'v3-mesa-kinisi', sym);
+    const b = el('button', `v3-mesa-kinisi ${KL_KOUMPI}`, sym);
     b.type = 'button'; b.dataset.kat = kat; b.setAttribute('aria-label', etik); b.title = etik;
     Object.assign(b.style, koumpiStyl, { padding: '0', gridColumn: thesi[kat].split(' / ')[0], gridRow: thesi[kat].split(' / ')[1] });
     return b;
@@ -64,12 +66,13 @@ export function anthropakiUI(ctx) {
   Object.assign(exodos.style, { gridColumn: '1 / 4', gridRow: '4' });
   const matiaEtik = el('label', 'v3-mesa-matia');
   Object.assign(matiaEtik.style, { gridColumn: '1 / 4', gridRow: '5', display: 'flex', gap: '4px', alignItems: 'center',
-    font: '12px/1.2 system-ui, sans-serif', color: '#123', background: 'rgba(255,255,255,.9)', borderRadius: '6px', padding: '2px 6px' });
+    font: 'var(--fw-regular) var(--fs-xs)/1.2 var(--font)', color: 'var(--ink)', background: 'var(--card)', border: '1px solid var(--line)',
+    borderRadius: 'var(--r-sm)', padding: '2px var(--sp-2)', boxShadow: 'var(--sk-1)' });
   matiaEtik.title = KEIMENA.matiaT;
-  const matia = el('input', 'v3-mesa-matia-timi');
+  const matia = el('input', 'v3-mesa-matia-timi k-pedio');
   matia.type = 'number'; matia.min = String(oria.min); matia.max = String(oria.max); matia.step = '0.05';
   matia.value = ypsos.toFixed(2); matia.setAttribute('aria-label', KEIMENA.matia);
-  Object.assign(matia.style, { width: '4.5em', font: 'inherit', minHeight: xondro ? '44px' : '28px' });
+  Object.assign(matia.style, { width: '4.5em' });   // ύψος, γραμματοσειρά, εστίαση: .k-pedio (44 px με pointer:coarse)
   matiaEtik.append(KEIMENA.matia, matia);
   mesa.append(...kinisi, exodos, matiaEtik);
   // μέσα στο 3D ο καμβάς παίρνει τα σύρματα (ματιά)· τα κουμπιά μας δεν τα δίνουν στην πλοήγηση
@@ -102,7 +105,6 @@ export function anthropakiUI(ctx) {
     diathesimo = oratoi().some(id => plithosXoron(feats(id)) > 0) || (!!ctx.xoroi?.energo && ctx.xoroi.katastasi() !== 'etoimo');
     lavi.setAttribute('aria-disabled', String(!diathesimo));   // όχι disabled: το tooltip να φαίνεται και να εστιάζεται
     lavi.title = diathesimo ? KEIMENA.laviT : KEIMENA.xoris;
-    lavi.style.opacity = diathesimo ? '' : '0.5';
     lavi.style.cursor = diathesimo ? 'grab' : 'not-allowed';
   }
 

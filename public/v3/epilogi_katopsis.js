@@ -54,12 +54,12 @@ export function epilogiKatopsisUI({ svg, goneas = svg?.parentNode, v3, energo = 
   if (!svg || !goneas || !egg || !v3?.epilogi) return {};
   const ac = new AbortController(), signal = ac.signal;
   const met = egg.createElement('span');
-  met.className = 'k2-epil-plithos k-etiketa-skoteini';
+  met.className = 'k2-epil-plithos';
   met.setAttribute('role', 'status');
   met.setAttribute('aria-live', 'polite');
   met.title = YPODEIXI;
-  met.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5;padding:2px 8px;'
-    + 'font-family:system-ui,sans-serif;line-height:18px;pointer-events:auto;user-select:none';
+  met.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5;padding:2px 8px;border-radius:10px;'
+    + 'font:12px/18px system-ui,sans-serif;background:rgba(17,24,39,.78);color:#fff;pointer-events:auto;user-select:none';
   goneas.appendChild(met);
 
   let n = 0, pano = false;
