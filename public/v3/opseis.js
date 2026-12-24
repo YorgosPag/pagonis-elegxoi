@@ -14,7 +14,8 @@ export function opseis(ctx) {
     const akatergi = {
       v: EKDOSI_OPSIS, onoma: String(onoma ?? ''), gramma, orofos: ctx.orofos, leitourgia: ctx.leitourgia,
       tomi: {
-        orizontia: t.orizontia, ypsos: t.ypsos ? t.ypsos.sxetiko : null, anapodiOrizontias: t.anapodiOrizontias,
+        // ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): στο arxiki η οριζόντια δεν κόβει ⇒ η όψη τη γράφει σβηστή (ξανανοίγει χωρίς επίπεδο, όχι στο ανώτατο)
+        orizontia: t.orizontia && !t.ypsos?.arxiki, ypsos: t.ypsos && !t.ypsos.arxiki ? t.ypsos.sxetiko : null, anapodiOrizontias: t.anapodiOrizontias,
         katheti: t.katheti, metra: t.metra ? t.metra.timi : null, anapodi: t.anapodi, kouti: t.kouti,
       },
       oria: b.isEmpty() ? null : { min: b.min.toArray(), max: b.max.toArray() },

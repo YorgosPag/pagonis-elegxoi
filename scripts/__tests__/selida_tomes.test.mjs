@@ -57,8 +57,13 @@ const konta = (a, b, an = MM) => Math.abs(a - b) < an;
 test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), πληκτρολόγηση = σύρσιμο, βέλη ±0,01 / ±0,10, εκτός ορίων → μήνυμα', EPILOGES, async () => {
   const s = await anoixe();
   try {
-    // οριζόντια: ξεκινά στο +1,00 του ορόφου· από τη στάθμη ΚΑΙ απόλυτο
+    // οριζόντια: ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721) στο άνοιγμα ΔΕΝ κόβει (κανένα επίπεδο) και τα πεδία / slider δείχνουν το ανώτατο του
+    // κτιρίου (+6,00: πάνω από τον 2ο όροφο)· από τη στάθμη ΚΑΙ απόλυτο
     assert.deepEqual([await krymmeno(s, '#v3hsl'), await krymmeno(s, '#v3sl'), await krymmeno(s, '#v3ops')], [false, true, false]);
+    assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs'), await timi(s, '#v3hpos')], ['+6,00', '+6,00', '1000']);
+    assert.deepEqual([(await tomi(s)).epipeda, await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')], [[], 0], 'arxiki: κανένα clipping plane');
+    // το κουμπί «Οριζόντια»: σβήνει, και ξανά αναμμένο κόβει στο +1,00 του ορόφου (τέλος το arxiki)· από εδώ η οριζόντια = epipeda[0]
+    await s.klik('#v3cuts [data-c=h]'); await s.klik('#v3cuts [data-c=h]');
     assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs')], ['+1,00', '+1,00']);
     assert.ok(konta((await tomi(s)).epipeda[0].location[1], 1));
 
@@ -153,6 +158,7 @@ test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), π
 test('ΤΟΜ-01 αναστροφή (κουμπί + πλήκτρο \\) και γραμμή τομής στην κάτοψη: θέση, βέλη θέασης, γράμμα, μαζί με το 3D', EPILOGES, async () => {
   const s = await anoixe('?provoli=dipla');
   try {
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
     assert.deepEqual(await grammes(s), [], 'χωρίς κατακόρυφη τομή, καμία γραμμή');
     await s.klik('#v3cuts [data-c=x]');
     await grapse(s, '#v3num', '2');
@@ -326,7 +332,7 @@ test('ΤΟΜ-01 σύνδεσμος που δεν διαβάζεται → μήν
   const s = await anoixe('?provoli=3d&opsi=eyJ2IjoxfQ');
   try {
     assert.equal(await keimeno(s, '#v3tmsg'), 'Ο σύνδεσμος της όψης δεν διαβάζεται.');
-    assert.deepEqual([await timi(s, '#v3hrel'), await s.trexe(`return __v3.trexonOrofos;`)], ['+1,00', '1']);
+    assert.deepEqual([await timi(s, '#v3hrel'), await s.trexe(`return __v3.trexonOrofos;`)], ['+6,00', '1'], 'ΤΟΜ-ΜΑΧ-01: όπως στο πρώτο άνοιγμα');
     assert.deepEqual(lathi(s), []);
   } finally { await s.kleise(); }
 });

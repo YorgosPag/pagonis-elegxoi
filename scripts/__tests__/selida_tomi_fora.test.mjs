@@ -30,6 +30,7 @@ test('ΤΟΜ-ΦΟΡΑ: με οριζόντια τομή, στερεό με αν�
   try {
     await s.perimene(FORTOSE);
     await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
     await s.trexe('return __v3.omalaEtoima();');
     await s.trexe(VOITHOI);
     await s.trexe('__v3.kamera.iso();'); await yp(1200);

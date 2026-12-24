@@ -19,7 +19,7 @@ export async function anoixeMeleti3d(canvas, r = {}) {
   const dimiourgia = r.dimiourgia || (await import('./pyrinas.js')).dimiourgia;
   let v3;
   try {
-    v3 = dimiourgia(canvas, { euretirio, fortosi, xromata, orofos: String(orofos), leitourgia: 'one' });
+    v3 = dimiourgia(canvas, { euretirio, fortosi, xromata, orofos: String(orofos), leitourgia: 'one', tomiArxiki: 'orofos' });
   } catch (e) {
     return { ok: false, minima: `Το 3D δεν ξεκίνησε: ${e.message}` };
   }

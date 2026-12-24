@@ -57,6 +57,7 @@ test('4 προβολές: κουμπί, URL, προεπιλογές του αν�
     if (neo) assert.deepEqual(await s.trexe('return __v3.leitourgia;'), 'all', 'ο πυρήνας: Όλο');
     // οι εικόνες παρακάτω μετρούν το χρώμα του επιπέδου σε παράλληλη προβολή, όροφο «ως εδώ»
     await klasiko3D(s);
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)· μετρά το χρώμα του επιπέδου
     // ΤΟΜΗ-ISO-01: οι εικόνες μετρούν ακμές και χρώμα επιπέδου· το περίγραμμα της τομής (μελάνι) σβηστό εδώ, το μετρά το selida_tomi_iso
     await s.trexe('__v3.perigrammaTomis(false);');
     const e = { skiasi: await eikona(s) };
@@ -138,6 +139,7 @@ test('κάμερα: «3D» ισομετρική, «Πάνω» κατακόρυφ
 test('γέμισμα τομής: από ακριβώς πάνω η κομμένη κολώνα έχει το χρώμα --wall, η επιλεγμένη το --pink· X-ray σε απομόνωση', EPILOGES, async () => {
   const s = await anoixe();
   try {
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
     await s.klik('#v3top'); await yp(1200);
     const stoiva = () => s.trexe(`return { kolona: (await __sto(0.1, 1, -5.1)).map(x => x >> 3).join(), wall: __token('--wall'), dipla: (await __sto(3, 1, -5)).map(x => x >> 3).join(), paper: __token('--paper') };`);
     const a = await stoiva();

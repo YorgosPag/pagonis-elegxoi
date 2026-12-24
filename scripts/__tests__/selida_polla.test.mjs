@@ -37,7 +37,7 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
   try {
     await s.perimene(FORTOSE);
     await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
-    if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
+    await s.trexe('__v3.tomi.orizontia(false);');   // ΤΟΜ-ΜΑΧ-01: ρητά χωρίς οριζόντια (στο άνοιγμα δεν κόβει, αλλά η αλλαγή ορόφου θα την ξεκινούσε)
     await s.trexe(`await __v3.orofos('1', 'one');`);
     // από ανατολικά, στο ύψος 2,5 (πάνω από το τζάμι): η κολώνα (K1.1) μπροστά και ο τοίχος πίσω της, που φαίνεται και δίπλα της
     await s.trexe(`__v3.kamera.orise({ provoli: 'prooptiki', thesi: [12, 2.5, -5], stoxos: [-4.7, 2.5, -5] }, false);`);
