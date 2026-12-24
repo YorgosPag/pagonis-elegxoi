@@ -10,9 +10,9 @@ import { C, V } from './epipeda_selidas.js';
 /** Το υπόμνημα κάτω από τον πίνακα επισκόπησης. */
 export const YPOMNIMA_EPISKOPISIS = '<p class="mut" style="margin-top:6px">✓ εντάξει · ! προσοχή · ✗ δεν περνά · i πληροφορία. Πάτα ένα κουτί για τον έλεγχο και τον όροφο.</p>';
 
-/** Ο πίνακας επισκόπησης (το innerHTML του #ovt): μία γραμμή ανά έλεγχο, στήλες οικόπεδο + όροφοι του E.orofoi. */
+/** Ο πίνακας επισκόπησης (το innerHTML του #ovt): μία γραμμή ανά έλεγχο, στήλες οικόπεδο + όροφοι του έργου (e.orofoi). */
 export function pinakasEpiskopisis(x) {
-  const {E, CH, st} = x, fl_ = E.orofoi;
+  const {E: e, CH, st} = x, fl_ = e.orofoi;
   let h = '<table><tr><th>Έλεγχος</th><th>Οικόπεδο</th>' + fl_.map(o => `<th>${esc(o.name)}</th>`).join('') + '</tr>';
   for (const c of CH) {
     const v = V(c, x);
@@ -25,7 +25,7 @@ export function pinakasEpiskopisis(x) {
 
 /** Μία γραμμή (το innerHTML του #ovsum): το οικόπεδο και ο τρέχων όροφος του τρέχοντος ελέγχου. */
 export function grammiSynopsis(x) {
-  const {E, st} = x, v = V(C(x), x), o = E.orofoi.find(y => y.f === st.f), fo = v.orofoi[String(st.f)] || {};
+  const {E: e, st} = x, v = V(C(x), x), o = e.orofoi.find(y => y.f === st.f), fo = v.orofoi[String(st.f)] || {};
   const pl = v.plot || {};
   return `<span class="chip s-${esc(pl.st || 'na')}">Οικόπεδο: ${esc(pl.badge || '—')}</span> <span class="chip s-${esc(fo.st || 'na')}">${esc(o ? o.name : '')}: ${esc(fo.badge || '—')}</span>`;
 }
