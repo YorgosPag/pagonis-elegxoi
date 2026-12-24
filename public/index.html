@@ -1866,7 +1866,7 @@ const V3 = (() => {
     // 3D-ΟΡΟΦ-04 (#344): αχνός όροφος κλειστός από προεπιλογή, κουμπί «Αχνός όροφος» Πάνω / Κάτω (Ghost Story)
     import('./v3/axnos_orofos.js').then(A => A.axnosOrofosUI($('#v3axnos'), v3, {kleidi: SK + ':axnos'})).catch(e => console.warn('[v3] αχνός όροφος:', e));
     // ΚΙΝ-02 (#528): «Ρολά» και «Έπιπλα» του IFC (0 / 50 / 100 %, ολισθητής, «Χωρίς πηγή»)· κοινό module με τη μελέτη (v3/kiniseis_ui.js)
-    Promise.all([import('three'), import('./v3/kiniseis_ui.js')]).then(([T, K]) => K.syndeseKiniseis(T, v3)).catch(e => console.warn('[v3] κίνηση ρολών / επίπλων:', e));
+    Promise.all([import('three'), import('./v3/kiniseis_ui.js')]).then(([T, K]) => K.syndeseKiniseis(T, v3, document)).catch(e => console.warn('[v3] κίνηση ρολών / επίπλων:', e));
     // 3D-APOM-01 (#341): apomonosi tis epilogis se mikro kinito parathyro 3D (Revit «Selection Box» / ArchiCAD «3D apo epilogi»)
     const apom = M.parathyroApomonosis(v3, {eggrafo: document, xromata: () => ({fonto: css('--paper'), melani: css('--ink')})});
     $('#v3apom').hidden = false;
