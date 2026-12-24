@@ -165,6 +165,18 @@ test('#680: ParentGlobalId που δεν υπάρχει στον όροφο: σ�
   assert.deepEqual(orfanes(E.vresEpipla(g).choris), []);
 });
 
+test('#696: φύλλο κουφώματος με arth και άγνωστο γονέα → όχι στα «Έπιπλα»· το αναφέρει το fylla_ifc', async () => {
+  const F = await import('../../public/v3/fylla_ifc.js');
+  const f = feats();
+  f.push({ n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', ifc: 'IfcMember.NOTDEFINED', gid: 'GID-FYLLO', bb: [50, 0, 0, 50.9, 2.1, 0.05],
+    arth: PORTA({ ParentGlobalId: 'GID-AGNOSTO' }) });
+  const e = E.vresEpipla(f);
+  assert.ok(![...e.kinita, ...e.choris].some(k => k.gid === 'GID-FYLLO'), 'όχι στη λίστα «Έπιπλα»');
+  assert.deepEqual(orfanes(S.vresSkiastra(f).choris), []);
+  const fy = F.vresFylla(f);
+  assert.ok([...fy.fylla, ...fy.choris].some(k => k.gid === 'GID-FYLLO'), 'το αναφέρει το fylla_ifc');
+});
+
 test('#680: γονέας που υπάρχει αλλά είναι άλλου είδους: καμία εγγραφή για το μέρος, όπως πριν (και με gid σε λίστα)', () => {
   for (const gid of ['GID-TOIXOS', ['GID-PROTO', 'GID-TOIXOS']]) {
     const f = feats();
