@@ -68,5 +68,6 @@ export { diagrafiUI, KEIMENA_DIAGRAFIS } from './diagrafi_ui.js';
 export * as metakinisi from './metakinisi.js';
 export { metakinisiUI, KEIMENA_METAKINISIS } from './metakinisi_ui.js';
 export { egkyroApotelesmaIds, katastasiStoixeiou as katastasiIds, elleipseisStoixeiou, prosthetesIds, synoloIds, idsUI, elleipseisUI, MINYMA_XORIS_IDS } from './ids_plirotita.js';
+export { egkyraEvrimataEpikalypseon, evrimataStoixeiou } from './evrimata_stoixeiou.js';
 
 export const EKDOSI = '1.8.0';
