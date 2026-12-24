@@ -11,6 +11,9 @@ import { eidosParathyrou, orthogonio } from './logiki.js';
 import { troposParathyrou } from './epilogi_katopsis.js';
 
 const KLIK_PX = 5;
+// ADR-0017: τα τρία χρώματα μένουν σκόπιμα σταθερά — είναι η ίδια η σύμβαση AutoCAD/Revit (μπλε=window,
+// πράσινο=crossing, πορτοκαλί=zoom), το ίδιο το νόημα του τρόπου επιλογής, όχι ντύσιμο της διεπαφής· ίδια
+// λογική εξαίρεση με τα χρώματα ειδικοτήτων (σημείο 2 του ADR, EIDIKOTITON/SYMVASI_EPILOGIS στο τεστ).
 const STYL = {
   'window': { borderStyle: 'solid', borderColor: '#1f6fd6', background: 'rgba(31,111,214,.12)' },
   'crossing': { borderStyle: 'dashed', borderColor: '#1a9a4a', background: 'rgba(26,154,74,.12)' },
