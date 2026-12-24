@@ -7,8 +7,10 @@ import { EventEmitter } from 'node:events';
 import { describe, test } from 'node:test';
 import { APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO } from '../egkriseis_koina.mjs';
 import {
-  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, KATHE_PYLI_MS, ORIO_APOTYXION_PYLIS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, simansiEktosArxis, tiPrepei, vroxosPylis,
+  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, KATHE_PYLI_MS, ORIO_APOTYXION_PYLIS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, paliaKoumpia, simansiEktosArxis, tiPrepei, vroxosPylis,
 } from '../pyli_g.mjs';
+import { meKatagrafi, mitrooStiMnimi } from '../telegram_minymata.mjs';
+import { diavaseKoumpi, pliktrologio } from '../egkriseis_koina.mjs';
 import { apofasiElegxouClaude, simadi } from '../telegram_pr_minima.mjs';
 
 const SHA = 'a'.repeat(40), SHA2 = 'b'.repeat(40);
@@ -47,10 +49,12 @@ describe('tiPrepei (καθαρή λογική)', () => {
     const t = tiPrepei(neoPR({ etiketes: [ETIKETES.elegxthike] }), apofasiElegxouClaude([], SHA));
     assert.equal(t.status.state, 'pending');
   });
-  test('ΠΥΛΗ-02: kanonas/ μόνο με mitroo/ ⇒ success χωρίς ΔΕΚΤΟ', () => {
+  test('ΠΥΛΗ-02: kanonas/ μόνο με mitroo/ ⇒ success χωρίς ΔΕΚΤΟ, και (ΠΥΛΗ-07) έτοιμο με πράσινους χωρίς ετικέτα', () => {
     const t = tiPrepei(neoPR({ klados: 'kanonas/k1', diadromes: ['mitroo/K-1.json'] }), apofasiElegxouClaude([], SHA));
     assert.equal(t.status.state, 'success');
-    assert.equal(t.etoimo, null);
+    assert.equal(t.etoimo.giati, null);
+    assert.equal(t.etoimo.exairesi, true);
+    assert.equal(t.etoimoTora, true);
   });
   test('kanonas/ με αρχείο εκτός mitroo/ ⇒ pending', () => {
     const t = tiPrepei(neoPR({ klados: 'kanonas/k1', diadromes: ['mitroo/K-1.json', 'scripts/x.mjs'] }), apofasiElegxouClaude([], SHA));
@@ -120,14 +124,14 @@ describe('gyrosPylis', () => {
     assert.equal(p.minimata.length, 0);
     assert.deepEqual(p.kliseis.find(k => k[0] === 'status').slice(3, 4), ['pending']);
   });
-  test('νέο PR: μήνυμα «🔔 Έγκριση PR» με κουμπιά μία φορά + ετικέτα anamoni', async () => {
+  test('νέο PR: μήνυμα «🔔 Έγκριση PR» ΧΩΡΙΣ κουμπιά (ΠΥΛΗ-07) μία φορά + ετικέτα anamoni', async () => {
     const p = pseytiko({ prs: { [REPO]: [neoPR()] } });
     const d = { ...p.d, mnimi: mnimiPylisStiMnimi(false) };
     await gyrosPylis(d);
     await gyrosPylis(d);
     assert.equal(p.minimata.length, 1);
     assert.match(p.minimata[0].text, /Έγκριση PR/);
-    assert.ok(p.minimata[0].reply_markup.inline_keyboard[0].length === 2);
+    assert.equal(p.minimata[0].reply_markup, undefined);
     assert.equal(p.kliseis.filter(k => k[0] === 'prosthese' && k[3] === ETIKETES.anamoni).length, 1);
   });
   test('νέο PR με ελέγχους που τρέχουν: περιμένει', async () => {
@@ -396,5 +400,110 @@ describe('#576: ειδοποίηση όταν η πύλη αποτυγχάνει
     const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
     for (let i = 0; i < 6; i++) { if (i % 2) sfalmaAnoixta.add(REPO); else sfalmaAnoixta.clear(); await gyrosPylis(d); }
     assert.equal(p.minimata.length, 0);
+  });
+});
+
+describe('ΠΥΛΗ-07 (εισιτήριο 708): κουμπιά μόνο με πράσινους ελέγχους + ΔΕΚΤΟ για το head (ή ΠΥΛΗ-02)', () => {
+  const KOKKINOI = [{ name: 'dokimes', status: 'completed', conclusion: 'failure' }];
+  /** Η πύλη με μητρώο μηνυμάτων (όπως στο pyli_g_ergatis.mjs): κάθε sendMessage με κουμπί καταγράφεται. */
+  function meMitroo(x) {
+    const p = pseytiko(x);
+    let id = 100;
+    const minymata = mitrooStiMnimi();
+    const tg0 = async (methodos, soma) => { p.minimata.push({ methodos, ...soma }); return { message_id: ++id }; };
+    const d = { ...p.d, tg: meKatagrafi(tg0, minymata), minymata, mnimi: mnimiPylisStiMnimi(false) };
+    return { ...p, d, minymata };
+  }
+  const meKoumpia = l => l.filter(m => m.methodos === 'sendMessage' && (m.reply_markup?.inline_keyboard || []).flat().some(b => diavaseKoumpi(b.callback_data)));
+  const palia = l => l.filter(m => m.methodos === 'editMessageText' && /Παλιά έκδοση/.test(m.text));
+
+  test('οι έλεγχοι τρέχουν (ΔΕΚΤΟ + ετικέτα) ⇒ κανένα κουμπί, ούτε όταν φύγει το μήνυμα ανοίγματος στα 20′', async () => {
+    const prs = { [REPO]: [neoPR({ etiketes: [ETIKETES.elegxthike], elegxoi: TREXOUN })] };
+    const p = meMitroo({ prs, sxolia: { [`${REPO}#7`]: [elegxos('dekto', SHA)] } });
+    let tora = 1_000;
+    p.d.tora = () => tora;
+    await gyrosPylis(p.d);
+    tora += ANAMONI_ANOIGMATOS_MS;
+    await gyrosPylis(p.d);
+    assert.equal(p.minimata.length, 1, 'μόνο το ενημερωτικό μήνυμα ανοίγματος');
+    assert.equal(meKoumpia(p.minimata).length, 0);
+  });
+  test('πράσινοι χωρίς ΔΕΚΤΟ ⇒ ένα ενημερωτικό μήνυμα, κανένα κουμπί', async () => {
+    const p = meMitroo({ prs: { [REPO]: [neoPR({ etiketes: [ETIKETES.elegxthike] })] } });
+    await gyrosPylis(p.d);
+    await gyrosPylis(p.d);
+    assert.equal(p.minimata.length, 1);
+    assert.equal(meKoumpia(p.minimata).length, 0);
+    assert.match(p.minimata[0].text, /κουμπιά έγκρισης έρχονται με νέο μήνυμα/);
+  });
+  test('πράσινοι + ΔΕΚΤΟ + ετικέτα ⇒ ΕΝΑ μήνυμα με κουμπιά, για το head', async () => {
+    const prs = { [REPO]: [neoPR({ etiketes: [ETIKETES.elegxthike] })] };
+    const p = meMitroo({ prs, sxolia: { [`${REPO}#7`]: [elegxos('dekto', SHA)] } });
+    await gyrosPylis(p.d);
+    await gyrosPylis(p.d);
+    const k = meKoumpia(p.minimata);
+    assert.equal(k.length, 1);
+    assert.deepEqual(k[0].reply_markup, pliktrologio(7, SHA));
+    assert.match(k[0].text, /έτοιμο για έγκριση/);
+    assert.equal(palia(p.minimata).length, 0);
+  });
+  test('νέο commit ⇒ το παλιό μήνυμα με κουμπιά γίνεται «Παλιά έκδοση» χωρίς κουμπιά· καμία νέα έγκριση ως το νέο ΔΕΚΤΟ', async () => {
+    const pr = neoPR({ etiketes: [ETIKETES.elegxthike] });
+    const sxolia = { [`${REPO}#7`]: [elegxos('dekto', SHA)] };
+    const p = meMitroo({ prs: { [REPO]: [pr] }, sxolia });
+    await gyrosPylis(p.d);
+    assert.equal(meKoumpia(p.minimata).length, 1);
+    pr.sha = SHA2;                                   // νέο commit: το ΔΕΚΤΟ αφορά το παλιό
+    await gyrosPylis(p.d);
+    await gyrosPylis(p.d);
+    const e = palia(p.minimata);
+    assert.equal(e.length, 1, 'μία φορά');
+    assert.deepEqual(e[0].reply_markup, { inline_keyboard: [] });
+    assert.equal(meKoumpia(p.minimata).length, 1, 'κανένα νέο μήνυμα με κουμπιά για το νέο sha');
+    assert.deepEqual(p.minymata.oles().map(x => [x.sha, x.eidos]), [[SHA, 'palia']]);
+    sxolia[`${REPO}#7`].push(elegxos('dekto', SHA2, '2026-12-23T11:00:00Z'));
+    pr.etiketes = [ETIKETES.elegxthike];
+    await gyrosPylis(p.d);
+    assert.deepEqual(meKoumpia(p.minimata).at(-1).reply_markup, pliktrologio(7, SHA2), 'νέο ΔΕΚΤΟ ⇒ νέο μήνυμα με κουμπιά');
+  });
+  test('κόκκινος έλεγχος στο ίδιο sha ⇒ «Παλιά έκδοση»· όταν ξαναγίνουν πράσινοι ⇒ νέο μήνυμα με κουμπιά (μία φορά)', async () => {
+    const pr = neoPR({ etiketes: [ETIKETES.elegxthike] });
+    const p = meMitroo({ prs: { [REPO]: [pr] }, sxolia: { [`${REPO}#7`]: [elegxos('dekto', SHA)] } });
+    await gyrosPylis(p.d);
+    pr.elegxoi = KOKKINOI;
+    await gyrosPylis(p.d);
+    assert.equal(palia(p.minimata).length, 1);
+    pr.elegxoi = PRASINOI;
+    await gyrosPylis(p.d);
+    await gyrosPylis(p.d);
+    assert.equal(meKoumpia(p.minimata).length, 2);
+  });
+  test('ΠΥΛΗ-02: kanonas/ μόνο με mitroo/ ⇒ κουμπιά με πράσινους, χωρίς ΔΕΚΤΟ και χωρίς ετικέτα', async () => {
+    const p = meMitroo({ prs: { [REPO]: [neoPR({ klados: 'kanonas/k1' })] } });
+    await gyrosPylis(p.d);
+    const k = meKoumpia(p.minimata);
+    assert.equal(k.length, 1);
+    assert.match(k[0].text, /ΠΥΛΗ-02/);
+  });
+  test('ΠΥΛΗ-02 με ελέγχους που τρέχουν ⇒ κανένα κουμπί', async () => {
+    const p = meMitroo({ prs: { [REPO]: [neoPR({ klados: 'kanonas/k1', elegxoi: TREXOUN })] } });
+    await gyrosPylis(p.d);
+    assert.equal(meKoumpia(p.minimata).length, 0);
+  });
+  test('νέο commit: το «✅ Εγκρίθηκε» σε αναμονή (ΠΥΛΗ-04) της παλιάς έκδοσης ΔΕΝ γίνεται «Παλιά έκδοση»· μόνο το μήνυμα με ζωντανά κουμπιά', async () => {
+    const p = meMitroo({ prs: { [REPO]: [neoPR({ sha: SHA2, etiketes: [] })] } });
+    const koina = { repo: REPO, n: 7, sha: SHA, kod: '', text: 'x', parse_mode: null };
+    p.minymata.vale({ ...koina, message_id: 1, eidos: null });
+    p.minymata.vale({ ...koina, message_id: 2, eidos: 'egkrithike' });
+    await gyrosPylis(p.d);
+    assert.deepEqual(palia(p.minimata).map(m => m.message_id), [1]);
+    assert.deepEqual(p.minymata.oles().map(x => [x.message_id, x.eidos]).sort(), [[1, 'palia'], [2, 'egkrithike']]);
+  });
+  test('paliaKoumpia: μόνο ζωντανά κουμπιά· το «Εγκρίθηκε» σε αναμονή (ΠΥΛΗ-04) δεν αγγίζεται', () => {
+    const l = [{ sha: SHA, eidos: null }, { sha: SHA, eidos: 'egkrithike' }, { sha: SHA2, eidos: null }];
+    assert.deepEqual(paliaKoumpia(l, SHA2, false), { palia: [SHA], xana: false });
+    assert.deepEqual(paliaKoumpia(l, SHA2, true), { palia: [SHA, SHA2], xana: false });
+    assert.deepEqual(paliaKoumpia([{ sha: SHA, eidos: 'palia' }], SHA, false), { palia: [], xana: true });
+    assert.deepEqual(paliaKoumpia([{ sha: SHA, eidos: 'palia' }, { sha: SHA, eidos: 'egkrithike' }], SHA, false).xana, false);
   });
 });

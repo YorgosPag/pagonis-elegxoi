@@ -6,9 +6,14 @@
 //      (`<!-- elegxos-claude apofasi=dekto sha=<head> -->`) είναι ΔΕΚΤΟ για ΑΥΤΟ το sha (ή εξαίρεση ΠΥΛΗ-02)· αλλιώς pending.
 //      Μπαίνει required στο ruleset του main, άρα και το merge από το GitHub Mobile περνά από την πύλη.
 //   2. αφαίρεση της `elegxthike-claude` όταν η απόφαση του Claude αφορά ΑΛΛΟ sha (νέο commit μετά τον έλεγχο).
-//   3. μήνυμα «🔔 Έγκριση PR» με κουμπιά μία φορά ανά PR (μόλις τελειώσουν οι έλεγχοι, το πολύ 20′ αναμονή) + ετικέτα anamoni-egkrisis.
-//   4. μήνυμα ΠΥΛΗ-05 «✅ Ελέγχθηκε — έτοιμο για έγκριση» μία φορά ανά έκδοση, όταν υπάρχει ΔΕΚΤΟ + ετικέτα και οι
-//      έλεγχοι τελείωσαν (χωρίς κουμπιά και με το «γιατί», αν δεν είναι έτοιμο). Ίχνος: σχόλιο με το σημάδι simadi().
+//   3. μήνυμα «🔔 Έγκριση PR» ΧΩΡΙΣ κουμπιά μία φορά ανά PR (μόλις τελειώσουν οι έλεγχοι, το πολύ 20′ αναμονή) + ετικέτα anamoni-egkrisis.
+//   4. μήνυμα ΠΥΛΗ-05 «✅ Ελέγχθηκε — έτοιμο για έγκριση» μία φορά ανά έκδοση, όταν υπάρχει ΔΕΚΤΟ + ετικέτα (ή εξαίρεση ΠΥΛΗ-02)
+//      και οι έλεγχοι τελείωσαν (χωρίς κουμπιά και με το «γιατί», αν δεν είναι έτοιμο). Ίχνος: σχόλιο με το σημάδι simadi().
+//   5. ΠΥΛΗ-07 (εισιτήριο 708): κουμπιά «Εγκρίνω / Απορρίπτω» ΜΟΝΟ στο μήνυμα του βήματος 4 όταν είναι έτοιμο (πράσινοι
+//      έλεγχοι + ΔΕΚΤΟ για το head, ή ΠΥΛΗ-02). Μήνυμα με ζωντανά κουμπιά για άλλο sha, ή για το head που δεν είναι πια
+//      έτοιμο (κόκκινοι έλεγχοι, χαμένο ΔΕΚΤΟ / ετικέτα) ⇒ «⏳ Παλιά έκδοση — περίμενε νέο μήνυμα» χωρίς κουμπιά· όταν
+//      ξαναγίνουν όλα έτοιμα για την ίδια έκδοση, νέο μήνυμα. Πρότυπο: required status checks + «approval only on the
+//      reviewed head» (GitHub «Dismiss stale approvals»).
 // Τίποτα εδώ δεν κάνει merge· σφάλμα σε ένα PR δεν σταματά τα άλλα ούτε τον βρόχο του bot.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -46,7 +51,7 @@ export function simansiEktosArxis(sxolia = [], sha) {
   return sxolia.some(c => MELI_PYLIS.has(c.author_association) && mesa.test(String(c.body ?? '')) && !arxi.test(String(c.body ?? '')));
 }
 
-export function tiPrepei(pr, apofasi, { ixnoi = [], ektosArxis = false } = {}) {
+export function tiPrepei(pr, apofasi, { ixnoi = [], ektosArxis = false, xana = false } = {}) {
   // ΠΥΛΗ-02: η εξαίρεση κρίνεται ΧΩΡΙΣ την ετικέτα (το status δεν εμπιστεύεται την ετικέτα, μόνο το ΔΕΚΤΟ)
   const exairesi = !xreiazetaiElegxoClaude({ klados: pr.klados, etiketes: [], diadromes: pr.diadromes });
   const dekto = apofasi?.eidos === 'dekto';
@@ -64,15 +69,31 @@ export function tiPrepei(pr, apofasi, { ixnoi = [], ektosArxis = false } = {}) {
   // σύγκριση με το sha της απόφασης: ΜΟΝΟ «αφορά άλλο commit» βγάζει την ετικέτα (χωρίς σχόλιο = δεν ξέρουμε, μένει)
   const afairesi = etiketa && apofasi?.eidos === 'palio';
   let etoimo = null;
+  let etoimoTora = false;
   const s = synopsiElegxon(pr.elegxoi, EXAIRESEIS);
-  if (!exairesi && dekto && etiketa && s.katastasi !== 'trexei') {
+  if ((exairesi || (dekto && etiketa)) && s.katastasi !== 'trexei') {
+    // ΠΥΛΗ-02: η εξαίρεση δεν θέλει την ετικέτα ελέγχου (το giatiOxi τη ζητά· εδώ μετρά ως παρούσα)
+    const etiketes = exairesi && !etiketa ? [...(pr.etiketes || []), ETIKETES.elegxthike] : (pr.etiketes || []);
     const giati = giatiOxi({
-      pr: { head: { sha: pr.sha }, labels: pr.etiketes.map(name => ({ name })), draft: !!pr.draft }, sha: pr.sha, elegxoi: s,
+      pr: { head: { sha: pr.sha }, labels: etiketes.map(name => ({ name })), draft: !!pr.draft }, sha: pr.sha, elegxoi: s,
     });
+    etoimoTora = !giati;
     const sim = simadi(pr.sha, !giati);
-    if (!ixnoi.some(b => String(b).includes(sim))) etoimo = { giati, sim, elegxoi: s };
+    // xana (ΠΥΛΗ-07): το προηγούμενο «έτοιμο» αυτής της έκδοσης έγινε «παλιά έκδοση» ⇒ ξανά, παρά το ίχνος
+    if (!ixnoi.some(b => String(b).includes(sim)) || (xana && !giati)) etoimo = { giati, sim, elegxoi: s, exairesi };
   }
-  return { status, afairesi, etoimo };
+  // ΠΥΛΗ-07: πότε τα ζωντανά κουμπιά του head παύουν να ισχύουν (όσο ξανατρέχουν οι έλεγχοι δεν κρίνουμε)
+  const akyraHead = !etoimoTora && s.katastasi !== 'trexei';
+  return { status, afairesi, etoimo, etoimoTora, akyraHead };
+}
+
+/** ΠΥΛΗ-07: ποια sha έχουν μηνύματα με ζωντανά κουμπιά που πρέπει να γίνουν «παλιά έκδοση», και αν το head θέλει ξανά
+ *  μήνυμα «έτοιμο» (το προηγούμενο της ίδιας έκδοσης έγινε «παλιά έκδοση» και δεν υπάρχει άλλο ζωντανό ή εγκεκριμένο). */
+export function paliaKoumpia(eggrafes = [], sha, akyraHead) {
+  const palia = [...new Set(eggrafes.filter(e => e.eidos == null && (e.sha !== sha || akyraHead)).map(e => e.sha))];
+  const tou = eggrafes.filter(e => e.sha === sha);
+  const xana = tou.some(e => e.eidos === 'palia') && !tou.some(e => e.eidos == null || e.eidos === 'egkrithike');
+  return { palia, xana };
 }
 
 /** Το πρώτο μήνυμα ενός PR: τώρα; (οι έλεγχοι τελείωσαν, ή πέρασαν 20′ από τότε που το είδε το bot) */
@@ -181,8 +202,7 @@ async function enaPR(d, repo, pr, prwtiFora) {
       await steile({
         text: minima({ n: pr.n, titlos: pr.titlos, url: pr.url, soma: pr.soma, elegxoi: synopsiElegxon(pr.elegxoi, EXAIRESEIS),
           kod, klados: pr.klados, etiketes: pr.etiketes, diadromes }),
-        reply_markup: pliktrologio(pr.n, pr.sha, kod),
-      });
+      });   // ΠΥΛΗ-07: ενημερωτικό, χωρίς κουμπιά
       d.mnimi.vale(kl, { protoeida, stalthike: true });
       egine.push('anoigma');
     } else if (!an) d.mnimi.vale(kl, { protoeida, stalthike: false });
@@ -192,7 +212,10 @@ async function enaPR(d, repo, pr, prwtiFora) {
   const sxolia = await gh.sxolia(pr.n);
   const apofasi = apofasiElegxouClaude(sxolia, pr.sha);
   const ektosArxis = apofasi.eidos !== 'dekto' && simansiEktosArxis(sxolia, pr.sha);
-  const t = tiPrepei({ ...pr, diadromes }, apofasi, { ixnoi: ixnoiApo(sxolia), ektosArxis });
+  let eggrafes = [];
+  if (d.minymata) { try { eggrafes = d.minymata.tou(repo, pr.n); } catch (e) { d.log(`✗ μητρώο μηνυμάτων: ${e.message}`); } }
+  const xana = paliaKoumpia(eggrafes, pr.sha, false).xana;
+  const t = tiPrepei({ ...pr, diadromes }, apofasi, { ixnoi: ixnoiApo(sxolia), ektosArxis, xana });
   const katastasi = `${pr.sha}:${t.status.state}:${t.status.perigrafi}`;
   if (d.katastaseis.get(kl) !== katastasi) {
     await gh.status(pr.sha, t.status.state, t.status.perigrafi, apofasi.url || pr.url);
@@ -206,11 +229,20 @@ async function enaPR(d, repo, pr, prwtiFora) {
     d.log(`[PR ${onoma}] νέο commit ${pr.sha.slice(0, 7)} μετά τον έλεγχο του Claude: αφαιρέθηκε η ${ETIKETES.elegxthike}`);
     egine.push('afairesi');
   }
+  // 5. ΠΥΛΗ-07: τα ζωντανά κουμπιά που δεν ισχύουν πια (άλλο sha, ή head που δεν είναι έτοιμο) ⇒ «παλιά έκδοση»
+  if (d.minymata) {
+    for (const sha of paliaKoumpia(eggrafes, pr.sha, t.akyraHead).palia) {
+      const n = await enimeroseMinymataPR({ tg: d.tg, chatId: d.chatId, mitroo: d.minymata, log: d.log }, repo, pr.n, 'palia',
+        { sha, monoEnerga: true });
+      d.log(`[PR ${onoma}] ΠΥΛΗ-07: ${n} μήνυμα(τα) της έκδοσης ${sha.slice(0, 7)} χωρίς κουμπιά («παλιά έκδοση»)`);
+      egine.push('palia');
+    }
+  }
   if (t.etoimo) {
-    const { giati, sim, elegxoi } = t.etoimo;
+    const { giati, sim, elegxoi, exairesi } = t.etoimo;
     const prGh = { title: pr.titlos, body: pr.soma, html_url: pr.url };
     await steile({
-      text: minimaEtoimo({ n: pr.n, kod, pr: prGh, sha: pr.sha, elegxoi, giati, claude: apofasi }),
+      text: minimaEtoimo({ n: pr.n, kod, pr: prGh, sha: pr.sha, elegxoi, giati, claude: exairesi ? null : apofasi, exairesi }),
       ...(giati ? {} : { reply_markup: pliktrologio(pr.n, pr.sha, kod) }),
     });
     const ti = giati ? `«⚠️ δεν είναι έτοιμο για έγκριση» (${giati})` : '«✅ Ελέγχθηκε — έτοιμο για έγκριση»';
