@@ -170,8 +170,6 @@ export function perasma(ctx) {
      */
     fotise(k) {
       if (thesi) return false;
-      // ΣΕΛ-ΔΙΑΤ (#679): καμία ΝΕΑ προ-επισήμανση όσο κινείται η κάμερα (παλιός υπολογιστής)· το σβήσιμο περνά πάντα
-      if (k && ctx.ploigisi?.kineitai) return false;
       // ΣΕΛ-ΔΙΑΤ (#679): και πολλά στοιχεία μαζί ({orofos, ids}, π.χ. διαμέρισμα ή όροφος) με ελαφριά απόχρωση (ENTASI_POLLON)
       const feats = k ? rec(k.orofos)?.feats : null;
       const ids = feats ? [...new Set((k.ids ?? [k.id]).map(Number))].filter(i => feats[i]) : [];

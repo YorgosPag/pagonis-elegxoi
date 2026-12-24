@@ -26,6 +26,7 @@ import { STYL, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota }
 import { karfitses } from './karfitses.js';
 import { endeixi } from './endeixi.js';
 import { perasma } from './perasma.js';
+import { proepisimansi } from './proepisimansi.js';
 import { plaisio } from './plaisio.js';
 import { grammiEpilogis } from './grammi_epilogis.js';
 import { minima3d } from './minima_3d.js';
@@ -345,6 +346,8 @@ export function dimiourgia(canvas, r = {}) {
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
   ctx.perasma = perasma(ctx);   // ΕΠΙΛ-01: φωτισμός στο πέρασμα + Tab
+  // ΣΕΛ-ΔΙΑΤ (#679): ΕΝΑ στιγμιότυπο προ-επισήμανσης για όλες τις πηγές· καμία νέα όσο κινείται η κάμερα
+  const proep = proepisimansi({ fotise: k => ctx.perasma.fotise(k), kineitai: () => !!ctx.ploigisi?.kineitai });
   ctx.plaisio = plaisio(ctx);   // ΕΠΙΛ-01: επιλογή με παράθυρο (window / crossing)
   ctx.tomes = tomes(ctx);
   ctx.fantasmata = fantasmata(ctx);   // 3D-ΟΡΟΦ-01 (#220): αχνές πίσω ακμές των ορόφων από πάνω, κλικ = μετάβαση
@@ -454,7 +457,11 @@ export function dimiourgia(canvas, r = {}) {
     kamera: ctx.ploigisi.api,
     epilogi: ctx.epilogi.api,
     /** 3D-ΔΕΝΤΡΟ-02: απαλός φωτισμός στοιχείου από έξω (δέντρο, πίνακες, κάτοψη: proepisimansi.js) · fotise({orofos, id} | {orofos, ids} | null). */
-    perasma: { fotise: k => ctx.perasma.fotise(k) },
+    perasma: {
+      fotise: k => (k ? proep.perase(k) : proep.fyge()),
+      /** ΣΕΛ-ΔΙΑΤ (#679): το ΚΟΙΝΟ στιγμιότυπο (perase, fyge, trexon) για δέντρο, πίνακες και κάτοψη. */
+      proepisimansi: proep,
+    },
     /** Εργαλείο «Παράθυρο» (ΕΠΙΛ-01): true / false· χωρίς όρισμα η κατάσταση. */
     parathyro: nai => ctx.plaisio.ergaleio(nai),
     /** Εργαλείο «Ζουμ παράθυρο» (3D-ZOOM-01, #47): true / false· χωρίς όρισμα η κατάσταση. Κλείνει μόνο του μετά το ζουμ. */
