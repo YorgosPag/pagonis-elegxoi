@@ -25,6 +25,14 @@ const EIDIKOTITON = new Set([
 // χρώματα ειδικοτήτων (EIDIKOTITON).
 const SYMVASI_EPILOGIS = new Set(['1f6fd6', '1a9a4a', 'd9822b']);
 
+// Χρώματα υλικού/επιπέδου IFC του 3D (three.js) όταν λείπει η τιμή του ευρετηρίου — εφεδρικά δεδομένα, όχι ντύσιμο.
+// Ανά αρχείο (όχι global σαν το EIDIKOTITON): ένα #999999/#5aa0e6 σε άλλο αρχείο είναι ντύσιμο διεπαφής κανονικό,
+// και πρέπει να παραμείνει παράβαση εκεί.
+const EIDIKOTITON_ANA_ARXEIO = {
+  'v3/koufomata3d.js': new Set(['999999']), // γκρι κουφώματος χωρίς layer_rgb/yliko_rgb
+  'v3/xoroi3d.js': new Set(['5aa0e6']), // μπλε χώρου χωρίς καταχωρημένο χρώμα επιπέδου
+};
+
 // public/v3/vendor/: κώδικας τρίτων (three.js, MIT) — δεν είναι δικός μας κώδικας διεπαφής, εξαιρείται.
 const EKTOS_FAKELOU = new Set(['vendor']);
 
@@ -120,8 +128,9 @@ const mesa = (k, perioxes, i) => perioxes.some(([a, b]) => i >= a && i < b && !e
  * Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος» (CSS `ιδιότητα:` ή, εισιτήριο 659,
  * `style.ιδιότητα =`), ή literal px σε border-radius/font-size. Η τιμή δεν περνά `;` (περνά `${…}` σε template literal).
  */
-function parabaseis(keimeno) {
+function parabaseis(keimeno, arxeio) {
   const vr = [];
+  const anaArxeio = EIDIKOTITON_ANA_ARXEIO[arxeio];
   const three = perioxesThree(keimeno);
   const hex = '#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\\b';
   // εισιτήριο 658: ΟΛΑ τα hex της τιμής ως το `;`, όχι μόνο το πρώτο (μία φορά το καθένα, ακόμα κι αν το πιάνουν δύο ιδιότητες)
@@ -137,14 +146,14 @@ function parabaseis(keimeno) {
       const thesi = arxi + x.index + 1, h = x[1].toLowerCase();
       if (eidomena.has(thesi)) continue;
       eidomena.add(thesi);
-      if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h))) continue;
+      if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h) || anaArxeio?.has(h))) continue;
       if (mesa(keimeno, three, thesi)) continue;
       vr.push(`hex #${h}`);
     }
   }
   while ((m = domRe.exec(keimeno))) {
     const h = m[1].toLowerCase();
-    if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h))) continue;
+    if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h) || anaArxeio?.has(h))) continue;
     vr.push(`hex #${h}`);
   }
   const pxRe = /\b(border-radius|font-size)\s*:\s*([0-9.]+px)\b/g;
@@ -167,7 +176,7 @@ test('ADR-0017: η λίστα-όριο του koino.css μόνο μικραίν�
   const neesParabaseis = [];
   const xorisPiaParabasi = [];
   for (const f of arxeia) {
-    const vr = parabaseis(readFileSync(path.join(PUBLIC, f), 'utf8'));
+    const vr = parabaseis(readFileSync(path.join(PUBLIC, f), 'utf8'), f);
     if (vr.length && !baseline.has(f)) neesParabaseis.push(`${f}: ${vr.slice(0, 4).join(', ')}`);
     if (!vr.length && baseline.has(f)) xorisPiaParabasi.push(f);
   }
@@ -222,4 +231,12 @@ test('ADR-0017 (εισιτήριο 658): η εξαίρεση THREE δεν καλ
   assert.deepEqual(parabaseis("const c = new THREE.Color(ok ? '#123456' : '#654321');"), []);
   // μετά από εξαίρεση, το επόμενο hex της ίδιας τιμής (εκτός υλικού) πιάνεται
   assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ color: '#123456' }), el.dataset.x = { color: '#abcdef' };"), ['hex #abcdef']);
+});
+
+test('ADR-0017: η εξαίρεση EIDIKOTITON_ANA_ARXEIO είναι ανά αρχείο, όχι global', () => {
+  assert.deepEqual(parabaseis('color: #999999;', 'v3/koufomata3d.js'), []);
+  assert.deepEqual(parabaseis('color: #5aa0e6;', 'v3/xoroi3d.js'), []);
+  // το ίδιο hex σε άλλο αρχείο ΔΕΝ εξαιρείται — παραμένει παράβαση (ντύσιμο διεπαφής, όχι δεδομένο 3D).
+  assert.deepEqual(parabaseis('color: #999999;', 'v3/kapoio_allo.js'), ['hex #999999']);
+  assert.deepEqual(parabaseis('color: #5aa0e6;', 'v3/kapoio_allo.js'), ['hex #5aa0e6']);
 });
