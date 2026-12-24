@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './v3_three.mjs';
 
-const { synola, klik, pliktroMeri } = await import('../../public/v3/meri.js');
+const { synola, klik, pliktroMeri, diloseGoneis } = await import('../../public/v3/meri.js');
 const { epilogi } = await import('../../public/v3/epilogi.js');
 const { KANALI } = await import('../../public/v3/ylika.js');
 
@@ -192,4 +192,59 @@ test('Ctrl+κλικ βάζει / βγάζει όλο το σύνολο· ανά�
   assert.equal(t.e.api.meri(), null, 'επιλογή από έξω (δέντρο, πίνακας): καμία κατάσταση μερών');
   assert.equal(t.e.api.meriPliktro('Tab'), false);
   t.ak.abort();
+});
+
+// --- #732: ρολό με κόμβο κουρτίνας ΧΩΡΙΣ γεωμετρία. Παράθυρο Π → ρολό Ρ → κουρτίνα Κρ → φυλλαράκια· κάσα στο Π.
+const ftRolou = () => [
+  { n: 'Οδηγός', gid: 'o', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Ρ' },
+  { n: 'Φυλλαράκι 1', gid: 'f1', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Κρ' },
+  { n: 'Φυλλαράκι 2', gid: 'f2', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Κρ' },
+  { n: 'Κουτί', gid: 'k', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Ρ' },
+  { n: 'Κάσα', gid: 'ks', ifc: 'IfcMember', goneas: 'Π' },
+];
+const goneisRolou = () => [
+  { gid: 'Π', ifc: 'IfcWindow', goneas: null },
+  { gid: 'Ρ', ifc: 'IfcShadingDevice.SHUTTER', goneas: 'Π' },
+  { gid: 'Κρ', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Ρ' },
+];
+const rolo = goneis => { const f = ftRolou(); diloseGoneis(f, goneis); return f; };
+
+test('#732: κλικ σε φυλλαράκι, κουτί ή οδηγό = όλο το ρολό· η κάσα και το παράθυρο έξω', () => {
+  for (const id of [0, 1, 2, 3]) {
+    const t = neoCtx(rolo(goneisRolou()));
+    t.klikSto([id]);
+    assert.deepEqual(t.epilegmena().toSorted(), [0, 1, 2, 3], `κλικ στο ${id}`);
+    assert.equal(t.e.api.meri().synolo, 'Ρ');
+    t.ak.abort();
+  }
+  const t = neoCtx(rolo(goneisRolou()));
+  t.klikSto([4]);
+  assert.deepEqual(t.epilegmena(), [4]);
+  t.ak.abort();
+});
+
+test('#732: τα μέρη του ρολού με Tab: οδηγός, κουρτίνα (όλα τα φυλλαράκια μαζί), κουτί', () => {
+  const s = synola(rolo(goneisRolou()));
+  assert.deepEqual(s.get('Ρ').paidia, [0, 'Κρ', 3]);
+  assert.deepEqual([s.get('Κρ').goneas, s.get('Ρ').goneas, s.get('Π').paidia], ['Ρ', null, [4]]);
+});
+
+test('#732: παλιό ευρετήριο (χωρίς goneas ή χωρίς goneis) = όπως πριν', () => {
+  const prin = [...synola(ftRolou())];
+  for (const g of [undefined, null, [], goneisRolou().map(({ goneas, ...x }) => x), [null, { gid: 7 }]]) assert.deepEqual([...synola(rolo(g))], prin);
+  assert.deepEqual(klik(synola(rolo(undefined)), 1).ids, [1, 2]);
+});
+
+test('#732: κύκλος στην αλυσίδα του ευρετηρίου: μένει μία ρίζα και κανένα μέρος δεν χάνεται', () => {
+  const g = goneisRolou(); g[1].goneas = 'Κρ';
+  const s = synola(rolo(g));
+  assert.equal([...s.values()].filter(x => x.goneas == null).length, 2, 'το παράθυρο και ΜΙΑ ρίζα για το ρολό');
+  for (const id of [0, 1, 2, 3]) assert.deepEqual(klik(s, id).ids.toSorted(), [0, 1, 2, 3]);
+  g[1].goneas = 'Ρ';   // γονέας του εαυτού του
+  assert.deepEqual(klik(synola(rolo(g)), 1).ids.toSorted(), [0, 1, 2, 3]);
+});
+
+test('#732: ενδιάμεσος γονέας χωρίς δικά του μέρη στον όροφο: η αλυσίδα ανεβαίνει ως την κορυφή', () => {
+  const g = goneisRolou(); g[2].goneas = 'Μ'; g.push({ gid: 'Μ', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Ρ' });
+  assert.deepEqual(klik(synola(rolo(g)), 1), { ids: [0, 1, 2, 3], synolo: 'Ρ', meros: null });
 });

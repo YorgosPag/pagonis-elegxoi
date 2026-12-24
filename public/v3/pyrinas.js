@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
 import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
+import { diloseGoneis } from './meri.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, ouraOmalis, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
@@ -202,6 +203,7 @@ export function dimiourgia(canvas, r = {}) {
       const g = await loader.parseAsync(u.buffer, '');
       if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }   // unmount όσο γινόταν η ανάλυση: τίποτα στη σκηνή
       rec.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
+      diloseGoneis(rec.feats, idx.goneis);   // #732: φυλλαράκι → κουρτίνα → ρολό, για επιλογή, δέντρο, απομόνωση και κίνηση
       rec.kat = new KatastasiStoixeion(rec.feats.length);
       g.scene.updateMatrixWorld(true);
       const lista = [];
