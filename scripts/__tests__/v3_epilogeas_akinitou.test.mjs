@@ -20,7 +20,8 @@ class Stoixeio {
   oloi() { return this.children.flatMap(c => [c, ...c.oloi()]); }
   vres(f) { return this.oloi().find(f); }
 }
-const doc = () => ({ createElement: t => new Stoixeio(t) });
+// Το έγγραφο: createElement και ακροατές (pointerdown έξω από τη ρίζα, #580).
+const doc = () => { const d = new Stoixeio('#document'); d.createElement = t => new Stoixeio(t); return d; };
 const LISTA = [
   { kwd: 'A-DI-1.01', onoma: 'Διαμέρισμα Α1.1', ktirio: 'A', orofos: '1', etiketaOrofou: 'Όροφος 1', orofoi: ['1'] },
   { kwd: 'A-DI-1.02', onoma: 'Διαμέρισμα Α1.2', ktirio: 'A', orofos: '1', etiketaOrofou: 'Όροφος 1', orofoi: ['1'] },
@@ -31,10 +32,11 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 function ftiaxe(trexon = 'A-DI-1.02', fortoseLista = async () => LISTA) {
   const metavaseis = [];
   let fortoseis = 0;
-  const e = epilogeasAkinitou(doc(), { trexon, fortoseLista: () => { fortoseis++; return fortoseLista(); }, metavasi: k => metavaseis.push(k) });
+  const d = doc();
+  const e = epilogeasAkinitou(d, { trexon, fortoseLista: () => { fortoseis++; return fortoseLista(); }, metavasi: k => metavaseis.push(k) });
   const r = e.stoixeio;
   const kl = c => r.vres(x => x.className === c);
-  return { e, r, metavaseis, fortoseis: () => fortoseis, piso: kl('v3-ea-piso'), koumpi: kl('v3-ea-trexon'), mpros: kl('v3-ea-mpros'),
+  return { e, r, d, metavaseis, fortoseis: () => fortoseis, piso: kl('v3-ea-piso'), koumpi: kl('v3-ea-trexon'), mpros: kl('v3-ea-mpros'),
     panel: kl('v3-ea-panel'), pedio: r.vres(x => x.tag === 'input'), lista: kl('v3-ea-lista'),
     epiloges: () => kl('v3-ea-lista').children.filter(x => x.attrs.role === 'option'),
     omades: () => kl('v3-ea-lista').children.filter(x => x.attrs.role === 'presentation').map(x => x.textContent) };
@@ -249,4 +251,28 @@ test('ασφάλεια: κωδικός εκτός μορφής (../x, <img>, κ�
   const n = ploigisiAkinitou({ parathyro: w, fortose: async k => { fortothikan.push(k); return true; } });
   for (const x of [null, undefined]) assert.equal(await n.pigaine(x), false);   // όχι «null» → fortose('null')
   assert.deepEqual(fortothikan, []);
+});
+
+// --- #580: συνέχεια του ελέγχου του #566
+test('#580: κλικ έξω (χωρίς εστίαση, relatedTarget = null) κλείνει τη λίστα· κλικ μέσα όχι', async () => {
+  const t = ftiaxe();
+  t.koumpi.click(); await tick();
+  assert.equal(t.panel.hidden, false);
+  t.r.steile('focusout', { relatedTarget: null });
+  assert.equal(t.panel.hidden, false, 'το focusout χωρίς relatedTarget δεν φτάνει');
+  t.d.steile('pointerdown', { target: t.epiloges()[0] });
+  assert.equal(t.panel.hidden, false, 'μέσα στη ρίζα: μένει ανοιχτή');
+  t.d.steile('pointerdown', { target: new Stoixeio('canvas') });
+  assert.equal(t.panel.hidden, true);
+  assert.equal(t.koumpi.attrs['aria-expanded'], 'false');
+});
+
+test('#580: τρέχον ακίνητο εκτός λίστας IFC ⇒ δικό του μήνυμα, όχι «πρώτο / τελευταίο»', async () => {
+  const t = ftiaxe('A-DI-9.99');
+  const minima = () => t.r.vres(x => x.attrs.role === 'status').textContent;
+  assert.equal(await t.e.vima(-1), null);
+  assert.equal(minima(), KEIMENA.ektosListas);
+  assert.equal(await t.e.vima(1), null);
+  assert.equal(minima(), KEIMENA.ektosListas);
+  assert.deepEqual(t.metavaseis, []);
 });

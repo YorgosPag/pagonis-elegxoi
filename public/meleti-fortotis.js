@@ -8,6 +8,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, gwniaVorraIfc, kleidiMeletis } from './arxeia.js';
 import { pigesMontelou } from './montela_piges.js';
+import { fortosiMeMnimi } from './v3/xoroi3d.js';   // #580: η ίδια μνήμη GLB χώρων με το 3D της μελέτης
 
 const othoni = document.getElementById('eisodos');
 const minima = document.getElementById('eisodos-minima');
@@ -70,16 +71,6 @@ async function diavaseMeleti(db, xristis, ergo, akinito, kleidi, { siopi = false
   return t.json;
 }
 
-/** Μνήμη για το GLB των χώρων («xoroi»)· οι όροφοι περνούν όπως είναι. Σε αποτυχία ξαναδοκιμάζει. */
-function mnimiXoron(pigi) {
-  let xoroi = null;
-  return id => {
-    if (String(id) !== 'xoroi') return pigi(id);
-    if (!xoroi) xoroi = Promise.resolve().then(() => pigi(id)).catch(e => { xoroi = null; throw e; });
-    return xoroi;
-  };
-}
-
 // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): επιλογέας ακινήτου στην επάνω γραμμή (αναζήτηση, λίστα ανά κτίριο και όροφο από το IFC, ◀ ▶,
 // Alt+PageUp / Alt+PageDown) και οι μικρογραφίες «Θέση ακινήτου» ως πλοήγηση. Η αλλαγή γίνεται χωρίς επαναφόρτωση
 // (history.pushState στο ?akinito=) όταν η σελίδα-κέλυφος ορίζει το window.MELETI_ANANEOSI(D, {akinito, kartela}),
@@ -138,7 +129,7 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
         // ΗΛΙΟΣ-ΜΕΛ-01: και τα δεδομένα 3D του IFC (θέση έργου IfcSite, βορράς) για τον Ήλιο, όπως η σελίδα ελέγχων.
         window.MELETI3D = { ...pigesMontelou({ db, ref, get, ergo }), vorras: ix => gwniaVorraIfc(ix)?.deg ?? null };
         // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): το GLB των χώρων το διαβάζουν και ο επιλογέας ακινήτου και το 3D· μία λήψη (όριο του Spark).
-        window.MELETI3D.pigi = mnimiXoron(window.MELETI3D.pigi);
+        window.MELETI3D.pigi = fortosiMeMnimi(window.MELETI3D.pigi);
         // ΜΕΛ-ΘΕΜ-01 (#490): η ΙΔΙΑ κοινή βάση θεμάτων του έργου με τη σελίδα ελέγχων (fortotis.js oriseThemata): θέματα 3D για όλη την
         // ομάδα, πίσω από τους ίδιους κανόνες (database.rules.json). Τη διαβάζει το κοινό module θεμάτων του v3.
         window.MELETI_ERGO = ergo;

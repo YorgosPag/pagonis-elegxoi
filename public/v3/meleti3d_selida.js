@@ -12,7 +12,7 @@ import { einaiKlasi } from './akinito.js';
 import { deseEpilogiStroseon } from './epilogi_stroseon.js';
 import { deseSimeia3d } from './simeia_3d.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
-import { KLEIDI_XORON } from './xoroi3d.js';
+import { fortosiMeMnimi, KLEIDI_XORON } from './xoroi3d.js';
 import { dedomena3d } from './dedomena3d.js';
 import { geoApoIndex } from './ilios.js';
 import { apofygiEtiketon3d, apofygiGrammis } from './epikalypseis.js';
@@ -39,18 +39,8 @@ export function xoroiAnaOrofo(features) {
   return m;
 }
 
-/**
- * Φόρτωση με μνήμη μόνο για το GLB των χώρων: η σελίδα το διαβάζει για να βρει τον όροφο και ο v3 το ξαναζητά όταν
- * ανάψουν οι χώροι· μία ανάγνωση από τη βάση (όριο λήψεων του Spark). Οι όροφοι περνούν όπως είναι.
- */
-export function fortosiMeMnimi(pigi) {
-  let xoroi = null;
-  return id => {
-    if (String(id) !== KLEIDI_XORON) return pigi(id);
-    if (!xoroi) xoroi = Promise.resolve().then(() => pigi(id)).catch(e => { xoroi = null; throw e; });
-    return xoroi;
-  };
-}
+// fortosiMeMnimi: μία υλοποίηση στο xoroi3d.js (#580)· ξαναεξάγεται εδώ για τους υπάρχοντες καλούντες.
+export { fortosiMeMnimi };
 
 /**
  * Ο όροφος και οι χώροι του ακινήτου από το GLB χώρων. → {ok: true, orofos, xoroiFeats} ή {ok: false, minima}.
