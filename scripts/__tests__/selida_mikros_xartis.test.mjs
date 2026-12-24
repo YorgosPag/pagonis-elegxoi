@@ -22,6 +22,11 @@ const anoixe = async vasi => {
   await s.trexe(`document.querySelector('#v3').scrollIntoView({ block: 'end' });`);
   return s;
 };
+// Η κάμερα ηρεμεί: ο στόχος ίδιος πριν και μετά από δύο frames. Το κλικ στον χάρτη κάνει ομαλή μετάβαση
+// (ploigisi.orise(…, true))· αν διαβάσουμε τον στόχο ή πατήσουμε βέλος στη μέση της, το βήμα μετριέται από ενδιάμεσο
+// σημείο και το τεστ είναι ασταθές (#608). Αναμονή με βάση την κατάσταση της σελίδας, όχι με χρόνο.
+const irema = (s, ti) => s.perimene(`await (async () => { const st = () => JSON.stringify(__v3.kamera.katastasi().stoxos), prin = st();
+  for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r)); return st() === prin; })()`, ti);
 const katharh = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 // σημείο [x, z] του 3D → συντεταγμένες οθόνης στον χάρτη (ίδια αντιστοίχιση με το module)
 const seOthoni = (s, P) => s.trexe(`const X = await import('./v3/mikros_xartis.js'), o = __v3.mikrosXartis.katastasi().oria;
@@ -51,6 +56,7 @@ test('μικρός χάρτης: κουμπί ⇒ κάτοψη με poche και
     await pontiki('mousePressed', [x, y], { button: 'left', buttons: 1, clickCount: 1 });
     await pontiki('mouseReleased', [x, y], { button: 'left', clickCount: 1 });
     await s.perimene(`(([a, , b]) => Math.abs(a - 2) < 0.3 && Math.abs(b + 8) < 0.3)(__v3.kamera.katastasi().stoxos)`, 'στόχος στο σημείο του κλικ');
+    await irema(s, 'η κάμερα ηρέμησε μετά το κλικ');
 
     // πληκτρολόγιο: βέλος πάνω ⇒ βορράς (−z) 1 μ.
     await s.trexe(`document.querySelector(${q(KAMVAS)}).focus();`);
