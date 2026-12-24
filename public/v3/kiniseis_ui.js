@@ -1,0 +1,66 @@
+// ΚΙΝ-02 (#528): κουμπιά «Ρολά» και «Έπιπλα» στις δύο σελίδες (ΕΛΕΓΧΟΙ.html, meleti.html), ένα κοινό module (μία πηγή).
+// Κάθε ομάδα: 0 / 50 / 100 %, ολισθητής, και λίστα «Χωρίς πηγή» (μέρη που δεν κινούνται, με λόγο) μέσα σε <details>.
+// Ελεγκτές: skiastraOrofon (skiastra_ifc.js) και epiplaOrofon (epipla_ifc.js)· ενημέρωση στο γεγονός 'orofoi' του v3.
+// Πρότυπο: WAI-ARIA toggle buttons (aria-pressed), native <input type=range> και <details> (πληκτρολόγιο, WCAG 2.1.1).
+
+/** Ποσοστό 0–1 → ακέραιο 0–100 για τον ολισθητή. */
+export const posostoApoT = t => Math.round(Math.min(1, Math.max(0, Number(t) || 0)) * 100);
+
+/** Μία γραμμή της λίστας «Χωρίς πηγή» (κείμενο, ποτέ HTML). */
+export const grammiChoris = x => `${x.orofos} · ${x.onoma || x.gid}: ${x.logos}`;
+
+/**
+ * Συνδέει μία ομάδα κουμπιών (`el`) με έναν ελεγκτή κίνησης `c` ({pros, stoxos, metaXtisimo, choris, plithos}).
+ * Επιστρέφει την ενημέρωση, που καλείται όταν φορτώνει όροφος (κρύβει την ομάδα αν δεν υπάρχει τίποτα να δείξει).
+ */
+export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
+  if (!el || !c) return () => {};
+  const r = el.querySelector('input'), d = el.querySelector('details');
+  const koumpia = [...el.querySelectorAll('button')];
+  const deixe = () => {
+    const t = c.stoxos();
+    if (r) r.value = String(posostoApoT(t));
+    koumpia.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.t) === t)));
+  };
+  koumpia.forEach(b => { b.onclick = () => { c.pros(Number(b.dataset.t)); deixe(); }; });
+  if (r) r.oninput = () => { c.pros(Number(r.value) / 100); deixe(); };
+  return () => {
+    c.metaXtisimo();
+    const l = c.choris(), n = c.plithos();
+    el.hidden = !n && !l.length;
+    [r, ...koumpia].forEach(x => { if (x) x.disabled = !n; });
+    if (d) {
+      d.hidden = !l.length;
+      d.querySelector('summary').textContent = `Χωρίς πηγή (${l.length})`;
+      d.querySelector('ul').replaceChildren(...l.map(x => {
+        const li = doc.createElement('li');
+        li.textContent = grammiChoris(x);
+        return li;
+      }));
+    }
+    deixe();
+  };
+}
+
+/**
+ * Φορτώνει τους δύο ελεγκτές και τους δένει στα #kinRola και #kinEpipla μέσα στη `riza` (το document της σελίδας ή
+ * στοιχείο του): το module δεν αγγίζει καθολικά (ΟΡΟΣ του v3). `raf` / `meiomeni` από το παράθυρο της ρίζας· `moduls` μόνο για τα τεστ.
+ * @returns {Promise<() => void>} η κοινή ενημέρωση (ήδη δεμένη στο 'orofoi')
+ */
+export function syndeseKiniseis(THREE, v3, riza, {
+  raf, meiomeni,
+  moduls = Promise.all([import('./skiastra_ifc.js'), import('./epipla_ifc.js')]),
+} = {}) {
+  const egg = riza?.ownerDocument || riza, para = egg?.defaultView;
+  raf ||= f => (para?.requestAnimationFrame ? para.requestAnimationFrame(f) : setTimeout(f, 16));
+  meiomeni ||= () => !!para?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  return moduls.then(([S, E]) => {
+    const o = { THREE, v3, raf, meiomeni };
+    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg }),
+                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg })];
+    const enimerose = () => ola.forEach(f => f());
+    v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
+    enimerose();
+    return enimerose;
+  });
+}
