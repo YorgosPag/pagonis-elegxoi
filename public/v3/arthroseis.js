@@ -203,6 +203,9 @@ export function proshmoProsFora(k, moxlos, fora, { elaxisto = 0 } = {}) {
   return syn >= 0 ? 1 : -1;
 }
 
+/** Λόγος αποτυχίας (#696): το πλαίσιο δεν ορίζει φορά περιστροφής (άξονας παράλληλος με το πλάτος / ύψος του φύλλου). */
+export const LOGOS_XORIS_FORA_PLAISIOU = 'η φορά περιστροφής δεν ορίζεται: ο άξονας είναι παράλληλος με το φύλλο (εκφυλισμένο πλαίσιο)';
+
 /**
  * Πηγή 2: OperationType του IFC + πλαίσιο του φύλλου → αρθρώσεις σε κόσμο.
  * plaisio = { arxi:[x,y,z] (κάτω-αριστερή γωνία του φύλλου, κόσμος), x:[…] (μοναδιαίο κατά το πλάτος), y:[…] (φορά ανοίγματος),
@@ -231,7 +234,9 @@ export function protypaApoOperationType(operationType, plaisio, { gid, leitourgi
     const aksonas = kathetos ? z : x;
     // Μοχλός: από τον άξονα προς το φύλλο (+x για x0, −x για x1, +z για z0, −z για z1). Η φορά ροπής είναι k × μοχλός· θέλουμε +y.
     const moxlos = { x0: x, x1: arn(x), xm: x, z0: z, z1: arn(z), zm: z }[p.mesa];
-    const proY = proshmoProsFora(aksonas, moxlos, y) || 1;
+    const proY = proshmoProsFora(aksonas, moxlos, y);
+    // #696 (K-099): κανένα σιωπηλό «|| 1»· εκφυλισμένο πλαίσιο (άξονας παράλληλος με τον μοχλό) → αποτυχία με λόγο.
+    if (!proY) return { ok: false, logos: LOGOS_XORIS_FORA_PLAISIOU };
     return elegxosArthrosis({ ...base, typos: 'peristrofi', axonas: { simeio: se(...thesi), katefthynsi: aksonas }, oria: { kato: 0, pano: Math.sign(p.moires) * proY * rad } });
   });
 }

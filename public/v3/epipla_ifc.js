@@ -8,6 +8,7 @@
 // Η λογική είναι κοινή με τα σκίαστρα (skiastra_ifc.js: vresKinita, kinitaIfc, kinitaOrofon, μετάβαση ease-in-out).
 
 import { kinitaIfc, kinitaOrofon, orfaniSkiastrou, vresKinita } from './skiastra_ifc.js';
+import { einaiFyllo } from './fylla_ifc.js';
 
 export { DIARKEIA_MS, THESEIS, metavasi } from './skiastra_ifc.js';
 
@@ -34,7 +35,9 @@ export function vresEpipla(feats) {
       return null;
     },
     xorisArthrosi: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην πόρτα ή στο συρτάρι)',
-    orfani: (f, ola) => !orfaniSkiastrou(f, ola),   // άγνωστος γονέας: ό,τι δεν αναφέρουν τα σκίαστρα (μία φορά, #680)
+    // άγνωστος γονέας: ό,τι δεν αναφέρουν τα σκίαστρα (μία φορά, #680)· ΟΧΙ φύλλο κουφώματος (#696): αυτό το αναφέρει το
+    // fylla_ifc.js (vresFylla: κινείται από τους μεντεσέδες ή μπαίνει στα choris του με λόγο), όχι η λίστα «Έπιπλα»
+    orfani: (f, ola) => !einaiFyllo(f) && !orfaniSkiastrou(f, ola),
   });
 }
 

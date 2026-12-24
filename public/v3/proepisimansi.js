@@ -16,9 +16,10 @@ export function kleidiStoxou(s) {
 
 /**
  * fotise(stoxos | null) → false αν δεν έγινε (π.χ. ο δείκτης είναι πάνω στο 3D). kineitai() → true όσο κινείται η
- * κάμερα. → { perase(stoxos), fyge(), trexon() }.
+ * κάμερα. ev: τα γεγονότα της μηχανής (on(όνομα, f) → συνάρτηση αποσύνδεσης)· κάθε «perasma» του 3D καλεί akyrose (#690).
+ * → { perase(stoxos), fyge(), akyrose(), trexon(), lyse() }.
  */
-export function proepisimansi({ fotise, kineitai = () => false } = {}) {
+export function proepisimansi({ fotise, kineitai = () => false, ev = null } = {}) {
   let trexon = '';
   function fyge() {
     if (!trexon) return false;
@@ -38,5 +39,6 @@ export function proepisimansi({ fotise, kineitai = () => false } = {}) {
   /** #690: το 3D (πέρασμα του δείκτη) άλλαξε τον φωτισμό· ξεχνά το trexon χωρίς να σβήσει τίποτα, ώστε το επόμενο
    *  πέρασμα στην ίδια γραμμή να φωτίσει ξανά. */
   function akyrose() { trexon = ''; }
-  return { perase, fyge, akyrose, trexon: () => trexon };
+  const xe = ev?.on?.('perasma', () => akyrose());   // #690/#696: το 3D πήρε τον φωτισμό → καμία παλιά κατάσταση
+  return { perase, fyge, akyrose, trexon: () => trexon, lyse: () => { if (typeof xe === 'function') xe(); } };
 }

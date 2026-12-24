@@ -51,9 +51,15 @@ export function mesaStoKouti(f, B, anoxi = 0) {
   return cx >= B[0] - anoxi && cx <= B[3] + anoxi && cz >= B[2] - anoxi && cz <= B[5] + anoxi && cy >= B[1] - 0.5 && cy <= B[4] + 0.5;
 }
 
+/** Ανοχή (μ.) για «ίδιο δάπεδο»: δωμάτιο και ακίνητο με κάτω πλευρά κουτιού στην ίδια στάθμη. */
+export const STO_IDIO_DAPEDO = 0.5;
+const stoIdioDapedo = (f, B) => Math.abs(f.bb[1] - B[1]) < STO_IDIO_DAPEDO;
+
 /**
- * Ο χώρος όπου μπαίνεις: ο μεγαλύτερος χώρος (δωμάτιο, π.χ. ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ) με κέντρο μέσα στο κουτί του ακινήτου και
- * στο ίδιο δάπεδο· χωρίς δωμάτια, ο ίδιος ο χώρος του ακινήτου. null αν ο κωδικός δεν βρίσκει χώρο.
+ * Ο χώρος όπου μπαίνεις: ο μεγαλύτερος χώρος (δωμάτιο, π.χ. ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ) με κέντρο μέσα στο κουτί του ακινήτου
+ * (mesaStoKouti) ΚΑΙ δάπεδο στο δάπεδο του ακινήτου (±0,5 μ., STO_IDIO_DAPEDO)· χωρίς δωμάτια, ο ίδιος ο χώρος του ακινήτου.
+ * Μεζονέτα (#696): το κουτί πιάνει δύο στάθμες· μπαίνεις στην ΚΑΤΩ (είσοδος), όχι σε μεγαλύτερο δωμάτιο του πάνω επιπέδου.
+ * null αν ο κωδικός δεν βρίσκει χώρο.
  */
 export function xorosEisodou(feats, kwd) {
   const a = xorosAkinitou(feats, kwd);
@@ -61,7 +67,7 @@ export function xorosEisodou(feats, kwd) {
   const B = feats[a].bb, tou = einaiTouAkinitou(kwd), domatia = [];
   // Δωμάτιο: χώρος χωρίς δικό του κωδικό ή με κωδικό «<ακίνητο>-…»· ποτέ άλλο ακίνητο ή ημιυπαίθριος («… ΗΜ-1»).
   const k = kodikos(kwd), domatio = f => { const d = kodikos(f?.kod); return d === '' || d.startsWith(`${k}-`); };
-  feats.forEach((f, i) => { if (einaiXoros(f) && !tou(f) && domatio(f) && mesaStoKouti(f, B)) domatia.push(i); });
+  feats.forEach((f, i) => { if (einaiXoros(f) && !tou(f) && domatio(f) && mesaStoKouti(f, B) && stoIdioDapedo(f, B)) domatia.push(i); });
   return megistosXoros(feats, domatia) ?? a;
 }
 

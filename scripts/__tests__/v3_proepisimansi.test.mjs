@@ -59,9 +59,22 @@ test('akyrose (#690): το 3D πήρε τον φωτισμό → η ίδια γ�
   assert.deepEqual(fotise.l, [{ orofos: '1', id: 3 }, { orofos: '1', id: 3 }]);
 });
 
-test('pyrinas (#690): κάθε γεγονός perasma του 3D ακυρώνει την προ-επισήμανση', () => {
+test('ev (#690/#696): κάθε γεγονός perasma της μηχανής ακυρώνει την προ-επισήμανση· lyse αποσυνδέει', () => {
+  const akr = {}, ev = { on: (t, f) => { (akr[t] ??= []).push(f); return () => { akr[t] = akr[t].filter(g => g !== f); }; } };
+  const fotise = katagrafi(), P = proepisimansi({ fotise, ev });
+  assert.equal(akr.perasma.length, 1);
+  P.perase({ orofos: '1', id: 3 });
+  akr.perasma.forEach(f => f({ orofos: '1', id: 7 }));   // ο δείκτης πέρασε πάνω από άλλο στοιχείο στο 3D
+  assert.equal(P.trexon(), '');
+  assert.equal(P.perase({ orofos: '1', id: 3 }), true, 'η ίδια γραμμή ξαναφωτίζει');
+  P.lyse();
+  assert.equal(akr.perasma.length, 0);
+  assert.doesNotThrow(() => proepisimansi({ fotise }).lyse(), 'χωρίς ev: τίποτα');
+});
+
+test('pyrinas (#696): δίνει το ev της μηχανής στο proepisimansi', () => {
   const src = readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8');
-  assert.match(src, /ev\.on\('perasma', \(\) => proep\.akyrose\(\)\)/);
+  assert.match(src, /proepisimansi\(\{[^}]*\bev\b[^}]*\}\)/);
 });
 
 test('καθαρό module: καμία εισαγωγή (φορτώνεται και χωρίς το 3D)', () => {
