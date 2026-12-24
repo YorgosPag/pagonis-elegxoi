@@ -43,7 +43,7 @@ function olaTaArxeia() {
 /** Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος», ή literal px σε border-radius/font-size. */
 function parabaseis(keimeno) {
   const vr = [];
-  const hexRe = /\b(?:background(?:-color)?|border(?:-color)?|color|box-shadow)\s*:\s*[^;]*?#([0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?)\b/g;
+  const hexRe = /\b(?:background(?:-color)?|border(?:-color)?|color|box-shadow)\s*:\s*[^;]*?#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b/g;
   let m;
   while ((m = hexRe.exec(keimeno))) {
     const hex = m[1].toLowerCase();
