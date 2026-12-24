@@ -50,20 +50,10 @@
 ## Απαγορεύσεις
 - **Ποτέ αρχεία μοντέλου στο `public/`** (`.glb`, `.gltf`, `.bin`, `montelo_*`): τα μοντέλα ζουν μόνο στη βάση. Το ελέγχουν το αυτόματο ανέβασμα και ο έλεγχος του PR.
 - **Ποτέ κλειδιά** (tokens, κωδικοί, service accounts) σε αρχεία ή σε συνομιλία. Τα κλειδιά τα βάζει ο ίδιος ο Γιώργος: GitHub Secrets (`gh secret set`) ή DPAPI στον υπολογιστή του γραφείου.
-- Πλάνο Firebase **Spark** μόνο (ποτέ Blaze/Storage/Functions)· κάθε εντολή Firebase με `--project pagonis-elegxoi`.
+- Πλάνο Firebase **Spark** μόνο (ποτέ Blaze/Storage/Functions)· κάθε εντολή Firebase με `--project pagonis-elegxoi`. **Δίσκος (ΔΙΣΚ-01):** `git worktree remove` μετά το merge· σβήσιμο μόνο cache που ξαναφτιάχνονται· κάθε άλλο σβήσιμο με ναι του Γιώργου. Πλήρες: `docs/diskos.md`.
 
 ## Ποιος αλλάζει τι
 
 - Τα αρχεία του φακέλου **`_CLAUDE`** (ΕΛΕΓΧΟΙ.html, ΕΚΔΟΣΕΙΣ.json, μελέτες, μοντέλο 3D κ.λπ.) τα αλλάζει **μόνο ο Claude**.
 - Τα αρχεία του **repository** τα αλλάζει **μόνο ο βοηθός του VS Code**.
 - Το `HANDOFF.md` δεν το αγγίζει κανείς άλλος εκτός από όποιον το έγραψε.
-
-## Δίσκος (ΔΙΣΚ-01)
-
-Ο δίσκος C: έχει λίγο ελεύθερο χώρο· οι νέες συνεδρίες δεν ξεκινούν όταν γεμίσει. Έγκριση Γιώργου 24/12/2026 (bim#411, elegxoi#684).
-
-1. **Αφαίρεση worktree μετά το merge:** όταν γίνει merge το PR σου, `git worktree remove <φάκελος>` για το δικό σου worktree, μόνο αν το `git status` είναι καθαρό και δεν υπάρχει commit χωρίς push (`git log @{u}..` κενό).
-2. **Cache που ξαναφτιάχνονται:** σε worktree που δεν χρησιμοποιείται πια επιτρέπεται σβήσιμο των `node_modules`, `.venv`, `__pycache__`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`.
-3. **Ποτέ:** σβήσιμο δουλειάς χωρίς push· τίποτα στα `C:\Windows`, `Program Files`, `ProgramData`, `C:\PAGONIS_BIM`, στα κύρια repos (`C:\pagonis-elegxoi`, `C:\pagonis-bim`), στο `_CLAUDE` ή στο `F:\Shared`.
-4. **Κάθε άλλο σβήσιμο** φακέλου ή αρχείου (λήψεις, μοντέλα, φάκελοι τρίτων, worktree άλλου πράκτορα) **μόνο με ρητό ναι του Γιώργου**.
-5. Νέο worktree χωρίς `npm install` / νέο venv όταν ο δίσκος έχει < 10 GB ελεύθερα· χρησιμοποίησε τα υπάρχοντα.
