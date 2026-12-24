@@ -278,3 +278,13 @@ test('syndeseSelida: χωρίς πίνακα ή μηχανή → null', () => {
   assert.equal(syndeseSelida({ v3: {} }), null);
   assert.equal(syndeseSelida({ pinakas: pinakas([]) }), null);
 });
+
+test('#690: το index.html δίνει data-kwd σε κάθε γραμμή πριν από τον έλεγχο του «Μπες μέσα» (T.gr / mesa_akinito)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../../public/index.html', import.meta.url), 'utf8');
+  const i = html.indexOf('X.mpesMesa = {'), s = html.slice(i, html.indexOf('enimerose()', i));
+  const kwd = s.indexOf('tr[i + 1].dataset.kwd = String(r[0])'), gr = s.indexOf('T.gr)');
+  assert.ok(i > 0 && kwd > 0 && gr > kwd, 'ο κωδικός μπαίνει πριν από το T.gr');
+  assert.doesNotMatch(s.slice(0, kwd), /return;\s*\}?\s*$|!T\.gr\) return/);
+  assert.match(s.slice(gr), /X\.selDiat\.prosarmose\(\)/);
+});
