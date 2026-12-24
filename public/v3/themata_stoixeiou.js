@@ -64,3 +64,25 @@ export function entoliProtasis(p, feature, { orofos = null, metatopisi } = {}) {
   if (!p?.entoli || !feature) return null;
   return entoliApoStoixeio(feature, { entoli: p.entoli, orofos, ...(p.entoli === 'metakinisi' ? { metatopisi } : {}) });
 }
+
+/**
+ * Το πλαίσιο «Θέματα επιλογής» μέσα στο δοχείο `kouti` (DOM): κρύβεται χωρίς θέματα, αλλιώς γράφει μία γραμμή ανά θέμα και στοιχείο
+ * (σοβαρότητα · τίτλος, πρόταση). Δεν αλλάζει τίποτα στο μοντέλο: μόνο εμφάνιση.
+ * @param omades  το αποτέλεσμα της themataStoixeion
+ * @returns {number} πόσα διαφορετικά θέματα φαίνονται
+ */
+export function zografiseEpilogi(doc, kouti, omades, { anaTypo, anaKanona } = {}) {
+  const me = (omades || []).filter(o => o.themata.length);
+  kouti.hidden = me.length === 0;
+  kouti.replaceChildren?.();
+  if (!me.length) return 0;
+  const n = plithosThematon(me), el = (tag, txt) => { const e = doc.createElement(tag); e.textContent = txt; return e; };
+  kouti.append(el('strong', `Θέματα επιλογής: ${n}`));
+  for (const o of me) for (const t of o.themata) {
+    const pr = protasi(t, { ...(anaTypo ? { anaTypo } : {}), ...(anaKanona ? { anaKanona } : {}) }), g = doc.createElement('div');
+    g.style.cssText = 'margin-top:4px';
+    g.append(el('div', `${t.sovarotita} · ${t.titlos}`), el('div', `Πρόταση: ${pr.keimeno}${pr.entoli ? ' (εφαρμόζεται μόνο μετά από έγκριση)' : ''}`));
+    g.dataset.gid = o.gid; g.dataset.thema = t.guid; kouti.append(g);
+  }
+  return n;
+}

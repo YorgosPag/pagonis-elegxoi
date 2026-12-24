@@ -36,3 +36,30 @@ test('ΕΠΙΛ-ΘΕΜ-01: η εντολή γράφεται μόνο με πρό�
   assert.equal(entoliProtasis(protasi(B), f), null, 'IDS: καμία εντολή μοντέλου');
   assert.equal(entoliProtasis(protasi(A), null), null);
 });
+
+// Πλαίσιο «Θέματα επιλογής» με ψεύτικο DOM (ΕΠΙΛ-ΘΕΜ-01, #578 σημείο 4)
+import { zografiseEpilogi } from '../../public/v3/themata_stoixeiou.js';
+const psevtikoDoc = () => ({ createElement: tag => ({ tag, children: [], hidden: false, style: {}, dataset: {}, textContent: '',
+  append(...x) { this.children.push(...x); }, replaceChildren() { this.children = []; } }) });
+const keimena = k => k.children.map(c => c.textContent || c.children.map(x => x.textContent).join(' | '));
+
+test('πλαίσιο επιλογής: εμφάνιση με θέματα, απόκρυψη χωρίς επιλογή ή χωρίς θέματα', () => {
+  const doc = psevtikoDoc(), k = doc.createElement('div');
+  const T = { ...A, sovarotita: 'Κρίσιμο', titlos: 'Τοίχος πάνω στην κολόνα' };
+  assert.equal(zografiseEpilogi(doc, k, themataStoixeion([T, B], [G1, G2])), 2);
+  assert.equal(k.hidden, false);
+  assert.match(keimena(k)[0], /Θέματα επιλογής: 2/);
+  assert.ok(keimena(k).some(t => t.includes('Κρίσιμο · Τοίχος πάνω στην κολόνα') && t.includes('εφαρμόζεται μόνο μετά από έγκριση')));
+  assert.ok(k.children.some(c => c.dataset?.gid === G1 && c.dataset.thema === 'a'));
+  assert.equal(zografiseEpilogi(doc, k, themataStoixeion([T], [G3])), 0, 'στοιχείο χωρίς θέματα');
+  assert.equal(k.hidden, true); assert.equal(k.children.length, 0, 'το παλιό περιεχόμενο φεύγει');
+  assert.equal(zografiseEpilogi(doc, k, themataStoixeion([T], [])), 0, 'καμία επιλογή');
+  assert.equal(k.hidden, true);
+});
+test('πλαίσιο επιλογής: πρόταση χωρίς εντολή δεν γράφει «μετά από έγκριση»· παράμετρος anaTypo', () => {
+  const doc = psevtikoDoc(), k = doc.createElement('div');
+  zografiseEpilogi(doc, k, themataStoixeion([B], [G1]));
+  assert.ok(!keimena(k).join('').includes('μετά από έγκριση'));
+  zografiseEpilogi(doc, k, themataStoixeion([B], [G1]), { anaTypo: { IDS: { id: 'x', keimeno: 'δική μου πρόταση', entoli: null } } });
+  assert.ok(keimena(k).join('').includes('δική μου πρόταση'));
+});

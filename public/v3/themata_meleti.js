@@ -19,7 +19,7 @@ import { ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 import { gidLista } from './logiki.js';
 import { koutiOthonis, thesiKoumpiou, thesiMenou, stoixeiaMenou, epomenoEnergo, syrsimoDexiou, einaiPliktroNeouThematos, PLIKTRO_NEOU_THEMATOS } from './grigoro_thema.js';
 import { enosiKoution } from './syndesi_opseon.js';
-import { themataStoixeion, plithosThematon, protasi } from './themata_stoixeiou.js';
+import { themataStoixeion, zografiseEpilogi } from './themata_stoixeiou.js';
 
 export const KEIMENA = Object.freeze({
   koumpi: '+ Νέο θέμα', koumpiT: `Νέο θέμα από τα επιλεγμένα στοιχεία του ακινήτου, με την όψη και στιγμιότυπο (πλήκτρο ${PLIKTRO_NEOU_THEMATOS.pliktra}, ή δεξί κλικ → «Νέο θέμα»)`,
@@ -159,15 +159,7 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
   const deixeEpilogi = () => {
     let gids = []; try { gids = P.epilegmena().gid; } catch { /* καμία επιλογή */ }
     const omades = themataStoixeion(dikaThemata(), gids).filter(o => o.themata.length);
-    epilogi.hidden = omades.length === 0;
-    epilogi.replaceChildren?.();
-    if (!omades.length) return;
-    const k = el('strong', null, `Θέματα επιλογής: ${plithosThematon(omades)}`); epilogi.append(k);
-    for (const o of omades) for (const t of o.themata) {
-      const pr = protasi(t), g = el('div'); g.style.cssText = 'margin-top:4px';
-      g.append(el('div', null, `${t.sovarotita} · ${t.titlos}`), el('div', null, `Πρόταση: ${pr.keimeno}${pr.entoli ? ' (εφαρμόζεται μόνο μετά από έγκριση)' : ''}`));
-      g.dataset.gid = o.gid; g.dataset.thema = t.guid; epilogi.append(g);
-    }
+    zografiseEpilogi(doc, epilogi, omades);
   };
   v3?.on?.('epilogi', deixeEpilogi);
   const ananeose = () => {
