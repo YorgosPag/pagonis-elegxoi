@@ -63,9 +63,10 @@ function hash128(s) {
 /**
  * Σταθερό GUID ευρήματος από (έργο, κωδικός ελέγχου, θέση: όροφος / οικόπεδο / διαμέρισμα). UUID έκδοσης 8 (RFC 9562,
  * «custom»), πεζά, έγκυρο για το BCF (shared-types.xsd: Guid). → guid ή null αν λείπει κάποιο από τα τρία.
+ * Κανονικοποίηση πριν το hash: Unicode NFC, εσωτερικά κενά → ένα, trim· αριθμός = το κείμενό του (1 ≡ '1').
  */
 export function guidEvrimatos(ergo, kodikos, thesi) {
-  const k = [ergo, kodikos, thesi].map(x => (typeof x === 'string' || typeof x === 'number' ? String(x).trim() : ''));
+  const k = [ergo, kodikos, thesi].map(x => (typeof x === 'string' || typeof x === 'number' ? String(x).normalize('NFC').replace(/\s+/g, ' ').trim() : ''));
   if (k.some(x => !x)) return null;
   const h = hash128('ΣΥΝ-01\u0000' + k.join('\u0000'));
   const v = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);   // variant 10xx
@@ -81,26 +82,27 @@ export const KATASTASI_DIORTHOMENOU = 'Προς έλεγχο';
  * - εύρημα που υπάρχει → κρατά κατάσταση, υπεύθυνο, περιγραφή, δημιουργία, συγγραφέα· ανανεώνει σοβαρότητα, τίτλο, κανόνα,
  *   στοιχεία· αν ήταν «Κλειστό» ή «Προς έλεγχο» ξανανοίγει («Ανοιχτό»: το πρόβλημα ξαναφάνηκε)·
  * - ανοιχτό θέμα «Έλεγχος» που δεν βρέθηκε → «Προς έλεγχο»· όσα είναι ήδη «Προς έλεγχο» / «Κλειστό» μένουν ως έχουν·
- * - θέματα άλλων τύπων (χειροκίνητα, συγκρούσεις, IDS …) δεν αγγίζονται.
+ * - ό,τι ΔΕΝ είναι έγκυρο θέμα «Έλεγχος» (θέματα άλλων τύπων, θέματα 3D του themata_bcf, εντολές «Διαγραφή» /
+ *   «Μετακίνηση», άγνωστες μορφές) περνά ΑΥΤΟΥΣΙΟ, ως το αρχικό αντικείμενο: ο συγχρονισμός δεν σβήνει ποτέ δεδομένα·
+ * - διπλό guid (και στα ευρήματα και στα υπάρχοντα): μετρά το ΠΡΩΤΟ· τα επόμενα υπάρχοντα περνούν αυτούσια.
  * Δεν αλλάζει τους πίνακες εισόδου. → { themata, nea, enimerosi, epananoigma, prosElegxo } (λίστες guid).
  */
 export function syngxronismosEvrimaton(yparxonta = [], evrimata = []) {
   const trexonta = new Map();
-  for (const e of evrimata) { const t = egkyroThema(e); if (t && t.typos === 'Έλεγχος') trexonta.set(t.guid, t); }
+  for (const e of evrimata) { const t = egkyroThema(e); if (t && t.typos === 'Έλεγχος' && !trexonta.has(t.guid)) trexonta.set(t.guid, t); }
   const nea = [], enimerosi = [], epananoigma = [], prosElegxo = [], eidame = new Set(), themata = [];
   for (const y of yparxonta) {
     const t = egkyroThema(y);
-    if (!t || eidame.has(t.guid)) continue;   // άκυρο ή διπλό guid: κρατιέται το πρώτο
+    if (!t || t.typos !== 'Έλεγχος' || eidame.has(t.guid)) { themata.push(y); continue; }   // αυτούσιο, ποτέ σβήσιμο
     eidame.add(t.guid);
-    if (t.typos !== 'Έλεγχος') { themata.push(t); continue; }
     const n = trexonta.get(t.guid);
     if (n) {
       const xanaAnoigei = t.katastasi === 'Κλειστό' || t.katastasi === KATASTASI_DIORTHOMENOU;
-      themata.push({ ...t, sovarotita: n.sovarotita, titlos: n.titlos, kanonas: n.kanonas, stoixeia: n.stoixeia, katastasi: xanaAnoigei ? 'Ανοιχτό' : t.katastasi });
+      themata.push({ ...y, ...t, sovarotita: n.sovarotita, titlos: n.titlos, kanonas: n.kanonas, stoixeia: n.stoixeia, katastasi: xanaAnoigei ? 'Ανοιχτό' : t.katastasi });
       (xanaAnoigei ? epananoigma : enimerosi).push(t.guid);
     } else if (t.katastasi === 'Ανοιχτό' || t.katastasi === 'Σε εξέλιξη') {
-      themata.push({ ...t, katastasi: KATASTASI_DIORTHOMENOU }); prosElegxo.push(t.guid);
-    } else themata.push(t);
+      themata.push({ ...y, ...t, katastasi: KATASTASI_DIORTHOMENOU }); prosElegxo.push(t.guid);
+    } else themata.push(y);
   }
   for (const [g, n] of trexonta) if (!eidame.has(g)) { themata.push(n); nea.push(g); }
   return { themata, nea, enimerosi, epananoigma, prosElegxo };

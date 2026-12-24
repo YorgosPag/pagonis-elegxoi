@@ -59,6 +59,9 @@ test('σταθερό GUID ευρήματος: ίδιο για ίδιο (έργο
   assert.ok('89ab'.includes(g[19]));                          // variant 10xx
   assert.equal(guidEvrimatos('Έργο 1', 'nok', 'Α΄ όροφος'), g);
   assert.equal(guidEvrimatos(' Έργο 1 ', 'nok ', 'Α΄ όροφος'), g);   // κενά άκρων δεν μετράνε
+  assert.equal(guidEvrimatos('Έργο  1', 'nok', 'Α΄\tόροφος'), g);      // εσωτερικά κενά → ένα
+  assert.equal(guidEvrimatos('Έργο 1', 'nok', 'Α΄ όροφος'.normalize('NFD')), g);   // NFD ≡ NFC
+  assert.equal(guidEvrimatos('Έργο', 'nok', 1), guidEvrimatos('Έργο', 'nok', '1'));   // αριθμός ≡ κείμενο
   const alla = [guidEvrimatos('Έργο 2', 'nok', 'Α΄ όροφος'), guidEvrimatos('Έργο 1', 'dom', 'Α΄ όροφος'), guidEvrimatos('Έργο 1', 'nok', 'Β΄ όροφος'),
     guidEvrimatos('Έργο 1', 'no', 'kΑ΄ όροφος')];   // ίδια συνένωση, άλλα πεδία
   assert.equal(new Set([g, ...alla]).size, 5);
@@ -97,7 +100,15 @@ test('επανέλεγχος: νέο → νέο θέμα· ίδιο → κρατ
   // 4ος: πάλι τίποτα → κανένα νέο «Προς έλεγχο», καμία αλλαγή
   const r4 = syngxronismosEvrimaton(r3.themata, []);
   assert.deepEqual(r4.prosElegxo, []); assert.deepEqual(r4.themata, r3.themata);
-  // άκυρα / διπλά στην είσοδο αγνοούνται
-  const r5 = syngxronismosEvrimaton([null, { a: 1 }, r3.themata[0], r3.themata[0]], [null, evr('Α')]);
-  assert.equal(r5.themata.length, 1);
+  // ό,τι δεν είναι έγκυρο θέμα «Έλεγχος» περνά αυτούσιο (ποτέ σβήσιμο)· διπλό: μετρά το πρώτο, το επόμενο αυτούσιο
+  const allo = { v: 1, thema: { guid: gid('Ζ') }, opseis: [{ id: 'o1' }], sxolia: [{ keimeno: 'δες το' }] };   // θέμα 3D (themata_bcf)
+  const entoli = { entoli: 'Διαγραφή', guid: gid('Α') };
+  const proto = { ...r3.themata.find(t => t.guid === gid('Α')), extra: 'κρατιέται' };
+  const deftero = { ...proto, titlos: 'διπλό' };
+  const r5 = syngxronismosEvrimaton([null, { a: 1 }, allo, entoli, proto, deftero], [null, evr('Α'), evr('Α', { titlos: 'δεύτερο' })]);
+  assert.equal(r5.themata.length, 6);
+  assert.equal(r5.themata[0], null); assert.deepEqual(r5.themata[1], { a: 1 });
+  assert.equal(r5.themata[2], allo); assert.equal(r5.themata[3], entoli); assert.equal(r5.themata[5], deftero);
+  assert.equal(r5.themata[4].extra, 'κρατιέται'); assert.equal(r5.themata[4].titlos, 'Υπέρβαση κάλυψης');   // πρώτο εύρημα μετρά
+  assert.deepEqual(r5.epananoigma, [gid('Α')]); assert.deepEqual(r5.nea, []);
 });
