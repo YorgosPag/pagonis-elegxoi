@@ -1,8 +1,8 @@
 // Φτιάχνει το public/meleti.html («Κάτοψη μελέτης») από τη σελίδα-κέλυφος meleti.html του φακέλου μελετών του έργου
 // ("meletes" στο config.json), προσθέτοντας ΜΟΝΟ τη σύνδεση: την ίδια οθόνη σύνδεσης με τη σελίδα ελέγχων και το
 // meleti-fortotis.js, που ορίζει το window.MELETI_LOAD. Η σελίδα είναι μία για όλα τα ακίνητα και δεν έχει δεδομένα.
-//   node scripts/meleti.mjs kolokytha
-//   node scripts/meleti.mjs kolokytha --pigi <αντίγραφο meleti.html>   (ΜΕΛ-3D #65: κέλυφος από αντίγραφο έξω από το
+//   node scripts/meleti.mjs <ergo>
+//   node scripts/meleti.mjs <ergo> --pigi <αντίγραφο meleti.html>   (ΜΕΛ-3D #65: κέλυφος από αντίγραφο έξω από το
 //   _CLAUDE, όπως το viewer.mjs· ίδιοι έλεγχοι, ίδια έξοδος, οι κωδικοί του δικτύου πάντα από τον φάκελο του έργου)
 // Κάθε σημείο αλλαγής πρέπει να βρεθεί ακριβώς μία φορά. Αλλιώς σταματά χωρίς να γράψει.
 import { readFileSync, writeFileSync } from 'node:fs';

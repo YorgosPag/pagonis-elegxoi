@@ -10,8 +10,8 @@ import { katagrapse, paroxos } from './episkepseis.js';
 import { dilose, paroxos as paroxosParousias } from './parousia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
+import { PROEPILOGI } from './proepilogi.js';
 
-const PROEPILOGI = 'kolokytha';
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
 
 const othoni = document.getElementById('eisodos');

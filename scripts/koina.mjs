@@ -11,7 +11,7 @@ export const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROJECT = 'pagonis-elegxoi';
 
 function rythmiseisErgou(ergo) {
-  if (!ERGO_ID.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. kolokytha');
+  if (!ERGO_ID.test(ergo || '')) throw new Error('Δώσε όνομα έργου, π.χ. <ergo>');
   const { erga } = diavaseConfig(RIZA);
   const e = Object.hasOwn(erga, ergo) ? erga[ergo] : null;
   if (!e) throw new Error(`Το έργο «${ergo}» δεν υπάρχει στο config.json`);

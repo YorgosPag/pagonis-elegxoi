@@ -1,5 +1,5 @@
-// Ανέβασμα του μοντέλου 3D:  node scripts/montela.mjs kolokytha
-// Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/montela.mjs kolokytha --elegxos
+// Ανέβασμα του μοντέλου 3D:  node scripts/montela.mjs <ergo>
+// Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/montela.mjs <ergo> --elegxos
 // Από τον φάκελο του μοντέλου ("montela" στο config.json, ο φάκελος ΜΟΝΤΕΛΟ_3D):
 //   /montela/<έργο>/index      = το montelo_3d_index.json, ως ένα κείμενο
 //   /montela/<έργο>/<όροφος>   = κείμενο JSON {"sha": <sha256 του GLB>, "b64": <GLB σε base64>}   (όροφοι του index: 0…6, st)

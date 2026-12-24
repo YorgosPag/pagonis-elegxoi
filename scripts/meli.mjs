@@ -1,11 +1,11 @@
 // Μητρώο μελών ομάδας ανά έργο (ΟΜΑΔΑ-01, #536): πώς φαίνεται κάθε μέλος (όνομα, πατρώνυμο, ιδιότητα), όπως τα Members
 // του ACC / BIM 360. Τα στοιχεία μπαίνουν ΜΟΝΟ στη βάση (meli/<έργο>/<κλειδί email>), ποτέ σε αρχείο του repo.
 // Την τρέχει ο Γιώργος, όπως την prosvasi.mjs:
-//   node scripts/meli.mjs kolokytha lista
-//   node scripts/meli.mjs kolokytha orise <email> "Νέστορας Παγώνης" "Γεωργίου" "Αρχιτέκτονας μηχανικός"
-//   node scripts/meli.mjs kolokytha afairese <email>
-//   node scripts/meli.mjs kolokytha eikona <email> "<αρχείο εικόνας>"   (σμίκρυνση σε 128×128 jpeg < 20 KB, μόνο στη βάση)
-//   node scripts/meli.mjs kolokytha xoris-eikona <email>               (ξανά τα αρχικά)
+//   node scripts/meli.mjs <ergo> lista
+//   node scripts/meli.mjs <ergo> orise <email> "Κώστας Δημητρίου" "Ιωάννη" "Αρχιτέκτονας μηχανικός"
+//   node scripts/meli.mjs <ergo> afairese <email>
+//   node scripts/meli.mjs <ergo> eikona <email> "<αρχείο εικόνας>"   (σμίκρυνση σε 128×128 jpeg < 20 KB, μόνο στη βάση)
+//   node scripts/meli.mjs <ergo> xoris-eikona <email>               (ξανά τα αρχικά)
 // Το email πρέπει να έχει ήδη πρόσβαση στο έργο (prosvasi.mjs prosthese). Δύο μέλη με ίδια εμφάνιση δεν γράφονται.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
