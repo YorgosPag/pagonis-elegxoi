@@ -196,6 +196,8 @@ export function viewpointXml({ guid, opsi, epilegmena = [], grammes = [] }) {
   const o = egkyriOpsi(opsi);
   if (!o || !einaiGuid(guid)) throw new Error('ΘΕΜ-01: μη έγκυρη όψη BCF');
   const vis = o.bcf.components.visibility, epil = [...new Set(epilegmena.flatMap(ifcGuids))];   // Visibility: ήδη ένα GlobalId ανά εξαίρεση (egkyriOpsi)
+  const arth = o.arthroseis || [];
+  if (!arth.every(x => einaiIfcGuid(x.ifc_guid))) throw new Error('ΘΕΜ-01: άρθρωση χωρίς IfcGuid');
   if (!epil.every(einaiIfcGuid) || !vis.exceptions.every(e => einaiIfcGuid(e.ifc_guid))) throw new Error('ΘΕΜ-01: στοιχείο χωρίς IfcGuid');
   const orth = o.bcf.orthogonal_camera, c = orth || o.bcf.perspective_camera, kam = orth ? 'OrthogonalCamera' : 'PerspectiveCamera';
   if (!(c.aspect_ratio > 0) || (!orth && !(c.field_of_view < 180))) throw new Error('ΘΕΜ-01: κάμερα εκτός BCF');   // PositiveDouble · FieldOfView (0, 180)
@@ -223,6 +225,9 @@ export function viewpointXml({ guid, opsi, epilegmena = [], grammes = [] }) {
     ...(o.bcf.clipping_planes.length ? [' <ClippingPlanes>', ...o.bcf.clipping_planes.flatMap(p => [
       '  <ClippingPlane>', ...xyz('Location', p.location, '   '), ...xyz('Direction', p.direction, '   '), '  </ClippingPlane>',
     ]), ' </ClippingPlanes>'] : []),
+    // Δικό μας προαιρετικό στοιχείο (εισιτήριο 513): κατάσταση αρθρώσεων ανά GlobalId, 0..1. Ο πυρήνας του BCF 3.0 δεν αλλάζει·
+    // προγράμματα που δεν το ξέρουν το προσπερνούν. Όψη χωρίς αρθρώσεις δεν το γράφει (ίδιο αρχείο με πριν).
+    ...(arth.length ? [' <ArthroseisPagonis>', ...arth.map(x => `  <Arthrosi IfcGuid="${xmlAttr(x.ifc_guid)}" Timi="${ar(x.timi)}"/>`), ' </ArthroseisPagonis>'] : []),
     '</VisualizationInfo>',
     '',
   ].join('\n');

@@ -212,10 +212,14 @@ export function opsiApoViewpoint(keimeno, { orofos, leitourgia = 'all', onoma = 
   if (!c) return { stoixeia, opsi: null, logos: 'το viewpoint δεν έχει κάμερα', grammes };
   const koina = { camera_view_point: simeio(paidi(c, 'CameraViewPoint')), camera_direction: simeio(paidi(c, 'CameraDirection')), camera_up_vector: simeio(paidi(c, 'CameraUpVector')), aspect_ratio: arithmos(c, 'AspectRatio') ?? 1 };
   const kamera = orth ? { orthogonal_camera: { ...koina, view_to_world_scale: arithmos(c, 'ViewToWorldScale') } } : { perspective_camera: { ...koina, field_of_view: arithmos(c, 'FieldOfView') } };
+  // δικό μας προαιρετικό στοιχείο (εισιτήριο 513): λείπει ή χαλασμένο ⇒ όλα κλειστά, όπως πριν
+  const arthroseis = paidia(paidi(r, 'ArthroseisPagonis'), 'Arthrosi').map(a => ({ ifc_guid: a.a.IfcGuid?.trim() || '', timi: Number(a.a.Timi) }))
+    .filter(x => x.ifc_guid && Number.isFinite(x.timi) && x.timi >= 0 && x.timi <= 1);
   const akatergi = {
     v: EKDOSI_OPSIS, onoma: kopse(String(onoma).trim() || 'Όψη BCF', 80), gramma: null, orofos, leitourgia,
     tomi: { orizontia: false, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null },
     oria: null, apostasi_stoxou: APOSTASI_STOXOU_BCF,
+    ...(arthroseis.length ? { arthroseis } : {}),
     bcf: {
       ...kamera,
       clipping_planes: paidia(paidi(r, 'ClippingPlanes'), 'ClippingPlane').map(p => ({ location: simeio(paidi(p, 'Location')), direction: simeio(paidi(p, 'Direction')) })),
