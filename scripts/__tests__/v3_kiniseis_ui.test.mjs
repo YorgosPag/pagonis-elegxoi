@@ -82,18 +82,21 @@ test('χωρίς στοιχείο ή ελεγκτή: δεν σκάει (σελί
 
 test('syndeseKiniseis: δένει #kinRola / #kinEpipla, ενημερώνει στο orofoi', async () => {
   const rola = omada(), epipla = omada(), dd = { ...doc, querySelector: s => ({ '#kinRola': rola, '#kinEpipla': epipla })[s] };
-  const akroates = {}, v3 = { on: (k, f) => { akroates[k] = f; } };
+  const akroates = {}, v3 = { on: (k, f) => { akroates[k] = f; }, off: (k, f) => { if (akroates[k] === f) delete akroates[k]; } };
   const cR = elegktis({ plithos: 1 }), cE = elegktis({ plithos: 0 });
   const opts = [];
   const moduls = Promise.resolve([
     { skiastraOrofon: o => { opts.push(o); return cR; } },
     { epiplaOrofon: o => { opts.push(o); return cE; } },
   ]);
-  const enimerose = await syndeseKiniseis('THREE', v3, dd, { raf: () => {}, meiomeni: () => true, moduls });
+  const { enimerose, katastrofi } = await syndeseKiniseis('THREE', v3, dd, { raf: () => {}, meiomeni: () => true, moduls });
   assert.equal(typeof enimerose, 'function');
+  assert.equal(akroates.orofoi, enimerose);
   assert.ok(opts.every(o => o.THREE === 'THREE' && o.v3 === v3 && o.meiomeni() === true));
   assert.equal(cR.meta, 1); assert.equal(cE.meta, 1);
   assert.equal(rola.hidden, false); assert.equal(epipla.hidden, true);
   akroates.orofoi();
   assert.equal(cR.meta, 2); assert.equal(cE.meta, 2);
+  katastrofi();   // αποσύνδεση: ο ακροατής του 'orofoi' φεύγει (όπως epipeda_ui / anthropaki_ui)
+  assert.equal(akroates.orofoi, undefined);
 });
