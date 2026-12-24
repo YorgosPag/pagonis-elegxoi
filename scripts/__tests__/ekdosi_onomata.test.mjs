@@ -21,14 +21,14 @@ function kefalidaMeletis(D) {
 }
 
 test('σελίδα μελέτης: «Αναθεώρηση P04 · ημερομηνία · σχ.», η ώρα μόνο στο tooltip, εξήγηση ISO 19650', () => {
-  const vr = kefalidaMeletis({ ekdosh: '04', hmeromhnia: '15/12/2026 04:48', arithmos: 'A-DI-2.03-ΚΜ-01' });
-  assert.equal(vr.textContent, 'Αναθεώρηση P04 · 15/12/2026 · σχ. A-DI-2.03-ΚΜ-01');
-  assert.equal(vr.title, 'Αναθεώρηση του σχεδίου κατά ISO 19650 (P = προκαταρκτική) · 15/12/2026 04:48');
-  assert.doesNotMatch(vr.textContent, /Έκδοση|04:48/);
+  const vr = kefalidaMeletis({ ekdosh: '04', hmeromhnia: '01/01/2000 09:30', arithmos: 'X-00-0.00-ΤΣ-01' });
+  assert.equal(vr.textContent, 'Αναθεώρηση P04 · 01/01/2000 · σχ. X-00-0.00-ΤΣ-01');
+  assert.equal(vr.title, 'Αναθεώρηση του σχεδίου κατά ISO 19650 (P = προκαταρκτική) · 01/01/2000 09:30');
+  assert.doesNotMatch(vr.textContent, /Έκδοση|09:30/);
 });
 
 test('σελίδα μελέτης: μονοψήφια αναθεώρηση ⇒ P0n· χωρίς ώρα / ημερομηνία χωρίς σφάλμα', () => {
-  assert.equal(kefalidaMeletis({ ekdosh: 4, hmeromhnia: '23/12/2026', arithmos: 'Χ' }).textContent, 'Αναθεώρηση P04 · 23/12/2026 · σχ. Χ');
+  assert.equal(kefalidaMeletis({ ekdosh: 4, hmeromhnia: '02/01/2000', arithmos: 'Χ' }).textContent, 'Αναθεώρηση P04 · 02/01/2000 · σχ. Χ');
   const k = kefalidaMeletis({ ekdosh: '01', arithmos: 'Χ' });
   assert.match(k.textContent, /^Αναθεώρηση P01 · /);
   assert.equal(k.title, 'Αναθεώρηση του σχεδίου κατά ISO 19650 (P = προκαταρκτική)');
