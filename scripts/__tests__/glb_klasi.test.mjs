@@ -179,11 +179,13 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     assert.equal(deikse({ status: null, error: new Error('spawn x ENOENT') }), 'spawn x ENOENT');
   });
 
-  test('ρυθμίσεις: προεπιλογές για Python και pagonis-bim, μόνο το IFC είναι υποχρεωτικό', () => {
+  test('ρυθμίσεις: καμία προεπιλογή στον κώδικα (ADR-0003) — και τα τρία πεδία υποχρεωτικά', () => {
     assert.equal(rythmiseis(null), null);
-    const r = rythmiseis({ ifc: process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc' });
-    assert.equal(r.python, 'C:/pagonis-bim/.venv/Scripts/python.exe');
-    assert.equal(r.pagonis_bim, 'C:/pagonis-bim/src');
+    const ifc = process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc';
+    assert.throws(() => rythmiseis({ ifc }), /glb_klasi\.python.*πλήρης διαδρομή/);
+    assert.throws(() => rythmiseis({ ifc, python: ifc }), /glb_klasi\.pagonis_bim.*πλήρης διαδρομή/);
+    const r = rythmiseis({ ifc, python: ifc, pagonis_bim: ifc });
+    assert.deepEqual(r, { ifc, python: ifc, pagonis_bim: ifc });
   });
 
   test('montela.mjs --elegxos: αποτυχία του glb-klasi δεν σταματά τον έλεγχο (προειδοποίηση + τα GLB όπως είναι)', () => {

@@ -2,9 +2,10 @@
 // ώστε κάθε feature με `gid` να έχει και `ifc` (Κλάση.PredefinedType), `typos` (όνομα τύπου) και `goneas` (GlobalId του
 // «όλου» στο IfcRelAggregates). Η σελίδα τα διαβάζει ήδη: «Όμοια» και συναρμολογήματα στο δέντρο ανάβουν μόνα τους.
 //
-// Ρύθμιση, στο config.json του έργου (χωρίς "glb_klasi" = κανένας εμπλουτισμός, όπως πριν):
+// Ρύθμιση, στο config.json του έργου (χωρίς "glb_klasi" = κανένας εμπλουτισμός, όπως πριν)· και τα τρία πεδία
+// υποχρεωτικά — καμία προεπιλογή στον κώδικα, κάθε υπολογιστής έχει τις δικές του διαδρομές (ADR-0003):
 //   "glb_klasi": { "ifc": "<το IFC από το οποίο βγήκαν τα GLB>",
-//                  "python": "C:/pagonis-bim/.venv/Scripts/python.exe", "pagonis_bim": "C:/pagonis-bim/src" }
+//                  "python": "<πλήρης διαδρομή του python.exe του pagonis-bim>", "pagonis_bim": "<πλήρης διαδρομή του src/>" }
 //
 // Ασφάλεια:
 // - Ο φάκελος του μοντέλου (_CLAUDE\ΜΟΝΤΕΛΟ_3D) και το IFC ΜΟΝΟ διαβάζονται: το index και τα GLB αντιγράφονται στον
@@ -29,19 +30,18 @@ export const ANAFORA = 'glb_klasi.json';
  *  βρίσκει στην έξοδο του montela.mjs και ξαναδοκιμάζει τον εμπλουτισμό σε επόμενο γύρο (#280): αλλιώς το μοντέλο θα έμενε
  *  χωρίς κλάση / τύπο / γονέα ώσπου να αλλάξει ξανά το ίδιο το μοντέλο. */
 export const SIMA_XORIS_KLASI = 'ΧΩΡΙΣ κλάση IFC / τύπο / γονέα';
-const PROEPILOGES = Object.freeze({ python: 'C:/pagonis-bim/.venv/Scripts/python.exe', pagonis_bim: 'C:/pagonis-bim/src' });
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 
-/** Οι ρυθμίσεις "glb_klasi" ενός έργου (το αντικείμενο του config.json) σε μορφή εκτέλεσης· null = δεν έχει ρυθμιστεί. */
+/** Οι ρυθμίσεις "glb_klasi" ενός έργου (το αντικείμενο του config.json) σε μορφή εκτέλεσης· null = δεν έχει ρυθμιστεί.
+ *  Καμία προεπιλογή στον κώδικα (ADR-0003): και τα τρία πεδία υποχρεωτικά, πλήρης διαδρομή του υπολογιστή. */
 export function rythmiseis(r) {
   if (r == null) return null;
   if (typeof r !== 'object' || Array.isArray(r)) throw new Error('το "glb_klasi" του config.json δεν είναι αντικείμενο');
-  const t = { ...PROEPILOGES, ...r };
   for (const k of ['ifc', 'python', 'pagonis_bim']) {
-    if (typeof t[k] !== 'string' || !t[k] || !win32.isAbsolute(t[k])) throw new Error(`το "glb_klasi.${k}" του config.json δεν είναι πλήρης διαδρομή`);
+    if (typeof r[k] !== 'string' || !r[k] || !win32.isAbsolute(r[k])) throw new Error(`το "glb_klasi.${k}" του config.json δεν είναι πλήρης διαδρομή`);
   }
-  return { ifc: t.ifc, python: t.python, pagonis_bim: t.pagonis_bim };
+  return { ifc: r.ifc, python: r.python, pagonis_bim: r.pagonis_bim };
 }
 
 /** Γιατί απέτυχε η εντολή, σε μία γραμμή. Αν έληξε το εξωτερικό χρονόμετρο του spawnSync (ο φύλακας του me_orio.mjs δεν
