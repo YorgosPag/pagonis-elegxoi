@@ -82,6 +82,9 @@ test('ετικέτες: προεπιλογή «Πάντα», αυτόματα «
   assert.equal(M.tropoEtiketon({ epilogi: 'panta', platos: 800 }), 'panta');
   assert.equal(M.tropoEtiketon({ epilogi: 'syntomi', platos: 2500 }), 'syntomi');
   assert.equal(M.tropoEtiketon({ epilogi: 'ασυναρτησία', platos: 800 }), 'syntomi');
+  // ADR-0017, σημείο 9: κάτω από 768 px καμία ορατή ετικέτα, ούτε με αποθηκευμένη επιλογή «Πάντα»
+  assert.equal(M.tropoEtiketon({ epilogi: 'panta', platos: 767 }), 'syntomi');
+  assert.equal(M.tropoEtiketon({ epilogi: 'panta', platos: 768 }), 'panta');
   assert.equal(M.allagiEtiketon('panta'), 'syntomi');
   assert.equal(M.keimenoDiakopti('panta'), 'Ετικέτες: Πάντα');
   assert.equal(M.keimenoDiakopti('syntomi'), 'Ετικέτες: Συμπαγής');

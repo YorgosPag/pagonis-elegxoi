@@ -4,6 +4,7 @@
 // πληκτρολόγηση με έλεγχο ορίων, αναστροφή, ετικέτα πάνω στο επίπεδο, γραμμή τομής για την κάτοψη, επίπεδα σε άξονες IFC.
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
 import { XROMATA_LAVIDON } from './simeia_3d.js';
 import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf, debounce } from './logiki.js';
@@ -99,7 +100,7 @@ export function tomes(ctx) {
     if (etH.el) { if (etH.el.textContent !== etH.keimeno) etH.el.textContent = etH.keimeno; etH.el.hidden = !keimeno; }
   };
   function grapse(sp, keimeno) {
-    const x = ctx.xromata?.() || {}, melani = x.melani || '#141821', xarti = x.fonto || '#f4f1ea', kleidi = `${keimeno}|${melani}|${xarti}`;
+    const x = ctx.xromata?.() || {}, melani = x.melani || '#141821', xarti = x.fonto || FONTO_KAMVA, kleidi = `${keimeno}|${melani}|${xarti}`;
     if (sp.userData.kleidi === kleidi) return;
     const c = sp.userData.c; let g = c.getContext('2d');
     g.font = GRAMMATA;
