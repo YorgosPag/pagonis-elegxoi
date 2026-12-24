@@ -1,8 +1,8 @@
-// ΜΗΤΡ-ΕΡΓ-01 (#688): ψεύτικο gh, κανένα δίκτυο.
+// ΜΗΤΡ-ΕΡΓ-01 (#688) / ΜΗΤΡ-ΕΡΓ-02 (#700): ψεύτικο gh, κανένα δίκτυο.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeBody } from '../mitroo_ergasion.mjs';
+import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeAnoixta, ftiaxeBody, katastasiPR } from '../mitroo_ergasion.mjs';
 
 const PR = [
   { repo: 'YorgosPag/pagonis-bim', number: 410, title: 'α | β', mergedAt: '2026-12-24T10:00:00Z', body: 'Closes #405\nfixes #405, resolves #7', labels: [{ name: 'lorida-a' }] },
@@ -10,7 +10,22 @@ const PR = [
   { repo: 'YorgosPag/pagonis-bim', number: 300, title: 'παλιό', mergedAt: '2026-11-30T09:00:00Z', body: '', labels: [] },
 ];
 
-function ftiaxeGh({ lista = [], sfalma = null, pr = PR } = {}) {
+const PLITHI = { 'YorgosPag/pagonis-elegxoi': { ia: 113, ik: 239, pa: 2, pm: 332, pk: 15 }, 'YorgosPag/pagonis-bim': { ia: 23, ik: 111, pa: 1, pm: 273, pk: 4 } };
+const ANOIXTA_EI = [
+  { repo: 'YorgosPag/pagonis-elegxoi', number: 700, title: 'ΜΗΤΡ-ΕΡΓ-02', labels: [{ name: 'egkekrimeni-doulia' }, { name: 'lorida-b' }] },
+  { repo: 'YorgosPag/pagonis-elegxoi', number: 701, title: 'νέο', labels: [{ name: 'anamoni-egkrisis' }] },
+  { repo: 'YorgosPag/pagonis-bim', number: 406, title: 'Pset | ρολά', labels: [] },
+];
+const ANOIXTA_PR = [
+  { repo: 'YorgosPag/pagonis-elegxoi', number: 699, title: 'ΣΥΝ-01', labels: [{ name: 'lorida-b' }, { name: 'elegxthike-claude' }], isDraft: false },
+  { repo: 'YorgosPag/pagonis-elegxoi', number: 702, title: 'όριο 3', labels: [{ name: 'lorida-b' }], isDraft: false },
+  { repo: 'YorgosPag/pagonis-bim', number: 420, title: 'ρολά', labels: [{ name: 'lorida-a' }], isDraft: true },
+];
+const anoixtaGia = () => ({ plithi: Object.fromEntries(Object.entries(PLITHI).map(([r, p]) => [r, { eisitiriaAnoixta: p.ia, eisitiriaKleista: p.ik, prAnoixta: p.pa, prMerged: p.pm, prKleista: p.pk }])),
+  eisitiria: ANOIXTA_EI, prs: ANOIXTA_PR });
+const toRepo = args => args[args.indexOf('-R') + 1];
+
+function ftiaxeGh({ lista = [], sfalma = null, pr = PR, ei = ANOIXTA_EI, anoixtaPr = ANOIXTA_PR } = {}) {
   const klisis = [];
   const bodies = [];
   const megistoOrisma = { n: 0 };
@@ -21,6 +36,13 @@ function ftiaxeGh({ lista = [], sfalma = null, pr = PR } = {}) {
     const bf = args.indexOf('--body-file');
     if (bf >= 0) bodies.push(readFileSync(args[bf + 1], 'utf8'));
     if (sfalma && args[0] === sfalma) return { status: 1, stdout: '', stderr: 'boom' };
+    if (args[0] === 'api') {
+      const o = args.find(a => a.startsWith('o=')).slice(2), n = args.find(a => a.startsWith('n=')).slice(2), p = PLITHI[`${o}/${n}`];
+      const t = x => ({ totalCount: x });
+      return { status: 0, stdout: JSON.stringify({ data: { repository: { ia: t(p.ia), ik: t(p.ik), pa: t(p.pa), pm: t(p.pm), pk: t(p.pk) } } }), stderr: '' };
+    }
+    if (args[0] === 'pr' && args.includes('open')) return { status: 0, stdout: JSON.stringify(anoixtaPr.filter(p => p.repo === toRepo(args)).map(({ repo, ...r }) => r)), stderr: '' };
+    if (args[0] === 'issue' && args[1] === 'list' && !args.includes('--label')) return { status: 0, stdout: JSON.stringify(ei.filter(i => i.repo === toRepo(args)).map(({ repo, ...r }) => r)), stderr: '' };
     if (args[0] === 'pr') return { status: 0, stdout: JSON.stringify(pr.filter(p => args.includes(`YorgosPag/${p.repo.split('/').pop()}`) || args.includes(p.repo)).map(({ repo, ...r }) => r)), stderr: '' };
     if (args[0] === 'issue' && args[1] === 'list') return { status: 0, stdout: JSON.stringify(lista), stderr: '' };
     return { status: 0, stdout: 'https://github.com/x/y/issues/1\n', stderr: '' };
@@ -44,7 +66,7 @@ describe('μητρώο εργασιών', () => {
   });
   test('idempotent: ίδια δεδομένα → ίδιο body, και δεύτερη εκτέλεση χωρίς edit', async () => {
     assert.equal(ftiaxeBody(PR), ftiaxeBody([...PR].reverse()));
-    const g = ftiaxeGh({ lista: [{ number: 9, title: 'ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ', body: ftiaxeBody(PR) }] });
+    const g = ftiaxeGh({ lista: [{ number: 9, title: 'ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ', body: ftiaxeBody(PR, { anoixta: anoixtaGia() }) }] });
     assert.deepEqual(await enimeroseMitroo({ trexe: g.trexe }), { ok: true, allage: 'kamia', number: 9 });
     assert.ok(!g.klisis.some(k => k.startsWith('issue edit')));
   });
@@ -85,6 +107,58 @@ describe('μητρώο εργασιών', () => {
     assert.ok(g.klisis.some(k => k.includes('--body-file')) && !g.klisis.some(k => k.includes('--body ')));
     assert.ok(g.megistoOrisma.n < 8000, `μέγιστο όρισμα ${g.megistoOrisma.n}`);
     assert.ok(g.bodies[0].length > 8000);
+  });
+
+  // ΜΗΤΡ-ΕΡΓ-02 (#700)
+  test('σύνοψη στην αρχή: πλήθη ανοιχτών / κλειστών εισιτηρίων και PR ανά repo, πριν από τα ολοκληρωμένα', () => {
+    const b = ftiaxeBody(PR, { anoixta: anoixtaGia() });
+    assert.match(b, /\| elegxoi \| 113 \| 1 \| 1 \| 239 \| 2 \| 332 \| 15 \|/);
+    assert.match(b, /\| bim \| 23 \| 0 \| 0 \| 111 \| 1 \| 273 \| 4 \|/);
+    assert.ok(b.indexOf('## Σύνοψη') < b.indexOf('## Ανοιχτά PR') && b.indexOf('## Ανοιχτά PR') < b.indexOf('## Ανοιχτά εισιτήρια'));
+    assert.ok(b.indexOf('## Ανοιχτά εισιτήρια') < b.indexOf('## Ολοκληρωμένα') && b.indexOf('## Ολοκληρωμένα') < b.indexOf('### 2026-12'));
+    assert.match(b, /Ανοιχτά PR ανά λωρίδα: elegxoi: B 2 — bim: A 1\./);
+  });
+  test('λίστα ανοιχτών PR με λωρίδα και κατάσταση· εισιτήρια με εγκεκριμένο / αναμονή έγκρισης', () => {
+    const b = ftiaxeBody(PR, { anoixta: anoixtaGia() });
+    assert.match(b, /\| elegxoi \| `elegxoi#699` \| B \| ΔΕΚΤΟ · περιμένει «Εγκρίνω» \| ΣΥΝ-01 \|/);
+    assert.match(b, /\| elegxoi \| `elegxoi#702` \| B \| περιμένει έλεγχο \| όριο 3 \|/);
+    assert.match(b, /\| bim \| `bim#420` \| A \| πρόχειρο \| ρολά \|/);
+    assert.match(b, /\| elegxoi \| `elegxoi#700` \| εγκεκριμένο \| B \| ΜΗΤΡ-ΕΡΓ-02 \|/);
+    assert.match(b, /\| elegxoi \| `elegxoi#701` \| αναμονή έγκρισης \| — \| νέο \|/);
+    assert.match(b, /\| bim \| `bim#406` \| — \| — \| Pset \/ ρολά \|/);   // ασφάλεια τίτλου
+    assert.ok(b.indexOf('`elegxoi#702`') < b.indexOf('`elegxoi#699`'), 'νεότερα πρώτα');
+    assert.equal(katastasiPR([{ name: 'egkrithike' }, { name: 'elegxthike-claude' }]), 'εγκρίθηκε, προς merge');
+  });
+  test('μηδέν ανοιχτά: η σύνοψη υπάρχει πάντα, οι λίστες λένε «Κανένα.»', () => {
+    const b = ftiaxeBody([], { anoixta: { plithi: {}, eisitiria: [], prs: [] } });
+    assert.match(b, /\| elegxoi \| \? \| 0 \| 0 \| \? \|/);
+    assert.match(b, /## Ανοιχτά PR \(0\)\n\nΚανένα\./);
+    assert.match(b, /## Ανοιχτά εισιτήρια \(0\)\n\nΚανένα\./);
+    assert.match(b, /Ανοιχτά PR ανά λωρίδα: elegxoi: κανένα — bim: κανένα\./);
+  });
+  test('πολλά ανοιχτά: οι λίστες κόβονται στο μισό όριο με «πρώτα N από M», το σύνολο μένει στο όριο', () => {
+    const ei = Array.from({ length: 2000 }, (_, i) => ({ repo: 'YorgosPag/pagonis-elegxoi', number: i + 1, title: 'τίτλος '.repeat(8), labels: [] }));
+    const b = ftiaxeBody(PR, { anoixta: { ...anoixtaGia(), eisitiria: ei } });
+    assert.ok(b.length <= ORIO_BODY, `μέγεθος ${b.length}`);
+    assert.match(b, /## Ανοιχτά εισιτήρια \(πρώτα \d+ από 2000\)/);
+    assert.ok(b.includes('`elegxoi#2000`') && !b.includes('`elegxoi#1` '));
+    assert.match(b, /Ολοκληρωμένα PR: 3\./);
+    assert.ok(ftiaxeAnoixta({ eisitiria: ei }).join('\n').length <= ORIO_BODY / 2);
+  });
+  test('ασφάλεια τίτλων ανοιχτών: κανένα σκέτο #n, @ ή <!', () => {
+    const b = ftiaxeBody([], { anoixta: { plithi: {}, prs: [{ repo: 'YorgosPag/pagonis-bim', number: 5, title: 'Fix #12 @someone <!-- κρυφό', labels: [] }],
+      eisitiria: [{ repo: 'YorgosPag/pagonis-bim', number: 6, title: 'βλ. #9 @x', labels: [] }] } });
+    assert.ok(!/(^|[^a-z`])#\d/.test(b.replace(/`[a-z]+#\d+`/g, '')), 'σκέτο #n');
+    assert.ok(!b.includes('@someone') && !b.includes('@x') && !b.includes('<!-- κρυφό'));
+  });
+  test('enimeroseMitroo: διαβάζει πλήθη (GraphQL) και ανοιχτά, idempotent με ίδια δεδομένα', async () => {
+    const g = ftiaxeGh({ lista: [{ number: 9, title: 'ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ', body: 'παλιό' }] });
+    assert.equal((await enimeroseMitroo({ trexe: g.trexe })).allage, 'enimerosi');
+    assert.ok(g.klisis.some(k => k.startsWith('api graphql')));
+    assert.ok(g.klisis.some(k => k.startsWith('pr list -R YorgosPag/pagonis-bim --state open')));
+    assert.match(g.bodies[0], /\| elegxoi \| 113 \|/);
+    const g2 = ftiaxeGh({ lista: [{ number: 9, title: 'ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ', body: g.bodies[0] }] });
+    assert.equal((await enimeroseMitroo({ trexe: g2.trexe })).allage, 'kamia');
   });
   test('εισιτήριο βρίσκεται με ετικέτα ΚΑΙ τίτλο· με άλλον τίτλο δημιουργείται νέο', async () => {
     const g = ftiaxeGh({ lista: [{ number: 3, title: 'κάτι άλλο', body: '' }] });

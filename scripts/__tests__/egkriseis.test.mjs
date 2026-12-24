@@ -159,6 +159,18 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     amesiApantisi();
   });
 
+  test('ΜΗΤΡ-ΕΡΓ-02 (#700): η απόρριψη ξαναγράφει αμέσως το μητρώο· σφάλμα του δεν αλλάζει την απόρριψη', async () => {
+    for (const apotixia of [false, true]) {
+      const gh = fakeGh(neoPR());
+      let kliseisMitroou = 0;
+      ouraUpdates.push(patima(koumpi('a', 7, SHA)));
+      const d = { ...deps(gh), mitrooErgasion: async () => { kliseisMitroou += 1; if (apotixia) throw new Error('δίκτυο'); } };
+      assert.deepEqual((await gyros(d, 0, 0)).apotelesmata, ['aporrifthike']);
+      assert.equal(kliseisMitroou, 1);
+      assert.equal(gh.etiketes[0].prosthese, 'aporrifthike');
+    }
+  });
+
   test('άγνωστο chat id → «Δεν επιτρέπεται», καμία ενέργεια στο GitHub', async () => {
     const gh = fakeGh(neoPR());
     let rotithike = false;

@@ -438,6 +438,8 @@ async function ektelesePatima(cq, k, d, apotyxia) {
     d.apofasismena.add(kleidi);        // η αναμονή σβήστηκε ήδη πιο πάνω (πριν από κάθε έλεγχο έκδοσης)
     kataxorise('«Απορρίπτω»');
     await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'aporripsi', simeiosi });
+    // ΜΗΤΡ-ΕΡΓ-02 (#700): η απόρριψη κλείνει το PR ⇒ τα πλήθη / ανοιχτά αλλάζουν αμέσως· σφάλμα του μητρώου δεν επηρεάζει την απόρριψη.
+    if (d.mitrooErgasion) await d.mitrooErgasion().catch(e => d.log?.(`μητρώο εργασιών: ${e.message}`));
     return 'aporrifthike';
   }
   const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
