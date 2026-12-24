@@ -3,7 +3,10 @@
 // «όλου» στο IfcRelAggregates). Η σελίδα τα διαβάζει ήδη: «Όμοια» και συναρμολογήματα στο δέντρο ανάβουν μόνα τους.
 //
 // Ρύθμιση, στο config.json του έργου (χωρίς "glb_klasi" = κανένας εμπλουτισμός, όπως πριν)· και τα τρία πεδία
-// υποχρεωτικά — καμία προεπιλογή στον κώδικα, κάθε υπολογιστής έχει τις δικές του διαδρομές (ADR-0003):
+// υποχρεωτικά — καμία προεπιλογή στον κώδικα, κάθε υπολογιστής έχει τις δικές του διαδρομές (ADR-0003). Το "ifc" είναι
+// τιμή του έργου (πάντα στο config.json)· τα "python"/"pagonis_bim" είναι ίδια σε κάθε έργο του ίδιου υπολογιστή, οπότε
+// μπορούν να έρθουν και από μεταβλητή περιβάλλοντος (PAGONIS_GLB_KLASI_PYTHON / PAGONIS_GLB_KLASI_PAGONIS_BIM), όπως ήδη
+// γίνεται αλλού στο repository (π.χ. PAGONIS_FROUROS_FAKELOS) — όχι προεπιλογή στον κώδικα, ρητή τιμή του υπολογιστή:
 //   "glb_klasi": { "ifc": "<το IFC από το οποίο βγήκαν τα GLB>",
 //                  "python": "<πλήρης διαδρομή του python.exe του pagonis-bim>", "pagonis_bim": "<πλήρης διαδρομή του src/>" }
 //
@@ -33,15 +36,22 @@ export const SIMA_XORIS_KLASI = 'ΧΩΡΙΣ κλάση IFC / τύπο / γονέ
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 
+/** Το "python"/"pagonis_bim" του config.json, ή αλλιώς η μεταβλητή περιβάλλοντος PAGONIS_GLB_KLASI_<K> (ίδια τιμή σε κάθε
+ *  έργο του ίδιου υπολογιστή) — όχι προεπιλογή στον κώδικα, ρητή τιμή του υπολογιστή, όπως ήδη γίνεται στο repository
+ *  (π.χ. PAGONIS_FROUROS_FAKELOS, PAGONIS_CLAUDE). Λείπει και από τα δύο ⇒ undefined, το rythmiseis() πετάει σφάλμα. */
+const apoPerivallon = (r, k) => r[k] ?? process.env[`PAGONIS_GLB_KLASI_${k.toUpperCase()}`];
+
 /** Οι ρυθμίσεις "glb_klasi" ενός έργου (το αντικείμενο του config.json) σε μορφή εκτέλεσης· null = δεν έχει ρυθμιστεί.
- *  Καμία προεπιλογή στον κώδικα (ADR-0003): και τα τρία πεδία υποχρεωτικά, πλήρης διαδρομή του υπολογιστή. */
+ *  Καμία προεπιλογή στον κώδικα (ADR-0003): και τα τρία πεδία υποχρεωτικά, πλήρης διαδρομή του υπολογιστή· το "ifc" μόνο
+ *  από το config.json (τιμή του έργου)· τα "python"/"pagonis_bim" και από μεταβλητή περιβάλλοντος (apoPerivallon). */
 export function rythmiseis(r) {
   if (r == null) return null;
   if (typeof r !== 'object' || Array.isArray(r)) throw new Error('το "glb_klasi" του config.json δεν είναι αντικείμενο');
+  const timi = { ifc: r.ifc, python: apoPerivallon(r, 'python'), pagonis_bim: apoPerivallon(r, 'pagonis_bim') };
   for (const k of ['ifc', 'python', 'pagonis_bim']) {
-    if (typeof r[k] !== 'string' || !r[k] || !win32.isAbsolute(r[k])) throw new Error(`το "glb_klasi.${k}" του config.json δεν είναι πλήρης διαδρομή`);
+    if (typeof timi[k] !== 'string' || !timi[k] || !win32.isAbsolute(timi[k])) throw new Error(`το "glb_klasi.${k}" του config.json δεν είναι πλήρης διαδρομή`);
   }
-  return { ifc: r.ifc, python: r.python, pagonis_bim: r.pagonis_bim };
+  return timi;
 }
 
 /** Γιατί απέτυχε η εντολή, σε μία γραμμή. Αν έληξε το εξωτερικό χρονόμετρο του spawnSync (ο φύλακας του me_orio.mjs δεν

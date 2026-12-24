@@ -188,6 +188,25 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     assert.deepEqual(r, { ifc, python: ifc, pagonis_bim: ifc });
   });
 
+  test('ρυθμίσεις: "python"/"pagonis_bim" και από PAGONIS_GLB_KLASI_* όταν λείπουν από το config.json· το "ifc" όχι', () => {
+    const ifc = process.platform === 'win32' ? 'C:/x.ifc' : '/x.ifc';
+    const kalo = process.platform === 'win32' ? 'C:/y.exe' : '/y';
+    const prin = { python: process.env.PAGONIS_GLB_KLASI_PYTHON, pagonis_bim: process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM };
+    try {
+      process.env.PAGONIS_GLB_KLASI_PYTHON = kalo;
+      process.env.PAGONIS_GLB_KLASI_PAGONIS_BIM = kalo;
+      assert.deepEqual(rythmiseis({ ifc }), { ifc, python: kalo, pagonis_bim: kalo });
+      assert.deepEqual(rythmiseis({ ifc, python: ifc, pagonis_bim: ifc }), { ifc, python: ifc, pagonis_bim: ifc }); // το config.json προηγείται
+      delete process.env.PAGONIS_GLB_KLASI_PYTHON;
+      assert.throws(() => rythmiseis({ ifc, pagonis_bim: ifc }), /glb_klasi\.python.*πλήρης διαδρομή/);
+    } finally {
+      for (const [k, v] of Object.entries(prin)) {
+        const onoma = `PAGONIS_GLB_KLASI_${k.toUpperCase()}`;
+        if (v === undefined) delete process.env[onoma]; else process.env[onoma] = v;
+      }
+    }
+  });
+
   test('montela.mjs --elegxos: αποτυχία του glb-klasi δεν σταματά τον έλεγχο (προειδοποίηση + τα GLB όπως είναι)', () => {
     const s = stisimo();
     mkdirSync(join(s.R, 'scripts'));
