@@ -71,9 +71,11 @@ export function klimaka3d(ctx) {
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const riza = el('div', 'v3-klimaka');
   riza.setAttribute('role', 'group'); riza.setAttribute('aria-label', KEIMENA.omada); riza.hidden = true;
+  // ADR-0017: το αρχικό χρώμα κειμένου (--ink) είναι μόνο πριν φτάσει το πρώτο thema() — το φόντο/χρώμα τα ξαναγράφει
+  // το thema() με τα πραγματικά --paper/--ink του 3D, σε ανοιχτό και σκούρο θέμα.
   Object.assign(riza.style, { position: 'absolute', left: '50%', bottom: '10px', transform: 'translateX(-50%)', zIndex: '3', display: 'none',
     flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '2px 8px 6px', borderRadius: '8px', border: `1px solid ${MPLE}`,
-    background: 'rgb(255 255 255 / .9)', color: '#0a2540', font: '12px/1.2 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.2)' });
+    background: 'rgb(255 255 255 / .9)', color: 'var(--ink)', font: '12px/1.2 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.2)' });
   const svg = egg.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width', '140'); svg.setAttribute('height', '24'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', KEIMENA.rabdos(''));
   Object.assign(svg.style, { display: 'block', overflow: 'visible' });
@@ -82,8 +84,9 @@ export function klimaka3d(ctx) {
   const keimeno = el('span', 'v3-klimaka-e');
   keimeno.setAttribute('role', 'status'); keimeno.title = KEIMENA.endeixiT;
   Object.assign(keimeno.style, { fontWeight: '600', minWidth: '58px', fontVariantNumeric: 'tabular-nums' });
+  // ADR-0017: tokens του koino.css (--paper/--ink) αντί για #fff/#123 — ίδια λογιστική χρώματος με το riza παραπάνω.
   const styl = { font: '600 12px/1.2 system-ui, sans-serif', minHeight: '24px', minWidth: '24px', padding: '0 6px', borderRadius: '6px',
-    border: `1px solid ${MPLE}`, background: '#fff', color: '#123', cursor: 'pointer' };
+    border: `1px solid ${MPLE}`, background: 'var(--paper)', color: 'var(--ink)', cursor: 'pointer' };
   if (para?.matchMedia?.('(pointer: coarse)')?.matches) Object.assign(styl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
   const koumpia = KOUMPIA.map(N => {
     const b = el('button', 'v3-klimaka-k', `1:${N}`);
