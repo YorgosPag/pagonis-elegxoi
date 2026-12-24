@@ -26,7 +26,7 @@ const opsi = (kamera = 'orth') => ({
 });
 const neo = (allagi = {}) => themaDiorthosis({
   titlos: 'Μετακίνηση φρεατίου ΣΤ-Λ3', entoli: 'Μετακίνησε το φρεάτιο 30 εκ. ανατολικά <ώστε> να μη χτυπά το δοκάρι & τον τοίχο.',
-  stoixeia: [G1, G2, G1], opsi: opsi(), stigmiotypo: PNG, syggrafeas: 'Γιώργος', ypefthynos: 'Α', akinito: 'A-DI-2.03',
+  stoixeia: [G1, G2, G1], opsi: opsi(), stigmiotypo: PNG, syggrafeas: 'Γιώργος', ypefthynos: 'Α', akinito: 'K-QQ-2.03',
   guid: GUID, guidOpsis: GOPSI, dimiourgia: '2026-12-20T10:00:00.000Z', ...allagi,
 });
 
@@ -52,7 +52,7 @@ test('νέα εντολή διόρθωσης: στοιχεία (μοναδικά
   assert.equal(t.opseis.length, 1);
   assert.equal(t.opseis[0].guid, GOPSI);
   assert.equal(t.opseis[0].stigmiotypo, PNG);
-  assert.equal(t.akinito, 'A-DI-2.03');
+  assert.equal(t.akinito, 'K-QQ-2.03');
   assert.deepEqual(egkyroThema3d(t), t, 'ό,τι βγαίνει ξαναπερνά τον έλεγχο ίδιο');
 });
 

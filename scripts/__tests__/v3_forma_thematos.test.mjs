@@ -162,13 +162,13 @@ test('η σελίδα μελέτης χτίζει τα ίδια πεδία απ�
   assert.doesNotMatch(src, /onomaEidikotitas|TYPOI_XEIROKINITON|SOVAROTITES/, 'καμία δική της λίστα επιλογών');
   // ίδια πεδία με τη σελίδα ελέγχων: ίδιο module, άλλο πρόθεμα, ίδιες επιλογές
   const K = formaThematos(stiseDoc(), { prothema: 'v3th' }), M = formaThematos(stiseDoc(), {
-    prothema: 'meleti-th', prostheta: prosthetaPediaMeletis({ kwd: 'A-DI-1.01', styl: () => 'realistiko' }) });
+    prothema: 'meleti-th', prostheta: prosthetaPediaMeletis({ kwd: 'K-QQ-1.01', styl: () => 'realistiko' }) });
   assert.deepEqual(Object.keys(M.pedia), Object.keys(K.pedia));
   for (const k of ['typos', 'sovarotita', 'ypefthynos', 'proigoumeno']) assert.deepEqual(epiloges(M.pedia[k]), epiloges(K.pedia[k]), k);
   for (const k of ['titlos', 'entoli', 'apothikefsi', 'akyro']) assert.equal(M.pedia[k].parentNode?.textContent ?? '', K.pedia[k].parentNode?.textContent ?? '', k);
   M.anoixe({});
   const dd = ola(M.pedia.prostheta).filter(x => x.tagName === 'DD');
-  assert.deepEqual(dd.map(x => [x.dataset.pedio, x.textContent]), [['akinito', 'A-DI-1.01'], ['styl', ONOMATA_STYL.realistiko]]);
+  assert.deepEqual(dd.map(x => [x.dataset.pedio, x.textContent]), [['akinito', 'K-QQ-1.01'], ['styl', ONOMATA_STYL.realistiko]]);
   K.anoixe({});
   assert.equal(K.pedia.prostheta.children.length, 0, 'η σελίδα ελέγχων δεν έχει πρόσθετα');
 });

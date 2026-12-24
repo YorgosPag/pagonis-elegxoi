@@ -15,14 +15,14 @@ const tetragono = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // ιδιοκτησία 10×10 και κλιμακοστάσιο 3×3 μέσα της, και ένα διπλανό διαμέρισμα
 const PERIOXES = [
   { t: 'ΣΚ-1', p: tetragono(2, 2, 5, 5), h: [] },
-  { t: 'A-ME-5.02', p: tetragono(0, 0, 10, 10), h: [] },
-  { t: 'A-ME-5.03', p: tetragono(10, 0, 20, 10), h: [] },
+  { t: 'K-QQ-5.02', p: tetragono(0, 0, 10, 10), h: [] },
+  { t: 'K-QQ-5.03', p: tetragono(10, 0, 20, 10), h: [] },
   { t: '', p: tetragono(0, 0, 30, 30), h: [] },   // χωρίς ετικέτα: δεν μετρά
 ];
 const FEATS = [
   { gid: G1, ifc: 'IfcCovering.FLOORING', typos: 'Πάτημα', n: 'ΠΑΤΗΜΑ_5_04', bb: [0, 0, 0, 1, 1, 1] },
   { gid: [G2], ifc: 'IfcStair', n: 'ΣΚΑΛΑ_Α', bb: [0, 0, 0, 3, 3, 3] },
-  { ifc: 'IfcSpace', kod: 'A-ME-5.02', n: 'Σαλόνι', bb: [0, 14, -10, 10, 17, 0] },
+  { ifc: 'IfcSpace', kod: 'K-QQ-5.02', n: 'Σαλόνι', bb: [0, 14, -10, 10, 17, 0] },
   { ifc: 'IfcZone', n: 'ΙΔΙΟΚΤΗΣΙΑ_Α', bb: [-1, 14, -11, 20, 18, 1] },
   { ifc: 'IfcSpace', n: 'Άλλος', bb: [50, 14, 50, 60, 17, 60] },
 ];
@@ -46,17 +46,17 @@ test('anatheorisiApoEggrafo: κωδικός αναθεώρησης από το �
 });
 
 test('xoroiSeKatopsi: από τη μεγαλύτερη περιοχή στη μικρότερη, χωρίς κενές ετικέτες και διπλά', () => {
-  assert.deepEqual(xoroiSeKatopsi(PERIOXES, { x: 3, y: 3 }), ['A-ME-5.02', 'ΣΚ-1']);
-  assert.deepEqual(xoroiSeKatopsi(PERIOXES, { x: 8, y: 8 }), ['A-ME-5.02']);
+  assert.deepEqual(xoroiSeKatopsi(PERIOXES, { x: 3, y: 3 }), ['K-QQ-5.02', 'ΣΚ-1']);
+  assert.deepEqual(xoroiSeKatopsi(PERIOXES, { x: 8, y: 8 }), ['K-QQ-5.02']);
   assert.deepEqual(xoroiSeKatopsi(PERIOXES, { x: 25, y: 25 }), []);
   assert.deepEqual(xoroiSeKatopsi(PERIOXES, null), []);
-  assert.deepEqual(xoroiSeKatopsi([...PERIOXES, PERIOXES[0]], { x: 3, y: 3 }), ['A-ME-5.02', 'ΣΚ-1']);
+  assert.deepEqual(xoroiSeKatopsi([...PERIOXES, PERIOXES[0]], { x: 3, y: 3 }), ['K-QQ-5.02', 'ΣΚ-1']);
   // τρύπα: το σημείο στην τρύπα δεν είναι μέσα
   assert.deepEqual(xoroiSeKatopsi([{ t: 'Αυλή', p: tetragono(0, 0, 10, 10), h: [tetragono(4, 4, 6, 6)] }], { x: 5, y: 5 }), []);
 });
 
 test('xoroiSe3d: IfcSpace / IfcZone που περιέχουν το σημείο, κωδικός πριν από το όνομα, ο μεγαλύτερος πρώτα', () => {
-  assert.deepEqual(xoroiSe3d(FEATS, [5, 15, -5]), ['ΙΔΙΟΚΤΗΣΙΑ_Α', 'A-ME-5.02']);
+  assert.deepEqual(xoroiSe3d(FEATS, [5, 15, -5]), ['ΙΔΙΟΚΤΗΣΙΑ_Α', 'K-QQ-5.02']);
   assert.deepEqual(xoroiSe3d(FEATS, [0.5, 0.5, 0.5]), [], 'στοιχεία που δεν είναι χώροι δεν μετρούν');
   assert.deepEqual(xoroiSe3d(FEATS, { x: 5, y: 15 }), [], 'χωρίς z δεν ψάχνει στο 3D');
   assert.deepEqual(xoroiSe3d(null, [5, 15, -5]), []);
@@ -73,19 +73,19 @@ test('stoixeioApoFeature: κλάση IFC + όνομα, πρώτο έγκυρο G
 test('syllogiPlaisiou από την κάτοψη: όροφος, χώροι, στοιχείο, αναθεώρηση, έκδοση, σημείο', () => {
   const p = syllogiPlaisiou({ apo: 'katopsi', orofos: '5ΟΣ', perioxes: PERIOXES, simeio2d: { x: 3.14159, y: 3 }, stoixeia: [],
     eggrafo: 'ZERVA_P05.ifc', ekdosi: '45.22.0' });
-  assert.deepEqual(p, { v: 1, apo: 'katopsi', orofos: '5ΟΣ', xoros: 'A-ME-5.02 · ΣΚ-1', stoixeia: [], anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 3.142, y: 3 } });
-  assert.equal(protinomenosTitlos(p), '5ΟΣ · A-ME-5.02 · Σκάλα', 'ΣΚ-… χωρίς στοιχείο 3D → «Σκάλα»');
+  assert.deepEqual(p, { v: 1, apo: 'katopsi', orofos: '5ΟΣ', xoros: 'K-QQ-5.02 · ΣΚ-1', stoixeia: [], anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 3.142, y: 3 } });
+  assert.equal(protinomenosTitlos(p), '5ΟΣ · K-QQ-5.02 · Σκάλα', 'ΣΚ-… χωρίς στοιχείο 3D → «Σκάλα»');
 });
 
 test('syllogiPlaisiou από το 3D: χώροι κάτοψης + IfcSpace, σημείο του 3D, στοιχεία με κλάση', () => {
   const p = syllogiPlaisiou({ apo: '3d', orofos: '5ΟΣ', perioxes: PERIOXES, simeio2d: { x: 8, y: 8 }, feats3d: FEATS, thesi3d: [5, 15, -5],
     stoixeia: [FEATS[0], FEATS[1], null], eggrafo: null, ekdosi: 45 });
-  assert.equal(p.xoros, 'A-ME-5.02 · ΙΔΙΟΚΤΗΣΙΑ_Α', 'ίδιος χώρος από κάτοψη και 3D: μία φορά');
+  assert.equal(p.xoros, 'K-QQ-5.02 · ΙΔΙΟΚΤΗΣΙΑ_Α', 'ίδιος χώρος από κάτοψη και 3D: μία φορά');
   assert.deepEqual(p.simeio, { x: 5, y: 15, z: -5 });
   assert.deepEqual(p.stoixeia.map(s => s.onoma), ['ΠΑΤΗΜΑ_5_04', 'ΣΚΑΛΑ_Α']);
   assert.equal(p.anatheorisi, null);
   assert.equal(p.ekdosi, '45');
-  assert.equal(protinomenosTitlos(p), '5ΟΣ · A-ME-5.02 · Δάπεδο');
+  assert.equal(protinomenosTitlos(p), '5ΟΣ · K-QQ-5.02 · Δάπεδο');
   assert.equal(syllogiPlaisiou({ apo: 'άλλο' }), null, 'άγνωστη προέλευση');
 });
 
@@ -116,13 +116,13 @@ test('katigoria / protinomenosTitlos: PredefinedType πρώτα, μετά κλά
 });
 
 test('grammesPlaisiou / syntomoPlaisio / keimenoSimeiou: κείμενα για φόρμα, issue, Telegram', () => {
-  const p = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'A-ME-5.02 · ΣΚ-1', stoixeia: [{ gid: G1, klasi: 'IfcCovering', onoma: 'ΠΑΤΗΜΑ_5_04' }],
+  const p = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'K-QQ-5.02 · ΣΚ-1', stoixeia: [{ gid: G1, klasi: 'IfcCovering', onoma: 'ΠΑΤΗΜΑ_5_04' }],
     anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 12.345, y: -3.21 } };
   assert.deepEqual(grammesPlaisiou(p), [
-    { k: 'Όροφος', v: '5ΟΣ' }, { k: 'Χώρος', v: 'A-ME-5.02 · ΣΚ-1' }, { k: 'Στοιχείο', v: 'IfcCovering · ΠΑΤΗΜΑ_5_04' },
+    { k: 'Όροφος', v: '5ΟΣ' }, { k: 'Χώρος', v: 'K-QQ-5.02 · ΣΚ-1' }, { k: 'Στοιχείο', v: 'IfcCovering · ΠΑΤΗΜΑ_5_04' },
     { k: 'Μοντέλο · σελίδα', v: 'P05 · 45.22.0' }, { k: 'Προέλευση', v: 'Κάτοψη · x 12,35 · y −3,21 μ.' },
   ]);
-  assert.equal(syntomoPlaisio(p), '5ΟΣ · A-ME-5.02 · ΣΚ-1 · IfcCovering · ΠΑΤΗΜΑ_5_04 · P05 · 45.22.0 · Κάτοψη');
+  assert.equal(syntomoPlaisio(p), '5ΟΣ · K-QQ-5.02 · ΣΚ-1 · IfcCovering · ΠΑΤΗΜΑ_5_04 · P05 · 45.22.0 · Κάτοψη');
   assert.equal(keimenoSimeiou({ x: 1, y: 2, z: 3 }, '3d'), 'x 1,00 · y 2,00 · z 3,00 μ. (άξονες 3D)');
   const polla = { apo: '3d', stoixeia: [{ gid: G1 }, { klasi: 'IfcWall' }, { onoma: 'Α' }, { onoma: 'Β' }, { onoma: 'Γ' }] };
   assert.deepEqual(grammesPlaisiou(polla), [{ k: 'Στοιχεία', v: `${G1}; IfcWall; Α (+2 ακόμη)` }, { k: 'Προέλευση', v: '3D' }]);
@@ -164,8 +164,8 @@ const opsi = () => ({
     clipping_planes: [], components: { visibility: { default_visibility: true, exceptions: [] } },
   },
 });
-const PLAISIO = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'A-ME-5.02 · ΣΚ-1', stoixeia: [], anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 3, y: 3 } };
-const neo = (a = {}) => themaDiorthosis({ titlos: '5ΟΣ · A-ME-5.02 · Σκάλα', stoixeia: [], katopsi: { x: 3, y: 3, orofos: '5' }, opsi: opsi(),
+const PLAISIO = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'K-QQ-5.02 · ΣΚ-1', stoixeia: [], anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 3, y: 3 } };
+const neo = (a = {}) => themaDiorthosis({ titlos: '5ΟΣ · K-QQ-5.02 · Σκάλα', stoixeia: [], katopsi: { x: 3, y: 3, orofos: '5' }, opsi: opsi(),
   syggrafeas: 'Δοκιμή', ypefthynos: 'Α', guid: '00000001-5d4a-4b6f-9a7e-0c1d2e3f4a5b', guidOpsis: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a',
   dimiourgia: '2026-12-21T10:00:00.000Z', ...a });
 
@@ -194,7 +194,7 @@ test('syzitisiUI: το πλαίσιο του θέματος φαίνεται π�
   assert.equal(dls().length, 0);
   ui.ananeosi(neo({ plaisio: PLAISIO }));
   assert.equal(dls().length, 1);
-  assert.ok(dig(dls()[0], n => n.tag === 'dd' && n.textContent === 'A-ME-5.02 · ΣΚ-1').length);
+  assert.ok(dig(dls()[0], n => n.tag === 'dd' && n.textContent === 'K-QQ-5.02 · ΣΚ-1').length);
   ui.ananeosi(neo());
   assert.equal(dls().length, 0, 'θέμα χωρίς πλαίσιο: τίποτα');
 });
