@@ -124,3 +124,29 @@ test('1400 px: όλες οι ομάδες ορατές, κανένα «⋯»· �
     assert.equal(await kinisi(), 0);
   } finally { await s.kleise(); }
 });
+
+for (const platos of [1400, 390]) test(`${platos} px: το μενού «Τομή» χωρά στο πλαίσιο του 3D και η γραμμή δεν κυλά πλάγια, ούτε όταν το μενού φαρδαίνει ή κλείνει`, EPILOGES, async () => {
+  const s = await anoixe3D(platos);
+  try {
+    const metra = () => s.trexe(`const p = document.querySelector('#v3p'), m = document.querySelector('#v3tomi'), k = document.querySelector('#v3tomik');
+      const a = p.getBoundingClientRect(), b = m.getBoundingClientRect();
+      return { mesa: b.left >= a.left && b.right <= a.right, platos: Math.round(b.width), kylisi: p.scrollLeft, koumpi: Math.round(k.getBoundingClientRect().left) };`);
+    await s.klik('#v3tomik');
+    const prin = await metra();
+    assert.deepEqual([prin.mesa, prin.kylisi], [true, 0], JSON.stringify(prin));
+    await s.klik('#v3cuts [data-c=y]');   // εμφανίζεται το ρυθμιστικό της θέσης
+    await s.trexe(`document.querySelector('#v3flip').scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 200));`);
+    const meta = await metra();
+    assert.deepEqual([meta.mesa, meta.kylisi, meta.koumpi], [true, 0, prin.koumpi], JSON.stringify(meta));
+    // τα νούμερα διαβάζονται ολόκληρα (π.χ. «+1,00») και στο στενό μενού
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#v3tomi input.v3num')].filter(e => e.getClientRects().length && (!e.value || e.scrollWidth > e.clientWidth)).map(e => e.id);`), []);
+    if (platos === 1400) {   // περιεχόμενο που φαρδαίνει με ανοιχτό μενού (π.χ. μεγαλύτερο μήνυμα): ξαναμετριέται
+      await s.trexe(`const d = document.createElement('div'); d.style.cssText = 'width:680px;height:4px;flex:none'; document.querySelector('#v3tomi').append(d); await new Promise(r => setTimeout(r, 200));`);
+      const fardy = await metra();
+      assert.deepEqual([fardy.mesa, fardy.kylisi, fardy.platos > meta.platos], [true, 0, true], JSON.stringify(fardy));
+    }
+    await s.klik('#v3tomik');
+    await new Promise(r => setTimeout(r, 300));
+    assert.equal((await metra()).koumpi, prin.koumpi);
+  } finally { await s.kleise(); }
+});

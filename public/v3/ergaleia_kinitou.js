@@ -29,6 +29,9 @@ export const CSS_KINITOU = `
 .bar .fl>span:not(.k-seg){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .bar #checks,.bar #floors{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
 .bar #checks>*,.bar #floors>*{flex:none}
+.k-menou-lista .v3sl{flex-wrap:wrap}
+.k-menou-lista .v3sl>*{flex:none}
+.k-menou-lista .v3sl>input[type=range]{flex:1 1 60%}
 }
 `;
 
