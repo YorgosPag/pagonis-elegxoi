@@ -185,6 +185,8 @@ export function syndeseSelida({ pinakas, v3, kwdGrammis = protiKeli, egg = pinak
     if (s) cache.set(kwd, s);                      // κενό δεν φυλάγεται: ο όροφος μπορεί να φορτώσει αργότερα
     return s;
   };
+  // #696: νέα φόρτωση ορόφων / μοντέλου (γεγονός «orofoi») → νέα feats και ids· ο παλιός στόχος δεν ισχύει πια.
+  const xeOrofoi = v3.on?.('orofoi', () => cache.clear());
   const P = deseGrammesPinaka(pinakas, { elegktis, stoxos });
   let apoEmena = null;
   const klik = e => {                                // κλικ / Enter σε γραμμή → επιλογή στο 3D (και η σελίδα κάνει τα δικά της)
@@ -236,6 +238,7 @@ export function syndeseSelida({ pinakas, v3, kwdGrammis = protiKeli, egg = pinak
       P.lyse();
       pinakas.removeEventListener('click', klik);
       if (typeof xeEpilogi === 'function') xeEpilogi();
+      if (typeof xeOrofoi === 'function') xeOrofoi();
       koumpi?.removeEventListener('click', statheroAk);
       koumpi?.remove?.();
       egg.body?.classList?.remove(KLASI_SOMATOS, KLASI_STATHERO);

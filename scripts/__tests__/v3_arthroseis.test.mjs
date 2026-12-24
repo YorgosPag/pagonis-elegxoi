@@ -133,6 +133,13 @@ test('OperationType πόρτας: SINGLE_SWING_LEFT → μεντεσέδες σ�
   assertKonta(A.thesiSimeiou(d, 1, [2, 1, 5]), [2.9, 1, 5 - 0.9]);
 });
 
+test('OperationType (#696): εκφυλισμένο πλαίσιο (x ∥ z) → αποτυχία με λόγο, όχι σιωπηλό +1', () => {
+  const [r] = A.protypaApoOperationType('SINGLE_SWING_LEFT', { ...PLAISIO, x: [0, 1, 0] });
+  assert.equal(r.ok, false);
+  assert.equal(r.logos, A.LOGOS_XORIS_FORA_PLAISIOU);
+  assert.equal(A.arthroseisStoixeiou({ gid: 'D', operationType: 'SINGLE_SWING_LEFT', plaisio: { ...PLAISIO, x: [0, 1, 0] } }).choris, A.LOGOS_XORIS_FORA_PLAISIOU);
+});
+
 test('OperationType: δίφυλλη, συρόμενη, ρολό, ανοιγόμενο-ανακλινόμενο, σταθερό, άγνωστο', () => {
   assert.equal(A.protypaApoOperationType('DOUBLE_PANEL_SINGLE_SWING', PLAISIO).length, 2);
   const s = kali(A.protypaApoOperationType('SLIDING_TO_LEFT', PLAISIO)[0]);

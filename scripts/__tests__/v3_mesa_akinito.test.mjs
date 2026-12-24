@@ -5,7 +5,7 @@ import './v3_three.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { KEIMENA, einaiTouAkinitou, katastasiKoumpiou, koumpiMpesMesa, vresAkinito, xorosAkinitou, xorosEisodou } = await import('../../public/v3/mesa_akinito.js');
+const { KEIMENA, einaiTouAkinitou, katastasiKoumpiou, koumpiMpesMesa, vresAkinito, xorosAkinitou, xorosEisodou, STO_IDIO_DAPEDO } = await import('../../public/v3/mesa_akinito.js');
 const index = await import('../../public/v3/index.js');
 
 // Όροφος Α (στάθμη 3,00): ακίνητο K-QQ-1.01 (κουτί 10×8) με δύο δωμάτια, ακίνητο K-QQ-1.010 δίπλα, πλάκα.
@@ -55,6 +55,17 @@ test('είσοδος: στο μεγαλύτερο δωμάτιο του ακιν
   assert.equal(xorosEisodou(orofosA, 'K-QQ-1.01'), 1, 'στο σαλόνι, όχι στον (μεγαλύτερο) ημιυπαίθριο');
   assert.equal(xorosEisodou(orofosA, 'K-QQ-1.02'), 4);
   assert.equal(xorosEisodou(orofosA, 'K-QQ-1.010'), 3, 'ο γείτονας δεν «κλέβει» δωμάτια');
+});
+
+test('μεζονέτα (#696): κουτί δύο σταθμών → είσοδος στο ΚΑΤΩ επίπεδο, όχι στο μεγαλύτερο δωμάτιο του πάνω', () => {
+  const H = 2.9, mez = [
+    { n: 'Μεζονέτα Μ1', kod: 'K-QQ-1.07', ifc: 'IfcSpace.INTERNAL', bb: [0, L, -8, 10, L + 2 * H, 0] },
+    { n: 'ΣΑΛΟΝΙ', kod: 'K-QQ-1.07-01', ifc: 'IfcSpace', bb: [0.2, L, -7.8, 5, L + H, -2] },                 // κάτω, μικρότερο
+    { n: 'ΥΠΝΟΔΩΜΑΤΙΑ', kod: 'K-QQ-1.07-05', ifc: 'IfcSpace', bb: [0.2, L + H, -7.8, 9.8, L + 2 * H, -0.2] }, // πάνω, μεγαλύτερο
+  ];
+  assert.equal(xorosEisodou(mez, 'K-QQ-1.07'), 1);
+  assert.equal(xorosEisodou(mez.filter((_, i) => i !== 1), 'K-QQ-1.07'), 0, 'μόνο πάνω δωμάτια: ο χώρος του ακινήτου');
+  assert.equal(STO_IDIO_DAPEDO, 0.5);
 });
 
 test('πολλοί όροφοι: βρίσκει τον όροφο· πρώτα ο ζητούμενος· δέχεται Map με rec.feats', () => {

@@ -82,7 +82,7 @@ export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
  * ΦΥΛ-ΣΦΑΛΜΑ-01 (#550, απόφαση Γιώργου 24/12): ανοίγει το ΠΡΑΓΜΑΤΙΚΟ φύλλο του κουφώματος, δηλαδή το προφίλ (IfcMember) ΜΑΖΙ με
  * τον υαλοπίνακά του: τα IfcPlate του ίδιου κουφώματος (ίδιος `goneas`) που βρίσκονται μέσα στο κουτί του φύλλου (`meli`).
  * Πριν γύριζε μόνο το ανθρακί προφίλ και το τζάμι έμενε στο τελάρο. Τίποτα δεν φτιάχνεται από κώδικα· ό,τι λείπει από το GLB μένει κλειστό. Άξονας = {p0: κάτω μεντεσές, p1: πάνω μεντεσές} (κέντρα, κόσμος).
- * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, meli: number[], fora: number[]|null, proshmoMentesedon: 1|-1|0}[], choris: {index, gid, onoma, logos}[]}}
+ * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, kentro: number[], meli: number[], fora: number[]|null, proshmoMentesedon: 1|-1|0}[], choris: {index, gid, onoma, logos}[]}}
  */
 export function vresFylla(feats) {
   const mentesedes = [];
