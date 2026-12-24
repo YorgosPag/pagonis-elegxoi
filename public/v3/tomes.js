@@ -32,6 +32,10 @@ export function tomes(ctx) {
   const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null };
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const plB = AXONES.map(() => new THREE.Plane());
+  // ΤΟΜΗ-DEB-01 (#585): το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
+  // (σύρσιμο λαβής, slider) μία ενημέρωση ανά ριπή, όχι μία ανά γεγονός. Τα επίπεδα κοπής (renderer.clippingPlanes)
+  // μένουν σύγχρονα για άμεση οπτική ανάδραση· μόνο το γέμισμα καθυστερεί.
+  let xronosGemismatos = null;
 
   // --- επικάλυψη (ακμές + λαβές του κουτιού): δική της σκηνή, χωρίς επίπεδα τομής, πάντα μπροστά
   const epikalypsi = new THREE.Scene();
@@ -169,7 +173,12 @@ export function tomes(ctx) {
     akmes.visible = !!s.kouti; for (const m of labes) m.visible = !!s.kouti;
     epikalypsi.visible = !!s.kouti || etV.visible;
     renderer.clippingPlanes = energa;
-    for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
+    clearTimeout(xronosGemismatos);
+    xronosGemismatos = setTimeout(() => {
+      xronosGemismatos = null;
+      for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
+      ctx.zitaSxediasi();
+    }, 100);
     // Πλευρά των υλικών (ΤΟΜ-ΦΟΡΑ): διπλή και με τομή, εκτός από X-ray (emfanisi.pleyres). Πριν, με τομή τα «κλειστά» γίνονταν
     // FrontSide σε κάθε προβολή: σε καθρεφτισμένα κομμάτια με ανάποδα τρίγωνα η κοντινή όψη του τοίχου πετιόταν και φαίνονταν
     // μέσα από αυτόν τα κουφώματα που είναι πίσω του. Το γέμισμα (gemisma.js) γράφει βάθος πάνω στο επίπεδο πριν από το μοντέλο.
@@ -273,6 +282,7 @@ export function tomes(ctx) {
     /** Νέο θέμα (φωτεινό / σκοτεινό): οι ετικέτες ξαναγράφονται με τα νέα χρώματα. */
     thema() { if (etV.visible) grapse(etV, etV.userData.keimeno); ctx.zitaSxediasi(); },
     katastrofi() {
+      clearTimeout(xronosGemismatos);
       geoLavis.dispose(); labes.forEach(m => m.material.dispose()); akmes.geometry.dispose(); akmes.material.dispose();
       etV.material.map.dispose(); etV.material.dispose(); etH.el?.remove?.();
     },

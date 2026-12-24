@@ -426,3 +426,23 @@ test('ΤΟΜ-01-Δ1 (#46): gidLista και oratotitaBcf με λίστες', () =
   assert.deepEqual(r.visibility.exceptions, [{ ifc_guid: 'a' }, { ifc_guid: 'b' }]);
   assert.equal(r.xoris_gid, 1, 'λίστα χωρίς GUID = χωρίς GlobalId');
 });
+
+test('ΤΟΜΗ-DEB-01 (#585): ριπή γεγονότων σύρσιμου → μία ενημέρωση gemisma.kommena ανά ριπή, όχι μία ανά γεγονός', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { ctx, t: api } = neoCtx();
+  ctx.FL.set('1', {}); ctx.FL.set('2', {});
+  let klisis = 0;
+  ctx.gemisma.kommena = () => { klisis++; };
+  api.katheti('x');
+  for (let i = 0; i <= 10; i++) api.syre(i / 10);   // ριπή: 11 γεγονότα σύρσιμου
+  assert.equal(klisis, 0, 'όσο τρέχει η ριπή, καμία ενημέρωση ακόμα');
+  t.mock.timers.tick(99);
+  assert.equal(klisis, 0, 'λίγο πριν τα 100 ms από το τελευταίο γεγονός, ακόμα καμία');
+  t.mock.timers.tick(1);
+  assert.equal(klisis, 2, 'μία ενημέρωση ανά ριπή, για τους 2 ορόφους');
+  // νέα, ανεξάρτητη ριπή μετά το πέρας της πρώτης
+  api.syre(0.5); api.syre(0.6);
+  t.mock.timers.tick(100);
+  assert.equal(klisis, 4, 'νέα ριπή → νέα ενημέρωση (2 ορόφους ξανά)');
+  ctx.tomes.katastrofi();   // ο χρονιστής της ενημέρωσης καθαρίζεται, όχι μόνο οι γεωμετρίες
+});
