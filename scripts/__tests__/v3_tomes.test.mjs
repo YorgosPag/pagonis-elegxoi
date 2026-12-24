@@ -427,22 +427,40 @@ test('ΤΟΜ-01-Δ1 (#46): gidLista και oratotitaBcf με λίστες', () =
   assert.equal(r.xoris_gid, 1, 'λίστα χωρίς GUID = χωρίς GlobalId');
 });
 
-test('ΤΟΜΗ-DEB-01 (#585): ριπή γεγονότων σύρσιμου → μία ενημέρωση gemisma.kommena ανά ριπή, όχι μία ανά γεγονός', t => {
+test('ΤΟΜΗ-DEB-01 (#585): debounce leading + trailing, flush, cancel (ψεύτικο ρολόι)', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const kl = [], d = L.debounce(x => kl.push(x), 100);
+  d(1); assert.deepEqual(kl, [1], 'leading: η πρώτη κλήση αμέσως');
+  d(2); d(3); t.mock.timers.tick(99); d(4);   // το παράθυρο μετρά από την τελευταία κλήση
+  t.mock.timers.tick(99); assert.deepEqual(kl, [1]);
+  t.mock.timers.tick(1); assert.deepEqual(kl, [1, 4], 'trailing: μία κλήση, με τα τελευταία ορίσματα');
+  t.mock.timers.tick(500); d(5); assert.deepEqual(kl, [1, 4, 5], 'νέα ριπή: πάλι αμέσως');
+  t.mock.timers.tick(100); assert.deepEqual(kl, [1, 4, 5], 'ριπή μίας κλήσης: χωρίς trailing');
+  d(6); d(7); assert.equal(d.ekkremei(), true); d.flush(); assert.deepEqual(kl, [1, 4, 5, 6, 7], 'flush: η εκκρεμής τώρα');
+  t.mock.timers.tick(100); assert.deepEqual(kl, [1, 4, 5, 6, 7], 'μετά το flush τίποτα διπλό');
+  d(8); d(9); d.cancel(); t.mock.timers.tick(100); assert.deepEqual(kl, [1, 4, 5, 6, 7, 8], 'cancel: η εκκρεμής πετιέται');
+});
+
+test('ΤΟΜΗ-DEB-01 (#585): ριπή σύρσιμου → η πρώτη αλλαγή γεμίζει αμέσως, οι υπόλοιπες σε ΜΙΑ ενημέρωση στο τέλος', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { ctx, t: api } = neoCtx();
   ctx.FL.set('1', {}); ctx.FL.set('2', {});
-  let klisis = 0;
-  ctx.gemisma.kommena = () => { klisis++; };
+  const kl = [];
+  ctx.gemisma.kommena = (rec, energa) => kl.push(energa);
   api.katheti('x');
+  assert.equal(kl.length, 2, 'leading: αμέσως, για τους 2 ορόφους');
   for (let i = 0; i <= 10; i++) api.syre(i / 10);   // ριπή: 11 γεγονότα σύρσιμου
-  assert.equal(klisis, 0, 'όσο τρέχει η ριπή, καμία ενημέρωση ακόμα');
   t.mock.timers.tick(99);
-  assert.equal(klisis, 0, 'λίγο πριν τα 100 ms από το τελευταίο γεγονός, ακόμα καμία');
+  assert.equal(kl.length, 2, 'όσο τρέχει η ριπή, καμία ενημέρωση ακόμα');
   t.mock.timers.tick(1);
-  assert.equal(klisis, 2, 'μία ενημέρωση ανά ριπή, για τους 2 ορόφους');
-  // νέα, ανεξάρτητη ριπή μετά το πέρας της πρώτης
+  assert.equal(kl.length, 4, 'μία ενημέρωση ανά ριπή (2 όροφοι)');
+  assert.equal(kl[3], ctx.renderer.clippingPlanes, 'με τα επίπεδα του τελευταίου γεγονότος');
   api.syre(0.5); api.syre(0.6);
-  t.mock.timers.tick(100);
-  assert.equal(klisis, 4, 'νέα ριπή → νέα ενημέρωση (2 ορόφους ξανά)');
-  ctx.tomes.katastrofi();   // ο χρονιστής της ενημέρωσης καθαρίζεται, όχι μόνο οι γεωμετρίες
+  assert.equal(kl.length, 6, 'νέα ριπή: η πρώτη αλλαγή αμέσως');
+  api.gemismaTora();
+  assert.equal(kl.length, 8, 'gemismaTora: η εκκρεμής τώρα');
+  t.mock.timers.tick(100); assert.equal(kl.length, 8, 'τίποτα διπλό');
+  api.syre(0.7); api.syre(0.8);
+  ctx.tomes.katastrofi();   // ο χρονιστής καθαρίζεται
+  t.mock.timers.tick(100); assert.equal(kl.length, 10, 'μετά την καταστροφή καμία εκκρεμής ενημέρωση');
 });
