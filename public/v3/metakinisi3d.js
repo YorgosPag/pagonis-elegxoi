@@ -13,9 +13,11 @@ import {
 import { geometriaStoixeiou } from './metrisi3d.js';
 
 const MIKOS_BELOUS_PX = 70;   // σταθερό μήκος των βελών στην οθόνη (όπως τα gizmo του Revit / Blender)
+// ADR-0017 (#640): tokens του koino.css, χωρίς εφεδρικά hex — το --fg δεν υπάρχει (ορφανό), γίνεται --ink· τα --bg/--line
+// υπάρχουν ήδη στο koino.css, περιττό το εφεδρικό hex. Δηλωμένη αλλαγή: η γωνία 3px → --r-sm (6px).
 const STYL_ETIKETAS = 'position:absolute;left:0;top:0;pointer-events:none;z-index:4;transform:translate(-50%,-140%);'
-  + 'font:600 12px/1.2 system-ui,sans-serif;padding:2px 6px;border-radius:3px;white-space:nowrap;'
-  + 'color:var(--fg,#222);background:var(--bg,#fff);border:1px solid var(--line,#5f6368)';
+  + 'font:600 12px/1.2 system-ui,sans-serif;padding:2px 6px;border-radius:var(--r-sm);white-space:nowrap;'
+  + 'color:var(--ink);background:var(--bg);border:1px solid var(--line)';
 
 export function metakinisi3d(ctx) {
   const { THREE, canvas, scene, signal } = ctx;
