@@ -379,6 +379,7 @@ test('ADR-0017 (εισιτήριο 658): χρώματα έκδοσης από τ
   assert.match(XROMATA_EKDOSIS.idia, /background:var\(--okb\);color:var\(--okc\)/);
   assert.match(XROMATA_EKDOSIS.alli, /background:var\(--fab\);color:var\(--fac\)/);
   assert.match(XROMATA_EKDOSIS.agnosti, /background:var\(--wab\);color:var\(--wac\)/);
+  assert.match(XROMATA_EKDOSIS.xeiropoiiti, /background:var\(--inb\);color:var\(--inc\)/, '#713: πληροφορία, όχι κίτρινο');
   assert.match(XROMATA_EKDOSIS.alli, /border:2px solid/);
   assert.match(XROMATA_EKDOSIS.alli, /font-weight:600/);
   for (const v of Object.values(XROMATA_EKDOSIS)) assert.doesNotMatch(v, /#[0-9a-f]{3,8}\b/i);

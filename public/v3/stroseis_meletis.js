@@ -18,17 +18,26 @@ export const MINIMATA_EKDOSIS = Object.freeze({
   agnostiMontelo: (ifc, sha, eggrafo) =>
     `Δεν επιβεβαιώνεται η έκδοση: το 3D (${eggrafo || 'μοντέλο'}) δεν δηλώνει sha256 της πηγής του· η μελέτη βγήκε από` +
     ` ${ifc || 'IFC'} (sha256 ${sha.slice(0, 12)}…).`,
-  agnostiMeleti: 'Δεν επιβεβαιώνεται η έκδοση: η μελέτη δεν δηλώνει sha256 του IFC από το οποίο βγήκε.',
+  agnostiMeleti: 'Δεν επιβεβαιώνεται η έκδοση: η μελέτη δηλώνει πηγή IFC, αλλά το sha256 της δεν είναι έγκυρο.',
+  // ΜΕΛ-ΕΚΔ-02 (#713): πληροφορία, όχι προειδοποίηση· η μεταβατική κατάσταση ως το ΜΕΛ-IFC (pagonis-bim #72)
+  xeiropoiiti: 'Η μελέτη είναι ακόμη χειροποίητη (μεταβατικά δεδομένα): δεν έχει βγει από το IFC, γι\' αυτό η έκδοσή της' +
+    ' δεν συγκρίνεται με το 3D. Θα βγαίνει από το IFC με το ΜΕΛ-IFC.',
 });
 
 const sha = x => (typeof x === 'string' && /^[0-9a-f]{64}$/i.test(x.trim()) ? x.trim().toLowerCase() : null);
 
 /**
  * Έλεγχος έκδοσης μοντέλου: το sha256 του IFC της μελέτης (paragogi.sha256_ifc) απέναντι στην πηγή του ευρετηρίου του 3D
- * (montelo_3d_index: pigi.sha256 ή pigi_ifc.sha256). → {katastasi: 'idia' | 'alli' | 'agnosti', minima}.
+ * (montelo_3d_index: pigi.sha256 ή pigi_ifc.sha256). → {katastasi: 'idia' | 'alli' | 'agnosti' | 'xeiropoiiti', minima}.
+ * 'xeiropoiiti' (#713, ISO 19650: προέλευση της πληροφορίας ως πληροφορία): η μελέτη δεν δηλώνει καθόλου πηγή IFC
+ * (χωρίς paragogi ή χωρίς paragogi.sha256_ifc)· 'agnosti': δηλώνει, αλλά άκυρα, ή το 3D δεν δηλώνει τη δική του πηγή.
  */
 export function elegxosEkdosis(paragogi, euretirio) {
-  const m = sha(paragogi?.sha256_ifc);
+  const dilomeno = paragogi?.sha256_ifc;
+  if (dilomeno == null || (typeof dilomeno === 'string' && !dilomeno.trim())) {
+    return { katastasi: 'xeiropoiiti', minima: MINIMATA_EKDOSIS.xeiropoiiti };
+  }
+  const m = sha(dilomeno);
   if (!m) return { katastasi: 'agnosti', minima: MINIMATA_EKDOSIS.agnostiMeleti };
   const p = euretirio?.pigi ?? {}, pi = euretirio?.pigi_ifc ?? {};
   const s = sha(p.sha256) ?? sha(pi.sha256);

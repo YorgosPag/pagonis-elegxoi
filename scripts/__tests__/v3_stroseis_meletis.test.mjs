@@ -19,9 +19,20 @@ test('έλεγχος έκδοσης: ίδιο sha256 ⇒ «ίδια»· άλλο
   const ag = elegxosEkdosis(par, { pigi: { eggrafo: 'ALLO.ifc' } });
   assert.equal(ag.katastasi, 'agnosti');
   assert.match(ag.minima, /Δεν επιβεβαιώνεται η έκδοση/);
-  assert.equal(elegxosEkdosis({}, { pigi: { sha256: A } }).katastasi, 'agnosti');
-  assert.equal(elegxosEkdosis(null, null).katastasi, 'agnosti');
-  assert.equal(elegxosEkdosis({ sha256_ifc: 'όχι-sha' }, { pigi: { sha256: A } }).katastasi, 'agnosti');
+  assert.equal(elegxosEkdosis({ sha256_ifc: 'όχι-sha' }, { pigi: { sha256: A } }).katastasi, 'agnosti', 'δηλωμένο αλλά άκυρο');
+});
+
+test('ΜΕΛ-ΕΚΔ-02 (#713): μελέτη χωρίς πηγή IFC ⇒ «χειροποίητη», μήνυμα πληροφορίας, όχι «δεν επιβεβαιώνεται»', () => {
+  for (const par of [null, undefined, {}, { ifc: 'SYNTH.ifc' }, { sha256_ifc: null }, { sha256_ifc: '  ' }]) {
+    const r = elegxosEkdosis(par, { pigi: { sha256: A } });
+    assert.equal(r.katastasi, 'xeiropoiiti', JSON.stringify(par));
+    assert.match(r.minima, /^Η μελέτη είναι ακόμη χειροποίητη/);
+    assert.match(r.minima, /ΜΕΛ-IFC/);
+    assert.doesNotMatch(r.minima, /Δεν επιβεβαιώνεται|Προσοχή/);
+  }
+  assert.equal(elegxosEkdosis(null, null).katastasi, 'xeiropoiiti', 'και χωρίς ευρετήριο 3D');
+  assert.equal(elegxosEkdosis({ sha256_ifc: A }, { pigi: { sha256: A } }).katastasi, 'idia', 'έγκυρο sha ⇒ όπως πριν');
+  assert.equal(elegxosEkdosis({ sha256_ifc: A }, {}).katastasi, 'agnosti', 'το 3D χωρίς πηγή ⇒ όπως πριν');
 });
 
 const XOROI = [
