@@ -348,6 +348,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.perasma = perasma(ctx);   // ΕΠΙΛ-01: φωτισμός στο πέρασμα + Tab
   // ΣΕΛ-ΔΙΑΤ (#679): ΕΝΑ στιγμιότυπο προ-επισήμανσης για όλες τις πηγές· καμία νέα όσο κινείται η κάμερα
   const proep = proepisimansi({ fotise: k => ctx.perasma.fotise(k), kineitai: () => !!ctx.ploigisi?.kineitai });
+  ev.on('perasma', () => proep.akyrose());   // #690: το 3D πήρε τον φωτισμό → καμία παλιά κατάσταση στις γραμμές
   ctx.plaisio = plaisio(ctx);   // ΕΠΙΛ-01: επιλογή με παράθυρο (window / crossing)
   ctx.tomes = tomes(ctx);
   ctx.fantasmata = fantasmata(ctx);   // 3D-ΟΡΟΦ-01 (#220): αχνές πίσω ακμές των ορόφων από πάνω, κλικ = μετάβαση

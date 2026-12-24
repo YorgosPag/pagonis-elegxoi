@@ -49,6 +49,21 @@ test('ελαφριά απόχρωση για πολλά στοιχεία', () =>
   assert.ok(ENTASI_POLLON > 0 && ENTASI_POLLON < 1);
 });
 
+test('akyrose (#690): το 3D πήρε τον φωτισμό → η ίδια γραμμή ξαναφωτίζει, χωρίς σβήσιμο', () => {
+  const fotise = katagrafi(), P = proepisimansi({ fotise });
+  P.perase({ orofos: '1', id: 3 });
+  P.akyrose();                                   // π.χ. ο δείκτης πέρασε πάνω από το 3D και άλλαξε τον φωτισμό
+  assert.equal(P.trexon(), '');
+  assert.equal(P.fyge(), false);                 // τίποτα να σβήσει: ο φωτισμός είναι πλέον του 3D
+  assert.equal(P.perase({ orofos: '1', id: 3 }), true);
+  assert.deepEqual(fotise.l, [{ orofos: '1', id: 3 }, { orofos: '1', id: 3 }]);
+});
+
+test('pyrinas (#690): κάθε γεγονός perasma του 3D ακυρώνει την προ-επισήμανση', () => {
+  const src = readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8');
+  assert.match(src, /ev\.on\('perasma', \(\) => proep\.akyrose\(\)\)/);
+});
+
 test('καθαρό module: καμία εισαγωγή (φορτώνεται και χωρίς το 3D)', () => {
   const src = readFileSync(new URL('../../public/v3/proepisimansi.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /^\s*import\b/m);

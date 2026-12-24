@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { proepisimansi } from '../../public/v3/proepisimansi.js';
+import { mesaStoKouti as mesaStoKoutiAkinitou } from '../../public/v3/mesa_akinito.js';
 import {
-  stoxosAkinitou, xoroiAkinitou, mesaStoKouti, kodikoiStoixeiou, grammiMeKodiko, deseGrammesPinaka, valeStylDiataxis,
+  stoxosAkinitou, xoroiAkinitou, mesaStoKouti, PERITHORIO, kodikoiStoixeiou, grammiMeKodiko, deseGrammesPinaka, valeStylDiataxis,
   syndeseSelida, CSS_DIATAXIS, KLASI_PROEP, KLASI_EPIL, KLASI_SOMATOS, KLASI_STATHERO,
 } from '../../public/v3/sel_diat.js';
 
@@ -62,6 +63,25 @@ test('CSS: sticky μόνο με το κουμπί, χωρίς δεκαεξαδι
   const egg = { createElement: () => ({}), head: { querySelector: () => s, append: x => { s = x; } } };
   assert.ok(valeStylDiataxis(egg));
   assert.equal(valeStylDiataxis(egg), null);   // μία φορά
+});
+
+test('CSS (#690): κάθε απόκρυψη / αλλαγή διάταξης ισχύει μόνο στην όψη 3D ή «δίπλα» (κινητό, έξω από το 3D: τίποτα κρυφό)', () => {
+  const kanones = CSS_DIATAXIS.replace(/@media[^{]*\{/g, '').split('}').map(k => k.trim()).filter(k => k.includes('{'));
+  for (const k of kanones) {
+    const [epilogeis] = k.split('{');
+    if (!new RegExp(KLASI_STATHERO).test(epilogeis)) continue;
+    for (const e of epilogeis.split(',')) assert.match(e, /\.prov-(3d|dipla)\b/, e.trim());
+  }
+  assert.match(CSS_DIATAXIS, /\.prov-3d \.k5-pan/);
+  assert.match(CSS_DIATAXIS, /\.prov-3d #lyp/);
+});
+
+test('mesaStoKouti (#690): η ΙΔΙΑ με του mesa_akinito.js, μόνο με ανοχή', () => {
+  const B = [0, 0, 0, 4, 3, 4];
+  const f = { bb: [4.1, 0, 1, 4.3, 3, 2] };                     // κέντρο x = 4,2: έξω χωρίς ανοχή, μέσα με 0,35
+  assert.ok(!mesaStoKoutiAkinitou(f, B) && mesaStoKouti(f, B) && mesaStoKoutiAkinitou(f, B, PERITHORIO));
+  const pano = { bb: [1, 3.2, 1, 2, 6, 2] };                    // όροφος από πάνω: κέντρο y έξω από δάπεδο-οροφή
+  assert.ok(!mesaStoKouti(pano, B) && !mesaStoKoutiAkinitou(pano, B));
 });
 
 // ---- ελάχιστο DOM ----
@@ -188,6 +208,19 @@ test('syndeseSelida: έγγραφο από τον πίνακα, κοινό στ�
   assert.equal(s.fotise.l.at(-1), null);
 });
 
+test('syndeseSelida (#690): ο στόχος φυλάγεται ανά κωδικό (ένας υπολογισμός ανά ακίνητο)', () => {
+  const s = selida(['K-QQ-1.02', 'K-QQ-1.01']);
+  let klisis = 0;
+  const vres = s.v3.mesa.vres;
+  s.v3.mesa.vres = kwd => { klisis++; return vres(kwd); };
+  syndeseSelida({ pinakas: s.T, v3: s.v3 });
+  for (let n = 0; n < 3; n++) {
+    s.T.ak.pointerover({ pointerType: 'mouse', target: s.T.rows[2] });
+    s.T.ak.pointerover({ pointerType: 'mouse', target: s.T.rows[1] });
+  }
+  assert.equal(klisis, 2);
+});
+
 test('syndeseSelida: κλικ σε γραμμή → επιλογή στο 3D (polla)· κλικ σε κουμπί της γραμμής → τίποτα', () => {
   const s = selida(['K-QQ-1.02', 'K-QQ-1.01']);
   syndeseSelida({ pinakas: s.T, v3: s.v3 });
@@ -244,4 +277,14 @@ test('syndeseSelida: κουμπί «σταθερό 3D» (aria-pressed) και ly
 test('syndeseSelida: χωρίς πίνακα ή μηχανή → null', () => {
   assert.equal(syndeseSelida({ v3: {} }), null);
   assert.equal(syndeseSelida({ pinakas: pinakas([]) }), null);
+});
+
+test('#690: το index.html δίνει data-kwd σε κάθε γραμμή πριν από τον έλεγχο του «Μπες μέσα» (T.gr / mesa_akinito)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../../public/index.html', import.meta.url), 'utf8');
+  const i = html.indexOf('X.mpesMesa = {'), s = html.slice(i, html.indexOf('enimerose()', i));
+  const kwd = s.indexOf('tr[i + 1].dataset.kwd = String(r[0])'), gr = s.indexOf('T.gr)');
+  assert.ok(i > 0 && kwd > 0 && gr > kwd, 'ο κωδικός μπαίνει πριν από το T.gr');
+  assert.doesNotMatch(s.slice(0, kwd), /return;\s*\}?\s*$|!T\.gr\) return/);
+  assert.match(s.slice(gr), /X\.selDiat\.prosarmose\(\)/);
 });

@@ -1524,17 +1524,23 @@ const V3 = (() => {
   X.mpesMesa = {
     grammes(T) {
       kp = [];
-      if (!neo || !avail() || !T || !T.gr) return;
-      if (!MA) { MAp ??= import('./v3/mesa_akinito.js').then(m => { MA = m; table2(); }).catch(e => console.warn('[v3] Μπες μέσα:', e)); return; }
+      if (!T) return;
       const tr = $('#ftab2').rows;
-      if (tr[0]) { const th = document.createElement('th'); th.textContent = '3D'; tr[0].append(th); }
-      T.rows.forEach((r, i) => {
-        const td = document.createElement('td'); if (tr[i + 1]) { tr[i + 1].append(td); tr[i + 1].dataset.kwd = String(r[0]); }   // ΣΕΛ-ΔΙΑΤ (#679): γραμμή ↔ 3D
-        if (!T.gr[i]) return;
-        const kwd = String(r[0]), k = MA.koumpiMpesMesa(document, {kwd, vrethike: vrethike(kwd), otanPatithei: mpesAkinito});
-        td.append(k.stoixeio); kp.push({kwd, k});
-      });
-      if (X.selDiat) X.selDiat.prosarmose();   // ΣΕΛ-ΔΙΑΤ (#679): roving tabindex στις νέες γραμμές (WCAG 2.1.1)
+      // ΣΕΛ-ΔΙΑΤ-02 (#690): ο κωδικός μπαίνει σε ΚΑΘΕ γραμμή, και χωρίς «Μπες μέσα» (χωρίς T.gr / ώσπου να φορτωθεί το mesa_akinito)
+      (T.rows || []).forEach((r, i) => { if (tr[i + 1]) tr[i + 1].dataset.kwd = String(r[0]); });
+      if (neo && avail() && T.gr) {
+        if (!MA) MAp ??= import('./v3/mesa_akinito.js').then(m => { MA = m; table2(); }).catch(e => console.warn('[v3] Μπες μέσα:', e));
+        else {
+          if (tr[0]) { const th = document.createElement('th'); th.textContent = '3D'; tr[0].append(th); }
+          T.rows.forEach((r, i) => {
+            const td = document.createElement('td'); if (tr[i + 1]) tr[i + 1].append(td);
+            if (!T.gr[i]) return;
+            const kwd = String(r[0]), k = MA.koumpiMpesMesa(document, {kwd, vrethike: vrethike(kwd), otanPatithei: mpesAkinito});
+            td.append(k.stoixeio); kp.push({kwd, k});
+          });
+        }
+      }
+      if (X.selDiat) X.selDiat.prosarmose();   // ΣΕΛ-ΔΙΑΤ (#679): roving tabindex στις γραμμές (WCAG 2.1.1)· #690: πάντα
     },
     enimerose() { kp.forEach(x => x.k.enimerose(vrethike(x.kwd))); }
   };
