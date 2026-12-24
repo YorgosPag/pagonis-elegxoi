@@ -19,6 +19,7 @@ import { ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 import { gidLista } from './logiki.js';
 import { koutiOthonis, thesiKoumpiou, thesiMenou, stoixeiaMenou, epomenoEnergo, syrsimoDexiou, einaiPliktroNeouThematos, PLIKTRO_NEOU_THEMATOS } from './grigoro_thema.js';
 import { enosiKoution } from './syndesi_opseon.js';
+import { themataStoixeion, plithosThematon, protasi } from './themata_stoixeiou.js';
 
 export const KEIMENA = Object.freeze({
   koumpi: '+ Νέο θέμα', koumpiT: `Νέο θέμα από τα επιλεγμένα στοιχεία του ακινήτου, με την όψη και στιγμιότυπο (πλήκτρο ${PLIKTRO_NEOU_THEMATOS.pliktra}, ή δεξί κλικ → «Νέο θέμα»)`,
@@ -133,7 +134,10 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
     apothikefsi: t => apothikefse(t), akyro: () => { pes(''); G?.ananeose(); } });
   const fo = F.forma;
   fo.classList?.add?.('meleti-v3-themata-forma');
-  pan.append(grammiKefalis, minima, fo, lista);
+  // ΕΠΙΛ-ΘΕΜ-01 (#463): τα θέματα των επιλεγμένων στοιχείων + πρόταση (themata_stoixeiou.js), ανά IfcGuid
+  const epilogi = el('div', 'meleti-v3-themata-epilogi'); epilogi.setAttribute('aria-live', 'polite'); epilogi.hidden = true;
+  epilogi.style.cssText = 'margin:6px 0;padding:6px;border:1px solid var(--line,#ccc);border-radius:6px;font-size:13px';
+  pan.append(grammiKefalis, minima, epilogi, fo, lista);
   goneas.append(pan);
   pan.addEventListener('keydown', e => e.stopPropagation());   // τα γράμματα της φόρμας δεν φτάνουν στις συντομεύσεις της σελίδας
   v3?.on?.('epilogi', p => { telEpil3d = p || null; });
@@ -151,8 +155,24 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
     opsiGia: g => { const t = themata.find(x => x.thema.guid === g); return t ? t.opseis[0].opsi : null; },
     allagi: t => { A?.allaxe(t.guid, { katastasi: t.katastasi, ypefthynos: t.ypefthynos }); },
   });
+  /** ΕΠΙΛ-ΘΕΜ-01: ανανέωση του πλαισίου «Θέματα επιλογής» από την τρέχουσα επιλογή (κάτοψη ή 3D) και τα θέματα του ακινήτου. */
+  const deixeEpilogi = () => {
+    let gids = []; try { gids = P.epilegmena().gid; } catch { /* καμία επιλογή */ }
+    const omades = themataStoixeion(dikaThemata(), gids).filter(o => o.themata.length);
+    epilogi.hidden = omades.length === 0;
+    epilogi.replaceChildren?.();
+    if (!omades.length) return;
+    const k = el('strong', null, `Θέματα επιλογής: ${plithosThematon(omades)}`); epilogi.append(k);
+    for (const o of omades) for (const t of o.themata) {
+      const pr = protasi(t), g = el('div'); g.style.cssText = 'margin-top:4px';
+      g.append(el('div', null, `${t.sovarotita} · ${t.titlos}`), el('div', null, `Πρόταση: ${pr.keimeno}${pr.entoli ? ' (εφαρμόζεται μόνο μετά από έγκριση)' : ''}`));
+      g.dataset.gid = o.gid; g.dataset.thema = t.guid; epilogi.append(g);
+    }
+  };
+  v3?.on?.('epilogi', deixeEpilogi);
   const ananeose = () => {
     const dika = dikaThemata();
+    deixeEpilogi();
     L.ananeosi(dika.map(t => t.thema));
     kefali.textContent = titlosListas(kwd, anoixtaThemata(dika).length);
   };
