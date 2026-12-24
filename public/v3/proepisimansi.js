@@ -35,5 +35,8 @@ export function proepisimansi({ fotise, kineitai = () => false } = {}) {
     trexon = k;
     return true;
   }
-  return { perase, fyge, trexon: () => trexon };
+  /** #690: το 3D (πέρασμα του δείκτη) άλλαξε τον φωτισμό· ξεχνά το trexon χωρίς να σβήσει τίποτα, ώστε το επόμενο
+   *  πέρασμα στην ίδια γραμμή να φωτίσει ξανά. */
+  function akyrose() { trexon = ''; }
+  return { perase, fyge, akyrose, trexon: () => trexon };
 }

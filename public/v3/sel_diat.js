@@ -8,7 +8,7 @@
 // Κ-099: οι χώροι και οι κωδικοί από τα IfcSpace του IFC (kod, zoni). Φορτώνεται μόνο μαζί με το 3D (δυναμικό import).
 import { kleidiStoxou } from './proepisimansi.js';
 import { einaiIfcSpace } from './mesa.js';
-import { einaiXorosTouAkinitou } from './mesa_akinito.js';
+import { einaiXorosTouAkinitou, mesaStoKouti as mesaStoKoutiAkinitou } from './mesa_akinito.js';
 
 export const KLASI_SOMATOS = 'sel-diat';           // η σύνδεση είναι ενεργή (μόνο χρώματα γραμμών, καμία αλλαγή διάταξης)
 export const KLASI_STATHERO = 'sel-diat-on';       // σταθερό 3D πάνω από τον πίνακα (με το κουμπί)
@@ -29,12 +29,8 @@ export function xoroiAkinitou(feats, kwd) {
   return ids;
 }
 
-/** Το στοιχείο f είναι μέσα στο κουτί B (x/z του κέντρου με ανοχή, κέντρο y ανάμεσα σε δάπεδο και οροφή του χώρου). */
-export function mesaStoKouti(f, B, d = PERITHORIO) {
-  if (!exeiKouti(f) || !B) return false;
-  const cx = (f.bb[0] + f.bb[3]) / 2, cy = (f.bb[1] + f.bb[4]) / 2, cz = (f.bb[2] + f.bb[5]) / 2;
-  return cx >= B[0] - d && cx <= B[3] + d && cz >= B[2] - d && cz <= B[5] + d && cy >= B[1] - 0.5 && cy <= B[4] + 0.5;
-}
+/** Η ΜΙΑ mesaStoKouti του mesa_akinito.js (#690), με ανοχή PERITHORIO γύρω από τον χώρο (τοίχοι στο όριο). */
+export const mesaStoKouti = (f, B, d = PERITHORIO) => mesaStoKoutiAkinitou(f, B, d);
 
 /**
  * Στόχος μιας γραμμής: τα ΟΡΑΤΑ στοιχεία (όχι IfcSpace) μέσα στα κουτιά των χώρων του ακινήτου (με τη ζώνη του) στον
@@ -72,11 +68,11 @@ export const CSS_DIATAXIS = `
 .sel-diat-koumpi{display:none;margin:0 0 8px}
 body.${KLASI_SOMATOS}.prov-3d .sel-diat-koumpi,body.${KLASI_SOMATOS}.prov-dipla .sel-diat-koumpi{display:inline-flex}
 body.${KLASI_STATHERO}.prov-3d .pw,body.${KLASI_STATHERO}.prov-dipla .pw{position:sticky;top:var(--barh, 0px);z-index:3;background:var(--bg);height:max(280px,calc(var(--k5h, 70dvh) * .55))}
-@media (max-width:760px){body.${KLASI_STATHERO} .k5-pan{display:none}}
+@media (max-width:760px){body.${KLASI_STATHERO}.prov-3d .k5-pan,body.${KLASI_STATHERO}.prov-dipla .k5-pan{display:none}}
 @media (max-width:700px){
   body.${KLASI_STATHERO}.prov-3d .pw,body.${KLASI_STATHERO}.prov-dipla .pw{top:0;height:50dvh}
-  body.${KLASI_STATHERO} #lyp,body.${KLASI_STATHERO}.prov-dipla .plate.k2{display:none}
-  body.${KLASI_STATHERO} .pw>.plate.v3p{flex:1 1 auto;min-height:0}
+  body.${KLASI_STATHERO}.prov-3d #lyp,body.${KLASI_STATHERO}.prov-dipla #lyp,body.${KLASI_STATHERO}.prov-dipla .plate.k2{display:none}
+  body.${KLASI_STATHERO}.prov-3d .pw>.plate.v3p,body.${KLASI_STATHERO}.prov-dipla .pw>.plate.v3p{flex:1 1 auto;min-height:0}
 }
 #ftab2 tr.${KLASI_PROEP} td{background:var(--hover)}
 #ftab2 tr.${KLASI_EPIL} td{background:color-mix(in srgb,var(--focus) 14%,transparent)}
@@ -179,10 +175,15 @@ export function syndeseSelida({ pinakas, v3, kwdGrammis = protiKeli, egg = pinak
     fyge: () => v3.perasma?.fotise?.(null),
     trexon: () => v3.perasma?.proepisimansi?.trexon?.() ?? '',
   };
+  const cache = new Map();                         // kwd → στόχος (#690): όχι νέος υπολογισμός σε κάθε pointerover κελιού
   const stoxos = tr => {
     const kwd = kodikos(kwdGrammis(tr));
-    const v = kwd ? v3.mesa?.vres?.(kwd) : null;
-    return v ? stoxosAkinitou(v3.stoixeia?.(v.orofos), v.orofos, kwd) : null;
+    if (!kwd) return null;
+    if (cache.has(kwd)) return cache.get(kwd);
+    const v = v3.mesa?.vres?.(kwd);
+    const s = v ? stoxosAkinitou(v3.stoixeia?.(v.orofos), v.orofos, kwd) : null;
+    if (s) cache.set(kwd, s);                      // κενό δεν φυλάγεται: ο όροφος μπορεί να φορτώσει αργότερα
+    return s;
   };
   const P = deseGrammesPinaka(pinakas, { elegktis, stoxos });
   let apoEmena = null;
