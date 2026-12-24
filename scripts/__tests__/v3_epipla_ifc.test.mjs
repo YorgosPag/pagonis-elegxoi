@@ -96,3 +96,48 @@ test('όροφοι: epiplaOrofon χωρίς raf = αμέσως· λίστα χω
   assert.deepEqual(c.choris().map(x => [x.orofos, x.gid]), [['ΟΡΟΦΟΣ_1', 'GID-ENA'], ['ΟΡΟΦΟΣ_1', 'GID-TRAP']]);
   assert.ok(v3.sxediaseis >= 1);
 });
+
+test('μικρά του ΔΕΚΤΟ #677: ParentGlobalId αποφασίζει μόνο του· κινητό χωρίς πλέγμα στη λίστα· proepilogi ενημερώνει την timi', () => {
+  // ParentGlobalId σε στοιχείο που δεν είναι έπιπλο: δεν «αρπάζεται» από το κουτί του ντουλαπιού, ακόμη κι αν είναι μέσα του
+  const f = feats();
+  f[1].arth = PORTA({ ParentGlobalId: 'GID-ALLO' });
+  assert.ok(!E.vresEpipla(f).kinita.some(k => k.gid === 'GID-PORTA'));
+
+  // Το συρτάρι χωρίς πλέγμα (λείπει από το GLB): στη λίστα με λόγο
+  const g = feats(), m = plegma(g.slice(0, 3));
+  const c = E.epiplaIfc({ THREE, feats: g, meshes: [m] });
+  assert.deepEqual(c.kinita.map(k => k.gid), ['GID-PORTA']);
+  assert.match(c.choris.find(x => x.gid === 'GID-SYRTARI').logos, /χωρίς πλέγμα στο GLB/);
+
+  // proepilogi: ίδια DefaultValue → timi αυτή· διαφορετικές → null (μικτή)
+  const h = feats(); h[1].arth = PORTA({ ParentGlobalId: 'GID-NT1', DefaultValue: 0.5 }); h[3].arth = SYRTARI({ DefaultValue: 0.5 });
+  const c2 = E.epiplaIfc({ THREE, feats: h, meshes: [plegma(h)] });
+  c2.proepilogi();
+  assert.equal(c2.timi(), 0.5);
+  h[3].arth = SYRTARI({ DefaultValue: 1 });
+  const c3 = E.epiplaIfc({ THREE, feats: h, meshes: [plegma(h)] });
+  c3.proepilogi();
+  assert.equal(c3.timi(), null);
+});
+
+test('όρια πλέγματος: ενδιάμεσο καρέ μόνο μεγαλώνει το κουτί (περιέχει τις κινημένες κορυφές)· το τελευταίο καρέ τα ξαναϋπολογίζει ακριβώς', () => {
+  const f = feats(), m = plegma(f), g = m.geometry;
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  const c = E.epiplaIfc({ THREE, feats: f, meshes: [m] });
+  c.thesi(1, { akrives: false });
+  const p = g.getAttribute('position'), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); assert.ok(g.boundingBox.containsPoint(v)); assert.ok(g.boundingSphere.containsPoint(v)); }
+  c.thesi(0);                                              // akrives (προεπιλογή): ίδιο με πλήρη υπολογισμό
+  const akrives = g.boundingBox.clone(); g.computeBoundingBox();
+  assert.ok(akrives.equals(g.boundingBox));
+
+  // όροφοι με raf: το τελευταίο καρέ δίνει ακριβή όρια
+  const FL = new Map(), v3 = { eswteriko: { FL }, sxediase() {} };
+  const h = feats(), mh = plegma(h); FL.set('1', { id: 'Ο1', feats: h, meshes: [mh] });
+  const oura = []; let tora = 0;
+  const o = E.epiplaOrofon({ THREE, v3, raf: cb => oura.push(cb), diarkeia: 200 });
+  o.pros(1);
+  while (oura.length) { tora += 16; oura.shift()(tora); }
+  const telos = mh.geometry.boundingBox.clone(); mh.geometry.computeBoundingBox();
+  assert.ok(telos.equals(mh.geometry.boundingBox));
+});
