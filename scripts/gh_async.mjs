@@ -60,7 +60,7 @@ export function trexeAsync(entoli, orismata, { timeout = 60_000, maxBuffer = 64 
  *  Νέα προσπάθεια μόνο σε προσωρινό σφάλμα, μετά από anamones[i] ms. Επιστρέφει το τελευταίο αποτέλεσμα. */
 export async function meNeesProspatheies(trexe, args, opts, { anamones = [2_000, 5_000], perimene = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   for (let i = 0; ; i++) {
-    const r = await trexe('gh', args, opts);
+    const r = await trexe('gh', args, { windowsHide: true, ...opts });
     if (r.status === 0 || i >= anamones.length || !prosorinoSfalma(r.stderr || r.stdout || r.error?.message)) return r;
     await perimene(anamones[i]);
   }
