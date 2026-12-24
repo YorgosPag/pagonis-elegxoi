@@ -45,7 +45,8 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
 /**
  * Φορτώνει τους δύο ελεγκτές και τους δένει στα #kinRola και #kinEpipla μέσα στη `riza` (το document της σελίδας ή
  * στοιχείο του): το module δεν αγγίζει καθολικά (ΟΡΟΣ του v3). `raf` / `meiomeni` από το παράθυρο της ρίζας· `moduls` μόνο για τα τεστ.
- * @returns {Promise<() => void>} η κοινή ενημέρωση (ήδη δεμένη στο 'orofoi')
+ * @returns {Promise<{enimerose: () => void, katastrofi: () => void}>} η κοινή ενημέρωση (ήδη δεμένη στο 'orofoi') και
+ *   η αποσύνδεση (v3.off του 'orofoi', όπως στα anthropaki_ui.js / epipeda_ui.js)
  */
 export function syndeseKiniseis(THREE, v3, riza, {
   raf, meiomeni,
@@ -61,6 +62,6 @@ export function syndeseKiniseis(THREE, v3, riza, {
     const enimerose = () => ola.forEach(f => f());
     v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
     enimerose();
-    return enimerose;
+    return { enimerose, katastrofi: () => v3.off?.('orofoi', enimerose) };
   });
 }
