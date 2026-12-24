@@ -155,7 +155,7 @@ export function exagogiOpsis(ctx) {
   anoigma.title = 'Εξαγωγή της όψης σε PNG ή PDF';
   anoigma.setAttribute('aria-haspopup', 'dialog');
   anoigma.setAttribute('aria-expanded', 'false');
-  Object.assign(anoigma.style, { font: 'inherit', minHeight: '30px', padding: '2px 9px', border: '1px solid rgba(255,255,255,.35)', borderRadius: '5px', background: 'transparent', color: 'inherit' });
+  Object.assign(anoigma.style, { font: 'inherit', minHeight: '30px', padding: '2px 9px', border: '1px solid rgba(255,255,255,.35)', borderRadius: 'var(--r-sm)', background: 'transparent', color: 'inherit' });
   grammi.insertBefore(anoigma, grammi.querySelector('[role=status]'));
 
   const menou = egg.createElement('div');
@@ -165,8 +165,8 @@ export function exagogiOpsis(ctx) {
   menou.hidden = true;
   Object.assign(menou.style, {
     position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: '5', maxWidth: 'calc(100% - 24px)',
-    display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 14px', borderRadius: '8px', boxShadow: '0 2px 12px rgba(0,0,0,.35)',
-    background: 'var(--paper, #fff)', color: 'var(--ink, #141821)', border: '1px solid var(--line, rgba(0,0,0,.2))', font: '13px/1.45 system-ui, sans-serif',
+    display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 14px', borderRadius: 'var(--r-md)', boxShadow: '0 2px 12px rgba(0,0,0,.35)',
+    background: 'var(--paper)', color: 'var(--ink)', border: '1px solid var(--line)', font: '13px/1.45 system-ui, sans-serif',
   });
   const minyma = egg.createElement('div');
   minyma.setAttribute('role', 'status');

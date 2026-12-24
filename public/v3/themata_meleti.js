@@ -132,10 +132,12 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
   koumpi.setAttribute('aria-keyshortcuts', PLIKTRO_NEOU_THEMATOS.aria);
   koumpi.style.cssText = 'font-weight:600;white-space:nowrap';
 
+  // ADR-0017 (εισιτήριο 658): --text/--border δεν υπάρχουν στο koino.css (ίσχυε πάντα η εφεδρική τιμή, σκούρο κείμενο σε
+  // σκούρο φόντο στο σκούρο θέμα)· τώρα --ink/--line/--panel, γωνίες --r-*, μεγέθη --fs-*.
   const pan = el('section', 'meleti-v3-themata');
   pan.setAttribute('aria-label', 'Θέματα του ακινήτου');
-  pan.style.cssText = `position:absolute;right:12px;top:${THESI_PANEL_PX}px;width:min(340px,92%);max-height:calc(100% - ${THESI_PANEL_PX + 12}px);overflow:auto;padding:8px;border-radius:8px;background:var(--panel,#fff);color:var(--text,#111);border:1px solid var(--border,#bbb);z-index:3`;
-  const kefali = el('h3', null, titlosListas(kwd, 0)); kefali.style.cssText = 'margin:0;font-size:14px;flex:1';
+  pan.style.cssText = `position:absolute;right:12px;top:${THESI_PANEL_PX}px;width:min(340px,92%);max-height:calc(100% - ${THESI_PANEL_PX + 12}px);overflow:auto;padding:8px;border-radius:var(--r-md);background:var(--panel);color:var(--ink);border:1px solid var(--line);z-index:3`;
+  const kefali = el('h3', null, titlosListas(kwd, 0)); kefali.style.cssText = 'margin:0;font-size:var(--fs-sm);flex:1';
   const grammiKefalis = el('div', 'meleti-v3-themata-kefali'); grammiKefalis.style.cssText = 'display:flex;gap:6px;align-items:center;margin:0 0 6px';
   grammiKefalis.append(kefali);
   (koumpiGoneas || grammiKefalis).append(koumpi);
@@ -150,7 +152,7 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
   fo.classList?.add?.('meleti-v3-themata-forma');
   // ΕΠΙΛ-ΘΕΜ-01 (#463): τα θέματα των επιλεγμένων στοιχείων + πρόταση (themata_stoixeiou.js), ανά IfcGuid
   const epilogi = el('div', 'meleti-v3-themata-epilogi'); epilogi.setAttribute('aria-live', 'polite'); epilogi.hidden = true;
-  epilogi.style.cssText = 'margin:6px 0;padding:6px;border:1px solid var(--line,#ccc);border-radius:6px;font-size:13px';
+  epilogi.style.cssText = 'margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:var(--fs-sm)';
   pan.append(grammiKefalis, minima, epilogi, fo, lista);
   goneas.append(pan);
   pan.addEventListener('keydown', e => e.stopPropagation());   // τα γράμματα της φόρμας δεν φτάνουν στις συντομεύσεις της σελίδας
@@ -271,11 +273,11 @@ export function grigoroThemaV3(doc, { goneas, v3, anoixe = () => {}, energo = ()
   koumpi.type = 'button'; koumpi.className = 'meleti-v3-grigoro'; koumpi.textContent = KEIMENA.grigoro; koumpi.title = KEIMENA.grigoroT;
   koumpi.dataset.entoli = 'thema-neo-epilogi'; koumpi.setAttribute('aria-keyshortcuts', PLIKTRO_NEOU_THEMATOS.aria);
   koumpi.hidden = true;
-  koumpi.style.cssText = 'position:absolute;left:0;top:0;z-index:4;padding:4px 10px;border-radius:14px;border:1px solid #fff;background:#c2410c;color:#fff;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap';
+  koumpi.style.cssText = 'position:absolute;left:0;top:0;z-index:4;padding:4px 10px;border-radius:var(--r-xl);border:1px solid var(--white);background:var(--orange);color:var(--on-orange);font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font);box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap';
   const menou = doc.createElement('div');
   menou.className = 'meleti-v3-menou'; menou.setAttribute('role', 'menu'); menou.setAttribute('aria-label', 'Ενέργειες στο 3D');
   menou.hidden = true;
-  menou.style.cssText = 'position:absolute;left:0;top:0;z-index:6;display:flex;flex-direction:column;min-width:170px;padding:4px;border-radius:6px;background:var(--panel,#fff);color:var(--text,#111);border:1px solid var(--border,#bbb);box-shadow:0 4px 14px rgba(0,0,0,.25)';
+  menou.style.cssText = 'position:absolute;left:0;top:0;z-index:6;display:flex;flex-direction:column;min-width:170px;padding:4px;border-radius:var(--r-sm);background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.25)';
   goneas.append(koumpi, menou);
 
   const epilegmena = () => { try { return v3?.epilogi?.epilegmena?.() || []; } catch { return []; } };
@@ -329,7 +331,7 @@ export function grigoroThemaV3(doc, { goneas, v3, anoixe = () => {}, energo = ()
       b.dataset.i = String(i); b.dataset.id = m.id;
       if (m.id === 'neo-thema') b.setAttribute('aria-keyshortcuts', PLIKTRO_NEOU_THEMATOS.aria);
       if (!m.energo) b.setAttribute('aria-disabled', 'true');
-      b.style.cssText = `text-align:left;padding:6px 10px;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer${m.energo ? '' : ';opacity:.5;cursor:default'}`;
+      b.style.cssText = `text-align:left;padding:6px 10px;border:0;border-radius:var(--r-sm);background:transparent;color:inherit;font:inherit;cursor:pointer${m.energo ? '' : ';opacity:.5;cursor:default'}`;
       b.onclick = e => { e?.stopPropagation?.(); energeia(i); };
       return b;
     }));
