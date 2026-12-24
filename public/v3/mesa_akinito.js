@@ -40,10 +40,16 @@ export function xorosAkinitou(feats, kwd) {
   return megistosXoros(feats, lista);
 }
 
-const mesaStoKouti = (f, B) => {
-  const cx = (f.bb[0] + f.bb[3]) / 2, cz = (f.bb[2] + f.bb[5]) / 2;
-  return cx >= B[0] && cx <= B[3] && cz >= B[2] && cz <= B[5] && Math.abs(f.bb[1] - B[1]) < 0.5;
-};
+/**
+ * Το στοιχείο f είναι μέσα στο κουτί B: κέντρο x/z μέσα (με ανοχή `anoxi` μ.) και κέντρο y ανάμεσα σε δάπεδο και οροφή του
+ * κουτιού (±0,5 μ.). ΜΙΑ συνάρτηση (#690) για το «Μπες μέσα» και την προ-επισήμανση των πινάκων (sel_diat.js).
+ */
+export function mesaStoKouti(f, B, anoxi = 0) {
+  const ok = b => Array.isArray(b) && b.length >= 6 && b.slice(0, 6).every(Number.isFinite);
+  if (!ok(f?.bb) || !ok(B)) return false;
+  const cx = (f.bb[0] + f.bb[3]) / 2, cy = (f.bb[1] + f.bb[4]) / 2, cz = (f.bb[2] + f.bb[5]) / 2;
+  return cx >= B[0] - anoxi && cx <= B[3] + anoxi && cz >= B[2] - anoxi && cz <= B[5] + anoxi && cy >= B[1] - 0.5 && cy <= B[4] + 0.5;
+}
 
 /**
  * Ο χώρος όπου μπαίνεις: ο μεγαλύτερος χώρος (δωμάτιο, π.χ. ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ) με κέντρο μέσα στο κουτί του ακινήτου και
