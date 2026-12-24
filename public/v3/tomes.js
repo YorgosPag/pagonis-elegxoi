@@ -144,13 +144,14 @@ export function tomes(ctx) {
   function orizontiaMetra() {
     const fo = ctx.flo(ctx.orofos), tomi = fo?.stathmes?.tomi;
     if (tomi === undefined) return null;
-    if (s.arxiki && ctx.orofos !== orofosArxis) s.arxiki = false;   // ο χρήστης άλλαξε όροφο: ισχύει η επιλογή του
+    // εισιτήριο 731: συνάρτηση ανάγνωσης, δεν αλλάζει την κατάσταση· το s.arxiki σβήνει στην efarmogi όταν αλλάζει ο όροφος
+    const arxikiOrofou = s.arxiki && ctx.orofos === orofosArxis;
     const stathmi = fo.stathmes.L ?? tomi - 1, min = (fo.bbox?.[1] ?? stathmi) - stathmi;
     // Κ-099: το ανώτατο του κτιρίου από τα bbox του ευρετηρίου (IFC), όχι σταθερά· το slider φτάνει ως εκεί, όποιος κι αν είναι ο όροφος
     const korifi = ctx.r?.tomiArxiki === 'orofos' ? null : anotato();
     const max = Math.max(fo.bbox?.[4] ?? tomi + 2, korifi ?? -Infinity) - stathmi;
-    const sxetiko = s.ypsos == null ? (s.arxiki && korifi != null ? max : tomi - stathmi) : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
-    const arxiki = s.ypsos == null && s.arxiki && korifi != null;   // καμία κοπή ακόμη (efarmogi)
+    const sxetiko = s.ypsos == null ? (arxikiOrofou && korifi != null ? max : tomi - stathmi) : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
+    const arxiki = s.ypsos == null && arxikiOrofou && korifi != null;   // καμία κοπή ακόμη (efarmogi)
     return { sxetiko, apolyto: stathmi + sxetiko, stathmi, min, max, klasma: metraSeKlasma(sxetiko, min, max), arxiki };
   }
 
@@ -174,6 +175,7 @@ export function tomes(ctx) {
 
   /** syneches: γεγονός ριπής (σύρσιμο, slider) → γέμισμα μέσω debounce· αλλιώς αμέσως. */
   function efarmogi(syneches = false) {
+    if (s.arxiki && ctx.orofos !== orofosArxis) s.arxiki = false;   // ο χρήστης άλλαξε όροφο: ισχύει η επιλογή του (εισιτήριο 731)
     const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
     etV.visible = false;
     let ypsos = '';
@@ -307,8 +309,17 @@ export function tomes(ctx) {
     api: {
       /** ΤΟΜΗ-DEB-01: η εκκρεμής ενημέρωση του γεμίσματος (τέλος ριπής) τώρα, π.χ. πριν από μέτρηση ή επιλογή. */
       gemismaTora() { gemiseTomi.flush(); },
-      /** ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): ο χρήστης την ανάβει (από σβηστή) ⇒ τέλος το arxiki: κόβει στο ύψος τομής του ορόφου (ή στο δικό του). */
-      orizontia(on = !s.orizontia) { on = !!on; if (on && !s.orizontia) s.arxiki = false; s.orizontia = on; efarmogi(); return s.orizontia; },
+      /**
+       * ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): ο χρήστης την ανάβει ⇒ τέλος το arxiki: κόβει στο ύψος τομής του ορόφου (ή στο δικό του).
+       * Εισιτήριο 731: στο arxiki το κουμπί φαίνεται ΜΗ πατημένο (δεν κόβει), άρα το κλικ (χωρίς όρισμα) ανάβει την κοπή.
+       * Ρητό orizontia(true) στο arxiki: η οριζόντια είναι ήδη αναμμένη, τίποτα δεν αλλάζει.
+       */
+      orizontia(on) {
+        const klik = on === undefined, arx = klik && !!orizontiaMetra()?.arxiki;
+        on = klik ? arx || !s.orizontia : !!on;
+        if (on && (arx || !s.orizontia)) s.arxiki = false;
+        s.orizontia = on; efarmogi(); return s.orizontia;
+      },
       /** 'x' | 'y' | null */
       katheti(axonas) {
         const neos = axonas === 'x' || axonas === 'y' ? axonas : null;
@@ -323,7 +334,10 @@ export function tomes(ctx) {
       ypsos, metra, orise,
       /** Αναστροφή: ποια πλευρά μένει. Χωρίς όρισμα: της κατακόρυφης αν υπάρχει, αλλιώς της οριζόντιας. */
       anapodi(poia = s.katheti ? 'katheti' : 'orizontia') {
-        if (poia === 'orizontia') s.anapodiOrizontias = !s.anapodiOrizontias; else s.anapodi = !s.anapodi;
+        if (poia === 'orizontia') {
+          if (orizontiaMetra()?.arxiki) return;   // εισιτήριο 731: στο arxiki δεν κόβει τίποτα ⇒ καμία σιωπηλή αλλαγή
+          s.anapodiOrizontias = !s.anapodiOrizontias;
+        } else s.anapodi = !s.anapodi;
         efarmogi();
       },
       /**

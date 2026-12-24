@@ -62,8 +62,15 @@ test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), π
     assert.deepEqual([await krymmeno(s, '#v3hsl'), await krymmeno(s, '#v3sl'), await krymmeno(s, '#v3ops')], [false, true, false]);
     assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs'), await timi(s, '#v3hpos')], ['+6,00', '+6,00', '1000']);
     assert.deepEqual([(await tomi(s)).epipeda, await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')], [[], 0], 'arxiki: κανένα clipping plane');
-    // το κουμπί «Οριζόντια»: σβήνει, και ξανά αναμμένο κόβει στο +1,00 του ορόφου (τέλος το arxiki)· από εδώ η οριζόντια = epipeda[0]
-    await s.klik('#v3cuts [data-c=h]'); await s.klik('#v3cuts [data-c=h]');
+    // εισιτήριο 731: στο arxiki το κουμπί «Οριζόντια» ΜΗ πατημένο, πρόταση ονόματος «Όψη» (η όψη αποθηκεύεται χωρίς τομή),
+    // και το πλήκτρο \ δεν αλλάζει σιωπηλά την αναστροφή της οριζόντιας
+    const patimeno = () => s.trexe(`return document.querySelector('#v3cuts [data-c=h]').getAttribute('aria-pressed');`);
+    assert.deepEqual([await patimeno(), await s.trexe(`return document.querySelector('#v3opname').placeholder;`)], ['false', 'Όψη']);
+    await afise(s); await s.pliktro('\\');
+    assert.deepEqual([(await tomi(s)).anapodiOrizontias, (await tomi(s)).epipeda], [false, []], 'arxiki: το \\ δεν κάνει τίποτα');
+    // ΕΝΑ κλικ κόβει στο +1,00 του ορόφου (τέλος το arxiki)· από εδώ η οριζόντια = epipeda[0]
+    await s.klik('#v3cuts [data-c=h]');
+    assert.equal(await patimeno(), 'true', 'μετά το κλικ: πατημένο και κόβει');
     assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs')], ['+1,00', '+1,00']);
     assert.ok(konta((await tomi(s)).epipeda[0].location[1], 1));
 
