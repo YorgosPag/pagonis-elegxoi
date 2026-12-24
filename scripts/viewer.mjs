@@ -1,6 +1,6 @@
 // Ξαναφτιάχνει το public/index.html από το ΕΛΕΓΧΟΙ.html, αλλάζοντας ΜΟΝΟ τον φορτωτή:
-//   node scripts/viewer.mjs kolokytha                       (πηγή: ΕΛΕΓΧΟΙ.html του φακέλου του έργου)
-//   node scripts/viewer.mjs kolokytha --pigi <αντίγραφο>    (πηγή: αντίγραφο έξω από το _CLAUDE· ίδιος έλεγχος, ίδια έξοδος)
+//   node scripts/viewer.mjs <ergo>                       (πηγή: ΕΛΕΓΧΟΙ.html του φακέλου του έργου)
+//   node scripts/viewer.mjs <ergo> --pigi <αντίγραφο>    (πηγή: αντίγραφο έξω από το _CLAUDE· ίδιος έλεγχος, ίδια έξοδος)
 // Βάζει και τα κουμπιά του viewer που λείπουν (public/v3/koumpia_viewer.json).
 // Κάθε σημείο αλλαγής πρέπει να βρεθεί ακριβώς μία φορά. Αλλιώς σταματά χωρίς να γράψει.
 import { readFileSync, writeFileSync } from 'node:fs';

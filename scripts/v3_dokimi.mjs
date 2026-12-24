@@ -1,5 +1,5 @@
 // Τοπικός server για τη σελίδα-δοκιμή του viewer 3D (Φ1), ΜΟΝΟ στον υπολογιστή (127.0.0.1), χωρίς εξαρτήσεις:
-//   node scripts/v3_dokimi.mjs kolokytha [θύρα]   →   http://127.0.0.1:8137/v3/dokimi.html?pigi=/_montelo/
+//   node scripts/v3_dokimi.mjs <ergo> [θύρα]   →   http://127.0.0.1:8137/v3/dokimi.html?pigi=/_montelo/
 // Σερβίρει το public/ και, στο /_montelo/, ΜΟΝΟ το montelo_3d_index.json και τα montelo_3d_*.glb του φακέλου "montela"
 // του config.json. Τα μοντέλα ΔΕΝ μπαίνουν ποτέ στο public/ (ούτε αντίγραφο): διαβάζονται από τον φάκελό τους.
 import { createServer } from 'node:http';
