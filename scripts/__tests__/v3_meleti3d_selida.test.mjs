@@ -254,6 +254,20 @@ test('λειτουργίες: τομή στο ύψος (εκ. → μ. από τ�
   }
 });
 
+test('ΜΕΛ-ΕΚΔ-02: μελέτη χωρίς paragogi ⇒ μήνυμα «χειροποίητη» με role=status και data-katastasi=xeiropoiiti', async () => {
+  const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div');
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', meleti: { mono: 1 }, three: async () => ({}),
+    anoixe: async () => ({ ok: true, v3: psevtikosV3(log), xoroiFeats: [], euretirio: { pigi: { sha256: 'a'.repeat(64) } } }) });
+  await p.deixe(true);
+  assert.equal(p.ekdosi()?.katastasi, 'xeiropoiiti');
+  const e = goneas.children[0].children.find(x => x.dataset?.katastasi);
+  assert.ok(e, 'το στοιχείο του μηνύματος έκδοσης');
+  assert.equal(e.dataset.katastasi, 'xeiropoiiti');
+  assert.equal(e.attrs.role, 'status', 'πληροφορία, όχι alert');
+  assert.equal(e.hidden, false);
+  assert.match(e.textContent, /^Η μελέτη είναι ακόμη χειροποίητη/);
+});
+
 test('δοκάρια του ορόφου από τα IfcBeam του GLB: κάτω / πάνω παρειά σε εκ. από τη στάθμη (κείμενο σελίδας από το μοντέλο)', () => {
   const feats = [
     { ifc: 'IfcBeam', bb: [0, 8.6, 0, 4, 8.95, 0.3] },
@@ -379,6 +393,8 @@ test('ADR-0017 (εισιτήριο 658): χρώματα έκδοσης από τ
   assert.match(XROMATA_EKDOSIS.idia, /background:var\(--okb\);color:var\(--okc\)/);
   assert.match(XROMATA_EKDOSIS.alli, /background:var\(--fab\);color:var\(--fac\)/);
   assert.match(XROMATA_EKDOSIS.agnosti, /background:var\(--wab\);color:var\(--wac\)/);
+  assert.match(XROMATA_EKDOSIS.xeiropoiiti, /background:var\(--inb\);color:var\(--inc\)/, 'ΜΕΛ-ΕΚΔ-02: πληροφορία');
+  assert.doesNotMatch(XROMATA_EKDOSIS.xeiropoiiti, /--wa|--fa/, 'ΜΕΛ-ΕΚΔ-02: ποτέ κίτρινο ή κόκκινο');
   assert.match(XROMATA_EKDOSIS.alli, /border:2px solid/);
   assert.match(XROMATA_EKDOSIS.alli, /font-weight:600/);
   for (const v of Object.values(XROMATA_EKDOSIS)) assert.doesNotMatch(v, /#[0-9a-f]{3,8}\b/i);
