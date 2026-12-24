@@ -138,7 +138,7 @@ describe('ΠΥΛΗ-04: ένα «Εγκρίνω» φτάνει — έγκριση
 });
 
 describe('ΠΥΛΗ-04: κάθε άλλη κατάληξη = ΠΟΤΕ merge, σαφές μήνυμα, η αναμονή σβήνει', () => {
-  test('νέο commit (ακόμη και με ετικέτα και πράσινους) → ακύρωση + νέο μήνυμα με κουμπιά της νέας έκδοσης', async () => {
+  test('νέο commit (ακόμη και με ετικέτα και πράσινους) → ακύρωση + νέο μήνυμα χωρίς κουμπιά (ΠΥΛΗ-07)', async () => {
     const t = stisimo();
     await t.pata('e');
     t.pr.sha = SHA2; t.pr.etiketes = [...XORIS, ELEGXTHIKE];
@@ -147,7 +147,7 @@ describe('ΠΥΛΗ-04: κάθε άλλη κατάληξη = ΠΟΤΕ merge, σα
     assert.equal(t.d.anamones.oles().length, 0);
     const neo = t.tgKliseis.filter(k => k.methodos === 'sendMessage').at(-1).soma;
     assert.match(neo.text, /^🔔 Το PR #7 πήρε νέο commit· η έγκρισή σου για την έκδοση aaaaaaa ακυρώθηκε/);
-    assert.equal(neo.reply_markup.inline_keyboard[0][0].callback_data, koumpi('e', 7, SHA2));
+    assert.equal(neo.reply_markup, undefined, 'τα κουμπιά της νέας έκδοσης τα φέρνει η πύλη μόνο όταν είναι έτοιμη');
     assert.ok(t.koumpiaEfygan(), 'τα παλιά κουμπιά φεύγουν');
   });
 

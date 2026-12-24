@@ -21,6 +21,9 @@ export const KATASTASEIS = Object.freeze({
   kleisto: '⛔ Κλειστό',
   aporrifthike: '❌ Απορρίφθηκε',
   akyrothike: '↩️ Η έγκριση ακυρώθηκε',   // νέο commit ή κόκκινοι έλεγχοι μετά το «Εγκρίνω»: έρχεται νέο μήνυμα
+  // ΠΥΛΗ-07 (εισιτήριο 708): νέο commit, κόκκινοι έλεγχοι ή χαμένο ΔΕΚΤΟ πριν από το πάτημα· όχι τελική (μένει στο μητρώο,
+  // ώστε η πύλη να ξέρει ότι για αυτή την έκδοση πρέπει να ξανάρθει μήνυμα με κουμπιά όταν όλα γίνουν ξανά έτοιμα)
+  palia: '⏳ Παλιά έκδοση — περίμενε νέο μήνυμα',
 });
 /** Καταστάσεις μετά τις οποίες τίποτα δεν αλλάζει: η εγγραφή φεύγει από το μητρώο. */
 const TELIKES = new Set(['mpike', 'kleisto', 'aporrifthike', 'akyrothike']);
@@ -135,8 +138,9 @@ const XAMENO = /message to edit not found|message can't be edited|MESSAGE_ID_INV
 
 /** Ενημερώνει ΟΛΑ τα μηνύματα ενός PR (μητρώο + προαιρετικά το μήνυμα του πατήματος, αν δεν είναι στο μητρώο).
  *  dd = { tg, chatId, mitroo?, log }. eidos ∈ KATASTASEIS. sha: μόνο τα μηνύματα αυτής της έκδοσης (έγκριση / ακύρωση
- *  αφορούν μία έκδοση· «μπήκε» / «κλειστό» όλο το PR). Δεν πετά ποτέ· επιστρέφει πόσα μηνύματα άλλαξαν. */
-export async function enimeroseMinymataPR(dd, repo, n, eidos, { minyma = null, k = null, sha = null } = {}) {
+ *  αφορούν μία έκδοση· «μπήκε» / «κλειστό» όλο το PR). monoEnerga: μόνο μηνύματα με ζωντανά κουμπιά (χωρίς κατάσταση),
+ *  ώστε το «παλιά έκδοση» της πύλης να μην πατά πάνω σε «Εγκρίθηκε» σε αναμονή (ΠΥΛΗ-04). Δεν πετά ποτέ· επιστρέφει πόσα άλλαξαν. */
+export async function enimeroseMinymataPR(dd, repo, n, eidos, { minyma = null, k = null, sha = null, monoEnerga = false } = {}) {
   if (!KATASTASEIS[eidos]) return 0;
   const log = dd.log || (() => {});
   let eggrafes = [];
@@ -162,6 +166,7 @@ export async function enimeroseMinymataPR(dd, repo, n, eidos, { minyma = null, k
   };
   for (const e of eggrafes) {
     if (sha && e.sha !== sha) continue;
+    if (monoEnerga && e.eidos != null) continue;
     egine.add(e.message_id);
     if (e.eidos === eidos) continue;
     const r = await allaxe(e.message_id, e, { n: e.n, sha: e.sha, kod: e.kod });

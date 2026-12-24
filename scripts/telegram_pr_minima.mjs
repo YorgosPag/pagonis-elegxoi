@@ -30,6 +30,8 @@ export function minima({ n, titlos, url, soma, elegxoi, kod = '', klados = '', e
   const eis = eisitiria(soma);
   const claude = xreiazetaiElegxoClaude({ klados, etiketes, diadromes })
     ? [`🔎 Χρειάζεται έλεγχο Claude (ετικέτα ${ETIKETES.elegxthike}) πριν από το merge.`] : [];
+  // ΠΥΛΗ-07 (εισιτήριο 708): ενημερωτικό, χωρίς κουμπιά· τα κουμπιά έρχονται μόνο με το «έτοιμο για έγκριση»
+  const koumpia = `ℹ️ Τα κουμπιά έγκρισης έρχονται με νέο μήνυμα, όταν οι έλεγχοι είναι πράσινοι${claude.length ? ' και υπάρχει ΔΕΚΤΟ του Claude' : ''}.`;
   return [
     `🔔 <b>Έγκριση PR ${html(onomaPR({ n, kod }))}</b>`,
     `<b>${html(titlos)}</b>`,
@@ -39,6 +41,7 @@ export function minima({ n, titlos, url, soma, elegxoi, kod = '', klados = '', e
     '',
     `Έλεγχοι: ${keimenoElegxon(elegxoi)}`,
     ...claude,
+    koumpia,
     `<a href="${html(url)}">Άνοιγμα στο GitHub</a>`,
   ].join('\n');
 }
@@ -118,12 +121,13 @@ export function grammesElegxouClaude(a) {
   return [`${a.eidos === 'dekto' ? '✅ Έλεγχος Claude: ΔΕΚΤΟ' : '✏️ Έλεγχος Claude: ΑΛΛΑΓΕΣ'}${sindesmos}`, ...(a.synopsi ? [html(a.synopsi)] : [])];
 }
 
-export function minimaEtoimo({ n, kod = '', pr, sha, elegxoi, giati, claude = null }) {
+export function minimaEtoimo({ n, kod = '', pr, sha, elegxoi, giati, claude = null, exairesi = false }) {
   const onoma = html(onomaPR({ n, kod }));
   const epikefalida = claude?.eidos === 'allages' ? `✏️ <b>PR ${onoma}: ζητήθηκαν αλλαγές — μην εγκρίνεις</b>`
     : giati ? `⚠️ <b>PR ${onoma}: ελέγχθηκε, αλλά δεν είναι έτοιμο για έγκριση</b>`
-      : !claude || claude.eidos === 'kanena' ? `🔎 <b>PR ${onoma}: αναμένεται έλεγχος Claude</b>`
-        : `✅ <b>Ελέγχθηκε — έτοιμο για έγκριση: PR ${onoma}</b>`;
+      : exairesi ? `✅ <b>Έτοιμο για έγκριση (ΠΥΛΗ-02: μόνο αρχεία mitroo/): PR ${onoma}</b>`
+        : !claude || claude.eidos === 'kanena' ? `🔎 <b>PR ${onoma}: αναμένεται έλεγχος Claude</b>`
+          : `✅ <b>Ελέγχθηκε — έτοιμο για έγκριση: PR ${onoma}</b>`;
   return [
     epikefalida,
     `<b>${html(pr.title)}</b>`,
@@ -242,7 +246,6 @@ export async function kyrio(env = process.env, { log = console.log } = {}) {
     await tg('sendMessage', {
       chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
       text: minima({ n, titlos: env.PR_TITLE, url: env.PR_URL, soma: env.PR_BODY, elegxoi, kod, klados, etiketes, diadromes }),
-      reply_markup: pliktrologio(n, sha, kod),
     });
   } catch (e) { throw new Error(`ΔΕΝ στάλθηκε ειδοποίηση — ${e.message}`); }
   log(`✓ Στάλθηκε μήνυμα έγκρισης για το PR ${onomaPR({ n, kod })} (έλεγχοι: ${keimenoElegxon(elegxoi)})`);

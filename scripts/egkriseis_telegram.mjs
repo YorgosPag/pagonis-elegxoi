@@ -59,6 +59,8 @@ export const FAKELOS = fakelosPagonis();
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
 /** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */
+/** ΠΥΛΗ-07 (εισιτήριο 708): τα μηνύματα «νέα έκδοση» δεν έχουν κουμπιά· τα φέρνει η πύλη (pyli_g.mjs) όταν είναι έτοιμο. */
+export const NEA_KOUMPIA = 'ℹ️ Τα κουμπιά της νέας έκδοσης έρχονται με νέο μήνυμα, όταν οι έλεγχοι είναι πράσινοι και υπάρχει ΔΕΚΤΟ του Claude.';
 export const ANAMONES_MS = Object.freeze([2_000, 5_000, 15_000]);
 /** ΠΥΛΗ-04 (5): αναμονή πριν από κάθε επανάληψη του merge, ΜΟΝΟ για προσωρινά σφάλματα (#29: «GraphQL: Something went wrong»). */
 export const ANAMONES_MERGE_MS = Object.freeze([5_000, 15_000, 45_000]);
@@ -427,9 +429,10 @@ async function ektelesePatima(cq, k, d, apotyxia) {
     await xoris_koumpia('🔁 αντικαταστάθηκε από νέο');
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
-      chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(k.n, pr.sha, k.kod),
+      // ΠΥΛΗ-07 (εισιτήριο 708): χωρίς κουμπιά· τα κουμπιά της νέας έκδοσης τα στέλνει η πύλη μόνο όταν είναι έτοιμη
+      chat_id: d.chatId, disable_web_page_preview: true,
       text: `🔔 Το PR ${onomaPR(k)} άλλαξε μετά το μήνυμα· ${simeiosi ? 'η απόρριψη ΔΕΝ καταγράφηκε για τη νέα έκδοση' : 'δεν έγινε τίποτα'}. `
-        + `Νέα έκδοση: ${pr.titlos}${simeiosi}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`,
+        + `Νέα έκδοση: ${pr.titlos}${simeiosi}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}\n${NEA_KOUMPIA}`,
     });
     return 'nea-ekdosi';
   }
@@ -554,10 +557,11 @@ async function miaAnamoni(e, d) {
     // η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → ακυρώνεται, και νέο μήνυμα με κουμπιά της τρέχουσας έκδοσης
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
-      chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(e.n, pr.sha, k.kod),
+      // ΠΥΛΗ-07 (εισιτήριο 708): χωρίς κουμπιά· τα κουμπιά της νέας έκδοσης τα στέλνει η πύλη μόνο όταν είναι έτοιμη
+      chat_id: d.chatId, disable_web_page_preview: true,
       text: `🔔 Το PR ${onoma} πήρε νέο commit· η έγκρισή σου για την έκδοση ${e.sha.slice(0, 7)} ακυρώθηκε (ισχύει μόνο για ό,τι είδες). `
         + `Νέα έκδοση ${String(pr.sha).slice(0, 7)}: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`
-        + (xreiazetaiElegxoClaude(pr) ? '\n🔎 Χρειάζεται νέο έλεγχο Claude.' : ''),
+        + (xreiazetaiElegxoClaude(pr) ? '\n🔎 Χρειάζεται νέο έλεγχο Claude.' : '') + `\n${NEA_KOUMPIA}`,
     });
     return telos('nea-ekdosi', null);
   }
