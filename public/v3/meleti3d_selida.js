@@ -10,6 +10,7 @@ import { elegxosEkdosis, plaisioMeletis, prosartise, seV3, stathmiDapedou } from
 import { einaiXorosTouAkinitou, vresAkinito } from './mesa_akinito.js';
 import { einaiKlasi } from './akinito.js';
 import { deseEpilogiStroseon } from './epilogi_stroseon.js';
+import { deseSimeia3d } from './simeia_3d.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
 import { dedomena3d } from './dedomena3d.js';
@@ -137,6 +138,7 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * meleti: τα δεδομένα της μελέτης (D) για τον έλεγχο έκδοσης και τις στρώσεις.
  * stroseis({THREE, v3, plaisio}) → THREE.Object3D: η ομάδα των στρώσεων της μελέτης (εκ., z = −y), που μπαίνει στη σκηνή.
  * plaisio: προαιρετικό {x0, y0, ana_metro, stathmi} (αλλιώς από τη μελέτη ή με ευθυγράμμιση, stroseis_meletis.js).
+ * perigrafi(i) → [τίτλος, [[κλειδί, τιμή], …]]: η πληροφορία της σελίδας (INFO[i]) για την υπόδειξη των σημείων (#558, simeia_3d.js).
  * otanEpilogi(i): κλικ σε στοιχείο των στρώσεων της μελέτης (userData.i, epilogi_stroseon.js, #497)· ο v3 επιλέγει μόνο το IFC.
  * styl / parametroiStyl: το στυλ προβολής στην αρχή (#466: 'sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
  *   Η επιλογή του χρήστη μένει στη μνήμη (`mnimi`: {getItem, setItem} της σελίδας, κλειδί MNIMI_STYL) και έχει προτεραιότητα· χωρίς αυτήν, `styl` (STYL_MELETIS).
@@ -172,7 +174,7 @@ export function deseApofygiEtiketon(cv, THREE, omada, v3) {
 }
 
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
-  styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, mnimi = null,
+  styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
   let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null;
@@ -246,6 +248,9 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan: otanEpilogi });
     }
     if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3);
+    // ΣΗΜΕΙΑ-HOVER-01 (#558): λαβές του κουτιού τομής και σημεία Η/Μ: υπόδειξη στο πέρασμα + υπόμνημα χρωμάτων
+    if (cv) apot.simeia = deseSimeia3d(cv, { perigrafi, sxediase: () => apot.v3.sxediase?.(),
+      pare: () => ({ THREE, camera: apot.v3.eswteriko?.camera, riza: omada, lavides: apot.v3.tomi?.lavides?.() ?? [] }) });
     if (p.pigi === 'eythygrammisi') m.textContent = KEIMENA.eythygrammisi;
   }
   /** ΜΕΛ-ΘΕΜ-01 (#490): πάνελ θεμάτων του ακινήτου, με το ΙΔΙΟ module θεμάτων του κτιρίου (themata_meleti.js).
