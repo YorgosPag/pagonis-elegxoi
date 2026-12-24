@@ -45,9 +45,9 @@ export function antithesi(a, b) {
 // εστίαση από το πληκτρολόγιο: ορατό περίγραμμα (WCAG 2.4.7), που δεν γίνεται με inline στυλ.
 // ADR-0017 (εισιτήριο 659): ο λευκός δακτύλιος (--white) και ο σκούρος (--plan-ink) μένουν σταθεροί και στα δύο θέματα,
 // γιατί ξεχωρίζουν την καρφίτσα από το μοντέλο· τα χρώματα σοβαρότητας / δεδομένων δεν αλλάζουν.
-const STYL = `.v3-karfitsa:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;box-shadow:0 0 0 2px var(--white)}`
+const STYL = `.v3-karfitsa:focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 2px var(--white)}`
   + `.v3-karfitsa.v3-karfitsa-elegxos{box-shadow:0 0 0 2px var(--plan-ink),0 0 0 4px var(--white),0 1px 6px rgba(0,0,0,.5)!important}`
-  + `.v3-karfitsa-omada:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;box-shadow:0 0 0 2px var(--white)}`;
+  + `.v3-karfitsa-omada:focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 2px var(--white)}`;
 
 /** Το θέμα (ΣΥΝ-01) μέσα σε θέμα 3D (ΘΕΜ-01) ή το ίδιο. */
 const themaTou = x => (x?.thema && typeof x.thema === 'object' ? x.thema : x);
