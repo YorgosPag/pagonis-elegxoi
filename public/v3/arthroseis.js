@@ -139,6 +139,9 @@ export function apoPedioArth(f) {
   });
 }
 
+/** Οι κλάσεις IFC των επίπλων: ΜΙΑ λίστα για τον ελεγκτή επίπλων (epipla_ifc.js) και τον ελεγκτή φύλλων (fylla_ifc.js). */
+export const KLASEIS_EPIPLON = Object.freeze(['IfcFurniture', 'IfcFurnishingElement', 'IfcSystemFurnitureElement']);
+
 // IFC 4.3: IfcDoorTypeOperationEnum και IfcWindowPanelOperationEnum → πρότυπα αρθρώσεων στο ΤΟΠΙΚΟ πλαίσιο του φύλλου.
 // Τοπικό πλαίσιο (όπως το IfcDoor / IfcWindow του προτύπου): x κατά το πλάτος (0..1), y η φορά ανοίγματος, z πάνω (0..1).
 // «Αριστερό» = μεντεσέδες στην αριστερή πλευρά όταν κοιτάς προς τη θετική y (στη φορά ανοίγματος), δηλαδή στο x = 0.

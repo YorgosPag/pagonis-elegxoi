@@ -9,18 +9,19 @@
 
 import { kinitaIfc, kinitaOrofon, orfaniSkiastrou, vresKinita } from './skiastra_ifc.js';
 import { einaiFyllo } from './fylla_ifc.js';
+import { KLASEIS_EPIPLON } from './arthroseis.js';
 
 export { DIARKEIA_MS, THESEIS, metavasi } from './skiastra_ifc.js';
 
 // IFC 4.3: IfcFurniture (και τα παλιά IfcFurnishingElement / IfcSystemFurnitureElement του IFC2X3 / IFC4).
-const KLASEIS_EPIPLON = new Set(['IfcFurniture', 'IfcFurnishingElement', 'IfcSystemFurnitureElement']);
+const SYNOLO_KLASEON = new Set(KLASEIS_EPIPLON);
 // Αρθρώσεις που έχουν νόημα σε έπιπλο: πόρτα ντουλαπιού (περιστροφή) και συρτάρι (ολίσθηση).
 const TYPOI_EPIPLON = new Set(['peristrofi', 'olisthisi']);
 
 const klasiToy = f => (typeof f?.ifc === 'string' ? f.ifc.split('.')[0] : String(f?.p || '').split('/')[1] || '');
 
 /** Έπιπλο (γονέας κινητών μερών): IfcFurniture / IfcFurnishingElement / IfcSystemFurnitureElement. */
-export const einaiEpiplo = f => KLASEIS_EPIPLON.has(klasiToy(f));
+export const einaiEpiplo = f => SYNOLO_KLASEON.has(klasiToy(f));
 
 /**
  * Από τα features ενός ορόφου: τα κινητά μέρη επίπλων (πόρτες, συρτάρια) και όσα έπιπλα / μέρη δεν κινούνται (με λόγο).
