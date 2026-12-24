@@ -1,10 +1,11 @@
 // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): η λίστα ακινήτων του έργου για τον επιλογέα της σελίδας μελέτης, ΜΟΝΟ από το IFC (Κ-099).
 // Πηγή: το GLB των χώρων (κλειδί «xoroi» στη βάση /montela, εξαγωγή του pagonis-bim από το IFC, με sha256 στο ευρετήριο).
-// Ακίνητο = IfcSpace με κωδικό (`kod`) ίσο με τη ζώνη του (`zoni`, IfcZone του ακινήτου, Κ-085). Τα δωμάτια
-// («A-DI-1.01-03») και οι ημιυπαίθριοι («A-DI-1.01 ΗΜ-1») έχουν ζώνη το ακίνητο, όχι τον δικό τους κωδικό: δεν μπαίνουν.
+// Ακίνητο = ζώνη (`zoni`, IfcZone του ακινήτου, Κ-085) με είδος «ΑΚΙΝΗΤΟ» (ή χωρίς είδος): ένα ανά ζώνη, όπως το `akinita`
+// του ευρετηρίου. Τα δωμάτια («A-DI-1.01-03») και οι ημιυπαίθριοι («A-DI-1.01 ΗΜ-1») ανήκουν στη ζώνη του ακινήτου τους.
 // Όροφος = πεδίο `f` του GLB, με τη σειρά του ευρετηρίου (euretirio.orofoi). Κτίριο = πεδίο `ktirio` αν το δίνει η εξαγωγή,
 // αλλιώς το πρώτο τμήμα του κωδικού IFC («A-DI-1.01» → «A»). Καμία χειροποίητη λίστα, καμία αντιστοίχιση με θέση.
 // Καθαρή λογική, χωρίς DOM και χωρίς καθολικά της σελίδας: δοκιμάζεται στο node.
+import { KODIKOS_AKINITOU } from './kodikos_akinitou.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { einaiIfcSpace } from './mesa.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
@@ -30,7 +31,18 @@ export function ktirioXorou(f) {
 export const einaiXorosAkinitou = f => einaiIfcSpace(f) && kodikos(f?.kod) !== '' && kodikos(f?.zoni) === kodikos(f?.kod);
 
 /**
- * Τα ακίνητα από τα features του GLB χώρων. euretirio (προαιρετικό): μόνο οι όροφοι του ευρετηρίου, με τη σειρά του.
+ * Ο χώρος ανήκει σε ακίνητο; IfcSpace με ζώνη (`zoni`, IfcZone του ακινήτου) έγκυρου κωδικού (KODIKOS_AKINITOU) και
+ * είδους ζώνης «ΑΚΙΝΗΤΟ» ή χωρίς είδος: ίδιος ορισμός με το `akinita` του ευρετηρίου (montelo_3d_glb.py, xoroi_glb).
+ */
+export const xorosZonisAkinitou = f => {
+  const z = kodikos(f?.zoni);
+  return einaiIfcSpace(f) && z !== '' && KODIKOS_AKINITOU.test(z) && (f?.zoni_eidos == null || f.zoni_eidos === 'ΑΚΙΝΗΤΟ');
+};
+
+/**
+ * Τα ακίνητα από τα features του GLB χώρων: ένα ανά ζώνη (Κ-099: ίδιο πλήθος με το `akinita` του ευρετηρίου).
+ * Όροφος, κτίριο, όνομα: από τον χώρο με kod === zoni (το ίδιο το ακίνητο), αλλιώς από τον πρώτο χώρο της ζώνης.
+ * euretirio (προαιρετικό): μόνο οι όροφοι του ευρετηρίου, με τη σειρά του.
  * → [{kwd, onoma, ktirio, orofos, etiketaOrofou, orofoi}] ταξινομημένα: κτίριο, όροφος, κωδικός (αριθμητικά).
  * Μεζονέτα (ίδιος κωδικός σε δύο ορόφους): μία εγγραφή, στον χαμηλότερο όροφο, με όλους τους ορόφους στο `orofoi`.
  */
@@ -38,23 +50,26 @@ export function akinitaApoXorous(features, euretirio = null) {
   const lista = Array.isArray(euretirio?.orofoi) ? euretirio.orofoi : null;
   const seira = new Map((lista ?? []).map((o, i) => [kodikos(o?.id), i]));
   const orofosTou = id => (lista ? lista.find(o => kodikos(o?.id) === id) : null);
-  const ana = new Map();
+  const zones = new Map();
   for (const f of Array.isArray(features) ? features : []) {
-    if (!einaiXorosAkinitou(f) || f?.f == null) continue;
-    const orofos = kodikos(f.f);
-    if (lista && !seira.has(orofos)) continue;
-    const kwd = kodikos(f.kod);
-    const a = ana.get(kwd);
-    if (a) { if (!a.orofoi.includes(orofos)) a.orofoi.push(orofos); continue; }
-    ana.set(kwd, { kwd, onoma: kodikos(f.n), ktirio: ktirioXorou(f), orofos, etiketaOrofou: '', orofoi: [orofos] });
+    if (!xorosZonisAkinitou(f) || f?.f == null) continue;
+    if (lista && !seira.has(kodikos(f.f))) continue;
+    const z = kodikos(f.zoni);
+    if (!zones.has(z)) zones.set(z, []);
+    zones.get(z).push(f);
   }
   const thesi = id => (seira.has(id) ? seira.get(id) : Number.MAX_SAFE_INTEGER);
   const sygkrineOrofous = (x, y) => thesi(x) - thesi(y) || SYGKRISI.compare(x, y);
-  const ap = [...ana.values()];
-  for (const a of ap) {
-    a.orofoi.sort(sygkrineOrofous);
-    a.orofos = a.orofoi[0];
-    a.etiketaOrofou = etiketaOrofou(orofosTou(a.orofos), a.orofos);
+  const ap = [];
+  for (const [kwd, xoroi] of zones) {
+    const idios = xoroi.filter(f => kodikos(f.kod) === kwd);
+    const ekprosopoi = idios.length ? idios : [xoroi[0]];
+    const orofoi = [...new Set(ekprosopoi.map(f => kodikos(f.f)))].sort(sygkrineOrofous);
+    const proto = ekprosopoi[0];
+    ap.push({
+      kwd, onoma: kodikos(proto.n), ktirio: ktirioXorou(proto) || ktirioXorou({ kod: kwd }),
+      orofos: orofoi[0], etiketaOrofou: etiketaOrofou(orofosTou(orofoi[0]), orofoi[0]), orofoi,
+    });
   }
   return ap.sort((x, y) => SYGKRISI.compare(x.ktirio, y.ktirio) || sygkrineOrofous(x.orofos, y.orofos) || SYGKRISI.compare(x.kwd, y.kwd));
 }

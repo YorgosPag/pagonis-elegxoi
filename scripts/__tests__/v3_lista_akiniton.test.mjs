@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import {
-  akinitaApoXorous, anazitisi, diefthynsiAkinitou, einaiXorosAkinitou, entoliPliktrou, etiketaOrofou, fortoseAkinita,
+  akinitaApoXorous, xorosZonisAkinitou, anazitisi, diefthynsiAkinitou, einaiXorosAkinitou, entoliPliktrou, etiketaOrofou, fortoseAkinita,
   geitonas, idioKtirio, kanonikopoiisi, ktirioXorou, kwdApoDiefthynsi, omadopoiisi,
 } from '../../public/v3/lista_akiniton.js';
 
@@ -123,4 +123,46 @@ test('φόρτωση από τις πηγές του μοντέλου, με έλ
   await assert.rejects(fortoseAkinita(piges('0'.repeat(64))), /sha256/);
   await assert.rejects(fortoseAkinita({ index: async () => ({}), pigi: async () => null }), /χώρους/);
   await assert.rejects(fortoseAkinita(null), /πηγές/);
+});
+
+// --- Κ-099 (έλεγχος #566): ένα ακίνητο ανά ζώνη, όπως το `akinita` του ευρετηρίου (montelo_3d_glb.py, xoroi_glb)
+const ZONES = [
+  { kod: 'A-DI-1.01-01', n: 'Σαλόνι', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'A-DI-1.01', zoni_eidos: 'ΑΚΙΝΗΤΟ', ktirio: 'Α' },
+  { kod: 'A-DI-1.01', n: 'Διαμέρισμα Α1.1', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'A-DI-1.01', zoni_eidos: 'ΑΚΙΝΗΤΟ', ktirio: 'Α' },
+  { kod: 'A-DI-1.02-01', n: 'Υπνοδωμάτιο', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'A-DI-1.02', zoni_eidos: 'ΑΚΙΝΗΤΟ' },   // μόνο δωμάτια
+  { kod: 'A-DI-1.02-02', n: 'Λουτρό', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'A-DI-1.02', zoni_eidos: 'ΑΚΙΝΗΤΟ' },
+  { kod: 'A-KX-1', n: 'Κλιμακοστάσιο', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'A-KX', zoni_eidos: 'ΚΟΙΝΟΧΡΗΣΤΟ' },      // όχι ακίνητο
+  { kod: 'A-DI-2.01', n: 'Διαμέρισμα Α2.1', ifc: 'IfcSpace.INTERNAL', f: '2', zoni: 'A-DI-2.01' },                       // χωρίς είδος: ναι
+  { kod: 'Χ', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: '../x', zoni_eidos: 'ΑΚΙΝΗΤΟ' },                                    // εκτός μορφής
+  { kod: 'Y', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: '<img>' },
+  { kod: 'Z', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: '' },
+  { kod: 'A-TO-1', ifc: 'IfcWall', f: '1', zoni: 'A-DI-1.03', zoni_eidos: 'ΑΚΙΝΗΤΟ' },                                  // όχι χώρος
+];
+// το ευρετήριο όπως το γράφει ο exporter: akinita = πλήθος διαφορετικών zoni των χώρων-ακινήτων
+const akinitaEuretiriou = fs => new Set(fs.filter(f => /^IfcSpace/.test(f.ifc) && f.zoni && /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,59}$/u.test(f.zoni)
+  && (f.zoni_eidos == null || f.zoni_eidos === 'ΑΚΙΝΗΤΟ')).map(f => f.zoni)).size;
+
+test('Κ-099: ένα ακίνητο ανά ζώνη· όροφος, κτίριο, όνομα από τον χώρο kod === zoni, αλλιώς από τον πρώτο της ζώνης', () => {
+  const l = akinitaApoXorous(ZONES, EURETIRIO);
+  assert.deepEqual(l.map(a => a.kwd), ['A-DI-1.01', 'A-DI-1.02', 'A-DI-2.01']);   // «Α» ελληνικό = «A» λατινικό στη σύγκριση
+  const a11 = l.find(a => a.kwd === 'A-DI-1.01');
+  assert.equal(a11.onoma, 'Διαμέρισμα Α1.1');
+  assert.equal(a11.ktirio, 'Α');
+  const a12 = l.find(a => a.kwd === 'A-DI-1.02');
+  assert.equal(a12.onoma, 'Υπνοδωμάτιο', 'ζώνη μόνο με δωμάτια: ο πρώτος χώρος');
+  assert.equal(a12.ktirio, 'A');
+  assert.equal(a12.orofos, '1');
+  assert.equal(xorosZonisAkinitou(ZONES[4]), false, 'κοινόχρηστη ζώνη');
+  assert.equal(xorosZonisAkinitou(ZONES[6]), false, '../x');
+  assert.equal(xorosZonisAkinitou(ZONES[7]), false, '<img>');
+  assert.equal(xorosZonisAkinitou(ZONES[8]), false, 'κενό');
+});
+
+test('Κ-099: το μήκος της λίστας ισούται με το akinita του ευρετηρίου', async () => {
+  // (όπως ο exporter, κάθε χώρος έχει όροφο `f`)
+  for (const fs of [ZONES, XOROI.filter(f => f.f != null)]) assert.equal(akinitaApoXorous(fs).length, akinitaEuretiriou(fs));
+  const b = glb(ZONES);
+  const euretirio = { ...EURETIRIO, xoroi: { sha256: sha(b), akinita: akinitaEuretiriou(ZONES) } };
+  const l = await fortoseAkinita({ index: async () => euretirio, pigi: async () => ({ sha: sha(b), b64: b.toString('base64') }) });
+  assert.equal(l.length, euretirio.xoroi.akinita);
 });

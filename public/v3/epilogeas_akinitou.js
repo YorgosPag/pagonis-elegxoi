@@ -5,6 +5,7 @@
 // Η αλλαγή γίνεται με history.pushState στο ?akinito= (κοινοποιήσιμος σύνδεσμος, δουλεύει το Back): ploigisiAkinitou.
 // Η λίστα έρχεται ΜΟΝΟ από το IFC (lista_akiniton.js, Κ-099) και φορτώνεται όταν χρειαστεί (όριο λήψεων του Spark).
 // Κανένα καθολικό της σελίδας: το έγγραφο και το παράθυρο τα δίνει ο καλών (meleti-fortotis.js).
+import { KODIKOS_AKINITOU } from './kodikos_akinitou.js';
 import { anazitisi, diefthynsiAkinitou, entoliPliktrou, geitonas, idioKtirio, kwdApoDiefthynsi, omadopoiisi } from './lista_akiniton.js';
 
 export const KEIMENA = Object.freeze({
@@ -218,6 +219,7 @@ export function ploigisiAkinitou({ parathyro, fortose, otanAllaxei = () => {}, o
   istoria.replaceState({ ...(istoria.state && typeof istoria.state === 'object' ? istoria.state : {}), akinito: trexon }, '', topos.href);
 
   async function efarmose(kwd, { neaEggrafi }) {
+    if (typeof kwd !== 'string' || !KODIKOS_AKINITOU.test(kwd)) return false;   // ποτέ fortose / pushState με κωδικό εκτός μορφής (../x, <img>, κενό)
     const n = ++aritmos;
     let ok;
     try {
@@ -241,7 +243,8 @@ export function ploigisiAkinitou({ parathyro, fortose, otanAllaxei = () => {}, o
 
   const otanPopstate = () => {
     const kwd = kwdApoDiefthynsi(topos.href);
-    if (kwd && kwd !== trexon) efarmose(kwd, { neaEggrafi: false });
+    if (typeof kwd !== 'string' || !KODIKOS_AKINITOU.test(kwd)) return false;
+    if (kwd !== trexon) efarmose(kwd, { neaEggrafi: false });
   };
   parathyro.addEventListener('popstate', otanPopstate);
 

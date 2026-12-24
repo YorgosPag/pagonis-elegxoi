@@ -231,3 +231,22 @@ test('μικρογραφίες: όροφος του αξονομετρικού �
   off();
   assert.equal(riza.akroates.click.length, 0);
 });
+
+test('ασφάλεια: κωδικός εκτός μορφής (../x, <img>, κενό) ⇒ κανένα fortose, κανένα pushState', async () => {
+  for (const kakos of ['../x', '%3Cimg%3E', '']) {
+    const { w, p } = parathyro(H('A-DI-1.01'));
+    const fortothikan = [];
+    const n = ploigisiAkinitou({ parathyro: w, fortose: async k => { fortothikan.push(k); return true; } });
+    assert.equal(await n.pigaine(decodeURIComponent(kakos)), false);
+    w.piso(H(kakos)); await tick();
+    assert.deepEqual(fortothikan, [], kakos);
+    assert.deepEqual(w.history.eggrafes, [], kakos);
+    assert.deepEqual(p.klisis, [], kakos);
+    assert.equal(n.trexon(), 'A-DI-1.01');
+  }
+  const { w } = parathyro(H('A-DI-1.01'));
+  const fortothikan = [];
+  const n = ploigisiAkinitou({ parathyro: w, fortose: async k => { fortothikan.push(k); return true; } });
+  for (const x of [null, undefined]) assert.equal(await n.pigaine(x), false);   // όχι «null» → fortose('null')
+  assert.deepEqual(fortothikan, []);
+});
