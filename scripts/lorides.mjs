@@ -35,9 +35,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { anamene, apofasi as apofasiPR, ghDiavase, grammi as grammiPR, kanonikiLorida } from './anamoni_apofasis.mjs';
 import { ghErotiseis, katastasi as katastasiErotisis, SIMANSI_EROTISIS } from './erotiseis_loridon.mjs';
 import { apotypoma, katastasiFrourou } from './frouros_loridon.mjs';
+import { fakelosPagonis } from './fakelos_katastasis.mjs';
 import { ARXEIO_SEIRAS, epomeni, fakelosClaude, grammesLoridas, kelia } from './synexeia_loridas.mjs';
 
-export const FAKELOS_LORIDON = join(process.env.LOCALAPPDATA || '.', 'Pagonis', 'lorides');
+export const FAKELOS_LORIDON = fakelosPagonis('lorides');
 export const ORIO_SIOPIS_MS = 30 * 60_000;
 export const ORIO_VROXOU_MS = 2 * 60_000;
 /** Συνεχής άπρακτη αναμονή (κανένα γεγονός, καμία άλλη δουλειά) πάνω από τόσο ⇒ η λωρίδα σταματά και ο Γιώργος παίρνει ΕΝΑ
