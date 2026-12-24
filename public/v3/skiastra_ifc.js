@@ -11,7 +11,7 @@
 //
 // Κίνηση: χρονική (frame-rate independent), DIARKEIA_MS με ομαλή καμπύλη (ease-in-out)· με μειωμένη κίνηση (WCAG 2.3.3) αμέσως.
 
-import { anaptyxiPset, apoPedioArth, elegktisKinisis } from './arthroseis.js';
+import { apoPedioArth, elegktisKinisis } from './arthroseis.js';
 import { omalo } from './anoigma_fyllon.js';
 
 export const DIARKEIA_MS = 1500;
@@ -24,17 +24,17 @@ const KINITOI_TYPOI = new Set(['SHUTTER', 'USERDEFINED', 'NOTDEFINED', '']);
 
 const klasiToy = f => (typeof f?.ifc === 'string' ? f.ifc.split('.')[0] : String(f?.p || '').split('/')[1] || '');
 const gidToy = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
-const typosToy = f => String(f?.operationType?.PredefinedType ?? (typeof f?.ifc === 'string' ? f.ifc.split('.')[1] || '' : '')).toUpperCase();
+// PredefinedType από το πεδίο `ifc` («IfcShadingDevice.SHUTTER»)· η glb-arthroseis δεν γράφει operationType για σκίαστρα.
+const typosToy = f => String(typeof f?.ifc === 'string' ? f.ifc.split('.')[1] || '' : '').toUpperCase();
+// Ο γονέας του aggregate (IfcRelAggregates) όπως τον γράφει το GLB: όλα τα μέρη ενός ρολού έχουν τον ίδιο.
+const aggregateToy = f => (typeof f?.goneas === 'string' && f.goneas ? f.goneas : null);
 
 /** Σκίαστρο που ανοιγοκλείνει: IfcShadingDevice SHUTTER / USERDEFINED (π.χ. ROLLERSHUTTER) / χωρίς τύπο. */
 export const einaiSkiastro = f => klasiToy(f) === 'IfcShadingDevice' && KINITOI_TYPOI.has(typosToy(f));
 
 const bbValid = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.isFinite);
 const mesa = (a, b, e = ANOXI) => a[0] >= b[0] - e && a[1] >= b[1] - e && a[2] >= b[2] - e && a[3] <= b[3] + e && a[4] <= b[4] + e && a[5] <= b[5] + e;
-const goneas = f => {
-  const a = anaptyxiPset(f?.arth), g = (Array.isArray(a) ? a[0] : a)?.ParentGlobalId;
-  return Array.isArray(g) ? g[0] : g;
-};
+const goneas = f => (Array.isArray(f?.arth) ? f.arth[0] : f?.arth)?.ParentGlobalId;
 
 /** Από τις αρθρώσεις ενός στοιχείου: η κύρια (Mode ANOIGMA, αλλιώς η πρώτη). */
 const kyria = l => l.find(a => !a.leitourgia || String(a.leitourgia).toUpperCase() === 'ANOIGMA') || l[0];
@@ -42,13 +42,14 @@ const kyria = l => l.find(a => !a.leitourgia || String(a.leitourgia).toUpperCase
 /**
  * Από τα features ενός ορόφου: τα κινητά των σκιάστρων και όσα δεν κινούνται (με λόγο).
  * Κινητό = feature με `arth` που είναι το ίδιο σκίαστρο, ή μέρος του (ParentGlobalId = GlobalId σκιάστρου, ή κουτί μέσα στο κουτί του).
+ * Τα υπόλοιπα μέρη του ίδιου ρολού (ίδιο `goneas`, π.χ. κουτί και οδηγοί) μένουν ακίνητα σκόπιμα και δεν μπαίνουν στη λίστα.
  * @returns {{kinita: {index, gid, onoma, arthrosi, skiastro}[], choris: {index, gid, onoma, logos}[]}}
  */
 export function vresSkiastra(feats) {
   const skiastra = [];
-  feats.forEach((f, index) => { if (einaiSkiastro(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null }); });
+  feats.forEach((f, index) => { if (einaiSkiastro(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null, agg: aggregateToy(f) }); });
   const anaGid = new Map(skiastra.filter(s => s.gid).map(s => [s.gid, s]));
-  const kinita = [], choris = [], kalyftike = new Set();
+  const kinita = [], choris = [], kalyftike = new Set(), kalyftikeAgg = new Set();
 
   feats.forEach((f, index) => {
     if (!f?.arth) return;
@@ -57,6 +58,8 @@ export function vresSkiastra(feats) {
     if (!idio && !pateras) return;                       // άλλο κινητό (έπιπλο κ.λπ.): όχι δουλειά των σκιάστρων
     const skiastro = idio && !pateras ? anaGid.get(gid) || { index, gid } : pateras;
     kalyftike.add(skiastro.index);
+    if (idio) kalyftike.add(index);
+    for (const a of [aggregateToy(f), skiastro.agg]) if (a) kalyftikeAgg.add(a);
     const lista = apoPedioArth(f);
     const kales = lista.filter(r => r.ok).map(r => r.arthrosi);
     if (!kales.length) { choris.push({ index, gid, onoma: f.n, logos: lista.find(r => !r.ok)?.logos || 'κενή άρθρωση PAGONIS_Arthrosi' }); return; }
@@ -69,7 +72,7 @@ export function vresSkiastra(feats) {
   });
 
   for (const s of skiastra) {
-    if (kalyftike.has(s.index)) continue;
+    if (kalyftike.has(s.index) || (s.agg && kalyftikeAgg.has(s.agg))) continue;   // κουτί / οδηγοί ρολού που κινείται: ακίνητα σκόπιμα
     choris.push({ index: s.index, gid: s.gid, onoma: s.onoma, logos: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην κουρτίνα ή στο φύλλο)' });
   }
   return { kinita, choris };

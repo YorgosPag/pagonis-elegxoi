@@ -6,28 +6,27 @@ import assert from 'node:assert/strict';
 
 const THREE = await import('three');
 const S = await import('../../public/v3/skiastra_ifc.js');
-const { anaptyxiPset, apoPedioArth } = await import('../../public/v3/arthroseis.js');
 
 // Κόσμος Y πάνω, μέτρα, όπως το GLB. Το `arth` όπως το γράφει η εξαγωγή: Pset PAGONIS_Arthrosi, άξονες σε κόσμο.
 // ROLL: AxisLocation = σημείο της γραμμής τυλίγματος (κάτω μέρος του κουτιού), AxisDirection = προς το κουτί, όρια σε μέτρα.
-const ROLL = (extra = {}) => ({ JointType: 'ROLL', AxisLocation: [0, 2.2, 0.1], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 2.2, DefaultValue: 0, Mode: 'ANOIGMA', ...extra });
+const ROLL = (extra = {}) => [{ JointType: 'ROLL', AxisLocation: [0, 2.2, 0.1], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 2.2, DefaultValue: 0, Mode: 'ANOIGMA', ...extra }];   // λίστα, μία εγγραφή ανά άρθρωση (glb-arthroseis)
 function feats() {
   return [
     // 0: το ρολό (κουτί + οδηγοί), δεν κινείται
-    { n: 'ΡΟΛΟ_1', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΡΟΛΟ_1', gid: 'GID-ROLO', operationType: { PredefinedType: 'USERDEFINED' }, bb: [0, 2.2, 0, 1, 2.5, 0.2] },
+    { n: 'ΡΟΛΟ_1', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΡΟΛΟ_1', gid: 'GID-ROLO', ifc: 'IfcShadingDevice.USERDEFINED', bb: [0, 2.2, 0, 1, 2.5, 0.2] },
     // 1: η κουρτίνα του, χωριστό σώμα με ROLL και ParentGlobalId
     { n: 'ΚΟΥΡΤΙΝΑ_1', p: 'ΟΡΟΦΟΣ_1/IfcBuildingElementPart/ΚΟΥΡΤΙΝΑ_1', gid: 'GID-KOURTINA', arth: ROLL({ ParentGlobalId: 'GID-ROLO' }), bb: [0, 0, 0.05, 1, 2.2, 0.15] },
     // 2: ρολό ένα σώμα, ROLL πάνω του → δεν κινείται
-    { n: 'ΡΟΛΟ_ΕΝΑ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΡΟΛΟ_ΕΝΑ', gid: 'GID-ROLO-ENA', operationType: { PredefinedType: 'SHUTTER' }, arth: ROLL(), bb: [3, 0, 0, 4, 2.5, 0.2] },
+    { n: 'ΡΟΛΟ_ΕΝΑ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΡΟΛΟ_ΕΝΑ', gid: 'GID-ROLO-ENA', ifc: 'IfcShadingDevice.SHUTTER', arth: ROLL(), bb: [3, 0, 0, 4, 2.5, 0.2] },
     // 3: ρολό χωρίς άρθρωση
-    { n: 'ΡΟΛΟ_ΓΥΜΝΟ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΡΟΛΟ_ΓΥΜΝΟ', gid: 'GID-ROLO-GYMNO', operationType: { PredefinedType: 'SHUTTER' }, bb: [6, 0, 0, 7, 2.5, 0.2] },
+    { n: 'ΡΟΛΟ_ΓΥΜΝΟ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΡΟΛΟ_ΓΥΜΝΟ', gid: 'GID-ROLO-GYMNO', ifc: 'IfcShadingDevice.SHUTTER', bb: [6, 0, 0, 7, 2.5, 0.2] },
     // 4: πατζούρι, REVOLUTE στο ίδιο το σκίαστρο, κάθετος άξονας στο x = 10
-    { n: 'ΠΑΤΖΟΥΡΙ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΠΑΤΖΟΥΡΙ', gid: 'GID-PATZ', operationType: { PredefinedType: 'SHUTTER' },
-      arth: { JointType: 'REVOLUTE', AxisLocation: [10, 0, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 180, DefaultValue: 0.5, Mode: 'ANOIGMA' }, bb: [10, 0, 0, 10.6, 2, 0.04] },
+    { n: 'ΠΑΤΖΟΥΡΙ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΠΑΤΖΟΥΡΙ', gid: 'GID-PATZ', ifc: 'IfcShadingDevice.SHUTTER',
+      arth: [{ JointType: 'REVOLUTE', AxisLocation: [10, 0, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 180, DefaultValue: 0.5, Mode: 'ANOIGMA' }], bb: [10, 0, 0, 10.6, 2, 0.04] },
     // 5: τέντα (AWNING): δεν είναι ρολό ούτε πατζούρι
-    { n: 'ΤΕΝΤΑ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΤΕΝΤΑ', gid: 'GID-TENTA', operationType: { PredefinedType: 'AWNING' }, bb: [20, 2, 0, 22, 2.3, 1] },
+    { n: 'ΤΕΝΤΑ', p: 'ΟΡΟΦΟΣ_1/IfcShadingDevice/ΤΕΝΤΑ', gid: 'GID-TENTA', ifc: 'IfcShadingDevice.AWNING', bb: [20, 2, 0, 22, 2.3, 1] },
     // 6: ντουλάπι με άρθρωση, έξω από σκίαστρο: δουλειά του βήματος 3, όχι των ρολών
-    { n: 'ΝΤΟΥΛΑΠΙ', p: 'ΟΡΟΦΟΣ_1/IfcFurniture/ΝΤΟΥΛΑΠΙ', gid: 'GID-NTOUL', arth: { JointType: 'REVOLUTE', AxisLocation: [30, 0, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 90, DefaultValue: 0, Mode: 'ANOIGMA' }, bb: [30, 0, 0, 30.5, 0.8, 0.02] },
+    { n: 'ΝΤΟΥΛΑΠΙ', p: 'ΟΡΟΦΟΣ_1/IfcFurniture/ΝΤΟΥΛΑΠΙ', gid: 'GID-NTOUL', arth: [{ JointType: 'REVOLUTE', AxisLocation: [30, 0, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 90, DefaultValue: 0, Mode: 'ANOIGMA' }], bb: [30, 0, 0, 30.5, 0.8, 0.02] },
   ];
 }
 /** Πλέγμα με ένα κουτί (8 κορυφές) ανά feature, attribute fid, μετατοπισμένος κόμβος (δοκιμάζεται ο μετασχηματισμός). */
@@ -109,15 +108,26 @@ test('πατζούρι: 50 % = 90° γύρω από τον κάθετο άξον
   assert.deepEqual([...new Set(koryfes(m, 4).map(v => +v[0].toFixed(3)))].sort((a, b) => a - b), [10, 10.04]);
 });
 
-test('Pset με λίστες (πολλές αρθρώσεις, IfcPropertyListValue) → λίστα αρθρώσεων· η μία μένει ως έχει', () => {
-  const pset = { JointType: ['REVOLUTE', 'REVOLUTE'], AxisLocation: [[0, 0, 0], [0, 2, 0]], AxisDirection: [[0, 1, 0], [1, 0, 0]], LowerLimit: [0, 0], UpperLimit: [90, 12], DefaultValue: [0, 0], Mode: ['ANOIGMA', 'ANAKLISI'], ParentGlobalId: 'GID-X' };
-  const l = anaptyxiPset(pset);
-  assert.equal(l.length, 2);
-  assert.deepEqual(l[1], { JointType: 'REVOLUTE', AxisLocation: [0, 2, 0], AxisDirection: [1, 0, 0], LowerLimit: 0, UpperLimit: 12, DefaultValue: 0, Mode: 'ANAKLISI', ParentGlobalId: 'GID-X' });
-  const ena = ROLL();
-  assert.equal(anaptyxiPset(ena), ena);
-  const a = apoPedioArth({ gid: 'G', arth: pset });
-  assert.deepEqual(a.map(r => [r.ok, r.arthrosi.leitourgia]), [[true, 'ANOIGMA'], [true, 'ANAKLISI']]);
+test('μορφή του GLB: ρολό ως μέρη ενός aggregate (κουτί, οδηγοί, φυλλαράκια με ROLL)· κουτί και οδηγοί ακίνητοι, όχι στη λίστα', () => {
+  const G = 'GID-AGG', ROLO = 'IfcShadingDevice.SHUTTER';
+  const f = [
+    { n: 'ΚΟΥΤΙ', ifc: ROLO, gid: 'GID-KOUTI', goneas: G, bb: [0, 2.2, 0, 1, 2.5, 0.2] },
+    { n: 'ΟΔΗΓΟΣ_1', ifc: ROLO, gid: 'GID-OD1', goneas: G, bb: [0, 0, 0, 0.03, 2.2, 0.2] },
+    { n: 'ΟΔΗΓΟΣ_2', ifc: ROLO, gid: 'GID-OD2', goneas: G, bb: [0.97, 0, 0, 1, 2.2, 0.2] },
+    { n: 'ΦΥΛΛΑΡΑΚΙ_1', ifc: ROLO, gid: 'GID-F1', goneas: G, arth: ROLL({ ParentGlobalId: 'GID-KOUTI' }), bb: [0.03, 0, 0.08, 0.97, 1.1, 0.12] },
+    { n: 'ΦΥΛΛΑΡΑΚΙ_2', ifc: ROLO, gid: 'GID-F2', goneas: G, arth: ROLL({ ParentGlobalId: 'GID-KOUTI' }), bb: [0.03, 1.1, 0.08, 0.97, 2.2, 0.12] },
+    { n: 'ΑΛΛΟ_ΡΟΛΟ', ifc: ROLO, gid: 'GID-ALLO', goneas: 'GID-AGG-2', bb: [5, 0, 0, 6, 2.5, 0.2] },
+  ];
+  const r = S.vresSkiastra(f);
+  assert.deepEqual(r.kinita.map(k => [k.gid, k.arthrosi.typos, k.skiastro]), [['GID-F1', 'tyligma', 'GID-KOUTI'], ['GID-F2', 'tyligma', 'GID-KOUTI']]);
+  assert.deepEqual(r.choris.map(c => c.gid), ['GID-ALLO']);   // μόνο το ρολό χωρίς πηγή· οι οδηγοί του κινούμενου όχι
+  const m = plegma(f), c = S.skiastraIfc({ THREE, feats: f, meshes: [m] });
+  const prin = f.map((_, i) => koryfes(m, i));
+  c.thesi(1);
+  assert.deepEqual(ys(m, 3), [2.2]); assert.deepEqual(ys(m, 4), [2.2]);
+  for (const i of [0, 1, 2, 5]) assert.deepEqual(koryfes(m, i), prin[i]);
+  c.thesi(0);
+  assert.deepEqual(koryfes(m, 3), prin[3]);
 });
 
 test('μετάβαση: ease-in-out στη διάρκεια, αλλαγή στόχου στη μέση, αμέσως όταν ζητηθεί', () => {
