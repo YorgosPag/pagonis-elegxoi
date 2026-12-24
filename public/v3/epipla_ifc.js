@@ -7,7 +7,7 @@
 // ή κουτί μέσα στο κουτί του), ποτέ ολόκληρο το έπιπλο: άρθρωση πάνω στο ίδιο το σώμα θα κινούσε και το κουφάρι.
 // Η λογική είναι κοινή με τα σκίαστρα (skiastra_ifc.js: vresKinita, kinitaIfc, kinitaOrofon, μετάβαση ease-in-out).
 
-import { kinitaIfc, kinitaOrofon, vresKinita } from './skiastra_ifc.js';
+import { kinitaIfc, kinitaOrofon, orfaniSkiastrou, vresKinita } from './skiastra_ifc.js';
 
 export { DIARKEIA_MS, THESEIS, metavasi } from './skiastra_ifc.js';
 
@@ -34,6 +34,7 @@ export function vresEpipla(feats) {
       return null;
     },
     xorisArthrosi: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην πόρτα ή στο συρτάρι)',
+    orfani: (f, ola) => !orfaniSkiastrou(f, ola),   // άγνωστος γονέας: ό,τι δεν αναφέρουν τα σκίαστρα (μία φορά, #680)
   });
 }
 
