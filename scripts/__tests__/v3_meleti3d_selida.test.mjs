@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA } from '../../public/v3/meleti3d_selida.js';
+import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
 import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
 import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
 
@@ -373,4 +373,13 @@ test('ΠΡΟΒΟΛΗ-01: χωρίς μνήμη, αλλαγή Σχηματικό 
   assert.equal(p.provoli(), 'prooptiki');
   const g = ak.find(x => x[0] === 'provoli'); assert.ok(g, 'εγγραφή στο γεγονός provoli');
   g[1]('orthografiki'); assert.equal(p.provoli(), 'orthografiki');
+});
+
+test('ADR-0017 (εισιτήριο 658): χρώματα έκδοσης από τα ζεύγη κατάστασης του koino.css, η «άλλη» ξεχωρίζει και χωρίς χρώμα', () => {
+  assert.match(XROMATA_EKDOSIS.idia, /background:var\(--okb\);color:var\(--okc\)/);
+  assert.match(XROMATA_EKDOSIS.alli, /background:var\(--fab\);color:var\(--fac\)/);
+  assert.match(XROMATA_EKDOSIS.agnosti, /background:var\(--wab\);color:var\(--wac\)/);
+  assert.match(XROMATA_EKDOSIS.alli, /border:2px solid/);
+  assert.match(XROMATA_EKDOSIS.alli, /font-weight:600/);
+  for (const v of Object.values(XROMATA_EKDOSIS)) assert.doesNotMatch(v, /#[0-9a-f]{3,8}\b/i);
 });
