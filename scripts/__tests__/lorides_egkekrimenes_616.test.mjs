@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allagi, egkekrimenes, eikona, ergoLoridas } from '../lorides.mjs';
-import { efiktiKatastasi } from '../synexeia_loridas.mjs';
+import { aplo, efiktiKatastasi } from '../synexeia_loridas.mjs';
 
 // Η γραμμή όπως είναι στη ΣΕΙΡΑ_ΛΩΡΙΔΩΝ.md (24/12/2026).
 const SYG = '| — | ΣΥΓ-10…13 | Ενιαίο μοντέλο (federated) · συγκρούσεις · 4D · σημειακό νέφος | «ΣΥΓ-3D — ✅ ΕΓΚΡΙΘΗΚΕ» | ΕΓΚΡΙΘΗΚΕ, αλλά **περιμένει προϋποθέσεις** (IFC μηχανικών · χρονοπρόγραμμα · νέφος). Δεν ξεκινά |';
@@ -27,8 +27,16 @@ test('σκέτο «ΕΓΚΡΙΘΗΚΕ» (και με ημερομηνία) μέ�
 });
 
 test('efiktiKatastasi', () => {
+  assert.ok(efiktiKatastasi('ΕΓΚΡΙΘΗΚΕ (Αλλαγή χρώματος)'), 'το «αλλα» μόνο ως ολόκληρη λέξη');
   for (const k of ['ΕΓΚΡΙΘΗΚΕ', 'ΕΓΚΡΙΘΗΚΕ (24/12)', 'ΣΕ ΕΞΕΛΙΞΗ', 'ΣΕ ΕΞΕΛΙΞΗ — PR #5']) assert.ok(efiktiKatastasi(k), k);
   for (const k of ['ΕΓΚΡΙΘΗΚΕ, αλλά **περιμένει προϋποθέσεις**. Δεν ξεκινά', 'ΕΓΚΡΙΘΗΚΕ — Δεν ξεκινά', 'ΕΓΚΡΙΘΗΚΕ (αναμονή IFC)',
-    'ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ', 'ΕΓΙΝΕ', '', null]) assert.ok(!efiktiKatastasi(k), String(k));
+    'ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ', 'ΕΓΙΝΕ', '', null,
+    // #628: κεφαλαία / χωρίς τόνους / άλλος ρηματικός τύπος
+    'ΕΓΚΡΙΘΗΚΕ — ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ', 'ΕΓΚΡΙΘΗΚΕ — ΔΕΝ ΞΕΚΙΝΑ', 'ΕΓΚΡΙΘΗΚΕ, ΑΛΛΑ …', 'ΕΓΚΡΙΘΗΚΕ (περιμένουμε IFC)']) assert.ok(!efiktiKatastasi(k), String(k));
   assert.ok(!efiktiKatastasi('ΣΕ ΕΞΕΛΙΞΗ', /^ΕΓΚΡΙΘΗΚΕ/));
+});
+
+test('aplo: NFD χωρίς τόνους, πεζά, τελικό σίγμα', () => {
+  assert.equal(aplo('ΑΝΑΜΟΝΉ Γιώργος'), 'αναμονη γιωργοσ');
+  assert.equal(aplo(null), '');
 });
