@@ -220,6 +220,7 @@ export function epilogi(ctx) {
   }, { signal });
 
   // ΕΠΙΛ-03: ένδειξη «Tab: επόμενο (2/7) · Esc: όλο το σύνολο» όσο η επιλογή είναι σύνολο (γραμμή κατάστασης του Revit)
+  // ADR-0017 (εισιτήριο 658): ίδιο ντύσιμο με τις σκούρες ετικέτες του 3D (minima_3d.js, ypodeixi.js): --sea/--on-sea σταθερά.
   const goneas = canvas.parentElement;
   const endeixiMeron = egg?.createElement && goneas?.append ? egg.createElement('div') : null;
   if (endeixiMeron) {
@@ -228,7 +229,7 @@ export function epilogi(ctx) {
     endeixiMeron.hidden = true;
     Object.assign(endeixiMeron.style ?? {}, {
       position: 'absolute', left: '50%', bottom: '10px', transform: 'translateX(-50%)', zIndex: '3', maxWidth: 'calc(100% - 180px)', pointerEvents: 'none',
-      padding: '4px 8px', borderRadius: '6px', background: 'rgba(20,24,33,.85)', color: '#fff', font: '12px/1.3 system-ui, sans-serif',
+      padding: '4px 8px', borderRadius: 'var(--r-sm)', background: 'var(--sea)', color: 'var(--on-sea)', font: 'var(--fw-regular) var(--fs-xs)/1.3 var(--font)',
     });
     goneas.append(endeixiMeron);
   }
