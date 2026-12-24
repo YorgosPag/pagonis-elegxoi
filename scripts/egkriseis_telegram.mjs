@@ -49,6 +49,7 @@ import {
 import { Worker } from 'node:worker_threads';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 import { prosorinoSfalma } from './gh_async.mjs';
+import { stamatiseBot } from './bot_stamatima.mjs';
 import { enimeroseMinymataPR, meKatagrafi, mitrooSeArxeio } from './telegram_minymata.mjs';
 import { PLIROFORIA, endeixi, ergatisParalavis } from './telegram_paralavi.mjs';
 
@@ -793,6 +794,11 @@ async function trexe() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href && process.argv.includes('--stamata')) {
+  // #576: το Stop-ScheduledTask κλείνει μόνο το wscript· αυτό κλείνει το ίδιο το node από την κλειδαριά (αρχείο PID)
+  const r = stamatiseBot(join(FAKELOS, 'egkriseis_telegram.lock'));
+  console.log(r.minyma);
+  if (!r.stamatise && r.pid) process.exitCode = 1;
+} else if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   trexe().catch(e => { console.error(`✗ ${e.message}`); process.exitCode = 1; });
 }
