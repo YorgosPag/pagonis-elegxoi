@@ -166,15 +166,15 @@ export function syndeseAnoigma(details, v3, ftiaxe) {
  * @returns {{ananeosi(): void, katastrofi(): void}}
  */
 // Το κουμπί «Μόνο» φαίνεται στο πέρασμα / στην εστίαση της γραμμής, πάντα στην αφή (στόχος ≥ 44 px, WCAG 2.5.5)
+// ADR-0017 (#640): τα κουμπιά ⇒ κλάσεις k-btn k-btn--pykno (JS, παρακάτω)· το δικό τους CSS μένει μόνο ό,τι είναι
+// πρόσθετο/ιδιαίτερο στο «Μόνο» (μικρότερο μέγεθος, εμφάνιση στο πέρασμα/εστίαση/αφή) — το χρώμα/γραμματοσειρά/γωνία
+// τα δίνει πια το koino.css.
 const STYL = `.v3-dentro-anaz{display:flex;gap:6px;align-items:center}.v3-dentro-anaz input{flex:1;min-width:0}
 .v3-dentro-ergaleia{display:flex;gap:6px;flex:none}
-.v3-dentro-ergaleia button,.v3-dentro-mono{flex:none;min-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
-.v3-dentro-ergaleia button:hover,.v3-dentro-mono:hover{background:var(--hover)}
-.v3-dentro-ergaleia button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
-.v3-dentro-mono{visibility:hidden;font-size:12px;min-height:24px;padding:0 8px}.v3-dentro-mono::before{content:attr(data-t)}
+.v3-dentro-mono{visibility:hidden;min-height:24px;padding:0 8px}.v3-dentro-mono::before{content:attr(data-t)}
 .v3-dentro-gr:hover>.v3-dentro-mono,.v3-dentro-gr:focus>.v3-dentro-mono{visibility:visible}
 .v3-dentro-mark{background:none;color:inherit;font-weight:700;text-decoration:underline}
-@media(pointer:coarse){.v3-dentro-mono{visibility:visible}.v3-dentro-ergaleia button,.v3-dentro-mono{min-height:var(--touch,44px);min-width:var(--touch,44px)}}`;
+@media(pointer:coarse){.v3-dentro-mono{visibility:visible;min-height:var(--touch);min-width:var(--touch)}}`;
 
 export function dentroUI(doxeio, v3, keimena = {}) {
   const K = { anazitisi: 'Αναζήτηση στοιχείου', kanena: 'Κανένα στοιχείο.', perissotera: n => `…και ${n} ακόμη· γράψε κάτι πιο συγκεκριμένο.`,
@@ -193,7 +193,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   // 3D-ΔΕΝΤΡΟ-01: «Όλα» / «Κανένα» δίπλα στην αναζήτηση (ίδιο ύψος: το δέντρο δεν ψηλώνει) (Navisworks «Unhide All», Revit «Reset»)· γράφουν στην ίδια κατάσταση (oratotita.js)
   const ergaleia = el('div', 'v3-dentro-ergaleia'); ergaleia.setAttribute('role', 'group'); ergaleia.setAttribute('aria-label', K.olaOmada);
   for (const [txt, tit, orato] of [[K.ola, K.olaT, true], [K.kanena3d, K.kanena3dT, false]]) {
-    const b = el('button', null, txt); b.type = 'button'; b.title = tit; b.dataset.ola = String(orato);
+    const b = el('button', 'k-btn k-btn--pykno', txt); b.type = 'button'; b.title = tit; b.dataset.ola = String(orato);
     b.addEventListener('click', () => v3.oratotita.vale({}, orato));
     ergaleia.append(b);
   }
@@ -220,7 +220,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     g.append(el('span', 'v3-dentro-keim', keimeno));
     // το κουμπί δεν είναι στάση του Tab (roving tabindex του δέντρου): από το πληκτρολόγιο το ίδιο κάνει το M
     // το κείμενο από το CSS (data-t): το textContent της γραμμής μένει μόνο ο κωδικός / το όνομα
-    const mono = el('button', 'v3-dentro-mono'); mono.dataset.t = K.mono; mono.type = 'button'; mono.tabIndex = -1; mono.title = K.monoT;
+    const mono = el('button', 'v3-dentro-mono k-btn k-btn--pykno'); mono.dataset.t = K.mono; mono.type = 'button'; mono.tabIndex = -1; mono.title = K.monoT;
     mono.setAttribute('aria-hidden', 'true');
     g.append(mono);
     komvoi.set(g, { k });
@@ -349,7 +349,8 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   function simadiPollon(g) {
     const nai = polla.has(g.dataset.k);
     if (nai) g.setAttribute('aria-selected', 'true'); else g.removeAttribute('aria-selected');
-    g.style.boxShadow = nai ? 'inset 4px 0 0 #e0457b' : '';
+    // ADR-0017 (#640): το ροζ της επιλογής ⇒ token εστίασης/επιλογής (--focus) του koino.css, όχι κυριολεκτικό hex.
+    g.style.boxShadow = nai ? 'inset 4px 0 0 var(--focus)' : '';
   }
   function simadepsePolla(ola) {
     polla = new Set(ola && ola.length > 1 ? ola.map(x => `${x.orofos}#${x.id}`) : []);
