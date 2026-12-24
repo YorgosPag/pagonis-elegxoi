@@ -447,7 +447,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <button class="ver" id="ver" type="button" hidden aria-haspopup="dialog"><b id="vern"></b><small id="vert"></small></button>
 </div>
 </header>
-<dialog class="vd" id="vd" aria-labelledby="vdt"><div class="vdh"><h2 id="vdt">Ιστορικό εκδόσεων</h2><button type="button" id="vdx" aria-label="Κλείσιμο">×</button></div><ul class="vdl" id="vdl"></ul><p class="vdf" id="vdf"></p></dialog>
+<dialog class="vd" id="vd" aria-labelledby="vdt"><div class="vdh"><h2 id="vdt">Ιστορικό εκδόσεων εφαρμογής</h2><button type="button" id="vdx" aria-label="Κλείσιμο">×</button></div><ul class="vdl" id="vdl"></ul><p class="vdf" id="vdf"></p></dialog>
 <div class="synopsi"><div class="in">
 <h1 id="title">Έλεγχοι έργου</h1>
 <details id="fdet"><summary id="find">Φόρτωση δεδομένων…</summary><p id="fpar"></p></details>
@@ -554,13 +554,13 @@ $('#ypo').textContent = E.ypotitlos || '';
 // ekdosi selidas: arithmos + imerominia panw dexia, klik = istoriko ekdosewn (ergo.js: ekdosi, ekdoseis)
 if (E.ekdosi && E.ekdosi.v != null) {
   const vb = $('#ver'), vd = $('#vd'), ul = $('#vdl'), ev = E.ekdosi;
-  $('#vern').textContent = 'Έκδοση ' + ev.v;
+  $('#vern').textContent = 'Έκδοση εφαρμογής ' + ev.v;  // ΕΚΔ-ΟΝΟΜΑ-01: του λογισμικού, όχι αναθεώρηση σχεδίου (ISO 19650)
   $('#vert').textContent = ev.t || '';
-  vb.title = 'Έκδοση ' + ev.v + (ev.t ? ' · ' + ev.t : '') + ' — πάτα για το ιστορικό εκδόσεων';
+  vb.title = 'Έκδοση εφαρμογής ' + ev.v + (ev.t ? ' · ' + ev.t : '') + ' — πάτα για το ιστορικό εκδόσεων της εφαρμογής';
   for (const x of (E.ekdoseis && E.ekdoseis.length ? E.ekdoseis : [ev])) {
     const li = document.createElement('li'), h = document.createElement('div'), n = document.createElement('span'), t = document.createElement('span');
     if (x.v === ev.v) li.className = 'cur';
-    n.className = 'vn'; n.textContent = 'Έκδοση ' + x.v; t.className = 'vt'; t.textContent = x.t || '';
+    n.className = 'vn'; n.textContent = 'Έκδοση εφαρμογής ' + x.v; t.className = 'vt'; t.textContent = x.t || '';
     h.append(n, t);
     for (const g of (x.tags || [])) { const b = document.createElement('span'); b.className = 'tg' + (g === 'ΝΟΚ' ? ' nok' : ''); b.textContent = g; h.append(b); }
     const p = document.createElement('p'); p.textContent = x.s || '';
