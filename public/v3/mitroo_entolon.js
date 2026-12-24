@@ -36,6 +36,8 @@ export const MITROO = Object.freeze([
   e('dipla', 'Κάτοψη + 3D', 'layout-columns', 'panta', ['button[data-p="dipla"]'], null, 'Κάτοψη και 3D δίπλα-δίπλα, στον ίδιο όροφο.'),
   e('panel', 'Πάνελ', 'layout-sidebar-right', 'panta', ['#k5anoixe'], null, 'Ιδιότητες, δέντρο και θέματα του επιλεγμένου στοιχείου.'),
   e('dexi-panel', 'Δεξί πάνελ', 'layout-sidebar-right', 'panta', ['button[data-platos="pannel"]'], null, 'Πληροφορίες και πίνακες δεξιά: άνοιγμα / κλείσιμο.'),
+  e('pliris-othoni', 'Πλήρης οθόνη', 'maximize', 'panta', ['button[data-platos="othoni"]'], null, 'Η προβολή σε όλη την οθόνη (έξοδος με Esc).'),
+  e('exodos-othonis', 'Έξοδος από πλήρη οθόνη', 'logout', 'panta', ['.platos-exodos'], null, 'Πίσω στην κανονική σελίδα (Esc).'),
   // Προβολή
   e('estiasi', 'Εστίαση', 'focus-2', 'panta', ['#k2estiasi', '#v3fit', '.v3-grammi-epilogis .v3ge-estiasi'], { gramma: 'F', pigi: 'allo' }, 'Η κάμερα στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή.'),
   e('zoom-olo', 'Όλο', 'arrows-maximize', 'eikonidio', ['#zfit'], null, 'Όλη η κάτοψη στην οθόνη.'),
@@ -58,10 +60,17 @@ export const MITROO = Object.freeze([
   e('parathyro', 'Παράθυρο', 'marquee', 'panta', ['.v3-grammi-epilogis .v3ge-parathyro'], null, 'Επιλογή με παράθυρο (και Shift + σύρσιμο): δεξιά = ολόκληρα μέσα, αριστερά = ό,τι ακουμπά.'),
   e('omoia', 'Όμοια', 'select-all', 'panta', ['.v3-grammi-epilogis .v3ge-omoia'], null, 'Επιλέγει όλα τα στοιχεία με ίδιο τύπο (ή ίδια κλάση IFC στο ίδιο επίπεδο).'),
   e('pollapli', 'Πολλαπλή', 'hand-finger', 'panta', ['.v3-grammi-epilogis .v3ge-pollapli'], null, 'Αφή: κάθε άγγιγμα στο 3D προσθέτει ή βγάζει στοιχείο από την επιλογή.'),
+  // Αλλαγές στο μοντέλο
+  e('diagrafi', 'Διαγραφή', 'trash', 'panta', ['.v3-diagrafi'], null, 'Ζητά διαγραφή του επιλεγμένου στοιχείου.'),
+  e('metakinisi', 'Μετακίνηση', 'arrows-move', 'panta', ['.v3-metakinisi'], null, 'Ζητά μετακίνηση του επιλεγμένου στοιχείου.'),
+  // Περπάτημα μέσα στο μοντέλο
+  e('mpes-mesa', 'Μπες μέσα', 'walk', 'eikonidio', ['.v3-mesa-anthropaki'], null, 'Περπάτημα στο ύψος ματιού: σύρε το ανθρωπάκι σε χώρο του 3D.'),
+  e('exodos-mesa', 'Έξοδος από τον χώρο', 'logout', 'panta', ['.v3-mesa-exodos'], null, 'Πίσω στην όψη που είχες πριν (Esc).'),
   // Θέματα
   e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
   e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
   // Άλλα
+  e('exagogi', 'Εξαγωγή', 'file-export', 'panta', ['.v3-exagogi'], null, 'Η όψη του 3D σε PNG ή PDF.'),
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
   e('paleta', 'Παλέτα εντολών', 'command', 'eikonidio', ['#v3-paleta-k'], { gramma: 'K', ctrl: true, pigi: 'grammi' }, 'Αναζήτηση και εκτέλεση κάθε εντολής.'),
   e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', ['.v3-grammi-epilogis .v3ge-voitheia'], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),

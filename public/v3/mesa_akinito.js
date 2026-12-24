@@ -6,6 +6,7 @@
 // ημιυπαίθριο «K-QQ-1.01 ΗΜ-1». Καμία αντιστοίχιση με θέση (επιλογή 2: όχι).
 // Κωδικός χωρίς χώρο στο μοντέλο ⇒ κουμπί ανενεργό με tooltip. Καθαρή λογική + ένα κουμπί DOM· καμία αναφορά σε
 // καθολικά της σελίδας (η σύνδεση στη σελίδα ανήκει στον συντονιστή, οδηγίες στο PR).
+import { eikonidioSvg } from './grammi_ergaleion.js';
 import { einaiIfcSpace, einaiXoros, megistosXoros } from './mesa.js';
 
 export const KEIMENA = Object.freeze({
@@ -96,7 +97,12 @@ export const katastasiKoumpiou = (kwd, vrethike) =>
  */
 export function koumpiMpesMesa(doc, { kwd, vrethike = false, otanPatithei = null } = {}) {
   const b = doc.createElement('button');
-  b.type = 'button'; b.className = 'v3-mesa-akinito'; b.textContent = `🚶 ${KEIMENA.koumpi}`;
+  b.type = 'button'; b.className = 'v3-mesa-akinito'; b.textContent = KEIMENA.koumpi;
+  if (doc.createElementNS) {   // ένα κουμπί ανά γραμμή, με δικό του όνομα: δεν είναι εντολή του μητρώου, παίρνει μόνο το ίδιο εικονίδιο
+    const eik = eikonidioSvg(doc, 'walk');
+    Object.assign(eik.style, { verticalAlign: '-3px', marginInlineEnd: '4px' });
+    b.prepend(eik);
+  }
   b.dataset.akinito = kodikos(kwd);
   let energo = false;
   function enimerose(v) {
