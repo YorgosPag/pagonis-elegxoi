@@ -138,7 +138,9 @@ const ZONES = [
   { kod: 'Z', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: '' },
   { kod: 'A-TO-1', ifc: 'IfcWall', f: '1', zoni: 'A-DI-1.03', zoni_eidos: 'ΑΚΙΝΗΤΟ' },                                  // όχι χώρος
 ];
-// το ευρετήριο όπως το γράφει ο exporter: akinita = πλήθος διαφορετικών zoni των χώρων-ακινήτων
+// #590: η ανοχή χωρίς είδος εδώ προσομοιώνει τον κώδικά μας (akinitaApoXorous/xorosZonisAkinitou), όχι τον exporter·
+// ο πραγματικός exporter (montelo_3d_glb.py:331 του pagonis-bim) δεν έχει αυτή την ανοχή, μετράει μόνο
+// zoni_eidos === 'ΑΚΙΝΗΤΟ'. Άρα: akinita = πλήθος διαφορετικών zoni των χώρων-ακινήτων, με την ανοχή μας.
 const akinitaEuretiriou = fs => new Set(fs.filter(f => /^IfcSpace/.test(f.ifc) && f.zoni && /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,59}$/u.test(f.zoni)
   && (f.zoni_eidos == null || f.zoni_eidos === 'ΑΚΙΝΗΤΟ')).map(f => f.zoni)).size;
 
@@ -149,13 +151,25 @@ test('Κ-099: ένα ακίνητο ανά ζώνη· όροφος, κτίριο
   assert.equal(a11.onoma, 'Διαμέρισμα Α1.1');
   assert.equal(a11.ktirio, 'Α');
   const a12 = l.find(a => a.kwd === 'A-DI-1.02');
-  assert.equal(a12.onoma, 'Υπνοδωμάτιο', 'ζώνη μόνο με δωμάτια: ο πρώτος χώρος');
+  assert.equal(a12.onoma, '', 'ζώνη μόνο με δωμάτια (#590): κενό όνομα, φαίνεται μόνο ο κωδικός');
   assert.equal(a12.ktirio, 'A');
   assert.equal(a12.orofos, '1');
   assert.equal(xorosZonisAkinitou(ZONES[4]), false, 'κοινόχρηστη ζώνη');
   assert.equal(xorosZonisAkinitou(ZONES[6]), false, '../x');
   assert.equal(xorosZonisAkinitou(ZONES[7]), false, '<img>');
   assert.equal(xorosZonisAkinitou(ZONES[8]), false, 'κενό');
+});
+
+test('#590: μεζονέτα μόνο με δωμάτια (κανένας χώρος kod === zoni) κρατά όλους τους ορόφους της ζώνης', () => {
+  const monoDomatia = [
+    { kod: 'A-DI-5.01-01', n: 'Υπνοδωμάτιο', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'A-DI-5.01', zoni_eidos: 'ΑΚΙΝΗΤΟ' },
+    { kod: 'A-DI-5.01-02', n: 'Σαλόνι', ifc: 'IfcSpace.INTERNAL', f: '2', zoni: 'A-DI-5.01', zoni_eidos: 'ΑΚΙΝΗΤΟ' },
+  ];
+  const l = akinitaApoXorous(monoDomatia, EURETIRIO);
+  assert.equal(l.length, 1);
+  assert.deepEqual(l[0].orofoi, ['1', '2']);
+  assert.equal(l[0].orofos, '1');
+  assert.equal(l[0].onoma, '');
 });
 
 test('Κ-099: το μήκος της λίστας ισούται με το akinita του ευρετηρίου', async () => {

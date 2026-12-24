@@ -32,7 +32,8 @@ export const einaiXorosAkinitou = f => einaiIfcSpace(f) && kodikos(f?.kod) !== '
 
 /**
  * Ο χώρος ανήκει σε ακίνητο; IfcSpace με ζώνη (`zoni`, IfcZone του ακινήτου) έγκυρου κωδικού (KODIKOS_AKINITOU) και
- * είδους ζώνης «ΑΚΙΝΗΤΟ» ή χωρίς είδος: ίδιος ορισμός με το `akinita` του ευρετηρίου (montelo_3d_glb.py, xoroi_glb).
+ * είδους ζώνης «ΑΚΙΝΗΤΟ». Η ανοχή χωρίς είδος (#590) είναι μόνο για παλιά GLB χωρίς το πεδίο `zoni_eidos`· ο
+ * exporter (montelo_3d_glb.py:331 του pagonis-bim) δεν έχει αυτή την ανοχή, μετράει μόνο `zoni_eidos == 'ΑΚΙΝΗΤΟ'`.
  */
 export const xorosZonisAkinitou = f => {
   const z = kodikos(f?.zoni);
@@ -41,7 +42,9 @@ export const xorosZonisAkinitou = f => {
 
 /**
  * Τα ακίνητα από τα features του GLB χώρων: ένα ανά ζώνη (Κ-099: ίδιο πλήθος με το `akinita` του ευρετηρίου).
- * Όροφος, κτίριο, όνομα: από τον χώρο με kod === zoni (το ίδιο το ακίνητο), αλλιώς από τον πρώτο χώρο της ζώνης.
+ * Κτίριο, όνομα: από τον χώρο με kod === zoni (το ίδιο το ακίνητο)· χωρίς τέτοιο χώρο (ζώνη μόνο με δωμάτια, #590)
+ * το κτίριο έρχεται από τον πρώτο χώρο της ζώνης και το όνομα μένει κενό (φαίνεται μόνο ο κωδικός).
+ * `orofoi`: όλοι οι όροφοι όλων των χώρων της ζώνης (#590), ώστε μια μεζονέτα μόνο με δωμάτια να μην χάνει όροφο.
  * euretirio (προαιρετικό): μόνο οι όροφοι του ευρετηρίου, με τη σειρά του.
  * → [{kwd, onoma, ktirio, orofos, etiketaOrofou, orofoi}] ταξινομημένα: κτίριο, όροφος, κωδικός (αριθμητικά).
  * Μεζονέτα (ίδιος κωδικός σε δύο ορόφους): μία εγγραφή, στον χαμηλότερο όροφο, με όλους τους ορόφους στο `orofoi`.
@@ -64,10 +67,10 @@ export function akinitaApoXorous(features, euretirio = null) {
   for (const [kwd, xoroi] of zones) {
     const idios = xoroi.filter(f => kodikos(f.kod) === kwd);
     const ekprosopoi = idios.length ? idios : [xoroi[0]];
-    const orofoi = [...new Set(ekprosopoi.map(f => kodikos(f.f)))].sort(sygkrineOrofous);
+    const orofoi = [...new Set(xoroi.map(f => kodikos(f.f)))].sort(sygkrineOrofous);
     const proto = ekprosopoi[0];
     ap.push({
-      kwd, onoma: kodikos(proto.n), ktirio: ktirioXorou(proto) || ktirioXorou({ kod: kwd }),
+      kwd, onoma: idios.length ? kodikos(proto.n) : '', ktirio: ktirioXorou(proto) || ktirioXorou({ kod: kwd }),
       orofos: orofoi[0], etiketaOrofou: etiketaOrofou(orofosTou(orofoi[0]), orofoi[0]), orofoi,
     });
   }
