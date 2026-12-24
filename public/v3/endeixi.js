@@ -1,7 +1,10 @@
 // 3D-ΟΡΑΤ-01: σταθερή ένδειξη πάνω στο 3D όσο υπάρχουν κρυμμένα στοιχεία, όπως το κυανό περίγραμμα «Temporary Hide/Isolate»
 // του Revit: περίγραμμα του καμβά + ετικέτα «Κρυμμένα: N στοιχεία · Δείξε όλα». Αν κρύφτηκε το επιλεγμένο: «Το επιλεγμένο
 // στοιχείο κρύφτηκε · Δείξε το». Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα), ίδια σε κάθε σελίδα που έχει τον viewer.
-const XROMA = '#0aa5c8';   // κυανό, ευδιάκριτο σε ανοιχτό και σκοτεινό θέμα
+// ADR-0017: το κυανό μένει σταθερή τιμή σκόπιμα — λειτουργικό σήμα (κατάσταση «προσωρινά κρυμμένο», σαν το Temporary
+// Hide/Isolate του Revit), όχι διακοσμητικό χρώμα έμφασης· ίδια λογική εξαίρεση με το .k-btn--kindynos (σημείο 2 του ADR).
+// Το #fff παρακάτω (λευκό κείμενο/φόντο πάνω στο ίδιο το XROMA) γίνεται var(--white) — μοναδική πραγματική παράβαση εδώ.
+const XROMA = '#0aa5c8';
 
 export const plithos = n => `Κρυμμένα: ${n} ${n === 1 ? 'στοιχείο' : 'στοιχεία'}`;
 
@@ -15,13 +18,13 @@ export function endeixi(ctx) {
   Object.assign(kouti.style, {
     position: 'absolute', right: '10px', top: '10px', zIndex: '3', maxWidth: 'calc(100% - 20px)',
     display: 'flex', flexWrap: 'wrap', gap: '6px 10px', alignItems: 'center',
-    padding: '6px 10px', borderRadius: '6px', background: XROMA, color: '#fff', font: '600 13px/1.3 system-ui, sans-serif',
-    boxShadow: '0 1px 4px rgba(0,0,0,.25)',
+    padding: '6px 10px', borderRadius: 'var(--r-sm)', background: XROMA, color: 'var(--white)', font: 'var(--fw-semibold) var(--fs-sm)/1.3 var(--font)',
+    boxShadow: 'var(--sk-2)',
   });
   const koumpi = (txt, title, f) => {
     const b = egg.createElement('button');
     b.type = 'button'; b.textContent = txt; b.title = title;
-    Object.assign(b.style, { font: 'inherit', color: XROMA, background: '#fff', border: '0', borderRadius: '4px', padding: '3px 8px', cursor: 'pointer' });
+    Object.assign(b.style, { font: 'inherit', color: XROMA, background: 'var(--white)', border: '0', borderRadius: 'var(--r-sm)', padding: '3px 8px', cursor: 'pointer' });
     b.addEventListener('click', e => { e.stopPropagation(); f(); });
     return b;
   };
