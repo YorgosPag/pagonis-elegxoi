@@ -20,6 +20,11 @@ const EIDIKOTITON = new Set([
   '661100', '882255', '999933', 'aa4499', 'cc79a7', 'd55e00', 'd4a106', 'd62d20',
 ]);
 
+// Χρώματα σύμβασης επιλογής με παράθυρο (window/crossing/zoom): ίδια σύμβαση με AutoCAD/Revit (ADR-0017, «μεγάλοι
+// παίκτες») — μπλε/πράσινο/πορτοκαλί είναι το ίδιο το νόημα (τρόπος επιλογής), όχι ντύσιμο· εξαιρούνται όπως τα
+// χρώματα ειδικοτήτων (EIDIKOTITON).
+const SYMVASI_EPILOGIS = new Set(['1f6fd6', '1a9a4a', 'd9822b']);
+
 // public/v3/vendor/: κώδικας τρίτων (three.js, MIT) — δεν είναι δικός μας κώδικας διεπαφής, εξαιρείται.
 const EKTOS_FAKELOU = new Set(['vendor']);
 
@@ -47,7 +52,7 @@ function parabaseis(keimeno) {
   let m;
   while ((m = hexRe.exec(keimeno))) {
     const hex = m[1].toLowerCase();
-    if (hex.length === 6 && EIDIKOTITON.has(hex)) continue;
+    if (hex.length === 6 && (EIDIKOTITON.has(hex) || SYMVASI_EPILOGIS.has(hex))) continue;
     vr.push(`hex #${hex}`);
   }
   const pxRe = /\b(border-radius|font-size)\s*:\s*([0-9.]+px)\b/g;
