@@ -109,6 +109,20 @@ test('το GLB χώρων διαβάζεται μία φορά από τη βά�
   assert.deepEqual(log, ['xoroi', '2', '2']);
 });
 
+test('#580: μία υλοποίηση της μνήμης GLB χώρων (xoroi3d.js) για το 3D και για τη σελίδα μελέτης', async () => {
+  const { fortosiMeMnimi: apoXorous } = await import('../../public/v3/xoroi3d.js');
+  assert.equal(fortosiMeMnimi, apoXorous);
+  const { readFileSync } = await import('node:fs');
+  const fortotis = readFileSync(new URL('../../public/meleti-fortotis.js', import.meta.url), 'utf8');
+  assert.match(fortotis, /import \{ fortosiMeMnimi \} from '\.\/v3\/xoroi3d\.js'/);
+  assert.match(fortotis, /window\.MELETI3D\.pigi = fortosiMeMnimi\(window\.MELETI3D\.pigi\)/);
+  assert.doesNotMatch(fortotis, /function mnimiXoron/);
+  let n = 0;
+  const f = fortosiMeMnimi(async () => { if (++n === 1) throw new Error('δίκτυο'); return 'ok'; });
+  await assert.rejects(f('xoroi'));
+  assert.equal(await f('xoroi'), 'ok', 'σε αποτυχία ξαναδοκιμάζει');
+});
+
 test('χωρίς πηγές / μοντέλο / χώρους: μήνυμα, κανένας viewer', async () => {
   const log = [];
   assert.deepEqual(await anoixeMeletiSelida({}, { kwd: 'A-DI-2.03' }), { ok: false, minima: MINIMATA.xorisPiges });

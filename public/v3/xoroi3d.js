@@ -5,6 +5,20 @@
 // Πρότυπο: IFC4 IfcSpace ως ξεχωριστή ομάδα που ανάβει / σβήνει (Revit «Rooms» · Solibri «Spaces» · BIMcollab Zoom).
 
 export const KLEIDI_XORON = 'xoroi';
+/**
+ * Φόρτωση με μνήμη μόνο για το GLB των χώρων: το διαβάζουν η σελίδα (όροφος του ακινήτου), ο επιλογέας ακινήτου
+ * (meleti-fortotis.js) και ο v3 όταν ανάψουν οι χώροι· μία ανάγνωση από τη βάση (όριο λήψεων του Spark).
+ * Οι όροφοι περνούν όπως είναι. Σε αποτυχία ξαναδοκιμάζει.
+ */
+export function fortosiMeMnimi(pigi) {
+  let xoroi = null;
+  return id => {
+    if (String(id) !== KLEIDI_XORON) return pigi(id);
+    if (!xoroi) xoroi = Promise.resolve().then(() => pigi(id)).catch(e => { xoroi = null; throw e; });
+    return xoroi;
+  };
+}
+
 export const PROTHEMA = 'ΧΩΡΟΙ_';
 export const einaiEpipedoXoron = ly => String(ly ?? '').startsWith(PROTHEMA);
 

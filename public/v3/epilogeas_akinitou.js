@@ -19,6 +19,7 @@ export const KEIMENA = Object.freeze({
   sfalmaListas: m => `Η λίστα ακινήτων δεν φορτώθηκε: ${m}`,
   proto: 'Είναι το πρώτο ακίνητο της λίστας',
   teleytaio: 'Είναι το τελευταίο ακίνητο της λίστας',
+  ektosListas: 'Το ακίνητο δεν υπάρχει στη λίστα του IFC',
   ktirio: k => `Κτίριο ${k || '—'}`,
   filtroOrofou: (k, o) => `Κτίριο ${k || '—'} · ${o}`,
   filtroKtiriou: k => `Κτίριο ${k || '—'}`,
@@ -177,7 +178,11 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
     let l;
     try { l = await listaAkiniton(); } catch (e) { deixeMinima(KEIMENA.sfalmaListas(e?.message ?? e)); return null; }
     const g = geitonas(l, kwd, s);
-    if (g === null) { deixeMinima(s < 0 ? KEIMENA.proto : KEIMENA.teleytaio); return null; }
+    if (g === null) {
+      const yparxei = Array.isArray(l) && l.some(a => a.kwd === kwd);
+      deixeMinima(!yparxei ? KEIMENA.ektosListas : s < 0 ? KEIMENA.proto : KEIMENA.teleytaio);
+      return null;
+    }
     metavasi(g);
     return g;
   }
@@ -192,6 +197,8 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
     if (k === 'ArrowDown' || k === 'ArrowUp') { ev.preventDefault?.(); energopoiise(energo + (k === 'ArrowDown' ? 1 : -1)); } else if (k === 'Home' || k === 'End') { if (!pedio.value) { ev.preventDefault?.(); energopoiise(k === 'Home' ? 0 : orata.length - 1); } } else if (k === 'Enter') { ev.preventDefault?.(); if (energo >= 0) dialexe(orata[energo].a.kwd); } else if (k === 'Escape') { ev.preventDefault?.(); ev.stopPropagation?.(); kleise({ estiasi: true }); }
   });
   riza.addEventListener('focusout', ev => { if (ev.relatedTarget && !riza.contains?.(ev.relatedTarget)) kleise(); });
+  // #580: κλικ έξω σε σημείο χωρίς εστίαση (relatedTarget = null) κλείνει κι αυτό τη λίστα, όπως τα αναδυόμενα του kelyfos.js.
+  doc.addEventListener?.('pointerdown', ev => { if (!panel.hidden && !riza.contains?.(ev.target)) kleise(); });
 
   /** Alt+PageUp / Alt+PageDown σε όλη τη σελίδα (stoxos: το έγγραφο). → συνάρτηση αποσύνδεσης. */
   function syndesePliktra(stoxos) {
