@@ -34,7 +34,9 @@ export function tomes(ctx) {
   const plB = AXONES.map(() => new THREE.Plane());
   // ΤΟΜΗ-DEB-01 (#585): το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
   // (σύρσιμο λαβής, slider) μία ενημέρωση ανά ριπή, όχι μία ανά γεγονός. Leading + trailing: η πρώτη αλλαγή γεμίζει αμέσως
-  // (όπως πριν), οι επόμενες της ριπής μαζεύονται σε μία στο τέλος. Τα επίπεδα κοπής (renderer.clippingPlanes) μένουν σύγχρονα.
+  // (όπως πριν), οι επόμενες της ριπής μαζεύονται σε μία στο τέλος. Μόνο τα συνεχή γεγονότα (efarmogi(true)) περνούν από τη
+  // ριπή· κάθε μεμονωμένη εντολή (κουμπί, πεδίο, όψη) γεμίζει σύγχρονα (flush), και το τέλος του συρσίματος επίσης.
+  // Τα επίπεδα κοπής (renderer.clippingPlanes) μένουν πάντα σύγχρονα.
   const gemiseTomi = debounce(energa => {
     for (const rec of ctx.FL.values()) ctx.gemisma.kommena(rec, energa);   // poche ΜΟΝΟ όπου κόβει ενεργό επίπεδο
     ctx.zitaSxediasi();
@@ -153,7 +155,8 @@ export function tomes(ctx) {
     return { timi, min, max, p3d, klasma: metraSeKlasma(p3d, b.min[ax], b.max[ax]), pr, a0: b.min[ax], a1: b.max[ax], oria: b };
   }
 
-  function efarmogi() {
+  /** syneches: γεγονός ριπής (σύρσιμο, slider) → γέμισμα μέσω debounce· αλλιώς αμέσως. */
+  function efarmogi(syneches = false) {
     const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
     etV.visible = false;
     let ypsos = '';
@@ -176,7 +179,7 @@ export function tomes(ctx) {
     akmes.visible = !!s.kouti; for (const m of labes) m.visible = !!s.kouti;
     epikalypsi.visible = !!s.kouti || etV.visible;
     renderer.clippingPlanes = energa;
-    gemiseTomi(energa);
+    gemiseTomi(energa); if (!syneches) gemiseTomi.flush();
     // Πλευρά των υλικών (ΤΟΜ-ΦΟΡΑ): διπλή και με τομή, εκτός από X-ray (emfanisi.pleyres). Πριν, με τομή τα «κλειστά» γίνονταν
     // FrontSide σε κάθε προβολή: σε καθρεφτισμένα κομμάτια με ανάποδα τρίγωνα η κοντινή όψη του τοίχου πετιόταν και φαίνονταν
     // μέσα από αυτόν τα κουφώματα που είναι πίσω του. Το γέμισμα (gemisma.js) γράφει βάθος πάνω στο επίπεδο πριν από το μοντέλο.
@@ -218,9 +221,9 @@ export function tomes(ctx) {
     const { k, i } = syrsimo, nea = syrsimo.timi0 + (t - syrsimo.t0);
     if (AXONES[i][k] > 0) s.kouti.min.setComponent(k, Math.min(nea, s.kouti.max.getComponent(k) - ELAXISTO));
     else s.kouti.max.setComponent(k, Math.max(nea, s.kouti.min.getComponent(k) + ELAXISTO));
-    efarmogi();
+    efarmogi(true);
   }, { capture: true, signal });
-  const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; } };
+  const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; gemiseTomi.flush(); } };
   canvas.addEventListener('pointerup', telos, { capture: true, signal });
   canvas.addEventListener('pointercancel', telos, { capture: true, signal });
 
@@ -297,8 +300,8 @@ export function tomes(ctx) {
       /** Κλάσμα 0..1 πάνω στα όρια (άξονας του 3D), ακριβώς όπως δόθηκε. Για το slider: syre(). */
       thesi(t) { const k = kathetiMetra(); if (k) s.metra = k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1); efarmogi(); },
       /** Τα sliders: κλάσμα 0..1 → θέση κουμπωμένη στο εκατοστό, ώστε το πεδίο (δύο δεκαδικά) να είναι ακριβώς το επίπεδο. */
-      syre(t) { const k = kathetiMetra(); if (!k) return; s.metra = stoEkatosto(k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1), k.min, k.max); efarmogi(); },
-      syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); efarmogi(); },
+      syre(t) { const k = kathetiMetra(); if (!k) return; s.metra = stoEkatosto(k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1), k.min, k.max); efarmogi(true); },
+      syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); efarmogi(true); },
       ypsos, metra, orise,
       /** Αναστροφή: ποια πλευρά μένει. Χωρίς όρισμα: της κατακόρυφης αν υπάρχει, αλλιώς της οριζόντιας. */
       anapodi(poia = s.katheti ? 'katheti' : 'orizontia') {
