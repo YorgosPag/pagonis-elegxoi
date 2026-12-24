@@ -6,14 +6,30 @@
 /** Ποσοστό 0–1 → ακέραιο 0–100 για τον ολισθητή. */
 export const posostoApoT = t => Math.round(Math.min(1, Math.max(0, Number(t) || 0)) * 100);
 
-/** Μία γραμμή της λίστας «Χωρίς πηγή» (κείμενο, ποτέ HTML). */
-export const grammiChoris = x => `${x.orofos} · ${x.onoma || x.gid}: ${x.logos}`;
+/** Μία γραμμή της λίστας «Χωρίς πηγή» (κείμενο, ποτέ HTML)· ένα ρολό / έπιπλο με πολλά μέρη γράφει πόσα (ΚΙΝ-04). */
+export const grammiChoris = x => `${x.orofos} · ${x.onoma || x.gid}${x.plithos > 1 ? ` (${x.plithos} μέρη)` : ''}: ${x.logos}`;
+
+/** ΚΙΝ-04 (εισιτήριο 711): οι ίδιες γραμμές μία φορά, με «× N» όταν επαναλαμβάνονται. Σειρά: η πρώτη εμφάνιση. */
+export function grammesChoris(l) {
+  const m = new Map();
+  for (const x of l) { const g = grammiChoris(x); m.set(g, (m.get(g) || 0) + 1); }
+  return [...m].map(([g, n]) => (n > 1 ? `${g} × ${n}` : g));
+}
+
+/**
+ * ΚΙΝ-04 (εισιτήριο 711): η σύνοψη πάνω από τη λίστα μετρά ρολά / έπιπλα (μία εγγραφή = ένα), όχι διακριτές γραμμές: 7 ίδια ρολά = 7.
+ * `onomata` = [ενικός, πληθυντικός]. Π.χ. «Χωρίς πηγή (7): 7 ρολά χωρίς άρθρωση».
+ */
+export function synopsiChoris(l, [ena, polla] = ['στοιχείο', 'στοιχεία']) {
+  const k = l.filter(x => x.xorisArthrosi).length;
+  return `Χωρίς πηγή (${l.length})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}`;
+}
 
 /**
  * Συνδέει μία ομάδα κουμπιών (`el`) με έναν ελεγκτή κίνησης `c` ({pros, stoxos, metaXtisimo, choris, plithos}).
  * Επιστρέφει την ενημέρωση, που καλείται όταν φορτώνει όροφος (κρύβει την ομάδα αν δεν υπάρχει τίποτα να δείξει).
  */
-export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
+export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στοιχείο', 'στοιχεία'] } = {}) {
   if (!el || !c) return () => {};
   const r = el.querySelector('input'), d = el.querySelector('details');
   const koumpia = [...el.querySelectorAll('button')];
@@ -31,10 +47,11 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
     [r, ...koumpia].forEach(x => { if (x) x.disabled = !n; });
     if (d) {
       d.hidden = !l.length;
-      d.querySelector('summary').textContent = `Χωρίς πηγή (${l.length})`;
-      d.querySelector('ul').replaceChildren(...l.map(x => {
+      const grammes = grammesChoris(l);
+      d.querySelector('summary').textContent = synopsiChoris(l, onomata);
+      d.querySelector('ul').replaceChildren(...grammes.map(g => {
         const li = doc.createElement('li');
-        li.textContent = grammiChoris(x);
+        li.textContent = g;
         return li;
       }));
     }
@@ -57,8 +74,8 @@ export function syndeseKiniseis(THREE, v3, riza, {
   meiomeni ||= () => !!para?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   return moduls.then(([S, E]) => {
     const o = { THREE, v3, raf, meiomeni };
-    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg }),
-                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg })];
+    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg, onomata: ['ρολό', 'ρολά'] }),
+                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'] })];
     const enimerose = () => ola.forEach(f => f());
     v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
     enimerose();

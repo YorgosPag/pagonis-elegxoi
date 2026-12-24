@@ -1,7 +1,7 @@
 // ΚΙΝ-02 (#528): public/v3/kiniseis_ui.js — κουμπιά «Ρολά» / «Έπιπλα» με ψεύτικο DOM και ψεύτικους ελεγκτές.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { syndeseKinisi, syndeseKiniseis, posostoApoT, grammiChoris } from '../../public/v3/kiniseis_ui.js';
+import { syndeseKinisi, syndeseKiniseis, posostoApoT, grammiChoris, grammesChoris, synopsiChoris } from '../../public/v3/kiniseis_ui.js';
 
 const stoixeio = (tag, props = {}) => ({
   tag, hidden: false, disabled: false, textContent: '', dataset: {}, attrs: {}, paidia: [],
@@ -83,7 +83,8 @@ test('χωρίς στοιχείο ή ελεγκτή: δεν σκάει (σελί
 test('syndeseKiniseis: δένει #kinRola / #kinEpipla, ενημερώνει στο orofoi', async () => {
   const rola = omada(), epipla = omada(), dd = { ...doc, querySelector: s => ({ '#kinRola': rola, '#kinEpipla': epipla })[s] };
   const akroates = {}, v3 = { on: (k, f) => { akroates[k] = f; }, off: (k, f) => { if (akroates[k] === f) delete akroates[k]; } };
-  const cR = elegktis({ plithos: 1 }), cE = elegktis({ plithos: 0 });
+  const xa = [{ orofos: 'Ο1', gid: 'G', logos: 'λ', xorisArthrosi: true }];   // ΚΙΝ-04: η σύνοψη λέει «ρολό» / «έπιπλο»
+  const cR = elegktis({ plithos: 1, choris: xa }), cE = elegktis({ plithos: 0, choris: xa });
   const opts = [];
   const moduls = Promise.resolve([
     { skiastraOrofon: o => { opts.push(o); return cR; } },
@@ -94,9 +95,29 @@ test('syndeseKiniseis: δένει #kinRola / #kinEpipla, ενημερώνει σ
   assert.equal(akroates.orofoi, enimerose);
   assert.ok(opts.every(o => o.THREE === 'THREE' && o.v3 === v3 && o.meiomeni() === true));
   assert.equal(cR.meta, 1); assert.equal(cE.meta, 1);
-  assert.equal(rola.hidden, false); assert.equal(epipla.hidden, true);
+  assert.equal(rola.hidden, false); assert.equal(epipla.hidden, false);
+  assert.deepEqual([rola.summary.textContent, epipla.summary.textContent],
+    ['Χωρίς πηγή (1): 1 ρολό χωρίς άρθρωση', 'Χωρίς πηγή (1): 1 έπιπλο χωρίς άρθρωση']);
   akroates.orofoi();
   assert.equal(cR.meta, 2); assert.equal(cE.meta, 2);
   katastrofi();   // αποσύνδεση: ο ακροατής του 'orofoi' φεύγει (όπως epipeda_ui / anthropaki_ui)
   assert.equal(akroates.orofoi, undefined);
+});
+
+test('ΚΙΝ-04: πλήθος μερών στη γραμμή και οι ίδιες γραμμές μία φορά με «× N»', () => {
+  assert.equal(grammiChoris({ orofos: 'Ο2', onoma: 'Ρολό Χ', gid: 'G', logos: 'λόγος', plithos: 16 }), 'Ο2 · Ρολό Χ (16 μέρη): λόγος');
+  assert.equal(grammiChoris({ orofos: 'Ο2', onoma: 'Ρολό Χ', gid: 'G', logos: 'λόγος', plithos: 1 }), 'Ο2 · Ρολό Χ: λόγος');
+  const a = { orofos: 'Ο1', onoma: 'Α', logos: 'λ' }, b = { orofos: 'Ο1', onoma: 'Β', logos: 'λ' };
+  assert.deepEqual(grammesChoris([a, b, { ...a }, { ...a }]), ['Ο1 · Α: λ × 3', 'Ο1 · Β: λ']);
+});
+
+test('ΚΙΝ-04 (έλεγχος): η σύνοψη μετρά ρολά / έπιπλα, όχι διακριτές γραμμές — 7 ίδια ρολά = 7', () => {
+  const rolo = { orofos: 'Ο2', onoma: 'σύνολο G', gid: null, logos: 'χωρίς άρθρωση στο IFC', plithos: 16, xorisArthrosi: true };
+  const choris = [...Array(7)].map(() => ({ ...rolo })).concat({ orofos: 'Ο2', gid: 'G9', logos: 'άλλος λόγος' });
+  const el = omada(), c = elegktis({ plithos: 0, choris });
+  syndeseKinisi(el, c, { onomata: ['ρολό', 'ρολά'] })();
+  assert.equal(el.summary.textContent, 'Χωρίς πηγή (8): 7 ρολά χωρίς άρθρωση');
+  assert.deepEqual(el.ul.paidia.map(li => li.textContent), ['Ο2 · σύνολο G (16 μέρη): χωρίς άρθρωση στο IFC × 7', 'Ο2 · G9: άλλος λόγος']);
+  assert.equal(synopsiChoris([rolo], ['έπιπλο', 'έπιπλα']), 'Χωρίς πηγή (1): 1 έπιπλο χωρίς άρθρωση');
+  assert.equal(synopsiChoris([]), 'Χωρίς πηγή (0)');
 });

@@ -187,3 +187,34 @@ test('#680: γονέας που υπάρχει αλλά είναι άλλου ε
     }
   }
 });
+
+// Έπιπλα: ο ΑΜΕΣΟΣ γονέας (απόφαση συντονιστή στον έλεγχο του ΚΙΝ-04), όχι ο ανώτερος πρόγονος όπως στα ρολά.
+test('ΚΙΝ-04: έπιπλο με μέρη χωρίς άρθρωση ⇒ μία γραμμή ανά έπιπλο (άμεσος γονέας), όχι ανά μέρος', () => {
+  const F = 'IfcFurniture';
+  const f = [
+    { n: 'ΠΟΡΤΑ_1', ifc: F, gid: 'GID-P1', goneas: 'GID-NT' },
+    { n: 'ΠΟΡΤΑ_2', ifc: F, gid: 'GID-P2', goneas: 'GID-NT' },
+    { n: 'ΝΤΟΥΛΑΠΙ', ifc: F, gid: 'GID-NT', goneas: 'GID-KOUZ' },   // η κεφαλή μετά τα μέρη: όνομα και δείκτης από αυτήν
+    { n: 'ΚΑΡΕΚΛΑ', ifc: F, gid: 'GID-KAR' },
+    { n: 'ΚΟΥΖΙΝΑ', ifc: F, gid: 'GID-KOUZ' },
+  ];
+  const r = E.vresEpipla(f);
+  assert.deepEqual(r.choris.map(c => [c.gid, c.onoma, c.plithos, c.index]),
+    [['GID-NT', 'ΝΤΟΥΛΑΠΙ', 3, 2], ['GID-KAR', 'ΚΑΡΕΚΛΑ', 1, 3], ['GID-KOUZ', 'ΚΟΥΖΙΝΑ', 1, 4]]);
+});
+
+test('ΚΙΝ-04: πόρτα με άρθρωση σε ένα ντουλάπι ΔΕΝ κρύβει τα άλλα ντουλάπια της ίδιας κουζίνας', () => {
+  const F = 'IfcFurniture';
+  const f = [
+    { n: 'ΚΟΥΖΙΝΑ', ifc: F, gid: 'GID-KOUZ' },
+    { n: 'ΝΤΟΥΛΑΠΙ_1', ifc: F, gid: 'GID-NT1', goneas: 'GID-KOUZ' },
+    { n: 'ΠΟΡΤΑ_1', ifc: F, gid: 'GID-P1', goneas: 'GID-NT1', arth: PORTA({ ParentGlobalId: 'GID-NT1' }) },
+    { n: 'ΝΤΟΥΛΑΠΙ_2', ifc: F, gid: 'GID-NT2', goneas: 'GID-KOUZ' },
+    { n: 'ΠΟΡΤΑ_2', ifc: F, gid: 'GID-P2', goneas: 'GID-NT2' },
+  ];
+  const r = E.vresEpipla(f);
+  assert.deepEqual(r.kinita.map(k => k.gid), ['GID-P1']);
+  const gids = r.choris.map(c => c.gid);
+  assert.ok(gids.includes('GID-NT2'), 'το ντουλάπι 2 χωρίς άρθρωση αναφέρεται');
+  assert.ok(!gids.includes('GID-NT1'), 'το ντουλάπι 1 κινείται: όχι στη λίστα');
+});
