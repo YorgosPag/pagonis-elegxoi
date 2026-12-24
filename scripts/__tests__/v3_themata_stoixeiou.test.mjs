@@ -63,3 +63,37 @@ test('πλαίσιο επιλογής: πρόταση χωρίς εντολή δ
   zografiseEpilogi(doc, k, themataStoixeion([B], [G1]), { anaTypo: { IDS: { id: 'x', keimeno: 'δική μου πρόταση', entoli: null } } });
   assert.ok(keimena(k).join('').includes('δική μου πρόταση'));
 });
+
+// Εφαρμογή με έγκριση (#578 σημείο 1)
+import { efarmoseProtasi, KEIMENA_EFARMOGIS } from '../../public/v3/themata_stoixeiou.js';
+const FEAT = { gid: G1, ifc: 'IfcWall', n: 'Τοίχος', ly: 'Ισόγειο' };
+const arg = (extra = {}) => { const log = []; return { log, a: { syndedemenos: true, epivevaiosi: async k => { log.push(['rota', k]); return true; }, grapse: async e => { log.push(['grapse', e.entoli]); return true; }, ...extra } }; };
+
+test('εφαρμογή: χωρίς σύνδεση / χωρίς εντολή / χωρίς επιβεβαίωση δεν γράφεται τίποτα', async () => {
+  let r = arg({ syndedemenos: false });
+  assert.deepEqual((await efarmoseProtasi(protasi(th('d', 'Διαγραφή', [G1])), FEAT, r.a)).logos, KEIMENA_EFARMOGIS.xorisSyndesi);
+  r = arg(); assert.equal((await efarmoseProtasi(protasi(B), FEAT, r.a)).ok, false, 'IDS: καμία εντολή');
+  r = arg({ epivevaiosi: async () => false });
+  const x = await efarmoseProtasi(protasi(th('d', 'Διαγραφή', [G1])), FEAT, r.a);
+  assert.equal(x.ok, false); assert.equal(x.logos, KEIMENA_EFARMOGIS.akyro); assert.ok(!r.log.some(l => l[0] === 'grapse'));
+});
+test('εφαρμογή: διαγραφή με επιβεβαίωση γράφει ΜΙΑ φορά· η μετακίνηση ζητά πρώτα μετατόπιση', async () => {
+  let r = arg();
+  const x = await efarmoseProtasi(protasi(th('d', 'Διαγραφή', [G1])), FEAT, r.a);
+  assert.equal(x.ok, true); assert.deepEqual(r.log.map(l => l[0]), ['rota', 'grapse']);
+  r = arg(); assert.equal((await efarmoseProtasi(protasi(A), FEAT, r.a)).logos, KEIMENA_EFARMOGIS.akyro, 'χωρίς μετατόπιση ακυρώνεται'); assert.equal(r.log.length, 0);
+  r = arg({ zitaMetatopisi: async () => ({ dx: 0.1, dy: 0, dz: 0 }) });
+  assert.equal((await efarmoseProtasi(protasi(A), FEAT, r.a)).ok, true); assert.deepEqual(r.log.at(-1), ['grapse', 'metakinisi']);
+  r = arg({ grapse: async () => { throw new Error('x'); } });
+  assert.equal((await efarmoseProtasi(protasi(th('d', 'Διαγραφή', [G1])), FEAT, r.a)).logos, KEIMENA_EFARMOGIS.apetyxe);
+});
+test('εφαρμογή: το κουμπί υπάρχει μόνο με efarmogi και μόνο σε πρόταση-εντολή· δεν καλείται μόνο του', () => {
+  const doc = psevtikoDoc(), k = doc.createElement('div'), klisis = [];
+  const om = themataStoixeion([A, B], [G1]);
+  zografiseEpilogi(doc, k, om);
+  assert.ok(!k.children.some(c => c.children.some(x => x.tag === 'button')));
+  zografiseEpilogi(doc, k, om, { efarmogi: (pr, gid) => klisis.push([pr.entoli, gid]) });
+  const koumpia = k.children.flatMap(c => c.children).filter(x => x.tag === 'button');
+  assert.equal(koumpia.length, 1, 'μόνο η σύγκρουση (μετακίνηση), όχι το IDS'); assert.equal(klisis.length, 0);
+  koumpia[0].onclick(); assert.deepEqual(klisis, [['metakinisi', G1]]);
+});
