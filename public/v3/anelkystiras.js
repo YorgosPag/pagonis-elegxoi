@@ -1,4 +1,4 @@
-// ΚΙΝ-03 (#710, ADR-0014): ο θάλαμος του ανελκυστήρα κινείται στο 3D και σταματά ΑΚΡΙΒΩΣ σε κάθε όροφο.
+// ΚΙΝ-03 (εισιτήριο 710, ADR-0014): ο θάλαμος του ανελκυστήρα κινείται στο 3D και σταματά ΑΚΡΙΒΩΣ σε κάθε όροφο.
 // Μία πηγή αλήθειας (Κ-099): ανελκυστήρας = IfcTransportElement με PredefinedType ELEVATOR (IFC 4.3
 // IfcTransportElementTypeEnum) και άρθρωση PRISMATIC σε κατακόρυφο άξονα στο Pset `PAGONIS_Arthrosi`, όπως τη γράφει η
 // εντολή `glb-arthroseis` του pagonis-bim στο πεδίο `arth` του feature. Στάσεις, κατά σειρά προτεραιότητας:
@@ -195,9 +195,9 @@ export function anelkystiresOrofon({ THREE, v3, raf = null, meiomeni = () => fal
   function vima(fora) {
     const k = energos(); if (!k) return null;
     let i = deiktisStoxou(k);
-    if (i == null) {   // ανάμεσα σε στάσεις: η επόμενη προς τη φορά
-      const t = k.m.timi, l = k.staseis;
-      i = fora > 0 ? l.findIndex(s => s.t > t) : l.map(s => s.t < t).lastIndexOf(true);
+    if (i == null) {   // ανάμεσα σε στάσεις: η επόμενη προς τη φορά ΣΤΟ ΥΨΟΣ (οι στάσεις κατά ύψος· με άξονα προς τα κάτω το t μικραίνει προς τα πάνω)
+      const t = k.m.timi, l = k.staseis, pros = l[l.length - 1].t >= l[0].t ? 1 : -1;
+      i = fora > 0 ? l.findIndex(s => (s.t - t) * pros > 0) : l.map(s => (s.t - t) * pros < 0).lastIndexOf(true);
       return i < 0 ? null : stasi(i);
     }
     return stasi(i + (fora > 0 ? 1 : -1));
