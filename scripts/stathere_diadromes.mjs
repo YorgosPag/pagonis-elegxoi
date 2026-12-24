@@ -26,17 +26,19 @@ const PARAGOMENA_PUBLIC = new Set(['public/index.html', 'public/meleti.html']);
 /** Ήδη γνωστές, τεκμηριωμένες αναφορές στη σταθερή σύμβαση των λωρίδων (AGENTS.md ΡΟΗ-02: `C:\pagonis-bim` = Α,
  *  `C:\pagonis-elegxoi` = Β) μέσα σε κείμενο οδηγιών/αναφοράς προς πράκτορα ή άνθρωπο — όχι τιμή συγκεκριμένου έργου,
  *  άρα όχι «σταθερή τιμή» του ADR-0003. Μένουν εκτός αυτού του PR (ένα PR ανά ομάδα, #471)· ο πίνακας είναι η λίστα
- *  ελέγχου: κάθε ΝΕΑ ή ΜΕΤΑΚΙΝΗΜΕΝΗ καρφωμένη διαδρομή που δεν είναι εδώ κάνει το τεστ να κοκκινίσει. */
+ *  ελέγχου: κάθε ΝΕΑ ή ΜΕΤΑΚΙΝΗΜΕΝΗ καρφωμένη διαδρομή που δεν είναι εδώ κάνει το τεστ να κοκκινίσει.
+ *  Ταιριάζει με αρχείο + το ίδιο το κείμενο της γραμμής (χωρίς κενά στην αρχή/τέλος), όχι με αριθμό γραμμής (#617):
+ *  ένα PR που προσθέτει/σβήνει γραμμή πιο πάνω στο ίδιο αρχείο δεν μετακινεί την εξαίρεση. */
 export const GNOSTES_EXAIRESEIS = [
-  { arxeio: 'scripts/lorides.mjs', grammi: 52 },
-  { arxeio: 'scripts/lorides.mjs', grammi: 107 },
-  { arxeio: 'scripts/sygxronismos.mjs', grammi: 258 },
-  { arxeio: 'scripts/sygxronismos_fakelou.mjs', grammi: 1 },
+  { arxeio: 'scripts/lorides.mjs', keimeno: "const SC = 'C:\\\\pagonis-elegxoi\\\\scripts';" },
+  { arxeio: 'scripts/lorides.mjs', keimeno: "'Κάνε ΤΩΡΑ το πρώτο που ισχύει (κανόνες: C:\\\\pagonis-elegxoi\\\\AGENTS.md, ΡΟΗ-03 και ΕΡΩΤ-01):'," },
+  { arxeio: 'scripts/sygxronismos.mjs', keimeno: "`Αυτόματο ανέβασμα ελέγχων στο https://pagonis-elegxoi.web.app/?ergo=${ergo}  (C:\\\\pagonis-elegxoi\\\\scripts\\\\sygxronismos.mjs)`," },
+  { arxeio: 'scripts/sygxronismos_fakelou.mjs', keimeno: "// Αυτόματος συγχρονισμός (GitOps) του φακέλου C:\\pagonis-elegxoi με το origin/main (ΡΟΗ-01)." },
 ];
 
-/** Αληθές αν το `{ arxeio, grammi }` είναι ήδη γνωστή εξαίρεση (GNOSTES_EXAIRESEIS). */
-function einaiGnostiExairesi({ arxeio, grammi }) {
-  return GNOSTES_EXAIRESEIS.some(e => e.arxeio === arxeio && e.grammi === grammi);
+/** Αληθές αν το `{ arxeio, keimeno }` είναι ήδη γνωστή εξαίρεση (GNOSTES_EXAIRESEIS), με βάση το κείμενο, όχι τη γραμμή. */
+export function einaiGnostiExairesi({ arxeio, keimeno }) {
+  return GNOSTES_EXAIRESEIS.some(e => e.arxeio === arxeio && e.keimeno === keimeno);
 }
 
 /** Αληθές αν η σχετική διαδρομή `arxeio` (με "/", όπως τη δίνει το git) εξαιρείται από τον έλεγχο σταθερών διαδρομών. */
@@ -67,7 +69,7 @@ export function vreSeKeimeno(keimeno) {
 }
 
 /** Όλες οι σταθερές διαδρομές δίσκου στα αρχεία του git (εκτός εξαιρέσεων). [{ arxeio, grammi, keimeno }]. */
-export function vreSteotheresDiadromes(riza = RIZA_KODIKA) {
+export function vreStatheresDiadromes(riza = RIZA_KODIKA) {
   const arxeia = execFileSync('git', ['ls-files'], { cwd: riza, encoding: 'utf8', windowsHide: true })
     .split('\n').filter(Boolean).filter(a => !epitrepetaiArxeio(a));
   const vrethikan = [];
@@ -81,7 +83,7 @@ export function vreSteotheresDiadromes(riza = RIZA_KODIKA) {
 
 /** Νέες (όχι ήδη γνωστές) καρφωμένες διαδρομές δίσκου· αυτές κάνουν τον έλεγχο να κοκκινίσει. */
 export function neesStatheresDiadromes(riza = RIZA_KODIKA) {
-  return vreSteotheresDiadromes(riza).filter(v => !einaiGnostiExairesi(v));
+  return vreStatheresDiadromes(riza).filter(v => !einaiGnostiExairesi(v));
 }
 
 if (import.meta.url === `file://${process.argv[1]?.replaceAll('\\', '/')}` || process.argv[1]?.endsWith('stathere_diadromes.mjs')) {

@@ -1,10 +1,10 @@
 // ADR-0003, #471 σημείο 5 (ομάδα «διαδρομή»): τεστ που κοκκινίζει όταν ξαναμπαίνει καρφωμένη διαδρομή δίσκου στον
-// κώδικα. Μονάδες στα καθαρά συναρτήσεις με συνθετικό κείμενο, και ένας έλεγχος πάνω στο ίδιο το repo (vreSteotheresDiadromes
+// κώδικα. Μονάδες στα καθαρά συναρτήσεις με συνθετικό κείμενο, και ένας έλεγχος πάνω στο ίδιο το repo (vreStatheresDiadromes
 // / neesStatheresDiadromes) — ο μερικός έλεγχος: γνωστές, τεκμηριωμένες εξαιρέσεις (GNOSTES_EXAIRESEIS) μένουν εκτός.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { GNOSTES_EXAIRESEIS, epitrepetaiArxeio, neesStatheresDiadromes, vreSeKeimeno, vreSteotheresDiadromes } from '../stathere_diadromes.mjs';
+import { GNOSTES_EXAIRESEIS, einaiGnostiExairesi, epitrepetaiArxeio, neesStatheresDiadromes, vreSeKeimeno, vreStatheresDiadromes } from '../stathere_diadromes.mjs';
 
 const RIZA = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -38,9 +38,33 @@ test('ADR-0003: καμία ΝΕΑ καρφωμένη διαδρομή δίσκο
   assert.deepEqual(neesStatheresDiadromes(RIZA), []);
 });
 
-test('ADR-0003: οι γνωστές εξαιρέσεις (GNOSTES_EXAIRESEIS) είναι ακριβώς ό,τι βρίσκει ο έλεγχος — καμία παλιά/μετακινημένη', () => {
-  const vrethikan = vreSteotheresDiadromes(RIZA).map(({ arxeio, grammi }) => ({ arxeio, grammi }))
-    .sort((a, b) => a.arxeio.localeCompare(b.arxeio) || a.grammi - b.grammi);
-  const gnostes = [...GNOSTES_EXAIRESEIS].sort((a, b) => a.arxeio.localeCompare(b.arxeio) || a.grammi - b.grammi);
+test('ADR-0003: οι γνωστές εξαιρέσεις (GNOSTES_EXAIRESEIS) είναι ακριβώς ό,τι βρίσκει ο έλεγχος — καμία παλιά/μετακινημένη (όχι νεκρή: #617)', () => {
+  const vrethikan = vreStatheresDiadromes(RIZA).map(({ arxeio, keimeno }) => ({ arxeio, keimeno }))
+    .sort((a, b) => a.arxeio.localeCompare(b.arxeio) || a.keimeno.localeCompare(b.keimeno));
+  const gnostes = [...GNOSTES_EXAIRESEIS].sort((a, b) => a.arxeio.localeCompare(b.arxeio) || a.keimeno.localeCompare(b.keimeno));
   assert.deepEqual(vrethikan, gnostes);
+});
+
+test('#617: η εξαίρεση ταιριάζει με αρχείο + κείμενο γραμμής, όχι με αριθμό — νέα γραμμή πιο πάνω στο ίδιο αρχείο δεν την κοκκινίζει', () => {
+  const arxeio = 'scripts/lorides.mjs';
+  const keimeno = GNOSTES_EXAIRESEIS.find(e => e.arxeio === arxeio).keimeno;
+  // η ίδια γραμμή, μετακινημένη σε άλλο αριθμό (σαν να προστέθηκαν γραμμές από πάνω) — παραμένει γνωστή εξαίρεση
+  const vrethikan = vreSeKeimeno(`// σχόλιο 1\n// σχόλιο 2\n${keimeno}\n`);
+  assert.equal(vrethikan.length, 1);
+  assert.equal(vrethikan[0].grammi, 3);
+  assert.equal(vrethikan[0].keimeno, keimeno);
+});
+
+test('#617: νέα καρφωμένη διαδρομή στο ίδιο ήδη-εξαιρεμένο αρχείο κοκκινίζει (η εξαίρεση δεν καλύπτει άλλο κείμενο)', () => {
+  const arxeio = 'scripts/lorides.mjs';
+  const gnostoKeimeno = GNOSTES_EXAIRESEIS.find(e => e.arxeio === arxeio).keimeno;
+  const neoKeimeno = "const alli = 'C:\\\\pagonis-elegxoi\\\\alli-diadromi';";
+  const vrethikan = vreSeKeimeno(`${gnostoKeimeno}\n${neoKeimeno}\n`)
+    .filter(v => !einaiGnostiExairesi({ arxeio, keimeno: v.keimeno }));
+  assert.deepEqual(vrethikan.map(v => v.keimeno), [neoKeimeno]);
+});
+
+test('#617: εξαίρεση που δεν βρίσκεται πια (διαφορετικό κείμενο στην ίδια γραμμή) κοκκινίζει — καμία νεκρή εξαίρεση', () => {
+  const arxeio = 'scripts/sygxronismos_fakelou.mjs';
+  assert.equal(einaiGnostiExairesi({ arxeio, keimeno: '// άλλο σχόλιο, όχι η παλιά διαδρομή' }), false);
 });
