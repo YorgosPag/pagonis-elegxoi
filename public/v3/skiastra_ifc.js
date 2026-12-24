@@ -46,16 +46,31 @@ const kyria = l => l.find(a => !a.leitourgia || String(a.leitourgia).toUpperCase
  * @returns {{kinita: {index, gid, onoma, arthrosi, skiastro}[], choris: {index, gid, onoma, logos}[]}}
  */
 export function vresSkiastra(feats) {
+  return vresKinita(feats, {
+    einai: einaiSkiastro,
+    elegxos: (arthrosi, idio, pateras) => (arthrosi.typos === 'tyligma' && idio && !pateras
+      ? 'ρολό χωρίς χωριστή κουρτίνα στο GLB (θα κινούνταν και το κουτί με τους οδηγούς)' : null),
+    xorisArthrosi: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην κουρτίνα ή στο φύλλο)',
+  });
+}
+
+/**
+ * Γενική αναγνώριση κινητών μερών (σκίαστρα, έπιπλα): `einai(f)` = το στοιχείο-γονέας· κινητό = feature με `arth` που είναι
+ * το ίδιο γονέας ή μέρος του (ParentGlobalId, ή κουτί μέσα στο κουτί του). `elegxos(arthrosi, idio, pateras)` = λόγος για να
+ * ΜΗΝ κινηθεί (ή null)· `xorisArthrosi` = λόγος για γονέα χωρίς καμία άρθρωση. Το πεδίο `skiastro` = GlobalId του γονέα.
+ * @returns {{kinita: {index, gid, onoma, arthrosi, skiastro}[], choris: {index, gid, onoma, logos}[]}}
+ */
+export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi }) {
   const skiastra = [];
-  feats.forEach((f, index) => { if (einaiSkiastro(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null, agg: aggregateToy(f) }); });
+  feats.forEach((f, index) => { if (einai(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null, agg: aggregateToy(f) }); });
   const anaGid = new Map(skiastra.filter(s => s.gid).map(s => [s.gid, s]));
   const kinita = [], choris = [], kalyftike = new Set(), kalyftikeAgg = new Set();
 
   feats.forEach((f, index) => {
     if (!f?.arth) return;
-    const gid = gidToy(f), idio = einaiSkiastro(f);
+    const gid = gidToy(f), idio = einai(f);
     const pateras = anaGid.get(goneas(f)) || (!idio && bbValid(f.bb) ? skiastra.find(s => s.bb && mesa(f.bb, s.bb)) : null);
-    if (!idio && !pateras) return;                       // άλλο κινητό (έπιπλο κ.λπ.): όχι δουλειά των σκιάστρων
+    if (!idio && !pateras) return;                       // άλλο κινητό: όχι δουλειά αυτού του είδους
     const skiastro = idio && !pateras ? anaGid.get(gid) || { index, gid } : pateras;
     kalyftike.add(skiastro.index);
     if (idio) kalyftike.add(index);
@@ -64,16 +79,14 @@ export function vresSkiastra(feats) {
     const kales = lista.filter(r => r.ok).map(r => r.arthrosi);
     if (!kales.length) { choris.push({ index, gid, onoma: f.n, logos: lista.find(r => !r.ok)?.logos || 'κενή άρθρωση PAGONIS_Arthrosi' }); return; }
     const arthrosi = kyria(kales);
-    if (arthrosi.typos === 'tyligma' && idio && !pateras) {
-      choris.push({ index, gid, onoma: f.n, logos: 'ρολό χωρίς χωριστή κουρτίνα στο GLB (θα κινούνταν και το κουτί με τους οδηγούς)' });
-      return;
-    }
+    const empodio = elegxos(arthrosi, idio, pateras);
+    if (empodio) { choris.push({ index, gid, onoma: f.n, logos: empodio }); return; }
     kinita.push({ index, gid, onoma: f.n, arthrosi, skiastro: skiastro.gid });
   });
 
   for (const s of skiastra) {
     if (kalyftike.has(s.index) || (s.agg && kalyftikeAgg.has(s.agg))) continue;   // κουτί / οδηγοί ρολού που κινείται: ακίνητα σκόπιμα
-    choris.push({ index: s.index, gid: s.gid, onoma: s.onoma, logos: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην κουρτίνα ή στο φύλλο)' });
+    choris.push({ index: s.index, gid: s.gid, onoma: s.onoma, logos: xorisArthrosi });
   }
   return { kinita, choris };
 }
@@ -83,7 +96,11 @@ export function vresSkiastra(feats) {
  * @param {object} o { THREE, feats, meshes }
  */
 export function skiastraIfc({ THREE, feats, meshes }) {
-  const { kinita, choris } = vresSkiastra(feats);
+  return kinitaIfc({ THREE, meshes, ...vresSkiastra(feats) });
+}
+
+/** Γενικός ελεγκτής ενός ορόφου από το αποτέλεσμα του vresKinita (ίδια διεπαφή με το skiastraIfc). */
+export function kinitaIfc({ THREE, meshes, kinita, choris }) {
   const kinisi = elegktisKinisis({ THREE, meshes, kinita: kinita.map(k => ({ index: k.index, arthrosi: k.arthrosi })) });
   const mePlegma = kinita.filter(k => kinisi.exeiPlegma(k.index));
   let trexousa = 0;
@@ -142,7 +159,12 @@ export function metavasi({ efarmose, diarkeia = DIARKEIA_MS, arxi = 0 } = {}) {
  * @param {object} o { THREE, v3, raf, meiomeni }: raf = requestAnimationFrame της σελίδας· meiomeni() = true όταν ο χρήστης
  *   ζητά μειωμένη κίνηση (prefers-reduced-motion). Χωρίς raf η αλλαγή γίνεται αμέσως.
  */
-export function skiastraOrofon({ THREE, v3, raf = null, meiomeni = () => false, diarkeia = DIARKEIA_MS }) {
+export function skiastraOrofon(o) {
+  return kinitaOrofon({ ...o, ftiaxe: skiastraIfc });
+}
+
+/** Γενική εκδοχή του skiastraOrofon: `ftiaxe({THREE, feats, meshes})` = ο ελεγκτής ενός ορόφου (skiastraIfc, epiplaIfc …). */
+export function kinitaOrofon({ THREE, v3, raf = null, meiomeni = () => false, diarkeia = DIARKEIA_MS, ftiaxe }) {
   const ele = new Map();   // rec → ελεγκτής
   let trexousa = 0, trexei = false;
   const ola = () => {
@@ -150,7 +172,7 @@ export function skiastraOrofon({ THREE, v3, raf = null, meiomeni = () => false, 
     const out = [];
     for (const rec of FL.values()) {
       if (!rec.meshes?.length || !rec.feats?.length) continue;
-      if (!ele.has(rec)) { const c = skiastraIfc({ THREE, feats: rec.feats, meshes: rec.meshes }); if (trexousa) c.thesi(trexousa); ele.set(rec, c); }
+      if (!ele.has(rec)) { const c = ftiaxe({ THREE, feats: rec.feats, meshes: rec.meshes }); if (trexousa) c.thesi(trexousa); ele.set(rec, c); }
       out.push([rec, ele.get(rec)]);
     }
     return out;
@@ -176,7 +198,7 @@ export function skiastraOrofon({ THREE, v3, raf = null, meiomeni = () => false, 
     timi: () => trexousa,
     stoxos: () => m.telikos,
     kineitai: () => m.kineitai,
-    /** Ρολά / πατζούρια που δεν κινούνται: { orofos, gid, onoma, logos } */
+    /** Στοιχεία που δεν κινούνται: { orofos, gid, onoma, logos } */
     choris: () => ola().flatMap(([rec, c]) => c.choris.map(x => ({ orofos: rec.id, ...x }))),
     plithos: () => ola().reduce((s, [, c]) => s + c.kinita.length, 0),
   };

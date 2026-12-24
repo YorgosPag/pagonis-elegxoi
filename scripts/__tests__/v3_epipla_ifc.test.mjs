@@ -1,0 +1,98 @@
+// ΚΙΝ-02 βήμα 4 (#528): ντουλάπια (REVOLUTE) και συρτάρια (PRISMATIC) επίπλων από το πεδίο `arth`
+// (Pset PAGONIS_Arthrosi, εντολή glb-arthroseis του pagonis-bim). Συνθετικά fixtures (ADR-0007), πραγματικό three, χωρίς browser.
+import './v3_three.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const THREE = await import('three');
+const E = await import('../../public/v3/epipla_ifc.js');
+
+const PORTA = (extra = {}) => [{ JointType: 'REVOLUTE', AxisLocation: [0, 0, 0.6], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 90, DefaultValue: 0, Mode: 'ANOIGMA', ...extra }];
+const SYRTARI = (extra = {}) => [{ JointType: 'PRISMATIC', AxisLocation: [2, 0.6, 0.6], AxisDirection: [0, 0, 1], LowerLimit: 0, UpperLimit: 0.4, DefaultValue: 0, Mode: 'ANOIGMA', ...extra }];
+function feats() {
+  return [
+    // 0: κουφάρι ντουλαπιού (ακίνητο)
+    { n: 'ΝΤΟΥΛΑΠΙ_1', ifc: 'IfcFurniture.NOTDEFINED', gid: 'GID-NT1', bb: [0, 0, 0, 0.6, 0.8, 0.6] },
+    // 1: πόρτα του, REVOLUTE με ParentGlobalId, μεντεσές στο x = 0, z = 0.6
+    { n: 'ΠΟΡΤΑ_1', ifc: 'IfcBuildingElementPart.NOTDEFINED', gid: 'GID-PORTA', arth: PORTA({ ParentGlobalId: 'GID-NT1' }), bb: [0, 0, 0.6, 0.6, 0.8, 0.62] },
+    // 2: συρταριέρα (IFC2X3: IfcFurnishingElement)
+    { n: 'ΣΥΡΤΑΡΙΕΡΑ', p: 'ΟΡΟΦΟΣ_1/IfcFurnishingElement/ΣΥΡΤΑΡΙΕΡΑ', gid: 'GID-SYR', bb: [2, 0, 0, 2.5, 0.8, 0.6] },
+    // 3: συρτάρι της, PRISMATIC κατά +z, χωρίς ParentGlobalId (κουτί μέσα στο κουτί της)
+    { n: 'ΣΥΡΤΑΡΙ', ifc: 'IfcBuildingElementPart.NOTDEFINED', gid: 'GID-SYRTARI', arth: SYRTARI(), bb: [2.05, 0.5, 0.05, 2.45, 0.7, 0.6] },
+    // 4: έπιπλο με άρθρωση πάνω στο ίδιο το σώμα → δεν κινείται
+    { n: 'ΕΝΑ_ΣΩΜΑ', ifc: 'IfcFurniture.NOTDEFINED', gid: 'GID-ENA', arth: PORTA(), bb: [5, 0, 0, 5.6, 0.8, 0.6] },
+    // 5: έπιπλο χωρίς άρθρωση
+    { n: 'ΤΡΑΠΕΖΙ', ifc: 'IfcFurniture.TABLE', gid: 'GID-TRAP', bb: [8, 0, 0, 9, 0.75, 1] },
+    // 6: σκίαστρο με άρθρωση: δουλειά των σκιάστρων, όχι των επίπλων
+    { n: 'ΠΑΤΖΟΥΡΙ', ifc: 'IfcShadingDevice.SHUTTER', gid: 'GID-PATZ', arth: PORTA(), bb: [10, 0, 0, 10.6, 2, 0.04] },
+  ];
+}
+function plegma(f) {
+  const pos = [], fid = [];
+  f.forEach((x, i) => {
+    const b = x.bb;
+    for (const px of [b[0], b[3]]) for (const py of [b[1], b[4]]) for (const pz of [b[2], b[5]]) { pos.push(px - 10, py, pz + 3); fid.push(i); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('fid', new THREE.Float32BufferAttribute(fid, 1));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+  m.position.set(10, 0, -3);
+  m.updateMatrixWorld(true);
+  return m;
+}
+const koryfes = (mesh, index) => {
+  const fa = mesh.geometry.getAttribute('fid'), p = mesh.geometry.getAttribute('position'), out = [];
+  for (let i = 0; i < fa.count; i++) if (fa.getX(i) === index) out.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).toArray().map(x => +x.toFixed(5)));
+  return out;
+};
+const timesAxona = (mesh, index, a) => [...new Set(koryfes(mesh, index).map(v => +v[a].toFixed(3)))].sort((x, y) => x - y);
+
+test('αναγνώριση: κινούνται μόνο η πόρτα και το συρτάρι· σώμα με άρθρωση και έπιπλο χωρίς άρθρωση στη λίστα· σκίαστρο εκτός', () => {
+  const f = feats();
+  assert.deepEqual(f.map(E.einaiEpiplo), [true, false, true, false, true, true, false]);
+  const r = E.vresEpipla(f);
+  assert.deepEqual(r.kinita.map(k => [k.gid, k.arthrosi.typos, k.skiastro]), [['GID-PORTA', 'peristrofi', 'GID-NT1'], ['GID-SYRTARI', 'olisthisi', 'GID-SYR']]);
+  assert.deepEqual(r.choris.map(c => c.gid), ['GID-ENA', 'GID-TRAP']);
+  assert.match(r.choris[0].logos, /ολόκληρο το έπιπλο/);
+  assert.match(r.choris[1].logos, /χωρίς άρθρωση στο IFC/);
+});
+
+test('ROLL σε μέρος επίπλου: δεν κινείται, λόγος «δεν ισχύει για έπιπλο»· άκυρη άρθρωση: λόγος από τον έλεγχο', () => {
+  const f = feats();
+  f[3].arth = [{ JointType: 'ROLL', AxisLocation: [2, 0.8, 0.6], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 0.2, DefaultValue: 0, Mode: 'ANOIGMA', ParentGlobalId: 'GID-SYR' }];
+  f[1].arth = PORTA({ AxisDirection: [0, 0, 0], ParentGlobalId: 'GID-NT1' });
+  const r = E.vresEpipla(f);
+  assert.deepEqual(r.kinita, []);
+  assert.match(r.choris.find(c => c.gid === 'GID-SYRTARI').logos, /tyligma δεν ισχύει για έπιπλο/);
+  assert.match(r.choris.find(c => c.gid === 'GID-PORTA').logos, /μηδενική/);
+});
+
+test('0 / 50 / 100 %: η πόρτα γυρίζει γύρω από τον μεντεσέ, το συρτάρι βγαίνει 0,2 / 0,4 m· κουφάρια μένουν· το 0 επαναφέρει ακριβώς', () => {
+  const f = feats(), m = plegma(f);
+  const prin = f.map((_, i) => koryfes(m, i));
+  const c = E.epiplaIfc({ THREE, feats: f, meshes: [m] });
+  c.thesi(0.5);
+  assert.deepEqual(timesAxona(m, 3, 2), [0.25, 0.8]);       // συρτάρι: +0,2 m κατά z
+  c.thesi(1);
+  assert.deepEqual(timesAxona(m, 3, 2), [0.45, 1]);         // +0,4 m (UpperLimit)
+  assert.deepEqual(timesAxona(m, 1, 0), [0, 0.02]);          // πόρτα 90°: το φύλλο (0,6 κατά x) έγινε κάθετο, πάχος 0,02
+  for (const i of [0, 2, 4, 5, 6]) assert.deepEqual(koryfes(m, i), prin[i], `το feature ${i} δεν κινείται`);
+  c.thesi(0);
+  assert.deepEqual(koryfes(m, 1), prin[1]);
+  assert.deepEqual(koryfes(m, 3), prin[3]);
+  assert.equal(c.timi(), 0);
+});
+
+test('όροφοι: epiplaOrofon χωρίς raf = αμέσως· λίστα χωρίς κίνηση με όροφο', () => {
+  const FL = new Map(), v3 = { eswteriko: { FL }, sxediaseis: 0, sxediase() { this.sxediaseis++; } };
+  const f = feats(), m = plegma(f);
+  FL.set('1', { id: 'ΟΡΟΦΟΣ_1', feats: f, meshes: [m] });
+  const c = E.epiplaOrofon({ THREE, v3 });
+  assert.equal(c.plithos(), 2);
+  c.pros(1);
+  assert.equal(c.timi(), 1);
+  assert.deepEqual(timesAxona(m, 3, 2), [0.45, 1]);
+  assert.deepEqual(c.choris().map(x => [x.orofos, x.gid]), [['ΟΡΟΦΟΣ_1', 'GID-ENA'], ['ΟΡΟΦΟΣ_1', 'GID-TRAP']]);
+  assert.ok(v3.sxediaseis >= 1);
+});
