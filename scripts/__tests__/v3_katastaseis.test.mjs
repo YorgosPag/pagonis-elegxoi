@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { STN, WR, chip, dot, worst } from '../../public/v3/katastaseis.js';
+import { SOVAROTITA, STN, WR, chip, dot, simataSynopsis, worst } from '../../public/v3/katastaseis.js';
 
 const SELIDA = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 const ONOMATA = ['esc', 'STN', 'chip', 'WR', 'worst', 'dot'];
@@ -51,4 +51,45 @@ test('καθαρό module: χωρίς DOM, δίκτυο ή κατάσταση· 
   const k = readFileSync(new URL('../../public/v3/katastaseis.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(k, /\b(document|window|localStorage|fetch|import\s*\()/);
   for (const [, p] of k.matchAll(/from\s+'([^']+)'/g)) assert.match(p, /^\.\//);
+});
+
+// --- ΣΕΛ-MOD-04 (#104, βήμα 4): simataSynopsis, με τους ορόφους ως παράμετρο αντί για το καθολικό E.orofoi
+/** Η simataSynopsis της σελίδας, με E = {orofoi} (ή null, όταν η σελίδα πάψει να την ορίζει). */
+function synopsiSelidas() {
+  const sov = SELIDA.match(/^const SOVAROTITA = .*;$/m)?.[0];
+  const f = SELIDA.match(/^function simataSynopsis\(v\) \{\n[\s\S]*?\n\}$/m)?.[0];
+  const k = ['esc', 'md', 'STN'].map(n => SELIDA.match(new RegExp(`^const ${n} = .*;$`, 'm'))?.[0] ?? null);
+  if (!sov || !f || k.some(x => x === null)) return null;
+  return new Function('E', `${k.join('\n')}\n${sov}\n${f}\nreturn { SOVAROTITA, simataSynopsis };`);
+}
+
+const OROFOI = [{ f: 0, name: 'Ισόγειο' }, { f: 1, name: '1ος' }, { f: 2, name: '2ος' }];
+const PROTASEIS = [
+  {},
+  { headline: 'Δόμηση **εντάξει** · κάλυψη 60 %' },
+  { headline: '<b> & "x"', plot: { st: 'warn' } },
+  { headline: 'Α', plot: { st: 'fail', badge: 'Ρυμοτομία <!>' } },
+  { plot: {} },
+  { orofoi: { 0: { st: 'ok' }, 1: { st: 'ok' } } },
+  { orofoi: { 0: { st: 'warn' }, 1: { st: 'fail', badge: 'Ύψος' }, 2: { st: 'fail' } } },
+  { orofoi: { 0: { st: 'info' }, 2: { st: 'warn', badge: 'Εμβαδό & όψη' } } },
+  { orofoi: { 0: { st: 'άγνωστο' }, 1: { st: 'ok' } } },
+  { orofoi: { 0: {}, 5: { st: 'fail' } } },
+  { headline: 'Χ · Ψ', plot: { st: 'ok' }, orofoi: { 1: { st: 'warn' }, 2: { st: 'warn' } } },
+];
+
+test('simataSynopsis: ίδιο HTML με τη σελίδα (public/index.html), με τους ορόφους ως παράμετρο', () => {
+  const ftiaxe = synopsiSelidas();
+  if (!ftiaxe) { assert.ok(/katastaseis\.js/.test(SELIDA), 'η σελίδα δεν την ορίζει πια ⇒ πρέπει να κάνει import το module'); return; }
+  for (const orofoi of [OROFOI, [], OROFOI.slice(1)]) {
+    const S = ftiaxe({ orofoi });
+    assert.deepEqual(SOVAROTITA, S.SOVAROTITA);
+    for (const v of PROTASEIS) assert.equal(simataSynopsis(v, orofoi), S.simataSynopsis(v), JSON.stringify(v));
+  }
+});
+
+test('simataSynopsis: ο χειρότερος όροφος με «+N»· όλοι εντάξει ⇒ ένα σήμα', () => {
+  assert.match(simataSynopsis(PROTASEIS[6], OROFOI), /s-fail.*1ος: Ύψος · \+1 όροφοι/);
+  assert.match(simataSynopsis(PROTASEIS[5], OROFOI), /Όλοι οι όροφοι: εντάξει/);
+  assert.equal(simataSynopsis({}, undefined), '<span></span>', 'χωρίς ορόφους: μόνο η (κενή) πρόταση');
 });
