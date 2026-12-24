@@ -136,7 +136,7 @@ function neo({ fortomenos = true, me = {} } = {}) {
   if (fortomenos) ctx.FL.set('1', rec);
   const x = mikrosXartis(ctx);
   ctx.mikrosXartis = x;
-  const vres = cls => goneas.ola().find(e => e.className === cls);
+  const vres = cls => goneas.ola().find(e => e.className.split(' ').includes(cls));
   const kare = () => ctx.metaSxediasi.forEach(f => f(renderer));
   return { ctx, x, api: x.api, goneas, egg, ak, kliseis, renderer, scene, rec, kare, vres, koumpi: vres('v3-xartis-koumpi'), kamvas: vres('v3-xartis-kamvas'),
     plaisio: vres('v3-xartis-plaisio'), tora: () => tora, orise: k => { tora = { ...tora, ...k }; }, zitiseis: () => zitiseis };
