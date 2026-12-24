@@ -13,6 +13,7 @@
 
 import { apoPedioArth, elegktisKinisis } from './arthroseis.js';
 import { omalo } from './anoigma_fyllon.js';
+import { rizaStoixeiou, synola } from './meri.js';
 
 export const DIARKEIA_MS = 1500;
 export const THESEIS = Object.freeze([0, 0.5, 1]);    // κουμπιά 0 / 50 / 100 %
@@ -78,10 +79,14 @@ export function vresSkiastra(feats) {
  */
 export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, orfani = () => false }) {
   const skiastra = [];
-  feats.forEach((f, index) => { if (einai(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null, agg: aggregateToy(f) }); });
+  feats.forEach((f, index) => { if (einai(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null }); });
   const anaGid = new Map(skiastra.filter(s => s.gid).map(s => [s.gid, s]));
   const olaGid = new Set(feats.flatMap(f => f?.gid ?? []));   // κάθε GlobalId του ορόφου, όποιου είδους
   const kinita = [], choris = [], kalyftike = new Set(), kalyftikeAgg = new Set();
+  // ΚΙΝ-04 (#711): ο ΑΝΩΤΕΡΟΣ πρόγονος (IfcRelAggregates σε κάθε βάθος, meri.js): ρολό → κουρτίνα → φυλλαράκια ⇒ το ρολό.
+  // Χωρίς σύνολο: το ίδιο το στοιχείο (κλειδί = GlobalId του, αλλιώς ο δείκτης του).
+  const s = synola(feats);
+  const riza = index => rizaStoixeiou(s, index)?.kleidi ?? null;
 
   feats.forEach((f, index) => {
     if (!f?.arth) return;
@@ -97,7 +102,7 @@ export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, 
     const skiastro = idio && !pateras ? anaGid.get(gid) || { index, gid } : pateras;
     kalyftike.add(skiastro.index);
     if (idio) kalyftike.add(index);
-    for (const a of [aggregateToy(f), skiastro.agg]) if (a) kalyftikeAgg.add(a);
+    for (const a of [riza(index), riza(skiastro.index)]) if (a) kalyftikeAgg.add(a);
     const lista = apoPedioArth(f);
     const kales = lista.filter(r => r.ok).map(r => r.arthrosi);
     if (!kales.length) { choris.push({ index, gid, onoma: f.n, logos: lista.find(r => !r.ok)?.logos || 'κενή άρθρωση PAGONIS_Arthrosi' }); return; }
@@ -107,10 +112,18 @@ export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, 
     kinita.push({ index, gid, onoma: f.n, arthrosi, skiastro: skiastro.gid });
   });
 
-  for (const s of skiastra) {
-    if (kalyftike.has(s.index) || (s.agg && kalyftikeAgg.has(s.agg))) continue;   // κουτί / οδηγοί ρολού που κινείται: ακίνητα σκόπιμα
-    choris.push({ index: s.index, gid: s.gid, onoma: s.onoma, logos: xorisArthrosi });
+  // Χωρίς άρθρωση: ΜΙΑ γραμμή ανά ανώτερο πρόγονο (ρολό, έπιπλο), όχι ανά φυλλαράκι / οδηγό / κουτί (ΚΙΝ-04, #711).
+  // Όνομα = της κεφαλής του συνόλου (το στοιχείο με GlobalId = κλειδί), αλλιώς του πρώτου μέρους· `plithos` = πόσα μέρη.
+  const omades = new Map();
+  for (const sk of skiastra) {
+    const r = riza(sk.index);
+    if (kalyftike.has(sk.index) || (r && kalyftikeAgg.has(r))) continue;   // κουτί / οδηγοί ρολού που κινείται: ακίνητα σκόπιμα
+    const kl = r ?? sk.gid ?? `#${sk.index}`, o = omades.get(kl);
+    if (o) { o.plithos += 1; continue; }
+    const kef = r ? feats.findIndex(f => gidToy(f) === r) : -1;
+    omades.set(kl, { index: kef >= 0 ? kef : sk.index, gid: r ?? sk.gid, onoma: kef >= 0 ? feats[kef].n : sk.onoma, logos: xorisArthrosi, plithos: 1 });
   }
+  choris.push(...omades.values());
   return { kinita, choris };
 }
 

@@ -1,7 +1,7 @@
 // ΚΙΝ-02 (#528): public/v3/kiniseis_ui.js — κουμπιά «Ρολά» / «Έπιπλα» με ψεύτικο DOM και ψεύτικους ελεγκτές.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { syndeseKinisi, syndeseKiniseis, posostoApoT, grammiChoris } from '../../public/v3/kiniseis_ui.js';
+import { syndeseKinisi, syndeseKiniseis, posostoApoT, grammiChoris, grammesChoris } from '../../public/v3/kiniseis_ui.js';
 
 const stoixeio = (tag, props = {}) => ({
   tag, hidden: false, disabled: false, textContent: '', dataset: {}, attrs: {}, paidia: [],
@@ -99,4 +99,11 @@ test('syndeseKiniseis: δένει #kinRola / #kinEpipla, ενημερώνει σ
   assert.equal(cR.meta, 2); assert.equal(cE.meta, 2);
   katastrofi();   // αποσύνδεση: ο ακροατής του 'orofoi' φεύγει (όπως epipeda_ui / anthropaki_ui)
   assert.equal(akroates.orofoi, undefined);
+});
+
+test('ΚΙΝ-04: πλήθος μερών στη γραμμή και οι ίδιες γραμμές μία φορά με «× N»', () => {
+  assert.equal(grammiChoris({ orofos: 'Ο2', onoma: 'Ρολό Χ', gid: 'G', logos: 'λόγος', plithos: 16 }), 'Ο2 · Ρολό Χ (16 μέρη): λόγος');
+  assert.equal(grammiChoris({ orofos: 'Ο2', onoma: 'Ρολό Χ', gid: 'G', logos: 'λόγος', plithos: 1 }), 'Ο2 · Ρολό Χ: λόγος');
+  const a = { orofos: 'Ο1', onoma: 'Α', logos: 'λ' }, b = { orofos: 'Ο1', onoma: 'Β', logos: 'λ' };
+  assert.deepEqual(grammesChoris([a, b, { ...a }, { ...a }]), ['Ο1 · Α: λ × 3', 'Ο1 · Β: λ']);
 });

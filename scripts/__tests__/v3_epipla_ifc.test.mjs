@@ -187,3 +187,16 @@ test('#680: γονέας που υπάρχει αλλά είναι άλλου ε
     }
   }
 });
+
+test('ΚΙΝ-04: έπιπλο με μέρη χωρίς άρθρωση ⇒ μία γραμμή ανά έπιπλο (ανώτερος πρόγονος), όχι ανά μέρος', () => {
+  const F = 'IfcFurniture';
+  const f = [
+    { n: 'ΝΤΟΥΛΑΠΙ', ifc: F, gid: 'GID-NT', goneas: 'GID-KOUZ' },
+    { n: 'ΠΟΡΤΑ_1', ifc: F, gid: 'GID-P1', goneas: 'GID-NT' },
+    { n: 'ΠΟΡΤΑ_2', ifc: F, gid: 'GID-P2', goneas: 'GID-NT' },
+    { n: 'ΚΑΡΕΚΛΑ', ifc: F, gid: 'GID-KAR' },
+    { n: 'ΚΟΥΖΙΝΑ', ifc: F, gid: 'GID-KOUZ' },   // η κεφαλή μετά τα μέρη: όνομα και δείκτης από αυτήν, όχι από το πρώτο μέρος
+  ];
+  const r = E.vresEpipla(f);
+  assert.deepEqual(r.choris.map(c => [c.gid, c.onoma, c.plithos, c.index]), [['GID-KOUZ', 'ΚΟΥΖΙΝΑ', 4, 4], ['GID-KAR', 'ΚΑΡΕΚΛΑ', 1, 3]]);
+});

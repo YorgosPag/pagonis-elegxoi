@@ -6,8 +6,15 @@
 /** Ποσοστό 0–1 → ακέραιο 0–100 για τον ολισθητή. */
 export const posostoApoT = t => Math.round(Math.min(1, Math.max(0, Number(t) || 0)) * 100);
 
-/** Μία γραμμή της λίστας «Χωρίς πηγή» (κείμενο, ποτέ HTML). */
-export const grammiChoris = x => `${x.orofos} · ${x.onoma || x.gid}: ${x.logos}`;
+/** Μία γραμμή της λίστας «Χωρίς πηγή» (κείμενο, ποτέ HTML)· ένα ρολό / έπιπλο με πολλά μέρη γράφει πόσα (ΚΙΝ-04). */
+export const grammiChoris = x => `${x.orofos} · ${x.onoma || x.gid}${x.plithos > 1 ? ` (${x.plithos} μέρη)` : ''}: ${x.logos}`;
+
+/** ΚΙΝ-04 (#711): οι ίδιες γραμμές μία φορά, με «× N» όταν επαναλαμβάνονται. Σειρά: η πρώτη εμφάνιση. */
+export function grammesChoris(l) {
+  const m = new Map();
+  for (const x of l) { const g = grammiChoris(x); m.set(g, (m.get(g) || 0) + 1); }
+  return [...m].map(([g, n]) => (n > 1 ? `${g} × ${n}` : g));
+}
 
 /**
  * Συνδέει μία ομάδα κουμπιών (`el`) με έναν ελεγκτή κίνησης `c` ({pros, stoxos, metaXtisimo, choris, plithos}).
@@ -31,10 +38,11 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
     [r, ...koumpia].forEach(x => { if (x) x.disabled = !n; });
     if (d) {
       d.hidden = !l.length;
-      d.querySelector('summary').textContent = `Χωρίς πηγή (${l.length})`;
-      d.querySelector('ul').replaceChildren(...l.map(x => {
+      const grammes = grammesChoris(l);
+      d.querySelector('summary').textContent = `Χωρίς πηγή (${grammes.length})`;
+      d.querySelector('ul').replaceChildren(...grammes.map(g => {
         const li = doc.createElement('li');
-        li.textContent = grammiChoris(x);
+        li.textContent = g;
         return li;
       }));
     }

@@ -120,7 +120,8 @@ test('μορφή του GLB: ρολό ως μέρη ενός aggregate (κουτ
   ];
   const r = S.vresSkiastra(f);
   assert.deepEqual(r.kinita.map(k => [k.gid, k.arthrosi.typos, k.skiastro]), [['GID-F1', 'tyligma', 'GID-KOUTI'], ['GID-F2', 'tyligma', 'GID-KOUTI']]);
-  assert.deepEqual(r.choris.map(c => c.gid), ['GID-ALLO']);   // μόνο το ρολό χωρίς πηγή· οι οδηγοί του κινούμενου όχι
+  // μόνο το ρολό χωρίς πηγή (ως σύνολο, ΚΙΝ-04)· οι οδηγοί του κινούμενου όχι
+  assert.deepEqual(r.choris.map(c => [c.gid, c.onoma, c.plithos]), [['GID-AGG-2', 'ΑΛΛΟ_ΡΟΛΟ', 1]]);
   const m = plegma(f), c = S.skiastraIfc({ THREE, feats: f, meshes: [m] });
   const prin = f.map((_, i) => koryfes(m, i));
   c.thesi(1);
@@ -199,4 +200,43 @@ test('όροφος που φορτώνει αργότερα παίρνει αμ�
   c.metaXtisimo();
   assert.deepEqual(ys(m, 1), [1.1, 2.2]);
   assert.equal(c.plithos(), 4);
+});
+
+// ΚΙΝ-04 (#711): μία γραμμή ανά ρολό, όχι ανά φυλλαράκι / οδηγό / κουτί. Δύο μορφές: μέρη κατευθείαν στο ρολό, και
+// ρολό → κουρτίνα (IfcShadingDevice USERDEFINED, χωρίς γεωμετρία) → φυλλαράκια (bim#428). Ανεβαίνει ως τον ανώτερο πρόγονο.
+function rolo(gid, x0, { kourtina = false, arth = false } = {}) {
+  const R = 'IfcShadingDevice.SHUTTER', K = `${gid}-K`, out = [];
+  out.push({ n: `ΡΟΛΟ ${gid}`, ifc: 'IfcShadingDevice.USERDEFINED', gid });   // κεφαλή του συνόλου, χωρίς γεωμετρία
+  if (kourtina) out.push({ n: `ΚΟΥΡΤΙΝΑ ${gid}`, ifc: 'IfcShadingDevice.USERDEFINED', gid: K, goneas: gid });
+  out.push({ n: 'ΚΟΥΤΙ_ΡΟΛΟΥ', ifc: R, gid: `${gid}-KT`, goneas: gid, bb: [x0, 2.2, 0, x0 + 1, 2.5, 0.2] });
+  for (const i of [1, 2]) out.push({ n: `ΟΔΗΓΟΣ_${i}`, ifc: R, gid: `${gid}-OD${i}`, goneas: gid, bb: [x0, 0, 0, x0 + 0.03, 2.2, 0.2] });
+  for (let i = 1; i <= 13; i++) {
+    out.push({ n: i === 13 ? 'ΤΕΛΕΥΤΑΙΟ_ΦΥΛΛΑΡΑΚΙ' : `ΦΥΛΛΑΡΑΚΙ_3.${i}`, ifc: R, gid: `${gid}-F${i}`, goneas: kourtina ? K : gid,
+      ...(arth ? { arth: ROLL({ ParentGlobalId: `${gid}-KT` }) } : {}), bb: [x0 + 0.03, i * 0.15, 0.08, x0 + 0.97, i * 0.15 + 0.15, 0.12] });
+  }
+  return out;
+}
+for (const kourtina of [false, true]) {
+  test(`ΚΙΝ-04: ρολό με 13 φυλλαράκια, 2 οδηγούς και κουτί, χωρίς άρθρωση ⇒ ΜΙΑ γραμμή (${kourtina ? 'με' : 'χωρίς'} κόμβο κουρτίνας)`, () => {
+    const f = [...rolo('GID-R1', 0, { kourtina }), ...rolo('GID-R2', 5, { kourtina })];
+    const r = S.vresSkiastra(f);
+    assert.deepEqual(r.kinita, []);
+    const N = 1 + (kourtina ? 1 : 0) + 1 + 2 + 13;   // όλα τα στοιχεία του συνόλου: ρολό, κουρτίνα, κουτί, οδηγοί, φυλλαράκια
+    assert.deepEqual(r.choris.map(c => [c.gid, c.onoma, c.plithos]), [['GID-R1', 'ΡΟΛΟ GID-R1', N], ['GID-R2', 'ΡΟΛΟ GID-R2', N]]);
+    assert.match(r.choris[0].logos, /χωρίς άρθρωση στο IFC/);
+    assert.equal(r.choris[0].index, 0);   // η κεφαλή: η επιλογή από τη λίστα πάει στο ρολό
+  });
+  test(`ΚΙΝ-04: φυλλαράκια με άρθρωση ⇒ κουτί και οδηγοί του ίδιου ρολού ΔΕΝ αναφέρονται (${kourtina ? 'με' : 'χωρίς'} κόμβο κουρτίνας)`, () => {
+    const f = [...rolo('GID-R1', 0, { kourtina, arth: true }), ...rolo('GID-R2', 5, { kourtina })];
+    const r = S.vresSkiastra(f);
+    assert.equal(r.kinita.length, 13);
+    assert.deepEqual(r.choris.map(c => c.gid), ['GID-R2']);
+  });
+}
+
+test('ΚΙΝ-04: άρθρωση με ParentGlobalId = το ρολό (κεφαλή) και κόμβος κουρτίνας ⇒ κουτί και οδηγοί καλύπτονται μέσω του ανώτερου προγόνου', () => {
+  const f = rolo('GID-R1', 0, { kourtina: true }).map(x => (/ΦΥΛΛΑΡΑΚΙ/.test(x.n) ? { ...x, arth: ROLL({ ParentGlobalId: 'GID-R1' }) } : x));
+  const r = S.vresSkiastra(f);
+  assert.equal(r.kinita.length, 13);
+  assert.deepEqual(r.choris, []);
 });
