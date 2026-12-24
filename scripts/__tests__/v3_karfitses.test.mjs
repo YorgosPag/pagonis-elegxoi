@@ -43,7 +43,7 @@ const thema = (guid, katastasi, stoixeia, akinito = null) => ({ v: 1, thema: { g
 
 test('καρφίτσες από θέματα: μόνο με στοιχεία που βρίσκονται· φίλτρα ορόφων, ακινήτου, κατάστασης· gid λίστα', () => {
   const th = [
-    thema('a', 'Ανοιχτό', ['G0', 'G1']), thema('b', 'Κλειστό', ['G2'], 'A-DI-2.03'), thema('c', 'Προς έλεγχο', ['ΑΓΝΩΣΤΟ']),
+    thema('a', 'Ανοιχτό', ['G0', 'G1']), thema('b', 'Κλειστό', ['G2'], 'K-QQ-2.03'), thema('c', 'Προς έλεγχο', ['ΑΓΝΩΣΤΟ']),
     thema('d', 'Άγνωστη', ['G0']), { guid: 'e', titlos: 'σκέτο θέμα ΣΥΝ-01', katastasi: 'Σε εξέλιξη', stoixeia: [['G1', 'G2']] },
   ];
   const ola = karfitsesApoThemata(th, vres, bbGia);
@@ -52,7 +52,7 @@ test('καρφίτσες από θέματα: μόνο με στοιχεία π�
   assert.deepEqual(ola[2].orofoi, ['1', '2']);
   assert.deepEqual(karfitsesApoThemata(th, vres, bbGia, { orofoi: ['1'] }).map(k => k.guid), ['a', 'e'], 'ο όροφος 2 δεν φαίνεται');
   assert.deepEqual(karfitsesApoThemata(th, vres, bbGia, { orofoi: ['1'] })[1].thesi, [4.5, 6.3, 4.5], 'μόνο τα στοιχεία των ορατών ορόφων');
-  assert.deepEqual(karfitsesApoThemata(th, vres, bbGia, { akinito: 'A-DI-2.03' }).map(k => k.guid), ['a', 'b', 'e'], 'θέμα χωρίς ακίνητο φαίνεται παντού');
+  assert.deepEqual(karfitsesApoThemata(th, vres, bbGia, { akinito: 'K-QQ-2.03' }).map(k => k.guid), ['a', 'b', 'e'], 'θέμα χωρίς ακίνητο φαίνεται παντού');
   assert.deepEqual(karfitsesApoThemata(th, vres, bbGia, { akinito: 'Β' }).map(k => k.guid), ['a', 'e']);
   assert.deepEqual(karfitsesApoThemata(th, vres, bbGia, { katastaseis: ['Κλειστό'] }).map(k => k.guid), ['b']);
   assert.deepEqual(karfitsesApoThemata(null, vres, bbGia), []);

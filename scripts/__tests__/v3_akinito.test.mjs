@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KATO, PANO_OROFIS, PERITHORIO, apomonoseAkinito, koutiAkinitou, xoroiAkinitou } from '../../public/v3/akinito.js';
 
-// Όροφος στη στάθμη 6,00· επόμενη 9,20. Δύο χώροι του A-DI-2.03, ένας του διπλανού, πλάκα οροφής (κάτω παρειά 9,00), ρολό.
+// Όροφος στη στάθμη 6,00· επόμενη 9,20. Δύο χώροι του K-QQ-2.03, ένας του διπλανού, πλάκα οροφής (κάτω παρειά 9,00), ρολό.
 const L = 6, EP = 9.2;
 const feats = [
-  { n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', akinito: 'A-DI-2.03', bb: [0, L, -8, 5, L + 2.9, -3] },
-  { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', ifc: 'IfcSpace', akinito: 'A-DI-2.03', bb: [5, L, -8, 9, L + 2.9, -4] },
-  { n: 'ΔΙΠΛΑΝΟ', ifc: 'IfcSpace', akinito: 'A-DI-2.04', bb: [9.3, L, -8, 14, L + 2.9, -3] },
+  { n: 'ΣΑΛΟΝΙ', ifc: 'IfcSpace', akinito: 'K-QQ-2.03', bb: [0, L, -8, 5, L + 2.9, -3] },
+  { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', ifc: 'IfcSpace', akinito: 'K-QQ-2.03', bb: [5, L, -8, 9, L + 2.9, -4] },
+  { n: 'ΔΙΠΛΑΝΟ', ifc: 'IfcSpace', akinito: 'K-QQ-2.04', bb: [9.3, L, -8, 14, L + 2.9, -3] },
   { n: 'ΠΛΑΚΑ ΟΡΟΦΗΣ', ifc: 'IfcSlab', bb: [-1, 9.0, -9, 15, 9.2, 0] },
   { n: 'ΠΛΑΚΑ ΔΑΠΕΔΟΥ', ifc: 'IfcSlab', bb: [-1, 5.8, -9, 15, 6.0, 0] },
   { n: 'ΡΟΛΟ', ifc: 'IfcShadingDevice', bb: [1, 8.5, -2.95, 3, 8.8, -2.85] },
-  { n: 'ΧΩΡΟΣ ΧΩΡΙΣ bb', ifc: 'IfcSpace', akinito: 'A-DI-2.03' },
+  { n: 'ΧΩΡΟΣ ΧΩΡΙΣ bb', ifc: 'IfcSpace', akinito: 'K-QQ-2.03' },
 ];
-const touAkinitou = f => f.akinito === 'A-DI-2.03';
+const touAkinitou = f => f.akinito === 'K-QQ-2.03';
 
 test('χώροι του ακινήτου: μόνο IfcSpace με bb που ανήκουν σε αυτό', () => {
   assert.deepEqual(xoroiAkinitou(feats, touAkinitou), [0, 1]);
@@ -92,14 +92,14 @@ test('απομόνωση: χωρίς όροφο ή χωρίς χώρους το�
   assert.ok(!klisi.some(([k]) => k === 'kouti'));
 });
 
-// ΚΟΥΤΙ-ΑΚΙΝ-01 (#533): όπως το A-DI-1.01 του αληθινού μοντέλου (στάθμη 0,00). Ο εξώστης 2 μ. μπροστά από την όψη z = 37
+// ΚΟΥΤΙ-ΑΚΙΝ-01 (#533): όπως το K-QQ-1.01 του αληθινού μοντέλου (στάθμη 0,00). Ο εξώστης 2 μ. μπροστά από την όψη z = 37
 // (πλάκα κοινή με τον διπλανό, χωρίς IfcSpace), ο ημιυπαίθριος ως IfcSpace της ζώνης του ακινήτου, πίσω εξώστης 1,3 μ.
-const A = 'A-DI-1.01';
+const A = 'K-QQ-1.01';
 const ekso = [
   { kod: A, zoni: A, ifc: 'IfcSpace.INTERNAL', bb: [-37.5, 0, 27.8, -28.2, 2.85, 37] },
   { kod: `${A} ΗΜ-1`, zoni: A, ifc: 'IfcSpace.USERDEFINED', bb: [-35.2, 0, 35.9, -31.7, 2.85, 37] },
-  { kod: 'A-DI-1.02', zoni: 'A-DI-1.02', ifc: 'IfcSpace.INTERNAL', bb: [-45.2, 0, 30, -37.5, 2.85, 37] },
-  { kod: 'A-DI-1.02 ΗΜ-1', zoni: 'A-DI-1.02', ifc: 'IfcSpace.USERDEFINED', bb: [-44, 0, 35, -40, 2.85, 37] },
+  { kod: 'K-QQ-1.02', zoni: 'K-QQ-1.02', ifc: 'IfcSpace.INTERNAL', bb: [-45.2, 0, 30, -37.5, 2.85, 37] },
+  { kod: 'K-QQ-1.02 ΗΜ-1', zoni: 'K-QQ-1.02', ifc: 'IfcSpace.USERDEFINED', bb: [-44, 0, 35, -40, 2.85, 37] },
   { p: 'ΟΡΟΦΟΣ_1/IfcSlab/ΠΛΑΚΑ_ΔΑΠΕΔΟΥ_1', bb: [-46, -0.15, 16.1, -28.2, 0, 37] },
   { p: 'ΟΡΟΦΟΣ_1/IfcSlab/ΠΛΑΚΑ_ΕΞΩΣΤΗ_1_06', bb: [-44, -0.15, 37, -29.3, 0, 39] },
   { p: 'ΟΡΟΦΟΣ_1/IfcRailing/ΤΖΑΜΙ_1_04', bb: [-44, 0.13, 38.97, -29.25, 1.2, 39.01] },
@@ -116,7 +116,7 @@ test('#533: οι χώροι του ακινήτου = ο ίδιος + ό,τι α
   const { einaiXorosTouAkinitou, einaiTouAkinitou } = await import('../../public/v3/mesa_akinito.js');
   assert.deepEqual(xoroiAkinitou(ekso, einaiXorosTouAkinitou(A)), [0, 1], 'με τον ημιυπαίθριο');
   assert.deepEqual(xoroiAkinitou(ekso, einaiTouAkinitou(A)), [0], 'το «Μπες μέσα» μένει στον ίδιο τον χώρο');
-  assert.deepEqual(xoroiAkinitou(ekso, einaiXorosTouAkinitou('A-DI-1.0')), [], 'ακριβής κωδικός');
+  assert.deepEqual(xoroiAkinitou(ekso, einaiXorosTouAkinitou('K-QQ-1.0')), [], 'ακριβής κωδικός');
   assert.deepEqual(xoroiAkinitou(ekso, einaiXorosTouAkinitou('')), []);
   // εξώστης ως IfcSpace (IsExternal) της ζώνης, όταν τον βάλει η λωρίδα Α: μπαίνει χωρίς άλλη αλλαγή
   const meXoro = [...ekso, { kod: `${A} ΕΞ-1`, zoni: A, ifc: 'IfcSpace.EXTERNAL', bb: [-37.5, 0, 37, -29.3, 2.85, 39] }];

@@ -19,9 +19,9 @@ function glb(features) {
 const sha = b => createHash('sha256').update(b).digest('hex');
 
 const XOROI = [
-  { kod: 'A-DI-2.03', n: 'Διαμέρισμα Α2.3', ly: 'ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', ifc: 'IfcSpace.INTERNAL', f: '2', bb: [-45.217, 3, 22.806, -38.667, 5.85, 30.031] },
-  { kod: 'A-DI-2.01 ΗΜ-1', ifc: 'IfcSpace.USERDEFINED', f: '2', bb: [-30, 3, 20, -28, 5.85, 22] },
-  { kod: 'A-DI-1.01', ifc: 'IfcSpace.INTERNAL', f: '1', bb: [-45, 0, 22, -38, 2.85, 30] },
+  { kod: 'K-QQ-2.03', n: 'Διαμέρισμα Α2.3', ly: 'ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', ifc: 'IfcSpace.INTERNAL', f: '2', bb: [-45.217, 3, 22.806, -38.667, 5.85, 30.031] },
+  { kod: 'K-QQ-2.01 ΗΜ-1', ifc: 'IfcSpace.USERDEFINED', f: '2', bb: [-30, 3, 20, -28, 5.85, 22] },
+  { kod: 'K-QQ-1.01', ifc: 'IfcSpace.INTERNAL', f: '1', bb: [-45, 0, 22, -38, 2.85, 30] },
 ];
 const OROFOS_2 = [
   { n: 'ΠΛΑΚΑ_ΔΑΠΕΔΟΥ_2', p: 'ΟΡΟΦΟΣ_2/IfcSlab/ΠΛΑΚΑ_ΔΑΠΕΔΟΥ_2', bb: [-50, 2.85, 15, -20, 3, 35] },
@@ -75,23 +75,23 @@ test('χώροι ανά όροφο (πεδίο f, με fid)', () => {
 });
 
 test('βρίσκει τον όροφο του ακινήτου με ακριβή κωδικό (όχι τον ημιυπαίθριο)', async () => {
-  const o = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: ' A-DI-2.03 ' });
+  const o = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: ' K-QQ-2.03 ' });
   assert.equal(o.ok, true);
   assert.equal(o.orofos, '2');
   assert.equal(o.xoroiFeats.length, 2);
-  const x = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: 'A-DI-9.99' });
-  assert.deepEqual(x, { ok: false, minima: MINIMATA.xorisAkinito('A-DI-9.99') });
+  const x = await vresOrofoAkinitou({ euretirio, fortosi: async () => apoB64(XB), kwd: 'K-QQ-9.99' });
+  assert.deepEqual(x, { ok: false, minima: MINIMATA.xorisAkinito('K-QQ-9.99') });
 });
 
 test('sha256 διαφορετικό από του ευρετηρίου ⇒ τίποτα (κλειστό)', async () => {
   const idx = { ...euretirio, xoroi: { sha256: '0'.repeat(64) } };
-  const o = await vresOrofoAkinitou({ euretirio: idx, fortosi: async () => apoB64(XB), kwd: 'A-DI-2.03' });
+  const o = await vresOrofoAkinitou({ euretirio: idx, fortosi: async () => apoB64(XB), kwd: 'K-QQ-2.03' });
   assert.deepEqual(o, { ok: false, minima: MINIMATA.akeraio });
 });
 
 test('ανοίγει ΜΟΝΟ τον όροφο 2 με κουτί από τον χώρο του GLB χώρων και πλάκα δαπέδου από τον όροφο', async () => {
   const log = [];
-  const a = await anoixeMeletiSelida({}, { piges: piges(log), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) });
+  const a = await anoixeMeletiSelida({}, { piges: piges(log), kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) });
   assert.equal(a.ok, true, a.minima);
   assert.equal(a.orofos, '2');
   assert.deepEqual(log.find(x => x[0] === 'dimiourgia'), ['dimiourgia', '2', 'one']);
@@ -125,11 +125,11 @@ test('#580: μία υλοποίηση της μνήμης GLB χώρων (xoroi3
 
 test('χωρίς πηγές / μοντέλο / χώρους: μήνυμα, κανένας viewer', async () => {
   const log = [];
-  assert.deepEqual(await anoixeMeletiSelida({}, { kwd: 'A-DI-2.03' }), { ok: false, minima: MINIMATA.xorisPiges });
-  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: null }), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) }),
+  assert.deepEqual(await anoixeMeletiSelida({}, { kwd: 'K-QQ-2.03' }), { ok: false, minima: MINIMATA.xorisPiges });
+  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: null }), kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) }),
     { ok: false, minima: MINIMATA.xorisMontelo });
   const xoris = { orofoi: euretirio.orofoi };
-  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: xoris }), kwd: 'A-DI-2.03', dimiourgia: psevtikos(log) }),
+  assert.deepEqual(await anoixeMeletiSelida({}, { piges: piges(log, { idx: xoris }), kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) }),
     { ok: false, minima: MINIMATA.xorisXorous });
   assert.ok(!log.some(x => x[0] === 'dimiourgia'));
 });
@@ -145,14 +145,14 @@ function psevtikoDoc() {
 
 test('πλαίσιο: τίποτα πριν το «3D»· ένα άνοιγμα, μετά μόνο εμφάνιση / απόκρυψη', async () => {
   const doc = psevtikoDoc(), goneas = doc.createElement('div'), klisis = [];
-  const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'A-DI-2.03',
+  const p = plaisioMeleti3d(doc, { goneas, piges: {}, kwd: 'K-QQ-2.03',
     anoixe: async (c, r) => { klisis.push(r.kwd); return { ok: true } } });
   assert.equal(goneas.children.length, 0);
   assert.equal(p.katastasi(), 'adrano');
   await p.deixe(true);
   assert.equal(p.katastasi(), 'etoimo');
   p.deixe(false); p.deixe(true);
-  assert.deepEqual(klisis, ['A-DI-2.03'], 'ένα άνοιγμα');
+  assert.deepEqual(klisis, ['K-QQ-2.03'], 'ένα άνοιγμα');
   const pl = goneas.children[0];
   assert.equal(pl.hidden, false);
   assert.ok(!pl.children.some(x => x.tag === 'button'), 'κανένα κουμπί έξω από την ομάδα στυλ');

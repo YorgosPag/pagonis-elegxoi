@@ -410,16 +410,16 @@ test('ΘΕΜ-BCF πραγματικοί πελάτες: ένα database:update �
 });
 
 test('ΘΕΜ-ΠΛΑΙΣΙΟ: πίνακας «Πλαίσιο» στο issue και γραμμή 📍 στο Telegram, μόνο τεχνικά πεδία, ποτέ εικόνα', async () => {
-  const plaisio = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'A-ME-5.02 · ΣΚ-1', stoixeia: [{ gid: G1, klasi: 'IfcCovering', onoma: 'ΠΑΤΗΜΑ|5 <b>' }],
+  const plaisio = { apo: 'katopsi', orofos: '5ΟΣ', xoros: 'K-QQ-5.02 · ΣΚ-1', stoixeia: [{ gid: G1, klasi: 'IfcCovering', onoma: 'ΠΑΤΗΜΑ|5 <b>' }],
     anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 12.345, y: -3.21 } };
   const t = themaApoEggrafi(GUID, eggrafi(GUID, { plaisio }));
   const soma = somaIssue({ ergo: 'kolokytha', guid: GUID, t });
-  for (const x of ['**Πλαίσιο**', '| Όροφος | 5ΟΣ |', '| Χώρος | A-ME-5.02 · ΣΚ-1 |', '| Μοντέλο · σελίδα | P05 · 45.22.0 |', '| Προέλευση | Κάτοψη · x 12,35 · y −3,21 μ. |']) assert.ok(soma.includes(x), x);
+  for (const x of ['**Πλαίσιο**', '| Όροφος | 5ΟΣ |', '| Χώρος | K-QQ-5.02 · ΣΚ-1 |', '| Μοντέλο · σελίδα | P05 · 45.22.0 |', '| Προέλευση | Κάτοψη · x 12,35 · y −3,21 μ. |']) assert.ok(soma.includes(x), x);
   assert.ok(soma.includes('| Στοιχείο | IfcCovering · ΠΑΤΗΜΑ\\|5 &lt;b&gt; |'), 'το «|» και το HTML δεν σπάνε τον πίνακα');
   assert.ok(!soma.includes('data:image'), 'καμία εικόνα στο GitHub');
   assert.ok(soma.indexOf('**Πλαίσιο**') < soma.indexOf('**Στοιχεία (GlobalId)**'));
   const tg = keimenoTelegram({ ergo: 'kolokytha', guid: GUID, t, issue: { n: 3 } });
-  assert.ok(tg.includes('📍 5ΟΣ · A-ME-5.02 · ΣΚ-1 · IfcCovering · ΠΑΤΗΜΑ|5 <b> · P05 · 45.22.0 · Κάτοψη'), tg);
+  assert.ok(tg.includes('📍 5ΟΣ · K-QQ-5.02 · ΣΚ-1 · IfcCovering · ΠΑΤΗΜΑ|5 <b> · P05 · 45.22.0 · Κάτοψη'), tg);
   // παλιό θέμα χωρίς πλαίσιο: ίδιο σώμα με πριν, κανένα 📍
   const paleo = themaApoEggrafi(GUID, eggrafi());
   assert.ok(!somaIssue({ ergo: 'kolokytha', guid: GUID, t: paleo }).includes('Πλαίσιο'));

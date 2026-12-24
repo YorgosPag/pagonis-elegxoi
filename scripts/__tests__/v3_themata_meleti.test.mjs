@@ -15,10 +15,10 @@ const baseArg = { titlos: 'Ρωγμή', entoli: 'Επισκευή', stoixeia: [G
 
 test('θέμα μελέτης: ίδιο σχήμα με του κτιρίου + akinito + styl', () => {
   const kt = themaDiorthosis(baseArg);
-  const me = neoThemaMeletis({ ...baseArg, kwd: 'A-DI-1.01', styl: 'realistiko' });
+  const me = neoThemaMeletis({ ...baseArg, kwd: 'K-QQ-1.01', styl: 'realistiko' });
   assert.ok(kt && me);
   assert.ok(egkyroThema3d(me), 'έγκυρο για το κοινό σχήμα');
-  assert.equal(me.akinito, 'A-DI-1.01'); assert.equal(me.styl, 'realistiko');
+  assert.equal(me.akinito, 'K-QQ-1.01'); assert.equal(me.styl, 'realistiko');
   assert.equal(kt.styl, undefined);
   const k = o => Object.keys(o).filter(x => !['akinito', 'styl'].includes(x)).sort();
   assert.deepEqual(k(me), k(kt));
@@ -28,7 +28,7 @@ test('θέμα μελέτης: ίδιο σχήμα με του κτιρίου + 
 
 test('άκυρη όψη απορρίπτεται· οι δύο όψεις ισχύουν', () => {
   assert.deepEqual([...STYL_THEMATON], ['sxhmatiko', 'realistiko']);
-  assert.equal(neoThemaMeletis({ ...baseArg, kwd: 'A-DI-1.01', styl: 'x' }) && egkyroThema3d({ ...neoThemaMeletis({ ...baseArg, kwd: 'A', styl: 'sxhmatiko' }), styl: 'x' }), null);
+  assert.equal(neoThemaMeletis({ ...baseArg, kwd: 'K-QQ-1.01', styl: 'x' }) && egkyroThema3d({ ...neoThemaMeletis({ ...baseArg, kwd: 'A', styl: 'sxhmatiko' }), styl: 'x' }), null);
   assert.ok(neoThemaMeletis({ ...baseArg, kwd: 'A', styl: 'sxhmatiko' }));
 });
 
@@ -42,10 +42,10 @@ test('guidsXoron: μοναδικά, μόνο έγκυρα GlobalId', () => {
 });
 
 test('φίλτρο ακινήτου: κωδικός ή χώρος του ακινήτου· ανοιχτά = όχι «Κλειστό»', () => {
-  const a = neoThemaMeletis({ ...baseArg, kwd: 'A-DI-1.01', stoixeia: [G3], styl: 'sxhmatiko' });         // γράφτηκε από τη μελέτη
+  const a = neoThemaMeletis({ ...baseArg, kwd: 'K-QQ-1.01', stoixeia: [G3], styl: 'sxhmatiko' });         // γράφτηκε από τη μελέτη
   const b = themaDiorthosis({ ...baseArg, stoixeia: [G1] });                                             // γράφτηκε στο κτίριο, χώρος του ακινήτου
   const c = themaDiorthosis({ ...baseArg, stoixeia: [G2] });                                             // άλλο ακίνητο
-  const o = { kwd: 'A-DI-1.01', guids: [G1] };
+  const o = { kwd: 'K-QQ-1.01', guids: [G1] };
   assert.ok(aforaAkinito(a, o)); assert.ok(aforaAkinito(b, o)); assert.ok(!aforaAkinito(c, o));
   assert.equal(themataAkinitou([a, b, c], o).length, 2);
   const kleisto = { ...a, thema: { ...a.thema, katastasi: 'Κλειστό' } };

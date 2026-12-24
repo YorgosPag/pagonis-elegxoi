@@ -22,7 +22,7 @@ const OROFOS_5 = {
         posotites: { Qto_WallBaseQuantities: { NetVolume: { timi: 2.835, monada: 'm3', pigi: 'ypologismos', methodos: 'mesh' } } } }),
     [G(2)]: stoixeio('IfcWall', 'ΤΟΙΧΟΣ-Ε-10', { Pset_WallCommon: { IsExternal: false, LoadBearing: false } }, { Qto_WallBaseQuantities: { Width: 0.1 } }),
     [G(3)]: stoixeio('IfcColumn', 'ΚΟΛΩΝΑ Κ1', { Pset_ColumnCommon: { LoadBearing: true, Reference: 'Κ1' } }, {}),
-    [G(4)]: stoixeio('IfcSpace', 'Σαλόνι', { Pset_SpaceCommon: { Reference: 'A-ME-5.02', Tags: ['α', 'β'] } }, { Qto_SpaceBaseQuantities: { NetFloorArea: 31.5 } }),
+    [G(4)]: stoixeio('IfcSpace', 'Σαλόνι', { Pset_SpaceCommon: { Reference: 'K-QQ-5.02', Tags: ['α', 'β'] } }, { Qto_SpaceBaseQuantities: { NetFloorArea: 31.5 } }),
   },
 };
 const OROFOS_6 = {
@@ -94,7 +94,7 @@ test('επίπεδες ιδιότητες: δένουν με το διαταξη
   assert.ok(e.some(([k, v]) => k === 'Pset_SpaceCommon.Tags' && v === 'α, β'));
   const om = diataxi.omadesIdiotiton(e.map(([k]) => k));
   assert.ok(om.some(o => o.onoma === 'Pset_SpaceCommon' && o.deiktes.length === 2));
-  assert.ok(diataxi.tairiazei('Pset_SpaceCommon.Reference', 'A-ME-5.02', 'reference a-me'));
+  assert.ok(diataxi.tairiazei('Pset_SpaceCommon.Reference', 'K-QQ-5.02', 'reference k-qq'));
 });
 
 test('timiDiadromis: βασικά, Pset, Qto, ποσότητες (αριθμητική τιμή), ομάδα ως την ΠΡΩΤΗ τελεία, λείπει = undefined', () => {

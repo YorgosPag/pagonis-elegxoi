@@ -20,9 +20,9 @@ const eggrafi = d => { const json = JSON.stringify({ orofoi: [{ id: '1' }], vora
 /** ifc: το voras του index (undefined = κανένα index)· geo: η μελέτη (μεταβατική πηγή). */
 async function anoixe({ query = '', ifc, geo = { vorras_deg: -7 }, xalasmeno = false } = {}) {
   const vasi = pseytikiVasi(), E = JSON.parse(vasi['erga/kolokytha'].ergo);
-  E.meletes = [{ kwd: 'A-DI-2.03' }];
+  E.meletes = [{ kwd: 'K-QQ-2.03' }];
   vasi['erga/kolokytha'].ergo = JSON.stringify(E);
-  vasi['meletes/kolokytha/A-DI-2_03/json'] = JSON.stringify({ geo });
+  vasi['meletes/kolokytha/K-QQ-2_03/json'] = JSON.stringify({ geo });
   if (ifc !== undefined) {
     const e = eggrafi(ifc);
     vasi['dedomena3d/kolokytha/index'] = xalasmeno ? { ...e, sha: '0'.repeat(64) } : e;
