@@ -83,6 +83,6 @@ export function syndeseAnelkystiraSelida(THREE, v3, riza, { raf, meiomeni, modul
     const enimerose = syndeseAnelkystira(riza?.querySelector('#kinAnelk'), c, { doc: egg });
     v3.on?.('orofoi', enimerose);
     enimerose();
-    return { c, enimerose, katastrofi: () => v3.off?.('orofoi', enimerose) };
+    return { c, enimerose, katastrofi: () => { v3.off?.('orofoi', enimerose); c.katastrofi?.(); } };
   });
 }
