@@ -40,21 +40,27 @@ const ANOXI_PLEYRAS = 0.002;
  * δίφυλλου έχουν μεντεσέδες στους απέναντι ορθοστάτες και στην ΙΔΙΑ όψη, άρα έτσι ανοίγουν και τα δύο προς τα ίδια (μέσα).
  * Πριν όλα τα φύλλα γύριζαν με την ίδια φορά γύρω από τον άξονά τους: σε δίφυλλο το ένα άνοιγε μέσα και το άλλο έξω.
  * Πάχος φύλλου = η οριζόντια διάσταση του κουτιού του που είναι σαφώς μικρότερη (κούφωμα παράλληλο στους άξονες του κόσμου).
- * Χωρίς πλευρά από τους μεντεσέδες (στο μέσο του πάχους ή λοξό κουτί) μένει η προεπιλογή +1 με `pleura: 'proepilogi'`.
- * @returns {{fora: 1|-1, pleura: 'mentesedes'|'proepilogi'}}
+ * Χωρίς πλευρά από τους μεντεσέδες (στο μέσο του πάχους ή λοξό κουτί) ΔΕΝ μαντεύεται: επιστρέφει `null` και το φύλλο μένει κλειστό (Κ-099).
+ * `kouties` (προαιρετικό): τα κουτιά των δύο μεντεσέδων· με αυτά η πλευρά είναι εκείνη όπου ο μεντεσές βγαίνει ΕΞΩ από την όψη του φύλλου.
+ * Το πρόσημο `kateythynsi` (σχετική φορά ±1) του `fyllaIfc` προστίθεται πάνω σε αυτή τη φορά.
+ * @returns {{fora: 1|-1, pleura: 'mentesedes'}|null}
  */
-export function foraApoMentesedes(bb, { p0, p1 }) {
+export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
   const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
   const kath = [0, 1, 2].reduce((a, i) => (Math.abs(d[i]) > Math.abs(d[a]) ? i : a), 0);
   const [a, b] = [0, 1, 2].filter(i => i !== kath);
   const ek = i => bb[i + 3] - bb[i];
   const [paxos, platos] = ek(a) <= ek(b) ? [a, b] : [b, a];
-  const proepilogi = { fora: 1, pleura: 'proepilogi' };
-  if (!(ek(paxos) < 0.5 * ek(platos))) return proepilogi;
+  if (!(ek(paxos) < 0.5 * ek(platos))) return null;
   const c = kentro(bb);
-  const s = (p0[paxos] + p1[paxos]) / 2 - c[paxos];            // πού βρίσκονται οι μεντεσέδες ως προς το μέσο του πάχους
+  let s = (p0[paxos] + p1[paxos]) / 2 - c[paxos];              // πού βρίσκονται οι μεντεσέδες ως προς το μέσο του πάχους
+  if (kouties.length) {                                       // αυστηρό κριτήριο: το κουτί του μεντεσέ βγαίνει έξω από την όψη
+    const eksw = kouties.map(k => (k[paxos + 3] > bb[paxos + 3] + ANOXI_PLEYRAS ? 1 : 0) - (k[paxos] < bb[paxos] - ANOXI_PLEYRAS ? 1 : 0));
+    const t = eksw.reduce((x, y) => x + y, 0);
+    s = t > 0 ? 1 : t < 0 ? -1 : 0;
+  }
   const w = Math.sign(c[platos] - (p0[platos] + p1[platos]) / 2); // από τον άξονα προς το σώμα του φύλλου
-  if (Math.abs(s) < ANOXI_PLEYRAS || !w) return proepilogi;
+  if (Math.abs(s) < (kouties.length ? 0.5 : ANOXI_PLEYRAS) || !w) return null;
   const wv = [0, 0, 0]; wv[platos] = w;
   const n = [d[1] * wv[2] - d[2] * wv[1], d[2] * wv[0] - d[0] * wv[2], d[0] * wv[1] - d[1] * wv[0]];   // d × w: πού πάει η ελεύθερη ακμή με +γωνία
   return { fora: n[paxos] * s > 0 ? 1 : -1, pleura: 'mentesedes' };
@@ -82,7 +88,9 @@ export function vresFylla(feats) {
     const pano = diplana.filter(m => m.pano), kato = diplana.filter(m => !m.pano);
     if (pano.length !== 1 || kato.length !== 1) { choris.push({ index, gid, onoma: f.n, logos: diplana.length ? `μεντεσέδες πάνω ${pano.length}, κάτω ${kato.length}` : 'χωρίς μεντεσέδες' }); return; }
     const axonas = { p0: kato[0].c, p1: pano[0].c };
-    fylla.push({ index, gid, onoma: f.n, axonas, meli: tzamiaTou(f), ...foraApoMentesedes(f.bb, axonas) });
+    const pleura = foraApoMentesedes(f.bb, axonas, [kato[0].bb, pano[0].bb]);
+    if (!pleura) { choris.push({ index, gid, onoma: f.n, logos: 'χωρίς πλευρά μεντεσέδων' }); return; }
+    fylla.push({ index, gid, onoma: f.n, axonas, meli: tzamiaTou(f), ...pleura });
   });
   return { fylla, choris };
 }
