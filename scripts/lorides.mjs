@@ -240,19 +240,21 @@ export const anoixtesGrammes = (seira, L, kleista) =>
 
 /** Τι μπορεί να κάνει τώρα η λωρίδα: { efikto, ti: [..], logos (όταν τίποτα), hash (αποτύπωμα κατάστασης), metrisima }.
  *  Εφικτό: διόρθωση δικού της PR (ΑΛΛΑΓΕΣ / ΕΝΤΟΛΗ), απάντηση σε ερώτησή της, και, μόνο κάτω από το όριο, γραμμή
- *  «ΕΓΚΡΙΘΗΚΕ» / «ΣΕ ΕΞΕΛΙΞΗ» ή εγκεκριμένο εισιτήριο. Μπλοκαρισμένες (ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ, ΠΡΟΔΙΑΓΡΑΦΗ …) δεν μετρούν. */
-export function ergoLoridas({ seira, L, pr = [], doulies = [], erotiseis = [], kleista } = {}) {
+ *  «ΕΓΚΡΙΘΗΚΕ» / «ΣΕ ΕΞΕΛΙΞΗ» ή εγκεκριμένο εισιτήριο. Μπλοκαρισμένες (ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ, ΠΡΟΔΙΑΓΡΑΦΗ …) δεν μετρούν.
+ *  syntonistis (#654): η συνεδρία του συντονιστή δεν υλοποιεί ⇒ καμία διόρθωση PR και καμία νέα δουλειά, μόνο απαντήσεις. */
+export function ergoLoridas({ seira, L, pr = [], doulies = [], erotiseis = [], kleista, syntonistis = false } = {}) {
   const anoixtes = anoixtesGrammes(seira, L, kleista);
   const metrisima = metrisimaPR(pr).length;
   const stoOrio = metrisima >= MEGISTA_ANOIXTA_PR;
-  const diorthoseis = pr.filter(p => /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '')).map(p => `PR ${anafora(p)} ${p.grammi}`);
+  const diorthoseis = syntonistis ? [] : pr.filter(p => /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '')).map(p => `PR ${anafora(p)} ${p.grammi}`);
   const apantiseis = erotiseis.filter(q => q.eidos === 'APANTISI').map(q => `ΑΠΑΝΤΗΣΗ #${q.n}`);
-  const nees = stoOrio ? [] : [
+  const nees = stoOrio || syntonistis ? [] : [
     ...anoixtes.filter(g => efiktiKatastasi(katastasiGrammis(g))),
     ...doulies.map(grammiDoulias),
   ];
   const ti = [...diorthoseis, ...apantiseis, ...nees];
   const logos = ti.length ? ''
+    : syntonistis ? 'συνεδρία του συντονιστή (main, χωρίς worktree): δεν υλοποιεί'
     : stoOrio ? `στο όριο: ${metrisima}/${MEGISTA_ANOIXTA_PR} δικά της ανοιχτά PR (χωρίς τα κρατημένα για τον Γιώργο)`
     : anoixtes.length || doulies.length ? 'όλες οι ανοιχτές γραμμές μπλοκαρισμένες ή σε αναμονή του Γιώργου'
     : 'άδεια σειρά';
@@ -298,9 +300,9 @@ export function eidosSxoliou(soma, n) {
 const melos = c => MELI.includes(String(c?.author_association || '').toUpperCase());
 
 /** Καθαρή συνάρτηση (χωρίς δίκτυο): για κάθε εγκεκριμένο εισιτήριο, παλιότερο πρώτο, { n, titlos, url, katastasi: 'eleythero' |
- *  'piasmeno', aitia }. doulies = [{ n, titlos, url, assignees, etiketes }] · sxolia = { n: [{ body, author_association,
+ *  'piasmeno' | 'diko' (ανάληψη από τον κλάδο `klados`: η συνεδρία τη συνεχίζει, #654), aitia }. doulies = [{ n, titlos, url, assignees, etiketes }] · sxolia = { n: [{ body, author_association,
  *  created_at }] } · pr = ανοιχτά PR (και πρόχειρα) [{ n, titlos, body }] · repo = το repository των εισιτηρίων. */
-export function katataxiDoulion({ doulies = [], sxolia = {}, pr = [], repo = '', tora = Date.now(), orio = ORIO_PALIAS_ANALIPSIS_MS } = {}) {
+export function katataxiDoulion({ doulies = [], sxolia = {}, pr = [], repo = '', tora = Date.now(), orio = ORIO_PALIAS_ANALIPSIS_MS, klados = null } = {}) {
   return [...doulies].sort((a, b) => a.n - b.n).map(d => {
     const vasi = { n: d.n, titlos: katharosTitlos(d.titlos), url: d.url || '' };
     const piasmeno = aitia => ({ ...vasi, katastasi: 'piasmeno', aitia });
@@ -313,9 +315,10 @@ export function katataxiDoulion({ doulies = [], sxolia = {}, pr = [], repo = '',
     for (const c of [...(sxolia[d.n] || [])].sort((a, b) => Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0))) {
       if (!melos(c)) continue;
       const e = eidosSxoliou(c.body, d.n);
-      if (e) teleytaia = { e, ora: Date.parse(c.created_at || '') };
+      if (e) teleytaia = { e, ora: Date.parse(c.created_at || ''), body: c.body };
     }
     if (teleytaia?.e === 1) {
+      if (dikiAnalipsi(teleytaia.body, d.n, klados)) return { ...vasi, katastasi: 'diko', aitia: `ανάληψη από τον κλάδο ${klados}` };
       return piasmeno(Number.isFinite(teleytaia.ora) && tora - teleytaia.ora > orio
         ? `παλιά ανάληψη (πάνω από ${Math.round(orio / 3_600_000)} ώρες χωρίς ανοιχτό PR), ρώτα τον συντονιστή`
         : 'σχόλιο ανάληψης');
@@ -323,6 +326,30 @@ export function katataxiDoulion({ doulies = [], sxolia = {}, pr = [], repo = '',
     return { ...vasi, katastasi: 'eleythero', aitia: '' };
   });
 }
+
+// ---------- ΡΟΗ-03-ΕΦΙΚΤΟ (#654): εφικτό μόνο για ΤΗ συνεδρία που ρωτά ----------
+/** Λωρίδα στο repository του συντονιστή: εκεί ο κύριος φάκελος μένει στο main και οι λωρίδες δουλεύουν μόνο σε worktree (AGENTS.md). */
+export const LORIDA_SYNTONISTI = 'Β';
+const KLADOS_STO_KEIMENO = /(?:claude|lorida-[ab])\/[\w.-]*[\w-]/g;
+/** Η ανάληψη έγινε από τον κλάδο της συνεδρίας; Αν το σχόλιο γράφει κλάδο, μετρά αυτός· αλλιώς ο αριθμός του εισιτηρίου στον κλάδο. */
+export function dikiAnalipsi(soma, n, klados) {
+  if (!klados || klados === 'main' || klados === 'HEAD') return false;
+  const kladoi = String(soma || '').match(KLADOS_STO_KEIMENO);
+  return kladoi ? kladoi.includes(klados) : new RegExp(`(?<!\\d)${Number(n)}(?!\\d)`).test(klados);
+}
+
+/** Πού τρέχει η συνεδρία: { klados (null = άγνωστος ⇒ όπως πριν το #654), syntonistis (κύριος φάκελος στο main, όχι worktree) }. */
+export function synedria(L, cwd = process.cwd(), trexe = spawnSync) {
+  const r = trexe('git', ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir', '--abbrev-ref', 'HEAD'],
+    { cwd, encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true });
+  if (r.status !== 0) return { klados: null, syntonistis: false };
+  const [fakelos, koinos, klados] = String(r.stdout).trim().split(/\r?\n/);
+  return { klados: klados || null, syntonistis: L === LORIDA_SYNTONISTI && klados === 'main' && fakelos === koinos };
+}
+
+/** Τα PR όπως αφορούν τη συνεδρία: ΑΛΛΑΓΕΣ / ΕΝΤΟΛΗ σε κλάδο άλλης συνεδρίας = ΑΝΑΜΟΝΗ. Κανένα δεν χάνεται (μετράνε στο όριο). */
+export const prSynedrias = (pr, { klados = null } = {}) => (pr || []).map(p =>
+  (klados && p.klados !== klados && /^(ΑΛΛΑΓΕΣ|ΕΝΤΟΛΗ)/.test(p.grammi || '') ? { ...p, grammi: 'ΑΝΑΜΟΝΗ' } : p));
 
 /** Οι γραμμές της εντολής epomeno (το πρώτο ελεύθερο, μετά τα υπόλοιπα). */
 export function grammesEpomenou(katataxi) {
@@ -408,6 +435,11 @@ export function ghLoridas(L, trexe = spawnSync) {
       const sxolia = Object.fromEntries(ypopsifia.map(n => [n, oles(`repos/${repo}/issues/${n}/comments`)
         .map(c => ({ body: c.body, author_association: c.author_association, created_at: c.created_at }))]));
       return { doulies, pr, sxolia };
+    },
+    /** #654: οι εγκεκριμένες δουλειές που μπορεί να πιάσει η συνεδρία: ελεύθερες, και όσες ανέλαβε η ίδια από τον κλάδο της. */
+    efiktes({ klados = null, tora = Date.now() } = {}) {
+      return katataxiDoulion({ ...this.epomeno(), repo, klados, tora }).filter(d => d.katastasi !== 'piasmeno')
+        .map(({ n, titlos, url }) => ({ n, titlos, url }));
     },
     /** Οι ανοιχτές ερωτήσεις ΕΡΩΤ-01 της λωρίδας με την κατάστασή τους. */
     erotiseis: () => {
@@ -594,7 +626,9 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
     if (!pausi && !frourosStop) {
       try {
         const gh = ghLoridas(L);
-        ergo = ergoLoridas({ seira, L, pr: gh.anoixtaPR(), doulies: [...gh.doulies(), ...gh.themata()], erotiseis: gh.erotiseis(), kleista: gh.kleista(seira) });
+        const syn = synedria(L, eisodos.cwd || process.cwd());   // #654: εφικτό μόνο ό,τι μπορεί να κάνει ΑΥΤΗ η συνεδρία
+        ergo = ergoLoridas({ seira, L, pr: prSynedrias(gh.anoixtaPR(), syn), doulies: syn.syntonistis ? [] : [...gh.efiktes(syn), ...gh.themata()],
+          erotiseis: gh.erotiseis(), kleista: gh.kleista(seira), syntonistis: syn.syntonistis });
       } catch (x) { ergo = { sfalma: x.message }; }
     }
     const { exodos, simeio } = apofasiStop({ L, seira, eisodos, proigoumeno: prin, pausi, ergo, frourosStop });
@@ -647,9 +681,10 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
     let gegonos = null;
     let vasi = prin?.vasi || null;
     const anamoniApo = new Date().toISOString();
+    const syn = synedria(L);   // #654
     await anamene({
       diavase: () => {
-        const tora = eikona({ seira: diavaseSeira(), L, pr: gh.anoixtaPR(), erotiseis: gh.erotiseis(), doulies: [...gh.doulies(), ...gh.themata()] });
+        const tora = eikona({ seira: diavaseSeira(), L, pr: prSynedrias(gh.anoixtaPR(), syn), erotiseis: gh.erotiseis(), doulies: [...gh.efiktes(syn), ...gh.themata()] });
         if (!vasi) vasi = tora;
         gegonos = allagi(vasi, tora, gh.repo);
         // σημείο ζωής σε κάθε γύρο· η βάση μένει ως το γεγονός, μετά σβήνει (νέα βάση στην επόμενη αναμονή)
