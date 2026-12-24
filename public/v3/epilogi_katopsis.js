@@ -58,8 +58,11 @@ export function epilogiKatopsisUI({ svg, goneas = svg?.parentNode, v3, energo = 
   met.setAttribute('role', 'status');
   met.setAttribute('aria-live', 'polite');
   met.title = YPODEIXI;
-  met.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5;padding:2px 8px;border-radius:10px;'
-    + 'font:12px/18px system-ui,sans-serif;background:rgba(17,24,39,.78);color:#fff;pointer-events:auto;user-select:none';
+  // ADR-0017: tokens του koino.css. Ο μετρητής μένει σκόπιμα σκούρος ανεξάρτητα από το θέμα της σελίδας, ίδια λογική
+  // με το snackbar του 3D (minima_3d.js) και την υπόδειξη (ypodeixi.js) — σταθερά --sea/--on-sea, όχι light-dark().
+  // Δηλωμένη αλλαγή: η γωνία 10px γίνεται πλήρες χάπι (--r-pill)· το φόντο ήταν ημιδιάφανο (rgba .78)· γίνεται συμπαγές.
+  met.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5;padding:2px 8px;border-radius:var(--r-pill);'
+    + 'font:var(--fw-regular) var(--fs-xs)/18px var(--font);background:var(--sea);color:var(--on-sea);pointer-events:auto;user-select:none';
   goneas.appendChild(met);
 
   let n = 0, pano = false;
