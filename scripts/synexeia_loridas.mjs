@@ -20,6 +20,10 @@ export const arxeioSynexeias = lorida => join('ΑΠΟ_VSCODE', `ΣΥΝΕΧΕΙΑ
 
 const grammes = keimeno => keimeno.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
 export const kelia = g => g.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(k => k.trim());
+/** Εφικτή κατάσταση γραμμής της σειράς (#616): αρχίζει με «ΕΓΚΡΙΘΗΚΕ» / «ΣΕ ΕΞΕΛΙΞΗ» και δεν έχει επιφύλαξη
+ *  («ΕΓΚΡΙΘΗΚΕ, αλλά **περιμένει προϋποθέσεις** … Δεν ξεκινά» = αναμονή, όπως το «ΑΝΑΜΟΝΗ ΓΙΩΡΓΟΥ»). */
+export const efiktiKatastasi = (k, re = /^(ΕΓΚΡΙΘΗΚΕ|ΣΕ ΕΞΕΛΙΞΗ)/) =>
+  re.test(String(k || '').trim()) && !/(?<!\p{L})αλλά(?!\p{L})|περιμένει|δεν\s+ξεκινά|αναμονή/iu.test(String(k || '').replace(/\*/g, ''));
 
 /** Οι γραμμές του πίνακα της ενότητας «## ΛΩΡΙΔΑ <Χ>» (χωρίς επικεφαλίδα και διαχωριστικό). null = δεν βρέθηκε ενότητα. */
 export function grammesLoridas(seira, lorida) {
@@ -76,7 +80,7 @@ export function synexeia({ fakelosClaude, lorida, diavase }) {
   if (grammesLoridas(seira, L) == null) return [...out, `δεν βρέθηκε ενότητα «ΛΩΡΙΔΑ ${L}» — ρώτα.`].slice(0, MEGISTO);
   const e = epomeni(seira, L);
   if (!e) return [...out, 'καμία γραμμή που να μην είναι «ΕΓΙΝΕ» — ρώτα τον Claude για νέα σειρά.'].slice(0, MEGISTO);
-  out.push(e.grammi, `Κατάσταση: ${e.katastasi}${/^(ΕΓΚΡΙΘΗΚΕ|ΣΕ ΕΞΕΛΙΞΗ)/.test(e.katastasi) ? '' : ' ⇒ ΔΕΝ την ξεκινάς: ρώτα με ΕΡΩΤ-01 (αν δεν το έκανες) και πιάσε άλλη εφικτή δουλειά (ΡΟΗ-03).'}`);
+  out.push(e.grammi, `Κατάσταση: ${e.katastasi}${efiktiKatastasi(e.katastasi) ? '' : ' ⇒ ΔΕΝ την ξεκινάς: ρώτα με ΕΡΩΤ-01 (αν δεν το έκανες) και πιάσε άλλη εφικτή δουλειά (ΡΟΗ-03).'}`);
   const fProd = arxeioProdiagrafon(seira);
   if (!fProd) return [...out, 'δεν βρέθηκε η γραμμή «Προδιαγραφές:» στη σειρά — ρώτα.'].slice(0, MEGISTO);
   const prod = diavase(fProd);
