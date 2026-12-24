@@ -138,6 +138,7 @@ test('κάμερα: «3D» ισομετρική, «Πάνω» κατακόρυφ
 test('γέμισμα τομής: από ακριβώς πάνω η κομμένη κολώνα έχει το χρώμα --wall, η επιλεγμένη το --pink· X-ray σε απομόνωση', EPILOGES, async () => {
   const s = await anoixe();
   try {
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
     await s.klik('#v3top'); await yp(1200);
     const stoiva = () => s.trexe(`return { kolona: (await __sto(0.1, 1, -5.1)).map(x => x >> 3).join(), wall: __token('--wall'), dipla: (await __sto(3, 1, -5)).map(x => x >> 3).join(), paper: __token('--paper') };`);
     const a = await stoiva();

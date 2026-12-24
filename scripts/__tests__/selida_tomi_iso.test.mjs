@@ -34,7 +34,8 @@ test('ISO 128-23: με ενεργή τομή το περίγραμμα φαίν�
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   try {
     await s.perimene(FORTOSE);
-    await klasiko3D(s);   // Ως εδώ · Επίπεδα · Ορθογραφική → τομή στο +1,00
+    await klasiko3D(s);   // Ως εδώ · Επίπεδα · Ορθογραφική
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
     await s.trexe('return __v3.omalaEtoima();');
     await s.trexe(VOITHOI);
     await yp(900);

@@ -29,8 +29,10 @@ export function tomes(ctx) {
   // ΜΙΑ κατάσταση, σε ΜΕΤΡΑ (η τομή μένει στη θέση της όταν αλλάζουν τα όρια: άλλος όροφος, Μόνο / Ως εδώ / Όλο):
   // ypsos = ύψος της οριζόντιας από τη στάθμη του ορόφου (null = το ύψος τομής του ορόφου, +1,00)·
   // metra = θέση της κατακόρυφης στο σύστημα του έργου (null = η μέση των ορίων, στο εκατοστό).
-  // ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): arxiki = πρώτο άνοιγμα, χωρίς επιλογή του χρήστη ούτε σύνδεσμο ⇒ η οριζόντια στο ΑΝΩΤΑΤΟ σημείο
-  // όλου του κτιρίου (φαίνονται όλοι οι όροφοι και η στέγη). Σβήνει με την πρώτη επιλογή: ύψος, slider, όψη / BCF, άλλος όροφος.
+  // ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): arxiki = πρώτο άνοιγμα, χωρίς επιλογή του χρήστη ούτε σύνδεσμο ⇒ η οριζόντια ΔΕΝ κόβει (κανένα
+  // επίπεδο, poche ή περίγραμμα: φαίνεται όλο το κτίριο, όπως ανοίγουν Navisworks / Autodesk Viewer / Revit 3D) και το slider
+  // δείχνει το ΑΝΩΤΑΤΟ του κτιρίου. Η κοπή ξεκινά με την πρώτη επιλογή: ύψος, slider, όψη / BCF, άλλος όροφος.
+  // Όχι επίπεδο ΠΑΝΩ στο ανώτατο: θα έπεφτε ακριβώς στις άνω όψεις και η κοπή / το poche δεν θα ήταν ντετερμινιστικά.
   // r.tomiArxiki = 'orofos': όπως πριν, στο ύψος τομής του ορόφου (η μελέτη διαμερίσματος, meleti3d.js).
   const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null, arxiki: true };
   const orofosArxis = ctx.orofos;
@@ -148,7 +150,8 @@ export function tomes(ctx) {
     const korifi = ctx.r?.tomiArxiki === 'orofos' ? null : anotato();
     const max = Math.max(fo.bbox?.[4] ?? tomi + 2, korifi ?? -Infinity) - stathmi;
     const sxetiko = s.ypsos == null ? (s.arxiki && korifi != null ? max : tomi - stathmi) : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
-    return { sxetiko, apolyto: stathmi + sxetiko, stathmi, min, max, klasma: metraSeKlasma(sxetiko, min, max) };
+    const arxiki = s.ypsos == null && s.arxiki && korifi != null;   // καμία κοπή ακόμη (efarmogi)
+    return { sxetiko, apolyto: stathmi + sxetiko, stathmi, min, max, klasma: metraSeKlasma(sxetiko, min, max), arxiki };
   }
 
   /** Το ανώτατο σημείο όλου του κτιρίου (y του 3D), από τα bbox όλων των ορόφων του ευρετηρίου· null αν κανένας δεν έχει bbox. */
@@ -174,7 +177,7 @@ export function tomes(ctx) {
     const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
     etV.visible = false;
     let ypsos = '';
-    if (s.orizontia && oriz) {
+    if (s.orizontia && oriz && !oriz.arxiki) {   // arxiki: η κοπή ξεκινά με την πρώτη κίνηση του χρήστη
       const n = s.anapodiOrizontias ? 1 : -1;   // −1: μένει ό,τι είναι ΚΑΤΩ από το επίπεδο (όπως η κάτοψη)
       plH.normal.set(0, n, 0); plH.constant = -n * oriz.apolyto; energa.push(plH);
       ypsos = `${morfiStathmis(oriz.sxetiko)} μ. (απόλυτο ${morfiStathmis(oriz.apolyto)})`;
@@ -184,7 +187,7 @@ export function tomes(ctx) {
       const n = new THREE.Vector3(s.katheti === 'x' ? 1 : 0, 0, s.katheti === 'y' ? 1 : 0).multiplyScalar(s.anapodi ? -1 : 1);
       plV.normal.copy(n); plV.constant = -n.dot(new THREE.Vector3(s.katheti === 'x' ? p : 0, 0, s.katheti === 'y' ? p : 0));
       energa.push(plV);
-      const pano = s.orizontia && oriz && !s.anapodiOrizontias ? oriz.apolyto : b.max.y;   // η πάνω ακμή του επιπέδου που φαίνεται
+      const pano = s.orizontia && oriz && !oriz.arxiki && !s.anapodiOrizontias ? oriz.apolyto : b.max.y;   // η πάνω ακμή του επιπέδου που φαίνεται
       if (s.katheti === 'x') etV.position.set(p, pano, (b.min.z + b.max.z) / 2); else etV.position.set((b.min.x + b.max.x) / 2, pano, p);
       grapse(etV, `${s.katheti} = ${morfiMetron(kath.timi)} μ.`); etV.visible = true;
     }

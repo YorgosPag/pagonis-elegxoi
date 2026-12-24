@@ -57,11 +57,11 @@ const konta = (a, b, an = MM) => Math.abs(a - b) < an;
 test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), πληκτρολόγηση = σύρσιμο, βέλη ±0,01 / ±0,10, εκτός ορίων → μήνυμα', EPILOGES, async () => {
   const s = await anoixe();
   try {
-    // οριζόντια: ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721) ξεκινά στο ανώτατο του κτιρίου (+6,00: πάνω από τον 2ο όροφο), slider τέρμα πάνω·
-    // από τη στάθμη ΚΑΙ απόλυτο
+    // οριζόντια: ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721) στο άνοιγμα ΔΕΝ κόβει (κανένα επίπεδο) και τα πεδία / slider δείχνουν το ανώτατο του
+    // κτιρίου (+6,00: πάνω από τον 2ο όροφο)· από τη στάθμη ΚΑΙ απόλυτο
     assert.deepEqual([await krymmeno(s, '#v3hsl'), await krymmeno(s, '#v3sl'), await krymmeno(s, '#v3ops')], [false, true, false]);
     assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs'), await timi(s, '#v3hpos')], ['+6,00', '+6,00', '1000']);
-    assert.ok(konta((await tomi(s)).epipeda[0].location[1], 6));
+    assert.deepEqual([(await tomi(s)).epipeda, await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')], [[], 0], 'arxiki: κανένα clipping plane');
 
     // κατακόρυφη x: πεδίο στο σύστημα του έργου
     await s.klik('#v3cuts [data-c=x]');
@@ -154,6 +154,7 @@ test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), π
 test('ΤΟΜ-01 αναστροφή (κουμπί + πλήκτρο \\) και γραμμή τομής στην κάτοψη: θέση, βέλη θέασης, γράμμα, μαζί με το 3D', EPILOGES, async () => {
   const s = await anoixe('?provoli=dipla');
   try {
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
     assert.deepEqual(await grammes(s), [], 'χωρίς κατακόρυφη τομή, καμία γραμμή');
     await s.klik('#v3cuts [data-c=x]');
     await grapse(s, '#v3num', '2');
