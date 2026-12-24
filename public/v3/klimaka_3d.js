@@ -25,11 +25,13 @@ const MPLE = 'var(--line)';   // ADR-0017 (εισιτήριο 658): περίγρ
 
 /**
  * Ορατή ένδειξη του πατημένου 1:N (WCAG 1.4.1: όχι μόνο aria-pressed): σκούρο --sea με --on-sea, σταθερό και στα δύο θέματα.
+ * Περίγραμμα --sky (όχι --sea): στο σκοτεινό θέμα το --sea (φόντο κουμπιού) μοιάζει με το --paper (πλαίσιο) — 1,1:1,
+ * αόρατο χωρίς περίγραμμα αντίθεσης· ίδιο σκεπτικό με το .k-btn[aria-pressed="true"] του koino.css (WCAG 1.4.11, ≥ 3:1).
  * ADR-0017 (εισιτήριο 658).
  */
 export const ENDYMA_KOUMPIOU = Object.freeze({
   kanoniko: Object.freeze({ background: 'var(--paper)', color: 'var(--ink)', borderColor: 'var(--line)' }),
-  patimeno: Object.freeze({ background: 'var(--sea)', color: 'var(--on-sea)', borderColor: 'var(--sea)' }),
+  patimeno: Object.freeze({ background: 'var(--sea)', color: 'var(--on-sea)', borderColor: 'var(--sky)' }),
 });
 
 /** Κύρια όψη του ISO 5456-2: η ματιά (μοναδιαία, Y πάνω) σχεδόν κατακόρυφη (κάτοψη) ή σχεδόν οριζόντια (όψη / τομή). */
