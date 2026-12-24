@@ -17,10 +17,19 @@ export function grammesChoris(l) {
 }
 
 /**
+ * ΚΙΝ-04 (εισιτήριο 711): η σύνοψη πάνω από τη λίστα μετρά ρολά / έπιπλα (μία εγγραφή = ένα), όχι διακριτές γραμμές: 7 ίδια ρολά = 7.
+ * `onomata` = [ενικός, πληθυντικός]. Π.χ. «Χωρίς πηγή (7): 7 ρολά χωρίς άρθρωση».
+ */
+export function synopsiChoris(l, [ena, polla] = ['στοιχείο', 'στοιχεία']) {
+  const k = l.filter(x => x.xorisArthrosi).length;
+  return `Χωρίς πηγή (${l.length})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}`;
+}
+
+/**
  * Συνδέει μία ομάδα κουμπιών (`el`) με έναν ελεγκτή κίνησης `c` ({pros, stoxos, metaXtisimo, choris, plithos}).
  * Επιστρέφει την ενημέρωση, που καλείται όταν φορτώνει όροφος (κρύβει την ομάδα αν δεν υπάρχει τίποτα να δείξει).
  */
-export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
+export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στοιχείο', 'στοιχεία'] } = {}) {
   if (!el || !c) return () => {};
   const r = el.querySelector('input'), d = el.querySelector('details');
   const koumpia = [...el.querySelectorAll('button')];
@@ -39,7 +48,7 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument } = {}) {
     if (d) {
       d.hidden = !l.length;
       const grammes = grammesChoris(l);
-      d.querySelector('summary').textContent = `Χωρίς πηγή (${grammes.length})`;
+      d.querySelector('summary').textContent = synopsiChoris(l, onomata);
       d.querySelector('ul').replaceChildren(...grammes.map(g => {
         const li = doc.createElement('li');
         li.textContent = g;
@@ -65,8 +74,8 @@ export function syndeseKiniseis(THREE, v3, riza, {
   meiomeni ||= () => !!para?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   return moduls.then(([S, E]) => {
     const o = { THREE, v3, raf, meiomeni };
-    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg }),
-                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg })];
+    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg, onomata: ['ρολό', 'ρολά'] }),
+                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'] })];
     const enimerose = () => ola.forEach(f => f());
     v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
     enimerose();

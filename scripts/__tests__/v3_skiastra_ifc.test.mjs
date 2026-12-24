@@ -120,8 +120,9 @@ test('μορφή του GLB: ρολό ως μέρη ενός aggregate (κουτ
   ];
   const r = S.vresSkiastra(f);
   assert.deepEqual(r.kinita.map(k => [k.gid, k.arthrosi.typos, k.skiastro]), [['GID-F1', 'tyligma', 'GID-KOUTI'], ['GID-F2', 'tyligma', 'GID-KOUTI']]);
-  // μόνο το ρολό χωρίς πηγή (ως σύνολο, ΚΙΝ-04)· οι οδηγοί του κινούμενου όχι
-  assert.deepEqual(r.choris.map(c => [c.gid, c.onoma, c.plithos]), [['GID-AGG-2', 'ΑΛΛΟ_ΡΟΛΟ', 1]]);
+  // μόνο το ρολό χωρίς πηγή (ως σύνολο, ΚΙΝ-04)· οι οδηγοί του κινούμενου όχι. Η κεφαλή GID-AGG-2 λείπει από τον όροφο:
+  // ουδέτερη ετικέτα, κανένα ανύπαρκτο gid, δείκτης του μέρους που υπάρχει
+  assert.deepEqual(r.choris.map(c => [c.gid, c.onoma, c.plithos, c.index]), [[null, 'σύνολο GID-AGG-2', 1, 5]]);
   const m = plegma(f), c = S.skiastraIfc({ THREE, feats: f, meshes: [m] });
   const prin = f.map((_, i) => koryfes(m, i));
   c.thesi(1);
@@ -239,4 +240,18 @@ test('ΚΙΝ-04: άρθρωση με ParentGlobalId = το ρολό (κεφαλ�
   const r = S.vresSkiastra(f);
   assert.equal(r.kinita.length, 13);
   assert.deepEqual(r.choris, []);
+});
+
+// ΚΙΝ-04 (εισιτήριο 711, έλεγχος): η πραγματική περίπτωση του Γιώργου — μέρη με `goneas` αλλά ΧΩΡΙΣ feature-κεφαλή (το ρολό λείπει
+// από τα features). 7 ίδια ρολά ⇒ 7 γραμμές με ουδέτερο όνομα, όχι ΚΟΥΤΙ_ΡΟΛΟΥ με gid που δεν υπάρχει.
+test('ΚΙΝ-04: πρόγονος που λείπει από τα features ⇒ μία γραμμή ανά ρολό, «σύνολο <κλειδί>», gid null, δείκτης μέρους', () => {
+  const f = [];
+  for (let k = 1; k <= 7; k++) f.push(...rolo(`GID-R${k}`, k * 5, { kourtina: k % 2 === 0 }).slice(1));   // χωρίς την κεφαλή
+  const r = S.vresSkiastra(f);
+  assert.equal(r.choris.length, 7);
+  const prwto = r.choris[0];
+  assert.deepEqual([prwto.gid, prwto.onoma, prwto.plithos, prwto.xorisArthrosi], [null, 'σύνολο GID-R1', 16, true]);
+  assert.ok(f[prwto.index], 'ο δείκτης δείχνει σε στοιχείο που υπάρχει');
+  assert.ok(r.choris.every(c => c.gid === null && /^σύνολο GID-R\d$/.test(c.onoma)));
+  assert.equal(r.choris[1].plithos, 17);   // με κουρτίνα (+1 μέρος): ο ανώτερος πρόγονος, όχι η κουρτίνα
 });

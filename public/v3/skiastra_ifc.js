@@ -13,7 +13,7 @@
 
 import { apoPedioArth, elegktisKinisis } from './arthroseis.js';
 import { omalo } from './anoigma_fyllon.js';
-import { rizaStoixeiou, synola } from './meri.js';
+import { rizaStoixeiou, synola, synoloStoixeiou } from './meri.js';
 
 export const DIARKEIA_MS = 1500;
 export const THESEIS = Object.freeze([0, 0.5, 1]);    // κουμπιά 0 / 50 / 100 %
@@ -66,6 +66,7 @@ export function vresSkiastra(feats) {
       ? 'ρολό χωρίς χωριστή κουρτίνα στο GLB (θα κινούνταν και το κουτί με τους οδηγούς)' : null),
     xorisArthrosi: 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi στην κουρτίνα ή στο φύλλο)',
     orfani: orfaniSkiastrou,
+    anotatos: true,   // ΚΙΝ-04: κουτί / οδηγοί / κουρτίνα του ίδιου ρολού, σε κάθε βάθος
   });
 }
 
@@ -77,16 +78,17 @@ export function vresSkiastra(feats) {
  * ορόφου. Γονέας που υπάρχει αλλά είναι άλλου είδους: δεν αναφέρεται εδώ.
  * @returns {{kinita: {index, gid, onoma, arthrosi, skiastro}[], choris: {index, gid, onoma, logos}[]}}
  */
-export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, orfani = () => false }) {
+export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, orfani = () => false, anotatos = false }) {
   const skiastra = [];
   feats.forEach((f, index) => { if (einai(f)) skiastra.push({ index, gid: gidToy(f), onoma: f.n, bb: bbValid(f.bb) ? f.bb : null }); });
   const anaGid = new Map(skiastra.filter(s => s.gid).map(s => [s.gid, s]));
   const olaGid = new Set(feats.flatMap(f => f?.gid ?? []));   // κάθε GlobalId του ορόφου, όποιου είδους
   const kinita = [], choris = [], kalyftike = new Set(), kalyftikeAgg = new Set();
-  // ΚΙΝ-04 (#711): ο ΑΝΩΤΕΡΟΣ πρόγονος (IfcRelAggregates σε κάθε βάθος, meri.js): ρολό → κουρτίνα → φυλλαράκια ⇒ το ρολό.
-  // Χωρίς σύνολο: το ίδιο το στοιχείο (κλειδί = GlobalId του, αλλιώς ο δείκτης του).
+  // ΚΙΝ-04 (εισιτήριο 711): η ομάδα ενός στοιχείου (IfcRelAggregates, meri.js). `anotatos` (ρολά): ο ΑΝΩΤΕΡΟΣ πρόγονος σε κάθε βάθος,
+  // ρολό → κουρτίνα → φυλλαράκια ⇒ το ρολό. Αλλιώς (έπιπλα, απόφαση συντονιστή): ο ΑΜΕΣΟΣ γονέας, ώστε μία πόρτα με άρθρωση
+  // σε ένα ντουλάπι να μην κρύβει τα άλλα ντουλάπια της ίδιας κουζίνας. Χωρίς σύνολο: το ίδιο το στοιχείο.
   const s = synola(feats);
-  const riza = index => rizaStoixeiou(s, index)?.kleidi ?? null;
+  const riza = index => (anotatos ? rizaStoixeiou(s, index) : synoloStoixeiou(s, index))?.kleidi ?? null;
 
   feats.forEach((f, index) => {
     if (!f?.arth) return;
@@ -112,16 +114,20 @@ export function vresKinita(feats, { einai, elegxos = () => null, xorisArthrosi, 
     kinita.push({ index, gid, onoma: f.n, arthrosi, skiastro: skiastro.gid });
   });
 
-  // Χωρίς άρθρωση: ΜΙΑ γραμμή ανά ανώτερο πρόγονο (ρολό, έπιπλο), όχι ανά φυλλαράκι / οδηγό / κουτί (ΚΙΝ-04, #711).
-  // Όνομα = της κεφαλής του συνόλου (το στοιχείο με GlobalId = κλειδί), αλλιώς του πρώτου μέρους· `plithos` = πόσα μέρη.
+  // Χωρίς άρθρωση: ΜΙΑ γραμμή ανά ομάδα (ρολό, έπιπλο), όχι ανά φυλλαράκι / οδηγό / κουτί (ΚΙΝ-04, εισιτήριο 711).
+  // Όνομα και δείκτης = της κεφαλής του συνόλου (το στοιχείο με GlobalId = κλειδί). Κεφαλή που λείπει από τον όροφο:
+  // ουδέτερη ετικέτα «σύνολο <κλειδί>», gid null (κανένα ανύπαρκτο στοιχείο) και δείκτης του πρώτου μέρους, που υπάρχει.
+  // `plithos` = πόσα μέρη της γραμμής· `xorisArthrosi` = η γραμμή είναι ρολό / έπιπλο χωρίς άρθρωση (σύνοψη του UI).
   const omades = new Map();
   for (const sk of skiastra) {
     const r = riza(sk.index);
     if (kalyftike.has(sk.index) || (r && kalyftikeAgg.has(r))) continue;   // κουτί / οδηγοί ρολού που κινείται: ακίνητα σκόπιμα
     const kl = r ?? sk.gid ?? `#${sk.index}`, o = omades.get(kl);
     if (o) { o.plithos += 1; continue; }
-    const kef = r ? feats.findIndex(f => gidToy(f) === r) : -1;
-    omades.set(kl, { index: kef >= 0 ? kef : sk.index, gid: r ?? sk.gid, onoma: kef >= 0 ? feats[kef].n : sk.onoma, logos: xorisArthrosi, plithos: 1 });
+    const kef = r ? s.get(r)?.kefali ?? null : null;
+    const xorisKefali = r != null && kef == null;
+    omades.set(kl, { index: kef ?? sk.index, gid: xorisKefali ? null : r ?? sk.gid, onoma: xorisKefali ? `σύνολο ${r}` : kef != null ? feats[kef].n : sk.onoma,
+      logos: xorisArthrosi, plithos: 1, xorisArthrosi: true });
   }
   choris.push(...omades.values());
   return { kinita, choris };
