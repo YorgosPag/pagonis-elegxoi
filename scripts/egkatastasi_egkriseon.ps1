@@ -5,7 +5,8 @@
 #     (MultipleInstances IgnoreNew + κλειδαριά του ίδιου του script: ποτέ δύο αντίγραφα).
 #   - Τρέχει με τον ΔΙΚΟ σου λογαριασμό και μόνο όσο είσαι συνδεδεμένος: το κλειδί (DPAPI) ανοίγει μόνο έτσι.
 # Προϋπόθεση: έχει γίνει η ρύθμιση (scripts\egkriseis_rythmisi.ps1) και το gh είναι συνδεδεμένο.
-# Αφαίρεση: schtasks /Delete /TN "Pagonis\Egkriseis Telegram" /F
+# Διακοπή: node scripts\egkriseis_telegram.mjs --stamata (#576: το Stop-ScheduledTask κλείνει ΜΟΝΟ το wscript, όχι το node).
+# Αφαίρεση: πρώτα η διακοπή, μετά schtasks /Delete /TN "Pagonis\Egkriseis Telegram" /F
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $riza = Split-Path -Parent $PSScriptRoot
