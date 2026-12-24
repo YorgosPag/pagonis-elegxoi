@@ -48,6 +48,7 @@ import {
 } from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
+import { prosorinoSfalma } from './gh_async.mjs';
 import { enimeroseMinymataPR, meKatagrafi, mitrooSeArxeio } from './telegram_minymata.mjs';
 import { PLIROFORIA, endeixi, ergatisParalavis } from './telegram_paralavi.mjs';
 
@@ -59,9 +60,7 @@ export const ANAMONES_MS = Object.freeze([2_000, 5_000, 15_000]);
 /** ΠΥΛΗ-04 (5): αναμονή πριν από κάθε επανάληψη του merge, ΜΟΝΟ για προσωρινά σφάλματα (#29: «GraphQL: Something went wrong»). */
 export const ANAMONES_MERGE_MS = Object.freeze([5_000, 15_000, 45_000]);
 /** Προσωρινό σφάλμα δικτύου / του GitHub: αξίζει επανάληψη. Κάθε άλλο (σύγκρουση, άλλη κεφαλή, δικαιώματα) = οριστικό. */
-export const prosorinoSfalma = minyma =>
-  /something went wrong|timeout|timed out|ETIMEDOUT|ECONNRESET|EAI_AGAIN|TLS handshake|connection reset|unexpected EOF|HTTP 50[0234]|\b50[234] /i
-    .test(String(minyma || ''));
+export { prosorinoSfalma };
 /** Όριο κάθε κλήσης gh του ίχνους: μια κρεμασμένη σύνδεση δεν κρατά για πάντα τα κουμπιά και το μήνυμα. */
 const ORIO_IXNOUS_MS = 120_000;
 /** Όριο των κλήσεων gh που γίνονται σε ΚΑΘΕ γύρο (ανάγνωση PR, αρχεία, merge): μια κρεμασμένη κλήση δεν σταματά τον βρόχο

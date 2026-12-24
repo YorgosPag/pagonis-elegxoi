@@ -7,7 +7,7 @@ import { EventEmitter } from 'node:events';
 import { describe, test } from 'node:test';
 import { APOTHETIRIA, ERGASIA_TELEGRAM, ETIKETES, REPO } from '../egkriseis_koina.mjs';
 import {
-  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, simansiEktosArxis, tiPrepei, vroxosPylis,
+  ANAMONI_ANOIGMATOS_MS, ELEGXOS_DEKTO, KATHE_PYLI_MS, ORIO_APOTYXION_PYLIS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio, mnimiPylisStiMnimi, oraAnoigmatos, simansiEktosArxis, tiPrepei, vroxosPylis,
 } from '../pyli_g.mjs';
 import { apofasiElegxouClaude, simadi } from '../telegram_pr_minima.mjs';
 
@@ -253,10 +253,10 @@ describe('mnimiPylisSeArxeio', () => {
 });
 
 describe('ghPylis (ψεύτικο spawnSync)', () => {
-  test('status: POST statuses/<sha> με context dekto-syntonisti', () => {
+  test('status: POST statuses/<sha> με context dekto-syntonisti', async () => {
     const kl = [];
     const trexe = (cmd, args) => { kl.push([cmd, ...args]); return { status: 0, stdout: '{}' }; };
-    ghPylis(REPO, trexe).status(SHA, 'success', 'x'.repeat(200), 'https://u');
+    await ghPylis(REPO, trexe).status(SHA, 'success', 'x'.repeat(200), 'https://u');
     const a = kl[0];
     assert.equal(a[0], 'gh');
     assert.ok(a.includes(`repos/${REPO}/statuses/${SHA}`));
@@ -264,16 +264,33 @@ describe('ghPylis (ψεύτικο spawnSync)', () => {
     assert.ok(a.includes('state=success'));
     assert.equal(a.find(x => x.startsWith('description=')).length, 'description='.length + 140);
   });
-  test('anoixta: μετατροπή του gh pr list', () => {
+  test('anoixta: μετατροπή του gh pr list', async () => {
     const json = [{ number: 3, headRefOid: SHA, headRefName: 'claude/y', title: 't', url: 'u', body: null,
       labels: [{ name: 'apo-claude' }], isDraft: false, statusCheckRollup: PRASINOI, changedFiles: 2 }];
-    const pr = ghPylis(REPO, () => ({ status: 0, stdout: JSON.stringify(json) })).anoixta()[0];
+    const pr = (await ghPylis(REPO, () => ({ status: 0, stdout: JSON.stringify(json) })).anoixta())[0];
     assert.deepEqual([pr.n, pr.sha, pr.klados, pr.soma, pr.etiketes, pr.plithos], [3, SHA, 'claude/y', '', ['apo-claude'], 2]);
   });
-  test('αποτυχία του gh ⇒ σφάλμα με το μήνυμα· diadromes ⇒ null', () => {
-    const g = ghPylis(REPO, () => ({ status: 1, stderr: 'HTTP 502' }));
-    assert.throws(() => g.anoixta(), /HTTP 502/);
-    assert.equal(g.diadromes(1, 1), null);
+  test('αποτυχία του gh ⇒ σφάλμα με το μήνυμα· diadromes ⇒ null', async () => {
+    const g = ghPylis(REPO, () => ({ status: 1, stderr: 'HTTP 502' }), { perimene: async () => {} });
+    await assert.rejects(() => g.anoixta(), /HTTP 502/);
+    assert.equal(await g.diadromes(1, 1), null);
+  });
+  test('#576: προσωρινό σφάλμα (ETIMEDOUT) ⇒ νέες προσπάθειες· οριστικό ⇒ καμία', async () => {
+    let kliseis = 0;
+    const anamones = [];
+    const trexe = async () => (++kliseis < 3 ? { status: null, stdout: '', stderr: '', error: { message: 'spawn gh ETIMEDOUT' } } : { status: 0, stdout: '[]' });
+    assert.deepEqual(await ghPylis(REPO, trexe, { perimene: async ms => { anamones.push(ms); } }).anoixta(), []);
+    assert.equal(kliseis, 3);
+    assert.deepEqual(anamones, [2_000, 5_000]);
+    kliseis = 0;
+    await assert.rejects(() => ghPylis(REPO, () => { kliseis++; return { status: 1, stderr: 'HTTP 404: Not Found' }; }).anoixta(), /404/);
+    assert.equal(kliseis, 1);
+  });
+  test('#576: το σχόλιο δεν ξαναστέλνεται σε λήξη χρόνου (θα διπλασιαζόταν)', async () => {
+    let kliseis = 0;
+    const g = ghPylis(REPO, () => { kliseis++; return { status: null, error: { message: 'spawn gh ETIMEDOUT' } }; }, { perimene: async () => {} });
+    await assert.rejects(() => g.sxolio(1, 'x'), /ETIMEDOUT/);
+    assert.equal(kliseis, 1);
   });
 });
 
@@ -352,5 +369,32 @@ describe('πύλη σε δικό της worker (#446): ανεξάρτητη απ
     assert.match(kodikas, /if \(!ergatis\.zei\(\) && Date\.now\(\) >= epomeniPyli\)/);
     assert.match(kodikas, /finally \{ await ergatis\.stamata\(\); closeSync\(fd\)/);   // πριν φύγει η κλειδαριά: κανένα διπλό μήνυμα
     assert.doesNotMatch(readFileSync(new URL('../pyli_g_ergatis.mjs', import.meta.url), 'utf8'), /process\.argv|readFileSync/);
+  });
+});
+
+describe('#576: ειδοποίηση όταν η πύλη αποτυγχάνει στη σειρά', () => {
+  test(`${'ORIO'}: ένα μήνυμα στον ORIO_APOTYXION_PYLIS-οστό αποτυχημένο γύρο, όχι ξανά· ένα όταν επανέλθει`, async () => {
+    const sfalmaAnoixta = new Set([REPO]);
+    const p = pseytiko({ prs: { [REPO]: [] }, sfalmaAnoixta });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
+    for (let i = 0; i < ORIO_APOTYXION_PYLIS - 1; i++) await gyrosPylis(d);
+    assert.equal(p.minimata.length, 0);
+    await gyrosPylis(d);
+    await gyrosPylis(d);
+    assert.equal(p.minimata.length, 1);
+    assert.match(p.minimata[0].text, /Η πύλη αποτυγχάνει.*dekto-syntonisti/s);
+    assert.match(p.minimata[0].text, /δίκτυο/);
+    sfalmaAnoixta.clear();
+    await gyrosPylis(d);
+    await gyrosPylis(d);
+    assert.equal(p.minimata.length, 2);
+    assert.match(p.minimata[1].text, /επανήλθε/);
+  });
+  test('μία αποτυχία ανάμεσα σε επιτυχίες: κανένα μήνυμα', async () => {
+    const sfalmaAnoixta = new Set();
+    const p = pseytiko({ prs: { [REPO]: [] }, sfalmaAnoixta });
+    const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
+    for (let i = 0; i < 6; i++) { if (i % 2) sfalmaAnoixta.add(REPO); else sfalmaAnoixta.clear(); await gyrosPylis(d); }
+    assert.equal(p.minimata.length, 0);
   });
 });
