@@ -87,6 +87,45 @@ test('valeStiGonia: το παιδί στη ροή (static, χωρίς συντε
   assert.doesNotThrow(() => valeStiGonia(goneas, null)());
 });
 
+test('#581: η σειρά στο DOM ακολουθεί την οπτική σειρά (order), ανεξάρτητα από τη σειρά εισαγωγής (Tab = visual)', () => {
+  const doc = neoDoc(), goneas = doc.createElement('div');
+  const minima = doc.createElement('p'), selida = doc.createElement('div'), ilios = doc.createElement('div'), xartis = doc.createElement('div');
+  // εισαγωγή με «ανάποδη» σειρά από τη SEIRA: το DOM πρέπει να καταλήξει στη σωστή σειρά, όχι στη σειρά εισαγωγής
+  valeStiGonia(goneas, minima, 'minima');
+  valeStiGonia(goneas, xartis, 'xartis');
+  valeStiGonia(goneas, ilios, 'ilios');
+  valeStiGonia(goneas, selida, 'selida');
+  const g = goniaElegxon(goneas);
+  assert.deepEqual(g.paidia, [selida, ilios, xartis, minima], 'το DOM ακολουθεί τη SEIRA, όχι τη σειρά εισαγωγής');
+  // δύο ίδιας σειράς: ο δεύτερος μπαίνει μετά τον πρώτο (σταθερή σειρά εισαγωγής μεταξύ ίσων)
+  const selida2 = doc.createElement('div');
+  valeStiGonia(goneas, selida2, 'selida');
+  assert.deepEqual(g.paidia, [selida, selida2, ilios, xartis, minima]);
+  // μετακίνηση υπάρχοντος παιδιού σε νέα θέση (αριθμός ανάμεσα σε ilios και xartis): βγαίνει από την παλιά θέση, μπαίνει στη σωστή νέα
+  valeStiGonia(goneas, selida2, 25);
+  assert.deepEqual(g.paidia, [selida, ilios, selida2, xartis, minima]);
+});
+
+test('#581: ψεύτικο DOM χωρίς children (επαναλαμβανόμενο) ή χωρίς insertBefore: απλό append, όχι σφάλμα', () => {
+  // ψεύτικα DOM κάποιων τεστ (π.χ. ilios_ui, mikros_xartis) δεν έχουν πάντα `children` ή `insertBefore` στο κοντέινερ·
+  // το valeStiGonia πρέπει να πέφτει πίσω σε append, όχι να σκάει με «is not iterable» (ΑΛΛΑΓΕΣ στο #594).
+  class StoixeioXwrisChildren {
+    constructor(egg) { this.egg = egg; this.style = {}; this.attrs = {}; this.parentElement = null; }
+    get ownerDocument() { return this.egg; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    addEventListener() {}
+    append(...x) { for (const e of x) e.parentElement = this; }
+  }
+  const egg = { createElement: () => new StoixeioXwrisChildren(egg) };
+  const goneas = new StoixeioXwrisChildren(egg);
+  const a = new StoixeioXwrisChildren(egg), b = new StoixeioXwrisChildren(egg);
+  assert.doesNotThrow(() => valeStiGonia(goneas, a, 'xartis'));
+  assert.doesNotThrow(() => valeStiGonia(goneas, b, 'ilios'));
+  const g = goniaElegxon(goneas);
+  assert.equal(a.parentElement, g);
+  assert.equal(b.parentElement, g);
+});
+
 test('κανένα κομμάτι κάτω αριστερά με δική του σταθερή θέση: ilios_ui, mikros_xartis, meleti3d_selida μπαίνουν στη γωνία', () => {
   const pigi = f => readFileSync(new URL(`../../public/v3/${f}`, import.meta.url), 'utf8');
   for (const [f, thesi] of [['ilios_ui.js', 'ilios'], ['mikros_xartis.js', 'xartis'], ['meleti3d_selida.js', 'minima']]) {

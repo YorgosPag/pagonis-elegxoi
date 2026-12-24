@@ -121,25 +121,27 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       if (trexon && uid !== trexon) { location.reload(); return; }
       trexon = uid;
       if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+      // ΜΕΛ-3D (#65): οι ίδιες πηγές του μοντέλου 3D με τη σελίδα ελέγχων (montela_piges.js), για τον viewer v3 της
+      // μελέτης. Ορίζονται ΜΟΝΟ μετά τη σύνδεση· τα μοντέλα μένουν στη βάση, πίσω από τους ίδιους κανόνες πρόσβασης.
+      // ΗΛΙΟΣ-ΜΕΛ-01: και τα δεδομένα 3D του IFC (θέση έργου IfcSite, βορράς) για τον Ήλιο, όπως η σελίδα ελέγχων.
+      window.MELETI3D = { ...pigesMontelou({ db, ref, get, ergo }), vorras: ix => gwniaVorraIfc(ix)?.deg ?? null };
+      // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): το GLB των χώρων το διαβάζουν και ο επιλογέας ακινήτου και το 3D· μία λήψη (όριο του Spark).
+      window.MELETI3D.pigi = fortosiMeMnimi(window.MELETI3D.pigi);
+      // ΜΕΛ-ΘΕΜ-01 (#490): η ΙΔΙΑ κοινή βάση θεμάτων του έργου με τη σελίδα ελέγχων (fortotis.js oriseThemata): θέματα 3D για όλη την
+      // ομάδα, πίσω από τους ίδιους κανόνες (database.rules.json). Τη διαβάζει το κοινό module θεμάτων του v3.
+      window.MELETI_ERGO = ergo;
+      window.MELETI_THEMATA_DB = Object.freeze({
+        ergo,
+        xristis: Object.freeze({ uid: xristis.uid, email: xristis.email || '' }),
+        fb: Object.freeze({ ref: p => ref(db, p), onValue, set, update }),
+      });
+      // #590: ο επιλογέας στήνεται με τη σύνδεση, όχι μόνο μετά από επιτυχή φόρτωση μελέτης· έτσι δουλεύει και σε
+      // ακίνητο χωρίς ανεβασμένη μελέτη (◀ ▶ ή λίστα μένουν διαθέσιμα πάνω στο μήνυμα σφάλματος).
+      stisePloigisi({ db, xristis, ergo, akinito }).catch(e => console.warn('επιλογέας ακινήτου:', e));
       diavaseMeleti(db, xristis, ergo, akinito, kleidi).then(json => {
         krypse();
         exodos.hidden = false;
-        // ΜΕΛ-3D (#65): οι ίδιες πηγές του μοντέλου 3D με τη σελίδα ελέγχων (montela_piges.js), για τον viewer v3 της
-        // μελέτης. Ορίζονται ΜΟΝΟ μετά τη σύνδεση· τα μοντέλα μένουν στη βάση, πίσω από τους ίδιους κανόνες πρόσβασης.
-        // ΗΛΙΟΣ-ΜΕΛ-01: και τα δεδομένα 3D του IFC (θέση έργου IfcSite, βορράς) για τον Ήλιο, όπως η σελίδα ελέγχων.
-        window.MELETI3D = { ...pigesMontelou({ db, ref, get, ergo }), vorras: ix => gwniaVorraIfc(ix)?.deg ?? null };
-        // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): το GLB των χώρων το διαβάζουν και ο επιλογέας ακινήτου και το 3D· μία λήψη (όριο του Spark).
-        window.MELETI3D.pigi = fortosiMeMnimi(window.MELETI3D.pigi);
-        // ΜΕΛ-ΘΕΜ-01 (#490): η ΙΔΙΑ κοινή βάση θεμάτων του έργου με τη σελίδα ελέγχων (fortotis.js oriseThemata): θέματα 3D για όλη την
-        // ομάδα, πίσω από τους ίδιους κανόνες (database.rules.json). Τη διαβάζει το κοινό module θεμάτων του v3.
-        window.MELETI_ERGO = ergo;
-        window.MELETI_THEMATA_DB = Object.freeze({
-          ergo,
-          xristis: Object.freeze({ uid: xristis.uid, email: xristis.email || '' }),
-          fb: Object.freeze({ ref: p => ref(db, p), onValue, set, update }),
-        });
         resolve(json);
-        stisePloigisi({ db, xristis, ergo, akinito }).catch(e => console.warn('επιλογέας ακινήτου:', e));
       }, e => {
         if (!e.othoni) krypse();   // τα άλλα μηνύματα τα δείχνει η ίδια η σελίδα, με σύνδεσμο προς τους ελέγχους
         reject(e);

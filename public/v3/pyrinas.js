@@ -67,6 +67,14 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *     βαθμονόμηση της οθόνης (ΚΑΤ-ΚΛΙΜ #568, klimaka_3d.js)· χωρίς αυτή η ένδειξη μένει «≈ 1:N»
  *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
  */
+// #579: κλειδωμένος δείκτης ⇒ το σταυρόνημα μένει στο κέντρο της οθόνης, άρα η ακτίνα πάει πάντα
+// από το κέντρο του καμβά (NDC (0, 0)), όχι από το clientX/clientY που μένει παγωμένο κατά το κλείδωμα.
+// Εξάγεται ξεχωριστά (καθαρή συνάρτηση, χωρίς THREE/WebGL) ώστε να δοκιμάζεται χωρίς πλήρες dimiourgia().
+export function ypologismosNdc(canvas, clientX, clientY) {
+  if (canvas.ownerDocument?.pointerLockElement === canvas) return [0, 0];
+  const b = canvas.getBoundingClientRect();
+  return [((clientX - b.left) / b.width) * 2 - 1, -((clientY - b.top) / b.height) * 2 + 1];
+}
 export function dimiourgia(canvas, r = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') throw new TypeError('dimiourgia(canvas, …): χρειάζεται canvas');
   const idx = r.euretirio;
@@ -302,10 +310,7 @@ export function dimiourgia(canvas, r = {}) {
     return [...stinTomi, ...ap];
   };
   const lodTora = () => { const v = ctx.emfanisi.lod.uLod.value; return { apo: v.x, eos: v.y }; };
-  ctx.ndc = (clientX, clientY) => {
-    const b = canvas.getBoundingClientRect();
-    return new THREE.Vector2(((clientX - b.left) / b.width) * 2 - 1, -((clientY - b.top) / b.height) * 2 + 1);
-  };
+  ctx.ndc = (clientX, clientY) => new THREE.Vector2(...ypologismosNdc(canvas, clientX, clientY));
 
   // --- όροφοι που φαίνονται: φόρτωση ό,τι λείπει, μετά ορατότητα + τομές
   let gyros = 0;
