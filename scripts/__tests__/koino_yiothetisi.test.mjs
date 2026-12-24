@@ -18,6 +18,9 @@ const BASELINE_PATH = fileURLToPath(new URL('../koino_palia.json', import.meta.u
 const EIDIKOTITON = new Set([
   '0072b2', '009e73', '0aa5c8', '117733', '2e9d4f', '332288', '44aa99', '56b4e9',
   '661100', '882255', '999933', 'aa4499', 'cc79a7', 'd55e00', 'd4a106', 'd62d20',
+  // χρώματα υλικού/επιπέδου IFC του 3D (three.js) όταν λείπει η τιμή του ευρετηρίου — εφεδρικά δεδομένα, όχι ντύσιμο:
+  '999999', // koufomata3d.js: γκρι κουφώματος χωρίς layer_rgb/yliko_rgb
+  '5aa0e6', // xoroi3d.js: μπλε χώρου χωρίς καταχωρημένο χρώμα επιπέδου
 ]);
 
 // Χρώματα σύμβασης επιλογής με παράθυρο (window/crossing/zoom): ίδια σύμβαση με AutoCAD/Revit (ADR-0017, «μεγάλοι
