@@ -10,7 +10,16 @@ import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
-const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
+// window.__v3 και ο ελεγκτής που φτιάχνει η ίδια η σελίδα (window.__ANL)· η σύνδεση και η ομάδα #kinAnelk είναι της σελίδας (εισιτήριο 724)
+const SYNDESI = 'U.syndeseAnelkystiraSelida(T, v3, document))';
+const allagi = (p, k) => {
+  if (p !== '/index.html') return k;
+  assert.equal(k.split(SYNDESI).length, 2, 'η σελίδα συνδέει τον ανελκυστήρα ακριβώς μία φορά');
+  return k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;")
+    .replace(SYNDESI, 'U.syndeseAnelkystiraSelida(T, v3, document).then(r => (window.__ANL = r)))');
+};
+/** Τα στοιχεία της ομάδας που φαίνονται (όχι hidden, με διαστάσεις). */
+const ORATA = `return [...document.querySelectorAll('#kinAnelk button, #kinAnelk select')].filter(x => x.getClientRects().length).map(x => x.getAttribute('aria-label'));`;
 
 /** Το κάτω άκρο (κόσμος, Y) του θαλάμου του ορόφου 1, από τα πλέγματα του v3. */
 const KATO_Y = `
@@ -29,24 +38,16 @@ test('ΚΙΝ-03: ο ανελκυστήρας ανεβαίνει ομαλά στ�
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ anelkystiras: true }), query: '?provoli=3d', allagi });
   try {
     await s.perimene(`window.__v3 && document.querySelector('#v3msg').hidden && __v3.eswteriko?.FL?.get('1')?.meshes?.length`);
-    // Η ομάδα όπως θα μπει στη σελίδα (ΠΗΓΗ-01: την προσθέτει ο Claude στην πηγή μετά το merge)· εδώ τη φτιάχνει το τεστ.
-    await s.trexe(`
-      const el = document.createElement('div');
-      el.id = 'kinAnelk'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Ανελκυστήρας'); el.hidden = true;
-      el.innerHTML = '<button type="button" data-kinisi="kato" aria-label="Όροφος κάτω">▼</button>'
-        + '<select aria-label="Στάση ανελκυστήρα"></select>'
-        + '<button type="button" data-kinisi="pano" aria-label="Όροφος πάνω">▲</button>'
-        + '<output aria-live="polite"></output><details hidden><summary></summary><ul></ul></details>';
-      document.body.append(el);
-      window.__KARE = [];
-      const [T, U] = await Promise.all([import('three'), import('./v3/anelkystiras_ui.js')]);
-      window.__ANL = await U.syndeseAnelkystiraSelida(T, __v3, document, { meiomeni: () => false });`);
+    // Η ομάδα και η σύνδεση είναι της σελίδας (εισιτήριο 724)· το τεστ μόνο καταγράφει τα καρέ
+    await s.perimene(`window.__ANL && document.querySelectorAll('#kinAnelk option').length === 2`);
+    await s.trexe(`window.__KARE = [];`);
     assert.equal(await s.trexe(`return __ANL.c.plithos();`), 1, 'ο θάλαμος βρέθηκε');
     assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#kinAnelk option')].map(o => o.textContent);`),
       ['1ος όροφος (+0,00)', '2ος όροφος (+3,00)']);
     const y0 = await s.trexe(KATO_Y);
     assert.ok(Math.abs(y0 - 0.02) < 1e-3, `ισόγειο: ${y0}`);
     assert.equal(await s.trexe(`return document.querySelector('#kinAnelk').hidden;`), false);
+    assert.deepEqual(await s.trexe(ORATA), ['Όροφος κάτω', 'Στάση ανελκυστήρα', 'Όροφος πάνω'], 'τα κουμπιά φαίνονται στη σελίδα');
 
     // ▲: native κουμπί, εστιάσιμο (WCAG 2.1.1)· καταγραφή κάθε καρέ ως το τέλος της κίνησης
     assert.equal(await s.trexe(`const b = document.querySelector('#kinAnelk [data-kinisi="pano"]'); b.focus(); return document.activeElement === b && b.tabIndex >= 0;`), true);
@@ -69,5 +70,15 @@ test('ΚΙΝ-03: ο ανελκυστήρας ανεβαίνει ομαλά στ�
     await s.perimene(`!__ANL.c.kineitai()`);
     const y2 = await s.trexe(KATO_Y);
     assert.ok(Math.abs(y2 - 0.02) < 1e-4, `πίσω στο ισόγειο: ${y2}`);
+  } finally { await s.kleise(); }
+});
+
+test('ΚΙΝ-03γ (εισιτήριο 724): χωρίς θάλαμο στο IFC η σελίδα δεν δείχνει κουμπί ανελκυστήρα', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
+  try {
+    await s.perimene(`window.__v3 && window.__ANL && document.querySelector('#v3msg').hidden && __v3.eswteriko?.FL?.get('1')?.meshes?.length`);
+    assert.equal(await s.trexe(`return __ANL.c.plithos() + __ANL.c.choris().length;`), 0);
+    assert.equal(await s.trexe(`return document.querySelector('#kinAnelk').hidden;`), true);
+    assert.deepEqual(await s.trexe(ORATA), []);
   } finally { await s.kleise(); }
 });

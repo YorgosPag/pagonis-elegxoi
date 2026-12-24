@@ -46,6 +46,8 @@ export function syndeseAnelkystira(el, c, { doc = el?.ownerDocument } = {}) {
     c.metaXtisimo();
     const a = c.anelkystires().find(x => x.gid === c.epilegmenos()), l = c.choris();
     el.hidden = !a && !l.length;
+    // εισιτήριο 724: χωρίς θάλαμο με άρθρωση δεν φαίνεται κουμπί που δεν κάνει τίποτα· μένει μόνο το «Χωρίς πηγή»
+    for (const x of [pano, kato, sel, out]) if (x) x.hidden = !a;
     if (sel) {
       sel.disabled = !a;
       sel.replaceChildren(...(a?.staseis || []).map((s, i) => {
