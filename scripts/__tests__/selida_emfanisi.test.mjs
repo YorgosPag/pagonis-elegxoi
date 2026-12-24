@@ -57,6 +57,7 @@ test('4 προβολές: κουμπί, URL, προεπιλογές του αν�
     if (neo) assert.deepEqual(await s.trexe('return __v3.leitourgia;'), 'all', 'ο πυρήνας: Όλο');
     // οι εικόνες παρακάτω μετρούν το χρώμα του επιπέδου σε παράλληλη προβολή, όροφο «ως εδώ»
     await klasiko3D(s);
+    await s.trexe('__v3.tomi.orise({ orizontia: true, ypsos: null });');   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)· μετρά το χρώμα του επιπέδου
     // ΤΟΜΗ-ISO-01: οι εικόνες μετρούν ακμές και χρώμα επιπέδου· το περίγραμμα της τομής (μελάνι) σβηστό εδώ, το μετρά το selida_tomi_iso
     await s.trexe('__v3.perigrammaTomis(false);');
     const e = { skiasi: await eikona(s) };

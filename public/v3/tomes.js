@@ -255,7 +255,7 @@ export function tomes(ctx) {
     const epipeda = pl.map(p => ({ location: p.coplanarPoint(new THREE.Vector3()).toArray().map(xm), direction: p.normal.clone().negate().toArray().map(xm) }));
     return {
       orizontia: s.orizontia, orizontiaDiathesimi: !!oriz, anapodiOrizontias: s.anapodiOrizontias,
-      ypsos: oriz && { sxetiko: oriz.sxetiko, apolyto: oriz.apolyto, stathmi: oriz.stathmi, min: oriz.min, max: oriz.max, klasma: oriz.klasma },
+      ypsos: oriz && { sxetiko: oriz.sxetiko, apolyto: oriz.apolyto, stathmi: oriz.stathmi, min: oriz.min, max: oriz.max, klasma: oriz.klasma, arxiki: oriz.arxiki },
       katheti: s.katheti, thesi: kath ? kath.klasma : 0.5, anapodi: s.anapodi,
       metra: kath && { timi: kath.timi, min: kath.min, max: kath.max },
       grammi: kath && grammiTomis(s.katheti, kath.timi, s.anapodi, [kath.oria.min.x, -kath.oria.max.z + 0, kath.oria.max.x, -kath.oria.min.z + 0]),
@@ -307,7 +307,8 @@ export function tomes(ctx) {
     api: {
       /** ΤΟΜΗ-DEB-01: η εκκρεμής ενημέρωση του γεμίσματος (τέλος ριπής) τώρα, π.χ. πριν από μέτρηση ή επιλογή. */
       gemismaTora() { gemiseTomi.flush(); },
-      orizontia(on = !s.orizontia) { s.orizontia = !!on; efarmogi(); return s.orizontia; },
+      /** ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): ο χρήστης την ανάβει (από σβηστή) ⇒ τέλος το arxiki: κόβει στο ύψος τομής του ορόφου (ή στο δικό του). */
+      orizontia(on = !s.orizontia) { on = !!on; if (on && !s.orizontia) s.arxiki = false; s.orizontia = on; efarmogi(); return s.orizontia; },
       /** 'x' | 'y' | null */
       katheti(axonas) {
         const neos = axonas === 'x' || axonas === 'y' ? axonas : null;

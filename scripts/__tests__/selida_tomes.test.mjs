@@ -62,6 +62,10 @@ test('ΤΟΜ-01 πεδία: τιμή σε μέτρα = επίπεδο (1 mm), π
     assert.deepEqual([await krymmeno(s, '#v3hsl'), await krymmeno(s, '#v3sl'), await krymmeno(s, '#v3ops')], [false, true, false]);
     assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs'), await timi(s, '#v3hpos')], ['+6,00', '+6,00', '1000']);
     assert.deepEqual([(await tomi(s)).epipeda, await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')], [[], 0], 'arxiki: κανένα clipping plane');
+    // το κουμπί «Οριζόντια»: σβήνει, και ξανά αναμμένο κόβει στο +1,00 του ορόφου (τέλος το arxiki)· από εδώ η οριζόντια = epipeda[0]
+    await s.klik('#v3cuts [data-c=h]'); await s.klik('#v3cuts [data-c=h]');
+    assert.deepEqual([await timi(s, '#v3hrel'), await timi(s, '#v3habs')], ['+1,00', '+1,00']);
+    assert.ok(konta((await tomi(s)).epipeda[0].location[1], 1));
 
     // κατακόρυφη x: πεδίο στο σύστημα του έργου
     await s.klik('#v3cuts [data-c=x]');

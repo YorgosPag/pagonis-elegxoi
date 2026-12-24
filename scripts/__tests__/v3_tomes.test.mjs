@@ -518,3 +518,26 @@ test('ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): στο πρώτο άνοιγμ�
   assert.ok(Math.abs(ypsos().sxetiko - 1) < 1e-9);
   assert.ok(Math.abs(epipedo(ctx).simeio.y - 1) < MM, 'χωρίς ανώτατο: κόβει όπως πριν');
 });
+
+test('ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): το κουμπί «Οριζόντια» σβηστό → αναμμένο τελειώνει το arxiki και κόβει στο ύψος τομής του ορόφου', () => {
+  const { ctx, t } = neoCtx();
+  assert.equal(t.katastasi().ypsos.arxiki, true, 'πρώτο άνοιγμα');
+  assert.equal(t.orizontia(), false, 'πρώτο κλικ: σβήνει');
+  assert.equal(ctx.renderer.clippingPlanes.length, 0);
+  assert.equal(t.orizontia(), true, 'δεύτερο κλικ: ανάβει');
+  const y = t.katastasi().ypsos;
+  assert.deepEqual([y.arxiki, +y.sxetiko.toFixed(6)], [false, 1], 'όχι πια arxiki: το ύψος τομής του ορόφου (+1,00), όχι το ανώτατο');
+  assert.equal(ctx.renderer.clippingPlanes.length, 1);
+  assert.ok(Math.abs(epipedo(ctx).simeio.y - 1) < MM, 'κόβει στο +1,00');
+});
+
+test('ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): όψη αποθηκευμένη στο arxiki → ξανανοίγει χωρίς clipping plane (όχι επίπεδο στο ανώτατο)', async () => {
+  const { ctx, t, o } = ctxOpseon();
+  assert.equal(t.katastasi().ypsos.arxiki, true);
+  const opsi = JSON.parse(JSON.stringify(o.pare('Αρχική')));   // όπως σύνδεσμος / αρχείο
+  assert.deepEqual([opsi.tomi.orizontia, opsi.tomi.ypsos, opsi.bcf.clipping_planes], [false, null, []]);
+  t.ypsos(2);
+  assert.equal(ctx.renderer.clippingPlanes.length, 1, 'στο μεταξύ ο χρήστης έκοψε');
+  assert.deepEqual(await o.anoixe(opsi, false), { ok: true });
+  assert.deepEqual([ctx.renderer.clippingPlanes.length, t.katastasi().epipeda, t.katastasi().orizontia], [0, [], false]);
+});
