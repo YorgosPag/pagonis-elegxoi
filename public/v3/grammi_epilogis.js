@@ -48,7 +48,7 @@ export function grammiEpilogis(ctx) {
   const analysi = el('select');
   analysi.title = 'Ανάλυση επιλογής: τι επιλέγει ένα κλικ στο 3D';
   Object.assign(analysi.style, { ...KOUMPI, background: 'rgba(255,255,255,.12)' });
-  for (const t of ANALYSEIS) { const o = el('option', ONOMATA_ANALYSIS[t]); o.value = t; o.style.color = '#000'; analysi.append(o); }
+  for (const t of ANALYSEIS) { const o = el('option', ONOMATA_ANALYSIS[t]); o.value = t; o.style.color = 'var(--ink)'; o.style.background = 'var(--paper)'; analysi.append(o); }   // ADR-0017 (εισιτήριο 659): διαβάζεται και στο σκούρο θέμα
   analysi.value = ctx.epilogi.api.analysi();
   analysi.addEventListener('change', () => ctx.epilogi.api.analysi(analysi.value));
   etiketa.append(analysi);
