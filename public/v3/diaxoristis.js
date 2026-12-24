@@ -62,14 +62,16 @@ export const aria = r => Math.round(periorise(r) * 100);
 /**
  * CSS του διαχωριστή. Μόνο στο `.prov-dipla` και πάνω από 980px (κάτω από εκεί η σελίδα στοιβάζει τα πάνελ).
  * flex-grow με βάση 0: τα δύο πάνελ μοιράζουν ό,τι μένει μετά το μενού «Επίπεδα», τη λαβή και τα κενά.
+ * ADR-0017 (#640): η γραμμή hover/focus/σύρσιμο → token `--focus` του koino.css (ήταν ορφανό `--accent` με εφεδρικό
+ * hex χρώμα)· η γωνία της → `--r-pill` (σε πλάτος 2px δεν αλλάζει οπτικά — είναι ήδη πλήρως στρογγυλή).
  */
 export const CSS = `.diax{display:none}
 @media (min-width:981px){
 .prov-dipla .pw>.plate.k2{flex:var(${METAVLITI},${ARXIKO}) 1 0;min-width:0}
 .prov-dipla .pw>.plate.v3p{flex:calc(1 - var(${METAVLITI},${ARXIKO})) 1 0;min-width:0}
 .prov-dipla .pw>.diax{display:block;flex:0 0 6px;align-self:stretch;margin:0 -5px;position:relative;cursor:col-resize;touch-action:none;z-index:2;outline:none}
-.prov-dipla .pw>.diax::after{content:"";position:absolute;top:0;bottom:0;left:2px;width:2px;border-radius:1px;background:transparent;transition:background .12s}
-.prov-dipla .pw>.diax:hover::after,.prov-dipla .pw>.diax:focus-visible::after,.prov-dipla .pw>.diax.syrsimo::after{background:var(--accent,var(--ink,#1c7ed6))}
+.prov-dipla .pw>.diax::after{content:"";position:absolute;top:0;bottom:0;left:2px;width:2px;border-radius:var(--r-pill);background:transparent;transition:background .12s}
+.prov-dipla .pw>.diax:hover::after,.prov-dipla .pw>.diax:focus-visible::after,.prov-dipla .pw>.diax.syrsimo::after{background:var(--focus)}
 }
 body.diax-syrsimo{cursor:col-resize;user-select:none}
 body.diax-syrsimo iframe,body.diax-syrsimo canvas,body.diax-syrsimo svg{pointer-events:none}`;
