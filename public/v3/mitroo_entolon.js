@@ -47,7 +47,7 @@ export const MITROO = Object.freeze([
   // Εργαλεία
   e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
   e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
-  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
+  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
   e('krypse', 'Απόκρυψη', 'eye-off', 'eikonidio', [], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
   e('ola', 'Δείξε όλα', 'eye', 'eikonidio', [], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),

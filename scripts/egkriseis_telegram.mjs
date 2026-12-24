@@ -30,6 +30,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, write
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ghDiavase } from './anamoni_apofasis.mjs';
+import { fakelosPagonis } from './fakelos_katastasis.mjs';
 import { KATHE_ELEGXO_MS, apantisiGiorgou, elegxeErotiseis, ghErotiseis } from './erotiseis_loridon.mjs';
 import { elegxeLorides, mnimiLoridon } from './lorides.mjs';
 import { krisi, mnimiAnamononSeArxeio, mnimiAnamononStiMnimi, tiLeipei } from './egkriseis_anamoni.mjs';
@@ -51,7 +52,7 @@ import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } 
 import { enimeroseMinymataPR, meKatagrafi, mitrooSeArxeio } from './telegram_minymata.mjs';
 import { PLIROFORIA, endeixi, ergatisParalavis } from './telegram_paralavi.mjs';
 
-export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
+export const FAKELOS = fakelosPagonis();
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
 /** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */

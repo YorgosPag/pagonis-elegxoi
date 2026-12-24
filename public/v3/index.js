@@ -27,7 +27,8 @@ export { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, 
 export { koutiAkinitou, xoroiAkinitou, apomonoseAkinito } from './akinito.js';
 export { karfitsesApoThemata, thesiKarfitsas, thesiApoKatopsi, ypsosOrofouApoFlo, XROMATA_KATASTASIS, GRAMMA_KATASTASIS, KEIMENO_KATASTASIS } from './karfitses.js';
 export { anoixeMeleti3d } from './meleti3d.js';
-export { parathyroApomonosis, skiniApomonosis, stoixeiaKomvou, apoGid as apomonosiApoGid, plaisiosi as plaisiosiApomonosis } from './parathyro_apomonosis.js';
+export { minima3d, XRONOS_MINIMATOS, MINIMA_XORIS_EPILOGI, MINIMA_XORIS_GEOMETRIAS } from './minima_3d.js';
+export { parathyroApomonosis, apomonoseEpilogis, skiniApomonosis, stoixeiaKomvou, apoGid as apomonosiApoGid, plaisiosi as plaisiosiApomonosis } from './parathyro_apomonosis.js';
 export { mpesMesa, anthropaki, megistosXoros, xorosApoOthoni, mesaEnergo, YPSOS_MATIOU, ORIA_MATIOU, kopseYpsos, ypsosApoUrl } from './mesa.js';
 export { einaiTouAkinitou, einaiXorosTouAkinitou, xorosAkinitou, xorosEisodou, vresAkinito, koumpiMpesMesa } from './mesa_akinito.js';
 export { energeiesEpilogis, koinesTimes, titlosPollon, PEDIA_KARTAS, POIKILEI } from './karta.js';
