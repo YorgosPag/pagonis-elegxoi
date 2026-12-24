@@ -33,7 +33,7 @@
 
 * [0005](0005-nomoi-kai-protypa-os-pdf.md): κάθε κανόνας της σελίδας με παραπομπή σε πηγή
 * [0010](0010-sximatiko-3d-stil-provolis.md): η σελίδα μελέτης χωρίς γεωμετρία 3D εκτός IFC
-* [0016](0016-kanena-eisitirio-stin-oura.md): έγγραφο-μόνο απόφαση· τεστ χρειάζεται μόνο αν υλοποιηθεί το προαιρετικό `lorides.mjs epomeno`
+* [0016](0016-kanena-eisitirio-stin-oura.md): κανόνας στα έγγραφα· το εργαλείο `lorides.mjs epomeno` (ΟΥΡΑ-03, #666) ελέγχεται από το `scripts/__tests__/lorides_epomeno.test.mjs`
 
 ## Μερικός έλεγχος
 
