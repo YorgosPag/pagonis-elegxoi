@@ -78,6 +78,39 @@ test('πηγή Pset PAGONIS_Arthrosi (πεδίο arth της εξαγωγής): 
   assert.match(A.arthroseisStoixeiou({ arth: [{ JointType: 'SCREW' }] }).choris, /άγνωστος τύπος/);
 });
 
+test('ΚΙΝ-01 βήμα 3 (#513): ρολό (IfcShadingDevice ROLLERSHUTTER) από το PAGONIS_Arthrosi — 0 / 50 / 100 % τύλιγμα στο κουτί', () => {
+  // Όπως το γράφει το pagonis-bim (glb-arthroseis, #338): JointType «ROLL», άξονας σε κόσμο, όρια IfcLengthMeasure σε μέτρα
+  // (όχι μοίρες)· η γραμμή τυλίγματος είναι το κουτί του ρολού, ύψος 2 μ. πάνω από το κατώφλι (y = 0 → y = 2).
+  const r = A.arthroseisStoixeiou({
+    gid: 'GID-ROLO',
+    arth: [{ JointType: 'ROLL', AxisLocation: [0, 2, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 2 }],
+  });
+  assert.equal(r.choris, null);
+  const a = r.arthroseis[0];
+  assert.equal(a.typos, 'tyligma');
+  assert.equal(a.gid, 'GID-ROLO');
+  assert.deepEqual(a.oria, { kato: 0, pano: 2 }, 'το όριο μένει σε μέτρα (IfcLengthMeasure), δεν γίνεται rad όπως η περιστροφή');
+  assertKonta(A.thesiSimeiou(a, 0, [0.3, 0, 0]), [0.3, 0, 0], '0 % = κλειστό, θέση IFC (ρολό κατεβασμένο)');
+  assertKonta(A.thesiSimeiou(a, 0.5, [0.3, 0, 0]), [0.3, 1, 0], '50 % = μισό τυλιγμένο στο κουτί');
+  assertKonta(A.thesiSimeiou(a, 1, [0.3, 0, 0]), [0.3, 2, 0], '100 % = πλήρως τυλιγμένο στο κουτί');
+});
+
+test('ΚΙΝ-01 βήμα 3 (#513): πατζούρι (SHUTTER) από το PAGONIS_Arthrosi — περιστροφή ή ολίσθηση, όχι τύλιγμα', () => {
+  // Πατζούρι με μεντεσέδες (περιστροφή, μοίρες → rad) ή συρόμενο (ολίσθηση, μέτρα): το ίδιο γενικό μονοπάτι του #492/#513 βήμα 1.
+  const peristrofi = A.arthroseisStoixeiou({
+    gid: 'GID-PATZOURI-1',
+    arth: [{ JointType: 'REVOLUTE', AxisLocation: [0, 0, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 90 }],
+  }).arthroseis[0];
+  assert.equal(peristrofi.typos, 'peristrofi');
+  assert.ok(Math.abs(peristrofi.oria.pano - Math.PI / 2) < 1e-12, 'οι μοίρες του πατζουριού γίνονται rad, όπως κάθε περιστροφή');
+  const olisthisi = A.arthroseisStoixeiou({
+    gid: 'GID-PATZOURI-2',
+    arth: [{ JointType: 'PRISMATIC', AxisLocation: [0, 0, 0], AxisDirection: [1, 0, 0], LowerLimit: 0, UpperLimit: 0.6 }],
+  }).arthroseis[0];
+  assert.equal(olisthisi.typos, 'olisthisi');
+  assert.deepEqual(olisthisi.oria, { kato: 0, pano: 0.6 }, 'το όριο ολίσθησης μένει σε μέτρα, όχι rad');
+});
+
 test('χωρίς πηγή στο IFC: τίποτα δεν μαντεύεται', () => {
   const r = A.arthroseisStoixeiou({ n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ', gid: 'X' });
   assert.deepEqual(r.arthroseis, []);
