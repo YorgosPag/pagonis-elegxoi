@@ -31,12 +31,41 @@ const aggizoun = (a, b, e = ANOXI_AGGIGMATOS) => a[0] <= b[3] + e && b[0] <= a[3
 export const einaiTzami = f => klasiToy(f) === 'IfcPlate';
 const mesa = (a, b, e = ANOXI_AGGIGMATOS) => a[0] >= b[0] - e && a[1] >= b[1] - e && a[2] >= b[2] - e && a[3] <= b[3] + e && a[4] <= b[4] + e && a[5] <= b[5] + e;
 
+/** Κάτω από αυτή την απόσταση (μ.) οι μεντεσέδες θεωρούνται στο μέσο του πάχους του φύλλου: δεν δείχνουν πλευρά. Χωρίς πηγή. */
+const ANOXI_PLEYRAS = 0.002;
+
+/**
+ * ΚΙΝ-02 (#528, μπαλκονόπορτες): η φορά (+1 / −1 της apoAxonaMentesedon) με την οποία το φύλλο ανοίγει ΠΡΟΣ την πλευρά των
+ * μεντεσέδων του. Ο μεντεσές (το «κότσι») προεξέχει στην όψη προς την οποία ανοίγει το φύλλο· στο IFC τα δύο φύλλα ενός
+ * δίφυλλου έχουν μεντεσέδες στους απέναντι ορθοστάτες και στην ΙΔΙΑ όψη, άρα έτσι ανοίγουν και τα δύο προς τα ίδια (μέσα).
+ * Πριν όλα τα φύλλα γύριζαν με την ίδια φορά γύρω από τον άξονά τους: σε δίφυλλο το ένα άνοιγε μέσα και το άλλο έξω.
+ * Πάχος φύλλου = η οριζόντια διάσταση του κουτιού του που είναι σαφώς μικρότερη (κούφωμα παράλληλο στους άξονες του κόσμου).
+ * Χωρίς πλευρά από τους μεντεσέδες (στο μέσο του πάχους ή λοξό κουτί) μένει η προεπιλογή +1 με `pleura: 'proepilogi'`.
+ * @returns {{fora: 1|-1, pleura: 'mentesedes'|'proepilogi'}}
+ */
+export function foraApoMentesedes(bb, { p0, p1 }) {
+  const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+  const kath = [0, 1, 2].reduce((a, i) => (Math.abs(d[i]) > Math.abs(d[a]) ? i : a), 0);
+  const [a, b] = [0, 1, 2].filter(i => i !== kath);
+  const ek = i => bb[i + 3] - bb[i];
+  const [paxos, platos] = ek(a) <= ek(b) ? [a, b] : [b, a];
+  const proepilogi = { fora: 1, pleura: 'proepilogi' };
+  if (!(ek(paxos) < 0.5 * ek(platos))) return proepilogi;
+  const c = kentro(bb);
+  const s = (p0[paxos] + p1[paxos]) / 2 - c[paxos];            // πού βρίσκονται οι μεντεσέδες ως προς το μέσο του πάχους
+  const w = Math.sign(c[platos] - (p0[platos] + p1[platos]) / 2); // από τον άξονα προς το σώμα του φύλλου
+  if (Math.abs(s) < ANOXI_PLEYRAS || !w) return proepilogi;
+  const wv = [0, 0, 0]; wv[platos] = w;
+  const n = [d[1] * wv[2] - d[2] * wv[1], d[2] * wv[0] - d[0] * wv[2], d[0] * wv[1] - d[1] * wv[0]];   // d × w: πού πάει η ελεύθερη ακμή με +γωνία
+  return { fora: n[paxos] * s > 0 ? 1 : -1, pleura: 'mentesedes' };
+}
+
 /**
  * Από τα features ενός ορόφου: τα φύλλα με τον άξονά τους.
  * ΦΥΛ-ΣΦΑΛΜΑ-01 (#550, απόφαση Γιώργου 24/12): ανοίγει το ΠΡΑΓΜΑΤΙΚΟ φύλλο του κουφώματος, δηλαδή το προφίλ (IfcMember) ΜΑΖΙ με
  * τον υαλοπίνακά του: τα IfcPlate του ίδιου κουφώματος (ίδιος `goneas`) που βρίσκονται μέσα στο κουτί του φύλλου (`meli`).
  * Πριν γύριζε μόνο το ανθρακί προφίλ και το τζάμι έμενε στο τελάρο. Τίποτα δεν φτιάχνεται από κώδικα· ό,τι λείπει από το GLB μένει κλειστό. Άξονας = {p0: κάτω μεντεσές, p1: πάνω μεντεσές} (κέντρα, κόσμος).
- * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, meli: number[]}[], choris: {index, gid, onoma, logos}[]}}
+ * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, meli: number[], fora: 1|-1, pleura: string}[], choris: {index, gid, onoma, logos}[]}}
  */
 export function vresFylla(feats) {
   const mentesedes = [];
@@ -52,7 +81,8 @@ export function vresFylla(feats) {
     const diplana = mentesedes.filter(m => aggizoun(f.bb, m.bb));
     const pano = diplana.filter(m => m.pano), kato = diplana.filter(m => !m.pano);
     if (pano.length !== 1 || kato.length !== 1) { choris.push({ index, gid, onoma: f.n, logos: diplana.length ? `μεντεσέδες πάνω ${pano.length}, κάτω ${kato.length}` : 'χωρίς μεντεσέδες' }); return; }
-    fylla.push({ index, gid, onoma: f.n, axonas: { p0: kato[0].c, p1: pano[0].c }, meli: tzamiaTou(f) });
+    const axonas = { p0: kato[0].c, p1: pano[0].c };
+    fylla.push({ index, gid, onoma: f.n, axonas, meli: tzamiaTou(f), ...foraApoMentesedes(f.bb, axonas) });
   });
   return { fylla, choris };
 }
@@ -80,7 +110,8 @@ export function fyllaIfc({ THREE, feats, meshes }) {
   const kinita = [];
   for (const l of fylla) {
     for (const fora of [1, -1]) {
-      const r = apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: ORIO_MOIRON, fora });
+      // `fora` = σχετική (+1 = προς την πλευρά των μεντεσέδων)· η απόλυτη φορά γύρω από τον άξονα βγαίνει από το φύλλο
+      const r = apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: ORIO_MOIRON, fora: fora * (l.fora || 1) });
       if (r.ok) for (const index of [l.index, ...(l.meli || [])]) kinita.push({ index, fora, arthrosi: r.arthrosi });
       else if (fora === 1) choris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: r.logos });
     }

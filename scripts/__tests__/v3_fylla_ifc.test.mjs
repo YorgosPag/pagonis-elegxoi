@@ -175,3 +175,53 @@ test('ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): ανοίγει το πραγματικό φ
   c.thesi(0);
   for (const i of [0, 5]) koryfesKosmou(m, i).forEach((p, j) => p.toArray().forEach((x, k) => assert.ok(Math.abs(x - apo[i][j][k]) < 1e-5)));
 });
+
+// ΚΙΝ-02 (#528, μπαλκονόπορτες): δίφυλλο όπως στο IFC — μεντεσέδες στους ΑΠΕΝΑΝΤΙ ορθοστάτες, στην ΙΔΙΑ όψη (x < 0).
+// Φύλλα πάχους 0,07 κατά X (0→0,07), πλάτους κατά Z· ύψος κατά Y (κόσμος Y-πάνω, όπως το GLB). Συνθετικά δεδομένα.
+function difyllo() {
+  const m = (n, gid, z) => [
+    { n: `ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_${n}`, p: `Ο/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_${n}`, gid: `${gid}-MA`, bb: bbKouti(-0.011, 1.8, z - 0.007, 0, 1.9, z + 0.007) },
+    { n: `ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_${n}`, p: `Ο/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_${n}`, gid: `${gid}-MK`, bb: bbKouti(-0.011, 0.05, z - 0.007, 0, 0.15, z + 0.007) },
+  ];
+  return [
+    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', p: 'Ο/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', gid: 'GID-AR', bb: bbKouti(0, 0.04, 0.05, 0.07, 1.95, 0.8) },      // 0: μεντεσέδες στο z=0,05
+    ...m('1', 'GID-AR', 0.05),                                                                                                         // 1, 2
+    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_ΔΕΞΙ', p: 'Ο/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_ΔΕΞΙ', gid: 'GID-DE', bb: bbKouti(0, 0.04, 0.775, 0.07, 1.95, 1.55) }, // 3: μεντεσέδες στο z=1,55
+    ...m('2', 'GID-DE', 1.55),                                                                                                         // 4, 5
+  ];
+}
+const eleytheri = (mesh, i, zAxona) => koryfesKosmou(mesh, i).filter(p => Math.abs(p.z - zAxona) > 0.3 || Math.hypot(p.x, p.z - zAxona) > 0.3);
+
+test('ΚΙΝ-02: δίφυλλο — και τα δύο φύλλα ανοίγουν προς την όψη των μεντεσέδων (ίδια πλευρά), όχι το ένα μέσα και το άλλο έξω', () => {
+  const f = difyllo();
+  const r = vresFylla(f);
+  assert.deepEqual(r.fylla.map(l => [l.gid, l.pleura]), [['GID-AR', 'mentesedes'], ['GID-DE', 'mentesedes']]);
+  assert.notEqual(r.fylla[0].fora, r.fylla[1].fora, 'καθρεφτισμένα φύλλα → αντίθετη φορά γύρω από τον (ίδιας κατεύθυνσης) άξονα');
+  const m = plegma(f), apo = f.map((_, i) => koryfesKosmou(m, i).map(v => v.toArray()));
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  c.thesi(90);
+  for (const [i, z] of [[0, 0.05], [3, 1.55]]) {
+    const e = eleytheri(m, i, z);
+    assert.ok(e.length >= 4, `φύλλο ${i}: βρέθηκε ελεύθερη ακμή`);
+    assert.ok(e.every(p => p.x < -0.4), `φύλλο ${i}: ανοίγει προς x < 0 (όψη μεντεσέδων)`);
+  }
+  // αντίθετη κατεύθυνση: και τα δύο μαζί προς την άλλη όψη
+  c.thesi(90, { kateythynsi: -1 });
+  for (const [i, z] of [[0, 0.05], [3, 1.55]]) assert.ok(eleytheri(m, i, z).every(p => p.x > 0.4), `φύλλο ${i}: kateythynsi −1 → x > 0`);
+  c.thesi(0);
+  for (const i of [0, 3]) koryfesKosmou(m, i).forEach((p, j) => p.toArray().forEach((x, k) => assert.ok(Math.abs(x - apo[i][j][k]) < 1e-5)));
+});
+
+test('ΚΙΝ-02: foraApoMentesedes — η όψη των μεντεσέδων ορίζει τη φορά· στο μέσο του πάχους μένει η προεπιλογή', async () => {
+  const { foraApoMentesedes } = await import('../../public/v3/fylla_ifc.js');
+  const bb = bbKouti(0, 0, 0, 0.07, 2, 0.8), ax = z => x => ({ p0: [x, 0.1, z], p1: [x, 1.9, z] });
+  // ίδιο φύλλο, μεντεσέδες στην άλλη όψη → αντίθετη φορά
+  assert.equal(foraApoMentesedes(bb, ax(0)(-0.005)).fora, -foraApoMentesedes(bb, ax(0)(0.075)).fora);
+  // καθρέφτισμα (μεντεσέδες στην άλλη άκρη του πλάτους) → αντίθετη φορά
+  assert.equal(foraApoMentesedes(bb, ax(0)(-0.005)).fora, -foraApoMentesedes(bb, ax(0.8)(-0.005)).fora);
+  // αντεστραμμένος άξονας (p0 πάνω) → αντίθετη φορά, ίδια φυσική κίνηση
+  const a = ax(0)(-0.005);
+  assert.equal(foraApoMentesedes(bb, a).fora, -foraApoMentesedes(bb, { p0: a.p1, p1: a.p0 }).fora);
+  assert.deepEqual(foraApoMentesedes(bb, ax(0)(0.035)), { fora: 1, pleura: 'proepilogi' });
+  assert.deepEqual(foraApoMentesedes(bbKouti(0, 0, 0, 0.6, 2, 0.8), ax(0)(-0.005)), { fora: 1, pleura: 'proepilogi' }, 'λοξό / τετράγωνο κουτί: χωρίς πλευρά');
+});
