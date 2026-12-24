@@ -230,6 +230,7 @@ export function mpesMesa(v3, {
   let raf = null, proigoumeno = null, syrsimo = null, grigora = false;
   const goneas = canvas?.parentElement ?? canvas, egg = canvas?.ownerDocument ?? null, dv = egg?.defaultView ?? null;
   let klidomeno = false, xekleidothike = -Infinity;
+  let stayronima = null, ypodeixiEsc = null;   // #579: σταυρόνημα στο κέντρο + υπενθύμιση Esc, όσο είναι κλειδωμένος
   const tora = () => dv?.performance?.now?.() ?? Date.now();
 
   function vroxos(t) {
@@ -320,11 +321,43 @@ export function mpesMesa(v3, {
         e.stopPropagation(); e.preventDefault?.();
         try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* χωρίς άδεια: μένει το σύρσιμο */ }
       }, opts);
+      // #579: σταυρόνημα στο κέντρο του καμβά + σύντομη υπενθύμιση, μόνο όσο ο δείκτης είναι κλειδωμένος.
+      if (typeof egg.createElement === 'function' && goneas.append) {
+        stayronima = egg.createElement('div');
+        stayronima.setAttribute('aria-hidden', 'true');
+        Object.assign(stayronima.style, {
+          position: 'absolute', left: '50%', top: '50%', width: '22px', height: '22px',
+          transform: 'translate(-50%, -50%)', zIndex: '4', pointerEvents: 'none', display: 'none',
+        });
+        const orizontia = egg.createElement('div');
+        Object.assign(orizontia.style, {
+          position: 'absolute', left: '0', top: '50%', width: '100%', height: '2px',
+          transform: 'translateY(-50%)', background: '#fff', mixBlendMode: 'difference',
+        });
+        const katheti = egg.createElement('div');
+        Object.assign(katheti.style, {
+          position: 'absolute', left: '50%', top: '0', width: '2px', height: '100%',
+          transform: 'translateX(-50%)', background: '#fff', mixBlendMode: 'difference',
+        });
+        stayronima.append(orizontia, katheti);
+        ypodeixiEsc = egg.createElement('div');
+        ypodeixiEsc.textContent = 'Esc: ελευθερώνει τον δείκτη';
+        ypodeixiEsc.setAttribute('role', 'status');
+        ypodeixiEsc.setAttribute('aria-live', 'polite');
+        Object.assign(ypodeixiEsc.style, {
+          position: 'absolute', left: '50%', top: '12px', transform: 'translateX(-50%)', zIndex: '4',
+          padding: '6px 12px', borderRadius: '6px', background: 'rgba(20,24,33,.85)', color: '#fff',
+          font: '12px/1.3 system-ui, sans-serif', textAlign: 'center', pointerEvents: 'none', display: 'none',
+        });
+        goneas.append(stayronima, ypodeixiEsc);
+      }
       egg.addEventListener('pointerlockchange', () => {
         const einai = egg.pointerLockElement === canvas;
         if (klidomeno && !einai) { xekleidothike = tora(); patimena.clear(); }
         klidomeno = einai;
         if (klidomeno) syrsimo = null;
+        if (stayronima) stayronima.style.display = einai ? 'block' : 'none';
+        if (ypodeixiEsc) ypodeixiEsc.style.display = einai ? 'block' : 'none';
       }, { signal });
     }
   }
@@ -335,6 +368,7 @@ export function mpesMesa(v3, {
     zontano = false;
     ac.abort(); patimena.clear();
     if (klidomeno) { klidomeno = false; egg?.exitPointerLock?.(); }
+    stayronima?.remove(); ypodeixiEsc?.remove();
     if (raf !== null) dv?.cancelAnimationFrame?.(raf);
     raf = null;
     if (energa.get(v3) === api) energa.delete(v3);
