@@ -9,7 +9,7 @@ export const posostoApoT = t => Math.round(Math.min(1, Math.max(0, Number(t) || 
 /** Μία γραμμή της λίστας «Χωρίς πηγή» (κείμενο, ποτέ HTML)· ένα ρολό / έπιπλο με πολλά μέρη γράφει πόσα (ΚΙΝ-04). */
 export const grammiChoris = x => `${x.orofos} · ${x.onoma || x.gid}${x.plithos > 1 ? ` (${x.plithos} μέρη)` : ''}: ${x.logos}`;
 
-/** ΚΙΝ-04 (#711): οι ίδιες γραμμές μία φορά, με «× N» όταν επαναλαμβάνονται. Σειρά: η πρώτη εμφάνιση. */
+/** ΚΙΝ-04 (εισιτήριο 711): οι ίδιες γραμμές μία φορά, με «× N» όταν επαναλαμβάνονται. Σειρά: η πρώτη εμφάνιση. */
 export function grammesChoris(l) {
   const m = new Map();
   for (const x of l) { const g = grammiChoris(x); m.set(g, (m.get(g) || 0) + 1); }
