@@ -270,6 +270,7 @@ test('διεπαφή: επιλογή με τις στάσεις, ▲ / ▼ / sel
   const enimerose = U.syndeseAnelkystira(el, c);
   enimerose();
   assert.equal(el.hidden, false);
+  assert.deepEqual([el.pano, el.kato, el.sel, el.out].map(x => x.hidden), [false, false, false, false]);
   assert.deepEqual(el.sel.paidia.map(o => o.textContent), ['Ισόγειο (+0,00)', '1ος (+3,20)', '2ος (+6,40)', '3ος (+9,60)']);
   assert.equal(el.sel.value, '0');
   assert.equal(el.kato.disabled, true);
@@ -294,6 +295,17 @@ test('διεπαφή: επιλογή με τις στάσεις, ▲ / ▼ / sel
   delete docPs.activeElement;
   assert.equal(el.d.hidden, false);
   assert.equal(el.summary.textContent, 'Χωρίς πηγή (2)');
+});
+
+test('διεπαφή (εισιτήριο 724): θάλαμος χωρίς άρθρωση ⇒ κανένα κουμπί που δεν κάνει τίποτα, μόνο το «Χωρίς πηγή»', () => {
+  const { v3 } = v3Pseftiko({ orofoi: [OROFOI[1]] }), el = omada();
+  const c = A.anelkystiresOrofon({ THREE, v3 });
+  U.syndeseAnelkystira(el, c)();
+  assert.equal(c.plithos(), 0);
+  assert.equal(el.hidden, false);
+  assert.deepEqual([el.pano, el.kato, el.sel, el.out].map(x => x.hidden), [true, true, true, true]);
+  assert.equal(el.d.hidden, false);
+  assert.match(el.summary.textContent, /^Χωρίς πηγή \([1-9]/);
 });
 
 test('διεπαφή: χωρίς κανέναν ανελκυστήρα η ομάδα κρύβεται· syndeseAnelkystiraSelida δένει στο orofoi', async () => {
