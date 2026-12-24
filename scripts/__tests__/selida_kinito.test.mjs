@@ -53,6 +53,59 @@ test('κινητό 390 px: μόνο η βασική προβολή· το «⋯�
   } finally { await s.kleise(); }
 });
 
+test('κινητό 390 px, κλειστό «⋯»: παλέτα και συντομεύσεις δεν χάνουν καμία εντολή, και ανοίγουν το «⋯» της γραμμής τους', EPILOGES, async () => {
+  const s = await anoixe3D(390);
+  try {
+    const plhktro = async (key, code, vk, modifiers = 0) => {
+      for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk, modifiers });
+    };
+    const anoixta = () => s.trexe(`return ['.bar', '.v3bar'].filter(q => document.querySelector(q).dataset.perissotera === 'anoixto');`);
+    const orise = x => s.trexe(`for (const k of document.querySelectorAll('.k-perissotera')) if (k.getAttribute('aria-expanded') !== '${x}') k.click();
+      document.activeElement.blur();`);
+    // η παλέτα όπως τη βλέπει ο χρήστης (Ctrl+K): οι διαθέσιμες εντολές
+    const diathesimes = async () => {
+      await plhktro('k', 'KeyK', 75, 2);
+      await s.perimene(`document.querySelector('#v3-pal-lista li')`, 'άνοιξε η παλέτα');
+      const l = await s.trexe(`return [...document.querySelectorAll('#v3-pal-lista li:not([aria-disabled])')].map(x => x.id.slice(7));`);
+      await plhktro('Escape', 'Escape', 27);
+      await s.perimene(`!document.querySelector('.v3-pal')`);
+      return l;
+    };
+    // «Χρωματισμός»: κρυμμένος από τη σελίδα, όχι από το «⋯» ⇒ μένει μη διαθέσιμος. «Απομόνωση»: το ίδιο, ανενεργή
+    await s.trexe(`document.querySelector('#v3xrk').style.display = 'none'; document.querySelector('#v3apom').disabled = true;`);
+    const kleisto = await diathesimes();
+    assert.deepEqual(await anoixta(), [], 'η παλέτα η ίδια δεν ανοίγει «⋯»');
+    await orise(true);
+    assert.deepEqual(kleisto, await diathesimes(), 'ίδιες εντολές με κλειστό και με ανοιχτό «⋯»');
+    for (const id of ['panel', 'kamera', 'emfanisi', 'metrisi', 'thema', 'paleta']) assert.ok(kleisto.includes(id), id);
+    for (const id of ['xromata', 'apomonosi']) assert.ok(!kleisto.includes(id), id);
+
+    // συντόμευση κρυμμένης εντολής: εκτελείται και το κουμπί της φαίνεται
+    await orise(false);
+    await s.trexe(`window.patimata = []; document.addEventListener('click', e => { const k = e.target.closest('[data-entoli]'); if (k) window.patimata.push(k.dataset.entoli); }, true);`);
+    await plhktro('m', 'KeyM', 77);
+    await s.perimene(`window.patimata.length`, 'το M πάτησε το κουμπί', 5_000);
+    assert.deepEqual(await s.trexe(`return window.patimata;`), ['metrisi']);
+    assert.deepEqual(await anoixta(), ['.v3bar'], 'ανοίγει μόνο η γραμμή της εντολής');
+
+    // το ίδιο από την παλέτα: το μενού που ανοίγει η εντολή είναι ορατό
+    await orise(false);
+    await plhktro('k', 'KeyK', 75, 2);
+    await s.perimene(`document.querySelector('#v3-pal-lista li')`);
+    await s.trexe(`document.querySelector('#v3-pal-emfanisi').click();`);
+    assert.deepEqual(await anoixta(), ['.v3bar']);
+    await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true' && document.querySelector('#v3emf').getClientRects().length`, 'το μενού «Εμφάνιση» φαίνεται', 5_000);
+
+    // εντολή της βασικής προβολής: το «⋯» μένει όπως ήταν
+    await orise(false);
+    await plhktro('k', 'KeyK', 75, 2);
+    await s.perimene(`document.querySelector('#v3-pal-lista li')`);
+    await s.trexe(`document.querySelector('#v3-pal-tomi').click();`);
+    assert.deepEqual(await anoixta(), []);
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
 test('1400 px: όλες οι ομάδες ορατές, κανένα «⋯»· το μενού ανοίγει ομαλά, και στιγμιαία με prefers-reduced-motion', EPILOGES, async () => {
   const s = await anoixe3D(1400);
   try {

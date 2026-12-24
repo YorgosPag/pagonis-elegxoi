@@ -39,10 +39,21 @@ export function deyteraTis(g, riza) {
 }
 
 /**
+ * Θα φαινόταν το στοιχείο αν ήταν ανοιχτό το «⋯» της γραμμής του; Ανοίγει τη γραμμή για μία μέτρηση και την επαναφέρει στο ίδιο
+ * βήμα (δεν ζωγραφίζεται τίποτα). Έτσι ό,τι είναι κρυφό για άλλο λόγο μένει κρυφό.
+ */
+export function fainetaiMeAnoixto(el) {
+  const riza = el.closest('.k-deyteron')?.closest('[data-perissotera="kleisto"]');
+  if (!riza) return false;
+  riza.dataset.perissotera = 'anoixto';
+  try { return el.getClientRects().length > 0; } finally { riza.dataset.perissotera = 'kleisto'; }
+}
+
+/**
  * Συνδέει το «⋯» στις γραμμές που υπάρχουν στη σελίδα· όποια λείπει, αγνοείται.
  * @param {Document} doc
  * @param {readonly object[]} [grammes]
- * @returns {{katastrofi(): void, skanare(): void}}
+ * @returns {{katastrofi(): void, skanare(): void, anoixe(el: Element): void}}
  */
 export function ergaleiaKinitou(doc, grammes = GRAMMES) {
   const klisimo = [];
@@ -53,7 +64,7 @@ export function ergaleiaKinitou(doc, grammes = GRAMMES) {
     doc.head.append(st);
     klisimo.push(() => st.remove());
   }
-  const skanarismata = [];
+  const skanarismata = [], anoigmata = new Map();   // γραμμή → orise
   for (const g of grammes) {
     const riza = doc.querySelector(g.riza);
     if (!riza) continue;
@@ -87,6 +98,7 @@ export function ergaleiaKinitou(doc, grammes = GRAMMES) {
       orise(false); k.focus();
     }, { signal });
     orise(false);
+    anoigmata.set(riza, orise);
     // κουμπιά που προσθέτει η σελίδα αργότερα (π.χ. «Διαγραφή», «Μετακίνηση»)
     const mo = new doc.defaultView.MutationObserver(skanare);
     mo.observe(riza, { childList: true, subtree: !!g.deytera });
@@ -96,5 +108,10 @@ export function ergaleiaKinitou(doc, grammes = GRAMMES) {
       riza.querySelectorAll('.k-deyteron').forEach(el => el.classList.remove('k-deyteron'));
     });
   }
-  return { katastrofi() { ac.abort(); klisimo.forEach(f => f()); }, skanare: () => skanarismata.forEach(f => f()) };
+  return {
+    katastrofi() { ac.abort(); klisimo.forEach(f => f()); },
+    skanare: () => skanarismata.forEach(f => f()),
+    /** Ανοίγει το «⋯» που κρύβει το στοιχείο (εντολή από παλέτα ή συντόμευση)· αν δεν το κρύβει «⋯», δεν κάνει τίποτα. */
+    anoixe(el) { if (fainetaiMeAnoixto(el)) anoigmata.get(el.closest('[data-perissotera]'))?.(true); },
+  };
 }
