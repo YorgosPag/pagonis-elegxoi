@@ -258,7 +258,7 @@ function kleistoSimeio(a, timi, p) {
  * Κάθετοι: περιστρέφονται μαζί με το στοιχείο (αλλιώς η σκίαση του ανοιχτού φύλλου βγαίνει λάθος). Κβαντισμένες θέσεις
  * (Int16) των πλεγμάτων με κινητά στοιχεία γίνονται Float32: αλλιώς ένα φύλλο που ανοίγει έξω από το κουτί του πλέγματος κόβεται.
  * @param o { THREE, meshes, kinita: [{index, arthrosi}] } — index = feature id στο attribute `fid` / `_feature_id_0`.
- * @returns { thesi(timi, {filtro}?) → [{gid, timi}], timi(gid) → number, kinita, exeiPlegma(index) }
+ * @returns { thesi(timi, {filtro, akrives}?) → [{gid, timi}], timi(gid) → number, kinita, exeiPlegma(index) }
  */
 export function elegktisKinisis({ THREE, meshes, kinita }) {
   const deiktes = new Set(kinita.map(k => k.index));
@@ -327,7 +327,10 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
   const trexouses = new Map();   // gid|index → τιμή
   const kleidi = k => k.arthrosi.gid ?? `#${k.index}`;
 
-  function thesi(timi, { filtro } = {}) {
+  // akrives = false (ενδιάμεσα καρέ μιας κίνησης): το κουτί / η σφαίρα του πλέγματος μόνο μεγαλώνουν με τις κορυφές που
+  // κινήθηκαν (φθηνό, ποτέ μικρότερα από το πραγματικό, άρα σωστό frustum culling)· ο πλήρης υπολογισμός σε όλο τον όροφο
+  // (~60–80 ms ανά καρέ σε 1 εκατ. κορυφές) γίνεται μόνο με akrives = true (προεπιλογή, και στο τελευταίο καρέ).
+  function thesi(timi, { filtro, akrives = true } = {}) {
     freskare();
     const t = sfigkse(Number(timi) || 0, 0, 1), kinithikan = [], allagmena = new Set();
     for (const k of kinita) {
@@ -344,6 +347,7 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
           const w = thesiSimeiou(k.arthrosi, t, [tmp.x, tmp.y, tmp.z]);
           tmp.set(w[0], w[1], w[2]).applyMatrix4(Minv);
           pos.setXYZ(v, cl(tmp.x), cl(tmp.y), cl(tmp.z));
+          if (!akrives) { const g = mesh.geometry; tmp.set(pos.getX(v), pos.getY(v), pos.getZ(v)); g.boundingBox?.expandByPoint(tmp); g.boundingSphere?.expandByPoint(tmp); }
         });
         pos.needsUpdate = true; allagmena.add(mesh);
         const nor = mesh.geometry.getAttribute('normal');
@@ -365,7 +369,11 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
       trexouses.set(kleidi(k), t);
       kinithikan.push({ gid: k.arthrosi.gid, timi: t });
     }
-    for (const mesh of allagmena) { mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere(); }
+    for (const mesh of allagmena) {
+      const g = mesh.geometry;
+      if (akrives || !g.boundingBox) g.computeBoundingBox();
+      if (akrives || !g.boundingSphere) g.computeBoundingSphere();
+    }
     return kinithikan;
   }
   const exeiPlegma = index => { freskare(); return plegmata.some(e => e.ana.has(index)); };

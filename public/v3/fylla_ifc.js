@@ -106,7 +106,7 @@ export function fyllaIfc({ THREE, feats, meshes }) {
  * @param {object} o  { THREE, v3 }: v3 = το αντικείμενο του viewer (έχει eswteriko.FL).
  */
 export function fyllaOrofon({ THREE, v3 }) {
-  const ele = new Map();   // rec → ελεγκτής
+  const ele = new WeakMap();   // rec → ελεγκτής (ο όροφος που ξεφορτώνεται δεν κρατιέται στη μνήμη)
   let trexousa = 0;
   const ola = () => {
     const FL = v3?.eswteriko?.FL; if (!FL) return [];
