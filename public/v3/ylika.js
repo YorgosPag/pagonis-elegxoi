@@ -29,9 +29,10 @@ export class KatastasiStoixeion {
 
   get(id, kanali) { return id >= 0 && id < this.n ? this.data[id * 4 + kanali] > 127 : false; }
 
+  /** timi: true / false, ή ένταση 0…1 (ΣΕΛ-ΔΙΑΤ #679: ελαφριά προ-επισήμανση σε πολλά στοιχεία μαζί, π.χ. 0.5). */
   set(id, kanali, timi) {
     if (id < 0 || id >= this.n) return;
-    const v = timi ? 255 : 0;
+    const v = typeof timi === 'number' && timi > 0 && timi < 1 ? Math.round(timi * 255) : (timi ? 255 : 0);
     if (this.data[id * 4 + kanali] === v) return;
     this.data[id * 4 + kanali] = v;
     if (kanali === KANALI.kryfo) this.ekdosiKryfon++;
@@ -158,7 +159,7 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
       .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : '') + (meXroma ? XROMA_KANONA : ''))
       .replace('#include <opaque_fragment>', `\tif (uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
-      .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35);\n#include <premultiplied_alpha_fragment>');
+      .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35 * v3kat.b);\n#include <premultiplied_alpha_fragment>');
   };
   yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes2' : ''}${idAkmon ? '-id' : ''}${lod ? '-lod' : ''}`;
   return yliko;
