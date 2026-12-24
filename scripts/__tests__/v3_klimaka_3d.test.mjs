@@ -119,6 +119,12 @@ test('klimaka3d: τα κουμπιά κουμπώνουν ακριβώς στο 
     t.kare();
     assert.equal(t.keimeno.textContent, `≈ 1:${N}`);
     assert.deepEqual(t.koumpia.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.klim), [String(N)]);
+    // ορατή ένδειξη πέρα από το aria-pressed (#658, σημείο 6): --sea/--on-sea στο πατημένο, --paper/--ink στα υπόλοιπα.
+    for (const x of t.koumpia) {
+      const patimeno = x.getAttribute('aria-pressed') === 'true';
+      assert.equal(x.style.background, patimeno ? 'var(--sea)' : 'var(--paper)', `φόντο κουμπιού 1:${x.dataset.klim}`);
+      assert.equal(x.style.color, patimeno ? 'var(--on-sea)' : 'var(--ink)', `χρώμα κουμπιού 1:${x.dataset.klim}`);
+    }
   }
   assert.equal(t.kliseis.length, KOUMPIA.length);
   assert.ok(t.zitiseis() >= KOUMPIA.length);
