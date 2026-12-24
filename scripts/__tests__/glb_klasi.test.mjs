@@ -192,6 +192,8 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     mkdirSync(join(s.R, 'public'));
     for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), join(s.R, 'scripts', a));
     copyFileSync(join(REPO, 'public/arxeia.js'), join(s.R, 'public/arxeia.js'));
+    mkdirSync(join(s.R, 'public/v3'));
+    copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), join(s.R, 'public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
     const trexe = glb_klasi => {
       writeFileSync(join(s.R, 'config.json'), JSON.stringify({ erga: { dokimi: { fakelos: s.R, montela: s.m, ...(glb_klasi ? { glb_klasi } : {}) } } }));
       return spawnSync(process.execPath, [join(s.R, 'scripts/montela.mjs'), 'dokimi', '--elegxos'], { cwd: s.R, encoding: 'utf8', env: { ...process.env, PAGONIS_CONFIG: undefined } });
