@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { themaDiorthosis, egkyroThema3d, STYL_THEMATON } from '../../public/v3/themata_bcf.js';
-import { guidsXoron, aforaAkinito, themataAkinitou, anoixtaThemata, neoThemaMeletis } from '../../public/v3/themata_meleti.js';
+import { guidsXoron, aforaAkinito, themataAkinitou, anoixtaThemata, neoThemaMeletis, grapseThemaEntolis } from '../../public/v3/themata_meleti.js';
 
 const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G2 = '1aB2cD3eF4gH5iJ6kL7mN8', G3 = '0xYz9wV8uT7sR6qP5oN4mL';
 const opsi = { v: 1, onoma: 'Θέμα', gramma: null, orofos: '5', leitourgia: 'upto',
@@ -57,4 +57,32 @@ test('κοινό module: η μελέτη δεν έχει δικό της αντ�
   for (const m of ['themata_bcf.js', 'themata_vasi.js', 'lista_thematon.js', 'prosarmogeas_v3.js']) assert.ok(s.includes(`./${m}`), m);
   assert.ok(!/function\s+(egkyroThema3d|themaDiorthosis|apothikiThematon|listaThematonUI)\b/.test(s));
   assert.ok(!/localStorage\./.test(s), 'η αποθήκη είναι η κοινή (apothikiThematon)');
+});
+
+// ΕΠΙΛ-ΘΕΜ-02 (#578): «Αίτημα εφαρμογής» — εγγραφή του θέματος εντολής όπως το apothikefse.
+const apothiki = (koini, apotelesma) => {
+  const grammena = [];
+  return { koini, grammena, prosthese: async t => { grammena.push(t); if (apotelesma instanceof Error) throw apotelesma; return apotelesma; } };
+};
+const ftiaxe = st => (st === 'xalasmeno' ? null : { st });
+
+test('τοπική αποθήκη: αποτυχία εγγραφής ⇒ false (όχι ψευδές «Γράφτηκε»)', async () => {
+  assert.equal(await grapseThemaEntolis(apothiki(false, false), ftiaxe, null), false);
+  assert.equal(await grapseThemaEntolis(apothiki(false, null), ftiaxe, null), false);
+  assert.equal(await grapseThemaEntolis(apothiki(false, new Error('γεμάτη')), ftiaxe, null), false);
+  assert.equal(await grapseThemaEntolis(apothiki(false, true), ftiaxe, null), true);
+  assert.equal(await grapseThemaEntolis(apothiki(true, false), ftiaxe, null), false, 'και στην κοινή');
+  assert.equal(await grapseThemaEntolis(apothiki(true, 'id-1'), ftiaxe, null), true);
+});
+
+test('άκυρο θέμα με στιγμιότυπο ⇒ ξανά χωρίς στιγμιότυπο· άκυρο και χωρίς ⇒ τίποτα', async () => {
+  const A = apothiki(false, true);
+  assert.equal(await grapseThemaEntolis(A, ftiaxe, 'xalasmeno'), true);
+  assert.deepEqual(A.grammena, [{ st: null }]);
+  const B = apothiki(false, true);
+  assert.equal(await grapseThemaEntolis(B, ftiaxe, 'kalo'), true);
+  assert.deepEqual(B.grammena, [{ st: 'kalo' }], 'έγκυρο με εικόνα: μένει η εικόνα');
+  const C = apothiki(false, true);
+  assert.equal(await grapseThemaEntolis(C, () => null, 'kalo'), false);
+  assert.deepEqual(C.grammena, [], 'καμία εγγραφή');
 });

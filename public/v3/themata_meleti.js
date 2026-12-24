@@ -73,6 +73,19 @@ export function neoThemaMeletis({ kwd, styl = null, ...r }) {
 }
 
 /**
+ * ΕΠΙΛ-ΘΕΜ-02 (#578): γράφει το θέμα μιας εντολής στην αποθήκη A, όπως το apothikefse:
+ * άκυρο με στιγμιότυπο ⇒ ξανά χωρίς στιγμιότυπο· ΠΑΝΤΑ περιμένει το αποτέλεσμα του prosthese (και στην τοπική αποθήκη),
+ * ώστε αποτυχημένη εγγραφή να μη δείχνει ψευδώς «Γράφτηκε».
+ * @param A αποθήκη θεμάτων (apothikiThematon)· @param ftiaxe stigmiotypo => θέμα ή null· @param st στιγμιότυπο ή null
+ * @returns true μόνο αν το θέμα γράφτηκε
+ */
+export async function grapseThemaEntolis(A, ftiaxe, st = null) {
+  const t = ftiaxe(st) || (st != null ? ftiaxe(null) : null);
+  if (!t) return false;
+  try { return !!(await A.prosthese(t)); } catch { return false; }
+}
+
+/**
  * Στιγμιότυπο PNG που χωρά στη βάση: 640 px· αν ξεπερνά το όριο, 480 και 320 px· αλλιώς null (το θέμα μπαίνει χωρίς εικόνα).
  * Ίδια λογική με της σελίδας ελέγχων (εκεί είναι ακόμη μέσα στην πηγή της σελίδας· μεταφορά εδώ σε επόμενο εισιτήριο).
  */
@@ -184,8 +197,8 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
       },
       grapse: async e => {
         let st = null; try { st = await mikro(P.stigmiotypo()); } catch { /* χωρίς εικόνα */ }
-        const t = themaEntolis({ entoli: e, opsi: P.opsi(e.entoli), stigmiotypo: st, syggrafeas, akinito: kwd });
-        return !!t && (A.koini ? !!(await A.prosthese(t)) : (A.prosthese(t), true));
+        const opsi = P.opsi(e.entoli);
+        return grapseThemaEntolis(A, stigmiotypo => themaEntolis({ entoli: e, opsi, stigmiotypo, syggrafeas, akinito: kwd }), st);
       } });
     pes(r.logos);
   }
