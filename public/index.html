@@ -1961,7 +1961,7 @@ const V3 = (() => {
     const energi = () => tk.katheti ? {katheti: tk.katheti, anapodi: tk.anapodi, metra: tk.metra.timi} : null;
     const kathetes = () => opseis.filter(o => o.tomi.katheti).map(o => ({katheti: o.tomi.katheti, anapodi: o.tomi.anapodi, metra: o.tomi.metra, gramma: o.gramma, orofos: o.orofos, oria: o.oria}));
     const gramma = () => energi() ? LG.grammaTomis(energi(), kathetes()) : null;
-    const protasi = () => LG.protasiOnomatos({katheti: tk.katheti, metra: tk.metra && tk.metra.timi, orizontia: tk.orizontia && tk.orizontiaDiathesimi, ypsos: tk.ypsos && tk.ypsos.sxetiko}, gramma());
+    const protasi = () => LG.protasiOnomatos({katheti: tk.katheti, metra: tk.metra && tk.metra.timi, orizontia: tk.orizontia && tk.orizontiaDiathesimi && !(tk.ypsos && tk.ypsos.arxiki), ypsos: tk.ypsos && tk.ypsos.sxetiko}, gramma());
     const grapseOpseis = () => { try { localStorage.setItem(OK, JSON.stringify(opseis)); return true; } catch (e) { return false; } };
     const f3 = v => +v.toFixed(3);
     // grammi tomis stin katopsi (ISO 128-3): lepti axoniki, paxia akra, veli pros ti theasi, kefalaio gramma sta dyo akra
@@ -2021,7 +2021,7 @@ const V3 = (() => {
       try { navigator.clipboard.writeText(href).then(ok, oxi); } catch (e) { oxi(); }
     };
     try { const q = new URLSearchParams(location.search).get('opsi'); if (q) { arxiki = LG.opsiApoKeimeno(q); if (!arxiki) pes('Ο σύνδεσμος της όψης δεν διαβάζεται.'); } } catch (e) {}
-    v3.on('tomi', k => { tk = k; pressAll('#v3cuts', x => x.dataset.c === 'h' ? k.orizontia : k.katheti === x.dataset.c);
+    v3.on('tomi', k => { tk = k; pressAll('#v3cuts', x => x.dataset.c === 'h' ? k.orizontia && !(k.ypsos && k.ypsos.arxiki) : k.katheti === x.dataset.c);   // eisitirio 731: sto arxiki den kovei
       $('#v3cuts [data-c=h]').disabled = !k.orizontiaDiathesimi; $('#v3sl').hidden = !k.katheti; $('#v3hsl').hidden = !(k.orizontia && k.orizontiaDiathesimi);
       if (k.katheti) { $('#v3ax').textContent = k.katheti + ' ='; if (syr !== $('#v3pos')) $('#v3pos').value = Math.round(k.thesi * 1000); }
       if (k.ypsos && syr !== $('#v3hpos')) $('#v3hpos').value = Math.round(k.ypsos.klasma * 1000);
