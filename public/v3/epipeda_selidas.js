@@ -32,5 +32,5 @@ export const layerOf = (id, x) => allLayers(x).find(l => l.id === id) || {id};
 /** Τα στοιχεία του επιπέδου lid στον τρέχοντα όροφο: πρώτα τα κοινά του ελέγχου, μετά της εκδοχής. */
 export function items(lid, x) { const c = C(x), k = (c.koina || {})[String(x.st.f)] || {}; return [...(k[lid] || []), ...((FO(c, x).items || {})[lid] || [])]; }
 
-/** Οι όροφοι (f) που έχουν υπόβαθρο στο K.floors, με τη σειρά του E.orofoi. */
-export const ypIds = x => x.E.orofoi.map(o => o.f).filter(f => x.K.floors[String(f)]);
+/** Οι όροφοι (f) που έχουν υπόβαθρο στο K.floors, με τη σειρά των ορόφων του έργου (e.orofoi). */
+export const ypIds = ({E: e, K}) => e.orofoi.map(o => o.f).filter(f => K.floors[String(f)]);
