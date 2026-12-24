@@ -5,7 +5,8 @@
 // ΜΟΝΟ μετά από έγκριση (WIP → SHARED, ISO 19650)· εδώ δίνεται μόνο το περιεχόμενο της πρότασης και η εντολή που θα γραφτεί.
 import { einaiIfcGuid } from './themata.js';
 import { KLEISTO } from './filtro_thematon.js';
-import { entoliApoStoixeio } from './entoles.js';
+import { entoliApoStoixeio, keimenoEpivevaiosis } from './entoles.js';
+import { xreiazetaiEpivevaiosi } from './metakinisi.js';
 
 /** Πρόταση ανά τύπο θέματος (BCF TopicType). `entoli` = εντολή του entoles.js που μπορεί να γραφτεί μετά από έγκριση, αλλιώς null.
  *  Παράμετρος: η σελίδα μπορεί να δώσει δικό της πίνακα (π.χ. άλλες προεπιλογές) στην `protasi`. */
@@ -63,4 +64,59 @@ export function protasi(thema, { anaTypo = PROTASEIS_ANA_TYPO, anaKanona = PROTA
 export function entoliProtasis(p, feature, { orofos = null, metatopisi } = {}) {
   if (!p?.entoli || !feature) return null;
   return entoliApoStoixeio(feature, { entoli: p.entoli, orofos, ...(p.entoli === 'metakinisi' ? { metatopisi } : {}) });
+}
+
+export const KEIMENA_EFARMOGIS = Object.freeze({
+  koumpi: 'Αίτημα εφαρμογής', xorisSyndesi: 'Χρειάζεται σύνδεση.', xorisEntoli: 'Η πρόταση δεν μπορεί να γίνει εντολή για αυτό το στοιχείο.',
+  akyro: 'Ακυρώθηκε· δεν γράφτηκε τίποτα.', egine: 'Γράφτηκε το αίτημα (θέμα «Ανοιχτό»)· στο μοντέλο εφαρμόζεται μόνο μετά την έγκριση.', apetyxe: 'Το αίτημα δεν γράφτηκε.',
+});
+
+/**
+ * Εφαρμογή πρότασης ΜΕ ΕΓΚΡΙΣΗ (ISO 19650: WIP → SHARED). Εδώ δεν αλλάζει ποτέ το μοντέλο: μετά από ρητή επιβεβαίωση του χρήστη
+ * γράφεται μόνο η εντολή ως θέμα «Ανοιχτό» (grapse), που εφαρμόζει ο μελετητής και εγκρίνει ο Γιώργος. Καμία εγγραφή χωρίς επιβεβαίωση.
+ * @param r {syndedemenos, orofos, zitaMetatopisi: async feature => {dx,dy,dz}|null (μόνο για μετακίνηση), epivevaiosi: async κείμενο => boolean,
+ *   grapse: async entoli => boolean, orio_epivevaiosis_m}
+ * @returns {Promise<{ok: boolean, logos: string}>}
+ */
+export async function efarmoseProtasi(p, feature, { syndedemenos = false, orofos = null, zitaMetatopisi = async () => null, epivevaiosi, grapse, ...orioi } = {}) {
+  if (!syndedemenos) return { ok: false, logos: KEIMENA_EFARMOGIS.xorisSyndesi };
+  if (!p?.entoli || !feature || typeof epivevaiosi !== 'function' || typeof grapse !== 'function') return { ok: false, logos: KEIMENA_EFARMOGIS.xorisEntoli };
+  let metatopisi;
+  if (p.entoli === 'metakinisi') {
+    metatopisi = await zitaMetatopisi(feature);
+    if (!metatopisi) return { ok: false, logos: KEIMENA_EFARMOGIS.akyro };
+  }
+  let e = entoliProtasis(p, feature, { orofos, metatopisi });
+  if (!e) return { ok: false, logos: KEIMENA_EFARMOGIS.xorisEntoli };
+  if (e.metatopisi && xreiazetaiEpivevaiosi(e.metatopisi, orioi)) e = { ...e, epivevaiothike: true };
+  if (!(await epivevaiosi(keimenoEpivevaiosis(e)))) return { ok: false, logos: KEIMENA_EFARMOGIS.akyro };
+  let ok = false; try { ok = (await grapse(e)) === true; } catch { ok = false; }
+  return { ok, logos: ok ? KEIMENA_EFARMOGIS.egine : KEIMENA_EFARMOGIS.apetyxe };
+}
+
+/**
+ * Το πλαίσιο «Θέματα επιλογής» μέσα στο δοχείο `kouti` (DOM): κρύβεται χωρίς θέματα, αλλιώς γράφει μία γραμμή ανά θέμα και στοιχείο
+ * (σοβαρότητα · τίτλος, πρόταση). Δεν αλλάζει τίποτα στο μοντέλο: μόνο εμφάνιση.
+ * @param omades  το αποτέλεσμα της themataStoixeion
+ * @param efarmogi προαιρετικό (pr, gid, thema) => void: με αυτό κάθε πρόταση-εντολή παίρνει κουμπί «Αίτημα εφαρμογής» (μόνο με πάτημα του χρήστη)
+ * @returns {number} πόσα διαφορετικά θέματα φαίνονται
+ */
+export function zografiseEpilogi(doc, kouti, omades, { anaTypo, anaKanona, efarmogi = null } = {}) {
+  const me = (omades || []).filter(o => o.themata.length);
+  kouti.hidden = me.length === 0;
+  kouti.replaceChildren?.();
+  if (!me.length) return 0;
+  const n = plithosThematon(me), el = (tag, txt) => { const e = doc.createElement(tag); e.textContent = txt; return e; };
+  kouti.append(el('strong', `Θέματα επιλογής: ${n}`));
+  for (const o of me) for (const t of o.themata) {
+    const pr = protasi(t, { ...(anaTypo ? { anaTypo } : {}), ...(anaKanona ? { anaKanona } : {}) }), g = doc.createElement('div');
+    g.style.cssText = 'margin-top:4px';
+    g.append(el('div', `${t.sovarotita} · ${t.titlos}`), el('div', `Πρόταση: ${pr.keimeno}${pr.entoli ? ' (εφαρμόζεται μόνο μετά από έγκριση)' : ''}`));
+    if (efarmogi && pr.entoli) {
+      const b = doc.createElement('button'); b.type = 'button'; b.textContent = KEIMENA_EFARMOGIS.koumpi; b.dataset.entoli = pr.entoli;
+      b.onclick = () => efarmogi(pr, o.gid, t); g.append(b);
+    }
+    g.dataset.gid = o.gid; g.dataset.thema = t.guid; kouti.append(g);
+  }
+  return n;
 }
