@@ -322,6 +322,8 @@ export function mpesMesa(v3, {
         try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* χωρίς άδεια: μένει το σύρσιμο */ }
       }, opts);
       // #579: σταυρόνημα στο κέντρο του καμβά + σύντομη υπενθύμιση, μόνο όσο ο δείκτης είναι κλειδωμένος.
+      // ADR-0017 (εισιτήριο 658): το σταυρόνημα μένει --white και στα δύο θέματα (mix-blend-mode: difference, όχι --paper)·
+      // η υπενθύμιση έχει το ντύσιμο των σκούρων ετικετών του 3D (--sea/--on-sea).
       if (typeof egg.createElement === 'function' && goneas.append) {
         stayronima = egg.createElement('div');
         stayronima.setAttribute('aria-hidden', 'true');
@@ -332,12 +334,12 @@ export function mpesMesa(v3, {
         const orizontia = egg.createElement('div');
         Object.assign(orizontia.style, {
           position: 'absolute', left: '0', top: '50%', width: '100%', height: '2px',
-          transform: 'translateY(-50%)', background: '#fff', mixBlendMode: 'difference',
+          transform: 'translateY(-50%)', background: 'var(--white)', mixBlendMode: 'difference',
         });
         const katheti = egg.createElement('div');
         Object.assign(katheti.style, {
           position: 'absolute', left: '50%', top: '0', width: '2px', height: '100%',
-          transform: 'translateX(-50%)', background: '#fff', mixBlendMode: 'difference',
+          transform: 'translateX(-50%)', background: 'var(--white)', mixBlendMode: 'difference',
         });
         stayronima.append(orizontia, katheti);
         ypodeixiEsc = egg.createElement('div');
@@ -346,8 +348,8 @@ export function mpesMesa(v3, {
         ypodeixiEsc.setAttribute('aria-live', 'polite');
         Object.assign(ypodeixiEsc.style, {
           position: 'absolute', left: '50%', top: '12px', transform: 'translateX(-50%)', zIndex: '4',
-          padding: '6px 12px', borderRadius: '6px', background: 'rgba(20,24,33,.85)', color: '#fff',
-          font: '12px/1.3 system-ui, sans-serif', textAlign: 'center', pointerEvents: 'none', display: 'none',
+          padding: '6px 12px', borderRadius: 'var(--r-sm)', background: 'var(--sea)', color: 'var(--on-sea)',
+          font: 'var(--fw-regular) var(--fs-xs)/1.3 var(--font)', textAlign: 'center', pointerEvents: 'none', display: 'none',
         });
         goneas.append(stayronima, ypodeixiEsc);
       }

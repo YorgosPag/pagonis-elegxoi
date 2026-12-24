@@ -123,11 +123,15 @@ export const MNIMI_PROVOLI = 'meleti_provoli';
 /** ΠΡΟΒΟΛΗ-01: προεπιλογή όταν ο χρήστης δεν έχει επιλέξει: προοπτικό στο «Ρεαλιστικό», αξονομετρικό στο «Σχηματικό». */
 export const provoliProepilogis = styl => (styl === 'realistiko' ? 'prooptiki' : 'orthografiki');
 
-/** Χρώματα της ένδειξης έκδοσης (παράμετρος). */
+/**
+ * Χρώματα της ένδειξης έκδοσης (παράμετρος). ADR-0017 (εισιτήριο 658): τα ζεύγη κατάστασης του koino.css (--okb/--okc,
+ * --fab/--fac, --wab/--wac), με αντίθεση ≥ 4,5:1 και στα δύο θέματα. Το πάχος 2px και τα έντονα του `alli` μένουν, ώστε η
+ * κατάσταση να μη φαίνεται μόνο με χρώμα (WCAG 1.4.1).
+ */
 export const XROMATA_EKDOSIS = Object.freeze({
-  idia: 'background:#e8f5e9;color:#1b5e20;border:1px solid #81c784',
-  alli: 'background:#ffebee;color:#b71c1c;border:2px solid #e53935;font-weight:600',
-  agnosti: 'background:#fff8e1;color:#795548;border:1px solid #ffb300',
+  idia: 'background:var(--okb);color:var(--okc);border:1px solid var(--okc)',
+  alli: 'background:var(--fab);color:var(--fac);border:2px solid var(--fac);font-weight:600',
+  agnosti: 'background:var(--wab);color:var(--wac);border:1px solid var(--wac)',
 });
 
 /**
@@ -231,11 +235,11 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     const m = doc.createElement('p');
     m.className = 'meleti-v3-minima'; m.setAttribute('role', 'status'); m.hidden = true;
     // ΕΠΙΚ-3D-01 (#553): στη ροή του κοινού κοντέινερ κάτω αριστερά (gonia_elegxon.js), όχι σε σταθερή θέση κάτω από τις μπάρες
-    m.style.cssText = 'margin:0;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,.92);color:#123;font-size:12px;line-height:1.4';
+    m.style.cssText = 'margin:0;padding:2px 8px;border-radius:var(--r-sm);background:var(--card);color:var(--ink);font-size:var(--fs-xs);line-height:1.4';
     const e = doc.createElement('p');
     e.className = 'meleti-v3-ekdosi'; e.hidden = true;
     // ΕΠΙΚ-ΜΕΛ-02 (#531): πάνω από τη γραμμή επιλογής (z 3), που κατεβαίνει κάτω της (apofygiGrammis)
-    e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:6px;z-index:4';
+    e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:var(--r-sm);z-index:4';
     const s = doc.createElement('div');
     s.className = 'meleti-v3-styl'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
     // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του

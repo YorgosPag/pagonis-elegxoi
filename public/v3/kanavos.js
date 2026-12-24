@@ -99,7 +99,7 @@ export const ypografiEpipedon = (plana = []) => plana.map(p => [p.normal.x, p.no
 
 // ADR-0017: var(--r-pill) αντί για 9px — στο ύψος αυτής της ετικέτας (~20px) η ακτίνα κόβεται ήδη στο μισό πλάτος,
 // άρα το ίδιο οπτικό αποτέλεσμα (στρογγυλεμένα άκρα σαν «χάπι»), χωρίς δική της τιμή.
-const STYL = '.v3-kanavos-eti{position:absolute;transform:translate(-50%,-50%);padding:3px 6px;border-radius:var(--r-pill);font:600 12px/1.2 Inter,"Segoe UI",Arial,sans-serif;white-space:nowrap;pointer-events:none;z-index:1;border:1px solid currentColor}';
+const STYL = '.v3-kanavos-eti{position:absolute;transform:translate(-50%,-50%);padding:3px 6px;border-radius:var(--r-pill);font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);white-space:nowrap;pointer-events:none;z-index:1;border:1px solid currentColor}';
 
 /**
  * Η σχεδίαση πάνω στον καμβά (ctx του πυρήνα). Σχεδιάζει ΜΟΝΟ όταν αλλάζει κάτι (κάμερα, μέγεθος, ορατοί όροφοι, θέμα, δεδομένα):

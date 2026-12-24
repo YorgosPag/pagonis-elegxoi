@@ -86,3 +86,10 @@ test('άκυρο θέμα με στιγμιότυπο ⇒ ξανά χωρίς σ
   assert.equal(await grapseThemaEntolis(C, () => null, 'kalo'), false);
   assert.deepEqual(C.grammena, [], 'καμία εγγραφή');
 });
+
+test('ADR-0017 (εισιτήριο 658): το πάνελ θεμάτων παίρνει τα tokens του koino.css (όχι τα ανύπαρκτα --text/--border)', () => {
+  const kod = readFileSync(new URL('../../public/v3/themata_meleti.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(kod, /var\(--(text|border)\b/);
+  assert.doesNotMatch(kod, /var\(--[a-z0-9-]+,\s*#/i, 'καμία εφεδρική τιμή hex μέσα στο var()');
+  assert.match(kod, /color:var\(--ink\);border:1px solid var\(--line\)/);
+});

@@ -95,7 +95,7 @@ function perioxesThree(k) {
   const xromaRe = /new THREE\.Color\(/g;
   while ((m = xromaRe.exec(k))) {
     const a = m.index + m[0].length - 1, b = sarosi(k, a);
-    if (b > 0) perioxes.push([a, b]);
+    if (b > 0) perioxes.push([a + 1, b]);
   }
   const ylikoRe = /new THREE\.\w*Material\(\s*\{/g;
   while ((m = ylikoRe.exec(k))) {
@@ -111,7 +111,18 @@ function perioxesThree(k) {
   }
   return perioxes;
 }
-const mesa = (perioxes, i) => perioxes.some(([a, b]) => i > a && i < b);
+/** Βρίσκεται η θέση i μέσα σε ένθετη αγκύλη / παρένθεση (από την αρχή a); ό,τι είναι μέσα σε ένθετη κλήση δεν εξαιρείται. */
+function entheto(k, a, i) {
+  let vathos = 0;
+  for (let t = a; t < i; t++) {
+    const c = k[t];
+    if (c === '\'' || c === '"' || c === '`') { const e = telosString(k, t); if (e >= i) return vathos > 0; t = e; continue; }
+    if (c === '(' || c === '{' || c === '[') vathos++;
+    else if (c === ')' || c === '}' || c === ']') vathos--;
+  }
+  return vathos > 0;
+}
+const mesa = (k, perioxes, i) => perioxes.some(([a, b]) => i >= a && i < b && !entheto(k, a, i));
 
 /**
  * Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος» (CSS `ιδιότητα:` ή, εισιτήριο 659,
@@ -122,14 +133,23 @@ function parabaseis(keimeno, arxeio) {
   const anaArxeio = EIDIKOTITON_ANA_ARXEIO[arxeio];
   const three = perioxesThree(keimeno);
   const hex = '#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\\b';
-  const hexRe = new RegExp(`\\b(background(?:-color)?|border(?:-color)?|color|box-shadow)\\s*:\\s*[^;]*?${hex}`, 'g');
+  // εισιτήριο 658: ΟΛΑ τα hex της τιμής ως το `;`, όχι μόνο το πρώτο (μία φορά το καθένα, ακόμα κι αν το πιάνουν δύο ιδιότητες)
+  const hexRe = /\b(?:background(?:-color)?|border(?:-color)?|color|box-shadow)\s*:/g, hexTimis = new RegExp(hex, 'g'), eidomena = new Set();
   const domRe = new RegExp(`\\.style\\.(?:color|background(?:Color)?|border(?:Color)?|boxShadow)\\s*=\\s*[^;\\n]*?${hex}`, 'g');
   let m;
   while ((m = hexRe.exec(keimeno))) {
-    const h = m[2].toLowerCase(), thesi = m.index + m[0].length - m[2].length;
-    if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h) || anaArxeio?.has(h))) continue;
-    if (mesa(three, thesi)) continue;
-    vr.push(`hex #${h}`);
+    const arxi = m.index + m[0].length, telos = keimeno.indexOf(';', arxi);
+    const timi = keimeno.slice(arxi, telos < 0 ? keimeno.length : telos);
+    let x;
+    hexTimis.lastIndex = 0;
+    while ((x = hexTimis.exec(timi))) {
+      const thesi = arxi + x.index + 1, h = x[1].toLowerCase();
+      if (eidomena.has(thesi)) continue;
+      eidomena.add(thesi);
+      if (h.length === 6 && (EIDIKOTITON.has(h) || SYMVASI_EPILOGIS.has(h) || anaArxeio?.has(h))) continue;
+      if (mesa(keimeno, three, thesi)) continue;
+      vr.push(`hex #${h}`);
+    }
   }
   while ((m = domRe.exec(keimeno))) {
     const h = m[1].toLowerCase();
@@ -138,6 +158,9 @@ function parabaseis(keimeno, arxeio) {
   }
   const pxRe = /\b(border-radius|font-size)\s*:\s*([0-9.]+px)\b/g;
   while ((m = pxRe.exec(keimeno))) vr.push(`${m[1]}:${m[2]}`);
+  // εισιτήριο 658: και το μέγεθος μέσα στη συντομογραφία `font:` (όχι το ύψος γραμμής μετά το `/`)
+  const fontRe = /\bfont\s*:\s*['"`]?\s*(?:\d00\s+|var\(--fw-[a-z]+\)\s+)?([0-9.]+px)/g;
+  while ((m = fontRe.exec(keimeno))) vr.push(`font:${m[1]}`);
   return vr;
 }
 
@@ -187,8 +210,27 @@ test('ADR-0017 (εισιτήριο 659): στενή εξαίρεση μόνο γ
 
 test('ADR-0017 (εισιτήριο 659): hex μετά από ${…} σε template literal πιάνεται', () => {
   assert.deepEqual(parabaseis("el.style.cssText = `background:${x || '#123456'}`;"), ['hex #123456']);
-  assert.deepEqual(parabaseis("const s = `color:${ok ? '#fff' : '#000'}`;"), ['hex #fff']);
+  assert.deepEqual(parabaseis("const s = `color:${ok ? '#fff' : '#000'}`;"), ['hex #fff', 'hex #000']);   // εισιτήριο 658: και το 2ο
   assert.deepEqual(parabaseis("el.style.color = `${ok ? '#fff' : 'red'}`;"), ['hex #fff']);
+});
+
+test('ADR-0017 (εισιτήριο 658): px στο μέγεθος της συντομογραφίας font: πιάνεται, όχι στο ύψος γραμμής', () => {
+  assert.deepEqual(parabaseis("el.style.font = 'x'; const s = { font: '600 13px/1.3 system-ui, sans-serif' };"), ['font:13px']);
+  assert.deepEqual(parabaseis('.a{font:12.5px/1.35 system-ui,sans-serif}'), ['font:12.5px']);
+  assert.deepEqual(parabaseis('.a{font:var(--fw-bold) 11px var(--font)}'), ['font:11px']);
+  assert.deepEqual(parabaseis('.a{font:var(--fw-regular) var(--fs-xs)/18px var(--font)}'), []);
+  assert.deepEqual(parabaseis('.a{font-size:var(--fs-xs);font-weight:600}'), []);
+});
+
+test('ADR-0017 (εισιτήριο 658): η εξαίρεση THREE δεν καλύπτει ένθετη κλήση, ούτε τα επόμενα hex της ίδιας τιμής', () => {
+  // hex μέσα σε κλήση ΜΕΣΑ στην τιμή του color του υλικού: δεν είναι το χρώμα του υλικού
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ color: f({ background: '#123456' }) });"), ['hex #123456']);
+  assert.deepEqual(parabaseis("new THREE.Color(f({ background: '#abcdef' }));"), ['hex #abcdef']);
+  // η ίδια η τιμή του χρώματος (και με τελεστή ?:) μένει εξαιρεμένη
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ color: ok ? '#123456' : '#654321' });"), []);
+  assert.deepEqual(parabaseis("const c = new THREE.Color(ok ? '#123456' : '#654321');"), []);
+  // μετά από εξαίρεση, το επόμενο hex της ίδιας τιμής (εκτός υλικού) πιάνεται
+  assert.deepEqual(parabaseis("new THREE.MeshBasicMaterial({ color: '#123456' }), el.dataset.x = { color: '#abcdef' };"), ['hex #abcdef']);
 });
 
 test('ADR-0017: η εξαίρεση EIDIKOTITON_ANA_ARXEIO είναι ανά αρχείο, όχι global', () => {
