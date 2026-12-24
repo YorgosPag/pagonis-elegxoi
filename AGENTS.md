@@ -50,7 +50,7 @@
 ## Απαγορεύσεις
 - **Ποτέ αρχεία μοντέλου στο `public/`** (`.glb`, `.gltf`, `.bin`, `montelo_*`): τα μοντέλα ζουν μόνο στη βάση. Το ελέγχουν το αυτόματο ανέβασμα και ο έλεγχος του PR.
 - **Ποτέ κλειδιά** (tokens, κωδικοί, service accounts) σε αρχεία ή σε συνομιλία. Τα κλειδιά τα βάζει ο ίδιος ο Γιώργος: GitHub Secrets (`gh secret set`) ή DPAPI στον υπολογιστή του γραφείου.
-- Πλάνο Firebase **Spark** μόνο (ποτέ Blaze/Storage/Functions)· κάθε εντολή Firebase με `--project pagonis-elegxoi`. **Δίσκος (ΔΙΣΚ-01):** `git worktree remove` μετά το merge· σβήσιμο μόνο cache που ξαναφτιάχνονται· κάθε άλλο σβήσιμο με ναι του Γιώργου. Πλήρες: `docs/diskos.md`.
+- Πλάνο Firebase **Spark** μόνο (ποτέ Blaze/Storage/Functions)· κάθε εντολή Firebase με `--project pagonis-elegxoi`. **Δίσκος (ΔΙΣΚ-01):** `git worktree remove` μετά το merge· σβήσιμο μόνο cache που ξαναφτιάχνονται· κάθε άλλο σβήσιμο με ναι του Γιώργου. Πλήρες: `docs/diskos.md`. **Ολοκληρωμένα:** εισιτήριο «ΜΗΤΡΟΟ ΕΡΓΑΣΙΩΝ» (παράγεται από το bot, όχι με το χέρι).
 
 ## Ποιος αλλάζει τι
 

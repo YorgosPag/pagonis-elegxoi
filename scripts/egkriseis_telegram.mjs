@@ -48,6 +48,7 @@ import {
   apotypomaKodika, fylakasKodika, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi,
 } from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
+import { enimeroseMitroo } from './mitroo_ergasion.mjs';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 import { prosorinoSfalma } from './gh_async.mjs';
 import { stamatiseBot } from './bot_stamatima.mjs';
@@ -169,6 +170,8 @@ async function vima(d, pr, onoma, energeia) {
  *  να αργεί λεπτά· το μήνυμα τελευταίο, για να λέει τι απέτυχε. */
 async function metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile }) {
   await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'egkrisi' });
+  // ΜΗΤΡ-ΕΡΓ-01 (#688): το μητρώο ολοκληρωμένων ξαναγράφεται μετά από κάθε merge· σφάλμα του δεν επηρεάζει ποτέ το merge.
+  if (d.mitrooErgasion) await d.mitrooErgasion().catch(e => d.log?.(`μητρώο εργασιών: ${e.message}`));   // μόνο στον πραγματικό βρόχο· τα τεστ δεν καλούν GitHub
 }
 
 /** Το ίχνος μιας απόφασης (ΠΥΛΗ-03 για την έγκριση· ΠΥΛΗ-04 (1): το ίδιο και για την απόρριψη, ώστε αποτυχία του σχολίου
@@ -701,6 +704,7 @@ async function trexe() {
     chatId: String(rythmiseis.chat_id), tg: meKatagrafi(telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), mitroo), gh: pelatesGh(repo => ghCli(repo, spawnSync, { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
+    mitrooErgasion: () => enimeroseMitroo({ log: m => d.log(m) }),
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
