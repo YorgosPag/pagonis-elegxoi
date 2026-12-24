@@ -27,7 +27,7 @@ const STYL = `
 .v3-metrisi .akro{fill:${XROMA};stroke:var(--bg, #fff);stroke-width:1.5}
 .v3-metrisi .elxi{fill:none;stroke:${XROMA};stroke-width:2}
 .v3-metrisi .stavros{stroke:var(--fg, #222);stroke-width:1.5}
-.v3-metrisi .etiketa{font:600 12px/1.2 system-ui,sans-serif;fill:var(--fg, #222);paint-order:stroke;stroke:var(--bg, #fff);stroke-width:4px;stroke-linejoin:round}
+.v3-metrisi .etiketa{font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);fill:var(--fg, #222);paint-order:stroke;stroke:var(--bg, #fff);stroke-width:4px;stroke-linejoin:round}
 `;
 
 /** Οι πραγματικές ακμές και τα τρίγωνα ενός στοιχείου, από τα πλέγματα του ορόφου του (συντεταγμένες σκηνής). */

@@ -385,7 +385,7 @@ export function fantasmata(ctx) {
     etiketa = egg.createElement('div');
     etiketa.className = 'v3-fantasma';
     etiketa.hidden = true;
-    if (etiketa.style) Object.assign(etiketa.style, { position: 'absolute', zIndex: '3', pointerEvents: 'none', padding: '2px 8px', borderRadius: '4px', font: '600 12px/1.4 system-ui, sans-serif', whiteSpace: 'nowrap', boxShadow: '0 1px 3px rgba(0,0,0,.25)' });
+    if (etiketa.style) Object.assign(etiketa.style, { position: 'absolute', zIndex: '3', pointerEvents: 'none', padding: '2px 8px', borderRadius: '4px', font: 'var(--fw-semibold) var(--fs-xs)/1.4 var(--font)', whiteSpace: 'nowrap', boxShadow: '0 1px 3px rgba(0,0,0,.25)' });
     goneas.append?.(etiketa);
   }
   const onoma = id => ctx.flo(id)?.onoma || `Όροφος ${id}`;
