@@ -390,7 +390,7 @@ export function logosAkyrisOpsis(o) {
 
 export function egkyriOpsi(o) {
   if (logosAkyrisOpsis(o)) return null;
-  const t = o.tomi, b = o.bcf, c = b.orthogonal_camera || b.perspective_camera, vis = b.components.visibility;
+  const t = o.tomi, b = o.bcf, c = b.orthogonal_camera || b.perspective_camera, vis = b.components.visibility, arthroseis = kathariArthroseis(o.arthroseis);
   const xyz = p => ({ x: p.x, y: p.y, z: p.z }), koina = { camera_view_point: xyz(c.camera_view_point), camera_direction: xyz(c.camera_direction), camera_up_vector: xyz(c.camera_up_vector), aspect_ratio: arithmos(c.aspect_ratio) ? c.aspect_ratio : 1 };
   return {
     v: EKDOSI_OPSIS, onoma: o.onoma.trim(), gramma: typeof o.gramma === 'string' && o.gramma.length <= 4 ? o.gramma : null,
@@ -402,7 +402,7 @@ export function egkyriOpsi(o) {
     oria: o.oria ? { min: [...o.oria.min], max: [...o.oria.max] } : null,
     apostasi_stoxou: o.apostasi_stoxou,
     // μόνο οι ανοιχτές αρθρώσεις (timi > 0): το κλειστό είναι η προεπιλογή και δεν γράφεται
-    ...(kathariArthroseis(o.arthroseis).length ? { arthroseis: kathariArthroseis(o.arthroseis) } : {}),
+    ...(arthroseis.length ? { arthroseis } : {}),
     bcf: {
       ...(b.orthogonal_camera ? { orthogonal_camera: { ...koina, view_to_world_scale: c.view_to_world_scale } } : { perspective_camera: { ...koina, field_of_view: c.field_of_view } }),
       clipping_planes: b.clipping_planes.map(p => ({ location: xyz(p.location), direction: xyz(p.direction) })),
