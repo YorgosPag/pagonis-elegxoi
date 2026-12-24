@@ -1,4 +1,4 @@
-// ΚΙΝ-03 (#710): ο ανελκυστήρας κινείται στο 3D και σταματά ακριβώς σε κάθε όροφο.
+// ΚΙΝ-03 (εισιτήριο 710): ο ανελκυστήρας κινείται στο 3D και σταματά ακριβώς σε κάθε όροφο.
 // Συνθετικά fixtures (ADR-0007), πραγματικό three του vendor, χωρίς browser. Το `arth` όπως το γράφει η `glb-arthroseis`.
 import './v3_three.mjs';
 import test from 'node:test';
@@ -321,4 +321,43 @@ test('διεπαφή: χωρίς κανέναν ανελκυστήρα η ομά
   r.katastrofi();
   assert.equal(akroates.length, 0);
   assert.equal(U.keimenoStasis({ onoma: 'Υπόγειο', ypsos: -3 }), 'Υπόγειο (−3,00)');
+});
+
+test('stasi(i): δείκτης έξω από τα όρια κόβεται στα άκρα, δεκαδικός στρογγυλεύεται, μη αριθμός ⇒ η χαμηλότερη', () => {
+  const { v3, m } = v3Pseftiko();
+  const c = A.anelkystiresOrofon({ THREE, v3 });   // χωρίς raf: αμέσως
+  assert.equal(c.stasi(99).onoma, '3ος');
+  assert.ok(Math.abs(katoY(m, 0) - 9.62) < EPS);
+  assert.equal(c.stasi(-5).onoma, 'Ισόγειο');
+  assert.equal(c.stasi(1.6).onoma, '2ος');
+  assert.equal(c.stasi(1.4).onoma, '1ος');
+  assert.equal(c.stasi('2').onoma, '2ος');
+  assert.equal(c.stasi('x').onoma, 'Ισόγειο');
+  assert.equal(c.stasi(undefined).onoma, 'Ισόγειο');
+  assert.equal(c.trexousaStasi(), 0);
+});
+
+test('▲ / ▼ όταν η θέση του IFC δεν είναι στάση (διπλότυπη στάθμη): η επόμενη προς τη φορά ΣΤΟ ΥΨΟΣ, ή null· και με άξονα προς τα κάτω', () => {
+  const me = (Stops, extra = {}) => {
+    const f = feats();
+    f[0] = { ...f[0], arth: PRISMATIC({ Stops, ...extra }) };
+    const c = A.anelkystiresOrofon({ THREE, v3: v3Pseftiko({ f }).v3 });
+    assert.equal(c.trexousaStasi(), null, 'η θέση του IFC δεν είναι στάση');
+    return c;
+  };
+  // Άξονας προς τα πάνω: η στάθμη 0,02 (δάπεδο θαλάμου) πέφτει ως διπλότυπο της 0,035 ⇒ όλες οι στάσεις πάνω από τον θάλαμο.
+  let c = me([0.035, 0.02, 3.2]);
+  assert.deepEqual(c.anelkystires()[0].staseis.map(s => s.ypsos), [0.035, 3.2]);
+  assert.equal(c.kato(), null, '▼: καμία στάση από κάτω');
+  assert.equal(c.trexousaStasi(), null, 'καμία κίνηση');
+  assert.equal(c.pano().ypsos, 0.035, '▲: η αμέσως πάνω');
+  assert.equal(c.trexousaStasi(), 0);
+
+  // Άξονας προς τα κάτω (το t μεγαλώνει προς τα κάτω): η 0,02 διπλότυπο της 0,005 ⇒ όλες οι στάσεις κάτω από τον θάλαμο.
+  const kato = { AxisDirection: [0, -1, 0] };
+  c = me([0.005, 0.02, -3], kato);
+  assert.deepEqual(c.anelkystires()[0].staseis.map(s => s.ypsos), [-3, 0.005]);
+  assert.equal(c.pano(), null, '▲: καμία στάση από πάνω (όχι προς τα κάτω)');
+  assert.equal(c.kato().ypsos, 0.005, '▼: η αμέσως κάτω, όχι η πιο μακρινή');
+  assert.equal(c.trexousaStasi(), 1);
 });
