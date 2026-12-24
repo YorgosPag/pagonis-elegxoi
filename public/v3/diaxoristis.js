@@ -68,8 +68,8 @@ export const CSS = `.diax{display:none}
 .prov-dipla .pw>.plate.k2{flex:var(${METAVLITI},${ARXIKO}) 1 0;min-width:0}
 .prov-dipla .pw>.plate.v3p{flex:calc(1 - var(${METAVLITI},${ARXIKO})) 1 0;min-width:0}
 .prov-dipla .pw>.diax{display:block;flex:0 0 6px;align-self:stretch;margin:0 -5px;position:relative;cursor:col-resize;touch-action:none;z-index:2;outline:none}
-.prov-dipla .pw>.diax::after{content:"";position:absolute;top:0;bottom:0;left:2px;width:2px;border-radius:1px;background:transparent;transition:background .12s}
-.prov-dipla .pw>.diax:hover::after,.prov-dipla .pw>.diax:focus-visible::after,.prov-dipla .pw>.diax.syrsimo::after{background:var(--accent,var(--ink,#1c7ed6))}
+.prov-dipla .pw>.diax::after{content:"";position:absolute;top:0;bottom:0;left:2px;width:2px;border-radius:var(--r-sm);background:transparent;transition:background .12s}
+.prov-dipla .pw>.diax:hover::after,.prov-dipla .pw>.diax:focus-visible::after,.prov-dipla .pw>.diax.syrsimo::after{background:var(--ink)}
 }
 body.diax-syrsimo{cursor:col-resize;user-select:none}
 body.diax-syrsimo iframe,body.diax-syrsimo canvas,body.diax-syrsimo svg{pointer-events:none}`;
