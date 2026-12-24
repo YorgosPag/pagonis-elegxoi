@@ -21,6 +21,7 @@ export function opseis(ctx) {
       },
       oria: b.isEmpty() ? null : { min: b.min.toArray(), max: b.max.toArray() },
       apostasi_stoxou: apostasi > 0 ? apostasi : 1,
+      // άμυνα σε βάθος: η egkyriOpsi καθαρίζει ξανά στην αποθήκευση· εδώ μόνο για να μη μπει χαλασμένη κατάσταση στο αντικείμενο
       ...(ctx.arthroseis ? { arthroseis: kathariArthroseis(ctx.arthroseis.katastasi()) } : {}),
       bcf: { ...k.bcf, clipping_planes: t.bcf.clipping_planes, components: { visibility: o.visibility } },
     };
