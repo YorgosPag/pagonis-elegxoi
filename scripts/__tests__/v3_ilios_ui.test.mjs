@@ -26,7 +26,7 @@ class Stoixeio extends EventTarget {
   remove() { if (this.parentElement) this.parentElement.paidia = this.parentElement.paidia.filter(c => c !== this); this.parentElement = null; }
   get ownerDocument() { return this.egg; }
   ola() { return [this, ...this.paidia.flatMap(p => p.ola())]; }
-  vres(cls) { return this.ola().find(x => x.className === cls); }
+  vres(cls) { return this.ola().find(x => x.className.split(' ').includes(cls)); }
   click() { this.dispatchEvent(Object.assign(new Event('click'), { detail: 1 })); }
 }
 
@@ -176,9 +176,9 @@ test('URL στην αρχή: ?ilios=… περιμένει τη θέση έργ�
   assert.equal(t.ui.api.stigmi(), '2026-12-21T12:00');
   const n = neo({ search: '?nyxta=1' });
   assert.equal(n.ui.api.tropos(), 'nyxta');
-  assert.equal(n.goneas.ola().some(x => x.className === 'v3-ilios'), true);
+  assert.equal(n.goneas.ola().some(x => x.className.split(' ').includes('v3-ilios')), true);
   n.ak.abort();
-  assert.equal(n.goneas.ola().some(x => x.className === 'v3-ilios'), false);
+  assert.equal(n.goneas.ola().some(x => x.className.split(' ').includes('v3-ilios')), false);
   assert.equal(n.fonto(), '#ffffff');
 });
 

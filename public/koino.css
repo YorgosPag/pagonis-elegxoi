@@ -263,6 +263,9 @@
 .k-pedio:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .k-pedio:disabled{opacity:.5;cursor:not-allowed}
 @media (pointer:coarse){.k-pedio{min-height:var(--touch)}}
+/* [hidden] νικά το display των κλάσεων (ADR-0017, εισιτήριο 644): κουμπί, πεδίο ή σήμα που κρύβεται με .hidden = true
+   δεν ξαναφαίνεται επειδή το .k-btn / .k-sima ορίζουν display:inline-flex (HTML, «the hidden attribute»). */
+.k-btn[hidden],.k-pedio[hidden],.k-sima[hidden]{display:none}
 
 /* ---- 6. Μενού (dropdown, εισιτήριο 112, απόφαση Γιώργου 21/12): λογική στο menou.js ----
    <span class="k-menou"><button class="k-menou-koumpi">Εμφάνιση: Σκίαση ▾</button><div class="k-menou-lista" role="menu">…</div></span>

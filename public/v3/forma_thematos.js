@@ -49,18 +49,18 @@ export function thesiFormas({ x, y }, { w, h }, { vw, vh }, { pano = 0, akri = 4
   return { left: Math.round(left), top: Math.round(top), maxHeight: Math.round(maxHeight) };
 }
 
+// ADR-0017 (#644): μόνο tokens και κλάσεις του koino.css, χωρίς εφεδρικά hex. Πεδία = .k-pedio, «Αποθήκευση» =
+// .k-btn .k-btn--kyrio, τα υπόλοιπα κουμπιά = .k-btn· το πατημένο μικρόφωνο (aria-pressed=true) παίρνει τη σήμανση
+// του .k-btn[aria-pressed="true"] (WAI-ARIA APG, Button), όχι δική του.
 const STYL = `
-.forma-thematos{display:grid;gap:6px;margin:6px 0;padding:8px;border:1px solid var(--line,var(--border,#bbb));border-radius:8px;font-size:13px}
+.forma-thematos{display:grid;gap:var(--sp-2);margin:var(--sp-2) 0;padding:var(--sp-2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);font-size:var(--fs-sm)}
 .forma-thematos[hidden],.forma-thematos [hidden]{display:none!important}
 .forma-thematos label{display:grid;gap:2px}
-.forma-thematos .v3th-r{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
-.forma-thematos button,.forma-thematos select,.forma-thematos input,.forma-thematos textarea{font:inherit;min-height:32px}
-.forma-thematos .forma-thematos-perilipsi{margin:0;font-size:12px}
-.forma-thematos .v3-plaisio{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:0;padding:4px 6px;font-size:12px;border:1px solid var(--line,var(--border,#bbb));border-radius:6px}
-.forma-thematos .v3-plaisio dt{opacity:.7}.forma-thematos .v3-plaisio dd{margin:0;overflow-wrap:anywhere}
-.forma-thematos .k2-foni{align-items:center}.forma-thematos .k2-foni-n{font-size:11px;opacity:.75}.forma-thematos .k2-foni-n:empty{display:none}
-.forma-thematos button[aria-pressed=true]{background:var(--pink,#c2410c);color:var(--on-accent,#fff);border-color:var(--pink,#c2410c)}
-.forma-thematos button[type=submit]{font-weight:600}`;
+.forma-thematos .v3th-r{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:end}
+.forma-thematos .forma-thematos-perilipsi{margin:0;font-size:var(--fs-xs)}
+.forma-thematos .v3-plaisio{display:grid;grid-template-columns:auto 1fr;gap:1px var(--sp-2);margin:0;padding:var(--sp-1) var(--sp-2);font-size:var(--fs-xs);border:1px solid var(--line);border-radius:var(--r-sm)}
+.forma-thematos .v3-plaisio dt{color:var(--mute)}.forma-thematos .v3-plaisio dd{margin:0;overflow-wrap:anywhere}
+.forma-thematos .k2-foni{align-items:center}.forma-thematos .k2-foni-n{font-size:var(--fs-xs);color:var(--mute)}.forma-thematos .k2-foni-n:empty{display:none}`;
 
 function valeStyl(doc) {
   if (!doc?.head || [...(doc.head.children || [])].some(x => x.id === 'forma-thematos-styl')) return;
@@ -96,18 +96,18 @@ export function formaThematos(doc, { prothema = 'v3th', forma = null, prostheta 
   const perilipsi = el('p', { id: I.perilipsi, className: 'forma-thematos-perilipsi' });
   const plEl = el('div', { className: 'v3-plaisio-forma' });
   const prEl = el('div', { className: 'v3-forma-prostheta' });
-  const titlos = el('input', { id: I.titlos, type: 'text', maxlength: '200', autocomplete: 'off' });
-  const entoli = el('textarea', { id: I.entoli, rows: '3', maxlength: '4000' });
-  const prev = epilogi(el('select', { id: I.proigoumeno }), [{ timi: '', onoma: '—' }]);
+  const titlos = el('input', { id: I.titlos, className: 'k-pedio', type: 'text', maxlength: '200', autocomplete: 'off' });
+  const entoli = el('textarea', { id: I.entoli, className: 'k-pedio', rows: '3', maxlength: '4000' });
+  const prev = epilogi(el('select', { id: I.proigoumeno, className: 'k-pedio' }), [{ timi: '', onoma: '—' }]);
   const prevL = etiketa(K.proigoumeno, prev, { className: 'v3th-prev' }); prevL.hidden = true;
-  const mic = el('button', { id: I.foni, type: 'button', 'aria-pressed': 'false', title: K.foniT }, K.foni); mic.hidden = true;
+  const mic = el('button', { id: I.foni, className: 'k-btn', type: 'button', 'aria-pressed': 'false', title: K.foniT }, K.foni); mic.hidden = true;
   const micn = el('span', { id: I.foniN, className: 'k2-foni-n', role: 'status' });
-  const typos = epilogi(el('select', { id: I.typos, title: K.typosT }), TYPOI_XEIROKINITON.map((t, i) => ({ timi: t, onoma: t, pro: i === 0 })));
+  const typos = epilogi(el('select', { id: I.typos, className: 'k-pedio', title: K.typosT }), TYPOI_XEIROKINITON.map((t, i) => ({ timi: t, onoma: t, pro: i === 0 })));
   const typosL = el('label', { for: I.typos }, K.typos);
-  const sovarotita = epilogi(el('select', { id: I.sovarotita }), SOVAROTITES.map(s => ({ timi: s, onoma: s, pro: s === SOVAROTITA_PROEPILOGI })));
-  const ypefthynos = epilogi(el('select', { id: I.ypefthynos }), epilogesYpefthynou());
-  const ok = el('button', { type: 'submit' }, K.apothikefsi);
-  const ak = el('button', { id: I.akyro, type: 'button' }, K.akyro);
+  const sovarotita = epilogi(el('select', { id: I.sovarotita, className: 'k-pedio' }), SOVAROTITES.map(s => ({ timi: s, onoma: s, pro: s === SOVAROTITA_PROEPILOGI })));
+  const ypefthynos = epilogi(el('select', { id: I.ypefthynos, className: 'k-pedio' }), epilogesYpefthynou());
+  const ok = el('button', { type: 'submit', className: 'k-btn k-btn--kyrio' }, K.apothikefsi);
+  const ak = el('button', { id: I.akyro, className: 'k-btn', type: 'button' }, K.akyro);
   const grammi = (...x) => { const d = el('div', { className: 'v3th-r' }); d.append(...x); return d; };
   const foniR = grammi(mic, micn); foniR.className = 'v3th-r k2-foni';
   fo.append(perilipsi, plEl, prEl, etiketa(K.titlos, titlos), etiketa(K.entoli, entoli), prevL, foniR,
