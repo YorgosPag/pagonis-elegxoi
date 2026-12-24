@@ -1,4 +1,4 @@
-// ADR-0016: κάθε στοιχείο διεπαφής στα public/*.js και public/v3/*.js χρησιμοποιεί τα tokens/κλάσεις
+// ADR-0017: κάθε στοιχείο διεπαφής στα public/*.js και public/v3/*.js χρησιμοποιεί τα tokens/κλάσεις
 // του koino.css — καμία νέα hardcoded τιμή χρώματος, γωνίας ή μεγέθους γραμματοσειράς. Μέχρι να ολοκληρωθεί
 // η σταδιακή μετάβαση, τα αρχεία που ακόμη δεν έχουν μεταφερθεί μένουν σε μία λίστα-όριο (scripts/koino_palia.json)
 // που ΜΟΝΟ μικραίνει: το τεστ κοκκινίζει σε κάθε νέα παράβαση εκτός λίστας, και σε κάθε αρχείο της λίστας που
@@ -13,7 +13,7 @@ const PUBLIC = fileURLToPath(new URL('../../public/', import.meta.url));
 const BASELINE_PATH = fileURLToPath(new URL('../koino_palia.json', import.meta.url));
 
 // Χρώματα ειδικοτήτων/δεδομένων (S/A/I/Q/F/P/M/E/T, παλέτα Okabe–Ito για αχρωματοψία): εξαιρούνται ρητά
-// (ADR-0016, όπως και το ίδιο το koino.css λέει στην κεφαλίδα του) — ζουν στη λογική των ελέγχων/δεδομένων,
+// (ADR-0017, όπως και το ίδιο το koino.css λέει στην κεφαλίδα του) — ζουν στη λογική των ελέγχων/δεδομένων,
 // όχι στο ντύσιμο της διεπαφής.
 const EIDIKOTITON = new Set([
   '0072b2', '009e73', '0aa5c8', '117733', '2e9d4f', '332288', '44aa99', '56b4e9',
@@ -48,7 +48,7 @@ function parabaseis(keimeno) {
   return vr;
 }
 
-test('ADR-0016: η λίστα-όριο του koino.css μόνο μικραίνει', () => {
+test('ADR-0017: η λίστα-όριο του koino.css μόνο μικραίνει', () => {
   const baseline = new Set(JSON.parse(readFileSync(BASELINE_PATH, 'utf8')));
   const arxeia = olaTaArxeia();
   const arxeioSet = new Set(arxeia);
@@ -67,7 +67,7 @@ test('ADR-0016: η λίστα-όριο του koino.css μόνο μικραίν�
 
   assert.deepEqual(
     neesParabaseis, [],
-    `Νέα παράβαση του κοινού συστήματος σχεδίασης (ADR-0016), εκτός scripts/koino_palia.json:\n${neesParabaseis.join('\n')}`,
+    `Νέα παράβαση του κοινού συστήματος σχεδίασης (ADR-0017), εκτός scripts/koino_palia.json:\n${neesParabaseis.join('\n')}`,
   );
   assert.deepEqual(
     xorisPiaParabasi, [],

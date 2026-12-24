@@ -7,7 +7,7 @@
 // τίτλου, «Από προηγούμενο», Υπαγόρευση, λίστα «Υπεύθυνος»· εδώ προστίθενται μόνο τα δικά της (ακίνητο, όψη).
 // Επειδή η αποθήκη είναι η ίδια με του κτιρίου και το θέμα δένεται με IfcGuid, ένα θέμα της μελέτης φαίνεται και στο 3D του
 // κτιρίου, και το αντίστροφο (όσα θέματα του κτιρίου αγγίζουν χώρους του ακινήτου φαίνονται στη λίστα της μελέτης).
-import { themaDiorthosis } from './themata_bcf.js';
+import { themaDiorthosis, themaEntolis } from './themata_bcf.js';
 import { apothikiThematon } from './themata_vasi.js';
 import { listaThematonUI } from './lista_thematon.js';
 import { prosarmogeasV3 } from './prosarmogeas_v3.js';
@@ -19,7 +19,8 @@ import { ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 import { gidLista } from './logiki.js';
 import { koutiOthonis, thesiKoumpiou, thesiMenou, stoixeiaMenou, epomenoEnergo, syrsimoDexiou, einaiPliktroNeouThematos, PLIKTRO_NEOU_THEMATOS } from './grigoro_thema.js';
 import { enosiKoution } from './syndesi_opseon.js';
-import { themataStoixeion, plithosThematon, protasi } from './themata_stoixeiou.js';
+import { themataStoixeion, zografiseEpilogi, efarmoseProtasi } from './themata_stoixeiou.js';
+import { diavaseMetra } from './metakinisi.js';
 
 export const KEIMENA = Object.freeze({
   koumpi: '+ Νέο θέμα', koumpiT: `Νέο θέμα από τα επιλεγμένα στοιχεία του ακινήτου, με την όψη και στιγμιότυπο (πλήκτρο ${PLIKTRO_NEOU_THEMATOS.pliktra}, ή δεξί κλικ → «Νέο θέμα»)`,
@@ -159,16 +160,35 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
   const deixeEpilogi = () => {
     let gids = []; try { gids = P.epilegmena().gid; } catch { /* καμία επιλογή */ }
     const omades = themataStoixeion(dikaThemata(), gids).filter(o => o.themata.length);
-    epilogi.hidden = omades.length === 0;
-    epilogi.replaceChildren?.();
-    if (!omades.length) return;
-    const k = el('strong', null, `Θέματα επιλογής: ${plithosThematon(omades)}`); epilogi.append(k);
-    for (const o of omades) for (const t of o.themata) {
-      const pr = protasi(t), g = el('div'); g.style.cssText = 'margin-top:4px';
-      g.append(el('div', null, `${t.sovarotita} · ${t.titlos}`), el('div', null, `Πρόταση: ${pr.keimeno}${pr.entoli ? ' (εφαρμόζεται μόνο μετά από έγκριση)' : ''}`));
-      g.dataset.gid = o.gid; g.dataset.thema = t.guid; epilogi.append(g);
-    }
+    zografiseEpilogi(doc, epilogi, omades, { efarmogi });
   };
+  /** Το feature του GLB του επιλεγμένου στοιχείου με αυτό το GlobalId (για την εντολή). */
+  const featureGid = gid => {
+    for (const { orofos, id } of v3?.epilogi?.epilegmena?.() || []) {
+      const f = (v3.stoixeia?.(orofos) || [])[id];
+      if (f && gidLista(f.gid).includes(gid)) return { f, orofos };
+    }
+    return null;
+  };
+  /** ΕΠΙΛ-ΘΕΜ-01 (#578): «Αίτημα εφαρμογής»: μόνο με πάτημα του χρήστη και επιβεβαίωση· γράφει θέμα «Ανοιχτό» (WIP), όχι αλλαγή μοντέλου. */
+  async function efarmogi(pr, gid) {
+    const x = featureGid(gid), win = doc.defaultView;
+    if (!x) { pes('Διάλεξε πρώτα το στοιχείο.'); return; }
+    const r = await efarmoseProtasi(pr, x.f, { syndedemenos: !!syggrafeas, orofos: orofosOnoma(x.orofos),
+      epivevaiosi: k => (win?.confirm ? win.confirm(k) : false),
+      zitaMetatopisi: async () => {
+        const t = win?.prompt?.('Μετακίνηση dx dy dz σε μέτρα (π.χ. 0,10 0 0):', '');
+        if (!t) return null;
+        const [dx, dy, dz] = [...String(t).trim().split(/\s+/), '', '', ''].slice(0, 3).map(diavaseMetra);
+        return [dx, dy, dz].every(v => v != null) ? { dx, dy, dz } : null;
+      },
+      grapse: async e => {
+        let st = null; try { st = await mikro(P.stigmiotypo()); } catch { /* χωρίς εικόνα */ }
+        const t = themaEntolis({ entoli: e, opsi: P.opsi(e.entoli), stigmiotypo: st, syggrafeas, akinito: kwd });
+        return !!t && (A.koini ? !!(await A.prosthese(t)) : (A.prosthese(t), true));
+      } });
+    pes(r.logos);
+  }
   v3?.on?.('epilogi', deixeEpilogi);
   const ananeose = () => {
     const dika = dikaThemata();
