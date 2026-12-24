@@ -88,44 +88,56 @@ test('Φ1β-1 pocheOrato = Plane.intersectsBox: κουτί που κόβεται
   assert.equal(pocheOrato(kouti, plMakria), false, 'κουτί τομής μακριά: κανένα επίπεδο δεν περνά από το στερεό');
 });
 
-test('Φ1β-1 tomes.js: poche μόνο στους ορόφους που τέμνει ενεργό επίπεδο (οριζόντια, κατακόρυφη, κουτί)', () => {
+test('Φ1β-1 tomes.js: poche μόνο στους ορόφους που τέμνει ενεργό επίπεδο (οριζόντια, κατακόρυφη, κουτί)', tc => {
+  // ΤΟΜΗ-DEB-01 (#585): το gemisma.kommena ενημερώνεται πλέον 100 ms μετά (ριπή γεγονότων)· προχωράμε τον πλασματικό
+  // χρόνο μετά από κάθε αλλαγή, πριν δούμε το αποτέλεσμα στο oratoPoche.
+  tc.mock.timers.enable({ apis: ['setTimeout'] });
   const { ctx } = neoCtx();
   const t = tomes(ctx); ctx.tomes = t;
   ctx.epilogi = { trexousa: null };
   // οριζόντια (ενεργή από προεπιλογή): ύψος τομής ορόφου 1 = 4,00 → κόβει ΜΟΝΟ τον όροφο 1 (3..6)
   t.efarmogi();
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['1']);
   // με τομή οι όψεις μένουν διπλές: ανάποδα τρίγωνα (καθρεφτισμένα κομμάτια) δεν πετιούνται, κανένα κούφωμα μέσα από τοίχο
   for (const r of ctx.FL.values()) assert.equal(r.meshes[0].material.side, THREE.DoubleSide, `όροφος ${r.id} με τομή`);
   // χωρίς τομή: κανένα poche, και οι δύο όψεις
   t.api.orizontia(false);
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), []);
   assert.equal(ctx.FL.get('1').meshes[0].material.side, THREE.DoubleSide);
   // κατακόρυφη στη μέση: περνά από όλους
   t.api.katheti('x'); t.api.thesi(0.5);
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['0', '1', '2']);
   t.api.katheti('y');
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['0', '1', '2']);
   t.api.katheti(null);
   // κατακόρυφη μόνη της, σε στερεό που δεν τη φτάνει: μετακινώ τον όροφο 2 έξω από το επίπεδο x = 0
   const k2 = ctx.FL.get('2').gemisma.koutia[0];
   k2.min.x = 1; k2.max.x = 4;
   t.api.orizontia(false); t.api.katheti('x'); t.api.thesi(0.5);
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['0', '1']);
   t.api.katheti(null);
   k2.min.x = -5; k2.max.x = 5;
   // (η οριζόντια μένει κλειστή: μετρά μόνο το κουτί)
   // κουτί πλατύτερο από τα στερεά, ύψος 1..2: τα 4 κατακόρυφα επίπεδα δεν περνούν από κανένα, τα 2 οριζόντια μόνο από τον 0
   t.api.kouti(true, { min: [-6, 1, -6], max: [6, 2, 6] });
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['0']);
   // στενό κουτί: τα κατακόρυφα επίπεδά του είναι άπειρα (Plane.intersectsBox) και «τέμνουν» και τους ορόφους 1, 2·
   // όμως αυτοί είναι ολόκληρα πάνω από το πάνω επίπεδο (y ≤ 2) ⇒ δεν φαίνονται καθόλου ⇒ ούτε poche (Φ1γ)
   t.api.kouti(true, { min: [-2, 1, -2], max: [2, 2, 2] });
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['0']);
   // κουτί που περικλείει ολόκληρο τον όροφο 2 και κόβει τον 1 στο κάτω επίπεδό του
   t.api.kouti(true, { min: [-6, 5, -6], max: [6, 10, 6] });
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['1']);
   t.api.kouti(false);
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), []);
 });
 
@@ -145,17 +157,22 @@ test('Φ1γ pocheOrato: στερεό έξω από στενό κουτί → ό�
   assert.equal(pocheOrato(kouti, [pl([0, -1, 0], -5), pl([1, 0, 0], -1)]), false, 'κατακόρυφη κόβει, οριζόντια το κόβει όλο (y ≤ −5)');
 });
 
-test('Φ1γ tomes.js: οριζόντια + κατακόρυφη — poche μόνο στους ορόφους που κόβονται ΚΑΙ φαίνονται', () => {
+test('Φ1γ tomes.js: οριζόντια + κατακόρυφη — poche μόνο στους ορόφους που κόβονται ΚΑΙ φαίνονται', tc => {
+  // ΤΟΜΗ-DEB-01 (#585): βλ. σχόλιο στο προηγούμενο τεστ για τον πλασματικό χρόνο.
+  tc.mock.timers.enable({ apis: ['setTimeout'] });
   const { ctx } = neoCtx();
   const t = tomes(ctx); ctx.tomes = t;
   ctx.epilogi = { trexousa: null };
   const k1 = ctx.FL.get('1').gemisma.koutia[0];
   k1.min.x = 1; k1.max.x = 4;   // όροφος 1 ολόκληρα στο x > 0
   t.efarmogi();                 // οριζόντια του ορόφου 1 (y ≤ 4): κόβει τον 1, κρατά τον 0, αφήνει τον 2 όλο απ' έξω
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['1']);
   t.api.katheti('x'); t.api.thesi(0.5);   // x ≥ 0: κόβει τους 0 και 2, κρατά ολόκληρο τον 1
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['0', '1'], 'ο 2 «τέμνεται» από την κατακόρυφη αλλά είναι όλος πάνω από την οριζόντια');
   t.api.anapodi();                        // x ≤ 0: ο 1 ολόκληρος στην κομμένη πλευρά
+  tc.mock.timers.tick(100);
   assert.deepEqual(oratoPoche(ctx), ['0']);
 });
 
