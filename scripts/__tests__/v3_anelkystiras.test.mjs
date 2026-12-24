@@ -361,3 +361,66 @@ test('▲ / ▼ όταν η θέση του IFC δεν είναι στάση (δ
   assert.equal(c.kato().ypsos, 0.005, '▼: η αμέσως κάτω, όχι η πιο μακρινή');
   assert.equal(c.trexousaStasi(), 1);
 });
+
+test('δύο θάλαμοι χωρίς GlobalId: ο καθένας έχει δική του θέση και επιλέγεται χωριστά', () => {
+  const thal = x => ({ n: `ΘΑΛ-${x}`, ifc: 'IfcTransportElement.ELEVATOR', arth: PRISMATIC(), bb: [x, 0.02, 1, x + 2, 2.3, 3] });
+  const { v3, m } = v3Pseftiko({ f: [thal(1), thal(10)] });
+  const c = A.anelkystiresOrofon({ THREE, v3 });
+  const ids = c.anelkystires().map(a => a.gid);
+  assert.equal(new Set(ids).size, 2, `διαφορετικά κλειδιά: ${ids}`);
+  assert.ok(ids.every(Boolean));
+  c.stasi(1);
+  assert.deepEqual([katoY(m, 0), katoY(m, 1)].map(y => +y.toFixed(3)), [3.22, 0.02], 'κινείται μόνο ο πρώτος');
+  assert.equal(c.epilexe(ids[1]), ids[1]);
+  c.stasi(2);
+  assert.deepEqual([katoY(m, 0), katoY(m, 1)].map(y => +y.toFixed(3)), [3.22, 6.42], 'μετά την επιλογή μόνο ο δεύτερος');
+});
+
+test('epilexe: άγνωστο gid δεν αλλάζει την επιλογή· null ⇒ ο πρώτος', () => {
+  const f = feats();
+  f.push({ n: 'ΘΑΛ-2', ifc: 'IfcTransportElement.ELEVATOR', gid: 'GID-2', arth: PRISMATIC(), bb: [40, 0.02, 1, 42, 2.3, 3] });
+  const c = A.anelkystiresOrofon({ THREE, v3: v3Pseftiko({ f }).v3 });
+  assert.equal(c.epilexe('GID-2'), 'GID-2');
+  assert.equal(c.epilexe('ΑΓΝΩΣΤΟ'), 'GID-2');
+  assert.equal(c.epilegmenos(), 'GID-2');
+  assert.equal(c.epilexe(null), 'GID-THAL');
+});
+
+test('όροφος που έφυγε ή ξαναφορτώνει στη μέση της κίνησης: το παλιό πλέγμα δεν ξαναγράφεται, το νέο φτάνει στη στάση', () => {
+  const d = v3Pseftiko(), R = rafPseftiko();
+  const c = A.anelkystiresOrofon({ THREE, v3: d.v3, raf: R.raf });
+  c.stasi(3);
+  for (let i = 0; i < 20; i++) R.oura.shift()(16 * (i + 1));
+  const sti = katoY(d.m, 0);
+  assert.ok(sti > 0.02 && sti < 9.62, `στη μέση: ${sti}`);
+  d.FL.delete('0');
+  R.oura.shift()(16 * 21);
+  assert.equal(katoY(d.m, 0), sti, 'το πλέγμα του ορόφου που έφυγε μένει όπως ήταν');
+  const nea = plegma(d.f);
+  d.FL.set('0', { id: '0', feats: d.f, meshes: [nea] });
+  c.metaXtisimo();
+  R.oura.shift()(16 * 22);
+  const sti2 = katoY(nea, 0), trito = plegma(d.f);
+  d.FL.set('0', { id: '0', feats: d.f, meshes: [trito] });   // νέα φόρτωση, πριν το μάθει ο ελεγκτής
+  R.oura.shift()(16 * 23);
+  assert.equal(katoY(nea, 0), sti2, 'ίδιος όροφος, παλιό πλέγμα: δεν ξαναγράφεται');
+  c.metaXtisimo();
+  R.trexe();
+  assert.ok(Math.abs(katoY(trito, 0) - 9.62) < EPS, `νέο πλέγμα στη στάση: ${katoY(trito, 0)}`);
+  assert.equal(katoY(d.m, 0), sti);
+});
+
+test('katastrofi στη μέση της κίνησης: κανένα άλλο καρέ ή σχεδίαση, καμία κίνηση μετά· το καλεί και η σύνδεση της σελίδας', async () => {
+  const d = v3Pseftiko(), R = rafPseftiko();
+  const { syndeseAnelkystiraSelida } = await import('../../public/v3/anelkystiras_ui.js');
+  const s = await syndeseAnelkystiraSelida(THREE, d.v3, null, { raf: R.raf, meiomeni: () => false, modul: Promise.resolve(A) });
+  s.c.stasi(3);
+  R.oura.shift()(16);
+  const sti = katoY(d.m, 0), kare = d.kare.length;
+  s.katastrofi();
+  assert.equal(R.trexe(), 1, 'το καρέ που περίμενε δεν ζητά άλλο');
+  assert.deepEqual([katoY(d.m, 0), d.kare.length], [sti, kare]);
+  assert.deepEqual([s.c.stasi(0), s.c.pano(), s.c.plithos(), s.c.kineitai()], [null, null, 0, false]);
+  s.c.metaXtisimo();
+  assert.equal(d.kare.length, kare);
+});

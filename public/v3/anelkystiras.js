@@ -131,10 +131,12 @@ export function vresAnelkystires(feats) {
 export function anelkystiresOrofon({ THREE, v3, raf = null, meiomeni = () => false, msAnaOrofo = MS_ANA_OROFO }) {
   const ele = new WeakMap();      // rec → { kinisi, thalamoi: [...], choris }
   const katastasi = new Map();    // gid θαλάμου → { m (μετάβαση), staseis, ... }: επιβιώνει όταν ο όροφος ξαναφορτώνει
-  let epilegmenos = null, trexei = false;
+  let epilegmenos = null, trexei = false, telos = false;
 
   const ftiaxe = rec => {
     const { anelkystires, choris } = vresAnelkystires(rec.feats);
+    // θάλαμος χωρίς GlobalId: δικό του κλειδί (όροφος + δείκτης), αλλιώς όλοι οι τέτοιοι θα μοιράζονταν μία θέση
+    for (const a of anelkystires) a.gid ||= `χωρίς-gid:${rec.id}:${a.index}`;
     const orofoi = v3?.euretirio?.orofoi || [];
     const kinita = anelkystires.flatMap(a => [a.index, ...a.meri].map(index => ({ index, arthrosi: { ...a.arthrosi, gid: a.gid } })));
     const kinisi = elegktisKinisis({ THREE, meshes: rec.meshes, kinita });
@@ -149,21 +151,23 @@ export function anelkystiresOrofon({ THREE, v3, raf = null, meiomeni = () => fal
       if (!k) {
         const efarmose = t => {
           const akrives = !k.m.kineitai;
-          for (const kin of k.kiniseis.values()) kin.thesi(t, { filtro, akrives });
+          for (const [id, x] of k.kiniseis) {   // όροφος που έφυγε ή ξαναφορτώθηκε: το παλιό του πλέγμα δεν ξαναγράφεται
+            if (v3?.eswteriko?.FL?.get(id) === x.rec) x.kinisi.thesi(t, { filtro, akrives }); else k.kiniseis.delete(id);
+          }
           v3?.sxediase?.();
         };
-        k = { gid: a.gid, onoma: a.onoma, orofos: rec.id, arthrosi: a.arthrosi, staseis, kiniseis: new Map() };   // όροφος → ελεγκτής
+        k = { gid: a.gid, onoma: a.onoma, orofos: rec.id, arthrosi: a.arthrosi, staseis, kiniseis: new Map() };   // όροφος → { rec, kinisi }
         k.m = metavasi({ efarmose, diarkeia: msAnaOrofo * Math.max(1, staseis.length - 1), arxi: timiIfc(a.arthrosi) });
         katastasi.set(a.gid, k);
       }
-      k.kiniseis.set(rec.id, kinisi);   // ξαναφορτωμένος όροφος: ο νέος ελεγκτής αντικαθιστά τον παλιό
+      k.kiniseis.set(rec.id, { rec, kinisi });   // ξαναφορτωμένος όροφος: ο νέος ελεγκτής αντικαθιστά τον παλιό
       if (k.m.timi !== timiIfc(a.arthrosi)) kinisi.thesi(k.m.timi, { filtro });   // ξαναφορτωμένος όροφος: στη θέση που ήταν
       thalamoi.push(k);
     }
     return { thalamoi, choris: xoris };
   };
   const ola = () => {
-    const FL = v3?.eswteriko?.FL; if (!FL) return [];
+    const FL = v3?.eswteriko?.FL; if (!FL || telos) return [];
     const out = [];
     for (const rec of FL.values()) {
       if (!rec.meshes?.length || !rec.feats?.length) continue;
@@ -207,7 +211,11 @@ export function anelkystiresOrofon({ THREE, v3, raf = null, meiomeni = () => fal
     /** [{gid, onoma, orofos, staseis:[{onoma, ypsos, orofos}], stasi: δείκτης στόχου | null}] */
     anelkystires: () => thalamoi().map(k => ({ gid: k.gid, onoma: k.onoma, orofos: k.orofos,
       staseis: k.staseis.map(({ onoma, ypsos, orofos }) => ({ onoma, ypsos, orofos })), stasi: deiktisStoxou(k) })),
-    epilexe(gid) { epilegmenos = gid ?? null; return energos()?.gid ?? null; },
+    /** Επιλογή θαλάμου· null ⇒ ο πρώτος. Άγνωστο gid ⇒ η επιλογή δεν αλλάζει. Επιστρέφει τον επιλεγμένο. */
+    epilexe(gid) {
+      if (gid == null || thalamoi().some(k => k.gid === gid)) epilegmenos = gid ?? null;
+      return energos()?.gid ?? null;
+    },
     epilegmenos: () => energos()?.gid ?? null,
     stasi,
     pano: () => vima(+1),
@@ -218,9 +226,11 @@ export function anelkystiresOrofon({ THREE, v3, raf = null, meiomeni = () => fal
     metatopisi: () => { const k = energos(); return k ? metavliti(k.arthrosi, k.m.timi) : null; },
     kineitai: kineitaiKapoios,
     /** Νέος όροφος φορτώθηκε: οι νέοι θάλαμοι μπαίνουν, οι ξαναφορτωμένοι παίρνουν τη θέση τους. */
-    metaXtisimo() { ola(); v3?.sxediase?.(); },
+    metaXtisimo() { if (telos) return; ola(); v3?.sxediase?.(); },
     /** Ανελκυστήρες που δεν κινούνται: { orofos, gid, onoma, logos } */
     choris: () => ola().flatMap(([rec, c]) => c.choris.map(x => ({ orofos: rec.id, ...x }))),
     plithos: () => thalamoi().length,
+    /** Τέλος: η κίνηση σταματά όπου είναι και τίποτα δεν αγγίζει πια τα πλέγματα (κλείσιμο του 3D). */
+    katastrofi() { telos = true; trexei = false; katastasi.clear(); },
   };
 }
