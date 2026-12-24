@@ -133,6 +133,10 @@
 @media (pointer:coarse){.k-btn--pykno{min-height:var(--touch)}}
 @media (prefers-reduced-motion:reduce){.k-btn{transition:none}}
 
+/* ---- 3β. Σκοτεινή ετικέτα: μετρητής επιλογής, υπόδειξη (tooltip), μήνυμα 3D (ΣΧΕΔ-ΕΝΙΑΙΟ-03, #640) ----
+   Το φόντο/γράμμα/γωνία/μέγεθος είναι ΚΟΙΝΑ· θέση, περιθώριο, συμπεριφορά μένουν στο κάθε module. */
+.k-etiketa-skoteini{background:var(--sea);color:var(--on-sea);border-radius:var(--r-sm);font-size:var(--fs-xs)}
+
 /* ---- 4. Κέλυφος: επάνω γραμμή κοινή στις δύο σελίδες (εισιτήριο 117, φάση 1· λογική στο kelyfos.js) ----
    Ύψος σταθερό --kelyfos-ypsos (≤ 56 px). Στο κινητό σβήνουν πρώτα η έκδοση και το όνομα· οι καρτέλες μένουν πάντα ορατές. */
 :root{--kelyfos-ypsos:52px}

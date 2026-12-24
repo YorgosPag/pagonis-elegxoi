@@ -65,7 +65,7 @@ test('μικρός χάρτης: κουμπί ⇒ κάτοψη με poche και
     await s.perimene(`Math.abs(__v3.kamera.katastasi().stoxos[2] - (${z0} - 1)) < 0.05`, 'ένα μέτρο βόρεια');
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.perimene(`document.querySelector(${q(PLAISIO)}).hidden`, 'Esc: κλειστός');
-    assert.equal(await s.trexe(`return document.activeElement?.className;`), KOUMPI.slice(1), 'η εστίαση στο κουμπί');
+    assert.equal(await s.trexe(`return document.activeElement?.className;`), `${KOUMPI.slice(1)} k-btn k-btn--pykno`, 'η εστίαση στο κουμπί');
     assert.deepEqual(katharh(s), []);
   } finally { await s.kleise(); }
 });

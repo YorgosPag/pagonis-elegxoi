@@ -14,8 +14,8 @@ import { geometriaStoixeiou } from './metrisi3d.js';
 
 const MIKOS_BELOUS_PX = 70;   // σταθερό μήκος των βελών στην οθόνη (όπως τα gizmo του Revit / Blender)
 const STYL_ETIKETAS = 'position:absolute;left:0;top:0;pointer-events:none;z-index:4;transform:translate(-50%,-140%);'
-  + 'font:600 12px/1.2 system-ui,sans-serif;padding:2px 6px;border-radius:3px;white-space:nowrap;'
-  + 'color:var(--fg,#222);background:var(--bg,#fff);border:1px solid var(--line,#5f6368)';
+  + 'font:var(--fw-semibold) var(--fs-xs)/1.2 system-ui,sans-serif;padding:2px 6px;border-radius:var(--r-sm);white-space:nowrap;'
+  + 'color:var(--ink);background:var(--paper);border:1px solid var(--line)';
 
 export function metakinisi3d(ctx) {
   const { THREE, canvas, scene, signal } = ctx;

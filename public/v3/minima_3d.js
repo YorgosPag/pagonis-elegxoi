@@ -25,13 +25,13 @@ export function minima3d(goneas, { ev = null, signal = null, xronos = XRONOS_MIN
   if (!egg?.createElement) return { deixe() {}, krypse() {}, orato: () => false, keimeno: () => '', stoixeio: null, katastrofi() {} };
 
   const div = egg.createElement('div');
-  div.className = 'v3-minima';
+  div.className = 'v3-minima k-etiketa-skoteini';
   div.setAttribute('role', 'status');
   div.setAttribute('aria-live', 'polite');
   div.hidden = true;
   Object.assign(div.style, {
     position: 'absolute', left: '50%', bottom: '48px', transform: 'translateX(-50%)', zIndex: '4', maxWidth: 'calc(100% - 40px)',
-    padding: '8px 14px', borderRadius: '6px', background: 'rgba(20,24,33,.9)', color: '#fff', font: '13px/1.35 system-ui, sans-serif',
+    padding: '8px 14px', fontFamily: 'system-ui, sans-serif', lineHeight: '1.35',
     textAlign: 'center', pointerEvents: 'none', boxShadow: '0 2px 8px rgba(0,0,0,.3)',
   });
   goneas.append(div);

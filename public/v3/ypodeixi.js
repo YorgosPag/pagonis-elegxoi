@@ -12,8 +12,8 @@ export const APOSTASI = { dx: 14, dy: 18 };
 const AKRI = 4;   // px από την άκρη του παραθύρου
 
 export const CSS_YPODEIXIS = `.${KLASI_YPODEIXIS}{position:fixed;left:0;top:0;z-index:40;pointer-events:none;box-sizing:border-box;`
-  + 'max-width:min(280px,calc(100vw - 8px));padding:2px 6px;border-radius:3px;background:rgba(20,32,44,.92);color:#fff;'
-  + 'font:400 12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere;text-align:left;'
+  + 'max-width:min(280px,calc(100vw - 8px));padding:2px 6px;'
+  + 'font-weight:400;line-height:1.35;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere;text-align:left;'
   + `box-shadow:0 1px 3px rgba(0,0,0,.3)}.${KLASI_YPODEIXIS}[hidden]{display:none}`;
 
 /** Βάζει τον κανόνα CSS στο έγγραφο, μία φορά. true αν υπάρχει (ή μπήκε). */
@@ -50,7 +50,7 @@ export function ypodeixi(doc, { goneas = null, klaseis = '', rolos = 'tooltip' }
   if (!doc?.createElement) return null;
   valeStylYpodeixis(doc);
   const e = doc.createElement('div');
-  e.className = [KLASI_YPODEIXIS, klaseis].filter(Boolean).join(' ');
+  e.className = [KLASI_YPODEIXIS, 'k-etiketa-skoteini', klaseis].filter(Boolean).join(' ');
   if (rolos) e.setAttribute('role', rolos);
   e.hidden = true;
   (goneas || doc.body)?.append?.(e);

@@ -76,17 +76,14 @@ export function mikrosXartis(ctx) {
   const keno = { katastrofi() {}, thema() {}, api: { anoixe: () => false, katastasi: () => ({ anoixtos: false, orofos: null, oria: null, deiktis: null }), metakinise: () => false } };
   if (!goneas || !egg) return keno;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const koumpiStyl = { font: '600 13px/1.2 system-ui, sans-serif', minHeight: '32px', minWidth: '32px', padding: '0 8px', borderRadius: '6px',
-    border: '1px solid rgba(0,0,0,.25)', background: '#fff', color: '#123', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,.2)' };
-  if (egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches) Object.assign(koumpiStyl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
 
   // κάτω αριστερά, πάνω από τους άξονες: στη ροή του κοινού κοντέινερ (ΕΠΙΚ-3D-01, #553, gonia_elegxon.js), όχι σε σταθερή θέση
   const riza = el('div', 'v3-xartis');
   Object.assign(riza.style, { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' });
-  const koumpi = el('button', 'v3-xartis-koumpi', '🗺');
+  const koumpi = el('button', 'v3-xartis-koumpi k-btn k-btn--pykno', '🗺');
   koumpi.type = 'button'; koumpi.title = KEIMENA.koumpiT;
   koumpi.setAttribute('aria-label', KEIMENA.koumpi); koumpi.setAttribute('aria-pressed', 'false');
-  Object.assign(koumpi.style, koumpiStyl, { fontSize: '17px' });
+  Object.assign(koumpi.style, { fontSize: '17px' });
   const plaisio = el('div', 'v3-xartis-plaisio'); plaisio.hidden = true;
   Object.assign(plaisio.style, { display: 'none', flexDirection: 'column', borderRadius: '6px', overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,.3)' });
   const titlos = el('div', 'v3-xartis-titlos', '');
