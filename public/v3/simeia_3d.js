@@ -128,8 +128,9 @@ export function ypomnimaSimeion(doc, goneas, riza = null) {
   if (!doc?.createElement || !goneas) return null;
   const d = doc.createElement('details');
   d.className = 'v3-simeia-ypomnima';
-  d.style.cssText = 'position:absolute;right:12px;bottom:52px;z-index:3;max-width:300px;padding:4px 8px;border-radius:6px;'
-    + 'background:rgba(255,255,255,.94);color:#141821;font:12px/1.4 system-ui,"Segoe UI",sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.25)';
+  // ADR-0017: --r-sm/--ink του koino.css αντί για 6px/#141821 (το ημιδιάφανο λευκό φόντο μένει: σκόπιμα πάνω στο 3D, όχι --paper).
+  d.style.cssText = 'position:absolute;right:12px;bottom:52px;z-index:3;max-width:300px;padding:4px 8px;border-radius:var(--r-sm);'
+    + 'background:rgba(255,255,255,.94);color:var(--ink);font:12px/1.4 system-ui,"Segoe UI",sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.25)';
   const s = doc.createElement('summary');
   s.textContent = 'Υπόμνημα σημείων 3D'; s.style.cursor = 'pointer';
   const ul = doc.createElement('ul');
@@ -143,8 +144,10 @@ export function ypomnimaSimeion(doc, goneas, riza = null) {
       li.style.cssText = 'display:flex;align-items:center;gap:6px;margin:2px 0';
       const m = g.megali ? 12 : 8;
       k.setAttribute('aria-hidden', 'true');
+      // ADR-0017: --line αντί για #555 (ουδέτερο περίγραμμα)· η εφεδρική διαβάθμιση παίρνει τα χρώματα από το ίδιο το
+      // EIDI_SIMEION (όχι ξεχωριστό αντίγραφο των ίδιων hex), ώστε να μην ξεσυγχρονίζονται.
       k.style.cssText = `flex:none;width:${g.etiketa ? 16 : m}px;height:${g.etiketa ? 9 : m}px;border-radius:${g.etiketa ? '1px' : '50%'};`
-        + `background:${g.xroma || 'conic-gradient(#8e24aa,#00838f,#c62828,#8e24aa)'};border:1px solid #555`;
+        + `background:${g.xroma || `conic-gradient(${EIDI_SIMEION.map(e => e.xroma).join(',')})`};border:1px solid var(--line)`;
       li.append(k, doc.createTextNode(g.titlos));
       ul.append(li);
     }

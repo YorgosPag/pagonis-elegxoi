@@ -163,10 +163,11 @@ export function exagogiOpsis(ctx) {
   menou.setAttribute('role', 'dialog');
   menou.setAttribute('aria-label', 'Εξαγωγή όψης');
   menou.hidden = true;
+  // ADR-0017: --paper/--ink/--line υπάρχουν ήδη στο koino.css· περιττά τα εφεδρικά hex/rgba.
   Object.assign(menou.style, {
     position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: '5', maxWidth: 'calc(100% - 24px)',
     display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 14px', borderRadius: '8px', boxShadow: '0 2px 12px rgba(0,0,0,.35)',
-    background: 'var(--paper, #fff)', color: 'var(--ink, #141821)', border: '1px solid var(--line, rgba(0,0,0,.2))', font: '13px/1.45 system-ui, sans-serif',
+    background: 'var(--paper)', color: 'var(--ink)', border: '1px solid var(--line)', font: '13px/1.45 system-ui, sans-serif',
   });
   const minyma = egg.createElement('div');
   minyma.setAttribute('role', 'status');
