@@ -25,12 +25,18 @@ export function syndeseAnelkystira(el, c, { doc = el?.ownerDocument } = {}) {
   if (!el || !c) return () => {};
   const sel = el.querySelector('select'), out = el.querySelector('output'), d = el.querySelector('details');
   const pano = el.querySelector('[data-kinisi="pano"]'), kato = el.querySelector('[data-kinisi="kato"]');
+  // WCAG 2.4.3: κουμπί που απενεργοποιείται ενώ έχει την εστίαση τη χάνει (πάει στο body)· πριν από αυτό την παίρνει η επιλογή
+  const apenergo = (b, off) => {
+    if (!b) return;
+    if (off && !b.disabled && doc?.activeElement === b) sel?.focus?.();
+    b.disabled = off;
+  };
   const deixe = () => {
     const a = c.anelkystires().find(x => x.gid === c.epilegmenos());
     const i = c.trexousaStasi(), n = a?.staseis.length ?? 0;
     if (sel && i != null) sel.value = String(i);
-    if (pano) pano.disabled = !a || i === n - 1;
-    if (kato) kato.disabled = !a || i === 0;
+    apenergo(pano, !a || i === n - 1);
+    apenergo(kato, !a || i === 0);
     if (out) out.textContent = a && i != null ? a.staseis[i].onoma : '';
   };
   if (pano) pano.onclick = () => { c.pano(); deixe(); };

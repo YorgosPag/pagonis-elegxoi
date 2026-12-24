@@ -12,7 +12,7 @@ const OROFOI = [
   { id: '-1', onoma: 'Υπόγειο', stathmes: { FFL: -3, L: -3.05 } },
   { id: '0', onoma: 'Ισόγειο', stathmes: { FFL: 0, L: -0.05 } },
   { id: '1', onoma: '1ος', stathmes: { L: 3.2 } },               // χωρίς FFL: η L
-  { id: '2', onoma: '2ος', stathmes: { tomi: 7.4 } },            // μόνο τομή: −1 μ.
+  { id: '2', onoma: '2ος', stathmes: { L: 6.4, tomi: 99 } },     // η τομή δεν είναι στάθμη δαπέδου: αγνοείται
   { id: '3', onoma: '3ος', stathmes: { FFL: 9.6 } },
 ];
 const PRISMATIC = (extra = {}) => [{ JointType: 'PRISMATIC', AxisLocation: [2, 0, 2], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 9.6, DefaultValue: 0, Mode: 'ANOIGMA', ...extra }];
@@ -67,8 +67,9 @@ function rafPseftiko() {
 }
 const EPS = 1e-5;
 
-test('στάθμη ορόφου: FFL, αλλιώς L, αλλιώς τομή − 1 μ.· χωρίς τίποτα null', () => {
+test('στάθμη ορόφου: FFL, αλλιώς L· μόνο τομή ή τίποτα ⇒ null (Κ-099)', () => {
   assert.deepEqual(OROFOI.map(A.stathmiOrofou), [-3, 0, 3.2, 6.4, 9.6]);
+  assert.equal(A.stathmiOrofou({ stathmes: { tomi: 7.4 } }), null);
   assert.equal(A.stathmiOrofou({ stathmes: {} }), null);
   assert.equal(A.stathmiOrofou({}), null);
 });
@@ -92,6 +93,72 @@ test('στάσεις: θάλαμος χτισμένος στον 3ο με άξο
   const staseis = A.staseisApoArth({ Stops: [0, 6.4] }, OROFOI);
   assert.deepEqual(staseis.map(s => s.onoma), ['Ισόγειο', '2ος']);
   assert.equal(A.staseisApoArth({}, OROFOI), null);
+});
+
+test('στάσεις: όροφοι ανακατεμένοι ⇒ ταξινομημένες· όροφοι < 2 εκ. ⇒ μία στάση· Stops διπλότυπα / ανακατεμένα', () => {
+  const arthrosi = A.vresAnelkystires(feats()).anelkystires[0].arthrosi;
+  const anak = [OROFOI[4], OROFOI[2], OROFOI[1], OROFOI[3]];
+  const st = A.staseisAnelkystira({ arthrosi, vasi: 0.02, ypopsifies: A.stathmesOrofon(anak) });
+  assert.deepEqual(st.map(s => s.onoma), ['Ισόγειο', '1ος', '2ος', '3ος']);
+
+  const konta = A.stathmesOrofon([OROFOI[1], { id: '0b', onoma: 'Ημιώροφος', stathmes: { FFL: 0.015 } }, OROFOI[2]]);
+  assert.deepEqual(konta.map(x => x.onoma), ['Ισόγειο', '1ος']);
+
+  const stops = A.staseisApoArth({ Stops: [6.4, 0, 3.2, 0, 6.41] }, OROFOI);
+  const st2 = A.staseisAnelkystira({ arthrosi, vasi: 0.02, ypopsifies: stops });
+  assert.deepEqual(st2.map(s => s.ypsos), [0, 3.2, 6.4]);
+  assert.deepEqual(st2.map(s => s.onoma), ['Ισόγειο', '1ος', '2ος']);
+});
+
+test('στάσεις: όριο μέσα στην ανοχή (1 εκ.) κρατά τη στάση· πιο έξω την κόβει', () => {
+  const r = l => A.staseisAnelkystira({ arthrosi: A.vresAnelkystires([{ ...feats()[0], arth: PRISMATIC({ UpperLimit: l }) }]).anelkystires[0].arthrosi,
+    vasi: 0.02, ypopsifies: A.stathmesOrofon(OROFOI) }).map(s => s.onoma);
+  assert.deepEqual(r(9.595), ['Ισόγειο', '1ος', '2ος', '3ος']);
+  assert.deepEqual(r(9.5), ['Ισόγειο', '1ος', '2ος']);
+});
+
+test('Stops: [] ⇒ στάσεις από τους ορόφους· θέση του IFC έξω από τα όρια ⇒ χωρίς κίνηση, με λόγο', () => {
+  assert.equal(A.staseisApoArth({ Stops: [] }, OROFOI), null);
+  const f = feats();
+  f[0] = { ...f[0], arth: PRISMATIC({ Stops: [] }) };
+  const { v3 } = v3Pseftiko({ f });
+  const c = A.anelkystiresOrofon({ THREE, v3 });
+  assert.deepEqual(c.anelkystires()[0].staseis.map(s => s.onoma), ['Ισόγειο', '1ος', '2ος', '3ος']);
+
+  const g = feats();
+  g[0] = { ...g[0], arth: PRISMATIC({ LowerLimit: 1, UpperLimit: 9.6 }) };
+  const r = A.vresAnelkystires(g);
+  assert.equal(r.anelkystires.length, 0);
+  assert.equal(r.choris.find(x => x.gid === 'GID-THAL')?.logos, A.IFC_EKTOS_ORION);
+  assert.equal(A.vresAnelkystires([{ ...g[0], arth: PRISMATIC({ LowerLimit: 0.005 }) }]).anelkystires.length, 1, 'μέσα στην ανοχή');
+});
+
+test('αλλαγή κατεύθυνσης στη μέση: τέλος ακριβώς στο ισόγειο, καμία υπέρβαση· ▲ / ▼ ανάμεσα σε στάσεις', () => {
+  const { v3, m, kare } = v3Pseftiko(), R = rafPseftiko();
+  const c = A.anelkystiresOrofon({ THREE, v3, raf: R.raf, msAnaOrofo: 400 });
+  c.stasi(3);
+  for (let i = 0; i < 20; i++) R.oura.shift()?.(16 * (i + 1));
+  const mesi = katoY(m, 0);
+  assert.ok(mesi > 0.02 + EPS && mesi < 9.62 - EPS, `στη μέση: ${mesi}`);
+  kare.length = 0;
+  c.stasi(0); R.trexe();
+  assert.ok(Math.abs(katoY(m, 0) - 0.02) < EPS, `ακριβώς στο ισόγειο: ${katoY(m, 0)}`);
+  assert.ok(Math.min(...kare) >= 0.02 - EPS, 'καμία υπέρβαση κάτω από το ισόγειο');
+
+  // ▲ / ▼ ενώ ο θάλαμος είναι ανάμεσα σε στάσεις (σε κίνηση): μετρούν από τη στάση-στόχο, όχι από τη θέση
+  const d = v3Pseftiko(), R2 = rafPseftiko();
+  const c2 = A.anelkystiresOrofon({ THREE, v3: d.v3, raf: R2.raf, msAnaOrofo: 400 });
+  c2.stasi(3);
+  let i = 0;
+  while (katoY(d.m, 0) < 4.5 && R2.oura.length) R2.oura.shift()(16 * ++i);
+  const y = katoY(d.m, 0);
+  assert.ok(y > 3.22 && y < 6.42, `ανάμεσα στον 1ο και τον 2ο: ${y}`);
+  assert.equal(c2.trexousaStasi(), 3, 'ο στόχος είναι ο 3ος');
+  assert.equal(c2.kato().onoma, '2ος', '▼ από τον στόχο: μία κάτω');
+  assert.equal(c2.pano().onoma, '3ος', '▲ από τον νέο στόχο: μία πάνω');
+  assert.equal(c2.kato().onoma, '2ος');
+  R2.trexe();
+  assert.ok(Math.abs(katoY(d.m, 0) - 6.42) < EPS);
 });
 
 test('αναγνώριση: μόνο ELEVATOR με κατακόρυφη ολίσθηση κινείται· μέρη από goneas· οι υπόλοιποι με λόγο', () => {
@@ -217,6 +284,14 @@ test('διεπαφή: επιλογή με τις στάσεις, ▲ / ▼ / sel
   assert.ok(Math.abs(katoY(m, 0) - 9.62) < EPS);
   el.kato.onclick();
   assert.equal(el.out.textContent, '2ος');
+  // WCAG 2.4.3: το ▼ έχει την εστίαση και απενεργοποιείται στο ισόγειο ⇒ η εστίαση πάει στην επιλογή, δεν χάνεται
+  let estiasi = el.kato;
+  docPs.activeElement = el.kato;
+  el.sel.focus = () => { estiasi = el.sel; };
+  el.kato.onclick(); el.kato.onclick();
+  assert.equal(el.kato.disabled, true);
+  assert.equal(estiasi, el.sel);
+  delete docPs.activeElement;
   assert.equal(el.d.hidden, false);
   assert.equal(el.summary.textContent, 'Χωρίς πηγή (2)');
 });

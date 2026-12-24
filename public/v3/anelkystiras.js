@@ -3,7 +3,8 @@
 // IfcTransportElementTypeEnum) και άρθρωση PRISMATIC σε κατακόρυφο άξονα στο Pset `PAGONIS_Arthrosi`, όπως τη γράφει η
 // εντολή `glb-arthroseis` του pagonis-bim στο πεδίο `arth` του feature. Στάσεις, κατά σειρά προτεραιότητας:
 //   1. `Stops` της άρθρωσης (στάθμες κόσμου του 3D, Y πάνω, μ.), αν τις γράφει η εξαγωγή·
-//   2. οι στάθμες των ορόφων του ευρετηρίου (IfcBuildingStorey: FFL, αλλιώς L, αλλιώς τομή − 1 μ.) μέσα στα όρια της άρθρωσης.
+//   2. οι στάθμες των ορόφων του ευρετηρίου (IfcBuildingStorey: FFL, αλλιώς L) μέσα στα όρια της άρθρωσης. Η τομή της κάτοψης
+//      δεν είναι στάθμη δαπέδου: όροφος χωρίς FFL / L δεν δίνει στάση (Κ-099, τίποτα δεν μαντεύεται).
 // Χωρίς άρθρωση στο IFC τίποτα δεν κινείται· ο ανελκυστήρας μπαίνει στη λίστα `choris` με τον λόγο (τίποτα δεν μαντεύεται).
 //
 // Η θέση του IFC είναι q = 0 (ο θάλαμος όπως χτίστηκε)· η στάση αναφοράς είναι η στάθμη που είναι πιο κοντά στο δάπεδο του
@@ -29,6 +30,7 @@ const gidToy = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
 const bbValid = bb => Array.isArray(bb) && bb.length === 6 && bb.every(Number.isFinite);
 
 export const XORIS_ARTHROSI = 'χωρίς άρθρωση στο IFC (Pset PAGONIS_Arthrosi, PRISMATIC σε κατακόρυφο άξονα, στον θάλαμο)';
+export const IFC_EKTOS_ORION = 'η θέση του IFC έξω από τα όρια της άρθρωσης (LowerLimit ≤ 0 ≤ UpperLimit)';
 
 /** Ανελκυστήρας: IfcTransportElement.ELEVATOR (όχι κυλιόμενη σκάλα, γερανός κ.λπ.). */
 export const einaiAnelkystiras = f => klasiToy(f) === 'IfcTransportElement' && typosToy(f) === 'ELEVATOR';
@@ -36,12 +38,11 @@ export const einaiAnelkystiras = f => klasiToy(f) === 'IfcTransportElement' && t
 /** Η άρθρωση είναι ολίσθηση σε κατακόρυφο άξονα (±Y του 3D). */
 export const katakoryfi = a => a?.typos === 'olisthisi' && Math.abs(a.axonas.katefthynsi[1]) >= 1 - ANOXI_KATAKORYFOU;
 
-/** Στάθμη δαπέδου ενός ορόφου του ευρετηρίου: FFL, αλλιώς L, αλλιώς τομή − 1 μ. (η τομή είναι +1,00 από το δάπεδο). */
+/** Στάθμη δαπέδου ενός ορόφου του ευρετηρίου: FFL, αλλιώς L, αλλιώς null (ποτέ από την τομή της κάτοψης, Κ-099). */
 export function stathmiOrofou(o) {
   const s = o?.stathmes || {};
   if (arithmos(s.FFL)) return s.FFL;
-  if (arithmos(s.L)) return s.L;
-  return arithmos(s.tomi) ? s.tomi - 1 : null;
+  return arithmos(s.L) ? s.L : null;
 }
 
 /** Υποψήφιες στάσεις από τους ορόφους του ευρετηρίου: [{ypsos, orofos, onoma}], μία ανά στάθμη. */
@@ -55,10 +56,13 @@ export function stathmesOrofon(orofoi) {
   return out;
 }
 
-/** Οι `Stops` της άρθρωσης (αν τις γράφει η εξαγωγή): [{ypsos, orofos, onoma}], ονόματα από τον όροφο της ίδιας στάθμης. */
+/**
+ * Οι `Stops` της άρθρωσης (αν τις γράφει η εξαγωγή): [{ypsos, orofos, onoma}], ονόματα από τον όροφο της ίδιας στάθμης.
+ * Χωρίς `Stops` ή με κενό πίνακα null ⇒ στάσεις από τους ορόφους.
+ */
 export function staseisApoArth(raw, orofoi = []) {
   const l = Array.isArray(raw?.Stops) ? raw.Stops : null;
-  if (!l) return null;
+  if (!l?.length) return null;
   const ono = stathmesOrofon(orofoi);
   return l.filter(arithmos).map(ypsos => {
     const o = ono.find(x => Math.abs(x.ypsos - ypsos) < ANOXI_STASIS);
@@ -108,6 +112,9 @@ export function vresAnelkystires(feats) {
     const arthrosi = kales.find(katakoryfi);
     if (!arthrosi) { choris.push({ index, gid, onoma, logos: 'η άρθρωση δεν είναι ολίσθηση σε κατακόρυφο άξονα (PRISMATIC, AxisDirection ±Y)' }); return; }
     if (!bbValid(f.bb)) { choris.push({ index, gid, onoma, logos: 'χωρίς όρια (bb) στο GLB: άγνωστη στάθμη του θαλάμου' }); return; }
+    // ο θάλαμος φαίνεται εκεί που χτίστηκε (q = 0): αν αυτό είναι έξω από τα όρια, η τρέχουσα στάση θα ήταν λάθος και η
+    // πρώτη κίνηση θα έκανε άλμα στο όριο ⇒ καμία κίνηση, με λόγο
+    if (arthrosi.oria.kato > ANOXI_ORION || arthrosi.oria.pano < -ANOXI_ORION) { choris.push({ index, gid, onoma, logos: IFC_EKTOS_ORION }); return; }
     const rawLista = Array.isArray(f.arth) ? f.arth : [f.arth];
     const meri = gid ? feats.flatMap((g, i) => (i !== index && g?.goneas === gid ? [i] : [])) : [];
     anelkystires.push({ index, gid, onoma, arthrosi, vasi: f.bb[1], meri, raw: rawLista[arthrosi.deiktis ?? 0] });
