@@ -50,7 +50,8 @@ export function egkyraEvrimataEpikalypseon(d) {
  * @returns {{pigi: 'ids'|'epikalypsi', gid: string, titlos: string, keimeno: string, bcfGuid: string|null, palaiotita: 'idia'|'alli'|'agnosti'|null}[]}
  */
 export function evrimataStoixeiou(apotelesmaIds, evrimataEpikalypseon, gids, { bcfGuidsThematon = [], sha256Montelou = null } = {}) {
-  const epilegmena = [...new Set(gidLista(gids).filter(einaiIfcGuid))];
+  const epilegmenaSet = new Set(gidLista(gids).filter(einaiIfcGuid));
+  const epilegmena = [...epilegmenaSet];
   if (!epilegmena.length) return [];
   const idiaThemata = new Set([...bcfGuidsThematon].filter(Boolean));
   const m = sha256(sha256Montelou);
@@ -66,7 +67,7 @@ export function evrimataStoixeiou(apotelesmaIds, evrimataEpikalypseon, gids, { b
   }
   for (const e of evrimataEpikalypseon?.evrimata ?? []) {
     if (e.bcfGuid && idiaThemata.has(e.bcfGuid)) continue;
-    const koina = e.gids.filter(g => epilegmena.includes(g));
+    const koina = e.gids.filter(g => epilegmenaSet.has(g));
     if (!koina.length) continue;
     const palaiotita = !e.sha256Ifc ? 'agnosti' : e.sha256Ifc === m ? 'idia' : 'alli';
     for (const g of koina) {
