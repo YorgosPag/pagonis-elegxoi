@@ -28,7 +28,9 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // 3D-ZOOM-01 (#453): το κοινό ζουμ της κάτοψης (ροδέλα, όρια, παράθυρο)· καθαρές συναρτήσεις, χωρίς 3D.
   'zoom_katopsis',
   // ΕΙΚ-01 (#479): η κοινή γραμμή εργαλείων (εικονίδια, tooltip, μητρώο εντολών)· καθαρό UI/λογική, χωρίς 3D.
-  'grammi_ergaleion', 'mitroo_entolon', 'eikonidia/sprite'].map(m => `/v3/${m}.js`));
+  'grammi_ergaleion', 'mitroo_entolon', 'eikonidia/sprite',
+  // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
+  'kodikos_akinitou'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
 const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
@@ -50,7 +52,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI, #393) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc'];
+const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {
