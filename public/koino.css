@@ -258,7 +258,7 @@
 .k-pinakas tbody tr:hover{background:var(--hover)}
 @media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
 
-/* Πεδίο φόρμας (input / select / textarea), ADR-0017 (#639): ίδιο ύψος με το .k-btn--pykno, ορατή εστίαση, στόχος αφής. */
+/* Πεδίο φόρμας (input / select / textarea), ADR-0017 (εισιτήριο 639): ίδιο ύψος με το .k-btn--pykno, ορατή εστίαση, στόχος αφής. */
 .k-pedio{min-height:32px;padding:var(--sp-1) var(--sp-2);font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm)}
 .k-pedio:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .k-pedio:disabled{opacity:.5;cursor:not-allowed}
