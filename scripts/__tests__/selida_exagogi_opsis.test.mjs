@@ -50,3 +50,23 @@ test('εξαγωγή όψης: PNG ×1/×2/×4, PDF A4/A3, BCF ίδιο, κου�
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver/.test(k)), []);
   } finally { await s.kleise(); }
 });
+
+// ΕΞΑΓ-ΟΨΗ-02 (#621): τα στιγμιότυπα μετρούσαν ως «κίνηση» (apodosi.js) και σε αργό υπολογιστή έσβηναν τις ακμές από την
+// εικόνα. Τα όρια αλλάζουν ώστε ΚΑΘΕ υπολογιστής να μετρά ως αργός: το τεστ δεν εξαρτάται από την ταχύτητα.
+const argos = (p, k) => (p === '/v3/apodosi.js'
+  ? k.replace('SYNEXEIA_MS = 120', 'SYNEXEIA_MS = 1e9').replace('ORIO_AKMON_FPS = 50', 'ORIO_AKMON_FPS = 1e9') : allagi(p, k));
+
+test('ΕΞΑΓ-ΟΨΗ-02: πολλά στιγμιότυπα στη σειρά δεν μετρούν ως κίνηση (οι ακμές μένουν)', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi: argos });
+  try {
+    await s.perimene(FORTOSE);
+    await s.stathero('#v3');
+    const r = await s.trexe(`const ora = ms => new Promise(ok => setTimeout(ok, ms));
+      let p = '', idia = 0;   // ησυχία: ίδια εικόνα 3 φορές, με κενό μεγαλύτερο από το STOP_MS
+      for (let i = 0; i < 20 && idia < 3; i++) { await ora(400); const k = __v3.stigmiotypo(); idia = k === p ? idia + 1 : 0; p = k; }
+      const ola = Array.from({ length: 14 }, () => __v3.stigmiotypo());
+      return { isyxase: idia >= 3, allaxe: ola.findIndex(x => x !== p) };`);
+    assert.equal(r.isyxase, true, 'η εικόνα ησύχασε πριν από τη μέτρηση');
+    assert.equal(r.allaxe, -1, `η εικόνα άλλαξε στο στιγμιότυπο ${r.allaxe + 1}`);
+  } finally { await s.kleise(); }
+});

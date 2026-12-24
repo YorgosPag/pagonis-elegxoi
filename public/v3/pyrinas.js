@@ -118,7 +118,8 @@ export function dimiourgia(canvas, r = {}) {
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
   let ekkremei = false, katastrafike = false, raf = 0, teleytaioKare = 0;
-  function kare(t) {
+  /** kinisi = false (στιγμιότυπο, #621): το καρέ δεν μετρά στις επιδόσεις, αλλιώς πολλά στη σειρά θα έσβηναν τις ακμές. */
+  function kare(t, kinisi = true) {
     ekkremei = false; raf = 0;
     if (katastrafike) return;
     let ksana = false;
@@ -134,7 +135,7 @@ export function dimiourgia(canvas, r = {}) {
     const perigramma = ctx.gemisma.metaModelou(renderer);   // ΤΟΜΗ-ISO-01: περίγραμμα και γέμισμα ανοιχτών, πάνω στο μοντέλο
     ctx.info = { calls: tomi + calls + perigramma, triangles };   // πριν από κύβο / επικάλυψη
     for (const f of ctx.metaSxediasi) f(renderer);
-    ctx.apodosi?.katagrafi(t, performance.now() - t0);
+    if (kinisi) ctx.apodosi?.katagrafi(t, performance.now() - t0);
     teleytaioKare = performance.now();
     if (ksana) ctx.zitaSxediasi();
   }
@@ -375,7 +376,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.apomonosi = () => (apom ||= parathyroApomonosis(v3, { eggrafo: canvas.ownerDocument }));   // lazy: το παράθυρο φτιάχνεται στο πρώτο άνοιγμα
   ctx.apomonose = lista => apomonoseEpilogis(Array.isArray(lista) ? lista : ctx.epilogi.api.epilegmena(), { parathyro: ctx.apomonosi, minima: ctx.minima });
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
-  ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now()), typos, klimaka);
+  ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now(), false), typos, klimaka);
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07 (#367): κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
   ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01 (#44): GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01 (#44): ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
