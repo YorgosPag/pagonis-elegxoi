@@ -59,7 +59,7 @@ function neoCtx(canvas = new Canvas()) {
   camera.position.set(20, 20, 20); camera.lookAt(0, 0, 0);
   const ctx = {
     THREE, canvas, camera, kameres: kam, xromaEpilogis: { value: new THREE.Color() }, emfanisi: { efarmogi() {}, api: () => 'skiasi' }, scene: new THREE.Scene(), renderer: { clippingPlanes: [], getContext: () => ({}) },
-    signal: ak.signal, ev: { emit() {}, on: () => () => {} }, r: {}, idx: euretirio, SEIRA: ['0', '1', '2'],
+    signal: ak.signal, ev: { emit() {}, on: () => () => {} }, r: { tomiArxiki: 'orofos' } /* ΤΟΜ-ΜΑΧ-01: το poche ελέγχεται με την τομή του ορόφου */, idx: euretirio, SEIRA: ['0', '1', '2'],
     flo: id => euretirio.orofoi.find(o => o.id === String(id)),
     FL: new Map(), orofos: '1', leitourgia: 'all',
     proSxediasi: [], metaSxediasi: [], anaFortosi: [],
