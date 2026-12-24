@@ -2,14 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from '../../public/v3/vendor/three/build/three.module.min.js';
-import { einaiFyllo, einaiMentesas, foraApoMentesedes, fyllaIfc, GWNIA_ANOIGMATOS, peristrofi, vresFylla } from '../../public/v3/fylla_ifc.js';
+import { einaiFyllo, einaiMentesas, foraApoMentesedes, fyllaIfc, GWNIA_ANOIGMATOS, LOGOS_XORIS_FORA, peristrofi, vresFylla } from '../../public/v3/fylla_ifc.js';
 
 // Κόσμος Y-πάνω, όπως το GLB: φύλλο στο επίπεδο X, πλάτος κατά Z (1,0→1,8), ύψος 0→2. Μεντεσέδες στη ΜΙΑ ακμή (z=1,8).
-// ΚΟΥΦ-ΦΟΡΑ-02 (#686): οι μεντεσέδες είναι στο μέσο του πάχους (χωρίς πλευρά)· η φορά έρχεται ρητά από το fora του IFC (−X = η παλιά +1).
 const bbKouti = (x0, y0, z0, x1, y1, z1) => [x0, y0, z0, x1, y1, z1];
 function feats() {
   return [
-    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', p: 'ΟΡΟΦΟΣ_1/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', gid: 'GID-FYLLO-A', fora: [-1, 0, 0], bb: bbKouti(-0.02, 0.1, 1.0, 0.02, 1.9, 1.8) },
+    { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', p: 'ΟΡΟΦΟΣ_1/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', gid: 'GID-FYLLO-A', bb: bbKouti(-0.005, 0.1, 1.0, 0.02, 1.9, 1.8) },
     { n: 'ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', p: 'ΟΡΟΦΟΣ_1/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', gid: 'GID-MA', bb: bbKouti(-0.01, 1.7, 1.79, 0.01, 1.8, 1.81) },
     { n: 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', p: 'ΟΡΟΦΟΣ_1/IfcDiscreteAccessory/ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', gid: 'GID-MK', bb: bbKouti(-0.01, 0.2, 1.79, 0.01, 0.3, 1.81) },
     { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_ΔΕΞΙ', p: 'ΟΡΟΦΟΣ_1/IfcMember/ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_ΔΕΞΙ', gid: 'GID-FYLLO-B', bb: bbKouti(5, 0.1, 1.0, 5.04, 1.9, 1.8) },   // χωρίς μεντεσέδες
@@ -214,16 +213,47 @@ test('ΚΙΝ-02: δίφυλλο — και τα δύο φύλλα ανοίγου
   for (const i of [0, 3]) koryfesKosmou(m, i).forEach((p, j) => p.toArray().forEach((x, k) => assert.ok(Math.abs(x - apo[i][j][k]) < 1e-5)));
 });
 
-test('ΚΙΝ-02: foraApoMentesedes — η όψη των μεντεσέδων ορίζει το πρόσημο· στο μέσο του πάχους / λοξό κουτί ⇒ 0 (καμία εικασία)', () => {
+test('ΚΙΝ-02: foraApoMentesedes — η όψη των μεντεσέδων ορίζει τη φορά· στο μέσο του πάχους ή λοξό κουτί ⇒ 0 (καμία εικασία)', () => {
   const bb = bbKouti(0, 0, 0, 0.07, 2, 0.8), ax = z => x => ({ p0: [x, 0.1, z], p1: [x, 1.9, z] });
   // ίδιο φύλλο, μεντεσέδες στην άλλη όψη → αντίθετη φορά
-  assert.equal(Math.abs(foraApoMentesedes(bb, ax(0)(-0.005))), 1);
   assert.equal(foraApoMentesedes(bb, ax(0)(-0.005)), -foraApoMentesedes(bb, ax(0)(0.075)));
   // καθρέφτισμα (μεντεσέδες στην άλλη άκρη του πλάτους) → αντίθετη φορά
   assert.equal(foraApoMentesedes(bb, ax(0)(-0.005)), -foraApoMentesedes(bb, ax(0.8)(-0.005)));
   // αντεστραμμένος άξονας (p0 πάνω) → αντίθετη φορά, ίδια φυσική κίνηση
   const a = ax(0)(-0.005);
   assert.equal(foraApoMentesedes(bb, a), -foraApoMentesedes(bb, { p0: a.p1, p1: a.p0 }));
-  assert.equal(foraApoMentesedes(bb, ax(0)(0.035)), 0);
+  assert.equal(foraApoMentesedes(bb, ax(0)(0.035)), 0, 'μεντεσές στο μέσο του πάχους');
   assert.equal(foraApoMentesedes(bbKouti(0, 0, 0, 0.6, 2, 0.8), ax(0)(-0.005)), 0, 'λοξό / τετράγωνο κουτί: χωρίς πλευρά');
+  // αυστηρό κριτήριο: έκκεντρος άξονας αλλά το κουτί του μεντεσέ ΔΕΝ βγαίνει έξω από την όψη ⇒ 0
+  assert.equal(foraApoMentesedes(bb, ax(0)(0.01), [[0.0, 0.1, -0.007, 0.02, 0.2, 0.007]]), 0);
+  assert.equal(Math.abs(foraApoMentesedes(bb, ax(0)(-0.005), [[-0.01, 0.1, -0.007, 0.0, 0.2, 0.007]])), 1);
+});
+
+test('ΚΙΝ-02: τοίχος στραμμένος 90° (πάχος κατά Z) — ίδια λογική, αντίθετη όψη ⇒ αντίθετη φορά', () => {
+  const bb = bbKouti(0, 0, 0, 0.8, 2, 0.07), ax = z => ({ p0: [0, 0.1, z], p1: [0, 1.9, z] });
+  const a = foraApoMentesedes(bb, ax(-0.005), [[-0.007, 0.1, -0.01, 0.007, 0.2, 0]]), b = foraApoMentesedes(bb, ax(0.075), [[-0.007, 0.1, 0.07, 0.007, 0.2, 0.08]]);
+  assert.equal(Math.abs(a), 1);
+  assert.equal(a, -b);
+});
+
+test('ΚΙΝ-02: λοξός τοίχος (φύλλο με λοξό κουτί) χωρίς fora ⇒ μένει κλειστό και μπαίνει στο choris με λόγο (#686: LOGOS_XORIS_FORA)', () => {
+  const f = feats();
+  f[0].bb = bbKouti(0, 0.1, 1.0, 0.6, 1.9, 1.8);   // πάχος ≈ πλάτος: δεν ορίζεται πλευρά
+  const m = plegma(f), apo = koryfesKosmou(m, 0).map(v => v.toArray());
+  assert.equal(vresFylla(f).fylla.find(l => l.gid === 'GID-FYLLO-A').proshmoMentesedon, 0);
+  const c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  assert.ok(!c.fylla.some(l => l.gid === 'GID-FYLLO-A'));
+  assert.ok(c.choris.some(x => x.gid === 'GID-FYLLO-A' && x.logos === LOGOS_XORIS_FORA));
+  c.thesi(90);
+  assert.deepEqual(koryfesKosmou(m, 0).map(v => v.toArray()), apo, 'δεν κινείται');
+});
+
+test('ΚΙΝ-02: δίφυλλο με τους μεντεσέδες στην ΑΝΤΙΘΕΤΗ όψη (x > 0.07) — ολόκληρο το δίφυλλο ανοίγει προς την άλλη μεριά, μέσα από το fyllaIfc', () => {
+  const f = difyllo();
+  for (const i of [1, 2, 4, 5]) { f[i].bb = [...f[i].bb]; f[i].bb[0] = 0.07; f[i].bb[3] = 0.081; }
+  const r = vresFylla(f);
+  assert.ok(r.fylla.every(l => Math.abs(l.proshmoMentesedon) === 1));
+  const m = plegma(f), c = fyllaIfc({ THREE, feats: f, meshes: [m] });
+  c.thesi(90);
+  for (const [i, z] of [[0, 0.05], [3, 1.55]]) assert.ok(eleytheri(m, i, z).every(p => p.x > 0.4), `φύλλο ${i}: ανοίγει προς x > 0`);
 });

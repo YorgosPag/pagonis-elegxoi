@@ -52,9 +52,11 @@ const ANOXI_PLEYRAS = 0.002;
  * Το πρόσημο βγαίνει από την κοινή proshmoProsFora (arthroseis.js): άξονας d, μοχλός = από τον άξονα προς το σώμα του φύλλου,
  * «fora» = η όψη των μεντεσέδων κατά το πάχος. Χωρίς πλευρά (μεντεσέδες στο μέσο του πάχους ή λοξό κουτί) ⇒ 0: καμία εικασία,
  * το φύλλο μένει κλειστό και πάει στο choris (#686).
+ * `kouties` (προαιρετικό, #693): τα κουτιά των δύο μεντεσέδων· με αυτά η πλευρά είναι εκείνη όπου ο μεντεσές βγαίνει ΕΞΩ
+ * από την όψη του φύλλου (αυστηρό κριτήριο), όχι απλώς όπου ο άξονας είναι έκκεντρος.
  * @returns {1|-1|0}  proshmoMentesedon
  */
-export function foraApoMentesedes(bb, { p0, p1 }) {
+export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
   const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
   const kath = [0, 1, 2].reduce((a, i) => (Math.abs(d[i]) > Math.abs(d[a]) ? i : a), 0);
   const [a, b] = [0, 1, 2].filter(i => i !== kath);
@@ -62,9 +64,14 @@ export function foraApoMentesedes(bb, { p0, p1 }) {
   const [paxos, platos] = ek(a) <= ek(b) ? [a, b] : [b, a];
   if (!(ek(paxos) < 0.5 * ek(platos))) return 0;
   const c = kentro(bb);
-  const s = (p0[paxos] + p1[paxos]) / 2 - c[paxos];            // πού βρίσκονται οι μεντεσέδες ως προς το μέσο του πάχους
+  let s = (p0[paxos] + p1[paxos]) / 2 - c[paxos];              // πού βρίσκονται οι μεντεσέδες ως προς το μέσο του πάχους
+  if (kouties.length) {                                       // αυστηρό κριτήριο: το κουτί του μεντεσέ βγαίνει έξω από την όψη
+    const eksw = kouties.map(k => (k[paxos + 3] > bb[paxos + 3] + ANOXI_PLEYRAS ? 1 : 0) - (k[paxos] < bb[paxos] - ANOXI_PLEYRAS ? 1 : 0));
+    const t = eksw.reduce((x, y) => x + y, 0);
+    s = t > 0 ? 1 : t < 0 ? -1 : 0;
+  }
   const w = Math.sign(c[platos] - (p0[platos] + p1[platos]) / 2); // από τον άξονα προς το σώμα του φύλλου
-  if (Math.abs(s) < ANOXI_PLEYRAS || !w) return 0;
+  if (Math.abs(s) < (kouties.length ? 0.5 : ANOXI_PLEYRAS) || !w) return 0;
   const moxlos = [0, 0, 0]; moxlos[platos] = w;
   const opsi = [0, 0, 0]; opsi[paxos] = Math.sign(s);
   return proshmoProsFora(d, moxlos, opsi);
@@ -93,7 +100,7 @@ export function vresFylla(feats) {
     if (pano.length !== 1 || kato.length !== 1) { choris.push({ index, gid, onoma: f.n, logos: diplana.length ? `μεντεσέδες πάνω ${pano.length}, κάτω ${kato.length}` : 'χωρίς μεντεσέδες' }); return; }
     const axonas = { p0: kato[0].c, p1: pano[0].c };
     const fora = Array.isArray(f.fora) && f.fora.length === 3 && f.fora.every(Number.isFinite) ? [...f.fora] : null;   // [x,y,z] του IFC
-    fylla.push({ index, gid, onoma: f.n, axonas, kentro: kentro(f.bb), fora, meli: tzamiaTou(f), proshmoMentesedon: foraApoMentesedes(f.bb, axonas) });
+    fylla.push({ index, gid, onoma: f.n, axonas, kentro: kentro(f.bb), fora, meli: tzamiaTou(f), proshmoMentesedon: foraApoMentesedes(f.bb, axonas, [kato[0].bb, pano[0].bb]) });
   });
   return { fylla, choris };
 }
