@@ -188,6 +188,22 @@ export const PROTYPA_POREIAS = Object.freeze({
 });
 
 /**
+ * ΚΟΥΦ-ΦΟΡΑ-02 (#686): προς ποια πλευρά γυρίζει ο θετικός στροφέας γύρω από τον άξονα `k`, ώστε το ελεύθερο άκρο του φύλλου
+ * (μοχλός = από τον άξονα προς το φύλλο) να κινείται προς το διάνυσμα `fora`. Πρόσημο του (k × μοχλός) · fora.
+ * Επιστρέφει +1 / −1, ή 0 όταν το συνημίτονο (κανονικοποιημένο) είναι κάτω από `elaxisto` (fora σχεδόν κάθετο στην κίνηση).
+ * Μία συνάρτηση για όλες τις πηγές (OperationType + πλαίσιο, πεδίο fora του φύλλου)· όχι δεύτερο αντίγραφο του τύπου.
+ */
+export function proshmoProsFora(k, moxlos, fora, { elaxisto = 0 } = {}) {
+  if (![k, moxlos, fora].every(dianysma)) return 0;
+  const kxm = [k[1] * moxlos[2] - k[2] * moxlos[1], k[2] * moxlos[0] - k[0] * moxlos[2], k[0] * moxlos[1] - k[1] * moxlos[0]];
+  const mikos = Math.hypot(...kxm) * Math.hypot(...fora);
+  if (!(mikos > 0)) return 0;
+  const syn = (kxm[0] * fora[0] + kxm[1] * fora[1] + kxm[2] * fora[2]) / mikos;
+  if (Math.abs(syn) < elaxisto) return 0;
+  return syn >= 0 ? 1 : -1;
+}
+
+/**
  * Πηγή 2: OperationType του IFC + πλαίσιο του φύλλου → αρθρώσεις σε κόσμο.
  * plaisio = { arxi:[x,y,z] (κάτω-αριστερή γωνία του φύλλου, κόσμος), x:[…] (μοναδιαίο κατά το πλάτος), y:[…] (φορά ανοίγματος),
  *            z:[…] (πάνω), platos, ypsos } — τα δίνει η εξαγωγή από το ObjectPlacement και το OverallWidth / OverallHeight.
@@ -215,8 +231,7 @@ export function protypaApoOperationType(operationType, plaisio, { gid, leitourgi
     const aksonas = kathetos ? z : x;
     // Μοχλός: από τον άξονα προς το φύλλο (+x για x0, −x για x1, +z για z0, −z για z1). Η φορά ροπής είναι k × μοχλός· θέλουμε +y.
     const moxlos = { x0: x, x1: arn(x), xm: x, z0: z, z1: arn(z), zm: z }[p.mesa];
-    const kxm = [aksonas[1] * moxlos[2] - aksonas[2] * moxlos[1], aksonas[2] * moxlos[0] - aksonas[0] * moxlos[2], aksonas[0] * moxlos[1] - aksonas[1] * moxlos[0]];
-    const proY = kxm[0] * y[0] + kxm[1] * y[1] + kxm[2] * y[2] >= 0 ? 1 : -1;
+    const proY = proshmoProsFora(aksonas, moxlos, y) || 1;
     return elegxosArthrosis({ ...base, typos: 'peristrofi', axonas: { simeio: se(...thesi), katefthynsi: aksonas }, oria: { kato: 0, pano: Math.sign(p.moires) * proY * rad } });
   });
 }
