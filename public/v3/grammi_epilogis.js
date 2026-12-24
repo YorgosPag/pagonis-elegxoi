@@ -41,14 +41,14 @@ export function grammiEpilogis(ctx) {
     // κάτω από το όνομα του ορόφου· ποτέ πάνω από τον κύβο πλοήγησης (kyvos.js: 96 px + 10 px δεξιά), ούτε όταν αναδιπλώνεται
     position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
     display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: '6px',
-    background: token('color', 'grammi-fonto'), color: token('color', 'grammi-keimeno'), font: '600 13px/1.3 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
+    background: token('color', 'grammi-fonto'), color: token('color', 'grammi-keimeno'), font: 'var(--fw-semibold) var(--fs-sm)/1.3 var(--font)', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
   });
 
   const etiketa = el('label', 'Επιλογή ');
   const analysi = el('select');
   analysi.title = 'Ανάλυση επιλογής: τι επιλέγει ένα κλικ στο 3D';
   Object.assign(analysi.style, { ...KOUMPI, background: 'rgba(255,255,255,.12)' });
-  for (const t of ANALYSEIS) { const o = el('option', ONOMATA_ANALYSIS[t]); o.value = t; o.style.color = '#000'; analysi.append(o); }
+  for (const t of ANALYSEIS) { const o = el('option', ONOMATA_ANALYSIS[t]); o.value = t; o.style.color = 'var(--ink)'; o.style.background = 'var(--paper)'; analysi.append(o); }   // ADR-0017 (εισιτήριο 659): διαβάζεται και στο σκούρο θέμα
   analysi.value = ctx.epilogi.api.analysi();
   analysi.addEventListener('change', () => ctx.epilogi.api.analysi(analysi.value));
   etiketa.append(analysi);

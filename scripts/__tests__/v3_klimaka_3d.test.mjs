@@ -119,11 +119,11 @@ test('klimaka3d: τα κουμπιά κουμπώνουν ακριβώς στο 
     t.kare();
     assert.equal(t.keimeno.textContent, `≈ 1:${N}`);
     assert.deepEqual(t.koumpia.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.klim), [String(N)]);
-    // ορατή ένδειξη πέρα από το aria-pressed (#658, σημείο 6): --sea/--on-sea στο πατημένο, --paper/--ink στα υπόλοιπα.
+    // ορατή ένδειξη (εισιτήριο 658): το πατημένο σε --sea/--on-sea, τα άλλα σε --paper/--ink
     for (const x of t.koumpia) {
-      const patimeno = x.getAttribute('aria-pressed') === 'true';
-      assert.equal(x.style.background, patimeno ? 'var(--sea)' : 'var(--paper)', `φόντο κουμπιού 1:${x.dataset.klim}`);
-      assert.equal(x.style.color, patimeno ? 'var(--on-sea)' : 'var(--ink)', `χρώμα κουμπιού 1:${x.dataset.klim}`);
+      const p = x === b;
+      assert.equal(x.style.background, p ? 'var(--sea)' : 'var(--paper)', `1:${x.dataset.klim}`);
+      assert.equal(x.style.color, p ? 'var(--on-sea)' : 'var(--ink)');
     }
   }
   assert.equal(t.kliseis.length, KOUMPIA.length);
@@ -157,4 +157,14 @@ test('klimaka3d: θέμα (μελάνι στη ράβδο), τα κλικ δεν
   const keno = klimaka3d({ canvas: null });
   assert.equal(keno.api.katastasi().orato, false);
   assert.equal(keno.api.vale(100), false);
+});
+
+test('klimaka3d (εισιτήριο 658): το thema() ξαναγράφει μόνο το πλαίσιο, όχι τα κουμπιά', () => {
+  const t = neo();
+  t.kare();
+  t.x.thema({ melani: '#e0e0e0', fonto: '#101418' });
+  assert.match(t.riza.style.background, /#101418/);
+  assert.ok(t.koumpia.every(b => b.style.background === 'var(--paper)' && b.style.color === 'var(--ink)'));
+  assert.equal(t.riza.style.borderRadius, 'var(--r-md)');
+  assert.ok(t.koumpia.every(b => b.style.borderRadius === 'var(--r-sm)'));
 });

@@ -87,7 +87,7 @@ export function mikrosXartis(ctx) {
   const plaisio = el('div', 'v3-xartis-plaisio'); plaisio.hidden = true;
   Object.assign(plaisio.style, { display: 'none', flexDirection: 'column', borderRadius: '6px', overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,.3)' });
   const titlos = el('div', 'v3-xartis-titlos', '');
-  Object.assign(titlos.style, { font: '600 11px/1.6 system-ui, sans-serif', padding: '0 6px' });
+  Object.assign(titlos.style, { font: 'var(--fw-semibold) var(--fs-xs)/1.6 var(--font)', padding: '0 6px' });
   const kamvas = el('canvas', 'v3-xartis-kamvas');
   kamvas.tabIndex = 0;
   kamvas.setAttribute('role', 'application'); kamvas.setAttribute('aria-roledescription', 'χάρτης'); kamvas.setAttribute('aria-label', KEIMENA.xartis);

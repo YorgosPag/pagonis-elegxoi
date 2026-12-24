@@ -42,10 +42,12 @@ export function antithesi(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-// εστίαση από το πληκτρολόγιο: ορατό περίγραμμα (WCAG 2.4.7), που δεν γίνεται με inline στυλ
-const STYL = `.v3-karfitsa:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;box-shadow:0 0 0 2px #fff}`
-  + `.v3-karfitsa.v3-karfitsa-elegxos{box-shadow:0 0 0 2px #1a1a1a,0 0 0 4px #fff,0 1px 6px rgba(0,0,0,.5)!important}`
-  + `.v3-karfitsa-omada:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;box-shadow:0 0 0 2px #fff}`;
+// εστίαση από το πληκτρολόγιο: ορατό περίγραμμα (WCAG 2.4.7), που δεν γίνεται με inline στυλ.
+// ADR-0017 (εισιτήριο 659): ο λευκός δακτύλιος (--white) και ο σκούρος (--plan-ink) μένουν σταθεροί και στα δύο θέματα,
+// γιατί ξεχωρίζουν την καρφίτσα από το μοντέλο· τα χρώματα σοβαρότητας / δεδομένων δεν αλλάζουν.
+const STYL = `.v3-karfitsa:focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 2px var(--white)}`
+  + `.v3-karfitsa.v3-karfitsa-elegxos{box-shadow:0 0 0 2px var(--plan-ink),0 0 0 4px var(--white),0 1px 6px rgba(0,0,0,.5)!important}`
+  + `.v3-karfitsa-omada:focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 2px var(--white)}`;
 
 /** Το θέμα (ΣΥΝ-01) μέσα σε θέμα 3D (ΘΕΜ-01) ή το ίδιο. */
 const themaTou = x => (x?.thema && typeof x.thema === 'object' ? x.thema : x);
@@ -155,8 +157,8 @@ export function karfitses(ctx) {
           b = egg.createElement('button');
           b.type = 'button'; b.className = 'v3-karfitsa';
           Object.assign(b.style, { position: 'absolute',
-            borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.45)',
-            font: '700 11px/1 system-ui, sans-serif', padding: '0', cursor: 'pointer' });
+            borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', border: '2px solid var(--white)', boxShadow: '0 1px 3px rgba(0,0,0,.45)',
+            font: 'var(--fw-bold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
           b.append(egg.createElement('span'));
           b.firstChild.style.display = 'inline-block'; b.firstChild.style.transform = 'rotate(45deg)';
           b.addEventListener('click', e => { e.stopPropagation(); const x = lista.find(l => l.guid === b.dataset.guid); if (x) { ev.emit('karfitsa', x.thema); epiloges.anoixe?.(x.thema); } });
@@ -230,8 +232,8 @@ export function karfitses(ctx) {
       if (!b) {
         b = egg.createElement('button');
         b.type = 'button'; b.className = 'v3-karfitsa-omada';
-        Object.assign(b.style, { position: 'absolute', borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.5)',
-          font: '700 12px/1 system-ui, sans-serif', padding: '0', cursor: 'pointer' });
+        Object.assign(b.style, { position: 'absolute', borderRadius: '50%', border: '2px solid var(--white)', boxShadow: '0 1px 4px rgba(0,0,0,.5)',
+          font: 'var(--fw-bold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
         b.addEventListener('click', e => { e.stopPropagation(); patithikeOmada(b.dataset.guids.split('|')); });
         b.addEventListener('pointerdown', e => e.stopPropagation());
       }

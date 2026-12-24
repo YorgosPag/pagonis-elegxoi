@@ -21,6 +21,16 @@ export const KEIMENA = Object.freeze({
 
 /** Πόσο (ημίτονο γωνίας) μπορεί να γέρνει η ματιά από την κατακόρυφο / οριζόντιο και να μετρά ακόμα ως κύρια όψη (≈ 0,5°). */
 export const ANOXI_OPSIS = Math.sin(0.5 * Math.PI / 180);
+const MPLE = 'var(--line)';   // ADR-0017 (εισιτήριο 658): περίγραμμα πλαισίου και κουμπιών
+
+/**
+ * Ορατή ένδειξη του πατημένου 1:N (WCAG 1.4.1: όχι μόνο aria-pressed): σκούρο --sea με --on-sea, σταθερό και στα δύο θέματα.
+ * ADR-0017 (εισιτήριο 658).
+ */
+export const ENDYMA_KOUMPIOU = Object.freeze({
+  kanoniko: Object.freeze({ background: 'var(--paper)', color: 'var(--ink)', borderColor: 'var(--line)' }),
+  patimeno: Object.freeze({ background: 'var(--sea)', color: 'var(--on-sea)', borderColor: 'var(--sea)' }),
+});
 
 /** Κύρια όψη του ISO 5456-2: η ματιά (μοναδιαία, Y πάνω) σχεδόν κατακόρυφη (κάτοψη) ή σχεδόν οριζόντια (όψη / τομή). */
 export function kyriaOpsi(kateythynsi, anoxi = ANOXI_OPSIS) {
@@ -70,11 +80,11 @@ export function klimaka3d(ctx) {
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const riza = el('div', 'v3-klimaka');
   riza.setAttribute('role', 'group'); riza.setAttribute('aria-label', KEIMENA.omada); riza.hidden = true;
-  // ADR-0017 (εισιτήριο 658): το αρχικό χρώμα κειμένου (--ink) είναι μόνο πριν φτάσει το πρώτο thema() — το thema() παρακάτω
-  // ξαναγράφει ΜΟΝΟ το πλαίσιο riza (color/background) με τα πραγματικά --paper/--ink του 3D, όχι τα κουμπιά.
+  // ADR-0017: τα αρχικά --paper/--ink του ΠΛΑΙΣΙΟΥ ισχύουν μόνο ως το πρώτο thema(), που ξαναγράφει ΜΟΝΟ το πλαίσιο (riza:
+  // χρώμα = μελάνι, φόντο = φόντο του 3D)· τα κουμπιά κρατούν πάντα --paper/--ink (και --sea/--on-sea όταν είναι πατημένα).
   Object.assign(riza.style, { position: 'absolute', left: '50%', bottom: '10px', transform: 'translateX(-50%)', zIndex: '3', display: 'none',
-    flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '2px 8px 6px', borderRadius: 'var(--r-md)', border: '1px solid var(--line)',
-    background: 'rgb(255 255 255 / .9)', color: 'var(--ink)', font: '12px/1.2 system-ui, sans-serif', boxShadow: '0 1px 4px rgba(0,0,0,.2)' });
+    flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '2px 8px 6px', borderRadius: 'var(--r-md)', border: `1px solid ${MPLE}`,
+    background: 'var(--paper)', color: 'var(--ink)', font: 'var(--fw-regular) var(--fs-xs)/1.2 var(--font)', boxShadow: '0 1px 4px rgba(0,0,0,.2)' });
   const svg = egg.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width', '140'); svg.setAttribute('height', '24'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', KEIMENA.rabdos(''));
   Object.assign(svg.style, { display: 'block', overflow: 'visible' });
@@ -83,10 +93,9 @@ export function klimaka3d(ctx) {
   const keimeno = el('span', 'v3-klimaka-e');
   keimeno.setAttribute('role', 'status'); keimeno.title = KEIMENA.endeixiT;
   Object.assign(keimeno.style, { fontWeight: '600', minWidth: '58px', fontVariantNumeric: 'tabular-nums' });
-  // ADR-0017 (εισιτήριο 658): tokens του koino.css (--paper/--ink) αντί για #fff/#123 — σταθερά μέσω CSS, όχι μέσω του
-  // thema() παρακάτω, που ξαναγράφει μόνο το πλαίσιο riza, ποτέ τα κουμπιά.
-  const styl = { font: '600 12px/1.2 system-ui, sans-serif', minHeight: '24px', minWidth: '24px', padding: '0 6px', borderRadius: 'var(--r-sm)',
-    border: '1px solid var(--line)', background: 'var(--paper)', color: 'var(--ink)', cursor: 'pointer' };
+  // ADR-0017: tokens του koino.css για τα κουμπιά· το thema() δεν τα αγγίζει (βλ. ENDYMA_KOUMPIOU για το πατημένο).
+  const styl = { font: 'var(--fw-semibold) var(--fs-xs)/1.2 var(--font)', minHeight: '24px', minWidth: '24px', padding: '0 6px', borderRadius: 'var(--r-sm)',
+    border: `1px solid ${MPLE}`, background: 'var(--paper)', color: 'var(--ink)', cursor: 'pointer' };
   if (para?.matchMedia?.('(pointer: coarse)')?.matches) Object.assign(styl, { minHeight: '44px', minWidth: '44px' });   // WCAG 2.5.5
   const koumpia = KOUMPIA.map(N => {
     const b = el('button', 'v3-klimaka-k', `1:${N}`);
@@ -117,11 +126,9 @@ export function klimaka3d(ctx) {
       svg.setAttribute('aria-label', KEIMENA.rabdos(r.etiketa));
     }
     for (const b of koumpia) {
-      const patimeno = +b.dataset.klim === k.patimeno;
-      b.setAttribute('aria-pressed', String(patimeno));
-      // ορατή ένδειξη πέρα από το aria-pressed (εισιτήριο 658): --sea/--on-sea, ίδιο ντύσιμο με τις σκούρες ετικέτες του 3D.
-      b.style.background = patimeno ? 'var(--sea)' : 'var(--paper)';
-      b.style.color = patimeno ? 'var(--on-sea)' : 'var(--ink)';
+      const p = +b.dataset.klim === k.patimeno;
+      b.setAttribute('aria-pressed', String(p));
+      Object.assign(b.style, ENDYMA_KOUMPIOU[p ? 'patimeno' : 'kanoniko']);
     }
   }
   ctx.metaSxediasi?.push(enimerose);
@@ -135,7 +142,7 @@ export function klimaka3d(ctx) {
     return true;
   }
 
-  /** Χρώματα του θέματος: η ράβδος στο μελάνι, το πλαίσιο στο φόντο (διαβάζεται σε ανοιχτό και σκούρο θέμα). */
+  /** Χρώματα του θέματος: η ράβδος και το κείμενο στο μελάνι, το φόντο του ΠΛΑΙΣΙΟΥ στο φόντο· τα κουμπιά δεν αλλάζουν. */
   function thema(x) {
     if (x?.melani) xromata = { melani: x.melani, fonto: x.fonto || '#ffffff' };
     riza.style.color = xromata.melani;

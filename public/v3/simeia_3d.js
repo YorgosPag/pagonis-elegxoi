@@ -123,13 +123,19 @@ export function grammesYpomnimatos(riza) {
   return [...lavides, ...simeia];
 }
 
+/**
+ * Δείγμα «πολλές κατηγορίες» του υπομνήματος: τα χρώματα των κατηγοριών σημείων είναι ΔΕΔΟΜΕΝΑ (όχι ντύσιμο διεπαφής,
+ * ADR-0017 σημείο 1) και μένουν ίδια σε ανοιχτό και σκούρο θέμα.
+ */
+export const DEIGMA_POLLON_KATIGORION = 'conic-gradient(#8e24aa,#00838f,#c62828,#8e24aa)';
+
 /** Υπόμνημα (κλειστό στην αρχή, <details>) μέσα στον goneas, κάτω δεξιά. → {stoixeio, ananeose(riza), katastrofi()} */
 export function ypomnimaSimeion(doc, goneas, riza = null) {
   if (!doc?.createElement || !goneas) return null;
   const d = doc.createElement('details');
   d.className = 'v3-simeia-ypomnima';
-  d.style.cssText = 'position:absolute;right:12px;bottom:52px;z-index:3;max-width:300px;padding:4px 8px;border-radius:6px;'
-    + 'background:rgba(255,255,255,.94);color:#141821;font:12px/1.4 system-ui,"Segoe UI",sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.25)';
+  d.style.cssText = 'position:absolute;right:12px;bottom:52px;z-index:3;max-width:300px;padding:4px 8px;border-radius:var(--r-sm);'
+    + 'background:var(--paper);color:var(--ink);border:1px solid var(--line);font:var(--fw-regular) var(--fs-xs)/1.4 var(--font);box-shadow:0 1px 3px rgba(0,0,0,.25)';   // ADR-0017 (εισιτήριο 659)
   const s = doc.createElement('summary');
   s.textContent = 'Υπόμνημα σημείων 3D'; s.style.cursor = 'pointer';
   const ul = doc.createElement('ul');
@@ -144,7 +150,7 @@ export function ypomnimaSimeion(doc, goneas, riza = null) {
       const m = g.megali ? 12 : 8;
       k.setAttribute('aria-hidden', 'true');
       k.style.cssText = `flex:none;width:${g.etiketa ? 16 : m}px;height:${g.etiketa ? 9 : m}px;border-radius:${g.etiketa ? '1px' : '50%'};`
-        + `background:${g.xroma || 'conic-gradient(#8e24aa,#00838f,#c62828,#8e24aa)'};border:1px solid #555`;
+        + `background:${g.xroma || DEIGMA_POLLON_KATIGORION};border:1px solid var(--mute)`;
       li.append(k, doc.createTextNode(g.titlos));
       ul.append(li);
     }
