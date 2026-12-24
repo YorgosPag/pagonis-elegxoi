@@ -65,8 +65,9 @@ export function valeStiGonia(goneas, el, thesi = 'selida') {
   const taxi = Number.isFinite(seira) ? seira : 0;
   Object.assign(el.style, STYL_PAIDIOU, { order: String(taxi) });
   // DOM ίδια σειρά με την οπτική (order): το Tab ακολουθεί τη ροή του εγγράφου, όχι το CSS `order` (WCAG 2.4.3).
-  const epomeno = [...g.children].find(c => c !== el && Number(c.style.order) > taxi) ?? null;
-  if (epomeno) g.insertBefore(el, epomeno); else g.append(el);
+  // Αμυντικά στα children (ψεύτικα DOM των τεστ χωρίς πραγματικό NodeList): χωρίς παιδιά ή insertBefore, απλό append.
+  const epomeno = Array.from(g.children ?? []).find(c => c !== el && Number(c.style.order) > taxi) ?? null;
+  if (epomeno && typeof g.insertBefore === 'function') g.insertBefore(el, epomeno); else g.append(el);
   return () => {
     Object.assign(el.style, palia);
     if (el.parentElement !== g) return;
