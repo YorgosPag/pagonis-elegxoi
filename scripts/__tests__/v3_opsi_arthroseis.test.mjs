@@ -2,8 +2,8 @@
 // Συνθετικά δεδομένα (ADR-0007). Το πεδίο `arthroseis` είναι δικό μας προαιρετικό· ο πυρήνας του BCF 3.0 δεν αλλάζει.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { egkyriOpsi, logosAkyrisOpsis, opsiSeKeimeno, opsiApoKeimeno } from '../../public/v3/logiki.js';
-import { viewpointXml } from '../../public/v3/themata_bcf.js';
+import { egkyriOpsi, kathariArthroseis, logosAkyrisOpsis, opsiSeKeimeno, opsiApoKeimeno, ORIO_ARTHROSEON } from '../../public/v3/logiki.js';
+import { viewpointXml, themaDiorthosis, egkyroThema3d } from '../../public/v3/themata_bcf.js';
 import { opsiApoViewpoint, diavaseXml } from '../../public/v3/bcf_eisagogi.js';
 import { opseis } from '../../public/v3/opseis.js';
 
@@ -32,11 +32,44 @@ test('όψη με αρθρώσεις: κρατά μόνο τις ανοιχτέ�
   assert.equal('arthroseis' in egkyriOpsi(opsi({ arthroseis: [{ ifc_guid: G3, timi: 0 }] })), false);
 });
 
-test('μη έγκυρη κατάσταση αρθρώσεων ⇒ άκυρη όψη, με λόγο', () => {
-  for (const x of [{}, 'α', [{ ifc_guid: '', timi: 1 }], [{ ifc_guid: G1, timi: 1.5 }], [{ ifc_guid: G1, timi: -0.1 }], [{ ifc_guid: G1, timi: NaN }], [{ ifc_guid: G1 }], [{ ifc_guid: 'x'.repeat(65), timi: 1 }]]) {
-    assert.equal(egkyriOpsi(opsi({ arthroseis: x })), null, JSON.stringify(x));
-    assert.match(logosAkyrisOpsis(opsi({ arthroseis: x })), /αρθρώσεων/);
+test('χαλασμένες εγγραφές φιλτράρονται ανά εγγραφή: η όψη δεν χάνεται', () => {
+  const kakes = [{ ifc_guid: '', timi: 1 }, { ifc_guid: G1, timi: 1.5 }, { ifc_guid: G1, timi: -0.1 }, { ifc_guid: G1, timi: NaN }, { ifc_guid: G1 }, null, 7];
+  for (const x of [...kakes, {}, 'α']) {
+    const o = egkyriOpsi(opsi({ arthroseis: [...ARTH, x] }));
+    assert.ok(o, JSON.stringify(x));
+    assert.deepEqual(o.arthroseis, ARTH);
   }
+  for (const x of [{}, 'α', kakes]) { const o = egkyriOpsi(opsi({ arthroseis: x })); assert.ok(o); assert.equal('arthroseis' in o, false); assert.equal(logosAkyrisOpsis(opsi({ arthroseis: x })), null); }
+});
+
+test('άκυρο IfcGuid με έγκυρη τιμή: δεν μπαίνει, και η εξαγωγή του θέματος δεν σπάει', () => {
+  const kaka = ['x'.repeat(23), 'ΟΧΙ', 'a"b<c&d', G1 + 'x', G1.slice(1)];
+  const o = egkyriOpsi(opsi({ arthroseis: [...kaka.map(g => ({ ifc_guid: g, timi: 0.5 })), ...ARTH] }));
+  assert.deepEqual(o.arthroseis, ARTH);
+  const t = themaDiorthosis({ titlos: 'Θέμα', entoli: 'Έλεγξε.', stoixeia: [G1], opsi: opsi({ arthroseis: kaka.map(g => ({ ifc_guid: g, timi: 1 })).concat(ARTH) }), stigmiotypo: null, syggrafeas: 'Γ', ypefthynos: 'Α', akinito: 'K-1', guid: GV, guidOpsis: GV.replace('9', '8'), dimiourgia: '2026-12-20T10:00:00.000Z' });
+  assert.ok(t); assert.deepEqual(egkyroThema3d(t).opseis[0].opsi.arthroseis, ARTH);
+  const x = viewpointXml({ guid: GV, opsi: opsi({ arthroseis: kaka.map(g => ({ ifc_guid: g, timi: 1 })).concat(ARTH) }) });
+  assert.equal((x.match(/<Arthrosi /g) || []).length, 2);
+  assert.equal(/[<&"]/.test(x.split('<ArthroseisPagonis>')[1].replace(/<\/?[A-Za-z][^>]*>/g, '').replace(/&amp;|&lt;|&quot;/g, '')), false);
+});
+
+test('GlobalId πάνω από 64 χαρακτήρες δεν χαλά την όψη', () => {
+  const o = egkyriOpsi(opsi({ arthroseis: [{ ifc_guid: 'x'.repeat(65), timi: 1 }, ...ARTH] }));
+  assert.deepEqual(o.arthroseis, ARTH);
+});
+
+test('πάνω από το όριο εγγραφών: κόβεται, δεν χάνεται η όψη', () => {
+  const ch = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+  const gid = n => ch[Math.floor(n / 64 ** 2) % 64] + ch[Math.floor(n / 64) % 64] + ch[n % 64] + 'a'.repeat(19);
+  const polla = Array.from({ length: ORIO_ARTHROSEON + 5 }, (_, n) => ({ ifc_guid: gid(n), timi: 1 }));
+  const o = egkyriOpsi(opsi({ arthroseis: polla }));
+  assert.ok(o); assert.equal(o.arthroseis.length, ORIO_ARTHROSEON);
+  assert.equal(o.arthroseis[0].ifc_guid, gid(0));
+});
+
+test('διπλό GlobalId: κρατιέται η τελευταία τιμή· η τελευταία 0 σημαίνει κλειστό', () => {
+  assert.deepEqual(egkyriOpsi(opsi({ arthroseis: [{ ifc_guid: G1, timi: 1 }, { ifc_guid: G2, timi: 0.5 }, { ifc_guid: G1, timi: 0.25 }] })).arthroseis, [{ ifc_guid: G1, timi: 0.25 }, { ifc_guid: G2, timi: 0.5 }]);
+  assert.deepEqual(kathariArthroseis([{ ifc_guid: G1, timi: 1 }, { ifc_guid: G1, timi: 0 }]), []);
 });
 
 test('σύνδεσμος ?opsi=: γύρος με αρθρώσεις', () => {
@@ -64,7 +97,7 @@ test('BCF: εξαγωγή → εισαγωγή δίνει τις ίδιες αρ
 
 test('BCF: χαλασμένες εγγραφές αγνοούνται, η όψη δεν χάνεται', () => {
   const x = viewpointXml({ guid: GV, opsi: opsi({ arthroseis: ARTH }) })
-    .replace('</ArthroseisPagonis>', '  <Arthrosi IfcGuid="" Timi="1"/>\n  <Arthrosi IfcGuid="Z" Timi="αχ"/>\n  <Arthrosi IfcGuid="Y" Timi="7"/>\n </ArthroseisPagonis>');
+    .replace('</ArthroseisPagonis>', '  <Arthrosi IfcGuid="" Timi="1"/>\n  <Arthrosi IfcGuid="Z" Timi="αχ"/>\n  <Arthrosi IfcGuid="Y" Timi="7"/>\n  <Arthrosi IfcGuid="' + 'x'.repeat(70) + '" Timi="1"/>\n  <Arthrosi IfcGuid="' + G3 + '" Timi=""/>\n </ArthroseisPagonis>');
   assert.deepEqual(opsiApoViewpoint(x, { orofos: '5' }).opsi.arthroseis, ARTH);
 });
 
@@ -83,6 +116,8 @@ test('opseis: η όψη γράφει την τωρινή κατάσταση κα
   assert.deepEqual(o.arthroseis, ARTH);
   await api.anoixe(o); assert.deepEqual(orise, ARTH);
   await api.anoixe(egkyriOpsi(opsi())); assert.deepEqual(orise, [], 'όψη χωρίς το πεδίο ⇒ όλα κλειστά');
+  kat = [{ ifc_guid: 'ΟΧΙ', timi: 1 }, ...ARTH];
+  assert.deepEqual(api.pare('Θέμα').arthroseis, ARTH, 'άκυρη λίστα του katastasi() φιλτράρεται');
   kat = [];
   assert.equal('arthroseis' in api.pare('Θέμα'), false);
   delete ctx.arthroseis; orise = 'αμετάβλητο';
