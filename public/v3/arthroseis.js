@@ -238,39 +238,107 @@ export function arthroseisStoixeiou(f, { leitourgia } = {}) {
 
 // ─── Κίνηση πλεγμάτων ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Το αντίστροφο της thesiSimeiou για τις άκαμπτες αρθρώσεις (κόσμος): από τη θέση στην τιμή `timi` πίσω στο «κλειστό». */
+function kleistoSimeio(a, timi, p) {
+  const q = metavliti(a, timi), { simeio, katefthynsi: k } = a.axonas;
+  if (a.typos === 'peristrofi') return peristrofiSimeiou(p, simeio, k, -q);
+  if (a.typos === 'olisthisi') return [p[0] - k[0] * q, p[1] - k[1] * q, p[2] - k[2] * q];
+  return null;   // τύλιγμα: δεν αντιστρέφεται (τα σημεία «μαζεύονται» στη γραμμή)
+}
+
 /**
- * Ο ελεγκτής κίνησης: κρατά τις αρχικές θέσεις των κορυφών κάθε κινητού feature και τις μετακινεί για κάθε τιμή.
+ * Ο ελεγκτής κίνησης: κρατά τις αρχικές θέσεις (και κάθετους, αν υπάρχουν) των κορυφών κάθε κινητού feature και τις μετακινεί
+ * για κάθε τιμή.
+ * ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): οι δείκτες κορυφών ισχύουν ΜΟΝΟ για το attribute `position` από το οποίο διαβάστηκαν. Η ομαλή σκίαση
+ * (ylika.js ouraOmalis → omaliSkiasi, 3D-ΑΚΜ-02) ξαναφτιάχνει τη γεωμετρία ΜΕΤΑ τη φόρτωση: διπλασιάζει και αναδιατάσσει τις
+ * κορυφές και βάζει κάθετους. Πριν, ο ελεγκτής έγραφε με τους παλιούς δείκτες στο νέο attribute: οι κορυφές ενός φύλλου
+ * έπαιρναν θέσεις άλλων στοιχείων (τεράστια λοξά επίπεδα) και το «Κλείσιμο» δεν επανέφερε τίποτα. Τώρα κάθε πλέγμα ελέγχεται σε
+ * κάθε κίνηση: αν άλλαξε το attribute, οι κορυφές ξαναδιαβάζονται από το νέο, και αν το στοιχείο ήταν ήδη ανοιχτό η «κλειστή»
+ * θέση βγαίνει με την αντίστροφη κίνηση. Πρότυπο: τα three.js AnimationMixer / PropertyBinding δένουν ξανά όταν αλλάξει ο στόχος.
+ * Κάθετοι: περιστρέφονται μαζί με το στοιχείο (αλλιώς η σκίαση του ανοιχτού φύλλου βγαίνει λάθος). Κβαντισμένες θέσεις
+ * (Int16) των πλεγμάτων με κινητά στοιχεία γίνονται Float32: αλλιώς ένα φύλλο που ανοίγει έξω από το κουτί του πλέγματος κόβεται.
  * @param o { THREE, meshes, kinita: [{index, arthrosi}] } — index = feature id στο attribute `fid` / `_feature_id_0`.
- * @returns { thesi(timi, {filtro}?) → [{gid, timi}], timi(gid) → number, kinita }
+ * @returns { thesi(timi, {filtro}?) → [{gid, timi}], timi(gid) → number, kinita, exeiPlegma(index) }
  */
 export function elegktisKinisis({ THREE, meshes, kinita }) {
-  const merh = new Map();   // index → [{mesh, kor, arx}]
   const deiktes = new Set(kinita.map(k => k.index));
-  for (const mesh of meshes || []) {
-    const fa = mesh.geometry?.getAttribute('fid') || mesh.geometry?.getAttribute('_feature_id_0'); if (!fa) continue;
-    const pos = mesh.geometry.getAttribute('position'), anaIndex = new Map();
+  const efarmogi = new Map();   // index → { arthrosi, t }: η κίνηση που έχουν ΤΩΡΑ οι κορυφές του (για την αντίστροφη)
+  const plegmata = [];          // [{ mesh, pos, ana: Map<index, {kor, arx, kan}> }]
+  const tmp = new THREE.Vector3(), M3 = new THREE.Matrix3();
+  const fidTou = g => g?.getAttribute('fid') || g?.getAttribute('_feature_id_0');
+
+  /** Διαβάζει (ξανά) τις κορυφές των κινητών features από το τρέχον attribute του πλέγματος. */
+  function diavase(e) {
+    const g = e.mesh.geometry, fa = fidTou(g), nor = g?.getAttribute('normal');
+    let pos = g?.getAttribute('position');
+    e.pos = pos; e.ana = new Map();
+    if (!fa || !pos) return;
+    const anaIndex = new Map();
     for (let i = 0; i < fa.count; i++) {
       const id = Math.round(fa.getX(i)); if (!deiktes.has(id)) continue;
       if (!anaIndex.has(id)) anaIndex.set(id, []); anaIndex.get(id).push(i);
     }
+    if (!anaIndex.size) return;
+    if (pos.normalized && !(pos.array instanceof Float32Array)) {
+      // Κβαντισμένες θέσεις (KHR_mesh_quantization, Int16 normalized): ένα φύλλο που ανοίγει έξω από το κουτί του πλέγματος
+      // θα «κοβόταν» στο ±1 και δεν θα επανερχόταν. Τις κάνουμε Float32 (μόνο στα πλέγματα με κινητά στοιχεία), όπως το
+      // dequantize του glTF-Transform· τα παλιά buffers της GPU ελευθερώνονται (dispose, όπως στο omaliSkiasi).
+      const x = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) { x[i * 3] = pos.getX(i); x[i * 3 + 1] = pos.getY(i); x[i * 3 + 2] = pos.getZ(i); }
+      g.dispose(); g.setAttribute('position', (pos = e.pos = new THREE.BufferAttribute(x, 3)));
+    }
+    e.mesh.updateMatrixWorld(true);
+    const M = e.mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert();
+    const NM = M3.getNormalMatrix(M).clone(), NMinv = new THREE.Matrix3().getNormalMatrix(Minv);
     for (const [id, kor] of anaIndex) {
-      const arx = new Float32Array(kor.length * 3);
-      kor.forEach((v, j) => { arx[j * 3] = pos.getX(v); arx[j * 3 + 1] = pos.getY(v); arx[j * 3 + 2] = pos.getZ(v); });
-      if (!merh.has(id)) merh.set(id, []); merh.get(id).push({ mesh, kor, arx });
+      const twra = efarmogi.get(id);   // ήδη κινημένο (π.χ. η ομαλή σκίαση έτρεξε με ανοιχτά φύλλα): πίσω στο «κλειστό»
+      const pisw = twra && twra.t ? twra : null;
+      const arx = new Float32Array(kor.length * 3), kan = nor ? new Float32Array(kor.length * 3) : null;
+      kor.forEach((v, j) => {
+        tmp.fromBufferAttribute(pos, v);
+        if (pisw) {
+          tmp.applyMatrix4(M);
+          const w = kleistoSimeio(pisw.arthrosi, pisw.t, [tmp.x, tmp.y, tmp.z]);
+          if (w) tmp.set(w[0], w[1], w[2]);
+          tmp.applyMatrix4(Minv);
+        }
+        arx[j * 3] = tmp.x; arx[j * 3 + 1] = tmp.y; arx[j * 3 + 2] = tmp.z;
+        if (!kan) return;
+        tmp.fromBufferAttribute(nor, v);
+        if (pisw && pisw.arthrosi.typos === 'peristrofi') {
+          tmp.applyMatrix3(NM).normalize();
+          const w = peristrofiSimeiou([tmp.x, tmp.y, tmp.z], [0, 0, 0], pisw.arthrosi.axonas.katefthynsi, -metavliti(pisw.arthrosi, pisw.t));
+          tmp.set(w[0], w[1], w[2]).applyMatrix3(NMinv).normalize();
+        }
+        kan[j * 3] = tmp.x; kan[j * 3 + 1] = tmp.y; kan[j * 3 + 2] = tmp.z;
+      });
+      e.ana.set(id, { kor, arx, kan });
     }
   }
+
+  for (const mesh of meshes || []) {
+    if (!fidTou(mesh.geometry)) continue;
+    const e = { mesh, pos: null, ana: new Map() };
+    diavase(e); plegmata.push(e);
+  }
+  /** Ξαναδιαβάζει τα πλέγματα που άλλαξαν γεωμετρία ή attribute θέσεων από την τελευταία ανάγνωση. */
+  const freskare = () => { for (const e of plegmata) if (e.mesh.geometry?.getAttribute('position') !== e.pos) diavase(e); };
+
   const trexouses = new Map();   // gid|index → τιμή
   const kleidi = k => k.arthrosi.gid ?? `#${k.index}`;
-  const tmp = new THREE.Vector3();
 
   function thesi(timi, { filtro } = {}) {
+    freskare();
     const t = sfigkse(Number(timi) || 0, 0, 1), kinithikan = [], allagmena = new Set();
     for (const k of kinita) {
       if (filtro && !filtro(k)) continue;
-      for (const { mesh, kor, arx } of merh.get(k.index) || []) {
+      const q = metavliti(k.arthrosi, t), peristrofi = k.arthrosi.typos === 'peristrofi';
+      for (const e of plegmata) {
+        const meros = e.ana.get(k.index); if (!meros) continue;
+        const { mesh, pos } = e, { kor, arx, kan } = meros;
         mesh.updateMatrixWorld(true);
-        const M = mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert(), pos = mesh.geometry.getAttribute('position');
-        const kan = pos.normalized === true, cl = a => (kan ? Math.max(-1, Math.min(1, a)) : a);   // κβαντισμένες θέσεις (KHR_mesh_quantization)
+        const M = mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert();
+        const kanon = pos.normalized === true, cl = a => (kanon ? Math.max(-1, Math.min(1, a)) : a);   // ασφάλεια: κανονικά Float32 πια (diavase)
         kor.forEach((v, j) => {
           tmp.set(arx[j * 3], arx[j * 3 + 1], arx[j * 3 + 2]).applyMatrix4(M);
           const w = thesiSimeiou(k.arthrosi, t, [tmp.x, tmp.y, tmp.z]);
@@ -278,12 +346,28 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
           pos.setXYZ(v, cl(tmp.x), cl(tmp.y), cl(tmp.z));
         });
         pos.needsUpdate = true; allagmena.add(mesh);
+        const nor = mesh.geometry.getAttribute('normal');
+        if (kan && nor) {
+          const NM = new THREE.Matrix3().getNormalMatrix(M), NMinv = new THREE.Matrix3().getNormalMatrix(Minv);
+          kor.forEach((v, j) => {
+            tmp.set(kan[j * 3], kan[j * 3 + 1], kan[j * 3 + 2]);
+            if (peristrofi) {
+              tmp.applyMatrix3(NM).normalize();
+              const w = peristrofiSimeiou([tmp.x, tmp.y, tmp.z], [0, 0, 0], k.arthrosi.axonas.katefthynsi, q);
+              tmp.set(w[0], w[1], w[2]).applyMatrix3(NMinv).normalize();
+            }
+            nor.setXYZ(v, tmp.x, tmp.y, tmp.z);
+          });
+          nor.needsUpdate = true;
+        }
       }
+      efarmogi.set(k.index, { arthrosi: k.arthrosi, t });
       trexouses.set(kleidi(k), t);
       kinithikan.push({ gid: k.arthrosi.gid, timi: t });
     }
     for (const mesh of allagmena) { mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere(); }
     return kinithikan;
   }
-  return { thesi, timi: gid => trexouses.get(gid) ?? 0, kinita, exeiPlegma: index => merh.has(index) };
+  const exeiPlegma = index => { freskare(); return plegmata.some(e => e.ana.has(index)); };
+  return { thesi, timi: gid => trexouses.get(gid) ?? 0, kinita, exeiPlegma };
 }
