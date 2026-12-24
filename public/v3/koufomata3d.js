@@ -18,6 +18,8 @@ import { STROSI_ID } from './akmes_id.js';
 export const OFFSET_KONTA = Object.freeze([OFFSET_KLISIS, -4]);
 
 const ELAXISTO_MS = 150;   // ο έλεγχος απόστασης δεν τρέχει ανά καρέ
+/** Υλικό των κοντινών κουφωμάτων (ΠΑΡ-01): αδιαφάνεια του τζαμιού και χρώμα όταν το GLB δεν δίνει layer_rgb / yliko_rgb. */
+export const YLIKO_KONTA = Object.freeze({ adiafaneiaTzamiou: 0.32, xromaXoris: '#999999' });
 
 /** Σπάει ένα BufferGeometry με ιδιότητα feature id σε {feature → BufferGeometry} (κοινή θέση/κάθετοι, δικό του index). */
 export function spaseAnaFeature(THREE, geometry, onoma = '_feature_id_0') {
@@ -62,7 +64,7 @@ export function koufomata3d(ctx) {
       g.scene.traverse(o => {
         if (!o.isMesh) return;
         const e = o.material.userData || {}, tzami = !!e.tzami;
-        const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || '#999999', polygonOffset: true, polygonOffsetFactor: OFFSET_KONTA[0], polygonOffsetUnits: OFFSET_KONTA[1] });
+        const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? YLIKO_KONTA.adiafaneiaTzamiou : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || YLIKO_KONTA.xromaXoris, polygonOffset: true, polygonOffsetFactor: OFFSET_KONTA[0], polygonOffsetUnits: OFFSET_KONTA[1] });
         for (const [f, geo] of spaseAnaFeature(THREE, o.geometry)) {
           const m = new THREE.Mesh(geo, yliko); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = false;
           st.group.add(m);
