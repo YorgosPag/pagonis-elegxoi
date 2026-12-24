@@ -10,6 +10,13 @@ export const SELIDES = Object.freeze({ A4: [297, 210], A3: [420, 297] });   // m
 const PERITHORIO = { aristera: 20, alla: 10 };                             // ISO 5457
 const PINAKIDA = { platos: 180, grammi: 8 };                               // ISO 7200: πλάτος 180 mm
 const DPI = 200;
+// ΠΑΡ-01: ορθογραφική όψη / κάτοψη όταν η κατεύθυνση της κάμερας απέχει από άξονα λιγότερο από ~2.6° (|συνιστώσα| > 0.999)
+const ANOXI_AXONA = 0.999;
+// ΠΑΡ-01: κλίμακα του στιγμιότυπου [ελάχιστη, μέγιστη] και περιθώριο (mm) που αφαιρείται από το πλάτος της σελίδας
+const STIGMIOTYPO = Object.freeze({ elaxisti: 1, megisti: 4, perithorioMm: 30 });
+const POIOTITA_JPEG = 0.92;
+// ΠΑΡ-01: γράμματα της πινακίδας (mm): ετικέτα / τιμή, μέγεθος και γραμμή βάσης· εσοχή από την αριστερή πλευρά του κελιού
+const GRAMMATA = Object.freeze({ etiketa: { megethos: 1.8, vasi: 2.4 }, timi: { megethos: 3.5, vasi: 6.6 }, esoxi: 1.2 });
 
 /** Η μεγαλύτερη κλίμακα ≤ `klimaka` με την οποία καμία πλευρά δεν περνά το `orio` (px). */
 export const klimakaStoOrio = (w, h, klimaka, orio) => Math.min(klimaka, orio / Math.max(w, h));
@@ -53,8 +60,8 @@ export async function apotypomaMontelou(orofoi) {
  */
 export function provoliKaiKlimaka({ prooptiki, kateythynsi, oratoYpsos, ypsosMm }) {
   if (prooptiki) return { provoli: 'Προοπτική', klimaka: 'Χωρίς κλίμακα' };
-  const { x, y, z } = kateythynsi, katopsi = Math.abs(y) > 0.999;
-  if (!katopsi && !(Math.max(Math.abs(x), Math.abs(z)) > 0.999)) return { provoli: 'Αξονομετρική', klimaka: 'Χωρίς κλίμακα' };
+  const { x, y, z } = kateythynsi, katopsi = Math.abs(y) > ANOXI_AXONA;
+  if (!katopsi && !(Math.max(Math.abs(x), Math.abs(z)) > ANOXI_AXONA)) return { provoli: 'Αξονομετρική', klimaka: 'Χωρίς κλίμακα' };
   return { provoli: katopsi ? 'Ορθογραφική κάτοψη' : 'Ορθογραφική όψη', klimaka: `1:${Math.round(oratoYpsos * 1000 / ypsosMm)} (εκτύπωση 100 %)` };
 }
 
@@ -107,8 +114,9 @@ function selida(egg, eikona, [W, H], pedia) {
   pedia.forEach((grammi, i) => grammi.forEach(([etiketa, timi], j) => {
     const platos = PINAKIDA.platos / grammi.length, x = px + j * platos, y = py + i * PINAKIDA.grammi;
     g.strokeRect(x, y, platos, PINAKIDA.grammi);
-    g.font = '1.8px sans-serif'; g.fillText(etiketa, x + 1.2, y + 2.4, platos - 2.4);
-    g.font = '3.5px sans-serif'; g.fillText(String(timi), x + 1.2, y + 6.6, platos - 2.4);
+    const { esoxi } = GRAMMATA;
+    g.font = `${GRAMMATA.etiketa.megethos}px sans-serif`; g.fillText(etiketa, x + esoxi, y + GRAMMATA.etiketa.vasi, platos - 2 * esoxi);
+    g.font = `${GRAMMATA.timi.megethos}px sans-serif`; g.fillText(String(timi), x + esoxi, y + GRAMMATA.timi.vasi, platos - 2 * esoxi);
   }));
   return { kamvas, ypsosEikonasMm: eh };
 }
@@ -127,7 +135,7 @@ export function exagogiOpsis(ctx) {
   async function pdf(megethos = 'A4') {
     const diastaseis = SELIDES[megethos];
     if (!diastaseis) throw new TypeError(`άγνωστο μέγεθος σελίδας: ${megethos}`);
-    const klimaka = Math.min(4, Math.max(1, (diastaseis[0] - 30) * DPI / 25.4 / canvas.width));
+    const klimaka = Math.min(STIGMIOTYPO.megisti, Math.max(STIGMIOTYPO.elaxisti, (diastaseis[0] - STIGMIOTYPO.perithorioMm) * DPI / 25.4 / canvas.width));
     const eikona = egg.createElement('img');
     eikona.src = ctx.stigmiotypo('image/png', { klimaka });
     // η κάμερα διαβάζεται μαζί με την εικόνα, πριν από κάθε await
@@ -141,7 +149,7 @@ export function exagogiOpsis(ctx) {
     // το ύψος της εικόνας στο χαρτί δεν εξαρτάται από το κείμενο της πινακίδας: πρώτο πέρασμα για να μετρηθεί
     const pedia = pediaGia(selida(egg, eikona, diastaseis, pediaGia(1)).ypsosEikonasMm);
     const { kamvas } = selida(egg, eikona, diastaseis, pedia);
-    const jpeg = bytesApoDataUrl(kamvas.toDataURL('image/jpeg', 0.92));
+    const jpeg = bytesApoDataUrl(kamvas.toDataURL('image/jpeg', POIOTITA_JPEG));
     return { onoma: onoma('pdf'), bytes: pdfMeEikona(jpeg, kamvas.width, kamvas.height, diastaseis), pedia };
   }
 
