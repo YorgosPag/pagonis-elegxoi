@@ -83,7 +83,7 @@ const IDIOTITES_IFC = [
 ];
 const shaKeimenou = t => createHash('sha256').update(t, 'utf8').digest('hex');
 
-export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, akinita = false, anapodo = false, dedomena3d = false, eggrafa = false, fylla = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
+export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, akinita = false, anapodo = false, dedomena3d = false, eggrafa = false, fylla = false, anelkystiras = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
   const vasi = {}, orofoi = [], orofoi3d = [], ylika = [...YLIKA, ...(finirisma ? [FINIRISMA] : []), ...(anapodo ? [ANAPODO] : [])];
   for (const f of [1, 2]) {
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o)).map((o, i) => (dedomena3d ? { ...o, gid: gidIfc(f, i) } : o));
@@ -109,6 +109,10 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
       { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', ifc: 'IfcMember', gid: `fyllo-${f}`, y: 1, bb: [0, h + 0.144, -9.6, 0.07, h + 2.243, -9.0] },
       { n: 'ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', ifc: 'IfcDiscreteAccessory', gid: `menteses-pano-${f}`, y: 1, bb: [0.051, h + 2.142, -9.613, 0.062, h + 2.234, -9.6] },
       { n: 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', ifc: 'IfcDiscreteAccessory', gid: `menteses-kato-${f}`, y: 1, bb: [0.051, h + 0.153, -9.613, 0.062, h + 0.245, -9.6] });
+    // ΚΙΝ-03 (#710): θάλαμος ανελκυστήρα (IfcTransportElement.ELEVATOR) στον 1ο, με κατακόρυφη PRISMATIC στο `arth` όπως τη
+    // γράφει η glb-arthroseis (όρια 0..3 μ. = οι στάθμες L των δύο ορόφων)· μόνο όταν το ζητά το τεστ
+    if (anelkystiras && f === 1) st.push({ n: 'ΘΑΛΑΜΟΣ_1', ifc: 'IfcTransportElement.ELEVATOR', gid: 'thalamos-1', y: 1, bb: [3, h + 0.02, -3, 4.5, h + 2.3, -1.5],
+      arth: [{ JointType: 'PRISMATIC', AxisLocation: [3.75, h, -2.25], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 3, DefaultValue: 0, Mode: 'ANOIGMA' }] });
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
     vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
     orofoi.push({ id: String(f), onoma: onomaOrofou(f), stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
