@@ -38,6 +38,7 @@ import {
   pliktrologio, simansiAkyrosis, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
+import { fakelosKatastasis } from './fakelos_katastasis.mjs';
 import {
   ANAMONI_SFALMATOS_MS, KATHE_THEMATA_MS, ergaApoConfig, fylakasSfalmatonGefyras, ghThemata, gyrosGefyras, mnimiSeArxeio,
   sfalmataApoRythmiseis, vasiFirebase,
@@ -51,7 +52,7 @@ import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } 
 import { enimeroseMinymataPR, meKatagrafi, mitrooSeArxeio } from './telegram_minymata.mjs';
 import { PLIROFORIA, endeixi, ergatisParalavis } from './telegram_paralavi.mjs';
 
-export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
+export const FAKELOS = fakelosKatastasis();
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
 /** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */

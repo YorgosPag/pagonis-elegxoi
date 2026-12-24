@@ -30,3 +30,7 @@ public/ekdosi.json
 # ADR-0012 (Twelve-Factor III): οι ρυθμίσεις του υπολογιστή ΔΕΝ μπαίνουν στο git· πρότυπο: config.example.json
 config.json
 config.local.json
+
+# ΚΑΤΑΣΤ-ΦΑΚ-01 (#577): δεύτερη άμυνα — αν λείψει το LOCALAPPDATA/XDG_STATE_HOME, τα scripts ποτέ δεν πρέπει να γράψουν
+# κατάσταση μέσα στο repository
+Pagonis/

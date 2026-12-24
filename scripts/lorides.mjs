@@ -18,7 +18,8 @@
 // Θέματα 3D (κανόνας Γιώργου 21/12/2026): για την Α εγκεκριμένη δουλειά είναι και κάθε ανοιχτό εισιτήριο thema-3d του
 // pagonis-elegxoi χωρίς ανοιχτό PR που το κλείνει («pagonis-elegxoi#n Θέμα 3D: …»)· τα PR της Α εκεί = ετικέτα lorida-a /
 // κλάδος lorida-a/… / <!-- lorida=Α -->, και μετράνε στο όριο των 2. Όρια (τι ΔΕΝ πιάνει): docs/lorides.md, «Θέματα 3D».
-// Σημείο ζωής: %LOCALAPPDATA%\Pagonis\lorides\<A|B>.json = { lorida, ora, katastasi, logos, grammi }
+// Σημείο ζωής: %LOCALAPPDATA%\Pagonis\lorides\<A|B>.json (Windows) ή, χωρίς LOCALAPPDATA (#577), ο φάκελος κατάστασης
+//   κατά XDG (fakelos_katastasis.mjs) = { lorida, ora, katastasi, logos, grammi }
 //   katastasi: douleyei | anamoni | pausi | stamatise | anamoni-orio (συνεχής άπρακτη αναμονή > 60′ ⇒ σταματά)
 //     | adraneia (ΡΟΗ-03: στο Stop τίποτα εφικτό — στο όριο των 2 δικών της PR, άδεια ή μπλοκαρισμένη σειρά — ή ίδια κατάσταση
 //       με το προηγούμενο ξύπνημα (hashStop) ⇒ σταματά χωρίς block, μία γραμμή στο .katastasi/istoriko.log).
@@ -36,8 +37,9 @@ import { anamene, apofasi as apofasiPR, ghDiavase, grammi as grammiPR, kanonikiL
 import { ghErotiseis, katastasi as katastasiErotisis, SIMANSI_EROTISIS } from './erotiseis_loridon.mjs';
 import { apotypoma, katastasiFrourou } from './frouros_loridon.mjs';
 import { ARXEIO_SEIRAS, epomeni, fakelosClaude, grammesLoridas, kelia } from './synexeia_loridas.mjs';
+import { fakelosKatastasis } from './fakelos_katastasis.mjs';
 
-export const FAKELOS_LORIDON = join(process.env.LOCALAPPDATA || '.', 'Pagonis', 'lorides');
+export const FAKELOS_LORIDON = fakelosKatastasis('lorides');
 export const ORIO_SIOPIS_MS = 30 * 60_000;
 export const ORIO_VROXOU_MS = 2 * 60_000;
 /** Συνεχής άπρακτη αναμονή (κανένα γεγονός, καμία άλλη δουλειά) πάνω από τόσο ⇒ η λωρίδα σταματά και ο Γιώργος παίρνει ΕΝΑ
