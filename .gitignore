@@ -30,3 +30,6 @@ public/ekdosi.json
 # ADR-0012 (Twelve-Factor III): οι ρυθμίσεις του υπολογιστή ΔΕΝ μπαίνουν στο git· πρότυπο: config.example.json
 config.json
 config.local.json
+
+# ΚΑΤΑΣΤ-ΦΑΚ-01 (#577): δεύτερη άμυνα — η κατάσταση γράφεται στον φάκελο του χρήστη (fakelos_katastasis.mjs), ποτέ εδώ
+Pagonis/

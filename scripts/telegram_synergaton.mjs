@@ -10,8 +10,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { telegram } from './egkriseis_koina.mjs';
 import { steileXorisKindyno } from './eidopoiiseis_anevasmatos.mjs';
+import { fakelosPagonis } from './fakelos_katastasis.mjs';
 
-export const FAKELOS = join(process.env.LOCALAPPDATA || '.', 'Pagonis');
+export const FAKELOS = fakelosPagonis();
 export const ARXEIO_KLEIDIOU = 'synergates_telegram.xml';
 export const ARXEIO_RYTHMISEON = 'synergates_telegram.json';
 
