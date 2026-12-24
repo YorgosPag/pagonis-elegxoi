@@ -20,28 +20,35 @@ const EIDIKOTITON = new Set([
   '661100', '882255', '999933', 'aa4499', 'cc79a7', 'd55e00', 'd4a106', 'd62d20',
 ]);
 
+// public/v3/vendor/: κώδικας τρίτων (three.js, MIT) — δεν είναι δικός μας κώδικας διεπαφής, εξαιρείται.
+const EKTOS_FAKELOU = new Set(['vendor']);
+
 function vresJs(dir, prefix, out) {
   for (const name of readdirSync(dir, { withFileTypes: true })) {
-    if (name.isDirectory() || !name.name.endsWith('.js')) continue;
-    out.push(prefix + name.name);
+    if (name.isDirectory()) {
+      if (EKTOS_FAKELOU.has(name.name)) continue;
+      vresJs(path.join(dir, name.name), `${prefix}${name.name}/`, out);
+    } else if (name.name.endsWith('.js')) {
+      out.push(prefix + name.name);
+    }
   }
 }
 
 function olaTaArxeia() {
   const out = [];
   vresJs(PUBLIC, '', out);
-  vresJs(path.join(PUBLIC, 'v3'), 'v3/', out);
   return out.sort();
 }
 
-/** Οι παραβάσεις ενός αρχείου: hardcoded hex σε ιδιότητα «ντυσίματος», ή literal px σε border-radius/font-size. */
+/** Οι παραβάσεις ενός αρχείου: hardcoded hex (3/4/6/8 ψηφία) σε ιδιότητα «ντυσίματος», ή literal px σε border-radius/font-size. */
 function parabaseis(keimeno) {
   const vr = [];
-  const hexRe = /\b(?:background(?:-color)?|border(?:-color)?|color|box-shadow)\s*:\s*[^;]*?#([0-9a-fA-F]{6})\b/g;
+  const hexRe = /\b(?:background(?:-color)?|border(?:-color)?|color|box-shadow)\s*:\s*[^;]*?#([0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?)\b/g;
   let m;
   while ((m = hexRe.exec(keimeno))) {
     const hex = m[1].toLowerCase();
-    if (!EIDIKOTITON.has(hex)) vr.push(`hex #${hex}`);
+    if (hex.length === 6 && EIDIKOTITON.has(hex)) continue;
+    vr.push(`hex #${hex}`);
   }
   const pxRe = /\b(border-radius|font-size)\s*:\s*([0-9.]+px)\b/g;
   while ((m = pxRe.exec(keimeno))) vr.push(`${m[1]}:${m[2]}`);
