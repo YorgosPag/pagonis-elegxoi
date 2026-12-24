@@ -18,17 +18,18 @@ export const TOKENS = Object.freeze({
     'epifaneia': t('color', 'var(--paper)', 'Φόντο πάνελ / μενού.'),
     'keimeno': t('color', 'var(--ink)'),
     'keimeno-xamilo': t('color', 'var(--mute)'),
-    'perigramma': t('color', 'var(--line)'),
+    'perigramma': t('color', 'var(--line)', 'ΜΟΝΟ διαχωριστικό στο πάνελ, όχι όριο στοιχείου: δεν χρειάζεται 3:1 (WCAG 1.4.11). Όριο στοιχείου = keimeno-xamilo.'),
     // Καταστάσεις: το ΜΟΝΟ χρώμα των κουμπιών
     'energo': t('color', 'var(--sky)', 'Ενεργό εργαλείο / πατημένο κουμπί (το --sky της επάνω γραμμής, ξεχωρίζει πάνω στο --sea).'),
     'energo-keimeno': t('color', 'var(--on-accent)'),
-    'sfalma': t('color', 'var(--bad)', 'Σφάλμα / NOK.'),
-    'sfalma-keimeno': t('color', 'var(--white)'),
+    // σφάλμα / προειδοποίηση / ΟΚ: ΙΔΙΟ μοτίβο, όπως οι ετικέτες του koino.css (ανοιχτό φόντο, σκούρο κείμενο· αντίστροφα στο σκούρο θέμα)
+    'sfalma': t('color', 'var(--fab)', 'Σφάλμα / NOK.'),
+    'sfalma-keimeno': t('color', 'var(--fac)'),
     'proeidopoiisi': t('color', 'var(--wab)', 'Προειδοποίηση (κίτρινη λωρίδα).'),
     'proeidopoiisi-keimeno': t('color', 'var(--wac)'),
     'ok': t('color', 'var(--okb)'),
     'ok-keimeno': t('color', 'var(--okc)'),
-    'estiasi': t('color', 'var(--focus)', 'Δακτύλιος εστίασης πληκτρολογίου (WCAG 2.4.7), ίδιος με όλη τη σελίδα.'),
+    'estiasi': t('color', 'var(--pink)', 'Δακτύλιος εστίασης πληκτρολογίου (WCAG 2.4.7) πάνω στη γραμμή, που είναι σκούρα (--sea) και στα δύο θέματα: το ροζ του --focus του σκούρου θέματος (5.3:1· το ανοιχτό --focus δίνει μόνο 3.1:1).'),
   }),
   size: Object.freeze({
     'eikonidio': t('dimension', '16px', 'Tabler outline στα 16 px (ίδιο πάχος γραμμής παντού).'),
@@ -94,8 +95,11 @@ export const ZEVGI_ANTITHESIS = Object.freeze([
 
 /** Τα ζεύγη γραφικού / φόντου (περίγραμμα, ενεργή κατάσταση, εστίαση) που πρέπει να περνούν 3:1 (WCAG 1.4.11). */
 export const ZEVGI_GRAFIKON = Object.freeze([
-  ['energo', 'grammi-fonto'], ['grammi-perigramma', 'grammi-fonto'], ['estiasi', 'grammi-fonto'],
+  ['energo', 'grammi-fonto'], ['grammi-perigramma', 'grammi-fonto'], ['estiasi', 'grammi-fonto'], ['keimeno-xamilo', 'epifaneia'],
 ]);
+
+/** Χρώματα μόνο διακοσμητικά (διαχωριστικά): εκτός WCAG 1.4.11. Κάθε άλλο χρώμα ανήκει σε ζεύγος αντίθεσης (το ελέγχει το τεστ). */
+export const MONO_DIAKOSMITIKA = Object.freeze(['perigramma']);
 
 // ─── Συστατικό: κουμπί και γραμμή εργαλείων ─────────────────────────────────────────────────────────
 

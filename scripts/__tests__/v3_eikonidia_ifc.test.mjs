@@ -13,7 +13,7 @@ import { ONOMATA_KLASEON } from '../../public/v3/onomata_ifc.js';
 import { IFC_SE_OMADA, LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
 import { OMADA_SKALES, PAIDIA, SKALES } from '../../public/v3/foreas_organismos.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
-import { TOKENS, ZEVGI_ANTITHESIS, ZEVGI_GRAFIKON, antithesi, cssTokens, cssSystatikou, metavliti, token } from '../../public/v3/sxediasi.js';
+import { TOKENS, ZEVGI_ANTITHESIS, ZEVGI_GRAFIKON, MONO_DIAKOSMITIKA, antithesi, cssTokens, cssSystatikou, metavliti, token } from '../../public/v3/sxediasi.js';
 import { epipedaUI, MATI } from '../../public/v3/epipeda_ui.js';
 
 const pigi = f => readFileSync(new URL(`../../public/v3/${f}`, import.meta.url), 'utf8');
@@ -75,12 +75,24 @@ test('κανένα σύμβολο Unicode / emoji ως εικονίδιο στα
   for (const k of Object.values(MATI)) assert.ok(Object.hasOwn(EIKONIDIA, k));
 });
 
-// Λύνει ένα var(--…) από το :root του public/koino.css στο hex του θέματος (light-dark(ανοιχτό, σκούρο)).
-const KOINO = Object.assign({}, ...[...readFileSync(new URL('../../public/koino.css', import.meta.url), 'utf8').matchAll(/:root\{([\s\S]*?)\}/g)]
-  .map(m => Object.fromEntries(m[1].split(';').map(d => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]).filter(([k]) => k.startsWith('--')))));
+// Διαβάζει τα custom properties του koino.css όπως ο browser (εισιτήριο 668): χωρίς σχόλια (που μπορεί να έχουν «;» ή «}»),
+// το :root για τα δύο θέματα, και το [data-theme=dark] / @media (prefers-color-scheme:dark) μόνο για το σκούρο, πάνω από το :root.
+export function diavaseKoino(css) {
+  const xoris = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{([\s\S]*?\})\s*\}/g, (_, mesa) => mesa.replace(/:root/g, ':root[data-theme=dark]'));
+  const vasi = {}, skoteino = {};
+  for (const [, epilogeas, soma] of xoris.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    if (!/:root|\[data-theme/.test(epilogeas)) continue;
+    const d = Object.fromEntries(soma.split(';').map(x => [x.slice(0, x.indexOf(':')).trim(), x.slice(x.indexOf(':') + 1).trim()]).filter(([k]) => k.startsWith('--')));
+    Object.assign(/\[data-theme=["']?dark/.test(epilogeas) ? skoteino : vasi, d);
+  }
+  return { anoixto: vasi, skoteino: { ...vasi, ...skoteino } };
+}
+const KOINO = diavaseKoino(readFileSync(new URL('../../public/koino.css', import.meta.url), 'utf8'));
+// Λύνει ένα var(--…) στο hex του θέματος (light-dark(ανοιχτό, σκούρο)).
 function lyse(timi, thema) {
   let x = timi;
-  for (let n = 0; n < 5 && /^var\(/.test(x ?? ''); n++) x = KOINO[x.slice(4, -1).trim()];
+  for (let n = 0; n < 5 && /^var\(/.test(x ?? ''); n++) x = KOINO[thema][x.slice(4, -1).trim()];
   const ld = x?.match(/^light-dark\(\s*(#[0-9a-f]+)\s*,\s*(#[0-9a-f]+)\s*\)$/i);
   if (ld) x = thema === 'anoixto' ? ld[1] : ld[2];
   assert.match(x ?? '', /^#[0-9a-f]{6}$/i, `${timi} (${thema}): ${x}`);
@@ -94,6 +106,9 @@ test('tokens W3C (DTCG): $type / $value, μεταβλητές CSS, αντίθε�
   }
   // εισιτήριο 662: τα χρώματα είναι ΜΟΝΟ αναφορές στο koino.css (κανένα δεύτερο αντίγραφο hex) και λύνονται από αυτό
   for (const [onoma, x] of Object.entries(TOKENS.color)) assert.match(x.$value, /^var\(--[a-z0-9-]+\)$/, `color.${onoma}`);
+  // κάθε χρώμα είτε ανήκει σε ζεύγος αντίθεσης είτε δηλώνεται ρητά μόνο διακοσμητικό (εισιτήριο 668)
+  const sta_zevgi = new Set([...ZEVGI_ANTITHESIS, ...ZEVGI_GRAFIKON].flat());
+  for (const onoma of Object.keys(TOKENS.color)) assert.ok(sta_zevgi.has(onoma) !== MONO_DIAKOSMITIKA.includes(onoma), `color.${onoma}: ζεύγος ή διακοσμητικό`);
   for (const thema of ['anoixto', 'skoteino']) {
     for (const [a, b] of ZEVGI_ANTITHESIS) {
       const l = antithesi(lyse(token('color', a), thema), lyse(token('color', b), thema));
@@ -105,6 +120,12 @@ test('tokens W3C (DTCG): $type / $value, μεταβλητές CSS, αντίθε�
     }
   }
   assert.equal(antithesi('#000', '#fff').toFixed(0), '21');
+  // σφάλμα / προειδοποίηση / ΟΚ: ίδιο μοτίβο (το κείμενο σκουρότερο από το φόντο στο ανοιχτό θέμα, φωτεινότερο στο σκούρο)
+  const fos = h => antithesi(h, '#000');
+  for (const k of ['sfalma', 'proeidopoiisi', 'ok']) {
+    assert.ok(fos(lyse(token('color', `${k}-keimeno`), 'anoixto')) < fos(lyse(token('color', k), 'anoixto')), `${k}: ανοιχτό φόντο`);
+    assert.ok(fos(lyse(token('color', `${k}-keimeno`), 'skoteino')) > fos(lyse(token('color', k), 'skoteino')), `${k}: σκούρο φόντο`);
+  }
   assert.ok(parseInt(token('size', 'stoxos'), 10) >= 24);
   assert.ok(parseInt(token('size', 'koumpi'), 10) >= 24);
   assert.ok(parseInt(token('size', 'koumpi-afi'), 10) >= 44);
@@ -219,4 +240,11 @@ test('«Επίπεδα»: κάθε γραμμή (ομάδα, παιδί, επί�
   assert.equal(mati(doxeio.querySelector('button[data-l3="ΤΟΙΧΟΠΟΙΙΕΣ"]')), 'eye-off');
   assert.equal(mati(doxeio.querySelector('[data-omada-ck="B"]')), 'eye-off');
   assert.equal(doxeio.querySelector('button[data-l3="ΤΟΙΧΟΠΟΙΙΕΣ"]').querySelector('.v3-ep-tk').querySelectorAll('svg').length, 1, 'ένα μάτι, όχι δύο');
+});
+
+test('αναλυτής koino.css: σχόλια με «;», [data-theme=dark] και @media (prefers-color-scheme:dark)', () => {
+  const k = diavaseKoino(`/* σχόλιο; με --a:#000; και } */ :root{ --a:#111111; /* ; */ --b:light-dark(#222222,#333333) }
+    [data-theme=dark]{ --a:#444444 } @media (prefers-color-scheme:dark){ :root{ --c:#555555 } } .x{ --a:#999999 }`);
+  assert.deepEqual(k.anoixto, { '--a': '#111111', '--b': 'light-dark(#222222,#333333)' });
+  assert.deepEqual(k.skoteino, { '--a': '#444444', '--b': 'light-dark(#222222,#333333)', '--c': '#555555' });
 });
