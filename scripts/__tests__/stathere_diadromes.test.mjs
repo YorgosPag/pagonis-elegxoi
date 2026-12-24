@@ -25,10 +25,10 @@ test('vreSeKeimeno: βρίσκει διαδρομή δίσκου Windows και 
   assert.deepEqual(vreSeKeimeno(String.raw`"matches(/^data:image\\/(jpeg|webp)\\/)"`), []);
 });
 
-test('epitrepetaiArxeio: εξαιρεί docs/, __tests__/, vendor/ (και εμφωλευμένο), πρότυπο, παραγόμενα public/ και τη βιβλιοθήκη τρίτων', () => {
+test('epitrepetaiArxeio: εξαιρεί docs/, __tests__/, vendor/ (και εμφωλευμένο), πρότυπο, παραγόμενα public/, τη βιβλιοθήκη τρίτων και τον ίδιο τον σαρωτή', () => {
   for (const a of ['docs/adr/0003-x.md', 'scripts/__tests__/x.test.mjs', 'vendor/x.js', 'public/v3/vendor/three/build/three.module.min.js',
     'AGENTS.md', 'README.md', 'config.example.json', 'public/index.html', 'public/meleti.html', '.github/workflows/x.yml',
-    '.githooks/pre-commit', 'public/elegxoi3d_three-0.170.0.js'])
+    '.githooks/pre-commit', 'public/elegxoi3d_three-0.170.0.js', 'scripts/stathere_diadromes.mjs'])
     assert.equal(epitrepetaiArxeio(a), true, a);
   for (const a of ['scripts/x.mjs', 'public/elegxoi3d_three-0.170.0.js.tmp', 'src/vendor_x.js'])
     assert.equal(epitrepetaiArxeio(a), false, a);

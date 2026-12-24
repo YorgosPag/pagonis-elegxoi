@@ -47,6 +47,8 @@ export function epitrepetaiArxeio(arxeio) {
   if (arxeio.includes('/__tests__/')) return true;
   if (arxeio === 'AGENTS.md' || arxeio === 'README.md') return true;
   if (arxeio === 'config.example.json') return true;
+  // Ο ίδιος ο σαρωτής: τα παραδείγματα διαδρομών στα σχόλιά του (τι ταιριάζει/εξαιρείται) δεν είναι σταθερή τιμή έργου.
+  if (arxeio === 'scripts/stathere_diadromes.mjs') return true;
   if (PARAGOMENA_PUBLIC.has(arxeio)) return true;
   if (arxeio.startsWith('public/') && VIVLIOTHIKI_TRITOU.test(arxeio.slice(arxeio.lastIndexOf('/') + 1))) return true;
   return false;
@@ -66,7 +68,7 @@ export function vreSeKeimeno(keimeno) {
 
 /** Όλες οι σταθερές διαδρομές δίσκου στα αρχεία του git (εκτός εξαιρέσεων). [{ arxeio, grammi, keimeno }]. */
 export function vreSteotheresDiadromes(riza = RIZA_KODIKA) {
-  const arxeia = execFileSync('git', ['ls-files'], { cwd: riza, encoding: 'utf8' })
+  const arxeia = execFileSync('git', ['ls-files'], { cwd: riza, encoding: 'utf8', windowsHide: true })
     .split('\n').filter(Boolean).filter(a => !epitrepetaiArxeio(a));
   const vrethikan = [];
   for (const arxeio of arxeia) {
