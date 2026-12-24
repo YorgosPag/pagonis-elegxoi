@@ -5,6 +5,7 @@
 import { apoKleidi, epipedoStoixeiou, etiketa, kommatiaTairiasmatos, tairiazei } from './logiki.js';
 import { dentroMeron, rizaStoixeiou, synola, synoloStoixeiou } from './meri.js';
 import { sygkrisiEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
+import { proepisimansi } from './proepisimansi.js';
 
 const sygkrisi = (a, b) => a.localeCompare(b, 'el', { numeric: true });
 const etiketaKomvou = n => (n.synolo ? n.onoma : n.etiketa);
@@ -426,12 +427,9 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     else energopoiisi(g, e);
   });
   // πέρασμα πάνω στο δέντρο → φωτισμός στο 3D. Μόνο ποντίκι (στην αφή δεν υπάρχει πέρασμα)· ένα μήνυμα ανά αλλαγή γραμμής.
-  let fotismeni = null;
-  function fotise(k) {
-    if (k === fotismeni) return;
-    fotismeni = k;
-    v3.perasma?.fotise?.(k ? apoKleidi(k) : null);
-  }
+  // ΣΕΛ-ΔΙΑΤ (#679): η ΚΟΙΝΗ λογική προ-επισήμανσης (proepisimansi.js), η ίδια με τους πίνακες της σελίδας.
+  const proep = proepisimansi({ fotise: s => v3.perasma?.fotise?.(s) });
+  const fotise = k => (k ? proep.perase(apoKleidi(k)) : proep.fyge());
   lista.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') fotise(e.target.closest?.('[data-k]')?.dataset.k ?? null); });
   lista.addEventListener('pointerleave', () => fotise(null));
   // Shift + κλικ: όχι επιλογή κειμένου του browser ανάμεσα στις γραμμές (η εστίαση μπαίνει στο energopoiisi)

@@ -16,6 +16,9 @@ import { KANALI } from './ylika.js';
 import { ypodeixi } from './ypodeixi.js';
 import { PERASMA_MS, anamoniAktinas, keimenoPerasmatos, kyklosTab, monadika } from './logiki.js';
 import { monadikaXtypimata } from './epikalypseis.js';
+import { ENTASI_POLLON } from './proepisimansi.js';
+
+export { ENTASI_POLLON };
 
 const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable=true]';
 export const INFO_MS = 400;      // ακινησία πριν από την ετικέτα (300–500 ms: να μην αναβοσβήνει)
@@ -52,7 +55,7 @@ export function perasma(ctx) {
   const info = yInfo?.stoixeio || null;
 
   const rec = id => ctx.FL.get(String(id));
-  function anapse(k, nai) { if (k) for (const id of k.ids || [k.id]) rec(k.orofos)?.kat?.set(id, KANALI.perasma, nai); }
+  function anapse(k, nai) { if (k) for (const id of k.ids || [k.id]) rec(k.orofos)?.kat?.set(id, KANALI.perasma, nai && (k.entasi ?? true)); }
 
   function deixe() {
     const h = lista[i] || null;
@@ -161,13 +164,19 @@ export function perasma(ctx) {
     },
     svise,
     /**
-     * 3D-ΔΕΝΤΡΟ-02 (#80): φωτισμός από έξω, π.χ. ποντίκι πάνω σε γραμμή του δέντρου ({orofos, id}· null σβήνει).
+     * 3D-ΔΕΝΤΡΟ-02 (#80): φωτισμός από έξω, π.χ. ποντίκι πάνω σε γραμμή του δέντρου ({orofos, id} ή {orofos, ids}· null σβήνει).
      * Ίδιο κανάλι και χρώμα με το πέρασμα στο 3D. Αν ο δείκτης είναι πάνω στο 3D, κερδίζει εκείνο. Δεν στέλνει γεγονός
      * `perasma` (αλλιώς το δέντρο θα τονιζόταν από τον εαυτό του).
      */
     fotise(k) {
       if (thesi) return false;
-      const nea = k && rec(k.orofos)?.feats[k.id] ? { orofos: String(k.orofos), id: Number(k.id), k: `${k.orofos}#${k.id}` } : null;
+      // ΣΕΛ-ΔΙΑΤ (#679): καμία ΝΕΑ προ-επισήμανση όσο κινείται η κάμερα (παλιός υπολογιστής)· το σβήσιμο περνά πάντα
+      if (k && ctx.ploigisi?.kineitai) return false;
+      // ΣΕΛ-ΔΙΑΤ (#679): και πολλά στοιχεία μαζί ({orofos, ids}, π.χ. διαμέρισμα ή όροφος) με ελαφριά απόχρωση (ENTASI_POLLON)
+      const feats = k ? rec(k.orofos)?.feats : null;
+      const ids = feats ? [...new Set((k.ids ?? [k.id]).map(Number))].filter(i => feats[i]) : [];
+      const nea = ids.length === 1 ? { orofos: String(k.orofos), id: ids[0], k: `${k.orofos}#${ids[0]}` }
+        : ids.length ? { orofos: String(k.orofos), id: ids[0], ids, entasi: ENTASI_POLLON, k: `${k.orofos}#${ids.join(',')}` } : null;
       if (nea?.k === fotismeno?.k) return !!nea;
       anapse(fotismeno, false); fotismeno = nea; anapse(fotismeno, true);
       ctx.zitaSxediasi();

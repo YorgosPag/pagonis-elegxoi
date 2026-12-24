@@ -12,6 +12,7 @@
 import { PERASMA_MS, anamoniAktinas, keimenoPerasmatos } from './logiki.js';
 import { trigonaStoixeion, apotypomaStoixeiou, svgApotypomaton } from './apotypoma_3d.js';
 import { ypodeixi as neaYpodeixi } from './ypodeixi.js';
+import { proepisimansi } from './proepisimansi.js';
 
 /** Το χρώμα του περάσματος: ΙΔΙΟ με το XROMA_PERASMATOS του 3D (ylika.js· το τεστ ελέγχει ότι ταυτίζονται). */
 export const XROMA_PERASMATOS_KATOPSIS = '#38b6ff';
@@ -90,6 +91,8 @@ export function perasmaKatopsis(o = {}) {
   const dikiYpodeixi = !o.ypodeixi;
   const Y = o.ypodeixi || neaYpodeixi(egg, { klaseis: 'ypodeixi-stoixeiou-katopsis' });
 
+  // ΣΕΛ-ΔΙΑΤ (#679): το 3D φωτίζεται με την ΚΟΙΝΗ λογική προ-επισήμανσης (ίδια με το δέντρο και τους πίνακες)
+  const proep3d = proepisimansi({ fotise: s => o.fotise3d?.(s) });
   const mnimi = new Map();
   let trexon = null, kleidi = '', thesi = null, teleytaia = -Infinity, anamoni = null, info = null;
   const katharise = t => { if (t != null) xr.clearTimeout(t); return null; };
@@ -112,7 +115,7 @@ export function perasmaKatopsis(o = {}) {
     if (kl === kleidi) return false;
     kleidi = kl; trexon = k ? { orofos: k.orofos, id: k.id } : null;
     g.innerHTML = trexon ? svgGia(trexon, kl) : '';
-    try { o.fotise3d?.(trexon); } catch { /* το 3D δεν χαλά την κάτοψη */ }
+    try { if (trexon) proep3d.perase(trexon); else proep3d.fyge(); } catch { /* το 3D δεν χαλά την κάτοψη */ }
     return true;
   }
 
