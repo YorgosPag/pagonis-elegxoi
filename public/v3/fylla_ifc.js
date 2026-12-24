@@ -10,9 +10,18 @@
 // ΚΙΝ-02 (#528, ADR-0014): το module είναι πλέον ΛΕΠΤΟΣ ΠΡΟΣΑΡΜΟΓΕΑΣ πάνω στο arthroseis.js (vresFylla → apoAxonaMentesedon →
 // elegktisKinisis)· η περιστροφή και η κίνηση των κορυφών ζουν ΜΟΝΟ εκεί. Εδώ μένει η αναγνώριση φύλλων / μεντεσέδων από τα features.
 
-import { apoAxonaMentesedon, elegktisKinisis, peristrofiSimeiou } from './arthroseis.js';
+// ΚΟΥΦ-ΦΟΡΑ-02 (#686): η φορά ανοίγματος, με σειρά προτεραιότητας (μία πηγή αλήθειας, Κ-099):
+//   1. το πεδίο `fora: [x, y, z]` του feature (ρητό, από το IFC· μοναδιαίο, κόσμος, Y πάνω): το φύλλο ανοίγει προς αυτό·
+//   2. η όψη των μεντεσέδων (foraApoMentesedes, #693: γεωμετρία του IFC, σωστή και στα καθρεφτισμένα δίφυλλα)·
+//   3. τίποτα από τα δύο (ή fora σχεδόν κάθετο στην κίνηση και μεντεσέδες στο μέσο του πάχους): κλειστό, στο `choris` με λόγο.
+// Καμία σταθερή προεπιλογή «+1».
+
+import { apoAxonaMentesedon, elegktisKinisis, peristrofiSimeiou, proshmoProsFora } from './arthroseis.js';
 
 export const GWNIA_ANOIGMATOS = 90;       // μοίρες, προεπιλογή (στο #477: από το Pset)
+/** Κάτω από αυτό το |συνημίτονο| ανάμεσα στην κίνηση του ελεύθερου άκρου και στο fora, η φορά θεωρείται άγνωστη. */
+export const ELAXISTO_FORAS = 0.2;
+export const LOGOS_XORIS_FORA = 'χωρίς φορά ανοίγματος (ούτε fora στο IFC ούτε πλευρά από τους μεντεσέδες)';
 const ANOXI_AGGIGMATOS = 0.03;            // μ.: πόσο μπορούν να απέχουν τα κουτιά φύλλου–μεντεσέ και να θεωρούνται «δίπλα»
 
 const klasiToy = f => (typeof f?.ifc === 'string' ? f.ifc.split('.')[0] : String(f?.p || '').split('/')[1] || '');
@@ -82,7 +91,8 @@ export function vresFylla(feats) {
     const pano = diplana.filter(m => m.pano), kato = diplana.filter(m => !m.pano);
     if (pano.length !== 1 || kato.length !== 1) { choris.push({ index, gid, onoma: f.n, logos: diplana.length ? `μεντεσέδες πάνω ${pano.length}, κάτω ${kato.length}` : 'χωρίς μεντεσέδες' }); return; }
     const axonas = { p0: kato[0].c, p1: pano[0].c };
-    fylla.push({ index, gid, onoma: f.n, axonas, meli: tzamiaTou(f), ...foraApoMentesedes(f.bb, axonas) });
+    const foraIfc = Array.isArray(f.fora) && f.fora.length === 3 && f.fora.every(Number.isFinite) ? [...f.fora] : null;
+    fylla.push({ index, gid, onoma: f.n, axonas, kentro: kentro(f.bb), foraIfc, meli: tzamiaTou(f), ...foraApoMentesedes(f.bb, axonas) });
   });
   return { fylla, choris };
 }
@@ -96,6 +106,31 @@ export function peristrofi(p, axonas, rad) {
   return peristrofiSimeiou(p, axonas.p0, [d[0] / m, d[1] / m, d[2] / m], rad);
 }
 
+/**
+ * Πρόσημο ανοίγματος ενός φύλλου προς το `foraIfc` του (κοινός τύπος του arthroseis.js): μοχλός = από τον άξονα προς το
+ * κέντρο του φύλλου, κάθετα στον άξονα. → +1 / −1, ή 0 (χωρίς fora / σχεδόν κάθετο).
+ */
+export function proshmoFyllou({ axonas, kentro: c, foraIfc: fora }) {
+  if (!fora || !c) return 0;
+  const k = [0, 1, 2].map(i => axonas.p1[i] - axonas.p0[i]);
+  const kk = k[0] * k[0] + k[1] * k[1] + k[2] * k[2];
+  if (!(kk > 0)) return 0;
+  const v = [0, 1, 2].map(i => c[i] - axonas.p0[i]);
+  const t = (v[0] * k[0] + v[1] * k[1] + v[2] * k[2]) / kk;
+  const moxlos = [0, 1, 2].map(i => v[i] - t * k[i]);
+  return proshmoProsFora(k, moxlos, fora, { elaxisto: ELAXISTO_FORAS });
+}
+
+/**
+ * Η πηγή της φοράς ενός φύλλου (σειρά: fora του IFC → όψη μεντεσέδων). → { proshmo: 1|-1, pigiForas: 'ifc'|'mentesedes' } ή null.
+ */
+export function foraFyllou(l) {
+  const p = proshmoFyllou(l);
+  if (p) return { proshmo: p, pigiForas: 'ifc' };
+  if (l?.pleura === 'mentesedes' && (l.fora === 1 || l.fora === -1)) return { proshmo: l.fora, pigiForas: 'mentesedes' };
+  return null;
+}
+
 /** Όριο της άρθρωσης που φτιάχνει ο προσαρμογέας (μοίρες): η `thesi(moires)` δέχεται οποιαδήποτε γωνία ως το όριο. */
 const ORIO_MOIRON = 180;
 
@@ -103,15 +138,22 @@ const ORIO_MOIRON = 180;
  * Ο ελεγκτής των φύλλων ενός ορόφου (προσαρμογέας πάνω στο arthroseis.js).
  * @param {object} o  { THREE, feats, meshes }: meshes = τα πλέγματα του ορόφου (με attribute `fid` ή `_feature_id_0`).
  * @returns {{ fylla, choris, thesi(moires, {kateythynsi}?): {gid, gwnia}[], gwnia: () => number, anoikta: () => boolean }}
+ *   Θετική γωνία = προς το fora του IFC ή, χωρίς αυτό, προς την όψη των μεντεσέδων (`pigiForas` σε κάθε φύλλο).
  */
 export function fyllaIfc({ THREE, feats, meshes }) {
-  const { fylla, choris } = vresFylla(feats);
+  const { fylla: oleta, choris } = vresFylla(feats);
+  const fylla = [];
+  for (const l of oleta) {
+    const f = foraFyllou(l);
+    if (f) fylla.push({ ...l, ...f });
+    else choris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: LOGOS_XORIS_FORA });
+  }
   // Δύο αρθρώσεις ανά φύλλο (φορά +1 / −1, όριο 0..ORIO_MOIRON μοίρες)· η τιμή 0..1 = |γωνία| / ORIO_MOIRON.
   const kinita = [];
   for (const l of fylla) {
     for (const fora of [1, -1]) {
-      // `fora` = σχετική (+1 = προς την πλευρά των μεντεσέδων)· η απόλυτη φορά γύρω από τον άξονα βγαίνει από το φύλλο
-      const r = apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: ORIO_MOIRON, fora: fora * (l.fora || 1) });
+      // `proshmo` = η απόλυτη φορά γύρω από τον άξονα για θετική γωνία (από το fora του IFC ή από την όψη των μεντεσέδων)
+      const r = apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: ORIO_MOIRON, fora: fora * l.proshmo });
       if (r.ok) for (const index of [l.index, ...(l.meli || [])]) kinita.push({ index, fora, arthrosi: r.arthrosi });
       else if (fora === 1) choris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: r.logos });
     }
