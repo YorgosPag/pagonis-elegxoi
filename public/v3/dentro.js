@@ -171,7 +171,7 @@ const STYL = `.v3-dentro-anaz{display:flex;gap:6px;align-items:center}.v3-dentro
 .v3-dentro-ergaleia button,.v3-dentro-mono{flex:none}
 .v3-dentro-mono{visibility:hidden;font-size:var(--fs-xs);min-height:24px;padding:0 8px}.v3-dentro-mono::before{content:attr(data-t)}
 .v3-dentro-gr:hover>.v3-dentro-mono,.v3-dentro-gr:focus>.v3-dentro-mono{visibility:visible}
-.v3-dentro-mark{background:none;color:inherit;font-weight:700;text-decoration:underline}
+.v3-dentro-mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline}
 @media(pointer:coarse){.v3-dentro-mono{visibility:visible}.v3-dentro-ergaleia button,.v3-dentro-mono{min-height:var(--touch,44px);min-width:var(--touch,44px)}}`;
 
 export function dentroUI(doxeio, v3, keimena = {}) {

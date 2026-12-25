@@ -172,7 +172,7 @@ export function karfitses(ctx) {
           b.type = 'button'; b.className = 'v3-karfitsa';
           Object.assign(b.style, { position: 'absolute',
             borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', border: '2px solid var(--white)', boxShadow: '0 1px 3px rgba(0,0,0,.45)',
-            font: 'var(--fw-bold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
+            font: 'var(--fw-semibold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
           b.append(egg.createElement('span'));
           b.firstChild.style.display = 'inline-block'; b.firstChild.style.transform = 'rotate(45deg)';
           b.addEventListener('click', e => { e.stopPropagation(); const x = lista.find(l => l.guid === b.dataset.guid); if (x) { ev.emit('karfitsa', x.thema); epiloges.anoixe?.(x.thema); } });
@@ -247,7 +247,7 @@ export function karfitses(ctx) {
         b = egg.createElement('button');
         b.type = 'button'; b.className = 'v3-karfitsa-omada';
         Object.assign(b.style, { position: 'absolute', borderRadius: '50%', border: '2px solid var(--white)', boxShadow: '0 1px 4px rgba(0,0,0,.5)',
-          font: 'var(--fw-bold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
+          font: 'var(--fw-semibold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
         b.addEventListener('click', e => { e.stopPropagation(); patithikeOmada(b.dataset.guids.split('|')); });
         b.addEventListener('pointerdown', e => e.stopPropagation());
       }
