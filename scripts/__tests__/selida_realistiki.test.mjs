@@ -130,12 +130,16 @@ test('σκιές: νέος χάρτης μόνο όταν αλλάζει το μ
   const s = await anoixe({ query: '?provoli=3d&emfanisi=realistiki' });
   const n = async () => { await s.trexe('await __xromata();'); return (await katastasi(s)).enimeroseisSkias; };
   try {
+    // σε άνισο εκτελεστή (CI με φόρτο: αργά καρέ και μετά γρήγορα) οι πραγματικές μετρήσεις της κίνησης κατεβάζουν μόνες τους
+    // την ποιότητα, και κάθε πτώση φέρνει νέο χάρτη σκιάς. Η κάμερα μετριέται χωρίς αυτές· η αυτόματη πτώση ελέγχεται πιο κάτω.
+    await s.trexe(`window.__aytomates = 0; __v3.on('poiotita', e => { if (e.aytomata) __aytomates++; });`);
+    const xorisPtoseis = async () => (await n()) - await s.trexe('return __aytomates;');
     await s.trexe('__v3.realistiki.poiotita("ypsili");');
-    const a = await n();
+    const a = await xorisPtoseis();
     assert.ok(a >= 1, 'ο πρώτος χάρτης σκιάς');
-    assert.equal(await n(), a, 'κανένα νέο καρέ χωρίς αλλαγή');
+    assert.equal(await xorisPtoseis(), a, 'κανένα νέο καρέ χωρίς αλλαγή');
     await s.trexe('__v3.kamera.pano();'); await yp(1300);
-    assert.equal(await n(), a, 'η κάμερα δεν ξαναϋπολογίζει τις σκιές');
+    assert.equal(await xorisPtoseis(), a, 'η κάμερα δεν ξαναϋπολογίζει τις σκιές');
     await s.trexe('__v3.kamera.iso();'); await yp(1300);
 
     // κρυφό στοιχείο: νέος χάρτης, και η εικόνα αλλάζει

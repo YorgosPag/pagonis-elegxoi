@@ -60,7 +60,9 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, egkyro: f.dataset.egkyro, kersoras: document.documentElement.style.cursor }; })()`;
     for (let i = 1; i <= 8; i++) {
       const p = [apo[0] + (pros[0] - apo[0]) * i / 8, apo[1] + (pros[1] - apo[1]) * i / 8];
-      await pontiki('mouseMoved', p, { buttons: 1 });
+      // με πατημένο κουμπί δηλώνεται και το button: 'left' (όπως σε αληθινό σύρσιμο)· χωρίς αυτό ο Chromium παίρνει την κίνηση
+      // για κίνηση χωρίς κουμπί και ακυρώνει το pointer capture, οπότε το σύρσιμο χάνεται κατά τύχη
+      await pontiki('mouseMoved', p, { button: 'left', buttons: 1 });
       const f = await s.trexe(`return ${fantasma};`);
       assert.ok(f, `βήμα ${i}: το εικονίδιο της σύρσης στη σελίδα`);
       assert.ok(Math.hypot(f.x - p[0], f.y - p[1]) <= 3, `βήμα ${i}: το εικονίδιο στον δείκτη (${f.x}, ${f.y}) ≠ (${p[0]}, ${p[1]})`);
@@ -112,7 +114,7 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     assert.equal(await s.trexe(`return !!document.elementFromPoint(${apo[0]}, ${apo[1]})?.closest('button')?.classList.contains('${LAVI.slice(1)}');`), true, 'το ανθρωπάκι κάτω από τον δείκτη (2)');
     await pontiki('mouseMoved', apo);
     await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
-    for (const p of [[apo[0] - 40, apo[1] - 40], [apo[0] - 20, apo[1] - 20], apo]) await pontiki('mouseMoved', p, { buttons: 1 });
+    for (const p of [[apo[0] - 40, apo[1] - 40], [apo[0] - 20, apo[1] - 20], apo]) await pontiki('mouseMoved', p, { button: 'left', buttons: 1 });
     await s.perimene(`document.querySelector('.v3-mesa-fantasma')?.dataset.egkyro === 'false'`, 'ένδειξη «άκυρο» πάνω από το κουμπί', 3000);
     await pontiki('mouseReleased', apo, { button: 'left', clickCount: 1 });
     await s.perimene(`!document.querySelector('.v3-mesa-fantasma')`, 'το εικονίδιο σβήνει μετά την επιστροφή', 3000);

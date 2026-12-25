@@ -213,7 +213,7 @@ export function opsiApoViewpoint(keimeno, { orofos, leitourgia = 'all', onoma = 
   const koina = { camera_view_point: simeio(paidi(c, 'CameraViewPoint')), camera_direction: simeio(paidi(c, 'CameraDirection')), camera_up_vector: simeio(paidi(c, 'CameraUpVector')), aspect_ratio: arithmos(c, 'AspectRatio') ?? 1 };
   const kamera = orth ? { orthogonal_camera: { ...koina, view_to_world_scale: arithmos(c, 'ViewToWorldScale') } } : { perspective_camera: { ...koina, field_of_view: arithmos(c, 'FieldOfView') } };
   // δικό μας προαιρετικό στοιχείο (εισιτήριο 513): λείπει ή χαλασμένο ⇒ όλα κλειστά, όπως πριν
-  // (άμυνα σε βάθος: η egkyriOpsi καθαρίζει ξανά, αλλά η εισαγωγή BCF δεν εμπιστεύεται ξένο αρχείο)
+  // (άμυνα σε βάθος: η εισαγωγή BCF δεν εμπιστεύεται ξένο αρχείο και καθαρίζει ΠΡΩΤΗ, εδώ· η egkyriOpsi ακολουθεί και καθαρίζει δεύτερη)
   const arthroseis = kathariArthroseis(paidia(paidi(r, 'ArthroseisPagonis'), 'Arthrosi').map(a => ({ ifc_guid: a.a.IfcGuid?.trim() || '', timi: a.a.Timi?.trim() ? Number(a.a.Timi) : NaN })));
   const akatergi = {
     v: EKDOSI_OPSIS, onoma: kopse(String(onoma).trim() || 'Όψη BCF', 80), gramma: null, orofos, leitourgia,

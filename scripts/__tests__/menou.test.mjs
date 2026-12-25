@@ -146,6 +146,22 @@ test('πληκτρολόγιο: ↓ ανοίγει στην επιλεγμένη
   assert.equal(lista.hidden, true, 'Tab: κλείνει, η εστίαση πάει κανονικά παρακάτω');
 });
 
+test('Esc στο κουμπί του μενού: ανοιχτό ⇒ κλείνει μόνο το μενού και το συμβάν σταματά εκεί· κλειστό ⇒ περνά στον γονέα', () => {
+  const { doc, koumpi, lista } = stise();
+  koumpi.dispatchEvent(ev('click'));
+  assert.equal(lista.hidden, false);
+  let stamatise = false;
+  const e = ev('keydown', { key: 'Escape', stopPropagation() { stamatise = true; } });
+  koumpi.dispatchEvent(e);
+  assert.equal(lista.hidden, true);
+  assert.equal(doc.activeElement, koumpi);
+  assert.deepEqual([e.defaultPrevented, stamatise], [true, true], 'ο γονέας («⋯» του κινητού) δεν κλείνει με το ίδιο Esc');
+  stamatise = false;
+  const e2 = ev('keydown', { key: 'Escape', stopPropagation() { stamatise = true; } });
+  koumpi.dispatchEvent(e2);
+  assert.deepEqual([e2.defaultPrevented, stamatise], [false, false], 'κλειστό μενού: το Esc περνά όπως πριν');
+});
+
 test('κλικ έξω κλείνει· ένα ανοιχτό μενού τη φορά στο ίδιο έγγραφο', () => {
   const { doc, koumpi, lista, exo } = stise();
   koumpi.dispatchEvent(ev('click'));
