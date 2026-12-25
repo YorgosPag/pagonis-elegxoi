@@ -53,6 +53,18 @@ test('κινητό 390 px: μόνο η βασική προβολή· το «⋯�
   } finally { await s.kleise(); }
 });
 
+// με ανοιχτό το «⋯» το κουμπί «Εμφάνιση» πατιέται με πραγματικό κλικ (CDP), δεν το σκεπάζει η επάνω γραμμή
+test('κινητό 390 px, ανοιχτό «⋯»: το «Εμφάνιση» πατιέται με πραγματικό κλικ, δεν το σκεπάζει η επάνω γραμμή', EPILOGES, async () => {
+  const s = await anoixe3D(390);
+  try {
+    await s.klik('.v3bar .k-perissotera');
+    await s.perimene(`document.querySelector('.v3bar .k-perissotera').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «⋯»', 5_000);
+    // το klik φέρνει το κουμπί στη μέση και ελέγχει με elementFromPoint ότι δεν το σκεπάζει τίποτα (π.χ. η κολλητή επάνω γραμμή)
+    await s.klik('#v3emfk');
+    await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «Εμφάνιση»', 5_000);
+  } finally { await s.kleise(); }
+});
+
 test('κινητό 390 px, κλειστό «⋯»: παλέτα και συντομεύσεις δεν χάνουν καμία εντολή, και ανοίγουν το «⋯» της γραμμής τους', EPILOGES, async () => {
   const s = await anoixe3D(390);
   try {
