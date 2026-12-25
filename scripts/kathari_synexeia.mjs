@@ -191,6 +191,38 @@ export const einaiAnthropos = prompt => {
 /** Ποτέ παραπάνω δικαίωμα από την παλιά: όσα δεν αναγνωρίζονται πάνε στο «manual» (χωρίς οθόνη: κάθε ερώτηση = άρνηση). */
 export const tropos = palios => ({ auto: 'auto', bypassPermissions: 'auto', acceptEdits: 'acceptEdits', plan: 'plan', dontAsk: 'dontAsk' })[palios] || 'manual';
 
+/** ΡΟΗ-14 (#929): το περιβάλλον της αυτόματης συνομιλίας. Χωρίς τα κλειδιά API του χρήστη: υπερισχύουν της κανονικής σύνδεσης
+ *  (και θα χρέωναν το κλειδί, όχι τη συνδρομή). Στα Windows τα ονόματα δεν ξεχωρίζουν πεζά και κεφαλαία. */
+const KLEIDIA_API = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'];
+export const perivallonSynexeias = (env, nea) => ({
+  ...Object.fromEntries(Object.entries(env).filter(([k]) => !KLEIDIA_API.includes(k.toUpperCase()))), [METAVLITI]: nea,
+});
+
+const SFALMA_SYNDESIS = /invalid (?:api key|x-api-key|bearer token)|authentication_(?:failed|error)|failed to authenticate|not logged in|please run \/login|oauth token (?:has )?(?:expired|been revoked|revoked)|api error: 401/i;
+/** Γιατί απέτυχε το «claude -p» (null = πέτυχε): { syndesi, aitia }. Η αιτία είναι η τελευταία γραμμή της εξόδου, σύντομη και
+ *  χωρίς τίποτα που μοιάζει με κλειδί. Κοιτά μόνο το τέλος: η δουλειά μπορεί να γράφει για άσχετο 401 πιο πάνω. */
+export function apotyxiaSynexeias(r) {
+  if (r.status === 0 && !r.error) return null;
+  const telos = x => String(x || '').trim().slice(-600);
+  const syndesi = [r.stderr, r.stdout].some(x => SFALMA_SYNDESIS.test(telos(x)));
+  const grammi = (telos(r.stderr) || telos(r.stdout)).split(/\r?\n/).at(-1);
+  const aitia = grammi.replace(/\b(bearer|api[-_ ]?key|token)(\s*[:=]\s*|\s+(?=\S*\d))\S+/gi, '$1 …').replace(/\bsk-\S+/gi, '…').replace(/[\w+/=-]{20,}/g, '…').slice(0, 160);
+  return { syndesi, aitia };
+}
+
+/** Πώς λέγεται μια συνομιλία στο Telegram: «#890, συνομιλία c96df15e». Ο αριθμός από το τέλος του κλάδου (claude/…-890)·
+ *  χωρίς αριθμό ο κλάδος, χωρίς φάκελο μόνο η συνομιλία. Διαβάζει μόνο αρχεία, δεν ξεκινά διεργασία. */
+export function onomaSynomilias({ cwd, sid }) {
+  let klados = '';
+  try {
+    const g = join(cwd, '.git');
+    const gitdir = statSync(g).isDirectory() ? g : resolve(cwd, /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(g, 'utf8'))[1]);
+    klados = /^ref: refs\/heads\/(.+)$/.exec(readFileSync(join(gitdir, 'HEAD'), 'utf8').trim())?.[1] ?? '';
+  } catch { /* ο φάκελος έφυγε */ }
+  const n = /-(\d+)$/.exec(klados)?.[1];
+  return [n ? `#${n}` : klados, sid ? `συνομιλία ${String(sid).slice(0, 8)}` : ''].filter(Boolean).join(', ');
+}
+
 export const AITIES = Object.freeze({ orio: 'όριο χρήσης', symptyxi: 'πολλές συμπτύξεις', proypologismos: 'εξαντλήθηκε ο προϋπολογισμός δουλειάς' });
 export const neaParadosi = ({ sid, cwd, aitia, tora, ananeosi, permission_mode = null }) => ({
   session_id: sid, cwd, aitia, apo: new Date(tora).toISOString(), permission_mode,
