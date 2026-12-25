@@ -95,6 +95,17 @@ export function fylakasSfalmatonGefyras({ N = SFALMATA_PRIN_EIDOPOIISI, steile, 
     },
   };
 }
+/** TG-ΤΑΧ-01: έλεγχος κλεισίματος σε μικρές δόσεις. Το πολύ τόσα θέματα ανά γύρο, κυκλικά: πρώτα όσα δεν ελέγχθηκαν ποτέ ή
+ *  ελέγχθηκαν παλαιότερα (πεδίο elegxos της μνήμης), και ανάμεσά τους τα νεότερα issues. Κανένα θέμα δεν διαβάζεται
+ *  συχνότερα από μία φορά ανά KATHE_KLEISIMO_MS, άρα οι κλήσεις του Firebase δεν ξεπερνούν τις σημερινές.
+ *  Αλλάζει με το `gefyra_dosi` (1–100) στο egkriseis_telegram.json. */
+export const DOSI_KLEISIMATOS = 10;
+export const dosiApoRythmiseis = rythmiseis => {
+  const n = Number(rythmiseis?.gefyra_dosi);
+  return Number.isInteger(n) && n >= 1 && n <= 100 ? n : DOSI_KLEISIMATOS;
+};
+/** Ανάμεσα σε δύο γύρους όταν μένουν θέματα της δόσης για έλεγχο (αλλιώς KATHE_THEMATA_MS). */
+export const ANAMONI_DOSIS_MS = 5_000;
 /** Το πολύ τόσα νέα θέματα ανά γύρο: τα υπόλοιπα στον επόμενο (όχι χείμαρρος μηνυμάτων). */
 export const ORIO_GYROU = 5;
 /** Τα μόνα πεδία που διαβάζει για ένα θέμα. ΠΟΤΕ stigmiotypo. */
@@ -306,7 +317,8 @@ export function issuesAnaGuid(issues) {
   return m;
 }
 
-/** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro, ar } }, kleisimo }. */
+/** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro, ar, elegxos } }, kleisimo }.
+ *  elegxos = πότε διαβάστηκε τελευταία φορά η κατάσταση του θέματος (TG-ΤΑΧ-01). */
 function mnimi(diavase, grapse) {
   return {
     ola: () => diavase(),
@@ -339,19 +351,34 @@ export function mnimiStiMnimi() {
   return mnimi(() => structuredClone(x), n => { x = structuredClone(n); });
 }
 
+/** Τα θέματα που έχουν issue και μπορεί ακόμη να αλλάξουν (όχι κλειστά, όχι άκυρα), για τα έργα του γύρου. */
+const egkyraThemata = (mnimi, erga) => Object.entries(mnimi.ola().themata).filter(([k, e]) => {
+  const [ergo, guid] = k.split('/');
+  return e.n && !e.kleisto && !e.akyro && erga.includes(ergo) && GUID_RE.test(guid || '');
+});
+
+/** TG-ΤΑΧ-01: η σειρά ελέγχου κλεισίματος. Όσα πέρασε KATHE_KLEISIMO_MS από τον τελευταίο έλεγχο, πρώτα τα παλαιότερα
+ *  (ποτέ = 0) και ανάμεσά τους το μεγαλύτερο issue. Κυκλικό: κάθε έλεγχος στέλνει το θέμα στο τέλος. */
+export function seiraKleisimatos(mnimi, erga, tora) {
+  const pote = e => Number(e.elegxos) || 0;
+  return egkyraThemata(mnimi, erga).filter(([, e]) => tora - pote(e) >= KATHE_KLEISIMO_MS)
+    .sort(([, a], [, b]) => pote(a) - pote(b) || b.n - a.n);
+}
+
 /**
  * Ένας γύρος της γέφυρας.
  * d = { vasi: { lista(ergo) → guid[], thema(ergo, guid) → { json, katastasi, ypefthynos }, pedio(ergo, guid, onoma) → τιμή },
  *       gh: { issues() → [{number, url, body}], dimiourgise({titlos, soma}) → {n, url}, kleise(n, sxolio) },
  *       steile(text), mnimi, erga: string[], log, tora: () => ms }
  *       vasi.prosElegxo(ergo, guid, enimerosi) · gh.kleista() → Map(issue → {pr} | {anatheorisi}) · gh.anoixe(n, sxolio)
- *       vasi.arithmos(ergo, guid, n) (ΘΕΜ-ΑΡ· προαιρετικό)
+ *       vasi.arithmos(ergo, guid, n) (ΘΕΜ-ΑΡ· προαιρετικό) · dosi (TG-ΤΑΧ-01, προεπιλογή DOSI_KLEISIMATOS)
  * Επιστρέφει { nea, kleistikan, prosElegxo, arithmoi } (πόσα issues άνοιξαν / έκλεισαν, πόσα θέματα έγιναν «Προς έλεγχο»,
  * πόσοι αριθμοί γράφτηκαν).
  */
 export async function gyrosGefyras(d) {
   const tora = (d.tora || Date.now)();
   const log = d.log || (() => {});
+  const dosi = Number.isInteger(d.dosi) && d.dosi >= 1 ? d.dosi : DOSI_KLEISIMATOS;
   let nea = 0, kleistikan = 0, prosElegxo = 0, arithmoi = 0, issues = null;
   const grapseArithmo = async (k, e) => {   // ΘΕΜ-ΑΡ: μία φορά ανά θέμα· αποτυχία = log, ξανά στον επόμενο γύρο
     if (!d.vasi.arithmos || !Number.isInteger(e?.n) || e.ar === e.n) return;
@@ -379,7 +406,7 @@ export async function gyrosGefyras(d) {
       }
       await grapseArithmo(k, e);
       await d.steile(keimenoTelegram({ ergo, guid, t, issue: { n: e.n, url: e.url } }));
-      d.mnimi.vale(k, { telegram: true });
+      d.mnimi.vale(k, { telegram: true, elegxos: tora });   // η κατάσταση μόλις διαβάστηκε: ο έλεγχος κλεισίματος περιμένει τη σειρά του
     }
   }
   // ΘΕΜ-ΑΡ: συμπλήρωση των θεμάτων που έχουν issue αλλά όχι ακόμη αριθμό στη βάση (π.χ. όσα υπήρχαν πριν)
@@ -389,16 +416,15 @@ export async function gyrosGefyras(d) {
   });
   for (const [k, e] of xorisAr.slice(0, ORIO_ARITHMON)) await grapseArithmo(k, e);
   if (tora - d.mnimi.kleisimo() >= KATHE_KLEISIMO_MS) {
-    const egkyra = () => Object.entries(d.mnimi.ola().themata).filter(([k, e]) => {
-      const [ergo, guid] = k.split('/');
-      return e.n && !e.kleisto && !e.akyro && d.erga.includes(ergo) && GUID_RE.test(guid || '');
-    });
-    // 1) issues που έκλεισαν από συγχωνευμένο PR ή με αναθεώρηση μοντέλου → «Προς έλεγχο» (μία φορά ανά PR / αναθεώρηση)
+    // 1) issues που έκλεισαν από συγχωνευμένο PR ή με αναθεώρηση μοντέλου → «Προς έλεγχο» (μία φορά ανά PR / αναθεώρηση).
+    //    Το πολύ dosi θέματα· τα υπόλοιπα (χωρίς pr / anatheorisi στη μνήμη) ξανά στον επόμενο έλεγχο.
     let kleista = new Map();
     try { kleista = await d.gh.kleista(); } catch (er) { log(`✗ γέφυρα: τα κλεισμένα issues δεν διαβάστηκαν (${er.message})`); }
-    for (const [k, e] of egkyra()) {
+    let egine = 0;
+    for (const [k, e] of egkyraThemata(d.mnimi, d.erga)) {
       const { pr, anatheorisi } = kleista.get(e.n) || {};
       if (pr ? e.pr === pr : !anatheorisi || e.anatheorisi === anatheorisi) continue;
+      if (egine++ >= dosi) break;
       const [ergo, guid] = k.split('/');
       const kat = await d.vasi.pedio(ergo, guid, 'katastasi');
       if (ANOIXTES.includes(kat)) {
@@ -408,9 +434,15 @@ export async function gyrosGefyras(d) {
       }
       d.mnimi.vale(k, { ...(pr ? { pr } : { anatheorisi }), prosElegxo: kat !== KLEISTO });
     }
-    // 2) κατάσταση στη σελίδα: «Κλειστό» → σχόλιο + κλείσιμο· επαναφορά από «Προς έλεγχο» → το issue ξανανοίγει
-    for (const [k, e] of egkyra()) {
-      const [ergo, guid] = k.split('/');
+    d.mnimi.valeKleisimo(tora);
+  }
+  // 2) TG-ΤΑΧ-01: κατάσταση στη σελίδα, σε δόση. «Κλειστό» → σχόλιο + κλείσιμο· επαναφορά από «Προς έλεγχο» → το issue
+  //    ξανανοίγει. Κάθε θέμα γράφει elegxos μόλις ελεγχθεί, οπότε μετά από επανεκκίνηση στη μέση η δόση συνεχίζει από
+  //    τα υπόλοιπα· θέμα που αποτυγχάνει πάει στο τέλος της σειράς, για να μην κρατά πίσω τα άλλα.
+  for (const [k] of seiraKleisimatos(d.mnimi, d.erga, tora).slice(0, dosi)) {
+    const e = d.mnimi.pare(k);
+    const [ergo, guid] = k.split('/');
+    try {
       const kat = await d.vasi.pedio(ergo, guid, 'katastasi');
       if (kat === KLEISTO) {
         await d.gh.kleise(e.n, keimenoKleisimatos(!!e.prosElegxo));
@@ -422,10 +454,38 @@ export async function gyrosGefyras(d) {
         d.mnimi.vale(k, { prosElegxo: false });
         log(`θέμα ${k}: επαναφορά στη σελίδα → issue #${e.n} ξανάνοιξε`);
       }
-    }
-    d.mnimi.valeKleisimo(tora);
+    } finally { d.mnimi.vale(k, { elegxos: tora }); }
   }
   return { nea, kleistikan, prosElegxo, arithmoi };
+}
+
+/**
+ * TG-ΤΑΧ-01: ένας γύρος με τον φύλακα σφαλμάτων (BOT-ΕΠΑΝ-01). Δεν ρίχνει ποτέ. Επιστρέφει σε πόσα ms ο επόμενος γύρος:
+ * ANAMONI_SFALMATOS_MS μετά από σφάλμα, ANAMONI_DOSIS_MS όσο μένουν θέματα της δόσης, αλλιώς KATHE_THEMATA_MS.
+ * g = { gefyra (όπως το d του gyrosGefyras, χωρίς erga), erga: () => string[], fylakas, log }.
+ */
+export async function gyrosMeFylaka({ gefyra, erga, fylakas, log }) {
+  try {
+    const ola = erga();
+    await gyrosGefyras({ ...gefyra, erga: ola });
+    await fylakas.epitychia().catch(() => {});
+    const tora = (gefyra.tora || Date.now)();
+    return seiraKleisimatos(gefyra.mnimi, ola, tora).length ? ANAMONI_DOSIS_MS : KATHE_THEMATA_MS;
+  } catch (e) {
+    const m = String(e?.message ?? e);
+    try { log(`✗ γέφυρα θεμάτων: ${m.slice(0, 300)}`); } catch { /* */ }
+    await fylakas.sfalma(m).catch(() => {});
+    return ANAMONI_SFALMATOS_MS;
+  }
+}
+
+/** TG-ΤΑΧ-01: ο βρόχος της γέφυρας στο δικό της νήμα (gefyra_thematon_ergatis.mjs). Ένας γύρος τη φορά, ποτέ δύο μαζί. */
+export async function vroxosGefyras(g, { perimene = ms => new Promise(r => setTimeout(r, ms)), synexise = () => true } = {}) {
+  while (synexise()) {
+    const ms = await gyrosMeFylaka(g);
+    if (!synexise()) break;
+    await perimene(ms);
+  }
 }
 
 // ---- Πραγματικοί πελάτες (υπολογιστής γραφείου) ----
