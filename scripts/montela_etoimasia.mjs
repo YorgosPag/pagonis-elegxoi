@@ -6,6 +6,7 @@
 //                                 και μόνο αν τα bytes και το sha256 του είναι αυτά του index. Αν το index το δηλώνει αλλά
 //                                 το αρχείο λείπει, το ανέβασμα συνεχίζει χωρίς αυτό (όπως ως τώρα), με σημείωση.
 //   domatia (ΑΝΕΒ-ΔΩΜ-01)  = το ίδιο για το GLB των δωματίων (index.domatia), με τους ίδιους ελέγχους.
+//   anafora_arthroseis (ΑΝΕΒ-ΑΡΘ-01) = το glb_arthroseis.json, ως ένα κείμενο, μόνο με meArthroseis (GLB του glb-arthroseis).
 // Κάθε άλλο GLB στον φάκελο = σφάλμα (ποτέ αρχείο που δεν περιγράφει το index).
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,9 @@ export const KLEIDI_XORON = 'xoroi';
 export const KLEIDI_DOMATION = 'domatia';
 /** Τα GLB εκτός ορόφων που δηλώνει το index: κλειδί του index = κλειδί στη βάση. */
 export const EKSTRA_GLB = Object.freeze([KLEIDI_XORON, KLEIDI_DOMATION]);
+/** Κλειδί της αναφοράς του glb-arthroseis στη βάση· δεν επιτρέπεται ως όροφος. */
+export const KLEIDI_ANAFORAS = 'anafora_arthroseis';
+const ARXEIO_ANAFORAS = 'glb_arthroseis.json';
 const OROFOS = /^[A-Za-z0-9_-]{1,20}$/;
 const ARXEIO_XORON = /^montelo_3d_[A-Za-z0-9_-]{1,40}\.glb$/;
 const hash = b => createHash('sha256').update(b).digest('hex');
@@ -48,7 +52,7 @@ function ekstraGlb(kleidi, fakelos, ix, glb, piasmena) {
   return { arxeio, json, sha, bytes: elegxeOrio(arxeio, json) };
 }
 
-export function etoimase(fakelos) {
+export function etoimase(fakelos, { meArthroseis = false } = {}) {
   const index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, '');
   let ix;
   try { ix = JSON.parse(index); } catch (e) { throw new Error(`${INDEX_MONTELOU}: μη έγκυρο JSON (${e.message})`); }
@@ -57,7 +61,7 @@ export function etoimase(fakelos) {
   const glb = new Set(arxeiaMontelou(fakelos).filter(a => a !== INDEX_MONTELOU));
   const orofoi = ix.orofoi.map(o => {
     const id = String(o?.id ?? '');
-    if (!OROFOS.test(id) || id === 'index' || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
+    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
     const arxeio = `montelo_3d_${id}.glb`;
     if (!glb.delete(arxeio)) throw new Error(`λείπει το ${arxeio} (όροφος του ${INDEX_MONTELOU})`);
     const bytes = readFileSync(join(fakelos, arxeio));
@@ -72,10 +76,17 @@ export function etoimase(fakelos) {
   const { [KLEIDI_XORON]: xoroi, [KLEIDI_DOMATION]: domatia } = ekstra;
   if (glb.size) throw new Error(`αρχεία που δεν είναι στο ${INDEX_MONTELOU}: ${[...glb].join(', ')}`);
 
+  let anafora = null;
+  if (meArthroseis) {
+    const keimeno = readFileSync(join(fakelos, ARXEIO_ANAFORAS), 'utf8');
+    anafora = { arxeio: ARXEIO_ANAFORAS, keimeno, bytes: elegxeOrio(ARXEIO_ANAFORAS, keimeno) };
+  }
+
   const dedomena = {
     index,
     ...Object.fromEntries(orofoi.map(o => [o.id, o.json])),
     ...Object.fromEntries(EKSTRA_GLB.filter(k => ekstra[k]?.json).map(k => [k, ekstra[k].json])),
+    ...(anafora ? { [KLEIDI_ANAFORAS]: anafora.keimeno } : {}),
   };
-  return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, xoroi, domatia, ekstra, dedomena };
+  return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, xoroi, domatia, ekstra, anafora, dedomena };
 }

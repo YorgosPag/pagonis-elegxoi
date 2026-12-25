@@ -39,6 +39,9 @@ export function fakelosMontelon(ergo) {
 /** Το "glb_klasi" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_klasi.mjs) ή null (ΚΛΑΣΗ-02). */
 export const glbKlasiErgou = ergo => rythmiseisErgou(ergo).glb_klasi ?? null;
 
+/** Το "glb_arthroseis" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_arthroseis.mjs) ή null (ΑΝΕΒ-ΑΡΘ-01). */
+export const glbArthroseisErgou = ergo => rythmiseisErgou(ergo).glb_arthroseis ?? null;
+
 /** Το "katopsi_montelou" του έργου στο config.json (ΚΑΤ-ΜΟΝΤΕΛΟ-01) ή null: πού βρίσκονται το μητρώο μοντέλων και
  *  οι κατόψεις DXF του μοντέλου. Το ελέγχει το katopsi_montelou.mjs. */
 export const katopsiMontelouErgou = ergo => rythmiseisErgou(ergo).katopsi_montelou ?? null;

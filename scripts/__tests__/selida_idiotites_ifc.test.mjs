@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium, anoixeDentro } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -41,7 +42,7 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     await s.perimene(`document.querySelectorAll('.v3-kanavos-eti[data-eidos=kanavos]').length > 0`);
     const etiketes = await s.trexe(`return [...document.querySelectorAll('.v3-kanavos-eti[data-eidos=kanavos]')].map(e => e.textContent).sort();`);
     // ένας κοινός φορτωτής (fortotis ELEGXOI3D.d3) για βορρά, κάναβο και ιδιότητες: το index ζητείται από τη βάση ΜΙΑ φορά
-    assert.equal(await s.trexe(`return performance.getEntriesByType('resource').filter(r => decodeURIComponent(r.name).includes('dedomena3d/kolokytha/index')).length;`), 1);
+    assert.equal(await s.trexe(`return performance.getEntriesByType('resource').filter(r => decodeURIComponent(r.name).includes('dedomena3d/${PROEPILOGI}/index')).length;`), 1);
     assert.ok(etiketes.length && etiketes.every(e => ['1', 'Α', 'Β'].includes(e)), `ετικέτες κανάβου: ${etiketes}`);
     // οι 4 άξονες (και ο χωρίς AxisTag) ως διακεκομμένες γραμμές στη σκηνή· ετικέτες ορόφων με όνομα από το ευρετήριο των GLB (το ΣΥΓ-Δ δεν έχει bbox)
     await s.perimene(`__v3.kanavos.grammes() === 4`);
