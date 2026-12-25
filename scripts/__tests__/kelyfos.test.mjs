@@ -1,4 +1,4 @@
-// #117 φάση 1: κοινό κέλυφος (επάνω γραμμή) — σύνδεσμοι καρτελών, δομή, CSS (αντίθεση, ύψος) και, σε Chromium,
+// Φάση 1: κοινό κέλυφος (επάνω γραμμή) — σύνδεσμοι καρτελών, δομή, CSS (αντίθεση, ύψος) και, σε Chromium,
 // ίδιο ύψος / ίδια στοιχεία στις δύο σελίδες και καρτέλες που χωράνε στο κινητό (375 px).
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -186,7 +186,7 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
   }
 });
 
-// ---------- #117 φάση 2: μενού λογαριασμού και «Ομάδα» ----------
+// ---------- Φάση 2: μενού λογαριασμού και «Ομάδα» ----------
 test('μενού λογαριασμού: αρχικά, όνομα, email, «Αποσύνδεση»· άνοιγμα/κλείσιμο με κλικ και Esc, ίδιο και στις δύο σελίδες', () => {
   const doc = pseytikoEggrafo();
   const xtise = selida => { const h = doc.createElement('header'); let exodos = 0; const k = kelyfos(h, { selida, onoma: 'Χ', logariasmos: { onoma: 'Γιώργος Παγώνης', email: 'g@example.org', exodos: () => exodos++ } }); return { h, k, exodos: () => exodos }; };

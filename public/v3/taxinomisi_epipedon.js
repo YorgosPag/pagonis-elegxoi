@@ -1,4 +1,4 @@
-// 3D-ΟΜΑΔΕΣ-01 (#45, απόφαση Γιώργου 17/12 και 22/12/2026): ΜΙΑ πηγή για τη σειρά και τις ομάδες των επιπέδων του
+// 3D-ΟΜΑΔΕΣ-01 (απόφαση Γιώργου 17/12 και 22/12/2026): ΜΙΑ πηγή για τη σειρά και τις ομάδες των επιπέδων του
 // μοντέλου. Τη διαβάζουν το μενού «Επίπεδα 3D» (epipeda_ui.js), το δέντρο μοντέλου (dentro.js), η λίστα του πυρήνα
 // (pyrinas.js: epipedaPouXrisimopoiountai) και, μέσω της σελίδας, το υπόμνημα της κάτοψης και τα «Χρώματα → Επίπεδα».
 //
@@ -24,7 +24,7 @@ export const OMADES = Object.freeze([
     epipeda: Object.freeze(['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']) }),
   Object.freeze({ id: 'D', gramma: 'Δ', onoma: 'Η/Μ', uniformat: 'D', uniclass: 'Ss_70',
     epipeda: Object.freeze(['ΦΩΤΙΣΤΙΚΑ']) }),
-  // 3D-ΜΕΣΑ-01 (#44): οι χώροι (IfcSpace) από το χωριστό GLB των χώρων (xoroi3d.js)· Uniclass 2015 πίνακας SL (Spaces / locations).
+  // 3D-ΜΕΣΑ-01: οι χώροι (IfcSpace) από το χωριστό GLB των χώρων (xoroi3d.js)· Uniclass 2015 πίνακας SL (Spaces / locations).
   Object.freeze({ id: 'X', gramma: 'Χ', onoma: 'Χώροι', uniformat: '', uniclass: 'SL',
     epipeda: Object.freeze(['ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', 'ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ', 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']) }),
 ]);

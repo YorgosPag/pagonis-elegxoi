@@ -1,4 +1,4 @@
-// ΟΥΡΑ-03 (#666): «lorides.mjs epomeno» — το πρώτο ελεύθερο εγκεκριμένο εισιτήριο της λωρίδας.
+// ΟΥΡΑ-03: «lorides.mjs epomeno» — το πρώτο ελεύθερο εγκεκριμένο εισιτήριο της λωρίδας.
 // Μόνο μονάδες: καθαρή συνάρτηση + ψεύτικο gh (καμία κλήση δικτύου, κανένα GraphQL, καμία εγγραφή).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -47,6 +47,25 @@ describe('katataxiDoulion: ελεύθερο ή πιασμένο', () => {
     assert.equal(kat({ doulies: [d(12)], sxolia: { 12: [sx('πήρα το #123')] } }, 12).katastasi, 'eleythero');
     assert.equal(eidosSxoliou('ΠΗΡΑ ΤΟ #12', 12), 1);
     assert.equal(eidosSxoliou('αφήνω το #120', 12), 0);
+  });
+
+  test('σκέτο «το πήρα» μετρά ως ανάληψη του εισιτηρίου όπου γράφτηκε', () => {
+    const pragmatiko = 'Λωρίδα Β: το πήρα (μέρος 2 και τα τεστ του μέρους 3). Κλάδος claude/rolo-par-478.';
+    assert.equal(kat({ doulies: [d(478)], sxolia: { 478: [sx(pragmatiko)] } }, 478).aitia, 'σχόλιο ανάληψης');
+    for (const k of ['το πήρα', 'Το πηρα.', 'ΤΟ ΠΗΡΑ', 'το πήρα το #12', 'το πήρα (#12)', 'το πήρα· μετά το #30']) assert.equal(eidosSxoliou(k, 12), 1, k);
+  });
+
+  test('«το πήρα» δεν μετρά με άρνηση, με άλλο εισιτήριο, ως παράθεση ή μέσα σε άλλη λέξη', () => {
+    for (const k of ['δεν το πήρα', 'ΔΕΝ ΤΟ ΠΗΡΑ', 'δε το πήρα ακόμα', 'δεν πήρα το #12', 'δεν το πήρα το #12', 'το πήρα το #30', 'το πήρα το #123',
+      'το πήρα: #30', 'το πήρα το εισιτήριο #30', 'το πήρα το bim#12', 'η φράση «το πήρα» δεν αναγνωρίζεται', 'αυτό πήρα', 'το πήραμε'])
+      assert.equal(eidosSxoliou(k, 12), 0, k);
+    assert.equal(eidosSxoliou('δεν το πήρα χθες, το πήρα σήμερα', 12), 1);
+  });
+
+  test('σκέτο «το πήρα» και αποδέσμευση: μετρά το τελευταίο', () => {
+    assert.equal(kat({ doulies: [d(12)], sxolia: { 12: [sx('το πήρα', 3), sx('αφήνω το #12', 1)] } }, 12).katastasi, 'eleythero');
+    assert.equal(kat({ doulies: [d(12)], sxolia: { 12: [sx('αφήνω το #12', 3), sx('το πήρα', 1)] } }, 12).katastasi, 'piasmeno');
+    assert.equal(eidosSxoliou('το πήρα χθες, αφήνω το #12', 12), -1);
   });
 
   test('σχόλιο μη μέλους αγνοείται', () => {

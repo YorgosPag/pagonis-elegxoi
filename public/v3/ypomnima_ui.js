@@ -1,4 +1,4 @@
-// ΣΥΓ-02 (#379): υπόμνημα του χρωματισμού κατά κανόνα (kanones_xromatos.js) με επιλογή συνόλου. Κάθε γραμμή = κουμπί
+// ΣΥΓ-02: υπόμνημα του χρωματισμού κατά κανόνα (kanones_xromatos.js) με επιλογή συνόλου. Κάθε γραμμή = κουμπί
 // (WCAG 2.1.1: Tab / Enter / Space, χωρίς δικά του πλήκτρα συντόμευσης· αυτά ανήκουν στο pliktra.js) που επιλέγει τα
 // στοιχεία του κανόνα· δείγμα χρώματος ΚΑΙ κείμενο ΚΑΙ πλήθος (WCAG 1.4.1: όχι μόνο χρώμα). Χρώματα από τα tokens της
 // σελίδας (--ink / --paper / --line), ώστε να διαβάζεται σε φωτεινό και σκοτεινό θέμα. Το module δεν αγγίζει καθολικά της
@@ -17,7 +17,7 @@ export const KEIMENA_YPOMNIMATOS = Object.freeze({
   epilexe: n => `επιλογή ${n === 1 ? 'του στοιχείου' : `των ${n} στοιχείων`}`,
 });
 
-// ADR-0017 (#639): μόνο tokens του koino.css, χωρίς εφεδρικά hex· επιλογή συνόλου = .k-pedio, «Καθάρισε» = .k-btn.
+// ADR-0017: μόνο tokens του koino.css, χωρίς εφεδρικά hex· επιλογή συνόλου = .k-pedio, «Καθάρισε» = .k-btn.
 // Το χρώμα κάθε δείγματος (g.xroma) είναι χρώμα δεδομένων του κανόνα και δεν αλλάζει.
 const STYL_RIZA = 'display:flex;flex-direction:column;gap:var(--sp-2);color:var(--ink);background:var(--paper);font-size:var(--fs-sm)';
 const STYL_LISTA = 'list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px';
