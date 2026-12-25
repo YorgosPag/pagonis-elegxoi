@@ -11,6 +11,7 @@ import {
   parametroiMetakinisis, ifcSeThree, koutiIfc, koumpoma, stoxoiAxona, parametrosStonAxona, apostasiApoTmima, endeixiApostasis, strongylo,
 } from './metakinisi.js';
 import { geometriaStoixeiou } from './metrisi3d.js';
+import { koutiModelou } from './koutia_modelou.js';
 
 const MIKOS_BELOUS_PX = 70;   // σταθερό μήκος των βελών στην οθόνη (όπως τα gizmo του Revit / Blender)
 const STYL_ETIKETAS = 'position:absolute;left:0;top:0;pointer-events:none;z-index:4;transform:translate(-50%,-140%);'
@@ -200,7 +201,7 @@ export function metakinisi3d(ctx) {
     arxi(f, { parametroi = {}, allagi = null } = {}) {
       api.telos();
       const s = vresStoixeio(f);
-      const bb = s && s.rec.feats[s.id]?.bb;
+      const bb = s && koutiModelou(s.rec, s.id);   // η πρόταση μετρά από τη θέση στο IFC
       const kouti = koutiIfc(bb);
       if (!kouti) return false;
       const P = parametroiMetakinisis(parametroi);

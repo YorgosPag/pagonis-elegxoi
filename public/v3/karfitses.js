@@ -11,6 +11,7 @@
 // Κλικ → anoixe(θέμα) της σελίδας (π.χ. lista_thematon.anoixeThema). Τα θέματα ΔΕΝ αποθηκεύονται εδώ. Το χρώμα δεν είναι η
 // μόνη ένδειξη (WCAG 1.4.1): κάθε καρφίτσα έχει γράμμα κατάστασης και aria-label «Θέμα: τίτλος · κατάσταση».
 import { gidLista } from './logiki.js';
+import { koutiModelou } from './koutia_modelou.js';
 import { egkyroSimeioKatopsis } from './themata_bcf.js';
 import { filtroThematon, KLEISTO, PROS_ELEGXO } from './filtro_thematon.js';
 import { etiketaArithmou } from './arithmoi_thematon.js';
@@ -154,7 +155,7 @@ export function karfitses(ctx) {
   const xronos = () => (typeof ctx.xronos === 'function' ? ctx.xronos() : Date.now());
   const xondro = !!egg?.defaultView?.matchMedia?.('(pointer: coarse)')?.matches, m = xondro ? P.megethosAfis : P.megethos;
   const rec = id => ctx.FL.get(String(id));
-  const bbGia = ({ orofos, id }) => rec(orofos)?.feats[id]?.bb ?? null;
+  const bbGia = ({ orofos, id }) => koutiModelou(rec(orofos), id);   // σταθερή θέση: η πινέζα δεν ακολουθεί την κίνηση
 
   function ypologise() {
     const vres = g => ctx.epilogi?.api?.vres?.(g) ?? [];
