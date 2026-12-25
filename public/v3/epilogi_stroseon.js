@@ -32,6 +32,9 @@ export function simeioEtiketas(etiketa) {
   return d0 < 1 ? kalytero : null;   // < 1 εκ.: η ίδια θέση (το hlab γράφεται από το ίδιο x, y, z με το σημείο)
 }
 
+/** Ετικέτα που την έκρυψε η αποφυγή επικάλυψης ή ο έλεγχος του σημείου της: δεν πιάνει ούτε πέρασμα ούτε κλικ. */
+export const krymmeniEtiketa = o => !!o?.isSprite && o.material?.opacity === 0;
+
 /** Ορατό μόνο αν είναι ορατός και κάθε πρόγονός του (τα φίλτρα στρώσεων κρύβουν ομάδες). */
 export function einaiOrato(o) {
   for (let x = o; x; x = x.parent) if (x.visible === false) return false;
@@ -50,7 +53,7 @@ export function vresStoixeioStroseon({ THREE, camera, riza, clientX, clientY, re
   rc.setFromCamera(new THREE.Vector2((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1), camera);
   // ΣΗΜΕΙΑ-HOVER-01: η ετικέτα ύψους (sprite) μετρά ως το σημείο της
   for (const q of rc.intersectObject(riza, true)) {
-    if (!einaiOrato(q.object)) continue;
+    if (!einaiOrato(q.object) || krymmeniEtiketa(q.object)) continue;
     const o = q.object.isSprite ? simeioEtiketas(q.object) : q.object;
     if (o?.isMesh && o.userData?.i != null) return { i: o.userData.i, object: o };
   }

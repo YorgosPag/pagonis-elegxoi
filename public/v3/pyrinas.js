@@ -519,7 +519,7 @@ export function dimiourgia(canvas, r = {}) {
     /** ΣΥΓ-07: png(1 | 2 | 4) · pdf('A4' | 'A3') → Promise<{onoma, bytes, …}>. */
     exagogi: ctx.exagogi.api,
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
-    get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL }; },
+    get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL, aktina: ctx.aktina, diafanes: !!ctx.emfanisi?.diafanes, kryfo: KANALI.kryfo }; },
     /** 3D-ΑΚΜ-02: Promise που λύνεται όταν οι φορτωμένοι όροφοι τελείωσαν την ομαλή σκίαση των καμπυλών (για τεστ και μετρήσεις). */
     omalaEtoima: () => Promise.all([...ctx.FL.values()].map(r => r.ready.then(() => r.omala?.telos, () => null))).then(() => true),
     /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */
