@@ -33,7 +33,7 @@ export const GNOSTES = [
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'YPSOS_PROEPILOGI', timi: '100', logos: 'ύψος εστίασης της κάμερας όταν το στοιχείο δεν δηλώνει ύψος' },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'ypsos', timi: '90', logos: 'ύψος της καρφίτσας πάνω από το σημείο' },
   { arxeio: 'public/v3/exagogi_opsis.js', onoma: 'platos', timi: '180', logos: PROVOLI },
-  { arxeio: 'public/v3/fylla_kinitou.js', onoma: 'YPSOS_GRAMMIS_PX', timi: '52', logos: PROVOLI },
+  { arxeio: 'public/v3/fylla_kinitou.js', onoma: 'YPSOS_GRAMMIS_PX', timi: '53', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'ypsos', timi: '18', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'prosthetoPlatos', timi: '14', logos: PROVOLI },
   { arxeio: 'public/v3/karfitses.js', onoma: 'ypsosPanoApoStoixeia', timi: '0.3', logos: GENIKI },
