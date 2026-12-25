@@ -50,7 +50,8 @@ const STYL = `.v3-ea{position:relative;display:inline-flex;align-items:center;ga
 .v3-ea-epilogi{padding:4px 6px;border-radius:var(--r-sm);cursor:pointer}
 .v3-ea-epilogi[aria-selected="true"]{background:var(--hover);outline:1px solid var(--sea-sel-line)}
 .v3-ea-epilogi[aria-current="page"]{font-weight:var(--fw-semibold);color:var(--orange)}
-.v3-ea-minima{font-size:var(--fs-xs);color:var(--wac);padding:4px}`;
+.v3-ea-minima{font-size:var(--fs-xs);color:var(--wac);padding:4px}
+@media (pointer:coarse){.v3-ea button,.v3-ea-panel input,.v3-ea-epilogi{min-height:var(--touch)}.v3-ea button{min-width:var(--touch)}}`;
 
 /**
  * Ο επιλογέας. fortoseLista: () => Promise<λίστα από το lista_akiniton.js> (καλείται μία φορά, όταν χρειαστεί).

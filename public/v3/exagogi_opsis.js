@@ -163,7 +163,7 @@ export function exagogiOpsis(ctx) {
   anoigma.title = 'Εξαγωγή της όψης σε PNG ή PDF';
   anoigma.setAttribute('aria-haspopup', 'dialog');
   anoigma.setAttribute('aria-expanded', 'false');
-  Object.assign(anoigma.style, { font: 'inherit', minHeight: '30px', padding: '2px 9px', border: '1px solid rgba(255,255,255,.35)', borderRadius: 'var(--r-sm)', background: 'transparent', color: 'inherit' });
+  Object.assign(anoigma.style, { font: 'inherit', minHeight: 'max(30px, var(--stoxos-afis, 0px))', minWidth: 'var(--stoxos-afis, 0px)', padding: '2px 9px', border: '1px solid rgba(255,255,255,.35)', borderRadius: 'var(--r-sm)', background: 'transparent', color: 'inherit' });
   grammi.insertBefore(anoigma, grammi.querySelector('[role=status]'));
 
   const menou = egg.createElement('div');
