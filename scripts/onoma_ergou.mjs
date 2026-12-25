@@ -30,13 +30,6 @@ const ONOMA_ERGOU_PRAGMATIKO = new RegExp(
  *  να κοκκινίσει. */
 export const GNOSTES_EXAIRESEIS = [];
 
-/** Ολόκληρα αρχεία που περιμένουν καθάρισμα, με τον λόγο. Χωρίς αριθμούς γραμμών, γιατί τα αλλάζουν ανοιχτά PR. Μόνο
- *  μικραίνει: αρχείο που καθαρίστηκε πρέπει να φύγει από εδώ (το ελέγχει το τεστ). */
-export const EKKREMI_ARXEIA = Object.freeze({
-  'scripts/__tests__/gefyra_thematon.test.mjs': 'το αλλάζουν ανοιχτά PR της γέφυρας θεμάτων· καθαρίζεται μετά το merge τους',
-  'scripts/__tests__/gefyra_nima.test.mjs': 'μαζί με το gefyra_thematon.test.mjs',
-});
-
 /** Αληθές αν το `{ arxeio, grammi }` είναι ήδη γνωστή εξαίρεση (GNOSTES_EXAIRESEIS). */
 function einaiGnostiExairesi({ arxeio, grammi }) {
   return GNOSTES_EXAIRESEIS.some(e => e.arxeio === arxeio && e.grammi === grammi);
@@ -89,7 +82,7 @@ export function vreToOnomaErgou(riza = RIZA_KODIKA) {
 
 /** Νέες (όχι ήδη γνωστές) εμφανίσεις· αυτές κάνουν τον έλεγχο να κοκκινίσει. */
 export function neoOnomaErgou(riza = RIZA_KODIKA) {
-  return vreToOnomaErgou(riza).filter(v => !einaiGnostiExairesi(v) && !Object.hasOwn(EKKREMI_ARXEIA, v.arxeio));
+  return vreToOnomaErgou(riza).filter(v => !einaiGnostiExairesi(v));
 }
 
 if (import.meta.url === `file://${process.argv[1]?.replaceAll('\\', '/')}` || process.argv[1]?.endsWith('onoma_ergou.mjs')) {

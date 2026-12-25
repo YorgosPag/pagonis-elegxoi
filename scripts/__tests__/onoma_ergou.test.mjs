@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import {
-  EKKREMI_ARXEIA,
   GNOSTES_EXAIRESEIS,
   epitrepetaiArxeio,
   neoOnomaErgou,
@@ -55,19 +54,10 @@ test('ADR-0003/ADR-0007: το πραγματικό όνομα έργου δεν 
 });
 
 test('ADR-0003/ADR-0007: οι γνωστές εξαιρέσεις (GNOSTES_EXAIRESEIS) είναι ακριβώς ό,τι βρίσκει ο έλεγχος — καμία παλιά/μετακινημένη', () => {
-  const vrethikan = vreToOnomaErgou(RIZA).filter(v => !Object.hasOwn(EKKREMI_ARXEIA, v.arxeio)).map(({ arxeio, grammi }) => ({ arxeio, grammi }))
+  const vrethikan = vreToOnomaErgou(RIZA).map(({ arxeio, grammi }) => ({ arxeio, grammi }))
     .sort((a, b) => a.arxeio.localeCompare(b.arxeio) || a.grammi - b.grammi);
   const gnostes = [...GNOSTES_EXAIRESEIS].sort((a, b) => a.arxeio.localeCompare(b.arxeio) || a.grammi - b.grammi);
   assert.deepEqual(vrethikan, gnostes);
-});
-
-test('εκκρεμή αρχεία: το πολύ δύο, με λόγο, και το καθένα έχει ακόμη ευρήματα (αλλιώς φεύγει από τη λίστα)', () => {
-  const me = new Set(vreToOnomaErgou(RIZA).map(v => v.arxeio));
-  assert.ok(Object.keys(EKKREMI_ARXEIA).length <= 2, 'η λίστα μόνο μικραίνει');
-  for (const [arxeio, logos] of Object.entries(EKKREMI_ARXEIA)) {
-    assert.ok(logos.length >= 20, `${arxeio}: λείπει ο λόγος`);
-    assert.ok(me.has(arxeio), `${arxeio}: καθαρίστηκε, βγάλ' το από το EKKREMI_ARXEIA`);
-  }
 });
 
 test('ένα νέο πραγματικό όνομα έργου σε συνθετικό (προσωρινό) τεστ-κείμενο κοκκινίζει, το <ergo> όχι', () => {
