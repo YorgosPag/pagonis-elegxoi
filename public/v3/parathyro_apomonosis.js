@@ -17,6 +17,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
 import { MINIMA_XORIS_EPILOGI, MINIMA_XORIS_GEOMETRIAS } from './minima_3d.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
 export const FOV_APOMONOSIS = 38;
 export const MEGETHOS_PROEPILOGIS = Object.freeze({ w: 360, h: 300 });
@@ -223,8 +224,8 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) 
       if (!geo) continue;
       const tzami = !!o.userData?.tzami, xroma = o.userData?.vasiko?.color ?? o.material?.color;
       const mat = new THREE.MeshLambertMaterial({
-        color: xroma ? xroma.clone() : new THREE.Color('#999999'), flatShading: true, side: THREE.DoubleSide,
-        transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+        color: xroma ? xroma.clone() : new THREE.Color(XROMA_XORIS_YLIKO), flatShading: true, side: THREE.DoubleSide,
+        transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
       });
       const m = new THREE.Mesh(geo, mat);
       m.name = `apomonosi-${orofos}`;

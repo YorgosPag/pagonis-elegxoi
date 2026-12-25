@@ -10,10 +10,11 @@
 import * as THREE from 'three';
 import { meKatastasi } from './ylika.js';
 import { xromaSxhmatikou } from './styl_provolis.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
 export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
-/** Αδιαφάνεια του τζαμιού στη ρεαλιστική, όταν δεν την ορίζει στυλ προβολής. */
-export const ADIAFANEIA_TZAMIOU = 0.32;
+/** Αδιαφάνεια του τζαμιού στη ρεαλιστική, όταν δεν την ορίζει στυλ προβολής (για συμβατότητα: η τιμή ζει στο stathera_ylikou.js). */
+export { ADIAFANEIA_TZAMIOU };
 /** skia: πλευρά του χάρτη σκιάς σε px (0 = χωρίς σκιές) · malaki: μαλακές άκρες (PCF soft). */
 export const RYTHMISEIS = { ypsili: { skia: 2048, malaki: true }, mesaia: { skia: 1024, malaki: false }, xamili: { skia: 0, malaki: false } };
 export const ORIO_FPS = 30;
@@ -129,7 +130,7 @@ export function realistiki(ctx) {
       transparent: tzami, opacity: tzami ? adiafaneiaTzamiou() : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
     }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: o.userData.finirisma ? ctx.emfanisi.lod : null });   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01)
     m.userData = e;
-    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || '#999999'));   // #466: και ο ήλιος κρατά το στυλ
+    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO));   // και ο ήλιος κρατά το στυλ
     o.userData.realistiko = m;
     return m;
   }
@@ -207,7 +208,7 @@ export function realistiki(ctx) {
     for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
       const m = o.userData.realistiko;
       if (!m) continue;
-      m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : (m.userData.yliko_rgb || m.userData.layer_rgb || '#999999'));
+      m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : (m.userData.yliko_rgb || m.userData.layer_rgb || XROMA_XORIS_YLIKO));
       if (o.userData.tzami) m.opacity = adiafaneiaTzamiou();
     }
   }

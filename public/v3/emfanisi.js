@@ -11,6 +11,7 @@ import { misoYpsos } from './kamera.js';
 import { cacheKampylon, meKatastasi, simeiaKosmou } from './ylika.js';
 import { realistiki } from './realistiki.js';
 import { LOD_FINIRISMATOS } from './logiki.js';
+import { ADIAFANEIA_TZAMIOU } from './stathera_ylikou.js';
 
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
 const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = χρώμα χαρτιού· η σκιασμένη προβολή χρησιμοποιεί ενδιάμεσο γκρι
@@ -110,7 +111,7 @@ export function emfanisi(ctx) {
         const tzami = o.userData.tzami;
         o.material.visible = !syrma;   // όχι o.visible: το κλικ βρίσκει τα στοιχεία και στο συρματόπλεγμα
         if (diafanes) diafaneia(o.material, true, tzami ? XRAY.tzami : XRAY.epifaneia, false, true);
-        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, styl ? styl.tzami.adiafaneia : 0.32, false);
+        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, styl ? styl.tzami.adiafaneia : ADIAFANEIA_TZAMIOU, false);
         else diafaneia(o.material, false, 1, true);
       }
       if (meAkmes && !r.akmes) ftiaxeAkmes(r);
