@@ -17,22 +17,22 @@ const LIB = '/elegxoi3d_three-0.170.0.js';
 const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
   'oratotita_karfitson', 'diaxoristis', 'filtro_thematon', 'omades_karfitson', 'perasma_katopsis', 'themata_bcf', 'karfitses',
   'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon',
-  // ΚΑΤ-ΒΟΡ-IFC (#393): ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
+  // ΚΑΤ-ΒΟΡ-IFC: ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
   // Μόνο δεδομένα και sha256, χωρίς γεωμετρία: δεν φέρνουν 3D.
   'dedomena3d', 'idiotites_ifc',
-  // ΔΙΑΓ-02 (#431): οι κανόνες της εντολής «Διαγραφή» (import από το themata_bcf)· καθαρή λογική, χωρίς 3D.
+  // ΔΙΑΓ-02: οι κανόνες της εντολής «Διαγραφή» (import από το themata_bcf)· καθαρή λογική, χωρίς 3D.
   'entoles',
-  // ΜΕΤ-ΣΕΛ (pagonis-bim#305): οι κανόνες της «Μετακίνησης» (import από το entoles)· καθαρή λογική, χωρίς 3D.
+  // ΜΕΤ-ΣΕΛ: οι κανόνες της «Μετακίνησης» (import από το entoles)· καθαρή λογική, χωρίς 3D.
   'metakinisi',
-  // ΚΑΤ-ΚΛΙΜ (#438): η κλίμακα της κάτοψης (ράβδος, «≈ 1:100», ISO 5455)· καθαρή λογική, χωρίς 3D.
+  // ΚΑΤ-ΚΛΙΜ: η κλίμακα της κάτοψης (ράβδος, «≈ 1:100», ISO 5455)· καθαρή λογική, χωρίς 3D.
   'klimaka_katopsis',
-  // 3D-ZOOM-01 (#453): το κοινό ζουμ της κάτοψης (ροδέλα, όρια, παράθυρο)· καθαρές συναρτήσεις, χωρίς 3D.
+  // 3D-ZOOM-01: το κοινό ζουμ της κάτοψης (ροδέλα, όρια, παράθυρο)· καθαρές συναρτήσεις, χωρίς 3D.
   'zoom_katopsis',
-  // ΕΙΚ-01 (#479): η κοινή γραμμή εργαλείων (εικονίδια, tooltip, μητρώο εντολών)· καθαρό UI/λογική, χωρίς 3D.
+  // ΕΙΚ-01: η κοινή γραμμή εργαλείων (εικονίδια, tooltip, μητρώο εντολών)· καθαρό UI/λογική, χωρίς 3D.
   'grammi_ergaleion', 'mitroo_entolon', 'eikonidia/sprite',
   // ADR-0017 (σημεία 9, 10): το «⋯» του κινητού πάνω στα ίδια κουμπιά· καθαρό UI, χωρίς 3D.
   'ergaleia_kinitou',
-  // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
+  // ΠΛΟΗΓ-ΑΚΙΝ-01: η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
   'kodikos_akinitou',
   // Το κουτί στοιχείου όπως γράφτηκε στο μοντέλο (import από το karfitses)· καθαρή λογική, χωρίς 3D.
   'koutia_modelou'].map(m => `/v3/${m}.js`));
@@ -55,7 +55,7 @@ async function klikKolona(s) {
   await s.klik('#v3');
 }
 
-// Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI, #393) δεν φέρνουν ποτέ 3D: κανένα import του three
+// Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
 const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou'];
 function grafimaImport(arxi) {

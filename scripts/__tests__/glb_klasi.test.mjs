@@ -111,7 +111,7 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
       assert.match(minyma, /^⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: /);
       assert.match(minyma, re);
       assert.match(minyma, /ανεβαίνει όπως είναι, ΧΩΡΙΣ κλάση IFC/);
-      assert.ok(minyma.includes(SIMA_XORIS_KLASI), 'το σήμα που βλέπει το sygxronismos.mjs για νέα δοκιμή (#280)');
+      assert.ok(minyma.includes(SIMA_XORIS_KLASI), 'το σήμα που βλέπει το sygxronismos.mjs για νέα δοκιμή');
       assert.doesNotMatch(minyma, /spawnSync/);
       assert.deepEqual(s.fotografia(), prin);
     });
@@ -132,7 +132,7 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     assert.equal(k.length, 0);
   });
 
-  test('#280 deikse: ETIMEDOUT με το όριο που δόθηκε· με stderr, και οι γραμμές του· αλλιώς ίδια συμπεριφορά', () => {
+  test('deikse: ETIMEDOUT με το όριο που δόθηκε· με stderr, και οι γραμμές του· αλλιώς ίδια συμπεριφορά', () => {
     const lixi = { status: null, stdout: '', stderr: "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 60''", error: Object.assign(new Error('spawnSync x ETIMEDOUT'), { code: 'ETIMEDOUT' }) };
     assert.match(deikse(lixi, 60_000), /^δεν τελείωσε ούτε σε 60'' .* · ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 60''$/);
     assert.doesNotMatch(deikse(lixi, 60_000), /spawnSync/);
