@@ -3,7 +3,7 @@
 // (το πλαίσιο έχει μισό ύψος 1), άρα το ζουμ αλλάζει το πλαίσιο και όχι την απόσταση.
 import * as THREE from 'three';
 
-const FOV = 38;
+export const FOV = 38;
 const EFAPTOMENI = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 export function kameres() {

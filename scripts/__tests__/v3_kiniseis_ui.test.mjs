@@ -177,3 +177,17 @@ test('κουμπί «Αρχική θέση»: μόνο όταν το μοντέ�
   el.koumpia[2].onclick(); assert.equal(b.attrs['aria-pressed'], 'false');
   b.onclick(); assert.equal(b.attrs['aria-pressed'], 'true'); assert.equal(el.r.value, '30');
 });
+
+test('λίστα «Χωρίς πηγή»: με `pigaine` κάθε γραμμή με θέση στο μοντέλο γίνεται κουμπί που δείχνει όλα τα στοιχεία της', () => {
+  const a = { orofos: 'Ο1', index: 4, onoma: 'Α', logos: 'λ' }, el = omada(), k = [];
+  el.ul.replaceChildren = function (...l) { this.paidia = l; };
+  const d2 = { createElement: tag => stoixeio(tag, { append(...l) { this.paidia.push(...l); } }) };
+  syndeseKinisi(el, elegktis({ choris: [a, { ...a, index: 7 }, { orofos: 'Ο1', onoma: 'Β', logos: 'λ' }] }), { doc: d2, pigaine: l => k.push(l) })();
+  const [g1, g2] = el.ul.paidia;
+  assert.equal(g1.paidia[0].tag, 'button');
+  assert.equal(g1.paidia[0].textContent, 'Ο1 · Α: λ × 2');
+  g1.paidia[0].onclick();
+  assert.deepEqual(k, [[{ orofos: 'Ο1', id: 4 }, { orofos: 'Ο1', id: 7 }]]);
+  assert.equal(g2.paidia.length, 0);
+  assert.equal(g2.textContent, 'Ο1 · Β: λ');
+});

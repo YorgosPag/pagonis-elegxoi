@@ -1,0 +1,70 @@
+// Το κάτω πάνελ του 3D στην ΑΛΗΘΙΝΗ meleti.html (Chromium): με ανοιχτή λίστα «Χωρίς πηγή» το πάνελ δεν μεγαλώνει, η λίστα
+// έχει όριο ύψους και κυλά με το πληκτρολόγιο, και το ζεύγος «Ήλιος / Νύχτα» της σελίδας κρύβεται όταν το έχει το 3D.
+// Η υποδοχή δεν έχει μοντέλο IFC: οι γραμμές μπαίνουν από το αληθινό kiniseis_ui.js με συνθετικό ελεγκτή (ADR-0007).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { anoixeMeleti, EPILOGES, GRAMMI } from './selida_meleti_ypodoxi.mjs';
+
+const LISTA = '#kinRola details>ul';
+
+/** Γεμίζει τη λίστα των ρολών με `n` γραμμές· κάθε κλικ γράφεται στο window.KLIK. */
+const gemise = n => `const M = await import('/v3/kiniseis_ui.js');
+  window.KLIK = [];
+  document.getElementById('cut').hidden = false;
+  M.syndeseKinisi(document.getElementById('kinRola'), {
+    pros() {}, stoxos: () => 0, metaXtisimo() {}, plithos: () => 1,
+    choris: () => Array.from({ length: ${n} }, (_, i) => ({ orofos: 'Ο1', index: i, onoma: 'ΣΥΝΘΕΤΙΚΟ_' + i, logos: 'δοκιμαστικός λόγος χωρίς άρθρωση' })),
+  }, { pigaine: l => window.KLIK.push(l) })();
+  return true;`;
+const metra = `const r = e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, k: b.bottom, d: b.right }; };
+  const ul = document.querySelector('${LISTA}');
+  return { stage: r(document.querySelector('#stage .meleti-v3')), panel: r(document.querySelector('.v3-gonia-elegxon')), omada: r(document.querySelector('#kinRola button')),
+    lista: r(ul), kyla: ul.scrollHeight > ul.clientHeight, thesi: ul.scrollTop };`;
+
+for (const platos of [1200, 390]) for (const n of [13, 50]) {
+  test(`πάνελ 3D μελέτης ${platos} px, ${n} γραμμές: όριο ύψους, κύλιση, πληκτρολόγιο, κλικ`, EPILOGES, async () => {
+    const s = await anoixeMeleti(platos);
+    try {
+      await s.trexe(gemise(n));
+      if (platos < 768) await s.klik(`${GRAMMI} [data-fyllo=provoli]`);
+      await s.trexe(`document.querySelector('#kinRola summary').scrollIntoView({ block: 'nearest' }); return true;`);
+      const prin = await s.trexe(metra);
+      await s.klik('#kinRola summary');
+      await s.perimene(`document.querySelector('${LISTA}').dataset.thesi && document.querySelector('${LISTA}').getBoundingClientRect().height > 40`, 'η λίστα άνοιξε και πήρε θέση');
+      const m = await s.trexe(metra), plaisio = JSON.stringify(m);
+      assert.ok(m.lista.h <= m.stage.h * 0.3 + 2, `η λίστα περνά το όριο ύψους: ${plaisio}`);
+      if (n === 50) assert.ok(m.kyla, `η λίστα πρέπει να κυλά: ${plaisio}`);
+      if (platos >= 768) {
+        assert.ok(Math.abs(m.panel.w - prin.panel.w) < 1 && Math.abs(m.panel.h - prin.panel.h) < 1, `το πάνελ άλλαξε μέγεθος: ${JSON.stringify(prin)} → ${plaisio}`);
+        assert.ok(Math.abs(m.omada.x - prin.omada.x) < 1 && Math.abs(m.omada.y - prin.omada.y) < 1, `τα κουμπιά μετακινήθηκαν: ${plaisio}`);
+        assert.ok(m.lista.w <= 361 && m.lista.k <= m.panel.y + 1 && m.lista.y >= m.stage.y, `η λίστα πάνω από το πάνελ, μέσα στο 3D: ${plaisio}`);
+        const skepasmeno = (m.lista.w * m.lista.h + m.panel.w * m.panel.h) / (m.stage.w * m.stage.h);
+        assert.ok(skepasmeno < 0.5, `το 3D μένει κατά το μεγαλύτερο μέρος ορατό: ${skepasmeno}`);
+      } else assert.ok(m.panel.h <= m.stage.h * 0.55 + 2, `το φύλλο περνά το όριό του: ${plaisio}`);
+
+      // πληκτρολόγιο: η λίστα είναι στη σειρά του Tab με όνομα, η εστίαση φαίνεται και η εστιασμένη γραμμή μένει στο ορατό μέρος
+      const estiasi = await s.trexe(`const l = [...document.querySelectorAll('${LISTA} button')], ul = document.querySelector('${LISTA}'), b = l.at(-1);
+        b.focus({ focusVisible: true });
+        const q = b.getBoundingClientRect(), u = ul.getBoundingClientRect();
+        return { tab: ul.tabIndex, onoma: ul.getAttribute('aria-label'), grammes: l.length, perigramma: getComputedStyle(b).outlineStyle, mesa: q.bottom <= u.bottom + 1 && q.top >= u.top - 1 };`);
+      assert.equal(estiasi.tab, 0);
+      assert.match(estiasi.onoma, /Χωρίς πηγή/);
+      assert.deepEqual([estiasi.grammes, estiasi.perigramma, estiasi.mesa], [n, 'solid', true]);
+
+      await s.trexe(`document.querySelector('${LISTA}').scrollTop = 0; return true;`);
+      await s.klik(`${LISTA} li:first-child button`);
+      assert.deepEqual(await s.trexe('return window.KLIK;'), [[{ orofos: 'Ο1', id: 0 }]]);
+    } finally { await s.kleise(); }
+  });
+}
+
+test('Ήλιος / Νύχτα της σελίδας: κρύβεται στο 3D μόνο όταν το 3D έχει δικό του, στην κάτοψη όπως πριν', EPILOGES, async () => {
+  const s = await anoixeMeleti(1200);
+  try {
+    const orato = `(() => { const e = document.getElementById('sun'); return getComputedStyle(e).display !== 'none'; })()`;
+    const ilio = nai => s.trexe(`document.getElementById('sun').hidden = false; document.querySelector('.meleti-v3').toggleAttribute('data-exei-ilio', ${nai}); return ${orato};`);
+    assert.equal(await ilio(false), true, 'χωρίς Ήλιο στο 3D μένει το ζεύγος της σελίδας');
+    assert.equal(await ilio(true), false, 'με Ήλιο στο 3D μένει ένα ζεύγος');
+    assert.equal(await s.trexe(`const e = document.getElementById('sun'); document.body.append(e); return ${orato};`), true, 'έξω από το πάνελ ο κανόνας δεν ισχύει');
+  } finally { await s.kleise(); }
+});

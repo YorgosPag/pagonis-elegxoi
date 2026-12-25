@@ -4,7 +4,7 @@
 //   δική της κύλιση. Αν δεν υπάρχει χώρος πάνω από το πάνελ, μένει στη ροή με το ίδιο όριο ύψους.
 // - Στενό πλάτος: η λίστα μένει μέσα στο φύλλο «Προβολή» (fylla_kinitou.js), που έχει δικό του όριο ύψους.
 // - Μία ανοιχτή λίστα κάθε φορά: δύο λίστες θα έπεφταν η μία πάνω στην άλλη.
-// - Το ζεύγος «Ήλιος / Νύχτα» της σελίδας (#sun) κρύβεται όσο είναι μέσα στο πάνελ: το 3D έχει το δικό του (ilios_ui.js).
+// - Το ζεύγος «Ήλιος / Νύχτα» της σελίδας (#sun) κρύβεται όσο είναι μέσα στο πάνελ και το 3D έχει το δικό του (ilios_ui.js).
 //   Ο κανόνας ισχύει μόνο μέσα στο πάνελ, άρα έξω από αυτό το #sun μένει όπως το θέλει η σελίδα.
 // Πρότυπα: WCAG 2.1.1 (κύλιση με πληκτρολόγιο), 2.4.7 (ορατή εστίαση), 2.4.11 (η εστίαση δεν σκεπάζεται).
 import { KLASI } from './gonia_elegxon.js';
@@ -13,12 +13,14 @@ import { mediaStenou } from './fylla_kinitou.js';
 /** Όρια: ύψος λίστας ως μέρος του ύψους του 3D, πλάτος (px), το λιγότερο χρήσιμο ύψος πάνω από το πάνελ (px), κενό (px). */
 export const PROEPILOGES_PANEL = Object.freeze({ ypsosListas: 0.3, platosListasPx: 360, elaxistoYpsosPx: 120, kenoPx: 6 });
 export const ID_STYL = 'v3-panel-styl';
+/** Μπαίνει στο πλαίσιο όταν το 3D έχει δικό του Ήλιο: αν δεν άνοιξε, το ζεύγος της σελίδας μένει. */
+export const EXEI_ILIO = 'data-exei-ilio';
 const RIZA = `.meleti-v3 .${KLASI}`;
 const LISTA = `${RIZA} details>ul`;
 
 /** Το CSS (καθαρή συνάρτηση, για το τεστ). diplo = τα χειριστήρια της σελίδας που έχει ήδη το 3D. */
 export function cssPanel({ diplo = '#sun' } = {}) {
-  return `${RIZA} ${diplo}{display:none!important}
+  return `.meleti-v3[${EXEI_ILIO}] .${KLASI} ${diplo}{display:none!important}
 ${LISTA}{box-sizing:border-box;margin:0;padding:4px 8px 4px 24px;overflow:auto;overscroll-behavior:contain;scroll-padding:6px;overflow-wrap:anywhere;max-height:var(--v3-lista-ypsos,30vh);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm)}
 ${LISTA} button{display:block;width:100%;height:auto;text-align:start;white-space:normal}
 ${LISTA}:focus-visible,${LISTA} button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -54,12 +56,12 @@ export function perithoriaApo(plaisio, kalymmata) {
 
 /**
  * Συνδέει το πάνελ του `pl` (το πλαίσιο .meleti-v3).
- * @returns {{perithoria(): object|null, katastrofi(): void}} perithoria: για το v3.kamera.perithoria (ploigisi.js), μόνο
+ * @returns {{exeiIlio(nai: boolean): void, perithoria(): object|null, katastrofi(): void}} perithoria: για το v3.kamera.perithoria (ploigisi.js), μόνο
  *   όσο είναι ανοιχτή λίστα
  */
 export function syndesePanel(pl, { parametroi = {}, diplo } = {}) {
   const egg = pl?.ownerDocument, para = egg?.defaultView;
-  if (typeof pl?.querySelector !== 'function' || typeof pl.addEventListener !== 'function' || !egg?.head || !para) return { perithoria: () => null, katastrofi() {} };
+  if (typeof pl?.querySelector !== 'function' || typeof pl.addEventListener !== 'function' || !egg?.head || !para) return { exeiIlio() {}, perithoria: () => null, katastrofi() {} };
   const P = { ...PROEPILOGES_PANEL, ...parametroi };
   if (!egg.getElementById(ID_STYL)) {
     const s = egg.createElement('style');
@@ -93,6 +95,7 @@ export function syndesePanel(pl, { parametroi = {}, diplo } = {}) {
   const ro = para.ResizeObserver ? new para.ResizeObserver(topothetise) : null;
   ro?.observe(pl); if (panel()) ro?.observe(panel());
   return {
+    exeiIlio: nai => { pl.toggleAttribute(EXEI_ILIO, !!nai); },
     perithoria() {
       const ul = anoixti(), g = panel();
       if (!ul || !g || para.getComputedStyle(g).visibility === 'hidden') return null;

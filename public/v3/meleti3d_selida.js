@@ -377,6 +377,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     if (!apot.ok) { kat = 'sfalma'; grapseMinima(m, apot.minima); return apot; }
     kat = 'etoimo'; grapseMinima(m, '');
     apot.v3?.kamera?.perithoria?.(() => pan?.perithoria() ?? null);
+    pan?.exeiIlio(!!apot.v3?.ilios);
     vaneStyl(stylTora);
     vaneProvoli(provoliTora);
     apot.v3?.on?.('provoli', p => { if (p in KEIMENA.provoli) { provoliTora = p; deixeProvoli(); } });
