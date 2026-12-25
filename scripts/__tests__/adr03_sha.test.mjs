@@ -44,7 +44,9 @@ export function apotypomata(arxeia) {
 
 /** Το αρχείο δηλώνει στην πρώτη γραμμή ότι το παράγει εντολή. */
 export const dilonetaiParagomeno = k => /^\/\/ ΠΑΡΑΓΟΜΕΝΟ από /.test(k);
-export const exairetai = (arxeio, exaireseis) => Object.keys(exaireseis).some(p => arxeio.startsWith(p));
+/** Κλειδί που τελειώνει σε «/» = φάκελος· αλλιώς ένα αρχείο, με ακριβή ισότητα (όχι γειτονικά ονόματα με το ίδιο πρόθεμα). */
+export const exairetai = (arxeio, exaireseis) =>
+  Object.keys(exaireseis).some(p => (p.endsWith('/') ? arxeio.startsWith(p) : arxeio === p));
 
 function arxeiaGit() {
   const lista = execFileSync('git', ['ls-files'], { cwd: RIZA, encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -74,6 +76,9 @@ test('ADR-0003 sha: βρίσκει αποτυπώματα 40 και 64 ψηφί�
   assert.equal(synthetiko([...DIANYSMATA][1].toUpperCase()), true, 'τα κεφαλαία δεν αλλάζουν την τιμή');
   assert.equal(exairetai('.github/workflows/x.yml', EXAIRESEIS), true);
   assert.equal(exairetai('scripts/.github/x', EXAIRESEIS), false);
+  assert.equal(exairetai('public/v3/piges_kanonon.js', EXAIRESEIS), true);
+  for (const geitonas of ['public/v3/piges_kanonon.json', 'public/v3/piges_kanonon.js.bak', 'public/v3/piges_kanonon.js2.mjs'])
+    assert.equal(exairetai(geitonas, EXAIRESEIS), false, `${geitonas}: γειτονικό αρχείο, όχι εξαίρεση`);
   assert.equal(dilonetaiParagomeno('// ΠΑΡΑΓΟΜΕΝΟ από x.mjs\nconst a = 1;'), true);
   assert.equal(dilonetaiParagomeno('const a = 1;\n// ΠΑΡΑΓΟΜΕΝΟ από x.mjs'), false);
   assert.equal(dilonetaiParagomeno('// όχι ΠΑΡΑΓΟΜΕΝΟ από x.mjs'), false);
