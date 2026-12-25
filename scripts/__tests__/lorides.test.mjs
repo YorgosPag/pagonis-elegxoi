@@ -55,7 +55,7 @@ describe('apofasiStop (hook Stop)', () => {
     assert.equal(exodos.decision, 'block');
     assert.match(simeio.logos, /ΣΕΙΡΑ/);
   });
-  test('οι οδηγίες λένε: δεν περιμένεις άπρακτη, όριο 3 PR (#702)', () => {
+  test('οι οδηγίες λένε: δεν περιμένεις άπρακτη, όριο 3 PR', () => {
     const o = odigies('Β', null);
     assert.match(o, /εφικτή/);
     assert.match(o, /Ως 3 ανοιχτά PR/);
@@ -168,7 +168,7 @@ describe('mnimiLoridon', () => {
   });
 });
 
-describe('δεσμευτικά του ελέγχου Claude (#55)', () => {
+describe('δεσμευτικά του ελέγχου Claude', () => {
   test('λέξεις διακοπής στην αρχή του μηνύματος· όχι μέσα σε άλλη λέξη ή πρόταση', () => {
     for (const m of ['σταμάτα', 'Σταματα τώρα', '  στοπ', 'STOP', 'παύση', 'Παυση!', '«σταμάτα»']) assert.ok(LEXI_DIAKOPIS.test(m), m);
     for (const m of ['συνέχισε', 'μη σταματάς', 'stopwatch', 'σταματάει η λωρίδα;', 'Παυσανίας']) assert.ok(!LEXI_DIAKOPIS.test(m), m);

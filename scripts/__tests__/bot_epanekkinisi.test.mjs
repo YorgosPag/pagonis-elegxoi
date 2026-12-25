@@ -37,7 +37,7 @@ describe('αποτύπωμα του κώδικα (scripts/*.mjs)', () => {
     assert.equal(apotypomaKodika(riza), a1, 'διαγραφή του νέου = πίσω στο a1');
   });
 
-  test('ο φύλακας: επανεκκίνηση όταν ο φάκελος προωθήθηκε από ΑΛΛΗ διεργασία (το σενάριο του #488)', () => {
+  test('ο φύλακας: επανεκκίνηση όταν ο φάκελος προωθήθηκε από ΑΛΛΗ διεργασία', () => {
     const f = fylakasKodika({ apotypoma: () => apotypomaKodika(riza) });
     assert.equal(f.allaxe(), false);
     assert.equal(f.allaxe(), false);

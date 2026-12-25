@@ -159,7 +159,7 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     amesiApantisi();
   });
 
-  test('ΜΗΤΡ-ΕΡΓ-02 (#700): η απόρριψη ξαναγράφει αμέσως το μητρώο· σφάλμα του δεν αλλάζει την απόρριψη', async () => {
+  test('ΜΗΤΡ-ΕΡΓ-02: η απόρριψη ξαναγράφει αμέσως το μητρώο· σφάλμα του δεν αλλάζει την απόρριψη', async () => {
     for (const apotixia of [false, true]) {
       const gh = fakeGh(neoPR());
       let kliseisMitroou = 0;
@@ -382,7 +382,7 @@ describe('σύνοψη ελέγχων και κουμπιά (egkriseis_koina.mjs
     for (const kako of ['', 'x:1:' + SHA, 'e:1:' + SHA.slice(1), 'e:-1:' + SHA, `e:1:${SHA}\n`]) assert.equal(diavaseKoumpi(kako), null);
   });
 
-  test('ΠΥΛΗ-Γ (#436): κανένα workflow pull_request_target — ειδοποίηση και αφαίρεση ετικέτας τις κάνει το bot (pyli_g.mjs)', () => {
+  test('ΠΥΛΗ-Γ: κανένα workflow pull_request_target — ειδοποίηση και αφαίρεση ετικέτας τις κάνει το bot (pyli_g.mjs)', () => {
     const fakelos = new URL('../../.github/workflows/', import.meta.url);
     const arxeia = readdirSync(fakelos).filter(f => /\.ya?ml$/.test(f));
     assert.ok(arxeia.includes('elegxoi-pr.yml'));
@@ -651,7 +651,7 @@ describe('ΠΥΛΗ-03: μετά το merge κανένα βήμα δεν σταμ
     assert.match(minimata().at(-1), /^✅ Εγκρίθηκε και συγχωνεύτηκε το PR #7/);
   });
 
-  test('το σχόλιο αποτυγχάνει ΠΑΝΤΑ (PR #16) → ετικέτα, κουμπιά, μήνυμα «✅ merge — ⚠️ το ίχνος απέτυχε» και log γίνονται', async () => {
+  test('το σχόλιο αποτυγχάνει ΠΑΝΤΑ → ετικέτα, κουμπιά, μήνυμα «✅ merge — ⚠️ το ίχνος απέτυχε» και log γίνονται', async () => {
     const { gh, d, log, anamones } = stisimo();
     const prospatheies = xalase(gh, 'sxolio', Infinity);
     assert.deepEqual(await pataei(d, koumpi('e', 7, SHA)), ['egkrithike'], 'ο συγχρονισμός του φακέλου ακολουθεί κανονικά');
