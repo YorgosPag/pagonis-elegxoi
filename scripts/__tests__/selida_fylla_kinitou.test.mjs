@@ -88,10 +88,10 @@ test('κινητό 390 px: ένα πάνελ τη φορά, αδιαφανές �
       assert.ok(Math.abs(f.b - o.grammi.t) < 1, `«${id}»: ακουμπά στη γραμμή`);
       assert.ok(f.b - f.t <= 0.55 * 700 + 1, `«${id}»: ως 55% του ύψους`);
       assert.ok(adiafanes(f.bg), `«${id}»: αδιαφανές φόντο (${f.bg})`);
-      assert.equal(await s.trexe(`return document.querySelector('#dokimi-stage [data-fyllo="${id}"]').getAttribute('aria-expanded');`), 'true');
+      assert.equal(await s.trexe(`return document.querySelector('#dokimi-stage .v3-fylla-grammi [data-fyllo="${id}"]').getAttribute('aria-expanded');`), 'true');
     }
     // μέσα στο φύλλο «Θέματα» τα κουμπιά πατιούνται (τίποτα δεν τα σκεπάζει)
-    await s.klik('#dokimi-stage [data-fyllo="themata"]');
+    await s.klik('#dokimi-stage .v3-fylla-grammi [data-fyllo="themata"]');
     await s.perimene(`document.querySelector('#dokimi-stage .meleti-v3').dataset.fyllo === 'themata'`, 'ξανά «Θέματα»', 5_000);
     await s.trexe(`document.querySelector('#dokimi-neo').onclick = () => { window.__neo = (window.__neo || 0) + 1; };`);
     await s.klik('#dokimi-neo');
@@ -99,7 +99,7 @@ test('κινητό 390 px: ένα πάνελ τη φορά, αδιαφανές �
     // κλείσιμο: ✕, μετά Esc
     await s.klik('#dokimi-stage .v3-fylla-kleisimo');
     await s.perimene(`!('fyllo' in document.querySelector('#dokimi-stage .meleti-v3').dataset)`, 'έκλεισε με ✕', 5_000);
-    await s.klik('#dokimi-stage [data-fyllo="ypomnima"]');
+    await s.klik('#dokimi-stage .v3-fylla-grammi [data-fyllo="ypomnima"]');
     await s.perimene(`document.querySelector('#dokimi-stage .meleti-v3').dataset.fyllo === 'ypomnima'`, 'άνοιξε το «Υπόμνημα»', 5_000);
     await s.pliktro('Escape');
     await s.perimene(`!('fyllo' in document.querySelector('#dokimi-stage .meleti-v3').dataset)`, 'έκλεισε με Esc', 5_000);
