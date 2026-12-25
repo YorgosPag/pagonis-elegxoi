@@ -67,6 +67,10 @@ export const GRAFEIS_IFC = Object.freeze({
   montela: ['scripts/montela.mjs'],
   dedomena3d: ['scripts/dedomena3d.mjs'],
 });
+/** Script που ΜΟΝΟ διαβάζουν κλάδο του IFC (δηλωμένοι αναγνώστες: δεν γράφουν ποτέ, ο κανόνας των γραφέων μένει ίδιος). */
+export const ANAGNOSTES_IFC = Object.freeze({
+  dedomena3d: ['scripts/gefyra_lythike.mjs'],
+});
 
 export const katigoria = logos => /^([^:]+):/.exec(logos)?.[1];
 export const kladoiKatigorias = (kladoi, k) => Object.keys(kladoi).filter(r => katigoria(kladoi[r]) === k).sort();
@@ -229,6 +233,18 @@ test('ADR-0002: στους κλάδους του IFC γράφουν μόνο τ�
     for (const a of lista) {
       const { kodikas: k, symvoloseires } = lexeisArxeiou(a, arxeia[a]);
       assert.ok([k, ...symvoloseires].some(x => /\bsha256?\b/.test(x)), `${a}: δεν βάζει sha256`);
+    }
+  }
+});
+
+test('ADR-0002: οι δηλωμένοι αναγνώστες των κλάδων του IFC τους αναφέρουν και ΔΕΝ γράφουν', () => {
+  const arxeia = kodikas();
+  for (const [riza, lista] of Object.entries(ANAGNOSTES_IFC)) {
+    assert.ok(riza in GRAFEIS_IFC, `${riza}: δεν είναι κλάδος του IFC`);
+    for (const a of lista) {
+      assert.ok(xristes(arxeia, riza).includes(a), `${a}: δηλωμένος αναγνώστης που δεν διαβάζει το ${riza}`);
+      assert.ok(!grafeis(arxeia, riza).includes(a), `${a}: δηλωμένος αναγνώστης που γράφει στο ${riza}`);
+      assert.ok(!GRAFEIS_IFC[riza].includes(a), `${a}: και γραφέας και αναγνώστης`);
     }
   }
 });
