@@ -74,3 +74,26 @@ for (const platos of [1200, 390]) {
     } finally { await s.kleise(); }
   });
 }
+
+// ΣΧΕΔ-ΕΝΙΑΙΟ-21: ο καμβάς του 3D είναι αδιαφανής· η οδηγία της σελίδας (#hint) φαίνεται μέσα στο 3D και γυρίζει στη θέση της στην κάτοψη.
+for (const platos of [1200, 390]) {
+  test(`3D μελέτης ${platos} px: η οδηγία χρήσης πάνω από τον καμβά, χωρίς κουμπί πάνω της· στην κάτοψη στην παλιά της θέση`, EPILOGES, async () => {
+    const s = await anoixeMeleti(platos);
+    try {
+      if (platos < 768) {
+        assert.equal(await s.trexe(`return getComputedStyle(document.querySelector('#hint')).visibility;`), 'hidden', 'κινητό: μόνο στο φύλλο «Προβολή»');
+        await s.klik(`${GRAMMI} [data-fyllo="provoli"]`);
+      }
+      const o = await s.trexe(`const h = document.querySelector('#hint'); h.scrollIntoView({ block: 'center' }); const r = h.getBoundingClientRect();
+        const panw = [[.03, .5], [.5, .5], [.97, .5]].map(([x, y]) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y));
+        return { keimeno: h.textContent.slice(0, 22), panw: panw.every(e => e === h), mesa: !!h.closest('.v3-gonia-elegxon') };`);
+      if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}_odigia_${platos}.png`, await s.eikona());
+      assert.deepEqual(o, { keimeno: 'Σύρετε για περιστροφή ', panw: true, mesa: true });
+      if (platos < 768) return;
+      await s.klik('.views #v2');
+      assert.deepEqual(await s.trexe(`const h = document.querySelector('#hint'), c = document.querySelector('#ctl3'), st = document.querySelector('#stage').getBoundingClientRect(), r = h.getBoundingClientRect();
+        return { keimeno: h.textContent.slice(0, 20), goneas: [h.parentElement.id, c.parentElement.id], panw: Math.round(r.top - st.top), inline: h.getAttribute('style') || '' };`),
+      { keimeno: 'Σύρετε για μετακίνησ', goneas: ['stage', 'stage'], panw: 10, inline: '' });
+    } finally { await s.kleise(); }
+  });
+}
