@@ -1,4 +1,4 @@
-// #112: το κοινό μενού .k-menou (menou.js + koino.css) σε Chromium, πάνω στην αληθινή σελίδα: πραγματικό ποντίκι και πλήκτρα.
+// το κοινό μενού .k-menou (menou.js + koino.css) σε Chromium, πάνω στην αληθινή σελίδα: πραγματικό ποντίκι και πλήκτρα.
 // Η ομάδα κουμπιών φτιάχνεται εδώ όπως του index.html (#v3emf, aria-pressed + χειρισμός της σελίδας στην ομάδα).
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';

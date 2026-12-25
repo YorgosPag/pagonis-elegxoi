@@ -1,4 +1,4 @@
-// ΜΕΛ-3D (#65): οι πηγές του μοντέλου 3D (κοινές για σελίδα ελέγχων και σελίδα μελέτης), με ψεύτικη βάση.
+// ΜΕΛ-3D: οι πηγές του μοντέλου 3D (κοινές για σελίδα ελέγχων και σελίδα μελέτης), με ψεύτικη βάση.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pigesMontelou } from '../../public/montela_piges.js';

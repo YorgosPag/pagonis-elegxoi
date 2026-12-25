@@ -42,7 +42,7 @@ const eikona = s => s.trexe(`const m = await __xromata(); return { ink: m[__toke
 const kokkino = c => { const [r, g, b] = c.split(',').map(Number); return r > g + 4 && r > b + 4; };
 const pathitikaLathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 
-/** V3-ΠΡΟΕΠ-01 (#342): η σελίδα ανοίγει το 3D σε Όλο · Υλικά · Σκίαση · Προοπτική και ΔΕΝ θυμάται την προβολή του θεατή.
+/** V3-ΠΡΟΕΠ-01: η σελίδα ανοίγει το 3D σε Όλο · Υλικά · Σκίαση · Προοπτική και ΔΕΝ θυμάται την προβολή του θεατή.
  *  Μεταβατικό: ώσπου το αυτόματο ανέβασμα να ξαναφτιάξει το public/index.html από την πηγή, η σελίδα έχει ακόμη τις παλιές
  *  προεπιλογές (Ως εδώ · Επίπεδα · Σκίαση · Ορθογραφική, μνήμη ανά θεατή)· το τεστ τις αναγνωρίζει από την κάμερα του ανοίγματος. */
 const neesProepiloges = s => s.trexe(`return __v3.eswteriko.camera.type === 'PerspectiveCamera';`);

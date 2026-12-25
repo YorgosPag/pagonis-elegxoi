@@ -46,7 +46,7 @@ beforeEach(() => {
   checkRuns = PRASINOI; sxolia = []; minimata = []; kliseis = []; sfalma = null; stoCheckRuns = null; grammes = [];
 });
 
-let grammes;   // ΤΕΣΤ-NODE-01 (#91): συλλέκτης αντί για stdout (= κανάλι αναφορών του node --test)
+let grammes;   // ΤΕΣΤ-NODE-01: συλλέκτης αντί για stdout (= κανάλι αναφορών του node --test)
 const labeled = (o = {}) => kyrio({
   ENERGEIA: 'labeled', ETIKETA: ETIKETES.elegxthike, PR_NUMBER: '7', PR_SHA: SHA, PR_TITLE: 'παλιός τίτλος', PR_URL: 'x', PR_BODY: '',
   GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: 't', GITHUB_API_URL: vasi, TELEGRAM_API: vasi,
@@ -178,7 +178,7 @@ describe('ΠΥΛΗ-05: labeled → μήνυμα «έτοιμο για έγκρι
   });
 });
 
-describe('ΤΕΣΤ-NODE-01 (#91): καμία εγγραφή στο stdout της διεργασίας του node --test', () => {
+describe('ΤΕΣΤ-NODE-01: καμία εγγραφή στο stdout της διεργασίας του node --test', () => {
   test('το kyrio γράφει μόνο στο log που του δίνεται, ποτέ στο process.stdout', async () => {
     const grapse = process.stdout.write;
     let stoStdout = 0;

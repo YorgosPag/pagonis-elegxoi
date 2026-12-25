@@ -1,4 +1,4 @@
-// ΠΑΡΟΥΣΙΑ-01 (#549) «Συνδεδεμένος τώρα» (Firebase presence: .info/connected + onDisconnect): δήλωση παρουσίας,
+// ΠΑΡΟΥΣΙΑ-01 «Συνδεδεμένος τώρα» (Firebase presence: .info/connected + onDisconnect): δήλωση παρουσίας,
 // πάροχος για το «Ομάδα» (ακρόαση μόνο όσο είναι ανοιχτό) και η πράσινη τελεία στο κέλυφος. Μόνο ψεύτικα δεδομένα.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ import { kelyfos } from '../../public/kelyfos.js';
 const sha = e => createHash('sha256').update(e).digest('hex');
 const ERGO = 'dokimi';
 const perimene = () => new Promise(r => setTimeout(r, 0));
-/** ΤΕΣΤ-ΣΤΑΘ-02 (#673): ο πάροχος ξεκινά την ακρόαση αφού βγουν τα ψευδώνυμα (crypto.subtle, ασύγχρονο: δεν τελειώνει
+/** ΤΕΣΤ-ΣΤΑΘ-02: ο πάροχος ξεκινά την ακρόαση αφού βγουν τα ψευδώνυμα (crypto.subtle, ασύγχρονο: δεν τελειώνει
  *  πάντα σε ένα setTimeout 0). Αναμονή σε συνθήκη, γύρο-γύρο στην ουρά, με όριο και σαφές μήνυμα· όχι σταθερός χρόνος. */
 async function perimeneOti(synthiki, ti, orio = 5_000) {
   for (const telos = Date.now() + orio; !synthiki();) {
