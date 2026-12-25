@@ -1,7 +1,7 @@
 // ΑΔΡ-471-5 (ADR-0003/ADR-0007, #471 σημείο 5, ομάδα «όνομα», #629 Φάση 2): το πραγματικό όνομα έργου δεν ζει μέσα
 // σε κώδικα — η μία πηγή είναι το PROEPILOGI του public/proepilogi.js (ΠΗΓΗ-01, Twelve-Factor App III. Config).
-// Παντού αλλού (παραδείγματα σε σχόλια/μηνύματα των scripts/*.mjs και public/**/*.js) χρησιμοποιείται το σύμβολο
-// <ergo>. Η νέα εντολή: `node scripts/onoma_ergou.mjs`.
+// Παντού αλλού (κώδικας, σχόλια, τεκμηρίωση) χρησιμοποιείται το σύμβολο <ergo>· στα τεστ συνθετικό όνομα («dokimi») ή,
+// όπου η σελίδα ανοίγει χωρίς ?ergo=, το ίδιο το PROEPILOGI με import. Η εντολή: `node scripts/onoma_ergou.mjs`.
 //
 // Μερικός έλεγχος (docs/adr/README.md): οι ήδη γνωστές περιπτώσεις του πίνακα GNOSTES_EXAIRESEIS παρακάτω μένουν
 // εκτός αυτού του ελέγχου· ο έλεγχος κοκκινίζει όμως σε ΚΑΘΕ άλλη (νέα ή μετακινημένη) εμφάνιση του πραγματικού
@@ -49,12 +49,10 @@ export function epitrepetaiArxeio(arxeio) {
   return false;
 }
 
-/** Αληθές αν το `arxeio` ανήκει στην ομάδα «όνομα» (#629 Φάση 2): άμεσα παιδιά του scripts/ (όχι __tests__/) + κάθε
- *  public/**\/*.js. */
+/** Αληθές αν το `arxeio` ανήκει στην ομάδα «όνομα»: κάθε .mjs του scripts/ μαζί με τα τεστ, κάθε .js / .html του
+ *  public/ και κάθε κείμενο .md. */
 export function stoxosSarosisOnomatosErgou(arxeio) {
-  if (/^scripts\/[^/]+\.mjs$/.test(arxeio)) return true;
-  if (arxeio.startsWith('public/') && arxeio.endsWith('.js')) return true;
-  return false;
+  return /^scripts\/.+\.mjs$/.test(arxeio) || /^public\/.+\.(?:js|html)$/.test(arxeio) || arxeio.endsWith('.md');
 }
 
 /** Οι γραμμές του `keimeno` που έχουν το πραγματικό όνομα έργου· [{ grammi, keimeno }], 1-based. */
