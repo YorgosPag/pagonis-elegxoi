@@ -1,4 +1,4 @@
-// ΘΕΜ-01 βήμα 4 (#61, #182): γέφυρα θεμάτων 3D → GitHub issue + Telegram, με ψεύτικα firebase, gh και Telegram.
+// ΘΕΜ-01 βήμα 4: γέφυρα θεμάτων 3D → GitHub issue + Telegram, με ψεύτικα firebase, gh και Telegram.
 // Καμία κλήση στη βάση, στο GitHub ή στο Telegram.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -518,7 +518,7 @@ test('ΘΕΜ-ΑΝΑΘ: issue κλειστό με αναθεώρηση ⇒ «Πρ
   assert.equal((await gyrosGefyras(r.d)).prosElegxo, 1);
   assert.equal(Object.keys(t.sxolia).length, 2);
   assert.ok(vasi.egrapse.every(([, , e]) => e.katastasi === PROS_ELEGXO && Object.keys(e).length === 2));
-  assert.equal(r.gh.kleistikan.length, 1, 'μόνο το «Κλειστό» της σελίδας (#102) έκλεισε issue');
+  assert.equal(r.gh.kleistikan.length, 1, 'μόνο το «Κλειστό» της σελίδας έκλεισε issue');
 });
 
 // ---- ΘΕΜ-ΑΡ: ο αριθμός του issue στη βάση (themata_ar/<έργο>/<guid> = n), για κάρτα και καρφίτσα ----
@@ -581,7 +581,7 @@ test('ΘΕΜ-ΑΡ πραγματικός πελάτης: ένα database:set σ�
   assert.equal(kliseis.length, 1);
 });
 
-// ---- ΓΕΦ-ΑΝΘ-01 (#518): επανάληψη αναγνώσεων με backoff + jitter, όριο 120'', κωδικός + stderr του CLI ----
+// ---- ΓΕΦ-ΑΝΘ-01: επανάληψη αναγνώσεων με backoff + jitter, όριο 120'', κωδικός + stderr του CLI ----
 /** Σφάλμα όπως αυτό του firebase() στο koina.mjs (κωδικός, stderr ως πεδία). */
 const sfalmaFb = (kodikos, stderr = '') => Object.assign(new Error(`firebase database:get απέτυχε:\n${stderr}`), { kodikos, sima: null, stderr, stdout: '' });
 const LIXI_STDERR = "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 120''· έκλεισε μαζί με ό,τι είχε ανοίξει";
@@ -619,7 +619,7 @@ test('ΓΕΦ-ΑΝΘ-01: κόλλημα → επανάληψη → επιτυχί
   assert.match(log[1], /^✗ firebase database:get \/themata\/dokimi \(προσπάθεια 2\/3\)/);
 });
 
-test('ΓΕΦ-ΑΝΘ-01: κενό stderr → καταγράφεται ο κωδικός· μετά από 3 αποτυχίες σφάλμα με σταθερό κείμενο (για τον φύλακα του #488)', async () => {
+test('ΓΕΦ-ΑΝΘ-01: κενό stderr → καταγράφεται ο κωδικός· μετά από 3 αποτυχίες σφάλμα με σταθερό κείμενο (για τον φύλακα σφαλμάτων)', async () => {
   const { v, kliseis, log } = pseytikoFb([sfalmaFb(1), sfalmaFb(1), sfalmaFb(1)]);
   await assert.rejects(v.thema('dokimi', GUID), e => {
     assert.equal(e.message, `firebase database:get /themata/dokimi/${GUID} απέτυχε 3 φορές· κωδικός 1 · κενό stderr`);
