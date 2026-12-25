@@ -60,11 +60,33 @@ export async function vresOrofoAkinitou({ euretirio, fortosi, kwd } = {}) {
   return { ok: true, orofos: v.orofos, xoroiFeats: ana.get(v.orofos) };
 }
 
+/** Κλειδί του GLB των δωματίων (IfcSpace δωματίων, ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ) στο ευρετήριο και στη βάση. */
+export const KLEIDI_DOMATION = 'domatia';
+
+/**
+ * Τα δωμάτια (IfcSpace) ενός ορόφου από το GLB δωματίων, για την ταύτιση δωματίου με δωμάτιο στο πλαίσιο της μελέτης.
+ * Προαιρετικό: χωρίς GLB δωματίων στο ευρετήριο, με άλλο sha256 ή με σφάλμα φόρτωσης δίνει [] και η σελίδα κρατά την
+ * ευθυγράμμιση στο ακίνητο· ποτέ δεν σταματά το 3D. → feats του ορόφου.
+ * @param {{euretirio, fortosi, orofos}} r
+ */
+export async function domatiaOrofou({ euretirio, fortosi, orofos } = {}) {
+  const sha = euretirio?.[KLEIDI_DOMATION]?.sha256;
+  if (!sha || typeof fortosi !== 'function') return [];
+  try {
+    const { u } = await seBytes(await fortosi(KLEIDI_DOMATION));
+    if ((await sha256hex(u)) !== sha) return [];
+    return featuresGlb(u).filter(f => f?.f != null && String(f.f) === String(orofos));
+  } catch (e) {
+    console.warn(`Δωμάτια του μοντέλου: ${e?.message ?? e}`);
+    return [];
+  }
+}
+
 /**
  * Ανοίγει το 3D του ακινήτου στον καμβά.
  * @param {HTMLCanvasElement} canvas
  * @param {{piges: {index, pigi}, kwd: string, perithorio?, orofi?, xromata?, dimiourgia?}} r
- * @returns {Promise<{ok: true, v3, kouti, xoroi, orofos, diakoptis, euretirio, xoroiFeats} | {ok: false, minima: string}>}
+ * @returns {Promise<{ok: true, v3, kouti, xoroi, orofos, diakoptis, euretirio, xoroiFeats, domatiaFeats} | {ok: false, minima: string}>}
  */
 export async function anoixeMeletiSelida(canvas, r = {}) {
   const { piges, kwd } = r;
@@ -79,7 +101,9 @@ export async function anoixeMeletiSelida(canvas, r = {}) {
       euretirio, fortosi, orofos: o.orofos, einaiTouAkinitou: einaiXorosTouAkinitou(kwd), xoroiFeats: o.xoroiFeats,
       perithorio: r.perithorio, orofi: r.orofi, xromata: r.xromata, dimiourgia: r.dimiourgia,
     });
-    return a.ok ? { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats } : a;
+    if (!a.ok) return a;
+    const domatiaFeats = await domatiaOrofou({ euretirio, fortosi, orofos: o.orofos });
+    return { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats, domatiaFeats };
   } catch (e) {
     return { ok: false, minima: `Το 3D δεν άνοιξε: ${e?.message ?? e}` };
   }
@@ -287,7 +311,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   async function valeStroseis(m) {
     if (typeof stroseis !== 'function') return;
     const fo = apot.euretirio?.orofoi?.find(o => String(o.id) === String(apot.orofos));
-    const p = plaisioMeletis(meleti, apot.xoroiFeats, { kwd, plaisio, ffl: stathmiDapedou(fo) });
+    const p = plaisioMeletis(meleti, [...(apot.xoroiFeats ?? []), ...(apot.domatiaFeats ?? [])], { kwd, plaisio, ffl: stathmiDapedou(fo) });
     if (!p.ok) { grapseMinima(m, p.minima); return; }
     const THREE = await three();
     const omada = stroseis({ THREE, v3: apot.v3, plaisio: p });
