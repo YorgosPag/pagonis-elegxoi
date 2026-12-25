@@ -1,4 +1,4 @@
-// ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): η λίστα ακινήτων του επιλογέα, μόνο από το GLB χώρων του IFC (Κ-099).
+// ΠΛΟΗΓ-ΑΚΙΝ-01: η λίστα ακινήτων του επιλογέα, μόνο από το GLB χώρων του IFC (Κ-099).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
@@ -125,7 +125,7 @@ test('φόρτωση από τις πηγές του μοντέλου, με έλ
   await assert.rejects(fortoseAkinita(null), /πηγές/);
 });
 
-// --- Κ-099 (έλεγχος #566): ένα ακίνητο ανά ζώνη, όπως το `akinita` του ευρετηρίου (montelo_3d_glb.py, xoroi_glb)
+// --- Κ-099: ένα ακίνητο ανά ζώνη, όπως το `akinita` του ευρετηρίου (montelo_3d_glb.py, xoroi_glb)
 const ZONES = [
   { kod: 'K-QQ-1.01-01', n: 'Σαλόνι', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'K-QQ-1.01', zoni_eidos: 'ΑΚΙΝΗΤΟ', ktirio: 'Κ' },
   { kod: 'K-QQ-1.01', n: 'Διαμέρισμα Κ1.1', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'K-QQ-1.01', zoni_eidos: 'ΑΚΙΝΗΤΟ', ktirio: 'Κ' },
@@ -138,7 +138,7 @@ const ZONES = [
   { kod: 'Z', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: '' },
   { kod: 'K-QQ-1', ifc: 'IfcWall', f: '1', zoni: 'K-QQ-1.03', zoni_eidos: 'ΑΚΙΝΗΤΟ' },                                  // όχι χώρος
 ];
-// #590: η ανοχή χωρίς είδος εδώ προσομοιώνει τον κώδικά μας (akinitaApoXorous/xorosZonisAkinitou), όχι τον exporter·
+// Η ανοχή χωρίς είδος εδώ προσομοιώνει τον κώδικά μας (akinitaApoXorous/xorosZonisAkinitou), όχι τον exporter·
 // ο πραγματικός exporter (montelo_3d_glb.py:331 του pagonis-bim) δεν έχει αυτή την ανοχή, μετράει μόνο
 // zoni_eidos === 'ΑΚΙΝΗΤΟ'. Άρα: akinita = πλήθος διαφορετικών zoni των χώρων-ακινήτων, με την ανοχή μας.
 const akinitaEuretiriou = fs => new Set(fs.filter(f => /^IfcSpace/.test(f.ifc) && f.zoni && /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,59}$/u.test(f.zoni)
@@ -151,7 +151,7 @@ test('Κ-099: ένα ακίνητο ανά ζώνη· όροφος, κτίριο
   assert.equal(a11.onoma, 'Διαμέρισμα Κ1.1');
   assert.equal(a11.ktirio, 'Κ');
   const a12 = l.find(a => a.kwd === 'K-QQ-1.02');
-  assert.equal(a12.onoma, '', 'ζώνη μόνο με δωμάτια (#590): κενό όνομα, φαίνεται μόνο ο κωδικός');
+  assert.equal(a12.onoma, '', 'ζώνη μόνο με δωμάτια: κενό όνομα, φαίνεται μόνο ο κωδικός');
   assert.equal(a12.ktirio, 'K');
   assert.equal(a12.orofos, '1');
   assert.equal(xorosZonisAkinitou(ZONES[4]), false, 'κοινόχρηστη ζώνη');
@@ -160,7 +160,7 @@ test('Κ-099: ένα ακίνητο ανά ζώνη· όροφος, κτίριο
   assert.equal(xorosZonisAkinitou(ZONES[8]), false, 'κενό');
 });
 
-test('#590: μεζονέτα μόνο με δωμάτια (κανένας χώρος kod === zoni) κρατά όλους τους ορόφους της ζώνης', () => {
+test('Μεζονέτα μόνο με δωμάτια (κανένας χώρος kod === zoni) κρατά όλους τους ορόφους της ζώνης', () => {
   const monoDomatia = [
     { kod: 'K-QQ-5.01-01', n: 'Υπνοδωμάτιο', ifc: 'IfcSpace.INTERNAL', f: '1', zoni: 'K-QQ-5.01', zoni_eidos: 'ΑΚΙΝΗΤΟ' },
     { kod: 'K-QQ-5.01-02', n: 'Σαλόνι', ifc: 'IfcSpace.INTERNAL', f: '2', zoni: 'K-QQ-5.01', zoni_eidos: 'ΑΚΙΝΗΤΟ' },

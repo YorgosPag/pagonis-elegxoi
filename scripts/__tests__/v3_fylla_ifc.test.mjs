@@ -1,4 +1,4 @@
-// 3D-ΚΟΥΦ-ΦΥΛ-01 (#492 β): τα φύλλα του IFC ανοίγουν γύρω από τον άξονα των μεντεσέδων τους (πραγματικό three, χωρίς browser).
+// 3D-ΚΟΥΦ-ΦΥΛ-01: τα φύλλα του IFC ανοίγουν γύρω από τον άξονα των μεντεσέδων τους (πραγματικό three, χωρίς browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from '../../public/v3/vendor/three/build/three.module.min.js';
@@ -105,7 +105,7 @@ test('fyllaOrofon: κινεί όλους τους φορτωμένους ορό�
   assert.ok(koryfesKosmou(m, 0).some(p => Math.abs(p.x) <= 0.02 + 1e-6) && koryfesKosmou(m, 0).every(p => Math.abs(p.x) <= 0.02 + 1e-6));
 });
 
-// ΚΙΝ-02 (#528): ο προσαρμογέας πάνω στο arthroseis.js
+// ΚΙΝ-02: ο προσαρμογέας πάνω στο arthroseis.js
 test('ΚΙΝ-02: το αποτέλεσμα είναι ίδιο με την απευθείας αλυσίδα vresFylla → apoAxonaMentesedon → elegktisKinisis', async () => {
   const A = await import('../../public/v3/arthroseis.js');
   const f = feats(), m1 = plegma(f), m2 = plegma(f);
@@ -158,7 +158,7 @@ test('ΚΙΝ-02: fyllaOrofon.thesiTimi(0..1) και η εντολή «Άνοιγ
   assert.ok(x && x.epiloges.includes('#v3fyllak'));
 });
 
-test('ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): ανοίγει το πραγματικό φύλλο, προφίλ ΜΑΖΙ με το τζάμι του· τζάμι άλλου κουφώματος ή του σταθερού μέρους μένει', () => {
+test('ΦΥΛ-ΣΦΑΛΜΑ-01: ανοίγει το πραγματικό φύλλο, προφίλ ΜΑΖΙ με το τζάμι του· τζάμι άλλου κουφώματος ή του σταθερού μέρους μένει', () => {
   const f = feats().map(x => ({ ...x, goneas: 'GID-PARATHYRO' }));
   f.push(
     { n: 'ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', p: 'ΟΡΟΦΟΣ_1/IfcPlate/ΣΥΣΤΗΜΑ_ΤΖΑΜΙΩΝ', ifc: 'IfcPlate.USERDEFINED', gid: 'GID-TZAMI', goneas: 'GID-PARATHYRO', bb: bbKouti(-0.005, 0.2, 1.1, 0.005, 1.8, 1.7) },          // 5: μέσα στο φύλλο
@@ -177,7 +177,7 @@ test('ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): ανοίγει το πραγματικό φ
   for (const i of [0, 5]) koryfesKosmou(m, i).forEach((p, j) => p.toArray().forEach((x, k) => assert.ok(Math.abs(x - apo[i][j][k]) < 1e-5)));
 });
 
-// ΚΙΝ-02 (#528, μπαλκονόπορτες): δίφυλλο όπως στο IFC — μεντεσέδες στους ΑΠΕΝΑΝΤΙ ορθοστάτες, στην ΙΔΙΑ όψη (x < 0).
+// ΚΙΝ-02 (μπαλκονόπορτες): δίφυλλο όπως στο IFC — μεντεσέδες στους ΑΠΕΝΑΝΤΙ ορθοστάτες, στην ΙΔΙΑ όψη (x < 0).
 // Φύλλα πάχους 0,07 κατά X (0→0,07), πλάτους κατά Z· ύψος κατά Y (κόσμος Y-πάνω, όπως το GLB). Συνθετικά δεδομένα.
 function difyllo() {
   const m = (n, gid, z) => [
@@ -227,7 +227,7 @@ test('ΚΙΝ-02: foraApoMentesedes — η όψη των μεντεσέδων ο�
   assert.equal(foraApoMentesedes(bbKouti(0, 0, 0, 0.6, 2, 0.8), ax(0)(-0.005)), 0, 'λοξό / τετράγωνο κουτί: χωρίς πλευρά');
   // αυστηρό κριτήριο: το κουτί του μεντεσέ βγαίνει έξω από την όψη ⇒ αυτή η όψη
   assert.equal(Math.abs(foraApoMentesedes(bb, ax(0)(-0.005), [[-0.01, 0.1, -0.007, 0.0, 0.2, 0.007]])), 1);
-  // ΦΥΛ-ΚΟΥΤΙΑ-01: το κουτί του μεντεσέ ΜΕΣΑ στο πάχος (όπως στο GLB του έργου) ⇒ πέφτει στον έκκεντρο άξονα (#528), όχι 0
+  // ΦΥΛ-ΚΟΥΤΙΑ-01: το κουτί του μεντεσέ ΜΕΣΑ στο πάχος (όπως στο GLB του έργου) ⇒ πέφτει στον έκκεντρο άξονα, όχι 0
   assert.equal(foraApoMentesedes(bb, ax(0)(0.01), [[0.0, 0.1, -0.007, 0.02, 0.2, 0.007]]), foraApoMentesedes(bb, ax(0)(0.01)));
   assert.equal(Math.abs(foraApoMentesedes(bb, ax(0)(0.01), [[0.0, 0.1, -0.007, 0.02, 0.2, 0.007]])), 1);
   // … αλλά στο μέσο του πάχους μένει 0 και με κουτιά (καμία εικασία)
@@ -258,7 +258,7 @@ test('ΚΙΝ-02: τοίχος στραμμένος 90° (πάχος κατά Z) 
   assert.equal(a, -b);
 });
 
-test('ΚΙΝ-02: λοξός τοίχος (φύλλο με λοξό κουτί) χωρίς fora ⇒ μένει κλειστό και μπαίνει στο choris με λόγο (#686: LOGOS_XORIS_FORA)', () => {
+test('ΚΙΝ-02: λοξός τοίχος (φύλλο με λοξό κουτί) χωρίς fora ⇒ μένει κλειστό και μπαίνει στο choris με λόγο (LOGOS_XORIS_FORA)', () => {
   const f = feats();
   f[0].bb = bbKouti(0, 0.1, 1.0, 0.6, 1.9, 1.8);   // πάχος ≈ πλάτος: δεν ορίζεται πλευρά
   const m = plegma(f), apo = koryfesKosmou(m, 0).map(v => v.toArray());
