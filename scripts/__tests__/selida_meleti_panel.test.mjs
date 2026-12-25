@@ -38,16 +38,24 @@ for (const platos of [1200, 390]) for (const n of [13, 50]) {
     try {
       await s.trexe(gemise(n));
       if (platos < 768) await s.klik(`${GRAMMI} [data-fyllo=provoli]`);
-      await s.trexe(`document.querySelector('#kinRola summary').scrollIntoView({ block: 'nearest' }); return true;`);
+      // Η μέτρηση γίνεται αμέσως πριν από το κλικ, με την κύλιση ήδη τελειωμένη: το scroll-padding του πάνελ ακολουθεί το ύψος
+      // της οδηγίας ένα καρέ μετά τη νέα διάταξη. Τα βήματα γράφονται, ώστε να φαίνεται ποιο μετακίνησε τα κουμπιά.
+      const vima = `const g = document.querySelector('.v3-gonia-elegxon'); document.querySelector('#kinRola summary').scrollIntoView({ block: 'nearest' });
+        return { kylisi: g.scrollTop, stathera: g.style.getPropertyValue('--v3-stathera-ypsos'), y: document.querySelector('#kinRola button').getBoundingClientRect().top };`;
+      const vimata = [await s.trexe(vima)];
+      await s.stathero('#kinRola summary');
+      vimata.push(await s.trexe(vima));
       const prin = await s.trexe(metra);
       await klikOrato(s, '#kinRola summary');
       await s.perimene(`document.querySelector('${LISTA}').dataset.thesi && document.querySelector('${LISTA}').getBoundingClientRect().height > 40`, 'η λίστα άνοιξε και πήρε θέση');
       const m = await s.trexe(metra), plaisio = JSON.stringify(m);
+      vimata.push(await s.trexe(`const g = document.querySelector('.v3-gonia-elegxon'); return { kylisi: g.scrollTop, stathera: g.style.getPropertyValue('--v3-stathera-ypsos') };`));
+      t.diagnostic(`κύλιση πριν, πριν από το κλικ, μετά: ${JSON.stringify(vimata)}`);
       assert.ok(m.lista.h <= m.stage.h * 0.3 + 2, `η λίστα περνά το όριο ύψους: ${plaisio}`);
       if (n === 50) assert.ok(m.kyla, `η λίστα πρέπει να κυλά: ${plaisio}`);
       if (platos >= 768) {
         assert.ok(Math.abs(m.panel.w - prin.panel.w) < 1 && Math.abs(m.panel.h - prin.panel.h) < 1, `το πάνελ άλλαξε μέγεθος: ${JSON.stringify(prin)} → ${plaisio}`);
-        assert.ok(Math.abs(m.omada.x - prin.omada.x) < 1 && Math.abs(m.omada.y - prin.omada.y) < 1, `τα κουμπιά μετακινήθηκαν: ${plaisio}`);
+        assert.ok(Math.abs(m.omada.x - prin.omada.x) < 1 && Math.abs(m.omada.y - prin.omada.y) < 1, `τα κουμπιά μετακινήθηκαν: ${JSON.stringify(prin.omada)} → ${plaisio}, βήματα ${JSON.stringify(vimata)}`);
         assert.ok(m.lista.w <= 361 && m.lista.k <= m.panel.y + 1 && m.lista.y >= m.stage.y, `η λίστα πάνω από το πάνελ, μέσα στο 3D: ${plaisio}`);
         const morio = q => (q.w * q.h) / (m.stage.w * m.stage.h), pososto = x => `${(x * 100).toFixed(1)} %`;
         const metriseis = `πάνελ ${pososto(morio(m.panel))} (${m.panel.w.toFixed()}×${m.panel.h.toFixed()}), λίστα ${pososto(morio(m.lista))} (${m.lista.w.toFixed()}×${m.lista.h.toFixed()}), 3D ${m.stage.w.toFixed()}×${m.stage.h.toFixed()}`;
