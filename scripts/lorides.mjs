@@ -3,8 +3,9 @@
 //   node scripts/lorides.mjs stop <Α|Β>      hook Stop: η λωρίδα πάει να σταματήσει ⇒ της λέει τι κάνει μετά (decision: block)
 //   node scripts/lorides.mjs zoi <Α|Β>       hook PostToolUse: σημείο ζωής («δουλεύει»)
 //   node scripts/lorides.mjs sfalma <Α|Β>    hook StopFailure: σφάλμα API / όριο χρήσης ⇒ «σταμάτησε» (το bot στέλνει Telegram)
-//   node scripts/lorides.mjs synexeia-oriou <Α|Β>   ΡΟΗ-04, από το Task Scheduler κάθε 10′: αν η λωρίδα σταμάτησε για όριο χρήσης και
-//       ήρθε η ώρα ανανέωσης, τη συνεχίζει ΜΙΑ φορά με «claude -p … --resume <session>» (χωρίς οθόνη)· όχι σε παύση· όχι δύο μαζί
+//   node scripts/lorides.mjs synexeia-oriou <Α|Β>   ΡΟΗ-04 / ΡΟΗ-08, από το Task Scheduler κάθε 10′: αν μια συνομιλία έκλεισε (όριο
+//       χρήσης, πολλές συμπτύξεις, προϋπολογισμός) και άφησε φρέσκο σημείωμα, ξεκινά ΝΕΑ καθαρή συνομιλία («claude -p», ποτέ --resume)·
+//       όχι σε παύση, όχι δύο μαζί, όχι πάνω από το ημερήσιο όριο, όχι χωρίς δουλειά (ADR-0018)
 //   node scripts/lorides.mjs pausi <Α|Β>     hook Interrupt (Esc του Γιώργου) ή η λωρίδα όταν ο Γιώργος γράψει «σταμάτα»
 //   node scripts/lorides.mjs xekina <Α|Β>    hook UserPromptSubmit: μήνυμα «σταμάτα» ⇒ παύση· κάθε άλλο τη σβήνει
 //   node scripts/lorides.mjs anamoni <Α|Β>   η λωρίδα δεν έχει τίποτα εφικτό: περιμένει ΟΠΟΙΑΔΗΠΟΤΕ αλλαγή, κάθε 60″, ≤ 9′:
@@ -31,12 +32,16 @@
 // ξαναπάει να σταματήσει μέσα σε 2′ από το προηγούμενο μπλοκ χωρίς να κάνει τίποτα (stop_hook_active), αφήνεται να
 // σταματήσει ως «stamatise» και ο Γιώργος παίρνει μήνυμα· ποτέ ατέρμονος βρόχος που καίει χρήση.
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { anamene, apofasi as apofasiPR, ghDiavase, grammi as grammiPR, kanonikiLorida } from './anamoni_apofasis.mjs';
 import { ghErotiseis, katastasi as katastasiErotisis, SIMANSI_EROTISIS } from './erotiseis_loridon.mjs';
-import { apotypoma, katastasiFrourou } from './frouros_loridon.mjs';
+import { ORIA, apotypoma, diadromiSimeiomatos, katastasiFrourou } from './frouros_loridon.mjs';
+import {
+  AITIES, METAVLITI, ORIO_SYNEXEIAS_MS, egkyroSid, einaiSyntonistis, empodio, freskoSimeioma, hashArxeiou, kleidomaMnimis, mnimiSynedrion, neaParadosi, tropos,
+} from './kathari_synexeia.mjs';
 import { fakelosPagonis } from './fakelos_katastasis.mjs';
 import { ARXEIO_SEIRAS, aplo, efiktiKatastasi, epomeni, fakelosClaude, grammesLoridas, kelia } from './synexeia_loridas.mjs';
 
@@ -84,6 +89,12 @@ const diafygi = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function mnimiLoridon(fakelos = FAKELOS_LORIDON) {
   const arxeio = L => join(fakelos, `${latiniko(L)}.json`);
   return {
+    fakelos,
+    /** ΡΟΗ-08: οι παραδόσεις που άλλαξαν το τελευταίο 24ωρο, για το Telegram. */
+    paradoseis: tora => {
+      const sm = mnimiSynedrion(fakelos);
+      return ['Α', 'Β'].flatMap(L => sm.paradoseis(L).filter(p => tora - Date.parse(p.allagi || p.apo) < 24 * 60 * 60_000).map(p => ({ L, p })));
+    },
     diavase: L => { try { return JSON.parse(readFileSync(arxeio(L), 'utf8')); } catch { return null; } },
     grapse: (L, s) => { mkdirSync(fakelos, { recursive: true }); writeFileSync(arxeio(L), JSON.stringify(s)); },
     pausi: L => existsSync(join(fakelos, `${latiniko(L)}.pausi`)),
@@ -467,13 +478,12 @@ export function ghLoridas(L, trexe = spawnSync) {
 }
 
 
-// ---------- ΡΟΗ-04: αυτόματη επανεκκίνηση μετά το όριο χρήσης ----------
+// ---------- ΡΟΗ-04 / ΡΟΗ-08: αυτόματη συνέχεια σε νέα καθαρή συνομιλία ----------
 /** Μετά την ώρα ανανέωσης περιμένουμε λίγο (το όριο ανανεώνεται λίγο μετά). */
 export const ANOXI_ANANEOSIS_MS = 2 * 60_000;
 /** Χωρίς γνωστή ώρα ανανέωσης: μία δοκιμή ανά 30′ (ένα αποτυχημένο αίτημα δεν μετρά στο όριο). */
 export const DOKIMI_XORIS_ORA_MS = 30 * 60_000;
-/** Η συνέχεια τρέχει στο παρασκήνιο· πάνω από τόσο θεωρείται κολλημένη και το κλείδωμα λήγει. */
-export const ORIO_SYNEXEIAS_MS = 3 * 60 * 60_000;
+export { ORIO_SYNEXEIAS_MS, kleidomaMnimis };
 
 /** Η επόμενη φορά που το ρολόι δείχνει ώρα:λεπτά (τοπική ώρα του υπολογιστή, όπως το «resets 9pm» του Claude Code). */
 function epomeniOra(ores, lepta, tora) {
@@ -519,43 +529,123 @@ export function apofasiSynexeias({ orio, pausi = false, kleidomeno = false, tora
   return tora - Math.max(dokimi, Date.parse(orio.apo || '') || 0) >= DOKIMI_XORIS_ORA_MS ? 'tora' : 'oxi-akoma';
 }
 
-/** Η εντολή της συνέχειας (δεν τρέχει εδώ). Η λωρίδα συνεχίζει την ΙΔΙΑ συνομιλία (κοινό ιστορικό με το Claude Code app). */
-export function entoliSynexeias(L, orio) {
+/** Η εντολή της συνέχειας (δεν τρέχει εδώ): ΝΕΑ συνομιλία με δικό της session (nea), ποτέ --resume (ΡΟΗ-08, ADR-0018).
+ *  Δικαιώματα: όσα είχε η παλιά, ποτέ παραπάνω (tropos). */
+export function entoliSynexeias(L, paradosi, { nea, simeioma }) {
   return {
     entoli: process.env.PAGONIS_CLAUDE || 'claude',
-    orismata: ['-p', `Συνέχισε από εκεί που σταμάτησες (ΡΟΗ-03). Πρώτα: node ${SC}\\lorides.mjs pr ${L}.`, '--resume', orio.session_id, '--permission-mode', 'auto'],
-    cwd: orio.cwd,
+    orismata: ['-p', `Συνεχίζεις τη δουλειά της λωρίδας ${L} σε νέα, καθαρή συνομιλία (ΡΟΗ-08). Η προηγούμενη (${paradosi.session_id}) έκλεισε: ${AITIES[paradosi.aitia] || paradosi.aitia}. `
+      + `Πρώτα διάβασε το σημείωμα συνέχειας «${simeioma}», μετά τρέξε git status, μετά node ${SC}\\lorides.mjs pr ${L}. `
+      + 'Συνέχισε από το «επόμενο βήμα» του σημειώματος. Ισχύουν όλοι οι κανόνες του AGENTS.md: ό,τι θέλει έγκριση του Γιώργου τη θέλει και τώρα. '
+      + 'Κράτα το σημείωμα ενημερωμένο σε κάθε βήμα.',
+    '--session-id', nea, '--name', `Λωρίδα ${L} · καθαρή συνέχεια`, '--permission-mode', tropos(paradosi.permission_mode)],
+    cwd: paradosi.cwd,
   };
 }
 
-/** Κλείδωμα: ένα αρχείο με την ώρα έναρξης· παλιότερο από ORIO_SYNEXEIAS_MS = κολλημένο, παραβλέπεται. */
-export function kleidomaMnimis(fakelos = FAKELOS_LORIDON) {
-  const arxeio = L => join(fakelos, `${latiniko(L)}.synexeia.lock`);
-  return {
-    kleidomeno: (L, tora = Date.now()) => { try { return tora - Date.parse(readFileSync(arxeio(L), 'utf8')) < ORIO_SYNEXEIAS_MS; } catch { return false; } },
-    kleidose: (L, tora = Date.now()) => { mkdirSync(fakelos, { recursive: true }); writeFileSync(arxeio(L), new Date(tora).toISOString(), { flag: 'w' }); },
-    xekleidose: L => rmSync(arxeio(L), { force: true }),
-  };
+/** Μένει δουλειά στον φάκελο που δεν έχει ανέβει; (αλλαγές χωρίς commit ή commit χωρίς push). Σφάλμα git ⇒ όχι. */
+export function misoteleiomeni(cwd, trexe = spawnSync) {
+  const g = a => { const r = trexe('git', a, { cwd, encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true }); return r.status === 0 ? String(r.stdout).trim() : ''; };
+  return g(['status', '--porcelain']) !== '' || Number(g(['rev-list', '--count', 'HEAD', '--not', '--remotes'])) > 0;
 }
 
-/** Εντολή «synexeia-oriou»: κάθε 10′ από το Task Scheduler. Φτηνή όταν δεν υπάρχει όριο (διαβάζει ένα αρχείο και τελειώνει). */
-export function synexeiaOriou(L, { m = mnimiLoridon(), kleidoma = kleidomaMnimis(), trexe = spawnSync, tora = Date.now(), log = console.log } = {}) {
-  const orio = m.diavase(L)?.orio;
-  const apofasi = apofasiSynexeias({ orio, pausi: m.pausi(L), kleidomeno: kleidoma.kleidomeno(L, tora), tora });
-  if (apofasi !== 'tora') { if (apofasi !== 'kanena') log(`λωρίδα ${L}: ${apofasi}`); return apofasi; }
-  const s = m.diavase(L);
-  m.grapse(L, { ...s, orio: { ...orio, dokimi: new Date(tora).toISOString() } });
-  kleidoma.kleidose(L, tora);
-  const { entoli, orismata, cwd } = entoliSynexeias(L, orio);
-  log(`λωρίδα ${L}: συνέχεια μετά το όριο (session ${orio.session_id})`);
+/** Τι εφικτό έχει η συνεδρία ενός φακέλου (ίδια κρίση με το hook Stop). Σφάλμα GitHub ⇒ { sfalma }. */
+function ergoFakelou(L, cwd, seira = diavaseSeira()) {
   try {
-    const r = trexe(entoli, orismata, { cwd, encoding: 'utf8', timeout: ORIO_SYNEXEIAS_MS, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    const gh = ghLoridas(L);
+    const syn = synedria(L, cwd);   // #654: εφικτό μόνο ό,τι μπορεί να κάνει ΑΥΤΗ η συνεδρία
+    return ergoLoridas({ seira, L, pr: prSynedrias(gh.anoixtaPR(), syn), doulies: douliesSynedrias(gh, syn),
+      erotiseis: gh.erotiseis(), kleista: gh.kleista(seira), syntonistis: syn.syntonistis });
+  } catch (x) { return { sfalma: x.message }; }
+}
+
+/** Εντολή «synexeia-oriou»: κάθε 10′ από το Task Scheduler. Φτηνή όταν δεν υπάρχει παράδοση (διαβάζει έναν φάκελο και τελειώνει).
+ *  Ξεκινά το πολύ ΜΙΑ συνομιλία. Επιστρέφει 'trexe' | 'kanena' | 'pausi' | 'kleidomeno' | 'oxi-akoma' | 'zontani' | 'stasi' | 'xoris-douleia' | 'github'. */
+export function synexeiaOriou(L, {
+  m = mnimiLoridon(), sm = mnimiSynedrion(m.fakelos), kleidoma = kleidomaMnimis(m.fakelos), trexe = spawnSync, tora = Date.now(), log = console.log,
+  oria = ORIA.synexeia, simeioma = diadromiSimeiomatos(L), neoId = randomUUID, frouros = () => katastasiFrourou(latiniko(L)).stop,
+  ergo = cwd => (misoteleiomeni(cwd) ? { efikto: true } : ergoFakelou(L, cwd)),
+} = {}) {
+  sm.katharise(L, tora);
+  let telos = 'kanena';
+  for (const p of sm.paradoseis(L).sort((a, b) => Date.parse(a.apo) - Date.parse(b.apo))) {
+    // έμεινε «trexei» χωρίς ζωντανό κλείδωμα: ο υπολογιστής ή η εργασία έκλεισε στη μέση ⇒ δεν ξαναρχίζει μόνη της
+    if (p.katastasi === 'trexei' && !kleidoma.kleidomeno(L, tora)) sm.allaxe(L, p, { katastasi: 'stasi', logos: `η αυτόματη συνομιλία ${p.nea} διακόπηκε` }, tora);
+    if (p.katastasi !== 'ekkremei') continue;
+    telos = prospatheia(p);
+    if (telos !== 'kanena') log(`λωρίδα ${L}: ${telos} (session ${p.session_id})`);
+    if (['trexe', 'pausi', 'kleidomeno', 'xoris-douleia', 'github'].includes(telos)) return telos;
+  }
+  return telos;
+
+  function stasi(p, logos) { sm.allaxe(L, p, { katastasi: 'stasi', logos }, tora); return 'stasi'; }
+  function prospatheia(p) {
+    const apofasi = apofasiSynexeias({ orio: p, pausi: m.pausi(L), kleidomeno: kleidoma.kleidomeno(L, tora), tora });
+    if (apofasi !== 'tora') return apofasi;
+    const zontani = () => empodio({ L, paradosi: p, synedries: sm.synedries, simeio: m.diavase(L), tora, oria });
+    if (zontani()) return 'zontani';
+    // τα φρένα βρόχου περιμένουν τον Γιώργο: η καθαρή συνέχεια δεν τα παρακάμπτει
+    let stop; try { stop = frouros(); } catch { stop = 'η κατάσταση του φρουρού δεν διαβάζεται'; }
+    if (stop) return stasi(p, `ο φρουρός σταμάτησε τη λωρίδα (${stop})`);
+    if (!existsSync(p.cwd)) return stasi(p, 'ο φάκελος της δουλειάς δεν υπάρχει πια');
+    if (!simeioma || !freskoSimeioma(sm.synedria(L, p.session_id), p.apo, hashArxeiou(simeioma), oria)) return stasi(p, 'δεν υπάρχει φρέσκο σημείωμα συνέχειας από τη συνομιλία που έκλεισε');
+    if (sm.simera(L, tora) >= oria.megistes_ana_imera) return stasi(p, `έφτασε το ημερήσιο όριο: ${oria.megistes_ana_imera} αυτόματες συνέχειες`);
+    if ((p.dokimes || 0) >= oria.megistes_dokimes) return stasi(p, `${p.dokimes} δοκιμές εκκίνησης χωρίς αποτέλεσμα`);
+    const e = ergo(p.cwd);
+    if (!e || e.sfalma) { sm.grapseParadosi(L, { ...p, dokimi: new Date(tora).toISOString(), dokimes: (p.dokimes || 0) + 1 }); return 'github'; }
+    if (!e.efikto) {
+      m.valePausi(L, true);   // παύση, όχι ξύπνημα κάθε 10′· τη σβήνει το επόμενο μήνυμα του Γιώργου
+      m.grapse(L, { ...m.diavase(L), lorida: L, ora: new Date(tora).toISOString(), katastasi: 'pausi', logos: 'καμία ελεύθερη δουλειά', orio: undefined });
+      stasi(p, `καμία ελεύθερη δουλειά (${e.logos || 'άδεια σειρά'}), η λωρίδα μπήκε σε παύση`);
+      return 'xoris-douleia';
+    }
+    const nea = neoId();
+    if (!kleidoma.kleidose(L, tora, nea)) return 'kleidomeno';
+    try {
+      // δεύτερη ματιά με το κλείδωμα στο χέρι: ο Γιώργος μπορεί να έγραψε στο μεταξύ
+      if (m.pausi(L)) return 'pausi';
+      if (sm.paradosi(L, p.session_id)?.katastasi !== 'ekkremei') return 'kanena';
+      if (zontani()) return 'zontani';
+      return xekina(p, nea);
+    } finally { kleidoma.xekleidose(L, nea); }
+  }
+  function xekina(p, nea) {
+    const prin = sm.simera(L, tora);
+    sm.metrise(L, tora, nea);   // μετρά ΠΡΙΝ ξεκινήσει: αν κοπεί το ρεύμα, η συνέχεια έχει ήδη μετρηθεί
+    const trexei = sm.allaxe(L, p, { katastasi: 'trexei', nea, dokimi: new Date(tora).toISOString(), dokimes: (p.dokimes || 0) + 1 }, tora);
+    const { entoli, orismata, cwd } = entoliSynexeias(L, p, { nea, simeioma });
+    log(`λωρίδα ${L}: νέα καθαρή συνομιλία ${nea} (συνέχεια της ${p.session_id}, ${AITIES[p.aitia]}, ${prin + 1}/${oria.megistes_ana_imera} σήμερα)`);
+    const r = trexe(entoli, orismata, { cwd, env: { ...process.env, [METAVLITI]: nea }, encoding: 'utf8', timeout: ORIO_SYNEXEIAS_MS, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
     if (r.error?.code === 'ENOENT') log(`λωρίδα ${L}: δεν βρέθηκε το claude («${entoli}»). Εγκατάσταση με τον επίσημο native installer ή PAGONIS_CLAUDE με πλήρη διαδρομή του claude.exe`);
     else log(`λωρίδα ${L}: η συνέχεια τελείωσε (κωδικός ${r.status ?? r.error?.message})`);
-  } finally { kleidoma.xekleidose(L); }
-  // Επιτυχία: τα hooks της συνεχισμένης λωρίδας γράφουν νέο σημείο ζωής ΧΩΡΙΣ orio. Αν ξανάπιασε το όριο, το StopFailure ξαναγράφει orio.
-  // Αν δεν ξεκίνησε καν, το orio μένει με την ώρα της δοκιμής και η επόμενη θα γίνει σε ≥ 30′ (και με γνωστή ώρα ανανέωσης).
-  return 'trexe';
+    const s = sm.synedria(L, nea);
+    const meta = Math.max(tora, Date.now());
+    if (s && !s.xalasmeno) sm.grapseSynedria(L, nea, { ...s, katastasi: 'stamatise' });   // η διεργασία τελείωσε, σίγουρα
+    if (r.error?.code === 'ETIMEDOUT') sm.allaxe(L, trexei, { katastasi: 'stasi', logos: `η αυτόματη συνομιλία ${nea} κόπηκε στις ${ORIO_SYNEXEIAS_MS / 3_600_000} ώρες` }, meta);
+    else if (s) sm.allaxe(L, trexei, { katastasi: 'egine' }, meta);
+    else {
+      // δεν έκανε καμία κλήση (λείπει το claude, το όριο ισχύει ακόμη): δεν μετρά, και ξανά σε ≥ 30′
+      sm.epistrofi(L, tora, nea, prin);
+      const orio = m.diavase(L)?.orio;
+      sm.grapseParadosi(L, { ...trexei, katastasi: 'ekkremei', allagi: p.allagi, ...(orio?.session_id === nea && orio.ananeosi ? { ananeosi: orio.ananeosi } : {}) });
+    }
+    return 'trexe';
+  }
+}
+
+/** ΡΟΗ-08: ένα μήνυμα ανά αλλαγή παράδοσης. Το «συνεχίζει μόνη της» μετά από όριο χρήσης το λέει ήδη το σημείο ζωής ('orio'). */
+export function minymataParadoseon(lista, eidomena) {
+  const out = [];
+  for (const { L, p } of lista) {
+    const kleidi = `paradosi:${p.session_id}`, timi = `${p.katastasi}:${p.allagi || p.apo}`;
+    if (eidomena.get(kleidi) === timi) continue;
+    eidomena.set(kleidi, timi);
+    if (p.katastasi === 'ekkremei' && p.aitia !== 'orio') out.push(`🔄 Λωρίδα ${L}: η συνομιλία γέμισε (${AITIES[p.aitia]}). Συνεχίζει σε νέα καθαρή, σε λίγα λεπτά.`);
+    if (p.katastasi === 'trexei') out.push(`▶️ Λωρίδα ${L}: συνεχίζει σε νέα καθαρή συνομιλία, στο παρασκήνιο.\nΓια να τη δεις όταν τελειώσει: claude --resume ${p.nea}`);
+    if (p.katastasi === 'egine') out.push(`✅ Λωρίδα ${L}: η αυτόματη συνομιλία τελείωσε.\nΓια να τη δεις: claude --resume ${p.nea}`);
+    if (p.katastasi === 'stasi') out.push(`⛔ Λωρίδα ${L}: δεν συνεχίζει μόνη της, ${p.logos}.\nΑνοίξτε το Claude Code της λωρίδας και γράψτε «συνέχισε».`);
+  }
+  return out;
 }
 
 /** Bot εγκρίσεων: τα μηνύματα προς τον Γιώργο από τα σημεία ζωής. eidomena = Map(L → { grammi, kleidi }) της μνήμης του bot.
@@ -567,7 +657,7 @@ export function minymataLoridon(oles, eidomena, tora = Date.now()) {
     const telos = s.katastasi === 'stamatise' || s.katastasi === 'anamoni-orio';
     const stamatiseOrio = s.katastasi === 'orio' && s.orio;
     const adraneia = s.katastasi === 'adraneia';   // ΡΟΗ-03: σταμάτησε επειδή δεν έχει τίποτα εφικτό ⇒ ένα μήνυμα ανά αιτία, όχι «σιωπή»
-    const siopi = s.katastasi !== 'pausi' && !adraneia && !telos && !stamatiseOrio && tora - Date.parse(s.ora) > ORIO_SIOPIS_MS;
+    const siopi = !['pausi', 'paradosi'].includes(s.katastasi) && !adraneia && !telos && !stamatiseOrio && tora - Date.parse(s.ora) > ORIO_SIOPIS_MS;
     const kleidi = stamatiseOrio ? `orio:${s.orio.apo}` : telos ? `${s.katastasi}:${s.ora}` : adraneia ? `adraneia:${s.logos}` : siopi ? `siopi:${s.ora}` : '';
     if (prin?.kleidi?.startsWith('orio:') && !stamatiseOrio && s.katastasi === 'douleyei') out.push(`▶️ Λωρίδα ${L} συνέχισε μετά το όριο χρήσης`);
     if (prin && s.grammi && s.grammi !== prin.grammi) out.push(`▶️ Λωρίδα ${L}: νέα δουλειά\n${s.grammi}`);
@@ -592,7 +682,10 @@ export async function elegxeLorides(d) {
   const eidomena = d.eidomena;
   const dokimi = new Map(eidomena);
   let minymata;
-  try { minymata = minymataLoridon(d.mnimi.oles(), dokimi, (d.tora || Date.now)()); } catch (e) { d.log(`✗ λωρίδες: ${e.message}`); return ['sfalma']; }
+  try {
+    const tora = (d.tora || Date.now)();
+    minymata = [...minymataLoridon(d.mnimi.oles(), dokimi, tora), ...minymataParadoseon(d.mnimi.paradoseis?.(tora) ?? [], dokimi)];
+  } catch (e) { d.log(`✗ λωρίδες: ${e.message}`); return ['sfalma']; }
   try {
     for (const m of minymata) await d.steile(m);
   } catch (e) { d.log(`✗ λωρίδες, Telegram: ${e.message}`); return ['sfalma']; }
@@ -631,32 +724,49 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
   const prin = m.diavase(L);
   const ora = new Date().toISOString();
   const grammi = prin?.grammi || '';
+  // ΡΟΗ-08: κατάσταση ανά συνομιλία
+  const sm = mnimiSynedrion(m.fakelos);
+  const simadepse = (sid, katastasi) => { const s = sid && sm.synedria(L, sid); if (s && !s.xalasmeno) sm.grapseSynedria(L, sid, { ...s, ora, katastasi }); };
+  /** Χωρίς φρέσκο σημείωμα ο Γιώργος το μαθαίνει αμέσως, όχι όταν έρθει η ώρα της εκκίνησης. */
+  const paradosiMeSimeioma = p => {
+    const d = diadromiSimeiomatos(L);
+    if (d && freskoSimeioma(sm.synedria(L, p.session_id), p.apo, hashArxeiou(d), ORIA.synexeia)) return true;
+    sm.allaxe(L, p, { katastasi: 'stasi', logos: 'δεν υπάρχει φρέσκο σημείωμα συνέχειας από τη συνομιλία που έκλεισε' }, Date.now());
+    return false;
+  };
   if (entoli === 'stop') {
     const seira = diavaseSeira();
     const eisodos = diavaseStdin();
+    const sid = egkyroSid(eisodos.session_id);
     const pausi = m.pausi(L);
     let frourosStop = null;
     try { frourosStop = katastasiFrourou(latiniko(L)).stop; } catch { /* χωρίς φρουρό */ }
     // ΡΟΗ-03: η δουλειά από το GitHub μόνο όταν χρειάζεται (όχι σε παύση / στοπ φρουρού)· σφάλμα ⇒ σταματά (όχι βρόχος)
     let ergo = null;
+    const paradosi = sid && sm.paradosi(L, sid);
+    if (paradosi) {
+      // ΡΟΗ-08: η συνομιλία έκλεισε και σταματά. Δεν παίρνει άλλη δουλειά· αν μπορεί, τη συνεχίζει νέα.
+      simadepse(sid, 'stamatise');
+      if (!pausi && paradosi.katastasi === 'ekkremei') paradosiMeSimeioma(paradosi);
+      m.grapse(L, { lorida: L, ora, katastasi: pausi ? 'pausi' : 'paradosi', logos: AITIES[paradosi.aitia] || '', grammi, session: sid });
+      grapseIstoriko(`λωρίδα ${L}: η συνομιλία ${sid} έκλεισε (${AITIES[paradosi.aitia]})`);
+      return 0;
+    }
     if (!pausi && !frourosStop) {
-      try {
-        const gh = ghLoridas(L);
-        const syn = synedria(L, eisodos.cwd || process.cwd());   // #654: εφικτό μόνο ό,τι μπορεί να κάνει ΑΥΤΗ η συνεδρία
-        ergo = ergoLoridas({ seira, L, pr: prSynedrias(gh.anoixtaPR(), syn), doulies: douliesSynedrias(gh, syn),
-          erotiseis: gh.erotiseis(), kleista: gh.kleista(seira), syntonistis: syn.syntonistis });
-      } catch (x) { ergo = { sfalma: x.message }; }
+      ergo = ergoFakelou(L, eisodos.cwd || process.cwd(), seira);
     }
     const { exodos, simeio } = apofasiStop({ L, seira, eisodos, proigoumeno: prin, pausi, ergo, frourosStop });
-    m.grapse(L, { ...simeio, vasi: simeio.katastasi === 'douleyei' ? prin?.vasi : undefined });   // η βάση της αναμονής μένει ως το επόμενο γεγονός
+    simadepse(sid, exodos ? 'zei' : 'stamatise');
+    m.grapse(L, { ...simeio, session: sid ?? undefined, vasi: simeio.katastasi === 'douleyei' ? prin?.vasi : undefined });   // η βάση της αναμονής μένει ως το επόμενο γεγονός
     if (exodos) process.stdout.write(JSON.stringify(exodos));
     else if (simeio.katastasi !== 'pausi') grapseIstoriko(`λωρίδα ${L}: σταμάτησε (${simeio.katastasi}) — ${simeio.logos}`);
     return 0;
   }
   if (entoli === 'zoi') {
     // έλεγχοι και αναγνώσεις δεν είναι δουλειά: κρατούν τη βάση και τη μέτρηση της αναμονής· μόνο πραγματική δουλειά τις σβήνει
-    const elegxos = ergaleioAnamonis(diavaseStdin());
-    m.grapse(L, { lorida: L, ora, katastasi: elegxos && prin?.anamoniApo ? 'anamoni' : 'douleyei', logos: '', grammi,
+    const e = diavaseStdin();
+    const elegxos = ergaleioAnamonis(e);
+    m.grapse(L, { lorida: L, ora, session: egkyroSid(e.session_id) ?? undefined, katastasi: elegxos && prin?.anamoniApo ? 'anamoni' : 'douleyei', logos: '', grammi,
       ...(prin?.hashStop ? { hashStop: prin.hashStop } : {}),   // ΡΟΗ-03: το hash του τελευταίου Stop μένει ως το επόμενο Stop
       ...(elegxos ? { vasi: prin?.vasi, anamoniApo: prin?.anamoniApo } : {}) });
     return 0;
@@ -664,7 +774,23 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
   if (entoli === 'sfalma') {
     const e = diavaseStdin();
     const orio = orioApoSfalma(e);
-    if (orio) { m.grapse(L, { lorida: L, ora, katastasi: 'orio', logos: 'όριο χρήσης', grammi, orio }); return 0; }   // ΡΟΗ-04: συνεχίζει μόνη της
+    const sid = egkyroSid(e.session_id);
+    const syn = sid && sm.synedria(L, sid);
+    simadepse(sid, 'stamatise');
+    if (orio) {
+      const cwd = process.env.CLAUDE_PROJECT_DIR || orio.cwd;
+      const vasi = { lorida: L, ora, grammi, session: sid ?? undefined };
+      // η αυτόματη συνομιλία που δεν πρόλαβε καμία κλήση: η παράδοση της παλιάς ξαναδοκιμάζεται, δεν ανοίγει δεύτερη
+      if (process.env[METAVLITI] && !syn) { m.grapse(L, { ...vasi, katastasi: 'paradosi', logos: 'όριο χρήσης', orio }); return 0; }
+      if (!sid || !cwd || einaiSyntonistis(L, cwd)) { m.grapse(L, { ...vasi, katastasi: 'stamatise', logos: 'όριο χρήσης· αυτή η συνομιλία δεν συνεχίζει μόνη της' }); return 0; }
+      const palia = sm.paradosi(L, sid);
+      let p = palia;
+      if (!palia) { p = neaParadosi({ sid, cwd, aitia: 'orio', tora: Date.now(), ananeosi: orio.ananeosi, permission_mode: e.permission_mode ?? syn?.permission_mode ?? null }); sm.grapseParadosi(L, p); }
+      else if (palia.katastasi === 'ekkremei') { p = { ...palia, ananeosi: orio.ananeosi, dokimi: undefined }; sm.grapseParadosi(L, p); }
+      const synexizei = p.katastasi === 'ekkremei' && paradosiMeSimeioma(p);
+      m.grapse(L, { ...vasi, katastasi: synexizei ? 'orio' : 'paradosi', logos: 'όριο χρήσης', ...(synexizei ? { orio } : {}) });
+      return 0;
+    }
     m.grapse(L, { lorida: L, ora, katastasi: 'stamatise', logos: `σφάλμα: ${String(e.error || e.error_type || 'API / όριο χρήσης').slice(0, 200)}`, grammi });
     return 0;
   }
@@ -672,9 +798,11 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
   if (entoli === 'pausi') { m.valePausi(L, true); m.grapse(L, { lorida: L, ora, katastasi: 'pausi', logos: 'παύση', grammi }); return 0; }
   if (entoli === 'xekina') {
     // «σταμάτα» / «στοπ» / «παύση» ⇒ παύση ΑΠΟ ΤΟ HOOK (όχι από την υπακοή του μοντέλου)· κάθε άλλο μήνυμα τη σβήνει
-    const stamata = LEXI_DIAKOPIS.test(String(diavaseStdin().prompt || ''));
+    const e = diavaseStdin();
+    if (process.env[METAVLITI]) return 0;   // ΡΟΗ-08: η εντολή εκκίνησης της αυτόματης συνομιλίας δεν είναι μήνυμα του Γιώργου
+    const stamata = LEXI_DIAKOPIS.test(String(e.prompt || ''));
     m.valePausi(L, stamata);
-    m.grapse(L, { lorida: L, ora, katastasi: stamata ? 'pausi' : 'douleyei', logos: stamata ? 'παύση από τον Γιώργο' : '', grammi });
+    m.grapse(L, { lorida: L, ora, session: egkyroSid(e.session_id) ?? undefined, katastasi: stamata ? 'pausi' : 'douleyei', logos: stamata ? 'παύση από τον Γιώργο' : '', grammi });
     return 0;
   }
   const gh = ghLoridas(L);
