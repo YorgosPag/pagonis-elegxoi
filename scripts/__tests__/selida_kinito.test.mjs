@@ -48,7 +48,8 @@ test('κινητό 390 px: μόνο η βασική προβολή· το «⋯�
     assert.deepEqual([t.expanded, t.estiasi], ['false', true]);
     // #748 (WAI-ARIA APG, Menu Button): «⋯» και μενού «Εμφάνιση» ανοιχτά, εστίαση στο κουμπί του μενού ⇒ το 1ο Esc κλείνει
     // μόνο το μενού, το 2ο το «⋯»
-    await s.klik('#v3emfk');
+    // άνοιγμα με το click() του κουμπιού (όπως το orise παρακάτω): ελέγχεται το Esc, όχι η θέση του κουμπιού στα 390 px
+    await s.trexe(`document.querySelector('#v3emfk').click();`);
     await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «Εμφάνιση»', 5_000);
     assert.equal((await k()).expanded, 'true', 'το «⋯» άνοιξε για το μενού');
     await s.trexe(`document.querySelector('#v3emfk').focus();`);
