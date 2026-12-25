@@ -4,10 +4,12 @@
 //   /meletes/<έργο>/<κλειδί> = { json: <όλο το κείμενο>, sha256, arxeio, enimerosi }      (κλειδί: «.» -> «_»)
 // Ένα κείμενο και όχι δέντρο, γιατί η βάση σβήνει τα null και τους κενούς πίνακες. Μία εγγραφή για όλο το έργο
 // (ή όλα ή τίποτα), μετά ανάγνωση πίσω και σύγκριση με τα τοπικά.
+// Μελέτη χωρίς έγκυρο paragogi.sha256_ifc δεν ανεβαίνει (ADR-0002, pigi_meletis.mjs).
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fakelosMeleton, firebase, kyrio, listaMeleton, mePrososrino } from './koina.mjs';
+import { apaitisePigiIfc } from './pigi_meletis.mjs';
 
 const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
 const hash = s => createHash('sha256').update(s, 'utf8').digest('hex');
@@ -20,11 +22,13 @@ function etoimase(ergo) {
   const enimerosi = new Date().toISOString();
   const meletes = lista.map(({ arxeio, kleidi }) => {
     const json = readFileSync(join(fakelos, arxeio), 'utf8').replace(/^﻿/, '');
-    try { JSON.parse(json); } catch (e) { throw new Error(`${arxeio}: μη έγκυρο JSON (${e.message})`); }
+    let meleti;
+    try { meleti = JSON.parse(json); } catch (e) { throw new Error(`${arxeio}: μη έγκυρο JSON (${e.message})`); }
     const bytes = Buffer.byteLength(json, 'utf8');
     if (bytes >= ORIO) throw new Error(`${arxeio}: ${bytes} bytes, πάνω από το όριο των 10 MB`);
-    return { arxeio, kleidi, json, bytes, sha256: hash(json) };
+    return { arxeio, kleidi, json, bytes, sha256: hash(json), meleti };
   });
+  apaitisePigiIfc(meletes); // πριν από κάθε σύνδεση: μία χειροποίητη ⇒ δεν γράφεται τίποτα, η βάση μένει όπως είναι
   const dedomena = Object.fromEntries(meletes.map(m => [m.kleidi, { json: m.json, sha256: m.sha256, arxeio: m.arxeio, enimerosi }]));
   return { meletes, dedomena };
 }
