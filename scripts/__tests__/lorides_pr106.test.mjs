@@ -11,8 +11,8 @@ import { ghLoridas } from '../lorides.mjs';
 
 const SC = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-describe('ghLoridas.anoixtaPR (#106)', () => {
-  test('το PR με κλάδο claude/… (pagonis-bim #127) φαίνεται· το πρόχειρο όχι· οι κλήσεις περνούν από το ψεύτικο gh', () => {
+describe('ghLoridas.anoixtaPR', () => {
+  test('το PR με κλάδο claude/… φαίνεται· το πρόχειρο όχι· οι κλήσεις περνούν από το ψεύτικο gh', () => {
     const kliseis = [];
     const trexe = (cmd, args) => {
       const p = args.at(-1);
@@ -33,7 +33,7 @@ describe('ghLoridas.anoixtaPR (#106)', () => {
   });
 });
 
-describe('synexeia_loridas.mjs ως κύριο πρόγραμμα (#106)', () => {
+describe('synexeia_loridas.mjs ως κύριο πρόγραμμα', () => {
   test('δεν έχει top-level await', () => {
     const kodikas = readFileSync(join(SC, 'synexeia_loridas.mjs'), 'utf8');
     assert.doesNotMatch(kodikas, /^\s*(const|let|var)?[^\n/]*\bawait\s+import\(/m);

@@ -41,7 +41,7 @@ describe('όριο ανοιχτών PR: μόνο τα δικά της, χωρί�
     assert.equal(teleytaiaSimansi([]), null);
   });
 
-  test('στο κοινό repository (Β) PR του συντονιστή ή της Α δεν είναι της Β· στο pagonis-bim όλα είναι της Α (#106)', () => {
+  test('στο κοινό repository (Β) PR του συντονιστή ή της Α δεν είναι της Β· στο pagonis-bim όλα είναι της Α', () => {
     const syntonistis = { number: 230, head: { ref: 'claude/roi-05' }, labels: [] };
     const tisA = { number: 231, head: { ref: 'claude/x' }, labels: [{ name: 'lorida-a' }] };
     const tisB = { number: 232, head: { ref: 'claude/y' }, labels: [{ name: 'lorida-b' }] };
@@ -85,7 +85,7 @@ describe('(γ) γραμμές της σειράς που έχουν ήδη γί�
     assert.ok(!e.ti.some(x => x.includes('ΤΟΜ-01 ')), e.ti.join(' | '));
   });
 
-  test('κλειστό εισιτήριο #108 ⇒ η γραμμή ΤΟΙΧ-01 (#108) πέφτει', () => {
+  test('κλειστό εισιτήριο #108 ⇒ η γραμμή ΤΟΙΧ-01 πέφτει', () => {
     const g = SEIRA.split('\n')[5];
     assert.equal(teleiomeniGrammi(g, { kleista: new Set([108]), mergedTitloi: [] }), true);
     assert.equal(teleiomeniGrammi(g, { kleista: new Set(), mergedTitloi: [] }), false);
@@ -93,7 +93,7 @@ describe('(γ) γραμμές της σειράς που έχουν ήδη γί�
 });
 
 describe('hook Stop: χωρίς δουλειά ή χωρίς αλλαγή ⇒ σταματά (όχι βρόχος)', () => {
-  test('στο όριο (3 δικά της PR, #702 που μετράνε) ⇒ σταματά, με αιτία· τα κρατημένα δεν τη φέρνουν στο όριο', () => {
+  test('στο όριο (3 δικά της PR που μετράνε) ⇒ σταματά, με αιτία· τα κρατημένα δεν τη φέρνουν στο όριο', () => {
     const stoOrio = ergoLoridas({ seira: SEIRA, L: 'Β', pr: [pr(1), pr(2), pr(3)] });
     assert.equal(stoOrio.efikto, false);
     assert.match(stoOrio.logos, new RegExp(`στο όριο: 3/${MEGISTA_ANOIXTA_PR}`));

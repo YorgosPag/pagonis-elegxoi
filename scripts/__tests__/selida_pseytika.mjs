@@ -72,10 +72,10 @@ const stoixeiaOrofou = (f, h) => [
   { n: `ΤΖΑΜΙ_${f}_3`, y: 1, bb: [4.9, h + 1, -8, 5, h + 2, -2] },
 ];
 
-/** ΕΠΙΛ-01: κλάση IFC και τύπος στοιχείου (bim #130), μόνο όταν το ζητά το τεστ. */
+/** ΕΠΙΛ-01: κλάση IFC και τύπος στοιχείου, μόνο όταν το ζητά το τεστ. */
 const KLASEIS = [{ ifc: 'IfcColumn', typos: 'Κ 40x40' }, { ifc: 'IfcWall', typos: 'Τ 25' }, { ifc: 'IfcWindow', typos: 'Π 1' }];
 
-/** ΣΥΓ-Δ (#377): GlobalId (22 χαρακτήρες IFC) του στοιχείου i του ορόφου f, και τα Pset / Qto του (μόνο με dedomena3d: true). */
+/** ΣΥΓ-Δ: GlobalId (22 χαρακτήρες IFC) του στοιχείου i του ορόφου f, και τα Pset / Qto του (μόνο με dedomena3d: true). */
 const gidIfc = (f, i) => `0Pgh${f}x${i}`.padEnd(22, 'Q');
 const IDIOTITES_IFC = [
   { klasi: 'IfcColumn', onoma: 'Κ1', typos: 'Κ 40x40', psets: { Pset_ColumnCommon: { IsExternal: false, LoadBearing: true } }, qtos: { Qto_ColumnBaseQuantities: { Length: 3 } } },
@@ -96,9 +96,9 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     if (finirisma) st.push({ n: `ΧΡΩΜΑ_${f}_4`, y: 2, bb: [-4.7, h, -10, -4.68, h + 3, 0] });
     // ΤΟΜ-ΦΟΡΑ: κέλυφος με ανάποδα τρίγωνα ΓΥΡΩ από την κολώνα (0,5 μ. γύρω της): από έξω φαίνεται μόνο αυτό, ποτέ η κολώνα
     if (anapodo) st.push({ n: `ΚΕΛΥΦΟΣ_${f}_5`, y: ylika.indexOf(ANAPODO), anapodo: true, bb: [-1.5, h, -6.5, 1.5, h + 3, -3.5] });
-    // 3D-ΜΕΣΑ-01 (#44): ένας χώρος (IfcSpace) ανά όροφο, ανάμεσα στον τοίχο και στο τζάμι, μόνο όταν το ζητά το τεστ
+    // 3D-ΜΕΣΑ-01: ένας χώρος (IfcSpace) ανά όροφο, ανάμεσα στον τοίχο και στο τζάμι, μόνο όταν το ζητά το τεστ
     if (xoroi) st.push({ n: `ΣΑΛΟΝΙ_${f}_9`, ifc: 'IfcSpace', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] });
-    // 3D-ΜΕΣΑ-01 (#44) φάση 4: ο χώρος του διαμερίσματος K-QQ-<f>.01 (κωδικός στο kod, όπως η αληθινή εξαγωγή) με δύο
+    // 3D-ΜΕΣΑ-01 φάση 4: ο χώρος του διαμερίσματος K-QQ-<f>.01 (κωδικός στο kod, όπως η αληθινή εξαγωγή) με δύο
     // δωμάτια μέσα του· το K-QQ-<f>.02 ΛΕΙΠΕΙ
     if (akinita) st.push(
       { n: `Διαμέρισμα Α${f}.1`, kod: `K-QQ-${f}.01`, zoni: `K-QQ-${f}.01`, gid: `akin-${f}`, ifc: 'IfcSpace.INTERNAL', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] },
@@ -110,12 +110,12 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
       { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', ifc: 'IfcMember', gid: `fyllo-${f}`, y: 1, bb: [0, h + 0.144, -9.6, 0.07, h + 2.243, -9.0] },
       { n: 'ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ_1', ifc: 'IfcDiscreteAccessory', gid: `menteses-pano-${f}`, y: 1, bb: [0.051, h + 2.142, -9.613, 0.062, h + 2.234, -9.6] },
       { n: 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ_1', ifc: 'IfcDiscreteAccessory', gid: `menteses-kato-${f}`, y: 1, bb: [0.051, h + 0.153, -9.613, 0.062, h + 0.245, -9.6] });
-    // ΚΙΝ-03 (#710): θάλαμος ανελκυστήρα (IfcTransportElement.ELEVATOR) στον 1ο, με κατακόρυφη PRISMATIC στο `arth` όπως τη
+    // ΚΙΝ-03: θάλαμος ανελκυστήρα (IfcTransportElement.ELEVATOR) στον 1ο, με κατακόρυφη PRISMATIC στο `arth` όπως τη
     // γράφει η glb-arthroseis (όρια 0..3 μ. = οι στάθμες L των δύο ορόφων)· μόνο όταν το ζητά το τεστ.
     // anelkystiras: 'choris-arth' (εισιτήριο 724) = θάλαμος χωρίς Pset PAGONIS_Arthrosi, όπως το σημερινό IFC του έργου
     if (anelkystiras && f === 1) st.push({ n: 'ΘΑΛΑΜΟΣ_1', ifc: 'IfcTransportElement.ELEVATOR', gid: 'thalamos-1', y: 1, bb: [3, h + 0.02, -3, 4.5, h + 2.3, -1.5],
       ...(anelkystiras === 'choris-arth' ? {} : { arth: [{ JointType: 'PRISMATIC', AxisLocation: [3.75, h, -2.25], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 3, DefaultValue: 0, Mode: 'ANOIGMA' }] }) });
-    // #732: ρολό με κόμβο κουρτίνας χωρίς γεωμετρία (οι γονείς μόνο στο `goneis` του index), μόνο όταν το ζητά το τεστ
+    // Ρολό με κόμβο κουρτίνας χωρίς γεωμετρία (οι γονείς μόνο στο `goneis` του index), μόνο όταν το ζητά το τεστ
     if (rolo && f === 1) st.push(...[['ΚΟΥΤΙ', 'rolo-1', 2.2, 2.5], ['ΦΥΛΛΑΡΑΚΙ-1', 'kourtina-1', 1.2, 2.2], ['ΦΥΛΛΑΡΑΚΙ-2', 'kourtina-1', 0.2, 1.2]]
       .map(([n, goneas, z0, z1]) => ({ n, gid: `gid-${n}`, goneas, ifc: 'IfcShadingDevice.USERDEFINED', y: 0, bb: [2, h + z0, -9, 3, h + z1, -8.9] })));
     // rolo: 'stoiva' = το ίδιο ρολό με δύο οδηγούς, άρθρωση ROLL στα φυλλαράκια (γονέας το κουτί, όπως στην εξαγωγή) και παραμέτρους τύπου: σχεδιάζεται σαν στοίβα
@@ -137,7 +137,7 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     const ax = (etiketa, omada, arxi, telos) => ({ etiketa, omada, kampyli: 'IfcPolyline', arxi, telos });
     const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [{ global_id: '2O2Fr$t4X7Zf8NOew3FLKI', onoma: 'Κάναβος', orofos: null, axones: [
       ax('Α', 'U', [-5, 0, 0], [-5, 0, -10]), ax('Β', 'U', [5, 0, 0], [5, 0, -10]), ax('1', 'V', [-5, 0, 0], [5, 0, 0]), ax(null, 'V', [-5, 0, -10], [5, 0, -10])] }],
-      // ΣΥΓ-08 (#385): IfcDocumentReference του τοίχου (στοιχείο 1 του 1ου ορόφου)· ένας ασφαλής σύνδεσμος, ένας javascript:, ένας τοπικός
+      // ΣΥΓ-08: IfcDocumentReference του τοίχου (στοιχείο 1 του 1ου ορόφου)· ένας ασφαλής σύνδεσμος, ένας javascript:, ένας τοπικός
       ...(eggrafa ? { eggrafa: [
         { kleidi: 'd1', eidos: 'IfcDocumentReference', tautotita: 'ΤΠ-01', onoma: 'Τεχνική περιγραφή', topothesia: 'https://example.com/tp.pdf', stoixeia: [gidIfc(1, 1)] },
         { kleidi: 'd2', eidos: 'IfcDocumentReference', tautotita: null, onoma: 'Κακός σύνδεσμος', topothesia: 'javascript:alert(1)', stoixeia: [gidIfc(1, 1)] },
