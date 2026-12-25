@@ -1,13 +1,17 @@
-// Δοκιμές της ΠΥΛΗ-08 (ADR-0019): κάθε PR ελέγχεται πάνω στο τρέχον main πριν μπει.
+// Δοκιμές της ΠΥΛΗ-08 (εισιτήριο 918): κάθε PR ελέγχεται πάνω στο τρέχον main πριν μπει.
 // Ψεύτικο Telegram και ψεύτικο GitHub με μικρό ιστορικό commit: καμία κλήση έξω.
 //   node --test scripts/__tests__/pyli08.test.mjs
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { akyromenesAnamones, apofasi, teleytaiaSimansi } from '../anamoni_apofasis.mjs';
 import { ORIO_LIXIS_MS, mnimiAnamononStiMnimi } from '../egkriseis_anamoni.mjs';
 import { REPO, koumpi, simansiAkyrosis } from '../egkriseis_koina.mjs';
 import { elegxeAnamones, ghCli, gyros } from '../egkriseis_telegram.mjs';
-import { ORIO_SEIRAS_MS, ghTrexon, katharoMerge } from '../trexon_main.mjs';
+import { ORIO_SYNOPSIS, metriseisSeArxeio } from '../metriseis_egkriseon.mjs';
+import { ORIO_GYRON, ORIO_SEIRAS_MS, ghTrexon, katharoMerge, trexonApoRythmiseis } from '../trexon_main.mjs';
 
 const GIORGOS = '111111';
 const s40 = x => String(x).repeat(40).slice(0, 40);
@@ -253,18 +257,66 @@ describe('ΠΥΛΗ-08: ενημέρωση που δεν γίνεται, σειρ
     assert.equal(t.enimeroseis.at(-1).n, 7);
   });
 
-  test('έτοιμο PR στο τρέχον main περιμένει κι αυτό όσο ελέγχεται άλλο· κολλημένοι έλεγχοι δεν το κρατούν για πάντα', async () => {
+  test('κλάδος που έχει ήδη όλο το main ⇒ άμεσο merge, κι ας ελέγχεται άλλο PR', async () => {
     const t = stisimo({ ns: [7, 8] });
-    t.prs.get(8).sha = ALLO; t.prs.get(8).piso = 0; t.prs.get(8).sxolia = [simansi(ALLO)];
+    Object.assign(t.prs.get(8), { sha: ALLO, piso: 0, sxolia: [simansi(ALLO)] });
+    await t.pata(7); await t.gyros();
+    assert.equal(await t.pata(8, 'e', ALLO), 'egkrithike');
+    assert.deepEqual(t.merges, [8]);
+  });
+
+  test('PR με κολλημένους ελέγχους κρατά τη σειρά ως το όριο, όχι για πάντα', async () => {
+    const t = stisimo({ ns: [7, 8] });
+    t.prs.get(8).sha = ALLO; t.prs.get(8).sxolia = [simansi(ALLO)];
     await t.pata(7); await t.gyros();
     assert.equal(await t.pata(8, 'e', ALLO), 'trexon-main');
     assert.match(t.minimata().at(-1), /Στη σειρά, μετά το .*7/);
-    await t.gyros();
-    assert.deepEqual(t.merges, []);
     t.neoCommit(7, TREXOUN); await t.gyros();
+    assert.deepEqual(t.enimeroseis.map(x => x.n), [7]);
     t.d.ora += ORIO_SEIRAS_MS + 1;
     await t.gyros();
-    assert.deepEqual(t.merges, [8]);
+    assert.deepEqual(t.enimeroseis.map(x => x.n), [7, 8]);
+  });
+
+  test('ενημέρωση που αποτυγχάνει συνέχεια δεν ανανεώνει το όριο της σειράς', async () => {
+    const t = stisimo({ ns: [7, 8] });
+    t.sfalmaEnimerosis = 'HTTP 502';
+    await t.pata(7); t.d.ora += 1000; await t.pata(8);
+    for (let i = 0; i < 4; i++) { await t.gyros(); t.d.ora += ORIO_SEIRAS_MS / 3; }
+    await t.gyros();
+    assert.ok(t.enimeroseis.some(x => x.n === 8));
+    assert.equal(t.anamoni(7).enimerosi.gyroi, 1, 'επανάληψη δεν είναι νέος γύρος');
+  });
+
+  for (const [onoma, allagi] of [
+    ['κόκκινοι έλεγχοι', t => t.neoCommit(7, KOKKINOI)],
+    ['συγκρούσεις', t => { t.sfalmaEnimerosis = 'merge conflict between base and head (HTTP 422)'; }],
+  ]) {
+    test(`PR που κόπηκε (${onoma}) δεν κρατά το επόμενο`, async () => {
+      const t = stisimo({ ns: [7, 8] });
+      if (onoma === 'συγκρούσεις') allagi(t);
+      await t.pata(7); t.d.ora += 1000; await t.pata(8);
+      await t.gyros();
+      if (onoma !== 'συγκρούσεις') { allagi(t); await t.gyros(); await t.gyros(); }
+      t.sfalmaEnimerosis = null; await t.gyros();
+      assert.equal(t.anamoni(7), undefined);
+      assert.equal(t.enimeroseis.at(-1).n, 8);
+    });
+  }
+
+  test('το main προχωρά συνέχεια ⇒ σταματά μετά από λίγους γύρους, με μήνυμα', async () => {
+    const t = stisimo();
+    await t.pata(); await t.gyros();
+    for (let i = 1; i <= ORIO_GYRON; i++) {
+      const palio = t.prs.get(7).sha, neo = s40(i);
+      t.goneis[neo] = [palio, MAIN];
+      Object.assign(t.prs.get(7), { sha: neo, piso: 1, etiketes: ['anamoni-egkrisis'] });
+      await t.gyros(); await t.gyros();
+    }
+    assert.equal(t.enimeroseis.length, ORIO_GYRON);
+    assert.deepEqual(t.merges, []);
+    assert.equal(t.anamoni(), undefined);
+    assert.match(t.minimata().at(-1), /το main προχώρησε πάλι/);
   });
 
   test('«Απορρίπτω» από το αρχικό μήνυμα όσο ελέγχεται ⇒ κανένα merge', async () => {
@@ -274,6 +326,99 @@ describe('ΠΥΛΗ-08: ενημέρωση που δεν γίνεται, σειρ
     await t.gyros();
     assert.deepEqual(t.merges, []);
     assert.equal(t.anamoni(), undefined);
+  });
+});
+
+describe('ΠΥΛΗ-08: αλυσίδα ενημερώσεων', () => {
+  const N2 = s40('2'), N3 = s40('3');
+  const alysida = async allagi => {
+    const t = stisimo();
+    await t.pata(); await t.gyros();
+    Object.assign(t.goneis, { [N2]: [NEO, MAIN], [N3]: [N2, MAIN] });
+    t.neoCommit(); t.prs.get(7).sha = N3;
+    allagi?.(t);
+    await t.gyros(); await t.gyros();
+    return t;
+  };
+
+  test('τρεις καθαροί κρίκοι ⇒ μεταφορά και merge', async () => {
+    const t = await alysida();
+    assert.deepEqual(t.merges, [7]);
+    assert.ok(t.prs.get(7).sxolia.some(s => s.startsWith(simansi(N3).split('\n')[0])));
+  });
+
+  for (const [onoma, allagi] of [
+    ['κανονικό commit στη μέση', t => { t.goneis[N2] = [NEO]; }],
+    ['αλλαγή με το χέρι στον μεσαίο κρίκο, κι ας αναιρείται μετά', t => { t.diafores[N2] = 'diff --git a/x b/x\n+χέρι\n'; }],
+    ['merge άλλου κλάδου στον πρώτο', t => { t.goneis[NEO] = [PALIO, XENO]; }],
+    ['η αλυσίδα δεν φτάνει στην εγκεκριμένη έκδοση', t => { t.goneis[NEO] = [ALLO, MAIN]; }],
+  ]) {
+    test(`${onoma} ⇒ καμία μεταφορά, κανένα merge`, async () => {
+      const t = await alysida(allagi);
+      assert.deepEqual(t.merges, []);
+      assert.equal(t.anamoni(), undefined);
+      assert.ok(!t.prs.get(7).etiketes.includes(DEKTO));
+    });
+  }
+});
+
+describe('ΠΥΛΗ-08: διακόπτης, επανεκκίνηση, μέτρηση', () => {
+  test('ο διακόπτης κλείνει μόνο με ρητό false', () => {
+    assert.equal(trexonApoRythmiseis({ elegxos_trexon_main: false }), false);
+    for (const r of [{}, null, { elegxos_trexon_main: true }, { elegxos_trexon_main: 'false' }]) assert.equal(trexonApoRythmiseis(r), true);
+  });
+
+  test('κλειστός διακόπτης ⇒ άμεσο merge όπως πριν· δεν διαβάζεται ⇒ ο έλεγχος μένει', async () => {
+    const t = stisimo();
+    t.d.elegxosTrexon = () => { throw new Error('χαλασμένο αρχείο'); };
+    assert.equal(await t.pata(), 'trexon-main');
+    t.d.elegxosTrexon = () => false;
+    await t.gyros();
+    assert.deepEqual([t.merges, t.enimeroseis], [[7], []]);
+  });
+
+  test('διακόπτης που κλείνει στη μέση δεν χάνει όσα ενημερώθηκαν ήδη', async () => {
+    const t = stisimo();
+    await t.pata(); await t.gyros(); t.neoCommit();
+    t.d.elegxosTrexon = () => false;
+    await t.gyros(); await t.gyros();
+    assert.deepEqual(t.merges, [7]);
+  });
+
+  test('επανεκκίνηση αφού ζητήθηκε ενημέρωση χωρίς απάντηση ⇒ συνεχίζει, ένα merge', async () => {
+    const t = stisimo();
+    t.sfalmaEnimerosis = 'HTTP 504';
+    await t.pata(); await t.gyros();
+    const { anamones, chatId, gh, log, perimene, tg, tora, ora } = t.d;
+    t.d = { anamones, chatId, gh, log, perimene, tg, tora, ora, apofasismena: new Set() };   // ό,τι ήταν στη μνήμη χάθηκε
+    t.neoCommit();
+    await t.gyros(); await t.gyros(); await t.gyros();
+    assert.deepEqual(t.merges, [7]);
+  });
+
+  test('μέτρηση ανά έγκριση και μία σύνοψη στις πρώτες 20· χαλασμένη μέτρηση δεν αγγίζει το merge', async () => {
+    const f = mkdtempSync(join(tmpdir(), 'metriseis-'));
+    try {
+      const mnimi = metriseisSeArxeio(join(f, 'm.json'));
+      const minimata = [];
+      for (let i = 0; i <= ORIO_SYNOPSIS; i++) {
+        const t = stisimo();
+        t.d.metriseis = mnimi;
+        await t.pata(); await t.gyros(); t.neoCommit();
+        if (i === 0) t.diafores[NEO] = 'άλλη';
+        await t.gyros(); t.d.ora += 5 * 60_000; await t.gyros();
+        minimata.push(...t.minimata());
+      }
+      const { eggrafes } = mnimi.diavase();
+      assert.deepEqual([eggrafes[0].telos, eggrafes[0].xathikeDekto], ['nea-ekdosi', true]);
+      assert.deepEqual([eggrafes[1].telos, eggrafes[1].gyroi, eggrafes[1].ms], ['mpike', 1, 5 * 60_000]);
+      const s = minimata.filter(m => m.startsWith('📊'));
+      assert.equal(s.length, 1);
+      assert.match(s[0], /Μπήκαν: 19· δεν μπήκαν: 1[^]*διάμεσος 5,0′[^]*ΔΕΚΤΟ που χάθηκαν: 1/);
+    } finally { rmSync(f, { recursive: true, force: true }); }
+    const t = stisimo({ piso: 0 });
+    t.d.metriseis = { diavase: () => { throw new Error('EBUSY'); } };
+    assert.equal(await t.pata(), 'egkrithike');
   });
 });
 

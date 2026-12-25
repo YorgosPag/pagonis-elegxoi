@@ -1,4 +1,4 @@
-// ΠΥΛΗ-08 (ADR-0019): κάθε PR ελέγχεται πάνω στο ΤΡΕΧΟΝ main πριν μπει. Το merge queue του GitHub υπάρχει μόνο για
+// ΠΥΛΗ-08 (εισιτήριο 918): κάθε PR ελέγχεται πάνω στο ΤΡΕΧΟΝ main πριν μπει. Το merge queue του GitHub υπάρχει μόνο για
 // repositories οργανισμών, άρα τη δουλειά την κάνει το bot: μετά το «Εγκρίνω», αν ο κλάδος είναι πίσω, update-branch, νέοι
 // έλεγχοι, και μετά merge — ένα PR τη φορά, με τη σειρά των εγκρίσεων (όπως merge queue, bors, Mergify, Kodiak).
 // Το ΔΕΚΤΟ και η έγκριση περνούν στο νέο sha ΜΟΝΟ αν το νέο commit είναι καθαρό merge του main και η διαφορά του PR
@@ -8,6 +8,12 @@ import { ERGASIA_TELEGRAM } from './egkriseis_koina.mjs';
 
 /** Τόσο κρατά τη σειρά ένα PR που ελέγχεται με το τρέχον main· μετά περνά το επόμενο (κολλημένοι έλεγχοι δεν τα σταματούν όλα). */
 export const ORIO_SEIRAS_MS = 60 * 60_000;
+/** Τόσες φορές ενημερώνεται ένα PR για μία έγκριση· αν το main προχωρά πιο γρήγορα από τους ελέγχους, σταματά με μήνυμα. */
+export const ORIO_GYRON = 3;
+/** Τόσα διαδοχικά merge του main ελέγχονται, το ένα μετά το άλλο, από τη νέα έκδοση πίσω ως την εγκεκριμένη. */
+export const ORIO_KRIKON = 5;
+/** Ο διακόπτης: `"elegxos_trexon_main": false` στο egkriseis_telegram.json ⇒ άμεσο merge, όπως πριν από την ΠΥΛΗ-08. */
+export const trexonApoRythmiseis = rythmiseis => rythmiseis?.elegxos_trexon_main !== false;
 const SHA40 = /^[0-9a-f]{40}$/;
 const sha7 = s => String(s).slice(0, 7);
 
@@ -47,6 +53,22 @@ export function katharoMerge(gh, { vasi, palio, neo }) {
   const prin = gh.diafora(main, palio);
   if (!prin || prin !== gh.diafora(main, neo)) return oxi('η διαφορά του PR άλλαξε μετά τη συγχώνευση του main');
   return { katharo: true, main };
+}
+
+/** Αλυσίδα ενημερώσεων palio → … → neo: ΚΑΘΕ κρίκος πρέπει να είναι καθαρό merge της βάσης. Ένας που δεν είναι
+ *  (αλλαγή με το χέρι, άλλος κλάδος) αρκεί για να μη μεταφερθεί τίποτα. */
+export function kathariAlysida(gh, { vasi, palio, neo }) {
+  let trexon = neo, main = null;
+  for (let i = 0; i < ORIO_KRIKON; i++) {
+    const proigoumeno = gh.goneis(trexon)?.[0];
+    if (!SHA40.test(proigoumeno || '')) break;
+    const kr = katharoMerge(gh, { vasi, palio: proigoumeno, neo: trexon });
+    if (!kr.katharo) return kr;
+    main ??= kr.main;
+    if (proigoumeno === palio) return { katharo: true, main };
+    trexon = proigoumeno;
+  }
+  return { katharo: false, giati: `το ${sha7(neo)} δεν βγαίνει από το ${sha7(palio)} μόνο με ενημερώσεις από το ${vasi}` };
 }
 
 const onomaElegxou = c => c?.name || c?.context || '';

@@ -39,7 +39,8 @@ import {
   pliktrologio, simansiAkyrosis, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
-import { ghTrexon, katharoMerge, leipounElegxoi, onomataElegxon, poioKrataSeira, sxolioMetaforas } from './trexon_main.mjs';
+import { metriseEgkrisi, metriseisSeArxeio } from './metriseis_egkriseon.mjs';
+import { ORIO_GYRON, ghTrexon, kathariAlysida, leipounElegxoi, onomataElegxon, poioKrataSeira, sxolioMetaforas, trexonApoRythmiseis } from './trexon_main.mjs';
 import {
   dosiApoRythmiseis, ergaApoConfig, fylakasSfalmatonGefyras, ghThemata, gyrosMeFylaka, mnimiSeArxeio,
   sfalmataApoRythmiseis, vasiFirebase,
@@ -372,6 +373,7 @@ const meKoumpia = (k, keimeno) => {
 
 /** Ό,τι γίνεται μετά την άμεση απάντηση σε ένα έγκυρο πάτημα (οι κλήσεις gh). apotyxia.logos = γιατί απέτυχε (για την ένδειξη). */
 async function ektelesePatima(cq, k, d, apotyxia) {
+  const patithike = toraTou(d);
   const steile = text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true });
   const telikoKoumpi = keimeno => d.tg('editMessageReplyMarkup', {
     chat_id: d.chatId, message_id: cq.message.message_id, reply_markup: endeixi(keimeno),
@@ -543,20 +545,30 @@ async function ektelesePatima(cq, k, d, apotyxia) {
   d.apofasismena.add(kleidi);
   sviseIsyxa(d, k.repo, k.n);          // δεν πετά: το ίχνος του merge γράφεται ό,τι κι αν γίνει με το αρχείο
   await metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile });
+  await metrise(d, { ...k, arxi: patithike }, 'egkrithike');
   return 'egkrithike';   // και με ελλιπές ίχνος: το merge έγινε, άρα ακολουθεί συγχρονισμός του φακέλου
 }
 
 const KEIMENO_TREXON = 'εγκρίθηκε και ελέγχεται με το τρέχον main. Μπαίνει μόνο του μόλις περάσουν οι έλεγχοι· δεν χρειάζεται να ξαναπατήσεις.';
 
+/** ΠΥΛΗ-08: ο διακόπτης των ρυθμίσεων, διαβασμένος κάθε φορά (αλλάζει χωρίς επανεκκίνηση). Δεν διαβάζεται = ανοιχτός. */
+function elegxosTrexon(d) {
+  if (!d.elegxosTrexon) return true;
+  try { return d.elegxosTrexon(); } catch (e) { d.log(`✗ διακόπτης «τρέχον main»: ${e.message}`); return true; }
+}
+
 /** ΠΥΛΗ-08: εμποδίζει κάτι το άμεσο merge ενός έτοιμου PR; null, ή { giati, meta?, piso?, vasi? }. Άγνωστο = περιμένει. */
 function perimeneiTrexon(d, gh, k) {
   if (!gh.trexon) return null;           // ψεύτικο gh παλιότερων δοκιμών· το ghCli το έχει πάντα
+  if (!elegxosTrexon(d)) return null;     // κλειστός διακόπτης: merge μόλις είναι έτοιμο, όπως πριν
   try {
-    const meta = poioKrataSeira(mnimiTou(d).oles(), k, toraTou(d));
-    if (meta) return { giati: `σειρά μετά το ${onomaPR({ n: meta.n, kod: meta.kod || '' })}`, meta: { n: meta.n, kod: meta.kod || '' } };
+    // πρώτα αν είναι πίσω: κλάδος που έχει ήδη όλο το main μπαίνει αμέσως, ό,τι κι αν ελέγχεται εκείνη την ώρα
     const vasi = gh.trexon.vasi(k.n);
     const piso = gh.trexon.piso(vasi, k.sha);
-    return piso > 0 ? { giati: `πίσω κατά ${piso} commit`, piso, vasi } : null;
+    if (piso === 0) return null;
+    const meta = poioKrataSeira(mnimiTou(d).oles(), k, toraTou(d));
+    if (meta) return { giati: `σειρά μετά το ${onomaPR({ n: meta.n, kod: meta.kod || '' })}`, meta: { n: meta.n, kod: meta.kod || '' } };
+    return { giati: `πίσω κατά ${piso} commit`, piso, vasi };
   } catch (e) { return { giati: `δεν διαβάστηκε: ${e.message.slice(0, 200)}` }; }
 }
 
@@ -565,7 +577,10 @@ function perimeneiTrexon(d, gh, k) {
 async function xekinaTrexon({ d, gh, e, pr, vasi, piso, steile }) {
   const onoma = onomaPR({ n: e.n, kod: e.kod || '' });
   mnimiTou(d).vale({ ...e, merge: undefined, eipa: true, arxiko: e.arxiko || e.sha,
-    enimerosi: { apo: e.sha, vasi, ora: toraTou(d), elegxoi: onomataElegxon(pr.elegxoi) } });
+    enimerosi: { apo: e.sha, vasi, elegxoi: onomataElegxon(pr.elegxoi),
+      // επανάληψη για την ίδια έκδοση (χάθηκε η απάντηση) δεν είναι νέος γύρος και δεν ανανεώνει το όριο της σειράς
+      ora: e.enimerosi?.apo === e.sha ? e.enimerosi.ora : toraTou(d),
+      gyroi: (e.enimerosi?.gyroi || 0) + (e.enimerosi?.apo === e.sha ? 0 : 1) } });
   try { gh.trexon.enimerose(e.n, e.sha); } catch (err) {
     // το GitHub ενημερώνει ασύγχρονα: αν το head άλλαξε ήδη, η άρνηση δεν είναι σφάλμα· το νέο commit κρίνεται στον επόμενο γύρο
     let allaxe = false;
@@ -588,7 +603,7 @@ async function metaferePouEgkrithike(d, gh, k, e, pr) {
   const thelei = xreiazetaiElegxoClaude({ klados: pr.klados, etiketes: [], diadromes: pr.diadromes });
   if (thelei && claude.a.simansi !== 'dekto') return 'ο τελευταίος έλεγχος του Claude δεν είναι ΔΕΚΤΟ';
   let kr;
-  try { kr = katharoMerge(gh.trexon, { vasi: e.enimerosi.vasi, palio: e.sha, neo: pr.sha }); } catch (err) {
+  try { kr = kathariAlysida(gh.trexon, { vasi: e.enimerosi.vasi, palio: e.sha, neo: pr.sha }); } catch (err) {
     if (prosorinoSfalma(err.message)) throw err;
     return `δεν επιβεβαιώθηκε ότι η διαφορά έμεινε ίδια (${err.message.slice(0, 150)})`;
   }
@@ -698,6 +713,10 @@ async function miaAnamoni(e, d) {
     const perimenei = perimeneiTrexon(d, gh, k);
     if (perimenei) {
       if (!perimenei.piso) return 'anamoni';
+      if (metaferthike && (e.enimerosi.gyroi || 0) >= ORIO_GYRON) {
+        return telos('gyroi', `⚠️ PR ${onoma}: ενημερώθηκε ${ORIO_GYRON} φορές και το main προχώρησε πάλι πριν μπει. Δεν έγινε merge· η έγκρισή σου έκλεισε, `
+          + `το ΔΕΚΤΟ μένει. ${NEA_KOUMPIA}\n${pr.url}`);
+      }
       const sfalma = await xekinaTrexon({ d, gh, e, pr, vasi: perimenei.vasi, piso: perimenei.piso, steile });
       if (!sfalma) return 'trexon-main';
       const grafike = entoli(d, gh, k, ENTOLES.merge, `Ο κλάδος δεν ενημερώθηκε από το ${perimenei.vasi}: ${sfalma.slice(0, 300)}. Χρειάζεται merge του ${perimenei.vasi} στον κλάδο (πιθανότατα συγκρούσεις).`);
@@ -731,6 +750,16 @@ async function miaAnamoni(e, d) {
   return 'anamoni';
 }
 
+const KATALIXEIS = { egkrithike: 'mpike', kokkinoi: 'kokkinoi', 'nea-ekdosi': 'nea-ekdosi', allages: 'allages', gyroi: 'gyroi', sfalma: 'sfalma', lixi: 'lixi' };
+/** ΠΥΛΗ-08: μία εγγραφή ανά έγκριση που κατέληξε, μόνο με ανοιχτό διακόπτη (για να συγκρίνονται όμοια). */
+async function metrise(d, e, r) {
+  if (!KATALIXEIS[r] || !d.metriseis || !elegxosTrexon(d)) return;
+  await metriseEgkrisi({ mnimi: d.metriseis, log: d.log, steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }) }, {
+    pr: `${e.repo}#${e.n}`, telos: KATALIXEIS[r], patima: e.arxi, ms: Math.max(0, toraTou(d) - e.arxi),
+    gyroi: e.enimerosi?.gyroi || 0, xathikeDekto: r === 'nea-ekdosi' && e.enimerosi?.apo === e.sha,   // η ενημέρωση, όχι νέα δουλειά στον κλάδο
+  });
+}
+
 /** ΠΥΛΗ-04: όλες οι εγκρίσεις σε αναμονή, μία-μία· σφάλμα σε μία δεν σταματά τις άλλες (ξαναδοκιμάζεται στον επόμενο γύρο).
  *  Επιστρέφει τι έγινε με καθεμία («egkrithike» ⇒ ακολουθεί συγχρονισμός του φακέλου, όπως μετά από πάτημα). */
 export async function elegxeAnamones(d) {
@@ -745,8 +774,9 @@ export async function elegxeAnamones(d) {
     try {
       const r = await miaAnamoni(e, d);
       apotelesmata.push(r);
+      await metrise(d, e, r);
       // TG-ΚΟΥΜΠΙΑ-01: τα μηνύματα του PR στο μητρώο δείχνουν την κατάληξη, χωρίς κουμπιά
-      const katastasi = { egkrithike: 'mpike', idi: 'mpike', kleisto: 'kleisto', 'aporrifthike-idi': 'aporrifthike', kokkinoi: 'akyrothike', 'nea-ekdosi': 'akyrothike' }[r];
+      const katastasi = { egkrithike: 'mpike', idi: 'mpike', kleisto: 'kleisto', 'aporrifthike-idi': 'aporrifthike', kokkinoi: 'akyrothike', 'nea-ekdosi': 'akyrothike', gyroi: 'akyrothike' }[r];
       if (katastasi && d.mitroo) {
         await enimeroseMinymataPR(d, e.repo, e.n, katastasi, { sha: katastasi === 'akyrothike' ? e.sha : null });
         if (katastasi === 'akyrothike' && e.arxiko && e.arxiko !== e.sha) await enimeroseMinymataPR(d, e.repo, e.n, katastasi, { sha: e.arxiko });
@@ -825,6 +855,8 @@ async function trexe() {
   const d = {
     mitroo,
     chatId: String(rythmiseis.chat_id), tg: meKatagrafi(telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), mitroo), gh: pelatesGh(repo => ghCli(repo, spawnSync, { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
+    elegxosTrexon: () => trexonApoRythmiseis(JSON.parse(readFileSync(RYTHMISEIS, 'utf8'))),   // ΠΥΛΗ-08: ο διακόπτης
+    metriseis: metriseisSeArxeio(join(FAKELOS, 'egkriseis_metriseis.json')),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
     mitrooErgasion: () => enimeroseMitroo({ log: m => d.log(m) }),
