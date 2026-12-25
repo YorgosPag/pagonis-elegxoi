@@ -23,7 +23,7 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
     await pontiki('mouseReleased', x, y, { button: 'left', clickCount: 1, modifiers });
     await yp(150);
   };
-  // ΤΕΣΤ-ΑΣΤΑΘ-02 (#751): οι κινήσεις με πατημένο κουμπί δηλώνουν και το button: 'left', όπως ένα αληθινό σύρσιμο (και
+  // Οι κινήσεις με πατημένο κουμπί δηλώνουν και το button: 'left', όπως ένα αληθινό σύρσιμο (και
   // όπως το στέλνουν Puppeteer / Playwright). Με button 'none' ο Chromium θεωρεί το κουμπί αφημένο και ακυρώνει το pointer
   // capture του OrbitControls (lostpointercapture χωρίς release)· τότε το ploigisi.js ξεχνά τον δείκτη και η κάμερα δεν
   // γυρίζει. Συνέβαινε μόνο όταν το capture είχε προλάβει να ενεργοποιηθεί πριν από την πρώτη κίνηση, γι' αυτό ήταν ασταθές.
@@ -116,7 +116,7 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
     assert.equal(await kamera(), prin);
     await s.trexe(`__v3.parathyro(false);`);
     // χωρίς εργαλείο και χωρίς Shift: το σύρσιμο γυρίζει την κάμερα, όπως πριν
-    // Ένα σύρσιμο, χωρίς επαναλήψεις (#751): περιμένουμε τη συνθήκη «η κάμερα άλλαξε», όχι σταθερό χρόνο
+    // Ένα σύρσιμο, χωρίς επαναλήψεις: περιμένουμε τη συνθήκη «η κάμερα άλλαξε», όχι σταθερό χρόνο
     await syre([x + 20, y + 20], [x - 60, y - 20], 0);
     await s.perimene(`__v3.eswteriko.camera.position.toArray().map(v => v.toFixed(3)).join() !== '${prin}'`, 'το σύρσιμο χωρίς Shift γύρισε την κάμερα', 10_000);
     assert.notEqual(await kamera(), prin);
