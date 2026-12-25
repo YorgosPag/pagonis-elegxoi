@@ -33,8 +33,11 @@ export const PLIRIS = [
 export const ADIAFORA = /\.md$/;
 const SELIDES = /^public\/(?:index|meleti)\.html$/;
 /** Τεστ που σαρώνει φάκελο (π.χ. όλα τα public/v3/*.js, όλα τα *.md): διαβάζει αρχεία χωρίς να τα ονομάζει, άρα τρέχει πάντα.
- *  Μόνο στα ίδια τα .test.mjs: τα modules σαρώνουν φακέλους δεδομένων που τους δίνει το τεστ, και τα βοηθητικά ⇒ ΟΛΗ η σουίτα. */
+ *  Μόνο στα ίδια τα .test.mjs: τα modules σαρώνουν φακέλους δεδομένων που τους δίνει το τεστ, και τα βοηθητικά ⇒ ΟΛΗ η σουίτα.
+ *  Εξαίρεση: module που ζητά από το git τη λίστα των αρχείων (SAROSI_REPO). */
 export const SAROSI = /\breaddirSync\b|\breaddir\(|\bopendir|\bglob(?:Sync)?\(|ls-files/;
+/** Module που σαρώνει το ίδιο το repository (git ls-files / ls-tree): κάθε τεστ που φτάνει σε αυτό τρέχει πάντα. */
+export const SAROSI_REPO = /['"`\s]ls-(?:files|tree)\b/;
 const ONOMA = /[\p{L}\p{N}_.-]+\.[A-Za-z0-9]{1,6}/gu;
 const DYNAMIKO = /\bimport\(\s*(?!['"][^'"]*['"]\s*\)|`[^`$]*`\s*\))(`[^`]*`|[^)]*)/g;
 const diafygi = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -73,10 +76,12 @@ export function epireazomena(allagmena, { arxeia, keimeno, yparxei }) {
   const exartomena = new Map(); // p → Set(αρχεία κώδικα που εξαρτώνται από το p)
   const dynamika = [];
   const sarotes = [];
+  const modulesRepo = [];
   for (const s of arxeia) {
     if (!KODIKAS.test(s)) continue;
     let t; try { t = xorisSxolia(keimeno(s)); } catch { dynamika.push([s, /./]); continue; }
     if (TEST.test(s) && SAROSI.test(t)) sarotes.push(s);
+    if (!TEST.test(s) && SAROSI_REPO.test(t)) modulesRepo.push(s);
     for (const m of t.matchAll(DYNAMIKO)) dynamika.push([s, motivo(s, m[1])]);
     for (const on of new Set(t.match(ONOMA) || [])) for (const p of kataOnoma.get(basename(on)) || []) {
       if (p === s) continue;
@@ -103,6 +108,7 @@ export function epireazomena(allagmena, { arxeia, keimeno, yparxei }) {
   // τεστ που φτάνουν σε κώδικα που σαρώνει φάκελο: τρέχουν σε κάθε PR (δεν ξέρουμε ποια αρχεία διαβάζουν)
   const panta = new Set();
   for (const s of sarotes) panta.add(s);
+  for (const m of modulesRepo) for (const t of testsPou(m)) panta.add(t);
   const tests = new Set(panta);
   if (panta.size) logoi.push(`πάντα ${panta.size} τεστ που σαρώνουν φακέλους: ${[...panta].map(s => basename(s)).sort().join(', ')}`);
   for (const p of lista) {
