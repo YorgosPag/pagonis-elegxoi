@@ -352,10 +352,10 @@ export async function vroxosPylis(d, { perimene = ms => new Promise(r => setTime
   }
 }
 
-/** Το κύριο νήμα ξεκινά τον worker της πύλης. ftiaxe() = new Worker(…). Μηνύματα { log } πάνε στο log του bot.
+/** Το κύριο νήμα ξεκινά τον worker της πύλης. ftiaxe() = new Worker(…). Μηνύματα { log } πάνε στο log του bot, { lixi } στον φύλακα λήξεων.
  *  Αν ο worker πέσει (error / exit χωρίς stamata), zei() = false και το bot ξανατρέχει την πύλη μέσα στον βρόχο του
  *  (όπως πριν): η πύλη δεν σταματά ποτέ. */
-export function ergatisPylis({ ftiaxe, log, onoma = 'πύλη' }) {   // onoma: και για τη γέφυρα θεμάτων (TG-ΤΑΧ-01)
+export function ergatisPylis({ ftiaxe, log, onoma = 'πύλη', pesLixi = () => {} }) {   // onoma: και για τη γέφυρα θεμάτων (TG-ΤΑΧ-01)
   let zei = false, stamatise = false, w = null;
   try {
     w = ftiaxe();
@@ -364,7 +364,7 @@ export function ergatisPylis({ ftiaxe, log, onoma = 'πύλη' }) {   // onoma: 
     log(`✗ ${onoma}: ο worker δεν ξεκίνησε (${e.message}) — η ${onoma} τρέχει μέσα στον βρόχο`);
     return { zei: () => false, stamata: async () => {} };
   }
-  w.on('message', m => { if (m && typeof m.log === 'string') log(m.log); });
+  w.on('message', m => { if (m && typeof m.log === 'string') log(m.log); if (typeof m?.lixi === 'boolean') pesLixi(m.lixi); });
   w.on('error', e => { zei = false; log(`✗ ${onoma}: ο worker έπεσε (${String(e?.message ?? e).slice(0, 300)}) — η ${onoma} τρέχει μέσα στον βρόχο`); });
   w.on('exit', code => {
     if (zei && !stamatise) log(`✗ ${onoma}: ο worker τερμάτισε (κωδικός ${code}) — η ${onoma} τρέχει μέσα στον βρόχο`);
