@@ -97,6 +97,28 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στ
   };
 }
 
+/**
+ * Πολλοί ελεγκτές σε μία ομάδα (π.χ. «Έπιπλα»: του IFC και των στρώσεων της μελέτης): η εντολή πηγαίνει σε όλους, η θέση
+ * είναι κοινή μόνο όταν συμφωνούν όσοι έχουν στοιχεία (αλλιώς null = μικτή), οι λίστες «Χωρίς πηγή» ενώνονται.
+ */
+export function mazi(...elegktes) {
+  const l = elegktes.filter(Boolean);
+  if (l.length < 2) return l[0] ?? null;
+  const me = () => { const m = l.filter(c => c.plithos() > 0); return m.length ? m : l.slice(0, 1); };
+  return {
+    pros(t, o) { l.forEach(c => c.pros(t, o)); },
+    stoxos: () => { const s = new Set(me().map(c => c.stoxos())); return s.size === 1 ? [...s][0] : null; },
+    evros: () => {
+      const e = me().map(c => c.evros?.() ?? (c.stoxos() == null ? null : { min: c.stoxos(), max: c.stoxos(), mesi: c.stoxos() })).filter(Boolean);
+      if (!e.length) return null;
+      return { min: Math.min(...e.map(x => x.min)), max: Math.max(...e.map(x => x.max)), mesi: e.reduce((s, x) => s + x.mesi, 0) / e.length };
+    },
+    metaXtisimo() { l.forEach(c => c.metaXtisimo()); },
+    choris: () => l.flatMap(c => c.choris()),
+    plithos: () => l.reduce((s, c) => s + c.plithos(), 0),
+  };
+}
+
 /** Οι επιλογές «Ποια» της ομάδας «Φύλλα». Το «Κύριο» φαίνεται μόνο όταν κάποιο κούφωμα το δηλώνει στα δεδομένα. */
 export const POIA_FYLLA = Object.freeze([['ola', 'Όλα'], ['epilegmena', 'Επιλεγμένα'], ['kyrio', 'Κύριο']]);
 /** Οι λειτουργίες της ομάδας «Φύλλα». Η επιλογή φαίνεται μόνο όταν κάποιο στοιχείο δηλώνει ανάκλιση. */
@@ -149,17 +171,24 @@ export function syndeseKiniseis(THREE, v3, riza, {
   raf, meiomeni,
   moduls = Promise.all([import('./skiastra_ifc.js'), import('./epipla_ifc.js'), import('./fylla_ifc.js')]),
   zones = import('./zones_ui.js'),
+  epiplaStroseon = null,
 } = {}) {
   const egg = riza?.ownerDocument || riza, para = egg?.defaultView;
   raf ||= f => (para?.requestAnimationFrame ? para.requestAnimationFrame(f) : setTimeout(f, 16));
   meiomeni ||= () => !!para?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   // ΖΩΝΕΣ-ΛΕΙΤ-01: η λίστα συγκρούσεων ζωνών μπαίνει δίπλα στα «Έπιπλα»· αν δεν φορτώσει, τα κουμπιά δουλεύουν κανονικά.
   const Z = Promise.resolve(zones).catch(e => { console.warn('[v3] ζώνες λειτουργίας:', e); return null; });
-  return Promise.all([moduls, Z]).then(([[S, E, F], Zm]) => {
+  // το anoigma_fyllon.js μόνο όταν η σελίδα δίνει έπιπλα στρώσεων· αν δεν φορτώσει, μένουν τα έπιπλα του IFC
+  const Am = epiplaStroseon?.elegktis ? import('./anoigma_fyllon.js').catch(e => { console.warn('[v3] έπιπλα στρώσεων:', e); return null; }) : null;
+  return Promise.all([moduls, Z, Am]).then(([[S, E, F], Zm, A]) => {
     const o = { THREE, v3, raf, meiomeni };
     const pigaine = l => pigaineSe(v3, l, 'kiniseis');
+    // ΚΙΝ-02: τα έπιπλα των στρώσεων της μελέτης (ντουλάπια, συρτάρια) στην ίδια ομάδα «Έπιπλα», με τον ελεγκτή ανοίγματος
+    // της σελίδας (ένας μηχανισμός, μία κατάσταση): {elegktis, kinita} από τη σελίδα· χωρίς αυτό, μόνο τα έπιπλα του IFC.
+    const stroseis = ({ raf: r, meiomeni: m }) => (epiplaStroseon?.elegktis && A?.kinisiStroseon
+      ? A.kinisiStroseon({ ...epiplaStroseon, raf: r, meiomeni: m, sxediase: () => v3.sxediase?.() }) : null);
     const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg, onomata: ['ρολό', 'ρολά'], pigaine }),
-                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'], pigaine }),
+                 syndeseKinisi(riza?.querySelector('#kinEpipla'), mazi(E.epiplaOrofon(o), stroseis(o)), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'], pigaine }),
                  // σελίδα χωρίς #kinFylla: τίποτα (ούτε ελεγκτής που θα κινούσε τα ίδια φύλλα με άλλον μηχανισμό)
                  F?.fyllaOrofonKinisi && riza?.querySelector('#kinFylla')
                    ? syndeseFylla(riza.querySelector('#kinFylla'), F.fyllaOrofonKinisi(o), { doc: egg, pigaine,
