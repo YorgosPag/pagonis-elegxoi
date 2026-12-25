@@ -18,6 +18,7 @@ const ID_STYLE = 'v3-grammi-style';
 
 const CSS = `
 [data-entoli]{display:inline-flex;align-items:center;gap:5px;min-height:24px;min-width:24px;box-sizing:border-box}
+@media (pointer:coarse){[data-entoli]{min-height:var(--touch,44px);min-width:var(--touch,44px)}}
 [data-entoli][hidden]{display:none}
 .v3-eik{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 [data-entoli]>.v3-eik{pointer-events:none}
