@@ -58,7 +58,7 @@ export function emfanisi(ctx) {
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
   function ftiaxeAkmes(r) {
     r.ekdosiAkmon = ekdosiOrofou(r);
-    r.akmes = new THREE.LineSegments(geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null }));   // #484: ανοχή μόνο πάνω στο δικό τους στοιχείο
+    r.akmes = new THREE.LineSegments(geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
     r.akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
     r.akmes.name = `akmes-${r.id}`; r.akmes.raycast = () => {};
     r.group.add(r.akmes);
@@ -128,7 +128,7 @@ export function emfanisi(ctx) {
     uIerarxia.value = syrma ? 0 : 1;
     meAkmesTora = meAkmes;
     akmiXroma.copy(melani); if (tropos === 'skiasi' || tropos === 'xray') akmiXroma.lerp(xarti, APALOTITA_AKMON);
-    const styl = tropos === 'skiasi' ? ctx.styl : null;   // #466: το «Σχηματικό» ορίζει ακμές και τζάμια του (styl_provolis.js)
+    const styl = tropos === 'skiasi' ? ctx.styl : null;   // Το «Σχηματικό» ορίζει ακμές και τζάμια του (styl_provolis.js)
     if (styl) akmiXroma.set(styl.akmes.xroma);   // «Σκίαση»: σκούρο γκρι, όχι μαύρο· «Γραμμές»: μελάνι, όπως στο χαρτί
     const x = leitourgia === 2 ? xarti.clone().lerp(melani, 0.2) : xarti;
     uniforms.uXarti.value.set(x.r, x.g, x.b, leitourgia);
@@ -170,7 +170,7 @@ export function emfanisi(ctx) {
   return {
     uniforms, efarmogi, thema, prinTiSxediasi, lod, pleyres, ananeosi,
     /**
-     * 3D-ΟΡΟΦ-02 (#279): η γεωμετρία των ακμών του ορόφου (ΙΔΙΕΣ με της προβολής, μία φορά ανά όροφο), και για όροφο που δεν
+     * 3D-ΟΡΟΦ-02: η γεωμετρία των ακμών του ορόφου (ΙΔΙΕΣ με της προβολής, μία φορά ανά όροφο), και για όροφο που δεν
      * φαίνεται: τα φαντάσματα (fantasmata.js) τη μοιράζονται, δεν ξαναϋπολογίζουν. null αν ο όροφος δεν έχει φορτωθεί.
      */
     akmesOrofou(r) {
