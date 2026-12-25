@@ -93,7 +93,10 @@ export const ZEVGI_ANTITHESIS = Object.freeze([
   ['energo-keimeno', 'energo'], ['sfalma-keimeno', 'sfalma'], ['proeidopoiisi-keimeno', 'proeidopoiisi'], ['ok-keimeno', 'ok'],
 ]);
 
-/** Τα ζεύγη γραφικού / φόντου (περίγραμμα, ενεργή κατάσταση, εστίαση) που πρέπει να περνούν 3:1 (WCAG 1.4.11). */
+/** Ελάχιστη αντίθεση γραφικού / κατάστασης στοιχείου προς το γύρω φόντο. Πηγή: WCAG 2.2, 1.4.11 (https://www.w3.org/TR/WCAG22/#non-text-contrast). */
+export const ORIO_GRAFIKON = 3;
+
+/** Τα ζεύγη γραφικού / φόντου (περίγραμμα, ενεργή κατάσταση, εστίαση) που πρέπει να περνούν το ORIO_GRAFIKON. */
 export const ZEVGI_GRAFIKON = Object.freeze([
   ['energo', 'grammi-fonto'], ['grammi-perigramma', 'grammi-fonto'], ['estiasi', 'grammi-fonto'], ['keimeno-xamilo', 'epifaneia'],
 ]);
