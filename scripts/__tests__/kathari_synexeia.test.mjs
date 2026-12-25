@@ -138,7 +138,7 @@ describe('εκκίνηση: κάθε φρένο', () => {
   });
 });
 
-describe('ΡΟΗ-14 (#929): σύνδεση της αυτόματης συνομιλίας', () => {
+describe('ΡΟΗ-14: σύνδεση της αυτόματης συνομιλίας', () => {
   const PSEYTIKO = ['sk', 'ant', 'dokimi'].join('-');   // συνθετικό, δεν είναι κλειδί
   test('η νέα συνομιλία δεν παίρνει τα κλειδιά API, με οποιαδήποτε γραφή· τα άλλα μένουν', () => {
     const env = { PATH: 'p', ANTHROPIC_API_KEY: 'a', anthropic_auth_token: 'b', PAGONIS_SYNEXEIA: 'palio' };
