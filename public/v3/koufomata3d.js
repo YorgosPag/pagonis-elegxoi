@@ -1,4 +1,4 @@
-// 3D-ΚΟΥΦ-01 (#51): ο οδηγός του LOD κουφωμάτων στον πυρήνα (η λογική είναι στο lod_koufomaton.js, όπως το metrisi.js με το metrisi3d.js).
+// 3D-ΚΟΥΦ-01: ο οδηγός του LOD κουφωμάτων στον πυρήνα (η λογική είναι στο lod_koufomaton.js, όπως το metrisi.js με το metrisi3d.js).
 // Λειτουργεί ΜΟΝΟ αν η σελίδα δώσει r.fortosiKonta (async id → ArrayBuffer | Uint8Array | {sha, b64}) ΚΑΙ ο όροφος δηλώνει στο ευρετήριο
 // `koufomata_konta: { sha256 }`. Αλλιώς δεν κάνει τίποτα και η σελίδα μένει όπως σήμερα (το σημερινό μακρινό GLB).
 //
@@ -12,7 +12,7 @@ import { STROSI_ID } from './akmes_id.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
 /**
- * polygonOffset [factor, units] των κοντινών (ΑΚΜΕΣ-ΚΟΥΦ-01, #500): ΜΟΝΟ units, όπως οι όψεις του #487 (logiki.OFFSET_KLISIS).
+ * polygonOffset [factor, units] των κοντινών (ΑΚΜΕΣ-ΚΟΥΦ-01): ΜΟΝΟ units, όπως οι όψεις (logiki.OFFSET_KLISIS).
  * Με factor −4 μια ξυστή όψη ερχόταν μπροστά ως 4 px κλίσης βάθους (εκατοστά), και το πλαίσιο περνούσε μπροστά από τα φιλαράκια
  * του ρολού. Με ίδια κλίση (0) σε κοντινά και μακρινά, η σειρά όπου συμπίπτουν τη δίνουν μόνο τα units: −4 < +1..+3 του μακρινού.
  */
@@ -77,7 +77,7 @@ export function koufomata3d(ctx) {
         }
       });
       st.zevgaria = antistoixisi(rec.feats, st.koufomata.map(k => k.id), featsKonta).zevgaria;
-      // #484: τα αδιαφανή κοντινά μέρη γράφουν στο ID buffer με το id του κουφώματος του ορόφου, ώστε οι ακμές του να
+      // τα αδιαφανή κοντινά μέρη γράφουν στο ID buffer με το id του κουφώματος του ορόφου, ώστε οι ακμές του να
       // κρατούν την ανοχή βάθους πάνω του και να κρύβονται αυστηρά πίσω από ξένα στοιχεία (akmes_id.js).
       for (const [kid, jj] of st.zevgaria) for (const j of jj) for (const m of st.meri.get(j) || []) {
         if (m.userData.idStathero !== undefined || m.material.transparent) continue;

@@ -145,11 +145,41 @@ test('ADR-0018 §4: επιλεγμένη σειρά πίνακα — κείμε�
   }
 });
 
-test('ADR-0018 §1: δύο βάρη γραμμάτων — κανένα 300 / 700 με το χέρι στα modules', () => {
+/** Βάρη εκτός ADR-0018 §1 σε κώδικα: ιδιότητα font-weight / fontWeight, συντομογραφία font, tokens light / bold. */
+function lathosVari(k) {
+  const v = [];
+  for (const m of k.matchAll(/font-?weight['"]?\s*:\s*['"]?([^;,}'"`\n]*)/gi)) {
+    if (!/^(400|600|var\(--fw-(regular|semibold)\)|inherit)(\s*!important)?$/.test(m[1].trim())) v.push(m[0]);
+  }
+  for (const m of k.matchAll(/(?<![\w-])font['"]?\s*:\s*['"`]?([^;}'"`\n]*)/g)) {
+    // αριθμός χωρίς μονάδα που δεν είναι διάστιχο (/1.2) = βάρος
+    const varos = m[1].replace(/var\([^)]*\)/g, ' ').match(/(?<![\w./-])(?:bold(?:er)?|lighter|\d+)(?![\w.%-])/gi) ?? [];
+    if (varos.some((x) => x !== '400' && x !== '600')) v.push(m[0]);
+  }
+  return [...v, ...(k.match(/--fw-(?:light|bold)/g) ?? [])];
+}
+
+test('ADR-0018 §1: ο έλεγχος των βαρών πιάνει κάθε μορφή', () => {
+  for (const k of ['font: 700 12px/1.2 Inter', "font: '700 12px/1.2 Inter'", 'font:italic 500 var(--fs-xs) var(--font)', 'font:bold 12px Inter',
+    'font-weight: 500', 'font-weight:300', 'font-weight:800;', "fontWeight: '900'", 'fontWeight: 700,', 'font-weight:bolder', 'font:var(--fw-bold) 12px Inter']) {
+    assert.notDeepEqual(lathosVari(k), [], k);
+  }
+  for (const k of ['font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font)', "font: '600 12px/1.4 Inter'", 'font:400 12px/18px Inter', "font: 'inherit'",
+    'font:var(--fs-sm) var(--font)', 'font-weight:600', 'font-weight:var(--fw-regular)', "fontWeight: 'var(--fw-semibold)'", 'font-weight:inherit}']) {
+    assert.deepEqual(lathosVari(k), [], k);
+  }
+});
+
+test('ADR-0018 §1: δύο βάρη γραμμάτων — μόνο 400 / 600 (ή τα tokens τους, ή inherit) στα modules', () => {
   const v3 = readdirSync(new URL('../../public/v3/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `v3/${f}`);
   const rizas = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.js'));
-  for (const f of [...v3, ...rizas]) {
-    assert.doesNotMatch(ana(f), /font-?weight['"]?\s*:\s*['"]?(?:300|700|bold)|--fw-(?:light|bold)/i, f);
+  for (const f of [...v3, ...rizas]) assert.deepEqual(lathosVari(ana(f)), [], f);
+});
+
+test('ADR-0018 §1: το έντονο κείμενο των modules έχει την κλάση k-entono, με βάρος 600', () => {
+  assert.match(ana('koino.css'), /^\.k-entono\{font-weight:var\(--fw-semibold\)\}$/m);
+  for (const f of readdirSync(new URL('../../public/v3/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
+    assert.doesNotMatch(ana(`v3/${f}`), /<(?:b|strong)>/, `${f}: σκέτο <b> παίρνει 700 από τον browser`);
   }
 });
 

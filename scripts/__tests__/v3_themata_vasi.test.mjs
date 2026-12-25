@@ -1,4 +1,4 @@
-// ΣΥΝ-01 (#56 / #61 σημ. 7): κοινά θέματα 3D στη Realtime Database (v3/themata_vasi.js), με ψεύτικη βάση στη μνήμη.
+// ΣΥΝ-01: κοινά θέματα 3D στη Realtime Database (v3/themata_vasi.js), με ψεύτικη βάση στη μνήμη.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { themaDiorthosis, prosthikiSxoliou } from '../../public/v3/themata_bcf.js';

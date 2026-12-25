@@ -2,10 +2,10 @@
 // ελέγχεται με τεστ. Ανεβαίνουν:
 //   index                       = το montelo_3d_index.json, ως ένα κείμενο
 //   <όροφος>                    = {"sha", "b64"} του montelo_3d_<id>.glb, για κάθε όροφο του index.orofoi
-//   xoroi (3D-ΜΕΣΑ-01, #44)     = {"sha", "b64"} του GLB των χώρων IfcSpace, ΜΟΝΟ του αρχείου που δηλώνει το index.xoroi,
+//   xoroi (3D-ΜΕΣΑ-01)     = {"sha", "b64"} του GLB των χώρων IfcSpace, ΜΟΝΟ του αρχείου που δηλώνει το index.xoroi,
 //                                 και μόνο αν τα bytes και το sha256 του είναι αυτά του index. Αν το index το δηλώνει αλλά
 //                                 το αρχείο λείπει, το ανέβασμα συνεχίζει χωρίς αυτό (όπως ως τώρα), με σημείωση.
-//   domatia (ΑΝΕΒ-ΔΩΜ-01, #546)  = το ίδιο για το GLB των δωματίων (index.domatia, pagonis-bim#346), με τους ίδιους ελέγχους.
+//   domatia (ΑΝΕΒ-ΔΩΜ-01)  = το ίδιο για το GLB των δωματίων (index.domatia), με τους ίδιους ελέγχους.
 // Κάθε άλλο GLB στον φάκελο = σφάλμα (ποτέ αρχείο που δεν περιγράφει το index).
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

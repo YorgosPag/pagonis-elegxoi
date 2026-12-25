@@ -1,4 +1,4 @@
-// 3D-ΚΟΥΦ-01 (#51): ο οδηγός LOD κουφωμάτων του πυρήνα, σε συνθετικά δεδομένα (χωρίς browser και χωρίς πραγματικό GLB).
+// 3D-ΚΟΥΦ-01: ο οδηγός LOD κουφωμάτων του πυρήνα, σε συνθετικά δεδομένα (χωρίς browser και χωρίς πραγματικό GLB).
 import './v3_three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,7 +108,7 @@ test('ο πυρήνας το συνδέει lazy και το καθαρίζει 
   for (const s of ["import { koufomata3d } from './koufomata3d.js'", "typeof r.fortosiKonta === 'function'", 'ctx.koufomata?.katastrofi()', 'ctx.fortoseKonta = ']) assert.ok(p.includes(s), s);
 });
 
-// ΑΚΜΕΣ-ΚΟΥΦ-01 (#500, Refs #484): μοντέλο του polygonOffset όπως στο v3_akmes_offset (FOV 38°, 24 bit, 900 px).
+// ΑΚΜΕΣ-ΚΟΥΦ-01 (Refs): μοντέλο του polygonOffset όπως στο v3_akmes_offset (FOV 38°, 24 bit, 900 px).
 test('ΑΚΜΕΣ-ΚΟΥΦ-01: σε ξυστή γωνία το κοντινό πλαίσιο πίσω από τα φιλαράκια ΔΕΝ περνά μπροστά τους· συμπτωματικά μένει μπροστά από το μακρινό', () => {
   const n = 0.1, f = 2000, r = 2 ** -24, H = 900, fov = 38 * Math.PI / 180, rad = t => t * Math.PI / 180;
   const mAnaPx = d => d * 2 * Math.tan(fov / 2) / H;

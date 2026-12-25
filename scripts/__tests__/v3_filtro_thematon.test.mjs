@@ -83,7 +83,7 @@ test('λίστα: κλειστά κρυφά, μετρητές, «n προς έλ
   assert.equal(riza.querySelector('[data-guid="00000001-0000-4000-8000-000000000000"] .v3-themata-epalitheusi'), null);
   assert.equal(riza.querySelectorAll('.v3-themata-epalitheusi').length, 2);
   assert.equal(riza.querySelectorAll('.v3-themata-epanafora').length, 2);
-  assert.equal(riza.querySelector('.v3-themata-epalitheusi').textContent, 'Επαλήθευση — Κλείσιμο'); // ΕΙΚ-02 (#530): χωρίς σύμβολο Unicode
+  assert.equal(riza.querySelector('.v3-themata-epalitheusi').textContent, 'Επαλήθευση — Κλείσιμο'); // ΕΙΚ-02: χωρίς σύμβολο Unicode
   assert.equal(riza.querySelector('.v3-themata-epanafora').textContent, '↺ Επαναφορά (Ανοιχτό)');
 
   // κουμπί κατάστασης «Προς έλεγχο» → μόνο αυτές

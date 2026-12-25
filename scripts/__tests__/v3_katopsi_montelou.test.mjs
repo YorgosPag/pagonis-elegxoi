@@ -1,4 +1,4 @@
-// ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): η στρώση «Κάτοψη μοντέλου» της σελίδας (public/v3/katopsi_montelou.js), χωρίς browser.
+// ΚΑΤ-ΜΟΝΤΕΛΟ-01: η στρώση «Κάτοψη μοντέλου» της σελίδας (public/v3/katopsi_montelou.js), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

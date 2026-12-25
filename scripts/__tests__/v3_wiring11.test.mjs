@@ -1,4 +1,4 @@
-// ΘΕΜ-ΠΙΝΕΖΑ (#231), wiring11: οι κλήσεις που κάνει η πηγή ΕΛΕΓΧΟΙ.html στην κάτοψη της «Κάτοψη + 3D».
+// ΘΕΜ-ΠΙΝΕΖΑ, wiring11: οι κλήσεις που κάνει η πηγή ΕΛΕΓΧΟΙ.html στην κάτοψη της «Κάτοψη + 3D».
 // Shift+σύρσιμο = v3.epilogi.parathyroKatopsis(logiki.orthogonio(A, B) με y = −y του SVG, eidosParathyrou, 'prosthesi' | 'enallagi')·
 // Ctrl+κλικ = v3.epilogi.apoKatopsi(x, y, undefined, {tropos: 'enallagi'}). Ψεύτικο ctx, χωρίς browser.
 import assert from 'node:assert/strict';
@@ -78,7 +78,7 @@ test('Ctrl+κλικ στην κάτοψη (apoKatopsi, tropos enallagi): μπα�
   assert.deepEqual(gids(epilegmena(gegonota)), ['A'], 'απλό κλικ: νέα επιλογή');
 });
 
-test('#263: η επιστροφή του apoKatopsi φέρνει ΟΛΗ την επιλογή (ola, plithos), όπως το συμβάν — η κάτοψη ζωγραφίζει απ’ αυτήν', () => {
+test('η επιστροφή του apoKatopsi φέρνει ΟΛΗ την επιλογή (ola, plithos), όπως το συμβάν — η κάτοψη ζωγραφίζει απ’ αυτήν', () => {
   const { e, gegonota, ktypa } = neoCtx();
   ktypa(0); const p1 = e.api.apoKatopsi(1.5, -3.5);
   assert.deepEqual(gids(p1), ['A']);

@@ -1,4 +1,4 @@
-// ΕΠΙΛ-02 (#134), φάση 2: σύνδεση του meri.js στην επιλογή του 3D (epilogi.js). Κλικ = όλο το σύνολο, Tab / Shift+Tab = μέρος,
+// ΕΠΙΛ-02, φάση 2: σύνδεση του meri.js στην επιλογή του 3D (epilogi.js). Κλικ = όλο το σύνολο, Tab / Shift+Tab = μέρος,
 // Enter = μέσα στο υπο-σύνολο, Esc = ένα επίπεδο πίσω, διπλό κλικ = ένα επίπεδο μέσα. Ψεύτικα δεδομένα, χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -194,7 +194,7 @@ test('Ctrl+κλικ βάζει / βγάζει όλο το σύνολο· ανά�
   t.ak.abort();
 });
 
-// --- #732: ρολό με κόμβο κουρτίνας ΧΩΡΙΣ γεωμετρία. Παράθυρο Π → ρολό Ρ → κουρτίνα Κρ → φυλλαράκια· κάσα στο Π.
+// ---: ρολό με κόμβο κουρτίνας ΧΩΡΙΣ γεωμετρία. Παράθυρο Π → ρολό Ρ → κουρτίνα Κρ → φυλλαράκια· κάσα στο Π.
 const ftRolou = () => [
   { n: 'Οδηγός', gid: 'o', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Ρ' },
   { n: 'Φυλλαράκι 1', gid: 'f1', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Κρ' },
@@ -209,7 +209,7 @@ const goneisRolou = () => [
 ];
 const rolo = goneis => { const f = ftRolou(); diloseGoneis(f, goneis); return f; };
 
-test('#732: κλικ σε φυλλαράκι, κουτί ή οδηγό = όλο το ρολό· η κάσα και το παράθυρο έξω', () => {
+test('κλικ σε φυλλαράκι, κουτί ή οδηγό = όλο το ρολό· η κάσα και το παράθυρο έξω', () => {
   for (const id of [0, 1, 2, 3]) {
     const t = neoCtx(rolo(goneisRolou()));
     t.klikSto([id]);
@@ -223,19 +223,19 @@ test('#732: κλικ σε φυλλαράκι, κουτί ή οδηγό = όλο 
   t.ak.abort();
 });
 
-test('#732: τα μέρη του ρολού με Tab: οδηγός, κουρτίνα (όλα τα φυλλαράκια μαζί), κουτί', () => {
+test('τα μέρη του ρολού με Tab: οδηγός, κουρτίνα (όλα τα φυλλαράκια μαζί), κουτί', () => {
   const s = synola(rolo(goneisRolou()));
   assert.deepEqual(s.get('Ρ').paidia, [0, 'Κρ', 3]);
   assert.deepEqual([s.get('Κρ').goneas, s.get('Ρ').goneas, s.get('Π').paidia], ['Ρ', null, [4]]);
 });
 
-test('#732: παλιό ευρετήριο (χωρίς goneas ή χωρίς goneis) = όπως πριν', () => {
+test('παλιό ευρετήριο (χωρίς goneas ή χωρίς goneis) = όπως πριν', () => {
   const prin = [...synola(ftRolou())];
   for (const g of [undefined, null, [], goneisRolou().map(({ goneas, ...x }) => x), [null, { gid: 7 }]]) assert.deepEqual([...synola(rolo(g))], prin);
   assert.deepEqual(klik(synola(rolo(undefined)), 1).ids, [1, 2]);
 });
 
-test('#732: κύκλος στην αλυσίδα του ευρετηρίου: μένει μία ρίζα και κανένα μέρος δεν χάνεται', () => {
+test('κύκλος στην αλυσίδα του ευρετηρίου: μένει μία ρίζα και κανένα μέρος δεν χάνεται', () => {
   const g = goneisRolou(); g[1].goneas = 'Κρ';
   const s = synola(rolo(g));
   assert.equal([...s.values()].filter(x => x.goneas == null).length, 2, 'το παράθυρο και ΜΙΑ ρίζα για το ρολό');
@@ -244,7 +244,7 @@ test('#732: κύκλος στην αλυσίδα του ευρετηρίου: μ
   assert.deepEqual(klik(synola(rolo(g)), 1).ids.toSorted(), [0, 1, 2, 3]);
 });
 
-test('#732: ενδιάμεσος γονέας χωρίς δικά του μέρη στον όροφο: η αλυσίδα ανεβαίνει ως την κορυφή', () => {
+test('ενδιάμεσος γονέας χωρίς δικά του μέρη στον όροφο: η αλυσίδα ανεβαίνει ως την κορυφή', () => {
   const g = goneisRolou(); g[2].goneas = 'Μ'; g.push({ gid: 'Μ', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'Ρ' });
   assert.deepEqual(klik(synola(rolo(g)), 1), { ids: [0, 1, 2, 3], synolo: 'Ρ', meros: null });
 });

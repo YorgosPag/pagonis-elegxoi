@@ -1,4 +1,4 @@
-// ΤΟΜΗ-ISO-01 (#526): τομή επιπέδου με τρίγωνα, βρόχοι, πολύγωνα με τρύπες (tomi_iso.js) και η σύνδεση στο gemisma.js
+// ΤΟΜΗ-ISO-01: τομή επιπέδου με τρίγωνα, βρόχοι, πολύγωνα με τρύπες (tomi_iso.js) και η σύνδεση στο gemisma.js
 // (περίγραμμα σε κάθε κομμένο στοιχείο, και στα ανοιχτά· γέμισμα των κλειστών βρόχων τους· χρώμα τομής ή υλικού).
 // Η σχεδίαση (WebGL, shaders) ελέγχεται στον browser· εδώ η γεωμετρία και τα αντικείμενα που φτιάχνονται.
 import assert from 'node:assert/strict';
@@ -135,7 +135,7 @@ function mesh(geo, id, yliko_rgb) {
 function neoGemisma() {
   const kleisto = new THREE.BoxGeometry(4, 3, 4).translate(-5, 1.5, 0);
   const anoixto = new THREE.BoxGeometry(4, 0.2, 4).translate(5, 1.5, 0);
-  anoixto.groups.splice(KATO, 1);   // πλάκα εξώστη χωρίς κάτω όψη (pagonis-bim#343)
+  anoixto.groups.splice(KATO, 1);   // πλάκα εξώστη χωρίς κάτω όψη
   const rec = {
     id: '0', group: new THREE.Group(), meshes: [mesh(kleisto, 0, '#cc0000'), mesh(anoixto, 1, '#00cc00')], kat: new KatastasiStoixeion(2),
     feats: [{ bb: [-7, 0, -2, -3, 3, 2] }, { bb: [3, 1.4, -2, 7, 1.6, 2] }],

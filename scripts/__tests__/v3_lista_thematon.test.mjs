@@ -1,4 +1,4 @@
-// ΣΥΝ-01 φάση 2 (#56): άνοιγμα θέματος BCF στο 3D (όψη + επιλογή των IfcGuid), με ψεύτικο viewer. Η λίστα στη σελίδα: selida_themata.
+// ΣΥΝ-01 φάση 2: άνοιγμα θέματος BCF στο 3D (όψη + επιλογή των IfcGuid), με ψεύτικο viewer. Η λίστα στη σελίδα: selida_themata.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
