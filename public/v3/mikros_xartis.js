@@ -90,7 +90,7 @@ export function mikrosXartis(ctx) {
   if (!goneas || !egg) return keno;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
-  // κάτω αριστερά, πάνω από τους άξονες: στη ροή του κοινού κοντέινερ (ΕΠΙΚ-3D-01, #553, gonia_elegxon.js), όχι σε σταθερή θέση
+  // κάτω αριστερά, πάνω από τους άξονες: στη ροή του κοινού κοντέινερ (ΕΠΙΚ-3D-01, gonia_elegxon.js), όχι σε σταθερή θέση
   const riza = el('div', 'v3-xartis');
   Object.assign(riza.style, { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' });
   const koumpi = el('button', 'v3-xartis-koumpi k-btn k-btn--pykno', '🗺');
@@ -167,7 +167,7 @@ export function mikrosXartis(ctx) {
     const k = ctx.ploigisi.api.katastasi();
     const kleidi = JSON.stringify([k.provoli, k.thesi, k.stoxos, k.kateythynsi, k.fov, k.aspect]);
     if (!vromiki && kleidi === teleytaio) return;
-    // όροφος που δεν έχει φορτώσει (#610): καμία εικόνα (όχι η κάτοψη του προηγούμενου με τα όρια του νέου) και ο χάρτης
+    // όροφος που δεν έχει φορτώσει: καμία εικόνα (όχι η κάτοψη του προηγούμενου με τα όρια του νέου) και ο χάρτης
     // μένει «βρόμικος», ώστε να ξαναδοκιμάσει στο επόμενο καρέ / στη φόρτωση (anaFortosi → lerose)
     if (vromiki) { vromiki = false; if (!ftiaxeEikona()) { eikona = null; vromiki = true; } }
     teleytaio = kleidi;

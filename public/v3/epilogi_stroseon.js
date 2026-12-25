@@ -1,15 +1,15 @@
-// ΜΕΛ-ΕΠΙΛ-01 (#497): κλικ σε στοιχείο των στρώσεων της μελέτης (έπιπλα, Η/Μ, ζώνες) πάνω στον viewer v3.
+// ΜΕΛ-ΕΠΙΛ-01: κλικ σε στοιχείο των στρώσεων της μελέτης (έπιπλα, Η/Μ, ζώνες) πάνω στον viewer v3.
 // Η επιλογή του v3 (epilogi.js) βλέπει μόνο τα στοιχεία του IFC· οι στρώσεις της μελέτης μπαίνουν στη σκηνή ως ξεχωριστή
 // ομάδα (stroseis_meletis.js) και θέλουν δική τους ακτίνα. Μία πηγή: η ακτίνα και ο τονισμός ζουν ΕΔΩ, όχι μέσα στο
 // κέλυφος meleti.html. Κάθε μέρος των στρώσεων που κάνει κλικ έχει userData.i = ο δείκτης της πληροφορίας του στην
 // πλευρική στήλη της σελίδας (INFO[i]).
-// Το THREE εγχέεται (ένα three ανά σκηνή, #466): το module δεν εισάγει δικό του.
+// Το THREE εγχέεται (ένα three ανά σκηνή): το module δεν εισάγει δικό του.
 
 /** Εκατοστά του δείκτη πάνω από τα οποία το γεγονός είναι σύρσιμο (περιστροφή), όχι κλικ. */
 export const KLIK_PX = 5;
 /** Χρώμα τονισμού (emissive) του επιλεγμένου στοιχείου: ίδιο με τον τονισμό του παλιού 3D της σελίδας. */
 export const XROMA_TONISMOU = 0x553300;
-/** ΣΗΜΕΙΑ-HOVER-01 (#558): τα σημεία Η/Μ είναι MeshBasicMaterial (χωρίς emissive)· επιλεγμένα παίρνουν αυτό το χρώμα. */
+/** ΣΗΜΕΙΑ-HOVER-01: τα σημεία Η/Μ είναι MeshBasicMaterial (χωρίς emissive)· επιλεγμένα παίρνουν αυτό το χρώμα. */
 export const XROMA_EPILOGIS_SIMEIOU = 0xffb300;
 /** Στρώση των ετικετών ύψους της σελίδας (sprite πάνω από κάθε σημείο, userData.l). */
 export const STROSI_YPSON = 'ypsi3d';
@@ -17,7 +17,7 @@ export const STROSI_YPSON = 'ypsi3d';
 export const ETIKETA_PANO_EK = 12;
 
 /**
- * ΣΗΜΕΙΑ-HOVER-01 (#558): το σημείο (mesh με userData.i) που ανήκει σε μια ετικέτα ύψους: ίδια x, z στον ίδιο γονέα,
+ * ΣΗΜΕΙΑ-HOVER-01: το σημείο (mesh με userData.i) που ανήκει σε μια ετικέτα ύψους: ίδια x, z στον ίδιο γονέα,
  * ETIKETA_PANO_EK εκ. πιο κάτω. Η ετικέτα δεν έχει δικό της δείκτη πληροφορίας· το κλικ πάνω της επιλέγει το σημείο της.
  */
 export function simeioEtiketas(etiketa) {
@@ -59,7 +59,7 @@ export function vresStoixeioStroseon({ THREE, camera, riza, clientX, clientY, re
 
 /**
  * Τονίζει όλα τα ορατά μέρη με userData.i = i· επιστρέφει συνάρτηση που τα επαναφέρει. Υλικά με emissive: emissive·
- * χωρίς (MeshBasicMaterial, τα σημεία Η/Μ, #558): το χρώμα τους γίνεται XROMA_EPILOGIS_SIMEIOU.
+ * χωρίς (MeshBasicMaterial, τα σημεία Η/Μ): το χρώμα τους γίνεται XROMA_EPILOGIS_SIMEIOU.
  */
 export function tonise(riza, i) {
   const palia = [];

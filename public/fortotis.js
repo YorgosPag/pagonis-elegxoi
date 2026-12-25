@@ -30,13 +30,13 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
 function xekina(dedomena, xristis, mitroo = new Map()) {
   const E = JSON.parse(dedomena.ergo);
   const X = window.ELEGXOI;
-  // μενού λογαριασμού του κελύφους (#172): μόνο όνομα + email, πριν από την εκκίνηση. ΟΜΑΔΑ-01 (#536): το όνομα από το
+  // μενού λογαριασμού του κελύφους: μόνο όνομα + email, πριν από την εκκίνηση. ΟΜΑΔΑ-01: το όνομα από το
   // μητρώο μελών (όνομα + πατρώνυμο + ιδιότητα), όχι από τον λογαριασμό Google· η σελίδα το γράφει ως συγγραφέα θεμάτων /
   // σχολίων, άρα το ίδιο φτάνει και στη συζήτηση και στο Telegram (gefyra_thematon.mjs).
   X.xristis = xristisMeMitroo(stoixeiaXristi(xristis), mitroo);
   E.omada = omadaMeMitroo(E.omada, mitroo);   // «Ομάδα» (κέλυφος + λίστα): διαφορετικά δύο ίδια ονόματα
   X.ergo(E);
-  // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): σελίδα χωρίς τη σύνδεση της κάτοψης μοντέλου κρατά απλώς τα δεδομένα, δεν σπάει.
+  // ΚΑΤ-ΜΟΝΤΕΛΟ-01: σελίδα χωρίς τη σύνδεση της κάτοψης μοντέλου κρατά απλώς τα δεδομένα, δεν σπάει.
   if (typeof X.katopsiMontelou !== 'function') X.katopsiMontelou = function (o) { this.KM = o; };
   for (const arxeio of E.arxeia) {
     const { kleidi, synartisi } = antistoixia(arxeio);
@@ -47,7 +47,7 @@ function xekina(dedomena, xristis, mitroo = new Map()) {
   othoni.hidden = true;
   exodos.hidden = false;
   X.trexe();
-  // ΕΙΚ-01 (#479): κοινή γραμμή εργαλείων (εικονίδια, tooltip, συντομεύσεις, παλέτα Ctrl+K) πάνω στα υπάρχοντα κουμπιά· σφάλμα της δεν σταματά τη σελίδα.
+  // ΕΙΚ-01: κοινή γραμμή εργαλείων (εικονίδια, tooltip, συντομεύσεις, παλέτα Ctrl+K) πάνω στα υπάρχοντα κουμπιά· σφάλμα της δεν σταματά τη σελίδα.
   Promise.all([import('./v3/grammi_ergaleion.js'), import('./mnimi-selidas.js')]).then(([m, s]) => m.grammiErgaleion(document, { mnimi: s.mnimi }), e => console.warn('γραμμή εργαλείων:', e));
   return E;
 }
@@ -55,7 +55,7 @@ function xekina(dedomena, xristis, mitroo = new Map()) {
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 
 /**
- * ΟΜΑΔΑ-01 (#536): το μητρώο μελών meli/<έργο> (όνομα, πατρώνυμο, ιδιότητα ανά email· το γράφει ο Γιώργος με
+ * ΟΜΑΔΑ-01: το μητρώο μελών meli/<έργο> (όνομα, πατρώνυμο, ιδιότητα ανά email· το γράφει ο Γιώργος με
  * scripts/meli.mjs). Μία ανάγνωση στην εκκίνηση· αν λείπει ή οι κανόνες δεν ανέβηκαν ακόμη: κενό, η σελίδα δουλεύει όπως πριν.
  */
 async function diavaseMitroo(db) {
@@ -72,22 +72,22 @@ async function diavaseMitroo(db) {
 // βάση, /montela/<έργο>, πίσω από τη σύνδεση. Ένας όροφος τη φορά, μόνο όταν ο χρήστης ανοίξει το 3D· η σελίδα ελέγχει
 // το sha256 πριν τον δείξει. Χωρίς montela στη βάση το κουμπί «Προβολή» μένει κρυφό.
 const LIB_3D = 'elegxoi3d_three-0.170.0.js';
-// ΜΕΛ-3D (#65): οι πηγές του μοντέλου (index, όροφοι) από το κοινό montela_piges.js, ίδιο με τη σελίδα μελέτης.
+// ΜΕΛ-3D: οι πηγές του μοντέλου (index, όροφοι) από το κοινό montela_piges.js, ίδιο με τη σελίδα μελέτης.
 
 /** Πριν από το X.trexe(): η σελίδα διαβάζει το ELEGXOI3D.lib όταν ξεκινά. */
 function orise3d(db) {
   const X3 = window.ELEGXOI3D = window.ELEGXOI3D || {};
   X3.lib = LIB_3D;
   X3.pigi = id => pigesMontelou({ db, ref, get, ergo }).pigi(id);   // {sha, b64}
-  // ΣΥΓ-Δ (#377): δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}·
-  // ΣΥΓ-09 (#404): και ids = αποτέλεσμα του ελέγχου IDS.
+  // ΣΥΓ-Δ: δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}·
+  // ΣΥΓ-09: και ids = αποτέλεσμα του ελέγχου IDS.
   // → {sha, json} ή null όταν λείπουν (η σελίδα δείχνει «δεν υπάρχουν ιδιότητες IFC»). Τον έλεγχο sha256 τον κάνει το v3/dedomena3d.js.
   // ΗΛΙΟΣ-ΜΕΛ-01: ο ίδιος κώδικας με τη σελίδα μελέτης (montela_piges.js)
   X3.dedomena3d = diadromi => pigesMontelou({ db, ref, get, ergo }).dedomena3d(diadromi);
 }
 
 /**
- * Πραγματικός βορράς του έργου (ΚΑΤ-ΒΟΡ-IFC #365, Κ-099): ΠΡΩΤΑ από το IFC, δηλαδή το `voras` του dedomena_3d index
+ * Πραγματικός βορράς του έργου (ΚΑΤ-ΒΟΡ-IFC, Κ-099): ΠΡΩΤΑ από το IFC, δηλαδή το `voras` του dedomena_3d index
  * (/dedomena3d/<έργο>/index, ΣΥΓ-Δ, έλεγχος sha256 από τον κοινό φορτωτή). Το IFC λέει ρητά «κανένας βορράς» (axonas_Y) →
  * null. Μόνο όταν το index δεν υπάρχει ακόμη στη βάση: μεταβατικά το geo της μελέτης (meleti.html, ως τη ΜΕΛ-IFC).
  */
@@ -120,7 +120,7 @@ function oriseVorra(db) {
 }
 
 /**
- * Κοινά θέματα 3D (#56 / #61 σημ. 7): η σελίδα παίρνει τη βάση ΜΟΝΟ από εδώ (ELEGXOI3D.themataDb) και τη δίνει στο
+ * Κοινά θέματα 3D: η σελίδα παίρνει τη βάση ΜΟΝΟ από εδώ (ELEGXOI3D.themataDb) και τη δίνει στο
  * v3/themata_vasi.js. Κόμβος themata/<έργο>· τι επιτρέπεται το λένε οι κανόνες (database.rules.json). Χωρίς αυτό (file:)
  * η σελίδα μένει στην αποθήκη του φυλλομετρητή.
  */
@@ -145,7 +145,7 @@ function episkepsi(db, xristis, ekdosi) {
 }
 
 /**
- * ΠΑΡΟΥΣΙΑ-01 (#549) «Συνδεδεμένος τώρα» (Firebase presence: .info/connected + onDisconnect): ο χρήστης δηλώνει ότι είναι
+ * ΠΑΡΟΥΣΙΑ-01 «Συνδεδεμένος τώρα» (Firebase presence: .info/connected + onDisconnect): ο χρήστης δηλώνει ότι είναι
  * μέσα (parousia/<έργο>/<uid>/<σύνδεση>) και το «Ομάδα» του κελύφους ακούει ΜΟΝΟ όσο είναι ανοιχτό (ELEGXOI3D.parousia).
  * Εδώ φτάνει μόνο συνδεδεμένος χρήστης με πρόσβαση στο έργο· αποτυχία (π.χ. κανόνες που δεν ανέβηκαν ακόμη) δεν πειράζει τη σελίδα.
  */

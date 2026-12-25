@@ -135,7 +135,7 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
   const apotyxies = [
     ['η εντολή βγαίνει με σφάλμα', { status: 1, stderr: 'ModuleNotFoundError: No module named ifcopenshell' }, /η εντολή απέτυχε: ModuleNotFoundError/],
     ['λήξη χρόνου', { status: 124, stderr: "ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε 120''" }, /ΛΗΞΗ ΧΡΟΝΟΥ/],
-    // #280: έληξε το εξωτερικό χρονόμετρο του spawnSync → όχι «spawnSync … ETIMEDOUT» αλλά τι σημαίνει
+    // Έληξε το εξωτερικό χρονόμετρο του spawnSync → όχι «spawnSync … ETIMEDOUT» αλλά τι σημαίνει
     ['ETIMEDOUT του spawnSync', { etimedout: true }, /η εντολή απέτυχε: δεν τελείωσε ούτε σε 120'' \(συνήθως ~10''\), και η διεργασία έκλεισε αναγκαστικά/],
     ['0 αλλά καμία έξοδος', { tipota: true }, /λείπει το montelo_3d_index\.json από την έξοδο/],
     ['λάθος sha256 στο index της εξόδου', { xalase: 'sha' }, /το sha256 δεν είναι αυτό του index/],

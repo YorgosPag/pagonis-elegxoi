@@ -3,13 +3,13 @@
 // το κλικ επιλέγει ό,τι φωτίζεται.
 // Απομόνωση (σημ. 14, 19): «Μόνο αυτό» / «Κρύψε αυτό» / «Δείξε όλα» ανά στοιχείο (oratotita.js).
 // Κάτοψη ↔ 3D κατά θέση (σημ. 30β): σημείο κάτοψης → κατακόρυφη ακτίνα από το ύψος τομής του ορόφου.
-// ΕΠΙΛ-01 (#87), σημ. 3–5: ΠΟΛΛΑΠΛΗ επιλογή (σύνολο στο κανάλι «επιλογή»· το πρώτο = «τρέχον», για κάρτα, τομές, εστίαση).
+// ΕΠΙΛ-01, σημ. 3–5: ΠΟΛΛΑΠΛΗ επιλογή (σύνολο στο κανάλι «επιλογή»· το πρώτο = «τρέχον», για κάρτα, τομές, εστίαση).
 //   · Ctrl / ⌘ / Shift + κλικ: προσθέτει ή βγάζει (όπως Revit / Navisworks). Κλικ στο κενό χωρίς πλήκτρο: καθαρίζει.
 //   · Ανάλυση επιλογής (Navisworks «Selection Resolution»): Στοιχείο / Ομάδα (σύνολο `goneas` ή επίπεδο) / Όροφος, για το κλικ στο 3D.
 //   · Επιλογή όμοιων: ίδιος τύπος, αλλιώς ίδια κλάση IFC στο ίδιο επίπεδο (πεδία `typos`, `ifc` του glb-klasi, logiki.kleidiTypou), στον όροφο ή σε όλους.
 //   · Παράθυρο (window / crossing) πάνω στα κουτιά των στοιχείων (plaisio.js σχεδιάζει το ορθογώνιο).
 //   Γεγονός «epilogi»: { ...το τρέχον, plithos, ola: [{orofos, id}] } ή null· όποιος διαβάζει μόνο το τρέχον δεν αλλάζει.
-// ΕΠΙΛ-02 (#134), φάση 2: σύνολο και μέρη (meri.js, πεδίο `goneas` = GlobalId του συνόλου, IfcRelAggregates / IfcRelNests).
+// ΕΠΙΛ-02, φάση 2: σύνολο και μέρη (meri.js, πεδίο `goneas` = GlobalId του συνόλου, IfcRelAggregates / IfcRelNests).
 //   · Κλικ στο 3D (ανάλυση «Στοιχείο») σε μέρος συνόλου = ΟΛΟ το εξωτερικό σύνολο· τρέχον = η κεφαλή (ή το πρώτο μέρος).
 //   · Με το ποντίκι πάνω στο 3D: Tab / Shift+Tab = επόμενο / προηγούμενο μέρος, Enter = μέσα στο υπο-σύνολο,
 //     Esc = ένα επίπεδο πίσω (στο εξωτερικό σύνολο το Esc μένει της σελίδας). Διπλό κλικ = ένα επίπεδο πιο μέσα.
@@ -24,7 +24,7 @@
 //   · Ανάλυση «Ομάδα» σε στοιχείο με `goneas`: το Tab βγάζει τα μέρη του άμεσου συνόλου (πριν: τίποτα).
 //   · Η κάτοψη 2D ακολουθεί μέσω του γεγονότος «epilogi» (syndesi_opseon), όπως κάθε επιλογή.
 //   · Tab μόνο με τον δείκτη πάνω στο 3D ή την εστίαση στον καμβά, ποτέ μέσα σε πεδίο κειμένου ή στο δέντρο.
-// 3D-ΔΕΝΤΡΟ-02 (#80): Ctrl+H = «Κρύψε» την επιλογή (Navisworks), με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
+// 3D-ΔΕΝΤΡΟ-02: Ctrl+H = «Κρύψε» την επιλογή (Navisworks), με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
 //   «Πολλαπλή επιλογή» (api.pollapli) για την αφή, όπου δεν υπάρχει Ctrl: κάθε άγγιγμα βάζει / βγάζει.
 import * as THREE from 'three';
 import {
@@ -52,7 +52,7 @@ export function epilogi(ctx) {
   let teleytaioKlik = null;    // {orofos, id}: το στοιχείο του τελευταίου κλικ στο 3D
   let prinKlik = null;         // {meri, h} όπως ήταν ΠΡΙΝ από το τελευταίο κλικ: το διπλό κλικ ξεκινά από το πρώτο του κλικ
   let panoSto3d = false;       // ο δείκτης είναι πάνω στο 3D (Tab των μερών, Ctrl+H)
-  let pollapli = false;        // #80: κάθε κλικ / άγγιγμα στο 3D βάζει / βγάζει (όπως το Ctrl+κλικ)
+  let pollapli = false;        // κάθε κλικ / άγγιγμα στο 3D βάζει / βγάζει (όπως το Ctrl+κλικ)
   const MNIMI = 'analysiEpilogis';
   let analysi = egkyriAnalysi(ctx.r.analysiEpilogis ?? ctx.r.mnimi?.get?.(MNIMI));
 
@@ -91,7 +91,7 @@ export function epilogi(ctx) {
     meri = nea.length ? m : null;
     const pl = trexousa && plirofories(trexousa.orofos, trexousa.id, nea.length > 1 ? { ...extra, kyklos: undefined } : extra);
     ctx.zitaSxediasi();
-    // #263: η επιστροφή = ό,τι και το συμβάν (με `ola` / `plithos`): η κάτοψη της «Κάτοψη + 3D» καλεί apoKatopsi
+    // η επιστροφή = ό,τι και το συμβάν (με `ola` / `plithos`): η κάτοψη της «Κάτοψη + 3D» καλεί apoKatopsi
     // σιωπηλά (χωρίς το συμβάν) και ζωγραφίζει από την επιστροφή, οπότε χωρίς `ola` έμενε κόκκινο μόνο το τελευταίο.
     const p = pl ? { ...pl, apo: extra.apo || 'api', plithos: nea.length, ola: nea.map(apoKleidi),
       ...(meri ? { meri: { synolo: meri.k.synolo, meros: meri.k.meros } } : {}) } : null;
@@ -254,7 +254,7 @@ export function epilogi(ctx) {
     return true;
   }
 
-  // #80: Ctrl+H = «Κρύψε» (Navisworks). Μόνο με επιλογή και με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
+  // Ctrl+H = «Κρύψε» (Navisworks). Μόνο με επιλογή και με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
   // αλλιώς το πλήκτρο μένει του browser. Όχι σε πεδίο κειμένου.
   // (το panoSto3d το κρατούν οι ακροατές pointerenter / pointerleave του ΕΠΙΛ-02, παραπάνω)
   egg?.addEventListener?.('keydown', e => {
@@ -265,7 +265,7 @@ export function epilogi(ctx) {
     krypse();
   }, { signal });
 
-  /** #80: «Πολλαπλή επιλογή» (για την αφή): χωρίς όρισμα η κατάσταση· με όρισμα την αλλάζει και το λέει («pollapli»). */
+  /** «Πολλαπλή επιλογή» (για την αφή): χωρίς όρισμα η κατάσταση· με όρισμα την αλλάζει και το λέει («pollapli»). */
   function orisePollapli(nai) {
     if (nai === undefined) return pollapli;
     pollapli = !!nai;
@@ -293,7 +293,7 @@ export function epilogi(ctx) {
 
   /**
    * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → το στοιχείο που κόβει ή βλέπει από πάνω η κάτοψη του ορόφου:
-   * {orofos, id, simeio, …} ή null. ΔΕΝ αλλάζει την επιλογή (ΚΑΤ-HOVER-01, #263: το πέρασμα της κάτοψης ρωτά το ίδιο).
+   * {orofos, id, simeio, …} ή null. ΔΕΝ αλλάζει την επιλογή (ΚΑΤ-HOVER-01: το πέρασμα της κάτοψης ρωτά το ίδιο).
    */
   function stinKatopsi(x, y, orofos = ctx.orofos) {
     // Η κάτοψη δείχνει ό,τι κόβει το ύψος τομής ΚΑΙ ό,τι φαίνεται κάτω από αυτό. Η ακτίνα ξεκινά ΠΑΝΩ από τον όροφο
@@ -311,7 +311,7 @@ export function epilogi(ctx) {
 
   /**
    * Σημ. 30β: σημείο της κάτοψης (x, y σε μ.) → επιλογή του στοιχείου που βρίσκει το stinKatopsi.
-   * ΘΕΜ-ΠΙΝΕΖΑ (#231): tropos = 'enallagi' (Ctrl+κλικ: μπαίνει / βγαίνει από την επιλογή, κλικ στο κενό δεν την αδειάζει).
+   * ΘΕΜ-ΠΙΝΕΖΑ: tropos = 'enallagi' (Ctrl+κλικ: μπαίνει / βγαίνει από την επιλογή, κλικ στο κενό δεν την αδειάζει).
    */
   function apoKatopsi(x, y, orofos = ctx.orofos, { tropos = 'nea' } = {}) {
     const h = stinKatopsi(x, y, orofos);
@@ -320,7 +320,7 @@ export function epilogi(ctx) {
   }
 
   /**
-   * ΘΕΜ-ΠΙΝΕΖΑ (#231): παράθυρο στην κάτοψη (rect σε μ. κάτοψης, logiki.orthogonio) → επιλογή στο ΙΔΙΟ σύνολο με το 3D.
+   * ΘΕΜ-ΠΙΝΕΖΑ: παράθυρο στην κάτοψη (rect σε μ. κάτοψης, logiki.orthogonio) → επιλογή στο ΙΔΙΟ σύνολο με το 3D.
    * eidos 'window' | 'crossing' (logiki.eidosParathyrou) · tropos όπως το parathyro του 3D. Χωρίς τα κρυφά. → πόσα πιάστηκαν.
    */
   function parathyroKatopsis(rect, eidos = 'window', tropos = 'nea', orofos = ctx.orofos) {
@@ -354,7 +354,7 @@ export function epilogi(ctx) {
     return analysi;
   }
 
-  /** Έχει το τρέχον κλάση IFC (bim #130), ώστε να βγαίνουν «όμοια»; */
+  /** Έχει το τρέχον κλάση IFC, ώστε να βγαίνουν «όμοια»; */
   const exeiOmoia = () => !!(trexousa && kleidiTypou(rec(trexousa.orofos)?.feats[trexousa.id]));
 
   /**
@@ -441,7 +441,7 @@ export function epilogi(ctx) {
         return ap;
       },
       apoKatopsi, parathyroKatopsis,
-      /** ΚΑΤ-HOVER-01 (#263): το στοιχείο κάτω από σημείο της κάτοψης (x, y σε μ.) → {orofos, id} ή null· ΔΕΝ αλλάζει την επιλογή. */
+      /** ΚΑΤ-HOVER-01: το στοιχείο κάτω από σημείο της κάτοψης (x, y σε μ.) → {orofos, id} ή null· ΔΕΝ αλλάζει την επιλογή. */
       stinKatopsi(x, y, orofos) { const h = stinKatopsi(x, y, orofos ?? ctx.orofos); return h ? { orofos: h.orofos, id: h.id } : null; },
       /** ΚΑΤ-ΕΡΓ-01: το πρώτο ορατό στοιχείο κάτω από το σημείο της οθόνης (clientX / clientY) → {orofos, id} ή null· ΔΕΝ αλλάζει
        *  την επιλογή (για το μενού του δεξιού κλικ: «δεξί κλικ σε μη επιλεγμένο το επιλέγει πρώτα» το κάνει η σελίδα). */

@@ -1,4 +1,4 @@
-// BOT-ΚΟΛΛΗΜΑ-01 (#576): ασύγχρονη εκτέλεση με όριο χρόνου. Τρέχει μόνο το ίδιο το node (καμία κλήση στο gh ή στο δίκτυο).
+// BOT-ΚΟΛΛΗΜΑ-01: ασύγχρονη εκτέλεση με όριο χρόνου. Τρέχει μόνο το ίδιο το node (καμία κλήση στο gh ή στο δίκτυο).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { meNeesProspatheies, prosorinoSfalma, trexeAsync } from '../gh_async.mjs';

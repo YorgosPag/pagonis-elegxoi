@@ -1,4 +1,4 @@
-// ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): επιλογέας ακινήτου πάνω στη σελίδα μελέτης, για αλλαγή διαμερίσματος χωρίς «← Έλεγχοι».
+// ΠΛΟΗΓ-ΑΚΙΝ-01: επιλογέας ακινήτου πάνω στη σελίδα μελέτης, για αλλαγή διαμερίσματος χωρίς «← Έλεγχοι».
 // Πρακτική των μεγάλων: ACC / BIMcollab (dropdown με το τρέχον στοιχείο + προηγούμενο / επόμενο), Revit Project Browser
 // και ArchiCAD Navigator (αλλαγή χωρίς έξοδο από το παράθυρο). Η λίστα είναι combobox με listbox κατά το W3C ARIA APG
 // (aria-activedescendant, ↑ ↓ Enter Esc), ομαδοποιημένη ανά κτίριο και όροφο· ◀ ▶ και Alt+PageUp / Alt+PageDown.
@@ -205,7 +205,7 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
     if (k === 'ArrowDown' || k === 'ArrowUp') { ev.preventDefault?.(); energopoiise(energo + (k === 'ArrowDown' ? 1 : -1)); } else if (k === 'Home' || k === 'End') { if (!pedio.value) { ev.preventDefault?.(); energopoiise(k === 'Home' ? 0 : orata.length - 1); } } else if (k === 'Enter') { ev.preventDefault?.(); if (energo >= 0) dialexe(orata[energo].a.kwd); } else if (k === 'Escape') { ev.preventDefault?.(); ev.stopPropagation?.(); kleise({ estiasi: true }); }
   });
   riza.addEventListener('focusout', ev => { if (ev.relatedTarget && !riza.contains?.(ev.relatedTarget)) kleise(); });
-  // #580: κλικ έξω σε σημείο χωρίς εστίαση (relatedTarget = null) κλείνει κι αυτό τη λίστα, όπως τα αναδυόμενα του kelyfos.js.
+  // κλικ έξω σε σημείο χωρίς εστίαση (relatedTarget = null) κλείνει κι αυτό τη λίστα, όπως τα αναδυόμενα του kelyfos.js.
   doc.addEventListener?.('pointerdown', ev => { if (!panel.hidden && !riza.contains?.(ev.target)) kleise(); });
 
   /** Alt+PageUp / Alt+PageDown σε όλη τη σελίδα (stoxos: το έγγραφο). → συνάρτηση αποσύνδεσης. */

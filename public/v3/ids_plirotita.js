@@ -1,9 +1,9 @@
-// ΣΥΓ-09 (3D) (#405, «ΣΥΓ-3D — ✅ ΕΓΚΡΙΘΗΚΕ»): πληρότητα κατά buildingSMART IDS 1.0 στο 3D, όπως το «Information
+// ΣΥΓ-09 (3D) («ΣΥΓ-3D — ✅ ΕΓΚΡΙΘΗΚΕ»): πληρότητα κατά buildingSMART IDS 1.0 στο 3D, όπως το «Information
 // Takeoff / IDS check» του BIMcollab Zoom και του Solibri: τα στοιχεία με ελλείψεις χρωματίζονται, με υπόμνημα και πλήθος,
 // και η κάρτα του στοιχείου γράφει ποιες απαιτήσεις δεν πληρούνται.
 // Δεδομένα ΜΟΝΟ από το `ids_apotelesma.json` του pagonis-bim (ΣΥΓ-09 λωρίδας Α, ifctester, σχήμα
 // `ids_apotelesma.schema.json`, Κ-099). Το module ΔΕΝ φορτώνει τίποτα: δέχεται το ήδη αναλυμένο JSON από τον ΚΟΙΝΟ φορτωτή
-// (dedomena3d.js, έλεγχος {sha, json} και sha256) και το ελέγχει. Όσο το αποτέλεσμα δεν φτάνει στη βάση (ΕΡΩΤ-01 #404),
+// (dedomena3d.js, έλεγχος {sha, json} και sha256) και το ελέγχει. Όσο το αποτέλεσμα δεν φτάνει στη βάση (ΕΡΩΤ-01),
 // φαίνεται καθαρά «Δεν υπάρχουν δεδομένα IDS»· κανένα δεδομένο δεν φτιάχνεται με το χέρι.
 // Χρωματισμός και υπόμνημα: ΜΟΝΟ ο μηχανισμός του ΣΥΓ-02 (kanones_xromatos.js / ypomnima_ui.js). Το module δίνει
 //   · prosthetesIds(...) → τα δεδομένα της ομάδας «IDS» για το v3.kanones.prosthetes (ενωμένα με της σελίδας), και
@@ -71,7 +71,7 @@ export function egkyroApotelesmaIds(d) {
   };
 }
 
-/** Η κατάσταση ενός στοιχείου του 3D (ένα ή περισσότερα GlobalId, #46): 'apotyxia' αν κάποιο έχει ελλείψεις, 'epityxia' αν ελέγχθηκε και πέρασε, αλλιώς null (δεν ελέγχθηκε). */
+/** Η κατάσταση ενός στοιχείου του 3D (ένα ή περισσότερα GlobalId): 'apotyxia' αν κάποιο έχει ελλείψεις, 'epityxia' αν ελέγχθηκε και πέρασε, αλλιώς null (δεν ελέγχθηκε). */
 export function katastasiStoixeiou(apot, gids) {
   if (!apot) return null;
   let k = null;
@@ -126,7 +126,7 @@ export function synoloIds() {
 
 // ─── 3. Διεπαφή ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// ADR-0017 (#639): μόνο tokens του koino.css, χωρίς εφεδρικά hex· το κουμπί είναι .k-btn .k-btn--pykno (πατημένο,
+// ADR-0017: μόνο tokens του koino.css, χωρίς εφεδρικά hex· το κουμπί είναι .k-btn .k-btn--pykno (πατημένο,
 // hover, disabled, εστίαση και στόχος αφής από το koino.css). Τα XROMATA_IDS είναι χρώματα δεδομένων και δεν αλλάζουν.
 const STYL = `.v3-ids{margin:var(--sp-3) 0 0;color:var(--ink)}
 .v3-ids h3{margin:0 0 var(--sp-1);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}

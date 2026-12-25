@@ -1,4 +1,4 @@
-// ΘΕΜ-ΦΟΡΜΑ-01 (#535): ΜΙΑ φόρμα «Νέο θέμα» για όλες τις σελίδες (κτίριο: κάτοψη + 3D, μελέτη διαμερίσματος: 3D / 2D).
+// ΘΕΜ-ΦΟΡΜΑ-01: ΜΙΑ φόρμα «Νέο θέμα» για όλες τις σελίδες (κτίριο: κάτοψη + 3D, μελέτη διαμερίσματος: 3D / 2D).
 // Πρότυπο (Κ-108): BCF 3.0 (buildingSMART) με ένα component θέματος, όπως ACC Issues / BIMcollab Zoom / Revizto: ίδια φόρμα σε
 // κάθε viewer, αλλάζει μόνο το πλαίσιο. Ίδια πεδία, σειρά, ετικέτες, εικονίδια, κουμπιά, πρόταση τίτλου (Tab), πλαίσιο
 // (plaisio_thematos.js), «Από προηγούμενο», Υπαγόρευση (foni.js) και ίδια λίστα «Υπεύθυνος» (EIDIKOTITES + onomaEidikotitas).
@@ -49,7 +49,7 @@ export function thesiFormas({ x, y }, { w, h }, { vw, vh }, { pano = 0, akri = 4
   return { left: Math.round(left), top: Math.round(top), maxHeight: Math.round(maxHeight) };
 }
 
-// ADR-0017 (#644): μόνο tokens και κλάσεις του koino.css, χωρίς εφεδρικά hex. Πεδία = .k-pedio, «Αποθήκευση» =
+// ADR-0017: μόνο tokens και κλάσεις του koino.css, χωρίς εφεδρικά hex. Πεδία = .k-pedio, «Αποθήκευση» =
 // .k-btn .k-btn--kyrio, τα υπόλοιπα κουμπιά = .k-btn· το πατημένο μικρόφωνο (aria-pressed=true) παίρνει τη σήμανση
 // του .k-btn[aria-pressed="true"] (WAI-ARIA APG, Button), όχι δική του.
 const STYL = `
