@@ -49,13 +49,16 @@ test('JS: καμία καθολική μεταβλητή του browser, όλα 
     assert.doesNotMatch(kodikas, new RegExp(`(?<![.\\w])${k}\\b`), `χρησιμοποιεί το καθολικό ${k}`);
 });
 
-test('CSS: μόνο μεταβλητές χρωμάτων που υπάρχουν στο index.html · επιλεγμένη γραμμή με ✓ και χωρίς χρώμα · στόχοι αφής 44 px · focus-visible', () => {
+test('CSS: μόνο μεταβλητές που υπάρχουν στο index.html ή στο koino.css · επιλεγμένη γραμμή με ✓ και κοινό «πατημένο» · στόχοι αφής 44 px · focus-visible', () => {
   const xoris = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(xoris, /#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i);
   const index = readFileSync(resolve(PUBLIC, 'index.html'), 'utf8');
-  for (const m of xoris.matchAll(/var\((--[\w-]+)\)/g)) assert.match(index, new RegExp(`${m[1]}:`), `${m[1]} υπάρχει στο index.html`);
+  assert.match(index, /<link rel="stylesheet" href="koino\.css">/);
+  const pigi = index + readFileSync(resolve(PUBLIC, 'koino.css'), 'utf8');
+  for (const m of xoris.matchAll(/var\((--[\w-]+)\)/g)) assert.match(pigi, new RegExp(`${m[1]}:`), `${m[1]} υπάρχει`);
   assert.match(xoris, /\.k-anaz-epilogi\[aria-selected="true"\]::before\{content:"\\2713"/);
-  assert.match(xoris, /\.k-anaz-epilogi\[aria-selected="true"\] \.k-anaz-kwd\{font-weight:800\}/);
+  assert.doesNotMatch(xoris, /aria-selected="true"\]\{/, 'το φόντο της επιλογής το δίνει το .k-epilogi του koino.css (ADR-0018)');
+  assert.match(readFileSync(resolve(PUBLIC, 'anazitisi.js'), 'utf8'), /'k-anaz-epilogi k-epilogi'/);
   assert.match(xoris, /\.k-anaz-pedio\{[^}]*min-height:44px/);
   assert.match(xoris, /\.k-anaz-epilogi\{[^}]*min-height:44px/);
   assert.match(xoris, /\.k-anaz-pedio:focus-visible/);
@@ -236,7 +239,7 @@ test('Chromium: ανοιχτό χωρίς ερώτημα = 32 ακίνητα α�
       return { ktiria: [...l.querySelectorAll('.k-anaz-ktirio')].map(e => e.textContent), orofoi: l.querySelectorAll('.k-anaz-orofos').length,
         rolos: [...l.querySelectorAll('.k-anaz-ktirio, .k-anaz-orofos')].every(e => e.getAttribute('role') === 'presentation'),
         prota: [...l.children].slice(0, 3).map(e => e.className), epiloges: l.querySelectorAll('[role=option]').length };`);
-    assert.deepEqual(r, { ktiria: ['Κτίριο K', 'Κτίριο N'], orofoi: 8, rolos: true, prota: ['k-anaz-ktirio', 'k-anaz-orofos', 'k-anaz-epilogi'], epiloges: 32 });
+    assert.deepEqual(r, { ktiria: ['Κτίριο K', 'Κτίριο N'], orofoi: 8, rolos: true, prota: ['k-anaz-ktirio', 'k-anaz-orofos', 'k-anaz-epilogi k-epilogi'], epiloges: 32 });
     for (let i = 0; i < 4; i++) await pliktro(s, 'ArrowDown', { vk: 40 });
     const k = await katastasi(s);
     assert.equal(k.active, 'anazitisi-4', 'από την 4η του 1ου ορόφου στην 1η του 2ου, χωρίς στάση στην επικεφαλίδα');
