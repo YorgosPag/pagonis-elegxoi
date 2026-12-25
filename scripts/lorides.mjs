@@ -582,6 +582,9 @@ export function misoteleiomeni(cwd, trexe = spawnSync) {
   return g(['status', '--porcelain']) !== '' || Number(g(['rev-list', '--count', 'HEAD', '--not', '--remotes'])) > 0;
 }
 
+/** Ο φάκελος από τον οποίο κρίνει το Stop: της συνομιλίας (όπως τον έγραψε ο φρουρός), όχι του τελευταίου cd. */
+export const fakelosStop = (synomilia, cwd) => synomilia?.cwd || cwd || process.cwd();
+
 /** Τι εφικτό έχει η συνεδρία ενός φακέλου (ίδια κρίση με το hook Stop). Σφάλμα GitHub ⇒ { sfalma }. */
 function ergoFakelou(L, cwd, seira = diavaseSeira()) {
   try {
@@ -845,7 +848,7 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
       return 0;
     }
     if (!pausi && !frourosStop) {
-      ergo = ergoFakelou(L, eisodos.cwd || process.cwd(), seira);
+      ergo = ergoFakelou(L, fakelosStop(sid && sm.synedria(L, sid), eisodos.cwd), seira);
     }
     const { exodos, simeio } = apofasiStop({ L, seira, eisodos, proigoumeno: prin, pausi, ergo, frourosStop });
     simadepse(sid, exodos ? 'zei' : 'stamatise');

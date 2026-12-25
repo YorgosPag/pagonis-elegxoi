@@ -18,7 +18,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  METAVLITI, arnisiSynexeias, egkyroSid, einaiAnthropos, einaiSimeioma, einaiSyntonistis, fakelosSynomilias, ellinika, hashArxeiou, idiosFakelos, kleidomaMnimis,
+  METAVLITI, worktreeGrafis, gitFakelou, arnisiSynexeias, egkyroSid, einaiAnthropos, einaiSimeioma, einaiSyntonistis, fakelosSynomilias, ellinika, hashArxeiou, idiosFakelos, kleidomaMnimis,
   latinika, mnimiSynedrion, neaParadosi, rizaKoini,
 } from './kathari_synexeia.mjs';
 import { arxeioSynexeias, fakelosClaude } from './synexeia_loridas.mjs';
@@ -197,10 +197,17 @@ function cliSynedrias({ entoli, L, e, klisi, k, sid, env, simeioma }) {
   const tora = e.tora ?? Date.now();
   const ora = new Date(tora).toISOString();
   const palia = m.synedria(lat, sid);
-  const cwd = fakelosSynomilias({ palia, cwd: e.cwd, env });
+  const prinFakelos = fakelosSynomilias({ palia, cwd: e.cwd, env });
+  // ο κοινός φάκελος git μένει γραμμένος: όταν σβηστεί το worktree, το επόμενο αναγνωρίζεται ακόμη
+  const koinos = gitFakelou(prinFakelos)?.koinos ?? palia?.koinos ?? null;
+  // Όποιος γράφει σε worktree υλοποιεί εκεί: από αυτή τη γραφή είναι λωρίδα με αυτόν τον φάκελο. Το «prin» κρίνει τη γραφή
+  // σαν λωρίδας χωρίς να αποθηκεύει τίποτα· ο ρόλος αλλάζει στο «meta», δηλαδή μόνο αν η γραφή έγινε. Βοηθός (agent_id) δεν μετρά.
+  const grafei = ['prin', 'meta'].includes(entoli) && !e.agent_id && !apetyxe(e) ? worktreeGrafis(klisi, koinos) : null;
+  const cwd = grafei ?? prinFakelos;
   const syntonistis = einaiSyntonistis(L, cwd);
+  const egineLorida = !syntonistis && einaiSyntonistis(L, prinFakelos);
   const auto = Boolean(env[METAVLITI]);
-  const s = { arxi: ora, ...(palia?.xalasmeno ? {} : palia), cwd, ora, katastasi: 'zei', syntonistis, permission_mode: e.permission_mode ?? palia?.permission_mode ?? null };
+  const s = { arxi: ora, ...(palia?.xalasmeno ? {} : palia), ...(egineLorida ? { arxi: ora } : {}), cwd, koinos, ora, katastasi: 'zei', syntonistis, permission_mode: e.permission_mode ?? palia?.permission_mode ?? null };
   const apantisi = (hookEventName, minyma) => ({ kodikos: 0, exodos: minyma ? { hookSpecificOutput: { hookEventName, additionalContext: minyma } } : null });
   /** Κλείνει τη συνομιλία (μία φορά). Το μήνυμα λέει μόνο το σημείωμα και στάση. */
   const kleise = aitia => {
