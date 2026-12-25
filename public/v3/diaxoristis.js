@@ -6,58 +6,68 @@
 // ισχύει μόνο στο `.prov-dipla` και σε φαρδιά οθόνη: οι προβολές «Κάτοψη» και «3D» και η στοίβαξη σε στενή οθόνη μένουν ίδιες.
 
 export const KLEIDI = 'pagonis.diaxoristis.katopsi3d';
-export const ELAXISTO = 0.2;
+/**
+ * Σχεδιαστικές τιμές του διαχωριστή (ΠΑΡ-01): παράμετροι με προεπιλογή, ως μερίδιο της κάτοψης στο διαθέσιμο πλάτος.
+ * Το syndeseDiaxoristi τις δέχεται ως `r.parametroi`· οι παλιές σταθερές (ELAXISTO, MEGISTO, ARXIKO, VIMA) μένουν ως οι
+ * προεπιλογές τους. Το μέγιστο είναι πάντα 1 − ελάχιστο (συμμετρικά όρια για τα δύο πάνελ).
+ */
+export const PROEPILOGES_DIAXORISTI = Object.freeze({
+  elaxisto: 0.2,   // το στενότερο που γίνεται ένα από τα δύο πάνελ
+  arxiko: 0.5,     // μισό-μισό (και διπλό κλικ / Enter)
+  vima: 0.05,      // ανά πάτημα βέλους
+});
+export const ELAXISTO = PROEPILOGES_DIAXORISTI.elaxisto;
 export const MEGISTO = 1 - ELAXISTO;
-export const ARXIKO = 0.5;
-export const VIMA = 0.05;
+export const ARXIKO = PROEPILOGES_DIAXORISTI.arxiko;
+export const VIMA = PROEPILOGES_DIAXORISTI.vima;
 export const METAVLITI = '--diax-a';
 
 const ar = r => Math.round(r * 1000) / 1000;
 
-/** Λόγος (πλάτος κάτοψης / διαθέσιμο) μέσα στα όρια· μη αριθμός = 50/50. */
-export function periorise(r) {
+/** Λόγος (πλάτος κάτοψης / διαθέσιμο) μέσα στα όρια· μη αριθμός = η αρχική τιμή (50/50). P = οι παράμετροι. */
+export function periorise(r, P = PROEPILOGES_DIAXORISTI) {
   const v = Number(r);
-  if (!Number.isFinite(v)) return ARXIKO;
-  return ar(Math.min(MEGISTO, Math.max(ELAXISTO, v)));
+  if (!Number.isFinite(v)) return P.arxiko;
+  return ar(Math.min(1 - P.elaxisto, Math.max(P.elaxisto, v)));
 }
 
 /**
  * Θέση του δείκτη → λόγος. a, d = getBoundingClientRect() του αριστερού (κάτοψη) και του δεξιού (3D) πάνελ.
  * Διαθέσιμο = ό,τι μοιράζουν τα δύο πάνελ (χωρίς τη λαβή και τα κενά ανάμεσα), όπως το flex-grow του CSS.
  */
-export function apoThesi(x, a, d) {
+export function apoThesi(x, a, d, P = PROEPILOGES_DIAXORISTI) {
   const kena = Math.max(0, d.left - a.right);
   const diathesimo = d.right - a.left - kena;
-  if (!(diathesimo > 0)) return ARXIKO;
-  return periorise((x - a.left - kena / 2) / diathesimo);
+  if (!(diathesimo > 0)) return P.arxiko;
+  return periorise((x - a.left - kena / 2) / diathesimo, P);
 }
 
 /** Πλήκτρο → νέος λόγος, ή null αν το πλήκτρο δεν αφορά τον διαχωριστή (κατακόρυφη λαβή: ←/↓ μικραίνει την κάτοψη). */
-export function apoPliktro(r, key, vima = VIMA) {
+export function apoPliktro(r, key, vima = VIMA, P = PROEPILOGES_DIAXORISTI) {
   switch (key) {
-    case 'ArrowLeft': case 'ArrowDown': return periorise(r - vima);
-    case 'ArrowRight': case 'ArrowUp': return periorise(r + vima);
-    case 'Home': return ELAXISTO;
-    case 'End': return MEGISTO;
-    case 'Enter': return ARXIKO;   // όπως το διπλό κλικ
+    case 'ArrowLeft': case 'ArrowDown': return periorise(r - vima, P);
+    case 'ArrowRight': case 'ArrowUp': return periorise(r + vima, P);
+    case 'Home': return P.elaxisto;
+    case 'End': return 1 - P.elaxisto;
+    case 'Enter': return P.arxiko;   // όπως το διπλό κλικ
     default: return null;
   }
 }
 
 /** Αποθηκευμένος λόγος (χαλασμένη / άδεια τιμή ή χωρίς αποθήκη = 50/50). */
-export function diavase(apothiki) {
+export function diavase(apothiki, P = PROEPILOGES_DIAXORISTI) {
   try {
     const t = apothiki?.getItem(KLEIDI);
-    return t == null ? ARXIKO : periorise(parseFloat(t));
-  } catch { return ARXIKO; }
+    return t == null ? P.arxiko : periorise(parseFloat(t), P);
+  } catch { return P.arxiko; }
 }
 
-export function apothikeyse(apothiki, r) {
-  try { apothiki?.setItem(KLEIDI, String(periorise(r))); } catch { /* ιδιωτική περιήγηση / γεμάτη αποθήκη: μόνο για αυτή τη συνεδρία */ }
+export function apothikeyse(apothiki, r, P = PROEPILOGES_DIAXORISTI) {
+  try { apothiki?.setItem(KLEIDI, String(periorise(r, P))); } catch { /* ιδιωτική περιήγηση / γεμάτη αποθήκη: μόνο για αυτή τη συνεδρία */ }
 }
 
 /** Τιμή ARIA (ακέραιο ποσοστό του πλάτους της κάτοψης). */
-export const aria = r => Math.round(periorise(r) * 100);
+export const aria = (r, P = PROEPILOGES_DIAXORISTI) => Math.round(periorise(r, P) * 100);
 
 /**
  * CSS του διαχωριστή. Μόνο στο `.prov-dipla` και πάνω από 980px (κάτω από εκεί η σελίδα στοιβάζει τα πάνελ).
@@ -77,7 +87,8 @@ body.diax-syrsimo iframe,body.diax-syrsimo canvas,body.diax-syrsimo svg{pointer-
 /**
  * Σύνδεση στη σελίδα. pw = το .pw (flex), aristero = .plate.k2 (κάτοψη), dexi = .plate.v3p (3D).
  * r.energo() → true μόνο στην «Κάτοψη + 3D» · r.megethos() = υπάρχον resize της μηχανής 3D (μία φορά ανά καρέ)
- * r.apothiki = η αποθήκη της σελίδας (ή null) · r.raf = requestAnimationFrame (για τα τεστ).
+ * r.apothiki = η αποθήκη της σελίδας (ή null) · r.raf = requestAnimationFrame (για τα τεστ)
+ * r.parametroi = αλλαγές στις PROEPILOGES_DIAXORISTI (ελάχιστο, αρχικό, βήμα).
  * Επιστρέφει { lavi, timi(), orise(r), katastrofi() }.
  */
 export function syndeseDiaxoristi(pw, aristero, dexi, r = {}) {
@@ -86,25 +97,26 @@ export function syndeseDiaxoristi(pw, aristero, dexi, r = {}) {
   const megethos = r.megethos || (() => {});
   const apothiki = r.apothiki || null;   // την αποθήκη τη δίνει η σελίδα (localStorage)· χωρίς αυτή, μόνο για τη συνεδρία
   const raf = r.raf || (f => (globalThis.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(f, 16)));
+  const P = { ...PROEPILOGES_DIAXORISTI, ...r.parametroi };
 
   const lavi = doc.createElement('div');
   lavi.className = 'diax';
   lavi.setAttribute('role', 'separator');
   lavi.setAttribute('aria-orientation', 'vertical');
   lavi.setAttribute('aria-label', 'Πλάτος κάτοψης / 3D');
-  lavi.setAttribute('aria-valuemin', String(aria(ELAXISTO)));
-  lavi.setAttribute('aria-valuemax', String(aria(MEGISTO)));
+  lavi.setAttribute('aria-valuemin', String(aria(P.elaxisto, P)));
+  lavi.setAttribute('aria-valuemax', String(aria(1 - P.elaxisto, P)));
   lavi.setAttribute('tabindex', '0');
   lavi.title = 'Σύρετε για να αλλάξει το πλάτος κάτοψης / 3D · διπλό κλικ = μισό-μισό · βέλη ±5%';
   pw.insertBefore(lavi, dexi);
 
-  let r0 = diavase(apothiki), ekkremei = null, kare = false, syrsimo = null;
+  let r0 = diavase(apothiki, P), ekkremei = null, kare = false, syrsimo = null;
 
   function efarmose(v) {
-    r0 = periorise(v);
+    r0 = periorise(v, P);
     pw.style.setProperty(METAVLITI, String(r0));
-    lavi.setAttribute('aria-valuenow', String(aria(r0)));
-    lavi.setAttribute('aria-valuetext', `Κάτοψη ${aria(r0)}% · 3D ${100 - aria(r0)}%`);
+    lavi.setAttribute('aria-valuenow', String(aria(r0, P)));
+    lavi.setAttribute('aria-valuetext', `Κάτοψη ${aria(r0, P)}% · 3D ${100 - aria(r0, P)}%`);
   }
   function zita(v) {   // ένα καρέ: πολλές κινήσεις του δείκτη → μία αλλαγή διάταξης + ένα megethos
     ekkremei = v;
@@ -118,7 +130,7 @@ export function syndeseDiaxoristi(pw, aristero, dexi, r = {}) {
       try { megethos(r0); } catch (e) { console.error('Διαχωριστής:', e); }
     });
   }
-  const oriste = v => { zita(v); apothikeyse(apothiki, periorise(v)); };
+  const oriste = v => { zita(v); apothikeyse(apothiki, periorise(v, P), P); };
 
   const onDown = e => {
     if (!energo() || (e.button != null && e.button !== 0)) return;
@@ -129,23 +141,23 @@ export function syndeseDiaxoristi(pw, aristero, dexi, r = {}) {
   };
   const onMove = e => {
     if (!syrsimo || e.pointerId !== syrsimo.id) return;
-    zita(apoThesi(e.clientX, syrsimo.a, syrsimo.d));
+    zita(apoThesi(e.clientX, syrsimo.a, syrsimo.d, P));
   };
   const onUp = e => {
     if (!syrsimo || (e.pointerId != null && e.pointerId !== syrsimo.id)) return;
     syrsimo = null;
     try { lavi.releasePointerCapture?.(e.pointerId); } catch { /* ήδη ελεύθερο */ }
     lavi.classList.remove('syrsimo'); doc.body?.classList.remove('diax-syrsimo');
-    apothikeyse(apothiki, ekkremei ?? r0);
+    apothikeyse(apothiki, ekkremei ?? r0, P);
   };
   const onKey = e => {
     if (!energo()) return;
-    const v = apoPliktro(ekkremei ?? r0, e.key);
+    const v = apoPliktro(ekkremei ?? r0, e.key, P.vima, P);
     if (v == null) return;
     e.preventDefault();
     oriste(v);
   };
-  const onDbl = e => { if (!energo()) return; e.preventDefault?.(); oriste(ARXIKO); };
+  const onDbl = e => { if (!energo()) return; e.preventDefault?.(); oriste(P.arxiko); };
 
   lavi.addEventListener('pointerdown', onDown);
   lavi.addEventListener('pointermove', onMove);

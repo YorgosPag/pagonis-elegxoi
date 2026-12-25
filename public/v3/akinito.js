@@ -4,19 +4,31 @@
 // ό,τι φαίνεται είναι το IFC (Κ-099). Η πλάκα οροφής κρύβεται από προεπιλογή (το κουτί σταματά κάτω από αυτήν).
 // Άξονες: του 3D (Y πάνω, z = −y του έργου), όπως τα bb του GLB και το v3.tomi.kouti.
 
-export const PERITHORIO = 1.0;   // μ., γύρω από τους χώρους (οριζόντια)
-export const KATO = 0.5;         // μ., κάτω από τη στάθμη: φαίνεται η πλάκα δαπέδου με το πάχος της
-export const PANO_OROFIS = 0.05; // μ., πάνω από την πλάκα οροφής όταν ζητείται
-const ELAXISTO_YPSOS = 1.0;      // μ., πλάκα με κάτω παρειά κάτω από στάθμη + 1,00 δεν είναι οροφή
-const MEGISTO_PERITHORIO = 10;
+/**
+ * Σχεδιαστικές τιμές του κουτιού τομής (ΠΑΡ-01): παράμετροι με προεπιλογή. Το koutiAkinitou τις δέχεται μία-μία, το
+ * apomonoseAkinito ως `parametroi`· οι παλιές σταθερές (PERITHORIO, KATO …) μένουν ως οι προεπιλογές τους.
+ */
+export const PROEPILOGES_AKINITOU = Object.freeze({
+  perithorio: 1.0,          // μ., γύρω από τους χώρους (οριζόντια)
+  kato: 0.5,                // μ., κάτω από τη στάθμη: φαίνεται η πλάκα δαπέδου με το πάχος της
+  panoOrofis: 0.05,         // μ., πάνω από την πλάκα οροφής όταν ζητείται
+  elaxistoYpsos: 1.0,       // μ., πλάκα με κάτω παρειά κάτω από στάθμη + 1,00 δεν είναι οροφή
+  megistoPerithorio: 10,    // μ., πάνω από αυτό το περιθώριο απορρίπτεται (όχι κουτί γύρω από ολόκληρο οικόπεδο)
+  epafi: 0.3,               // μ., πόσο κοντά στην όψη αρχίζει ένα στοιχείο κλεισίματος
+  megistiProexoxi: 3.0,     // μ., το πολύ τόσο πέρα από την όψη (εξώστης· ποτέ ολόκληρη πλάκα ορόφου)
+});
+export const PERITHORIO = PROEPILOGES_AKINITOU.perithorio;
+export const KATO = PROEPILOGES_AKINITOU.kato;
+export const PANO_OROFIS = PROEPILOGES_AKINITOU.panoOrofis;
 // ΚΟΥΤΙ-ΑΚΙΝ-01 (#533): στοιχεία που κλείνουν τους χώρους προς τα έξω (πλάκα εξώστη, κάγκελο, ρολό). Το κουτί μεγαλώνει
 // ώστε να τα περικλείει, ΜΟΝΟ μπροστά από μια όψη των χώρων του ακινήτου (όχι στο πλάι: εκεί είναι ο διπλανός).
 // Όριο: η όψη δεν ξέρει αν είναι εξωτερική. Πλάκα ή κάγκελο που ακουμπά εσωτερική όψη (πλατύσκαλο, πλάκα του διπλανού
 // μπροστά από κοινό τοίχο) μεγαλώνει κι αυτό το κουτί, ως MEGISTI_PROEXOXI. Η οριστική λύση είναι οι IfcSpace εξωστών
 // με IsExternal στο IFC (λωρίδα Α, σχόλιο στο #533)· τότε η επέκταση μένει μόνο δίχτυ.
 export const KLASEIS_KLEISIMATOS = Object.freeze(['IfcSlab', 'IfcRailing', 'IfcShadingDevice']);
-export const EPAFI = 0.3;              // μ., πόσο κοντά στην όψη αρχίζει ένα στοιχείο κλεισίματος
-export const MEGISTI_PROEXOXI = 3.0;   // μ., το πολύ τόσο πέρα από την όψη (εξώστης· ποτέ ολόκληρη πλάκα ορόφου)
+export const EPAFI = PROEPILOGES_AKINITOU.epafi;
+export const MEGISTI_PROEXOXI = PROEPILOGES_AKINITOU.megistiProexoxi;
+// αριθμητικές ανοχές, όχι σχεδιαστικές τιμές:
 const ELAXISTI_EPIKALYPSI = 0.02;      // μ., επικάλυψη κατά μήκος της όψης· στο ακριβές όριο = διπλανός
 const ANOXI_YPSOUS = 0.01;             // μ., κάτω παρειά ως τόσο κάτω από το πάνω των χώρων = του από πάνω ορόφου (στρογγύλευση GLB)
 
@@ -46,7 +58,7 @@ export function xoroiAkinitou(feats, einaiTouAkinitou) {
  * (που περιέχει τους χώρους) και τα στοιχεία στο πλάι (του διπλανού) δεν μετράνε. Το ποιος χώρος ανήκει στο ακίνητο
  * το λέει μόνο το IFC (xoroiAkinitou)· εδώ αποφασίζεται μόνο πόσο φαίνεται μπροστά από τις όψεις του (Section Box).
  */
-export function proektasiKleisimaton(feats, e, kato, pano) {
+export function proektasiKleisimaton(feats, e, kato, pano, { epafi = EPAFI, megistiProexoxi = MEGISTI_PROEXOXI } = {}) {
   const kleis = (Array.isArray(feats) ? feats : [])
     .filter(f => bbOk(f?.bb) && KLASEIS_KLEISIMATOS.some(k => ifc(f, k)) && f.bb[1] >= kato && f.bb[1] < pano - ANOXI_YPSOUS).map(f => f.bb);
   // Δύο περάσματα: πρώτα ό,τι ακουμπά την όψη (πλάκα εξώστη), μετά ό,τι ακουμπά αυτό (κάγκελο στην άκρη της πλάκας).
@@ -57,8 +69,8 @@ export function proektasiKleisimaton(feats, e, kato, pano) {
     for (const g of kleis) {
       for (const [a, b] of [[0, 2], [2, 0]]) {
         if (Math.min(g[b + 3], e[b + 3]) - Math.max(g[b], e[b]) <= ELAXISTI_EPIKALYPSI) continue;   // στο πλάι
-        if (Math.abs(g[a] - t[a + 3]) <= EPAFI && g[a + 3] > t[a + 3]) n[a + 3] = Math.max(n[a + 3], Math.min(g[a + 3], e[a + 3] + MEGISTI_PROEXOXI));
-        if (Math.abs(g[a + 3] - t[a]) <= EPAFI && g[a] < t[a]) n[a] = Math.min(n[a], Math.max(g[a], e[a] - MEGISTI_PROEXOXI));
+        if (Math.abs(g[a] - t[a + 3]) <= epafi && g[a + 3] > t[a + 3]) n[a + 3] = Math.max(n[a + 3], Math.min(g[a + 3], e[a + 3] + megistiProexoxi));
+        if (Math.abs(g[a + 3] - t[a]) <= epafi && g[a] < t[a]) n[a] = Math.min(n[a], Math.max(g[a], e[a] - megistiProexoxi));
       }
     }
     t = n;
@@ -76,20 +88,22 @@ export function proektasiKleisimaton(feats, e, kato, pano) {
  * - Πάνω, orofi = false (προεπιλογή): η κάτω παρειά της χαμηλότερης πλάκας (IfcSlab) πάνω από τους χώρους, όπως στο IFC·
  *   χωρίς πλάκα, η επόμενη στάθμη ή το πάνω των χώρων. orofi = true: πάνω από την πλάκα οροφής (+PANO_OROFIS).
  */
-export function koutiAkinitou({ feats, xoroi, xoroiFeats = feats, stathmi, epomeniStathmi = null, perithorio = PERITHORIO, orofi = false } = {}) {
+export function koutiAkinitou({ feats, xoroi, xoroiFeats = feats, stathmi, epomeniStathmi = null, perithorio = PERITHORIO, orofi = false,
+  kato: katoApoStathmi = KATO, panoOrofis = PANO_OROFIS, elaxistoYpsos = PROEPILOGES_AKINITOU.elaxistoYpsos,
+  megistoPerithorio = PROEPILOGES_AKINITOU.megistoPerithorio, epafi = EPAFI, megistiProexoxi = MEGISTI_PROEXOXI } = {}) {
   if (!Array.isArray(feats) || !Array.isArray(xoroiFeats) || !Array.isArray(xoroi) || !xoroi.length || !Number.isFinite(stathmi)) return null;
-  if (!Number.isFinite(perithorio) || perithorio < 0 || perithorio > MEGISTO_PERITHORIO) return null;
+  if (!Number.isFinite(perithorio) || perithorio < 0 || perithorio > megistoPerithorio) return null;
   if (epomeniStathmi != null && !(Number.isFinite(epomeniStathmi) && epomeniStathmi > stathmi)) return null;
   const bbs = xoroi.map(i => xoroiFeats[i]);
   if (!bbs.every(f => ifc(f, 'IfcSpace') && bbOk(f.bb))) return null;
   const e = [0, 1, 2].map(k => Math.min(...bbs.map(f => f.bb[k]))).concat([3, 4, 5].map(k => Math.max(...bbs.map(f => f.bb[k]))));
-  const plakes = feats.filter(f => ifc(f, 'IfcSlab') && bbOk(f.bb) && f.bb[1] >= stathmi + ELAXISTO_YPSOS && temnetaiOrizontia(f.bb, e));
+  const plakes = feats.filter(f => ifc(f, 'IfcSlab') && bbOk(f.bb) && f.bb[1] >= stathmi + elaxistoYpsos && temnetaiOrizontia(f.bb, e));
   let pano;
-  if (orofi) pano = Math.max(e[4], epomeniStathmi ?? -Infinity, ...plakes.map(f => f.bb[4])) + PANO_OROFIS;
+  if (orofi) pano = Math.max(e[4], epomeniStathmi ?? -Infinity, ...plakes.map(f => f.bb[4])) + panoOrofis;
   else pano = plakes.length ? Math.min(...plakes.map(f => f.bb[1])) : (epomeniStathmi ?? e[4]);
-  const kato = Math.min(stathmi, e[1]) - KATO;
+  const kato = Math.min(stathmi, e[1]) - katoApoStathmi;
   if (!(pano > kato)) return null;
-  const o = proektasiKleisimaton(feats, e, kato, e[4]);
+  const o = proektasiKleisimaton(feats, e, kato, e[4], { epafi, megistiProexoxi });
   const k = v => v + 0;   // ποτέ «−0» (η τομή γίνεται JSON σε όψη / BCF)
   return { min: [o[0] - perithorio, kato, o[2] - perithorio].map(k), max: [o[3] + perithorio, pano, o[5] + perithorio].map(k) };
 }
@@ -99,7 +113,7 @@ export function koutiAkinitou({ feats, xoroi, xoroiFeats = feats, stathmi, epome
  * Οι χώροι του ακινήτου: πρώτα στα feats του ορόφου, αλλιώς στο `xoroiFeats` (τα feats του GLB χώρων για τον όροφο).
  * → {ok: true, kouti, xoroi} ή {ok: false, minima}. Τίποτα δεν αλλάζει στην τομή αν αποτύχει.
  */
-export async function apomonoseAkinito(v3, { orofos, einaiTouAkinitou, xoroiFeats = null, perithorio = PERITHORIO, orofi = false } = {}) {
+export async function apomonoseAkinito(v3, { orofos, einaiTouAkinitou, xoroiFeats = null, perithorio = PERITHORIO, orofi = false, parametroi = {} } = {}) {
   const orofoi = v3?.euretirio?.orofoi || [], i = orofoi.findIndex(o => String(o.id) === String(orofos));
   if (i < 0) return { ok: false, minima: `Δεν υπάρχει όροφος ${orofos} στο ευρετήριο.` };
   const fo = orofoi[i], stathmi = fo.stathmes?.L ?? (fo.stathmes?.tomi != null ? fo.stathmes.tomi - 1 : fo.bbox?.[1]);
@@ -109,7 +123,7 @@ export async function apomonoseAkinito(v3, { orofos, einaiTouAkinitou, xoroiFeat
   let pigi = feats, xoroi = xoroiAkinitou(feats, einaiTouAkinitou);
   if (!xoroi.length && Array.isArray(xoroiFeats)) { pigi = xoroiFeats; xoroi = xoroiAkinitou(xoroiFeats, einaiTouAkinitou); }
   if (!xoroi.length) return { ok: false, minima: 'Το μοντέλο του ορόφου δεν έχει χώρους (IfcSpace) του ακινήτου.' };
-  const kouti = koutiAkinitou({ feats, xoroi, xoroiFeats: pigi, stathmi, epomeniStathmi: ep !== null && ep > stathmi ? ep : null, perithorio, orofi });
+  const kouti = koutiAkinitou({ ...parametroi, feats, xoroi, xoroiFeats: pigi, stathmi, epomeniStathmi: ep !== null && ep > stathmi ? ep : null, perithorio, orofi });
   if (!kouti) return { ok: false, minima: 'Δεν βγαίνει κουτί τομής από τους χώρους του ακινήτου.' };
   v3.tomi.orizontia(false);   // η οριζόντια +1,00 θα έκοβε το διαμέρισμα: μένει μόνο το κουτί
   v3.tomi.kouti(true, kouti);
