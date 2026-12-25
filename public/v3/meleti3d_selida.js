@@ -1,9 +1,9 @@
-// ΜΕΛ-3D (#65), φάση 3: σύνδεση της σελίδας «Κάτοψη μελέτης» με τον viewer v3. Η σελίδα δίνει μόνο τον καμβά, τον κωδικό
+// ΜΕΛ-3D, φάση 3: σύνδεση της σελίδας «Κάτοψη μελέτης» με τον viewer v3. Η σελίδα δίνει μόνο τον καμβά, τον κωδικό
 // του ακινήτου (π.χ. K-QQ-2.03) και τις πηγές του μοντέλου (window.MELETI3D από το meleti-fortotis.js, ίδιες με τη σελίδα
 // ελέγχων, montela_piges.js). Ο όροφος του ακινήτου βρίσκεται από το GLB των χώρων (IfcSpace με `kod` = κωδικός, πεδίο `f`
 // = όροφος), με έλεγχο sha256 έναντι του ευρετηρίου· ύστερα ανοίγει ΜΟΝΟ αυτός ο όροφος με κουτί τομής (meleti3d.js).
 // Κ-099: μία πηγή (το IFC)· καμία δεύτερη γεωμετρία και κανένα αντίγραφο λειτουργιών του v3 μέσα στο meleti.html.
-// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): ένα 3D. Έπιπλα, Η/Μ, ζώνες, φύλλα και τόξα της μελέτης μπαίνουν ως στρώσεις πάνω στο IFC
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ: ένα 3D. Έπιπλα, Η/Μ, ζώνες, φύλλα και τόξα της μελέτης μπαίνουν ως στρώσεις πάνω στο IFC
 // (stroseis_meletis.js). Η εμφάνιση του σχηματικού μένει ως στυλ προβολής πάνω στο IFC (styl_provolis.js). Ορατός έλεγχος έκδοσης: sha256 του IFC της μελέτης ↔ πηγή του 3D.
 import { anoixeMeleti3d } from './meleti3d.js';
 import { elegxosEkdosis, plaisioMeletis, prosartise, seV3, stathmiDapedou } from './stroseis_meletis.js';
@@ -43,7 +43,7 @@ export function xoroiAnaOrofo(features) {
   return m;
 }
 
-// fortosiMeMnimi: μία υλοποίηση στο xoroi3d.js (#580)· ξαναεξάγεται εδώ για τους υπάρχοντες καλούντες.
+// fortosiMeMnimi: μία υλοποίηση στο xoroi3d.js· ξαναεξάγεται εδώ για τους υπάρχοντες καλούντες.
 export { fortosiMeMnimi };
 
 /**
@@ -122,7 +122,7 @@ export const KEIMENA = Object.freeze({
 });
 
 /**
- * #466: κάτω / πάνω παρειά των δοκαριών (IfcBeam) ενός ορόφου από τα features του GLB (bb σε μ., y πάνω), σε εκ. πάνω από
+ * Κάτω / πάνω παρειά των δοκαριών (IfcBeam) ενός ορόφου από τα features του GLB (bb σε μ., y πάνω), σε εκ. πάνω από
  * τη στάθμη του πλαισίου της μελέτης· `kato_apol` = απόλυτη στάθμη της κάτω παρειάς (μ.). Χωρίς δοκάρια / στάθμη: null.
  */
 export function dokariaOrofou(feats, stathmi) {
@@ -136,17 +136,17 @@ export function dokariaOrofou(feats, stathmi) {
   return { kato_ek: Math.round((kato - st) * 100), pano_ek: Math.round((pano - st) * 100), kato_apol: kato };
 }
 
-/** #466: το προεπιλεγμένο στυλ προβολής στη σελίδα μελέτης (παράμετρος). */
+/** Το προεπιλεγμένο στυλ προβολής στη σελίδα μελέτης (παράμετρος). */
 /** ΘΕΜ-ΕΠΙΛ-01: η ομάδα στυλ μπαίνει αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 px + 10 px περιθώριο πάνω δεξιά). */
 export const DEXIA_STYL_PX = 132;
 export const STYL_MELETIS = 'sxhmatiko';
-/** #466: ύψος «χωρίς τομή» της σελίδας (εκ., όπως ο ολισθητής #cuth του κελύφους): από εκεί και πάνω η τομή σβήνει. */
+/** Ύψος «χωρίς τομή» της σελίδας (εκ., όπως ο ολισθητής #cuth του κελύφους): από εκεί και πάνω η τομή σβήνει. */
 export const XORIS_TOMI_EK = 300;
 
-/** #466: κλειδί της μνήμης του στυλ (όπως το `meleti_tdock` του κελύφους). Τη μνήμη τη δίνει η σελίδα (`mnimi`): το
+/** Κλειδί της μνήμης του στυλ (όπως το `meleti_tdock` του κελύφους). Τη μνήμη τη δίνει η σελίδα (`mnimi`): το
  *  πακέτο δεν αγγίζει καθολικά της σελίδας (ΟΡΟΣ του v3.test). */
 export const MNIMI_STYL = 'meleti_styl';
-/** ΠΡΟΒΟΛΗ-01 (#551): κλειδί της μνήμης του είδους κάμερας ('prooptiki' | 'orthografiki'). */
+/** ΠΡΟΒΟΛΗ-01: κλειδί της μνήμης του είδους κάμερας ('prooptiki' | 'orthografiki'). */
 export const MNIMI_PROVOLI = 'meleti_provoli';
 /** ΠΡΟΒΟΛΗ-01: προεπιλογή όταν ο χρήστης δεν έχει επιλέξει: προοπτικό στο «Ρεαλιστικό», αξονομετρικό στο «Σχηματικό». */
 export const provoliProepilogis = styl => (styl === 'realistiko' ? 'prooptiki' : 'orthografiki');
@@ -169,14 +169,14 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * meleti: τα δεδομένα της μελέτης (D) για τον έλεγχο έκδοσης και τις στρώσεις.
  * stroseis({THREE, v3, plaisio}) → THREE.Object3D: η ομάδα των στρώσεων της μελέτης (εκ., z = −y), που μπαίνει στη σκηνή.
  * plaisio: προαιρετικό {x0, y0, ana_metro, stathmi} (αλλιώς από τη μελέτη ή με ευθυγράμμιση, stroseis_meletis.js).
- * perigrafi(i) → [τίτλος, [[κλειδί, τιμή], …]]: η πληροφορία της σελίδας (INFO[i]) για την υπόδειξη των σημείων (#558, simeia_3d.js).
+ * perigrafi(i) → [τίτλος, [[κλειδί, τιμή], …]]: η πληροφορία της σελίδας (INFO[i]) για την υπόδειξη των σημείων (simeia_3d.js).
  * otanEpilogi(i): το τρέχον της επιλογής του v3 είναι στοιχείο των στρώσεων της μελέτης (userData.i)· μία επιλογή για όλα
  *   (ΜΕΛ-ΕΠΙΛ-02, eggrafi_stroseon.js), άρα έρχεται και από κλικ και από παράθυρο ή «Όμοια».
- * styl / parametroiStyl: το στυλ προβολής στην αρχή (#466: 'sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
+ * styl / parametroiStyl: το στυλ προβολής στην αρχή ('sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
  *   Η επιλογή του χρήστη μένει στη μνήμη (`mnimi`: {getItem, setItem} της σελίδας, κλειδί MNIMI_STYL) και έχει προτεραιότητα· χωρίς αυτήν, `styl` (STYL_MELETIS).
- * ΦΕΡ-ΜΕΛ-01 (#532): το κουμπί του παλιού σχηματικού (otanAntigrafo / otanSxhmatiko, αντίγραφο walls3d / beams) αποσύρθηκε (Κ-099).
+ * ΦΕΡ-ΜΕΛ-01: το κουμπί του παλιού σχηματικού (otanAntigrafo / otanSxhmatiko, αντίγραφο walls3d / beams) αποσύρθηκε (Κ-099).
  * elegxoi: προαιρετικό στοιχείο της σελίδας με τα στοιχεία ελέγχου της προβολής (στη μελέτη το #ctl3: «Τομή στο ύψος»,
- *   «Όψη τοίχου», «Ήλιος / Νύχτα»). ΕΠΙΚ-3D-01 (#553): όσο φαίνεται το 3D μπαίνει στη ροή του ΙΔΙΟΥ κοντέινερ κάτω αριστερά
+ *   «Όψη τοίχου», «Ήλιος / Νύχτα»). ΕΠΙΚ-3D-01: όσο φαίνεται το 3D μπαίνει στη ροή του ΙΔΙΟΥ κοντέινερ κάτω αριστερά
  *   με τα κουμπιά του v3 (gonia_elegxon.js) και στο deixe(false) γυρίζει εκεί που ήταν· κανένα κουτί πάνω σε άλλο.
  * pinakes: προαιρετικό { stoxos, kleisimo } της σελίδας (στη μελέτη #tdockb «▤ Πίνακες» / #tclose). Στο στενό
  *   πλάτος μπαίνει ως κουμπί «Πίνακες» στη γραμμή των φύλλων (fylla_kinitou.js) και το κουμπί της σελίδας κρύβεται.
@@ -186,7 +186,7 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi), thesiErgou(), iliosKatastasi() }
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
-/** ΕΠΙΚ-ΜΕΛ-02 (#531): μετά από κάθε κίνηση της κάμερας (τέλος περιστροφής / ροδέλα / αλλαγή μεγέθους, με καθυστέρηση
+/** ΕΠΙΚ-ΜΕΛ-02: μετά από κάθε κίνηση της κάμερας (τέλος περιστροφής / ροδέλα / αλλαγή μεγέθους, με καθυστέρηση
  *  ETIKETES_MS), οι ετικέτες ύψους της μελέτης που επικαλύπτονται κρύβονται: μένει η πιο κοντινή (Mapbox / Revit).
  *  → συνάρτηση που αποσυνδέει. Σχεδίαση μόνο όταν χρειάζεται (καμία συνεχής επανάληψη). */
 export const ETIKETES_MS = 120;
@@ -211,7 +211,7 @@ export function deseApofygiEtiketon(cv, THREE, omada, v3) {
   return () => { ac.abort(); clearTimeout(t); if (typeof xe === 'function') xe(); };
 }
 
-/** ΕΠΙΚ-3D-01 (#553): το μήνυμα της σελίδας μελέτης· κρυφό όταν είναι άδειο (καμία κενή θέση στη ροή κάτω αριστερά). */
+/** ΕΠΙΚ-3D-01: το μήνυμα της σελίδας μελέτης· κρυφό όταν είναι άδειο (καμία κενή θέση στη ροή κάτω αριστερά). */
 function grapseMinima(m, t) { m.textContent = t; m.hidden = !t; }
 
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
@@ -219,7 +219,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null, pinakes = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
   let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, gyrnaSelidas = [], fyl = null, pan = null;
-  /** ΕΠΙΚ-3D-01 (#553): τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
+  /** ΕΠΙΚ-3D-01: τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
     if (on && !gyrnaSelidas.length && pl) {
       for (const [el, thesi] of [[elegxoi, 'selida'], [piges?.odigia, 'odigia']]) if (el?.style) gyrnaSelidas.push(valeStiGonia(pl, el, thesi));
@@ -270,11 +270,11 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     c.setAttribute('aria-label', `3D του ακινήτου ${String(kwd ?? '').trim()} από το μοντέλο IFC`);
     const m = doc.createElement('p');
     m.className = 'meleti-v3-minima'; m.setAttribute('role', 'status'); m.hidden = true;
-    // ΕΠΙΚ-3D-01 (#553): στη ροή του κοινού κοντέινερ κάτω αριστερά (gonia_elegxon.js), όχι σε σταθερή θέση κάτω από τις μπάρες
+    // ΕΠΙΚ-3D-01: στη ροή του κοινού κοντέινερ κάτω αριστερά (gonia_elegxon.js), όχι σε σταθερή θέση κάτω από τις μπάρες
     m.style.cssText = 'margin:0;padding:2px 8px;border-radius:var(--r-sm);background:var(--card);color:var(--ink);font-size:var(--fs-xs);line-height:1.4';
     const e = doc.createElement('p');
     e.className = 'meleti-v3-ekdosi'; e.hidden = true;
-    // ΕΠΙΚ-ΜΕΛ-02 (#531): πάνω από τη γραμμή επιλογής (z 3), που κατεβαίνει κάτω της (apofygiGrammis)
+    // ΕΠΙΚ-ΜΕΛ-02: πάνω από τη γραμμή επιλογής (z 3), που κατεβαίνει κάτω της (apofygiGrammis)
     e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:var(--r-sm);z-index:4';
     const s = doc.createElement('div');
     s.className = 'meleti-v3-styl k-seg'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
@@ -284,7 +284,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       b.onclick = () => epilogiXristi(k);
       koumpiaStyl.push(b); s.append(b);
     }
-    // ΦΕΡ-ΜΕΛ-01 (#532, Κ-099): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)»· τοίχοι / δοκοί / πλάκες μόνο από το IFC.
+    // ΦΕΡ-ΜΕΛ-01 (Κ-099): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)»· τοίχοι / δοκοί / πλάκες μόνο από το IFC.
     deixeStyl();
     const q = doc.createElement('div');
     q.className = 'meleti-v3-provoli k-seg'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', KEIMENA.provoliT); q.title = KEIMENA.provoliT;
@@ -339,12 +339,12 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       apot.xeEpilogi = apot.v3.on?.('epilogi', e => { const i = e?.orofos === OROFOS_STROSEON ? e.stoixeio?.i : null; if (i != null) otanEpilogi(i); });
     }
     if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3);
-    // ΣΗΜΕΙΑ-HOVER-01 (#558): λαβές του κουτιού τομής και σημεία Η/Μ: υπόδειξη στο πέρασμα + υπόμνημα χρωμάτων
+    // ΣΗΜΕΙΑ-HOVER-01: λαβές του κουτιού τομής και σημεία Η/Μ: υπόδειξη στο πέρασμα + υπόμνημα χρωμάτων
     if (cv) apot.simeia = deseSimeia3d(cv, { perigrafi, sxediase: () => apot.v3.sxediase?.(),
       pare: () => ({ THREE, camera: apot.v3.eswteriko?.camera, riza: omada, lavides: apot.v3.tomi?.lavides?.() ?? [] }) });
     if (p.pigi === 'eythygrammisi') grapseMinima(m, KEIMENA.eythygrammisi);
   }
-  /** ΜΕΛ-ΘΕΜ-01 (#490): πάνελ θεμάτων του ακινήτου, με το ΙΔΙΟ module θεμάτων του κτιρίου (themata_meleti.js).
+  /** ΜΕΛ-ΘΕΜ-01: πάνελ θεμάτων του ακινήτου, με το ΙΔΙΟ module θεμάτων του κτιρίου (themata_meleti.js).
    *  ΘΕΜ-ΕΠΙΛ-01: το «+ Νέο θέμα» ΔΕΝ μπαίνει πια ανάμεσα στα κουμπιά στυλ (έμοιαζε με «θέμα εμφάνισης»)· είναι στην κεφαλή του
    *  πάνελ, δίπλα στην επιλογή, στο δεξί κλικ και στο πλήκτρο N.
    *  Σφάλμα εδώ δεν σταματά το 3D. Η κοινή βάση έρχεται από τον φορτωτή της σελίδας (window.MELETI_THEMATA_DB) ή από την επιλογή. */
@@ -428,7 +428,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       v.kamera.orise({ thesi: seV3(p, ...apo), stoxos: seV3(p, ...pros), provoli: 'prooptiki' });
       return true;
     },
-    /** ΣΥΓΚΡ-01 (#557): εύρημα του «Έλεγχος επίπλωσης» στο 3D (estiasi_evrimatos.js): κάμερα στο σημείο, τα στοιχεία
+    /** ΣΥΓΚΡ-01: εύρημα του «Έλεγχος επίπλωσης» στο 3D (estiasi_evrimatos.js): κάμερα στο σημείο, τα στοιχεία
      *  με χρώμα Α / Β, δείκτης στο σημείο. evrima(null) καθαρίζει. false αν το 3D ή οι στρώσεις δεν είναι έτοιμα. */
     evrima(f) {
       const v = v3();
