@@ -74,9 +74,13 @@ export function ftiaxeKoumpi(doc, id, { onClick, mitroo = MITROO, klasi = '' } =
   return b;
 }
 
+/** Κείμενο χωρίς κανένα γράμμα ή ψηφίο («×», «⌂», emoji): σύμβολο στη θέση εικονιδίου, όχι λέξη. */
+const monoSymvolo = keimeno => !/[\p{L}\p{N}]/u.test(keimeno);
+
 /**
  * Στολίζει το κουμπί `el` με την εντολή `x`: εικονίδιο μπροστά, το κείμενο σε <span class="v3-et"> (κρύβεται στη «Συμπαγή»),
  * title → data-perigrafi (το tooltip είναι δικό μας), aria-label μόνο όταν δεν υπάρχει ορατή λέξη, aria-keyshortcuts.
+ * Κουμπί που έχει μόνο σύμβολο: το εικονίδιο το αντικαθιστά και μένει το δικό του aria-label (λέει ΤΙ κλείνει, τι πλαισιώνει).
  * Ξαναπεράστε το ελεύθερα: αν είναι ήδη έτοιμο δεν αγγίζει τίποτα.
  */
 export function stolise(el, x) {
@@ -91,6 +95,11 @@ export function stolise(el, x) {
   if (el.firstElementChild?.classList?.contains('v3-eik')) return;
   const keimeno = (el.textContent ?? '').trim();
   const svg = eikonidioSvg(doc, x.eikonidio);
+  if (keimeno && monoSymvolo(keimeno)) {
+    el.replaceChildren(svg);
+    if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', x.onoma);
+    return;
+  }
   const paidia = [...el.childNodes];
   if (keimeno) {
     const et = doc.createElement('span');

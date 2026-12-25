@@ -53,9 +53,10 @@ export const MITROO = Object.freeze([
   // Εργαλεία
   e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
   e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
-  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
-  e('krypse', 'Απόκρυψη', 'eye-off', 'eikonidio', [], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
-  e('ola', 'Δείξε όλα', 'eye', 'eikonidio', [], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi', '.v3-karta-energeies [data-e="apom"]'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
+  e('krypse', 'Απόκρυψη', 'eye-off', 'panta', ['.v3-karta-energeies [data-e="krypse"]'], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
+  e('ola', 'Δείξε όλα', 'eye', 'panta', ['#v3p .v3-kryfa [data-e="ola"]', '.v3-karta-energeies [data-e="ola"]'], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('deixe-to', 'Δείξε το επιλεγμένο', 'eye', 'panta', ['#v3p .v3-kryfa [data-e="deixe-to"]'], null, 'Δείχνει ξανά το στοιχείο που κρύφτηκε και το επιλέγει.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
   e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
   // Επιλογή στο 3D (ΕΙΚ-02, #530: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
@@ -71,6 +72,9 @@ export const MITROO = Object.freeze([
   // Θέματα
   e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
   e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
+  e('exagogi-bcf', 'Εξαγωγή BCF', 'file-export', 'panta', ['#v3thb'], null, 'Όλα τα θέματα σε αρχείο .bcfzip.'),
+  // Παράθυρο απομόνωσης, μόνο στη σελίδα ελέγχων: ζει στο body, γι' αυτό το :has
+  e('plaisiosi', 'Πλαισίωση ξανά', 'focus-2', 'eikonidio', ['body:has(#v3p) .v3-apom-estiasi'], null, 'Τα απομονωμένα στοιχεία χωρούν ξανά στο παράθυρο.'),
   // Άλλα
   e('exagogi', 'Εξαγωγή', 'file-export', 'panta', ['.v3-exagogi'], null, 'Η όψη του 3D σε PNG ή PDF.'),
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),

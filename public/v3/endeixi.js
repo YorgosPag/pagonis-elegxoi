@@ -21,18 +21,18 @@ export function endeixi(ctx) {
     padding: '6px 10px', borderRadius: 'var(--r-sm)', background: XROMA, color: 'var(--white)', font: 'var(--fw-semibold) var(--fs-sm)/1.3 var(--font)',
     boxShadow: 'var(--sk-2)',
   });
-  const koumpi = (txt, title, f) => {
+  const koumpi = (kleidi, txt, title, f) => {
     const b = egg.createElement('button');
-    b.type = 'button'; b.textContent = txt; b.title = title;
+    b.type = 'button'; b.dataset.e = kleidi; b.textContent = txt; b.title = title;   // data-e: το βρίσκει το μητρώο εντολών
     Object.assign(b.style, { font: 'inherit', color: XROMA, background: 'var(--white)', border: '0', borderRadius: 'var(--r-sm)', padding: '3px 8px', cursor: 'pointer' });
     b.addEventListener('click', e => { e.stopPropagation(); f(); });
     return b;
   };
   const keimeno = egg.createElement('span');
-  const ola = koumpi('Δείξε όλα', 'Δείχνει ξανά όλα τα κρυμμένα στοιχεία', () => ctx.oratotita.vale({}, true));
+  const ola = koumpi('ola', 'Δείξε όλα', 'Δείχνει ξανά όλα τα κρυμμένα στοιχεία', () => ctx.oratotita.vale({}, true));
   const epil = egg.createElement('span'); epil.hidden = true;
   const epilKeim = egg.createElement('span'); epilKeim.textContent = 'Το επιλεγμένο στοιχείο κρύφτηκε';
-  epil.append(epilKeim, ' ', koumpi('Δείξε το', 'Δείχνει ξανά το στοιχείο και το επιλέγει', () => ctx.epilogi.api.deixeKryfo()));
+  epil.append(epilKeim, ' ', koumpi('deixe-to', 'Δείξε το', 'Δείχνει ξανά το στοιχείο και το επιλέγει', () => ctx.epilogi.api.deixeKryfo()));
   kouti.append(keimeno, ola, epil);
   goneas.append(kouti);
 

@@ -54,7 +54,9 @@ export function energeiesEpilogis(doxeio, v3, keimena = {}) {
     const b = egg.createElement('button');
     b.type = 'button'; b.textContent = txt; b.title = tit; b.dataset.e = kleidi;
     if (kleidi === 'krypse') b.setAttribute('aria-keyshortcuts', 'Control+H');
-    Object.assign(b.style, { minHeight: xondro ? '44px' : '28px', minWidth: xondro ? '44px' : '', padding: '0 10px', font: 'inherit', fontSize: '13px', cursor: 'pointer' });
+    // ADR-0017: όψη του .k-btn με τα ίδια tokens· στο style και όχι σε κλάση, γιατί η σελίδα το αντιγράφει στο δικό της «Απομόνωση σε παράθυρο»
+    Object.assign(b.style, { minHeight: xondro ? '44px' : '28px', minWidth: xondro ? '44px' : '', padding: '0 10px', font: 'var(--fw-semibold) var(--fs-sm)/1.2 var(--font)', cursor: 'pointer',
+      background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 'var(--r-md)' });
     b.addEventListener('click', e => { e.stopPropagation(); f(); katastasi(); });
     omada.append(b);
     return b;
@@ -67,6 +69,7 @@ export function energeiesEpilogis(doxeio, v3, keimena = {}) {
     const ep = !!v3.epilogi.trexousa?.();
     mono.disabled = !ep; krypse.disabled = !ep;
     ola.disabled = !(v3.epilogi.kryfa?.() > 0);
+    for (const b of [mono, krypse, ola]) b.style.opacity = b.disabled ? '.5' : '';
   }
   let off = null;
   katastasi();
