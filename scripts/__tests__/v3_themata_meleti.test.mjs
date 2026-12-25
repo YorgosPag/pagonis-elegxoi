@@ -1,4 +1,4 @@
-// ΜΕΛ-ΘΕΜ-01 (#490): τα θέματα της μελέτης έχουν ΙΔΙΟ σχήμα με του κτιρίου και ΚΟΙΝΟ module (χωρίς δικό τους αντίγραφο).
+// ΜΕΛ-ΘΕΜ-01: τα θέματα της μελέτης έχουν ΙΔΙΟ σχήμα με του κτιρίου και ΚΟΙΝΟ module (χωρίς δικό τους αντίγραφο).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -59,7 +59,7 @@ test('κοινό module: η μελέτη δεν έχει δικό της αντ�
   assert.ok(!/localStorage\./.test(s), 'η αποθήκη είναι η κοινή (apothikiThematon)');
 });
 
-// ΕΠΙΛ-ΘΕΜ-02 (#578): «Αίτημα εφαρμογής» — εγγραφή του θέματος εντολής όπως το apothikefse.
+// ΕΠΙΛ-ΘΕΜ-02: «Αίτημα εφαρμογής» — εγγραφή του θέματος εντολής όπως το apothikefse.
 const apothiki = (koini, apotelesma) => {
   const grammena = [];
   return { koini, grammena, prosthese: async t => { grammena.push(t); if (apotelesma instanceof Error) throw apotelesma; return apotelesma; } };
