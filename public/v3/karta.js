@@ -4,6 +4,8 @@
 //   · σε πολλαπλή επιλογή: «N στοιχεία» και οι ΚΟΙΝΕΣ τιμές (Revit Properties: διαφορετικές τιμές = «<ποικίλει>»).
 // Το Ctrl+H (Κρύψε) είναι στο epilogi.js. Ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου.
 
+import { ariaSyntomefsis, vresEntoli } from './mitroo_entolon.js';
+
 /** Τα πεδία που δείχνει η κάρτα, με τη σειρά τους. */
 export const PEDIA_KARTAS = Object.freeze([['ly', 'Επίπεδο'], ['mat', 'Υλικό'], ['ifc', 'Κλάση IFC'], ['typos', 'Τύπος']]);
 export const POIKILEI = Object.freeze({});   // σημάδι: τα επιλεγμένα έχουν διαφορετικές τιμές
@@ -53,7 +55,7 @@ export function energeiesEpilogis(doxeio, v3, keimena = {}) {
   const koumpi = (txt, tit, f, kleidi) => {
     const b = egg.createElement('button');
     b.type = 'button'; b.textContent = txt; b.title = tit; b.dataset.e = kleidi;
-    if (kleidi === 'krypse') b.setAttribute('aria-keyshortcuts', 'Control+H');
+    if (kleidi === 'krypse') b.setAttribute('aria-keyshortcuts', ariaSyntomefsis(vresEntoli('krypse').syntomefsi));   // από το μητρώο, και σε σελίδα χωρίς τη γραμμή εργαλείων
     // ADR-0017: όψη του .k-btn με τα ίδια tokens· στο style και όχι σε κλάση, γιατί η σελίδα το αντιγράφει στο δικό της «Απομόνωση σε παράθυρο»
     Object.assign(b.style, { minHeight: xondro ? '44px' : '28px', minWidth: xondro ? '44px' : '', padding: '0 10px', font: 'var(--fw-semibold) var(--fs-sm)/1.2 var(--font)', cursor: 'pointer',
       background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 'var(--r-md)' });

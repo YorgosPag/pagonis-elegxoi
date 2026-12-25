@@ -14,8 +14,11 @@ import { akmesStoixeion } from './akmes.js';
 import { simeiaKosmou } from './ylika.js';
 
 const ANOXI_BATHOUS = 0.01;   // μ.: κάτι πιο μπροστά από αυτό κρύβει το σημείο της έλξης
-const DIPLO_MS = 500;   // διπλό κλικ: όριο των συστημάτων (Windows 500 ms)
-const KLIK_PX = 5;   // ίδιο με το epilogi.js: ως 5 px κλικ, πέρα σύρσιμο (περιστροφή)
+/** Προεπιλογές χρόνου / κίνησης του εργαλείου· αλλάζουν ανά σελίδα με το ctx.parametroi (ίδια ονόματα). */
+export const PROEPILOGES_METRISIS_3D = Object.freeze({
+  diploMs: 500,   // διπλό κλικ: όριο των συστημάτων (Windows 500 ms)
+  klikPx: 5,      // ίδιο με το epilogi.js: ως 5 px κλικ, πέρα σύρσιμο (περιστροφή)
+});
 
 const NS = 'http://www.w3.org/2000/svg';
 const XROMA = 'var(--pink, #d6336c)';
@@ -51,6 +54,7 @@ export function geometriaStoixeiou(rec, id, cacheSimeion = new WeakMap()) {
 
 export function metrisi3d(ctx) {
   const { THREE, canvas, ev, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
+  const { diploMs: DIPLO_MS, klikPx: KLIK_PX } = { ...PROEPILOGES_METRISIS_3D, ...ctx.parametroi };
   let energo = false, m = M.nea(), metriseis = [], elxi = null, deiktis = null, kato = null, stavros = null, teleftaioKlik = null;
   const cacheSimeion = new WeakMap(), cacheStoixeion = new Map(), raycaster = new THREE.Raycaster();
 

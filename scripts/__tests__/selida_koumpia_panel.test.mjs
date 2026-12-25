@@ -71,3 +71,17 @@ test('πάνελ: εικονίδιο από το μητρώο, όνομα, κα�
     assert.deepEqual(await s.trexe(`const b = document.querySelector('#v3thmic'); return [b.textContent, b.querySelectorAll('.v3-eik').length];`), ['Ακούω… (σταμάτα)', 1]);
   } finally { await s.kleise(); }
 });
+
+test('συμπαγής στα 1200 px: τα δύο κουμπιά της ένδειξης «Κρυμμένα» έχουν άλλο εικονίδιο', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', platos: 1200, allagi });
+  try {
+    await s.perimene(`document.querySelector('#v3msg').hidden && window.__v3 && __v3.stoixeia('1')?.length > 1`);
+    await s.trexe(`await __v3.epilogi.stoixeio('1', 0); __v3.epilogi.krypse();`);
+    await s.perimene(`['ola', 'deixe-to'].every(e => document.querySelector('.v3-kryfa [data-e="' + e + '"]')?.checkVisibility())`);
+    const k = await s.trexe(`return ['ola', 'deixe-to'].map(e => { const b = document.querySelector('.v3-kryfa [data-e="' + e + '"]');
+      return { eikonidio: b.querySelector('svg.v3-eik').innerHTML, lexi: b.querySelector('.v3-et').getBoundingClientRect().width, platos: b.querySelector('svg.v3-eik').getBoundingClientRect().width }; });`);
+    for (const x of k) { assert.ok(x.lexi <= 1, 'η λέξη κρύβεται'); assert.equal(x.platos, 16, 'το εικονίδιο φαίνεται'); }
+    assert.notEqual(k[0].eikonidio, k[1].eikonidio);
+    if (process.env.EIKONA) writeFileSync(process.env.EIKONA.replace('.png', '_1200.png'), await s.eikona());
+  } finally { await s.kleise(); }
+});

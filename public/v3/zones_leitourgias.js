@@ -1,4 +1,4 @@
-// ΖΩΝΕΣ-ΛΕΙΤ-01 (#494), μέρος 1: ζώνες λειτουργίας (clearance / operation zones) και έλεγχος «σύγκρουσης ζώνης».
+// ΖΩΝΕΣ-ΛΕΙΤ-01: ζώνες λειτουργίας (clearance / operation zones) και έλεγχος «σύγκρουσης ζώνης».
 // Όπως οι μεγάλοι: στα Revit / ArchiCAD κάθε πόρτα, ντουλάπι ή συσκευή έχει αόρατο όγκο με τον χώρο που χρειάζεται για να
 // ανοίξει. Στα Solibri / Navisworks / BIMcollab ο έλεγχος ξεχωρίζει τη «σκληρή» σύγκρουση (στερεό × στερεό) από τη
 // «σύγκρουση ζώνης» (ζώνη λειτουργίας × στερεό ή ζώνη). Στο IFC η ζώνη είναι αναπαράσταση «Clearance» του στοιχείου.
@@ -19,6 +19,7 @@ export const PROEPILOGES_ZONON = Object.freeze({
 });
 export const KANONAS_ZONI_STEREO = 'ζώνη×στερεό';
 export const KANONAS_ZONI_ZONI = 'ζώνη×ζώνη';
+export const KANONAS_ZONI_TOIXOS = 'ζώνη×τοίχος';
 export const EIDOS_ZONIS = 'ΣΥΓΚΡΟΥΣΗ ΖΩΝΗΣ';
 
 const ari = v => typeof v === 'number' && Number.isFinite(v);
@@ -85,7 +86,7 @@ const epikalypsiY = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
 
 /**
  * Συγκρούσεις ζώνης. zones: [{ id, polygono, y, agnoei?: [id] }] (από zoniApoArthrosi)· stereA: [{ id, bb }].
- * Ελέγχει ζώνη × στερεό και ζώνη × ζώνη. Η ζώνη αγνοεί το ίδιο της το στοιχείο και όσα δίνει στο `agnoei`
+ * Ελέγχει ζώνη × στερεό και ζώνη × ζώνη. Ένα στερεό μπορεί να φέρει δικό του `kanonas` (π.χ. KANONAS_ZONI_TOIXOS). Η ζώνη αγνοεί το ίδιο της το στοιχείο και όσα δίνει στο `agnoei`
  * (π.χ. τον φορέα: το κουφάρι του ντουλαπιού, τον τοίχο της πόρτας). Επικάλυψη ως την ανοχή = επαφή.
  * Αποτέλεσμα σε σταθερή σειρά: [{ zoni, me, kanonas, vathos, dy }].
  */
@@ -101,7 +102,7 @@ export function vresSygkrouseisZonon(zones, stereA, { anoxi = PROEPILOGES_ZONON.
       const dy = epikalypsiY(z.y, [s.bb[1], s.bb[4]]);
       if (!(dy > anoxi)) continue;
       const v = vathosEpikalypsis(z.polygono, polygonoKoutiou(s.bb));
-      if (v > anoxi) out.push({ zoni: z.id, me: s.id, kanonas: KANONAS_ZONI_STEREO, vathos: v, dy });
+      if (v > anoxi) out.push({ zoni: z.id, me: s.id, kanonas: s.kanonas ?? KANONAS_ZONI_STEREO, vathos: v, dy });
     }
   }
   for (let i = 0; i < Z.length; i++) for (let j = i + 1; j < Z.length; j++) {

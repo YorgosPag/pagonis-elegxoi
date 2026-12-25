@@ -1,0 +1,113 @@
+// ΖΩΝΕΣ-ΛΕΙΤ-01: οι συγκρούσεις ζωνών λειτουργίας στο 3D του κτιρίου, με τον ίδιο κώδικα στις δύο σελίδες
+// (ΕΛΕΓΧΟΙ.html, meleti.html). Το module δένεται μέσα από το kiniseis_ui.js, άρα δεν χρειάζεται αλλαγή στις σελίδες.
+// Στοιχεία:
+// - λίστα ευρημάτων μέσα σε <details>· κάθε εύρημα είναι <button>: κλικ, Enter ή Space επιλέγει τα δύο στοιχεία και
+//   εστιάζει την κάμερα·
+// - ένδειξη: το περίγραμμα της ζώνης (κάτω και πάνω), όσο η λίστα είναι ανοιχτή.
+// Το χρώμα έρχεται από token του koino.css (σκοτεινό θέμα μέσω light-dark)· χρώμα και διαστάσεις είναι παράμετροι
+// με προεπιλογές.
+// Πρότυπο: WAI-ARIA disclosure (native <details>) και native buttons, ώστε να δουλεύει με πληκτρολόγιο (WCAG 2.1.1).
+import { zonesOrofou } from './zones_orofou.js';
+
+/** Ένδειξη της ζώνης: token του χρώματος, εφεδρικό χρώμα, ανύψωση πάνω από το δάπεδο της ζώνης (μ.), αδιαφάνεια. */
+export const PROEPILOGES_ENDEIXIS = Object.freeze({ token: '--bad', efedriko: '#c0003a', anypsosi: 0.01, adiafaneia: 0.9 });
+
+/** Μία γραμμή της λίστας (κείμενο, ποτέ HTML). */
+export const grammiZonis = e => `${e.orofos} · ${e.t}`;
+
+/** Η σύνοψη πάνω από τη λίστα. */
+export function synopsiZonon(l) {
+  const n = l.length;
+  return `Ζώνες λειτουργίας: ${n} ${n === 1 ? 'σύγκρουση' : 'συγκρούσεις'}`;
+}
+
+/**
+ * Τα ευρήματα όλων των φορτωμένων ορόφων. Η είσοδος είναι [{id, feats}] (οι εγγραφές του v3.eswteriko.FL).
+ * Η μνήμη (WeakMap ανά εγγραφή) κρατά το αποτέλεσμα όσο ο όροφος μένει φορτωμένος.
+ * @returns {{orofos, a, b, kanonas, t, zoni}[]}  a = κινητό, b = εμπόδιο (θέσεις στο feats του ορόφου)
+ */
+export function evrimataOrofon(eggrafes, { mnimi = new WeakMap(), epiloges = {} } = {}) {
+  const out = [];
+  for (const rec of eggrafes || []) {
+    if (!rec?.feats?.length) continue;
+    let r = mnimi.get(rec);
+    if (!r) { r = zonesOrofou(rec.feats, epiloges); mnimi.set(rec, r); }
+    for (const e of r.evrimata) out.push({ orofos: rec.id, a: e.a, b: e.b, kanonas: e.kanonas, t: e.t, zoni: r.zones.find(z => z.id === e.a) ?? null });
+  }
+  return out;
+}
+
+/** Τα άκρα των τμημάτων της ένδειξης ([x, y, z] ανά δύο): κλειστό περίγραμμα στο κάτω (y0 + anypsosi) και στο πάνω ύψος. */
+export function grammesEndeixis(zoni, { anypsosi = PROEPILOGES_ENDEIXIS.anypsosi } = {}) {
+  const p = zoni?.polygono || [];
+  if (p.length < 2 || !Array.isArray(zoni.y)) return [];
+  const out = [];
+  for (const y of [zoni.y[0] + anypsosi, zoni.y[1]]) {
+    p.forEach(([x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]; out.push([x, y, z], [x2, y, z2]); });
+  }
+  return out;
+}
+
+/** Το χρώμα του token, ή το εφεδρικό όταν δεν ορίζεται (π.χ. χωρίς CSS). */
+export function xromaToken(egg, { token = PROEPILOGES_ENDEIXIS.token, efedriko = PROEPILOGES_ENDEIXIS.efedriko } = {}) {
+  const rz = egg?.documentElement, para = egg?.defaultView;
+  const v = rz && para?.getComputedStyle ? para.getComputedStyle(rz).getPropertyValue(token).trim() : '';
+  return v || efedriko;
+}
+
+/**
+ * Δένει τη λίστα στο #zonesLeit μέσα στη `riza`. Αν λείπει, φτιάχνει ένα <details> αμέσως μετά το #kinEpipla.
+ * Επιστρέφει την ενημέρωση, που καλείται όταν αλλάζουν οι φορτωμένοι όροφοι. Χωρίς θέση στη σελίδα επιστρέφει κενή
+ * συνάρτηση.
+ */
+export function syndeseZones(THREE, v3, riza, { endeixi = {}, epiloges = {} } = {}) {
+  const egg = riza?.ownerDocument || riza;
+  let d = riza?.querySelector?.('#zonesLeit');
+  if (!d) {
+    const kin = riza?.querySelector?.('#kinEpipla');
+    if (typeof kin?.after !== 'function' || typeof egg?.createElement !== 'function') return () => {};
+    d = egg.createElement('details');
+    d.id = 'zonesLeit'; d.className = 'fl pk'; d.hidden = true;
+    d.append(egg.createElement('summary'), egg.createElement('ul'));
+    kin.after(d);
+  }
+  const summary = d.querySelector('summary'), ul = d.querySelector('ul');
+  const E = { ...PROEPILOGES_ENDEIXIS, ...endeixi };
+  const mnimi = new WeakMap();
+  let lista = [], vgale = null;
+
+  const krypseEndeixi = () => { vgale?.(); vgale = null; };
+  const deixeEndeixi = () => {
+    krypseEndeixi();
+    if (!d.open || !THREE?.BufferGeometry || !v3?.stroseis?.vale) return;
+    const simeia = lista.flatMap(e => grammesEndeixis(e.zoni, E));
+    if (!simeia.length) return;
+    const g = new THREE.BufferGeometry().setFromPoints(simeia.map(s => new THREE.Vector3(...s)));
+    const m = new THREE.LineBasicMaterial({ color: xromaToken(egg, E), transparent: E.adiafaneia < 1, opacity: E.adiafaneia, depthTest: false });
+    const o = new THREE.LineSegments(g, m);
+    o.renderOrder = 999; o.name = 'zones-leitourgias';
+    const fyge = v3.stroseis.vale(o);
+    vgale = () => { fyge?.(); g.dispose(); m.dispose(); };
+  };
+  d.addEventListener?.('toggle', deixeEndeixi);
+
+  const pigaine = async e => {
+    await v3?.epilogi?.polla?.([{ orofos: e.orofos, id: e.a }, { orofos: e.orofos, id: e.b }], 'nea', 'zones');
+    v3?.kamera?.estiasi?.();
+  };
+
+  return () => {
+    lista = evrimataOrofon(v3?.eswteriko?.FL?.values?.() ?? [], { mnimi, epiloges });
+    d.hidden = !lista.length;
+    summary.textContent = synopsiZonon(lista);
+    ul.replaceChildren(...lista.map(e => {
+      const li = egg.createElement('li'), b = egg.createElement('button');
+      b.type = 'button';
+      b.textContent = grammiZonis(e);
+      b.onclick = () => pigaine(e);
+      li.append(b);
+      return li;
+    }));
+    deixeEndeixi();
+  };
+}

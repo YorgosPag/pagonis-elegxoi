@@ -10,7 +10,9 @@ const {
 const { pinakasIdiotiton, diathesimesIdiotites } = await import('../../public/v3/idiotites_ifc.js');
 const { synoloKataTimi, ETOIMA } = await import('../../public/v3/kanones_xromatos.js');
 
-const INDEX = { orofoi: [
+// Όχι το index του μοντέλου όπως είναι: η μορφή που φτιάχνει η σελίδα για το onomata_ifc, με τη στάθμη στη θέση 2
+// του bbox (stathmes.L, αλλιώς bbox[1] του index, όπου ο Y είναι προς τα πάνω).
+const OROFOI_SELIDAS = { orofoi: [
   { id: 'e', onoma: '1ος όροφος', bbox: [0, 0, 3, 10, 10, 6] }, { id: 'a', onoma: 'Δώμα', bbox: [0, 0, 6, 10, 10, 7] },
   { id: 'b', onoma: 'Ισόγειο', bbox: [0, 0, 0, 10, 10, 3] }, { id: 'x', onoma: 'Χωρίς στάθμη' },
 ] };
@@ -81,11 +83,18 @@ test('πίνακας ιδιοτήτων στοιχείου: ελληνικά ο�
   assert.equal(onomataPinaka(pinakasIdiotiton(s), { texnika: true }).length, 4);
 });
 
+test('όροφοι: η στάθμη διαβάζεται από τη θέση 2 του bbox, όχι από τη θέση 1 (σύμβαση με τη σελίδα)', () => {
+  // Οι θέσεις 1 και 2 δίνουν αντίθετη σειρά: μόνο η ανάγνωση της θέσης 2 βγάζει α πριν από β.
+  const ix = { orofoi: [{ id: 'b', onoma: 'Β', bbox: [0, 0, 5, 0, 0, 0] }, { id: 'a', onoma: 'Α', bbox: [0, 9, 1, 0, 0, 0] }] };
+  assert.deepEqual(orofoiKataStathmi(ix).map(o => [o.id, o.stathmi]), [['a', 1], ['b', 5]]);
+  assert.deepEqual(orofoiKataStathmi({ orofoi: [{ id: 'k', bbox: [0, 3] }] }).map(o => o.stathmi), [null]);
+});
+
 test('όροφοι: κατά στάθμη, όχι αλφαβητικά· όνομα από το index· άγνωστοι στο τέλος', () => {
-  assert.deepEqual(orofoiKataStathmi(INDEX).map(o => o.id), ['b', 'e', 'a', 'x']);
-  assert.equal(onomaOrofou('b', INDEX), 'Ισόγειο');
-  assert.equal(onomaOrofou('zz', INDEX), 'zz');
-  const c = sygkrisiOrofon(INDEX);
+  assert.deepEqual(orofoiKataStathmi(OROFOI_SELIDAS).map(o => o.id), ['b', 'e', 'a', 'x']);
+  assert.equal(onomaOrofou('b', OROFOI_SELIDAS), 'Ισόγειο');
+  assert.equal(onomaOrofou('zz', OROFOI_SELIDAS), 'zz');
+  const c = sygkrisiOrofon(OROFOI_SELIDAS);
   assert.deepEqual(['Δώμα', '1ος όροφος', 'Ισόγειο', 'Άγνωστος'].sort(c), ['Ισόγειο', '1ος όροφος', 'Δώμα', 'Άγνωστος']);
   assert.deepEqual(['a', 'e', 'b'].sort(c), ['b', 'e', 'a']);
   assert.deepEqual(orofoiKataStathmi(null), []);
@@ -97,7 +106,7 @@ test('υπόμνημα: ελληνικά ονόματα κλάσεων και ο
   assert.deepEqual(s.kanones.map(k => k.etiketa), ['Τοίχος', 'Πλάκα', 'Βοηθητικό στοιχείο']);
   assert.deepEqual(s.kanones.map(k => k.synthikes[0].timi), ['IfcWall', 'IfcSlab', 'IfcBuildingElementProxy']);
   const or = ['Δώμα', '1ος όροφος', 'Ισόγειο', 'Ισόγειο', 'Ισόγειο'].map(o => ({ psets: { Μοντέλο: { Όροφος: o } } }));
-  const k = synoloKataTimi(or, 'Μοντέλο.Όροφος', { seira: sygkrisiOrofon(INDEX) });
+  const k = synoloKataTimi(or, 'Μοντέλο.Όροφος', { seira: sygkrisiOrofon(OROFOI_SELIDAS) });
   assert.deepEqual(k.kanones.map(x => x.etiketa), ['Ισόγειο', '1ος όροφος', 'Δώμα']);
   assert.ok(ETOIMA.find(e => e.id === 'klasi').onomata === 'klasi' && ETOIMA.find(e => e.id === 'orofos').onomata === 'orofos');
 });
