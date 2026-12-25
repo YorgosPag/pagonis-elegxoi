@@ -53,6 +53,25 @@ test('κινητό 390 px: μόνο η βασική προβολή· το «⋯�
   } finally { await s.kleise(); }
 });
 
+// #752 (ΚΙΝ-02): με ανοιχτό το «⋯» το κουμπί «Εμφάνιση» πατιέται με πραγματικό κλικ (CDP), δεν το σκεπάζει η επάνω γραμμή
+test('κινητό 390 px, ανοιχτό «⋯»: το «Εμφάνιση» πατιέται με πραγματικό κλικ (#752)', EPILOGES, async () => {
+  const s = await anoixe3D(390);
+  try {
+    await s.klik('.v3bar .k-perissotera');
+    await s.perimene(`document.querySelector('.v3bar .k-perissotera').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «⋯»', 5_000);
+    const metrisi = () => s.trexe(`const r = q => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect();
+      return [Math.round(b.top), Math.round(b.bottom), Math.round(b.left), Math.round(b.right), getComputedStyle(e).position]; };
+      const k = document.querySelector('#v3emfk'), b = k.getBoundingClientRect(), u = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return JSON.stringify({ scrollY, sh: document.documentElement.scrollHeight, ih: innerHeight, vv: visualViewport && [visualViewport.width, visualViewport.height, visualViewport.offsetTop],
+        kelyfos: r('#kelyfos'), bar: r('.bar'), v3bar: r('.v3bar'), v3p: r('#v3p'), emfk: r('#v3emfk'), emfm: r('#v3emfm'), pano: u && (u.id || u.className) });`);
+    console.log('#752 πριν:', await metrisi());
+    await s.trexe(`document.querySelector('#v3emfk').scrollIntoView({block: 'center'});`);
+    console.log('#752 μετά scrollIntoView:', await metrisi());
+    await s.klik('#v3emfk');
+    await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «Εμφάνιση»', 5_000);
+  } finally { await s.kleise(); }
+});
+
 test('κινητό 390 px, κλειστό «⋯»: παλέτα και συντομεύσεις δεν χάνουν καμία εντολή, και ανοίγουν το «⋯» της γραμμής τους', EPILOGES, async () => {
   const s = await anoixe3D(390);
   try {
