@@ -234,6 +234,18 @@ test('Ghost Story: ο φορτωμένος όροφος από πάνω με τ�
   f.katastrofi();
 });
 
+test('Ghost Story: ακμές που ανανεώθηκαν μετά από κίνηση → νέο φάντασμα, μία φορά', () => {
+  const { ctx, f, kare } = neoCtx();
+  ctx.orofos = '1'; ctx.emfanisi = psevtikiEmfanisi();
+  const r2 = orofosMeKouti('2'); r2.akmes = null; ctx.emfanisi.akmesOrofou(r2);
+  ctx.FL.set('2', r2); koita(ctx.camera, [-20, 25, 20]);
+  kare(); kare(); const prin = ctx.emfanisi.kliseis;
+  r2.akmes = { geometry: r2.akmes.geometry.clone().translate(0, 0.5, 0) };
+  kare(); kare(); assert.equal(ctx.emfanisi.kliseis, prin + 1);
+  assert.deepEqual(f.meAkmes, ['2']);
+  f.katastrofi();
+});
+
 test('Ghost Story: ακμές που δεν υπάρχουν ακόμη φτιάχνονται όταν ηρεμεί η εικόνα, όχι μέσα στο καρέ', () => {
   const { ctx, f, kare } = neoCtx();
   const oura = [];

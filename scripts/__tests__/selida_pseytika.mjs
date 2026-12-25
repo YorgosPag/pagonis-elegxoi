@@ -117,6 +117,13 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     // #732: ρολό με κόμβο κουρτίνας χωρίς γεωμετρία (οι γονείς μόνο στο `goneis` του index), μόνο όταν το ζητά το τεστ
     if (rolo && f === 1) st.push(...[['ΚΟΥΤΙ', 'rolo-1', 2.2, 2.5], ['ΦΥΛΛΑΡΑΚΙ-1', 'kourtina-1', 1.2, 2.2], ['ΦΥΛΛΑΡΑΚΙ-2', 'kourtina-1', 0.2, 1.2]]
       .map(([n, goneas, z0, z1]) => ({ n, gid: `gid-${n}`, goneas, ifc: 'IfcShadingDevice.USERDEFINED', y: 0, bb: [2, h + z0, -9, 3, h + z1, -8.9] })));
+    // rolo: 'stoiva' = το ίδιο ρολό με δύο οδηγούς, άρθρωση ROLL στα φυλλαράκια (γονέας το κουτί, όπως στην εξαγωγή) και παραμέτρους τύπου: σχεδιάζεται σαν στοίβα
+    if (rolo === 'stoiva' && f === 1) {
+      const arth = [{ JointType: 'ROLL', AxisLocation: [2.5, h + 2.2, -8.95], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 2, DefaultValue: 0, Mode: 'TYLIGMA', ParentGlobalId: 'gid-ΚΟΥΤΙ' }];
+      const par = { SlatHeight: 0.1, SlatThickness: 0.02, SlatPitch: 0.1, GuideWidth: 0.1, DepthDirection: [0, 0, 1], SlatProfile: [[-0.01, 0], [0.01, 0], [0.01, 0.1], [-0.01, 0.1]] };
+      for (const o of st) if (o.n.startsWith('ΦΥΛΛΑΡΑΚΙ')) { o.arth = arth; o.rolo = par; }
+      st.push(...[[1, 2, 2.1], [2, 2.9, 3]].map(([k, x0, x1]) => ({ n: `ΟΔΗΓΟΣ-${k}`, gid: `gid-ΟΔΗΓΟΣ-${k}`, goneas: 'rolo-1', ifc: 'IfcShadingDevice.USERDEFINED', y: 0, bb: [x0, h + 0.2, -9, x1, h + 2.2, -8.9] })));
+    }
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
     vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
     orofoi.push({ id: String(f), onoma: onomaOrofou(f), stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });

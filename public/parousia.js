@@ -1,4 +1,4 @@
-// parousia.js — «Συνδεδεμένος τώρα» (ΠΑΡΟΥΣΙΑ-01, #549): ποιο μέλος της ομάδας είναι μέσα στη σελίδα ΤΩΡΑ, με πράσινη
+// parousia.js — «Συνδεδεμένος τώρα» (ΠΑΡΟΥΣΙΑ-01): ποιο μέλος της ομάδας είναι μέσα στη σελίδα ΤΩΡΑ, με πράσινη
 // τελεία στο «Ομάδα», όπως το presence του Google Docs, του Teams, του Figma και του Autodesk Construction Cloud.
 // Ο επίσημος τρόπος του Firebase Realtime Database (δωρεάν πλάνο Spark, χωρίς Functions / Storage):
 // https://firebase.google.com/docs/database/web/offline-capabilities#section-presence

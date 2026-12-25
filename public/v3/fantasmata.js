@@ -278,7 +278,7 @@ export function fantasmata(ctx) {
     }
     for (const x of [piso, ...gemismata]) { x.visible = false; x.renderOrder = 2; }
     skiniPiso.add(piso);   // τα πλέγματα του κλικ δεν μπαίνουν σε σκηνή: δεν σχεδιάζονται ποτέ
-    return { rec, geo, piso, gemismata, kouti };
+    return { rec, akmes: pigi, geo, piso, gemismata, kouti };
   }
 
   function petaGhost(id) {
@@ -292,8 +292,8 @@ export function fantasmata(ctx) {
   function ghostOrofou(id) {
     const rec = ctx.FL.get(id);
     const e = ghost.get(id);
-    if (e && e.rec === rec) return e;
-    if (e) petaGhost(id);   // άλλαξε το μοντέλο
+    if (e && e.rec === rec && (!rec.akmes || e.akmes === rec.akmes.geometry)) return e;
+    if (e) petaGhost(id);   // άλλαξε το μοντέλο, ή οι ακμές ανανεώθηκαν μετά από κίνηση (emfanisi.ananeosi)
     if (!rec?.kat || !ctx.emfanisi?.akmesOrofou) return null;
     if (rec.akmes) { const n = ftiaxeGhost(rec); if (n) ghost.set(id, n); return n; }   // οι ακμές υπάρχουν ήδη: φτηνό
     if (!seAnamoni.has(id)) {

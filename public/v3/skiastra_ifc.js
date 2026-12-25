@@ -161,7 +161,8 @@ export function kinitaIfc({ THREE, meshes, kinita, choris, stoives = [] }) {
   let trexousa = 0;
   return {
     kinita: mePlegma,
-    choris: [...choris, ...xorisPlegma],
+    // Ρολό που δεν έγινε στοίβα έχει λόγο στη λίστα, αλλά μπορεί να κινείται με τα φυλλαράκια του μοντέλου: το λέει το `kineitai`.
+    choris: [...choris.map(({ kourtina, ...x }) => (kourtina?.some(i => kinisi.exeiPlegma(i)) ? { ...x, kineitai: true } : x)), ...xorisPlegma],
     /** Όλα στην ίδια θέση t. Επιστρέφει [{gid, timi}] όσων έχουν πλέγμα. akrives = false στα ενδιάμεσα καρέ (βλ. arthroseis.js). */
     thesi(t, { akrives = true } = {}) {
       trexousa = Math.min(1, Math.max(0, Number(t) || 0));

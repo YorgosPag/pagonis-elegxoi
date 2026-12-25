@@ -16,7 +16,7 @@ export function antistoixia(arxeio) {
 export const diavase = (dedomena, kleidi) => kleidi.reduce((d, k) => d?.[k], dedomena);
 
 /**
- * ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): αρχεία που ΔΕΝ γράφονται στο `arxeia` του ergo.js (το φτιάχνει η πηγή ΕΛΕΓΧΟΙ) αλλά, όταν
+ * ΚΑΤ-ΜΟΝΤΕΛΟ-01: αρχεία που ΔΕΝ γράφονται στο `arxeia` του ergo.js (το φτιάχνει η πηγή ΕΛΕΓΧΟΙ) αλλά, όταν
  * υπάρχουν στον φάκελο, ανεβαίνουν μαζί του. Το `katopsi_montelo.js` το γράφει το scripts/katopsi_montelou.mjs από
  * τις κατόψεις DXF του μοντέλου (pagonis_bim katopseis-dxf).
  */
@@ -53,7 +53,7 @@ const TM87 = /(^|\D)2100(\D|$)|GGRS87|ΕΓΣΑ|TM87/i;
 const RAD = Math.PI / 180;
 
 /**
- * ΚΑΤ-ΒΟΡ-IFC (#365, Κ-099): ο βορράς από το IFC, δηλαδή το `voras` του dedomena_3d_index.json (ΣΥΓ-Δ, pagonis-bim
+ * ΚΑΤ-ΒΟΡ-IFC (Κ-099): ο βορράς από το IFC, δηλαδή το `voras` του dedomena_3d_index.json (ΣΥΓ-Δ, pagonis-bim
  * dedomena3d). `gonia_moires` = από τον +Y του IFC, ΑΡΙΣΤΕΡΟΣΤΡΟΦΑ· ο viewer θέλει από το +y, ΔΕΞΙΟΣΤΡΟΦΑ ⇒ αντίθετο πρόσημο.
  *   TrueNorth     → ο πραγματικός βορράς του IFC, όπως είναι.
  *   MapConversion → βορράς ΚΑΝΑΒΟΥ· σε ΕΓΣΑ 87 με γεωγραφική θέση του IfcSite προστίθεται η σύγκλιση των μεσημβρινών
@@ -77,7 +77,7 @@ export function gwniaVorraIfc(index) {
   return { deg: deg - sygklisi, pigi, kanavos: false };
 }
 
-/** ΚΕΛΥΦΟΣ (#117 / #172): όνομα και email για το μενού λογαριασμού, ΜΟΝΟ από τον χρήστη του auth που υπάρχει ήδη
+/** ΚΕΛΥΦΟΣ: όνομα και email για το μενού λογαριασμού, ΜΟΝΟ από τον χρήστη του auth που υπάρχει ήδη
  *  (displayName, email)· τίποτε άλλο (ούτε uid, ούτε φωτογραφία, ούτε τηλέφωνο). Χωρίς χρήστη: null. */
 export function stoixeiaXristi(xristis) {
   if (!xristis) return null;

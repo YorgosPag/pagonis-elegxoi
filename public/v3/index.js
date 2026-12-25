@@ -36,8 +36,8 @@ export * as syndesiOpseon from './syndesi_opseon.js';
 export { ypodeixi, valeStylYpodeixis, thesiYpodeixis, CSS_YPODEIXIS, KLASI_YPODEIXIS } from './ypodeixi.js';
 
 export * as ergaleiaKatopsis from './ergaleia_katopsis.js';
-export * as epilogiKatopsis from './epilogi_katopsis.js';   // ΕΠΙΛ-2D-01 (#221): πολλαπλή επιλογή στην κάτοψη
-export * as zoomKatopsis from './zoom_katopsis.js';   // #47: κοινό ζουμ των κατόψεων 2D
+export * as epilogiKatopsis from './epilogi_katopsis.js';   // ΕΠΙΛ-2D-01: πολλαπλή επιλογή στην κάτοψη
+export * as zoomKatopsis from './zoom_katopsis.js';   // κοινό ζουμ των κατόψεων 2D
 export * as metrisi from './metrisi.js';
 export * as apotypoma3d from './apotypoma_3d.js';
 export { karfitsesKatopsis, svgKarfitson, kentroKoution, svgKarfitsonOmades, oriaOmadas } from './themata_katopsis.js';
@@ -48,23 +48,23 @@ export { filtroThematon, oratesKatastaseis, filtroKatastasis, metrisiKatastaseon
 export { egkyroSimeioKatopsis, grammiKatopsis, mikosKatopsis, grammesKatopsisBcf } from './themata_bcf.js';
 export { STYL_THEMATON } from './themata_bcf.js';
 export { themataMeletis, neoThemaMeletis, aforaAkinito, themataAkinitou, anoixtaThemata, guidsXoron } from './themata_meleti.js';
-export { themataStoixeion, plithosThematon, protasi, entoliProtasis, zografiseEpilogi, efarmoseProtasi, KEIMENA_EFARMOGIS } from './themata_stoixeiou.js';   // ΕΠΙΛ-ΘΕΜ-01 (#578 σημείο 3)
+export { themataStoixeion, plithosThematon, protasi, entoliProtasis, zografiseEpilogi, efarmoseProtasi, KEIMENA_EFARMOGIS } from './themata_stoixeiou.js';   // ΕΠΙΛ-ΘΕΜ-01
 export * as grigoroThema from './grigoro_thema.js';
 export * as diataxi from './diataxi.js';
 export * as plaisioThematos from './plaisio_thematos.js';
-export * as formaThematos from './forma_thematos.js';   // ΘΕΜ-ΦΟΡΜΑ-01 (#535): ΜΙΑ φόρμα «Νέο θέμα» για κτίριο και μελέτη
+export * as formaThematos from './forma_thematos.js';   // ΘΕΜ-ΦΟΡΜΑ-01: ΜΙΑ φόρμα «Νέο θέμα» για κτίριο και μελέτη
 export { protasiEidikotitas, eidikotitaStoixeiou } from './protasi_eidikotitas.js';
 export { akroasiArithmon, arithmoiApoTimi, etiketaArithmou } from './arithmoi_thematon.js';
 export { ONOMATA_EIDIKOTITON, onomaEidikotitas, TYPOI_XEIROKINITON } from './themata.js';
 export * as idiotitesIfc from './idiotites_ifc.js';
-export * as onomataIfc from './onomata_ifc.js';   // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400)
+export * as onomataIfc from './onomata_ifc.js';   // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01
 export { dedomena3d } from './dedomena3d.js';
 export { idiotitesDedomena, MINYMA_XORIS_IDIOTITES } from './idiotites_dedomena.js';
 export { eggrafaDedomena, eggrafaUI, eggrafaGid, asfalisSyndesmos, MINYMA_XORIS_EGGRAFA } from './eggrafa_stoixeiou.js';
 export { ypopsifies as ypopsifiesKanavou, epilexeEtiketes, xromataEtiketas, thesisGrammon as thesisGrammonKanavou } from './kanavos.js';
 export { kanonesXromatos, ETOIMA as ETOIMA_KANONON, egkyroSynolo, neaSynola as neaSynolaKanonon, synoloSeKeimeno, synoloApoKeimeno, synoloKataTimi } from './kanones_xromatos.js';
 export { ypomnimaUI } from './ypomnima_ui.js';
-export * as entoles from './entoles.js';   // ΔΙΑΓ-02 (#431): εντολές μοντέλου ως θέματα BCF
+export * as entoles from './entoles.js';   // ΔΙΑΓ-02: εντολές μοντέλου ως θέματα BCF
 export { diagrafiUI, KEIMENA_DIAGRAFIS } from './diagrafi_ui.js';
 export * as metakinisi from './metakinisi.js';
 export { metakinisiUI, KEIMENA_METAKINISIS } from './metakinisi_ui.js';

@@ -1,4 +1,4 @@
-// ΣΥΓ-04 (#356): πλήκτρα του 3D (Autodesk Viewer: Fit to View / Zoom Window · Revit: Temporary Hide / Isolate) και λίστα
+// ΣΥΓ-04: πλήκτρα του 3D (Autodesk Viewer: Fit to View / Zoom Window · Revit: Temporary Hide / Isolate) και λίστα
 // τους με «?». Ένα σημείο για τα πλήκτρα που ΔΕΝ είχαν ήδη δικό τους (το F είναι στο ploigisi.js, το Ctrl+H στο epilogi.js,
 // το Tab / Enter / Esc των μερών στο epilogi.js): εδώ μόνο τα νέα, και η λίστα με ΟΛΑ.
 //   · Πιάνονται μόνο όσο η εστίαση είναι μέσα στο 3D (canvas ή κουμπιά του), όχι σε πεδίο κειμένου, και ποτέ με Ctrl / Alt / ⌘:

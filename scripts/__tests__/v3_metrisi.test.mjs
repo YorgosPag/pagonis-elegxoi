@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import './v3_three.mjs';
 const M = await import('../../public/v3/metrisi.js');
 const { metrisi3d, geometriaStoixeiou } = await import('../../public/v3/metrisi3d.js');
+const { elegktisKinisis } = await import('../../public/v3/arthroseis.js');
 const THREE = await import('three');
 
 const MM = 0.001;
@@ -132,6 +133,27 @@ test('geometriaStoixeiou: 12 τρίγωνα, 12 πραγματικές ακμέ�
   assert.equal(g.akmes.length, 12);
   for (const [a, b] of g.akmes) kontaSe(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), 2, 'ακμή κύβου, όχι διαγώνιος');
   assert.equal(geometriaStoixeiou(rec, 8).akmes.length, 0, 'άλλο στοιχείο: τίποτα');
+});
+
+test('geometriaStoixeiou: μετά από κίνηση μετρά τη νέα θέση του στοιχείου', () => {
+  const o = plegma(7), rec = { meshes: [o] }, cache = new WeakMap(), y = g => [...g.trigona].filter((_, i) => i % 3 === 1);
+  const arthrosi = { typos: 'olisthisi', axonas: { simeio: [0, 0, 0], katefthynsi: [0, 1, 0] }, oria: { kato: 0, pano: 3 }, timi: 0 };
+  const k = elegktisKinisis({ THREE, meshes: [o], kinita: [{ index: 7, gid: 'G', arthrosi }] });
+  kontaSe(Math.min(...y(geometriaStoixeiou(rec, 7, cache))), 0);
+  k.thesi(1);
+  const meta = geometriaStoixeiou(rec, 7, cache);
+  kontaSe(Math.min(...y(meta)), 3); kontaSe(Math.max(...y(meta)), 5);
+  assert.ok(meta.akmes.every(([a, b]) => a.y > 2.99 && b.y > 2.99), 'και οι ακμές');
+});
+
+test('εργαλείο 3D: η έλξη δεν πιάνει κορυφή στη θέση όπου ήταν το κινητό', () => {
+  const { t, ctx } = stisi(), o = ctx.FL.get('1').meshes[0], [x, y] = px(0, 0);
+  t.api.ergaleio('apostasi');
+  assert.equal(t.api.elxi(x + 3, y + 4).eidos, 'koryfi');
+  const arthrosi = { typos: 'olisthisi', axonas: { simeio: [0, 0, 0], katefthynsi: [1, 0, 0] }, oria: { kato: 0, pano: 1 }, timi: 0 };
+  elegktisKinisis({ THREE, meshes: [o], kinita: [{ index: 7, gid: 'G', arthrosi }] }).thesi(1);
+  assert.notEqual(t.api.elxi(x + 3, y + 4)?.eidos, 'koryfi', 'παλιά κορυφή');
+  assert.equal(t.api.elxi(...px(1, 0)).eidos, 'koryfi', 'νέα κορυφή');
 });
 
 /** Ψεύτικο ctx: κάμερα από πάνω, ακτίνα που χτυπά το κουτί στο (x, 2, z), canvas 200×200 με ακροατές. */

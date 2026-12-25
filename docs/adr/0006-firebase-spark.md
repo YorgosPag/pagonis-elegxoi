@@ -27,8 +27,6 @@ decision-makers: Γιώργος
 
 ### Έλεγχος
 
-Μερικός:
+* `scripts/__tests__/adr06_spark.test.mjs`: το `firebase.json` έχει μόνο `database` και `hosting` (επιτρεπτή λίστα: `storage`, `functions` ή άλλη υπηρεσία κοκκινίζουν)· το `.firebaserc` έχει ένα project, το `pagonis-elegxoi`· τα script (JS, PowerShell, cmd) τρέχουν το Firebase CLI μόνο μέσω του `koina.firebase`, που βάζει πάντα `--project` (με λεκτική ανάλυση: πιάνει και `spawnSync('npx', ['firebase', …])`, `cmd /c firebase …`, `npx -y firebase-tools`, όρισμα σε μεταβλητή· όχι σχόλια και μηνύματα)· το deploy γίνεται μόνο με `--only hosting`· κανένα workflow δεν κάνει deploy στο Firebase.
 * `scripts/__tests__/kanones_public.test.mjs`: τι ανεβαίνει στο Hosting (καμία δεύτερη λίστα εξαιρέσεων).
 * `scripts/__tests__/v3_fantasmata.test.mjs`: λειτουργίες με επιπλέον κίνηση είναι κλειστές από προεπιλογή.
-
-Λείπει τεστ που κοκκινίζει αν το `firebase.json` αποκτήσει `storage` ή `functions`.

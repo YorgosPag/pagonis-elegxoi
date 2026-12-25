@@ -151,6 +151,19 @@ export function dimiourgia(canvas, r = {}) {
     dokimi();
   };
   ctx.otanIremei = otanIremei;   // 3D-ΟΡΟΦ-02 (#279): προφόρτωση των ορόφων-φαντασμάτων μόνο όταν η εικόνα ηρεμεί
+  // Τέλος κίνησης: τα κινητά ζητούν καρέ με την api sxediase()· όταν ηρεμήσει η εικόνα, ακμές και τομή στη νέα θέση. Ό,τι δεν
+  // κινήθηκε δεν ξαναϋπολογίζεται (arthroseis.ekdosiOrofou).
+  let anamoniKinisis = false;
+  const metaKinisi = () => {
+    if (anamoniKinisis || katastrafike) return;
+    anamoniKinisis = true;
+    otanIremei(() => {
+      anamoniKinisis = false;
+      let allaxe = false;
+      for (const rec of ctx.FL.values()) if (rec.gemisma) { if (ctx.emfanisi.ananeosi(rec)) allaxe = true; if (ctx.gemisma.ananeosi(rec)) allaxe = true; }
+      if (allaxe) ctx.zitaSxediasi();
+    });
+  };
   ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; raf = requestAnimationFrame(kare); } };
 
   // --- μέγεθος: ο canvas ορίζεται από τη σελίδα (CSS)· εδώ μόνο ακολουθούμε
@@ -455,7 +468,7 @@ export function dimiourgia(canvas, r = {}) {
       lista: () => ctx.karfitses?.lista() ?? [],
     },
     megethos,
-    sxediase: () => ctx.zitaSxediasi(),
+    sxediase: () => { ctx.zitaSxediasi(); metaKinisi(); },
     /** ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): στρώσεις άλλης πηγής (π.χ. έπιπλα / Η/Μ της μελέτης) πάνω στο μοντέλο· vale(Object3D) → αφαίρεση(). */
     stroseis: {
       vale: o => {
