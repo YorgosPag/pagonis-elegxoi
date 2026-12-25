@@ -46,7 +46,10 @@ test('«Διαγραφή» και «Μετακίνηση» στη σελίδα: 
     assert.deepEqual([await energo(s, DIAG), await energo(s, MET)], [false, false], 'χωρίς επιλογή: ανενεργά');
     assert.equal(await s.trexe(`return document.querySelector('#v3entoles').getBoundingClientRect().height <= 50;`), true,
       'το κρυμμένο πάνελ της «Μετακίνησης» δεν πιάνει χώρο (αλλιώς μετακινεί τον καμβά του 3D)');
-    assert.match(await s.trexe(`return document.querySelector('${DIAG}').title;`), /Διάλεξε ένα στοιχείο/);
+    // ο λόγος φαίνεται στο tooltip της γραμμής εργαλείων, με το ποντίκι πάνω στο ανενεργό κουμπί
+    const [dx, dy] = await s.trexe(`const e = document.querySelector('${DIAG}'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];`);
+    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: dx, y: dy });
+    await s.perimene(`!document.querySelector('.v3-tip').hidden && document.querySelector('.v3-tip').textContent.includes('Διάλεξε ένα στοιχείο')`, 'ο λόγος στο tooltip', 5000);
     await s.klik(DIAG);
     assert.deepEqual([await s.trexe('return __rotiseis.length;'), (await grammena(s)).length], [0, 0], 'ανενεργό: ούτε ερώτηση ούτε θέμα');
 

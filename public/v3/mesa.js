@@ -454,7 +454,8 @@ export function anthropaki(v3, { lavi, canvas, feats, otanMpei = null, otanVgei 
     fantasma = egg.createElement('div');
     fantasma.className = 'v3-mesa-fantasma';
     fantasma.setAttribute?.('aria-hidden', 'true');
-    fantasma.textContent = lavi.textContent ?? '';
+    const eik = lavi.querySelector?.('svg');   // το ίδιο σχέδιο με το κουμπί, όσο σέρνεται
+    if (eik) fantasma.append(eik.cloneNode(true)); else fantasma.textContent = lavi.textContent ?? '';
     Object.assign(fantasma.style, {
       position: 'fixed', width: `${E.megethos}px`, height: `${E.megethos}px`, boxSizing: 'border-box', borderRadius: '50%',
       border: `${E.perigramma}px solid`, display: 'grid', placeItems: 'center', fontSize: `${Math.round(E.megethos * 0.5)}px`,
