@@ -87,7 +87,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await pliktro('ArrowLeft');   // η επιλογή του K1.1 στο 3D τον είχε ανοίξει
     assert.equal(await s.trexe(`return document.querySelector('${O1}').getAttribute('aria-expanded');`), 'false');
     await pliktro('ArrowRight', 'ArrowRight');
-    assert.match(await estiasmeno(), /^ΦΕΡΩΝ/, '3D-ΟΜΑΔΕΣ-01 (#45): πρώτα ο φέρων (Α), μετά τα κουφώματα (Β)');
+    assert.match(await estiasmeno(), /^ΦΕΡΩΝ/, '3D-ΟΜΑΔΕΣ-01: πρώτα ο φέρων (Α), μετά τα κουφώματα (Β)');
     await pliktro('ArrowRight', 'ArrowDown', ' ');
     assert.deepEqual([await estiasmeno(), await tsek('[data-k="1#0"]'), await tsek(O1)], ['K1.1', 'false', 'mixed']);
     await pliktro(' ', 'Enter');

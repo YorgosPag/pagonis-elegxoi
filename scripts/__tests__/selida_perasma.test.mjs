@@ -1,4 +1,4 @@
-// ΕΠΙΛ-01 (#87), σημ. 1–2, στην αληθινή σελίδα σε Chromium: φωτισμός στο πέρασμα του ποντικιού και Tab / Shift+Tab για
+// ΕΠΙΛ-01, σημ. 1–2, στην αληθινή σελίδα σε Chromium: φωτισμός στο πέρασμα του ποντικιού και Tab / Shift+Tab για
 // στοιχεία το ένα πίσω από το άλλο (κολώνα μπροστά, τοίχος πίσω της), ένδειξη «2 από 2», κλικ = ό,τι φωτίζεται.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -20,7 +20,7 @@ test('πέρασμα: απαλός φωτισμός πριν από το κλι�
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   const FOTISMENA = `(() => { const r = __v3.eswteriko.FL.get('1'); return r.feats.map((f, i) => r.kat.get(i, ${PERASMA}) ? f.n : null).filter(Boolean).join(); })()`;
   const fotismena = () => s.trexe(`return ${FOTISMENA};`);
-  // η ακτίνα του περάσματος τρέχει με χρονόμετρο μετά την κίνηση (perasma.js): αναμονή στο αποτέλεσμα, όχι σταθερός χρόνος (#669)
+  // η ακτίνα του περάσματος τρέχει με χρονόμετρο μετά την κίνηση (perasma.js): αναμονή στο αποτέλεσμα, όχι σταθερός χρόνος
   const perimeneFos = (n, ti = `φωτίζεται «${n}»`) => s.perimene(`${FOTISMENA} === ${JSON.stringify(n)}`, ti);
   const epilegmeno = n => s.perimene(`__v3.epilogi.trexousa()?.stoixeio.n === ${JSON.stringify(n)}`, `επιλέχθηκε ${n}`);
   const etiketa = () => s.trexe(`const e = document.querySelector('.v3-perasma'); return e && !e.hidden ? e.textContent : '';`);
@@ -70,7 +70,7 @@ test('πέρασμα: απαλός φωτισμός πριν από το κλι�
     assert.equal(await etiketa(), '');
 
     // αφή: κανένα πέρασμα. Το touchStart και το touchEnd είναι δύο εντολές CDP· σε φορτωμένο CI μπορεί να απέχουν πάνω από
-    // PIESI_MS, και τότε η σελίδα ΣΩΣΤΑ το διαβάζει ως παρατεταμένο άγγιγμα (perasma.js) — αυτή ήταν η αστάθεια (#669).
+    // PIESI_MS, και τότε η σελίδα ΣΩΣΤΑ το διαβάζει ως παρατεταμένο άγγιγμα (perasma.js) — αυτή ήταν η αστάθεια.
     // Καταγράφουμε στη σελίδα, τη στιγμή που σηκώνεται το δάχτυλο, αν το παρατεταμένο άγγιγμα είχε ήδη γίνει, και ελέγχουμε το αντίστοιχο.
     await s.trexe(`window.__afi = {}; const c = __v3.eswteriko.renderer.domElement;
       c.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') __afi.apo = performance.now(); }, { capture: true, once: true });
