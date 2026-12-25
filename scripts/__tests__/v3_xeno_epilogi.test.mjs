@@ -8,7 +8,8 @@ import './v3_three.mjs';
 const THREE = await import('three');
 const { epilogi } = await import('../../public/v3/epilogi.js');
 const { skiniApomonosis, apomonoseEpilogis, idiaXena } = await import('../../public/v3/parathyro_apomonosis.js');
-const { deseEpilogiStroseon } = await import('../../public/v3/epilogi_stroseon.js');
+const { deseEpilogiStroseon, piastikeApoStroseis } = await import('../../public/v3/epilogi_stroseon.js');
+const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
 const { plegmataStoixeiou, titlosStoixeiou } = await import('../../public/v3/meleti3d_selida.js');
 
 function neoCtx() {
@@ -161,7 +162,7 @@ test('κλικ σε έπιπλο: δεν φτάνει στο IFC από πίσω
   const { riza } = epiplo(0), camera = kamera(), cv = kamvas(), epilogi = [], ifc = [];
   let empodio = null;
   const des = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera, riza }), otan: i => epilogi.push(i), empodio: () => empodio, stamata: true });
-  cv.addEventListener('pointerup', () => ifc.push('ifc'));
+  cv.addEventListener('pointerup', e => { if (!piastikeApoStroseis(e)) ifc.push('ifc'); });   // όπως η επιλογή του IFC (epilogi.js)
   const klik = () => { cv.steile('pointerdown', { clientX: 100, clientY: 50 }); cv.steile('pointerup', { clientX: 100, clientY: 50 }); };
   empodio = 5.5;   // δάπεδο πίσω από το έπιπλο (η κορυφή του είναι ~5 μ. από την κάμερα)
   klik();
@@ -185,4 +186,34 @@ test('σελίδα μελέτης: τα πλέγματα και ο τίτλος 
   assert.deepEqual(plegmataStoixeiou(riza, 99), []);
   assert.equal(titlosStoixeiou(riza, 7), 'Τραπέζι');
   assert.equal(titlosStoixeiou(riza, 99), 'Στοιχείο μελέτης 99');
+});
+
+test('κλικ σε έπιπλο: το pointerup φτάνει στο πραγματικό OrbitControls· η επόμενη κίνηση της κάμερας με δεξί κλικ δεν χάνεται', () => {
+  const { riza } = epiplo(0), camera = kamera(), epilogi = [];
+  const cv = Object.assign(new EventTarget(), { style: {}, clientWidth: 200, clientHeight: 100, getRootNode() { return this; },
+    setPointerCapture() {}, releasePointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }) });
+  const des = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera, riza }), otan: i => epilogi.push(i), stamata: true });
+  const oc = new OrbitControls(camera, cv);
+  oc.target.set(0, 0.5, 0); oc.update();
+  const steile = (t, e) => cv.dispatchEvent(Object.assign(new Event(t), { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 0, ctrlKey: false, metaKey: false, shiftKey: false, ...e }));
+  steile('pointerdown', { clientX: 100, clientY: 50, buttons: 1 });
+  steile('pointerup', { clientX: 100, clientY: 50 });
+  assert.deepEqual(epilogi, [7], 'το έπιπλο επιλέχθηκε');
+  assert.equal(oc._pointers.length, 0, 'το OrbitControls έκλεισε το πάτημα');
+  const prin = oc.target.clone();
+  steile('pointerdown', { pointerId: 2, button: 2, buttons: 2, clientX: 100, clientY: 50 });
+  steile('pointermove', { pointerId: 2, button: -1, buttons: 2, clientX: 140, clientY: 50 });
+  assert.ok(oc.target.distanceTo(prin) > 1e-6, 'η πρώτη μετακίνηση με δεξί κλικ κινεί την κάμερα (pan)');
+  steile('pointerup', { pointerId: 2, button: 2, clientX: 140, clientY: 50 });
+  oc.dispose(); des();
+});
+
+test('μόνο η επιλογή του IFC (epilogi.js) αγνοεί το σημαδεμένο κλικ· η επιλογή στρώσεων δεν κόβει το συμβάν', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ep = readFileSync(new URL('../../public/v3/epilogi.js', import.meta.url), 'utf8');
+  const es = readFileSync(new URL('../../public/v3/epilogi_stroseon.js', import.meta.url), 'utf8');
+  const up = ep.slice(ep.indexOf("canvas.addEventListener('pointerup'"));
+  assert.ok(up.indexOf('if (piastikeApoStroseis(e)) return;') > 0 && up.indexOf('if (piastikeApoStroseis(e)) return;') < up.indexOf('prinKlik ='),
+    'ο έλεγχος πριν από την επιλογή του IFC');
+  assert.equal(es.includes('stopImmediatePropagation'), false);
 });

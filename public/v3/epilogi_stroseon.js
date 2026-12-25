@@ -99,6 +99,16 @@ export function tonise(riza, i, { THREE = null, perasma = false } = {}) {
 }
 
 /**
+ * ΜΕΛ-ΕΠΙΛ-03: σήμα πάνω στο pointerup ενός κλικ που το πήρε η επιλογή των στρώσεων (έπιπλο). Το αγνοεί μόνο η επιλογή του
+ * IFC (epilogi.js)· το συμβάν φτάνει κανονικά στο OrbitControls, στο ploigisi.js και στο perasma.js, που κλείνουν εκεί το
+ * δικό τους πάτημα (αλλιώς, π.χ., το OrbitControls κρατά τον δείκτη και χάνεται η επόμενη κίνηση της κάμερας).
+ * Symbol.for: το ίδιο σήμα χωρίς εξάρτηση ανάμεσα στα δύο modules.
+ */
+export const SIMA_STROSEON = Symbol.for('pagonis.v3.epilogiStroseon');
+/** Το κλικ (pointerup) το πήρε ήδη η επιλογή των στρώσεων; */
+export const piastikeApoStroseis = e => !!e?.[SIMA_STROSEON];
+
+/**
  * Δένει το κλικ του καμβά με τις στρώσεις: κλικ (όχι σύρσιμο) σε στοιχείο → τονισμός + otan(i).
  * ΜΕΛ-ΕΠΙΛ-02: και πέρασμα του ποντικιού (pre-highlight, όπως το IFC στο perasma.js): το στοιχείο κάτω από τον δείκτη
  * φωτίζεται απαλά και ο δείκτης γίνεται χέρι. Μόνο ποντίκι, χωρίς πατημένο κουμπί (όχι κατά την περιστροφή).
@@ -129,7 +139,7 @@ export function deseEpilogiStroseon(cv, { pare, otan, anergi = () => false, sxed
     const { THREE, camera, riza } = pare() ?? {};
     const h = vresStoixeioStroseon({ THREE, camera, riza, clientX: e.clientX, clientY: e.clientY, rect: cv.getBoundingClientRect() });
     if (!h || krymmeno(h, e)) return;
-    if (stamata) e.stopImmediatePropagation?.();   // ΜΕΛ-ΕΠΙΛ-03: μία επιλογή· το κλικ δεν φτάνει στο IFC από πίσω
+    if (stamata) e[SIMA_STROSEON] = true;   // ΜΕΛ-ΕΠΙΛ-03: μία επιλογή· η επιλογή του IFC από πίσω το αγνοεί, η κάμερα όχι
     xePerasma();
     prinEpilogi();
     epanafora?.(); epanafora = tonise(riza, h.i, { THREE }); epilegmeno = h.i;

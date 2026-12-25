@@ -34,6 +34,7 @@ import {
 import { KANALI } from './ylika.js';
 import { koutiaOrofou, koutiStoixeion, seBox3 } from './koutia_thesis.js';
 import { troposKlik } from './epilogi_katopsis.js';
+import { piastikeApoStroseis } from './epilogi_stroseon.js';
 import { synola, klik as klikMeri, katevasma, pliktroMeri, synoloStoixeiou, olaTou, ypopsifioi as ypopsifioiMeri, keimenoMeron } from './meri.js';
 
 const KLIK_PX = 5;
@@ -194,6 +195,7 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    if (piastikeApoStroseis(e)) return;   // ΜΕΛ-ΕΠΙΛ-03: το κλικ το πήρε έπιπλο της μελέτης (epilogi_stroseon.js)
     if (ctx.metrisi?.energo) return;   // ΣΥΓ-01: όσο μετράμε, το κλικ είναι σημείο μέτρησης (metrisi3d.js), όχι επιλογή
     if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
