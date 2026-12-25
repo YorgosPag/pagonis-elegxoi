@@ -1,4 +1,4 @@
-// ΚΙΝ-03 (#754): ένα πάνελ τη φορά στο στενό πλάτος (fylla_kinitou.js). Μικρό ψεύτικο DOM (χωρίς εξαρτήσεις): κλάσεις,
+// Κινητό: ένα πάνελ τη φορά στο στενό πλάτος (fylla_kinitou.js). Μικρό ψεύτικο DOM (χωρίς εξαρτήσεις): κλάσεις,
 // dataset, querySelector με κλάση, γεγονότα, MutationObserver που τον πυροδοτεί το τεστ. Το πραγματικό κλικ και η
 // μη επικάλυψη στα 390 px ελέγχονται σε Chromium (selida_meleti_kinito.test.mjs).
 import assert from 'node:assert/strict';
