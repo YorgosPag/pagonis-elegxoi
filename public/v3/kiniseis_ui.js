@@ -20,26 +20,54 @@ export function grammesChoris(l) {
  * ΚΙΝ-04 (εισιτήριο 711): η σύνοψη πάνω από τη λίστα μετρά ρολά / έπιπλα (μία εγγραφή = ένα), όχι διακριτές γραμμές: 7 ίδια ρολά = 7.
  * `onomata` = [ενικός, πληθυντικός]. Π.χ. «Χωρίς πηγή (7): 7 ρολά χωρίς άρθρωση».
  * Όσα κινούνται με τη γεωμετρία του μοντέλου (`kineitai`) μετρούν χωριστά: έχουν λόγο στη λίστα, αλλά δεν είναι «χωρίς πηγή».
+ * Το ίδιο όσα σχεδιάζονται από τις παραμέτρους του τύπου μόνο με τυπικά φυλλαράκια (`stoiva`).
  */
 export function synopsiChoris(l, [ena, polla] = ['στοιχείο', 'στοιχεία']) {
-  const m = l.filter(x => x.kineitai).length, xoris = l.length - m, k = l.filter(x => x.xorisArthrosi && !x.kineitai).length;
+  const m = l.filter(x => x.kineitai).length, t = l.filter(x => x.stoiva && !x.kineitai).length, xoris = l.length - m - t;
+  const k = l.filter(x => x.xorisArthrosi && !x.kineitai).length;
   const meMontelo = m ? `${m} ${m === 1 ? `${ena} κινείται` : `${polla} κινούνται`} με τα φυλλαράκια του μοντέλου` : '';
-  const xorisPigi = xoris || !m ? `Χωρίς πηγή (${xoris})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}` : '';
-  return [xorisPigi, meMontelo].filter(Boolean).join(' · ');
+  const monoTypika = t ? `${t} ${t === 1 ? ena : polla} μόνο με τυπικά φυλλαράκια` : '';
+  const xorisPigi = xoris || !(m || t) ? `Χωρίς πηγή (${xoris})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}` : '';
+  return [xorisPigi, meMontelo, monoTypika].filter(Boolean).join(' · ');
 }
+
+/** Το εύρος μιας μικτής κατάστασης σε κείμενο, π.χ. «διάφορες θέσεις (20–100 %)». */
+export const keimenoMiktis = e => (e ? `διάφορες θέσεις (${posostoApoT(e.min)}–${posostoApoT(e.max)} %)` : 'διάφορες θέσεις');
 
 /**
  * Συνδέει μία ομάδα κουμπιών (`el`) με έναν ελεγκτή κίνησης `c` ({pros, stoxos, metaXtisimo, choris, plithos}).
+ * Όταν τα στοιχεία είναι σε διαφορετικές θέσεις (stoxos() = null) κανένα κουμπί δεν είναι πατημένο, ο ολισθητής δείχνει τον μέσο όρο και
+ * δίπλα του γράφεται το εύρος. Ελεγκτής με arxiki(): και κουμπί «Αρχική θέση», όσο αυτή δεν είναι απλώς το 0 %.
  * Επιστρέφει την ενημέρωση, που καλείται όταν φορτώνει όροφος (κρύβει την ομάδα αν δεν υπάρχει τίποτα να δείξει).
  */
 export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στοιχείο', 'στοιχεία'] } = {}) {
   if (!el || !c) return () => {};
   const r = el.querySelector('input'), d = el.querySelector('details');
   const koumpia = [...el.querySelectorAll('button')];
+  let arxiki = null, endeixi = null;   // φτιάχνονται μόνο όταν χρειαστούν· αλλού η ομάδα μένει όπως είναι στη σελίδα
+  /** Το στοιχείο μέσα στην ομάδα, πριν από τη λίστα, ή έξω από αυτήν. */
+  const vale = (x, nai) => { if (nai) { if (!x.parentNode) el.insertBefore(x, d); } else x?.remove(); };
   const deixe = () => {
-    const t = c.stoxos();
-    if (r) r.value = String(posostoApoT(t));
+    const t = c.stoxos(), mikti = t == null;
+    if (r) {
+      const e = mikti ? c.evros?.() : null;
+      r.value = String(posostoApoT(mikti ? e?.mesi : t));
+      if (mikti) {
+        endeixi ||= doc.createElement('span');
+        endeixi.textContent = keimenoMiktis(e);
+        r.setAttribute('aria-valuetext', endeixi.textContent);
+      } else if (endeixi) r.removeAttribute('aria-valuetext');
+      vale(endeixi, mikti);
+    }
     koumpia.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.t) === t)));
+    const meArxiki = !!c.exeiArxiki?.();
+    if (meArxiki && !arxiki) {
+      arxiki = doc.createElement('button');
+      arxiki.type = 'button'; arxiki.textContent = 'Αρχική θέση';
+      arxiki.onclick = () => { c.arxiki(); deixe(); };
+    }
+    if (meArxiki) arxiki.setAttribute('aria-pressed', String(c.stinArxiki()));
+    vale(arxiki, meArxiki);
   };
   koumpia.forEach(b => { b.onclick = () => { c.pros(Number(b.dataset.t)); deixe(); }; });
   if (r) r.oninput = () => { c.pros(Number(r.value) / 100); deixe(); };

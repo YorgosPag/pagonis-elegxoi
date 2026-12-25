@@ -168,7 +168,8 @@ test('όροφοι: pros(1) κινεί ομαλά με raf· μειωμένη κ
   const c = S.skiastraOrofon({ THREE, v3, raf: R.raf, diarkeia: 400 });
   assert.equal(c.plithos(), 2);
   c.pros(1);
-  assert.equal(c.timi(), 0);                               // τίποτα πριν από το πρώτο καρέ
+  assert.equal(c.timi(), null);                            // πριν από το πρώτο καρέ: οι αρχικές θέσεις (DefaultValue 0 και 0,5)
+  assert.deepEqual(ys(m, 1), [0, 2.2]);
   const kare = R.trexe();
   assert.ok(kare > 10, `καρέ ${kare}`);
   assert.equal(c.timi(), 1);

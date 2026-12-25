@@ -68,7 +68,7 @@ export function svgKarfitson(karfitses, k) {
     + grammi(p)
     + `<g data-k2s="1" transform="scale(${f3(k)})">${kl(p) ? `<g transform="scale(${KLIMAKA_KLEISTOU})">` : ''}<path d="M0 0L-6 -12A11 11 0 1 1 6 -12Z" fill="${p.xroma}" stroke="#ffffff" stroke-width="2"/>`
     + (p.katastasi === PROS_ELEGXO ? '<circle class="k2-elegxos" cx="0" cy="-19" r="14" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-dasharray="4 2"/>' : '')
-    + `<text x="0" y="-19" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="${p.keimeno}">${xml(p.gramma)}</text>`
+    + `<text x="0" y="-19" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="600" fill="${p.keimeno}">${xml(p.gramma)}</text>`
     + `<title>${xml(`${p.titlos} · ${p.katastasi}`)}</title>${kl(p) ? '</g>' : ''}</g></g>`).join('');
 }
 
@@ -98,7 +98,7 @@ export function svgKarfitsonOmades(karfitses, k, { aktina = AKTINA_OMADAS } = {}
     return `<g class="k2-omada" role="button" tabindex="0" aria-label="${xml(et)}" data-guids="${xml(meli.map(p => p.guid).join(' '))}" data-katastasi="${xml(kat)}"`
       + ` data-oria="${f3(x0)} ${f3(y0)} ${f3(w)} ${f3(h)}"${simp ? ' data-simpiptoun="1"' : ''} transform="translate(${f3(cx)} ${f3(cy)})">`
       + `<g data-k2s="1" transform="scale(${f3(k)})"><circle r="14" fill="${XROMATA_KATASTASIS[kat]}" stroke="#ffffff" stroke-width="2"/>`
-      + `<text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${KEIMENO_KATASTASIS[kat]}">${o.n}</text>`
+      + `<text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="${KEIMENO_KATASTASIS[kat]}">${o.n}</text>`
       + `<title>${xml(`${et} · εστίαση`)}</title></g></g>`;
   }).join('');
 }

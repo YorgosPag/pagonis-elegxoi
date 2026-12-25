@@ -133,3 +133,47 @@ test('σύνοψη: ρολό που κινείται με τα φυλλαράκ�
   assert.doesNotMatch(el.summary.textContent, /Χωρίς πηγή/);
   assert.deepEqual(el.ul.paidia.map(li => li.textContent), ['Ο1 · Α: ρολό χωρίς παραμέτρους'], 'ο λόγος μένει στη λίστα');
 });
+
+test('σύνοψη: ρολό μόνο με τυπικά φυλλαράκια κινείται, άρα δεν μετρά στο «Χωρίς πηγή»', () => {
+  const t = { orofos: 'Ο1', onoma: 'Α', logos: 'λόγος', stoiva: true }, x = { orofos: 'Ο1', onoma: 'Β', logos: 'λ', xorisArthrosi: true }, on = ['ρολό', 'ρολά'];
+  assert.equal(synopsiChoris([t], on), '1 ρολό μόνο με τυπικά φυλλαράκια');
+  assert.equal(synopsiChoris([t, t, x], on), 'Χωρίς πηγή (1): 1 ρολό χωρίς άρθρωση · 2 ρολά μόνο με τυπικά φυλλαράκια');
+});
+
+/** Ομάδα και έγγραφο που δέχονται νέα στοιχεία: `mesa` = όσα έβαλε το module, με τη σειρά. */
+function omadaMeProsthiki() {
+  const el = omada(), mesa = [];
+  const doc2 = { createElement: tag => { const x = stoixeio(tag, { parentNode: null, remove() { if (x.parentNode) mesa.splice(mesa.indexOf(x), 1); x.parentNode = null; } }); return x; } };
+  el.insertBefore = (x, prin) => { assert.equal(prin, el.d, 'πριν από τη λίστα'); mesa.push(x); x.parentNode = el; };
+  el.r.removeAttribute = k => { delete el.r.attrs[k]; };
+  return { el, mesa, doc2 };
+}
+
+test('μικτή αρχική θέση: κανένα κουμπί πατημένο, ολισθητής στον μέσο όρο, εύρος σε κείμενο και στο aria-valuetext', () => {
+  const { el, mesa, doc2 } = omadaMeProsthiki(), c = elegktis();
+  c.t = null; c.evros = () => ({ min: 0.2, max: 1, mesi: 0.45 });
+  const enimerose = syndeseKinisi(el, c, { doc: doc2 });
+  enimerose();
+  assert.deepEqual(el.koumpia.map(b => b.attrs['aria-pressed']), ['false', 'false', 'false']);
+  assert.equal(el.r.value, '45');
+  assert.deepEqual(mesa.map(x => x.textContent), ['διάφορες θέσεις (20–100 %)']);
+  assert.equal(el.r.attrs['aria-valuetext'], 'διάφορες θέσεις (20–100 %)');
+  enimerose(); assert.equal(mesa.length, 1, 'μία ένδειξη');
+  el.koumpia[0].onclick();   // εντολή 0 %: κοινή θέση
+  assert.deepEqual(el.koumpia.map(b => b.attrs['aria-pressed']), ['true', 'false', 'false']);
+  assert.equal(el.r.value, '0'); assert.equal(mesa.length, 0); assert.equal('aria-valuetext' in el.r.attrs, false);
+});
+
+test('κουμπί «Αρχική θέση»: μόνο όταν το μοντέλο δίνει μία, πατημένο όσο ισχύει, και επαναφέρει', () => {
+  const { el, mesa, doc2 } = omadaMeProsthiki(), c = elegktis();
+  let exei = false, stin = true;
+  Object.assign(c, { t: 0.3, exeiArxiki: () => exei, stinArxiki: () => stin, arxiki() { stin = true; c.t = 0.3; } });
+  const pros = c.pros; c.pros = t => { stin = false; pros(t); };
+  const enimerose = syndeseKinisi(el, c, { doc: doc2 });
+  enimerose(); assert.equal(mesa.length, 0);
+  exei = true; enimerose();
+  const b = mesa[0];
+  assert.deepEqual([mesa.length, b.tag, b.type, b.textContent, b.attrs['aria-pressed']], [1, 'button', 'button', 'Αρχική θέση', 'true']);
+  el.koumpia[2].onclick(); assert.equal(b.attrs['aria-pressed'], 'false');
+  b.onclick(); assert.equal(b.attrs['aria-pressed'], 'true'); assert.equal(el.r.value, '30');
+});

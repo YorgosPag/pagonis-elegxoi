@@ -40,7 +40,7 @@ import {
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import {
-  ANAMONI_SFALMATOS_MS, KATHE_THEMATA_MS, ergaApoConfig, fylakasSfalmatonGefyras, ghThemata, gyrosGefyras, mnimiSeArxeio,
+  dosiApoRythmiseis, ergaApoConfig, fylakasSfalmatonGefyras, ghThemata, gyrosMeFylaka, mnimiSeArxeio,
   sfalmataApoRythmiseis, vasiFirebase,
 } from './gefyra_thematon.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
@@ -741,13 +741,21 @@ async function trexe() {
       { workerData: { kleidi: diavaseKleidi(), chatId: d.chatId, fakelos: FAKELOS } }),
     log: d.log,
   });
-  // και οι δύο workers τελειώνουν πριν φύγει η κλειδαριά (κανένα διπλό μήνυμα, κανένα δεύτερο getUpdates)
-  const ergatis = { zei: ergatisPyl.zei, stamata: () => Promise.all([ergatisPyl.stamata(), d.paralavi?.stamata()]) };
+  // TG-ΤΑΧ-01: η γέφυρα θεμάτων σε δικό της worker, σε μικρές δόσεις: οι κλήσεις του Firebase δεν καθυστερούν πια
+  // εγκρίσεις και συγχρονισμό. Με --mia, ή αν ο worker πέσει, τρέχει στον βρόχο (ένας γύρος τη φορά, όπως πριν).
+  const ergatisGef = mia ? { zei: () => false, stamata: async () => {} } : ergatisPylis({
+    ftiaxe: () => new Worker(new URL('./gefyra_thematon_ergatis.mjs', import.meta.url), { workerData: {
+      kleidi: diavaseKleidi(), chatId: d.chatId, dosi: dosiApoRythmiseis(rythmiseis), sfalmata: sfalmataApoRythmiseis(rythmiseis),
+    } }),
+    log: d.log, onoma: 'γέφυρα θεμάτων',
+  });
+  // όλοι οι workers τελειώνουν πριν φύγει η κλειδαριά (κανένα διπλό μήνυμα, κανένα δεύτερο getUpdates, καμία διπλή εγγραφή)
+  const ergatis = { zei: ergatisPyl.zei, stamata: () => Promise.all([ergatisPyl.stamata(), ergatisGef.stamata(), d.paralavi?.stamata()]) };
   const pyli = {
     gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo)).get(repo),
     tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log, minymata: mitroo,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
   };
-  const gefyra = { vasi: vasiFirebase(undefined, { log: d.log }), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log };
+  const gefyra = { vasi: vasiFirebase(undefined, { log: d.log }), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log, dosi: dosiApoRythmiseis(rythmiseis) };
   // BOT-ΕΠΑΝ-01 (#488): ίδιο σφάλμα της γέφυρας N φορές ⇒ ΜΙΑ ειδοποίηση· νέος κώδικας στον δίσκο ⇒ επανεκκίνηση, όποιος κι αν τον έφερε
   const sfalmataGefyras = fylakasSfalmatonGefyras({ N: sfalmataApoRythmiseis(rythmiseis), steile: fakelos.steile, log: d.log });
   const kodikas = fylakasKodika({ apotypoma: () => apotypomaKodika(RIZA) });
@@ -774,14 +782,8 @@ async function trexe() {
           epomenoMitroo = Date.now() + KATHE_MITROO_MS;
           await d.mitrooErgasion().catch(e => d.log(`μητρώο εργασιών: ${e.message.slice(0, 300)}`));
         }
-        if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
-          epomenoThematon = Date.now() + KATHE_THEMATA_MS;
-          await (async () => gyrosGefyras({ ...gefyra, erga: ergaApoConfig() }))()
-            .then(() => sfalmataGefyras.epitychia())
-            .catch(async e => {
-              d.log(`✗ γέφυρα θεμάτων: ${e.message.slice(0, 300)}`); epomenoThematon = Date.now() + ANAMONI_SFALMATOS_MS;
-              await sfalmataGefyras.sfalma(e.message).catch(() => {});
-            });
+        if (!ergatisGef.zei() && Date.now() >= epomenoThematon) {   // ΘΕΜ-01: μόνο όταν δεν ζει ο worker· σφάλμα δεν σταματά τον βρόχο
+          epomenoThematon = Date.now() + await gyrosMeFylaka({ gefyra, erga: ergaApoConfig, fylakas: sfalmataGefyras, log: d.log });
         }
         if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
           teleytaioSygx = Date.now();

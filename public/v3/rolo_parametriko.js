@@ -9,10 +9,14 @@
 //   SlatPitch       βήμα επανάληψης
 //   GuideWidth      πλάτος κάθε πλευρικού οδηγού
 //   DepthDirection  διάνυσμα προς τα έξω, κάθετο στη φορά τυλίγματος
+// Προαιρετικά, και τα τέσσερα μαζί: το πρώτο φυλλαράκι (στον άξονα τυλίγματος) και το τερματικό (κάτω μπάρα). Διατομές όπως το
+// SlatProfile, με ύψος το αντίστοιχο Height· το βάθος κάθε διατομής κεντράρεται στο ίδιο επίπεδο με το τυπικό φυλλαράκι:
+//   FirstSlatHeight, FirstSlatProfile, BottomBarHeight, BottomBarProfile
+// Χωρίς αυτά (ή με λάθος) η στοίβα έχει μόνο τυπικά φυλλαράκια και ο λόγος γράφεται στη λίστα της σελίδας.
 // Οι διαστάσεις του κουτιού και το βάθος του οδηγού δεν διαβάζονται: το κουτί και οι οδηγοί είναι γεωμετρία του μοντέλου.
 //
 // Τίποτα δεν μαντεύεται: αν λείπει ή δεν στέκει κάτι, το ρολό μένει όπως είναι στο GLB και γράφεται ο λόγος.
-import { stoivaTyligmatos, elegktisStoivas } from './arthroseis.js';
+import { stoivaTyligmatos, kourtinaTyligmatos, elegktisStoivas } from './arthroseis.js';
 import { vresSkiastra } from './skiastra_ifc.js';
 import { einaiRolo } from './rola.js';
 import { olaTou, rizaStoixeiou, synola, synoloStoixeiou } from './meri.js';
@@ -24,10 +28,36 @@ const MIKI = ['SlatHeight', 'SlatThickness', 'SlatPitch', 'GuideWidth'];
 export const LOGOS_XORIS_PARAMETROUS = 'χωρίς παραμέτρους τύπου ρολού στο IFC (πεδίο rolo): μένουν τα φυλλαράκια του μοντέλου';
 
 const arithmos = x => typeof x === 'number' && Number.isFinite(x);
+export const LOGOS_MONO_TYPIKA = 'χωρίς πρώτο και τερματικό φυλλαράκι στο IFC';
 const eso = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const exo = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const monadiaio = v => { const m = Math.hypot(...v); return v.map(x => x / m); };
 const ektasi = l => { let a = Infinity, b = -Infinity; for (const x of l) { if (x < a) a = x; if (x > b) b = x; } return [a, b]; };
+
+/** Κλειστή διατομή [[βάθος, ύψος], …]: {diatomi, b, y} με κέντρο βάθους 0 και κάτω ακμή 0, ή null αν δεν είναι διατομή. */
+function kentrareDiatomi(d) {
+  if (!Array.isArray(d) || d.length < 3 || !d.every(q => Array.isArray(q) && q.length === 2 && q.every(arithmos))) return null;
+  const [b0, b1] = ektasi(d.map(q => q[0])), [y0, y1] = ektasi(d.map(q => q[1]));
+  return { diatomi: d.map(q => [q[0] - (b0 + b1) / 2, q[1] - y0]), b: b1 - b0, y: y1 - y0 };
+}
+
+/** Πρώτο και τερματικό φυλλαράκι: {akra: {proto, termatiko}} με {ypsos, diatomi} το καθένα, ή {logos}. Όλα ή τίποτα: μισή περιγραφή δεν συμπληρώνεται. */
+function elegxosAkron(p) {
+  const oxi = logos => ({ akra: null, logos: `μόνο τυπικά φυλλαράκια: ${logos}` }), akra = {};
+  const pedia = [['proto', 'FirstSlat'], ['termatiko', 'BottomBar']];
+  if (pedia.every(([, k]) => p[`${k}Height`] == null && p[`${k}Profile`] == null)) return oxi(LOGOS_MONO_TYPIKA);
+  for (const [onoma, k] of pedia) {
+    const ypsos = p[`${k}Height`], d = p[`${k}Profile`];
+    if (ypsos == null) return oxi(`λείπει το ${k}Height`);
+    if (!arithmos(ypsos) || ypsos <= 0) return oxi(`το ${k}Height δεν είναι θετικός αριθμός`);
+    if (d == null) return oxi(`λείπει το ${k}Profile`);
+    const t = kentrareDiatomi(d);
+    if (!t || t.b < 1e-6) return oxi(`το ${k}Profile δεν είναι κλειστή διατομή [βάθος, ύψος]`);
+    if (Math.abs(t.y - ypsos) > ANOXI) return oxi(`το ${k}Profile δεν έχει ύψος ${k}Height`);
+    akra[onoma] = { ypsos, diatomi: t.diatomi };
+  }
+  return { akra, logos: null };
+}
 
 /** Έλεγχος των παραμέτρων: {ok: true, par} ή {ok: false, logos}. Η διατομή γυρίζει με κέντρο βάθους 0 και κάτω ακμή 0. */
 export function elegxosParametron(p) {
@@ -36,12 +66,12 @@ export function elegxosParametron(p) {
   for (const k of MIKI) if (!arithmos(p[k]) || p[k] <= 0) return oxi(p[k] == null ? `λείπει το ${k}` : `το ${k} δεν είναι θετικός αριθμός`);
   const d = p.SlatProfile, dir = p.DepthDirection;
   if (d == null) return oxi('λείπει το SlatProfile');
-  if (!Array.isArray(d) || d.length < 3 || !d.every(q => Array.isArray(q) && q.length === 2 && q.every(arithmos))) return oxi('το SlatProfile δεν είναι κλειστή διατομή [βάθος, ύψος]');
+  const t = kentrareDiatomi(d);
+  if (!t) return oxi('το SlatProfile δεν είναι κλειστή διατομή [βάθος, ύψος]');
   if (dir == null) return oxi('λείπει το DepthDirection');
   if (!Array.isArray(dir) || dir.length !== 3 || !dir.every(arithmos) || Math.hypot(...dir) < 1e-6) return oxi('το DepthDirection δεν είναι διάνυσμα');
-  const [b0, b1] = ektasi(d.map(q => q[0])), [y0, y1] = ektasi(d.map(q => q[1]));
-  if (Math.abs(b1 - b0 - p.SlatThickness) > ANOXI || Math.abs(y1 - y0 - p.SlatHeight) > ANOXI) return oxi('το SlatProfile δεν έχει τις διαστάσεις SlatThickness × SlatHeight');
-  return { ok: true, par: { vima: p.SlatPitch, odigos: p.GuideWidth, vathos: monadiaio(dir), diatomi: d.map(q => [q[0] - (b0 + b1) / 2, q[1] - y0]) } };
+  if (Math.abs(t.b - p.SlatThickness) > ANOXI || Math.abs(t.y - p.SlatHeight) > ANOXI) return oxi('το SlatProfile δεν έχει τις διαστάσεις SlatThickness × SlatHeight');
+  return { ok: true, par: { vima: p.SlatPitch, odigos: p.GuideWidth, vathos: monadiaio(dir), diatomi: t.diatomi, ...elegxosAkron(p) } };
 }
 
 /** Το πλησιέστερο πεδίο `rolo`: το ίδιο το στοιχείο, μετά οι πρόγονοί του ως το ρολό. */
@@ -163,9 +193,9 @@ function topothetisi(r, simeia) {
   return { kourtines };
 }
 
-/** Το ένα φυλλαράκι της κουρτίνας `t`: η διατομή τραβηγμένη στο καθαρό πλάτος, με την κάτω ακμή στη γραμμή τυλίγματος, σε τοπικά του `mesa`. */
-function geometriaFyllou(THREE, r, t, index, mesa) {
-  const g = new THREE.ExtrudeGeometry(new THREE.Shape(r.par.diatomi.map(q => new THREE.Vector2(q[0], q[1]))), { depth: t.platos[1] - t.platos[0], steps: 1, bevelEnabled: false });
+/** Ένα φυλλαράκι της κουρτίνας `t`: η `diatomi` τραβηγμένη στο καθαρό πλάτος, με την κάτω ακμή στη γραμμή τυλίγματος, σε τοπικά του `mesa`. */
+function geometriaFyllou(THREE, diatomi, t, index, mesa) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(diatomi.map(q => new THREE.Vector2(q[0], q[1]))), { depth: t.platos[1] - t.platos[0], steps: 1, bevelEnabled: false });
   const V = a => new THREE.Vector3(...a), { vathos, pano, platos } = t.axones;
   const arxi = V(vathos).multiplyScalar(t.kentro).addScaledVector(V(pano), t.grammi).addScaledVector(V(platos), t.platos[0]);
   g.applyMatrix4(new THREE.Matrix4().makeBasis(V(vathos), V(pano), V(platos)).setPosition(arxi));
@@ -192,7 +222,8 @@ function xorisTrigona(THREE, g, ida) {
  * Αντικαθιστά τα φυλλαράκια των παραμετρικών ρολών ενός ορόφου με στοίβες. Καλείται στη φόρτωση, πριν πάρουν τα πλέγματα το υλικό
  * της σκηνής: αλλάζει τη `lista` (οι στοίβες μπαίνουν σαν κανονικά πλέγματα) και τη σκηνή `skini` (με έτοιμο matrixWorld).
  * Χωρίς παραμέτρους στο μοντέλο δεν αλλάζει τίποτα.
- * @returns {{stoives: {index, gid, onoma, skiastro, arthrosi, kourtina, mesh, elegktis}[], choris: object[]}}
+ * @returns {{stoives: {index, gid, onoma, skiastro, arthrosi, kourtina, mesh, proto, termatiko, elegktis, simeiosi}[], choris: object[]}}
+ *   mesh = τα τυπικά φυλλαράκια · proto, termatiko = {mesh, ypsos} ή null · simeiosi = {…ρολό, logos} όταν λείπουν, κοινή για τις κουρτίνες του
  */
 export function rolaOrofou({ THREE, feats, lista, skini }) {
   const { rola, choris } = vresRola(feats), stoives = [];
@@ -202,19 +233,24 @@ export function rolaOrofou({ THREE, feats, lista, skini }) {
   for (const r of rola) {
     const t = topothetisi(r, simeia);
     if (t.logos) { choris.push({ ...r.rolo, logos: t.logos, kourtina: r.kourtina }); continue; }
+    const simeiosi = r.par.logos ? { ...r.rolo, logos: r.par.logos } : null;
     for (const k of t.kourtines) {
       const index = stoixeioStoivas(feats, s, r.riza, k.ida, r.kourtina), mesa = new Set(k.ida);
       // Το υλικό του πλέγματος με τις περισσότερες κορυφές της κουρτίνας (ένα πλέγμα ανά υλικό στο GLB).
       const plithos = o => { const fa = fidTou(o.geometry); let n = 0; if (fa) for (let i = 0; i < fa.count; i++) if (mesa.has(Math.round(fa.getX(i)))) n++; return n; };
       const pigi = lista.map(o => [o, plithos(o)]).reduce((a, b) => (b[1] > a[1] ? b : a))[0];
-      const mesh = new THREE.InstancedMesh(geometriaFyllou(THREE, r, k, index, skini), pigi.material.clone(), stoivaTyligmatos(r.arthrosi, 0, r.par.vima).plithos);
-      mesh.name = 'rolo-stoiva';
-      skini.add(mesh); mesh.updateWorldMatrix(true, false);
-      const elegktis = elegktisStoivas({ THREE, mesh, arthrosi: r.arthrosi, vima: r.par.vima });
+      const plegma = (diatomi, xoritikotita, onoma) => {
+        const m = new THREE.InstancedMesh(geometriaFyllou(THREE, diatomi, k, index, skini), pigi.material.clone(), Math.max(1, xoritikotita));
+        m.name = onoma; skini.add(m); m.updateWorldMatrix(true, false); nea.push(m);
+        return m;
+      };
+      const akro = (a, onoma) => (a ? { mesh: plegma(a.diatomi, 1, onoma), ypsos: a.ypsos } : null), { akra, vima } = r.par;
+      const mesh = plegma(r.par.diatomi, kourtinaTyligmatos(r.arthrosi, 0, { vima, proto: akra?.proto.ypsos, termatiko: akra?.termatiko.ypsos }).typika.length, 'rolo-stoiva');
+      const proto = akro(akra?.proto, 'rolo-proto'), termatiko = akro(akra?.termatiko, 'rolo-termatiko');
+      const elegktis = elegktisStoivas({ THREE, mesh, arthrosi: r.arthrosi, vima, proto, termatiko });
       elegktis.thesi(0);   // όπως τα υπόλοιπα κινητά: στη φόρτωση κλειστό, η σελίδα δίνει την τρέχουσα θέση
       for (const i of k.ida) fygan.add(i);
-      nea.push(mesh);
-      stoives.push({ index, gid: feats[index].gid ?? null, onoma: feats[index].n, skiastro: r.skiastro, arthrosi: r.arthrosi, kourtina: k.ida, mesh, elegktis });
+      stoives.push({ index, gid: feats[index].gid ?? null, onoma: feats[index].n, skiastro: r.skiastro, arthrosi: r.arthrosi, kourtina: k.ida, mesh, proto, termatiko, elegktis, simeiosi });
     }
   }
   if (!stoives.length) return { stoives, choris };

@@ -218,3 +218,13 @@ test('ΚΙΝ-04: πόρτα με άρθρωση σε ένα ντουλάπι Δ�
   assert.ok(gids.includes('GID-NT2'), 'το ντουλάπι 2 χωρίς άρθρωση αναφέρεται');
   assert.ok(!gids.includes('GID-NT1'), 'το ντουλάπι 1 κινείται: όχι στη λίστα');
 });
+
+test('όροφοι: έπιπλο με DefaultValue ξεκινά κλειστό (η αρχική θέση του μοντέλου ισχύει μόνο στα ρολά)', () => {
+  const f = feats(); f[3].arth = SYRTARI({ DefaultValue: 0.5 });
+  const m = plegma(f), prin = koryfes(m, 3), v3 = { eswteriko: { FL: new Map([['1', { id: 'ΟΡΟΦΟΣ_1', feats: f, meshes: [m] }]]) }, sxediase() {} };
+  const c = E.epiplaOrofon({ THREE, v3 });
+  c.metaXtisimo();
+  assert.deepEqual(koryfes(m, 3), prin);
+  assert.equal(c.timi(), 0);
+  assert.equal(c.arxiki, undefined);
+});
