@@ -109,7 +109,7 @@ test('τα Αναπτύγματα (openElev) κρύβουν τον v3· το 3D 
   const i = html.indexOf('function openElev(');
   const kormos = html.slice(i, html.indexOf("document.getElementById('elev')", i));
   assert.ok(kormos.includes('mode3=false;if(V3P)V3P.deixe(false);'), 'το openElev κρύβει τον v3 (V3P.deixe(false))');
-  assert.ok(html.includes("if(neo3(m)){document.getElementById('three').hidden=true;v3Meletis(true);return}v3Meletis(false);"), 'το setMode δείχνει / κρύβει τον v3');
+  assert.ok(html.includes("if(neo3(m)){document.getElementById('three').hidden=true;return v3Meletis(true)}v3Meletis(false);"), 'το setMode δείχνει / κρύβει τον v3');
 });
 
 // #492 (α): στο v3 τα φύλλα των ανοιγμάτων είναι του IFC· τα εικονικά της μελέτης δεν φτιάχνονται.
