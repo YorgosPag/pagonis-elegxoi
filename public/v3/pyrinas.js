@@ -393,7 +393,8 @@ export function dimiourgia(canvas, r = {}) {
   ctx.minima = minima3d(canvas.parentElement, { ev, signal: ak.signal });
   let apom = null;
   ctx.apomonosi = () => (apom ||= parathyroApomonosis(v3, { eggrafo: canvas.ownerDocument }));   // lazy: το παράθυρο φτιάχνεται στο πρώτο άνοιγμα
-  ctx.apomonose = lista => apomonoseEpilogis(Array.isArray(lista) ? lista : ctx.epilogi.api.epilegmena(), { parathyro: ctx.apomonosi, minima: ctx.minima });
+  // ΜΕΛ-ΕΠΙΛ-03: χωρίς λίστα και το ξένο επιλεγμένο (έπιπλο της μελέτης), με τα Object3D του
+  ctx.apomonose = lista => apomonoseEpilogis(Array.isArray(lista) ? lista : ctx.epilogi.api.epilegmena(), { parathyro: ctx.apomonosi, minima: ctx.minima, xena: Array.isArray(lista) ? [] : ctx.epilogi.api.xena?.() || [] });
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
   ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now(), false), typos, klimaka);
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07: κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
