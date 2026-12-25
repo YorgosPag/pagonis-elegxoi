@@ -10,7 +10,8 @@ const Y = await import('../../public/v3/ylika.js');
 const { epilogi } = await import('../../public/v3/epilogi.js');
 const { gemisma } = await import('../../public/v3/gemisma.js');
 const { koutiaOrofou, koutiStoixeion } = await import('../../public/v3/koutia_thesis.js');
-const { koutiModelou } = await import('../../public/v3/koutia_modelou.js');
+const { koutiModelou, koutiaAllon } = await import('../../public/v3/koutia_modelou.js');
+const { apotypomaPerasmatos } = await import('../../public/v3/perasma_katopsis.js');
 
 const KATO = 0.2, H = 2, FYLLA = 40, V = H / FYLLA, IFC = 'IfcShadingDevice.SHUTTER';
 const PAR = { SlatHeight: V, SlatThickness: 0.01, SlatPitch: V, GuideWidth: 0.06, DepthDirection: [0, 0, 1], SlatProfile: [[0, 0], [0.01, 0], [0.01, V], [0, V]] };
@@ -135,4 +136,30 @@ test('το ακίνητο στοιχείο κρατά το bb του και με
   const s = sxediase();
   s.thesi(0.5);
   assert.equal(koutiaOrofou(s.rec)[TOIXOS], s.rec.feats[TOIXOS].bb);
+});
+
+test('στόχοι έλξης: μία κουρτίνα = ένα κουτί, ίδιο σε κάθε θέση, και η κουρτίνα δεν έλκεται από τον εαυτό της', () => {
+  const s = sxediase(), f = s.rec.feats, kourtina = [0.02, KATO, 0.095, 0.98, KATO + H, 0.105];
+  const allos = { feats: [{ bb: [9, 0, 0, 10, 1, 1] }, {}] };   // άλλος όροφος, χωρίς ρολά
+  for (const t of [0, 0.5, 1]) {
+    s.thesi(t);
+    const apoToixo = koutiaAllon([s.rec, allos], { rec: s.rec, id: TOIXOS });
+    assert.equal(apoToixo.length, 4, 'κουρτίνα, δύο οδηγοί, άλλος όροφος');
+    kourtina.forEach((v, i) => konta(apoToixo[0][i], v, `κουρτίνα ${i} στο ${t * 100} %`));
+    for (const id of [PROTO, PROTO + 1]) assert.deepEqual(koutiaAllon([s.rec, allos], { rec: s.rec, id }), [f[1].bb, f[2].bb, f[TOIXOS].bb, allos.feats[0].bb]);
+  }
+});
+
+test('στόχοι έλξης σε ρολό χωρίς παραμέτρους: κάθε άλλο στοιχείο του μοντέλου, όπως ήταν', () => {
+  const { rec } = sxediase({ rolo: null });
+  assert.deepEqual(koutiaAllon([rec], { rec, id: PROTO }), rec.feats.filter((f, i) => i !== PROTO && f.bb).map(f => f.bb));
+});
+
+test('ίχνος του ρολού στην κάτοψη: ίδιο σε 0, 50 και 100 %, γιατί η κουρτίνα κινείται κατακόρυφα', () => {
+  const s = sxediase();
+  const ixnos = () => apotypomaPerasmatos(s.rec.meshes.map(o => ({ position: o.geometry.getAttribute('position'), fid: o.geometry.getAttribute('fid'), index: o.geometry.index, matrix: o.matrixWorld.elements })), s.rec.feats, PROTO);
+  const arxi = ixnos(), xs = arxi.akmes.flatMap(a => [a[0], a[2]]);
+  assert.equal(arxi.pigi, 'geometria');
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 0.85, 'όλο το πλάτος ανάμεσα στους οδηγούς');
+  for (const t of [0.5, 1]) { s.thesi(t); assert.deepEqual(ixnos(), arxi, `θέση ${t}`); }
 });
