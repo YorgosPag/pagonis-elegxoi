@@ -46,9 +46,9 @@ test('κινητό 390 px: μόνο η βασική προβολή· το «⋯�
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     const t = await k();
     assert.deepEqual([t.expanded, t.estiasi], ['false', true]);
-    // #748 (WAI-ARIA APG, Menu Button): «⋯» και μενού «Εμφάνιση» ανοιχτά, εστίαση στο κουμπί του μενού ⇒ το 1ο Esc κλείνει
+    // Esc με ανοιχτό μενού μέσα στο «⋯» (WAI-ARIA APG, Menu Button): «⋯» και μενού «Εμφάνιση» ανοιχτά, εστίαση στο κουμπί του μενού ⇒ το 1ο Esc κλείνει
     // μόνο το μενού, το 2ο το «⋯»
-    // πρώτα το «⋯» (πραγματικό κλικ), μετά το μενού με click(): ελέγχεται το Esc· το πραγματικό κλικ στο «Εμφάνιση» είναι το #752
+    // πρώτα το «⋯» (πραγματικό κλικ), μετά το μενού με click(): ελέγχεται το Esc· το πραγματικό κλικ στο «Εμφάνιση» το ελέγχει χωριστό τεστ
     await s.klik(K);
     await s.trexe(`document.querySelector('#v3emfk').click();`);
     await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «Εμφάνιση»', 5_000);

@@ -41,7 +41,7 @@ test('ετικέτα στο πέρασμα: μετά από ακινησία · 
     const [x, y] = await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
 
     // ακινησία: πρώτα τίποτα (να μην αναβοσβήνει), μετά η ετικέτα, κάτω δεξιά από τον δείκτη (δεν τον καλύπτει)
-    // #748: μετριέται στη σελίδα (χρόνος κίνησης → χρόνος εμφάνισης), όχι με ύπνο του τεστ: ανεξάρτητο από τον φόρτο του υπολογιστή
+    // χρόνος εμφάνισης της πληροφορίας: μετριέται στη σελίδα (χρόνος κίνησης → χρόνος εμφάνισης), όχι με ύπνο του τεστ: ανεξάρτητο από τον φόρτο του υπολογιστή
     await s.trexe(`window.__kinisiT = null; window.__infoT = null;
       addEventListener('pointermove', () => { __kinisiT = performance.now(); __infoT = null; }, true);
       new MutationObserver(() => { const e = document.querySelector('.v3-perasma-info');

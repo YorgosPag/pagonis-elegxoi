@@ -127,7 +127,7 @@ export function menou(koumpi, lista, o = {}) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || ((e.key === 'Enter' || e.key === ' ') && !anoixto())) {
       e.preventDefault(); anoikse(true);
     } else if (e.key === 'Escape' && anoixto()) {
-      // ανοιχτό μενού: το Esc κλείνει μόνο αυτό (WAI-ARIA APG, Menu Button)· κλειστό: περνά στον γονέα (π.χ. «⋯» του κινητού, #748)
+      // ανοιχτό μενού: το Esc κλείνει μόνο αυτό (WAI-ARIA APG, Menu Button)· κλειστό: περνά στον γονέα (π.χ. «⋯» του κινητού)
       e.preventDefault(); e.stopPropagation(); klise(true);
     }
   }, { signal });
