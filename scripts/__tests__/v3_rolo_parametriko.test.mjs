@@ -215,3 +215,63 @@ test('σκιά: η τομή κόβει κάθε αντίτυπο στη δική
   m.onBeforeCompile(sh);
   assert.match(sh.vertexShader, /#ifdef USE_INSTANCING\s+vV3Kosmos = \(modelMatrix \* instanceMatrix \* vec4\(transformed, 1\.0\)\)\.xyz;\s+#endif/);
 });
+
+// --- δύο κουρτίνες και μεσαίος οδηγός
+/** Ρολό 2 μ. με μεσαίο οδηγό στο 0,97–1,03 και 2 × FYLLA φυλλαράκια. `koini` = όλα κάτω από μία κουρτίνα χωρίς γεωμετρία. */
+function feats2({ koini = false } = {}) {
+  const l = feats(), dyo = (a, b) => [a, 0.2, 0.08, b, 2.2, 0.12];
+  const kef = l.slice(0, 5), toixos = l.at(-1);
+  kef[1].bb = [0, 2.2, 0, 2, 2.4, 0.2]; kef[3].bb = dyo(1.95, 2);
+  const ola = [...kef, { n: 'ΟΔΗΓΟΣ_ΜΕΣΑΙΟΣ', gid: 'GID-OD3', ifc: IFC, goneas: 'GID-ROLO', bb: dyo(0.97, 1.03) }];
+  if (!koini) ola.push({ n: 'ΚΟΥΡΤΙΝΑ_2', gid: 'GID-KOUR2', ifc: IFC, goneas: 'GID-ROLO' });
+  for (const [k, x0, x1, goneas] of [[0, 0.02, 0.98, 'GID-KOUR'], [1, 1.02, 1.98, koini ? 'GID-KOUR' : 'GID-KOUR2']])
+    for (let j = 0; j < FYLLA; j++) ola.push({ n: `ΦΥΛΛΑΡΑΚΙ_${k}_${j}`, gid: `GID-F${k * FYLLA + j}`, ifc: IFC, goneas, arth: ROLL(), bb: [x0, 0.2 + j * 0.5, 0.095, x1, 0.2 + (j + 1) * 0.5, 0.105] });
+  return [...ola, toixos];
+}
+const theseis = (f, r) => f.map((x, i) => i).filter(i => r.test(f[i].n));
+
+test('δύο κουρτίνες με μεσαίο οδηγό: μία στοίβα ανά κουρτίνα, κανένα φυλλαράκι πάνω σε οδηγό σε καμία θέση', () => {
+  for (const koini of [false, true]) {
+    const o = orofos(feats2({ koini })), st = o.rola.stoives;
+    assert.deepEqual(o.rola.choris, []);
+    assert.equal(st.length, 2, `κοινή κουρτίνα: ${koini}`);
+    assert.equal(new Set(st.map(x => x.index)).size, 2, 'κάθε στοίβα έχει δικό της στοιχείο: κλικ και απόκρυψη χωριστά');
+    if (!koini) assert.deepEqual(st.map(x => o.feats[x.index].gid), ['GID-KOUR', 'GID-KOUR2']);
+    assert.deepEqual(st.map(x => x.kourtina.length), [FYLLA, FYLLA]);
+    const odigoi = theseis(o.feats, /^ΟΔΗΓΟΣ/); assert.equal(odigoi.length, 3);
+    for (const t of [0, 0.5, 0.9]) for (const x of st) {
+      x.elegktis.thesi(t);
+      const k = ektasi([x.mesh], x.index);
+      assert.ok(!k.isEmpty()); k.expandByScalar(-1e-4);   // στον μεσαίο οδηγό η κουρτίνα φτάνει ως την παρειά του: επαφή, όχι επικάλυψη
+      for (const i of odigoi) assert.ok(!k.intersectsBox(ektasi(o.lista, i)), `${o.feats[i].n} στο ${t}`);
+    }
+    const x = st.map(s => ektasi([s.mesh], s.index)).sort((a, b) => a.min.x - b.min.x);
+    [[0.06, 0.97], [1.03, 1.94]].forEach(([a, b], j) => { konta(x[j].min.x, a); konta(x[j].max.x, b); });
+  }
+});
+
+test('δύο κουρτίνες: κινούνται μαζί από τη σελίδα, και στο 100 % δεν μένει φυλλαράκι', () => {
+  const o = orofos(feats2()), c = S.skiastraIfc({ THREE, feats: o.feats, meshes: o.lista, rola: o.rola });
+  c.thesi(0.5); assert.deepEqual(o.rola.stoives.map(x => x.mesh.count), [20, 20]);
+  c.thesi(1); assert.deepEqual(o.rola.stoives.map(x => x.mesh.count), [0, 0]);
+  for (const i of theseis(o.feats, /^(ΦΥΛΛΑΡΑΚΙ|ΚΟΥΡΤΙΝΑ)/)) assert.ok(ektasi(o.lista, i).isEmpty(), o.feats[i].n);
+});
+
+test('χωρίς βεβαιότητα για την κουρτίνα: το ρολό μένει όπως είναι και γράφεται ο λόγος', () => {
+  const perasma = feats2(); perasma[theseis(perasma, /^ΦΥΛΛΑΡΑΚΙ_0_0/)[0]].bb[3] = 1.5;   // περνά πάνω από τον μεσαίο οδηγό
+  const xoris = feats2(); delete xoris[theseis(xoris, /^ΦΥΛΛΑΡΑΚΙ_1_2/)[0]].bb;
+  const akri = feats2(); delete akri[theseis(akri, /^ΟΔΗΓΟΣ_2/)[0]].bb;
+  for (const [f, logos] of [[perasma, /περνά πάνω από οδηγό/], [xoris, /φυλλαράκι χωρίς πλέγμα/], [akri, /και στις δύο πλευρές/]]) {
+    const o = orofos(f);
+    assert.equal(o.rola.stoives.length, 0, String(logos)); assert.equal(o.rola.choris.length, 1);
+    assert.match(o.rola.choris[0].logos, logos); assert.ok(o.lista.every(m => !m.isInstancedMesh));
+    const c = S.skiastraIfc({ THREE, feats: o.feats, meshes: o.lista, rola: o.rola });
+    assert.equal(c.choris.find(x => logos.test(x.logos)).kineitai, true, 'κινείται με τα φυλλαράκια του μοντέλου');
+  }
+});
+
+test('λίστα: ρολό χωρίς κανένα πλέγμα φυλλαρακιού δεν γράφεται ότι κινείται', () => {
+  const f = feats(); for (const i of theseis(f, /^ΦΥΛΛΑΡΑΚΙ/)) delete f[i].bb;
+  const o = orofos(f, { mazi: true }), c = S.skiastraIfc({ THREE, feats: o.feats, meshes: o.lista, rola: o.rola });
+  assert.ok(c.choris.length > 0); assert.ok(c.choris.every(x => !x.kineitai));
+});

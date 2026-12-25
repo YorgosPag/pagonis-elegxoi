@@ -19,10 +19,13 @@ export function grammesChoris(l) {
 /**
  * ΚΙΝ-04 (εισιτήριο 711): η σύνοψη πάνω από τη λίστα μετρά ρολά / έπιπλα (μία εγγραφή = ένα), όχι διακριτές γραμμές: 7 ίδια ρολά = 7.
  * `onomata` = [ενικός, πληθυντικός]. Π.χ. «Χωρίς πηγή (7): 7 ρολά χωρίς άρθρωση».
+ * Όσα κινούνται με τη γεωμετρία του μοντέλου (`kineitai`) μετρούν χωριστά: έχουν λόγο στη λίστα, αλλά δεν είναι «χωρίς πηγή».
  */
 export function synopsiChoris(l, [ena, polla] = ['στοιχείο', 'στοιχεία']) {
-  const k = l.filter(x => x.xorisArthrosi).length;
-  return `Χωρίς πηγή (${l.length})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}`;
+  const m = l.filter(x => x.kineitai).length, xoris = l.length - m, k = l.filter(x => x.xorisArthrosi && !x.kineitai).length;
+  const meMontelo = m ? `${m} ${m === 1 ? `${ena} κινείται` : `${polla} κινούνται`} με τα φυλλαράκια του μοντέλου` : '';
+  const xorisPigi = xoris || !m ? `Χωρίς πηγή (${xoris})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}` : '';
+  return [xorisPigi, meMontelo].filter(Boolean).join(' · ');
 }
 
 /**
