@@ -49,7 +49,11 @@ function xekina(dedomena, xristis, mitroo = new Map()) {
   X.trexe();
   // ΕΙΚ-01: κοινή γραμμή εργαλείων (εικονίδια, tooltip, συντομεύσεις, παλέτα Ctrl+K) πάνω στα υπάρχοντα κουμπιά· σφάλμα της δεν σταματά τη σελίδα.
   Promise.all([import('./v3/grammi_ergaleion.js'), import('./mnimi-selidas.js')]).then(([m, s]) => m.grammiErgaleion(document, { mnimi: s.mnimi }), e => console.warn('γραμμή εργαλείων:', e));
-  import('./v3/kylisi_provolis.js').then(m => m.kylisiStinProvoli({ koumpia: ['k5anoixe', 'v3thk'].map(id => document.getElementById(id)), stoxos: document.getElementById('k5pan'), thesi: 'nearest' }), e => console.warn('κύλιση στο πάνελ:', e));
+  // κινητό: το πάνελ του 3D ανοίγει κάτω από την οθόνη. Το module έρχεται με το πάτημα: τίποτα του 3D δεν φορτώνει πριν ζητηθεί
+  for (const id of ['k5anoixe', 'v3thk']) {
+    document.getElementById(id)?.addEventListener('click', () => import('./v3/kylisi_provolis.js')
+      .then(m => m.fereStinOthoni(document.getElementById('k5pan'), { thesi: 'nearest' }), e => console.warn('κύλιση στο πάνελ:', e)));
+  }
   return E;
 }
 
