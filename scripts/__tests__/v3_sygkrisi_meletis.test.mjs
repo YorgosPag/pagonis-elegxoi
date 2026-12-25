@@ -110,3 +110,15 @@ test('synopsi: πλήθη, εμβαδά και μέγιστη απόκλιση �
   });
   assert.equal(ANOXI_SYGKRISIS.thesi, 5);
 });
+
+test('εργαλείο σύγκρισης: τα δωμάτια του ορόφου του ακινήτου δίνουν το πλαίσιο όπως στη σελίδα· άλλου ορόφου όχι', async () => {
+  const { sygkrisiAkinitou } = await import('../sygkrisi_meletis.mjs');
+  const D = { rooms: [{ global_id: 'R1', p: [[0, 0], [300, 0], [300, 400], [0, 400]] }] };
+  const xoroi = [{ kod: 'K-1', f: '2', ifc: 'IfcSpace.INTERNAL', bb: [19.9, 3, -34.1, 23.1, 5.85, -29.9] }];
+  const euretirio = { orofoi: [{ id: '2', stathmes: { FFL: 3 } }] };
+  const r = { kodikos: 'K-1', D, xoroi, euretirio, orofoiFeats: () => [] };
+  const dom = f => [{ gid: 'R1', f, bb: [20, 3, -34, 23, 5.85, -30] }];
+  assert.equal(sygkrisiAkinitou({ ...r, domatia: dom('2') }).pigi, 'domatia');
+  assert.equal(sygkrisiAkinitou({ ...r, domatia: dom('1') }).pigi, 'eythygrammisi');
+  assert.equal(sygkrisiAkinitou(r).pigi, 'eythygrammisi', 'χωρίς GLB δωματίων: όπως πριν');
+});
