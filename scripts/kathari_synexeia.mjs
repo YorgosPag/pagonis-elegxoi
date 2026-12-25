@@ -191,7 +191,7 @@ export const einaiAnthropos = prompt => {
 /** Ποτέ παραπάνω δικαίωμα από την παλιά: όσα δεν αναγνωρίζονται πάνε στο «manual» (χωρίς οθόνη: κάθε ερώτηση = άρνηση). */
 export const tropos = palios => ({ auto: 'auto', bypassPermissions: 'auto', acceptEdits: 'acceptEdits', plan: 'plan', dontAsk: 'dontAsk' })[palios] || 'manual';
 
-/** ΡΟΗ-14 (#929): το περιβάλλον της αυτόματης συνομιλίας. Χωρίς τα κλειδιά API του χρήστη: υπερισχύουν της κανονικής σύνδεσης
+/** ΡΟΗ-14: το περιβάλλον της αυτόματης συνομιλίας. Χωρίς τα κλειδιά API του χρήστη: υπερισχύουν της κανονικής σύνδεσης
  *  (και θα χρέωναν το κλειδί, όχι τη συνδρομή). Στα Windows τα ονόματα δεν ξεχωρίζουν πεζά και κεφαλαία. */
 const KLEIDIA_API = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'];
 export const perivallonSynexeias = (env, nea) => ({
@@ -210,7 +210,7 @@ export function apotyxiaSynexeias(r) {
   return { syndesi, aitia };
 }
 
-/** Πώς λέγεται μια συνομιλία στο Telegram: «#890, συνομιλία c96df15e». Ο αριθμός από το τέλος του κλάδου (claude/…-890)·
+/** Πώς λέγεται μια συνομιλία στο Telegram: «#<εισιτήριο>, συνομιλία c96df15e». Ο αριθμός από το τέλος του κλάδου (claude/…-890)·
  *  χωρίς αριθμό ο κλάδος, χωρίς φάκελο μόνο η συνομιλία. Διαβάζει μόνο αρχεία, δεν ξεκινά διεργασία. */
 export function onomaSynomilias({ cwd, sid }) {
   let klados = '';
