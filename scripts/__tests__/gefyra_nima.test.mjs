@@ -13,7 +13,7 @@ import {
 import { ergatisPylis } from '../pyli_g.mjs';
 
 const guidN = i => `${String(i).padStart(8, '0')}-5d4a-4b6f-9a7e-0c1d2e3f4a5b`;
-const ERGO = 'kolokytha';
+const ERGO = 'dokimi';
 
 /** M θέματα που έχουν ήδη issue (αριθμοί 1…M) και Telegram: ο γύρος κάνει μόνο έλεγχο κλεισίματος. */
 function stisimo(M, { mnimi = mnimiStiMnimi(), tora = 100 * KATHE_KLEISIMO_MS } = {}) {
@@ -106,7 +106,7 @@ test('σφάλμα του firebase: ο γύρος με φύλακα δεν ρί�
   assert.equal(await gyrosMeFylaka(g), ANAMONI_SFALMATOS_MS);
   assert.equal(await gyrosMeFylaka(g), ANAMONI_SFALMATOS_MS);
   assert.equal(log.length, 2);
-  assert.match(log[0], /^✗ γέφυρα θεμάτων: firebase database:get \/themata\/kolokytha απέτυχε 2 φορές/);
+  assert.match(log[0], /^✗ γέφυρα θεμάτων: firebase database:get \/themata\/dokimi απέτυχε 2 φορές/);
   assert.equal(stalthikan.length, 1, 'μία ειδοποίηση μετά από N ίδια σφάλματα');
   // config.json που δεν διαβάζεται: ούτε αυτό ρίχνει
   assert.equal(await gyrosMeFylaka({ ...g, erga: () => { throw new Error('ENOENT config.json'); } }), ANAMONI_SFALMATOS_MS);

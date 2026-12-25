@@ -31,7 +31,7 @@ export const sha256Egkyro = x => (typeof x === 'string' && /^[0-9a-f]{64}$/i.tes
 
 /**
  * Έλεγχος έκδοσης μοντέλου: το sha256 του IFC της μελέτης (paragogi.sha256_ifc) απέναντι στην πηγή του ευρετηρίου του 3D
- * (montelo_3d_index: pigi.sha256 ή pigi_ifc.sha256). → {katastasi: 'idia' | 'alli' | 'agnosti' | 'xeiropoiiti', minima}.
+ * (montelo_3d_index: μόνο pigi.sha256, το IFC της γεωμετρίας· το pigi_ifc είναι το IFC του εμπλουτισμού, ΑΝΕΒ-ΑΡΘ-01). → {katastasi: 'idia' | 'alli' | 'agnosti' | 'xeiropoiiti', minima}.
  * 'xeiropoiiti' (ΜΕΛ-ΕΚΔ-02, ISO 19650: προέλευση της πληροφορίας ως πληροφορία): η μελέτη δεν δηλώνει καθόλου πηγή IFC
  * (χωρίς paragogi ή χωρίς paragogi.sha256_ifc)· 'agnosti': δηλώνει, αλλά άκυρα, ή το 3D δεν δηλώνει τη δική του πηγή.
  */
@@ -42,9 +42,9 @@ export function elegxosEkdosis(paragogi, euretirio) {
   }
   const m = sha256Egkyro(dilomeno);
   if (!m) return { katastasi: 'agnosti', minima: MINIMATA_EKDOSIS.agnostiMeleti };
-  const p = euretirio?.pigi ?? {}, pi = euretirio?.pigi_ifc ?? {};
-  const s = sha256Egkyro(p.sha256) ?? sha256Egkyro(pi.sha256);
-  const eggrafo = p.eggrafo ?? pi.eggrafo ?? pi.onoma ?? null;
+  const p = euretirio?.pigi ?? {};
+  const s = sha256Egkyro(p.sha256);
+  const eggrafo = p.eggrafo ?? null;
   if (!s) return { katastasi: 'agnosti', minima: MINIMATA_EKDOSIS.agnostiMontelo(paragogi.ifc, m, eggrafo) };
   if (s === m) return { katastasi: 'idia', minima: MINIMATA_EKDOSIS.idia(m) };
   return { katastasi: 'alli', minima: MINIMATA_EKDOSIS.alli(paragogi.ifc, m, eggrafo, s) };

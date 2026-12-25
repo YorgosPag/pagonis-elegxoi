@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
-import { EKSTRA_GLB, KLEIDI_DOMATION, KLEIDI_XORON, etoimase } from '../montela_etoimasia.mjs';
+import { EKSTRA_GLB, KLEIDI_ANAFORAS, KLEIDI_DOMATION, KLEIDI_XORON, etoimase } from '../montela_etoimasia.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const fakeloi = [];
@@ -27,6 +27,22 @@ function fakelos({ xoroi, glbXoron = 'xoroi-glb', alla = {} } = {}) {
   writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify(ix));
   return f;
 }
+
+describe('montela_etoimasia: αναφορά των αρθρώσεων (ΑΝΕΒ-ΑΡΘ-01)', () => {
+  const A = '{"v":1,"provlimata":[]}';
+  test('μόνο με meArthroseis: ανεβαίνει το κείμενο ως έχει, αλλιώς ούτε αν υπάρχει το αρχείο', () => {
+    const f = fakelos({ alla: { 'glb_arthroseis.json': A } });
+    assert.equal(etoimase(f, { meArthroseis: true }).dedomena[KLEIDI_ANAFORAS], A);
+    assert.equal(KLEIDI_ANAFORAS in etoimase(f).dedomena, false);
+    assert.throws(() => etoimase(fakelos(), { meArthroseis: true }), /glb_arthroseis\.json/);
+  });
+  test('πάνω από το όριο της βάσης → σφάλμα· όροφος με το όνομα του κλειδιού → σφάλμα', () => {
+    assert.throws(() => etoimase(fakelos({ alla: { 'glb_arthroseis.json': 'x'.repeat(10_000_001) } }), { meArthroseis: true }), /glb_arthroseis\.json/);
+    const f = fakelos({ xoroi: null, glbXoron: null, alla: { [`montelo_3d_${KLEIDI_ANAFORAS}.glb`]: 'g' } });
+    writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: KLEIDI_ANAFORAS, sha256: sha('g') }] }));
+    assert.throws(() => etoimase(f), new RegExp(KLEIDI_ANAFORAS));
+  });
+});
 
 describe('montela_etoimasia: GLB των χώρων (index.xoroi)', () => {
   test('δηλωμένο, ίδια bytes και sha256 → ανεβαίνει στο κλειδί «xoroi»', () => {

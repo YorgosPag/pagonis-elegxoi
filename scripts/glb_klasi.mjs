@@ -18,9 +18,12 @@
 // - Η έξοδος χρησιμοποιείται ΜΟΝΟ αν η εντολή τελείωσε με 0 μέσα στο όριο ΚΑΙ περάσει τον έλεγχο (ίδια GLB, ίδιοι όροφοι,
 //   sha256 του index = sha256 κάθε GLB, γεωμετρία ίδια byte προς byte). Αλλιώς: ανεβαίνουν τα GLB όπως είναι, με
 //   προειδοποίηση στα ελληνικά (φαίνεται στο .katastasi/istoriko.log). Αποτυχία του εμπλουτισμού δεν σταματά ποτέ το ανέβασμα.
+// - Προέλευση (ΑΝΕΒ-ΑΡΘ-01, GLB-SHA-02): το `pigi` του index (το IFC της γεωμετρίας) μένει όπως ήταν στην είσοδο· το IFC του
+//   εμπλουτισμού γράφεται χωριστά, στο `pigi_ifc`. Χωρίς `pigi.sha256` στην είσοδο μένει κενό: ποτέ εικασία.
+// - Μετά ακολουθεί, αν έχει ρυθμιστεί, το glb-arthroseis (glb_arthroseis.mjs).
 // - Ντετερμινιστικό και ταυτοδύναμο: ίδια GLB + ίδιο IFC ⇒ ίδια bytes· εμπλουτισμένο GLB ξανά από την εντολή ⇒ ίδια bytes.
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { delimiter, join, win32 } from 'node:path';
 import { INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
@@ -34,6 +37,7 @@ export const ANAFORA = 'glb_klasi.json';
  *  χωρίς κλάση / τύπο / γονέα ώσπου να αλλάξει ξανά το ίδιο το μοντέλο. */
 export const SIMA_XORIS_KLASI = 'ΧΩΡΙΣ κλάση IFC / τύπο / γονέα';
 
+const SHA256 = /^[0-9a-f]{64}$/i;
 const sha = b => createHash('sha256').update(b).digest('hex');
 
 /** Το "python"/"pagonis_bim" του config.json, ή αλλιώς η μεταβλητή περιβάλλοντος PAGONIS_GLB_KLASI_<K> (ίδια τιμή σε κάθε
@@ -65,27 +69,59 @@ export function deikse(r, orioMs = ORIO_GLB_KLASI_MS) {
   return [lixi, k.slice(-3).join(' | ')].filter(Boolean).join(' · ') || (r.error ? r.error.message : `κωδικός ${r.status}`);
 }
 
-/** Ελέγχει την έξοδο της εντολής απέναντι στην είσοδο. Πετά σφάλμα αν κάτι δεν ταιριάζει. Επιστρέφει την αναφορά. */
-export function elegxeExodo(eisodos, exodos) {
+const diavaseIndex = f => {
+  try { return JSON.parse(readFileSync(join(f, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new Error(`${INDEX_MONTELOU}: ${e.message}`); }
+};
+
+/** Κοινός έλεγχος κάθε εμπλουτισμού: ίδια αρχεία, ίδιοι όροφοι, sha256 του index = sha256 κάθε GLB (και χώρων / δωματίων).
+ *  Επιστρέφει { arxeia: τα GLB }. */
+export function elegxeArxeia(eisodos, exodos) {
   const prin = arxeiaMontelou(eisodos);
   if (!existsSync(join(exodos, INDEX_MONTELOU))) throw new Error(`λείπει το ${INDEX_MONTELOU} από την έξοδο`);
   const meta = arxeiaMontelou(exodos);
   if (prin.join('\n') !== meta.join('\n')) throw new Error(`άλλα αρχεία στην έξοδο (${meta.join(', ')}) από την είσοδο (${prin.join(', ')})`);
-  let anafora, ixPrin, ixMeta;
-  try { anafora = JSON.parse(readFileSync(join(exodos, ANAFORA), 'utf8')); } catch (e) { throw new Error(`${ANAFORA}: ${e.message}`); }
-  try {
-    ixPrin = JSON.parse(readFileSync(join(eisodos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, ''));
-    ixMeta = JSON.parse(readFileSync(join(exodos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, ''));
-  } catch (e) { throw new Error(`${INDEX_MONTELOU}: ${e.message}`); }
-  if (anafora?.synolo?.alla_chunks_idia !== true) throw new Error('η γεωμετρία (BIN) δεν έμεινε ίδια byte προς byte');
+  const ixPrin = diavaseIndex(eisodos), ixMeta = diavaseIndex(exodos);
   const id = ix => (Array.isArray(ix?.orofoi) ? ix.orofoi : []).map(o => String(o?.id)).join(',');
   if (!id(ixMeta) || id(ixPrin) !== id(ixMeta)) throw new Error('άλλοι όροφοι στο index της εξόδου');
-  for (const o of ixMeta.orofoi) {
-    const arxeio = `montelo_3d_${o.id}.glb`;
-    if (sha(readFileSync(join(exodos, arxeio))) !== o.sha256) throw new Error(`${arxeio}: το sha256 δεν είναι αυτό του index`);
+  const glb = meta.filter(a => a !== INDEX_MONTELOU);
+  const dilomena = [
+    ...ixMeta.orofoi.map(o => [`montelo_3d_${o.id}.glb`, o.sha256]),
+    // αρχείο που δηλώνει το index αλλά λείπει και από την είσοδο: το χειρίζεται το etoimase
+    ...['xoroi', 'domatia'].map(k => ixMeta[k]).filter(x => glb.includes(x?.arxeio)).map(x => [x.arxeio, x.sha256]),
+  ];
+  for (const [arxeio, s] of dilomena) {
+    if (sha(readFileSync(join(exodos, arxeio))) !== s) throw new Error(`${arxeio}: το sha256 δεν είναι αυτό του index`);
   }
+  return { arxeia: glb };
+}
+
+/** Ελέγχει την έξοδο του glb-klasi απέναντι στην είσοδο. Πετά σφάλμα αν κάτι δεν ταιριάζει. Επιστρέφει την αναφορά. */
+export function elegxeExodo(eisodos, exodos) {
+  elegxeArxeia(eisodos, exodos);
+  let anafora;
+  try { anafora = JSON.parse(readFileSync(join(exodos, ANAFORA), 'utf8')); } catch (e) { throw new Error(`${ANAFORA}: ${e.message}`); }
+  if (anafora?.synolo?.alla_chunks_idia !== true) throw new Error('η γεωμετρία (BIN) δεν έμεινε ίδια byte προς byte');
   return anafora;
 }
+
+/** Ξαναγράφει στο index της εξόδου το `pigi` του αρχικού φακέλου (οι εντολές του pagonis-bim το αλλάζουν στο IFC του
+ *  εμπλουτισμού) και βάζει το IFC του εμπλουτισμού, από την αναφορά της εντολής, στο `pigi_ifc`.
+ *  Επιστρέφει true αν το αρχικό index δηλώνει sha256 της πηγής της γεωμετρίας. */
+export function epanaferePigi(arxikos, exodos, anafora) {
+  const { pigi } = diavaseIndex(arxikos), ix = diavaseIndex(exodos);
+  if (!SHA256.test(String(anafora?.pigi_ifc?.sha256))) throw new Error('η αναφορά της εντολής δεν δηλώνει το sha256 του IFC');
+  if (pigi === undefined) delete ix.pigi; else ix.pigi = pigi;
+  ix.pigi_ifc = { arxeio: anafora.pigi_ifc.arxeio ?? null, sha256: anafora.pigi_ifc.sha256 };
+  writeFileSync(join(exodos, INDEX_MONTELOU), JSON.stringify(ix, null, 1), 'utf8');
+  return SHA256.test(String(pigi?.sha256));
+}
+
+/** Το περιβάλλον της Python του pagonis-bim, ίδιο για κάθε εντολή του. */
+export const perivallon = ry => ({
+  ...process.env,
+  PYTHONPATH: [ry.pagonis_bim, process.env.PYTHONPATH].filter(Boolean).join(delimiter),
+  PYTHONIOENCODING: 'utf-8',
+});
 
 /** Εμπλουτίζει τα GLB του φακέλου `fakelos` σε υποφάκελο του `prosorinos`.
  *  Επιστρέφει { fakelos, minyma }: τον φάκελο από τον οποίο θα ανέβει το μοντέλο (ο εμπλουτισμένος ή, σε κάθε αποτυχία,
@@ -101,22 +137,20 @@ export function emploutise(fakelos, r, prosorinos, { trexe = trexeMeOrio, orioMs
     if (existsSync(eisodos) || existsSync(exodos)) throw new Error(`ο προσωρινός φάκελος ${exodos} υπάρχει ήδη`);
     mkdirSync(eisodos);
     for (const a of arxeiaMontelou(fakelos)) copyFileSync(join(fakelos, a), join(eisodos, a));
-    const env = {
-      ...process.env,
-      PYTHONPATH: [ry.pagonis_bim, process.env.PYTHONPATH].filter(Boolean).join(delimiter),
-      PYTHONIOENCODING: 'utf-8',
-    };
     const arxi = Date.now();
     const res = trexe(ry.python, ['-m', 'pagonis_bim', 'glb-klasi', eisodos, ry.ifc, exodos], orioMs,
-      { cwd: prosorinos, env, encoding: 'utf8', windowsHide: true });
+      { cwd: prosorinos, env: perivallon(ry), encoding: 'utf8', windowsHide: true });
     if (res.error || res.status !== 0) throw new Error(`η εντολή απέτυχε: ${deikse(res, orioMs)}`);
     const diarkeia = ((Date.now() - arxi) / 1000).toFixed(1).replace('.', ',');
-    const s = elegxeExodo(eisodos, exodos).synolo || {};
+    const anafora = elegxeExodo(eisodos, exodos);
+    const mePigi = epanaferePigi(eisodos, exodos, anafora);
+    const s = anafora.synolo || {};
     const agnosta = Number(s.agnosta_gid) || 0;
     return {
       fakelos: exodos,
       minyma: `✓ glb-klasi: κλάση IFC, τύπος και γονέας σε ${s.me_gid}/${s.features} στοιχεία (${s.glb} GLB, σε ${diarkeia}'')` +
-        (agnosta ? ` · ⚠ ${agnosta} GlobalId δεν υπάρχουν στο IFC (κενά πεδία σε αυτά) — μήπως το IFC είναι άλλης αναθεώρησης;` : ''),
+        (agnosta ? ` · ⚠ ${agnosta} GlobalId δεν υπάρχουν στο IFC (κενά πεδία σε αυτά) — μήπως το IFC είναι άλλης αναθεώρησης;` : '') +
+        (mePigi ? '' : ' · ⚠ το index δεν δηλώνει από ποιο IFC βγήκε η γεωμετρία (pigi.sha256): η έκδοση των μελετών δεν επιβεβαιώνεται'),
     };
   } catch (e) {
     return {

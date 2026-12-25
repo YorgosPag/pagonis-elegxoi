@@ -71,18 +71,18 @@ test('πολύ μεγάλο στιγμιότυπο: το θέμα μπαίνει
 
 test('κοινή βάση: νέο θέμα φαίνεται ΑΜΕΣΩΣ (αισιόδοξα) και γράφεται στο themata/<έργο>/<guid>', async () => {
   const V = pseytikiVasi(), allages = [];
-  const A = themataVasi({ fb: V.fb, ergo: 'kolokytha', xristis: MELOS, allagi: l => allages.push(l) });
+  const A = themataVasi({ fb: V.fb, ergo: 'dokimi', xristis: MELOS, allagi: l => allages.push(l) });
   await perimene();
   assert.equal(A.koini, true); assert.equal(A.fortothike(), true);
   const p = A.prosthese(neo());
   assert.equal(A.themata().length, 1, 'πριν απαντήσει η βάση');
   assert.equal(await p, true);
-  const e = V.dentro.themata.kolokytha[GUID];
+  const e = V.dentro.themata.dokimi[GUID];
   assert.equal(e.uid, 'u1'); assert.equal(e.katastasi, 'Ανοιχτό');
-  assert.deepEqual(V.egrapsan.map(([m, d]) => [m, d]), [['set', `themata/kolokytha/${GUID}`]]);
+  assert.deepEqual(V.egrapsan.map(([m, d]) => [m, d]), [['set', `themata/dokimi/${GUID}`]]);
   assert.deepEqual(A.themata()[0], neo(), 'ό,τι γράφτηκε ξαναδιαβάζεται ίδιο');
   assert.equal(A.themata()[0].uid, undefined, 'το uid δεν βγαίνει στο BCF');
-  assert.deepEqual(V.akroates.map(a => a.p), ['themata/kolokytha', `diaxeiristes/${kleidiEmail(MELOS.email)}`]);
+  assert.deepEqual(V.akroates.map(a => a.p), ['themata/dokimi', `diaxeiristes/${kleidiEmail(MELOS.email)}`]);
   A.kleise(); assert.equal(V.akroates.length, 0);
 });
 

@@ -17,8 +17,8 @@ test('ΘΕΜ-ΑΡ: ακρόαση στο themata_ar/<έργο>· άρνηση τ
   const kliseis = [], allages = [];
   let ok, lathos, akyrothike = false;
   const fb = { ref: d => { kliseis.push(d); return d; }, onValue: (r, a, b) => { ok = a; lathos = b; return () => { akyrothike = true; }; } };
-  const off = akroasiArithmon({ fb, ergo: 'kolokytha', allagi: m => allages.push([...m]) });
-  assert.deepEqual(kliseis, [`${RIZA_ARITHMON}/kolokytha`]);
+  const off = akroasiArithmon({ fb, ergo: 'dokimi', allagi: m => allages.push([...m]) });
+  assert.deepEqual(kliseis, [`${RIZA_ARITHMON}/dokimi`]);
   ok({ val: () => ({ [G]: 12 }) });
   lathos(new Error('permission_denied'));
   assert.deepEqual(allages, [[[G, 12]], []]);
