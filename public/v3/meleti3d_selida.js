@@ -434,7 +434,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       return est.deixe(f);
     },
     /** ΜΕΛ-ΕΠΙΛ-02: «Δείξε στο 3D» στοιχείου της στήλης (fantasma_meletis.js): έντονο, τα άλλα ημιδιάφανα, το IFC σε
-     *  X-ray, κάμερα πάνω του. s = {i, titlos(j), geo: {bb, y0, y1, pad, mt}}· fantasma(null) επαναφέρει. Esc επαναφέρει.
+     *  X-ray, κάμερα πάνω του. s = {i, titlos(j), geo: {bb, y0, y1, pad, mt, gids, ylika}}· fantasma(null) επαναφέρει. Esc επαναφέρει.
      *  otanKatharistei() = η σελίδα κρύβει το κουμπί επιστροφής. → πόσα μέρη τονίστηκαν (0 = μόνο εστίαση), null αν
      *  δεν δείχνεται τίποτα, false αν το 3D ή οι στρώσεις δεν είναι έτοιμα. */
     fantasma(s, { otanKatharistei = null } = {}) {
@@ -443,7 +443,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       if (!v || !apot?.stroseis || !apot.THREE) return false;
       if (fan?.omada !== apot.stroseis) {
         fan?.api.katastrofi();
-        fan = { omada: apot.stroseis, otan: null, api: fantasma3d({ THREE: apot.THREE, v3: v, plaisio: apot.plaisio, omada: apot.stroseis, doc, otanKatharistei: () => fan?.otan?.(), prin: () => apot.xeEpilogi?.katharise?.() }) };
+        fan = { omada: apot.stroseis, otan: null, api: fantasma3d({ THREE: apot.THREE, v3: v, plaisio: apot.plaisio, orofos: apot.orofos, omada: apot.stroseis, doc, otanKatharistei: () => fan?.otan?.(), prin: () => apot.xeEpilogi?.katharise?.() }) };
       }
       fan.otan = otanKatharistei;
       return fan.api.deixe(s);
