@@ -1,4 +1,4 @@
-// ΜΕΤ-ΣΕΛ (pagonis-bim#305, απόφαση 5/5): κουμπί «Μετακίνηση» δίπλα στη «Διαγραφή» (ΔΙΑΓ-02), όπως η Move του Revit.
+// ΜΕΤ-ΣΕΛ (απόφαση 5/5): κουμπί «Μετακίνηση» δίπλα στη «Διαγραφή» (ΔΙΑΓ-02), όπως η Move του Revit.
 // Ροή: επιλογή στοιχείου → «Μετακίνηση» → πάνελ με dx / dy / dz (μ., άξονες του IFC) και ένδειξη απόστασης, ενώ στο 3D το
 // φάντασμα του στοιχείου πάει στη νέα θέση (metakinisi3d.js: βελάκια X / Y / Z με κούμπωμα· το σύρσιμο γεμίζει τα πεδία και
 // το πληκτρολόγιο μετακινεί το φάντασμα). «Αποστολή» → (πάνω από το όριο: επιβεβαίωση, απόφαση 3/5) → grapse(εντολή): η
@@ -24,7 +24,7 @@ export const KEIMENA_METAKINISIS = Object.freeze({
   akyrothike: 'Η μετακίνηση ακυρώθηκε· δεν στάλθηκε τίποτα.',
 });
 
-// ADR-0017 (#639): κουμπιά = .k-btn .k-btn--pykno, πεδία = .k-pedio του koino.css· το πάνελ μόνο με tokens.
+// ADR-0017: κουμπιά = .k-btn .k-btn--pykno, πεδία = .k-pedio του koino.css· το πάνελ μόνο με tokens.
 const KL_KOUMPI = 'k-btn k-btn--pykno';
 // χωρίς display: το inline display:flex θα νικούσε το [hidden] και το κρυμμένο πάνελ θα έπιανε χώρο (εμφανίσηΠάνελ)
 const STYL_PANEL = 'flex-wrap:wrap;gap:var(--sp-2);align-items:center;padding:var(--sp-2);margin-top:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--paper);color:var(--ink)';

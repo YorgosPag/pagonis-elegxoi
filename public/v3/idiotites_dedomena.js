@@ -1,9 +1,9 @@
-// ΣΥΓ-03 μέρος 2 (#357): σύνδεση του idiotites_ifc.js με τα δεδομένα ορόφου του dedomena3d.js (ΣΥΓ-Δ, #360).
+// ΣΥΓ-03 μέρος 2: σύνδεση του idiotites_ifc.js με τα δεδομένα ορόφου του dedomena3d.js (ΣΥΓ-Δ).
 // Το πάνελ «Ιδιότητες» και η αναζήτηση ρωτούν ΕΔΩ· κάθε όροφος φορτώνεται όταν χρειαστεί (lazy) και μένει στη μνήμη με
 // κλειδί «όροφος|sha256 του index» (νέο ανέβασμα = νέο sha = νέα φόρτωση). Κ-099: μόνο ό,τι παράγεται από το IFC.
 // Όταν λείπουν τα δεδομένα (οι κανόνες δεν έχουν ανέβει, ή δεν υπάρχει εξαγωγή) τίποτα δεν σπάει:
 //   katastasi() → 'den_yparxoun', pinakas() → {ok: false, minyma: MINYMA_XORIS_IDIOTITES}, anazitisi() → {ok: false, …}.
-// Χωρίς DOM, χωρίς καθολικά της σελίδας. Οδηγίες σύνδεσης: βλ. το PR του εισιτηρίου #357 (μέρος 2).
+// Χωρίς DOM, χωρίς καθολικά της σελίδας. Οδηγίες σύνδεσης: βλ. το PR του ΣΥΓ-03 (μέρος 2).
 import {
   anazitisi as anazitisiSeOrofous, apotelesmataEpilogis, diathesimesIdiotites, idiotitesEpipedes, pinakasIdiotiton, stoixeiaApoGid, vresStoixeio,
 } from './idiotites_ifc.js';

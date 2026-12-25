@@ -1,8 +1,8 @@
-// ΔΙΑΓ-02 (#431): ΕΝΤΟΛΕΣ ΜΟΝΤΕΛΟΥ από τη σελίδα, ως θέματα BCF (BCF round-trip, όπως τα issues του Autodesk ACC / BIMcollab
+// ΔΙΑΓ-02: ΕΝΤΟΛΕΣ ΜΟΝΤΕΛΟΥ από τη σελίδα, ως θέματα BCF (BCF round-trip, όπως τα issues του Autodesk ACC / BIMcollab
 // που εφαρμόζονται μετά στο Revit / ArchiCAD). Η σελίδα ΔΕΝ αλλάζει το μοντέλο (μία πηγή αλήθειας, Κ-099): γράφει ένα θέμα
-// «Ανοιχτό» με την εντολή, και το εφαρμόζει το script ΔΙΑΓ-01 (pagonis-bim#302) στο Blender / Bonsai.
+// «Ανοιχτό» με την εντολή, και το εφαρμόζει το script ΔΙΑΓ-01 στο Blender / Bonsai.
 // Η εντολή είναι ΓΕΝΙΚΗ: { entoli: 'diagrafi', guid, guids, klasi, onoma, orofos, fero }. Η διαγραφή είναι η πρώτη· η
-// ΜΕΤΑΚΙΝΗΣΗ (ΜΕΤ-ΣΕΛ, pagonis-bim#305 απόφαση 5/5) μπαίνει ως νέα γραμμή με δικά της πεδία: metatopisi {dx, dy, dz} (μ.,
+// ΜΕΤΑΚΙΝΗΣΗ (ΜΕΤ-ΣΕΛ, απόφαση 5/5) μπαίνει ως νέα γραμμή με δικά της πεδία: metatopisi {dx, dy, dz} (μ.,
 // παγκόσμιο σύστημα του IFC) και epivevaiothike (απόφαση 3/5: επιβεβαιώθηκε πάνω από το όριο). Το ακριβές αίτημα JSON
 // (σχήμα του pagonis-bim, entoles_koina/aitima.py) βγαίνει από το θέμα με aitimataMetakinisis· το script ΔΕΝ διαβάζει ποτέ
 // το ελεύθερο κείμενο (απόφαση 4/5).
@@ -63,7 +63,7 @@ export function egkyriEntoli(e) {
 
 /**
  * Εντολή από το επιλεγμένο στοιχείο (feature του GLB { gid, ifc, n?, fero?, ly? }). gid = ένα GlobalId ή λίστα (ενωμένα
- * κομμάτια, #46/#147: η εντολή πάει σε όλα). orofos = όνομα ορόφου από τη σελίδα (αλλιώς το ly του στοιχείου).
+ * κομμάτια: η εντολή πάει σε όλα). orofos = όνομα ορόφου από τη σελίδα (αλλιώς το ly του στοιχείου).
  */
 export function entoliApoStoixeio(f, { entoli = 'diagrafi', orofos = null, metatopisi, epivevaiothike } = {}) {
   if (!f) return null;

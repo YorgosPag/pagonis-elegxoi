@@ -290,6 +290,15 @@ function kleistoSimeio(a, timi, p) {
   return null;   // τύλιγμα: δεν αντιστρέφεται (τα σημεία «μαζεύονται» στη γραμμή)
 }
 
+// Έκδοση γεωμετρίας: αυξάνει όταν ένα πλέγμα κινήθηκε πράγματι. Όποιος κρατά κάτι υπολογισμένο από τις θέσεις (ακμές, γέμισμα
+// τομής, μέτρηση) κρατά μαζί και την έκδοση, και το ξαναφτιάχνει όταν άλλαξε. Η ομαλή σκίαση δεν μετρά: δεν μετακινεί τίποτα.
+const ANOXI_KINISIS = 1e-5;   // τοπικές μονάδες (μ.): κάτω από αυτό είναι στρογγύλευση, όχι κίνηση
+function neaEkdosi(mesh) { mesh.userData.ekdosiKinisis = (mesh.userData.ekdosiKinisis || 0) + 1; }
+/** Η έκδοση ενός πλέγματος (0 = δεν κινήθηκε ποτέ). */
+export const ekdosiKinisis = mesh => mesh?.userData?.ekdosiKinisis || 0;
+/** Η έκδοση όλου του ορόφου: μόνο μεγαλώνει, άρα ίδια τιμή = τίποτα δεν κινήθηκε. */
+export const ekdosiOrofou = rec => (rec?.meshes || []).reduce((s, o) => s + ekdosiKinisis(o), 0);
+
 /**
  * Ο ελεγκτής κίνησης: κρατά τις αρχικές θέσεις (και κάθετους, αν υπάρχουν) των κορυφών κάθε κινητού feature και τις μετακινεί
  * για κάθε τιμή.
@@ -385,15 +394,18 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
         const { mesh, pos } = e, { kor, arx, kan } = meros;
         mesh.updateMatrixWorld(true);
         const M = mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert();
+        let metakinithike = false;
         const kanon = pos.normalized === true, cl = a => (kanon ? Math.max(-1, Math.min(1, a)) : a);   // ασφάλεια: κανονικά Float32 πια (diavase)
         kor.forEach((v, j) => {
           tmp.set(arx[j * 3], arx[j * 3 + 1], arx[j * 3 + 2]).applyMatrix4(M);
           const w = thesiSimeiou(k.arthrosi, t, [tmp.x, tmp.y, tmp.z]);
           tmp.set(w[0], w[1], w[2]).applyMatrix4(Minv);
+          if (!metakinithike) metakinithike = ['x', 'y', 'z'].some((n, i) => Math.abs(pos.getComponent(v, i) - Math.fround(tmp[n])) > ANOXI_KINISIS);
           pos.setXYZ(v, cl(tmp.x), cl(tmp.y), cl(tmp.z));
           if (!akrives) { const g = mesh.geometry; tmp.set(pos.getX(v), pos.getY(v), pos.getZ(v)); g.boundingBox?.expandByPoint(tmp); g.boundingSphere?.expandByPoint(tmp); }
         });
         pos.needsUpdate = true; allagmena.add(mesh);
+        if (metakinithike) neaEkdosi(mesh);
         const nor = mesh.geometry.getAttribute('normal');
         if (kan && nor) {
           const NM = new THREE.Matrix3().getNormalMatrix(M), NMinv = new THREE.Matrix3().getNormalMatrix(Minv);
@@ -449,7 +461,9 @@ export function elegktisStoivas({ THREE, mesh, arthrosi, vima }) {
   const M = new THREE.Matrix4(), v = new THREE.Vector3(), k = arthrosi.axonas.katefthynsi;
   let trexousa = 0;
   function thesi(timi) {
+    const prin = trexousa;
     trexousa = sfigkse(Number(timi) || 0, 0, 1);
+    if (trexousa !== prin) neaEkdosi(mesh);
     const { plithos, apostaseis } = stoivaTyligmatos(arthrosi, trexousa, vima);
     mesh.updateWorldMatrix(true, false);
     const topiko = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert();   // διάνυσμα κόσμου → τοπικό

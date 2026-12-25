@@ -1,4 +1,4 @@
-// 3D-ΜΕΣΑ-01 (#44), φάση 2: το ανθρωπάκι ΜΕΣΑ στο 3D, όπως το Street View / Revit «Walk». Κουμπί κάτω δεξιά πάνω στον
+// 3D-ΜΕΣΑ-01, φάση 2: το ανθρωπάκι ΜΕΣΑ στο 3D, όπως το Street View / Revit «Walk». Κουμπί κάτω δεξιά πάνω στον
 // καμβά: σύρσιμο και άφημα πάνω σε χώρο (IfcSpace) ⇒ «Μπες μέσα» εκεί (mesa.js). Κλικ ή Enter ⇒ στον μεγαλύτερο χώρο του
 // ορόφου (πληκτρολόγιο, αφή χωρίς σύρσιμο). Μέσα: «Έξοδος» και κουμπιά κίνησης για την αφή (api.pata).
 // Χωρίς χώρους στα δεδομένα του ορόφου: το κουμπί μένει ορατό αλλά ανενεργό (aria-disabled), με tooltip που λέει γιατί.
@@ -34,11 +34,11 @@ export function anthropakiUI(ctx) {
   // ο mesa.js μιλά με τη διεπαφή του viewer (kamera, eswteriko)· εδώ, πριν φτιαχτεί το v3, την ίδια από το ctx
   const v3 = { kamera: ctx.ploigisi.api, get eswteriko() { return { camera: ctx.camera }; } };
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  // ADR-0017 (#644): κουμπιά = .k-btn .k-btn--pykno του koino.css (32 px, 44 px = --touch με pointer:coarse, WCAG 2.5.8)·
+  // ADR-0017: κουμπιά = .k-btn .k-btn--pykno του koino.css (32 px, 44 px = --touch με pointer:coarse, WCAG 2.5.8)·
   // εδώ μόνο ό,τι χρειάζεται πάνω στο 3D (σκιά, πλάτος των τετράγωνων κουμπιών, καμία χειρονομία του browser)
   const KL_KOUMPI = 'k-btn k-btn--pykno';
   const koumpiStyl = { minWidth: '32px', boxShadow: 'var(--sk-2)', touchAction: 'none' };
-  // #448: ύψος ματιού από το ?matia= (κομμένο στα όρια, ctx.oriaMatiou ή ORIA_MATIOU)· αλλάζει ζωντανά από το πεδίο
+  // ύψος ματιού από το ?matia= (κομμένο στα όρια, ctx.oriaMatiou ή ORIA_MATIOU)· αλλάζει ζωντανά από το πεδίο
   const oria = ctx.oriaMatiou ?? ORIA_MATIOU, dv = egg.defaultView;
   let ypsos = ypsosApoUrl(dv?.location?.search, oria);
   const xondro = !!egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -80,7 +80,7 @@ export function anthropakiUI(ctx) {
   riza.append(mesa, lavi);
   goneas.append(riza);
 
-  /** #448: νέο ύψος ματιού (κομμένο στα όρια): ζωντανά στην κάμερα αν είσαι μέσα, στο πεδίο και στο ?matia= του URL. */
+  /** νέο ύψος ματιού (κομμένο στα όρια): ζωντανά στην κάμερα αν είσαι μέσα, στο πεδίο και στο ?matia= του URL. */
   function orisYpsos(v, { url = true } = {}) {
     ypsos = kopseYpsos(v, oria);
     matia.value = ypsos.toFixed(2);
@@ -94,7 +94,7 @@ export function anthropakiUI(ctx) {
   matia.addEventListener('input', () => { const n = Number(String(matia.value).replace(',', '.')); if (matia.value !== '' && Number.isFinite(n) && n >= oria.min && n <= oria.max) { ypsos = n; api?.orisYpsos?.(n); } }, { signal });
 
   // --- διαθεσιμότητα: χώροι στους ορόφους που φαίνονται
-  // 3D-ΜΕΣΑ-01 (#44): οι χώροι του χωριστού GLB (xoroi3d.js) μπαίνουν μετά τα στοιχεία του ορόφου, όταν έχουν φορτωθεί.
+  // 3D-ΜΕΣΑ-01: οι χώροι του χωριστού GLB (xoroi3d.js) μπαίνουν μετά τα στοιχεία του ορόφου, όταν έχουν φορτωθεί.
   const feats = id => {
     const fo = ctx.FL.get(String(id))?.feats ?? [], xo = ctx.xoroi?.featsOrofou?.(id) ?? [];
     return xo.length ? [...fo, ...xo] : fo;
@@ -128,9 +128,9 @@ export function anthropakiUI(ctx) {
 
   // κλικ / Enter χωρίς σύρσιμο: στον μεγαλύτερο χώρο του ορόφου· μετά από σύρσιμο το κλικ αγνοείται
   let arxi = null, syrthike = false;
-  // 3D-ΜΕΣΑ-01 (#44): με το πιάσιμο του ανθρωπάκου ξεκινά (lazy) η φόρτωση των χώρων, αν δεν έχει γίνει
+  // 3D-ΜΕΣΑ-01: με το πιάσιμο του ανθρωπάκου ξεκινά (lazy) η φόρτωση των χώρων, αν δεν έχει γίνει
   lavi.addEventListener('pointerdown', e => { arxi = [e.clientX, e.clientY]; syrthike = false; if (ctx.xoroi?.energo) ctx.xoroi.fortose(); }, { signal });
-  // και στο έγγραφο (ΑΝΘΡ-ΣΥΡΣΗ #448): χωρίς pointer capture η κίνηση πάει στον καμβά· σύρση πίσω στο κουμπί ≠ κλικ
+  // και στο έγγραφο (ΑΝΘΡ-ΣΥΡΣΗ): χωρίς pointer capture η κίνηση πάει στον καμβά· σύρση πίσω στο κουμπί ≠ κλικ
   const kinithike = e => { if (arxi && Math.hypot(e.clientX - arxi[0], e.clientY - arxi[1]) > 5) syrthike = true; };
   lavi.addEventListener('pointermove', kinithike, { signal });
   egg?.addEventListener?.('pointermove', kinithike, { capture: true, signal });
@@ -174,7 +174,7 @@ export function anthropakiUI(ctx) {
     return !!a;
   }
 
-  // 3D-ΜΕΣΑ-01 φάση 4: «Μπες μέσα» ανά ακίνητο (κωδικός = Name του IfcSpace του ακινήτου, #383). Ψάχνει στους φορτωμένους
+  // 3D-ΜΕΣΑ-01 φάση 4: «Μπες μέσα» ανά ακίνητο (κωδικός = Name του IfcSpace του ακινήτου). Ψάχνει στους φορτωμένους
   // ορόφους (ο όροφος `orofos` φορτώνεται πρώτα, αν δοθεί), πηγαίνει στον όροφο του ακινήτου και μπαίνει στο μεγαλύτερο δωμάτιο.
   const vres = (kwd, protos = ctx.orofos) => vresAkinito([...ctx.FL.keys()].map(id => [id, feats(id)]), kwd, protos);
   async function akinito(kwd, { orofos = null } = {}) {
