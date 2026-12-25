@@ -125,6 +125,10 @@ export function stolise(el, x) {
   else if (!el.getAttribute('aria-label')?.includes(el.textContent.trim())) el.removeAttribute('aria-label');
 }
 
+/** Πεδία που γράφεις ή διαλέγεις (όχι κουτάκια, ολισθητές, αρχεία) και η κλάση τους για την αφή. */
+export const PEDIA = ':is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]), select, textarea)';
+export const KLASI_PEDIOU = 'k-pedio-afis';
+
 const energo = el => !el.hidden && !el.closest('[hidden]') && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
 const orato = el => (el.getClientRects?.().length ?? 1) > 0;
 
@@ -155,11 +159,15 @@ export function grammiErgaleion(doc, o = {}) {
     doc.head.append(st);
   }
 
-  // --- στόλισμα
+  // --- στόλισμα (και τα πεδία: η κλάση δίνει 16 px και 44 px μόνο στην αφή, koino.css)
   const skanare = (kombi = [riza]) => {
     for (const x of mitroo) for (const s of x.epiloges) for (const n of kombi) {
       if (n.nodeType === 1 && n.matches?.(s)) stolise(n, x);
       n.querySelectorAll?.(s).forEach(el => stolise(el, x));
+    }
+    for (const n of kombi) {
+      if (n.nodeType === 1 && n.matches?.(PEDIA)) n.classList.add(KLASI_PEDIOU);
+      n.querySelectorAll?.(PEDIA).forEach(el => el.classList.add(KLASI_PEDIOU));
     }
   };
 
