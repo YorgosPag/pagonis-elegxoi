@@ -54,7 +54,7 @@ test('hover: 40 χτυπήματα από 3 στοιχεία ⇒ 3 μοναδι�
   assert.deepEqual(monadika.map(h => h.apostasi), [0, 39, 40], 'κρατά το πλησιέστερο');
   assert.deepEqual([...diplotypa], [['ETICS_EPS_10_1.26', 38]]);
   assert.equal(kleidi({ GlobalId: 'X', id: 3 }), 'X');
-  assert.equal(kleidi({ gid: ['', 'G1', 'G2'], id: 3 }), 'G1', 'gid λίστα (#46)');
+  assert.equal(kleidi({ gid: ['', 'G1', 'G2'], id: 3 }), 'G1', 'gid λίστα');
   assert.equal(gidTou({ gid: '' }), null);
 });
 
