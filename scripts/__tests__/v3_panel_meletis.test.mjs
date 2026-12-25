@@ -81,8 +81,13 @@ test('όριο ύψους του πάνελ: παράμετρος, μόνο σε
   assert.ok(stenou > 0 && orio > stenou, 'το όριο ισχύει μόνο έξω από το στενό πλάτος');
   assert.match(cssPanel({ ypsosPanel: 0.25, elaxistoYpsosPx: 90 }), /max-height:max\(25%,90px\)!important/);
   assert.match(css, /\[data-kyla\]\{pointer-events:auto!important/);
-  // 3D πλάτους 650 px (παράθυρο 1200 px): πάνελ σε όλο το πλάτος, λίστα στο όριό της
-  assert.ok(P.ypsosPanel + P.ypsosListas * P.platosListasPx / 650 < 0.5);
+  // οδηγία και μήνυμα κολλημένα κάτω όσο κυλά το πάνελ, και το ύψος τους έξω από την περιοχή της εστίασης
+  const kollimena = css.indexOf('>#hint{position:sticky!important');
+  assert.ok(kollimena > stenou && css.includes('>.meleti-v3-minima,'));
+  assert.match(css, /scroll-padding:6px 6px calc\(var\(--v3-stathera-ypsos,0px\) \+ 6px\)/);
+  assert.match(cssPanel({ odigia: '#alli' }), />#alli\{position:sticky!important/);
+  // 3D πλάτους 635 px (παράθυρο 1200 px): πάνελ σε όλο το πλάτος, λίστα στο όριό της
+  assert.ok(P.ypsosPanel + P.ypsosListas * P.platosListasPx / 635 < 0.5);
 });
 
 test('πλαίσιο χωρίς πλήρες DOM: καμία ενέργεια', () => {

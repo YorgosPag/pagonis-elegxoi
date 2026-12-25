@@ -58,7 +58,14 @@ for (const platos of [1200, 390]) for (const n of [13, 50]) {
           const kyla = g.scrollHeight > g.clientHeight + 1, prin = g.scrollTop; e.scrollIntoView({ block: 'nearest' });
           const b = e.getBoundingClientRect(), p = g.getBoundingClientRect(), u = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
           const apot = { kyla, simademeno: g.hasAttribute('data-kyla'), mesa: b.top >= p.top - 1 && b.bottom <= p.bottom + 1, pianetai: !!u && (e.contains(u) || u.contains(e)) };
+          const h = document.querySelector('#hint'), minima = document.querySelector('.meleti-v3-minima');
+          // η οδηγία σε κάθε θέση της κύλισης: ολόκληρη μέσα στο πάνελ, χωρίς τίποτα πάνω της
+          apot.odigia = [0, g.scrollHeight / 2, g.scrollHeight].map(y => { g.scrollTop = y; const r = h.getBoundingClientRect();
+            return r.height > 0 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1 && [.03, .5, .97].every(x => document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2) === h); });
+          apot.ypsi = { odigia: h.offsetHeight, minima: minima.offsetHeight };
           g.scrollTop = prin; return apot;`);
+        t.diagnostic(`οδηγία ${telos.ypsi.odigia} px, μήνυμα ${telos.ypsi.minima} px`);
+        assert.deepEqual(telos.odigia, [true, true, true], `η οδηγία ορατή όσο κυλά το πάνελ: ${JSON.stringify(telos)}`);
         assert.deepEqual([telos.simademeno, telos.mesa, telos.pianetai], [telos.kyla, true, true], `τελευταίο χειριστήριο: ${JSON.stringify(telos)}`);
       } else assert.ok(m.panel.h <= m.stage.h * 0.55 + 2, `το φύλλο περνά το όριό του: ${plaisio}`);
 

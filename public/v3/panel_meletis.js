@@ -2,12 +2,14 @@
 // λειτουργίας»): το μοντέλο μένει ορατό και τα χειριστήρια δεν μετακινούνται.
 // - Φαρδιά οθόνη: η λίστα ανοίγει πάνω από το πάνελ, έξω από τη ροή του (position: fixed), με όριο ύψους και πλάτους και
 //   δική της κύλιση. Αν δεν υπάρχει χώρος πάνω από το πάνελ, μένει στη ροή με το ίδιο όριο ύψους.
+// - Όταν το πάνελ κυλά, το μήνυμα του 3D και η οδηγία χρήσης της σελίδας μένουν κολλημένα στο κάτω μέρος του, ορατά
+//   σε κάθε θέση της κύλισης (position: sticky)· το ύψος τους μπαίνει στο scroll-padding, άρα δεν σκεπάζουν την εστίαση.
 // - Στενό πλάτος: η λίστα μένει μέσα στο φύλλο «Προβολή» (fylla_kinitou.js), που έχει δικό του όριο ύψους.
 // - Μία ανοιχτή λίστα κάθε φορά: δύο λίστες θα έπεφταν η μία πάνω στην άλλη.
 // - Το ζεύγος «Ήλιος / Νύχτα» της σελίδας (#sun) κρύβεται όσο είναι μέσα στο πάνελ και το 3D έχει το δικό του (ilios_ui.js).
 //   Ο κανόνας ισχύει μόνο μέσα στο πάνελ, άρα έξω από αυτό το #sun μένει όπως το θέλει η σελίδα.
 // Πρότυπα: WCAG 2.1.1 (κύλιση με πληκτρολόγιο), 2.4.7 (ορατή εστίαση), 2.4.11 (η εστίαση δεν σκεπάζεται).
-import { KLASI } from './gonia_elegxon.js';
+import { KENO_PX, KLASI } from './gonia_elegxon.js';
 import { mediaStenou } from './fylla_kinitou.js';
 
 /** Όρια: ύψος λίστας και ύψος πάνελ (με δική του κύλιση, μόνο σε φαρδιά οθόνη) ως μέρος του ύψους του 3D, πλάτος λίστας (px), το λιγότερο χρήσιμο ύψος πάνω από το πάνελ (px), κενό (px). */
@@ -17,16 +19,19 @@ export const ID_STYL = 'v3-panel-styl';
 export const EXEI_ILIO = 'data-exei-ilio';
 const RIZA = `.meleti-v3 .${KLASI}`;
 const LISTA = `${RIZA} details>ul`;
+const MINIMA = '.meleti-v3-minima';
 
 /** Το CSS (καθαρή συνάρτηση, για το τεστ). diplo = τα χειριστήρια της σελίδας που έχει ήδη το 3D. */
-export function cssPanel({ diplo = '#sun', ypsosPanel = PROEPILOGES_PANEL.ypsosPanel, elaxistoYpsosPx = PROEPILOGES_PANEL.elaxistoYpsosPx } = {}) {
+export function cssPanel({ diplo = '#sun', odigia = '#hint', ypsosPanel = PROEPILOGES_PANEL.ypsosPanel, elaxistoYpsosPx = PROEPILOGES_PANEL.elaxistoYpsosPx } = {}) {
   return `.meleti-v3[${EXEI_ILIO}] .${KLASI} ${diplo}{display:none!important}
 ${LISTA}{box-sizing:border-box;margin:0;padding:4px 8px 4px 24px;overflow:auto;overscroll-behavior:contain;scroll-padding:6px;overflow-wrap:anywhere;max-height:var(--v3-lista-ypsos,30vh);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm)}
 ${LISTA} button{display:block;width:100%;height:auto;text-align:start;white-space:normal}
 ${LISTA}:focus-visible,${LISTA} button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 @media not all and ${mediaStenou()}{
-${RIZA}{max-height:max(${+(ypsosPanel * 100).toFixed(2)}%,${elaxistoYpsosPx}px)!important;scroll-padding:6px}
+${RIZA}{max-height:max(${+(ypsosPanel * 100).toFixed(2)}%,${elaxistoYpsosPx}px)!important;scroll-padding:6px 6px calc(var(--v3-stathera-ypsos,0px) + 6px)}
 ${RIZA}[data-kyla]{pointer-events:auto!important;overscroll-behavior:contain}
+${RIZA}>${MINIMA},${RIZA}>${odigia}{position:sticky!important;bottom:0;z-index:1}
+${RIZA}>${odigia}{bottom:var(--v3-minima-ypsos,0px);background:var(--plan)}
 ${LISTA}:not([data-thesi="roi"]){position:fixed;z-index:4;left:var(--v3-lista-x,0);bottom:var(--v3-lista-kato,0);width:var(--v3-lista-platos,360px)}
 ${LISTA}:not([data-thesi]){visibility:hidden}
 }`;
@@ -61,21 +66,34 @@ export function perithoriaApo(plaisio, kalymmata) {
  * @returns {{exeiIlio(nai: boolean): void, perithoria(): object|null, katastrofi(): void}} perithoria: για το v3.kamera.perithoria (ploigisi.js), μόνο
  *   όσο είναι ανοιχτή λίστα
  */
-export function syndesePanel(pl, { parametroi = {}, diplo } = {}) {
+export function syndesePanel(pl, { parametroi = {}, diplo, odigia = '#hint' } = {}) {
   const egg = pl?.ownerDocument, para = egg?.defaultView;
   if (typeof pl?.querySelector !== 'function' || typeof pl.addEventListener !== 'function' || !egg?.head || !para) return { exeiIlio() {}, perithoria: () => null, katastrofi() {} };
   const P = { ...PROEPILOGES_PANEL, ...parametroi };
   if (!egg.head.querySelector(`#${ID_STYL}`)) {
     const s = egg.createElement('style');
-    s.id = ID_STYL; s.textContent = cssPanel({ ...P, diplo });
+    s.id = ID_STYL; s.textContent = cssPanel({ ...P, diplo, odigia });
     egg.head.append(s);
   }
   const panel = () => pl.querySelector(`.${KLASI}`);
   const anoixti = () => pl.querySelector(`.${KLASI} details[open]>ul`);
+  const parakolouthei = new WeakSet();
+  /** Το ύψος των κολλημένων (μήνυμα, οδηγία) στο πάνελ, όχι πάνω τους: όταν γυρίσουν στη σελίδα δεν κρατούν τίποτα. */
+  function metraStathera(g) {
+    const ypsos = sel => {
+      const el = g.querySelector(`:scope>${sel}`);
+      if (el && ro && !parakolouthei.has(el)) { parakolouthei.add(el); ro.observe(el); }
+      return el?.offsetHeight ? el.offsetHeight + KENO_PX : 0;
+    };
+    const m = ypsos(MINIMA), o = ypsos(odigia);
+    g.style.setProperty('--v3-minima-ypsos', `${m}px`);
+    g.style.setProperty('--v3-stathera-ypsos', `${m + o}px`);
+  }
   function topothetise() {
     const g = panel(), ul = anoixti();
     // Το κοντέινερ αφήνει τον δείκτη να περνά στο 3D· όταν κυλά, πρέπει να τον πιάνει, αλλιώς η μπάρα κύλισης δεν πατιέται.
     g?.toggleAttribute('data-kyla', g.scrollHeight > g.clientHeight + 1);
+    if (g) metraStathera(g);
     if (!g || !ul) return;
     ul.dataset.thesi = 'exo';   // έξω από τη ροή πριν από τη μέτρηση: το πάνελ μετριέται χωρίς τη λίστα
     const t = thesiListas(pl.getBoundingClientRect(), g.getBoundingClientRect(), egg.documentElement.clientHeight, P);
