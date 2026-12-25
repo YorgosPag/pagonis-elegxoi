@@ -18,6 +18,7 @@ const ID_STYLE = 'v3-grammi-style';
 
 const CSS = `
 [data-entoli]{display:inline-flex;align-items:center;gap:5px;min-height:24px;min-width:24px;box-sizing:border-box}
+[data-entoli][hidden]{display:none}
 .v3-eik{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .v3-etiketes-syntomi [data-entoli] .v3-et,[data-entoli] .v3-et--kryfo{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 :where([data-entoli]){position:relative}

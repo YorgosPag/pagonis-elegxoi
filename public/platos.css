@@ -20,8 +20,8 @@ main.platos-xoris-pannel>aside{display:none}
 .pw:fullscreen{background:var(--bg);padding:10px;overflow:auto;align-items:stretch}
 .pw:fullscreen #plan,.pw:fullscreen #v3{height:calc(100vh - 20px)}
 .pw:fullscreen #lyp{max-height:calc(100vh - 20px);top:0}
-.platos-exodos{display:none}
-.pw:fullscreen .platos-exodos{display:block;position:fixed;top:12px;right:12px;z-index:10;min-width:44px;min-height:44px;padding:0 14px;
+button.platos-exodos{display:none}   /* ισχυρότερο από το [data-entoli]{display:inline-flex} της γραμμής εργαλείων */
+.pw:fullscreen .platos-exodos{display:inline-flex;align-items:center;position:fixed;top:12px;right:12px;z-index:10;min-width:44px;min-height:44px;padding:0 14px;
   border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
 .platos-exodos:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 @media print{#platos,.platos-exodos{display:none}}

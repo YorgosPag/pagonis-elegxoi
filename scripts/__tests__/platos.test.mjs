@@ -74,7 +74,7 @@ test('σελίδα σε Chromium: 1920 px προβολή > 1400 · 1000 / 375 / 
     await s.klik('#platos button:nth-child(2)');
     await s.perimene('document.fullscreenElement === document.querySelector(".pw")', 'πλήρης οθόνη');
     await s.perimene('document.querySelector("#platos button:nth-child(2)").getAttribute("aria-pressed") === "true"', 'aria-pressed');
-    assert.equal(await s.trexe('return getComputedStyle(document.querySelector(".platos-exodos")).display;'), 'block');
+    assert.equal(await s.trexe('return getComputedStyle(document.querySelector(".platos-exodos")).display;'), 'flex');   // inline-flex για εικονίδιο + κείμενο· το position:fixed το κάνει flex (blockification)
     assert.equal(await s.trexe('return document.activeElement?.className;'), 'platos-exodos', 'η εστίαση πάει στο «Έξοδος»');
     await s.klik('.platos-exodos');
     await s.perimene('!document.fullscreenElement', 'έξοδος από την πλήρη οθόνη');
