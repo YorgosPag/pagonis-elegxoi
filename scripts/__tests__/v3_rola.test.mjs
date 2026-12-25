@@ -1,4 +1,4 @@
-// ΚΟΥΦ-3D-01 (#467): γενικός διακόπτης «Ρολά» (IfcShadingDevice) στα επίπεδα του v3. Συνθετικά δεδομένα, ψεύτικο DOM και v3.
+// ΚΟΥΦ-3D-01: γενικός διακόπτης «Ρολά» (IfcShadingDevice) στα επίπεδα του v3. Συνθετικά δεδομένα, ψεύτικο DOM και v3.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

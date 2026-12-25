@@ -1,4 +1,4 @@
-// ΘΕΜ-01 (#61), φάση 3β: περιοχή / πολλαπλά στοιχεία (public/v3/perioxi.js).
+// ΘΕΜ-01, φάση 3β: περιοχή / πολλαπλά στοιχεία (public/v3/perioxi.js).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

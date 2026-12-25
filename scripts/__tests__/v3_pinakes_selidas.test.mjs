@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-07 (#104, βήμα 7): το public/v3/pinakes_selidas.js φτιάχνει ΑΚΡΙΒΩΣ ό,τι γράφουν τα table() / table2() / slist() /
+// ΣΕΛ-MOD-07 (βήμα 7): το public/v3/pinakes_selidas.js φτιάχνει ΑΚΡΙΒΩΣ ό,τι γράφουν τα table / table2 / slist /
 // info() / totals() της σελίδας. Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει το module.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
