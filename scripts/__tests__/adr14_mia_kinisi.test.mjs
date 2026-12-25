@@ -11,8 +11,9 @@ import { join } from 'node:path';
 const V3 = join(import.meta.dirname, '..', '..', 'public', 'v3');
 const MONADIKO = 'arthroseis.js';
 
-/** Πρωτογενείς κινήσεις του three.js: άξονας-γωνία, γωνία / quaternion / θέση / πίνακας αντικειμένου, εγγραφή θέσεων κορυφών. */
-const KINISI = /makeRotationAxis|rotateOnAxis|rotateOnWorldAxis|setFromAxisAngle|applyAxisAngle|\.rotation\.[xyz]\s*[-+*]?=(?!=)|\.rotation\.set\(|\.quaternion\.(?:set|copy|slerp|multiply|premultiply)\(|\.setXYZ\(|\.position\.array\s*\[|\.position\.(?:set|copy|add|sub|lerp|addScaledVector|applyMatrix4)\(|\.position\.[xyz]\s*[-+*]?=(?!=)|\.matrix\.(?:set|copy|fromArray|compose|multiply|premultiply)\(|\.decompose\(|\.translate(?:X|Y|Z|OnAxis)\(|\.rotate[XYZ]\(/;
+/** Πρωτογενείς κινήσεις του three.js: άξονας-γωνία, γωνία / quaternion / θέση / πίνακας αντικειμένου, εγγραφή θέσεων κορυφών.
+ *  Δεν πιάνει applyQuaternion / applyMatrix4 / lookAt: πάνω σε Vector3 και κάμερα είναι νόμιμα, και το κείμενο δεν δείχνει τον τύπο. */
+const KINISI = /makeRotationAxis|rotateOnAxis|rotateOnWorldAxis|setFromAxisAngle|applyAxisAngle|\.rotation\.[xyz]\s*[-+*]?=(?!=)|\.rotation\.set\(|\.quaternion\.(?:set|copy|slerp|multiply|premultiply)\(|\.setXYZ\(|\.position\.array\s*\[|\.position\.(?:set|copy|add|sub|lerp|addScaledVector|applyMatrix4)\(|\.position\.[xyz]\s*[-+*]?=(?!=)|\.matrix\.(?:set|copy|fromArray|compose|multiply|premultiply)\(|\.decompose\(|\.translate(?:X|Y|Z|OnAxis)\(|\.rotate[XYZ]\(|\.setRotationFrom\w+\(|\.quaternion\.setFrom\w+\(|\.rotation\.copy\(|\.makeRotation(?:[XYZ]|From\w+)\(/;
 
 /** Κατάλογος εξαιρέσεων {αρχείο: λόγος}. Ο λόγος αρχίζει με μία από τις κατηγορίες της KATIGORIES. */
 export const EXAIRESEIS = Object.freeze({
@@ -25,6 +26,7 @@ export const EXAIRESEIS = Object.freeze({
   'pyrinas.js': 'φως: τα σταθερά φώτα της σκηνής',
   'realistiki.js': 'φως: ο ήλιος, ο στόχος του και ο δίσκος του',
   'metakinisi3d.js': 'βοηθητική γεωμετρία: φάντασμα και βέλη της πρότασης μετακίνησης, το στοιχείο μένει στη θέση του',
+  'gemisma.js': 'βοηθητική γεωμετρία: το φύλλο που γεμίζει την τομή στρέφεται κάθετα στο επίπεδό της',
   'tomes.js': 'βοηθητική γεωμετρία: λαβές και ετικέτες της τομής',
   'emfanisi.js': 'στατική θέση: αντίγραφα των κρυμμένων πάνω στα αρχικά πλέγματα',
   'fantasmata.js': 'στατική θέση: αντίγραφα για το κλικ πάνω στα αρχικά πλέγματα',
@@ -36,7 +38,7 @@ export const EXAIRESEIS = Object.freeze({
 });
 const KATIGORIES = ['κάμερα', 'φως', 'βοηθητική γεωμετρία', 'στατική θέση', 'μεταβατικό'];
 /** Ανώτατο μέγεθος καταλόγου και ανώτατα μεταβατικά: αλλάζουν μόνο με απόφαση, όχι μαζί με το νέο module. */
-const ANOTATO_EXAIRESEON = 17;
+const ANOTATO_EXAIRESEON = 18;
 const ANOTATO_METAVATIKON = 0;
 
 /** Σβήνει σχόλια (block και γραμμής), ώστε κείμενο σχολίου να μη μετρά ως κίνηση. Τα `//` μέσα σε url δεν πειράζονται. */
@@ -62,6 +64,10 @@ test('kinisiEktos: πιάνει κάθε πρωτογενή κίνηση σε ν
     'o.quaternion.slerp(q, t);', 'o.quaternion.copy(q);', 'pos.setXYZ(i, x, y, z);', 'g.attributes.position.array[i] = x;',
     'o.position.set(1, 0, 0);', 'o.position.x += d;', 'o.position.addScaledVector(k, d);', 'o.matrix.premultiply(M);',
     'o.matrix.decompose(p, q, s);', 'o.translateX(1);', 'o.rotateY(1);',
+    'o.setRotationFromAxisAngle(Y, a);', 'o.setRotationFromEuler(e);', 'o.setRotationFromQuaternion(q);', 'o.setRotationFromMatrix(m);',
+    'o.quaternion.setFromEuler(e);', 'o.quaternion.setFromUnitVectors(a, b);', 'o.quaternion.setFromRotationMatrix(m);',
+    'o.rotation.copy(e);', 'o.matrix.makeRotationY(a);', 'm.makeRotationX(a);', 'm.makeRotationFromEuler(e);',
+    'm.makeRotationFromQuaternion(q);',
     "const u = 'https://example.org/x'; o.rotation.y = 1;",
   ]) assert.deepEqual(kinisiEktos({ 'neo.js': k }), ['neo.js'], k);
 });
@@ -69,6 +75,7 @@ test('kinisiEktos: πιάνει κάθε πρωτογενή κίνηση σε ν
 test('kinisiEktos: δεν πιάνει ανάγνωση, σύγκριση, σχόλια, το arthroseis.js και τις εξαιρέσεις', () => {
   for (const k of [
     'const a = o.rotation.y;', 'if (o.rotation.y === 0) f();', 'const x = o.position.x;', 'if (o.position.x === 0) f();', 'm.copy(o.matrix);',
+    'e.copy(o.rotation);', 'v.applyQuaternion(q);',
     '// o.rotation.y = 1;', '/* pos.setXYZ(i, 0, 0, 0); */',
     "const u = 'https://example.org/x'; const a = o.rotation.y;",
   ]) assert.deepEqual(kinisiEktos({ 'neo.js': k }), [], k);
