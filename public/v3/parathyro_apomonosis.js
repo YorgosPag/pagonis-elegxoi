@@ -401,7 +401,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
     function xtise(lista) {
       skini?.apothesi();
       synolo = lista;
-      skini = skiniApomonosis(eso().FL, lista, { xromata: xromata() });
+      skini = skiniApomonosis({ get: eso().rec ?? (o => eso().FL.get(o)) }, lista, { xromata: xromata() });
       renderer.setClearColor(new THREE.Color(xromata().fonto), 1);
       $('.v3-apom-titlos').textContent = titlosApomonosis(skini.plithos);
       $('.v3-apom-keno').hidden = !!skini.kouti;

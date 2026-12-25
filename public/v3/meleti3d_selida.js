@@ -9,7 +9,9 @@ import { anoixeMeleti3d } from './meleti3d.js';
 import { elegxosEkdosis, plaisioMeletis, prosartise, seV3, stathmiDapedou } from './stroseis_meletis.js';
 import { einaiXorosTouAkinitou, vresAkinito } from './mesa_akinito.js';
 import { einaiKlasi } from './akinito.js';
-import { deseEpilogiStroseon } from './epilogi_stroseon.js';
+import { perigrafeasMeletis } from './stoixeia_meletis.js';
+import { OROFOS_STROSEON } from './orofos_stroseon.js';
+import { einaiSimeio, perigrafiSimeiou } from './simeia_3d.js';
 import { deseSimeia3d } from './simeia_3d.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { fortosiMeMnimi, KLEIDI_XORON } from './xoroi3d.js';
@@ -168,7 +170,8 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * stroseis({THREE, v3, plaisio}) → THREE.Object3D: η ομάδα των στρώσεων της μελέτης (εκ., z = −y), που μπαίνει στη σκηνή.
  * plaisio: προαιρετικό {x0, y0, ana_metro, stathmi} (αλλιώς από τη μελέτη ή με ευθυγράμμιση, stroseis_meletis.js).
  * perigrafi(i) → [τίτλος, [[κλειδί, τιμή], …]]: η πληροφορία της σελίδας (INFO[i]) για την υπόδειξη των σημείων (#558, simeia_3d.js).
- * otanEpilogi(i): κλικ σε στοιχείο των στρώσεων της μελέτης (userData.i, epilogi_stroseon.js, #497)· ο v3 επιλέγει μόνο το IFC.
+ * otanEpilogi(i): το τρέχον της επιλογής του v3 είναι στοιχείο των στρώσεων της μελέτης (userData.i)· μία επιλογή για όλα
+ *   (ΜΕΛ-ΕΠΙΛ-02, eggrafi_stroseon.js), άρα έρχεται και από κλικ και από παράθυρο ή «Όμοια».
  * styl / parametroiStyl: το στυλ προβολής στην αρχή (#466: 'sxhmatiko' | 'realistiko') και οι παράμετροί του (styl_provolis.js).
  *   Η επιλογή του χρήστη μένει στη μνήμη (`mnimi`: {getItem, setItem} της σελίδας, κλειδί MNIMI_STYL) και έχει προτεραιότητα· χωρίς αυτήν, `styl` (STYL_MELETIS).
  * ΦΕΡ-ΜΕΛ-01 (#532): το κουμπί του παλιού σχηματικού (otanAntigrafo / otanSxhmatiko, αντίγραφο walls3d / beams) αποσύρθηκε (Κ-099).
@@ -326,11 +329,14 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     const THREE = await three();
     const omada = stroseis({ THREE, v3: apot.v3, plaisio: p });
     if (!omada) return;
-    apot.vgaleStroseis = prosartise(apot.v3, omada, p);
+    const titlos = i => { const t = typeof perigrafi === 'function' ? perigrafi(i)?.[0] : null; return t || null; };
+    const perigrapse = perigrafeasMeletis(meleti);
+    apot.vgaleStroseis = prosartise(apot.v3, omada, p, { perigrapse: ({ i, o, ...x }) => (einaiSimeio(o)
+      ? (t => ({ n: titlos(i) || t, typos: t }))(perigrafiSimeiou(o).titlos) : perigrapse({ ...x, titlos: titlos(i) })) });
     apot.plaisio = p; apot.stroseis = omada; apot.THREE = THREE;
     const cv = apot.v3.eswteriko?.renderer?.domElement;
-    if (typeof otanEpilogi === 'function' && cv) {
-      apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan: otanEpilogi });
+    if (typeof otanEpilogi === 'function') {
+      apot.xeEpilogi = apot.v3.on?.('epilogi', e => { const i = e?.orofos === OROFOS_STROSEON ? e.stoixeio?.i : null; if (i != null) otanEpilogi(i); });
     }
     if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3);
     // ΣΗΜΕΙΑ-HOVER-01 (#558): λαβές του κουτιού τομής και σημεία Η/Μ: υπόδειξη στο πέρασμα + υπόμνημα χρωμάτων

@@ -14,6 +14,7 @@ import { idAkmon } from './akmes_id.js';
 import { gemisma } from './gemisma.js';
 import { ploigisi } from './ploigisi.js';
 import { epilogi } from './epilogi.js';
+import { eggrafiStroseon } from './eggrafi_stroseon.js';
 import { oratotita } from './oratotita.js';
 import { tomes } from './tomes.js';
 import { fantasmata } from './fantasmata.js';
@@ -107,6 +108,8 @@ export function dimiourgia(canvas, r = {}) {
   const ctx = {
     THREE, canvas, renderer, scene, kameres: kam, camera: r.provoli === 'prooptiki' ? kam.prooptiki : kam.orthografiki /* η ενεργή: την αλλάζει το ploigisi.js */, ev, r, idx, SEIRA, flo, signal: ak.signal,
     FL: new Map(),                 // id → {id, group, meshes, feats, kat, ready}
+    xena: new Map(),               // ΜΕΛ-ΕΠΙΛ-02: εγγραφές άλλης πηγής (στρώσεις μελέτης, eggrafi_stroseon.js), ίδια μορφή με το FL
+    rec: id => ctx.FL.get(String(id)) ?? ctx.xena.get(String(id)),
     orofos: SEIRA.includes(String(r.orofos)) ? String(r.orofos) : SEIRA[0],
     leitourgia: ['one', 'upto', 'all'].includes(r.leitourgia) ? r.leitourgia : 'upto',
     xromatismos: r.xromatismos === 'yliko' ? 'yliko' : 'layer',
@@ -297,8 +300,9 @@ export function dimiourgia(canvas, r = {}) {
 
   /** Ακτίνα από σημείο της οθόνης (NDC) → χτυπήματα σε ορατά, μη κρυφά, μη κομμένα στοιχεία, με σειρά απόστασης. */
   const raycaster = new THREE.Raycaster();
+  // xena: και τα στοιχεία των στρώσεων (ΜΕΛ-ΕΠΙΛ-02), στη σειρά απόστασης μαζί με του IFC: ό,τι είναι πίσω από τοίχο έρχεται μετά
   // xorisTomes: για την κάτοψη (σημ. 30β) — η ακτίνα ξεκινά πάνω από τον όροφο και ΔΕΝ φιλτράρεται από τα επίπεδα τομής
-  ctx.aktina = (ndc, apo = null, kateythynsi = null, { xorisTomes = false } = {}) => {
+  ctx.aktina = (ndc, apo = null, kateythynsi = null, { xorisTomes = false, xena = false } = {}) => {
     if (apo) raycaster.set(apo, kateythynsi); else raycaster.setFromCamera(ndc, ctx.camera);
     const objs = [];
     for (const id of ctx.oratoi()) {
@@ -329,7 +333,10 @@ export function dimiourgia(canvas, r = {}) {
       }
       ap.push(x);
     }
-    return [...stinTomi, ...ap];
+    if (!xena || !ctx.xena.size) return [...stinTomi, ...ap];
+    const ksena = [...ctx.xena.values()].flatMap(r => r.xtypimata(raycaster)).filter(h => plana.every(p => p.distanceToPoint(h.simeio) >= -1e-4));
+    // η ετικέτα ύψους ζωγραφίζεται πάνω από όλα (χωρίς έλεγχο βάθους) ⇒ προηγείται, όπως τη βλέπει ο θεατής
+    return [...ksena.filter(h => h.etiketa), ...[...stinTomi, ...ap, ...ksena.filter(h => !h.etiketa)].sort((a, b) => a.apostasi - b.apostasi)];
   };
   const lodTora = () => { const v = ctx.emfanisi.lod.uLod.value; return { apo: v.x, eos: v.y }; };
   ctx.ndc = (clientX, clientY) => new THREE.Vector2(...ypologismosNdc(canvas, clientX, clientY));
@@ -414,7 +421,7 @@ export function dimiourgia(canvas, r = {}) {
     get trexonOrofos() { return ctx.orofos; },
     get leitourgia() { return ctx.leitourgia; },
     oratoiOrofoi: () => ctx.oratoi().filter(id => ctx.FL.has(id)),
-    stoixeia: id => ctx.FL.get(String(id))?.feats || [],
+    stoixeia: id => ctx.rec(id)?.feats || [],
     /** Φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01): true = προεπιλογή, false = πάντα ορατό. Χωρίς όρισμα: η τρέχουσα. */
     finirismaApoKonta: nai => ctx.emfanisi.lodFinirismatos(nai),
     xromatismos(k) { ctx.xromatismos = k === 'yliko' ? 'yliko' : 'layer'; for (const rec of ctx.FL.values()) vapse(rec); ctx.zitaSxediasi(); },
@@ -469,11 +476,15 @@ export function dimiourgia(canvas, r = {}) {
     },
     megethos,
     sxediase: () => { ctx.zitaSxediasi(); metaKinisi(); },
-    /** ΜΕΛ-ΜΙΑ-ΠΗΓΗ: στρώσεις άλλης πηγής (π.χ. έπιπλα / Η/Μ της μελέτης) πάνω στο μοντέλο· vale(Object3D) → αφαίρεση(). */
+    /** ΜΕΛ-ΜΙΑ-ΠΗΓΗ: στρώσεις άλλης πηγής (π.χ. έπιπλα / Η/Μ της μελέτης) πάνω στο μοντέλο· vale(Object3D, {perigrapse}?) → αφαίρεση().
+     *  ΜΕΛ-ΕΠΙΛ-02: με `perigrapse` (stoixeia_meletis.js) τα στοιχεία τους μπαίνουν στην ίδια επιλογή με του IFC. */
     stroseis: {
-      vale: o => {
-        scene.add(o); const xorisId = ctx.idAkmon.xena(o); ctx.zitaSxediasi();   // τα αδιαφανή τους κρύβουν τις ακμές του IFC
-        return () => { scene.remove(o); xorisId(); ctx.zitaSxediasi(); };
+      vale: (o, { perigrapse = null } = {}) => {
+        scene.add(o);
+        const rec = perigrapse ? eggrafiStroseon(o, { perigrapse, xromaEpilogis: ctx.xromaEpilogis }) : null;
+        if (rec) ctx.xena.set(rec.id, rec);
+        const xorisId = ctx.idAkmon.xena(o, rec); ctx.zitaSxediasi();   // τα αδιαφανή τους κρύβουν τις ακμές του IFC
+        return () => { if (rec) { ctx.epilogi.katharise(); ctx.xena.delete(rec.id); rec.apothesi(); } scene.remove(o); xorisId(); ctx.zitaSxediasi(); };
       },
     },
     kamera: ctx.ploigisi.api,
@@ -519,7 +530,7 @@ export function dimiourgia(canvas, r = {}) {
     /** ΣΥΓ-07: png(1 | 2 | 4) · pdf('A4' | 'A3') → Promise<{onoma, bytes, …}>. */
     exagogi: ctx.exagogi.api,
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
-    get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL }; },
+    get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL, rec: ctx.rec }; },
     /** 3D-ΑΚΜ-02: Promise που λύνεται όταν οι φορτωμένοι όροφοι τελείωσαν την ομαλή σκίαση των καμπυλών (για τεστ και μετρήσεις). */
     omalaEtoima: () => Promise.all([...ctx.FL.values()].map(r => r.ready.then(() => r.omala?.telos, () => null))).then(() => true),
     /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */
@@ -531,7 +542,8 @@ export function dimiourgia(canvas, r = {}) {
       ctx.realistiki?.katastrofi();
       ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi(); ctx.idAkmon.katastrofi();
       for (const rec of ctx.FL.values()) { rec.omala?.akyrosi(); apothesi(rec.group); rec.kat?.dispose(); }
-      ctx.FL.clear(); renderer.dispose();
+      for (const rec of ctx.xena.values()) rec.apothesi();
+      ctx.xena.clear(); ctx.FL.clear(); renderer.dispose();
       if (!canvas.isConnected) { renderer.forceContextLoss(); XAMENO_CONTEXT.add(canvas); }   // εκτός σελίδας → context ελεύθερο ΤΩΡΑ
       ev.katharise();
     },
