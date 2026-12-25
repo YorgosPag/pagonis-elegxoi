@@ -6,8 +6,8 @@ import './v3_three.mjs';
 
 const I = await import('../../public/v3/ilios.js');
 
-// Θεσσαλονίκη (Λευκός Πύργος). Τιμές αναφοράς: εξισώσεις του NOAA Solar Calculator (Meeus), γεωμετρικό ύψος.
-const THES = { lat: 40.6401, lon: 22.9444 };
+// Θεσσαλονίκη, στρογγυλεμένα (η πόλη, κανένα οικόπεδο). Τιμές αναφοράς: εξισώσεις του NOAA Solar Calculator (Meeus), γεωμετρικό ύψος.
+const THES = { lat: 40.64, lon: 22.94 };
 const NOAA = [
   ['2026-06-21T09:00:00Z', 125.47, 64.46],
   ['2026-06-21T11:00:00Z', 202.37, 71.68],
@@ -73,7 +73,7 @@ test('βορράς από τα δεδομένα: κατεύθυνση στη σ�
 });
 
 test('θέση έργου από το IfcSite του ευρετηρίου· τίποτα σκληρό', () => {
-  assert.deepEqual(I.geoApoIndex({ oikopedo: { geo_platos: 40.6834313, geo_mikos: 22.9111928 } }), { lat: 40.6834313, lon: 22.9111928 });
+  assert.deepEqual(I.geoApoIndex({ oikopedo: { geo_platos: 40.5, geo_mikos: 22.5 } }), { lat: 40.5, lon: 22.5 });
   for (const ix of [null, {}, { oikopedo: {} }, { oikopedo: { geo_platos: 40 } }, { oikopedo: { geo_platos: 'α', geo_mikos: 22 } }, { oikopedo: { geo_platos: 95, geo_mikos: 22 } }])
     assert.equal(I.geoApoIndex(ix), null, JSON.stringify(ix));
 });
