@@ -18,6 +18,7 @@ import { geoApoIndex } from './ilios.js';
 import { apofygiEtiketon3d, apofygiGrammis } from './epikalypseis.js';
 import { estiasiEvrimatos3d } from './estiasi_evrimatos.js';
 import { valeStiGonia } from './gonia_elegxon.js';
+import { fyllaKinitou } from './fylla_kinitou.js';
 
 export const MINIMATA = Object.freeze({
   xorisPiges: 'Το 3D θέλει σύνδεση: δεν βρέθηκαν οι πηγές του μοντέλου.',
@@ -149,6 +150,8 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * elegxoi: προαιρετικό στοιχείο της σελίδας με τα στοιχεία ελέγχου της προβολής (στη μελέτη το #ctl3: «Τομή στο ύψος»,
  *   «Όψη τοίχου», «Ήλιος / Νύχτα»). ΕΠΙΚ-3D-01 (#553): όσο φαίνεται το 3D μπαίνει στη ροή του ΙΔΙΟΥ κοντέινερ κάτω αριστερά
  *   με τα κουμπιά του v3 (gonia_elegxon.js) και στο deixe(false) γυρίζει εκεί που ήταν· κανένα κουτί πάνω σε άλλο.
+ * pinakes: προαιρετικό { stoxos, kleisimo } της σελίδας (στη μελέτη #tdockb «▤ Πίνακες» / #tclose). Στο στενό
+ *   πλάτος μπαίνει ως κουμπί «Πίνακες» στη γραμμή των φύλλων (fylla_kinitou.js) και το κουμπί της σελίδας κρύβεται.
  * piges: {index, pigi} και προαιρετικά dedomena3d(diadromi) → {sha, json} | null (θέση έργου IfcSite για τον Ήλιο) και
  *   vorras(index) → μοίρες | null (βορράς του IFC), ΗΛΙΟΣ-ΜΕΛ-01 (montela_piges.js, meleti-fortotis.js).
  * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi), thesiErgou(), iliosKatastasi() }
@@ -184,9 +187,9 @@ function grapseMinima(m, t) { m.textContent = t; m.hidden = !t; }
 
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null, elegxoi = null,
-  three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
+  three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null, pinakes = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null, est = null, gyrnaElegxous = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null, est = null, gyrnaElegxous = null, fyl = null;
   /** ΕΠΙΚ-3D-01 (#553): τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
     if (on && !gyrnaElegxous && pl && elegxoi?.style) gyrnaElegxous = valeStiGonia(pl, elegxoi, 'selida');
@@ -268,6 +271,9 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     pl.append(c, m, e, s, q);
     goneas.append(pl);
     valeStiGonia(pl, m, 'minima');
+    // στο κινητό ένα πάνελ τη φορά, ως αδιαφανές φύλλο κάτω· «▤ Πίνακες» της σελίδας μπαίνει στην ίδια γραμμή
+    // το κουμπί της σελίδας το δίνει η σελίδα (επιλογή «pinakes»: { stoxos, kleisimo })· το module δεν ψάχνει στο document (ΟΡΟΣ)
+    fyl = fyllaKinitou(pl, { proxy: pinakes?.stoxos ? [{ etiketa: 'Πίνακες', ...pinakes }] : [] });
     return { c, m, e };
   }
   function deixeEkdosi(e) {
@@ -358,6 +364,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     },
     katastasi: () => kat,
     apotelesma: () => apot,
+    /** Τα φύλλα του στενού πλάτους (fylla_kinitou.js)· null πριν ανοίξει το 3D. */
+    fylla: () => fyl,
     /** Τα θέματα του ακινήτου (κοινό module θεμάτων)· null πριν ανοίξει. */
     themata: () => thm,
     ekdosi: () => ekd,
