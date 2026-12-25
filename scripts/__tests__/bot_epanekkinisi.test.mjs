@@ -142,8 +142,9 @@ test('ο βρόχος του bot: φύλακας κώδικα ΚΑΙ φύλακ�
   assert.match(k, /fylakasKodika\(\{ apotypoma: \(\) => apotypomaKodika\(RIZA\) \}\)/);
   assert.match(k, /if \(!mia && kodikas\.allaxe\(\)\) \{[^}]*epanekkinisi = true;\s*break;/);
   assert.match(k, /fylakasSfalmatonGefyras\(\{ N: sfalmataApoRythmiseis\(rythmiseis\)/);
-  assert.match(k, /\.then\(\(\) => sfalmataGefyras\.epitychia\(\)\)/);
-  assert.match(k, /await sfalmataGefyras\.sfalma\(e\.message\)/);
+  // TG-ΤΑΧ-01: ο φύλακας μέσα στο gyrosMeFylaka, στον βρόχο (χωρίς worker) και στον worker της γέφυρας
+  assert.match(k, /gyrosMeFylaka\(\{ gefyra, erga: ergaApoConfig, fylakas: sfalmataGefyras, log: d\.log \}\)/);
+  assert.match(k, /sfalmata: sfalmataApoRythmiseis\(rythmiseis\)/);
   // η επανεκκίνηση γίνεται ΜΕΤΑ την απελευθέρωση της κλειδαριάς (ίδιο spawn με τον συγχρονισμό του bot)
   assert.ok(k.indexOf('kodikas.allaxe()') < k.indexOf('} finally { await ergatis.stamata();'));
 });

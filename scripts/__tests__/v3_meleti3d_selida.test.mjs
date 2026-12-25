@@ -220,13 +220,17 @@ function psevtikosV3(log) {
 }
 const ANOIGMA = v3 => async () => ({ ok: true, v3, xoroiFeats: [] });
 
+/** Η ενιαία ομάδα (.k-seg) «styl» ή «provoli» μέσα στη στήλη των ομάδων του πλαισίου. */
+const omadaKoumpion = (g, k) => g.children[0].children.find(x => x.className === 'meleti-v3-omades')
+  .children.find(x => x.className === `meleti-v3-${k} k-seg`);
+
 test('στυλ: προεπιλογή «Σχηματικό» με τις παραμέτρους του· κουμπί «Ρεαλιστικό / IFC» με aria-pressed', async () => {
   const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div'), par = { akmes: { adiafaneia: 0.5 } };
   const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', parametroiStyl: par, anoixe: ANOIGMA(psevtikosV3(log)) });
   assert.equal(p.styl(), 'sxhmatiko');
   await p.deixe(true);
   assert.deepEqual(log[0], ['styl', 'sxhmatiko', par], 'το στυλ εφαρμόζεται μόλις ανοίξει');
-  const omada = goneas.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  const omada = omadaKoumpion(goneas, 'styl');
   const [sx, re] = omada.children;
   assert.equal(sx.textContent, 'Σχηματικό'); assert.equal(re.textContent, 'Ρεαλιστικό / IFC');
   assert.equal(sx.attrs['aria-pressed'], 'true'); assert.equal(re.attrs['aria-pressed'], 'false');
@@ -240,7 +244,7 @@ test('στυλ: προεπιλογή «Σχηματικό» με τις παρα
 test('ΦΕΡ-ΜΕΛ-01 (#532): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)», ούτε όταν παλιά σελίδα δίνει otanAntigrafo / otanSxhmatiko', async () => {
   const doc = psevtikoDoc(), g = doc.createElement('div');
   await plaisioMeleti3d(doc, { goneas: g, kwd: 'X', otanAntigrafo: () => {}, otanSxhmatiko: () => {}, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  const omada = g.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  const omada = omadaKoumpion(g, 'styl');
   assert.equal(omada.children.length, 2, 'μόνο τα δύο στυλ του IFC');
   assert.ok(!omada.children.some(x => x.className === 'meleti-v3-antigrafo'));
 });
@@ -392,7 +396,7 @@ test('ΠΡΟΒΟΛΗ-01: δύο κουμπιά· «Σχηματικό» ανοί
   assert.equal(p.provoli(), 'prooptiki', 'ρεαλιστικό ⇒ προοπτικό χωρίς επιλογή χρήστη');
   await p.deixe(true);
   assert.deepEqual(log.find(x => x[0] === 'provoli'), ['provoli', 'prooptiki'], 'εφαρμόζεται μόλις ανοίξει');
-  const q = goneas.children[0].children.find(x => x.className === 'meleti-v3-provoli');
+  const q = omadaKoumpion(goneas, 'provoli');
   const [pr, ax] = q.children;
   assert.equal(pr.textContent, 'Προοπτικό'); assert.equal(ax.textContent, 'Αξονομετρικό');
   assert.equal(pr.attrs['aria-pressed'], 'true'); assert.equal(ax.attrs['aria-pressed'], 'false');
@@ -423,7 +427,7 @@ test('ΠΡΟΒΟΛΗ-01: χωρίς μνήμη, αλλαγή Σχηματικό 
   const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', mnimi: { getItem: () => null, setItem() {} }, styl: 'sxhmatiko', anoixe: ANOIGMA(v) });
   await p.deixe(true);
   assert.equal(p.provoli(), 'orthografiki');
-  const st = goneas.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  const st = omadaKoumpion(goneas, 'styl');
   st.children.find(b => b.dataset.styl === 'realistiko').onclick();
   assert.deepEqual(log.at(-1), ['provoli', 'prooptiki']);
   assert.equal(p.provoli(), 'prooptiki');

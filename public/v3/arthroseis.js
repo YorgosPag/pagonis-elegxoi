@@ -290,6 +290,24 @@ function kleistoSimeio(a, timi, p) {
   return null;   // τύλιγμα: δεν αντιστρέφεται (τα σημεία «μαζεύονται» στη γραμμή)
 }
 
+/**
+ * Η αρχική θέση 0..1 μιας άρθρωσης: το DefaultValue του IFC, ή 0 (κλειστό) όταν λείπει. Το ένα σημείο για κάθε κινητό που
+ * ξεκινά από τη θέση του μοντέλου.
+ */
+export const arxikiThesi = a => (arithmos(a?.timi) ? sfigkse(a.timi, 0, 1) : 0);
+
+// Πλέγμα → συναρτήσεις που φέρνουν τα τυλιγμένα φυλλαράκια του στο κλειστό και επιστρέφουν την επαναφορά (ή null).
+const TYLIGMENA = new WeakMap();
+/**
+ * Τρέχει το `fn` με τις κουρτίνες του πλέγματος στην κλειστή θέση και μετά τις ξαναβάζει εκεί που ήταν. Το χρειάζεται όποιος
+ * ξαναφτιάχνει τη γεωμετρία (ylika.js ouraOmalis): το τύλιγμα μαζεύει τα σημεία στη γραμμή και δεν αντιστρέφεται, άρα από
+ * τυλιγμένη κουρτίνα δεν ξαναβγαίνει η κλειστή.
+ */
+export function stoKleisto(mesh, fn) {
+  const epanafora = (TYLIGMENA.get(mesh) || []).map(kleise => kleise()).filter(Boolean);
+  try { return fn(); } finally { epanafora.forEach(f => f()); }
+}
+
 // Έκδοση γεωμετρίας: αυξάνει όταν ένα πλέγμα κινήθηκε πράγματι. Όποιος κρατά κάτι υπολογισμένο από τις θέσεις (ακμές, γέμισμα
 // τομής, μέτρηση) κρατά μαζί και την έκδοση, και το ξαναφτιάχνει όταν άλλαξε. Η ομαλή σκίαση δεν μετρά: δεν μετακινεί τίποτα.
 const ANOXI_KINISIS = 1e-5;   // τοπικές μονάδες (μ.): κάτω από αυτό είναι στρογγύλευση, όχι κίνηση
@@ -311,6 +329,7 @@ export const ekdosiOrofou = rec => (rec?.meshes || []).reduce((s, o) => s + ekdo
  * Κάθετοι: περιστρέφονται μαζί με το στοιχείο (αλλιώς η σκίαση του ανοιχτού φύλλου βγαίνει λάθος). Κβαντισμένες θέσεις
  * (Int16) των πλεγμάτων με κινητά στοιχεία γίνονται Float32: αλλιώς ένα φύλλο που ανοίγει έξω από το κουτί του πλέγματος κόβεται.
  * @param o { THREE, meshes, kinita: [{index, arthrosi}] } — index = feature id στο attribute `fid` / `_feature_id_0`.
+ * Το `timi` του thesi είναι ένας αριθμός για όλα, ή συνάρτηση (arthrosi) → αριθμός όταν κάθε στοιχείο έχει δική του θέση.
  * @returns { thesi(timi, {filtro, akrives}?) → [{gid, timi}], timi(gid) → number, kinita, exeiPlegma(index) }
  */
 export function elegktisKinisis({ THREE, meshes, kinita }) {
@@ -385,9 +404,10 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
   // (~60–80 ms ανά καρέ σε 1 εκατ. κορυφές) γίνεται μόνο με akrives = true (προεπιλογή, και στο τελευταίο καρέ).
   function thesi(timi, { filtro, akrives = true } = {}) {
     freskare();
-    const t = sfigkse(Number(timi) || 0, 0, 1), kinithikan = [], allagmena = new Set();
+    const kinithikan = [], allagmena = new Set();
     for (const k of kinita) {
       if (filtro && !filtro(k)) continue;
+      const t = sfigkse(Number(typeof timi === 'function' ? timi(k.arthrosi) : timi) || 0, 0, 1);
       const q = metavliti(k.arthrosi, t), peristrofi = k.arthrosi.typos === 'peristrofi';
       for (const e of plegmata) {
         const meros = e.ana.get(k.index); if (!meros) continue;
@@ -431,6 +451,27 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
       if (akrives || !g.boundingSphere) g.computeBoundingSphere();
     }
     return kinithikan;
+  }
+  /** Τα τυλιγμένα φυλλαράκια ενός πλέγματος στο κλειστό· επιστρέφει την επαναφορά, ή null αν δεν υπάρχει τυλιγμένο. */
+  function kleise(e) {
+    freskare();
+    const tyligmena = kinita.filter(k => k.arthrosi.typos === 'tyligma' && e.ana.has(k.index) && efarmogi.get(k.index)?.t);
+    if (!tyligmena.length) return null;
+    const pos = e.pos, prin = pos.array.slice(), theseis = new Map(tyligmena.map(k => [k.arthrosi, efarmogi.get(k.index).t]));
+    for (const k of tyligmena) {
+      const { kor, arx } = e.ana.get(k.index);
+      kor.forEach((v, j) => pos.setXYZ(v, arx[j * 3], arx[j * 3 + 1], arx[j * 3 + 2]));
+    }
+    return () => {
+      if (e.mesh.geometry.getAttribute('position') === pos) { pos.array.set(prin); return; }   // ίδια γεωμετρία: καμία κίνηση
+      for (const k of tyligmena) efarmogi.delete(k.index);   // το νέο attribute διαβάζεται ως κλειστό
+      diavase(e);
+      thesi(a => theseis.get(a), { filtro: k => theseis.has(k.arthrosi) });
+    };
+  }
+  for (const e of plegmata) {
+    if (!kinita.some(k => k.arthrosi.typos === 'tyligma' && e.ana.has(k.index))) continue;
+    TYLIGMENA.set(e.mesh, [...(TYLIGMENA.get(e.mesh) || []), () => kleise(e)]);
   }
   const exeiPlegma = index => { freskare(); return plegmata.some(e => e.ana.has(index)); };
   return { thesi, timi: gid => trexouses.get(gid) ?? 0, kinita, exeiPlegma };
