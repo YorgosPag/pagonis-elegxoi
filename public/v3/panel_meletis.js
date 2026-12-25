@@ -63,7 +63,7 @@ export function syndesePanel(pl, { parametroi = {}, diplo } = {}) {
   const egg = pl?.ownerDocument, para = egg?.defaultView;
   if (typeof pl?.querySelector !== 'function' || typeof pl.addEventListener !== 'function' || !egg?.head || !para) return { exeiIlio() {}, perithoria: () => null, katastrofi() {} };
   const P = { ...PROEPILOGES_PANEL, ...parametroi };
-  if (!egg.getElementById(ID_STYL)) {
+  if (!egg.head.querySelector(`#${ID_STYL}`)) {
     const s = egg.createElement('style');
     s.id = ID_STYL; s.textContent = cssPanel({ diplo });
     egg.head.append(s);

@@ -7,6 +7,17 @@ import { anoixeMeleti, EPILOGES, GRAMMI } from './selida_meleti_ypodoxi.mjs';
 
 const LISTA = '#kinRola details>ul';
 
+/** Κλικ στο κέντρο ορατού στοιχείου που δεν το σκεπάζει τίποτα. Όχι το κοινό s.klik: στα 1200 px η γραμμή φύλλων του κινητού είναι
+ *  display:none με aria-expanded=false, και το s.klik θα προσπαθούσε να ανοίξει πρώτα εκείνο το φύλλο. */
+async function klikOrato(s, sel) {
+  await s.stathero(sel);
+  const [x, y, pano] = await s.trexe(`const e = document.querySelector('${sel}'); e.scrollIntoView({ block: 'nearest' });
+    const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, u = document.elementFromPoint(x, y);
+    return [x, y, u && e.contains(u) ? '' : u ? u.outerHTML.slice(0, 120) : 'έξω από την οθόνη'];`);
+  assert.equal(pano, '', `${sel}: το σκεπάζει άλλο στοιχείο`);
+  await s.klikSe(x, y);
+}
+
 /** Γεμίζει τη λίστα των ρολών με `n` γραμμές· κάθε κλικ γράφεται στο window.KLIK. */
 const gemise = n => `const M = await import('/v3/kiniseis_ui.js');
   window.KLIK = [];
@@ -29,7 +40,7 @@ for (const platos of [1200, 390]) for (const n of [13, 50]) {
       if (platos < 768) await s.klik(`${GRAMMI} [data-fyllo=provoli]`);
       await s.trexe(`document.querySelector('#kinRola summary').scrollIntoView({ block: 'nearest' }); return true;`);
       const prin = await s.trexe(metra);
-      await s.klik('#kinRola summary');
+      await klikOrato(s, '#kinRola summary');
       await s.perimene(`document.querySelector('${LISTA}').dataset.thesi && document.querySelector('${LISTA}').getBoundingClientRect().height > 40`, 'η λίστα άνοιξε και πήρε θέση');
       const m = await s.trexe(metra), plaisio = JSON.stringify(m);
       assert.ok(m.lista.h <= m.stage.h * 0.3 + 2, `η λίστα περνά το όριο ύψους: ${plaisio}`);
@@ -52,7 +63,7 @@ for (const platos of [1200, 390]) for (const n of [13, 50]) {
       assert.deepEqual([estiasi.grammes, estiasi.perigramma, estiasi.mesa], [n, 'solid', true]);
 
       await s.trexe(`document.querySelector('${LISTA}').scrollTop = 0; return true;`);
-      await s.klik(`${LISTA} li:first-child button`);
+      await klikOrato(s, `${LISTA} li:first-child button`);
       assert.deepEqual(await s.trexe('return window.KLIK;'), [[{ orofos: 'Ο1', id: 0 }]]);
     } finally { await s.kleise(); }
   });
