@@ -81,6 +81,7 @@ export function perasmaKatopsis(o = {}) {
     tora: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
     ...o.xronos,
   };
+  const infoMs = o.infoMs ?? INFO_MS;   // ακινησία πριν από την ετικέτα (προεπιλογή ίδια με το 3D)
   const agnoise = o.agnoise ?? '.k2-karfitsa';
   valeStylPerasmatos(egg);
   const g = egg.createElementNS ? egg.createElementNS(SVGNS, 'g') : egg.createElement('g');
@@ -137,7 +138,7 @@ export function perasmaKatopsis(o = {}) {
       k = p ? o.vres(p[0], p[1], o.orofos?.()) : null;
     } catch { k = null; }
     if (fotise(k)) Y?.krypse();
-    if (trexon) { info = katharise(info); info = xr.setTimeout(deixeInfo, INFO_MS); }
+    if (trexon) { info = katharise(info); info = xr.setTimeout(deixeInfo, infoMs); }
   }
 
   function svise() {
@@ -155,7 +156,7 @@ export function perasmaKatopsis(o = {}) {
     thesi = { x: e.clientX, y: e.clientY };
     Y?.krypse();                                   // η ετικέτα ξαναβγαίνει μετά από INFO_MS ακινησίας
     info = katharise(info);
-    if (trexon) info = xr.setTimeout(deixeInfo, INFO_MS);
+    if (trexon) info = xr.setTimeout(deixeInfo, infoMs);
     if (anamoni == null) anamoni = xr.setTimeout(rotise, anamoniAktinas(xr.tora(), teleytaia, PERASMA_MS));
   }
 

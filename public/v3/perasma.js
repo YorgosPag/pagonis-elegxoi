@@ -24,6 +24,8 @@ const KEIMENO = 'input, textarea, select, [contenteditable=""], [contenteditable
 export const INFO_MS = 400;      // ακινησία πριν από την ετικέτα (300–500 ms: να μην αναβοσβήνει)
 export const PIESI_MS = 500;     // παρατεταμένο άγγιγμα
 const PIESI_PX = 8;              // πιο πολύ = σύρσιμο, όχι παρατεταμένο άγγιγμα
+/** Χρόνοι και κατώφλι αφής (ADR-01 σημ. 5): αλλάζουν ανά σελίδα με ctx.parametroi· οι σταθερές πάνω = ψευδώνυμα. */
+export const PROEPILOGES_PERASMATOS = Object.freeze({ infoMs: INFO_MS, piesiMs: PIESI_MS, piesiPx: PIESI_PX });
 
 /** ΕΠΙΛ-03: «K1.1 · Tab: επόμενο (1/2)»· σύνολο / μέρος πολλών στοιχείων: «Σύνολο ΣΚ-01 (6)» / «Μέρος ΚΓ-02 (3)». */
 export function keimenoYpopsifiou(h, feats, i, n) {
@@ -39,6 +41,7 @@ export { keimenoPerasmatos };
 
 export function perasma(ctx) {
   const { canvas, ev, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
+  const P = { ...PROEPILOGES_PERASMATOS, ...ctx.parametroi };
   let thesi = null;            // {x, y} του δείκτη πάνω στο 3D (clientX / clientY), ή null
   let lista = [];              // ένα χτύπημα ανά στοιχείο, από μπροστά προς τα πίσω (ctx.aktina)
   let i = -1, tab = false;     // ποιο φωτίζεται· tab = το διάλεξε ο θεατής με Tab
@@ -78,7 +81,7 @@ export function perasma(ctx) {
     clearTimeout(infoXronos); infoXronos = null; infoK = null;
     if (info) info.hidden = true;
   }
-  const anameneInfo = () => { clearTimeout(infoXronos); infoXronos = setTimeout(deixeInfo, INFO_MS); };
+  const anameneInfo = () => { clearTimeout(infoXronos); infoXronos = setTimeout(deixeInfo, P.infoMs); };
   function deixeInfo() {
     infoXronos = null;
     const h = lista[i];
@@ -118,7 +121,7 @@ export function perasma(ctx) {
   }
 
   canvas.addEventListener('pointermove', e => {
-    if (piesi?.id === e.pointerId && Math.hypot(e.clientX - piesi.x, e.clientY - piesi.y) <= PIESI_PX) return;   // ακόμη παρατεταμένο άγγιγμα
+    if (piesi?.id === e.pointerId && Math.hypot(e.clientX - piesi.x, e.clientY - piesi.y) <= P.piesiPx) return;   // ακόμη παρατεταμένο άγγιγμα
     if (piesi?.id === e.pointerId) { clearTimeout(piesi.t); piesi = null; }
     if (e.pointerType !== 'mouse' || e.buttons) { if (lista.length || infoXronos != null) svise(); thesi = null; return; }
     if (panoStoInfo(e)) return;
@@ -135,7 +138,7 @@ export function perasma(ctx) {
     if (lista.length) svise();
     if (!e.isPrimary) return;   // δύο δάχτυλα: τσίμπημα, όχι παρατεταμένο άγγιγμα
     const p = { id: e.pointerId, x: e.clientX, y: e.clientY, egine: false };
-    p.t = setTimeout(() => { p.egine = true; thesi = { x: p.x, y: p.y }; aktina(); deixeInfo(); }, PIESI_MS);
+    p.t = setTimeout(() => { p.egine = true; thesi = { x: p.x, y: p.y }; aktina(); deixeInfo(); }, P.piesiMs);
     piesi = p;
   }, { signal });
   const telosAfis = e => { if (piesi?.id === e.pointerId && !piesi.egine) { clearTimeout(piesi.t); piesi = null; } };
