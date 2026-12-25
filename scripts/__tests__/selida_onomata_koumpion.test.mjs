@@ -1,9 +1,10 @@
 // ADR-0017, «Τύπος πλήκτρων / οργάνωση εντολών», στις δύο αληθινές σελίδες σε Chromium:
 //   1. κάθε κουμπί έχει ορατή λέξη ή αριθμό, αλλιώς όνομα (aria-label) ή tooltip (title)·
 //   2. κάθε ομάδα «μία επιλογή από πολλές» (ακριβώς ένα πατημένο) είναι .k-seg, αλλιώς είναι δηλωμένη στο OMADES με λόγο·
-//   3. νέο κουμπί έξω από .k-seg έχει εντολή του μητρώου (data-entoli): όσα δεν έχουν σήμερα μετριούνται ανά περιέκτη.
-// Ελέγχονται όσα κουμπιά υπάρχουν στο DOM μετά το άνοιγμα του 3D, και τα κρυφά. Πάνελ που φτιάχνονται αργότερα (κάρτα στοιχείου,
-// παράθυρο απομόνωσης) τα ελέγχει το selida_koumpia_panel.test.mjs.
+//   3. νέο κουμπί έξω από .k-seg έχει εντολή του μητρώου (data-entoli): όσα δεν έχουν σήμερα μετριούνται ανά περιέκτη·
+//   4. τα κουμπιά που γεννιούνται όταν πατηθεί, ένα ένα, κάθε κουμπί της σελίδας έχουν κι αυτά όνομα.
+// Τα 1-3 κοιτούν όσα κουμπιά υπάρχουν στο DOM μετά το άνοιγμα του 3D, και τα κρυφά. Το 4 φτάνει ένα κλικ βαθιά· ό,τι θέλει επιλογή
+// στοιχείου ή δεύτερο κλικ (κάρτα στοιχείου, παράθυρο απομόνωσης) το ελέγχει όσο μπορεί το selida_koumpia_panel.test.mjs.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -97,6 +98,44 @@ for (const [selida, anoixe] of Object.entries(SELIDES)) {
       await s.trexe(PARAVASEIS);
       const p = await s.trexe(METRISI);
       assert.ok(p.xoris.includes('dokimi-symvolo') && p.omades.includes('dokimi-omada') && p.ektos['dokimi-omada'] === 2, 'ο έλεγχος πιάνει τις δοκιμαστικές παραβάσεις');
+    } finally { await s.kleise(); }
+  });
+}
+
+/**
+ * Πατά κάθε κουμπί που υπήρχε στην αρχή και μαζεύει όσα γεννήθηκαν στο μεταξύ, και όσα έσβησαν πριν από το τέλος.
+ * Τα παράθυρα του browser (print, prompt, επιλογή αρχείου) θα πάγωναν τη σελίδα: απαντούν αμέσως «άκυρο».
+ */
+const PATA_OLA = `
+  window.alert = window.print = () => {}; window.prompt = () => null; window.confirm = () => false;
+  const klik = HTMLInputElement.prototype.click;
+  HTMLInputElement.prototype.click = function () { if (this.type !== 'file') klik.call(this); };
+  const arxika = new Set(document.querySelectorAll('button')), nea = new Map();
+  let patimena = 0;
+  for (const b of arxika) {
+    if (!b.isConnected || b.disabled || b.closest('#eisodos') || /Αποσύνδεση/.test(b.textContent)) continue;
+    const apo = b.dataset.entoli || b.id || b.textContent.trim().slice(0, 30);
+    b.click(); patimena += 1;
+    await new Promise(r => setTimeout(r, 60));
+    for (const n of document.querySelectorAll('button')) if (!arxika.has(n) && !nea.has(n)) nea.set(n, apo);
+  }
+  const xoris = [...nea].filter(([b]) => !/[\\p{L}\\d]/u.test(b.textContent) && !b.getAttribute('aria-label')?.trim() && !b.title.trim())
+    .map(([b, apo]) => apo + ' → ' + (b.id || b.className || b.outerHTML.slice(0, 120)));
+  return { patimena, nea: nea.size, xoris };`;
+
+/** Κουμπί που στο κλικ φτιάχνει κουμπί χωρίς όνομα: ο έλεγχος πρέπει να το πιάσει. */
+const KRYFI_PARAVASI = `const b = document.createElement('button'); b.id = 'dokimi-anoigei'; b.textContent = 'Άνοιξε';
+  b.onclick = () => { b.onclick = null; b.insertAdjacentHTML('afterend', '<button id="dokimi-neo">×</button>'); };
+  document.body.append(b);`;
+
+for (const [selida, anoixe] of Object.entries(SELIDES)) {
+  test(`σελίδα ${selida}: έχουν όνομα και τα κουμπιά που φτιάχνονται μετά από κλικ`, EPILOGES, async () => {
+    const s = await anoixe();
+    try {
+      await s.trexe(KRYFI_PARAVASI);
+      const m = await s.trexe(PATA_OLA);
+      assert.ok(m.patimena > 40 && m.nea > 10, `πατήθηκαν κουμπιά και γεννήθηκαν νέα (${m.patimena}, ${m.nea})`);
+      assert.deepEqual(m.xoris, ['dokimi-anoigei → dokimi-neo'], 'μόνο η δοκιμαστική παράβαση· αλλιώς βάλε aria-label ή title (κουμπί που πατήθηκε → νέο κουμπί)');
     } finally { await s.kleise(); }
   });
 }
