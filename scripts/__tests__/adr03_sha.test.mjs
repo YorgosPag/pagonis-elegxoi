@@ -3,7 +3,8 @@
 // δεν το κρατά. Επιτρέπονται μόνο:
 // * συνθετικά: ένας χαρακτήρας επαναλαμβανόμενος ή η σειρά 0123456789abcdef·
 // * γνωστά διανύσματα δοκιμής (sha256 του κενού και του «abc», FIPS 180-2), που το τεστ τα υπολογίζει και δεν τα γράφει·
-// * φάκελοι με ρητό λόγο στον κατάλογο (κάρφωμα των actions σε SHA, αθροίσματα βιβλιοθηκών τρίτων).
+// * φάκελοι με ρητό λόγο στον κατάλογο (κάρφωμα των actions σε SHA, αθροίσματα βιβλιοθηκών τρίτων, αρχεία που
+//   παράγει εντολή και γράφουν το sha256 της πηγής τους, Κ-099· αυτά δηλώνουν στην πρώτη γραμμή «ΠΑΡΑΓΟΜΕΝΟ από»).
 // Όπως κάνουν οι μεγάλες ομάδες με τα «magic values» (π.χ. κανόνες no-magic-numbers / secret scanning με allowlist):
 // σάρωση μορφής, όχι λίστα τιμών, και κάθε εξαίρεση με λόγο.
 import { test } from 'node:test';
@@ -21,8 +22,9 @@ const DIANYSMATA = new Set(['', 'abc'].map(k => createHash('sha256').update(k).d
 export const EXAIRESEIS = Object.freeze({
   '.github/': 'κάρφωμα: κάθε εξωτερικό action καρφώνεται σε SHA 40 ψηφίων (ΡΟΗ-01)',
   'public/v3/vendor/': 'τρίτων: αθροίσματα και κώδικας βιβλιοθηκών τρίτων, όπως ήρθαν',
+  'public/v3/piges_kanonon.js': 'παραγόμενο: η εντολή scripts/piges_kanonon.mjs γράφει το sha256 κάθε πηγής του bim (ADR-0005, Κ-099)',
 });
-export const ANOTATO_EXAIRESEON = 2;
+export const ANOTATO_EXAIRESEON = 3;
 
 export function synthetiko(h) {
   const k = h.toLowerCase();
@@ -40,6 +42,8 @@ export function apotypomata(arxeia) {
   return ev;
 }
 
+/** Το αρχείο δηλώνει στην πρώτη γραμμή ότι το παράγει εντολή. */
+export const dilonetaiParagomeno = k => /^\/\/ ΠΑΡΑΓΟΜΕΝΟ από /.test(k);
 export const exairetai = (arxeio, exaireseis) => Object.keys(exaireseis).some(p => arxeio.startsWith(p));
 
 function arxeiaGit() {
@@ -70,6 +74,10 @@ test('ADR-0003 sha: βρίσκει αποτυπώματα 40 και 64 ψηφί�
   assert.equal(synthetiko([...DIANYSMATA][1].toUpperCase()), true, 'τα κεφαλαία δεν αλλάζουν την τιμή');
   assert.equal(exairetai('.github/workflows/x.yml', EXAIRESEIS), true);
   assert.equal(exairetai('scripts/.github/x', EXAIRESEIS), false);
+  assert.equal(dilonetaiParagomeno('// ΠΑΡΑΓΟΜΕΝΟ από x.mjs\nconst a = 1;'), true);
+  assert.equal(dilonetaiParagomeno('const a = 1;\n// ΠΑΡΑΓΟΜΕΝΟ από x.mjs'), false);
+  assert.equal(dilonetaiParagomeno('// όχι ΠΑΡΑΓΟΜΕΝΟ από x.mjs'), false);
+  assert.equal(dilonetaiParagomeno('// ΠΑΡΑΓΟΜΕΝΟ χωρίς εντολή'), false, 'η δήλωση λέει από ποια εντολή');
 });
 
 test('ADR-0003 sha: κανένα καρφωμένο αποτύπωμα στο repo εκτός των εξαιρέσεων', () => {
@@ -83,7 +91,10 @@ test('ADR-0003 sha: ο κατάλογος εξαιρέσεων έχει λόγο
   const ev = apotypomata(arxeia);
   assert.ok(Object.keys(EXAIRESEIS).length <= ANOTATO_EXAIRESEON);
   for (const [p, logos] of Object.entries(EXAIRESEIS)) {
-    assert.match(logos, /^(?:κάρφωμα|τρίτων): .{10,}/, `${p}: λείπει κατηγορία ή λόγος`);
+    assert.match(logos, /^(?:κάρφωμα|τρίτων|παραγόμενο): .{10,}/, `${p}: λείπει κατηγορία ή λόγος`);
+    if (logos.startsWith('παραγόμενο:')) {
+      assert.ok(dilonetaiParagomeno(arxeia[p] ?? ''), `${p}: παραγόμενο χωρίς δήλωση «ΠΑΡΑΓΟΜΕΝΟ από» στην πρώτη γραμμή`);
+    }
     assert.ok(ev.some(e => e.arxeio.startsWith(p)), `${p}: δεν έχει πια ευρήματα· βγάλ' το από τον κατάλογο`);
   }
 });
