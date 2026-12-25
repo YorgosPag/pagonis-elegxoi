@@ -1,4 +1,4 @@
-/* koino.css — κοινά σχέδια (design tokens) και στοιχεία για όλες τις σελίδες (φάσεις 1–2).
+/* koino.css — κοινά σχέδια (design tokens) και στοιχεία για όλες τις σελίδες (#116, φάσεις 1–2).
    Το πρώτο μπλοκ :root είναι ΑΥΤΟΥΣΙΟ αντίγραφο του :root των index.html και meleti.html·
    το τεστ scripts/__tests__/koino_css.test.mjs ελέγχει ότι δεν αποκλίνουν.
    Μία θεματική: φωτεινή/σκοτεινή με prefers-color-scheme μέσω light-dark().
