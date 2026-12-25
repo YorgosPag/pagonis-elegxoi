@@ -46,6 +46,8 @@ test('ρολό με παραμέτρους: στοίβα στο 0, 50 και 100
     await thesi(1, 0, false);
     await thesi(0, 20, true);
     // Εικόνα χωρίς τομή: μισό ρολό δείχνει λιγότερα, ανοιχτό τίποτα.
+    // Σε αργή μηχανή η προσαρμογή επιδόσεων (apodosi.js) σβήνει τις ακμές στα συνεχόμενα καρέ: θα έπεφτε ανάμεσα στις δύο λήψεις.
+    await s.trexe('__v3.apodosi.prosarmogi(false);');
     await s.trexe('__v3.tomi.orise({ orizontia: false });'); await s.trexe('__v3.kamera.iso();');
     await new Promise(r => setTimeout(r, 1200));
     const n = {};
