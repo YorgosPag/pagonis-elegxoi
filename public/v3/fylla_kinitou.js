@@ -25,8 +25,8 @@ export const MINIMATA_PANO = Object.freeze(['.meleti-v3-ekdosi']);
 export const PANO_PX = 80, DEXIA_PX = 132;
 
 export const KLASI = 'v3-fylla', KLASI_GRAMMIS = 'v3-fylla-grammi', KLASI_PROXY = 'v3-fylla-proxy', ID_STYL = 'v3-fylla-styl';
-/** Ύψος της γραμμής κουμπιών (px): στόχος αφής 44 px (WCAG 2.5.5) + 2 × 4 px. Το φύλλο ακουμπά από πάνω της. */
-export const YPSOS_GRAMMIS_PX = 52;
+/** Ύψος της γραμμής κουμπιών (px): στόχος αφής 44 px (WCAG 2.5.5) + 2 × 4 px + 1 px γραμμή. Το φύλλο ακουμπά από πάνω της. */
+export const YPSOS_GRAMMIS_PX = 53;
 /** Το φύλλο πιάνει ως τόσο από το ύψος του 3D· το υπόλοιπο μένει ορατό. */
 export const MEGISTO_YPSOS = '55%';
 
