@@ -7,6 +7,7 @@
 // Το χρώμα έρχεται από token του koino.css (σκοτεινό θέμα μέσω light-dark)· χρώμα και διαστάσεις είναι παράμετροι
 // με προεπιλογές.
 // Πρότυπο: WAI-ARIA disclosure (native <details>) και native buttons, ώστε να δουλεύει με πληκτρολόγιο (WCAG 2.1.1).
+import { pigaineSe } from './pigaine_se.js';
 import { zonesOrofou } from './zones_orofou.js';
 
 /** Ένδειξη της ζώνης: token του χρώματος, εφεδρικό χρώμα, ανύψωση πάνω από το δάπεδο της ζώνης (μ.), αδιαφάνεια. */
@@ -92,8 +93,7 @@ export function syndeseZones(THREE, v3, riza, { endeixi = {}, epiloges = {} } = 
   d.addEventListener?.('toggle', deixeEndeixi);
 
   const pigaine = async e => {
-    await v3?.epilogi?.polla?.([{ orofos: e.orofos, id: e.a }, { orofos: e.orofos, id: e.b }], 'nea', 'zones');
-    v3?.kamera?.estiasi?.();
+    await pigaineSe(v3, [{ orofos: e.orofos, id: e.a }, { orofos: e.orofos, id: e.b }], 'zones');
   };
 
   return () => {

@@ -2,6 +2,7 @@
 // Κάθε ομάδα: 0 / 50 / 100 %, ολισθητής, και λίστα «Χωρίς πηγή» (μέρη που δεν κινούνται, με λόγο) μέσα σε <details>.
 // Ελεγκτές: skiastraOrofon (skiastra_ifc.js) και epiplaOrofon (epipla_ifc.js)· ενημέρωση στο γεγονός 'orofoi' του v3.
 // Πρότυπο: WAI-ARIA toggle buttons (aria-pressed), native <input type=range> και <details> (πληκτρολόγιο, WCAG 2.1.1).
+import { pigaineSe } from './pigaine_se.js';
 
 /** Ποσοστό 0–1 → ακέραιο 0–100 για τον ολισθητή. */
 export const posostoApoT = t => Math.round(Math.min(1, Math.max(0, Number(t) || 0)) * 100);
@@ -10,11 +11,12 @@ export const posostoApoT = t => Math.round(Math.min(1, Math.max(0, Number(t) || 
 export const grammiChoris = x => `${x.orofos} · ${x.onoma || x.gid}${x.plithos > 1 ? ` (${x.plithos} μέρη)` : ''}: ${x.logos}`;
 
 /** ΚΙΝ-04 (εισιτήριο 711): οι ίδιες γραμμές μία φορά, με «× N» όταν επαναλαμβάνονται. Σειρά: η πρώτη εμφάνιση. */
-export function grammesChoris(l) {
+function omadesChoris(l) {
   const m = new Map();
   for (const x of l) { const g = grammiChoris(x); m.set(g, (m.get(g) || 0) + 1); }
-  return [...m].map(([g, n]) => (n > 1 ? `${g} × ${n}` : g));
+  return [...m].map(([keimeno, n]) => ({ keimeno, grammi: n > 1 ? `${keimeno} × ${n}` : keimeno }));
 }
+export const grammesChoris = l => omadesChoris(l).map(g => g.grammi);
 
 /**
  * ΚΙΝ-04 (εισιτήριο 711): η σύνοψη πάνω από τη λίστα μετρά ρολά / έπιπλα (μία εγγραφή = ένα), όχι διακριτές γραμμές: 7 ίδια ρολά = 7.
@@ -37,10 +39,10 @@ export const keimenoMiktis = e => (e ? `διάφορες θέσεις (${pososto
 /**
  * Συνδέει μία ομάδα κουμπιών (`el`) με έναν ελεγκτή κίνησης `c` ({pros, stoxos, metaXtisimo, choris, plithos}).
  * Όταν τα στοιχεία είναι σε διαφορετικές θέσεις (stoxos() = null) κανένα κουμπί δεν είναι πατημένο, ο ολισθητής δείχνει τον μέσο όρο και
- * δίπλα του γράφεται το εύρος. Ελεγκτής με arxiki(): και κουμπί «Αρχική θέση», όσο αυτή δεν είναι απλώς το 0 %.
+ * δίπλα του γράφεται το εύρος. `pigaine(στοιχεία)`: η γραμμή της λίστας γίνεται κουμπί που δείχνει τα στοιχεία της στο 3D. Ελεγκτής με arxiki(): και κουμπί «Αρχική θέση», όσο αυτή δεν είναι απλώς το 0 %.
  * Επιστρέφει την ενημέρωση, που καλείται όταν φορτώνει όροφος (κρύβει την ομάδα αν δεν υπάρχει τίποτα να δείξει).
  */
-export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στοιχείο', 'στοιχεία'] } = {}) {
+export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στοιχείο', 'στοιχεία'], pigaine = null } = {}) {
   if (!el || !c) return () => {};
   const r = el.querySelector('input'), d = el.querySelector('details');
   const koumpia = [...el.querySelectorAll('button')];
@@ -78,11 +80,16 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στ
     [r, ...koumpia].forEach(x => { if (x) x.disabled = !n; });
     if (d) {
       d.hidden = !l.length;
-      const grammes = grammesChoris(l);
+      const grammes = omadesChoris(l);
       d.querySelector('summary').textContent = synopsiChoris(l, onomata);
       d.querySelector('ul').replaceChildren(...grammes.map(g => {
         const li = doc.createElement('li');
-        li.textContent = g;
+        const l3d = pigaine ? l.filter(x => grammiChoris(x) === g.keimeno && x.orofos != null && Number.isInteger(x.index)) : [];
+        if (!l3d.length) { li.textContent = g.grammi; return li; }
+        const b = doc.createElement('button');
+        b.type = 'button'; b.textContent = g.grammi;
+        b.onclick = () => pigaine(l3d.map(x => ({ orofos: x.orofos, id: x.index })));
+        li.append(b);
         return li;
       }));
     }
@@ -108,8 +115,9 @@ export function syndeseKiniseis(THREE, v3, riza, {
   const Z = Promise.resolve(zones).catch(e => { console.warn('[v3] ζώνες λειτουργίας:', e); return null; });
   return Promise.all([moduls, Z]).then(([[S, E], Zm]) => {
     const o = { THREE, v3, raf, meiomeni };
-    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg, onomata: ['ρολό', 'ρολά'] }),
-                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'] }),
+    const pigaine = l => pigaineSe(v3, l, 'kiniseis');
+    const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg, onomata: ['ρολό', 'ρολά'], pigaine }),
+                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'], pigaine }),
                  Zm?.syndeseZones ? Zm.syndeseZones(THREE, v3, riza) : () => {}];
     const enimerose = () => ola.forEach(f => f());
     v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
