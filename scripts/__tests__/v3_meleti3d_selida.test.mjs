@@ -337,7 +337,7 @@ function psevtikosIlios(log) {
     tropos: t => { if (t === 'ilios' && !geo) { log.push(['arnisi']); return tropos; } tropos = t; log.push(['tropos', t]); return t; },
   };
 }
-const INDEX_IFC = { oikopedo: { geo_platos: 40.6834313, geo_mikos: 22.9111928 }, voras: { pigi: 'TrueNorth', gonia_moires: -12 } };
+const INDEX_IFC = { oikopedo: { geo_platos: 40.5, geo_mikos: 22.5 }, voras: { pigi: 'TrueNorth', gonia_moires: -12 } };
 const eggrafi = d => { const json = JSON.stringify(d); return { sha: sha(Buffer.from(json, 'utf8')), json }; };
 
 test('Ήλιος στη μελέτη: θέση έργου και βορράς από το index του IFC· αίτημα πριν φτάσει η θέση ⇒ μπαίνει μόλις φτάσει', async () => {
@@ -355,7 +355,7 @@ test('Ήλιος στη μελέτη: θέση έργου και βορράς α
   dose();
   await p.thesiErgou();
   assert.deepEqual(diadromes, ['index']);
-  assert.deepEqual(log.splice(0), [['vorras', 12], ['geo', { lat: 40.6834313, lon: 22.9111928 }],
+  assert.deepEqual(log.splice(0), [['vorras', 12], ['geo', { lat: 40.5, lon: 22.5 }],
     ['stigmi', '2026-12-21T12:00'], ['tropos', 'ilios']], 'το αίτημα του χρήστη ξαναμπαίνει');
   v3.ilios.katastasi = () => ({ tropos: 'ilios', minima: '' });
   assert.deepEqual(p.iliosKatastasi(), { tropos: 'ilios', minima: '' });

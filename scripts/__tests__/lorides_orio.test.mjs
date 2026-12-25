@@ -1,6 +1,6 @@
 // ΡΟΗ-04: αυτόματη επανεκκίνηση μετά το όριο χρήσης. Ψεύτικο ρολόι, ψεύτικος φάκελος, ψεύτικο claude· καμία αληθινή κλήση.
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -8,6 +8,7 @@ import {
   ANOXI_ANANEOSIS_MS, DOKIMI_XORIS_ORA_MS, apofasiSynexeias, entoliSynexeias, kleidomaMnimis, minymataLoridon, mnimiLoridon, oraAnaneosis,
   orioApoSfalma, synexeiaOriou,
 } from '../lorides.mjs';
+import { hashArxeiou, mnimiSynedrion, neaParadosi } from '../kathari_synexeia.mjs';
 
 const T0 = new Date(2026, 11, 18, 19, 0, 0).getTime();   // 19:00 τοπική
 const ORIO = { session_id: 's-1', cwd: 'C:\\pagonis-elegxoi', apo: new Date(T0).toISOString(), ananeosi: new Date(T0 + 3600_000).toISOString() };
@@ -67,42 +68,51 @@ describe('apofasiSynexeias', () => {
 });
 
 describe('synexeiaOriou', () => {
-  const trexeKlisi = () => { const kliseis = []; return { kliseis, trexe: (e, o, opt) => { kliseis.push({ e, o, opt }); return { status: 0 }; } }; };
-  const ap = { log: () => {} };
-  test('την ώρα της ανανέωσης τρέχει ΜΙΑ φορά claude -p --resume στο cwd της λωρίδας· το κλείδωμα φεύγει', () => {
-    const f = fakelos(), m = mnimiLoridon(f), k = kleidomaMnimis(f), { kliseis, trexe } = trexeKlisi();
-    m.grapse('Β', { lorida: 'Β', katastasi: 'orio', orio: ORIO });
-    const tora = T0 + 3600_000 + ANOXI_ANANEOSIS_MS;
-    assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, ...ap }), 'trexe');
+  const tora = T0 + 3600_000 + ANOXI_ANANEOSIS_MS;
+  const stisimo = () => {
+    const f = fakelos(), m = mnimiLoridon(f), sm = mnimiSynedrion(f), kliseis = [], mhnymata = [];
+    const simeioma = join(f, 'simeioma.md');
+    writeFileSync(simeioma, 'επόμενο βήμα: δοκιμή');
+    sm.grapseSynedria('Β', 's-1', { cwd: f, ora: ORIO.apo, katastasi: 'stamatise', simeioma: { ora: ORIO.apo, hash: hashArxeiou(simeioma) } });
+    sm.grapseParadosi('Β', neaParadosi({ sid: 's-1', cwd: f, aitia: 'orio', tora: T0, ananeosi: ORIO.ananeosi, permission_mode: 'auto' }));
+    const trexe = (e, o, opt) => { kliseis.push({ e, o, opt }); sm.grapseSynedria('Β', 'nea-1', { cwd: f, ora: new Date(tora).toISOString(), katastasi: 'zei' }); return { status: 0 }; };
+    const d = { m, trexe, tora, simeioma, neoId: () => 'nea-1', frouros: () => null, ergo: () => ({ efikto: true }), log: x => mhnymata.push(x) };
+    return { f, m, sm, k: kleidomaMnimis(f), kliseis, mhnymata, d };
+  };
+  test('την ώρα της ανανέωσης ξεκινά ΜΙΑ νέα συνομιλία, ποτέ --resume· το κλείδωμα φεύγει', () => {
+    const { f, k, sm, kliseis, d } = stisimo();
+    assert.equal(synexeiaOriou('Β', { ...d, tora: T0 + 60_000 }), 'oxi-akoma');
+    assert.equal(synexeiaOriou('Β', d), 'trexe');
+    assert.equal(synexeiaOriou('Β', d), 'kanena');
     assert.equal(kliseis.length, 1);
     const { e, o, opt } = kliseis[0];
-    assert.match(e, /claude/); assert.deepEqual(o.slice(0, 1), ['-p']);
-    assert.ok(o.includes('--resume') && o[o.indexOf('--resume') + 1] === 's-1');
-    assert.match(o[1], /lorides\.mjs pr Β/);
-    assert.equal(opt.cwd, ORIO.cwd); assert.equal(opt.shell, false);
+    assert.match(e, /claude/); assert.equal(o[0], '-p');
+    assert.ok(!o.includes('--resume') && !o.includes('--continue') && !o.includes('--bare'));
+    assert.equal(o[o.indexOf('--session-id') + 1], 'nea-1');
+    assert.match(o[1], /simeioma\.md/); assert.match(o[1], /git status/); assert.match(o[1], /lorides\.mjs pr Β/);
+    assert.equal(opt.cwd, f); assert.equal(opt.shell, false); assert.equal(opt.env.PAGONIS_SYNEXEIA, 'nea-1');
     assert.equal(k.kleidomeno('Β', tora), false);
-    // η δοκιμή καταγράφηκε: αν δεν ξεκίνησε, η επόμενη (ακόμη «τώρα» από την ώρα) δεν ξανατρέχει αμέσως όταν δεν υπάρχει ώρα
-    assert.ok(m.diavase('Β').orio.dokimi);
+    assert.equal(sm.paradosi('Β', 's-1').katastasi, 'egine');
   });
   test('ENOENT (δεν βρέθηκε το claude) ⇒ καθαρό μήνυμα στο log και το κλείδωμα φεύγει', () => {
-    const f = fakelos(), m = mnimiLoridon(f), k = kleidomaMnimis(f), mhnymata = [];
-    m.grapse('Β', { lorida: 'Β', katastasi: 'orio', orio: ORIO });
-    const tora = T0 + 3600_000 + ANOXI_ANANEOSIS_MS;
+    const { k, sm, mhnymata, d } = stisimo();
     const trexe = () => ({ status: null, error: Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' }) });
-    assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, log: s => mhnymata.push(s) }), 'trexe');
+    assert.equal(synexeiaOriou('Β', { ...d, trexe }), 'trexe');
     assert.ok(mhnymata.some(s => /δεν βρέθηκε το claude/.test(s) && /PAGONIS_CLAUDE/.test(s)), mhnymata.join(' | '));
     assert.ok(!mhnymata.some(s => /η συνέχεια τελείωσε/.test(s)));
     assert.equal(k.kleidomeno('Β', tora), false);
+    assert.equal(sm.paradosi('Β', 's-1').katastasi, 'ekkremei');
+    assert.equal(sm.simera('Β', tora), 0);
   });
-  test('κλειδωμένο ή σε παύση ⇒ δεν τρέχει τίποτα· χωρίς όριο ⇒ τίποτα', () => {
-    const f = fakelos(), m = mnimiLoridon(f), k = kleidomaMnimis(f), { kliseis, trexe } = trexeKlisi();
-    const tora = T0 + 24 * 3600_000;
-    assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, ...ap }), 'kanena');
-    m.grapse('Β', { lorida: 'Β', katastasi: 'orio', orio: ORIO });
+  test('κλειδωμένο ή σε παύση ⇒ δεν τρέχει τίποτα· παλιό «orio» χωρίς παράδοση ⇒ τίποτα', () => {
+    const { m, k, kliseis, d } = stisimo();
+    const adeio = mnimiLoridon(fakelos());
+    adeio.grapse('Β', { lorida: 'Β', katastasi: 'orio', orio: ORIO });
+    assert.equal(synexeiaOriou('Β', { ...d, m: adeio }), 'kanena');
     k.kleidose('Β', tora - 1000);
-    assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, ...ap }), 'kleidomeno');
+    assert.equal(synexeiaOriou('Β', d), 'kleidomeno');
     k.xekleidose('Β'); m.valePausi('Β', true);
-    assert.equal(synexeiaOriou('Β', { m, kleidoma: k, trexe, tora, ...ap }), 'pausi');
+    assert.equal(synexeiaOriou('Β', d), 'pausi');
     assert.equal(kliseis.length, 0);
   });
   test('παλιό (κολλημένο) κλείδωμα λήγει', () => {
@@ -112,7 +122,7 @@ describe('synexeiaOriou', () => {
     assert.equal(k.kleidomeno('Α', T0 + 4 * 3600_000), false);
   });
   test('η εντολή: στη λωρίδα Α η δική της εντολή pr', () => {
-    assert.match(entoliSynexeias('Α', ORIO).orismata[1], /lorides\.mjs pr Α/);
+    assert.match(entoliSynexeias('Α', { ...ORIO, aitia: 'orio' }, { nea: 'n', simeioma: 'x.md' }).orismata[1], /lorides\.mjs pr Α/);
   });
 });
 
