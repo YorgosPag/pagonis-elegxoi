@@ -51,8 +51,8 @@ const EKTOS_MITROOU = {
 
 /** Το ίδιο, για κουμπιά που γεννιούνται μετά από κλικ: τα περισσότερα που φάνηκαν μαζί. */
 const EKTOS_META_KLIK = {
-  elegxoi: { td: 3, layers: 2, v3op: 3, 'v3-dentro-ergaleia': 2, 'v3-dentro-gr': 2, 'sel-diat': 1 },
-  meleti: { rb: 7, body: 1 },
+  elegxoi: { td: 3, layers: 2, v3op: 3, 'v3-dentro-ergaleia': 2, 'v3-dentro-gr': 2 },
+  meleti: { rb: 7 },
 };
 
 /** Τρέχει στη σελίδα: ομάδες με ακριβώς ένα πατημένο κουμπί, έξω από .k-seg. Μενού και καρτέλες έχουν δικό τους σχήμα (role menu / tablist). */
@@ -159,7 +159,7 @@ const PATA_OLA = `
 const KRYFI_PARAVASI = `const b = document.createElement('button'); b.id = 'dokimi-anoigei'; b.textContent = 'Άνοιξε';
   b.onclick = () => { b.onclick = null; b.insertAdjacentHTML('afterend', '<button id="dokimi-neo">×</button><div id="dokimi-nea-omada"><button aria-pressed="true">Α</button><button aria-pressed="false">Β</button></div>');
     const n = document.querySelector('#dokimi-neo'); n.onclick = () => { n.onclick = null; n.insertAdjacentHTML('afterend', '<button id="dokimi-deytero">×</button>'); }; };
-  document.body.append(b);`;
+  const d = document.createElement('div'); d.id = 'dokimi-klik'; d.append(b); document.body.append(d);`;
 
 for (const [selida, anoixe] of Object.entries(SELIDES)) {
   test(`σελίδα ${selida}: έχουν όνομα, κοινή μορφή ομάδας και εντολή του μητρώου και τα κουμπιά που φτιάχνονται μετά από κλικ`, EPILOGES, async () => {
@@ -172,7 +172,7 @@ for (const [selida, anoixe] of Object.entries(SELIDES)) {
       const gnostes = { ...OMADES[selida], ...OMADES_META_KLIK[selida] };
       assert.deepEqual(m.omades.filter(o => !Object.hasOwn(gnostes, o.split(' → ').at(-1))), ['dokimi-anoigei → dokimi-nea-omada'],
         'μόνο η δοκιμαστική παράβαση· αλλιώς κάνε τη νέα ομάδα .k-seg (ADR-0017)');
-      assert.deepEqual(Object.entries(m.ektos).filter(([p, n]) => n > (EKTOS_META_KLIK[selida][p] ?? 0)), [['dokimi-nea-omada', 2]],
+      assert.deepEqual(Object.entries(m.ektos).filter(([p, n]) => n > (EKTOS_META_KLIK[selida][p] ?? 0)).sort(), [['dokimi-klik', 2], ['dokimi-nea-omada', 2]],
         'μόνο η δοκιμαστική παράβαση· αλλιώς γράψε την εντολή του νέου κουμπιού στο public/v3/mitroo_entolon.js (ADR-0017)');
     } finally { await s.kleise(); }
   });
