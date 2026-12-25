@@ -1,6 +1,6 @@
-// ΚΙΝ-02: κουμπιά «Ρολά» και «Έπιπλα» στις δύο σελίδες (ΕΛΕΓΧΟΙ.html, meleti.html), ένα κοινό module (μία πηγή).
+// ΚΙΝ-02: κουμπιά «Ρολά», «Έπιπλα» και «Φύλλα» στις δύο σελίδες (ΕΛΕΓΧΟΙ.html, meleti.html), ένα κοινό module (μία πηγή).
 // Κάθε ομάδα: 0 / 50 / 100 %, ολισθητής, και λίστα «Χωρίς πηγή» (μέρη που δεν κινούνται, με λόγο) μέσα σε <details>.
-// Ελεγκτές: skiastraOrofon (skiastra_ifc.js) και epiplaOrofon (epipla_ifc.js)· ενημέρωση στο γεγονός 'orofoi' του v3.
+// Ελεγκτές: skiastraOrofon (skiastra_ifc.js), epiplaOrofon (epipla_ifc.js), fyllaOrofonKinisi (fylla_ifc.js)· ενημέρωση στο 'orofoi' του v3.
 // Πρότυπο: WAI-ARIA toggle buttons (aria-pressed), native <input type=range> και <details> (πληκτρολόγιο, WCAG 2.1.1).
 import { pigaineSe } from './pigaine_se.js';
 
@@ -97,15 +97,57 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στ
   };
 }
 
+/** Οι επιλογές «Ποια» της ομάδας «Φύλλα». Το «Κύριο» φαίνεται μόνο όταν κάποιο κούφωμα το δηλώνει στα δεδομένα. */
+export const POIA_FYLLA = Object.freeze([['ola', 'Όλα'], ['epilegmena', 'Επιλεγμένα'], ['kyrio', 'Κύριο']]);
+/** Οι λειτουργίες της ομάδας «Φύλλα». Η επιλογή φαίνεται μόνο όταν κάποιο στοιχείο δηλώνει ανάκλιση. */
+export const LEITOURGIES_UI = Object.freeze([['ANOIGMA', 'Άνοιγμα'], ['ANAKLISI', 'Ανάκλιση']]);
+
 /**
- * Φορτώνει τους δύο ελεγκτές και τους δένει στα #kinRola και #kinEpipla μέσα στη `riza` (το document της σελίδας ή
+ * Η ομάδα «Φύλλα»: ό,τι η syndeseKinisi, και δύο λίστες επιλογής (native <select>, πληκτρολόγιο): «Ποια» (όλα / επιλεγμένα / κύριο)
+ * και «Λειτουργία» (άνοιγμα / ανάκλιση). Τα κουμπιά και ο ολισθητής κινούν μόνο όσα περνούν το «Ποια»· τα άλλα μένουν όπου είναι.
+ * `c` = fyllaOrofonKinisi· `epilegmena()` = [{orofos, id}] της επιλογής του v3· `filtroEpilegmenon` από το fylla_ifc.js.
+ */
+export function syndeseFylla(el, c, { doc = el?.ownerDocument, epilegmena = () => [], filtroEpilegmenon = null, pigaine = null } = {}) {
+  if (!el || !c) return () => {};
+  let poia = 'ola';
+  const filtro = () => (poia === 'epilegmena' && filtroEpilegmenon ? filtroEpilegmenon(epilegmena() || [])
+    : poia === 'kyrio' ? x => x.kyrio === true : null);
+  const d = el.querySelector('details');
+  const lista = (etiketa, epiloges, allaxe) => {
+    const lab = doc.createElement('label'), sel = doc.createElement('select');
+    lab.textContent = etiketa;
+    const opt = epiloges.map(([v, k]) => { const o = doc.createElement('option'); o.value = v; o.textContent = k; return o; });
+    sel.replaceChildren(...opt);
+    sel.onchange = () => allaxe(sel.value);
+    lab.append(sel);
+    el.insertBefore(lab, d);
+    return { lab, sel, opt };
+  };
+  const ce = { ...c, pros: (t, o) => c.pros(t, { ...o, filtro: filtro() }) };
+  const enimeroseOmada = syndeseKinisi(el, ce, { doc, onomata: ['φύλλο', 'φύλλα'], pigaine });
+  const P = lista('Ποια', POIA_FYLLA, v => { poia = v; });
+  const L = lista('Λειτουργία', LEITOURGIES_UI, v => { c.allaxeLeitourgia(v); enimerose(); });
+  const kyrio = P.opt[POIA_FYLLA.findIndex(([v]) => v === 'kyrio')];
+  function enimerose() {
+    enimeroseOmada();
+    const meKyrio = !!c.exeiKyria?.();
+    kyrio.hidden = kyrio.disabled = !meKyrio;
+    if (!meKyrio && poia === 'kyrio') { poia = 'ola'; P.sel.value = 'ola'; }
+    L.lab.hidden = !c.exeiAnaklisi?.();
+    L.sel.value = c.leitourgia?.() ?? 'ANOIGMA';
+  }
+  return enimerose;
+}
+
+/**
+ * Φορτώνει τους τρεις ελεγκτές και τους δένει στα #kinRola, #kinEpipla και #kinFylla μέσα στη `riza` (το document της σελίδας ή
  * στοιχείο του): το module δεν αγγίζει καθολικά (ΟΡΟΣ του v3). `raf` / `meiomeni` από το παράθυρο της ρίζας· `moduls` μόνο για τα τεστ.
  * @returns {Promise<{enimerose: () => void, katastrofi: () => void}>} η κοινή ενημέρωση (ήδη δεμένη στο 'orofoi') και
  *   η αποσύνδεση (v3.off του 'orofoi', όπως στα anthropaki_ui.js / epipeda_ui.js)
  */
 export function syndeseKiniseis(THREE, v3, riza, {
   raf, meiomeni,
-  moduls = Promise.all([import('./skiastra_ifc.js'), import('./epipla_ifc.js')]),
+  moduls = Promise.all([import('./skiastra_ifc.js'), import('./epipla_ifc.js'), import('./fylla_ifc.js')]),
   zones = import('./zones_ui.js'),
 } = {}) {
   const egg = riza?.ownerDocument || riza, para = egg?.defaultView;
@@ -113,11 +155,16 @@ export function syndeseKiniseis(THREE, v3, riza, {
   meiomeni ||= () => !!para?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   // ΖΩΝΕΣ-ΛΕΙΤ-01: η λίστα συγκρούσεων ζωνών μπαίνει δίπλα στα «Έπιπλα»· αν δεν φορτώσει, τα κουμπιά δουλεύουν κανονικά.
   const Z = Promise.resolve(zones).catch(e => { console.warn('[v3] ζώνες λειτουργίας:', e); return null; });
-  return Promise.all([moduls, Z]).then(([[S, E], Zm]) => {
+  return Promise.all([moduls, Z]).then(([[S, E, F], Zm]) => {
     const o = { THREE, v3, raf, meiomeni };
     const pigaine = l => pigaineSe(v3, l, 'kiniseis');
     const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg, onomata: ['ρολό', 'ρολά'], pigaine }),
                  syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'], pigaine }),
+                 // σελίδα χωρίς #kinFylla: τίποτα (ούτε ελεγκτής που θα κινούσε τα ίδια φύλλα με άλλον μηχανισμό)
+                 F?.fyllaOrofonKinisi && riza?.querySelector('#kinFylla')
+                   ? syndeseFylla(riza.querySelector('#kinFylla'), F.fyllaOrofonKinisi(o), { doc: egg, pigaine,
+                     epilegmena: () => v3.epilogi?.epilegmena?.() ?? [], filtroEpilegmenon: F.filtroEpilegmenon })
+                   : () => {},
                  Zm?.syndeseZones ? Zm.syndeseZones(THREE, v3, riza) : () => {}];
     const enimerose = () => ola.forEach(f => f());
     v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
