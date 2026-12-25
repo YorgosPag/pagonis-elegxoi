@@ -15,7 +15,9 @@ test('έλεγχος έκδοσης: ίδιο sha256 ⇒ «ίδια»· άλλο
   assert.equal(alli.katastasi, 'alli');
   assert.match(alli.minima, /η μελέτη βγήκε από άλλη έκδοση του μοντέλου/);
   assert.match(alli.minima, /ALLO\.ifc/);
-  assert.equal(elegxosEkdosis(par, { pigi_ifc: { sha256: B } }).katastasi, 'alli', 'και από το pigi_ifc');
+  // ΑΝΕΒ-ΑΡΘ-01: το pigi_ifc είναι το IFC του εμπλουτισμού, όχι της γεωμετρίας: ποτέ «ίδια» από αυτό
+  assert.equal(elegxosEkdosis(par, { pigi_ifc: { sha256: A } }).katastasi, 'agnosti', 'όχι από το pigi_ifc');
+  assert.equal(elegxosEkdosis(par, { pigi: { sha256: A }, pigi_ifc: { sha256: B } }).katastasi, 'idia', 'άλλο IFC εμπλουτισμού');
   const ag = elegxosEkdosis(par, { pigi: { eggrafo: 'ALLO.ifc' } });
   assert.equal(ag.katastasi, 'agnosti');
   assert.match(ag.minima, /Δεν επιβεβαιώνεται η έκδοση/);

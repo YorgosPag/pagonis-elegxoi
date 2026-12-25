@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ORIO_FIREBASE_MS } from '../koina.mjs';
 import { trexeMeOrio } from '../me_orio.mjs';
+import { stisimoGlb } from './glb_pseytiko.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const PIGI = readFileSync(join(REPO, 'scripts/sygxronismos.mjs'), 'utf8');
@@ -419,6 +420,73 @@ describe('ΑΝΕΒ-03: ειδοποιήσεις Telegram του ανεβάσμα
     assert.equal(t.k().xoris_klasi, undefined);
     assert.equal(t.gyros().kodikos, 0);
     assert.deepEqual(t.kliseis(), []);
+  });
+
+  test('ΑΝΕΒ-ΑΡΘ-01: "glb_arthroseis" → νέο αποτύπωμα, αρθρώσεις και αναφορά στη βάση· αποτυχία → χωριστή σημείωση, ένα μήνυμα, νέα δοκιμή', () => {
+    const t = me(anevasmeno());
+    // ψεύτικες εντολές στη θέση της Python, στο αντίγραφο: το trexeMeOrio τρέχει τα «-m pagonis_bim …» με node
+    copyFileSync(t.p('scripts/me_orio.mjs'), t.p('scripts/me_orio_arxiko.mjs'));
+    copyFileSync(join(REPO, 'scripts/__tests__/glb_pseytiko.mjs'), t.p('scripts/glb_pseytiko.mjs'));
+    writeFileSync(t.p('scripts/pseytiki_python.mjs'), `import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { pseytikiGlbArthroseis, pseytikiGlbKlasi } from './glb_pseytiko.mjs';
+const [, , entoli, eisodos, ifc, exodos] = process.argv.slice(2);
+if (entoli === 'glb-klasi') pseytikiGlbKlasi(eisodos, exodos, { ifc });
+else if (existsSync(join(process.env.PSEYTIKO, 'xalasmenes_arthroseis'))) { console.error('✗ glb-arthroseis: δοκιμαστικό σφάλμα'); process.exit(2); }
+else pseytikiGlbArthroseis(eisodos, exodos, { ifc, provlimata: [{ gid: 'G7', onoma: 'x', provlima: 'y'.repeat(Number(process.env.MIKOS_ANAFORAS || 1)) }] });
+`);
+    writeFileSync(t.p('scripts/me_orio.mjs'), `import { trexeMeOrio as arxiko } from './me_orio_arxiko.mjs';
+import { fileURLToPath } from 'node:url';
+export * from './me_orio_arxiko.mjs';
+const P = fileURLToPath(new URL('./pseytiki_python.mjs', import.meta.url));
+export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execPath, [P, ...o], ...x) : arxiko(e, o, ...x));
+`);
+    mkdirSync(t.p('glb'));
+    const s = stisimoGlb(t.p('glb'), { pigi: { eggrafo: 'GEO.ifc', sha256: 'a'.repeat(64) } });
+    writeFileSync(join(s.m, VIV), 'lib');
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    const grapse = o => { Object.assign(conf.erga.dokimi, o); writeFileSync(t.p('config.json'), JSON.stringify(conf)); };
+    const vasi = k => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'))[k];
+    grapse({ montela: s.m, glb_klasi: s.rythm });
+    let r = t.gyros('--tora');
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON);
+    assert.equal(vasi('anafora_arthroseis'), undefined, 'χωρίς ρύθμιση: όπως πριν');
+    const prin = t.k().montela;
+
+    writeFileSync(t.p('xalasmenes_arthroseis'), '');
+    grapse({ glb_arthroseis: {} });
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON, 'νέο κλειδί → νέο αποτύπωμα');
+    assert.notEqual(t.k().montela, prin);
+    assert.equal(t.k().xoris_arthroseis.montela, t.k().montela);
+    assert.equal(t.k().xoris_klasi, undefined, 'η κλάση IFC μπήκε κανονικά');
+    assert.equal(minymata(t).length, 1);
+    assert.match(minymata(t)[0], /ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-arthroseis: .*δοκιμαστικό σφάλμα.*ΧΩΡΙΣ αρθρώσεις.*Νέα δοκιμή κάθε 10'\.$/s);
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [], 'όχι κάθε λεπτό');
+
+    rmSync(t.p('xalasmenes_arthroseis'));
+    t.allaxeK({ xoris_arthroseis: { ...t.k().xoris_arthroseis, ms: Date.now() - 601_000 } });
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON, 'νέα δοκιμή μετά από 10\'');
+    assert.equal(t.k().xoris_arthroseis, undefined);
+    assert.ok(t.istoriko().some(x => x.includes('έχει πλέον αρθρώσεις')));
+    assert.equal(JSON.parse(vasi('anafora_arthroseis')).provlimata.length, 1);
+    assert.match(Buffer.from(JSON.parse(vasi('st')).b64, 'base64').toString('utf8'), /"arth":/);
+    assert.equal(JSON.parse(vasi('index')).pigi.sha256, 'a'.repeat(64));
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [], 'τα provlimata δεν φέρνουν νέα δοκιμή');
+    assert.equal(minymata(t).length, 1);
+
+    // GLB με αρθρώσεις που δεν περνούν το etoimase (αναφορά πάνω από το όριο της βάσης) → ένα βήμα πίσω: glb-klasi, όχι αρχικά
+    const x = spawnSync(process.execPath, [t.p('scripts/montela.mjs'), 'dokimi', '--elegxos'], { cwd: t.R, env: { ...t.env, MIKOS_ANAFORAS: '10000001' }, encoding: 'utf8' });
+    assert.equal(x.status, 0, x.stderr);
+    assert.match(x.stdout, /ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-arthroseis: τα GLB με αρθρώσεις δεν περνούν τον έλεγχο/);
+    assert.doesNotMatch(x.stdout, /ΧΩΡΙΣ κλάση IFC|anafora_arthroseis/);
+    assert.match(x.stdout, /✓ Έλεγχος εντάξει/);
   });
 
   test('αποτυχία ανεβάσματος → ένα μήνυμα με αιτία· ίδιο σφάλμα δεν ξαναστέλνεται· λύση → «λειτουργεί ξανά»', () => {
