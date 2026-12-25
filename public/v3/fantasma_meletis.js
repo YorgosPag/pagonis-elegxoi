@@ -117,9 +117,9 @@ export function fantasmaStroseon({ THREE, riza, stoxoi = [], adiafaneia = ADIAFA
  * otanKatharistei() ειδοποιεί τη σελίδα (π.χ. κρύβει το κουμπί επιστροφής), όποιος κι αν καθάρισε. prin() τρέχει πριν
  * αλλάξει οποιοδήποτε υλικό (δείξιμο ή επαναφορά): σβήνει τους άλλους τονισμούς (κλικ, πέρασμα), ώστε τα υλικά να
  * επιστρέφουν με τη σειρά που μπήκαν.
- * @param {{THREE, v3: {emfanisi?, kamera?, sxediase?}, plaisio: object, omada: object, doc?: Document, otanKatharistei?: () => void, prin?: () => void}} r
+ * @param {{THREE, v3: {emfanisi?, kamera?, sxediase?}, plaisio: object, omada: object, doc: Document, otanKatharistei?: () => void, prin?: () => void}} r
  */
-export function fantasma3d({ THREE, v3, plaisio, omada, doc = globalThis.document, otanKatharistei = null, prin = null } = {}) {
+export function fantasma3d({ THREE, v3, plaisio, omada, doc, otanKatharistei = null, prin = null } = {}) {
   let tora = null, proigoumeni = null;
   const elegktis = { get energo() { return tora ? 1 : null; }, katharise: () => katharise() };
   const xeEsc = deseEsc(doc, elegktis);
