@@ -1,7 +1,7 @@
-// ΣΥΓ-08 (#385, «ΣΥΓ-3D — ✅ ΕΓΚΡΙΘΗΚΕ»): τα έγγραφα του στοιχείου (IfcDocumentReference / IfcDocumentInformation) στην
+// ΣΥΓ-08 («ΣΥΓ-3D — ✅ ΕΓΚΡΙΘΗΚΕ»): τα έγγραφα του στοιχείου (IfcDocumentReference / IfcDocumentInformation) στην
 // κάρτα του 3D, όπως τα «Documents» / links της κάρτας στο Autodesk Viewer και στο BIMcollab Zoom.
-// Δεδομένα ΜΟΝΟ από την εξαγωγή ΣΥΓ-Δ (pagonis-bim #53, `dedomena_3d_index.json` → `eggrafa[]`, Κ-099) μέσω του ΚΟΙΝΟΥ
-// φορτωτή dedomena3d.js (#377): αρκεί το index (κάθε έγγραφο έχει τα GlobalId του στο `stoixeia`), κανένας όροφος δεν
+// Δεδομένα ΜΟΝΟ από την εξαγωγή ΣΥΓ-Δ (pagonis-bim, `dedomena_3d_index.json` → `eggrafa[]`, Κ-099) μέσω του ΚΟΙΝΟΥ
+// φορτωτή dedomena3d.js: αρκεί το index (κάθε έγγραφο έχει τα GlobalId του στο `stoixeia`), κανένας όροφος δεν
 // φορτώνεται γι' αυτό. Σύνδεσμος γίνεται ΜΟΝΟ μια απόλυτη διεύθυνση http(s) χωρίς στοιχεία χρήστη· ό,τι άλλο (τοπική
 // διαδρομή, javascript:, data:, file:) φαίνεται ως απλό κείμενο. Κανένα πλήκτρο (οι σύνδεσμοι είναι ήδη στη σειρά Tab),
 // κανένα καθολικό της σελίδας (ΟΡΟΣ του v3): ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου. Χρώματα από τα tokens.
@@ -77,7 +77,7 @@ export function eggrafaDedomena(dedomena3d) {
   };
 }
 
-// ADR-0017 (#639): μόνο tokens του koino.css, χωρίς εφεδρικά hex. Τίτλος ομάδας = --fs-sm + --fw-semibold, δευτερεύον = --fs-xs.
+// ADR-0017: μόνο tokens του koino.css, χωρίς εφεδρικά hex. Τίτλος ομάδας = --fs-sm + --fw-semibold, δευτερεύον = --fs-xs.
 const STYL = `.v3-eggrafa{margin:var(--sp-3) 0 0;color:var(--ink)}
 .v3-eggrafa h3{margin:0 0 var(--sp-1);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
 .v3-eggrafa ul{list-style:none;margin:0;padding:0}
