@@ -155,3 +155,9 @@ test('docs/adr: κάθε ADR έχει τα υποχρεωτικά τμήματα
   assert.ok(Object.keys(arxeia).length >= 3, 'το docs/adr έχει πρότυπο, ευρετήριο και τουλάχιστον ένα ADR');
   assert.deepEqual(elegxosAdr(arxeia, p => existsSync(join(RIZA, p))), []);
 });
+
+test('το AGENTS.md στέλνει κάθε πράκτορα στο ευρετήριο των ADR και ζητά νέο ADR όταν αλλάζει απόφαση', () => {
+  const kanones = readFileSync(join(RIZA, 'AGENTS.md'), 'utf8');
+  assert.match(tmima(kanones, kanones.match(/^## Ροή εργασίας.*$/m)?.[0] ?? '') || '', /`docs\/adr\/README\.md`.*αλλαγή απόφασης = νέο ADR/);
+  assert.match(readFileSync(join(RIZA, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md$/m, 'το CLAUDE.md φορτώνει το AGENTS.md');
+});
