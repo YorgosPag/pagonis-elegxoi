@@ -37,7 +37,7 @@ export function anthropakiUI(ctx) {
   // ADR-0017: κουμπιά = .k-btn .k-btn--pykno του koino.css (32 px, 44 px = --touch με pointer:coarse, WCAG 2.5.8)·
   // εδώ μόνο ό,τι χρειάζεται πάνω στο 3D (σκιά, πλάτος των τετράγωνων κουμπιών, καμία χειρονομία του browser)
   const KL_KOUMPI = 'k-btn k-btn--pykno';
-  const koumpiStyl = { minWidth: '32px', boxShadow: 'var(--sk-2)', touchAction: 'none' };
+  const koumpiStyl = { minWidth: 'max(32px, var(--stoxos-afis, 0px))', boxShadow: 'var(--sk-2)', touchAction: 'none' };
   // ύψος ματιού από το ?matia= (κομμένο στα όρια, ctx.oriaMatiou ή ORIA_MATIOU)· αλλάζει ζωντανά από το πεδίο
   const oria = ctx.oriaMatiou ?? ORIA_MATIOU, dv = egg.defaultView;
   let ypsos = ypsosApoUrl(dv?.location?.search, oria);
