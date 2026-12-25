@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { trexeAsync } from './gh_async.mjs';
+import { katataxiDoulion } from './lorides.mjs';
 
 export const REPOS = ['YorgosPag/pagonis-elegxoi', 'YorgosPag/pagonis-bim'];
 export const REPO_MITROO = 'YorgosPag/pagonis-elegxoi';
@@ -81,6 +82,22 @@ export function ftiaxeBody(prs, { orio = ORIO_BODY, anoixta = null } = {}) {
   return [...kefalida, plithos, ...kratise].join('\n').trimEnd() + '\n';
 }
 
+/** ΟΥΡΑ-01 (ADR-0016): τα εγκεκριμένα εισιτήρια που δεν τα έχει κανείς (ούτε ανοιχτό PR, ούτε ανάθεση, ούτε σχόλιο ανάληψης), με τον ίδιο
+ *  κανόνα με το `lorides.mjs epomeno`. Εδώ φαίνονται και όσα δεν έχουν ετικέτα λωρίδας, που η `epomeno` δεν τα δείχνει σε καμία λωρίδα. */
+export function xorisAnathesi({ eisitiria: ei = [], prs = [] } = {}) {
+  return REPOS.flatMap(repo => {
+    const dika = ei.filter(i => i && i.repo === repo && onomataEtiketon(i.labels).includes(ETIKETA_EGKEKRIMENI));
+    const eleythera = new Set(katataxiDoulion({
+      repo,
+      doulies: dika.map(i => ({ n: i.number, titlos: i.title, assignees: i.assignees, etiketes: i.labels })),
+      pr: prs.filter(p => p && p.repo === repo).map(p => ({ n: p.number, titlos: p.title, body: p.body, draft: p.isDraft })),
+      sxolia: Object.fromEntries(dika.map(i => [i.number,
+        (i.comments || []).map(c => ({ body: c.body, author_association: c.authorAssociation, created_at: c.createdAt }))])),
+    }).filter(d => d.katastasi === 'eleythero').map(d => d.n));
+    return dika.filter(i => eleythera.has(i.number));
+  });
+}
+
 const taxinomisi = (a, b) => REPOS.indexOf(a.repo) - REPOS.indexOf(b.repo) || b.number - a.number;
 
 /** Καθαρή συνάρτηση: { plithi: { [repo]: { eisitiriaAnoixta, eisitiriaKleista, prAnoixta, prMerged, prKleista } },
@@ -120,6 +137,9 @@ export function ftiaxeAnoixta({ plithi = {}, eisitiria: ei = [], prs = [] } = {}
     grammes.push('', `## ${plithos}`, '');
     if (stoixeia.length) grammes.push(...kefalida, ...out); else grammes.push('Κανένα.');
   };
+  lista('Εγκεκριμένα χωρίς ανάθεση', ['| Repo | Εισιτήριο | Λωρίδα | Τίτλος |', '|---|---|---|---|'],
+    xorisAnathesi({ eisitiria: ei, prs }).sort(taxinomisi),
+    i => `| ${ONOMA(i.repo)} | ${arithmos(i.repo, i.number)} | ${lorida(i.labels)} | ${kelia(i.title)} |`);
   lista('Ανοιχτά PR', ['| Repo | PR | Λωρίδα | Κατάσταση | Τίτλος |', '|---|---|---|---|---|'],
     prs.filter(Boolean).sort(taxinomisi),
     p => `| ${ONOMA(p.repo)} | ${arithmos(p.repo, p.number)} | ${lorida(p.labels)} | ${katastasiPR(p.labels, p.isDraft)} | ${kelia(p.title)} |`);
@@ -159,9 +179,13 @@ export async function diavaseAnoixta(trexe = trexeAsync, repos = REPOS) {
     if (!r) throw new Error(`πλήθη ${repo}: κενή απάντηση`);
     plithi[repo] = { eisitiriaAnoixta: r.ia.totalCount, eisitiriaKleista: r.ik.totalCount,
       prAnoixta: r.pa.totalCount, prMerged: r.pm.totalCount, prKleista: r.pk.totalCount };
-    for (const i of JSON.parse(await gh(trexe, ['issue', 'list', '-R', repo, '--state', 'open', '--limit', '1000', '--json', 'number,title,labels'])))
+    for (const i of JSON.parse(await gh(trexe, ['issue', 'list', '-R', repo, '--state', 'open', '--limit', '1000', '--json', 'number,title,labels,assignees'])))
       eisitiria.push({ ...i, repo });
-    for (const p of JSON.parse(await gh(trexe, ['pr', 'list', '-R', repo, '--state', 'open', '--limit', '200', '--json', 'number,title,labels,isDraft'])))
+    // Σχόλια μόνο για τα εγκεκριμένα: από αυτά φαίνεται η ανάληψη («πήρα το …»).
+    const sxolia = new Map(JSON.parse(await gh(trexe, ['issue', 'list', '-R', repo, '--state', 'open', '--label', ETIKETA_EGKEKRIMENI,
+      '--limit', '200', '--json', 'number,comments'])).map(i => [i.number, i.comments]));
+    for (const i of eisitiria) if (i.repo === repo && sxolia.has(i.number)) i.comments = sxolia.get(i.number);
+    for (const p of JSON.parse(await gh(trexe, ['pr', 'list', '-R', repo, '--state', 'open', '--limit', '200', '--json', 'number,title,labels,isDraft,body'])))
       prs.push({ ...p, repo });
   }
   return { plithi, eisitiria, prs };

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeAnoixta, ftiaxeBody, katastasiPR } from '../mitroo_ergasion.mjs';
+import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeAnoixta, ftiaxeBody, katastasiPR, xorisAnathesi } from '../mitroo_ergasion.mjs';
 
 const PR = [
   { repo: 'YorgosPag/pagonis-bim', number: 410, title: 'α | β', mergedAt: '2026-12-24T10:00:00Z', body: 'Closes #405\nfixes #405, resolves #7', labels: [{ name: 'lorida-a' }] },
@@ -42,6 +42,7 @@ function ftiaxeGh({ lista = [], sfalma = null, pr = PR, ei = ANOIXTA_EI, anoixta
       return { status: 0, stdout: JSON.stringify({ data: { repository: { ia: t(p.ia), ik: t(p.ik), pa: t(p.pa), pm: t(p.pm), pk: t(p.pk) } } }), stderr: '' };
     }
     if (args[0] === 'pr' && args.includes('open')) return { status: 0, stdout: JSON.stringify(anoixtaPr.filter(p => p.repo === toRepo(args)).map(({ repo, ...r }) => r)), stderr: '' };
+    if (args.includes('egkekrimeni-doulia')) return { status: 0, stdout: JSON.stringify(ei.filter(i => i.repo === toRepo(args) && i.labels.some(l => l.name === 'egkekrimeni-doulia')).map(i => ({ number: i.number, comments: i.sxolia ?? [] }))), stderr: '' };
     if (args[0] === 'issue' && args[1] === 'list' && !args.includes('--label')) return { status: 0, stdout: JSON.stringify(ei.filter(i => i.repo === toRepo(args)).map(({ repo, ...r }) => r)), stderr: '' };
     if (args[0] === 'pr') return { status: 0, stdout: JSON.stringify(pr.filter(p => args.includes(`YorgosPag/${p.repo.split('/').pop()}`) || args.includes(p.repo)).map(({ repo, ...r }) => r)), stderr: '' };
     if (args[0] === 'issue' && args[1] === 'list') return { status: 0, stdout: JSON.stringify(lista), stderr: '' };
@@ -117,6 +118,30 @@ describe('μητρώο εργασιών', () => {
     assert.ok(b.indexOf('## Σύνοψη') < b.indexOf('## Ανοιχτά PR') && b.indexOf('## Ανοιχτά PR') < b.indexOf('## Ανοιχτά εισιτήρια'));
     assert.ok(b.indexOf('## Ανοιχτά εισιτήρια') < b.indexOf('## Ολοκληρωμένα') && b.indexOf('## Ολοκληρωμένα') < b.indexOf('### 2026-12'));
     assert.match(b, /Ανοιχτά PR ανά λωρίδα: elegxoi: B 2 — bim: A 1\./);
+  });
+  // ADR-0016
+  const EGK = { name: 'egkekrimeni-doulia' }, ELEGXOI = 'YorgosPag/pagonis-elegxoi', BIM = 'YorgosPag/pagonis-bim';
+  const eis = (number, extra = {}) => ({ repo: ELEGXOI, number, title: `τ${number}`, labels: [EGK], ...extra });
+  const sx = (body, authorAssociation = 'OWNER') => [{ body, authorAssociation, createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString() }];
+  test('χωρίς ανάθεση: μόνο εγκεκριμένα που δεν τα έχει κανείς, και όσα δεν έχουν λωρίδα', () => {
+    const n = xorisAnathesi({
+      eisitiria: [eis(1), eis(2, { labels: [EGK, { name: 'lorida-b' }] }), eis(3, { labels: [{ name: 'lorida-b' }] }),
+        eis(4, { assignees: [{ login: 'melos' }] }), eis(5, { comments: sx('Πήρα το #5') }), eis(6), eis(60),
+        eis(7, { comments: sx('Πήρα το #7', 'NONE') }), eis(6, { repo: BIM }), eis(8, { comments: [...sx('Πήρα το #8'), { ...sx('Αφήνω το #8')[0], createdAt: new Date().toISOString() }] })],
+      prs: [{ repo: ELEGXOI, number: 90, title: 'x', body: 'Refs #6', labels: [], isDraft: true }],
+    }).map(i => `${i.repo === BIM ? 'bim' : 'elegxoi'}#${i.number}`);
+    assert.deepEqual(n, ['elegxoi#1', 'elegxoi#2', 'elegxoi#60', 'elegxoi#7', 'elegxoi#8', 'bim#6']);
+  });
+  test('χωρίς ανάθεση: το bot διαβάζει τα σχόλια, η λίστα μπαίνει πριν από τα ανοιχτά PR', async () => {
+    const gia = async sxolia => {
+      const g = ftiaxeGh({ ei: [eis(700, { sxolia })] });
+      await enimeroseMitroo({ trexe: g.trexe });
+      return g.bodies[0];
+    };
+    const b = await gia([]);
+    assert.match(b, /## Εγκεκριμένα χωρίς ανάθεση \(1\)\n\n.*\n.*\n\| elegxoi \| `elegxoi#700` \| — \| τ700 \|/);
+    assert.ok(b.indexOf('## Εγκεκριμένα χωρίς ανάθεση') < b.indexOf('## Ανοιχτά PR'));
+    assert.match(await gia(sx('Πήρα το #700')), /## Εγκεκριμένα χωρίς ανάθεση \(0\)\n\nΚανένα\./);
   });
   test('λίστα ανοιχτών PR με λωρίδα και κατάσταση· εισιτήρια με εγκεκριμένο / αναμονή έγκρισης', () => {
     const b = ftiaxeBody(PR, { anoixta: anoixtaGia() });
