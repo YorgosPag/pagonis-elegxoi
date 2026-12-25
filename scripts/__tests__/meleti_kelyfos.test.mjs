@@ -37,6 +37,12 @@ test('η παραγόμενη σελίδα μελέτης ανοίγει τον 
   assert.ok(ana('public/meleti-fortotis.js').includes('window.MELETI3D = { ...pigesMontelou('));
 });
 
+test('στο κινητό το «▤ Πίνακες» της σελίδας μπαίνει στη γραμμή φύλλων του 3D (pinakes: κουμπί #tdockb, κλείσιμο #tclose)', () => {
+  const html = ana('public/meleti.html');
+  assert.ok(html.includes("pinakes:{stoxos:document.getElementById('tdockb'),kleisimo:document.getElementById('tclose')}"));
+  for (const id of ['tdockb', 'tclose']) assert.ok(html.includes(`id="${id}"`), `υπάρχει το #${id}`);
+});
+
 // ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466, με τη διόρθωση της 23/12): ένα 3D, ο v3 με το IFC. Η εμφάνιση του σχηματικού μένει ως στυλ προβολής
 // (προεπιλογή «Σχηματικό»)· οι στρώσεις της μελέτης μπαίνουν στον v3. ΦΕΡ-ΜΕΛ-01 (#532): το αντίγραφο walls3d / beams
 // αποσύρθηκε από το 3D (Κ-099)· το κέλυφος μόνο από το IFC.
