@@ -20,7 +20,7 @@ import { trexeMeOrio } from './me_orio.mjs';
  *  χρόνος για την εγγραφή και την ανάγνωση πίσω. Η δεύτερη εντολή παίρνει ό,τι απομένει από την πρώτη. */
 export const ORIO_EMPLOUTISMOU_MS = 150_000;
 export const ANAFORA_ARTHROSEON = 'glb_arthroseis.json';
-/** Το σήμα «ανέβηκε χωρίς αρθρώσεις» στην έξοδο του montela.mjs: το sygxronismos.mjs ξαναδοκιμάζει (όπως το #280). */
+/** Το σήμα «ανέβηκε χωρίς αρθρώσεις» στην έξοδο του montela.mjs: το sygxronismos.mjs ξαναδοκιμάζει (όπως στο glb_klasi.mjs). */
 export const SIMA_XORIS_ARTHROSEIS = 'ΧΩΡΙΣ αρθρώσεις (ρολά, φύλλα και έπιπλα δεν κινούνται)';
 
 const keimenoOrismatos = x => typeof x === 'string' && x !== '' && !x.startsWith('-');
