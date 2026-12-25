@@ -33,7 +33,7 @@ const metra = `const r = e => { const b = e.getBoundingClientRect(); return { x:
     lista: r(ul), kyla: ul.scrollHeight > ul.clientHeight, thesi: ul.scrollTop };`;
 
 for (const platos of [1200, 390]) for (const n of [13, 50]) {
-  test(`πάνελ 3D μελέτης ${platos} px, ${n} γραμμές: όριο ύψους, κύλιση, πληκτρολόγιο, κλικ`, EPILOGES, async () => {
+  test(`πάνελ 3D μελέτης ${platos} px, ${n} γραμμές: όριο ύψους, κύλιση, πληκτρολόγιο, κλικ`, EPILOGES, async t => {
     const s = await anoixeMeleti(platos);
     try {
       await s.trexe(gemise(n));
@@ -49,8 +49,17 @@ for (const platos of [1200, 390]) for (const n of [13, 50]) {
         assert.ok(Math.abs(m.panel.w - prin.panel.w) < 1 && Math.abs(m.panel.h - prin.panel.h) < 1, `το πάνελ άλλαξε μέγεθος: ${JSON.stringify(prin)} → ${plaisio}`);
         assert.ok(Math.abs(m.omada.x - prin.omada.x) < 1 && Math.abs(m.omada.y - prin.omada.y) < 1, `τα κουμπιά μετακινήθηκαν: ${plaisio}`);
         assert.ok(m.lista.w <= 361 && m.lista.k <= m.panel.y + 1 && m.lista.y >= m.stage.y, `η λίστα πάνω από το πάνελ, μέσα στο 3D: ${plaisio}`);
-        const skepasmeno = (m.lista.w * m.lista.h + m.panel.w * m.panel.h) / (m.stage.w * m.stage.h);
-        assert.ok(skepasmeno < 0.5, `το 3D μένει κατά το μεγαλύτερο μέρος ορατό: ${skepasmeno}`);
+        const morio = q => (q.w * q.h) / (m.stage.w * m.stage.h), pososto = x => `${(x * 100).toFixed(1)} %`;
+        const metriseis = `πάνελ ${pososto(morio(m.panel))} (${m.panel.w.toFixed()}×${m.panel.h.toFixed()}), λίστα ${pososto(morio(m.lista))} (${m.lista.w.toFixed()}×${m.lista.h.toFixed()}), 3D ${m.stage.w.toFixed()}×${m.stage.h.toFixed()}`;
+        t.diagnostic(metriseis);
+        assert.ok(morio(m.panel) + morio(m.lista) < 0.5, `το 3D μένει κατά το μεγαλύτερο μέρος ορατό: ${metriseis}`);
+        // ό,τι δεν χωρά στο πάνελ φτάνεται με κύλιση: το τελευταίο χειριστήριο έρχεται στο ορατό μέρος και δέχεται τον δείκτη
+        const telos = await s.trexe(`const g = document.querySelector('.v3-gonia-elegxon'), l = [...g.querySelectorAll('button,input,select,summary')].filter(e => e.getClientRects().length && !e.closest('details>ul')), e = l.at(-1);
+          const kyla = g.scrollHeight > g.clientHeight + 1, prin = g.scrollTop; e.scrollIntoView({ block: 'nearest' });
+          const b = e.getBoundingClientRect(), p = g.getBoundingClientRect(), u = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          const apot = { kyla, simademeno: g.hasAttribute('data-kyla'), mesa: b.top >= p.top - 1 && b.bottom <= p.bottom + 1, pianetai: !!u && (e.contains(u) || u.contains(e)) };
+          g.scrollTop = prin; return apot;`);
+        assert.deepEqual([telos.simademeno, telos.mesa, telos.pianetai], [telos.kyla, true, true], `τελευταίο χειριστήριο: ${JSON.stringify(telos)}`);
       } else assert.ok(m.panel.h <= m.stage.h * 0.55 + 2, `το φύλλο περνά το όριό του: ${plaisio}`);
 
       // πληκτρολόγιο: η λίστα είναι στη σειρά του Tab με όνομα, η εστίαση φαίνεται και η εστιασμένη γραμμή μένει στο ορατό μέρος

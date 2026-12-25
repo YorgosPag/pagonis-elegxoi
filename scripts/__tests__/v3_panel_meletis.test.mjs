@@ -76,6 +76,15 @@ test('css: το ζεύγος της σελίδας κρύβεται μόνο μ�
   assert.match(cssPanel({ diplo: '#allo' }), /#allo\{display:none/);
 });
 
+test('όριο ύψους του πάνελ: παράμετρος, μόνο σε φαρδιά οθόνη· μαζί με τη λίστα κάτω από το μισό 3D', () => {
+  const css = cssPanel(), stenou = css.indexOf('@media not all'), orio = css.indexOf('max-height:max(30%,120px)!important');
+  assert.ok(stenou > 0 && orio > stenou, 'το όριο ισχύει μόνο έξω από το στενό πλάτος');
+  assert.match(cssPanel({ ypsosPanel: 0.25, elaxistoYpsosPx: 90 }), /max-height:max\(25%,90px\)!important/);
+  assert.match(css, /\[data-kyla\]\{pointer-events:auto!important/);
+  // 3D πλάτους 650 px (παράθυρο 1200 px): πάνελ σε όλο το πλάτος, λίστα στο όριό της
+  assert.ok(P.ypsosPanel + P.ypsosListas * P.platosListasPx / 650 < 0.5);
+});
+
 test('πλαίσιο χωρίς πλήρες DOM: καμία ενέργεια', () => {
   const p = syndesePanel({});
   p.exeiIlio(true); p.katastrofi();
