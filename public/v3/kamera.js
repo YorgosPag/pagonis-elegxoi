@@ -3,7 +3,7 @@
 // (το πλαίσιο έχει μισό ύψος 1), άρα το ζουμ αλλάζει το πλαίσιο και όχι την απόσταση.
 import * as THREE from 'three';
 
-const FOV = 38;
+export const FOV = 38;
 const EFAPTOMENI = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 export function kameres() {
@@ -36,6 +36,20 @@ export function misoGiaKouti(c, kouti, u) {
   const dexia = new THREE.Vector3(0, 1, 0).cross(u).normalize(), pano = new THREE.Vector3().crossVectors(u, dexia);
   const ektasi = a => Math.abs(a.x) * m.x + Math.abs(a.y) * m.y + Math.abs(a.z) * m.z;   // προβολή του κουτιού στον άξονα
   return Math.max(0.5, ektasi(pano), ektasi(dexia) / asp) * 1.08;
+}
+
+/**
+ * Όψη {stoxos, u, miso} ώστε ό,τι φαίνεται στο κέντρο να φαίνεται στο κέντρο της ελεύθερης περιοχής της οθόνης, όσο ένα
+ * μέρος της το σκεπάζει πάνελ. perithoria = {aristera, dexia, pano, kato} σε κλάσματα πλάτους / ύψους. Όπως το «padding»
+ * του fitBounds στους χάρτες (Mapbox GL). ELAXISTO: κάτω από αυτό το μέρος της οθόνης η σμίκρυνση δεν συνεχίζει.
+ */
+const ELAXISTO = 0.2;
+export function opsiMePerithoria(c, { stoxos, u, miso }, perithoria) {
+  if (!perithoria) return { stoxos, u, miso };
+  const { aristera = 0, dexia = 0, pano = 0, kato = 0 } = perithoria;
+  const m = miso / Math.max(ELAXISTO, Math.min(1 - aristera - dexia, 1 - pano - kato));
+  const d = new THREE.Vector3(0, 1, 0).cross(u).normalize(), p = new THREE.Vector3().crossVectors(u, d);
+  return { u, miso: m, stoxos: stoxos.clone().addScaledVector(d, -(aristera - dexia) * m * analogia(c)).addScaledVector(p, -(kato - pano) * m) };
 }
 
 /**

@@ -3,7 +3,7 @@
 // Μετακίνηση (δεξί κουμπί / δύο δάχτυλα) και ζουμ προς τον δείκτη: OrbitControls του three.js, με απόσβεση.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos } from './kamera.js';
+import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos, opsiMePerithoria } from './kamera.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 /**
@@ -271,13 +271,14 @@ export function ploigisi(ctx) {
     return a.clone().applyAxisAngle(axon.normalize(), Math.acos(dot) * s);
   }
 
+  let perithoria = null;   // () => τι σκεπάζουν τα πάνελ της σελίδας (panel_meletis.js)· χωρίς αυτό η εστίαση όπως πάντα
   /** Όψη από κατεύθυνση dir (από τον στόχο προς την κάμερα) πάνω σε κουτί, με την τρέχουσα κάμερα. Κατακόρυφα: ο βορράς πάνω. */
   function estiaseSe(dir, box, amesa) {
     const b = box && !box.isEmpty() ? box : ctx.oria();
     if (b.isEmpty()) return;
     const u = new THREE.Vector3(...dir).normalize();
     if (Math.hypot(u.x, u.z) < KATAKORYFA) u.set(0, Math.sign(u.y), KATAKORYFA * Math.sign(u.y)).normalize();
-    metavasiSe({ stoxos: b.getCenter(new THREE.Vector3()), u, miso: misoGiaKouti(camera, b, u) }, amesa);
+    metavasiSe(opsiMePerithoria(camera, { stoxos: b.getCenter(new THREE.Vector3()), u, miso: misoGiaKouti(camera, b, u) }, perithoria?.()), amesa);
   }
   /** Τυποποιημένη όψη («Πάνω», «3D», κύβος) με την ΤΡΕΧΟΥΣΑ κάμερα (V3-ΠΡΟΕΠ-01, όπως ο ViewCube των Revit / Autodesk Viewer):
    *  η προοπτική μένει προοπτική· η ορθογραφική δίνει τις παράλληλες όψεις του ISO 5456-2 / 5456-3. */
@@ -330,6 +331,8 @@ export function ploigisi(ctx) {
       zoomParathyro: (rect, amesa = false) => zoomParathyro(rect, amesa),
       katastasi,
       provoli, orise,
+      /** Συνάρτηση → {aristera, dexia, pano, kato} σε κλάσματα της οθόνης ή null: οι εστιάσεις κεντράρουν στο ελεύθερο μέρος. */
+      perithoria: f => { perithoria = typeof f === 'function' ? f : null; },
     },
   };
 }

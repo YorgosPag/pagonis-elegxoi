@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -19,13 +20,13 @@ const eggrafi = d => { const json = JSON.stringify({ orofoi: [{ id: '1' }], vora
 
 /** ifc: το voras του index (undefined = κανένα index)· geo: η μελέτη (μεταβατική πηγή). */
 async function anoixe({ query = '', ifc, geo = { vorras_deg: -7 }, xalasmeno = false } = {}) {
-  const vasi = pseytikiVasi(), E = JSON.parse(vasi['erga/kolokytha'].ergo);
+  const vasi = pseytikiVasi(), E = JSON.parse(vasi[`erga/${PROEPILOGI}`].ergo);
   E.meletes = [{ kwd: 'K-QQ-2.03' }];
-  vasi['erga/kolokytha'].ergo = JSON.stringify(E);
-  vasi['meletes/kolokytha/K-QQ-2_03/json'] = JSON.stringify({ geo });
+  vasi[`erga/${PROEPILOGI}`].ergo = JSON.stringify(E);
+  vasi[`meletes/${PROEPILOGI}/K-QQ-2_03/json`] = JSON.stringify({ geo });
   if (ifc !== undefined) {
     const e = eggrafi(ifc);
-    vasi['dedomena3d/kolokytha/index'] = xalasmeno ? { ...e, sha: '0'.repeat(64) } : e;
+    vasi[`dedomena3d/${PROEPILOGI}/index`] = xalasmeno ? { ...e, sha: '0'.repeat(64) } : e;
   }
   return anoixeSelida({ publicRiza: PUBLIC, vasi, query, allagi });
 }

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium, klasiko3D, neesProepiloges } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const HTML = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
@@ -105,7 +106,7 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     assert.ok(s.zitithikan.includes('/v3/pyrinas.js') && !s.zitithikan.includes(LIB), 'τα v3, όχι η παλιά βιβλιοθήκη');
     // V3-ΠΡΟΕΠ-01: με «Όλο» (νέα προεπιλογή) φορτώνουν όλοι οι όροφοι· με «Ως εδώ» μόνο ο όροφος που φαίνεται
     const neo = await neesProepiloges(s);
-    assert.ok(s.zitithikan.includes('/__vasi/montela/kolokytha/1') && (neo || !s.zitithikan.includes('/__vasi/montela/kolokytha/2')), 'μόνο ο όροφος που φαίνεται');
+    assert.ok(s.zitithikan.includes(`/__vasi/montela/${PROEPILOGI}/1`) && (neo || !s.zitithikan.includes(`/__vasi/montela/${PROEPILOGI}/2`)), 'μόνο ο όροφος που φαίνεται');
     assert.equal(await keimeno(s, '#v3name'), '1ος όροφος');
     assert.equal(new URL(await s.trexe('return location.href;')).searchParams.get('provoli'), '3d');
     await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
@@ -191,8 +192,8 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
 });
 
 test('όροφος που δεν ταιριάζει με το αποτύπωμά του (sha256) → μήνυμα, όχι εμφάνιση', EPILOGES, async () => {
-  const vasi = pseytikiVasi(), d = JSON.parse(vasi['montela/kolokytha/1']);
-  vasi['montela/kolokytha/1'] = JSON.stringify({ ...d, sha: '0'.repeat(64) });
+  const vasi = pseytikiVasi(), d = JSON.parse(vasi[`montela/${PROEPILOGI}/1`]);
+  vasi[`montela/${PROEPILOGI}/1`] = JSON.stringify({ ...d, sha: '0'.repeat(64) });
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, query: '?provoli=3d' });
   try {
     await s.perimene(`/δεν ταιριάζει με το αποτύπωμά του/.test(document.querySelector('#v3msg').textContent) && !document.querySelector('#v3msg').hidden`);

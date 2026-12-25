@@ -18,7 +18,7 @@ export function grammiEpilogis(ctx) {
   const { canvas, ev } = ctx, goneas = canvas.parentElement, egg = canvas.ownerDocument;
   if (!goneas || !egg) return { katastrofi() {} };
   const el = (tag, txt) => { const e = egg.createElement(tag); if (txt != null) e.textContent = txt; return e; };
-  const KOUMPI = { font: 'inherit', minHeight: '30px', minWidth: '30px', padding: '2px 8px', border: `1px solid ${token('color', 'grammi-perigramma')}`, borderRadius: token('radius', 'koumpi'), background: 'transparent', color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' };
+  const KOUMPI = { font: 'inherit', minHeight: 'max(30px, var(--stoxos-afis, 0px))', minWidth: 'max(30px, var(--stoxos-afis, 0px))', padding: '2px 8px', border: `1px solid ${token('color', 'grammi-perigramma')}`, borderRadius: token('radius', 'koumpi'), background: 'transparent', color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' };
   const ENERGO = token('color', 'energo'), ENERGO_K = token('color', 'energo-keimeno');
   // εισιτήριο 662: το πατημένο αλλάζει φόντο ΚΑΙ κείμενο (ζεύγος energo / energo-keimeno, ≥ 4.5:1)
   const patima = (b, nai) => { b.setAttribute('aria-pressed', String(nai)); b.style.background = nai ? ENERGO : 'transparent'; b.style.color = nai ? ENERGO_K : 'inherit'; };
@@ -142,7 +142,7 @@ export function grammiEpilogis(ctx) {
     polla.type = 'button';
     polla.title = 'Πολλαπλή επιλογή: κάθε άγγιγμα στο 3D προσθέτει ή βγάζει στοιχείο';
     polla.setAttribute('aria-pressed', String(!!ctx.epilogi.api.pollapli()));
-    Object.assign(polla.style, KOUMPI, { minHeight: '44px' }); eikonidio(polla, 'pollapli');
+    Object.assign(polla.style, KOUMPI); eikonidio(polla, 'pollapli');
     polla.addEventListener('click', e => { e.stopPropagation(); ctx.epilogi.api.pollapli(!ctx.epilogi.api.pollapli()); });
     grammi.insertBefore(polla, plithos);
     off.push(ev.on('pollapli', nai => { patima(polla, !!nai); }));
