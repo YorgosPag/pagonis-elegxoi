@@ -295,7 +295,10 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του
     const o = doc.createElement('div');
     o.className = 'meleti-v3-omades';
-    o.style.cssText = `position:absolute;right:${DEXIA_STYL_PX}px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-2);z-index:3`;
+    // Στενό κινητό ή φαρδιά γράμματα: το `left` κρατά τη στήλη μέσα στο 3D και η επιλογή που δεν χωρά κατεβαίνει κάτω από την άλλη.
+    o.style.cssText = `position:absolute;left:var(--sp-1);right:${DEXIA_STYL_PX}px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-2);z-index:3;pointer-events:none`;
+    for (const x of [s, q]) x.style.cssText = 'max-width:100%;flex-wrap:wrap;pointer-events:auto';
+    for (const b of [...koumpiaStyl, ...koumpiaProvoli]) b.style.flex = '1 0 auto';
     o.append(s, q);
     pl.append(c, m, e, o);
     goneas.append(pl);

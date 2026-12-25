@@ -50,13 +50,14 @@ test('Πίνακες στα 1200 px: η γραμμή δεν φαίνεται, τ
 });
 
 // ΣΧΕΔ-ΕΝΙΑΙΟ-15 (ADR-0017): αποκλειόμενες επιλογές = μία ενιαία ομάδα .k-seg· οι δύο ομάδες δεν ακουμπούν ούτε με κουμπιά αφής.
-for (const platos of [1200, 390]) {
+for (const platos of [1200, 390, 320]) {
   test(`3D μελέτης ${platos} px: «στυλ» και «προβολή» ενιαίες ομάδες, η μία κάτω από την άλλη`, EPILOGES, async () => {
     const s = await anoixeMeleti(platos);
     try {
       const metra = () => s.trexe(`const [a, b] = ['styl', 'provoli'].map(k => document.querySelector('.meleti-v3-' + k)), r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
         const st = document.getElementById('stage').getBoundingClientRect(), k = [...a.children, ...b.children];
-        return { keno: q.top - r.bottom, mesa: Math.min(r.left, q.left) >= st.left && Math.max(r.right, q.right) <= st.right,
+        return { keno: q.top - r.bottom, mesa: Math.min(r.left, q.left) >= st.left && Math.max(r.right, q.right) <= st.right
+            && [a, b, ...k].every(x => x.scrollWidth <= x.clientWidth + 1),
           seg: k.length === 4 && k.every(x => x.classList.contains('k-seg-epilogi')) && getComputedStyle(a).borderTopWidth === '1px',
           mia: [a, b].every(o => new Set([...o.children].map(x => Math.round(x.getBoundingClientRect().top))).size === 1), patimena: k.filter(x => x.getAttribute('aria-pressed') === 'true').length };`);
       const m = await metra();
@@ -64,7 +65,12 @@ for (const platos of [1200, 390]) {
       assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('.meleti-v3-omades .k-seg-epilogi')].map(b => b.innerText.trim());`),
         ['Σχηματικό', 'Ρεαλιστικό / IFC', 'Προοπτικό', 'Αξονομετρικό']);
       assert.ok(m.keno >= 4, `κενό ανάμεσα στις ομάδες: ${m.keno}`);
-      assert.deepEqual({ ...m, keno: 0 }, { keno: 0, mesa: true, seg: true, mia: true, patimena: 2 });
+      assert.deepEqual({ ...m, keno: 0 }, { keno: 0, mesa: true, seg: true, mia: platos < 768 ? m.mia : true, patimena: 2 });
+      // φαρδύτερα γράμματα (άλλη γραμματοσειρά ή ρύθμιση χρήστη): οι ομάδες μένουν μέσα στο 3D
+      await s.trexe(`document.querySelector('.meleti-v3-omades').style.letterSpacing = '1px'; document.querySelectorAll('.meleti-v3-omades button').forEach(b => { b.style.letterSpacing = 'inherit'; });`);
+      const f = await metra();
+      assert.ok(f.mesa && f.keno >= 4, `φαρδιά γράμματα: ${JSON.stringify(f)}`);
+      await s.trexe(`document.querySelectorAll('.meleti-v3-omades, .meleti-v3-omades button').forEach(b => { b.style.letterSpacing = ''; });`);
       await s.trexe(`document.querySelectorAll('.meleti-v3-omades .k-seg-epilogi').forEach(b => { b.style.minHeight = '44px'; });`);
       assert.ok((await metra()).keno >= 4, 'και με κουμπιά αφής 44 px');
       await s.trexe(`document.querySelectorAll('.meleti-v3-omades .k-seg-epilogi').forEach(b => { b.style.minHeight = ''; }); document.getElementById('stage').scrollIntoView();`);
