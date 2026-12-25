@@ -176,11 +176,11 @@ test('φορά πηγών 1–2: αρνητική γωνία ή kateythynsi −1
   assert.deepEqual(pros, [-0.04, 0, 0, 0, 2.1, 0.9]);
   const ap = c.thesi(90, { kateythynsi: -1 });
   assert.deepEqual(kouti(koryfes(mesh, 0)), [0, 0, -0.9, 0.04, 2.1, 0], 'αντίστροφα: το ελεύθερο άκρο πάει στο z = −0,9');
-  assert.equal(ap.find(x => x.gid === 'GID-D1').gwnia, 90, 'αναφέρεται η γωνία της πραγματικής κίνησης (πρόσημο = φορά)');
+  assert.equal(ap.find(x => x.gid === 'GID-D1').gwnia, -90, 'αναφέρεται η γωνία της πραγματικής κίνησης (πρόσημο = φορά)');
   c.thesi(-90);
   assert.deepEqual(kouti(koryfes(mesh, 0)), [0, 0, -0.9, 0.04, 2.1, 0], 'g < 0 ισοδυναμεί με kateythynsi −1');
   assert.equal(c.thesi(-90).find(x => x.gid === 'GID-D1').gwnia, -90);
-  c.thesi(-90, { kateythynsi: -1 });
+  assert.equal(c.thesi(-90, { kateythynsi: -1 }).find(x => x.gid === 'GID-D1').gwnia, 90, 'δύο αντιστροφές = θετική γωνία');
   assert.deepEqual(kouti(koryfes(mesh, 0)), pros, 'δύο αντιστροφές = η φορά της πηγής');
   c.thesi(0);
   assert.deepEqual(kouti(koryfes(mesh, 0)), [0, 0, 0, 0.9, 2.1, 0.04], 'κλείνει ακριβώς και μετά από αντίστροφη φορά');
