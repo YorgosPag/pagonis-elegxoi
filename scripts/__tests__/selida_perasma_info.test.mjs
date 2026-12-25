@@ -22,7 +22,7 @@ test('keimenoPerasmatos: όνομα / κωδικός · κατηγορία · ό
   assert.equal(keimenoPerasmatos({ n: 'ΠΛΑΚΑ' }, '5ος'), 'ΠΛΑΚΑ · 5ος');
   assert.equal(keimenoPerasmatos({ n: 'ΠΛΑΚΑ', ly: 'ΦΕΡΩΝ' }, ''), 'ΠΛΑΚΑ · ΦΕΡΩΝ');
   assert.equal(keimenoPerasmatos(null, '5ος'), '');
-  assert.equal(keimenoPerasmatos({ n: 'ΠΟΡΤΕΣ_3×5', tag: 'Κ2.01', ly: 'ΚΟΥΦΩΜΑΤΑ' }, '2ος'), 'ΠΟΡΤΕΣ_3×5 · Κ2.01 · ΚΟΥΦΩΜΑΤΑ · 2ος', '#281: σήμα IFC Tag δίπλα στο όνομα');
+  assert.equal(keimenoPerasmatos({ n: 'ΠΟΡΤΕΣ_3×5', tag: 'Κ2.01', ly: 'ΚΟΥΦΩΜΑΤΑ' }, '2ος'), 'ΠΟΡΤΕΣ_3×5 · Κ2.01 · ΚΟΥΦΩΜΑΤΑ · 2ος', 'σήμα IFC Tag δίπλα στο όνομα');
 });
 
 test('ετικέτα στο πέρασμα: μετά από ακινησία · όχι στο σύρσιμο · Esc · μένει με τον δείκτη πάνω της · παρατεταμένο άγγιγμα', EPILOGES, async () => {

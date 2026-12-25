@@ -31,7 +31,7 @@ function pseytikoFetch(selides) {
   return fn;
 }
 
-describe('ΣΥΓΧ-ΕΠΑΛ-01 (#423): η ζωντανή σελίδα κρίνει αν ανέβηκαν', () => {
+describe('ΣΥΓΧ-ΕΠΑΛ-01: η ζωντανή σελίδα κρίνει αν ανέβηκαν', () => {
   test('ίδια index.html και meleti.html → ok, και τα δύο ελέγχθηκαν', async () => {
     const publicDir = public_({ 'index.html': '<html>α</html>', 'meleti.html': '<html>μ</html>' });
     const fetchFn = pseytikoFetch({ '/': '<html>α</html>', '/meleti.html': '<html>μ</html>' });
