@@ -20,8 +20,10 @@ const CSS = `
 [data-entoli]{display:inline-flex;align-items:center;gap:5px;min-height:24px;min-width:24px;box-sizing:border-box}
 [data-entoli][hidden]{display:none}
 .v3-eik{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-entoli]>.v3-eik{pointer-events:none}
+#elev [data-entoli]>.v3-eik{width:16px;height:16px;border:0;border-radius:0;background:none}
 .v3-etiketes-syntomi [data-entoli] .v3-et,[data-entoli] .v3-et--kryfo{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-:where([data-entoli]){position:relative}
+:where([data-entoli]){position:relative;justify-content:center}
 .v3-tip{pointer-events:none;position:fixed;z-index:90;max-width:min(320px,92vw);padding:6px 9px;border-radius:var(--r-sm);font:var(--fw-regular) var(--fs-xs)/1.35 var(--font);background:var(--sea);color:var(--on-sea);border:1px solid var(--sea-line);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .v3-tip b{display:block;font-weight:700}
 .v3-tip span{display:block;opacity:.88;margin-top:2px}
@@ -76,8 +78,10 @@ export function ftiaxeKoumpi(doc, id, { onClick, mitroo = MITROO, klasi = '' } =
 
 /** Κείμενο χωρίς κανένα γράμμα ή ψηφίο («×», «⌂», emoji): σύμβολο στη θέση εικονιδίου, όχι λέξη. */
 const monoSymvolo = keimeno => !/[\p{L}\p{N}]/u.test(keimeno);
-/** Emoji ή μαύρο τετράγωνο (U+25A0) πριν από τη λέξη, π.χ. στην «Υπαγόρευση»: φεύγει, το εικονίδιο λέει το ίδιο. */
-const ARXIKO_SYMVOLO = /^\s*[\p{Extended_Pictographic}\u25A0]\uFE0F?\s*/u;
+/** Σύμβολο ή emoji πριν από τη λέξη (όχι το «+»): φεύγει, το εικονίδιο λέει το ίδιο. */
+const ARXIKO_SYMVOLO = /^\s*(?!\+)\p{S}\uFE0F?\s+(?=[\p{L}\p{N}])/u;
+/** Σύμβολο κλεισίματος (U+2715) ή βέλος «άνοιξε» (U+25B8) μετά τη λέξη: το ίδιο. */
+const TELIKO_SYMVOLO = /\s+[\u2715\u25B8]\s*$/u;
 
 /**
  * Στολίζει το κουμπί `el` με την εντολή `x`: εικονίδιο μπροστά, το κείμενο σε <span class="v3-et"> (κρύβεται στη «Συμπαγή»),
@@ -97,13 +101,15 @@ export function stolise(el, x) {
   if (el.firstElementChild?.classList?.contains('v3-eik')) return;
   const keimeno = (el.textContent ?? '').trim();
   const svg = eikonidioSvg(doc, x.eikonidio);
+  // κουμπί με δικό του σχέδιο (π.χ. η «Μέτρηση» της μελέτης): μένει μόνο το εικονίδιο του μητρώου
+  if (!keimeno) el.querySelectorAll(':scope > svg').forEach(s => s.remove());
   if (keimeno && monoSymvolo(keimeno)) {
     el.replaceChildren(svg);
     if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', x.onoma);
     return;
   }
   const paidia = [...el.childNodes];
-  if (paidia[0]?.nodeType === 3) paidia[0].data = paidia[0].data.replace(ARXIKO_SYMVOLO, '');
+  if (paidia[0]?.nodeType === 3) paidia[0].data = paidia[0].data.replace(ARXIKO_SYMVOLO, '').replace(TELIKO_SYMVOLO, '');
   if (keimeno) {
     const et = doc.createElement('span');
     et.className = x.etiketa === 'eikonidio' ? 'v3-et v3-et--kryfo' : 'v3-et';
@@ -112,8 +118,9 @@ export function stolise(el, x) {
   } else {
     el.prepend(svg);
   }
-  if (x.etiketa === 'eikonidio' || !keimeno) el.setAttribute('aria-label', x.onoma);
-  else el.removeAttribute('aria-label');
+  if (x.etiketa === 'eikonidio' || !keimeno) el.setAttribute('aria-label', (!keimeno && el.getAttribute('aria-label')) || x.onoma);
+  // δικό του aria-label που περιέχει τη λέξη («Κλείσιμο συρταριού πινάκων») μένει· αλλιώς το όνομα είναι η ορατή λέξη
+  else if (!el.getAttribute('aria-label')?.includes(el.textContent.trim())) el.removeAttribute('aria-label');
 }
 
 const energo = el => !el.hidden && !el.closest('[hidden]') && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
