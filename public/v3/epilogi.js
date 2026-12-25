@@ -32,6 +32,7 @@ import {
   syndyasmos, omoiaStoixeia, kleidiTypou, koryfesKoutiou, piasmenoApoParathyro, piasmenoStinKatopsi, gidLista,
 } from './logiki.js';
 import { KANALI } from './ylika.js';
+import { koutiaOrofou, koutiStoixeion, seBox3 } from './koutia_thesis.js';
 import { troposKlik } from './epilogi_katopsis.js';
 import { synola, klik as klikMeri, katevasma, pliktroMeri, synoloStoixeiou, olaTou, ypopsifioi as ypopsifioiMeri, keimenoMeron } from './meri.js';
 
@@ -62,8 +63,7 @@ export function epilogi(ctx) {
   function plirofories(orofos, id, extra = {}) {
     const r = rec(orofos), f = r?.feats[id];
     if (!f) return null;
-    const bb = f.bb ? new THREE.Box3(new THREE.Vector3(...f.bb.slice(0, 3)), new THREE.Vector3(...f.bb.slice(3))) : null;
-    const kentro = bb ? bb.getCenter(new THREE.Vector3()) : null;
+    const bb = koutiStoixeion([{ rec: r, id }]), kentro = bb ? seBox3(bb).getCenter(new THREE.Vector3()) : null;
     const simeio = extra.simeio || kentro;
     return {
       orofos: r.id, id, stoixeio: f,
@@ -303,9 +303,9 @@ export function epilogi(ctx) {
     const fo = ctx.flo(orofos), p = katopsiSe3d(x, y), r = rec(orofos);
     if (!r) return null;
     const ypsos = fo?.stathmes?.tomi ?? Infinity;
-    const korifi = r.feats.reduce((m, f) => (f.bb ? Math.max(m, f.bb[4]) : m), -Infinity) + 1;
+    const koutia = koutiaOrofou(r), korifi = koutia.reduce((m, b) => (b ? Math.max(m, b[4]) : m), -Infinity) + 1;
     const ap = ctx.aktina(null, new THREE.Vector3(p.x, korifi, p.z), new THREE.Vector3(0, -1, 0), { xorisTomes: true })
-      .filter(h => h.orofos === orofos && (r.feats[h.id]?.bb?.[1] ?? -Infinity) <= ypsos + 1e-3);
+      .filter(h => h.orofos === orofos && (koutia[h.id]?.[1] ?? -Infinity) <= ypsos + 1e-3);
     return ap.find(a => !a.tzami) || ap[0] || null;
   }
 
@@ -328,18 +328,17 @@ export function epilogi(ctx) {
     const r = rec(orofos);
     if (!r?.kat) return 0;
     const ypsos = ctx.flo(orofos)?.stathmes?.tomi ?? Infinity, nea = [];
-    r.feats.forEach((f, i) => { if (f?.bb && !r.kat.get(i, KANALI.kryfo) && piasmenoStinKatopsi(f.bb, rect, eidos, ypsos)) nea.push(kleidi(r.id, i)); });
+    koutiaOrofou(r).forEach((bb, i) => { if (bb && !r.kat.get(i, KANALI.kryfo) && piasmenoStinKatopsi(bb, rect, eidos, ypsos)) nea.push(kleidi(r.id, i)); });
     valeSynolo(syndyasmos(synolo, nea, tropos), { apo: 'parathyro' });
     return nea.length;
   }
 
+  /** Το κουτί όλων των επιλεγμένων στην τρέχουσα θέση τους, [minx, miny, minz, maxx, maxy, maxz] ή null. */
+  const koutiEpilogis = () => koutiStoixeion(epilegmena().map(({ orofos, id }) => ({ rec: rec(orofos), id })));
+
   /** Εστίαση της κάμερας σε όλα τα επιλεγμένα (με περιθώριο), από την τρέχουσα κατεύθυνση. */
   function estiasiEpilogis() {
-    const b = new THREE.Box3();
-    for (const { orofos, id } of epilegmena()) {
-      const f = rec(orofos)?.feats[id];
-      if (f?.bb) b.union(new THREE.Box3(new THREE.Vector3(...f.bb.slice(0, 3)), new THREE.Vector3(...f.bb.slice(3))));
-    }
+    const b = seBox3(koutiEpilogis());
     if (b.isEmpty()) return false;
     ctx.ploigisi.estiasi('tora', true, b.expandByScalar(0.6));
     return true;
@@ -382,9 +381,9 @@ export function epilogi(ctx) {
     for (const id of ctx.oratoi()) {
       const r = rec(id);
       if (!r?.kat || !r.group.visible) continue;
-      r.feats.forEach((f, i) => {
-        if (!f.bb || r.kat.get(i, KANALI.kryfo)) return;
-        const kor = koryfesKoutiou(f.bb);
+      koutiaOrofou(r).forEach((bb, i) => {
+        if (!bb || r.kat.get(i, KANALI.kryfo)) return;
+        const kor = koryfesKoutiou(bb);
         if (plana.some(p => kor.every(c => p.distanceToPoint(v.set(...c)) < -1e-4))) return;   // ολόκληρο έξω από τομή
         const simeia = kor.map(c => {
           const mprosta = v.set(...c).applyMatrix4(cam.matrixWorldInverse).z < 0;
@@ -452,6 +451,7 @@ export function epilogi(ctx) {
       /** Το επιλεγμένο που κρύφτηκε ({orofos, id}) ή null. */
       kryfike: () => (kryfike ? { ...kryfike } : null),
       estiasi: estiasiEpilogis,
+      kouti: koutiEpilogis,
       kryfa: () => ctx.oratotita.kryfa(),
     },
   };
