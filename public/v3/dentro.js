@@ -10,7 +10,7 @@ const sygkrisi = (a, b) => a.localeCompare(b, 'el', { numeric: true });
 const etiketaKomvou = n => (n.synolo ? n.onoma : n.etiketa);
 
 /**
- * ΕΠΙΛ-02 (#134), φάση 3: τα σύνολα (IfcRelAggregates, πεδίο `goneas`, meri.js) ως κόμβοι του δέντρου με τα μέρη από κάτω.
+ * ΕΠΙΛ-02, φάση 3: τα σύνολα (IfcRelAggregates, πεδίο `goneas`, meri.js) ως κόμβοι του δέντρου με τα μέρη από κάτω.
  * Κάθε εξωτερικό σύνολο μπαίνει στο επίπεδο του ΠΡΩΤΟΥ του στοιχείου, με ΟΛΑ τα μέλη του (και όσα έχουν άλλο επίπεδο), ώστε
  * κάθε στοιχείο να φαίνεται μία φορά. → {ana: Map ly → [κόμβοι], thesi: Map id → {ly, synola: [κλειδιά από έξω προς τα μέσα]}}
  * κόμβος = στοιχείο ({id, etiketa, …}) ή {synolo, onoma, meli: [id…], paidia: [κόμβοι…]}· η κεφαλή είναι το πρώτο παιδί.
@@ -71,7 +71,7 @@ export function dentroDedomena(v3) {
         ana.get(ly).stoixeia.push(stoixeioTou(id));
       });
     }
-    const seira = sygkrisiEpipedon();   // 3D-ΟΜΑΔΕΣ-01 (#45): σειρά κατασκευής, ίδια με τα «Επίπεδα 3D»
+    const seira = sygkrisiEpipedon();   // 3D-ΟΜΑΔΕΣ-01: σειρά κατασκευής, ίδια με τα «Επίπεδα 3D»
     const epipeda = [...ana.entries()].sort((a, b) => seira(a[0], b[0])).map(([ly, e]) => {
       e.stoixeia.sort((a, b) => sygkrisi(a.etiketa, b.etiketa));
       e.dentro?.sort((a, b) => sygkrisi(etiketaKomvou(a), etiketaKomvou(b)));   // τα μέρη ταξινομήθηκαν στο synolaDentrou
@@ -84,7 +84,7 @@ export function dentroDedomena(v3) {
 const MAX_APOTELESMATA = 300;
 
 /**
- * Shift + κλικ στο δέντρο (ΕΠΙΛ-01 #87 / 3D-ΔΕΝΤΡΟ-02 #80, όπως Explorer / Navisworks / WAI-ARIA multi-select tree): οι
+ * Shift + κλικ στο δέντρο (ΕΠΙΛ-01 / 3D-ΔΕΝΤΡΟ-02, όπως Explorer / Navisworks / WAI-ARIA multi-select tree): οι
  * γραμμές από την άγκυρα ως το `eos`, με τη σειρά που φαίνονται, με το `eos` ΠΡΩΤΟ (γίνεται το τρέχον στοιχείο).
  * Άγκυρα που δεν φαίνεται (κλειστός γονέας, άλλη αναζήτηση) ή λείπει: μόνο το `eos`. Καθαρά δεδομένα.
  */
@@ -98,7 +98,7 @@ export function evrosGrammon(oratesKleidia, agkyra, eos) {
 }
 
 /**
- * 3D-ΔΕΝΤΡΟ-01 (#45): τι δείχνει μια γραμμή αποτελέσματος, ώστε να φαίνεται ΠΟΥ ταίριαξε η αναζήτηση (Navisworks «Find
+ * 3D-ΔΕΝΤΡΟ-01: τι δείχνει μια γραμμή αποτελέσματος, ώστε να φαίνεται ΠΟΥ ταίριαξε η αναζήτηση (Navisworks «Find
  * Items», VS Code): [{keimeno, pedio}] = η ετικέτα, ο όροφος · το επίπεδο, και κάθε ΚΡΥΦΟ πεδίο (όνομα όταν η ετικέτα
  * είναι ο κωδικός, PGH_ID) που περιέχει λέξη της αναζήτησης, με το όνομα του πεδίου. Καθαρά δεδομένα.
  */
@@ -265,7 +265,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     }
   }
 
-  /** ΕΠΙΛ-02 (#134): στοιχείο, ή σύνολο ως γονέας με τα μέρη του από κάτω (κουτάκι και «Μόνο» για όλα τα μέλη μαζί). */
+  /** ΕΠΙΛ-02: στοιχείο, ή σύνολο ως γονέας με τα μέρη του από κάτω (κουτάκι και «Μόνο» για όλα τα μέλη μαζί). */
   function komvosDentrou(bathmos, orofos, n) {
     if (!n.synolo) return [grammiStoixeiou(bathmos, orofos, n)];
     const g = grammi(bathmos, n.meli.map(id => ({ orofos, id })), `${n.onoma} (${n.meli.length})`, 'v3-dentro-synolo');
@@ -273,7 +273,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
     return goneas(g, () => n.paidia.flatMap(p => komvosDentrou(bathmos + 1, orofos, p)));
   }
 
-  /** Κείμενο με τα κομμάτια που ταίριαξαν σε <mark> (3D-ΔΕΝΤΡΟ-01, #45). */
+  /** Κείμενο με τα κομμάτια που ταίριαξαν σε <mark> (3D-ΔΕΝΤΡΟ-01). */
   function meTonismo(keimeno, q) {
     const f = egg.createDocumentFragment();
     let i = 0;

@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-05 (#104, βήμα 5): η επιλογή εκδοχής, ορόφου και επιπέδων (layers) της σελίδας ελέγχων, έξω από το ενιαίο script.
+// ΣΕΛ-MOD-05 (σπάσιμο του ενιαίου script, βήμα 5): η επιλογή εκδοχής, ορόφου και επιπέδων (layers) της σελίδας ελέγχων, έξω από το ενιαίο script.
 // Strangler fig (Martin Fowler, StranglerFigApplication, 2004): ίδια λογική με τα C / vk / V / FO / hasData / allLayers /
 // isOn / layerOf / items / ypIds του `ΕΛΕΓΧΟΙ.html` (→ public/index.html). Η μόνη διαφορά: η κατάσταση που η σελίδα διαβάζει
 // από καθολικές μεταβλητές (E, K, CH, st) περνά ρητά ως πλαίσιο `x = {E, K, CH, st}` (dependency injection).

@@ -32,6 +32,7 @@
 //
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
+import { idioPlegma } from './rolo_parametriko.js';
 
 /**
  * Προεπιλογές του αχνού ορόφου (σχεδιαστικές τιμές· αλλάζουν με ctx.parametroi ή με την επιλογή της pisoAkmes).
@@ -267,16 +268,17 @@ export function fantasmata(ctx) {
     const kouti = new THREE.Box3(), gemismata = [];
     for (const o of rec.meshes) {
       if (o.userData?.tzami) continue;   // κλικ μέσα από τα τζάμια: όχι
-      const m = new THREE.Mesh(o.geometry, ylikoAktinas);
+      const m = idioPlegma(THREE, o, ylikoAktinas);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld);
       m.userData.apo = o;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      kouti.union(kt.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+      const me = o.isInstancedMesh ? o : o.geometry;   // στοίβα: το κουτί όλων των αντιτύπων
+      if (!me.boundingBox) me.computeBoundingBox();
+      kouti.union(kt.copy(me.boundingBox).applyMatrix4(o.matrixWorld));
       gemismata.push(m);
     }
     for (const x of [piso, ...gemismata]) { x.visible = false; x.renderOrder = 2; }
     skiniPiso.add(piso);   // τα πλέγματα του κλικ δεν μπαίνουν σε σκηνή: δεν σχεδιάζονται ποτέ
-    return { rec, geo, piso, gemismata, kouti };
+    return { rec, akmes: pigi, geo, piso, gemismata, kouti };
   }
 
   function petaGhost(id) {
@@ -290,8 +292,8 @@ export function fantasmata(ctx) {
   function ghostOrofou(id) {
     const rec = ctx.FL.get(id);
     const e = ghost.get(id);
-    if (e && e.rec === rec) return e;
-    if (e) petaGhost(id);   // άλλαξε το μοντέλο
+    if (e && e.rec === rec && (!rec.akmes || e.akmes === rec.akmes.geometry)) return e;
+    if (e) petaGhost(id);   // άλλαξε το μοντέλο, ή οι ακμές ανανεώθηκαν μετά από κίνηση (emfanisi.ananeosi)
     if (!rec?.kat || !ctx.emfanisi?.akmesOrofou) return null;
     if (rec.akmes) { const n = ftiaxeGhost(rec); if (n) ghost.set(id, n); return n; }   // οι ακμές υπάρχουν ήδη: φτηνό
     if (!seAnamoni.has(id)) {

@@ -1,4 +1,4 @@
-// ΚΕΛΥΦΟΣ (#117 / #172): ο φορτωτής δίνει στη σελίδα μόνο όνομα + email του χρήστη που είναι ήδη συνδεδεμένος.
+// ΚΕΛΥΦΟΣ: ο φορτωτής δίνει στη σελίδα μόνο όνομα + email του χρήστη που είναι ήδη συνδεδεμένος.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

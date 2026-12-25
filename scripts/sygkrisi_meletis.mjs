@@ -3,8 +3,8 @@
 // του config.json, με το ίδιο πλαίσιο που στήνει η σελίδα μελέτης (plaisioMeletis). Τυπώνει ΜΟΝΟ αριθμούς ανά ακίνητο
 // (καμία ονομασία ή GlobalId). Μόνο ανάγνωση.
 //   node scripts/sygkrisi_meletis.mjs <ergo> [--thesi εκ.] [--ypsos εκ.] [--json]
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fakelosMeleton, fakelosMontelon, listaMeleton } from './koina.mjs';
 import { featuresGlb } from '../public/v3/bytes_glb.js';
 import { plaisioMeletis, stathmiDapedou } from '../public/v3/stroseis_meletis.js';
@@ -12,12 +12,12 @@ import {
   ANOXI_SYGKRISIS, perioxiMeletis, stoixeiaIfc, stoixeiaMeletis, sygkrise, synopsi,
 } from '../public/v3/sygkrisi_meletis.js';
 
-/** Η σύγκριση ενός ακινήτου. → {kodikos, ok, minima?, pigi?, synopsi?} */
-export function sygkrisiAkinitou({ kodikos, D, xoroi, euretirio, orofoiFeats, anoxi = ANOXI_SYGKRISIS }) {
+/** Η σύγκριση ενός ακινήτου. `domatia`: τα δωμάτια (IfcSpace) του GLB δωματίων, για ταύτιση όπως στη σελίδα· προαιρετικό. → {kodikos, ok, minima?, pigi?, synopsi?} */
+export function sygkrisiAkinitou({ kodikos, D, xoroi, domatia = [], euretirio, orofoiFeats, anoxi = ANOXI_SYGKRISIS }) {
   const xoros = xoroi.find(f => String(f.kod ?? '').trim() === kodikos);
   if (!xoros) return { kodikos, ok: false, minima: 'ο χώρος του ακινήτου λείπει από το μοντέλο' };
   const fo = euretirio?.orofoi?.find(o => String(o.id) === String(xoros.f));
-  const pl = plaisioMeletis(D, xoroi, { kwd: kodikos, ffl: stathmiDapedou(fo) });
+  const pl = plaisioMeletis(D, [...xoroi, ...domatia.filter(d => String(d?.f) === String(xoros.f))], { kwd: kodikos, ffl: stathmiDapedou(fo) });
   if (!pl.ok) return { kodikos, ok: false, minima: pl.minima };
   const meleti = stoixeiaMeletis(D);
   const ifc = stoixeiaIfc(orofoiFeats(xoros.f), pl, { perioxi: perioxiMeletis(meleti) });
@@ -40,13 +40,15 @@ function main(args) {
   if (!meletes || !montela) throw new Error(`Το έργο «${ergo}» θέλει "meletes" και "montela" στο config.json`);
   const xoroi = featuresGlb(readFileSync(join(montela, 'montelo_3d_xoroi.glb')));
   const euretirio = JSON.parse(readFileSync(join(montela, 'montelo_3d_index.json'), 'utf8'));
+  const arxDom = euretirio.domatia?.arxeio && join(montela, basename(String(euretirio.domatia.arxeio)));
+  const domatia = arxDom && existsSync(arxDom) ? featuresGlb(readFileSync(arxDom)) : [];
   const mnimi = new Map();
   const orofoiFeats = f => {
     if (!mnimi.has(f)) mnimi.set(f, featuresGlb(readFileSync(join(montela, `montelo_3d_${f}.glb`))));
     return mnimi.get(f);
   };
   const apotelesmata = listaMeleton(meletes).map(({ arxeio, kodikos }) => sygkrisiAkinitou({
-    kodikos, D: JSON.parse(readFileSync(join(meletes, arxeio), 'utf8')), xoroi, euretirio, orofoiFeats, anoxi,
+    kodikos, D: JSON.parse(readFileSync(join(meletes, arxeio), 'utf8')), xoroi, domatia, euretirio, orofoiFeats, anoxi,
   }));
   if (args.includes('--json')) { console.log(JSON.stringify({ anoxi, apotelesmata }, null, 1)); return; }
   console.log(`Ανοχή: θέση ${anoxi.thesi} εκ., ύψος ${anoxi.ypsos} εκ. Ανά κατηγορία: πλήθος μελέτη/IFC · περιοχές μόνο στη μελέτη (εκ.²) · μόνο στο IFC (εκ.²) · ύψος (μέγ. εκ.) · χωρίς IFC`);

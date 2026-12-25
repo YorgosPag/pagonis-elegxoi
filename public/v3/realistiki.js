@@ -81,7 +81,7 @@ export function ylikoSkias(kat, xromaEpilogis, uTomes) {
   m.onBeforeCompile = (sh, r) => {
     prin(sh, r);
     Object.assign(sh.uniforms, uTomes);
-    sh.vertexShader = 'varying vec3 vV3Kosmos;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvV3Kosmos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.vertexShader = 'varying vec3 vV3Kosmos;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvV3Kosmos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef USE_INSTANCING\n\tvV3Kosmos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#endif');
     sh.fragmentShader = `uniform vec4 uTomes[${MAX_TOMES}];\nuniform int uNTomes;\nvarying vec3 vV3Kosmos;\n` + sh.fragmentShader.replace('void main() {',
       `void main() {\n\tfor (int i = 0; i < ${MAX_TOMES}; i++) { if (i >= uNTomes) break; if (dot(vV3Kosmos, uTomes[i].xyz) + uTomes[i].w < 0.0) discard; }`);
   };

@@ -18,7 +18,7 @@ import {
 const BIM = 'YorgosPag/pagonis-bim';
 import { diadromesPR, kyrio, minima, perilipsi } from '../telegram_pr_minima.mjs';
 
-// ΤΕΣΤ-NODE-01 (#91): τα μηνύματα προόδου σε συλλέκτη, ποτέ στο stdout (= κανάλι αναφορών του node --test)
+// ΤΕΣΤ-NODE-01: τα μηνύματα προόδου σε συλλέκτη, ποτέ στο stdout (= κανάλι αναφορών του node --test)
 const minimaPR = env => kyrio(env, { log: () => {} });
 
 const GIORGOS = '111111';

@@ -1,4 +1,4 @@
-// ΠΑΡΟΥΣΙΑ-01 (#549): κανόνες της βάσης για το «Συνδεδεμένος τώρα» (parousia/$ergo/$uid/$syndesi).
+// ΠΑΡΟΥΣΙΑ-01: κανόνες της βάσης για το «Συνδεδεμένος τώρα» (parousia/$ergo/$uid/$syndesi).
 // 1) Στατικοί έλεγχοι του database.rules.json: τρέχουν πάντα.
 // 2) Στον Firebase emulator (Realtime Database), μόνο όταν υπάρχει:
 //      firebase emulators:exec --only database --project demo-elegxoi "node --test scripts/__tests__/kanones_parousia.test.mjs"

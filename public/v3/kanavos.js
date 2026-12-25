@@ -1,4 +1,4 @@
-// ΣΥΓ-05 (#364): κάναβος (IfcGrid) και ετικέτες ορόφων / χώρων πάνω στο 3D (Revit: Grids · BIMcollab: Property stamps).
+// ΣΥΓ-05: κάναβος (IfcGrid) και ετικέτες ορόφων / χώρων πάνω στο 3D (Revit: Grids · BIMcollab: Property stamps).
 // Δεδομένα ΜΟΝΟ από την εξαγωγή ΣΥΓ-Δ (Κ-099): index.kanavos, index.orofoi, και προαιρετικά χώροι (IfcSpace) από τα φορτωμένα στοιχεία.
 // Τίποτα δεν φτιάχνεται με το χέρι· χωρίς index δεν σχεδιάζεται τίποτα. Τα δεδομένα μπαίνουν με v3.kanavos.vale(index).
 //
@@ -208,7 +208,7 @@ export function kanavos(ctx) {
     },
     api: {
       /** Δέχεται την εξαγωγή ΣΥΓ-Δ (index με kanavos / orofoi / xoroi)· null = καθαρισμός. */
-      vale(idx) { index = idx && typeof idx === 'object' ? idx : null; deixeKoumpi(); zita(); ctx.ev?.emit('dedomena3d', index); return ypopsifies(index).length; },   // ΗΛΙΟΣ-3D (#450): και η θέση του έργου (IfcSite) στο ilios_ui.js
+      vale(idx) { index = idx && typeof idx === 'object' ? idx : null; deixeKoumpi(); zita(); ctx.ev?.emit('dedomena3d', index); return ypopsifies(index).length; },   // ΗΛΙΟΣ-3D: και η θέση του έργου (IfcSite) στο ilios_ui.js
       /** true / false· χωρίς όρισμα η κατάσταση. Ίδια εντολή με το κουμπί και το G (και το URL). */
       anoixto(nai) { return typeof nai === 'boolean' ? orise(nai) : anoixto; },
       /** Άνοιγμα ↔ κλείσιμο (κουμπί, πλήκτρο G)· → η νέα κατάσταση. */

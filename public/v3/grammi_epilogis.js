@@ -1,10 +1,10 @@
-// ΕΠΙΛ-01 (#87), σημ. 3–5: μικρή γραμμή πάνω αριστερά στο 3D (κάτω από το όνομα του ορόφου): ανάλυση επιλογής (Στοιχείο / Ομάδα / Όροφος, Navisworks
+// ΕΠΙΛ-01, σημ. 3–5: μικρή γραμμή πάνω αριστερά στο 3D (κάτω από το όνομα του ορόφου): ανάλυση επιλογής (Στοιχείο / Ομάδα / Όροφος, Navisworks
 // «Selection Resolution»), εργαλείο «Παράθυρο» (plaisio.js), «Όμοια» (Revit «Select All Instances») και πόσα είναι
-// επιλεγμένα· και «Ζουμ παράθυρο» (3D-ZOOM-01, #47). Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα), ίδια σε κάθε σελίδα που έχει τον viewer.
-// ΕΙΚ-02 (#530): κάθε κουμπί παίρνει εικονίδιο Tabler από το μητρώο εντολών (mitroo_entolon.js: parathyro, omoia, zoom-kouti,
+// επιλεγμένα· και «Ζουμ παράθυρο» (3D-ZOOM-01). Φτιάχνεται από τον viewer (καμία αλλαγή στη σελίδα), ίδια σε κάθε σελίδα που έχει τον viewer.
+// ΕΙΚ-02: κάθε κουμπί παίρνει εικονίδιο Tabler από το μητρώο εντολών (mitroo_entolon.js: parathyro, omoia, zoom-kouti,
 // estiasi, voitheia, pollapli), στόχο ≥ 24 px και χρώματα από τα tokens (sxediasi.js). Η «Εστίαση» μπαίνει ΜΟΝΟ όταν η σελίδα δεν
 // έχει ήδη δικό της κουμπί εστίασης (#v3fit / #k2estiasi): ένα κουμπί ανά εντολή στο ίδιο 3D.
-// ΜΗΝ-ΑΠΟΜ-01 (#525): «Απομόνωση» (I) της τρέχουσας επιλογής σε μικρό παράθυρο 3D (ctx.apomonose, pyrinas.js), σε ΚΑΘΕ σελίδα
+// ΜΗΝ-ΑΠΟΜ-01: «Απομόνωση» (I) της τρέχουσας επιλογής σε μικρό παράθυρο 3D (ctx.apomonose, pyrinas.js), σε ΚΑΘΕ σελίδα
 // και προβολή του viewer (και στη μελέτη, Σχηματικό / Ρεαλιστικό)· μόνο αν η σελίδα δεν έχει ήδη δικό της #v3apom.
 import { ANALYSEIS, ONOMATA_ANALYSIS, plithosEpilogis } from './logiki.js';
 import { ariaPliktrou } from './pliktra.js';
@@ -79,7 +79,7 @@ export function grammiEpilogis(ctx) {
     ctx.epilogi.api.omoia(ctx.leitourgia === 'one' ? 'orofos' : 'ola');   // όσοι όροφοι φαίνονται: ένας ή όλο το κτίριο
   });
 
-  // ΣΥΓ-04 (#356): ίδια εντολή με το F (ploigisi.js / epilogi.estiasi) και με τη λίστα του «?» (pliktra.js), για την αφή
+  // ΣΥΓ-04: ίδια εντολή με το F (ploigisi.js / epilogi.estiasi) και με τη λίστα του «?» (pliktra.js), για την αφή
   const estiasi = el('button', 'Εστίαση');
   estiasi.type = 'button';
   estiasi.title = 'Εστίαση (F): στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή';
@@ -89,7 +89,7 @@ export function grammiEpilogis(ctx) {
   const diplo = !!egg.querySelector?.('#v3fit, #k2estiasi');
   estiasi.addEventListener('click', e => { e.stopPropagation(); if (!ctx.epilogi.api.estiasi?.()) ctx.ploigisi?.estiasi?.('tora'); });
 
-  // ΜΗΝ-ΑΠΟΜ-01 (#525): η επιλογή από όπου κι αν ήρθε (3D, δέντρο, κάτοψη)· χωρίς επιλογή δείχνει μήνυμα που σβήνει μόνο του
+  // ΜΗΝ-ΑΠΟΜ-01: η επιλογή από όπου κι αν ήρθε (3D, δέντρο, κάτοψη)· χωρίς επιλογή δείχνει μήνυμα που σβήνει μόνο του
   const apomonosi = el('button', 'Απομόνωση');
   apomonosi.type = 'button';
   Object.assign(apomonosi.style, KOUMPI); eikonidio(apomonosi, 'apomonosi');
@@ -136,7 +136,7 @@ export function grammiEpilogis(ctx) {
   ];
   omoiaKatastasi(); apomonosiKatastasi();
 
-  // 3D-ΔΕΝΤΡΟ-02 (#80): στην αφή δεν υπάρχει Ctrl· «Πολλαπλή» = κάθε άγγιγμα βάζει / βγάζει (epilogi.api.pollapli)
+  // 3D-ΔΕΝΤΡΟ-02: στην αφή δεν υπάρχει Ctrl· «Πολλαπλή» = κάθε άγγιγμα βάζει / βγάζει (epilogi.api.pollapli)
   if (egg.defaultView?.matchMedia?.('(pointer: coarse)')?.matches && ctx.epilogi.api.pollapli) {
     const polla = el('button', 'Πολλαπλή');
     polla.type = 'button';
