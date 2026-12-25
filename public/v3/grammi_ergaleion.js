@@ -27,7 +27,8 @@ const CSS = `
 .v3-tip{pointer-events:none;position:fixed;z-index:90;max-width:min(320px,92vw);padding:6px 9px;border-radius:var(--r-sm);font:var(--fw-regular) var(--fs-xs)/1.35 var(--font);background:var(--sea);color:var(--on-sea);border:1px solid var(--sea-line);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .v3-tip b{display:block;font-weight:var(--fw-semibold)}
 .v3-tip span{display:block;opacity:.88;margin-top:2px}
-.v3-diakoptis{margin-inline-start:auto}
+.v3-diakoptis{margin-inline-start:auto}.v3-diakoptis,.v3-diakoptis+[data-entoli]{vertical-align:top}
+@media not (pointer:coarse){.v3-diakoptis+[data-entoli]{min-height:32px;margin-inline-start:var(--sp-1)}}
 .v3-pop{position:relative;display:inline-block}
 .v3-pop-panel{position:absolute;z-index:70;top:calc(100% + 4px);left:0;display:flex;flex-direction:column;gap:8px;min-width:240px;max-width:min(420px,92vw);padding:10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.3)}
 .v3-pop-panel[hidden]{display:none}
@@ -183,14 +184,14 @@ export function grammiErgaleion(doc, o = {}) {
   // --- διακόπτης ετικετών + κουμπί παλέτας (ο διακόπτης υπάρχει πάντα)
   const thiki = o.diakoptis ?? doc.querySelector('.bar') ?? doc.body;
   diakoptisKoumpi = doc.createElement('button');
-  diakoptisKoumpi.type = 'button'; diakoptisKoumpi.id = 'v3-etiketes-k'; diakoptisKoumpi.className = 'v3-diakoptis';
+  diakoptisKoumpi.type = 'button'; diakoptisKoumpi.id = 'v3-etiketes-k'; diakoptisKoumpi.className = 'v3-diakoptis k-btn k-btn--pykno';
   diakoptisKoumpi.dataset.perigrafi = 'Λέξη δίπλα στα εικονίδια: «Πάντα», ή «Συμπαγής» (μόνο εικονίδια). Κάτω από ~1400 px η σελίδα περνά μόνη της σε «Συμπαγή».';
   diakoptisKoumpi.onclick = () => orise(allagiEtiketon(tropos));
   thiki.append(diakoptisKoumpi);
   klisimo.push(() => diakoptisKoumpi.remove());
   if (o.paleta !== false) {
     const pk = doc.createElement('button');
-    pk.type = 'button'; pk.id = 'v3-paleta-k'; pk.textContent = 'Παλέτα εντολών';
+    pk.type = 'button'; pk.id = 'v3-paleta-k'; pk.className = 'k-btn k-btn--pykno'; pk.textContent = 'Παλέτα εντολών';
     pk.onclick = () => anoixePaleta();
     thiki.append(pk);
     klisimo.push(() => pk.remove());
