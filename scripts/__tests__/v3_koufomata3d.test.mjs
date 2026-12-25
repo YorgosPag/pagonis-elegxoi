@@ -131,3 +131,13 @@ test('ΠΑΡ-01: το υλικό των κοντινών παίρνει αδια
   assert.deepEqual(YLIKO_KONTA, { adiafaneiaTzamiou: S.ADIAFANEIA_TZAMIOU, xromaXoris: S.XROMA_XORIS_YLIKO });
   assert.deepEqual([S.ADIAFANEIA_TZAMIOU, S.XROMA_XORIS_YLIKO], [0.32, '#999999'], 'οι σημερινές προεπιλογές μένουν ίδιες');
 });
+
+test('elaxistoMs (ctx.parametroi): ο έλεγχος απόστασης τρέχει το πολύ μία φορά σε τόσα ms', async () => {
+  for (const [p, fortonei] of [[undefined, false], [{ elaxistoMs: 50 }, true]]) {
+    const { ctx } = neoCtx();
+    ctx.parametroi = p;
+    koufomata3d(ctx);
+    ctx.proSxediasi[0](100); await perimene();   // 100 ms μετά την αρχή
+    assert.equal(ctx.zitithike !== undefined, fortonei, `παράμετροι ${JSON.stringify(p)}`);
+  }
+});
