@@ -1,4 +1,4 @@
-// #116: η σελίδα μελέτης (public/meleti.html, από το scripts/meleti.mjs) φορτώνει το κοινό koino.css,
+// Η σελίδα μελέτης (public/meleti.html, από το scripts/meleti.mjs) φορτώνει το κοινό koino.css,
 // πριν από κάθε <style> της σελίδας, όπως η σελίδα ελέγχων. Το koino.css δεν έχει κανόνες για στοιχεία χωρίς κλάση .k-*.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

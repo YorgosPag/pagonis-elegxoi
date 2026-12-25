@@ -1,4 +1,4 @@
-// ΚΑΤΑΣΤ-ΦΑΚ-01 (#577): η διαδρομή κατάστασης ΠΟΤΕ δεν γίνεται ο τρέχων φάκελος ('.'), ακόμη κι όταν λείπει το LOCALAPPDATA.
+// ΚΑΤΑΣΤ-ΦΑΚ-01: η διαδρομή κατάστασης ΠΟΤΕ δεν γίνεται ο τρέχων φάκελος ('.'), ακόμη κι όταν λείπει το LOCALAPPDATA.
 import assert from 'node:assert/strict';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
