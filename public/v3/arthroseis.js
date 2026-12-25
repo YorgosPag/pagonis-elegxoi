@@ -8,7 +8,7 @@
 // Κ-099: οι αρθρώσεις ΠΑΡΑΓΟΝΤΑΙ από το IFC, ποτέ από χειροποίητο αρχείο. Πηγές, κατά σειρά προτεραιότητας (arthroseisStoixeiou):
 //   1. πεδίο `arth` του feature, που γράφει η εξαγωγή του pagonis-bim από το Pset `PAGONIS_Arthrosi` (ADR-0014)·
 //   2. OperationType του IFC (IfcDoorTypeOperationEnum / IfcWindowPanelOperationEnum) + πλαίσιο του στοιχείου (protypaApoOperationType)·
-//   3. γεωμετρία μεντεσέδων (apoAxonaMentesedon), η λογική του #492: άξονας από τον πάνω και τον κάτω μεντεσέ.
+//   3. γεωμετρία μεντεσέδων (apoAxonaMentesedon), άξονας από τον πάνω και τον κάτω μεντεσέ.
 // Τίποτα δεν μαντεύεται: χωρίς πηγή, το στοιχείο ΔΕΝ κινείται και αναφέρεται με τον λόγο.
 // Κινούνται οι κορυφές του ΙΔΙΟΥ στοιχείου (ίδιο πλέγμα, GlobalId, επιλογή, χρώμα), πάντα από τις αρχικές θέσεις: το κλείσιμο
 // επαναφέρει ακριβώς το μοντέλο, χωρίς συσσώρευση σφάλματος. Καθαρή λογική, χωρίς DOM· το THREE το δίνει ο καλών.
@@ -17,7 +17,7 @@ export const TYPOI = Object.freeze(['peristrofi', 'olisthisi', 'tyligma']);
 /** Ονόματα του Pset (JointType) ↔ τύποι της μονάδας. Αγγλικά, όπως τα ονόματα του URDF / OpenUSD. */
 export const TYPOS_PSET = Object.freeze({ REVOLUTE: 'peristrofi', PRISMATIC: 'olisthisi', ROLL: 'tyligma' });
 export const PSET_ARTHROSIS = 'PAGONIS_Arthrosi';   // όχι «Pset_»: το πρόθεμα ανήκει στα τυποποιημένα σύνολα του buildingSMART
-export const GWNIA_PROEPILOGIS = 90;                // μοίρες, όταν η πηγή δεν δίνει όριο (όπως το #492)
+export const GWNIA_PROEPILOGIS = 90;                // μοίρες, όταν η πηγή δεν δίνει όριο
 
 const EPS = 1e-9;
 const arithmos = x => typeof x === 'number' && Number.isFinite(x);
@@ -126,7 +126,7 @@ export function kinisiAntikeimenou(o, a) {
 const gidTou = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
 
 /**
- * Πηγή 3, η λογική του #492: άξονας από τα κέντρα του κάτω (p0) και του πάνω (p1) μεντεσέ, όπως τα βρίσκει το fylla_ifc.js.
+ * Πηγή 3, άξονας από τα κέντρα του κάτω (p0) και του πάνω (p1) μεντεσέ, όπως τα βρίσκει το fylla_ifc.js.
  * Κατεύθυνση p0→p1 (προς τα πάνω)· όριο από την παράμετρο (μοίρες, προεπιλογή 90). Η φορά (+1 / −1) λέει προς ποια πλευρά.
  */
 export function apoAxonaMentesedon({ p0, p1 }, { gid, moires = GWNIA_PROEPILOGIS, fora = 1 } = {}) {
@@ -212,7 +212,7 @@ export const PROTYPA_POREIAS = Object.freeze({
 });
 
 /**
- * ΚΟΥΦ-ΦΟΡΑ-02 (#686): προς ποια πλευρά γυρίζει ο θετικός στροφέας γύρω από τον άξονα `k`, ώστε το ελεύθερο άκρο του φύλλου
+ * ΚΟΥΦ-ΦΟΡΑ-02: προς ποια πλευρά γυρίζει ο θετικός στροφέας γύρω από τον άξονα `k`, ώστε το ελεύθερο άκρο του φύλλου
  * (μοχλός = από τον άξονα προς το φύλλο) να κινείται προς το διάνυσμα `fora`. Πρόσημο του (k × μοχλός) · fora.
  * Επιστρέφει +1 / −1, ή 0 όταν το συνημίτονο (κανονικοποιημένο) είναι κάτω από `elaxisto` (fora σχεδόν κάθετο στην κίνηση).
  * Μία συνάρτηση για όλες τις πηγές (OperationType + πλαίσιο, πεδίο fora του φύλλου)· όχι δεύτερο αντίγραφο του τύπου.
@@ -227,7 +227,7 @@ export function proshmoProsFora(k, moxlos, fora, { elaxisto = 0 } = {}) {
   return syn >= 0 ? 1 : -1;
 }
 
-/** Λόγος αποτυχίας (#696): το πλαίσιο δεν ορίζει φορά περιστροφής (άξονας παράλληλος με το πλάτος / ύψος του φύλλου). */
+/** Λόγος αποτυχίας: το πλαίσιο δεν ορίζει φορά περιστροφής (άξονας παράλληλος με το πλάτος / ύψος του φύλλου). */
 export const LOGOS_XORIS_FORA_PLAISIOU = 'η φορά περιστροφής δεν ορίζεται: ο άξονας είναι παράλληλος με το φύλλο (εκφυλισμένο πλαίσιο)';
 
 /**
@@ -259,7 +259,7 @@ export function protypaApoOperationType(operationType, plaisio, { gid, leitourgi
     // Μοχλός: από τον άξονα προς το φύλλο (+x για x0, −x για x1, +z για z0, −z για z1). Η φορά ροπής είναι k × μοχλός· θέλουμε +y.
     const moxlos = { x0: x, x1: arn(x), xm: x, z0: z, z1: arn(z), zm: z }[p.mesa];
     const proY = proshmoProsFora(aksonas, moxlos, y);
-    // #696 (K-099): κανένα σιωπηλό «|| 1»· εκφυλισμένο πλαίσιο (άξονας παράλληλος με τον μοχλό) → αποτυχία με λόγο.
+    // K-099: κανένα σιωπηλό «|| 1»· εκφυλισμένο πλαίσιο (άξονας παράλληλος με τον μοχλό) → αποτυχία με λόγο.
     if (!proY) return { ok: false, logos: LOGOS_XORIS_FORA_PLAISIOU };
     return elegxosArthrosis({ ...base, typos: 'peristrofi', axonas: { simeio: se(...thesi), katefthynsi: aksonas }, oria: { kato: 0, pano: Math.sign(p.moires) * proY * rad } });
   });
@@ -320,7 +320,7 @@ export const ekdosiOrofou = rec => (rec?.meshes || []).reduce((s, o) => s + ekdo
 /**
  * Ο ελεγκτής κίνησης: κρατά τις αρχικές θέσεις (και κάθετους, αν υπάρχουν) των κορυφών κάθε κινητού feature και τις μετακινεί
  * για κάθε τιμή.
- * ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): οι δείκτες κορυφών ισχύουν ΜΟΝΟ για το attribute `position` από το οποίο διαβάστηκαν. Η ομαλή σκίαση
+ * ΦΥΛ-ΣΦΑΛΜΑ-01: οι δείκτες κορυφών ισχύουν ΜΟΝΟ για το attribute `position` από το οποίο διαβάστηκαν. Η ομαλή σκίαση
  * (ylika.js ouraOmalis → omaliSkiasi, 3D-ΑΚΜ-02) ξαναφτιάχνει τη γεωμετρία ΜΕΤΑ τη φόρτωση: διπλασιάζει και αναδιατάσσει τις
  * κορυφές και βάζει κάθετους. Πριν, ο ελεγκτής έγραφε με τους παλιούς δείκτες στο νέο attribute: οι κορυφές ενός φύλλου
  * έπαιρναν θέσεις άλλων στοιχείων (τεράστια λοξά επίπεδα) και το «Κλείσιμο» δεν επανέφερε τίποτα. Τώρα κάθε πλέγμα ελέγχεται σε

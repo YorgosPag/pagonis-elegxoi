@@ -27,7 +27,7 @@ export const prepeiSygxronismos = (apotelesmata, teleytaio, tora = Date.now()) =
 /** Ήρθε νέος κώδικας των scripts; Τότε η διεργασία που τρέχει κρατά τον ΠΑΛΙΟ στη μνήμη και πρέπει να ξαναξεκινήσει. */
 export const xreiazetaiEpanekkinisi = allaxan => (allaxan || []).some(f => /^scripts\/[^/]+\.mjs$/.test(f));
 
-/** BOT-ΕΠΑΝ-01 (#488): αποτύπωμα (sha256) του κώδικα που φορτώνει το bot = όλα τα scripts/*.mjs (όνομα + περιεχόμενο,
+/** BOT-ΕΠΑΝ-01: αποτύπωμα (sha256) του κώδικα που φορτώνει το bot = όλα τα scripts/*.mjs (όνομα + περιεχόμενο,
  *  ταξινομημένα). Τα τεστ (scripts/__tests__) δεν μετρούν, όπως στο xreiazetaiEpanekkinisi. */
 export function apotypomaKodika(riza) {
   const fakelos = join(riza, 'scripts');
@@ -40,9 +40,9 @@ export function apotypomaKodika(riza) {
   return h.digest('hex');
 }
 
-/** BOT-ΕΠΑΝ-01 (#488): φύλακας του κώδικα, όπως το «watch» του nodemon / PM2. Κρατά το αποτύπωμα της εκκίνησης· allaxe() = true
+/** BOT-ΕΠΑΝ-01: φύλακας του κώδικα, όπως το «watch» του nodemon / PM2. Κρατά το αποτύπωμα της εκκίνησης· allaxe() = true
  *  όταν τα scripts/*.mjs στον δίσκο διαφέρουν από αυτά που φορτώθηκαν, ΟΠΟΙΟΣ κι αν τα άλλαξε (ο συγχρονισμός του bot, άλλη
- *  διεργασία ή χειροκίνητο pull). Η αιτία του #488: τον φάκελο τον προωθούσε άλλη διεργασία, το bot έβλεπε μόνο «ενήμερος» /
+ *  διεργασία ή χειροκίνητο pull). Γιατί χρειάζεται: τον φάκελο τον προωθούσε άλλη διεργασία, το bot έβλεπε μόνο «ενήμερος» /
  *  «αλλαγές» και δεν ξαναξεκινούσε ποτέ. Ζητά το ΙΔΙΟ νέο αποτύπωμα σε `stathera` συνεχόμενους ελέγχους, ώστε να μην
  *  ξαναξεκινήσει πάνω σε μισό pull. apotypoma = συνάρτηση (για τα τεστ). */
 export function fylakasKodika({ apotypoma, stathera = 2 }) {
