@@ -66,12 +66,12 @@ export const MITROO = Object.freeze([
   e('deixe-to', 'Δείξε το επιλεγμένο', 'pointer', 'panta', ['.v3-kryfa [data-e="deixe-to"]'], null, 'Δείχνει ξανά το στοιχείο που κρύφτηκε και το επιλέγει.'),
   e('telos-apomonosis', 'Τέλος απομόνωσης', 'x', 'panta', ['#isob'], null, 'Φαίνονται ξανά όλα τα στοιχεία.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
-  e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'door', 'panta', ['#v3fyllak', '#opn', '.v3-fylla-grammi [data-ergaleio="fylla"]'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
+  e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak', '#opn'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
   // Μόνο στη γραμμή εργαλείων του 3D της μελέτης (grammi_3d.js)
-  e('rola', 'Ρολά', 'align-justified', 'panta', ['.v3-fylla-grammi [data-ergaleio="rola"]'], null, 'Ρολά και πατζούρια: 0 / 50 / 100 %.'),
-  e('epipla', 'Έπιπλα', 'armchair', 'panta', ['.v3-fylla-grammi [data-ergaleio="epipla"]'], null, 'Ντουλάπια και συρτάρια: 0 / 50 / 100 %, και οι ζώνες λειτουργίας.'),
-  e('opsi-toixou', 'Όψη τοίχου', 'eye', 'panta', ['.v3-fylla-grammi [data-ergaleio="opsi"]'], null, 'Η κάμερα απέναντι σε έναν τοίχο του χώρου.'),
-  e('fos', 'Ήλιος / Νύχτα', 'sun', 'panta', ['.v3-fylla-grammi [data-ergaleio="fos"]'], null, 'Σκιές για ημερομηνία και ώρα, ή νυχτερινή όψη.'),
+  e('kinisi', 'Κίνηση', 'door', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="kinisi"]'], null, 'Ρολά, πόρτες και παράθυρα, έπιπλα: 0 / 50 / 100 %.'),
+  e('ypomnima-simeion', 'Υπόμνημα', 'palette', 'eikonidio', ['.v3-fylla-grammi [data-fyllo="ypomnima"]'], null, 'Τι σημαίνουν τα χρώματα των σημείων στο 3D.'),
+  e('opsi-toixou', 'Όψη τοίχου', 'eye', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="opsi"]'], null, 'Η κάμερα απέναντι σε έναν τοίχο του χώρου.'),
+  e('fos', 'Ήλιος / Νύχτα', 'sun', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="fos"]'], null, 'Σκιές για ημερομηνία και ώρα, ή νυχτερινή όψη.'),
   // Επιλογή στο 3D (ΕΙΚ-02: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
   e('parathyro', 'Παράθυρο', 'marquee', 'panta', ['.v3-grammi-epilogis .v3ge-parathyro'], null, 'Επιλογή με παράθυρο (και Shift + σύρσιμο): δεξιά = ολόκληρα μέσα, αριστερά = ό,τι ακουμπά.'),
   e('omoia', 'Όμοια', 'select-all', 'panta', ['.v3-grammi-epilogis .v3ge-omoia'], null, 'Επιλέγει όλα τα στοιχεία με ίδιο τύπο (ή ίδια κλάση IFC στο ίδιο επίπεδο).'),
@@ -103,7 +103,7 @@ export const MITROO = Object.freeze([
   e('exagogi', 'Εξαγωγή', 'file-export', 'panta', ['.v3-exagogi'], null, 'Η όψη του 3D σε PNG ή PDF.'),
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
   e('paleta', 'Παλέτα εντολών', 'command', 'eikonidio', ['#v3-paleta-k'], { gramma: 'K', ctrl: true, pigi: 'grammi' }, 'Αναζήτηση και εκτέλεση κάθε εντολής.'),
-  e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', ['.v3-grammi-epilogis .v3ge-voitheia'], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
+  e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', ['.v3-grammi-epilogis .v3ge-voitheia', '.v3-fylla-grammi [data-ergaleio="voitheia"]'], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
 ]);
 
 const KATEXEI = Symbol('katexei');

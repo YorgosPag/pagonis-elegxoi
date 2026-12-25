@@ -1,7 +1,7 @@
 // Τα εργαλεία του 3D της μελέτης: μία γραμμή, ένα πάνελ τη φορά. Εδώ η καθαρή λογική· η αληθινή σελίδα στο selida_grammi_3d.test.mjs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cssGrammis3d, einaiMinima, epomeniThesi, ERGALEIA, grammi3d } from '../../public/v3/grammi_3d.js';
+import { cssGrammis3d, einaiMinima, epomeniThesi, ERGALEIA, grammi3d, ORIA, thesiPlaisiou } from '../../public/v3/grammi_3d.js';
 import { YPSOS_GRAMMIS_PX } from '../../public/v3/fylla_kinitou.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { PLIKTRA_3D } from '../../public/v3/pliktra.js';
@@ -30,6 +30,14 @@ test('CSS: κάθε εργαλείο κρύβει όλα τα άλλα, χρώμ
   const css = cssGrammis3d();
   for (const e of ERGALEIA) assert.match(css, new RegExp(`\\[data-ergaleio="${e.id}"\\] :is\\(.*:not\\(${e.mera.join().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)\\{display:none!important\\}`));
   assert.doesNotMatch(css, /:\s*#[0-9a-f]{3,8}\b|rgba?\(/i);
+});
+
+test('το πλαίσιο: πάνω από το εικονίδιό του, μέσα στο 3D· τα όρια είναι παράμετροι', () => {
+  assert.equal(thesiPlaisiou(700, 300, 1000), 550);
+  assert.deepEqual([thesiPlaisiou(20, 300, 1000), thesiPlaisiou(990, 300, 1000)], [ORIA.kenoPx, 1000 - 300 - ORIA.kenoPx]);
+  assert.deepEqual([ORIA.platosPx, ORIA.ypsos, ORIA.ypsosStenou], [360, 0.25, 0.35]);
+  const css = cssGrammis3d(ERGALEIA, { oria: { ...ORIA, platosPx: 222, ypsos: 0.11, ypsosStenou: 0.22 } });
+  for (const x of ['min(222px', 'max-height:11%', 'max-height:22%']) assert.ok(css.includes(x), x);
 });
 
 test('χωρίς σελίδα: αδρανές', () => { grammi3d(null)(); });

@@ -92,12 +92,15 @@ export function fyllaKinitou(riza, { fylla = FYLLA, proxy = [], orio = ORIO_KINI
     b.addEventListener('click', () => (tora === f.id ? kleise() : anoixe(f.id)));
     koumpia.set(f.id, b); grammi.append(b);
   }
-  for (const { etiketa, stoxos } of proxy) {
+  const anoixtos = k => !!k && !k.hidden && typeof k.click === 'function';
+  const enimeroseProxy = [];
+  for (const { etiketa, stoxos, kleisimo } of proxy) {
     if (typeof stoxos?.click !== 'function') continue;
     stoxos.classList.add(KLASI_PROXY);
     const b = koumpi(etiketa);
     b.dataset.proxy = '';
-    b.addEventListener('click', () => { kleise(); stoxos.click(); });
+    b.addEventListener('click', () => { if (anoixtos(kleisimo)) { kleisimo.click(); return; } kleise(); stoxos.click(); });   // δεύτερο πάτημα: κλείνει
+    if (kleisimo) enimeroseProxy.push(() => b.setAttribute('aria-expanded', String(anoixtos(kleisimo))));
     grammi.append(b);
   }
   const x = koumpi('✕', 'k-btn v3-fylla-kleisimo');
@@ -119,8 +122,7 @@ export function fyllaKinitou(riza, { fylla = FYLLA, proxy = [], orio = ORIO_KINI
     if (tora) riza.dataset.fyllo = tora; else delete riza.dataset.fyllo;
   }
   function anoixe(id) {
-    // στο φαρδύ πλάτος οι πίνακες της σελίδας είναι δίπλα, όχι στη θέση του φύλλου: μένουν ανοιχτοί
-    if (steno()) for (const { kleisimo } of proxy) if (kleisimo && !kleisimo.hidden && typeof kleisimo.click === 'function') kleisimo.click();
+    for (const { kleisimo } of proxy) if (anoixtos(kleisimo)) kleisimo.click();
     tora = pano(fylla.find(f => f.id === id)) ? id : null;
     deixe();
   }
@@ -132,6 +134,9 @@ export function fyllaKinitou(riza, { fylla = FYLLA, proxy = [], orio = ORIO_KINI
     deixe();
   }) : null;
   parat?.observe(riza, { childList: true, subtree: true });
+  const paratProxy = parat && enimeroseProxy.length ? new win.MutationObserver(() => enimeroseProxy.forEach(f => f())) : null;
+  for (const { kleisimo } of proxy) if (kleisimo?.nodeType) paratProxy?.observe(kleisimo, { attributes: true, attributeFilter: ['hidden'] });
+  enimeroseProxy.forEach(f => f());
   const steno = () => !!win?.matchMedia?.(mediaStenou(orio)).matches;
   const ac = new AbortController();
   // Esc κλείνει το φύλλο: μόνο στο στενό πλάτος και μόνο αν κανείς άλλος δεν το χειρίστηκε (π.χ. ανοιχτό μενού)
@@ -144,7 +149,7 @@ export function fyllaKinitou(riza, { fylla = FYLLA, proxy = [], orio = ORIO_KINI
   return {
     anoixe, kleise, anoixto: () => tora,
     katastrofi() {
-      ac.abort(); parat?.disconnect(); grammi.remove(); riza.classList.remove(KLASI); delete riza.dataset.fyllo;
+      ac.abort(); parat?.disconnect(); paratProxy?.disconnect(); grammi.remove(); riza.classList.remove(KLASI); delete riza.dataset.fyllo;
       for (const { stoxos } of proxy) stoxos?.classList?.remove(KLASI_PROXY);
     },
   };
