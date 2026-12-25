@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium, klasiko3D, anoixeDentro } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -139,7 +140,7 @@ test('v3.oratotita με αληθινή φόρτωση GLB: όροφος που �
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi() });
   try {
     const r = await s.trexe(`
-      const M = await import('/v3/index.js'), vasi = async p => JSON.parse(await (await fetch('/__vasi/montela/kolokytha/' + p)).json());
+      const M = await import('/v3/index.js'), vasi = async p => JSON.parse(await (await fetch('/__vasi/montela/${PROEPILOGI}/' + p)).json());
       const cv = document.createElement('canvas'); cv.style.cssText = 'width:300px;height:200px'; document.body.append(cv);
       const v3 = M.dimiourgia(cv, { euretirio: await vasi('index'), fortosi: vasi, orofos: '1', leitourgia: 'one' }), ap = {};
       const plegmata = f => v3.eswteriko.FL.get(f).meshes.map(m => [m.userData.ly, m.visible]);
