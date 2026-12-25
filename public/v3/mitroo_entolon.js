@@ -10,6 +10,8 @@
 
 /** Κάτω από αυτό το πλάτος (px) η προεπιλογή γίνεται «Συμπαγής». */
 export const ORIO_SYMPAGOUS = 1400;
+/** ADR-0017, σημείο 9: κάτω από αυτό το πλάτος (px, κινητό) μόνο εικονίδια, ό,τι κι αν έχει επιλέξει ο χρήστης. */
+export const ORIO_KINITOU = 768;
 export const TROPOI_ETIKETON = Object.freeze(['panta', 'syntomi']);
 export const KLEIDI_ETIKETON = 'pagonis.v3.etiketes';
 
@@ -122,8 +124,9 @@ export function elegxosMitroou(mitroo, eikonidia) {
 
 export const vresEntoli = (id, mitroo = MITROO) => mitroo.find(x => x.id === id) ?? null;
 
-/** Ποιος τρόπος ετικετών ισχύει: η αποθηκευμένη επιλογή, αλλιώς αυτόματα από το πλάτος. */
+/** Ποιος τρόπος ετικετών ισχύει: στο κινητό πάντα «Συμπαγής»· αλλιώς η αποθηκευμένη επιλογή, αλλιώς αυτόματα από το πλάτος. */
 export function tropoEtiketon({ epilogi = null, platos = Infinity } = {}) {
+  if (platos < ORIO_KINITOU) return 'syntomi';
   if (TROPOI_ETIKETON.includes(epilogi)) return epilogi;
   return platos < ORIO_SYMPAGOUS ? 'syntomi' : 'panta';
 }

@@ -299,3 +299,11 @@
 .k-menou-lista button:disabled{opacity:.5;cursor:not-allowed}
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
+
+/* ---- 7. Ομαλό άνοιγμα / κλείσιμο αναδυόμενων (ADR-0017, σημείο 11) ----
+   Η λογική μένει στο [hidden]: το display αλλάζει με allow-discrete, ώστε να φαίνεται και το κλείσιμο. Όσο κλείνει δεν πατιέται.
+   Browser χωρίς @starting-style: στιγμιαία εναλλαγή, όπως πριν. */
+.k-pop,.k-menou-lista{transition:opacity .15s ease,transform .15s ease,display .15s allow-discrete}
+.k-pop[hidden],.k-menou-lista[hidden]{opacity:0;transform:translateY(-3px);pointer-events:none}
+@starting-style{.k-pop:not([hidden]),.k-menou-lista:not([hidden]){opacity:0;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.k-pop,.k-menou-lista{transition:none}}

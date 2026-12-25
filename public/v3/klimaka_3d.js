@@ -8,6 +8,7 @@
 // Θέση: κάτω στο κέντρο (κάτω αριστερά: άξονες, Ήλιος, μικρός χάρτης· κάτω δεξιά: ανθρωπάκι).
 // Ενημερώνεται μέσα στο καρέ (ctx.metaSxediasi): ο viewer σχεδιάζει μόνο όταν κάτι αλλάζει, άρα και η κλίμακα· γράφει στο DOM
 // μόνο όταν αλλάξει το κείμενο. Το κούμπωμα περνά από το ploigisi (orise: ίδια ομαλή μετάβαση με τον κύβο). Τέλος με το ctx.signal.
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import {
   KOUMPIA, PX_ANA_MM_CSS, endeixi, einaiSti, mAnaPxGia, rabdos, svgRabdou, diavaseVathmonomisi, kleidiOthonis,
 } from './klimaka_katopsis.js';
@@ -110,7 +111,7 @@ export function klimaka3d(ctx) {
   for (const t of ['pointerdown', 'wheel', 'click', 'dblclick']) riza.addEventListener(t, e => e.stopPropagation(), { signal });
   goneas.append(riza);
 
-  let xromata = { melani: '#0a2540', fonto: '#ffffff' }, teleytaio = '', k = katastasiKlimakas(null, 0);
+  let xromata = { melani: '#0a2540', fonto: FONTO_KAMVA }, teleytaio = '', k = katastasiKlimakas(null, 0);
 
   function enimerose() {
     k = katastasiKlimakas(kamera(), H(), { pxAnaMm: pxAnaMm() });
@@ -144,7 +145,7 @@ export function klimaka3d(ctx) {
 
   /** Χρώματα του θέματος: η ράβδος και το κείμενο στο μελάνι, το φόντο του ΠΛΑΙΣΙΟΥ στο φόντο· τα κουμπιά δεν αλλάζουν. */
   function thema(x) {
-    if (x?.melani) xromata = { melani: x.melani, fonto: x.fonto || '#ffffff' };
+    if (x?.melani) xromata = { melani: x.melani, fonto: x.fonto || FONTO_KAMVA };
     riza.style.color = xromata.melani;
     riza.style.background = `color-mix(in srgb, ${xromata.fonto} 90%, transparent)`;
     teleytaio = '';

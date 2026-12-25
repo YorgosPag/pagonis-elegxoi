@@ -7,6 +7,7 @@
 //   orofoi:  [{id, onoma | null, perigrafi | null, stathmi_m, ...}]: χωρίς bbox· το bbox (και το όνομα, αν λείπει) από το ευρετήριο των GLB
 //   xoroi:   [{guid, onoma, thesi: [x, y, z] (άξονες 3D), orofos}]: όχι στο σχήμα ακόμη· μπαίνουν με v3.kanavos.xoroi(lista) (Φ4)
 // Προτεραιότητα ετικετών (πυκνότητα): κάναβος → όροφοι → χώροι· καμία ετικέτα δεν επικαλύπτει άλλη.
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import { antithesi } from './karfitses.js';
 
 export const ELAXISTI_ANTITHESI = 4.5;   // WCAG 1.4.3
@@ -85,7 +86,7 @@ export function epilexeEtiketes(upopsifies, { proboli, krymmeno = () => false, W
 
 /** Χρώματα ετικέτας από τα tokens του θέματος: μελάνι (melani) πάνω στο φόντο (fonto), με αντίθεση ≥ 4,5:1· αλλιώς μαύρο / λευκό όποιο ταιριάζει. */
 export function xromataEtiketas(x) {
-  const fonto = /^#[0-9a-f]{6}$/i.test(x?.fonto) ? x.fonto : '#ffffff', melani = /^#[0-9a-f]{6}$/i.test(x?.melani) ? x.melani : '#000000';
+  const fonto = /^#[0-9a-f]{6}$/i.test(x?.fonto) ? x.fonto : FONTO_KAMVA, melani = /^#[0-9a-f]{6}$/i.test(x?.melani) ? x.melani : '#000000';
   if (antithesi(melani, fonto) >= ELAXISTI_ANTITHESI) return { fonto, melani };
   const alla = ['#000000', '#ffffff'].sort((a, b) => antithesi(b, fonto) - antithesi(a, fonto))[0];
   return { fonto, melani: alla };
@@ -107,7 +108,7 @@ const STYL = '.v3-kanavos-eti{position:absolute;transform:translate(-50%,-50%);p
  */
 export function kanavos(ctx) {
   const { canvas } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement, THREE = ctx.THREE;
-  let index = null, anoixto = true, xoroi = [], thema = { fonto: '#ffffff', melani: '#000000' }, brwmiko = true, ypografi = '';
+  let index = null, anoixto = true, xoroi = [], thema = { fonto: FONTO_KAMVA, melani: '#000000' }, brwmiko = true, ypografi = '';
   const strosi = egg && goneas ? egg.createElement('div') : null;
   if (strosi) {
     strosi.className = 'v3-kanavos'; strosi.setAttribute('aria-hidden', 'true');

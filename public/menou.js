@@ -30,6 +30,28 @@ export function epomenos(pliktro, trexon, energa) {
   return null;
 }
 
+const PERITHORIO = 4;   // px ανάμεσα στη λίστα και στην άκρη του πλαισίου
+
+/**
+ * Κρατά την ανοιχτή λίστα μέσα στο πλαίσιό της (ο κοντινότερος πρόγονος που κόβει ή κυλά, και το παράθυρο): την τραβά αριστερά όσο
+ * βγαίνει δεξιά, και τη στενεύει όταν δεν χωρά ολόκληρη. Αλλιώς κόβεται, και το πλαίσιο κυλά πλάγια κάτω από τον δείκτη.
+ */
+function xoresi(lista, koumpi) {
+  const win = lista.ownerDocument.defaultView;
+  if (!win?.getComputedStyle || !lista.getBoundingClientRect || lista.hidden) return;
+  let p = koumpi.parentElement;
+  while (p && win.getComputedStyle(p).overflowX === 'visible') p = p.parentElement;
+  const k = p?.getBoundingClientRect(), platosSelidas = lista.ownerDocument.documentElement.clientWidth;
+  const arist = Math.max(0, k?.left ?? 0) + PERITHORIO, dexia = Math.min(platosSelidas, k?.right ?? platosSelidas) - PERITHORIO;
+  Object.assign(lista.style, { left: '', maxWidth: '', minWidth: '', width: 'max-content' });
+  let r = lista.getBoundingClientRect();
+  if (r.width > dexia - arist) {
+    Object.assign(lista.style, { minWidth: '0', maxWidth: `${Math.max(0, dexia - arist)}px` });
+    r = lista.getBoundingClientRect();
+  }
+  if (r.right > dexia) lista.style.left = `${Math.max(arist - r.left, dexia - r.right)}px`;
+}
+
 /**
  * Κάνει την ομάδα `lista` αναδυόμενο μενού που ανοίγει από το `koumpi`.
  * @param {HTMLButtonElement} koumpi  το κουμπί που ανοίγει (μπαίνει aria-haspopup / aria-expanded / aria-controls)
@@ -86,12 +108,17 @@ export function menou(koumpi, lista, o = {}) {
   function anoikse(estiasi = false) {
     for (const alla of ANOIXTA.get(doc)) if (alla !== klise) alla();
     lista.hidden = false;
+    xoresi(lista, koumpi);
     koumpi.setAttribute('aria-expanded', 'true');
     if (estiasi && !pedia) {
       const ola = epiloges(), i = ola.findIndex(b => b.getAttribute('aria-pressed') === 'true' && !b.disabled);
       (ola[i >= 0 ? i : ola.findIndex(b => !b.disabled)] ?? ola[0])?.focus?.();
     }
   }
+  // το περιεχόμενο αλλάζει πλάτος όσο είναι ανοιχτή (πεδία και μηνύματα που εμφανίζονται μετά την επιλογή)
+  const win = doc.defaultView, ro = win?.ResizeObserver ? new win.ResizeObserver(() => xoresi(lista, koumpi)) : null;
+  ro?.observe(lista);
+  win?.addEventListener?.('resize', () => xoresi(lista, koumpi), { signal });
   if (!ANOIXTA.has(doc)) ANOIXTA.set(doc, new Set());
   ANOIXTA.get(doc).add(klise);
 
@@ -123,6 +150,6 @@ export function menou(koumpi, lista, o = {}) {
   enimerose();
   return {
     anoikse, klise, anoixto, enimerose,
-    apodesmeuse() { ac.abort(); mo?.disconnect(); ANOIXTA.get(doc)?.delete(klise); },
+    apodesmeuse() { ac.abort(); mo?.disconnect(); ro?.disconnect(); ANOIXTA.get(doc)?.delete(klise); },
   };
 }
