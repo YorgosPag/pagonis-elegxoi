@@ -1,4 +1,4 @@
-// ΠΑΡΑΘ-01 (#468): καμία διεργασία των scripts δεν ανοίγει παράθυρο κονσόλας στα Windows (gh.exe, git, powershell
+// ΠΑΡΑΘ-01: καμία διεργασία των scripts δεν ανοίγει παράθυρο κονσόλας στα Windows (gh.exe, git, powershell
 // που αναβόσβηναν στην οθόνη του Γιώργου από το bot εγκρίσεων). Κάθε κλήση spawn / spawnSync / exec* / fork, και κάθε
 // κλήση μέσω ενός injected `trexe(εντολή, …)`, έχει `windowsHide` στα ορίσματά της. Όπως ένας κανόνας lint, με σάρωση.
 import { test } from 'node:test';

@@ -1,4 +1,4 @@
-// ΕΙΚ-01 (#479): φτιάχνει το public/v3/eikonidia/sprite.js από τα SVG του Tabler Icons (outline, MIT) που βρίσκονται στον ίδιο φάκελο.
+// ΕΙΚ-01: φτιάχνει το public/v3/eikonidia/sprite.js από τα SVG του Tabler Icons (outline, MIT) που βρίσκονται στον ίδιο φάκελο.
 //   node scripts/eikonidia_sprite.mjs
 // Το sprite.js είναι ΠΑΡΑΓΟΜΕΝΟ: ό,τι αλλάζει, αλλάζει στα .svg και ξανατρέχει η εντολή (το ελέγχει το τεστ v3_grammi_ergaleion).
 // Μπαίνει μόνο το εσωτερικό κάθε εικονιδίου (τα <path>), χωρίς το αόρατο πλαίσιο του Tabler· το περίβλημα <svg> το βάζει η σελίδα.
