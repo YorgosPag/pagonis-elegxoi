@@ -25,7 +25,6 @@ const TIMI_SE_ANTIKEIMENO = new RegExp(String.raw`[:\[,]\s*(${ARITHMOS})`, 'g');
 const PROVOLI = 'μέγεθος στην οθόνη ή στο χαρτί, όχι κτιρίου';
 const GENIKI = 'γενική προεπιλογή, αλλάζει με παράμετρο';
 const KEIMENO = 'όριο χαρακτήρων κειμένου';
-const METAVATIKI = 'εκκρεμεί: ύψος της μελέτης ως προεπιλογή, φεύγει όταν η μελέτη διαβάζει το IFC (ΜΕΛ-IFC)';
 
 /** Θεμιτές τιμές: αρχείο + όνομα + τιμή, με τον λόγο. Άλλη τιμή ή νέο όνομα κοκκινίζει. */
 export const GNOSTES = [
@@ -48,8 +47,6 @@ export const GNOSTES = [
   { arxeio: 'public/v3/panel_meletis.js', onoma: 'platosListasPx', timi: '360', logos: PROVOLI },
   { arxeio: 'public/v3/panel_meletis.js', onoma: 'elaxistoYpsosPx', timi: '120', logos: PROVOLI },
   { arxeio: 'public/v3/sygkrisi_meletis.js', onoma: 'ypsos', timi: '5', logos: 'ανοχή σύγκρισης (εκ.)' },
-  { arxeio: 'public/v3/sygkrouseis_meletis.js', onoma: 'YPSOS_DOKARIOU', timi: '240 275', logos: METAVATIKI },
-  { arxeio: 'public/v3/sygkrouseis_meletis.js', onoma: 'YPSOS_TOIXOU', timi: '275', logos: METAVATIKI },
   { arxeio: 'public/v3/syzitisi.js', onoma: 'MEGISTO_MIKOS', timi: '4000', logos: KEIMENO },
   { arxeio: 'public/v3/tomes.js', onoma: 'YPSOS_YFIS', timi: '72', logos: PROVOLI },
   { arxeio: 'public/v3/tomi_iso.js', onoma: 'PLATOS_AKMON', timi: '1', logos: PROVOLI },
