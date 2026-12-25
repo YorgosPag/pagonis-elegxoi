@@ -447,34 +447,57 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
  *   φυλλαρακιού k (0 = το κατώτερο)
  */
 export function stoivaTyligmatos(a, timi, vima) {
-  if (a?.typos !== 'tyligma' || !arithmos(vima) || vima <= 0) return { plithos: 0, apostaseis: [] };
-  const ypsos = a.oria.pano - metavliti(a, timi);
-  const plithos = Math.max(0, Math.ceil(ypsos / vima - 1e-6));   // ανοχή: 2,2 / 0,055 = 40, όχι 41
-  return { plithos, apostaseis: Array.from({ length: plithos }, (_, k) => ypsos - k * vima) };
+  const { typika } = kourtinaTyligmatos(a, timi, { vima });
+  return { plithos: typika.length, apostaseis: typika };
+}
+
+/**
+ * Κουρτίνα από τρία είδη φυλλαρακιών, από κάτω προς τα πάνω: τερματικό (κάτω μπάρα), n τυπικά ανά `vima`, πρώτο (στον άξονα
+ * τυλίγματος). `proto` και `termatiko` = τα ύψη τους· 0 = δεν υπάρχει. Το n βγαίνει μία φορά, από το ύψος της κλειστής θέσης, προς
+ * τα πάνω: ό,τι περισσεύει όταν το ύψος δεν διαιρείται ακριβώς μένει μέσα στο κουτί, ποτέ κενό κάτω από αυτό. Στο άνοιγμα η
+ * κουρτίνα ανεβαίνει ολόκληρη και ένα φυλλαράκι φεύγει μόλις η κάτω ακμή του φτάσει στη γραμμή: πρώτα το πρώτο, τελευταίο το τερματικό.
+ * @returns {{typika: number[], proto: number[], termatiko: number[]}} πόσα μ. κάτω από τη γραμμή είναι η κάτω ακμή όσων φαίνονται
+ */
+export function kourtinaTyligmatos(a, timi, { vima, proto = 0, termatiko = 0 }) {
+  if (a?.typos !== 'tyligma' || !arithmos(vima) || vima <= 0) return { typika: [], proto: [], termatiko: [] };
+  const ano = x => Math.max(0, Math.ceil(x / vima - 1e-6));   // ανοχή: 2,2 / 0,055 = 40, όχι 41
+  const ypsos = a.oria.pano - metavliti(a, timi), kleisto = a.oria.pano - metavliti(a, 0);
+  const n = ano(kleisto - proto - termatiko), fainetai = d => (d > vima * 1e-6 ? [d] : []);
+  return {
+    typika: Array.from({ length: Math.min(n, ano(ypsos - termatiko)) }, (_, k) => ypsos - termatiko - k * vima),
+    proto: proto > 0 ? fainetai(ypsos - termatiko - n * vima) : [],
+    termatiko: termatiko > 0 ? fainetai(ypsos) : [],
+  };
 }
 
 /**
  * Ο ελεγκτής μιας στοίβας. Το `mesh` είναι InstancedMesh με χωρητικότητα για την κλειστή θέση και γεωμετρία που έχει την κάτω
  * ακμή του φυλλαρακιού πάνω στη γραμμή τυλίγματος. Κάθε αντίτυπο παίρνει μόνο μετατόπιση: τα κάθετα και η σκίαση δεν αλλάζουν.
+ * `proto` / `termatiko` = {mesh, ypsos} του πρώτου και του τερματικού φυλλαρακιού, αν τα έχει ο τύπος του ρολού.
  */
-export function elegktisStoivas({ THREE, mesh, arthrosi, vima }) {
+export function elegktisStoivas({ THREE, mesh, arthrosi, vima, proto = null, termatiko = null }) {
   const M = new THREE.Matrix4(), v = new THREE.Vector3(), k = arthrosi.axonas.katefthynsi;
   let trexousa = 0;
   function thesi(timi) {
     const prin = trexousa;
     trexousa = sfigkse(Number(timi) || 0, 0, 1);
-    if (trexousa !== prin) neaEkdosi(mesh);
-    const { plithos, apostaseis } = stoivaTyligmatos(arthrosi, trexousa, vima);
+    const meri = kourtinaTyligmatos(arthrosi, trexousa, { vima, proto: proto?.ypsos, termatiko: termatiko?.ypsos });
+    topothetise(mesh, meri.typika, trexousa !== prin);
+    if (proto) topothetise(proto.mesh, meri.proto, trexousa !== prin);
+    if (termatiko) topothetise(termatiko.mesh, meri.termatiko, trexousa !== prin);
+    return meri.typika.length;
+  }
+  function topothetise(mesh, apostaseis, kinithike) {
+    if (kinithike) neaEkdosi(mesh);
     mesh.updateWorldMatrix(true, false);
     const topiko = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert();   // διάνυσμα κόσμου → τοπικό
     apostaseis.forEach((d, i) => {
       v.set(-k[0] * d, -k[1] * d, -k[2] * d).applyMatrix3(topiko);
       mesh.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z));
     });
-    mesh.count = plithos;
+    mesh.count = apostaseis.length;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.boundingBox = null; mesh.boundingSphere = null;   // ξαναϋπολογίζονται όταν χρειαστούν (κλικ, frustum)
-    return plithos;
   }
   return { thesi, timi: () => trexousa };
 }

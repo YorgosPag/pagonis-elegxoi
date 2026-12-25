@@ -20,12 +20,15 @@ export function grammesChoris(l) {
  * ΚΙΝ-04 (εισιτήριο 711): η σύνοψη πάνω από τη λίστα μετρά ρολά / έπιπλα (μία εγγραφή = ένα), όχι διακριτές γραμμές: 7 ίδια ρολά = 7.
  * `onomata` = [ενικός, πληθυντικός]. Π.χ. «Χωρίς πηγή (7): 7 ρολά χωρίς άρθρωση».
  * Όσα κινούνται με τη γεωμετρία του μοντέλου (`kineitai`) μετρούν χωριστά: έχουν λόγο στη λίστα, αλλά δεν είναι «χωρίς πηγή».
+ * Το ίδιο όσα σχεδιάζονται από τις παραμέτρους του τύπου μόνο με τυπικά φυλλαράκια (`stoiva`).
  */
 export function synopsiChoris(l, [ena, polla] = ['στοιχείο', 'στοιχεία']) {
-  const m = l.filter(x => x.kineitai).length, xoris = l.length - m, k = l.filter(x => x.xorisArthrosi && !x.kineitai).length;
+  const m = l.filter(x => x.kineitai).length, t = l.filter(x => x.stoiva && !x.kineitai).length, xoris = l.length - m - t;
+  const k = l.filter(x => x.xorisArthrosi && !x.kineitai).length;
   const meMontelo = m ? `${m} ${m === 1 ? `${ena} κινείται` : `${polla} κινούνται`} με τα φυλλαράκια του μοντέλου` : '';
-  const xorisPigi = xoris || !m ? `Χωρίς πηγή (${xoris})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}` : '';
-  return [xorisPigi, meMontelo].filter(Boolean).join(' · ');
+  const monoTypika = t ? `${t} ${t === 1 ? ena : polla} μόνο με τυπικά φυλλαράκια` : '';
+  const xorisPigi = xoris || !(m || t) ? `Χωρίς πηγή (${xoris})${k ? `: ${k} ${k === 1 ? ena : polla} χωρίς άρθρωση` : ''}` : '';
+  return [xorisPigi, meMontelo, monoTypika].filter(Boolean).join(' · ');
 }
 
 /**

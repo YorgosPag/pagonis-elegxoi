@@ -275,3 +275,92 @@ test('λίστα: ρολό χωρίς κανένα πλέγμα φυλλαρακ
   const o = orofos(f, { mazi: true }), c = S.skiastraIfc({ THREE, feats: o.feats, meshes: o.lista, rola: o.rola });
   assert.ok(c.choris.length > 0); assert.ok(c.choris.every(x => !x.kineitai));
 });
+
+// Πρώτο (στον άξονα), τυπικό και τερματικό φυλλαράκι: τέσσερα πεδία, ή όλα ή κανένα.
+const orth = (b, y) => [[0, 0], [b, 0], [b, y], [0, y]];
+const AKRA = (proto = 0.1, termatiko = 0.1, extra = {}) => PAR({
+  FirstSlatHeight: proto, FirstSlatProfile: orth(0.012, proto), BottomBarHeight: termatiko, BottomBarProfile: orth(0.02, termatiko), ...extra,
+});
+const meRolo = rolo => { const o = orofos(feats({ rolo })); return { ...o, c: S.skiastraIfc({ THREE, feats: o.feats, meshes: o.lista, rola: o.rola }), s: o.rola.stoives[0] }; };
+const plithi = s => [s.proto.mesh.count, s.mesh.count, s.termatiko.mesh.count];
+/** Κάτω και πάνω ακμή κάθε φυλλαρακιού που φαίνεται, από κάτω προς τα πάνω: [[είδος, κάτω, πάνω], …]. */
+function fyllarakia(s) {
+  const l = [], M = new THREE.Matrix4();
+  for (const [eidos, m] of [['τερματικό', s.termatiko.mesh], ['τυπικό', s.mesh], ['πρώτο', s.proto.mesh]]) {
+    m.updateWorldMatrix(true, false); m.geometry.computeBoundingBox();
+    for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const k = m.geometry.boundingBox.clone().applyMatrix4(M).applyMatrix4(m.matrixWorld); l.push([eidos, k.min.y, k.max.y]); }
+  }
+  return l.sort((a, b) => a[1] - b[1]);
+}
+/** Το ένα πάνω στο άλλο χωρίς κενό, με το τερματικό κάτω και το πρώτο πάνω. */
+function synexeia(l, m) {
+  assert.equal(l[0][0], 'τερματικό', m);
+  l.slice(1).forEach((x, i) => konta(x[1], l[i][2], `${m}: κενό ή επικάλυψη στο ${i + 1}`));
+  assert.ok(l.slice(1, -1).every(x => x[0] === 'τυπικό'), m);
+}
+
+test('πρώτο, τυπικό, τερματικό: πλήθος και θέσεις στο 0, 50 και 100 %', () => {
+  const { c, s, lista } = meRolo(AKRA());
+  assert.ok(!c.choris.some(x => x.stoiva), 'πλήρης τύπος: κανένας λόγος');
+  // κλειστό: 2 − 0,1 − 0,1 = 1,8 / 0,05 = 36 τυπικά
+  for (const [t, n, kato] of [[0, [1, 36, 1], 0.2], [0.5, [0, 18, 1], 1.2], [1, [0, 0, 0], null], [0, [1, 36, 1], 0.2]]) {
+    c.thesi(t);
+    assert.deepEqual(plithi(s), n, `t = ${t}`);
+    const l = fyllarakia(s);
+    if (kato == null) { assert.deepEqual(l, []); assert.ok(ektasi(lista, s.index).isEmpty()); continue; }
+    synexeia(l, `t = ${t}`);
+    konta(l[0][1], kato, 'το τερματικό στην κάτω ακμή της κουρτίνας'); konta(l[0][2] - l[0][1], 0.1, 'ύψος τερματικού');
+    assert.ok(l.every(x => x[1] < GRAMMI), 'καθένα φτάνει κάτω από τη γραμμή');
+    konta(l.at(-1)[2], GRAMMI, 'ακριβής διαίρεση: ως τη γραμμή'); konta(ektasi(lista, s.index).min.y, kato, 'ένα στοιχείο για το κλικ');
+  }
+});
+
+test('ύψος που δεν διαιρείται με το βήμα: το περίσσευμα μέσα στο κουτί, το πλήθος δεν αλλάζει στην κίνηση', () => {
+  const { c, s } = meRolo(AKRA(0.06, 0.08));   // 2 − 0,06 − 0,08 = 1,86 / 0,05 = 37,2 → 38
+  c.thesi(0);
+  const l = fyllarakia(s);
+  assert.deepEqual(plithi(s), [1, 38, 1]); synexeia(l, 'κλειστό');
+  konta(l[0][1], 0.2, 'κάτω ακμή'); konta(l.at(-1)[1], 2.18, 'κάτω ακμή του πρώτου'); konta(l.at(-1)[2], 2.24, 'το πρώτο συνεχίζει μέσα στο κουτί');
+  // μισάνοιχτο: 1 − 0,08 = 0,92 / 0,05 = 18,4 → 19 φτάνουν κάτω από τη γραμμή, το πρώτο έχει τυλιχτεί
+  c.thesi(0.5); assert.deepEqual(plithi(s), [0, 19, 1]); synexeia(fyllarakia(s), 'μισό'); konta(fyllarakia(s)[0][1], 1.2);
+  c.thesi(0.97); assert.deepEqual(plithi(s), [0, 0, 1], 'τελευταίο φαίνεται το τερματικό');
+  c.thesi(1); assert.deepEqual(plithi(s), [0, 0, 0]);
+  for (let t = 0; t < 1; t += 0.013) { c.thesi(t); const f = fyllarakia(s); synexeia(f, `t = ${t}`); assert.ok(f.at(-1)[2] > GRAMMI - 1e-5, `κενό κάτω από το κουτί στο ${t}`); }
+});
+
+test('πολύ χαμηλό άνοιγμα: μόνο όσα χωρούν, ποτέ αρνητικό πλήθος', () => {
+  const a = pano => A.apoPedioArth({ arth: ROLL({ UpperLimit: pano }) })[0].arthrosi, par = { vima: 0.05, proto: 0.1, termatiko: 0.1 };
+  const n = pano => { const k = A.kourtinaTyligmatos(a(pano), 0, par); return [k.proto.length, k.typika.length, k.termatiko.length]; };
+  assert.deepEqual(n(0.08), [0, 0, 1], 'μόνο το τερματικό'); assert.deepEqual(n(0.15), [1, 0, 1]); assert.deepEqual(n(0.25), [1, 1, 1]);
+  const o = orofos(feats({ rolo: AKRA(), arth: () => ROLL({ UpperLimit: 0.15 }) }));
+  assert.deepEqual(plithi(o.rola.stoives[0]), [1, 0, 1], 'στο 3D, χωρίς κανένα τυπικό'); assert.equal(ektasi(o.lista, o.rola.stoives[0].index).isEmpty(), false);
+});
+
+test('χωρίς τα πεδία ή με λάθος: τα σημερινά τυπικά φυλλαράκια, με λόγο', () => {
+  const periptoseis = [
+    [PAR(), /χωρίς πρώτο και τερματικό/],
+    ...['FirstSlatHeight', 'FirstSlatProfile', 'BottomBarHeight', 'BottomBarProfile'].map(k => [AKRA(0.1, 0.1, { [k]: undefined }), new RegExp(`λείπει το ${k}`)]),
+    [AKRA(0.1, 0.1, { FirstSlatHeight: 0 }), /FirstSlatHeight δεν είναι θετικός/], [AKRA(0.1, 0.1, { BottomBarHeight: '0.1' }), /BottomBarHeight δεν είναι θετικός/],
+    [AKRA(0.1, 0.1, { BottomBarHeight: 0.2 }), /BottomBarProfile δεν έχει ύψος/], [AKRA(0.1, 0.1, { FirstSlatProfile: [[0, 0], [0, 0.1], [0, 0.05]] }), /FirstSlatProfile δεν είναι κλειστή/],
+  ];
+  for (const [rolo, logos] of periptoseis) {
+    const { c, s, lista } = meRolo(rolo);
+    assert.equal(s.proto, null); assert.equal(s.termatiko, null); assert.equal(lista.length, 2);
+    for (const [t, n] of [[0, 40], [0.5, 20], [1, 0]]) { c.thesi(t); assert.equal(s.mesh.count, n, String(logos)); }
+    const l = c.choris.filter(x => x.stoiva);
+    assert.equal(l.length, 1); assert.match(l[0].logos, logos); assert.equal(l[0].gid, 'GID-ROLO');
+  }
+});
+
+test('δύο κουρτίνες στο ίδιο πλαίσιο: καθεμία με δικά της πρώτο και τερματικό· ο λόγος μία φορά ανά ρολό', () => {
+  const f = feats2(), i = f.findIndex(x => x.rolo);
+  const xoris = orofos(f), n = xoris.rola.stoives.length;
+  assert.equal(n, 2);
+  assert.equal(S.skiastraIfc({ THREE, feats: f, meshes: xoris.lista, rola: xoris.rola }).choris.filter(x => x.stoiva).length, 1);
+  const g = feats2(); g[i].rolo = { ...AKRA(), ...g[i].rolo };
+  const o = orofos(g);
+  assert.equal(o.rola.stoives.length, 2);
+  const [a, b] = o.rola.stoives;
+  for (const s of [a, b]) { s.elegktis.thesi(0); assert.equal(s.proto.mesh.count, 1); assert.equal(s.termatiko.mesh.count, 1); synexeia(fyllarakia(s), 'κουρτίνα'); }
+  assert.ok(!ektasi([a.mesh, a.proto.mesh, a.termatiko.mesh], a.index).intersectsBox(ektasi([b.mesh, b.proto.mesh, b.termatiko.mesh], b.index)));
+});
