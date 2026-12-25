@@ -226,3 +226,19 @@ test('«?kanavos=0» στο URL: ξεκινά κλειστό (κουμπί όχ�
   assert.equal(koumpi.attrs['aria-pressed'], 'false');
   assert.equal(k.api.grammes(), 0);
 });
+
+test('ΠΑΡ-01: η μέτρηση της ετικέτας έρχεται από το METRO_ETIKETAS και αλλάζει από τις επιλογές', async () => {
+  const { METRO_ETIKETAS } = await import('../../public/v3/kanavos.js');
+  assert.ok(Object.isFrozen(METRO_ETIKETAS));
+  const u = [{ eidos: 'kanavos', keimeno: 'ΑΒΓ', theseis: [[0, 0, 0]] }];
+  const vasi = { W: 400, H: 300, proboli: proboli(200, 150) };
+  const [pro] = epilexeEtiketes(u, vasi);
+  assert.equal(pro.w, 3 * METRO_ETIKETAS.pxAnaXaraktira + 12, 'προεπιλογή: πλάτος ανά χαρακτήρα + 6 px κάθε πλευρά');
+  assert.equal(pro.h, METRO_ETIKETAS.ypsos + 6, 'προεπιλογή: ύψος + 3 px πάνω και κάτω');
+  assert.deepEqual([pro.w, pro.h], [33, 24], 'οι σημερινές προεπιλογές μένουν ίδιες');
+  const [alli] = epilexeEtiketes(u, { ...vasi, metro: k => k.length * 10, ypsos: 30 });
+  assert.deepEqual([alli.w, alli.h], [42, 36], 'η επιλογή μετρά');
+  // Ψηλή ετικέτα που δεν χωρά στον καμβά: η παράμετρος αλλάζει και το αποτέλεσμα της επιλογής.
+  assert.equal(epilexeEtiketes(u, { ...vasi, H: 30, proboli: proboli(200, 15), ypsos: 30 }).length, 0);
+  assert.equal(epilexeEtiketes(u, { ...vasi, H: 30, proboli: proboli(200, 15) }).length, 1);
+});
