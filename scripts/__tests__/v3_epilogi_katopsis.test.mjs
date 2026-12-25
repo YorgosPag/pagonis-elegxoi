@@ -1,4 +1,4 @@
-// ΕΠΙΛ-2D-01 (#221): πολλαπλή επιλογή στην κάτοψη — τρόποι κλικ / παραθύρου ίδιοι με το 3D, μετρητής, υπόδειξη, Esc.
+// ΕΠΙΛ-2D-01: πολλαπλή επιλογή στην κάτοψη — τρόποι κλικ / παραθύρου ίδιοι με το 3D, μετρητής, υπόδειξη, Esc.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -81,7 +81,7 @@ test('«+ Θέμα»: το πλαίσιο κρατά ΟΛΑ τα επιλεγμ�
   assert.equal(p.stoixeia.length, 3);
   const pp = syllogiPlaisiou({ apo: 'katopsi', orofos: '1ΟΣ', simeio2d: { x: 1, y: 2 }, stoixeia: feats });
   assert.equal(pp.stoixeia.length, ORIA.stoixeia);
-  assert.deepEqual(pp.simeio, { x: 1, y: 2 });   // το σημείο του κλικ μένει (#218)
+  assert.deepEqual(pp.simeio, { x: 1, y: 2 });   // το σημείο του κλικ μένει
 });
 
 // --- ψεύτικο DOM για τον ελεγκτή

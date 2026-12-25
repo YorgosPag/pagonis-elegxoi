@@ -1,4 +1,4 @@
-// ΚΙΝ-02 βήμα 4 (#528): ντουλάπια (REVOLUTE) και συρτάρια (PRISMATIC) επίπλων από το πεδίο `arth`
+// ΚΙΝ-02 βήμα 4: ντουλάπια (REVOLUTE) και συρτάρια (PRISMATIC) επίπλων από το πεδίο `arth`
 // (Pset PAGONIS_Arthrosi, εντολή glb-arthroseis του pagonis-bim). Συνθετικά fixtures (ADR-0007), πραγματικό three, χωρίς browser.
 import './v3_three.mjs';
 import test from 'node:test';
@@ -98,7 +98,7 @@ test('όροφοι: epiplaOrofon χωρίς raf = αμέσως· λίστα χω
   assert.ok(v3.sxediaseis >= 1);
 });
 
-test('μικρά του ΔΕΚΤΟ #677: ParentGlobalId αποφασίζει μόνο του· κινητό χωρίς πλέγμα στη λίστα· proepilogi ενημερώνει την timi', () => {
+test('μικρά του ΔΕΚΤΟ: ParentGlobalId αποφασίζει μόνο του· κινητό χωρίς πλέγμα στη λίστα· proepilogi ενημερώνει την timi', () => {
   // ParentGlobalId σε στοιχείο που δεν είναι έπιπλο: δεν «αρπάζεται» από το κουτί του ντουλαπιού, ακόμη κι αν είναι μέσα του
   const f = feats();
   f[1].arth = PORTA({ ParentGlobalId: 'GID-ALLO' });
@@ -145,7 +145,7 @@ test('όρια πλέγματος: ενδιάμεσο καρέ μόνο μεγα
 
 const orfanes = l => l.filter(c => /δεν βρέθηκε/.test(c.logos)).map(c => c.gid);
 
-test('#680: ParentGlobalId που δεν υπάρχει στον όροφο: στη λίστα με λόγο, μία φορά (έπιπλα ή σκίαστρα, ποτέ και στα δύο)', () => {
+test('ParentGlobalId που δεν υπάρχει στον όροφο: στη λίστα με λόγο, μία φορά (έπιπλα ή σκίαστρα, ποτέ και στα δύο)', () => {
   const f = feats();
   f[1].arth = PORTA({ ParentGlobalId: 'GID-AGNOSTO' });
   const e = E.vresEpipla(f);
@@ -165,7 +165,7 @@ test('#680: ParentGlobalId που δεν υπάρχει στον όροφο: σ�
   assert.deepEqual(orfanes(E.vresEpipla(g).choris), []);
 });
 
-test('#696: φύλλο κουφώματος με arth και άγνωστο γονέα → όχι στα «Έπιπλα»· το αναφέρει το fylla_ifc', async () => {
+test('φύλλο κουφώματος με arth και άγνωστο γονέα → όχι στα «Έπιπλα»· το αναφέρει το fylla_ifc', async () => {
   const F = await import('../../public/v3/fylla_ifc.js');
   const f = feats();
   f.push({ n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', ifc: 'IfcMember.NOTDEFINED', gid: 'GID-FYLLO', bb: [50, 0, 0, 50.9, 2.1, 0.05],
@@ -177,7 +177,7 @@ test('#696: φύλλο κουφώματος με arth και άγνωστο γο
   assert.ok([...fy.fylla, ...fy.choris].some(k => k.gid === 'GID-FYLLO'), 'το αναφέρει το fylla_ifc');
 });
 
-test('#680: γονέας που υπάρχει αλλά είναι άλλου είδους: καμία εγγραφή για το μέρος, όπως πριν (και με gid σε λίστα)', () => {
+test('γονέας που υπάρχει αλλά είναι άλλου είδους: καμία εγγραφή για το μέρος, όπως πριν (και με gid σε λίστα)', () => {
   for (const gid of ['GID-TOIXOS', ['GID-PROTO', 'GID-TOIXOS']]) {
     const f = feats();
     f.push({ n: 'ΤΟΙΧΟΣ', ifc: 'IfcWall.STANDARD', gid, bb: [40, 0, 0, 44, 3, 0.2] });

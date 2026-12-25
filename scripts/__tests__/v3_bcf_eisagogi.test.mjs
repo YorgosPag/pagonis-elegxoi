@@ -1,4 +1,4 @@
-// ΘΕΜ-BCF-ΕΙΣ-01 (#406): εισαγωγή .bcfzip (BCF 3.0 / 2.1) στα ίδια θέματα. Round-trip με την εξαγωγή (bcfzip.js), zip με
+// ΘΕΜ-BCF-ΕΙΣ-01: εισαγωγή .bcfzip (BCF 3.0 / 2.1) στα ίδια θέματα. Round-trip με την εξαγωγή (bcfzip.js), zip με
 // DEFLATE (όπως Revit / BIMcollab / Solibri: φτιάχνεται εδώ με zlib), BCF 2.1 γραμμένο με το χέρι, κακά / κακόβουλα αρχεία.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

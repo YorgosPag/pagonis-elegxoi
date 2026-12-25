@@ -32,7 +32,9 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // ADR-0017 (σημεία 9, 10): το «⋯» του κινητού πάνω στα ίδια κουμπιά· καθαρό UI, χωρίς 3D.
   'ergaleia_kinitou',
   // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
-  'kodikos_akinitou'].map(m => `/v3/${m}.js`));
+  'kodikos_akinitou',
+  // Το κουτί στοιχείου όπως γράφτηκε στο μοντέλο (import από το karfitses)· καθαρή λογική, χωρίς 3D.
+  'koutia_modelou'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
 const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
@@ -54,7 +56,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI, #393) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou'];
+const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {
@@ -68,7 +70,7 @@ function grafimaImport(arxi) {
   }
   return eidame;
 }
-test('KATOPSI: τα dedomena3d / idiotites_ifc (βορράς από το IFC) δεν κάνουν import το three, ούτε έμμεσα', () => {
+test('KATOPSI: όσα γράφει το DEDOMENA_KATOPSIS δεν κάνουν import το three, ούτε έμμεσα', () => {
   for (const m of DEDOMENA_KATOPSIS) {
     assert.ok(KATOPSI.has(`/v3/${m}.js`), `${m} στη λίστα της κάτοψης`);
     const g = grafimaImport(join(PUBLIC, 'v3', `${m}.js`));

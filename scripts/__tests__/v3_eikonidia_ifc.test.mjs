@@ -1,4 +1,4 @@
-// ΕΙΚ-02 (#530): ένα σύστημα σχεδίασης — εικονίδιο για κάθε κλάση IFC / επίπεδο / ομάδα / παιδί του φέροντος, μάτι στα «Επίπεδα»,
+// ΕΙΚ-02: ένα σύστημα σχεδίασης — εικονίδιο για κάθε κλάση IFC / επίπεδο / ομάδα / παιδί του φέροντος, μάτι στα «Επίπεδα»,
 // tokens W3C (DTCG) με αντίθεση ≥ 4.5:1 (WCAG 2.2), κανένα σύμβολο Unicode / emoji ως εικονίδιο, κανένα διπλό όνομα στην ίδια γραμμή.
 // Καθαρή λογική + ψεύτικο DOM, χωρίς browser.
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { ONOMATA_KLASEON } from '../../public/v3/onomata_ifc.js';
 import { IFC_SE_OMADA, LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
 import { OMADA_SKALES, PAIDIA, SKALES } from '../../public/v3/foreas_organismos.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
-import { TOKENS, ZEVGI_ANTITHESIS, ZEVGI_GRAFIKON, MONO_DIAKOSMITIKA, antithesi, cssTokens, cssSystatikou, metavliti, token } from '../../public/v3/sxediasi.js';
+import { TOKENS, ZEVGI_ANTITHESIS, ZEVGI_GRAFIKON, ORIO_GRAFIKON, MONO_DIAKOSMITIKA, antithesi, cssTokens, cssSystatikou, metavliti, token } from '../../public/v3/sxediasi.js';
 import { epipedaUI, MATI } from '../../public/v3/epipeda_ui.js';
 
 const pigi = f => readFileSync(new URL(`../../public/v3/${f}`, import.meta.url), 'utf8');
@@ -116,7 +116,7 @@ test('tokens W3C (DTCG): $type / $value, μεταβλητές CSS, αντίθε�
     }
     for (const [a, b] of ZEVGI_GRAFIKON) {
       const l = antithesi(lyse(token('color', a), thema), lyse(token('color', b), thema));
-      assert.ok(l >= 3, `${thema}: ${a} πάνω σε ${b}: ${l.toFixed(2)} < 3 (WCAG 1.4.11)`);
+      assert.ok(l >= ORIO_GRAFIKON, `${thema}: ${a} πάνω σε ${b}: ${l.toFixed(2)} < ${ORIO_GRAFIKON} (WCAG 1.4.11)`);
     }
   }
   assert.equal(antithesi('#000', '#fff').toFixed(0), '21');

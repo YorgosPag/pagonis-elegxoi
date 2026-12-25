@@ -1,4 +1,4 @@
-// #112 (απόφαση Γιώργου 21/12): κοινό μενού .k-menou — WAI-ARIA Menu Button, τυλίγει την υπάρχουσα ομάδα κουμπιών της σελίδας.
+// κοινό μενού .k-menou — WAI-ARIA Menu Button, τυλίγει την υπάρχουσα ομάδα κουμπιών της σελίδας.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

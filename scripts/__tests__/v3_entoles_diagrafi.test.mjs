@@ -1,4 +1,4 @@
-// ΔΙΑΓ-02 (#431): εντολή «Διαγραφή» ως θέμα BCF (entoles.js, themata_bcf.themaEntolis) και το κουμπί (diagrafi_ui.js).
+// ΔΙΑΓ-02: εντολή «Διαγραφή» ως θέμα BCF (entoles.js, themata_bcf.themaEntolis) και το κουμπί (diagrafi_ui.js).
 // Ψεύτικο DOM (EventTarget της node), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

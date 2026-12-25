@@ -1,4 +1,4 @@
-// ΚΑΤ-ΒΟΡ-IFC (#365) στην αληθινή σελίδα, σε Chromium: ο βορράς από το IFC (/dedomena3d/<έργο>/index, ΣΥΓ-Δ) υπερισχύει
+// ΚΑΤ-ΒΟΡ-IFC στην αληθινή σελίδα, σε Chromium: ο βορράς από το IFC (/dedomena3d/<έργο>/index, ΣΥΓ-Δ) υπερισχύει
 // της μελέτης· κύβος = βέλος· axonas_Y → κανένα βέλος· χωρίς index → η μελέτη (μεταβατικά)· χαλασμένο sha → η μελέτη.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

@@ -20,7 +20,7 @@ export const RYTHMISEIS = { ypsili: { skia: 2048, malaki: true }, mesaia: { skia
 export const ORIO_FPS = 30;
 const MAX_TOMES = 8;                                   // κουτί τομής (6) + οριζόντια + κατακόρυφη
 const ILIOS = new THREE.Vector3(-40, 80, 60).normalize();   // προεπιλογή: ίδια κατεύθυνση με τον ήλιο της σκιασμένης προβολής (pyrinas.js)
-// ΗΛΙΟΣ-3D (#450): ο «Ήλιος» του viewer (ilios_ui.js, θέση από το ilios.js) την αλλάζει με το oriseIlio()· χωρίς αυτόν, η προεπιλογή.
+// ΗΛΙΟΣ-3D: ο «Ήλιος» του viewer (ilios_ui.js, θέση από το ilios.js) την αλλάζει με το oriseIlio· χωρίς αυτόν, η προεπιλογή.
 export const ILIOS_PROEPILOGI = Object.freeze({ entasi: 2.2, periballon: 0.9 });
 const LOGISMIKO = /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i;
 
@@ -118,7 +118,7 @@ export function realistiki(ctx) {
   ilios.visible = false;
   scene.add(ilios, ilios.target);
 
-  /** Αδιαφάνεια του τζαμιού: του στυλ «Σχηματικό» (#466, styl_provolis.js) ή η προεπιλογή. */
+  /** Αδιαφάνεια του τζαμιού: του στυλ «Σχηματικό» (styl_provolis.js) ή η προεπιλογή. */
   const adiafaneiaTzamiou = () => ctx.styl?.tzami.adiafaneia ?? ADIAFANEIA_TZAMIOU;
 
   /** Υλικό PBR ενός πλέγματος, φτιαγμένο την πρώτη φορά που χρειάζεται. Χρώμα = υλικό του IFC· τζάμι = το χρώμα του θέματος. */
@@ -221,7 +221,7 @@ export function realistiki(ctx) {
   });
 
   /**
-   * ΗΛΙΟΣ-3D (#450): κατεύθυνση {x, y, z} προς τον ήλιο (ilios.js → kateythynsiSkinis), ένταση και φως περιβάλλοντος·
+   * ΗΛΙΟΣ-3D: κατεύθυνση {x, y, z} προς τον ήλιο (ilios.js → kateythynsiSkinis), ένταση και φως περιβάλλοντος·
    * null = η προεπιλογή. Ένταση 0 (κάτω από τον ορίζοντα) ⇒ καμία σκιά.
    */
   function oriseIlio(k) {

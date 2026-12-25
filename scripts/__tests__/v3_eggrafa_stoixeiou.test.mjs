@@ -1,4 +1,4 @@
-// ΣΥΓ-08 (#385): έγγραφα στοιχείου (IfcDocumentReference) από το index του ΣΥΓ-Δ, μέσω του κοινού φορτωτή dedomena3d.js.
+// ΣΥΓ-08: έγγραφα στοιχείου (IfcDocumentReference) από το index του ΣΥΓ-Δ, μέσω του κοινού φορτωτή dedomena3d.js.
 // ΣΥΝΘΕΤΙΚΑ δεδομένα στη μορφή του dedomena_3d_index.schema.json (pagonis-bim), χωρίς Firebase και χωρίς browser.
 // Το UI (eggrafaUI) ελέγχεται εδώ με ελάχιστο ψεύτικο DOM (καμία εξάρτηση)· το τεστ σελίδας έρχεται με τη σύνδεση στη σελίδα.
 import assert from 'node:assert/strict';

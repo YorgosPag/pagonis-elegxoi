@@ -1,4 +1,4 @@
-// ΣΥΓ-09 (3D) (#405), στην αληθινή σελίδα σε Chromium: ο πίνακας «Πληρότητα IDS» (ids_plirotita.js) πάνω στον viewer v3
+// ΣΥΓ-09 (3D), στην αληθινή σελίδα σε Chromium: ο πίνακας «Πληρότητα IDS» (ids_plirotita.js) πάνω στον viewer v3
 // και στο υπόμνημα του ΣΥΓ-02. Χωρίς δεδομένα ⇒ καθαρή ένδειξη και ανενεργό κουμπί. Με (συνθετικό) αποτέλεσμα IDS ⇒
 // Space στο κουμπί ⇒ χρωματισμός μέσω v3.kanones, υπόμνημα με σήματα και πλήθη, κάρτα με τις ελλείψεις.
 // Το ΕΛΕΓΧΟΙ.html ΔΕΝ αλλάζει εδώ: το module στήνεται στη σελίδα από το τεστ (τη σύνδεση την κάνει ο Claude).
@@ -38,7 +38,7 @@ test('πληρότητα IDS στη σελίδα: χωρίς δεδομένα �
   try {
     await s.perimene(FORTOSE);
     await s.trexe(STISE);
-    // 1. χωρίς δεδομένα IDS (σήμερα: το αποτέλεσμα δεν φτάνει στη βάση, ΕΡΩΤ-01 #404)
+    // 1. χωρίς δεδομένα IDS (σήμερα: το αποτέλεσμα δεν φτάνει στη βάση, ΕΡΩΤ-01)
     assert.deepEqual(await s.trexe(`const r = __ids.riza; return [r.querySelector('[role=status]').textContent, r.querySelector('.v3-ids-xromatismos').disabled];`),
       ['Δεν υπάρχουν δεδομένα IDS', true]);
     assert.equal(await s.trexe(`return __karta.dixe(null, ${JSON.stringify(gidIfc(1, 0))}), __keimeno(__karta.riza);`), 'Ελλείψεις IDSΔεν υπάρχουν δεδομένα IDS');
