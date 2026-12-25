@@ -2,14 +2,14 @@
 // Όταν μια συνομιλία γεμίσει (συμπτύξεις, προϋπολογισμός) ή κοπεί από όριο χρήσης, γράφεται μια ΠΑΡΑΔΟΣΗ. Η εργασία του
 // Task Scheduler (lorides.mjs synexeia-oriou) ξεκινά ΝΕΑ συνομιλία, που διαβάζει το σημείωμα συνέχειας. Εδώ δεν ξεκινά τίποτα.
 // Αρχεία, στον φάκελο κατάστασης των λωρίδων (Λ = A | B):
-//   synedries/<Λ>/<session>.json   { sid, cwd, ora, katastasi: zei | stamatise, permission_mode, douleia, gegonota, simeioma }
+//   synedries/<Λ>/<session>.json   { sid, cwd, koinos, ora, katastasi: zei | stamatise, permission_mode, douleia, gegonota, simeioma }
 //   paradoseis/<Λ>/<session>.json  { session_id, cwd, aitia, apo, ananeosi, katastasi, logos, nea, dokimi }
 //     katastasi: ekkremei (περιμένει εκκίνηση) | trexei | egine | stasi (δεν συνεχίζει μόνη της· το logos λέει γιατί)
 //   <Λ>.synexeia.lock              { ora, nea }  όσο τρέχει η αυτόματη συνομιλία
 //   <Λ>.synexeies.json             { imera, plithos, nea, ora }  ημερήσιος μετρητής
 // Αρχείο που δεν διαβάζεται δεν ανοίγει ποτέ πόρτα: συνεδρία = ζωντανή, παράδοση = στάση, μετρητής = στο όριο, κλείδωμα = κλειδωμένο.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fakelosPagonis } from './fakelos_katastasis.mjs';
 
@@ -109,10 +109,11 @@ const kanonikiDiadromi = d => {
   const x = resolve(d).normalize('NFC').replace(/\\/g, '/');
   return process.platform === 'win32' ? x.toLowerCase() : x;
 };
+const apolyti = d => typeof d === 'string' && /^([a-z]:)?[\\/]/i.test(d);
 /** Η κλήση γράφει ΑΚΡΙΒΩΣ το σημείωμα της λωρίδας (Write / Edit); Άγνωστη ή σχετική διαδρομή ⇒ όχι. */
 export function einaiSimeioma({ ergaleio, eisodos }, diadromi) {
   const d = eisodos?.file_path;
-  if (!diadromi || !['Write', 'Edit'].includes(ergaleio) || typeof d !== 'string' || !/^([a-z]:)?[\\/]/i.test(d)) return false;
+  if (!diadromi || !['Write', 'Edit'].includes(ergaleio) || !apolyti(d)) return false;
   return kanonikiDiadromi(d) === kanonikiDiadromi(diadromi);
 }
 export const hashArxeiou = d => { try { return createHash('sha256').update(readFileSync(d)).digest('hex'); } catch { return null; } };
@@ -131,10 +132,33 @@ export function freskoSimeioma(synedria, apo, hash, oria) {
 export function fakelosSynomilias({ palia, cwd, env = process.env }) {
   if (palia?.cwd) return palia.cwd;
   if (!cwd) return env.CLAUDE_PROJECT_DIR || null;
-  for (let d = resolve(cwd); ; d = dirname(d)) {
+  return rizaGit(cwd) ?? cwd;
+}
+/** Ο πρώτος φάκελος με .git από τη διαδρομή και πάνω· η ίδια η διαδρομή μπορεί να μην υπάρχει ακόμη. null = εκτός git. */
+function rizaGit(diadromi) {
+  for (let d = resolve(diadromi); ; d = dirname(d)) {
     if (existsSync(join(d, '.git'))) return d;
-    if (dirname(d) === d) return cwd;
+    if (dirname(d) === d) return null;
   }
+}
+/** Ο κοινός φάκελος git μιας ρίζας: ίδιος για τον κύριο φάκελο και κάθε worktree του. { koinos, worktree } ή null.
+ *  Submodule ή χαλασμένο .git (χωρίς commondir) ⇒ null. */
+export function gitFakelou(riza) {
+  if (!riza) return null;
+  const g = join(riza, '.git');
+  try {
+    if (statSync(g).isDirectory()) return { koinos: realpathSync(g), worktree: false };
+    const gitdir = resolve(riza, /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(g, 'utf8'))[1]);
+    return { koinos: realpathSync(resolve(gitdir, readFileSync(join(gitdir, 'commondir'), 'utf8').trim())), worktree: true };
+  } catch { return null; }
+}
+/** Το worktree του ίδιου repository (κοινός φάκελος git, όχι όμοιο όνομα) όπου γράφει το Write / Edit· αλλιώς null.
+ *  Γραφή μέσω Bash ή PowerShell δεν αναγνωρίζεται. */
+export function worktreeGrafis({ ergaleio, eisodos }, koinos) {
+  const d = eisodos?.file_path;
+  if (!koinos || !['Write', 'Edit'].includes(ergaleio) || !apolyti(d)) return null;
+  const riza = rizaGit(dirname(d)), git = gitFakelou(riza);
+  return git?.worktree && idiosFakelos(git.koinos, koinos) ? riza : null;
 }
 /** Ο συντονιστής: λωρίδα Β, κύριος φάκελος (το .git είναι φάκελος, όχι worktree), στο main. Δεν υλοποιεί ⇒ δεν συνεχίζεται μόνος του. */
 export function einaiSyntonistis(L, cwd) {
