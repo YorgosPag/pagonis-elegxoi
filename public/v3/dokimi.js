@@ -1,5 +1,6 @@
 // Κώδικας ΜΟΝΟ της σελίδας-δοκιμής (όχι μέρος του πακέτου): συνδέει τα κουμπιά της dokimi.html με τη διεπαφή του v3.
 // Δεδομένα: ?pigi=<φάκελος> (τοπικός server, scripts/v3_dokimi.mjs) ή επιλογή αρχείων. Τίποτα από το Hosting.
+import { FONTO_KAMVA, FONTO_KAMVA_SKOTEINO } from './fonto_kamva.js';
 import { dimiourgia, dentroUI } from './index.js';
 
 const $ = s => document.querySelector(s);
@@ -25,7 +26,7 @@ async function apoArxeia(files) {
 
 function xromata() {
   const skoteino = matchMedia('(prefers-color-scheme: dark)').matches;
-  return skoteino ? { fonto: '#0c1f33', poche: '#8a7f73', epilogi: '#ff5c8a', tzami: '#6fa3c4', melani: '#e8f1f8', fantasma: '#9fb3c4' } : { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#0d1b2a', fantasma: '#4d6275' };
+  return skoteino ? { fonto: FONTO_KAMVA_SKOTEINO, poche: '#8a7f73', epilogi: '#ff5c8a', tzami: '#6fa3c4', melani: '#e8f1f8', fantasma: '#9fb3c4' } : { fonto: FONTO_KAMVA, poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#0d1b2a', fantasma: '#4d6275' };
 }
 
 function xekina({ euretirio, fortosi }) {

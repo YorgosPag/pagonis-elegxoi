@@ -74,7 +74,7 @@ test('σελίδα σε Chromium: 1920 px προβολή > 1400 · 1000 / 375 / 
     await s.klik('#platos button:nth-child(2)');
     await s.perimene('document.fullscreenElement === document.querySelector(".pw")', 'πλήρης οθόνη');
     await s.perimene('document.querySelector("#platos button:nth-child(2)").getAttribute("aria-pressed") === "true"', 'aria-pressed');
-    assert.equal(await s.trexe('return getComputedStyle(document.querySelector(".platos-exodos")).display;'), 'block');
+    assert.equal(await s.trexe('return getComputedStyle(document.querySelector(".platos-exodos")).display;'), 'flex');   // inline-flex για εικονίδιο + κείμενο· το position:fixed το κάνει flex (blockification)
     assert.equal(await s.trexe('return document.activeElement?.className;'), 'platos-exodos', 'η εστίαση πάει στο «Έξοδος»');
     await s.klik('.platos-exodos');
     await s.perimene('!document.fullscreenElement', 'έξοδος από την πλήρη οθόνη');
@@ -89,6 +89,13 @@ test('σελίδα σε Chromium: 1920 px προβολή > 1400 · 1000 / 375 / 
     for (const w of [1000, 375, 320]) {
       await allaxePlatos(s, w);
       await new Promise(r => setTimeout(r, 300));
+      // ADR-0017 (9, 10): κάτω από 768 px τα δύο κουμπιά είναι πίσω από το «⋯»· κλειστό και ανοιχτό, καμία οριζόντια κύλιση
+      if (w < 768 && await s.trexe('return document.querySelector(".bar .k-perissotera").getAttribute("aria-expanded");') === 'false') {
+        m = await mesa(s);
+        assert.equal(m.kyliX, 0, `${w} px, κλειστό «⋯»: οριζόντια κύλιση ${m.kyliX} px`);
+        assert.equal(await s.trexe('return document.querySelector("#platos").getClientRects().length;'), 0);
+        await s.klik('.bar .k-perissotera');
+      }
       m = await mesa(s);
       assert.equal(m.kyliX, 0, `${w} px: οριζόντια κύλιση ${m.kyliX} px`);
       for (const [k, bw, bh, mesaOthoni] of m.koumpia) assert.ok(bw >= 44 && bh >= 44 && mesaOthoni, `${w} px: κουμπί «${k}» ${bw}×${bh}, μέσα στην οθόνη`);

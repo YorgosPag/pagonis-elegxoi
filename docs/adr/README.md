@@ -33,7 +33,7 @@
 
 * [0005](0005-nomoi-kai-protypa-os-pdf.md): κάθε κανόνας της σελίδας με παραπομπή σε πηγή
 * [0010](0010-sximatiko-3d-stil-provolis.md): η σελίδα μελέτης χωρίς γεωμετρία 3D εκτός IFC
-* [0016](0016-kanena-eisitirio-stin-oura.md): έγγραφο-μόνο απόφαση· τεστ χρειάζεται μόνο αν υλοποιηθεί το προαιρετικό `lorides.mjs epomeno`
+* [0016](0016-kanena-eisitirio-stin-oura.md): κανόνας στα έγγραφα· το εργαλείο `lorides.mjs epomeno` (ΟΥΡΑ-03, #666) ελέγχεται από το `scripts/__tests__/lorides_epomeno.test.mjs`
 
 ## Μερικός έλεγχος
 
@@ -43,5 +43,4 @@
 * [0006](0006-firebase-spark.md): λείπει τεστ για `storage` / `functions` στο `firebase.json`
 * [0007](0007-dimosia-repos-synthetika-dedomena.md): λείπει έλεγχος για ονόματα και τιμές του έργου (βλ. 0003)
 * [0013](0013-syntonistis-katharo-plaisio.md): λείπει αυτόματος έλεγχος ότι υπάρχει σημείωμα παράδοσης στο τέλος της μέρας
-* [0014](0014-arthroseis-kiniton.md): λείπει τεστ που κοκκινίζει όταν ένα module του v3 γράφει δική του κίνηση εκτός `arthroseis.js`
-* [0017](0017-plirs-yiothetisi-koino-css.md): λείπει τεστ για την οργάνωση εντολών (εικονίδιο+tooltip, `.k-seg`, overflow) σε κάθε πάνελ· η λίστα-όριο των χρωμάτων/μεγεθών έχει τεστ
+* [0017](0017-plirs-yiothetisi-koino-css.md): λείπει τεστ για το μητρώο εντολών (εικονίδιο+tooltip) και το `.k-seg` σε κάθε πάνελ· η λίστα-όριο, το κινητό «⋯» και το φόντο καμβά έχουν τεστ

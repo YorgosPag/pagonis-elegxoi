@@ -4,12 +4,28 @@
 // πληκτρολόγηση με έλεγχο ορίων, αναστροφή, ετικέτα πάνω στο επίπεδο, γραμμή τομής για την κάτοψη, επίπεδα σε άξονες IFC.
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
 import { XROMATA_LAVIDON } from './simeia_3d.js';
 import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf, debounce } from './logiki.js';
 
-const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
+/** Προεπιλογές κίνησης των λαβών· αλλάζουν ανά σελίδα με το ctx.parametroi (ίδια ονόματα). */
+export const PROEPILOGES_TOMON = Object.freeze({
+  elaxisto: 0.1,   // μ., ελάχιστο πλάτος κουτιού
+});
+const ELAXISTO = PROEPILOGES_TOMON.elaxisto;
+
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+/**
+ * Νέα τιμή μιας πλευράς του κουτιού όταν σέρνεται η λαβή i στον άξονα k: δεν περνά την απέναντι πλευρά,
+ * μένει πάντα τουλάχιστον `elaxisto` μ. πλάτος. Αλλάζει το kouti επί τόπου.
+ */
+export function syrseLavida(kouti, i, k, nea, { elaxisto = ELAXISTO } = {}) {
+  if (AXONES[i][k] > 0) kouti.min.setComponent(k, Math.min(nea, kouti.max.getComponent(k) - elaxisto));
+  else kouti.max.setComponent(k, Math.max(nea, kouti.min.getComponent(k) + elaxisto));
+  return kouti;
+}
 
 /**
  * Ποια όψη του κουτιού κινεί η λαβή i (σειρά AXONES), σε άξονες του IFC (Z πάνω· y του IFC = −z του 3D):
@@ -26,10 +42,17 @@ export function lavidaKoutiou(i) {
 
 export function tomes(ctx) {
   const { renderer, canvas, signal } = ctx;
+  const P = { ...PROEPILOGES_TOMON, ...ctx.parametroi };
   // ΜΙΑ κατάσταση, σε ΜΕΤΡΑ (η τομή μένει στη θέση της όταν αλλάζουν τα όρια: άλλος όροφος, Μόνο / Ως εδώ / Όλο):
   // ypsos = ύψος της οριζόντιας από τη στάθμη του ορόφου (null = το ύψος τομής του ορόφου, +1,00)·
   // metra = θέση της κατακόρυφης στο σύστημα του έργου (null = η μέση των ορίων, στο εκατοστό).
-  const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null };
+  // ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): arxiki = πρώτο άνοιγμα, χωρίς επιλογή του χρήστη ούτε σύνδεσμο ⇒ η οριζόντια ΔΕΝ κόβει (κανένα
+  // επίπεδο, poche ή περίγραμμα: φαίνεται όλο το κτίριο, όπως ανοίγουν Navisworks / Autodesk Viewer / Revit 3D) και το slider
+  // δείχνει το ΑΝΩΤΑΤΟ του κτιρίου. Η κοπή ξεκινά με την πρώτη επιλογή: ύψος, slider, όψη / BCF, άλλος όροφος.
+  // Όχι επίπεδο ΠΑΝΩ στο ανώτατο: θα έπεφτε ακριβώς στις άνω όψεις και η κοπή / το poche δεν θα ήταν ντετερμινιστικά.
+  // r.tomiArxiki = 'orofos': όπως πριν, στο ύψος τομής του ορόφου (η μελέτη διαμερίσματος, meleti3d.js).
+  const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null, arxiki: true };
+  const orofosArxis = ctx.orofos;
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const plB = AXONES.map(() => new THREE.Plane());
   // ΤΟΜΗ-DEB-01 (#585): το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
@@ -93,7 +116,7 @@ export function tomes(ctx) {
     if (etH.el) { if (etH.el.textContent !== etH.keimeno) etH.el.textContent = etH.keimeno; etH.el.hidden = !keimeno; }
   };
   function grapse(sp, keimeno) {
-    const x = ctx.xromata?.() || {}, melani = x.melani || '#141821', xarti = x.fonto || '#f4f1ea', kleidi = `${keimeno}|${melani}|${xarti}`;
+    const x = ctx.xromata?.() || {}, melani = x.melani || '#141821', xarti = x.fonto || FONTO_KAMVA, kleidi = `${keimeno}|${melani}|${xarti}`;
     if (sp.userData.kleidi === kleidi) return;
     const c = sp.userData.c; let g = c.getContext('2d');
     g.font = GRAMMATA;
@@ -138,9 +161,21 @@ export function tomes(ctx) {
   function orizontiaMetra() {
     const fo = ctx.flo(ctx.orofos), tomi = fo?.stathmes?.tomi;
     if (tomi === undefined) return null;
-    const stathmi = fo.stathmes.L ?? tomi - 1, min = (fo.bbox?.[1] ?? stathmi) - stathmi, max = (fo.bbox?.[4] ?? tomi + 2) - stathmi;
-    const sxetiko = s.ypsos == null ? tomi - stathmi : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
-    return { sxetiko, apolyto: stathmi + sxetiko, stathmi, min, max, klasma: metraSeKlasma(sxetiko, min, max) };
+    // εισιτήριο 731: συνάρτηση ανάγνωσης, δεν αλλάζει την κατάσταση· το s.arxiki σβήνει στην efarmogi όταν αλλάζει ο όροφος
+    const arxikiOrofou = s.arxiki && ctx.orofos === orofosArxis;
+    const stathmi = fo.stathmes.L ?? tomi - 1, min = (fo.bbox?.[1] ?? stathmi) - stathmi;
+    // Κ-099: το ανώτατο του κτιρίου από τα bbox του ευρετηρίου (IFC), όχι σταθερά· το slider φτάνει ως εκεί, όποιος κι αν είναι ο όροφος
+    const korifi = ctx.r?.tomiArxiki === 'orofos' ? null : anotato();
+    const max = Math.max(fo.bbox?.[4] ?? tomi + 2, korifi ?? -Infinity) - stathmi;
+    const sxetiko = s.ypsos == null ? (arxikiOrofou && korifi != null ? max : tomi - stathmi) : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
+    const arxiki = s.ypsos == null && arxikiOrofou && korifi != null;   // καμία κοπή ακόμη (efarmogi)
+    return { sxetiko, apolyto: stathmi + sxetiko, stathmi, min, max, klasma: metraSeKlasma(sxetiko, min, max), arxiki };
+  }
+
+  /** Το ανώτατο σημείο όλου του κτιρίου (y του 3D), από τα bbox όλων των ορόφων του ευρετηρίου· null αν κανένας δεν έχει bbox. */
+  function anotato() {
+    const b = ctx.oria?.(ctx.SEIRA);
+    return b && !b.isEmpty() ? b.max.y : null;
   }
 
   /**
@@ -157,10 +192,11 @@ export function tomes(ctx) {
 
   /** syneches: γεγονός ριπής (σύρσιμο, slider) → γέμισμα μέσω debounce· αλλιώς αμέσως. */
   function efarmogi(syneches = false) {
+    if (s.arxiki && ctx.orofos !== orofosArxis) s.arxiki = false;   // ο χρήστης άλλαξε όροφο: ισχύει η επιλογή του (εισιτήριο 731)
     const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
     etV.visible = false;
     let ypsos = '';
-    if (s.orizontia && oriz) {
+    if (s.orizontia && oriz && !oriz.arxiki) {   // arxiki: η κοπή ξεκινά με την πρώτη κίνηση του χρήστη
       const n = s.anapodiOrizontias ? 1 : -1;   // −1: μένει ό,τι είναι ΚΑΤΩ από το επίπεδο (όπως η κάτοψη)
       plH.normal.set(0, n, 0); plH.constant = -n * oriz.apolyto; energa.push(plH);
       ypsos = `${morfiStathmis(oriz.sxetiko)} μ. (απόλυτο ${morfiStathmis(oriz.apolyto)})`;
@@ -170,7 +206,7 @@ export function tomes(ctx) {
       const n = new THREE.Vector3(s.katheti === 'x' ? 1 : 0, 0, s.katheti === 'y' ? 1 : 0).multiplyScalar(s.anapodi ? -1 : 1);
       plV.normal.copy(n); plV.constant = -n.dot(new THREE.Vector3(s.katheti === 'x' ? p : 0, 0, s.katheti === 'y' ? p : 0));
       energa.push(plV);
-      const pano = s.orizontia && oriz && !s.anapodiOrizontias ? oriz.apolyto : b.max.y;   // η πάνω ακμή του επιπέδου που φαίνεται
+      const pano = s.orizontia && oriz && !oriz.arxiki && !s.anapodiOrizontias ? oriz.apolyto : b.max.y;   // η πάνω ακμή του επιπέδου που φαίνεται
       if (s.katheti === 'x') etV.position.set(p, pano, (b.min.z + b.max.z) / 2); else etV.position.set((b.min.x + b.max.x) / 2, pano, p);
       grapse(etV, `${s.katheti} = ${morfiMetron(kath.timi)} μ.`); etV.visible = true;
     }
@@ -219,8 +255,7 @@ export function tomes(ctx) {
     const t = simeioStonAxona(e, syrsimo.arxi, syrsimo.dir);
     if (t == null || syrsimo.t0 == null) return;
     const { k, i } = syrsimo, nea = syrsimo.timi0 + (t - syrsimo.t0);
-    if (AXONES[i][k] > 0) s.kouti.min.setComponent(k, Math.min(nea, s.kouti.max.getComponent(k) - ELAXISTO));
-    else s.kouti.max.setComponent(k, Math.max(nea, s.kouti.min.getComponent(k) + ELAXISTO));
+    syrseLavida(s.kouti, i, k, nea, P);
     efarmogi(true);
   }, { capture: true, signal });
   const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; gemiseTomi.flush(); } };
@@ -238,7 +273,7 @@ export function tomes(ctx) {
     const epipeda = pl.map(p => ({ location: p.coplanarPoint(new THREE.Vector3()).toArray().map(xm), direction: p.normal.clone().negate().toArray().map(xm) }));
     return {
       orizontia: s.orizontia, orizontiaDiathesimi: !!oriz, anapodiOrizontias: s.anapodiOrizontias,
-      ypsos: oriz && { sxetiko: oriz.sxetiko, apolyto: oriz.apolyto, stathmi: oriz.stathmi, min: oriz.min, max: oriz.max, klasma: oriz.klasma },
+      ypsos: oriz && { sxetiko: oriz.sxetiko, apolyto: oriz.apolyto, stathmi: oriz.stathmi, min: oriz.min, max: oriz.max, klasma: oriz.klasma, arxiki: oriz.arxiki },
       katheti: s.katheti, thesi: kath ? kath.klasma : 0.5, anapodi: s.anapodi,
       metra: kath && { timi: kath.timi, min: kath.min, max: kath.max },
       grammi: kath && grammiTomis(s.katheti, kath.timi, s.anapodi, [kath.oria.min.x, -kath.oria.max.z + 0, kath.oria.max.x, -kath.oria.min.z + 0]),
@@ -256,7 +291,7 @@ export function tomes(ctx) {
     if (!o) return { ok: false, minima: 'Ο όροφος δεν έχει ύψος τομής.' };
     const d = apolyto ? o.stathmi : 0, e = elegxosOrion(timi, o.min + d, o.max + d, morfiStathmis);
     if (!e.ok) return e;
-    s.ypsos = e.timi - d; efarmogi();
+    s.ypsos = e.timi - d; s.arxiki = false; efarmogi();
     return { ok: true };
   }
 
@@ -273,7 +308,7 @@ export function tomes(ctx) {
   /** Όλη η τομή μαζί, από αποθηκευμένη όψη (logiki.egkyriOpsi → tomi). Οι τιμές σε μέτρα· ό,τι πέφτει έξω από τα όρια μπαίνει στο όριο. */
   function orise(t) {
     const katheti = t.katheti === 'x' || t.katheti === 'y' ? t.katheti : null;
-    Object.assign(s, { orizontia: !!t.orizontia, ypsos: t.ypsos ?? null, anapodiOrizontias: !!t.anapodiOrizontias, katheti, metra: katheti && Number.isFinite(t.metra) ? t.metra : null, anapodi: !!t.anapodi });
+    Object.assign(s, { arxiki: false, orizontia: !!t.orizontia, ypsos: t.ypsos ?? null, anapodiOrizontias: !!t.anapodiOrizontias, katheti, metra: katheti && Number.isFinite(t.metra) ? t.metra : null, anapodi: !!t.anapodi });
     s.kouti = t.kouti ? { min: new THREE.Vector3(...t.kouti.min), max: new THREE.Vector3(...t.kouti.max) } : null;
     efarmogi();
   }
@@ -290,7 +325,17 @@ export function tomes(ctx) {
     api: {
       /** ΤΟΜΗ-DEB-01: η εκκρεμής ενημέρωση του γεμίσματος (τέλος ριπής) τώρα, π.χ. πριν από μέτρηση ή επιλογή. */
       gemismaTora() { gemiseTomi.flush(); },
-      orizontia(on = !s.orizontia) { s.orizontia = !!on; efarmogi(); return s.orizontia; },
+      /**
+       * ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): ο χρήστης την ανάβει ⇒ τέλος το arxiki: κόβει στο ύψος τομής του ορόφου (ή στο δικό του).
+       * Εισιτήριο 731: στο arxiki το κουμπί φαίνεται ΜΗ πατημένο (δεν κόβει), άρα το κλικ (χωρίς όρισμα) ανάβει την κοπή.
+       * Ρητό orizontia(true) στο arxiki: η οριζόντια είναι ήδη αναμμένη, τίποτα δεν αλλάζει.
+       */
+      orizontia(on) {
+        const klik = on === undefined, arx = klik && !!orizontiaMetra()?.arxiki;
+        on = klik ? arx || !s.orizontia : !!on;
+        if (on && (arx || !s.orizontia)) s.arxiki = false;
+        s.orizontia = on; efarmogi(); return s.orizontia;
+      },
       /** 'x' | 'y' | null */
       katheti(axonas) {
         const neos = axonas === 'x' || axonas === 'y' ? axonas : null;
@@ -301,11 +346,14 @@ export function tomes(ctx) {
       thesi(t) { const k = kathetiMetra(); if (k) s.metra = k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1); efarmogi(); },
       /** Τα sliders: κλάσμα 0..1 → θέση κουμπωμένη στο εκατοστό, ώστε το πεδίο (δύο δεκαδικά) να είναι ακριβώς το επίπεδο. */
       syre(t) { const k = kathetiMetra(); if (!k) return; s.metra = stoEkatosto(k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1), k.min, k.max); efarmogi(true); },
-      syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); efarmogi(true); },
+      syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); s.arxiki = false; efarmogi(true); },
       ypsos, metra, orise,
       /** Αναστροφή: ποια πλευρά μένει. Χωρίς όρισμα: της κατακόρυφης αν υπάρχει, αλλιώς της οριζόντιας. */
       anapodi(poia = s.katheti ? 'katheti' : 'orizontia') {
-        if (poia === 'orizontia') s.anapodiOrizontias = !s.anapodiOrizontias; else s.anapodi = !s.anapodi;
+        if (poia === 'orizontia') {
+          if (orizontiaMetra()?.arxiki) return;   // εισιτήριο 731: στο arxiki δεν κόβει τίποτα ⇒ καμία σιωπηλή αλλαγή
+          s.anapodiOrizontias = !s.anapodiOrizontias;
+        } else s.anapodi = !s.anapodi;
         efarmogi();
       },
       /**

@@ -100,6 +100,27 @@ export function pinakas(a, timi) {
   return [R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, tx, ty, tz, 1];
 }
 
+/**
+ * Κίνηση ΟΛΟΚΛΗΡΟΥ αντικειμένου (THREE.Object3D, π.χ. ομάδα της σελίδας μελέτης) από άκαμπτη άρθρωση στο πλαίσιο του γονέα του.
+ * Κρατά τον αρχικό τοπικό μετασχηματισμό M₀ και γράφει πάντα `pinakas(a, timi) · M₀`: καμία συσσώρευση σφάλματος, και στο κλειστό
+ * επιστρέφουν ακριβώς οι αρχικές τιμές. Για κορυφές ενωμένου πλέγματος (features του IFC) υπάρχει ο elegktisKinisis.
+ * @returns {((timi:number)=>void)|null} null για τύλιγμα (όχι άκαμπτη κίνηση)
+ */
+export function kinisiAntikeimenou(o, a) {
+  if (a.typos === 'tyligma') return null;
+  o.updateMatrix();
+  const M0 = o.matrix.clone(), thesi0 = o.position.clone(), strofi0 = o.quaternion.clone(), klimaka0 = o.scale.clone();
+  return timi => {
+    if (metavliti(a, timi) === 0) {
+      o.position.copy(thesi0); o.quaternion.copy(strofi0); o.scale.copy(klimaka0); o.matrix.copy(M0);
+    } else {
+      o.matrix.fromArray(pinakas(a, timi)).multiply(M0);
+      o.matrix.decompose(o.position, o.quaternion, o.scale);
+    }
+    o.matrixWorldNeedsUpdate = true;
+  };
+}
+
 // ─── Πηγές αρθρώσεων (όλες από το IFC) ────────────────────────────────────────────────────────────────────────────────
 
 const gidTou = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
@@ -138,6 +159,9 @@ export function apoPedioArth(f) {
     return elegxosArthrosis({ gid: gidTou(f), pigi: 'pset', deiktis: i, ...a });
   });
 }
+
+/** Οι κλάσεις IFC των επίπλων: ΜΙΑ λίστα για τον ελεγκτή επίπλων (epipla_ifc.js) και τον ελεγκτή φύλλων (fylla_ifc.js). */
+export const KLASEIS_EPIPLON = Object.freeze(['IfcFurniture', 'IfcFurnishingElement', 'IfcSystemFurnitureElement']);
 
 // IFC 4.3: IfcDoorTypeOperationEnum και IfcWindowPanelOperationEnum → πρότυπα αρθρώσεων στο ΤΟΠΙΚΟ πλαίσιο του φύλλου.
 // Τοπικό πλαίσιο (όπως το IfcDoor / IfcWindow του προτύπου): x κατά το πλάτος (0..1), y η φορά ανοίγματος, z πάνω (0..1).
@@ -188,6 +212,25 @@ export const PROTYPA_POREIAS = Object.freeze({
 });
 
 /**
+ * ΚΟΥΦ-ΦΟΡΑ-02 (#686): προς ποια πλευρά γυρίζει ο θετικός στροφέας γύρω από τον άξονα `k`, ώστε το ελεύθερο άκρο του φύλλου
+ * (μοχλός = από τον άξονα προς το φύλλο) να κινείται προς το διάνυσμα `fora`. Πρόσημο του (k × μοχλός) · fora.
+ * Επιστρέφει +1 / −1, ή 0 όταν το συνημίτονο (κανονικοποιημένο) είναι κάτω από `elaxisto` (fora σχεδόν κάθετο στην κίνηση).
+ * Μία συνάρτηση για όλες τις πηγές (OperationType + πλαίσιο, πεδίο fora του φύλλου)· όχι δεύτερο αντίγραφο του τύπου.
+ */
+export function proshmoProsFora(k, moxlos, fora, { elaxisto = 0 } = {}) {
+  if (![k, moxlos, fora].every(dianysma)) return 0;
+  const kxm = [k[1] * moxlos[2] - k[2] * moxlos[1], k[2] * moxlos[0] - k[0] * moxlos[2], k[0] * moxlos[1] - k[1] * moxlos[0]];
+  const mikos = Math.hypot(...kxm) * Math.hypot(...fora);
+  if (!(mikos > 0)) return 0;
+  const syn = (kxm[0] * fora[0] + kxm[1] * fora[1] + kxm[2] * fora[2]) / mikos;
+  if (Math.abs(syn) < elaxisto) return 0;
+  return syn >= 0 ? 1 : -1;
+}
+
+/** Λόγος αποτυχίας (#696): το πλαίσιο δεν ορίζει φορά περιστροφής (άξονας παράλληλος με το πλάτος / ύψος του φύλλου). */
+export const LOGOS_XORIS_FORA_PLAISIOU = 'η φορά περιστροφής δεν ορίζεται: ο άξονας είναι παράλληλος με το φύλλο (εκφυλισμένο πλαίσιο)';
+
+/**
  * Πηγή 2: OperationType του IFC + πλαίσιο του φύλλου → αρθρώσεις σε κόσμο.
  * plaisio = { arxi:[x,y,z] (κάτω-αριστερή γωνία του φύλλου, κόσμος), x:[…] (μοναδιαίο κατά το πλάτος), y:[…] (φορά ανοίγματος),
  *            z:[…] (πάνω), platos, ypsos } — τα δίνει η εξαγωγή από το ObjectPlacement και το OverallWidth / OverallHeight.
@@ -215,8 +258,9 @@ export function protypaApoOperationType(operationType, plaisio, { gid, leitourgi
     const aksonas = kathetos ? z : x;
     // Μοχλός: από τον άξονα προς το φύλλο (+x για x0, −x για x1, +z για z0, −z για z1). Η φορά ροπής είναι k × μοχλός· θέλουμε +y.
     const moxlos = { x0: x, x1: arn(x), xm: x, z0: z, z1: arn(z), zm: z }[p.mesa];
-    const kxm = [aksonas[1] * moxlos[2] - aksonas[2] * moxlos[1], aksonas[2] * moxlos[0] - aksonas[0] * moxlos[2], aksonas[0] * moxlos[1] - aksonas[1] * moxlos[0]];
-    const proY = kxm[0] * y[0] + kxm[1] * y[1] + kxm[2] * y[2] >= 0 ? 1 : -1;
+    const proY = proshmoProsFora(aksonas, moxlos, y);
+    // #696 (K-099): κανένα σιωπηλό «|| 1»· εκφυλισμένο πλαίσιο (άξονας παράλληλος με τον μοχλό) → αποτυχία με λόγο.
+    if (!proY) return { ok: false, logos: LOGOS_XORIS_FORA_PLAISIOU };
     return elegxosArthrosis({ ...base, typos: 'peristrofi', axonas: { simeio: se(...thesi), katefthynsi: aksonas }, oria: { kato: 0, pano: Math.sign(p.moires) * proY * rad } });
   });
 }
@@ -258,7 +302,7 @@ function kleistoSimeio(a, timi, p) {
  * Κάθετοι: περιστρέφονται μαζί με το στοιχείο (αλλιώς η σκίαση του ανοιχτού φύλλου βγαίνει λάθος). Κβαντισμένες θέσεις
  * (Int16) των πλεγμάτων με κινητά στοιχεία γίνονται Float32: αλλιώς ένα φύλλο που ανοίγει έξω από το κουτί του πλέγματος κόβεται.
  * @param o { THREE, meshes, kinita: [{index, arthrosi}] } — index = feature id στο attribute `fid` / `_feature_id_0`.
- * @returns { thesi(timi, {filtro}?) → [{gid, timi}], timi(gid) → number, kinita, exeiPlegma(index) }
+ * @returns { thesi(timi, {filtro, akrives}?) → [{gid, timi}], timi(gid) → number, kinita, exeiPlegma(index) }
  */
 export function elegktisKinisis({ THREE, meshes, kinita }) {
   const deiktes = new Set(kinita.map(k => k.index));
@@ -327,7 +371,10 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
   const trexouses = new Map();   // gid|index → τιμή
   const kleidi = k => k.arthrosi.gid ?? `#${k.index}`;
 
-  function thesi(timi, { filtro } = {}) {
+  // akrives = false (ενδιάμεσα καρέ μιας κίνησης): το κουτί / η σφαίρα του πλέγματος μόνο μεγαλώνουν με τις κορυφές που
+  // κινήθηκαν (φθηνό, ποτέ μικρότερα από το πραγματικό, άρα σωστό frustum culling)· ο πλήρης υπολογισμός σε όλο τον όροφο
+  // (~60–80 ms ανά καρέ σε 1 εκατ. κορυφές) γίνεται μόνο με akrives = true (προεπιλογή, και στο τελευταίο καρέ).
+  function thesi(timi, { filtro, akrives = true } = {}) {
     freskare();
     const t = sfigkse(Number(timi) || 0, 0, 1), kinithikan = [], allagmena = new Set();
     for (const k of kinita) {
@@ -344,6 +391,7 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
           const w = thesiSimeiou(k.arthrosi, t, [tmp.x, tmp.y, tmp.z]);
           tmp.set(w[0], w[1], w[2]).applyMatrix4(Minv);
           pos.setXYZ(v, cl(tmp.x), cl(tmp.y), cl(tmp.z));
+          if (!akrives) { const g = mesh.geometry; tmp.set(pos.getX(v), pos.getY(v), pos.getZ(v)); g.boundingBox?.expandByPoint(tmp); g.boundingSphere?.expandByPoint(tmp); }
         });
         pos.needsUpdate = true; allagmena.add(mesh);
         const nor = mesh.geometry.getAttribute('normal');
@@ -365,7 +413,11 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
       trexouses.set(kleidi(k), t);
       kinithikan.push({ gid: k.arthrosi.gid, timi: t });
     }
-    for (const mesh of allagmena) { mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere(); }
+    for (const mesh of allagmena) {
+      const g = mesh.geometry;
+      if (akrives || !g.boundingBox) g.computeBoundingBox();
+      if (akrives || !g.boundingSphere) g.computeBoundingSphere();
+    }
     return kinithikan;
   }
   const exeiPlegma = index => { freskare(); return plegmata.some(e => e.ana.has(index)); };

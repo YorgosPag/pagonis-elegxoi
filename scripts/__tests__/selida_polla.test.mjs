@@ -23,10 +23,14 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
     await pontiki('mouseReleased', x, y, { button: 'left', clickCount: 1, modifiers });
     await yp(150);
   };
+  // Οι κινήσεις με πατημένο κουμπί δηλώνουν και το button: 'left', όπως ένα αληθινό σύρσιμο (και
+  // όπως το στέλνουν Puppeteer / Playwright). Με button 'none' ο Chromium θεωρεί το κουμπί αφημένο και ακυρώνει το pointer
+  // capture του OrbitControls (lostpointercapture χωρίς release)· τότε το ploigisi.js ξεχνά τον δείκτη και η κάμερα δεν
+  // γυρίζει. Συνέβαινε μόνο όταν το capture είχε προλάβει να ενεργοποιηθεί πριν από την πρώτη κίνηση, γι' αυτό ήταν ασταθές.
   const syre = async (a, b, modifiers = SHIFT) => {
     await pontiki('mouseMoved', a[0], a[1], { modifiers });
     await pontiki('mousePressed', a[0], a[1], { button: 'left', buttons: 1, clickCount: 1, modifiers });
-    for (let t = 1; t <= 6; t++) await pontiki('mouseMoved', a[0] + (b[0] - a[0]) * t / 6, a[1] + (b[1] - a[1]) * t / 6, { buttons: 1, modifiers });
+    for (let t = 1; t <= 6; t++) await pontiki('mouseMoved', a[0] + (b[0] - a[0]) * t / 6, a[1] + (b[1] - a[1]) * t / 6, { button: 'left', buttons: 1, modifiers });
     await pontiki('mouseReleased', b[0], b[1], { button: 'left', clickCount: 1, modifiers });
     await yp(150);
   };
@@ -37,7 +41,7 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
   try {
     await s.perimene(FORTOSE);
     await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
-    if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
+    await s.trexe('__v3.tomi.orizontia(false);');   // ΤΟΜ-ΜΑΧ-01: ρητά χωρίς οριζόντια (στο άνοιγμα δεν κόβει, αλλά η αλλαγή ορόφου θα την ξεκινούσε)
     await s.trexe(`await __v3.orofos('1', 'one');`);
     // από ανατολικά, στο ύψος 2,5 (πάνω από το τζάμι): η κολώνα (K1.1) μπροστά και ο τοίχος πίσω της, που φαίνεται και δίπλα της
     await s.trexe(`__v3.kamera.orise({ provoli: 'prooptiki', thesi: [12, 2.5, -5], stoxos: [-4.7, 2.5, -5] }, false);`);
@@ -112,12 +116,9 @@ test('πολλαπλή επιλογή: Ctrl+κλικ · ανάλυση Στοι�
     assert.equal(await kamera(), prin);
     await s.trexe(`__v3.parathyro(false);`);
     // χωρίς εργαλείο και χωρίς Shift: το σύρσιμο γυρίζει την κάμερα, όπως πριν
-    // Η κάμερα κινείται με απόσβεση στα επόμενα καρέ και, υπό φορτίο, το πρώτο σύρσιμο μπορεί να χαθεί: περιμένουμε τη
-    // συνθήκη (όχι σταθερό χρόνο) και ξαναδοκιμάζουμε το σύρσιμο έως 3 φορές (#119)
-    for (let prospatheia = 0; prospatheia < 3 && (await kamera()) === prin; prospatheia++) {
-      await syre([x + 20, y + 20], [x - 60, y - 20], 0);
-      for (let i = 0; i < 30 && (await kamera()) === prin; i++) await yp(100);
-    }
+    // Ένα σύρσιμο, χωρίς επαναλήψεις: περιμένουμε τη συνθήκη «η κάμερα άλλαξε», όχι σταθερό χρόνο
+    await syre([x + 20, y + 20], [x - 60, y - 20], 0);
+    await s.perimene(`__v3.eswteriko.camera.position.toArray().map(v => v.toFixed(3)).join() !== '${prin}'`, 'το σύρσιμο χωρίς Shift γύρισε την κάμερα', 10_000);
     assert.notEqual(await kamera(), prin);
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }

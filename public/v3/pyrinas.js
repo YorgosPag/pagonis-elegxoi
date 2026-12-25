@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
 import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
+import { diloseGoneis } from './meri.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, ouraOmalis, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
@@ -26,6 +27,7 @@ import { STYL, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota }
 import { karfitses } from './karfitses.js';
 import { endeixi } from './endeixi.js';
 import { perasma } from './perasma.js';
+import { proepisimansi } from './proepisimansi.js';
 import { plaisio } from './plaisio.js';
 import { grammiEpilogis } from './grammi_epilogis.js';
 import { minima3d } from './minima_3d.js';
@@ -40,10 +42,12 @@ import { seiraEpipedon } from './taxinomisi_epipedon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
+import { FONTO_KAMVA } from './fonto_kamva.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D (#65): κοινά με τη σελίδα μελέτης
 
-const XROMATA = { fonto: '#f4f1ea', poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
+const XROMATA = { fonto: FONTO_KAMVA, poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
 const KATASTRAFIKE = 'ο viewer καταστράφηκε πριν φορτωθεί ο όροφος';
 const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); o.userData.vasiko?.dispose(); o.userData.realistiko?.dispose(); } });
@@ -60,6 +64,7 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   perigrammaTomis (true | false): περίγραμμα της τομής ISO 128-23 (προεπιλογή: αναμμένο)
  *   xromaTomis ('poche' | 'yliko'): χρώμα της τομής, ενιαίο (thema.poche) ή του υλικού του IFC (ΤΟΜΗ-ISO-01, gemisma.js)
  *   provoli ('orthografiki' | 'prooptiki'): η κάμερα στο άνοιγμα (V3-ΠΡΟΕΠ-01)· «Πάνω», «3D» και ο κύβος την κρατούν
+ *   tomiArxiki ('anotato' | 'orofos'): η οριζόντια τομή στο άνοιγμα, στο ανώτατο του κτιρίου ή στο ύψος τομής του ορόφου (ΤΟΜ-ΜΑΧ-01, tomes.js)
  *   fortosiKonta (προαιρετικό): async id → bytes του «κοντινού» GLB κουφωμάτων ορόφου (3D-ΚΟΥΦ-01, koufomata3d.js· ο όροφος το δηλώνει με koufomata_konta.sha256)
  *   fantasmata (true): αχνές πίσω ακμές των ορόφων από πάνω (3D-ΟΡΟΦ-01, fantasmata.js)
  *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
@@ -116,7 +121,8 @@ export function dimiourgia(canvas, r = {}) {
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
   let ekkremei = false, katastrafike = false, raf = 0, teleytaioKare = 0;
-  function kare(t) {
+  /** kinisi = false (στιγμιότυπο, #621): το καρέ δεν μετρά στις επιδόσεις, αλλιώς πολλά στη σειρά θα έσβηναν τις ακμές. */
+  function kare(t, kinisi = true) {
     ekkremei = false; raf = 0;
     if (katastrafike) return;
     let ksana = false;
@@ -132,7 +138,7 @@ export function dimiourgia(canvas, r = {}) {
     const perigramma = ctx.gemisma.metaModelou(renderer);   // ΤΟΜΗ-ISO-01: περίγραμμα και γέμισμα ανοιχτών, πάνω στο μοντέλο
     ctx.info = { calls: tomi + calls + perigramma, triangles };   // πριν από κύβο / επικάλυψη
     for (const f of ctx.metaSxediasi) f(renderer);
-    ctx.apodosi?.katagrafi(t, performance.now() - t0);
+    if (kinisi) ctx.apodosi?.katagrafi(t, performance.now() - t0);
     teleytaioKare = performance.now();
     if (ksana) ctx.zitaSxediasi();
   }
@@ -173,7 +179,7 @@ export function dimiourgia(canvas, r = {}) {
     const x = xromata();
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
-      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
+      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || XROMA_XORIS_YLIKO));
     }
   }
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
@@ -199,6 +205,7 @@ export function dimiourgia(canvas, r = {}) {
       const g = await loader.parseAsync(u.buffer, '');
       if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }   // unmount όσο γινόταν η ανάλυση: τίποτα στη σκηνή
       rec.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
+      diloseGoneis(rec.feats, idx.goneis);   // #732: φυλλαράκι → κουρτίνα → ρολό, για επιλογή, δέντρο, απομόνωση και κίνηση
       rec.kat = new KatastasiStoixeion(rec.feats.length);
       g.scene.updateMatrixWorld(true);
       const lista = [];
@@ -207,7 +214,7 @@ export function dimiourgia(canvas, r = {}) {
         const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
         const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
         m.userData = e;
         o.material.dispose();
         o.material = m;
@@ -345,6 +352,9 @@ export function dimiourgia(canvas, r = {}) {
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
   ctx.perasma = perasma(ctx);   // ΕΠΙΛ-01: φωτισμός στο πέρασμα + Tab
+  // ΣΕΛ-ΔΙΑΤ (#679): ΕΝΑ στιγμιότυπο προ-επισήμανσης για όλες τις πηγές· καμία νέα όσο κινείται η κάμερα
+  // #690: κάθε «perasma» του 3D ακυρώνει την προ-επισήμανση (η σύνδεση με το ev μέσα στο proepisimansi.js, #696)
+  const proep = proepisimansi({ fotise: k => ctx.perasma.fotise(k), kineitai: () => !!ctx.ploigisi?.kineitai, ev });
   ctx.plaisio = plaisio(ctx);   // ΕΠΙΛ-01: επιλογή με παράθυρο (window / crossing)
   ctx.tomes = tomes(ctx);
   ctx.fantasmata = fantasmata(ctx);   // 3D-ΟΡΟΦ-01 (#220): αχνές πίσω ακμές των ορόφων από πάνω, κλικ = μετάβαση
@@ -370,7 +380,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.apomonosi = () => (apom ||= parathyroApomonosis(v3, { eggrafo: canvas.ownerDocument }));   // lazy: το παράθυρο φτιάχνεται στο πρώτο άνοιγμα
   ctx.apomonose = lista => apomonoseEpilogis(Array.isArray(lista) ? lista : ctx.epilogi.api.epilegmena(), { parathyro: ctx.apomonosi, minima: ctx.minima });
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
-  ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now()), typos, klimaka);
+  ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now(), false), typos, klimaka);
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07 (#367): κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
   ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01 (#44): GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01 (#44): ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
@@ -453,8 +463,12 @@ export function dimiourgia(canvas, r = {}) {
     },
     kamera: ctx.ploigisi.api,
     epilogi: ctx.epilogi.api,
-    /** 3D-ΔΕΝΤΡΟ-02: απαλός φωτισμός στοιχείου από έξω (πέρασμα πάνω στο δέντρο) · fotise({orofos, id} | null). */
-    perasma: { fotise: k => ctx.perasma.fotise(k) },
+    /** 3D-ΔΕΝΤΡΟ-02: απαλός φωτισμός στοιχείου από έξω (δέντρο, πίνακες, κάτοψη: proepisimansi.js) · fotise({orofos, id} | {orofos, ids} | null). */
+    perasma: {
+      fotise: k => (k ? proep.perase(k) : proep.fyge()),
+      /** ΣΕΛ-ΔΙΑΤ (#679): το ΚΟΙΝΟ στιγμιότυπο (perase, fyge, trexon) για δέντρο, πίνακες και κάτοψη. */
+      proepisimansi: proep,
+    },
     /** Εργαλείο «Παράθυρο» (ΕΠΙΛ-01): true / false· χωρίς όρισμα η κατάσταση. */
     parathyro: nai => ctx.plaisio.ergaleio(nai),
     /** Εργαλείο «Ζουμ παράθυρο» (3D-ZOOM-01, #47): true / false· χωρίς όρισμα η κατάσταση. Κλείνει μόνο του μετά το ζουμ. */

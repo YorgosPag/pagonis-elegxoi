@@ -11,8 +11,9 @@ import { anoixtaStoixeia, pocheOrato } from './logiki.js';
 import { perigrammaTomis } from './perigramma_tomis.js';
 import { PLATOS_AKMON, PLATOS_PERIGRAMMATOS } from './tomi_iso.js';
 import { meKatastasi, simeiaKosmou } from './ylika.js';
+import { XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
-const XROMA_XORIS_YLIKO = '#999999';   // όπως το pyrinas.js όταν το υλικό δεν έχει χρώμα
+export { XROMA_XORIS_YLIKO };   // για συμβατότητα: η τιμή ζει στο stathera_ylikou.js
 
 /** Τα επίπεδα από τα οποία η ματιά περνά από την κομμένη πλευρά στην ορατή (normal = προς την ορατή). */
 export function epipedaEisodou(camera, epipeda) {

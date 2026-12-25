@@ -101,8 +101,13 @@ test('ρεαλιστική: τίποτα πριν τη διαλέξεις · κ�
     await s.klik('#v3emf [data-e=skiasi]');
     const meta = await s.trexe('return __skini();');
     assert.deepEqual([meta.env, meta.skiesRenderer, meta.ylika, meta.rixnoun, meta.ilios, meta.fota], [false, false, 'MeshLambertMaterial', 0, false, 3]);
+    // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές.
+    // ΤΕΣΤ-ΣΤΑΘ-02 (#673): η εικόνα της σκίασης δεν είναι πάντα έτοιμη στο πρώτο καρέ μετά την επιστροφή (η κάμερα της iso()
+    // και η σχεδίαση στο CI, με γραφικά λογισμικού, προχωρούν με τον δικό τους ρυθμό). Αναμονή με συνθήκη στα εικονοστοιχεία
+    // (ίδιο κριτήριο με το kokkino), με όριο 10″ και σαφές μήνυμα· όχι σταθερός χρόνος.
+    await s.perimene(`Object.entries(await __xromata()).some(([c, n]) => { const [r, g, b] = c.split(',').map(Number); return n > 30 && r > g + 4 && r > b + 4; })`,
+      'ξανά χρώμα επιπέδου (κόκκινο) στη σκίαση', 10_000);
     const e = await eikona(s);
-    // 3D-ΑΚΜ-01: οι ακμές της σκίασης δεν είναι πια στο χρώμα του μελανιού· ελέγχονται ως ορατές
     assert.ok(e.polla.some(kokkino), 'ξανά χρώμα επιπέδου');
     // Σε αργή απόδοση (CI, γραφικά με λογισμικό) το apodosi.js σβήνει τις ακμές όσο σχεδιάζονται συνεχόμενα καρέ κάτω από 50/″
     // και τις ξανανάβει 300 ms αφού σταματήσει η σχεδίαση (σωστή συμπεριφορά της σελίδας). Άρα: αναμονή με συνθήκη ως να ανάψουν,
@@ -125,35 +130,43 @@ test('σκιές: νέος χάρτης μόνο όταν αλλάζει το μ
   const s = await anoixe({ query: '?provoli=3d&emfanisi=realistiki' });
   const n = async () => { await s.trexe('await __xromata();'); return (await katastasi(s)).enimeroseisSkias; };
   try {
+    // σε άνισο εκτελεστή (CI με φόρτο: αργά καρέ και μετά γρήγορα) οι πραγματικές μετρήσεις της κίνησης κατεβάζουν μόνες τους
+    // την ποιότητα, και κάθε πτώση σε ποιότητα με σκιές φέρνει νέο χάρτη σκιάς (η «χαμηλή» δεν έχει σκιές, άρα ούτε χάρτη).
+    // Τα βήματα ως το θέμα μετριούνται χωρίς αυτές, πάντα με το ίδιο μέτρημα· η αυτόματη πτώση ελέγχεται πιο κάτω.
+    await s.trexe(`const { RYTHMISEIS } = await import('./v3/realistiki.js'); window.__aytomates = 0;
+      __v3.on('poiotita', e => { if (e.aytomata && RYTHMISEIS[e.poiotita].skia > 0) __aytomates++; });`);
+    const xorisPtoseis = async () => (await n()) - await s.trexe('return __aytomates;');
     await s.trexe('__v3.realistiki.poiotita("ypsili");');
-    const a = await n();
+    const a = await xorisPtoseis();
     assert.ok(a >= 1, 'ο πρώτος χάρτης σκιάς');
-    assert.equal(await n(), a, 'κανένα νέο καρέ χωρίς αλλαγή');
+    assert.equal(await xorisPtoseis(), a, 'κανένα νέο καρέ χωρίς αλλαγή');
     await s.trexe('__v3.kamera.pano();'); await yp(1300);
-    assert.equal(await n(), a, 'η κάμερα δεν ξαναϋπολογίζει τις σκιές');
+    assert.equal(await xorisPtoseis(), a, 'η κάμερα δεν ξαναϋπολογίζει τις σκιές');
     await s.trexe('__v3.kamera.iso();'); await yp(1300);
 
     // κρυφό στοιχείο: νέος χάρτης, και η εικόνα αλλάζει
     // διάταξη k5: η πρώτη επιλογή ανοίγει το πάνελ δίπλα στο 3D και ο καμβάς αλλάζει μέγεθος· μία επιλογή πριν από τη λήψη αναφοράς
     await s.trexe(`await __v3.epilogi.stoixeio('1', __v3.stoixeia('1').findIndex(f => /ΚΟΛΩΝΑ/.test(f.n))); await __v3.epilogi.katharise();`); await yp(800);
+    const b0 = await xorisPtoseis();
     await s.trexe('await __diafora();');
     await s.trexe(`const i = __v3.stoixeia('1').findIndex(f => /ΚΟΛΩΝΑ/.test(f.n)); await __v3.epilogi.stoixeio('1', i); __v3.epilogi.krypse(); await __v3.epilogi.katharise();`);
     assert.equal(await s.trexe('return __v3.epilogi.kryfa();'), 1);
-    const df = await s.trexe('return __diafora();'), b = await n();
-    assert.ok(b > a, `κρυφό στοιχείο → νέος χάρτης σκιάς (${a} → ${b})`);
+    const df = await s.trexe('return __diafora();'), b = await xorisPtoseis();
+    assert.ok(b > b0, `κρυφό στοιχείο → νέος χάρτης σκιάς (${b0} → ${b})`);
     assert.ok(df > 50, `η κολώνα και η σκιά της έφυγαν (${df})`);
     await s.trexe('__v3.epilogi.deixeOla();');
-    assert.ok(await n() > b, 'ξανά ορατή → νέος χάρτης');
+    assert.ok(await xorisPtoseis() > b, 'ξανά ορατή → νέος χάρτης');
 
     // τομή: νέος χάρτης, και ακολουθεί το επίπεδο
-    const c0 = await n();
+    await s.trexe('__v3.tomi.orizontia(false);');   // ΤΟΜ-ΜΑΧ-01: στο άνοιγμα δεν κόβει· σβηστή → το κλικ την ανάβει (+1,00)
+    const c0 = await xorisPtoseis();
     await s.klik('#v3cuts [data-c=h]');
-    const c1 = await n();
+    const c1 = await xorisPtoseis();
     assert.ok(c1 > c0, `τομή → νέος χάρτης σκιάς (${c0} → ${c1})`);
 
     // όροφος: ο νέος όροφος φορτώνεται με υλικό PBR και σκιές, και ο χάρτης ξαναϋπολογίζεται
     await s.trexe(`await __v3.orofos('2', 'upto');`); await yp(900);
-    const c2 = await n(), o = await s.trexe('return __skini();');
+    const c2 = await xorisPtoseis(), o = await s.trexe('return __skini();');
     assert.ok(c2 > c1, `όροφος → νέος χάρτης σκιάς (${c1} → ${c2})`);
     assert.equal(o.ylika, 'MeshStandardMaterial', 'και ο νέος όροφος σε ρεαλιστική');
     assert.equal(await s.trexe(`return [...__v3.eswteriko.FL.values()].every(r => r.meshes.every(m => m.receiveShadow && !!m.customDepthMaterial));`), true);

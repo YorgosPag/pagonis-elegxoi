@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { setTimeout as perimene } from 'node:timers/promises';
 
 const { pliktra, energeiaPliktrou, ariaPliktrou, PLIKTRA_3D } = await import('../../public/v3/pliktra.js');
+const { ariaSyntomefsis, vresEntoli } = await import('../../public/v3/mitroo_entolon.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 
 test('energeiaPliktrou: γράμματα με e.code ή ελληνικά, Shift+H, Esc, «?», τίποτα με Ctrl / Alt / ⌘', () => {
@@ -35,6 +36,7 @@ test('PLIKTRA_3D: κάθε ενέργεια του module έχει γραμμή 
   assert.ok(PLIKTRA_3D.some(p => p.pliktra === 'F'), 'και το F (εστίαση) στη λίστα');
   assert.equal(ariaPliktrou('zoom'), 'Z');
   assert.equal(ariaPliktrou('ola'), 'Shift+H');
+  for (const id of ['krypse', 'ola', 'kanavos']) assert.equal(ariaPliktrou(id), ariaSyntomefsis(vresEntoli(id).syntomefsi), `${id}: ίδια δήλωση με το μητρώο`);
   assert.equal(ariaPliktrou('kanavos'), 'G');
   assert.equal(ariaPliktrou('tipota'), null);
 });

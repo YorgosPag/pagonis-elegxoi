@@ -9,17 +9,21 @@
 // Χρειάζεται DOM· η καθαρή λογική είναι στο mitroo_entolon.js.
 import { EIKONIDIA } from './eikonidia/sprite.js';
 import {
-  MITROO, KLEIDI_ETIKETON, tooltip, tropoEtiketon, allagiEtiketon, keimenoDiakopti, entoliPliktrou, filtraPaletas, keimenoSyntomefsis,
+  MITROO, KLEIDI_ETIKETON, tooltip, tropoEtiketon, allagiEtiketon, keimenoDiakopti, entoliPliktrou, filtraPaletas, keimenoSyntomefsis, ariaSyntomefsis,
 } from './mitroo_entolon.js';
+import { ergaleiaKinitou, fainetaiMeAnoixto } from './ergaleia_kinitou.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const ID_STYLE = 'v3-grammi-style';
 
 const CSS = `
 [data-entoli]{display:inline-flex;align-items:center;gap:5px;min-height:24px;min-width:24px;box-sizing:border-box}
+[data-entoli][hidden]{display:none}
 .v3-eik{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-entoli]>.v3-eik{pointer-events:none}
+#elev [data-entoli]>.v3-eik{width:16px;height:16px;border:0;border-radius:0;background:none}
 .v3-etiketes-syntomi [data-entoli] .v3-et,[data-entoli] .v3-et--kryfo{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-:where([data-entoli]){position:relative}
+:where([data-entoli]){position:relative;justify-content:center}
 .v3-tip{pointer-events:none;position:fixed;z-index:90;max-width:min(320px,92vw);padding:6px 9px;border-radius:var(--r-sm);font:var(--fw-regular) var(--fs-xs)/1.35 var(--font);background:var(--sea);color:var(--on-sea);border:1px solid var(--sea-line);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .v3-tip b{display:block;font-weight:700}
 .v3-tip span{display:block;opacity:.88;margin-top:2px}
@@ -27,6 +31,10 @@ const CSS = `
 .v3-pop{position:relative;display:inline-block}
 .v3-pop-panel{position:absolute;z-index:70;top:calc(100% + 4px);left:0;display:flex;flex-direction:column;gap:8px;min-width:240px;max-width:min(420px,92vw);padding:10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.3)}
 .v3-pop-panel[hidden]{display:none}
+.v3-pop-panel{transition:opacity .15s ease,transform .15s ease,display .15s allow-discrete}
+.v3-pop-panel[hidden]{opacity:0;transform:translateY(-3px);pointer-events:none}
+@starting-style{.v3-pop-panel:not([hidden]){opacity:0;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.v3-pop-panel{transition:none}}
 .v3-pop-panel h3{margin:0 0 3px;font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .v3-pop-kat{opacity:.8;font-size:.9em}
 .v3-pal{position:fixed;inset:0;z-index:95;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(0,0,0,.35)}
@@ -68,9 +76,17 @@ export function ftiaxeKoumpi(doc, id, { onClick, mitroo = MITROO, klasi = '' } =
   return b;
 }
 
+/** Κείμενο χωρίς κανένα γράμμα ή ψηφίο («×», «⌂», emoji): σύμβολο στη θέση εικονιδίου, όχι λέξη. */
+const monoSymvolo = keimeno => !/[\p{L}\p{N}]/u.test(keimeno);
+/** Σύμβολο ή emoji πριν από τη λέξη (όχι το «+»): φεύγει, το εικονίδιο λέει το ίδιο. */
+const ARXIKO_SYMVOLO = /^\s*(?!\+)\p{S}\uFE0F?\s+(?=[\p{L}\p{N}])/u;
+/** Σύμβολο κλεισίματος (U+2715) ή βέλος «άνοιξε» (U+25B8) μετά τη λέξη: το ίδιο. */
+const TELIKO_SYMVOLO = /\s+[\u2715\u25B8]\s*$/u;
+
 /**
  * Στολίζει το κουμπί `el` με την εντολή `x`: εικονίδιο μπροστά, το κείμενο σε <span class="v3-et"> (κρύβεται στη «Συμπαγή»),
  * title → data-perigrafi (το tooltip είναι δικό μας), aria-label μόνο όταν δεν υπάρχει ορατή λέξη, aria-keyshortcuts.
+ * Κουμπί που έχει μόνο σύμβολο: το εικονίδιο το αντικαθιστά και μένει το δικό του aria-label (λέει ΤΙ κλείνει, τι πλαισιώνει).
  * Ξαναπεράστε το ελεύθερα: αν είναι ήδη έτοιμο δεν αγγίζει τίποτα.
  */
 export function stolise(el, x) {
@@ -81,11 +97,19 @@ export function stolise(el, x) {
     if (t) el.dataset.perigrafi = t;
     el.removeAttribute('title');
   }
-  if (x.syntomefsi && !el.hasAttribute('aria-keyshortcuts')) el.setAttribute('aria-keyshortcuts', keimenoSyntomefsis(x.syntomefsi).replace('Ctrl', 'Control'));
+  if (x.syntomefsi && !el.hasAttribute('aria-keyshortcuts')) el.setAttribute('aria-keyshortcuts', ariaSyntomefsis(x.syntomefsi));
   if (el.firstElementChild?.classList?.contains('v3-eik')) return;
   const keimeno = (el.textContent ?? '').trim();
   const svg = eikonidioSvg(doc, x.eikonidio);
+  // κουμπί με δικό του σχέδιο (π.χ. η «Μέτρηση» της μελέτης): μένει μόνο το εικονίδιο του μητρώου
+  if (!keimeno) el.querySelectorAll(':scope > svg').forEach(s => s.remove());
+  if (keimeno && monoSymvolo(keimeno)) {
+    el.replaceChildren(svg);
+    if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', x.onoma);
+    return;
+  }
   const paidia = [...el.childNodes];
+  if (paidia[0]?.nodeType === 3) paidia[0].data = paidia[0].data.replace(ARXIKO_SYMVOLO, '').replace(TELIKO_SYMVOLO, '');
   if (keimeno) {
     const et = doc.createElement('span');
     et.className = x.etiketa === 'eikonidio' ? 'v3-et v3-et--kryfo' : 'v3-et';
@@ -94,17 +118,18 @@ export function stolise(el, x) {
   } else {
     el.prepend(svg);
   }
-  if (x.etiketa === 'eikonidio' || !keimeno) el.setAttribute('aria-label', x.onoma);
-  else el.removeAttribute('aria-label');
+  if (x.etiketa === 'eikonidio' || !keimeno) el.setAttribute('aria-label', (!keimeno && el.getAttribute('aria-label')) || x.onoma);
+  // δικό του aria-label που περιέχει τη λέξη («Κλείσιμο συρταριού πινάκων») μένει· αλλιώς το όνομα είναι η ορατή λέξη
+  else if (!el.getAttribute('aria-label')?.includes(el.textContent.trim())) el.removeAttribute('aria-label');
 }
 
-const orato = el => !!el && !el.hidden && !el.closest('[hidden]') && (el.getClientRects?.().length ?? 1) > 0;
-const energo = el => orato(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+const energo = el => !el.hidden && !el.closest('[hidden]') && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+const orato = el => (el.getClientRects?.().length ?? 1) > 0;
 
-/** Το πρώτο ορατό και ενεργό κουμπί της εντολής, ή null. */
+/** Το πρώτο ορατό και ενεργό κουμπί της εντολής· αλλιώς το πρώτο που το κρύβει μόνο το κλειστό «⋯» του κινητού (ADR-0017)· αλλιώς null. */
 export function koumpiEntolis(riza, x) {
-  for (const s of x.epiloges) for (const el of riza.querySelectorAll(s)) if (energo(el)) return el;
-  return null;
+  const energa = x.epiloges.flatMap(s => [...riza.querySelectorAll(s)]).filter(energo);
+  return energa.find(orato) ?? energa.find(fainetaiMeAnoixto) ?? null;
 }
 
 /**
@@ -187,7 +212,7 @@ export function grammiErgaleion(doc, o = {}) {
     const perigrafi = el.dataset.perigrafi || t.perigrafi;
     tip.replaceChildren();
     const b = doc.createElement('b'); b.textContent = t.titlos; tip.append(b);
-    if (perigrafi) { const s = doc.createElement('span'); s.textContent = perigrafi; tip.append(s); }
+    if (perigrafi && perigrafi !== t.titlos) { const s = doc.createElement('span'); s.textContent = perigrafi; tip.append(s); }
     tip.hidden = false;
     const r = el.getBoundingClientRect(), w = tip.offsetWidth;
     tip.style.left = `${Math.max(4, Math.min(r.left, win.innerWidth - w - 4))}px`;
@@ -208,6 +233,12 @@ export function grammiErgaleion(doc, o = {}) {
   // --- popover «Υπόβαθρο & πηγή»
   const popover = o.popover === false ? null : ftiaxePopover(doc, riza, mitroo, signal);
   if (popover) klisimo.push(popover.katastrofi);
+
+  // --- κινητό (ADR-0017): ό,τι δεν είναι η βασική προβολή μπαίνει στο «⋯»
+  const kinito = ergaleiaKinitou(doc);
+  klisimo.push(kinito.katastrofi);
+  // το μενού ή το πάνελ που ανοίγει η εντολή ζει στη γραμμή της: πρώτα ανοίγει το «⋯» (η παλέτα είναι δικό της παράθυρο)
+  const patise = (k, x) => { if (x.id !== 'paleta') kinito.anoixe(k); k.click(); };
 
   // --- παλέτα εντολών (Ctrl+K)
   let pal = null;
@@ -232,7 +263,8 @@ export function grammiErgaleion(doc, o = {}) {
         const onomaEl = doc.createElement('span'); onomaEl.textContent = x.onoma;
         li.append(eikonidioSvg(doc, x.eikonidio), onomaEl);
         if (x.syntomefsi) { const k = doc.createElement('kbd'); k.textContent = keimenoSyntomefsis(x.syntomefsi); li.append(k); }
-        li.addEventListener('click', () => ektelese(x));
+        // stopPropagation: αλλιώς το ίδιο κλικ φτάνει στο document και κλείνει το μενού που μόλις άνοιξε η εντολή (menou.js)
+        li.addEventListener('click', e => { e.stopPropagation(); ektelese(x); });
         return li;
       }));
       if (apotelesmata[thesi]) eisodos.setAttribute('aria-activedescendant', `v3-pal-${apotelesmata[thesi].id}`); else eisodos.removeAttribute('aria-activedescendant');
@@ -242,7 +274,7 @@ export function grammiErgaleion(doc, o = {}) {
       const k = koumpiEntolis(riza, x);
       if (!k) return;
       klise();
-      k.click();
+      patise(k, x);
     };
     eisodos.addEventListener('input', () => { thesi = 0; zografise(); });
     eisodos.addEventListener('keydown', e => {
@@ -266,7 +298,7 @@ export function grammiErgaleion(doc, o = {}) {
     const k = koumpiEntolis(riza, x);
     if (!k) return;
     e.preventDefault();
-    k.click();
+    patise(k, x);
   }, { signal });
 
   // --- παρατηρητής: ό,τι ξαναγράφει η σελίδα (κείμενο κουμπιού, title) ξαναστολίζεται

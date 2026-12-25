@@ -41,13 +41,12 @@ test('«Μπες μέσα» ανά διαμέρισμα: κλικ από την 
     assert.equal(await attr('K-QQ-1.01', 'aria-disabled'), 'false');
 
     // έξω, και κλικ στο ανενεργό: η κάμερα δεν κινείται, δεν μπαίνει πουθενά
+    // Η επιστροφή είναι ομαλή μετάβαση· στο τέλος της η σελίδα στέλνει 'kamera' με την τελική κατάσταση (ploigisi.js).
+    // Περιμένουμε ΑΥΤΟ (με θέση έξω), όχι «δύο ίδιες αναγνώσεις»: σε αργό CI δύο αναγνώσεις πέφτουν στο ίδιο καρέ (#669).
+    await s.trexe(`window.__kameraTelos = null; __v3.on('kamera', k => { window.__kameraTelos = k; });`);
     await s.klik('.v3-mesa-exodos');
     await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden`, 'έξοδος');
-    await s.perimene('__v3.kamera.katastasi().thesi[1] > 3', 'πίσω στην όψη πριν');
-    // η επιστροφή είναι κίνηση: περιμένουμε να σταθεί η κάμερα πριν κρατήσουμε τη θέση (αλλιώς το «πριν» είναι στη μέση της)
-    await s.perimene(`(() => { const t = JSON.stringify(__v3.kamera.katastasi().thesi), ok = t === window.__mesaProhgoumeni; window.__mesaProhgoumeni = t; return ok; })()`, 'κάμερα σταθερή');
-    await new Promise(r => setTimeout(r, 300));
-    await s.perimene(`(() => { const t = JSON.stringify(__v3.kamera.katastasi().thesi), ok = t === window.__mesaProhgoumeni; window.__mesaProhgoumeni = t; return ok; })()`, 'κάμερα σταθερή');
+    await s.perimene('window.__kameraTelos && window.__kameraTelos.thesi[1] > 3', 'η κάμερα σταμάτησε πίσω στην όψη πριν');
     const prin = await s.trexe('return __v3.kamera.katastasi().thesi;');
     await s.trexe(`document.querySelector(${JSON.stringify(KOUMPI('K-QQ-1.02'))}).click();`);
     await new Promise(r => setTimeout(r, 500));

@@ -53,7 +53,7 @@ const ZEVGARIA = [
   ['--mute', '--bg'], ['--mute', '--card'], ['--mute', '--panel'],
   ['--okc', '--okb'], ['--wac', '--wab'], ['--fac', '--fab'], ['--inc', '--inb'],
   ['--on-orange', '--orange'], ['--on-orange', '--orange-hover'],
-  ['--white', '--danger'], ['--on-sea', '--sea'],
+  ['--white', '--danger'], ['--on-sea', '--sea'], ['--on-sea-mute', '--sea'],
 ];
 for (const thema of ['fotino', 'skoteino']) {
   test(`αντίθεση κειμένου ≥ 4.5:1 — ${thema}`, () => {
@@ -84,6 +84,21 @@ test('τα κουμπιά χρησιμοποιούν μόνο tokens και έχ
 test('καμία σελίδα δεν ορίζει δικό της .btn ή .k-btn', () => {
   for (const p of ['index.html', 'meleti.html', 'fortotis.css']) {
     assert.doesNotMatch(ana(p), /(^|[\s,}])\.(k-)?btn[\s{.:,[]/m, p);
+  }
+});
+
+// ---- ADR-0018 (#804): τα χειρόγραφα css παίρνουν μορφή μόνο από tokens ----
+test('επιλογή σε λίστα: το ίδιο «πατημένο» με τα κουμπιά (ADR-0018)', () => {
+  assert.match(css, /\.k-epilogi\[aria-selected="true"\]\{background:var\(--sea\);color:var\(--on-sea\);box-shadow:inset 0 0 0 1px var\(--sky\)\}/);
+});
+
+test('anazitisi, fortotis, platos: κανένα μέγεθος, γωνία, βάρος ή χρώμα με το χέρι (ADR-0018)', () => {
+  for (const p of ['anazitisi.css', 'fortotis.css', 'platos.css']) {
+    const k = ana(p).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(k, /#[0-9a-f]{3,8}\b(?=[^{}]*\})|rgba?\(/i, `${p}: χρώμα`);
+    assert.doesNotMatch(k, /font(-size)?:[^;}]*\d(px|rem)/, `${p}: μέγεθος`);
+    assert.doesNotMatch(k, /border-radius:[^;}]*\dpx/, `${p}: γωνία`);
+    assert.doesNotMatch(k, /font-weight:\d/, `${p}: βάρος`);
   }
 });
 

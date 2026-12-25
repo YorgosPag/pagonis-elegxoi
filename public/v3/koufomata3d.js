@@ -9,6 +9,7 @@
 import { koufomataKonta, exeiKonta, antistoixisi } from './lod_koufomaton.js';
 import { OFFSET_KLISIS } from './logiki.js';
 import { STROSI_ID } from './akmes_id.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
 /**
  * polygonOffset [factor, units] των κοντινών (ΑΚΜΕΣ-ΚΟΥΦ-01, #500): ΜΟΝΟ units, όπως οι όψεις του #487 (logiki.OFFSET_KLISIS).
@@ -18,6 +19,10 @@ import { STROSI_ID } from './akmes_id.js';
 export const OFFSET_KONTA = Object.freeze([OFFSET_KLISIS, -4]);
 
 const ELAXISTO_MS = 150;   // ο έλεγχος απόστασης δεν τρέχει ανά καρέ
+/** Χρόνοι (ADR-01 σημ. 5): ανά σελίδα με ctx.parametroi· η σταθερά πάνω = ψευδώνυμο. */
+export const PROEPILOGES_KOUFOMATON_3D = Object.freeze({ elaxistoMs: ELAXISTO_MS });
+/** Υλικό των κοντινών κουφωμάτων (ΠΑΡ-01): αδιαφάνεια του τζαμιού και χρώμα όταν το GLB δεν δίνει layer_rgb / yliko_rgb. */
+export const YLIKO_KONTA = Object.freeze({ adiafaneiaTzamiou: ADIAFANEIA_TZAMIOU, xromaXoris: XROMA_XORIS_YLIKO });
 
 /** Σπάει ένα BufferGeometry με ιδιότητα feature id σε {feature → BufferGeometry} (κοινή θέση/κάθετοι, δικό του index). */
 export function spaseAnaFeature(THREE, geometry, onoma = '_feature_id_0') {
@@ -42,6 +47,7 @@ export function spaseAnaFeature(THREE, geometry, onoma = '_feature_id_0') {
 export function koufomata3d(ctx) {
   const THREE = ctx.THREE, r = ctx.r, nea = new Map();   // id ορόφου → { katastasi: 'adrani' | 'fortonei' | 'etoimo' | 'sfalma', group, meriAnaGid: Map(index → [mesh]), proigoumena: Set, zevgaria }
   let teleytaio = 0, anenergo = false;
+  const { elaxistoMs } = { ...PROEPILOGES_KOUFOMATON_3D, ...ctx.parametroi };
   const energo = () => typeof r.fortosiKonta === 'function' && typeof ctx.fortoseKonta === 'function';
 
   const koufomataTouRec = rec => {
@@ -62,7 +68,7 @@ export function koufomata3d(ctx) {
       g.scene.traverse(o => {
         if (!o.isMesh) return;
         const e = o.material.userData || {}, tzami = !!e.tzami;
-        const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || '#999999', polygonOffset: true, polygonOffsetFactor: OFFSET_KONTA[0], polygonOffsetUnits: OFFSET_KONTA[1] });
+        const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? YLIKO_KONTA.adiafaneiaTzamiou : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || YLIKO_KONTA.xromaXoris, polygonOffset: true, polygonOffsetFactor: OFFSET_KONTA[0], polygonOffsetUnits: OFFSET_KONTA[1] });
         for (const [f, geo] of spaseAnaFeature(THREE, o.geometry)) {
           const m = new THREE.Mesh(geo, yliko); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = false;
           st.group.add(m);
@@ -94,7 +100,7 @@ export function koufomata3d(ctx) {
 
   /** Ο έλεγχος απόστασης: καλείται από το καρέ. Επιστρέφει true αν θέλει κι άλλο καρέ (δεν χρειάζεται: αλλάζει ορατότητα μόνο). */
   function elegxos(t) {
-    if (anenergo || !energo() || t - teleytaio < ELAXISTO_MS) return false;
+    if (anenergo || !energo() || t - teleytaio < elaxistoMs) return false;
     teleytaio = t;
     let allaxe = false;
     const p = new THREE.Vector3();

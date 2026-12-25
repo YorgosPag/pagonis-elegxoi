@@ -10,6 +10,14 @@ import { kelyfos } from '../../public/kelyfos.js';
 const sha = e => createHash('sha256').update(e).digest('hex');
 const ERGO = 'dokimi';
 const perimene = () => new Promise(r => setTimeout(r, 0));
+/** ΤΕΣΤ-ΣΤΑΘ-02 (#673): ο πάροχος ξεκινά την ακρόαση αφού βγουν τα ψευδώνυμα (crypto.subtle, ασύγχρονο: δεν τελειώνει
+ *  πάντα σε ένα setTimeout 0). Αναμονή σε συνθήκη, γύρο-γύρο στην ουρά, με όριο και σαφές μήνυμα· όχι σταθερός χρόνος. */
+async function perimeneOti(synthiki, ti, orio = 5_000) {
+  for (const telos = Date.now() + orio; !synthiki();) {
+    if (Date.now() > telos) throw new Error(`δεν έγινε σε ${orio} ms: ${ti}`);
+    await perimene();
+  }
+}
 
 /** Ψεύτικο fb: καταγράφει κάθε κλήση· onValue κρατά τους ακροατές ανά διαδρομή και επιστρέφει τη συνάρτηση «off». */
 function pseytikoFb() {
@@ -83,7 +91,7 @@ test('πάροχος: ακρόαση του parousia/<έργο> μόνο μετ�
   assert.equal(akroates.size, 0, 'τίποτα πριν ανοίξει το «Ομάδα»');
   const lipseis = [];
   const stamata = p(['A@Example.com', 'b@example.com', '', 'a@example.com'], ana => lipseis.push(Object.fromEntries(ana)));
-  await perimene();
+  await perimeneOti(() => akroates.size > 0, 'η ακρόαση ξεκίνησε μετά τα ψευδώνυμα');
   assert.deepEqual([...akroates.keys()], [`${RIZA}/${ERGO}`]);
   steile(`${RIZA}/${ERGO}`, { u1: { s1: { m: sha('a@example.com'), t: 1 } } });
   steile(`${RIZA}/${ERGO}`, { u2: { s1: { m: sha('b@example.com'), t: 1 } } });
@@ -97,11 +105,15 @@ test('πάροχος: ακρόαση του parousia/<έργο> μόνο μετ�
   assert.deepEqual(k.off, [`${RIZA}/${ERGO}`]);
   steile(`${RIZA}/${ERGO}`, { u1: { s1: { m: sha('a@example.com'), t: 1 } } });
   assert.equal(lipseis.length, 3, 'μετά το off καμία ενημέρωση');
-  // σταμάτημα πριν προλάβει να ξεκινήσει η ακρόαση: καμία ακρόαση
-  const v2 = pseytikoFb();
+  // σταμάτημα πριν προλάβει να ξεκινήσει η ακρόαση: καμία ακρόαση. Μάρτυρας: ίδια κλήση χωρίς σταμάτημα· όταν αυτός
+  // ακούει, τα ψευδώνυμα έχουν βγει και για τον πρώτο, άρα το «καμία ακρόαση» μετρά πραγματικά.
+  const v2 = pseytikoFb(), martyras = pseytikoFb();
   paroxos({ fb: v2.fb, ergo: ERGO })(['a@example.com'], () => {})();
+  const stamataMartyra = paroxos({ fb: martyras.fb, ergo: ERGO })(['a@example.com'], () => {});
+  await perimeneOti(() => martyras.akroates.size > 0, 'ο μάρτυρας άρχισε ακρόαση');
   await perimene();
   assert.equal(v2.akroates.size, 0);
+  stamataMartyra();
   assert.equal(paroxos({ fb, ergo: '' }), null);
 });
 

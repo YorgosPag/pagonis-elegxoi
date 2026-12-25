@@ -159,6 +159,18 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     amesiApantisi();
   });
 
+  test('ΜΗΤΡ-ΕΡΓ-02 (#700): η απόρριψη ξαναγράφει αμέσως το μητρώο· σφάλμα του δεν αλλάζει την απόρριψη', async () => {
+    for (const apotixia of [false, true]) {
+      const gh = fakeGh(neoPR());
+      let kliseisMitroou = 0;
+      ouraUpdates.push(patima(koumpi('a', 7, SHA)));
+      const d = { ...deps(gh), mitrooErgasion: async () => { kliseisMitroou += 1; if (apotixia) throw new Error('δίκτυο'); } };
+      assert.deepEqual((await gyros(d, 0, 0)).apotelesmata, ['aporrifthike']);
+      assert.equal(kliseisMitroou, 1);
+      assert.equal(gh.etiketes[0].prosthese, 'aporrifthike');
+    }
+  });
+
   test('άγνωστο chat id → «Δεν επιτρέπεται», καμία ενέργεια στο GitHub', async () => {
     const gh = fakeGh(neoPR());
     let rotithike = false;
@@ -202,15 +214,16 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.equal(gh.sxolia.length, 1);
   });
 
-  test('το PR άλλαξε μετά το μήνυμα → χωρίς merge, νέο μήνυμα με κουμπιά της νέας έκδοσης', async () => {
+  test('το PR άλλαξε μετά το μήνυμα → χωρίς merge, νέο μήνυμα ΧΩΡΙΣ κουμπιά (ΠΥΛΗ-07: τα φέρνει η πύλη όταν είναι έτοιμο)', async () => {
     const gh = fakeGh(neoPR({ sha: SHA2 }));
     ouraUpdates.push(patima(koumpi('e', 7, SHA)));
     const { apotelesmata } = await gyros(deps(gh), 0, 0);
     assert.deepEqual(apotelesmata, ['nea-ekdosi']);
     assert.equal(gh.merges.length, 0);
     const neo = kliseis.find(k => k.methodos === 'sendMessage');
-    assert.equal(neo.soma.reply_markup.inline_keyboard[0][0].callback_data, koumpi('e', 7, SHA2));
+    assert.equal(neo.soma.reply_markup, undefined);
     assert.match(neo.soma.text, /άλλαξε μετά το μήνυμα/);
+    assert.match(neo.soma.text, /κουμπιά της νέας έκδοσης έρχονται με νέο μήνυμα/);
     amesiApantisi();
   });
 
@@ -245,12 +258,13 @@ describe('κουμπιά Telegram (egkriseis_telegram.mjs)', () => {
     assert.deepEqual(gh.repos, [REPO, BIM]);
   });
 
-  test('το PR του pagonis-bim άλλαξε → τα νέα κουμπιά κρατούν τον κωδικό του repository', async () => {
+  test('το PR του pagonis-bim άλλαξε → νέο μήνυμα με το όνομα του repository, χωρίς κουμπιά (ΠΥΛΗ-07)', async () => {
     const gh = fakeGh(neoPR({ sha: SHA2 }));
     ouraUpdates.push(patima(koumpi('e', 7, SHA, 'b')));
     assert.deepEqual((await gyros(deps(gh), 0, 0)).apotelesmata, ['nea-ekdosi']);
     const neo = kliseis.find(k => k.methodos === 'sendMessage');
-    assert.equal(neo.soma.reply_markup.inline_keyboard[0][0].callback_data, koumpi('e', 7, SHA2, 'b'));
+    assert.equal(neo.soma.reply_markup, undefined);
+    assert.match(neo.soma.text, /PR #7 \(pagonis-bim\)/);
   });
 
   test('κουμπί με άγνωστο κωδικό repository → «Άγνωστο κουμπί», καμία κλήση στο GitHub', async () => {
@@ -310,17 +324,16 @@ describe('μήνυμα έγκρισης από το GitHub Actions (telegram_pr_
     assert.match(soma.text, /Νέα ροή εγκρίσεων\./);
     assert.doesNotMatch(soma.text, /όλες/, 'μόνο η ενότητα «Τι άλλαξε»');
     assert.match(soma.text, /✅ όλοι πράσινοι \(1\)/);
-    assert.deepEqual(soma.reply_markup.inline_keyboard[0].map(b => diavaseKoumpi(b.callback_data)),
-      [{ praxi: 'e', n: 7, sha: SHA, kod: '', repo: REPO }, { praxi: 'a', n: 7, sha: SHA, kod: '', repo: REPO }]);
+    assert.equal(soma.reply_markup, undefined, 'ΠΥΛΗ-07: το μήνυμα ανοίγματος είναι ενημερωτικό, χωρίς κουμπιά');
+    assert.match(soma.text, /κουμπιά έγκρισης έρχονται με νέο μήνυμα/);
   });
 
-  test('PR του pagonis-bim → κουμπιά με κωδικό «b» και το όνομα του repository στον τίτλο', async () => {
+  test('PR του pagonis-bim → το όνομα του repository στον τίτλο, χωρίς κουμπιά (ΠΥΛΗ-07)', async () => {
     const r = await minimaPR({ ...ENV, GITHUB_REPOSITORY: BIM, TELEGRAM_EGKRISI_TOKEN: 'ΨΕΥΤΙΚΟ', TELEGRAM_EGKRISI_CHAT_ID: GIORGOS, TELEGRAM_API: vasi, GITHUB_API_URL: vasi });
     assert.equal(r, 'stalthike');
     const { soma } = kliseis.at(-1);
     assert.match(soma.text, /Έγκριση PR #7 \(pagonis-bim\)/);
-    assert.equal(soma.reply_markup.inline_keyboard[0][0].callback_data, koumpi('e', 7, SHA, 'b'));
-    assert.equal(diavaseKoumpi(soma.reply_markup.inline_keyboard[0][1].callback_data).repo, BIM);
+    assert.equal(soma.reply_markup, undefined);
   });
 
   test('άγνωστο repository → σφάλμα ΠΡΙΝ από κάθε κλήση (ποτέ κουμπί που δεν θα αναγνωριστεί)', async () => {
@@ -831,7 +844,7 @@ describe('απόκριση του κουμπιού: «Ελήφθη», «⏳ σε
     assert.equal(apofaseis(palio), 0);
     assert.deepEqual(endeixeis(palio), ['🔁 αντικαταστάθηκε από νέο']);
     const neo = kliseis.find(k => k.methodos === 'sendMessage');
-    assert.deepEqual(neo.soma.reply_markup, pliktrologio(7, SHA2));
+    assert.equal(neo.soma.reply_markup, undefined, 'ΠΥΛΗ-07: η νέα έκδοση παίρνει κουμπιά μόνο από την πύλη, όταν είναι έτοιμη');
     assert.equal(gh.merges.length, 0);
   });
 

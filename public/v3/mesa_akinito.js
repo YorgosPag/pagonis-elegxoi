@@ -6,6 +6,7 @@
 // ημιυπαίθριο «K-QQ-1.01 ΗΜ-1». Καμία αντιστοίχιση με θέση (επιλογή 2: όχι).
 // Κωδικός χωρίς χώρο στο μοντέλο ⇒ κουμπί ανενεργό με tooltip. Καθαρή λογική + ένα κουμπί DOM· καμία αναφορά σε
 // καθολικά της σελίδας (η σύνδεση στη σελίδα ανήκει στον συντονιστή, οδηγίες στο PR).
+import { eikonidioSvg } from './grammi_ergaleion.js';
 import { einaiIfcSpace, einaiXoros, megistosXoros } from './mesa.js';
 
 export const KEIMENA = Object.freeze({
@@ -40,14 +41,26 @@ export function xorosAkinitou(feats, kwd) {
   return megistosXoros(feats, lista);
 }
 
-const mesaStoKouti = (f, B) => {
-  const cx = (f.bb[0] + f.bb[3]) / 2, cz = (f.bb[2] + f.bb[5]) / 2;
-  return cx >= B[0] && cx <= B[3] && cz >= B[2] && cz <= B[5] && Math.abs(f.bb[1] - B[1]) < 0.5;
-};
+/**
+ * Το στοιχείο f είναι μέσα στο κουτί B: κέντρο x/z μέσα (με ανοχή `anoxi` μ.) και κέντρο y ανάμεσα σε δάπεδο και οροφή του
+ * κουτιού (±0,5 μ.). ΜΙΑ συνάρτηση (#690) για το «Μπες μέσα» και την προ-επισήμανση των πινάκων (sel_diat.js).
+ */
+export function mesaStoKouti(f, B, anoxi = 0) {
+  const ok = b => Array.isArray(b) && b.length >= 6 && b.slice(0, 6).every(Number.isFinite);
+  if (!ok(f?.bb) || !ok(B)) return false;
+  const cx = (f.bb[0] + f.bb[3]) / 2, cy = (f.bb[1] + f.bb[4]) / 2, cz = (f.bb[2] + f.bb[5]) / 2;
+  return cx >= B[0] - anoxi && cx <= B[3] + anoxi && cz >= B[2] - anoxi && cz <= B[5] + anoxi && cy >= B[1] - 0.5 && cy <= B[4] + 0.5;
+}
+
+/** Ανοχή (μ.) για «ίδιο δάπεδο»: δωμάτιο και ακίνητο με κάτω πλευρά κουτιού στην ίδια στάθμη. */
+export const STO_IDIO_DAPEDO = 0.5;
+const stoIdioDapedo = (f, B) => Math.abs(f.bb[1] - B[1]) < STO_IDIO_DAPEDO;
 
 /**
- * Ο χώρος όπου μπαίνεις: ο μεγαλύτερος χώρος (δωμάτιο, π.χ. ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ) με κέντρο μέσα στο κουτί του ακινήτου και
- * στο ίδιο δάπεδο· χωρίς δωμάτια, ο ίδιος ο χώρος του ακινήτου. null αν ο κωδικός δεν βρίσκει χώρο.
+ * Ο χώρος όπου μπαίνεις: ο μεγαλύτερος χώρος (δωμάτιο, π.χ. ΣΑΛΟΝΙ–ΚΟΥΖΙΝΑ) με κέντρο μέσα στο κουτί του ακινήτου
+ * (mesaStoKouti) ΚΑΙ δάπεδο στο δάπεδο του ακινήτου (±0,5 μ., STO_IDIO_DAPEDO)· χωρίς δωμάτια, ο ίδιος ο χώρος του ακινήτου.
+ * Μεζονέτα (#696): το κουτί πιάνει δύο στάθμες· μπαίνεις στην ΚΑΤΩ (είσοδος), όχι σε μεγαλύτερο δωμάτιο του πάνω επιπέδου.
+ * null αν ο κωδικός δεν βρίσκει χώρο.
  */
 export function xorosEisodou(feats, kwd) {
   const a = xorosAkinitou(feats, kwd);
@@ -55,7 +68,7 @@ export function xorosEisodou(feats, kwd) {
   const B = feats[a].bb, tou = einaiTouAkinitou(kwd), domatia = [];
   // Δωμάτιο: χώρος χωρίς δικό του κωδικό ή με κωδικό «<ακίνητο>-…»· ποτέ άλλο ακίνητο ή ημιυπαίθριος («… ΗΜ-1»).
   const k = kodikos(kwd), domatio = f => { const d = kodikos(f?.kod); return d === '' || d.startsWith(`${k}-`); };
-  feats.forEach((f, i) => { if (einaiXoros(f) && !tou(f) && domatio(f) && mesaStoKouti(f, B)) domatia.push(i); });
+  feats.forEach((f, i) => { if (einaiXoros(f) && !tou(f) && domatio(f) && mesaStoKouti(f, B) && stoIdioDapedo(f, B)) domatia.push(i); });
   return megistosXoros(feats, domatia) ?? a;
 }
 
@@ -84,7 +97,12 @@ export const katastasiKoumpiou = (kwd, vrethike) =>
  */
 export function koumpiMpesMesa(doc, { kwd, vrethike = false, otanPatithei = null } = {}) {
   const b = doc.createElement('button');
-  b.type = 'button'; b.className = 'v3-mesa-akinito'; b.textContent = `🚶 ${KEIMENA.koumpi}`;
+  b.type = 'button'; b.className = 'v3-mesa-akinito'; b.textContent = KEIMENA.koumpi;
+  if (doc.createElementNS) {   // ένα κουμπί ανά γραμμή, με δικό του όνομα: δεν είναι εντολή του μητρώου, παίρνει μόνο το ίδιο εικονίδιο
+    const eik = eikonidioSvg(doc, 'walk');
+    Object.assign(eik.style, { verticalAlign: '-3px', marginInlineEnd: '4px' });
+    b.prepend(eik);
+  }
   b.dataset.akinito = kodikos(kwd);
   let energo = false;
   function enimerose(v) {

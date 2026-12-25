@@ -7,9 +7,12 @@
 //   orofoi:  [{id, onoma | null, perigrafi | null, stathmi_m, ...}]: χωρίς bbox· το bbox (και το όνομα, αν λείπει) από το ευρετήριο των GLB
 //   xoroi:   [{guid, onoma, thesi: [x, y, z] (άξονες 3D), orofos}]: όχι στο σχήμα ακόμη· μπαίνουν με v3.kanavos.xoroi(lista) (Φ4)
 // Προτεραιότητα ετικετών (πυκνότητα): κάναβος → όροφοι → χώροι· καμία ετικέτα δεν επικαλύπτει άλλη.
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import { antithesi } from './karfitses.js';
 
-export const ELAXISTI_ANTITHESI = 4.5;   // WCAG 1.4.3
+/** Προεπιλογές των ετικετών του καμβά: ελάχιστη αντίθεση μελανιού / φόντου (WCAG 1.4.3· 7 για το AAA). */
+export const PROEPILOGES_KANAVOU = Object.freeze({ elaxistiAntithesi: 4.5 });
+export const ELAXISTI_ANTITHESI = PROEPILOGES_KANAVOU.elaxistiAntithesi;
 
 /** Η αρχική κατάσταση από το URL: «?kanavos=0» = κλειστό· κάθε άλλο (ή τίποτα) = ανοιχτό. Καθαρή λογική. */
 export function kanavosApoUrl(search) {
@@ -24,6 +27,13 @@ export function urlMeKanavo(href, anoixto) {
 }
 export const PROTERAIOTITA = Object.freeze({ kanavos: 0, orofos: 1, xoros: 2 });
 const HORIZ = 6, VERT = 3;   // px: ο χώρος γύρω από το κείμενο της ετικέτας
+/**
+ * Μέτρηση ετικέτας (ΠΑΡ-01), σε px: πλάτος ανά χαρακτήρα όταν δεν υπάρχει canvas για measureText, ύψος του κουτιού,
+ * και πρόσθετο πλάτος = padding 6 + 6 και περίγραμμα 1 + 1 του .v3-kanavos-eti.
+ */
+export const METRO_ETIKETAS = Object.freeze({ pxAnaXaraktira: 7, ypsos: 18, prosthetoPlatos: 14 });
+/** Ανοχή (μονάδες σκηνής) ώστε σημείο ακριβώς πάνω στο επίπεδο τομής να μη θεωρείται κρυμμένο. */
+const ANOXI_TOMIS = 1e-4;
 
 const arithmoi = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 
@@ -64,7 +74,7 @@ export function ypopsifies(index, { orato = () => true, orofosGlb = () => null }
  * Άπληστα κατά προτεραιότητα (κάναβος → όροφοι → χώροι, με τη σειρά που δόθηκαν)· ό,τι βγαίνει έξω από τον καμβά, πίσω από την κάμερα,
  * ή επικαλύπτει ήδη επιλεγμένη ετικέτα, παραλείπεται. Επιστρέφει [{eidos, keimeno, x, y, w, h}] (κέντρα, σε px).
  */
-export function epilexeEtiketes(upopsifies, { proboli, krymmeno = () => false, W, H, metro = keimeno => keimeno.length * 7, ypsos = 18 }) {
+export function epilexeEtiketes(upopsifies, { proboli, krymmeno = () => false, W, H, metro = keimeno => keimeno.length * METRO_ETIKETAS.pxAnaXaraktira, ypsos = METRO_ETIKETAS.ypsos }) {
   const epilegmenes = [], kouti = [];
   const sima = [...upopsifies].sort((a, b) => PROTERAIOTITA[a.eidos] - PROTERAIOTITA[b.eidos]);   // σταθερή ταξινόμηση: η σειρά εισόδου μένει μέσα στην ίδια προτεραιότητα
   for (const u of sima) {
@@ -84,9 +94,9 @@ export function epilexeEtiketes(upopsifies, { proboli, krymmeno = () => false, W
 }
 
 /** Χρώματα ετικέτας από τα tokens του θέματος: μελάνι (melani) πάνω στο φόντο (fonto), με αντίθεση ≥ 4,5:1· αλλιώς μαύρο / λευκό όποιο ταιριάζει. */
-export function xromataEtiketas(x) {
-  const fonto = /^#[0-9a-f]{6}$/i.test(x?.fonto) ? x.fonto : '#ffffff', melani = /^#[0-9a-f]{6}$/i.test(x?.melani) ? x.melani : '#000000';
-  if (antithesi(melani, fonto) >= ELAXISTI_ANTITHESI) return { fonto, melani };
+export function xromataEtiketas(x, { elaxistiAntithesi = ELAXISTI_ANTITHESI } = {}) {
+  const fonto = /^#[0-9a-f]{6}$/i.test(x?.fonto) ? x.fonto : FONTO_KAMVA, melani = /^#[0-9a-f]{6}$/i.test(x?.melani) ? x.melani : '#000000';
+  if (antithesi(melani, fonto) >= elaxistiAntithesi) return { fonto, melani };
   const alla = ['#000000', '#ffffff'].sort((a, b) => antithesi(b, fonto) - antithesi(a, fonto))[0];
   return { fonto, melani: alla };
 }
@@ -107,7 +117,7 @@ const STYL = '.v3-kanavos-eti{position:absolute;transform:translate(-50%,-50%);p
  */
 export function kanavos(ctx) {
   const { canvas } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement, THREE = ctx.THREE;
-  let index = null, anoixto = true, xoroi = [], thema = { fonto: '#ffffff', melani: '#000000' }, brwmiko = true, ypografi = '';
+  let index = null, anoixto = true, xoroi = [], thema = { fonto: FONTO_KAMVA, melani: '#000000' }, brwmiko = true, ypografi = '';
   const strosi = egg && goneas ? egg.createElement('div') : null;
   if (strosi) {
     strosi.className = 'v3-kanavos'; strosi.setAttribute('aria-hidden', 'true');
@@ -173,11 +183,11 @@ export function kanavos(ctx) {
     ypografi = y; brwmiko = false;
     const ora = oratoi(), plana = ctx.renderer?.clippingPlanes || [], cam = ctx.camera;
     const pr = p => { v.set(...p); const mprosta = v.clone().applyMatrix4(cam.matrixWorldInverse).z < 0; v.project(cam); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, mprosta }; };
-    const kr = p => { v.set(...p); return plana.some(pl => pl.distanceToPoint(v) < -1e-4); };
+    const kr = p => { v.set(...p); return plana.some(pl => pl.distanceToPoint(v) < -ANOXI_TOMIS); };
     const ypop = ypopsifiesTora(ora);
     metrisi ||= egg.createElement('canvas').getContext('2d');
     if (metrisi) metrisi.font = '600 12px Inter, "Segoe UI", Arial, sans-serif';
-    const eti = epilexeEtiketes(ypop, { proboli: pr, krymmeno: kr, W, H, metro: k => (metrisi ? metrisi.measureText(k).width : k.length * 7) + 14 });
+    const eti = epilexeEtiketes(ypop, { proboli: pr, krymmeno: kr, W, H, metro: k => (metrisi ? metrisi.measureText(k).width : k.length * METRO_ETIKETAS.pxAnaXaraktira) + METRO_ETIKETAS.prosthetoPlatos });
     strosi.querySelectorAll('.v3-kanavos-eti').forEach(e => e.remove());
     const xr = xromataEtiketas(thema);
     for (const e of eti) {

@@ -21,14 +21,14 @@ class Canvas extends EventTarget {
 }
 
 /** Δύο όροφοι με όρια που ΔΕΝ πέφτουν σε εκατοστό (x −5,137..5,004 · κάτοψη y 0..10,25 → z −10,25..0), στάθμες 0,00 και 3,10. */
-function neoCtx() {
+function neoCtx(r = undefined) {
   const euretirio = { orofoi: [0, 1].map(i => ({ id: String(i + 1), stathmes: { L: i * 3.1, tomi: i * 3.1 + 1 }, bbox: [-5.137, i * 3.1, -10.25, 5.004, i * 3.1 + 3.1, 0] })) };
   const kam = kameres(), camera = kam.orthografiki; valeAnalogia(kam, 4 / 3);
   camera.position.set(20, 20, 20); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   const gegonota = [];
   const ctx = {
     THREE, canvas: new Canvas(), camera, kameres: kam, scene: new THREE.Scene(), renderer: { clippingPlanes: [] },
-    signal: new AbortController().signal, ev: { emit: (t, d) => gegonota.push([t, d]) }, SEIRA: ['1', '2'],
+    signal: new AbortController().signal, ev: { emit: (t, d) => gegonota.push([t, d]) }, SEIRA: ['1', '2'], r,
     flo: id => euretirio.orofoi.find(o => o.id === String(id)),
     FL: new Map(), orofos: '1', leitourgia: 'upto',
     metaSxediasi: [], anaFortosi: [], zitaSxediasi() {}, ndc: () => new THREE.Vector2(), aktina: () => [],
@@ -131,7 +131,7 @@ test('ΤΟΜ-01 οριζόντια: ύψος από τη στάθμη του ο�
 });
 
 test('ΤΟΜ-01 κατακόρυφη: θέση στο σύστημα του έργου· πληκτρολόγηση = σύρσιμο (1 mm)· το slider κουμπώνει στο εκατοστό', () => {
-  const { ctx, t } = neoCtx();
+  const { ctx, t } = neoCtx({ tomiArxiki: 'orofos' });   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
   t.katheti('x');
   let k = t.katastasi();
   assert.deepEqual([k.metra.min, k.metra.max], [-5.137, 5.004]);
@@ -170,7 +170,7 @@ test('ΤΟΜ-01 κατακόρυφη: θέση στο σύστημα του έρ
 });
 
 test('ΤΟΜ-01 αναστροφή: αλλάζει η πλευρά που μένει, όχι η θέση· κατακόρυφη και οριζόντια χωριστά', () => {
-  const { ctx, t } = neoCtx();
+  const { ctx, t } = neoCtx({ tomiArxiki: 'orofos' });   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
   t.katheti('x'); t.metra(1.2);
   assert.deepEqual(epipedo(ctx, 1).menei, [1, 0, 0]);
   t.anapodi();
@@ -187,7 +187,7 @@ test('ΤΟΜ-01 αναστροφή: αλλάζει η πλευρά που μέν
 });
 
 test('ΤΟΜ-01 ετικέτες: ίδια τιμή με το πεδίο· το ύψος σε ένδειξη στη γωνία (ΚΑΤ-ΕΡΓ-01), η κατακόρυφη πάνω στο επίπεδο, και ακολουθούν', () => {
-  const { ctx, t } = neoCtx();
+  const { ctx, t } = neoCtx({ tomiArxiki: 'orofos' });   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
   t.katheti('x'); t.metra(1.2);
   let e = t.katastasi().etiketes;
   assert.deepEqual(e.map(x => x.keimeno), ['+1,00 μ. (απόλυτο +1,00)', 'x = 1,20 μ.']);
@@ -218,7 +218,7 @@ test('ΚΑΤ-ΕΡΓ-01 ύψος τομής: μικρή ένδειξη κάτω �
   const stoixeio = () => ({ style: {}, hidden: false, textContent: '', className: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, remove() { this.vgike = true; } });
   const styles = [], paidia = [];
   const head = { querySelector: () => styles[0] || null, append: x => styles.push(x) };
-  const { ctx } = neoCtx();
+  const { ctx } = neoCtx({ tomiArxiki: 'orofos' });   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
   const canvas = new Canvas();
   const doc = canvas.ownerDocument; const ftiaxe = doc.createElement;
   canvas.ownerDocument = { head, createElement: t => (t === 'canvas' ? ftiaxe() : stoixeio()) };
@@ -245,7 +245,7 @@ test('ΚΑΤ-ΕΡΓ-01 ύψος τομής: μικρή ένδειξη κάτω �
 });
 
 test('ΤΟΜ-01 γραμμή τομής για την κάτοψη: από την ΙΔΙΑ κατάσταση, στη σωστή θέση, βέλη προς ό,τι μένει', () => {
-  const { ctx, t } = neoCtx();
+  const { ctx, t } = neoCtx({ tomiArxiki: 'orofos' });   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
   t.katheti('x'); t.metra(1.2);
   let g = t.katastasi().grammi;
   assert.deepEqual(g, { a: [1.2, -0.6], b: [1.2, 10.85], thea: [1, 0] });
@@ -471,4 +471,103 @@ test('ΤΟΜΗ-DEB-01 (#585): ριπή σύρσιμου → η πρώτη αλλ
   assert.equal(kl.length, 16);
   ctx.tomes.katastrofi();   // cancel: ο χρονιστής καθαρίζεται
   t.mock.timers.tick(100); assert.equal(kl.length, 16, 'μετά την καταστροφή καμία εκκρεμής ενημέρωση');
+});
+
+test('ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): στο πρώτο άνοιγμα η οριζόντια ΔΕΝ κόβει και το slider στο ανώτατο του κτιρίου· η επιλογή του χρήστη, ο σύνδεσμος και άλλος όροφος την αλλάζουν', () => {
+  let { ctx, t } = neoCtx();
+  const ypsos = () => t.katastasi().ypsos;
+  const poche = []; ctx.FL.set('1', {}); ctx.gemisma.kommena = (rec, energa) => poche.push(energa.length);
+  // ανώτατο = το πάνω bbox του 2ου ορόφου (6,20), όχι το ύψος τομής του 1ου (+1,00)· slider τέρμα πάνω
+  t.orizontia(true);
+  assert.deepEqual([ypsos().sxetiko, ypsos().apolyto, ypsos().max, ypsos().klasma].map(v => +v.toFixed(6)), [6.2, 6.2, 6.2, 1]);
+  // καμία κοπή στο πρώτο άνοιγμα: όχι επίπεδο πάνω στις άνω όψεις (μη ντετερμινιστικό), ούτε poche, ούτε ένδειξη, ούτε BCF
+  assert.equal(ctx.renderer.clippingPlanes.length, 0, 'arxiki: κανένα ενεργό clipping plane');
+  assert.deepEqual(poche, [0], 'arxiki: το poche χωρίς επίπεδο');
+  assert.deepEqual([t.katastasi().epipeda, t.katastasi().bcf.clipping_planes, t.katastasi().etiketes], [[], [], []]);
+  t.katheti('x');
+  assert.equal(ctx.renderer.clippingPlanes.length, 1, 'arxiki + κατακόρυφη: μόνο η κατακόρυφη κόβει');
+  t.katheti(null);
+  // η πρώτη κίνηση του χρήστη (slider τέρμα πάνω, ίδια τιμή) ξεκινά την κοπή
+  t.syreYpsos(1);
+  assert.ok(Math.abs(epipedo(ctx).simeio.y - 6.2) < MM, 'μετά την πρώτη κίνηση: κόβει');
+  ({ ctx, t } = neoCtx());
+  ctx.leitourgia = 'one'; ctx.tomes.efarmogi();
+  assert.ok(Math.abs(ypsos().apolyto - 6.2) < 1e-9, 'από το ευρετήριο όλου του κτιρίου, όχι μόνο όσων φαίνονται');
+  // άλλος όροφος ⇒ η επιλογή του χρήστη: το ύψος τομής του ορόφου, και μένει έτσι και στην επιστροφή
+  ctx.leitourgia = 'upto'; ctx.orofos = '2'; ctx.tomes.efarmogi();
+  assert.deepEqual([ypsos().sxetiko, ypsos().apolyto].map(v => +v.toFixed(6)), [1, 4.1]);
+  ctx.orofos = '1'; ctx.tomes.efarmogi();
+  assert.ok(Math.abs(ypsos().apolyto - 1) < 1e-9);
+  assert.ok(Math.abs(ypsos().max - 6.2) < 1e-9, 'το slider φτάνει ως το ανώτατο και στον 1ο');
+  // πληκτρολόγηση / slider: ισχύει η τιμή του χρήστη
+  ({ ctx, t } = neoCtx()); t.ypsos(2);
+  assert.ok(Math.abs(ypsos().sxetiko - 2) < 1e-9);
+  ({ ctx, t } = neoCtx()); t.syreYpsos(0.5);
+  assert.ok(Math.abs(ypsos().sxetiko - 3.1) < 1e-9);
+  // σύνδεσμος / BCF: μετρά η κατάσταση του συνδέσμου (ypsos null = το ύψος τομής του ορόφου, όπως πριν)
+  ({ ctx, t } = neoCtx()); t.orise({ orizontia: true, ypsos: null });
+  assert.ok(Math.abs(ypsos().sxetiko - 1) < 1e-9);
+  ({ ctx, t } = neoCtx()); t.orise({ orizontia: true, ypsos: 0.5 });
+  assert.ok(Math.abs(ypsos().sxetiko - 0.5) < 1e-9);
+  // η μελέτη διαμερίσματος (tomiArxiki: 'orofos') μένει όπως ήταν
+  ({ ctx, t } = neoCtx({ tomiArxiki: 'orofos' })); t.orizontia(true);
+  assert.deepEqual([ypsos().sxetiko, ypsos().max].map(v => +v.toFixed(6)), [1, 3.1]);
+  assert.ok(Math.abs(epipedo(ctx).simeio.y - 1) < MM, 'η μελέτη κόβει από την αρχή, στο ύψος τομής');
+  // χωρίς bbox στο ευρετήριο: το ύψος τομής του ορόφου (καμία σταθερά)
+  ({ ctx, t } = neoCtx()); ctx.oria = () => new THREE.Box3(); t.orizontia(true);
+  assert.ok(Math.abs(ypsos().sxetiko - 1) < 1e-9);
+  assert.ok(Math.abs(epipedo(ctx).simeio.y - 1) < MM, 'χωρίς ανώτατο: κόβει όπως πριν');
+});
+
+test('εισιτήριο 731: στο arxiki το κουμπί «Οριζόντια» (κλικ χωρίς όρισμα) κόβει με ΕΝΑ κλικ στο ύψος τομής του ορόφου· το επόμενο τη σβήνει', () => {
+  const { ctx, t } = neoCtx();
+  assert.equal(t.katastasi().ypsos.arxiki, true, 'πρώτο άνοιγμα');
+  assert.equal(t.orizontia(), true, 'πρώτο κλικ: κόβει (πριν έσβηνε, και ήθελε δεύτερο κλικ)');
+  const y = t.katastasi().ypsos;
+  assert.deepEqual([y.arxiki, +y.sxetiko.toFixed(6)], [false, 1], 'όχι πια arxiki: το ύψος τομής του ορόφου (+1,00), όχι το ανώτατο');
+  assert.equal(ctx.renderer.clippingPlanes.length, 1);
+  assert.ok(Math.abs(epipedo(ctx).simeio.y - 1) < MM, 'κόβει στο +1,00');
+  assert.equal(t.orizontia(), false, 'δεύτερο κλικ: σβήνει');
+  assert.equal(ctx.renderer.clippingPlanes.length, 0);
+  // ρητό orizontia(true) στο arxiki: ήδη αναμμένη, τίποτα δεν αλλάζει· σβηστή → αναμμένη κόβει (ΤΟΜ-ΜΑΧ-01)
+  const b = neoCtx();
+  assert.deepEqual([b.t.orizontia(true), b.t.katastasi().ypsos.arxiki, b.ctx.renderer.clippingPlanes.length], [true, true, 0]);
+  b.t.orizontia(false); b.t.orizontia(true);
+  assert.deepEqual([b.t.katastasi().ypsos.arxiki, b.ctx.renderer.clippingPlanes.length], [false, 1]);
+  // η μελέτη (tomiArxiki 'orofos'): κανένα arxiki, το κουμπί εναλλάσσει όπως πάντα
+  const m = neoCtx({ tomiArxiki: 'orofos' });
+  assert.deepEqual([m.t.orizontia(), m.t.orizontia()], [false, true]);
+});
+
+test('εισιτήριο 731: στο arxiki η αναστροφή της οριζόντιας δεν κάνει τίποτα· μετά την πρώτη κοπή λειτουργεί', () => {
+  const { ctx, t } = neoCtx();
+  t.anapodi('orizontia');
+  assert.deepEqual([t.katastasi().anapodiOrizontias, ctx.renderer.clippingPlanes.length], [false, 0], 'arxiki: καμία σιωπηλή αλλαγή (κουμπί)');
+  t.anapodi();
+  assert.equal(t.katastasi().anapodiOrizontias, false, 'arxiki: ούτε το πλήκτρο \\ (χωρίς όρισμα)');
+  t.katheti('x'); t.anapodi();
+  assert.deepEqual([t.katastasi().anapodi, t.katastasi().anapodiOrizontias], [true, false], 'η κατακόρυφη αναστρέφεται κανονικά');
+  t.katheti(null); t.ypsos(1); t.anapodi('orizontia');
+  assert.equal(t.katastasi().anapodiOrizontias, true, 'μετά την κοπή: αναστρέφεται');
+});
+
+test('εισιτήριο 731: η ανάγνωση της κατάστασης δεν σβήνει το arxiki· σβήνει η εφαρμογή σε άλλο όροφο', () => {
+  const { ctx, t } = neoCtx();
+  ctx.orofos = '2';
+  assert.equal(t.katastasi().ypsos.arxiki, false, 'σε άλλο όροφο η ανάγνωση δεν δείχνει arxiki');
+  ctx.orofos = '1';
+  assert.equal(t.katastasi().ypsos.arxiki, true, 'η ανάγνωση δεν άλλαξε τίποτα');
+  ctx.orofos = '2'; ctx.tomes.efarmogi(); ctx.orofos = '1'; ctx.tomes.efarmogi();
+  assert.equal(t.katastasi().ypsos.arxiki, false, 'η εφαρμογή σε άλλο όροφο τελειώνει το arxiki, και στην επιστροφή');
+});
+
+test('ΤΟΜ-ΜΑΧ-01 (εισιτήριο 721): όψη αποθηκευμένη στο arxiki → ξανανοίγει χωρίς clipping plane (όχι επίπεδο στο ανώτατο)', async () => {
+  const { ctx, t, o } = ctxOpseon();
+  assert.equal(t.katastasi().ypsos.arxiki, true);
+  const opsi = JSON.parse(JSON.stringify(o.pare('Αρχική')));   // όπως σύνδεσμος / αρχείο
+  assert.deepEqual([opsi.tomi.orizontia, opsi.tomi.ypsos, opsi.bcf.clipping_planes], [false, null, []]);
+  t.ypsos(2);
+  assert.equal(ctx.renderer.clippingPlanes.length, 1, 'στο μεταξύ ο χρήστης έκοψε');
+  assert.deepEqual(await o.anoixe(opsi, false), { ok: true });
+  assert.deepEqual([ctx.renderer.clippingPlanes.length, t.katastasi().epipeda, t.katastasi().orizontia], [0, [], false]);
 });

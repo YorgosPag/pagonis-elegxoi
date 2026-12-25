@@ -73,6 +73,9 @@ test('tooltip «Όνομα · Συντόμευση» + μία πρόταση, κ
   assert.equal(M.tooltip(M.vresEntoli('dipla')).titlos, 'Κάτοψη + 3D');
   assert.equal(M.keimenoSyntomefsis({ gramma: 'K', ctrl: true }), 'Ctrl+K');
   assert.equal(M.keimenoSyntomefsis({ gramma: 'H', shift: true }), 'Shift+H');
+  assert.equal(M.ariaSyntomefsis(M.vresEntoli('krypse').syntomefsi), 'H Control+H');
+  assert.equal(M.ariaSyntomefsis({ gramma: 'K', ctrl: true }), 'Control+K');
+  assert.equal(M.ariaSyntomefsis(null), '');
 });
 
 test('ετικέτες: προεπιλογή «Πάντα», αυτόματα «Συμπαγής» κάτω από 1400 px, η επιλογή του χρήστη κερδίζει', () => {
@@ -82,6 +85,9 @@ test('ετικέτες: προεπιλογή «Πάντα», αυτόματα «
   assert.equal(M.tropoEtiketon({ epilogi: 'panta', platos: 800 }), 'panta');
   assert.equal(M.tropoEtiketon({ epilogi: 'syntomi', platos: 2500 }), 'syntomi');
   assert.equal(M.tropoEtiketon({ epilogi: 'ασυναρτησία', platos: 800 }), 'syntomi');
+  // ADR-0017, σημείο 9: κάτω από 768 px καμία ορατή ετικέτα, ούτε με αποθηκευμένη επιλογή «Πάντα»
+  assert.equal(M.tropoEtiketon({ epilogi: 'panta', platos: 767 }), 'syntomi');
+  assert.equal(M.tropoEtiketon({ epilogi: 'panta', platos: 768 }), 'panta');
   assert.equal(M.allagiEtiketon('panta'), 'syntomi');
   assert.equal(M.keimenoDiakopti('panta'), 'Ετικέτες: Πάντα');
   assert.equal(M.keimenoDiakopti('syntomi'), 'Ετικέτες: Συμπαγής');

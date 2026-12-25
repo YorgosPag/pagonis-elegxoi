@@ -10,6 +10,8 @@
 
 /** Κάτω από αυτό το πλάτος (px) η προεπιλογή γίνεται «Συμπαγής». */
 export const ORIO_SYMPAGOUS = 1400;
+/** ADR-0017, σημείο 9: κάτω από αυτό το πλάτος (px, κινητό) μόνο εικονίδια, ό,τι κι αν έχει επιλέξει ο χρήστης. */
+export const ORIO_KINITOU = 768;
 export const TROPOI_ETIKETON = Object.freeze(['panta', 'syntomi']);
 export const KLEIDI_ETIKETON = 'pagonis.v3.etiketes';
 
@@ -20,7 +22,8 @@ export const KLEIDI_ETIKETON = 'pagonis.v3.etiketes';
  *   eikonidio    όνομα εικονιδίου Tabler που υπάρχει στο public/v3/eikonidia/sprite.js
  *   etiketa      'panta' (λέξη δίπλα στο εικονίδιο, εκτός «Συμπαγούς») | 'eikonidio' (μόνο εικονίδιο: καθιερωμένα)
  *   epiloges     CSS selectors των υπαρχόντων κουμπιών που παίρνουν αυτή την εντολή (η πρώτη ορατή και ενεργή τρέχει)
- *   syntomefsi   null | { gramma: 'T', shift?: true, pigi: 'grammi' | 'allo' }
+ *   syntomefsi   null | { gramma: 'T', shift?: true, pigi: 'grammi' | 'allo', kai?: { gramma, ctrl?, shift? } }
+ *                kai: δεύτερος συνδυασμός για την ίδια εντολή (π.χ. H και Ctrl+H)· τον πιάνει κι αυτόν το άλλο module.
  *                pigi 'grammi': την πιάνει η γραμμή εργαλείων (πατά το κουμπί)· 'allo': την πιάνει ήδη άλλο module (ploigisi.js,
  *                pliktra.js, η σελίδα) και εδώ φαίνεται μόνο στο tooltip και στην παλέτα, ώστε να μην τρέξει δύο φορές.
  *   perigrafi    μία πρόταση κάτω από το όνομα στο tooltip
@@ -31,35 +34,68 @@ const e = (id, onoma, eikonidio, etiketa, epiloges, syntomefsi, perigrafi) => Ob
 
 export const MITROO = Object.freeze([
   // Παράθυρο
-  e('katopsi', 'Κάτοψη', 'map', 'panta', ['button[data-p="katopsi"]'], null, 'Μόνο η κάτοψη του ορόφου.'),
-  e('3d', '3D', 'cube', 'panta', ['button[data-p="3d"]'], null, 'Μόνο το τρισδιάστατο μοντέλο.'),
+  e('katopsi', 'Κάτοψη', 'map', 'panta', ['button[data-p="katopsi"]', '.views #v2', '#back2d'], null, 'Μόνο η κάτοψη του ορόφου.'),
+  e('3d', '3D', 'cube', 'panta', ['button[data-p="3d"]', '.views #v3', '#s3d'], null, 'Μόνο το τρισδιάστατο μοντέλο.'),
   e('dipla', 'Κάτοψη + 3D', 'layout-columns', 'panta', ['button[data-p="dipla"]'], null, 'Κάτοψη και 3D δίπλα-δίπλα, στον ίδιο όροφο.'),
+  e('anaptygmata', 'Αναπτύγματα', 'wall', 'panta', ['.views #v4', '#wvel'], null, 'Κάθε τοίχος του χώρου όπως φαίνεται από μέσα.'),
+  e('pinakes', 'Πίνακες', 'layout-rows', 'panta', ['#tdockb', '#tdock2', '.v3-fylla-grammi [data-proxy]'], null, 'Οι πίνακες της μελέτης σε συρτάρι κάτω από την κάτοψη.'),
   e('panel', 'Πάνελ', 'layout-sidebar-right', 'panta', ['#k5anoixe'], null, 'Ιδιότητες, δέντρο και θέματα του επιλεγμένου στοιχείου.'),
+  e('dexi-panel', 'Δεξί πάνελ', 'layout-sidebar-right', 'panta', ['button[data-platos="pannel"]'], null, 'Πληροφορίες και πίνακες δεξιά: άνοιγμα / κλείσιμο.'),
+  e('pliris-othoni', 'Πλήρης οθόνη', 'maximize', 'panta', ['button[data-platos="othoni"]'], null, 'Η προβολή σε όλη την οθόνη (έξοδος με Esc).'),
+  e('exodos-othonis', 'Έξοδος από πλήρη οθόνη', 'logout', 'panta', ['.platos-exodos'], null, 'Πίσω στην κανονική σελίδα (Esc).'),
   // Προβολή
   e('estiasi', 'Εστίαση', 'focus-2', 'panta', ['#k2estiasi', '#v3fit', '.v3-grammi-epilogis .v3ge-estiasi'], { gramma: 'F', pigi: 'allo' }, 'Η κάμερα στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή.'),
   e('zoom-olo', 'Όλο', 'arrows-maximize', 'eikonidio', ['#zfit'], null, 'Όλη η κάτοψη στην οθόνη.'),
+  e('geniki-opsi', 'Γενική όψη', 'arrows-maximize', 'panta', ['#wvfit'], null, 'Όλο το διαμέρισμα στο 3D.'),
+  e('ilios', 'Ήλιος', 'sun', 'panta', ['#sunb'], null, 'Φως και σκιές από τη θέση του ήλιου.'),
+  e('nyxta', 'Νύχτα', 'moon', 'panta', ['#nightb'], null, 'Ενδεικτική νυχτερινή όψη με τα φωτιστικά.'),
   e('orofoi', 'Όροφοι', 'stack-3', 'panta', ['#v3modesk'], null, 'Ποιοι όροφοι φαίνονται στο 3D.'),
-  e('kamera', 'Προοπτική', 'perspective', 'panta', ['button[data-v="prooptiki"]'], null, 'Προοπτική προβολή, για παρουσίαση (ISO 5456-4).'),
+  e('kamera', 'Προοπτική', 'perspective', 'panta', ['button[data-v="prooptiki"]', 'button[data-provoli="prooptiki"]'], null, 'Προοπτική προβολή, για παρουσίαση (ISO 5456-4).'),
   e('kanavos', 'Κάναβος', 'grid-3x3', 'panta', ['#v3kanavos'], { gramma: 'G', pigi: 'allo' }, 'Κάναβος και ετικέτες ορόφων / χώρων: άνοιγμα / κλείσιμο.'),
+  e('mikros-xartis', 'Μικρός χάρτης', 'map-pin', 'eikonidio', ['.v3-xartis-koumpi'], null, 'Πού βρίσκεται η κάμερα πάνω στην κάτοψη του ορόφου.'),
   e('emfanisi', 'Εμφάνιση', 'adjustments', 'panta', ['#v3emfk'], null, 'Σκίαση, γραμμές, x-ray, σύρμα, ρεαλιστική.'),
   e('xromata', 'Χρωματισμός', 'palette', 'panta', ['#v3xrk'], null, 'Χρωματισμός των στοιχείων κατά κανόνα.'),
   e('ypovathro-pigi', 'Υπόβαθρο & πηγή', 'photo', 'panta', ['#v3pop-k'], { gramma: 'U', pigi: 'grammi' }, 'Η πηγή των νούμερων, το σχέδιο της κάτοψης και το υπόβαθρο.'),
   // Εργαλεία
-  e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
+  e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk', '#meas'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
   e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
-  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
-  e('krypse', 'Απόκρυψη', 'eye-off', 'eikonidio', [], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
-  e('ola', 'Δείξε όλα', 'eye', 'eikonidio', [], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi', '.v3-karta-energeies [data-e="apom"]'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
+  e('mono-ayto', 'Μόνο αυτό', 'target', 'panta', ['.v3-karta-energeies [data-e="mono"]'], null, 'Κρύβει όλα τα άλλα στοιχεία.'),
+  e('krypse', 'Απόκρυψη', 'eye-off', 'panta', ['.v3-karta-energeies [data-e="krypse"]'], { gramma: 'H', pigi: 'allo', kai: Object.freeze({ gramma: 'H', ctrl: true }) }, 'Κρύβει την επιλογή (Ctrl+H).'),
+  e('ola', 'Δείξε όλα', 'eye', 'panta', ['.v3-kryfa [data-e="ola"]', '.v3-karta-energeies [data-e="ola"]'], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('deixe-to', 'Δείξε το επιλεγμένο', 'pointer', 'panta', ['.v3-kryfa [data-e="deixe-to"]'], null, 'Δείχνει ξανά το στοιχείο που κρύφτηκε και το επιλέγει.'),
+  e('telos-apomonosis', 'Τέλος απομόνωσης', 'x', 'panta', ['#isob'], null, 'Φαίνονται ξανά όλα τα στοιχεία.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
-  e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
+  e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak', '#opn'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
   // Επιλογή στο 3D (ΕΙΚ-02, #530: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
   e('parathyro', 'Παράθυρο', 'marquee', 'panta', ['.v3-grammi-epilogis .v3ge-parathyro'], null, 'Επιλογή με παράθυρο (και Shift + σύρσιμο): δεξιά = ολόκληρα μέσα, αριστερά = ό,τι ακουμπά.'),
   e('omoia', 'Όμοια', 'select-all', 'panta', ['.v3-grammi-epilogis .v3ge-omoia'], null, 'Επιλέγει όλα τα στοιχεία με ίδιο τύπο (ή ίδια κλάση IFC στο ίδιο επίπεδο).'),
   e('pollapli', 'Πολλαπλή', 'hand-finger', 'panta', ['.v3-grammi-epilogis .v3ge-pollapli'], null, 'Αφή: κάθε άγγιγμα στο 3D προσθέτει ή βγάζει στοιχείο από την επιλογή.'),
+  // Αλλαγές στο μοντέλο
+  e('diagrafi', 'Διαγραφή', 'trash', 'panta', ['.v3-diagrafi'], null, 'Ζητά διαγραφή του επιλεγμένου στοιχείου.'),
+  e('metakinisi', 'Μετακίνηση', 'arrows-move', 'panta', ['.v3-metakinisi'], null, 'Ζητά μετακίνηση του επιλεγμένου στοιχείου.'),
+  // Περπάτημα μέσα στο μοντέλο
+  e('mpes-mesa', 'Μπες μέσα', 'walk', 'eikonidio', ['.v3-mesa-anthropaki'], null, 'Περπάτημα στο ύψος ματιού: σύρε το ανθρωπάκι σε χώρο του 3D.'),
+  e('exodos-mesa', 'Έξοδος από τον χώρο', 'logout', 'panta', ['.v3-mesa-exodos'], null, 'Πίσω στην όψη που είχες πριν (Esc).'),
   // Θέματα
   e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
-  e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
+  e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema', '.meleti-v3-grigoro'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
+  e('eisagogi-bcf', 'Εισαγωγή BCF', 'file-import', 'panta', ['#v3thi'], null, 'Θέματα από αρχείο .bcfzip.'),
+  e('ypagorefsi', 'Υπαγόρευση', 'microphone', 'panta', ['#v3thmic'], null, 'Γράφει την εντολή διόρθωσης με τη φωνή.'),
+  e('exagogi-bcf', 'Εξαγωγή BCF', 'file-export', 'panta', ['#v3thb'], null, 'Όλα τα θέματα σε αρχείο .bcfzip.'),
+  // Κοινές ενέργειες μέσα στα πάνελ της σελίδας ελέγχων
+  e('kleisimo', 'Κλείσιμο', 'x', 'panta', ['#v3thc', '#k5kleise', '#tclose', '.v3-fylla-kleisimo', '.v3-pliktra-kleise', '.v3-exagogi-menou [data-e="kleisimo"]', '.v3-apom-kleise'], null, 'Κλείνει το πάνελ.'),
+  e('apothikefsi', 'Αποθήκευση', 'device-floppy', 'panta', ['#v3opsave', '#v3xr-apoth', '#v3thf button[type="submit"]'], null, 'Αποθηκεύει ό,τι δείχνει το πάνελ.'),
+  e('apostoli', 'Αποστολή', 'send', 'panta', ['.v3-syzitisi-apostoli', '.v3-metakinisi-apostoli'], null, 'Στέλνει το σχόλιο ή το αίτημα.'),
+  e('evresi', 'Εύρεση', 'search', 'panta', ['#k5anaz-vres'], null, 'Επιλέγει τα στοιχεία που ταιριάζουν.'),
+  e('katharismos', 'Καθαρισμός', 'eraser', 'panta', ['#v3met [data-t="katharise"]', '#v3xr .v3-ypomnima-katharise'], null, 'Σβήνει τις μετρήσεις ή τον χρωματισμό.'),
+  e('anastrofi-orizontia', 'Αναστροφή οριζόντιας τομής', 'switch-vertical', 'eikonidio', ['#v3hflip'], null, 'Μένει ό,τι είναι πάνω ή κάτω από την τομή.'),
+  e('anastrofi-katheti', 'Αναστροφή κατακόρυφης τομής', 'switch-horizontal', 'eikonidio', ['#v3flip'], null, 'Μένει η άλλη πλευρά της τομής.'),
+  // Παράθυρο απομόνωσης
+  e('plaisiosi', 'Πλαισίωση ξανά', 'focus-2', 'eikonidio', ['.v3-apom-estiasi'], null, 'Τα απομονωμένα στοιχεία χωρούν ξανά στο παράθυρο.'),
+  e('karfitsoma', 'Καρφίτσωμα', 'pin', 'eikonidio', ['.v3-apom-karf'], null, 'Κρατά αυτά τα στοιχεία όταν αλλάζει η επιλογή.'),
   // Άλλα
+  e('exagogi', 'Εξαγωγή', 'file-export', 'panta', ['.v3-exagogi'], null, 'Η όψη του 3D σε PNG ή PDF.'),
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
   e('paleta', 'Παλέτα εντολών', 'command', 'eikonidio', ['#v3-paleta-k'], { gramma: 'K', ctrl: true, pigi: 'grammi' }, 'Αναζήτηση και εκτέλεση κάθε εντολής.'),
   e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', ['.v3-grammi-epilogis .v3ge-voitheia'], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
@@ -72,6 +108,9 @@ export function keimenoSyntomefsis(s) {
   if (!s) return '';
   return [s.ctrl ? 'Ctrl' : '', s.shift ? 'Shift' : '', s.gramma].filter(Boolean).join('+');
 }
+
+/** Η τιμή του aria-keyshortcuts: όλοι οι συνδυασμοί της εντολής, με κενό ανάμεσα (WAI-ARIA), π.χ. «H Control+H». */
+export const ariaSyntomefsis = s => (s ? [s, s.kai].filter(Boolean).map(x => keimenoSyntomefsis(x).replace('Ctrl', 'Control')).join(' ') : '');
 
 /** Το tooltip: { titlos: «Όνομα · Συντόμευση», perigrafi } (χωρίς συντόμευση: μόνο το όνομα). */
 export function tooltip(entoli) {
@@ -111,8 +150,9 @@ export function elegxosMitroou(mitroo, eikonidia) {
 
 export const vresEntoli = (id, mitroo = MITROO) => mitroo.find(x => x.id === id) ?? null;
 
-/** Ποιος τρόπος ετικετών ισχύει: η αποθηκευμένη επιλογή, αλλιώς αυτόματα από το πλάτος. */
+/** Ποιος τρόπος ετικετών ισχύει: στο κινητό πάντα «Συμπαγής»· αλλιώς η αποθηκευμένη επιλογή, αλλιώς αυτόματα από το πλάτος. */
 export function tropoEtiketon({ epilogi = null, platos = Infinity } = {}) {
+  if (platos < ORIO_KINITOU) return 'syntomi';
   if (TROPOI_ETIKETON.includes(epilogi)) return epilogi;
   return platos < ORIO_SYMPAGOUS ? 'syntomi' : 'panta';
 }

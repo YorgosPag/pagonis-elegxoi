@@ -1,5 +1,7 @@
 // Καθαρή λογική του viewer: χωρίς three.js και χωρίς DOM, ώστε να ελέγχεται με `node --test`.
 
+import { einaiIfcGuid } from './themata.js';
+
 /** Κάτοψη (x, y σε μ.) → σύστημα της σελίδας 3D (glTF, Y πάνω): x → x, y → −z (ευρετήριο: «κάτοψη x, y → glTF x, −z»). */
 export const katopsiSe3d = (x, y) => ({ x, z: -y });
 
@@ -352,6 +354,22 @@ const tria = a => Array.isArray(a) && a.length === 3 && a.every(arithmos);
  * tomi / orofos / leitourgia / oria = ό,τι χρειάζεται ο viewer και το ΤΟΜ-02 (επίπεδο, όρια, όνομα, όροφος).
  * Ελέγχει ό,τι έρχεται από σύνδεσμο ή από την αποθήκη: επιστρέφει καθαρό αντίγραφο ή null.
  */
+// Κατάσταση αρθρώσεων (εισιτήριο 513, βήμα 5): προαιρετικό πεδίο της όψης = [{ifc_guid, timi}], timi 0..1 (0 = κλειστό,
+// 1 = τέρμα ανοιχτό, όπως τα κουμπιά). Το πεδίο ΔΕΝ ανήκει στον πυρήνα του BCF 3.0: γράφεται στο viewpoint ως δικό μας
+// προαιρετικό στοιχείο και όποιος δεν το ξέρει το αγνοεί. Όψη χωρίς το πεδίο ανοίγει με όλα κλειστά, όπως πριν.
+export const ORIO_ARTHROSEON = 20000;
+/**
+ * Καθαρίζει την κατάσταση αρθρώσεων ΑΝΑ ΕΓΓΡΑΦΗ: κρατά μόνο όσες έχουν έγκυρο IfcGuid (22 χαρακτήρες) και τιμή 0..1, με τιμή
+ * > 0 (το κλειστό είναι η προεπιλογή)· σε διπλό GlobalId κερδίζει η τελευταία· έως ORIO_ARTHROSEON. Μια χαλασμένη εγγραφή
+ * (ή ολόκληρο πεδίο που δεν είναι λίστα) δεν χαλά την όψη: απλώς δεν μπαίνει.
+ */
+export function kathariArthroseis(a) {
+  if (!Array.isArray(a)) return [];
+  const m = new Map();
+  for (const x of a) if (einaiIfcGuid(x?.ifc_guid) && typeof x.timi === 'number' && x.timi >= 0 && x.timi <= 1) m.set(x.ifc_guid, x.timi);
+  return [...m].filter(([, timi]) => timi > 0).slice(0, ORIO_ARTHROSEON).map(([ifc_guid, timi]) => ({ ifc_guid, timi }));
+}
+
 /** Γιατί δεν είναι έγκυρη μια όψη (κείμενο για τη σελίδα), ή null αν είναι. Τους ίδιους ελέγχους κάνει το egkyriOpsi. */
 export function logosAkyrisOpsis(o) {
   if (!o || o.v !== EKDOSI_OPSIS) return 'άλλη έκδοση ή κενή όψη';
@@ -372,7 +390,7 @@ export function logosAkyrisOpsis(o) {
 
 export function egkyriOpsi(o) {
   if (logosAkyrisOpsis(o)) return null;
-  const t = o.tomi, b = o.bcf, c = b.orthogonal_camera || b.perspective_camera, vis = b.components.visibility;
+  const t = o.tomi, b = o.bcf, c = b.orthogonal_camera || b.perspective_camera, vis = b.components.visibility, arthroseis = kathariArthroseis(o.arthroseis);
   const xyz = p => ({ x: p.x, y: p.y, z: p.z }), koina = { camera_view_point: xyz(c.camera_view_point), camera_direction: xyz(c.camera_direction), camera_up_vector: xyz(c.camera_up_vector), aspect_ratio: arithmos(c.aspect_ratio) ? c.aspect_ratio : 1 };
   return {
     v: EKDOSI_OPSIS, onoma: o.onoma.trim(), gramma: typeof o.gramma === 'string' && o.gramma.length <= 4 ? o.gramma : null,
@@ -383,6 +401,8 @@ export function egkyriOpsi(o) {
     },
     oria: o.oria ? { min: [...o.oria.min], max: [...o.oria.max] } : null,
     apostasi_stoxou: o.apostasi_stoxou,
+    // μόνο οι ανοιχτές αρθρώσεις (timi > 0): το κλειστό είναι η προεπιλογή και δεν γράφεται
+    ...(arthroseis.length ? { arthroseis } : {}),
     bcf: {
       ...(b.orthogonal_camera ? { orthogonal_camera: { ...koina, view_to_world_scale: c.view_to_world_scale } } : { perspective_camera: { ...koina, field_of_view: c.field_of_view } }),
       clipping_planes: b.clipping_planes.map(p => ({ location: xyz(p.location), direction: xyz(p.direction) })),
@@ -464,9 +484,13 @@ export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinir
 
 // 3D-ΦΙΝ-01 (#123): δίχτυ ασφαλείας του «φινίρισμα μόνο από κοντά». Ένα φινίρισμα σβήνει από μακριά ΜΟΝΟ αν από κάτω/πίσω του
 // υπάρχει βασικό στοιχείο (αλλιώς είναι το μόνο που ορίζει την επιφάνεια, π.χ. μπαλκόνι χωρίς πλάκα, και μένει πάντα ορατό).
-/** Κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες). */
-const ELAXISTO_EMVADO_OPSIS = 0.05;
-export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30 });
+/**
+ * Προεπιλογές της κάλυψης φινιρίσματος (σχεδιαστικές τιμές): epikalypsi / apostasi όπως στην kalymmenaFinirismata·
+ * elaxistoEmvadoOpsis: κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες).
+ */
+export const PROEPILOGES_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30, elaxistoEmvadoOpsis: 0.05 });
+const ELAXISTO_EMVADO_OPSIS = PROEPILOGES_FINIRISMATOS.elaxistoEmvadoOpsis;
+export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: PROEPILOGES_FINIRISMATOS.epikalypsi, apostasi: PROEPILOGES_FINIRISMATOS.apostasi });
 
 /**
  * Ποια στοιχεία-φινίρισμα καλύπτονται από βάση. `stoixeia`: [{ id, bb: [x0,y0,z0,x1,y1,z1] σε μέτρα, vasi: έχει στρώση βάσης,
@@ -475,7 +499,7 @@ export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0
  * προβολή κατά τον κάθετο άξονα και απέχει κατά τον άξονα αυτόν ≤ `apostasi` μ. Υπολογίζεται μία φορά στη φόρτωση.
  * Επιστρέφει Set με τα id που επιτρέπεται να σβήνουν από μακριά.
  */
-export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPSI_FINIRISMATOS) {
+export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi, elaxistoEmvadoOpsis = ELAXISTO_EMVADO_OPSIS } = KALYPSI_FINIRISMATOS) {
   const ok = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite) && b[3] >= b[0] && b[4] >= b[1] && b[5] >= b[2];
   const vaseis = stoixeia.filter(e => e.vasi && ok(e.bb));
   const kalymmena = new Set();
@@ -489,7 +513,7 @@ export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPS
     // όψη προς τις ίδιες δύο κατευθύνσεις του κάθετου άξονα. Η μέτρηση κρατά ΕΠΙΤΗΔΕΣ το πρόσημο της φοράς των τριγώνων:
     // #123: η ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_04 έχει κάτω όψη στο y=2,85 αλλά με ανάποδη φορά (κάθετη +y), οπότε με FrontSide (τομές) κόβεται από
     // κάτω· την ορατή κάτω όψη έχει μόνο το χρώμα ⇒ το χρώμα δεν πρέπει να σβήνει. Το εμβαδό είναι ανά στοιχείο (όχι τοπικό).
-    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= ELAXISTO_EMVADO_OPSIS ? epikalypsi * f.ep[k] : 0) : null;
+    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= elaxistoEmvadoOpsis ? epikalypsi * f.ep[k] : 0) : null;
     const exoun = [0, 0];
     let kalyptetai = false;
     for (const v of vaseis) {

@@ -12,10 +12,12 @@
 //   · Μετακινείται από την κεφαλίδα, αλλάζει μέγεθος από τη γωνία, κλείνει με × και με Esc (εστίαση ή δείκτης στο παράθυρο).
 // Όρος v3: τίποτα καθολικό· το document το δίνει η σελίδα (ή βγαίνει από τον canvas του viewer).
 import * as THREE from 'three';
+import { FONTO_KAMVA } from './fonto_kamva.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
 import { MINIMA_XORIS_EPILOGI, MINIMA_XORIS_GEOMETRIAS } from './minima_3d.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
 export const FOV_APOMONOSIS = 38;
 export const MEGETHOS_PROEPILOGIS = Object.freeze({ w: 360, h: 300 });
@@ -222,8 +224,8 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) 
       if (!geo) continue;
       const tzami = !!o.userData?.tzami, xroma = o.userData?.vasiko?.color ?? o.material?.color;
       const mat = new THREE.MeshLambertMaterial({
-        color: xroma ? xroma.clone() : new THREE.Color('#999999'), flatShading: true, side: THREE.DoubleSide,
-        transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+        color: xroma ? xroma.clone() : new THREE.Color(XROMA_XORIS_YLIKO), flatShading: true, side: THREE.DoubleSide,
+        transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
       });
       const m = new THREE.Mesh(geo, mat);
       m.name = `apomonosi-${orofos}`;
@@ -296,7 +298,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
 
   const xromata = () => {
     const x = typeof epiloges.xromata === 'function' ? epiloges.xromata() : epiloges.xromata || {};
-    const fonto = x.fonto || `#${eso().renderer?.getClearColor?.(new THREE.Color()).getHexString?.() || 'f4f1ea'}`;
+    const fonto = x.fonto || (h => (h ? `#${h}` : FONTO_KAMVA))(eso().renderer?.getClearColor?.(new THREE.Color()).getHexString?.());
     return { fonto, melani: x.melani || '#141821' };
   };
 

@@ -7,7 +7,7 @@
 // ξένος υπεύθυνος, πολύ μεγάλο κείμενο, στιγμιότυπο JPG …) → proeidopoiiseis [{guid, minima}].
 import { egkyroThema, einaiGuid, einaiIfcGuid, einaiImerominia, TYPOI, KATASTASEIS, SOVAROTITES, EIDIKOTITES, ONOMATA_EIDIKOTITON, EKDOSI_THEMATOS } from './themata.js';
 import { egkyroThema3d, egkyroSxolio, EKDOSI_THEMATOS_3D, KANONAS_DIORTHOSIS, ORIO_STIGMIOTYPOU } from './themata_bcf.js';
-import { egkyriOpsi, logosAkyrisOpsis, EKDOSI_OPSIS } from './logiki.js';
+import { egkyriOpsi, kathariArthroseis, logosAkyrisOpsis, EKDOSI_OPSIS } from './logiki.js';
 import { crc32 } from './bcfzip.js';
 
 /** Εκδόσεις BCF που διαβάζονται (bcf.version VersionId). */
@@ -212,10 +212,14 @@ export function opsiApoViewpoint(keimeno, { orofos, leitourgia = 'all', onoma = 
   if (!c) return { stoixeia, opsi: null, logos: 'το viewpoint δεν έχει κάμερα', grammes };
   const koina = { camera_view_point: simeio(paidi(c, 'CameraViewPoint')), camera_direction: simeio(paidi(c, 'CameraDirection')), camera_up_vector: simeio(paidi(c, 'CameraUpVector')), aspect_ratio: arithmos(c, 'AspectRatio') ?? 1 };
   const kamera = orth ? { orthogonal_camera: { ...koina, view_to_world_scale: arithmos(c, 'ViewToWorldScale') } } : { perspective_camera: { ...koina, field_of_view: arithmos(c, 'FieldOfView') } };
+  // δικό μας προαιρετικό στοιχείο (εισιτήριο 513): λείπει ή χαλασμένο ⇒ όλα κλειστά, όπως πριν
+  // (άμυνα σε βάθος: η εισαγωγή BCF δεν εμπιστεύεται ξένο αρχείο και καθαρίζει ΠΡΩΤΗ, εδώ· η egkyriOpsi ακολουθεί και καθαρίζει δεύτερη)
+  const arthroseis = kathariArthroseis(paidia(paidi(r, 'ArthroseisPagonis'), 'Arthrosi').map(a => ({ ifc_guid: a.a.IfcGuid?.trim() || '', timi: a.a.Timi?.trim() ? Number(a.a.Timi) : NaN })));
   const akatergi = {
     v: EKDOSI_OPSIS, onoma: kopse(String(onoma).trim() || 'Όψη BCF', 80), gramma: null, orofos, leitourgia,
     tomi: { orizontia: false, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null },
     oria: null, apostasi_stoxou: APOSTASI_STOXOU_BCF,
+    ...(arthroseis.length ? { arthroseis } : {}),
     bcf: {
       ...kamera,
       clipping_planes: paidia(paidi(r, 'ClippingPlanes'), 'ClippingPlane').map(p => ({ location: simeio(paidi(p, 'Location')), direction: simeio(paidi(p, 'Direction')) })),

@@ -48,6 +48,7 @@ import {
   apotypomaKodika, fylakasKodika, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi,
 } from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
+import { KATHE_MITROO_MS, enimeroseMitroo } from './mitroo_ergasion.mjs';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 import { prosorinoSfalma } from './gh_async.mjs';
 import { stamatiseBot } from './bot_stamatima.mjs';
@@ -58,6 +59,8 @@ export const FAKELOS = fakelosPagonis();
 const CRED = join(FAKELOS, 'egkriseis_telegram.xml');
 const RYTHMISEIS = join(FAKELOS, 'egkriseis_telegram.json');
 /** ΠΥΛΗ-03: αναμονή πριν από κάθε επανάληψη ενός βήματος μετά το merge (1 προσπάθεια + έως 3 επαναλήψεις). */
+/** ΠΥΛΗ-07 (εισιτήριο 708): τα μηνύματα «νέα έκδοση» δεν έχουν κουμπιά· τα φέρνει η πύλη (pyli_g.mjs) όταν είναι έτοιμο. */
+export const NEA_KOUMPIA = 'ℹ️ Τα κουμπιά της νέας έκδοσης έρχονται με νέο μήνυμα, όταν οι έλεγχοι είναι πράσινοι και υπάρχει ΔΕΚΤΟ του Claude.';
 export const ANAMONES_MS = Object.freeze([2_000, 5_000, 15_000]);
 /** ΠΥΛΗ-04 (5): αναμονή πριν από κάθε επανάληψη του merge, ΜΟΝΟ για προσωρινά σφάλματα (#29: «GraphQL: Something went wrong»). */
 export const ANAMONES_MERGE_MS = Object.freeze([5_000, 15_000, 45_000]);
@@ -169,6 +172,8 @@ async function vima(d, pr, onoma, energeia) {
  *  να αργεί λεπτά· το μήνυμα τελευταίο, για να λέει τι απέτυχε. */
 async function metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile }) {
   await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'egkrisi' });
+  // ΜΗΤΡ-ΕΡΓ-01 (#688): το μητρώο ολοκληρωμένων ξαναγράφεται μετά από κάθε merge· σφάλμα του δεν επηρεάζει ποτέ το merge.
+  if (d.mitrooErgasion) await d.mitrooErgasion().catch(e => d.log?.(`μητρώο εργασιών: ${e.message}`));   // μόνο στον πραγματικό βρόχο· τα τεστ δεν καλούν GitHub
 }
 
 /** Το ίχνος μιας απόφασης (ΠΥΛΗ-03 για την έγκριση· ΠΥΛΗ-04 (1): το ίδιο και για την απόρριψη, ώστε αποτυχία του σχολίου
@@ -424,9 +429,10 @@ async function ektelesePatima(cq, k, d, apotyxia) {
     await xoris_koumpia('🔁 αντικαταστάθηκε από νέο');
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
-      chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(k.n, pr.sha, k.kod),
+      // ΠΥΛΗ-07 (εισιτήριο 708): χωρίς κουμπιά· τα κουμπιά της νέας έκδοσης τα στέλνει η πύλη μόνο όταν είναι έτοιμη
+      chat_id: d.chatId, disable_web_page_preview: true,
       text: `🔔 Το PR ${onomaPR(k)} άλλαξε μετά το μήνυμα· ${simeiosi ? 'η απόρριψη ΔΕΝ καταγράφηκε για τη νέα έκδοση' : 'δεν έγινε τίποτα'}. `
-        + `Νέα έκδοση: ${pr.titlos}${simeiosi}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`,
+        + `Νέα έκδοση: ${pr.titlos}${simeiosi}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}\n${NEA_KOUMPIA}`,
     });
     return 'nea-ekdosi';
   }
@@ -435,6 +441,8 @@ async function ektelesePatima(cq, k, d, apotyxia) {
     d.apofasismena.add(kleidi);        // η αναμονή σβήστηκε ήδη πιο πάνω (πριν από κάθε έλεγχο έκδοσης)
     kataxorise('«Απορρίπτω»');
     await ixnos({ d, gh, k, pr, afaireseKoumpia, steile, apofasi: 'aporripsi', simeiosi });
+    // ΜΗΤΡ-ΕΡΓ-02 (#700): η απόρριψη κλείνει το PR ⇒ τα πλήθη / ανοιχτά αλλάζουν αμέσως· σφάλμα του μητρώου δεν επηρεάζει την απόρριψη.
+    if (d.mitrooErgasion) await d.mitrooErgasion().catch(e => d.log?.(`μητρώο εργασιών: ${e.message}`));
     return 'aporrifthike';
   }
   const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
@@ -549,10 +557,11 @@ async function miaAnamoni(e, d) {
     // η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → ακυρώνεται, και νέο μήνυμα με κουμπιά της τρέχουσας έκδοσης
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
-      chat_id: d.chatId, disable_web_page_preview: true, reply_markup: pliktrologio(e.n, pr.sha, k.kod),
+      // ΠΥΛΗ-07 (εισιτήριο 708): χωρίς κουμπιά· τα κουμπιά της νέας έκδοσης τα στέλνει η πύλη μόνο όταν είναι έτοιμη
+      chat_id: d.chatId, disable_web_page_preview: true,
       text: `🔔 Το PR ${onoma} πήρε νέο commit· η έγκρισή σου για την έκδοση ${e.sha.slice(0, 7)} ακυρώθηκε (ισχύει μόνο για ό,τι είδες). `
         + `Νέα έκδοση ${String(pr.sha).slice(0, 7)}: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`
-        + (xreiazetaiElegxoClaude(pr) ? '\n🔎 Χρειάζεται νέο έλεγχο Claude.' : ''),
+        + (xreiazetaiElegxoClaude(pr) ? '\n🔎 Χρειάζεται νέο έλεγχο Claude.' : '') + `\n${NEA_KOUMPIA}`,
     });
     return telos('nea-ekdosi', null);
   }
@@ -701,6 +710,7 @@ async function trexe() {
     chatId: String(rythmiseis.chat_id), tg: meKatagrafi(telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), mitroo), gh: pelatesGh(repo => ghCli(repo, spawnSync, { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
+    mitrooErgasion: () => enimeroseMitroo({ log: m => d.log(m) }),
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
@@ -714,6 +724,7 @@ async function trexe() {
   let teleytaioSygx = 0;
   let teleytaioErotiseon = 0;
   let epomenoThematon = 0;
+  let epomenoMitroo = 0;
   let epomeniPyli = 0;
   const pelatesPylis = new Map();
   // ΠΥΛΗ-Γ (#446): η πύλη σε δικό της worker thread, ώστε τα spawnSync της γέφυρας / του συγχρονισμού να μην τη
@@ -758,6 +769,10 @@ async function trexe() {
           epomeniPyli = Date.now() + KATHE_PYLI_MS;
           pyli.mnimi ||= mnimiPylisSeArxeio(join(FAKELOS, 'pyli_g.json'));   // ό,τι έγραψε ο worker: κανένα διπλό μήνυμα
           await gyrosPylis(pyli).catch(e => d.log(`✗ πύλη: ${e.message.slice(0, 300)}`));
+        }
+        if (Date.now() >= epomenoMitroo) {   // ΜΗΤΡ-ΕΡΓ-01 (#688): και τα merge από το web· idempotent (χωρίς αλλαγή δεν γίνεται edit)
+          epomenoMitroo = Date.now() + KATHE_MITROO_MS;
+          await d.mitrooErgasion().catch(e => d.log(`μητρώο εργασιών: ${e.message.slice(0, 300)}`));
         }
         if (Date.now() >= epomenoThematon) {   // ΘΕΜ-01: σφάλμα της γέφυρας δεν σταματά ποτέ τον βρόχο· ξαναδοκιμάζει σε 10'
           epomenoThematon = Date.now() + KATHE_THEMATA_MS;

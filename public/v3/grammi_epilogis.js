@@ -19,7 +19,9 @@ export function grammiEpilogis(ctx) {
   if (!goneas || !egg) return { katastrofi() {} };
   const el = (tag, txt) => { const e = egg.createElement(tag); if (txt != null) e.textContent = txt; return e; };
   const KOUMPI = { font: 'inherit', minHeight: '30px', minWidth: '30px', padding: '2px 8px', border: `1px solid ${token('color', 'grammi-perigramma')}`, borderRadius: token('radius', 'koumpi'), background: 'transparent', color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' };
-  const ENERGO = token('color', 'energo');
+  const ENERGO = token('color', 'energo'), ENERGO_K = token('color', 'energo-keimeno');
+  // εισιτήριο 662: το πατημένο αλλάζει φόντο ΚΑΙ κείμενο (ζεύγος energo / energo-keimeno, ≥ 4.5:1)
+  const patima = (b, nai) => { b.setAttribute('aria-pressed', String(nai)); b.style.background = nai ? ENERGO : 'transparent'; b.style.color = nai ? ENERGO_K : 'inherit'; };
   /** Εικονίδιο της εντολής `id` του μητρώου μπροστά από το κείμενο (το κείμενο σε span .v3-et)· η κλάση v3ge-<id> τη συνδέει με το μητρώο. */
   const eikonidio = (b, id) => {
     const x = vresEntoli(id); if (!x) throw new Error(`Άγνωστη εντολή «${id}».`);
@@ -40,14 +42,14 @@ export function grammiEpilogis(ctx) {
   Object.assign(grammi.style, {
     // κάτω από το όνομα του ορόφου· ποτέ πάνω από τον κύβο πλοήγησης (kyvos.js: 96 px + 10 px δεξιά), ούτε όταν αναδιπλώνεται
     position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
-    display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: '6px',
+    display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: token('radius', 'grammi'),
     background: token('color', 'grammi-fonto'), color: token('color', 'grammi-keimeno'), font: 'var(--fw-semibold) var(--fs-sm)/1.3 var(--font)', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
   });
 
   const etiketa = el('label', 'Επιλογή ');
   const analysi = el('select');
   analysi.title = 'Ανάλυση επιλογής: τι επιλέγει ένα κλικ στο 3D';
-  Object.assign(analysi.style, { ...KOUMPI, background: 'rgba(255,255,255,.12)' });
+  Object.assign(analysi.style, { ...KOUMPI, background: 'var(--on-sea-veil)' });   // ίδιο με το cssSystatikou (εισιτήριο 668)
   for (const t of ANALYSEIS) { const o = el('option', ONOMATA_ANALYSIS[t]); o.value = t; o.style.color = 'var(--ink)'; o.style.background = 'var(--paper)'; analysi.append(o); }   // ADR-0017 (εισιτήριο 659): διαβάζεται και στο σκούρο θέμα
   analysi.value = ctx.epilogi.api.analysi();
   analysi.addEventListener('change', () => ctx.epilogi.api.analysi(analysi.value));
@@ -128,8 +130,8 @@ export function grammiEpilogis(ctx) {
     ev.on('analysi', t => { analysi.value = t; }),
     ev.on('voitheiaPliktron', nai => { voitheia.setAttribute('aria-pressed', String(!!nai)); }),
     ev.on('ergaleio', o => {
-      parathyro.setAttribute('aria-pressed', String(!!o.parathyro)); parathyro.style.background = o.parathyro ? ENERGO : 'transparent';
-      zoom.setAttribute('aria-pressed', String(!!o.zoom)); zoom.style.background = o.zoom ? ENERGO : 'transparent';
+      patima(parathyro, !!o.parathyro);
+      patima(zoom, !!o.zoom);
     }),
   ];
   omoiaKatastasi(); apomonosiKatastasi();
@@ -143,7 +145,7 @@ export function grammiEpilogis(ctx) {
     Object.assign(polla.style, KOUMPI, { minHeight: '44px' }); eikonidio(polla, 'pollapli');
     polla.addEventListener('click', e => { e.stopPropagation(); ctx.epilogi.api.pollapli(!ctx.epilogi.api.pollapli()); });
     grammi.insertBefore(polla, plithos);
-    off.push(ev.on('pollapli', nai => { polla.setAttribute('aria-pressed', String(!!nai)); polla.style.background = nai ? ENERGO : 'transparent'; }));
+    off.push(ev.on('pollapli', nai => { patima(polla, !!nai); }));
   }
 
   return { katastrofi() { off.forEach(f => f()); grammi.remove(); } };

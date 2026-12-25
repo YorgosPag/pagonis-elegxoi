@@ -1,5 +1,5 @@
 // Θέματα 3D ως δουλειά της λωρίδας Α (κανόνας Γιώργου 21/12/2026): κάθε ανοιχτό εισιτήριο thema-3d του pagonis-elegxoi
-// χωρίς ανοιχτό PR που το κλείνει = εγκεκριμένη δουλειά της Α· τα PR της Α εκεί (lorida-a) μετράνε στο όριο των 2.
+// χωρίς ανοιχτό PR που το κλείνει = εγκεκριμένη δουλειά της Α· τα PR της Α εκεί (lorida-a) μετράνε στο όριο των 3.
 // Μόνο μονάδες: ψεύτικο gh, καμία κλήση δικτύου.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -93,11 +93,11 @@ describe('ergoLoridas / anamoni με θέματα 3D', () => {
     const e = ergoLoridas({ seira: null, L: 'Α', doulies: [thema] });
     assert.equal(e.efikto, true);
     assert.deepEqual(e.ti, ['pagonis-elegxoi#301 Θέμα 3D: λάθος ετικέτα']);
-    const pr = [{ n: 150, grammi: 'ΑΝΑΜΟΝΗ' }, { n: 411, grammi: 'ΑΝΑΜΟΝΗ', repo: REPO_THEMATON }];
+    const pr = [{ n: 150, grammi: 'ΑΝΑΜΟΝΗ' }, { n: 151, grammi: 'ΑΝΑΜΟΝΗ' }, { n: 411, grammi: 'ΑΝΑΜΟΝΗ', repo: REPO_THEMATON }];
     const orio = ergoLoridas({ seira: null, L: 'Α', doulies: [thema], pr });
-    assert.equal(MEGISTA_ANOIXTA_PR, 2);
+    assert.equal(MEGISTA_ANOIXTA_PR, 3);
     assert.equal(orio.efikto, false);
-    assert.match(orio.logos, /στο όριο: 2\/2/);
+    assert.match(orio.logos, /στο όριο: 3\/3/);
   });
 
   test('ίδιος αριθμός σε δύο repositories δεν μπερδεύεται (hash, ΑΛΛΑΓΕΣ)', () => {

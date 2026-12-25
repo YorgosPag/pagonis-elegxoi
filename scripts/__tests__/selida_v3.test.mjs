@@ -29,6 +29,8 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   'zoom_katopsis',
   // ΕΙΚ-01 (#479): η κοινή γραμμή εργαλείων (εικονίδια, tooltip, μητρώο εντολών)· καθαρό UI/λογική, χωρίς 3D.
   'grammi_ergaleion', 'mitroo_entolon', 'eikonidia/sprite',
+  // ADR-0017 (σημεία 9, 10): το «⋯» του κινητού πάνω στα ίδια κουμπιά· καθαρό UI, χωρίς 3D.
+  'ergaleia_kinitou',
   // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
   'kodikos_akinitou'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),

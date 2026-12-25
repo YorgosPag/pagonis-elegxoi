@@ -5,10 +5,13 @@ import * as THREE from 'three';
 import { statistikaKare } from './logiki.js';
 
 const PARATHYRO_MS = 1500, SYNEXEIA_MS = 120, STOP_MS = 300, ORIO_FPS = 30;
+/** Χρόνοι του μετρητή (ADR-01 σημ. 5): ανά σελίδα με ctx.parametroi· οι σταθερές πάνω = ψευδώνυμα. */
+export const PROEPILOGES_APODOSIS = Object.freeze({ parathyroMs: PARATHYRO_MS, synexeiaMs: SYNEXEIA_MS, stopMs: STOP_MS });
 const ORIO_AKMON_FPS = 50, KARE_AKMON = 10;   // κάτω από αυτό, σε 10 συνεχόμενα καρέ, οι ακμές σβήνουν όσο κινείται η εικόνα
 
 export function apodosi(ctx) {
   const { renderer } = ctx;
+  const { parathyroMs, synexeiaMs, stopMs } = { ...PROEPILOGES_APODOSIS, ...ctx.parametroi };
   let teleytaio = 0, diastimata = [], cpu = [], timer = null, teleytaiaEkpompi = 0;
   let prosarmogi = true, metrisi = null, seMetrisi = false;   // seMetrisi: όλη η μέτρηση, και ανάμεσα στις λειτουργίες
   const argoi = new Set();   // όροφος + λειτουργία που αποδείχτηκαν αργοί: εκεί οι ακμές σβήνουν από την αρχή της κίνησης
@@ -42,7 +45,7 @@ export function apodosi(ctx) {
     const info = { calls: ctx.info?.calls ?? 0, trigwna: ctx.info?.triangles ?? 0 };
     if (metrisi) { metrisi.kare(t, ms, info); return; }
     if (seMetrisi) return;   // το «σταμάτησε η κίνηση» θα άλλαζε ακμές / ελαφριά λειτουργία λίγο πριν από τη μέτρηση
-    if (teleytaio && t - teleytaio < SYNEXEIA_MS) {
+    if (teleytaio && t - teleytaio < synexeiaMs) {
       diastimata.push(t - teleytaio); cpu.push(ms);
       const synolo = `${ctx.orofos}|${ctx.leitourgia}`, d = diastimata.slice(-KARE_AKMON);
       if (!ctx.xorisAkmes && d.length === KARE_AKMON && 1000 * d.length / d.reduce((a, b) => a + b, 0) < ORIO_AKMON_FPS) argoi.add(synolo);
@@ -51,7 +54,7 @@ export function apodosi(ctx) {
     teleytaio = t;
     // κρατάμε μόνο το τελευταίο παράθυρο
     let s = 0;
-    for (let i = diastimata.length - 1; i >= 0; i--) { s += diastimata[i]; if (s > PARATHYRO_MS) { diastimata = diastimata.slice(i); cpu = cpu.slice(i); break; } }
+    for (let i = diastimata.length - 1; i >= 0; i--) { s += diastimata[i]; if (s > parathyroMs) { diastimata = diastimata.slice(i); cpu = cpu.slice(i); break; } }
     if (diastimata.length >= 20 && t - teleytaiaEkpompi > 500) {
       teleytaiaEkpompi = t;
       const st = statistikaKare(diastimata);
@@ -59,7 +62,7 @@ export function apodosi(ctx) {
       if (prosarmogi && !ctx.elafry && s >= 1000 && st.fps < ORIO_FPS) elafry(true);
     }
     clearTimeout(timer);
-    timer = setTimeout(() => { if (metrisi) return; diastimata = []; cpu = []; teleytaio = 0; xorisAkmes(false); if (ctx.elafry) { elafry(false); ctx.zitaSxediasi(); } }, STOP_MS);
+    timer = setTimeout(() => { if (metrisi) return; diastimata = []; cpu = []; teleytaio = 0; xorisAkmes(false); if (ctx.elafry) { elafry(false); ctx.zitaSxediasi(); } }, stopMs);
   }
 
   /** Μία λειτουργία: αυτόματη περιστροφή 360° γύρω από τον στόχο σε `diarkeia` ms, σχεδίαση σε ΚΑΘΕ καρέ. */
