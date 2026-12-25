@@ -25,6 +25,7 @@ import { evrimataZonon, KANONAS_ZONI_TOIXOS, PROEPILOGES_ZONON, vresSygkrouseisZ
 /** Παράμετροι του ορόφου με προεπιλογή (μέτρα). */
 export const PROEPILOGES_OROFOU = Object.freeze({
   megistoPachosToixou: 0.6, // μ.· τοίχος με λεπτό μέγεθος κουτιού σε κάτοψη πάνω από αυτό = όχι ευθύγραμμος στους άξονες
+  pisoMeridio: 0.5,         // ελάχιστο μερίδιο επικάλυψης (0–1) ανά άξονα της όψης για να μετρά ένα στοιχείο «πίσω» από το κινητό
 });
 /** Κλάσεις IFC που κρίνονται ως τοίχοι στον έλεγχο ζώνη × τοίχος. */
 export const KLASEIS_TOIXON = Object.freeze(['IfcWall', 'IfcWallStandardCase']);
@@ -43,13 +44,12 @@ const gidToy = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
 const E = 1e-6;
 const diaperna = (a, b, anoxi) => [0, 1, 2].every(k => Math.min(a[k + 3], b[k + 3]) - Math.max(a[k], b[k]) > anoxi);
 // Το s κάθεται «πίσω» από το κλειστό κινητό: σε κάθε άξονα της όψης (ο οριζόντιος της όψης και το ύψος) η επικάλυψη είναι
-// τουλάχιστον το μισό του μικρότερου από τα δύο (π.χ. ράφι πιο κοντό από την πόρτα). Έτσι η ζώνη αγνοεί το κουφάρι και τα ράφια του δικού της ντουλαπιού, όχι όμως το διπλανό ψηλό ντουλάπι της
+// τουλάχιστον `meridio` (προεπιλογή το μισό) του μικρότερου από τα δύο (π.χ. ράφι πιο κοντό από την πόρτα). Έτσι η ζώνη αγνοεί το κουφάρι και τα ράφια του δικού της ντουλαπιού, όχι όμως το διπλανό ψηλό ντουλάπι της
 // ίδιας σειράς κουζίνας (ίδιος γονέας / μέσα στο κουτί του συνόλου), που μπορεί να είναι πραγματικό εμπόδιο.
-const PISO_MERIDIO = 0.5;
-function pisoApo(k, s) {
+function pisoApo(k, s, meridioElax = PROEPILOGES_OROFOU.pisoMeridio) {
   const o = (k[3] - k[0]) <= (k[5] - k[2]) ? 2 : 0; // οριζόντιος άξονας της όψης (ο φαρδύς)
   const meridio = a => { const m = Math.min(k[a + 3] - k[a], s[a + 3] - s[a]); return m > E ? (Math.min(k[a + 3], s[a + 3]) - Math.max(k[a], s[a])) / m : 0; };
-  return meridio(o) >= PISO_MERIDIO && meridio(1) >= PISO_MERIDIO;
+  return meridio(o) >= meridioElax && meridio(1) >= meridioElax;
 }
 const mesa = (a, b) => a[0] >= b[0] - E && a[1] >= b[1] - E && a[2] >= b[2] - E && a[3] <= b[3] + E && a[4] <= b[4] + E && a[5] <= b[5] + E;
 
@@ -91,7 +91,7 @@ export function kinitaOrofou(feats, { gwniaFyllou = GWNIA_ANOIGMATOS } = {}) {
  *   paraleifthikan: τοίχοι που δεν κρίθηκαν (όχι ευθύγραμμοι στους άξονες), με λόγο.
  */
 export function zonesOrofou(feats, { deigmata = PROEPILOGES_ZONON.deigmata, anoxi = PROEPILOGES_ZONON.anoxi, gwniaFyllou,
-  megistoPachosToixou = PROEPILOGES_OROFOU.megistoPachosToixou } = {}) {
+  megistoPachosToixou = PROEPILOGES_OROFOU.megistoPachosToixou, pisoMeridio = PROEPILOGES_OROFOU.pisoMeridio } = {}) {
   const F = Array.isArray(feats) ? feats : [];
   const { kinita, xoris } = kinitaOrofou(F, { gwniaFyllou });
   const kinitaIdx = new Set(kinita.map(k => k.index));
@@ -125,7 +125,7 @@ export function zonesOrofou(feats, { deigmata = PROEPILOGES_ZONON.deigmata, anox
       const g = s.goneas;
       const syggeniko = (k.foreas != null && g === k.foreas) || (f.goneas && g === f.goneas) || (fbb && bbValid(s.bb) && mesa(s.bb, fbb));
       if (i === fi || (k.gid != null && g === k.gid) || (bbValid(s.bb) && mesa(s.bb, f.bb))
-        || (syggeniko && bbValid(s.bb) && bbValid(f.bb) && pisoApo(f.bb, s.bb))) agnoei.push(i);
+        || (syggeniko && bbValid(s.bb) && bbValid(f.bb) && pisoApo(f.bb, s.bb, pisoMeridio))) agnoei.push(i);
     });
     // ο τοίχος-φορέας: όποιον διαπερνά το κινητό ή ο φορέας του
     for (const t of toixoi) if (!agnoei.includes(t) && (diaperna(F[t].bb, f.bb, anoxi) || (fbb && diaperna(F[t].bb, fbb, anoxi)))) agnoei.push(t);

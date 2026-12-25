@@ -68,14 +68,18 @@ export function syndeseKinisi(el, c, { doc = el?.ownerDocument, onomata = ['στ
 export function syndeseKiniseis(THREE, v3, riza, {
   raf, meiomeni,
   moduls = Promise.all([import('./skiastra_ifc.js'), import('./epipla_ifc.js')]),
+  zones = import('./zones_ui.js'),
 } = {}) {
   const egg = riza?.ownerDocument || riza, para = egg?.defaultView;
   raf ||= f => (para?.requestAnimationFrame ? para.requestAnimationFrame(f) : setTimeout(f, 16));
   meiomeni ||= () => !!para?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  return moduls.then(([S, E]) => {
+  // ΖΩΝΕΣ-ΛΕΙΤ-01: η λίστα συγκρούσεων ζωνών μπαίνει δίπλα στα «Έπιπλα»· αν δεν φορτώσει, τα κουμπιά δουλεύουν κανονικά.
+  const Z = Promise.resolve(zones).catch(e => { console.warn('[v3] ζώνες λειτουργίας:', e); return null; });
+  return Promise.all([moduls, Z]).then(([[S, E], Zm]) => {
     const o = { THREE, v3, raf, meiomeni };
     const ola = [syndeseKinisi(riza?.querySelector('#kinRola'), S.skiastraOrofon(o), { doc: egg, onomata: ['ρολό', 'ρολά'] }),
-                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'] })];
+                 syndeseKinisi(riza?.querySelector('#kinEpipla'), E.epiplaOrofon(o), { doc: egg, onomata: ['έπιπλο', 'έπιπλα'] }),
+                 Zm?.syndeseZones ? Zm.syndeseZones(THREE, v3, riza) : () => {}];
     const enimerose = () => ola.forEach(f => f());
     v3.on?.('orofoi', enimerose);   // το στέλνει ο pyrinas.js όταν αλλάζουν οι φορτωμένοι όροφοι
     enimerose();

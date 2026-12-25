@@ -150,3 +150,13 @@ test('σειρά κουζίνας με κοινό goneas: η ζώνη αγνοε
   // μετάλλαξη: το ψηλό στο ίδιο βάθος με το Α (δεν προεξέχει) = 0
   assert.deepEqual(zonesOrofou(kouzina(0.58)).evrimata, []);
 });
+
+test('σύνολα με κοινό γονέα: το μερίδιο «πίσω» είναι παράμετρος (προεπιλογή 0,5)', () => {
+  assert.equal(PROEPILOGES_OROFOU.pisoMeridio, 0.5);
+  const F = kouzina(0.9);
+  const agnoei = epiloges => zonesOrofou(F, epiloges).zones[0].agnoei.map(i => F[i].n);
+  assert.ok(agnoei().includes('ΚΟΥΦΑΡΙ_Α'));
+  assert.ok(agnoei({ pisoMeridio: 0.5 }).includes('ΡΑΦΙ_Α'));
+  // αδύνατο μερίδιο (> 1): κανένα αδέλφι δεν μετρά «πίσω»· μένει μόνο ο φορέας
+  assert.deepEqual(agnoei({ pisoMeridio: 1.01 }), ['ΚΟΥΖΙΝΑ']);
+});
