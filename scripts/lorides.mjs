@@ -342,7 +342,7 @@ export const katoxos = (energes, tora = Date.now(), orio = ORIO_PALIAS_ANALIPSIS
 const melos = c => MELI.includes(String(c?.author_association || '').toUpperCase());
 
 /** Καθαρή συνάρτηση (χωρίς δίκτυο): για κάθε εγκεκριμένο εισιτήριο, παλιότερο πρώτο, { n, titlos, url, katastasi: 'eleythero' |
- *  'piasmeno' | 'diko' (ανάληψη από τον κλάδο `klados`: η συνεδρία τη συνεχίζει, #654), aitia }. doulies = [{ n, titlos, url, assignees, etiketes }] · sxolia = { n: [{ body, author_association,
+ *  'piasmeno' | 'diko' (ανάληψη από τον κλάδο `klados`: η συνεδρία τη συνεχίζει, #654), aitia, palia: true μόνο όταν η ανάληψη έληξε }. doulies = [{ n, titlos, url, assignees, etiketes }] · sxolia = { n: [{ body, author_association,
  *  created_at }] } · pr = ανοιχτά PR (και πρόχειρα) [{ n, titlos, body }] · repo = το repository των εισιτηρίων. */
 export function katataxiDoulion({ doulies = [], sxolia = {}, pr = [], repo = '', tora = Date.now(), orio = ORIO_PALIAS_ANALIPSIS_MS, klados = null } = {}) {
   return [...doulies].sort((a, b) => a.n - b.n).map(d => {
@@ -356,9 +356,8 @@ export function katataxiDoulion({ doulies = [], sxolia = {}, pr = [], repo = '',
     const k = katoxos(energesAnalipseis(sxolia[d.n], d.n), tora, orio);
     if (k) {
       if (dikiAnalipsi(k.body, d.n, klados)) return { ...vasi, katastasi: 'diko', aitia: `ανάληψη από τον κλάδο ${klados}` };
-      return piasmeno(einaiPalia(k, tora, orio)
-        ? `παλιά ανάληψη (πάνω από ${Math.round(orio / 3_600_000)} ώρες χωρίς ανοιχτό PR), ρώτα τον συντονιστή`
-        : 'σχόλιο ανάληψης');
+      if (!einaiPalia(k, tora, orio)) return piasmeno('σχόλιο ανάληψης');
+      return { ...piasmeno(`παλιά ανάληψη (πάνω από ${Math.round(orio / 3_600_000)} ώρες χωρίς ανοιχτό PR), ρώτα τον συντονιστή`), palia: true };
     }
     return { ...vasi, katastasi: 'eleythero', aitia: '' };
   });

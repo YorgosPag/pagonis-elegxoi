@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeAnoixta, ftiaxeBody, katastasiPR, xorisAnathesi } from '../mitroo_ergasion.mjs';
+import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeAnoixta, ftiaxeBody, katastasiPR, paliesAnalipseis, xorisAnathesi } from '../mitroo_ergasion.mjs';
 
 const PR = [
   { repo: 'YorgosPag/pagonis-bim', number: 410, title: 'α | β', mergedAt: '2026-12-24T10:00:00Z', body: 'Closes #405\nfixes #405, resolves #7', labels: [{ name: 'lorida-a' }] },
@@ -122,15 +122,34 @@ describe('μητρώο εργασιών', () => {
   // ADR-0016
   const EGK = { name: 'egkekrimeni-doulia' }, ELEGXOI = 'YorgosPag/pagonis-elegxoi', BIM = 'YorgosPag/pagonis-bim';
   const eis = (number, extra = {}) => ({ repo: ELEGXOI, number, title: `τ${number}`, labels: [EGK], ...extra });
-  const sx = (body, authorAssociation = 'OWNER') => [{ body, authorAssociation, createdAt: '2026-12-25T10:00:00Z' }];
+  const sx = (body, authorAssociation = 'OWNER') => [{ body, authorAssociation, createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString() }];
   test('χωρίς ανάθεση: μόνο εγκεκριμένα που δεν τα έχει κανείς, και όσα δεν έχουν λωρίδα', () => {
     const n = xorisAnathesi({
       eisitiria: [eis(1), eis(2, { labels: [EGK, { name: 'lorida-b' }] }), eis(3, { labels: [{ name: 'lorida-b' }] }),
         eis(4, { assignees: [{ login: 'melos' }] }), eis(5, { comments: sx('Πήρα το #5') }), eis(6), eis(60),
-        eis(7, { comments: sx('Πήρα το #7', 'NONE') }), eis(6, { repo: BIM }), eis(8, { comments: [...sx('Πήρα το #8'), { ...sx('Αφήνω το #8')[0], createdAt: '2026-12-25T11:00:00Z' }] })],
+        eis(7, { comments: sx('Πήρα το #7', 'NONE') }), eis(6, { repo: BIM }), eis(8, { comments: [...sx('Πήρα το #8'), { ...sx('Αφήνω το #8')[0], createdAt: new Date().toISOString() }] })],
       prs: [{ repo: ELEGXOI, number: 90, title: 'x', body: 'Refs #6', labels: [], isDraft: true }],
     }).map(i => `${i.repo === BIM ? 'bim' : 'elegxoi'}#${i.number}`);
     assert.deepEqual(n, ['elegxoi#1', 'elegxoi#2', 'elegxoi#60', 'elegxoi#7', 'elegxoi#8', 'bim#6']);
+  });
+  test('παλιά ανάληψη: 23 ώρες όχι, 25 ώρες χωρίς PR ναι, 25 ώρες με ανοιχτό PR όχι· ποτέ μαζί με τα ελεύθερα', () => {
+    const TORA = Date.parse('2026-12-26T12:00:00Z');
+    const prin = (n, ores) => ({ comments: [{ ...sx(`Πήρα το #${n}`)[0], createdAt: new Date(TORA - ores * 3_600_000).toISOString() }] });
+    const dedomena = {
+      eisitiria: [eis(1, prin(1, 23)), eis(2, prin(2, 25)), eis(3, prin(3, 25)), eis(4), eis(5, { ...prin(5, 25), assignees: [{ login: 'melos' }] })],
+      prs: [{ repo: ELEGXOI, number: 90, title: 'x', body: 'Refs #3', labels: [], isDraft: true }],
+    };
+    assert.deepEqual(paliesAnalipseis(dedomena, TORA).map(i => i.number), [2]);
+    assert.deepEqual(xorisAnathesi(dedomena, TORA).map(i => i.number), [4]);
+  });
+  test('παλιά ανάληψη: δική της ενότητα με σημείωση, μετά τα ελεύθερα και πριν από τα ανοιχτά PR', async () => {
+    const g = ftiaxeGh({ ei: [eis(700, { sxolia: [{ ...sx('Πήρα το #700')[0], createdAt: '2020-01-01T00:00:00Z' }] })] });
+    await enimeroseMitroo({ trexe: g.trexe });
+    const b = g.bodies[0];
+    assert.match(b, /## Εγκεκριμένα με παλιά ανάληψη \(1\)\n\n.*\n.*\n\| elegxoi \| `elegxoi#700` \| — \| παλιά ανάληψη \| τ700 \|/);
+    assert.match(b, /## Εγκεκριμένα χωρίς ανάθεση \(0\)/);
+    const [a, p, o] = ['## Εγκεκριμένα χωρίς', '## Εγκεκριμένα με παλιά', '## Ανοιχτά PR'].map(x => b.indexOf(x));
+    assert.ok(a < p && p < o);
   });
   test('χωρίς ανάθεση: το bot διαβάζει τα σχόλια, η λίστα μπαίνει πριν από τα ανοιχτά PR', async () => {
     const gia = async sxolia => {
