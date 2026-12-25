@@ -53,7 +53,7 @@ export function synola(x) {
   let t = S.intro ? `<p class="mut">${md(S.intro)}</p>` : '';
   for (const g of S.groups) {
     t += `<h2 style="margin-top:12px">${esc(g.t)}</h2>`;
-    t += g.bars.map(b => `<div class="row" title="${esc(b.note || '')}"><b>${esc(b.k)}</b>${bar(b)}<span class="v">${esc(b.show)}</span></div><p class="mut" style="margin:-4px 0 6px">${esc(b.note || '')}</p>`).join('');
+    t += g.bars.map(b => `<div class="row" title="${esc(b.note || '')}"><b class="k-entono">${esc(b.k)}</b>${bar(b)}<span class="v">${esc(b.show)}</span></div><p class="mut" style="margin:-4px 0 6px">${esc(b.note || '')}</p>`).join('');
   }
   return t;
 }

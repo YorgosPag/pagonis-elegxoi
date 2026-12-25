@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { meEntono } from './entono_selidas.mjs';
 import { kefalidaSelidas, koumpiaElegxon, simataKartelon, simataOrofon } from '../../public/v3/kefalida_selidas.js';
 
 const SELIDA = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
@@ -53,8 +54,8 @@ test('ίδιο περιεχόμενο με τη σελίδα (public/index.html)
   for (const st of KATASTASEIS) {
     const x = {E, K, CH, st}, msg = JSON.stringify(st);
     const S = ftiaxe(E, K, CH, st), g = S.header(), h = kefalidaSelidas(x);
-    assert.equal(h.synopsi, g['#find'].innerHTML, msg);
-    assert.equal(h.protasi, g['#fpar'].innerHTML, msg);
+    assert.equal(h.synopsi, meEntono(g['#find'].innerHTML), msg);
+    assert.equal(h.protasi, meEntono(g['#fpar'].innerHTML), msg);
     assert.equal(h.ypotitlos, g['#made'].textContent, msg);
     assert.equal(h.pigi, g['#src'].innerHTML, msg);
     assert.equal(h.pigi ? '' : 'none', g['#src'].style.display, msg);

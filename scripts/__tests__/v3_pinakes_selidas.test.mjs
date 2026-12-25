@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { meEntono } from './entono_selidas.mjs';
 import { listaOrofou, pinakas2, pinakasOrofou, plaisioEpilogis, synola } from '../../public/v3/pinakes_selidas.js';
 
 const SELIDA = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
@@ -62,8 +63,8 @@ test('ίδιο περιεχόμενο με τη σελίδα (public/index.html)
     const S3 = ftiaxe(E, K, CH, st), p3 = S3.slist(), L = listaOrofou(x);
     assert.equal(L ? '' : 'none', p3('#lcard').style.display, msg);
     if (L) { assert.equal(L.titlos, p3('#lth').textContent, msg); assert.equal(L.eisagogi, p3('#lin').textContent, msg); assert.equal(L.html, p3('#slist').innerHTML, msg); }
-    assert.equal(plaisioEpilogis(x), ftiaxe(E, K, CH, st).info(), msg);
-    assert.equal(synola(x), ftiaxe(E, K, CH, st).totals(), msg);
+    assert.equal(plaisioEpilogis(x), meEntono(ftiaxe(E, K, CH, st).info()), msg);
+    assert.equal(synola(x), meEntono(ftiaxe(E, K, CH, st).totals()), msg);
   }
 });
 
@@ -77,7 +78,7 @@ test('μονάδες: escaping, αριθμοί, κενές περιπτώσει�
   assert.ok(listaOrofou({...x, st: {...x.st, f: 1}}).html.includes('Κανένας'));
   assert.equal(listaOrofou({...x, st: {...x.st, c: 'yps'}}), null);
   const info = plaisioEpilogis(x);
-  assert.ok(info.includes('Δωμάτιο &lt;1&gt;') && info.includes('<b>9 m²</b>') && info.includes('ΝΟΚ άρθρο 12 &lt;δόμηση&gt;') && info.includes('<li>n9</li>'));
+  assert.ok(info.includes('Δωμάτιο &lt;1&gt;') && info.includes('<b class="k-entono">9 m²</b>') && info.includes('ΝΟΚ άρθρο 12 &lt;δόμηση&gt;') && info.includes('<li>n9</li>'));
   assert.ok(synola(x).includes('fil over'));
   assert.ok(synola({...x, st: {...x.st, c: 'yps'}}).includes('Χωρίς σύνολα'));
 });

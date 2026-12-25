@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { meEntono } from './entono_selidas.mjs';
 import { esc, fmt, md } from '../../public/v3/morfopoiisi.js';
 
 const SELIDA = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
@@ -24,7 +25,7 @@ test('ίδια αποτελέσματα με τις esc / md / fmt της σελ
   if (!S) { assert.ok(/morfopoiisi\.js/.test(SELIDA), 'η σελίδα δεν τις ορίζει πια ⇒ πρέπει να κάνει import το module'); return; }
   for (const k of KEIMENA) {
     assert.equal(esc(k), S.esc(k), `esc(${String(k)})`);
-    assert.equal(md(k), S.md(k), `md(${String(k)})`);
+    assert.equal(md(k), meEntono(S.md(k)), `md(${String(k)})`);
   }
   for (const a of ARITHMOI) assert.equal(fmt(...a), S.fmt(...a), `fmt(${a.join(', ')})`);
 });
@@ -36,8 +37,8 @@ test('esc: οι πέντε χαρακτήρες της HTML, τίποτε άλλ
 });
 
 test('md: μόνο **έντονο**, πάντα μετά το esc (καμία ετικέτα από το κείμενο)', () => {
-  assert.equal(md('Το **Δ1** δεν περνά'), 'Το <b>Δ1</b> δεν περνά');
-  assert.equal(md('**<img src=x onerror=1>**'), '<b>&lt;img src=x onerror=1&gt;</b>');
+  assert.equal(md('Το **Δ1** δεν περνά'), 'Το <b class="k-entono">Δ1</b> δεν περνά');
+  assert.equal(md('**<img src=x onerror=1>**'), '<b class="k-entono">&lt;img src=x onerror=1&gt;</b>');
   assert.equal(md('*πλάγια* μένουν'), '*πλάγια* μένουν');
 });
 

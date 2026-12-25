@@ -109,9 +109,9 @@
   --fs-pykn:var(--fs-sm)
 }
 
-/* Έντονο κείμενο = semibold (ADR-0018 §1, εισιτήριο 815): χωρίς κανόνα ο browser δίνει «bolder», δηλαδή 700. Αφορά κάθε <b>
-   χωρίς δικό του βάρος, π.χ. από το v3/morfopoiisi.js και το v3/pinakes_selidas.js· οι κανόνες των σελίδων με κλάση υπερισχύουν. */
-b,strong{font-weight:var(--fw-semibold)}
+/* Έντονο κείμενο = semibold (ADR-0018 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
+   modules που βγάζουν <b> (v3/morfopoiisi.js, v3/pinakes_selidas.js)· οι κανόνες των σελίδων με κλάση και στοιχείο υπερισχύουν. */
+.k-entono{font-weight:var(--fw-semibold)}
 
 /* ---- 3. Κουμπιά: .k-btn (δευτερεύον), .k-btn--kyrio, .k-btn--kindynos ---- */
 .k-btn{
@@ -265,7 +265,7 @@ b,strong{font-weight:var(--fw-semibold)}
 .k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
 .k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
 .k-pinakas tbody tr[aria-selected="true"]>:first-child{box-shadow:inset 3px 0 0 var(--focus)}
-/* Λειτουργία υψηλής αντίθεσης (εισιτήριο 815): ο browser σβήνει το box-shadow και το φόντο, άρα η επιλογή θέλει περίγραμμα
+/* Λειτουργία υψηλής αντίθεσης: ο browser σβήνει το box-shadow και το φόντο, άρα η επιλογή θέλει περίγραμμα
    με χρώμα συστήματος (CSS Color Adjustment 1, «Forced Colors Mode»)· διπλό όταν η σειρά έχει και την εστίαση. */
 @media (forced-colors:active){
   .k-pinakas tbody tr[aria-selected="true"]{outline:2px solid Highlight;outline-offset:-2px}

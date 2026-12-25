@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { meEntono } from './entono_selidas.mjs';
 import { SOVAROTITA, STN, WR, chip, dot, simataSynopsis, worst } from '../../public/v3/katastaseis.js';
 
 const SELIDA = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
@@ -84,7 +85,7 @@ test('simataSynopsis: ίδιο HTML με τη σελίδα (public/index.html), 
   for (const orofoi of [OROFOI, [], OROFOI.slice(1)]) {
     const S = ftiaxe({ orofoi });
     assert.deepEqual(SOVAROTITA, S.SOVAROTITA);
-    for (const v of PROTASEIS) assert.equal(simataSynopsis(v, orofoi), S.simataSynopsis(v), JSON.stringify(v));
+    for (const v of PROTASEIS) assert.equal(simataSynopsis(v, orofoi), meEntono(S.simataSynopsis(v)), JSON.stringify(v));
   }
 });
 

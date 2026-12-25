@@ -1,4 +1,4 @@
-// ΣΧΕΔ-ΕΝΙΑΙΟ-17β (#815, ADR-0018 §1 και §4), στην ΑΛΗΘΙΝΗ σελίδα (Chromium, ψεύτικα δεδομένα): τα <b> των modules έχουν βάρος 600
+// ADR-0018 §1 και §4, στην ΑΛΗΘΙΝΗ σελίδα (Chromium, ψεύτικα δεδομένα): τα <b> των modules έχουν βάρος 600
 // και η επιλεγμένη σειρά του .k-pinakas φαίνεται και σε λειτουργία υψηλής αντίθεσης (forced-colors).
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
