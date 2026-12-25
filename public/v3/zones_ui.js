@@ -10,6 +10,7 @@
 // με προεπιλογές.
 // Πρότυπο: WAI-ARIA disclosure (native <details>) και native buttons, ώστε να δουλεύει με πληκτρολόγιο (WCAG 2.1.1).
 import { trigonaStoixeion } from './parathyro_apomonosis.js';
+import { pigaineSe } from './pigaine_se.js';
 import { simeiaKosmou } from './ylika.js';
 import { zonesOrofou } from './zones_orofou.js';
 
@@ -147,8 +148,7 @@ export function syndeseZones(THREE, v3, riza, { endeixi = {}, epiloges = {} } = 
   d.addEventListener?.('toggle', deixeEndeixi);
 
   const pigaine = async e => {
-    await v3?.epilogi?.polla?.([{ orofos: e.orofos, id: e.a }, { orofos: e.orofos, id: e.b }], 'nea', 'zones');
-    v3?.kamera?.estiasi?.();
+    await pigaineSe(v3, [{ orofos: e.orofos, id: e.a }, { orofos: e.orofos, id: e.b }], 'zones');
   };
 
   return () => {
