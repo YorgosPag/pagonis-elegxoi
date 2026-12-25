@@ -1,4 +1,4 @@
-// TG-ΚΟΥΜΠΙΑ-01 (#545): ο δέκτης των πατημάτων (telegram_paralavi.mjs) και το μητρώο μηνυμάτων (telegram_minymata.mjs),
+// TG-ΚΟΥΜΠΙΑ-01: ο δέκτης των πατημάτων (telegram_paralavi.mjs) και το μητρώο μηνυμάτων (telegram_minymata.mjs),
 // με ΨΕΥΤΙΚΟ Telegram API (τοπικός HTTP server) και ψεύτικο gh. Καμία κλήση στο πραγματικό Telegram ή στο GitHub.
 //   node --test scripts/__tests__/telegram_paralavi.test.mjs
 import assert from 'node:assert/strict';

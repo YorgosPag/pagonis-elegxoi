@@ -288,12 +288,16 @@ export const anaferei = (soma, n, repo = '') =>
   new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\\s*:?\\s+(?:${repo ? diafygi(repo) : '[\\w.-]+/[\\w.-]+'})?#${Number(n)}(?!\\d)`, 'i')
     .test(String(soma || ''));
 /** Το σχόλιο είναι ανάληψη (+1), αποδέσμευση (−1) ή τίποτα (0) για το εισιτήριο n (ΡΟΗ-10, ΡΟΗ-11).
- *  Ανάληψη: «πήρα το #n» · «το πήρε η συνεδρία …» (στο ίδιο το εισιτήριο). Αποδέσμευση: «αφήνω το #n». Χωρίς τόνους / κεφαλαία. */
+ *  Ανάληψη: «πήρα το #n» · «το πήρε η συνεδρία …» · σκέτο «το πήρα» (στο ίδιο το εισιτήριο). Αποδέσμευση: «αφήνω το #n». Χωρίς τόνους / κεφαλαία.
+ *  Δεν είναι ανάληψη: άρνηση («δεν το πήρα»), «το πήρα» με αριθμό άλλου εισιτηρίου, «το πήρα» ως παράθεση μέσα σε εισαγωγικά. */
 export function eidosSxoliou(soma, n) {
   const t = aplo(soma);
   const ar = `#${Number(n)}(?!\\d)`;
   const afino = new RegExp(`αφηνω\\s+(?:το\\s+)?${ar}`, 'u').exec(t);
-  const pira = new RegExp(`πηρα\\s+(?:το\\s+)?${ar}|το\\s+πηρε\\s+η\\s+συνεδρια`, 'u').exec(t);
+  const oxiArnisi = '(?<!(?<!\\p{L})δεν?\\s+(?:το\\s+)?)';
+  const alloEisitirio = `[\\s,:(]*(?:το\\s+)?(?:εισιτηριο\\s+)?(?:[\\w./-]+#\\d|#(?!${Number(n)}(?!\\d))\\d)`;
+  const pira = new RegExp(`${oxiArnisi}πηρα\\s+(?:το\\s+)?${ar}|το\\s+πηρε\\s+η\\s+συνεδρια`
+    + `|${oxiArnisi}(?<![\\p{L}«"“])το\\s+πηρα(?!\\p{L})(?!${alloEisitirio})`, 'u').exec(t);
   if (afino && pira) return afino.index > pira.index ? -1 : 1;   // και τα δύο στο ίδιο σχόλιο: μετρά το τελευταίο
   return afino ? -1 : pira ? 1 : 0;
 }

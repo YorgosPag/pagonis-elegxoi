@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-06 (#104, βήμα 6): το public/v3/episkopisi.js φτιάχνει ΑΚΡΙΒΩΣ το HTML που γράφουν τα overview() / ovsum() της σελίδας
+// ΣΕΛ-MOD-06 (βήμα 6): το public/v3/episkopisi.js φτιάχνει ΑΚΡΙΒΩΣ το HTML που γράφουν τα overview / ovsum της σελίδας
 // στο #ovt / #ovsum. Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει το module.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -60,7 +60,7 @@ const grammes = s => s.trexe(`return [...document.querySelectorAll('#gtomi .tmg'
 const lathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 /**
  * Ενέργεια που ξεκινά ομαλή μετάβαση της κάμερας, και αναμονή ώσπου να τελειώσει: η σελίδα στέλνει 'kamera' στο τέλος
- * κάθε μετάβασης (ploigisi.js). Ακούμε ΠΡΙΝ από την ενέργεια. Αντί για σταθερό χρόνο, που σε αργό CI δεν φτάνει (#669).
+ * κάθε μετάβασης (ploigisi.js). Ακούμε ΠΡΙΝ από την ενέργεια. Αντί για σταθερό χρόνο, που σε αργό CI δεν φτάνει.
  */
 async function meKinisiKameras(s, energeia) {
   await s.trexe(`window.__kameraTelos = false; __v3.on('kamera', function f() { window.__kameraTelos = true; __v3.off('kamera', f); });`);

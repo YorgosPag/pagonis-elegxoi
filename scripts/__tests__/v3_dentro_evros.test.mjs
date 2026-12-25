@@ -1,4 +1,4 @@
-// ΕΠΙΛ-01 (#87) / 3D-ΔΕΝΤΡΟ-02 (#80): Shift + κλικ στο δέντρο = εύρος από την άγκυρα. Καθαρή λογική, χωρίς DOM.
+// ΕΠΙΛ-01 / 3D-ΔΕΝΤΡΟ-02: Shift + κλικ στο δέντρο = εύρος από την άγκυρα. Καθαρή λογική, χωρίς DOM.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './v3_three.mjs';

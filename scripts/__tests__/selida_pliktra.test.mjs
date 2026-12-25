@@ -1,4 +1,4 @@
-// ΣΥΓ-04 (#356) στην ΑΛΗΘΙΝΗ σελίδα, σε Chromium, με ψεύτικα δεδομένα: πλήκτρα του 3D με πραγματικά γεγονότα πληκτρολογίου
+// ΣΥΓ-04 στην ΑΛΗΘΙΝΗ σελίδα, σε Chromium, με ψεύτικα δεδομένα: πλήκτρα του 3D με πραγματικά γεγονότα πληκτρολογίου
 // (CDP) — H / I / Shift+H / Z / Esc / «?» μόνο όσο το 3D έχει την εστίαση, και τα κουμπιά «Εστίαση» / «?» για την αφή.
 // Τη λογική χωρίς browser την ελέγχει το v3_pliktra.test.mjs.
 import assert from 'node:assert/strict';
@@ -87,7 +87,7 @@ test('πλήκτρα του 3D: H / I / Shift+H / Z / Esc / «?» μόνο με 
     const kamera = () => s.trexe(`return JSON.stringify(__v3.kamera.katastasi());`);
     await s.trexe(`__v3.epilogi.katharise(); __v3.kamera.orise({ thesi: [60, 40, 60], stoxos: [0, 0, 0] }, false);`);
     const prin = await kamera();
-    // ΕΙΚ-02 (#530): η σελίδα έχει δικό της «Εστίαση» (#v3fit) ⇒ η γραμμή επιλογής δεν βάζει δεύτερο (ένα κουμπί ανά εντολή)
+    // ΕΙΚ-02: η σελίδα έχει δικό της «Εστίαση» (#v3fit) ⇒ η γραμμή επιλογής δεν βάζει δεύτερο (ένα κουμπί ανά εντολή)
     assert.equal(await s.trexe(`return document.querySelectorAll('.v3-grammi-epilogis [aria-keyshortcuts="F"]').length;`), 0, 'καμία διπλή «Εστίαση»');
     await s.trexe(`document.querySelector('#v3fit').click();`);
     await kanena(1500);

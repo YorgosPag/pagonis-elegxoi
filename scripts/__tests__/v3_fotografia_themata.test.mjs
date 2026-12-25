@@ -1,4 +1,4 @@
-// ΘΕΜ-01 βήμα 5 (#61, #182): φωτογραφία κινητού στο θέμα, Realtime Database (όχι Storage). Χωρίς φυλλομετρητή.
+// ΘΕΜ-01 βήμα 5: φωτογραφία κινητού στο θέμα, Realtime Database (όχι Storage). Χωρίς φυλλομετρητή.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

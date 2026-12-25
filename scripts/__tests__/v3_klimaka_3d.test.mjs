@@ -124,6 +124,9 @@ test('klimaka3d: τα κουμπιά κουμπώνουν ακριβώς στο 
       const p = x === b;
       assert.equal(x.style.background, p ? 'var(--sea)' : 'var(--paper)', `1:${x.dataset.klim}`);
       assert.equal(x.style.color, p ? 'var(--on-sea)' : 'var(--ink)');
+      // το περίγραμμα του πατημένου είναι --sky, ΟΧΙ --sea: στο σκοτεινό θέμα --sea και --paper σχεδόν ταυτίζονται
+      // (1,1:1) — ίδιο φόντο με περίγραμμα θα ήταν αόρατο (WCAG 1.4.11, ≥ 3:1 όπως το .k-btn[aria-pressed="true"]).
+      assert.equal(x.style.borderColor, p ? 'var(--sky)' : 'var(--line)', `περίγραμμα 1:${x.dataset.klim}`);
     }
   }
   assert.equal(t.kliseis.length, KOUMPIA.length);

@@ -1,4 +1,4 @@
-// #126: ειδοποιήσεις ανεβάσματος και στο bot «Έλεγχοι Παγώνης» των συνεργατών (ψεύτικο tg, ποτέ πραγματικό Telegram).
+// ειδοποιήσεις ανεβάσματος και στο bot «Έλεγχοι Παγώνης» των συνεργατών (ψεύτικο tg, ποτέ πραγματικό Telegram).
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,7 +25,7 @@ const pseytiko = ({ apotygxanei = false } = {}) => {
   return { tg, lista };
 };
 
-describe('#126: ποια μηνύματα πάνε στους συνεργάτες', () => {
+describe('ποια μηνύματα πάνε στους συνεργάτες', () => {
   test('μόνο τα τρία μηνύματα ανεβάσματος', () => {
     for (const t of [EPITYXIA, APOTYXIA, ANAKAMPSI, `${ANAKAMPSI}\n${EPITYXIA}`]) assert.ok(giaSynergates(t), t);
     for (const t of ALLA) assert.equal(giaSynergates(t), false, String(t));
@@ -37,7 +37,7 @@ describe('#126: ποια μηνύματα πάνε στους συνεργάτε
   });
 });
 
-describe('#126: αποστολή με ψεύτικο tg', () => {
+describe('αποστολή με ψεύτικο tg', () => {
   test('χωρίς ρύθμιση: όλα μόνο στον Γιώργο, όπως πριν', async () => {
     const g = pseytiko(); const log = [];
     await steileMinymataAnevasmatos([EPITYXIA, ...ALLA.slice(0, 3)], { tg: g.tg, tgSyn: null, log: m => log.push(m) });
@@ -68,7 +68,7 @@ describe('#126: αποστολή με ψεύτικο tg', () => {
   });
 });
 
-describe('#126: ρύθμιση εκτός Git (ψεύτικο DPAPI, ψεύτικο fetch)', () => {
+describe('ρύθμιση εκτός Git (ψεύτικο DPAPI, ψεύτικο fetch)', () => {
   const me = async fn => {
     const F = mkdtempSync(join(tmpdir(), 'synergates-'));
     try { return await fn(F); } finally { rmSync(F, { recursive: true, force: true }); }

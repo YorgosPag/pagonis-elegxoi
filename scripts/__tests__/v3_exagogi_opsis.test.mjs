@@ -1,4 +1,4 @@
-// ΣΥΓ-07 (#367): η καθαρή λογική της εξαγωγής όψης — όριο μεγέθους, επαναφορά του καμβά, έγκυρο PDF, πινακίδα, κλίμακα.
+// ΣΥΓ-07: η καθαρή λογική της εξαγωγής όψης — όριο μεγέθους, επαναφορά του καμβά, έγκυρο PDF, πινακίδα, κλίμακα.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apotypomaMontelou, apotypose, klimakaStoOrio, pdfMeEikona, pediaPinakidas, provoliKaiKlimaka } from '../../public/v3/exagogi_opsis.js';
