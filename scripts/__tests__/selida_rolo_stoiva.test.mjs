@@ -38,7 +38,8 @@ test('ρολό με παραμέτρους: στοίβα στο 0, 50 και 100
       await s.klik(`#kinRola [data-t="${t}"]`);
       // Ακμές και τομή ανανεώνονται όταν ηρεμήσει η εικόνα: περιμένουμε την κατάσταση, όχι χρόνο.
       await s.perimene(`__stoiva().count === ${plithos} && __rec().gemisma.kommenaOla.has(__id()) === ${komeno}
-        && (${plithos} ? Math.abs(__akmi() - (2.2 - ${plithos} * 0.1)) < 0.001 : __akmi() === null)`, `ρολό στο ${t}: αντίτυπα, ακμές, τομή`);
+        && (${plithos} ? Math.abs(__akmi() - (2.2 - ${plithos} * 0.1)) < 0.001 : __akmi() === null)`, `ρολό στο ${t}: αντίτυπα, ακμές, τομή`)
+        .catch(async e => { e.message += ` · βρέθηκαν ${JSON.stringify(await s.trexe('return { plithos: __stoiva().count, akmi: __akmi(), komeno: __rec().gemisma.kommenaOla.has(__id()) };'))}`; throw e; });
     };
     await thesi(0, 20, true);
     await thesi('0.5', 10, false);

@@ -103,6 +103,15 @@ for (const kleisto of [true, false]) test(`τομή (${kleisto ? 'κλειστά
   g.katastrofi();
 });
 
+test('τομή στη φόρτωση: η στοίβα με το κουτί του πρώτου φυλλαρακίου κόβεται σε όλο το ύψος της, πριν κινηθεί', () => {
+  const { rec } = orofos(), g = gemisma(ctxNeo()), bb = rec.feats[STOIVA].bb;
+  rec.feats[STOIVA].bb = [bb[0], bb[4] - 0.1, bb[2], bb[3], bb[4], bb[5]];   // χωρίς στοιχείο κουρτίνας: μόνο το πάνω φυλλαράκι
+  g.vale(rec); g.kommena(rec, [orizontio(0.7)]);
+  assert.ok(rec.gemisma.kommenaOla.has(STOIVA));
+  konta(rec.gemisma.koutia[STOIVA].min.y, bb[1], 'όλο το ύψος της στοίβας');
+  g.katastrofi();
+});
+
 test('τομή: κίνηση χωρίς ενεργή τομή δεν κοστίζει τίποτα· η επόμενη τομή τη βρίσκει', () => {
   const { rec, sto } = orofos(), g = gemisma(ctxNeo());
   g.vale(rec);
