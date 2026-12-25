@@ -123,3 +123,11 @@ test('ΑΚΜΕΣ-ΚΟΥΦ-01: σε ξυστή γωνία το κοντινό π�
     for (const rolos of Object.keys(L.OFFSET_ROLOU)) assert.ok(pisw(OFFSET_KONTA, d, rad(t)) < pisw(L.OFFSET_ROLOU[rolos], d, rad(t)), `συμπτωματικό με «${rolos}»: το κοντινό μπροστά (d ${d}, θ ${t}°)`);
   }
 });
+
+test('ΠΑΡ-01: το υλικό των κοντινών παίρνει αδιαφάνεια και χρώμα από τις κοινές σταθερές υλικού', async () => {
+  const { YLIKO_KONTA } = await import('../../public/v3/koufomata3d.js');
+  const S = await import('../../public/v3/stathera_ylikou.js');
+  assert.ok(Object.isFrozen(YLIKO_KONTA));
+  assert.deepEqual(YLIKO_KONTA, { adiafaneiaTzamiou: S.ADIAFANEIA_TZAMIOU, xromaXoris: S.XROMA_XORIS_YLIKO });
+  assert.deepEqual([S.ADIAFANEIA_TZAMIOU, S.XROMA_XORIS_YLIKO], [0.32, '#999999'], 'οι σημερινές προεπιλογές μένουν ίδιες');
+});
