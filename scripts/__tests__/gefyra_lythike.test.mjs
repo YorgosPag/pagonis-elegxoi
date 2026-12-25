@@ -69,3 +69,11 @@ test('ΓΕΦ-ΛΥΘ-01: keimenoLythike χωρίς πραγματικά στοι�
   assert.match(k, /^Λύθηκε;/);
   assert.match(k, /sha 0123456789ab/);
 });
+
+test('ΓΕΦ-ΛΥΘ-01: globalIdsApoOrofous — κλειδιά του stoixeia· χαλασμένος όροφος = σφάλμα', async () => {
+  const { globalIdsApoOrofous } = await import('../gefyra_lythike.mjs');
+  const s = globalIdsApoOrofous([JSON.stringify({ stoixeia: { [A]: {}, x: {} } }), JSON.stringify({ stoixeia: { [B]: {} } })]);
+  assert.deepEqual([...s].sort(), [A, B].sort());
+  assert.throws(() => globalIdsApoOrofous(['{']), /μη έγκυρο JSON/);
+  assert.throws(() => globalIdsApoOrofous([JSON.stringify({ stoixeia: [] })]), /λείπουν τα stoixeia/);
+});

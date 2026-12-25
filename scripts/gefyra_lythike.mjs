@@ -73,3 +73,18 @@ export async function gyrosLythike(d) {
   d.mnimi.valeLythikeSha(sha);
   return { mpikan, vgikan };
 }
+
+/**
+ * Τα GlobalId μιας δημοσιευμένης έκδοσης από τα κείμενα JSON των ορόφων (/dedomena3d/<έργο>/orofoi/*, πεδίο json):
+ * τα κλειδιά του stoixeia. Σφάλμα αν κάποιος όροφος δεν διαβάζεται: μισή έκδοση θα έβγαζε ψεύτικα «λύθηκε;».
+ */
+export function globalIdsApoOrofous(keimena) {
+  const ids = new Set();
+  for (const [i, k] of [...keimena].entries()) {
+    let d;
+    try { d = JSON.parse(k); } catch { throw new Error(`όροφος ${i}: μη έγκυρο JSON`); }
+    if (!d?.stoixeia || typeof d.stoixeia !== 'object' || Array.isArray(d.stoixeia)) throw new Error(`όροφος ${i}: λείπουν τα stoixeia`);
+    for (const g of Object.keys(d.stoixeia)) if (IFC_GUID.test(g)) ids.add(g);
+  }
+  return ids;
+}
