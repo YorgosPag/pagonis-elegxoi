@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
+import { anoixeMeletiSelida, domatiaOrofou, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
 import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
 import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
 
@@ -100,6 +100,48 @@ test('ανοίγει ΜΟΝΟ τον όροφο 2 με κουτί από τον 
   assert.deepEqual(k.min.map(r3), [-46.217, 2.5, 21.806]);
   assert.deepEqual(k.max.map(r3), [-37.667, 6, 31.031], 'χωρίς πλάκα οροφής στον όροφο: ως την επόμενη στάθμη');
   assert.ok(log.some(x => x[0] === 'orizontia' && x[1] === false));
+});
+
+// ψεύτικο GLB δωματίων (ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ): δύο δωμάτια στον όροφο 2, ένα στον 1
+const DOMATIA = [
+  { kod: 'Δ-1', eidos: 'ΔΩΜΑΤΙΟ', ly: 'ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ', zoni: 'ΔΩΜΑΤΙΑ K-QQ-2.03', gid: 'R1', f: '2', bb: [-45, 3, 26, -42, 5.85, 30] },
+  { kod: 'Δ-2', eidos: 'ΔΩΜΑΤΙΟ', ly: 'ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ', zoni: 'ΔΩΜΑΤΙΑ K-QQ-2.03', gid: 'R2', f: '2', bb: [-42, 3, 26, -39, 5.85, 30] },
+  { kod: 'Δ-3', eidos: 'ΔΩΜΑΤΙΟ', ly: 'ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ', gid: 'R3', f: '1', bb: [-45, 0, 26, -42, 2.85, 30] },
+];
+const DB = glb(DOMATIA);
+
+test('δωμάτια του ορόφου από το GLB δωματίων· χωρίς αυτό, με άλλο sha256 ή με σφάλμα ⇒ [] (το 3D δεν σταματά)', async () => {
+  const idx = { ...euretirio, domatia: { arxeio: 'montelo_3d_domatia.glb', sha256: sha(DB) } };
+  const log = [];
+  const fortosi = async id => { log.push(id); return apoB64(DB); };
+  const d = await domatiaOrofou({ euretirio: idx, fortosi, orofos: '2' });
+  assert.deepEqual(d.map(f => f.gid), ['R1', 'R2']);
+  assert.deepEqual(log, ['domatia']);
+  assert.deepEqual(await domatiaOrofou({ euretirio, fortosi, orofos: '2' }), [], 'χωρίς κλειδί στο ευρετήριο');
+  assert.equal(log.length, 1, 'και χωρίς λήψη από τη βάση (όριο του Spark)');
+  assert.deepEqual(await domatiaOrofou({ euretirio: { domatia: { sha256: '0'.repeat(64) } }, fortosi, orofos: '2' }), [], 'άλλο sha256');
+  const w = console.warn; console.warn = () => {};
+  try {
+    assert.deepEqual(await domatiaOrofou({ euretirio: idx, fortosi: async () => { throw new Error('λείπει'); }, orofos: '2' }), []);
+  } finally { console.warn = w; }
+});
+
+test('η σελίδα φορτώνει τα δωμάτια του ορόφου του ακινήτου και τα δίνει στο πλαίσιο (ταύτιση δωματίων)', async () => {
+  const log = [];
+  const idx = { ...euretirio, domatia: { sha256: sha(DB) } };
+  const pg = { index: async () => idx, pigi: async id => { log.push(['pigi', id]); return apoB64(id === 'domatia' ? DB : XB); } };
+  const a = await anoixeMeletiSelida({}, { piges: pg, kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) });
+  assert.equal(a.ok, true, a.minima);
+  assert.deepEqual(a.domatiaFeats.map(f => f.gid), ['R1', 'R2']);
+  const doc = psevtikoDoc(), goneas = doc.createElement('div');
+  const meleti = { rooms: [{ global_id: 'R1', p: [[0, 0], [300, 0], [300, 400], [0, 400]] }, { global_id: 'R2', p: [[300, 0], [600, 0], [600, 400], [300, 400]] }] };
+  let pl = null;
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'K-QQ-2.03', meleti, three: async () => ({}),
+    stroseis: ({ plaisio }) => { pl = plaisio; return { position: { set() {} }, scale: { setScalar() {} } }; },
+    anoixe: async () => ({ ok: true, v3: { ...psevtikosV3([]), stroseis: { vale: () => () => {} } }, xoroiFeats: XOROI.slice(0, 2), domatiaFeats: a.domatiaFeats, euretirio: idx, orofos: '2' }) });
+  await p.deixe(true);
+  assert.equal(pl?.pigi, 'domatia');
+  assert.deepEqual([Math.round(pl.x0 * 1000) / 1000, Math.round(pl.y0 * 1000) / 1000, pl.zevgi], [-45, -30, 2]);
 });
 
 test('το GLB χώρων διαβάζεται μία φορά από τη βάση (μνήμη), οι όροφοι περνούν όπως είναι', async () => {

@@ -1,5 +1,5 @@
-// ΜΕΛ-ΕΠΙΛ-01 (#497): κλικ σε έπιπλο των στρώσεων της μελέτης πάνω στον v3 → επιλέγεται το έπιπλο (και τονίζεται).
-// ΜΕΛ-ΑΝΑΠΤ-01 (#493): το πλαίσιο του v3 κρύβεται / δείχνεται από το deixe(), ώστε τα Αναπτύγματα να μένουν μόνα τους.
+// ΜΕΛ-ΕΠΙΛ-01: κλικ σε έπιπλο των στρώσεων της μελέτης πάνω στον v3 → επιλέγεται το έπιπλο (και τονίζεται).
+// ΜΕΛ-ΑΝΑΠΤ-01: το πλαίσιο του v3 κρύβεται / δείχνεται από το deixe, ώστε τα Αναπτύγματα να μένουν μόνα τους.
 // Πραγματικό three (το ίδιο του v3), ψεύτικος καμβάς και ψεύτικο DOM: χωρίς WebGL, χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -91,7 +91,7 @@ function psevtikoDoc() {
   return { createElement: ftiaxe };
 }
 
-test('πλαίσιο: ο v3 με τις στρώσεις της μελέτης δίνει στη σελίδα επιλογή επίπλου (otanEpilogi), και deixe(false) κρύβει το πλαίσιο (#493)', async () => {
+test('πλαίσιο: ο v3 με τις στρώσεις της μελέτης δίνει στη σελίδα επιλογή επίπλου (otanEpilogi), και deixe(false) κρύβει το πλαίσιο', async () => {
   const { riza } = omadaStroseon(), camera = kamera(), cv = psevtikosKamvas(), epilogi = [];
   const doc = psevtikoDoc(), goneas = doc.createElement('div');
   const v3 = { styl: s => s, tomi: {}, stroseis: { vale: () => () => {} },

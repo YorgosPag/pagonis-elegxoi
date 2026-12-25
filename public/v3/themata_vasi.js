@@ -1,4 +1,4 @@
-// ΣΥΝ-01 (#56 / #61 σημ. 7): ΚΟΙΝΑ θέματα 3D για όλη την ομάδα, στη Realtime Database (όπως BIMcollab / ACC Issues):
+// ΣΥΝ-01 (θέματα ελέγχου, σημ. 7): ΚΟΙΝΑ θέματα 3D για όλη την ομάδα, στη Realtime Database (όπως BIMcollab / ACC Issues):
 // themata/<έργο>/<guid> = { json, katastasi, ypefthynos, uid, stigmiotypo?, sxolia/<guid> = { uid, syggrafeas, keimeno, imerominia, opsi? } }.
 // Ζωντανή ακρόαση (onValue), αισιόδοξη εμφάνιση (η αλλαγή φαίνεται αμέσως, γυρίζει πίσω αν η βάση την αρνηθεί).
 // Τα κοινά πεδία (κατάσταση, υπεύθυνος, σχόλια) είναι ΞΕΧΩΡΙΣΤΟΙ κόμβοι, ώστε οι κανόνες (database.rules.json) να ελέγχουν:

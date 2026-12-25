@@ -1,4 +1,4 @@
-// ΚΑΤΑΣΤ-ΦΑΚ-01 (#577): κοινή διαδρομή κατάστασης του χρήστη για τα scripts που έγραφαν στο `LOCALAPPDATA || '.'`
+// ΚΑΤΑΣΤ-ΦΑΚ-01: κοινή διαδρομή κατάστασης του χρήστη για τα scripts που έγραφαν στο `LOCALAPPDATA || '.'`
 // (στο Linux/cloud, χωρίς LOCALAPPDATA, αυτό έγραφε μέσα στο ίδιο το repository). Ποτέ ο τρέχων φάκελος ('.').
 //   Windows: %LOCALAPPDATA%
 //   αλλιώς, κατά XDG Base Directory: $XDG_STATE_HOME, αλλιώς ~/.local/state

@@ -1,7 +1,7 @@
 // #116 φάσεις 1–2: koino.css — tokens ίδια με τις σελίδες, αντίθεση ≥ 4.5:1 (WCAG 2.2 §1.4.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const ana = (p) => readFileSync(new URL(`../../public/${p}`, import.meta.url), 'utf8');
 const css = ana('koino.css');
@@ -53,7 +53,7 @@ const ZEVGARIA = [
   ['--mute', '--bg'], ['--mute', '--card'], ['--mute', '--panel'],
   ['--okc', '--okb'], ['--wac', '--wab'], ['--fac', '--fab'], ['--inc', '--inb'],
   ['--on-orange', '--orange'], ['--on-orange', '--orange-hover'],
-  ['--white', '--danger'], ['--on-sea', '--sea'],
+  ['--white', '--danger'], ['--on-sea', '--sea'], ['--on-sea-mute', '--sea'],
 ];
 for (const thema of ['fotino', 'skoteino']) {
   test(`αντίθεση κειμένου ≥ 4.5:1 — ${thema}`, () => {
@@ -84,6 +84,21 @@ test('τα κουμπιά χρησιμοποιούν μόνο tokens και έχ
 test('καμία σελίδα δεν ορίζει δικό της .btn ή .k-btn', () => {
   for (const p of ['index.html', 'meleti.html', 'fortotis.css']) {
     assert.doesNotMatch(ana(p), /(^|[\s,}])\.(k-)?btn[\s{.:,[]/m, p);
+  }
+});
+
+// ---- ADR-0018 (#804): τα χειρόγραφα css παίρνουν μορφή μόνο από tokens ----
+test('επιλογή σε λίστα: το ίδιο «πατημένο» με τα κουμπιά (ADR-0018)', () => {
+  assert.match(css, /\.k-epilogi\[aria-selected="true"\]\{background:var\(--sea\);color:var\(--on-sea\);box-shadow:inset 0 0 0 1px var\(--sky\)\}/);
+});
+
+test('anazitisi, fortotis, platos: κανένα μέγεθος, γωνία, βάρος ή χρώμα με το χέρι (ADR-0018)', () => {
+  for (const p of ['anazitisi.css', 'fortotis.css', 'platos.css']) {
+    const k = ana(p).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(k, /#[0-9a-f]{3,8}\b(?=[^{}]*\})|rgba?\(/i, `${p}: χρώμα`);
+    assert.doesNotMatch(k, /font(-size)?:[^;}]*\d(px|rem)/, `${p}: μέγεθος`);
+    assert.doesNotMatch(k, /border-radius:[^;}]*\dpx/, `${p}: γωνία`);
+    assert.doesNotMatch(k, /font-weight:\d/, `${p}: βάρος`);
   }
 });
 
@@ -119,6 +134,53 @@ test('φάση 2: πυκνότητα πίνακα 48 / 32 / 24 px (Carbon)', () 
   assert.match(fasi2, /\.k-pinakas td,\.k-pinakas th\{height:48px/);
   assert.match(fasi2, /data-pykn="simpagis"\] td[^{]*\{height:32px\}/);
   assert.match(fasi2, /data-pykn="pykni"\] td[^{]*\{height:24px/);
+});
+
+test('ADR-0018 §4: επιλεγμένη σειρά πίνακα — κείμενο ≥ 4.5:1, γραμμή ≥ 3:1 πάνω στο --hover', () => {
+  assert.match(css, /tr\[aria-selected="true"\]\{background:var\(--hover\)\}/);
+  assert.match(css, /tr\[aria-selected="true"\]>:first-child\{box-shadow:inset 3px 0 0 var\(--focus\)\}/);
+  for (const thema of ['fotino', 'skoteino']) {
+    assert.ok(antithesi(xroma('--ink', thema), xroma('--hover', thema)) >= 4.5, `--ink ${thema}`);
+    assert.ok(antithesi(xroma('--focus', thema), xroma('--hover', thema)) >= 3, `--focus ${thema}`);
+  }
+});
+
+/** Βάρη εκτός ADR-0018 §1 σε κώδικα: ιδιότητα font-weight / fontWeight, συντομογραφία font, tokens light / bold. */
+function lathosVari(k) {
+  const v = [];
+  for (const m of k.matchAll(/font-?weight['"]?\s*:\s*['"]?([^;,}'"`\n]*)/gi)) {
+    if (!/^(400|600|var\(--fw-(regular|semibold)\)|inherit)(\s*!important)?$/.test(m[1].trim())) v.push(m[0]);
+  }
+  for (const m of k.matchAll(/(?<![\w-])font['"]?\s*:\s*['"`]?([^;}'"`\n]*)/g)) {
+    // αριθμός χωρίς μονάδα που δεν είναι διάστιχο (/1.2) = βάρος
+    const varos = m[1].replace(/var\([^)]*\)/g, ' ').match(/(?<![\w./-])(?:bold(?:er)?|lighter|\d+)(?![\w.%-])/gi) ?? [];
+    if (varos.some((x) => x !== '400' && x !== '600')) v.push(m[0]);
+  }
+  return [...v, ...(k.match(/--fw-(?:light|bold)/g) ?? [])];
+}
+
+test('ADR-0018 §1: ο έλεγχος των βαρών πιάνει κάθε μορφή', () => {
+  for (const k of ['font: 700 12px/1.2 Inter', "font: '700 12px/1.2 Inter'", 'font:italic 500 var(--fs-xs) var(--font)', 'font:bold 12px Inter',
+    'font-weight: 500', 'font-weight:300', 'font-weight:800;', "fontWeight: '900'", 'fontWeight: 700,', 'font-weight:bolder', 'font:var(--fw-bold) 12px Inter']) {
+    assert.notDeepEqual(lathosVari(k), [], k);
+  }
+  for (const k of ['font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font)', "font: '600 12px/1.4 Inter'", 'font:400 12px/18px Inter', "font: 'inherit'",
+    'font:var(--fs-sm) var(--font)', 'font-weight:600', 'font-weight:var(--fw-regular)', "fontWeight: 'var(--fw-semibold)'", 'font-weight:inherit}']) {
+    assert.deepEqual(lathosVari(k), [], k);
+  }
+});
+
+test('ADR-0018 §1: δύο βάρη γραμμάτων — μόνο 400 / 600 (ή τα tokens τους, ή inherit) στα modules', () => {
+  const v3 = readdirSync(new URL('../../public/v3/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `v3/${f}`);
+  const rizas = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.js'));
+  for (const f of [...v3, ...rizas]) assert.deepEqual(lathosVari(ana(f)), [], f);
+});
+
+test('ADR-0018 §1: το έντονο κείμενο των modules έχει την κλάση k-entono, με βάρος 600', () => {
+  assert.match(ana('koino.css'), /^\.k-entono\{font-weight:var\(--fw-semibold\)\}$/m);
+  for (const f of readdirSync(new URL('../../public/v3/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
+    assert.doesNotMatch(ana(`v3/${f}`), /<(?:b|strong)>/, `${f}: σκέτο <b> παίρνει 700 από τον browser`);
+  }
 });
 
 test('φάση 2: το πάνελ κρύβει το σώμα όταν είναι κλειστό, η κεφαλίδα μένει', () => {

@@ -1,8 +1,8 @@
-// ΕΠΙΛ-02 (#134): σύνολο και μέρη (IfcRelAggregates), όπως το Revit / Navisworks: κλικ = το ΣΥΝΟΛΟ (όλο το κάγκελο),
+// ΕΠΙΛ-02: σύνολο και μέρη (IfcRelAggregates), όπως το Revit / Navisworks: κλικ = το ΣΥΝΟΛΟ (όλο το κάγκελο),
 // Tab = τα μέρη του ένα ένα, διπλό κλικ = ένα επίπεδο πιο μέσα προς ό,τι είναι κάτω από τον δείκτη, Esc = ένα επίπεδο πίσω.
 // Τα σύνολα μπορεί να είναι σε ΠΟΛΛΑ επίπεδα (σκάλα → κάγκελο → ράβδοι). Καθαρή λογική, χωρίς three.js και χωρίς DOM.
 // Ο γονέας είναι ΕΝΑ πεδίο, το `goneas` (το ίδιο που διαβάζει το logiki.omadaStoixeiou): GlobalId του στοιχείου-συνόλου,
-// ΜΟΝΟ σύνολα στοιχείων, ποτέ χωρική ιεραρχία (όροφος, χώρος). Το γράφει η εντολή glb-klasi του pagonis-bim (#170), μαζί
+// ΜΟΝΟ σύνολα στοιχείων, ποτέ χωρική ιεραρχία (όροφος, χώρος). Το γράφει η εντολή glb-klasi του pagonis-bim, μαζί
 // με τα `ifc` / `typos`. ΟΧΙ το `p`: αυτό είναι η διαδρομή της σκηνής (kpath της σελίδας), όχι σύνολο·
 // τίποτα δεν μαντεύεται από το όνομα (Κ-099). Ένα στοιχείο με gid ίσο με το κλειδί ενός συνόλου είναι η «κεφαλή» του.
 // Όριο φάσης 1: τα ids είναι ανά όροφο, άρα σύνολο που απλώνεται σε δύο ορόφους χωρίζεται σε δύο.
@@ -10,8 +10,8 @@ import { kyklosTab } from './logiki.js';
 
 export const goneasApoPedio = f => (typeof f?.goneas === 'string' && f.goneas ? f.goneas : null);
 
-// #732: γονείς ΧΩΡΙΣ γεωμετρία (π.χ. ο κόμβος κουρτίνας του ρολού) δεν είναι features, άρα η αλυσίδα κοβόταν εκεί. Ο δικός τους
-// γονέας έρχεται από το ευρετήριο (`goneis[].goneas`, glb-klasi, pagonis-bim#439). Δένονται ΜΟΝΟ γονείς της ίδιας κλάσης, από
+// γονείς ΧΩΡΙΣ γεωμετρία (π.χ. ο κόμβος κουρτίνας του ρολού) δεν είναι features, άρα η αλυσίδα κοβόταν εκεί. Ο δικός τους
+// γονέας έρχεται από το ευρετήριο (`goneis[].goneas`, glb-klasi). Δένονται ΜΟΝΟ γονείς της ίδιας κλάσης, από
 // τις SYNECHEIS: φυλλαράκι → κουρτίνα → ρολό, αλλά όχι ρολό → παράθυρο (το κλικ θα έπιανε και το κούφωμα).
 export const SYNECHEIS = Object.freeze(['IfcShadingDevice']);
 const PROGONOI = new WeakMap();    // features ορόφου → Map GlobalId γονέα → GlobalId του δικού του γονέα
@@ -33,7 +33,7 @@ const EYRETIRIO = new WeakMap();   // Map συνόλων → { synoloTou: Map id
 /**
  * Σύνολα ενός ορόφου: Map κλειδί → {kleidi, kefali: id | null, goneas: κλειδί | null, paidia: [id | κλειδί…]}.
  * paidia = τα ΑΜΕΣΑ παιδιά με σειρά δείκτη: στοιχεία (id) και υπο-σύνολα (κλειδί, στη θέση της κεφαλής τους).
- * Υπο-σύνολο δένεται σε γονέα μέσω της κεφαλής του (το `goneas` της) ή, χωρίς κεφαλή, μέσω του diloseGoneis (#732).
+ * Υπο-σύνολο δένεται σε γονέα μέσω της κεφαλής του (το `goneas` της) ή, χωρίς κεφαλή, μέσω του diloseGoneis.
  * Κύκλος (A → B → A): η ακμή που θα τον έκλεινε αγνοείται, οπότε κανένα σύνολο δεν χάνεται. Σύνολο χωρίς κανένα παιδί δεν είναι σύνολο. Ένα πέρασμα με ευρετήριο.
  */
 export function synola(feats, goneasTou = goneasApoPedio) {
@@ -53,7 +53,7 @@ export function synola(feats, goneasTou = goneasApoPedio) {
   for (const k of kleidia) m.set(k, { kleidi: k, kefali: kefales.get(k) ?? null, goneas: null, paidia: [] });
   for (const [k, id] of kefales) synoloTou.set(id, k);
   const kyklos = (apo, pros) => { for (const ida = new Set(); apo != null && !ida.has(apo); apo = m.get(apo).goneas) { if (apo === pros) return true; ida.add(apo); } return false; };
-  /** Σύνολο χωρίς κεφαλή: παιδί του δικού του γονέα, στη θέση του πρώτου του μέρους (#732). */
+  /** Σύνολο χωρίς κεφαλή: παιδί του δικού του γονέα, στη θέση του πρώτου του μέρους. */
   const dese = k => {
     const x = m.get(k), g = progonoi?.get(k);
     if (g == null || x.kefali != null || x.goneas != null || kyklos(g, k)) return;

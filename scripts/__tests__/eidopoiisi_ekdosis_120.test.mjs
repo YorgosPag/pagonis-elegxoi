@@ -1,4 +1,4 @@
-// #120: «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα, και με ανέβασμα μόνο δεδομένων (#110).
+// Ειδοποίηση έκδοσης: «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα, και με ανέβασμα μόνο δεδομένων.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apofasiEpityxias, kleidiEidopoiisis } from '../eidopoiiseis_anevasmatos.mjs';

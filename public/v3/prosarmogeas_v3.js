@@ -1,4 +1,4 @@
-// ΘΕΜ-01 (#61): ΠΡΟΣΑΡΜΟΓΕΑΣ του viewer v3 για τα θέματα BCF (themata_bcf.js). Κάθε 3D του site δίνει τις ίδιες τέσσερις
+// ΘΕΜ-01: ΠΡΟΣΑΡΜΟΓΕΑΣ του viewer v3 για τα θέματα BCF (themata_bcf.js). Κάθε 3D του site δίνει τις ίδιες τέσσερις
 // λειτουργίες, ώστε το module θεμάτων και το παράθυρο να είναι ΕΝΑ (Κ-099): epilegmena() · opsi() · pigaineSeOpsi() ·
 // stigmiotypo(). Εδώ μόνο ανάγνωση από το v3 (επιλογή, αποθηκευμένη όψη, καμβάς)· καμία δική του κατάσταση.
 import { einaiIfcGuid } from './themata.js';
@@ -7,7 +7,7 @@ import { gidLista } from './logiki.js';
 export function prosarmogeasV3(v3) {
   /**
    * Τα επιλεγμένα στοιχεία: IfcGuid (GlobalId του IFC, BCF Components) μοναδικά· xoris_gid = πόσα δεν έχουν GlobalId.
-   * Στοιχείο από ενωμένα κομμάτια (gid = λίστα, #147) δίνει ΟΛΑ τα GlobalId του, ένα Component το καθένα.
+   * Στοιχείο από ενωμένα κομμάτια (gid = λίστα) δίνει ΟΛΑ τα GlobalId του, ένα Component το καθένα.
    */
   function epilegmena() {
     const gid = new Set();

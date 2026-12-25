@@ -1,4 +1,4 @@
-// #732 στην ΑΛΗΘΙΝΗ σελίδα, σε Chromium, με ψεύτικα δεδομένα: ο γονέας χωρίς γεωμετρία έρχεται από το `goneis` του ευρετηρίου.
+// Στην ΑΛΗΘΙΝΗ σελίδα, σε Chromium, με ψεύτικα δεδομένα: ο γονέας χωρίς γεωμετρία έρχεται από το `goneis` του ευρετηρίου.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 120_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 
-test('#732: στη σελίδα το φυλλαράκι ανήκει στο ρολό, μέσω της κουρτίνας χωρίς γεωμετρία', EPILOGES, async () => {
+test('στη σελίδα το φυλλαράκι ανήκει στο ρολό, μέσω της κουρτίνας χωρίς γεωμετρία', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ rolo: true }), query: '?provoli=3d', allagi });
   try {
     await s.perimene(`window.__v3 && document.querySelector('#v3msg').hidden && __v3.stoixeia('1').length`);

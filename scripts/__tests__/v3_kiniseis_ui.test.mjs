@@ -1,4 +1,4 @@
-// ΚΙΝ-02 (#528): public/v3/kiniseis_ui.js — κουμπιά «Ρολά» / «Έπιπλα» με ψεύτικο DOM και ψεύτικους ελεγκτές.
+// ΚΙΝ-02: public/v3/kiniseis_ui.js — κουμπιά «Ρολά» / «Έπιπλα» με ψεύτικο DOM και ψεύτικους ελεγκτές.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { syndeseKinisi, syndeseKiniseis, posostoApoT, grammiChoris, grammesChoris, synopsiChoris } from '../../public/v3/kiniseis_ui.js';
@@ -120,4 +120,16 @@ test('ΚΙΝ-04 (έλεγχος): η σύνοψη μετρά ρολά / έπιπ
   assert.deepEqual(el.ul.paidia.map(li => li.textContent), ['Ο2 · σύνολο G (16 μέρη): χωρίς άρθρωση στο IFC × 7', 'Ο2 · G9: άλλος λόγος']);
   assert.equal(synopsiChoris([rolo], ['έπιπλο', 'έπιπλα']), 'Χωρίς πηγή (1): 1 έπιπλο χωρίς άρθρωση');
   assert.equal(synopsiChoris([]), 'Χωρίς πηγή (0)');
+});
+
+test('σύνοψη: ρολό που κινείται με τα φυλλαράκια του μοντέλου δεν μετρά στο «Χωρίς πηγή»', () => {
+  const k = { orofos: 'Ο1', onoma: 'Α', logos: 'ρολό χωρίς παραμέτρους', kineitai: true }, x = { orofos: 'Ο1', onoma: 'Β', logos: 'λ', xorisArthrosi: true };
+  const on = ['ρολό', 'ρολά'];
+  assert.equal(synopsiChoris([k], on), '1 ρολό κινείται με τα φυλλαράκια του μοντέλου');
+  assert.equal(synopsiChoris([k, k, x], on), 'Χωρίς πηγή (1): 1 ρολό χωρίς άρθρωση · 2 ρολά κινούνται με τα φυλλαράκια του μοντέλου');
+  assert.equal(synopsiChoris([{ ...k, xorisArthrosi: true }, x], on), 'Χωρίς πηγή (1): 1 ρολό χωρίς άρθρωση · 1 ρολό κινείται με τα φυλλαράκια του μοντέλου', 'όποιο κινείται δεν μετρά δύο φορές');
+  const el = omada();
+  syndeseKinisi(el, elegktis({ plithos: 1, choris: [k] }), { onomata: on })();
+  assert.doesNotMatch(el.summary.textContent, /Χωρίς πηγή/);
+  assert.deepEqual(el.ul.paidia.map(li => li.textContent), ['Ο1 · Α: ρολό χωρίς παραμέτρους'], 'ο λόγος μένει στη λίστα');
 });

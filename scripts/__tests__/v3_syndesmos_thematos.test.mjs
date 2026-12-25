@@ -1,4 +1,4 @@
-// ΘΕΜ-01 (#61) σημείο 21: σύνδεσμος θέματος — καθαρή λογική.
+// ΘΕΜ-01 σημείο 21: σύνδεσμος θέματος — καθαρή λογική.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { diavaseSyndesmo, ftiaxeSyndesmo } from '../../public/v3/syndesmos_thematos.js';

@@ -1,4 +1,4 @@
-// TG-ΚΟΥΜΠΙΑ-01 (#545): ο δέκτης των πατημάτων (telegram_paralavi.mjs) σε δικό του worker thread του egkriseis_telegram.mjs,
+// TG-ΚΟΥΜΠΙΑ-01: ο δέκτης των πατημάτων (telegram_paralavi.mjs) σε δικό του worker thread του egkriseis_telegram.mjs,
 // ώστε κάθε πάτημα να παίρνει απάντηση σε δευτερόλεπτα, όσο κι αν μπλοκάρει το κύριο νήμα σε spawnSync.
 // Το κλειδί έρχεται μόνο από τη μνήμη (workerData), ποτέ από αρχείο ή γραμμή εντολών. Ξεκινά μόνο από το
 // egkriseis_telegram.mjs (κλείδωμα μίας διεργασίας εκεί: ένας μόνο getUpdates κάθε φορά). Δεν εισάγει ποτέ το

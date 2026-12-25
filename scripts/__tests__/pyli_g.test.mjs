@@ -1,4 +1,4 @@
-// ΠΥΛΗ-Γ (#436): η πύλη του bot (pyli_g.mjs). Ψεύτικο gh και ψεύτικο Telegram· καμία κλήση στα πραγματικά.
+// ΠΥΛΗ-Γ: η πύλη του bot (pyli_g.mjs). Ψεύτικο gh και ψεύτικο Telegram· καμία κλήση στα πραγματικά.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -194,7 +194,7 @@ describe('gyrosPylis', () => {
   });
 });
 
-describe('σήμανση ΔΕΚΤΟ εκτός αρχής (#446)', () => {
+describe('σήμανση ΔΕΚΤΟ εκτός αρχής', () => {
   const ektos = (sha, x = {}) => ({ author_association: 'OWNER', created_at: '2026-12-23T11:00:00Z',
     body: `Έλεγχος Claude: ΔΕΚΤΟ (${sha})\n\nκείμενο\n<!-- elegxos-claude apofasi=dekto sha=${sha} -->`, ...x });
   test('simansiEktosArxis: μόνο μέλος, μόνο αυτό το sha, μόνο εκτός αρχής', () => {
@@ -204,7 +204,7 @@ describe('σήμανση ΔΕΚΤΟ εκτός αρχής (#446)', () => {
     assert.equal(simansiEktosArxis([elegxos('dekto', SHA)], SHA), false);
     assert.equal(simansiEktosArxis([], 'oxi-sha'), false);
   });
-  test('δεν μετρά ως ΔΕΚΤΟ (αγκύρωση #109)· το status εξηγεί γιατί και το log το γράφει μία φορά', async () => {
+  test('δεν μετρά ως ΔΕΚΤΟ· το status εξηγεί γιατί και το log το γράφει μία φορά', async () => {
     assert.equal(apofasiElegxouClaude([ektos(SHA)], SHA).eidos, 'kanena');
     const p = pseytiko({ prs: { [REPO]: [neoPR()] }, sxolia: { [`${REPO}#7`]: [ektos(SHA)] } });
     const d = { ...p.d, mnimi: mnimiPylisStiMnimi(true) };
@@ -279,7 +279,7 @@ describe('ghPylis (ψεύτικο spawnSync)', () => {
     await assert.rejects(() => g.anoixta(), /HTTP 502/);
     assert.equal(await g.diadromes(1, 1), null);
   });
-  test('#576: προσωρινό σφάλμα (ETIMEDOUT) ⇒ νέες προσπάθειες· οριστικό ⇒ καμία', async () => {
+  test('προσωρινό σφάλμα (ETIMEDOUT) ⇒ νέες προσπάθειες· οριστικό ⇒ καμία', async () => {
     let kliseis = 0;
     const anamones = [];
     const trexe = async () => (++kliseis < 3 ? { status: null, stdout: '', stderr: '', error: { message: 'spawn gh ETIMEDOUT' } } : { status: 0, stdout: '[]' });
@@ -290,7 +290,7 @@ describe('ghPylis (ψεύτικο spawnSync)', () => {
     await assert.rejects(() => ghPylis(REPO, () => { kliseis++; return { status: 1, stderr: 'HTTP 404: Not Found' }; }).anoixta(), /404/);
     assert.equal(kliseis, 1);
   });
-  test('#576: το σχόλιο δεν ξαναστέλνεται σε λήξη χρόνου (θα διπλασιαζόταν)', async () => {
+  test('το σχόλιο δεν ξαναστέλνεται σε λήξη χρόνου (θα διπλασιαζόταν)', async () => {
     let kliseis = 0;
     const g = ghPylis(REPO, () => { kliseis++; return { status: null, error: { message: 'spawn gh ETIMEDOUT' } }; }, { perimene: async () => {} });
     await assert.rejects(() => g.sxolio(1, 'x'), /ETIMEDOUT/);
@@ -318,7 +318,7 @@ describe('ruleset του main (.github/ruleset-main.json)', () => {
   });
 });
 
-describe('πύλη σε δικό της worker (#446): ανεξάρτητη από τα αργά βήματα του βρόχου', () => {
+describe('πύλη σε δικό της worker: ανεξάρτητη από τα αργά βήματα του βρόχου', () => {
   test('vroxosPylis: γύρος, αναμονή KATHE_PYLI_MS, ξανά· σφάλμα γύρου δεν σταματά τον βρόχο', async () => {
     const p = pseytiko({ prs: { [REPO]: [neoPR()] }, sfalmaAnoixta: new Set([REPO]) });
     const anamones = [];
@@ -376,7 +376,7 @@ describe('πύλη σε δικό της worker (#446): ανεξάρτητη απ
   });
 });
 
-describe('#576: ειδοποίηση όταν η πύλη αποτυγχάνει στη σειρά', () => {
+describe('ειδοποίηση όταν η πύλη αποτυγχάνει στη σειρά', () => {
   test(`${'ORIO'}: ένα μήνυμα στον ORIO_APOTYXION_PYLIS-οστό αποτυχημένο γύρο, όχι ξανά· ένα όταν επανέλθει`, async () => {
     const sfalmaAnoixta = new Set([REPO]);
     const p = pseytiko({ prs: { [REPO]: [] }, sfalmaAnoixta });

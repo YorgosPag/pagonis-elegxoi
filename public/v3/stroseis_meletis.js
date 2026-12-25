@@ -6,7 +6,8 @@
 // κλάση Plaisio), ύψος από το δάπεδο του ακινήτου. Ο v3 είναι σε μέτρα glTF: x = X, y = ύψος, z = −Y. Άρα η ομάδα των
 // στρώσεων (χτισμένη σε εκ., με z = −y) μπαίνει με κλίμακα 1/k και θέση (x0, στάθμη, −y0).
 // Κάθε τιμή ως παράμετρος: plaisio {x0, y0, ana_metro, stathmi} από τη μελέτη (paragogi.plaisio) ή από τον καλούντα·
-// αλλιώς ευθυγράμμιση του κέντρου των χώρων της μελέτης με το κέντρο του χώρου του ακινήτου στο μοντέλο (bb του IfcSpace).
+// αλλιώς ταύτιση δωματίου με δωμάτιο (rooms[].global_id ↔ IfcSpace των δωματίων του GLB χώρων)· αλλιώς ευθυγράμμιση του
+// κέντρου των χώρων της μελέτης με το κέντρο του χώρου του ακινήτου στο μοντέλο (bb του IfcSpace).
 
 export const PROEPILOGES = Object.freeze({ anaMetro: 100 });
 
@@ -68,9 +69,36 @@ export function oriaXoron(D) {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+const diamesos = a => { const s = [...a].sort((p, q) => p - q), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+/**
+ * Ταύτιση δωματίων: κάθε δωμάτιο της μελέτης με global_id που υπάρχει ως IfcSpace δωματίου (feature με ίδιο gid) δίνει
+ * μια μετατόπιση (κέντρο IfcSpace − κέντρο πολυγώνου / k)· κρατάμε τη διάμεσο, ώστε ένα λάθος δωμάτιο να μη μετακινεί
+ * όλη τη μελέτη (το περίγραμμα του ακινήτου φτάνει ως τη μέση της μεσοτοιχίας και περιέχει ημιυπαίθριους, άρα το κέντρο
+ * του δεν συμπίπτει με το κέντρο των δωματίων). → {x0, y0, zevgi, bb} ή null όταν κανένα δωμάτιο δεν ταυτίζεται.
+ * @param {object} D τα δεδομένα της μελέτης
+ * @param {object[]} feats οι χώροι του GLB χώρων
+ * @param {number} k εκ. ανά μέτρο
+ */
+export function taytisiDomation(D, feats, k) {
+  const ana = new Map();
+  for (const f of Array.isArray(feats) ? feats : []) if (f?.gid && bbOk(f.bb)) ana.set(f.gid, f);
+  const dx = [], dy = [], b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (const r of D?.rooms ?? []) {
+    const f = r?.global_id ? ana.get(r.global_id) : null;
+    const o = f ? oriaXoron({ rooms: [r] }) : null;
+    if (!o) continue;
+    dx.push((f.bb[0] + f.bb[3]) / 2 - (o[0] + o[2]) / 2 / k);
+    dy.push(-(f.bb[2] + f.bb[5]) / 2 - (o[1] + o[3]) / 2 / k);
+    for (let i = 0; i < 3; i++) { b[i] = Math.min(b[i], f.bb[i]); b[i + 3] = Math.max(b[i + 3], f.bb[i + 3]); }
+  }
+  return dx.length ? { x0: diamesos(dx), y0: diamesos(dy), zevgi: dx.length, bb: b } : null;
+}
+
 /**
  * Το πλαίσιο (μετασχηματισμός) της μελέτης προς τον v3. → {ok: true, x0, y0, k, stathmi, pigi} ή {ok: false, minima}.
- * pigi: 'meleti' (paragogi.plaisio) · 'parametros' (r.plaisio) · 'eythygrammisi' (κέντρο χώρων ↔ κέντρο IfcSpace).
+ * pigi: 'meleti' (paragogi.plaisio) · 'parametros' (r.plaisio) · 'domatia' (ταύτιση δωματίων, taytisiDomation· με zevgi)
+ * · 'eythygrammisi' (κέντρο χώρων ↔ κέντρο IfcSpace, όταν το GLB χώρων δεν έχει τα δωμάτια).
  * @param {object} D τα δεδομένα της μελέτης
  * @param {object[]} feats οι χώροι (IfcSpace) του ορόφου από το GLB χώρων
  * Στάθμη (μ.): του πλαισίου, αλλιώς η FFL του ορόφου (ΦΕΡ-ΜΕΛ-01 #532: η μελέτη μετρά από το τελικό δάπεδο, όπως το «Finished
@@ -88,6 +116,8 @@ export function plaisioMeletis(D, feats, { kwd = null, plaisio = null, ffl = nul
   if (dosmeno && Number.isFinite(Number(dosmeno.x0)) && Number.isFinite(Number(dosmeno.y0)) && stathmi != null) {
     return { ok: true, x0: Number(dosmeno.x0), y0: Number(dosmeno.y0), k, stathmi, pigi: D?.paragogi?.plaisio ? 'meleti' : 'parametros' };
   }
+  const t = taytisiDomation(D, feats, k);
+  if (t) return { ok: true, x0: t.x0, y0: t.y0, k, stathmi: stathmi ?? t.bb[1], pigi: 'domatia', zevgi: t.zevgi };
   const o = oriaXoron(D);
   if (!bb || !o) return { ok: false, minima: 'Οι στρώσεις της μελέτης δεν τοποθετούνται: λείπει ο χώρος του ακινήτου στο μοντέλο ή οι χώροι της μελέτης.' };
   const cxB = (bb[0] + bb[3]) / 2, cY = -(bb[2] + bb[5]) / 2;        // κέντρο IfcSpace σε X, Y του IFC (z glTF = −Y)

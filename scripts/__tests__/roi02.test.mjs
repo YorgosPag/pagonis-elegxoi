@@ -171,7 +171,7 @@ describe('synexeia_loridas', () => {
 describe('.claude/settings.json', () => {
   const s = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '.claude', 'settings.json'), 'utf8'));
   test('σύμπτυξη στα 200K, Sonnet και hook SessionStart → synexeia_loridas.mjs', () => {
-    assert.equal(s.autoCompactWindow, 200000);   // #105: με 100K οι συνεδρίες (app/cloud) κολλούσαν σε «Autocompact is thrashing»
+    assert.equal(s.autoCompactWindow, 200000);   // με 100K οι συνεδρίες (app/cloud) κολλούσαν σε «Autocompact is thrashing»
     assert.equal(s.model, 'sonnet');
     const [omada] = s.hooks.SessionStart;
     assert.deepEqual(omada.matcher.split('|').sort(), ['clear', 'compact', 'resume', 'startup']);

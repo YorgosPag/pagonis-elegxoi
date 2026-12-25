@@ -24,11 +24,11 @@ export const ELAXISTI_APOSTASI = PROEPILOGES_PLOIGISIS.elaxistiApostasi;
 export const MEGISTO_ZOOM = PROEPILOGES_PLOIGISIS.megistoZoom;
 
 /** Κοντινό επίπεδο της προοπτικής για απόσταση d από τον στόχο: πάντα πολύ μικρότερο από το d, ώστε να μην κόβεται
- *  η επιφάνεια που κοιτάμε από κοντά (#47), και όσο μεγαλύτερο γίνεται, για ακρίβεια βάθους στα μακρινά. */
+ *  η επιφάνεια που κοιτάμε από κοντά, και όσο μεγαλύτερο γίνεται, για ακρίβεια βάθους στα μακρινά. */
 export const nearGiaApostasi = d => THREE.MathUtils.clamp(d / 50, 0.001, 1);
 
 /**
- * Ζουμ με τη ροδέλα προς την ΕΠΙΦΑΝΕΙΑ κάτω από τον δείκτη (#47). Το OrbitControls προχωρά την προοπτική κάμερα κατά
+ * Ζουμ με τη ροδέλα προς την ΕΠΙΦΑΝΕΙΑ κάτω από τον δείκτη. Το OrbitControls προχωρά την προοπτική κάμερα κατά
  * (1 − κλίμακα) × απόσταση από τον ΣΤΟΧΟ· όταν ο στόχος είναι πίσω από έναν τοίχο (π.χ. στο κέντρο του κτιρίου), η κάμερα
  * περνά μέσα από τον τοίχο. Εδώ, πριν από κάθε βήμα, ο στόχος μπαίνει στο βάθος της επιφάνειας κάτω από τον δείκτη,
  * πάνω στον άξονα της κάμερας (ο προσανατολισμός δεν αλλάζει)· έτσι το βήμα είναι ανάλογο της απόστασης από την
@@ -68,7 +68,7 @@ export function zoomTsimpimatos(controls) {
 }
 
 /**
- * Παράθυρο ζουμ (#47, AutoCAD «ZOOM Window», Revit «Zoom in Region»): η όψη που γεμίζει την προβολή με το ορθογώνιο.
+ * Παράθυρο ζουμ (AutoCAD «ZOOM Window», Revit «Zoom in Region»): η όψη που γεμίζει την προβολή με το ορθογώνιο.
  * rect = {x0, y0, x1, y1} και b = {left, top, width, height} (ο canvas) σε client px. simeio = σημείο της γεωμετρίας κάτω
  * από το κέντρο του ορθογωνίου, ή null: τότε στο βάθος του τρέχοντος στόχου. Ίδια διεύθυνση θέασης, νέο κέντρο, κλίμακα
  * ώστε να χωρά ΟΛΟ το ορθογώνιο (η μεγάλη πλευρά του κατά την αναλογία της προβολής), ως τα όρια του κοντινού ζουμ.
@@ -308,7 +308,7 @@ export function ploigisi(ctx) {
     metavasiSe({ stoxos: s, u: u.normalize(), miso }, !omala);
   }
 
-  /** Παράθυρο ζουμ (#47): rect = {x0, y0, x1, y1} σε clientX / clientY. Βάθος = η γεωμετρία στο κέντρο του. true αν έγινε. */
+  /** Παράθυρο ζουμ: rect = {x0, y0, x1, y1} σε clientX / clientY. Βάθος = η γεωμετρία στο κέντρο του. true αν έγινε. */
   function zoomParathyro(rect, amesa = false) {
     const h = ctx.aktina(ctx.ndc((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2))[0];
     const se = opsiParathyrou(camera, controls.target, rect, canvas.getBoundingClientRect(), h?.simeio ?? null, P);
@@ -326,7 +326,7 @@ export function ploigisi(ctx) {
       iso: () => estiasi('iso'),
       estiasi: () => estiasi('tora'),
       apo: dir => apoKateythynsi(dir),
-      /** Παράθυρο ζουμ (#47): rect = {x0, y0, x1, y1} σε clientX / clientY. */
+      /** Παράθυρο ζουμ: rect = {x0, y0, x1, y1} σε clientX / clientY. */
       zoomParathyro: (rect, amesa = false) => zoomParathyro(rect, amesa),
       katastasi,
       provoli, orise,

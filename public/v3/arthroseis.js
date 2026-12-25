@@ -100,6 +100,27 @@ export function pinakas(a, timi) {
   return [R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, tx, ty, tz, 1];
 }
 
+/**
+ * Κίνηση ΟΛΟΚΛΗΡΟΥ αντικειμένου (THREE.Object3D, π.χ. ομάδα της σελίδας μελέτης) από άκαμπτη άρθρωση στο πλαίσιο του γονέα του.
+ * Κρατά τον αρχικό τοπικό μετασχηματισμό M₀ και γράφει πάντα `pinakas(a, timi) · M₀`: καμία συσσώρευση σφάλματος, και στο κλειστό
+ * επιστρέφουν ακριβώς οι αρχικές τιμές. Για κορυφές ενωμένου πλέγματος (features του IFC) υπάρχει ο elegktisKinisis.
+ * @returns {((timi:number)=>void)|null} null για τύλιγμα (όχι άκαμπτη κίνηση)
+ */
+export function kinisiAntikeimenou(o, a) {
+  if (a.typos === 'tyligma') return null;
+  o.updateMatrix();
+  const M0 = o.matrix.clone(), thesi0 = o.position.clone(), strofi0 = o.quaternion.clone(), klimaka0 = o.scale.clone();
+  return timi => {
+    if (metavliti(a, timi) === 0) {
+      o.position.copy(thesi0); o.quaternion.copy(strofi0); o.scale.copy(klimaka0); o.matrix.copy(M0);
+    } else {
+      o.matrix.fromArray(pinakas(a, timi)).multiply(M0);
+      o.matrix.decompose(o.position, o.quaternion, o.scale);
+    }
+    o.matrixWorldNeedsUpdate = true;
+  };
+}
+
 // ─── Πηγές αρθρώσεων (όλες από το IFC) ────────────────────────────────────────────────────────────────────────────────
 
 const gidTou = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
@@ -269,6 +290,15 @@ function kleistoSimeio(a, timi, p) {
   return null;   // τύλιγμα: δεν αντιστρέφεται (τα σημεία «μαζεύονται» στη γραμμή)
 }
 
+// Έκδοση γεωμετρίας: αυξάνει όταν ένα πλέγμα κινήθηκε πράγματι. Όποιος κρατά κάτι υπολογισμένο από τις θέσεις (ακμές, γέμισμα
+// τομής, μέτρηση) κρατά μαζί και την έκδοση, και το ξαναφτιάχνει όταν άλλαξε. Η ομαλή σκίαση δεν μετρά: δεν μετακινεί τίποτα.
+const ANOXI_KINISIS = 1e-5;   // τοπικές μονάδες (μ.): κάτω από αυτό είναι στρογγύλευση, όχι κίνηση
+function neaEkdosi(mesh) { mesh.userData.ekdosiKinisis = (mesh.userData.ekdosiKinisis || 0) + 1; }
+/** Η έκδοση ενός πλέγματος (0 = δεν κινήθηκε ποτέ). */
+export const ekdosiKinisis = mesh => mesh?.userData?.ekdosiKinisis || 0;
+/** Η έκδοση όλου του ορόφου: μόνο μεγαλώνει, άρα ίδια τιμή = τίποτα δεν κινήθηκε. */
+export const ekdosiOrofou = rec => (rec?.meshes || []).reduce((s, o) => s + ekdosiKinisis(o), 0);
+
 /**
  * Ο ελεγκτής κίνησης: κρατά τις αρχικές θέσεις (και κάθετους, αν υπάρχουν) των κορυφών κάθε κινητού feature και τις μετακινεί
  * για κάθε τιμή.
@@ -364,15 +394,18 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
         const { mesh, pos } = e, { kor, arx, kan } = meros;
         mesh.updateMatrixWorld(true);
         const M = mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert();
+        let metakinithike = false;
         const kanon = pos.normalized === true, cl = a => (kanon ? Math.max(-1, Math.min(1, a)) : a);   // ασφάλεια: κανονικά Float32 πια (diavase)
         kor.forEach((v, j) => {
           tmp.set(arx[j * 3], arx[j * 3 + 1], arx[j * 3 + 2]).applyMatrix4(M);
           const w = thesiSimeiou(k.arthrosi, t, [tmp.x, tmp.y, tmp.z]);
           tmp.set(w[0], w[1], w[2]).applyMatrix4(Minv);
+          if (!metakinithike) metakinithike = ['x', 'y', 'z'].some((n, i) => Math.abs(pos.getComponent(v, i) - Math.fround(tmp[n])) > ANOXI_KINISIS);
           pos.setXYZ(v, cl(tmp.x), cl(tmp.y), cl(tmp.z));
           if (!akrives) { const g = mesh.geometry; tmp.set(pos.getX(v), pos.getY(v), pos.getZ(v)); g.boundingBox?.expandByPoint(tmp); g.boundingSphere?.expandByPoint(tmp); }
         });
         pos.needsUpdate = true; allagmena.add(mesh);
+        if (metakinithike) neaEkdosi(mesh);
         const nor = mesh.geometry.getAttribute('normal');
         if (kan && nor) {
           const NM = new THREE.Matrix3().getNormalMatrix(M), NMinv = new THREE.Matrix3().getNormalMatrix(Minv);
@@ -401,4 +434,47 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
   }
   const exeiPlegma = index => { freskare(); return plegmata.some(e => e.ana.has(index)); };
   return { thesi, timi: gid => trexouses.get(gid) ?? 0, kinita, exeiPlegma };
+}
+
+// ─── Στοίβα φυλλαρακιών (παραμετρικό ρολό) ────────────────────────────────────────────────────────────────────────────
+// Το ίδιο «τύλιγμα» με επαναλαμβανόμενο φυλλαράκι: αντί να μετακινούνται κορυφές, αλλάζουν το πλήθος και οι θέσεις των
+// αντιτύπων ενός InstancedMesh. Όπως το Array του Blender και το επαναλαμβανόμενο curtain panel του Revit.
+
+/**
+ * Τα φυλλαράκια ενός ρολού για τιμή 0..1. Το ακάλυπτο ύψος κάτω από τη γραμμή τυλίγματος είναι `pano - q`· το πλήθος είναι
+ * το πηλίκο του με το βήμα, προς τα πάνω. Το πάνω φυλλαράκι μπορεί να είναι εν μέρει μέσα στο κουτί, όπως στο πραγματικό ρολό.
+ * @returns {{plithos: number, apostaseis: number[]}} apostaseis[k] = πόσα μ. κάτω από τη γραμμή είναι η κάτω ακμή του
+ *   φυλλαρακιού k (0 = το κατώτερο)
+ */
+export function stoivaTyligmatos(a, timi, vima) {
+  if (a?.typos !== 'tyligma' || !arithmos(vima) || vima <= 0) return { plithos: 0, apostaseis: [] };
+  const ypsos = a.oria.pano - metavliti(a, timi);
+  const plithos = Math.max(0, Math.ceil(ypsos / vima - 1e-6));   // ανοχή: 2,2 / 0,055 = 40, όχι 41
+  return { plithos, apostaseis: Array.from({ length: plithos }, (_, k) => ypsos - k * vima) };
+}
+
+/**
+ * Ο ελεγκτής μιας στοίβας. Το `mesh` είναι InstancedMesh με χωρητικότητα για την κλειστή θέση και γεωμετρία που έχει την κάτω
+ * ακμή του φυλλαρακιού πάνω στη γραμμή τυλίγματος. Κάθε αντίτυπο παίρνει μόνο μετατόπιση: τα κάθετα και η σκίαση δεν αλλάζουν.
+ */
+export function elegktisStoivas({ THREE, mesh, arthrosi, vima }) {
+  const M = new THREE.Matrix4(), v = new THREE.Vector3(), k = arthrosi.axonas.katefthynsi;
+  let trexousa = 0;
+  function thesi(timi) {
+    const prin = trexousa;
+    trexousa = sfigkse(Number(timi) || 0, 0, 1);
+    if (trexousa !== prin) neaEkdosi(mesh);
+    const { plithos, apostaseis } = stoivaTyligmatos(arthrosi, trexousa, vima);
+    mesh.updateWorldMatrix(true, false);
+    const topiko = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert();   // διάνυσμα κόσμου → τοπικό
+    apostaseis.forEach((d, i) => {
+      v.set(-k[0] * d, -k[1] * d, -k[2] * d).applyMatrix3(topiko);
+      mesh.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z));
+    });
+    mesh.count = plithos;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.boundingBox = null; mesh.boundingSphere = null;   // ξαναϋπολογίζονται όταν χρειαστούν (κλικ, frustum)
+    return plithos;
+  }
+  return { thesi, timi: () => trexousa };
 }

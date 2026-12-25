@@ -1,4 +1,4 @@
-// 3D-ΜΕΣΑ-01 (#44), φάση 2, στην αληθινή σελίδα σε Chromium: το ανθρωπάκι κάτω δεξιά στο 3D. Χωρίς χώρους (IfcSpace) ανενεργό
+// 3D-ΜΕΣΑ-01, φάση 2, στην αληθινή σελίδα σε Chromium: το ανθρωπάκι κάτω δεξιά στο 3D. Χωρίς χώρους (IfcSpace) ανενεργό
 // με tooltip· με χώρους: σύρσιμο πάνω στο 3D ⇒ μέσα, σε ύψος ματιού· «Έξοδος» ⇒ πίσω· κλικ ⇒ ο μεγαλύτερος χώρος· Esc ⇒ έξω.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -55,7 +55,7 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     await s.trexe(`window.__ag = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click']) document.addEventListener(t, e => __ag.push([t, e.pointerId, e.target.id || e.target.className]), true);`);
     await pontiki('mouseMoved', apo);
     await pontiki('mousePressed', apo, { button: 'left', buttons: 1, clickCount: 1 });
-    // ΑΝΘΡ-ΣΥΡΣΗ (#448): σε κάθε βήμα το εικονίδιο της σύρσης είναι κάτω από τον δείκτη (ανοχή 3 px), δείκτης grabbing
+    // ΑΝΘΡ-ΣΥΡΣΗ: σε κάθε βήμα το εικονίδιο της σύρσης είναι κάτω από τον δείκτη (ανοχή 3 px), δείκτης grabbing
     const fantasma = `(() => { const f = document.querySelector('.v3-mesa-fantasma'); if (!f) return null; const r = f.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, egkyro: f.dataset.egkyro, kersoras: document.documentElement.style.cursor }; })()`;
     for (let i = 1; i <= 8; i++) {
@@ -99,7 +99,7 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden`);
 
-    // #448: ροδέλα προς τα έξω από μέσα ⇒ έξω, όπως το «Έξοδος» (κρύβεται, ξαναφαίνεται το ανθρωπάκι)
+    // ροδέλα προς τα έξω από μέσα ⇒ έξω, όπως το «Έξοδος» (κρύβεται, ξαναφαίνεται το ανθρωπάκι)
     await s.klik(LAVI);
     await s.perimene(`!document.querySelector(${JSON.stringify(MESA)}).hidden`);
     const kentro = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect();
@@ -107,7 +107,7 @@ test('ανθρωπάκι με χώρους: σύρσιμο ⇒ μέσα · «Έ�
     for (let i = 0; i < 12; i++) await pontiki('mouseWheel', kentro, { deltaX: 0, deltaY: 100 });
     await s.perimene(`document.querySelector(${JSON.stringify(MESA)}).hidden && !document.querySelector(${JSON.stringify(LAVI)}).hidden`, 'ροδέλα έξω ⇒ έξοδος', 3000);
 
-    // ΑΝΘΡ-ΣΥΡΣΗ (#448): άκυρο άφημα (πίσω πάνω στο κουμπί) ⇒ δεν μπαίνει, το εικονίδιο γυρίζει και σβήνει.
+    // ΑΝΘΡ-ΣΥΡΣΗ: άκυρο άφημα (πίσω πάνω στο κουμπί) ⇒ δεν μπαίνει, το εικονίδιο γυρίζει και σβήνει.
     // Το κουμπί ξαναμετριέται: μετά την είσοδο / έξοδο η σελίδα μπορεί να κύλησε.
     apo.splice(0, 2, ...await s.trexe(`const l = document.querySelector(${JSON.stringify(LAVI)}).getBoundingClientRect();
       return [l.left + l.width / 2, l.top + l.height / 2];`));

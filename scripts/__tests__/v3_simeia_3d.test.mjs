@@ -1,4 +1,4 @@
-// ΣΗΜΕΙΑ-HOVER-01 (#558): οι σφαίρες και οι ετικέτες του 3D της μελέτης λένε τι είναι στο πέρασμα, επιλέγονται με κλικ
+// ΣΗΜΕΙΑ-HOVER-01: οι σφαίρες και οι ετικέτες του 3D της μελέτης λένε τι είναι στο πέρασμα, επιλέγονται με κλικ
 // και έχουν υπόμνημα. Λαβές κουτιού τομής (tomes.js) + σημεία Η/Μ με ετικέτα ύψους (στρώσεις της σελίδας).
 // Πραγματικό three (το ίδιο του v3), ψεύτικος καμβάς και ψεύτικο DOM: χωρίς WebGL, χωρίς browser.
 import assert from 'node:assert/strict';
@@ -193,4 +193,16 @@ test('χωρίς καμβά ή pare: τίποτα δεν δένεται', () => 
   const d = S.deseSimeia3d(null, {});
   assert.equal(d.trexon(), null);
   d.katastrofi();
+});
+
+test('simeiaMs: δεύτερη κίνηση μέσα στο διάστημα δεν ρίχνει νέα ακτίνα· με 0 ρίχνει αμέσως', () => {
+  for (const [epiloges, meta] of [[{}, 'priza'], [{ simeiaMs: 0 }, null]]) {
+    const { riza, priza } = omada(), camera = kamera(), doc = psevtikoDoc(), cv = psevtikosKamvas(doc);
+    const d = S.deseSimeia3d(cv, { pare: () => ({ THREE, camera, riza, lavides: [] }), ...epiloges });
+    cv.steile('pointermove', { clientX: 100, clientY: 50 });
+    assert.equal(d.trexon(), priza.m);
+    cv.steile('pointermove', { clientX: 3, clientY: 3 });   // αμέσως μετά, στο κενό
+    assert.equal(d.trexon(), meta && priza.m, `επιλογές ${JSON.stringify(epiloges)}`);
+    d.katastrofi();
+  }
 });

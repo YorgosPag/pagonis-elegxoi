@@ -1,4 +1,4 @@
-// ΘΕΜ-01 (#61), φάση 1: θέμα διόρθωσης από το 3D = BCF 3.0 Topic + Viewpoint + Comment, φωνή, προσαρμογέας του v3.
+// ΘΕΜ-01, φάση 1: θέμα διόρθωσης από το 3D = BCF 3.0 Topic + Viewpoint + Comment, φωνή, προσαρμογέας του v3.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -134,7 +134,7 @@ test('viewpoint.bcfv: ποτέ αρχείο εκτός σχήματος (μετ�
   assert.throws(() => viewpointXml({ guid: GOPSI, opsi: a }), /κάμερα/);
 });
 
-test('gid = λίστα (ενωμένα κομμάτια, #147): κάθε GlobalId ένα Component· ποτέ λίστα ως IfcGuid', async () => {
+test('gid = λίστα (ενωμένα κομμάτια): κάθε GlobalId ένα Component· ποτέ λίστα ως IfcGuid', async () => {
   const x = viewpointXml({ guid: GOPSI, opsi: opsi(), epilegmena: [[G1, G2], G1] });
   const sel = x.slice(x.indexOf('<Selection>'), x.indexOf('</Selection>'));
   assert.deepEqual([...sel.matchAll(/IfcGuid="([^"]+)"/g)].map(m => m[1]), [G1, G2]);
@@ -287,7 +287,7 @@ test('προσαρμογέας v3: IfcGuid των επιλεγμένων (μον
   assert.ok(t, 'ό,τι δίνει ο προσαρμογέας φτιάχνει έγκυρο θέμα');
 });
 
-test('ΘΕΜ-ΤΥΠΟΣ-01 (#390): τύπος θέματος στη φόρμα, badge «τύπος · #αριθμός», κωδικός κανόνα μόνο από έλεγχο', () => {
+test('ΘΕΜ-ΤΥΠΟΣ-01: τύπος θέματος στη φόρμα, badge «τύπος · #αριθμός», κωδικός κανόνα μόνο από έλεγχο', () => {
   for (const typos of ['Πρόβλημα', 'Σύγκρουση', 'Αίτημα', 'Παρατήρηση']) assert.equal(neo({ typos }).thema.typos, typos);
   assert.equal(neo({ typos: undefined }).thema.typos, 'Πρόβλημα', 'προεπιλογή: Πρόβλημα');
   assert.equal(neo({ typos: 'Έλεγχος' }), null, 'ο τύπος «Έλεγχος» είναι μόνο των αυτόματων θεμάτων');
@@ -302,7 +302,7 @@ test('ΘΕΜ-ΤΥΠΟΣ-01 (#390): τύπος θέματος στη φόρμα, 
   assert.ok(egkyroThema3d({ ...neo(), thema: { ...neo().thema, typos: 'Θέμα μοντέλου' } }), 'τα παλιά θέματα δεν χάνονται');
 });
 
-test('ΘΕΜ-ΤΥΠΟΣ-01 (#390): η εξαγωγή .bcfzip γράφει σωστό TopicType', () => {
+test('ΘΕΜ-ΤΥΠΟΣ-01: η εξαγωγή .bcfzip γράφει σωστό TopicType', () => {
   const markup = t => arxeiaThematos(t).find(a => a.onoma.endsWith('markup.bcf')).keimeno;
   assert.match(markup(neo({ typos: 'Σύγκρουση' })), /TopicType="Σύγκρουση"/);
   assert.match(markup(neo({ typos: 'Παρατήρηση' })), /TopicType="Παρατήρηση"/);

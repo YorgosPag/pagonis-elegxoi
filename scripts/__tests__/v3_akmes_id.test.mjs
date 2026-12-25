@@ -1,4 +1,4 @@
-// #484: ID buffer των ακμών (public/v3/akmes_id.js). Η ανοχή βάθους της ακμής (ylika.METATOPISI_AKMON) ισχύει ΜΟΝΟ πάνω σε
+// ID buffer των ακμών (public/v3/akmes_id.js). Η ανοχή βάθους της ακμής (ylika.METATOPISI_AKMON) ισχύει ΜΟΝΟ πάνω σε
 // όψη του δικού της στοιχείου (fid ή fid2)· πάνω σε ξένο στοιχείο το depth test είναι αυστηρό. Συνθετικά, με την κάμερα του
 // viewer (kamera.js: FOV 38°, near 0.1, far 2000), βάθος 24 bit και τη ραστεροποίηση γραμμής του OpenGL ES 3.0 §3.5.1 (±½ px).
 import assert from 'node:assert/strict';

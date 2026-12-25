@@ -1,10 +1,10 @@
-// ΣΥΓ-02 (#379): χρωματισμός και φίλτρα κατά κανόνα, με υπόμνημα (Navisworks Appearance Profiler · Revit View Filters ·
+// ΣΥΓ-02: χρωματισμός και φίλτρα κατά κανόνα, με υπόμνημα (Navisworks Appearance Profiler · Revit View Filters ·
 // BIMcollab Smart Views). Ένα «σύνολο κανόνων» = λίστα κανόνων «συνθήκες → χρώμα ή απόκρυψη»· ισχύει ο ΠΡΩΤΟΣ κανόνας που
 // ταιριάζει (όπως το Navisworks), και ό,τι δεν ταιριάζει πουθενά πάει στα «Λοιπά» (κανένα χρώμα / γκρι / κρυφό).
 //
 // Οι συνθήκες είναι οι κανόνες του idiotites_ifc.js (tairiazeiKanonas: ίδιες διαδρομές, ίδιοι τελεστές)· ΚΑΜΙΑ δεύτερη μηχανή.
 // Το στοιχείο των κανόνων φτιάχνεται στο σχήμα ΣΥΓ-Δ: βασικά (klasi / onoma / typos) + psets. Μέχρι να φτάσουν τα δεδομένα
-// ΣΥΓ-Δ (#360) τα γεμίζουν τα πεδία του GLB (ifc, typos, n / kod, και η ομάδα «Μοντέλο»: ly, mat, όροφος, κωδικός)· όταν
+// ΣΥΓ-Δ τα γεμίζουν τα πεδία του GLB (ifc, typos, n / kod, και η ομάδα «Μοντέλο»: ly, mat, όροφος, κωδικός)· όταν
 // φτάσουν (v3.kanones.dedomena), τα βασικά του IFC υπερισχύουν και μπαίνουν όλα τα Pset / Qto. Ό,τι ξέρει μόνο η σελίδα
 // (διαμέρισμα, κατάσταση πώλησης, κατάσταση ΔΟΚΙΜΗΣ) έρχεται από τη σελίδα με v3.kanones.prosthetes(fn): μία πηγή, ο πίνακάς της.
 //
@@ -56,7 +56,7 @@ const prwto = v => (Array.isArray(v) ? v.find(x => !keno(x)) : v);
 
 // ─── 1. Το στοιχείο των κανόνων ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Το στοιχείο του ΣΥΓ-Δ για ένα feature του GLB: μέσω GlobalId (και λίστα, #46), πρώτα στον ίδιο όροφο. */
+/** Το στοιχείο του ΣΥΓ-Δ για ένα feature του GLB: μέσω GlobalId (και λίστα), πρώτα στον ίδιο όροφο. */
 function stoixeioSygD(dedomena, orofos, f) {
   if (!dedomena || !f) return null;
   const gids = gidLista(f.gid);
@@ -162,7 +162,7 @@ export function ypomnima(synolo, { ana = [], loipa = 0 } = {}) {
 
 /**
  * Σύνολο «ένα χρώμα ανά τιμή» μιας ιδιότητας (Appearance Profiler «by property»): οι τιμές κατά πλήθος (ισοπαλία: αλφαβητικά),
- * οι πρώτες MEGISTOI_KANONES με χρώμα, οι υπόλοιπες στα «Λοιπά» (γκρι). Λίστα τιμών (π.χ. πολλές κλάσεις, #46): μετρά η πρώτη.
+ * οι πρώτες MEGISTOI_KANONES με χρώμα, οι υπόλοιπες στα «Λοιπά» (γκρι). Λίστα τιμών (π.χ. πολλές κλάσεις): μετρά η πρώτη.
  * xromata = {τιμή: '#rrggbb'} από τη σελίδα (π.χ. τα χρώματα του πίνακα πωλήσεων)· αλλιώς η PALETA.
  */
 export function synoloKataTimi(stoixeia, diadromi, { onoma = diadromi, xromata = null, metafrasi = null, seira = null } = {}) {
@@ -347,7 +347,7 @@ export function kanonesXromatos(ctx) {
     etoimo(id, { xromata = null } = {}) {
       const e = ETOIMA.find(x => x.id === id);
       if (!e) return null;
-      // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): ελληνικά ονόματα κλάσεων· όροφοι κατά στάθμη (ctx.seiraOrofon = (α, β) → σύγκριση, από το index)
+      // ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01: ελληνικά ονόματα κλάσεων· όροφοι κατά στάθμη (ctx.seiraOrofon = (α, β) → σύγκριση, από το index)
       const ex = e.onomata === 'klasi' ? { metafrasi: onomaKlasis } : e.onomata === 'orofos' && typeof ctx.seiraOrofon === 'function' ? { seira: ctx.seiraOrofon } : {};
       return api.vale(synoloKataTimi(etoimaStoixeia(), e.diadromi, { onoma: e.onoma, xromata, ...ex }));
     },

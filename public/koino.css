@@ -109,6 +109,10 @@
   --fs-pykn:var(--fs-sm)
 }
 
+/* Έντονο κείμενο = semibold (ADR-0018 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
+   modules που βγάζουν <b> (v3/morfopoiisi.js, v3/pinakes_selidas.js)· οι κανόνες των σελίδων με κλάση και στοιχείο υπερισχύουν. */
+.k-entono{font-weight:var(--fw-semibold)}
+
 /* ---- 3. Κουμπιά: .k-btn (δευτερεύον), .k-btn--kyrio, .k-btn--kindynos ---- */
 .k-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
@@ -256,6 +260,18 @@
 .k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{height:32px}
 .k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
 .k-pinakas tbody tr:hover{background:var(--hover)}
+/* ADR-0018 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
+   ίδια από τον πίνακα ή από το 3D· σειρά που πατιέται (tabindex ή aria-selected) = στόχος αφής. */
+.k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
+.k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
+.k-pinakas tbody tr[aria-selected="true"]>:first-child{box-shadow:inset 3px 0 0 var(--focus)}
+/* Λειτουργία υψηλής αντίθεσης: ο browser σβήνει το box-shadow και το φόντο, άρα η επιλογή θέλει περίγραμμα
+   με χρώμα συστήματος (CSS Color Adjustment 1, «Forced Colors Mode»)· διπλό όταν η σειρά έχει και την εστίαση. */
+@media (forced-colors:active){
+  .k-pinakas tbody tr[aria-selected="true"]{outline:2px solid Highlight;outline-offset:-2px}
+  .k-pinakas tbody tr[aria-selected="true"]:focus-visible{outline:6px double Highlight;outline-offset:-6px}
+}
+@media (pointer:coarse){.k-pinakas[data-pykn] tbody tr[tabindex]>*,.k-pinakas[data-pykn] tbody tr[aria-selected]>*{height:var(--touch)}}
 @media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
 
 /* Πεδίο φόρμας (input / select / textarea), ADR-0017 (εισιτήριο 639): ίδιο ύψος με το .k-btn--pykno, ορατή εστίαση, στόχος αφής. */
@@ -299,6 +315,10 @@
 .k-menou-lista button:disabled{opacity:.5;cursor:not-allowed}
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
+
+/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0018, σημείο 2).
+   Το περίγραμμα --sky ξεχωρίζει και στο σκοτεινό θέμα, όπου το --sea μοιάζει με το --card. */
+.k-epilogi[aria-selected="true"]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
 
 /* ---- 7. Ομαλό άνοιγμα / κλείσιμο αναδυόμενων (ADR-0017, σημείο 11) ----
    Η λογική μένει στο [hidden]: το display αλλάζει με allow-discrete, ώστε να φαίνεται και το κλείσιμο. Όσο κλείνει δεν πατιέται.

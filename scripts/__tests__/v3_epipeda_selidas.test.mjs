@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-05 (#104, βήμα 5): το public/v3/epipeda_selidas.js δίνει ΑΚΡΙΒΩΣ ό,τι και τα C / vk / V / FO / hasData / allLayers /
+// ΣΕΛ-MOD-05 (βήμα 5): το public/v3/epipeda_selidas.js δίνει ΑΚΡΙΒΩΣ ό,τι και τα C / vk / V / FO / hasData / allLayers /
 // isOn / layerOf / items / ypIds της σελίδας ελέγχων, με την κατάσταση (E, K, CH, st) ως ρητό πλαίσιο αντί για καθολικές.
 // Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει μόνο το module.
 import assert from 'node:assert/strict';

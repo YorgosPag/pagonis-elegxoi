@@ -19,6 +19,8 @@ import { apoPedioArth, elegktisKinisis, metavliti } from './arthroseis.js';
 import { metavasi } from './skiastra_ifc.js';
 
 export const MS_ANA_OROFO = 2500;          // διάρκεια ανά όροφο διαδρομής (ms)
+/** Χρόνοι (ADR-01 σημ. 5): επιλογή msAnaOrofo· η σταθερά πάνω = ψευδώνυμο. */
+export const PROEPILOGES_ANELKYSTIRA = Object.freeze({ msAnaOrofo: MS_ANA_OROFO });
 const ANOXI_STASIS = 0.02;                 // μ.: δύο στάθμες πιο κοντά από αυτό είναι η ίδια στάση
 const ANOXI_ORION = 0.01;                  // μ.: ανοχή στα όρια της άρθρωσης
 const ANOXI_KATAKORYFOU = 1e-3;            // |k_y| ≥ 1 − ε ⇒ κατακόρυφος άξονας

@@ -12,6 +12,7 @@ const EPILOGES = { timeout: 120_000, skip: !vresChromium() && !process.env.CI &&
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 /** επιλογέας → [εντολή του μητρώου, το όνομα που ακούει ο αναγνώστης οθόνης] */
 const KOUMPIA = {
+  '#info [data-e="mono"]': ['mono-ayto', 'Μόνο αυτό'],
   '#info [data-e="krypse"]': ['krypse', 'Κρύψε'],
   '#info [data-e="ola"]': ['ola', 'Δείξε όλα'],
   '#info [data-e="apom"]': ['apomonosi', 'Απομόνωση σε παράθυρο'],
@@ -19,6 +20,24 @@ const KOUMPIA = {
   '.v3-kryfa [data-e="deixe-to"]': ['deixe-to', 'Δείξε το'],
   '#v3thb': ['exagogi-bcf', 'Εξαγωγή .bcfzip'],
   '.v3-apom-estiasi': ['plaisiosi', 'Πλαισίωση ξανά'],
+  '.v3-apom-karf': ['karfitsoma', 'Καρφίτσωμα'],
+  '.v3-apom-kleise': ['kleisimo', 'Κλείσιμο'],
+  '#v3thc': ['kleisimo', 'Κλείσιμο θεμάτων'],
+  '#k5kleise': ['kleisimo', 'Κλείσιμο του πάνελ'],
+  '.v3-pliktra-kleise': ['kleisimo', 'Κλείσιμο'],
+  '.v3-exagogi-menou [data-e="kleisimo"]': ['kleisimo', 'Κλείσιμο'],
+  '#v3thi': ['eisagogi-bcf', 'Εισαγωγή .bcfzip'],
+  '#v3thmic': ['ypagorefsi', 'Υπαγόρευση'],
+  '#v3opsave': ['apothikefsi', 'Αποθήκευση'],
+  '#v3xr-apoth': ['apothikefsi', 'Αποθήκευση'],
+  '#v3thf button[type="submit"]': ['apothikefsi', 'Αποθήκευση θέματος'],
+  '.v3-syzitisi-apostoli': ['apostoli', 'Αποστολή'],
+  '.v3-metakinisi-apostoli': ['apostoli', 'Αποστολή'],
+  '#k5anaz-vres': ['evresi', 'Εύρεση'],
+  '#v3met [data-t="katharise"]': ['katharismos', 'Καθαρισμός'],
+  '.v3-ypomnima-katharise': ['katharismos', 'Καθάρισε'],
+  '#v3hflip': ['anastrofi-orizontia', 'Αναστροφή της οριζόντιας τομής'],
+  '#v3flip': ['anastrofi-katheti', 'Αντιστροφή πλευράς της τομής'],
 };
 
 test('πάνελ: εικονίδιο από το μητρώο, όνομα, και η λειτουργία μένει', EPILOGES, async () => {
@@ -42,6 +61,14 @@ test('πάνελ: εικονίδιο από το μητρώο, όνομα, κα�
     if (process.env.EIKONA) writeFileSync(process.env.EIKONA.replace('.png', '_kryfa.png'), await s.eikona());
     await s.trexe(`document.querySelector('.v3-kryfa [data-e="ola"]').click();`);
     assert.equal(await s.trexe('return __v3.epilogi.kryfa();'), 0);
+    // το καρφίτσωμα αλλάζει κατάσταση και όνομα χωρίς να χάσει το εικονίδιο· το κλείσιμο κλείνει
+    await s.trexe(`document.querySelector('.v3-apom-karf').click();`);
+    assert.deepEqual(await s.trexe(`const b = document.querySelector('.v3-apom-karf'); return [b.getAttribute('aria-pressed'), b.getAttribute('aria-label'), b.querySelectorAll('.v3-eik').length];`), ['true', 'Ξεκαρφίτσωμα', 1]);
+    await s.trexe(`document.querySelector('.v3-apom-kleise').click();`);
+    assert.equal(await s.trexe(`const e = document.querySelector('.v3-apom'); return !e || e.hidden || !e.getClientRects().length;`), true);
+    // η υπαγόρευση ξαναγράφει το κείμενό της: το εικονίδιο ξαναμπαίνει και το «■» φεύγει
+    await s.trexe(`document.querySelector('#v3thmic').textContent = '■ Ακούω… (σταμάτα)'; await new Promise(r => setTimeout(r, 50));`);
+    assert.deepEqual(await s.trexe(`const b = document.querySelector('#v3thmic'); return [b.textContent, b.querySelectorAll('.v3-eik').length];`), ['Ακούω… (σταμάτα)', 1]);
   } finally { await s.kleise(); }
 });
 

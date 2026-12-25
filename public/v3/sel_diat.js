@@ -1,4 +1,4 @@
-// ΣΕΛ-ΔΙΑΤ (#679): σύνδεση της σελίδας ελέγχων με το 3D: πίνακας «Δόμηση ανά διαμέρισμα» ↔ 3D, αμφίδρομα.
+// ΣΕΛ-ΔΙΑΤ: σύνδεση της σελίδας ελέγχων με το 3D: πίνακας «Δόμηση ανά διαμέρισμα» ↔ 3D, αμφίδρομα.
 // Πρότυπο: η προ-επισήμανση και η επιλογή του Revit / Navisworks / BIMcollab Zoom: περνάς πάνω από γραμμή (ή την εστιάζεις)
 // → ελαφρύς φωτισμός των ΟΡΑΤΩΝ στοιχείων του ακινήτου στο 3D (τοίχοι, κουφώματα, πλάκες μέσα στο κουτί των χώρων του,
 // αφού οι IfcSpace είναι κρυφοί), φεύγεις → σβήνει, κλικ ή Enter → επιλογή στο 3D που μένει· κλικ στο 3D → τονίζεται η
@@ -29,7 +29,7 @@ export function xoroiAkinitou(feats, kwd) {
   return ids;
 }
 
-/** Η ΜΙΑ mesaStoKouti του mesa_akinito.js (#690), με ανοχή PERITHORIO γύρω από τον χώρο (τοίχοι στο όριο). */
+/** Η ΜΙΑ mesaStoKouti του mesa_akinito.js, με ανοχή PERITHORIO γύρω από τον χώρο (τοίχοι στο όριο). */
 export const mesaStoKouti = (f, B, d = PERITHORIO) => mesaStoKoutiAkinitou(f, B, d);
 
 /**
@@ -175,7 +175,7 @@ export function syndeseSelida({ pinakas, v3, kwdGrammis = protiKeli, egg = pinak
     fyge: () => v3.perasma?.fotise?.(null),
     trexon: () => v3.perasma?.proepisimansi?.trexon?.() ?? '',
   };
-  const cache = new Map();                         // kwd → στόχος (#690): όχι νέος υπολογισμός σε κάθε pointerover κελιού
+  const cache = new Map();                         // kwd → στόχος: όχι νέος υπολογισμός σε κάθε pointerover κελιού
   const stoxos = tr => {
     const kwd = kodikos(kwdGrammis(tr));
     if (!kwd) return null;
@@ -185,7 +185,7 @@ export function syndeseSelida({ pinakas, v3, kwdGrammis = protiKeli, egg = pinak
     if (s) cache.set(kwd, s);                      // κενό δεν φυλάγεται: ο όροφος μπορεί να φορτώσει αργότερα
     return s;
   };
-  // #696: νέα φόρτωση ορόφων / μοντέλου (γεγονός «orofoi») → νέα feats και ids· ο παλιός στόχος δεν ισχύει πια.
+  // νέα φόρτωση ορόφων / μοντέλου (γεγονός «orofoi») → νέα feats και ids· ο παλιός στόχος δεν ισχύει πια.
   const xeOrofoi = v3.on?.('orofoi', () => cache.clear());
   const P = deseGrammesPinaka(pinakas, { elegktis, stoxos });
   let apoEmena = null;

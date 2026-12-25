@@ -1,4 +1,4 @@
-// ΑΝΕΒ-03 (#85): γραμμή έκδοσης σε κάθε μήνυμα του bot + ειδοποιήσεις ανεβάσματος (καθαρές συναρτήσεις, ψεύτικο tg).
+// ΑΝΕΒ-03: γραμμή έκδοσης σε κάθε μήνυμα του bot + ειδοποιήσεις ανεβάσματος (καθαρές συναρτήσεις, ψεύτικο tg).
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

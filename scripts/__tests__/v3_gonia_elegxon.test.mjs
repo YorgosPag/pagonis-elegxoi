@@ -1,4 +1,4 @@
-// ΕΠΙΚ-3D-01 (#553): ένα κοντέινερ ροής για τα στοιχεία ελέγχου κάτω αριστερά στο 3D (gonia_elegxon.js).
+// ΕΠΙΚ-3D-01: ένα κοντέινερ ροής για τα στοιχεία ελέγχου κάτω αριστερά στο 3D (gonia_elegxon.js).
 // Ψεύτικο DOM (χωρίς browser): ένα κοντέινερ ανά γονέα, αγκυρωμένο μόνο κάτω, flex στήλη με gap, κύλιση· τα παιδιά στη ροή
 // με order· επιστροφή στοιχείου της σελίδας εκεί που ήταν· καμία σταθερή θέση `bottom` στα κομμάτια που μπαίνουν μέσα.
 import assert from 'node:assert/strict';
@@ -87,7 +87,7 @@ test('valeStiGonia: το παιδί στη ροή (static, χωρίς συντε
   assert.doesNotThrow(() => valeStiGonia(goneas, null)());
 });
 
-test('#581: η σειρά στο DOM ακολουθεί την οπτική σειρά (order), ανεξάρτητα από τη σειρά εισαγωγής (Tab = visual)', () => {
+test('η σειρά στο DOM ακολουθεί την οπτική σειρά (order), ανεξάρτητα από τη σειρά εισαγωγής (Tab = visual)', () => {
   const doc = neoDoc(), goneas = doc.createElement('div');
   const minima = doc.createElement('p'), selida = doc.createElement('div'), ilios = doc.createElement('div'), xartis = doc.createElement('div');
   // εισαγωγή με «ανάποδη» σειρά από τη SEIRA: το DOM πρέπει να καταλήξει στη σωστή σειρά, όχι στη σειρά εισαγωγής
@@ -106,9 +106,9 @@ test('#581: η σειρά στο DOM ακολουθεί την οπτική σε
   assert.deepEqual(g.paidia, [selida, ilios, selida2, xartis, minima]);
 });
 
-test('#581: ψεύτικο DOM χωρίς children (επαναλαμβανόμενο) ή χωρίς insertBefore: απλό append, όχι σφάλμα', () => {
+test('ψεύτικο DOM χωρίς children (επαναλαμβανόμενο) ή χωρίς insertBefore: απλό append, όχι σφάλμα', () => {
   // ψεύτικα DOM κάποιων τεστ (π.χ. ilios_ui, mikros_xartis) δεν έχουν πάντα `children` ή `insertBefore` στο κοντέινερ·
-  // το valeStiGonia πρέπει να πέφτει πίσω σε append, όχι να σκάει με «is not iterable» (ΑΛΛΑΓΕΣ στο #594).
+  // το valeStiGonia πρέπει να πέφτει πίσω σε append, όχι να σκάει με «is not iterable».
   class StoixeioXwrisChildren {
     constructor(egg) { this.egg = egg; this.style = {}; this.attrs = {}; this.parentElement = null; }
     get ownerDocument() { return this.egg; }

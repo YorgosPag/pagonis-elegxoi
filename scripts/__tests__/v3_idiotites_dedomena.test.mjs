@@ -1,4 +1,4 @@
-// ΣΥΓ-03 μέρος 2 (#357): σύνδεση idiotites_ifc.js ↔ dedomena3d.js. ΣΥΝΘΕΤΙΚΑ δεδομένα, χωρίς Firebase.
+// ΣΥΓ-03 μέρος 2: σύνδεση idiotites_ifc.js ↔ dedomena3d.js. ΣΥΝΘΕΤΙΚΑ δεδομένα, χωρίς Firebase.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

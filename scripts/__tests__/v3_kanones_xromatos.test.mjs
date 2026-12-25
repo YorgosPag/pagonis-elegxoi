@@ -1,4 +1,4 @@
-// ΣΥΓ-02 (#379): χρωματισμός και φίλτρα κατά κανόνα (kanones_xromatos.js), κανάλι χρώματος στη GPU (ylika.js) και υπόμνημα
+// ΣΥΓ-02: χρωματισμός και φίλτρα κατά κανόνα (kanones_xromatos.js), κανάλι χρώματος στη GPU (ylika.js) και υπόμνημα
 // (ypomnima_ui.js), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -25,7 +25,7 @@ test('στοιχείο από τα πεδία του GLB: βασικά + ομά�
   assert.deepEqual(k, { klasi: undefined, onoma: 'X', typos: undefined, psets: { Μοντέλο: { Κωδικός: 'X' } } });
 });
 
-test('στοιχείο: τα δεδομένα ΣΥΓ-Δ υπερισχύουν (μία πηγή, Κ-099), gid λίστα (#46), και τα πρόσθετα της σελίδας', () => {
+test('στοιχείο: τα δεδομένα ΣΥΓ-Δ υπερισχύουν (μία πηγή, Κ-099), gid λίστα, και τα πρόσθετα της σελίδας', () => {
   const dedomena = new Map([['1', { stoixeia: { [GID('b')]: { klasi: 'IfcSlab', onoma: 'Πλάκα', psets: { Pset_SlabCommon: { IsExternal: false } }, qtos: { Q: { Area: 12 } } } } }]]);
   const f = { ifc: 'IfcBuildingElementProxy', gid: [GID('a'), GID('b')], ly: 'ΦΕΡΩΝ' };
   const s = K.stoixeioKanonon(f, { orofos: '1', dedomena, prosthetes: (x, o) => ({ Ακίνητο: { Κωδικός: `Δ-${o}` }, Μοντέλο: { Επίπεδο: 'ΨΕΜΑ' } }) });
@@ -223,7 +223,7 @@ test('ελεγκτής: έτοιμα σύνολα από το GLB και από 
   assert.equal(t.ctx.anaFortosi.length, prin - 1);
 });
 
-test('ελεγκτής (#400): όνομα ορόφου από το αντικείμενο του πυρήνα· σειρά ορόφων κατά στάθμη από τη σελίδα (seiraOrofon)', () => {
+test('ελεγκτής: όνομα ορόφου από το αντικείμενο του πυρήνα· σειρά ορόφων κατά στάθμη από τη σελίδα (seiraOrofon)', () => {
   const t = neo();
   t.fortose('0'); t.fortose('1'); t.fortose('2');
   assert.deepEqual(t.api.etoimo('orofos').kanones.map(k => k.etiketa), ['Όροφος 0', 'Όροφος 1', 'Όροφος 2'], 'ποτέ «[object Object]»');

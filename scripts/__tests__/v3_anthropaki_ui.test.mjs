@@ -1,4 +1,4 @@
-// 3D-ΜΕΣΑ-01 (#44), φάση 2: το ανθρωπάκι μέσα στο 3D (anthropaki_ui.js) — διαθεσιμότητα από τους χώρους, κλικ = μεγαλύτερος
+// 3D-ΜΕΣΑ-01, φάση 2: το ανθρωπάκι μέσα στο 3D (anthropaki_ui.js) — διαθεσιμότητα από τους χώρους, κλικ = μεγαλύτερος
 // χώρος, «Έξοδος», κουμπιά κίνησης (api.pata), τέλος με το σήμα του viewer. Ψεύτικο DOM (EventTarget της node), χωρίς browser.
 import './v3_three.mjs';
 import assert from 'node:assert/strict';
@@ -216,7 +216,7 @@ test('3D-ΜΕΣΑ-01 φάση 4 akinito: kod του IfcSpace του ακινήτ
   t.ak.abort();
 });
 
-test('#448 ρύθμιση ύψους ματιού: από το ?matia=, ζωντανά μέσα, κόβεται στα όρια, γράφεται στο URL', () => {
+test('ρύθμιση ύψους ματιού: από το ?matia=, ζωντανά μέσα, κόβεται στα όρια, γράφεται στο URL', () => {
   const istoria = [];
   const t = neo();
   // ξανά με URL: ο ψεύτικος defaultView παίρνει location / history πριν φτιαχτεί το UI
@@ -264,7 +264,7 @@ test('#448 ρύθμιση ύψους ματιού: από το ?matia=, ζωντ
 });
 const kontaPin2 = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} ≠ ${b}`));
 
-test('#448 ύψος ματιού: χωρίς ?matia= ⇒ 1,70', () => {
+test('ύψος ματιού: χωρίς ?matia= ⇒ 1,70', () => {
   const t = neo();
   assert.equal(t.ui.ypsos, 1.7);
   assert.equal(t.vres('v3-mesa-matia-timi').value, '1.70');

@@ -1,8 +1,8 @@
-// ΘΕΜ-01 (#61), βήμα 3: ΚΑΡΦΙΤΣΕΣ των θεμάτων πάνω στο 3D, με χρώμα κατάστασης, όπως BIMcollab / ACC Issues / Revizto:
+// ΘΕΜ-01, βήμα 3: ΚΑΡΦΙΤΣΕΣ των θεμάτων πάνω στο 3D, με χρώμα κατάστασης, όπως BIMcollab / ACC Issues / Revizto:
 // κόκκινη «Ανοιχτό» · πορτοκαλί «Σε εξέλιξη» · κίτρινη «Προς έλεγχο» (ΔΟΚΙΜΗ) · πράσινη «Κλειστό» (εγκρίθηκε / εφαρμόστηκε).
 // Η θέση βγαίνει ΜΟΝΟ από τα στοιχεία του θέματος (BCF Components = IfcGuid → epilogi.vres → κουτί του στοιχείου, Κ-099):
 // πάνω από το κέντρο του κουτιού τους. Θέμα χωρίς στοιχείο στους φορτωμένους ορόφους = καμία καρφίτσα (ποτέ μαντεψιά).
-// ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα καρφωμένο σε σημείο της κάτοψης (katopsi = {x, y, orofos}) χωρίς στοιχείο που βρίσκεται = καρφίτσα
+// ΘΕΜ-ΠΙΝΕΖΑ: θέμα καρφωμένο σε σημείο της κάτοψης (katopsi = {x, y, orofos}) χωρίς στοιχείο που βρίσκεται = καρφίτσα
 // στο ΙΔΙΟ σημείο: (x, ύψος του ορόφου, −y) (σύμβαση logiki.tridiastatoSeKatopsi). Δεν είναι μαντεψιά: το σημείο το έδωσε ο χρήστης.
 // Φίλτρο: όροφοι που φαίνονται (ό,τι κρύβει ο όροφος, το κρύβει και η καρφίτσα), ακίνητο, κατάσταση. Ό,τι κόβει η τομή, κρύβεται.
 // ΘΕΜ-BCF: χωρίς ρητό φίλτρο κατάστασης ισχύει το ΚΟΙΝΟ φίλτρο της σελίδας (filtro_thematon.js: τα «Κλειστό» κρυφά από
@@ -11,6 +11,7 @@
 // Κλικ → anoixe(θέμα) της σελίδας (π.χ. lista_thematon.anoixeThema). Τα θέματα ΔΕΝ αποθηκεύονται εδώ. Το χρώμα δεν είναι η
 // μόνη ένδειξη (WCAG 1.4.1): κάθε καρφίτσα έχει γράμμα κατάστασης και aria-label «Θέμα: τίτλος · κατάσταση».
 import { gidLista } from './logiki.js';
+import { koutiModelou } from './koutia_modelou.js';
 import { egkyroSimeioKatopsis } from './themata_bcf.js';
 import { filtroThematon, KLEISTO, PROS_ELEGXO } from './filtro_thematon.js';
 import { etiketaArithmou } from './arithmoi_thematon.js';
@@ -22,7 +23,7 @@ export const GRAMMA_KATASTASIS = Object.freeze({ 'Ανοιχτό': 'Α', 'Σε �
 /** Χρώμα του γράμματος ανά κατάσταση: αντίθεση ≥ 4,5:1 με το φόντο της καρφίτσας (WCAG 1.4.3· το ελέγχει τεστ). */
 export const KEIMENO_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#ffffff', 'Σε εξέλιξη': '#1a1a1a', 'Προς έλεγχο': '#1a1a1a', 'Κλειστό': '#1a1a1a' });
 
-// ΘΕΜ-ΚΛΕΙΣΤΑ-01 (#333): τα «Κλειστό» φαίνονται μόνο με «Εμφάνιση κλειστών» (κοινό φίλτρο, μνήμη στον browser) και τότε
+// ΘΕΜ-ΚΛΕΙΣΤΑ-01: τα «Κλειστό» φαίνονται μόνο με «Εμφάνιση κλειστών» (κοινό φίλτρο, μνήμη στον browser) και τότε
 // ως ΑΧΝΕΣ πράσινες, ΜΙΚΡΟΤΕΡΕΣ καρφίτσες (όπως τα resolved του BIMcollab): δεν ανταγωνίζονται τα ανοιχτά. Ίδιες τιμές 2D / 3D.
 /**
  * Σχεδιαστικές τιμές των καρφιτσών (ΠΑΡ-01): παράμετροι με προεπιλογή. Το karfitses τις δέχεται ως `ctx.parametroi`, το
@@ -154,7 +155,7 @@ export function karfitses(ctx) {
   const xronos = () => (typeof ctx.xronos === 'function' ? ctx.xronos() : Date.now());
   const xondro = !!egg?.defaultView?.matchMedia?.('(pointer: coarse)')?.matches, m = xondro ? P.megethosAfis : P.megethos;
   const rec = id => ctx.FL.get(String(id));
-  const bbGia = ({ orofos, id }) => rec(orofos)?.feats[id]?.bb ?? null;
+  const bbGia = ({ orofos, id }) => koutiModelou(rec(orofos), id);   // σταθερή θέση: η πινέζα δεν ακολουθεί την κίνηση
 
   function ypologise() {
     const vres = g => ctx.epilogi?.api?.vres?.(g) ?? [];
@@ -172,7 +173,7 @@ export function karfitses(ctx) {
           b.type = 'button'; b.className = 'v3-karfitsa';
           Object.assign(b.style, { position: 'absolute',
             borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', border: '2px solid var(--white)', boxShadow: '0 1px 3px rgba(0,0,0,.45)',
-            font: 'var(--fw-bold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
+            font: 'var(--fw-semibold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
           b.append(egg.createElement('span'));
           b.firstChild.style.display = 'inline-block'; b.firstChild.style.transform = 'rotate(45deg)';
           b.addEventListener('click', e => { e.stopPropagation(); const x = lista.find(l => l.guid === b.dataset.guid); if (x) { ev.emit('karfitsa', x.thema); epiloges.anoixe?.(x.thema); } });
@@ -247,7 +248,7 @@ export function karfitses(ctx) {
         b = egg.createElement('button');
         b.type = 'button'; b.className = 'v3-karfitsa-omada';
         Object.assign(b.style, { position: 'absolute', borderRadius: '50%', border: '2px solid var(--white)', boxShadow: '0 1px 4px rgba(0,0,0,.5)',
-          font: 'var(--fw-bold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
+          font: 'var(--fw-semibold) var(--fs-xs)/1 var(--font)', padding: '0', cursor: 'pointer' });
         b.addEventListener('click', e => { e.stopPropagation(); patithikeOmada(b.dataset.guids.split('|')); });
         b.addEventListener('pointerdown', e => e.stopPropagation());
       }

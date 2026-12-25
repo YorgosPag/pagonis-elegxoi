@@ -1,4 +1,4 @@
-// 3D-ΜΕΣΑ-01 (#44), φάση 1: «Μπες μέσα» σε χώρο (IfcSpace). Κάμερα σε ύψος ματιού, ματιά με σύρσιμο,
+// 3D-ΜΕΣΑ-01, φάση 1: «Μπες μέσα» σε χώρο (IfcSpace). Κάμερα σε ύψος ματιού, ματιά με σύρσιμο,
 // περπάτημα με WASD / βέλη / ροδέλα / κουμπιά της σελίδας, έξοδος με Esc ή exodos() πίσω στην προηγούμενη όψη.
 // Διπλό κλικ: κλείδωμα δείκτη (PointerLockControls), το ποντίκι γυρίζει τη ματιά· Esc ξεκλειδώνει, δεύτερο Esc βγάζει.
 // Ένας κώδικας για τη σελίδα ελέγχων και τη μελέτη. Τίποτα καθολικό της σελίδας: ό,τι χρειάζεται από τον browser
@@ -29,7 +29,7 @@ export const PROEPILOGES_MESA = Object.freeze({
   paxosToixou: 0.6,                  // μ.: κουτί τοίχου με μικρότερη πλευρά πάνω από αυτό (Γ, λοξός) δεν μετρά: θα έκλεινε τον χώρο
 });
 export const YPSOS_MATIOU = PROEPILOGES_MESA.ypsosMatiou;
-/** #448: όρια της ρύθμισης ύψους ματιού (παιδί, αμαξίδιο … ψηλός), όπως το eye elevation του Revit. Παράμετροι. */
+/** όρια της ρύθμισης ύψους ματιού (παιδί, αμαξίδιο … ψηλός), όπως το eye elevation του Revit. Παράμετροι. */
 export const ORIA_MATIOU = Object.freeze({ min: 0.9, max: 2.0 });
 /** Ύψος ματιού κομμένο στα όρια· μη αριθμός ⇒ η προεπιλογή. Δέχεται και «1,70». */
 export function kopseYpsos(v, oria = ORIA_MATIOU) {
@@ -52,17 +52,17 @@ export const APO_TOIXO = PROEPILOGES_MESA.apoToixo;
 export const PERITHORIO = PROEPILOGES_MESA.perithorio;
 export const TAXYTITA = PROEPILOGES_MESA.taxytita;
 export const MEGISTI_KLISI = PROEPILOGES_MESA.megistiKlisi;
-/** #448: ως τόσα px κίνησης το πάτημα είναι κλικ (επιλογή του viewer)· πέρα, σύρσιμο = ματιά. Ίδιο με το KLIK_PX του epilogi.js. */
+/** ως τόσα px κίνησης το πάτημα είναι κλικ (επιλογή του viewer)· πέρα, σύρσιμο = ματιά. Ίδιο με το KLIK_PX του epilogi.js. */
 export const ORIO_KLIK_PX = 5;
 /**
- * #44 (ΟΥΡΑ-02): κλείδωμα του δείκτη, όπως τα PointerLockControls του three.js / το walkthrough του Revit. Διπλό κλικ στον
+ * κλείδωμα του δείκτη, όπως τα PointerLockControls του three.js / το walkthrough του Revit. Διπλό κλικ στον
  * καμβά ⇒ ο δείκτης κρύβεται και το ποντίκι γυρίζει τη ματιά χωρίς σύρσιμο (movementX/Y). Το πρώτο Esc το κρατά ο browser
  * (ξεκλειδώνει)· το επόμενο βγάζει. Αφή / κινητό: μένει το σύρσιμο. kleidoma: false ⇒ καθόλου κλείδωμα.
  * esc_ms: Esc τόσο σύντομα μετά το ξεκλείδωμα είναι το ίδιο πάτημα (κάποιοι browser το στέλνουν και στη σελίδα).
  */
 export const KLEIDOMA_DEIKTI = Object.freeze({ esc_ms: 150 });
 /**
- * #448: έξοδος με τη ροδέλα (όπως το ξεζουμάρισμα στο Street View). «Δόντι» = ένα βήμα ροδέλας προς τα έξω (≈ 100 px).
+ * έξοδος με τη ροδέλα (όπως το ξεζουμάρισμα στο Street View). «Δόντι» = ένα βήμα ροδέλας προς τα έξω (≈ 100 px).
  * dontia: τόσα συνεχόμενα δόντια προς τα έξω ⇒ έξοδος· dontiaStoOrio: τόσα όταν το βήμα πίσω δεν προχωρά (τοίχος / όριο)·
  * pausiMs: παύση που μηδενίζει το μέτρημα. Ένα δόντι προς τα μέσα το μηδενίζει επίσης.
  */
@@ -79,7 +79,7 @@ const PLIKTRA = {
 };
 
 const klasi = f => (Array.isArray(f?.ifc) ? f.ifc : [f?.ifc]);
-/** Κλάση IfcSpace ή IfcSpace.<PredefinedType> (η εξαγωγή γράφει π.χ. «IfcSpace.INTERNAL», σχόλιο 7968791958 στο #44). */
+/** Κλάση IfcSpace ή IfcSpace.<PredefinedType> (η εξαγωγή γράφει π.χ. «IfcSpace.INTERNAL»). */
 export const einaiIfcSpace = f => klasi(f).some(k => /^IfcSpace(\.|$)/.test(String(k ?? '')));
 /** Χώρος = IfcSpace με κουτί [minX, minY, minZ, maxX, maxY, maxZ] (Y πάνω). */
 export function einaiXoros(f) {
@@ -244,7 +244,7 @@ export function mpesMesa(v3, {
   let raf = null, proigoumeno = null, syrsimo = null, grigora = false;
   const goneas = canvas?.parentElement ?? canvas, egg = canvas?.ownerDocument ?? null, dv = egg?.defaultView ?? null;
   let klidomeno = false, xekleidothike = -Infinity;
-  let stayronima = null, ypodeixiEsc = null;   // #579: σταυρόνημα στο κέντρο + υπενθύμιση Esc, όσο είναι κλειδωμένος
+  let stayronima = null, ypodeixiEsc = null;   // σταυρόνημα στο κέντρο + υπενθύμιση Esc, όσο είναι κλειδωμένος
   const tora = () => dv?.performance?.now?.() ?? Date.now();
 
   function vroxos(t) {
@@ -268,7 +268,7 @@ export function mpesMesa(v3, {
   if (goneas && dv) {
     const opts = { capture: true, signal };
     const stoCanvas = e => e.target === canvas;
-    // #448: το πάτημα και το άφημα φτάνουν στον viewer (epilogi.js: κλικ ≤ 5 px = επιλογή, κάρτα, νέο θέμα BCF με την
+    // το πάτημα και το άφημα φτάνουν στον viewer (epilogi.js: κλικ ≤ 5 px = επιλογή, κάρτα, νέο θέμα BCF με την
     // κάμερα της περιήγησης)· την κίνηση την κρατάμε εμείς, ώστε η πλοήγηση του viewer να μη γυρίζει την κάμερα.
     goneas.addEventListener('pointerdown', e => {
       if (!stoCanvas(e) || (e.button ?? 0) !== 0 || klidomeno) return;   // κλειδωμένο: το κλικ πάει όλο στον viewer
@@ -277,7 +277,7 @@ export function mpesMesa(v3, {
       canvas.setPointerCapture?.(e.pointerId);
     }, opts);
     goneas.addEventListener('pointermove', e => {
-      if (klidomeno) {   // #44: κλειδωμένος δείκτης ⇒ η σχετική κίνηση του ποντικιού γυρίζει τη ματιά
+      if (klidomeno) {   // κλειδωμένος δείκτης ⇒ η σχετική κίνηση του ποντικιού γυρίζει τη ματιά
         e.stopPropagation();
         kita(-(e.movementX ?? 0) * P.evaisthisia, -(e.movementY ?? 0) * P.evaisthisia);
         return;
@@ -335,7 +335,7 @@ export function mpesMesa(v3, {
         e.stopPropagation(); e.preventDefault?.();
         try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* χωρίς άδεια: μένει το σύρσιμο */ }
       }, opts);
-      // #579: σταυρόνημα στο κέντρο του καμβά + σύντομη υπενθύμιση, μόνο όσο ο δείκτης είναι κλειδωμένος.
+      // σταυρόνημα στο κέντρο του καμβά + σύντομη υπενθύμιση, μόνο όσο ο δείκτης είναι κλειδωμένος.
       // ADR-0017 (εισιτήριο 658): το σταυρόνημα μένει --white και στα δύο θέματα (mix-blend-mode: difference, όχι --paper)·
       // η υπενθύμιση έχει το ντύσιμο των σκούρων ετικετών του 3D (--sea/--on-sea).
       if (typeof egg.createElement === 'function' && goneas.append) {
@@ -392,7 +392,7 @@ export function mpesMesa(v3, {
     if (!sigi) otanVgei?.(prin);
   }
 
-  /** #448: νέο ύψος ματιού όσο είσαι μέσα: η κάμερα πάει στο νέο ύψος (ίδια θέση και ματιά). Επιστρέφει το y. */
+  /** νέο ύψος ματιού όσο είσαι μέσα: η κάμερα πάει στο νέο ύψος (ίδια θέση και ματιά). Επιστρέφει το y. */
   function orisYpsos(h) {
     if (!zontano || !Number.isFinite(h)) return y;
     ypsos = h; y = yMatiou(f.bb, h);
@@ -416,7 +416,7 @@ export function mpesMesa(v3, {
 export const mesaEnergo = v3 => energa.get(v3) ?? null;
 
 /**
- * ΑΝΘΡ-ΣΥΡΣΗ (#448): η ένδειξη του συρσίματος, όπως στο Street View. Όλες οι τιμές είναι παράμετροι
+ * ΑΝΘΡ-ΣΥΡΣΗ: η ένδειξη του συρσίματος, όπως στο Street View. Όλες οι τιμές είναι παράμετροι
  * (anthropaki(…, { endeixi: { megethos: 48 } })). megethos/perigramma σε pixel, epistrofiMs = η κίνηση πίσω σε άκυρο άφημα.
  */
 export const ENDEIXI_SYRSIS = Object.freeze({

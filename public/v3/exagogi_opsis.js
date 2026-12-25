@@ -1,4 +1,4 @@
-// ΣΥΓ-07 (#367): εξαγωγή της όψης του 3D (Autodesk Viewer: Snapshot / Print · Navisworks: Image export).
+// ΣΥΓ-07: εξαγωγή της όψης του 3D (Autodesk Viewer: Snapshot / Print · Navisworks: Image export).
 //   · PNG ×1 / ×2 / ×4 του μεγέθους της οθόνης, με όριο ό,τι αντέχει η κάρτα γραφικών.
 //   · PDF A4 / A3 οριζόντιο: πλαίσιο ISO 5457 και πινακίδα ISO 7200. Η σελίδα στήνεται σε canvas → JPEG → PDF 1.4
 //     (χωρίς βιβλιοθήκη). Κλίμακα γράφεται μόνο σε κάτοψη / όψη (ορθογραφική, κατά άξονα)· αλλιώς «Χωρίς κλίμακα».
@@ -201,15 +201,16 @@ export function exagogiOpsis(ctx) {
     }
   }
 
-  const epilogi = (keimeno, energeia) => {
+  const epilogi = (keimeno, energeia, kleidi) => {
     const b = koumpi(keimeno, 'v3-exagogi-epilogi');
+    if (kleidi) b.dataset.e = kleidi;   // το βρίσκει το μητρώο εντολών
     Object.assign(b.style, { font: 'inherit', minHeight: '30px', padding: '0 12px' });
     b.addEventListener('click', e => { e.stopPropagation(); energeia(); }, { signal });
     menou.append(b);
   };
   for (const k of KLIMAKES) epilogi(`PNG ×${k}`, () => katevase(() => png(k), 'image/png'));
   for (const m of Object.keys(SELIDES)) epilogi(`PDF ${m} με πινακίδα`, () => katevase(() => pdf(m), 'application/pdf'));
-  epilogi('Κλείσιμο', () => deixe(false));
+  epilogi('Κλείσιμο', () => deixe(false), 'kleisimo');
   menou.append(minyma);
   menou.style.display = 'none';
   goneas.append(menou);

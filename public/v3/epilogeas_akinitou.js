@@ -1,4 +1,4 @@
-// ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): επιλογέας ακινήτου πάνω στη σελίδα μελέτης, για αλλαγή διαμερίσματος χωρίς «← Έλεγχοι».
+// ΠΛΟΗΓ-ΑΚΙΝ-01: επιλογέας ακινήτου πάνω στη σελίδα μελέτης, για αλλαγή διαμερίσματος χωρίς «← Έλεγχοι».
 // Πρακτική των μεγάλων: ACC / BIMcollab (dropdown με το τρέχον στοιχείο + προηγούμενο / επόμενο), Revit Project Browser
 // και ArchiCAD Navigator (αλλαγή χωρίς έξοδο από το παράθυρο). Η λίστα είναι combobox με listbox κατά το W3C ARIA APG
 // (aria-activedescendant, ↑ ↓ Enter Esc), ομαδοποιημένη ανά κτίριο και όροφο· ◀ ▶ και Alt+PageUp / Alt+PageDown.
@@ -40,16 +40,16 @@ let metritis = 0;
 const STYL = `.v3-ea{position:relative;display:inline-flex;align-items:center;gap:4px;margin:0 8px;font-size:var(--fs-sm);vertical-align:middle}
 .v3-ea button{font:inherit;cursor:pointer;border:1px solid var(--on-sea-veil4);background:transparent;color:inherit;border-radius:var(--r-sm);padding:2px 8px}
 .v3-ea button[disabled]{opacity:.45;cursor:default}
-.v3-ea-trexon{font-weight:700;min-width:7em}
+.v3-ea-trexon{font-weight:var(--fw-semibold);min-width:7em}
 .v3-ea-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:60;width:min(360px,90vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sk-3);padding:6px}
 .v3-ea-panel input{width:100%;box-sizing:border-box;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink)}
 .v3-ea-filtro{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:var(--fs-xs);color:var(--mute)}
 .v3-ea-filtro button{border-color:var(--line);color:var(--mute);padding:0 6px}
 .v3-ea-lista{list-style:none;margin:6px 0 0;padding:0;max-height:min(60vh,420px);overflow:auto}
-.v3-ea-omada{font-size:var(--fs-xs);font-weight:700;color:var(--mute);padding:6px 4px 2px;border-bottom:1px solid var(--line)}
+.v3-ea-omada{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--mute);padding:6px 4px 2px;border-bottom:1px solid var(--line)}
 .v3-ea-epilogi{padding:4px 6px;border-radius:var(--r-sm);cursor:pointer}
 .v3-ea-epilogi[aria-selected="true"]{background:var(--hover);outline:1px solid var(--sea-sel-line)}
-.v3-ea-epilogi[aria-current="page"]{font-weight:700;color:var(--orange)}
+.v3-ea-epilogi[aria-current="page"]{font-weight:var(--fw-semibold);color:var(--orange)}
 .v3-ea-minima{font-size:var(--fs-xs);color:var(--wac);padding:4px}`;
 
 /**
@@ -205,7 +205,7 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
     if (k === 'ArrowDown' || k === 'ArrowUp') { ev.preventDefault?.(); energopoiise(energo + (k === 'ArrowDown' ? 1 : -1)); } else if (k === 'Home' || k === 'End') { if (!pedio.value) { ev.preventDefault?.(); energopoiise(k === 'Home' ? 0 : orata.length - 1); } } else if (k === 'Enter') { ev.preventDefault?.(); if (energo >= 0) dialexe(orata[energo].a.kwd); } else if (k === 'Escape') { ev.preventDefault?.(); ev.stopPropagation?.(); kleise({ estiasi: true }); }
   });
   riza.addEventListener('focusout', ev => { if (ev.relatedTarget && !riza.contains?.(ev.relatedTarget)) kleise(); });
-  // #580: κλικ έξω σε σημείο χωρίς εστίαση (relatedTarget = null) κλείνει κι αυτό τη λίστα, όπως τα αναδυόμενα του kelyfos.js.
+  // κλικ έξω σε σημείο χωρίς εστίαση (relatedTarget = null) κλείνει κι αυτό τη λίστα, όπως τα αναδυόμενα του kelyfos.js.
   doc.addEventListener?.('pointerdown', ev => { if (!panel.hidden && !riza.contains?.(ev.target)) kleise(); });
 
   /** Alt+PageUp / Alt+PageDown σε όλη τη σελίδα (stoxos: το έγγραφο). → συνάρτηση αποσύνδεσης. */

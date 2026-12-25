@@ -1,4 +1,4 @@
-// #106: η λωρίδα Α έβλεπε «κανένα ανοιχτό PR» (φίλτρο κλάδου claude/…) και το synexeia_loridas.mjs κολλούσε σε top-level await.
+// Η λωρίδα Α έβλεπε «κανένα ανοιχτό PR» (φίλτρο κλάδου claude/…) και το synexeia_loridas.mjs κολλούσε σε top-level await.
 // Ψεύτικο gh, καμία κλήση δικτύου.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

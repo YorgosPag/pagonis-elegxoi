@@ -1,4 +1,4 @@
-// ΚΟΥΦ-ΦΟΡΑ-02 (#686): η φορά του φύλλου = fora του IFC → όψη μεντεσέδων (#693) → κλειστό (συνθετικά features, πραγματικό three).
+// ΚΟΥΦ-ΦΟΡΑ-02: η φορά του φύλλου = fora του IFC → όψη μεντεσέδων → κλειστό (συνθετικά features, πραγματικό three).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from '../../public/v3/vendor/three/build/three.module.min.js';
@@ -101,7 +101,7 @@ test('χωρίς fora (ή σχεδόν κάθετο) ΚΑΙ μεντεσέδες
   }
 });
 
-test('χωρίς fora (παλιό GLB) ⇒ η φορά από την όψη των μεντεσέδων: ίδιο αποτέλεσμα με το #693', () => {
+test('χωρίς fora (παλιό GLB) ⇒ η φορά από την όψη των μεντεσέδων: ίδιο αποτέλεσμα με πριν', () => {
   for (const xm of [0.015, -0.015]) {
     const feats = fylloX('ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', 1.0, 1.8, 1.8, null, { xm });
     const { mesh, c } = stise(feats);

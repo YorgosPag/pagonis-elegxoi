@@ -1,4 +1,4 @@
-// ΣΥΓ-04 (#356): πλήκτρα του 3D (Autodesk Viewer: Fit to View / Zoom Window · Revit: Temporary Hide / Isolate) και λίστα
+// ΣΥΓ-04: πλήκτρα του 3D (Autodesk Viewer: Fit to View / Zoom Window · Revit: Temporary Hide / Isolate) και λίστα
 // τους με «?». Ένα σημείο για τα πλήκτρα που ΔΕΝ είχαν ήδη δικό τους (το F είναι στο ploigisi.js, το Ctrl+H στο epilogi.js,
 // το Tab / Enter / Esc των μερών στο epilogi.js): εδώ μόνο τα νέα, και η λίστα με ΟΛΑ.
 //   · Πιάνονται μόνο όσο η εστίαση είναι μέσα στο 3D (canvas ή κουμπιά του), όχι σε πεδίο κειμένου, και ποτέ με Ctrl / Alt / ⌘:
@@ -81,7 +81,7 @@ export function pliktra(ctx) {
   });
   const titlos = egg.createElement('div');
   titlos.textContent = 'Πλήκτρα του 3D (όσο το 3D έχει την εστίαση)';
-  Object.assign(titlos.style, { fontWeight: 'var(--fw-bold)', margin: '0 0 6px' });
+  Object.assign(titlos.style, { fontWeight: 'var(--fw-semibold)', margin: '0 0 6px' });
   const pinakas = egg.createElement('dl');
   Object.assign(pinakas.style, { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 12px', margin: '0' });
   for (const p of PLIKTRA_3D) {
