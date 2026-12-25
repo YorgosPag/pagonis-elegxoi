@@ -341,6 +341,24 @@ export function grammiErgaleion(doc, o = {}) {
   };
 }
 
+/** Μετατόπιση (px, ≤ 0) ώστε το [aristera, dexia] να χωρά στο [min, max]· αν δεν χωρά ολόκληρο, μένει ορατή η αρχή του. */
+export const metatopisiNaXora = (aristera, dexia, min, max) => Math.min(0, Math.max(max - dexia, min - aristera));
+
+/** Φέρνει το ανοιχτό panel μέσα στο πλαίσιο που το κόβει (στενή οθόνη), με κενό `keno` px από την άκρη. */
+function xoraPanel(panel, keno = 8) {
+  panel.style.left = '';
+  const doc = panel.ownerDocument;
+  let min = 0, max = doc.documentElement.clientWidth;
+  for (let g = panel.parentElement; g && g !== doc.body; g = g.parentElement) {
+    if (doc.defaultView.getComputedStyle(g).overflowX === 'visible') continue;
+    const r = g.getBoundingClientRect();
+    min = Math.max(min, r.left); max = Math.min(max, r.right);
+  }
+  const r = panel.getBoundingClientRect();
+  const dx = metatopisiNaXora(r.left, r.right, min + keno, max - keno);
+  if (dx) panel.style.left = `${dx}px`;
+}
+
 /**
  * Ένα κουμπί «Υπόβαθρο & πηγή ▾» με popover, που μαζεύει τα τρία υπάρχοντα group της κάτοψης (#src Πηγή, #kmseg Κάτοψη, #ypovathro
  * Υπόβαθρο). Μετακινεί τα ίδια τα στοιχεία (ids και handlers μένουν): η λειτουργία τους δεν αλλάζει. Δείχνει την τρέχουσα κατάσταση
@@ -391,7 +409,7 @@ export function ftiaxePopover(doc, riza, mitroo, signal) {
   koumpi.addEventListener('click', () => {
     const anoixto = panel.hidden;
     panel.hidden = !anoixto; koumpi.setAttribute('aria-expanded', String(anoixto));
-    if (anoixto) panel.querySelector('button')?.focus();
+    if (anoixto) { xoraPanel(panel); panel.querySelector('button')?.focus(); }
   }, { signal });
   doc.addEventListener('pointerdown', e => { if (!panel.hidden && !kouti.contains(e.target)) klise(); }, { signal });
   kouti.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); e.stopPropagation(); klise(true); } }, { signal });
