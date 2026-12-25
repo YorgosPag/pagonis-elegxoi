@@ -11,6 +11,7 @@
         "python": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/.venv/Scripts/python.exe",
         "pagonis_bim": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/src"
       },
+      "glb_arthroseis": {},
       "katopsi_montelou": {
         "mitroo": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΜΗΤΡΩΟ_ΜΟΝΤΕΛΩΝ>.json",
         "katopseis": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΚΑΤΟΨΕΙΣ_DXF>",
