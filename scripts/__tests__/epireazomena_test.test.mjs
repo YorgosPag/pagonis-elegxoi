@@ -178,5 +178,7 @@ test('αληθινό repository: με ένα νέο αρχείο σελίδας 
     assert.ok(prepei.includes(`${T}${t}.test.mjs`), `δεν βρέθηκε το ${t}: ο έλεγχος δεν ελέγχει τίποτα`);
   }
   assert.deepEqual(prepei.filter(t => !r.tests.includes(t)), [], 'σαρώνουν όλο το repository και δεν επιλέγονται');
+  // Ο έλεγχος προσωπικών στοιχείων σαρώνει μόνος του (χωρίς module): τρέχει σε κάθε PR
+  assert.ok(r.tests.includes(`${T}adr07_times_ergou.test.mjs`), 'ο έλεγχος προσωπικών στοιχείων δεν επιλέγεται');
   assert.ok(!r.tests.includes(`${T}eidopoiiseis_anevasmatos.test.mjs`), 'σαρώνει μόνο φάκελο που του δίνει το τεστ');
 });
