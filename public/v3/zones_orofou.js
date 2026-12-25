@@ -16,11 +16,15 @@
 // τοίχος έχει κουτί πολύ μεγαλύτερο από τον εαυτό του: δεν κρίνεται και μπαίνει στο `paraleifthikan` με τον λόγο (κανένα
 // ψεύτικο εύρημα). Η ζώνη αγνοεί τον τοίχο-φορέα: τον τοίχο που το κινητό ή ο φορέας του διαπερνά (η πόρτα μέσα στο
 // άνοιγμά της)· το έπιπλο που απλώς ακουμπά τον τοίχο δεν τον διαπερνά, άρα ο τοίχος του μετρά.
+//
+// ΖΩΝΕΣ-ΛΕΙΤ-02: η ζώνη αγνοεί και τους δύο μεντεσέδες του ΔΙΚΟΥ της φύλλου (vresFylla.mentesedes)· οι μεντεσέδες άλλου μένουν
+// εμπόδιο. Στοιχείο που το κουτί του περιέχει ήδη μέρος του κλειστού φύλλου (π.χ. σενάζ γύρω από το άνοιγμα) κρίνεται με τα
+// πραγματικά του τρίγωνα, γιατί το κουτί γεμίζει και το κενό. Χωρίς τρίγωνα δεν κρίνεται και μπαίνει στο `paraleifthikan`.
 
 import { apoAxonaMentesedon } from './arthroseis.js';
 import { vresEpipla } from './epipla_ifc.js';
 import { foraFyllou, GWNIA_ANOIGMATOS, vresArthromena, vresFylla } from './fylla_ifc.js';
-import { evrimataZonon, KANONAS_ZONI_TOIXOS, PROEPILOGES_ZONON, vresSygkrouseisZonon, zoniApoArthrosi } from './zones_leitourgias.js';
+import { evrimataZonon, KANONAS_ZONI_TOIXOS, KANONAS_ZONI_ZONI, PROEPILOGES_ZONON, tomiMeTrigona, vresSygkrouseisZonon, zoniApoArthrosi } from './zones_leitourgias.js';
 
 /** Παράμετροι του ορόφου με προεπιλογή (μέτρα). */
 export const PROEPILOGES_OROFOU = Object.freeze({
@@ -56,6 +60,7 @@ const mesa = (a, b) => a[0] >= b[0] - E && a[1] >= b[1] - E && a[2] >= b[2] - E 
 /**
  * Τα κινητά μέρη του ορόφου με άρθρωση: [{ index, gid, onoma, arthrosi, foreas }] (foreas = GlobalId του επίπλου / κουφώματος
  * ή null), και όσα δεν κινούνται με τον λόγο: [{ index, gid, onoma, logos }].
+ * mentesedes: Map δείκτης φύλλου → οι δείκτες των δικών του μεντεσέδων με τον ίδιο γονέα.
  */
 export function kinitaOrofou(feats, { gwniaFyllou = GWNIA_ANOIGMATOS } = {}) {
   const kinita = [], xoris = [], ida = new Set();
@@ -79,21 +84,26 @@ export function kinitaOrofou(feats, { gwniaFyllou = GWNIA_ANOIGMATOS } = {}) {
     else xoris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: r.logos });
   }
   xoris.push(...vf.choris.filter(x => !ida.has(x.index)));
-  return { kinita, xoris };
+  const goneas = i => feats[i]?.goneas ?? null;
+  const mentesedes = new Map(vf.fylla.map(l => [l.index, l.mentesedes.filter(m => goneas(m) === goneas(l.index))]));
+  return { kinita, xoris, mentesedes };
 }
 
 /**
  * Ζώνες και συγκρούσεις ζώνης ενός ορόφου.
  * @param feats  τα features του ορόφου ({ n, gid, ifc, bb, goneas, arth, … }), κουτιά σε μέτρα στους άξονες του GLB.
+ * @param trigona  προαιρετικά, (δείκτες[]) → Map δείκτης → τρίγωνα στον κόσμο (όπως τα θέλει το tomiMeTrigona). Καλείται το πολύ μία
+ *   φορά και μόνο για τα στοιχεία που το κουτί τους περιέχει μέρος του κλειστού φύλλου.
  * @returns {{ zones, sygkrouseis, evrimata, xoris, paraleifthikan }}
  *   zones: [{ id (= δείκτης feature), polygono, y, bb, agnoei }]· sygkrouseis: όπως vresSygkrouseisZonon (id = δείκτες)·
  *   evrimata: [{ eidos, kanonas, a, b, t, bb: [κουτί a, κουτί b] }] για τη λίστα και την εστίαση· xoris: χωρίς ζώνη, με λόγο·
- *   paraleifthikan: τοίχοι που δεν κρίθηκαν (όχι ευθύγραμμοι στους άξονες), με λόγο.
+ *   paraleifthikan: τοίχοι που δεν κρίθηκαν (όχι ευθύγραμμοι στους άξονες) και στοιχεία γύρω από κλειστό φύλλο χωρίς τρίγωνα
+ *   (αυτά έχουν και `zoni` = ο δείκτης του φύλλου), με λόγο.
  */
-export function zonesOrofou(feats, { deigmata = PROEPILOGES_ZONON.deigmata, anoxi = PROEPILOGES_ZONON.anoxi, gwniaFyllou,
+export function zonesOrofou(feats, { deigmata = PROEPILOGES_ZONON.deigmata, anoxi = PROEPILOGES_ZONON.anoxi, gwniaFyllou, trigona,
   megistoPachosToixou = PROEPILOGES_OROFOU.megistoPachosToixou, pisoMeridio = PROEPILOGES_OROFOU.pisoMeridio } = {}) {
   const F = Array.isArray(feats) ? feats : [];
-  const { kinita, xoris } = kinitaOrofou(F, { gwniaFyllou });
+  const { kinita, xoris, mentesedes } = kinitaOrofou(F, { gwniaFyllou });
   const kinitaIdx = new Set(kinita.map(k => k.index));
   const anaGid = new Map();
   F.forEach((f, i) => { const g = gidToy(f); if (g != null && !anaGid.has(g)) anaGid.set(g, i); });
@@ -109,6 +119,7 @@ export function zonesOrofou(feats, { deigmata = PROEPILOGES_ZONON.deigmata, anox
       logos: `${TOIXOI.has(kl) ? 'τοίχος' : 'κάγκελο'} όχι ευθύγραμμος στους άξονες (κουτί ${pachos.toFixed(2)} μ. > ${megistoPachosToixou} μ.): ο έλεγχος ζώνη × τοίχος παραλείφθηκε` });
   });
 
+  const oloiMentesedes = new Set([...mentesedes.values()].flat());   // μεντεσές άλλου φύλλου μένει εμπόδιο, και με κοινό γονέα
   const zones = [];
   for (const k of kinita) {
     const f = F[k.index];
@@ -119,13 +130,13 @@ export function zonesOrofou(feats, { deigmata = PROEPILOGES_ZONON.deigmata, anox
     // ΜΟΝΟ αν είναι πίσω από το κλειστό κινητό (pisoApo: ένα σύνολο, π.χ. σειρά κουζίνας, δεν καταπίνει τα διπλανά του).
     const fi = k.foreas != null ? anaGid.get(k.foreas) : undefined;
     const fbb = fi != null && bbValid(F[fi]?.bb) ? F[fi].bb : null;
-    const agnoei = [];
+    const agnoei = [], dikoiTou = new Set(mentesedes.get(k.index));
     F.forEach((s, i) => {
       if (i === k.index || !s) return;
       const g = s.goneas;
       const syggeniko = (k.foreas != null && g === k.foreas) || (f.goneas && g === f.goneas) || (fbb && bbValid(s.bb) && mesa(s.bb, fbb));
-      if (i === fi || (k.gid != null && g === k.gid) || (bbValid(s.bb) && mesa(s.bb, f.bb))
-        || (syggeniko && bbValid(s.bb) && bbValid(f.bb) && pisoApo(f.bb, s.bb, pisoMeridio))) agnoei.push(i);
+      if (i === fi || dikoiTou.has(i) || (k.gid != null && g === k.gid) || (bbValid(s.bb) && mesa(s.bb, f.bb))
+        || (syggeniko && !oloiMentesedes.has(i) && bbValid(s.bb) && bbValid(f.bb) && pisoApo(f.bb, s.bb, pisoMeridio))) agnoei.push(i);
     });
     // ο τοίχος-φορέας: όποιον διαπερνά το κινητό ή ο φορέας του
     for (const t of toixoi) if (!agnoei.includes(t) && (diaperna(F[t].bb, f.bb, anoxi) || (fbb && diaperna(F[t].bb, fbb, anoxi)))) agnoei.push(t);
@@ -135,8 +146,21 @@ export function zonesOrofou(feats, { deigmata = PROEPILOGES_ZONON.deigmata, anox
   const stereA = [];
   F.forEach((s, i) => { if (s && bbValid(s.bb) && !kinitaIdx.has(i) && !ORIA.has(klasiToy(s)) && !TOIXOI.has(klasiToy(s)) && !KAGKELA.has(klasiToy(s))) stereA.push({ id: i, bb: s.bb }); });
   for (const t of toixoi) if (!kinitaIdx.has(t)) stereA.push({ id: t, bb: F[t].bb, ...(TOIXOI.has(klasiToy(F[t])) ? { kanonas: KANONAS_ZONI_TOIXOS } : {}) });
-  const sygkrouseis = vresSygkrouseisZonon(zones, stereA, { anoxi });
   const onoma = i => F[i]?.n || `στοιχείο ${i}`;
+  const vrethikan = vresSygkrouseisZonon(zones, stereA, { anoxi });
+  const gyro = new Set(vrethikan.filter(s => s.kanonas !== KANONAS_ZONI_ZONI && diaperna(F[s.me].bb, F[s.zoni].bb, anoxi)));
+  const T = gyro.size && trigona ? trigona([...new Set([...gyro].map(s => s.me))]) : null;
+  const sygkrouseis = vrethikan.flatMap(s => {
+    if (!gyro.has(s)) return [s];
+    const t = T?.get(s.me);
+    if (!t?.length) {
+      paraleifthikan.push({ index: s.me, zoni: s.zoni, gid: gidToy(F[s.me]), onoma: onoma(s.me),
+        logos: `το κουτί του περιέχει το κλειστό «${onoma(s.zoni)}» και δεν υπάρχουν τα τρίγωνά του: δεν κρίθηκε` });
+      return [];
+    }
+    const tomi = tomiMeTrigona(zones.find(z => z.id === s.zoni), t, { anoxi });
+    return tomi ? [{ ...s, ...tomi }] : [];
+  });
   const bbZonis = i => zones.find(z => z.id === i)?.bb ?? null;
   const evrimata = evrimataZonon(sygkrouseis, onoma).map(e => ({ ...e, bb: [bbZonis(e.a), bbZonis(e.b) ?? F[e.b]?.bb ?? null] }));
   return { zones, sygkrouseis, evrimata, xoris, paraleifthikan };

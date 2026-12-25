@@ -1,10 +1,14 @@
 // public/v3/zones_ui.js: λίστα συγκρούσεων ζωνών λειτουργίας και ένδειξη στο 3D, με ψεύτικο DOM, ψεύτικο THREE και ψεύτικο v3.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  PROEPILOGES_ENDEIXIS, grammiZonis, synopsiZonon, evrimataOrofon, grammesEndeixis, xromaToken, syndeseZones,
-} from '../../public/v3/zones_ui.js';
-import { syndeseKiniseis } from '../../public/v3/kiniseis_ui.js';
+import './v3_three.mjs';
+
+const {
+  PROEPILOGES_ENDEIXIS, akritaOrofon, evrimataOrofon, grammesEndeixis, grammiOmadas, grammiZonis, omadesZonon, synopsiZonon, syndeseZones,
+  trigonaOrofou, xromaToken,
+} = await import('../../public/v3/zones_ui.js');
+const { syndeseKiniseis } = await import('../../public/v3/kiniseis_ui.js');
+const T3 = await import('three');
 
 const PORTA_D = { n: 'ΠΟΡΤΑ_Δ', ifc: 'IfcDoor.DOOR', gid: 'GID-PD', bb: [3, 0, 0.1, 3.9, 2.1, 0.15],
   arth: [{ JointType: 'REVOLUTE', AxisLocation: [3, 0, 0.15], AxisDirection: [0, -1, 0], LowerLimit: 0, UpperLimit: 90 }] };
@@ -169,4 +173,66 @@ test('syndeseKiniseis: δένει και τη λίστα ζωνών στην ί�
     moduls: Promise.resolve([{ skiastraOrofon: () => ele }, { epiplaOrofon: () => ele }]),
   });
   assert.equal(typeof e2, 'function');
+});
+
+// Παράθυρο με δύο μεντεσέδες μέσα σε πλαίσιο που το κουτί του γεμίζει και το άνοιγμα.
+const plaisio = [
+  { n: 'ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_1', ifc: 'IfcMember.USERDEFINED', gid: 'GID-F', goneas: 'GID-P', bb: [0, 1, 0, 0.6, 1.5, 0.06] },
+  { n: 'ΜΕΝΤΕΣΕΣ_ΚΑΤΩ', ifc: 'IfcDiscreteAccessory.USERDEFINED', gid: 'GID-MK', goneas: 'GID-P', bb: [-0.02, 1.05, 0.05, 0, 1.1, 0.08] },
+  { n: 'ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ', ifc: 'IfcDiscreteAccessory.USERDEFINED', gid: 'GID-ME', goneas: 'GID-P', bb: [-0.02, 1.4, 0.05, 0, 1.45, 0.08] },
+  { n: 'ΣΕΝΑΖ', ifc: 'IfcBeam.USERDEFINED', gid: 'GID-S', bb: [-0.2, 0.5, -0.2, 0.8, 2, 0.04] },
+];
+// ποδιά (κουτί) στο fid 3, με μετατόπιση στο matrixWorld
+const plegmaPodias = () => {
+  const g = new T3.BoxGeometry(1, 0.4, 0.24);
+  g.setAttribute('fid', new T3.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(3), 1));
+  const o = new T3.Mesh(g);
+  o.position.set(0.3, 0.7, -0.08); o.updateMatrixWorld(true);
+  o.userData = { ids: [3] };
+  return o;
+};
+
+test('trigonaOrofou: τα τρίγωνα των στοιχείων στον κόσμο· άλλο στοιχείο = τίποτα', () => {
+  const t = trigonaOrofou([plegmaPodias()], [3, 7]);
+  assert.deepEqual([...t.keys()], [3]);
+  assert.equal(t.get(3).length, 12 * 9);
+  const y = t.get(3).filter((_, i) => i % 3 === 1);
+  assert.ok(Math.abs(Math.min(...y) - 0.5) < 1e-6 && Math.abs(Math.max(...y) - 0.9) < 1e-6);
+});
+
+test('στοιχείο γύρω από το φύλλο: με πλέγμα κρίνεται, χωρίς πλέγμα μένει στη λίστα με τον λόγο', () => {
+  const me = { ...orofos('Ο1', plaisio), meshes: [plegmaPodias()] }, xoris = orofos('Ο1', plaisio);
+  assert.deepEqual([evrimataOrofon([me]), akritaOrofon([me])], [[], []]);
+  assert.deepEqual(evrimataOrofon([xoris]), []);
+  const { egg, kinEpipla } = selida();
+  syndeseZones(THREE, psevtikoV3(new Map([['Ο1', xoris]])), egg)();
+  const d = kinEpipla.meta;
+  assert.equal(d.hidden, false);
+  assert.equal(d.querySelector('summary').textContent, 'Ζώνες λειτουργίας: 0 συγκρούσεις · 1 χωρίς κρίση');
+  assert.match(d.querySelector('ul').paidia[0].paidia[0].textContent, /^Ο1 · ΣΕΝΑΖ: .*δεν κρίθηκε$/);
+});
+
+test('ίδιο ζεύγος ονομάτων: μία γραμμή με πλήθος, και κάθε πάτημα εστιάζει στο επόμενο', async () => {
+  const metatopise = (f, dx) => ({ ...f, gid: `${f.gid}-${dx}`, bb: f.bb.map((v, i) => (i % 3 ? v : v + dx)),
+    ...(f.arth ? { arth: f.arth.map(a => ({ ...a, AxisLocation: [a.AxisLocation[0] + dx, ...a.AxisLocation.slice(1)] })) } : {}) });
+  const omada = [PORTA_D, KATHETOS], feats = [...omada, ...omada.map(f => metatopise(f, 10)), { ...metatopise(PORTA_D, 20), n: 'ΠΟΡΤΑ_Ε' }, metatopise(KATHETOS, 20)];
+  const v3 = psevtikoV3(new Map([['Ο1', orofos('Ο1', feats)]]));
+  const { egg, kinEpipla } = selida();
+  syndeseZones(THREE, v3, egg)();
+  const d = kinEpipla.meta, l = d.querySelector('ul').paidia.map(li => li.paidia[0]);
+  assert.equal(d.querySelector('summary').textContent, 'Ζώνες λειτουργίας: 3 συγκρούσεις');
+  assert.equal(l.length, 2);
+  assert.match(l[0].textContent, /ΚΑΘΕΤΟΣ» · 2 φορές$/);
+  assert.match(l[1].textContent, /ΠΟΡΤΑ_Ε.* εκ\.\)$/);
+  await l[0].onclick();
+  assert.match(l[0].textContent, / εκ\.\) · 1 από 2$/);
+  await l[0].onclick(); await l[0].onclick();
+  assert.deepEqual(v3.klisis.filter(k => k[0] === 'polla').map(k => k[1].map(x => x.id)), [[0, 1], [2, 3], [0, 1]]);
+});
+
+test('omadesZonon / grammiOmadas: άλλος όροφος ή κανόνας = άλλη ομάδα', () => {
+  const e = { orofos: 'Ο1', kanonas: 'κ', onomata: ['Α', 'Β'], t: 'τ (5 εκ.)' };
+  assert.deepEqual(omadesZonon([e, { ...e, orofos: 'Ο2' }, e, { ...e, kanonas: 'λ' }]).map(o => o.length), [2, 1, 1]);
+  assert.equal(grammiOmadas([e]), 'Ο1 · τ (5 εκ.)');
+  assert.equal(grammiOmadas([e, e]), 'Ο1 · τ · 2 φορές');
 });
