@@ -50,7 +50,7 @@ export const MITROO = Object.freeze([
   e('ilios', 'Ήλιος', 'sun', 'panta', ['#sunb'], null, 'Φως και σκιές από τη θέση του ήλιου.'),
   e('nyxta', 'Νύχτα', 'moon', 'panta', ['#nightb'], null, 'Ενδεικτική νυχτερινή όψη με τα φωτιστικά.'),
   e('orofoi', 'Όροφοι', 'stack-3', 'panta', ['#v3modesk'], null, 'Ποιοι όροφοι φαίνονται στο 3D.'),
-  e('kamera', 'Προοπτική', 'perspective', 'panta', ['button[data-v="prooptiki"]', 'button[data-provoli="prooptiki"]'], null, 'Προοπτική προβολή, για παρουσίαση (ISO 5456-4).'),
+  e('kamera', 'Προοπτική', 'perspective', 'panta', ['button[data-v="prooptiki"]'], null, 'Προοπτική προβολή, για παρουσίαση (ISO 5456-4).'),
   e('kanavos', 'Κάναβος', 'grid-3x3', 'panta', ['#v3kanavos'], { gramma: 'G', pigi: 'allo' }, 'Κάναβος και ετικέτες ορόφων / χώρων: άνοιγμα / κλείσιμο.'),
   e('mikros-xartis', 'Μικρός χάρτης', 'map-pin', 'eikonidio', ['.v3-xartis-koumpi'], null, 'Πού βρίσκεται η κάμερα πάνω στην κάτοψη του ορόφου.'),
   e('emfanisi', 'Εμφάνιση', 'adjustments', 'panta', ['#v3emfk'], null, 'Σκίαση, γραμμές, x-ray, σύρμα, ρεαλιστική.'),

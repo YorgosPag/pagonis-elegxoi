@@ -12,7 +12,6 @@ const KOUMPIA = {
   '#zfit': ['zoom-olo', 'Όλο το σχέδιο'], '#meas': ['metrisi', 'Μέτρηση με έλξεις'],
   '#opn': ['anoigma-fyllon', 'Άνοιγμα φύλλων'], '#wvel': ['anaptygmata', 'Ανάπτυγμα'], '#wvfit': ['geniki-opsi', 'Γενική'],
   '#sunb': ['ilios', 'Ήλιος'], '#nightb': ['nyxta', 'Νύχτα'], '#isob': ['telos-apomonosis', 'Τέλος απομόνωσης'],
-  '[data-provoli="prooptiki"]': ['kamera', 'Προοπτικό'],
 };
 
 for (const platos of [1500, 390]) {
