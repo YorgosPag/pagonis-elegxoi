@@ -159,7 +159,7 @@ test('Φ1γ tomes.js: οριζόντια + κατακόρυφη — poche μόν
   assert.deepEqual(oratoPoche(ctx), ['0']);
 });
 
-test('#47 tomes.api.kouti(): κουτί τομής γύρω από ΟΛΗ την επιλογή (+1 μ.)· χωρίς επιλογή γύρω από ό,τι φαίνεται', () => {
+test('tomes.api.kouti(): κουτί τομής γύρω από ΟΛΗ την επιλογή (+1 μ.)· χωρίς επιλογή γύρω από ό,τι φαίνεται', () => {
   const { ctx } = neoCtx();
   const t = tomes(ctx); ctx.tomes = t;
   ctx.FL.get('1').feats = [{ bb: [0, 3, 0, 1, 4, 1] }, { bb: [2, 3.5, -2, 3, 5, -1] }, {}];
@@ -241,7 +241,7 @@ test('Φ1β-3 epilogi.api.vres: με GlobalId (gid) ή PGH_ID· κενό → τ�
   assert.deepEqual(e.api.vres('PGH-9'), [{ orofos: '1', id: 2 }]);
   assert.deepEqual(e.api.vres(''), []);
   assert.deepEqual(e.api.vres(undefined), []);
-  // #46: στοιχείο με gid = λίστα GlobalId (ενωμένα κομμάτια) βρίσκεται από οποιοδήποτε GUID του
+  // στοιχείο με gid = λίστα GlobalId (ενωμένα κομμάτια) βρίσκεται από οποιοδήποτε GUID του
   ctx.FL.get('2').feats = [{ gid: ['3hUQ', '2WIX'] }];
   assert.deepEqual(e.api.vres('2WIX'), [{ orofos: '2', id: 0 }]);
 });

@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-02 (#104, βήμα 2): το public/v3/geometria_svg.js δίνει ΑΚΡΙΒΩΣ ό,τι και οι pt / pd / ld / fl / fsz της σελίδας ελέγχων.
+// ΣΕΛ-MOD-02 (βήμα 2): το public/v3/geometria_svg.js δίνει ΑΚΡΙΒΩΣ ό,τι και οι pt / pd / ld / fl / fsz της σελίδας ελέγχων.
 // Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει μόνο το module.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

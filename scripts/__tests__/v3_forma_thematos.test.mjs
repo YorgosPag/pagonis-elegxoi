@@ -1,4 +1,4 @@
-// ΘΕΜ-ΦΟΡΜΑ-01 (#535): ΜΙΑ φόρμα «Νέο θέμα» (public/v3/forma_thematos.js) για τη σελίδα ελέγχων και τη σελίδα μελέτης.
+// ΘΕΜ-ΦΟΡΜΑ-01: ΜΙΑ φόρμα «Νέο θέμα» (public/v3/forma_thematos.js) για τη σελίδα ελέγχων και τη σελίδα μελέτης.
 // Μικρό ψεύτικο DOM (χωρίς jsdom): στοιχεία, select με value, form.reset, ακροατές.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
