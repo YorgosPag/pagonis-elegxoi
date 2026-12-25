@@ -141,7 +141,12 @@ for (const platos of [1400, 390]) test(`${platos} px: το μενού «Τομή
     // τα νούμερα διαβάζονται ολόκληρα (π.χ. «+1,00») και στο στενό μενού
     assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#v3tomi input.v3num')].filter(e => e.getClientRects().length && (!e.value || e.scrollWidth > e.clientWidth)).map(e => e.id);`), []);
     if (platos === 1400) {   // περιεχόμενο που φαρδαίνει με ανοιχτό μενού (π.χ. μεγαλύτερο μήνυμα): ξαναμετριέται
-      await s.trexe(`const d = document.createElement('div'); d.style.cssText = 'width:680px;height:4px;flex:none'; document.querySelector('#v3tomi').append(d); await new Promise(r => setTimeout(r, 200));`);
+      await s.trexe(`const d = document.createElement('div'); d.style.cssText = 'width:680px;height:4px;flex:none'; document.querySelector('#v3tomi').append(d);`);
+      // όχι σταθερή αναμονή: υπό φόρτο του CI το ξαναμέτρημα αργεί· περιμένουμε ώσπου το μενού να φαρδύνει και να ξαναχωρέσει (ως 5″)
+      try {
+        await s.perimene(`(() => { const a = document.querySelector('#v3p').getBoundingClientRect(), b = document.querySelector('#v3tomi').getBoundingClientRect();
+          return b.width > ${meta.platos} && b.left >= a.left && b.right <= a.right; })()`, 'το μενού ξαναχωρά', 5000);
+      } catch { /* το assert παρακάτω δείχνει τις τιμές */ }
       const fardy = await metra();
       assert.deepEqual([fardy.mesa, fardy.kylisi, fardy.platos > meta.platos], [true, 0, true], JSON.stringify(fardy));
     }
