@@ -1,6 +1,6 @@
-// ΠΥΛΗ-Γ (#436, λύση Γ που ενέκρινε ο Γιώργος): ό,τι έκαναν τα workflows pull_request_target (telegram-egkrisi.yml,
+// ΠΥΛΗ-Γ (λύση Γ που ενέκρινε ο Γιώργος): ό,τι έκαναν τα workflows pull_request_target (telegram-egkrisi.yml,
 // akyrosi-elegxou.yml) το κάνει τώρα το bot του υπολογιστή (egkriseis_telegram.mjs), για ΟΛΑ τα repositories του APOTHETIRIA.
-// Αιτία: τα pull_request_target δεν έτρεχαν (#436), άρα δεν έφευγε η ετικέτα σε νέο commit ούτε ερχόταν η ειδοποίηση.
+// Αιτία: τα pull_request_target δεν έτρεχαν, άρα δεν έφευγε η ετικέτα σε νέο commit ούτε ερχόταν η ειδοποίηση.
 // Κάθε γύρος (≤ 1′), για κάθε ανοιχτό PR που δεν είναι draft:
 //   1. status check `dekto-syntonisti` στο head: success ΜΟΝΟ αν το νεότερο σχόλιο ελέγχου του Claude
 //      (`<!-- elegxos-claude apofasi=dekto sha=<head> -->`) είναι ΔΕΚΤΟ για ΑΥΤΟ το sha (ή εξαίρεση ΠΥΛΗ-02)· αλλιώς pending.
@@ -30,7 +30,7 @@ export const ELEGXOS_DEKTO = 'dekto-syntonisti';
 export const KATHE_PYLI_MS = 60_000;
 /** Όσο τρέχουν οι έλεγχοι, το πρώτο μήνυμα περιμένει· όχι πάνω από 20′ (όπως το παλιό workflow). */
 export const ANAMONI_ANOIGMATOS_MS = 20 * 60_000;
-/** BOT-ΚΟΛΛΗΜΑ-01 (#576): τόσοι γύροι στη σειρά χωρίς να διαβαστούν όλα τα repositories ⇒ ένα μήνυμα στο Telegram
+/** BOT-ΚΟΛΛΗΜΑ-01: τόσοι γύροι στη σειρά χωρίς να διαβαστούν όλα τα repositories ⇒ ένα μήνυμα στο Telegram
  *  (και ένα όταν επανέλθει). Η πύλη χωρίς gh δεν βάζει το dekto-syntonisti: κανείς δεν το βλέπει αλλιώς. */
 export const ORIO_APOTYXION_PYLIS = 3;
 const ORIO_GH_MS = 60_000;
@@ -41,8 +41,8 @@ const MELI = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 /** Τι πρέπει να γίνει για ένα PR (καθαρή λογική, χωρίς κλήσεις).
  *  pr = { n, sha, klados, etiketes, diadromes, elegxoi, draft }, apofasi = apofasiElegxouClaude(…, pr.sha).
  *  Επιστρέφει { status: { state, perigrafi }, afairesi: bool, etoimo: null | { giati, sim } }. */
-/** ΔΕΚΤΟ σχόλιο μέλους για αυτό το sha με τη σήμανση ΟΧΙ στην αρχή: δεν μετρά (apofasiElegxouClaude, αγκύρωση από το #109,
- *  ώστε σήμανση που απλώς αναφέρεται μέσα σε κείμενο να μην περνά)· το λέμε στο status για να μην ψάχνει κανείς. */
+/** ΔΕΚΤΟ σχόλιο μέλους για αυτό το sha με τη σήμανση ΟΧΙ στην αρχή: δεν μετρά (apofasiElegxouClaude),
+ *  ώστε σήμανση που απλώς αναφέρεται μέσα σε κείμενο να μην περνά· το λέμε στο status για να μην ψάχνει κανείς. */
 const MELI_PYLIS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 export function simansiEktosArxis(sxolia = [], sha) {
   if (!/^[0-9a-f]{40}$/.test(String(sha))) return false;
@@ -107,7 +107,7 @@ const ixnoiApo = sxolia => sxolia
   .filter(c => MELI.has(c.author_association) || c.user?.login === 'github-actions[bot]').map(c => String(c.body ?? ''));
 
 /** Το gh για ένα repository: ό,τι χρειάζεται η πύλη. Κάθε κλήση ασύγχρονη (δεν μπλοκάρει το νήμα του worker) με όριο
- *  χρόνου που κλείνει όλο το δέντρο, και νέες προσπάθειες σε προσωρινό σφάλμα (BOT-ΚΟΛΛΗΜΑ-01, #576)· εκτός από το σχόλιο,
+ *  χρόνου που κλείνει όλο το δέντρο, και νέες προσπάθειες σε προσωρινό σφάλμα (BOT-ΚΟΛΛΗΜΑ-01)· εκτός από το σχόλιο,
  *  που δεν είναι ασφαλές να διπλοσταλεί. trexe = ψεύτικο (σύγχρονο ή ασύγχρονο) μόνο για δοκιμές· prospatheies = { anamones, perimene }. */
 export function ghPylis(repo, trexe = trexeAsync, prospatheies = {}) {
   const OPTS = { encoding: 'utf8', timeout: ORIO_GH_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 };
@@ -292,7 +292,7 @@ export async function gyrosPylis(d) {
   return apotelesmata;
 }
 
-/** BOT-ΚΟΛΛΗΜΑ-01 (#576): μετρά τους γύρους στη σειρά που απέτυχαν (κάποιο repository δεν διαβάστηκε). Στον
+/** BOT-ΚΟΛΛΗΜΑ-01: μετρά τους γύρους στη σειρά που απέτυχαν (κάποιο repository δεν διαβάστηκε). Στον
  *  ORIO_APOTYXION_PYLIS-οστό στέλνει ΕΝΑ μήνυμα στο Telegram· όταν ένας γύρος ξαναπετύχει, ένα μήνυμα επαναφοράς. Δεν πετά. */
 export async function parakolouthisi(d, petyxe, sfalmata = []) {
   const kat = d.parakolouthisi ||= { seira: 0, eidopoiithike: false };
@@ -317,7 +317,7 @@ async function steileEidopoiisi(d, text) {
   }
 }
 
-/** TG-ΚΟΥΜΠΙΑ-01 (#545): μηνύματα με κουμπιά για PR που δεν είναι πια ανοιχτά (merge ή κλείσιμο από οποιονδήποτε, π.χ. τον
+/** TG-ΚΟΥΜΠΙΑ-01: μηνύματα με κουμπιά για PR που δεν είναι πια ανοιχτά (merge ή κλείσιμο από οποιονδήποτε, π.χ. τον
  *  συντονιστή ή το GitHub Mobile) γίνονται «✅ Μπήκε» / «⛔ Κλειστό» χωρίς κουμπιά. Μόνο για repositories που διαβάστηκαν
  *  σε αυτόν τον γύρο· η κατάσταση επιβεβαιώνεται με `gh pr view` (ποτέ «κλειστό» από μια λίστα που ίσως κόπηκε). Δεν πετά. */
 export async function sarosiMinymaton(d, anoixta, diavastikan) {
@@ -343,7 +343,7 @@ export async function sarosiMinymaton(d, anoixta, diavastikan) {
 
 /** Ο βρόχος της πύλης: ένας γύρος κάθε KATHE_PYLI_MS, χωρίς επανείσοδο (ο επόμενος ξεκινά μόνο όταν τελειώσει ο
  *  προηγούμενος). Τρέχει σε δικό του worker thread (pyli_g_ergatis.mjs), ώστε τα spawnSync του κύριου βρόχου
- *  (γέφυρα θεμάτων / firebase, συγχρονισμός / git, ανέβασμα) να μην τον σταματούν για λεπτά (#446). */
+ *  (γέφυρα θεμάτων / firebase, συγχρονισμός / git, ανέβασμα) να μην τον σταματούν για λεπτά. */
 export async function vroxosPylis(d, { perimene = ms => new Promise(r => setTimeout(r, ms)), synexise = () => true } = {}) {
   while (synexise()) {
     await gyrosPylis(d).catch(e => d.log(`✗ πύλη: ${String(e?.message ?? e).slice(0, 300)}`));
