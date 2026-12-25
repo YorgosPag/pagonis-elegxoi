@@ -1,7 +1,7 @@
 // Ζώνες λειτουργίας ενός ορόφου του 3D από τα features του GLB (αρθρώσεις του IFC). Συνθετικά fixtures (ADR-0007), όχι του έργου.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { zonesOrofou, kinitaOrofou, KLASEIS_ORION, KLASEIS_TOIXON, PROEPILOGES_OROFOU } from '../../public/v3/zones_orofou.js';
+import { zonesOrofou, kinitaOrofou, KLASEIS_KAGKELON, KLASEIS_ORION, KLASEIS_TOIXON, PROEPILOGES_OROFOU } from '../../public/v3/zones_orofou.js';
 import { EIDOS_ZONIS, KANONAS_ZONI_STEREO, KANONAS_ZONI_TOIXOS, KANONAS_ZONI_ZONI } from '../../public/v3/zones_leitourgias.js';
 
 // Πόρτα ψυγείου: μεντεσές δεξιά (x = 0,60, z = 0,65), 0..90° (μοίρες, όπως το Pset), ανοίγει προς τα +z.
@@ -119,4 +119,34 @@ test('λοξός τοίχος (κουτί πολύ μεγαλύτερο από �
   assert.equal(zonesOrofou([PORTA_D, TOIXOS_FOREAS, loxos], { megistoPachosToixou: 3 }).evrimata.length, 1);
   assert.equal(PROEPILOGES_OROFOU.megistoPachosToixou, 0.6);
   assert.deepEqual([...KLASEIS_TOIXON], ['IfcWall', 'IfcWallStandardCase']);
+});
+
+test('κάγκελο μπροστά στη μπαλκονόπορτα: εμπόδιο της ζώνης (ζώνη×στερεό), όχι όριο του χώρου', () => {
+  const kagkelo = { n: 'ΚΑΓΚΕΛΟ', ifc: 'IfcRailing.BALUSTRADE', gid: 'GID-KG', bb: [2.5, 0, 0.7, 4.5, 1.0, 0.75] };
+  const r = zonesOrofou([PORTA_D, TOIXOS_FOREAS, kagkelo]);
+  assert.deepEqual(r.evrimata.map(e => [e.kanonas, /ΚΑΓΚΕΛΟ/.test(e.t)]), [[KANONAS_ZONI_STEREO, true]]);
+  assert.ok(!KLASEIS_ORION.includes('IfcRailing') && KLASEIS_KAGKELON.includes('IfcRailing'));
+  assert.deepEqual(zonesOrofou([PORTA_D, TOIXOS_FOREAS]).evrimata, [], 'χωρίς το κάγκελο: 0');
+});
+
+// Σειρά κουζίνας ως ΕΝΑ σύνολο (IfcRelAggregates): όλα τα μέρη με goneas την κουζίνα, η πόρτα με ParentGlobalId την κουζίνα.
+// Πόρτα του ντουλαπιού Α με μεντεσέ στο x = 0,60 (δίπλα στο Β), ανοίγει ως 110° προς τα +z.
+const kouzina = (vathosB) => [
+  { n: 'ΚΟΥΖΙΝΑ', ifc: 'IfcFurniture.NOTDEFINED', gid: 'GID-K', bb: [0, 0, 0, 1.2, 2.2, Math.max(0.6, vathosB)] },
+  { n: 'ΚΟΥΦΑΡΙ_Α', ifc: 'IfcBuildingElementPart.NOTDEFINED', gid: 'GID-KA', goneas: 'GID-K', bb: [0, 0, 0, 0.6, 0.9, 0.58] },
+  { n: 'ΡΑΦΙ_Α', ifc: 'IfcBuildingElementPart.NOTDEFINED', gid: 'GID-RA', goneas: 'GID-K', bb: [0.02, 0.45, 0.02, 0.58, 0.47, 0.56] },
+  { n: 'ΠΟΡΤΑ_Α', ifc: 'IfcBuildingElementPart.NOTDEFINED', gid: 'GID-PA', goneas: 'GID-K', bb: [0, 0.1, 0.58, 0.6, 0.9, 0.6],
+    arth: [{ JointType: 'REVOLUTE', AxisLocation: [0.6, 0.1, 0.6], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 110, ParentGlobalId: 'GID-K' }] },
+  { n: 'ΨΗΛΟ_Β', ifc: 'IfcBuildingElementPart.NOTDEFINED', gid: 'GID-KB', goneas: 'GID-K', bb: [0.6, 0, 0, 1.2, 2.2, vathosB] },
+];
+
+test('σειρά κουζίνας με κοινό goneas: η ζώνη αγνοεί κουφάρι και ράφι πίσω από την πόρτα, ΟΧΙ το διπλανό ψηλό που προεξέχει', () => {
+  const r = zonesOrofou(kouzina(0.9));
+  assert.equal(r.zones.length, 1);
+  const ag = r.zones[0].agnoei.map(i => kouzina(0.9)[i].n);
+  for (const n of ['ΚΟΥΖΙΝΑ', 'ΚΟΥΦΑΡΙ_Α', 'ΡΑΦΙ_Α']) assert.ok(ag.includes(n), `αγνοεί ${n}: ${ag}`);
+  assert.ok(!ag.includes('ΨΗΛΟ_Β'), 'το διπλανό του ίδιου συνόλου δεν αγνοείται');
+  assert.deepEqual(r.evrimata.map(e => /ΠΟΡΤΑ_Α.*ΨΗΛΟ_Β/.test(e.t)), [true], JSON.stringify(r.evrimata.map(e => e.t)));
+  // μετάλλαξη: το ψηλό στο ίδιο βάθος με το Α (δεν προεξέχει) = 0
+  assert.deepEqual(zonesOrofou(kouzina(0.58)).evrimata, []);
 });
