@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { eggrafiApoThema, themaApoEggrafi } from '../../public/v3/themata_vasi.js';
 import {
-  ANOIXTES, EPANALIPSI_ANAGNOSIS, ETIKETA, KATHE_KLEISIMO_MS, ORIO_FIREBASE_MS, kathysterisi, perigrafiSfalmatosFirebase, ORIO_ARITHMON, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, kleistaOlaApo, gyrosGefyras, ORIO_SELIDON, PERITHORIO_KLEISTON_MS, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
+  ANOIXTES, EPANALIPSI_ANAGNOSIS, ETIKETA, KATHE_KLEISIMO_MS, KATHE_THEMATA_MS, ORIO_FIREBASE_MS, kathysterisi, perigrafiSfalmatosFirebase, ORIO_ARITHMON, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, kleistaOlaApo, gyrosGefyras, ORIO_SELIDON, PERITHORIO_KLEISTON_MS, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
   mnimiSeArxeio, mnimiStiMnimi, onomaSyntakti, pinakasPlaisiou, simansi, somaIssue, syndesmos, titlosIssue, vasiFirebase, xorisEmail,
 } from '../gefyra_thematon.mjs';
 
@@ -783,11 +783,11 @@ test('ΓΕΦ-ΛΥΘ-01: πελάτης βάσης — κάθε γύρο ΜΟΝΟ
   await assert.rejects(v.dedomenaOrofoi('kolokytha'), /άκυρος όροφος/);
 });
 
-test('ΓΕΦ-ΛΥΘ-01: ο γύρος της γέφυρας — βάση στην πρώτη δημοσίευση, «λύθηκε;» στη δεύτερη· σφάλμα = log, όχι διακοπή', async () => {
+test('ΓΕΦ-ΛΥΘ-01: ο γύρος της γέφυρας — sha μόνο κάθε KATHE_KLEISIMO_MS· βάση, μετά «λύθηκε;»· σφάλμα = log, όχι διακοπή', async () => {
   const G1 = 'A'.repeat(22), G2 = 'B'.repeat(22);
-  let sha = 's1', orofoi = [JSON.stringify({ stoixeia: { [G1]: {}, [G2]: {} } })], sfalma = false;
+  let sha = 's1', orofoi = [JSON.stringify({ stoixeia: { [G1]: {}, [G2]: {} } })], sfalma = false, shaKliseis = 0;
   const vasi = Object.assign(pseytikiVasi(), {
-    dedomenaSha: async () => { if (sfalma) throw new Error('δίκτυο'); return sha; },
+    dedomenaSha: async () => { shaKliseis++; if (sfalma) throw new Error('δίκτυο'); return sha; },
     dedomenaOrofoi: async () => orofoi,
   });
   const etiketes = [], sxolia = [];
@@ -797,18 +797,37 @@ test('ΓΕΦ-ΛΥΘ-01: ο γύρος της γέφυρας — βάση στη�
     etiketa: (n, e, nai) => etiketes.push([n, nai]),
   });
   const logs = [];
+  let t = 10 * KATHE_KLEISIMO_MS;
   const r = rythmisi({ vasi, gh });
   r.d.log = m => logs.push(m);
+  r.d.tora = () => t;
   r.mnimi.vale(`kolokytha/${GUID}`, { n: 7 });
   assert.equal((await gyrosGefyras(r.d)).lythike, 0);
   assert.equal(r.mnimi.lythike('kolokytha').sha, 's1');
   sha = 's2'; orofoi = [JSON.stringify({ stoixeia: { [G2]: {} } })];
+  const prin = shaKliseis;
+  t += KATHE_THEMATA_MS;
+  await gyrosGefyras(r.d);
+  assert.equal(shaKliseis, prin, 'γύρος μέσα στα 5 λεπτά: καμία ανάγνωση του sha');
+  t += KATHE_KLEISIMO_MS;
   assert.equal((await gyrosGefyras(r.d)).lythike, 1);
   assert.deepEqual(etiketes, [[7, true]], 'μόνο το issue του έργου (το 8 δεν είναι θέμα της μνήμης)');
   assert.equal(sxolia.length, 1);
   assert.equal(gh.kleistikan.length, 0, 'ποτέ κλείσιμο');
   sfalma = true;
-  const ap = await gyrosGefyras(r.d);
-  assert.equal(ap.lythike, 0);
+  t += KATHE_KLEISIMO_MS;
+  assert.equal((await gyrosGefyras(r.d)).lythike, 0);
   assert.ok(logs.some(m => /✗ λύθηκε; kolokytha: δίκτυο/.test(m)));
+});
+
+test('ΓΕΦ-ΛΥΘ-01: issue κλειστό στο GitHub που ξανάνοιξε ⇒ βγαίνει από το kleisto (ξανά σε έλεγχο)', async () => {
+  const gh = Object.assign(pseytikoGh(), { anoixta: () => [{ number: 7, body: '', labels: [] }] });
+  const r = rythmisi({ gh });
+  r.mnimi.vale(`kolokytha/${GUID}`, { n: 7, kleisto: true, kleistoGh: true });
+  r.mnimi.vale(`kolokytha/${guidN(2)}`, { n: 9, kleisto: true, kleistoGh: true });
+  r.mnimi.vale(`kolokytha/${guidN(3)}`, { n: 7, kleisto: true });   // κλειστό από τη σελίδα: όχι
+  await gyrosGefyras(r.d);
+  assert.equal(r.mnimi.pare(`kolokytha/${GUID}`).kleisto, false);
+  assert.equal(r.mnimi.pare(`kolokytha/${guidN(2)}`).kleisto, true, 'ακόμη κλειστό στο GitHub');
+  assert.equal(r.mnimi.pare(`kolokytha/${guidN(3)}`).kleisto, true);
 });

@@ -4,7 +4,15 @@
 // Αν ένα GlobalId ξαναεμφανιστεί, η ετικέτα φεύγει. Τα στοιχεία του θέματος διαβάζονται από το σώμα του issue
 // (γραμμές «- `GlobalId`» της γέφυρας), όχι από τη βάση: καμία ανάγνωση Firebase ανά θέμα.
 
+import { ERGO_ID } from '../public/arxeia.js';
+
 export const ETIKETA_LYTHIKE = 'lythike-ifc';
+/** Πλήρεις αναγνώσεις ορόφων τη μέρα (όλα τα έργα): ~7 MB η καθεμία, μακριά από το όριο του Spark. */
+export const ORIO_PLIRON_ANA_MERA = 4;
+/** Αναμονή μετά από αποτυχημένη πλήρη ανάγνωση του ίδιου sha: 15', 30', 1 ώρα… έως 24 ώρες. */
+export const ANAMONI_LYTHIKE_MS = 15 * 60_000;
+export const ANAMONI_LYTHIKE_MAX_MS = 24 * 3600_000;
+const OROFOS = /^[A-Za-z0-9_-]{1,20}$/;   // όπως στο dedomena3d.mjs
 const IFC_GUID = /^[0-9A-Za-z_$]{22}$/;
 const GRAMMI = /^- `([0-9A-Za-z_$]{22})`$/;
 
@@ -57,8 +65,35 @@ export async function gyrosLythike(d) {
   const sha = await d.pigi.sha(ergo);
   const proigoumeno = d.mnimi.lythike(ergo);
   if (!sha || sha === proigoumeno?.sha) return null;
+  // κόστος: αναμονή ανά sha μετά από αποτυχία και ημερήσιο όριο πλήρων αναγνώσεων (μετρά ΠΡΙΝ την ανάγνωση)
+  const tora = d.tora ?? Date.now(), imera = new Date(tora).toISOString().slice(0, 10);
+  const orio = d.orioPliron ?? ORIO_PLIRON_ANA_MERA;
+  let dok = d.mnimi.lythikeDok() || {};
+  if (dok.imera !== imera) dok = { imera, plires: 0, ana: dok.ana || {} };
+  const prin = dok.ana?.[ergo]?.sha === sha ? dok.ana[ergo] : null;
+  if (prin && tora < prin.epomeni) return null;
+  if (dok.plires >= orio) {
+    if (!dok.eipe) log(`λύθηκε; ${ergo}: έφτασε το όριο των ${orio} πλήρων αναγνώσεων της μέρας, ξανά αύριο`);
+    d.mnimi.valeLythikeDok({ ...dok, eipe: true });
+    return null;
+  }
+  dok = { ...dok, plires: dok.plires + 1, eipe: false };
+  d.mnimi.valeLythikeDok(dok);
+  const apotyxia = () => {
+    const fores = (prin?.fores || 0) + 1;
+    const epomeni = tora + Math.min(ANAMONI_LYTHIKE_MS * 2 ** (fores - 1), ANAMONI_LYTHIKE_MAX_MS);
+    d.mnimi.valeLythikeDok({ ...dok, ana: { ...dok.ana, [ergo]: { sha, fores, epomeni } } });
+  };
+  const epityxia = () => { const { [ergo]: _, ...ana } = dok.ana || {}; d.mnimi.valeLythikeDok({ ...dok, ana }); };
+  let r;
+  try { r = await synexeia(d, ergo, sha, proigoumeno, log); } catch (e) { apotyxia(); throw e; }
+  if (r === null) apotyxia(); else epityxia();
+  return r;
+}
+
+async function synexeia(d, ergo, sha, proigoumeno, log) {
   const keimena = await d.pigi.orofoi(ergo);
-  if ((await d.pigi.sha(ergo)) !== sha) { log(`λύθηκε; ${ergo}: το index άλλαξε την ώρα της ανάγνωσης, ξανά στον επόμενο γύρο`); return null; }
+  if ((await d.pigi.sha(ergo)) !== sha) { log(`λύθηκε; ${ergo}: το index άλλαξε την ώρα της ανάγνωσης, ξανά αργότερα`); return null; }
   const neo = globalIdsApoOrofous(keimena);
   if (!neo.size) throw new Error('η νέα δημοσίευση δεν έχει κανένα GlobalId: δεν βγάζω συμπέρασμα');
   if (!proigoumeno) {
@@ -75,8 +110,9 @@ export async function gyrosLythike(d) {
     const exeiEtiketa = (i.labels || []).some(l => (l?.name ?? l) === ETIKETA_LYTHIKE);
     const a = apofasi({ stoixeia, exeiEtiketa }, proin, neo);
     if (a === 'vale') {
-      await d.gh.sxolio(i.number, keimenoLythike({ ekdosi, stoixeia }));
+      // πρώτα η ετικέτα: αν το σχόλιο αποτύχει, ο επόμενος γύρος δεν ξαναγράφει (καλύτερα χωρίς σχόλιο παρά διπλό)
       await d.gh.etiketa(i.number, ETIKETA_LYTHIKE, true);
+      await d.gh.sxolio(i.number, keimenoLythike({ ekdosi, stoixeia }));
       mpikan++;
       log(`issue #${i.number}: λείπει από το δημοσιευμένο 3D → «λύθηκε;»`);
     } else if (a === 'vgale') {
@@ -102,4 +138,36 @@ export function globalIdsApoOrofous(keimena) {
     for (const g of Object.keys(d.stoixeia)) if (IFC_GUID.test(g)) ids.add(g);
   }
   return ids;
+}
+
+/**
+ * Ο ΑΝΑΓΝΩΣΤΗΣ του /dedomena3d (ADR-0002: γράφει μόνο το dedomena3d.mjs). diavase(orismata) = ανάγνωση της βάσης
+ * (database:get με επαναλήψεις). Καμία εγγραφή εδώ.
+ */
+export function pigiDedomena3d(diavase) {
+  return {
+    /** ΜΟΝΟ το πεδίο sha του index (64 χαρακτήρες), όχι το index. null = δεν υπάρχει. */
+    async dedomenaSha(ergo) {
+      if (!ERGO_ID.test(ergo)) throw new Error(`άκυρο έργο: ${ergo}`);
+      const x = await diavase([`/dedomena3d/${ergo}/index/sha`]);
+      return typeof x === 'string' && x ? x : null;
+    },
+    /** Το JSON ΚΑΘΕ ορόφου του index (μόνο όταν άλλαξε το sha). Όροφος που λείπει = σφάλμα, όχι μισό σύνολο. */
+    async dedomenaOrofoi(ergo) {
+      if (!ERGO_ID.test(ergo)) throw new Error(`άκυρο έργο: ${ergo}`);
+      const k = await diavase([`/dedomena3d/${ergo}/index/json`]);
+      let ix;
+      try { ix = JSON.parse(k); } catch { throw new Error(`dedomena3d/${ergo}: μη έγκυρο index`); }
+      if (!Array.isArray(ix?.orofoi) || !ix.orofoi.length) throw new Error(`dedomena3d/${ergo}: το index δεν έχει ορόφους`);
+      const keimena = [];
+      for (const o of ix.orofoi) {
+        const id = String(o?.id ?? '');
+        if (!OROFOS.test(id)) throw new Error(`dedomena3d/${ergo}: άκυρος όροφος «${id}»`);
+        const j = await diavase([`/dedomena3d/${ergo}/orofoi/${id}/json`]);
+        if (typeof j !== 'string' || !j) throw new Error(`dedomena3d/${ergo}: λείπει ο όροφος «${id}»`);
+        keimena.push(j);
+      }
+      return keimena;
+    },
+  };
 }

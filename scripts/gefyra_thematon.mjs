@@ -48,7 +48,7 @@ import { REPO } from './egkriseis_koina.mjs';
 import { RIZA, firebase, mePrososrino } from './koina.mjs';
 import { LIXI } from './me_orio.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
-import { ETIKETA_LYTHIKE, gyrosLythike } from './gefyra_lythike.mjs';
+import { ETIKETA_LYTHIKE, gyrosLythike, pigiDedomena3d } from './gefyra_lythike.mjs';
 
 export const ETIKETA = 'thema-3d';
 export const SELIDA = 'https://pagonis-elegxoi.web.app/';
@@ -331,7 +331,8 @@ export function issuesAnaGuid(issues) {
 /** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro, ar, elegxos } }, kleisimo, kleistaMexri }.
  *  elegxos = πότε διαβάστηκε τελευταία φορά η κατάσταση του θέματος (TG-ΤΑΧ-01).
  *  kleistaMexri = ως πότε έχουν περαστεί ΟΛΑ τα κλειστά issues (ΓΕΦ-ΛΥΘ-01): το επόμενο ερώτημα ζητά μόνο όσα άλλαξαν μετά.
- *  lythike = { <έργο>: { sha, ids } }: η τελευταία δημοσίευση του 3D που είδε η ένδειξη «λύθηκε;» (ΓΕΦ-ΛΥΘ-01). */
+ *  lythike = { <έργο>: { sha, ids } }: η τελευταία δημοσίευση του 3D που είδε η ένδειξη «λύθηκε;» (ΓΕΦ-ΛΥΘ-01).
+ *  lythikeDok = { imera, plires, ana: { <έργο>: { sha, fores, epomeni } } }: πλήρεις αναγνώσεις της μέρας και αναμονή ανά sha. */
 function mnimi(diavase, grapse) {
   return {
     ola: () => diavase(),
@@ -343,6 +344,8 @@ function mnimi(diavase, grapse) {
     valeKleistaMexri(t) { const x = diavase(); x.kleistaMexri = t; grapse(x); },
     lythike: ergo => diavase().lythike?.[ergo] || null,
     valeLythike(ergo, sha, ids) { const x = diavase(); x.lythike = { ...(x.lythike || {}), [ergo]: { sha, ids } }; grapse(x); },
+    lythikeDok: () => diavase().lythikeDok || null,
+    valeLythikeDok(dok) { const x = diavase(); x.lythikeDok = dok; grapse(x); },
   };
 }
 const kenh = () => ({ themata: {}, kleisimo: 0 });
@@ -433,7 +436,8 @@ export async function gyrosGefyras(d) {
     return Number.isInteger(e.n) && e.ar !== e.n && !e.akyro && d.erga.includes(ergo) && GUID_RE.test(guid || '');
   });
   for (const [k, e] of xorisAr.slice(0, ORIO_ARITHMON)) await grapseArithmo(k, e);
-  if (tora - d.mnimi.kleisimo() >= KATHE_KLEISIMO_MS) {
+  const oraKleisimatos = tora - d.mnimi.kleisimo() >= KATHE_KLEISIMO_MS;   // και ο ρυθμός του «λύθηκε;» (ΓΕΦ-ΛΥΘ-01)
+  if (oraKleisimatos) {
     // 1) issues που έκλεισαν από συγχωνευμένο PR ή με αναθεώρηση μοντέλου → «Προς έλεγχο» (μία φορά ανά PR / αναθεώρηση).
     //    Το πολύ dosi θέματα· τα υπόλοιπα (χωρίς pr / anatheorisi στη μνήμη) ξανά στον επόμενο έλεγχο.
     //    ΓΕΦ-ΛΥΘ-01: μόνο όσα άλλαξαν μετά το kleistaMexri (με περιθώριο), σε σελίδες· issue κλειστό με το χέρι →
@@ -485,19 +489,33 @@ export async function gyrosGefyras(d) {
       }
     } finally { d.mnimi.vale(k, { elegxos: tora }); }
   }
-  // 3. ΓΕΦ-ΛΥΘ-01: «λύθηκε;» όταν αλλάζει η δημοσίευση του 3D (κάθε γύρο ΜΟΝΟ το sha του index). Ποτέ κλείσιμο.
-  //    Σφάλμα εδώ = log· δεν σταματά τη γέφυρα και η ίδια δημοσίευση ξαναδοκιμάζεται στον επόμενο γύρο.
+  // 3. ΓΕΦ-ΛΥΘ-01, στον ρυθμό του KATHE_KLEISIMO_MS (όχι κάθε γύρο):
+  //    α) issue κλειστό στο GitHub (kleistoGh) που ξανάνοιξε → ξανά σε έλεγχο·
+  //    β) «λύθηκε;» όταν αλλάζει η δημοσίευση του 3D (ΜΟΝΟ το sha του index). Ποτέ κλείσιμο.
+  //    Σφάλμα εδώ = log· δεν σταματά τη γέφυρα. Η επανάληψη έχει αναμονή ανά sha και ημερήσιο όριο πλήρων αναγνώσεων.
   let lythike = 0;
-  if (d.vasi.dedomenaSha && d.gh.anoixta) {
+  if (oraKleisimatos && d.gh.anoixta) {
     let anoixta = null;
     const gh = { ...d.gh, anoixta: async () => (anoixta ??= await d.gh.anoixta()) };
-    for (const ergo of d.erga.filter(e => ERGO_ID.test(e))) {
-      const arithmoi = new Set(Object.entries(d.mnimi.ola().themata)
-        .filter(([k, e]) => k.startsWith(`${ergo}/`) && e.n && !e.kleisto && !e.akyro).map(([, e]) => e.n));
-      try {
-        const r = await gyrosLythike({ ergo, pigi: { sha: x => d.vasi.dedomenaSha(x), orofoi: x => d.vasi.dedomenaOrofoi(x) }, gh, arithmoi, mnimi: d.mnimi, log });
-        lythike += r?.mpikan || 0;
-      } catch (e) { log(`✗ λύθηκε; ${ergo}: ${String(e?.message ?? e).slice(0, 200)}`); }
+    try {
+      const anoixtoi = new Set((await gh.anoixta()).map(i => i.number));
+      for (const [k, e] of Object.entries(d.mnimi.ola().themata)) {
+        if (e.kleistoGh && e.kleisto && anoixtoi.has(e.n)) {
+          d.mnimi.vale(k, { kleisto: false, kleistoGh: false });
+          log(`θέμα ${k}: issue #${e.n} ξανάνοιξε στο GitHub → ξανά σε έλεγχο`);
+        }
+      }
+    } catch (e) { log(`✗ γέφυρα: τα ανοιχτά issues δεν διαβάστηκαν (${String(e?.message ?? e).slice(0, 200)})`); }
+    if (d.vasi.dedomenaSha && anoixta) {
+      for (const ergo of d.erga.filter(e => ERGO_ID.test(e))) {
+        const arithmoi = new Set(Object.entries(d.mnimi.ola().themata)
+          .filter(([k, e]) => k.startsWith(`${ergo}/`) && e.n && !e.kleisto && !e.akyro).map(([, e]) => e.n));
+        try {
+          const r = await gyrosLythike({ ergo, pigi: { sha: x => d.vasi.dedomenaSha(x), orofoi: x => d.vasi.dedomenaOrofoi(x) }, gh, arithmoi,
+            mnimi: d.mnimi, log, tora, orioPliron: d.orioPliron });
+          lythike += r?.mpikan || 0;
+        } catch (e) { log(`✗ λύθηκε; ${ergo}: ${String(e?.message ?? e).slice(0, 200)}`); }
+      }
     }
   }
   return { nea, kleistikan, prosElegxo, arithmoi, ...(d.vasi.dedomenaSha && d.gh.anoixta ? { lythike } : {}) };
@@ -540,8 +558,6 @@ export async function vroxosGefyras(g, { perimene = ms => new Promise(r => setTi
  * epanalipsi.prospatheies φορές· κάθε αποτυχημένη προσπάθεια = γραμμή στο log με κωδικό + stderr. Οι εγγραφές μία φορά.
  * koimisou / tyxaio: για δοκιμές (χωρίς πραγματική αναμονή, χωρίς τύχη).
  */
-const OROFOS_DEDOMENON = /^[A-Za-z0-9_-]{1,20}$/;   // όπως στο dedomena3d.mjs
-
 export function vasiFirebase(fb = firebase, {
   log = () => {}, orioMs = ORIO_FIREBASE_MS, epanalipsi = EPANALIPSI_ANAGNOSIS,
   koimisou = ms => new Promise(r => setTimeout(r, ms)), tyxaio = Math.random,
@@ -594,29 +610,8 @@ export function vasiFirebase(fb = firebase, {
         fb(['database:update', `/themata/${ergo}/${guid}`, arxeio, '--force'], orioMs);   // μία φορά: όχι επανάληψη
       });
     },
-    /** ΓΕΦ-ΛΥΘ-01: ΜΟΝΟ το πεδίο sha του /dedomena3d/<έργο>/index (64 χαρακτήρες), όχι το index. null = δεν υπάρχει. */
-    async dedomenaSha(ergo) {
-      if (!ERGO_ID.test(ergo)) throw new Error(`άκυρο έργο: ${ergo}`);
-      const x = await diavase([`/dedomena3d/${ergo}/index/sha`]);
-      return typeof x === 'string' && x ? x : null;
-    },
-    /** ΓΕΦ-ΛΥΘ-01: το JSON ΚΑΘΕ ορόφου του index (μόνο όταν άλλαξε το sha). Όροφος που λείπει = σφάλμα, όχι μισό σύνολο. */
-    async dedomenaOrofoi(ergo) {
-      if (!ERGO_ID.test(ergo)) throw new Error(`άκυρο έργο: ${ergo}`);
-      const k = await diavase([`/dedomena3d/${ergo}/index/json`]);
-      let ix;
-      try { ix = JSON.parse(k); } catch { throw new Error(`dedomena3d/${ergo}: μη έγκυρο index`); }
-      if (!Array.isArray(ix?.orofoi) || !ix.orofoi.length) throw new Error(`dedomena3d/${ergo}: το index δεν έχει ορόφους`);
-      const keimena = [];
-      for (const o of ix.orofoi) {
-        const id = String(o?.id ?? '');
-        if (!OROFOS_DEDOMENON.test(id)) throw new Error(`dedomena3d/${ergo}: άκυρος όροφος «${id}»`);
-        const j = await diavase([`/dedomena3d/${ergo}/orofoi/${id}/json`]);
-        if (typeof j !== 'string' || !j) throw new Error(`dedomena3d/${ergo}: λείπει ο όροφος «${id}»`);
-        keimena.push(j);
-      }
-      return keimena;
-    },
+    /** ΓΕΦ-ΛΥΘ-01: dedomenaSha / dedomenaOrofoi, ΜΟΝΟ ανάγνωση (ο αναγνώστης του κλάδου είναι το gefyra_lythike.mjs, ADR-0002). */
+    ...pigiDedomena3d(diavase),
     /** ΘΕΜ-ΑΡ: themata_ar/<έργο>/<guid> = n (ένας θετικός ακέραιος· τίποτε άλλο). */
     arithmos(ergo, guid, n) {
       if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid) || !Number.isInteger(n) || n <= 0) throw new Error(`άκυρος αριθμός θέματος: ${ergo}/${guid} = ${n}`);
