@@ -48,7 +48,7 @@ export function kyvos(ctx) {
     g.fillStyle = '#eef2f6'; g.fillRect(0, 0, 128, 128);
     g.strokeStyle = '#8a97a6'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 122);
     g.fillStyle = '#0a2540'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `700 ${keimeno.length > 6 ? 19 : 24}px Inter, "Segoe UI", Arial, sans-serif`;
+    g.font = `600 ${keimeno.length > 6 ? 19 : 24}px Inter, "Segoe UI", Arial, sans-serif`;
     g.fillText(keimeno, 64, 66);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return t;
@@ -77,7 +77,7 @@ export function kyvos(ctx) {
     const c = egg.createElement('canvas'); c.width = c.height = 64;
     const x = c.getContext('2d');
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `${vorras ? 800 : 600} ${vorras ? 46 : 36}px Inter, "Segoe UI", Arial, sans-serif`;
+    x.font = `600 ${vorras ? 46 : 36}px Inter, "Segoe UI", Arial, sans-serif`;
     x.lineWidth = 8; x.strokeStyle = '#ffffff'; x.strokeText(g, 32, 34);
     x.fillStyle = vorras ? PYXIDA.xromaVorra : '#0a2540'; x.fillText(g, 32, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;

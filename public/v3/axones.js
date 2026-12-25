@@ -66,7 +66,7 @@ export function axones(ctx) {
       const g = k.getContext('2d');
       g.clearRect(0, 0, k.width, KELI);
       g.fillStyle = '#fff'; g.fillRect(N * KELI, 0, KELI, KELI);
-      g.font = '700 44px Inter, "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '600 44px Inter, "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = x.fonto; g.fillStyle = x.melani;
       AXONES.forEach(([onoma], i) => { g.strokeText(onoma, (i + 0.5) * KELI, 34); g.fillText(onoma, (i + 0.5) * KELI, 34); });
       yfi.needsUpdate = true;
