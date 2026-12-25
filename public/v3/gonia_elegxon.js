@@ -15,7 +15,7 @@
 export const APO_ARISTERA_PX = 10, APO_KATO_PX = 100, PERITHORIO_PANO_PX = 80, KENO_PX = 6;
 
 /** Σειρά από πάνω προς τα κάτω (μικρότερο = πιο ψηλά). Η σελίδα (π.χ. #ctl3 της μελέτης) πάνω, το μήνυμα κάτω. */
-export const SEIRA = Object.freeze({ selida: 10, ilios: 20, xartis: 30, minima: 40 });
+export const SEIRA = Object.freeze({ selida: 10, ilios: 20, xartis: 30, odigia: 35, minima: 40 });
 
 export const KLASI = 'v3-gonia-elegxon';
 

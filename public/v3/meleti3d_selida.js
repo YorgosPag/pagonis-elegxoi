@@ -178,7 +178,8 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * pinakes: προαιρετικό { stoxos, kleisimo } της σελίδας (στη μελέτη #tdockb «▤ Πίνακες» / #tclose). Στο στενό
  *   πλάτος μπαίνει ως κουμπί «Πίνακες» στη γραμμή των φύλλων (fylla_kinitou.js) και το κουμπί της σελίδας κρύβεται.
  * piges: {index, pigi} και προαιρετικά dedomena3d(diadromi) → {sha, json} | null (θέση έργου IfcSite για τον Ήλιο) και
- *   vorras(index) → μοίρες | null (βορράς του IFC), ΗΛΙΟΣ-ΜΕΛ-01 (montela_piges.js, meleti-fortotis.js).
+ *   vorras(index) → μοίρες | null (βορράς του IFC), ΗΛΙΟΣ-ΜΕΛ-01 (montela_piges.js, meleti-fortotis.js), odigia: το στοιχείο της σελίδας
+ *   με την οδηγία χρήσης (#hint)· ο καμβάς είναι αδιαφανής, οπότε όσο φαίνεται το 3D μπαίνει στο ίδιο κοντέινερ με τα elegxoi.
  * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi), thesiErgou(), iliosKatastasi() }
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
@@ -214,11 +215,14 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null, elegxoi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null, pinakes = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, gyrnaElegxous = null, fyl = null, pan = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, gyrnaSelidas = [], fyl = null, pan = null;
   /** ΕΠΙΚ-3D-01 (#553): τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
-    if (on && !gyrnaElegxous && pl && elegxoi?.style) gyrnaElegxous = valeStiGonia(pl, elegxoi, 'selida');
-    if (!on && gyrnaElegxous) { gyrnaElegxous(); gyrnaElegxous = null; }
+    if (on && !gyrnaSelidas.length && pl) {
+      for (const [el, thesi] of [[elegxoi, 'selida'], [piges?.odigia, 'odigia']]) if (el?.style) gyrnaSelidas.push(valeStiGonia(pl, el, thesi));
+    }
+    // αντίστροφα: κάθε στοιχείο θυμάται το επόμενό του, που μπορεί να βγήκε κι αυτό από τη σελίδα
+    if (!on) while (gyrnaSelidas.length) gyrnaSelidas.pop()();
   };
   let stylTora = apoMnimi in KEIMENA.styl ? apoMnimi : styl in KEIMENA.styl ? styl : STYL_MELETIS;
   const koumpiaStyl = [], koumpiaProvoli = [];
