@@ -2,7 +2,7 @@
 //   1. κάθε κουμπί έχει ορατή λέξη ή αριθμό, αλλιώς όνομα (aria-label) ή tooltip (title)·
 //   2. κάθε ομάδα «μία επιλογή από πολλές» (ακριβώς ένα πατημένο) είναι .k-seg, αλλιώς είναι δηλωμένη στο OMADES με λόγο·
 //   3. νέο κουμπί έξω από .k-seg έχει εντολή του μητρώου (data-entoli): όσα δεν έχουν σήμερα μετριούνται ανά περιέκτη·
-//   4. τα κουμπιά που γεννιούνται όταν πατηθεί, ένα ένα, κάθε κουμπί της σελίδας έχουν κι αυτά όνομα.
+//   4. τα κουμπιά που γεννιούνται όταν πατηθεί, ένα ένα, κάθε κουμπί της σελίδας έχουν κι αυτά όνομα, και οι ομάδες τους το 2.
 // Τα 1-3 κοιτούν όσα κουμπιά υπάρχουν στο DOM μετά το άνοιγμα του 3D, και τα κρυφά. Το 4 φτάνει ένα κλικ βαθιά· ό,τι θέλει επιλογή
 // στοιχείου ή δεύτερο κλικ (κάρτα στοιχείου, παράθυρο απομόνωσης) το ελέγχει όσο μπορεί το selida_koumpia_panel.test.mjs.
 import assert from 'node:assert/strict';
@@ -30,7 +30,9 @@ const OMADES = {
   },
   meleti: { views: 'εκκρεμεί: Κάτοψη / 3D / Αναπτύγματα' },
 };
-const ANOTATO_EKKREMON = 3;
+/** Το ίδιο, για ομάδες που γεννιούνται μετά από κλικ. */
+const OMADES_META_KLIK = { elegxoi: {}, meleti: { rb: 'εκκρεμεί: δωμάτιο και τοίχος στα Αναπτύγματα (παραγόμενη σελίδα)' } };
+const ANOTATO_EKKREMON = 4;
 
 /** Πόσα κουμπιά ανά περιέκτη δεν έχουν data-entoli (φίλτρα, τιμές, καρτέλες, σύνδεση, παλιά πάνελ). Οι αριθμοί μόνο μικραίνουν. */
 const EKTOS_MITROOU = {
@@ -47,17 +49,21 @@ const EKTOS_MITROOU = {
   },
 };
 
-/** Τρέχει στη σελίδα. Μενού και καρτέλες έχουν δικό τους σχήμα (role menu / tablist), όχι .k-seg. */
-const METRISI = `
+/** Τρέχει στη σελίδα: ομάδες με ακριβώς ένα πατημένο κουμπί, έξω από .k-seg. Μενού και καρτέλες έχουν δικό τους σχήμα (role menu / tablist). */
+const VRES_OMADES = `
   const onoma = p => p.id || p.classList[0] || p.tagName.toLowerCase();
+  const EPILOGI = 'button[aria-pressed], button[aria-checked]';
+  const omadesXorisSeg = () => [...new Set([...document.querySelectorAll(EPILOGI)].map(b => b.parentElement))]
+    .filter(p => !p.closest('.k-seg, [role="menu"], [role="tablist"]'))
+    .filter(p => { const k = [...p.children].filter(b => b.matches(EPILOGI));
+      return k.length > 1 && k.filter(b => (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-checked')) === 'true').length === 1; });`;
+
+const METRISI = `
+  ${VRES_OMADES}
   const xoris = [...document.querySelectorAll('button')]
     .filter(b => !/[\\p{L}\\d]/u.test(b.textContent) && !b.getAttribute('aria-label')?.trim() && !b.title.trim())
     .map(b => b.id || b.className || b.outerHTML.slice(0, 120));
-  const goneis = new Set([...document.querySelectorAll('button[aria-pressed], button[aria-checked]')].map(b => b.parentElement));
-  const omades = [...goneis].filter(p => !p.closest('.k-seg, [role="menu"], [role="tablist"]'))
-    .filter(p => { const k = [...p.children].filter(b => b.matches('button[aria-pressed], button[aria-checked]'));
-      return k.length > 1 && k.filter(b => (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-checked')) === 'true').length === 1; })
-    .map(onoma).sort();
+  const omades = omadesXorisSeg().map(onoma).sort();
   const ektos = {};
   for (const b of document.querySelectorAll('button:not([data-entoli])')) if (!b.closest('.k-seg')) { const p = onoma(b.parentElement); ektos[p] = (ektos[p] ?? 0) + 1; }
   const entoles = [...new Set([...document.querySelectorAll('button[data-entoli]')].map(b => b.dataset.entoli))];
@@ -115,7 +121,8 @@ const PATA_OLA = `
   window.alert = window.print = () => {}; window.prompt = () => null; window.confirm = () => false;
   const klik = HTMLInputElement.prototype.click;
   HTMLInputElement.prototype.click = function () { if (this.type !== 'file') klik.call(this); };
-  const arxika = new Set(document.querySelectorAll('button')), nea = new Map();
+  ${VRES_OMADES}
+  const arxika = new Set(document.querySelectorAll('button')), nea = new Map(), omades = new Map();
   let patimena = 0;
   for (const b of arxika) {
     if (!b.isConnected || b.disabled || b.closest('#eisodos') || /Αποσύνδεση/.test(b.textContent)) continue;
@@ -123,30 +130,34 @@ const PATA_OLA = `
     b.click(); patimena += 1;
     await new Promise(r => setTimeout(r, 60));
     for (const n of document.querySelectorAll('button')) if (!arxika.has(n) && !nea.has(n)) nea.set(n, apo);
+    for (const p of omadesXorisSeg()) if ([...p.children].some(k => nea.has(k)) && !omades.has(onoma(p))) omades.set(onoma(p), apo);
   }
   const xoris = [...nea].filter(([b]) => !/[\\p{L}\\d]/u.test(b.textContent) && !b.getAttribute('aria-label')?.trim() && !b.title.trim())
     .map(([b, apo]) => apo + ' → ' + (b.id || b.className || b.outerHTML.slice(0, 120)));
-  return { patimena, nea: nea.size, xoris };`;
+  return { patimena, nea: nea.size, xoris, omades: [...omades].map(([o, apo]) => apo + ' → ' + o) };`;
 
-/** Κουμπί που στο κλικ φτιάχνει κουμπί χωρίς όνομα: ο έλεγχος πρέπει να το πιάσει. */
+/** Κουμπί που στο κλικ φτιάχνει κουμπί χωρίς όνομα και ομάδα χωρίς .k-seg: ο έλεγχος πρέπει να πιάσει και τα δύο. */
 const KRYFI_PARAVASI = `const b = document.createElement('button'); b.id = 'dokimi-anoigei'; b.textContent = 'Άνοιξε';
-  b.onclick = () => { b.onclick = null; b.insertAdjacentHTML('afterend', '<button id="dokimi-neo">×</button>'); };
+  b.onclick = () => { b.onclick = null; b.insertAdjacentHTML('afterend', '<button id="dokimi-neo">×</button><div id="dokimi-nea-omada"><button aria-pressed="true">Α</button><button aria-pressed="false">Β</button></div>'); };
   document.body.append(b);`;
 
 for (const [selida, anoixe] of Object.entries(SELIDES)) {
-  test(`σελίδα ${selida}: έχουν όνομα και τα κουμπιά που φτιάχνονται μετά από κλικ`, EPILOGES, async () => {
+  test(`σελίδα ${selida}: έχουν όνομα και κοινή μορφή ομάδας και τα κουμπιά που φτιάχνονται μετά από κλικ`, EPILOGES, async () => {
     const s = await anoixe();
     try {
       await s.trexe(KRYFI_PARAVASI);
       const m = await s.trexe(PATA_OLA);
       assert.ok(m.patimena > 40 && m.nea > 10, `πατήθηκαν κουμπιά και γεννήθηκαν νέα (${m.patimena}, ${m.nea})`);
       assert.deepEqual(m.xoris, ['dokimi-anoigei → dokimi-neo'], 'μόνο η δοκιμαστική παράβαση· αλλιώς βάλε aria-label ή title (κουμπί που πατήθηκε → νέο κουμπί)');
+      const gnostes = { ...OMADES[selida], ...OMADES_META_KLIK[selida] };
+      assert.deepEqual(m.omades.filter(o => !Object.hasOwn(gnostes, o.split(' → ').at(-1))), ['dokimi-anoigei → dokimi-nea-omada'],
+        'μόνο η δοκιμαστική παράβαση· αλλιώς κάνε τη νέα ομάδα .k-seg (ADR-0017)');
     } finally { await s.kleise(); }
   });
 }
 
 test('OMADES: κάθε γραμμή έχει λόγο, οι εκκρεμείς μόνο λιγοστεύουν', () => {
-  const logoi = Object.values(OMADES).flatMap(o => Object.values(o));
+  const logoi = [...Object.values(OMADES), ...Object.values(OMADES_META_KLIK)].flatMap(o => Object.values(o));
   for (const l of logoi) assert.match(l, /^(εκκρεμεί|ανεξάρτητοι διακόπτες|σκαλοπάτια ολισθητή): .{10,}/);
   assert.equal(logoi.filter(l => l.startsWith('εκκρεμεί')).length, ANOTATO_EKKREMON, 'μία λιγότερη; κατέβασε και το ANOTATO_EKKREMON');
 });
