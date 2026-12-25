@@ -160,16 +160,26 @@ export function perigrammaTomis(ctx) {
   }
 
   /** Μία φορά ανά όροφο, από το gemisma.vale: g = rec.gemisma (geo σε συντεταγμένες κόσμου, trigona / anoixta ανά στοιχείο). */
-  function vale(rec) {
-    const g = rec.gemisma, yl = ylika(rec);
+  function geometriaEsoterikon(g) {
     const esoterika = new THREE.BufferGeometry();
     for (const k of ['position', 'fid', 'el', 'xr']) esoterika.setAttribute(k, g.geo.getAttribute(k));
     esoterika.setIndex(new THREE.BufferAttribute(new Uint32Array(g.anoixtaTrigona), 1));
-    const mesh = new THREE.Mesh(esoterika, yl.esoterika);
+    return esoterika;
+  }
+
+  function vale(rec) {
+    const yl = ylika(rec), mesh = new THREE.Mesh(geometriaEsoterikon(rec.gemisma), yl.esoterika);
     mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 0;
     skini.add(mesh);
     rec.perigramma = { yl, esoterika: mesh, ana: [] };   // ana: ανά επίπεδο {epipedo, grammes, gemisma}
     lista.push(rec);
+  }
+
+  /** Νέα τρίγωνα στο rec.gemisma (κάτι κινήθηκε): οι εσωτερικές όψεις τα ακολουθούν· τα κομμένα τα ορίζει η kommena. */
+  function freskare(rec) {
+    const m = rec.perigramma.esoterika, palia = m.geometry;
+    m.geometry = geometriaEsoterikon(rec.gemisma);
+    palia.dispose();
   }
 
   function katharise(p) {
@@ -282,7 +292,7 @@ export function perigrammaTomis(ctx) {
   }
 
   return {
-    vale, kommena, sxediase,
+    vale, freskare, kommena, sxediase,
     thema(x) { koina.uXroma.value.set(x.melani || '#141821'); koina.uPoche.value.set(x.poche); },
     /** 'poche' (ενιαίο, προεπιλογή) ή 'yliko' (χρώμα υλικού του GLB / IFC, όπως ArchiCAD Element Attributes / Solibri). */
     xromaTomis(t) { koina.uYliko.value = t === 'yliko' ? 1 : 0; },

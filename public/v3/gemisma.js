@@ -11,6 +11,7 @@ import { anoixtaStoixeia, pocheOrato } from './logiki.js';
 import { perigrammaTomis } from './perigramma_tomis.js';
 import { PLATOS_AKMON, PLATOS_PERIGRAMMATOS } from './tomi_iso.js';
 import { meKatastasi, simeiaKosmou } from './ylika.js';
+import { ekdosiOrofou } from './arthroseis.js';
 import { XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
 export { XROMA_XORIS_YLIKO };   // για συμβατότητα: η τιμή ζει στο stathera_ylikou.js
@@ -27,6 +28,8 @@ export function xromaYlikou(o) {
   const e = o.userData.vasiko?.userData || {};
   return e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO;
 }
+
+const ANOXI_KOUTIOU = 0.001;   // μ.· κουτί που διαφέρει περισσότερο από το bb του μοντέλου = το στοιχείο κινήθηκε
 
 export function gemisma(ctx) {
   const sfragides = new THREE.Scene(), skiniFyllou = new THREE.Scene(), lista = [];
@@ -49,7 +52,7 @@ export function gemisma(ctx) {
    * trigona: ΟΛΑ τα τρίγωνα ανά στοιχείο (για το περίγραμμα) · klista: τα κλειστά ανά στοιχείο και χρώμα υλικού (stencil) ·
    * anoixta: τα ανοιχτά ανά στοιχείο (γέμισμα βρόχων, εσωτερικές όψεις).
    */
-  function vale(rec) {
+  function trigonaOrofou(rec) {
     const meri = rec.meshes.filter(o => !o.userData.tzami).map(o => ({ o, ...simeiaKosmou(o) })), n = meri.reduce((s, m) => s + m.fid.length, 0);
     const thesi = new Float32Array(n * 3), fid = new Float32Array(n), el = new Float32Array(n), xr = new Float32Array(n * 3);
     const trigona = new Map(), klista = new Map(), anoixta = new Map(), xromata = new Map(), c = new THREE.Color();
@@ -73,21 +76,51 @@ export function gemisma(ctx) {
       }
       arxi += f.length;
     }
-    const geo = new THREE.BufferGeometry(), omada = new THREE.Group();
+    const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(thesi, 3));
     geo.setAttribute('fid', new THREE.BufferAttribute(fid, 1));
     geo.setAttribute('el', new THREE.BufferAttribute(el, 1));
     geo.setAttribute('xr', new THREE.BufferAttribute(xr, 3));
     geo.setIndex(new THREE.BufferAttribute(new Uint32Array(posoi), 1));
+    return { geo, trigona, klista, anoixta, xromata, anoixtaTrigona: posoiAnoixta, ekdosi: ekdosiOrofou(rec) };
+  }
+
+  /** Μία φορά ανά όροφο, στη φόρτωση. */
+  function vale(rec) {
+    const tr = trigonaOrofou(rec), { geo } = tr, omada = new THREE.Group();
     for (const side of [THREE.BackSide, THREE.FrontSide]) { const m = new THREE.Mesh(geo, yliko(rec.kat, side)); m.frustumCulled = false; omada.add(m); }
     sfragides.add(omada);
     const koutia = rec.feats.map(x => (x.bb ? new THREE.Box3(new THREE.Vector3(...x.bb.slice(0, 3)), new THREE.Vector3(...x.bb.slice(3))) : null));
     rec.gemisma = {
-      omada, geo, trigona, klista, anoixta, xromata, koutia, anoixtaTrigona: posoiAnoixta,
+      ...tr, omada, koutia,
       kommena: new Set(), kommenaOla: new Set(), xromataKommenon: [], epipeda: [], varia: 0, ola: 0,
     };
     perigramma.vale(rec);
     lista.push(rec);
+  }
+
+  /** Τα τρίγωνα στις τρέχουσες θέσεις, μετά από κίνηση. Το κουτί όσων κινήθηκαν βγαίνει από τα τρίγωνά τους: το bb του μοντέλου είναι κλειστό. */
+  function freskare(rec) {
+    const g = rec.gemisma, palia = g.geo;
+    Object.assign(g, trigonaOrofou(rec));
+    for (const m of g.omada.children) m.geometry = g.geo;
+    const thesi = g.geo.getAttribute('position').array, v = new THREE.Vector3();
+    for (const [id, t] of g.trigona) {
+      const k = new THREE.Box3();
+      for (const l of [t.varia, t.elafria]) for (const i of l) k.expandByPoint(v.fromArray(thesi, i * 3));
+      const p = g.koutia[id];
+      if (!p || k.min.distanceTo(p.min) > ANOXI_KOUTIOU || k.max.distanceTo(p.max) > ANOXI_KOUTIOU) g.koutia[id] = k;
+    }
+    perigramma.freskare(rec);
+    palia.dispose();
+  }
+
+  /** Τέλος κίνησης: με ενεργή τομή ξαναφτιάχνονται τώρα το γέμισμα και το περίγραμμα· χωρίς τομή, στην επόμενη (kommena). true αν άλλαξαν. */
+  function ananeosi(rec) {
+    const g = rec.gemisma;
+    if (!g?.epipeda.length || g.ekdosi === ekdosiOrofou(rec)) return false;
+    kommena(rec, g.epipeda);
+    return true;
   }
 
   /**
@@ -97,6 +130,7 @@ export function gemisma(ctx) {
   function kommena(rec, epipeda) {
     const g = rec.gemisma;
     if (!g) return;
+    if (epipeda.length && g.ekdosi !== ekdosiOrofou(rec)) freskare(rec);
     g.epipeda = epipeda;
     const kovei = id => (g.koutia[id] ? pocheOrato(g.koutia[id], epipeda) : epipeda.length > 0);
     g.kommena = new Set([...g.klista.keys()].filter(kovei));
@@ -211,7 +245,7 @@ export function gemisma(ctx) {
   }
 
   return {
-    vale, kommena, sxediase, metaModelou,
+    vale, kommena, ananeosi, sxediase, metaModelou,
     thema(x) { xroma.set(x.poche); perigramma.thema(x); },
     /** 'poche' (ενιαίο χρώμα τομής, προεπιλογή) ή 'yliko' (χρώμα υλικού του IFC). Χωρίς όρισμα: το τρέχον. */
     /** Περίγραμμα της τομής (ISO 128-23): με boolean ανάβει / σβήνει· επιστρέφει {energo, platos, akmes} (πάχη σε px οθόνης). */
