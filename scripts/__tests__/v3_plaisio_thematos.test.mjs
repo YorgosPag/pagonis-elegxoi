@@ -37,9 +37,9 @@ test('egkyroSimeio: κάτοψη {x, y}, 3D [x, y, z], στρογγυλά στο
 });
 
 test('anatheorisiApoEggrafo: κωδικός αναθεώρησης από το όνομα, αλλιώς το όνομα του αρχείου', () => {
-  assert.equal(anatheorisiApoEggrafo('ZERVA_ARCH_P05.ifc'), 'P05');
-  assert.equal(anatheorisiApoEggrafo('C:\\models\\zerva-p12-final.ifc'), 'P12');
-  assert.equal(anatheorisiApoEggrafo('ΚΟΛΟΚΥΘΑ_ΚΥΡΙΟ.c4d'), 'ΚΟΛΟΚΥΘΑ_ΚΥΡΙΟ.c4d');
+  assert.equal(anatheorisiApoEggrafo('ERGO_ARCH_P05.ifc'), 'P05');
+  assert.equal(anatheorisiApoEggrafo('C:\\models\\ergo-p12-final.ifc'), 'P12');
+  assert.equal(anatheorisiApoEggrafo('ΕΡΓΟ_ΚΥΡΙΟ.c4d'), 'ΕΡΓΟ_ΚΥΡΙΟ.c4d');
   assert.equal(anatheorisiApoEggrafo('TOP05.ifc'), 'TOP05.ifc', 'όχι μέσα σε λέξη');
   assert.equal(anatheorisiApoEggrafo(null), null);
   assert.equal(anatheorisiApoEggrafo(''), null);
@@ -72,7 +72,7 @@ test('stoixeioApoFeature: κλάση IFC + όνομα, πρώτο έγκυρο G
 
 test('syllogiPlaisiou από την κάτοψη: όροφος, χώροι, στοιχείο, αναθεώρηση, έκδοση, σημείο', () => {
   const p = syllogiPlaisiou({ apo: 'katopsi', orofos: '5ΟΣ', perioxes: PERIOXES, simeio2d: { x: 3.14159, y: 3 }, stoixeia: [],
-    eggrafo: 'ZERVA_P05.ifc', ekdosi: '45.22.0' });
+    eggrafo: 'ERGO_P05.ifc', ekdosi: '45.22.0' });
   assert.deepEqual(p, { v: 1, apo: 'katopsi', orofos: '5ΟΣ', xoros: 'K-QQ-5.02 · ΣΚ-1', stoixeia: [], anatheorisi: 'P05', ekdosi: '45.22.0', simeio: { x: 3.142, y: 3 } });
   assert.equal(protinomenosTitlos(p), '5ΟΣ · K-QQ-5.02 · Σκάλα', 'ΣΚ-… χωρίς στοιχείο 3D → «Σκάλα»');
 });
