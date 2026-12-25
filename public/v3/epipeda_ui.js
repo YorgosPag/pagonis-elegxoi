@@ -31,17 +31,17 @@ ${sel} .${KLASI}-omada{display:flex;flex-direction:column;gap:inherit;flex:1 1 1
 ${sel} .${KLASI}-kef,${sel} .${KLASI}-gr{display:flex;gap:4px;align-items:center;min-width:0}
 ${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-kef>button.${KLASI}-ck{font-weight:600}
-${sel} .${KLASI}-kef>button.${KLASI}-velos,${sel} .${KLASI}-kef>button.${KLASI}-mono,${sel} .${KLASI}-gr>button.${KLASI}-mono{flex:none;width:auto;min-width:28px;padding:0 4px;justify-content:center}
+${sel} .${KLASI}-kef>button.${KLASI}-velos,${sel} .${KLASI}-kef>button.${KLASI}-mono,${sel} .${KLASI}-gr>button.${KLASI}-mono{flex:none;width:auto;min-width:24px;padding:0 4px;justify-content:center;font-size:var(--fs-xs)}
 ${sel} .${KLASI}-velos[aria-expanded=false] .${KLASI}-v{transform:rotate(-90deg)}
 ${sel} .${KLASI}-v{display:inline-block;transition:transform .12s}
-${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:8px}
+${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:4px}
 ${sel} .${KLASI}-lista[hidden]{display:none}
 ${sel} .${KLASI}-tk{display:inline-flex;flex:none;width:16px;justify-content:center}
 ${sel} .${KLASI}-tk .v3-eik,${sel} .${KLASI}-v .v3-eik,${sel} .${KLASI}-kl{width:16px;height:16px;flex:none}
 ${sel} [aria-pressed=false]>.${KLASI}-tk,${sel} [aria-checked=false]>.${KLASI}-tk{opacity:.6}
 ${sel} .${KLASI}-kef>button,${sel} .${KLASI}-gr>button,${sel} .${KLASI}-ola>button,${sel} .${KLASI}-rola>button{min-height:24px;gap:4px;align-items:center}
 ${sel} .${KLASI}-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{padding-inline:6px}
+${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{padding-inline:5px 2px}
 ${sel} button.${KLASI}-mono{opacity:0}
 ${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
 @media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}

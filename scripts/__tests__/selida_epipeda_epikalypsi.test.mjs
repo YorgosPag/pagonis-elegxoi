@@ -16,13 +16,16 @@ for (const platos of [1400, 390]) {
     try {
       await s.perimene(`document.querySelector('#v3layers .v3-ep-gr') && document.querySelector('#v3msg').hidden`);
       const r = await s.trexe(`
+        // χωρίς το δίχτυ ασφαλείας overflow-wrap: έτσι φαίνεται και η λέξη που θα έσπαγε στη μέση
+        const st = document.createElement('style'); st.textContent = '#v3layers .v3-ep-on{overflow-wrap:normal !important}'; document.head.append(st);
         const lathi = [];
         const grammes = [...document.querySelectorAll('#v3layers .v3-ep-kef, #v3layers .v3-ep-gr')].filter(g => g.getClientRects().length);
         for (const g of grammes) {
           const k = [...g.querySelectorAll(':scope > button')];
           for (const b of k) {
             const t = document.createRange(); t.selectNodeContents(b);
-            const e = Math.round(t.getBoundingClientRect().right - b.getBoundingClientRect().right);
+            const orio = (b.querySelector('.v3-ep-on') || b).getBoundingClientRect().right;
+            const e = Math.round(t.getBoundingClientRect().right - orio);
             if (e > 0) lathi.push('ξεχειλίζει ' + e + ' px: ' + b.textContent);
           }
           for (let i = 1; i < k.length; i++) {
