@@ -25,6 +25,8 @@ const OMADES = {
     prov: 'εκκρεμεί: Κάτοψη / 3D / Κάτοψη + 3D',
     platos: 'εκκρεμεί: Πάνελ / Πλήρης οθόνη',
     v3axnos: 'ανεξάρτητοι διακόπτες: αχνός όροφος, πάνω, κάτω',
+    kinRola: 'σκαλοπάτια ολισθητή: 0 / 50 / 100 %, σε άλλη θέση κανένα πατημένο',
+    kinEpipla: 'σκαλοπάτια ολισθητή: 0 / 50 / 100 %, σε άλλη θέση κανένα πατημένο',
   },
   meleti: { views: 'εκκρεμεί: Κάτοψη / 3D / Αναπτύγματα' },
 };
@@ -65,11 +67,15 @@ const METRISI = `
 const PARAVASEIS = `document.body.insertAdjacentHTML('beforeend',
   '<div id="dokimi-omada"><button aria-pressed="true">Α</button><button aria-pressed="false">Β</button></div><button id="dokimi-symvolo">×</button>');`;
 
+/** Σελίδα ελέγχων: οι κινήσεις στήνονται μετά το 3D, σε δικό τους χρόνο: πριν από αυτό τα κουμπιά τους δεν έχουν aria-pressed. Στα ψεύτικα δεδομένα της μελέτης δεν στήνονται ποτέ. */
+const KINISEIS = `['#kinRola', '#kinEpipla'].every(k => document.querySelector(k + ' [aria-pressed]'))`;
+
 const SELIDES = {
   elegxoi: async () => {
     const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', platos: 1400 });
     try {
       await s.perimene(`document.querySelector('.v3bar .k-perissotera') && document.querySelector('#v3msg').hidden`, 'το 3D άνοιξε');
+      await s.perimene(KINISEIS, 'στήθηκαν οι κινήσεις');
       return s;
     } catch (e) { await s.kleise(); throw e; }
   },
@@ -141,6 +147,6 @@ for (const [selida, anoixe] of Object.entries(SELIDES)) {
 
 test('OMADES: κάθε γραμμή έχει λόγο, οι εκκρεμείς μόνο λιγοστεύουν', () => {
   const logoi = Object.values(OMADES).flatMap(o => Object.values(o));
-  for (const l of logoi) assert.match(l, /^(εκκρεμεί|ανεξάρτητοι διακόπτες): .{10,}/);
+  for (const l of logoi) assert.match(l, /^(εκκρεμεί|ανεξάρτητοι διακόπτες|σκαλοπάτια ολισθητή): .{10,}/);
   assert.equal(logoi.filter(l => l.startsWith('εκκρεμεί')).length, ANOTATO_EKKREMON, 'μία λιγότερη; κατέβασε και το ANOTATO_EKKREMON');
 });
