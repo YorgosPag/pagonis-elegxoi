@@ -236,7 +236,7 @@ test('«Ομάδα»: αναδυόμενη λίστα μελών, μόνο ότ�
   assert.ok(!domi(c).some(x => x.includes('omada')));
 });
 
-test('«Ομάδα» (#117): φωτογραφία 40 px ή αρχικά, όνομα, ρόλος, τηλέφωνο tel:, email mailto:, μόνο με DOM', () => {
+test('«Ομάδα»: φωτογραφία 40 px ή αρχικά, όνομα, ρόλος, τηλέφωνο tel:, email mailto:, μόνο με DOM', () => {
   const doc = pseytikoEggrafo(), h = doc.createElement('header');
   const FOTO = 'data:image/webp;base64,UklGRg==';
   kelyfos(h, { selida: 'elegxoi', omada: [
