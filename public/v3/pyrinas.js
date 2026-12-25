@@ -43,6 +43,7 @@ import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D (#65): κοινά με τη σελίδα μελέτης
 
@@ -178,7 +179,7 @@ export function dimiourgia(canvas, r = {}) {
     const x = xromata();
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
-      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || '#999999'));
+      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || XROMA_XORIS_YLIKO));
     }
   }
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
@@ -213,7 +214,7 @@ export function dimiourgia(canvas, r = {}) {
         const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
         const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
         m.userData = e;
         o.material.dispose();
         o.material = m;

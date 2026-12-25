@@ -9,6 +9,7 @@
 import { koufomataKonta, exeiKonta, antistoixisi } from './lod_koufomaton.js';
 import { OFFSET_KLISIS } from './logiki.js';
 import { STROSI_ID } from './akmes_id.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 
 /**
  * polygonOffset [factor, units] των κοντινών (ΑΚΜΕΣ-ΚΟΥΦ-01, #500): ΜΟΝΟ units, όπως οι όψεις του #487 (logiki.OFFSET_KLISIS).
@@ -19,7 +20,7 @@ export const OFFSET_KONTA = Object.freeze([OFFSET_KLISIS, -4]);
 
 const ELAXISTO_MS = 150;   // ο έλεγχος απόστασης δεν τρέχει ανά καρέ
 /** Υλικό των κοντινών κουφωμάτων (ΠΑΡ-01): αδιαφάνεια του τζαμιού και χρώμα όταν το GLB δεν δίνει layer_rgb / yliko_rgb. */
-export const YLIKO_KONTA = Object.freeze({ adiafaneiaTzamiou: 0.32, xromaXoris: '#999999' });
+export const YLIKO_KONTA = Object.freeze({ adiafaneiaTzamiou: ADIAFANEIA_TZAMIOU, xromaXoris: XROMA_XORIS_YLIKO });
 
 /** Σπάει ένα BufferGeometry με ιδιότητα feature id σε {feature → BufferGeometry} (κοινή θέση/κάθετοι, δικό του index). */
 export function spaseAnaFeature(THREE, geometry, onoma = '_feature_id_0') {
