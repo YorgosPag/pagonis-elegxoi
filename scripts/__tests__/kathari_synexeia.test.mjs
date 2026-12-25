@@ -2,12 +2,12 @@
 // Κάθε φρένο έχει δική του δοκιμή: αν σβηστεί το φρένο από τον κώδικα, κοκκινίζει.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ORIA } from '../frouros_loridon.mjs';
+import { ORIA, katastasiFrourou } from '../frouros_loridon.mjs';
 import {
   arnisiSynexeias, einaiAnthropos, einaiSimeioma, empodio, freskoSimeioma, hashArxeiou, kleidomaMnimis, mnimiSynedrion, neaParadosi, tropos,
 } from '../kathari_synexeia.mjs';
@@ -20,16 +20,16 @@ const iso = t => new Date(t).toISOString();
 const tmp = () => mkdtempSync(join(tmpdir(), 'kathari-'));
 const oria = ORIA.synexeia;
 
-function stisimo({ aitia = 'symptyxi' } = {}) {
+function stisimo({ aitia = 'symptyxi', sid = 'palia' } = {}) {
   const f = tmp(), m = mnimiLoridon(f), sm = mnimiSynedrion(f), kliseis = [];
   const simeioma = join(f, 'simeioma.md');
   writeFileSync(simeioma, 'επόμενο βήμα');
-  sm.grapseSynedria('Β', 'palia', { cwd: f, ora: iso(T), katastasi: 'stamatise', simeioma: { ora: iso(T), hash: hashArxeiou(simeioma) } });
-  sm.grapseParadosi('Β', neaParadosi({ sid: 'palia', cwd: f, aitia, tora: T, permission_mode: 'acceptEdits' }));
+  sm.grapseSynedria('Β', sid, { cwd: f, ora: iso(T), katastasi: 'stamatise', simeioma: { ora: iso(T), hash: hashArxeiou(simeioma) } });
+  sm.grapseParadosi('Β', neaParadosi({ sid, cwd: f, aitia, tora: T, permission_mode: 'acceptEdits' }));
   const tora = T + 5 * LEPTO;
   const trexe = (e, o, opt) => { kliseis.push({ e, o, opt }); sm.grapseSynedria('Β', 'nea', { cwd: f, ora: iso(tora), katastasi: 'zei' }); return { status: 0 }; };
   const d = { m, trexe, tora, simeioma, neoId: () => 'nea', frouros: () => null, ergo: () => ({ efikto: true }), log: () => {} };
-  return { f, m, sm, d, kliseis, simeioma, tora, p: () => sm.paradosi('Β', 'palia') };
+  return { f, m, sm, d, kliseis, simeioma, tora, p: () => sm.paradosi('Β', sid) };
 }
 
 describe('εκκίνηση: κάθε φρένο', () => {
@@ -217,7 +217,7 @@ describe('hooks από άκρη σε άκρη (αληθινές διεργασί
     const f = (e, x) => { const o = hook('frouros_loridon.mjs', e, x); return o.trim() ? JSON.parse(o).hookSpecificOutput : null; };
     const grafi = { tool_name: 'Write', tool_input: { file_path: note, content: 'x' }, tool_response: {} };
     const grapse = () => { writeFileSync(note, 'επόμενο βήμα'); f('meta', grafi); };
-    return { sm: mnimiSynedrion(join(local, 'Pagonis', 'lorides')), m: mnimiLoridon(join(local, 'Pagonis', 'lorides')), hook, f, grafi, grapse, cwd };
+    return { sm: mnimiSynedrion(join(local, 'Pagonis', 'lorides')), m: mnimiLoridon(join(local, 'Pagonis', 'lorides')), hook, f, grafi, grapse, cwd, local };
   };
   const symptyxeis = f => { for (let i = 0; i < ORIA.symptyxi.stop; i++) f('symptyxi', { source: 'compact' }); };
 
@@ -252,6 +252,89 @@ describe('hooks από άκρη σε άκρη (αληθινές διεργασί
     assert.equal(a.m.diavase('Β').katastasi, 'orio');
     const b = fakelosErgou(); b.hook('lorides.mjs', 'sfalma', e);
     assert.equal(b.sm.paradosi('Β', 's-1').katastasi, 'stasi'); assert.equal(b.m.diavase('Β').katastasi, 'paradosi');
+  });
+  test('εφαρμογή Claude: τα hooks τρέχουν στον κύριο φάκελο (main) και το worktree έρχεται μόνο στο cwd ⇒ λωρίδα, όχι συντονιστής', () => {
+    const e = { error: 'rate_limit', last_assistant_message: "You've hit your limit" };
+    const { sm, f, hook, grapse, cwd } = fakelosErgou();
+    mkdirSync(join(cwd, '.git')); writeFileSync(join(cwd, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    const wt = join(cwd, '.claude', 'worktrees', 'w'); mkdirSync(join(wt, 'scripts'), { recursive: true }); writeFileSync(join(wt, '.git'), 'gitdir: x');
+    const ls = { tool_name: 'Bash', tool_input: { command: 'ls' }, tool_response: {} };
+    f('meta', { ...ls, cwd: join(wt, 'scripts') });
+    assert.equal(sm.synedria('Β', 's-1').cwd, wt, 'η ρίζα του worktree, όχι ο υποφάκελος ή ο κύριος');
+    assert.equal(sm.synedria('Β', 's-1').syntonistis, false);
+    f('meta', { ...ls, cwd });
+    assert.equal(sm.synedria('Β', 's-1').cwd, wt, 'ένα cd δεν αλλάζει τον φάκελο της συνομιλίας');
+    grapse(); hook('lorides.mjs', 'sfalma', e);
+    assert.equal(sm.paradosi('Β', 's-1').katastasi, 'ekkremei'); assert.equal(sm.paradosi('Β', 's-1').cwd, wt);
+    // το όριο ήρθε πριν από κάθε κλήση: ο φάκελος βγαίνει από το ίδιο το σφάλμα
+    hook('lorides.mjs', 'sfalma', { ...e, session_id: 's-3', cwd: wt });
+    assert.equal(sm.paradosi('Β', 's-3').cwd, wt);
+    // ο συντονιστής μένει συντονιστής και όταν μπει σε worktree
+    f('meta', { ...ls, session_id: 's-4' }); f('meta', { ...ls, session_id: 's-4', cwd: wt });
+    assert.equal(sm.synedria('Β', 's-4').syntonistis, true);
+    hook('lorides.mjs', 'sfalma', { ...e, session_id: 's-4', cwd: wt });
+    assert.equal(sm.paradosi('Β', 's-4'), null);
+  });
+  const kaleseMeta = (f, session_id, command, tool_response = {}) => f('meta', { session_id, tool_name: 'Bash', tool_input: { command }, tool_response });
+  const prin = (f, session_id, command) => f('prin', { session_id, tool_name: 'Bash', tool_input: { command } });
+  test('δύο συνομιλίες στην ίδια λωρίδα δεν αθροίζονται: συμπτύξεις, ίδιες κλήσεις, ίδιες αποτυχίες, σφάλματα API', () => {
+    const { sm, f } = fakelosErgou();
+    for (let i = 0; i < ORIA.symptyxi.stop - 1; i++) for (const session_id of ['s-1', 's-2']) f('symptyxi', { session_id });
+    for (let i = 0; i < ORIA.idiaKlisi.stop - 2; i++) for (const s of ['s-1', 's-2']) kaleseMeta(f, s, 'ls');
+    for (let i = 0; i < ORIA.idiaApotyxia.stop - 1; i++) for (const s of ['s-1', 's-2']) kaleseMeta(f, s, 'false', { is_error: true });
+    for (let i = 0; i < ORIA.sfalmaApi.stop - 1; i++) for (const session_id of ['s-1', 's-2']) f('sfalma', { session_id });
+    for (const s of ['s-1', 's-2']) {
+      assert.equal(sm.paradosi('Β', s), null, s);
+      assert.equal(prin(f, s, 'ls'), null, s); assert.equal(prin(f, s, 'false'), null, s);
+    }
+  });
+  test('βρόχος στη μία συνομιλία πιάνεται και όταν η άλλη δουλεύει ανάμεσα', () => {
+    const { f } = fakelosErgou();
+    for (let i = 0; i < ORIA.idiaKlisi.stop - 1; i++) { kaleseMeta(f, 's-1', 'ls'); kaleseMeta(f, 's-2', `echo ${i}`); }
+    assert.match(prin(f, 's-1', 'ls').permissionDecisionReason, /ίδια κλήση/);
+    assert.equal(prin(f, 's-2', 'ls'), null);
+    for (let i = 0; i < ORIA.idiaApotyxia.stop; i++) { kaleseMeta(f, 's-1', 'false', { is_error: true }); kaleseMeta(f, 's-2', 'false'); }
+    assert.match(prin(f, 's-1', 'false').permissionDecisionReason, /απέτυχε/, 'η επιτυχία της άλλης δεν μηδενίζει τη μέτρηση');
+    assert.equal(prin(f, 's-2', 'false'), null);
+  });
+  test('στοπ από σφάλματα API: μόνο η συνομιλία που τα είχε, και μόνο το δικό της μήνυμα το λύνει', () => {
+    const { f, hook, m } = fakelosErgou();
+    for (let i = 0; i < ORIA.sfalmaApi.stop; i++) f('sfalma', {});
+    assert.match(prin(f, 's-1', 'ls').permissionDecisionReason, /frouros-sfalmaApi/);
+    assert.equal(prin(f, 's-2', 'ls'), null);
+    f('xekina', { session_id: 's-2', prompt: 'συνέχισε' });
+    assert.match(prin(f, 's-1', 'ls').permissionDecisionReason, /frouros-sfalmaApi/);
+    hook('lorides.mjs', 'stop');
+    assert.match(m.diavase('Β').logos, /φρουρός: frouros-sfalmaApi/, 'το Stop την αφήνει να σταματήσει');
+    f('xekina', { prompt: 'συνέχισε' });
+    assert.equal(prin(f, 's-1', 'ls'), null);
+  });
+  test('χωρίς session_id: μία κοινή κατάσταση ανά λωρίδα, όπως πριν', () => {
+    const { f } = fakelosErgou();
+    for (let i = 0; i < ORIA.idiaKlisi.stop - 1; i++) kaleseMeta(f, undefined, 'ls');
+    assert.match(prin(f, undefined, 'ls').permissionDecisionReason, /ίδια κλήση/);
+    assert.equal(prin(f, 's-1', 'ls'), null, 'η κοινή δεν κλειδώνει συνομιλία με ταυτότητα');
+  });
+  test('η συνέχεια ρωτά τον φρουρό για τη συνομιλία που έκλεισε, όχι για όλη τη λωρίδα', () => {
+    const { f, local } = fakelosErgou();
+    for (let i = 0; i < ORIA.sfalmaApi.stop; i++) f('sfalma', { session_id: 's-2' });
+    const palio = process.env.PAGONIS_FROUROS_FAKELOS;
+    process.env.PAGONIS_FROUROS_FAKELOS = join(local, 'Pagonis', 'frouros');
+    try {
+      assert.equal(katastasiFrourou('B', 's-1').stop, null);
+      for (const [sid, anamenetai] of [['s-1', 'trexe'], ['s-2', 'stasi']]) {
+        const s = stisimo({ sid }); delete s.d.frouros;
+        assert.equal(synexeiaOriou('Β', s.d), anamenetai, sid);
+      }
+    } finally { if (palio === undefined) delete process.env.PAGONIS_FROUROS_FAKELOS; else process.env.PAGONIS_FROUROS_FAKELOS = palio; }
+  });
+  test('παλιές καταστάσεις συνομιλιών σβήνονται μετά από 7 ημέρες', () => {
+    const { f, local } = fakelosErgou();
+    for (const s of ['s-1', 's-2']) kaleseMeta(f, s, 'ls');
+    const a = s => join(local, 'Pagonis', 'frouros', 'B', `${s}.json`);
+    const palia = new Date(Date.now() - 8 * 86_400_000); utimesSync(a('s-2'), palia, palia);
+    f('xekina', { prompt: 'συνέχισε' });
+    assert.deepEqual([existsSync(a('s-1')), existsSync(a('s-2'))], [true, false]);
   });
   test('η εντολή εκκίνησης της αυτόματης συνομιλίας δεν σβήνει την παύση του Γιώργου', () => {
     const { m, hook } = fakelosErgou();

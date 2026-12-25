@@ -9,7 +9,7 @@
 //   <Λ>.synexeies.json             { imera, plithos, nea, ora }  ημερήσιος μετρητής
 // Αρχείο που δεν διαβάζεται δεν ανοίγει ποτέ πόρτα: συνεδρία = ζωντανή, παράδοση = στάση, μετρητής = στο όριο, κλείδωμα = κλειδωμένο.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fakelosPagonis } from './fakelos_katastasis.mjs';
 
@@ -125,6 +125,17 @@ export function freskoSimeioma(synedria, apo, hash, oria) {
 }
 
 // ---------- ποιος είναι ποιος ----------
+/** Ο φάκελος της συνομιλίας. Στην εφαρμογή Claude τα hooks τρέχουν στον ΚΥΡΙΟ φάκελο και το CLAUDE_PROJECT_DIR δείχνει εκεί·
+ *  το worktree υπάρχει μόνο στο cwd της εισόδου, που όμως ακολουθεί κάθε `cd`. Άρα: ό,τι γράφτηκε στην πρώτη κλήση μένει,
+ *  αλλιώς η ρίζα git πάνω από το cwd, και μόνο χωρίς cwd το CLAUDE_PROJECT_DIR. */
+export function fakelosSynomilias({ palia, cwd, env = process.env }) {
+  if (palia?.cwd) return palia.cwd;
+  if (!cwd) return env.CLAUDE_PROJECT_DIR || null;
+  for (let d = resolve(cwd); ; d = dirname(d)) {
+    if (existsSync(join(d, '.git'))) return d;
+    if (dirname(d) === d) return cwd;
+  }
+}
 /** Ο συντονιστής: λωρίδα Β, κύριος φάκελος (το .git είναι φάκελος, όχι worktree), στο main. Δεν υλοποιεί ⇒ δεν συνεχίζεται μόνος του. */
 export function einaiSyntonistis(L, cwd) {
   if (latinika(L) !== 'B' || !cwd) return false;
