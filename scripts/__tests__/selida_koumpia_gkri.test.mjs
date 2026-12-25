@@ -25,6 +25,9 @@ test('σελίδα ελέγχων: ετικέτες, παλέτα, επιλογ�
     assert.deepEqual(m, KOUMPIA.map(sel => [sel, true, 0]), '[κουμπί, υπάρχει, πόσα γκρι]');
     const [e, p] = await s.trexe(`return ['#v3-etiketes-k', '#v3-paleta-k'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return { pano: r.top, ypsos: r.height, apo: r.left, eos: r.right }; });`);
     assert.ok(Math.abs(e.ypsos - p.ypsos) < 1 && Math.abs(e.pano - p.pano) < 1 && p.apo - e.eos >= 3, `ίδιο ύψος, ίδια σειρά, κενό: ${JSON.stringify([e, p])}`);
+    // Ο τίτλος του ορόφου στο 3D φαίνεται ολόκληρος: η γραμμή «Επιλογή» ξεκινά κάτω από αυτόν.
+    const keno = await s.trexe(`return document.querySelector('.v3-grammi-epilogis').getBoundingClientRect().top - document.querySelector('#v3name').getBoundingClientRect().bottom;`);
+    assert.ok(keno >= 0, `η γραμμή «Επιλογή» σκεπάζει τον τίτλο κατά ${-keno} px`);
     await s.klik('.v3-exagogi');
     await s.perimene(`!document.querySelector('.v3-exagogi-menou').hidden`, 'το μενού εξαγωγής άνοιξε');
     if (process.env.EIKONA) writeFileSync(process.env.EIKONA, await s.eikona());
