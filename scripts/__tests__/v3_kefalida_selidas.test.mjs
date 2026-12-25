@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-08 (#104, βήμα 8): το public/v3/kefalida_selidas.js φτιάχνει ΑΚΡΙΒΩΣ ό,τι γράφουν τα header() / marks() της σελίδας
+// ΣΕΛ-MOD-08 (βήμα 8): το public/v3/kefalida_selidas.js φτιάχνει ΑΚΡΙΒΩΣ ό,τι γράφουν τα header / marks της σελίδας
 // και η εγγραφή στο #checks. Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει το module.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

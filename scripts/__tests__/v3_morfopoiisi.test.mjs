@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-01 (#104, βήμα 1): το public/v3/morfopoiisi.js δίνει ΑΚΡΙΒΩΣ ό,τι και οι esc / md / fmt της σελίδας ελέγχων.
+// ΣΕΛ-MOD-01 (βήμα 1): το public/v3/morfopoiisi.js δίνει ΑΚΡΙΒΩΣ ό,τι και οι esc / md / fmt της σελίδας ελέγχων.
 // Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει μόνο το module.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
