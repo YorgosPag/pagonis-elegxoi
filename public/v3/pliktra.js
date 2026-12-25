@@ -24,6 +24,10 @@ export const PLIKTRA_3D = Object.freeze([
   { energeia: null, pliktra: 'Tab', aria: 'Tab', keimeno: 'Σε σύνολο: επόμενο μέρος (Shift+Tab: προηγούμενο, Enter: μέσα)' },
   { energeia: null, pliktra: 'Shift + σύρσιμο', aria: null, keimeno: 'Επιλογή με παράθυρο (δεξιά: ολόκληρα μέσα · αριστερά: ό,τι ακουμπά)' },
   { energeia: null, pliktra: 'Ctrl + κλικ', aria: null, keimeno: 'Πρόσθεση στην επιλογή (Alt + κλικ: αφαίρεση)' },
+  { energeia: null, pliktra: 'Σύρσιμο', aria: null, keimeno: 'Περιστροφή' },
+  { energeia: null, pliktra: 'Δεξί κλικ + σύρσιμο', aria: null, keimeno: 'Μετακίνηση (αφή: δύο δάχτυλα)' },
+  { energeia: null, pliktra: 'Ροδέλα', aria: null, keimeno: 'Ζουμ (αφή: τσίμπημα)' },
+  { energeia: null, pliktra: 'Κλικ', aria: null, keimeno: 'Επιλογή στοιχείου και πληροφορίες' },
   { energeia: 'voitheia', pliktra: '?', aria: 'Shift+?', keimeno: 'Αυτή η λίστα' },
 ]);
 

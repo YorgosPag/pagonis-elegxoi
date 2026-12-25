@@ -159,3 +159,5 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
 // ΕΙΚ-01: ίδια γραμμή εργαλείων με τη σελίδα ελέγχων (εικονίδια, tooltip) στα κουμπιά της μελέτης· χωρίς παλέτα / popover (δεν έχει κάτοψη-πηγή).
 import('./v3/kylisi_provolis.js').then(m => m.kylisiStinProvoli({ koumpia: ['v2', 'v3', 'v4'].map(id => document.getElementById(id)), stoxos: document.getElementById('stage') }), e => console.warn('κύλιση στην προβολή:', e));
 import('./v3/grammi_ergaleion.js').then(m => m.grammiErgaleion(document, { paleta: false, popover: false, mnimi: window.localStorage }), e => console.warn('γραμμή εργαλείων:', e));
+// Τα εργαλεία του 3D σε μία γραμμή στη βάση του, με πάνελ στο πάτημα.
+import('./v3/grammi_3d.js').then(m => m.grammi3d(document.getElementById('stage')), e => console.warn('εργαλεία του 3D:', e));

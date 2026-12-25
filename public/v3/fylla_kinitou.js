@@ -25,8 +25,8 @@ export const MINIMATA_PANO = Object.freeze(['.meleti-v3-ekdosi']);
 export const PANO_PX = 80, DEXIA_PX = 132;
 
 export const KLASI = 'v3-fylla', KLASI_GRAMMIS = 'v3-fylla-grammi', KLASI_PROXY = 'v3-fylla-proxy', ID_STYL = 'v3-fylla-styl';
-/** Ύψος της γραμμής κουμπιών (px): στόχος αφής 44 px (WCAG 2.5.5) + 2 × 4 px + 1 px γραμμή. Το φύλλο ακουμπά από πάνω της. */
-export const YPSOS_GRAMMIS_PX = 53;
+/** Ύψος της γραμμής κουμπιών (px): στόχος αφής 44 px (WCAG 2.5.5) + περιθώρια και γραμμή. Το φύλλο ακουμπά από πάνω της. */
+export const YPSOS_GRAMMIS_PX = 48;
 /** Το φύλλο πιάνει ως τόσο από το ύψος του 3D· το υπόλοιπο μένει ορατό. */
 export const MEGISTO_YPSOS = '55%';
 
@@ -42,7 +42,7 @@ export function cssFyllon(fylla = FYLLA, { orio = ORIO_KINITOU, minimata = MINIM
   const anoixta = fylla.map(f => `.${KLASI}[data-fyllo="${f.id}"] ${f.sel}`).join(',\n');
   return `.${KLASI_GRAMMIS}{display:none}
 @media ${mediaStenou(orio)}{
-.${KLASI_GRAMMIS}{display:flex;position:absolute;left:0;right:0;bottom:0;z-index:8;gap:4px;padding:4px;box-sizing:border-box;height:${YPSOS_GRAMMIS_PX}px;align-items:stretch;overflow-x:auto;background:var(--card);color:var(--ink);border-top:1px solid var(--line)}
+.${KLASI_GRAMMIS}{display:flex;position:absolute;left:0;right:0;bottom:0;z-index:8;gap:4px;padding:1px 4px;box-sizing:border-box;height:${YPSOS_GRAMMIS_PX}px;align-items:stretch;overflow-x:auto;background:var(--card);color:var(--ink);border-top:1px solid var(--line)}
 .${KLASI_GRAMMIS} button{flex:1 0 auto;min-width:var(--touch,44px);margin:0}
 .${KLASI_GRAMMIS} button[hidden]{display:none}
 ${kryfa}{visibility:hidden!important}
@@ -119,7 +119,8 @@ export function fyllaKinitou(riza, { fylla = FYLLA, proxy = [], orio = ORIO_KINI
     if (tora) riza.dataset.fyllo = tora; else delete riza.dataset.fyllo;
   }
   function anoixe(id) {
-    for (const { kleisimo } of proxy) if (kleisimo && !kleisimo.hidden && typeof kleisimo.click === 'function') kleisimo.click();
+    // στο φαρδύ πλάτος οι πίνακες της σελίδας είναι δίπλα, όχι στη θέση του φύλλου: μένουν ανοιχτοί
+    if (steno()) for (const { kleisimo } of proxy) if (kleisimo && !kleisimo.hidden && typeof kleisimo.click === 'function') kleisimo.click();
     tora = pano(fylla.find(f => f.id === id)) ? id : null;
     deixe();
   }
