@@ -261,6 +261,9 @@ const TKEY=t=>/^Η δοκός/.test(t.t)?'themata_d':'themata_t';
 const LEAF=ls=>ls.flatMap(l=>l[0]==='*'?l[3]:[l]);
 const WK={'Κ':'nero_k','Ζ':'nero_z','Α':'apoxeteysh'};
 const ON={};LAYERS.forEach(g=>LEAF(g[1]).forEach(l=>ON[l[0]]=true));
+// Ύψη σημείων (3D): κλειστά στο άνοιγμα, ανοίγουν από τη στρώση τους· η επιλογή θυμάται
+const MNIMI_YPSI3D='meleti_ypsi3d';ON.ypsi3d=(()=>{try{return localStorage.getItem(MNIMI_YPSI3D)==='1'}catch(_){return false}})();
+const kratYpsi3d=()=>{try{localStorage.setItem(MNIMI_YPSI3D,ON.ypsi3d?'1':'0')}catch(_){}};
 const INFO=[];
 // #466: ύψη της μελέτης (εκ. από το δάπεδο) ως παράμετροι: φωτιστικά ανά κωδικό, μάτια / στόχος της «Όψης τοίχου»
 const YPSI={fos:{'Φ2':145,'Φ4':200},fosAllo:270,fosAlloNyxta:262,matia:150,stoxos:135};const ypsosFotos=(tag,nyxta)=>YPSI.fos[tag]??(nyxta?YPSI.fosAlloNyxta:YPSI.fosAllo);
@@ -277,9 +280,10 @@ lay.innerHTML=LAYERS.map(([g,ls],gi)=>'<h3><label style="padding:2px 0"><input t
 const tri=(cb,ks)=>{const n=ks.filter(k=>ON[k]).length;cb.checked=n===ks.length;cb.indeterminate=n>0&&n<ks.length};
 const syncG=()=>LAYERS.forEach(([g,ls],gi)=>{tri(document.getElementById('LG_'+gi),LEAF(ls).map(l=>l[0]));ls.forEach((l,si)=>{if(l[0]==='*')tri(document.getElementById('LS_'+gi+'_'+si),l[3].map(q=>q[0]))})});
 const setK=(ks,v)=>ks.forEach(k=>{ON[k]=v;document.getElementById('L_'+k).checked=v});
-lay.addEventListener('change',e=>{const t=e.target;if(t.dataset.g!=null){setK(LEAF(LAYERS[+t.dataset.g][1]).map(l=>l[0]),t.checked)}else if(t.dataset.sg){const [a,b]=t.dataset.sg.split('_').map(Number);setK(LAYERS[a][1][b][3].map(q=>q[0]),t.checked)}else if(t.dataset.k){ON[t.dataset.k]=t.checked}else return;syncG();apply()});
-document.getElementById('all').onclick=()=>{for(const k in ON){ON[k]=true;document.getElementById('L_'+k).checked=true}syncG();apply()};
-document.getElementById('none').onclick=()=>{for(const k in ON){ON[k]=false;document.getElementById('L_'+k).checked=false}syncG();apply()};
+lay.addEventListener('change',e=>{const t=e.target;if(t.dataset.g!=null){setK(LEAF(LAYERS[+t.dataset.g][1]).map(l=>l[0]),t.checked)}else if(t.dataset.sg){const [a,b]=t.dataset.sg.split('_').map(Number);setK(LAYERS[a][1][b][3].map(q=>q[0]),t.checked)}else if(t.dataset.k){ON[t.dataset.k]=t.checked}else return;kratYpsi3d();syncG();apply()});
+setK(['ypsi3d'],ON.ypsi3d);syncG();
+document.getElementById('all').onclick=()=>{for(const k in ON){ON[k]=true;document.getElementById('L_'+k).checked=true}kratYpsi3d();syncG();apply()};
+document.getElementById('none').onclick=()=>{for(const k in ON){ON[k]=false;document.getElementById('L_'+k).checked=false}kratYpsi3d();syncG();apply()};
 // ---------------- 2D SVG
 const svg=document.getElementById('plan');
 const G={};
@@ -503,7 +507,7 @@ const stroseis3=T=>{const ROOT=new T.Group();ROOT.name='meleti-stroseis';const I
 const opnLoop=()=>{OPR=0;if(ANG&&ANG.vima(performance.now())){if(!FYL&&V3S)V3S.sxediase();OPR=requestAnimationFrame(opnLoop)}};
 const v3Katastasi=()=>{if(!naiV3())return;const dk=V3P.dokaria&&V3P.dokaria();if(dk)DOKL.textContent=keimenoDokou(dk);V3P.tomi(+document.getElementById('cuth').value);if(SUN)sunApply();else if(NIGHT)nightApply()};
 const v3Meletis=on=>{if(!on){if(V3P)V3P.deixe(false);return}return(V3P?Promise.resolve(V3P):import('./v3/meleti3d_selida.js').then(M=>V3P=M.plaisioMeleti3d(document,{goneas:document.getElementById('stage'),elegxoi:document.getElementById('ctl3'),piges:window.MELETI3D,pinakes:{stoxos:document.getElementById('tdockb'),kleisimo:document.getElementById('tclose')},kwd:new URLSearchParams(location.search).get('akinito')||'',meleti:D,mnimi:(()=>{try{return localStorage}catch(_){return null}})(),
- stroseis:({THREE:T,v3})=>{V3S=v3;T3=T;ROOT3=stroseis3(T);import('./v3/fylla_ifc.js').then(M=>{FYL=M.fyllaOrofon({THREE:T,v3});angXtisimo()}).catch(e=>console.warn('[ΜΕΛ-3D] φύλλα IFC:',e));/* ΚΙΝ-02 #528: Ρολά / Έπιπλα του IFC, κοινό module με τους ελέγχους */import('./v3/kiniseis_ui.js').then(K=>K.syndeseKiniseis(T,v3,document)).catch(e=>console.warn('[ΜΕΛ-3D] ρολά / έπιπλα:',e));apply();return ROOT3},otanEpilogi:i=>show(i)}))).then(p=>p.deixe(true)).then(v3Katastasi).catch(e=>{console.warn('[ΜΕΛ-3D] v3:',e);SXHM=true;if(mode3)setMode(true)})};
+ stroseis:({THREE:T,v3})=>{V3S=v3;T3=T;ROOT3=stroseis3(T);import('./v3/fylla_ifc.js').then(M=>{FYL=M.fyllaOrofon({THREE:T,v3});angXtisimo()}).catch(e=>console.warn('[ΜΕΛ-3D] φύλλα IFC:',e));/* ΚΙΝ-02 #528: Ρολά / Έπιπλα του IFC, κοινό module με τους ελέγχους */import('./v3/kiniseis_ui.js').then(K=>K.syndeseKiniseis(T,v3,document)).catch(e=>console.warn('[ΜΕΛ-3D] ρολά / έπιπλα:',e));apply();return ROOT3},otanEpilogi:i=>show(i),perigrafi:i=>INFO[i]}))).then(p=>p.deixe(true)).then(v3Katastasi).catch(e=>{console.warn('[ΜΕΛ-3D] v3:',e);SXHM=true;if(mode3)setMode(true)})};
 const setMode=m=>{if(!m&&typeof unIso==='function')unIso();try{measClearAll()}catch(_){}mode3=m;document.getElementById('hint').hidden=false;document.getElementById('v4').setAttribute('aria-pressed','false');document.getElementById('elev').hidden=true;document.querySelector('.zoom').hidden=false;document.getElementById('v2').setAttribute('aria-pressed',!m);document.getElementById('v3').setAttribute('aria-pressed',m);svg.hidden=m;document.getElementById('three').hidden=!m;document.getElementById('cut').hidden=!m;document.getElementById('wv').hidden=!m;document.getElementById('north').hidden=false;if(!m)NSTAT();document.getElementById('sun').hidden=!m;document.getElementById('elev').classList.remove('one');document.getElementById('hint').textContent=m?'Σύρετε για περιστροφή · δεξί κλικ / δύο δάχτυλα για μετακίνηση · ροδέλα για ζουμ · κλικ σε στοιχείο':'Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες';if(!m)SXHM=false;document.getElementById('ctl3').style.zIndex=neo3(m)?'2':'';if(neo3(m)){document.getElementById('three').hidden=true;return v3Meletis(true)}v3Meletis(false);if(m&&!build3()){document.getElementById('hint').textContent='Το 3D χρειάζεται σύνδεση στο διαδίκτυο για τη βιβλιοθήκη three.js.'}else if(m)document.getElementById('hint').textContent=XORIS_IFC_3D};
 const XORIS_IFC_3D='Χωρίς το 3D του μοντέλου IFC φαίνονται μόνο οι στρώσεις της μελέτης· τοίχοι, δοκοί και πλάκες έρχονται μόνο από το IFC (Κ-099).';
 document.getElementById('v2').onclick=()=>setMode(false);document.getElementById('v3').onclick=()=>setMode(true);
