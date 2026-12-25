@@ -79,6 +79,8 @@ export function ftiaxeKoumpi(doc, id, { onClick, mitroo = MITROO, klasi = '' } =
 
 /** Κείμενο χωρίς κανένα γράμμα ή ψηφίο («×», «⌂», emoji): σύμβολο στη θέση εικονιδίου, όχι λέξη. */
 const monoSymvolo = keimeno => !/[\p{L}\p{N}]/u.test(keimeno);
+/** Πόσο μένει η υπόδειξη μετά από άγγιγμα (ms): στην αφή δεν υπάρχει «φεύγω από το κουμπί» για να την κλείσει. */
+export const YPODEIXI_AFIS_MS = 1500;
 /** Κουμπί εκτός μητρώου με σκέτο σύμβολο και δικό του aria-label, χωρίς title: το όνομά του φαίνεται στην κοινή υπόδειξη (ADR-0017). */
 export const koumpiSymvolo = el => el.matches('button[aria-label]:not([data-entoli]):not([title])') && monoSymvolo(el.textContent ?? '');
 /** Σύμβολο ή emoji πριν από τη λέξη (όχι το «+»): φεύγει, το εικονίδιο λέει το ίδιο. */
@@ -138,7 +140,7 @@ export function koumpiEntolis(riza, x) {
 /**
  * Συνδέει τη γραμμή εργαλείων στη σελίδα.
  * @param {Document} doc
- * @param {{riza?: ParentNode, mitroo?: readonly object[], diakoptis?: Element|null, popover?: boolean, mnimi?: Storage|null, paleta?: boolean}} [o]
+ * @param {{riza?: ParentNode, mitroo?: readonly object[], diakoptis?: Element|null, popover?: boolean, mnimi?: Storage|null, paleta?: boolean, ypodeixiAfisMs?: number}} [o]
  * @returns {{katastrofi(): void, tropos(): string, orise(t: string): void, anoixePaleta(): void, skanare(): void}}
  */
 export function grammiErgaleion(doc, o = {}) {
@@ -203,7 +205,7 @@ export function grammiErgaleion(doc, o = {}) {
   tip.className = 'v3-tip'; tip.id = 'v3-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
   doc.body.append(tip);
   klisimo.push(() => tip.remove());
-  let tipEl = null, xronos = 0;
+  let tipEl = null, xronos = 0, afi = false;
   const kryfsiTip = () => {
     clearTimeout(xronos);
     if (tipEl) { if (tipEl.getAttribute('aria-describedby') === tip.id) tipEl.removeAttribute('aria-describedby'); tipEl = null; }
@@ -224,6 +226,7 @@ export function grammiErgaleion(doc, o = {}) {
     // σκέτο σύμβολο: η υπόδειξη είναι το ίδιο το όνομά του, ο αναγνώστης οθόνης το λέει ήδη
     if (!symvolo) el.setAttribute('aria-describedby', tip.id);
     tipEl = el;
+    if (afi) xronos = win.setTimeout(kryfsiTip, o.ypodeixiAfisMs ?? YPODEIXI_AFIS_MS);
   };
   const stoxosTip = e => {
     const el = e.target?.closest?.('[data-entoli], #v3-etiketes-k, button[aria-label]');
@@ -235,8 +238,8 @@ export function grammiErgaleion(doc, o = {}) {
   tip.addEventListener('pointerover', () => clearTimeout(xronos), { signal });
   tip.addEventListener('pointerout', () => { xronos = win.setTimeout(kryfsiTip, 120); }, { signal });
   doc.addEventListener('focusout', e => { if (stoxosTip(e)) kryfsiTip(); }, { signal });
-  doc.addEventListener('pointerdown', () => kryfsiTip(), { signal, capture: true });
-  doc.addEventListener('keydown', e => { if (e.key === 'Escape' && !tip.hidden) kryfsiTip(); }, { signal, capture: true });
+  doc.addEventListener('pointerdown', e => { afi = e.pointerType === 'touch'; kryfsiTip(); }, { signal, capture: true });
+  doc.addEventListener('keydown', e => { afi = false; if (e.key === 'Escape' && !tip.hidden) kryfsiTip(); }, { signal, capture: true });
 
   // --- popover «Υπόβαθρο & πηγή»
   const popover = o.popover === false ? null : ftiaxePopover(doc, riza, mitroo, signal);

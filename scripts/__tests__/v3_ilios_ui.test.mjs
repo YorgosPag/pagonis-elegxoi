@@ -10,7 +10,7 @@ const I = await import('../../public/v3/ilios.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 const THREE = await import('three');
 
-const IX = { oikopedo: { geo_platos: 40.6834313, geo_mikos: 22.9111928 } };
+const IX = { oikopedo: { geo_platos: 40.5, geo_mikos: 22.5 } };
 const FEATS = [
   { n: 'Φωτιστικό οροφής', ifc: 'IfcLightFixture', bb: [0, 3, -2, 0.4, 3.1, -1.6] },
   { n: 'Λάμπα', ifc: 'IfcLamp.COMPACTFLUORESCENT', bb: [2, 2, -2, 2.2, 2.4, -1.8] },
@@ -79,7 +79,7 @@ test('χωρίς θέση έργου ο Ήλιος δεν ανοίγει· με 
   assert.equal(t.ui.api.tropos(), 'kanoniko');
   t.ev.emit('dedomena3d', IX);
   assert.equal(b.getAttribute('aria-disabled'), 'false');
-  assert.deepEqual(t.ui.api.geo(), { lat: 40.6834313, lon: 22.9111928 });
+  assert.deepEqual(t.ui.api.geo(), { lat: 40.5, lon: 22.5 });
   b.click();
   assert.equal(t.ui.api.tropos(), 'ilios');
   assert.equal(b.getAttribute('aria-pressed'), 'true');
@@ -91,7 +91,7 @@ test('Ήλιος: κατεύθυνση από το ilios.js με τον βορρ
   t.ev.emit('dedomena3d', IX);
   t.ui.api.tropos('ilios');
   assert.equal(t.ui.api.stigmi('2026-06-21T14:00'), true);
-  const geo = { lat: 40.6834313, lon: 22.9111928 }, p = I.thesiIliou(I.apoTopiki('2026-06-21T14:00'), geo), d = I.kateythynsiSkinis(p, 30);
+  const geo = { lat: 40.5, lon: 22.5 }, p = I.thesiIliou(I.apoTopiki('2026-06-21T14:00'), geo), d = I.kateythynsiSkinis(p, 30);
   const k = t.realistikaIlioi.at(-1);
   for (const x of ['x', 'y', 'z']) assert.ok(Math.abs(k[x] - d[x]) < 1e-12, x);
   assert.ok(k.entasi > 0);
