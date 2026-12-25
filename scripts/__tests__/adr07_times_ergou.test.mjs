@@ -28,8 +28,8 @@ const mitroo = /(?<!\p{L})(?:Α\.?Φ\.?Μ\.?|afm)(?!\p{L})\D{0,6}\d{9}(?!\d)|(?<
 
 // ---- επαφές ----
 const EMAIL = /([\w.+-]+)@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(?![\w-])/gi;
-/** RFC 2606 (example.*, .example, .invalid, .test), «onoma@…» των οδηγιών, ή όνομα χώρου με 1–2 γράμματα (a@b.gr). */
-const synthEmail = (topiko, xoros) => /(?:^|\.)example(?:\.\w+)?$|\.(?:invalid|test|localhost)$/i.test(xoros)
+/** RFC 2606 (example.*, .example, .invalid, .test), «onoma@…» των οδηγιών, όνομα χώρου με 1–2 γράμματα (a@b.gr), ή ο χρήστης «git» μιας διεύθυνσης SSH αποθετηρίου. */
+const synthEmail = (topiko, xoros) => (topiko === 'git' && /^(?:github|gitlab)\.com$/i.test(xoros)) || /(?:^|\.)example(?:\.\w+)?$|\.(?:invalid|test|localhost)$/i.test(xoros)
   || topiko.toLowerCase() === 'onoma' || /^[a-z0-9]{1,2}\.[a-z]+$/i.test(xoros);
 const TIL = /(?:\+30|tel:|τηλ[\p{L}.:]*)[\s:]*(\d[\d -]{8,}\d)|(?<![\d.])((?:2\d{2}|69\d)[ -]\d{3}[ -]?\d{4}|2\d{3}[ -]\d{3}[ -]?\d{3})(?!\d)/giu;
 const synthTil = t => { const d = t.replace(/\D/g, ''); return /0{6}$/.test(d) || d.endsWith('12345678'); };
@@ -81,7 +81,7 @@ test('vreSeKeimeno: πιάνει κάθε μορφή', () => {
     [`${la} / ${fi}`, 'gewgrafiki'], [`geo_mikos: ${la.slice(0, 6)}`, 'gewgrafiki'],
     [`eastings: ${e87}`, 'egsa'], [`Northings = ${n87}`, 'egsa'], [`(${e87}, ${n87})`, 'egsa'], [`${n87} ${e87}`, 'egsa'],
     [`ΑΦΜ: ${'98765432'}1`, 'mitroo'], [`Α.Φ.Μ. ${'98765432'}1`, 'mitroo'], [`ΚΑΕΚ ${'19'.repeat(6)}`, 'mitroo'],
-    [papaki('maria.p', 'etaireia.gr'), 'email'], [papaki('x', 'gmail.com'), 'email'],
+    [papaki('maria.p', 'etaireia.gr'), 'email'], [papaki('x', 'gmail.com'), 'email'], [papaki('git', 'etaireia.gr'), 'email'], [papaki('maria', 'github.com'), 'email'],
     [`tel:+30${til.join('')}`, 'tilefono'], [`τηλ. ${til.join('')}`, 'tilefono'], [til.join(' '), 'tilefono'], [`${til[0]} ${til[1]}${til[2]}`, 'tilefono'],
     [['694', '7', '65', '4321'].join('').replace(/^(...)(...)/, '$1 $2 '), 'tilefono'],
   ]) assert.deepEqual(vreSeKeimeno(k), [{ grammi: 1, morfi }], k);
@@ -91,7 +91,7 @@ test('vreSeKeimeno: πιάνει κάθε μορφή', () => {
 test('vreSeKeimeno: δεν πιάνει συνθετικά, πόλη, σταθερές ή άσχετους αριθμούς', () => {
   for (const k of ['{ lat: 40.5, lon: 22.5 }', '{ lat: 40.64, lon: 22.94 }', '18.697374558 + 24.06570982441908 * n', `x = ${fi};`, 'platos: 1.2345', `bb: [${fi}, 3, ${la}]`,
     's * 16807 % 2147483647', 'zIndex: 2147483000', 'rgb 200 100 300', '#123456 και 4100000', papaki('a', 'b.gr'), papaki('melos', 'dokimi.example'),
-    papaki('x', 'example.com'), papaki('onoma', 'gmail.com'), 'three@0.170.0', 'tel:+306900000000', '+30 210 000 0000', '690 000 0000', '2026-12-25 19:26',
+    papaki('x', 'example.com'), papaki('onoma', 'gmail.com'), `${papaki('git', 'github.com')}:allos/apothetirio.git`, 'three@0.170.0', 'tel:+306900000000', '+30 210 000 0000', '690 000 0000', '2026-12-25 19:26',
     'το ΑΦΜ λείπει', 'κολόνα και κολοβό']) assert.deepEqual(vreSeKeimeno(k), [], k);
 });
 
