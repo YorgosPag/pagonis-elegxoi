@@ -8,7 +8,7 @@
 // Όπως Revit / Solibri / BIMcollab: στο πέρασμα το σημάδι φωτίζεται και δείχνει υπόδειξη (τι είναι, κωδικός, ύψος, πηγή)·
 // το κλικ το επιλέγει (epilogi_stroseon.js: σημείο ή ετικέτα του → οι ιδιότητές του στη στήλη). Υπόμνημα χρωμάτων στη γωνία.
 // Ο κανόνας CSS της υπόδειξης είναι ο κοινός (ypodeixi.js). Το THREE εγχέεται (ένα three ανά σκηνή).
-import { einaiOrato, simeioEtiketas, STROSI_YPSON, ETIKETA_PANO_EK } from './epilogi_stroseon.js';
+import { einaiOrato, krymmeniEtiketa, simeioEtiketas, STROSI_YPSON, ETIKETA_PANO_EK } from './epilogi_stroseon.js';
 import { ypodeixi } from './ypodeixi.js';
 
 /** Αναμονή ανάμεσα σε δύο ακτίνες του περάσματος (ms): η κίνηση του ποντικιού δεν ρίχνει ακτίνα σε κάθε pixel. */
@@ -23,13 +23,13 @@ export const XROMATA_LAVIDON = { X: 0xd84a4a, Y: 0x3fa34d, Z: 0x3d7bd9 };
 
 /** Τα σημεία Η/Μ της σελίδας ανά χρώμα (stroseisMeletis του meleti.html): ό,τι λέει η υπόδειξη όταν η σελίδα δεν δίνει περιγραφή. */
 export const EIDI_SIMEION = [
-  { xroma: '#8e24aa', titlos: 'Φωτιστικό σημείο' },
+  { xroma: '#8e24aa', titlos: 'Φωτιστικό σημείο', syntomo: 'Φωτιστικό' },
   { xroma: '#6a1b9a', titlos: 'Διακόπτης / εξαεριστήρας' },
-  { xroma: '#c62828', titlos: 'Πρίζα ισχυρών' },
-  { xroma: '#00838f', titlos: 'Πρίζα δικτύου (data)' },
-  { xroma: '#1565c0', titlos: 'Σημείο νερού — κρύο' },
-  { xroma: '#e53935', titlos: 'Σημείο νερού — ζεστό' },
-  { xroma: '#333333', titlos: 'Αποχέτευση' },
+  { xroma: '#c62828', titlos: 'Πρίζα ισχυρών', syntomo: 'Πρίζα' },
+  { xroma: '#00838f', titlos: 'Πρίζα δικτύου (data)', syntomo: 'Πρίζα data' },
+  { xroma: '#1565c0', titlos: 'Σημείο νερού — κρύο', syntomo: 'Νερό κρύο' },
+  { xroma: '#e53935', titlos: 'Σημείο νερού — ζεστό', syntomo: 'Νερό ζεστό' },
+  { xroma: '#333333', titlos: 'Αποχέτευση', syntomo: 'Αποχέτευση' },
 ];
 const AXONES_KEIMENO = { X: 'άξονας X', Y: 'άξονας Y', Z: 'ύψος (άξονας Z)' };
 export const PIGI_LAVIDAS = 'κουτί τομής γύρω από τον χώρο του ακινήτου στο IFC (σύρετε τη λαβή για να το αλλάξετε)';
@@ -37,7 +37,7 @@ export const PIGI_SIMEIOU = 'μελέτη διαμερίσματος (σημεί
 
 const hex = c => (c == null ? null : `#${(typeof c === 'number' ? c : c.getHex?.() ?? 0).toString(16).padStart(6, '0')}`);
 const xromaMesh = o => hex(o?.material?.color?.getHex?.());
-const metra = v => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(2).replace('.', ',')}`;
+export const metra = v => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(2).replace('.', ',')}`;
 
 /** Σημείο Η/Μ της μελέτης: σφαίρα με δείκτη πληροφορίας. */
 export const einaiSimeio = o => !!o?.isMesh && o.userData?.i != null && o.geometry?.type === 'SphereGeometry';
@@ -106,7 +106,7 @@ export function vresSimeio({ THREE, camera, riza = null, lavides = [], clientX, 
   }
   if (!riza) return null;
   riza.updateMatrixWorld?.(true);
-  const hits = rc.intersectObject(riza, true).filter(q => einaiOrato(q.object) && (einaiEtiketaYpsous(q.object) || einaiSimeio(q.object)));
+  const hits = rc.intersectObject(riza, true).filter(q => einaiOrato(q.object) && !krymmeniEtiketa(q.object) && (einaiEtiketaYpsous(q.object) || einaiSimeio(q.object)));
   return (hits.find(q => q.object.isSprite) || hits[0])?.object || null;
 }
 
@@ -168,7 +168,7 @@ export function ypomnimaSimeion(doc, goneas, riza = null) {
  * Όσο ο δείκτης είναι πάνω σε σημάδι, το γεγονός δεν φτάνει στο πέρασμα του IFC (perasma.js), ώστε να μη βγαίνουν δύο υποδείξεις.
  * @returns {{katastrofi: () => void, trexon: () => object | null}}
  */
-export function deseSimeia3d(cv, { pare, perigrafi = null, sxediase = () => {}, ypomnima = true, simeiaMs = SIMEIA_MS } = {}) {
+export function deseSimeia3d(cv, { pare, perigrafi = null, sxediase = () => {}, otanPerasma = () => {}, ypomnima = true, simeiaMs = SIMEIA_MS } = {}) {
   if (!cv?.addEventListener || typeof pare !== 'function') return { katastrofi() {}, trexon: () => null };
   const doc = cv.ownerDocument, goneas = cv.parentElement;
   const yp = doc && goneas ? ypodeixi(doc, { goneas, klaseis: 'v3-simeia-ypodeixi' }) : null;
@@ -179,11 +179,15 @@ export function deseSimeia3d(cv, { pare, perigrafi = null, sxediase = () => {}, 
   function fotise(o) {
     if (o === trexon) return;
     epanafora?.(); epanafora = null; trexon = o;
+    otanPerasma(einaiSimeio(o) ? o.userData.i : null);
     if (o) {
       if (einaiLavida(o)) {   // το μέγεθος της λαβής το ορίζει το tomes.js σε κάθε σχεδίαση: τονισμός με χρώμα
         const c = o.material.color, x = c.getHex();
         c.lerp(new c.constructor(0xffffff), 0.45);
         epanafora = () => c.setHex(x);
+      } else if (o.userData.statheroPx) {   // το μέγεθος της ετικέτας το ορίζει το etiketes_ypsous.js σε κάθε σχεδίαση
+        o.userData.megethynsi = MEGEFINSI;
+        epanafora = () => { o.userData.megethynsi = 1; };
       } else {
         const s = o.scale.clone();
         o.scale.multiplyScalar(MEGEFINSI);

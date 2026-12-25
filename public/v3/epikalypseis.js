@@ -79,15 +79,18 @@ const oratoOlo = o => { for (let x = o; x; x = x.parent) if (!x.visible) return 
 /**
  * Αποφυγή επικάλυψης για τα sprites-ετικέτες κάτω από τη `riza`, στην τρέχουσα κάμερα. Δεν αγγίζει το `visible` (το ορίζουν
  * οι στρώσεις)· όσες χάνουν παίρνουν `material.opacity = 0`. Σημασία = εγγύτητα στην κάμερα (η κοντινή κερδίζει).
+ * krymmeno(sprite): ετικέτα που δεν πρέπει να σχεδιαστεί (κρυμμένο σημείο, etiketes_ypsous.js)· δεν πιάνει θέση.
+ * Η ετικέτα ενός μόνο σημείου (userData.monadiki: πέρασμα, επιλογή) προηγείται από όλες.
  * → { synolo, krymmenes }.
  */
-export function apofygiEtiketon3d({ THREE, camera, riza, platos, ypsos, strosi = STROSI_ETIKETON }) {
+export function apofygiEtiketon3d({ THREE, camera, riza, platos, ypsos, strosi = STROSI_ETIKETON, krymmeno = null }) {
   if (!THREE || !camera || !riza || !(platos > 0) || !(ypsos > 0)) return { synolo: 0, krymmenes: 0 };
   const sprites = [];
-  riza.traverse(o => { if (o.isSprite && o.userData?.l === strosi) sprites.push(o); });
+  riza.traverse(o => { if (o.isSprite && (o.userData?.l === strosi || o.userData?.monadiki)) sprites.push(o); });
   const p = new THREE.Vector3(), q = new THREE.Vector3(), pano = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
   const kam = camera.getWorldPosition(new THREE.Vector3());
-  const et = [];
+  const et = [], krypse = o => { const m = o.material; if (m) { m.transparent = true; m.opacity = 0; } krymmenes++; };
+  let krymmenes = 0, synolo = 0;
   sprites.forEach((o, i) => {
     if (o.material) o.material.opacity = 1;
     if (!oratoOlo(o)) return;
@@ -96,13 +99,14 @@ export function apofygiEtiketon3d({ THREE, camera, riza, platos, ypsos, strosi =
     q.copy(p).addScaledVector(pano, s.y);
     const a = p.clone().project(camera), b = q.project(camera);
     if (a.z < -1 || a.z > 1) return;   // πίσω από την κάμερα / έξω από το βάθος
+    synolo++;
+    if (krymmeno?.(o)) { krypse(o); return; }
     const h = Math.abs(b.y - a.y) * ypsos / 2;
-    et.push({ id: i, x: (a.x + 1) * platos / 2, y: (1 - a.y) * ypsos / 2, w: h * (s.x / (s.y || 1)), h, simasia: -p.distanceTo(kam) });
+    et.push({ id: i, x: (a.x + 1) * platos / 2, y: (1 - a.y) * ypsos / 2 - h * (0.5 - (o.center?.y ?? 0.5)), w: h * (s.x / (s.y || 1)), h, simasia: o.userData.monadiki ? 1 : -p.distanceTo(kam) });
   });
   const apot = topothetisiEtiketon(et, { theseis: [THESEIS[0]] });   // τα sprites μένουν στη θέση τους: κρύβεται όποια χάνει
-  let krymmenes = 0;
-  for (const e of et) if (!apot.get(e.id).orati) { const m = sprites[e.id].material; if (m) { m.transparent = true; m.opacity = 0; } krymmenes++; }
-  return { synolo: et.length, krymmenes };
+  for (const e of et) if (!apot.get(e.id).orati) krypse(sprites[e.id]);
+  return { synolo, krymmenes };
 }
 
 /** Η γραμμή επιλογής (.v3-grammi-epilogis) κάτω από την ένδειξη `pano` (π.χ. κίτρινη προειδοποίηση έκδοσης), με κενό 8 px. */

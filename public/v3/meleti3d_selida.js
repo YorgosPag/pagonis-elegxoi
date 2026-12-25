@@ -11,6 +11,8 @@ import { einaiXorosTouAkinitou, vresAkinito } from './mesa_akinito.js';
 import { einaiKlasi } from './akinito.js';
 import { deseEpilogiStroseon } from './epilogi_stroseon.js';
 import { deseSimeia3d } from './simeia_3d.js';
+import { ntyseEtiketes } from './etiketes_ypsous.js';
+import { minimaStereou, xorisEikona } from './kamera_se_stereo.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { fortosiMeMnimi, KLEIDI_XORON } from './xoroi3d.js';
 import { dedomena3d } from './dedomena3d.js';
@@ -113,6 +115,8 @@ export async function anoixeMeletiSelida(canvas, r = {}) {
 export const KEIMENA = Object.freeze({
   fortosi: 'Φόρτωση του 3D του ακινήτου από το μοντέλο IFC…',
   eythygrammisi: 'Οι στρώσεις της μελέτης μπήκαν με ευθυγράμμιση στο όριο του ακινήτου (θέσεις κατά προσέγγιση εκατοστών).',
+  stereo: 'Η κάμερα είναι μέσα σε στοιχείο ή πολύ κοντά του.',
+  geniki: 'Γενική',
   styl: Object.freeze({ sxhmatiko: 'Σχηματικό', realistiko: 'Ρεαλιστικό / IFC' }),
   provoli: Object.freeze({ prooptiki: 'Προοπτικό', orthografiki: 'Αξονομετρικό' }),
   provoliT: 'Είδος κάμερας (Revit / ArchiCAD / Solibri): Προοπτικό = όπως το μάτι, Αξονομετρικό = ορθογραφικό, χωρίς μείωση με την απόσταση. Ο στόχος και το ορατό ύψος μένουν',
@@ -187,14 +191,17 @@ export const XROMATA_EKDOSIS = Object.freeze({
  *  ETIKETES_MS), οι ετικέτες ύψους της μελέτης που επικαλύπτονται κρύβονται: μένει η πιο κοντινή (Mapbox / Revit).
  *  → συνάρτηση που αποσυνδέει. Σχεδίαση μόνο όταν χρειάζεται (καμία συνεχής επανάληψη). */
 export const ETIKETES_MS = 120;
-export function deseApofygiEtiketon(cv, THREE, omada, v3) {
+export function deseApofygiEtiketon(cv, THREE, omada, v3, { perigrafi = null, doc = null } = {}) {
   const win = cv.ownerDocument?.defaultView;
   let t = null;
+  const orthogonio = () => cv.getBoundingClientRect?.() ?? { width: cv.clientWidth, height: cv.clientHeight };
+  const etiketes = doc ? ntyseEtiketes({ THREE, doc, riza: omada, perigrafi, zita: () => { if (t == null) argotera(); }, katastasi: () => katastasiV3(v3, orthogonio().height) }) : null;
   const trexe = () => {
     t = null;
     const camera = v3?.eswteriko?.camera;
-    const r = cv.getBoundingClientRect?.() ?? { width: cv.clientWidth, height: cv.clientHeight };
-    const { krymmenes, synolo } = apofygiEtiketon3d({ THREE, camera, riza: omada, platos: r.width, ypsos: r.height });
+    const r = orthogonio();
+    etiketes?.protoElegxou();
+    const { krymmenes, synolo } = apofygiEtiketon3d({ THREE, camera, riza: omada, platos: r.width, ypsos: r.height, krymmeno: etiketes?.krymmeno });
     if (synolo) v3?.sxediase?.();
     return krymmenes;
   };
@@ -203,9 +210,30 @@ export function deseApofygiEtiketon(cv, THREE, omada, v3) {
   // στον γονέα (τα γεγονότα ανεβαίνουν από τον καμβά): κανένας ακροατής δεν μπαίνει μπροστά στους ακροατές του καμβά
   for (const ev of ['pointerup', 'wheel', 'keyup']) cv.parentElement?.addEventListener?.(ev, argotera, { signal, passive: true });
   win?.addEventListener?.('resize', argotera, { signal });
-  const xe = v3?.on?.('kinisi', k => { if (!k) argotera(); });
+  const xe = [v3?.on?.('kinisi', k => { if (!k) argotera(); }), ...(etiketes ? ['oratotita', 'emfanisi', 'tomi'].map(g => v3?.on?.(g, argotera)) : [])];
   argotera();
-  return () => { ac.abort(); clearTimeout(t); if (typeof xe === 'function') xe(); };
+  const apo = () => { ac.abort(); clearTimeout(t); for (const f of xe) if (typeof f === 'function') f(); etiketes?.katharise(); };
+  /** Ετικέτα ενός μόνο σημείου (πέρασμα / επιλογή), και με κλειστή στρώση. */
+  apo.deixe = (rolos, i) => { etiketes?.deixe(rolos, i); v3?.sxediase?.(); };
+  return apo;
+}
+
+/** Ό,τι χρειάζονται οι έλεγχοι ορατότητας από τον v3, κάθε φορά από την αρχή (η κάμερα και οι τομές αλλάζουν). */
+const katastasiV3 = (v3, ypsosPx) => {
+  const { camera, renderer, aktina = null, FL = null, diafanes = false, kryfo = 0 } = v3?.eswteriko ?? {};
+  return { camera, aktina, fl: FL, plana: renderer?.clippingPlanes ?? [], diafanes, kryfo, ypsosPx };
+};
+
+/** ΣΗΜΕΙΑ-ΕΤΙΚ-02: στο τέλος κάθε κίνησης, αν η κάμερα έμεινε μέσα σε συμπαγές στοιχείο, φαίνεται το κουμπί «Γενική». */
+export function deseKameraSeStereo(cv, THREE, v3, doc, goneas) {
+  const m = minimaStereou(doc, goneas, { keimeno: KEIMENA.stereo, koumpi: KEIMENA.geniki, geniki: () => v3.kamera?.estiasi?.() });
+  let t = null;
+  const elegxe = () => { t = null; const k = katastasiV3(v3); m.deixe(!!k.fl && xorisEikona({ THREE, ...k })); };
+  const argotera = () => { clearTimeout(t); t = setTimeout(elegxe, ETIKETES_MS); };
+  const ac = new AbortController();
+  for (const ev of ['wheel', 'keyup']) cv.parentElement?.addEventListener?.(ev, argotera, { signal: ac.signal, passive: true });
+  const xe = [v3.on?.('kinisi', k => { if (!k) argotera(); }), ...['kamera', 'emfanisi', 'oratotita', 'provoli', 'tomi'].map(g => v3.on?.(g, argotera))];
+  return () => { ac.abort(); clearTimeout(t); for (const f of xe) if (typeof f === 'function') f(); m.katastrofi(); };
 }
 
 /** ΕΠΙΚ-3D-01 (#553): το μήνυμα της σελίδας μελέτης· κρυφό όταν είναι άδειο (καμία κενή θέση στη ροή κάτω αριστερά). */
@@ -330,11 +358,13 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     apot.plaisio = p; apot.stroseis = omada; apot.THREE = THREE;
     const cv = apot.v3.eswteriko?.renderer?.domElement;
     if (typeof otanEpilogi === 'function' && cv) {
-      apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan: otanEpilogi });
+      apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }),
+        otan: i => { apot.xeEtiketes?.deixe('epilogi', i); otanEpilogi(i); } });
     }
-    if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3);
+    if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3, { perigrafi, doc });
+    if (cv) apot.xeStereo = deseKameraSeStereo(cv, THREE, apot.v3, doc, pl);
     // ΣΗΜΕΙΑ-HOVER-01 (#558): λαβές του κουτιού τομής και σημεία Η/Μ: υπόδειξη στο πέρασμα + υπόμνημα χρωμάτων
-    if (cv) apot.simeia = deseSimeia3d(cv, { perigrafi, sxediase: () => apot.v3.sxediase?.(),
+    if (cv) apot.simeia = deseSimeia3d(cv, { perigrafi, sxediase: () => apot.v3.sxediase?.(), otanPerasma: i => apot.xeEtiketes?.deixe('perasma', i),
       pare: () => ({ THREE, camera: apot.v3.eswteriko?.camera, riza: omada, lavides: apot.v3.tomi?.lavides?.() ?? [] }) });
     if (p.pigi === 'eythygrammisi') grapseMinima(m, KEIMENA.eythygrammisi);
   }
