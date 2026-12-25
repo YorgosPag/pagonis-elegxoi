@@ -127,6 +127,8 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       window.MELETI3D = { ...pigesMontelou({ db, ref, get, ergo }), vorras: ix => gwniaVorraIfc(ix)?.deg ?? null };
       // ΠΛΟΗΓ-ΑΚΙΝ-01: το GLB των χώρων το διαβάζουν και ο επιλογέας ακινήτου και το 3D· μία λήψη (όριο του Spark).
       window.MELETI3D.pigi = fortosiMeMnimi(window.MELETI3D.pigi);
+      // Η οδηγία χρήσης της σελίδας: ο καμβάς του 3D είναι αδιαφανής και θα τη σκέπαζε, οπότε το 3D τη δείχνει στη γωνία του.
+      window.MELETI3D.odigia = document.getElementById('hint');
       // ΜΕΛ-ΘΕΜ-01: η ΙΔΙΑ κοινή βάση θεμάτων του έργου με τη σελίδα ελέγχων (fortotis.js oriseThemata): θέματα 3D για όλη την
       // ομάδα, πίσω από τους ίδιους κανόνες (database.rules.json). Τη διαβάζει το κοινό module θεμάτων του v3.
       window.MELETI_ERGO = ergo;
