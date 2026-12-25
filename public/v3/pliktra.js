@@ -81,7 +81,7 @@ export function pliktra(ctx) {
   });
   const titlos = egg.createElement('div');
   titlos.textContent = 'Πλήκτρα του 3D (όσο το 3D έχει την εστίαση)';
-  Object.assign(titlos.style, { fontWeight: 'var(--fw-bold)', margin: '0 0 6px' });
+  Object.assign(titlos.style, { fontWeight: 'var(--fw-semibold)', margin: '0 0 6px' });
   const pinakas = egg.createElement('dl');
   Object.assign(pinakas.style, { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 12px', margin: '0' });
   for (const p of PLIKTRA_3D) {
