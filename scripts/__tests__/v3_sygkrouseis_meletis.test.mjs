@@ -1,4 +1,4 @@
-// ΣΥΓ-ΜΕΛ-01 (#62), μέρος 2: προσαρμογέας μελέτης → πυρήνας συγκρούσεων, με τα νούμερα του K-QQ-2.03 από το εισιτήριο.
+// ΣΥΓ-ΜΕΛ-01, μέρος 2: προσαρμογέας μελέτης → πυρήνας συγκρούσεων, με τα νούμερα του K-QQ-2.03 από το εισιτήριο.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -24,7 +24,7 @@ const D = {
   ],
 };
 
-test('K-QQ-2.03: δύο συγκρούσεις, ΣΤ-Λ3 και ΣΤ-Κ2 με δοκάρι (κριτήριο αποδοχής #62)', () => {
+test('K-QQ-2.03: δύο συγκρούσεις, ΣΤ-Λ3 και ΣΤ-Κ2 με δοκάρι (κριτήριο αποδοχής)', () => {
   const { sygkrouseis, paraleifthike } = sygkrouseisMeletis(D);
   assert.deepEqual(sygkrouseis.map(c => [c.s, c.alla]), [['dokari:0', 'epiplo:0'], ['dokari:1', 'epiplo:1']]);
   assert.ok(sygkrouseis.every(c => c.kanonas === KANONAS_S_ALLA));

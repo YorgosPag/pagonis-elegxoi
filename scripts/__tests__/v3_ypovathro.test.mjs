@@ -1,4 +1,4 @@
-// 3D-ΟΡΟΦ-04 (#344): υπόβαθρο κάτοψης 2D, όπως το «Underlay» του Revit (ypovathro.js) — γειτονικός όροφος, SVG αχνό και
+// 3D-ΟΡΟΦ-04: υπόβαθρο κάτοψης 2D, όπως το «Underlay» του Revit (ypovathro.js) — γειτονικός όροφος, SVG αχνό και
 // χωρίς κλικ, προεπιλογή «Κανένα», αποθήκευση. Ψεύτικο DOM (EventTarget της node), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

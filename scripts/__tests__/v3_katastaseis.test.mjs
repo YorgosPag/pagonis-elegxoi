@@ -1,4 +1,4 @@
-// ΣΕΛ-MOD-03 (#104, βήμα 3): το public/v3/katastaseis.js δίνει ΑΚΡΙΒΩΣ ό,τι και τα STN / chip / WR / worst / dot της σελίδας ελέγχων.
+// ΣΕΛ-MOD-03 (βήμα 3): το public/v3/katastaseis.js δίνει ΑΚΡΙΒΩΣ ό,τι και τα STN / chip / WR / worst / dot της σελίδας ελέγχων.
 // Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει μόνο το module.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -53,7 +53,7 @@ test('καθαρό module: χωρίς DOM, δίκτυο ή κατάσταση· 
   for (const [, p] of k.matchAll(/from\s+'([^']+)'/g)) assert.match(p, /^\.\//);
 });
 
-// --- ΣΕΛ-MOD-04 (#104, βήμα 4): simataSynopsis, με τους ορόφους ως παράμετρο αντί για το καθολικό E.orofoi
+// --- ΣΕΛ-MOD-04 (βήμα 4): simataSynopsis, με τους ορόφους ως παράμετρο αντί για το καθολικό E.orofoi
 /** Η simataSynopsis της σελίδας, με E = {orofoi} (ή null, όταν η σελίδα πάψει να την ορίζει). */
 function synopsiSelidas() {
   const sov = SELIDA.match(/^const SOVAROTITA = .*;$/m)?.[0];

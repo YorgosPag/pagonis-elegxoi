@@ -1,4 +1,4 @@
-// 3D-ΚΟΥΦ-01 (#51): LOD απόστασης κουφωμάτων (υστέρηση, όριο ταυτόχρονων, αντιστοίχιση με GlobalId).
+// 3D-ΚΟΥΦ-01: LOD απόστασης κουφωμάτων (υστέρηση, όριο ταυτόχρονων, αντιστοίχιση με GlobalId).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

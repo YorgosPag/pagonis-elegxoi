@@ -1,4 +1,4 @@
-// ΚΙΝ-02 (#528): public/v3/kiniseis_ui.js — κουμπιά «Ρολά» / «Έπιπλα» με ψεύτικο DOM και ψεύτικους ελεγκτές.
+// ΚΙΝ-02: public/v3/kiniseis_ui.js — κουμπιά «Ρολά» / «Έπιπλα» με ψεύτικο DOM και ψεύτικους ελεγκτές.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { syndeseKinisi, syndeseKiniseis, posostoApoT, grammiChoris, grammesChoris, synopsiChoris } from '../../public/v3/kiniseis_ui.js';

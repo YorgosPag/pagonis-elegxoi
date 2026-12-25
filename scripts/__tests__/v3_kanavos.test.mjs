@@ -1,4 +1,4 @@
-// ΣΥΓ-05 (#364): κάναβος και ετικέτες· καθαρή λογική σε συνθετικά δεδομένα με το σχήμα του pagonis-bim (dedomena_3d_index.schema.json),
+// ΣΥΓ-05: κάναβος και ετικέτες· καθαρή λογική σε συνθετικά δεδομένα με το σχήμα του pagonis-bim (dedomena_3d_index.schema.json),
 // και οι γραμμές των αξόνων στη σκηνή με το αληθινό three.js (χωρίς browser).
 import './v3_three.mjs';
 import test from 'node:test';
