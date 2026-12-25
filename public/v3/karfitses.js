@@ -24,12 +24,26 @@ export const KEIMENO_KATASTASIS = Object.freeze({ 'Ανοιχτό': '#ffffff', '
 
 // ΘΕΜ-ΚΛΕΙΣΤΑ-01 (#333): τα «Κλειστό» φαίνονται μόνο με «Εμφάνιση κλειστών» (κοινό φίλτρο, μνήμη στον browser) και τότε
 // ως ΑΧΝΕΣ πράσινες, ΜΙΚΡΟΤΕΡΕΣ καρφίτσες (όπως τα resolved του BIMcollab): δεν ανταγωνίζονται τα ανοιχτά. Ίδιες τιμές 2D / 3D.
-export const KLIMAKA_KLEISTOU = 0.7;
-export const ADIAFANEIA_KLEISTOU = 0.55;
+/**
+ * Σχεδιαστικές τιμές των καρφιτσών (ΠΑΡ-01): παράμετροι με προεπιλογή. Το karfitses τις δέχεται ως `ctx.parametroi`, το
+ * karfitsesApoThemata το ύψος ως επιλογή· οι παλιές σταθερές (KLIMAKA_KLEISTOU …) μένουν ως οι προεπιλογές τους.
+ */
+export const PROEPILOGES_KARFITSON = Object.freeze({
+  klimakaKleistou: 0.7,         // μέγεθος του «Κλειστό» ως μέρος του κανονικού
+  adiafaneiaKleistou: 0.55,
+  ypsosPanoApoStoixeia: 0.3,    // μ. πάνω από την κορυφή των στοιχείων
+  megethos: 22,                 // px (CSS)
+  megethosOmadas: 28,           // px: ο κύκλος της ομάδας
+  megethosAfis: 44,             // px, καρφίτσα και ομάδα στην αφή (WCAG 2.5.5)
+  elaxistiEktasiOmadas: 0.3,    // μ.: ομάδα με μικρότερη έκταση στο 3D δεν «ανοίγει» με ζουμ (ίδιο σημείο) → ανοίγει το πρώτο θέμα της
+  perithorioEstiasis: 1,        // μ. γύρω από τα στοιχεία της ομάδας στην εστίαση
+});
+export const KLIMAKA_KLEISTOU = PROEPILOGES_KARFITSON.klimakaKleistou;
+export const ADIAFANEIA_KLEISTOU = PROEPILOGES_KARFITSON.adiafaneiaKleistou;
 
 /** Μέγεθος (px) και αδιαφάνεια της καρφίτσας ανά κατάσταση: τα «Κλειστό» μικρότερα και αχνά, τα άλλα ως έχουν. */
-export function opsiKarfitsas(katastasi, megethos) {
-  return katastasi === KLEISTO ? { m: Math.round(megethos * KLIMAKA_KLEISTOU), adiafaneia: ADIAFANEIA_KLEISTOU } : { m: megethos, adiafaneia: 1 };
+export function opsiKarfitsas(katastasi, megethos, { klimakaKleistou = KLIMAKA_KLEISTOU, adiafaneiaKleistou = ADIAFANEIA_KLEISTOU } = {}) {
+  return katastasi === KLEISTO ? { m: Math.round(megethos * klimakaKleistou), adiafaneia: adiafaneiaKleistou } : { m: megethos, adiafaneia: 1 };
 }
 
 /** Λόγος αντίθεσης δύο χρωμάτων #rrggbb (WCAG 2.x: σχετική φωτεινότητα sRGB). */
@@ -56,7 +70,7 @@ const themaTou = x => (x?.thema && typeof x.thema === 'object' ? x.thema : x);
  * Θέση καρφίτσας από τα κουτιά bb = [minx, miny, minz, maxx, maxy, maxz] των στοιχείων: κέντρο στο οριζόντιο επίπεδο,
  * λίγο πάνω από την κορυφή (ypsos μ.). null χωρίς κανένα έγκυρο κουτί. Καθαρή λογική.
  */
-export function thesiKarfitsas(bbs, ypsos = 0.3) {
+export function thesiKarfitsas(bbs, ypsos = PROEPILOGES_KARFITSON.ypsosPanoApoStoixeia) {
   const k = (bbs || []).filter(b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite));
   if (!k.length) return null;
   const min = i => Math.min(...k.map(b => b[i])), max = i => Math.max(...k.map(b => b[i]));
@@ -87,7 +101,8 @@ export function thesiApoKatopsi(katopsi, ypsosOrofou) {
  * filtro: {orofoi?: [id] (ορατοί όροφοι), akinito?: κωδικός, katastaseis?: [κατάσταση]}.
  * ypsosOrofou(orofos) → μ. (προαιρετικό): για τα θέματα σημείου κάτοψης· τα στοιχεία, όταν βρίσκονται, έχουν προτεραιότητα.
  */
-export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akinito = null, katastaseis = null, ypsosOrofou = null } = {}) {
+export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akinito = null, katastaseis = null, ypsosOrofou = null,
+  ypsosPanoApoStoixeia = PROEPILOGES_KARFITSON.ypsosPanoApoStoixeia } = {}) {
   const ap = [];
   for (const x of themata || []) {
     const t = themaTou(x);
@@ -96,7 +111,7 @@ export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akini
     if (katastaseis && !katastaseis.includes(t.katastasi)) continue;
     const stoixeia = t.stoixeia.flatMap(g => gidLista(g)).flatMap(g => vres(g) || [])
       .filter(s => !orofoi || orofoi.includes(String(s.orofos)));
-    let thesi = thesiKarfitsas(stoixeia.map(bbGia)), oroi = [...new Set(stoixeia.map(s => String(s.orofos)))];
+    let thesi = thesiKarfitsas(stoixeia.map(bbGia), ypsosPanoApoStoixeia), oroi = [...new Set(stoixeia.map(s => String(s.orofos)))];
     if (!thesi && x?.katopsi) {
       const k = egkyroSimeioKatopsis(x.katopsi);
       if (k && (!orofoi || orofoi.map(String).includes(k.orofos))) { thesi = thesiApoKatopsi(k, ypsosOrofou); oroi = [k.orofos]; }
@@ -108,10 +123,7 @@ export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akini
   return ap;
 }
 
-const MEGETHOS = 22;   // px (CSS)· στην αφή 44 (WCAG 2.5.5)
-const MEGETHOS_OMADAS = 28;   // px: ο κύκλος της ομάδας (στην αφή 44)
-/** μ.: ομάδα με μικρότερη έκταση στο 3D δεν «ανοίγει» με ζουμ (ίδιο σημείο) → ανοίγει το πρώτο θέμα της. */
-export const ELAXISTI_EKTASI_OMADAS = 0.3;
+export const ELAXISTI_EKTASI_OMADAS = PROEPILOGES_KARFITSON.elaxistiEktasiOmadas;
 
 /**
  * Καρφίτσες πάνω στον viewer (ctx του πυρήνα). vale(themata, {anoixe, akinito, katastaseis, arithmos: guid → n}) τις ορίζει· ξαναϋπολογίζονται
@@ -123,6 +135,7 @@ export const ELAXISTI_EKTASI_OMADAS = 0.3;
  *     (ζουμ δεν τη χωρίζει) = anoixeOmada(θέματα) ή, χωρίς αυτό, anoixe(πρώτο θέμα). Ξαναϋπολογίζονται με throttle στην κίνηση.
  */
 export function karfitses(ctx) {
+  const P = { ...PROEPILOGES_KARFITSON, ...ctx.parametroi };
   const { canvas, ev } = ctx, goneas = canvas.parentElement, egg = canvas.ownerDocument;
   const THREE = ctx.THREE;
   const strosi = egg && goneas ? egg.createElement('div') : null;
@@ -139,14 +152,15 @@ export function karfitses(ctx) {
   let offOratotitas = null, oratotitaTora = null;
   let omades = [], koumpiaOmadon = new Map(), teleytaioOmadon = -Infinity, anamoniOmadon = null, neaLista = true;
   const xronos = () => (typeof ctx.xronos === 'function' ? ctx.xronos() : Date.now());
-  const xondro = !!egg?.defaultView?.matchMedia?.('(pointer: coarse)')?.matches, m = xondro ? 44 : MEGETHOS;
+  const xondro = !!egg?.defaultView?.matchMedia?.('(pointer: coarse)')?.matches, m = xondro ? P.megethosAfis : P.megethos;
   const rec = id => ctx.FL.get(String(id));
   const bbGia = ({ orofos, id }) => rec(orofos)?.feats[id]?.bb ?? null;
 
   function ypologise() {
     const vres = g => ctx.epilogi?.api?.vres?.(g) ?? [];
     const ypsosOrofou = id => ypsosOrofouApoFlo(ctx.flo?.(String(id)));
-    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? filtroThematon.orates(), ypsosOrofou });
+    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? filtroThematon.orates(), ypsosOrofou,
+      ypsosPanoApoStoixeia: P.ypsosPanoApoStoixeia });
     if (epiloges.oratotita?.pare) lista = oratesKarfitses(lista, epiloges.oratotita.pare());   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ
     neaLista = true;
     if (strosi) {
@@ -166,7 +180,7 @@ export function karfitses(ctx) {
         }
         b.dataset.guid = k.guid; b.dataset.katastasi = k.katastasi;
         b.className = k.katastasi === PROS_ELEGXO ? 'v3-karfitsa v3-karfitsa-elegxos' : k.katastasi === KLEISTO ? 'v3-karfitsa v3-karfitsa-kleisto' : 'v3-karfitsa';
-        const o = opsiKarfitsas(k.katastasi, m);   // η κατάσταση αλλάζει στο ίδιο κουμπί: μέγεθος / αδιαφάνεια κάθε φορά
+        const o = opsiKarfitsas(k.katastasi, m, P);   // η κατάσταση αλλάζει στο ίδιο κουμπί: μέγεθος / αδιαφάνεια κάθε φορά
         Object.assign(b.style, { width: `${o.m}px`, height: `${o.m}px`, marginLeft: `${-o.m / 2}px`, marginTop: `${-o.m}px`, opacity: String(o.adiafaneia) });
         b.style.background = k.xroma; b.style.color = k.keimeno; b.firstChild.textContent = k.gramma;
         const ar = etiketaArithmou(epiloges.arithmos?.(k.guid)), pro = ar ? `${ar} · ` : '';   // ΘΕΜ-ΑΡ
@@ -222,7 +236,7 @@ export function karfitses(ctx) {
   }
 
   function zografiseOmades(lista_, thesis) {
-    const nea = new Map(), mo = xondro ? 44 : MEGETHOS_OMADAS;
+    const nea = new Map(), mo = xondro ? P.megethosAfis : P.megethosOmadas;
     for (const guids of lista_) {
       const orata = guids.filter(g => thesis.has(g));
       for (const g of guids) { const b = koumpia.get(g); if (b && thesis.has(g)) b.hidden = true; }   // τα μέλη κρύβονται
@@ -261,7 +275,7 @@ export function karfitses(ctx) {
     const box = THREE ? new THREE.Box3() : null;
     if (box) for (const k of meli) box.expandByPoint(new THREE.Vector3(...k.thesi));
     const ektasi = box ? box.getSize(new THREE.Vector3()).length() : 0;
-    if (box && ektasi >= ELAXISTI_EKTASI_OMADAS && ctx.ploigisi?.estiasi) { ctx.ploigisi.estiasi('tora', true, box.expandByScalar(1)); return; }
+    if (box && ektasi >= P.elaxistiEktasiOmadas && ctx.ploigisi?.estiasi) { ctx.ploigisi.estiasi('tora', true, box.expandByScalar(P.perithorioEstiasis)); return; }
     if (epiloges.anoixeOmada) epiloges.anoixeOmada(meli.map(k => k.thema)); else epiloges.anoixe?.(meli[0].thema);
   }
   ctx.metaSxediasi.push(provoli);

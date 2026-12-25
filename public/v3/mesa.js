@@ -11,7 +11,24 @@
 // Όριο: το περπάτημα μένει μέσα στα κουτιά (bb) των χώρων του ίδιου δαπέδου, με περιθώριο PERITHORIO. Φάση 3: αν το μοντέλο
 // έχει τοίχους (IfcWall…) στο ύψος του σώματος, δεν περνιούνται (ακτίνα 0,2 μ.)· μόνο από τις πόρτες (IfcDoor).
 
-export const YPSOS_MATIOU = 1.7;    // μ. πάνω από το δάπεδο του χώρου (#448, απόφαση Γιώργου 23/12: 1,70)
+/**
+ * Σχεδιαστικές τιμές του περπατήματος (ΠΑΡ-01): παράμετροι με προεπιλογή. Το mpesMesa δέχεται `parametroi` που τις αλλάζει
+ * μία-μία· οι παλιές σταθερές (YPSOS_MATIOU, APO_TOIXO …) μένουν ως οι προεπιλογές τους.
+ */
+export const PROEPILOGES_MESA = Object.freeze({
+  ypsosMatiou: 1.7,                  // μ. πάνω από το δάπεδο του χώρου (απόφαση Γιώργου 23/12: 1,70)
+  apoToixo: 0.3,                     // μ.: η αρχική θέση ποτέ πιο κοντά στον τοίχο
+  perithorio: 0.25,                  // μ.: πόσο βγαίνει το περπάτημα έξω από το κουτί ενός χώρου
+  taxytita: 1.4,                     // μ./s (βάδισμα)· Shift ×2
+  megistiKlisi: 80 * Math.PI / 180,  // rad: πόσο γέρνει η ματιά πάνω / κάτω
+  evaisthisia: 0.004,                // rad ανά pixel συρσίματος
+  vimaRodelas: 0.5,                  // μ. ανά «δόντι» ροδέλας
+  matia: 2,                          // μ.: ο στόχος της κάμερας μπροστά από το μάτι
+  aktinaSomatos: 0.2,                // μ.: το σώμα δεν πλησιάζει τον τοίχο πιο κοντά (φάση 3)
+  katoSomatos: 0.2,                  // μ.: τα εμπόδια μετρούν από τόσο πάνω από το δάπεδο (κατώφλι, σοβατεπί δεν σταματούν)
+  paxosToixou: 0.6,                  // μ.: κουτί τοίχου με μικρότερη πλευρά πάνω από αυτό (Γ, λοξός) δεν μετρά: θα έκλεινε τον χώρο
+});
+export const YPSOS_MATIOU = PROEPILOGES_MESA.ypsosMatiou;
 /** #448: όρια της ρύθμισης ύψους ματιού (παιδί, αμαξίδιο … ψηλός), όπως το eye elevation του Revit. Παράμετροι. */
 export const ORIA_MATIOU = Object.freeze({ min: 0.9, max: 2.0 });
 /** Ύψος ματιού κομμένο στα όρια· μη αριθμός ⇒ η προεπιλογή. Δέχεται και «1,70». */
@@ -31,13 +48,10 @@ export function urlMeYpsos(search, ypsos) {
   q.set('matia', Number(ypsos).toFixed(2));
   return `?${q}`;
 }
-export const APO_TOIXO = 0.3;       // μ.: η αρχική θέση ποτέ πιο κοντά στον τοίχο
-export const PERITHORIO = 0.25;     // μ.: πόσο βγαίνει το περπάτημα έξω από το κουτί ενός χώρου
-export const TAXYTITA = 1.4;        // μ./s (βάδισμα)· Shift ×2
-export const MEGISTI_KLISI = 80 * Math.PI / 180;
-const EVAISTHISIA = 0.004;          // rad ανά pixel συρσίματος
-const VIMA_RODELAS = 0.5;           // μ. ανά «δόντι» ροδέλας
-const MATIA = 2;                    // μ.: ο στόχος της κάμερας μπροστά από το μάτι
+export const APO_TOIXO = PROEPILOGES_MESA.apoToixo;
+export const PERITHORIO = PROEPILOGES_MESA.perithorio;
+export const TAXYTITA = PROEPILOGES_MESA.taxytita;
+export const MEGISTI_KLISI = PROEPILOGES_MESA.megistiKlisi;
 /** #448: ως τόσα px κίνησης το πάτημα είναι κλικ (επιλογή του viewer)· πέρα, σύρσιμο = ματιά. Ίδιο με το KLIK_PX του epilogi.js. */
 export const ORIO_KLIK_PX = 5;
 /**
@@ -88,10 +102,10 @@ const sfixe = (v, a, b) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
  * Θέση και στόχος κάμερας μέσα σε χώρο. Χωρίς σημείο: στην πλευρά του μακριού άξονα, με ματιά προς το κέντρο
  * (βλέπεις όλο τον χώρο). Με σημείο [x, z] (εκεί που άφησες το ανθρωπάκι): εκεί, ματιά προς το κέντρο.
  */
-export function simeioMesa({ bb, simeio = null, ypsos = YPSOS_MATIOU }) {
+export function simeioMesa({ bb, simeio = null, ypsos = YPSOS_MATIOU, apoToixo = APO_TOIXO }) {
   const [x0, y0, z0, x1, y1, z1] = bb, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const y = yMatiou(bb, ypsos);
-  const mesa = (x, z) => [sfixe(x, x0 + APO_TOIXO, x1 - APO_TOIXO), sfixe(z, z0 + APO_TOIXO, z1 - APO_TOIXO)];
+  const mesa = (x, z) => [sfixe(x, x0 + apoToixo, x1 - apoToixo), sfixe(z, z0 + apoToixo, z1 - apoToixo)];
   const makrisX = x1 - x0 >= z1 - z0;
   let x, z;
   if (simeio) [x, z] = mesa(simeio[0], simeio[1]);
@@ -120,19 +134,18 @@ export function xorosStinAktina(o, d, feats) {
   return kal;
 }
 
-export const AKTINA_SOMATOS = 0.2;  // μ.: το σώμα δεν πλησιάζει τον τοίχο πιο κοντά (φάση 3)
-const PAXOS_TOIXOU = 0.6;           // μ.: κουτί τοίχου με μικρότερη πλευρά πάνω από αυτό (Γ, λοξός) δεν μετρά: θα έκλεινε τον χώρο
+export const AKTINA_SOMATOS = PROEPILOGES_MESA.aktinaSomatos;
 const TOIXOI = ['IfcWall', 'IfcWallStandardCase', 'IfcColumn', 'IfcCurtainWall'];
 const bbOk = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite);
 
 /**
- * Φάση 3 (#44): εμπόδια στο ύψος του σώματος (δάπεδο + 0,2 … μάτι) από τα features: τοίχοι / κολώνες (κουτιά με λεπτή πλευρά)
+ * Εμπόδια στο ύψος του σώματος (δάπεδο + katoSomatos … μάτι) από τα features: τοίχοι / κολώνες (κουτιά με λεπτή πλευρά)
  * και πόρτες (IfcDoor), από όπου επιτρέπεται το πέρασμα. { toixoi: [bb], portes: [bb] }· χωρίς τοίχους ⇒ κενά (όριο μόνο οι χώροι).
  */
-export function empodiaApoFeats(feats, dapedo, ypsos = YPSOS_MATIOU) {
-  const apo = dapedo + 0.2, mexri = dapedo + ypsos;
+export function empodiaApoFeats(feats, dapedo, ypsos = YPSOS_MATIOU, { paxosToixou = PROEPILOGES_MESA.paxosToixou, katoSomatos = PROEPILOGES_MESA.katoSomatos } = {}) {
+  const apo = dapedo + katoSomatos, mexri = dapedo + ypsos;
   const lista = (feats ?? []).filter(g => bbOk(g?.bb) && g.bb[4] >= apo && g.bb[1] <= mexri);
-  const toixoi = lista.filter(g => klasi(g).some(k => TOIXOI.includes(k)) && Math.min(g.bb[3] - g.bb[0], g.bb[5] - g.bb[2]) <= PAXOS_TOIXOU).map(g => g.bb);
+  const toixoi = lista.filter(g => klasi(g).some(k => TOIXOI.includes(k)) && Math.min(g.bb[3] - g.bb[0], g.bb[5] - g.bb[2]) <= paxosToixou).map(g => g.bb);
   const portes = lista.filter(g => klasi(g).includes('IfcDoor')).map(g => g.bb);
   return { toixoi, portes };
 }
@@ -143,24 +156,25 @@ export function stonToixo(x, z, { toixoi = [], portes = [] } = {}, r = AKTINA_SO
   return toixoi.some(b => mesaSe(x, z, b, r)) && !portes.some(b => mesaSe(x, z, b, r));
 }
 
-/** Επιτρέπεται το σημείο (x, z); Μέσα σε κάποιο κουτί, μεγαλωμένο κατά perith, και (αν δοθούν εμπόδια) όχι πάνω σε τοίχο. */
-export function epitrepetai(x, z, bbs, perith = PERITHORIO, empodia = null) {
-  return bbs.some(b => x >= b[0] - perith && x <= b[3] + perith && z >= b[2] - perith && z <= b[5] + perith) && !(empodia && stonToixo(x, z, empodia));
+/** Επιτρέπεται το σημείο (x, z); Μέσα σε κάποιο κουτί, μεγαλωμένο κατά perith, και (αν δοθούν εμπόδια) όχι πάνω σε τοίχο (ακτίνα σώματος r). */
+export function epitrepetai(x, z, bbs, perith = PERITHORIO, empodia = null, r = AKTINA_SOMATOS) {
+  return bbs.some(b => x >= b[0] - perith && x <= b[3] + perith && z >= b[2] - perith && z <= b[5] + perith) && !(empodia && stonToixo(x, z, empodia, r));
 }
 
-const VIMA_ELEGXOU = 0.05;   // μ.: μεγάλο βήμα ελέγχεται κατά τμήματα, να μην πηδά πάνω από λεπτό τοίχο
+// αριθμητική ανοχή, όχι σχεδιαστική τιμή: μεγάλο βήμα ελέγχεται κατά τμήματα των 5 cm, να μην πηδά πάνω από λεπτό τοίχο
+const VIMA_ELEGXOU = 0.05;
 /** Ελεύθερη διαδρομή (x, z) → (x + dx, z + dz); */
-function eleftheri(x, z, dx, dz, bbs, perith, empodia) {
+function eleftheri(x, z, dx, dz, bbs, perith, empodia, r) {
   const n = empodia ? Math.max(1, Math.ceil(Math.hypot(dx, dz) / VIMA_ELEGXOU)) : 1;
-  for (let i = 1; i <= n; i++) if (!epitrepetai(x + dx * i / n, z + dz * i / n, bbs, perith, empodia)) return false;
+  for (let i = 1; i <= n; i++) if (!epitrepetai(x + dx * i / n, z + dz * i / n, bbs, perith, empodia, r)) return false;
   return true;
 }
 
 /** Κίνηση από (x, z) κατά (dx, dz) με ολίσθηση στα όρια: πρώτα ολόκληρη, αλλιώς μόνο Χ, αλλιώς μόνο Ζ, αλλιώς τίποτα. */
-export function kinise(x, z, dx, dz, bbs, perith = PERITHORIO, empodia = null) {
-  if (eleftheri(x, z, dx, dz, bbs, perith, empodia)) return [x + dx, z + dz];
-  if (dx && eleftheri(x, z, dx, 0, bbs, perith, empodia)) return [x + dx, z];
-  if (dz && eleftheri(x, z, 0, dz, bbs, perith, empodia)) return [x, z + dz];
+export function kinise(x, z, dx, dz, bbs, perith = PERITHORIO, empodia = null, r = AKTINA_SOMATOS) {
+  if (eleftheri(x, z, dx, dz, bbs, perith, empodia, r)) return [x + dx, z + dz];
+  if (dx && eleftheri(x, z, dx, 0, bbs, perith, empodia, r)) return [x + dx, z];
+  if (dz && eleftheri(x, z, 0, dz, bbs, perith, empodia, r)) return [x, z + dz];
   return [x, z];
 }
 
@@ -188,19 +202,19 @@ const energa = new WeakMap();   // μία περιήγηση «μέσα» ανά
  */
 export function mpesMesa(v3, {
   canvas = null, feats, xoros, simeio = null, ypsos = YPSOS_MATIOU, otanVgei = null, orioKlik = ORIO_KLIK_PX, exodosRodelas = {},
-  kleidoma = true,
+  kleidoma = true, parametroi = {},
 } = {}) {
-  const ER = { ...EXODOS_RODELAS, ...exodosRodelas };
+  const ER = { ...EXODOS_RODELAS, ...exodosRodelas }, P = { ...PROEPILOGES_MESA, ...parametroi };
   const f = feats?.[xoros];
   if (!einaiXoros(f)) return null;
   const palio = energa.get(v3);
   const prin = palio ? palio.prin : v3.kamera.katastasi();
   palio?.exodos({ epanafora: false, sigi: true });
 
-  const arxi = simeioMesa({ bb: f.bb, simeio, ypsos });
+  const arxi = simeioMesa({ bb: f.bb, simeio, ypsos, apoToixo: P.apoToixo });
   const dapedo = f.bb[1];
   const bbs = feats.filter(g => einaiXoros(g) && Math.abs(g.bb[1] - dapedo) < 0.5).map(g => g.bb);
-  let empodia = empodiaApoFeats(feats, dapedo, ypsos);   // φάση 3: οι τοίχοι σταματούν, από τις πόρτες περνάς
+  let empodia = empodiaApoFeats(feats, dapedo, ypsos, P);   // φάση 3: οι τοίχοι σταματούν, από τις πόρτες περνάς
   let [x, y, z] = arxi.thesi;
   const dx0 = arxi.stoxos[0] - x, dz0 = arxi.stoxos[2] - z;
   let yaw = Math.atan2(dx0, dz0), pitch = 0, zontano = true;
@@ -208,18 +222,18 @@ export function mpesMesa(v3, {
   const mpros = () => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   function efarmose(omala = false) {
     const m = mpros();
-    v3.kamera.orise({ thesi: [x, y, z], stoxos: [x + MATIA * m[0], y + MATIA * m[1], z + MATIA * m[2]], provoli: 'prooptiki' }, omala);
+    v3.kamera.orise({ thesi: [x, y, z], stoxos: [x + P.matia * m[0], y + P.matia * m[1], z + P.matia * m[2]], provoli: 'prooptiki' }, omala);
   }
   /** m μέτρα μπροστά (αρνητικό: πίσω), p μέτρα δεξιά (αρνητικό: αριστερά), οριζόντια. */
   function vima(m = 0, p = 0) {
     if (!zontano) return;
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    [x, z] = kinise(x, z, m * fx - p * fz, m * fz + p * fx, bbs, PERITHORIO, empodia);
+    [x, z] = kinise(x, z, m * fx - p * fz, m * fz + p * fx, bbs, P.perithorio, empodia, P.aktinaSomatos);
     efarmose();
   }
   function kita(dYaw = 0, dPitch = 0) {
     if (!zontano) return;
-    yaw += dYaw; pitch = Math.max(-MEGISTI_KLISI, Math.min(MEGISTI_KLISI, pitch + dPitch));
+    yaw += dYaw; pitch = Math.max(-P.megistiKlisi, Math.min(P.megistiKlisi, pitch + dPitch));
     efarmose();
   }
 
@@ -238,7 +252,7 @@ export function mpesMesa(v3, {
     if (!zontano || !patimena.size) { proigoumeno = null; return; }
     const dt = proigoumeno === null ? 0 : Math.min(0.1, (t - proigoumeno) / 1000);
     proigoumeno = t;
-    const s = TAXYTITA * (grigora ? 2 : 1) * dt;
+    const s = P.taxytita * (grigora ? 2 : 1) * dt;
     const m = (patimena.has('mpros') ? 1 : 0) - (patimena.has('piso') ? 1 : 0);
     const p = (patimena.has('dexia') ? 1 : 0) - (patimena.has('aristera') ? 1 : 0);
     if (m || p) vima(m * s, p * s);
@@ -265,14 +279,14 @@ export function mpesMesa(v3, {
     goneas.addEventListener('pointermove', e => {
       if (klidomeno) {   // #44: κλειδωμένος δείκτης ⇒ η σχετική κίνηση του ποντικιού γυρίζει τη ματιά
         e.stopPropagation();
-        kita(-(e.movementX ?? 0) * EVAISTHISIA, -(e.movementY ?? 0) * EVAISTHISIA);
+        kita(-(e.movementX ?? 0) * P.evaisthisia, -(e.movementY ?? 0) * P.evaisthisia);
         return;
       }
       if (!syrsimo || e.pointerId !== syrsimo.id) return;
       e.stopPropagation();
       if (!syrsimo.gyrise && Math.hypot(e.clientX - syrsimo.x0, e.clientY - syrsimo.y0) <= orioKlik) return;   // ακόμη κλικ
       syrsimo.gyrise = true;
-      kita(-(e.clientX - syrsimo.x) * EVAISTHISIA, -(e.clientY - syrsimo.y) * EVAISTHISIA);
+      kita(-(e.clientX - syrsimo.x) * P.evaisthisia, -(e.clientY - syrsimo.y) * P.evaisthisia);
       syrsimo.x = e.clientX; syrsimo.y = e.clientY;
     }, opts);
     const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) syrsimo = null; };
@@ -286,9 +300,9 @@ export function mpesMesa(v3, {
       const t = tora();
       if (t - rodelaPrin > ER.pausiMs) { exo = 0; exoOrio = 0; }
       rodelaPrin = t;
-      if (!(e.deltaY > 0)) { exo = 0; exoOrio = 0; if (e.deltaY < 0) vima(VIMA_RODELAS); return; }
+      if (!(e.deltaY > 0)) { exo = 0; exoOrio = 0; if (e.deltaY < 0) vima(P.vimaRodelas); return; }
       const [x0, z0] = [x, z];
-      vima(-VIMA_RODELAS);
+      vima(-P.vimaRodelas);
       const d = dontiaRodelas(e);
       exo += d;
       if (Math.hypot(x - x0, z - z0) < 1e-6) exoOrio += d;
@@ -382,7 +396,7 @@ export function mpesMesa(v3, {
   function orisYpsos(h) {
     if (!zontano || !Number.isFinite(h)) return y;
     ypsos = h; y = yMatiou(f.bb, h);
-    empodia = empodiaApoFeats(feats, dapedo, h);
+    empodia = empodiaApoFeats(feats, dapedo, h, P);
     efarmose();
     return y;
   }
@@ -417,7 +431,7 @@ export const ENDEIXI_SYRSIS = Object.freeze({
  * feats(): τα στοιχεία του τρέχοντος ορόφου· otanMpei(api) / otanVgei(prin) για τη σελίδα. Επιστρέφει συνάρτηση αποσύνδεσης.
  * ypsos: ύψος ματιού, αριθμός ή συνάρτηση (διαβάζεται τη στιγμή του αφήματος).
  */
-export function anthropaki(v3, { lavi, canvas, feats, otanMpei = null, otanVgei = null, ypsos = YPSOS_MATIOU, endeixi = {} }) {
+export function anthropaki(v3, { lavi, canvas, feats, otanMpei = null, otanVgei = null, ypsos = YPSOS_MATIOU, endeixi = {}, parametroi = {} }) {
   const E = { ...ENDEIXI_SYRSIS, ...endeixi };
   const ac = new AbortController(), signal = ac.signal;
   const egg = canvas?.ownerDocument;
@@ -509,7 +523,7 @@ export function anthropaki(v3, { lavi, canvas, feats, otanMpei = null, otanVgei 
     lavi.classList?.remove('syretai');
     kersoras(false);
     const s = e.type === 'pointercancel' ? null : stoxos(e.clientX, e.clientY);
-    const api = s ? mpesMesa(v3, { canvas, feats: s.fs, xoros: s.h.i, simeio: s.h.simeio, ypsos: typeof ypsos === 'function' ? ypsos() : ypsos, otanVgei }) : null;
+    const api = s ? mpesMesa(v3, { canvas, feats: s.fs, xoros: s.h.i, simeio: s.h.simeio, ypsos: typeof ypsos === 'function' ? ypsos() : ypsos, otanVgei, parametroi }) : null;
     svise(!api);
     if (api) otanMpei?.(api);
   };

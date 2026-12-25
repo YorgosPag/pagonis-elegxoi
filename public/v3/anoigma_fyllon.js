@@ -6,9 +6,15 @@
 // αμέσως την τρέχουσα θέση (metaXtisimo), χωρίς κίνηση. Η κίνηση είναι χρονική (frame-rate independent, όπως τα three.js
 // AnimationMixer / GSAP): δύο βρόχοι στο ίδιο καρέ (παλιό 3D + v3) δεν τη διπλασιάζουν. Καθαρή λογική, χωρίς DOM και χωρίς THREE.
 
-export const DIARKEIA_MS = 480;          // ≈ 0.035 ανά καρέ των 60 fps, όπως πριν
-const KARE_MS = 1000 / 60;               // πρώτο βήμα μιας κίνησης (δεν υπάρχει προηγούμενος χρόνος)
-const MEGISTO_BIMA_MS = 100;             // καρτέλα στο παρασκήνιο: όχι άλμα στο τέλος
+/** Προεπιλογές χρόνου της κίνησης· αλλάζουν ανά κλήση με τις επιλογές του elegktisAnoigmatos (ίδια ονόματα). */
+export const PROEPILOGES_ANOIGMATOS = Object.freeze({
+  diarkeia: 480,           // ms· ≈ 0.035 ανά καρέ των 60 fps, όπως πριν
+  kareMs: 1000 / 60,       // πρώτο βήμα μιας κίνησης (δεν υπάρχει προηγούμενος χρόνος)
+  megistoBimaMs: 100,      // καρτέλα στο παρασκήνιο: όχι άλμα στο τέλος
+});
+export const DIARKEIA_MS = PROEPILOGES_ANOIGMATOS.diarkeia;
+const KARE_MS = PROEPILOGES_ANOIGMATOS.kareMs;
+const MEGISTO_BIMA_MS = PROEPILOGES_ANOIGMATOS.megistoBimaMs;
 
 export const ETIKETES = Object.freeze({ anoigma: 'Άνοιγμα φύλλων', kleisimo: 'Κλείσιμο φύλλων' });
 
@@ -34,7 +40,7 @@ export function thesiKinitou(q, e) {
  * @param {object[]} o.kinita   ο πίνακας των κινητών (κοινή αναφορά: ό,τι προστεθεί αργότερα το βλέπει ο ελεγκτής)
  * @param {(e:number)=>void} [o.otanThesi] καλείται σε κάθε εφαρμογή με την ομαλή τιμή e (π.χ. φύλλα του IFC: FYL.thesi(90·e))
  */
-export function elegktisAnoigmatos({ kinita = [], otanThesi = null, diarkeia = DIARKEIA_MS } = {}) {
+export function elegktisAnoigmatos({ kinita = [], otanThesi = null, diarkeia = DIARKEIA_MS, kareMs = KARE_MS, megistoBimaMs = MEGISTO_BIMA_MS } = {}) {
   let stoxos = 0, proodos = 0, teleftaio = null;
   const efarmose = () => {
     const e = omalo(proodos);
@@ -53,7 +59,7 @@ export function elegktisAnoigmatos({ kinita = [], otanThesi = null, diarkeia = D
     /** Ένα καρέ κίνησης στον χρόνο `tora` (ms). true αν κάτι κινήθηκε (ο βρόχος συνεχίζει), false όταν έφτασε. */
     vima(tora) {
       if (proodos === stoxos) { teleftaio = null; return false; }
-      const dt = teleftaio == null ? KARE_MS : Math.min(MEGISTO_BIMA_MS, Math.max(0, tora - teleftaio));
+      const dt = teleftaio == null ? kareMs : Math.min(megistoBimaMs, Math.max(0, tora - teleftaio));
       teleftaio = tora;
       const d = stoxos - proodos;
       proodos += Math.sign(d) * Math.min(Math.abs(d), dt / diarkeia);

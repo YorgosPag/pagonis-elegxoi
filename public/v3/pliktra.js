@@ -16,7 +16,7 @@
 export const PLIKTRA_3D = Object.freeze([
   { energeia: null, pliktra: 'F', aria: 'F', keimeno: 'Εστίαση: στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή' },
   { energeia: 'zoom', pliktra: 'Z', aria: 'Z', keimeno: 'Ζουμ σε κουτί: σύρε ορθογώνιο (Esc = ακύρωση)' },
-  { energeia: 'krypse', pliktra: 'H', aria: 'H', keimeno: 'Κρύψε την επιλογή (και Ctrl+H)' },
+  { energeia: 'krypse', pliktra: 'H', aria: 'H Control+H', keimeno: 'Κρύψε την επιλογή (και Ctrl+H)' },
   { energeia: 'mono', pliktra: 'I', aria: 'I', keimeno: 'Μόνο αυτό: απομόνωση της επιλογής' },
   { energeia: 'ola', pliktra: 'Shift+H', aria: 'Shift+H', keimeno: 'Δείξε όλα (ό,τι κρύφτηκε)' },
   { energeia: 'kanavos', pliktra: 'G', aria: 'G', keimeno: 'Κάναβος και ετικέτες ορόφων / χώρων: άνοιγμα / κλείσιμο' },

@@ -22,7 +22,8 @@ export const KLEIDI_ETIKETON = 'pagonis.v3.etiketes';
  *   eikonidio    όνομα εικονιδίου Tabler που υπάρχει στο public/v3/eikonidia/sprite.js
  *   etiketa      'panta' (λέξη δίπλα στο εικονίδιο, εκτός «Συμπαγούς») | 'eikonidio' (μόνο εικονίδιο: καθιερωμένα)
  *   epiloges     CSS selectors των υπαρχόντων κουμπιών που παίρνουν αυτή την εντολή (η πρώτη ορατή και ενεργή τρέχει)
- *   syntomefsi   null | { gramma: 'T', shift?: true, pigi: 'grammi' | 'allo' }
+ *   syntomefsi   null | { gramma: 'T', shift?: true, pigi: 'grammi' | 'allo', kai?: { gramma, ctrl?, shift? } }
+ *                kai: δεύτερος συνδυασμός για την ίδια εντολή (π.χ. H και Ctrl+H)· τον πιάνει κι αυτόν το άλλο module.
  *                pigi 'grammi': την πιάνει η γραμμή εργαλείων (πατά το κουμπί)· 'allo': την πιάνει ήδη άλλο module (ploigisi.js,
  *                pliktra.js, η σελίδα) και εδώ φαίνεται μόνο στο tooltip και στην παλέτα, ώστε να μην τρέξει δύο φορές.
  *   perigrafi    μία πρόταση κάτω από το όνομα στο tooltip
@@ -53,9 +54,10 @@ export const MITROO = Object.freeze([
   // Εργαλεία
   e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
   e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
-  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
-  e('krypse', 'Απόκρυψη', 'eye-off', 'eikonidio', [], { gramma: 'H', pigi: 'allo' }, 'Κρύβει την επιλογή (Ctrl+H).'),
-  e('ola', 'Δείξε όλα', 'eye', 'eikonidio', [], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi', '.v3-karta-energeies [data-e="apom"]'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
+  e('krypse', 'Απόκρυψη', 'eye-off', 'panta', ['.v3-karta-energeies [data-e="krypse"]'], { gramma: 'H', pigi: 'allo', kai: Object.freeze({ gramma: 'H', ctrl: true }) }, 'Κρύβει την επιλογή (Ctrl+H).'),
+  e('ola', 'Δείξε όλα', 'eye', 'panta', ['#v3p .v3-kryfa [data-e="ola"]', '.v3-karta-energeies [data-e="ola"]'], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('deixe-to', 'Δείξε το επιλεγμένο', 'pointer', 'panta', ['#v3p .v3-kryfa [data-e="deixe-to"]'], null, 'Δείχνει ξανά το στοιχείο που κρύφτηκε και το επιλέγει.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
   e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
   // Επιλογή στο 3D (ΕΙΚ-02, #530: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
@@ -71,6 +73,9 @@ export const MITROO = Object.freeze([
   // Θέματα
   e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
   e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
+  e('exagogi-bcf', 'Εξαγωγή BCF', 'file-export', 'panta', ['#v3thb'], null, 'Όλα τα θέματα σε αρχείο .bcfzip.'),
+  // Παράθυρο απομόνωσης, μόνο στη σελίδα ελέγχων: ζει στο body, γι' αυτό το :has
+  e('plaisiosi', 'Πλαισίωση ξανά', 'focus-2', 'eikonidio', ['body:has(#v3p) .v3-apom-estiasi'], null, 'Τα απομονωμένα στοιχεία χωρούν ξανά στο παράθυρο.'),
   // Άλλα
   e('exagogi', 'Εξαγωγή', 'file-export', 'panta', ['.v3-exagogi'], null, 'Η όψη του 3D σε PNG ή PDF.'),
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
@@ -85,6 +90,9 @@ export function keimenoSyntomefsis(s) {
   if (!s) return '';
   return [s.ctrl ? 'Ctrl' : '', s.shift ? 'Shift' : '', s.gramma].filter(Boolean).join('+');
 }
+
+/** Η τιμή του aria-keyshortcuts: όλοι οι συνδυασμοί της εντολής, με κενό ανάμεσα (WAI-ARIA), π.χ. «H Control+H». */
+export const ariaSyntomefsis = s => (s ? [s, s.kai].filter(Boolean).map(x => keimenoSyntomefsis(x).replace('Ctrl', 'Control')).join(' ') : '');
 
 /** Το tooltip: { titlos: «Όνομα · Συντόμευση», perigrafi } (χωρίς συντόμευση: μόνο το όνομα). */
 export function tooltip(entoli) {
