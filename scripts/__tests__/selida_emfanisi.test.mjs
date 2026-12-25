@@ -22,6 +22,11 @@ const VOITHOI = `
   window.__token = n => { const i = document.createElement('i'); i.style.color = 'var(' + n + ')'; document.body.append(i); const c = getComputedStyle(i).color.match(/\\d+/g).slice(0, 3).map(x => x >> 3).join(); i.remove(); return c; };
   /** ΚΑΤ-ΕΡΓ-01: πόσα εικονοστοιχεία έχουν το χρώμα των ορατών ακμών (LineSegments) της σκηνής, όπως βγαίνει στην οθόνη (sRGB). */
   window.__akmi = m => { const k = new Set(); __v3.eswteriko.scene.traverseVisible(o => { if (o.isLineSegments && o.material && o.material.color) k.add(Object.values(o.material.color.getRGB({}, 'srgb')).map(x => Math.round(x * 255) >> 3).join()); }); return [...k].reduce((a, x) => a + (m[x] || 0), 0); };
+  /** Πόσα εικονοστοιχεία αλλάζουν οι ακμές: ίδιο καρέ με και χωρίς αυτές. Το πλήθος του καθαρού --ink αλλάζει πολύ (173–242)
+   *  όταν ο καμβάς μετακινηθεί λίγα px, γιατί η εξομάλυνση απλώνει τη γραμμή σε δύο εικονοστοιχεία. */
+  window.__akmes = async () => { await __xromata(); const a = window.__b.b, ak = []; __v3.eswteriko.scene.traverseVisible(o => { if (o.isLineSegments) ak.push(o); });
+    ak.forEach(o => { o.visible = false; }); await __xromata(); const b = window.__b.b; ak.forEach(o => { o.visible = true; });
+    let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(b[i] + b[i + 1] + b[i + 2] - a[i] - a[i + 1] - a[i + 2]) > 96) n++; return n; };
   /** Χρώμα στο σημείο του κόσμου (3D). */
   window.__sto = async (...p) => { await __xromata(); const { camera } = __v3.eswteriko; camera.updateMatrixWorld();
     const v = camera.position.clone().set(...p).project(camera), { b, w, h } = window.__b, i = (Math.round((v.y + 1) / 2 * h) * w + Math.round((v.x + 1) / 2 * w)) * 4; return [b[i], b[i + 1], b[i + 2]]; };`;
@@ -66,13 +71,13 @@ test('4 προβολές: κουμπί, URL, προεπιλογές του αν�
     for (const t of ['grammes', 'xray', 'syrma']) {
       await s.klik(`#v3emf [data-e=${t}]`);
       assert.deepEqual([await patimeno(s, '#v3emf'), await url(s), await s.trexe('return __v3.emfanisi();')], [t, t, t]);
-      e[t] = await eikona(s);
+      e[t] = { ...await eikona(s), akmes: await s.trexe('return __akmes();') };
     }
     // ΚΑΤ-ΓΡΑΜΜΕΣ-01: ο καμβάς άλλαξε ύψος, άρα το όριο είναι σχετικό με το μελάνι των «Γραμμών» στο ίδιο καρέ, όχι σταθερό πλήθος
     assert.ok(e.skiasi.akmi > 50 && e.skiasi.akmi > e.grammes.ink / 2, `σκίαση: οι (απαλές) ακμές φαίνονται (${e.skiasi.akmi}, γραμμές ${e.grammes.ink})`);   // ΚΑΤ-ΕΡΓ-01: όχι πια μελάνι από την ετικέτα ύψους (έγινε DOM)
     assert.ok(e.skiasi.polla.some(kokkino), 'σκίαση: το χρώμα του επιπέδου (ΦΕΡΩΝ, κόκκινο)');
-    assert.ok(e.grammes.ink > 200 && !e.grammes.polla.some(kokkino), `κρυμμένες γραμμές: ακμές (${e.grammes.ink}), κανένα χρώμα επιπέδου (${e.grammes.polla})`);
-    assert.ok(!e.syrma.polla.some(kokkino) && e.syrma.ink > e.grammes.ink, `συρματόπλεγμα: και οι πίσω ακμές (${e.syrma.ink} > ${e.grammes.ink})`);
+    assert.ok(e.grammes.akmes > 800 && !e.grammes.polla.some(kokkino), `κρυμμένες γραμμές: ακμές (${e.grammes.akmes}), κανένα χρώμα επιπέδου (${e.grammes.polla})`);
+    assert.ok(!e.syrma.polla.some(kokkino) && e.syrma.akmes > e.grammes.akmes, `συρματόπλεγμα: και οι πίσω ακμές (${e.syrma.akmes} > ${e.grammes.akmes})`);
     const axno = c => { const [r, g, b] = c.split(',').map(Number); return r > g && r > b && g > 16; };
     assert.ok(e.xray.polla.some(axno) && !e.xray.polla.some(kokkino), `X-ray: το χρώμα του επιπέδου αχνό, από κάτω φαίνεται το χαρτί (${e.xray.polla})`);
 
@@ -170,10 +175,11 @@ test('γέμισμα τομής: από ακριβώς πάνω η κομμέν�
 test('σκοτεινό θέμα: ακμές και χαρτί από τα tokens· ελαφριά λειτουργία: χωρίς ακμές, εκτός από το συρματόπλεγμα', EPILOGES, async () => {
   const s = await anoixe({ query: '?provoli=3d&emfanisi=grammes' });
   try {
-    const f = await eikona(s), melani = await s.trexe(`return __token('--ink');`);
+    const f = await eikona(s), fAkmes = await s.trexe('return __akmes();'), melani = await s.trexe(`return __token('--ink');`);
     await s.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await yp(900);
-    const d = await eikona(s);
-    assert.ok(f.ink > 200 && d.ink > 200 && d.paper > 1000, `φωτεινό ${f.ink}, σκοτεινό ${d.ink}`);
+    const d = await eikona(s), dAkmes = await s.trexe('return __akmes();');
+    assert.ok(fAkmes > 800 && dAkmes > 800 && d.paper > 1000, `ακμές: φωτεινό ${fAkmes}, σκοτεινό ${dAkmes}`);
+    assert.ok(f.ink > 100 && d.ink > 100, `με το χρώμα --ink του θέματος: φωτεινό ${f.ink}, σκοτεινό ${d.ink}`);
     assert.notEqual(await s.trexe(`return __token('--ink');`), melani, 'το θέμα άλλαξε πράγματι');
     const meElafry = t => s.trexe(`__v3.emfanisi('${t}'); const ap = [];
       const p = __v3.apodosi.metrisi({ leitourgies: ['one'], diarkeia: 900, akmes: false });
@@ -200,7 +206,7 @@ test('3D-ΑΚΜ-01: οι ακμές έχουν περίγραμμα / εσωτε
     const skiasi = await eikona(s);
     await s.klik('#v3emf [data-e=grammes]');
     const grammes = await eikona(s);
-    assert.ok(grammes.ink > skiasi.ink + 150, `μελάνι (--ink) μόνο στις «Γραμμές»: σκίαση ${skiasi.ink}, γραμμές ${grammes.ink}`);
+    assert.ok(skiasi.ink < 30 && grammes.ink > 100, `μελάνι (--ink) μόνο στις «Γραμμές»: σκίαση ${skiasi.ink}, γραμμές ${grammes.ink}`);
     for (const t of ['xray', 'syrma', 'skiasi']) { await s.klik(`#v3emf [data-e=${t}]`); await __sxediase(s); }
     assert.deepEqual(pathitikaLathi(s), [], 'το shader μεταγλωττίζεται χωρίς σφάλμα σε όλες τις προβολές');
   } finally { await s.kleise(); }
