@@ -1,4 +1,4 @@
-// 3D-ΑΠΟΜ-01 (#341): απομόνωση της επιλογής σε ΜΙΚΡΟ αιωρούμενο παράθυρο 3D, ενώ το κύριο 3D μένει όπως είναι
+// 3D-ΑΠΟΜ-01: απομόνωση της επιλογής σε ΜΙΚΡΟ αιωρούμενο παράθυρο 3D, ενώ το κύριο 3D μένει όπως είναι
 // (Revit «Selection Box», ArchiCAD «3D από επιλογή», BIMcollab «isolate in viewport»).
 //   · Δείχνει ΜΟΝΟ τα στοιχεία της λίστας [{orofos, id}]: όλη μια σκάλα (σύνολο → όλα τα μέρη, meri.js), ένα κούφωμα,
 //     πολλούς τοίχους. Ταυτότητες IFC (GlobalId / `goneas`), ποτέ όνομα (Κ-099, όπως το epilogi.js).
@@ -406,7 +406,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
       $('.v3-apom-titlos').textContent = titlosApomonosis(skini.plithos);
       $('.v3-apom-keno').hidden = !!skini.kouti;
       megethos(); plaisio(); sxediase();
-      return skini.kouti ? skini.plithos : 0;   // #525: στοιχεία χωρίς τρίγωνα σε αυτή την προβολή = τίποτα να δείξει
+      return skini.kouti ? skini.plithos : 0;   // στοιχεία χωρίς τρίγωνα σε αυτή την προβολή = τίποτα να δείξει
     }
 
     return {
@@ -452,7 +452,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
 }
 
 /**
- * ΜΗΝ-ΑΠΟΜ-01 (#525): η εντολή «Απομόνωση» του viewer. lista = η ΤΡΕΧΟΥΣΑ επιλογή [{orofos, id}] (ό,τι κι αν την έκανε:
+ * ΜΗΝ-ΑΠΟΜ-01: η εντολή «Απομόνωση» του viewer. lista = η ΤΡΕΧΟΥΣΑ επιλογή [{orofos, id}] (ό,τι κι αν την έκανε:
  * 3D, δέντρο, πάνελ ιδιοτήτων, πίνακας, θέμα, όλα περνούν από το epilogi.js) · parathyro() = το παράθυρο του viewer (ένα) ·
  * minima = το μήνυμα του 3D (minima_3d.js). Χωρίς επιλογή: μήνυμα που σβήνει μόνο του, το παράθυρο δεν ανοίγει.
  * → πόσα στοιχεία δείχνει (0 = τίποτα).

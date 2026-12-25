@@ -1,4 +1,4 @@
-// ΗΛΙΟΣ-3D (#450): «Ήλιος» και «Νύχτα» στο μεγάλο 3D (πρότυπα: Revit Sun Settings / Sun Path, ArchiCAD Sun).
+// ΗΛΙΟΣ-3D: «Ήλιος» και «Νύχτα» στο μεγάλο 3D (πρότυπα: Revit Sun Settings / Sun Path, ArchiCAD Sun).
 // Η θέση του ήλιου έρχεται ΜΟΝΟ από το ilios.js· θέση έργου από το IfcSite των δεδομένων 3D (γεγονός «dedomena3d»,
 // από το v3.kanavos.vale), βορράς από το kyvos.vorras() (γεγονός «vorras»). Χωρίς θέση έργου ο Ήλιος δεν ανοίγει και το λέει στην ένδειξη (ΗΛΙΟΣ-ΜΕΛ-01).
 //   Ήλιος: ρεαλιστική προβολή (realistiki.js) με την κατεύθυνση του ήλιου· κάτω από τον ορίζοντα καμία σκιά.
@@ -13,7 +13,7 @@ import {
 import { eikonidioSvg } from './grammi_ergaleion.js';
 import { valeStiGonia } from './gonia_elegxon.js';
 
-// ΕΙΚ-02 (#530): εικονίδιο Tabler (sprite) αντί για σύμβολο Unicode (☀ ☾ ▶ ❚❚)· το κείμενο μένει (mono: γίνεται aria-label)
+// ΕΙΚ-02: εικονίδιο Tabler (sprite) αντί για σύμβολο Unicode (☀ ☾ ▶ ❚❚)· το κείμενο μένει (mono: γίνεται aria-label)
 function eik(b, onoma, keimeno, mono = false) {
   b.textContent = mono ? '' : keimeno;
   if (mono && !b.getAttribute?.('aria-label')) b.setAttribute('aria-label', keimeno);
@@ -75,13 +75,13 @@ export function iliosUI(ctx) {
   function ftiaxeUI() {
     const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     const epilogi = (txt, v) => { const o = el('option', null, txt); o.value = v; return o; };
-    // ADR-0017 (#644): κουμπιά = .k-btn .k-btn--pykno, πεδία = .k-pedio του koino.css (32 px, 44 px = --touch με pointer:coarse,
+    // ADR-0017: κουμπιά = .k-btn .k-btn--pykno, πεδία = .k-pedio του koino.css (32 px, 44 px = --touch με pointer:coarse,
     // WCAG 2.5.8)· το ενεργό «Ήλιος / Νύχτα» = aria-pressed (σήμανση του .k-btn[aria-pressed="true"], WAI-ARIA APG Button),
     // όχι χρώμα από JS. Πάνω στο 3D μένει μόνο η σκιά.
     const KL_KOUMPI = 'k-btn k-btn--pykno';
     const styl = { boxShadow: 'var(--sk-2)' };
     const riza = el('div', 'v3-ilios');
-    // ΕΠΙΚ-3D-01 (#553): στη ροή του κοινού κοντέινερ κάτω αριστερά (gonia_elegxon.js), όχι σε σταθερή θέση· το ανθρωπάκι δεξιά (anthropaki_ui.js)
+    // ΕΠΙΚ-3D-01: στη ροή του κοινού κοντέινερ κάτω αριστερά (gonia_elegxon.js), όχι σε σταθερή θέση· το ανθρωπάκι δεξιά (anthropaki_ui.js)
     Object.assign(riza.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--sp-2)' });
     const pinakas = el('div', 'v3-ilios-pinakas'); pinakas.hidden = true;
     pinakas.setAttribute('role', 'group'); pinakas.setAttribute('aria-label', KEIMENA.ilios);
@@ -267,7 +267,7 @@ export function iliosUI(ctx) {
     ev.on('dedomena3d', ix => valeGeo(geoApoIndex(ix))),
     ev.on('vorras', () => efarmoseIlio()),
     ev.on('orofoi', () => { if (tropos === 'nyxta') xanaFotistika(); }),
-    // #466: αλλαγή στυλ προβολής (pyrinas.styl) με Ήλιο / Νύχτα ενεργά: η Νύχτα μένει, και όταν σβήσει γυρίζει στα φώτα και
+    // αλλαγή στυλ προβολής (pyrinas.styl) με Ήλιο / Νύχτα ενεργά: η Νύχτα μένει, και όταν σβήσει γυρίζει στα φώτα και
     // στην προβολή του ΝΕΟΥ στυλ (όχι του στυλ που ίσχυε όταν άναψε)
     ev.on('styl', s => {
       if (nyxtaPalia && Array.isArray(s?.logoi)) nyxtaPalia.fota = nyxtaPalia.fota.map((x, i) => x * (s.logoi[i] ?? 1));
