@@ -189,7 +189,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null, elegxoi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null, pinakes = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null, est = null, gyrnaElegxous = null, fyl = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, gyrnaElegxous = null, fyl = null;
   /** ΕΠΙΚ-3D-01 (#553): τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
     if (on && !gyrnaElegxous && pl && elegxoi?.style) gyrnaElegxous = valeStiGonia(pl, elegxoi, 'selida');
@@ -245,30 +245,31 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     // ΕΠΙΚ-ΜΕΛ-02 (#531): πάνω από τη γραμμή επιλογής (z 3), που κατεβαίνει κάτω της (apofygiGrammis)
     e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:var(--r-sm);z-index:4';
     const s = doc.createElement('div');
-    s.className = 'meleti-v3-styl'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
-    // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του
-    s.style.cssText = `position:absolute;right:${DEXIA_STYL_PX}px;top:12px;display:flex;gap:4px;z-index:3`;
+    s.className = 'meleti-v3-styl k-seg'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
     for (const k of Object.keys(KEIMENA.styl)) {
       const b = doc.createElement('button');
-      b.type = 'button'; b.dataset.styl = k; b.textContent = KEIMENA.styl[k];
+      b.type = 'button'; b.className = 'k-seg-epilogi'; b.dataset.styl = k; b.textContent = KEIMENA.styl[k];
       b.onclick = () => epilogiXristi(k);
       koumpiaStyl.push(b); s.append(b);
     }
     // ΦΕΡ-ΜΕΛ-01 (#532, Κ-099): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)»· τοίχοι / δοκοί / πλάκες μόνο από το IFC.
     deixeStyl();
-    omadaStyl = s;
     const q = doc.createElement('div');
-    q.className = 'meleti-v3-provoli'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', KEIMENA.provoliT); q.title = KEIMENA.provoliT;
-    // κάτω από την ομάδα στυλ (ίδια δεξιά απόσταση: αριστερά από τον κύβο πλοήγησης)
-    q.style.cssText = `position:absolute;right:${DEXIA_STYL_PX}px;top:44px;display:flex;gap:4px;z-index:3`;
+    q.className = 'meleti-v3-provoli k-seg'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', KEIMENA.provoliT); q.title = KEIMENA.provoliT;
     for (const k of Object.keys(KEIMENA.provoli)) {
       const b = doc.createElement('button');
-      b.type = 'button'; b.dataset.provoli = k; b.textContent = KEIMENA.provoli[k];
+      b.type = 'button'; b.className = 'k-seg-epilogi'; b.dataset.provoli = k; b.textContent = KEIMENA.provoli[k];
       b.onclick = () => epilogiProvolis(k);
       koumpiaProvoli.push(b); q.append(b);
     }
     deixeProvoli();
-    pl.append(c, m, e, s, q);
+    // Οι δύο ομάδες σε μία στήλη: το ύψος τους (αφή, μεγάλα γράμματα) δεν τις φέρνει ποτέ τη μία πάνω στην άλλη.
+    // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του
+    const o = doc.createElement('div');
+    o.className = 'meleti-v3-omades';
+    o.style.cssText = `position:absolute;right:${DEXIA_STYL_PX}px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-2);z-index:3`;
+    o.append(s, q);
+    pl.append(c, m, e, o);
     goneas.append(pl);
     valeStiGonia(pl, m, 'minima');
     // στο κινητό ένα πάνελ τη φορά, ως αδιαφανές φύλλο κάτω· «▤ Πίνακες» της σελίδας μπαίνει στην ίδια γραμμή
