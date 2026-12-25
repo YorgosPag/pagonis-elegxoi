@@ -70,6 +70,7 @@ export const MITROO = Object.freeze([
   // Μόνο στη γραμμή εργαλείων του 3D της μελέτης (grammi_3d.js)
   e('kinisi', 'Κίνηση', 'door', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="kinisi"]'], null, 'Ρολά, πόρτες και παράθυρα, έπιπλα: 0 / 50 / 100 %.'),
   e('ypomnima-simeion', 'Υπόμνημα', 'palette', 'eikonidio', ['.v3-fylla-grammi [data-fyllo="ypomnima"]'], null, 'Τι σημαίνουν τα χρώματα των σημείων στο 3D.'),
+  e('ola-pliktra', 'Όλα τα πλήκτρα', 'command', 'panta', ['.v3-grammi-voitheia button'], null, 'Η πλήρης λίστα πλήκτρων του 3D.'),
   e('opsi-toixou', 'Όψη τοίχου', 'eye', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="opsi"]'], null, 'Η κάμερα απέναντι σε έναν τοίχο του χώρου.'),
   e('fos', 'Ήλιος / Νύχτα', 'sun', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="fos"]'], null, 'Σκιές για ημερομηνία και ώρα, ή νυχτερινή όψη.'),
   // Επιλογή στο 3D (ΕΙΚ-02: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
