@@ -130,7 +130,7 @@ main{max-width:1400px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-tem
 /* grammes kai katopsi den pianoun to klik: to klik paei stin perioxi apo katw */
 .ln,.b,.m{pointer-events:none}
 .selg{filter:brightness(1.12) saturate(1.3)}
-#ftab2 tr.on td{background:color-mix(in srgb,var(--pink) 16%,transparent)}
+#ftab2 tr.on{background:var(--hover)}#ftab2 tr.on>:first-child{box-shadow:inset 3px 0 0 var(--focus)}
 .p.ck{cursor:pointer}
 .ln{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .sel{stroke:var(--pink)!important;stroke-width:4!important}
@@ -174,7 +174,6 @@ aside{display:grid;gap:12px}
 main>*,aside>*{min-width:0}
 #ftab2{width:100%}
 #ftab2 td,#ftab2 th{white-space:nowrap}
-#ftab2 tr[data-r]:hover td{background:color-mix(in srgb,var(--pink) 8%,transparent)}
 #ftab2 .v3-mesa-akinito{min-height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;white-space:nowrap}
 #ftab2 .v3-mesa-akinito:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -510,13 +509,13 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 </div>
 </div>
 <!-- o pinakas ana diamerisma kato apo tin katopsi, se olo to platos: xwraei olokliros (Giorgos 16:50) -->
-<div class="card" id="t2card" style="display:none;margin-top:16px"><h2 id="t2h"></h2><p class="mut" id="t2in"></p><div class="scroll"><table id="ftab2"></table></div></div>
+<div class="card" id="t2card" style="display:none;margin-top:16px"><h2 id="t2h"></h2><p class="mut" id="t2in"></p><div class="scroll"><table id="ftab2" class="k-pinakas" data-pykn="simpagis"></table></div></div>
 </div>
 <aside>
 <div class="card" id="info"></div>
 <div class="card" id="v3tcard" hidden><details id="v3tree"><summary>Δέντρο μοντέλου 3D</summary><div id="v3tbox"></div></details></div>
 <div id="atabs" role="tablist" aria-label="Πίνακες"><button data-t="or" role="tab">Όροφος</button><button data-t="li" role="tab">Λίστα</button><button data-t="to" role="tab">Οικόπεδο</button></div>
-<div class="card" data-tab="or"><h2 id="fth">Όροφος</h2><div class="scroll"><table id="ftab"></table></div></div>
+<div class="card" data-tab="or"><h2 id="fth">Όροφος</h2><div class="scroll"><table id="ftab" class="k-pinakas" data-pykn="simpagis"></table></div></div>
 <div class="card" id="lcard" data-tab="li"><h2 id="lth"></h2><p class="mut" id="lin"></p><div class="list" id="slist"></div></div>
 <div class="card" data-tab="to"><h2>Σύνολο οικοπέδου</h2><div id="tot"></div></div>
 </aside>
@@ -804,7 +803,7 @@ function table() {
   const o = E.orofoi.find(x => x.f === st.f), T = FO(C()).tab;
   $('#fth').textContent = o ? o.name : 'Όροφος';
   if (!T) { $('#ftab').innerHTML = '<tr><td class="mut">Χωρίς στοιχεία</td></tr>'; return; }
-  $('#ftab').innerHTML = '<tr>' + T.cols.map(x => `<th>${esc(x)}</th>`).join('') + '</tr>' + T.rows.map(r => '<tr>' + r.map((x, j) => `<td>${j && typeof x === 'number' ? fmt(x) : esc(x)}</td>`).join('') + '</tr>').join('');
+  $('#ftab').innerHTML = '<thead><tr>' + T.cols.map((x, j) => `<th${j ? ' class="k-arithmos"' : ''}>${esc(x)}</th>`).join('') + '</tr></thead><tbody>' + T.rows.map(r => '<tr>' + r.map((x, j) => `<td${j ? ' class="k-arithmos"' : ''}>${j && typeof x === 'number' ? fmt(x) : esc(x)}</td>`).join('') + '</tr>').join('') + '</tbody>';
   table2();
 }
 // deyteros pinakas ana orofo (p.x. ana diamerisma): {t, intro, cols, rows, sel:[[layer, index] ana grammi]}
@@ -813,7 +812,7 @@ function table2() {
   $('#t2card').style.display = T ? '' : 'none';
   if (!T) return;
   $('#t2h').textContent = T.t || ''; $('#t2in').textContent = T.intro || '';
-  $('#ftab2').innerHTML = '<tr>' + T.cols.map(x => `<th>${esc(x)}</th>`).join('') + '</tr>' + T.rows.map((r, i) => `<tr${T.sel && T.sel[i] ? ` data-r="${i}" style="cursor:pointer"` : ''}${T.gr && T.gr[i] ? ` data-gr="${esc(T.gr[i])}"` : ''}>` + r.map((x, j) => `<td>${j && typeof x === 'number' ? fmt(x) : esc(x)}</td>`).join('') + '</tr>').join('');
+  $('#ftab2').innerHTML = '<thead><tr>' + T.cols.map((x, j) => `<th${j ? ' class="k-arithmos"' : ''}>${esc(x)}</th>`).join('') + '</tr></thead><tbody>' + T.rows.map((r, i) => `<tr${T.sel && T.sel[i] ? ` data-r="${i}" style="cursor:pointer"` : ''}${T.gr && T.gr[i] ? ` data-gr="${esc(T.gr[i])}"` : ''}>` + r.map((x, j) => `<td${j ? ' class="k-arithmos"' : ''}>${j && typeof x === 'number' ? fmt(x) : esc(x)}</td>`).join('') + '</tr>').join('') + '</tbody>';
   if (X.mpesMesa) X.mpesMesa.grammes(T);   // 3D-ΜΕΣΑ-01 (#44): «Μπες μέσα» ανά διαμέρισμα (στήλη 3D, μόνο με το νέο 3D)
 }
 function slist() {

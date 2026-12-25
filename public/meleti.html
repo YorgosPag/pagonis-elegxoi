@@ -113,23 +113,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 #hint{position:absolute;left:10px;top:10px;background:var(--panel);color:var(--ink);font-size:12.5px;padding:5px 9px;border-radius:6px;border:1px solid var(--line)}
 #info{background:var(--panel);border-left:1px solid var(--line);padding:14px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
 #info h2{font:700 18px/1.2 var(--font-head);margin:0 0 6px}
-#info table{width:100%;border-collapse:collapse;font-size:13.5px}
-#info td,#info th{padding:4px 2px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-#info th{color:var(--mute);font-weight:600;width:42%}
+#info td,#info th{padding-inline:2px;vertical-align:top}
+#info th{width:42%}
 .chk{margin-top:16px;font-size:13px}
 .chk b.ok{color:var(--okc)}.chk b.no{color:var(--fac)}
 .chk li{margin-bottom:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;padding-top:18px}
 .tabs button{min-height:40px}
 .tbl{overflow-x:auto;padding-block:12px 24px}
-table.t{border-collapse:collapse;width:100%;font-size:14px}
-table.t th{background:var(--sea);color:var(--white);text-align:left;padding:7px 8px;font-weight:600;font-size:13px}
-table.t td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-table.t tr:nth-child(even) td{background:var(--panel)}
-table.t tr[data-go]{cursor:pointer}
-table.t tr[data-go]:hover td{background:var(--find-hover)}
-table.t tr[data-go][aria-selected=true] td{background:var(--find-sel)}
-table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+#tbl tr[data-go]{cursor:pointer}
+#tbl tr[data-go]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .tnote{font-size:12.5px;color:var(--mute);margin:0 0 6px}
 #plan.iso>g[data-grp]:not([data-grp=hlf])>*:not(.isoh){opacity:.16}
 #plan .isoh{filter:drop-shadow(0 0 2px var(--orange))}
@@ -137,9 +130,7 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
 .leg div{display:flex;gap:10px;align-items:center;font-size:13.5px;padding:3px 0;border-bottom:1px solid var(--line)}
 .leg svg{flex:none;background:var(--white);border-radius:4px}
 .tb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0;border:2px solid var(--ink);margin-block:8px 28px}
-.tb table{border-collapse:collapse;width:100%;font-size:13.5px}
-.tb th{text-align:left;color:var(--mute);font-weight:600;padding:5px 10px;width:30%;border-bottom:1px solid var(--line)}
-.tb td{padding:5px 10px;border-bottom:1px solid var(--line)}
+.tb th{width:30%}
 .tb .key{border-left:2px solid var(--ink);padding:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 #thesi{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card)}
 #thesi summary{cursor:pointer;font:700 14px var(--font-head)}
@@ -153,7 +144,7 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
 .note{font-size:12.5px;color:var(--mute);padding-bottom:28px}
 @media(max-width:1100px){.app{grid-template-columns:220px minmax(0,1fr)}#info{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);position:static;max-height:none}}
 @media(max-width:720px){#menu .views{position:static;margin:0;border:0;padding:0}#wv>span,#cut>label{display:none}#cut input{width:110px}#cut,#wv{padding:6px 8px;gap:5px}.app{grid-template-columns:minmax(0,1fr)}#menu{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px}#menu h3{width:100%}#menu label{border:1px solid var(--line);font-size:13px}.views{width:100%}#stage{height:70vh}.tb{grid-template-columns:minmax(0,1fr)}.tb .key{border-left:0;border-top:2px solid var(--ink)}header.top .st{text-align:left}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}#tbl .stack tr{border-bottom:1px solid var(--line);padding-inline:8px}#tbl .stack tr[aria-selected=true]{box-shadow:inset 3px 0 0 var(--focus)}#tbl .stack td{box-shadow:none;display:flow-root;height:auto;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
@@ -191,7 +182,7 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
  <aside id="info" aria-live="polite">
   <details id="thesi" open><summary>Θέση ακινήτου</summary><div class="kp"><div><svg id="ka2" viewBox="0 0 100 100" role="img" aria-label="Κτίριο, όροφος"></svg><p id="kap2">κτίριο · όροφος</p></div><div><svg id="ks2" viewBox="0 0 100 100" role="img" aria-label="Οικόπεδο"></svg><p>οικόπεδο</p></div><div><svg id="kf2" viewBox="0 0 100 100" role="img" aria-label="Όροφος"></svg><p id="kfp2"></p></div></div></details>
   <h2 id="ih">Επιλέξτε στοιχείο</h2>
-  <table id="it"><tr><td>Κάντε κλικ σε έπιπλο, πρίζα, φωτιστικό, τοίχο ή χώρο για να δείτε κωδικό, διαστάσεις και ύψος.</td></tr></table>
+  <table id="it" class="k-pinakas" data-pykn="simpagis"><tr><td>Κάντε κλικ σε έπιπλο, πρίζα, φωτιστικό, τοίχο ή χώρο για να δείτε κωδικό, διαστάσεις και ύψος.</td></tr></table>
   <div id="iact"></div>
   <div class="chk" id="chk"></div>
  </aside>
@@ -201,7 +192,7 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
  <div id="tpanel"><div id="tgrip" role="separator" aria-label="Ύψος πινάκων — σύρετε"></div><div class="tph"><div class="tabs" role="tablist" id="tabs"></div><button id="tdock2" class="k-btn k-btn--pykno" title="Οι πίνακες σε συρτάρι κάτω από την κάτοψη">⤒ Δίπλα στην κάτοψη</button><button id="tclose" class="k-btn k-btn--pykno" hidden aria-label="Κλείσιμο συρταριού πινάκων">✕ Κλείσιμο</button></div>
  <div class="tbl" id="tbl"></div></div>
  <h3 style="margin:8px 0 6px;font:700 17px var(--font-head)">Πινακίδα σχεδίου (ISO 7200)</h3>
- <div class="tb"><table><tbody id="fieldsx"></tbody></table>
+ <div class="tb"><table class="k-pinakas" data-pykn="simpagis"><tbody id="fieldsx"></tbody></table>
   <div class="key"><h4>Σκαρίφημα θέσης</h4><div><svg id="ka" viewBox="0 0 100 100"></svg><p id="kap">κτίριο · αξονομετρικό από ΝΔ</p></div><div><svg id="ks" viewBox="0 0 100 100"></svg><p>οικόπεδο · κτίριο Α</p></div><div><svg id="kf" viewBox="0 0 100 100"></svg><p id="kfp"></p></div></div>
  </div>
  <p class="note">Ο κωδικός του ακινήτου συνδέει με το Nestor App (αγοραστής, συνεργεία, υπεύθυνος). Προσωπικά δεδομένα δεν γράφονται στα σχέδια (GDPR). Το τρισδιάστατο είναι σχηματικό, από τα ίδια στοιχεία με την κάτοψη· ύψος στηθαίου εξώστη ενδεικτικό 1,00. Πηγές: μοντέλο ΚΥΡΙΟ και A-FP02.</p>
@@ -803,15 +794,15 @@ const AREA=v=>String(v.toFixed(2)).replace('.',',');
 const BALCP=()=>(HASB?[{polys:[EXO],y0:-2,y1:0}]:[]).concat(D.parapets.map(q=>({polys:[RQP(q)],y0:-2,y1:100})));
 const APK=[[/τεχνικό ντουλάπι/i,t=>/^(ΗΠ|ΚΔ|ΣΕ|ΣΥ) — /.test(t)||t.startsWith('Ε09 — ')],[/εξαερισμ|απορροφητ/i,t=>t.startsWith('Εξαεριστήρας')||t.startsWith('Κ08 — ')],[/ΣΤ-[ΚΛ]/,t=>t.startsWith('ΣΤ-')],[/κλιματιστικ/i,t=>t.startsWith('Κλιματιστικό')||t.startsWith('Εξωτερική μονάδα')],[/^εξώστης/i,t=>t==='Εξώστης'||t.startsWith('Στηθαίο')]];
 const TABS={
- 'Χώροι':()=>{const NMS=new Set(D.rooms.map(r=>r.name));return '<table class="t stack"><thead><tr><th>Χώρος</th><th>τ.μ.</th><th>Στάθμη</th><th>Καθαρό ύψος</th><th>Ζώνη</th></tr></thead><tbody>'+D.rooms.map((r,j)=>'<tr'+goKey('r'+j,()=>({t:r.name,rows:[['Εμβαδόν',AREA(r.area)+' τ.μ.'],['Καθαρό ύψος',r.hk+(r.hn?' · '+r.hn:'')],['Ζώνη',r.zwnh]],m:t=>t===r.name,hv:[0,1]}))+'><td>'+esc(r.name)+'</td><td>'+AREA(r.area)+'</td><td>'+esc(STA||'—')+'</td><td>'+esc(r.hk+(r.hn?' · '+r.hn:''))+'</td><td>'+esc(r.zwnh)+'</td></tr>').join('')
-  +'<tr'+goKey('rT',()=>({t:'Όλοι οι χώροι',rows:[['Σύνολο καθαρό',AREA(D.rooms.reduce((a,r)=>a+r.area,0))+' τ.μ.'],['Tekton «Ε»','45,79 (με τοίχους)']],m:t=>NMS.has(t),hv:[0,1]}))+'><td><b>Σύνολο καθαρό</b></td><td><b>'+AREA(D.rooms.reduce((a,r)=>a+r.area,0))+'</b></td><td></td><td>Tekton «Ε» = 45,79 (με τοίχους)</td><td></td></tr>'
-  +'<tr'+goKey('rB',()=>({t:'Εξώστης',rows:[['Εμβαδόν',HASB?AREA(EXO_EMB)+' τ.μ.':'—'],['Κατώφλι','≤ 2'],['Κλίση','2% προς την άκρη']],m:t=>t==='Εξώστης'||t.startsWith('Στηθαίο'),P:BALCP()}))+'><td>Εξώστης (ανοιχτός)</td><td>'+(HASB?AREA(EXO_EMB):'—')+'</td><td>κατώφλι ≤ 2</td><td>κλίση 2% προς την άκρη</td><td>εξωτερικός</td></tr></tbody></table>'},
+ 'Χώροι':()=>{const NMS=new Set(D.rooms.map(r=>r.name));return '<table class="k-pinakas stack" data-pykn="simpagis"><thead><tr><th>Χώρος</th><th class="k-arithmos">τ.μ.</th><th>Στάθμη</th><th>Καθαρό ύψος</th><th>Ζώνη</th></tr></thead><tbody>'+D.rooms.map((r,j)=>'<tr'+goKey('r'+j,()=>({t:r.name,rows:[['Εμβαδόν',AREA(r.area)+' τ.μ.'],['Καθαρό ύψος',r.hk+(r.hn?' · '+r.hn:'')],['Ζώνη',r.zwnh]],m:t=>t===r.name,hv:[0,1]}))+'><td>'+esc(r.name)+'</td><td class="k-arithmos">'+AREA(r.area)+'</td><td>'+esc(STA||'—')+'</td><td>'+esc(r.hk+(r.hn?' · '+r.hn:''))+'</td><td>'+esc(r.zwnh)+'</td></tr>').join('')
+  +'<tr'+goKey('rT',()=>({t:'Όλοι οι χώροι',rows:[['Σύνολο καθαρό',AREA(D.rooms.reduce((a,r)=>a+r.area,0))+' τ.μ.'],['Tekton «Ε»','45,79 (με τοίχους)']],m:t=>NMS.has(t),hv:[0,1]}))+'><td><b>Σύνολο καθαρό</b></td><td class="k-arithmos"><b>'+AREA(D.rooms.reduce((a,r)=>a+r.area,0))+'</b></td><td></td><td>Tekton «Ε» = 45,79 (με τοίχους)</td><td></td></tr>'
+  +'<tr'+goKey('rB',()=>({t:'Εξώστης',rows:[['Εμβαδόν',HASB?AREA(EXO_EMB)+' τ.μ.':'—'],['Κατώφλι','≤ 2'],['Κλίση','2% προς την άκρη']],m:t=>t==='Εξώστης'||t.startsWith('Στηθαίο'),P:BALCP()}))+'><td>Εξώστης (ανοιχτός)</td><td class="k-arithmos">'+(HASB?AREA(EXO_EMB):'—')+'</td><td>κατώφλι ≤ 2</td><td>κλίση 2% προς την άκρη</td><td>εξωτερικός</td></tr></tbody></table>'},
  'Έπιπλα':()=>{const m=new Map();D.epipla.forEach(f=>{if(f.n.startsWith('ΖΩΝΗ'))return;const xs=f.p.map(q=>q[0]),zs=f.p.map(q=>q[1]);const a=Math.max(...xs)-Math.min(...xs),b=Math.max(...zs)-Math.min(...zs);const k=f.kwd+'|'+f.perigrafh;if(!m.has(k))m.set(k,[f.kwd,f.perigrafh,f.xwros,Math.round(Math.max(a,b))+' × '+Math.round(Math.min(a,b)),(f.y0?f.y0+'–':'')+f.y1,0]);m.get(k)[5]++});
-  return '<table class="t stack"><thead><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Χώρος</th><th>Π × Β</th><th>Ύψος</th><th>Τεμ.</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>'<tr'+goKey('e:'+r[0]+'|'+r[1],()=>({t:r[0]+' — '+r[1],rows:[['Χώρος',r[2]],['Π × Β',r[3]+' εκ.'],['Ύψος',r[4]+' εκ.'],['Τεμάχια',String(r[5])]],m:t=>t.startsWith(r[0]+' — '),pad:150,P:D.epipla.filter(f=>f.kwd===r[0]&&f.perigrafh===r[1]&&!f.n.startsWith('ΖΩΝΗ')).map(f=>({polys:[f.p],y0:f.y0||0,y1:f.y1||100}))}))+'>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'},
- 'Κουφώματα':()=>'<table class="t stack"><thead><tr><th>Κωδ.</th><th>Χώρος</th><th>Περιγραφή</th><th>Άνοιγμα Π × Υ</th><th>Σημείωση</th></tr></thead><tbody>'+D.koufwmata.map(r=>'<tr'+goKey('k:'+r[0],()=>({t:r[0]+' — '+r[2],rows:[['Χώρος',r[1]],['Άνοιγμα Π × Υ',r[3]],['Σημείωση',r[4]]],m:t=>t.startsWith(r[0]+' — ')||t==='Πρέκι πάνω από '+r[0],pad:150,P:D.anoigmata.filter(a=>a.code===r[0]&&a.sec).map(a=>({polys:[a.sec],y0:0,y1:a.hl||220,t:'a',gid:a.global_id})).concat(D.lintels.filter(q=>q[5]===r[0]).map(q=>({polys:[RQP(q)],y0:0,y1:q[4],p2:1})))}))+'>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>',
- 'Κρίσιμες αποστάσεις':()=>'<table class="t stack"><thead><tr><th>Απόσταση</th><th>Τιμή</th><th>Ελάχιστο</th><th>Βάση</th></tr></thead><tbody>'+D.krisimes.map((r,j)=>'<tr'+goKey('c'+j,()=>{const xy=r[4];const ok=!r[2]||r[1]>=r[2]-.5;return {t:'Κρίσιμη απόσταση — '+r[0],rows:[['Τιμή',r[1]+' εκ.'],['Ελάχιστο',r[2]?r[2]+' εκ.':'—'],['Βάση',r[3]],['Αποτέλεσμα',r[2]?(ok?'περνά':'δεν περνά'):'ενδεικτικό']],m:xy?(t=>t==='Κρίσιμη απόσταση'):null,bbm:true,P:xy?[{polys:[stripP([xy[0],xy[1]],[xy[2],xy[3]],4)],y0:0,y1:3}]:null,hv:[0,3]}})+'><td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+(r[2]||'—')+'</td><td>'+esc(r[3])+'</td></tr>').join('')+'</tbody></table>',
- 'Υλικά':()=>'<table class="t stack"><thead><tr><th>Υλικό</th><th>Σημείωση</th></tr></thead><tbody>'+Object.entries(D.mat).map(([k,m])=>'<tr'+goKey('m:'+k,()=>{const st=k==='ΣΤΗΘΑΙΟ';return {t:m.t,rows:[['Σημείωση',m.n]],m:st?(t=>t.startsWith('Στηθαίο')):(t=>t===m.t),P:st?BALCP().slice(1):null,y1:275}})+'><td><span class="sw" style="background:'+m.fc+';display:inline-block;margin-right:8px;vertical-align:-2px"></span>'+esc(m.t)+'</td><td>'+esc(m.n)+'</td></tr>').join('')+'</tbody></table>',
- 'Προς απόφαση':()=>'<table class="t"><thead><tr><th>#</th><th>Θέμα</th></tr></thead><tbody>'+D.apofash.map((x,j)=>'<tr'+goKey('a'+j,()=>{const s={t:'Προς απόφαση '+(j+1),rows:[['Θέμα',x]],ap:true};if(/αναπτύγματ/i.test(x)){s.act=()=>document.getElementById('v4').click();s.rows.push(['Πλοήγηση','ανοίγουν τα αναπτύγματα των τοίχων'])}else{const k=APK.find(q=>q[0].test(x));if(k){s.m=k[1];if(/^εξώστης/i.test(x))s.P=BALCP()}else{const R=refsOf(x);if(R.length)s.P=R.map(r=>({polys:r.polys,y0:r.y0,y1:r.y1}))}}return s})+'><td>'+(j+1)+'</td><td>'+esc(x)+'</td></tr>').join('')+'</tbody></table>'};
+  return '<table class="k-pinakas stack" data-pykn="simpagis"><thead><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Χώρος</th><th class="k-arithmos">Π × Β</th><th class="k-arithmos">Ύψος</th><th class="k-arithmos">Τεμ.</th></tr></thead><tbody>'+[...m.values()].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>'<tr'+goKey('e:'+r[0]+'|'+r[1],()=>({t:r[0]+' — '+r[1],rows:[['Χώρος',r[2]],['Π × Β',r[3]+' εκ.'],['Ύψος',r[4]+' εκ.'],['Τεμάχια',String(r[5])]],m:t=>t.startsWith(r[0]+' — '),pad:150,P:D.epipla.filter(f=>f.kwd===r[0]&&f.perigrafh===r[1]&&!f.n.startsWith('ΖΩΝΗ')).map(f=>({polys:[f.p],y0:f.y0||0,y1:f.y1||100}))}))+'>'+r.map((c,i)=>'<td'+(i>2?' class="k-arithmos"':'')+'>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'},
+ 'Κουφώματα':()=>'<table class="k-pinakas stack" data-pykn="simpagis"><thead><tr><th>Κωδ.</th><th>Χώρος</th><th>Περιγραφή</th><th class="k-arithmos">Άνοιγμα Π × Υ</th><th>Σημείωση</th></tr></thead><tbody>'+D.koufwmata.map(r=>'<tr'+goKey('k:'+r[0],()=>({t:r[0]+' — '+r[2],rows:[['Χώρος',r[1]],['Άνοιγμα Π × Υ',r[3]],['Σημείωση',r[4]]],m:t=>t.startsWith(r[0]+' — ')||t==='Πρέκι πάνω από '+r[0],pad:150,P:D.anoigmata.filter(a=>a.code===r[0]&&a.sec).map(a=>({polys:[a.sec],y0:0,y1:a.hl||220,t:'a',gid:a.global_id})).concat(D.lintels.filter(q=>q[5]===r[0]).map(q=>({polys:[RQP(q)],y0:0,y1:q[4],p2:1})))}))+'>'+r.map((c,i)=>'<td'+(i===3?' class="k-arithmos"':'')+'>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>',
+ 'Κρίσιμες αποστάσεις':()=>'<table class="k-pinakas stack" data-pykn="simpagis"><thead><tr><th>Απόσταση</th><th class="k-arithmos">Τιμή</th><th class="k-arithmos">Ελάχιστο</th><th>Βάση</th></tr></thead><tbody>'+D.krisimes.map((r,j)=>'<tr'+goKey('c'+j,()=>{const xy=r[4];const ok=!r[2]||r[1]>=r[2]-.5;return {t:'Κρίσιμη απόσταση — '+r[0],rows:[['Τιμή',r[1]+' εκ.'],['Ελάχιστο',r[2]?r[2]+' εκ.':'—'],['Βάση',r[3]],['Αποτέλεσμα',r[2]?(ok?'περνά':'δεν περνά'):'ενδεικτικό']],m:xy?(t=>t==='Κρίσιμη απόσταση'):null,bbm:true,P:xy?[{polys:[stripP([xy[0],xy[1]],[xy[2],xy[3]],4)],y0:0,y1:3}]:null,hv:[0,3]}})+'><td>'+esc(r[0])+'</td><td class="k-arithmos">'+r[1]+'</td><td class="k-arithmos">'+(r[2]||'—')+'</td><td>'+esc(r[3])+'</td></tr>').join('')+'</tbody></table>',
+ 'Υλικά':()=>'<table class="k-pinakas stack" data-pykn="simpagis"><thead><tr><th>Υλικό</th><th>Σημείωση</th></tr></thead><tbody>'+Object.entries(D.mat).map(([k,m])=>'<tr'+goKey('m:'+k,()=>{const st=k==='ΣΤΗΘΑΙΟ';return {t:m.t,rows:[['Σημείωση',m.n]],m:st?(t=>t.startsWith('Στηθαίο')):(t=>t===m.t),P:st?BALCP().slice(1):null,y1:275}})+'><td><span class="sw" style="background:'+m.fc+';display:inline-block;margin-right:8px;vertical-align:-2px"></span>'+esc(m.t)+'</td><td>'+esc(m.n)+'</td></tr>').join('')+'</tbody></table>',
+ 'Προς απόφαση':()=>'<table class="k-pinakas" data-pykn="simpagis"><thead><tr><th>#</th><th>Θέμα</th></tr></thead><tbody>'+D.apofash.map((x,j)=>'<tr'+goKey('a'+j,()=>{const s={t:'Προς απόφαση '+(j+1),rows:[['Θέμα',x]],ap:true};if(/αναπτύγματ/i.test(x)){s.act=()=>document.getElementById('v4').click();s.rows.push(['Πλοήγηση','ανοίγουν τα αναπτύγματα των τοίχων'])}else{const k=APK.find(q=>q[0].test(x));if(k){s.m=k[1];if(/^εξώστης/i.test(x))s.P=BALCP()}else{const R=refsOf(x);if(R.length)s.P=R.map(r=>({polys:r.polys,y0:r.y0,y1:r.y1}))}}return s})+'><td>'+(j+1)+'</td><td>'+esc(x)+'</td></tr>').join('')+'</tbody></table>'};
 const bbOf=P=>{const Q=P.flatMap(r=>r.polys.flat());if(!Q.length)return null;const xs=Q.map(q=>q[0]),zs=Q.map(q=>q[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]};
 const ovb=(a,b,p)=>!!(a&&b)&&!(a[2]<b[0]-p||a[0]>b[2]+p||a[3]<b[1]-p||a[1]>b[3]+p);
 const polyOf=e=>{if(e.tagName==='polygon')return e.getAttribute('points').trim().split(/\s+/).map(q=>{const v=q.split(',').map(Number);return [v[0],-v[1]]});const g=GEO[+e.dataset.i];return g&&g.bb?RQP(g.bb):null};
