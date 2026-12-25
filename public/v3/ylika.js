@@ -5,6 +5,7 @@
 // Επιλογή / απόκρυψη / απομόνωση = αλλαγή μερικών byte, ΧΩΡΙΣ νέα γεωμετρία και χωρίς σάρωση τριγώνων.
 import * as THREE from 'three';
 import { kanonikaKampylon } from './akmes.js';
+import { stoKleisto } from './arthroseis.js';
 
 const PLATOS_MAX = 2048;
 export const KANALI = { kryfo: 0, epilogi: 1, perasma: 2, xroma: 3 };
@@ -260,7 +261,7 @@ export function ouraOmalis(plegmata, { idle = idleProepilogi, energo = () => {} 
     if (akyro) return teleiose(false);
     const o = oura.shift();
     if (!o) return teleiose(true);
-    if (omaliSkiasi(o.geometry)) {
+    if (stoKleisto(o, () => omaliSkiasi(o.geometry))) {   // κουρτίνα που ξεκίνησε τυλιγμένη: από την κλειστή της μορφή
       o.userData.omalo = true;
       for (const m of [o.userData.vasiko, o.userData.realistiko]) if (m) { m.flatShading = false; m.needsUpdate = true; }
       allages++; energo(o);
