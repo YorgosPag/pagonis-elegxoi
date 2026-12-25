@@ -7,19 +7,20 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
 const TRUE_NORTH = 0.5101;   // IFC MapConversion + σύγκλιση ΤΜ87 (υπολογίζεται στο v3_vorras.test.mjs)
-const KLEIDI = 'meletes/kolokytha/K-QQ-2_03/json';
+const KLEIDI = `meletes/${PROEPILOGI}/K-QQ-2_03/json`;
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 
 /** geo: ό,τι έχει η μελέτη στη βάση· undefined = η μελέτη λείπει από τη βάση. */
 async function anoixe({ query = '', geo, alles = [], kathysterisi = 0 } = {}) {
-  const vasi = pseytikiVasi(), E = JSON.parse(vasi['erga/kolokytha'].ergo);
+  const vasi = pseytikiVasi(), E = JSON.parse(vasi[`erga/${PROEPILOGI}`].ergo);
   E.meletes = [...alles, { kwd: 'K-QQ-2.03' }];
-  vasi['erga/kolokytha'].ergo = JSON.stringify(E);
+  vasi[`erga/${PROEPILOGI}`].ergo = JSON.stringify(E);
   if (geo !== undefined) vasi[KLEIDI] = JSON.stringify({ geo });
   const al = kathysterisi ? (p, k) => (p === '/fortotis.js' ? k.replace('const s = await get(ref(db, `meletes/', `await new Promise(r => { window.__stile = r; }); const s = await get(ref(db, \`meletes/`) : allagi(p, k)) : allagi;
   return anoixeSelida({ publicRiza: PUBLIC, vasi, query, allagi: al });
