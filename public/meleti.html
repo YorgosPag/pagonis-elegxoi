@@ -218,14 +218,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const HV=k=>((D.hier||[]).find(h=>h[0]===k)||[,''])[1];const AKV=HV('ΑΚΙΝΗΤΟ'),AKW=AKV.split(' ')[0],AKS=(AKV.match(/\(([^)]+)\)/)||[,AKW])[1],ORT=HV('ΟΡΟΦΟΣ').split(' · ')[0];
 // #454: times apo ta dedomena (mia pigi alitheias) — oxi karfomenes gia ti 2.03
 const STA=(HV('ΟΡΟΦΟΣ').match(/στάθμη(?:\s+IFC)?\s*([+\-−±]?\d+(?:,\d+)?)/)||[])[1]||'';
-// ΜΕΛ-ΕΞΩΣΤ-02 (#837): μία συνάρτηση για το σχήμα του εξώστη· το πολύγωνο balc_p (πολλές πλάκες, π.χ. σχήμα Γ)
+// ΜΕΛ-ΕΞΩΣΤ-02: μία συνάρτηση για το σχήμα του εξώστη· το πολύγωνο balc_p (πολλές πλάκες, π.χ. σχήμα Γ)
 // όταν υπάρχει, αλλιώς το ορθογώνιο balc όπως πριν (ίδιες κορυφές με το RQ)· null = χωρίς εξώστη
 const sximaExosti=d=>{const p=d.balc_p;if(Array.isArray(p)&&p.length>=3&&p.every(q=>Array.isArray(q)&&q.length>=2&&Number.isFinite(q[0])&&Number.isFinite(q[1])))return p.map(q=>[q[0],q[1]]);const b=d.balc;if(Array.isArray(b)&&b.length===4&&b.every(Number.isFinite))return [[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];return null};
 const EXO=sximaExosti(D),HASB=EXO!==null;
 const EXO_BOX=HASB?[Math.min(...EXO.map(q=>q[0])),Math.min(...EXO.map(q=>q[1])),Math.max(...EXO.map(q=>q[0])),Math.max(...EXO.map(q=>q[1]))]:null;
 const EXO_EMB=HASB?Math.abs(EXO.reduce((a,q,i)=>{const n=EXO[(i+1)%EXO.length];return a+q[0]*n[1]-n[0]*q[1]},0))/2/1e4:0;
 const mesaSto=(x,y,P)=>{let m=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])m=!m}return m};
-const kentroExosti=P=>{let A=0,cx=0,cy=0;P.forEach((q,i)=>{const n=P[(i+1)%P.length],c=q[0]*n[1]-n[0]*q[1];A+=c;cx+=(q[0]+n[0])*c;cy+=(q[1]+n[1])*c});return A?[cx/(3*A),cy/(3*A)]:[P[0][0],P[0][1]]};
+// σημείο για την ετικέτα: το κέντρο βάρους· αν πέφτει έξω (στενό Γ), το μέσο της μεγαλύτερης οριζόντιας τομής στο μέσο ύψος
+const kentroExosti=P=>{let A=0,cx=0,cy=0;P.forEach((q,i)=>{const n=P[(i+1)%P.length],c=q[0]*n[1]-n[0]*q[1];A+=c;cx+=(q[0]+n[0])*c;cy+=(q[1]+n[1])*c});const k=A?[cx/(3*A),cy/(3*A)]:[P[0][0],P[0][1]];if(mesaSto(k[0],k[1],P))return k;const ys=P.map(q=>q[1]),y=(Math.min(...ys)+Math.max(...ys))/2,xs=[];for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y))xs.push((b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])}xs.sort((a,b)=>a-b);let best=null;for(let i=0;i+1<xs.length;i+=2)if(!best||xs[i+1]-xs[i]>best[1]-best[0])best=[xs[i],xs[i+1]];return best?[(best[0]+best[1])/2,y]:k};
 const BB=(()=>{const P=[];(D.rooms||[]).forEach(r=>(r.p||[]).forEach(q=>P.push(q)));(D.walls||[]).forEach(w=>(w.p||[]).forEach(q=>P.push(q)));if(HASB)EXO.forEach(q=>P.push(q));const xs=P.map(q=>+q[0]).filter(Number.isFinite),ys=P.map(q=>+q[1]).filter(Number.isFinite);if(!xs.length||!ys.length)return [0,0,1000,1000];return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})();
 const BBW=BB[2]-BB[0],BBH=BB[3]-BB[1],BBC=[(BB[0]+BB[2])/2,(BB[1]+BB[3])/2],BSZ=Math.max(BBW,BBH,100)/880;
 const HASOX=Number.isFinite(D.oikodomikh_x)&&D.oikodomikh_x>=BB[0]-500&&D.oikodomikh_x<=BB[2]+500;
