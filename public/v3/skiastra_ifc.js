@@ -15,10 +15,16 @@ import { apoPedioArth, elegktisKinisis } from './arthroseis.js';
 import { omalo } from './anoigma_fyllon.js';
 import { rizaStoixeiou, synola, synoloStoixeiou } from './meri.js';
 
-export const DIARKEIA_MS = 1500;
+/** Προεπιλογές χρόνου της μετάβασης· αλλάζουν ανά κλήση με τις επιλογές του metavasi (ίδια ονόματα). */
+export const PROEPILOGES_SKIASTRON = Object.freeze({
+  diarkeia: 1500,          // ms για ολόκληρη τη διαδρομή 0→1
+  kareMs: 1000 / 60,       // πρώτο βήμα μιας κίνησης
+  megistoBimaMs: 100,      // καρτέλα στο παρασκήνιο: όχι άλμα στο τέλος
+});
+export const DIARKEIA_MS = PROEPILOGES_SKIASTRON.diarkeia;
 export const THESEIS = Object.freeze([0, 0.5, 1]);    // κουμπιά 0 / 50 / 100 %
 const ANOXI = 0.03;                                     // μ.: ανοχή για «η κουρτίνα είναι μέσα στο ρολό»
-const KARE_MS = 1000 / 60, MEGISTO_BIMA_MS = 100;
+const KARE_MS = PROEPILOGES_SKIASTRON.kareMs, MEGISTO_BIMA_MS = PROEPILOGES_SKIASTRON.megistoBimaMs;
 
 // IfcShadingDeviceTypeEnum (IFC 4.3): τα σκίαστρα που ανοιγοκλείνουν. Το AWNING / JALOUSIE δεν είναι ρολό ούτε πατζούρι.
 const KINITOI_TYPOI = new Set(['SHUTTER', 'USERDEFINED', 'NOTDEFINED', '']);
@@ -174,7 +180,7 @@ export function kinitaIfc({ THREE, meshes, kinita, choris }) {
  * Χρονική μετάβαση μιας τιμής 0..1 (καθαρή λογική, χωρίς DOM): στοχος(t) αλλάζει τον στόχο, vima(tora) προχωρά ένα καρέ.
  * Η καμπύλη είναι ease-in-out (smoothstep) πάνω στη διαδρομή από την αφετηρία ως τον στόχο.
  */
-export function metavasi({ efarmose, diarkeia = DIARKEIA_MS, arxi = 0 } = {}) {
+export function metavasi({ efarmose, diarkeia = DIARKEIA_MS, arxi = 0, kareMs = KARE_MS, megistoBimaMs = MEGISTO_BIMA_MS } = {}) {
   let apo = arxi, pros = arxi, proodos = 1, teleftaio = null, timi = arxi;
   const set = v => { timi = v; if (typeof efarmose === 'function') efarmose(v); return v; };
   return {
@@ -191,7 +197,7 @@ export function metavasi({ efarmose, diarkeia = DIARKEIA_MS, arxi = 0 } = {}) {
     /** Ένα καρέ στον χρόνο `tora` (ms). true όσο κινείται. */
     vima(tora) {
       if (proodos >= 1) { teleftaio = null; return false; }
-      const dt = teleftaio == null ? KARE_MS : Math.min(MEGISTO_BIMA_MS, Math.max(0, tora - teleftaio));
+      const dt = teleftaio == null ? kareMs : Math.min(megistoBimaMs, Math.max(0, tora - teleftaio));
       teleftaio = tora;
       // η διάρκεια αφορά ολόκληρη τη διαδρομή 0→1· μισή διαδρομή = μισός χρόνος
       const mikos = Math.abs(pros - apo) || 1;

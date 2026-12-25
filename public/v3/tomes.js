@@ -9,8 +9,23 @@ import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
 import { XROMATA_LAVIDON } from './simeia_3d.js';
 import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf, debounce } from './logiki.js';
 
-const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
+/** Προεπιλογές κίνησης των λαβών· αλλάζουν ανά σελίδα με το ctx.parametroi (ίδια ονόματα). */
+export const PROEPILOGES_TOMON = Object.freeze({
+  elaxisto: 0.1,   // μ., ελάχιστο πλάτος κουτιού
+});
+const ELAXISTO = PROEPILOGES_TOMON.elaxisto;
+
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+/**
+ * Νέα τιμή μιας πλευράς του κουτιού όταν σέρνεται η λαβή i στον άξονα k: δεν περνά την απέναντι πλευρά,
+ * μένει πάντα τουλάχιστον `elaxisto` μ. πλάτος. Αλλάζει το kouti επί τόπου.
+ */
+export function syrseLavida(kouti, i, k, nea, { elaxisto = ELAXISTO } = {}) {
+  if (AXONES[i][k] > 0) kouti.min.setComponent(k, Math.min(nea, kouti.max.getComponent(k) - elaxisto));
+  else kouti.max.setComponent(k, Math.max(nea, kouti.min.getComponent(k) + elaxisto));
+  return kouti;
+}
 
 /**
  * Ποια όψη του κουτιού κινεί η λαβή i (σειρά AXONES), σε άξονες του IFC (Z πάνω· y του IFC = −z του 3D):
@@ -27,6 +42,7 @@ export function lavidaKoutiou(i) {
 
 export function tomes(ctx) {
   const { renderer, canvas, signal } = ctx;
+  const P = { ...PROEPILOGES_TOMON, ...ctx.parametroi };
   // ΜΙΑ κατάσταση, σε ΜΕΤΡΑ (η τομή μένει στη θέση της όταν αλλάζουν τα όρια: άλλος όροφος, Μόνο / Ως εδώ / Όλο):
   // ypsos = ύψος της οριζόντιας από τη στάθμη του ορόφου (null = το ύψος τομής του ορόφου, +1,00)·
   // metra = θέση της κατακόρυφης στο σύστημα του έργου (null = η μέση των ορίων, στο εκατοστό).
@@ -239,8 +255,7 @@ export function tomes(ctx) {
     const t = simeioStonAxona(e, syrsimo.arxi, syrsimo.dir);
     if (t == null || syrsimo.t0 == null) return;
     const { k, i } = syrsimo, nea = syrsimo.timi0 + (t - syrsimo.t0);
-    if (AXONES[i][k] > 0) s.kouti.min.setComponent(k, Math.min(nea, s.kouti.max.getComponent(k) - ELAXISTO));
-    else s.kouti.max.setComponent(k, Math.max(nea, s.kouti.min.getComponent(k) + ELAXISTO));
+    syrseLavida(s.kouti, i, k, nea, P);
     efarmogi(true);
   }, { capture: true, signal });
   const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; gemiseTomi.flush(); } };
