@@ -37,7 +37,7 @@ if (entoli === 'database:set') copyFileSync(arxeio, vasi);
 if (entoli === 'database:get') copyFileSync(vasi, process.argv[process.argv.indexOf('--output') + 1]);
 `;
 
-// ΣΥΓΧ-ΕΠΑΛ-01 (#423): ψεύτικη επαλήθευση της ζωντανής σελίδας· «zontani_diaforetiki» στον φάκελο = η σελίδα διαφέρει
+// ΣΥΓΧ-ΕΠΑΛ-01: ψεύτικη επαλήθευση της ζωντανής σελίδας· «zontani_diaforetiki» στον φάκελο = η σελίδα διαφέρει
 const PSEYTIKI_EPALITHEFSI = `import { appendFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const D = process.env.PSEYTIKO;
@@ -185,7 +185,7 @@ describe('Κ-102: όριο χρόνου, και στη λήξη κλείνει �
     await ekleisan(t);
   });
 
-  test('ΣΥΓΧ-ΕΠΑΛ-01 (#423): λήξη χρόνου του deploy με ζωντανή σελίδα ίδια με το public/ → «✓ ανέβηκαν», χωρίς σφάλμα', async () => {
+  test('ΣΥΓΧ-ΕΠΑΛ-01: λήξη χρόνου του deploy με ζωντανή σελίδα ίδια με το public/ → «✓ ανέβηκαν», χωρίς σφάλμα', async () => {
     const t = anevasmeno({ ORIO_GYROU_MS: '10_000' });
     writeFileSync(t.p('public/arxeio.css'), 'a{}'); t.palia();
     writeFileSync(t.p('kollimeno_deploy'), '');
@@ -197,7 +197,7 @@ describe('Κ-102: όριο χρόνου, και στη λήξη κλείνει �
     await ekleisan(t);                                        // ο φύλακας έκλεισε το κολλημένο firebase, όπως πριν
   });
 
-  test('ΣΥΓΧ-ΕΠΑΛ-01 (#423): επιτυχές deploy → τελική επαλήθευση· αν η ζωντανή σελίδα διαφέρει, αποτυχία και «εκκρεμεί»', () => {
+  test('ΣΥΓΧ-ΕΠΑΛ-01: επιτυχές deploy → τελική επαλήθευση· αν η ζωντανή σελίδα διαφέρει, αποτυχία και «εκκρεμεί»', () => {
     const t = anevasmeno();
     assert.equal(epalithefseis(t), 1);                        // και το πρώτο deploy επαληθεύτηκε
     writeFileSync(t.p('public/arxeio.css'), 'a{}'); t.palia();
@@ -289,7 +289,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.equal(t.k().apotyxia, undefined);
   });
 
-  test('3D-ΜΕΣΑ-01 (#44): GLB χώρων δηλωμένο στο index.xoroi με ίδιο sha256 → ανεβαίνει μαζί με τους ορόφους', () => {
+  test('3D-ΜΕΣΑ-01: GLB χώρων δηλωμένο στο index.xoroi με ίδιο sha256 → ανεβαίνει μαζί με τους ορόφους', () => {
     const t = anevasmeno();
     t.dedomena(2);
     writeFileSync(t.p('3d/montelo_3d_0.glb'), 'glb2');
@@ -372,7 +372,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
   });
 });
 
-describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβάσματος (στο αρχείο-δέκτη, ποτέ πραγματικό Telegram)', () => {
+describe('ΑΝΕΒ-03: ειδοποιήσεις Telegram του ανεβάσματος (στο αρχείο-δέκτη, ποτέ πραγματικό Telegram)', () => {
   const minymata = t => (existsSync(t.p('minymata.txt')) ? readFileSync(t.p('minymata.txt'), 'utf8').split('\n---\n').filter(Boolean) : []);
   const me = t => { t.env.ANEVASMA_MINYMATA_ARXEIO = t.p('minymata.txt'); return t; };
 
@@ -389,7 +389,7 @@ describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβά
     assert.equal(minymata(t).length, 1, 'τίποτα νέο → κανένα μήνυμα');
   });
 
-  test('#280: μοντέλο ανεβασμένο ΧΩΡΙΣ κλάση IFC → ένα μήνυμα, νέα δοκιμή μετά από 10\' (κουμπί: αμέσως)· με επιτυχία σβήνει', () => {
+  test('μοντέλο ανεβασμένο ΧΩΡΙΣ κλάση IFC → ένα μήνυμα, νέα δοκιμή μετά από 10\' (κουμπί: αμέσως)· με επιτυχία σβήνει', () => {
     const t = me(anevasmeno());
     const ifc = t.p('model.ifc');
     writeFileSync(ifc, 'ISO-10303-21;');
@@ -449,7 +449,7 @@ describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβά
     assert.ok(t.istoriko().some(x => /Telegram/.test(x)));
   });
 
-  test('#126: με bot συνεργατών, πάνε και εκεί ΜΟΝΟ τα μηνύματα ανεβάσματος (αποτυχία, «λειτουργεί ξανά»)', () => {
+  test('με bot συνεργατών, πάνε και εκεί ΜΟΝΟ τα μηνύματα ανεβάσματος (αποτυχία, «λειτουργεί ξανά»)', () => {
     const t = me(anevasmeno());
     const syn = () => (existsSync(t.p('synergates.txt')) ? readFileSync(t.p('synergates.txt'), 'utf8').split('\n---\n').filter(Boolean) : []);
     t.env.ANEVASMA_SYNERGATES_ARXEIO = t.p('synergates.txt');
@@ -466,7 +466,7 @@ describe('ΑΝΕΒ-03 (#85): ειδοποιήσεις Telegram του ανεβά
     assert.equal(syn()[1], '✅ Το ανέβασμα λειτουργεί ξανά.');
   });
 
-  test('#126: bot συνεργατών που πέφτει → ο Γιώργος παίρνει το μήνυμα, κωδικός 0, μία γραμμή στο ιστορικό', () => {
+  test('bot συνεργατών που πέφτει → ο Γιώργος παίρνει το μήνυμα, κωδικός 0, μία γραμμή στο ιστορικό', () => {
     const t = me(stisimo());
     t.env.ANEVASMA_SYNERGATES_ARXEIO = t.p('δεν/υπάρχει/synergates.txt');
     t.palia();

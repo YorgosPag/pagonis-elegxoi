@@ -1,4 +1,4 @@
-// ΟΥΡΑ-03 (#666): «lorides.mjs epomeno» — το πρώτο ελεύθερο εγκεκριμένο εισιτήριο της λωρίδας.
+// ΟΥΡΑ-03: «lorides.mjs epomeno» — το πρώτο ελεύθερο εγκεκριμένο εισιτήριο της λωρίδας.
 // Μόνο μονάδες: καθαρή συνάρτηση + ψεύτικο gh (καμία κλήση δικτύου, κανένα GraphQL, καμία εγγραφή).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';

@@ -44,7 +44,7 @@ const kleisto = ({ fyllo, ntoulapi, syrtari }) =>
 /** Τρέχει τον βρόχο ως το τέλος, με καρέ των 16 ms· επιστρέφει πόσα καρέ κινήθηκαν. */
 function treXe(a, t0 = 1000) { let n = 0, t = t0; while (a.vima(t)) { n++; t += 16; if (n > 1000) throw new Error('ατέρμων'); } return n; }
 
-test('το σφάλμα του #534: πάτημα «Άνοιγμα» ΠΡΙΝ το χτίσιμο → μετά το χτίσιμο όλα ανοιχτά και η ετικέτα «Κλείσιμο»', () => {
+test('το σφάλμα: πάτημα «Άνοιγμα» ΠΡΙΝ το χτίσιμο → μετά το χτίσιμο όλα ανοιχτά και η ετικέτα «Κλείσιμο»', () => {
   const kinita = [];
   const a = elegktisAnoigmatos({ kinita });
   assert.equal(a.etiketa(), ETIKETES.anoigma);

@@ -1,4 +1,4 @@
-// ΣΥΓ-09 (#405 / #404) και ΘΕΜ-BCF-ΕΙΣ-01 (#406 / #408), στην αληθινή σελίδα σε Chromium: η σύνδεση των δύο στο ΕΛΕΓΧΟΙ.html.
+// ΣΥΓ-09 και ΘΕΜ-BCF-ΕΙΣ-01, στην αληθινή σελίδα σε Chromium: η σύνδεση των δύο στο ΕΛΕΓΧΟΙ.html.
 // ΣΥΓ-09: πίνακας «Πληρότητα IDS» στο μενού Χρωματισμός (πριν από την αποθήκευση)· χωρίς αποτέλεσμα (IDS_APOT = null)
 // «Δεν υπάρχουν δεδομένα IDS» και ανενεργό κουμπί· με αποτέλεσμα: χρωματισμός, υπόμνημα και κάρτα «Ελλείψεις IDS» πριν από
 // τις ενέργειες της κάρτας, μία μόνο. BCF: το κουμπί «Εισαγωγή .bcfzip» φαίνεται και το αρχείο δέχεται .bcfzip/.bcf/.zip.
@@ -18,7 +18,7 @@ const APOT = JSON.stringify({ ekdosi_sxhmatos: 1, protypo: 'buildingSMART IDS 1.
   prodiagrafes: [{ kodikos: 'S001', onoma: 'X', apaitiseis: [{ kodikos: 'S001-A01', perigrafi: 'Pset_ColumnCommon.LoadBearing' }] }],
   stoixeia: { [gid(1, 0)]: { klasi: 'IfcColumn', katastasi: 'apotyxia', prodiagrafes: ['S001'], elleipseis: [{ prodiagrafi: 'S001', apaitisi: 'S001-A01', aitia: 'missing', aitia_el: 'Λείπει' }] },
     [gid(1, 1)]: { klasi: 'IfcWall', katastasi: 'epityxia', prodiagrafes: ['S001'], elleipseis: [] } } });
-// #404: το ids_apotelesma.json στη βάση, όπως το γράφει το dedomena3d.mjs ({sha, json}, sha256 του κειμένου)· η σελίδα το
+// το ids_apotelesma.json στη βάση, όπως το γράφει το dedomena3d.mjs ({sha, json}, sha256 του κειμένου)· η σελίδα το
 // διαβάζει με τον ΙΔΙΟ φορτωτή (DED.ids(), έλεγχος sha256). sha = άλλο sha256 για το τεστ του λάθους.
 const shaK = t => createHash('sha256').update(t, 'utf8').digest('hex');
 const meIds = (json, sha = shaK(json)) => ({ ...pseytikiVasi({ dedomena3d: true }), 'dedomena3d/kolokytha/ids': { sha, json } });
@@ -39,7 +39,7 @@ test('ΣΥΓ-09: χωρίς ids στη βάση ⇒ πίνακας «Δεν υπ
   } finally { await s.kleise(); }
 });
 
-test('ΣΥΓ-09 (#404): με ids στη βάση ⇒ χρωματισμός, υπόμνημα, κάρτα ελλείψεων', EPILOGES, async () => {
+test('ΣΥΓ-09: με ids στη βάση ⇒ χρωματισμός, υπόμνημα, κάρτα ελλείψεων', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: meIds(APOT), query: '?provoli=3d', allagi: (p, k) => p === '/index.html' ? v3hook(k) : k });
   try {
     await s.perimene(FORTOSE); await s.trexe(K);
@@ -56,7 +56,7 @@ test('ΣΥΓ-09 (#404): με ids στη βάση ⇒ χρωματισμός, υ�
   } finally { await s.kleise(); }
 });
 
-test('ΣΥΓ-09 (#404): ids με λάθος sha256 ⇒ δεν χρησιμοποιείται («Δεν υπάρχουν δεδομένα IDS»)', EPILOGES, async () => {
+test('ΣΥΓ-09: ids με λάθος sha256 ⇒ δεν χρησιμοποιείται («Δεν υπάρχουν δεδομένα IDS»)', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: meIds(APOT, 'a'.repeat(64)), query: '?provoli=3d', allagi: (p, k) => p === '/index.html' ? v3hook(k) : k });
   try {
     await s.perimene(FORTOSE);

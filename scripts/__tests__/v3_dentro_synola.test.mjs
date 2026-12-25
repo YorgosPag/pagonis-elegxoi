@@ -1,4 +1,4 @@
-// ΕΠΙΛ-02 (#134), φάση 3: σύνολα (IfcRelAggregates, πεδίο `goneas` του glb-klasi) ως κόμβοι του δέντρου με τα μέρη από κάτω.
+// ΕΠΙΛ-02, φάση 3: σύνολα (IfcRelAggregates, πεδίο `goneas` του glb-klasi) ως κόμβοι του δέντρου με τα μέρη από κάτω.
 // Ψεύτικα δεδομένα με `goneas`· χωρίς `goneas` το δέντρο μένει ακριβώς όπως πριν (το `p` = διαδρομή σκηνής δεν μετρά).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
