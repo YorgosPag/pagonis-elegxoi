@@ -567,7 +567,10 @@ async function xekinaTrexon({ d, gh, e, pr, vasi, piso, steile }) {
   mnimiTou(d).vale({ ...e, merge: undefined, eipa: true, arxiko: e.arxiko || e.sha,
     enimerosi: { apo: e.sha, vasi, ora: toraTou(d), elegxoi: onomataElegxon(pr.elegxoi) } });
   try { gh.trexon.enimerose(e.n, e.sha); } catch (err) {
-    if (!prosorinoSfalma(err.message)) return err.message;
+    // το GitHub ενημερώνει ασύγχρονα: αν το head άλλαξε ήδη, η άρνηση δεν είναι σφάλμα· το νέο commit κρίνεται στον επόμενο γύρο
+    let allaxe = false;
+    try { allaxe = gh.pr(e.n).sha !== e.sha; } catch { /* άγνωστο: κρίνει το μήνυμα */ }
+    if (!allaxe && !prosorinoSfalma(err.message)) return err.message;
     d.log(`✗ [PR ${onoma}] ενημέρωση από το ${vasi} (ξαναδοκιμάζω): ${err.message}`);
     return null;
   }
