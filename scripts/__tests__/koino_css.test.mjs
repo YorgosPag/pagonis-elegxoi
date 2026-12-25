@@ -1,4 +1,4 @@
-// Φάσεις 1–2: koino.css — tokens ίδια με τις σελίδες, αντίθεση ≥ 4.5:1 (WCAG 2.2 §1.4.3).
+// #116 φάσεις 1–2: koino.css — tokens ίδια με τις σελίδες, αντίθεση ≥ 4.5:1 (WCAG 2.2 §1.4.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -87,7 +87,7 @@ test('καμία σελίδα δεν ορίζει δικό της .btn ή .k-btn
   }
 });
 
-// ---- ADR-0018: τα χειρόγραφα css παίρνουν μορφή μόνο από tokens ----
+// ---- ADR-0018 (#804): τα χειρόγραφα css παίρνουν μορφή μόνο από tokens ----
 test('επιλογή σε λίστα: το ίδιο «πατημένο» με τα κουμπιά (ADR-0018)', () => {
   assert.match(css, /\.k-epilogi\[aria-selected="true"\]\{background:var\(--sea\);color:var\(--on-sea\);box-shadow:inset 0 0 0 1px var\(--sky\)\}/);
 });
@@ -102,7 +102,7 @@ test('anazitisi, fortotis, platos: κανένα μέγεθος, γωνία, βά
   }
 });
 
-// ---- Φάση 2: segmented, chip, καρτέλες, πάνελ, σήμα, πίνακας ----
+// ---- Φάση 2 (#116): segmented, chip, καρτέλες, πάνελ, σήμα, πίνακας ----
 const fasi2 = css.slice(css.indexOf('/* ---- 5.')).replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('φάση 2: μόνο tokens, κανένα hex στα νέα συστατικά', () => {
