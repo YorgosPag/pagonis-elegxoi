@@ -133,3 +133,9 @@ test('σύνοψη: ρολό που κινείται με τα φυλλαράκ�
   assert.doesNotMatch(el.summary.textContent, /Χωρίς πηγή/);
   assert.deepEqual(el.ul.paidia.map(li => li.textContent), ['Ο1 · Α: ρολό χωρίς παραμέτρους'], 'ο λόγος μένει στη λίστα');
 });
+
+test('σύνοψη: ρολό μόνο με τυπικά φυλλαράκια κινείται, άρα δεν μετρά στο «Χωρίς πηγή»', () => {
+  const t = { orofos: 'Ο1', onoma: 'Α', logos: 'λόγος', stoiva: true }, x = { orofos: 'Ο1', onoma: 'Β', logos: 'λ', xorisArthrosi: true }, on = ['ρολό', 'ρολά'];
+  assert.equal(synopsiChoris([t], on), '1 ρολό μόνο με τυπικά φυλλαράκια');
+  assert.equal(synopsiChoris([t, t, x], on), 'Χωρίς πηγή (1): 1 ρολό χωρίς άρθρωση · 2 ρολά μόνο με τυπικά φυλλαράκια');
+});
