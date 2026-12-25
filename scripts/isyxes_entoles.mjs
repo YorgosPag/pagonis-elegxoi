@@ -1,4 +1,4 @@
-// Ήσυχες εντολές (ΡΟΗ-05 Α.3, #71). Hook PreToolUse (matcher Bash) των λωρίδων:
+// Ήσυχες εντολές (ΡΟΗ-05 Α.3). Hook PreToolUse (matcher Bash) των λωρίδων:
 //   node scripts/isyxes_entoles.mjs
 // Εντολή τεστ / build / git log χωρίς δικό της κόψιμο ⇒ κρατά μόνο τις τελευταίες N γραμμές της εξόδου.
 // Πρότυπο: η συνταγή «filter test output» της Anthropic (code.claude.com/docs/en/costs): updatedInput με `| tail`.

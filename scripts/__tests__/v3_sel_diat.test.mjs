@@ -1,4 +1,4 @@
-// ΣΕΛ-ΔΙΑΤ (#679): σύνδεση πίνακα ↔ 3D (ορατός στόχος, πέρασμα, εστίαση, roving tabindex, κλικ → επιλογή, 3D → γραμμή).
+// ΣΕΛ-ΔΙΑΤ: σύνδεση πίνακα ↔ 3D (ορατός στόχος, πέρασμα, εστίαση, roving tabindex, κλικ → επιλογή, 3D → γραμμή).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { proepisimansi } from '../../public/v3/proepisimansi.js';
@@ -65,7 +65,7 @@ test('CSS: sticky μόνο με το κουμπί, χωρίς δεκαεξαδι
   assert.equal(valeStylDiataxis(egg), null);   // μία φορά
 });
 
-test('CSS (#690): κάθε απόκρυψη / αλλαγή διάταξης ισχύει μόνο στην όψη 3D ή «δίπλα» (κινητό, έξω από το 3D: τίποτα κρυφό)', () => {
+test('CSS: κάθε απόκρυψη / αλλαγή διάταξης ισχύει μόνο στην όψη 3D ή «δίπλα» (κινητό, έξω από το 3D: τίποτα κρυφό)', () => {
   const kanones = CSS_DIATAXIS.replace(/@media[^{]*\{/g, '').split('}').map(k => k.trim()).filter(k => k.includes('{'));
   for (const k of kanones) {
     const [epilogeis] = k.split('{');
@@ -76,7 +76,7 @@ test('CSS (#690): κάθε απόκρυψη / αλλαγή διάταξης ισ
   assert.match(CSS_DIATAXIS, /\.prov-3d #lyp/);
 });
 
-test('mesaStoKouti (#690): η ΙΔΙΑ με του mesa_akinito.js, μόνο με ανοχή', () => {
+test('mesaStoKouti: η ΙΔΙΑ με του mesa_akinito.js, μόνο με ανοχή', () => {
   const B = [0, 0, 0, 4, 3, 4];
   const f = { bb: [4.1, 0, 1, 4.3, 3, 2] };                     // κέντρο x = 4,2: έξω χωρίς ανοχή, μέσα με 0,35
   assert.ok(!mesaStoKoutiAkinitou(f, B) && mesaStoKouti(f, B) && mesaStoKoutiAkinitou(f, B, PERITHORIO));
@@ -208,7 +208,7 @@ test('syndeseSelida: έγγραφο από τον πίνακα, κοινό στ�
   assert.equal(s.fotise.l.at(-1), null);
 });
 
-test('syndeseSelida (#690): ο στόχος φυλάγεται ανά κωδικό (ένας υπολογισμός ανά ακίνητο)', () => {
+test('syndeseSelida: ο στόχος φυλάγεται ανά κωδικό (ένας υπολογισμός ανά ακίνητο)', () => {
   const s = selida(['K-QQ-1.02', 'K-QQ-1.01']);
   let klisis = 0;
   const vres = s.v3.mesa.vres;
@@ -221,7 +221,7 @@ test('syndeseSelida (#690): ο στόχος φυλάγεται ανά κωδικ
   assert.equal(klisis, 2);
 });
 
-test('syndeseSelida (#696): νέα φόρτωση ορόφων («orofoi») αδειάζει το cache των στόχων', () => {
+test('syndeseSelida: νέα φόρτωση ορόφων («orofoi») αδειάζει το cache των στόχων', () => {
   const s = selida(['K-QQ-1.02']);
   let klisis = 0;
   const vres = s.v3.mesa.vres;
@@ -294,7 +294,7 @@ test('syndeseSelida: χωρίς πίνακα ή μηχανή → null', () => {
   assert.equal(syndeseSelida({ pinakas: pinakas([]) }), null);
 });
 
-// #696: τεστ ΣΥΜΠΕΡΙΦΟΡΑΣ (όχι αναζήτηση κειμένου): η ίδια η X.mpesMesa.grammes του index.html τρέχει με ψεύτικο DOM.
+// τεστ ΣΥΜΠΕΡΙΦΟΡΑΣ (όχι αναζήτηση κειμένου): η ίδια η X.mpesMesa.grammes του index.html τρέχει με ψεύτικο DOM.
 async function grammesApoIndex(ctx) {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../../public/index.html', import.meta.url), 'utf8');
@@ -313,7 +313,7 @@ function ctxGrammon({ neo = false, gr = false, n = 3 } = {}) {
   return { ctx, rows, T };
 }
 
-test('#690/#696: data-kwd σε ΚΑΘΕ γραμμή και prosarmose() πάντα, με ή χωρίς «Μπες μέσα» (T.gr)', async () => {
+test('data-kwd σε ΚΑΘΕ γραμμή και prosarmose() πάντα, με ή χωρίς «Μπες μέσα» (T.gr)', async () => {
   for (const [neo, gr] of [[false, false], [false, true], [true, false]]) {
     const { ctx, rows, T } = ctxGrammon({ neo, gr });
     (await grammesApoIndex(ctx))(T);

@@ -37,7 +37,7 @@ test('ΕΠΙΛ-ΘΕΜ-01: η εντολή γράφεται μόνο με πρό�
   assert.equal(entoliProtasis(protasi(A), null), null);
 });
 
-// Πλαίσιο «Θέματα επιλογής» με ψεύτικο DOM (ΕΠΙΛ-ΘΕΜ-01, #578 σημείο 4)
+// Πλαίσιο «Θέματα επιλογής» με ψεύτικο DOM (ΕΠΙΛ-ΘΕΜ-01)
 import { zografiseEpilogi } from '../../public/v3/themata_stoixeiou.js';
 const psevtikoDoc = () => ({ createElement: tag => ({ tag, children: [], hidden: false, style: {}, dataset: {}, textContent: '',
   append(...x) { this.children.push(...x); }, replaceChildren() { this.children = []; } }) });
@@ -64,7 +64,7 @@ test('πλαίσιο επιλογής: πρόταση χωρίς εντολή δ
   assert.ok(keimena(k).join('').includes('δική μου πρόταση'));
 });
 
-// Εφαρμογή με έγκριση (#578 σημείο 1)
+// Εφαρμογή με έγκριση
 import { efarmoseProtasi, KEIMENA_EFARMOGIS } from '../../public/v3/themata_stoixeiou.js';
 const FEAT = { gid: G1, ifc: 'IfcWall', n: 'Τοίχος', ly: 'Ισόγειο' };
 const arg = (extra = {}) => { const log = []; return { log, a: { syndedemenos: true, epivevaiosi: async k => { log.push(['rota', k]); return true; }, grapse: async e => { log.push(['grapse', e.entoli]); return true; }, ...extra } }; };

@@ -1,4 +1,4 @@
-// ΣΕΛ-ΔΙΑΤ (#679): η κοινή, καθαρή λογική προ-επισήμανσης (χωρίς εισαγωγές· η σύνδεση με τη σελίδα: v3_sel_diat).
+// ΣΕΛ-ΔΙΑΤ: η κοινή, καθαρή λογική προ-επισήμανσης (χωρίς εισαγωγές· η σύνδεση με τη σελίδα: v3_sel_diat).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -49,7 +49,7 @@ test('ελαφριά απόχρωση για πολλά στοιχεία', () =>
   assert.ok(ENTASI_POLLON > 0 && ENTASI_POLLON < 1);
 });
 
-test('akyrose (#690): το 3D πήρε τον φωτισμό → η ίδια γραμμή ξαναφωτίζει, χωρίς σβήσιμο', () => {
+test('akyrose: το 3D πήρε τον φωτισμό → η ίδια γραμμή ξαναφωτίζει, χωρίς σβήσιμο', () => {
   const fotise = katagrafi(), P = proepisimansi({ fotise });
   P.perase({ orofos: '1', id: 3 });
   P.akyrose();                                   // π.χ. ο δείκτης πέρασε πάνω από το 3D και άλλαξε τον φωτισμό
@@ -59,7 +59,7 @@ test('akyrose (#690): το 3D πήρε τον φωτισμό → η ίδια γ�
   assert.deepEqual(fotise.l, [{ orofos: '1', id: 3 }, { orofos: '1', id: 3 }]);
 });
 
-test('ev (#690/#696): κάθε γεγονός perasma της μηχανής ακυρώνει την προ-επισήμανση· lyse αποσυνδέει', () => {
+test('ev: κάθε γεγονός perasma της μηχανής ακυρώνει την προ-επισήμανση· lyse αποσυνδέει', () => {
   const akr = {}, ev = { on: (t, f) => { (akr[t] ??= []).push(f); return () => { akr[t] = akr[t].filter(g => g !== f); }; } };
   const fotise = katagrafi(), P = proepisimansi({ fotise, ev });
   assert.equal(akr.perasma.length, 1);
@@ -72,7 +72,7 @@ test('ev (#690/#696): κάθε γεγονός perasma της μηχανής ακ
   assert.doesNotThrow(() => proepisimansi({ fotise }).lyse(), 'χωρίς ev: τίποτα');
 });
 
-test('pyrinas (#696): δίνει το ev της μηχανής στο proepisimansi', () => {
+test('pyrinas: δίνει το ev της μηχανής στο proepisimansi', () => {
   const src = readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8');
   assert.match(src, /proepisimansi\(\{[^}]*\bev\b[^}]*\}\)/);
 });

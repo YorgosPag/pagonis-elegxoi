@@ -1,4 +1,4 @@
-// 3D-ZOOM-01 (#47, κατόψεις 2D): κοινό ζουμ των κατόψεων SVG (public/v3/zoom_katopsis.js), χωρίς browser.
+// 3D-ZOOM-01 (κατόψεις 2D): κοινό ζουμ των κατόψεων SVG (public/v3/zoom_katopsis.js), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RODELA, ORIA_ZOOM_2D, PARATHYRO_PX, syntelestisRodelas, zoomSeSimeio, parathyroZoom, einaiParathyro, estiasiSeKouti, PERITHORIO_ESTIASIS } from '../../public/v3/zoom_katopsis.js';
