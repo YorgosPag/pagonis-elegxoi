@@ -70,14 +70,14 @@ export function ypovathroKatopsis({ orofoi, f, epilogi, floors, pigi } = {}) {
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** Τα κουμπιά ως HTML (ίδια μορφή με τις άλλες ομάδες της σελίδας: <span> + button με aria-pressed). */
+/** Τα κουμπιά ως HTML (ADR-0017: «μία από πολλές» = .k-seg του koino.css, όπως η «Κάτοψη:» δίπλα). */
 export function htmlYpovathrou(epilogi, diathesima = { kanena: true, kato: true, panw: true }) {
-  return '<span>Υπόβαθρο</span>' + EPILOGES_YPOVATHROU.map(e => {
+  return '<span>Υπόβαθρο</span><span class="k-seg">' + EPILOGES_YPOVATHROU.map(e => {
     const off = !diathesima[e];
     const t = e === 'kanena' ? 'Χωρίς υπόβαθρο' : off ? `Δεν υπάρχει όροφος ${e === 'kato' ? 'από κάτω' : 'από πάνω'}`
       : `Αχνά, κάτω από την κάτοψη, ο όροφος ${e === 'kato' ? 'ακριβώς από κάτω' : 'ακριβώς από πάνω'} (όπως το Underlay του Revit)`;
-    return `<button type="button" data-yp="${e}" aria-pressed="${e === epilogi}"${off ? ' disabled' : ''} title="${esc(t)}">${ETIKETES_YPOVATHROU[e]}</button>`;
-  }).join('');
+    return `<button type="button" class="k-seg-epilogi" data-yp="${e}" aria-pressed="${e === epilogi}"${off ? ' disabled' : ''} title="${esc(t)}">${ETIKETES_YPOVATHROU[e]}</button>`;
+  }).join('') + '</span>';
 }
 
 /**
