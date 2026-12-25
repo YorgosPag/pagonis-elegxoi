@@ -122,12 +122,12 @@ describe('μητρώο εργασιών', () => {
   // ADR-0016
   const EGK = { name: 'egkekrimeni-doulia' }, ELEGXOI = 'YorgosPag/pagonis-elegxoi', BIM = 'YorgosPag/pagonis-bim';
   const eis = (number, extra = {}) => ({ repo: ELEGXOI, number, title: `τ${number}`, labels: [EGK], ...extra });
-  const sx = (body, authorAssociation = 'OWNER') => [{ body, authorAssociation, createdAt: '2026-12-25T10:00:00Z' }];
+  const sx = (body, authorAssociation = 'OWNER') => [{ body, authorAssociation, createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString() }];
   test('χωρίς ανάθεση: μόνο εγκεκριμένα που δεν τα έχει κανείς, και όσα δεν έχουν λωρίδα', () => {
     const n = xorisAnathesi({
       eisitiria: [eis(1), eis(2, { labels: [EGK, { name: 'lorida-b' }] }), eis(3, { labels: [{ name: 'lorida-b' }] }),
         eis(4, { assignees: [{ login: 'melos' }] }), eis(5, { comments: sx('Πήρα το #5') }), eis(6), eis(60),
-        eis(7, { comments: sx('Πήρα το #7', 'NONE') }), eis(6, { repo: BIM }), eis(8, { comments: [...sx('Πήρα το #8'), { ...sx('Αφήνω το #8')[0], createdAt: '2026-12-25T11:00:00Z' }] })],
+        eis(7, { comments: sx('Πήρα το #7', 'NONE') }), eis(6, { repo: BIM }), eis(8, { comments: [...sx('Πήρα το #8'), { ...sx('Αφήνω το #8')[0], createdAt: new Date().toISOString() }] })],
       prs: [{ repo: ELEGXOI, number: 90, title: 'x', body: 'Refs #6', labels: [], isDraft: true }],
     }).map(i => `${i.repo === BIM ? 'bim' : 'elegxoi'}#${i.number}`);
     assert.deepEqual(n, ['elegxoi#1', 'elegxoi#2', 'elegxoi#60', 'elegxoi#7', 'elegxoi#8', 'bim#6']);
