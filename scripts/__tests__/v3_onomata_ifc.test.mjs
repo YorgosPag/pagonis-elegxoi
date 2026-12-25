@@ -1,4 +1,4 @@
-// ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01: ελληνικά ονόματα κλάσεων, ιδιοτήτων και ορόφων, μία πηγή αλήθειας.
+// ΙΔΙΟΤ-ΟΝΟΜΑΤΑ-01 (#400): ελληνικά ονόματα κλάσεων, ιδιοτήτων και ορόφων, μία πηγή αλήθειας.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
