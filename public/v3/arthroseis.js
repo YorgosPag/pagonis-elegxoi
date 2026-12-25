@@ -402,3 +402,44 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
   const exeiPlegma = index => { freskare(); return plegmata.some(e => e.ana.has(index)); };
   return { thesi, timi: gid => trexouses.get(gid) ?? 0, kinita, exeiPlegma };
 }
+
+// ─── Στοίβα φυλλαρακιών (παραμετρικό ρολό) ────────────────────────────────────────────────────────────────────────────
+// Το ίδιο «τύλιγμα» με επαναλαμβανόμενο φυλλαράκι: αντί να μετακινούνται κορυφές, αλλάζουν το πλήθος και οι θέσεις των
+// αντιτύπων ενός InstancedMesh. Όπως το Array του Blender και το επαναλαμβανόμενο curtain panel του Revit.
+
+/**
+ * Τα φυλλαράκια ενός ρολού για τιμή 0..1. Το ακάλυπτο ύψος κάτω από τη γραμμή τυλίγματος είναι `pano - q`· το πλήθος είναι
+ * το πηλίκο του με το βήμα, προς τα πάνω. Το πάνω φυλλαράκι μπορεί να είναι εν μέρει μέσα στο κουτί, όπως στο πραγματικό ρολό.
+ * @returns {{plithos: number, apostaseis: number[]}} apostaseis[k] = πόσα μ. κάτω από τη γραμμή είναι η κάτω ακμή του
+ *   φυλλαρακιού k (0 = το κατώτερο)
+ */
+export function stoivaTyligmatos(a, timi, vima) {
+  if (a?.typos !== 'tyligma' || !arithmos(vima) || vima <= 0) return { plithos: 0, apostaseis: [] };
+  const ypsos = a.oria.pano - metavliti(a, timi);
+  const plithos = Math.max(0, Math.ceil(ypsos / vima - 1e-6));   // ανοχή: 2,2 / 0,055 = 40, όχι 41
+  return { plithos, apostaseis: Array.from({ length: plithos }, (_, k) => ypsos - k * vima) };
+}
+
+/**
+ * Ο ελεγκτής μιας στοίβας. Το `mesh` είναι InstancedMesh με χωρητικότητα για την κλειστή θέση και γεωμετρία που έχει την κάτω
+ * ακμή του φυλλαρακιού πάνω στη γραμμή τυλίγματος. Κάθε αντίτυπο παίρνει μόνο μετατόπιση: τα κάθετα και η σκίαση δεν αλλάζουν.
+ */
+export function elegktisStoivas({ THREE, mesh, arthrosi, vima }) {
+  const M = new THREE.Matrix4(), v = new THREE.Vector3(), k = arthrosi.axonas.katefthynsi;
+  let trexousa = 0;
+  function thesi(timi) {
+    trexousa = sfigkse(Number(timi) || 0, 0, 1);
+    const { plithos, apostaseis } = stoivaTyligmatos(arthrosi, trexousa, vima);
+    mesh.updateWorldMatrix(true, false);
+    const topiko = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert();   // διάνυσμα κόσμου → τοπικό
+    apostaseis.forEach((d, i) => {
+      v.set(-k[0] * d, -k[1] * d, -k[2] * d).applyMatrix3(topiko);
+      mesh.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z));
+    });
+    mesh.count = plithos;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.boundingBox = null; mesh.boundingSphere = null;   // ξαναϋπολογίζονται όταν χρειαστούν (κλικ, frustum)
+    return plithos;
+  }
+  return { thesi, timi: () => trexousa };
+}

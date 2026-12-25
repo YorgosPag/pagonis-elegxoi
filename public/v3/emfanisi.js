@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { akmesStoixeion, enoseAkmes } from './akmes.js';
 import { misoYpsos } from './kamera.js';
 import { cacheKampylon, meKatastasi, simeiaKosmou } from './ylika.js';
+import { idioPlegma } from './rolo_parametriko.js';
 import { realistiki } from './realistiki.js';
 import { LOD_FINIRISMATOS } from './logiki.js';
 import { ADIAFANEIA_TZAMIOU } from './stathera_ylikou.js';
@@ -31,7 +32,7 @@ export function emfanisi(ctx) {
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
   function ftiaxeAkmes(r) {
-    const meri = r.meshes.map(o => { const s = simeiaKosmou(o); return akmesStoixeion(s.thesi, s.deiktes, s.fid, undefined, cacheKampylon(o.geometry)); });   // κοινή ανάλυση καμπυλών με την ομαλή σκίαση
+    const meri = r.meshes.map(o => { const s = simeiaKosmou(o); return akmesStoixeion(s.thesi, s.deiktes, s.fid, undefined, o.isInstancedMesh ? undefined : cacheKampylon(o.geometry)); });   // κοινή ανάλυση καμπυλών με την ομαλή σκίαση
     const ap = enoseAkmes(meri);   // ΜΙΑ ακμή όπου δύο στοιχεία εφάπτονται (akmes.js)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(ap.thesi, 3));
@@ -53,7 +54,7 @@ export function emfanisi(ctx) {
     const yl = [true, false].map(flatShading => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, depthWrite: false, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true }));
     r.ylFantasmaton = yl;
     r.fantasmata = r.meshes.map(o => {
-      const m = new THREE.Mesh(o.geometry, yl[o.userData.omalo ? 1 : 0]);
+      const m = idioPlegma(THREE, o, yl[o.userData.omalo ? 1 : 0]);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld);
       m.raycast = () => {}; m.userData.apo = o;
       r.group.add(m);
