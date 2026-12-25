@@ -1,4 +1,4 @@
-// ΚΙΝ-02 (#528): κουμπιά «Ρολά» και «Έπιπλα» στις δύο σελίδες (ΕΛΕΓΧΟΙ.html, meleti.html), ένα κοινό module (μία πηγή).
+// ΚΙΝ-02: κουμπιά «Ρολά» και «Έπιπλα» στις δύο σελίδες (ΕΛΕΓΧΟΙ.html, meleti.html), ένα κοινό module (μία πηγή).
 // Κάθε ομάδα: 0 / 50 / 100 %, ολισθητής, και λίστα «Χωρίς πηγή» (μέρη που δεν κινούνται, με λόγο) μέσα σε <details>.
 // Ελεγκτές: skiastraOrofon (skiastra_ifc.js) και epiplaOrofon (epipla_ifc.js)· ενημέρωση στο γεγονός 'orofoi' του v3.
 // Πρότυπο: WAI-ARIA toggle buttons (aria-pressed), native <input type=range> και <details> (πληκτρολόγιο, WCAG 2.1.1).
