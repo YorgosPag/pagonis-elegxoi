@@ -5,6 +5,9 @@
 // Πρότυπο: state → view (μία πηγή κατάστασης, η όψη την ακολουθεί πάντα· όπως React / three.js editor). Κάθε νέο κινητό παίρνει
 // αμέσως την τρέχουσα θέση (metaXtisimo), χωρίς κίνηση. Η κίνηση είναι χρονική (frame-rate independent, όπως τα three.js
 // AnimationMixer / GSAP): δύο βρόχοι στο ίδιο καρέ (παλιό 3D + v3) δεν τη διπλασιάζουν. Καθαρή λογική, χωρίς DOM και χωρίς THREE.
+// ADR-0014: η ίδια η κίνηση γίνεται από το arthroseis.js· εδώ μόνο η μετατροπή του κινητού της σελίδας σε άρθρωση (arthrosiKinitou).
+
+import { elegxosArthrosis, kinisiAntikeimenou } from './arthroseis.js';
 
 /** Προεπιλογές χρόνου της κίνησης· αλλάζουν ανά κλήση με τις επιλογές του elegktisAnoigmatos (ίδια ονόματα). */
 export const PROEPILOGES_ANOIGMATOS = Object.freeze({
@@ -21,17 +24,39 @@ export const ETIKETES = Object.freeze({ anoigma: 'Άνοιγμα φύλλων', 
 /** Ομαλή καμπύλη 0..1 (smoothstep), η ίδια με πριν. */
 export const omalo = c => c * c * (3 - 2 * c);
 
+/** Μοναδιαίοι άξονες των περιστροφών του OPN, στο πλαίσιο του γονέα του κινητού. */
+const AXONES = Object.freeze({ rx: [1, 0, 0], ry: [0, 1, 0], rz: [0, 0, 1] });
+
 /**
- * Θέση ενός κινητού για e ∈ 0..1 (0 = κλειστό, όπως χτίστηκε). Μορφή του OPN της σελίδας:
- *   {o, k:'ry', c, v}  περιστροφή γύρω από Y από c σε v (φύλλα κουφωμάτων)
- *   {o, k:'rz'|'rx', v} περιστροφή γύρω από Z / X από 0 σε v (ανακλινόμενα ντουλάπια)
- *   {o, k:'pos', v}     μετατόπιση από 0 σε v (συρτάρια, συρόμενα)
+ * Κινητό της σελίδας μελέτης → άρθρωση (ADR-0014), στο πλαίσιο του γονέα και στη μονάδα της μελέτης. Μορφή του OPN της σελίδας:
+ *   {o, k:'ry', c, v}   περιστροφή γύρω από Y από c σε v (φύλλα κουφωμάτων)· το c υπάρχει ήδη στο αντικείμενο, άρα διαδρομή v − c
+ *   {o, k:'rz'|'rx', v} περιστροφή γύρω από Z / X κατά v (ανακλινόμενα ντουλάπια)
+ *   {o, k:'pos', v}     μετατόπιση κατά v (συρτάρια, συρόμενα)· το πρόσημο μπαίνει στην κατεύθυνση, το όριο είναι το μήκος
+ * Επιστρέφει {ok: true, arthrosi} ή {ok: false, logos}, όπως το elegxosArthrosis.
  */
+export function arthrosiKinitou({ o, k, c = 0, v }) {
+  const simeio = [o.position.x, o.position.y, o.position.z];
+  if (AXONES[k]) {
+    return elegxosArthrosis({ typos: 'peristrofi', axonas: { simeio, katefthynsi: AXONES[k] }, oria: { kato: 0, pano: k === 'ry' ? v - c : v } });
+  }
+  if (k !== 'pos') return { ok: false, logos: `άγνωστο είδος κινητού «${k}»` };
+  const d = [v.x, v.y || 0, v.z], mikos = Math.hypot(...d);
+  // μηδενική διαδρομή: έγκυρο κινητό που μένει ακίνητο (η κατεύθυνση είναι αδιάφορη)
+  return elegxosArthrosis({ typos: 'olisthisi', axonas: { simeio, katefthynsi: mikos > 0 ? d : AXONES.rx }, oria: { kato: 0, pano: mikos } });
+}
+
+const kiniseis = new WeakMap();   // κινητό του OPN → η κίνησή του· φτιάχνεται την πρώτη φορά, όσο είναι ακόμη κλειστό όπως χτίστηκε
+
+/** Θέση ενός κινητού για e ∈ 0..1 (0 = κλειστό, όπως χτίστηκε), μέσω του arthroseis.js. Χωρίς έγκυρη άρθρωση μένει ακίνητο. */
 export function thesiKinitou(q, e) {
-  if (q.k === 'ry') q.o.rotation.y = q.c + (q.v - q.c) * e;
-  else if (q.k === 'rz') q.o.rotation.z = q.v * e;
-  else if (q.k === 'rx') q.o.rotation.x = q.v * e;
-  else q.o.position.set(q.v.x * e, 0, q.v.z * e);
+  let kinise = kiniseis.get(q);
+  if (!kinise) {
+    const r = arthrosiKinitou(q);
+    if (!r.ok) console.warn('[άνοιγμα φύλλων] κινητό που δεν κινείται:', r.logos);
+    kinise = r.ok ? kinisiAntikeimenou(q.o, r.arthrosi) : () => {};
+    kiniseis.set(q, kinise);
+  }
+  kinise(e);
 }
 
 /**

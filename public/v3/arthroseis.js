@@ -100,6 +100,27 @@ export function pinakas(a, timi) {
   return [R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, tx, ty, tz, 1];
 }
 
+/**
+ * Κίνηση ΟΛΟΚΛΗΡΟΥ αντικειμένου (THREE.Object3D, π.χ. ομάδα της σελίδας μελέτης) από άκαμπτη άρθρωση στο πλαίσιο του γονέα του.
+ * Κρατά τον αρχικό τοπικό μετασχηματισμό M₀ και γράφει πάντα `pinakas(a, timi) · M₀`: καμία συσσώρευση σφάλματος, και στο κλειστό
+ * επιστρέφουν ακριβώς οι αρχικές τιμές. Για κορυφές ενωμένου πλέγματος (features του IFC) υπάρχει ο elegktisKinisis.
+ * @returns {((timi:number)=>void)|null} null για τύλιγμα (όχι άκαμπτη κίνηση)
+ */
+export function kinisiAntikeimenou(o, a) {
+  if (a.typos === 'tyligma') return null;
+  o.updateMatrix();
+  const M0 = o.matrix.clone(), thesi0 = o.position.clone(), strofi0 = o.quaternion.clone(), klimaka0 = o.scale.clone();
+  return timi => {
+    if (metavliti(a, timi) === 0) {
+      o.position.copy(thesi0); o.quaternion.copy(strofi0); o.scale.copy(klimaka0); o.matrix.copy(M0);
+    } else {
+      o.matrix.fromArray(pinakas(a, timi)).multiply(M0);
+      o.matrix.decompose(o.position, o.quaternion, o.scale);
+    }
+    o.matrixWorldNeedsUpdate = true;
+  };
+}
+
 // ─── Πηγές αρθρώσεων (όλες από το IFC) ────────────────────────────────────────────────────────────────────────────────
 
 const gidTou = f => (Array.isArray(f?.gid) ? f.gid[0] : f?.gid);
