@@ -1,4 +1,4 @@
-// ΕΠΙΛ-01 (#87), σημ. 3–5: καθαρή λογική της πολλαπλής επιλογής, της ανάλυσης επιλογής, των όμοιων και του παραθύρου.
+// ΕΠΙΛ-01, σημ. 3–5: καθαρή λογική της πολλαπλής επιλογής, της ανάλυσης επιλογής, των όμοιων και του παραθύρου.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as L from '../../public/v3/logiki.js';
@@ -16,7 +16,7 @@ test('ανάλυση επιλογής: Στοιχείο = το ίδιο · Ομ�
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'stoixeio'), [1]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'omada'), [1, 0]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 2, 'omada'), [2]);
-  assert.deepEqual(L.analysiEpilogis(FEATS, 3, 'omada'), [3], 'χωρίς goneas και gid: μόνο το ίδιο, ΟΧΙ όλο το επίπεδο (#281)');
+  assert.deepEqual(L.analysiEpilogis(FEATS, 3, 'omada'), [3], 'χωρίς goneas και gid: μόνο το ίδιο, ΟΧΙ όλο το επίπεδο');
   assert.deepEqual(L.analysiEpilogis(FEATS, 4, 'orofos'), [4, 0, 1, 2, 3, 5]);
   assert.deepEqual(L.analysiEpilogis(FEATS, 9, 'orofos'), [], 'άγνωστο στοιχείο');
   assert.deepEqual(L.analysiEpilogis(FEATS, 1, 'kati'), [1], 'άγνωστη τιμή = Στοιχείο');
@@ -35,7 +35,7 @@ test('όμοια: ίδιος τύπος · χωρίς τύπο ίδια κλάσ
   assert.notEqual(L.kleidiTypou({ ifc: ['IfcWall', 'IfcSlab'] }), L.kleidiTypou({ ifc: ['IfcWall'] }), 'όγκοι από πολλά στοιχεία: λίστα');
 });
 
-// glb-klasi (bim #170 / #202): `typos` = όνομα τύπου, `ifc` = κλάση IFC, δίπλα στο `goneas`
+// glb-klasi: `typos` = όνομα τύπου, `ifc` = κλάση IFC, δίπλα στο `goneas`
 const KL = [
   { n: 'Κ1', ly: 'ΦΕΡΩΝ', ifc: 'IfcColumn', typos: 'Κ 40x40' },
   { n: 'Κ2', ly: 'ΦΕΡΩΝ_ΥΠΟΓΕΙΟΥ', ifc: 'IfcColumn', typos: 'Κ 40x40' },   // ίδιος τύπος σε άλλο επίπεδο: όμοιο
@@ -104,8 +104,8 @@ test('πλήθος επιλογής: μόνο όταν είναι πάνω απ�
   assert.equal(L.plithosEpilogis(3), '3 επιλεγμένα');
 });
 
-// ΕΠΙΛ-GID-01 (#281): κλικ σε ένα παράθυρο του P07 έπιανε όλο το επίπεδο ΚΟΥΦΩΜΑΤΑ του ορόφου
-test('#281: «Ομάδα» μόνο από GlobalId / γονέα· ποτέ επίπεδο ή όνομα (τα ονόματα επαναλαμβάνονται)', () => {
+// ΕΠΙΛ-GID-01: κλικ σε ένα παράθυρο του P07 έπιανε όλο το επίπεδο ΚΟΥΦΩΜΑΤΑ του ορόφου
+test('«Ομάδα» μόνο από GlobalId / γονέα· ποτέ επίπεδο ή όνομα (τα ονόματα επαναλαμβάνονται)', () => {
   const F = [
     { n: 'ΠΟΡΤΕΣ_3×5', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'P1', ifc: 'IfcWindow' },                   // 0 το ίδιο το παράθυρο Π1
     { n: 'Πλαίσιο', ly: 'ΚΟΥΦΩΜΑΤΑ', gid: 'm1', goneas: 'P1', ifc: 'IfcMember' },        // 1 μέρος του Π1
@@ -129,7 +129,7 @@ test('#281: «Ομάδα» μόνο από GlobalId / γονέα· ποτέ επ
   assert.equal(L.omadaStoixeiou(null), null);
 });
 
-test('#281: σήμα (IFC Tag) δίπλα στο όνομα, όταν υπάρχει', () => {
+test('Σήμα (IFC Tag) δίπλα στο όνομα, όταν υπάρχει', () => {
   assert.equal(L.simaStoixeiou({ n: 'ΠΟΡΤΕΣ_3×5', tag: ' Κ2.01 ' }), 'Κ2.01');
   assert.equal(L.simaStoixeiou({ n: 'ΠΟΡΤΕΣ_3×5' }), '');
   assert.equal(L.simaStoixeiou({ tag: 12 }), '');

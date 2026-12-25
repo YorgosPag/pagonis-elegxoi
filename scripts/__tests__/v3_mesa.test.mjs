@@ -1,4 +1,4 @@
-// 3D-ΜΕΣΑ-01 (#44), φάση 1: «Μπες μέσα» σε χώρο — θέση ματιού, περπάτημα με όρια, ματιά, έξοδος, ανθρωπάκι.
+// 3D-ΜΕΣΑ-01, φάση 1: «Μπες μέσα» σε χώρο — θέση ματιού, περπάτημα με όρια, ματιά, έξοδος, ανθρωπάκι.
 import './v3_three.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -213,7 +213,7 @@ test('canvas: σύρσιμο = ματιά (η κίνηση δεν φτάνει �
   assert.ok(!fage, 'μετά την έξοδο: η ροδέλα ξαναπάει στην πλοήγηση (κανένας ακροατής)');
 });
 
-test('#448 κλικ μέσα = επιλογή του viewer (πάτημα / άφημα φτάνουν στον καμβά)· σύρσιμο πάνω από το όριο = ματιά', () => {
+test('Κλικ μέσα = επιλογή του viewer (πάτημα / άφημα φτάνουν στον καμβά)· σύρσιμο πάνω από το όριο = ματιά', () => {
   const v3 = psevtoV3(), { goneas, canvas } = psevtoDom();
   // ο «viewer»: επιλογή όπως το epilogi.js (κλικ ≤ 5 px), ακροατές στον καμβά
   const epiloges = [];
@@ -255,7 +255,7 @@ test('#448 κλικ μέσα = επιλογή του viewer (πάτημα / άφ
   m2.exodos();
 });
 
-test('#448 ροδέλα προς τα έξω: αρκετά δόντια ⇒ έξοδος όπως το «Έξοδος» (otanVgei, κάμερα πίσω)· μέσα / παύση μηδενίζουν', () => {
+test('Ροδέλα προς τα έξω: αρκετά δόντια ⇒ έξοδος όπως το «Έξοδος» (otanVgei, κάμερα πίσω)· μέσα / παύση μηδενίζουν', () => {
   assert.deepEqual({ ...EXODOS_RODELAS }, { dontia: 8, dontiaStoOrio: 3, pausiMs: 800 });
   assert.equal(dontiaRodelas({ deltaY: 100 }), 1);
   assert.equal(dontiaRodelas({ deltaY: 25 }), 0.25, 'touchpad: κλάσμα δοντιού');
@@ -391,7 +391,7 @@ test('ανθρωπάκι: άφημα χωρίς pointer capture (το pointerup 
   aposyndese();
 });
 
-// ΑΝΘΡ-ΣΥΡΣΗ (#448): DOM με createElement, για το εικονίδιο που ακολουθεί τον δείκτη
+// ΑΝΘΡ-ΣΥΡΣΗ: DOM με createElement, για το εικονίδιο που ακολουθεί τον δείκτη
 function domSyrsis() {
   const d = psevtoDom();
   const eggET = Object.assign(new EventTarget(), d.egg);
@@ -413,7 +413,7 @@ function domSyrsis() {
 }
 const thesiFantasmatos = (f, m = ENDEIXI_SYRSIS.megethos) => [parseFloat(f.style.left) + m / 2, parseFloat(f.style.top) + m / 2];
 
-test('ΑΝΘΡ-ΣΥΡΣΗ (#448): όσο σέρνεις το εικονίδιο ακολουθεί τον δείκτη, grabbing, ένδειξη έγκυρο / άκυρο, άφημα ⇒ μέσα', () => {
+test('ΑΝΘΡ-ΣΥΡΣΗ: όσο σέρνεις το εικονίδιο ακολουθεί τον δείκτη, grabbing, ένδειξη έγκυρο / άκυρο, άφημα ⇒ μέσα', () => {
   const D = domSyrsis();
   const v3 = Object.assign(psevtoV3(), kameraPano());
   const aposyndese = anthropaki(v3, { lavi: D.lavi, canvas: D.canvas, feats: () => feats, otanMpei: a => D.mpikan.push(a) });
@@ -463,7 +463,7 @@ test('ΑΝΘΡ-ΣΥΡΣΗ (#448): όσο σέρνεις το εικονίδιο 
   aposyndese();
 });
 
-test('ΑΝΘΡ-ΣΥΡΣΗ (#448): άκυρο άφημα ⇒ τίποτα, το εικονίδιο γυρίζει στο κουμπί και σβήνει· αφή· παράμετροι', async () => {
+test('ΑΝΘΡ-ΣΥΡΣΗ: άκυρο άφημα ⇒ τίποτα, το εικονίδιο γυρίζει στο κουμπί και σβήνει· αφή· παράμετροι', async () => {
   const D = domSyrsis();
   const v3 = Object.assign(psevtoV3(), kameraPano());
   const aposyndese = anthropaki(v3, { lavi: D.lavi, canvas: D.canvas, feats: () => feats, otanMpei: a => D.mpikan.push(a),
@@ -530,7 +530,7 @@ test('φάση 3: τοίχοι σταματούν το περπάτημα, οι 
   assert.deepEqual(empodiaApoFeats(null, L), { toixoi: [], portes: [] });
 });
 
-test('#448 ύψος ματιού: προεπιλογή 1,70· ?matia= από το URL· εκτός ορίων ⇒ κόβεται· όρια παράμετροι', () => {
+test('Ύψος ματιού: προεπιλογή 1,70· ?matia= από το URL· εκτός ορίων ⇒ κόβεται· όρια παράμετροι', () => {
   assert.equal(YPSOS_MATIOU, 1.7);
   assert.deepEqual({ ...ORIA_MATIOU }, { min: 0.9, max: 2.0 });
   assert.equal(ypsosApoUrl(''), 1.7, 'χωρίς ?matia= ⇒ προεπιλογή');
@@ -548,7 +548,7 @@ test('#448 ύψος ματιού: προεπιλογή 1,70· ?matia= από τ�
   assert.equal(yMatiou([0, L, 0, 1, L + 1.5, 1], 2), L + 1.4, 'ποτέ πάνω από το ταβάνι');
 });
 
-test('#448 ύψος ματιού: η αλλαγή όσο είσαι μέσα μετακινεί την κάμερα στο νέο ύψος (ίδια θέση και ματιά)', () => {
+test('Ύψος ματιού: η αλλαγή όσο είσαι μέσα μετακινεί την κάμερα στο νέο ύψος (ίδια θέση και ματιά)', () => {
   const v3 = psevtoV3();
   const m = mpesMesa(v3, { feats, xoros: 0, ypsos: 1.2 });
   const dapedo = feats[0].bb[1];
@@ -570,7 +570,7 @@ test('#448 ύψος ματιού: η αλλαγή όσο είσαι μέσα μ�
   assert.equal(v3.kliseis.length, n, 'έξω: τίποτα');
 });
 
-// --- #44 (ΟΥΡΑ-02): κλείδωμα δείκτη, όπως τα PointerLockControls του three.js
+// --- ΟΥΡΑ-02: κλείδωμα δείκτη, όπως τα PointerLockControls του three.js
 function psevtoDomKleidoma() {
   const D = psevtoDom();
   const egg = Object.assign(new EventTarget(), D.egg, {
@@ -585,7 +585,7 @@ function psevtoDomKleidoma() {
   return { ...D, egg, aitimata: () => aitimata };
 }
 
-test('#44 κλείδωμα δείκτη: διπλό κλικ κλειδώνει, το ποντίκι γυρίζει τη ματιά χωρίς σύρσιμο, Esc ξεκλειδώνει, δεύτερο Esc βγάζει', () => {
+test('Κλείδωμα δείκτη: διπλό κλικ κλειδώνει, το ποντίκι γυρίζει τη ματιά χωρίς σύρσιμο, Esc ξεκλειδώνει, δεύτερο Esc βγάζει', () => {
   const v3 = psevtoV3(), D = psevtoDomKleidoma();
   const m = mpesMesa(v3, { canvas: D.canvas, feats, xoros: 0 });
   assert.equal(m.klidomeno, false);
@@ -621,7 +621,7 @@ test('#44 κλείδωμα δείκτη: διπλό κλικ κλειδώνει,
   assert.ok(m.energo);
 });
 
-test('#44 κλείδωμα δείκτη: έξοδος ξεκλειδώνει, μετά την έξοδο κανένας ακροατής, kleidoma: false ⇒ καθόλου', async () => {
+test('Κλείδωμα δείκτη: έξοδος ξεκλειδώνει, μετά την έξοδο κανένας ακροατής, kleidoma: false ⇒ καθόλου', async () => {
   const v3 = psevtoV3(), D = psevtoDomKleidoma();
   const m = mpesMesa(v3, { canvas: D.canvas, feats, xoros: 0 });
   D.goneas.dispatchEvent(gegonos('dblclick', {}, D.canvas));
@@ -649,8 +649,8 @@ test('#44 κλείδωμα δείκτη: έξοδος ξεκλειδώνει, μ
   m3.exodos();
 });
 
-// #579: η ακτίνα επιλογής, όσο ο δείκτης είναι κλειδωμένος, πάει πάντα από το κέντρο του καμβά
-test('#579 ypologismosNdc: κλειδωμένο ⇒ πάντα κέντρο (0, 0) όσο κι αν είναι παγωμένο το clientX/clientY· ξεκλείδωτο ⇒ ίδιο με πριν', () => {
+// Η ακτίνα επιλογής, όσο ο δείκτης είναι κλειδωμένος, πάει πάντα από το κέντρο του καμβά
+test('ypologismosNdc: κλειδωμένο ⇒ πάντα κέντρο (0, 0) όσο κι αν είναι παγωμένο το clientX/clientY· ξεκλείδωτο ⇒ ίδιο με πριν', () => {
   const D = psevtoDomKleidoma();
   assert.deepEqual(ypologismosNdc(D.canvas, 150, 20), [0.5, 0.6], 'ξεκλείδωτο: κανονικός υπολογισμός per-pixel');
 
@@ -663,12 +663,12 @@ test('#579 ypologismosNdc: κλειδωμένο ⇒ πάντα κέντρο (0, 
   assert.deepEqual(ypologismosNdc(D.canvas, 150, 20), [0.5, 0.6], 'μετά το ξεκλείδωμα: ξανά ο κανονικός υπολογισμός');
 });
 
-test('#44 KLEIDOMA_DEIKTI στο πακέτο', async () => {
+test('KLEIDOMA_DEIKTI στο πακέτο', async () => {
   const { KLEIDOMA_DEIKTI } = await import('../../public/v3/mesa.js');
   assert.ok(Object.isFrozen(KLEIDOMA_DEIKTI) && KLEIDOMA_DEIKTI.esc_ms > 0);
 });
 
-// #579: σταυρόνημα στο κέντρο + υπενθύμιση «Esc», μόνο όσο ο δείκτης είναι κλειδωμένος
+// Σταυρόνημα στο κέντρο + υπενθύμιση «Esc», μόνο όσο ο δείκτης είναι κλειδωμένος
 function psevtoDomKleidomaMeDom() {
   const D = psevtoDomKleidoma();
   const afairethikan = [];
@@ -683,7 +683,7 @@ function psevtoDomKleidomaMeDom() {
   return { ...D, paidia, afairethikan };
 }
 
-test('#579 σταυρόνημα + υπενθύμιση Esc: κρυφά αρχικά, εμφανίζονται στο κλείδωμα, κρύβονται στο ξεκλείδωμα, φεύγουν στην έξοδο', () => {
+test('Σταυρόνημα + υπενθύμιση Esc: κρυφά αρχικά, εμφανίζονται στο κλείδωμα, κρύβονται στο ξεκλείδωμα, φεύγουν στην έξοδο', () => {
   const v3 = psevtoV3(), D = psevtoDomKleidomaMeDom();
   const m = mpesMesa(v3, { canvas: D.canvas, feats, xoros: 0 });
   assert.equal(D.paidia.length, 2, 'μπήκαν το σταυρόνημα και η υπενθύμιση');

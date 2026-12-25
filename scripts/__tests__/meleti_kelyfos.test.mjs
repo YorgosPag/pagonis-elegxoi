@@ -1,4 +1,4 @@
-// #117: η σελίδα μελέτης (public/meleti.html, από το scripts/meleti.mjs) φορτώνει από νωρίς το κοινό κέλυφος kelyfos.js.
+// Η σελίδα μελέτης (public/meleti.html, από το scripts/meleti.mjs) φορτώνει από νωρίς το κοινό κέλυφος kelyfos.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -19,7 +19,7 @@ test('το kelyfos.js είναι σκέτο module: φορτώνεται χωρ�
   assert.equal(m.syndesmos('meleti', '?ergo=k'), '/meleti.html?ergo=k');
 });
 
-// ΜΕΛ-3D (#65): ο viewer v3 στη σελίδα μελέτης θέλει τον ίδιο importmap με τη σελίδα ελέγχων, πριν από κάθε module.
+// ΜΕΛ-3D: ο viewer v3 στη σελίδα μελέτης θέλει τον ίδιο importmap με τη σελίδα ελέγχων, πριν από κάθε module.
 test('η αρχή της σελίδας μελέτης έχει τον importmap του three (τοπικά, χωρίς CDN) πριν από κάθε module', () => {
   const im = arxi.indexOf('<script type="importmap">');
   assert.ok(im >= 0);
@@ -43,8 +43,8 @@ test('στο κινητό το «▤ Πίνακες» της σελίδας μπ
   for (const id of ['tdockb', 'tclose']) assert.ok(html.includes(`id="${id}"`), `υπάρχει το #${id}`);
 });
 
-// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466, με τη διόρθωση της 23/12): ένα 3D, ο v3 με το IFC. Η εμφάνιση του σχηματικού μένει ως στυλ προβολής
-// (προεπιλογή «Σχηματικό»)· οι στρώσεις της μελέτης μπαίνουν στον v3. ΦΕΡ-ΜΕΛ-01 (#532): το αντίγραφο walls3d / beams
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (με τη διόρθωση της 23/12): ένα 3D, ο v3 με το IFC. Η εμφάνιση του σχηματικού μένει ως στυλ προβολής
+// (προεπιλογή «Σχηματικό»)· οι στρώσεις της μελέτης μπαίνουν στον v3. ΦΕΡ-ΜΕΛ-01: το αντίγραφο walls3d / beams
 // αποσύρθηκε από το 3D (Κ-099)· το κέλυφος μόνο από το IFC.
 test('η σελίδα μελέτης ανοίγει τον v3 με στυλ «Σχηματικό», με τις στρώσεις και τον έλεγχο έκδοσης', () => {
   const html = ana('public/meleti.html');
@@ -59,12 +59,12 @@ test('η σελίδα μελέτης ανοίγει τον v3 με στυλ «Σ
 test('ένας κώδικας στρώσεων για τον v3 και για το παλιό σχηματικό (όχι αντίγραφο)', () => {
   const html = ana('public/meleti.html');
   assert.equal(html.split('const stroseisMeletis=(T,IN,PL,G3,ktirio,opt={})=>{').length - 1, 1);
-  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null,{xorisFylla:true})'), 'στον v3: χωρίς κτίριο από το αντίγραφο και χωρίς εικονικά φύλλα (#492α)');
-  assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,null)'), 'στο εφεδρικό σχηματικό: επίσης χωρίς κτίριο (#532)');
+  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null,{xorisFylla:true})'), 'στον v3: χωρίς κτίριο από το αντίγραφο και χωρίς εικονικά φύλλα');
+  assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,null)'), 'στο εφεδρικό σχηματικό: επίσης χωρίς κτίριο');
   assert.equal(html.split('CURK=FKEY(f)').length - 1, 1, 'τα έπιπλα του 3D χτίζονται σε ένα μόνο σημείο');
 });
 
-// ΦΕΡ-ΜΕΛ-01 (#532, Κ-099): κανένα διπλό mesh. Τοίχοι, δοκοί, πλάκες, εξώστης, στηθαία, πρέκια και κάσες στο 3D έρχονται
+// ΦΕΡ-ΜΕΛ-01 (Κ-099): κανένα διπλό mesh. Τοίχοι, δοκοί, πλάκες, εξώστης, στηθαία, πρέκια και κάσες στο 3D έρχονται
 // ΜΟΝΟ από το GLB του IFC (με GlobalId)· η σελίδα δεν χτίζει δικά της από το χειροποίητο αντίγραφο (walls3d / beams / …).
 test('ΦΕΡ-ΜΕΛ-01: το 3D της σελίδας δεν χτίζει φέροντα / κέλυφος από το αντίγραφο (κανένα διπλό mesh με το IFC)', () => {
   const html = ana('public/meleti.html');
@@ -94,7 +94,7 @@ test('ο τονισμός της όψης τοίχου χτίζεται με τ�
   assert.ok(html.includes("WVM('Η όψη τοίχου δεν γίνεται"), 'μήνυμα στον χρήστη όταν λείπει το πλαίσιο της μελέτης');
 });
 
-test('κανένα σταθερό κείμενο μοντέλου στο κέλυφος: η δοκός από τα IfcBeam, τα ύψη παράμετροι (#466, ΑΛΛΑΓΕΣ σημ. 7)', () => {
+test('κανένα σταθερό κείμενο μοντέλου στο κέλυφος: η δοκός από τα IfcBeam, τα ύψη παράμετροι (ΑΛΛΑΓΕΣ σημ. 7)', () => {
   const html = ana('public/meleti.html');
   for (const x of ['+8,50', 'καθαρό 2,40', 'ΚΥΡΙΟ 14/12', "?145:s.tag==='Φ4'?200:270", "?145:q.tag==='Φ4'?200:262", 'cam[1],150]', 'cam[0],150,'])
     assert.ok(!html.includes(x), `δεν υπάρχει πια: ${x}`);
@@ -103,7 +103,7 @@ test('κανένα σταθερό κείμενο μοντέλου στο κέλ�
   assert.ok(html.includes('const dk=V3P.dokaria&&V3P.dokaria();if(dk)DOKL.textContent=keimenoDokou(dk)'), 'η ετικέτα της κάτοψης από το IFC');
 });
 
-// #493 (ΜΕΛ-ΑΝΑΠΤ-01): η αλλαγή όψης κρύβει ΚΑΙ τον v3, όχι μόνο το παλιό #three.
+// ΜΕΛ-ΑΝΑΠΤ-01: η αλλαγή όψης κρύβει ΚΑΙ τον v3, όχι μόνο το παλιό #three.
 test('τα Αναπτύγματα (openElev) κρύβουν τον v3· το 3D και η Κάτοψη τον δείχνουν / κρύβουν από τον ίδιο δρόμο (setMode → v3Meletis)', () => {
   const html = ana('public/meleti.html');
   const i = html.indexOf('function openElev(');
@@ -112,7 +112,7 @@ test('τα Αναπτύγματα (openElev) κρύβουν τον v3· το 3D 
   assert.ok(html.includes("if(neo3(m)){document.getElementById('three').hidden=true;return v3Meletis(true)}v3Meletis(false);"), 'το setMode δείχνει / κρύβει τον v3');
 });
 
-// #492 (α): στο v3 τα φύλλα των ανοιγμάτων είναι του IFC· τα εικονικά της μελέτης δεν φτιάχνονται.
+// Στο v3 τα φύλλα των ανοιγμάτων είναι του IFC· τα εικονικά της μελέτης δεν φτιάχνονται.
 test('τα εικονικά φύλλα ανοιγμάτων της μελέτης δεν φτιάχνονται στον v3 (μόνο στο παλιό σχηματικό)', () => {
   const html = ana('public/meleti.html');
   assert.equal(html.split('if(!a.h||opt.xorisFylla)return;').length - 1, 1);
@@ -120,7 +120,7 @@ test('τα εικονικά φύλλα ανοιγμάτων της μελέτη�
   assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,'), 'το παλιό σχηματικό δεν περνά την επιλογή: κρατά τα φύλλα του');
 });
 
-// #497: η επιλογή στοιχείων των στρώσεων ζει στο epilogi_stroseon.js, όχι στο κέλυφος.
+// Η επιλογή στοιχείων των στρώσεων ζει στο epilogi_stroseon.js, όχι στο κέλυφος.
 test('το κλικ σε στοιχείο των στρώσεων περνά από το κοινό module του v3 (όχι δικός ακροατής στο κέλυφος)', () => {
   const html = ana('public/meleti.html');
   assert.ok(!html.includes('pickStroseis'), 'ο δικός του ακροατής του κελύφους έφυγε');

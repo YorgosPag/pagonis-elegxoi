@@ -41,7 +41,7 @@ export function grammiEpilogis(ctx) {
   grammi.setAttribute('aria-label', 'Επιλογή στο 3D');
   Object.assign(grammi.style, {
     // κάτω από το όνομα του ορόφου· ποτέ πάνω από τον κύβο πλοήγησης (kyvos.js: 96 px + 10 px δεξιά), ούτε όταν αναδιπλώνεται
-    position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
+    position: 'absolute', left: '10px', top: '56px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
     display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: token('radius', 'grammi'),
     background: token('color', 'grammi-fonto'), color: token('color', 'grammi-keimeno'), font: 'var(--fw-semibold) var(--fs-sm)/1.3 var(--font)', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
   });
@@ -96,7 +96,7 @@ export function grammiEpilogis(ctx) {
   const diploApom = !!egg.querySelector?.('#v3apom') || typeof ctx.apomonose !== 'function';
   apomonosi.addEventListener('click', e => { e.stopPropagation(); ctx.apomonose?.(); });
   function apomonosiKatastasi() {
-    const nai = !!ctx.epilogi.trexousa;
+    const nai = !!ctx.epilogi.trexousa || !!ctx.epilogi.api.xeno?.();   // ΜΕΛ-ΕΠΙΛ-03: και το ξένο επιλεγμένο
     apomonosi.setAttribute('aria-disabled', String(!nai));   // όχι disabled: το πάτημα χωρίς επιλογή εξηγεί τι λείπει
     apomonosi.style.opacity = nai ? '' : '0.5';
     apomonosi.title = nai ? 'Απομόνωση της επιλογής σε μικρό παράθυρο 3D' : 'Επίλεξε πρώτα στοιχείο στο 3D ή στο δέντρο: δείχνεται μόνο του σε μικρό παράθυρο 3D';
@@ -127,6 +127,7 @@ export function grammiEpilogis(ctx) {
   }
   const off = [
     ev.on('epilogi', p => { plithos.textContent = plithosEpilogis(p?.plithos || 0); omoiaKatastasi(); apomonosiKatastasi(); }),
+    ev.on('xeno', x => { if (x || !ctx.epilogi.trexousa) plithos.textContent = plithosEpilogis(x ? 1 : 0); apomonosiKatastasi(); }),
     ev.on('analysi', t => { analysi.value = t; }),
     ev.on('voitheiaPliktron', nai => { voitheia.setAttribute('aria-pressed', String(!!nai)); }),
     ev.on('ergaleio', o => {
