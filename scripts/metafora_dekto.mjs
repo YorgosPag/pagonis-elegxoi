@@ -18,12 +18,12 @@ export const gitStoFakelo = fakelos => args => spawnSync('git', ['-C', fakelos, 
 export async function metaferetaiDekto({ git, palio, neo, main }) {
   const oxi = giati => ({ metaferetai: false, giati });
   if (![palio, neo, main].every(s => SHA.test(String(s)))) return oxi('λείπει πλήρες sha');
-  const trexe = async (...args) => {
+  const exodos = async (...args) => {
     const r = await git(args);
     if (r.status !== 0) throw new Error(`git ${args[0]}: κωδικός ${r.status}`);
     return r.stdout;
   };
-  const grammes = async (...args) => String(await trexe(...args)).trim().split(/\s+/);
+  const grammes = async (...args) => String(await exodos(...args)).trim().split(/\s+/);
   try {
     const [, ...goneis] = await grammes('rev-list', '--parents', '-n', '1', neo);
     if (goneis.length !== 2 || goneis[0] !== palio) return oxi('το νέο commit δεν είναι μία συγχώνευση πάνω στην ελεγμένη έκδοση');
@@ -36,9 +36,33 @@ export async function metaferetaiDekto({ git, palio, neo, main }) {
     if (dentro !== dentroNeo) return oxi('η συγχώνευση έχει αλλαγές με το χέρι');
     const vaseis = await grammes('merge-base', '--all', palio, apoMain);
     if (vaseis.length !== 1) return oxi('περισσότερες από μία κοινές βάσεις με το main');
-    const prin = Buffer.from(await trexe(...DIFF, vaseis[0], palio));
-    const meta = Buffer.from(await trexe(...DIFF, apoMain, neo));
+    const prin = Buffer.from(await exodos(...DIFF, vaseis[0], palio));
+    const meta = Buffer.from(await exodos(...DIFF, apoMain, neo));
     if (!prin.equals(meta)) return oxi('το main άλλαξε αρχείο που αλλάζει και το PR');
     return { metaferetai: true, giati: null };
+  } catch (e) { return oxi(String(e?.message ?? e).slice(0, 200)); }
+}
+
+/** Τόσες διαδοχικές ενημερώσεις ελέγχονται πίσω από το neo· περισσότερες = δεν μεταφέρεται. */
+export const ORIO_KRIKON = 5;
+
+/** Αλυσίδα ενημερώσεων palio → … → neo: ΚΑΘΕ κρίκος περνά όλους τους όρους της metaferetaiDekto. Ένας που δεν περνά αρκεί
+ *  για να μη μεταφερθεί τίποτα. Δεν κρατά κατάσταση: μετά από επανεκκίνηση βγαίνει η ίδια απάντηση από το git. */
+export async function metaferetaiAlysida({ git, palio, neo, main }) {
+  const oxi = giati => ({ metaferetai: false, giati });
+  if (![palio, neo, main].every(s => SHA.test(String(s)))) return oxi('λείπει πλήρες sha');
+  try {
+    let trexon = neo;
+    for (let i = 0; i < ORIO_KRIKON; i++) {
+      const r = await git(['rev-list', '--parents', '-n', '1', trexon]);
+      if (r.status !== 0) return oxi(`git rev-list: κωδικός ${r.status}`);
+      const proigoumeno = String(r.stdout).trim().split(/\s+/)[1];
+      if (!SHA.test(String(proigoumeno))) break;
+      const krikos = await metaferetaiDekto({ git, palio: proigoumeno, neo: trexon, main });
+      if (!krikos.metaferetai) return oxi(`${trexon.slice(0, 7)}: ${krikos.giati}`);
+      if (proigoumeno === palio) return krikos;
+      trexon = proigoumeno;
+    }
+    return oxi('η νέα έκδοση δεν βγαίνει από την ελεγμένη μόνο με ενημερώσεις από το main');
   } catch (e) { return oxi(String(e?.message ?? e).slice(0, 200)); }
 }

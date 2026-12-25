@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gitStoFakelo, metaferetaiDekto } from '../metafora_dekto.mjs';
+import { ORIO_KRIKON, gitStoFakelo, metaferetaiAlysida, metaferetaiDekto } from '../metafora_dekto.mjs';
 
 let f, palio, mainAllo, mainIdio, mainSygkrousi;
 const g = (...a) => execFileSync('git', ['-C', f, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
@@ -63,4 +63,48 @@ test('σφάλμα του git ή ελλιπές sha ⇒ δεν μεταφέρε�
   assert.match((await krine('abc', mainAllo)).giati, /sha/);
   const r = await metaferetaiDekto({ git: () => { throw new Error('χωρίς git'); }, palio, neo: palio, main: mainAllo });
   assert.deepEqual(r, { metaferetai: false, giati: 'χωρίς git' });
+});
+
+/** Το main προχωρά n φορές σε άλλο αρχείο και το PR ενημερώνεται κάθε φορά· allagi(i) γράφει κάτι με το χέρι στον κρίκο i. */
+const alysida = (n, allagi = () => false) => {
+  let main = mainAllo, pr = palio;
+  for (let i = 0; i < n; i++) {
+    apo(main); grapse('c.txt', `γ ${i}\n`); main = commit(`main ${i}`);
+    apo(pr); g('merge', '-q', '--no-ff', '--no-edit', main);
+    if (allagi(i)) { g('add', '-A'); g('commit', '-q', '--amend', '--no-edit'); }
+    pr = g('rev-parse', 'HEAD');
+  }
+  return { neo: pr, main };
+};
+const krineAlysida = (a, git = gitStoFakelo(f)) => metaferetaiAlysida({ git, palio, ...a });
+
+test('αλυσίδα: δύο διαδοχικές καθαρές ενημερώσεις ⇒ μεταφέρεται, ενώ ο απλός έλεγχος δεν τις δέχεται', async () => {
+  const a = alysida(2);
+  assert.deepEqual(await krineAlysida(a), { metaferetai: true, giati: null });
+  assert.equal((await krine(a.neo, a.main)).metaferetai, false);
+});
+
+test('αλυσίδα: αλλαγή με το χέρι στον μεσαίο κρίκο ⇒ δεν μεταφέρεται, κι ας είναι καθαρός ο τελευταίος', async () => {
+  const a = alysida(3, i => i === 1 && (grapse('kryfo.txt', 'κρυφό\n'), true));
+  assert.match((await krineAlysida(a)).giati, /με το χέρι/);
+});
+
+test('αλυσίδα: απλό commit ανάμεσα, ή περισσότεροι κρίκοι από το όριο ⇒ δεν μεταφέρεται', async () => {
+  apo(sygxoneuse(mainAllo)); grapse('d.txt', 'δ\n'); commit('νέα δουλειά');
+  apo(g('rev-parse', 'HEAD')); const dikoMou = g('rev-parse', 'HEAD');
+  apo(mainAllo); grapse('e.txt', 'ε\n'); const main = commit('main: ε');
+  apo(dikoMou); g('merge', '-q', '--no-ff', '--no-edit', main);
+  assert.match((await krineAlysida({ neo: g('rev-parse', 'HEAD'), main })).giati, /δεν είναι μία συγχώνευση/);
+  assert.match((await krineAlysida(alysida(ORIO_KRIKON + 1))).giati, /δεν βγαίνει/);
+});
+
+test('επανεκκίνηση: κομμένη κλήση git σε οποιοδήποτε σημείο ⇒ όχι, ποτέ εικασία· ο νέος έλεγχος από την αρχή ⇒ ίδια απάντηση', async () => {
+  const a = alysida(2), git = gitStoFakelo(f);
+  let kliseis = 0; await krineAlysida(a, x => { kliseis++; return git(x); });
+  for (let koph = 0; koph < kliseis; koph++) {
+    let i = 0;
+    const kommeno = x => (i++ === koph ? { status: null, stdout: null, error: new Error('ETIMEDOUT') } : git(x));
+    assert.equal((await krineAlysida(a, kommeno)).metaferetai, false, `κοπή στην κλήση ${koph}`);
+  }
+  assert.equal((await krineAlysida(a)).metaferetai, true);
 });
