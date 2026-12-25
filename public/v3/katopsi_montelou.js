@@ -1,4 +1,4 @@
-// ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): η κάτοψη που βγαίνει από το μοντέλο (IFC → pagonis_bim katopseis-dxf → scripts/katopsi_montelou.mjs)
+// ΚΑΤ-ΜΟΝΤΕΛΟ-01: η κάτοψη που βγαίνει από το μοντέλο (IFC → pagonis_bim katopseis-dxf → scripts/katopsi_montelou.mjs)
 // ως στρώση της κάτοψης 2D, πάνω από το DWG της προμελέτης. Όπως το «underlay» του Revit / ArchiCAD και η σύγκριση με
 // επικάλυψη του BIMcollab: τρεις καταστάσεις «DWG προμελέτης» / «Κάτοψη μοντέλου» / «Και τα δύο (σύγκριση)», ίδιος επιλογέας
 // ορόφου, ίδιο pan / zoom (ίδιο SVG, ίδιες συντεταγμένες σε μέτρα, y προς τα πάνω όπως το katopsi.js).

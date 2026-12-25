@@ -1,5 +1,5 @@
 // Κοινά του v3 για τα δεδομένα GLB (χωρίς three.js, δοκιμάζονται στο node): bytes από τη μορφή της βάσης, sha256 και τα
-// features (extras) ενός GLB. Τα χρησιμοποιούν ο pyrinas.js (όροφοι, χώροι) και η σελίδα μελέτης (meleti3d_selida.js, #65).
+// features (extras) ενός GLB. Τα χρησιμοποιούν ο pyrinas.js (όροφοι, χώροι) και η σελίδα μελέτης (meleti3d_selida.js).
 
 /** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array ή {sha, b64} (σχήμα της βάσης /montela). */
 export async function seBytes(d) {
