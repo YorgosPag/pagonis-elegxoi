@@ -209,6 +209,17 @@ export function deseApofygiEtiketon(cv, THREE, omada, v3) {
   return () => { ac.abort(); clearTimeout(t); if (typeof xe === 'function') xe(); };
 }
 
+/** ΜΕΛ-ΕΠΙΛ-03: τα πλέγματα (Mesh) ενός στοιχείου των στρώσεων (userData.i), χωρίς ετικέτες και περιγράμματα. */
+export function plegmataStoixeiou(omada, i) {
+  const ap = [];
+  omada?.traverse?.(o => { if (o.isMesh && o.userData?.i === i && !o.userData?.perigramma) ap.push(o); });
+  return ap;
+}
+/** ΜΕΛ-ΕΠΙΛ-03: όνομα στοιχείου των στρώσεων για τον τίτλο της επιλογής (userData.titlos / όνομα, αλλιώς γενικό). */
+export function titlosStoixeiou(omada, i) {
+  const o = plegmataStoixeiou(omada, i)[0];
+  return o?.userData?.titlos || o?.name || `Στοιχείο μελέτης ${i}`;
+}
 /** ΕΠΙΚ-3D-01: το μήνυμα της σελίδας μελέτης· κρυφό όταν είναι άδειο (καμία κενή θέση στη ροή κάτω αριστερά). */
 function grapseMinima(m, t) { m.textContent = t; m.hidden = !t; }
 
@@ -331,8 +342,17 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     apot.plaisio = p; apot.stroseis = omada; apot.THREE = THREE;
     const cv = apot.v3.eswteriko?.renderer?.domElement;
     if (typeof otanEpilogi === 'function' && cv) {
-      apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan: otanEpilogi,
-        sxediase: () => apot.v3.sxediase?.(), prinEpilogi: () => fan?.api.katharise() });   // ΜΕΛ-ΕΠΙΛ-02: πέρασμα + τέλος του «Δείξε»
+      // ΜΕΛ-ΕΠΙΛ-03: μία επιλογή με το IFC: το έπιπλο μπαίνει ως «ξένο» στην επιλογή του v3 (Esc, Εστίαση, Απομόνωση),
+      // το κλικ σε αυτό δεν φτάνει στο IFC από πίσω και ό,τι είναι πίσω από τοίχο δεν πιάνεται.
+      const ep = apot.v3.epilogi;
+      const otan = i => {
+        ep?.xeno?.({ kleidi: `meleti#${i}`, titlos: titlosStoixeiou(omada, i), objs: plegmataStoixeiou(omada, i),
+          katharise: () => { if (apot.xeEpilogi?.epilegmeno?.() === i) { apot.xeEpilogi.katharise(); apot.v3.sxediase?.(); } } });
+        otanEpilogi(i);
+      };
+      apot.xeEpilogi = deseEpilogiStroseon(cv, { pare: () => ({ THREE, camera: apot.v3.eswteriko.camera, riza: omada }), otan,
+        sxediase: () => apot.v3.sxediase?.(), prinEpilogi: () => fan?.api.katharise(),   // ΜΕΛ-ΕΠΙΛ-02: πέρασμα + τέλος του «Δείξε»
+        empodio: typeof ep?.empodio === 'function' ? (x, y) => ep.empodio(x, y) : () => null, stamata: !!ep?.xeno });
     }
     if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3);
     // ΣΗΜΕΙΑ-HOVER-01: λαβές του κουτιού τομής και σημεία Η/Μ: υπόδειξη στο πέρασμα + υπόμνημα χρωμάτων
@@ -443,7 +463,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       if (!v || !apot?.stroseis || !apot.THREE) return false;
       if (fan?.omada !== apot.stroseis) {
         fan?.api.katastrofi();
-        fan = { omada: apot.stroseis, otan: null, api: fantasma3d({ THREE: apot.THREE, v3: v, plaisio: apot.plaisio, orofos: apot.orofos, omada: apot.stroseis, doc, otanKatharistei: () => fan?.otan?.(), prin: () => apot.xeEpilogi?.katharise?.() }) };
+        fan = { omada: apot.stroseis, otan: null, api: fantasma3d({ THREE: apot.THREE, v3: v, plaisio: apot.plaisio, orofos: apot.orofos, omada: apot.stroseis, doc, otanKatharistei: () => fan?.otan?.(), prin: () => { apot.xeEpilogi?.katharise?.(); v?.epilogi?.xeno?.(null); } }) };
       }
       fan.otan = otanKatharistei;
       return fan.api.deixe(s);
