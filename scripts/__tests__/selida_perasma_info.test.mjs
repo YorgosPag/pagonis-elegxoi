@@ -8,7 +8,7 @@ import { anoixeSelida, vresChromium, klasiko3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 import './v3_three.mjs';
 
-const { keimenoPerasmatos } = await import('../../public/v3/perasma.js');
+const { keimenoPerasmatos, INFO_MS } = await import('../../public/v3/perasma.js');
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -41,9 +41,16 @@ test('ετικέτα στο πέρασμα: μετά από ακινησία · 
     const [x, y] = await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
 
     // ακινησία: πρώτα τίποτα (να μην αναβοσβήνει), μετά η ετικέτα, κάτω δεξιά από τον δείκτη (δεν τον καλύπτει)
-    await pontiki('mouseMoved', x, y); await yp(150);
-    assert.equal(await info(), '', 'όχι αμέσως');
-    await yp(500);
+    // #748: μετριέται στη σελίδα (χρόνος κίνησης → χρόνος εμφάνισης), όχι με ύπνο του τεστ: ανεξάρτητο από τον φόρτο του υπολογιστή
+    await s.trexe(`window.__kinisiT = null; window.__infoT = null;
+      addEventListener('pointermove', () => { __kinisiT = performance.now(); __infoT = null; }, true);
+      new MutationObserver(() => { const e = document.querySelector('.v3-perasma-info');
+        if (e && !e.hidden && __kinisiT != null && __infoT == null) __infoT = performance.now(); })
+        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });`);
+    await pontiki('mouseMoved', x, y);
+    await s.perimene('window.__infoT != null', 'φάνηκε η ετικέτα');
+    const [kinisiT, infoT] = await s.trexe('return [__kinisiT, __infoT];');
+    assert.ok(infoT - kinisiT >= INFO_MS - 1, `όχι αμέσως: φάνηκε ${Math.round(infoT - kinisiT)} ms μετά την κίνηση (ελάχιστο ${INFO_MS})`);
     assert.equal(await info(), KEIMENO);
     const r = await s.trexe(`const b = document.querySelector('.v3-perasma-info').getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom];`);
     assert.ok(r[0] > x && r[1] > y, `δεν καλύπτει τον δείκτη: ${r}`);

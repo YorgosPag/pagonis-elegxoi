@@ -126,7 +126,10 @@ export function menou(koumpi, lista, o = {}) {
   koumpi.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || ((e.key === 'Enter' || e.key === ' ') && !anoixto())) {
       e.preventDefault(); anoikse(true);
-    } else if (e.key === 'Escape') klise(true);
+    } else if (e.key === 'Escape' && anoixto()) {
+      // ανοιχτό μενού: το Esc κλείνει μόνο αυτό (WAI-ARIA APG, Menu Button)· κλειστό: περνά στον γονέα (π.χ. «⋯» του κινητού, #748)
+      e.preventDefault(); e.stopPropagation(); klise(true);
+    }
   }, { signal });
   lista.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); klise(true); return; }

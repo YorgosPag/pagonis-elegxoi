@@ -46,6 +46,17 @@ test('κινητό 390 px: μόνο η βασική προβολή· το «⋯�
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     const t = await k();
     assert.deepEqual([t.expanded, t.estiasi], ['false', true]);
+    // #748 (WAI-ARIA APG, Menu Button): «⋯» και μενού «Εμφάνιση» ανοιχτά, εστίαση στο κουμπί του μενού ⇒ το 1ο Esc κλείνει
+    // μόνο το μενού, το 2ο το «⋯»
+    await s.klik('#v3emfk');
+    await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «Εμφάνιση»', 5_000);
+    assert.equal((await k()).expanded, 'true', 'το «⋯» άνοιξε για το μενού');
+    await s.trexe(`document.querySelector('#v3emfk').focus();`);
+    for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    assert.deepEqual([await s.trexe(`return document.querySelector('#v3emfk').getAttribute('aria-expanded');`), (await k()).expanded], ['false', 'true'],
+      '1ο Esc: κλείνει μόνο το μενού');
+    for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    assert.equal((await k()).expanded, 'false', '2ο Esc: κλείνει το «⋯»');
     // κουμπί που προσθέτει η σελίδα αργότερα μπαίνει κι αυτό στο «⋯»
     assert.equal(await s.trexe(`const b = document.createElement('button'); b.textContent = 'νέο'; document.querySelector('.v3bar').append(b);
       await new Promise(r => setTimeout(r, 50)); return b.getClientRects().length;`), 0);
