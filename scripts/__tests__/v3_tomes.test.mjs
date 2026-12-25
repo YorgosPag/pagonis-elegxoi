@@ -383,7 +383,7 @@ test('ΤΟΜ-01 ορατότητα από όψη: προεπιλογή «κρυ�
   assert.deepEqual(kryfa(ctx), []);
 });
 
-test('ΤΟΜ-01-Δ1 (#46): στοιχεία με gid = λίστα GlobalId → αποθήκευση → άνοιγμα = ίδια ορατότητα, ένα ifc_guid ανά GUID', async () => {
+test('ΤΟΜ-01-Δ1: στοιχεία με gid = λίστα GlobalId → αποθήκευση → άνοιγμα = ίδια ορατότητα, ένα ifc_guid ανά GUID', async () => {
   const { ctx, o } = ctxOpseon();
   const r1 = ctx.FL.get('1');
   r1.feats = [{ gid: ['L1', 'L2', 'L3'], ly: 'A' }, { gid: 'G1b', ly: 'B' }, { gid: ['L4', 'L5'], ly: 'B' }, { ly: 'B' }];
@@ -404,7 +404,7 @@ test('ΤΟΜ-01-Δ1 (#46): στοιχεία με gid = λίστα GlobalId → �
   assert.deepEqual(kryfa(ctx), ['1:0', '1:1', '1:3']);
 });
 
-test('ΤΟΜ-01-Δ1 (#46): η όψη που απορρίπτεται λέει τον πραγματικό λόγο, όχι πάντα «όνομα»', () => {
+test('ΤΟΜ-01-Δ1: η όψη που απορρίπτεται λέει τον πραγματικό λόγο, όχι πάντα «όνομα»', () => {
   const { ctx, o } = ctxOpseon();
   ctx.orofos = '1'; ctx.leitourgia = 'one'; ctx.tomes.efarmogi();
   assert.deepEqual(o.pareMeLogo('   '), { opsi: null, logos: 'το όνομα θέλει 1 έως 80 χαρακτήρες' });
@@ -418,7 +418,7 @@ test('ΤΟΜ-01-Δ1 (#46): η όψη που απορρίπτεται λέει τ
   assert.equal(L.logosAkyrisOpsis(kali.opsi), null);
 });
 
-test('ΤΟΜ-01-Δ1 (#46): gidLista και oratotitaBcf με λίστες', () => {
+test('ΤΟΜ-01-Δ1: gidLista και oratotitaBcf με λίστες', () => {
   assert.deepEqual(L.gidLista('a'), ['a']);
   assert.deepEqual(L.gidLista(['a', '', 3, 'b']), ['a', 'b']);
   assert.deepEqual([L.gidLista(''), L.gidLista(null), L.gidLista(undefined), L.gidLista({})], [[], [], [], []]);
@@ -427,7 +427,7 @@ test('ΤΟΜ-01-Δ1 (#46): gidLista και oratotitaBcf με λίστες', () =
   assert.equal(r.xoris_gid, 1, 'λίστα χωρίς GUID = χωρίς GlobalId');
 });
 
-test('ΤΟΜΗ-DEB-01 (#585): debounce leading + trailing, flush, cancel (ψεύτικο ρολόι)', t => {
+test('ΤΟΜΗ-DEB-01: debounce leading + trailing, flush, cancel (ψεύτικο ρολόι)', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const kl = [], d = L.debounce(x => kl.push(x), 100);
   d(1); assert.deepEqual(kl, [1], 'leading: η πρώτη κλήση αμέσως');
@@ -441,7 +441,7 @@ test('ΤΟΜΗ-DEB-01 (#585): debounce leading + trailing, flush, cancel (ψεύ
   d(8); d(9); d.cancel(); t.mock.timers.tick(100); assert.deepEqual(kl, [1, 4, 5, 6, 7, 8], 'cancel: η εκκρεμής πετιέται');
 });
 
-test('ΤΟΜΗ-DEB-01 (#585): ριπή σύρσιμου → η πρώτη αλλαγή γεμίζει αμέσως, οι υπόλοιπες σε ΜΙΑ ενημέρωση στο τέλος· οι εντολές αμέσως', t => {
+test('ΤΟΜΗ-DEB-01: ριπή σύρσιμου → η πρώτη αλλαγή γεμίζει αμέσως, οι υπόλοιπες σε ΜΙΑ ενημέρωση στο τέλος· οι εντολές αμέσως', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { ctx, t: api } = neoCtx();
   ctx.FL.set('1', {}); ctx.FL.set('2', {});

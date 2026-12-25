@@ -1,4 +1,4 @@
-// ΚΛΑΣΗ-02: πριν ανέβει το μοντέλο 3D, τα GLB περνούν από την εντολή `glb-klasi` του pagonis-bim (ΚΛΑΣΗ-01, #130/#170),
+// ΚΛΑΣΗ-02: πριν ανέβει το μοντέλο 3D, τα GLB περνούν από την εντολή `glb-klasi` του pagonis-bim (ΚΛΑΣΗ-01),
 // ώστε κάθε feature με `gid` να έχει και `ifc` (Κλάση.PredefinedType), `typos` (όνομα τύπου) και `goneas` (GlobalId του
 // «όλου» στο IfcRelAggregates). Η σελίδα τα διαβάζει ήδη: «Όμοια» και συναρμολογήματα στο δέντρο ανάβουν μόνα τους.
 //
@@ -33,7 +33,7 @@ import { trexeMeOrio } from './me_orio.mjs';
 export const ORIO_GLB_KLASI_MS = 2 * 60_000;
 export const ANAFORA = 'glb_klasi.json';
 /** Το κοινό κομμάτι κάθε προειδοποίησης «ανέβηκε χωρίς εμπλουτισμό» (glb_klasi.mjs, montela.mjs). Το sygxronismos.mjs το
- *  βρίσκει στην έξοδο του montela.mjs και ξαναδοκιμάζει τον εμπλουτισμό σε επόμενο γύρο (#280): αλλιώς το μοντέλο θα έμενε
+ *  βρίσκει στην έξοδο του montela.mjs και ξαναδοκιμάζει τον εμπλουτισμό σε επόμενο γύρο: αλλιώς το μοντέλο θα έμενε
  *  χωρίς κλάση / τύπο / γονέα ώσπου να αλλάξει ξανά το ίδιο το μοντέλο. */
 export const SIMA_XORIS_KLASI = 'ΧΩΡΙΣ κλάση IFC / τύπο / γονέα';
 
@@ -60,7 +60,7 @@ export function rythmiseis(r) {
 
 /** Γιατί απέτυχε η εντολή, σε μία γραμμή. Αν έληξε το εξωτερικό χρονόμετρο του spawnSync (ο φύλακας του me_orio.mjs δεν
  *  πρόλαβε να κλείσει τη διεργασία: φορτωμένος υπολογιστής ή αρχείο που κολλάει στον δίσκο), όχι το «spawnSync … ETIMEDOUT»
- *  της Node (#280: P07, 21/12/2026) αλλά τι σημαίνει. */
+ *  της Node αλλά τι σημαίνει. */
 export function deikse(r, orioMs = ORIO_GLB_KLASI_MS) {
   const k = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).filter(Boolean);
   const lixi = r.error?.code === 'ETIMEDOUT'
