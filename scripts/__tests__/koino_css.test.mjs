@@ -159,18 +159,26 @@ function lathosVari(k) {
     const varos = m[1].replace(/var\([^)]*\)/g, ' ').match(/(?<![\w./-])(?:bold(?:er)?|lighter|\d+)(?![\w.%-])/gi) ?? [];
     if (varos.some((x) => x !== '400' && x !== '600')) v.push(m[0]);
   }
+  // καμβάς: ανάθεση g.font = …, ή σταθερά με ολόκληρη τη γραμματοσειρά ('600 40px Inter')· το μέγεθος μπορεί να είναι έκφραση,
+  // άρα βάρος λογαριάζεται μόνο εκατοντάδα χωρίς μονάδα ή λέξη
+  for (const m of k.matchAll(/\.font\s*=(?!=)\s*([^;\n]*)|=\s*['"`]((?:italic\s+)?(?:bold(?:er)?|lighter|\d+)\s+[\d.]+px[^;\n]*)/g)) {
+    const varos = (m[1] ?? m[2]).match(/(?<![\w./#-])(?:bold(?:er)?|lighter|[1-9]00)(?![\w.%-])/gi) ?? [];
+    if (varos.some((x) => x !== '400' && x !== '600')) v.push(m[0]);
+  }
   return [...v, ...(k.match(/--fw-(?:light|bold)/g) ?? [])];
 }
 
 test('ADR-0018 §1: ο έλεγχος των βαρών πιάνει κάθε μορφή', () => {
   for (const k of ['font: 700 12px/1.2 Inter', "font: '700 12px/1.2 Inter'", 'font:italic 500 var(--fs-xs) var(--font)', 'font:bold 12px Inter',
     'font-weight: 500', 'font-weight:300', 'font-weight:800;', "fontWeight: '900'", 'fontWeight: 700,', 'font-weight:bolder', 'font:var(--fw-bold) 12px Inter',
-    '<text font-weight="700">', "<text font-weight='bold'>", '<text font-weight="500" x="0">']) {
+    '<text font-weight="700">', "<text font-weight='bold'>", '<text font-weight="500" x="0">',
+    "g.font = '700 44px Inter';", 'x.font = `${v ? 800 : 600} ${v ? 46 : 36}px Inter`;', 'g.font = `bold ${n}px Inter`;', "const GRAMMATA = '500 40px Inter';"]) {
     assert.notDeepEqual(lathosVari(k), [], k);
   }
   for (const k of ['font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font)', "font: '600 12px/1.4 Inter'", 'font:400 12px/18px Inter', "font: 'inherit'",
     'font:var(--fs-sm) var(--font)', 'font-weight:600', 'font-weight:var(--fw-regular)', "fontWeight: 'var(--fw-semibold)'", 'font-weight:inherit}',
-    '<text font-weight="600" fill="#fff">', '<text font-weight="400">']) {
+    '<text font-weight="600" fill="#fff">', '<text font-weight="400">',
+    "g.font = '600 44px Inter';", 'g.font = `600 ${n > 6 ? 19 : 24}px Inter`;', 'g.font = `${m}px sans-serif`;', "const GRAMMATA = '600 40px Inter';", 'g.font = GRAMMATA;']) {
     assert.deepEqual(lathosVari(k), [], k);
   }
 });
