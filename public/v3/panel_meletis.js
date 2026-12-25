@@ -31,7 +31,7 @@ ${LISTA}:focus-visible,${LISTA} button:focus-visible{outline:3px solid var(--foc
 ${RIZA}{max-height:max(${+(ypsosPanel * 100).toFixed(2)}%,${elaxistoYpsosPx}px)!important;scroll-padding:6px 6px calc(var(--v3-stathera-ypsos,0px) + 6px)}
 ${RIZA}[data-kyla]{pointer-events:auto!important;overscroll-behavior:contain}
 ${RIZA}>${MINIMA},${RIZA}>${odigia}{position:sticky!important;bottom:0;z-index:1}
-${RIZA}>${odigia}{bottom:var(--v3-minima-ypsos,0px);background:var(--plan)}
+${RIZA}>${odigia}{inset:auto auto var(--v3-minima-ypsos,0px) auto;background:var(--plan)}
 ${LISTA}:not([data-thesi="roi"]){position:fixed;z-index:4;left:var(--v3-lista-x,0);bottom:var(--v3-lista-kato,0);width:var(--v3-lista-platos,360px)}
 ${LISTA}:not([data-thesi]){visibility:hidden}
 }`;
