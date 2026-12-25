@@ -10,9 +10,9 @@ const { kyvos, MEGETHOS_KYVOU, PERITHORIO_KYVOU, PYXIDA, simeiaPyxidas } = await
 const { axones } = await import('../../public/v3/axones.js');
 
 const RAD = Math.PI / 180;
-/** Ανεξάρτητα από τη μελέτη: IfcMapConversion (XAxisAbscissa / Ordinate, EPSG:2100) + σύγκλιση μεσημβρινών ΤΜ87 στη θέση του έργου. */
+/** Ανεξάρτητα από τη μελέτη: IfcMapConversion (XAxisAbscissa / Ordinate, EPSG:2100) + σύγκλιση μεσημβρινών ΤΜ87 σε συνθετική θέση (ADR-0007). */
 export function vorrasApoIfc() {
-  const XA = 0.9999939239743115, XO = -0.0034859739612870424, lat = 40.6834313 * RAD, dlon = (22.9111928 - 24) * RAD;
+  const XA = Math.cos(0.25 * RAD), XO = -Math.sin(0.25 * RAD), lat = 40.5 * RAD, dlon = (22.5 - 24) * RAD;
   const gridAz = Math.atan2(-XO, XA) / RAD;                       // αζιμούθιο του +y του έργου ως προς τον βορρά του καννάβου
   const alithes = gridAz + Math.atan(Math.tan(dlon) * Math.sin(lat)) / RAD;
   return -alithes;                                                 // ο βορράς από το +y, δεξιόστροφα (= γωνία του TrueNorth)
@@ -40,7 +40,7 @@ function sxediastis() {
 function kitaxe(camera, apo, pano = [0, 1, 0]) { camera.up.set(...pano); camera.position.set(...apo); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true); }
 
 test('ΚΑΤ-ΒΟΡ η τιμή της μελέτης → γωνία βορρά = TrueNorth του IFC (0,1°), με σωστό πρόσημο· χωρίς τιμή → null', () => {
-  const g = gwniaVorra({ vorras_deg: -0.5101 });
+  const g = gwniaVorra({ vorras_deg: -0.7243 });
   assert.ok(Math.abs(g - vorrasApoIfc()) < 0.1, `${g} ≠ ${vorrasApoIfc()}`);
   assert.ok(g > 0.4, 'αριστερόστροφο σχέδιο ⇒ βορράς δεξιόστροφα');
   for (const geo of [undefined, null, {}, { vorras_deg: null }, { vorras_deg: '0' }, { vorras_deg: NaN }]) assert.equal(gwniaVorra(geo), null);
@@ -48,7 +48,7 @@ test('ΚΑΤ-ΒΟΡ η τιμή της μελέτης → γωνία βορρά 
 });
 
 test('ΚΑΤ-ΒΟΡ κύβος: κλικ στις έδρες ΒΟΡΡΑΣ / ΑΝΑΤΟΛΗ / ΝΟΤΟΣ / ΔΥΣΗ → όψη στην πραγματική κατεύθυνση, και μετά από αλλαγή βορρά', () => {
-  for (const deg of [0, 0.5101, 30, -75]) {
+  for (const deg of [0, 0.7243, 30, -75]) {
     for (const tropos of ['rythmisi', 'argotera']) {
       const ctx = neo(tropos === 'rythmisi' ? deg : 0), k = kyvos(ctx);
       if (tropos === 'argotera') k.api.vorras(deg);
@@ -69,7 +69,7 @@ test('ΚΑΤ-ΒΟΡ κύβος: κλικ στις έδρες ΒΟΡΡΑΣ / ΑΝ
 test('ΚΑΤ-ΕΡΓ-01 πυξίδα του κύβου (όπως ViewCube): Β / Α / Ν / Δ γύρω από τη βάση, το Β δείχνει τον βορρά της κάτοψης', () => {
   assert.deepEqual(simeiaPyxidas(1, 0).map(s => [s.gramma, s.thesi.map(v => v + 0)]), [['Β', [0, 0, -1]], ['Α', [1, 0, 0]], ['Ν', [0, 0, 1]], ['Δ', [-1, 0, 0]]]);
   assert.equal(PYXIDA.xromaVorra, '#e65100', 'ίδιο πορτοκαλί με τη μύτη του βέλους βορρά της κάτοψης');
-  for (const deg of [0, 0.5101, 30, -75]) {
+  for (const deg of [0, 0.7243, 30, -75]) {
     for (const tropos of ['rythmisi', 'argotera']) {
       const ctx = neo(tropos === 'rythmisi' ? deg : 0), k = kyvos(ctx);
       if (tropos === 'argotera') k.api.vorras(deg);
@@ -99,7 +99,7 @@ test('ΚΑΤ-ΕΡΓ-01 πυξίδα του κύβου (όπως ViewCube): Β / 
 });
 
 test('ΑΞ-01 σύμβολο αξόνων: X, Y, Z του έργου (IFC, Z πάνω), κάτω αριστερά, χωρίς τομές, αφήνει τον renderer όπως ήταν', () => {
-  const ctx = neo(0.5101), a = axones(ctx), rr = sxediastis();
+  const ctx = neo(0.7243), a = axones(ctx), rr = sxediastis();
   /** Κέντρο του γράμματος: οι τελευταίες 3 × 4 κορυφές, X, Y, Z. */
   const kentro = onoma => {
     const at = rr.k.at(-1).skini.children[0].geometry.getAttribute('position'), c = new THREE.Vector3(), i0 = at.count - 12 + 'XYZ'.indexOf(onoma) * 4;
