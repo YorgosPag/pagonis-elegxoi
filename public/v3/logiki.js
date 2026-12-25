@@ -484,9 +484,13 @@ export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinir
 
 // 3D-ΦΙΝ-01 (#123): δίχτυ ασφαλείας του «φινίρισμα μόνο από κοντά». Ένα φινίρισμα σβήνει από μακριά ΜΟΝΟ αν από κάτω/πίσω του
 // υπάρχει βασικό στοιχείο (αλλιώς είναι το μόνο που ορίζει την επιφάνεια, π.χ. μπαλκόνι χωρίς πλάκα, και μένει πάντα ορατό).
-/** Κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες). */
-const ELAXISTO_EMVADO_OPSIS = 0.05;
-export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30 });
+/**
+ * Προεπιλογές της κάλυψης φινιρίσματος (σχεδιαστικές τιμές): epikalypsi / apostasi όπως στην kalymmenaFinirismata·
+ * elaxistoEmvadoOpsis: κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες).
+ */
+export const PROEPILOGES_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30, elaxistoEmvadoOpsis: 0.05 });
+const ELAXISTO_EMVADO_OPSIS = PROEPILOGES_FINIRISMATOS.elaxistoEmvadoOpsis;
+export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: PROEPILOGES_FINIRISMATOS.epikalypsi, apostasi: PROEPILOGES_FINIRISMATOS.apostasi });
 
 /**
  * Ποια στοιχεία-φινίρισμα καλύπτονται από βάση. `stoixeia`: [{ id, bb: [x0,y0,z0,x1,y1,z1] σε μέτρα, vasi: έχει στρώση βάσης,
@@ -495,7 +499,7 @@ export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0
  * προβολή κατά τον κάθετο άξονα και απέχει κατά τον άξονα αυτόν ≤ `apostasi` μ. Υπολογίζεται μία φορά στη φόρτωση.
  * Επιστρέφει Set με τα id που επιτρέπεται να σβήνουν από μακριά.
  */
-export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPSI_FINIRISMATOS) {
+export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi, elaxistoEmvadoOpsis = ELAXISTO_EMVADO_OPSIS } = KALYPSI_FINIRISMATOS) {
   const ok = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite) && b[3] >= b[0] && b[4] >= b[1] && b[5] >= b[2];
   const vaseis = stoixeia.filter(e => e.vasi && ok(e.bb));
   const kalymmena = new Set();
@@ -509,7 +513,7 @@ export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPS
     // όψη προς τις ίδιες δύο κατευθύνσεις του κάθετου άξονα. Η μέτρηση κρατά ΕΠΙΤΗΔΕΣ το πρόσημο της φοράς των τριγώνων:
     // #123: η ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_04 έχει κάτω όψη στο y=2,85 αλλά με ανάποδη φορά (κάθετη +y), οπότε με FrontSide (τομές) κόβεται από
     // κάτω· την ορατή κάτω όψη έχει μόνο το χρώμα ⇒ το χρώμα δεν πρέπει να σβήνει. Το εμβαδό είναι ανά στοιχείο (όχι τοπικό).
-    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= ELAXISTO_EMVADO_OPSIS ? epikalypsi * f.ep[k] : 0) : null;
+    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= elaxistoEmvadoOpsis ? epikalypsi * f.ep[k] : 0) : null;
     const exoun = [0, 0];
     let kalyptetai = false;
     for (const v of vaseis) {
