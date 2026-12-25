@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { eggrafiApoThema, themaApoEggrafi } from '../../public/v3/themata_vasi.js';
 import {
-  ANOIXTES, EPANALIPSI_ANAGNOSIS, ETIKETA, KATHE_KLEISIMO_MS, ORIO_FIREBASE_MS, kathysterisi, perigrafiSfalmatosFirebase, ORIO_ARITHMON, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, gyrosGefyras, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
+  ANOIXTES, EPANALIPSI_ANAGNOSIS, ETIKETA, KATHE_KLEISIMO_MS, ORIO_FIREBASE_MS, kathysterisi, perigrafiSfalmatosFirebase, ORIO_ARITHMON, ORIO_GYROU, PROS_ELEGXO, SIMANSI, UID_GEFYRAS, elegxosEnimerosis, enimerosiProsElegxo, ghThemata, guidSxoliou, kleistaApo, kleistaMePrApo, kleistaOlaApo, gyrosGefyras, ORIO_SELIDON, PERITHORIO_KLEISTON_MS, SIMANSI_ANATHEORISIS, arithmosIssue, issuesAnaGuid, katharoGh, keimenoTelegram,
   mnimiSeArxeio, mnimiStiMnimi, onomaSyntakti, pinakasPlaisiou, simansi, somaIssue, syndesmos, titlosIssue, vasiFirebase, xorisEmail,
 } from '../gefyra_thematon.mjs';
 
@@ -678,4 +678,85 @@ test('ΓΕΦ-ΑΝΘ-01: ο γύρος — κόλλημα στη λίστα ξε�
   r.d.vasi.arithmos = () => {};
   assert.equal((await gyrosGefyras(r.d)).nea, 1);
   assert.equal(r.minymata.length, 1);
+});
+
+// ---------------- ΓΕΦ-ΛΥΘ-01: issues κλειστά στο GitHub · σελίδες κλειστών ----------------
+
+test('ΓΕΦ-ΛΥΘ-01: issue κλειστό με το χέρι ⇒ kleisto χωρίς ανάγνωση της βάσης· όχι αν το θέμα είναι «Προς έλεγχο»', async () => {
+  const G2 = guidN(2);
+  const vasi = pseytikiVasi({ kolokytha: { [GUID]: eggrafi(), [G2]: eggrafi(G2) } });
+  let tora = 10 * KATHE_KLEISIMO_MS;
+  const r = rythmisi({ vasi });
+  r.d.tora = () => tora;
+  await gyrosGefyras(r.d);   // #101, #102
+  r.mnimi.vale(`kolokytha/${G2}`, { prosElegxo: true });
+  vasi.dentro.kolokytha[G2].katastasi = PROS_ELEGXO;
+  r.mnimi.valeKleistaMexri(0);
+  const zitithikan = [];
+  r.gh.kleista = arg => { zitithikan.push(arg); return new Map([[101, { xeiro: true }], [102, { xeiro: true }]]); };
+  vasi.zitithikan.length = 0;
+  tora += KATHE_KLEISIMO_MS;
+  assert.deepEqual(await gyrosGefyras(r.d), { nea: 0, kleistikan: 0, prosElegxo: 0, arithmoi: 0 });
+  assert.equal(r.mnimi.pare(`kolokytha/${GUID}`).kleisto, true);
+  assert.equal(r.mnimi.pare(`kolokytha/${GUID}`).kleistoGh, true);
+  assert.ok(!r.mnimi.pare(`kolokytha/${G2}`).kleisto, '«Προς έλεγχο»: μένει στον έλεγχο, ώστε η επαναφορά να το ξανανοίγει');
+  assert.ok(!vasi.zitithikan.some(z => z.startsWith(`kolokytha/${GUID}`)), 'καμία ανάγνωση της βάσης για το κλειστό');
+  assert.equal(r.gh.kleistikan.length + r.gh.anoixtikan.length + vasi.egrapse.length, 0, 'ούτε κλείσιμο, ούτε άνοιγμα, ούτε εγγραφή');
+  assert.equal(r.minymata.length, 2, 'κανένα νέο μήνυμα Telegram');
+  // επόμενος έλεγχος: ζητά μόνο όσα άλλαξαν μετά τον προηγούμενο, με περιθώριο
+  tora += KATHE_KLEISIMO_MS;
+  await gyrosGefyras(r.d);
+  assert.equal(zitithikan[0].since, null, 'πρώτη φορά: όλα');
+  assert.equal(zitithikan[1].since, new Date(tora - KATHE_KLEISIMO_MS - PERITHORIO_KLEISTON_MS).toISOString());
+});
+
+test('ΓΕΦ-ΛΥΘ-01: κομμένη δόση ή σφάλμα ⇒ το «από τότε» δεν προχωρά', async () => {
+  const gs = [1, 2, 3].map(guidN);
+  const vasi = pseytikiVasi({ kolokytha: Object.fromEntries(gs.map(g => [g, eggrafi(g)])) });
+  let tora = 10 * KATHE_KLEISIMO_MS;
+  const r = rythmisi({ vasi });
+  r.d.tora = () => tora;
+  r.d.dosi = 1;
+  await gyrosGefyras(r.d);
+  const arxi = r.mnimi.kleistaMexri();
+  assert.equal(arxi, tora, 'πρώτος γύρος χωρίς κλειστά: ολοκληρώθηκε');
+  const zit = [];
+  r.gh.kleista = arg => { zit.push(arg.since); return new Map([[101, { pr: 5 }], [102, { pr: 5 }]]); };
+  tora += KATHE_KLEISIMO_MS;
+  await gyrosGefyras(r.d);
+  assert.equal(r.mnimi.kleistaMexri(), arxi, 'η δόση κόπηκε: τα υπόλοιπα ξαναζητούνται');
+  tora += KATHE_KLEISIMO_MS;
+  await gyrosGefyras(r.d);
+  assert.equal(r.mnimi.kleistaMexri(), tora);
+  r.gh.kleista = () => { throw new Error('δίκτυο'); };
+  const prin = r.mnimi.kleistaMexri();
+  tora += KATHE_KLEISIMO_MS;
+  await gyrosGefyras(r.d);
+  assert.equal(r.mnimi.kleistaMexri(), prin);
+  const apo = new Date(arxi - PERITHORIO_KLEISTON_MS).toISOString();
+  assert.deepEqual(zit, [apo, apo]);
+});
+
+test('ΓΕΦ-ΛΥΘ-01: kleistaOlaApo · gh.kleista διαβάζει όλες τις σελίδες (πάνω από 50) με since', () => {
+  const kom = (number, extra = {}) => ({ number, stateReason: 'NOT_PLANNED', timelineItems: { nodes: [{ closer: null }] }, comments: { nodes: [] }, ...extra });
+  assert.deepEqual([...kleistaOlaApo({ data: { repository: { issues: { nodes: [
+    kom(1), kom(2, { timelineItems: { nodes: [{ closer: { __typename: 'PullRequest', number: 9, merged: true } }] } }),
+  ] } } } })], [[2, { pr: 9 }], [1, { xeiro: true }]]);
+  const selides = [Array.from({ length: 50 }, (_, i) => kom(i + 1)), Array.from({ length: 15 }, (_, i) => kom(i + 51))];
+  const kl = [];
+  const trexe = (cmd, args) => {
+    kl.push(args);
+    const s = args.includes('after=c1') ? 1 : 0;
+    return { status: 0, stdout: JSON.stringify({ data: { repository: { issues: { pageInfo: { hasNextPage: s === 0, endCursor: 'c1' }, nodes: selides[s] } } } }) };
+  };
+  const m = ghThemata('YorgosPag/pagonis-elegxoi', trexe).kleista({ since: '2026-12-25T00:00:00.000Z' });
+  assert.equal(m.size, 65);
+  assert.deepEqual(m.get(65), { xeiro: true });
+  assert.equal(kl.length, 2);
+  assert.ok(kl.every(a => a.includes('since=2026-12-25T00:00:00.000Z')));
+  assert.match(kl[0].find(a => a.startsWith('query=')), /filterBy: \{since: \$since\}/);
+  assert.ok(!kl[0].some(a => a.startsWith('after=')));
+  const pantaEpomeni = () => ({ status: 0, stdout: JSON.stringify({ data: { repository: { issues: { pageInfo: { hasNextPage: true, endCursor: 'x' }, nodes: [] } } } }) });
+  assert.throws(() => ghThemata('a/b', pantaEpomeni).kleista(), new RegExp(String(ORIO_SELIDON * 50)));
+  assert.ok(!kl.some(a => a.some(x => String(x).startsWith('since=null'))));
 });
