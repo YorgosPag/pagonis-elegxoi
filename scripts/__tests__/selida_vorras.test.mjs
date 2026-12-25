@@ -12,7 +12,7 @@ import { PROEPILOGI } from '../../public/proepilogi.js';
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
-const TRUE_NORTH = 0.5101;   // IFC MapConversion + σύγκλιση ΤΜ87 (υπολογίζεται στο v3_vorras.test.mjs)
+const TRUE_NORTH = 0.7243;   // IFC MapConversion + σύγκλιση ΤΜ87 (υπολογίζεται στο v3_vorras.test.mjs)
 const KLEIDI = `meletes/${PROEPILOGI}/K-QQ-2_03/json`;
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 
@@ -33,7 +33,7 @@ const velos = s => s.trexe(`const m = document.querySelector('#northr').getScree
 const lathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 
 test('ΚΑΤ-ΒΟΡ κάτοψη: βέλος = TrueNorth (0,1°), πάντα ορατό σε όροφο / ζουμ, ίδιο σύμβολο με το meleti.html', EPILOGES, async () => {
-  const s = await anoixe({ geo: { vorras_deg: -0.5101 } });
+  const s = await anoixe({ geo: { vorras_deg: -0.7243 } });
   try {
     await s.perimene(`!document.querySelector('#north').hidden`);
     const elegxos = async pote => {
@@ -93,12 +93,12 @@ test('ΚΑΤ-ΒΟΡ χωρίς βορρά στη βάση: κανένα βέλο
       assert.equal(await s.trexe(`return document.querySelector('#fname').textContent;`), '1ΟΣ');
     } finally { await s.kleise(); }
   }
-  const s = await anoixe({ geo: { vorras_deg: -0.5101 }, alles: [{ kwd: 'K-QQ-1.01' }] });
+  const s = await anoixe({ geo: { vorras_deg: -0.7243 }, alles: [{ kwd: 'K-QQ-1.01' }] });
   try { await s.perimene(`!document.querySelector('#north').hidden`); } finally { await s.kleise(); }
 });
 
 test('ΑΞ-01 στην οθόνη: από πάνω το κόκκινο X πάει δεξιά και το πράσινο Y πάνω, κάτω αριστερά στο 3D, φωτεινό και σκοτεινό θέμα', EPILOGES, async () => {
-  const s = await anoixe({ query: '?provoli=3d', geo: { vorras_deg: -0.5101 } });
+  const s = await anoixe({ query: '?provoli=3d', geo: { vorras_deg: -0.7243 } });
   try {
     await s.perimene(FORTOSE);
     for (const thema of ['light', 'dark']) {
