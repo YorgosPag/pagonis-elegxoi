@@ -18,6 +18,7 @@ import { geoApoIndex } from './ilios.js';
 import { apofygiEtiketon3d, apofygiGrammis } from './epikalypseis.js';
 import { estiasiEvrimatos3d } from './estiasi_evrimatos.js';
 import { valeStiGonia } from './gonia_elegxon.js';
+import { fyllaKinitou } from './fylla_kinitou.js';
 
 export const MINIMATA = Object.freeze({
   xorisPiges: 'Το 3D θέλει σύνδεση: δεν βρέθηκαν οι πηγές του μοντέλου.',
@@ -186,7 +187,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null, elegxoi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null, est = null, gyrnaElegxous = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null, est = null, gyrnaElegxous = null, fyl = null;
   /** ΕΠΙΚ-3D-01 (#553): τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
     if (on && !gyrnaElegxous && pl && elegxoi?.style) gyrnaElegxous = valeStiGonia(pl, elegxoi, 'selida');
@@ -268,6 +269,9 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     pl.append(c, m, e, s, q);
     goneas.append(pl);
     valeStiGonia(pl, m, 'minima');
+    // ΚΙΝ-03 (#754): στο κινητό ένα πάνελ τη φορά, ως αδιαφανές φύλλο κάτω· «▤ Πίνακες» της σελίδας μπαίνει στην ίδια γραμμή
+    const td = doc.getElementById?.('tdockb');
+    fyl = fyllaKinitou(pl, { proxy: td ? [{ etiketa: 'Πίνακες', stoxos: td, kleisimo: doc.getElementById('tclose') }] : [] });
     return { c, m, e };
   }
   function deixeEkdosi(e) {
@@ -358,6 +362,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     },
     katastasi: () => kat,
     apotelesma: () => apot,
+    /** ΚΙΝ-03: τα φύλλα του στενού πλάτους (fylla_kinitou.js)· null πριν ανοίξει το 3D. */
+    fylla: () => fyl,
     /** Τα θέματα του ακινήτου (κοινό module θεμάτων)· null πριν ανοίξει. */
     themata: () => thm,
     ekdosi: () => ekd,
