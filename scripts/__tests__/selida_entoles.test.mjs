@@ -1,6 +1,6 @@
-// ΔΙΑΓ-02 (#431 / #437) · ΜΕΤ-ΣΕΛ (pagonis-bim#305) στην αληθινή σελίδα, σε Chromium: τα κουμπιά «Διαγραφή» και «Μετακίνηση»
+// ΔΙΑΓ-02 · ΜΕΤ-ΣΕΛ στην αληθινή σελίδα, σε Chromium: τα κουμπιά «Διαγραφή» και «Μετακίνηση»
 // δίπλα στην «Κάμερα» του 3D. Χωρίς επιλογή ανενεργά· με ένα στοιχείο (GlobalId) γράφουν θέμα-εντολή (BCF TopicType «Διαγραφή» /
-// «Μετακίνηση») στην αποθήκη θεμάτων, με όψη. «Όχι» / Ακύρωση / Esc = τίποτα. Πάνω από 5 m ρωτά. Και από μέσα με το ανθρωπάκι (#449).
+// «Μετακίνηση») στην αποθήκη θεμάτων, με όψη. «Όχι» / Ακύρωση / Esc = τίποτα. Πάνω από 5 m ρωτά. Και από μέσα με το ανθρωπάκι.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -121,7 +121,7 @@ test('«Διαγραφή» και «Μετακίνηση» στη σελίδα: 
   } finally { await s.kleise(); }
 });
 
-test('από μέσα με το ανθρωπάκι (#449): η επιλογή ενεργοποιεί τις εντολές, «Μετακίνηση» με Enter και «Διαγραφή» με Delete, χωρίς έξοδο', EPILOGES, async () => {
+test('από μέσα με το ανθρωπάκι: η επιλογή ενεργοποιεί τις εντολές, «Μετακίνηση» με Enter και «Διαγραφή» με Delete, χωρίς έξοδο', EPILOGES, async () => {
   const s = await anoixe(pseytikiVasi({ xoroi: true, klasi: true, dedomena3d: true }));
   const mesa = () => s.trexe(`return !document.querySelector(${JSON.stringify(MESA)}).hidden;`);
   try {

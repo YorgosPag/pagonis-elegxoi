@@ -1,4 +1,4 @@
-// ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): ο επιλογέας ακινήτου της σελίδας μελέτης, η πλοήγηση (pushState / Back) και οι μικρογραφίες.
+// ΠΛΟΗΓ-ΑΚΙΝ-01: ο επιλογέας ακινήτου της σελίδας μελέτης, η πλοήγηση (pushState / Back) και οι μικρογραφίες.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { epilogeasAkinitou, KEIMENA, ploigisiAkinitou, syndeseMikrografies } from '../../public/v3/epilogeas_akinitou.js';
@@ -20,7 +20,7 @@ class Stoixeio {
   oloi() { return this.children.flatMap(c => [c, ...c.oloi()]); }
   vres(f) { return this.oloi().find(f); }
 }
-// Το έγγραφο: createElement και ακροατές (pointerdown έξω από τη ρίζα, #580).
+// Το έγγραφο: createElement και ακροατές (pointerdown έξω από τη ρίζα).
 const doc = () => { const d = new Stoixeio('#document'); d.createElement = t => new Stoixeio(t); return d; };
 const LISTA = [
   { kwd: 'K-QQ-1.01', onoma: 'Διαμέρισμα K1.1', ktirio: 'K', orofos: '1', etiketaOrofou: 'Όροφος 1', orofoi: ['1'] },
@@ -253,8 +253,8 @@ test('ασφάλεια: κωδικός εκτός μορφής (../x, <img>, κ�
   assert.deepEqual(fortothikan, []);
 });
 
-// --- #580: συνέχεια του ελέγχου του #566
-test('#580: κλικ έξω (χωρίς εστίαση, relatedTarget = null) κλείνει τη λίστα· κλικ μέσα όχι', async () => {
+// --- Κλείσιμο της λίστας και ακίνητο εκτός λίστας
+test('Κλικ έξω (χωρίς εστίαση, relatedTarget = null) κλείνει τη λίστα· κλικ μέσα όχι', async () => {
   const t = ftiaxe();
   t.koumpi.click(); await tick();
   assert.equal(t.panel.hidden, false);
@@ -267,7 +267,7 @@ test('#580: κλικ έξω (χωρίς εστίαση, relatedTarget = null) κ
   assert.equal(t.koumpi.attrs['aria-expanded'], 'false');
 });
 
-test('#580: τρέχον ακίνητο εκτός λίστας IFC ⇒ δικό του μήνυμα, όχι «πρώτο / τελευταίο»', async () => {
+test('Τρέχον ακίνητο εκτός λίστας IFC ⇒ δικό του μήνυμα, όχι «πρώτο / τελευταίο»', async () => {
   const t = ftiaxe('K-QQ-9.99');
   const minima = () => t.r.vres(x => x.attrs.role === 'status').textContent;
   assert.equal(await t.e.vima(-1), null);
