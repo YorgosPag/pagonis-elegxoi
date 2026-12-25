@@ -2,7 +2,7 @@
 // Telegram του Γιώργου (ξεχωριστό bot, ΟΧΙ το @Pagonis_Elegxoi_bot), με κουμπιά «✅ Εγκρίνω» / «❌ Απορρίπτω».
 // Χωρίς τα Secrets TELEGRAM_EGKRISI_TOKEN / TELEGRAM_EGKRISI_CHAT_ID, ή αν το Telegram δεν απαντήσει «ok»: η εργασία
 // ΑΠΟΤΥΓΧΑΝΕΙ (κόκκινη) με «ΔΕΝ στάλθηκε ειδοποίηση — …» (ΠΥΛΗ-01 σημ. 8: απουσία ρύθμισης = σφάλμα, ποτέ σιωπηλή
-// παράλειψη· η πράσινη παράλειψη έκρυψε τις ειδοποιήσεις των PR #25, #27, #29, #31 του pagonis-bim).
+// παράλειψη· η πράσινη παράλειψη έκρυψε τις ειδοποιήσεις τεσσάρων PR του pagonis-bim).
 // Μεταβλητές: PR_NUMBER, PR_TITLE, PR_URL, PR_BODY, PR_SHA, PR_KLADOS, PR_ETIKETES (χωρισμένες με κόμμα),
 //             ENERGEIA, ETIKETA (github.event.action / label.name· «labeled» ⇒ μήνυμα «έτοιμο για έγκριση», ΠΥΛΗ-05),
 //             PR_ARXEIA_PLITHOS (changed_files· η λίστα αρχείων πρέπει να το καλύπτει, ΠΥΛΗ-02),
@@ -209,7 +209,7 @@ async function etoimo({ tg, chat, n, sha, kod, api, repo, token, anamoniS, bimaS
 }
 
 /** `log`: πού γράφονται τα μηνύματα προόδου. Στα τεστ δίνεται συλλέκτης: ποτέ απευθείας στο stdout της διεργασίας του
- *  `node --test`, που είναι το κανάλι των αναφορών του (ΤΕΣΤ-NODE-01, #91). */
+ *  `node --test`, που είναι το κανάλι των αναφορών του (ΤΕΣΤ-NODE-01). */
 export async function kyrio(env = process.env, { log = console.log } = {}) {
   const labeled = env.ENERGEIA === 'labeled';
   if (labeled && env.ETIKETA !== ETIKETES.elegxthike) {

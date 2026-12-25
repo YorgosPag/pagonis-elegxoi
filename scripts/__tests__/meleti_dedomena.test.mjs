@@ -83,26 +83,26 @@ const keimena = (AN) => AN.filter((a) => a[0] === 'textContent' || a[0] === 'inn
 const viewBoxKatopsis = (KL) => KL.filter((k) => k[0] === 'setAttribute' && k[1][0] === 'viewBox').map((k) => String(k[1][1]))
   .filter((v) => !v.startsWith('0 0'))[0];
 
-test('#454: ανοίγει χωρίς εξαίρεση με δεδομένα τύπου χειροποίητης μελέτης', () => {
+test('Ανοίγει χωρίς εξαίρεση με δεδομένα τύπου χειροποίητης μελέτης', () => {
   assert.doesNotThrow(() => anoixe(synthetiki({ meXol: true })));
 });
 
-test('#454: ανοίγει χωρίς εξαίρεση με αυτόματη μελέτη χωρίς ΧΟΛ (το σφάλμα των 16 από τα 20 ακίνητα)', () => {
+test('Ανοίγει χωρίς εξαίρεση με αυτόματη μελέτη χωρίς ΧΟΛ (το σφάλμα των 16 από τα 20 ακίνητα)', () => {
   assert.doesNotThrow(() => anoixe(synthetiki({ aftomati: true })));
 });
 
-test('#454: ανοίγει χωρίς εξαίρεση και χωρίς εξώστη', () => {
+test('Ανοίγει χωρίς εξαίρεση και χωρίς εξώστη', () => {
   assert.doesNotThrow(() => anoixe(synthetiki({ aftomati: true, xwrisBalc: true })));
 });
 
-test('#454: η ένδειξη «Αυτόματη πρόταση — προς έλεγχο» μόνο όταν τα δεδομένα έχουν paragogi ή protasi', () => {
+test('Η ένδειξη «Αυτόματη πρόταση — προς έλεγχο» μόνο όταν τα δεδομένα έχουν paragogi ή protasi', () => {
   assert.ok(anoixe(synthetiki({ aftomati: true })).AN.some((a) => a[0] === 'textContent' && a[1] === ENDEIXI));
   const pr = synthetiki(); pr.protasi = true;
   assert.ok(anoixe(pr).AN.some((a) => a[0] === 'textContent' && a[1] === ENDEIXI));
   assert.ok(!anoixe(synthetiki()).AN.some((a) => a[0] === 'textContent' && a[1] === ENDEIXI));
 });
 
-test('#454: η αρχική προβολή της κάτοψης βγαίνει από το bbox των δεδομένων, όχι από τη 2.03', () => {
+test('Η αρχική προβολή της κάτοψης βγαίνει από το bbox των δεδομένων, όχι από τη 2.03', () => {
   const vb = viewBoxKatopsis(anoixe(synthetiki()).KL);
   assert.ok(vb, 'ορίζεται viewBox κάτοψης');
   const [x, y, w, h] = vb.split(/\s+/).map(Number);
@@ -112,7 +112,7 @@ test('#454: η αρχική προβολή της κάτοψης βγαίνει 
   assert.ok(w < 2000 && h < 2000, 'όχι υπερβολικό περιθώριο: ' + vb);
 });
 
-test('#454: οι τιμές της 2.03 δεν είναι καρφωμένες (στάθμη, εξώστης, οικοδομική γραμμή)', () => {
+test('Οι τιμές της 2.03 δεν είναι καρφωμένες (στάθμη, εξώστης, οικοδομική γραμμή)', () => {
   const ka = keimena(anoixe(synthetiki({ meXol: true })).AN);
   assert.ok(ka.includes('+9,99'), 'η στάθμη από το hier');
   assert.ok(!ka.includes('+6,10'), 'όχι η στάθμη της 2.03');
@@ -128,14 +128,14 @@ test('#454: οι τιμές της 2.03 δεν είναι καρφωμένες (
   assert.ok(x.KL.some((k) => k[0] === 'setAttribute' && k[1][0] === 'x1' && Number(k[1][1]) === 990));
 });
 
-test('#454: ο τίτλος των αναπτυγμάτων παίρνει τα ονόματα από το D.rooms', () => {
+test('Ο τίτλος των αναπτυγμάτων παίρνει τα ονόματα από το D.rooms', () => {
   const ka = keimena(anoixe(synthetiki({ aftomati: true })).AN);
   assert.ok(ka.includes('ΣΚ · ΣΑΛΟΝΙ Σ'), 'ο γνωστός χώρος με τον κωδικό του');
   assert.ok(ka.includes('01 · Δωμάτιο Σ'), 'ο χώρος του IFC με κωδικό από το id του');
   assert.ok(!ka.includes('ΧΛ ·'), 'κανένας χώρος που λείπει από τα δεδομένα');
 });
 
-test('#454: σφάλμα φόρτωσης φαίνεται στη σελίδα και γράφεται στο console.error', () => {
+test('Σφάλμα φόρτωσης φαίνεται στη σελίδα και γράφεται στο console.error', () => {
   assert.ok(/console\.error\('meleti:',e\)/.test(html));
   assert.ok(html.includes("if(!L.isConnected)(document.getElementById('stage')||document.body).appendChild(L);L.hidden=false;"));
 });

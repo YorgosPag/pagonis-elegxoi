@@ -55,7 +55,7 @@ test('τύλιγμα (ρολό): τα φυλλαράκια ανεβαίνουν 
   assertKonta(A.thesiSimeiou(a, 0, [0.3, 0, 0]), [0.3, 0, 0], 'κλειστό = θέση IFC');
 });
 
-test('πηγή μεντεσέδων (#492): άξονας κάτω→πάνω μεντεσές, 90° προεπιλογή, φορά', () => {
+test('πηγή μεντεσέδων: άξονας κάτω→πάνω μεντεσές, 90° προεπιλογή, φορά', () => {
   const a = kali(A.apoAxonaMentesedon({ p0: [0, 0.25, 1.8], p1: [0, 1.75, 1.8] }, { gid: 'GID-F' }));
   assert.equal(a.gid, 'GID-F'); assert.equal(a.pigi, 'mentesedes');
   assertKonta(a.axonas.katefthynsi, [0, 1, 0]);
@@ -78,8 +78,8 @@ test('πηγή Pset PAGONIS_Arthrosi (πεδίο arth της εξαγωγής): 
   assert.match(A.arthroseisStoixeiou({ arth: [{ JointType: 'SCREW' }] }).choris, /άγνωστος τύπος/);
 });
 
-test('ΚΙΝ-01 βήμα 3 (#513): ρολό (IfcShadingDevice ROLLERSHUTTER) από το PAGONIS_Arthrosi — 0 / 50 / 100 % τύλιγμα στο κουτί', () => {
-  // Όπως το γράφει το pagonis-bim (glb-arthroseis, #338): JointType «ROLL», άξονας σε κόσμο, όρια IfcLengthMeasure σε μέτρα
+test('ΚΙΝ-01 βήμα 3: ρολό (IfcShadingDevice ROLLERSHUTTER) από το PAGONIS_Arthrosi — 0 / 50 / 100 % τύλιγμα στο κουτί', () => {
+  // Όπως το γράφει το pagonis-bim (glb-arthroseis): JointType «ROLL», άξονας σε κόσμο, όρια IfcLengthMeasure σε μέτρα
   // (όχι μοίρες)· η γραμμή τυλίγματος είναι το κουτί του ρολού, ύψος 2 μ. πάνω από το κατώφλι (y = 0 → y = 2).
   const r = A.arthroseisStoixeiou({
     gid: 'GID-ROLO',
@@ -95,8 +95,8 @@ test('ΚΙΝ-01 βήμα 3 (#513): ρολό (IfcShadingDevice ROLLERSHUTTER) α�
   assertKonta(A.thesiSimeiou(a, 1, [0.3, 0, 0]), [0.3, 2, 0], '100 % = πλήρως τυλιγμένο στο κουτί');
 });
 
-test('ΚΙΝ-01 βήμα 3 (#513): πατζούρι (SHUTTER) από το PAGONIS_Arthrosi — περιστροφή ή ολίσθηση, όχι τύλιγμα', () => {
-  // Πατζούρι με μεντεσέδες (περιστροφή, μοίρες → rad) ή συρόμενο (ολίσθηση, μέτρα): το ίδιο γενικό μονοπάτι του #492/#513 βήμα 1.
+test('ΚΙΝ-01 βήμα 3: πατζούρι (SHUTTER) από το PAGONIS_Arthrosi — περιστροφή ή ολίσθηση, όχι τύλιγμα', () => {
+  // Πατζούρι με μεντεσέδες (περιστροφή, μοίρες → rad) ή συρόμενο (ολίσθηση, μέτρα): το ίδιο γενικό μονοπάτι.
   const peristrofi = A.arthroseisStoixeiou({
     gid: 'GID-PATZOURI-1',
     arth: [{ JointType: 'REVOLUTE', AxisLocation: [0, 0, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 90 }],
@@ -133,7 +133,7 @@ test('OperationType πόρτας: SINGLE_SWING_LEFT → μεντεσέδες σ�
   assertKonta(A.thesiSimeiou(d, 1, [2, 1, 5]), [2.9, 1, 5 - 0.9]);
 });
 
-test('OperationType (#696): εκφυλισμένο πλαίσιο (x ∥ z) → αποτυχία με λόγο, όχι σιωπηλό +1', () => {
+test('OperationType: εκφυλισμένο πλαίσιο (x ∥ z) → αποτυχία με λόγο, όχι σιωπηλό +1', () => {
   const [r] = A.protypaApoOperationType('SINGLE_SWING_LEFT', { ...PLAISIO, x: [0, 1, 0] });
   assert.equal(r.ok, false);
   assert.equal(r.logos, A.LOGOS_XORIS_FORA_PLAISIOU);
@@ -199,7 +199,7 @@ test('ελεγκτής: φίλτρο ανά άρθρωση (π.χ. μόνο το
   assert.equal(e.timi('G0'), 0); assert.equal(e.timi('G1'), 1);
 });
 
-// ─── ΦΥΛ-ΣΦΑΛΜΑ-01 (#550): η γεωμετρία ξαναφτιάχνεται μετά τη δημιουργία του ελεγκτή ───────────────────────────────────────
+// ─── ΦΥΛ-ΣΦΑΛΜΑ-01: η γεωμετρία ξαναφτιάχνεται μετά τη δημιουργία του ελεγκτή ───────────────────────────────────────
 /** Όπως στο GLB: θέσεις Int16 normalized (KHR_mesh_quantization), fid ψευδώνυμο, πλέγμα κάτω από γονέα με μετατόπιση,
  *  περιστροφή και κλίμακα. Η κλίμακα του πλέγματος (≈ 11,5 στο αληθινό) φέρνει το [−1, 1] στα μέτρα. */
 function plegmaGlb(bbs) {

@@ -104,7 +104,7 @@ describe('apantisePatima: κάθε πάτημα παίρνει ΑΜΕΣΩΣ απ
     assert.match(tou('editMessageReplyMarkup')[0].soma.reply_markup.inline_keyboard[0][0].text, /⏳/);
     assert.deepEqual(r, { proothise: true, apotelesma: 'proothithike' });
   });
-  test('PR ήδη μέσα (π.χ. #544): «Ήδη μέσα», το μήνυμα γίνεται «✅ Μπήκε» ΧΩΡΙΣ κουμπιά, καμία προώθηση', async () => {
+  test('PR ήδη μέσα: «Ήδη μέσα», το μήνυμα γίνεται «✅ Μπήκε» ΧΩΡΙΣ κουμπιά, καμία προώθηση', async () => {
     const r = await apantisePatima(patima(egkrino), dd(neoPR({ state: 'MERGED' })));
     assert.match(apantiseis()[0], /^Ήδη μέσα/);
     const e = tou('editMessageText');

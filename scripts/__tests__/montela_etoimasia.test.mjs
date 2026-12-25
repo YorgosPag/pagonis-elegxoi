@@ -1,5 +1,5 @@
-// Δοκιμές του montela_etoimasia.mjs (3D-ΜΕΣΑ-01, #44): το GLB των χώρων (index.xoroi) ανεβαίνει μόνο όταν το δηλώνει το
-// index, με ίδια bytes και sha256· το ίδιο για το GLB των δωματίων (index.domatia, #546)· κάθε άλλο GLB απορρίπτεται. Χωρίς σύνδεση.
+// Δοκιμές του montela_etoimasia.mjs (3D-ΜΕΣΑ-01): το GLB των χώρων (index.xoroi) ανεβαίνει μόνο όταν το δηλώνει το
+// index, με ίδια bytes και sha256· το ίδιο για το GLB των δωματίων (index.domatia)· κάθε άλλο GLB απορρίπτεται. Χωρίς σύνδεση.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -96,7 +96,7 @@ describe('montela_etoimasia: GLB των χώρων (index.xoroi)', () => {
   });
 });
 
-// ΑΝΕΒ-ΔΩΜ-01 (#546): το GLB των δωματίων (index.domatia, pagonis-bim#346) με τους ίδιους ελέγχους με τους χώρους.
+// ΑΝΕΒ-ΔΩΜ-01: το GLB των δωματίων (index.domatia) με τους ίδιους ελέγχους με τους χώρους.
 /** Φάκελος με όροφο 0, GLB χώρων και GLB δωματίων. `domatia` = η εγγραφή του index (null = καμία). */
 function fakelosDomation({ domatia, glbDomation = 'domatia-glb', alla = {} } = {}) {
   const f = fakelos({ alla });
@@ -111,7 +111,7 @@ function fakelosDomation({ domatia, glbDomation = 'domatia-glb', alla = {} } = {
   return f;
 }
 
-describe('montela_etoimasia: GLB των δωματίων (index.domatia, #546)', () => {
+describe('montela_etoimasia: GLB των δωματίων (index.domatia)', () => {
   test('δηλωμένο, ίδια bytes και sha256 → ανεβαίνει στο κλειδί «domatia», δίπλα στους χώρους', () => {
     const r = etoimase(fakelosDomation());
     assert.equal(KLEIDI_DOMATION, 'domatia');
