@@ -20,6 +20,8 @@ export const EXEI_ILIO = 'data-exei-ilio';
 const RIZA = `.meleti-v3 .${KLASI}`;
 const LISTA = `${RIZA} details>ul`;
 const MINIMA = '.meleti-v3-minima';
+/** Πάνω από το #ctl3: η σελίδα τού δίνει z-index 2 όσο φαίνεται το 3D, και σε παιδί flex ισχύει και χωρίς position. Κάτω από την ανοιχτή λίστα (4). */
+const Z_KOLLIMENON = 3;
 
 /** Το CSS (καθαρή συνάρτηση, για το τεστ). diplo = τα χειριστήρια της σελίδας που έχει ήδη το 3D. */
 export function cssPanel({ diplo = '#sun', odigia = '#hint', ypsosPanel = PROEPILOGES_PANEL.ypsosPanel, elaxistoYpsosPx = PROEPILOGES_PANEL.elaxistoYpsosPx } = {}) {
@@ -30,7 +32,7 @@ ${LISTA}:focus-visible,${LISTA} button:focus-visible{outline:3px solid var(--foc
 @media not all and ${mediaStenou()}{
 ${RIZA}{max-height:max(${+(ypsosPanel * 100).toFixed(2)}%,${elaxistoYpsosPx}px)!important;scroll-padding:6px 6px calc(var(--v3-stathera-ypsos,0px) + 6px)}
 ${RIZA}[data-kyla]{pointer-events:auto!important;overscroll-behavior:contain}
-${RIZA}>${MINIMA},${RIZA}>${odigia}{position:sticky!important;bottom:0;z-index:1}
+${RIZA}>${MINIMA},${RIZA}>${odigia}{position:sticky!important;bottom:0;z-index:${Z_KOLLIMENON}}
 ${RIZA}>${odigia}{inset:auto auto var(--v3-minima-ypsos,0px) auto;background:var(--plan)}
 ${LISTA}:not([data-thesi="roi"]){position:fixed;z-index:4;left:var(--v3-lista-x,0);bottom:var(--v3-lista-kato,0);width:var(--v3-lista-platos,360px)}
 ${LISTA}:not([data-thesi]){visibility:hidden}

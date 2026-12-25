@@ -85,6 +85,7 @@ test('όριο ύψους του πάνελ: παράμετρος, μόνο σε
   const kollimena = css.indexOf('>#hint{position:sticky!important');
   assert.ok(kollimena > stenou && css.includes('>.meleti-v3-minima,'));
   assert.match(css, /scroll-padding:6px 6px calc\(var\(--v3-stathera-ypsos,0px\) \+ 6px\)/);
+  assert.match(css, />#hint\{position:sticky!important;bottom:0;z-index:3\}/, 'πάνω από το #ctl3 της σελίδας (z-index 2)');
   assert.match(css, />#hint\{inset:auto auto var\(--v3-minima-ypsos,0px\) auto/, 'τα top / left που έχει η οδηγία στη σελίδα δεν μπαίνουν στο sticky');
   assert.match(cssPanel({ odigia: '#alli' }), />#alli\{position:sticky!important/);
   // 3D πλάτους 635 px (παράθυρο 1200 px): πάνελ σε όλο το πλάτος, λίστα στο όριό της
