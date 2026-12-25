@@ -50,7 +50,7 @@ const psevtikoV3 = FL => {
   return Object.assign(v3, {
     eswteriko: { FL },
     stroseis: { vale: o => { v3.stroseis.lista = [...(v3.stroseis.lista || []), o]; return () => { v3.vgalthikan++; }; } },
-    epilogi: { polla: (l, tropos, apo) => { v3.klisis.push(['polla', l, tropos, apo]); } },
+    epilogi: { polla: (l, tropos, apo) => { v3.klisis.push(['polla', l, tropos, apo]); }, estiasi: () => { v3.klisis.push(['estiasi-epilogis']); return true; } },
     kamera: { estiasi: () => { v3.klisis.push(['estiasi']); } },
   });
 };
@@ -117,7 +117,7 @@ test('syndeseZones: λίστα από κουμπιά· κλικ = επιλογή
   assert.match(b.textContent, /ΠΟΡΤΑ_Δ/);
   assert.equal(v3.stroseis.lista, undefined);   // κλειστή λίστα: καμία ένδειξη
   await b.onclick();
-  assert.deepEqual(v3.klisis, [['polla', [{ orofos: 'Ο1', id: 0 }, { orofos: 'Ο1', id: 2 }], 'nea', 'zones'], ['estiasi']]);
+  assert.deepEqual(v3.klisis, [['polla', [{ orofos: 'Ο1', id: 0 }, { orofos: 'Ο1', id: 2 }], 'nea', 'zones'], ['estiasi-epilogis']]);
   // άνοιγμα της λίστας: ένδειξη με το χρώμα του token, πάνω από τα άλλα
   d.open = true; d.akroates.toggle();
   assert.equal(v3.stroseis.lista.length, 1);
