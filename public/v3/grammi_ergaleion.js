@@ -76,6 +76,8 @@ export function ftiaxeKoumpi(doc, id, { onClick, mitroo = MITROO, klasi = '' } =
 
 /** Κείμενο χωρίς κανένα γράμμα ή ψηφίο («×», «⌂», emoji): σύμβολο στη θέση εικονιδίου, όχι λέξη. */
 const monoSymvolo = keimeno => !/[\p{L}\p{N}]/u.test(keimeno);
+/** Emoji ή μαύρο τετράγωνο (U+25A0) πριν από τη λέξη, π.χ. στην «Υπαγόρευση»: φεύγει, το εικονίδιο λέει το ίδιο. */
+const ARXIKO_SYMVOLO = /^\s*[\p{Extended_Pictographic}\u25A0]\uFE0F?\s*/u;
 
 /**
  * Στολίζει το κουμπί `el` με την εντολή `x`: εικονίδιο μπροστά, το κείμενο σε <span class="v3-et"> (κρύβεται στη «Συμπαγή»),
@@ -101,6 +103,7 @@ export function stolise(el, x) {
     return;
   }
   const paidia = [...el.childNodes];
+  if (paidia[0]?.nodeType === 3) paidia[0].data = paidia[0].data.replace(ARXIKO_SYMVOLO, '');
   if (keimeno) {
     const et = doc.createElement('span');
     et.className = x.etiketa === 'eikonidio' ? 'v3-et v3-et--kryfo' : 'v3-et';
@@ -202,7 +205,7 @@ export function grammiErgaleion(doc, o = {}) {
     const perigrafi = el.dataset.perigrafi || t.perigrafi;
     tip.replaceChildren();
     const b = doc.createElement('b'); b.textContent = t.titlos; tip.append(b);
-    if (perigrafi) { const s = doc.createElement('span'); s.textContent = perigrafi; tip.append(s); }
+    if (perigrafi && perigrafi !== t.titlos) { const s = doc.createElement('span'); s.textContent = perigrafi; tip.append(s); }
     tip.hidden = false;
     const r = el.getBoundingClientRect(), w = tip.offsetWidth;
     tip.style.left = `${Math.max(4, Math.min(r.left, win.innerWidth - w - 4))}px`;

@@ -201,15 +201,16 @@ export function exagogiOpsis(ctx) {
     }
   }
 
-  const epilogi = (keimeno, energeia) => {
+  const epilogi = (keimeno, energeia, kleidi) => {
     const b = koumpi(keimeno, 'v3-exagogi-epilogi');
+    if (kleidi) b.dataset.e = kleidi;   // το βρίσκει το μητρώο εντολών
     Object.assign(b.style, { font: 'inherit', minHeight: '30px', padding: '0 12px' });
     b.addEventListener('click', e => { e.stopPropagation(); energeia(); }, { signal });
     menou.append(b);
   };
   for (const k of KLIMAKES) epilogi(`PNG ×${k}`, () => katevase(() => png(k), 'image/png'));
   for (const m of Object.keys(SELIDES)) epilogi(`PDF ${m} με πινακίδα`, () => katevase(() => pdf(m), 'application/pdf'));
-  epilogi('Κλείσιμο', () => deixe(false));
+  epilogi('Κλείσιμο', () => deixe(false), 'kleisimo');
   menou.append(minyma);
   menou.style.display = 'none';
   goneas.append(menou);
