@@ -1,4 +1,4 @@
-// Δεδομένα 3D (#360, προετοιμασία): λογική sha του scripts/dedomena3d.mjs, φορτωτής v3/dedomena3d.js, κανόνες βάσης.
+// Δεδομένα 3D (προετοιμασία): λογική sha του scripts/dedomena3d.mjs, φορτωτής v3/dedomena3d.js, κανόνες βάσης.
 // Τίποτα δεν συνδέεται με Firebase (ο έλεγχος κανόνων στον emulator βρίσκεται στο kanones_dedomena3d.test.mjs).
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ test('script: sxedio ανεβάζει μόνο ό,τι άλλαξε και δι�
   assert.deepEqual(S.sxedio(t, { index: t.index, orofoi: t.orofoi }), { grapse: [], sviste: [] });
 }));
 
-// ΣΥΓ-09 (#404): προαιρετικό ids_apotelesma.json στον ίδιο φάκελο → /dedomena3d/<έργο>/ids
+// ΣΥΓ-09: προαιρετικό ids_apotelesma.json στον ίδιο φάκελο → /dedomena3d/<έργο>/ids
 const IDS = JSON.stringify({ ekdosi_sxhmatos: 1, synopsi: { katastasi: 'apotyxia' }, prodiagrafes: [], stoixeia: { a: { katastasi: 'apotyxia', elleipseis: [] } } });
 test('script: ids_apotelesma.json προαιρετικό· με sha256· λάθος σχήμα ή JSON = σφάλμα', () => {
   me(fakelos(), f => assert.equal(S.etoimase(f).ids, null, 'χωρίς αρχείο ⇒ null, όχι σφάλμα'));

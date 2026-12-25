@@ -55,7 +55,7 @@ export function tomes(ctx) {
   const orofosArxis = ctx.orofos;
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const plB = AXONES.map(() => new THREE.Plane());
-  // ΤΟΜΗ-DEB-01 (#585): το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
+  // ΤΟΜΗ-DEB-01: το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
   // (σύρσιμο λαβής, slider) μία ενημέρωση ανά ριπή, όχι μία ανά γεγονός. Leading + trailing: η πρώτη αλλαγή γεμίζει αμέσως
   // (όπως πριν), οι επόμενες της ριπής μαζεύονται σε μία στο τέλος. Μόνο τα συνεχή γεγονότα (efarmogi(true)) περνούν από τη
   // ριπή· κάθε μεμονωμένη εντολή (κουμπί, πεδίο, όψη) γεμίζει σύγχρονα (flush), και το τέλος του συρσίματος επίσης.
@@ -71,7 +71,7 @@ export function tomes(ctx) {
   akmes.material.depthTest = false; akmes.material.transparent = true;
   epikalypsi.add(akmes);
   const geoLavis = new THREE.SphereGeometry(1, 20, 14);
-  // ΣΗΜΕΙΑ-HOVER-01 (#558): χρώμα της λαβής = ο άξονας του IFC που μετακινεί, ΟΠΩΣ το σύμβολο αξόνων (axones.js): X κόκκινο,
+  // ΣΗΜΕΙΑ-HOVER-01: χρώμα της λαβής = ο άξονας του IFC που μετακινεί, ΟΠΩΣ το σύμβολο αξόνων (axones.js): X κόκκινο,
   // Y πράσινο, Z (ύψος) μπλε. Πριν, το κατακόρυφο ζεύγος ήταν πράσινο (ο Y του three.js) και διαφωνούσε με το σύμβολο.
   const labes = AXONES.map((a, i) => {
     const l = lavidaKoutiou(i);
@@ -357,7 +357,7 @@ export function tomes(ctx) {
         efarmogi();
       },
       /**
-       * Κουτί τομής: γύρω από ΟΛΗ την επιλογή (+1 μ.: Revit «Selection Box», Navisworks «Fit Selection», #47) αν υπάρχει,
+       * Κουτί τομής: γύρω από ΟΛΗ την επιλογή (+1 μ.: Revit «Selection Box», Navisworks «Fit Selection») αν υπάρχει,
        * αλλιώς γύρω από ό,τι φαίνεται. Ή ρητά {min, max}.
        */
       kouti(on = !s.kouti, oria = null) {
@@ -379,7 +379,7 @@ export function tomes(ctx) {
         return true;
       },
       katastasi,
-      /** ΣΗΜΕΙΑ-HOVER-01 (#558): οι ορατές λαβές του κουτιού (για hover / υπόδειξη), με userData.lavida. */
+      /** ΣΗΜΕΙΑ-HOVER-01: οι ορατές λαβές του κουτιού (για hover / υπόδειξη), με userData.lavida. */
       lavides: () => (s.kouti ? labes.filter(m => m.visible) : []),
     },
   };

@@ -1,4 +1,4 @@
-// ΣΥΝ-01 (#56), φάση 1: ΘΕΜΑΤΑ (ευρήματα) σε μορφή BCF 3.0 (buildingSMART BCF-XML, markup.xsd / extensions.xsd).
+// ΣΥΝ-01, φάση 1: ΘΕΜΑΤΑ (ευρήματα) σε μορφή BCF 3.0 (buildingSMART BCF-XML, markup.xsd / extensions.xsd).
 // Καθαρή λογική, χωρίς DOM και χωρίς three: ελέγχεται με `node --test`. Ένα θέμα = ένα εύρημα (έλεγχος, IDS, θέμα μοντέλου),
 // με ΣΟΒΑΡΟΤΗΤΑ (Topic Priority), ΚΑΝΟΝΑ (Labels + ReferenceLinks), ΥΠΕΥΘΥΝΟ ειδικότητας (AssignedTo ως ρόλος) και
 // ΚΑΤΑΣΤΑΣΗ (TopicStatus), όπως οι βαθμίδες σοβαρότητας ανά κανόνα του Solibri. Οι επιτρεπτές τιμές δηλώνονται στο
@@ -19,14 +19,14 @@ export const ONOMATA_EIDIKOTITON = Object.freeze({ 'Α': 'Αρχιτεκτονι
 export const onomaEidikotitas = k => ONOMATA_EIDIKOTITON[k] ?? k;
 /** BCF TopicType. */
 export const TYPOI = Object.freeze(['Σύγκρουση', 'Έλεγχος', 'IDS', 'Θέμα μοντέλου', 'Πρόβλημα', 'Αίτημα', 'Παρατήρηση', 'Διαγραφή', 'Μετακίνηση']);
-// ΔΙΑΓ-02 (#431) / ΜΕΤ-ΣΕΛ (pagonis-bim#305): «Διαγραφή» και «Μετακίνηση» = εντολές μοντέλου (entoles.js)· ΔΕΝ είναι στη φόρμα «Νέο θέμα», τις γράφουν μόνο τα κουμπιά τους.
-/** ΘΕΜ-ΤΥΠΟΣ-01 (#390): οι τύποι που διαλέγει ο χρήστης στη φόρμα «Νέο θέμα» (BCF TopicType: Issue / Clash / Request / Remark). Πρώτος = προεπιλογή. */
+// ΔΙΑΓ-02 / ΜΕΤ-ΣΕΛ: «Διαγραφή» και «Μετακίνηση» = εντολές μοντέλου (entoles.js)· ΔΕΝ είναι στη φόρμα «Νέο θέμα», τις γράφουν μόνο τα κουμπιά τους.
+/** ΘΕΜ-ΤΥΠΟΣ-01: οι τύποι που διαλέγει ο χρήστης στη φόρμα «Νέο θέμα» (BCF TopicType: Issue / Clash / Request / Remark). Πρώτος = προεπιλογή. */
 export const TYPOI_XEIROKINITON = Object.freeze(['Πρόβλημα', 'Σύγκρουση', 'Αίτημα', 'Παρατήρηση']);
 /** Ο κωδικός κανόνα που γράφουν ΟΛΑ τα θέματα με το χέρι από το 3D (themata_bcf.KANONAS_DIORTHOSIS): δεν λέει τίποτα στον χρήστη. */
 export const KODIKOS_XEIROKINITOU = 'ΘΕΜ-01';
-/** Το παλιό «Θέμα μοντέλου» (θέματα πριν το #390) εμφανίζεται και εξάγεται ως «Πρόβλημα»· οι άλλοι τύποι όπως είναι. */
+/** Το παλιό «Θέμα μοντέλου» (θέματα πριν από τους τύπους BCF) εμφανίζεται και εξάγεται ως «Πρόβλημα»· οι άλλοι τύποι όπως είναι. */
 export const typosEmfanisis = typos => (typos === 'Θέμα μοντέλου' ? 'Πρόβλημα' : typos);
-/** Κείμενο του badge στην κάρτα: «Πρόβλημα · #382»· ο κωδικός κανόνα (Κ-101 …) μόνο όταν το θέμα βγήκε από αυτόματο έλεγχο. */
+/** Κείμενο του badge στην κάρτα: «Πρόβλημα»· ο κωδικός κανόνα (Κ-101 …) μόνο όταν το θέμα βγήκε από αυτόματο έλεγχο. */
 export function etiketaThematos(t, arithmos = '') {
   const meri = [typosEmfanisis(t.typos)];
   if (arithmos) meri.push(arithmos);
@@ -135,7 +135,7 @@ export const etiketes = t => [...new Set([t.kanonas.kodikos, t.kanonas.arthro])]
 
 /**
  * markup.xml ενός θέματος (BCF 3.0). Δέχεται μόνο έγκυρο θέμα (egkyroThema)· αλλιώς ρίχνει σφάλμα, ώστε να μη βγει
- * ποτέ αρχείο που δεν περνά το σχήμα. ΘΕΜ-01 (#61): προαιρετικά η συζήτηση (Comments) και οι όψεις (Viewpoints), που στο
+ * ποτέ αρχείο που δεν περνά το σχήμα. ΘΕΜ-01: προαιρετικά η συζήτηση (Comments) και οι όψεις (Viewpoints), που στο
  * BCF 3.0 ζουν ΜΕΣΑ στο Topic· τα ονόματα αρχείων <guid>.bcfv / <guid>.png είναι του φακέλου του θέματος στο .bcfzip.
  * @param sxolia [{guid, syggrafeas, imerominia, keimeno, opsi: guid όψης | null}] (ήδη ελεγμένα: themata_bcf.egkyroSxolio)
  * @param opseis [{guid, stigmiotypo: true/false}]
