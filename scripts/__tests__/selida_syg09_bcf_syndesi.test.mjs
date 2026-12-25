@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -21,7 +22,7 @@ const APOT = JSON.stringify({ ekdosi_sxhmatos: 1, protypo: 'buildingSMART IDS 1.
 // το ids_apotelesma.json στη βάση, όπως το γράφει το dedomena3d.mjs ({sha, json}, sha256 του κειμένου)· η σελίδα το
 // διαβάζει με τον ΙΔΙΟ φορτωτή (DED.ids(), έλεγχος sha256). sha = άλλο sha256 για το τεστ του λάθους.
 const shaK = t => createHash('sha256').update(t, 'utf8').digest('hex');
-const meIds = (json, sha = shaK(json)) => ({ ...pseytikiVasi({ dedomena3d: true }), 'dedomena3d/kolokytha/ids': { sha, json } });
+const meIds = (json, sha = shaK(json)) => ({ ...pseytikiVasi({ dedomena3d: true }), [`dedomena3d/${PROEPILOGI}/ids`]: { sha, json } });
 const v3hook = k => k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;");
 const kath = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 const K = `window.__k = r => [...r.childNodes].filter(x => x.nodeName !== 'STYLE').map(x => x.textContent).join('');`;
