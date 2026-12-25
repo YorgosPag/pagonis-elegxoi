@@ -46,10 +46,35 @@ test('κινητό 390 px: μόνο η βασική προβολή· το «⋯�
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     const t = await k();
     assert.deepEqual([t.expanded, t.estiasi], ['false', true]);
+    // Esc με ανοιχτό μενού μέσα στο «⋯» (WAI-ARIA APG, Menu Button): «⋯» και μενού «Εμφάνιση» ανοιχτά, εστίαση στο κουμπί του μενού ⇒ το 1ο Esc κλείνει
+    // μόνο το μενού, το 2ο το «⋯»
+    // πρώτα το «⋯» (πραγματικό κλικ), μετά το μενού με click(): ελέγχεται το Esc· το πραγματικό κλικ στο «Εμφάνιση» το ελέγχει χωριστό τεστ
+    await s.klik(K);
+    await s.trexe(`document.querySelector('#v3emfk').click();`);
+    await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «Εμφάνιση»', 5_000);
+    assert.equal((await k()).expanded, 'true', 'το «⋯» άνοιξε για το μενού');
+    await s.trexe(`document.querySelector('#v3emfk').focus();`);
+    for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    assert.deepEqual([await s.trexe(`return document.querySelector('#v3emfk').getAttribute('aria-expanded');`), (await k()).expanded], ['false', 'true'],
+      '1ο Esc: κλείνει μόνο το μενού');
+    for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    assert.equal((await k()).expanded, 'false', '2ο Esc: κλείνει το «⋯»');
     // κουμπί που προσθέτει η σελίδα αργότερα μπαίνει κι αυτό στο «⋯»
     assert.equal(await s.trexe(`const b = document.createElement('button'); b.textContent = 'νέο'; document.querySelector('.v3bar').append(b);
       await new Promise(r => setTimeout(r, 50)); return b.getClientRects().length;`), 0);
     assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
+// με ανοιχτό το «⋯» το κουμπί «Εμφάνιση» πατιέται με πραγματικό κλικ (CDP), δεν το σκεπάζει η επάνω γραμμή
+test('κινητό 390 px, ανοιχτό «⋯»: το «Εμφάνιση» πατιέται με πραγματικό κλικ, δεν το σκεπάζει η επάνω γραμμή', EPILOGES, async () => {
+  const s = await anoixe3D(390);
+  try {
+    await s.klik('.v3bar .k-perissotera');
+    await s.perimene(`document.querySelector('.v3bar .k-perissotera').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «⋯»', 5_000);
+    // το klik φέρνει το κουμπί στη μέση και ελέγχει με elementFromPoint ότι δεν το σκεπάζει τίποτα (π.χ. η κολλητή επάνω γραμμή)
+    await s.klik('#v3emfk');
+    await s.perimene(`document.querySelector('#v3emfk').getAttribute('aria-expanded') === 'true'`, 'άνοιξε το «Εμφάνιση»', 5_000);
   } finally { await s.kleise(); }
 });
 
@@ -141,7 +166,12 @@ for (const platos of [1400, 390]) test(`${platos} px: το μενού «Τομή
     // τα νούμερα διαβάζονται ολόκληρα (π.χ. «+1,00») και στο στενό μενού
     assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#v3tomi input.v3num')].filter(e => e.getClientRects().length && (!e.value || e.scrollWidth > e.clientWidth)).map(e => e.id);`), []);
     if (platos === 1400) {   // περιεχόμενο που φαρδαίνει με ανοιχτό μενού (π.χ. μεγαλύτερο μήνυμα): ξαναμετριέται
-      await s.trexe(`const d = document.createElement('div'); d.style.cssText = 'width:680px;height:4px;flex:none'; document.querySelector('#v3tomi').append(d); await new Promise(r => setTimeout(r, 200));`);
+      await s.trexe(`const d = document.createElement('div'); d.style.cssText = 'width:680px;height:4px;flex:none'; document.querySelector('#v3tomi').append(d);`);
+      // όχι σταθερή αναμονή: υπό φόρτο του CI το ξαναμέτρημα αργεί· περιμένουμε ώσπου το μενού να φαρδύνει και να ξαναχωρέσει (ως 5″)
+      try {
+        await s.perimene(`(() => { const a = document.querySelector('#v3p').getBoundingClientRect(), b = document.querySelector('#v3tomi').getBoundingClientRect();
+          return b.width > ${meta.platos} && b.left >= a.left && b.right <= a.right; })()`, 'το μενού ξαναχωρά', 5000);
+      } catch { /* το assert παρακάτω δείχνει τις τιμές */ }
       const fardy = await metra();
       assert.deepEqual([fardy.mesa, fardy.kylisi, fardy.platos > meta.platos], [true, 0, true], JSON.stringify(fardy));
     }

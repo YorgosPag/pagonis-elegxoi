@@ -83,7 +83,8 @@ test('thesi(0) επαναφέρει ακριβώς το κλειστό, και �
 test('η γωνία είναι παράμετρος (μοίρες) και η φορά αντιστρέφεται με kateythynsi −1', () => {
   const f = feats(), m = plegma(f), m2 = plegma(f);
   fyllaIfc({ THREE, feats: f, meshes: [m] }).thesi(45);
-  fyllaIfc({ THREE, feats: f, meshes: [m2] }).thesi(45, { kateythynsi: -1 });
+  const ap = fyllaIfc({ THREE, feats: f, meshes: [m2] }).thesi(45, { kateythynsi: -1 });
+  assert.deepEqual(ap, [{ gid: 'GID-FYLLO-A', gwnia: -45 }], 'μεντεσέδες: πρόσημο της γωνίας = φορά');
   const a = koryfesKosmou(m, 0), b = koryfesKosmou(m2, 0);
   const fa = a.filter(p => Math.abs(p.z - 1.8) > 0.3), fb = b.filter(p => Math.abs(p.z - 1.8) > 0.3);
   assert.ok(fa.length === 4 && fb.length === 4 && fa.every(p => p.x < -0.4) && fb.every(p => p.x > 0.4), 'αντίθετες πλευρές του επιπέδου');

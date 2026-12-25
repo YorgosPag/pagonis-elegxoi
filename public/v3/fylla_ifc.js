@@ -195,7 +195,7 @@ export function vresArthromena(feats, { fylla = [] } = {}) {
     // Παράθυρο με τιμή που δεν είναι πρότυπο κίνησης (π.χ. PartitioningType: SINGLE_PANEL, DOUBLE_PANEL_VERTICAL — περιγράφει τη
     // διάταξη των φύλλων, όχι κίνηση) = παράθυρο ΧΩΡΙΣ πηγή: δεν μπαίνει στη λίστα, τα φύλλα του αναφέρονται από τους μεντεσέδες.
     // Η πόρτα με άγνωστο OperationType μένει στη λίστα με λόγο.
-    const gnostoProtypo = String(f.operationType || '').toUpperCase() in PROTYPA_POREIAS;
+    const gnostoProtypo = Object.hasOwn(PROTYPA_POREIAS, String(f.operationType || '').toUpperCase());   // όχι `in`: κανένα κλειδί του prototype
     if (f.operationType && !gnostoProtypo && !einaiPorta(f)) continue;
     if (f.operationType) {                               // πηγή 2
       const r = protypaApoOperationType(f.operationType, f.plaisio, { gid, leitourgia: 'ANOIGMA' });
@@ -261,11 +261,12 @@ export function fyllaIfc({ THREE, feats, meshes }) {
     const k = kinisi.thesi(Math.min(Math.abs(g), ORIO_MOIRON) / ORIO_MOIRON, { filtro: x => x.fora === fora });
     trexousa = g;
     const eidi = new Set();   // ένα αποτέλεσμα ανά φύλλο (προφίλ + τζάμι κινούνται με την ίδια άρθρωση)
-    const apoMentesedes = k.filter(x => !eidi.has(x.gid) && eidi.add(x.gid) && kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: g }));
+    const apoMentesedes = k.filter(x => !eidi.has(x.gid) && eidi.add(x.gid) && kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: fora * Math.abs(g) }));
     kinisiArth.thesi(Math.min(Math.abs(g), GWNIA_ANOIGMATOS) / GWNIA_ANOIGMATOS, { filtro: x => x.fora === fora });
-    // gwnia = η γωνία προς την οποία κινήθηκε πράγματι: η περιστροφή ακολουθεί το πρόσημο (αντίστροφη φορά με αρνητική γωνία /
-    // kateythynsi −1), ενώ ό,τι δεν αντιστρέφεται (ολίσθηση, τύλιγμα) κινείται προς τη δική του φορά με |g|, ποτέ αρνητικό.
-    return [...apoMentesedes, ...arthromena.map(x => ({ gid: x.gid, gwnia: x.arthrosi.typos === 'peristrofi' ? g : Math.abs(g) }))];
+    // gwnia = η γωνία προς την οποία κινήθηκε πράγματι, πρόσημο = φορά: fora·|g| για τους μεντεσέδες και την περιστροφή
+    // (αρνητική γωνία ή kateythynsi −1 ⇒ αρνητική· και τα δύο μαζί ⇒ θετική), ενώ ό,τι δεν αντιστρέφεται (ολίσθηση, τύλιγμα)
+    // κινείται προς τη δική του φορά με |g|, ποτέ αρνητικό.
+    return [...apoMentesedes, ...arthromena.map(x => ({ gid: x.gid, gwnia: x.arthrosi.typos === 'peristrofi' ? fora * Math.abs(g) : Math.abs(g) }))];
   }
 
   return { fylla, arthromena, choris, thesi, gwnia: () => trexousa, anoikta: () => trexousa !== 0 };
