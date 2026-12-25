@@ -1,7 +1,7 @@
 // ΚΙΝ-02: public/v3/kiniseis_ui.js — κουμπιά «Ρολά» / «Έπιπλα» με ψεύτικο DOM και ψεύτικους ελεγκτές.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { syndeseKinisi, syndeseKiniseis, posostoApoT, grammiChoris, grammesChoris, synopsiChoris } from '../../public/v3/kiniseis_ui.js';
+import { syndeseKinisi, syndeseKiniseis, syndeseFylla, posostoApoT, grammiChoris, grammesChoris, synopsiChoris } from '../../public/v3/kiniseis_ui.js';
 
 const stoixeio = (tag, props = {}) => ({
   tag, hidden: false, disabled: false, textContent: '', dataset: {}, attrs: {}, paidia: [],
@@ -190,4 +190,109 @@ test('λίστα «Χωρίς πηγή»: με `pigaine` κάθε γραμμή �
   assert.deepEqual(k, [[{ orofos: 'Ο1', id: 4 }, { orofos: 'Ο1', id: 7 }]]);
   assert.equal(g2.paidia.length, 0);
   assert.equal(g2.textContent, 'Ο1 · Β: λ');
+});
+
+// Ομάδα «Φύλλα»: «Ποια» (όλα / επιλεγμένα / κύριο μόνο όταν δηλώνεται) και «Λειτουργία» (μόνο όταν υπάρχει ανάκλιση).
+const omadaFylla = () => {
+  const el = omada(), mpikan = [];
+  el.insertBefore = (x, prin) => { mpikan.push([x, prin]); };
+  el.mpikan = mpikan;
+  return el;
+};
+const docFylla = { createElement: tag => stoixeio(tag, { value: '', append(x) { this.paidia.push(x); } }) };
+const elegktisFyllon = ({ kyria = false, anaklisi = false } = {}) => {
+  const c = elegktis();
+  let leit = 'ANOIGMA';
+  return Object.assign(c, {
+    pros(t, o) { c.klisis.push([t, o?.filtro ?? null]); c.t = t; },
+    exeiKyria: () => kyria,
+    exeiAnaklisi: () => anaklisi,
+    leitourgia: () => leit,
+    allaxeLeitourgia(l) { c.allages = [...(c.allages ?? []), l]; leit = l; return true; },
+  });
+};
+const listes = el => el.mpikan.map(([lab]) => lab);
+const sel = lab => lab.paidia[0];
+
+test('syndeseFylla: «Όλα» χωρίς φίλτρο, «Επιλεγμένα» με το φίλτρο της επιλογής· οι λίστες μπαίνουν πριν από το details', () => {
+  const el = omadaFylla(), c = elegktisFyllon();
+  const epil = [{ orofos: 'Ο1', id: 4 }], filtra = [];
+  const filtroEpilegmenon = l => { const f = x => x.index === l[0]?.id; filtra.push(l); return f; };
+  const enimerose = syndeseFylla(el, c, { doc: docFylla, epilegmena: () => epil, filtroEpilegmenon });
+  enimerose();
+  const [P, L] = listes(el);
+  assert.ok(el.mpikan.every(([, prin]) => prin === el.d));
+  assert.deepEqual([P.textContent, L.textContent], ['Ποια', 'Λειτουργία']);
+  assert.deepEqual(sel(P).paidia.map(o => [o.value, o.textContent]), [['ola', 'Όλα'], ['epilegmena', 'Επιλεγμένα'], ['kyrio', 'Κύριο']]);
+  el.koumpia[2].onclick();
+  assert.deepEqual(c.klisis.at(-1), [1, null]);
+  sel(P).value = 'epilegmena'; sel(P).onchange();
+  el.koumpia[1].onclick();
+  assert.equal(c.klisis.at(-1)[0], 0.5);
+  assert.equal(c.klisis.at(-1)[1]({ index: 4 }), true);
+  assert.equal(c.klisis.at(-1)[1]({ index: 5 }), false);
+  assert.deepEqual(filtra, [epil], 'η επιλογή διαβάζεται τη στιγμή του κλικ');
+});
+
+test('syndeseFylla: «Κύριο» κρυφό και ανενεργό χωρίς δήλωση στα δεδομένα· με δήλωση φίλτρο kyrio === true', () => {
+  const el = omadaFylla(), c = elegktisFyllon();
+  syndeseFylla(el, c, { doc: docFylla })();
+  const kyrio = sel(listes(el)[0]).paidia[2];
+  assert.equal(kyrio.hidden, true); assert.equal(kyrio.disabled, true);
+  const el2 = omadaFylla(), c2 = elegktisFyllon({ kyria: true });
+  syndeseFylla(el2, c2, { doc: docFylla })();
+  const P2 = sel(listes(el2)[0]);
+  assert.equal(P2.paidia[2].hidden, false); assert.equal(P2.paidia[2].disabled, false);
+  P2.value = 'kyrio'; P2.onchange();
+  el2.koumpia[2].onclick();
+  const f = c2.klisis.at(-1)[1];
+  assert.deepEqual([f({ kyrio: true }), f({ kyrio: false }), f({ kyrio: 'true' })], [true, false, false]);
+});
+
+test('syndeseFylla: «Λειτουργία» μόνο όταν υπάρχει ανάκλιση· η αλλαγή περνά στον ελεγκτή και ξαναγράφει την ομάδα', () => {
+  const el = omadaFylla(), c = elegktisFyllon();
+  syndeseFylla(el, c, { doc: docFylla })();
+  assert.equal(listes(el)[1].hidden, true);
+  const el2 = omadaFylla(), c2 = elegktisFyllon({ anaklisi: true });
+  syndeseFylla(el2, c2, { doc: docFylla })();
+  const L = listes(el2)[1];
+  assert.equal(L.hidden, false);
+  assert.deepEqual(sel(L).paidia.map(o => o.textContent), ['Άνοιγμα', 'Ανάκλιση']);
+  assert.equal(sel(L).value, 'ANOIGMA');
+  sel(L).value = 'ANAKLISI'; sel(L).onchange();
+  assert.deepEqual(c2.allages, ['ANAKLISI']);
+  const el3 = omadaFylla(), c3 = elegktisFyllon({ kyria: true, anaklisi: true });
+  c3.exeiKyria = () => c3.leitourgia() === 'ANOIGMA';   // η πόρτα με Kyrio δεν ανακλίνεται
+  syndeseFylla(el3, c3, { doc: docFylla })();
+  const [P3, L3] = listes(el3).map(sel);
+  P3.value = 'kyrio'; P3.onchange();
+  L3.value = 'ANAKLISI'; L3.onchange();
+  assert.equal(P3.paidia[2].hidden, true, 'η ομάδα ξαναγράφεται μετά την αλλαγή λειτουργίας');
+  assert.equal(P3.value, 'ola', 'χωρίς κύριο, το «Ποια» γυρίζει στα «Όλα»');
+  el3.koumpia[2].onclick();
+  assert.equal(c3.klisis.at(-1)[1], null);
+  assert.equal(sel(L).value, 'ANAKLISI');
+});
+
+test('syndeseFylla: χωρίς στοιχείο ή ελεγκτή δεν σπάει', () => {
+  assert.equal(typeof syndeseFylla(null, elegktisFyllon()), 'function');
+  assert.equal(typeof syndeseFylla(omadaFylla(), null), 'function');
+});
+
+test('syndeseKiniseis: #kinFylla δένεται με fyllaOrofonKinisi· σελίδα χωρίς #kinFylla δεν φτιάχνει ελεγκτή φύλλων', async () => {
+  const fyll = omadaFylla();
+  const v3 = { on() {}, off() {}, epilogi: { epilegmena: () => [{ orofos: 'Ο1', id: 0 }] } };
+  const moduls = (kli) => Promise.resolve([
+    { skiastraOrofon: () => elegktis() },
+    { epiplaOrofon: () => elegktis() },
+    { fyllaOrofonKinisi: o => { kli.push(o); return elegktisFyllon(); }, filtroEpilegmenon: l => x => x.index === l[0].id },
+  ]);
+  const me = [], xoris = [];
+  const dd = { ...docFylla, querySelector: s => ({ '#kinFylla': fyll })[s] };
+  await syndeseKiniseis('THREE', v3, dd, { raf: () => {}, meiomeni: () => false, moduls: moduls(me) });
+  assert.equal(me.length, 1);
+  assert.ok(me[0].THREE === 'THREE' && me[0].v3 === v3);
+  assert.equal(listes(fyll).length, 2);
+  await syndeseKiniseis('THREE', v3, { ...docFylla, querySelector: () => null }, { raf: () => {}, meiomeni: () => false, moduls: moduls(xoris) });
+  assert.equal(xoris.length, 0);
 });
