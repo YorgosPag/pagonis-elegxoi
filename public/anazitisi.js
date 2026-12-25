@@ -102,7 +102,7 @@ export function anazitisi(doc, { akinita = [], ergo = '', search = '', pigaino, 
         continue;
       }
       const { a, i } = x;
-      const li = stoixeio(doc, 'li', 'k-anaz-epilogi', { role: 'option', id: `anazitisi-${i}`, 'aria-selected': String(i === epilegmeno) });
+      const li = stoixeio(doc, 'li', 'k-anaz-epilogi k-epilogi', { role: 'option', id: `anazitisi-${i}`, 'aria-selected': String(i === epilegmeno) });
       li.append(stoixeio(doc, 'b', 'k-anaz-kwd', { textContent: a.kwd }),
         stoixeio(doc, 'span', 'k-anaz-perigrafi', { textContent: [a.onoma, a.typos, a.ktirio ? `κτίριο ${a.ktirio}` : '', a.orofos].filter(Boolean).join(' · ') }));
       li.addEventListener('mousemove', () => { if (epilegmeno !== i) { epilegmeno = i; markaro(); } });
