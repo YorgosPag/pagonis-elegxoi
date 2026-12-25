@@ -53,7 +53,7 @@ export function vresStoixeioStroseon({ THREE, camera, riza, clientX, clientY, re
   for (const q of rc.intersectObject(riza, true)) {
     if (!einaiOrato(q.object)) continue;
     const o = q.object.isSprite ? simeioEtiketas(q.object) : q.object;
-    if (o?.isMesh && o.userData?.i != null) return { i: o.userData.i, object: o };
+    if (o?.isMesh && o.userData?.i != null) return { i: o.userData.i, object: o, apostasi: q.distance };
   }
   return null;
 }
@@ -64,6 +64,8 @@ export const XROMA_PERIGRAMMATOS = 0xff5c8a;
 export const XROMA_PERASMATOS = 0x2a1a00;
 /** Αναμονή ανάμεσα σε δύο ακτίνες του περάσματος (ms), όπως στα σημεία Η/Μ (simeia_3d.js). */
 export const PERASMA_MS = 40;
+/** ΜΕΛ-ΕΠΙΛ-03: ανοχή (μ. κόσμου) στη σύγκριση με το εμπόδιο: έπιπλο που ακουμπά σε τοίχο ή δάπεδο μένει επιλέξιμο. */
+export const EMPODIO_ANOXI = 0.02;
 
 /**
  * Τονίζει όλα τα ορατά μέρη με userData.i = i· επιστρέφει συνάρτηση που τα επαναφέρει. Υλικά με emissive: emissive·
@@ -109,7 +111,7 @@ export function tonise(riza, i, { THREE = null, perasma = false } = {}) {
  * @param {{pare: () => {THREE, camera, riza}, otan: (i: number) => void, anergi?: () => boolean, sxediase?: () => void, prinEpilogi?: () => void, tora?: () => number}} r
  * @returns {(() => void) & {katharise: () => void}} αφαίρεση των ακροατών και του τονισμού
  */
-export function deseEpilogiStroseon(cv, { pare, otan, anergi = () => false, sxediase = () => {}, prinEpilogi = () => {}, tora = () => Date.now() } = {}) {
+export function deseEpilogiStroseon(cv, { pare, otan, anergi = () => false, sxediase = () => {}, prinEpilogi = () => {}, tora = () => Date.now(), empodio = () => null, stamata = false } = {}) {
   if (!cv?.addEventListener || typeof pare !== 'function' || typeof otan !== 'function') return Object.assign(() => {}, { katharise() {} });
   let kato = null, epanafora = null, epilegmeno = null, perasma = null, teleytaia = -Infinity;
   const xePerasma = () => {
@@ -118,13 +120,16 @@ export function deseEpilogiStroseon(cv, { pare, otan, anergi = () => false, sxed
     if (cv.style) cv.style.cursor = '';
     return true;
   };
+  // ΜΕΛ-ΕΠΙΛ-03: στοιχείο πίσω από ό,τι άλλο σχεδιάζεται (empodio = απόσταση του πρώτου αδιαφανούς, π.χ. τοίχος IFC) δεν πιάνεται
+  const krymmeno = (h, e) => { const d = empodio(e.clientX, e.clientY); return d != null && h.apostasi != null && d < h.apostasi - EMPODIO_ANOXI; };
   const down = e => { kato = e.isPrimary !== false && !(e.button > 0) ? { x: e.clientX, y: e.clientY } : null; };
   const up = e => {
     const k = kato; kato = null;
     if (!k || e.button > 0 || Math.hypot(e.clientX - k.x, e.clientY - k.y) > KLIK_PX || anergi()) return;
     const { THREE, camera, riza } = pare() ?? {};
     const h = vresStoixeioStroseon({ THREE, camera, riza, clientX: e.clientX, clientY: e.clientY, rect: cv.getBoundingClientRect() });
-    if (!h) return;
+    if (!h || krymmeno(h, e)) return;
+    if (stamata) e.stopImmediatePropagation?.();   // ΜΕΛ-ΕΠΙΛ-03: μία επιλογή· το κλικ δεν φτάνει στο IFC από πίσω
     xePerasma();
     prinEpilogi();
     epanafora?.(); epanafora = tonise(riza, h.i, { THREE }); epilegmeno = h.i;
@@ -139,7 +144,7 @@ export function deseEpilogiStroseon(cv, { pare, otan, anergi = () => false, sxed
     teleytaia = t;
     const { THREE, camera, riza } = pare() ?? {};
     const h = vresStoixeioStroseon({ THREE, camera, riza, clientX: e.clientX, clientY: e.clientY, rect: cv.getBoundingClientRect() });
-    const i = h && h.i !== epilegmeno ? h.i : null;
+    const i = h && h.i !== epilegmeno && !krymmeno(h, e) ? h.i : null;
     if (perasma?.i === i && i !== null) return;
     const allaxe = xePerasma();
     if (i !== null) {
@@ -160,5 +165,5 @@ export function deseEpilogiStroseon(cv, { pare, otan, anergi = () => false, sxed
     cv.removeEventListener('pointermove', move, true);
     cv.removeEventListener('pointerleave', leave, true);
     katharise();
-  }, { katharise });
+  }, { katharise, epilegmeno: () => epilegmeno });
 }
