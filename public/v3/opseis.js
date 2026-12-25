@@ -21,7 +21,8 @@ export function opseis(ctx) {
       },
       oria: b.isEmpty() ? null : { min: b.min.toArray(), max: b.max.toArray() },
       apostasi_stoxou: apostasi > 0 ? apostasi : 1,
-      // άμυνα σε βάθος: η egkyriOpsi καθαρίζει ξανά στην αποθήκευση· εδώ μόνο για να μη μπει χαλασμένη κατάσταση στο αντικείμενο
+      // άμυνα σε βάθος: εδώ καθαρίζουμε ΠΡΩΤΟΙ, για να μη μπει χαλασμένη κατάσταση στο αντικείμενο· η egkyriOpsi ακολουθεί
+      // και καθαρίζει δεύτερη, στην αποθήκευση
       ...(ctx.arthroseis ? { arthroseis: kathariArthroseis(ctx.arthroseis.katastasi()) } : {}),
       bcf: { ...k.bcf, clipping_planes: t.bcf.clipping_planes, components: { visibility: o.visibility } },
     };
@@ -44,7 +45,9 @@ export function opseis(ctx) {
     if (my !== zitimeni || ctx.orofos !== o.orofos) return { ok: true, akyri: true };
     ctx.tomes.api.orise(o.tomi);
     ctx.oratotita.api.orise(o.bcf.components.visibility);
-    ctx.arthroseis?.orise(kathariArthroseis(o.arthroseis));   // όψη χωρίς το πεδίο (παλιά) ⇒ όλα κλειστά, όπως πριν
+    // άμυνα σε βάθος: η egkyriOpsi καθάρισε ΠΡΩΤΗ (στην αρχή της anoixe)· εδώ δεύτερη φορά, ακριβώς πριν εφαρμοστεί η όψη.
+    // Όψη χωρίς το πεδίο (παλιά) ⇒ όλα κλειστά, όπως πριν.
+    ctx.arthroseis?.orise(kathariArthroseis(o.arthroseis));
     const k = kameraApoBcf(o.bcf, o.apostasi_stoxou);
     if (k) ctx.ploigisi.orise(k, omala);
     ctx.ev.emit('opsi', { onoma: o.onoma, gramma: o.gramma });
