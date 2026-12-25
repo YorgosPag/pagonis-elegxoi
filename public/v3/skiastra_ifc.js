@@ -147,7 +147,9 @@ export function skiastraIfc({ THREE, feats, meshes, rola = null }) {
   const { kinita, choris } = vresSkiastra(feats), stoives = rola?.stoives ?? [];
   // Τα φυλλαράκια που αντικατέστησε μία στοίβα δεν έχουν πια δική τους γεωμετρία: τα κινεί η στοίβα.
   const seStoiva = new Set(stoives.flatMap(s => s.kourtina));
-  return kinitaIfc({ THREE, meshes, kinita: kinita.filter(k => !seStoiva.has(k.index)), choris: [...choris, ...(rola?.choris ?? [])], stoives });
+  // Στοίβα μόνο με τυπικά φυλλαράκια: κινείται, αλλά ο λόγος γράφεται, μία φορά ανά ρολό (`stoiva`: δεν μετρά στο «Χωρίς πηγή»).
+  const monoTypika = [...new Set(stoives.map(s => s.simeiosi).filter(Boolean))].map(x => ({ ...x, stoiva: true }));
+  return kinitaIfc({ THREE, meshes, kinita: kinita.filter(k => !seStoiva.has(k.index)), choris: [...choris, ...(rola?.choris ?? []), ...monoTypika], stoives });
 }
 
 /** Γενικός ελεγκτής ενός ορόφου από το αποτέλεσμα του vresKinita (ίδια διεπαφή με το skiastraIfc). */

@@ -12,3 +12,20 @@ export function koutiModelou(rec, id) {
   const s = stoivaTou(rec, id);
   return (s && s.kourtina.reduce((b, i) => enosi(b, rec.feats[i]?.bb || null), null)) || rec?.feats?.[id]?.bb || null;
 }
+
+/**
+ * Τα κουτιά στο μοντέλο όλων των στοιχείων των ορόφων `recs` εκτός από το {rec, id}: οι στόχοι έλξης της μετακίνησης.
+ * Στοίβα ρολού = ΕΝΑ κουτί, όλη η κλειστή κουρτίνα· όταν μετακινείται η ίδια, λείπει ολόκληρη (δεν έλκεται από τον εαυτό της).
+ */
+export function koutiaAllon(recs, { rec, id }) {
+  const ap = [];
+  for (const r of recs) {
+    const dikia = r === rec ? stoivaTou(r, id) : null, paraleipse = new Set(r === rec ? [id] : []);
+    for (const s of r.rola?.stoives || []) {
+      for (const i of [s.index, ...s.kourtina]) paraleipse.add(i);
+      if (s !== dikia) ap.push(koutiModelou(r, s.index));
+    }
+    r.feats.forEach((f, i) => { if (!paraleipse.has(i)) ap.push(f?.bb); });
+  }
+  return ap.filter(Boolean);
+}
