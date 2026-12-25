@@ -48,6 +48,7 @@ import { REPO } from './egkriseis_koina.mjs';
 import { RIZA, firebase, mePrososrino } from './koina.mjs';
 import { LIXI } from './me_orio.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
+import { ETIKETA_LYTHIKE, gyrosLythike } from './gefyra_lythike.mjs';
 
 export const ETIKETA = 'thema-3d';
 export const SELIDA = 'https://pagonis-elegxoi.web.app/';
@@ -329,7 +330,8 @@ export function issuesAnaGuid(issues) {
 
 /** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro, ar, elegxos } }, kleisimo, kleistaMexri }.
  *  elegxos = πότε διαβάστηκε τελευταία φορά η κατάσταση του θέματος (TG-ΤΑΧ-01).
- *  kleistaMexri = ως πότε έχουν περαστεί ΟΛΑ τα κλειστά issues (ΓΕΦ-ΛΥΘ-01): το επόμενο ερώτημα ζητά μόνο όσα άλλαξαν μετά. */
+ *  kleistaMexri = ως πότε έχουν περαστεί ΟΛΑ τα κλειστά issues (ΓΕΦ-ΛΥΘ-01): το επόμενο ερώτημα ζητά μόνο όσα άλλαξαν μετά.
+ *  lythike = { <έργο>: { sha, ids } }: η τελευταία δημοσίευση του 3D που είδε η ένδειξη «λύθηκε;» (ΓΕΦ-ΛΥΘ-01). */
 function mnimi(diavase, grapse) {
   return {
     ola: () => diavase(),
@@ -339,6 +341,8 @@ function mnimi(diavase, grapse) {
     valeKleisimo(t) { const x = diavase(); x.kleisimo = t; grapse(x); },
     kleistaMexri: () => Number(diavase().kleistaMexri) || 0,
     valeKleistaMexri(t) { const x = diavase(); x.kleistaMexri = t; grapse(x); },
+    lythike: ergo => diavase().lythike?.[ergo] || null,
+    valeLythike(ergo, sha, ids) { const x = diavase(); x.lythike = { ...(x.lythike || {}), [ergo]: { sha, ids } }; grapse(x); },
   };
 }
 const kenh = () => ({ themata: {}, kleisimo: 0 });
@@ -481,7 +485,22 @@ export async function gyrosGefyras(d) {
       }
     } finally { d.mnimi.vale(k, { elegxos: tora }); }
   }
-  return { nea, kleistikan, prosElegxo, arithmoi };
+  // 3. ΓΕΦ-ΛΥΘ-01: «λύθηκε;» όταν αλλάζει η δημοσίευση του 3D (κάθε γύρο ΜΟΝΟ το sha του index). Ποτέ κλείσιμο.
+  //    Σφάλμα εδώ = log· δεν σταματά τη γέφυρα και η ίδια δημοσίευση ξαναδοκιμάζεται στον επόμενο γύρο.
+  let lythike = 0;
+  if (d.vasi.dedomenaSha && d.gh.anoixta) {
+    let anoixta = null;
+    const gh = { ...d.gh, anoixta: async () => (anoixta ??= await d.gh.anoixta()) };
+    for (const ergo of d.erga.filter(e => ERGO_ID.test(e))) {
+      const arithmoi = new Set(Object.entries(d.mnimi.ola().themata)
+        .filter(([k, e]) => k.startsWith(`${ergo}/`) && e.n && !e.kleisto && !e.akyro).map(([, e]) => e.n));
+      try {
+        const r = await gyrosLythike({ ergo, pigi: { sha: x => d.vasi.dedomenaSha(x), orofoi: x => d.vasi.dedomenaOrofoi(x) }, gh, arithmoi, mnimi: d.mnimi, log });
+        lythike += r?.mpikan || 0;
+      } catch (e) { log(`✗ λύθηκε; ${ergo}: ${String(e?.message ?? e).slice(0, 200)}`); }
+    }
+  }
+  return { nea, kleistikan, prosElegxo, arithmoi, ...(d.vasi.dedomenaSha && d.gh.anoixta ? { lythike } : {}) };
 }
 
 /**
@@ -521,6 +540,8 @@ export async function vroxosGefyras(g, { perimene = ms => new Promise(r => setTi
  * epanalipsi.prospatheies φορές· κάθε αποτυχημένη προσπάθεια = γραμμή στο log με κωδικό + stderr. Οι εγγραφές μία φορά.
  * koimisou / tyxaio: για δοκιμές (χωρίς πραγματική αναμονή, χωρίς τύχη).
  */
+const OROFOS_DEDOMENON = /^[A-Za-z0-9_-]{1,20}$/;   // όπως στο dedomena3d.mjs
+
 export function vasiFirebase(fb = firebase, {
   log = () => {}, orioMs = ORIO_FIREBASE_MS, epanalipsi = EPANALIPSI_ANAGNOSIS,
   koimisou = ms => new Promise(r => setTimeout(r, ms)), tyxaio = Math.random,
@@ -573,6 +594,29 @@ export function vasiFirebase(fb = firebase, {
         fb(['database:update', `/themata/${ergo}/${guid}`, arxeio, '--force'], orioMs);   // μία φορά: όχι επανάληψη
       });
     },
+    /** ΓΕΦ-ΛΥΘ-01: ΜΟΝΟ το πεδίο sha του /dedomena3d/<έργο>/index (64 χαρακτήρες), όχι το index. null = δεν υπάρχει. */
+    async dedomenaSha(ergo) {
+      if (!ERGO_ID.test(ergo)) throw new Error(`άκυρο έργο: ${ergo}`);
+      const x = await diavase([`/dedomena3d/${ergo}/index/sha`]);
+      return typeof x === 'string' && x ? x : null;
+    },
+    /** ΓΕΦ-ΛΥΘ-01: το JSON ΚΑΘΕ ορόφου του index (μόνο όταν άλλαξε το sha). Όροφος που λείπει = σφάλμα, όχι μισό σύνολο. */
+    async dedomenaOrofoi(ergo) {
+      if (!ERGO_ID.test(ergo)) throw new Error(`άκυρο έργο: ${ergo}`);
+      const k = await diavase([`/dedomena3d/${ergo}/index/json`]);
+      let ix;
+      try { ix = JSON.parse(k); } catch { throw new Error(`dedomena3d/${ergo}: μη έγκυρο index`); }
+      if (!Array.isArray(ix?.orofoi) || !ix.orofoi.length) throw new Error(`dedomena3d/${ergo}: το index δεν έχει ορόφους`);
+      const keimena = [];
+      for (const o of ix.orofoi) {
+        const id = String(o?.id ?? '');
+        if (!OROFOS_DEDOMENON.test(id)) throw new Error(`dedomena3d/${ergo}: άκυρος όροφος «${id}»`);
+        const j = await diavase([`/dedomena3d/${ergo}/orofoi/${id}/json`]);
+        if (typeof j !== 'string' || !j) throw new Error(`dedomena3d/${ergo}: λείπει ο όροφος «${id}»`);
+        keimena.push(j);
+      }
+      return keimena;
+    },
     /** ΘΕΜ-ΑΡ: themata_ar/<έργο>/<guid> = n (ένας θετικός ακέραιος· τίποτε άλλο). */
     arithmos(ergo, guid, n) {
       if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid) || !Number.isInteger(n) || n <= 0) throw new Error(`άκυρος αριθμός θέματος: ${ergo}/${guid} = ${n}`);
@@ -597,7 +641,7 @@ export function ghThemata(repo = REPO, trexe = spawnSync) {
     if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')}: ${(r.stderr || r.stdout || r.error?.message || '').trim()}`);
     return r.stdout;
   };
-  let etiketa = false;
+  let etiketa = false, lythikeEtiketa = false;
   return {
     issues: () => JSON.parse(gh(['issue', 'list', '--label', ETIKETA, '--state', 'all', '--limit', '1000', '--json', 'number,url,body'])),
     dimiourgise({ titlos, soma }) {
@@ -609,6 +653,18 @@ export function ghThemata(repo = REPO, trexe = spawnSync) {
       const m = /https:\/\/github\.com\/\S+\/issues\/(\d+)/.exec(out);
       if (!m) throw new Error(`gh issue create: δεν βρέθηκε αριθμός issue στην έξοδο`);
       return { n: Number(m[1]), url: m[0] };
+    },
+    /** ΓΕΦ-ΛΥΘ-01: τα ανοιχτά issues της ετικέτας με σώμα και ετικέτες. */
+    anoixta: () => JSON.parse(gh(['issue', 'list', '--label', ETIKETA, '--state', 'open', '--limit', '1000', '--json', 'number,body,labels'])),
+    sxolio(n, keimeno) { gh(['issue', 'comment', String(n), '--body-file', '-'], keimeno); },
+    /** ΓΕΦ-ΛΥΘ-01: βάζει / βγάζει ΜΟΝΟ την ετικέτα «λύθηκε;» (τίποτε άλλο). */
+    etiketa(n, onoma, nai) {
+      if (onoma !== ETIKETA_LYTHIKE) throw new Error(`άγνωστη ετικέτα: ${onoma}`);
+      if (nai && !lythikeEtiketa) {
+        gh(['label', 'create', ETIKETA_LYTHIKE, '--color', 'c2e0c6', '--description', 'Λείπει από το δημοσιευμένο 3D, ίσως λύθηκε (ΓΕΦ-ΛΥΘ-01)', '--force']);
+        lythikeEtiketa = true;
+      }
+      gh(['issue', 'edit', String(n), nai ? '--add-label' : '--remove-label', ETIKETA_LYTHIKE]);
     },
     /** Σχόλιο ΚΑΙ σε ήδη κλειστό issue (το gh issue close --comment το παραλείπει όταν είναι κλειστό), μετά κλείσιμο. */
     kleise(n, sxolio) {

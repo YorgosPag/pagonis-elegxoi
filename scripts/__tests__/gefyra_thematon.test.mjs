@@ -760,3 +760,55 @@ test('ΓΕΦ-ΛΥΘ-01: kleistaOlaApo · gh.kleista διαβάζει όλες τ
   assert.throws(() => ghThemata('a/b', pantaEpomeni).kleista(), new RegExp(String(ORIO_SELIDON * 50)));
   assert.ok(!kl.some(a => a.some(x => String(x).startsWith('since=null'))));
 });
+
+test('ΓΕΦ-ΛΥΘ-01: πελάτης βάσης — κάθε γύρο ΜΟΝΟ το /index/sha· οι όροφοι του index όλοι, αλλιώς σφάλμα', async () => {
+  const G1 = 'A'.repeat(22);
+  const dentro = {
+    '/dedomena3d/kolokytha/index/sha': 'f'.repeat(64),
+    '/dedomena3d/kolokytha/index/json': JSON.stringify({ orofoi: [{ id: 'P0' }, { id: 'P1' }] }),
+    '/dedomena3d/kolokytha/orofoi/P0/json': JSON.stringify({ stoixeia: { [G1]: {} } }),
+    '/dedomena3d/kolokytha/orofoi/P1/json': JSON.stringify({ stoixeia: {} }),
+  };
+  const kliseis = [];
+  const fb = o => { kliseis.push(o[1]); writeFileSync(o[o.indexOf('--output') + 1], o[1] in dentro ? JSON.stringify(dentro[o[1]]) : ''); };
+  const v = vasiFirebase(fb);
+  assert.equal(await v.dedomenaSha('kolokytha'), 'f'.repeat(64));
+  assert.deepEqual(kliseis, ['/dedomena3d/kolokytha/index/sha'], 'ούτε το json του index');
+  assert.equal((await v.dedomenaOrofoi('kolokytha')).length, 2);
+  assert.deepEqual(kliseis.slice(1), ['/dedomena3d/kolokytha/index/json', '/dedomena3d/kolokytha/orofoi/P0/json', '/dedomena3d/kolokytha/orofoi/P1/json']);
+  delete dentro['/dedomena3d/kolokytha/orofoi/P1/json'];
+  await assert.rejects(vasiFirebase(fb, { epanalipsi: { prospatheies: 1 } }).dedomenaOrofoi('kolokytha'), /λείπει ο όροφος «P1»/);
+  await assert.rejects(v.dedomenaSha('../x'), /άκυρο έργο/);
+  dentro['/dedomena3d/kolokytha/index/json'] = JSON.stringify({ orofoi: [{ id: '../x' }] });
+  await assert.rejects(v.dedomenaOrofoi('kolokytha'), /άκυρος όροφος/);
+});
+
+test('ΓΕΦ-ΛΥΘ-01: ο γύρος της γέφυρας — βάση στην πρώτη δημοσίευση, «λύθηκε;» στη δεύτερη· σφάλμα = log, όχι διακοπή', async () => {
+  const G1 = 'A'.repeat(22), G2 = 'B'.repeat(22);
+  let sha = 's1', orofoi = [JSON.stringify({ stoixeia: { [G1]: {}, [G2]: {} } })], sfalma = false;
+  const vasi = Object.assign(pseytikiVasi(), {
+    dedomenaSha: async () => { if (sfalma) throw new Error('δίκτυο'); return sha; },
+    dedomenaOrofoi: async () => orofoi,
+  });
+  const etiketes = [], sxolia = [];
+  const gh = Object.assign(pseytikoGh(), {
+    anoixta: () => [{ number: 7, body: `**Στοιχεία (GlobalId)**: 1\n- \`${G1}\`\n`, labels: [] }, { number: 8, body: `**Στοιχεία (GlobalId)**: 1\n- \`${G1}\`\n`, labels: [] }],
+    sxolio: (n, k) => sxolia.push([n, k]),
+    etiketa: (n, e, nai) => etiketes.push([n, nai]),
+  });
+  const logs = [];
+  const r = rythmisi({ vasi, gh });
+  r.d.log = m => logs.push(m);
+  r.mnimi.vale(`kolokytha/${GUID}`, { n: 7 });
+  assert.equal((await gyrosGefyras(r.d)).lythike, 0);
+  assert.equal(r.mnimi.lythike('kolokytha').sha, 's1');
+  sha = 's2'; orofoi = [JSON.stringify({ stoixeia: { [G2]: {} } })];
+  assert.equal((await gyrosGefyras(r.d)).lythike, 1);
+  assert.deepEqual(etiketes, [[7, true]], 'μόνο το issue του έργου (το 8 δεν είναι θέμα της μνήμης)');
+  assert.equal(sxolia.length, 1);
+  assert.equal(gh.kleistikan.length, 0, 'ποτέ κλείσιμο');
+  sfalma = true;
+  const ap = await gyrosGefyras(r.d);
+  assert.equal(ap.lythike, 0);
+  assert.ok(logs.some(m => /✗ λύθηκε; kolokytha: δίκτυο/.test(m)));
+});
