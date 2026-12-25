@@ -791,7 +791,8 @@ function draw() {
   $('#fname').textContent = o ? o.name : '';
   notes();
   document.querySelectorAll('#floors button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.f === st.f));
-  st.sel = null; layers(); table(); slist(); try { tabs(); barh(); } catch (e) {} info(); fit();
+  st.sel = null; layers(); table(); slist(); try { tabs(); barh(); } catch (e) {} info();
+  setVB(...vb);   // ΚΑΤ-ΖΟΥΜ-ΟΡ-01 (#949): άλλος όροφος ή πηγή = ίδιο ζουμ και θέση· ξαναμπαίνει ίδιο, ώστε να ακολουθήσουν καρφίτσες, μέτρηση, κλίμακα
   try { V3.sync(); } catch (e) {}   // 3D: idios orofos me tin katopsi (egx. 86)
 }
 function notes() {
@@ -2001,7 +2002,7 @@ const V3 = (() => {
       grammi();
     }
     async function anoixeOpsi(o, omala) {
-      if (E.orofoi.some(x => String(x.f) === o.orofos) && String(st.f) !== o.orofos) { st.f = +o.orofos; save(); overview(); draw(); }
+      if (E.orofoi.some(x => String(x.f) === o.orofos) && String(st.f) !== o.orofos) { st.f = +o.orofos; save(); overview(); draw(); fit(); }   // #949: σύνδεσμος σε όψη άλλου ορόφου = όλος ο όροφος
       pressAll('#v3modes', x => x.dataset.m === o.leitourgia);
       const r = await sioph(() => v3.opsi.anoixe(o, omala));
       pes(r.ok ? '' : r.minima);
@@ -2270,7 +2271,7 @@ const V3 = (() => {
       if (f === null) { select(null, 0, false); return; }   // όροφος που η κάτοψη δεν έχει
       if (f !== st.f) {   // όπως τα κουμπιά ορόφων· το 3D αλλάζει όροφο και καθαρίζει την επιλογή του, άρα ξαναμπαίνει σιωπηλά
         const ola = (p.ola && p.ola.length ? p.ola : [{orofos: p.orofos, id: p.id}]).map(x => ({orofos: x.orofos, id: x.id}));
-        st.f = f; save(); overview(); draw();
+        st.f = f; save(); overview(); draw(); fit();   // #949: πηδά σε στοιχείο άλλου ορόφου, άρα κερδίζει η εστίαση
         sioph(() => v3.epilogi.polla(ola, 'nea', p.apo || 'api'));
       }
       const ff = v3.stoixeia(p.orofos), P = perioxesKatopsis();
@@ -2545,6 +2546,7 @@ if (X.KM) import('./v3/katopsi_montelou.js').then(M => {
   document.head.insertAdjacentHTML('beforeend', '<style>' + M.CSS + '</style>');
   all();
 }).catch(e => console.warn('Κάτοψη μοντέλου:', e));
+fit();   // #949: πρώτο άνοιγμα = όλος ο όροφος· μετά το παράθυρο το αλλάζει μόνο ο χρήστης ή η εστίαση
 all();
 };
 </script>
