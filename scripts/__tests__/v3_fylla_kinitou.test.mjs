@@ -33,8 +33,8 @@ function psevtikoDom({ steno = true } = {}) {
       click() { for (const f of lis.click ?? []) f({}); },
       focus() { this.estiasi++; },
       querySelector(sel) {
-        const k = sel.replace(/^\./, '');
-        for (const c of this.children) { if (c.classList.contains(k)) return c; const b = c.querySelector(sel); if (b) return b; }
+        const k = sel.replace(/^[.#]/, ''), tairiazei = c => (sel[0] === '#' ? c.id === k : c.classList.contains(k));
+        for (const c of this.children) { if (tairiazei(c)) return c; const b = c.querySelector(sel); if (b) return b; }
         return null;
       },
     };

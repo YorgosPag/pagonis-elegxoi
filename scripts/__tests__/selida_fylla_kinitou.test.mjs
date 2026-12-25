@@ -18,6 +18,8 @@ async function stise(s, platos) {
   await s.trexe(`
     const [{ fyllaKinitou }, { valeStiGonia }, { ypomnimaSimeion }] = await Promise.all(
       ['./v3/fylla_kinitou.js', './v3/gonia_elegxon.js', './v3/simeia_3d.js'].map(m => import(m)));
+    // η μελέτη γεμίζει την οθόνη χωρίς κύλιση: καμία μπάρα κύλισης της σελίδας δεν τρώει πλάτος από το πλαίσιο
+    document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
     const stage = document.createElement('div');
     stage.id = 'dokimi-stage';
     stage.style.cssText = 'position:fixed;inset:0;z-index:1000;background:var(--bg)';
@@ -71,7 +73,7 @@ test('κινητό 390 px: ένα πάνελ τη φορά, αδιαφανές �
     let o = await orata(s);
     assert.deepEqual(Object.keys(o).sort(), ['ekdosi', 'grammi'], `στην αρχή μόνο η γραμμή και το μήνυμα έκδοσης: ${JSON.stringify(o)}`);
     xorisEpikalypsi(o, 'αρχή');
-    assert.ok(Math.abs(o.grammi.b - 700) < 1 && o.grammi.l === 0 && Math.abs(o.grammi.r - 390) < 1, 'γραμμή κάτω, όλο το πλάτος');
+    assert.ok(Math.abs(o.grammi.b - 700) < 1 && o.grammi.l === 0 && Math.abs(o.grammi.r - 390) < 1, `γραμμή κάτω, όλο το πλάτος: ${JSON.stringify(o.grammi)}`);
     assert.equal(await s.trexe(`return getComputedStyle(document.querySelector('#dokimi-stage .meleti-v3-minima')).visibility;`), 'visible',
       'το μήνυμα της γωνίας μένει ορατό με όλα κλειστά');
 
@@ -111,7 +113,7 @@ test('1400 px: καμία αλλαγή· γραμμή κρυφή, τα πάνε�
     await stise(s, 1400);
     const o = await orata(s);
     assert.deepEqual(Object.keys(o).sort(), ['ekdosi', 'epilogi', 'provoli', 'themata', 'ypomnima'], JSON.stringify(o));
-    assert.ok(Math.abs(o.themata.r - (1400 - 12)) < 1 && Math.abs(o.themata.t - 132) < 1, 'θέματα πάνω δεξιά όπως πριν');
+    assert.ok(Math.abs(o.themata.r - (1400 - 12)) < 1 && Math.abs(o.themata.t - 132) < 1, `θέματα πάνω δεξιά όπως πριν: ${JSON.stringify(o.themata)}`);
     assert.ok(Math.abs(o.epilogi.t - 48) < 1 && Math.abs(o.epilogi.l - 10) < 1, 'γραμμή επιλογής όπως πριν');
   } finally { await s.kleise(); }
 });

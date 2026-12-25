@@ -65,8 +65,8 @@ body:has(.${KLASI}:not([hidden])) .${KLASI_PROXY}{display:none!important}
  */
 export function fyllaKinitou(riza, { fylla = FYLLA, proxy = [], orio = ORIO_KINITOU } = {}) {
   const doc = riza?.ownerDocument, win = doc?.defaultView;
-  if (!doc?.createElement) return { anoixe() {}, kleise() {}, anoixto: () => null, katastrofi() {} };
-  if (!doc.getElementById?.(ID_STYL)) {
+  if (!doc?.createElement || !doc.head?.querySelector) return { anoixe() {}, kleise() {}, anoixto: () => null, katastrofi() {} };
+  if (!doc.head.querySelector('#' + ID_STYL)) {
     const st = doc.createElement('style');
     st.id = ID_STYL; st.textContent = cssFyllon(fylla, { orio });
     doc.head.append(st);
