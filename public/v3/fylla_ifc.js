@@ -94,7 +94,7 @@ export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
  * ΦΥΛ-ΣΦΑΛΜΑ-01 (απόφαση Γιώργου 24/12): ανοίγει το ΠΡΑΓΜΑΤΙΚΟ φύλλο του κουφώματος, δηλαδή το προφίλ (IfcMember) ΜΑΖΙ με
  * τον υαλοπίνακά του: τα IfcPlate του ίδιου κουφώματος (ίδιος `goneas`) που βρίσκονται μέσα στο κουτί του φύλλου (`meli`).
  * Πριν γύριζε μόνο το ανθρακί προφίλ και το τζάμι έμενε στο τελάρο. Τίποτα δεν φτιάχνεται από κώδικα· ό,τι λείπει από το GLB μένει κλειστό. Άξονας = {p0: κάτω μεντεσές, p1: πάνω μεντεσές} (κέντρα, κόσμος).
- * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, kentro: number[], meli: number[], fora: number[]|null, proshmoMentesedon: 1|-1|0}[], choris: {index, gid, onoma, logos}[]}}
+ * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, kentro: number[], meli: number[], mentesedes: number[], fora: number[]|null, proshmoMentesedon: 1|-1|0}[], choris: {index, gid, onoma, logos}[]}}
  */
 export function vresFylla(feats) {
   const mentesedes = [];
@@ -112,7 +112,7 @@ export function vresFylla(feats) {
     if (pano.length !== 1 || kato.length !== 1) { choris.push({ index, gid, onoma: f.n, logos: diplana.length ? `μεντεσέδες πάνω ${pano.length}, κάτω ${kato.length}` : 'χωρίς μεντεσέδες' }); return; }
     const axonas = { p0: kato[0].c, p1: pano[0].c };
     const fora = Array.isArray(f.fora) && f.fora.length === 3 && f.fora.every(Number.isFinite) ? [...f.fora] : null;   // [x,y,z] του IFC
-    fylla.push({ index, gid, onoma: f.n, axonas, kentro: kentro(f.bb), fora, meli: tzamiaTou(f), proshmoMentesedon: foraApoMentesedes(f.bb, axonas, [kato[0].bb, pano[0].bb]) });
+    fylla.push({ index, gid, onoma: f.n, axonas, kentro: kentro(f.bb), fora, meli: tzamiaTou(f), mentesedes: [kato[0].index, pano[0].index], proshmoMentesedon: foraApoMentesedes(f.bb, axonas, [kato[0].bb, pano[0].bb]) });
   });
   return { fylla, choris };
 }
