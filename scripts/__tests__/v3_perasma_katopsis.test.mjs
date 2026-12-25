@@ -255,3 +255,13 @@ test('epilogi.js: stinKatopsi βρίσκει χωρίς επιλογή, το apo
   assert.match(s, /function apoKatopsi\([^)]*\)[^]*?const h = stinKatopsi\(x, y, orofos\);/);
   assert.match(s, /stinKatopsi\(x, y, orofos\) \{ const h = stinKatopsi\(/, 'εκτίθεται στο API');
 });
+
+test('infoMs: η ακινησία πριν από την ετικέτα αλλάζει ανά σελίδα (προεπιλογή INFO_MS)', () => {
+  const s = stisimo({ infoMs: 50 });
+  kinise(s, 50, 50); s.xr.proxora(0);
+  const Y = s.doc.body.children.find(c => c.className.includes('ypodeixi-stoixeiou-katopsis'));
+  s.xr.proxora(49);
+  assert.equal(Y.hidden, true);
+  s.xr.proxora(1);
+  assert.equal(Y.hidden, false, 'μετά από 50 ms, όχι μετά από INFO_MS');
+});

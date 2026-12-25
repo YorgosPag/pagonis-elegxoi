@@ -117,6 +117,8 @@ const STYL_TOAST = 'display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;mar
 // ADR-0017 (#644): κουμπιά = .k-btn .k-btn--pykno (32 px, 44 px με pointer:coarse)· σήματα = .k-sima· πεδία = .k-pedio
 const KL_KOUMPI = 'k-btn k-btn--pykno';
 export const XRONOS_ANAIRESIS = 10000;
+/** Πόσο μένει το «Αναίρεση» (ADR-01 σημ. 5): επιλογή xronosAnairesis· η σταθερά πάνω = ψευδώνυμο. */
+export const PROEPILOGES_LISTAS_THEMATON = Object.freeze({ xronosAnairesis: XRONOS_ANAIRESIS });
 /** true όταν η αλλαγή palio → neo κλείνει το θέμα (τότε δείχνεται «Αναίρεση»). */
 export const kleinei = (palio, neo) => !!palio && !!neo && palio.katastasi !== KLEISTO && neo.katastasi === KLEISTO;
 /** Το κείμενο του μηνύματος μετά το κλείσιμο (ο τίτλος κόβεται στους 60 χαρακτήρες). */
@@ -135,7 +137,7 @@ const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο
  *   allagi: κάθε έγκυρη αλλαγή κατάστασης / υπεύθυνου · opsiGia: η αποθηκευμένη όψη του θέματος (ή null)
  * @returns {{ananeosi(themata: object[]): void, arithmoi(m: Map<string, number>): void, themata(): object[], katastrofi(): void}}
  */
-export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {}, filtro = filtroThematon } = {}) {
+export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {}, filtro = filtroThematon, xronosAnairesis = XRONOS_ANAIRESIS } = {}) {
   const K = {
     lista: 'Θέματα ελέγχου', filtro: 'Φίλτρο σοβαρότητας', kanena: 'Κανένα θέμα.', kanenaFiltro: 'Κανένα θέμα με αυτή τη σοβαρότητα.',
     katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', filtroKat: 'Φίλτρο κατάστασης', kleista: 'Εμφάνιση κλειστών',
@@ -193,7 +195,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     const b = el('button', `v3-themata-anairesi ${KL_KOUMPI}`, K.anairesi); b.type = 'button'; b.title = K.anairesiTitlos;
     b.addEventListener('click', () => { krypseToast(); allaxePedio(neo.guid, 'katastasi', proigoumeni, 'katastasi'); });
     toast.append(el('span', null, minimaKleisimatos(neo)), b); toastOrato(true);
-    toastXr = egg.defaultView?.setTimeout?.(krypseToast, XRONOS_ANAIRESIS) ?? null;
+    toastXr = egg.defaultView?.setTimeout?.(krypseToast, xronosAnairesis) ?? null;
     return b;
   }
   riza.append(filtra, filtraKat, toast, lista, minima);

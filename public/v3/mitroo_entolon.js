@@ -55,6 +55,7 @@ export const MITROO = Object.freeze([
   e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
   e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
   e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi', '.v3-karta-energeies [data-e="apom"]'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
+  e('mono-ayto', 'Μόνο αυτό', 'target', 'panta', ['.v3-karta-energeies [data-e="mono"]'], null, 'Κρύβει όλα τα άλλα στοιχεία.'),
   e('krypse', 'Απόκρυψη', 'eye-off', 'panta', ['.v3-karta-energeies [data-e="krypse"]'], { gramma: 'H', pigi: 'allo', kai: Object.freeze({ gramma: 'H', ctrl: true }) }, 'Κρύβει την επιλογή (Ctrl+H).'),
   e('ola', 'Δείξε όλα', 'eye', 'panta', ['#v3p .v3-kryfa [data-e="ola"]', '.v3-karta-energeies [data-e="ola"]'], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
   e('deixe-to', 'Δείξε το επιλεγμένο', 'pointer', 'panta', ['#v3p .v3-kryfa [data-e="deixe-to"]'], null, 'Δείχνει ξανά το στοιχείο που κρύφτηκε και το επιλέγει.'),
@@ -73,9 +74,20 @@ export const MITROO = Object.freeze([
   // Θέματα
   e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
   e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
+  e('eisagogi-bcf', 'Εισαγωγή BCF', 'file-import', 'panta', ['#v3thi'], null, 'Θέματα από αρχείο .bcfzip.'),
+  e('ypagorefsi', 'Υπαγόρευση', 'microphone', 'panta', ['#v3thmic'], null, 'Γράφει την εντολή διόρθωσης με τη φωνή.'),
   e('exagogi-bcf', 'Εξαγωγή BCF', 'file-export', 'panta', ['#v3thb'], null, 'Όλα τα θέματα σε αρχείο .bcfzip.'),
+  // Κοινές ενέργειες μέσα στα πάνελ της σελίδας ελέγχων
+  e('kleisimo', 'Κλείσιμο', 'x', 'panta', ['#v3thc', '#k5kleise', '#v3p .v3-pliktra-kleise', '#v3p .v3-exagogi-menou [data-e="kleisimo"]', 'body:has(#v3p) .v3-apom-kleise'], null, 'Κλείνει το πάνελ.'),
+  e('apothikefsi', 'Αποθήκευση', 'device-floppy', 'panta', ['#v3opsave', '#v3xr-apoth', '#v3thf button[type="submit"]'], null, 'Αποθηκεύει ό,τι δείχνει το πάνελ.'),
+  e('apostoli', 'Αποστολή', 'send', 'panta', ['#v3p .v3-syzitisi-apostoli', '#v3p .v3-metakinisi-apostoli'], null, 'Στέλνει το σχόλιο ή το αίτημα.'),
+  e('evresi', 'Εύρεση', 'search', 'panta', ['#k5anaz-vres'], null, 'Επιλέγει τα στοιχεία που ταιριάζουν.'),
+  e('katharismos', 'Καθαρισμός', 'eraser', 'panta', ['#v3met [data-t="katharise"]', '#v3xr .v3-ypomnima-katharise'], null, 'Σβήνει τις μετρήσεις ή τον χρωματισμό.'),
+  e('anastrofi-orizontia', 'Αναστροφή οριζόντιας τομής', 'switch-vertical', 'eikonidio', ['#v3hflip'], null, 'Μένει ό,τι είναι πάνω ή κάτω από την τομή.'),
+  e('anastrofi-katheti', 'Αναστροφή κατακόρυφης τομής', 'switch-horizontal', 'eikonidio', ['#v3flip'], null, 'Μένει η άλλη πλευρά της τομής.'),
   // Παράθυρο απομόνωσης, μόνο στη σελίδα ελέγχων: ζει στο body, γι' αυτό το :has
   e('plaisiosi', 'Πλαισίωση ξανά', 'focus-2', 'eikonidio', ['body:has(#v3p) .v3-apom-estiasi'], null, 'Τα απομονωμένα στοιχεία χωρούν ξανά στο παράθυρο.'),
+  e('karfitsoma', 'Καρφίτσωμα', 'pin', 'eikonidio', ['body:has(#v3p) .v3-apom-karf'], null, 'Κρατά αυτά τα στοιχεία όταν αλλάζει η επιλογή.'),
   // Άλλα
   e('exagogi', 'Εξαγωγή', 'file-export', 'panta', ['.v3-exagogi'], null, 'Η όψη του 3D σε PNG ή PDF.'),
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
