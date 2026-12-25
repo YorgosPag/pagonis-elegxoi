@@ -18,6 +18,7 @@ import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
 import { MINIMA_XORIS_EPILOGI, MINIMA_XORIS_GEOMETRIAS } from './minima_3d.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { aploPlegma } from './ylika.js';
 
 export const FOV_APOMONOSIS = 38;
 export const MEGETHOS_PROEPILOGIS = Object.freeze({ w: 360, h: 300 });
@@ -174,8 +175,8 @@ export const titlosApomonosis = n => (n === 1 ? 'Απομόνωση · 1 στο�
  * Κομμάτι ενός φορτωμένου πλέγματος με ΜΟΝΟ τα στοιχεία `ids`, σε συντεταγμένες κόσμου (matrixWorld του πλέγματος).
  * Νέα, μικρή BufferGeometry (θέση, κάθετα, fid) ή null αν κανένα τρίγωνο. Το αρχικό πλέγμα δεν αλλάζει.
  */
-export function kommatiPlegmatos(plegma, ids) {
-  const g = plegma.geometry, pos = g.getAttribute('position');
+export function kommatiPlegmatos(pigiPlegma, ids) {
+  const plegma = aploPlegma(pigiPlegma), g = plegma.geometry, pos = g.getAttribute('position');
   const fa = g.getAttribute('fid') || g.getAttribute('_feature_id_0');
   if (!pos || !fa) return null;
   const fid = new Float32Array(fa.count);

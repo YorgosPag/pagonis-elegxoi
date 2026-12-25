@@ -32,6 +32,7 @@
 //
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
+import { idioPlegma } from './rolo_parametriko.js';
 
 /**
  * Προεπιλογές του αχνού ορόφου (σχεδιαστικές τιμές· αλλάζουν με ctx.parametroi ή με την επιλογή της pisoAkmes).
@@ -267,11 +268,12 @@ export function fantasmata(ctx) {
     const kouti = new THREE.Box3(), gemismata = [];
     for (const o of rec.meshes) {
       if (o.userData?.tzami) continue;   // κλικ μέσα από τα τζάμια: όχι
-      const m = new THREE.Mesh(o.geometry, ylikoAktinas);
+      const m = idioPlegma(THREE, o, ylikoAktinas);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld);
       m.userData.apo = o;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      kouti.union(kt.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+      const me = o.isInstancedMesh ? o : o.geometry;   // στοίβα: το κουτί όλων των αντιτύπων
+      if (!me.boundingBox) me.computeBoundingBox();
+      kouti.union(kt.copy(me.boundingBox).applyMatrix4(o.matrixWorld));
       gemismata.push(m);
     }
     for (const x of [piso, ...gemismata]) { x.visible = false; x.renderOrder = 2; }

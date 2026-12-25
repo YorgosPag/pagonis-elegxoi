@@ -66,8 +66,30 @@ export class KatastasiStoixeion {
   dispose() { this.tex.dispose(); }
 }
 
+/** Στοίβα (InstancedMesh) → ένα απλό πλέγμα με τα αντίτυπα που φαίνονται τώρα, ένα ένα. Κάθε άλλο πλέγμα γυρίζει ως έχει. */
+export function aploPlegma(o) {
+  if (!o.isInstancedMesh) return o;
+  const g = o.geometry, pos = g.getAttribute('position'), fa = g.getAttribute('fid') || g.getAttribute('_feature_id_0'), n = pos.count;
+  const ix = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), M = new THREE.Matrix4(), v = new THREE.Vector3();
+  const P = new Float32Array(n * 3 * o.count), F = new Float32Array(n * o.count), I = new Uint32Array(ix.length * o.count);
+  for (let k = 0; k < o.count; k++) {
+    o.getMatrixAt(k, M);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(M).toArray(P, (k * n + i) * 3); F[k * n + i] = fa.getX(i); }
+    for (let i = 0; i < ix.length; i++) I[k * ix.length + i] = k * n + ix[i];
+  }
+  const e = new THREE.BufferGeometry();
+  e.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  e.setAttribute('fid', new THREE.BufferAttribute(F, 1));
+  e.setIndex(new THREE.BufferAttribute(I, 1));
+  const m = new THREE.Mesh(e, o.material);
+  o.updateWorldMatrix(true, false);
+  m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.matrixWorld = o.matrixWorld;
+  return m;
+}
+
 /** Τα σημεία ενός πλέγματος ορόφου στον κόσμο (μ.): {thesi: x, y, z ανά σημείο · fid ανά σημείο · deiktes 3 ανά τρίγωνο}. */
-export function simeiaKosmou(o) {
+export function simeiaKosmou(pigi) {
+  const o = aploPlegma(pigi);
   const p = o.geometry.getAttribute('position'), f = o.geometry.getAttribute('fid'), e = o.matrixWorld.elements, n = p.count;
   const thesi = new Float32Array(n * 3), fid = new Int32Array(n);
   for (let i = 0; i < n; i++) {
