@@ -70,9 +70,9 @@ test('script: sxedio για το ids — νέο ⇒ γράφεται, ίδιο �
 }));
 
 test('script: ορίσματα (--dokimi, --fakelos, env) και κανένα όριο πάνω από τους κανόνες', () => {
-  assert.deepEqual(S.orismata(['kolokytha', '--fakelos=/x', '--dokimi'], {}), { ergo: 'kolokytha', fakelos: '/x', dokimi: true });
-  assert.equal(S.orismata(['kolokytha'], { DEDOMENA3D_FAKELOS: '/y' }).fakelos, '/y');
-  assert.throws(() => S.orismata(['kolokytha', '--oxi'], {}), /Άγνωστη επιλογή/);
+  assert.deepEqual(S.orismata(['dokimi', '--fakelos=/x', '--dokimi'], {}), { ergo: 'dokimi', fakelos: '/x', dokimi: true });
+  assert.equal(S.orismata(['dokimi'], { DEDOMENA3D_FAKELOS: '/y' }).fakelos, '/y');
+  assert.throws(() => S.orismata(['dokimi', '--oxi'], {}), /Άγνωστη επιλογή/);
   assert.throws(() => S.orismata([], {}), /όνομα έργου/);
   const R = JSON.parse(awaitRules).rules.dedomena3d.$ergo;
   assert.match(R.index.json['.validate'], new RegExp(`length <= ${S.ORIO_INDEX}\\b`));

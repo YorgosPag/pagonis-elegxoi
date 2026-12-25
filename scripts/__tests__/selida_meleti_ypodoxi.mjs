@@ -5,10 +5,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 export const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
-const AKINITO = 'K-QQ-2.03', KLEIDI = 'meletes/kolokytha/K-QQ-2_03';
+const AKINITO = 'K-QQ-2.03', KLEIDI = `meletes/${PROEPILOGI}/K-QQ-2_03`;
 export const GRAMMI = '#stage .v3-fylla-grammi';
 
 /** Ελάχιστη συνθετική μελέτη (ίδια μορφή με του meleti_dedomena.test.mjs): δύο χώροι, τέσσερις τοίχοι. */
@@ -36,7 +37,7 @@ export async function anoixeMeleti(platos) {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800 });
   try {
     const origin = await s.trexe('return location.origin;');
-    await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=kolokytha&akinito=${encodeURIComponent(AKINITO)}` });
+    await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=${PROEPILOGI}&akinito=${encodeURIComponent(AKINITO)}` });
     await s.perimene(`location.pathname === '/meleti.html' && window.MELETI3D && document.readyState === 'complete' && !document.getElementById('load')`,
       'η μελέτη φόρτωσε (μετά τη σύνδεση)');
     await s.klik('#v3');

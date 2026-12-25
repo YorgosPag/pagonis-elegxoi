@@ -160,3 +160,67 @@ test('σύνολα με κοινό γονέα: το μερίδιο «πίσω» 
   // αδύνατο μερίδιο (> 1): κανένα αδέλφι δεν μετρά «πίσω»· μένει μόνο ο φορέας
   assert.deepEqual(agnoei({ pisoMeridio: 1.01 }), ['ΚΟΥΖΙΝΑ']);
 });
+
+// Παράθυρο με μεντεσέδες (άξονας στο x = x0, ανοίγει προς τα +z): φύλλο 0,60 × 0,50 μ. και οι δύο μεντεσέδες του στην άκρη.
+const parathyro = (id, x0 = 0, { dexia = false, goneas = `GID-${id}` } = {}) => {
+  const x = dexia ? x0 + 0.58 : x0;   // στην άκρη του φύλλου, μέσα στη ζώνη του
+  const mentesas = (n, y) => ({ n: `ΜΕΝΤΕΣΕΣ_${n}`, ifc: 'IfcDiscreteAccessory.USERDEFINED', gid: `GID-${id}-${n}`, goneas, bb: [x, y, 0.05, x + 0.02, y + 0.05, 0.08] });
+  return [{ n: `ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ_${id}`, ifc: 'IfcMember.USERDEFINED', gid: `GID-${id}-F`, goneas, bb: [x0, 1, 0, x0 + 0.6, 1.5, 0.06] },
+    mentesas('ΚΑΤΩ', 1.05), mentesas('ΕΠΑΝΩ', 1.4)];
+};
+// Τρίγωνα κουτιού [x0, y0, z0, x1, y1, z1]: 12, επίπεδος πίνακας.
+const trigonaKoutiou = ([x0, y0, z0, x1, y1, z1]) => {
+  const k = i => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0];
+  return [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]
+    .flatMap(([a, b, c, d]) => [a, b, c, a, c, d]).flatMap(k);
+};
+// Στερεό με οπή γύρω από το φύλλο: ποδιά, πρέκι, δύο λαμπάδες.
+const SENAZ = { n: 'ΣΕΝΑΖ', ifc: 'IfcBeam.USERDEFINED', gid: 'GID-SEN', bb: [-0.2, 0.5, -0.2, 0.8, 2, 0.05] };
+const MERI = [[-0.2, 0.5, -0.2, 0.8, 0.95, 0.05], [-0.2, 1.55, -0.2, 0.8, 2, 0.05], [-0.2, 0.95, -0.2, -0.05, 1.55, 0.05], [0.65, 0.95, -0.2, 0.8, 1.55, 0.05]];
+
+test('φύλλο με δύο δικούς του μεντεσέδες = 0 ευρήματα· δίφυλλο με κοινό γονέα = 0', () => {
+  const r = zonesOrofou(parathyro('Α'));
+  assert.equal(r.zones.length, 1);
+  assert.deepEqual(r.evrimata, []);
+  const di = zonesOrofou([...parathyro('Α', 0, { goneas: 'GID-W' }), ...parathyro('Β', 0.62, { dexia: true, goneas: 'GID-W' })]);
+  assert.equal(di.zones.length, 2);
+  assert.deepEqual(di.evrimata.filter(e => e.kanonas === KANONAS_ZONI_STEREO), []);
+});
+
+test('μεντεσές άλλου φύλλου ή με άλλον γονέα μέσα στη ζώνη = εύρημα', () => {
+  // δεύτερο φύλλο μπροστά στο πρώτο: οι μεντεσέδες του πέφτουν στο τόξο του, με κοινό ή με δικό τους γονέα
+  for (const goneas of ['GID-Α', 'GID-Β']) {
+    const allo = parathyro('Β', 0.3, { goneas }).map(f => ({ ...f, bb: f.bb.map((v, i) => (i % 3 === 2 ? v + 0.2 : v)) }));
+    const e = zonesOrofou([...parathyro('Α'), ...allo]).evrimata.filter(x => x.a === 0 && x.kanonas === KANONAS_ZONI_STEREO);
+    assert.deepEqual(e.map(x => x.b), [4, 5], goneas);
+  }
+  const f = parathyro('Α'); f[1].goneas = 'GID-ΑΛΛΟΣ';
+  assert.deepEqual(zonesOrofou(f).evrimata.map(e => e.b), [1]);
+});
+
+test('παράθυρο μέσα σε στερεό με οπή: με τα τρίγωνα 0· με προεξοχή μέσα στη ζώνη = εύρημα', () => {
+  const feats = [...parathyro('Α'), SENAZ], klisis = [];
+  const me = T => ({ trigona: ids => { klisis.push(ids); return new Map([[3, T]]); } });
+  const opi = zonesOrofou(feats, me(MERI.flatMap(trigonaKoutiou)));
+  assert.deepEqual([opi.evrimata, opi.paraleifthikan], [[], []]);
+  assert.deepEqual(klisis, [[3]], 'μόνο το στοιχείο γύρω από το φύλλο');
+  // προεξοχή από τη λαμπάδα, μέσα στο άνοιγμα και στο τόξο
+  const pro = [0.3, 1.2, -0.2, 0.7, 1.3, 0.05];
+  const r = zonesOrofou(feats, me([...MERI, pro].flatMap(trigonaKoutiou)));
+  assert.deepEqual(r.evrimata.map(e => [e.a, e.b]), [[0, 3]]);
+  assert.ok(Math.abs(r.sygkrouseis[0].dy - 0.1) < 1e-6, `ύψος της προεξοχής, όχι του κουτιού: ${r.sygkrouseis[0].dy}`);
+});
+
+test('το ίδιο στερεό χωρίς τρίγωνα: κανένα εύρημα, αλλά γραμμένος λόγος με το φύλλο', () => {
+  for (const epiloges of [{}, { trigona: () => new Map() }]) {
+    const r = zonesOrofou([...parathyro('Α'), SENAZ], epiloges);
+    assert.deepEqual(r.evrimata, []);
+    assert.deepEqual(r.paraleifthikan.map(p => [p.index, p.zoni]), [[3, 0]]);
+    assert.match(r.paraleifthikan[0].logos, /τρίγωνά του: δεν κρίθηκε/);
+  }
+});
+
+test('στερεό μέσα στη ζώνη που δεν αγγίζει το κλειστό φύλλο κρίνεται με το κουτί, χωρίς τρίγωνα', () => {
+  const r = zonesOrofou([...parathyro('Α'), { ...KAREKLA, bb: [0.1, 1, 0.2, 0.3, 1.4, 0.4] }], { trigona: () => assert.fail('δεν χρειάζονται') });
+  assert.equal(r.evrimata.length, 1);
+});

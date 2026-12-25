@@ -6,16 +6,19 @@
 //   /montela/<έργο>/xoroi      = το ίδιο για το GLB των χώρων IfcSpace, μόνο το αρχείο του index.xoroi, με ίδια bytes και
 //                                sha256 (3D-ΜΕΣΑ-01)· αν λείπει, ανεβαίνουν τα υπόλοιπα. Έλεγχοι: montela_etoimasia.mjs.
 //   /montela/<έργο>/domatia    = το ίδιο για το GLB των δωματίων (index.domatia, ΑΝΕΒ-ΔΩΜ-01).
+//   /montela/<έργο>/anafora_arthroseis = το glb_arthroseis.json, ως ένα κείμενο, μόνο όταν ανεβαίνουν GLB με αρθρώσεις (ΑΝΕΒ-ΑΡΘ-01).
 // Κάθε όροφος διαβάζεται χωριστά από τη σελίδα (ELEGXOI3D.pigi), μόνο όταν ανοίξει το 3D. Το sha κάθε ορόφου πρέπει να
 // είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Μία εγγραφή για όλο το έργο
 // (ή όλα ή τίποτα), μετά ανάγνωση πίσω και σύγκριση με τα τοπικά. Τα μοντέλα ΠΟΤΕ στο Hosting: μόνο στη βάση.
 // ΚΛΑΣΗ-02: με "glb_klasi" στο config.json τα GLB περνούν πρώτα από το glb-klasi του pagonis-bim (glb_klasi.mjs), σε
 // προσωρινό φάκελο· ανεβαίνουν τα εμπλουτισμένα GLB και το index τους. Αποτυχία → τα GLB όπως είναι, με προειδοποίηση.
+// ΑΝΕΒ-ΑΡΘ-01: με "glb_arthroseis" (μαζί με το "glb_klasi") ακολουθεί το glb-arthroseis (glb_arthroseis.mjs). Υποχώρηση ένα
+// βήμα τη φορά: αρθρώσεις → glb-klasi → αρχικά GLB.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SIMA_XORIS_KLASI, emploutise } from './glb_klasi.mjs';
-import { fakelosMontelon, firebase, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
-import { EKSTRA_GLB, etoimase } from './montela_etoimasia.mjs';
+import { emploutiseOla, minymaStadiou } from './glb_arthroseis.mjs';
+import { fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
+import { EKSTRA_GLB, KLEIDI_ANAFORAS, etoimase } from './montela_etoimasia.mjs';
 
 /** Συγκρίνει ό,τι διαβάστηκε πίσω με τα τοπικά. Επιστρέφει λίστα διαφορών. */
 function diafores(dedomena, piso) {
@@ -31,16 +34,17 @@ kyrio(([ergo, epilogi]) => {
   if (!fMontelon) throw new Error(`Το έργο «${ergo}» δεν έχει "montela" στο config.json`);
   const monoElegxos = epilogi === '--elegxos';
 
-  const { index, orofoi, ekstra, dedomena, piso } = mePrososrino(f => {
-    let r = null;
-    try { r = glbKlasiErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
-    const { fakelos, minyma } = emploutise(fMontelon, r, f);
-    if (minyma) console.log(minyma);
+  const { index, orofoi, ekstra, anafora, dedomena, piso } = mePrososrino(f => {
+    let rk = null, ra = null;
+    try { rk = glbKlasiErgou(ergo); ra = glbArthroseisErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
+    const { stadia, minymata } = emploutiseOla(fMontelon, rk, ra, f);
+    for (const m of minymata) console.log(m);
     let et;
-    try { et = etoimase(fakelos); } catch (e) {
-      if (fakelos === fMontelon) throw e;
-      console.log(`⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: τα εμπλουτισμένα GLB δεν περνούν τον έλεγχο του ανεβάσματος (${e.message}). Το μοντέλο 3D ανεβαίνει όπως είναι, ${SIMA_XORIS_KLASI}.`);
-      et = etoimase(fMontelon);
+    for (const s of stadia) {
+      try { et = etoimase(s.fakelos, { meArthroseis: s.onoma === 'glb-arthroseis' }); break; } catch (e) {
+        if (s.fakelos === fMontelon) throw e;
+        console.log(minymaStadiou(s.onoma, e.message));
+      }
     }
     const { dedomena } = et;
     const pano = join(f, 'pano.json');
@@ -62,6 +66,7 @@ kyrio(([ergo, epilogi]) => {
     if (x?.leipei) console.log(`  ${x.arxeio.padEnd(24)} δεν υπάρχει στον φάκελο: το index το δηλώνει, δεν ανεβαίνει`);
     else if (x) console.log(`  ${x.arxeio.padEnd(24)} ${(x.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${k}   sha256 ${x.sha.slice(0, 12)}`);
   }
+  if (anafora) console.log(`  ${anafora.arxeio.padEnd(24)} ${(anafora.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${KLEIDI_ANAFORAS}`);
   const d = diafores(dedomena, piso);
   if (d.length) {
     throw new Error(monoElegxos

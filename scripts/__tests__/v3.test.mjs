@@ -96,7 +96,7 @@ test('server δοκιμής: μόνο public/ και μόνο montelo_3d_index.j
   }
   assert.equal(arxeioGia('/_montelo/montelo_3d_5.glb', PUB, null), null);
   // Φ1β-5: κρυφά ΜΕΤΑ το normalize, και με «\» (Windows)
-  for (const u of ['/x\\.git\\config', '/v3\\.katastasi\\x.json', '/v3/.krymmeno.js', '/v3/a/..\\.git/config', '/.katastasi/kolokytha.json', '/v3/%5c.git%5cconfig']) assert.equal(arxeioGia(u, PUB, MON), null, u);
+  for (const u of ['/x\\.git\\config', '/v3\\.katastasi\\x.json', '/v3/.krymmeno.js', '/v3/a/..\\.git/config', '/.katastasi/dokimi.json', '/v3/%5c.git%5cconfig']) assert.equal(arxeioGia(u, PUB, MON), null, u);
   assert.equal(arxeioGia('/v3/pyrinas.js', PUB, MON), join(PUB, 'v3/pyrinas.js'));
   assert.equal(arxeioGia('/v3/', PUB, MON), join(PUB, 'v3/index.html'));
   assert.ok(!MONTELO_ARXEIO.test('montelo_3d_../x.glb'));
