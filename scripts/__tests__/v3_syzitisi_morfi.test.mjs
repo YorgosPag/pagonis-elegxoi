@@ -51,7 +51,7 @@ const THEMA = {
 };
 const stoixeia = d => ({
   forma: dig(d, n => n.className === 'v3-syzitisi-forma')[0], pedio: dig(d, n => n.className === 'v3-syzitisi-keimeno')[0],
-  koumpi: dig(d, n => n.className === 'v3-syzitisi-apostoli')[0], minima: dig(d, n => n.className === 'v3-syzitisi-minima')[0],
+  koumpi: dig(d, n => String(n.className ?? '').split(' ').includes('v3-syzitisi-apostoli'))[0], minima: dig(d, n => n.className === 'v3-syzitisi-minima')[0],
   sxolia: () => dig(d, n => n.className === 'v3-syzitisi-sxolio'),
 });
 const stelne = f => f.listeners.submit({ preventDefault() {} });
