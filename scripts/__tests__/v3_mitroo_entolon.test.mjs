@@ -73,6 +73,9 @@ test('tooltip «Όνομα · Συντόμευση» + μία πρόταση, κ
   assert.equal(M.tooltip(M.vresEntoli('dipla')).titlos, 'Κάτοψη + 3D');
   assert.equal(M.keimenoSyntomefsis({ gramma: 'K', ctrl: true }), 'Ctrl+K');
   assert.equal(M.keimenoSyntomefsis({ gramma: 'H', shift: true }), 'Shift+H');
+  assert.equal(M.ariaSyntomefsis(M.vresEntoli('krypse').syntomefsi), 'H Control+H');
+  assert.equal(M.ariaSyntomefsis({ gramma: 'K', ctrl: true }), 'Control+K');
+  assert.equal(M.ariaSyntomefsis(null), '');
 });
 
 test('ετικέτες: προεπιλογή «Πάντα», αυτόματα «Συμπαγής» κάτω από 1400 px, η επιλογή του χρήστη κερδίζει', () => {

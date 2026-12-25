@@ -17,20 +17,31 @@ export const KEIMENA = Object.freeze({
   xartis: 'Μικρός χάρτης του ορόφου. Κλικ = μετακίνηση εκεί · βέλη = 1 μ. (Shift: 5 μ.) · Esc = κλείσιμο',
 });
 
-export const MEGETHOS = 160;      // CSS px, τετράγωνος
-export const EIKONA = 256;        // px της εικόνας της κάτοψης (render target)
-export const PERITHORIO = 0.06;   // κλάσμα της πλευράς γύρω από τον όροφο
-export const VIMA = 1;            // μ. ανά βέλος· Shift ×5
-const KATO_APO_TOMI = 1.2;        // μ. πάνω από το δάπεδο, όταν ο όροφος δεν έχει stathmes.tomi
-const ELAXISTO = 1;               // μ.: ελάχιστη πλευρά (όροφος-σημείο)
+/**
+ * Σχεδιαστικές τιμές του μικρού χάρτη (ΠΑΡ-01): παράμετροι με προεπιλογή. Το mikrosXartis τις δέχεται ως `ctx.parametroi`·
+ * οι παλιές σταθερές (MEGETHOS, EIKONA, PERITHORIO, VIMA) μένουν ως οι προεπιλογές τους.
+ */
+export const PROEPILOGES_XARTI = Object.freeze({
+  megethos: 160,          // CSS px, τετράγωνος
+  eikona: 256,            // px της εικόνας της κάτοψης (render target)
+  perithorio: 0.06,       // κλάσμα της πλευράς γύρω από τον όροφο
+  vima: 1,                // μ. ανά βέλος
+  epiShift: 5,            // το βήμα με Shift: ×5
+  katoApoTomi: 1.2,       // μ. πάνω από το δάπεδο, όταν ο όροφος δεν έχει stathmes.tomi
+  elaxisto: 1,            // μ.: ελάχιστη πλευρά (όροφος-σημείο)
+});
+export const MEGETHOS = PROEPILOGES_XARTI.megethos;
+export const EIKONA = PROEPILOGES_XARTI.eikona;
+export const PERITHORIO = PROEPILOGES_XARTI.perithorio;
+export const VIMA = PROEPILOGES_XARTI.vima;
 
 /**
  * Αντιστοίχιση κάτοψης ↔ χάρτη. bbox = [minX, minY, minZ, maxX, maxY, maxZ] (3D, Y πάνω)· πλευρά n px.
  * Βορράς (+y της κάτοψης = −z του 3D) πάνω, +x δεξιά. Ίδια κλίμακα και στους δύο άξονες. null χωρίς κουτί.
  */
-export function oriaXarti(bbox, n = MEGETHOS, perithorio = PERITHORIO) {
+export function oriaXarti(bbox, n = MEGETHOS, perithorio = PERITHORIO, elaxisto = PROEPILOGES_XARTI.elaxisto) {
   if (!Array.isArray(bbox) || bbox.length !== 6 || !bbox.every(Number.isFinite)) return null;
-  const dx = Math.max(ELAXISTO, bbox[3] - bbox[0]), dz = Math.max(ELAXISTO, bbox[5] - bbox[2]);
+  const dx = Math.max(elaxisto, bbox[3] - bbox[0]), dz = Math.max(elaxisto, bbox[5] - bbox[2]);
   return { cx: (bbox[0] + bbox[3]) / 2, cz: (bbox[2] + bbox[5]) / 2, s: Math.max(dx, dz) / (n * (1 - 2 * perithorio)), n };
 }
 /** Σημείο του 3D (x, z) → εικονοστοιχείο του χάρτη [u, v] (από πάνω αριστερά). */
@@ -63,15 +74,17 @@ export function metakinisi(k, [x, z]) {
 }
 
 /** Ύψος της τομής του χάρτη για τον όροφο fo (στάθμη τομής, αλλιώς δάπεδο + 1,20). */
-export const ypsosTomis = fo => (Number.isFinite(fo?.stathmes?.tomi) ? fo.stathmes.tomi : (fo?.bbox?.[1] ?? 0) + KATO_APO_TOMI);
+export const ypsosTomis = (fo, katoApoTomi = PROEPILOGES_XARTI.katoApoTomi) =>
+  (Number.isFinite(fo?.stathmes?.tomi) ? fo.stathmes.tomi : (fo?.bbox?.[1] ?? 0) + katoApoTomi);
 
 /** Το πλήκτρο → μετατόπιση [dx, dz] σε μέτρα (βέλος πάνω = βορράς = −z). null για άλλα πλήκτρα. */
-export function vimaPliktrou(e) {
-  const m = (e.shiftKey ? 5 : 1) * VIMA;
+export function vimaPliktrou(e, { vima = VIMA, epiShift = PROEPILOGES_XARTI.epiShift } = {}) {
+  const m = (e.shiftKey ? epiShift : 1) * vima;
   return { ArrowUp: [0, -m], ArrowDown: [0, m], ArrowLeft: [-m, 0], ArrowRight: [m, 0] }[e.key] ?? null;
 }
 
 export function mikrosXartis(ctx) {
+  const par = { ...PROEPILOGES_XARTI, ...ctx.parametroi }, MEGETHOS = par.megethos, EIKONA = par.eikona;
   const { canvas, ev, signal } = ctx, goneas = canvas?.parentElement, egg = canvas?.ownerDocument;
   const keno = { katastrofi() {}, thema() {}, api: { anoixe: () => false, katastasi: () => ({ anoixtos: false, orofos: null, oria: null, deiktis: null }), metakinise: () => false } };
   if (!goneas || !egg) return keno;
@@ -112,10 +125,10 @@ export function mikrosXartis(ctx) {
   }
   function ftiaxeEikona() {
     const { renderer, scene } = ctx, rec = ctx.FL.get(String(ctx.orofos)), fo = ctx.flo?.(ctx.orofos);
-    oria = oriaXarti(fo?.bbox, EIKONA); orofosEikonas = ctx.orofos ?? null; titlos.textContent = fo?.onoma ?? '';
+    oria = oriaXarti(fo?.bbox, EIKONA, par.perithorio, par.elaxisto); orofosEikonas = ctx.orofos ?? null; titlos.textContent = fo?.onoma ?? '';
     if (!oria || !rec?.kat || !rec.group || !renderer?.setRenderTarget) return false;
     rt ??= new THREE.WebGLRenderTarget(EIKONA, EIKONA, { depthBuffer: true });
-    const x = ctx.xromata(), mis = (EIKONA / 2) * oria.s, ypsos = fo.bbox[4] + 10, tomi = ypsosTomis(fo);
+    const x = ctx.xromata(), mis = (EIKONA / 2) * oria.s, ypsos = fo.bbox[4] + 10, tomi = ypsosTomis(fo, par.katoApoTomi);
     const kam = new THREE.OrthographicCamera(-mis, mis, mis, -mis, Math.max(0.01, ypsos - tomi), ypsos - fo.bbox[1] + 2);
     kam.up.set(0, 0, -1); kam.position.set(oria.cx, ypsos, oria.cz); kam.lookAt(oria.cx, fo.bbox[1], oria.cz); kam.updateMatrixWorld();
     const m = yl(rec);
@@ -200,7 +213,7 @@ export function mikrosXartis(ctx) {
   kamvas.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault?.(); anoixe(false); koumpi.focus?.({ preventScroll: true }); return; }
-    const d = vimaPliktrou(e);
+    const d = vimaPliktrou(e, par);
     if (!d) return;
     e.stopPropagation(); e.preventDefault?.();
     const k = ctx.ploigisi.api.katastasi(), p = ctx.anthropaki?.mesa ? k.thesi : k.stoxos;   // μέσα: από τα μάτια

@@ -10,7 +10,9 @@
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { antithesi } from './karfitses.js';
 
-export const ELAXISTI_ANTITHESI = 4.5;   // WCAG 1.4.3
+/** Προεπιλογές των ετικετών του καμβά: ελάχιστη αντίθεση μελανιού / φόντου (WCAG 1.4.3· 7 για το AAA). */
+export const PROEPILOGES_KANAVOU = Object.freeze({ elaxistiAntithesi: 4.5 });
+export const ELAXISTI_ANTITHESI = PROEPILOGES_KANAVOU.elaxistiAntithesi;
 
 /** Η αρχική κατάσταση από το URL: «?kanavos=0» = κλειστό· κάθε άλλο (ή τίποτα) = ανοιχτό. Καθαρή λογική. */
 export function kanavosApoUrl(search) {
@@ -92,9 +94,9 @@ export function epilexeEtiketes(upopsifies, { proboli, krymmeno = () => false, W
 }
 
 /** Χρώματα ετικέτας από τα tokens του θέματος: μελάνι (melani) πάνω στο φόντο (fonto), με αντίθεση ≥ 4,5:1· αλλιώς μαύρο / λευκό όποιο ταιριάζει. */
-export function xromataEtiketas(x) {
+export function xromataEtiketas(x, { elaxistiAntithesi = ELAXISTI_ANTITHESI } = {}) {
   const fonto = /^#[0-9a-f]{6}$/i.test(x?.fonto) ? x.fonto : FONTO_KAMVA, melani = /^#[0-9a-f]{6}$/i.test(x?.melani) ? x.melani : '#000000';
-  if (antithesi(melani, fonto) >= ELAXISTI_ANTITHESI) return { fonto, melani };
+  if (antithesi(melani, fonto) >= elaxistiAntithesi) return { fonto, melani };
   const alla = ['#000000', '#ffffff'].sort((a, b) => antithesi(b, fonto) - antithesi(a, fonto))[0];
   return { fonto, melani: alla };
 }

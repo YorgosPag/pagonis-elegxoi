@@ -57,3 +57,9 @@ test('έκδοση μοντέλου: αλλάζει όταν αλλάξει έν
   assert.notEqual(await apotypomaMontelou([{ id: 1, sha256: 'a' }, { id: 2, sha256: 'c' }]), a);
   assert.equal(await apotypomaMontelou([{ id: 1, sha256: 'a' }, { id: 2 }]), '—');
 });
+
+test('ΠΑΡ-01: η ανοχή άξονα (~2.6°) χωρίζει ορθογραφική από αξονομετρική', () => {
+  const k = y => provoliKaiKlimaka({ prooptiki: false, kateythynsi: { x: Math.sqrt(1 - y * y), y, z: 0 }, oratoYpsos: 20, ypsosMm: 160 }).provoli;
+  assert.equal(k(Math.cos(2 * Math.PI / 180)), 'Ορθογραφική κάτοψη', '2° από τον κατακόρυφο: μέσα στην ανοχή');
+  assert.equal(k(Math.cos(3 * Math.PI / 180)), 'Αξονομετρική', '3° από τον κατακόρυφο: έξω από την ανοχή');
+});

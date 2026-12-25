@@ -137,3 +137,16 @@ test('ΘΕΜ-ΑΡ: η κάρτα δείχνει «#336» αντί για τον 
   ui.arithmoi(null);
   assert.equal(sima(g1).textContent, 'Έλεγχος · Κ-1');
 });
+
+test('xronosAnairesis: πόσο μένει το «Αναίρεση» μετά το κλείσιμο θέματος (προεπιλογή XRONOS_ANAIRESIS)', async () => {
+  const { XRONOS_ANAIRESIS } = await import('../../public/v3/lista_thematon.js');
+  for (const [epiloges, anamenetai] of [[{}, XRONOS_ANAIRESIS], [{ xronosAnairesis: 2500 }, 2500]]) {
+    const { doc, riza } = dom(), xronoi = [];
+    doc.defaultView = { setTimeout: (f, ms) => { xronoi.push(ms); return 1; }, clearTimeout() {} };
+    const ui = listaThematonUI(riza, {}, { filtro: neoFiltro(), ...epiloges });
+    ui.ananeosi([th(2, 'Προς έλεγχο')]);
+    riza.querySelector('.v3-themata-epalitheusi').click();
+    assert.deepEqual(xronoi, [anamenetai]);
+    ui.katastrofi();
+  }
+});

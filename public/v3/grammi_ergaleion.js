@@ -9,7 +9,7 @@
 // Χρειάζεται DOM· η καθαρή λογική είναι στο mitroo_entolon.js.
 import { EIKONIDIA } from './eikonidia/sprite.js';
 import {
-  MITROO, KLEIDI_ETIKETON, tooltip, tropoEtiketon, allagiEtiketon, keimenoDiakopti, entoliPliktrou, filtraPaletas, keimenoSyntomefsis,
+  MITROO, KLEIDI_ETIKETON, tooltip, tropoEtiketon, allagiEtiketon, keimenoDiakopti, entoliPliktrou, filtraPaletas, keimenoSyntomefsis, ariaSyntomefsis,
 } from './mitroo_entolon.js';
 import { ergaleiaKinitou, fainetaiMeAnoixto } from './ergaleia_kinitou.js';
 
@@ -97,7 +97,7 @@ export function stolise(el, x) {
     if (t) el.dataset.perigrafi = t;
     el.removeAttribute('title');
   }
-  if (x.syntomefsi && !el.hasAttribute('aria-keyshortcuts')) el.setAttribute('aria-keyshortcuts', keimenoSyntomefsis(x.syntomefsi).replace('Ctrl', 'Control'));
+  if (x.syntomefsi && !el.hasAttribute('aria-keyshortcuts')) el.setAttribute('aria-keyshortcuts', ariaSyntomefsis(x.syntomefsi));
   if (el.firstElementChild?.classList?.contains('v3-eik')) return;
   const keimeno = (el.textContent ?? '').trim();
   const svg = eikonidioSvg(doc, x.eikonidio);

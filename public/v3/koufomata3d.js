@@ -19,6 +19,8 @@ import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 export const OFFSET_KONTA = Object.freeze([OFFSET_KLISIS, -4]);
 
 const ELAXISTO_MS = 150;   // ο έλεγχος απόστασης δεν τρέχει ανά καρέ
+/** Χρόνοι (ADR-01 σημ. 5): ανά σελίδα με ctx.parametroi· η σταθερά πάνω = ψευδώνυμο. */
+export const PROEPILOGES_KOUFOMATON_3D = Object.freeze({ elaxistoMs: ELAXISTO_MS });
 /** Υλικό των κοντινών κουφωμάτων (ΠΑΡ-01): αδιαφάνεια του τζαμιού και χρώμα όταν το GLB δεν δίνει layer_rgb / yliko_rgb. */
 export const YLIKO_KONTA = Object.freeze({ adiafaneiaTzamiou: ADIAFANEIA_TZAMIOU, xromaXoris: XROMA_XORIS_YLIKO });
 
@@ -45,6 +47,7 @@ export function spaseAnaFeature(THREE, geometry, onoma = '_feature_id_0') {
 export function koufomata3d(ctx) {
   const THREE = ctx.THREE, r = ctx.r, nea = new Map();   // id ορόφου → { katastasi: 'adrani' | 'fortonei' | 'etoimo' | 'sfalma', group, meriAnaGid: Map(index → [mesh]), proigoumena: Set, zevgaria }
   let teleytaio = 0, anenergo = false;
+  const { elaxistoMs } = { ...PROEPILOGES_KOUFOMATON_3D, ...ctx.parametroi };
   const energo = () => typeof r.fortosiKonta === 'function' && typeof ctx.fortoseKonta === 'function';
 
   const koufomataTouRec = rec => {
@@ -97,7 +100,7 @@ export function koufomata3d(ctx) {
 
   /** Ο έλεγχος απόστασης: καλείται από το καρέ. Επιστρέφει true αν θέλει κι άλλο καρέ (δεν χρειάζεται: αλλάζει ορατότητα μόνο). */
   function elegxos(t) {
-    if (anenergo || !energo() || t - teleytaio < ELAXISTO_MS) return false;
+    if (anenergo || !energo() || t - teleytaio < elaxistoMs) return false;
     teleytaio = t;
     let allaxe = false;
     const p = new THREE.Vector3();
