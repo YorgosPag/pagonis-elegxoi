@@ -3,22 +3,32 @@
 // Μετακίνηση (δεξί κουμπί / δύο δάχτυλα) και ζουμ προς τον δείκτη: OrbitControls του three.js, με απόσβεση.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos } from './kamera.js';
+import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos, opsiMePerithoria } from './kamera.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
-const TAXYTITA = 1.0;            // πλήρης κύκλος (2π) όταν ο δείκτης διασχίσει ολόκληρο το ύψος του canvas
-const TAU_MS = 140;              // σταθερά απόσβεσης της αδράνειας
-const METAVASI_MS = 450;
+/**
+ * Σχεδιαστικές τιμές της πλοήγησης (ΠΑΡ-01): παράμετροι με προεπιλογή. Το ploigisi τις δέχεται ως `ctx.parametroi`, το
+ * opsiParathyrou ως τελευταίο όρισμα· οι παλιές σταθερές (ELAXISTI_APOSTASI, MEGISTO_ZOOM) μένουν ως οι προεπιλογές τους.
+ */
+export const PROEPILOGES_PLOIGISIS = Object.freeze({
+  taxytita: 1.0,            // πλήρης κύκλος (2π) όταν ο δείκτης διασχίσει ολόκληρο το ύψος του canvas
+  tauMs: 140,               // σταθερά απόσβεσης της αδράνειας
+  metavasiMs: 450,          // διάρκεια της ομαλής μετάβασης της κάμερας
+  elaxistiApostasi: 0.05,   // μ.: τόσο κοντά φτάνει η προοπτική κάμερα στην επιφάνεια κάτω από τον δείκτη
+  megistoZoom: 200,         // ορθογραφική: ως 1 cm ύψος εικόνας (μισό ύψος = 1 / zoom, kamera.js)
+  parathyroPx: 5,           // px: μικρότερο ορθογώνιο δεν είναι παράθυρο ζουμ (κλικ)
+});
+// αριθμητική ανοχή, όχι σχεδιαστική τιμή:
 const KATAKORYFA = 1e-4;         // rad: τόσο γέρνει το «Πάνω», για να ορίζεται ότι ο βορράς είναι πάνω (< 1 cm σε όλο το κτίριο)
-export const ELAXISTI_APOSTASI = 0.05;   // μ.: τόσο κοντά φτάνει η προοπτική κάμερα στην επιφάνεια κάτω από τον δείκτη (#47)
-export const MEGISTO_ZOOM = 200;         // ορθογραφική: ως 1 cm ύψος εικόνας (μισό ύψος = 1 / zoom, kamera.js)
+export const ELAXISTI_APOSTASI = PROEPILOGES_PLOIGISIS.elaxistiApostasi;
+export const MEGISTO_ZOOM = PROEPILOGES_PLOIGISIS.megistoZoom;
 
 /** Κοντινό επίπεδο της προοπτικής για απόσταση d από τον στόχο: πάντα πολύ μικρότερο από το d, ώστε να μην κόβεται
- *  η επιφάνεια που κοιτάμε από κοντά (#47), και όσο μεγαλύτερο γίνεται, για ακρίβεια βάθους στα μακρινά. */
+ *  η επιφάνεια που κοιτάμε από κοντά, και όσο μεγαλύτερο γίνεται, για ακρίβεια βάθους στα μακρινά. */
 export const nearGiaApostasi = d => THREE.MathUtils.clamp(d / 50, 0.001, 1);
 
 /**
- * Ζουμ με τη ροδέλα προς την ΕΠΙΦΑΝΕΙΑ κάτω από τον δείκτη (#47). Το OrbitControls προχωρά την προοπτική κάμερα κατά
+ * Ζουμ με τη ροδέλα προς την ΕΠΙΦΑΝΕΙΑ κάτω από τον δείκτη. Το OrbitControls προχωρά την προοπτική κάμερα κατά
  * (1 − κλίμακα) × απόσταση από τον ΣΤΟΧΟ· όταν ο στόχος είναι πίσω από έναν τοίχο (π.χ. στο κέντρο του κτιρίου), η κάμερα
  * περνά μέσα από τον τοίχο. Εδώ, πριν από κάθε βήμα, ο στόχος μπαίνει στο βάθος της επιφάνειας κάτω από τον δείκτη,
  * πάνω στον άξονα της κάμερας (ο προσανατολισμός δεν αλλάζει)· έτσι το βήμα είναι ανάλογο της απόστασης από την
@@ -58,15 +68,16 @@ export function zoomTsimpimatos(controls) {
 }
 
 /**
- * Παράθυρο ζουμ (#47, AutoCAD «ZOOM Window», Revit «Zoom in Region»): η όψη που γεμίζει την προβολή με το ορθογώνιο.
+ * Παράθυρο ζουμ (AutoCAD «ZOOM Window», Revit «Zoom in Region»): η όψη που γεμίζει την προβολή με το ορθογώνιο.
  * rect = {x0, y0, x1, y1} και b = {left, top, width, height} (ο canvas) σε client px. simeio = σημείο της γεωμετρίας κάτω
  * από το κέντρο του ορθογωνίου, ή null: τότε στο βάθος του τρέχοντος στόχου. Ίδια διεύθυνση θέασης, νέο κέντρο, κλίμακα
  * ώστε να χωρά ΟΛΟ το ορθογώνιο (η μεγάλη πλευρά του κατά την αναλογία της προβολής), ως τα όρια του κοντινού ζουμ.
- * → {stoxos, u (προς την κάμερα), miso (μισό ύψος εικόνας στον στόχο)} ή null (ορθογώνιο ≤ 5 px ή στόχος πίσω από την κάμερα).
+ * → {stoxos, u (προς την κάμερα), miso (μισό ύψος εικόνας στον στόχο)} ή null (ορθογώνιο ≤ parathyroPx ή στόχος πίσω από την κάμερα).
+ * P = οι παράμετροι (parathyroPx, megistoZoom, elaxistiApostasi).
  */
-export function opsiParathyrou(camera, stoxos, rect, b, simeio = null) {
+export function opsiParathyrou(camera, stoxos, rect, b, simeio = null, P = PROEPILOGES_PLOIGISIS) {
   const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
-  if (!(w > PARATHYRO_PX && h > PARATHYRO_PX) || !(b.width > 0 && b.height > 0)) return null;
+  if (!(w > P.parathyroPx && h > P.parathyroPx) || !(b.width > 0 && b.height > 0)) return null;
   camera.updateMatrixWorld();
   const ndc = new THREE.Vector2(((rect.x0 + rect.x1) / 2 - b.left) / b.width * 2 - 1, -(((rect.y0 + rect.y1) / 2 - b.top) / b.height) * 2 + 1);
   const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera);
@@ -76,14 +87,14 @@ export function opsiParathyrou(camera, stoxos, rect, b, simeio = null) {
   const v = simeio && vathos(simeio) > 1e-6 ? vathos(simeio) : vathos(stoxos);
   if (camera.isPerspectiveCamera && !(v > 1e-6)) return null;
   const neos = ray.origin.clone().addScaledVector(ray.direction, (v - vathos(ray.origin)) / ray.direction.dot(f));
-  const elaxisto = camera.isOrthographicCamera ? camera.top / MEGISTO_ZOOM : ELAXISTI_APOSTASI / apostasiGiaMiso(1);
+  const elaxisto = camera.isOrthographicCamera ? camera.top / P.megistoZoom : P.elaxistiApostasi / apostasiGiaMiso(1);
   // μισό ύψος στο ΒΑΘΟΣ v (πάνω στον άξονα), όχι στην απόσταση του νέου στόχου: εκεί θα σταθεί η κάμερα (topothetise)
   const miso = Math.max(elaxisto, misoYpsos(camera, camera.position.clone().addScaledVector(f, v)) * Math.max(w / b.width, h / b.height));
   return { stoxos: neos, u: f.negate(), miso };
 }
-const PARATHYRO_PX = 5;
 
 export function ploigisi(ctx) {
+  const P = { ...PROEPILOGES_PLOIGISIS, ...ctx.parametroi };
   const { canvas, signal, kameres } = ctx;
   let camera = ctx.camera;         // η ενεργή από τις δύο (kamera.js)
   const controls = new OrbitControls(camera, canvas);
@@ -92,8 +103,8 @@ export function ploigisi(ctx) {
   controls.dampingFactor = 0.15;
   controls.zoomToCursor = true;
   controls.screenSpacePanning = true;
-  controls.maxZoom = MEGISTO_ZOOM;
-  controls.minDistance = ELAXISTI_APOSTASI;
+  controls.maxZoom = P.megistoZoom;
+  controls.minDistance = P.elaxistiApostasi;
   controls.listenToKeyEvents(canvas);
   zoomTsimpimatos(controls);
   zoomProsEpifaneia(controls, (x, y) => ctx.aktina(ctx.ndc(x, y))[0]?.simeio ?? null);
@@ -151,7 +162,7 @@ export function ploigisi(ctx) {
     const dx = e.clientX - peristrofi.x, dy = e.clientY - peristrofi.y, t = performance.now();
     if (!peristrofi.kinithike && Math.hypot(dx, dy) <= 5) return;   // ≤ 5 px = κλικ (επιλογή), όχι περιστροφή
     peristrofi.kinithike = true;
-    const h = Math.max(1, canvas.clientHeight), k = 2 * Math.PI * TAXYTITA / h;
+    const h = Math.max(1, canvas.clientHeight), k = 2 * Math.PI * P.taxytita / h;
     const yaw = -dx * k, pitch = -dy * k, dt = Math.max(1, t - peristrofi.t);
     peristrepse(yaw, pitch);
     peristrofi.vy = 0.6 * peristrofi.vy + 0.4 * (yaw / dt);
@@ -181,7 +192,7 @@ export function ploigisi(ctx) {
     let ksana = false;
     if (adraneia) {
       peristrepse(adraneia.vy * dt, adraneia.vp * dt);
-      const f = Math.exp(-dt / TAU_MS);
+      const f = Math.exp(-dt / P.tauMs);
       adraneia.vy *= f; adraneia.vp *= f;
       if (Math.abs(adraneia.vy) + Math.abs(adraneia.vp) < 2e-5) { adraneia = null; koukkida.visible = false; ctx.ev.emit('kinisi', false); }
       else { megethosKoukkidas(); ksana = true; }
@@ -247,7 +258,7 @@ export function ploigisi(ctx) {
   function vimaMetavasis(t) {
     const { apo, se } = metavasi;
     metavasi.t0 ??= t;
-    const x = Math.min(1, (t - metavasi.t0) / METAVASI_MS), s = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const x = Math.min(1, (t - metavasi.t0) / P.metavasiMs), s = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
     topothetise({ stoxos: apo.stoxos.clone().lerp(se.stoxos, s), u: slerpDir(apo.u, se.u, s), miso: THREE.MathUtils.lerp(apo.miso, se.miso, s) });
     if (x >= 1) { metavasi = null; ctx.ev.emit('kamera', katastasi()); return false; }
     return true;
@@ -260,13 +271,14 @@ export function ploigisi(ctx) {
     return a.clone().applyAxisAngle(axon.normalize(), Math.acos(dot) * s);
   }
 
+  let perithoria = null;   // () => τι σκεπάζουν τα πάνελ της σελίδας (panel_meletis.js)· χωρίς αυτό η εστίαση όπως πάντα
   /** Όψη από κατεύθυνση dir (από τον στόχο προς την κάμερα) πάνω σε κουτί, με την τρέχουσα κάμερα. Κατακόρυφα: ο βορράς πάνω. */
   function estiaseSe(dir, box, amesa) {
     const b = box && !box.isEmpty() ? box : ctx.oria();
     if (b.isEmpty()) return;
     const u = new THREE.Vector3(...dir).normalize();
     if (Math.hypot(u.x, u.z) < KATAKORYFA) u.set(0, Math.sign(u.y), KATAKORYFA * Math.sign(u.y)).normalize();
-    metavasiSe({ stoxos: b.getCenter(new THREE.Vector3()), u, miso: misoGiaKouti(camera, b, u) }, amesa);
+    metavasiSe(opsiMePerithoria(camera, { stoxos: b.getCenter(new THREE.Vector3()), u, miso: misoGiaKouti(camera, b, u) }, perithoria?.()), amesa);
   }
   /** Τυποποιημένη όψη («Πάνω», «3D», κύβος) με την ΤΡΕΧΟΥΣΑ κάμερα (V3-ΠΡΟΕΠ-01, όπως ο ViewCube των Revit / Autodesk Viewer):
    *  η προοπτική μένει προοπτική· η ορθογραφική δίνει τις παράλληλες όψεις του ISO 5456-2 / 5456-3. */
@@ -297,10 +309,10 @@ export function ploigisi(ctx) {
     metavasiSe({ stoxos: s, u: u.normalize(), miso }, !omala);
   }
 
-  /** Παράθυρο ζουμ (#47): rect = {x0, y0, x1, y1} σε clientX / clientY. Βάθος = η γεωμετρία στο κέντρο του. true αν έγινε. */
+  /** Παράθυρο ζουμ: rect = {x0, y0, x1, y1} σε clientX / clientY. Βάθος = η γεωμετρία στο κέντρο του. true αν έγινε. */
   function zoomParathyro(rect, amesa = false) {
     const h = ctx.aktina(ctx.ndc((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2))[0];
-    const se = opsiParathyrou(camera, controls.target, rect, canvas.getBoundingClientRect(), h?.simeio ?? null);
+    const se = opsiParathyrou(camera, controls.target, rect, canvas.getBoundingClientRect(), h?.simeio ?? null, P);
     if (!se) return false;
     metavasiSe(se, amesa);
     return true;
@@ -315,10 +327,12 @@ export function ploigisi(ctx) {
       iso: () => estiasi('iso'),
       estiasi: () => estiasi('tora'),
       apo: dir => apoKateythynsi(dir),
-      /** Παράθυρο ζουμ (#47): rect = {x0, y0, x1, y1} σε clientX / clientY. */
+      /** Παράθυρο ζουμ: rect = {x0, y0, x1, y1} σε clientX / clientY. */
       zoomParathyro: (rect, amesa = false) => zoomParathyro(rect, amesa),
       katastasi,
       provoli, orise,
+      /** Συνάρτηση → {aristera, dexia, pano, kato} σε κλάσματα της οθόνης ή null: οι εστιάσεις κεντράρουν στο ελεύθερο μέρος. */
+      perithoria: f => { perithoria = typeof f === 'function' ? f : null; },
     },
   };
 }

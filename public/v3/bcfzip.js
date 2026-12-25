@@ -1,4 +1,4 @@
-// ΣΥΝ-01 (#56), φάση 3: ΕΞΑΓΩΓΗ .bcfzip (buildingSMART BCF-XML 3.0) με όλα τα θέματα: bcf.version, extensions.xml,
+// ΣΥΝ-01, φάση 3: ΕΞΑΓΩΓΗ .bcfzip (buildingSMART BCF-XML 3.0) με όλα τα θέματα: bcf.version, extensions.xml,
 // project.bcfp (προαιρετικά) και ένας φάκελος ανά θέμα (<guid>/markup.bcf, <guid όψης>.bcfv, <guid όψης>.png).
 // Το zip το γράφει το ίδιο το module (μέθοδος STORE, CRC-32, ονόματα UTF-8): χωρίς βιβλιοθήκη, χωρίς DOM, ίδιο σε σελίδα
 // και σε `node --test`. Ίδιο αποτέλεσμα για ίδια είσοδο (σταθερή ημερομηνία αρχείων), ώστε να συγκρίνεται με sha256.
@@ -97,7 +97,7 @@ const apoBase64 = dataUrl => {
  * Τα αρχεία του .bcfzip (χωρίς πακετάρισμα): για έλεγχο και για τα τεστ.
  * themata: θέματα 3D (themata_bcf, με όψεις / στιγμιότυπα / σχόλια) ή σκέτα θέματα ευρημάτων (themata.js, μόνο markup).
  * Άκυρο θέμα ή διπλό guid ⇒ σφάλμα: η εξαγωγή δεν «πετά» σιωπηλά θέματα.
- * ypsosOrofou(orofos) → μέτρα (προαιρετικό, ΘΕΜ-ΠΙΝΕΖΑ #231): ύψος της γραμμής Α→Β των θεμάτων της κάτοψης (BCF Lines).
+ * ypsosOrofou(orofos) → μέτρα (προαιρετικό, ΘΕΜ-ΠΙΝΕΖΑ): ύψος της γραμμής Α→Β των θεμάτων της κάτοψης (BCF Lines).
  */
 export function arxeiaBcf(themata, { ergo = null, ypsosOrofou = null } = {}) {
   if (!Array.isArray(themata)) throw new Error('ΣΥΝ-01: τα θέματα πρέπει να είναι πίνακας');

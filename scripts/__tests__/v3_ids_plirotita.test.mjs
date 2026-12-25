@@ -1,4 +1,4 @@
-// ΣΥΓ-09 (3D) (#405): πληρότητα κατά IDS (ids_plirotita.js) πάνω στον μηχανισμό κανόνων / υπομνήματος του ΣΥΓ-02,
+// ΣΥΓ-09 (3D): πληρότητα κατά IDS (ids_plirotita.js) πάνω στον μηχανισμό κανόνων / υπομνήματος του ΣΥΓ-02,
 // χωρίς browser. Τα δεδομένα είναι ΣΥΝΘΕΤΙΚΑ, στη μορφή του σχήματος `ids_apotelesma.schema.json` του pagonis-bim.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -47,7 +47,7 @@ test('αποτέλεσμα: έλεγχος σχήματος, άγνωστα κλ
   assert.deepEqual(xoris.synopsi, { katastasi: null, stoixeia: 1, meElleipseis: 1, prodiagrafes: 0 }, 'σύνοψη από τα στοιχεία όταν λείπει');
 });
 
-test('κατάσταση στοιχείου: GlobalId ή λίστα (#46), η έλλειψη υπερισχύει, μη ελεγμένο = null', () => {
+test('κατάσταση στοιχείου: GlobalId ή λίστα, η έλλειψη υπερισχύει, μη ελεγμένο = null', () => {
   const a = I.egkyroApotelesmaIds(APOTELESMA);
   assert.equal(I.katastasiStoixeiou(a, GID('a')), 'apotyxia');
   assert.equal(I.katastasiStoixeiou(a, GID('b')), 'epityxia');

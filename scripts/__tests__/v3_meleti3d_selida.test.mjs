@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { anoixeMeletiSelida, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
+import { anoixeMeletiSelida, domatiaOrofou, fortosiMeMnimi, plaisioMeleti3d, dokariaOrofou, MNIMI_STYL, MNIMI_PROVOLI, provoliProepilogis, STYL_MELETIS, vresOrofoAkinitou, xoroiAnaOrofo, MINIMATA, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
 import { featuresGlb, seBytes } from '../../public/v3/bytes_glb.js';
 import { einaiKlasi, klaseisIfc } from '../../public/v3/akinito.js';
 
@@ -102,6 +102,48 @@ test('ανοίγει ΜΟΝΟ τον όροφο 2 με κουτί από τον 
   assert.ok(log.some(x => x[0] === 'orizontia' && x[1] === false));
 });
 
+// ψεύτικο GLB δωματίων (ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ): δύο δωμάτια στον όροφο 2, ένα στον 1
+const DOMATIA = [
+  { kod: 'Δ-1', eidos: 'ΔΩΜΑΤΙΟ', ly: 'ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ', zoni: 'ΔΩΜΑΤΙΑ K-QQ-2.03', gid: 'R1', f: '2', bb: [-45, 3, 26, -42, 5.85, 30] },
+  { kod: 'Δ-2', eidos: 'ΔΩΜΑΤΙΟ', ly: 'ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ', zoni: 'ΔΩΜΑΤΙΑ K-QQ-2.03', gid: 'R2', f: '2', bb: [-42, 3, 26, -39, 5.85, 30] },
+  { kod: 'Δ-3', eidos: 'ΔΩΜΑΤΙΟ', ly: 'ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ', gid: 'R3', f: '1', bb: [-45, 0, 26, -42, 2.85, 30] },
+];
+const DB = glb(DOMATIA);
+
+test('δωμάτια του ορόφου από το GLB δωματίων· χωρίς αυτό, με άλλο sha256 ή με σφάλμα ⇒ [] (το 3D δεν σταματά)', async () => {
+  const idx = { ...euretirio, domatia: { arxeio: 'montelo_3d_domatia.glb', sha256: sha(DB) } };
+  const log = [];
+  const fortosi = async id => { log.push(id); return apoB64(DB); };
+  const d = await domatiaOrofou({ euretirio: idx, fortosi, orofos: '2' });
+  assert.deepEqual(d.map(f => f.gid), ['R1', 'R2']);
+  assert.deepEqual(log, ['domatia']);
+  assert.deepEqual(await domatiaOrofou({ euretirio, fortosi, orofos: '2' }), [], 'χωρίς κλειδί στο ευρετήριο');
+  assert.equal(log.length, 1, 'και χωρίς λήψη από τη βάση (όριο του Spark)');
+  assert.deepEqual(await domatiaOrofou({ euretirio: { domatia: { sha256: '0'.repeat(64) } }, fortosi, orofos: '2' }), [], 'άλλο sha256');
+  const w = console.warn; console.warn = () => {};
+  try {
+    assert.deepEqual(await domatiaOrofou({ euretirio: idx, fortosi: async () => { throw new Error('λείπει'); }, orofos: '2' }), []);
+  } finally { console.warn = w; }
+});
+
+test('η σελίδα φορτώνει τα δωμάτια του ορόφου του ακινήτου και τα δίνει στο πλαίσιο (ταύτιση δωματίων)', async () => {
+  const log = [];
+  const idx = { ...euretirio, domatia: { sha256: sha(DB) } };
+  const pg = { index: async () => idx, pigi: async id => { log.push(['pigi', id]); return apoB64(id === 'domatia' ? DB : XB); } };
+  const a = await anoixeMeletiSelida({}, { piges: pg, kwd: 'K-QQ-2.03', dimiourgia: psevtikos(log) });
+  assert.equal(a.ok, true, a.minima);
+  assert.deepEqual(a.domatiaFeats.map(f => f.gid), ['R1', 'R2']);
+  const doc = psevtikoDoc(), goneas = doc.createElement('div');
+  const meleti = { rooms: [{ global_id: 'R1', p: [[0, 0], [300, 0], [300, 400], [0, 400]] }, { global_id: 'R2', p: [[300, 0], [600, 0], [600, 400], [300, 400]] }] };
+  let pl = null;
+  const p = plaisioMeleti3d(doc, { goneas, kwd: 'K-QQ-2.03', meleti, three: async () => ({}),
+    stroseis: ({ plaisio }) => { pl = plaisio; return { position: { set() {} }, scale: { setScalar() {} } }; },
+    anoixe: async () => ({ ok: true, v3: { ...psevtikosV3([]), stroseis: { vale: () => () => {} } }, xoroiFeats: XOROI.slice(0, 2), domatiaFeats: a.domatiaFeats, euretirio: idx, orofos: '2' }) });
+  await p.deixe(true);
+  assert.equal(pl?.pigi, 'domatia');
+  assert.deepEqual([Math.round(pl.x0 * 1000) / 1000, Math.round(pl.y0 * 1000) / 1000, pl.zevgi], [-45, -30, 2]);
+});
+
 test('το GLB χώρων διαβάζεται μία φορά από τη βάση (μνήμη), οι όροφοι περνούν όπως είναι', async () => {
   const log = [];
   const f = fortosiMeMnimi(async id => { log.push(id); return id; });
@@ -178,13 +220,17 @@ function psevtikosV3(log) {
 }
 const ANOIGMA = v3 => async () => ({ ok: true, v3, xoroiFeats: [] });
 
+/** Η ενιαία ομάδα (.k-seg) «styl» ή «provoli» μέσα στη στήλη των ομάδων του πλαισίου. */
+const omadaKoumpion = (g, k) => g.children[0].children.find(x => x.className === 'meleti-v3-omades')
+  .children.find(x => x.className === `meleti-v3-${k} k-seg`);
+
 test('στυλ: προεπιλογή «Σχηματικό» με τις παραμέτρους του· κουμπί «Ρεαλιστικό / IFC» με aria-pressed', async () => {
   const log = [], doc = psevtikoDoc(), goneas = doc.createElement('div'), par = { akmes: { adiafaneia: 0.5 } };
   const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', parametroiStyl: par, anoixe: ANOIGMA(psevtikosV3(log)) });
   assert.equal(p.styl(), 'sxhmatiko');
   await p.deixe(true);
   assert.deepEqual(log[0], ['styl', 'sxhmatiko', par], 'το στυλ εφαρμόζεται μόλις ανοίξει');
-  const omada = goneas.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  const omada = omadaKoumpion(goneas, 'styl');
   const [sx, re] = omada.children;
   assert.equal(sx.textContent, 'Σχηματικό'); assert.equal(re.textContent, 'Ρεαλιστικό / IFC');
   assert.equal(sx.attrs['aria-pressed'], 'true'); assert.equal(re.attrs['aria-pressed'], 'false');
@@ -198,7 +244,7 @@ test('στυλ: προεπιλογή «Σχηματικό» με τις παρα
 test('ΦΕΡ-ΜΕΛ-01 (#532): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)», ούτε όταν παλιά σελίδα δίνει otanAntigrafo / otanSxhmatiko', async () => {
   const doc = psevtikoDoc(), g = doc.createElement('div');
   await plaisioMeleti3d(doc, { goneas: g, kwd: 'X', otanAntigrafo: () => {}, otanSxhmatiko: () => {}, anoixe: ANOIGMA(psevtikosV3([])) }).deixe(true);
-  const omada = g.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  const omada = omadaKoumpion(g, 'styl');
   assert.equal(omada.children.length, 2, 'μόνο τα δύο στυλ του IFC');
   assert.ok(!omada.children.some(x => x.className === 'meleti-v3-antigrafo'));
 });
@@ -291,7 +337,7 @@ function psevtikosIlios(log) {
     tropos: t => { if (t === 'ilios' && !geo) { log.push(['arnisi']); return tropos; } tropos = t; log.push(['tropos', t]); return t; },
   };
 }
-const INDEX_IFC = { oikopedo: { geo_platos: 40.6834313, geo_mikos: 22.9111928 }, voras: { pigi: 'TrueNorth', gonia_moires: -12 } };
+const INDEX_IFC = { oikopedo: { geo_platos: 40.5, geo_mikos: 22.5 }, voras: { pigi: 'TrueNorth', gonia_moires: -12 } };
 const eggrafi = d => { const json = JSON.stringify(d); return { sha: sha(Buffer.from(json, 'utf8')), json }; };
 
 test('Ήλιος στη μελέτη: θέση έργου και βορράς από το index του IFC· αίτημα πριν φτάσει η θέση ⇒ μπαίνει μόλις φτάσει', async () => {
@@ -309,7 +355,7 @@ test('Ήλιος στη μελέτη: θέση έργου και βορράς α
   dose();
   await p.thesiErgou();
   assert.deepEqual(diadromes, ['index']);
-  assert.deepEqual(log.splice(0), [['vorras', 12], ['geo', { lat: 40.6834313, lon: 22.9111928 }],
+  assert.deepEqual(log.splice(0), [['vorras', 12], ['geo', { lat: 40.5, lon: 22.5 }],
     ['stigmi', '2026-12-21T12:00'], ['tropos', 'ilios']], 'το αίτημα του χρήστη ξαναμπαίνει');
   v3.ilios.katastasi = () => ({ tropos: 'ilios', minima: '' });
   assert.deepEqual(p.iliosKatastasi(), { tropos: 'ilios', minima: '' });
@@ -350,7 +396,7 @@ test('ΠΡΟΒΟΛΗ-01: δύο κουμπιά· «Σχηματικό» ανοί
   assert.equal(p.provoli(), 'prooptiki', 'ρεαλιστικό ⇒ προοπτικό χωρίς επιλογή χρήστη');
   await p.deixe(true);
   assert.deepEqual(log.find(x => x[0] === 'provoli'), ['provoli', 'prooptiki'], 'εφαρμόζεται μόλις ανοίξει');
-  const q = goneas.children[0].children.find(x => x.className === 'meleti-v3-provoli');
+  const q = omadaKoumpion(goneas, 'provoli');
   const [pr, ax] = q.children;
   assert.equal(pr.textContent, 'Προοπτικό'); assert.equal(ax.textContent, 'Αξονομετρικό');
   assert.equal(pr.attrs['aria-pressed'], 'true'); assert.equal(ax.attrs['aria-pressed'], 'false');
@@ -381,7 +427,7 @@ test('ΠΡΟΒΟΛΗ-01: χωρίς μνήμη, αλλαγή Σχηματικό 
   const p = plaisioMeleti3d(doc, { goneas, kwd: 'X', mnimi: { getItem: () => null, setItem() {} }, styl: 'sxhmatiko', anoixe: ANOIGMA(v) });
   await p.deixe(true);
   assert.equal(p.provoli(), 'orthografiki');
-  const st = goneas.children[0].children.find(x => x.className === 'meleti-v3-styl');
+  const st = omadaKoumpion(goneas, 'styl');
   st.children.find(b => b.dataset.styl === 'realistiko').onclick();
   assert.deepEqual(log.at(-1), ['provoli', 'prooptiki']);
   assert.equal(p.provoli(), 'prooptiki');

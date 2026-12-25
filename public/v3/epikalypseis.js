@@ -1,4 +1,4 @@
-// ΕΠΙΚ-ΜΕΛ-02 (#531): επικαλύψεις στο 3D της μελέτης — καθαρή λογική και λεπτή σύνδεση με three.js / DOM (στο τέλος).
+// ΕΠΙΚ-ΜΕΛ-02: επικαλύψεις στο 3D της μελέτης — καθαρή λογική και λεπτή σύνδεση με three.js / DOM (στο τέλος).
 //
 // 1. Ετικέτες χωρίς επικάλυψη (label collision avoidance, όπως Mapbox GL «symbol placement» και Revit «tag leader»):
 //    άπληστη τοποθέτηση κατά σημασία· κάθε ετικέτα δοκιμάζει λίγες θέσεις γύρω από την άγκυρα· αν καμία δεν είναι ελεύθερη,
@@ -63,7 +63,7 @@ export function monadikaXtypimata(xtypimata, stoixeio = h => h) {
   return { monadika, diplotypa: new Map([...eidame].filter(([, n]) => n > 1)) };
 }
 
-/** Κλειδί GlobalId για το hover: το πρώτο GlobalId (string ή λίστα, #46), αλλιώς null (τότε μετρά το κλειδί του χτυπήματος). */
+/** Κλειδί GlobalId για το hover: το πρώτο GlobalId (string ή λίστα), αλλιώς null (τότε μετρά το κλειδί του χτυπήματος). */
 export function gidTou(f) {
   const g = f?.gid;
   if (typeof g === 'string') return g || null;

@@ -1,4 +1,4 @@
-// ΣΥΓΧ-ΕΠΑΛ-01 (#423): επαλήθευση της ζωντανής σελίδας με ΨΕΥΤΙΚΟ fetch· καμία σύνδεση, κανένα αρχείο του έργου.
+// ΣΥΓΧ-ΕΠΑΛ-01: επαλήθευση της ζωντανής σελίδας με ΨΕΥΤΙΚΟ fetch· καμία σύνδεση, κανένα αρχείο του έργου.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

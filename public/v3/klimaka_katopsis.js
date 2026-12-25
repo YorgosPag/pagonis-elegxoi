@@ -9,14 +9,18 @@
 
 /** ISO 5455:1979, πίνακας 1: κλίμακες σμίκρυνσης (παρονομαστές), μαζί με το 1:1. */
 export const ISO_5455 = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
-/** Τα κουμπιά της κάτοψης (#568, γραμμή ΚΑΤ-ΚΛΙΜ): οι κλίμακες των σχεδίων κτιρίου κατά ISO 5455, από λεπτομέρεια (1:20) ως τοπογραφικό (1:500). */
+/** Τα κουμπιά της κάτοψης (γραμμή ΚΑΤ-ΚΛΙΜ): οι κλίμακες των σχεδίων κτιρίου κατά ISO 5455, από λεπτομέρεια (1:20) ως τοπογραφικό (1:500). */
 export const KOUMPIA = [20, 50, 100, 200, 500];
 /** px της CSS ανά χιλιοστό, χωρίς βαθμονόμηση (96 / 25,4). Στην εκτύπωση ισχύει ακριβώς. */
 export const PX_ANA_MM_CSS = 96 / 25.4;
-/** Ανοχή για να δείξει την τυπική κλίμακα αντί για στρογγυλεμένο αριθμό (2 %). */
-export const ANOXI_ISO = 0.02;
-/** Ως πόσα px πιάνει η ράβδος (Google Maps / ArchiCAD: ~100–150 px). */
-export const MEGISTO_PX_RABDOU = 120;
+/**
+ * Προεπιλογές της ένδειξης κλίμακας (σχεδιαστικές τιμές).
+ * anoxiIso: ως πόσο απέχει η κλίμακα από την τυπική για να δείξει την τυπική αντί για στρογγυλεμένο αριθμό (2 %).
+ * megistoPxRabdou: ως πόσα px πιάνει η ράβδος (Google Maps / ArchiCAD: ~100–150 px).
+ */
+export const PROEPILOGES_KLIMAKAS = Object.freeze({ anoxiIso: 0.02, megistoPxRabdou: 120 });
+export const ANOXI_ISO = PROEPILOGES_KLIMAKAS.anoxiIso;
+export const MEGISTO_PX_RABDOU = PROEPILOGES_KLIMAKAS.megistoPxRabdou;
 const KLEIDI = 'kat-klim:vathmonomisi';
 
 const kalo = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
@@ -38,18 +42,18 @@ export function kontinoteriIso(N) {
 }
 
 /** Ο αριθμός που δείχνει η ένδειξη: η τυπική κλίμακα αν απέχει ως 2 %, αλλιώς 2 σημαντικά ψηφία (1:97 → 1:97, 1:1234 → 1:1200). */
-export function strogylos(N) {
+export function strogylos(N, { anoxiIso = ANOXI_ISO } = {}) {
   if (!kalo(N)) return null;
   const s = kontinoteriIso(N);
-  if (Math.abs(N / s - 1) <= ANOXI_ISO) return s;
+  if (Math.abs(N / s - 1) <= anoxiIso) return s;
   return kathara(Number(N.toPrecision(2)));
 }
 
 /** Κείμενο της ένδειξης: «≈ 1:100» χωρίς βαθμονόμηση, «1:100» με βαθμονόμηση· σε μεγέθυνση πέρα από το 1:1, «≈ 2:1». */
-export function endeixi(mAnaPx, { pxAnaMm = PX_ANA_MM_CSS, vathmonomeni = false } = {}) {
-  const N = strogylos(paronomastis(mAnaPx, pxAnaMm));
+export function endeixi(mAnaPx, { pxAnaMm = PX_ANA_MM_CSS, vathmonomeni = false, anoxiIso = ANOXI_ISO } = {}) {
+  const N = strogylos(paronomastis(mAnaPx, pxAnaMm), { anoxiIso });
   if (N == null) return '';
-  const k = N >= 1 ? `1:${N}` : `${ellinika(strogylos(1 / N))}:1`;
+  const k = N >= 1 ? `1:${N}` : `${ellinika(strogylos(1 / N, { anoxiIso }))}:1`;
   return (vathmonomeni ? '' : '≈ ') + k;
 }
 

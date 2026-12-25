@@ -5,6 +5,7 @@
 // Επιλογή / απόκρυψη / απομόνωση = αλλαγή μερικών byte, ΧΩΡΙΣ νέα γεωμετρία και χωρίς σάρωση τριγώνων.
 import * as THREE from 'three';
 import { kanonikaKampylon } from './akmes.js';
+import { stoKleisto } from './arthroseis.js';
 
 const PLATOS_MAX = 2048;
 export const KANALI = { kryfo: 0, epilogi: 1, perasma: 2, xroma: 3 };
@@ -29,7 +30,7 @@ export class KatastasiStoixeion {
 
   get(id, kanali) { return id >= 0 && id < this.n ? this.data[id * 4 + kanali] > 127 : false; }
 
-  /** timi: true / false, ή ένταση 0…1 (ΣΕΛ-ΔΙΑΤ #679: ελαφριά προ-επισήμανση σε πολλά στοιχεία μαζί, π.χ. 0.5). */
+  /** timi: true / false, ή ένταση 0…1 (ΣΕΛ-ΔΙΑΤ: ελαφριά προ-επισήμανση σε πολλά στοιχεία μαζί, π.χ. 0.5). */
   set(id, kanali, timi) {
     if (id < 0 || id >= this.n) return;
     const v = typeof timi === 'number' && timi > 0 && timi < 1 ? Math.round(timi * 255) : (timi ? 255 : 0);
@@ -66,8 +67,30 @@ export class KatastasiStoixeion {
   dispose() { this.tex.dispose(); }
 }
 
+/** Στοίβα (InstancedMesh) → ένα απλό πλέγμα με τα αντίτυπα που φαίνονται τώρα, ένα ένα. Κάθε άλλο πλέγμα γυρίζει ως έχει. */
+export function aploPlegma(o) {
+  if (!o.isInstancedMesh) return o;
+  const g = o.geometry, pos = g.getAttribute('position'), fa = g.getAttribute('fid') || g.getAttribute('_feature_id_0'), n = pos.count;
+  const ix = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), M = new THREE.Matrix4(), v = new THREE.Vector3();
+  const P = new Float32Array(n * 3 * o.count), F = new Float32Array(n * o.count), I = new Uint32Array(ix.length * o.count);
+  for (let k = 0; k < o.count; k++) {
+    o.getMatrixAt(k, M);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(M).toArray(P, (k * n + i) * 3); F[k * n + i] = fa.getX(i); }
+    for (let i = 0; i < ix.length; i++) I[k * ix.length + i] = k * n + ix[i];
+  }
+  const e = new THREE.BufferGeometry();
+  e.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  e.setAttribute('fid', new THREE.BufferAttribute(F, 1));
+  e.setIndex(new THREE.BufferAttribute(I, 1));
+  const m = new THREE.Mesh(e, o.material);
+  o.updateWorldMatrix(true, false);
+  m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.matrixWorld = o.matrixWorld;
+  return m;
+}
+
 /** Τα σημεία ενός πλέγματος ορόφου στον κόσμο (μ.): {thesi: x, y, z ανά σημείο · fid ανά σημείο · deiktes 3 ανά τρίγωνο}. */
-export function simeiaKosmou(o) {
+export function simeiaKosmou(pigi) {
+  const o = aploPlegma(pigi);
   const p = o.geometry.getAttribute('position'), f = o.geometry.getAttribute('fid'), e = o.matrixWorld.elements, n = p.count;
   const thesi = new Float32Array(n * 3), fid = new Int32Array(n);
   for (let i = 0; i < n; i++) {
@@ -95,7 +118,7 @@ const g = x => Number.isInteger(x) ? x.toFixed(1) : String(x);
 // ραστεροποιείται ως ~px pixel μακριά από το κέντρο του pixel της όψης, άρα θέλει «px · μ.ανά px · εφ(γωνίας όψης)» για να μη
 // σβήνει διάστικτα. Το όριο κόβει τη λοξή περίπτωση: max(«megisti» μ., «megistiPx» px), ώστε από μακριά (πολλά εκ. ανά px,
 // π.χ. 4 προβολές) οι ακμές να μη χάνονται στις όψεις τους· ακμή στοιχείου πιο πίσω από το όριο δεν περνά ποτέ από όψη.
-// #484: η μετατόπιση είναι ανοχή ΜΟΝΟ πάνω στο δικό τους στοιχείο· πάνω σε ξένο ισχύει αυστηρό depth test (akmes_id.js, ID buffer).
+// η μετατόπιση είναι ανοχή ΜΟΝΟ πάνω στο δικό τους στοιχείο· πάνω σε ξένο ισχύει αυστηρό depth test (akmes_id.js, ID buffer).
 export const METATOPISI_AKMON = { px: 1, megisti: 0.01, megistiPx: 2 };
 /** Η ίδια μετατόπιση με το shader (μ.): c = |συνημίτονο| της πιο λοξής ορατής όψης της ακμής, mAnaPx = μ. ανά px στο σημείο. */
 export function metatopisiAkmis(c, mAnaPx) {
@@ -125,7 +148,7 @@ const AKMES_FID2 = '\n\tif (vFid2 >= 0) { vec4 k2 = texelFetch(uKat, ivec2(vFid2
 // Φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01, μέρος 2 · logiki.LOD_FINIRISMATOS): μ. ανά px στο σημείο = uPx · w. Ανάμεσα στα δύο όρια
 // το σημείο σβήνει με διάστικτη διαφάνεια (interleaved gradient noise), ώστε να μη χρειάζεται ταξινόμηση ούτε να «πηδά» η εικόνα.
 // Το επιλεγμένο στοιχείο φαίνεται πάντα (επιλογή από το δέντρο ή από πίνακα και από μακριά).
-// aLodKal (ανά κορυφή): 1 = καλύπτεται από βάση ⇒ σβήνει από μακριά· 0 ή απούσα (προεπιλογή του WebGL) ⇒ μένει πάντα ορατό (#123)
+// aLodKal (ανά κορυφή): 1 = καλύπτεται από βάση ⇒ σβήνει από μακριά· 0 ή απούσα (προεπιλογή του WebGL) ⇒ μένει πάντα ορατό
 const LOD_VERTEX_DIL = 'varying float vLodW;\nattribute float aLodKal;\n';
 const LOD_FRAGMENT_DIL = 'uniform float uPx;\nuniform vec2 uLod;\nvarying float vLodW;\n';
 export const LOD_FRAGMENT = `
@@ -143,7 +166,7 @@ const XORIS_EMFANISI = { uXarti: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpil
  * emfanisi = {uXarti, uEpilA} του emfanisi.js (μόνο οι επιφάνειες) · monoKryfa: δείχνει μόνο τα κρυφά (X-ray σε απομόνωση)
  * · monoEpilegmena = {value: 0 | 1}: μόνο το επιλεγμένο (gemisma.js) · uPx = {value}: ακμές που ξεθωριάζουν όταν πυκνώνουν · ierarxia = {value: 0 | 1}
  * · lod = {uPx, uLod: {value: Vector2(apo, eos)}}: στρώση φινιρίσματος που φαίνεται μόνο από κοντά (3D-ΦΙΝ-01)
- * · idAkmon = akmes_id.idAkmon(ctx).akmes(orofos): μόνο στις ακμές· η μετατόπισή τους ισχύει μόνο πάνω στο δικό τους στοιχείο (#484).
+ * · idAkmon = akmes_id.idAkmon(ctx).akmes(orofos): μόνο στις ακμές· η μετατόπισή τους ισχύει μόνο πάνω στο δικό τους στοιχείο.
  */
 export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null, ierarxia = XORIS_IERARXIA, lod = null, idAkmon = null } = {}) {
   if (uPx && lod) throw new Error('meKatastasi: ακμές και LOD φινιρίσματος δεν συνδυάζονται');
@@ -153,7 +176,7 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
   yliko.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
-    if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + id.vertexDil + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${id.vertex}${AKMES_VERTEX}`);   // #484: το βάθος της ακμής ΠΡΙΝ από τη μετατόπιση
+    if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + id.vertexDil + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${id.vertex}${AKMES_VERTEX}`);   // το βάθος της ακμής ΠΡΙΝ από τη μετατόπιση
     if (lod) sh.vertexShader = LOD_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLodW = gl_Position.w * aLodKal;');
     sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
       .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
@@ -192,7 +215,7 @@ function antigrafo(a, pigi) {
 }
 
 /**
- * Ομαλή σκίαση στις καμπύλες του πλέγματος (3D-ΑΚΜ-02, #180): κάθετα ανά κορυφή από το akmes.js (Int8, normalized), και οι
+ * Ομαλή σκίαση στις καμπύλες του πλέγματος (3D-ΑΚΜ-02): κάθετα ανά κορυφή από το akmes.js (Int8, normalized), και οι
  * κορυφές στις ακμές διπλασιάζονται (κάθε χαρακτηριστικό αντιγράφεται με τον τύπο του· ψευδώνυμα όπως «fid» μένουν το ίδιο
  * αντικείμενο). Πλέγμα χωρίς καμπύλες: δεν αλλάζει τίποτα, επιστρέφει false και μένει η επίπεδη σκίαση (flatShading).
  * Χρειάζεται το «fid» (psevdonymoFid πρώτα). Τα παλιά buffers της GPU ελευθερώνονται (dispose· το three.js ανεβάζει τα νέα).
@@ -238,7 +261,7 @@ export function ouraOmalis(plegmata, { idle = idleProepilogi, energo = () => {} 
     if (akyro) return teleiose(false);
     const o = oura.shift();
     if (!o) return teleiose(true);
-    if (omaliSkiasi(o.geometry)) {
+    if (stoKleisto(o, () => omaliSkiasi(o.geometry))) {   // κουρτίνα που ξεκίνησε τυλιγμένη: από την κλειστή της μορφή
       o.userData.omalo = true;
       for (const m of [o.userData.vasiko, o.userData.realistiko]) if (m) { m.flatShading = false; m.needsUpdate = true; }
       allages++; energo(o);

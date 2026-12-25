@@ -43,6 +43,7 @@ export function platos(doc, { storage, kleidi = KLEIDI } = {}) {
 
   const bPannel = koumpi(doc, 'Πάνελ', 'Δεξί πάνελ (πληροφορίες, πίνακες): άνοιγμα / κλείσιμο');
   const bOthoni = koumpi(doc, 'Πλήρης οθόνη', 'Η προβολή σε όλη την οθόνη· έξοδος με Esc');
+  bPannel.dataset.platos = 'pannel'; bOthoni.dataset.platos = 'othoni';   // από εδώ τα βρίσκει το μητρώο εντολών (εικονίδιο, tooltip)
   riza.append(bPannel, bOthoni);
   bar.append(riza);
 

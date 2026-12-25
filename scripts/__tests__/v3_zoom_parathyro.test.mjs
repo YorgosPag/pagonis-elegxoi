@@ -1,4 +1,4 @@
-// 3D-ZOOM-01 (#47) φάση 2: παράθυρο ζουμ (AutoCAD «ZOOM Window», Revit «Zoom in Region») και κουτί τομής γύρω από ΟΛΗ
+// 3D-ZOOM-01 φάση 2: παράθυρο ζουμ (AutoCAD «ZOOM Window», Revit «Zoom in Region») και κουτί τομής γύρω από ΟΛΗ
 // την επιλογή. Τα ΙΔΙΑ modules του πακέτου στη node (v3_three.mjs), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

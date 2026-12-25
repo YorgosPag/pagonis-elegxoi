@@ -32,12 +32,17 @@
 //
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
+import { idioPlegma } from './rolo_parametriko.js';
 
-/** Κάτω από αυτό το οριζόντιο μέρος της κατεύθυνσης της κάμερας (ημίτονο ~10°) η όψη θεωρείται κάτοψη: κανένα φάντασμα. */
-export const ORIO_KATOPSIS = 0.17;
+/**
+ * Προεπιλογές του αχνού ορόφου (σχεδιαστικές τιμές· αλλάζουν με ctx.parametroi ή με την επιλογή της pisoAkmes).
+ * orioKatopsis: κάτω από αυτό το οριζόντιο μέρος της κατεύθυνσης της κάμερας (ημίτονο ~10°) η όψη θεωρείται κάτοψη: κανένα φάντασμα.
+ * adiafaneia / adiafaneiaFotos: αδιαφάνεια των ακμών του φαντάσματος / του περιγράμματος.
+ */
+export const PROEPILOGES_FANTASMATON = Object.freeze({ orioKatopsis: 0.17, adiafaneia: 0.2, adiafaneiaFotos: 0.8 });
+export const ORIO_KATOPSIS = PROEPILOGES_FANTASMATON.orioKatopsis;
 /** Απόσταση από την ακμή (px) που μετρά ως «πάνω στο φάντασμα»: ποντίκι / δάχτυλο. */
 export const KLIK_PX = { mouse: 6, pen: 8, touch: 14 };
-const ADIAFANEIA = 0.2, ADIAFANEIA_FOTOS = 0.8;   // 3D-ΟΡΟΦ-03: αχνό και το περίγραμμα
 
 const arithmos = v => typeof v === 'number' && Number.isFinite(v);
 const simeio = q => Array.isArray(q) && q.length >= 2 && arithmos(q[0]) && arithmos(q[1]);
@@ -109,12 +114,12 @@ export function stathmesOrofou(fo) {
  * κάμερα. opsi = {kateythynsi: [x, y, z] η κατεύθυνση της κάμερας στο 3D (μοναδιαία), thesi: [x, y] θέση της κάμερας στην
  * κάτοψη για προοπτική, null για ορθογραφική}. Σε κάτοψη από πάνω (σχεδόν κατακόρυφη ματιά): καμία.
  */
-export function pisoAkmes(poly, opsi) {
+export function pisoAkmes(poly, opsi, { orioKatopsis = PROEPILOGES_FANTASMATON.orioKatopsis } = {}) {
   const n = poly?.length || 0, ap = new Array(n).fill(false);
   const k = opsi?.kateythynsi;
   if (!n || !Array.isArray(k)) return ap;
   const ox = k[0], oy = -k[2], oriz = Math.hypot(ox, oy);   // στην κάτοψη: x = x, y = −z
-  if (oriz < ORIO_KATOPSIS) return ap;
+  if (oriz < orioKatopsis) return ap;
   for (let i = 0; i < n; i++) {
     const a = poly[i], b = poly[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy);
     if (m < 1e-9) continue;
@@ -218,8 +223,9 @@ export function kyriesAkmes({ thesi, k1 = null, k2 = null, megethos = null, pykn
 export function fantasmata(ctx) {
   const { THREE, canvas, ev, signal } = ctx;
   const skini = new THREE.Scene(), skiniPiso = new THREE.Scene();
-  const yliko = new THREE.LineBasicMaterial({ color: 0x8b95a1, transparent: true, opacity: ADIAFANEIA, depthWrite: false });
-  const ylikoFotos = new THREE.LineBasicMaterial({ color: 0x141821, transparent: true, opacity: ADIAFANEIA_FOTOS, depthWrite: false });
+  const P = { ...PROEPILOGES_FANTASMATON, ...ctx.parametroi };
+  const yliko = new THREE.LineBasicMaterial({ color: 0x8b95a1, transparent: true, opacity: P.adiafaneia, depthWrite: false });
+  const ylikoFotos = new THREE.LineBasicMaterial({ color: 0x141821, transparent: true, opacity: P.adiafaneiaFotos, depthWrite: false });
   const ylikoAkmon = new THREE.LineBasicMaterial({ color: 0x8b95a1, transparent: true, opacity: GHOST.akmes, depthWrite: false });
   const ylikoFotosAkmon = new THREE.LineBasicMaterial({ color: 0x141821, transparent: true, opacity: GHOST.fotos, depthWrite: false });
   const ylikoAktinas = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });   // μόνο για το κλικ: δεν σχεδιάζεται
@@ -262,16 +268,17 @@ export function fantasmata(ctx) {
     const kouti = new THREE.Box3(), gemismata = [];
     for (const o of rec.meshes) {
       if (o.userData?.tzami) continue;   // κλικ μέσα από τα τζάμια: όχι
-      const m = new THREE.Mesh(o.geometry, ylikoAktinas);
+      const m = idioPlegma(THREE, o, ylikoAktinas);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld);
       m.userData.apo = o;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      kouti.union(kt.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+      const me = o.isInstancedMesh ? o : o.geometry;   // στοίβα: το κουτί όλων των αντιτύπων
+      if (!me.boundingBox) me.computeBoundingBox();
+      kouti.union(kt.copy(me.boundingBox).applyMatrix4(o.matrixWorld));
       gemismata.push(m);
     }
     for (const x of [piso, ...gemismata]) { x.visible = false; x.renderOrder = 2; }
     skiniPiso.add(piso);   // τα πλέγματα του κλικ δεν μπαίνουν σε σκηνή: δεν σχεδιάζονται ποτέ
-    return { rec, geo, piso, gemismata, kouti };
+    return { rec, akmes: pigi, geo, piso, gemismata, kouti };
   }
 
   function petaGhost(id) {
@@ -285,8 +292,8 @@ export function fantasmata(ctx) {
   function ghostOrofou(id) {
     const rec = ctx.FL.get(id);
     const e = ghost.get(id);
-    if (e && e.rec === rec) return e;
-    if (e) petaGhost(id);   // άλλαξε το μοντέλο
+    if (e && e.rec === rec && (!rec.akmes || e.akmes === rec.akmes.geometry)) return e;
+    if (e) petaGhost(id);   // άλλαξε το μοντέλο, ή οι ακμές ανανεώθηκαν μετά από κίνηση (emfanisi.ananeosi)
     if (!rec?.kat || !ctx.emfanisi?.akmesOrofou) return null;
     if (rec.akmes) { const n = ftiaxeGhost(rec); if (n) ghost.set(id, n); return n; }   // οι ακμές υπάρχουν ήδη: φτηνό
     if (!seAnamoni.has(id)) {
@@ -340,7 +347,7 @@ export function fantasmata(ctx) {
     for (const id of ghost.keys()) if (!ctx.FL.has(id)) petaGhost(id);
     if (!ids.length) { grammes.visible = fotos.visible = false; return { akmes: false, perigramma: false }; }
     cam.getWorldDirection(dir);
-    const katopsi = Math.hypot(dir.x, dir.z) < ORIO_KATOPSIS;   // καθαρή κάτοψη από πάνω: κανένα φάντασμα (όπως στο 3D-ΟΡΟΦ-01)
+    const katopsi = Math.hypot(dir.x, dir.z) < P.orioKatopsis;   // καθαρή κάτοψη από πάνω: κανένα φάντασμα (όπως στο 3D-ΟΡΟΦ-01)
     const opsi = { kateythynsi: [dir.x, dir.y, dir.z], thesi: cam.isOrthographicCamera ? null : [cam.position.x, -cam.position.z] };
     const elafry = !!(ctx.elafry || ctx.xorisAkmes);
     const ola = [];
@@ -357,7 +364,7 @@ export function fantasmata(ctx) {
       }
       const p = perigramma(id), st = stathmesOrofou(ctx.flo(id));
       if (!p || !st) continue;
-      const piso = pisoAkmes(p.poly, opsi);
+      const piso = pisoAkmes(p.poly, opsi, P);
       const arr = grammesFantasmatos(p.poly, piso, st.y0, st.y1);
       for (let i = 0; i < arr.length; i += 6) tmimata3d.push({ id, a: [arr[i], arr[i + 1], arr[i + 2]], b: [arr[i + 3], arr[i + 4], arr[i + 5]] });
       for (const v of arr) ola.push(v);

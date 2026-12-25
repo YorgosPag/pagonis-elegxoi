@@ -1,4 +1,4 @@
-// #629 Φάση 2 (ΠΑΡ-ΑΚΙΝ-01, σημείο 1, ADR-0003/ADR-0007): το PROEPILOGI του public/proepilogi.js είναι η ΜΙΑ ρύθμιση
+// Φάση 2 (ΠΑΡ-ΑΚΙΝ-01, σημείο 1, ADR-0003/ADR-0007): το PROEPILOGI του public/proepilogi.js είναι η ΜΙΑ ρύθμιση
 // για το έργο που ανοίγει η σελίδα χωρίς ?ergo= (πριν ήταν σταθερά μέσα στο fortotis.js). Εδώ, σε αληθινό Chromium
 // (selida_chromium.mjs), η σελίδα χωρίς ?ergo= πρέπει να ανοίγει ακριβώς το ίδιο έργο με ρητό ?ergo=<PROEPILOGI>.
 import assert from 'node:assert/strict';

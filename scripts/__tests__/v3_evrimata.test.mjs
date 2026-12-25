@@ -1,4 +1,4 @@
-// ΣΥΝ-01 (#56), φάση 4: σοβαρότητα και υπεύθυνος ανά εύρημα της σελίδας ελέγχων → θέμα BCF 3.0.
+// ΣΥΝ-01, φάση 4: σοβαρότητα και υπεύθυνος ανά εύρημα της σελίδας ελέγχων → θέμα BCF 3.0.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SOVAROTITA_KATASTASIS, YPEFTHYNOS_PROEPILOGI, sovarotitaApoKatastasi, themaApoElegxo, ypefthynosElegxou, guidEvrimatos, syngxronismosEvrimaton, KATASTASI_DIORTHOMENOU } from '../../public/v3/evrimata.js';

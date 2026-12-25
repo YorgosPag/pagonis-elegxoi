@@ -59,7 +59,7 @@ export function dedomena3d({ fortosi, kanavos = null, sfalma = () => {} } = {}) 
       if (!o.ok) { cache.set(diadromi, Promise.resolve(null)); return apotyxia(diadromi, o.sfalma); }
       return r.d;
     },
-    /** ΣΥΓ-09 (#404): το ανεβασμένο ids_apotelesma.json (έλεγχος sha256 όπως παραπάνω), αναλυμένο, ή null.
+    /** ΣΥΓ-09: το ανεβασμένο ids_apotelesma.json (έλεγχος sha256 όπως παραπάνω), αναλυμένο, ή null.
      *  Το σχήμα το ελέγχει ο καλών με egkyroApotelesmaIds (ids_plirotita.js). */
     async ids() { return (await apo('ids'))?.d ?? null; },
     /** Ξεχνά ό,τι φορτώθηκε (π.χ. μετά από νέο ανέβασμα). */

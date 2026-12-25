@@ -39,7 +39,10 @@ export function fakelosMontelon(ergo) {
 /** Το "glb_klasi" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_klasi.mjs) ή null (ΚΛΑΣΗ-02). */
 export const glbKlasiErgou = ergo => rythmiseisErgou(ergo).glb_klasi ?? null;
 
-/** Το "katopsi_montelou" του έργου στο config.json (ΚΑΤ-ΜΟΝΤΕΛΟ-01, #274) ή null: πού βρίσκονται το μητρώο μοντέλων και
+/** Το "glb_arthroseis" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_arthroseis.mjs) ή null (ΑΝΕΒ-ΑΡΘ-01). */
+export const glbArthroseisErgou = ergo => rythmiseisErgou(ergo).glb_arthroseis ?? null;
+
+/** Το "katopsi_montelou" του έργου στο config.json (ΚΑΤ-ΜΟΝΤΕΛΟ-01) ή null: πού βρίσκονται το μητρώο μοντέλων και
  *  οι κατόψεις DXF του μοντέλου. Το ελέγχει το katopsi_montelou.mjs. */
 export const katopsiMontelouErgou = ergo => rythmiseisErgou(ergo).katopsi_montelou ?? null;
 
@@ -74,7 +77,7 @@ export function firebase(orismata, orioMs = ORIO_FIREBASE_MS) {
   for (const o of ola) if (/["%^&|<>!\r\n]/.test(o)) throw new Error(`Μη επιτρεπτός χαρακτήρας σε όρισμα: ${o}`);
   const r = trexeMeOrio('firebase', ola, orioMs, { cwd: RIZA, shell: true, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] });
   if (r.status !== 0) {
-    // ΓΕΦ-ΑΝΘ-01 (#518): ο κωδικός εξόδου και το stderr ΚΑΙ ως πεδία, ώστε ο καλών να γράψει κάτι και όταν η έξοδος είναι κενή
+    // ΓΕΦ-ΑΝΘ-01: ο κωδικός εξόδου και το stderr ΚΑΙ ως πεδία, ώστε ο καλών να γράψει κάτι και όταν η έξοδος είναι κενή
     const exodos = `${r.stdout || ''}${r.stderr || ''}`;
     const kena = exodos.trim() ? '' : ` (κωδικός εξόδου ${r.status ?? '—'}${r.signal ? `, σήμα ${r.signal}` : ''}${r.error ? `, ${r.error.message}` : ''}, χωρίς μήνυμα)`;
     throw Object.assign(new Error(`firebase ${orismata[0]} απέτυχε:\n${exodos}${kena}`),

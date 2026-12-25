@@ -1,4 +1,4 @@
-// ΚΑΤ-HOVER-01 (#263): φωτισμός στο πέρασμα (pre-highlight) του στοιχείου του μοντέλου κάτω από τον δείκτη, ΣΤΗΝ ΚΑΤΟΨΗ,
+// ΚΑΤ-HOVER-01: φωτισμός στο πέρασμα (pre-highlight) του στοιχείου του μοντέλου κάτω από τον δείκτη, ΣΤΗΝ ΚΑΤΟΨΗ,
 // όπως στο 3D (perasma.js, ΕΠΙΛ-01) και στο Revit: απαλό χρώμα πριν από το κλικ, ετικέτα «όνομα · κατηγορία · όροφος».
 //   · Ίδιο χρώμα με το 3D (XROMA_PERASMATOS του ylika.js, #38b6ff) και άλλο από την επιλογή (ροζ αποτύπωμα k2-epilogi3d).
 //   · Ίδια ετικέτα με το 3D: κοινό στυλ (ypodeixi.js), ίδιο κείμενο (keimenoPerasmatos, logiki.js), μετά από INFO_MS ακινησίας.
@@ -6,7 +6,7 @@
 //   · Το πολύ ένα ερώτημα ανά PERASMA_MS (anamoniAktinas, logiki.js)· κανένα ξαναζωγράφισμα της κάτοψης: αλλάζει μόνο το
 //     περιεχόμενο μιας μικρής ομάδας <g> και μόνο όταν αλλάζει το στοιχείο κάτω από τον δείκτη.
 //   · Ποτέ στο σύρσιμο / τσίμπημα / αφή, όσο δουλεύει εργαλείο (energo() = false) ή πάνω σε καρφίτσα· σβήνει με Esc,
-//     ροδέλα, pointerdown, έξοδο από την κάτοψη (WCAG 2.1 §1.4.13). Το κλικ και η πολλαπλή επιλογή (#231) δεν αλλάζουν:
+//     ροδέλα, pointerdown, έξοδο από την κάτοψη (WCAG 2.1 §1.4.13). Το κλικ και η πολλαπλή επιλογή δεν αλλάζουν:
 //     ο ελεγκτής δεν ακούει click και δεν σταματά κανένα συμβάν.
 // Χωρίς three.js: μόνο logiki.js, apotypoma_3d.js, ypodeixi.js (καθαρό, με τεστ στο node).
 import { PERASMA_MS, anamoniAktinas, keimenoPerasmatos } from './logiki.js';
@@ -81,6 +81,7 @@ export function perasmaKatopsis(o = {}) {
     tora: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
     ...o.xronos,
   };
+  const infoMs = o.infoMs ?? INFO_MS;   // ακινησία πριν από την ετικέτα (προεπιλογή ίδια με το 3D)
   const agnoise = o.agnoise ?? '.k2-karfitsa';
   valeStylPerasmatos(egg);
   const g = egg.createElementNS ? egg.createElementNS(SVGNS, 'g') : egg.createElement('g');
@@ -137,7 +138,7 @@ export function perasmaKatopsis(o = {}) {
       k = p ? o.vres(p[0], p[1], o.orofos?.()) : null;
     } catch { k = null; }
     if (fotise(k)) Y?.krypse();
-    if (trexon) { info = katharise(info); info = xr.setTimeout(deixeInfo, INFO_MS); }
+    if (trexon) { info = katharise(info); info = xr.setTimeout(deixeInfo, infoMs); }
   }
 
   function svise() {
@@ -155,7 +156,7 @@ export function perasmaKatopsis(o = {}) {
     thesi = { x: e.clientX, y: e.clientY };
     Y?.krypse();                                   // η ετικέτα ξαναβγαίνει μετά από INFO_MS ακινησίας
     info = katharise(info);
-    if (trexon) info = xr.setTimeout(deixeInfo, INFO_MS);
+    if (trexon) info = xr.setTimeout(deixeInfo, infoMs);
     if (anamoni == null) anamoni = xr.setTimeout(rotise, anamoniAktinas(xr.tora(), teleytaia, PERASMA_MS));
   }
 

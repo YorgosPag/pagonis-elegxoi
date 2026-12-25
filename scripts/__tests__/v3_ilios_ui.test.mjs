@@ -1,4 +1,4 @@
-// ΗΛΙΟΣ-3D (#450): «Ήλιος» / «Νύχτα» στο v3 (ilios_ui.js) — θέση έργου από τα δεδομένα 3D, βορράς από το kyvos,
+// ΗΛΙΟΣ-3D: «Ήλιος» / «Νύχτα» στο v3 (ilios_ui.js) — θέση έργου από τα δεδομένα 3D, βορράς από το kyvos,
 // ρεαλιστική με την κατεύθυνση του ilios.js, κάτω από τον ορίζοντα χωρίς σκιές, φωτιστικά IfcLightFixture, αποκλεισμός, URL.
 // Ψεύτικο DOM (EventTarget της node) και ψεύτικο ctx, χωρίς browser· η εικόνα στο CI.
 import './v3_three.mjs';
@@ -10,7 +10,7 @@ const I = await import('../../public/v3/ilios.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 const THREE = await import('three');
 
-const IX = { oikopedo: { geo_platos: 40.6834313, geo_mikos: 22.9111928 } };
+const IX = { oikopedo: { geo_platos: 40.5, geo_mikos: 22.5 } };
 const FEATS = [
   { n: 'Φωτιστικό οροφής', ifc: 'IfcLightFixture', bb: [0, 3, -2, 0.4, 3.1, -1.6] },
   { n: 'Λάμπα', ifc: 'IfcLamp.COMPACTFLUORESCENT', bb: [2, 2, -2, 2.2, 2.4, -1.8] },
@@ -79,7 +79,7 @@ test('χωρίς θέση έργου ο Ήλιος δεν ανοίγει· με 
   assert.equal(t.ui.api.tropos(), 'kanoniko');
   t.ev.emit('dedomena3d', IX);
   assert.equal(b.getAttribute('aria-disabled'), 'false');
-  assert.deepEqual(t.ui.api.geo(), { lat: 40.6834313, lon: 22.9111928 });
+  assert.deepEqual(t.ui.api.geo(), { lat: 40.5, lon: 22.5 });
   b.click();
   assert.equal(t.ui.api.tropos(), 'ilios');
   assert.equal(b.getAttribute('aria-pressed'), 'true');
@@ -91,7 +91,7 @@ test('Ήλιος: κατεύθυνση από το ilios.js με τον βορρ
   t.ev.emit('dedomena3d', IX);
   t.ui.api.tropos('ilios');
   assert.equal(t.ui.api.stigmi('2026-06-21T14:00'), true);
-  const geo = { lat: 40.6834313, lon: 22.9111928 }, p = I.thesiIliou(I.apoTopiki('2026-06-21T14:00'), geo), d = I.kateythynsiSkinis(p, 30);
+  const geo = { lat: 40.5, lon: 22.5 }, p = I.thesiIliou(I.apoTopiki('2026-06-21T14:00'), geo), d = I.kateythynsiSkinis(p, 30);
   const k = t.realistikaIlioi.at(-1);
   for (const x of ['x', 'y', 'z']) assert.ok(Math.abs(k[x] - d[x]) < 1e-12, x);
   assert.ok(k.entasi > 0);
@@ -182,7 +182,7 @@ test('URL στην αρχή: ?ilios=… περιμένει τη θέση έργ�
   assert.equal(n.fonto(), '#ffffff');
 });
 
-// #466: αλλαγή στυλ προβολής (pyrinas.styl) με τη Νύχτα αναμμένη: η Νύχτα μένει και η επαναφορά δίνει τα φώτα του ΝΕΟΥ στυλ.
+// αλλαγή στυλ προβολής (pyrinas.styl) με τη Νύχτα αναμμένη: η Νύχτα μένει και η επαναφορά δίνει τα φώτα του ΝΕΟΥ στυλ.
 test('στυλ προβολής κατά τη Νύχτα: η επαναφορά παίρνει τους πολλαπλασιαστές του στυλ και την προβολή του', () => {
   const t = neo();
   t.goneas.vres('v3-nyxta-koumpi').click();

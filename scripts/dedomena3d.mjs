@@ -2,7 +2,7 @@
 //   node scripts/dedomena3d.mjs <ergo> --fakelos=<φάκελος> [--dokimi]
 // Ο φάκελος δίνεται στη γραμμή εντολών ή στη μεταβλητή DEDOMENA3D_FAKELOS· καμία διαδρομή δεδομένων δεν μπαίνει στο repo.
 // Αρχεία του φακέλου: dedomena_3d_index.json και dedomena_3d_<όροφος>.json (ένα ανά όροφο του index)·
-// προαιρετικά και ids_apotelesma.json (ΣΥΓ-09, έλεγχος IDS του pagonis-bim, ekdosi_sxhmatos 1· #404).
+// προαιρετικά και ids_apotelesma.json (ΣΥΓ-09, έλεγχος IDS του pagonis-bim, ekdosi_sxhmatos 1).
 // Στη βάση (μόνο αυτό το script γράφει· ο client έχει .write = false, βλ. database.rules.json):
 //   /dedomena3d/<έργο>/index          = {"sha": <sha256 του αρχείου>, "json": <το αρχείο ως κείμενο>}
 //   /dedomena3d/<έργο>/orofoi/<όροφος> = {"sha": <sha256 του αρχείου>, "json": <το αρχείο ως κείμενο>}

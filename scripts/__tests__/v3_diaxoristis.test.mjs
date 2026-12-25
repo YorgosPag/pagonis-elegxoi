@@ -1,4 +1,4 @@
-// ΚΑΤ-ΔΙΑΧ-01 (#330): διαχωριστής κάτοψης / 3D (diaxoristis.js) — όρια, θέση → λόγος, πλήκτρα, αποθήκευση, ένα καρέ ανά rAF,
+// ΚΑΤ-ΔΙΑΧ-01: διαχωριστής κάτοψης / 3D (diaxoristis.js) — όρια, θέση → λόγος, πλήκτρα, αποθήκευση, ένα καρέ ανά rAF,
 // διπλό κλικ = 50/50, ARIA. Ψεύτικο DOM (EventTarget της node), χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

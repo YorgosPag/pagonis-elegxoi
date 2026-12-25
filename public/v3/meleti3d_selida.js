@@ -17,7 +17,9 @@ import { dedomena3d } from './dedomena3d.js';
 import { geoApoIndex } from './ilios.js';
 import { apofygiEtiketon3d, apofygiGrammis } from './epikalypseis.js';
 import { estiasiEvrimatos3d } from './estiasi_evrimatos.js';
+import { syndesePanel } from './panel_meletis.js';
 import { valeStiGonia } from './gonia_elegxon.js';
+import { fyllaKinitou } from './fylla_kinitou.js';
 
 export const MINIMATA = Object.freeze({
   xorisPiges: 'Το 3D θέλει σύνδεση: δεν βρέθηκαν οι πηγές του μοντέλου.',
@@ -59,11 +61,33 @@ export async function vresOrofoAkinitou({ euretirio, fortosi, kwd } = {}) {
   return { ok: true, orofos: v.orofos, xoroiFeats: ana.get(v.orofos) };
 }
 
+/** Κλειδί του GLB των δωματίων (IfcSpace δωματίων, ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ) στο ευρετήριο και στη βάση. */
+export const KLEIDI_DOMATION = 'domatia';
+
+/**
+ * Τα δωμάτια (IfcSpace) ενός ορόφου από το GLB δωματίων, για την ταύτιση δωματίου με δωμάτιο στο πλαίσιο της μελέτης.
+ * Προαιρετικό: χωρίς GLB δωματίων στο ευρετήριο, με άλλο sha256 ή με σφάλμα φόρτωσης δίνει [] και η σελίδα κρατά την
+ * ευθυγράμμιση στο ακίνητο· ποτέ δεν σταματά το 3D. → feats του ορόφου.
+ * @param {{euretirio, fortosi, orofos}} r
+ */
+export async function domatiaOrofou({ euretirio, fortosi, orofos } = {}) {
+  const sha = euretirio?.[KLEIDI_DOMATION]?.sha256;
+  if (!sha || typeof fortosi !== 'function') return [];
+  try {
+    const { u } = await seBytes(await fortosi(KLEIDI_DOMATION));
+    if ((await sha256hex(u)) !== sha) return [];
+    return featuresGlb(u).filter(f => f?.f != null && String(f.f) === String(orofos));
+  } catch (e) {
+    console.warn(`Δωμάτια του μοντέλου: ${e?.message ?? e}`);
+    return [];
+  }
+}
+
 /**
  * Ανοίγει το 3D του ακινήτου στον καμβά.
  * @param {HTMLCanvasElement} canvas
  * @param {{piges: {index, pigi}, kwd: string, perithorio?, orofi?, xromata?, dimiourgia?}} r
- * @returns {Promise<{ok: true, v3, kouti, xoroi, orofos, diakoptis, euretirio, xoroiFeats} | {ok: false, minima: string}>}
+ * @returns {Promise<{ok: true, v3, kouti, xoroi, orofos, diakoptis, euretirio, xoroiFeats, domatiaFeats} | {ok: false, minima: string}>}
  */
 export async function anoixeMeletiSelida(canvas, r = {}) {
   const { piges, kwd } = r;
@@ -78,7 +102,9 @@ export async function anoixeMeletiSelida(canvas, r = {}) {
       euretirio, fortosi, orofos: o.orofos, einaiTouAkinitou: einaiXorosTouAkinitou(kwd), xoroiFeats: o.xoroiFeats,
       perithorio: r.perithorio, orofi: r.orofi, xromata: r.xromata, dimiourgia: r.dimiourgia,
     });
-    return a.ok ? { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats } : a;
+    if (!a.ok) return a;
+    const domatiaFeats = await domatiaOrofou({ euretirio, fortosi, orofos: o.orofos });
+    return { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats, domatiaFeats };
   } catch (e) {
     return { ok: false, minima: `Το 3D δεν άνοιξε: ${e?.message ?? e}` };
   }
@@ -149,8 +175,11 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * elegxoi: προαιρετικό στοιχείο της σελίδας με τα στοιχεία ελέγχου της προβολής (στη μελέτη το #ctl3: «Τομή στο ύψος»,
  *   «Όψη τοίχου», «Ήλιος / Νύχτα»). ΕΠΙΚ-3D-01 (#553): όσο φαίνεται το 3D μπαίνει στη ροή του ΙΔΙΟΥ κοντέινερ κάτω αριστερά
  *   με τα κουμπιά του v3 (gonia_elegxon.js) και στο deixe(false) γυρίζει εκεί που ήταν· κανένα κουτί πάνω σε άλλο.
+ * pinakes: προαιρετικό { stoxos, kleisimo } της σελίδας (στη μελέτη #tdockb «▤ Πίνακες» / #tclose). Στο στενό
+ *   πλάτος μπαίνει ως κουμπί «Πίνακες» στη γραμμή των φύλλων (fylla_kinitou.js) και το κουμπί της σελίδας κρύβεται.
  * piges: {index, pigi} και προαιρετικά dedomena3d(diadromi) → {sha, json} | null (θέση έργου IfcSite για τον Ήλιο) και
- *   vorras(index) → μοίρες | null (βορράς του IFC), ΗΛΙΟΣ-ΜΕΛ-01 (montela_piges.js, meleti-fortotis.js).
+ *   vorras(index) → μοίρες | null (βορράς του IFC), ΗΛΙΟΣ-ΜΕΛ-01 (montela_piges.js, meleti-fortotis.js), odigia: το στοιχείο της σελίδας
+ *   με την οδηγία χρήσης (#hint)· ο καμβάς είναι αδιαφανής, οπότε όσο φαίνεται το 3D μπαίνει στο ίδιο κοντέινερ με τα elegxoi.
  * → { deixe(on), katastasi(), apotelesma(), ekdosi(), styl(s), tomi(h), opsi(apo, pros), ilios(tropos, stigmi), thesiErgou(), iliosKatastasi() }
  *   katastasi: 'adrano' | 'fortonei' | 'etoimo' | 'sfalma'. Οι λειτουργίες δουλεύουν ίδια και στα δύο στυλ.
  */
@@ -184,13 +213,16 @@ function grapseMinima(m, t) { m.textContent = t; m.hidden = !t; }
 
 export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, stroseis = null, plaisio = null,
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null, elegxoi = null,
-  three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null } = {}) {
+  three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null, pinakes = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, omadaStyl = null, thm = null, est = null, gyrnaElegxous = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, gyrnaSelidas = [], fyl = null, pan = null;
   /** ΕΠΙΚ-3D-01 (#553): τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
-    if (on && !gyrnaElegxous && pl && elegxoi?.style) gyrnaElegxous = valeStiGonia(pl, elegxoi, 'selida');
-    if (!on && gyrnaElegxous) { gyrnaElegxous(); gyrnaElegxous = null; }
+    if (on && !gyrnaSelidas.length && pl) {
+      for (const [el, thesi] of [[elegxoi, 'selida'], [piges?.odigia, 'odigia']]) if (el?.style) gyrnaSelidas.push(valeStiGonia(pl, el, thesi));
+    }
+    // αντίστροφα: κάθε στοιχείο θυμάται το επόμενό του, που μπορεί να βγήκε κι αυτό από τη σελίδα
+    if (!on) while (gyrnaSelidas.length) gyrnaSelidas.pop()();
   };
   let stylTora = apoMnimi in KEIMENA.styl ? apoMnimi : styl in KEIMENA.styl ? styl : STYL_MELETIS;
   const koumpiaStyl = [], koumpiaProvoli = [];
@@ -242,32 +274,40 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     // ΕΠΙΚ-ΜΕΛ-02 (#531): πάνω από τη γραμμή επιλογής (z 3), που κατεβαίνει κάτω της (apofygiGrammis)
     e.style.cssText = 'position:absolute;left:12px;top:12px;margin:0;max-width:70%;padding:6px 10px;border-radius:var(--r-sm);z-index:4';
     const s = doc.createElement('div');
-    s.className = 'meleti-v3-styl'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
-    // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του
-    s.style.cssText = `position:absolute;right:${DEXIA_STYL_PX}px;top:12px;display:flex;gap:4px;z-index:3`;
+    s.className = 'meleti-v3-styl k-seg'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', KEIMENA.stylT); s.title = KEIMENA.stylT;
     for (const k of Object.keys(KEIMENA.styl)) {
       const b = doc.createElement('button');
-      b.type = 'button'; b.dataset.styl = k; b.textContent = KEIMENA.styl[k];
+      b.type = 'button'; b.className = 'k-seg-epilogi'; b.dataset.styl = k; b.textContent = KEIMENA.styl[k];
       b.onclick = () => epilogiXristi(k);
       koumpiaStyl.push(b); s.append(b);
     }
     // ΦΕΡ-ΜΕΛ-01 (#532, Κ-099): κανένα κουμπί «Παλιό σχηματικό (αντίγραφο)»· τοίχοι / δοκοί / πλάκες μόνο από το IFC.
     deixeStyl();
-    omadaStyl = s;
     const q = doc.createElement('div');
-    q.className = 'meleti-v3-provoli'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', KEIMENA.provoliT); q.title = KEIMENA.provoliT;
-    // κάτω από την ομάδα στυλ (ίδια δεξιά απόσταση: αριστερά από τον κύβο πλοήγησης)
-    q.style.cssText = `position:absolute;right:${DEXIA_STYL_PX}px;top:44px;display:flex;gap:4px;z-index:3`;
+    q.className = 'meleti-v3-provoli k-seg'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', KEIMENA.provoliT); q.title = KEIMENA.provoliT;
     for (const k of Object.keys(KEIMENA.provoli)) {
       const b = doc.createElement('button');
-      b.type = 'button'; b.dataset.provoli = k; b.textContent = KEIMENA.provoli[k];
+      b.type = 'button'; b.className = 'k-seg-epilogi'; b.dataset.provoli = k; b.textContent = KEIMENA.provoli[k];
       b.onclick = () => epilogiProvolis(k);
       koumpiaProvoli.push(b); q.append(b);
     }
     deixeProvoli();
-    pl.append(c, m, e, s, q);
+    // Οι δύο ομάδες σε μία στήλη: το ύψος τους (αφή, μεγάλα γράμματα) δεν τις φέρνει ποτέ τη μία πάνω στην άλλη.
+    // ΘΕΜ-ΕΠΙΛ-01: αριστερά από τον κύβο πλοήγησης (kyvos.js: 112 + 10 px πάνω δεξιά), όχι πάνω του
+    const o = doc.createElement('div');
+    o.className = 'meleti-v3-omades';
+    // Στενό κινητό ή φαρδιά γράμματα: το `left` κρατά τη στήλη μέσα στο 3D και η επιλογή που δεν χωρά κατεβαίνει κάτω από την άλλη.
+    o.style.cssText = `position:absolute;left:var(--sp-1);right:${DEXIA_STYL_PX}px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-2);z-index:3;pointer-events:none`;
+    for (const x of [s, q]) x.style.cssText = 'max-width:100%;flex-wrap:wrap;pointer-events:auto';
+    for (const b of [...koumpiaStyl, ...koumpiaProvoli]) b.style.flex = '1 0 auto';
+    o.append(s, q);
+    pl.append(c, m, e, o);
     goneas.append(pl);
     valeStiGonia(pl, m, 'minima');
+    // στο κινητό ένα πάνελ τη φορά, ως αδιαφανές φύλλο κάτω· «▤ Πίνακες» της σελίδας μπαίνει στην ίδια γραμμή
+    // το κουμπί της σελίδας το δίνει η σελίδα (επιλογή «pinakes»: { stoxos, kleisimo })· το module δεν ψάχνει στο document (ΟΡΟΣ)
+    fyl = fyllaKinitou(pl, { proxy: pinakes?.stoxos ? [{ etiketa: 'Πίνακες', ...pinakes }] : [] });
+    pan = syndesePanel(pl);   // όρια της ανοιχτής λίστας και ένα ζεύγος «Ήλιος / Νύχτα»
     return { c, m, e };
   }
   function deixeEkdosi(e) {
@@ -281,7 +321,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   async function valeStroseis(m) {
     if (typeof stroseis !== 'function') return;
     const fo = apot.euretirio?.orofoi?.find(o => String(o.id) === String(apot.orofos));
-    const p = plaisioMeletis(meleti, apot.xoroiFeats, { kwd, plaisio, ffl: stathmiDapedou(fo) });
+    const p = plaisioMeletis(meleti, [...(apot.xoroiFeats ?? []), ...(apot.domatiaFeats ?? [])], { kwd, plaisio, ffl: stathmiDapedou(fo) });
     if (!p.ok) { grapseMinima(m, p.minima); return; }
     const THREE = await three();
     const omada = stroseis({ THREE, v3: apot.v3, plaisio: p });
@@ -340,6 +380,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     apot = await anoixe(c, { piges, kwd });
     if (!apot.ok) { kat = 'sfalma'; grapseMinima(m, apot.minima); return apot; }
     kat = 'etoimo'; grapseMinima(m, '');
+    apot.v3?.kamera?.perithoria?.(() => pan?.perithoria() ?? null);
+    pan?.exeiIlio(!!apot.v3?.ilios);
     vaneStyl(stylTora);
     vaneProvoli(provoliTora);
     apot.v3?.on?.('provoli', p => { if (p in KEIMENA.provoli) { provoliTora = p; deixeProvoli(); } });
@@ -358,6 +400,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     },
     katastasi: () => kat,
     apotelesma: () => apot,
+    /** Τα φύλλα του στενού πλάτους (fylla_kinitou.js)· null πριν ανοίξει το 3D. */
+    fylla: () => fyl,
     /** Τα θέματα του ακινήτου (κοινό module θεμάτων)· null πριν ανοίξει. */
     themata: () => thm,
     ekdosi: () => ekd,

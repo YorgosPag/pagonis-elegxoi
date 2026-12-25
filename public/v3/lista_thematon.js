@@ -1,4 +1,4 @@
-// ΣΥΝ-01 φάση 2 (#56): λίστα θεμάτων BCF στο 3D, με φίλτρο σοβαρότητας (Κρίσιμο / Σημαντικό / Μικρό, με μετρητές),
+// ΣΥΝ-01 φάση 2: λίστα θεμάτων BCF στο 3D, με φίλτρο σοβαρότητας (Κρίσιμο / Σημαντικό / Μικρό, με μετρητές),
 // αλλαγή κατάστασης και υπεύθυνου, και άνοιγμα θέματος = όψη του (viewpoint BCF 3.0, opseis.js) + επιλογή των στοιχείων του
 // (BCF Components = IfcGuid του IFC, epilogi.vres). Τα θέματα ΔΕΝ αποθηκεύονται εδώ: κάθε αλλαγή πάει στη σελίδα με allagi(θέμα),
 // και η σελίδα αποφασίζει πού γράφεται. Όπως το dentro.js: εμφάνιση ΜΕΣΑ σε δοχείο της σελίδας, κλάσεις v3-themata-*.
@@ -48,7 +48,7 @@ export async function anoixeThema(v3, thema, opsi = null) {
   return { ok: !minima, minima, epilegmena: vrethikan.length, leipoun };
 }
 
-// ΘΕΜ-ΠΙΝΕΖΑ (#231, Γιώργος 21/12/2026): η γραμμή δείχνει ΚΑΙ την εντολή διόρθωσης (BCF Description), όχι μόνο τον τίτλο
+// ΘΕΜ-ΠΙΝΕΖΑ (Γιώργος 21/12/2026): η γραμμή δείχνει ΚΑΙ την εντολή διόρθωσης (BCF Description), όχι μόνο τον τίτλο
 // (πολλοί τίτλοι μοιάζουν: «5ΟΣ · 40% · Τοίχος»): 1–2 γραμμές στη λίστα, όλο το κείμενο στο επιλεγμένο / ανοιγμένο θέμα,
 // επιλέξιμο κείμενο + «Αντιγραφή». Το επιλεγμένο θέμα (κλικ σε καρφίτσα ή στη λίστα) φωτίζεται και έρχεται σε θέα (όπως ACC /
 // BIMcollab: aria-current), φεύγει με Esc. Τα στυλ μπαίνουν inline με μεταβλητές + προεπιλογές, ώστε να δουλεύουν χωρίς CSS σελίδας.
@@ -90,7 +90,7 @@ const STYL_ENTOLI = 'min-width:0;margin:0;white-space:pre-wrap;overflow-wrap:any
 const STYL_KLEISTI = ';display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden';
 const STYL_EPILOGI = ';background:var(--hover);box-shadow:inset 3px 0 0 var(--focus)';
 
-// ΘΕΜ-ΛΙΣΤΑ-UI (#269, Γιώργος 21/12/2026): στη στενή στήλη (~260–420 px) η γραμμή χάλαγε, γιατί η σελίδα δίνει στο <li> πλέγμα
+// ΘΕΜ-ΛΙΣΤΑ-UI (Γιώργος 21/12/2026): στη στενή στήλη (~260–420 px) η γραμμή χάλαγε, γιατί η σελίδα δίνει στο <li> πλέγμα
 // 4 στηλών και κάθε νέο στοιχείο (εντολή, «Αντιγραφή», επαλήθευση) γινόταν κελί του. Όπως οι λίστες θεμάτων BIMcollab / ACC,
 // η γραμμή είναι στήλη από μπλοκ: (1) σοβαρότητα · σήμα κανόνα · εικονίδιο δεξιά, (2) τίτλος ως 2 γραμμές, (3) κατάσταση +
 // υπεύθυνος, (4) [επαλήθευση], (5) εντολή + «Αντιγραφή» δεξιά. Inline στυλ (νικούν τις κλάσεις της σελίδας), flex / grid με
@@ -98,7 +98,7 @@ const STYL_EPILOGI = ';background:var(--hover);box-shadow:inset 3px 0 0 var(--fo
 const STYL_GR = 'display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;padding:6px 4px 6px 8px';
 const STYL_KEFALI = 'display:flex;align-items:center;gap:6px;min-width:0';
 const STYL_SOV = 'flex:none;white-space:nowrap';
-// ADR-0017 (#644): το σήμα του κανόνα είναι .k-sima· εδώ μόνο ό,τι κρατά τη γραμμή μέσα στη στήλη (#269): block για να
+// ADR-0017: το σήμα του κανόνα είναι .k-sima· εδώ μόνο ό,τι κρατά τη γραμμή μέσα στη στήλη: block για να
 // δουλεύει το «…» (το text-overflow δεν πιάνει σε inline-flex)
 const STYL_SIMA = 'display:inline-block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
 const STYL_EIKONIDIO = 'flex:none;margin-left:auto';
@@ -110,13 +110,15 @@ const STYL_KOUMPI_SEIRAS = 'flex:0 1 auto;min-width:0;white-space:normal;overflo
 const STYL_ENTOLI_BLOK = 'display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:start;min-width:0';
 const STYL_ANTIGRAFI = 'flex:none;white-space:nowrap';
 
-// ΘΕΜ-ΠΙΝΕΖΑ (#231, Γιώργος 21/12/2026): το κλειστό θέμα κρύβεται από το φίλτρο· όπως το «Undo» του Gmail / Jira, σύντομο μήνυμα
+// ΘΕΜ-ΠΙΝΕΖΑ (Γιώργος 21/12/2026): το κλειστό θέμα κρύβεται από το φίλτρο· όπως το «Undo» του Gmail / Jira, σύντομο μήνυμα
 // «Το θέμα «…» έκλεισε — Αναίρεση» για ~10 ″, και ο μετρητής «Εμφάνιση κλειστών (n)» ξεχωρίζει.
 const STYL_KLEISTA = 'display:inline-flex;align-items:center;gap:var(--sp-1);min-height:32px;font-weight:var(--fw-semibold);padding:0 var(--sp-2);border:1px solid var(--line);border-radius:var(--r-pill);cursor:pointer';
 const STYL_TOAST = 'display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.35rem 0;padding:.45rem .7rem;border-radius:var(--r-sm);background:var(--sea);color:var(--on-sea)';
-// ADR-0017 (#644): κουμπιά = .k-btn .k-btn--pykno (32 px, 44 px με pointer:coarse)· σήματα = .k-sima· πεδία = .k-pedio
+// ADR-0017: κουμπιά = .k-btn .k-btn--pykno (32 px, 44 px με pointer:coarse)· σήματα = .k-sima· πεδία = .k-pedio
 const KL_KOUMPI = 'k-btn k-btn--pykno';
 export const XRONOS_ANAIRESIS = 10000;
+/** Πόσο μένει το «Αναίρεση» (ADR-01 σημ. 5): επιλογή xronosAnairesis· η σταθερά πάνω = ψευδώνυμο. */
+export const PROEPILOGES_LISTAS_THEMATON = Object.freeze({ xronosAnairesis: XRONOS_ANAIRESIS });
 /** true όταν η αλλαγή palio → neo κλείνει το θέμα (τότε δείχνεται «Αναίρεση»). */
 export const kleinei = (palio, neo) => !!palio && !!neo && palio.katastasi !== KLEISTO && neo.katastasi === KLEISTO;
 /** Το κείμενο του μηνύματος μετά το κλείσιμο (ο τίτλος κόβεται στους 60 χαρακτήρες). */
@@ -135,7 +137,7 @@ const leipounKeimeno = n => (n === 1 ? 'Δεν βρέθηκε 1 στοιχείο
  *   allagi: κάθε έγκυρη αλλαγή κατάστασης / υπεύθυνου · opsiGia: η αποθηκευμένη όψη του θέματος (ή null)
  * @returns {{ananeosi(themata: object[]): void, arithmoi(m: Map<string, number>): void, themata(): object[], katastrofi(): void}}
  */
-export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {}, filtro = filtroThematon } = {}) {
+export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () => null, keimena = {}, filtro = filtroThematon, xronosAnairesis = XRONOS_ANAIRESIS } = {}) {
   const K = {
     lista: 'Θέματα ελέγχου', filtro: 'Φίλτρο σοβαρότητας', kanena: 'Κανένα θέμα.', kanenaFiltro: 'Κανένα θέμα με αυτή τη σοβαρότητα.',
     katastasi: 'Κατάσταση', ypefthynos: 'Υπεύθυνος', filtroKat: 'Φίλτρο κατάστασης', kleista: 'Εμφάνιση κλειστών',
@@ -182,7 +184,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
   lista.setAttribute('aria-label', K.lista);
   const minima = el('p', 'v3-themata-minima'); minima.setAttribute('role', 'status');
   const toast = el('div', 'v3-themata-toast'); toast.setAttribute('role', 'status');
-  // ΘΕΜ-ΛΙΣΤΑ-UI (#269): το inline display:flex νικούσε το [hidden]{display:none} της σελίδας → κενή σκούρα μπάρα· το display ακολουθεί το hidden
+  // ΘΕΜ-ΛΙΣΤΑ-UI: το inline display:flex νικούσε το [hidden]{display:none} της σελίδας → κενή σκούρα μπάρα· το display ακολουθεί το hidden
   const toastOrato = nai => { toast.hidden = !nai; styl(toast, STYL_TOAST + (nai ? '' : ';display:none')); };
   toastOrato(false);
   let toastXr = null;
@@ -193,7 +195,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     const b = el('button', `v3-themata-anairesi ${KL_KOUMPI}`, K.anairesi); b.type = 'button'; b.title = K.anairesiTitlos;
     b.addEventListener('click', () => { krypseToast(); allaxePedio(neo.guid, 'katastasi', proigoumeni, 'katastasi'); });
     toast.append(el('span', null, minimaKleisimatos(neo)), b); toastOrato(true);
-    toastXr = egg.defaultView?.setTimeout?.(krypseToast, XRONOS_ANAIRESIS) ?? null;
+    toastXr = egg.defaultView?.setTimeout?.(krypseToast, xronosAnairesis) ?? null;
     return b;
   }
   riza.append(filtra, filtraKat, toast, lista, minima);
@@ -252,7 +254,7 @@ export function listaThematonUI(doxeio, v3, { allagi = () => {}, opsiGia = () =>
     });
     const kan = el('span', ar ? 'v3-themata-kanonas v3-themata-arithmos k-sima' : 'v3-themata-kanonas k-sima', etiketaThematos(t, ar));
     kan.title = ar ? `Θέμα ${ar} · ${kanonas}` : kanonas; styl(kan, STYL_SIMA);
-    // ΕΙΚ-02 (#530): εικονίδιο Tabler «link» αντί για emoji· χωρίς createElementNS (τεστ) μένει άδειο με aria-label
+    // ΕΙΚ-02: εικονίδιο Tabler «link» αντί για emoji· χωρίς createElementNS (τεστ) μένει άδειο με aria-label
     const syn = el('button', `v3-themata-syndesmos ${KL_KOUMPI}`); if (typeof egg.createElementNS === 'function') syn.append(eikonidioSvg(egg, 'link'));
     syn.type = 'button'; syn.title = K.antigrafi; syn.setAttribute('aria-label', K.antigrafi); styl(syn, STYL_EIKONIDIO);
     syn.addEventListener('click', async () => {

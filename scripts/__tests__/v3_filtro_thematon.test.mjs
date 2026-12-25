@@ -83,7 +83,7 @@ test('λίστα: κλειστά κρυφά, μετρητές, «n προς έλ
   assert.equal(riza.querySelector('[data-guid="00000001-0000-4000-8000-000000000000"] .v3-themata-epalitheusi'), null);
   assert.equal(riza.querySelectorAll('.v3-themata-epalitheusi').length, 2);
   assert.equal(riza.querySelectorAll('.v3-themata-epanafora').length, 2);
-  assert.equal(riza.querySelector('.v3-themata-epalitheusi').textContent, 'Επαλήθευση — Κλείσιμο'); // ΕΙΚ-02 (#530): χωρίς σύμβολο Unicode
+  assert.equal(riza.querySelector('.v3-themata-epalitheusi').textContent, 'Επαλήθευση — Κλείσιμο'); // ΕΙΚ-02: χωρίς σύμβολο Unicode
   assert.equal(riza.querySelector('.v3-themata-epanafora').textContent, '↺ Επαναφορά (Ανοιχτό)');
 
   // κουμπί κατάστασης «Προς έλεγχο» → μόνο αυτές
@@ -136,4 +136,17 @@ test('ΘΕΜ-ΑΡ: η κάρτα δείχνει «#336» αντί για τον 
   assert.deepEqual([sima(g2).textContent, sima(g2).title], ['Έλεγχος · Κ-2', 'Κ-2 · ΝΟΚ']);
   ui.arithmoi(null);
   assert.equal(sima(g1).textContent, 'Έλεγχος · Κ-1');
+});
+
+test('xronosAnairesis: πόσο μένει το «Αναίρεση» μετά το κλείσιμο θέματος (προεπιλογή XRONOS_ANAIRESIS)', async () => {
+  const { XRONOS_ANAIRESIS } = await import('../../public/v3/lista_thematon.js');
+  for (const [epiloges, anamenetai] of [[{}, XRONOS_ANAIRESIS], [{ xronosAnairesis: 2500 }, 2500]]) {
+    const { doc, riza } = dom(), xronoi = [];
+    doc.defaultView = { setTimeout: (f, ms) => { xronoi.push(ms); return 1; }, clearTimeout() {} };
+    const ui = listaThematonUI(riza, {}, { filtro: neoFiltro(), ...epiloges });
+    ui.ananeosi([th(2, 'Προς έλεγχο')]);
+    riza.querySelector('.v3-themata-epalitheusi').click();
+    assert.deepEqual(xronoi, [anamenetai]);
+    ui.katastrofi();
+  }
 });

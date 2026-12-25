@@ -1,4 +1,4 @@
-// ΣΗΜΕΙΑ-HOVER-01 (#558): τα σημάδια του 3D της μελέτης λένε τι είναι, στο πέρασμα του ποντικιού.
+// ΣΗΜΕΙΑ-HOVER-01: τα σημάδια του 3D της μελέτης λένε τι είναι, στο πέρασμα του ποντικιού.
 // Δύο είδη σημαδιών υπάρχουν πάνω στον viewer v3 της μελέτης διαμερίσματος:
 //   1. οι ΛΑΒΕΣ του κουτιού τομής (tomes.js): 6 μεγάλες σφαίρες, μία στο κέντρο κάθε όψης του ροζ κουτιού που απομονώνει
 //      το ακίνητο (akinito.js). Χρώμα = ο άξονας του IFC που κινούν, όπως το σύμβολο αξόνων: X κόκκινο, Y πράσινο, Z μπλε.
@@ -7,12 +7,14 @@
 //      (sprite, στρώση «ypsi3d»).
 // Όπως Revit / Solibri / BIMcollab: στο πέρασμα το σημάδι φωτίζεται και δείχνει υπόδειξη (τι είναι, κωδικός, ύψος, πηγή)·
 // το κλικ το επιλέγει (epilogi_stroseon.js: σημείο ή ετικέτα του → οι ιδιότητές του στη στήλη). Υπόμνημα χρωμάτων στη γωνία.
-// Ο κανόνας CSS της υπόδειξης είναι ο κοινός (ypodeixi.js). Το THREE εγχέεται (ένα three ανά σκηνή, #466).
+// Ο κανόνας CSS της υπόδειξης είναι ο κοινός (ypodeixi.js). Το THREE εγχέεται (ένα three ανά σκηνή).
 import { einaiOrato, simeioEtiketas, STROSI_YPSON, ETIKETA_PANO_EK } from './epilogi_stroseon.js';
 import { ypodeixi } from './ypodeixi.js';
 
 /** Αναμονή ανάμεσα σε δύο ακτίνες του περάσματος (ms): η κίνηση του ποντικιού δεν ρίχνει ακτίνα σε κάθε pixel. */
 export const SIMEIA_MS = 40;
+/** Χρόνοι του περάσματος πάνω στα σημάδια (ADR-01 σημ. 5): επιλογή simeiaMs· η σταθερά πάνω = ψευδώνυμο. */
+export const PROEPILOGES_SIMEION_3D = Object.freeze({ simeiaMs: SIMEIA_MS });
 /** Πόσο μεγαλώνει το σημείο κάτω από τον δείκτη (οι λαβές αλλάζουν χρώμα: το μέγεθός τους το ορίζει το tomes.js). */
 export const MEGEFINSI = 1.5;
 
@@ -166,7 +168,7 @@ export function ypomnimaSimeion(doc, goneas, riza = null) {
  * Όσο ο δείκτης είναι πάνω σε σημάδι, το γεγονός δεν φτάνει στο πέρασμα του IFC (perasma.js), ώστε να μη βγαίνουν δύο υποδείξεις.
  * @returns {{katastrofi: () => void, trexon: () => object | null}}
  */
-export function deseSimeia3d(cv, { pare, perigrafi = null, sxediase = () => {}, ypomnima = true } = {}) {
+export function deseSimeia3d(cv, { pare, perigrafi = null, sxediase = () => {}, ypomnima = true, simeiaMs = SIMEIA_MS } = {}) {
   if (!cv?.addEventListener || typeof pare !== 'function') return { katastrofi() {}, trexon: () => null };
   const doc = cv.ownerDocument, goneas = cv.parentElement;
   const yp = doc && goneas ? ypodeixi(doc, { goneas, klaseis: 'v3-simeia-ypodeixi' }) : null;
@@ -196,7 +198,7 @@ export function deseSimeia3d(cv, { pare, perigrafi = null, sxediase = () => {}, 
   const kinisi = e => {
     if (e.pointerType !== 'mouse' || e.buttons) { if (trexon) svise(); return; }
     const t = (globalThis.performance?.now?.() ?? Date.now());
-    if (t - teleytaia >= SIMEIA_MS) {
+    if (t - teleytaia >= simeiaMs) {
       teleytaia = t;
       const { THREE, camera, riza, lavides } = pare() ?? {};
       const o = vresSimeio({ THREE, camera, riza, lavides, clientX: e.clientX, clientY: e.clientY, rect: cv.getBoundingClientRect() });

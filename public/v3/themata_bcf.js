@@ -1,4 +1,4 @@
-// ΘΕΜ-01 (#61), φάση 1: ΘΕΜΑ ΔΙΟΡΘΩΣΗΣ πάνω στο 3D = BCF 3.0 Topic + Viewpoint(s) + Comment(s), ένα προς ένα (buildingSMART
+// ΘΕΜ-01, φάση 1: ΘΕΜΑ ΔΙΟΡΘΩΣΗΣ πάνω στο 3D = BCF 3.0 Topic + Viewpoint(s) + Comment(s), ένα προς ένα (buildingSMART
 // BCF-XML 3.0: markup.xsd, visinfo.xsd). Καθαρή λογική, χωρίς DOM και χωρίς three (ελέγχεται με `node --test`)· το ΙΔΙΟ module
 // για κάθε 3D του site (Κ-099): ο viewer δίνει μόνο έναν μικρό προσαρμογέα (prosarmogeas_v3.js για το v3).
 // Το θέμα (τίτλος, σοβαρότητα, κανόνας, υπεύθυνος, κατάσταση) είναι αυτό του themata.js (ΣΥΝ-01)· η ΟΨΗ είναι αυτή του
@@ -8,12 +8,12 @@ import { egkyriOpsi, gidLista } from './logiki.js';
 import { egkyroPlaisio } from './plaisio_thematos.js';
 import { egkyriEntoli, pediaThematos } from './entoles.js';
 
-// Ένα στοιχείο της προβολής μπορεί να έχει gid = λίστα GlobalId (ενωμένα κομμάτια, #46/#147)· το BCF θέλει ΕΝΑ IfcGuid ανά
+// Ένα στοιχείο της προβολής μπορεί να έχει gid = λίστα GlobalId (ενωμένα κομμάτια)· το BCF θέλει ΕΝΑ IfcGuid ανά
 // Component. Μη λίστα περνά όπως είναι, ώστε ό,τι δεν είναι IfcGuid να απορρίπτεται και όχι να χάνεται σιωπηλά.
 const ifcGuids = g => (Array.isArray(g) ? gidLista(g) : [g]);
 
 export const EKDOSI_THEMATOS_3D = 1;
-/** ΜΕΛ-ΘΕΜ-01 (#490): όψη του 3D όπου μπήκε το θέμα (μόνο από τη σελίδα μελέτης· το 3D του κτιρίου δεν τη γράφει). */
+/** ΜΕΛ-ΘΕΜ-01: όψη του 3D όπου μπήκε το θέμα (μόνο από τη σελίδα μελέτης· το 3D του κτιρίου δεν τη γράφει). */
 export const STYL_THEMATON = Object.freeze(['sxhmatiko', 'realistiko']);
 /** Κανόνας των εντολών διόρθωσης από το 3D (Labels του BCF): ο κωδικός της εργασίας. */
 export const KANONAS_DIORTHOSIS = Object.freeze({ kodikos: KODIKOS_XEIROKINITOU, arthro: 'Εντολή διόρθωσης από το 3D', syndesmoi: [] });
@@ -42,7 +42,7 @@ const xiliosta = v => Math.round(v * 1000) / 1000 + 0;   // στο χιλιοσ�
  * ΚΑΤ-ΕΡΓ-01 (Γιώργος 21/12/2026): το σημείο ενός θέματος που καρφώθηκε πάνω στην κάτοψη 2D → καθαρό αντίγραφο ή null.
  * {x, y} σε μέτρα του έργου (ίδιες συντεταγμένες με τα πολύγωνα της κάτοψης και το epilogi.apoKatopsi), στρογγυλά στο χιλιοστό,
  * και orofos = ο όροφος της κάτοψης (κείμενο). Ζει μέσα στο json του θέματος: ίδια εγγραφή της βάσης, ίδιοι κανόνες.
- * ΘΕΜ-ΠΙΝΕΖΑ (#231): προαιρετικό δεύτερο σημείο b = {x, y} στον ίδιο όροφο, για «από εδώ ως εκεί» (Α→Β). Άκυρο b = άκυρο
+ * ΘΕΜ-ΠΙΝΕΖΑ: προαιρετικό δεύτερο σημείο b = {x, y} στον ίδιο όροφο, για «από εδώ ως εκεί» (Α→Β). Άκυρο b = άκυρο
  * σημείο (όχι σιωπηλή απώλεια)· b ίδιο με το Α (στο χιλιοστό) φεύγει: δεν είναι γραμμή.
  */
 export function egkyroSimeioKatopsis(s) {
@@ -58,7 +58,7 @@ export function egkyroSimeioKatopsis(s) {
 }
 
 /**
- * ΘΕΜ-ΠΙΝΕΖΑ (#231): δύο κλικ στην κάτοψη (Α, Β = {x, y, orofos}) → σημείο κάτοψης με b, ή null. Το Β πρέπει να είναι στον
+ * ΘΕΜ-ΠΙΝΕΖΑ: δύο κλικ στην κάτοψη (Α, Β = {x, y, orofos}) → σημείο κάτοψης με b, ή null. Το Β πρέπει να είναι στον
  * ΙΔΙΟ όροφο με το Α (μία γραμμή = μία κάτοψη)· Β ίδιο με το Α δίνει απλό σημείο.
  */
 export function grammiKatopsis(a, b) {
@@ -103,7 +103,7 @@ export function egkyroThema3d(x) {
   if (x.akinito != null && !keimeno(x.akinito, 40)) return null;
   if (x.styl != null && !STYL_THEMATON.includes(x.styl)) return null;
   const plaisio = x.plaisio == null ? null : egkyroPlaisio(x.plaisio);
-  // ΔΙΑΓ-02 (#431): εντολή μοντέλου (entoles.js). Άκυρη εντολή = άκυρο θέμα (η εντολή είναι το νόημα του θέματος)· και τα
+  // ΔΙΑΓ-02: εντολή μοντέλου (entoles.js). Άκυρη εντολή = άκυρο θέμα (η εντολή είναι το νόημα του θέματος)· και τα
   // στοιχεία της πρέπει να είναι ακριβώς τα στοιχεία του θέματος (BCF Selection), ώστε το script να σβήσει ό,τι δείχνει η όψη.
   const entoli = x.entoli == null ? null : egkyriEntoli(x.entoli);
   if (x.entoli != null && (!entoli || entoli.guids.length !== thema.stoixeia.length || !entoli.guids.every(g => thema.stoixeia.includes(g)))) return null;
@@ -111,7 +111,7 @@ export function egkyroThema3d(x) {
 }
 
 /**
- * ΔΙΑΓ-02 (#431): νέο θέμα ΕΝΤΟΛΗΣ ΜΟΝΤΕΛΟΥ (entoles.js, π.χ. { entoli: 'diagrafi', guid, … }): τύπος της εντολής («Διαγραφή»),
+ * ΔΙΑΓ-02: νέο θέμα ΕΝΤΟΛΗΣ ΜΟΝΤΕΛΟΥ (entoles.js, π.χ. { entoli: 'diagrafi', guid, … }): τύπος της εντολής («Διαγραφή»),
  * «Ανοιχτό», viewpoint με Selection = τα στοιχεία της εντολής, στιγμιότυπο, όροφος στον τίτλο. Φέρον ⇒ Κρίσιμο + Στατική.
  * @returns έγκυρο θέμα 3D ή null
  */
@@ -137,7 +137,7 @@ export function themaEntolis({
 
 /**
  * Νέα ΕΝΤΟΛΗ ΔΙΟΡΘΩΣΗΣ από το 3D: τίτλος + κείμενο εντολής, δεμένη με τα επιλεγμένα στοιχεία, την όψη και (αν δόθηκε) το
- * στιγμιότυπο. Νέο θέμα = «Ανοιχτό», τύπος = typos (#390: Πρόβλημα / Σύγκρουση / Αίτημα / Παρατήρηση, προεπιλογή Πρόβλημα· άλλος τύπος = άκυρο θέμα), κανόνας ΘΕΜ-01. plaisio = το αυτόματο πλαίσιο (ΘΕΜ-ΠΛΑΙΣΙΟ).
+ * στιγμιότυπο. Νέο θέμα = «Ανοιχτό», τύπος = typos (Πρόβλημα / Σύγκρουση / Αίτημα / Παρατήρηση, προεπιλογή Πρόβλημα· άλλος τύπος = άκυρο θέμα), κανόνας ΘΕΜ-01. plaisio = το αυτόματο πλαίσιο (ΘΕΜ-ΠΛΑΙΣΙΟ).
  * @returns έγκυρο θέμα 3D ή null (χωρίς στοιχείο, χωρίς όψη, χωρίς τίτλο …)
  */
 export function themaDiorthosis({
@@ -189,7 +189,7 @@ const component = (g, b) => `${b}<Component IfcGuid="${xmlAttr(g)}"/>`;
 /**
  * viewpoint.bcfv (BCF 3.0 visinfo.xsd): Components (Selection = τα στοιχεία του θέματος, Visibility = η ορατότητα της
  * όψης), κάμερα (Orthogonal / Perspective, με AspectRatio), Lines, ClippingPlanes. Δέχεται μόνο έγκυρη όψη· αλλιώς σφάλμα.
- * ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα σε σημείο της κάτοψης = viewpoint ΧΩΡΙΣ Selection (κανένα στοιχείο)· grammes = [{apo, eos}]
+ * ΘΕΜ-ΠΙΝΕΖΑ: θέμα σε σημείο της κάτοψης = viewpoint ΧΩΡΙΣ Selection (κανένα στοιχείο)· grammes = [{apo, eos}]
  * σε άξονες IFC ({x, y, z}, z = ύψος) για το «από εδώ ως εκεί» (BCF Lines / Line: StartPoint, EndPoint).
  */
 export function viewpointXml({ guid, opsi, epilegmena = [], grammes = [] }) {
@@ -234,7 +234,7 @@ export function viewpointXml({ guid, opsi, epilegmena = [], grammes = [] }) {
 }
 
 /**
- * ΘΕΜ-ΠΙΝΕΖΑ (#231): η γραμμή Α→Β ενός θέματος της κάτοψης σε άξονες IFC (x, y της κάτοψης, z = ύψος του ορόφου), ή []
+ * ΘΕΜ-ΠΙΝΕΖΑ: η γραμμή Α→Β ενός θέματος της κάτοψης σε άξονες IFC (x, y της κάτοψης, z = ύψος του ορόφου), ή []
  * όταν το θέμα δεν έχει Α→Β ή δεν ξέρουμε το ύψος του ορόφου. ypsosOrofou(orofos) → μέτρα (π.χ. η στάθμη τομής της κάτοψης).
  */
 export function grammesKatopsisBcf(thema3d, ypsosOrofou) {
@@ -247,7 +247,7 @@ export function grammesKatopsisBcf(thema3d, ypsosOrofou) {
 
 /**
  * Τα αρχεία ενός θέματος για τον φάκελό του στο .bcfzip (<guid θέματος>/…): markup.bcf, ένα .bcfv ανά όψη και το
- * στιγμιότυπο (.png, ως data URL· το πακετάρισμα σε zip είναι της εξαγωγής του #56). ypsosOrofou: βλ. grammesKatopsisBcf.
+ * στιγμιότυπο (.png, ως data URL· το πακετάρισμα σε zip είναι της εξαγωγής). ypsosOrofou: βλ. grammesKatopsisBcf.
  * @returns [{onoma, keimeno} | {onoma, dataUrl}]
  */
 export function arxeiaThematos(thema3d, { ypsosOrofou = null } = {}) {

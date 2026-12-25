@@ -1,4 +1,4 @@
-// ΕΙΚ-01 (#479): μητρώο εντολών της κοινής γραμμής εργαλείων — ένα μέρος για όνομα / εικονίδιο / συντόμευση.
+// ΕΙΚ-01: μητρώο εντολών της κοινής γραμμής εργαλείων — ένα μέρος για όνομα / εικονίδιο / συντόμευση.
 // Καθαρή λογική (χωρίς DOM): η λειτουργία στην πραγματική σελίδα ελέγχεται από το CI (selida_*).
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -37,7 +37,7 @@ test('κάθε .svg του φακέλου χρησιμοποιείται από 
   // κάθε όνομα εικονιδίου γραμμένο ως 'όνομα' σε κάποιο αρχείο του v3 (π.χ. ilios_ui.js: 'sun') μετρά ως χρήση
   const V3 = new URL('../../public/v3/', import.meta.url);
   const grammi = readdirSync(V3).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL(f, V3), 'utf8')).join('\n');
-  const { OLA_TA_EIKONIDIA } = await import('../../public/v3/eikonidia_ifc.js'); // ΕΙΚ-02 (#530): κλάσεις IFC / επίπεδα / μάτι
+  const { OLA_TA_EIKONIDIA } = await import('../../public/v3/eikonidia_ifc.js'); // ΕΙΚ-02: κλάσεις IFC / επίπεδα / μάτι
   const xrisi = new Set([...M.MITROO.map(x => x.eikonidio), ...OLA_TA_EIKONIDIA, 'chevron-down']);
   for (const o of readdirSync(FAK).filter(f => f.endsWith('.svg')).map(f => f.slice(0, -4))) {
     assert.ok(xrisi.has(o) || grammi.includes(`'${o}'`), `αχρησιμοποίητο εικονίδιο: ${o}`);
@@ -73,6 +73,9 @@ test('tooltip «Όνομα · Συντόμευση» + μία πρόταση, κ
   assert.equal(M.tooltip(M.vresEntoli('dipla')).titlos, 'Κάτοψη + 3D');
   assert.equal(M.keimenoSyntomefsis({ gramma: 'K', ctrl: true }), 'Ctrl+K');
   assert.equal(M.keimenoSyntomefsis({ gramma: 'H', shift: true }), 'Shift+H');
+  assert.equal(M.ariaSyntomefsis(M.vresEntoli('krypse').syntomefsi), 'H Control+H');
+  assert.equal(M.ariaSyntomefsis({ gramma: 'K', ctrl: true }), 'Control+K');
+  assert.equal(M.ariaSyntomefsis(null), '');
 });
 
 test('ετικέτες: προεπιλογή «Πάντα», αυτόματα «Συμπαγής» κάτω από 1400 px, η επιλογή του χρήστη κερδίζει', () => {

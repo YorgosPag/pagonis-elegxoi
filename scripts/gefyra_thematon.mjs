@@ -48,6 +48,7 @@ import { REPO } from './egkriseis_koina.mjs';
 import { RIZA, firebase, mePrososrino } from './koina.mjs';
 import { LIXI } from './me_orio.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
+import { ETIKETA_LYTHIKE, gyrosLythike, pigiDedomena3d } from './gefyra_lythike.mjs';
 
 export const ETIKETA = 'thema-3d';
 export const SELIDA = 'https://pagonis-elegxoi.web.app/';
@@ -95,6 +96,17 @@ export function fylakasSfalmatonGefyras({ N = SFALMATA_PRIN_EIDOPOIISI, steile, 
     },
   };
 }
+/** TG-ΤΑΧ-01: έλεγχος κλεισίματος σε μικρές δόσεις. Το πολύ τόσα θέματα ανά γύρο, κυκλικά: πρώτα όσα δεν ελέγχθηκαν ποτέ ή
+ *  ελέγχθηκαν παλαιότερα (πεδίο elegxos της μνήμης), και ανάμεσά τους τα νεότερα issues. Κανένα θέμα δεν διαβάζεται
+ *  συχνότερα από μία φορά ανά KATHE_KLEISIMO_MS, άρα οι κλήσεις του Firebase δεν ξεπερνούν τις σημερινές.
+ *  Αλλάζει με το `gefyra_dosi` (1–100) στο egkriseis_telegram.json. */
+export const DOSI_KLEISIMATOS = 10;
+export const dosiApoRythmiseis = rythmiseis => {
+  const n = Number(rythmiseis?.gefyra_dosi);
+  return Number.isInteger(n) && n >= 1 && n <= 100 ? n : DOSI_KLEISIMATOS;
+};
+/** Ανάμεσα σε δύο γύρους όταν μένουν θέματα της δόσης για έλεγχο (αλλιώς KATHE_THEMATA_MS). */
+export const ANAMONI_DOSIS_MS = 5_000;
 /** Το πολύ τόσα νέα θέματα ανά γύρο: τα υπόλοιπα στον επόμενο (όχι χείμαρρος μηνυμάτων). */
 export const ORIO_GYROU = 5;
 /** Τα μόνα πεδία που διαβάζει για ένα θέμα. ΠΟΤΕ stigmiotypo. */
@@ -102,6 +114,9 @@ export const PEDIA = Object.freeze(['json', 'katastasi', 'ypefthynos']);
 /** Πόσοι αριθμοί θεμάτων γράφονται το πολύ ανά γύρο (συμπλήρωση των παλιών). */
 export const ORIO_ARITHMON = 20;
 export const RIZA_ARITHMON = 'themata_ar';
+/** ΓΕΦ-ΛΥΘ-01: σελίδες των κλειστών issues ανά έλεγχο (50 η καθεμία)· περιθώριο του φίλτρου «από τότε». */
+export const ORIO_SELIDON = 20;
+export const PERITHORIO_KLEISTON_MS = 15 * 60_000;
 export const ARXEIO_MNIMIS = join(RIZA, '.katastasi', 'gefyra_thematon.json');
 const ORIO_GH_MS = 60_000;
 /** ΓΕΦ-ΑΝΘ-01 (#518): όριο ανά κλήση του Firebase CLI (ήταν 60'': κάποιες αναγνώσεις κολλούσαν λίγο πάνω από αυτό). */
@@ -293,6 +308,13 @@ export function kleistaApo(apantisi) {
   return m;
 }
 
+/** ΓΕΦ-ΛΥΘ-01: όπως το kleistaApo, και κάθε άλλο κλειστό issue (με το χέρι, NOT_PLANNED, χωρίς σήμανση) → { xeiro: true }. */
+export function kleistaOlaApo(apantisi) {
+  const m = kleistaApo(apantisi);
+  for (const i of apantisi?.data?.repository?.issues?.nodes || []) if (Number.isInteger(i?.number) && !m.has(i.number)) m.set(i.number, { xeiro: true });
+  return m;
+}
+
 /** Μόνο τα συγχωνευμένα PR: αριθμός issue → αριθμός PR. */
 export const kleistaMePrApo = apantisi => new Map([...kleistaApo(apantisi)].filter(([, a]) => a.pr).map(([n, a]) => [n, a.pr]));
 
@@ -306,7 +328,11 @@ export function issuesAnaGuid(issues) {
   return m;
 }
 
-/** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro, ar } }, kleisimo }. */
+/** Μνήμη της γέφυρας: { themata: { "<έργο>/<guid>": { n, url, telegram, kleisto, akyro, ar, elegxos } }, kleisimo, kleistaMexri }.
+ *  elegxos = πότε διαβάστηκε τελευταία φορά η κατάσταση του θέματος (TG-ΤΑΧ-01).
+ *  kleistaMexri = ως πότε έχουν περαστεί ΟΛΑ τα κλειστά issues (ΓΕΦ-ΛΥΘ-01): το επόμενο ερώτημα ζητά μόνο όσα άλλαξαν μετά.
+ *  lythike = { <έργο>: { sha, ids } }: η τελευταία δημοσίευση του 3D που είδε η ένδειξη «λύθηκε;» (ΓΕΦ-ΛΥΘ-01).
+ *  lythikeDok = { imera, plires, ana: { <έργο>: { sha, fores, epomeni } } }: πλήρεις αναγνώσεις της μέρας και αναμονή ανά sha. */
 function mnimi(diavase, grapse) {
   return {
     ola: () => diavase(),
@@ -314,6 +340,12 @@ function mnimi(diavase, grapse) {
     vale(k, e) { const x = diavase(); x.themata[k] = { ...(x.themata[k] || {}), ...e }; grapse(x); },
     kleisimo: () => Number(diavase().kleisimo) || 0,
     valeKleisimo(t) { const x = diavase(); x.kleisimo = t; grapse(x); },
+    kleistaMexri: () => Number(diavase().kleistaMexri) || 0,
+    valeKleistaMexri(t) { const x = diavase(); x.kleistaMexri = t; grapse(x); },
+    lythike: ergo => diavase().lythike?.[ergo] || null,
+    valeLythike(ergo, sha, ids) { const x = diavase(); x.lythike = { ...(x.lythike || {}), [ergo]: { sha, ids } }; grapse(x); },
+    lythikeDok: () => diavase().lythikeDok || null,
+    valeLythikeDok(dok) { const x = diavase(); x.lythikeDok = dok; grapse(x); },
   };
 }
 const kenh = () => ({ themata: {}, kleisimo: 0 });
@@ -339,19 +371,35 @@ export function mnimiStiMnimi() {
   return mnimi(() => structuredClone(x), n => { x = structuredClone(n); });
 }
 
+/** Τα θέματα που έχουν issue και μπορεί ακόμη να αλλάξουν (όχι κλειστά, όχι άκυρα), για τα έργα του γύρου. */
+const egkyraThemata = (mnimi, erga) => Object.entries(mnimi.ola().themata).filter(([k, e]) => {
+  const [ergo, guid] = k.split('/');
+  return e.n && !e.kleisto && !e.akyro && erga.includes(ergo) && GUID_RE.test(guid || '');
+});
+
+/** TG-ΤΑΧ-01: η σειρά ελέγχου κλεισίματος. Όσα πέρασε KATHE_KLEISIMO_MS από τον τελευταίο έλεγχο, πρώτα τα παλαιότερα
+ *  (ποτέ = 0) και ανάμεσά τους το μεγαλύτερο issue. Κυκλικό: κάθε έλεγχος στέλνει το θέμα στο τέλος. */
+export function seiraKleisimatos(mnimi, erga, tora) {
+  const pote = e => Number(e.elegxos) || 0;
+  return egkyraThemata(mnimi, erga).filter(([, e]) => tora - pote(e) >= KATHE_KLEISIMO_MS)
+    .sort(([, a], [, b]) => pote(a) - pote(b) || b.n - a.n);
+}
+
 /**
  * Ένας γύρος της γέφυρας.
  * d = { vasi: { lista(ergo) → guid[], thema(ergo, guid) → { json, katastasi, ypefthynos }, pedio(ergo, guid, onoma) → τιμή },
  *       gh: { issues() → [{number, url, body}], dimiourgise({titlos, soma}) → {n, url}, kleise(n, sxolio) },
  *       steile(text), mnimi, erga: string[], log, tora: () => ms }
- *       vasi.prosElegxo(ergo, guid, enimerosi) · gh.kleista() → Map(issue → {pr} | {anatheorisi}) · gh.anoixe(n, sxolio)
- *       vasi.arithmos(ergo, guid, n) (ΘΕΜ-ΑΡ· προαιρετικό)
+ *       vasi.prosElegxo(ergo, guid, enimerosi) · gh.kleista({ since }) → Map(issue → {pr} | {anatheorisi} | {xeiro})
+ *       · gh.anoixe(n, sxolio)
+ *       vasi.arithmos(ergo, guid, n) (ΘΕΜ-ΑΡ· προαιρετικό) · dosi (TG-ΤΑΧ-01, προεπιλογή DOSI_KLEISIMATOS)
  * Επιστρέφει { nea, kleistikan, prosElegxo, arithmoi } (πόσα issues άνοιξαν / έκλεισαν, πόσα θέματα έγιναν «Προς έλεγχο»,
  * πόσοι αριθμοί γράφτηκαν).
  */
 export async function gyrosGefyras(d) {
   const tora = (d.tora || Date.now)();
   const log = d.log || (() => {});
+  const dosi = Number.isInteger(d.dosi) && d.dosi >= 1 ? d.dosi : DOSI_KLEISIMATOS;
   let nea = 0, kleistikan = 0, prosElegxo = 0, arithmoi = 0, issues = null;
   const grapseArithmo = async (k, e) => {   // ΘΕΜ-ΑΡ: μία φορά ανά θέμα· αποτυχία = log, ξανά στον επόμενο γύρο
     if (!d.vasi.arithmos || !Number.isInteger(e?.n) || e.ar === e.n) return;
@@ -379,7 +427,7 @@ export async function gyrosGefyras(d) {
       }
       await grapseArithmo(k, e);
       await d.steile(keimenoTelegram({ ergo, guid, t, issue: { n: e.n, url: e.url } }));
-      d.mnimi.vale(k, { telegram: true });
+      d.mnimi.vale(k, { telegram: true, elegxos: tora });   // η κατάσταση μόλις διαβάστηκε: ο έλεγχος κλεισίματος περιμένει τη σειρά του
     }
   }
   // ΘΕΜ-ΑΡ: συμπλήρωση των θεμάτων που έχουν issue αλλά όχι ακόμη αριθμό στη βάση (π.χ. όσα υπήρχαν πριν)
@@ -388,17 +436,27 @@ export async function gyrosGefyras(d) {
     return Number.isInteger(e.n) && e.ar !== e.n && !e.akyro && d.erga.includes(ergo) && GUID_RE.test(guid || '');
   });
   for (const [k, e] of xorisAr.slice(0, ORIO_ARITHMON)) await grapseArithmo(k, e);
-  if (tora - d.mnimi.kleisimo() >= KATHE_KLEISIMO_MS) {
-    const egkyra = () => Object.entries(d.mnimi.ola().themata).filter(([k, e]) => {
-      const [ergo, guid] = k.split('/');
-      return e.n && !e.kleisto && !e.akyro && d.erga.includes(ergo) && GUID_RE.test(guid || '');
-    });
-    // 1) issues που έκλεισαν από συγχωνευμένο PR ή με αναθεώρηση μοντέλου → «Προς έλεγχο» (μία φορά ανά PR / αναθεώρηση)
-    let kleista = new Map();
-    try { kleista = await d.gh.kleista(); } catch (er) { log(`✗ γέφυρα: τα κλεισμένα issues δεν διαβάστηκαν (${er.message})`); }
-    for (const [k, e] of egkyra()) {
-      const { pr, anatheorisi } = kleista.get(e.n) || {};
+  const oraKleisimatos = tora - d.mnimi.kleisimo() >= KATHE_KLEISIMO_MS;   // και ο ρυθμός του «λύθηκε;» (ΓΕΦ-ΛΥΘ-01)
+  if (oraKleisimatos) {
+    // 1) issues που έκλεισαν από συγχωνευμένο PR ή με αναθεώρηση μοντέλου → «Προς έλεγχο» (μία φορά ανά PR / αναθεώρηση).
+    //    Το πολύ dosi θέματα· τα υπόλοιπα (χωρίς pr / anatheorisi στη μνήμη) ξανά στον επόμενο έλεγχο.
+    //    ΓΕΦ-ΛΥΘ-01: μόνο όσα άλλαξαν μετά το kleistaMexri (με περιθώριο), σε σελίδες· issue κλειστό με το χέρι →
+    //    kleisto στη μνήμη, χωρίς ανάγνωση της βάσης, ώστε να βγει από τη σειρά ελέγχου (όχι αν είναι «Προς έλεγχο»).
+    let kleista = new Map(), diavastikan = false;
+    const apo = d.mnimi.kleistaMexri();
+    try {
+      kleista = await d.gh.kleista({ since: apo ? new Date(apo - PERITHORIO_KLEISTON_MS).toISOString() : null });
+      diavastikan = true;
+    } catch (er) { log(`✗ γέφυρα: τα κλεισμένα issues δεν διαβάστηκαν (${er.message})`); }
+    let egine = 0, kopike = false;
+    for (const [k, e] of egkyraThemata(d.mnimi, d.erga)) {
+      const { pr, anatheorisi, xeiro } = kleista.get(e.n) || {};
+      if (xeiro) {
+        if (!e.prosElegxo) { d.mnimi.vale(k, { kleisto: true, kleistoGh: true }); log(`θέμα ${k}: issue #${e.n} κλειστό στο GitHub → εκτός ελέγχου`); }
+        continue;
+      }
       if (pr ? e.pr === pr : !anatheorisi || e.anatheorisi === anatheorisi) continue;
+      if (egine++ >= dosi) { kopike = true; break; }
       const [ergo, guid] = k.split('/');
       const kat = await d.vasi.pedio(ergo, guid, 'katastasi');
       if (ANOIXTES.includes(kat)) {
@@ -408,9 +466,16 @@ export async function gyrosGefyras(d) {
       }
       d.mnimi.vale(k, { ...(pr ? { pr } : { anatheorisi }), prosElegxo: kat !== KLEISTO });
     }
-    // 2) κατάσταση στη σελίδα: «Κλειστό» → σχόλιο + κλείσιμο· επαναφορά από «Προς έλεγχο» → το issue ξανανοίγει
-    for (const [k, e] of egkyra()) {
-      const [ergo, guid] = k.split('/');
+    d.mnimi.valeKleisimo(tora);
+    if (diavastikan && !kopike) d.mnimi.valeKleistaMexri(tora);   // κομμένη δόση: τα υπόλοιπα ξαναζητούνται
+  }
+  // 2) TG-ΤΑΧ-01: κατάσταση στη σελίδα, σε δόση. «Κλειστό» → σχόλιο + κλείσιμο· επαναφορά από «Προς έλεγχο» → το issue
+  //    ξανανοίγει. Κάθε θέμα γράφει elegxos μόλις ελεγχθεί, οπότε μετά από επανεκκίνηση στη μέση η δόση συνεχίζει από
+  //    τα υπόλοιπα· θέμα που αποτυγχάνει πάει στο τέλος της σειράς, για να μην κρατά πίσω τα άλλα.
+  for (const [k] of seiraKleisimatos(d.mnimi, d.erga, tora).slice(0, dosi)) {
+    const e = d.mnimi.pare(k);
+    const [ergo, guid] = k.split('/');
+    try {
       const kat = await d.vasi.pedio(ergo, guid, 'katastasi');
       if (kat === KLEISTO) {
         await d.gh.kleise(e.n, keimenoKleisimatos(!!e.prosElegxo));
@@ -422,10 +487,67 @@ export async function gyrosGefyras(d) {
         d.mnimi.vale(k, { prosElegxo: false });
         log(`θέμα ${k}: επαναφορά στη σελίδα → issue #${e.n} ξανάνοιξε`);
       }
-    }
-    d.mnimi.valeKleisimo(tora);
+    } finally { d.mnimi.vale(k, { elegxos: tora }); }
   }
-  return { nea, kleistikan, prosElegxo, arithmoi };
+  // 3. ΓΕΦ-ΛΥΘ-01, στον ρυθμό του KATHE_KLEISIMO_MS (όχι κάθε γύρο):
+  //    α) issue κλειστό στο GitHub (kleistoGh) που ξανάνοιξε → ξανά σε έλεγχο·
+  //    β) «λύθηκε;» όταν αλλάζει η δημοσίευση του 3D (ΜΟΝΟ το sha του index). Ποτέ κλείσιμο.
+  //    Σφάλμα εδώ = log· δεν σταματά τη γέφυρα. Η επανάληψη έχει αναμονή ανά sha και ημερήσιο όριο πλήρων αναγνώσεων.
+  let lythike = 0;
+  if (oraKleisimatos && d.gh.anoixta) {
+    let anoixta = null;
+    const gh = { ...d.gh, anoixta: async () => (anoixta ??= await d.gh.anoixta()) };
+    try {
+      const anoixtoi = new Set((await gh.anoixta()).map(i => i.number));
+      for (const [k, e] of Object.entries(d.mnimi.ola().themata)) {
+        if (e.kleistoGh && e.kleisto && anoixtoi.has(e.n)) {
+          d.mnimi.vale(k, { kleisto: false, kleistoGh: false });
+          log(`θέμα ${k}: issue #${e.n} ξανάνοιξε στο GitHub → ξανά σε έλεγχο`);
+        }
+      }
+    } catch (e) { log(`✗ γέφυρα: τα ανοιχτά issues δεν διαβάστηκαν (${String(e?.message ?? e).slice(0, 200)})`); }
+    if (d.vasi.dedomenaSha && anoixta) {
+      for (const ergo of d.erga.filter(e => ERGO_ID.test(e))) {
+        const arithmoi = new Set(Object.entries(d.mnimi.ola().themata)
+          .filter(([k, e]) => k.startsWith(`${ergo}/`) && e.n && !e.kleisto && !e.akyro).map(([, e]) => e.n));
+        try {
+          const r = await gyrosLythike({ ergo, pigi: { sha: x => d.vasi.dedomenaSha(x), orofoi: x => d.vasi.dedomenaOrofoi(x) }, gh, arithmoi,
+            mnimi: d.mnimi, log, tora, orioPliron: d.orioPliron });
+          lythike += r?.mpikan || 0;
+        } catch (e) { log(`✗ λύθηκε; ${ergo}: ${String(e?.message ?? e).slice(0, 200)}`); }
+      }
+    }
+  }
+  return { nea, kleistikan, prosElegxo, arithmoi, ...(d.vasi.dedomenaSha && d.gh.anoixta ? { lythike } : {}) };
+}
+
+/**
+ * TG-ΤΑΧ-01: ένας γύρος με τον φύλακα σφαλμάτων (BOT-ΕΠΑΝ-01). Δεν ρίχνει ποτέ. Επιστρέφει σε πόσα ms ο επόμενος γύρος:
+ * ANAMONI_SFALMATOS_MS μετά από σφάλμα, ANAMONI_DOSIS_MS όσο μένουν θέματα της δόσης, αλλιώς KATHE_THEMATA_MS.
+ * g = { gefyra (όπως το d του gyrosGefyras, χωρίς erga), erga: () => string[], fylakas, log }.
+ */
+export async function gyrosMeFylaka({ gefyra, erga, fylakas, log }) {
+  try {
+    const ola = erga();
+    await gyrosGefyras({ ...gefyra, erga: ola });
+    await fylakas.epitychia().catch(() => {});
+    const tora = (gefyra.tora || Date.now)();
+    return seiraKleisimatos(gefyra.mnimi, ola, tora).length ? ANAMONI_DOSIS_MS : KATHE_THEMATA_MS;
+  } catch (e) {
+    const m = String(e?.message ?? e);
+    try { log(`✗ γέφυρα θεμάτων: ${m.slice(0, 300)}`); } catch { /* */ }
+    await fylakas.sfalma(m).catch(() => {});
+    return ANAMONI_SFALMATOS_MS;
+  }
+}
+
+/** TG-ΤΑΧ-01: ο βρόχος της γέφυρας στο δικό της νήμα (gefyra_thematon_ergatis.mjs). Ένας γύρος τη φορά, ποτέ δύο μαζί. */
+export async function vroxosGefyras(g, { perimene = ms => new Promise(r => setTimeout(r, ms)), synexise = () => true } = {}) {
+  while (synexise()) {
+    const ms = await gyrosMeFylaka(g);
+    if (!synexise()) break;
+    await perimene(ms);
+  }
 }
 
 // ---- Πραγματικοί πελάτες (υπολογιστής γραφείου) ----
@@ -488,6 +610,8 @@ export function vasiFirebase(fb = firebase, {
         fb(['database:update', `/themata/${ergo}/${guid}`, arxeio, '--force'], orioMs);   // μία φορά: όχι επανάληψη
       });
     },
+    /** ΓΕΦ-ΛΥΘ-01: dedomenaSha / dedomenaOrofoi, ΜΟΝΟ ανάγνωση (ο αναγνώστης του κλάδου είναι το gefyra_lythike.mjs, ADR-0002). */
+    ...pigiDedomena3d(diavase),
     /** ΘΕΜ-ΑΡ: themata_ar/<έργο>/<guid> = n (ένας θετικός ακέραιος· τίποτε άλλο). */
     arithmos(ergo, guid, n) {
       if (!ERGO_ID.test(ergo) || !GUID_RE.test(guid) || !Number.isInteger(n) || n <= 0) throw new Error(`άκυρος αριθμός θέματος: ${ergo}/${guid} = ${n}`);
@@ -500,8 +624,8 @@ export function vasiFirebase(fb = firebase, {
   };
 }
 
-const ERWTIMA_KLEISTON = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
-  issues(first: 50, states: CLOSED, labels: ["${ETIKETA}"], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number stateReason
+const ERWTIMA_KLEISTON = `query($owner: String!, $name: String!, $after: String, $since: DateTime) { repository(owner: $owner, name: $name) {
+  issues(first: 50, after: $after, states: CLOSED, labels: ["${ETIKETA}"], filterBy: {since: $since}, orderBy: {field: UPDATED_AT, direction: DESC}) { pageInfo { hasNextPage endCursor } nodes { number stateReason
     comments(last: 1) { nodes { body authorAssociation } }
     timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) { nodes { ... on ClosedEvent { closer { __typename ... on PullRequest { number merged } } } } } } } } }`;
 
@@ -512,7 +636,7 @@ export function ghThemata(repo = REPO, trexe = spawnSync) {
     if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')}: ${(r.stderr || r.stdout || r.error?.message || '').trim()}`);
     return r.stdout;
   };
-  let etiketa = false;
+  let etiketa = false, lythikeEtiketa = false;
   return {
     issues: () => JSON.parse(gh(['issue', 'list', '--label', ETIKETA, '--state', 'all', '--limit', '1000', '--json', 'number,url,body'])),
     dimiourgise({ titlos, soma }) {
@@ -524,6 +648,18 @@ export function ghThemata(repo = REPO, trexe = spawnSync) {
       const m = /https:\/\/github\.com\/\S+\/issues\/(\d+)/.exec(out);
       if (!m) throw new Error(`gh issue create: δεν βρέθηκε αριθμός issue στην έξοδο`);
       return { n: Number(m[1]), url: m[0] };
+    },
+    /** ΓΕΦ-ΛΥΘ-01: τα ανοιχτά issues της ετικέτας με σώμα και ετικέτες. */
+    anoixta: () => JSON.parse(gh(['issue', 'list', '--label', ETIKETA, '--state', 'open', '--limit', '1000', '--json', 'number,body,labels'])),
+    sxolio(n, keimeno) { gh(['issue', 'comment', String(n), '--body-file', '-'], keimeno); },
+    /** ΓΕΦ-ΛΥΘ-01: βάζει / βγάζει ΜΟΝΟ την ετικέτα «λύθηκε;» (τίποτε άλλο). */
+    etiketa(n, onoma, nai) {
+      if (onoma !== ETIKETA_LYTHIKE) throw new Error(`άγνωστη ετικέτα: ${onoma}`);
+      if (nai && !lythikeEtiketa) {
+        gh(['label', 'create', ETIKETA_LYTHIKE, '--color', 'c2e0c6', '--description', 'Λείπει από το δημοσιευμένο 3D, ίσως λύθηκε (ΓΕΦ-ΛΥΘ-01)', '--force']);
+        lythikeEtiketa = true;
+      }
+      gh(['issue', 'edit', String(n), nai ? '--add-label' : '--remove-label', ETIKETA_LYTHIKE]);
     },
     /** Σχόλιο ΚΑΙ σε ήδη κλειστό issue (το gh issue close --comment το παραλείπει όταν είναι κλειστό), μετά κλείσιμο. */
     kleise(n, sxolio) {
@@ -538,10 +674,23 @@ export function ghThemata(repo = REPO, trexe = spawnSync) {
       }
       gh(['issue', 'comment', String(n), '--body-file', '-'], sxolio);
     },
-    /** Τα 50 πιο πρόσφατα κλεισμένα issues της ετικέτας (ΕΝΑ ερώτημα): αριθμός → { pr } ή { anatheorisi } (kleistaApo). */
-    kleista() {
+    /** Τα κλεισμένα issues της ετικέτας που άλλαξαν μετά το since (null = όλα), σε σελίδες των 50 (ΓΕΦ-ΛΥΘ-01):
+     *  αριθμός → { pr } | { anatheorisi } | { xeiro } (kleistaOlaApo). Πέρα από ORIO_SELIDON σελίδες = σφάλμα, όχι σιωπηλή περικοπή. */
+    kleista({ since = null } = {}) {
       const [owner, name] = repo.split('/');
-      return kleistaApo(JSON.parse(gh(['api', 'graphql', '-f', `query=${ERWTIMA_KLEISTON}`, '-F', `owner=${owner}`, '-F', `name=${name}`], undefined, false)));
+      const m = new Map();
+      let after = null;
+      for (let s = 0; s < ORIO_SELIDON; s++) {
+        const args = ['api', 'graphql', '-f', `query=${ERWTIMA_KLEISTON}`, '-F', `owner=${owner}`, '-F', `name=${name}`];
+        if (since) args.push('-f', `since=${since}`);
+        if (after) args.push('-f', `after=${after}`);
+        const ap = JSON.parse(gh(args, undefined, false));
+        for (const [n, a] of kleistaOlaApo(ap)) if (!m.has(n)) m.set(n, a);
+        const p = ap?.data?.repository?.issues?.pageInfo;
+        if (!p?.hasNextPage) return m;
+        after = p.endCursor;
+      }
+      throw new Error(`πάνω από ${ORIO_SELIDON * 50} κλειστά issues σε ένα ερώτημα`);
     },
   };
 }

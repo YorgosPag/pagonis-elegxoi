@@ -1,4 +1,4 @@
-// menou.js — κοινό αναδυόμενο μενού (dropdown) για τις σελίδες (#112 σημεία 2–3, απόφαση Γιώργου 21/12: «Εμφάνιση», «Όροφοι»,
+// menou.js — κοινό αναδυόμενο μενού (dropdown) για τις σελίδες (σημεία 2–3, απόφαση Γιώργου 21/12: «Εμφάνιση», «Όροφοι»,
 // «Τομή» σε μενού όπου οι επιλογές είναι πολλές· τα segmented μένουν για 2–3 επιλογές). Στυλ στο koino.css (ενότητα 6, .k-menou).
 // Πρότυπο: WAI-ARIA Authoring Practices «Menu Button» (role=menu + menuitemradio) και, όταν μέσα υπάρχουν πεδία
 // (π.χ. ύψος τομής), «Disclosure» (role=group, χωρίς βελάκια: το Tab κινείται κανονικά).
@@ -126,7 +126,10 @@ export function menou(koumpi, lista, o = {}) {
   koumpi.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || ((e.key === 'Enter' || e.key === ' ') && !anoixto())) {
       e.preventDefault(); anoikse(true);
-    } else if (e.key === 'Escape') klise(true);
+    } else if (e.key === 'Escape' && anoixto()) {
+      // ανοιχτό μενού: το Esc κλείνει μόνο αυτό (WAI-ARIA APG, Menu Button)· κλειστό: περνά στον γονέα (π.χ. «⋯» του κινητού)
+      e.preventDefault(); e.stopPropagation(); klise(true);
+    }
   }, { signal });
   lista.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); klise(true); return; }

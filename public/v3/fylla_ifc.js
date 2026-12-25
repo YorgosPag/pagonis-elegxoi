@@ -1,5 +1,5 @@
-// 3D-ΚΟΥΦ-ΦΥΛ-01 (#492 β, βάση του #477): τα ανοιγόμενα φύλλα του IFC (IfcMember «ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ» / «…_ΔΕΞΙ») ανοίγουν
-// γύρω από τον άξονα των μεντεσέδων τους, με γωνία σε μοίρες ως παράμετρο (στο #477 θα την καθορίζει το Pset του μοντέλου).
+// 3D-ΚΟΥΦ-ΦΥΛ-01 (μέρος β): τα ανοιγόμενα φύλλα του IFC (IfcMember «ΑΝΟΙΓΟΜΕΝΟ_ΦΥΛΛΟ» / «…_ΔΕΞΙ») ανοίγουν
+// γύρω από τον άξονα των μεντεσέδων τους, με γωνία σε μοίρες ως παράμετρο (αργότερα θα την καθορίζει το Pset του μοντέλου).
 // Μία πηγή αλήθειας (Κ-099): τα φύλλα, οι μεντεσέδες και τα GlobalId ΜΟΝΟ από τα features του IFC (το GLB)· τίποτα χειροποίητο.
 //
 // Άξονας: οι μεντεσέδες του IFC είναι IfcDiscreteAccessory «ΜΕΝΤΕΣΕΣ_ΕΠΑΝΩ» / «ΜΕΝΤΕΣΕΣ_ΚΑΤΩ» (ένας πάνω κι ένας κάτω ανά φύλλο).
@@ -7,12 +7,12 @@
 // και του κάτω μεντεσέ. Φύλλο χωρίς δύο μεντεσέδες ΔΕΝ κινείται (ούτε μαντεύεται πλευρά): μένει στη λίστα `choris` της αναφοράς.
 // Μετακινούνται οι κορυφές του ίδιου του στοιχείου (ίδιο πλέγμα, ίδιο GlobalId, ίδια επιλογή/χρώμα), από τα αρχικά τους
 // (η θέση «κλειστό» φυλάσσεται μία φορά· η σκίαση είναι flat, χωρίς κάθετους) — άρα το κλείσιμο επαναφέρει ακριβώς το μοντέλο και δεν συσσωρεύεται σφάλμα.
-// ΚΙΝ-02 (#528, ADR-0014): το module είναι πλέον ΛΕΠΤΟΣ ΠΡΟΣΑΡΜΟΓΕΑΣ πάνω στο arthroseis.js (vresFylla → apoAxonaMentesedon →
+// ΚΙΝ-02 (ADR-0014): το module είναι πλέον ΛΕΠΤΟΣ ΠΡΟΣΑΡΜΟΓΕΑΣ πάνω στο arthroseis.js (vresFylla → apoAxonaMentesedon →
 // elegktisKinisis)· η περιστροφή και η κίνηση των κορυφών ζουν ΜΟΝΟ εκεί. Εδώ μένει η αναγνώριση φύλλων / μεντεσέδων από τα features.
 
-// ΚΟΥΦ-ΦΟΡΑ-02 (#686): η φορά ανοίγματος, με σειρά προτεραιότητας (μία πηγή αλήθειας, Κ-099):
+// ΚΟΥΦ-ΦΟΡΑ-02: η φορά ανοίγματος, με σειρά προτεραιότητας (μία πηγή αλήθειας, Κ-099):
 //   1. το πεδίο `fora: [x, y, z]` του feature (ρητό, από το IFC· μοναδιαίο, κόσμος, Y πάνω): το φύλλο ανοίγει προς αυτό·
-//   2. η όψη των μεντεσέδων (foraApoMentesedes, #693: γεωμετρία του IFC, σωστή και στα καθρεφτισμένα δίφυλλα)·
+//   2. η όψη των μεντεσέδων (foraApoMentesedes: γεωμετρία του IFC, σωστή και στα καθρεφτισμένα δίφυλλα)·
 //   3. τίποτα από τα δύο (ή fora σχεδόν κάθετο στην κίνηση και μεντεσέδες στο μέσο του πάχους): κλειστό, στο `choris` με λόγο.
 // Καμία σταθερή προεπιλογή «+1».
 
@@ -25,10 +25,10 @@
 // αναφέρονται ένα ένα (vresFylla), και τα σταθερά (FIXEDCASEMENT κ.λπ.) δεν έχουν τίποτα να κινήσουν.
 
 import { apoAxonaMentesedon, elegktisKinisis, KLASEIS_EPIPLON, PROTYPA_POREIAS, peristrofiSimeiou, protypaApoOperationType, proshmoProsFora } from './arthroseis.js';
-import { einaiSkiastro, orfaniSkiastrou, vresKinita } from './skiastra_ifc.js';
+import { einaiSkiastro, kinitaIfc, kinitaOrofon, orfaniSkiastrou, vresKinita } from './skiastra_ifc.js';
 import { einaiAnelkystiras } from './anelkystiras.js';
 
-export const GWNIA_ANOIGMATOS = 90;       // μοίρες, προεπιλογή (στο #477: από το Pset)
+export const GWNIA_ANOIGMATOS = 90;       // μοίρες, προεπιλογή (αργότερα: από το Pset)
 /** Κάτω από αυτό το |συνημίτονο| ανάμεσα στην κίνηση του ελεύθερου άκρου και στο fora, η φορά θεωρείται άγνωστη. */
 export const ELAXISTO_FORAS = 0.2;
 export const LOGOS_XORIS_FORA = 'χωρίς φορά ανοίγματος (ούτε fora στο IFC ούτε πλευρά από τους μεντεσέδες)';
@@ -54,15 +54,15 @@ const mesa = (a, b, e = ANOXI_AGGIGMATOS) => a[0] >= b[0] - e && a[1] >= b[1] - 
 const ANOXI_PLEYRAS = 0.002;
 
 /**
- * ΚΙΝ-02 (#528, μπαλκονόπορτες): η φορά (+1 / −1 της apoAxonaMentesedon) με την οποία το φύλλο ανοίγει ΠΡΟΣ την πλευρά των
+ * ΚΙΝ-02 (μπαλκονόπορτες): η φορά (+1 / −1 της apoAxonaMentesedon) με την οποία το φύλλο ανοίγει ΠΡΟΣ την πλευρά των
  * μεντεσέδων του. Ο μεντεσές (το «κότσι») προεξέχει στην όψη προς την οποία ανοίγει το φύλλο· στο IFC τα δύο φύλλα ενός
  * δίφυλλου έχουν μεντεσέδες στους απέναντι ορθοστάτες και στην ΙΔΙΑ όψη, άρα έτσι ανοίγουν και τα δύο προς τα ίδια (μέσα).
  * Πριν όλα τα φύλλα γύριζαν με την ίδια φορά γύρω από τον άξονά τους: σε δίφυλλο το ένα άνοιγε μέσα και το άλλο έξω.
  * Πάχος φύλλου = η οριζόντια διάσταση του κουτιού του που είναι σαφώς μικρότερη (κούφωμα παράλληλο στους άξονες του κόσμου).
  * Το πρόσημο βγαίνει από την κοινή proshmoProsFora (arthroseis.js): άξονας d, μοχλός = από τον άξονα προς το σώμα του φύλλου,
  * «fora» = η όψη των μεντεσέδων κατά το πάχος. Χωρίς πλευρά (μεντεσέδες στο μέσο του πάχους ή λοξό κουτί) ⇒ 0: καμία εικασία,
- * το φύλλο μένει κλειστό και πάει στο choris (#686).
- * `kouties` (προαιρετικό, #693): τα κουτιά των δύο μεντεσέδων· με αυτά η πλευρά είναι εκείνη όπου ο μεντεσές βγαίνει ΕΞΩ
+ * το φύλλο μένει κλειστό και πάει στο choris.
+ * `kouties` (προαιρετικό): τα κουτιά των δύο μεντεσέδων· με αυτά η πλευρά είναι εκείνη όπου ο μεντεσές βγαίνει ΕΞΩ
  * από την όψη του φύλλου (αυστηρό κριτήριο)· αν κανένα δεν βγαίνει (μεντεσέδες μέσα στο πάχος), όπου ο άξονας είναι έκκεντρος.
  * @returns {1|-1|0}  proshmoMentesedon
  */
@@ -79,7 +79,7 @@ export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
     const eksw = kouties.map(k => (k[paxos + 3] > bb[paxos + 3] + ANOXI_PLEYRAS ? 1 : 0) - (k[paxos] < bb[paxos] - ANOXI_PLEYRAS ? 1 : 0));
     const t = eksw.reduce((x, y) => x + y, 0);
     // ΦΥΛ-ΚΟΥΤΙΑ-01: στο GLB του έργου οι μεντεσέδες είναι ΜΕΣΑ στο πάχος (προεξέχουν μόνο κατά το πλάτος)· τότε το αυστηρό
-    // κριτήριο δεν λέει τίποτα και αποφασίζει ο έκκεντρος άξονας (#528). Στο μέσο του πάχους μένει 0 (καμία εικασία).
+    // κριτήριο δεν λέει τίποτα και αποφασίζει ο έκκεντρος άξονας. Στο μέσο του πάχους μένει 0 (καμία εικασία).
     if (t) s = t > 0 ? 1 : -1;
   }
   const w = Math.sign(c[platos] - (p0[platos] + p1[platos]) / 2); // από τον άξονα προς το σώμα του φύλλου
@@ -91,10 +91,10 @@ export function foraApoMentesedes(bb, { p0, p1 }, kouties = []) {
 
 /**
  * Από τα features ενός ορόφου: τα φύλλα με τον άξονά τους.
- * ΦΥΛ-ΣΦΑΛΜΑ-01 (#550, απόφαση Γιώργου 24/12): ανοίγει το ΠΡΑΓΜΑΤΙΚΟ φύλλο του κουφώματος, δηλαδή το προφίλ (IfcMember) ΜΑΖΙ με
+ * ΦΥΛ-ΣΦΑΛΜΑ-01 (απόφαση Γιώργου 24/12): ανοίγει το ΠΡΑΓΜΑΤΙΚΟ φύλλο του κουφώματος, δηλαδή το προφίλ (IfcMember) ΜΑΖΙ με
  * τον υαλοπίνακά του: τα IfcPlate του ίδιου κουφώματος (ίδιος `goneas`) που βρίσκονται μέσα στο κουτί του φύλλου (`meli`).
  * Πριν γύριζε μόνο το ανθρακί προφίλ και το τζάμι έμενε στο τελάρο. Τίποτα δεν φτιάχνεται από κώδικα· ό,τι λείπει από το GLB μένει κλειστό. Άξονας = {p0: κάτω μεντεσές, p1: πάνω μεντεσές} (κέντρα, κόσμος).
- * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, kentro: number[], meli: number[], fora: number[]|null, proshmoMentesedon: 1|-1|0}[], choris: {index, gid, onoma, logos}[]}}
+ * @returns {{fylla: {index, gid, onoma, axonas: {p0, p1}, kentro: number[], meli: number[], mentesedes: number[], fora: number[]|null, proshmoMentesedon: 1|-1|0}[], choris: {index, gid, onoma, logos}[]}}
  */
 export function vresFylla(feats) {
   const mentesedes = [];
@@ -112,7 +112,7 @@ export function vresFylla(feats) {
     if (pano.length !== 1 || kato.length !== 1) { choris.push({ index, gid, onoma: f.n, logos: diplana.length ? `μεντεσέδες πάνω ${pano.length}, κάτω ${kato.length}` : 'χωρίς μεντεσέδες' }); return; }
     const axonas = { p0: kato[0].c, p1: pano[0].c };
     const fora = Array.isArray(f.fora) && f.fora.length === 3 && f.fora.every(Number.isFinite) ? [...f.fora] : null;   // [x,y,z] του IFC
-    fylla.push({ index, gid, onoma: f.n, axonas, kentro: kentro(f.bb), fora, meli: tzamiaTou(f), proshmoMentesedon: foraApoMentesedes(f.bb, axonas, [kato[0].bb, pano[0].bb]) });
+    fylla.push({ index, gid, onoma: f.n, axonas, kentro: kentro(f.bb), fora, meli: tzamiaTou(f), mentesedes: [kato[0].index, pano[0].index], proshmoMentesedon: foraApoMentesedes(f.bb, axonas, [kato[0].bb, pano[0].bb]) });
   });
   return { fylla, choris };
 }
@@ -169,9 +169,13 @@ const XORIS_ARTH = '\u0000χωρίς-arth';   // εσωτερικό σημάδι
 /**
  * Από τα features ενός ορόφου: τα κινητά πορτών / παραθύρων από τις πηγές 1 (`arth`) και 2 (OperationType + πλαίσιο), και όσες
  * πόρτες δεν κινούνται (με λόγο). `fylla` = τα φύλλα των μεντεσέδων (πηγή 3) που ΘΑ κινηθούν: κούφωμα που τα περιέχει δεν αναφέρεται.
+ * `leitourgia` = 'ANOIGMA' (προεπιλογή) ή 'ANAKLISI': στην ανάκλιση κινείται μόνο η άρθρωση που τη δηλώνει (Mode του `arth`, ή
+ * το πρότυπο TILTANDTURN*)· όσα δεν τη δηλώνουν μένουν ακίνητα. Η λίστα `choris` έχει νόημα μόνο στο άνοιγμα.
  * @returns {{kinita: {index, gid, onoma, arthrosi, pigi}[], choris: {index, gid, onoma, logos}[]}}
  */
-export function vresArthromena(feats, { fylla = [] } = {}) {
+export function vresArthromena(feats, { fylla = [], leitourgia = 'ANOIGMA' } = {}) {
+  const anaklisi = leitourgia === 'ANAKLISI';
+  const tis = a => String(a?.leitourgia || '').toUpperCase() === 'ANAKLISI';
   const anelkystires = new Set(feats.filter(einaiAnelkystiras).map(gidToy).filter(Boolean));
   const epipla = feats.filter(einaiEpiploKlasi);
   const gidEpiplon = new Set(epipla.map(gidToy).filter(Boolean));
@@ -183,7 +187,7 @@ export function vresArthromena(feats, { fylla = [] } = {}) {
     || (f?.arth && !pgToy(f) && bbValid(f.bb) && epipla.some(e => bbValid(e.bb) && mesa(f.bb, e.bb)))
     || (f?.arth && !pgToy(f) && !einaiKoufoma(f) && orfaniSkiastrou(f, feats));
   const dika = feats.map(f => (allou(f) ? {} : f));
-  const { kinita, choris: ch1 } = vresKinita(dika, { einai: einaiKoufoma, xorisArthrosi: XORIS_ARTH });
+  const { kinita, choris: ch1 } = vresKinita(dika, { einai: einaiKoufoma, xorisArthrosi: XORIS_ARTH, ...(anaklisi && { dialexe: l => l.find(tis) }) });
   const out = kinita.map(k => ({ index: k.index, gid: k.gid, onoma: k.onoma, arthrosi: k.arthrosi, pigi: 'arth' }));
   const choris = ch1.filter(x => x.logos !== XORIS_ARTH);
   const kalyptetai = f => fylla.some(l => (l.goneas && l.goneas === gidToy(f)) || (bbValid(f.bb) && bbValid(l.bb) && mesa(l.bb, f.bb)));
@@ -195,11 +199,13 @@ export function vresArthromena(feats, { fylla = [] } = {}) {
     // Παράθυρο με τιμή που δεν είναι πρότυπο κίνησης (π.χ. PartitioningType: SINGLE_PANEL, DOUBLE_PANEL_VERTICAL — περιγράφει τη
     // διάταξη των φύλλων, όχι κίνηση) = παράθυρο ΧΩΡΙΣ πηγή: δεν μπαίνει στη λίστα, τα φύλλα του αναφέρονται από τους μεντεσέδες.
     // Η πόρτα με άγνωστο OperationType μένει στη λίστα με λόγο.
-    const gnostoProtypo = String(f.operationType || '').toUpperCase() in PROTYPA_POREIAS;
+    const gnostoProtypo = Object.hasOwn(PROTYPA_POREIAS, String(f.operationType || '').toUpperCase());   // όχι `in`: κανένα κλειδί του prototype
     if (f.operationType && !gnostoProtypo && !einaiPorta(f)) continue;
     if (f.operationType) {                               // πηγή 2
-      const r = protypaApoOperationType(f.operationType, f.plaisio, { gid, leitourgia: 'ANOIGMA' });
-      const kales = r.filter(x => x.ok);
+      const r = protypaApoOperationType(f.operationType, f.plaisio, { gid, leitourgia });
+      // στην ανάκλιση μόνο τα πρότυπα που τη δηλώνουν (τα πρότυπα χωρίς λειτουργία είναι ανοίγματα)
+      const kales = r.filter(x => x.ok && (!anaklisi || tis(x.arthrosi)));
+      if (anaklisi) { if (kales.length === 1) out.push({ index, gid, onoma: f.n, arthrosi: kales[0].arthrosi, pigi: 'operationType' }); continue; }
       if (!r.length) continue;                           // σταθερό (FIXEDCASEMENT, NOTDEFINED …): τίποτα να κινηθεί
       if (kales.length === 1) { out.push({ index, gid, onoma: f.n, arthrosi: kales[0].arthrosi, pigi: 'operationType' }); continue; }
       choris.push({ index, gid, onoma: f.n, logos: kales.length ? LOGOS_POLLA_FYLLA : r.find(x => !x.ok).logos });
@@ -261,11 +267,12 @@ export function fyllaIfc({ THREE, feats, meshes }) {
     const k = kinisi.thesi(Math.min(Math.abs(g), ORIO_MOIRON) / ORIO_MOIRON, { filtro: x => x.fora === fora });
     trexousa = g;
     const eidi = new Set();   // ένα αποτέλεσμα ανά φύλλο (προφίλ + τζάμι κινούνται με την ίδια άρθρωση)
-    const apoMentesedes = k.filter(x => !eidi.has(x.gid) && eidi.add(x.gid) && kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: g }));
+    const apoMentesedes = k.filter(x => !eidi.has(x.gid) && eidi.add(x.gid) && kinisi.exeiPlegma(kinita.find(y => y.arthrosi.gid === x.gid).index)).map(x => ({ gid: x.gid, gwnia: fora * Math.abs(g) }));
     kinisiArth.thesi(Math.min(Math.abs(g), GWNIA_ANOIGMATOS) / GWNIA_ANOIGMATOS, { filtro: x => x.fora === fora });
-    // gwnia = η γωνία προς την οποία κινήθηκε πράγματι: η περιστροφή ακολουθεί το πρόσημο (αντίστροφη φορά με αρνητική γωνία /
-    // kateythynsi −1), ενώ ό,τι δεν αντιστρέφεται (ολίσθηση, τύλιγμα) κινείται προς τη δική του φορά με |g|, ποτέ αρνητικό.
-    return [...apoMentesedes, ...arthromena.map(x => ({ gid: x.gid, gwnia: x.arthrosi.typos === 'peristrofi' ? g : Math.abs(g) }))];
+    // gwnia = η γωνία προς την οποία κινήθηκε πράγματι, πρόσημο = φορά: fora·|g| για τους μεντεσέδες και την περιστροφή
+    // (αρνητική γωνία ή kateythynsi −1 ⇒ αρνητική· και τα δύο μαζί ⇒ θετική), ενώ ό,τι δεν αντιστρέφεται (ολίσθηση, τύλιγμα)
+    // κινείται προς τη δική του φορά με |g|, ποτέ αρνητικό.
+    return [...apoMentesedes, ...arthromena.map(x => ({ gid: x.gid, gwnia: x.arthrosi.typos === 'peristrofi' ? fora * Math.abs(g) : Math.abs(g) }))];
   }
 
   return { fylla, arthromena, choris, thesi, gwnia: () => trexousa, anoikta: () => trexousa !== 0 };
@@ -306,4 +313,91 @@ export function fyllaOrofon({ THREE, v3 }) {
     choris: () => ola().flatMap(([rec, c]) => c.choris.map(x => ({ orofos: rec.id, ...x }))),
     plithos: () => ola().reduce((s, [, c]) => s + c.fylla.length + c.arthromena.length, 0),
   };
+}
+
+// ─── Φύλλα στο κοινό σύστημα κινήσεων (ίδιο με τα ρολά και τα έπιπλα: kinitaOrofon, kiniseis_ui.js) ─────────────────────────
+
+/** Οι λειτουργίες της ομάδας «Φύλλα»: άνοιγμα (κάθε φύλλο με πηγή) και ανάκλιση (όσα τη δηλώνουν στο IFC). */
+export const LEITOURGIES_FYLLON = Object.freeze(['ANOIGMA', 'ANAKLISI']);
+const arthToy = f => (Array.isArray(f?.arth) ? f.arth : f?.arth ? [f.arth] : []);
+const kefalaia = x => String(x || '').toUpperCase();
+
+/**
+ * Το κύριο φύλλο ενός κουφώματος, μόνο όταν το δηλώνουν τα δεδομένα: `kyrio: true` στο feature του φύλλου, ή `Kyrio: true` σε
+ * άρθρωσή του (Pset PAGONIS_Arthrosi). Χωρίς δήλωση κανένα φύλλο δεν είναι κύριο: καμία εικασία από θέση ή πλάτος.
+ */
+export const dilonetaiKyrio = f => f?.kyrio === true || arthToy(f).some(a => a?.Kyrio === true);
+
+/** Δηλώνει κάποιο στοιχείο ανάκλιση; (Mode ANAKLISI στο `arth`, ή OperationType TILTANDTURN*) */
+export const exeiAnaklisi = feats => (feats || []).some(f => arthToy(f).some(a => kefalaia(a?.Mode ?? a?.leitourgia) === 'ANAKLISI')
+  || kefalaia(f?.operationType).startsWith('TILTANDTURN'));
+
+/**
+ * Τα φύλλα ενός ορόφου στο σχήμα του kinitaIfc (μία άρθρωση ανά φύλλο, τιμή 0..1 = κλειστό..τέρμα).
+ * Πηγές με τη σειρά: `arth` → OperationType με πλαίσιο → μεντεσέδες (άρθρωση GWNIA_ANOIGMATOS μοιρών προς τη φορά του φύλλου).
+ * Φύλλο χωρίς φορά δεν ανοίγει στην τύχη: πάει στο «Χωρίς πηγή». Η λίστα `choris` είναι πάντα του ανοίγματος.
+ * Κάθε κινητό έχει `kyrio` (dilonetaiKyrio).
+ */
+export function fyllaKinita({ THREE, feats, meshes, leitourgia = 'ANOIGMA' }) {
+  const vf = vresFylla(feats);
+  const fyllaMentesedon = vf.fylla.map(l => ({ goneas: feats[l.index]?.goneas, bb: feats[l.index]?.bb }));
+  const anoigma = vresArthromena(feats, { fylla: fyllaMentesedon });
+  const apoArth = new Set(anoigma.kinita.map(k => k.index));
+  const choris = [...vf.choris.filter(x => !apoArth.has(x.index)), ...anoigma.choris];
+  const anaklisi = leitourgia === 'ANAKLISI';
+  const kinita = (anaklisi ? vresArthromena(feats, { fylla: fyllaMentesedon, leitourgia }) : anoigma).kinita
+    .map(k => ({ ...k, kyrio: dilonetaiKyrio(feats[k.index]) }));
+  for (const l of vf.fylla) {
+    if (apoArth.has(l.index)) continue;
+    const f = foraFyllou(l);
+    if (!f) { choris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: LOGOS_XORIS_FORA }); continue; }
+    const r = apoAxonaMentesedon(l.axonas, { gid: l.gid, moires: GWNIA_ANOIGMATOS, fora: f.proshmo });
+    if (!r.ok) { choris.push({ index: l.index, gid: l.gid, onoma: l.onoma, logos: r.logos }); continue; }
+    if (anaklisi) continue;   // οι μεντεσέδες δίνουν μόνο άνοιγμα
+    const kyrio = dilonetaiKyrio(feats[l.index]);
+    // προφίλ και τζάμι με την ίδια άρθρωση
+    for (const index of [l.index, ...(l.meli || [])]) kinita.push({ index, gid: l.gid, onoma: l.onoma, arthrosi: r.arthrosi, pigi: 'mentesedes', kyrio });
+  }
+  const c = kinitaIfc({ THREE, meshes, kinita, choris });
+  const eidi = new Set();   // ένα κινητό ανά άρθρωση (το τζάμι δεν μετρά ως χωριστό φύλλο)
+  return { ...c, kinita: c.kinita.filter(k => !eidi.has(k.arthrosi) && eidi.add(k.arthrosi)) };
+}
+
+/**
+ * Τα φύλλα όλων των φορτωμένων ορόφων, με τον κοινό μηχανισμό των ρολών και των επίπλων (kinitaOrofon): ομαλή κίνηση,
+ * φίλτρο (`pros(t, {filtro})`), όροφος που φορτώνει αργότερα. Επιπλέον: η λειτουργία (άνοιγμα / ανάκλιση) και αν υπάρχουν
+ * δηλωμένα κύρια φύλλα.
+ */
+export function fyllaOrofonKinisi(o) {
+  let leitourgia = 'ANOIGMA';
+  const c = kinitaOrofon({ ...o, ftiaxe: x => fyllaKinita({ ...x, leitourgia }) });
+  return {
+    ...c,
+    leitourgia: () => leitourgia,
+    /** Άλλη λειτουργία: πρώτα όλα κλειστά (αμέσως), μετά νέοι ελεγκτές. false αν δεν άλλαξε τίποτα. */
+    allaxeLeitourgia(l) {
+      if (!LEITOURGIES_FYLLON.includes(l) || l === leitourgia) return false;
+      c.thesiTimi(0);
+      leitourgia = l;
+      c.ksanaFtiaxe();
+      c.metaXtisimo();
+      return true;
+    },
+    exeiKyria: () => c.exei(k => k.kyrio),
+    exeiAnaklisi: () => [...(o.v3?.eswteriko?.FL?.values?.() ?? [])].some(rec => exeiAnaklisi(rec.feats)),
+  };
+}
+
+/**
+ * Φίλτρο «Επιλεγμένα»: φύλλο που είναι το ίδιο επιλεγμένο, ή που ανήκει στο επιλεγμένο κούφωμα (`goneas` = GlobalId του).
+ * `epilegmena` = [{orofos, id}] (v3.epilogi.epilegmena()).
+ */
+export function filtroEpilegmenon(epilegmena) {
+  const l = Array.isArray(epilegmena) ? epilegmena : [];
+  return x => l.some(s => {
+    if (s?.orofos !== x.orofos) return false;
+    if (s.id === x.index) return true;
+    const g = gidToy(x.feats?.[s.id]);
+    return !!g && (g === x.gid || g === x.feats?.[x.index]?.goneas);
+  });
 }

@@ -12,10 +12,14 @@
 import * as M from './metrisi.js';
 import { akmesStoixeion } from './akmes.js';
 import { simeiaKosmou } from './ylika.js';
+import { ekdosiKinisis, ekdosiOrofou } from './arthroseis.js';
 
 const ANOXI_BATHOUS = 0.01;   // μ.: κάτι πιο μπροστά από αυτό κρύβει το σημείο της έλξης
-const DIPLO_MS = 500;   // διπλό κλικ: όριο των συστημάτων (Windows 500 ms)
-const KLIK_PX = 5;   // ίδιο με το epilogi.js: ως 5 px κλικ, πέρα σύρσιμο (περιστροφή)
+/** Προεπιλογές χρόνου / κίνησης του εργαλείου· αλλάζουν ανά σελίδα με το ctx.parametroi (ίδια ονόματα). */
+export const PROEPILOGES_METRISIS_3D = Object.freeze({
+  diploMs: 500,   // διπλό κλικ: όριο των συστημάτων (Windows 500 ms)
+  klikPx: 5,      // ίδιο με το epilogi.js: ως 5 px κλικ, πέρα σύρσιμο (περιστροφή)
+});
 
 const NS = 'http://www.w3.org/2000/svg';
 const XROMA = 'var(--pink, #d6336c)';
@@ -34,8 +38,9 @@ const STYL = `
 export function geometriaStoixeiou(rec, id, cacheSimeion = new WeakMap()) {
   const trigona = [], akmes = [];
   for (const o of rec?.meshes || []) {
+    const ekdosi = ekdosiKinisis(o);
     let s = cacheSimeion.get(o);
-    if (!s) { s = simeiaKosmou(o); cacheSimeion.set(o, s); }
+    if (s?.ekdosi !== ekdosi) { s = { ekdosi, ...simeiaKosmou(o) }; cacheSimeion.set(o, s); }   // κινήθηκε: νέες θέσεις
     const { thesi, deiktes, fid } = s, dk = [];
     for (let i = 0; i + 2 < deiktes.length; i += 3) {
       if (fid[deiktes[i]] !== id) continue;
@@ -51,6 +56,7 @@ export function geometriaStoixeiou(rec, id, cacheSimeion = new WeakMap()) {
 
 export function metrisi3d(ctx) {
   const { THREE, canvas, ev, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
+  const { diploMs: DIPLO_MS, klikPx: KLIK_PX } = { ...PROEPILOGES_METRISIS_3D, ...ctx.parametroi };
   let energo = false, m = M.nea(), metriseis = [], elxi = null, deiktis = null, kato = null, stavros = null, teleftaioKlik = null;
   const cacheSimeion = new WeakMap(), cacheStoixeion = new Map(), raycaster = new THREE.Raycaster();
 
@@ -90,9 +96,9 @@ export function metrisi3d(ctx) {
   function stoixeio(orofos, id) {
     const k = `${orofos}#${id}`;
     // ο όροφος φορτώθηκε ξανά (νέο rec, νέα πλέγματα) → η αποθηκευμένη γεωμετρία είναι παλιά
-    const rec = ctx.FL.get(String(orofos));
+    const rec = ctx.FL.get(String(orofos)), ekdosi = ekdosiOrofou(rec);   // ή κάτι κινήθηκε
     let g = cacheStoixeion.get(k);
-    if (!g || g.rec !== rec) { g = { rec, ...geometriaStoixeiou(rec, id, cacheSimeion) }; cacheStoixeion.set(k, g); }
+    if (!g || g.rec !== rec || g.ekdosi !== ekdosi) { g = { rec, ekdosi, ...geometriaStoixeiou(rec, id, cacheSimeion) }; cacheStoixeion.set(k, g); }
     return g;
   }
 

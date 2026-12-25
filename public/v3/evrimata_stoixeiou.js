@@ -1,8 +1,8 @@
-// ΕΠΙΛ-ΘΕΜ-02 (#578 σημείο 2): ευρήματα ανά επιλεγμένο στοιχείο — ελλείψεις IDS (ids_plirotita.js) + συγκρούσεις/επικαλύψεις
+// ΕΠΙΛ-ΘΕΜ-02: ευρήματα ανά επιλεγμένο στοιχείο — ελλείψεις IDS (ids_plirotita.js) + συγκρούσεις/επικαλύψεις
 // του pagonis-bim (epikalypseis.json: σύγκρουση στοιχείων ή κούφωμα/στοιχεία ανοίγματος), κλειδωμένα στο GlobalId (Κ-099).
 // Καθαρή λογική, χωρίς DOM και χωρίς three (ελέγχεται με `node --test`)· η εμφάνιση (πλαίσιο «Θέματα επιλογής») είναι άλλο module.
 // Η μεταφορά των επικαλύψεων στη βάση δεν έχει γίνει ακόμη· εδώ δουλεύει και με evrimataEpikalypseon = null (καθαρό μήνυμα, όχι σφάλμα).
-// Τα έπιπλα μένουν εκτός γι' αυτόν τον γύρο (pagonis-bim#75 δεν έχει δώσει ακόμη GlobalId επίπλων)· δεν τα χειρίζεται αυτό το module.
+// Τα έπιπλα μένουν εκτός γι' αυτόν τον γύρο (το pagonis-bim δεν έχει δώσει ακόμη GlobalId επίπλων)· δεν τα χειρίζεται αυτό το module.
 import { einaiIfcGuid } from './themata.js';
 import { elleipseisStoixeiou } from './ids_plirotita.js';
 import { gidLista } from './logiki.js';
@@ -44,7 +44,7 @@ export function egkyraEvrimataEpikalypseon(d) {
  * - Εύρημα από διαφορετική έκδοση του IFC από το τρέχον εμφανιζόμενο μοντέλο παίρνει palaiotita: 'alli' (προειδοποίηση),
  *   με το ίδιο σκεπτικό του elegxosEkdosis (stroseis_meletis.js): σύγκριση sha256, όχι ημερομηνίας ή ονόματος αρχείου.
  * @param apotelesmaIds          egkyroApotelesmaIds(...) (ids_plirotita.js) ή null
- * @param evrimataEpikalypseon   egkyraEvrimataEpikalypseon(...) ή null (δεν έχει ακόμη μεταφερθεί στη βάση: #578 σημείο 2, (6))
+ * @param evrimataEpikalypseon   egkyraEvrimataEpikalypseon(...) ή null (δεν έχει ακόμη μεταφερθεί στη βάση)
  * @param gids                   GlobalId της επιλογής
  * @param o {bcfGuidsThematon: Iterable<string>, sha256Montelou: string|null}
  * @returns {{pigi: 'ids'|'epikalypsi', gid: string, titlos: string, keimeno: string, bcfGuid: string|null, palaiotita: 'idia'|'alli'|'agnosti'|null}[]}

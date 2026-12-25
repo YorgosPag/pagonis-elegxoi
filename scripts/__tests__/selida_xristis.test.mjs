@@ -1,4 +1,4 @@
-// ΚΕΛΥΦΟΣ (#117 / #172) στην αληθινή σελίδα, σε Chromium: ο φορτωτής γράφει window.ELEGXOI.xristis (όνομα + email από το auth)
+// ΚΕΛΥΦΟΣ στην αληθινή σελίδα, σε Chromium: ο φορτωτής γράφει window.ELEGXOI.xristis (όνομα + email από το auth)
 // πριν ξεκινήσει η σελίδα (X.trexe), για το μενού λογαριασμού.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';

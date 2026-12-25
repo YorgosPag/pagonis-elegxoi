@@ -37,6 +37,12 @@ test('η παραγόμενη σελίδα μελέτης ανοίγει τον 
   assert.ok(ana('public/meleti-fortotis.js').includes('window.MELETI3D = { ...pigesMontelou('));
 });
 
+test('στο κινητό το «▤ Πίνακες» της σελίδας μπαίνει στη γραμμή φύλλων του 3D (pinakes: κουμπί #tdockb, κλείσιμο #tclose)', () => {
+  const html = ana('public/meleti.html');
+  assert.ok(html.includes("pinakes:{stoxos:document.getElementById('tdockb'),kleisimo:document.getElementById('tclose')}"));
+  for (const id of ['tdockb', 'tclose']) assert.ok(html.includes(`id="${id}"`), `υπάρχει το #${id}`);
+});
+
 // ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466, με τη διόρθωση της 23/12): ένα 3D, ο v3 με το IFC. Η εμφάνιση του σχηματικού μένει ως στυλ προβολής
 // (προεπιλογή «Σχηματικό»)· οι στρώσεις της μελέτης μπαίνουν στον v3. ΦΕΡ-ΜΕΛ-01 (#532): το αντίγραφο walls3d / beams
 // αποσύρθηκε από το 3D (Κ-099)· το κέλυφος μόνο από το IFC.
@@ -103,7 +109,7 @@ test('τα Αναπτύγματα (openElev) κρύβουν τον v3· το 3D 
   const i = html.indexOf('function openElev(');
   const kormos = html.slice(i, html.indexOf("document.getElementById('elev')", i));
   assert.ok(kormos.includes('mode3=false;if(V3P)V3P.deixe(false);'), 'το openElev κρύβει τον v3 (V3P.deixe(false))');
-  assert.ok(html.includes("if(neo3(m)){document.getElementById('three').hidden=true;v3Meletis(true);return}v3Meletis(false);"), 'το setMode δείχνει / κρύβει τον v3');
+  assert.ok(html.includes("if(neo3(m)){document.getElementById('three').hidden=true;return v3Meletis(true)}v3Meletis(false);"), 'το setMode δείχνει / κρύβει τον v3');
 });
 
 // #492 (α): στο v3 τα φύλλα των ανοιγμάτων είναι του IFC· τα εικονικά της μελέτης δεν φτιάχνονται.

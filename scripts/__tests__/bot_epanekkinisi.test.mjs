@@ -1,4 +1,4 @@
-// BOT-ΕΠΑΝ-01 (#488): το bot ξαναξεκινά όταν αλλάξει ο κώδικας των scripts στον δίσκο, ΟΠΟΙΟΣ κι αν τον άλλαξε, και η γέφυρα
+// BOT-ΕΠΑΝ-01: το bot ξαναξεκινά όταν αλλάξει ο κώδικας των scripts στον δίσκο, ΟΠΟΙΟΣ κι αν τον άλλαξε, και η γέφυρα
 // θεμάτων ειδοποιεί μία φορά μετά από N ίδια σφάλματα. Συνθετικά δεδομένα σε %TEMP%· ποτέ το ζωντανό bot, ποτέ το Telegram.
 //   node --test scripts/__tests__/bot_epanekkinisi.test.mjs
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ describe('αποτύπωμα του κώδικα (scripts/*.mjs)', () => {
     writeFileSync(join(riza, 'scripts', 'odigies.md'), 'κείμενο');
     writeFileSync(join(riza, 'AGENTS.md'), 'κείμενο');
     assert.equal(apotypomaKodika(riza), a0, 'τεστ, .md και αρχεία εκτός scripts δεν μετρούν');
-    // το σενάριο του #475: αλλάζει ΜΟΝΟ ένα βοηθητικό module που εισάγει το bot
+    // το σενάριο: αλλάζει ΜΟΝΟ ένα βοηθητικό module που εισάγει το bot
     writeFileSync(join(riza, 'scripts', 'rythmiseis.mjs'), "export const f = 'config.local.json';\n");
     const a1 = apotypomaKodika(riza);
     assert.notEqual(a1, a0);
@@ -142,8 +142,9 @@ test('ο βρόχος του bot: φύλακας κώδικα ΚΑΙ φύλακ�
   assert.match(k, /fylakasKodika\(\{ apotypoma: \(\) => apotypomaKodika\(RIZA\) \}\)/);
   assert.match(k, /if \(!mia && kodikas\.allaxe\(\)\) \{[^}]*epanekkinisi = true;\s*break;/);
   assert.match(k, /fylakasSfalmatonGefyras\(\{ N: sfalmataApoRythmiseis\(rythmiseis\)/);
-  assert.match(k, /\.then\(\(\) => sfalmataGefyras\.epitychia\(\)\)/);
-  assert.match(k, /await sfalmataGefyras\.sfalma\(e\.message\)/);
+  // TG-ΤΑΧ-01: ο φύλακας μέσα στο gyrosMeFylaka, στον βρόχο (χωρίς worker) και στον worker της γέφυρας
+  assert.match(k, /gyrosMeFylaka\(\{ gefyra, erga: ergaApoConfig, fylakas: sfalmataGefyras, log: d\.log \}\)/);
+  assert.match(k, /sfalmata: sfalmataApoRythmiseis\(rythmiseis\)/);
   // η επανεκκίνηση γίνεται ΜΕΤΑ την απελευθέρωση της κλειδαριάς (ίδιο spawn με τον συγχρονισμό του bot)
   assert.ok(k.indexOf('kodikas.allaxe()') < k.indexOf('} finally { await ergatis.stamata();'));
 });

@@ -176,7 +176,7 @@ export function keimenoSimeiou(s, apo) {
 /** Ένα στοιχείο σε κείμενο: «IfcCovering · ΠΑΤΗΜΑ_5_04» (ή μόνο ό,τι υπάρχει· αλλιώς το GlobalId). */
 export const keimenoStoixeiou = s => [s.klasi, s.onoma].filter(Boolean).join(DIAXORISTIKO) || s.gid || '';
 
-/** ΘΕΜ-ΠΙΝΕΖΑ (#231): θέμα σε σημείο της κάτοψης χωρίς στοιχείο από κάτω (κενό, γραμμή DWG) → «Κάτοψη · σημείο». */
+/** ΘΕΜ-ΠΙΝΕΖΑ: θέμα σε σημείο της κάτοψης χωρίς στοιχείο από κάτω (κενό, γραμμή DWG) → «Κάτοψη · σημείο». */
 const monoSimeio = p => p.apo === 'katopsi' && p.stoixeia.length === 0;
 
 /**

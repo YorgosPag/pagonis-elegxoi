@@ -1,4 +1,4 @@
-// ΜΕΤ-ΣΕΛ (pagonis-bim#305, απόφαση 5/5): το 3D της «Μετακίνησης», όπως η Move του Revit / το gizmo του Autodesk Viewer.
+// ΜΕΤ-ΣΕΛ (απόφαση 5/5, εργασία του pagonis-bim): το 3D της «Μετακίνησης», όπως η Move του Revit / το gizmo του Autodesk Viewer.
 //   · ΦΑΝΤΑΣΜΑ του επιλεγμένου στοιχείου (τα τρίγωνα και οι πραγματικές ακμές του, ημιδιαφανή) στη νέα θέση· το στοιχείο
 //     του μοντέλου ΔΕΝ κινείται (Κ-099: η σελίδα στέλνει αίτημα, δεν αλλάζει το μοντέλο).
 //   · τρία ΒΕΛΑΚΙΑ X / Y / Z του IFC (κόκκινο / πράσινο / μπλε) στο κέντρο του φαντάσματος, σταθερού μήκους στην οθόνη·
@@ -11,6 +11,7 @@ import {
   parametroiMetakinisis, ifcSeThree, koutiIfc, koumpoma, stoxoiAxona, parametrosStonAxona, apostasiApoTmima, endeixiApostasis, strongylo,
 } from './metakinisi.js';
 import { geometriaStoixeiou } from './metrisi3d.js';
+import { koutiModelou, koutiaAllon } from './koutia_modelou.js';
 
 const MIKOS_BELOUS_PX = 70;   // σταθερό μήκος των βελών στην οθόνη (όπως τα gizmo του Revit / Blender)
 const STYL_ETIKETAS = 'position:absolute;left:0;top:0;pointer-events:none;z-index:4;transform:translate(-50%,-140%);'
@@ -200,12 +201,11 @@ export function metakinisi3d(ctx) {
     arxi(f, { parametroi = {}, allagi = null } = {}) {
       api.telos();
       const s = vresStoixeio(f);
-      const bb = s && s.rec.feats[s.id]?.bb;
+      const bb = s && koutiModelou(s.rec, s.id);   // η πρόταση μετρά από τη θέση στο IFC
       const kouti = koutiIfc(bb);
       if (!kouti) return false;
       const P = parametroiMetakinisis(parametroi);
-      const alla = [];
-      for (const rec of ctx.FL.values()) rec.feats.forEach((x, i) => { if (!(rec === s.rec && i === s.id)) alla.push(koutiIfc(x?.bb)); });
+      const alla = koutiaAllon(ctx.FL.values(), s).map(koutiIfc);
       const stoxoi = P.koumpoma_akmes ? [0, 1, 2].map(a => stoxoiAxona(kouti, alla, a, P.perioxi_stoxon_m)) : [[], [], []];
       const kentro = new THREE.Vector3((bb[0] + bb[3]) / 2, (bb[1] + bb[4]) / 2, (bb[2] + bb[5]) / 2);
       energo = { rec: s.rec, id: s.id, kouti, kentro, d: [0, 0, 0], stoxoi, P, allagi, ...ftiaxeFantasma(s.rec, s.id, P) };

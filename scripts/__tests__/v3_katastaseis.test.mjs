@@ -1,8 +1,9 @@
-// ΣΕΛ-MOD-03 (#104, βήμα 3): το public/v3/katastaseis.js δίνει ΑΚΡΙΒΩΣ ό,τι και τα STN / chip / WR / worst / dot της σελίδας ελέγχων.
+// ΣΕΛ-MOD-03 (βήμα 3): το public/v3/katastaseis.js δίνει ΑΚΡΙΒΩΣ ό,τι και τα STN / chip / WR / worst / dot της σελίδας ελέγχων.
 // Strangler fig: όσο ζουν και οι δύο εκδοχές, το τεστ τις συγκρίνει· όταν η σελίδα κάνει import, μένει μόνο το module.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { meEntono } from './entono_selidas.mjs';
 import { SOVAROTITA, STN, WR, chip, dot, simataSynopsis, worst } from '../../public/v3/katastaseis.js';
 
 const SELIDA = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
@@ -53,7 +54,7 @@ test('καθαρό module: χωρίς DOM, δίκτυο ή κατάσταση· 
   for (const [, p] of k.matchAll(/from\s+'([^']+)'/g)) assert.match(p, /^\.\//);
 });
 
-// --- ΣΕΛ-MOD-04 (#104, βήμα 4): simataSynopsis, με τους ορόφους ως παράμετρο αντί για το καθολικό E.orofoi
+// --- ΣΕΛ-MOD-04 (βήμα 4): simataSynopsis, με τους ορόφους ως παράμετρο αντί για το καθολικό E.orofoi
 /** Η simataSynopsis της σελίδας, με E = {orofoi} (ή null, όταν η σελίδα πάψει να την ορίζει). */
 function synopsiSelidas() {
   const sov = SELIDA.match(/^const SOVAROTITA = .*;$/m)?.[0];
@@ -84,7 +85,7 @@ test('simataSynopsis: ίδιο HTML με τη σελίδα (public/index.html), 
   for (const orofoi of [OROFOI, [], OROFOI.slice(1)]) {
     const S = ftiaxe({ orofoi });
     assert.deepEqual(SOVAROTITA, S.SOVAROTITA);
-    for (const v of PROTASEIS) assert.equal(simataSynopsis(v, orofoi), S.simataSynopsis(v), JSON.stringify(v));
+    for (const v of PROTASEIS) assert.equal(simataSynopsis(v, orofoi), meEntono(S.simataSynopsis(v)), JSON.stringify(v));
   }
 });
 

@@ -1,4 +1,4 @@
-// ΖΩΝΕΣ-ΛΕΙΤ-01 (#494), μέρος 1: ζώνες λειτουργίας (clearance / operation zones) και έλεγχος «σύγκρουσης ζώνης».
+// ΖΩΝΕΣ-ΛΕΙΤ-01: ζώνες λειτουργίας (clearance / operation zones) και έλεγχος «σύγκρουσης ζώνης».
 // Όπως οι μεγάλοι: στα Revit / ArchiCAD κάθε πόρτα, ντουλάπι ή συσκευή έχει αόρατο όγκο με τον χώρο που χρειάζεται για να
 // ανοίξει. Στα Solibri / Navisworks / BIMcollab ο έλεγχος ξεχωρίζει τη «σκληρή» σύγκρουση (στερεό × στερεό) από τη
 // «σύγκρουση ζώνης» (ζώνη λειτουργίας × στερεό ή ζώνη). Στο IFC η ζώνη είναι αναπαράσταση «Clearance» του στοιχείου.
@@ -19,6 +19,7 @@ export const PROEPILOGES_ZONON = Object.freeze({
 });
 export const KANONAS_ZONI_STEREO = 'ζώνη×στερεό';
 export const KANONAS_ZONI_ZONI = 'ζώνη×ζώνη';
+export const KANONAS_ZONI_TOIXOS = 'ζώνη×τοίχος';
 export const EIDOS_ZONIS = 'ΣΥΓΚΡΟΥΣΗ ΖΩΝΗΣ';
 
 const ari = v => typeof v === 'number' && Number.isFinite(v);
@@ -81,11 +82,68 @@ export function vathosEpikalypsis(A, B) {
   return elaxisto === Infinity ? 0 : elaxisto;
 }
 
+/**
+ * Κόβει η οριζόντια ημιευθεία από το p προς +x το τρίγωνο στη θέση t; Μισάνοιχτος κανόνας στην όψη (y, z), με τα άκρα κάθε ακμής
+ * πάντα στην ίδια σειρά: σημείο πάνω σε κοινή ακμή ανήκει σε ένα ακριβώς από τα δύο τρίγωνα, άρα η ισοτιμία δεν χαλάει.
+ */
+function kovei(T, t, [px, py, pz]) {
+  let mesaStin = false;
+  for (let i = 0; i < 3; i++) {
+    let a = t + 3 * i, b = t + 3 * ((i + 1) % 3);
+    if ((T[a + 1] > py) === (T[b + 1] > py)) continue;
+    if (T[a + 1] > T[b + 1]) [a, b] = [b, a];
+    if (pz < T[a + 2] + (py - T[a + 1]) / (T[b + 1] - T[a + 1]) * (T[b + 2] - T[a + 2])) mesaStin = !mesaStin;
+  }
+  if (!mesaStin) return 0;
+  const d = (i, j) => (T[t + i + 1] - py) * (T[t + j + 2] - pz) - (T[t + i + 2] - pz) * (T[t + j + 1] - py);
+  const u = d(3, 6), v = d(6, 0), w = d(0, 3);
+  return (u * T[t] + v * T[t + 3] + w * T[t + 6]) / (u + v + w) > px ? 1 : 0;
+}
+
+/**
+ * Ζώνη × πραγματική επιφάνεια ενός στερεού. trigona: επίπεδος πίνακας, 9 αριθμοί (x, y, z × 3) ανά τρίγωνο, στον κόσμο.
+ * Κάθε τρίγωνο κόβεται με τα επίπεδα της ζώνης, μαζεμένα κατά την ανοχή (επαφή = όχι σύγκρουση). Αν κανένα δεν μένει, η ζώνη
+ * μπορεί να είναι ολόκληρη μέσα στο στερεό: το λέει η ισοτιμία των τομών μιας ημιευθείας από το κέντρο της.
+ * @returns {{ vathos, dy } | null}  βάθος σε κάτοψη και ύψος επικάλυψης, ή null χωρίς σύγκρουση
+ */
+export function tomiMeTrigona(zoni, trigona, { anoxi = PROEPILOGES_ZONON.anoxi } = {}) {
+  const P = zoni?.polygono, y = zoni?.y, T = trigona;
+  if (!P || P.length < 3 || !Array.isArray(y) || !T?.length) return null;
+  const akmes = P.map((a, i) => {   // απόσταση προς τα μέσα από κάθε πλευρά (πολύγωνο αριστερόστροφα)
+    const b = P[(i + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], m = Math.hypot(dx, dz) || 1;
+    return p => (dx * (p[2] - a[1]) - dz * (p[0] - a[0])) / m;
+  });
+  const epipeda = [...akmes, p => p[1] - y[0], p => y[1] - p[1]];
+  let vathos = 0, y0 = Infinity, y1 = -Infinity, tomes = 0;
+  const kentro = [P.reduce((s, p) => s + p[0], 0) / P.length, (y[0] + y[1]) / 2, P.reduce((s, p) => s + p[1], 0) / P.length];
+  for (let t = 0; t + 8 < T.length; t += 9) {
+    tomes += kovei(T, t, kentro);
+    let q = [[T[t], T[t + 1], T[t + 2]], [T[t + 3], T[t + 4], T[t + 5]], [T[t + 6], T[t + 7], T[t + 8]]];
+    for (const f of epipeda) {
+      const n = [];
+      q.forEach((a, i) => {
+        const b = q[(i + 1) % q.length], da = f(a) - anoxi, db = f(b) - anoxi;
+        if (da > 0) n.push(a);
+        if ((da > 0) !== (db > 0)) { const k = da / (da - db); n.push([0, 1, 2].map(j => a[j] + k * (b[j] - a[j]))); }
+      });
+      q = n;
+      if (!q.length) break;
+    }
+    for (const p of q) {
+      vathos = Math.max(vathos, Math.min(...akmes.map(f => f(p))));
+      y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+    }
+  }
+  if (vathos > 0) return { vathos, dy: y1 - y0 };
+  if (tomes % 2 === 0) return null;
+  return { vathos: Math.min(...akmes.map(f => f(kentro))), dy: y[1] - y[0] };
+}
+
 const epikalypsiY = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
 
 /**
  * Συγκρούσεις ζώνης. zones: [{ id, polygono, y, agnoei?: [id] }] (από zoniApoArthrosi)· stereA: [{ id, bb }].
- * Ελέγχει ζώνη × στερεό και ζώνη × ζώνη. Η ζώνη αγνοεί το ίδιο της το στοιχείο και όσα δίνει στο `agnoei`
+ * Ελέγχει ζώνη × στερεό και ζώνη × ζώνη. Ένα στερεό μπορεί να φέρει δικό του `kanonas` (π.χ. KANONAS_ZONI_TOIXOS). Η ζώνη αγνοεί το ίδιο της το στοιχείο και όσα δίνει στο `agnoei`
  * (π.χ. τον φορέα: το κουφάρι του ντουλαπιού, τον τοίχο της πόρτας). Επικάλυψη ως την ανοχή = επαφή.
  * Αποτέλεσμα σε σταθερή σειρά: [{ zoni, me, kanonas, vathos, dy }].
  */
@@ -101,7 +159,7 @@ export function vresSygkrouseisZonon(zones, stereA, { anoxi = PROEPILOGES_ZONON.
       const dy = epikalypsiY(z.y, [s.bb[1], s.bb[4]]);
       if (!(dy > anoxi)) continue;
       const v = vathosEpikalypsis(z.polygono, polygonoKoutiou(s.bb));
-      if (v > anoxi) out.push({ zoni: z.id, me: s.id, kanonas: KANONAS_ZONI_STEREO, vathos: v, dy });
+      if (v > anoxi) out.push({ zoni: z.id, me: s.id, kanonas: s.kanonas ?? KANONAS_ZONI_STEREO, vathos: v, dy });
     }
   }
   for (let i = 0; i < Z.length; i++) for (let j = i + 1; j < Z.length; j++) {

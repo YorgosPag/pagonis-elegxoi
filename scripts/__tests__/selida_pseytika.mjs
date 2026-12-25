@@ -1,6 +1,7 @@
 // Ψεύτικα δεδομένα για το τεστ της σελίδας: έργο με 2 ορόφους, έναν έλεγχο και μοντέλο 3D από κουτιά (GLB φτιαγμένο στη μνήμη,
 // ποτέ αρχείο). Ίδιο σχήμα με τη βάση: /erga/<έργο> και /montela/<έργο>/{index, <όροφος>}.
 import { createHash } from 'node:crypto';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const YLIKA = [
   { layer: 'ΦΕΡΩΝ', layer_rgb: '#c83c3c', yliko_rgb: '#cccccc', tzami: false, kleisto: true },
@@ -89,7 +90,7 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o)).map((o, i) => (dedomena3d ? { ...o, gid: gidIfc(f, i) } : o));
     if (dedomena3d) {   // /dedomena3d/<έργο>/orofoi/<όροφος> = {sha, json}: sha256 του κειμένου, όπως το γράφει το dedomena3d.mjs
       const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofos: { id: String(f) }, stoixeia: Object.fromEntries(IDIOTITES_IFC.map((x, i) => [gidIfc(f, i), x])) });
-      vasi[`dedomena3d/kolokytha/orofoi/${f}`] = { sha: shaKeimenou(json), json };
+      vasi[`dedomena3d/${PROEPILOGI}/orofoi/${f}`] = { sha: shaKeimenou(json), json };
       orofoi3d.push({ id: String(f), sha256: shaKeimenou(json) });
     }
     if (finirisma) st.push({ n: `ΧΡΩΜΑ_${f}_4`, y: 2, bb: [-4.7, h, -10, -4.68, h + 3, 0] });
@@ -117,11 +118,18 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     // #732: ρολό με κόμβο κουρτίνας χωρίς γεωμετρία (οι γονείς μόνο στο `goneis` του index), μόνο όταν το ζητά το τεστ
     if (rolo && f === 1) st.push(...[['ΚΟΥΤΙ', 'rolo-1', 2.2, 2.5], ['ΦΥΛΛΑΡΑΚΙ-1', 'kourtina-1', 1.2, 2.2], ['ΦΥΛΛΑΡΑΚΙ-2', 'kourtina-1', 0.2, 1.2]]
       .map(([n, goneas, z0, z1]) => ({ n, gid: `gid-${n}`, goneas, ifc: 'IfcShadingDevice.USERDEFINED', y: 0, bb: [2, h + z0, -9, 3, h + z1, -8.9] })));
+    // rolo: 'stoiva' = το ίδιο ρολό με δύο οδηγούς, άρθρωση ROLL στα φυλλαράκια (γονέας το κουτί, όπως στην εξαγωγή) και παραμέτρους τύπου: σχεδιάζεται σαν στοίβα
+    if (rolo === 'stoiva' && f === 1) {
+      const arth = [{ JointType: 'ROLL', AxisLocation: [2.5, h + 2.2, -8.95], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: 2, DefaultValue: 0, Mode: 'TYLIGMA', ParentGlobalId: 'gid-ΚΟΥΤΙ' }];
+      const par = { SlatHeight: 0.1, SlatThickness: 0.02, SlatPitch: 0.1, GuideWidth: 0.1, DepthDirection: [0, 0, 1], SlatProfile: [[-0.01, 0], [0.01, 0], [0.01, 0.1], [-0.01, 0.1]] };
+      for (const o of st) if (o.n.startsWith('ΦΥΛΛΑΡΑΚΙ')) { o.arth = arth; o.rolo = par; }
+      st.push(...[[1, 2, 2.1], [2, 2.9, 3]].map(([k, x0, x1]) => ({ n: `ΟΔΗΓΟΣ-${k}`, gid: `gid-ΟΔΗΓΟΣ-${k}`, goneas: 'rolo-1', ifc: 'IfcShadingDevice.USERDEFINED', y: 0, bb: [x0, h + 0.2, -9, x1, h + 2.2, -8.9] })));
+    }
     const b = glb(st, ylika), sha = createHash('sha256').update(b).digest('hex');
-    vasi[`montela/kolokytha/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
+    vasi[`montela/${PROEPILOGI}/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
     orofoi.push({ id: String(f), onoma: onomaOrofou(f), stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
   }
-  vasi['montela/kolokytha/index'] = JSON.stringify({
+  vasi[`montela/${PROEPILOGI}/index`] = JSON.stringify({
     orofoi, layers: Object.fromEntries(ylika.map(y => [y.layer, y.layer_rgb])), materials: ylika, pigi: { eggrafo: 'ΔΟΚΙΜΗ.ifc', xronos: '2026-12-17' },
     ...(rolo ? { goneis: [{ gid: 'rolo-1', ifc: 'IfcShadingDevice.SHUTTER', goneas: null }, { gid: 'kourtina-1', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'rolo-1' }] } : {}),
   });
@@ -134,15 +142,15 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
         { kleidi: 'd1', eidos: 'IfcDocumentReference', tautotita: 'ΤΠ-01', onoma: 'Τεχνική περιγραφή', topothesia: 'https://example.com/tp.pdf', stoixeia: [gidIfc(1, 1)] },
         { kleidi: 'd2', eidos: 'IfcDocumentReference', tautotita: null, onoma: 'Κακός σύνδεσμος', topothesia: 'javascript:alert(1)', stoixeia: [gidIfc(1, 1)] },
         { kleidi: 'd3', eidos: 'IfcDocumentReference', tautotita: null, onoma: 'Σχέδιο κολώνας', topothesia: 'https://example.com/k.pdf', stoixeia: [gidIfc(1, 0)] }] } : {}) });
-    vasi['dedomena3d/kolokytha/index'] = { sha: shaKeimenou(json), json };
+    vasi[`dedomena3d/${PROEPILOGI}/index`] = { sha: shaKeimenou(json), json };
   }
   const orofos = f => ({
     st: 'ok', badge: `${f}0,00`, note: `Σημείωση ${f}`, tab: { cols: ['Χώρος', 'τ.μ.'], rows: [[`Διαμέρισμα ${f}`, f * 10.5]] },
     ...(akinita ? { tab2: { t: 'Δόμηση ανά διαμέρισμα', cols: ['Διαμ.', 'ΔΟΜΗΣΗ'], rows: [[`K-QQ-${f}.01`, 62.2], [`K-QQ-${f}.02`, 61.4], ['Σύνολο Α', 123.6]], gr: [`apt-K-QQ-${f}.01`, `apt-K-QQ-${f}.02`, null] } } : {}),
     items: { dom: [{ g: 'P', s: 'a', p: [[-5, 0], [-2, 0], [-2, 10], [-5, 10]], a: 30, t: `Δ${f}`, i: { t: `Δόμηση ${f}`, st: 'ok', l: [`Εμβαδόν ${f}`] } }] },
   });
-  vasi['erga/kolokytha'] = {
-    ergo: JSON.stringify({ id: 'kolokytha', titlos: 'Δοκιμή', defFloor: 1, arxeia: ['katopsi.js', 'elegxos_nok.js'], orofoi: [1, 2].map(f => ({ f, name: `${f}ΟΣ`, bbox: [-5, 0, 5, 10] })) }),
+  vasi[`erga/${PROEPILOGI}`] = {
+    ergo: JSON.stringify({ id: PROEPILOGI, titlos: 'Δοκιμή', defFloor: 1, arxeia: ['katopsi.js', 'elegxos_nok.js'], orofoi: [1, 2].map(f => ({ f, name: `${f}ΟΣ`, bbox: [-5, 0, 5, 10] })) }),
     katopsi: JSON.stringify({ layers: [{ id: 'base', name: 'Κάτοψη', sw: '#999', key: 'κ', z: 1 }], floors: Object.fromEntries([1, 2].map(f => [f, { base: [{ k: 'wall', s: [[-5, 0, 5, 0, 5, 10, -5, 10, -5, 0]] }], texts: [], model: [] }])) }),
     elegxoi: { nok: JSON.stringify({
       id: 'nok', titlos: 'ΝΟΚ', syntomo: 'ΝΟΚ', defv: 'm', ekdoxes: [], nomos: {}, styles: { a: { f: '#8fd3ff', c: '#0a2540', w: 1 } },

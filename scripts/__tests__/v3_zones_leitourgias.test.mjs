@@ -1,7 +1,8 @@
-// ΖΩΝΕΣ-ΛΕΙΤ-01 (#494): ζώνη λειτουργίας από την άρθρωση και σύγκρουση ζώνης. Συνθετικά δεδομένα (όχι του έργου).
+// ΖΩΝΕΣ-ΛΕΙΤ-01: ζώνη λειτουργίας από την άρθρωση και σύγκρουση ζώνης. Συνθετικά δεδομένα (όχι του έργου).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  tomiMeTrigona,
   zoniApoArthrosi, vresSygkrouseisZonon, kyrtoPerivlima, vathosEpikalypsis, evrimataZonon,
   KANONAS_ZONI_STEREO, KANONAS_ZONI_ZONI, EIDOS_ZONIS, PROEPILOGES_ZONON,
 } from '../../public/v3/zones_leitourgias.js';
@@ -87,4 +88,26 @@ test('ευρήματα: ξεχωριστό είδος από τη σκληρή �
   assert.equal(ev.length, 1);
   assert.equal(ev[0].eidos, EIDOS_ZONIS);
   assert.match(ev[0].t, /ΚΑΡΕΚΛΑ/);
+});
+
+test('tomiMeTrigona: τομή, επαφή, ζώνη ολόκληρη μέσα στο στερεό, ζώνη σε οπή, κενή είσοδος', () => {
+  const kouti = ([x0, y0, z0, x1, y1, z1]) => {
+    const k = i => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0];
+    return [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]
+      .flatMap(([a, b, c, d]) => [a, b, c, a, c, d]).flatMap(k);
+  };
+  const zoni = { polygono: [[0, 0], [1, 0], [1, 1], [0, 1]], y: [0, 1] };
+  const r = tomiMeTrigona(zoni, kouti([0.8, 0.2, 0.3, 2, 0.6, 0.7]));
+  assert.ok(Math.abs(r.vathos - 0.2) < 1e-9 && Math.abs(r.dy - 0.4) < 1e-9, JSON.stringify(r));
+  assert.equal(tomiMeTrigona(zoni, kouti([1, 0, 0, 2, 1, 1])), null, 'επαφή');
+  assert.equal(tomiMeTrigona(zoni, kouti([3, -1, -1, 4, 2, 2])), null, 'η ημιευθεία κόβει δύο φορές, πάνω στη διαγώνιο της όψης');
+  // συμμετρικό γύρω από τη ζώνη: το κέντρο πέφτει πάνω στη διαγώνιο της όψης
+  assert.deepEqual(tomiMeTrigona(zoni, kouti([-1, -1, -1, 2, 2, 2])), { vathos: 0.5, dy: 1 });
+  assert.equal(tomiMeTrigona(zoni, [...kouti([-2, -2, -2, 3, 3, 3]), ...kouti([-1, -1, -1, 2, 2, 2])]), null, 'κοίλο στερεό');
+  for (const k of [[0.995, 0, 0, 2, 1, 1], [0, 0.995, 0, 1, 2, 1]]) {
+    assert.equal(tomiMeTrigona(zoni, kouti(k), { anoxi: 0.01 }), null, 'μισό εκατοστό μέσα στην ανοχή');
+    assert.ok(tomiMeTrigona(zoni, kouti(k), { anoxi: 0.001 }), 'το ίδιο με μικρότερη ανοχή');
+  }
+  assert.equal(tomiMeTrigona(zoni, []), null);
+  assert.equal(tomiMeTrigona(null, kouti([0, 0, 0, 1, 1, 1])), null);
 });

@@ -7,6 +7,7 @@ import { grigoroThemaV3, THESI_PANEL_PX, KEIMENA } from '../../public/v3/themata
 import { einaiPliktroNeouThematos, PLIKTRO_NEOU_THEMATOS } from '../../public/v3/grigoro_thema.js';
 import { energeiaPliktrou } from '../../public/v3/pliktra.js';
 import { DEXIA_STYL_PX } from '../../public/v3/meleti3d_selida.js';
+import { enosi } from '../../public/v3/koutia_modelou.js';
 
 function stoixeio(doc, tag) {
   const L = {};
@@ -55,6 +56,7 @@ function stise({ epilegmena = [], stoSimeio = null } = {}) {
       stoSimeio: () => stoSimeio,
       stoixeio: async (orofos, id) => { kliseis.push(['stoixeio', orofos, id]); sel = [{ orofos, id }]; },
       estiasi: () => { kliseis.push(['estiasi-epilogis']); return true; },
+      kouti: () => sel.map(x => v3.stoixeia(x.orofos)[x.id]?.bb || null).reduce(enosi, null),
     },
     kamera: { estiasi: () => kliseis.push(['estiasi-olon']) },
     eswteriko: { renderer: { domElement: cv }, camera: { matrixWorldInverse: { elements: I }, projectionMatrix: { elements: I }, updateMatrixWorld() {} } },

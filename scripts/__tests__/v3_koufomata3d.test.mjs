@@ -1,4 +1,4 @@
-// 3D-ΚΟΥΦ-01 (#51): ο οδηγός LOD κουφωμάτων του πυρήνα, σε συνθετικά δεδομένα (χωρίς browser και χωρίς πραγματικό GLB).
+// 3D-ΚΟΥΦ-01: ο οδηγός LOD κουφωμάτων του πυρήνα, σε συνθετικά δεδομένα (χωρίς browser και χωρίς πραγματικό GLB).
 import './v3_three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,7 +108,7 @@ test('ο πυρήνας το συνδέει lazy και το καθαρίζει 
   for (const s of ["import { koufomata3d } from './koufomata3d.js'", "typeof r.fortosiKonta === 'function'", 'ctx.koufomata?.katastrofi()', 'ctx.fortoseKonta = ']) assert.ok(p.includes(s), s);
 });
 
-// ΑΚΜΕΣ-ΚΟΥΦ-01 (#500, Refs #484): μοντέλο του polygonOffset όπως στο v3_akmes_offset (FOV 38°, 24 bit, 900 px).
+// ΑΚΜΕΣ-ΚΟΥΦ-01 (Refs): μοντέλο του polygonOffset όπως στο v3_akmes_offset (FOV 38°, 24 bit, 900 px).
 test('ΑΚΜΕΣ-ΚΟΥΦ-01: σε ξυστή γωνία το κοντινό πλαίσιο πίσω από τα φιλαράκια ΔΕΝ περνά μπροστά τους· συμπτωματικά μένει μπροστά από το μακρινό', () => {
   const n = 0.1, f = 2000, r = 2 ** -24, H = 900, fov = 38 * Math.PI / 180, rad = t => t * Math.PI / 180;
   const mAnaPx = d => d * 2 * Math.tan(fov / 2) / H;
@@ -121,5 +121,23 @@ test('ΑΚΜΕΣ-ΚΟΥΦ-01: σε ξυστή γωνία το κοντινό π�
   for (const d of [2, 6, 12]) for (const t of [0, 60, 80, 85, 88]) {
     assert.ok(!perna(OFFSET_KONTA, d, rad(t), 0.02), `d ${d}, θ ${t}°: πλαίσιο 2 εκ. πίσω μένει κρυμμένο`);
     for (const rolos of Object.keys(L.OFFSET_ROLOU)) assert.ok(pisw(OFFSET_KONTA, d, rad(t)) < pisw(L.OFFSET_ROLOU[rolos], d, rad(t)), `συμπτωματικό με «${rolos}»: το κοντινό μπροστά (d ${d}, θ ${t}°)`);
+  }
+});
+
+test('ΠΑΡ-01: το υλικό των κοντινών παίρνει αδιαφάνεια και χρώμα από τις κοινές σταθερές υλικού', async () => {
+  const { YLIKO_KONTA } = await import('../../public/v3/koufomata3d.js');
+  const S = await import('../../public/v3/stathera_ylikou.js');
+  assert.ok(Object.isFrozen(YLIKO_KONTA));
+  assert.deepEqual(YLIKO_KONTA, { adiafaneiaTzamiou: S.ADIAFANEIA_TZAMIOU, xromaXoris: S.XROMA_XORIS_YLIKO });
+  assert.deepEqual([S.ADIAFANEIA_TZAMIOU, S.XROMA_XORIS_YLIKO], [0.32, '#999999'], 'οι σημερινές προεπιλογές μένουν ίδιες');
+});
+
+test('elaxistoMs (ctx.parametroi): ο έλεγχος απόστασης τρέχει το πολύ μία φορά σε τόσα ms', async () => {
+  for (const [p, fortonei] of [[undefined, false], [{ elaxistoMs: 50 }, true]]) {
+    const { ctx } = neoCtx();
+    ctx.parametroi = p;
+    koufomata3d(ctx);
+    ctx.proSxediasi[0](100); await perimene();   // 100 ms μετά την αρχή
+    assert.equal(ctx.zitithike !== undefined, fortonei, `παράμετροι ${JSON.stringify(p)}`);
   }
 });

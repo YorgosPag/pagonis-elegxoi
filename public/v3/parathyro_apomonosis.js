@@ -1,4 +1,4 @@
-// 3D-ΑΠΟΜ-01 (#341): απομόνωση της επιλογής σε ΜΙΚΡΟ αιωρούμενο παράθυρο 3D, ενώ το κύριο 3D μένει όπως είναι
+// 3D-ΑΠΟΜ-01: απομόνωση της επιλογής σε ΜΙΚΡΟ αιωρούμενο παράθυρο 3D, ενώ το κύριο 3D μένει όπως είναι
 // (Revit «Selection Box», ArchiCAD «3D από επιλογή», BIMcollab «isolate in viewport»).
 //   · Δείχνει ΜΟΝΟ τα στοιχεία της λίστας [{orofos, id}]: όλη μια σκάλα (σύνολο → όλα τα μέρη, meri.js), ένα κούφωμα,
 //     πολλούς τοίχους. Ταυτότητες IFC (GlobalId / `goneas`), ποτέ όνομα (Κ-099, όπως το epilogi.js).
@@ -17,6 +17,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
 import { MINIMA_XORIS_EPILOGI, MINIMA_XORIS_GEOMETRIAS } from './minima_3d.js';
+import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { aploPlegma } from './ylika.js';
 
 export const FOV_APOMONOSIS = 38;
 export const MEGETHOS_PROEPILOGIS = Object.freeze({ w: 360, h: 300 });
@@ -173,8 +175,8 @@ export const titlosApomonosis = n => (n === 1 ? 'Απομόνωση · 1 στο�
  * Κομμάτι ενός φορτωμένου πλέγματος με ΜΟΝΟ τα στοιχεία `ids`, σε συντεταγμένες κόσμου (matrixWorld του πλέγματος).
  * Νέα, μικρή BufferGeometry (θέση, κάθετα, fid) ή null αν κανένα τρίγωνο. Το αρχικό πλέγμα δεν αλλάζει.
  */
-export function kommatiPlegmatos(plegma, ids) {
-  const g = plegma.geometry, pos = g.getAttribute('position');
+export function kommatiPlegmatos(pigiPlegma, ids) {
+  const plegma = aploPlegma(pigiPlegma), g = plegma.geometry, pos = g.getAttribute('position');
   const fa = g.getAttribute('fid') || g.getAttribute('_feature_id_0');
   if (!pos || !fa) return null;
   const fid = new Float32Array(fa.count);
@@ -223,8 +225,8 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) 
       if (!geo) continue;
       const tzami = !!o.userData?.tzami, xroma = o.userData?.vasiko?.color ?? o.material?.color;
       const mat = new THREE.MeshLambertMaterial({
-        color: xroma ? xroma.clone() : new THREE.Color('#999999'), flatShading: true, side: THREE.DoubleSide,
-        transparent: tzami, opacity: tzami ? 0.32 : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+        color: xroma ? xroma.clone() : new THREE.Color(XROMA_XORIS_YLIKO), flatShading: true, side: THREE.DoubleSide,
+        transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
       });
       const m = new THREE.Mesh(geo, mat);
       m.name = `apomonosi-${orofos}`;
@@ -404,7 +406,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
       $('.v3-apom-titlos').textContent = titlosApomonosis(skini.plithos);
       $('.v3-apom-keno').hidden = !!skini.kouti;
       megethos(); plaisio(); sxediase();
-      return skini.kouti ? skini.plithos : 0;   // #525: στοιχεία χωρίς τρίγωνα σε αυτή την προβολή = τίποτα να δείξει
+      return skini.kouti ? skini.plithos : 0;   // στοιχεία χωρίς τρίγωνα σε αυτή την προβολή = τίποτα να δείξει
     }
 
     return {
@@ -450,7 +452,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
 }
 
 /**
- * ΜΗΝ-ΑΠΟΜ-01 (#525): η εντολή «Απομόνωση» του viewer. lista = η ΤΡΕΧΟΥΣΑ επιλογή [{orofos, id}] (ό,τι κι αν την έκανε:
+ * ΜΗΝ-ΑΠΟΜ-01: η εντολή «Απομόνωση» του viewer. lista = η ΤΡΕΧΟΥΣΑ επιλογή [{orofos, id}] (ό,τι κι αν την έκανε:
  * 3D, δέντρο, πάνελ ιδιοτήτων, πίνακας, θέμα, όλα περνούν από το epilogi.js) · parathyro() = το παράθυρο του viewer (ένα) ·
  * minima = το μήνυμα του 3D (minima_3d.js). Χωρίς επιλογή: μήνυμα που σβήνει μόνο του, το παράθυρο δεν ανοίγει.
  * → πόσα στοιχεία δείχνει (0 = τίποτα).

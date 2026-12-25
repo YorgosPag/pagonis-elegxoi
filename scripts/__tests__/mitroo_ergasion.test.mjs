@@ -1,4 +1,4 @@
-// ΜΗΤΡ-ΕΡΓ-01 (#688) / ΜΗΤΡ-ΕΡΓ-02 (#700): ψεύτικο gh, κανένα δίκτυο.
+// ΜΗΤΡ-ΕΡΓ-01 / ΜΗΤΡ-ΕΡΓ-02: ψεύτικο gh, κανένα δίκτυο.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
@@ -109,7 +109,7 @@ describe('μητρώο εργασιών', () => {
     assert.ok(g.bodies[0].length > 8000);
   });
 
-  // ΜΗΤΡ-ΕΡΓ-02 (#700)
+  // ΜΗΤΡ-ΕΡΓ-02
   test('σύνοψη στην αρχή: πλήθη ανοιχτών / κλειστών εισιτηρίων και PR ανά repo, πριν από τα ολοκληρωμένα', () => {
     const b = ftiaxeBody(PR, { anoixta: anoixtaGia() });
     assert.match(b, /\| elegxoi \| 113 \| 1 \| 1 \| 239 \| 2 \| 332 \| 15 \|/);

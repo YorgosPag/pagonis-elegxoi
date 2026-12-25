@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium, klasiko3D, neesProepiloges } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const HTML = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
@@ -32,7 +33,9 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // ADR-0017 (σημεία 9, 10): το «⋯» του κινητού πάνω στα ίδια κουμπιά· καθαρό UI, χωρίς 3D.
   'ergaleia_kinitou',
   // ΠΛΟΗΓ-ΑΚΙΝ-01 (#560): η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
-  'kodikos_akinitou'].map(m => `/v3/${m}.js`));
+  'kodikos_akinitou',
+  // Το κουτί στοιχείου όπως γράφτηκε στο μοντέλο (import από το karfitses)· καθαρή λογική, χωρίς 3D.
+  'koutia_modelou'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
 const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
@@ -54,7 +57,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI, #393) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou'];
+const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {
@@ -68,7 +71,7 @@ function grafimaImport(arxi) {
   }
   return eidame;
 }
-test('KATOPSI: τα dedomena3d / idiotites_ifc (βορράς από το IFC) δεν κάνουν import το three, ούτε έμμεσα', () => {
+test('KATOPSI: όσα γράφει το DEDOMENA_KATOPSIS δεν κάνουν import το three, ούτε έμμεσα', () => {
   for (const m of DEDOMENA_KATOPSIS) {
     assert.ok(KATOPSI.has(`/v3/${m}.js`), `${m} στη λίστα της κάτοψης`);
     const g = grafimaImport(join(PUBLIC, 'v3', `${m}.js`));
@@ -103,7 +106,7 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     assert.ok(s.zitithikan.includes('/v3/pyrinas.js') && !s.zitithikan.includes(LIB), 'τα v3, όχι η παλιά βιβλιοθήκη');
     // V3-ΠΡΟΕΠ-01: με «Όλο» (νέα προεπιλογή) φορτώνουν όλοι οι όροφοι· με «Ως εδώ» μόνο ο όροφος που φαίνεται
     const neo = await neesProepiloges(s);
-    assert.ok(s.zitithikan.includes('/__vasi/montela/kolokytha/1') && (neo || !s.zitithikan.includes('/__vasi/montela/kolokytha/2')), 'μόνο ο όροφος που φαίνεται');
+    assert.ok(s.zitithikan.includes(`/__vasi/montela/${PROEPILOGI}/1`) && (neo || !s.zitithikan.includes(`/__vasi/montela/${PROEPILOGI}/2`)), 'μόνο ο όροφος που φαίνεται');
     assert.equal(await keimeno(s, '#v3name'), '1ος όροφος');
     assert.equal(new URL(await s.trexe('return location.href;')).searchParams.get('provoli'), '3d');
     await klasiko3D(s);   // V3-ΠΡΟΕΠ-01: Ως εδώ · Επίπεδα · Ορθογραφική, όπως το μετρά το τεστ
@@ -189,8 +192,8 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
 });
 
 test('όροφος που δεν ταιριάζει με το αποτύπωμά του (sha256) → μήνυμα, όχι εμφάνιση', EPILOGES, async () => {
-  const vasi = pseytikiVasi(), d = JSON.parse(vasi['montela/kolokytha/1']);
-  vasi['montela/kolokytha/1'] = JSON.stringify({ ...d, sha: '0'.repeat(64) });
+  const vasi = pseytikiVasi(), d = JSON.parse(vasi[`montela/${PROEPILOGI}/1`]);
+  vasi[`montela/${PROEPILOGI}/1`] = JSON.stringify({ ...d, sha: '0'.repeat(64) });
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, query: '?provoli=3d' });
   try {
     await s.perimene(`/δεν ταιριάζει με το αποτύπωμά του/.test(document.querySelector('#v3msg').textContent) && !document.querySelector('#v3msg').hidden`);

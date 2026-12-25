@@ -109,6 +109,10 @@
   --fs-pykn:var(--fs-sm)
 }
 
+/* Έντονο κείμενο = semibold (ADR-0018 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
+   modules που βγάζουν <b> (v3/morfopoiisi.js, v3/pinakes_selidas.js)· οι κανόνες των σελίδων με κλάση και στοιχείο υπερισχύουν. */
+.k-entono{font-weight:var(--fw-semibold)}
+
 /* ---- 3. Κουμπιά: .k-btn (δευτερεύον), .k-btn--kyrio, .k-btn--kindynos ---- */
 .k-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
@@ -131,6 +135,8 @@
 .k-btn--kindynos:hover{filter:brightness(.9)}
 .k-btn--pykno{min-height:32px;padding:var(--pykn-pykni);font-size:var(--fs-xs)}
 @media (pointer:coarse){.k-btn--pykno{min-height:var(--touch)}}
+/* Για modules με inline ύψος: min-height:max(30px,var(--stoxos-afis,0px)) (ADR-0017: στόχος αφής ≥ 44 px) */
+@media (pointer:coarse){:root{--stoxos-afis:var(--touch)}}
 @media (prefers-reduced-motion:reduce){.k-btn{transition:none}}
 
 /* ---- 4. Κέλυφος: επάνω γραμμή κοινή στις δύο σελίδες (εισιτήριο 117, φάση 1· λογική στο kelyfos.js) ----
@@ -161,6 +167,7 @@
 .k-kelyfos-pdf,.k-kelyfos-omada{min-height:32px}
 .k-kelyfos-deksia{position:relative}
 .k-kelyfos-logariasmos{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--on-sea-mute);border-radius:50%;background:transparent;color:var(--on-sea);font:var(--fw-semibold) var(--fs-xs)/1 var(--font-head);cursor:pointer}
+@media (pointer:coarse){.k-kelyfos-pdf,.k-kelyfos-omada{min-height:var(--touch);min-width:var(--touch)}.k-kelyfos-logariasmos{width:var(--touch);height:var(--touch)}}
 .k-kelyfos-logariasmos:hover{background:var(--on-sea-veil0)}
 .k-kelyfos-logariasmos:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .k-pop{position:fixed;top:var(--kelyfos-ypsos);right:var(--sp-2);z-index:60;display:flex;flex-direction:column;gap:var(--sp-1);min-width:200px;max-width:min(320px,92vw);margin:0;padding:var(--sp-2);list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sk-3)}
@@ -204,7 +211,7 @@
 .k-seg-epilogi:first-child{border-left:0}
 .k-seg-epilogi:hover{background:var(--hover)}
 .k-seg-epilogi:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-.k-seg-epilogi[aria-checked="true"],.k-seg-epilogi[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);font-weight:var(--fw-bold);box-shadow:inset 0 0 0 1px var(--sky)}
+.k-seg-epilogi[aria-checked="true"],.k-seg-epilogi[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);font-weight:var(--fw-semibold);box-shadow:inset 0 0 0 1px var(--sky)}
 .k-seg-epilogi[aria-checked="true"]::before,.k-seg-epilogi[aria-pressed="true"]::before{content:"\2713"}
 .k-seg-epilogi:disabled{opacity:.5;cursor:not-allowed}
 @media (pointer:coarse){.k-seg-epilogi{min-height:var(--touch)}}
@@ -256,6 +263,18 @@
 .k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{height:32px}
 .k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
 .k-pinakas tbody tr:hover{background:var(--hover)}
+/* ADR-0018 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
+   ίδια από τον πίνακα ή από το 3D· σειρά που πατιέται (tabindex ή aria-selected) = στόχος αφής. */
+.k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
+.k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
+.k-pinakas tbody tr[aria-selected="true"]>:first-child{box-shadow:inset 3px 0 0 var(--focus)}
+/* Λειτουργία υψηλής αντίθεσης: ο browser σβήνει το box-shadow και το φόντο, άρα η επιλογή θέλει περίγραμμα
+   με χρώμα συστήματος (CSS Color Adjustment 1, «Forced Colors Mode»)· διπλό όταν η σειρά έχει και την εστίαση. */
+@media (forced-colors:active){
+  .k-pinakas tbody tr[aria-selected="true"]{outline:2px solid Highlight;outline-offset:-2px}
+  .k-pinakas tbody tr[aria-selected="true"]:focus-visible{outline:6px double Highlight;outline-offset:-6px}
+}
+@media (pointer:coarse){.k-pinakas[data-pykn] tbody tr[tabindex]>*,.k-pinakas[data-pykn] tbody tr[aria-selected]>*{height:var(--touch)}}
 @media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
 
 /* Πεδίο φόρμας (input / select / textarea), ADR-0017 (εισιτήριο 639): ίδιο ύψος με το .k-btn--pykno, ορατή εστίαση, στόχος αφής. */
@@ -299,6 +318,10 @@
 .k-menou-lista button:disabled{opacity:.5;cursor:not-allowed}
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
+
+/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0018, σημείο 2).
+   Το περίγραμμα --sky ξεχωρίζει και στο σκοτεινό θέμα, όπου το --sea μοιάζει με το --card. */
+.k-epilogi[aria-selected="true"]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
 
 /* ---- 7. Ομαλό άνοιγμα / κλείσιμο αναδυόμενων (ADR-0017, σημείο 11) ----
    Η λογική μένει στο [hidden]: το display αλλάζει με allow-discrete, ώστε να φαίνεται και το κλείσιμο. Όσο κλείνει δεν πατιέται.

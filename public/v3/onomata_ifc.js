@@ -171,7 +171,12 @@ export function onomataPinaka(omades, { texnika = false } = {}) {
 
 // ─── Όροφοι ───────────────────────────────────────────────────────────────────────────────────────────
 
-/** Οι όροφοι του index κατά στάθμη (bbox[2] = κάτω Z), όχι αλφαβητικά → [{id, onoma, stathmi}]. */
+/**
+ * Οι όροφοι κατά στάθμη, όχι αλφαβητικά → [{id, onoma, stathmi}]. Η στάθμη διαβάζεται από τη ΘΕΣΗ 2 του bbox.
+ * Προσοχή στη σύμβαση: το bbox του index του μοντέλου 3D (pagonis-bim) είναι [minx, miny, minz, maxx, maxy, maxz]
+ * σε συντεταγμένες σελίδας με Y προς τα πάνω, άρα εκεί η στάθμη είναι το bbox[1] (το bbox[2] είναι βάθος κάτοψης).
+ * Γι' αυτό η σελίδα ΔΕΝ δίνει το index όπως είναι: φτιάχνει bbox [0, 0, στάθμη] με στάθμη = stathmes.L, αλλιώς bbox[1].
+ */
 export function orofoiKataStathmi(index) {
   const l = Array.isArray(index?.orofoi) ? index.orofoi : [];
   return l.filter(o => o && o.id != null).map((o, i) => ({ id: String(o.id), onoma: String(o.onoma ?? o.id), stathmi: Array.isArray(o.bbox) && Number.isFinite(o.bbox[2]) ? o.bbox[2] : null, i }))

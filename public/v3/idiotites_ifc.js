@@ -1,5 +1,5 @@
-// ΣΥΓ-03 (#357, «ΣΥΓ-3D — ✅ ΕΓΚΡΙΘΗΚΕ»): ιδιότητες IFC στο 3D, όπως Autodesk Viewer Properties · Navisworks Find Items /
-// Search Sets · BIMcollab Smart Views. Τρία μέρη, όλα καθαρή λογική πάνω στη μορφή του ΣΥΓ-Δ (pagonis-bim #53:
+// ΣΥΓ-03 («ΣΥΓ-3D — ✅ ΕΓΚΡΙΘΗΚΕ»): ιδιότητες IFC στο 3D, όπως Autodesk Viewer Properties · Navisworks Find Items /
+// Search Sets · BIMcollab Smart Views. Τρία μέρη, όλα καθαρή λογική πάνω στη μορφή του ΣΥΓ-Δ (pagonis-bim,
 // `dedomena_3d_<όροφος>.json`, σχήμα dedomena_3d_orofos.schema.json, ekdosi_sxhmatos 1):
 //   1. πίνακας ιδιοτήτων: ΟΛΑ τα Pset / Qto του στοιχείου, ανά ομάδα (pinakasIdiotiton, idiotitesEpipedes)·
 //   2. αναζήτηση κατά ιδιότητα: κανόνες «ιδιότητα · τελεστής · τιμή», ΚΑΙ / Ή (anazitisi) → [{orofos, gid}] → στοιχεία
@@ -251,7 +251,7 @@ export function diathesimesIdiotites(dedomena) {
 
 /**
  * Από τα αποτελέσματα (GlobalId) στα στοιχεία του 3D: [{orofos, id}] για το v3.epilogi.polla και το δέντρο. Ένα στοιχείο
- * της προβολής μπορεί να έχει gid = λίστα (#46): επιλέγεται αν ΕΝΑ από τα GlobalId του είναι στα αποτελέσματα.
+ * της προβολής μπορεί να έχει gid = λίστα: επιλέγεται αν ΕΝΑ από τα GlobalId του είναι στα αποτελέσματα.
  * @param featsOrofou (orofos) → τα features του GLB του ορόφου (v3.stoixeia) · @param apotelesmata [{orofos, gid}] ή [gid]
  * @param oloiOrofoi οι όροφοι όπου ψάχνεται GlobalId χωρίς όροφο (π.χ. σταθερή επιλογή με στοιχείο που δεν βρέθηκε)
  * → {stoixeia: [{orofos, id}], xoris3d: [gid]} (xoris3d = GlobalId χωρίς στοιχείο στους ορόφους που δόθηκαν)

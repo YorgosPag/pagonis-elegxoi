@@ -1,4 +1,4 @@
-// ΚΙΝ-02 βήμα 2 (#528): ρολά και πατζούρια από το πεδίο `arth` (μορφή της `glb-arthroseis`, pagonis-bim ΚΙΝ-01-Α / PR #351).
+// ΚΙΝ-02 βήμα 2: ρολά και πατζούρια από το πεδίο `arth` (μορφή της `glb-arthroseis`, pagonis-bim ΚΙΝ-01-Α / PR).
 // Συνθετικά fixtures (ADR-0007), πραγματικό three του vendor, χωρίς browser.
 import './v3_three.mjs';
 import test from 'node:test';
@@ -168,7 +168,8 @@ test('όροφοι: pros(1) κινεί ομαλά με raf· μειωμένη κ
   const c = S.skiastraOrofon({ THREE, v3, raf: R.raf, diarkeia: 400 });
   assert.equal(c.plithos(), 2);
   c.pros(1);
-  assert.equal(c.timi(), 0);                               // τίποτα πριν από το πρώτο καρέ
+  assert.equal(c.timi(), null);                            // πριν από το πρώτο καρέ: οι αρχικές θέσεις (DefaultValue 0 και 0,5)
+  assert.deepEqual(ys(m, 1), [0, 2.2]);
   const kare = R.trexe();
   assert.ok(kare > 10, `καρέ ${kare}`);
   assert.equal(c.timi(), 1);
@@ -256,7 +257,7 @@ test('ΚΙΝ-04: πρόγονος που λείπει από τα features ⇒ �
   assert.equal(r.choris[1].plithos, 17);   // με κουρτίνα (+1 μέρος): ο ανώτερος πρόγονος, όχι η κουρτίνα
 });
 
-test('#732 vresSkiastra: κόμβος κουρτίνας χωρίς γεωμετρία ⇒ μία γραμμή ανά ρολό· παλιό ευρετήριο ⇒ όπως πριν', async () => {
+test('vresSkiastra: κόμβος κουρτίνας χωρίς γεωμετρία ⇒ μία γραμμή ανά ρολό· παλιό ευρετήριο ⇒ όπως πριν', async () => {
   const { diloseGoneis } = await import('../../public/v3/meri.js');
   const m = (gid, goneas) => ({ n: gid, gid, goneas, ifc: 'IfcShadingDevice.USERDEFINED' });
   const feats = () => [m('kouti', 'R'), m('fyllo1', 'K'), m('fyllo2', 'K')];

@@ -2,7 +2,7 @@
 // Μόνο συνθετικά δεδομένα· ψεύτικος v3 και ψεύτικο THREE (χωρίς WebGL).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bbAkinitou, elegxosEkdosis, oriaXoron, plaisioMeletis, prosartise, seV3, stathmiDapedou, thesiOmadas } from '../../public/v3/stroseis_meletis.js';
+import { bbAkinitou, elegxosEkdosis, oriaXoron, plaisioMeletis, prosartise, seV3, stathmiDapedou, taytisiDomation, thesiOmadas } from '../../public/v3/stroseis_meletis.js';
 import { plaisioMeleti3d, XROMATA_EKDOSIS } from '../../public/v3/meleti3d_selida.js';
 
 const A = 'a'.repeat(64), B = 'b'.repeat(64);
@@ -15,7 +15,9 @@ test('έλεγχος έκδοσης: ίδιο sha256 ⇒ «ίδια»· άλλο
   assert.equal(alli.katastasi, 'alli');
   assert.match(alli.minima, /η μελέτη βγήκε από άλλη έκδοση του μοντέλου/);
   assert.match(alli.minima, /ALLO\.ifc/);
-  assert.equal(elegxosEkdosis(par, { pigi_ifc: { sha256: B } }).katastasi, 'alli', 'και από το pigi_ifc');
+  // ΑΝΕΒ-ΑΡΘ-01: το pigi_ifc είναι το IFC του εμπλουτισμού, όχι της γεωμετρίας: ποτέ «ίδια» από αυτό
+  assert.equal(elegxosEkdosis(par, { pigi_ifc: { sha256: A } }).katastasi, 'agnosti', 'όχι από το pigi_ifc');
+  assert.equal(elegxosEkdosis(par, { pigi: { sha256: A }, pigi_ifc: { sha256: B } }).katastasi, 'idia', 'άλλο IFC εμπλουτισμού');
   const ag = elegxosEkdosis(par, { pigi: { eggrafo: 'ALLO.ifc' } });
   assert.equal(ag.katastasi, 'agnosti');
   assert.match(ag.minima, /Δεν επιβεβαιώνεται η έκδοση/);
@@ -70,6 +72,45 @@ test('πλαίσιο χωρίς δοσμένο: ευθυγράμμιση του 
   const no = plaisioMeletis({ rooms: [] }, XOROI, {});
   assert.equal(no.ok, false);
   assert.match(no.minima, /δεν τοποθετούνται/);
+});
+
+// ψεύτικο GLB χώρων με δωμάτια: ακίνητο που φτάνει ως τη μέση της μεσοτοιχίας και περιέχει ημιυπαίθριο, άρα το κέντρο
+// του δεν είναι το κέντρο των δωματίων. Μελέτη: δύο δωμάτια 3 × 4 μ. (x 0..300 και 300..600, y 0..400 εκ.)· στο μοντέλο
+// βρίσκονται με x0 = 20, y0 = 30 (μ.), z glTF = −Y.
+const DOM = {
+  paragogi: { global_id: 'AK' },
+  rooms: [
+    { global_id: 'R1', p: [[0, 0], [300, 0], [300, 400], [0, 400]] },
+    { global_id: 'R2', p: [[300, 0], [600, 0], [600, 400], [300, 400]] },
+    { p: [[600, 0], [700, 0], [700, 100], [600, 100]] },
+  ],
+};
+const XOROI_DOM = [
+  { kod: 'AK-1', gid: 'AK', bb: [19.875, 3, -34.25, 28.5, 5.85, -29.75] },   // ως τη μέση της μεσοτοιχίας + ημιυπαίθριος δεξιά
+  { kod: 'AK-1 ΔΩΜ-1', eidos: 'ΔΩΜΑΤΙΟ', zoni: 'AK-1', gid: 'R1', bb: [20, 3, -34, 23, 5.85, -30] },
+  { kod: 'AK-1 ΔΩΜ-2', eidos: 'ΔΩΜΑΤΙΟ', zoni: 'AK-1', gid: 'R2', bb: [23, 3, -34, 26, 5.85, -30] },
+];
+
+test('πλαίσιο με δωμάτια στο GLB χώρων: ταύτιση δωματίου με δωμάτιο, όχι κέντρο του ακινήτου', () => {
+  const pl = plaisioMeletis(DOM, XOROI_DOM, {});
+  assert.deepEqual([pl.ok, pl.pigi, pl.zevgi, r3(pl.x0), r3(pl.y0), pl.stathmi], [true, 'domatia', 2, 20, 30, 3]);
+  assert.deepEqual(seV3(pl, 300, 200).map(r3), [23, 3, -32], 'ο κοινός τοίχος των δύο δωματίων στη θέση του');
+  const pal = plaisioMeletis(DOM, XOROI_DOM.slice(0, 1), {});
+  assert.equal(pal.pigi, 'eythygrammisi', 'χωρίς δωμάτια στο GLB: η παλιά ευθυγράμμιση');
+  assert.notEqual(r3(pal.x0), 20, 'και η παλιά απέχει, γιατί το ακίνητο έχει ημιυπαίθριο');
+  assert.equal(plaisioMeletis(DOM, XOROI_DOM, { plaisio: { x0: 1, y0: 2 } }).pigi, 'parametros', 'δοσμένο πλαίσιο υπερισχύει');
+});
+
+test('ταύτιση δωματίων: η διάμεσος αγνοεί ένα δωμάτιο εκτός θέσης· στάθμη από τα δωμάτια αν λείπει το ακίνητο', () => {
+  const lathos = { kod: 'AK-1 ΔΩΜ-3', eidos: 'ΔΩΜΑΤΙΟ', gid: 'R3', bb: [26.55, 3, -31, 27.55, 5.85, -30] };   // 55 εκ. έξω
+  const D3 = { ...DOM, rooms: [...DOM.rooms.slice(0, 2), { global_id: 'R3', p: [[600, 0], [700, 0], [700, 100], [600, 100]] }] };
+  const t = taytisiDomation(D3, [...XOROI_DOM, lathos], 100);
+  assert.deepEqual([t.zevgi, r3(t.x0), r3(t.y0)], [3, 20, 30]);
+  const pl = plaisioMeletis({ rooms: DOM.rooms }, XOROI_DOM.slice(1), { ffl: null });
+  assert.deepEqual([pl.pigi, pl.stathmi], ['domatia', 3]);
+  assert.equal(plaisioMeletis(DOM, XOROI_DOM, { ffl: 3.1 }).stathmi, 3.1, 'η FFL του ορόφου όπως πριν');
+  assert.equal(taytisiDomation({ rooms: [{ global_id: 'R1' }] }, XOROI_DOM, 100), null, 'δωμάτιο χωρίς πολύγωνο');
+  assert.equal(taytisiDomation(DOM, [], 100), null);
 });
 
 test('προσάρτηση: η ομάδα παίρνει θέση / κλίμακα και μπαίνει μέσω v3.stroseis.vale', () => {

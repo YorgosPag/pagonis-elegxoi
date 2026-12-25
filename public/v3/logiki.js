@@ -107,7 +107,7 @@ export function anoixtaStoixeia(thesi, deiktes, fid, anoxi) {
 }
 
 /**
- * ΤΟΜΗ-DEB-01 (#585): debounce με leading και trailing, όπως το debounce του lodash. Η πρώτη κλήση μιας ριπής
+ * ΤΟΜΗ-DEB-01: debounce με leading και trailing, όπως το debounce του lodash. Η πρώτη κλήση μιας ριπής
  * εκτελείται αμέσως (καμία καθυστέρηση στη μεμονωμένη αλλαγή). Οι επόμενες, ως ms από την τελευταία, μαζεύονται σε
  * ΜΙΑ κλήση στο τέλος της ριπής, με τα τελευταία ορίσματα. flush(): η εκκρεμής κλήση τώρα· cancel(): πετιέται.
  */
@@ -162,7 +162,7 @@ export function tairiazei(keimeno, erotisi) {
 }
 
 /**
- * 3D-ΔΕΝΤΡΟ-01 (#45): ΠΟΥ ταιριάζει η αναζήτηση μέσα στο κείμενο, με τον ίδιο κανόνα με το `tairiazei` (χωρίς τόνους,
+ * 3D-ΔΕΝΤΡΟ-01: ΠΟΥ ταιριάζει η αναζήτηση μέσα στο κείμενο, με τον ίδιο κανόνα με το `tairiazei` (χωρίς τόνους,
  * χωρίς πεζά / κεφαλαία, κάθε λέξη της αναζήτησης). → [[apo, eos], …] στο ΑΡΧΙΚΟ κείμενο (eos αποκλειστικό), με σειρά,
  * ενωμένα όπου επικαλύπτονται· [] αν καμία λέξη δεν βρίσκεται. Για τονισμό (<mark>) στα αποτελέσματα, όπως Navisworks / VS Code.
  */
@@ -193,7 +193,7 @@ export function kommatiaTairiasmatos(keimeno, erotisi) {
 export const etiketa = f => (f && (f.kod || f.n)) || '—';
 
 /**
- * ΕΠΙΛ-GID-01 (#281): το αναγνώσιμο σήμα του στοιχείου (IFC `Tag`, π.χ. «Κ2.01»), όταν το γράφει ο εμπλουτισμός (`tag`).
+ * ΕΠΙΛ-GID-01: το αναγνώσιμο σήμα του στοιχείου (IFC `Tag`, π.χ. «Κ2.01»), όταν το γράφει ο εμπλουτισμός (`tag`).
  * Το όνομα (`n`) είναι ο τύπος και επαναλαμβάνεται· το σήμα ξεχωρίζει το στοιχείο στα μάτια, η επιλογή μένει στο GlobalId.
  */
 export const simaStoixeiou = f => (f && typeof f.tag === 'string' && f.tag.trim()) || '';
@@ -208,7 +208,7 @@ export const etiketaMeSima = f => {
 export const epipedoStoixeiou = f => (f && f.ly) || '—';
 
 /**
- * 3D-HOVER-01 (#48) / ΚΑΤ-HOVER-01 (#263): «Πλάκα εξώστη · ΦΕΡΩΝ · 5ος» = όνομα / κωδικός, κατηγορία (επίπεδο του δέντρου),
+ * 3D-HOVER-01 / ΚΑΤ-HOVER-01: «Πλάκα εξώστη · ΦΕΡΩΝ · 5ος» = όνομα / κωδικός, κατηγορία (επίπεδο του δέντρου),
  * όροφος. Το ΙΔΙΟ κείμενο στην ετικέτα του 3D (perasma.js) και της κάτοψης (perasma_katopsis.js). Κενό χωρίς στοιχείο.
  */
 export function keimenoPerasmatos(f, onomaOrofou) {
@@ -225,7 +225,7 @@ export const ORIO_BCF = 1000;
 
 /**
  * Τα GlobalId ενός στοιχείου ως λίστα. Στο πραγματικό μοντέλο ένα στοιχείο της προβολής μπορεί να είναι ενωμένα κομμάτια
- * με `gid` = λίστα από GlobalId (#46)· το BCF 3.0 (Components/Visibility/Exceptions) θέλει ΕΝΑ IfcGuid ανά component.
+ * με `gid` = λίστα από GlobalId· το BCF 3.0 (Components/Visibility/Exceptions) θέλει ΕΝΑ IfcGuid ανά component.
  */
 export function gidLista(gid) {
   if (typeof gid === 'string') return gid ? [gid] : [];
@@ -431,10 +431,10 @@ export function protasiOnomatos(tomi, gramma) {
   return 'Όψη';
 }
 
-// 3D-ΦΙΝ-01 (#88): ρόλος στρώσης από το όνομα του υλικού του IFC (extras.yliko του GLB, Κ-099), με τα προθέματα της κοινής
+// 3D-ΦΙΝ-01: ρόλος στρώσης από το όνομα του υλικού του IFC (extras.yliko του GLB, Κ-099), με τα προθέματα της κοινής
 // βιβλιοθήκης υλικών (Κ-028 / Κ-077: ΦΕΡ_, ΤΟΙΧ_, ΜΟΝ_, ΔΑΠ_, ΛΙΘ_ …). Δίχτυ ασφαλείας για z-fighting: όταν δύο όψεις πέσουν
 // στο ίδιο επίπεδο, το φινίρισμα σχεδιάζεται μπροστά από τη μόνωση και η μόνωση μπροστά από τον φέροντα. Δεν κρύβει
-// πραγματικές επικαλύψεις: αυτές τις αναφέρει ο έλεγχος του μοντέλου (pagonis-bim #107).
+// πραγματικές επικαλύψεις: αυτές τις αναφέρει ο έλεγχος του μοντέλου.
 const FINIRISMA = /ΧΡΩΜΑ|ΣΟΒΑ|ΠΛΑΚΑΚΙ|ΜΑΡΜΑΡ|ΕΠΙΣΤΡΩΣ|ΕΠΕΝΔΥΣ|ΕΠΙΧΡΙΣ|ΠΛΑΚΙΔ|ΓΡΑΝΙΤ|ΠΑΡΚΕ|ΜΩΣΑΙΚ|ΤΣΙΜΕΝΤΟΚΟΝΙ/;
 const MONOSI = /^ΜΟΝ_|^ETICS|ΜΟΝΩΣ|ΣΤΕΓΑΝ|\bEPS\b|\bXPS\b|_EPS|_XPS|ΠΕΤΡΟΒΑΜΒ|ΥΑΛΟΒΑΜΒ|ΑΦΡΟΥΘΑΝ/;
 
@@ -465,7 +465,7 @@ export function offsetStrosis(yliko) {
   return { polygonOffset: true, polygonOffsetFactor, polygonOffsetUnits };
 }
 
-// 3D-ΦΙΝ-01 (#88, μέρος 2): φινίρισμα μόνο από κοντά. Κριτήριο = μέγεθος στην οθόνη (μ. ανά pixel στο σημείο), όπως το
+// 3D-ΦΙΝ-01 (μέρος 2): φινίρισμα μόνο από κοντά. Κριτήριο = μέγεθος στην οθόνη (μ. ανά pixel στο σημείο), όπως το
 // «screen size» LOD των μεγάλων viewers: δουλεύει ίδια σε προοπτική και ορθογραφική και σε κάθε μέγεθος οθόνης. Με FOV 38° και
 // οθόνη ~900 px, 0,015 μ./px ≈ 20 μ. απόσταση και 0,025 μ./px ≈ 33 μ.· εκεί μια στρώση 2–3 εκ. πιάνει κάτω από 2 px.
 // Ανάμεσα στα δύο όρια η στρώση σβήνει σταδιακά (διάστικτη διαφάνεια, χωρίς ταξινόμηση), άρα χωρίς «πήδημα» στην εικόνα.
@@ -482,11 +482,15 @@ export function oratotitaFinirismatos(mAnaPx, lod = LOD_FINIRISMATOS) {
 /** Για την ακτίνα επιλογής: η στρώση «υπάρχει» όσο φαίνεται τουλάχιστον μισή (το μέσο της διάστικτης μετάβασης). */
 export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinirismatos(mAnaPx, lod) >= 0.5;
 
-// 3D-ΦΙΝ-01 (#123): δίχτυ ασφαλείας του «φινίρισμα μόνο από κοντά». Ένα φινίρισμα σβήνει από μακριά ΜΟΝΟ αν από κάτω/πίσω του
+// 3D-ΦΙΝ-01: δίχτυ ασφαλείας του «φινίρισμα μόνο από κοντά». Ένα φινίρισμα σβήνει από μακριά ΜΟΝΟ αν από κάτω/πίσω του
 // υπάρχει βασικό στοιχείο (αλλιώς είναι το μόνο που ορίζει την επιφάνεια, π.χ. μπαλκόνι χωρίς πλάκα, και μένει πάντα ορατό).
-/** Κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες). */
-const ELAXISTO_EMVADO_OPSIS = 0.05;
-export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30 });
+/**
+ * Προεπιλογές της κάλυψης φινιρίσματος (σχεδιαστικές τιμές): epikalypsi / apostasi όπως στην kalymmenaFinirismata·
+ * elaxistoEmvadoOpsis: κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες).
+ */
+export const PROEPILOGES_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30, elaxistoEmvadoOpsis: 0.05 });
+const ELAXISTO_EMVADO_OPSIS = PROEPILOGES_FINIRISMATOS.elaxistoEmvadoOpsis;
+export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: PROEPILOGES_FINIRISMATOS.epikalypsi, apostasi: PROEPILOGES_FINIRISMATOS.apostasi });
 
 /**
  * Ποια στοιχεία-φινίρισμα καλύπτονται από βάση. `stoixeia`: [{ id, bb: [x0,y0,z0,x1,y1,z1] σε μέτρα, vasi: έχει στρώση βάσης,
@@ -495,7 +499,7 @@ export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0
  * προβολή κατά τον κάθετο άξονα και απέχει κατά τον άξονα αυτόν ≤ `apostasi` μ. Υπολογίζεται μία φορά στη φόρτωση.
  * Επιστρέφει Set με τα id που επιτρέπεται να σβήνουν από μακριά.
  */
-export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPSI_FINIRISMATOS) {
+export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi, elaxistoEmvadoOpsis = ELAXISTO_EMVADO_OPSIS } = KALYPSI_FINIRISMATOS) {
   const ok = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite) && b[3] >= b[0] && b[4] >= b[1] && b[5] >= b[2];
   const vaseis = stoixeia.filter(e => e.vasi && ok(e.bb));
   const kalymmena = new Set();
@@ -507,9 +511,9 @@ export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPS
     const emvado = mikos[a] * mikos[b];
     // `ep` (προαιρετικό): εμβαδά όψεων [−x,+x,−y,+y,−z,+z] σε m². Με αυτό, το φινίρισμα καλύπτεται μόνο αν οι βάσεις έχουν
     // όψη προς τις ίδιες δύο κατευθύνσεις του κάθετου άξονα. Η μέτρηση κρατά ΕΠΙΤΗΔΕΣ το πρόσημο της φοράς των τριγώνων:
-    // #123: η ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_04 έχει κάτω όψη στο y=2,85 αλλά με ανάποδη φορά (κάθετη +y), οπότε με FrontSide (τομές) κόβεται από
+    // η ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_04 έχει κάτω όψη στο y=2,85 αλλά με ανάποδη φορά (κάθετη +y), οπότε με FrontSide (τομές) κόβεται από
     // κάτω· την ορατή κάτω όψη έχει μόνο το χρώμα ⇒ το χρώμα δεν πρέπει να σβήνει. Το εμβαδό είναι ανά στοιχείο (όχι τοπικό).
-    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= ELAXISTO_EMVADO_OPSIS ? epikalypsi * f.ep[k] : 0) : null;
+    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= elaxistoEmvadoOpsis ? epikalypsi * f.ep[k] : 0) : null;
     const exoun = [0, 0];
     let kalyptetai = false;
     for (const v of vaseis) {
@@ -528,7 +532,7 @@ export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi } = KALYPS
   return kalymmena;
 }
 
-// ΕΠΙΛ-01 (#87): φωτισμός στο πέρασμα και Tab (Revit). Το πολύ μία ακτίνα ανά PERASMA_MS όσο κινείται το ποντίκι.
+// ΕΠΙΛ-01: φωτισμός στο πέρασμα και Tab (Revit). Το πολύ μία ακτίνα ανά PERASMA_MS όσο κινείται το ποντίκι.
 export const PERASMA_MS = 50;
 
 /** Επόμενη θέση στον κύκλο του Tab: vima = +1 (Tab) ή −1 (Shift+Tab)· −1 αν δεν υπάρχει τίποτα. */
@@ -543,7 +547,7 @@ export const endeixiKyklou = (i, n) => (n > 1 && i >= 0 ? `${i + 1} από ${n}`
 /** Πότε επιτρέπεται η επόμενη ακτίνα (ms από τώρα· 0 = αμέσως). */
 export const anamoniAktinas = (tora, teleytaia, ms = PERASMA_MS) => Math.max(0, teleytaia + ms - tora);
 
-// ΕΠΙΛ-01 (#87), σημ. 3–5: πολλαπλή επιλογή, ανάλυση επιλογής, επιλογή όμοιων, παράθυρο.
+// ΕΠΙΛ-01, σημ. 3–5: πολλαπλή επιλογή, ανάλυση επιλογής, επιλογή όμοιων, παράθυρο.
 /** Ανάλυση επιλογής (Navisworks «Selection Resolution»): τι επιλέγει ένα κλικ. Προεπιλογή: το στοιχείο. */
 export const ANALYSEIS = Object.freeze(['stoixeio', 'omada', 'orofos']);
 export const ONOMATA_ANALYSIS = Object.freeze({ stoixeio: 'Στοιχείο', omada: 'Ομάδα', orofos: 'Όροφος' });
@@ -557,7 +561,7 @@ const gidStoixeiou = f => {
 };
 
 /**
- * Η ομάδα ενός στοιχείου, ΜΟΝΟ από ταυτότητες IFC (ΕΠΙΛ-GID-01, #281, απόφαση Γιώργου 22/12/2026, όπως Revit / ArchiCAD):
+ * Η ομάδα ενός στοιχείου, ΜΟΝΟ από ταυτότητες IFC (ΕΠΙΛ-GID-01, απόφαση Γιώργου 22/12/2026, όπως Revit / ArchiCAD):
  * το σύνολο στο οποίο ανήκει (`goneas` = GlobalId του συνόλου, IfcRelAggregates, ΕΠΙΛ-02), αλλιώς το ίδιο το στοιχείο
  * (το GlobalId του· έτσι το ίδιο το σύνολο πάει μαζί με τα μέρη του). Ποτέ το επίπεδο (layer) ή το όνομα: το P07 έχει 572
  * στοιχεία στο επίπεδο ΚΟΥΦΩΜΑΤΑ, και το κλικ σε ένα παράθυρο χωρίς `goneas` τα έπιανε όλα του ορόφου.
@@ -581,7 +585,7 @@ const kenoPedio = v => v == null || v === '' || (Array.isArray(v) && !v.length);
 
 /**
  * Κλειδί «ίδιου τύπου» (Revit «Select All Instances», Navisworks «Select Same Type»), από τα πεδία `typos` (όνομα τύπου)
- * και `ifc` (κλάση IFC) που γράφει στο GLB η εντολή glb-klasi του pagonis-bim (#170 / #202, Κ-099). Προτεραιότητα:
+ * και `ifc` (κλάση IFC) που γράφει στο GLB η εντολή glb-klasi του pagonis-bim (Κ-099). Προτεραιότητα:
  * 1. `typos`: ίδιο όνομα τύπου (και ίδια κλάση IFC, όταν υπάρχει: IfcColumnType ≠ IfcBeamType με ίδιο όνομα), σε κάθε επίπεδο·
  * 2. αλλιώς `ifc` + επίπεδο (`ly`): ίδια κλάση στο ίδιο επίπεδο·
  * 3. αλλιώς null: το «Όμοια» μένει ανενεργό, όπως πριν από το glb-klasi. Τίποτα δεν μαντεύεται από το όνομα.
@@ -640,7 +644,7 @@ export function piasmenoApoParathyro(simeia, rect, eidos) {
 }
 
 /**
- * ΘΕΜ-ΠΙΝΕΖΑ (#231): πιάνει το παράθυρο της ΚΑΤΟΨΗΣ ένα στοιχείο; bb = [minx, miny, minz, maxx, maxy, maxz] του 3D
+ * ΘΕΜ-ΠΙΝΕΖΑ: πιάνει το παράθυρο της ΚΑΤΟΨΗΣ ένα στοιχείο; bb = [minx, miny, minz, maxx, maxy, maxz] του 3D
  * (x, ύψος, −y), rect = {x0, y0, x1, y1} σε συντεταγμένες κάτοψης (μ.). Η κάτοψη βλέπει από πάνω ό,τι αρχίζει κάτω από
  * το ύψος τομής (όπως apoKatopsi): στοιχείο που αρχίζει πάνω από αυτό (πρέκι, φωτιστικό οροφής) δεν πιάνεται.
  * window: ολόκληρο μέσα · crossing: τέμνει (ίδιοι κανόνες με το piasmenoApoParathyro του 3D).

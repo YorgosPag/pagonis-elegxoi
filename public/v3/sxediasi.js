@@ -1,4 +1,4 @@
-// ΕΙΚ-02 (#530): ΕΝΑ σύστημα σχεδίασης για τα κουμπιά και τις γραμμές εργαλείων της σελίδας ελέγχων και της σελίδας μελέτης.
+// ΕΙΚ-02: ΕΝΑ σύστημα σχεδίασης για τα κουμπιά και τις γραμμές εργαλείων της σελίδας ελέγχων και της σελίδας μελέτης.
 // Design tokens κατά τη μορφή του W3C Design Tokens Community Group (DTCG, `$type` / `$value`), όπως τα Fluent / Material:
 // χρώματα, μεγέθη, αποστάσεις. Από αυτά βγαίνουν μεταβλητές CSS (--v3-…) και ΕΝΑ συστατικό κουμπιού / γραμμής εργαλείων.
 // Κανόνες (WCAG 2.2): αντίθεση κειμένου ≥ 4.5:1 (1.4.3), στόχος κλικ ≥ 24×24 px (2.5.8), χρώμα ΜΟΝΟ για κατάσταση (ενεργό,
@@ -93,7 +93,10 @@ export const ZEVGI_ANTITHESIS = Object.freeze([
   ['energo-keimeno', 'energo'], ['sfalma-keimeno', 'sfalma'], ['proeidopoiisi-keimeno', 'proeidopoiisi'], ['ok-keimeno', 'ok'],
 ]);
 
-/** Τα ζεύγη γραφικού / φόντου (περίγραμμα, ενεργή κατάσταση, εστίαση) που πρέπει να περνούν 3:1 (WCAG 1.4.11). */
+/** Ελάχιστη αντίθεση γραφικού / κατάστασης στοιχείου προς το γύρω φόντο. Πηγή: WCAG 2.2, 1.4.11 (https://www.w3.org/TR/WCAG22/#non-text-contrast). */
+export const ORIO_GRAFIKON = 3;
+
+/** Τα ζεύγη γραφικού / φόντου (περίγραμμα, ενεργή κατάσταση, εστίαση) που πρέπει να περνούν το ORIO_GRAFIKON. */
 export const ZEVGI_GRAFIKON = Object.freeze([
   ['energo', 'grammi-fonto'], ['grammi-perigramma', 'grammi-fonto'], ['estiasi', 'grammi-fonto'], ['keimeno-xamilo', 'epifaneia'],
 ]);

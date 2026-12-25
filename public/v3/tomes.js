@@ -4,13 +4,29 @@
 // πληκτρολόγηση με έλεγχο ορίων, αναστροφή, ετικέτα πάνω στο επίπεδο, γραμμή τομής για την κάτοψη, επίπεδα σε άξονες IFC.
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
+import { koutiStoixeion, seBox3 } from './koutia_thesis.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
 import { XROMATA_LAVIDON } from './simeia_3d.js';
 import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf, debounce } from './logiki.js';
 
-const ELAXISTO = 0.1;   // μ., ελάχιστο πλάτος κουτιού
+/** Προεπιλογές κίνησης των λαβών· αλλάζουν ανά σελίδα με το ctx.parametroi (ίδια ονόματα). */
+export const PROEPILOGES_TOMON = Object.freeze({
+  elaxisto: 0.1,   // μ., ελάχιστο πλάτος κουτιού
+});
+const ELAXISTO = PROEPILOGES_TOMON.elaxisto;
+
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+/**
+ * Νέα τιμή μιας πλευράς του κουτιού όταν σέρνεται η λαβή i στον άξονα k: δεν περνά την απέναντι πλευρά,
+ * μένει πάντα τουλάχιστον `elaxisto` μ. πλάτος. Αλλάζει το kouti επί τόπου.
+ */
+export function syrseLavida(kouti, i, k, nea, { elaxisto = ELAXISTO } = {}) {
+  if (AXONES[i][k] > 0) kouti.min.setComponent(k, Math.min(nea, kouti.max.getComponent(k) - elaxisto));
+  else kouti.max.setComponent(k, Math.max(nea, kouti.min.getComponent(k) + elaxisto));
+  return kouti;
+}
 
 /**
  * Ποια όψη του κουτιού κινεί η λαβή i (σειρά AXONES), σε άξονες του IFC (Z πάνω· y του IFC = −z του 3D):
@@ -27,6 +43,7 @@ export function lavidaKoutiou(i) {
 
 export function tomes(ctx) {
   const { renderer, canvas, signal } = ctx;
+  const P = { ...PROEPILOGES_TOMON, ...ctx.parametroi };
   // ΜΙΑ κατάσταση, σε ΜΕΤΡΑ (η τομή μένει στη θέση της όταν αλλάζουν τα όρια: άλλος όροφος, Μόνο / Ως εδώ / Όλο):
   // ypsos = ύψος της οριζόντιας από τη στάθμη του ορόφου (null = το ύψος τομής του ορόφου, +1,00)·
   // metra = θέση της κατακόρυφης στο σύστημα του έργου (null = η μέση των ορίων, στο εκατοστό).
@@ -39,7 +56,7 @@ export function tomes(ctx) {
   const orofosArxis = ctx.orofos;
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const plB = AXONES.map(() => new THREE.Plane());
-  // ΤΟΜΗ-DEB-01 (#585): το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
+  // ΤΟΜΗ-DEB-01: το poche (gemisma.kommena) είναι ακριβό σε κάθε όροφο· σε ριπή γεγονότων υψηλής συχνότητας
   // (σύρσιμο λαβής, slider) μία ενημέρωση ανά ριπή, όχι μία ανά γεγονός. Leading + trailing: η πρώτη αλλαγή γεμίζει αμέσως
   // (όπως πριν), οι επόμενες της ριπής μαζεύονται σε μία στο τέλος. Μόνο τα συνεχή γεγονότα (efarmogi(true)) περνούν από τη
   // ριπή· κάθε μεμονωμένη εντολή (κουμπί, πεδίο, όψη) γεμίζει σύγχρονα (flush), και το τέλος του συρσίματος επίσης.
@@ -55,7 +72,7 @@ export function tomes(ctx) {
   akmes.material.depthTest = false; akmes.material.transparent = true;
   epikalypsi.add(akmes);
   const geoLavis = new THREE.SphereGeometry(1, 20, 14);
-  // ΣΗΜΕΙΑ-HOVER-01 (#558): χρώμα της λαβής = ο άξονας του IFC που μετακινεί, ΟΠΩΣ το σύμβολο αξόνων (axones.js): X κόκκινο,
+  // ΣΗΜΕΙΑ-HOVER-01: χρώμα της λαβής = ο άξονας του IFC που μετακινεί, ΟΠΩΣ το σύμβολο αξόνων (axones.js): X κόκκινο,
   // Y πράσινο, Z (ύψος) μπλε. Πριν, το κατακόρυφο ζεύγος ήταν πράσινο (ο Y του three.js) και διαφωνούσε με το σύμβολο.
   const labes = AXONES.map((a, i) => {
     const l = lavidaKoutiou(i);
@@ -239,8 +256,7 @@ export function tomes(ctx) {
     const t = simeioStonAxona(e, syrsimo.arxi, syrsimo.dir);
     if (t == null || syrsimo.t0 == null) return;
     const { k, i } = syrsimo, nea = syrsimo.timi0 + (t - syrsimo.t0);
-    if (AXONES[i][k] > 0) s.kouti.min.setComponent(k, Math.min(nea, s.kouti.max.getComponent(k) - ELAXISTO));
-    else s.kouti.max.setComponent(k, Math.max(nea, s.kouti.min.getComponent(k) + ELAXISTO));
+    syrseLavida(s.kouti, i, k, nea, P);
     efarmogi(true);
   }, { capture: true, signal });
   const telos = e => { if (syrsimo && e.pointerId === syrsimo.id) { e.stopImmediatePropagation(); syrsimo = null; gemiseTomi.flush(); } };
@@ -342,7 +358,7 @@ export function tomes(ctx) {
         efarmogi();
       },
       /**
-       * Κουτί τομής: γύρω από ΟΛΗ την επιλογή (+1 μ.: Revit «Selection Box», Navisworks «Fit Selection», #47) αν υπάρχει,
+       * Κουτί τομής: γύρω από ΟΛΗ την επιλογή (+1 μ.: Revit «Selection Box», Navisworks «Fit Selection») αν υπάρχει,
        * αλλιώς γύρω από ό,τι φαίνεται. Ή ρητά {min, max}.
        */
       kouti(on = !s.kouti, oria = null) {
@@ -351,11 +367,7 @@ export function tomes(ctx) {
         if (oria) b = new THREE.Box3(new THREE.Vector3(...oria.min), new THREE.Vector3(...oria.max));
         else {
           const ep = ctx.epilogi.api?.epilegmena?.() ?? (ctx.epilogi.trexousa ? [ctx.epilogi.trexousa] : []);
-          const e = new THREE.Box3();
-          for (const { orofos, id } of ep) {
-            const f = ctx.FL.get(String(orofos))?.feats[id];
-            if (f?.bb) e.union(new THREE.Box3(new THREE.Vector3(...f.bb.slice(0, 3)), new THREE.Vector3(...f.bb.slice(3))));
-          }
+          const e = seBox3(koutiStoixeion(ep.map(({ orofos, id }) => ({ rec: ctx.FL.get(String(orofos)), id }))));
           b = !e.isEmpty() ? e.expandByScalar(1) : ctx.oria().expandByScalar(0.05);
         }
         if (b.isEmpty()) return false;
@@ -364,7 +376,7 @@ export function tomes(ctx) {
         return true;
       },
       katastasi,
-      /** ΣΗΜΕΙΑ-HOVER-01 (#558): οι ορατές λαβές του κουτιού (για hover / υπόδειξη), με userData.lavida. */
+      /** ΣΗΜΕΙΑ-HOVER-01: οι ορατές λαβές του κουτιού (για hover / υπόδειξη), με userData.lavida. */
       lavides: () => (s.kouti ? labes.filter(m => m.visible) : []),
     },
   };

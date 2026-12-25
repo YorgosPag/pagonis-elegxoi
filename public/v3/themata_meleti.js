@@ -1,9 +1,9 @@
-// ΜΕΛ-ΘΕΜ-01 (#490): θέματα BCF στο 3D του διαμερίσματος (σελίδα μελέτης), με το ΙΔΙΟ module θεμάτων του κτιρίου (Κ-099).
+// ΜΕΛ-ΘΕΜ-01: θέματα BCF στο 3D του διαμερίσματος (σελίδα μελέτης), με το ΙΔΙΟ module θεμάτων του κτιρίου (Κ-099).
 // ΔΕΝ υπάρχει δεύτερη υλοποίηση: το θέμα το φτιάχνει η themaDiorthosis (themata_bcf.js), τα στοιχεία / η όψη / το στιγμιότυπο
 // έρχονται από τον prosarmogeasV3, η αποθήκη είναι η apothikiThematon (κοινή βάση themata/<έργο> ή τοπική) και η λίστα η
 // listaThematonUI. Εδώ μόνο ό,τι είναι ΔΙΚΟ της μελέτης: τα δύο επιπλέον πεδία του θέματος (ακίνητο, όψη Σχηματικό / Ρεαλιστικό),
 // το φίλτρο «τα θέματα του ακινήτου» και το μικρό κέλυφος (κουμπί «Θέμα», λίστα) πάνω στον καμβά.
-// ΘΕΜ-ΦΟΡΜΑ-01 (#535): η φόρμα «Νέο θέμα» είναι η ΙΔΙΑ με της σελίδας ελέγχων (forma_thematos.js): ίδια πεδία, πλαίσιο, πρόταση
+// ΘΕΜ-ΦΟΡΜΑ-01: η φόρμα «Νέο θέμα» είναι η ΙΔΙΑ με της σελίδας ελέγχων (forma_thematos.js): ίδια πεδία, πλαίσιο, πρόταση
 // τίτλου, «Από προηγούμενο», Υπαγόρευση, λίστα «Υπεύθυνος»· εδώ προστίθενται μόνο τα δικά της (ακίνητο, όψη).
 // Επειδή η αποθήκη είναι η ίδια με του κτιρίου και το θέμα δένεται με IfcGuid, ένα θέμα της μελέτης φαίνεται και στο 3D του
 // κτιρίου, και το αντίστροφο (όσα θέματα του κτιρίου αγγίζουν χώρους του ακινήτου φαίνονται στη λίστα της μελέτης).
@@ -18,7 +18,6 @@ import { KLEISTO } from './filtro_thematon.js';
 import { ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 import { gidLista } from './logiki.js';
 import { koutiOthonis, thesiKoumpiou, thesiMenou, stoixeiaMenou, epomenoEnergo, syrsimoDexiou, einaiPliktroNeouThematos, PLIKTRO_NEOU_THEMATOS } from './grigoro_thema.js';
-import { enosiKoution } from './syndesi_opseon.js';
 import { themataStoixeion, zografiseEpilogi, efarmoseProtasi } from './themata_stoixeiou.js';
 import { diavaseMetra } from './metakinisi.js';
 
@@ -73,7 +72,7 @@ export function neoThemaMeletis({ kwd, styl = null, ...r }) {
 }
 
 /**
- * ΕΠΙΛ-ΘΕΜ-02 (#578): γράφει το θέμα μιας εντολής στην αποθήκη A, όπως το apothikefse:
+ * ΕΠΙΛ-ΘΕΜ-02: γράφει το θέμα μιας εντολής στην αποθήκη A, όπως το apothikefse:
  * άκυρο με στιγμιότυπο ⇒ ξανά χωρίς στιγμιότυπο· ΠΑΝΤΑ περιμένει το αποτέλεσμα του prosthese (και στην τοπική αποθήκη),
  * ώστε αποτυχημένη εγγραφή να μη δείχνει ψευδώς «Γράφτηκε».
  * @param A αποθήκη θεμάτων (apothikiThematon)· @param ftiaxe stigmiotypo => θέμα ή null· @param st στιγμιότυπο ή null
@@ -145,12 +144,12 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
   const lista = el('div');
   let themata = [], A = null, G = null, L = null, telEpil3d = null;
   const pes = t => { minima.textContent = t || ''; };
-  // ΘΕΜ-ΦΟΡΜΑ-01 (#535): η ΚΟΙΝΗ φόρμα (ίδια με της σελίδας ελέγχων) + τα δικά της πεδία της μελέτης
+  // ΘΕΜ-ΦΟΡΜΑ-01: η ΚΟΙΝΗ φόρμα (ίδια με της σελίδας ελέγχων) + τα δικά της πεδία της μελέτης
   const F = formaThematos(doc, { prothema: 'meleti-th', prostheta: prosthetaPediaMeletis({ kwd, styl }), pes,
     apothikefsi: t => apothikefse(t), akyro: () => { pes(''); G?.ananeose(); } });
   const fo = F.forma;
   fo.classList?.add?.('meleti-v3-themata-forma');
-  // ΕΠΙΛ-ΘΕΜ-01 (#463): τα θέματα των επιλεγμένων στοιχείων + πρόταση (themata_stoixeiou.js), ανά IfcGuid
+  // ΕΠΙΛ-ΘΕΜ-01: τα θέματα των επιλεγμένων στοιχείων + πρόταση (themata_stoixeiou.js), ανά IfcGuid
   const epilogi = el('div', 'meleti-v3-themata-epilogi'); epilogi.setAttribute('aria-live', 'polite'); epilogi.hidden = true;
   epilogi.style.cssText = 'margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:var(--fs-sm)';
   pan.append(grammiKefalis, minima, epilogi, fo, lista);
@@ -185,7 +184,7 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
     }
     return null;
   };
-  /** ΕΠΙΛ-ΘΕΜ-01 (#578): «Αίτημα εφαρμογής»: μόνο με πάτημα του χρήστη και επιβεβαίωση· γράφει θέμα «Ανοιχτό» (WIP), όχι αλλαγή μοντέλου. */
+  /** ΕΠΙΛ-ΘΕΜ-01: «Αίτημα εφαρμογής»: μόνο με πάτημα του χρήστη και επιβεβαίωση· γράφει θέμα «Ανοιχτό» (WIP), όχι αλλαγή μοντέλου. */
   async function efarmogi(pr, gid) {
     const x = featureGid(gid), win = doc.defaultView;
     if (!x) { pes('Διάλεξε πρώτα το στοιχείο.'); return; }
@@ -284,7 +283,7 @@ export function grigoroThemaV3(doc, { goneas, v3, anoixe = () => {}, energo = ()
   function koutiEpilogis() {
     const sel = epilegmena(), k = v3?.eswteriko?.camera;
     if (!sel.length || !cv || !k) return null;
-    const bb = enosiKoution(sel.map(({ orofos, id }) => v3.stoixeia?.(orofos)?.[id]?.bb));
+    const bb = v3.epilogi.kouti?.();
     const p = orth(cv);
     if (!bb || !p) return null;
     k.updateMatrixWorld?.();

@@ -1,4 +1,4 @@
-// ΑΝΕΒ-03 (#85): γραμμή έκδοσης σε κάθε μήνυμα του bot + ειδοποιήσεις ανεβάσματος (καθαρές συναρτήσεις, ψεύτικο tg).
+// ΑΝΕΒ-03: γραμμή έκδοσης σε κάθε μήνυμα του bot + ειδοποιήσεις ανεβάσματος (καθαρές συναρτήσεις, ψεύτικο tg).
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,8 +72,8 @@ describe('telegram(): η γραμμή μπαίνει σε κάθε sendMessage',
 describe('ειδοποιήσεις', () => {
   test('επιτυχία: έκδοση, ώρα, έως 5 αλλαγές, σύνδεσμος· μία φορά ανά αποτύπωμα', () => {
     const rec = eggrafiEkdosis(EKD, 'h1', MS);
-    const m = minymaEpityxias({ rec, ergo: 'kolokytha', ekdoseis: EKD });
-    assert.match(m, /^✅ Η σελίδα ανέβηκε: έκδοση 45\.12 \(19\/12 12:05\)\nΑλλαγές:\n• Νέο κουμπί\.\n• Διόρθωση ζουμ;\n• Τρίτη αλλαγή\nhttps:\/\/pagonis-elegxoi\.web\.app\/\?ergo=kolokytha$/);
+    const m = minymaEpityxias({ rec, ergo: 'dokimi', ekdoseis: EKD });
+    assert.match(m, /^✅ Η σελίδα ανέβηκε: έκδοση 45\.12 \(19\/12 12:05\)\nΑλλαγές:\n• Νέο κουμπί\.\n• Διόρθωση ζουμ;\n• Τρίτη αλλαγή\nhttps:\/\/pagonis-elegxoi\.web\.app\/\?ergo=dokimi$/);
     const k = {};
     assert.equal(grapseEpityxia(k, 'h1'), true);
     assert.equal(grapseEpityxia(k, 'h1'), false, 'χωρίς διπλή αποστολή');

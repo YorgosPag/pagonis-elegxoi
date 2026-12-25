@@ -1,4 +1,4 @@
-// #117 φάση 1: κοινό κέλυφος (επάνω γραμμή) — σύνδεσμοι καρτελών, δομή, CSS (αντίθεση, ύψος) και, σε Chromium,
+// Φάση 1: κοινό κέλυφος (επάνω γραμμή) — σύνδεσμοι καρτελών, δομή, CSS (αντίθεση, ύψος) και, σε Chromium,
 // ίδιο ύψος / ίδια στοιχεία στις δύο σελίδες και καρτέλες που χωράνε στο κινητό (375 px).
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,9 +15,9 @@ const css = readFileSync(new URL('koino.css', PUBLIC), 'utf8');
 test('οι καρτέλες κρατούν έργο, ακίνητο, όροφο — και μόνο αυτά', () => {
   assert.deepEqual(KRATIMENA, ['ergo', 'akinito', 'orofos']);
   assert.deepEqual(Object.keys(SELIDES), ['elegxoi', 'meleti']);
-  const q = '?ergo=kolokytha&provoli=3d&akinito=A-2-1&orofos=2&opsi=x';
-  assert.equal(syndesmos('meleti', q), '/meleti.html?ergo=kolokytha&akinito=A-2-1&orofos=2');
-  assert.equal(syndesmos('elegxoi', q), '/?ergo=kolokytha&akinito=A-2-1&orofos=2');
+  const q = '?ergo=dokimi&provoli=3d&akinito=A-2-1&orofos=2&opsi=x';
+  assert.equal(syndesmos('meleti', q), '/meleti.html?ergo=dokimi&akinito=A-2-1&orofos=2');
+  assert.equal(syndesmos('elegxoi', q), '/?ergo=dokimi&akinito=A-2-1&orofos=2');
   assert.equal(syndesmos('elegxoi', ''), '/');
   assert.equal(syndesmos('meleti', '?ergo=&akinito=B-1'), '/meleti.html?akinito=B-1', 'κενή τιμή δεν γράφεται');
   assert.equal(syndesmos('meleti', { orofos: 3, ergo: 'k' }), '/meleti.html?ergo=k&orofos=3', 'και από αντικείμενο, με σταθερή σειρά');
@@ -52,7 +52,7 @@ test('χτίζει: λογότυπο, όνομα, καρτέλες (η τρέχ�
   const doc = pseytikoEggrafo(), h = doc.createElement('header');
   h.children.push(doc.createElement('span'));   // ό,τι είχε, σβήνει
   let pdf = 0;
-  const k = kelyfos(h, { selida: 'meleti', onoma: 'Κολοκυθά', ekdosi: 'v1.6', logotypo: 'data:,', logotypoAlt: 'PAGONIS', search: '?ergo=k&akinito=A-1&provoli=3d', pdf: () => pdf++ });
+  const k = kelyfos(h, { selida: 'meleti', onoma: 'Δοκιμαστικό', ekdosi: 'v1.6', logotypo: 'data:,', logotypoAlt: 'PAGONIS', search: '?ergo=k&akinito=A-1&provoli=3d', pdf: () => pdf++ });
   assert.equal(h.className, 'k-kelyfos');
   assert.deepEqual(domi(h), ['HEADER.k-kelyfos', 'DIV.k-kelyfos-brand', 'IMG.k-kelyfos-logo', 'SPAN.k-kelyfos-onoma',
     'NAV.k-karteles', 'A.k-kartela', 'A.k-kartela', 'DIV.k-kelyfos-deksia', 'SPAN.k-kelyfos-ekdosi', 'BUTTON.k-btn k-btn--pykno k-kelyfos-pdf']);
@@ -73,7 +73,7 @@ test('χτίζει: λογότυπο, όνομα, καρτέλες (η τρέχ�
   k.enimerose({ search: '?ergo=k&akinito=A-1&orofos=3', ekdosi: '' });
   assert.equal(k.kartela('elegxoi').href, '/?ergo=k&akinito=A-1&orofos=3');
   assert.equal(h.children[2].children[0].hidden, true);
-  assert.equal(h.children[0].children[1].textContent, 'Κολοκυθά', 'ό,τι δεν δόθηκε μένει');
+  assert.equal(h.children[0].children[1].textContent, 'Δοκιμαστικό', 'ό,τι δεν δόθηκε μένει');
 });
 
 test('ίδια στοιχεία και στις δύο σελίδες — διαφέρει μόνο η τονισμένη καρτέλα· χωρίς λογότυπο/PDF δεν φτιάχνονται', () => {
@@ -133,7 +133,7 @@ const SELIDA = `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta
 <body><div id="eisodos" hidden></div><header id="h-elegxoi"></header><main></main><header id="h-meleti"></header>
 <script type="module">
 import { kelyfos } from '/kelyfos.js';
-const o = { onoma: 'Ζέρβα — Κολοκυθά, Σμύρνης, Εύοσμος (πολυκατοικία 5 ορόφων)', ekdosi: 'έκδ. 1.6.0 · 20/12/2026', logotypo: ${JSON.stringify(LOGO)}, logotypoAlt: 'PAGONIS', search: location.search, pdf() {} };
+const o = { onoma: 'Δοκιμή — Παράδειγμα, Υπόδειγμα, Πόλη (πολυκατοικία 5 ορόφων)', ekdosi: 'έκδ. 1.6.0 · 20/12/2026', logotypo: ${JSON.stringify(LOGO)}, logotypoAlt: 'PAGONIS', search: location.search, pdf() {} };
 for (const selida of ['elegxoi', 'meleti']) kelyfos(document.getElementById('h-' + selida), { selida, ...o });
 window.ETOIMO = true;
 </script></body></html>`;
@@ -143,7 +143,7 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
   cpSync(new URL('koino.css', PUBLIC), join(riza, 'koino.css'));
   cpSync(new URL('kelyfos.js', PUBLIC), join(riza, 'kelyfos.js'));
   writeFileSync(join(riza, 'index.html'), SELIDA);
-  const s = await anoixeSelida({ publicRiza: riza, vasi: {}, query: '?ergo=kolokytha&akinito=A-2-1&orofos=2&provoli=3d' });
+  const s = await anoixeSelida({ publicRiza: riza, vasi: {}, query: '?ergo=dokimi&akinito=A-2-1&orofos=2&provoli=3d' });
   const metra = () => s.trexe(`
     const m = id => { const h = document.getElementById(id), b = h.getBoundingClientRect();
       const r = e => { const q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top - b.top, b: q.bottom - b.top, w: q.width, h: q.height }; };
@@ -166,7 +166,7 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
       assert.equal(kyliseX, 0, `${lab}: οριζόντια κύλιση`);
       for (const h of [a, b]) {
         assert.equal(h.scroll, 0, `${lab}: η γραμμή ξεχειλίζει`);
-        assert.deepEqual(h.karteles.map(k => k.href), ['/?ergo=kolokytha&akinito=A-2-1&orofos=2', '/meleti.html?ergo=kolokytha&akinito=A-2-1&orofos=2']);
+        assert.deepEqual(h.karteles.map(k => k.href), ['/?ergo=dokimi&akinito=A-2-1&orofos=2', '/meleti.html?ergo=dokimi&akinito=A-2-1&orofos=2']);
         for (const k of h.karteles) {
           assert.ok(k.orati && k.l >= 0 && k.r <= platos, `${lab}: καρτέλα έξω από την οθόνη ${JSON.stringify(k)}`);
           assert.ok(k.w >= 44 && k.h >= 44, `${lab}: στόχος αφής ${k.w}×${k.h}`);
@@ -186,7 +186,7 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
   }
 });
 
-// ---------- #117 φάση 2: μενού λογαριασμού και «Ομάδα» ----------
+// ---------- Φάση 2: μενού λογαριασμού και «Ομάδα» ----------
 test('μενού λογαριασμού: αρχικά, όνομα, email, «Αποσύνδεση»· άνοιγμα/κλείσιμο με κλικ και Esc, ίδιο και στις δύο σελίδες', () => {
   const doc = pseytikoEggrafo();
   const xtise = selida => { const h = doc.createElement('header'); let exodos = 0; const k = kelyfos(h, { selida, onoma: 'Χ', logariasmos: { onoma: 'Γιώργος Παγώνης', email: 'g@example.org', exodos: () => exodos++ } }); return { h, k, exodos: () => exodos }; };

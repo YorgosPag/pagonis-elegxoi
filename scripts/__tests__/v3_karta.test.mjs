@@ -1,4 +1,4 @@
-// 3D-ΔΕΝΤΡΟ-02 (#80), τα υπόλοιπα: κουμπιά «Μόνο αυτό / Κρύψε / Δείξε όλα» της κάρτας (karta.js), «N στοιχεία» με κοινές
+// 3D-ΔΕΝΤΡΟ-02, τα υπόλοιπα: κουμπιά «Μόνο αυτό / Κρύψε / Δείξε όλα» της κάρτας (karta.js), «N στοιχεία» με κοινές
 // τιμές, Ctrl+H και «Πολλαπλή επιλογή» για την αφή (epilogi.js). Ψεύτικα δεδομένα και ψεύτικο έγγραφο, χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -67,7 +67,7 @@ test('κουμπιά επιλογής: καλούν monoAuto / krypse / deixeOla
   assert.equal(doxeio.paidia[0], k.stoixeio);
   assert.equal(k.stoixeio.getAttribute('role'), 'group');
   assert.deepEqual(k.stoixeio.paidia.map(b => b.textContent), ['Μόνο αυτό', 'Κρύψε', 'Δείξε όλα']);
-  assert.equal(koumpi(k.stoixeio, 'krypse').getAttribute('aria-keyshortcuts'), 'Control+H');
+  assert.equal(koumpi(k.stoixeio, 'krypse').getAttribute('aria-keyshortcuts'), 'H Control+H');
   assert.equal(koumpi(k.stoixeio, 'ola').disabled, true, 'τίποτα κρυφό');
   klik(koumpi(k.stoixeio, 'mono')); klik(koumpi(k.stoixeio, 'krypse'));
   assert.deepEqual(p.kliseis, ['mono', 'krypse']);
