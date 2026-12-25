@@ -1,4 +1,4 @@
-// ΚΑΤ-ΒΟΡ-IFC (#365): ο βορράς από το `voras` του dedomena_3d_index.json (ΣΥΓ-Δ), στη σύμβαση της σελίδας
+// ΚΑΤ-ΒΟΡ-IFC: ο βορράς από το `voras` του dedomena_3d_index.json (ΣΥΓ-Δ), στη σύμβαση της σελίδας
 // (μοίρες από το +y της κάτοψης, δεξιόστροφα). Τα voras φτιάχνονται εδώ με τον ΙΔΙΟ τύπο με το pagonis-bim
 // (dedomena3d/exagogi.py, voras()): gonia_moires = atan2(-x, y), από τον +Y, αριστερόστροφα.
 import assert from 'node:assert/strict';

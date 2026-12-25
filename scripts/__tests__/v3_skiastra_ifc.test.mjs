@@ -1,4 +1,4 @@
-// ΚΙΝ-02 βήμα 2 (#528): ρολά και πατζούρια από το πεδίο `arth` (μορφή της `glb-arthroseis`, pagonis-bim ΚΙΝ-01-Α / PR #351).
+// ΚΙΝ-02 βήμα 2: ρολά και πατζούρια από το πεδίο `arth` (μορφή της `glb-arthroseis`, pagonis-bim ΚΙΝ-01-Α / PR).
 // Συνθετικά fixtures (ADR-0007), πραγματικό three του vendor, χωρίς browser.
 import './v3_three.mjs';
 import test from 'node:test';
@@ -256,7 +256,7 @@ test('ΚΙΝ-04: πρόγονος που λείπει από τα features ⇒ �
   assert.equal(r.choris[1].plithos, 17);   // με κουρτίνα (+1 μέρος): ο ανώτερος πρόγονος, όχι η κουρτίνα
 });
 
-test('#732 vresSkiastra: κόμβος κουρτίνας χωρίς γεωμετρία ⇒ μία γραμμή ανά ρολό· παλιό ευρετήριο ⇒ όπως πριν', async () => {
+test('vresSkiastra: κόμβος κουρτίνας χωρίς γεωμετρία ⇒ μία γραμμή ανά ρολό· παλιό ευρετήριο ⇒ όπως πριν', async () => {
   const { diloseGoneis } = await import('../../public/v3/meri.js');
   const m = (gid, goneas) => ({ n: gid, gid, goneas, ifc: 'IfcShadingDevice.USERDEFINED' });
   const feats = () => [m('kouti', 'R'), m('fyllo1', 'K'), m('fyllo2', 'K')];

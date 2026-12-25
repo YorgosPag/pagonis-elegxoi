@@ -1,4 +1,4 @@
-// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): το στυλ προβολής «Σχηματικό» του v3 (styl_provolis.js). Μόνο συνθετικά στοιχεία πλέγματος.
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ: το στυλ προβολής «Σχηματικό» του v3 (styl_provolis.js). Μόνο συνθετικά στοιχεία πλέγματος.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STYL, SXHMATIKO_PROEPILOGI, ELAXISTO_FOS, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota } from '../../public/v3/styl_provolis.js';

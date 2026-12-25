@@ -18,7 +18,6 @@ import { KLEISTO } from './filtro_thematon.js';
 import { ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 import { gidLista } from './logiki.js';
 import { koutiOthonis, thesiKoumpiou, thesiMenou, stoixeiaMenou, epomenoEnergo, syrsimoDexiou, einaiPliktroNeouThematos, PLIKTRO_NEOU_THEMATOS } from './grigoro_thema.js';
-import { enosiKoution } from './syndesi_opseon.js';
 import { themataStoixeion, zografiseEpilogi, efarmoseProtasi } from './themata_stoixeiou.js';
 import { diavaseMetra } from './metakinisi.js';
 
@@ -284,7 +283,7 @@ export function grigoroThemaV3(doc, { goneas, v3, anoixe = () => {}, energo = ()
   function koutiEpilogis() {
     const sel = epilegmena(), k = v3?.eswteriko?.camera;
     if (!sel.length || !cv || !k) return null;
-    const bb = enosiKoution(sel.map(({ orofos, id }) => v3.stoixeia?.(orofos)?.[id]?.bb));
+    const bb = v3.epilogi.kouti?.();
     const p = orth(cv);
     if (!bb || !p) return null;
     k.updateMatrixWorld?.();

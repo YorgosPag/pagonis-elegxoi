@@ -1,4 +1,4 @@
-// ΕΠΙΛ-02 (#134): σύνολο και μέρη — κλικ = σύνολο, Tab/διπλό κλικ = ένα επίπεδο μέσα, Esc = ένα πίσω. Ψεύτικα δεδομένα.
+// ΕΠΙΛ-02: σύνολο και μέρη — κλικ = σύνολο, Tab/διπλό κλικ = ένα επίπεδο μέσα, Esc = ένα πίσω. Ψεύτικα δεδομένα.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { synola, synoloStoixeiou, rizaStoixeiou, olaTou, klik, katevasma, piso, dentroMeron } from '../../public/v3/meri.js';

@@ -1,4 +1,4 @@
-// ΜΕΛ-3D (#65), φάση 2: το άνοιγμα του 3D της μελέτης (ψεύτικος v3, χωρίς WebGL).
+// ΜΕΛ-3D, φάση 2: το άνοιγμα του 3D της μελέτης (ψεύτικος v3, χωρίς WebGL).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -67,10 +67,10 @@ test('αρχική επιλογή orofi: true σέβεται την πλάκα �
   assert.ok(a.kouti.max[1] > 9.2);
 });
 
-// #525: χωρίς εγχυμένη dimiourgia (όπως στην πραγματική σελίδα μελέτης), η μελέτη χρησιμοποιεί του pyrinas.js —
+// χωρίς εγχυμένη dimiourgia (όπως στην πραγματική σελίδα μελέτης), η μελέτη χρησιμοποιεί του pyrinas.js —
 // άρα παίρνει ίδια γραμμή επιλογής με το κουμπί «Απομόνωση» και το μήνυμα 3D που σβήνει μόνο του, σε κάθε προβολή
 // (Σχηματικό / Ρεαλιστικό), όπως και η σελίδα ελέγχων· βλ. grammi_epilogis.js και pyrinas.js (ctx.grammiEpilogis).
-test('#525: χωρίς r.dimiourgia η μελέτη χρησιμοποιεί του pyrinas.js (ίδια γραμμή επιλογής, ίδιο κουμπί «Απομόνωση»)', () => {
+test('χωρίς r.dimiourgia η μελέτη χρησιμοποιεί του pyrinas.js (ίδια γραμμή επιλογής, ίδιο κουμπί «Απομόνωση»)', () => {
   const p = readFileSync(new URL('../../public/v3/meleti3d.js', import.meta.url), 'utf8');
   assert.match(p, /const dimiourgia = r\.dimiourgia \|\| \(await import\('\.\/pyrinas\.js'\)\)\.dimiourgia;/);
 });

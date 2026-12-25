@@ -4,6 +4,7 @@
 // πληκτρολόγηση με έλεγχο ορίων, αναστροφή, ετικέτα πάνω στο επίπεδο, γραμμή τομής για την κάτοψη, επίπεδα σε άξονες IFC.
 import * as THREE from 'three';
 import { misoYpsos } from './kamera.js';
+import { koutiStoixeion, seBox3 } from './koutia_thesis.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
 import { XROMATA_LAVIDON } from './simeia_3d.js';
@@ -366,11 +367,7 @@ export function tomes(ctx) {
         if (oria) b = new THREE.Box3(new THREE.Vector3(...oria.min), new THREE.Vector3(...oria.max));
         else {
           const ep = ctx.epilogi.api?.epilegmena?.() ?? (ctx.epilogi.trexousa ? [ctx.epilogi.trexousa] : []);
-          const e = new THREE.Box3();
-          for (const { orofos, id } of ep) {
-            const f = ctx.FL.get(String(orofos))?.feats[id];
-            if (f?.bb) e.union(new THREE.Box3(new THREE.Vector3(...f.bb.slice(0, 3)), new THREE.Vector3(...f.bb.slice(3))));
-          }
+          const e = seBox3(koutiStoixeion(ep.map(({ orofos, id }) => ({ rec: ctx.FL.get(String(orofos)), id }))));
           b = !e.isEmpty() ? e.expandByScalar(1) : ctx.oria().expandByScalar(0.05);
         }
         if (b.isEmpty()) return false;

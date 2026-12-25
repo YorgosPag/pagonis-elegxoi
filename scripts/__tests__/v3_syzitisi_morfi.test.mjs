@@ -1,4 +1,4 @@
-// ΘΕΜ-01 (#61): ώρα σχολίου στη συζήτηση. Χωρίς browser: καθαρή συνάρτηση + ψεύτικο document (όπως στα άλλα v3 τεστ).
+// ΘΕΜ-01: ώρα σχολίου στη συζήτηση. Χωρίς browser: καθαρή συνάρτηση + ψεύτικο document (όπως στα άλλα v3 τεστ).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MEGISTO_MIKOS, morfiImerominias, syzitisiUI } from '../../public/v3/syzitisi.js';
