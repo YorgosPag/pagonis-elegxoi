@@ -27,6 +27,7 @@ const metra = s => s.trexe(`const k = [...document.querySelectorAll(${JSON.strin
   const pano = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   return { plithos: k.length, mikra: k.filter((b, i) => r[i].width < 43.5 || r[i].height < 43.5).map(onoma),
     epikalypsi: k.flatMap((a, i) => k.slice(i + 1).filter((b, j) => !a.contains(b) && !b.contains(a) && pano(r[i], r[i + 1 + j])).map(b => onoma(a) + ' / ' + onoma(b))),
+    kathetaGrammis: (g => g ? g.scrollHeight - g.clientHeight : 0)(document.querySelector('.v3-fylla-grammi')),
     kylisi: document.documentElement.scrollWidth - document.documentElement.clientWidth };`);
 
 for (const [selida, anoixe, dokimi] of [['ελέγχων', anoixeElegxous, '.v3-exagogi'], ['μελέτης', () => anoixeMeleti(390), '.v3-ea-piso']]) {
@@ -43,6 +44,7 @@ for (const [selida, anoixe, dokimi] of [['ελέγχων', anoixeElegxous, '.v3-
       if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}_${selida}.png`, await s.eikona());
       assert.ok(m.plithos > 8, `κουμπιά: ${m.plithos}`);
       assert.deepEqual({ mikra: m.mikra, epikalypsi: m.epikalypsi }, { mikra: [], epikalypsi: [] });
+      assert.equal(m.kathetaGrammis, 0, 'η κάτω γραμμή του 3D χωρίς κάθετη κύλιση');
       assert.ok(m.kylisi <= Math.max(0, prin.kylisi), `οριζόντια κύλιση ${prin.kylisi} → ${m.kylisi} px`);
     } finally { await s.kleise(); }
   });
