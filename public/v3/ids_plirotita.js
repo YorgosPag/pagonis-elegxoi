@@ -133,10 +133,10 @@ const STYL = `.v3-ids{margin:var(--sp-3) 0 0;color:var(--ink)}
 .v3-ids ul{list-style:none;margin:0;padding:0}
 .v3-ids li{padding:var(--sp-1) 0;border-top:1px solid var(--line)}
 .v3-ids .v3-ids-prodiagrafi{font-weight:var(--fw-semibold)}
-.v3-ids .v3-ids-sima{font-weight:var(--fw-bold);margin-inline-end:var(--sp-1)}
+.v3-ids .v3-ids-sima{font-weight:var(--fw-semibold);margin-inline-end:var(--sp-1)}
 .v3-ids-meta,.v3-ids-minyma{color:var(--mute);font-size:var(--fs-xs);overflow-wrap:anywhere}
 .v3-ids-minyma{margin:0}
-.v3-ids .k-btn[aria-pressed="true"]{font-weight:var(--fw-bold)}
+.v3-ids .k-btn[aria-pressed="true"]{font-weight:var(--fw-semibold)}
 .v3-ids .k-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}`;
 
 export const KEIMENA_IDS = Object.freeze({

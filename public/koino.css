@@ -256,6 +256,12 @@
 .k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{height:32px}
 .k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
 .k-pinakas tbody tr:hover{background:var(--hover)}
+/* ADR-0018 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
+   ίδια από τον πίνακα ή από το 3D· σειρά που πατιέται (tabindex ή aria-selected) = στόχος αφής. */
+.k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
+.k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
+.k-pinakas tbody tr[aria-selected="true"]>:first-child{box-shadow:inset 3px 0 0 var(--focus)}
+@media (pointer:coarse){.k-pinakas[data-pykn] tbody tr[tabindex]>*,.k-pinakas[data-pykn] tbody tr[aria-selected]>*{height:var(--touch)}}
 @media (prefers-reduced-motion:reduce){.k-seg-epilogi,.k-chip,.k-tab{transition:none}}
 
 /* Πεδίο φόρμας (input / select / textarea), ADR-0017 (εισιτήριο 639): ίδιο ύψος με το .k-btn--pykno, ορατή εστίαση, στόχος αφής. */

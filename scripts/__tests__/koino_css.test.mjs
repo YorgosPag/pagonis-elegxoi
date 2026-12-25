@@ -1,7 +1,7 @@
 // #116 φάσεις 1–2: koino.css — tokens ίδια με τις σελίδες, αντίθεση ≥ 4.5:1 (WCAG 2.2 §1.4.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const ana = (p) => readFileSync(new URL(`../../public/${p}`, import.meta.url), 'utf8');
 const css = ana('koino.css');
@@ -119,6 +119,23 @@ test('φάση 2: πυκνότητα πίνακα 48 / 32 / 24 px (Carbon)', () 
   assert.match(fasi2, /\.k-pinakas td,\.k-pinakas th\{height:48px/);
   assert.match(fasi2, /data-pykn="simpagis"\] td[^{]*\{height:32px\}/);
   assert.match(fasi2, /data-pykn="pykni"\] td[^{]*\{height:24px/);
+});
+
+test('ADR-0018 §4: επιλεγμένη σειρά πίνακα — κείμενο ≥ 4.5:1, γραμμή ≥ 3:1 πάνω στο --hover', () => {
+  assert.match(css, /tr\[aria-selected="true"\]\{background:var\(--hover\)\}/);
+  assert.match(css, /tr\[aria-selected="true"\]>:first-child\{box-shadow:inset 3px 0 0 var\(--focus\)\}/);
+  for (const thema of ['fotino', 'skoteino']) {
+    assert.ok(antithesi(xroma('--ink', thema), xroma('--hover', thema)) >= 4.5, `--ink ${thema}`);
+    assert.ok(antithesi(xroma('--focus', thema), xroma('--hover', thema)) >= 3, `--focus ${thema}`);
+  }
+});
+
+test('ADR-0018 §1: δύο βάρη γραμμάτων — κανένα 300 / 700 με το χέρι στα modules', () => {
+  const v3 = readdirSync(new URL('../../public/v3/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `v3/${f}`);
+  const rizas = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.js'));
+  for (const f of [...v3, ...rizas]) {
+    assert.doesNotMatch(ana(f), /font-?weight['"]?\s*:\s*['"]?(?:300|700|bold)|--fw-(?:light|bold)/i, f);
+  }
 });
 
 test('φάση 2: το πάνελ κρύβει το σώμα όταν είναι κλειστό, η κεφαλίδα μένει', () => {

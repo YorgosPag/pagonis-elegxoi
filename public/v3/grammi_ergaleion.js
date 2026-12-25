@@ -23,7 +23,7 @@ const CSS = `
 .v3-etiketes-syntomi [data-entoli] .v3-et,[data-entoli] .v3-et--kryfo{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 :where([data-entoli]){position:relative}
 .v3-tip{pointer-events:none;position:fixed;z-index:90;max-width:min(320px,92vw);padding:6px 9px;border-radius:var(--r-sm);font:var(--fw-regular) var(--fs-xs)/1.35 var(--font);background:var(--sea);color:var(--on-sea);border:1px solid var(--sea-line);box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.v3-tip b{display:block;font-weight:700}
+.v3-tip b{display:block;font-weight:var(--fw-semibold)}
 .v3-tip span{display:block;opacity:.88;margin-top:2px}
 .v3-diakoptis{margin-inline-start:auto}
 .v3-pop{position:relative;display:inline-block}
