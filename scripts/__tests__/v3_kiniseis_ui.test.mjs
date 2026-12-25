@@ -121,3 +121,15 @@ test('ΚΙΝ-04 (έλεγχος): η σύνοψη μετρά ρολά / έπιπ
   assert.equal(synopsiChoris([rolo], ['έπιπλο', 'έπιπλα']), 'Χωρίς πηγή (1): 1 έπιπλο χωρίς άρθρωση');
   assert.equal(synopsiChoris([]), 'Χωρίς πηγή (0)');
 });
+
+test('σύνοψη: ρολό που κινείται με τα φυλλαράκια του μοντέλου δεν μετρά στο «Χωρίς πηγή»', () => {
+  const k = { orofos: 'Ο1', onoma: 'Α', logos: 'ρολό χωρίς παραμέτρους', kineitai: true }, x = { orofos: 'Ο1', onoma: 'Β', logos: 'λ', xorisArthrosi: true };
+  const on = ['ρολό', 'ρολά'];
+  assert.equal(synopsiChoris([k], on), '1 ρολό κινείται με τα φυλλαράκια του μοντέλου');
+  assert.equal(synopsiChoris([k, k, x], on), 'Χωρίς πηγή (1): 1 ρολό χωρίς άρθρωση · 2 ρολά κινούνται με τα φυλλαράκια του μοντέλου');
+  assert.equal(synopsiChoris([{ ...k, xorisArthrosi: true }, x], on), 'Χωρίς πηγή (1): 1 ρολό χωρίς άρθρωση · 1 ρολό κινείται με τα φυλλαράκια του μοντέλου', 'όποιο κινείται δεν μετρά δύο φορές');
+  const el = omada();
+  syndeseKinisi(el, elegktis({ plithos: 1, choris: [k] }), { onomata: on })();
+  assert.doesNotMatch(el.summary.textContent, /Χωρίς πηγή/);
+  assert.deepEqual(el.ul.paidia.map(li => li.textContent), ['Ο1 · Α: ρολό χωρίς παραμέτρους'], 'ο λόγος μένει στη λίστα');
+});
