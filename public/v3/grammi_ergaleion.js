@@ -215,6 +215,7 @@ export function grammiErgaleion(doc, o = {}) {
   doc.body.append(tip);
   klisimo.push(() => tip.remove());
   let tipEl = null, xronos = 0, afi = false;
+  let pontiki = false, patimeno = null;   // κλικ με ποντίκι: η εστίαση που φέρνει δεν ξαναδείχνει την υπόδειξη, ούτε το πέρασμα ώσπου να φύγει ο δείκτης
   const kryfsiTip = () => {
     clearTimeout(xronos);
     if (tipEl) { if (tipEl.getAttribute('aria-describedby') === tip.id) tipEl.removeAttribute('aria-describedby'); tipEl = null; }
@@ -241,14 +242,14 @@ export function grammiErgaleion(doc, o = {}) {
     const el = e.target?.closest?.('[data-entoli], #v3-etiketes-k, button[aria-label]');
     return el && (el.matches('[data-entoli], #v3-etiketes-k') || koumpiSymvolo(el)) ? el : null;
   };
-  doc.addEventListener('pointerover', e => { const el = stoxosTip(e); if (el && el !== tipEl) { kryfsiTip(); xronos = win.setTimeout(() => deixeTip(el), 350); } }, { signal });
-  doc.addEventListener('focusin', e => { const el = stoxosTip(e); if (el) { kryfsiTip(); deixeTip(el); } }, { signal });
+  doc.addEventListener('pointerover', e => { const el = stoxosTip(e); if (el !== patimeno) patimeno = null; if (el && el !== tipEl && el !== patimeno) { kryfsiTip(); xronos = win.setTimeout(() => deixeTip(el), 350); } }, { signal });
+  doc.addEventListener('focusin', e => { const el = stoxosTip(e); if (el && !pontiki) { kryfsiTip(); deixeTip(el); } }, { signal });
   doc.addEventListener('pointerout', e => { if (stoxosTip(e) && !tip.contains(e.relatedTarget)) { clearTimeout(xronos); xronos = win.setTimeout(kryfsiTip, 120); } }, { signal });
   tip.addEventListener('pointerover', () => clearTimeout(xronos), { signal });
   tip.addEventListener('pointerout', () => { xronos = win.setTimeout(kryfsiTip, 120); }, { signal });
   doc.addEventListener('focusout', e => { if (stoxosTip(e)) kryfsiTip(); }, { signal });
-  doc.addEventListener('pointerdown', e => { afi = e.pointerType === 'touch'; kryfsiTip(); }, { signal, capture: true });
-  doc.addEventListener('keydown', e => { afi = false; if (e.key === 'Escape' && !tip.hidden) kryfsiTip(); }, { signal, capture: true });
+  doc.addEventListener('pointerdown', e => { afi = e.pointerType === 'touch'; pontiki = !afi; patimeno = pontiki ? stoxosTip(e) : null; kryfsiTip(); }, { signal, capture: true });
+  doc.addEventListener('keydown', e => { afi = pontiki = false; if (e.key === 'Escape' && !tip.hidden) kryfsiTip(); }, { signal, capture: true });
 
   // --- popover «Υπόβαθρο & πηγή»
   const popover = o.popover === false ? null : ftiaxePopover(doc, riza, mitroo, signal);

@@ -40,7 +40,7 @@ import {
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
 import { metriseEgkrisi, metriseisSeArxeio } from './metriseis_egkriseon.mjs';
-import { ORIO_GYRON, ghTrexon, kathariAlysida, leipounElegxoi, onomataElegxon, poioKrataSeira, sxolioMetaforas, trexonApoRythmiseis } from './trexon_main.mjs';
+import { ORIO_GYRON, ORIO_SEIRAS_MS, ghTrexon, kathariAlysida, leipounElegxoi, onomataElegxon, poioKrataSeira, sxolioMetaforas, trexonApoRythmiseis } from './trexon_main.mjs';
 import {
   dosiApoRythmiseis, ergaApoConfig, fylakasSfalmatonGefyras, ghThemata, gyrosMeFylaka, mnimiSeArxeio,
   sfalmataApoRythmiseis, vasiFirebase,
@@ -52,7 +52,8 @@ import {
 import { Worker } from 'node:worker_threads';
 import { KATHE_MITROO_MS, enimeroseMitroo } from './mitroo_ergasion.mjs';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
-import { prosorinoSfalma } from './gh_async.mjs';
+import { prosorinoSfalma, trexeAsync } from './gh_async.mjs';
+import { fylakasLixeon, metraLixeis } from './fylakas_lixeon.mjs';
 import { stamatiseBot } from './bot_stamatima.mjs';
 import { enimeroseMinymataPR, meKatagrafi, mitrooSeArxeio } from './telegram_minymata.mjs';
 import { PLIROFORIA, endeixi, ergatisParalavis } from './telegram_paralavi.mjs';
@@ -95,10 +96,14 @@ function arxeiaPR(repo, n, plithos, trexe = spawnSync, { orioMs = ORIO_GH_MS, ep
 /** Επαναλήψεις μιας κλήσης ΑΝΑΓΝΩΣΗΣ του gh μετά από προσωρινό σφάλμα (λήξη χρόνου, δίκτυο). Οι εγγραφές (merge, σχόλιο,
  *  ετικέτα) έχουν δικές τους επαναλήψεις με έλεγχο «έγινε ήδη;» (kaneMerge, ixnos), ποτέ τυφλή δεύτερη κλήση. */
 export const EPANALIPSEIS_GH = 1;
+/** Η προεπιλογή του spawnSync (1 MB) κόβει τις μεγάλες διαφορές PR και η κλήση αποτυγχάνει· ίδιο όριο με το pyli_g.mjs. */
+const MAX_BUFFER = 64 * 1024 * 1024;
+/** Σφάλμα της ίδιας της κλήσης (λήξη, ENOBUFS) πρώτο: το stdout έχει τότε μισή απάντηση, όχι την αιτία. */
+const aitiaSfalmatos = r => (r.error?.message || r.stderr || r.stdout || '').trim();
 function meEpanalipsi(trexe, args, timeout, epanalipseis) {
   for (let i = 0; ; i++) {
-    const r = trexe('gh', args, { encoding: 'utf8', timeout, windowsHide: true });
-    if (r.status === 0 || i >= epanalipseis || !prosorinoSfalma(r.stderr || r.stdout || r.error?.message)) return r;
+    const r = trexe('gh', args, { encoding: 'utf8', timeout, windowsHide: true, maxBuffer: MAX_BUFFER });
+    if ((r.status === 0 && !r.error) || i >= epanalipseis || !prosorinoSfalma(aitiaSfalmatos(r))) return r;
   }
 }
 /** Το όριο χρόνου των κλήσεων gh από τις ρυθμίσεις του bot (`orio_gh_s` στο egkriseis_telegram.json)· αλλιώς ORIO_GH_MS. */
@@ -147,8 +152,8 @@ export function ghCli(repo = REPO, trexe = spawnSync, { orioMs = ORIO_GH_MS, epa
     trexon: ghTrexon(repo, args => {
       const anagnosi = !args.includes('PUT');
       const r = anagnosi ? meEpanalipsi(trexe, args, orioMs, epanalipseis)
-        : trexe('gh', args, { encoding: 'utf8', timeout: ORIO_MERGE_MS, windowsHide: true });
-      if (r.status !== 0) throw new Error(`gh api: ${(r.stderr || r.stdout || r.error?.message || '').trim().slice(0, 300)}`);
+        : trexe('gh', args, { encoding: 'utf8', timeout: ORIO_MERGE_MS, windowsHide: true, maxBuffer: MAX_BUFFER });
+      if (r.status !== 0 || r.error) throw new Error(`gh api: ${aitiaSfalmatos(r).slice(0, 300)}`);
       return r.stdout;
     }),
   };
@@ -602,6 +607,8 @@ async function metaferePouEgkrithike(d, gh, k, e, pr) {
   if (akyromeniStoPR(claude, e)) return 'η έγκριση ακυρώθηκε με «Απορρίπτω»';
   const thelei = xreiazetaiElegxoClaude({ klados: pr.klados, etiketes: [], diadromes: pr.diadromes });
   if (thelei && claude.a.simansi !== 'dekto') return 'ο τελευταίος έλεγχος του Claude δεν είναι ΔΕΚΤΟ';
+  // το sha του ίδιου του νέου commit μετρά κι αυτό: το bot είχε γράψει το σχόλιο της μεταφοράς και έπεσε πριν τη μνήμη
+  if (thelei && ![e.sha, pr.sha].includes(claude.a.simansiSha)) return 'το τελευταίο ΔΕΚΤΟ γράφτηκε για άλλη έκδοση';
   let kr;
   try { kr = kathariAlysida(gh.trexon, { vasi: e.enimerosi.vasi, palio: e.sha, neo: pr.sha }); } catch (err) {
     if (prosorinoSfalma(err.message)) throw err;
@@ -709,7 +716,17 @@ async function miaAnamoni(e, d) {
   if (kr.eidos === 'etoimo') {
     if (claude.sfalma) return 'anamoni';   // άγνωστη απόφαση = όχι merge τώρα· ο επόμενος γύρος ξαναδοκιμάζει
     // οι έλεγχοι της νέας έκδοσης εμφανίζονται ένας-ένας: πράσινο μετρά μόνο όταν φάνηκαν όλοι όσοι είχε η εγκεκριμένη
-    if (metaferthike && leipounElegxoi(e, pr.elegxoi).length) return 'anamoni';
+    const leipoun = metaferthike ? leipounElegxoi(e, pr.elegxoi) : [];
+    if (leipoun.length) {
+      // έλεγχος που μετονομάστηκε ή αφαιρέθηκε στο main δεν θα φανεί ποτέ: ένα μήνυμα με το όνομά του, αντί για 24 ώρες σιωπή
+      if (!e.enimerosi.eipaLeipoun && toraTou(d) - e.enimerosi.ora >= ORIO_SEIRAS_MS) {
+        await steile(`⚠️ PR ${onoma}: δεν φάνηκε ${leipoun.length === 1 ? 'ο έλεγχος' : 'οι έλεγχοι'} ${leipoun.join(', ')} που είχε η εγκεκριμένη έκδοση. `
+          + 'Δεν γίνεται merge χωρίς αυτό. Αν μετονομάστηκε ή αφαιρέθηκε στο main, η λωρίδα χρειάζεται να ανεβάσει νέο commit· '
+          + `αλλιώς η έγκρισή σου λήγει 24 ώρες μετά το πάτημα.\n${pr.url}`);
+        anamones.vale({ ...e, enimerosi: { ...e.enimerosi, eipaLeipoun: true } });
+      }
+      return 'anamoni';
+    }
     const perimenei = perimeneiTrexon(d, gh, k);
     if (perimenei) {
       if (!perimenei.piso) return 'anamoni';
@@ -852,14 +869,19 @@ async function trexe() {
   const fOffset = join(FAKELOS, 'egkriseis_offset.json');
   // TG-ΚΟΥΜΠΙΑ-01: κάθε μήνυμα με κουμπιά καταγράφεται, ώστε να ενημερώνεται όταν το PR εγκριθεί / μπει / κλείσει
   const mitroo = mitrooSeArxeio(join(FAKELOS, 'telegram_minymata.json'));
+  // BOT-ΦΟΡΤΟΣ-01: κάθε κλήση gh, από όποιο νήμα, λέει στον ίδιο φύλακα αν έληξε
+  const lixeis = fylakasLixeon({
+    steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }), log: m => d.log(m),
+  });
+  const metrimeno = trexe => metraLixeis(trexe, lixeis.pes);
   const d = {
     mitroo,
-    chatId: String(rythmiseis.chat_id), tg: meKatagrafi(telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), mitroo), gh: pelatesGh(repo => ghCli(repo, spawnSync, { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
+    chatId: String(rythmiseis.chat_id), tg: meKatagrafi(telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), mitroo), gh: pelatesGh(repo => ghCli(repo, metrimeno(spawnSync), { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
     elegxosTrexon: () => trexonApoRythmiseis(JSON.parse(readFileSync(RYTHMISEIS, 'utf8'))),   // ΠΥΛΗ-08: ο διακόπτης
     metriseis: metriseisSeArxeio(join(FAKELOS, 'egkriseis_metriseis.json')),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
-    erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
-    mitrooErgasion: () => enimeroseMitroo({ log: m => d.log(m) }),
+    erotiseis: ghErotiseis(undefined, metrimeno(spawnSync)),                                                     // ΕΡΩΤ-01
+    mitrooErgasion: () => enimeroseMitroo({ trexe: metrimeno(trexeAsync), log: m => d.log(m) }),
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
@@ -881,7 +903,7 @@ async function trexe() {
   const ergatisPyl = mia ? { zei: () => false, stamata: async () => {} } : ergatisPylis({
     ftiaxe: () => new Worker(new URL('./pyli_g_ergatis.mjs', import.meta.url),
       { workerData: { kleidi: diavaseKleidi(), chatId: d.chatId, fakelos: FAKELOS } }),
-    log: d.log,
+    log: d.log, pesLixi: lixeis.pes,
   });
   // TG-ΚΟΥΜΠΙΑ-01: ο δέκτης των πατημάτων σε δικό του worker: απάντηση σε δευτερόλεπτα, όσο κι αν μπλοκάρει ο βρόχος.
   // Με --mia, ή αν ο worker πέσει, το gyros ξαναπαίρνει τις ενημερώσεις μόνο του (όπως πριν).
@@ -896,15 +918,15 @@ async function trexe() {
     ftiaxe: () => new Worker(new URL('./gefyra_thematon_ergatis.mjs', import.meta.url), { workerData: {
       kleidi: diavaseKleidi(), chatId: d.chatId, dosi: dosiApoRythmiseis(rythmiseis), sfalmata: sfalmataApoRythmiseis(rythmiseis),
     } }),
-    log: d.log, onoma: 'γέφυρα θεμάτων',
+    log: d.log, onoma: 'γέφυρα θεμάτων', pesLixi: lixeis.pes,
   });
   // όλοι οι workers τελειώνουν πριν φύγει η κλειδαριά (κανένα διπλό μήνυμα, κανένα δεύτερο getUpdates, καμία διπλή εγγραφή)
   const ergatis = { zei: ergatisPyl.zei, stamata: () => Promise.all([ergatisPyl.stamata(), ergatisGef.stamata(), d.paralavi?.stamata()]) };
   const pyli = {
-    gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo)).get(repo),
+    gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo, metrimeno(trexeAsync))).get(repo),
     tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log, minymata: mitroo, anamones: d.anamones,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
   };
-  const gefyra = { vasi: vasiFirebase(undefined, { log: d.log }), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log, dosi: dosiApoRythmiseis(rythmiseis) };
+  const gefyra = { vasi: vasiFirebase(undefined, { log: d.log }), gh: ghThemata(undefined, metrimeno(spawnSync)), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log, dosi: dosiApoRythmiseis(rythmiseis) };
   // BOT-ΕΠΑΝ-01: ίδιο σφάλμα της γέφυρας N φορές ⇒ ΜΙΑ ειδοποίηση· νέος κώδικας στον δίσκο ⇒ επανεκκίνηση, όποιος κι αν τον έφερε
   const sfalmataGefyras = fylakasSfalmatonGefyras({ N: sfalmataApoRythmiseis(rythmiseis), steile: fakelos.steile, log: d.log });
   const kodikas = fylakasKodika({ apotypoma: () => apotypomaKodika(RIZA) });

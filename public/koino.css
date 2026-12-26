@@ -187,13 +187,19 @@
 .k-pop-parousia{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:var(--dot-ok);box-shadow:0 0 0 2px var(--card);vertical-align:middle}
 .k-pop-parousia[hidden]{display:none}
 .k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
-@media (max-width:720px){.k-kelyfos-ekdosi{display:none}}
+/* στενή οθόνη: η μία λέξη της ετικέτας (data-syntomo)· το πλήρες όνομα μένει στο aria-label */
+@media (max-width:720px){
+  .k-kelyfos-ekdosi{display:none}
+  .k-kartela[data-syntomo]{font-size:0}
+  .k-kartela[data-syntomo]::after{content:attr(data-syntomo);font-size:var(--fs-sm)}
+}
 @media (max-width:480px){
   .k-kelyfos{gap:var(--sp-2);padding:0 var(--sp-2)}
   .k-kelyfos-onoma{display:none}
   .k-kelyfos-logo{height:28px}
   .k-kartela{padding:0 var(--sp-2)}
 }
+@media (max-width:360px){.k-kartela{padding:0 var(--sp-1)}}
 @media print{.k-kelyfos{display:none}}
 
 /* ---- 5. Συστατικά φάσης 2 (εισιτήριο 116): segmented, chip-φίλτρο, καρτέλες, πάνελ, σήμα, πίνακας ----
