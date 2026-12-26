@@ -147,11 +147,12 @@ export function seV3(pl, x, y, h = 0) {
  * Βάζει την ομάδα των στρώσεων στη σκηνή του v3 (v3.stroseis.vale) στη σωστή θέση. → συνάρτηση αφαίρεσης.
  * @param {{stroseis: {vale: Function}}} v3
  * @param {{position: {set: Function}, scale: {setScalar: Function}}} omada THREE.Object3D
+ * @param {{perigrapse?: Function}} epiloges ΜΕΛ-ΕΠΙΛ-02: τα στοιχεία των στρώσεων στην κοινή επιλογή (stoixeia_meletis.js)
  */
-export function prosartise(v3, omada, pl) {
+export function prosartise(v3, omada, pl, epiloges = {}) {
   const t = thesiOmadas(pl);
   omada.position.set(...t.position);
   omada.scale.setScalar(t.scale);
   omada.name = omada.name || 'meleti-stroseis';
-  return v3.stroseis.vale(omada);
+  return v3.stroseis.vale(omada, epiloges);
 }
