@@ -81,6 +81,19 @@ test('εγγραφή: κάθε έπιπλο με κωδικό, είδος, δι�
   assert.equal(keimenoDiastaseon([0, 0, 9, 9, 0, 40], [[0, 0], [30, 40], [-10, 70], [-40, 30]]), '50 × 50 × 40 εκ.', 'λοξό: οι πλευρές του, όχι το ορθογώνιο γύρω του');
 });
 
+test('κοινή γεωμετρία: κάθε έπιπλο κρατά το δικό του fid σε όλες τις κορυφές, και κρύβεται μόνο του', () => {
+  const g = new THREE.BoxGeometry(60, 90, 60), yliko = new THREE.MeshLambertMaterial(), riza = new THREE.Group();
+  const [a, b] = [40, 41].map((i, n) => { const o = new THREE.Mesh(g, yliko); o.position.x = 100 * n; o.userData = { i, l: 'epipla_e' }; riza.add(o); return o; });
+  const rec = eggrafiStroseon(riza), fid = o => [...new Set(o.geometry.getAttribute('fid').array)];
+  assert.notEqual(rec.idTou(a), rec.idTou(b));
+  for (const o of [a, b]) {
+    assert.deepEqual(fid(o), [rec.idTou(o)]);
+    assert.equal(o.geometry.getAttribute('fid').count, o.geometry.getAttribute('position').count);
+  }
+  rec.kat.set(rec.idTou(a), KANALI.kryfo, true);
+  assert.deepEqual([a, b].map(o => rec.kat.get(fid(o)[0], KANALI.kryfo)), [true, false]);
+});
+
 test('φύλλα και συρτάρια: μέρη του ΔΙΚΟΥ τους επίπλου, και όταν ο κωδικός επαναλαμβάνεται', () => {
   const { rec } = eggrafi(), f = i => rec.feats[idTou(rec, i)];
   assert.equal(f(20).n, 'Κ1 — φύλλο');
