@@ -27,7 +27,6 @@ export const GNOSTES = [
   { arxeio: 'public/v3/perasma_katopsis.js', plithos: 1, logos: PARADEIGMA },
   { arxeio: 'public/v3/stroseis_meletis.js', plithos: 3, logos: PALIO },
   { arxeio: 'scripts/__tests__/gefyra_thematon.test.mjs', plithos: 7, logos: PARADEIGMA },
-  { arxeio: 'scripts/__tests__/v3_meleti3d_selida.test.mjs', plithos: 3, logos: PALIO },
   { arxeio: 'scripts/__tests__/v3_onomata_ifc.test.mjs', plithos: 1, logos: PALIO },
   { arxeio: 'scripts/anevasma.mjs', plithos: 2, logos: PALIO },
   { arxeio: 'scripts/eidopoiiseis_anevasmatos.mjs', plithos: 1, logos: PARADEIGMA },
