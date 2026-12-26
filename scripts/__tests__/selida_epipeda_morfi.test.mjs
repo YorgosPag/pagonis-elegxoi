@@ -32,6 +32,9 @@ const metrise = (s, lista, grammi) => s.trexe(`
       if (new Set([...r.getClientRects()].map(q => Math.round(q.top))).size > 1 && !/[-/]/.test(x)) lathi.push('λέξη στα δύο: ' + x);
     }
   }
+  // «Κάτοψη / 3D / Αναπτύγματα»: με λέξεις ή, στη «Συμπαγή», με εικονίδια· ποτέ κενό κουμπί
+  const orato = e => e && e.getClientRects().length && e.getBoundingClientRect().width > 4;
+  for (const b of document.querySelectorAll('#menu .views button')) if (!orato(b.querySelector('.v3-eik')) && !orato(b.querySelector('.v3-et'))) lathi.push('κενό κουμπί: ' + b.id);
   return { morfi: { rolos: g.getAttribute('role'), grammi: st(g), kommatia: kommatia(g), omada: st(k), kommatiaOmadas: kommatia(k), rolosOmadas: k.getAttribute('role'), pano: l.querySelectorAll('.k-ep-ola > button.k-btn').length },
     kefalida: document.querySelector('#lyt').textContent.trim(), platos: Math.round((document.querySelector('#lyp') || document.querySelector('#menu')).getBoundingClientRect().width), lathi };`);
 const checked = (s, e) => s.trexe(`return document.querySelector(${JSON.stringify(e)}).getAttribute('aria-checked');`);
