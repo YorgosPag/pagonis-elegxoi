@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { KANALI, KatastasiStoixeion, meKatastasi } from './ylika.js';
 import { kleidi } from './logiki.js';
-import { einaiOrato, simeioEtiketas, STROSI_YPSON } from './epilogi_stroseon.js';
+import { einaiOrato, krymmeniEtiketa, simeioEtiketas, STROSI_YPSON } from './epilogi_stroseon.js';
 import { OROFOS_STROSEON } from './orofos_stroseon.js';
 
 export { OROFOS_STROSEON };
@@ -96,7 +96,7 @@ export function eggrafiStroseon(riza, { perigrapse = () => ({}), onoma = 'Μελ
     /** Χτυπήματα της ακτίνας στα ορατά, μη κρυφά στοιχεία, με τη μορφή του ctx.aktina. Η ετικέτα ύψους μετρά ως το σημείο της. */
     xtypimata(raycaster) {
       riza.updateMatrixWorld(true);
-      return raycaster.intersectObjects(stoxoi.filter(o => einaiOrato(o) && !kat.get(idTou.get(o), KANALI.kryfo)), false).map(h => {
+      return raycaster.intersectObjects(stoxoi.filter(o => einaiOrato(o) && !krymmeniEtiketa(o) && !kat.get(idTou.get(o), KANALI.kryfo)), false).map(h => {
         const id = idTou.get(h.object);
         return { orofos: OROFOS_STROSEON, id, k: kleidi(OROFOS_STROSEON, id), simeio: h.point.clone(), apostasi: h.distance, tzami: false, etiketa: h.object.userData.l === STROSI_YPSON };
       });
