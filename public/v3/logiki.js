@@ -214,7 +214,7 @@ export const epipedoStoixeiou = f => (f && f.ly) || '—';
 export function keimenoPerasmatos(f, onomaOrofou) {
   if (!f) return '';
   const ly = epipedoStoixeiou(f);
-  return [etiketaMeSima(f), ly === '—' ? '' : ly, onomaOrofou || ''].filter(Boolean).join(' · ');
+  return [etiketaMeSima(f), ly === '—' ? '' : ly, f.diastaseis || '', onomaOrofou || ''].filter(Boolean).join(' · ');
 }
 
 /** Κατάσταση γονέα από τα παιδιά του, σε τιμές aria-checked· null = δεν έχει παιδιά. */

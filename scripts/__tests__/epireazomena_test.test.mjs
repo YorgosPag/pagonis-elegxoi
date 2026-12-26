@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { epireazomena, motivo, xorisSxolia } from '../epireazomena_test.mjs';
@@ -147,4 +148,37 @@ test('CLI στο αληθινό repository: workflow ⇒ όλα τα τεστ, �
   assert.ok(grammes.length > 100);
   assert.ok(grammes.every(g => /^scripts\/__tests__\/[^/]+\.test\.mjs$/.test(g)));
   assert.ok(grammes.includes('scripts/__tests__/epireazomena_test.test.mjs'));
+});
+
+test('module που ζητά από το git τη λίστα των αρχείων: τα τεστ του τρέχουν σε κάθε PR, και μεταβατικά', () => {
+  const r = repo({ ...ARXEIA,
+    'scripts/saro.mjs': "export const saro = riza => execFileSync('git', ['ls-files'], { cwd: riza });",
+    'scripts/mesa.mjs': "export { saro } from './saro.mjs';",
+    'scripts/fakelos.mjs': 'export const lista = fakelos => readdirSync(fakelos);',
+    'scripts/sxolio.mjs': "// παλιά: git ls-files\nexport const s = 1;",
+    [`${T}saro.test.mjs`]: "import { saro } from '../saro.mjs';",
+    [`${T}mesa.test.mjs`]: "import { saro } from '../mesa.mjs';",
+    [`${T}fakelos.test.mjs`]: "import { lista } from '../fakelos.mjs';",
+    [`${T}sxolio.test.mjs`]: "import { s } from '../sxolio.mjs';" });
+  assert.deepEqual(xoris(epilogi([`${T}c.test.mjs`], r)), [`${T}c.test.mjs`, `${T}mesa.test.mjs`, `${T}saro.test.mjs`]);
+});
+
+test('αληθινό repository: με ένα νέο αρχείο σελίδας επιλέγεται κάθε τεστ που το module του σαρώνει όλο το repository', () => {
+  const riza = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const lista = execFileSync('git', ['ls-files'], { cwd: riza, encoding: 'utf8', maxBuffer: 64 << 20 }).split('\n').filter(Boolean);
+  const neo = 'public/v3/neo_arxeio_dokimis.js';
+  const keimeno = p => (p === neo ? 'export const YPSOS_PX = 53;' : readFileSync(join(riza, p), 'utf8'));
+  const r = epireazomena([neo], { arxeia: [...lista, neo], keimeno, yparxei: p => p === neo || existsSync(join(riza, p)) });
+  assert.equal(r.pliris, false);
+  // Ανεξάρτητα από το γράφημα: τα modules με κλήση git που δίνει λίστα αρχείων, και τα τεστ που τα εισάγουν απευθείας.
+  const saronoun = lista.filter(p => /^scripts\/[^/]+\.mjs$/.test(p) && /\bls-(?:files|tree)\b|['"]grep['"]/.test(xorisSxolia(keimeno(p))));
+  const prepei = lista.filter(p => /^scripts\/__tests__\/[^/]+\.test\.mjs$/.test(p)
+    && saronoun.some(m => keimeno(p).includes(`'../${m.slice('scripts/'.length)}'`)));
+  for (const t of ['stathere_diastaseis', 'stathere_diadromes', 'kodikoi_akiniton', 'onoma_ergou']) {
+    assert.ok(prepei.includes(`${T}${t}.test.mjs`), `δεν βρέθηκε το ${t}: ο έλεγχος δεν ελέγχει τίποτα`);
+  }
+  assert.deepEqual(prepei.filter(t => !r.tests.includes(t)), [], 'σαρώνουν όλο το repository και δεν επιλέγονται');
+  // Ο έλεγχος προσωπικών στοιχείων σαρώνει μόνος του (χωρίς module): τρέχει σε κάθε PR
+  assert.ok(r.tests.includes(`${T}adr07_times_ergou.test.mjs`), 'ο έλεγχος προσωπικών στοιχείων δεν επιλέγεται');
+  assert.ok(!r.tests.includes(`${T}eidopoiiseis_anevasmatos.test.mjs`), 'σαρώνει μόνο φάκελο που του δίνει το τεστ');
 });

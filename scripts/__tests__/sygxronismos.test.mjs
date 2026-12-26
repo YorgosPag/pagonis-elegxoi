@@ -66,6 +66,7 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
+  copyFileSync(join(REPO, 'public/sxedia-koina.js'), p('public/sxedia-koina.js'));   // το σχήμα του sxedia.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
   copyFileSync(join(REPO, 'firebase.json'), p('firebase.json'));
@@ -306,6 +307,42 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     const vasi = JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
     assert.deepEqual(JSON.parse(vasi.xoroi), { sha: sha('xoroi2'), b64: Buffer.from('xoroi2').toString('base64') });
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
+  });
+
+  test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {
+    const t = anevasmeno();
+    const SX = ['database:set /sxedia/dokimi', 'database:get /sxedia/dokimi'];
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    const rythmisi = sxedia => writeFileSync(t.p('config.json'), JSON.stringify({ ...conf, erga: { dokimi: { ...conf.erga.dokimi, sxedia } } }));
+    const sxedio = (svg, mera) => {
+      writeFileSync(t.p('sx/a.svg'), svg);
+      writeFileSync(t.p('sx/sxedia_index.json'), JSON.stringify({ v: 1, sxedia: [{ id: 'k1', eidos: 'katopsi', kodikos: 'Α-1', onoma: 'Κάτοψη', klimaka: '1:50',
+        katastasi: 'etoimo', anatheorisi: null, imerominia: mera, pigi: 'δοκιμή', nomos: null, arxeio: 'a.svg', sha256: sha(svg), bytes: Buffer.byteLength(svg) }] }));
+      const palia = Date.now() / 1000 - 600;
+      for (const a of readdirSync(t.p('sx'))) utimesSync(t.p('sx', a), palia, palia);
+    };
+    const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>';
+    mkdirSync(t.p('sx')); sxedio(SVG, '2026-01-01'); rythmisi(t.p('sx'));
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), SX, 'μόνο τα σχέδια');
+    assert.equal(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8')).k1.svg, SVG);
+    assert.match(t.anafora(), /Αποτύπωμα σχεδίων άδειας: [0-9a-f]{16}/);
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [], 'ίδια αρχεία: τίποτα');
+
+    t.dedomena(2); t.palia(); sxedio(SVG.replace('/>', '><script/></svg>'), '2026-01-02');
+    assert.equal(t.gyros().kodikos, 1);
+    assert.deepEqual(t.kliseis(), [], 'μισή δημοσίευση');
+    assert.match(t.anafora(), /ΣΦΑΛΜΑ .*a\.svg: περιέχει script/);
+    sxedio(SVG, '2026-01-03');
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [...DED, ...SX]);
+
+    rythmisi(undefined);
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), []);
   });
 
   test('ΚΛΑΣΗ-02: νέα ρύθμιση "glb_klasi" ή νέο IFC → το μοντέλο 3D ξανανεβαίνει· αποτυχία του glb-klasi δεν σταματά το ανέβασμα', () => {

@@ -7,6 +7,8 @@
 // 3. Η γραμμή επιλογής του 3D (grammi_epilogis.js) κατεβαίνει κάτω από την ένδειξη έκδοσης, ώστε να μην την κρύβει.
 // Ο έλεγχος σύγκρουσης 3D (AABB) ΔΕΝ είναι εδώ: ζει ήδη στο sygkrouseis_meletis.js (μία υλοποίηση).
 
+import { PANO_VAR } from './fylla_kinitou.js';
+
 /** Επικαλύπτονται δύο ορθογώνια {x, y, w, h} (οθόνη, px) με περιθώριο `keno`; Τα ακουμπισμένα δεν επικαλύπτονται. */
 export function epikalyptontai(a, b, keno = 0) {
   return a.x < b.x + b.w + keno && b.x < a.x + a.w + keno && a.y < b.y + b.h + keno && b.y < a.y + a.h + keno;
@@ -109,12 +111,41 @@ export function apofygiEtiketon3d({ THREE, camera, riza, platos, ypsos, strosi =
   return { synolo, krymmenes };
 }
 
-/** Η γραμμή επιλογής (.v3-grammi-epilogis) κάτω από την ένδειξη `pano` (π.χ. κίτρινη προειδοποίηση έκδοσης), με κενό 8 px. */
+/** Η γραμμή επιλογής (.v3-grammi-epilogis) κάτω από την ένδειξη `pano` (ή από όλα, αν είναι πίνακας), με κενό 8 px. */
 export function apofygiGrammis(goneas, pano, { keno = 8, elaxisto = 48 } = {}) {
   const g = goneas?.querySelector?.('.v3-grammi-epilogis');
   if (!g) return null;
-  const kato = pano && !pano.hidden ? (pano.offsetTop || 0) + (pano.offsetHeight || 0) + keno : 0;
-  const top = Math.max(elaxisto, kato);
+  const kato = [pano].flat().map(x => (x && !x.hidden && x.offsetHeight ? (x.offsetTop || 0) + x.offsetHeight + keno : 0));
+  const top = Math.max(elaxisto, ...kato);
   g.style.top = `${top}px`;
   return top;
+}
+
+/**
+ * Πού μπαίνει ένα μήνυμα πάνω αριστερά όταν δεξιά του υπάρχουν κουμπιά που αρχίζουν στο `koumpia` px και τελειώνουν στο `kato` px:
+ * δίπλα τους αν του μένει πλάτος `elaxistoPlatos`, αλλιώς κάτω τους. → { dipla, top, platos } (platos null = χωρίς δικό του όριο).
+ */
+export function thesiMinimatos({ koumpia, kato, aristera = 12, pano = 12, keno = 8, elaxistoPlatos = 220 } = {}) {
+  const platos = Math.floor(koumpia - keno - aristera);
+  return platos >= elaxistoPlatos ? { dipla: true, top: pano, platos } : { dipla: false, top: kato + keno, platos: null };
+}
+
+/**
+ * Κρατά το `minima` έξω από τις ομάδες κουμπιών `omades` (στοίχιση δεξιά) και τη γραμμή επιλογής κάτω και από τα δύο, σε κάθε
+ * πλάτος του 3D. dexia = ό,τι μένει ελεύθερο δεξιά (ο κύβος) όταν το μήνυμα πάει κάτω. → συνάρτηση που σταματά.
+ */
+export function minimaExoApoKoumpia(goneas, minima, omades, { dexia = 0, ...epiloges } = {}) {
+  const win = goneas?.ownerDocument?.defaultView, omada = [...(omades?.children ?? [])];
+  if (!omades?.getBoundingClientRect || !omada.length) { apofygiGrammis(goneas, minima); return () => {}; }
+  const efarmose = () => {
+    const arxi = goneas.getBoundingClientRect().left;
+    const th = thesiMinimatos({ koumpia: Math.min(...omada.map(x => x.getBoundingClientRect().left)) - arxi, kato: omades.offsetTop + omades.offsetHeight, ...epiloges });
+    Object.assign(minima.style, { boxSizing: 'border-box', top: `${th.top}px`, maxWidth: th.dipla ? `${th.platos}px` : `calc(100% - ${dexia}px)` });
+    minima.style.setProperty(PANO_VAR, `${thesiMinimatos({ kato: omades.offsetTop + omades.offsetHeight, ...epiloges, koumpia: 0 }).top}px`);   // κινητό: πάντα κάτω από τα κουμπιά
+    apofygiGrammis(goneas, [minima, omades]);
+  };
+  efarmose();
+  const ro = win?.ResizeObserver ? new win.ResizeObserver(efarmose) : null;
+  for (const x of [goneas, omades, minima]) ro?.observe(x);
+  return () => ro?.disconnect();
 }

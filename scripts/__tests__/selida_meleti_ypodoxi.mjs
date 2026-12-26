@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
-import { pseytikiVasi } from './selida_pseytika.mjs';
+import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -13,7 +13,7 @@ const AKINITO = 'K-QQ-2.03', KLEIDI = `meletes/${PROEPILOGI}/K-QQ-2_03`;
 export const GRAMMI = '#stage .v3-fylla-grammi';
 
 /** Ελάχιστη συνθετική μελέτη (ίδια μορφή με του meleti_dedomena.test.mjs): δύο χώροι, τέσσερις τοίχοι. */
-function synthetiki() {
+function synthetiki(epipleon) {
   const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   const rooms = [
     { id: 'ΣΑΛΟΝΙ_ΚΟΥΖΙΝΑ', name: 'ΣΑΛΟΝΙ Σ', p: R(1000, 2000, 1500, 2400), fill: '#fff4cc', area: 20, lab: [1250, 2200], zwnh: 'ημέρας', hk: '2,70', hn: '' },
@@ -26,15 +26,27 @@ function synthetiki() {
     fields: [], L: 900, walls, etics: [], beams: [], balc: [1000, 1700, 1400, 1980], parapets: [], oikodomikh_x: 990,
     mat: { 'ΤΟΙΧΟΣ': { fc: '#ccc', hc: '#999', t: 'τοίχος', n: '' } }, rooms, epipla: [], zwnes: [], diadromh: [], portes_syskeywn: [],
     fylla_ntoulapas: [], ragues: [], symvola: [], krisimes: [], metopes: [], metopes_elegxos: [], themata: [], anoigmata: [], lintels: [],
-    koufwmata: [], apofash: [], walls3d: walls.map(w => ({ ...w, y1: 270 })), geo: { lat: 40, lon: 23, vorras_deg: 0, sygklisi_deg: 0, strofi_deg: 0 }, evrimata: [],
+    koufwmata: [], apofash: [], walls3d: walls.map(w => ({ ...w, y1: 270 })), geo: { lat: 40, lon: 23, vorras_deg: 0, sygklisi_deg: 0, strofi_deg: 0 }, evrimata: [], ...epipleon,
   };
 }
 
-/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D». */
-export async function anoixeMeleti(platos) {
-  const vasi = pseytikiVasi(), json = JSON.stringify(synthetiki());
+/** Ο χώρος (IfcSpace) του ακινήτου στον 2ο όροφο, στο GLB χώρων της βάσης: χωρίς αυτόν η σελίδα δεν βρίσκει τον όροφο. */
+export function valeXoroAkinitou(vasi) {
+  const riza = `montela/${PROEPILOGI}`, ix = JSON.parse(vasi[`${riza}/index`]);
+  const b = glb([{ n: 'Διαμέρισμα', kod: AKINITO, gid: 'akin-2', f: '2', ifc: 'IfcSpace.INTERNAL', y: 0, bb: [-4.6, 3, -9.8, 4.8, 5.9, -0.2] }], ix.materials);
+  const sha = createHash('sha256').update(b).digest('hex');
+  vasi[`${riza}/xoroi`] = JSON.stringify({ sha, b64: b.toString('base64') });
+  vasi[`${riza}/index`] = JSON.stringify({ ...ix, xoroi: { sha256: sha } });
+}
+
+/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D»· epipleon = πεδία της μελέτης πάνω στα συνθετικά·
+ *  allagi = όπως στο anoixeSelida (π.χ. EKTHESE_V3, για να διαβάζει το τεστ τον viewer). */
+export const EKTHESE_V3 = (p, k) => (p === '/v3/meleti3d_selida.js' ? k.replace("kat = 'etoimo';", "kat = 'etoimo'; doc.defaultView.__v3 = apot.v3; doc.defaultView.__apot = apot;") : k);
+export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined) {
+  const vasi = pseytikiVasi(), json = JSON.stringify(synthetiki(epipleon));
   vasi[KLEIDI] = { json, sha256: createHash('sha256').update(json).digest('hex') };
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800 });
+  if (allagi) valeXoroAkinitou(vasi);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi });
   try {
     const origin = await s.trexe('return location.origin;');
     await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=${PROEPILOGI}&akinito=${encodeURIComponent(AKINITO)}` });

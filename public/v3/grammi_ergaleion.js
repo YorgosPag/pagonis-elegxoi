@@ -28,7 +28,8 @@ const CSS = `
 .v3-tip{pointer-events:none;position:fixed;z-index:90;max-width:min(320px,92vw);padding:6px 9px;border-radius:var(--r-sm);font:var(--fw-regular) var(--fs-xs)/1.35 var(--font);background:var(--sea);color:var(--on-sea);border:1px solid var(--sea-line);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .v3-tip b{display:block;font-weight:var(--fw-semibold)}
 .v3-tip span{display:block;opacity:.88;margin-top:2px}
-.v3-diakoptis{margin-inline-start:auto}
+.v3-diakoptis{margin-inline-start:auto}.v3-diakoptis,.v3-diakoptis+[data-entoli]{vertical-align:top}
+@media not (pointer:coarse){.v3-diakoptis+[data-entoli]{min-height:32px;margin-inline-start:var(--sp-1)}}
 .v3-pop{position:relative;display:inline-block}
 .v3-pop-panel{position:absolute;z-index:70;top:calc(100% + 4px);left:0;display:flex;flex-direction:column;gap:8px;min-width:240px;max-width:min(420px,92vw);padding:10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.3)}
 .v3-pop-panel[hidden]{display:none}
@@ -128,6 +129,10 @@ export function stolise(el, x) {
   else if (!el.getAttribute('aria-label')?.includes(el.textContent.trim())) el.removeAttribute('aria-label');
 }
 
+/** Πεδία που γράφεις ή διαλέγεις (όχι κουτάκια, ολισθητές, αρχεία) και η κλάση τους για την αφή. */
+export const PEDIA = ':is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]), select, textarea)';
+export const KLASI_PEDIOU = 'k-pedio-afis';
+
 const energo = el => !el.hidden && !el.closest('[hidden]') && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
 const orato = el => (el.getClientRects?.().length ?? 1) > 0;
 
@@ -158,11 +163,15 @@ export function grammiErgaleion(doc, o = {}) {
     doc.head.append(st);
   }
 
-  // --- στόλισμα
+  // --- στόλισμα (και τα πεδία: η κλάση δίνει 16 px και 44 px μόνο στην αφή, koino.css)
   const skanare = (kombi = [riza]) => {
     for (const x of mitroo) for (const s of x.epiloges) for (const n of kombi) {
       if (n.nodeType === 1 && n.matches?.(s)) stolise(n, x);
       n.querySelectorAll?.(s).forEach(el => stolise(el, x));
+    }
+    for (const n of kombi) {
+      if (n.nodeType === 1 && n.matches?.(PEDIA)) n.classList.add(KLASI_PEDIOU);
+      n.querySelectorAll?.(PEDIA).forEach(el => el.classList.add(KLASI_PEDIOU));
     }
   };
 
@@ -186,14 +195,14 @@ export function grammiErgaleion(doc, o = {}) {
   // --- διακόπτης ετικετών + κουμπί παλέτας (ο διακόπτης υπάρχει πάντα)
   const thiki = o.diakoptis ?? doc.querySelector('.bar') ?? doc.body;
   diakoptisKoumpi = doc.createElement('button');
-  diakoptisKoumpi.type = 'button'; diakoptisKoumpi.id = 'v3-etiketes-k'; diakoptisKoumpi.className = 'v3-diakoptis';
+  diakoptisKoumpi.type = 'button'; diakoptisKoumpi.id = 'v3-etiketes-k'; diakoptisKoumpi.className = 'v3-diakoptis k-btn k-btn--pykno';
   diakoptisKoumpi.dataset.perigrafi = 'Λέξη δίπλα στα εικονίδια: «Πάντα», ή «Συμπαγής» (μόνο εικονίδια). Κάτω από ~1400 px η σελίδα περνά μόνη της σε «Συμπαγή».';
   diakoptisKoumpi.onclick = () => orise(allagiEtiketon(tropos));
   thiki.append(diakoptisKoumpi);
   klisimo.push(() => diakoptisKoumpi.remove());
   if (o.paleta !== false) {
     const pk = doc.createElement('button');
-    pk.type = 'button'; pk.id = 'v3-paleta-k'; pk.textContent = 'Παλέτα εντολών';
+    pk.type = 'button'; pk.id = 'v3-paleta-k'; pk.className = 'k-btn k-btn--pykno'; pk.textContent = 'Παλέτα εντολών';
     pk.onclick = () => anoixePaleta();
     thiki.append(pk);
     klisimo.push(() => pk.remove());
@@ -206,6 +215,7 @@ export function grammiErgaleion(doc, o = {}) {
   doc.body.append(tip);
   klisimo.push(() => tip.remove());
   let tipEl = null, xronos = 0, afi = false;
+  let pontiki = false, patimeno = null;   // κλικ με ποντίκι: η εστίαση που φέρνει δεν ξαναδείχνει την υπόδειξη, ούτε το πέρασμα ώσπου να φύγει ο δείκτης
   const kryfsiTip = () => {
     clearTimeout(xronos);
     if (tipEl) { if (tipEl.getAttribute('aria-describedby') === tip.id) tipEl.removeAttribute('aria-describedby'); tipEl = null; }
@@ -232,14 +242,14 @@ export function grammiErgaleion(doc, o = {}) {
     const el = e.target?.closest?.('[data-entoli], #v3-etiketes-k, button[aria-label]');
     return el && (el.matches('[data-entoli], #v3-etiketes-k') || koumpiSymvolo(el)) ? el : null;
   };
-  doc.addEventListener('pointerover', e => { const el = stoxosTip(e); if (el && el !== tipEl) { kryfsiTip(); xronos = win.setTimeout(() => deixeTip(el), 350); } }, { signal });
-  doc.addEventListener('focusin', e => { const el = stoxosTip(e); if (el) { kryfsiTip(); deixeTip(el); } }, { signal });
+  doc.addEventListener('pointerover', e => { const el = stoxosTip(e); if (el !== patimeno) patimeno = null; if (el && el !== tipEl && el !== patimeno) { kryfsiTip(); xronos = win.setTimeout(() => deixeTip(el), 350); } }, { signal });
+  doc.addEventListener('focusin', e => { const el = stoxosTip(e); if (el && !pontiki) { kryfsiTip(); deixeTip(el); } }, { signal });
   doc.addEventListener('pointerout', e => { if (stoxosTip(e) && !tip.contains(e.relatedTarget)) { clearTimeout(xronos); xronos = win.setTimeout(kryfsiTip, 120); } }, { signal });
   tip.addEventListener('pointerover', () => clearTimeout(xronos), { signal });
   tip.addEventListener('pointerout', () => { xronos = win.setTimeout(kryfsiTip, 120); }, { signal });
   doc.addEventListener('focusout', e => { if (stoxosTip(e)) kryfsiTip(); }, { signal });
-  doc.addEventListener('pointerdown', e => { afi = e.pointerType === 'touch'; kryfsiTip(); }, { signal, capture: true });
-  doc.addEventListener('keydown', e => { afi = false; if (e.key === 'Escape' && !tip.hidden) kryfsiTip(); }, { signal, capture: true });
+  doc.addEventListener('pointerdown', e => { afi = e.pointerType === 'touch'; pontiki = !afi; patimeno = pontiki ? stoxosTip(e) : null; kryfsiTip(); }, { signal, capture: true });
+  doc.addEventListener('keydown', e => { afi = pontiki = false; if (e.key === 'Escape' && !tip.hidden) kryfsiTip(); }, { signal, capture: true });
 
   // --- popover «Υπόβαθρο & πηγή»
   const popover = o.popover === false ? null : ftiaxePopover(doc, riza, mitroo, signal);

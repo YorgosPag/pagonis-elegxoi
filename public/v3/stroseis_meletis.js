@@ -1,4 +1,4 @@
-// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466): οι στρώσεις της μελέτης ακινήτου (έπιπλα, σύμβολα Η/Μ, ζώνες, φύλλα και τόξα) πάνω στο 3D του IFC.
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ: οι στρώσεις της μελέτης ακινήτου (έπιπλα, σύμβολα Η/Μ, ζώνες, φύλλα και τόξα) πάνω στο 3D του IFC.
 // Πρότυπο: ένα μοντέλο, όλες οι όψεις από αυτό (ISO 19650, federated μοντέλα· IFC 4.3 / ISO 16739). Η γεωμετρία του
 // κτιρίου έρχεται ΜΟΝΟ από το IFC (v3)· η μελέτη προσθέτει δικές της στρώσεις με τους κωδικούς ISO 13567, στις θέσεις της.
 //
@@ -103,7 +103,7 @@ export function taytisiDomation(D, feats, k) {
  * · 'eythygrammisi' (κέντρο χώρων ↔ κέντρο IfcSpace, όταν το GLB χώρων δεν έχει τα δωμάτια).
  * @param {object} D τα δεδομένα της μελέτης
  * @param {object[]} feats οι χώροι (IfcSpace) του ορόφου από το GLB χώρων
- * Στάθμη (μ.): του πλαισίου, αλλιώς η FFL του ορόφου (ΦΕΡ-ΜΕΛ-01 #532: η μελέτη μετρά από το τελικό δάπεδο, όπως το «Finished
+ * Στάθμη (μ.): του πλαισίου, αλλιώς η FFL του ορόφου (ΦΕΡ-ΜΕΛ-01: η μελέτη μετρά από το τελικό δάπεδο, όπως το «Finished
  * Floor Level» των Revit / ArchiCAD), αλλιώς το κάτω άκρο του IfcSpace. Το IfcSpace κάθεται στη στάθμη L (πάνω στην πλάκα,
  * 10 εκ. κάτω από το τελικό δάπεδο): με αυτήν οι στρώσεις έπεφταν μέσα στις επενδύσεις δαπέδου (z-fighting, «πλάκες σε σημεία»).
  * @param {{kwd?: string, plaisio?: {x0, y0, ana_metro?, stathmi?}, ffl?: number}} r
@@ -127,7 +127,7 @@ export function plaisioMeletis(D, feats, { kwd = null, plaisio = null, ffl = nul
   return { ok: true, x0: cxB - cx, y0: cY - cy, k, stathmi, pigi: 'eythygrammisi' };
 }
 
-/** ΦΕΡ-ΜΕΛ-01 (#532): η στάθμη τελικού δαπέδου (FFL, μ.) ενός ορόφου του ευρετηρίου του μοντέλου· null όταν λείπει. */
+/** ΦΕΡ-ΜΕΛ-01: η στάθμη τελικού δαπέδου (FFL, μ.) ενός ορόφου του ευρετηρίου του μοντέλου· null όταν λείπει. */
 export function stathmiDapedou(fo) {
   const v = fo?.stathmes?.FFL;
   return v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
@@ -147,11 +147,12 @@ export function seV3(pl, x, y, h = 0) {
  * Βάζει την ομάδα των στρώσεων στη σκηνή του v3 (v3.stroseis.vale) στη σωστή θέση. → συνάρτηση αφαίρεσης.
  * @param {{stroseis: {vale: Function}}} v3
  * @param {{position: {set: Function}, scale: {setScalar: Function}}} omada THREE.Object3D
+ * @param {{perigrapse?: Function}} epiloges ΜΕΛ-ΕΠΙΛ-02: τα στοιχεία των στρώσεων στην κοινή επιλογή (stoixeia_meletis.js)
  */
-export function prosartise(v3, omada, pl) {
+export function prosartise(v3, omada, pl, epiloges = {}) {
   const t = thesiOmadas(pl);
   omada.position.set(...t.position);
   omada.scale.setScalar(t.scale);
   omada.name = omada.name || 'meleti-stroseis';
-  return v3.stroseis.vale(omada);
+  return v3.stroseis.vale(omada, epiloges);
 }

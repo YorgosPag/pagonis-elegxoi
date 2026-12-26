@@ -81,6 +81,8 @@ export function elegktisAnoigmatos({ kinita = [], otanThesi = null, diarkeia = D
     etiketa: () => (stoxos ? ETIKETES.kleisimo : ETIKETES.anoigma),
     /** Το πάτημα του κουμπιού: αλλάζει τον στόχο· η κίνηση γίνεται με vima(). Επιστρέφει τον νέο στόχο (0/1). */
     enallagi() { stoxos = stoxos ? 0 : 1; teleftaio = null; return stoxos; },
+    /** Στόχος t (0..1), π.χ. 0 / 50 / 100 % της ομάδας «Έπιπλα»· η κίνηση γίνεται με vima(), όπως στην enallagi. */
+    pros(t) { stoxos = Math.min(1, Math.max(0, Number(t) || 0)); teleftaio = null; return stoxos; },
     /** Ένα καρέ κίνησης στον χρόνο `tora` (ms). true αν κάτι κινήθηκε (ο βρόχος συνεχίζει), false όταν έφτασε. */
     vima(tora) {
       if (proodos === stoxos) { teleftaio = null; return false; }
@@ -94,5 +96,33 @@ export function elegktisAnoigmatos({ kinita = [], otanThesi = null, diarkeia = D
     /** Μόλις χτίστηκαν (ή φορτώθηκαν) κινητά: παίρνουν ΑΜΕΣΑ την τρέχουσα κατάσταση του κουμπιού, χωρίς κίνηση. */
     metaXtisimo() { proodos = stoxos; teleftaio = null; return efarmose(); },
     efarmose,
+  };
+}
+
+/**
+ * ΚΙΝ-02: ο ίδιος ελεγκτής ανοίγματος (`elegktis`, από το elegktisAnoigmatos) με τη διεπαφή των ομάδων του kiniseis_ui.js
+ * ({pros, stoxos, evros, metaXtisimo, choris, plithos}), για τα έπιπλα των στρώσεων της μελέτης (ντουλάπια, συρτάρια,
+ * πόρτες συσκευών) στο 3D του IFC, όπου το κουμπί «Άνοιγμα φύλλων» κρύβεται. Μία κατάσταση: ό,τι αλλάζει εδώ το βλέπει και
+ * το κουμπί της κάτοψης. `kinita`: ο ίδιος πίνακας με τον ελεγκτή (κοινή αναφορά). Με μειωμένη κίνηση ή χωρίς `raf`: αμέσως.
+ */
+export function kinisiStroseon({ elegktis, kinita = [], raf = null, meiomeni = () => false, sxediase = () => {} }) {
+  let trexei = false;
+  const kare = tora => {
+    const ki = elegktis.vima(tora);
+    sxediase();
+    if (ki) raf(kare); else trexei = false;
+  };
+  return {
+    pros(t) {
+      elegktis.pros(t);
+      if (typeof raf !== 'function' || meiomeni()) { elegktis.metaXtisimo(); sxediase(); return; }
+      if (!trexei) { trexei = true; raf(kare); }
+    },
+    stoxos: () => elegktis.stoxos,
+    evros: () => ({ min: elegktis.stoxos, max: elegktis.stoxos, mesi: elegktis.stoxos }),
+    /** Νέα κινητά (ή όροφος): η τρέχουσα θέση αμέσως· όχι στη μέση μιας κίνησης, που τη συνεχίζει ο βρόχος. */
+    metaXtisimo() { if (!trexei) elegktis.metaXtisimo(); },
+    choris: () => [],
+    plithos: () => kinita.length,
   };
 }

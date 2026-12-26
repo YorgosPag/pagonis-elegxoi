@@ -45,13 +45,13 @@ const opsi = () => ({
   },
 });
 const THEMA = {
-  ...themaDiorthosis({ titlos: 'Διόρθωση', stoixeia: ['2O2Fr$t4X7Zf8NOew3FLOH'], opsi: opsi(), syggrafeas: 'Γιώργος', ypefthynos: 'Α',
+  ...themaDiorthosis({ titlos: 'Διόρθωση', stoixeia: ['2aBcDeFgHiJkLmNoPq$T_3'], opsi: opsi(), syggrafeas: 'Γιώργος', ypefthynos: 'Α',
     guid: '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', guidOpsis: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', dimiourgia: '2026-12-20T10:00:00.000Z' }),
   sxolia: [],
 };
 const stoixeia = d => ({
   forma: dig(d, n => n.className === 'v3-syzitisi-forma')[0], pedio: dig(d, n => n.className === 'v3-syzitisi-keimeno')[0],
-  koumpi: dig(d, n => n.className === 'v3-syzitisi-apostoli')[0], minima: dig(d, n => n.className === 'v3-syzitisi-minima')[0],
+  koumpi: dig(d, n => String(n.className ?? '').split(' ').includes('v3-syzitisi-apostoli'))[0], minima: dig(d, n => n.className === 'v3-syzitisi-minima')[0],
   sxolia: () => dig(d, n => n.className === 'v3-syzitisi-sxolio'),
 });
 const stelne = f => f.listeners.submit({ preventDefault() {} });

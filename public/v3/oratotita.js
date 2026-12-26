@@ -14,8 +14,9 @@ export function oratotita(ctx) {
   let kanonasOpsis = null;     // όψη που άνοιξε (BCF): {dv, ex, orofoi} για όσους από τους orofoi φορτώσουν μετά (3D-ΔΕΝΤΡΟ-01)
 
   /** Τα στοιχεία ενός κόμβου: {orofos, id} στοιχείο · {orofos, ly} επίπεδο ορόφου · {orofos} · {ly} σε όλους · {} όλα. */
+  const eggrafes = () => [...ctx.FL.values(), ...(ctx.xena?.values() ?? [])];   // ΜΕΛ-ΕΠΙΛ-02: και οι στρώσεις της μελέτης
   function kathe({ orofos = null, ly = null, id = null }, f) {
-    for (const r of ctx.FL.values()) {
+    for (const r of eggrafes()) {
       if (!r.kat || (orofos != null && r.id !== String(orofos))) continue;
       if (id != null) { if (r.feats[id]) f(r, id, r.feats[id]); continue; }   // ένα στοιχείο: χωρίς σάρωση του ορόφου
       r.feats.forEach((s, i) => { if (ly == null || epipedoStoixeiou(s) === ly) f(r, i, s); });
@@ -34,7 +35,7 @@ export function oratotita(ctx) {
     }
   }
 
-  const kryfa = () => [...ctx.FL.values()].reduce((s, r) => s + (r.kat ? r.kat.plithosMe(KANALI.kryfo) : 0), 0);
+  const kryfa = () => eggrafes().reduce((s, r) => s + (r.kat ? r.kat.plithosMe(KANALI.kryfo) : 0), 0);
 
   function allaxe() {
     for (const r of ctx.FL.values()) if (r.kat) metraKena(r);
@@ -93,7 +94,7 @@ export function oratotita(ctx) {
    */
   function katastasi() {
     const oratoi = new Set(ctx.oratoi()), st = [];
-    kathe({}, (r, i, s) => st.push({ gid: s.gid, orato: oratoi.has(r.id) && !r.kat.get(i, KANALI.kryfo) }));
+    kathe({}, (r, i, s) => !r.xeno && st.push({ gid: s.gid, orato: oratoi.has(r.id) && !r.kat.get(i, KANALI.kryfo) }));
     const afortotoi = ctx.SEIRA.filter(id => !ctx.FL.get(id)?.kat);
     return { ...oratotitaBcf(st, !afortotoi.length), afortotoi, kryfa: kryfa(), mono: mono && { ...mono } };
   }

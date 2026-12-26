@@ -202,9 +202,8 @@ export function exagogiOpsis(ctx) {
   }
 
   const epilogi = (keimeno, energeia, kleidi) => {
-    const b = koumpi(keimeno, 'v3-exagogi-epilogi');
+    const b = koumpi(keimeno, 'v3-exagogi-epilogi k-btn k-btn--pykno');
     if (kleidi) b.dataset.e = kleidi;   // το βρίσκει το μητρώο εντολών
-    Object.assign(b.style, { font: 'inherit', minHeight: '30px', padding: '0 12px' });
     b.addEventListener('click', e => { e.stopPropagation(); energeia(); }, { signal });
     menou.append(b);
   };

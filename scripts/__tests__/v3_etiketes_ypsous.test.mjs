@@ -8,7 +8,7 @@ const THREE = await import('three');
 const E = await import('../../public/v3/etiketes_ypsous.js');
 const K = await import('../../public/v3/kamera_se_stereo.js');
 const { apofygiEtiketon3d } = await import('../../public/v3/epikalypseis.js');
-const { vresStoixeioStroseon } = await import('../../public/v3/epilogi_stroseon.js');
+const { eggrafiStroseon } = await import('../../public/v3/eggrafi_stroseon.js');
 
 const YPSOS = 400, PLATOS = 800;
 const keimena = [];
@@ -44,9 +44,10 @@ test('σημείο πίσω από τοίχο: η ετικέτα του δεν �
   const s = skini(); s.elegxos();
   assert.equal(s.fanera.sp.material.opacity, 1);
   assert.equal(s.piso.sp.material.opacity, 0);
-  const p = s.piso.sp.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.05, 0)).project(s.camera);
-  const o = vresStoixeioStroseon({ THREE, ndc: p, camera: s.camera, riza: s.riza });
-  assert.notEqual(o?.object ?? o, s.piso.sp);
+  const rec = eggrafiStroseon(s.riza), rc = new THREE.Raycaster();
+  const klik = o => { const p = o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.05, 0)).project(s.camera); rc.setFromCamera(new THREE.Vector2(p.x, p.y), s.camera); return rec.xtypimata(rc).filter(h => h.etiketa).length; };
+  assert.equal(klik(s.fanera.sp), 1, 'η ορατή ετικέτα επιλέγει το σημείο της');
+  assert.equal(klik(s.piso.sp), 0, 'η κρυμμένη όχι');
 });
 test('φάντασμα και τζάμι δεν κρύβουν· το σημείο που κόβει η τομή παίρνει μαζί του την ετικέτα', () => {
   for (const a of [{ diafanes: true }, { tzami: true }]) { const s = skini(a); s.elegxos(); assert.equal(s.piso.sp.material.opacity, 1, JSON.stringify(a)); }

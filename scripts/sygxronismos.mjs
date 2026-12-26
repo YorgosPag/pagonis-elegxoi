@@ -7,6 +7,8 @@
 // ανάγνωση πίσω + σύγκριση) και meleti.html με το meleti.mjs + deploy του hosting (σελίδα «Κάτοψη μελέτης»).
 // Μοντέλο 3D (αν το έργο έχει "montela" στο config.json): montelo_3d_index.json + montelo_3d_*.glb με το montela.mjs (ίδια
 // λογική) στη βάση, /montela/<έργο>. Ποτέ στο Hosting.
+// Σχέδια άδειας (αν το έργο έχει "sxedia" στο config.json): sxedia_index.json + *.svg με το sxedia.mjs (ίδια λογική) στη
+// βάση, /sxedia/<έργο>.
 // Το «άλλαξε;» κρίνεται τοπικά, με αποτυπώματα sha256 του τελευταίου επιτυχημένου ανεβάσματος (.katastasi/), χωρίς να
 // διαβάζεται η βάση: αλλιώς σε κάθε γύρο θα κατέβαιναν ~3 MB και θα πλησιάζαμε το μηνιαίο όριο του Spark.
 // Αποτέλεσμα: .katastasi/istoriko.log και, για να το βλέπει και το Claude, _ANEVASMA_KATASTASI.txt στον φάκελο του έργου.
@@ -29,7 +31,7 @@
 // Άλλο όνομα (νέα έκδοση three.js) → σφάλμα, όχι αυτόματη αλλαγή.
 // Αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*) → σφάλμα πριν από κάθε ανέβασμα: δεν ανεβαίνει τίποτα.
 // Μετά το deploy (και σε λήξη χρόνου του) κρίνει η ζωντανή σελίδα: sha256 του index.html / meleti.html ίδιο με το public/
-// (ΣΥΓΧ-ΕΠΑΛ-01, #423, epalithefsi_selidas.mjs).
+// (ΣΥΓΧ-ΕΠΑΛ-01, epalithefsi_selidas.mjs).
 import { createHash } from 'node:crypto';
 import {
   appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync,
@@ -37,7 +39,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ORIO_FIREBASE_MS, RIZA, arxeiaMontelou, fakelosErgou, fakelosMeleton, fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou,
+  ORIO_FIREBASE_MS, RIZA, arxeiaMontelou, arxeiaSxedion, fakelosErgou, fakelosMeleton, fakelosMontelon, fakelosSxedion, firebase, glbArthroseisErgou, glbKlasiErgou,
   katopsiMontelouErgou, listaMeleton,
 } from './koina.mjs';
 import { meProairetika } from '../public/arxeia.js';
@@ -53,7 +55,7 @@ import { diavaseConfig } from './rythmiseis.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 /** Τι μπορεί να λείπει από μοντέλο 3D που ανέβηκε: κλειδί της κατάστασης → σήμα στην έξοδο του montela.mjs και τι γράφεται
- *  στο ιστορικό όταν λυθεί. Κάθε έλλειψη ξαναδοκιμάζεται χωριστά (#280, ΑΝΕΒ-ΑΡΘ-01). */
+ *  στο ιστορικό όταν λυθεί. Κάθε έλλειψη ξαναδοκιμάζεται χωριστά (ΑΝΕΒ-ΑΡΘ-01). */
 const ELLEIPSEIS_MONTELOU = {
   xoris_klasi: { sima: SIMA_XORIS_KLASI, lysi: { simadi: '✓ glb-klasi', keimeno: 'glb-klasi: το μοντέλο 3D έχει πλέον κλάση IFC / τύπο / γονέα' } },
   xoris_arthroseis: { sima: SIMA_XORIS_ARTHROSEIS, lysi: { simadi: '✓ glb-arthroseis', keimeno: 'glb-arthroseis: το μοντέλο 3D έχει πλέον αρθρώσεις' } },
@@ -144,7 +146,7 @@ function katastasi(ergo) {
 }
 const grapseKatastasi = (ergo, k) => writeFileSync(join(KAT, `${ergo}.json`), JSON.stringify(k, null, 1), 'utf8');
 
-/** Τα αρχεία δεδομένων του έργου: ergo.js + η λίστα arxeia του + τα προαιρετικά που υπάρχουν (katopsi_montelo.js, #274). */
+/** Τα αρχεία δεδομένων του έργου: ergo.js + η λίστα arxeia του + τα προαιρετικά που υπάρχουν (katopsi_montelo.js). */
 function arxeiaDedomenon(fakelos) {
   const s = readFileSync(join(fakelos, 'ergo.js'), 'utf8').replace(/^\uFEFF/, '').trim();
   const m = /^ELEGXOI\.ergo\(([\s\S]*)\)\s*;?$/.exec(s);
@@ -158,10 +160,11 @@ function arxeiaDedomenon(fakelos) {
  *  fMeleton: ο φάκελος μελετών ακινήτων του έργου ή null· μετρά τα *.json (meletes) και, για το έργο-πηγή της σελίδας,
  *  το meleti.html (meleti_html). Χωρίς φάκελο μελετών και τα δύο null.
  *  fMontelon: ο φάκελος του μοντέλου 3D ή null· μετρά το montelo_3d_index.json + τα montelo_3d_*.glb (montela).
+ *  fSxedion: ο φάκελος των σχεδίων άδειας ή null· μετρά το sxedia_index.json + τα *.svg (sxedia).
  *  glbKlasi: το "glb_klasi" του έργου (ΚΛΑΣΗ-02) ή null· μετρά στο montela οι ρυθμίσεις και το μέγεθος / η ώρα του IFC
  *  (όχι sha: 60 MB σε κάθε γύρο), ώστε νέα ρύθμιση ή νέο IFC να ξανανεβάζει το μοντέλο με τα νέα πεδία.
  *  glbArthroseis: το "glb_arthroseis" (ΑΝΕΒ-ΑΡΘ-01) ή null· μετρά μόνο μαζί με το glbKlasi (χωρίς αυτό δεν κάνει τίποτα). */
-function apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi = null, glbArthroseis = null) {
+function apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi = null, glbArthroseis = null, fSxedion = null) {
   const ded = arxeiaDedomenon(fakelos);
   const ola = (meSelida ? [...ded, 'ΕΛΕΓΧΟΙ.html'] : ded).map(a => join(fakelos, a));
   for (const p of ola) if (!existsSync(p)) throw new Error(`λείπει το αρχείο ${p.slice(fakelos.length + 1)} στον φάκελο του έργου`);
@@ -188,6 +191,14 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi = null, gl
     montela = sha([...mon.map(a => `${a}:${sha(readFileSync(join(fMontelon, a)))}`), ...gk].join('\n'));
     ola.push(...mon.map(a => join(fMontelon, a)));
   }
+  let sxedia = null;
+  if (fSxedion) {
+    if (!existsSync(fSxedion)) throw new Error(`δεν βρέθηκε ο φάκελος των σχεδίων άδειας ${fSxedion}`);
+    const sx = arxeiaSxedion(fSxedion);
+    if (!existsSync(join(fSxedion, sx[0]))) throw new Error(`λείπει το ${sx[0]} στον φάκελο των σχεδίων άδειας`);
+    sxedia = sha(sx.map(a => `${a}:${sha(readFileSync(join(fSxedion, a)))}`).join('\n'));
+    ola.push(...sx.map(a => join(fSxedion, a)));
+  }
   // Σελίδα (μόνο το έργο-πηγή της): τα αρχεία του public/ εκτός των παραγόμενων (μετρούν ήδη οι πηγές τους) και, αν
   // υπάρχει φάκελος μοντέλου, η πηγή της βιβλιοθήκης 3D μαζί με το αντίγραφό της στο public/.
   let selida = null, vivliothiki = null, vivliothiki_public = null, pigi = null;
@@ -213,6 +224,7 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi = null, gl
     meletes,
     meleti_html,
     montela,
+    sxedia,
     neotero: Math.max(...ola.map(p => statSync(p).mtimeMs)),
   };
 }
@@ -250,7 +262,7 @@ function script(onoma, ergo, ...epiloges) {
   return exodos;
 }
 
-/** ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): τρέχει το katopsi_montelou.mjs. Σφάλμα του ΔΕΝ σταματά το ανέβασμα των ελέγχων (μένει το παλιό
+/** ΚΑΤ-ΜΟΝΤΕΛΟ-01: τρέχει το katopsi_montelou.mjs. Σφάλμα του ΔΕΝ σταματά το ανέβασμα των ελέγχων (μένει το παλιό
  *  katopsi_montelo.js)· γράφεται στο log και στο αρχείο κατάστασης μόνο όταν αλλάζει, όχι σε κάθε γύρο. */
 function katopsiMontelou(id, k) {
   let m;
@@ -269,6 +281,7 @@ function anafora(fakelos, ergo, k) {
     `Αποτύπωμα δεδομένων: ${(k.dedomena || '—').slice(0, 16)}   σελίδας: ${(k.html || '—').slice(0, 16)}`
       + (k.meletes || k.meleti_html ? `   μελετών: ${(k.meletes || '—').slice(0, 16)}   σελίδας μελέτης: ${(k.meleti_html || '—').slice(0, 16)}` : ''),
     ...(k.montela ? [`Αποτύπωμα μοντέλων 3D: ${k.montela.slice(0, 16)}`] : []),
+    ...(k.sxedia ? [`Αποτύπωμα σχεδίων άδειας: ${k.sxedia.slice(0, 16)}`] : []),
     ...(k.katopsi_montelou ? [`Κάτοψη μοντέλου: ${k.katopsi_montelou}`] : []),
     ...(k.public_n ? [`Αποτύπωμα αρχείων σελίδας (public/): ${k.public_n} αρχεία, ${(k.index || '—').slice(0, 16)}`] : []),
     k.sfalma ? `ΣΦΑΛΜΑ ${k.sfalma_ora}: ${k.sfalma}` : 'Σφάλμα: κανένα',
@@ -299,7 +312,7 @@ function grapseSfalma(k, e) {
 function svise(k) { for (const a of ['sfalma', 'sfalma_ora', 'sfalma_ms', 'apotyxia']) delete k[a]; }
 
 /** Ένα αποτύπωμα για ΟΛΑ όσα μετρά το έργο: «ίδια αρχεία με την αποτυχία;» */
-const synolo = a => sha(JSON.stringify([a.dedomena, a.html, a.meletes, a.meleti_html, a.montela, a.selida, a.vivliothiki]));
+const synolo = a => sha(JSON.stringify([a.dedomena, a.html, a.meletes, a.meleti_html, a.montela, a.sxedia, a.selida, a.vivliothiki]));
 
 /** Ένα έργο: επιστρέφει τι ανέβηκε ([] = τίποτα), null αν τα αρχεία αλλάζουν ακόμη, ή 'xana' αν τα ίδια αρχεία απέτυχαν
  *  πριν από λιγότερο από 10' (το σφάλμα μένει γραμμένο).
@@ -313,9 +326,10 @@ function ergo(id, meSelida) {
     fakelos = fakelosErgou(id);
     const fMeleton = fakelosMeleton(id);
     const fMontelon = fakelosMontelon(id);
+    const fSxedion = fakelosSxedion(id);
     const glbKlasi = fMontelon ? glbKlasiErgou(id) : null;
     const glbArthroseis = fMontelon ? glbArthroseisErgou(id) : null;
-    const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi, glbArthroseis);
+    const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi, glbArthroseis, fSxedion);
     // αρχείο που γράφεται αυτή τη στιγμή (μισό ergo.js, λείπει για λίγο) δεν είναι σφάλμα: ξανά έως 30''. Σφάλμα που
     // είναι ήδη γραμμένο δεν περιμένει ξανά (να μην κρατά την κλειδαριά σε κάθε γύρο).
     const metraMeAnoxi = () => {
@@ -326,7 +340,7 @@ function ergo(id, meSelida) {
         }
       }
     };
-    // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): πρώτα η κάτοψη του μοντέλου από τα DXF της τρέχουσας αναθεώρησης (ίδια πηγή → δεν γράφει
+    // ΚΑΤ-ΜΟΝΤΕΛΟ-01: πρώτα η κάτοψη του μοντέλου από τα DXF της τρέχουσας αναθεώρησης (ίδια πηγή → δεν γράφει
     // τίποτα)· μετά μετριέται μαζί με τα άλλα δεδομένα και ανεβαίνει από το ίδιο κανάλι.
     if (katopsiMontelouErgou(id)) katopsiMontelou(id, k);
     let a = metraMeAnoxi();
@@ -339,12 +353,13 @@ function ergo(id, meSelida) {
       k.ekkremei_selida && 'deploy που είχε αποτύχει',
     ].filter(Boolean);
     const selidaIdia = () => !aitiesSelidas().length;
-    // #280: μοντέλο που ανέβηκε ΧΩΡΙΣ κλάση IFC / τύπο / γονέα (το glb-klasi απέτυχε) → ξανά μετά από 10' (κουμπί: αμέσως),
+    // ΑΝΕΒ-ΑΡΘ-01: μοντέλο που ανέβηκε ΧΩΡΙΣ κλάση IFC / τύπο / γονέα (το glb-klasi απέτυχε) → ξανά μετά από 10' (κουμπί: αμέσως),
     // αλλιώς θα έμενε χωρίς αυτά ώσπου να αλλάξει το ίδιο το μοντέλο
     // ΑΝΕΒ-ΑΡΘ-01: το ίδιο, χωριστά, για μοντέλο που ανέβηκε χωρίς αρθρώσεις (xoris_arthroseis)
     const xanaKlasi = () => Boolean(a.montela) && k.montela === a.montela && Object.keys(ELLEIPSEIS_MONTELOU)
       .some(e => k[e]?.montela === a.montela && (TORA || Date.now() - k[e].ms >= XANA_MS));
     const idia = () => a.dedomena === k.dedomena && a.meletes === (k.meletes ?? null) && a.montela === (k.montela ?? null) && !xanaKlasi()
+      && a.sxedia === (k.sxedia ?? null)
       && (!meSelida || selidaIdia());
     if (idia()) {
       if (k.sfalma) {                              // το παλιό σφάλμα λύθηκε
@@ -373,13 +388,14 @@ function ergo(id, meSelida) {
     if (a.dedomena !== k.dedomena) script('anevasma.mjs', id, '--elegxos');
     if (a.meletes && a.meletes !== k.meletes) script('meletes.mjs', id, '--elegxos');
     if (a.montela && (a.montela !== k.montela || xanaKlasi())) script('montela.mjs', id, '--elegxos');
+    if (a.sxedia && a.sxedia !== k.sxedia) script('sxedia.mjs', id, '--elegxos');
 
     const ti = [];
     if (a.dedomena !== k.dedomena) {
       log(`[${id}] ανέβασμα δεδομένων…`);
       const exodosAnevasmatos = script('anevasma.mjs', id);
       log(exodosAnevasmatos);
-      for (const g of exodosAnevasmatos.split('\n')) if (g.includes(SIMA_ASYMFONIAS)) anakoinose(`[${id}] ${g.replace(/^⚠\s*/, '')}`);   // #110: όχι σιωπηλά, και στο Telegram
+      for (const g of exodosAnevasmatos.split('\n')) if (g.includes(SIMA_ASYMFONIAS)) anakoinose(`[${id}] ${g.replace(/^⚠\s*/, '')}`);   // όχι σιωπηλά, και στο Telegram
       const meta = metra();
       if (meta.dedomena !== a.dedomena) throw new Error('τα αρχεία άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
       k.dedomena = a.dedomena;
@@ -420,6 +436,16 @@ function ergo(id, meSelida) {
       } else for (const e of Object.keys(ELLEIPSEIS_MONTELOU)) delete k[e];
       k.montela = a.montela;
     }
+    if (a.sxedia !== (k.sxedia ?? null)) {
+      if (a.sxedia) {   // χωρίς "sxedia" στο config.json δεν σβήνεται τίποτα από τη βάση
+        log(`[${id}] ανέβασμα σχεδίων άδειας…`);
+        log(script('sxedia.mjs', id));
+        const meta = metra();
+        if (meta.sxedia !== a.sxedia) throw new Error('τα σχέδια άδειας άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
+        ti.push('σχέδια άδειας');
+      }
+      k.sxedia = a.sxedia;
+    }
     if (meSelida && !selidaIdia()) {
       const aities = aitiesSelidas();
       const ti_ekane = [];
@@ -451,7 +477,7 @@ function ergo(id, meSelida) {
       k.index = meta.hash;
       k.public_n = meta.n;
     }
-    // #120: «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα (και με ανέβασμα μόνο δεδομένων, #110)
+    // «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα (και με ανέβασμα μόνο δεδομένων)
     if (ti.includes('σελίδα') || ti.includes('δεδομένα')) {
       try {
         const ekdoseis = eidop.diavaseEkdoseis(fakelos);
@@ -484,7 +510,7 @@ function ergo(id, meSelida) {
 
 const FAKELOI = join(KAT, 'fakeloi.json');
 
-/** ΣΥΓΧ-ΕΠΑΛ-01 (#423): επαλήθευση από τη ζωντανή σελίδα (epalithefsi_selidas.mjs). Επιστρέφει την έξοδό της ή πετά σφάλμα.
+/** ΣΥΓΧ-ΕΠΑΛ-01: επαλήθευση από τη ζωντανή σελίδα (epalithefsi_selidas.mjs). Επιστρέφει την έξοδό της ή πετά σφάλμα.
  *  Δικό της σταθερό όριο, έξω από το όριο του γύρου: τρέχει και όταν το deploy έφαγε όλο τον χρόνο του γύρου
  *  (ο γύρος, 13', + αυτό μένει κάτω από την κλειδαριά, 15'). */
 function epalithefsi() {
@@ -493,7 +519,7 @@ function epalithefsi() {
   return (r.stdout || '').trim();
 }
 
-/** Deploy του hosting· την επιτυχία την κρίνει η ζωντανή σελίδα (ΣΥΓΧ-ΕΠΑΛ-01, #423). Λήξη χρόνου του firebase με ζωντανή
+/** Deploy του hosting· την επιτυχία την κρίνει η ζωντανή σελίδα (ΣΥΓΧ-ΕΠΑΛ-01). Λήξη χρόνου του firebase με ζωντανή
  *  σελίδα ίδια με το public/ = ανέβηκαν (το firebase-tools άργησε να κλείσει μετά το release· το δέντρο του το έκλεισε ήδη
  *  ο φύλακας). Αλλιώς, και σε κάθε άλλη αποτυχία, σφάλμα όπως πριν. Και μετά από επιτυχές deploy, τελικός έλεγχος. */
 function deployMeEpalithefsi(id) {
@@ -594,7 +620,7 @@ try {
 await steileMinymata();
 
 /** Στέλνει τα μηνύματα του γύρου: όλα στον Γιώργο· όσα είναι ανεβάσματος και στο bot των συνεργατών, αν έχει ρυθμιστεί
- *  (#126, telegram_synergaton.mjs). Ποτέ δεν αλλάζει το exitCode και ποτέ δεν πετά σφάλμα. */
+ *  (telegram_synergaton.mjs). Ποτέ δεν αλλάζει το exitCode και ποτέ δεν πετά σφάλμα. */
 async function steileMinymata() {
   if (!MINYMATA.length) return;
   try {

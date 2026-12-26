@@ -8,7 +8,7 @@ import './v3_three.mjs';
 const THREE = await import('three');
 const S = await import('../../public/v3/simeia_3d.js');
 const { lavidaKoutiou } = await import('../../public/v3/tomes.js');
-const { vresStoixeioStroseon, tonise, simeioEtiketas, XROMA_EPILOGIS_SIMEIOU, STROSI_YPSON } = await import('../../public/v3/epilogi_stroseon.js');
+const { simeioEtiketas, STROSI_YPSON } = await import('../../public/v3/epilogi_stroseon.js');
 
 const RECT = { left: 0, top: 0, width: 200, height: 100 };
 
@@ -78,20 +78,6 @@ test('ετικέτα ύψους: ανήκει στο σημείο από κάτ�
   assert.equal(p.eidos, 'etiketa');
   assert.equal(p.titlos, 'Ύψος σημείου · Πρίζα ισχυρών');
   assert.equal(p.ypsos, 0.3);
-  // κλικ πάνω στην ετικέτα (που ζωγραφίζεται πάνω από όλα) = κλικ στο σημείο της
-  const camera = kamera([0, 0.42, 0]);
-  const h = vresStoixeioStroseon({ THREE, camera, riza, clientX: 100, clientY: 50, rect: RECT });
-  assert.equal(h?.i, 3);
-  assert.equal(h.object, priza.m);
-});
-
-test('επιλογή σημείου (MeshBasicMaterial, χωρίς emissive): αλλάζει χρώμα και επανέρχεται', () => {
-  const { riza, priza, fos } = omada();
-  const ksana = tonise(riza, 3);
-  assert.equal(priza.m.material.color.getHex(), XROMA_EPILOGIS_SIMEIOU);
-  assert.equal(fos.m.material.color.getHexString(), '8e24aa');
-  ksana();
-  assert.equal(priza.m.material.color.getHexString(), 'c62828');
 });
 
 test('ακτίνα: η λαβή προηγείται (πάντα μπροστά), μετά η ετικέτα, μετά το σημείο· στο κενό ή κρυφό τίποτα', () => {

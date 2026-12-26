@@ -9,9 +9,9 @@ import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ORIA, katastasiFrourou } from '../frouros_loridon.mjs';
 import {
-  arnisiSynexeias, einaiAnthropos, einaiSimeioma, empodio, freskoSimeioma, hashArxeiou, kleidomaMnimis, mnimiSynedrion, neaParadosi, tropos,
+  apotyxiaSynexeias, arnisiSynexeias, einaiAnthropos, einaiSimeioma, empodio, freskoSimeioma, hashArxeiou, kleidomaMnimis, mnimiSynedrion, neaParadosi, onomaSynomilias, perivallonSynexeias, tropos,
 } from '../kathari_synexeia.mjs';
-import { minymataParadoseon, misoteleiomeni, mnimiLoridon, synexeiaOriou } from '../lorides.mjs';
+import { fakelosStop, minymataLoridon, minymataParadoseon, misoteleiomeni, mnimiLoridon, synedria, synexeiaOriou } from '../lorides.mjs';
 
 const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = new Date(2026, 11, 25, 12, 0, 0).getTime();
@@ -135,6 +135,63 @@ describe('εκκίνηση: κάθε φρένο', () => {
   test('φάκελος που δεν υπάρχει ⇒ στάση', () => {
     const s = stisimo(); s.sm.grapseParadosi('Β', { ...s.p(), cwd: join(s.f, 'svismenos') });
     assert.equal(synexeiaOriou('Β', s.d), 'stasi'); assert.equal(s.kliseis.length, 0);
+  });
+});
+
+describe('ΡΟΗ-14: σύνδεση της αυτόματης συνομιλίας', () => {
+  const PSEYTIKO = ['sk', 'ant', 'dokimi'].join('-');   // συνθετικό, δεν είναι κλειδί
+  test('η νέα συνομιλία δεν παίρνει τα κλειδιά API, με οποιαδήποτε γραφή· τα άλλα μένουν', () => {
+    const env = { PATH: 'p', ANTHROPIC_API_KEY: 'a', anthropic_auth_token: 'b', PAGONIS_SYNEXEIA: 'palio' };
+    assert.deepEqual(perivallonSynexeias(env, 'nea'), { PATH: 'p', PAGONIS_SYNEXEIA: 'nea' });
+    assert.equal(env.ANTHROPIC_API_KEY, 'a', 'το περιβάλλον του καλούντος δεν αλλάζει');
+  });
+  test('το synexeiaOriou περνά το καθαρό περιβάλλον στο claude', () => {
+    const s = stisimo(), prin = process.env.ANTHROPIC_API_KEY;
+    process.env.ANTHROPIC_API_KEY = 'dokimi';
+    try { synexeiaOriou('Β', s.d); } finally { if (prin === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = prin; }
+    const { env } = s.kliseis[0].opt;
+    assert.ok(!Object.keys(env).some(k => /^ANTHROPIC_(API_KEY|AUTH_TOKEN)$/i.test(k)));
+    assert.equal(env.PAGONIS_SYNEXEIA, 'nea');
+  });
+  test('αποτυχία σύνδεσης ⇒ στάση με λόγο, δεν μετρά, δεν ξαναδοκιμάζει (και όταν τα hooks έγραψαν συνομιλία)', () => {
+    for (const meHooks of [false, true]) {
+      const s = stisimo(), log = []; let fores = 0;
+      const trexe = (...a) => { fores++; if (meHooks) s.d.trexe(...a); return { status: 1, stdout: `Invalid API key · ${PSEYTIKO}\n`, stderr: '' }; };
+      const d = { ...s.d, trexe, log: x => log.push(x) };
+      synexeiaOriou('Β', d);
+      assert.equal(s.p().katastasi, 'stasi'); assert.match(s.p().logos, /δεν συνδέθηκε/);
+      assert.equal(s.sm.simera('Β', s.tora), 0);
+      assert.equal(synexeiaOriou('Β', { ...d, tora: s.tora + 31 * LEPTO }), 'kanena');
+      assert.equal(fores, 1);
+      assert.ok(log.some(x => /κωδικός 1.*αιτία: Invalid API key/.test(x)));
+      assert.ok(!log.join().includes(PSEYTIKO));
+    }
+  });
+  test('αιτία: επιτυχία ⇒ null· άσχετο 401 στην αρχή μεγάλης εξόδου δεν είναι σφάλμα σύνδεσης· μυστικά κόβονται', () => {
+    assert.equal(apotyxiaSynexeias({ status: 0, stdout: 'Invalid API key' }), null);
+    assert.equal(apotyxiaSynexeias({ status: 1, stdout: `API Error: 401 ${'λόγια '.repeat(200)}` }).syndesi, false);
+    assert.equal(apotyxiaSynexeias({ status: 1, stderr: 'Please run /login' }).syndesi, true);
+    assert.deepEqual(apotyxiaSynexeias({ status: null, error: { code: 'ENOENT' } }), { syndesi: false, aitia: '' });
+    const { aitia } = apotyxiaSynexeias({ status: 1, stderr: `πρώτη\nσφάλμα token=mikro1 Bearer abc123 ${'x1'.repeat(20)} ${'λ '.repeat(200)}` });
+    assert.ok(!/mikro1|abc123|x1x1/.test(aitia)); assert.ok(aitia.length <= 160);
+  });
+  test('όνομα συνομιλίας: αριθμός από τον κλάδο του φακέλου ή του worktree· χωρίς φάκελο μόνο η συνομιλία', () => {
+    const f = tmp(), wt = tmp(); mkdirSync(join(f, '.git', 'worktrees', 'w'), { recursive: true });
+    writeFileSync(join(f, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    writeFileSync(join(f, '.git', 'worktrees', 'w', 'HEAD'), 'ref: refs/heads/claude/ci-epir-02-890\n');
+    writeFileSync(join(wt, '.git'), `gitdir: ${join(f, '.git', 'worktrees', 'w')}\n`);
+    assert.equal(onomaSynomilias({ cwd: wt, sid: 'c96df15e-2ea1' }), '#890, συνομιλία c96df15e');
+    assert.equal(onomaSynomilias({ cwd: f, sid: 's' }), 'main, συνομιλία s');
+    assert.equal(onomaSynomilias({ cwd: undefined, sid: 's' }), 'συνομιλία s');
+  });
+  test('Telegram: δύο συνομιλίες της ίδιας λωρίδας ξεχωρίζουν στα ⛔', () => {
+    const f = tmp(), m = mnimiLoridon(f), sm = mnimiSynedrion(f);
+    for (const sid of ['aaaaaaaa-1', 'bbbbbbbb-2']) sm.grapseParadosi('Β', { ...neaParadosi({ sid, cwd: f, aitia: 'symptyxi', tora: T }), katastasi: 'stasi', logos: 'x' });
+    const k = minymataParadoseon(m.paradoseis(T), new Map());
+    assert.equal(k.length, 2); assert.equal(new Set(k).size, 2);
+    assert.ok(k.some(x => x.startsWith('⛔ Λωρίδα Β (συνομιλία aaaaaaaa)')));
+    m.grapse('Β', { lorida: 'Β', ora: iso(T), session: 'aaaaaaaa-1', katastasi: 'stamatise', logos: 'σφάλμα' });
+    assert.match(minymataLoridon(m.oles(), new Map(), T)[0], /^⛔ Λωρίδα Β \(συνομιλία aaaaaaaa\): σταμάτησε/);
   });
 });
 
@@ -274,6 +331,61 @@ describe('hooks από άκρη σε άκρη (αληθινές διεργασί
     assert.equal(sm.synedria('Β', 's-4').syntonistis, true);
     hook('lorides.mjs', 'sfalma', { ...e, session_id: 's-4', cwd: wt });
     assert.equal(sm.paradosi('Β', 's-4'), null);
+  });
+  /** Κύριος φάκελος στο main με δύο worktree, και ξένο repository με δικό του· αληθινό git. */
+  const meWorktree = () => {
+    const x = fakelosErgou(), wt = join(x.cwd, '.claude', 'worktrees', 'w'), wt2 = join(x.local, 'w2'), xeno = join(x.local, 'xeno'), xenoWt = join(x.cwd, '.claude', 'worktrees', 'x');
+    const g = (d, ...a) => execFileSync('git', ['-C', d, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { stdio: 'pipe', windowsHide: true });
+    mkdirSync(xeno);
+    for (const d of [x.cwd, xeno]) { g(d, 'init', '-q', '-b', 'main'); g(d, 'commit', '-q', '--allow-empty', '-m', 'x', '--no-gpg-sign'); }
+    g(x.cwd, 'worktree', 'add', '-q', '-b', 'claude/a', wt); g(x.cwd, 'worktree', 'add', '-q', '-b', 'claude/b', wt2); g(xeno, 'worktree', 'add', '-q', '-b', 'claude/x', xenoWt);
+    const w = (file_path, tool_name = 'Write') => ({ tool_name, tool_input: { file_path }, tool_response: {} });
+    const rolos = () => { const s = x.sm.synedria('Β', 's-1'); return [s.cwd, s.syntonistis]; };
+    x.f('meta', { tool_name: 'Bash', tool_input: { command: 'ls' }, tool_response: {} });
+    assert.deepEqual(rolos(), [x.cwd, true], 'ξεκινά ως συντονιστής');
+    return { ...x, g, wt, wt2, xenoWt, w, rolos };
+  };
+  test('συντονιστής που γράφει σε worktree γίνεται λωρίδα εκεί· ο φάκελος ακολουθεί, χωρίς επιστροφή', () => {
+    const { f, g, cwd, wt, wt2, w, rolos, sm, hook, grapse } = meWorktree();
+    f('meta', w(join(wt, 'neos', 'fakelos', 'a.mjs')));
+    assert.deepEqual(rolos(), [wt, false], 'νέο αρχείο σε φάκελο που δεν υπάρχει ακόμη');
+    f('meta', w(join(cwd, 'a.md')));
+    assert.deepEqual(rolos(), [wt, false], 'γραφή στον κύριο φάκελο: μένει λωρίδα');
+    g(cwd, 'worktree', 'remove', '--force', wt);
+    f('meta', w(join(cwd, 'a.md')));
+    assert.deepEqual(rolos(), [wt, false], 'το worktree σβήστηκε: μένει λωρίδα');
+    f('meta', w(join(wt2, 'b.mjs'), 'Edit'));
+    assert.deepEqual(rolos(), [wt2, false], 'ακολουθεί το επόμενο worktree');
+    grapse(); hook('lorides.mjs', 'sfalma', { error: 'rate_limit', last_assistant_message: "You've hit your limit" });
+    assert.equal(sm.paradosi('Β', 's-1').katastasi, 'ekkremei'); assert.equal(sm.paradosi('Β', 's-1').cwd, wt2);
+  });
+  test('ο συντονιστής μένει συντονιστής: cd, ανάγνωση, γραφή αλλού, ξένο repository, βοηθός, αποτυχία, σκέτο prin', () => {
+    const { f, cwd, local, wt, xenoWt, w, rolos } = meWorktree();
+    const a = join(wt, 'a.mjs');
+    const kliseis = {
+      cd: { tool_name: 'Bash', tool_input: { command: `cd ${wt}` }, tool_response: {}, cwd: wt }, anagnosi: w(a, 'Read'),
+      simeioseis: w(join(local, 'x.md')), kyrios: w(join(cwd, 'x.md')), xeno: w(join(xenoWt, 'x.mjs')), sxetiki: w('a.mjs'),
+      voithos: { ...w(a), agent_id: 'ag-1' }, apotyxia: { ...w(a), tool_response: { is_error: true } },
+    };
+    for (const [onoma, k] of Object.entries(kliseis)) { f('meta', k); assert.deepEqual(rolos(), [cwd, true], onoma); }
+    assert.equal(f('prin', w(a)), null);
+    assert.deepEqual(rolos(), [cwd, true], 'η γραφή δεν έχει γίνει ακόμη');
+  });
+  test('ποτέ δύο μαζί: με αυτόματη συνομιλία στη λωρίδα η πρώτη γραφή σε worktree απορρίπτεται και ο ρόλος μένει', () => {
+    const { f, local, cwd, wt, w, rolos } = meWorktree();
+    kleidomaMnimis(join(local, 'Pagonis', 'lorides')).kleidose('Β', Date.now(), 'auto-1');
+    assert.match(f('prin', w(join(wt, 'a.mjs'))).permissionDecisionReason, /Ποτέ δύο μαζί/);
+    assert.equal(f('prin', w(join(cwd, 'a.md'))), null, 'ο συντονιστής γράφει στον κύριο φάκελο');
+    assert.equal(f('prin', { ...w(join(wt, 'a.mjs')), agent_id: 'ag-1' }), null, 'ο βοηθός κρίνεται με τον ρόλο της συνομιλίας');
+    assert.deepEqual(rolos(), [cwd, true]);
+  });
+  test('το Stop κρίνει από τον φάκελο της συνομιλίας, όχι από το cwd της κλήσης', () => {
+    const { f, wt, w, cwd, sm } = meWorktree();
+    const stop = cwdKlisis => { const { klados, syntonistis } = synedria('Β', fakelosStop(sm.synedria('Β', 's-1'), cwdKlisis)); return [klados, syntonistis]; };
+    assert.deepEqual(stop(wt), ['main', true], 'συντονιστής με cd σε worktree');
+    f('meta', w(join(wt, 'a.mjs')));
+    assert.deepEqual(stop(cwd), ['claude/a', false], 'λωρίδα, ενώ η εφαρμογή δίνει τον κύριο φάκελο');
+    assert.equal(fakelosStop(null, wt), wt, 'χωρίς εγγραφή: το cwd της κλήσης');
   });
   const kaleseMeta = (f, session_id, command, tool_response = {}) => f('meta', { session_id, tool_name: 'Bash', tool_input: { command }, tool_response });
   const prin = (f, session_id, command) => f('prin', { session_id, tool_name: 'Bash', tool_input: { command } });

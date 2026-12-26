@@ -1,13 +1,14 @@
 // kelyfos.js — κοινό κέλυφος (επάνω γραμμή) για τη σελίδα ελέγχων και τη σελίδα μελέτης (φάσεις 1–2: μενού λογαριασμού και «Ομάδα»).
-// Μία γραμμή ≤ 56 px, ίδια στις δύο σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | Κάτοψη μελέτης»
+// Μία γραμμή ≤ 56 px, ίδια σε όλες τις σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | Κάτοψη μελέτης | Σχέδια άδειας»
 // (η τρέχουσα με aria-current="page"), έκδοση, PDF. Η καρτέλα αντικαθιστά το «ΠΙΣΩ ΣΤΟΥΣ ΕΛΕΓΧΟΥΣ»
 // και κρατά στον σύνδεσμο έργο, ακίνητο και όροφο. Το στυλ ζει στο koino.css (ενότητα 4, .k-kelyfos).
 // Καμία καθολική μεταβλητή: το έγγραφο βγαίνει από το στοιχείο-ρίζα (ownerDocument).
 
-/** Οι δύο σελίδες, με τη σειρά των καρτελών. */
+/** Οι σελίδες, με τη σειρά των καρτελών. `syntomo`: μία λέξη της ετικέτας για στενή οθόνη (koino.css), ώστε να χωρούν και οι τρεις. */
 export const SELIDES = Object.freeze({
   elegxoi: Object.freeze({ etiketa: 'Έλεγχοι', diadromi: '/' }),
-  meleti: Object.freeze({ etiketa: 'Κάτοψη μελέτης', diadromi: '/meleti.html' }),
+  meleti: Object.freeze({ etiketa: 'Κάτοψη μελέτης', syntomo: 'Κάτοψη', diadromi: '/meleti.html' }),
+  sxedia: Object.freeze({ etiketa: 'Σχέδια άδειας', syntomo: 'Σχέδια', diadromi: '/sxedia.html' }),
 });
 
 /** Οι παράμετροι που ταξιδεύουν από σελίδα σε σελίδα (οι υπόλοιπες, π.χ. provoli, μένουν στη σελίδα τους). */
@@ -156,7 +157,7 @@ function parousia(doc, o, melh) {
 /**
  * Χτίζει το κέλυφος μέσα στο `riza` (συνήθως ένα <header>), σβήνοντας ό,τι είχε.
  * @param {Element} riza
- * @param {{ selida: 'elegxoi'|'meleti', onoma?: string, ekdosi?: string, logotypo?: string,
+ * @param {{ selida: 'elegxoi'|'meleti'|'sxedia', onoma?: string, ekdosi?: string, logotypo?: string,
  *           logotypoAlt?: string, search?: string|URLSearchParams|object, pdf?: (e: Event) => void,
  *           logariasmos?: { onoma?: string, email?: string, exodos: (e: Event) => void },
  *           omada?: { onoma: string, rolos?: string, foto?: string, tel?: string, email?: string }[],
@@ -198,6 +199,7 @@ export function kelyfos(riza, o) {
   for (const [k, s] of Object.entries(SELIDES)) {
     const a = stoixeio(doc, 'a', 'k-kartela', s.etiketa);
     a.dataset.selida = k;
+    if (s.syntomo) { a.dataset.syntomo = s.syntomo; a.setAttribute('aria-label', s.etiketa); }
     if (k === o.selida) a.setAttribute('aria-current', 'page');
     else if (k === 'meleti' && typeof o.anoiximoMeletis === 'function') {
       a.setAttribute('aria-haspopup', 'dialog');

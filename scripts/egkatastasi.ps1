@@ -28,6 +28,10 @@ Write-Host "✓ Κουμπί: $lnk"
 $vbs = Join-Path $riza 'scripts\krymmeno.vbs'
 & schtasks.exe /Create /TN 'Pagonis\Anevasma elegxon' /SC MINUTE /MO 1 /TR "wscript.exe $vbs" /F | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Η δημιουργία της προγραμματισμένης εργασίας απέτυχε.' }
+# Το schtasks δεν έχει επιλογή προτεραιότητας: βάζει 7 (BelowNormal). 5 = κανονική (BOT-ΦΟΡΤΟΣ-01)
+$ergasia = Get-ScheduledTask -TaskPath '\Pagonis\' -TaskName 'Anevasma elegxon'
+$ergasia.Settings.Priority = 5
+Set-ScheduledTask -InputObject $ergasia | Out-Null
 Write-Host '✓ Αυτόματο ανέβασμα: έλεγχος κάθε 1 λεπτό (Task Scheduler: Pagonis\Anevasma elegxon)'
 
 # 3. Πρώτος γύρος τώρα

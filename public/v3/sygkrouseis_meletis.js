@@ -6,9 +6,8 @@
 
 import { vresSygkrouseis, omadaApoIfc, ANOXI_SYGKROUSIS } from './sygkrouseis.js';
 
-// Δοκάρια της μελέτης: κάτω παρειά +2,40 και άνω +2,75 από το τελικό δάπεδο (ίδια τιμή με το 3D της σελίδας).
-export const YPSOS_DOKARIOU = Object.freeze({ katw: 240, panw: 275 });
-export const YPSOS_TOIXOU = 275;
+// Κανένα ύψος δεν είναι γραμμένο εδώ (ADR-0003): το δίνει όποιος καλεί, από το IFC του έργου. Στοιχείο χωρίς ύψος δεν
+// ελέγχεται με μαντεψιά· φαίνεται στο `paraleifthike`.
 export const EIDOS_SYGKROUSIS = 'ΣΥΓΚΡΟΥΣΗ';
 
 const ari = v => Number.isFinite(v);
@@ -33,17 +32,18 @@ export function orthogonioApoPolygono(p) {
 /**
  * Στοιχεία για τον πυρήνα από το `D` της μελέτης: [{ id, omada, ifc, bb, onoma, kato }].
  * `kato` = ορθογώνιο κάτοψης σε cm [x0, z0, x1, z1] και `y` = [y0, y1] σε cm, για να δείξει η σελίδα το σημείο.
+ * `dokari` = { katw, panw } και `ypsosToixou` σε cm από το τελικό δάπεδο, για όσα η μελέτη δεν γράφει ύψος· χωρίς αυτά bb = null.
  * Οι ζώνες (όνομα ΖΩΝΗ…) είναι περιοχές, όχι αντικείμενα, και δεν μπαίνουν.
  */
-export function stoixeiaApoMeleti(D, { dokari = YPSOS_DOKARIOU, ypsosToixou = YPSOS_TOIXOU } = {}) {
+export function stoixeiaApoMeleti(D, { dokari = null, ypsosToixou = null } = {}) {
   const out = [];
   (D?.beams || []).forEach((q, i) => {
     const ok = Array.isArray(q) && q.length >= 4;
     out.push({
       id: `dokari:${i}`, ifc: 'IFCBEAM', omada: omadaApoIfc('IFCBEAM'), onoma: 'Δοκάρι',
       kato: ok ? [Math.min(q[0], q[2]), Math.min(q[1], q[3]), Math.max(q[0], q[2]), Math.max(q[1], q[3])] : null,
-      y: [dokari.katw, dokari.panw],
-      bb: ok ? koutiCm(q[0], q[1], q[2], q[3], dokari.katw, dokari.panw) : null,
+      y: [dokari?.katw, dokari?.panw],
+      bb: ok ? koutiCm(q[0], q[1], q[2], q[3], dokari?.katw, dokari?.panw) : null,
     });
   });
   (D?.walls || []).forEach((w, i) => {
@@ -73,7 +73,7 @@ const cm = v => Math.round(v * 1000) / 10;   // μέτρα → εκ. με ένα
 
 /**
  * Συγκρούσεις της μελέτης: { sygkrouseis: [{ s, alla, kanonas, epikalypsi }], paraleifthike, stoixeia }.
- * Το `paraleifthike` κρατά τα id χωρίς έγκυρο κουτί (π.χ. φέρων τοίχος που δεν είναι ορθογώνιος).
+ * Το `paraleifthike` κρατά τα id χωρίς έγκυρο κουτί (φέρων τοίχος που δεν είναι ορθογώνιος, στοιχείο χωρίς ύψος).
  */
 export function sygkrouseisMeletis(D, epiloges = {}) {
   const stoixeia = stoixeiaApoMeleti(D, epiloges);

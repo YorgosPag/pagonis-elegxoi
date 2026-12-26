@@ -1,3 +1,5 @@
+/* Ό,τι έχει hidden δεν σχεδιάζεται, όποιο display κι αν γράφει το ίδιο ή το module του (ίδιος κανόνας με το meleti.html). */
+[hidden]{display:none!important}
 #eisodos{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;background:var(--sea);color:var(--on-sea);text-align:center}
 #eisodos[hidden],#eisodos button[hidden],#exodos[hidden]{display:none}
 #eisodos h2{margin:0;font:var(--fw-semibold) var(--fs-h2)/1.2 var(--font-head)}

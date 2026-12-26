@@ -41,7 +41,7 @@ export function grammiEpilogis(ctx) {
   grammi.setAttribute('aria-label', 'Επιλογή στο 3D');
   Object.assign(grammi.style, {
     // κάτω από το όνομα του ορόφου· ποτέ πάνω από τον κύβο πλοήγησης (kyvos.js: 96 px + 10 px δεξιά), ούτε όταν αναδιπλώνεται
-    position: 'absolute', left: '10px', top: '48px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
+    position: 'absolute', left: '10px', top: '56px', zIndex: '3', maxWidth: 'calc(100% - 136px)',
     display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '5px 8px', borderRadius: token('radius', 'grammi'),
     background: token('color', 'grammi-fonto'), color: token('color', 'grammi-keimeno'), font: 'var(--fw-semibold) var(--fs-sm)/1.3 var(--font)', boxShadow: '0 1px 4px rgba(0,0,0,.25)',
   });

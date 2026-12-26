@@ -64,6 +64,36 @@
         }
       }
     },
+    "sxedia": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        "index": {
+          ".validate": "newData.hasChildren(['sha', 'json'])",
+          "sha": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+          },
+          "json": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 1000000"
+          },
+          "$allo": {
+            ".validate": false
+          }
+        },
+        "$sxedio": {
+          ".validate": "$sxedio.matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/) && newData.hasChildren(['sha', 'svg'])",
+          "sha": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+          },
+          "svg": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length < 10000000"
+          },
+          "$allo": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "meli": {
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",

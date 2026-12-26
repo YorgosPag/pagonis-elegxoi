@@ -22,6 +22,7 @@ export const KLADOI = Object.freeze({
   dedomena3d: 'ifc: η εξαγωγή δεδομένων 3D του IFC, με sha256 ανά αρχείο',
   erga: 'μεταβατικό: τα δεδομένα της σελίδας ελέγχων από τον φάκελο του έργου',
   meletes: 'μεταβατικό: τα JSON των μελετών ακινήτων, ως να μεταφερθούν στο IFC',
+  sxedia: 'εφαρμογής: τα φύλλα SVG του φακέλου της άδειας, έγγραφα προς προβολή· καμία σελίδα δεν βγάζει δεδομένα κτιρίου από αυτά',
   meli: 'εφαρμογής: πώς φαίνονται τα μέλη της ομάδας',
   diaxeiristes: 'εφαρμογής: ποιοι διαχειρίζονται τα θέματα',
   fotografies: 'εφαρμογής: φωτογραφίες των θεμάτων',
@@ -52,6 +53,7 @@ export const DIKTYO_PUBLIC = Object.freeze({
   'public/ekdosi.js': { logos: 'η ένδειξη έκδοσης από το ekdosi.json που γράφει το deploy', kliseis: 1 },
   'public/fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/meleti-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
+  'public/sxedia-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/v3/dokimi.js': { logos: 'η σελίδα δοκιμής του v3: ευρετήριο και GLB του μοντέλου από τοπικό server', kliseis: 2 },
 });
 /** Κάθε όνομα .json που αναφέρει ο κώδικας του public, με κατηγορία (ως την άνω-κάτω τελεία) και λόγο. */

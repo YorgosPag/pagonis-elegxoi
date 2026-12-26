@@ -2,14 +2,14 @@
 // Όταν μια συνομιλία γεμίσει (συμπτύξεις, προϋπολογισμός) ή κοπεί από όριο χρήσης, γράφεται μια ΠΑΡΑΔΟΣΗ. Η εργασία του
 // Task Scheduler (lorides.mjs synexeia-oriou) ξεκινά ΝΕΑ συνομιλία, που διαβάζει το σημείωμα συνέχειας. Εδώ δεν ξεκινά τίποτα.
 // Αρχεία, στον φάκελο κατάστασης των λωρίδων (Λ = A | B):
-//   synedries/<Λ>/<session>.json   { sid, cwd, ora, katastasi: zei | stamatise, permission_mode, douleia, gegonota, simeioma }
+//   synedries/<Λ>/<session>.json   { sid, cwd, koinos, ora, katastasi: zei | stamatise, permission_mode, douleia, gegonota, simeioma }
 //   paradoseis/<Λ>/<session>.json  { session_id, cwd, aitia, apo, ananeosi, katastasi, logos, nea, dokimi }
 //     katastasi: ekkremei (περιμένει εκκίνηση) | trexei | egine | stasi (δεν συνεχίζει μόνη της· το logos λέει γιατί)
 //   <Λ>.synexeia.lock              { ora, nea }  όσο τρέχει η αυτόματη συνομιλία
 //   <Λ>.synexeies.json             { imera, plithos, nea, ora }  ημερήσιος μετρητής
 // Αρχείο που δεν διαβάζεται δεν ανοίγει ποτέ πόρτα: συνεδρία = ζωντανή, παράδοση = στάση, μετρητής = στο όριο, κλείδωμα = κλειδωμένο.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fakelosPagonis } from './fakelos_katastasis.mjs';
 
@@ -109,10 +109,11 @@ const kanonikiDiadromi = d => {
   const x = resolve(d).normalize('NFC').replace(/\\/g, '/');
   return process.platform === 'win32' ? x.toLowerCase() : x;
 };
+const apolyti = d => typeof d === 'string' && /^([a-z]:)?[\\/]/i.test(d);
 /** Η κλήση γράφει ΑΚΡΙΒΩΣ το σημείωμα της λωρίδας (Write / Edit); Άγνωστη ή σχετική διαδρομή ⇒ όχι. */
 export function einaiSimeioma({ ergaleio, eisodos }, diadromi) {
   const d = eisodos?.file_path;
-  if (!diadromi || !['Write', 'Edit'].includes(ergaleio) || typeof d !== 'string' || !/^([a-z]:)?[\\/]/i.test(d)) return false;
+  if (!diadromi || !['Write', 'Edit'].includes(ergaleio) || !apolyti(d)) return false;
   return kanonikiDiadromi(d) === kanonikiDiadromi(diadromi);
 }
 export const hashArxeiou = d => { try { return createHash('sha256').update(readFileSync(d)).digest('hex'); } catch { return null; } };
@@ -131,10 +132,33 @@ export function freskoSimeioma(synedria, apo, hash, oria) {
 export function fakelosSynomilias({ palia, cwd, env = process.env }) {
   if (palia?.cwd) return palia.cwd;
   if (!cwd) return env.CLAUDE_PROJECT_DIR || null;
-  for (let d = resolve(cwd); ; d = dirname(d)) {
+  return rizaGit(cwd) ?? cwd;
+}
+/** Ο πρώτος φάκελος με .git από τη διαδρομή και πάνω· η ίδια η διαδρομή μπορεί να μην υπάρχει ακόμη. null = εκτός git. */
+function rizaGit(diadromi) {
+  for (let d = resolve(diadromi); ; d = dirname(d)) {
     if (existsSync(join(d, '.git'))) return d;
-    if (dirname(d) === d) return cwd;
+    if (dirname(d) === d) return null;
   }
+}
+/** Ο κοινός φάκελος git μιας ρίζας: ίδιος για τον κύριο φάκελο και κάθε worktree του. { koinos, worktree } ή null.
+ *  Submodule ή χαλασμένο .git (χωρίς commondir) ⇒ null. */
+export function gitFakelou(riza) {
+  if (!riza) return null;
+  const g = join(riza, '.git');
+  try {
+    if (statSync(g).isDirectory()) return { koinos: realpathSync(g), worktree: false };
+    const gitdir = resolve(riza, /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(g, 'utf8'))[1]);
+    return { koinos: realpathSync(resolve(gitdir, readFileSync(join(gitdir, 'commondir'), 'utf8').trim())), worktree: true };
+  } catch { return null; }
+}
+/** Το worktree του ίδιου repository (κοινός φάκελος git, όχι όμοιο όνομα) όπου γράφει το Write / Edit· αλλιώς null.
+ *  Γραφή μέσω Bash ή PowerShell δεν αναγνωρίζεται. */
+export function worktreeGrafis({ ergaleio, eisodos }, koinos) {
+  const d = eisodos?.file_path;
+  if (!koinos || !['Write', 'Edit'].includes(ergaleio) || !apolyti(d)) return null;
+  const riza = rizaGit(dirname(d)), git = gitFakelou(riza);
+  return git?.worktree && idiosFakelos(git.koinos, koinos) ? riza : null;
 }
 /** Ο συντονιστής: λωρίδα Β, κύριος φάκελος (το .git είναι φάκελος, όχι worktree), στο main. Δεν υλοποιεί ⇒ δεν συνεχίζεται μόνος του. */
 export function einaiSyntonistis(L, cwd) {
@@ -166,6 +190,38 @@ export const einaiAnthropos = prompt => {
 
 /** Ποτέ παραπάνω δικαίωμα από την παλιά: όσα δεν αναγνωρίζονται πάνε στο «manual» (χωρίς οθόνη: κάθε ερώτηση = άρνηση). */
 export const tropos = palios => ({ auto: 'auto', bypassPermissions: 'auto', acceptEdits: 'acceptEdits', plan: 'plan', dontAsk: 'dontAsk' })[palios] || 'manual';
+
+/** ΡΟΗ-14: το περιβάλλον της αυτόματης συνομιλίας. Χωρίς τα κλειδιά API του χρήστη: υπερισχύουν της κανονικής σύνδεσης
+ *  (και θα χρέωναν το κλειδί, όχι τη συνδρομή). Στα Windows τα ονόματα δεν ξεχωρίζουν πεζά και κεφαλαία. */
+const KLEIDIA_API = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'];
+export const perivallonSynexeias = (env, nea) => ({
+  ...Object.fromEntries(Object.entries(env).filter(([k]) => !KLEIDIA_API.includes(k.toUpperCase()))), [METAVLITI]: nea,
+});
+
+const SFALMA_SYNDESIS = /invalid (?:api key|x-api-key|bearer token)|authentication_(?:failed|error)|failed to authenticate|not logged in|please run \/login|oauth token (?:has )?(?:expired|been revoked|revoked)|api error: 401/i;
+/** Γιατί απέτυχε το «claude -p» (null = πέτυχε): { syndesi, aitia }. Η αιτία είναι η τελευταία γραμμή της εξόδου, σύντομη και
+ *  χωρίς τίποτα που μοιάζει με κλειδί. Κοιτά μόνο το τέλος: η δουλειά μπορεί να γράφει για άσχετο 401 πιο πάνω. */
+export function apotyxiaSynexeias(r) {
+  if (r.status === 0 && !r.error) return null;
+  const telos = x => String(x || '').trim().slice(-600);
+  const syndesi = [r.stderr, r.stdout].some(x => SFALMA_SYNDESIS.test(telos(x)));
+  const grammi = (telos(r.stderr) || telos(r.stdout)).split(/\r?\n/).at(-1);
+  const aitia = grammi.replace(/\b(bearer|api[-_ ]?key|token)(\s*[:=]\s*|\s+(?=\S*\d))\S+/gi, '$1 …').replace(/\bsk-\S+/gi, '…').replace(/[\w+/=-]{20,}/g, '…').slice(0, 160);
+  return { syndesi, aitia };
+}
+
+/** Πώς λέγεται μια συνομιλία στο Telegram: «#<εισιτήριο>, συνομιλία c96df15e». Ο αριθμός από το τέλος του κλάδου (claude/…-890)·
+ *  χωρίς αριθμό ο κλάδος, χωρίς φάκελο μόνο η συνομιλία. Διαβάζει μόνο αρχεία, δεν ξεκινά διεργασία. */
+export function onomaSynomilias({ cwd, sid }) {
+  let klados = '';
+  try {
+    const g = join(cwd, '.git');
+    const gitdir = statSync(g).isDirectory() ? g : resolve(cwd, /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(g, 'utf8'))[1]);
+    klados = /^ref: refs\/heads\/(.+)$/.exec(readFileSync(join(gitdir, 'HEAD'), 'utf8').trim())?.[1] ?? '';
+  } catch { /* ο φάκελος έφυγε */ }
+  const n = /-(\d+)$/.exec(klados)?.[1];
+  return [n ? `#${n}` : klados, sid ? `συνομιλία ${String(sid).slice(0, 8)}` : ''].filter(Boolean).join(', ');
+}
 
 export const AITIES = Object.freeze({ orio: 'όριο χρήσης', symptyxi: 'πολλές συμπτύξεις', proypologismos: 'εξαντλήθηκε ο προϋπολογισμός δουλειάς' });
 export const neaParadosi = ({ sid, cwd, aitia, tora, ananeosi, permission_mode = null }) => ({

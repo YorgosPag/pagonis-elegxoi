@@ -36,6 +36,14 @@ export function fakelosMontelon(ergo) {
   return f;
 }
 
+/** Ο φάκελος με τα σχέδια της άδειας ("sxedia" στο config.json: sxedia_index.json + *.svg), ή null αν το έργο δεν έχει. */
+export function fakelosSxedion(ergo) {
+  const f = rythmiseisErgou(ergo).sxedia;
+  if (f == null) return null;
+  if (typeof f !== 'string' || !f) throw new Error(`Το "sxedia" του έργου «${ergo}» στο config.json δεν είναι φάκελος`);
+  return f;
+}
+
 /** Το "glb_klasi" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_klasi.mjs) ή null (ΚΛΑΣΗ-02). */
 export const glbKlasiErgou = ergo => rythmiseisErgou(ergo).glb_klasi ?? null;
 
@@ -52,6 +60,14 @@ export const INDEX_MONTELOU = 'montelo_3d_index.json';
  *  Τα ίδια μετρά το αυτόματο ανέβασμα (αποτύπωμα) και ανεβάζει το montela.mjs. */
 export function arxeiaMontelou(fakelos) {
   return [INDEX_MONTELOU, ...readdirSync(fakelos).filter(a => /^montelo_3d_.+\.glb$/i.test(a)).sort()];
+}
+
+export const INDEX_SXEDION = 'sxedia_index.json';
+
+/** Τα αρχεία των σχεδίων άδειας: το sxedia_index.json και κάθε *.svg του φακέλου, ταξινομημένα. Αυτά μετρά το αυτόματο
+ *  ανέβασμα (αποτύπωμα)· το sxedia.mjs ανεβάζει όσα SVG δηλώνει το ευρετήριο. */
+export function arxeiaSxedion(fakelos) {
+  return [INDEX_SXEDION, ...readdirSync(fakelos).filter(a => /\.svg$/i.test(a)).sort()];
 }
 
 /** Οι μελέτες του φακέλου: κάθε <κωδικός ακινήτου>.json, με το κλειδί του στη βάση. Δύο αρχεία στο ίδιο κλειδί = σφάλμα. */

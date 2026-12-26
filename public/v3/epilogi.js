@@ -57,7 +57,7 @@ export function epilogi(ctx) {
   const MNIMI = 'analysiEpilogis';
   let analysi = egkyriAnalysi(ctx.r.analysiEpilogis ?? ctx.r.mnimi?.get?.(MNIMI));
 
-  const rec = id => ctx.FL.get(String(id));
+  const rec = id => ctx.FL.get(String(id)) ?? ctx.xena?.get(String(id));   // ΜΕΛ-ΕΠΙΛ-02: όροφος του IFC ή στρώσεις της μελέτης
   const kryfo = k => !!rec(k.orofos)?.kat?.get(k.id, KANALI.kryfo);
 
   function plirofories(orofos, id, extra = {}) {
@@ -67,7 +67,7 @@ export function epilogi(ctx) {
     const simeio = extra.simeio || kentro;
     return {
       orofos: r.id, id, stoixeio: f,
-      onomaOrofou: ctx.flo(r.id)?.onoma || r.id,
+      onomaOrofou: ctx.flo(r.id)?.onoma || r.onoma || r.id,
       pgh_id: f.ud?.PGH_ID || null,
       thesi: simeio ? simeio.toArray() : null,
       katopsi: simeio ? tridiastatoSeKatopsi(simeio.x, simeio.z) : null,
@@ -184,7 +184,7 @@ export function epilogi(ctx) {
       epilexe(t.orofos, t.id, { ...extra, tropos, analysi: true });
       return;
     }
-    const xtypimata = ctx.aktina(ctx.ndc(e.clientX, e.clientY));
+    const xtypimata = ctx.aktina(ctx.ndc(e.clientX, e.clientY), null, null, { xena: true });
     const kleidia = monadika(xtypimata.map(h => h.k));
     kyklos = kyklosEpilogis(kyklos, { x: e.clientX, y: e.clientY, t: performance.now() }, kleidia, { px: KLIK_PX });
     if (kyklos.i < 0) { if (tropos === 'nea') epilexe(null, null, { apo: '3d' }); return; }   // Ctrl+κλικ στο κενό: τίποτα
@@ -364,7 +364,7 @@ export function epilogi(ctx) {
   function omoia(pedio = 'orofos', tropos = 'nea') {
     if (!exeiOmoia()) return null;
     const protypo = rec(trexousa.orofos).feats[trexousa.id], proto = kleidi(trexousa.orofos, trexousa.id);
-    const orofoi = pedio === 'ola' ? ctx.oratoi().map(rec).filter(r => r?.kat) : [rec(trexousa.orofos)];
+    const orofoi = pedio === 'ola' && !rec(trexousa.orofos).xeno ? ctx.oratoi().map(rec).filter(r => r?.kat) : [rec(trexousa.orofos)];
     const nea = orofoi.flatMap(r => omoiaStoixeia(r.feats, protypo).filter(i => !r.kat.get(i, KANALI.kryfo)).map(i => kleidi(r.id, i)));
     valeSynolo(syndyasmos(synolo, nea, tropos), { apo: 'omoia' }, proto);
     return synolo.length;
@@ -378,7 +378,7 @@ export function epilogi(ctx) {
     const b = canvas.getBoundingClientRect(), cam = ctx.camera, plana = ctx.renderer?.clippingPlanes || [];
     cam.updateMatrixWorld();
     const v = new THREE.Vector3(), nea = [];
-    for (const id of ctx.oratoi()) {
+    for (const id of [...ctx.oratoi(), ...(ctx.xena?.keys() ?? [])]) {
       const r = rec(id);
       if (!r?.kat || !r.group.visible) continue;
       koutiaOrofou(r).forEach((bb, i) => {
@@ -413,7 +413,7 @@ export function epilogi(ctx) {
     api: {
       /** Επιλογή από έξω (δέντρο, πίνακας, θέμα BCF). Φορτώνει τον όροφο αν χρειάζεται. */
       async stoixeio(orofos, id, apo = 'api', tropos = 'nea') {
-        await ctx.fortoseOrofo(orofos);
+        if (!rec(orofos)?.xeno) await ctx.fortoseOrofo(orofos);
         return epilexe(orofos, Number(id), { apo, tropos });
       },
       /** Όλα τα επιλεγμένα [{orofos, id}]· το πρώτο είναι το τρέχον. */
@@ -444,8 +444,8 @@ export function epilogi(ctx) {
       stinKatopsi(x, y, orofos) { const h = stinKatopsi(x, y, orofos ?? ctx.orofos); return h ? { orofos: h.orofos, id: h.id } : null; },
       /** ΚΑΤ-ΕΡΓ-01: το πρώτο ορατό στοιχείο κάτω από το σημείο της οθόνης (clientX / clientY) → {orofos, id} ή null· ΔΕΝ αλλάζει
        *  την επιλογή (για το μενού του δεξιού κλικ: «δεξί κλικ σε μη επιλεγμένο το επιλέγει πρώτα» το κάνει η σελίδα). */
-      stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y))[0]; return h ? { orofos: h.orofos, id: h.id } : null; },
-      katharise: () => epilexe(null, null, { apo: 'api' }),
+      stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y), null, null, { xena: true })[0]; return h ? { orofos: h.orofos, id: h.id } : null; },
+      katharise: () => { kyklos = null; return epilexe(null, null, { apo: 'api' }); },   // μετά το Escape το κλικ ξεκινά πάλι από το μπροστινό
       trexousa: () => (trexousa ? plirofories(trexousa.orofos, trexousa.id) : null),
       monoAuto, krypse, deixeOla, deixeKryfo,
       /** Το επιλεγμένο που κρύφτηκε ({orofos, id}) ή null. */
