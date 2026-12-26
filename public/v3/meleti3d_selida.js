@@ -200,7 +200,7 @@ export function deseApofygiEtiketon(cv, THREE, omada, v3, { perigrafi = null, do
   const win = cv.ownerDocument?.defaultView;
   let t = null;
   const orthogonio = () => cv.getBoundingClientRect?.() ?? { width: cv.clientWidth, height: cv.clientHeight };
-  const etiketes = doc ? ntyseEtiketes({ THREE, doc, riza: omada, perigrafi, zita: () => { if (t == null) argotera(); }, katastasi: () => katastasiV3(v3, orthogonio().height) }) : null;
+  const etiketes = doc ? ntyseEtiketes({ THREE, doc, riza: omada, perigrafi, zita: kinithike => { if (kinithike || t == null) argotera(); }, katastasi: () => katastasiV3(v3, orthogonio().height) }) : null;
   const trexe = () => {
     t = null;
     const camera = v3?.eswteriko?.camera;
@@ -215,7 +215,8 @@ export function deseApofygiEtiketon(cv, THREE, omada, v3, { perigrafi = null, do
   // στον γονέα (τα γεγονότα ανεβαίνουν από τον καμβά): κανένας ακροατής δεν μπαίνει μπροστά στους ακροατές του καμβά
   for (const ev of ['pointerup', 'wheel', 'keyup']) cv.parentElement?.addEventListener?.(ev, argotera, { signal, passive: true });
   win?.addEventListener?.('resize', argotera, { signal });
-  const xe = [v3?.on?.('kinisi', k => { if (!k) argotera(); }), ...(etiketes ? ['oratotita', 'emfanisi', 'tomi'].map(g => v3?.on?.(g, argotera)) : [])];
+  // όσο κινείται η κάμερα η αναμονή ξαναρχίζει: ο έλεγχος (ακτίνες σε κάθε σημείο) τρέχει μόνο μετά τη στάση
+  const xe = [v3?.on?.('kinisi', argotera), ...(etiketes ? ['oratotita', 'emfanisi', 'tomi'].map(g => v3?.on?.(g, argotera)) : [])];
   argotera();
   const apo = () => { ac.abort(); clearTimeout(t); for (const f of xe) if (typeof f === 'function') f(); etiketes?.katharise(); };
   /** Ετικέτα ενός μόνο σημείου (πέρασμα / επιλογή), και με κλειστή στρώση. */
@@ -225,8 +226,8 @@ export function deseApofygiEtiketon(cv, THREE, omada, v3, { perigrafi = null, do
 
 /** Ό,τι χρειάζονται οι έλεγχοι ορατότητας από τον v3, κάθε φορά από την αρχή (η κάμερα και οι τομές αλλάζουν). */
 const katastasiV3 = (v3, ypsosPx) => {
-  const { camera, renderer, aktina = null, FL = null, diafanes = false, kryfo = 0 } = v3?.eswteriko ?? {};
-  return { camera, aktina, fl: FL, plana: renderer?.clippingPlanes ?? [], diafanes, kryfo, ypsosPx };
+  const { camera, renderer, aktina = null, rec = null, FL = null, diafanes = false, kryfo = 0 } = v3?.eswteriko ?? {};
+  return { camera, aktina, rec, fl: FL, plana: renderer?.clippingPlanes ?? [], diafanes, kryfo, ypsosPx };
 };
 
 /** ΣΗΜΕΙΑ-ΕΤΙΚ-02: στο τέλος κάθε κίνησης, αν η κάμερα έμεινε μέσα σε συμπαγές στοιχείο, φαίνεται το κουμπί «Γενική». */

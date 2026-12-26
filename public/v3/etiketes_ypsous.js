@@ -6,6 +6,7 @@
 // Το THREE εγχέεται (ένα three ανά σκηνή)· το document δεν αναζητείται (ΟΡΟΣ).
 import { einaiOrato, simeioEtiketas } from './epilogi_stroseon.js';
 import { EIDI_SIMEION, einaiEtiketaYpsous, einaiSimeio, metra } from './simeia_3d.js';
+import { OROFOS_STROSEON } from './orofos_stroseon.js';
 
 /** Όψη της ετικέτας, σε px της οθόνης (CSS). ANALYSI: εικονοστοιχεία του καμβά ανά px, για καθαρά γράμματα. */
 export const PROEPILOGES_ETIKETAS = Object.freeze({ YPSOS_PX: 20, GRAMMATA_PX: 12, KENO_PX: 5, ANALYSI: 2 });
@@ -27,13 +28,20 @@ export function metraAnaPx(camera, p, ypsosPx) {
   return 2 * Math.max(vathos, 0) / camera.projectionMatrix.elements[5] / ypsosPx;
 }
 
+/** → (αντικείμενο) → το έκρυψε ο χρήστης («Κρύψε», «Μόνο αυτό»); Αυτό γράφεται στο `kat` της εγγραφής των στρώσεων, όχι στο `visible`. */
+export function kryfoStroseon({ rec = null, kryfo = 0 } = {}) {
+  const r = rec?.(OROFOS_STROSEON);
+  return o => !!r?.kat?.get(r.idTou(o), kryfo);
+}
+
 /**
- * Κρύβεται το σημείο; Ναι όταν η στρώση του είναι κλειστή, όταν το κόβει η τομή ή όταν μπροστά του είναι αδιαφανές στοιχείο.
+ * Κρύβεται το σημείο; Ναι όταν η στρώση του είναι κλειστή ή το έκρυψε ο χρήστης (einaiKryfo), όταν το κόβει η τομή ή όταν
+ * μπροστά του είναι αδιαφανές στοιχείο.
  * Ό,τι βρίσκεται μέσα στην ακτίνα της σφαίρας δεν μετρά: η πρίζα κάθεται πάνω στον τοίχο της.
  * aktina(ndc) → χτυπήματα του IFC ({simeio, tzami}), από το κοντινότερο· diafanes: «φάντασμα», το IFC δεν κρύβει.
  */
-export function simeioKrymmeno({ THREE, camera, simeio, aktina = null, plana = [], diafanes = false, empodia = [] }) {
-  if (!einaiOrato(simeio)) return true;
+export function simeioKrymmeno({ THREE, camera, simeio, aktina = null, plana = [], diafanes = false, empodia = [], einaiKryfo = () => false }) {
+  if (!einaiOrato(simeio) || einaiKryfo(simeio)) return true;
   const p = simeio.getWorldPosition(new THREE.Vector3());
   if (plana.some(q => q.distanceToPoint(p) < 0)) return true;
   const aktinaSfairas = (simeio.geometry.parameters?.radius ?? 0) * simeio.matrixWorld.getMaxScaleOnAxis();
@@ -46,10 +54,10 @@ export function simeioKrymmeno({ THREE, camera, simeio, aktina = null, plana = [
 }
 
 /** Τα ορατά αδιαφανή στοιχεία των στρώσεων (έπιπλα, ντουλάπια), που κρύβουν όσα σημεία είναι πίσω τους. */
-export function empodiaStroseon(riza) {
+export function empodiaStroseon(riza, einaiKryfo = () => false) {
   const l = [];
   riza.traverse(o => {
-    if (o.isMesh && !einaiSimeio(o) && einaiOrato(o) && !Array.isArray(o.material) && !(o.material.transparent && o.material.opacity < ADIAFANO)) l.push(o);
+    if (o.isMesh && !einaiSimeio(o) && einaiOrato(o) && !einaiKryfo(o) && !Array.isArray(o.material) && !(o.material.transparent && o.material.opacity < ADIAFANO)) l.push(o);
   });
   return l;
 }
@@ -73,7 +81,8 @@ function eikona(THREE, doc, keimeno) {
 
 /**
  * Ντύνει τις ετικέτες της ομάδας και δίνει τον έλεγχό τους.
- * katastasi() → {camera, aktina, plana, diafanes, ypsosPx} κάθε φορά. zita(): ζητά νέο έλεγχο (με καθυστέρηση, ο καλών).
+ * katastasi() → {camera, aktina, rec, kryfo, plana, diafanes, ypsosPx} κάθε φορά. zita(kinithike): ζητά νέο έλεγχο (με
+ * καθυστέρηση, ο καλών)· kinithike = άλλαξε η κάμερα ή η εμφάνιση από την προηγούμενη σχεδίαση, άρα η αναμονή ξαναρχίζει.
  * Κάθε ετικέτα που σχεδιάζεται με άλλη κάμερα ή εμφάνιση από του τελευταίου ελέγχου ζητά μόνη της νέον: έτσι πιάνεται
  * και το άνοιγμα της στρώσης από τη σελίδα, χωρίς συνεχή επανάληψη.
  * → {krymmeno(sprite), protoElegxou(), deixe(ρόλος, i | null), katharise()}
@@ -82,7 +91,7 @@ export function ntyseEtiketes({ THREE, doc, riza, katastasi, zita = () => {}, pe
   const tis = new Map(), monadikes = new Map(), etiketes = [];
   riza.updateMatrixWorld(true);
   riza.traverse(o => { if (einaiEtiketaYpsous(o)) etiketes.push(o); });
-  let ypografi = null;
+  let ypografi = null, proigoumeni = null;   // του τελευταίου ελέγχου, της τελευταίας σχεδίασης
   // Χωρίς τα επίπεδα κοπής: το γέμισμα της τομής τα αλλάζει μέσα στο ίδιο καρέ (gemisma.js) και ο έλεγχος δεν θα τελείωνε
   // ποτέ. Για την τομή ζητά έλεγχο ο καλών (γεγονός 'tomi').
   const ypografiTora = k => [...k.camera.matrixWorld.elements, ...k.camera.projectionMatrix.elements, k.diafanes, k.ypsosPx].join();
@@ -97,7 +106,9 @@ export function ntyseEtiketes({ THREE, doc, riza, katastasi, zita = () => {}, pe
     const k = katastasi();
     if (!k?.camera) return;
     megethos(this, k);
-    if (this.userData.elegxthike !== true || ypografi !== ypografiTora(k)) zita();
+    const y = ypografiTora(k), kinithike = y !== proigoumeni;
+    proigoumeni = y;
+    if (this.userData.elegxthike !== true || ypografi !== y) zita(kinithike);
   }
   function etoimase(o, simeio) {
     o.center.set(0.5, 0);   // η κάτω πλευρά πάνω από το σημείο: το σταθερό μέγεθος δεν το σκεπάζει από μακριά
@@ -128,12 +139,12 @@ export function ntyseEtiketes({ THREE, doc, riza, katastasi, zita = () => {}, pe
     const m = proto.clone();
     m.material = proto.material.clone();
     m.userData = { monadiki: true, logos: proto.userData.logos, proto };
-    m.visible = true;
+    m.visible = true; m.layers.enable(0);   // το πρωτότυπο κρυμμένου σημείου είναι εκτός κάμερας (eggrafi_stroseon.js)
     etoimase(m, tis.get(proto));
     proto.parent.add(m); monadikes.set(rolos, m);
   }
 
-  let empodia = [], tora = null;
+  let empodia = [], tora = null, einaiKryfo;
   return {
     deixe,
     /** Πριν από κάθε έλεγχο: μεγέθη για την τωρινή κάμερα και η κατάσταση που θα ελεγχθεί. */
@@ -141,7 +152,7 @@ export function ntyseEtiketes({ THREE, doc, riza, katastasi, zita = () => {}, pe
       tora = katastasi();
       if (!tora?.camera) return;
       tora.camera.updateMatrixWorld(); riza.updateMatrixWorld(true);
-      ypografi = ypografiTora(tora); empodia = empodiaStroseon(riza);
+      ypografi = ypografiTora(tora); einaiKryfo = kryfoStroseon(tora); empodia = empodiaStroseon(riza, einaiKryfo);
       for (const o of tis.keys()) { megethos(o, tora); o.userData.elegxthike = einaiOrato(o); }
     },
     /** true όταν η ετικέτα δεν πρέπει να σχεδιαστεί: κρυμμένο σημείο, ή το ίδιο σημείο έχει ήδη ορατή ετικέτα. */
@@ -151,7 +162,7 @@ export function ntyseEtiketes({ THREE, doc, riza, katastasi, zita = () => {}, pe
       if (o.userData.monadiki && einaiOrato(o.userData.proto)) return true;
       const m = monadikes.get('epilogi');
       if (o === monadikes.get('perasma') && m && tis.get(m) === simeio) return true;
-      return simeioKrymmeno({ THREE, ...tora, simeio, empodia });
+      return simeioKrymmeno({ THREE, ...tora, simeio, empodia, einaiKryfo });
     },
     katharise() {
       for (const rolos of [...monadikes.keys()]) vgale(rolos);

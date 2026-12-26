@@ -8,7 +8,9 @@ const THREE = await import('three');
 const E = await import('../../public/v3/etiketes_ypsous.js');
 const K = await import('../../public/v3/kamera_se_stereo.js');
 const { apofygiEtiketon3d } = await import('../../public/v3/epikalypseis.js');
-const { eggrafiStroseon } = await import('../../public/v3/eggrafi_stroseon.js');
+const { eggrafiStroseon, OROFOS_STROSEON } = await import('../../public/v3/eggrafi_stroseon.js');
+const { KANALI } = await import('../../public/v3/ylika.js');
+const { deseApofygiEtiketon, ETIKETES_MS, plaisioMeleti3d } = await import('../../public/v3/meleti3d_selida.js');
 
 const YPSOS = 400, PLATOS = 800;
 const keimena = [];
@@ -61,6 +63,28 @@ test('έπιπλο της μελέτης μπροστά κρύβει την ετ
   ep.material.transparent = true; ep.material.opacity = 0.3; s.elegxos(); assert.equal(s.fanera.sp.material.opacity, 1);
   ep.material.transparent = false; ep.position.set(-100, 30, -3); s.elegxos(); assert.equal(s.fanera.sp.material.opacity, 1, 'όψη τοίχου 2 εκ. μπροστά από το κέντρο');
 });
+/** Η πραγματική εγγραφή των στρώσεων στην κατάσταση του v3, όπως τη δίνει το eswteriko.rec. */
+function meEggrafi(s) {
+  const r = eggrafiStroseon(s.riza);
+  Object.assign(s.k, { rec: id => (id === OROFOS_STROSEON ? r : null), kryfo: KANALI.kryfo });
+  return (o, nai) => r.kat.set(r.idTou(o), KANALI.kryfo, nai);
+}
+test('«Κρύψε» σε έπιπλο μπροστά από το σημείο: δεν είναι πια εμπόδιο· «Δείξε»: ξανά', () => {
+  const s = skini();
+  const ep = new THREE.Mesh(new THREE.BoxGeometry(80, 80, 10), new THREE.MeshBasicMaterial()); ep.position.set(-80, 30, 100); ep.userData = { i: 9, l: 'epipla_e' }; s.riza.add(ep);
+  const krypse = meEggrafi(s);
+  s.elegxos(); assert.equal(s.fanera.sp.material.opacity, 0, 'το έπιπλο κρύβει');
+  krypse(ep, true); s.elegxos(); assert.equal(ep.visible, true); assert.equal(s.fanera.sp.material.opacity, 1, 'κρυμμένο έπιπλο');
+  krypse(ep, false); s.elegxos(); assert.equal(s.fanera.sp.material.opacity, 0);
+});
+test('«Κρύψε» στο σημείο: κρύβεται η ετικέτα του και η μοναδική του περάσματος· με «Δείξε» γυρίζει', () => {
+  const s = skini(), krypse = meEggrafi(s);
+  krypse(s.fanera.m, true); s.elegxos(); assert.equal(s.fanera.sp.material.opacity, 0);
+  s.fanera.sp.visible = false; s.et.deixe('perasma', 1); s.elegxos();
+  const [m] = monadikes(s); assert.equal(m.material.opacity, 0);
+  krypse(s.fanera.m, false); s.elegxos();
+  assert.equal(m.material.opacity, 1); assert.ok(m.layers.isEnabled(0), 'η κάμερα τη βλέπει');
+});
 test('κείμενο: σύντομο είδος και ύψος με πρόσημο· άγνωστο χρώμα = τίτλος της σελίδας ως την παύλα', () => {
   const r = new THREE.Group(), a = simeio(r, 1, [0, 30, 0]).m, b = simeio(r, 2, [0, -5, 0], '#123456').m;
   assert.equal(E.keimenoEtiketas(a), 'Πρίζα +0,30 μ.');
@@ -91,6 +115,68 @@ test('νέος έλεγχος ζητιέται όταν άλλαξε η κάμε
   s.k.plana = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 9)]; s.fanera.sp.onBeforeRender(); assert.equal(s.zitiseis, 0, 'επίπεδα που αλλάζουν μέσα στο καρέ');
   s.camera.position.x = 1; s.camera.updateMatrixWorld(true); s.fanera.sp.onBeforeRender(); assert.equal(s.zitiseis, 1);
   s.elegxos(); s.fanera.sp.onBeforeRender(); assert.equal(s.zitiseis, 1);
+});
+test('σελίδα: όσο κινείται η κάμερα καμία ακτίνα· ένας έλεγχος μετά τη στάση· μετά τίποτα', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const s = skini(), akroates = {};
+  let aktines = 0, kare = 0;
+  const v3 = { eswteriko: { camera: s.camera, renderer: {}, aktina: n => { aktines++; return s.k.aktina(n); } }, sxediase: () => { kare++; }, on: (g, f) => { akroates[g] = f; } };
+  const cv = { getBoundingClientRect: () => ({ width: PLATOS, height: YPSOS }) };
+  const xe = deseApofygiEtiketon(cv, THREE, s.riza, v3, { doc });
+  const sxediase = () => { for (const { sp } of [s.fanera, s.piso]) sp.onBeforeRender(); };
+  t.mock.timers.tick(ETIKETES_MS); sxediase(); t.mock.timers.tick(ETIKETES_MS);
+  assert.equal(aktines, 2, 'στο άνοιγμα: μία ακτίνα ανά σημείο'); assert.equal(kare, 1);
+  const vima = ETIKETES_MS / 4;
+  for (let i = 0; i < 20; i++) { s.camera.position.x += 0.01; s.camera.updateMatrixWorld(true); sxediase(); t.mock.timers.tick(vima); }
+  assert.equal(aktines, 2, 'ροδέλα, αδράνεια, μετάβαση: η κάμερα αλλάζει σε κάθε καρέ');
+  for (let i = 0; i < 20; i++) { akroates.kinisi(true); t.mock.timers.tick(vima); }
+  assert.equal(aktines, 2, 'περιστροφή ανάμεσα σε δύο αργά καρέ');
+  for (let i = 0; i < 20; i++) { sxediase(); t.mock.timers.tick(vima); }
+  assert.equal(aktines, 4, 'μετά τη στάση ένας έλεγχος, και με καρέ που συνεχίζουν χωρίς αλλαγή'); assert.equal(kare, 2);
+  xe();
+});
+
+/** Η σελίδα της μελέτης με ψεύτικο DOM και v3, πάνω στην ίδια σκηνή· κλειστή στρώση ετικετών. */
+async function selida() {
+  const s = skini(), akroates = {}, akrCv = {};
+  s.fanera.sp.visible = s.piso.sp.visible = false;
+  const ftiaxe = tag => ({ ...(tag === 'canvas' ? doc.createElement() : {}), tag, children: [], hidden: false, style: { setProperty() {} }, dataset: {}, textContent: '', className: '', append(...x) { this.children.push(...x); }, setAttribute() {}, addEventListener() {}, removeEventListener() {}, remove() {} });
+  const dom = { createElement: ftiaxe, createTextNode: x => x, addEventListener() {}, removeEventListener() {} }, goneas = ftiaxe('div');
+  const cv = { ownerDocument: dom, parentElement: ftiaxe('div'), style: {}, addEventListener: (g, f) => { akrCv[g] = f; }, removeEventListener() {}, dispatchEvent() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: PLATOS, height: YPSOS }) };
+  let rec = null;
+  const es = { camera: s.camera, renderer: { domElement: cv }, FL: new Map(), aktina: s.k.aktina, rec: () => rec, kryfo: KANALI.kryfo };
+  const v3 = { styl: x => x, tomi: {}, sxediase() {}, on: (g, f) => { (akroates[g] ??= []).push(f); return () => {}; }, stroseis: { vale: (o, e) => { rec = eggrafiStroseon(o, e); return () => {}; } }, eswteriko: es };
+  const p = plaisioMeleti3d(dom, { goneas, kwd: 'X', meleti: { rooms: [], epipla: [], metopes: [] }, plaisio: { x0: 0, y0: 0, ana_metro: 100, stathmi: 0 }, three: async () => THREE,
+    stroseis: () => s.riza, anoixe: async () => ({ ok: true, v3, xoroiFeats: [], euretirio: {} }) });
+  await p.deixe(true);
+  s.riza.updateMatrixWorld(true);
+  return { ...s, es, goneas, steile: (g, e) => akroates[g].forEach(f => f(e)), perase: e => akrCv.pointermove({ pointerType: 'mouse', buttons: 0, stopImmediatePropagation() {}, ...e }) };
+}
+test('σελίδα: επιλογή σημείου → η ετικέτα του· στοιχείο του IFC ή κενό → καμία', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const s = await selida(), etiketa = () => { t.mock.timers.tick(ETIKETES_MS); return monadikes(s).filter(o => o.material.opacity === 1).map(o => o.position.x); };
+  const epilogi = e => { s.steile('epilogi', e); for (const o of monadikes(s)) o.onBeforeRender(); return etiketa(); };
+  const simeio = { orofos: OROFOS_STROSEON, id: 0, stoixeio: { i: 1 } };
+  assert.deepEqual(epilogi(simeio), [-100]);
+  assert.deepEqual(epilogi({ orofos: '1', id: 7, stoixeio: { i: 1 } }), [], 'IFC');
+  assert.deepEqual(epilogi(simeio), [-100]);
+  assert.deepEqual(epilogi(null), [], 'κενό');
+  epilogi(simeio); const r = s.es.rec();
+  r.kat.set(r.idTou(s.fanera.m), KANALI.kryfo, true); s.steile('oratotita', {});
+  assert.deepEqual(etiketa(), [], '«Κρύψε» στο επιλεγμένο σημείο');
+});
+test('σελίδα: πέρασμα πάνω από σημείο → η ετικέτα του', async () => {
+  const s = await selida(), p = s.fanera.m.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.01, 0.01, 0)).project(s.camera);   // όχι πάνω σε ακμή της σφαίρας
+  s.perase({ clientX: (p.x + 1) * PLATOS / 2, clientY: (1 - p.y) * YPSOS / 2 });
+  assert.deepEqual(monadikes(s).map(o => o.position.x), [-100]);
+});
+test('σελίδα: κάμερα κολλημένη σε στοιχείο μετά την κίνηση → το μήνυμα με το «Γενική»', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const s = await selida(), minima = s.goneas.children[0].children.find(x => x.className === 'meleti-v3-stereo');
+  assert.equal(minima?.hidden, true);
+  s.es.aktina = () => [{ apostasi: 0.05, tzami: false, simeio: new THREE.Vector3() }];
+  s.steile('kinisi', false); t.mock.timers.tick(ETIKETES_MS);
+  assert.equal(minima.hidden, false);
 });
 
 /** Τοίχος 2 × 3 × 0,5 μ. γύρω από την αρχή, ως όροφος του v3. */
