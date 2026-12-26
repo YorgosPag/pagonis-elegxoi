@@ -24,9 +24,9 @@ header h1{margin:0;font-weight:300;font-size:clamp(28px,4vw,44px);line-height:1.
 /* etaireia: logotypo + stoixeia epikoinwnias (pano aristera) */
 .brand{display:flex;align-items:center;gap:14px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--on-sea-veil)}
 .logo{flex:none;display:block;height:clamp(56px,6vw,76px);width:auto;border-radius:10px;background:var(--white)}
-.co{margin:0;font-size:13px;line-height:1.45;color:var(--on-sea-mute);font-style:normal}
-.co b{display:block;color:var(--white);font-weight:600;font-size:15px;letter-spacing:.02em}
-.co a{color:var(--sky);text-decoration:none}
+.co{margin:0;font-size:13px;line-height:1.45;color:var(--mute);font-style:normal}
+.co b{display:block;color:var(--ink);font-weight:600;font-size:15px;letter-spacing:.02em}
+.co a{color:var(--inc);text-decoration:underline}
 .co a:hover,.co a:focus-visible{text-decoration:underline}
 @media(max-width:700px){.brand{gap:10px;align-items:flex-start}.co{font-size:12px}.co b{font-size:13px}}
 /* ekdosi selidas + istoriko (Giorgos 13/12/2026 16:06: «opws oi megaloi»): dedomena ergo.js ekdosi/ekdoseis */
@@ -37,10 +37,10 @@ header h1{margin:0;font-weight:300;font-size:clamp(28px,4vw,44px);line-height:1.
 .ver[hidden]{display:none}
 dialog.vd{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px var(--shade-60)}
 dialog.vd::backdrop{background:var(--shade-67)}
-.vdh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:var(--sea);color:var(--white)}
+.vdh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line)}
 .vdh h2{margin:0;font-size:18px;font-weight:600}
-.vdh button{background:none;border:0;color:var(--white);font-size:24px;line-height:1;padding:2px 8px;border-radius:8px}
-.vdh button:hover{background:var(--on-sea-veil)}
+.vdh button{background:none;border:0;color:var(--ink);font-size:24px;line-height:1;padding:2px 8px;border-radius:8px}
+.vdh button:hover{background:var(--hover)}
 .vdl{list-style:none;margin:0;padding:4px 18px;max-height:min(62vh,560px);overflow:auto}
 .vdl li{padding:10px 0;border-bottom:1px solid var(--line)}
 .vdl li:last-child{border-bottom:0}
@@ -59,34 +59,34 @@ dialog.vd::backdrop{background:var(--shade-67)}
 .mel a b{font-weight:600;font-size:14.5px}
 .mel a small{font-size:12px;color:var(--on-orange-mute)}
 .mel a:hover,.mel a:focus-visible{background:var(--orange-hover)}
-.mel a:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.mel a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 /* omada ergou (Giorgos 13/12/2026 19:01): fotografia, onoma, idiotita, tilefwno, email - dedomena ergo.js omada */
-.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--on-sea-veil);list-style:none}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);list-style:none}
 .team[hidden]{display:none}
 .mb{display:flex;align-items:center;gap:11px;min-width:0}
-.av{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--sea-2);border:2px solid var(--on-sea-veil2)}
-.av.no{display:flex;align-items:center;justify-content:center;border:2px dashed var(--on-sea-veil3);background:transparent;color:var(--on-sea-mute);font-weight:600;font-size:15px;letter-spacing:.04em}
-.mt{min-width:0;font-size:12.5px;line-height:1.35;color:var(--on-sea-mute)}
-.mt b{display:block;color:var(--white);font-size:14.5px;font-weight:600}
-.mt i{display:block;font-style:normal;color:var(--sky);font-size:12.5px;margin-bottom:1px}
-.mt a{color:var(--on-sea-link);text-decoration:none;overflow-wrap:anywhere}
-.mt a:hover,.mt a:focus-visible{text-decoration:underline;color:var(--white)}
+.av{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--track);border:2px solid var(--line)}
+.av.no{display:flex;align-items:center;justify-content:center;border:2px dashed var(--mute);background:transparent;color:var(--mute);font-weight:600;font-size:15px;letter-spacing:.04em}
+.mt{min-width:0;font-size:12.5px;line-height:1.35;color:var(--mute)}
+.mt b{display:block;color:var(--ink);font-size:14.5px;font-weight:600}
+.mt i{display:block;font-style:normal;color:var(--mute);font-size:12.5px;margin-bottom:1px}
+.mt a{color:var(--inc);text-decoration:none;overflow-wrap:anywhere}
+.mt a:hover,.mt a:focus-visible{text-decoration:underline;color:var(--ink)}
 @media(max-width:700px){.team{grid-template-columns:1fr 1fr;gap:10px 12px}.av{width:44px;height:44px}.mt{font-size:12px}.mt b{font-size:13.5px}}
 @media(max-width:420px){.team{grid-template-columns:1fr}}
-#ypo{margin:4px 0 0;font-size:14px;color:var(--on-sea-mute)}
-#find{margin:8px 0 0;font-size:18px;color:var(--sky)}
-#find b{color:var(--pink);font-weight:700}
-#made{margin:4px 0 0;font-size:13px;color:var(--on-sea-mute)}
-.bar{background:var(--sea);padding:0 16px 12px;position:sticky;top:var(--kelyfos-ypsos,0);z-index:5}
+#ypo{margin:4px 0 0;font-size:14px;color:var(--mute)}
+#find{margin:8px 0 0;font-size:18px;color:var(--ink)}
+#find b{color:var(--ink);font-weight:var(--fw-semibold)}
+#made{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.bar{background:var(--panel);border-bottom:1px solid var(--line);padding:0 16px 12px;position:sticky;top:var(--kelyfos-ypsos,0);z-index:5}
 .bar .in{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .fl,.ly{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.fl>span{color:var(--on-sea-soft);font-size:14px;margin-right:2px}
-.fl button:not(.k-seg-epilogi){min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600}
-.fl button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--sky);color:var(--sea);border-color:var(--sky)}
-#checks button:not(.k-seg-epilogi)[aria-pressed=true],#src button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
-.ly button{min-height:40px;padding:0 10px;border-radius:20px;border:1px solid var(--sea-line);background:transparent;color:var(--on-sea-soft);font-size:14px;display:flex;gap:7px;align-items:center}
-.ly button[aria-pressed=true]{background:var(--sea-sel);color:var(--white);border-color:var(--sea-sel-line)}
-.ly button[aria-pressed=false]{opacity:.55}
+.fl>span{color:var(--mute);font-size:14px;margin-right:2px}
+.fl button:not(.k-seg-epilogi){min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+.fl button:not(.k-seg-epilogi):hover:enabled{background:var(--hover)}
+.fl button:not(.k-seg-epilogi)[aria-pressed=true],.fl button:not(.k-seg-epilogi)[aria-pressed=true]:hover{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.ly button{min-height:40px;padding:0 10px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:14px;display:flex;gap:7px;align-items:center}
+.ly button[aria-pressed=true]{background:var(--card);border-color:var(--mute)}
+.ly button[aria-pressed=false]{color:var(--mute)}.ly button[aria-pressed=false] .sw{opacity:.35}
 .sw{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid var(--shade-40)}
 kbd{font:12px var(--font);opacity:.7}
 @media(max-width:700px){.bar{position:static}.ly{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.ly button{flex:none}kbd{display:none}}
@@ -122,7 +122,7 @@ main{max-width:1400px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-tem
 .klim-g{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 #klime{font-weight:600;min-width:58px;font-variant-numeric:tabular-nums}
 .klim-g button{font-size:12px;padding:2px 6px;min-height:24px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
-.klim-g button[aria-pressed="true"]{background:#0a2540;color:#fff;border-color:#0a2540}
+.klim-g button[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
 #fnote{padding:8px 14px 10px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--mute)}
 .b{fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
 .k-wall{stroke:var(--wall);stroke-width:1.3}.k-open{stroke:var(--open)}.k-furn{stroke:var(--furn)}.k-stair{stroke:var(--stair)}.k-rail{stroke:var(--rail)}
@@ -147,7 +147,7 @@ aside{display:grid;gap:12px}
 @media(min-width:981px){aside{position:sticky;top:calc(var(--barh,64px) + 10px);max-height:calc(100vh - var(--barh,64px) - 20px);overflow:auto;overscroll-behavior:contain}}
 #atabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:2px 0}
 #atabs button{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
-#atabs button[aria-selected=true]{background:var(--sea);color:var(--white);border-color:var(--sea)}
+#atabs button[aria-selected=true]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
 #atabs button[hidden]{display:none}
 #atabs button{white-space:nowrap}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:7px;vertical-align:middle;box-shadow:0 0 0 2px var(--white)}
@@ -156,11 +156,11 @@ aside{display:grid;gap:12px}
 /* epipeda: aristero menou pou anoigokleinei */
 .pw{display:flex;gap:10px;align-items:flex-start}
 .pw .plate{flex:1}
-#lyp{flex:none;width:220px;background:var(--sea);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(var(--barh,64px) + 10px);max-height:calc(100vh - var(--barh,64px) - 20px);overflow:auto}
+#lyp{flex:none;width:220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(var(--barh,64px) + 10px);max-height:calc(100vh - var(--barh,64px) - 20px);overflow:auto}
 #lyp .ly{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:4px}
 #lyp .ly button{width:100%;justify-content:flex-start;min-height:36px;border-radius:8px;font-size:13px;text-align:left;line-height:1.2;padding:4px 8px}
 #lyp .ly button kbd{margin-left:auto}
-#lyt{min-height:38px;border-radius:8px;border:1px solid var(--sea-line);background:var(--sea-2);color:var(--white);font-weight:600;text-align:left;padding:0 10px}
+#lyt{min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;text-align:left;padding:0 10px}
 #lyp.closed{width:48px}#lyp.closed .ly{display:none}#lyp.closed #lyt span{display:none}
 @media(max-width:700px){.pw{flex-direction:column;align-items:stretch}#lyp{width:auto;position:static;max-height:none}#lyp .ly{flex-direction:row;flex-wrap:wrap}#lyp .ly button{width:auto}}
 /* pinakas elegxwn: mazevetai se mia grammi */
@@ -199,8 +199,7 @@ th{font-weight:600;color:var(--mute)}
 .prov-dipla main{grid-template-columns:minmax(0,1fr)}
 .prov-dipla aside{position:static;max-height:none;overflow:visible}
 @media(max-width:980px){.prov-dipla .pw{flex-wrap:wrap}.prov-dipla .pw>.plate{flex:1 1 100%}.prov-dipla #lyp{flex:1 1 100%;width:auto;position:static;max-height:none}.prov-dipla #lyp .ly{flex-direction:row;flex-wrap:wrap}.prov-dipla #lyp .ly button{width:auto}}
-.v3bar{background:var(--sea);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.v3bar .fl.pk button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.v3bar{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .v3bar .fl button:disabled{opacity:.4;cursor:default}
 #ypovathro button:disabled{opacity:.4;cursor:default}
 .v3bar .fl[hidden]{display:none}
@@ -209,12 +208,12 @@ th{font-weight:600;color:var(--mute)}
 #v3xr:not([hidden]){display:flex;flex-direction:column;gap:6px}   /* όχι σκέτο #v3xr: θα νικούσε το .k-menou-lista[hidden] και το μενού δεν θα έκλεινε */
 .v3xr-apoth{display:flex;gap:6px}.v3xr-apoth input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:2px 6px}
 .v3xr-msg{margin:0}.v3xr-msg:empty{display:none}
-.v3sl{display:flex;align-items:center;gap:8px;color:var(--on-sea-soft);font-size:14px}
+.v3sl{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
 .v3sl[hidden]{display:none}
-.v3sl input{width:min(200px,40vw);accent-color:var(--pink)}
-#v3flip,#v3hflip{min-height:44px;min-width:44px;border:1px solid var(--sea-line);border-radius:8px;background:transparent;color:var(--on-sea-soft)}
+.v3sl input{width:min(200px,40vw);accent-color:var(--ink)}
+#v3flip,#v3hflip{min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 /* TOM-01: timi tomis se metra (pliktrologisi), apothikevmenes tomes / opseis, grammi tomis stin katopsi (ISO 128-3) */
-.v3sl input.v3num,#v3opname{min-height:44px;padding:0 8px;border:1px solid var(--sea-line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
+.v3sl input.v3num,#v3opname{min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
 .v3sl input.v3num{width:5.6em;text-align:right;font-variant-numeric:tabular-nums}
 #v3opname{width:min(250px,60vw)}
 .v3num:focus-visible,#v3opname:focus-visible,#v3flip:focus-visible,#v3hflip:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
@@ -244,7 +243,7 @@ th{font-weight:600;color:var(--mute)}
 #v3msg[hidden]{display:none}
 .v3note{padding:8px 14px 10px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--mute)}
 #v3layers[hidden]{display:none}
-#v3layers>span{color:var(--on-sea-soft);font-size:13px;padding:6px 4px 2px;border-top:1px solid var(--sea-line);margin-top:4px}
+#v3layers>span{color:var(--mute);font-size:13px;padding:6px 4px 2px;border-top:1px solid var(--line);margin-top:4px}
 .prov-3d #v3layers>span{border-top:0;margin-top:0}
 #info .kod{font-size:22px;font-weight:700;line-height:1.2}
 #info .knm{font-size:15px;color:var(--mute);overflow-wrap:anywhere}
@@ -263,7 +262,7 @@ th{font-weight:600;color:var(--mute)}
 .v3-dentro-gr{display:flex;align-items:center;gap:4px;min-height:32px;padding:0 8px 0 0;border-radius:6px;cursor:pointer}
 .v3-dentro-gr:hover{background:var(--hover)}
 .v3-dentro-gr:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-.v3-dentro-gr[aria-current=true]{background:var(--pink);color:var(--on-accent)}
+.v3-dentro-gr[aria-current=true]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
 .v3-dentro-keim{flex:1;min-width:0;overflow-wrap:anywhere;padding:3px 0}
 .v3-dentro-velos{flex:none;width:16px;text-align:center}
 .v3-dentro-velos::before{content:"▸"}
@@ -276,7 +275,7 @@ th{font-weight:600;color:var(--mute)}
 .v3-dentro-xr{flex:none;width:12px;height:12px;border-radius:3px;margin-right:2px;border:1px solid var(--shade-40)}
 .v3-dentro-st{font-size:13.5px}
 [role=group]>.v3-dentro-st{padding-left:20px}
-.ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--sea-sel-line);color:var(--white)}
+.ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--mute)}
 .ly button.keno{opacity:.3;cursor:not-allowed;background:transparent;border-style:dotted}
 .v3-dentro-st small{opacity:.75}
 .v3-dentro-keno{color:var(--mute)}
@@ -284,33 +283,32 @@ th{font-weight:600;color:var(--mute)}
    Επιλογές που αποκλείονται αμοιβαία = segmented του koino.css (.k-seg)· το ροζ μένει μόνο για «δεν περνά». */
 .k-kelyfos .ver{padding:3px 10px;border-radius:var(--r-md,8px)}
 .k-kelyfos .ver b{font-size:13px}.k-kelyfos .ver small{font-size:11px}
-.synopsi{background:var(--sea);color:var(--white);padding:4px 16px 6px}
+.synopsi{background:var(--panel);color:var(--ink);padding:4px 16px 6px}
 .synopsi .in{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
 .synopsi h1{margin:0;font-weight:400;font-size:20px;line-height:1.3}
 .synopsi #find{margin:0;font-size:15px}
-.synopsi details{font-size:13px;color:var(--on-sea-mute)}
-.synopsi summary{cursor:pointer;color:var(--sky);min-height:24px}
+.synopsi details{font-size:13px;color:var(--mute)}
+.synopsi summary{cursor:pointer;color:var(--inc);min-height:24px}
 .synopsi summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .synopsi details[open]{flex-basis:100%}
 .synopsi #ypo,.synopsi #made{margin:2px 0 0}
 /* #112 σημ. 1 και 5: η κεντρική πρόταση σε μία γραμμή (το πρώτο της κομμάτι) με σήματα κατάστασης· το χειρότερο εύρημα των
    ορόφων φαίνεται πάντα, ακόμη και με κλειστή την παράγραφο (ποτέ κρυμμένο πρόβλημα). Κλικ ⇒ όλη η παράγραφος (#fpar). */
-.synopsi #fdet{font-size:15px;color:var(--white)}
-.synopsi #fdet>summary{color:var(--sky);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.synopsi #fdet{font-size:15px;color:var(--ink)}
+.synopsi #fdet>summary{color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .synopsi #fdet>summary::-webkit-details-marker{display:none}
-.synopsi #fdet>summary::after{content:'▸ όλη η σύνοψη';font-size:12px;color:var(--on-sea-mute)}
+.synopsi #fdet>summary::after{content:'▸ όλη η σύνοψη';font-size:12px;color:var(--mute)}
 .synopsi #fdet[open]>summary::after{content:'▾'}
-.synopsi #find b{color:var(--pink)}
-.synopsi #fpar{margin:2px 0 0;font-size:14px;color:var(--sky);max-width:80ch}
+.synopsi #fpar{margin:2px 0 0;font-size:14px;color:var(--ink);max-width:80ch}
 .pod .mel{margin:0 0 12px}
 /* wiring2 v2 (απόφαση 21/12 σημ. 4): «Όροφοι», «Τομή», «Εμφάνιση» του 3D σε μενού (menou.js) ⇒ η μπάρα 3D σε μία γραμμή */
 .k-menou[hidden]{display:none}
 /* 21/12: στη διπλή προβολή η μπάρα δεν χωρά σε μία γραμμή· όπως στους viewer BIM, αναδιπλώνεται σε δεύτερη γραμμή αντί για κύλιση (η κύλιση έκοβε και τα μενού) */
 .v3bar{flex-wrap:wrap;overflow:visible}
-#v3tomi{background:var(--sea);color:var(--white);border-color:var(--sea-line);padding:8px;gap:8px;min-width:min(460px,90vw)}
+#v3tomi{background:var(--card);color:var(--ink);border-color:var(--line);padding:8px;gap:8px;min-width:min(460px,90vw)}
 #v3tomi #v3ops,#v3tomi #v3tmsg{flex:none}
 .fl .k-seg,.v3bar .k-seg{flex:none}
-.pod{background:var(--sea);color:var(--white);padding:16px}
+.pod{background:var(--panel);color:var(--ink);border-top:1px solid var(--line);padding:16px}
 .pod .team{border-bottom:0;margin:12px 0 0;padding:0}
 @media print{#synd:not([open]),.pod .team{display:none}}
 /* wiring3 (#56 / #61): ΘΕΜΑΤΑ όπως στους viewer BIM (BIMcollab, Trimble Connect, ACC Issues): πλαϊνό πάνελ ΔΙΠΛΑ στο 3D
@@ -327,7 +325,6 @@ th{font-weight:600;color:var(--mute)}
 .v3th form label{display:grid;gap:2px}.v3th-r{display:flex;flex-wrap:wrap;gap:6px}
 #v3thmsg:empty{display:none}#v3thmsg{margin:4px 0;color:var(--mute)}
 .v3-themata-filtra{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
-.v3-themata-chip[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .v3-themata-lista{list-style:none;margin:0;padding:0}
 .v3-themata-gr{display:grid;grid-template-columns:auto 1fr auto auto;gap:2px 6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
 .v3-themata-gr select{grid-row:2}.v3-themata-katastasi{grid-column:1/3}.v3-themata-ypefthynos{grid-column:3/5}
@@ -337,13 +334,12 @@ th{font-weight:600;color:var(--mute)}
 .v3-themata-minima:empty,.v3-syzitisi-minima:empty{display:none}
 /* wiring5 (ΚΑΤ-ΕΡΓ-01, Γιώργος 21/12/2026): εργαλεία της κάτοψης στο στυλ της .v3bar· επιλογή όπως οι μεγάλοι (χρώμα επιλογής,
    ημιδιαφανές γέμισμα, παχύ περίγραμμα σταθερό στην οθόνη)· πέρασμα πιο αχνό από την επιλογή. */
-.k2bar{background:var(--sea);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;overflow:visible}
-.k2bar .fl.pk button:not(.k-seg-epilogi)[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+.k2bar{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;overflow:visible}
 .k2bar .fl button:disabled{opacity:.4;cursor:default}
 .k2bar .fl [hidden]{display:none}
 /* ΚΑΤ-ΓΡΑΜΜΕΣ-01 (Γιώργος 22/12/2026): Πηγή, Κάτοψη μοντέλου, Υπόβαθρο ζουν στη γραμμή της κάτοψης, όπως το View Control Bar του Revit */
 .k2bar>.fl[hidden]{display:none}
-.k2msg{color:#fff;font-size:12px;opacity:.9}.k2msg:empty{display:none}
+.k2msg{color:var(--mute);font-size:12px}.k2msg:empty{display:none}
 .plate.k2{--k2h:0px}.plate.k2>.zoom,.plate.k2>#fname{top:calc(var(--k2h) + 10px)}.plate.k2>#north{top:calc(var(--k2h) + 160px)}
 #plan.k2-ergaleio{cursor:crosshair}
 #gk2e,#gk2m{pointer-events:none}
@@ -376,7 +372,6 @@ th{font-weight:600;color:var(--mute)}
 .k2-pop button,.k2-pop select,.k2-pop input,.k2-pop textarea{font:inherit;min-height:32px}
 .k2-foni{align-items:center}.k2-foni-n{font-size:11px;color:var(--mute)}.k2-foni-n:empty{display:none}
 .k2-pop-msg{margin:0 0 6px;font-size:12px}.k2-pop-msg:empty{display:none}
-#v3thmic[aria-pressed=true]{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
 /* wiring5: ΔΙΑΤΑΞΗ ΕΦΑΡΜΟΓΗΣ μόνο στις προβολές «3D» και «Κάτοψη + 3D» (όπως Autodesk Docs / ACC, BIMcollab, Dalux): η όψη
    χωρά στην οθόνη (χωρίς σταθερά 900 px), τα επίπεδα και οι λίστες κυλούν ΜΕΣΑ τους, οι ιδιότητες σε πάνελ δεξιά μέσα στο 3D
    με καρτέλες «Ιδιότητες | Δέντρο | Θέματα» (ίδιο πλέγμα με το παλιό .v3p.th-on). Οι πίνακες μένουν από κάτω. Μόνο με html.k5. */
@@ -493,7 +488,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <span class="k-menou" id="v3emfm" hidden><button class="k-menou-koumpi" type="button" id="v3emfk" hidden>Εμφάνιση</button><div class="fl pk" id="v3emf" role="group" aria-label="Εμφάνιση 3D"><button data-e="skiasi" aria-pressed="true" title="Σκίαση με ακμές">Σκίαση</button><button data-e="grammes" aria-pressed="false" title="Κρυμμένες γραμμές: λευκές επιφάνειες, μόνο οι ακμές που φαίνονται">Γραμμές</button><button data-e="xray" aria-pressed="false" title="Ημιδιάφανα· με «Μόνο αυτό» τα υπόλοιπα γκρίζα">X-ray</button><button data-e="syrma" aria-pressed="false" title="Συρματόπλεγμα: όλες οι ακμές, και οι πίσω">Σύρμα</button><button data-e="realistiki" aria-pressed="false" title="Ρεαλιστική: χρώμα υλικού, φως περιβάλλοντος και σκιές· φτιάχνεται μόνο όταν τη διαλέξεις, η ποιότητα προσαρμόζεται στον υπολογιστή">Ρεαλιστική</button></div></span>
 <div class="fl pk" id="v3kam" role="group" aria-label="Κάμερα 3D" hidden><span>Κάμερα</span><span class="k-seg"><button class="k-seg-epilogi" data-v="orthografiki" aria-pressed="true" title="Παράλληλη προβολή, χωρίς βάθος (ISO 5456-2, 5456-3)">Ορθογραφική</button><button class="k-seg-epilogi" data-v="prooptiki" aria-pressed="false" title="Προοπτική προβολή, για παρουσίαση (ISO 5456-4)">Προοπτική</button></span><button type="button" id="v3apom" title="Απομόνωση της επιλογής σε μικρό παράθυρο 3D" hidden>Απομόνωση</button></div>
 <div class="fl pk" id="kinRola" role="group" aria-label="Ρολά και πατζούρια" hidden><span>Ρολά</span><button type="button" data-t="0">0 %</button><button type="button" data-t="0.5">50 %</button><button type="button" data-t="1">100 %</button><input type="range" min="0" max="100" value="0" aria-label="Άνοιγμα ρολών, επί τοις εκατό"><details><summary></summary><ul></ul></details></div><div class="fl pk" id="kinEpipla" role="group" aria-label="Έπιπλα" hidden><span>Έπιπλα</span><button type="button" data-t="0">0 %</button><button type="button" data-t="0.5">50 %</button><button type="button" data-t="1">100 %</button><input type="range" min="0" max="100" value="0" aria-label="Άνοιγμα επίπλων, επί τοις εκατό"><details><summary></summary><ul></ul></details></div><div class="fl pk" id="kinFylla" role="group" aria-label="Φύλλα κουφωμάτων" hidden><span>Φύλλα</span><button type="button" data-t="0">0 %</button><button type="button" data-t="0.5">50 %</button><button type="button" data-t="1">100 %</button><input type="range" min="0" max="100" value="0" aria-label="Άνοιγμα φύλλων, επί τοις εκατό"><details><summary></summary><ul></ul></details></div><div class="fl pk" id="kinAnelk" role="group" aria-label="Ανελκυστήρας" hidden><span>Ανελκυστήρας</span><button type="button" data-kinisi="kato" aria-label="Όροφος κάτω">▼</button><select class="k-pedio" aria-label="Στάση ανελκυστήρα"></select><button type="button" data-kinisi="pano" aria-label="Όροφος πάνω">▲</button><output aria-live="polite"></output><details hidden><summary></summary><ul></ul></details></div>
-<span class="k-menou" id="v3metm" hidden><button class="k-menou-koumpi" type="button" id="v3metk" hidden>Μέτρηση</button><div class="fl pk" id="v3met" role="group" aria-label="Μέτρηση στο 3D"><button data-t="apostasi" aria-pressed="false" title="Απόσταση ανάμεσα σε δύο σημεία (με έλξη σε κορυφές / ακμές)">Απόσταση</button><button data-t="emvado" aria-pressed="false" title="Εμβαδό πολυγώνου· διπλό κλικ ή Enter κλείνει">Εμβαδό</button><button data-t="gonia" aria-pressed="false" title="Γωνία από τρία σημεία">Γωνία</button><button data-t="ypsometro" aria-pressed="false" title="Υψόμετρο σημείου">Υψόμετρο</button><button data-t="elaxisti" aria-pressed="false" title="Ελάχιστη απόσταση ανάμεσα σε δύο στοιχεία">Ελάχιστη απόσταση</button><button data-t="katharise" title="Σβήνει όλες τις μετρήσεις από την οθόνη">Καθαρισμός</button></div></span><span class="k-menou" id="v3xrm" hidden><button class="k-menou-koumpi" type="button" id="v3xrk" hidden>Χρωματισμός</button><div class="v3xr" id="v3xr" role="group" aria-label="Χρωματισμός κατά κανόνα"><div class="v3xr-apoth"><input type="text" id="v3xr-onoma" maxlength="80" autocomplete="off" aria-label="Όνομα για την αποθήκευση του χρωματισμού"><button type="button" id="v3xr-apoth" title="Αποθηκεύει τον τρέχοντα χρωματισμό σε αυτόν τον browser" disabled>Αποθήκευση</button></div><p class="v3xr-msg" id="v3xr-msg" role="status"></p></div></span><button type="button" class="v3thk" id="k5anoixe" aria-controls="k5pan" aria-expanded="false" title="Πάνελ ιδιοτήτων, δέντρου και θεμάτων">Ιδιότητες</button><button type="button" class="v3thk" id="v3thk" aria-pressed="false" aria-controls="v3th" title="Θέματα του μοντέλου: λίστα, συζήτηση, καρφίτσες στο 3D, εξαγωγή BCF" hidden>Θέματα</button>
+<span class="k-menou" id="v3metm" hidden><button class="k-menou-koumpi" type="button" id="v3metk" hidden>Μέτρηση</button><div class="fl pk" id="v3met" role="group" aria-label="Μέτρηση στο 3D"><button data-t="apostasi" aria-pressed="false" title="Απόσταση ανάμεσα σε δύο σημεία (με έλξη σε κορυφές / ακμές)">Απόσταση</button><button data-t="emvado" aria-pressed="false" title="Εμβαδό πολυγώνου· διπλό κλικ ή Enter κλείνει">Εμβαδό</button><button data-t="gonia" aria-pressed="false" title="Γωνία από τρία σημεία">Γωνία</button><button data-t="ypsometro" aria-pressed="false" title="Υψόμετρο σημείου">Υψόμετρο</button><button data-t="elaxisti" aria-pressed="false" title="Ελάχιστη απόσταση ανάμεσα σε δύο στοιχεία">Ελάχιστη απόσταση</button><button data-t="katharise" title="Σβήνει όλες τις μετρήσεις από την οθόνη">Καθαρισμός</button></div></span><span class="k-menou" id="v3xrm" hidden><button class="k-menou-koumpi" type="button" id="v3xrk" hidden>Χρωματισμός</button><div class="v3xr" id="v3xr" role="group" aria-label="Χρωματισμός κατά κανόνα"><div class="v3xr-apoth"><input type="text" id="v3xr-onoma" maxlength="80" autocomplete="off" aria-label="Όνομα για την αποθήκευση του χρωματισμού"><button type="button" id="v3xr-apoth" title="Αποθηκεύει τον τρέχοντα χρωματισμό σε αυτόν τον browser" disabled>Αποθήκευση</button></div><p class="v3xr-msg" id="v3xr-msg" role="status"></p></div></span><button type="button" class="v3thk k-btn k-btn--pykno" id="k5anoixe" aria-controls="k5pan" aria-expanded="false" title="Πάνελ ιδιοτήτων, δέντρου και θεμάτων">Ιδιότητες</button><button type="button" class="v3thk k-btn k-btn--pykno" id="v3thk" aria-pressed="false" aria-controls="v3th" title="Θέματα του μοντέλου: λίστα, συζήτηση, καρφίτσες στο 3D, εξαγωγή BCF" hidden>Θέματα</button>
 </div>
 <div class="v3c">
 <canvas id="v3" tabindex="0" aria-label="Τρισδιάστατο μοντέλο του κτιρίου, ίδιος όροφος με την κάτοψη. Σύρε για περιστροφή, ροδέλα για μεγέθυνση, κλικ σε στοιχείο για πληροφορίες."></canvas>
@@ -502,13 +497,13 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <div id="v3msg" hidden></div>
 </div>
 <aside class="v3th" id="v3th" aria-label="Θέματα μοντέλου" hidden>
-<div class="v3th-k"><h2>Θέματα</h2><button type="button" id="v3thn" title="Νέο θέμα από τα επιλεγμένα στοιχεία, με την όψη και στιγμιότυπο">+ Νέο θέμα</button><button type="button" id="v3thb" title="Όλα τα θέματα σε αρχείο BCF (.bcfzip) για BIMcollab, Solibri, Trimble Connect, ACC, Revit">Εξαγωγή .bcfzip</button><button type="button" id="v3thi" title="Θέματα από αρχείο BCF (.bcfzip, BCF 3.0 / 2.1) του BIMcollab, Solibri, Navisworks, Revit: οι όψεις μπαίνουν στον τρέχοντα όροφο του 3D" hidden>Εισαγωγή .bcfzip</button><input type="file" id="v3thif" accept=".bcfzip,.bcf,.zip" hidden aria-label="Αρχείο BCF για εισαγωγή"><button type="button" id="v3thc" title="Κλείσιμο" aria-label="Κλείσιμο θεμάτων">✕</button></div>
+<div class="v3th-k"><h2>Θέματα</h2><button type="button" class="k-btn k-btn--pykno" id="v3thn" title="Νέο θέμα από τα επιλεγμένα στοιχεία, με την όψη και στιγμιότυπο">+ Νέο θέμα</button><button type="button" class="k-btn k-btn--pykno" id="v3thb" title="Όλα τα θέματα σε αρχείο BCF (.bcfzip) για BIMcollab, Solibri, Trimble Connect, ACC, Revit">Εξαγωγή .bcfzip</button><button type="button" class="k-btn k-btn--pykno" id="v3thi" title="Θέματα από αρχείο BCF (.bcfzip, BCF 3.0 / 2.1) του BIMcollab, Solibri, Navisworks, Revit: οι όψεις μπαίνουν στον τρέχοντα όροφο του 3D" hidden>Εισαγωγή .bcfzip</button><input type="file" id="v3thif" accept=".bcfzip,.bcf,.zip" hidden aria-label="Αρχείο BCF για εισαγωγή"><button type="button" class="k-btn k-btn--pykno" id="v3thc" title="Κλείσιμο" aria-label="Κλείσιμο θεμάτων">✕</button></div>
 <form id="v3thf" hidden novalidate><p id="v3thfn"></p>
 <label>Τίτλος<input type="text" id="v3tht" maxlength="200" autocomplete="off"></label>
-<label>Εντολή διόρθωσης<textarea id="v3the" rows="3" maxlength="4000"></textarea></label><label class="v3th-prev" style="display:none">Από προηγούμενο<select id="v3thprev"><option value="">—</option></select></label><div class="v3th-r k2-foni"><button type="button" id="v3thmic" aria-pressed="false" title="Υπαγόρευση με τη φωνή (ελληνικά): το κείμενο μπαίνει στον δρομέα· κρατιέται μόνο το κείμενο, ποτέ ήχος · Esc: τέλος" hidden>🎤 Υπαγόρευση</button><span class="k2-foni-n" id="v3thmicn" role="status"></span></div>
+<label>Εντολή διόρθωσης<textarea id="v3the" rows="3" maxlength="4000"></textarea></label><label class="v3th-prev" style="display:none">Από προηγούμενο<select id="v3thprev"><option value="">—</option></select></label><div class="v3th-r k2-foni"><button type="button" class="k-btn k-btn--pykno" id="v3thmic" aria-pressed="false" title="Υπαγόρευση με τη φωνή (ελληνικά): το κείμενο μπαίνει στον δρομέα· κρατιέται μόνο το κείμενο, ποτέ ήχος · Esc: τέλος" hidden>🎤 Υπαγόρευση</button><span class="k2-foni-n" id="v3thmicn" role="status"></span></div>
 <div class="v3th-r"><label for="v3thtp">Τύπος</label><select id="v3thtp" title="Τύπος θέματος (BCF TopicType)"></select></div>
 <div class="v3th-r"><label>Σοβαρότητα<select id="v3thsv"><option>Κρίσιμο</option><option selected>Σημαντικό</option><option>Μικρό</option></select></label><label>Υπεύθυνος<select id="v3thy"><option value="Α">Α · αρχιτέκτονας</option><option value="S">S · στατικός</option><option value="Η/Μ">Η/Μ</option></select></label></div>
-<div class="v3th-r"><button type="submit">Αποθήκευση θέματος</button><button type="button" id="v3thfa">Άκυρο</button></div></form>
+<div class="v3th-r"><button type="submit" class="k-btn k-btn--pykno k-btn--kyrio">Αποθήκευση θέματος</button><button type="button" class="k-btn k-btn--pykno" id="v3thfa">Άκυρο</button></div></form>
 <p id="v3thmsg" role="status"></p>
 <div id="v3thl"></div>
 <h3 id="v3thst">Συζήτηση</h3>
