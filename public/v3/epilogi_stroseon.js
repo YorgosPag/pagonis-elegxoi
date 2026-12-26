@@ -22,6 +22,9 @@ export function simeioEtiketas(etiketa) {
   return d0 < 1 ? kalytero : null;   // < 1 εκ.: η ίδια θέση (το hlab γράφεται από το ίδιο x, y, z με το σημείο)
 }
 
+/** Ετικέτα που την έκρυψε η αποφυγή επικάλυψης ή ο έλεγχος του σημείου της: δεν πιάνει ούτε πέρασμα ούτε κλικ. */
+export const krymmeniEtiketa = o => !!o?.isSprite && o.material?.opacity === 0;
+
 /** Ορατό μόνο αν είναι ορατός και κάθε πρόγονός του (τα φίλτρα στρώσεων κρύβουν ομάδες). */
 export function einaiOrato(o) {
   for (let x = o; x; x = x.parent) if (x.visible === false) return false;

@@ -11,7 +11,7 @@ const script = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*importmap)(?![^>
   .map((x) => x[1]).reduce((a, b) => (b.length > a.length ? b : a), '');
 
 // stub DOM: κάθε ιδιότητα είναι proxy που καλείται· καταγράφει κλήσεις (KL) και αναθέσεις (AN)
-function trexe() {
+function trexe({ apothiki = { getItem: () => null, setItem() {}, removeItem() {} }, kodikas = script } = {}) {
   const KL = [], AN = [];
   const mk = (onoma) => {
     const f = function () {};
@@ -34,7 +34,6 @@ function trexe() {
       getOwnPropertyDescriptor(t, k) { return Object.getOwnPropertyDescriptor(t, k); },
     });
   };
-  const apothiki = { getItem: () => null, setItem() {}, removeItem() {} };
   const ctx = {
     console: { log() {}, warn() {}, info() {}, error: (...a) => KL.push(['console.error', a]) },
     Math, JSON, Object, Array, String, Number, Boolean, Set, Map, WeakMap, Promise, Error, TypeError, RegExp, Date, Symbol,
@@ -51,7 +50,7 @@ function trexe() {
   };
   ctx.self = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
-  vm.runInContext(script, ctx, { filename: 'meleti.html' });
+  vm.runInContext(kodikas, ctx, { filename: 'meleti.html' });
   return { ctx, KL, AN };
 }
 
@@ -138,4 +137,46 @@ test('Ο τίτλος των αναπτυγμάτων παίρνει τα ονό
 test('Σφάλμα φόρτωσης φαίνεται στη σελίδα και γράφεται στο console.error', () => {
   assert.ok(/console\.error\('meleti:',e\)/.test(html));
   assert.ok(html.includes("if(!L.isConnected)(document.getElementById('stage')||document.body).appendChild(L);L.hidden=false;"));
+});
+
+// Ύψη σημείων (3D): η σελίδα τρέχει ολόκληρη· από έξω φαίνεται μόνο ο πίνακας στρώσεων ON
+const FORTOSI_LISTAS = "import('./v3/lista_epipedon.js')";
+function anoixeMeMnimi(mnimi) {
+  const apothiki = { getItem: (k) => mnimi.get(k) ?? null, setItem: (k, v) => { mnimi.set(k, String(v)); }, removeItem: (k) => { mnimi.delete(k); } };
+  assert.equal(script.split(FORTOSI_LISTAS).length, 2, 'η λίστα επιπέδων φορτώνει μία φορά');
+  // στη θέση του module: κρατά ό,τι του δίνει η σελίδα (το δέντρο το ελέγχουν τα selida_epipeda_*)
+  const lista = '(globalThis.__ON=ON,{then:f=>{f({listaEpipedon:(_,r)=>{globalThis.__lista=r},omadesStroseon:()=>[]});return{catch(){}}}})';
+  const r = trexe({ apothiki, kodikas: script.replace(FORTOSI_LISTAS, () => lista) });
+  r.ctx.__start(synthetiki());
+  const on = r.ctx.__ON, { vale } = r.ctx.__lista, oles = (v) => vale(Object.fromEntries(Object.keys(on).map((k) => [k, v])));
+  return { on, vale: (k, v) => vale({ [k]: v }), ola: () => oles(true), kanena: () => oles(false) };
+}
+
+test('Τα ύψη σημείων του 3D είναι κλειστά στο άνοιγμα, οι άλλες στρώσεις ανοιχτές', () => {
+  const { on } = anoixeMeMnimi(new Map());
+  assert.equal(on.ypsi3d, false);
+  assert.ok(Object.entries(on).every(([k, v]) => k === 'ypsi3d' || v === true));
+});
+
+test('Η επιλογή για τα ύψη σημείων θυμάται στο επόμενο άνοιγμα (στρώση, «όλα», «κανένα»)', () => {
+  const mnimi = new Map();
+  anoixeMeMnimi(mnimi).vale('ypsi3d', true);
+  assert.equal(anoixeMeMnimi(mnimi).on.ypsi3d, true, 'άνοιξε από τη στρώση');
+  anoixeMeMnimi(mnimi).vale('ypsi3d', false);
+  assert.equal(anoixeMeMnimi(mnimi).on.ypsi3d, false, 'έκλεισε από τη στρώση');
+  anoixeMeMnimi(mnimi).ola();
+  assert.equal(anoixeMeMnimi(mnimi).on.ypsi3d, true, 'άνοιξε με «όλα»');
+  anoixeMeMnimi(mnimi).kanena();
+  assert.equal(anoixeMeMnimi(mnimi).on.ypsi3d, false, 'έκλεισε με «κανένα»');
+});
+
+test('Χωρίς πρόσβαση στη μνήμη του browser η σελίδα ανοίγει με κλειστά ύψη', () => {
+  const kleisti = { get() { throw new Error('κλειστή μνήμη'); }, set() { throw new Error('κλειστή μνήμη'); } };
+  const r = anoixeMeMnimi(kleisti);
+  assert.equal(r.on.ypsi3d, false);
+  assert.doesNotThrow(() => r.vale('ypsi3d', true));
+});
+
+test('Η σελίδα δίνει στο 3D την περιγραφή κάθε στοιχείου, για το είδος στην ετικέτα', () => {
+  assert.ok(html.includes('perigrafi:i=>INFO[i]'));
 });
