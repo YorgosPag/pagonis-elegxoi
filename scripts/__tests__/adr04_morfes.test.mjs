@@ -23,7 +23,7 @@ export const MORFES = Object.freeze({
   json: 'ECMA-404 / RFC 8259 (JSON)',
   'image/png': 'ISO/IEC 15948 (PNG)',
   'image/jpeg': 'ISO/IEC 10918 (JPEG, εικόνα μέσα στο PDF)',
-  'image/svg+xml': 'W3C SVG 1.1 (φύλλα της άδειας, ADR-0021)',
+  'image/svg+xml': 'W3C SVG 1.1 (φύλλα της άδειας, ADR-0019)',
   'application/pdf': 'ISO 32000 (PDF)',
   'application/octet-stream': 'RFC 2046 (γενικός τύπος για κατέβασμα του .bcfzip)',
 });
