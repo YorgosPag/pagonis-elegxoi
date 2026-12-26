@@ -29,6 +29,7 @@ const KEIMENO = 'όριο χαρακτήρων κειμένου';
 /** Θεμιτές τιμές: αρχείο + όνομα + τιμή, με τον λόγο. Άλλη τιμή ή νέο όνομα κοκκινίζει. */
 export const GNOSTES = [
   { arxeio: 'public/v3/akinito.js', onoma: 'elaxistoYpsos', timi: '1.0', logos: GENIKI },
+  { arxeio: 'public/v3/epikalypseis.js', onoma: 'elaxistoPlatos', timi: '220', logos: PROVOLI },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'YPSOS_PROEPILOGI', timi: '100', logos: 'ύψος εστίασης της κάμερας όταν το στοιχείο δεν δηλώνει ύψος' },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'ypsos', timi: '90', logos: 'ύψος της καρφίτσας πάνω από το σημείο' },
   { arxeio: 'public/v3/exagogi_opsis.js', onoma: 'platos', timi: '180', logos: PROVOLI },

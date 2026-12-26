@@ -10,7 +10,7 @@ import { anoixeMeleti, EPILOGES } from './selida_meleti_ypodoxi.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
-// Όσα κουμπιά ντύνουν τα modules. Έξω: ό,τι ντύνει μόνη της η σελίδα και τα μενού «Επίπεδα» / «Στρώσεις» (ADR-0018).
+// Όσα κουμπιά ντύνουν τα modules. Έξω: ό,τι ντύνει μόνη της η σελίδα και τα μενού «Επίπεδα» / «Στρώσεις» (ADR-0021).
 const KOUMPIA = '[data-entoli], .k-btn, .k-menou-koumpi, .k-seg-epilogi, .k-kelyfos-logariasmos, .v3-ea button, [aria-label="Επιλογή στο 3D"] :is(button, select)';
 
 async function anoixeElegxous() {

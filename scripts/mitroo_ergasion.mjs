@@ -84,17 +84,20 @@ export function ftiaxeBody(prs, { orio = ORIO_BODY, anoixta = null } = {}) {
 
 /** ΟΥΡΑ-01 (ADR-0016): τα εγκεκριμένα εισιτήρια που δεν τα έχει κανείς (ούτε ανοιχτό PR, ούτε ανάθεση, ούτε σχόλιο ανάληψης), με τον ίδιο
  *  κανόνα με το `lorides.mjs epomeno`. Εδώ φαίνονται και όσα δεν έχουν ετικέτα λωρίδας, που η `epomeno` δεν τα δείχνει σε καμία λωρίδα. */
-export function xorisAnathesi({ eisitiria: ei = [], prs = [] } = {}) {
+export const xorisAnathesi = (dedomena, tora) => egkekrimenaOpou(d => d.katastasi === 'eleythero', dedomena, tora);
+/** Όσα τα πήρε κάποιος πριν από πάνω από 24 ώρες και δεν έχουν ανοιχτό PR: πιθανώς ξεχάστηκαν. */
+export const paliesAnalipseis = (dedomena, tora) => egkekrimenaOpou(d => d.palia === true, dedomena, tora);
+function egkekrimenaOpou(krata, { eisitiria: ei = [], prs = [] } = {}, tora = Date.now()) {
   return REPOS.flatMap(repo => {
     const dika = ei.filter(i => i && i.repo === repo && onomataEtiketon(i.labels).includes(ETIKETA_EGKEKRIMENI));
-    const eleythera = new Set(katataxiDoulion({
-      repo,
+    const kratimena = new Set(katataxiDoulion({
+      repo, tora,
       doulies: dika.map(i => ({ n: i.number, titlos: i.title, assignees: i.assignees, etiketes: i.labels })),
       pr: prs.filter(p => p && p.repo === repo).map(p => ({ n: p.number, titlos: p.title, body: p.body, draft: p.isDraft })),
       sxolia: Object.fromEntries(dika.map(i => [i.number,
         (i.comments || []).map(c => ({ body: c.body, author_association: c.authorAssociation, created_at: c.createdAt }))])),
-    }).filter(d => d.katastasi === 'eleythero').map(d => d.n));
-    return dika.filter(i => eleythera.has(i.number));
+    }).filter(krata).map(d => d.n));
+    return dika.filter(i => kratimena.has(i.number));
   });
 }
 
@@ -140,6 +143,9 @@ export function ftiaxeAnoixta({ plithi = {}, eisitiria: ei = [], prs = [] } = {}
   lista('Εγκεκριμένα χωρίς ανάθεση', ['| Repo | Εισιτήριο | Λωρίδα | Τίτλος |', '|---|---|---|---|'],
     xorisAnathesi({ eisitiria: ei, prs }).sort(taxinomisi),
     i => `| ${ONOMA(i.repo)} | ${arithmos(i.repo, i.number)} | ${lorida(i.labels)} | ${kelia(i.title)} |`);
+  lista('Εγκεκριμένα με παλιά ανάληψη', ['| Repo | Εισιτήριο | Λωρίδα | Σημείωση | Τίτλος |', '|---|---|---|---|---|'],
+    paliesAnalipseis({ eisitiria: ei, prs }).sort(taxinomisi),
+    i => `| ${ONOMA(i.repo)} | ${arithmos(i.repo, i.number)} | ${lorida(i.labels)} | παλιά ανάληψη | ${kelia(i.title)} |`);
   lista('Ανοιχτά PR', ['| Repo | PR | Λωρίδα | Κατάσταση | Τίτλος |', '|---|---|---|---|---|'],
     prs.filter(Boolean).sort(taxinomisi),
     p => `| ${ONOMA(p.repo)} | ${arithmos(p.repo, p.number)} | ${lorida(p.labels)} | ${katastasiPR(p.labels, p.isDraft)} | ${kelia(p.title)} |`);
