@@ -168,9 +168,12 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
     filtro = orofos != null || ktirio != null || epilegmeno != null ? { orofos: orofos == null ? null : String(orofos), ktirio, epilegmeno } : null;
     pedio.value = '';
     panel.hidden = false;
-    panel.style.left = '';   // κινητό: το πάνελ δεν βγαίνει δεξιά από την οθόνη
-    const r = panel.getBoundingClientRect?.(), w = doc.documentElement?.clientWidth;
-    if (r && w && r.right > w - 8) panel.style.left = `${w - 8 - r.right}px`;
+    const w = doc.documentElement?.clientWidth;
+    if (w && panel.getBoundingClientRect) {   // κινητό: το πάνελ δεν βγαίνει δεξιά από την οθόνη
+      panel.style.left = '';
+      const { right } = panel.getBoundingClientRect();
+      if (right > w - 8) panel.style.left = `${w - 8 - right}px`;
+    }
     koumpi.setAttribute('aria-expanded', 'true');
     pedio.focus?.();
     if (!dedomena) {

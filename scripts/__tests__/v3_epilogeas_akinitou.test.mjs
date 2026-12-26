@@ -37,7 +37,7 @@ function ftiaxe(trexon = 'K-QQ-1.02', fortoseLista = async () => LISTA) {
   const r = e.stoixeio;
   const kl = c => r.vres(x => x.className === c);
   return { e, r, d, metavaseis, fortoseis: () => fortoseis, piso: kl('v3-ea-piso'), koumpi: kl('v3-ea-trexon'), mpros: kl('v3-ea-mpros'),
-    panel: kl('v3-ea-panel'), pedio: r.vres(x => x.tag === 'input'), lista: kl('v3-ea-lista'),
+    panel: kl('k-pop v3-ea-panel'), pedio: r.vres(x => x.tag === 'input'), lista: kl('v3-ea-lista'),
     epiloges: () => kl('v3-ea-lista').children.filter(x => x.attrs.role === 'option'),
     omades: () => kl('v3-ea-lista').children.filter(x => x.attrs.role === 'presentation').map(x => x.textContent) };
 }

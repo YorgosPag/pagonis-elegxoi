@@ -22,7 +22,7 @@ const E = { orofoi: [{ f: 0, name: 'Ισόγειο' }, { f: 1, name: '1ος' }, 
 const HEAD = 'Περιθώριο δόμησης **31,41 τ.μ.** (σενάριο Β) · **2,45** αν μετρήσουν και οι ημιυπαίθριοι · Υβριδικό';
 
 test('η σύνοψη είναι details: η γραμμή είναι το summary (#find) και η παράγραφος το #fpar', () => {
-  assert.match(HTML, /<details id="fdet"><summary id="find">[^<]*<\/summary><p id="fpar"><\/p><\/details>/);
+  assert.match(HTML, /<details id="fdet"><summary class="k-synopsi" id="find">[^<]*<\/summary><p id="fpar"><\/p><\/details>/);
   assert.match(HTML, /\$\('#find'\)\.innerHTML = simataSynopsis\(v\);/);
   assert.match(HTML, /\$\('#fpar'\)\.innerHTML = md\(v\.headline \|\| ''\);/);
   assert.doesNotMatch(HTML, /<p id="find">/);

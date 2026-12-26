@@ -13,7 +13,7 @@ test('index.html: μία ομάδα #kinFylla με το markup του kiniseis_u
   assert.ok(m, 'η ομάδα έχει την ίδια class με τις άλλες ομάδες κίνησης, role group και ξεκινά κρυφή');
   for (const t of ['0', '0.5', '1']) assert.ok(m[1].includes(`data-t="${t}"`), `κουμπί ${t}`);
   assert.ok(/<input type="range" min="0" max="100" value="0" aria-label="Άνοιγμα φύλλων, επί τοις εκατό">/.test(m[1]));
-  assert.ok(/<details><summary><\/summary><ul><\/ul><\/details>$/.test(m[1]), 'λίστα «Χωρίς πηγή»');
+  assert.ok(/<details><summary class="k-synopsi"><\/summary><ul><\/ul><\/details>$/.test(m[1]), 'λίστα «Χωρίς πηγή»');
   const epipla = selida.indexOf('id="kinEpipla"'), fylla = selida.indexOf('id="kinFylla"'), anelk = selida.indexOf('id="kinAnelk"');
   assert.ok(epipla > 0 && epipla < fylla && fylla < anelk, 'σειρά: Έπιπλα → Φύλλα → Ανελκυστήρας');
 });
