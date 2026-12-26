@@ -1,0 +1,60 @@
+/* sxedia.css — σελίδα «Σχέδια άδειας» (λογική: sxedia.js, sxedia-provoleas.js). Μόνο tokens του koino.css: φωτεινό και
+   σκοτεινό θέμα μαζί. Το φύλλο μένει πάντα λευκό χαρτί. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:var(--fw-regular) var(--fs-sm)/1.45 var(--font)}
+#kelyfos{min-height:var(--kelyfos-ypsos)}
+#keno{display:none;margin:var(--sp-5) auto;padding:var(--sp-5);max-width:36em;text-align:center;font-size:var(--fs-body);color:var(--mute)}
+body[data-provoli=keno] #keno{display:block}
+body[data-provoli=keno] main{display:none}
+
+main{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);height:calc(100dvh - var(--kelyfos-ypsos))}
+#lista{overflow:auto;padding:var(--sp-3);background:var(--panel);border-right:1px solid var(--line)}
+.sx-metrisi{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-3);color:var(--mute)}
+.sx-metrisi strong{font:var(--fw-semibold) var(--fs-h2)/1.3 var(--font-head);color:var(--ink)}
+.sx-omada h2{margin:var(--sp-4) 0 var(--sp-1);font:var(--fw-semibold) var(--fs-dense)/1.3 var(--font-head)}
+.sx-omada ul{margin:0;padding:0;list-style:none}
+.sx-keno{margin:0;color:var(--mute)}
+.sx-sxedio{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--sp-1) var(--sp-2);padding:var(--sp-2) 0;border-top:1px solid var(--line)}
+.sx-titlos{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-2);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);color:var(--ink);overflow-wrap:anywhere}
+a.sx-titlos{min-height:max(28px,var(--stoxos-afis,0px))}
+a.sx-titlos:hover{background:var(--hover)}
+a.sx-titlos:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+a.sx-titlos[aria-current]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
+.sx-stoixeia{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 var(--sp-3);margin:0;padding:0 var(--sp-2);font-size:var(--fs-xs);color:var(--mute)}
+.sx-stoixeia div{display:flex;gap:var(--sp-1);min-width:0}
+.sx-stoixeia dt{flex:none}
+.sx-stoixeia dt::after{content:":"}
+.sx-stoixeia dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+
+#provoli{display:flex;flex-direction:column;min-height:0;min-width:0}
+#piso{display:none}
+#titlos{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);padding:var(--sp-2) var(--sp-3) 0}
+#titlos:empty{display:none}
+#titlos h1{margin:0;font:var(--fw-semibold) var(--fs-h2)/1.3 var(--font-head);overflow-wrap:anywhere}
+#titlos .sx-stoixeia{flex-basis:100%;padding:0}
+#ergaleia{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3)}
+#skini{position:relative;flex:1;min-height:240px;overflow:hidden;background:var(--track);border-top:1px solid var(--line);touch-action:none;cursor:grab;user-select:none}
+#skini:active{cursor:grabbing}
+#skini:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+#fyllo{position:absolute;max-width:none;background:var(--white);box-shadow:var(--sk-2);pointer-events:none}
+#fyllo[hidden],#minima[hidden]{display:none}
+#minima{position:absolute;inset:0;display:grid;place-content:center;margin:0;padding:var(--sp-5);text-align:center;color:var(--mute);overflow-wrap:anywhere}
+
+/* Κινητό: ή η λίστα ή το σχέδιο, σε όλο το πλάτος */
+@media (max-width:800px){
+  main{display:block;height:auto}
+  #lista{border-right:0;overflow:visible}
+  #provoli{height:calc(100dvh - var(--kelyfos-ypsos))}
+  body[data-provoli=lista] #provoli,body[data-provoli=sxedio] #lista{display:none}
+  #piso{display:inline-flex;align-self:flex-start;margin:var(--sp-2) var(--sp-3) 0}
+  #titlos .sx-stoixeia{display:none}
+}
+
+/* Εκτύπωση: μόνο το φύλλο. Το μέγεθος του χαρτιού το γράφει το sxedia.js (cssEktyposis) στο #ektyposi-css. */
+@media print{
+  html,body{height:auto;background:var(--white)}
+  #eisodos,#kelyfos,#keno,#lista,#piso,#titlos,#ergaleia,#minima{display:none!important}
+  main,#provoli,#skini{display:block!important;height:auto!important;min-height:0;border:0;overflow:visible;background:none}
+  #fyllo{position:static;display:block;width:100vw!important;height:auto!important;max-height:100vh;object-fit:contain;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

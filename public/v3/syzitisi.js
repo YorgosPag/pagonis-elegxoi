@@ -45,7 +45,7 @@ export function syzitisiUI(doxeio, { syggrafeas = '', allagi = () => {}, keimena
   const forma = el('form', 'v3-syzitisi-forma'); forma.noValidate = true;
   const pedio = el('textarea', 'v3-syzitisi-keimeno'); pedio.rows = 3; pedio.maxLength = MEGISTO_MIKOS;
   pedio.setAttribute('aria-label', K.etiketa);
-  const koumpi = el('button', 'v3-syzitisi-apostoli', K.apostoli); koumpi.type = 'submit';
+  const koumpi = el('button', 'v3-syzitisi-apostoli k-btn k-btn--pykno', K.apostoli); koumpi.type = 'submit';
   const minima = el('p', 'v3-syzitisi-minima'); minima.setAttribute('role', 'status');
   const plaisio = el('div', 'v3-syzitisi-plaisio');
   forma.append(pedio, koumpi);

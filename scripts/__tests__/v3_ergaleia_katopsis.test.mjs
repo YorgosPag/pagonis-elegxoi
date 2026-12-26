@@ -1,7 +1,9 @@
 // ΚΑΤ-ΕΡΓ-01 (Γιώργος 21/12/2026): εργαλεία της κάτοψης 2D (μέτρηση με έλξη, εστίαση), θέματα στην κάτοψη, αποτύπωμα του
 // επιλεγμένου στοιχείου 3D στην κάτοψη. Καθαρή λογική, χωρίς browser.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import * as EK from '../../public/v3/ergaleia_katopsis.js';
 import { elxi, grammesElxis, morfiApostasis, keimenoMetrisis, plaisioEstiasis, svgElxis, svgMetrisis, apostasi, plisiesteroSeTmima } from '../../public/v3/ergaleia_katopsis.js';
 import { trigonaStoixeion, perigramma, kyrtoPerivlima, apoKouti, apotypomaStoixeiou, svgApotypomaton, ORIO_STOIXEION } from '../../public/v3/apotypoma_3d.js';
 import { karfitsesKatopsis, svgKarfitson, kentroKoution } from '../../public/v3/themata_katopsis.js';
@@ -51,6 +53,104 @@ test('ΚΑΤ-ΕΡΓ-01 SVG μέτρησης: y ανάποδα, σημάδι αν
   const s = svgMetrisis({ x: 0, y: 1 }, { x: 2, y: 3 }, 0.1);
   assert.match(s, /<line class="k2-metrisi" x1="0" y1="-1" x2="2" y2="-3"\/>/);
   assert.equal((s.match(/<circle/g) || []).length, 2);
+});
+
+// ---------- πηγή έλξης: DWG / Μοντέλο / Και τα δύο (συνθετικά δεδομένα) ----------
+const EPIPEDA = [{ id: 'perioxes' }, { sh: 1, id: 'base' }, { sh: 1, id: 'model' }, { sh: 1, id: 'montelo', off: 1 }, { sh: 1, id: 'txt', data: 'texts' }];
+const KF = { base: [{ k: 'a', s: [[0, 0, 4, 0]] }], model: [{ s: [[0, 0.06, 4, 0.06], [9, 9]] }], montelo: [{ l: 'A-WALL', s: [[0, 5, 4, 5, 4, 8]] }], texts: [[1, 1, 1, 'α']] };
+const STOIXEIA = { perioxes: [{ g: 'P', p: [[0, 0], [4, 0], [4, 3]], h: [[[1, 1], [2, 1], [2, 2]]] }, { g: 'L', l: [[7, 0], [7, 3]] }, { g: 'T', x: 1, y: 1 }] };
+const syllogi = (epilogi, kleista = []) => EK.syllogiElxis({ epipeda: EPIPEDA, anoixto: l => !kleista.includes(l.id), kf: KF, stoixeia: id => STOIXEIA[id], epilogi });
+const piges = g => [...new Set(g.map(x => x.pigi))];
+
+test('ΚΑΤ-ΕΛΞΗ-01 συλλογή: πιάνει και η «Κάτοψη μοντέλου»· κάθε γραμμή λέει την πηγή της· κλειστό επίπεδο δεν πιάνει', () => {
+  const g = syllogi('dyo');
+  assert.deepEqual(piges(g), ['dwg', 'montelo', 'perioxi']);
+  assert.deepEqual(elxi([4.02, 8.01], g, 0.1), { x: 4, y: 8, eidos: 'koryfi', pigi: 'montelo' });
+  assert.deepEqual(elxi([7.02, 1.5], g, 0.1), { x: 7, y: 1.5, eidos: 'akmi', pigi: 'perioxi' });
+  assert.equal(elxi([9, 9], g, 0.1).eidos, null, 'σκέτο σημείο της τομής δεν ζωγραφίζεται, άρα ούτε πιάνει');
+  assert.equal(elxi([4.02, 8.01], syllogi('dyo', ['montelo']), 0.1).eidos, null);
+});
+
+test('ΚΑΤ-ΕΛΞΗ-01 επιλογή: μόνο η επιλεγμένη πηγή πιάνει· άγνωστη επιλογή = «Και τα δύο»', () => {
+  assert.deepEqual(piges(syllogi('dwg')), ['dwg']);
+  assert.deepEqual(piges(syllogi('montelo')), ['montelo']);
+  assert.deepEqual(elxi([0.01, 0.05], syllogi('dwg'), 0.1), { x: 0, y: 0, eidos: 'koryfi', pigi: 'dwg' });
+  assert.deepEqual(elxi([0.01, 0.01], syllogi('montelo'), 0.1), { x: 0, y: 0.06, eidos: 'koryfi', pigi: 'montelo' });
+  assert.deepEqual(piges(syllogi('')), ['dwg', 'montelo', 'perioxi']);
+  assert.deepEqual(EK.EPILOGES_ELXIS.map(x => x[1]), ['Και τα δύο', 'DWG', 'Μοντέλο']);
+  assert.equal(EK.EPILOGES_ELXIS[0][0], EK.PROEPILOGI_ELXIS);
+});
+
+test('ΚΑΤ-ΕΛΞΗ-01 «Και τα δύο»: το πιο κοντινό κερδίζει, κορυφή πριν από ακμή, και η ετικέτα το λέει', () => {
+  const g = syllogi('dyo');
+  assert.equal(elxi([2, 0.01], g, 0.1).pigi, 'dwg');
+  assert.equal(elxi([2, 0.05], g, 0.1).pigi, 'montelo');
+  assert.deepEqual(elxi([0, 0.05], g, 0.1), { x: 0, y: 0.06, eidos: 'koryfi', pigi: 'montelo' });
+  const m = grammesElxis([{ s: [0, 0, 4, 0], pigi: 'dwg' }, { s: [2, 0.08, 2, 1], pigi: 'montelo' }]);
+  assert.deepEqual(elxi([2, 0.01], m, 0.1), { x: 2, y: 0.08, eidos: 'koryfi', pigi: 'montelo' }, 'μακρύτερη κορυφή κερδίζει κοντινότερη ακμή');
+  assert.equal(elxi([0, 0], g, 0.1).pigi, 'dwg', 'ισοπαλία DWG και περιοχής: το DWG, σε όποια σειρά κι αν ήρθαν τα επίπεδα');
+});
+
+test('ΚΑΤ-ΕΛΞΗ-01 κλειστό επίπεδο: λίγες λέξεις, ποτέ σιωπηλό άνοιγμα', () => {
+  const k = (kleista, kf = KF) => EK.katastasiPigon({ epipeda: EPIPEDA, anoixto: l => !kleista.includes(l.id), kf });
+  assert.deepEqual(k([]), { dwg: 'anoixto', montelo: 'anoixto' });
+  assert.deepEqual(k(['montelo']), { dwg: 'anoixto', montelo: 'anoixto' }, 'φτάνει ένα ανοιχτό επίπεδο του μοντέλου');
+  const kl = k(['base', 'model', 'montelo']);
+  assert.deepEqual(kl, { dwg: 'kleisto', montelo: 'kleisto' });
+  assert.equal(EK.minimaPigis('dwg', kl), 'DWG: κλειστό επίπεδο');
+  assert.equal(EK.minimaPigis('dyo', kl), 'DWG: κλειστό επίπεδο · Μοντέλο: κλειστό επίπεδο');
+  const x = k([], { base: KF.base });
+  assert.equal(EK.minimaPigis('montelo', x), 'Μοντέλο: δεν υπάρχει στον όροφο');
+  assert.equal(EK.minimaPigis('dyo', x), '');
+  assert.equal(EK.minimaPigis('dwg', x), '');
+});
+
+test('ΚΑΤ-ΕΛΞΗ-01 σημάδι: φαίνεται πάντα, και μετά το δεύτερο κλικ· ετικέτα μόνο όπου έπιασε', () => {
+  const a = { x: 0, y: 0 }, b = { x: 4, y: 0 }, e = { x: 1, y: 2, eidos: 'akmi', pigi: 'montelo' };
+  assert.equal(EK.svgErgaleiou({ a: null, b: null, e: null }, 0.01), '');
+  assert.match(EK.svgErgaleiou({ a: null, b: null, e }, 0.01), /k2-elxi-akmi.*<text class="k2-elxi-et" transform="translate\(1 -2\) scale\(0.01\)"[^>]*>μοντέλο<\/text>/);
+  const s = EK.svgErgaleiou({ a, b, e }, 0.01);
+  assert.match(s, /x2="4".*k2-elxi-akmi/, 'η γραμμή μένει ως το τέλος της, το σημάδι ακολουθεί τον δείκτη');
+  const el = EK.svgErgaleiou({ a: null, b: null, e: { x: 1, y: 2, eidos: null } }, 0.01);
+  assert.match(el, /k2-elxi-eleuthero/); assert.doesNotMatch(el, /<text/);
+  assert.match(EK.svgEtiketasElxis({ ...e, pigi: 'dwg' }, 0.01), />DWG</);
+  assert.match(EK.svgEtiketasElxis({ ...e, pigi: 'perioxi' }, 0.01), />περιοχή ελέγχου</);
+});
+
+// Η καλωδίωση της σελίδας: τρέχει το ίδιο το κομμάτι του public/index.html με ψεύτικο DOM
+const SELIDA = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
+function kalodiosi() {
+  const arxi = SELIDA.indexOf('  // --- γεωμετρία έλξης'), telos = SELIDA.indexOf('  // --- πέρασμα (hover)', arxi);
+  assert.ok(arxi > 0 && telos > arxi, 'το κομμάτι της μέτρησης υπάρχει στη σελίδα');
+  const sel = { value: 'dyo' }, st = { f: 1, c: 'x', on: {} }, gM = { innerHTML: '' }, KMO = [], K = { floors: { 1: { base: KF.base } } }, x = { minima: '' };
+  const f = new Function('EK', '$', 'st', 'gM', 'KMO', 'K', 'EPIPEDA', 'pes', `
+    let elxiCache = null, metr = {a: null, b: null, e: null}, ergaleio = 'metrisi', teleftaio = {clientX: 2, clientY: 5.02}, Y = null;
+    const ptrs = new Map(), vk = () => '', C = () => '', items = () => [], isOn = l => st.on[l.id] !== false, allLayers = () => EPIPEDA;
+    const klimaka = () => 0.01, simeio = (a, b) => [a, b];
+    ${SELIDA.slice(arxi, telos)}
+    return { arxiMetrisis, ananeosePigi, metr: () => metr };`);
+  return { ...f(EK, () => sel, st, gM, KMO, K, EPIPEDA, t => { x.minima = t; }), sel, st, gM, KMO, K, x };
+}
+
+test('ΚΑΤ-ΕΛΞΗ-01 σελίδα: το σημάδι ανανεώνεται χωρίς κίνηση όταν φορτωθεί το μοντέλο, κλείσει επίπεδο ή αλλάξει η πηγή', () => {
+  const s = kalodiosi();
+  s.arxiMetrisis();
+  assert.match(s.gM.innerHTML, /k2-elxi-eleuthero/, 'σημάδι αμέσως, και στο ελεύθερο σημείο');
+  s.K.floors[1].montelo = KF.montelo; s.KMO.push('1');   // η κάτοψη του μοντέλου φορτώνεται αργότερα
+  s.ananeosePigi();
+  assert.match(s.gM.innerHTML, /k2-elxi-akmi.*μοντέλο/);
+  s.sel.value = 'dwg'; s.sel.onchange();
+  assert.match(s.gM.innerHTML, /k2-elxi-eleuthero/);
+  s.sel.value = 'montelo'; s.st.on.montelo = false; s.ananeosePigi();
+  assert.match(s.gM.innerHTML, /k2-elxi-eleuthero/);
+  assert.match(s.x.minima, /^Μέτρηση: .* · Μοντέλο: κλειστό επίπεδο$/);
+  assert.equal(s.st.on.montelo, false, 'το επίπεδο δεν άνοιξε μόνο του');
+});
+
+test('ΚΑΤ-ΕΛΞΗ-01 σελίδα: η επιλογή ζει μέσα στην ομάδα της Μέτρησης, κρυφή ώσπου να ανοίξει, native select με όνομα', () => {
+  assert.match(SELIDA, /id="k2metrisi"[^>]*>Μέτρηση<\/button><span class="k2-pigi" id="k2pigi" hidden>Έλξη <select class="k-pedio" id="k2pigisel" aria-label="Έλξη από"/);
+  assert.match(SELIDA, /\$\('#k2pigi'\)\.hidden = t !== 'metrisi';/);
+  assert.match(SELIDA, /function layers\(\) \{\n[\s\S]*?K2\.epipedaAllaxan\(\);\n\}/);
 });
 
 // ---------- αποτύπωμα του στοιχείου 3D ----------
