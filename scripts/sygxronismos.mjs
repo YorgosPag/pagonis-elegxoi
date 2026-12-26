@@ -31,7 +31,7 @@
 // Άλλο όνομα (νέα έκδοση three.js) → σφάλμα, όχι αυτόματη αλλαγή.
 // Αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*) → σφάλμα πριν από κάθε ανέβασμα: δεν ανεβαίνει τίποτα.
 // Μετά το deploy (και σε λήξη χρόνου του) κρίνει η ζωντανή σελίδα: sha256 του index.html / meleti.html ίδιο με το public/
-// (ΣΥΓΧ-ΕΠΑΛ-01, #423, epalithefsi_selidas.mjs).
+// (ΣΥΓΧ-ΕΠΑΛ-01, epalithefsi_selidas.mjs).
 import { createHash } from 'node:crypto';
 import {
   appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync,
@@ -55,7 +55,7 @@ import { diavaseConfig } from './rythmiseis.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 /** Τι μπορεί να λείπει από μοντέλο 3D που ανέβηκε: κλειδί της κατάστασης → σήμα στην έξοδο του montela.mjs και τι γράφεται
- *  στο ιστορικό όταν λυθεί. Κάθε έλλειψη ξαναδοκιμάζεται χωριστά (#280, ΑΝΕΒ-ΑΡΘ-01). */
+ *  στο ιστορικό όταν λυθεί. Κάθε έλλειψη ξαναδοκιμάζεται χωριστά (ΑΝΕΒ-ΑΡΘ-01). */
 const ELLEIPSEIS_MONTELOU = {
   xoris_klasi: { sima: SIMA_XORIS_KLASI, lysi: { simadi: '✓ glb-klasi', keimeno: 'glb-klasi: το μοντέλο 3D έχει πλέον κλάση IFC / τύπο / γονέα' } },
   xoris_arthroseis: { sima: SIMA_XORIS_ARTHROSEIS, lysi: { simadi: '✓ glb-arthroseis', keimeno: 'glb-arthroseis: το μοντέλο 3D έχει πλέον αρθρώσεις' } },
@@ -146,7 +146,7 @@ function katastasi(ergo) {
 }
 const grapseKatastasi = (ergo, k) => writeFileSync(join(KAT, `${ergo}.json`), JSON.stringify(k, null, 1), 'utf8');
 
-/** Τα αρχεία δεδομένων του έργου: ergo.js + η λίστα arxeia του + τα προαιρετικά που υπάρχουν (katopsi_montelo.js, #274). */
+/** Τα αρχεία δεδομένων του έργου: ergo.js + η λίστα arxeia του + τα προαιρετικά που υπάρχουν (katopsi_montelo.js). */
 function arxeiaDedomenon(fakelos) {
   const s = readFileSync(join(fakelos, 'ergo.js'), 'utf8').replace(/^\uFEFF/, '').trim();
   const m = /^ELEGXOI\.ergo\(([\s\S]*)\)\s*;?$/.exec(s);
@@ -262,7 +262,7 @@ function script(onoma, ergo, ...epiloges) {
   return exodos;
 }
 
-/** ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): τρέχει το katopsi_montelou.mjs. Σφάλμα του ΔΕΝ σταματά το ανέβασμα των ελέγχων (μένει το παλιό
+/** ΚΑΤ-ΜΟΝΤΕΛΟ-01: τρέχει το katopsi_montelou.mjs. Σφάλμα του ΔΕΝ σταματά το ανέβασμα των ελέγχων (μένει το παλιό
  *  katopsi_montelo.js)· γράφεται στο log και στο αρχείο κατάστασης μόνο όταν αλλάζει, όχι σε κάθε γύρο. */
 function katopsiMontelou(id, k) {
   let m;
@@ -340,7 +340,7 @@ function ergo(id, meSelida) {
         }
       }
     };
-    // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): πρώτα η κάτοψη του μοντέλου από τα DXF της τρέχουσας αναθεώρησης (ίδια πηγή → δεν γράφει
+    // ΚΑΤ-ΜΟΝΤΕΛΟ-01: πρώτα η κάτοψη του μοντέλου από τα DXF της τρέχουσας αναθεώρησης (ίδια πηγή → δεν γράφει
     // τίποτα)· μετά μετριέται μαζί με τα άλλα δεδομένα και ανεβαίνει από το ίδιο κανάλι.
     if (katopsiMontelouErgou(id)) katopsiMontelou(id, k);
     let a = metraMeAnoxi();
@@ -353,7 +353,7 @@ function ergo(id, meSelida) {
       k.ekkremei_selida && 'deploy που είχε αποτύχει',
     ].filter(Boolean);
     const selidaIdia = () => !aitiesSelidas().length;
-    // #280: μοντέλο που ανέβηκε ΧΩΡΙΣ κλάση IFC / τύπο / γονέα (το glb-klasi απέτυχε) → ξανά μετά από 10' (κουμπί: αμέσως),
+    // ΑΝΕΒ-ΑΡΘ-01: μοντέλο που ανέβηκε ΧΩΡΙΣ κλάση IFC / τύπο / γονέα (το glb-klasi απέτυχε) → ξανά μετά από 10' (κουμπί: αμέσως),
     // αλλιώς θα έμενε χωρίς αυτά ώσπου να αλλάξει το ίδιο το μοντέλο
     // ΑΝΕΒ-ΑΡΘ-01: το ίδιο, χωριστά, για μοντέλο που ανέβηκε χωρίς αρθρώσεις (xoris_arthroseis)
     const xanaKlasi = () => Boolean(a.montela) && k.montela === a.montela && Object.keys(ELLEIPSEIS_MONTELOU)
@@ -395,7 +395,7 @@ function ergo(id, meSelida) {
       log(`[${id}] ανέβασμα δεδομένων…`);
       const exodosAnevasmatos = script('anevasma.mjs', id);
       log(exodosAnevasmatos);
-      for (const g of exodosAnevasmatos.split('\n')) if (g.includes(SIMA_ASYMFONIAS)) anakoinose(`[${id}] ${g.replace(/^⚠\s*/, '')}`);   // #110: όχι σιωπηλά, και στο Telegram
+      for (const g of exodosAnevasmatos.split('\n')) if (g.includes(SIMA_ASYMFONIAS)) anakoinose(`[${id}] ${g.replace(/^⚠\s*/, '')}`);   // όχι σιωπηλά, και στο Telegram
       const meta = metra();
       if (meta.dedomena !== a.dedomena) throw new Error('τα αρχεία άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
       k.dedomena = a.dedomena;
@@ -477,7 +477,7 @@ function ergo(id, meSelida) {
       k.index = meta.hash;
       k.public_n = meta.n;
     }
-    // #120: «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα (και με ανέβασμα μόνο δεδομένων, #110)
+    // «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα (και με ανέβασμα μόνο δεδομένων)
     if (ti.includes('σελίδα') || ti.includes('δεδομένα')) {
       try {
         const ekdoseis = eidop.diavaseEkdoseis(fakelos);
@@ -510,7 +510,7 @@ function ergo(id, meSelida) {
 
 const FAKELOI = join(KAT, 'fakeloi.json');
 
-/** ΣΥΓΧ-ΕΠΑΛ-01 (#423): επαλήθευση από τη ζωντανή σελίδα (epalithefsi_selidas.mjs). Επιστρέφει την έξοδό της ή πετά σφάλμα.
+/** ΣΥΓΧ-ΕΠΑΛ-01: επαλήθευση από τη ζωντανή σελίδα (epalithefsi_selidas.mjs). Επιστρέφει την έξοδό της ή πετά σφάλμα.
  *  Δικό της σταθερό όριο, έξω από το όριο του γύρου: τρέχει και όταν το deploy έφαγε όλο τον χρόνο του γύρου
  *  (ο γύρος, 13', + αυτό μένει κάτω από την κλειδαριά, 15'). */
 function epalithefsi() {
@@ -519,7 +519,7 @@ function epalithefsi() {
   return (r.stdout || '').trim();
 }
 
-/** Deploy του hosting· την επιτυχία την κρίνει η ζωντανή σελίδα (ΣΥΓΧ-ΕΠΑΛ-01, #423). Λήξη χρόνου του firebase με ζωντανή
+/** Deploy του hosting· την επιτυχία την κρίνει η ζωντανή σελίδα (ΣΥΓΧ-ΕΠΑΛ-01). Λήξη χρόνου του firebase με ζωντανή
  *  σελίδα ίδια με το public/ = ανέβηκαν (το firebase-tools άργησε να κλείσει μετά το release· το δέντρο του το έκλεισε ήδη
  *  ο φύλακας). Αλλιώς, και σε κάθε άλλη αποτυχία, σφάλμα όπως πριν. Και μετά από επιτυχές deploy, τελικός έλεγχος. */
 function deployMeEpalithefsi(id) {
@@ -620,7 +620,7 @@ try {
 await steileMinymata();
 
 /** Στέλνει τα μηνύματα του γύρου: όλα στον Γιώργο· όσα είναι ανεβάσματος και στο bot των συνεργατών, αν έχει ρυθμιστεί
- *  (#126, telegram_synergaton.mjs). Ποτέ δεν αλλάζει το exitCode και ποτέ δεν πετά σφάλμα. */
+ *  (telegram_synergaton.mjs). Ποτέ δεν αλλάζει το exitCode και ποτέ δεν πετά σφάλμα. */
 async function steileMinymata() {
   if (!MINYMATA.length) return;
   try {
