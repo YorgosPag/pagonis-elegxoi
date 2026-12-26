@@ -75,7 +75,8 @@ body.${KLASI_STATHERO}.prov-3d .pw,body.${KLASI_STATHERO}.prov-dipla .pw{positio
   body.${KLASI_STATHERO}.prov-3d .pw>.plate.v3p,body.${KLASI_STATHERO}.prov-dipla .pw>.plate.v3p{flex:1 1 auto;min-height:0}
 }
 #ftab2 tr.${KLASI_PROEP} td{background:var(--hover)}
-#ftab2 tr.${KLASI_EPIL} td{background:color-mix(in srgb,var(--focus) 14%,transparent)}
+#ftab2 tr.${KLASI_EPIL}{background:var(--hover)}
+#ftab2 tr.${KLASI_EPIL}>:first-child{box-shadow:inset 3px 0 0 var(--focus)}
 #ftab2 tr[data-sel-diat]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 `;
 
