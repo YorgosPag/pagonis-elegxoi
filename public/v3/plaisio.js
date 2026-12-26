@@ -28,7 +28,7 @@ export function plaisio(ctx) {
 
   const kouti = egg && goneas ? egg.createElement('div') : null;
   if (kouti) {
-    kouti.className = 'v3-plaisio';
+    kouti.className = 'v3-plaisio-epilogis';   // όχι 'v3-plaisio': είναι των θεμάτων, με display:grid που ακύρωνε το hidden
     kouti.hidden = true;
     Object.assign(kouti.style, { position: 'absolute', zIndex: '3', pointerEvents: 'none', borderWidth: '1.5px', boxSizing: 'border-box' });
     goneas.append(kouti);
