@@ -117,7 +117,8 @@ export function dimiourgia(canvas, r = {}) {
     proSxediasi: [],               // () => true αν θέλει κι άλλο καρέ (απόσβεση, κίνηση)
     metaSxediasi: [],              // (renderer) => void (κύβος, κουκκίδα)
     anaFortosi: [],                // (rec) => void, όταν φορτωθεί όροφος
-    oratoi: () => orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia),
+    mazi: [],                      // όροφοι που φαίνονται ως ένα σύνολο με «one» (επίπεδα μεζονέτας, ADR-0023)
+    oratoi: () => orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia, ctx.mazi),
     xromata, xromaEpilogis, pixelRatio,
     fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
     realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
@@ -418,6 +419,8 @@ export function dimiourgia(canvas, r = {}) {
     euretirio: idx,
     /** Όροφος και λειτουργία («one» / «upto» / «all»)· φορτώνει ό,τι λείπει. */
     orofos: (id, leitourgia) => ctx.valeOrofo(id, leitourgia),
+    /** Όροφοι που με «one» φαίνονται ως ένα σύνολο (επίπεδα μεζονέτας, ADR-0023)· [] = κανένα. Ισχύει από το επόμενο orofos(). */
+    mazi(ids = []) { ctx.mazi = ids.map(String).filter(id => SEIRA.includes(id)); return ctx.mazi.slice(); },
     get trexonOrofos() { return ctx.orofos; },
     get leitourgia() { return ctx.leitourgia; },
     oratoiOrofoi: () => ctx.oratoi().filter(id => ctx.FL.has(id)),
