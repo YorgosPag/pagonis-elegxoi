@@ -57,7 +57,7 @@ test('CSS: μόνο μεταβλητές που υπάρχουν στο index.ht
   const pigi = index + readFileSync(resolve(PUBLIC, 'koino.css'), 'utf8');
   for (const m of xoris.matchAll(/var\((--[\w-]+)\)/g)) assert.match(pigi, new RegExp(`${m[1]}:`), `${m[1]} υπάρχει`);
   assert.match(xoris, /\.k-anaz-epilogi\[aria-selected="true"\]::before\{content:"\\2713"/);
-  assert.doesNotMatch(xoris, /aria-selected="true"\]\{/, 'το φόντο της επιλογής το δίνει το .k-epilogi του koino.css (ADR-0019)');
+  assert.doesNotMatch(xoris, /aria-selected="true"\]\{/, 'το φόντο της επιλογής το δίνει το .k-epilogi του koino.css (ADR-0020)');
   assert.match(readFileSync(resolve(PUBLIC, 'anazitisi.js'), 'utf8'), /'k-anaz-epilogi k-epilogi'/);
   assert.match(xoris, /\.k-anaz-pedio\{[^}]*min-height:44px/);
   assert.match(xoris, /\.k-anaz-epilogi\{[^}]*min-height:44px/);

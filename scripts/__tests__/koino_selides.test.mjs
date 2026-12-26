@@ -1,4 +1,4 @@
-// ADR-0019: και οι ίδιες οι δύο σελίδες (index.html, meleti.html) και τα css τους ντύνονται μόνο από το koino.css.
+// ADR-0020: και οι ίδιες οι δύο σελίδες (index.html, meleti.html) και τα css τους ντύνονται μόνο από το koino.css.
 // Ό,τι ξεφεύγει σήμερα είναι μετρημένο ανά αρχείο και κατηγορία στο scripts/koino_selides_orio.json. Ο αριθμός ΜΟΝΟ μικραίνει:
 // το τεστ κοκκινίζει όταν μεγαλώσει. Κάθε PR που καθαρίζει μια κατηγορία κατεβάζει και το όριό της.
 // Το koino_yiothetisi.test.mjs (ADR-0017) ελέγχει τα .js· αυτό εδώ τα .html και .css.
@@ -66,5 +66,5 @@ test('οι σελίδες δεν απομακρύνονται από το koino.
       if (n > orio) lathi.push(`public/${f}: ${k} ${n}, όριο ${orio}`);
     }
   }
-  assert.deepEqual(lathi, [], 'Χρησιμοποίησε token ή κλάση του koino.css (ADR-0019). Το όριο δεν μεγαλώνει.');
+  assert.deepEqual(lathi, [], 'Χρησιμοποίησε token ή κλάση του koino.css (ADR-0020). Το όριο δεν μεγαλώνει.');
 });

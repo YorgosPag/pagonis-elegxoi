@@ -1,5 +1,5 @@
 /* ΑΝΑΖΗΤΗΣΗ-01 (εισιτήριο 112, συμπλήρωμα): παράθυρο γρήγορης αναζήτησης ακινήτου (Ctrl+K). Μόνο μεταβλητές χρωμάτων.
-   Η επιλεγμένη γραμμή φαίνεται και χωρίς χρώμα: ✓ μπροστά (WCAG 1.4.1)· το φόντο της είναι το κοινό «πατημένο» .k-epilogi (ADR-0019). */
+   Η επιλεγμένη γραμμή φαίνεται και χωρίς χρώμα: ✓ μπροστά (WCAG 1.4.1)· το φόντο της είναι το κοινό «πατημένο» .k-epilogi (ADR-0020). */
 .k-anaz{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:flex-start;padding:min(12vh,96px) 12px 12px;
   background:color-mix(in srgb,var(--bg) 80%,transparent)}
 .k-anaz[hidden]{display:none}

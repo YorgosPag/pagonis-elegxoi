@@ -39,6 +39,8 @@ import {
   pliktrologio, simansiAkyrosis, simansiEntolis, synopsiElegxon, telegram, xreiazetaiElegxoClaude,
 } from './egkriseis_koina.mjs';
 import { RIZA } from './koina.mjs';
+import { metriseEgkrisi, metriseisSeArxeio } from './metriseis_egkriseon.mjs';
+import { ORIO_GYRON, ghTrexon, kathariAlysida, leipounElegxoi, onomataElegxon, poioKrataSeira, sxolioMetaforas, trexonApoRythmiseis } from './trexon_main.mjs';
 import {
   dosiApoRythmiseis, ergaApoConfig, fylakasSfalmatonGefyras, ghThemata, gyrosMeFylaka, mnimiSeArxeio,
   sfalmataApoRythmiseis, vasiFirebase,
@@ -140,6 +142,15 @@ export function ghCli(repo = REPO, trexe = spawnSync, { orioMs = ORIO_GH_MS, epa
       .comments.some(c => c.body.trim() === keimeno),
     etiketa: (n, prosthese, afairese) =>
       gh(['pr', 'edit', String(n), '--add-label', prosthese, '--remove-label', afairese], ORIO_IXNOUS_MS),
+    prosthese: (n, etiketa) => gh(['pr', 'edit', String(n), '--add-label', etiketa], ORIO_IXNOUS_MS),
+    /** ΠΥΛΗ-08: κλήσεις REST για το «τρέχον main» (trexon_main.mjs)· το `gh api` δεν δέχεται -R. */
+    trexon: ghTrexon(repo, args => {
+      const anagnosi = !args.includes('PUT');
+      const r = anagnosi ? meEpanalipsi(trexe, args, orioMs, epanalipseis)
+        : trexe('gh', args, { encoding: 'utf8', timeout: ORIO_MERGE_MS, windowsHide: true });
+      if (r.status !== 0) throw new Error(`gh api: ${(r.stderr || r.stdout || r.error?.message || '').trim().slice(0, 300)}`);
+      return r.stdout;
+    }),
   };
 }
 
@@ -337,7 +348,7 @@ export async function xeirisou(u, d) {
 
 /** Η κατάσταση που δείχνουν τα μηνύματα του PR μετά από ένα πάτημα (TG-ΚΟΥΜΠΙΑ-01). */
 const KATASTASI_APOTELESMATOS = Object.freeze({
-  egkrithike: 'mpike', aporrifthike: 'aporrifthike', 'anamoni-claude': 'egkrithike', 'xoris-elegxous': 'egkrithike',
+  egkrithike: 'mpike', aporrifthike: 'aporrifthike', 'trexon-main': 'egkrithike', 'anamoni-claude': 'egkrithike', 'xoris-elegxous': 'egkrithike',
 });
 
 /** Τα μηνύματα του PR (μητρώο + το μήνυμα του πατήματος, αν έχει κείμενο) γίνονται «✅ Εγκρίθηκε» / «✅ Μπήκε» / «⛔ Κλειστό» /
@@ -353,7 +364,7 @@ async function enimeroseMinymata(d, k, katastasi, minyma = null) {
 /** callback_data του κουμπιού-ένδειξης και το κουμπί-ένδειξη: ζουν στο telegram_paralavi.mjs (τα χρησιμοποιεί και ο δέκτης). */
 export { PLIROFORIA, endeixi };
 /** Καταλήξεις όπου η απόφαση ΔΕΝ ολοκληρώθηκε και ο Γιώργος πρέπει να μπορεί να ξαναπατήσει (ή να απορρίψει). */
-const KRATOUN_KOUMPIA = new Set(['kokkinoi', 'allages', 'anamoni-claude', 'xoris-elegxous', 'sfalma']);
+const KRATOUN_KOUMPIA = new Set(['kokkinoi', 'allages', 'trexon-main', 'anamoni-claude', 'xoris-elegxous', 'sfalma']);
 /** Τα κουμπιά απόφασης της ΙΔΙΑΣ έκδοσης, με προαιρετική ένδειξη από πάνω (π.χ. «✗ απέτυχε: …»). */
 const meKoumpia = (k, keimeno) => {
   const p = pliktrologio(k.n, k.sha, k.kod);
@@ -362,6 +373,7 @@ const meKoumpia = (k, keimeno) => {
 
 /** Ό,τι γίνεται μετά την άμεση απάντηση σε ένα έγκυρο πάτημα (οι κλήσεις gh). apotyxia.logos = γιατί απέτυχε (για την ένδειξη). */
 async function ektelesePatima(cq, k, d, apotyxia) {
+  const patithike = toraTou(d);
   const steile = text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true });
   const telikoKoumpi = keimeno => d.tg('editMessageReplyMarkup', {
     chat_id: d.chatId, message_id: cq.message.message_id, reply_markup: endeixi(keimeno),
@@ -421,6 +433,15 @@ async function ektelesePatima(cq, k, d, apotyxia) {
     await steile(`ℹ️ Το PR ${onomaPR(k)} ${idi}.${simeiosi}`);
     await xoris_koumpia(`ℹ️ ${idi}`);
     return 'idi';
+  }
+  if (k.praxi === 'e' && pr.sha !== k.sha) {
+    // ΠΥΛΗ-08: η νέα έκδοση είναι το main που έφερε το ίδιο το bot μετά την έγκριση: δεύτερο πάτημα δεν χρειάζεται
+    let e = null;
+    try { e = mnimiTou(d).oles().find(x => x.repo === k.repo && x.n === k.n && x.enimerosi && [x.sha, x.arxiko].includes(k.sha)); } catch { /* */ }
+    if (e) {
+      await steile(`⏳ PR ${onomaPR(k)}: ${KEIMENO_TREXON}\n${pr.url}`);
+      return 'trexon-main';
+    }
   }
   if (pr.sha !== k.sha) {
     // το PR άλλαξε μετά το μήνυμα: η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → νέο μήνυμα με την τρέχουσα έκδοση
@@ -499,6 +520,22 @@ async function ektelesePatima(cq, k, d, apotyxia) {
       + ` · ${idi ? 'ήδη σε αναμονή' : 'καταγράφηκε σε αναμονή'}`);
     return s.katastasi === 'prasino' ? 'anamoni-claude' : 'xoris-elegxous';
   }
+  // ΠΥΛΗ-08: πίσω από το main, ή άλλο PR ελέγχεται ήδη ⇒ σε αναμονή· τα υπόλοιπα τα κάνει το elegxeAnamones με τη σειρά
+  const perimenei = perimeneiTrexon(d, gh, k);
+  if (perimenei) {
+    try {
+      anamones.vale({ repo: k.repo, kod: k.kod, n: k.n, sha: k.sha, arxi: toraTou(d), minima: cq.message.message_id, titlos: pr.titlos, url: pr.url, eipa: true });
+      akyromenaTou(d).delete(kleidi);
+    } catch (e) {
+      d.log(`✗ [PR ${onomaPR(k)}] η έγκριση ΔΕΝ καταγράφηκε σε αναμονή: ${e.message}`);
+      await steile(`⚠️ PR ${onomaPR(k)}: η έγκρισή σου ΔΕΝ καταγράφηκε (${e.message.slice(0, 200)}). Δεν έγινε merge· πάτα ξανά «Εγκρίνω».\n${pr.url}`);
+      apotyxia.logos = 'η έγκριση δεν καταγράφηκε';
+      return 'sfalma';
+    }
+    await steile(`⏳ PR ${onomaPR(k)}: ${KEIMENO_TREXON}${perimenei.meta ? ` Στη σειρά, μετά το ${onomaPR(perimenei.meta)}.` : ''}\n${pr.url}`);
+    d.log(`[PR ${onomaPR(k)}] εγκρίθηκε· περιμένει τον έλεγχο με το τρέχον main (${perimenei.giati})`);
+    return 'trexon-main';
+  }
   const sfalma = await kaneMerge(d, gh, k);
   if (sfalma) {
     await steile(`✗ PR ${onomaPR(k)}: το merge απέτυχε — ${sfalma.slice(0, 300)}\n${pr.url}`);
@@ -508,7 +545,77 @@ async function ektelesePatima(cq, k, d, apotyxia) {
   d.apofasismena.add(kleidi);
   sviseIsyxa(d, k.repo, k.n);          // δεν πετά: το ίχνος του merge γράφεται ό,τι κι αν γίνει με το αρχείο
   await metaToMerge({ d, gh, k, pr, afaireseKoumpia, steile });
+  await metrise(d, { ...k, arxi: patithike }, 'egkrithike');
   return 'egkrithike';   // και με ελλιπές ίχνος: το merge έγινε, άρα ακολουθεί συγχρονισμός του φακέλου
+}
+
+const KEIMENO_TREXON = 'εγκρίθηκε και ελέγχεται με το τρέχον main. Μπαίνει μόνο του μόλις περάσουν οι έλεγχοι· δεν χρειάζεται να ξαναπατήσεις.';
+
+/** ΠΥΛΗ-08: ο διακόπτης των ρυθμίσεων, διαβασμένος κάθε φορά (αλλάζει χωρίς επανεκκίνηση). Δεν διαβάζεται = ανοιχτός. */
+function elegxosTrexon(d) {
+  if (!d.elegxosTrexon) return true;
+  try { return d.elegxosTrexon(); } catch (e) { d.log(`✗ διακόπτης «τρέχον main»: ${e.message}`); return true; }
+}
+
+/** ΠΥΛΗ-08: εμποδίζει κάτι το άμεσο merge ενός έτοιμου PR; null, ή { giati, meta?, piso?, vasi? }. Άγνωστο = περιμένει. */
+function perimeneiTrexon(d, gh, k) {
+  if (!gh.trexon) return null;           // ψεύτικο gh παλιότερων δοκιμών· το ghCli το έχει πάντα
+  if (!elegxosTrexon(d)) return null;     // κλειστός διακόπτης: merge μόλις είναι έτοιμο, όπως πριν
+  try {
+    // πρώτα αν είναι πίσω: κλάδος που έχει ήδη όλο το main μπαίνει αμέσως, ό,τι κι αν ελέγχεται εκείνη την ώρα
+    const vasi = gh.trexon.vasi(k.n);
+    const piso = gh.trexon.piso(vasi, k.sha);
+    if (piso === 0) return null;
+    const meta = poioKrataSeira(mnimiTou(d).oles(), k, toraTou(d));
+    if (meta) return { giati: `σειρά μετά το ${onomaPR({ n: meta.n, kod: meta.kod || '' })}`, meta: { n: meta.n, kod: meta.kod || '' } };
+    return { giati: `πίσω κατά ${piso} commit`, piso, vasi };
+  } catch (e) { return { giati: `δεν διαβάστηκε: ${e.message.slice(0, 200)}` }; }
+}
+
+/** ΠΥΛΗ-08: ξεκινά τον έλεγχο με το τρέχον main. Το σημάδι γράφεται ΠΡΙΝ από την κλήση: αν χαθεί η απάντηση, ο επόμενος
+ *  γύρος ξέρει ότι το νέο commit ήταν δικό του. Επιστρέφει null, ή το μήνυμα μόνιμου σφάλματος (π.χ. συγκρούσεις). */
+async function xekinaTrexon({ d, gh, e, pr, vasi, piso, steile }) {
+  const onoma = onomaPR({ n: e.n, kod: e.kod || '' });
+  mnimiTou(d).vale({ ...e, merge: undefined, eipa: true, arxiko: e.arxiko || e.sha,
+    enimerosi: { apo: e.sha, vasi, elegxoi: onomataElegxon(pr.elegxoi),
+      // επανάληψη για την ίδια έκδοση (χάθηκε η απάντηση) δεν είναι νέος γύρος και δεν ανανεώνει το όριο της σειράς
+      ora: e.enimerosi?.apo === e.sha ? e.enimerosi.ora : toraTou(d),
+      gyroi: (e.enimerosi?.gyroi || 0) + (e.enimerosi?.apo === e.sha ? 0 : 1) } });
+  try { gh.trexon.enimerose(e.n, e.sha); } catch (err) {
+    // το GitHub ενημερώνει ασύγχρονα: αν το head άλλαξε ήδη, η άρνηση δεν είναι σφάλμα· το νέο commit κρίνεται στον επόμενο γύρο
+    let allaxe = false;
+    try { allaxe = gh.pr(e.n).sha !== e.sha; } catch { /* άγνωστο: κρίνει το μήνυμα */ }
+    if (!allaxe && !prosorinoSfalma(err.message)) return err.message;
+    d.log(`✗ [PR ${onoma}] ενημέρωση από το ${vasi} (ξαναδοκιμάζω): ${err.message}`);
+    return null;
+  }
+  d.log(`[PR ${onoma}] εγκεκριμένο, πίσω κατά ${piso} commit: ενημερώθηκε από το ${vasi}, ελέγχεται ξανά`);
+  if (!e.eipa) await steile(`⏳ PR ${onoma}: ${KEIMENO_TREXON}\n${pr.url}`);
+  return null;
+}
+
+/** ΠΥΛΗ-08: το νέο commit είναι το καθαρό merge που ζήτησε το bot; Τότε ΔΕΚΤΟ και έγκριση περνούν στο νέο sha (η ώρα της
+ *  έγκρισης μένει, άρα και το όριο των 24 ωρών). Επιστρέφει null ή τον λόγο που δεν περνούν. Προσωρινό σφάλμα = πετά. */
+async function metaferePouEgkrithike(d, gh, k, e, pr) {
+  const claude = await apofasiTouClaude(d, gh, k);
+  if (claude.sfalma) throw new Error('δεν διαβάστηκε η απόφαση του Claude');
+  if (akyromeniStoPR(claude, e)) return 'η έγκριση ακυρώθηκε με «Απορρίπτω»';
+  const thelei = xreiazetaiElegxoClaude({ klados: pr.klados, etiketes: [], diadromes: pr.diadromes });
+  if (thelei && claude.a.simansi !== 'dekto') return 'ο τελευταίος έλεγχος του Claude δεν είναι ΔΕΚΤΟ';
+  let kr;
+  try { kr = kathariAlysida(gh.trexon, { vasi: e.enimerosi.vasi, palio: e.sha, neo: pr.sha }); } catch (err) {
+    if (prosorinoSfalma(err.message)) throw err;
+    return `δεν επιβεβαιώθηκε ότι η διαφορά έμεινε ίδια (${err.message.slice(0, 150)})`;
+  }
+  if (!kr.katharo) return kr.giati;
+  if (thelei) {
+    const sxolio = sxolioMetaforas(e.sha, pr.sha, kr.main);
+    if (!gh.exeiSxolio(e.n, sxolio)) gh.sxolio(e.n, sxolio);
+    gh.prosthese(e.n, ETIKETES.elegxthike);
+  }
+  mnimiTou(d).vale({ ...e, sha: pr.sha, enimerosi: { ...e.enimerosi, apo: null } });
+  d.log(`[PR ${onomaPR(k)}] καθαρό merge του main: ΔΕΚΤΟ και έγκριση από ${e.sha.slice(0, 7)} σε ${pr.sha.slice(0, 7)}`);
+  return null;
 }
 
 /** ΠΥΛΗ-04: μία έγκριση σε αναμονή, σε έναν γύρο. Το μήνυμα φεύγει ΠΡΙΝ σβηστεί η αναμονή: αν το Telegram αποτύχει, ο
@@ -553,13 +660,18 @@ async function miaAnamoni(e, d) {
   }
   if (kr.eidos === 'kleisto') return telos('kleisto', `⚠️ Το PR ${onoma} έκλεισε χωρίς merge· η έγκρισή σου σε αναμονή ακυρώθηκε.\n${pr.url}`);
   if (kr.eidos === 'aporrifthike') return telos('aporrifthike-idi', null);
+  let giatiOxiMetafora = null;
+  if (kr.eidos === 'nea-ekdosi' && gh.trexon && e.enimerosi?.apo === e.sha) {
+    giatiOxiMetafora = await metaferePouEgkrithike(d, gh, k, e, pr);
+    if (!giatiOxiMetafora) return 'metafora';
+  }
   if (kr.eidos === 'nea-ekdosi') {
     // η έγκριση αφορά ΜΟΝΟ ό,τι είδε ο Γιώργος → ακυρώνεται, και νέο μήνυμα με κουμπιά της τρέχουσας έκδοσης
     const s = synopsiElegxon(pr.elegxoi, [ERGASIA_TELEGRAM]);
     await d.tg('sendMessage', {
       // ΠΥΛΗ-07 (εισιτήριο 708): χωρίς κουμπιά· τα κουμπιά της νέας έκδοσης τα στέλνει η πύλη μόνο όταν είναι έτοιμη
       chat_id: d.chatId, disable_web_page_preview: true,
-      text: `🔔 Το PR ${onoma} πήρε νέο commit· η έγκρισή σου για την έκδοση ${e.sha.slice(0, 7)} ακυρώθηκε (ισχύει μόνο για ό,τι είδες). `
+      text: `🔔 Το PR ${onoma} πήρε νέο commit· η έγκρισή σου για την έκδοση ${e.sha.slice(0, 7)} ακυρώθηκε (${giatiOxiMetafora || 'ισχύει μόνο για ό,τι είδες'}). `
         + `Νέα έκδοση ${String(pr.sha).slice(0, 7)}: ${pr.titlos}\n${pr.url}\nΈλεγχοι: ${keimenoElegxon(s)}`
         + (xreiazetaiElegxoClaude(pr) ? '\n🔎 Χρειάζεται νέο έλεγχο Claude.' : '') + `\n${NEA_KOUMPIA}`,
     });
@@ -567,7 +679,7 @@ async function miaAnamoni(e, d) {
   }
   if (kr.eidos === 'kokkinoi') {
     const grafike = entoli(d, gh, k, ENTOLES.kokkinoi, `Οι έλεγχοι δεν πέρασαν: ${kr.s.kokkina.join(', ')}. Ο Γιώργος έχει πατήσει «Εγκρίνω»· χρειάζεται διόρθωση (νέο commit).`);
-    return telos('kokkinoi', `⚠️ PR ${onoma}: Οι έλεγχοι δεν πέρασαν (${keimenoElegxon(kr.s)}). Η έγκρισή σου σε αναμονή ακυρώθηκε· δεν έγινε merge.\n`
+    return telos('kokkinoi', `⚠️ PR ${onoma}: Οι έλεγχοι δεν πέρασαν${e.enimerosi ? ' με το τρέχον main' : ''} (${keimenoElegxon(kr.s)}). Η έγκρισή σου σε αναμονή ακυρώθηκε· δεν έγινε merge.\n`
       + `${grafike ? '📌 Η εντολή διόρθωσης γράφτηκε στο PR για τη λωρίδα.' : '⚠️ Η εντολή διόρθωσης ΔΕΝ γράφτηκε στο PR.'} Η διόρθωση φέρνει νέα έκδοση και νέο μήνυμα.\n${pr.url}`);
   }
   if (kr.eidos === 'lixi') {
@@ -583,12 +695,34 @@ async function miaAnamoni(e, d) {
     // ακυρώθηκε με «Απορρίπτω» (σήμανση στο PR), αλλά το αρχείο δεν είχε γραφτεί: κλείνει σιωπηλά, ΠΟΤΕ merge
     return telos('akyromeni', null, { koumpia: false });
   }
-  if (zitaAllages(claude, e.sha)) {
+  // μετά τη μεταφορά, «αλλαγές» που γράφτηκαν για την παλιά έκδοση μετρούν και για τη νέα (είναι ο ίδιος κώδικας)
+  const metaferthike = !!e.enimerosi && e.enimerosi.apo === null;
+  if (zitaAllages(claude, e.sha) || (metaferthike && claude.a?.simansi === 'allages')) {
     return telos('allages', `🔎 PR ${onoma}: ο Claude ζήτησε αλλαγές. Η λωρίδα το βλέπει μόνη της και διορθώνει· η έγκρισή σου σε αναμονή ακυρώθηκε `
       + `και θα έρθει νέο μήνυμα για τη νέα έκδοση.\n${claude.a.url || pr.url}`);
   }
+  if (metaferthike && kr.thelei && claude.a?.simansi === 'dekto') {
+    // η πύλη είδε το νέο commit πριν από το σχόλιο της μεταφοράς και έβγαλε την ετικέτα: ξαναμπαίνει
+    gh.prosthese(e.n, ETIKETES.elegxthike);
+    return 'anamoni';
+  }
   if (kr.eidos === 'etoimo') {
     if (claude.sfalma) return 'anamoni';   // άγνωστη απόφαση = όχι merge τώρα· ο επόμενος γύρος ξαναδοκιμάζει
+    // οι έλεγχοι της νέας έκδοσης εμφανίζονται ένας-ένας: πράσινο μετρά μόνο όταν φάνηκαν όλοι όσοι είχε η εγκεκριμένη
+    if (metaferthike && leipounElegxoi(e, pr.elegxoi).length) return 'anamoni';
+    const perimenei = perimeneiTrexon(d, gh, k);
+    if (perimenei) {
+      if (!perimenei.piso) return 'anamoni';
+      if (metaferthike && (e.enimerosi.gyroi || 0) >= ORIO_GYRON) {
+        return telos('gyroi', `⚠️ PR ${onoma}: ενημερώθηκε ${ORIO_GYRON} φορές και το main προχώρησε πάλι πριν μπει. Δεν έγινε merge· η έγκρισή σου έκλεισε, `
+          + `το ΔΕΚΤΟ μένει. ${NEA_KOUMPIA}\n${pr.url}`);
+      }
+      const sfalma = await xekinaTrexon({ d, gh, e, pr, vasi: perimenei.vasi, piso: perimenei.piso, steile });
+      if (!sfalma) return 'trexon-main';
+      const grafike = entoli(d, gh, k, ENTOLES.merge, `Ο κλάδος δεν ενημερώθηκε από το ${perimenei.vasi}: ${sfalma.slice(0, 300)}. Χρειάζεται merge του ${perimenei.vasi} στον κλάδο (πιθανότατα συγκρούσεις).`);
+      return telos('sfalma', `✗ PR ${onoma}: δεν ενημερώθηκε με το τρέχον main — ${sfalma.slice(0, 300)}\nΗ έγκρισή σου σε αναμονή ακυρώθηκε· δεν έγινε merge. `
+        + `${grafike ? '📌 Η εντολή γράφτηκε στο PR για τη λωρίδα.' : '⚠️ Η εντολή ΔΕΝ γράφτηκε στο PR.'}\n${pr.url}`, { koumpia: false });
+    }
     // Σημάδι ΠΡΙΝ από το merge: αν το bot πέσει ακριβώς μετά, ο επόμενος γύρος ξέρει ότι το merge ήταν δικό του.
     if (!e.merge) { try { anamones.vale({ ...e, merge: toraTou(d) }); } catch (err) { d.log(`✗ [PR ${onoma}] σημάδι «merge» στην αναμονή: ${err.message}`); } }
     const sfalma = await kaneMerge(d, gh, k);
@@ -616,6 +750,16 @@ async function miaAnamoni(e, d) {
   return 'anamoni';
 }
 
+const KATALIXEIS = { egkrithike: 'mpike', kokkinoi: 'kokkinoi', 'nea-ekdosi': 'nea-ekdosi', allages: 'allages', gyroi: 'gyroi', sfalma: 'sfalma', lixi: 'lixi' };
+/** ΠΥΛΗ-08: μία εγγραφή ανά έγκριση που κατέληξε, μόνο με ανοιχτό διακόπτη (για να συγκρίνονται όμοια). */
+async function metrise(d, e, r) {
+  if (!KATALIXEIS[r] || !d.metriseis || !elegxosTrexon(d)) return;
+  await metriseEgkrisi({ mnimi: d.metriseis, log: d.log, steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }) }, {
+    pr: `${e.repo}#${e.n}`, telos: KATALIXEIS[r], patima: e.arxi, ms: Math.max(0, toraTou(d) - e.arxi),
+    gyroi: e.enimerosi?.gyroi || 0, xathikeDekto: r === 'nea-ekdosi' && e.enimerosi?.apo === e.sha,   // η ενημέρωση, όχι νέα δουλειά στον κλάδο
+  });
+}
+
 /** ΠΥΛΗ-04: όλες οι εγκρίσεις σε αναμονή, μία-μία· σφάλμα σε μία δεν σταματά τις άλλες (ξαναδοκιμάζεται στον επόμενο γύρο).
  *  Επιστρέφει τι έγινε με καθεμία («egkrithike» ⇒ ακολουθεί συγχρονισμός του φακέλου, όπως μετά από πάτημα). */
 export async function elegxeAnamones(d) {
@@ -625,14 +769,17 @@ export async function elegxeAnamones(d) {
     d.log(`✗ εγκρίσεις σε αναμονή: ${err.message}`);   // αρχείο που δεν διαβάζεται: καμία κρίση, κανένα merge σε αυτόν τον γύρο
     return ['sfalma'];
   }
-  for (const e of oles) {
+  // ΠΥΛΗ-08: με τη σειρά των εγκρίσεων· όποιο ελέγχεται ήδη με το τρέχον main κρατά τη σειρά (poioKrataSeira)
+  for (const e of [...oles].sort((a, b) => a.arxi - b.arxi)) {
     try {
       const r = await miaAnamoni(e, d);
       apotelesmata.push(r);
+      await metrise(d, e, r);
       // TG-ΚΟΥΜΠΙΑ-01: τα μηνύματα του PR στο μητρώο δείχνουν την κατάληξη, χωρίς κουμπιά
-      const katastasi = { egkrithike: 'mpike', idi: 'mpike', kleisto: 'kleisto', 'aporrifthike-idi': 'aporrifthike', kokkinoi: 'akyrothike', 'nea-ekdosi': 'akyrothike' }[r];
+      const katastasi = { egkrithike: 'mpike', idi: 'mpike', kleisto: 'kleisto', 'aporrifthike-idi': 'aporrifthike', kokkinoi: 'akyrothike', 'nea-ekdosi': 'akyrothike', gyroi: 'akyrothike' }[r];
       if (katastasi && d.mitroo) {
         await enimeroseMinymataPR(d, e.repo, e.n, katastasi, { sha: katastasi === 'akyrothike' ? e.sha : null });
+        if (katastasi === 'akyrothike' && e.arxiko && e.arxiko !== e.sha) await enimeroseMinymataPR(d, e.repo, e.n, katastasi, { sha: e.arxiko });
       }
     } catch (err) {
       d.log(`✗ έγκριση σε αναμονή ${e.repo}#${e.n}: ${err.message}`);
@@ -708,6 +855,8 @@ async function trexe() {
   const d = {
     mitroo,
     chatId: String(rythmiseis.chat_id), tg: meKatagrafi(telegram(diavaseKleidi(), undefined, { grammi: diavaseGrammiEkdosis }), mitroo), gh: pelatesGh(repo => ghCli(repo, spawnSync, { orioMs: orioGhApoRythmiseis(rythmiseis) })), apofasismena: new Set(),
+    elegxosTrexon: () => trexonApoRythmiseis(JSON.parse(readFileSync(RYTHMISEIS, 'utf8'))),   // ΠΥΛΗ-08: ο διακόπτης
+    metriseis: metriseisSeArxeio(join(FAKELOS, 'egkriseis_metriseis.json')),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     erotiseis: ghErotiseis(),                                                     // ΕΡΩΤ-01
     mitrooErgasion: () => enimeroseMitroo({ log: m => d.log(m) }),
@@ -753,7 +902,7 @@ async function trexe() {
   const ergatis = { zei: ergatisPyl.zei, stamata: () => Promise.all([ergatisPyl.stamata(), ergatisGef.stamata(), d.paralavi?.stamata()]) };
   const pyli = {
     gh: repo => pelatesPylis.get(repo) || pelatesPylis.set(repo, ghPylis(repo)).get(repo),
-    tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log, minymata: mitroo,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
+    tg: d.tg, chatId: d.chatId, mnimi: null, log: d.log, minymata: mitroo, anamones: d.anamones,   // mnimi: διαβάζεται όταν τρέξει εδώ (μετά τον worker)
   };
   const gefyra = { vasi: vasiFirebase(undefined, { log: d.log }), gh: ghThemata(), steile: fakelos.steile, mnimi: mnimiSeArxeio(), log: d.log, dosi: dosiApoRythmiseis(rythmiseis) };
   // BOT-ΕΠΑΝ-01: ίδιο σφάλμα της γέφυρας N φορές ⇒ ΜΙΑ ειδοποίηση· νέος κώδικας στον δίσκο ⇒ επανεκκίνηση, όποιος κι αν τον έφερε

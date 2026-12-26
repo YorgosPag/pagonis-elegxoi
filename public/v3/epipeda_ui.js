@@ -88,7 +88,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
   };
   const tkNeo = () => { const t = el('span', `${KLASI}-tk`); t.setAttribute('aria-hidden', 'true'); mati(t, 'true'); return t; };
 
-  /** Το όνομα σε δικό του στοιχείο: τυλίγεται μέσα στο κουμπί και δεν πέφτει πάνω στο «μόνο αυτό» δίπλα (ADR-0019). */
+  /** Το όνομα σε δικό του στοιχείο: τυλίγεται μέσα στο κουμπί και δεν πέφτει πάνω στο «μόνο αυτό» δίπλα (ADR-0020). */
   const onoma = keimeno => el('span', `${KLASI}-on`, keimeno);
   /** Κλάσεις IFC ανά επίπεδο από τους φορτωμένους ορόφους (μόνο για επίπεδα με άγνωστο όνομα, taxinomisi_epipedon.js). */
   function ifcAna() {
