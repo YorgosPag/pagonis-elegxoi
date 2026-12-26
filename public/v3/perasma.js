@@ -57,7 +57,7 @@ export function perasma(ctx) {
   const yInfo = egg && goneas ? ypodeixi(egg, { goneas, klaseis: 'v3-perasma-info' }) : null;
   const info = yInfo?.stoixeio || null;
 
-  const rec = id => ctx.FL.get(String(id));
+  const rec = id => ctx.FL.get(String(id)) ?? ctx.xena?.get(String(id));   // ΜΕΛ-ΕΠΙΛ-02: και οι στρώσεις της μελέτης
   function anapse(k, nai) { if (k) for (const id of k.ids || [k.id]) rec(k.orofos)?.kat?.set(id, KANALI.perasma, nai && (k.entasi ?? true)); }
 
   function deixe() {
@@ -88,7 +88,7 @@ export function perasma(ctx) {
     if (!info || !h || !thesi || ctx.ploigisi?.kineitai || h.k === aporrifthike || (!info.hidden && infoK === h.k)) return;
     // κάτω δεξιά από τον δείκτη (δεν τον καλύπτει), κάτω από την ένδειξη «2 από 4» όταν φαίνεται· μέσα στο παράθυρο
     const kato = etiketa && !etiketa.hidden ? etiketa.getBoundingClientRect().height + 22 : 18;
-    yInfo.deixe(keimenoPerasmatos(rec(h.orofos)?.feats[h.id], ctx.flo?.(h.orofos)?.onoma || h.orofos), thesi.x, thesi.y, { dy: kato });
+    yInfo.deixe(keimenoPerasmatos(rec(h.orofos)?.feats[h.id], ctx.flo?.(h.orofos)?.onoma || rec(h.orofos)?.onoma || h.orofos), thesi.x, thesi.y, { dy: kato });
     infoK = h.k;
   }
   /** Ο δείκτης πάνω στην ετικέτα (WCAG 1.4.13, «hoverable»): μένει ό,τι δείχνει. */
@@ -109,7 +109,7 @@ export function perasma(ctx) {
     xronos = null;
     if (!thesi || ctx.ploigisi?.kineitai) return;
     teleytaia = performance.now();
-    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y)), ana = monadika(xt.map(h => h.k)).map(k => xt.find(h => h.k === k));
+    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y), null, null, { xena: true }), ana = monadika(xt.map(h => h.k)).map(k => xt.find(h => h.k === k));
     // ΕΠΙΚ-ΜΕΛ-02: ένα στοιχείο μία φορά, κατά GlobalId (ίδιο στοιχείο σε δύο ορόφους της προβολής), όχι μόνο κατά όροφο#id
     const hits = monadikaXtypimata(ana, h => ({ gid: rec(h.orofos)?.feats?.[h.id]?.gid, id: h.k })).monadika;
     const nea = typeof ctx.epilogi?.ypopsifioi === 'function' ? ctx.epilogi.ypopsifioi(hits) : hits;   // ΕΠΙΛ-03
