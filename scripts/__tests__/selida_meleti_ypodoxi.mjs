@@ -30,11 +30,13 @@ function synthetiki() {
   };
 }
 
-/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D». */
-export async function anoixeMeleti(platos) {
-  const vasi = pseytikiVasi(), json = JSON.stringify(synthetiki());
+/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D». montelo: το 3D με συνθετικό μοντέλο. */
+export async function anoixeMeleti(platos, { montelo = false } = {}) {
+  const vasi = pseytikiVasi({ akinitoMeletis: montelo ? AKINITO : null }), json = JSON.stringify(synthetiki());
   vasi[KLEIDI] = { json, sha256: createHash('sha256').update(json).digest('hex') };
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800 });
+  // το πλαίσιο του 3D στο window, για να διαβάζει το τεστ την κάμερα
+  const allagi = (p, k) => (montelo && p === '/meleti.html' ? k.replace('then(M=>V3P=', 'then(M=>window.__plaisio=V3P=') : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi });
   try {
     const origin = await s.trexe('return location.origin;');
     await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=${PROEPILOGI}&akinito=${encodeURIComponent(AKINITO)}` });
