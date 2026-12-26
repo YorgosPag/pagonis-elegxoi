@@ -146,7 +146,7 @@ export function pliktra(ctx) {
     const en = energeiaPliktrou(e);
     if (!en) return;
     if (en === 'kamia') {
-      if (!api()?.trexousa?.() && !api()?.xeno?.()) return;   // ΜΕΛ-ΕΠΙΛ-03: και το ξένο επιλεγμένο (έπιπλο)
+      if (!api()?.trexousa?.()) return;
       const n = allages, mod = { shiftKey: e.shiftKey };
       // μετά από τα άλλα Esc (epilogi.js: μέρη, με setTimeout 0 που μπήκε πριν από αυτό) και μόνο αν κανείς δεν το πήρε:
       // σε σύνολο πρώτα ένα επίπεδο πίσω (αν το epilogi.js δεν το έκανε, π.χ. εστίαση σε κουμπί του 3D), αλλιώς καμία επιλογή
