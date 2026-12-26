@@ -87,12 +87,12 @@ test('καμία σελίδα δεν ορίζει δικό της .btn ή .k-btn
   }
 });
 
-// ---- ADR-0020: τα χειρόγραφα css παίρνουν μορφή μόνο από tokens ----
-test('επιλογή σε λίστα: το ίδιο «πατημένο» με τα κουμπιά (ADR-0020)', () => {
+// ---- ADR-0021: τα χειρόγραφα css παίρνουν μορφή μόνο από tokens ----
+test('επιλογή σε λίστα: το ίδιο «πατημένο» με τα κουμπιά (ADR-0021)', () => {
   assert.match(css, /\.k-epilogi\[aria-selected="true"\]\{background:var\(--sea\);color:var\(--on-sea\);box-shadow:inset 0 0 0 1px var\(--sky\)\}/);
 });
 
-test('anazitisi, fortotis, platos: κανένα μέγεθος, γωνία, βάρος ή χρώμα με το χέρι (ADR-0020)', () => {
+test('anazitisi, fortotis, platos: κανένα μέγεθος, γωνία, βάρος ή χρώμα με το χέρι (ADR-0021)', () => {
   for (const p of ['anazitisi.css', 'fortotis.css', 'platos.css']) {
     const k = ana(p).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(k, /#[0-9a-f]{3,8}\b(?=[^{}]*\})|rgba?\(/i, `${p}: χρώμα`);
@@ -136,7 +136,7 @@ test('φάση 2: πυκνότητα πίνακα 48 / 32 / 24 px (Carbon)', () 
   assert.match(fasi2, /data-pykn="pykni"\] td[^{]*\{height:24px/);
 });
 
-test('ADR-0020 §4: επιλεγμένη σειρά πίνακα — κείμενο ≥ 4.5:1, γραμμή ≥ 3:1 πάνω στο --hover', () => {
+test('ADR-0021 §4: επιλεγμένη σειρά πίνακα — κείμενο ≥ 4.5:1, γραμμή ≥ 3:1 πάνω στο --hover', () => {
   assert.match(css, /tr\[aria-selected="true"\]\{background:var\(--hover\)\}/);
   assert.match(css, /tr\[aria-selected="true"\]>:first-child\{box-shadow:inset 3px 0 0 var\(--focus\)\}/);
   for (const thema of ['fotino', 'skoteino']) {
@@ -145,7 +145,7 @@ test('ADR-0020 §4: επιλεγμένη σειρά πίνακα — κείμε�
   }
 });
 
-/** Βάρη εκτός ADR-0020 §1 σε κώδικα: ιδιότητα font-weight / fontWeight, χαρακτηριστικό SVG, συντομογραφία font, tokens light / bold. */
+/** Βάρη εκτός ADR-0021 §1 σε κώδικα: ιδιότητα font-weight / fontWeight, χαρακτηριστικό SVG, συντομογραφία font, tokens light / bold. */
 function lathosVari(k) {
   const v = [];
   for (const m of k.matchAll(/font-?weight['"]?\s*:\s*['"]?([^;,}'"`\n]*)/gi)) {
@@ -168,7 +168,7 @@ function lathosVari(k) {
   return [...v, ...(k.match(/--fw-(?:light|bold)/g) ?? [])];
 }
 
-test('ADR-0020 §1: ο έλεγχος των βαρών πιάνει κάθε μορφή', () => {
+test('ADR-0021 §1: ο έλεγχος των βαρών πιάνει κάθε μορφή', () => {
   for (const k of ['font: 700 12px/1.2 Inter', "font: '700 12px/1.2 Inter'", 'font:italic 500 var(--fs-xs) var(--font)', 'font:bold 12px Inter',
     'font-weight: 500', 'font-weight:300', 'font-weight:800;', "fontWeight: '900'", 'fontWeight: 700,', 'font-weight:bolder', 'font:var(--fw-bold) 12px Inter',
     '<text font-weight="700">', "<text font-weight='bold'>", '<text font-weight="500" x="0">',
@@ -183,19 +183,19 @@ test('ADR-0020 §1: ο έλεγχος των βαρών πιάνει κάθε μ
   }
 });
 
-test('ADR-0020 §1: δύο βάρη γραμμάτων — μόνο 400 / 600 (ή τα tokens τους, ή inherit) στα modules', () => {
+test('ADR-0021 §1: δύο βάρη γραμμάτων — μόνο 400 / 600 (ή τα tokens τους, ή inherit) στα modules', () => {
   const v3 = readdirSync(new URL('../../public/v3/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `v3/${f}`);
   const rizas = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.js'));
   for (const f of [...v3, ...rizas]) assert.deepEqual(lathosVari(ana(f)), [], f);
 });
 
-test('ADR-0020 §1: δύο βάρη γραμμάτων και στους κανόνες του koino.css (τα tokens του :root μένουν όπως στις σελίδες)', () => {
+test('ADR-0021 §1: δύο βάρη γραμμάτων και στους κανόνες του koino.css (τα tokens του :root μένουν όπως στις σελίδες)', () => {
   const kanones = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\{[\s\S]*?\}/g, '');
   assert.match(kanones, /\.k-seg-epilogi\[aria-checked="true"\]/);
   assert.deepEqual(lathosVari(kanones), []);
 });
 
-test('ADR-0020 §1: το έντονο κείμενο των modules έχει την κλάση k-entono, με βάρος 600', () => {
+test('ADR-0021 §1: το έντονο κείμενο των modules έχει την κλάση k-entono, με βάρος 600', () => {
   assert.match(ana('koino.css'), /^\.k-entono\{font-weight:var\(--fw-semibold\)\}$/m);
   for (const f of readdirSync(new URL('../../public/v3/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
     assert.doesNotMatch(ana(`v3/${f}`), /<(?:b|strong)>/, `${f}: σκέτο <b> παίρνει 700 από τον browser`);
