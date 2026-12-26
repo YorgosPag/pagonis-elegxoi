@@ -367,7 +367,7 @@ export function tomes(ctx) {
         if (oria) b = new THREE.Box3(new THREE.Vector3(...oria.min), new THREE.Vector3(...oria.max));
         else {
           const ep = ctx.epilogi.api?.epilegmena?.() ?? (ctx.epilogi.trexousa ? [ctx.epilogi.trexousa] : []);
-          const e = seBox3(koutiStoixeion(ep.map(({ orofos, id }) => ({ rec: ctx.FL.get(String(orofos)), id }))));
+          const e = seBox3(koutiStoixeion(ep.map(({ orofos, id }) => ({ rec: ctx.rec?.(orofos) ?? ctx.FL.get(String(orofos)), id }))));
           b = !e.isEmpty() ? e.expandByScalar(1) : ctx.oria().expandByScalar(0.05);
         }
         if (b.isEmpty()) return false;

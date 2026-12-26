@@ -6,7 +6,7 @@
 //      νερά) με userData.i = η πληροφορία τους στη στήλη της σελίδας, και από πάνω τους λευκή ετικέτα με το ύψος σε μ.
 //      (sprite, στρώση «ypsi3d»).
 // Όπως Revit / Solibri / BIMcollab: στο πέρασμα το σημάδι φωτίζεται και δείχνει υπόδειξη (τι είναι, κωδικός, ύψος, πηγή)·
-// το κλικ το επιλέγει (epilogi_stroseon.js: σημείο ή ετικέτα του → οι ιδιότητές του στη στήλη). Υπόμνημα χρωμάτων στη γωνία.
+// το κλικ το επιλέγει (eggrafi_stroseon.js: σημείο ή ετικέτα του → οι ιδιότητές του στη στήλη). Υπόμνημα χρωμάτων στη γωνία.
 // Ο κανόνας CSS της υπόδειξης είναι ο κοινός (ypodeixi.js). Το THREE εγχέεται (ένα three ανά σκηνή).
 import { einaiOrato, simeioEtiketas, STROSI_YPSON, ETIKETA_PANO_EK } from './epilogi_stroseon.js';
 import { ypodeixi } from './ypodeixi.js';
