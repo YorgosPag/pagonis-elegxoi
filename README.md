@@ -45,6 +45,22 @@ node scripts/anevasma.mjs <ergo>
 - Ανέβασμα με το χέρι: `node scripts/meletes.mjs <ergo>` (ανέβασμα + ανάγνωση πίσω + σύγκριση). Με `--elegxos` μόνο έλεγχος.
 - Το αυτόματο ανέβασμα βλέπει και τον φάκελο μελετών: `*.json` → βάση, `meleti.html` → σελίδα + deploy του hosting. Έργο χωρίς `"meletes"` στο `config.json` δεν έχει μελέτες· αν αφαιρεθεί το `"meletes"`, δεν σβήνεται τίποτα από τη βάση.
 
+## Σχέδια άδειας
+
+Τρίτη σελίδα (`public/sxedia.html`), με την ίδια σύνδεση Google και τον ίδιο έλεγχο πρόσβασης ανά έργο (ADR-0021):
+
+- Σύνδεσμος: `https://pagonis-elegxoi.web.app/sxedia.html?ergo=<ergo>&sxedio=<id>`. Χωρίς `sxedio` ανοίγει η λίστα, που είναι και κατάλογος ελέγχου: όσα απαιτούνται και δεν υπάρχουν φαίνονται «Λείπει», με μέτρηση «Ν από Μ έτοιμα».
+- Πηγή: ο φάκελος `"sxedia"` του έργου στο `config.json` (προαιρετικός) με το `sxedia_index.json` και τα `.svg`.
+- Σχήμα (`public/sxedia-koina.js`, κοινό για script και σελίδα): `{ v: 1, sxedia: [{ id, eidos, kodikos, onoma, klimaka, katastasi, anatheorisi, imerominia, pigi, nomos, arxeio, sha256, bytes }] }`
+  - `eidos`: `kalypsi`, `topografiko`, `perivallon`, `katopsi`, `opsi`, `tomi`, `apeikonisi_3d`, `leptomereia`
+  - `katastasi`: `etoimo`, `proxeiro`, `leipei`. Με `leipei` τα `arxeio`, `sha256`, `bytes` είναι `null`· αλλιώς είναι υποχρεωτικά, μαζί με το `pigi`
+  - `id`: λατινικά, αριθμοί, `_` και `-`, έως 60, μοναδικό, όχι `index`· `imerominia`: ΕΕΕΕ-ΜΜ-ΗΗ ή `null`· `arxeio`: σκέτο όνομα `.svg`
+- Κάθε SVG είναι αυτόνομο: κάτω από 10 MB, UTF-8, με `xmlns` και διαστάσεις, χωρίς script, `foreignObject` ή εξωτερικές αναφορές. Με `width` / `height` σε mm η εκτύπωση βγαίνει στο μέγεθος του φύλλου.
+- Βάση: `/sxedia/<έργο>/index` = `{sha, json}` και `/sxedia/<έργο>/<id>` = `{sha, svg}`. Η σελίδα ελέγχει το sha256 και κατεβάζει μόνο το σχέδιο που ανοίγει.
+- Ανέβασμα με το χέρι: `node scripts/sxedia.mjs <ergo>` (μία εγγραφή + ανάγνωση πίσω + σύγκριση). Με `--elegxos` μόνο έλεγχος.
+- Το αυτόματο ανέβασμα βλέπει και αυτόν τον φάκελο. Αν αφαιρεθεί το `"sxedia"` από το `config.json`, δεν σβήνεται τίποτα από τη βάση.
+- Πριν από το πρώτο ανέβασμα ανεβαίνουν οι κανόνες της βάσης: `firebase deploy --only database --project pagonis-elegxoi`.
+
 ## Χρήστες
 
 ```

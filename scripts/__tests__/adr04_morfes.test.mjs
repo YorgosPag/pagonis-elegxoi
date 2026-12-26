@@ -23,10 +23,11 @@ export const MORFES = Object.freeze({
   json: 'ECMA-404 / RFC 8259 (JSON)',
   'image/png': 'ISO/IEC 15948 (PNG)',
   'image/jpeg': 'ISO/IEC 10918 (JPEG, εικόνα μέσα στο PDF)',
+  'image/svg+xml': 'W3C SVG 1.1 (φύλλα της άδειας, ADR-0021)',
   'application/pdf': 'ISO 32000 (PDF)',
   'application/octet-stream': 'RFC 2046 (γενικός τύπος για κατέβασμα του .bcfzip)',
 });
-export const ANOTATO_MORFON = 11;
+export const ANOTATO_MORFON = 12;
 
 const MIME = /['"`]((?:image|application|text|model|audio|video|font)\/[a-z0-9.+-]+)['"`]/gi;
 const ACCEPT = /\baccept\s*=\s*["']([^"']*)["']/g;
@@ -137,7 +138,7 @@ test('ADR-0004 μορφές: ο κατάλογος έχει πρότυπο, χρ
   const xrisi = new Set(morfes(kodikasSelidas()).map(e => e.morfi));
   assert.ok(Object.keys(MORFES).length <= ANOTATO_MORFON);
   for (const [m, protypo] of Object.entries(MORFES)) {
-    assert.match(protypo, /(?:ISO|ECMA|RFC|BCF)/, `${m}: λείπει το πρότυπο`);
+    assert.match(protypo, /(?:ISO|ECMA|RFC|BCF|W3C)/, `${m}: λείπει το πρότυπο`);
     assert.ok(xrisi.has(m), `${m}: δεν χρησιμοποιείται πια· βγάλ' το από τον κατάλογο`);
   }
 });
