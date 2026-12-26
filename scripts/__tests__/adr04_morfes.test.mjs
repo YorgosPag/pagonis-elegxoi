@@ -24,10 +24,11 @@ export const MORFES = Object.freeze({
   'image/png': 'ISO/IEC 15948 (PNG)',
   'image/jpeg': 'ISO/IEC 10918 (JPEG, εικόνα μέσα στο PDF)',
   'image/svg+xml': 'W3C SVG 1.1 (φύλλα της άδειας, ADR-0019)',
+  'font/woff2': 'W3C WOFF 2.0 (γράμματα της σελίδας, ADR-0020)',
   'application/pdf': 'ISO 32000 (PDF)',
   'application/octet-stream': 'RFC 2046 (γενικός τύπος για κατέβασμα του .bcfzip)',
 });
-export const ANOTATO_MORFON = 12;
+export const ANOTATO_MORFON = 13;
 
 const MIME = /['"`]((?:image|application|text|model|audio|video|font)\/[a-z0-9.+-]+)['"`]/gi;
 const ACCEPT = /\baccept\s*=\s*["']([^"']*)["']/g;
