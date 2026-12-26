@@ -59,7 +59,7 @@ test('η σελίδα μελέτης ανοίγει τον v3 με στυλ «Σ
 test('ένας κώδικας στρώσεων για τον v3 και για το παλιό σχηματικό (όχι αντίγραφο)', () => {
   const html = ana('public/meleti.html');
   assert.equal(html.split('const stroseisMeletis=(T,IN,PL,G3,ktirio,opt={})=>{').length - 1, 1);
-  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null,{xorisFylla:true})'), 'στον v3: χωρίς κτίριο από το αντίγραφο και χωρίς εικονικά φύλλα');
+  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null,{xorisFylla:true,d})'), 'στον v3: χωρίς κτίριο από το αντίγραφο και χωρίς εικονικά φύλλα');
   assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,null)'), 'στο εφεδρικό σχηματικό: επίσης χωρίς κτίριο');
   assert.equal(html.split('CURK=FKEY(f)').length - 1, 1, 'τα έπιπλα του 3D χτίζονται σε ένα μόνο σημείο');
 });

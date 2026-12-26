@@ -10,6 +10,7 @@
 // (geo.ylika), και τονίζεται με την επιλογή του v3. Ό,τι δεν βρίσκεται το λέει μήνυμα· δεν τονίζεται άσχετο
 // στοιχείο που απλώς πέφτει μέσα στο κουτί της γραμμής. Το THREE εγχέεται (ένα three ανά σκηνή).
 import { kameraEstiasis, deseEsc } from './estiasi_evrimatos.js';
+import { omadaEpipedouTou } from './epipeda_stroseon.js';
 
 /** Αδιαφάνεια των άλλων στοιχείων των στρώσεων (ίδια με το παλιό 3D της σελίδας). */
 export const ADIAFANEIA_ALLON = 0.12;
@@ -106,9 +107,12 @@ export function vresStoxousIfc({ v3, plaisio, orofos = v3?.trexonOrofos, geo = n
 export function vresStoxous({ THREE, riza, i, titlos = () => undefined, geo = null } = {}) {
   if (!THREE || !riza || i == null) return [];
   const t = titlos(i), pad = geo?.pad ?? PERITHORIO_EK;
-  const meroi = [];
-  riza.traverse(o => { if (o.isMesh && o.userData?.i != null && orato(o)) meroi.push(o); });
-  const mesa = (o, p) => { const k = koutiSeRiza(THREE, o, riza); return !!k && mesaSto(k, geo, p); };
+  const ola = [];
+  riza.traverse(o => { if (o.isMesh && o.userData?.i != null && orato(o)) ola.push(o); });
+  // ADR-0024: μόνο στο επίπεδο του στοιχείου· αλλιώς ο ίδιος τίτλος του πάνω ορόφου, στο ίδιο x, y, θα τονιζόταν κι αυτός
+  const epipedo = omadaEpipedouTou(ola.find(o => o.userData.i === i));
+  const meroi = ola.filter(o => omadaEpipedouTou(o) === epipedo);
+  const mesa = (o, p) => { const k = koutiSeRiza(THREE, o, epipedo ?? riza); return !!k && mesaSto(k, geo, p); };
   const stoxoi = meroi.filter(o => {
     const j = o.userData.i;
     if (j === i) return true;
@@ -120,7 +124,7 @@ export function vresStoxous({ THREE, riza, i, titlos = () => undefined, geo = nu
   if (geo.mt || zitaIfc(geo) || Math.max(bb[2] - bb[0], bb[3] - bb[1]) > MEGISTO_KOUTI_EK) return [];
   return meroi.filter(o => {
     if (STROSEIS_XORIS_STOXO.has(o.userData.l ?? '') || !mesa(o, p)) return false;
-    const k = koutiSeRiza(THREE, o, riza);
+    const k = koutiSeRiza(THREE, o, epipedo ?? riza);
     return k[0] >= bb[0] - p && k[1] >= bb[1] - p && k[2] <= bb[2] + p && k[3] <= bb[3] + p;
   });
 }

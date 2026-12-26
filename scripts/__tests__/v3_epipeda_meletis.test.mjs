@@ -23,7 +23,8 @@ test('ίδιος όροφος με άλλη γραφή: «05» του IFC = «5�
 
 test('μελέτη του επιπέδου: το ζητούμενο, αλλιώς το κατώτερο· χωρίς epipeda μένει όπως ήταν', () => {
   assert.equal(epilexeEpipedo(MEZONETA, '3').meleti.arithmos, 'Σ-ΚΜ-02');
-  assert.deepEqual(epilexeEpipedo(MEZONETA, '03').meleti.epipeda, [{ orofos: '02', onoma: '2ος' }, { orofos: '03', onoma: '3ος' }]);
+  const { epipeda: _, ...KATO } = MEZONETA;
+  assert.deepEqual(epilexeEpipedo(MEZONETA, '03').meleti.epipeda, [{ orofos: '02', onoma: '2ος', meleti: KATO }, { orofos: '03', onoma: '3ος' }], 'μαζί με τη μελέτη του άλλου επιπέδου, για το 3D (ADR-0024)');
   for (const z of [null, '', '2', '99']) {
     const r = epilexeEpipedo(MEZONETA, z);
     assert.equal(r.meleti, MEZONETA); assert.equal(r.trexon, '02');
