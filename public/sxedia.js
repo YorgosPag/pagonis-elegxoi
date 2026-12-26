@@ -2,6 +2,19 @@
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από το ευρετήριο γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
 import { KATASTASEIS, metrisi, omades } from './sxedia-koina.js';
 
+/**
+ * Οι εντολές της σελίδας για την κοινή γραμμή εργαλείων (v3/grammi_ergaleion.js), στο σχήμα του v3/mitroo_entolon.js: ίδια έννοια,
+ * ίδιο εικονίδιο με τις άλλες σελίδες (ADR-0017). Το «+» και το «−» μένουν σύμβολα, όπως στην κάτοψη των ελέγχων.
+ */
+export const ENTOLES_SXEDION = Object.freeze([
+  { id: 'sx-lista', onoma: 'Λίστα σχεδίων', eikonidio: 'logout', etiketa: 'panta', epiloges: ['#piso'], syntomefsi: null, perigrafi: 'Πίσω σε όλα τα σχέδια της άδειας.' },
+  { id: 'sx-prosarmogi', onoma: 'Προσαρμογή', eikonidio: 'arrows-maximize', etiketa: 'panta', epiloges: ['#prosarmogi'], syntomefsi: { gramma: 'F', pigi: 'grammi' }, perigrafi: 'Όλο το φύλλο στην οθόνη.' },
+  { id: 'sx-ektyposi', onoma: 'Εκτύπωση / PDF', eikonidio: 'file-export', etiketa: 'panta', epiloges: ['#ektyposi'], syntomefsi: null, perigrafi: 'Το φύλλο στο μέγεθος χαρτιού του.' },
+  { id: 'sx-lipsi', onoma: 'Λήψη SVG', eikonidio: 'device-floppy', etiketa: 'panta', epiloges: ['#lipsi'], syntomefsi: null, perigrafi: 'Το αρχείο του σχεδίου στον υπολογιστή σου.' },
+].map(Object.freeze));
+/** Τα κουμπιά που θέλουν ανοιχτό σχέδιο (όχι ο διακόπτης «Ετικέτες», που ζει στην ίδια γραμμή). */
+export const KOUMPIA_FYLLOU = '#mikrotera,#megalytera,#prosarmogi,#ektyposi';
+
 function st(doc, tag, klasi, keimeno) {
   const e = doc.createElement(tag);
   if (klasi) e.className = klasi;

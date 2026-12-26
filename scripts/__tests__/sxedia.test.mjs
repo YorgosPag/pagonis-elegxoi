@@ -10,7 +10,9 @@ import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { EIDI, KATASTASEIS, ORIO_INDEX, ORIO_SVG, SXEDIO_ID, aitiaArnisisSvg, diastaseisSvg, egkyroId, elegxosIndex, metrisi, omades } from '../../public/sxedia-koina.js';
-import { cssEktyposis, imerominia, lista, stoixeia } from '../../public/sxedia.js';
+import { cssEktyposis, ENTOLES_SXEDION, imerominia, lista, stoixeia } from '../../public/sxedia.js';
+import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
+import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { dyoDaktyla, metakinise, neoMegethos, oriaFyllou, prosarmogi } from '../../public/sxedia-provoleas.js';
 import { diafores, etoimase } from '../sxedia.mjs';
 
@@ -243,4 +245,13 @@ test('σελίδα: το SVG μόνο ως <img> από blob, ποτέ ως mark
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
   for (const [, id] of ana('public/sxedia-fortotis.js').matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.has(id), `λείπει το #${id}`);
   assert.deepEqual(Object.keys(KATASTASEIS), ['etoimo', 'proxeiro', 'leipei']);
+});
+
+test('ADR-0017: οι εντολές της σελίδας έχουν το σχήμα του μητρώου, εικονίδια του sprite και ίδιο εικονίδιο με την ίδια έννοια', () => {
+  const eik = id => MITROO.find(x => x.id === id).eikonidio, sx = id => ENTOLES_SXEDION.find(x => x.id === id).eikonidio;
+  for (const x of ENTOLES_SXEDION) {
+    assert.deepEqual(Object.keys(x), Object.keys(MITROO[0]), x.id);
+    assert.ok(EIKONIDIA[x.eikonidio], x.eikonidio);
+  }
+  assert.deepEqual([sx('sx-prosarmogi'), sx('sx-ektyposi'), sx('sx-lipsi'), sx('sx-lista')], [eik('zoom-olo'), eik('exagogi'), eik('apothikefsi'), eik('exodos-mesa')]);
 });
