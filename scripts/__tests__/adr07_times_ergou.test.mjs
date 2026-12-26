@@ -46,7 +46,9 @@ const onomaEllinika = l => (l.match(/[\p{Script=Greek}\p{M}]{4,}/gu) || []).some
 // ---- GlobalId του IFC ----
 /** 22 χαρακτήρες base64 του IFC, με πεζά και κεφαλαία. Το πραγματικό δεν ξεχωρίζει από τυχαίο συνθετικό, γι' αυτό το
  *  συνθετικό οφείλει να φαίνεται: 6+ γράμματα ή 6+ ψηφία στη σειρά (0aBcDeF…, 0123456…), ανεξάρτητα από ό,τι παρεμβάλλεται. */
-const GID = /(?<![\w$/+=.-])[0-3](?=[\w$]*[a-z])(?=[\w$]*[A-Z])[\w$]{21}(?![\w$/+=])/g;
+const GID = /(?:(?<![\w$+.-])|(?<=%[0-9A-F]{2}))[0-3](?=[\w$]*[a-z])(?=[\w$]*[A-Z])[\w$]{21}(?![\w$+=])/g;
+/** Κείμενο base64 που δηλώνεται ως τέτοιο (integrity, data:): το «/» μέσα του δεν είναι διαδρομή. */
+const VASI64 = /(?:sha\d{3}-|base64,)[\w+/]+=*/g;
 const stiSeira = x => [1, -1].some(v => [...x].reduce(([n, max], c, i) => {
   const m = i && c.charCodeAt(0) - x.charCodeAt(i - 1) === v ? n + 1 : 1;
   return [m, Math.max(max, m)];
@@ -61,7 +63,7 @@ export const MORFES = Object.freeze({
   email: l => [...l.matchAll(EMAIL)].some(m => !synthEmail(m[1], m[2])),
   tilefono: l => [...l.matchAll(TIL)].some(m => !synthTil(m[1] ?? m[2])),
   onoma: onomaEllinika,
-  globalid: l => (l.match(GID) || []).some(g => !synthGid(g)),
+  globalid: l => (l.replace(VASI64, '').match(GID) || []).some(g => !synthGid(g)),
 });
 
 /** Εξαιρέσεις {αρχείο: {logos, morfes}}: μόνο αυτές οι μορφές, σε αυτό το αρχείο. Ο κατάλογος μόνο μικραίνει. */
@@ -97,6 +99,7 @@ test('vreSeKeimeno: πιάνει κάθε μορφή', () => {
     [`tel:+30${til.join('')}`, 'tilefono'], [`τηλ. ${til.join('')}`, 'tilefono'], [til.join(' '), 'tilefono'], [`${til[0]} ${til[1]}${til[2]}`, 'tilefono'],
     [['694', '7', '65', '4321'].join('').replace(/^(...)(...)/, '$1 $2 '), 'tilefono'],
     [`gid: '${gidTyxaio}'`, 'globalid'], [`IFCWALL('${gidTyxaio}',#5)`, 'globalid'],
+    ...['?gid=G', 'gid=G', '/G', 'https://dokimi.example/s/G/thema', '?a=1&gid=G&b=2', '#G', '?epistrofi=%2Fs%3Fgid%3DG'].map(k => [k.replace('G', () => gidTyxaio), 'globalid']),
   ]) assert.deepEqual(vreSeKeimeno(k), [{ grammi: 1, morfi }], k);
   assert.deepEqual(vreSeKeimeno(`α\n{ lat: ${fi} }`), [{ grammi: 2, morfi: 'gewgrafiki' }]);
 });
@@ -106,7 +109,8 @@ test('vreSeKeimeno: δεν πιάνει συνθετικά, πόλη, σταθε
     's * 16807 % 2147483647', 'zIndex: 2147483000', 'rgb 200 100 300', '#123456 και 4100000', papaki('a', 'b.gr'), papaki('melos', 'dokimi.example'),
     papaki('x', 'example.com'), papaki('onoma', 'gmail.com'), `${papaki('git', 'github.com')}:allos/apothetirio.git`, 'three@0.170.0', 'tel:+306900000000', '+30 210 000 0000', '690 000 0000', '2026-12-25 19:26',
     'το ΑΦΜ λείπει', 'κολόνα και κολοβό',
-    "gid: '1aB2cD3eF4gH5iJ6kL7mN8'", "'0123456789abcdefABCDEF'", 'IfcRelContainedInSpatialStructure', '1123456789012345678901']) assert.deepEqual(vreSeKeimeno(k), [], k);
+    "gid: '1aB2cD3eF4gH5iJ6kL7mN8'", '?gid=1aB2cD3eF4gH5iJ6kL7mN8', 'gid=1aB2cD3eF4gH5iJ6kL7mN8', '/1aB2cD3eF4gH5iJ6kL7mN8',
+    `"integrity": "sha512-ab+c/${gidTyxaio.replace(/[$_]/g, 'x')}/dE=="`, `url(data:font/woff2;base64,d09G/${gidTyxaio.replace(/[$_]/g, 'x')}/AA=)`, "'0123456789abcdefABCDEF'", 'IfcRelContainedInSpatialStructure', '1123456789012345678901']) assert.deepEqual(vreSeKeimeno(k), [], k);
 });
 
 test('όνομα έργου με ελληνικά: βρίσκεται από τη μεταγραφή, με τόνους, κεφαλαία και πτώσεις', () => {
