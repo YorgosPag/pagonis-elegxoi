@@ -29,7 +29,10 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await iremia3D(s);
     const { orato, ...clip } = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return {x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: b.height, scale: 1, orato: b.top >= 0 && b.bottom <= innerHeight};`);
     assert.ok(orato, 'ο canvas χωρά ολόκληρος στην οθόνη');
-    return (await s.cdp('Page.captureScreenshot', { format: 'png', clip })).data;
+    // τα κουμπιά πάνω από τον canvas έξω από τη λήψη: ο browser ξανασχεδιάζει τις γωνίες τους με διαφορά 1/255, ανάλογα με το τι προηγήθηκε
+    const fanera = v => s.trexe(`document.querySelector('.v3z').style.visibility = '${v}'; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));`);
+    await fanera('hidden');
+    try { return (await s.cdp('Page.captureScreenshot', { format: 'png', clip })).data; } finally { await fanera(''); }
   };
   try {
     await s.perimene(ETOIMO);
