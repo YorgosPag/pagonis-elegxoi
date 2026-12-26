@@ -350,7 +350,8 @@
   text-align:start;font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:transparent
 }
 .k-ep-k,.k-ep-ck{flex:1 1 auto;min-width:0}
-.k-ep-ck{font-weight:var(--fw-semibold)}
+/* Στενά κενά: η μεγαλύτερη λέξη («τηλεπικοινωνίες») χωρά και με τα φαρδύτερα γράμματα του συστήματος, όσο δεν έχει φορτώσει το Inter. */
+.k-ep-ck{gap:3px;padding-inline:2px;font-weight:var(--fw-semibold)}
 .k-ep-rola>.k-ep-k{width:100%}
 .k-ep-velos{flex:none;width:24px;justify-content:center;padding:0}
 .k-ep-v{display:inline-flex;transition:transform .15s}
