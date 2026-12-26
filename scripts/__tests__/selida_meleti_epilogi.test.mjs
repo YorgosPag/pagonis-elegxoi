@@ -56,6 +56,19 @@ test('3D μελέτης: έπιπλο = ίδια επιλογή με το IFC (�
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.perimene(`!__v3.epilogi.epilegmena().length`, 'Escape: καμία επιλογή');
 
+    // μετά από κλικ σε έπιπλο το πρώτο δεξί σύρσιμο μετακινεί αμέσως την κάμερα· η επιλογή μένει
+    await klik(p);
+    const stoxos = () => s.trexe(`return __v3.kamera.katastasi().stoxos;`), st0 = await stoxos();
+    await pontiki('mousePressed', p, { button: 'right', buttons: 2, clickCount: 1 });
+    for (const dx of [20, 40]) await pontiki('mouseMoved', [p[0] + dx, p[1]], { button: 'right', buttons: 2 });
+    await pontiki('mouseReleased', [p[0] + 40, p[1]], { button: 'right', clickCount: 1 });
+    await yp(300);
+    const st1 = await stoxos();
+    assert.ok(Math.hypot(...st0.map((v, i) => v - st1[i])) > 0.05, 'η κάμερα μετακινήθηκε');
+    assert.equal(await epilegmena(), TRAPEZI);
+    await s.trexe(`__v3.epilogi.katharise();`);
+    await kamera([-3, 5.5, 2.5], PANO);
+
     // 3. απομόνωση: το παράθυρο δείχνει μόνο αυτό· «Μόνο αυτό» κρύβει και τα υπόλοιπα της μελέτης και το IFC
     await klik(p);
     assert.equal(await s.trexe(`const n = __v3.apomonose(); __v3.apomonosi().kleise(); return n;`), 1);
@@ -67,5 +80,30 @@ test('3D μελέτης: έπιπλο = ίδια επιλογή με το IFC (�
     await kamera([-9, 3.5, -1.6], [-3, 3.5, -1.6]);
     await klik(await stinOthoni(plegma((a, b) => [-3.6, 3.05 + 0.65 * a, -1.2 - 0.8 * b])));
     assert.equal(await epilegmena(), 'ΤΟΙΧΟΣ_2_2');
+
+    // 5. μεικτή επιλογή: Ctrl+κλικ στο έπιπλο πάνω από τον τοίχο → μετρητής 2, η απομόνωση δείχνει και τα δύο, Escape καθαρίζει
+    await kamera([-3, 5.5, 2.5], PANO);
+    const p2 = await stinOthoni(plegma((a, b) => [-3.6 + 1.2 * a, 3.76, -1.2 - 0.8 * b]));
+    for (const [t, e] of [['mouseMoved', {}], ['mousePressed', { button: 'left', buttons: 1, clickCount: 1 }], ['mouseReleased', { button: 'left', clickCount: 1 }]]) await pontiki(t, p2, { ...e, modifiers: 2 });
+    await yp(100);
+    assert.equal(await epilegmena(), `${TRAPEZI},ΤΟΙΧΟΣ_2_2`);
+    assert.match(await s.trexe(`return [...document.querySelectorAll('[role=status]')].map(e => e.textContent).join('|');`), /(^|\|)2 επιλεγμένα/);
+    assert.equal(await s.trexe(`const n = __v3.apomonose(); __v3.apomonosi().kleise(); return n;`), 2);
+    await pontiki('mouseMoved', [2, 2]);   // η ανοιχτή υπόδειξη παίρνει το πρώτο Escape, όπως και στο IFC
+    await s.perimene(`[...document.querySelectorAll('.v3-perasma-info')].every(e => e.hidden)`, 'η υπόδειξη έκλεισε');
+    for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await s.perimene(`!__v3.epilogi.epilegmena().length`, 'Escape: κενή μεικτή επιλογή');
+
+    // 6. επιλογή με παράθυρο (Shift + σύρσιμο γύρω από το τραπέζι): το πιάνει
+    const gyro = await s.trexe(`const { camera, renderer } = __v3.eswteriko, b = renderer.domElement.getBoundingClientRect(), P = [];
+      for (const x of [-3.6, -2.4]) for (const y of [3, 3.75]) for (const z of [-1.2, -2]) { const v = camera.position.clone().set(x, y, z).project(camera); P.push([b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]); }
+      const X = P.map(q => q[0]), Y = P.map(q => q[1]); return [Math.min(...X) - 8, Math.min(...Y) - 8, Math.max(...X) + 8, Math.max(...Y) + 8];`);
+    const [a, b] = [[gyro[0], gyro[1]], [gyro[2], gyro[3]]], shift = { modifiers: 8 };
+    await pontiki('mouseMoved', a, shift);
+    await pontiki('mousePressed', a, { button: 'left', buttons: 1, clickCount: 1, ...shift });
+    for (const t of [0.5, 1]) await pontiki('mouseMoved', [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], { button: 'left', buttons: 1, ...shift });
+    await pontiki('mouseReleased', b, { button: 'left', clickCount: 1, ...shift });
+    await yp(100);
+    assert.ok((await epilegmena()).split(',').includes(TRAPEZI), 'το παράθυρο πιάνει το έπιπλο');
   } finally { await s.kleise(); }
 });

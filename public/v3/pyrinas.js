@@ -15,6 +15,7 @@ import { gemisma } from './gemisma.js';
 import { ploigisi } from './ploigisi.js';
 import { epilogi } from './epilogi.js';
 import { eggrafiStroseon } from './eggrafi_stroseon.js';
+import { seiraMeStroseis } from './epilogi_stroseon.js';
 import { oratotita } from './oratotita.js';
 import { tomes } from './tomes.js';
 import { fantasmata } from './fantasmata.js';
@@ -335,8 +336,7 @@ export function dimiourgia(canvas, r = {}) {
     }
     if (!xena || !ctx.xena.size) return [...stinTomi, ...ap];
     const ksena = [...ctx.xena.values()].flatMap(r => r.xtypimata(raycaster)).filter(h => plana.every(p => p.distanceToPoint(h.simeio) >= -1e-4));
-    // η ετικέτα ύψους ζωγραφίζεται πάνω από όλα (χωρίς έλεγχο βάθους) ⇒ προηγείται, όπως τη βλέπει ο θεατής
-    return [...ksena.filter(h => h.etiketa), ...[...stinTomi, ...ap, ...ksena.filter(h => !h.etiketa)].sort((a, b) => a.apostasi - b.apostasi)];
+    return seiraMeStroseis([...stinTomi, ...ap], ksena);
   };
   const lodTora = () => { const v = ctx.emfanisi.lod.uLod.value; return { apo: v.x, eos: v.y }; };
   ctx.ndc = (clientX, clientY) => new THREE.Vector2(...ypologismosNdc(canvas, clientX, clientY));

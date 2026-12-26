@@ -13,6 +13,8 @@ const { oratotita } = await import('../../public/v3/oratotita.js');
 const { KANALI } = await import('../../public/v3/ylika.js');
 const { keimenoPerasmatos } = await import('../../public/v3/logiki.js');
 const { skiniApomonosis } = await import('../../public/v3/parathyro_apomonosis.js');
+const { seiraMeStroseis, ANOXI_EPAFIS } = await import('../../public/v3/epilogi_stroseon.js');
+const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
 const { plaisioMeleti3d } = await import('../../public/v3/meleti3d_selida.js');
 
 const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -175,4 +177,62 @@ test('σελίδα: το τρέχον της κοινής επιλογής δί�
   assert.equal(epil.perigrapse({ i: 10, o: null, l: 'epipla_e', kouti: [0, 0, 120, 80, 1, 76] }).n, 'Τίτλος σελίδας');
   p.deixe(false); assert.equal(goneas.children[0].hidden, true, 'Αναπτύγματα: ο v3 κρύβεται');
   p.deixe(true); assert.equal(goneas.children[0].hidden, false, 'ξανά 3D: χωρίς δεύτερο άνοιγμα');
+});
+
+test('σειρά: τοίχος μπροστά κρύβει το έπιπλο, τζάμι μπροστά όχι· επαφή με τοίχο μέσα στην ανοχή· η ετικέτα πρώτη', () => {
+  const h = (k, apostasi, x = {}) => ({ k, apostasi, ...x }), seira = (ifc, st) => seiraMeStroseis(ifc, st).map(x => x.k).join();
+  const E = h('epiplo', 3), T = h('toixos', 2), D = h('dapedo', 4), G = h('tzami', 1, { tzami: true });
+  assert.equal(seira([T, D], [E]), 'toixos,epiplo,dapedo');
+  assert.equal(seira([G, D], [E]), 'epiplo,tzami,dapedo', 'μέσα από το τζάμι το κλικ πιάνει το έπιπλο');
+  assert.equal(seira([G, T], [E]), 'tzami,toixos,epiplo', 'τζάμι και μετά τοίχος: το έπιπλο μένει πίσω');
+  assert.equal(seira([h('toixos', 3 - ANOXI_EPAFIS / 2)], [E]), 'epiplo,toixos', 'έπιπλο που ακουμπά στον τοίχο');
+  assert.equal(seira([h('toixos', 3 - ANOXI_EPAFIS * 2)], [E]), 'toixos,epiplo');
+  assert.equal(seira([T], [E, h('etiketa', 9, { etiketa: true })]), 'etiketa,toixos,epiplo');
+  assert.equal(seira([G, D], []), 'tzami,dapedo', 'χωρίς έπιπλο η σειρά του IFC δεν αλλάζει');
+});
+
+test('μία επιλογή: κλικ σε IFC ή στο κενό σβήνει το έπιπλο και αντίστροφα, κάθε φορά με το ίδιο συμβάν «epilogi»', () => {
+  const { rec } = eggrafi(), { ctx, klik, api, toixos } = pyrinas(rec), id = idTou(rec, 10), T = { orofos: '1', id: 0, k: '1#0', simeio: new THREE.Vector3() }, plithi = [];
+  ctx.ev.on('epilogi', p => plithi.push(p?.plithos ?? 0));
+  const epil = () => [rec.kat.get(id, KANALI.epilogi), toixos.kat.get(0, KANALI.epilogi)];
+  klik([xt(rec, id)]); assert.deepEqual(epil(), [true, false]);
+  klik([T]); assert.deepEqual(epil(), [false, true]);
+  klik([xt(rec, id)]); assert.deepEqual(epil(), [true, false]);
+  klik([T], { ctrlKey: true }); assert.deepEqual(epil(), [true, true]);
+  klik([], { ctrlKey: true }); assert.deepEqual(epil(), [true, true], 'Ctrl στο κενό: τίποτα');
+  klik([]); assert.deepEqual(epil(), [false, false]);
+  assert.deepEqual(plithi, [1, 1, 1, 2, 0]);
+});
+
+test('Απομόνωση: ίδιο χρώμα με το κύριο 3D, χωρίς να αγγίξει τη γεωμετρία ή το υλικό του επίπλου', () => {
+  const { rec, m } = eggrafi(), { ctx } = pyrinas(rec), geo = m.trapezi.geometry, yliko = m.trapezi.material;
+  const s = skiniApomonosis({ get: o => ctx.FL.get(o) ?? ctx.xena.get(o) }, [{ orofos: OROFOS_STROSEON, id: idTou(rec, 10) }]);
+  const meli = s.scene.children.filter(o => o.isMesh);
+  assert.equal(meli.length, 1);
+  assert.notEqual(meli[0].geometry, geo);
+  assert.equal(meli[0].material.color.getHexString(), yliko.color.getHexString());
+  s.apothesi();
+  assert.ok(geo.getAttribute('position'));
+  assert.equal(m.trapezi.geometry, geo); assert.equal(m.trapezi.material, yliko);
+});
+
+test('κλικ σε έπιπλο: το pointerup φτάνει στο πραγματικό OrbitControls· η επόμενη μετακίνηση με δεξί σύρσιμο δεν χάνεται', () => {
+  const { rec } = eggrafi(), { ctx } = pyrinas(rec), id = idTou(rec, 10);
+  const cv = Object.assign(new EventTarget(), { style: {}, clientWidth: 200, clientHeight: 100, ownerDocument: { addEventListener() {} }, getRootNode() { return this; },
+    setPointerCapture() {}, releasePointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }) });
+  ctx.canvas = cv; ctx.xtypimata = [xt(rec, id)];
+  const { api } = epilogi(ctx), camera = new THREE.PerspectiveCamera(50, 2, 0.1, 100);
+  camera.position.set(0, 6, 0.01);
+  const oc = new OrbitControls(camera, cv); oc.target.set(0, 0.5, 0); oc.update();
+  const steile = (t, e) => cv.dispatchEvent(Object.assign(new Event(t), { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 0, ctrlKey: false, metaKey: false, shiftKey: false, clientX: 100, clientY: 50, ...e }));
+  steile('pointerdown', { buttons: 1 }); steile('pointerup', {});
+  assert.deepEqual(api.epilegmena(), [{ orofos: OROFOS_STROSEON, id }]);
+  assert.equal(oc._pointers.length, 0, 'το OrbitControls έκλεισε το πάτημα');
+  const prin = oc.target.clone();
+  steile('pointerdown', { pointerId: 2, button: 2, buttons: 2 });
+  steile('pointermove', { pointerId: 2, button: -1, buttons: 2, clientX: 140 });
+  assert.ok(oc.target.distanceTo(prin) > 1e-6, 'η πρώτη μετακίνηση κινεί την κάμερα');
+  steile('pointerup', { pointerId: 2, button: 2, clientX: 140 });
+  assert.equal(api.epilegmena().length, 1, 'το δεξί σύρσιμο δεν αλλάζει την επιλογή');
+  oc.dispose();
 });

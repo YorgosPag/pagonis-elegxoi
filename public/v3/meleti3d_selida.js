@@ -19,6 +19,7 @@ import { dedomena3d } from './dedomena3d.js';
 import { geoApoIndex } from './ilios.js';
 import { apofygiEtiketon3d, apofygiGrammis } from './epikalypseis.js';
 import { estiasiEvrimatos3d } from './estiasi_evrimatos.js';
+import { fantasma3d } from './fantasma_meletis.js';
 import { syndesePanel } from './panel_meletis.js';
 import { valeStiGonia } from './gonia_elegxon.js';
 import { fyllaKinitou } from './fylla_kinitou.js';
@@ -218,7 +219,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null, elegxoi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null, pinakes = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, gyrnaSelidas = [], fyl = null, pan = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, fan = null, gyrnaSelidas = [], fyl = null, pan = null;
   /** ΕΠΙΚ-3D-01: τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
     if (on && !gyrnaSelidas.length && pl) {
@@ -335,9 +336,12 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       ? (t => ({ n: titlos(i) || t, typos: t }))(perigrafiSimeiou(o).titlos) : perigrapse({ ...x, titlos: titlos(i) })) });
     apot.plaisio = p; apot.stroseis = omada; apot.THREE = THREE;
     const cv = apot.v3.eswteriko?.renderer?.domElement;
-    if (typeof otanEpilogi === 'function') {
-      apot.xeEpilogi = apot.v3.on?.('epilogi', e => { const i = e?.orofos === OROFOS_STROSEON ? e.stoixeio?.i : null; if (i != null) otanEpilogi(i); });
-    }
+    apot.xeEpilogi = apot.v3.on?.('epilogi', e => {
+      const i = e?.orofos === OROFOS_STROSEON ? e.stoixeio?.i : null;
+      if (i == null) return;
+      fan?.api.katharise();   // νέο κλικ σε έπιπλο: τέλος του «Δείξε στο 3D»
+      if (typeof otanEpilogi === 'function') otanEpilogi(i);
+    });
     if (cv) apot.xeEtiketes = deseApofygiEtiketon(cv, THREE, omada, apot.v3);
     // ΣΗΜΕΙΑ-HOVER-01: λαβές του κουτιού τομής και σημεία Η/Μ: υπόδειξη στο πέρασμα + υπόμνημα χρωμάτων
     if (cv) apot.simeia = deseSimeia3d(cv, { perigrafi, sxediase: () => apot.v3.sxediase?.(),
@@ -436,6 +440,22 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       est ??= estiasiEvrimatos3d({ THREE: apot.THREE, v3: v, plaisio: apot.plaisio, omada: apot.stroseis });
       if (!f) { est.katharise(); return true; }
       return est.deixe(f);
+    },
+    /** ΜΕΛ-ΕΠΙΛ-02: «Δείξε στο 3D» στοιχείου της στήλης (fantasma_meletis.js): έντονο, τα άλλα ημιδιάφανα, το IFC σε
+     *  X-ray, κάμερα πάνω του. s = {i, titlos(j), geo: {bb, y0, y1, pad, mt, gids, ylika}}· fantasma(null) επαναφέρει. Esc επαναφέρει.
+     *  otanKatharistei() = η σελίδα κρύβει το κουμπί επιστροφής. → πόσα μέρη τονίστηκαν (0 = μόνο εστίαση), null αν
+     *  δεν δείχνεται τίποτα, false αν το 3D ή οι στρώσεις δεν είναι έτοιμα. */
+    fantasma(s, { otanKatharistei = null } = {}) {
+      if (!s) { fan?.api.katharise(); return true; }
+      const v = v3();
+      if (!v || !apot?.stroseis || !apot.THREE) return false;
+      if (fan?.omada !== apot.stroseis) {
+        fan?.api.katastrofi();
+        fan = { omada: apot.stroseis, otan: null, api: fantasma3d({ THREE: apot.THREE, v3: v, plaisio: apot.plaisio, orofos: apot.orofos, omada: apot.stroseis, doc, otanKatharistei: () => fan?.otan?.() }) };
+      }
+      fan.otan = otanKatharistei;
+      if (v.epilogi?.epilegmena?.().some(k => k.orofos === OROFOS_STROSEON)) v.epilogi.katharise();   // δείχνεται το στοιχείο της στήλης, όχι το επιλεγμένο
+      return fan.api.deixe(s);
     },
     /** «Γενική» της «Όψης τοίχου»: εστίαση στον όροφο που φαίνεται (v3.kamera.estiasi). */
     geniki() { const k = v3()?.kamera; if (!k) return false; k.estiasi(); return true; },

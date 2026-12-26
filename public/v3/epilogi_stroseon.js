@@ -27,3 +27,18 @@ export function einaiOrato(o) {
   for (let x = o; x; x = x.parent) if (x.visible === false) return false;
   return true;
 }
+
+/** Ανοχή (μ.) στη σύγκριση με το IFC: έπιπλο που ακουμπά σε τοίχο ή δάπεδο δεν χάνεται από το σφάλμα της κοινής όψης. */
+export const ANOXI_EPAFIS = 0.02;
+/**
+ * Τα χτυπήματα του IFC και των στρώσεων με τη σειρά που τα βλέπει ο θεατής: απόσταση, με δύο εξαιρέσεις. Η ετικέτα ύψους
+ * προηγείται (ζωγραφίζεται πάνω από όλα). Τζάμι μπροστά από έπιπλο έρχεται αμέσως μετά από αυτό: το έπιπλο φαίνεται μέσα
+ * από το τζάμι, άρα το κλικ το πιάνει. Αδιαφανές στοιχείο μπροστά κρύβει κανονικά.
+ */
+export function seiraMeStroseis(ifc, stroseis, anoxi = ANOXI_EPAFIS) {
+  const thesi = h => h.apostasi - (stroseis.includes(h) ? anoxi : 0);
+  const ola = [...ifc, ...stroseis.filter(h => !h.etiketa)].sort((a, b) => thesi(a) - thesi(b));
+  const proto = ola.findIndex(h => !h.tzami);
+  if (proto > 0 && stroseis.includes(ola[proto])) ola.unshift(...ola.splice(proto, 1));
+  return [...stroseis.filter(h => h.etiketa), ...ola];
+}

@@ -295,7 +295,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
   if (!egg?.createElement) throw new TypeError('parathyroApomonosis: χρειάζεται eggrafo (epiloges.eggrafo = το document της σελίδας)');
   const win = egg.defaultView || {};
   const PR_MAX = epiloges.pixelRatioMax ?? 1.5;
-  let karfitsomeno = !!epiloges.karfitsomeno, synolo = [], panel = null, k = null, thesi = null;
+  let karfitsomeno = !!epiloges.karfitsomeno, synolo = [], panel = null, k = null, thesi = null, prinEstiasi = null;
 
   const xromata = () => {
     const x = typeof epiloges.xromata === 'function' ? epiloges.xromata() : epiloges.xromata || {};
@@ -429,14 +429,17 @@ export function parathyroApomonosis(v3, epiloges = {}) {
   }
   function anoixe(lista) {
     const l = Array.isArray(lista) ? lista : v3.epilogi?.epilegmena?.() || [];
-    if (!k) { k = ftiaxe(); panel = k.div; }
+    if (!k) { k = ftiaxe(); panel = k.div; prinEstiasi = panel.ownerDocument?.activeElement ?? null; }
     const n = k.xtise(l.map(x => ({ orofos: String(x.orofos), id: Number(x.id) })));
     panel.focus?.({ preventScroll: true });
     return n;
   }
   function kleise() {
     if (!k) return false;
+    const ixe = !!panel.contains?.(panel.ownerDocument?.activeElement);
     k.katastrofi(); k = null; panel = null; synolo = [];
+    if (ixe && prinEstiasi?.isConnected) prinEstiasi.focus?.({ preventScroll: true });   // πίσω εκεί που ήταν: το Escape ξαναφτάνει στο 3D
+    prinEstiasi = null;
     epiloges.onKleisimo?.();
     return true;
   }
