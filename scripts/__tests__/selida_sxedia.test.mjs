@@ -80,6 +80,7 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     const orati = () => s.trexe(`const o = id => document.getElementById(id).getBoundingClientRect().height > 0;
       return [o('lista'), o('provoli'), document.documentElement.scrollWidth <= innerWidth];`);
     assert.deepEqual(await orati(), [false, true, true]);
+    await s.perimene(`document.documentElement.classList.contains('v3-etiketes-syntomi')`, 'συμπαγής στο κινητό');
     assert.deepEqual(await koumpia(), perimeno(false), 'κινητό: μόνο εικονίδια');
     const stoxoi = await s.trexe(`return [...document.querySelectorAll('#piso, #ergaleia .k-btn')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return [b.id, r.width, r.height]; });`);
     assert.ok(stoxoi.length === 6 && stoxoi.every(([, w, h]) => w >= 24 && h >= 24), JSON.stringify(stoxoi));
