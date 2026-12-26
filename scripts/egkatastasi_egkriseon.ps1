@@ -28,12 +28,15 @@ $enausma = New-ScheduledTaskTrigger -AtLogOn -User $xristis
 $enausma.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 15)).Repetition
 $enausma.Repetition.Duration = ''
 $rythmiseis = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) `
-  -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+  -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+  -Priority 5   # κανονική προτεραιότητα· η προεπιλογή 7 είναι BelowNormal και το bot έμενε χωρίς χρόνο (BOT-ΦΟΡΤΟΣ-01)
 $xrisis = New-ScheduledTaskPrincipal -UserId $xristis -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskPath '\Pagonis\' -TaskName 'Egkriseis Telegram' -Action $energeia -Trigger $enausma `
   -Settings $rythmiseis -Principal $xrisis -Description 'Εγκρίσεις PR μέσω Telegram (ΡΟΗ-01): scripts\egkriseis_telegram.mjs' -Force | Out-Null
 Write-Host '✓ Task Scheduler: Pagonis\Egkriseis Telegram (στη σύνδεση στα Windows + έλεγχος κάθε 15 λεπτά)'
 
+# Αν τρέχει ήδη, σταματά πρώτα: η νέα προτεραιότητα ισχύει μόνο για νέα διεργασία
+& node (Join-Path $riza 'scripts\egkriseis_telegram.mjs') --stamata
 Start-ScheduledTask -TaskPath '\Pagonis\' -TaskName 'Egkriseis Telegram'
 Start-Sleep -Seconds 8
 $kl = Join-Path $FAKELOS 'egkriseis_telegram.lock'

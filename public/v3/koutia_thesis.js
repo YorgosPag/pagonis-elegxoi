@@ -38,6 +38,7 @@ function koutiaPlegmatos(o) {
  * τίποτα από αυτό (ρολό εντελώς ανοιχτό, φυλλαράκι που το σχεδιάζει η στοίβα).
  */
 export function koutiaOrofou(rec) {
+  if (rec?.koutia) return rec.koutia();   // ΜΕΛ-ΕΠΙΛ-02: οι στρώσεις της μελέτης μετρούν τα δικά τους (eggrafi_stroseon.js)
   const feats = rec?.feats || [], meshes = rec?.meshes || [];
   const kleidi = [feats, feats.length, meshes.length, rec?.rola, ekdosiOrofou(rec)], palio = OROFOI.get(rec);
   if (palio && kleidi.every((x, i) => x === palio.kleidi[i])) return palio.koutia;

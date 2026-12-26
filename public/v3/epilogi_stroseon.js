@@ -1,17 +1,6 @@
-// ΜΕΛ-ΕΠΙΛ-01: κλικ σε στοιχείο των στρώσεων της μελέτης (έπιπλα, Η/Μ, ζώνες) πάνω στον viewer v3.
-// Η επιλογή του v3 (epilogi.js) βλέπει μόνο τα στοιχεία του IFC· οι στρώσεις της μελέτης μπαίνουν στη σκηνή ως ξεχωριστή
-// ομάδα (stroseis_meletis.js) και θέλουν δική τους ακτίνα. Μία πηγή: η ακτίνα και ο τονισμός ζουν ΕΔΩ, όχι μέσα στο
-// κέλυφος meleti.html. Κάθε μέρος των στρώσεων που κάνει κλικ έχει userData.i = ο δείκτης της πληροφορίας του στην
-// πλευρική στήλη της σελίδας (INFO[i]).
-// Το THREE εγχέεται (ένα three ανά σκηνή): το module δεν εισάγει δικό του.
+// Βοηθοί για τα αντικείμενα των στρώσεων της μελέτης πάνω στον viewer v3 (ομάδα stroseis_meletis.js): ετικέτες ύψους και
+// ορατότητα. Η επιλογή τους ΔΕΝ είναι εδώ: είναι η ίδια με του IFC (ΜΕΛ-ΕΠΙΛ-02, eggrafi_stroseon.js → epilogi.js).
 
-/** Εκατοστά του δείκτη πάνω από τα οποία το γεγονός είναι σύρσιμο (περιστροφή), όχι κλικ. */
-export const KLIK_PX = 5;
-/** Χρώμα τονισμού (emissive) του επιλεγμένου στοιχείου. ΜΕΛ-ΕΠΙΛ-02: πιο έντονο από το παλιό 3D (0x553300), που σχεδόν
- *  δεν φαινόταν πάνω στα ανοιχτά έπιπλα· μαζί με το περίγραμμα XROMA_PERIGRAMMATOS. */
-export const XROMA_TONISMOU = 0x7a3a00;
-/** ΣΗΜΕΙΑ-HOVER-01: τα σημεία Η/Μ είναι MeshBasicMaterial (χωρίς emissive)· επιλεγμένα παίρνουν αυτό το χρώμα. */
-export const XROMA_EPILOGIS_SIMEIOU = 0xffb300;
 /** Στρώση των ετικετών ύψους της σελίδας (sprite πάνω από κάθε σημείο, userData.l). */
 export const STROSI_YPSON = 'ypsi3d';
 /** Η ετικέτα ύψους ζωγραφίζεται τόσα εκ. πάνω από το σημείο της (hlab της σελίδας). */
@@ -39,126 +28,17 @@ export function einaiOrato(o) {
   return true;
 }
 
+/** Ανοχή (μ.) στη σύγκριση με το IFC: έπιπλο που ακουμπά σε τοίχο ή δάπεδο δεν χάνεται από το σφάλμα της κοινής όψης. */
+export const ANOXI_EPAFIS = 0.02;
 /**
- * Το στοιχείο των στρώσεων κάτω από ένα σημείο του καμβά.
- * @param {{THREE, camera, riza: object, clientX: number, clientY: number, rect: {left, top, width, height}}} r
- * @returns {{i: number, object: object} | null} το κοντινότερο ορατό mesh με userData.i, αλλιώς null
+ * Τα χτυπήματα του IFC και των στρώσεων με τη σειρά που τα βλέπει ο θεατής: απόσταση, με δύο εξαιρέσεις. Η ετικέτα ύψους
+ * προηγείται (ζωγραφίζεται πάνω από όλα). Τζάμι μπροστά από έπιπλο έρχεται αμέσως μετά από αυτό: το έπιπλο φαίνεται μέσα
+ * από το τζάμι, άρα το κλικ το πιάνει. Αδιαφανές στοιχείο μπροστά κρύβει κανονικά.
  */
-export function vresStoixeioStroseon({ THREE, camera, riza, clientX, clientY, rect } = {}) {
-  if (!THREE || !camera || !riza || !rect?.width || !rect?.height) return null;
-  riza.updateMatrixWorld?.(true);          // η ομάδα μόλις τοποθετήθηκε: ο πίνακας κόσμου μπορεί να μην έχει ανανεωθεί ακόμη
-  const rc = new THREE.Raycaster();
-  rc.setFromCamera(new THREE.Vector2((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1), camera);
-  // ΣΗΜΕΙΑ-HOVER-01: η ετικέτα ύψους (sprite) μετρά ως το σημείο της
-  for (const q of rc.intersectObject(riza, true)) {
-    if (!einaiOrato(q.object)) continue;
-    const o = q.object.isSprite ? simeioEtiketas(q.object) : q.object;
-    if (o?.isMesh && o.userData?.i != null) return { i: o.userData.i, object: o };
-  }
-  return null;
-}
-
-/** ΜΕΛ-ΕΠΙΛ-02: περίγραμμα του επιλεγμένου στοιχείου, στο χρώμα της επιλογής του IFC (pyrinas.js, XROMATA.epilogi). */
-export const XROMA_PERIGRAMMATOS = 0xff5c8a;
-/** ΜΕΛ-ΕΠΙΛ-02: emissive στο πέρασμα του ποντικιού (pre-highlight): περίπου η μισή ένταση της επιλογής, όπως στο IFC. */
-export const XROMA_PERASMATOS = 0x2a1a00;
-/** Αναμονή ανάμεσα σε δύο ακτίνες του περάσματος (ms), όπως στα σημεία Η/Μ (simeia_3d.js). */
-export const PERASMA_MS = 40;
-
-/**
- * Τονίζει όλα τα ορατά μέρη με userData.i = i· επιστρέφει συνάρτηση που τα επαναφέρει. Υλικά με emissive: emissive·
- * χωρίς (MeshBasicMaterial, τα σημεία Η/Μ): το χρώμα τους γίνεται XROMA_EPILOGIS_SIMEIOU.
- * ΜΕΛ-ΕΠΙΛ-02: τα υλικά των στρώσεων μοιράζονται ανάμεσα σε στοιχεία (ένα ανά στρώση)· ο τονισμός γίνεται σε ΑΝΤΙΓΡΑΦΟ
- * του υλικού κάθε μέρους, ώστε να φωτίζεται μόνο το στοιχείο και όχι όλη η στρώση. Με THREE, και περίγραμμα (επιλογή).
- * perasma = απαλός τονισμός του περάσματος (χωρίς περίγραμμα, χωρίς τα σημεία Η/Μ που έχουν δικό τους, simeia_3d.js).
- */
-export function tonise(riza, i, { THREE = null, perasma = false } = {}) {
-  const allages = [], poroi = [];
-  riza?.traverse?.(o => {
-    if (!o.isMesh || o.userData?.i !== i || !einaiOrato(o) || !o.material || Array.isArray(o.material)) return;
-    const arxiko = o.material;
-    if (perasma && !arxiko.emissive) return;
-    const m = arxiko.clone();
-    if (m.emissive) m.emissive.setHex(perasma ? XROMA_PERASMATOS : XROMA_TONISMOU);
-    else if (m.color) m.color.setHex(XROMA_EPILOGIS_SIMEIOU);
-    poroi.push(m); allages.push([o, arxiko, m]); o.material = m;
-    if (perasma || !THREE?.EdgesGeometry || !o.geometry || !arxiko.emissive) return;
-    const g = new THREE.EdgesGeometry(o.geometry, 20), ym = new THREE.LineBasicMaterial({ color: XROMA_PERIGRAMMATOS, depthTest: false });
-    const ln = new THREE.LineSegments(g, ym);
-    ln.renderOrder = 45; ln.raycast = () => {};   // πάνω από όλα, και δεν «κλέβει» το κλικ
-    poroi.push(g, ym); allages.push([ln, null]); o.add(ln);
-  });
-  return () => {
-    // μόνο αν το υλικό είναι ακόμη το δικό μας (άλλος τονισμός από πάνω το έχει ήδη επαναφέρει ή αλλάξει)
-    for (const [o, m, diko] of allages) { if (!m) o.parent?.remove(o); else if (o.material === diko) o.material = m; }
-    for (const p of poroi) p.dispose?.();
-    allages.length = 0; poroi.length = 0;
-  };
-}
-
-/**
- * Δένει το κλικ του καμβά με τις στρώσεις: κλικ (όχι σύρσιμο) σε στοιχείο → τονισμός + otan(i).
- * ΜΕΛ-ΕΠΙΛ-02: και πέρασμα του ποντικιού (pre-highlight, όπως το IFC στο perasma.js): το στοιχείο κάτω από τον δείκτη
- * φωτίζεται απαλά και ο δείκτης γίνεται χέρι. Μόνο ποντίκι, χωρίς πατημένο κουμπί (όχι κατά την περιστροφή).
- * Ακούει στη φάση σύλληψης (capture), ώστε καμία άλλη λειτουργία του v3 πάνω στον ίδιο καμβά να μην το κόψει.
- * `pare()` δίνει κάθε φορά {THREE, camera, riza} (η κάμερα του v3 αλλάζει μεταξύ προοπτικής / ορθογραφικής).
- * `sxediase()` = νέα σχεδίαση μετά από αλλαγή τονισμού (ο v3 σχεδιάζει κατ' απαίτηση). `prinEpilogi()` = πριν από τον
- * τονισμό του κλικ (π.χ. τέλος του «Δείξε στο 3D», που έχει τα δικά του υλικά). Η συνάρτηση που επιστρέφεται έχει και
- * `.katharise()`: σβήνει πέρασμα και τονισμό επιλογής χωρίς να βγάλει τους ακροατές.
- * @param {HTMLCanvasElement} cv
- * @param {{pare: () => {THREE, camera, riza}, otan: (i: number) => void, anergi?: () => boolean, sxediase?: () => void, prinEpilogi?: () => void, tora?: () => number}} r
- * @returns {(() => void) & {katharise: () => void}} αφαίρεση των ακροατών και του τονισμού
- */
-export function deseEpilogiStroseon(cv, { pare, otan, anergi = () => false, sxediase = () => {}, prinEpilogi = () => {}, tora = () => Date.now() } = {}) {
-  if (!cv?.addEventListener || typeof pare !== 'function' || typeof otan !== 'function') return Object.assign(() => {}, { katharise() {} });
-  let kato = null, epanafora = null, epilegmeno = null, perasma = null, teleytaia = -Infinity;
-  const xePerasma = () => {
-    if (!perasma) return false;
-    perasma.epanafora(); perasma = null;
-    if (cv.style) cv.style.cursor = '';
-    return true;
-  };
-  const down = e => { kato = e.isPrimary !== false && !(e.button > 0) ? { x: e.clientX, y: e.clientY } : null; };
-  const up = e => {
-    const k = kato; kato = null;
-    if (!k || e.button > 0 || Math.hypot(e.clientX - k.x, e.clientY - k.y) > KLIK_PX || anergi()) return;
-    const { THREE, camera, riza } = pare() ?? {};
-    const h = vresStoixeioStroseon({ THREE, camera, riza, clientX: e.clientX, clientY: e.clientY, rect: cv.getBoundingClientRect() });
-    if (!h) return;
-    xePerasma();
-    prinEpilogi();
-    epanafora?.(); epanafora = tonise(riza, h.i, { THREE }); epilegmeno = h.i;
-    sxediase();
-    otan(h.i);
-  };
-  const move = e => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    if (e.buttons > 0 || anergi()) { if (xePerasma()) sxediase(); return; }
-    const t = tora();
-    if (t - teleytaia < PERASMA_MS) return;
-    teleytaia = t;
-    const { THREE, camera, riza } = pare() ?? {};
-    const h = vresStoixeioStroseon({ THREE, camera, riza, clientX: e.clientX, clientY: e.clientY, rect: cv.getBoundingClientRect() });
-    const i = h && h.i !== epilegmeno ? h.i : null;
-    if (perasma?.i === i && i !== null) return;
-    const allaxe = xePerasma();
-    if (i !== null) {
-      perasma = { i, epanafora: tonise(riza, i, { perasma: true }) };
-      if (cv.style) cv.style.cursor = 'pointer';
-    }
-    if (allaxe || i !== null) sxediase();
-  };
-  const leave = () => { if (xePerasma()) sxediase(); };
-  cv.addEventListener('pointerdown', down, true);
-  cv.addEventListener('pointerup', up, true);
-  cv.addEventListener('pointermove', move, true);
-  cv.addEventListener('pointerleave', leave, true);
-  const katharise = () => { xePerasma(); epanafora?.(); epanafora = null; epilegmeno = null; };
-  return Object.assign(() => {
-    cv.removeEventListener('pointerdown', down, true);
-    cv.removeEventListener('pointerup', up, true);
-    cv.removeEventListener('pointermove', move, true);
-    cv.removeEventListener('pointerleave', leave, true);
-    katharise();
-  }, { katharise });
+export function seiraMeStroseis(ifc, stroseis, anoxi = ANOXI_EPAFIS) {
+  const thesi = h => h.apostasi - (stroseis.includes(h) ? anoxi : 0);
+  const ola = [...ifc, ...stroseis.filter(h => !h.etiketa)].sort((a, b) => thesi(a) - thesi(b));
+  const proto = ola.findIndex(h => !h.tzami);
+  if (proto > 0 && stroseis.includes(ola[proto])) ola.unshift(...ola.splice(proto, 1));
+  return [...stroseis.filter(h => h.etiketa), ...ola];
 }
