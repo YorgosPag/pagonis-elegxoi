@@ -14,7 +14,7 @@ const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3';
 const opsi = () => ({
   v: 1, onoma: 'Θέμα', gramma: null, orofos: '5', leitourgia: 'upto',
   tomi: { orizontia: true, ypsos: 1.2, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null },

@@ -7,7 +7,7 @@ import { viewpointXml, themaDiorthosis, egkyroThema3d } from '../../public/v3/th
 import { opsiApoViewpoint, diavaseXml } from '../../public/v3/bcf_eisagogi.js';
 import { opseis } from '../../public/v3/opseis.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G2 = '0K7w_3XnL1qB9sZ2yV4mTa', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G2 = '0aBcDeFgHiJkLmNoPq_RsT', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
 const GV = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const opsi = (extra = {}) => ({
   v: 1, onoma: 'Θέμα', gramma: null, orofos: '5', leitourgia: 'upto',
@@ -79,7 +79,7 @@ test('σύνδεσμος ?opsi=: γύρος με αρθρώσεις', () => {
 
 test('BCF: GlobalId ανά στοιχείο σε δικό μας στοιχείο, μετά τον πυρήνα· χωρίς αρθρώσεις το αρχείο δεν αλλάζει', () => {
   const x = viewpointXml({ guid: GV, opsi: opsi({ arthroseis: ARTH }) });
-  assert.match(x, /<ArthroseisPagonis>\n  <Arthrosi IfcGuid="2O2Fr\$t4X7Zf8NOew3FLOH" Timi="1"\/>\n  <Arthrosi IfcGuid="0K7w_3XnL1qB9sZ2yV4mTa" Timi="0.5"\/>\n <\/ArthroseisPagonis>\n<\/VisualizationInfo>/);
+  assert.match(x, /<ArthroseisPagonis>\n  <Arthrosi IfcGuid="2aBcDeFgHiJkLmNoPq\$T_3" Timi="1"\/>\n  <Arthrosi IfcGuid="0aBcDeFgHiJkLmNoPq_RsT" Timi="0.5"\/>\n <\/ArthroseisPagonis>\n<\/VisualizationInfo>/);
   const r = diavaseXml(x);
   const onomata = r.c.map(c => c.n);
   assert.ok(onomata.indexOf('ArthroseisPagonis') > onomata.indexOf('PerspectiveCamera'), 'μετά τον πυρήνα');

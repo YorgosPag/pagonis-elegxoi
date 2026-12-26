@@ -85,6 +85,7 @@ const arxeiaGit = () => Object.fromEntries(
 // Συνθετικές τιμές που φτιάχνονται την ώρα του τεστ, ώστε το ίδιο το αρχείο να μην ταιριάζει με τις μορφές του.
 const fi = (38 + 1 / 7).toFixed(7), la = (23 + 1 / 7).toFixed(7), e87 = String(4e5 + 1234.5), n87 = String(42e5 + 1234.5);
 const til = ['2310', '987', '654'], papaki = (a, b) => [a, b].join('@');
+const gidTyxaio = ['3Xk9Q', 'v$2Lw', '7Zt_0', 'Rb5Ym', '8a'].join('');   // τυχαίο, χωρίς σειρά: έτσι μοιάζει το πραγματικό
 
 test('vreSeKeimeno: πιάνει κάθε μορφή', () => {
   for (const [k, morfi] of [
@@ -95,6 +96,7 @@ test('vreSeKeimeno: πιάνει κάθε μορφή', () => {
     [papaki('maria.p', 'etaireia.gr'), 'email'], [papaki('x', 'gmail.com'), 'email'], [papaki('git', 'etaireia.gr'), 'email'], [papaki('maria', 'github.com'), 'email'],
     [`tel:+30${til.join('')}`, 'tilefono'], [`τηλ. ${til.join('')}`, 'tilefono'], [til.join(' '), 'tilefono'], [`${til[0]} ${til[1]}${til[2]}`, 'tilefono'],
     [['694', '7', '65', '4321'].join('').replace(/^(...)(...)/, '$1 $2 '), 'tilefono'],
+    [`gid: '${gidTyxaio}'`, 'globalid'], [`IFCWALL('${gidTyxaio}',#5)`, 'globalid'],
   ]) assert.deepEqual(vreSeKeimeno(k), [{ grammi: 1, morfi }], k);
   assert.deepEqual(vreSeKeimeno(`α\n{ lat: ${fi} }`), [{ grammi: 2, morfi: 'gewgrafiki' }]);
 });
@@ -103,7 +105,8 @@ test('vreSeKeimeno: δεν πιάνει συνθετικά, πόλη, σταθε
   for (const k of ['{ lat: 40.5, lon: 22.5 }', '{ lat: 40.64, lon: 22.94 }', '18.697374558 + 24.06570982441908 * n', `x = ${fi};`, 'platos: 1.2345', `bb: [${fi}, 3, ${la}]`,
     's * 16807 % 2147483647', 'zIndex: 2147483000', 'rgb 200 100 300', '#123456 και 4100000', papaki('a', 'b.gr'), papaki('melos', 'dokimi.example'),
     papaki('x', 'example.com'), papaki('onoma', 'gmail.com'), `${papaki('git', 'github.com')}:allos/apothetirio.git`, 'three@0.170.0', 'tel:+306900000000', '+30 210 000 0000', '690 000 0000', '2026-12-25 19:26',
-    'το ΑΦΜ λείπει', 'κολόνα και κολοβό']) assert.deepEqual(vreSeKeimeno(k), [], k);
+    'το ΑΦΜ λείπει', 'κολόνα και κολοβό',
+    "gid: '1aB2cD3eF4gH5iJ6kL7mN8'", "'0123456789abcdefABCDEF'", 'IfcRelContainedInSpatialStructure', '1123456789012345678901']) assert.deepEqual(vreSeKeimeno(k), [], k);
 });
 
 test('όνομα έργου με ελληνικά: βρίσκεται από τη μεταγραφή, με τόνους, κεφαλαία και πτώσεις', () => {

@@ -232,10 +232,10 @@ test('Φ1β-2 κάθε addEventListener σε canvas στα modules του πακ
 // --- (3) GlobalId
 test('Φ1β-3 epilogi.api.vres: με GlobalId (gid) ή PGH_ID· κενό → τίποτα', () => {
   const { ctx } = neoCtx();
-  ctx.FL.get('1').feats = [{ gid: '1$upML6X1SPwymr9THtbt8', ud: { PGH_ID: 'PGH-212' } }, { gid: '0abc', ud: {} }, { ud: { PGH_ID: 'PGH-9' } }];
+  ctx.FL.get('1').feats = [{ gid: '1$aBcDeFgHiJkLmNoPqRsT', ud: { PGH_ID: 'PGH-212' } }, { gid: '0abc', ud: {} }, { ud: { PGH_ID: 'PGH-9' } }];
   ctx.FL.get('2').feats = [{ gid: '0abc' }];
   const e = epilogi(ctx);
-  assert.deepEqual(e.api.vres('1$upML6X1SPwymr9THtbt8'), [{ orofos: '1', id: 0 }]);
+  assert.deepEqual(e.api.vres('1$aBcDeFgHiJkLmNoPqRsT'), [{ orofos: '1', id: 0 }]);
   assert.deepEqual(e.api.vres('PGH-212'), [{ orofos: '1', id: 0 }]);
   assert.deepEqual(e.api.vres('0abc'), [{ orofos: '1', id: 1 }, { orofos: '2', id: 0 }]);
   assert.deepEqual(e.api.vres('PGH-9'), [{ orofos: '1', id: 2 }]);
