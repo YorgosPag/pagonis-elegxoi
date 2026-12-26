@@ -238,7 +238,10 @@ async function enaPR(d, repo, pr, prwtiFora) {
       egine.push('palia');
     }
   }
-  if (t.etoimo) {
+  // ΠΥΛΗ-08: ήδη εγκεκριμένη έκδοση (το bot την ελέγχει με το τρέχον main) ⇒ κανένα δεύτερο «έτοιμο για έγκριση»
+  let egkekrimeni = false;
+  try { egkekrimeni = !!d.anamones?.oles().some(e => e.repo === repo && e.n === pr.n && e.sha === pr.sha && e.enimerosi); } catch { /* άγνωστο: το μήνυμα φεύγει */ }
+  if (t.etoimo && !egkekrimeni) {
     const { giati, sim, elegxoi, exairesi } = t.etoimo;
     const prGh = { title: pr.titlos, body: pr.soma, html_url: pr.url };
     await steile({
