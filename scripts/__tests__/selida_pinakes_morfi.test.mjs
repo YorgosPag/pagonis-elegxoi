@@ -40,7 +40,8 @@ for (const platos of [1400, 390]) {
   test(`σελίδα ελέγχων ${platos} px: οι πίνακες ορόφου και διαμερισμάτων με μία μορφή`, EPILOGES, async () => {
     const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ akinita: true }), platos, ypsos: 900 });
     try {
-      await s.perimene(`document.querySelectorAll('#ftab2 tbody tr').length === 3`, 'ο πίνακας των διαμερισμάτων γράφτηκε');
+      // η στήλη «3D» μπαίνει όταν φορτωθεί το module της, και τότε ο πίνακας ξαναγράφεται ολόκληρος
+      await s.perimene(`document.querySelectorAll('#ftab2 tbody .v3-mesa-akinito').length === 2`, 'ο πίνακας των διαμερισμάτων γράφτηκε, με τη στήλη «3D»');
       await s.trexe(`document.querySelector('#ftab').closest('[data-tab]').style.display = 'block';`);
       const l = await s.trexe(METRISI);
       elegxos(l, 2);
@@ -48,8 +49,7 @@ for (const platos of [1400, 390]) {
       const st3d = await s.trexe(`const r = document.querySelector('#ftab2').rows; return [r[0], r[1]].map(x => getComputedStyle(x.lastElementChild).textAlign);`);
       assert.equal(st3d[0], st3d[1], 'η στήλη «3D» στοιχισμένη με την κεφαλίδα της');
       assert.equal(await s.trexe(`const k = document.querySelector('#ftab2').parentElement; return k.scrollWidth <= k.clientWidth;`), true, 'ο πίνακας χωρά χωρίς οριζόντια κύλιση');
-      await s.trexe(`document.querySelector('#ftab2 tbody tr').classList.add('on');`);
-      assert.deepEqual(await s.trexe(EPILEGMENI('#ftab2 tr.on')), [true, true]);
+      assert.deepEqual(await s.trexe(`document.querySelector('#ftab2 tbody tr').classList.add('on'); ${EPILEGMENI('#ftab2 tr.on')}`), [true, true]);
     } finally { await s.kleise(); }
   });
 
