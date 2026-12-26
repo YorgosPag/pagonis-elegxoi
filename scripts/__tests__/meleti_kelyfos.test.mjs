@@ -87,7 +87,7 @@ test('Τομή στο ύψος, Όψη τοίχου, Ήλιος / Νύχτα, Ά
 
 test('ο τονισμός της όψης τοίχου χτίζεται με το three της σκηνής του (όχι δύο three.js σε μία σκηνή) και με φρουρό', () => {
   const html = ana('public/meleti.html');
-  assert.ok(html.includes('T3=T;ROOT3=stroseis3(T)'), 'κρατά το three του v3');
+  assert.ok(html.includes('T3=T;ROOT3=rizaStroseon(T)'), 'κρατά το three του v3');
   assert.ok(html.includes('const HLWT=()=>naiV3()?T3:THREE'), 'v3 → T3, παλιό σχηματικό → THREE του CDN');
   assert.ok(/new TT\.BoxGeometry\(W,H3\(r\),1\)/.test(html) && !/new THREE\.BoxGeometry\(W,H3/.test(html), 'το HLW με το TT');
   assert.ok(html.includes('if(TT&&P3){'), 'χωρίς σκηνή ή three: καμία προσθήκη (όχι TypeError)');

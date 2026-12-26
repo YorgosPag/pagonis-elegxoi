@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 
 const grammes = readFileSync(new URL('../../public/meleti.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n').split('\n');
-const ARXES = ['const SOCKH=', 'const EXY=', 'const EXM=', 'const KEYS=', 'const SYSK=', 'const FKEY=', 'const TKEY=', '[D,...(D.epipeda', 'const WK=', 'const INFO=', 'const YPSI=',
+const ARXES = ['const SOCKH=', 'const EXY=', 'const EXM=', 'const KEYS=', 'const SYSK=', 'const FKEY=', 'const TKEY=', 'const FYLLA_NT=', 'const WK=', 'const INFO=', 'const YPSI=',
   'const reg=', 'let CURI=null;const GEO', 'const ZK=', 'const MTYP=', 'const MINFO=', 'const MGEO=', 'const LT=', 'const RD=', 'const BX='];
 const grammi = apo => {
   const l = grammes.filter(g => g.startsWith(apo));
@@ -19,7 +19,8 @@ const OPN=[],angXtisimo=()=>{};let ROOT3=null;
 ${grammes.slice(apo, eos + 1).join('\n')}
 ${grammi('const DY_STROSEON=')}
 ${grammi('const stroseis3=')}
-return { INFO, GEO, OPN, stroseis: ({ THREE }) => (ROOT3 = stroseis3(THREE)), stroseisAllou: ${ALLOU} };`;
+${grammi('const rizaStroseon=')}
+return { INFO, GEO, OPN, stroseis: ({ THREE }) => (ROOT3 = rizaStroseon(THREE)), stroseisAllou: ${ALLOU} };`;
 
 const pinelo = new Proxy({}, { get: () => () => {}, set: () => true });
 const eggrafo = { createElement: () => ({ width: 0, height: 0, getContext: () => pinelo }) };

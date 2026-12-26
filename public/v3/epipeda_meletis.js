@@ -12,6 +12,7 @@ export const KARTELES_EPIPEDOU = Object.freeze(['v2', 'v4']);
 export const OLA = 'ola';
 
 export const KEIMENA = Object.freeze({
+  xalasmena: onomata => `Έπιπλα και Η/Μ δεν μπήκαν στο 3D για: ${onomata.map(o => `«${o}»`).join(', ')}. Η μελέτη έχει σφάλμα.`,
   omada: 'Επίπεδο του ακινήτου',
   omada3d: 'Επίπεδα του ακινήτου που φαίνονται στο 3D',
   ola: 'Όλα τα επίπεδα',
@@ -28,7 +29,7 @@ export const idiosOrofos = (a, b) => {
 
 /** Τα επίπεδα της μελέτης, από κάτω προς τα πάνω· κενό για ακίνητο με έναν όροφο ή παλιότερη μελέτη. */
 export function epipedaMeletis(meleti) {
-  const l = Array.isArray(meleti?.epipeda) ? meleti.epipeda : [];
+  const l = Array.isArray(meleti?.epipeda) && meleti.epipeda.every(e => e && typeof e === 'object') ? meleti.epipeda : [];   // χαλασμένο πεδίο: όπως σε μονώροφο
   return l.length > 1 ? l.map(({ orofos, onoma }) => ({ orofos: keimeno(orofos), onoma: keimeno(onoma) || keimeno(orofos) })) : [];
 }
 

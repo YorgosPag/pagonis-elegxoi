@@ -183,6 +183,7 @@ export const XROMATA_EKDOSIS = Object.freeze({
  * stroseis({THREE, v3, plaisio}) → THREE.Object3D: η ομάδα των στρώσεων της μελέτης (εκ., z = −y), που μπαίνει στη σκηνή.
  * stroseisAllou({THREE, v3, meleti, onoma}) → THREE.Object3D: οι στρώσεις της μελέτης ενός ΑΛΛΟΥ επιπέδου της μεζονέτας (ADR-0024),
  *   με δικούς τους δείκτες πληροφορίας. Κέλυφος χωρίς αυτό: έπιπλα και Η/Μ μόνο στο επίπεδο της κάτοψης, με μήνυμα.
+ *   Αν δεν χτίζεται το επίπεδο της κάτοψης, το stroseis δίνει κενή ομάδα με userData.sfalma, ώστε να μπουν τα υγιή.
  * plaisio: προαιρετικό {x0, y0, ana_metro, stathmi} (αλλιώς από τη μελέτη ή με ευθυγράμμιση, stroseis_meletis.js).
  * perigrafi(i) → [τίτλος, [[κλειδί, τιμή], …]]: η πληροφορία της σελίδας (INFO[i]) για την υπόδειξη των σημείων (simeia_3d.js).
  * otanEpilogi(i): το τρέχον της επιλογής του v3 είναι στοιχείο των στρώσεων της μελέτης (userData.i)· μία επιλογή για όλα
@@ -392,19 +393,28 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     om.stoixeio.style.cssText = 'max-width:100%;flex-wrap:wrap;pointer-events:auto';
     o.append(om.stoixeio);
     const me = apot.epipedaStroseon?.orofoi ?? [apot.orofos];
-    if (typeof stroseis === 'function' && me.length < apot.epipeda.length && !m.textContent) grapseMinima(m, KEIMENA_EPIPEDON.stroseis(me.map(onoma), epipedaMeletis(meleti).length > 1));
+    if (apot.xalasmena) grapseMinima(m, [m.textContent, KEIMENA_EPIPEDON.xalasmena(apot.xalasmena.map(x => x.onoma ?? onoma(x.orofos)))].filter(Boolean).join(' '));
+    else if (typeof stroseis === 'function' && me.length < apot.epipeda.length && !m.textContent) grapseMinima(m, KEIMENA_EPIPEDON.stroseis(me.map(onoma), epipedaMeletis(meleti).length > 1));
   }
   /** Το πλαίσιο μιας μελέτης στον όροφό της: οι δικοί του χώροι και η δική του στάθμη. */
   const plaisioOrofou = (D, { orofos, xoroiFeats, domatiaFeats }, dosmeno = null) => plaisioMeletis(D, [...(xoroiFeats ?? []), ...(domatiaFeats ?? [])], {
     kwd, plaisio: dosmeno, ffl: stathmiDapedou(apot.euretirio?.orofoi?.find(o => String(o.id) === String(orofos))) });
-  /** ADR-0024: οι στρώσεις των άλλων επιπέδων μέσα στην `omada`, η καθεμιά στη στάθμη της. null σε μονώροφο ή παλιό κέλυφος. */
+  /** Επίπεδο που δεν χτίστηκε: τα υγιή μένουν, η σελίδα το γράφει (valeEpipeda) και η αιτία πάει στην κονσόλα. */
+  const xalase = ({ orofos, onoma }, err) => { (apot.xalasmena ??= []).push({ orofos, onoma }); console.warn(`Στρώσεις του επιπέδου ${onoma ?? orofos}:`, err); };
+  /** ADR-0024: οι στρώσεις των άλλων επιπέδων μέσα στην `omada`, η καθεμιά στη στάθμη της. null σε μονώροφο. */
   function valeAllaEpipeda(omada, p, THREE) {
-    if (typeof stroseisAllou !== 'function') return null;
-    const alla = meletesAllon(meleti, apot.orofos).flatMap(e => {
-      const x = apot.epipeda?.find(q => idiosOrofos(q.orofos, e.orofos)), q = x && plaisioOrofou(e.meleti, x);
-      return q?.ok ? [{ orofos: x.orofos, onoma: e.onoma, meleti: e.meleti, plaisio: q }] : [];
+    if (!(apot.epipeda?.length > 1)) return null;
+    const alla = (typeof stroseisAllou === 'function' ? meletesAllon(meleti, apot.orofos) : []).flatMap(e => {
+      const x = apot.epipeda.find(q => idiosOrofos(q.orofos, e.orofos));
+      if (!x) return [];
+      try {
+        const q = plaisioOrofou(e.meleti, x);
+        if (!q.ok) throw new Error(q.minima);
+        return [{ orofos: x.orofos, onoma: e.onoma, meleti: e.meleti, plaisio: q }];
+      } catch (err) { xalase({ orofos: x.orofos, onoma: e.onoma }, err); return []; }
     });
-    return alla.length ? valeEpipedaStroseon({ omada, orofos: apot.orofos, plaisio: p, alla, xtise: e => stroseisAllou({ THREE, v3: apot.v3, ...e }) }) : null;
+    return valeEpipedaStroseon({ omada, orofos: apot.orofos, plaisio: p, alla,
+      xtise: e => stroseisAllou({ THREE, v3: apot.v3, ...e }), tis: perigrafeasMeletis, otanSfalma: xalase });
   }
   async function valeStroseis(m) {
     if (typeof stroseis !== 'function') return;
@@ -413,9 +423,14 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     const THREE = await three();
     const omada = stroseis({ THREE, v3: apot.v3, plaisio: p });
     if (!omada) return;
+    const sfalma = omada.userData?.sfalma;   // το κέλυφος δεν έχτισε το επίπεδο της κάτοψης (κενή ομάδα)
     apot.epipedaStroseon = valeAllaEpipeda(omada, p, THREE);
+    if (sfalma) {
+      if (!(apot.epipedaStroseon?.orofoi.length > 1)) throw sfalma;
+      xalase({ orofos: apot.orofos }, sfalma);
+    }
     const titlos = i => { const t = typeof perigrafi === 'function' ? perigrafi(i)?.[0] : null; return t || null; };
-    const perigrapse = apot.epipedaStroseon?.perigrapse(perigrafeasMeletis(meleti), perigrafeasMeletis) ?? perigrafeasMeletis(meleti);
+    const kyria = sfalma ? () => ({}) : perigrafeasMeletis(meleti), perigrapse = apot.epipedaStroseon?.perigrapse(kyria) ?? kyria;
     const vgale = prosartise(apot.v3, omada, p, { perigrapse: ({ i, o, ...x }) => (einaiSimeio(o)
       ? (t => ({ n: titlos(i) || t, typos: t }))(perigrafiSimeiou(o).titlos) : perigrapse({ ...x, o, titlos: titlos(i) })) });
     apot.vgaleStroseis = () => { vgale(); apodesmeyse(omada); };
@@ -530,6 +545,8 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
       apot.fanerose?.(apot.orofos);
       return est.deixe(f);
     },
+    /** ADR-0024: η σελίδα θα δείξει κάτι του επιπέδου της κάτοψης· αν είναι κρυφό, φαίνονται πάλι όλα τα επίπεδα. */
+    fanerose() { apot?.fanerose?.(apot.orofos); },
     /** ΜΕΛ-ΕΠΙΛ-02: «Δείξε στο 3D» στοιχείου της στήλης (fantasma_meletis.js): έντονο, τα άλλα ημιδιάφανα, το IFC σε
      *  X-ray, κάμερα πάνω του. s = {i, titlos(j), geo: {bb, y0, y1, pad, mt, gids, ylika}}· fantasma(null) επαναφέρει. Esc επαναφέρει.
      *  otanKatharistei() = η σελίδα κρύβει το κουμπί επιστροφής. → πόσα μέρη τονίστηκαν (0 = μόνο εστίαση), null αν

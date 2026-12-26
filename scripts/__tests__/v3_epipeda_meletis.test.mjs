@@ -32,6 +32,10 @@ test('μελέτη του επιπέδου: το ζητούμενο, αλλιώ�
   const palia = { arithmos: 'Π' };
   assert.deepEqual(epilexeEpipedo(palia, '03'), { meleti: palia, epipeda: [], trexon: null });
   assert.deepEqual(epipedaMeletis({ epipeda: [{ orofos: '02' }] }), []);
+  for (const epipeda of [{}, 'x', 7, null, [null, null], [...MEZONETA.epipeda, null]]) {
+    const xalasmeni = { arithmos: 'Χ', epipeda };
+    assert.deepEqual(epilexeEpipedo(xalasmeni, '03'), { meleti: xalasmeni, epipeda: [], trexon: null }, `χαλασμένο epipeda ${JSON.stringify(epipeda)}: όπως μονώροφο`);
+  }
 });
 
 test('διεύθυνση: αλλαγή επιπέδου κρατά τα υπόλοιπα και την καρτέλα· αλλαγή ακινήτου ξεχνά το επίπεδο', () => {

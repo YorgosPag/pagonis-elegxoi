@@ -22,26 +22,29 @@ function koutiMesaSe([x0, y0, x1, y1, h0, h1], { position: t, scale: { x: s } })
 /**
  * Τα άλλα επίπεδα μέσα στην `omada` του επιπέδου `orofos` με πλαίσιο `plaisio`.
  * @param {{omada, orofos: string, plaisio: object, alla: {orofos, onoma, meleti, plaisio}[], xtise: ({meleti, onoma}) => object | null}} r
- *   xtise = το κέλυφος χτίζει τις στρώσεις μιας μελέτης (εκ., z = −y)
- * @returns {{orofoi: string[], deixe(orofos: string | null): void, perigrapse(kyria: Function, tis: (meleti) => Function): Function}}
+ *   xtise = το κέλυφος χτίζει τις στρώσεις μιας μελέτης (εκ., z = −y)· tis(meleti) → ο περιγραφέας των στοιχείων της.
+ *   Επίπεδο που σκάει μένει έξω και πάει στο otanSfalma(e, σφάλμα)· τα υπόλοιπα μπαίνουν κανονικά.
+ * @returns {{orofoi: string[], deixe(orofos: string | null): void, perigrapse(kyria: Function): Function}}
  */
-export function valeEpipedaStroseon({ omada, orofos, plaisio, alla, xtise }) {
+export function valeEpipedaStroseon({ omada, orofos, plaisio, alla, xtise, tis = () => () => ({}), otanSfalma = () => {} }) {
   const mesa = [];
   for (const e of alla) {
-    const g = xtise({ meleti: e.meleti, onoma: e.onoma });
-    if (!g) continue;
-    topothetise(g, thesiMesaSe(plaisio, e.plaisio));
-    g.userData[SIMADI] = String(e.orofos);
-    if (g.parent !== omada) omada.add(g);
-    mesa.push({ ...e, g });
+    try {
+      const f = tis(e.meleti), g = xtise({ meleti: e.meleti, onoma: e.onoma });
+      if (!g) continue;
+      topothetise(g, thesiMesaSe(plaisio, e.plaisio));
+      g.userData[SIMADI] = String(e.orofos);
+      if (g.parent !== omada) omada.add(g);
+      mesa.push({ ...e, g, f });
+    } catch (err) { otanSfalma(e, err); }
   }
   return {
     orofoi: [orofos, ...mesa.map(e => e.orofos)].map(String),
     /** Μόνο οι στρώσεις ενός επιπέδου, ή όλων (null). */
-    deixe(id) { for (const c of omada.children) c.visible = id == null || idiosOrofos(c.userData?.[SIMADI] ?? orofos, id); },
+    deixe(id) { for (const c of omada.children ?? []) c.visible = id == null || idiosOrofos(c.userData?.[SIMADI] ?? orofos, id); },
     /** Ο περιγραφέας των στοιχείων, ο καθένας στη μελέτη του επιπέδου του· τα κλειδιά των συνόλων δεν μπλέκονται ανάμεσα σε επίπεδα. */
-    perigrapse(kyria, tis) {
-      const ana = new Map(mesa.map(e => [e.g, { f: tis(e.meleti), orofos: e.orofos }]));
+    perigrapse(kyria) {
+      const ana = new Map(mesa.map(e => [e.g, e]));
       return r => {
         const g = omadaEpipedouTou(r.o), e = ana.get(g);
         if (!e) return kyria(r);

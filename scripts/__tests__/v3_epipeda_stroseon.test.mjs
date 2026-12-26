@@ -4,6 +4,7 @@ import './v3_three.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kelyfosStroseon } from './stroseis_kelyfous.mjs';
+import { readFileSync } from 'node:fs';
 import { epilexeEpipedo, KEIMENA, OLA } from '../../public/v3/epipeda_meletis.js';
 import { OROFOS_STROSEON } from '../../public/v3/orofos_stroseon.js';
 const THREE = await import('three');
@@ -39,6 +40,8 @@ async function anoixe(D, { palio = false, orofoi = ['2', '3'] } = {}) {
     epilogi: { epilegmena: () => epilegmena, katharise() { epilegmena = []; log.push('katharise'); }, vres: () => [] },
   };
   const doc = { createElement: stoixeio, addEventListener() {}, removeEventListener() {} }, goneas = stoixeio('div');
+  const warn = console.warn, konsola = [];
+  console.warn = (...x) => konsola.push(x.map(String).join(' '));
   const p = plaisioMeleti3d(doc, {
     goneas, kwd: 'K-QQ-2.05', meleti: D, themata: false, three: async () => THREE, stroseis: k.stroseis,
     ...(palio ? {} : { stroseisAllou: k.stroseisAllou }), perigrafi: i => k.INFO[i],
@@ -48,13 +51,13 @@ async function anoixe(D, { palio = false, orofoi = ['2', '3'] } = {}) {
       deixeEpipeda: async id => { log.push(['epipeda', id]); return { ok: true }; },
     }),
   });
-  await p.deixe(true);
+  try { await p.deixe(true); } finally { console.warn = warn; }
   const pl = goneas.children[0], riza = p.apotelesma().stroseis;
   const klasi = c => pl.children.find(x => x.className?.startsWith(c));
   riza?.updateMatrixWorld(true);
   const vres = (titlos, l) => { const a = []; riza.traverse(o => { if (o.isMesh && (l ? o.userData.l === l : k.INFO[o.userData.i]?.[0] === titlos)) a.push(o); }); return a; };
   return {
-    p, k, log, rec, riza, vres, minima: klasi('meleti-v3-minima').textContent,
+    p, k, log, rec, riza, vres, konsola, minima: klasi('meleti-v3-minima').textContent,
     epilexe: l => { epilegmena = l; },
     koumpi: async t => { klasi('meleti-v3-omades').children.find(x => x.className.startsWith('meleti-v3-epipeda')).children.find(b => b.dataset.epipedo === t).onclick(); await new Promise(r => setTimeout(r)); },
     orata: titlos => vres(titlos).map(einaiOrato),
@@ -130,4 +133,76 @@ test('μονώροφο και παλιά μελέτη: ίδιες στρώσει
   assert.equal((await anoixe(KATO())).minima, KEIMENA.stroseis('2', false));
   const palio = await anoixe(mezoneta(), { palio: true });
   assert.deepEqual([palio.vres(TRAPEZI).length, palio.minima], [1, KEIMENA.stroseis('2ος', true)]);
+  await palio.koumpi('3');
+  assert.deepEqual(palio.orata(TRAPEZI), [false], 'στο άλλο επίπεδο δεν μένουν τα έπιπλα της κάτοψης');
+});
+
+test('κλίμακα ανά επίπεδο: μελέτη με άλλες μονάδες μπαίνει στο ίδιο μέγεθος και στη στάθμη της', async () => {
+  const D = mezoneta(), pano = D.epipeda[1].meleti;
+  pano.paragogi.plaisio.ana_metro = 50;
+  const s = await anoixe(D), b = new THREE.Box3().setFromObject(s.vres(GRAFEIO)[0]), r = v => Math.round(v * 1000) / 1000;
+  assert.deepEqual([r(b.max.x - b.min.x), r(b.min.y), r(b.min.x)], [2, 6.22, 7.5], '100 μονάδες = 2 μ., αρχή στο FFL + 1 μονάδα');
+  const x = s.rec.feats.find(f => f.n === GRAFEIO);
+  assert.equal(x.kleidi, '3/meleti:1', 'το κουτί γυρίζει στις μονάδες της μελέτης του, αλλιώς δεν ταυτίζεται');
+});
+
+test('«Δείξε στο 3D» στο πάνω επίπεδο: το κουτί μετρά στο σύστημα του επιπέδου του', async () => {
+  const D = mezoneta();
+  D.epipeda[1].meleti.epipla.push({ ...epiplo('Ε2', 'Γραφείο', 300, 270) }, { ...epiplo('Ε2', 'Γραφείο', 0, 0) });
+  const s = await anoixe(D), i = s.vres(GRAFEIO)[0].userData.i;
+  assert.equal(s.p.fantasma({ i, titlos: j => s.k.INFO[j]?.[0], geo: { bb: [300, 200, 400, 330], y0: 0, y1: 75 } }), 2, 'και το δεύτερο ίδιο μέσα στο κουτί, όχι το τρίτο έξω');
+});
+
+test('εύρημα με κρυφό το επίπεδο της κάτοψης: ξαναφαίνονται όλα, και από το 3D και από τη λίστα της σελίδας', async () => {
+  const f = { k: 'x', refs: [{ polys: [R(100, 100, 100, 60)], y0: 0, y1: 75 }] };
+  const s = await anoixe(mezoneta());
+  for (const deixe of [() => s.p.evrima(f), () => goFinding(s.p)]) {
+    await s.koumpi('3');
+    assert.deepEqual(s.orata(TRAPEZI), [false, true]);
+    s.log.length = 0;
+    deixe();
+    assert.deepEqual([s.orata(TRAPEZI), s.log[0]], [[true, true], ['epipeda', null]]);
+    await new Promise(r => setTimeout(r));
+  }
+  s.log.length = 0;
+  s.p.fanerose();
+  assert.deepEqual(s.log, [], 'όλα φαίνονται ήδη: καμία νέα φόρτωση');
+});
+/** Το κλικ σε εύρημα, ο αληθινός κώδικας της σελίδας με ανοιχτό το 3D του v3. */
+function goFinding(V3P) {
+  const html = readFileSync(new URL('../../public/meleti.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const kodikas = html.slice(html.indexOf('function goFinding(j){'), html.indexOf("document.getElementById('chk').addEventListener('click'"));
+  const doc = { querySelectorAll: () => [], getElementById: () => ({ hidden: true }) };
+  new Function('V3P', 'document', `const FND=[{i:0,refs:[{t:'e'}]}],show=()=>{},clrHL=()=>{},FBB=()=>[0,0,1,1],mode3=true,naiV3=()=>true;${kodikas};goFinding(0)`)(V3P, doc);
+}
+
+test('χαλασμένη μελέτη ενός επιπέδου: μπαίνουν τα υγιή, μήνυμα και κονσόλα λένε ποιο λείπει', async () => {
+  const VLAVES = {
+    'σκάει το χτίσιμο': d => { d.epipla = [null]; }, 'λείπει ο πίνακας': d => { d.symvola = undefined; },
+    'μετώπη null': d => { d.metopes = [null]; }, 'χωρίς πλαίσιο': d => { d.rooms = null; delete d.paragogi.plaisio; },
+  };
+  for (const [ti, xalase] of Object.entries(VLAVES)) {
+    const D = mezoneta();
+    xalase(D.epipeda[1].meleti);
+    const s = await anoixe(D);
+    assert.deepEqual([s.vres(TRAPEZI).map(kentro), s.minima], [[[2.5, 3.485, -3.3]], KEIMENA.xalasmena(['3ος'])], ti);
+    assert.ok(s.konsola.length === 1 && s.konsola[0].includes('3ος'), ti);
+    assert.equal(s.k.OPN.length, 1, `${ti}: δεν μένουν κινητά μισοχτισμένου επιπέδου`);
+    await s.koumpi('3');
+    assert.deepEqual(s.orata(TRAPEZI), [false]);
+  }
+  const D = mezoneta();
+  D.symvola = undefined;   // το επίπεδο της κάτοψης
+  const s = await anoixe(D);
+  assert.deepEqual([s.vres(TRAPEZI).map(kentro), s.minima], [[[3, 6.585, -3.3]], KEIMENA.xalasmena(['2ος'])]);
+  assert.ok(s.konsola[0].includes('2'));
+  const mono = await anoixe({ ...KATO(), symvola: undefined }, { orofoi: ['2'] });
+  assert.match(mono.minima, /^Οι στρώσεις της μελέτης δεν μπήκαν:/, 'μονώροφο: όπως πριν');
+});
+
+test('χαλασμένο epipeda: το 3D ανοίγει με τη μελέτη της κάτοψης', async () => {
+  for (const epipeda of [{}, 'x', [null, null], [null, { orofos: '03', onoma: '3ος', meleti: PANO() }]]) {
+    const s = await anoixe({ ...KATO(), epipeda });
+    assert.deepEqual([s.vres(TRAPEZI).length, s.minima, s.konsola], [1, KEIMENA.stroseis('2', false), []], JSON.stringify(epipeda).slice(0, 20));
+  }
 });

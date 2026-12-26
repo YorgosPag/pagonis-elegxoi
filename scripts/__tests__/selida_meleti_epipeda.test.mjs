@@ -68,3 +68,11 @@ test('μονώροφο ακίνητο: κανένας επιλογέας επι�
     assert.equal(await s.trexe(`return document.querySelectorAll('${OMADA3D}, ${KATOPSI}').length;`), 0);
   } finally { await s.kleise(); }
 });
+
+test('χαλασμένο epipeda στη μελέτη: η σελίδα και το 3D ανοίγουν, χωρίς επιλογέα στην κάτοψη', EPILOGES, async t => {
+  const s = await anoixeMeleti(1200, D => ({ ...epipedo(D, 1, '02'), epipeda: [null, { orofos: '03' }] }), METRISI);
+  try {
+    await xronos(t, s, 'χαλασμένο epipeda');
+    assert.equal(await s.trexe(`return document.querySelectorAll('${OMADA3D}, ${KATOPSI}').length;`), 0);
+  } finally { await s.kleise(); }
+});
