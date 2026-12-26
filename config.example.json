@@ -6,6 +6,7 @@
       "fakelos": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΕΛΕΓΧΟΙ",
       "meletes": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΜΕΛΕΤΕΣ",
       "montela": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΜΟΝΤΕΛΟ_3D",
+      "sxedia": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΧΕΔΙΑ_ΑΔΕΙΑΣ>",
       "glb_klasi": {
         "ifc": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/<ΜΟΝΤΕΛΟ>.ifc",
         "python": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/.venv/Scripts/python.exe",
