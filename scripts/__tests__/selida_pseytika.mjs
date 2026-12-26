@@ -24,7 +24,7 @@ function kouti([x0, y0, z0, x1, y1, z1]) {
 }
 
 /** GLB 2.0: ένα mesh, ένα primitive ανά υλικό, _FEATURE_ID_0 ανά σημείο, features στα extras (όπως η εξαγωγή του μοντέλου). */
-function glb(stoixeia, ylika = YLIKA) {
+export function glb(stoixeia, ylika = YLIKA) {
   const meri = [], views = [], accessors = [], primitives = [];
   let thesi = 0;
   const vale = (typed, accessor) => {
@@ -84,7 +84,7 @@ const IDIOTITES_IFC = [
 ];
 const shaKeimenou = t => createHash('sha256').update(t, 'utf8').digest('hex');
 
-export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, akinita = false, anapodo = false, dedomena3d = false, eggrafa = false, fylla = false, anelkystiras = false, rolo = false, akinitoMeletis = null, onomaOrofou = f => `${f}ος όροφος` } = {}) {
+export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, akinita = false, anapodo = false, dedomena3d = false, eggrafa = false, fylla = false, anelkystiras = false, rolo = false, onomaOrofou = f => `${f}ος όροφος` } = {}) {
   const vasi = {}, orofoi = [], orofoi3d = [], ylika = [...YLIKA, ...(finirisma ? [FINIRISMA] : []), ...(anapodo ? [ANAPODO] : [])];
   for (const f of [1, 2]) {
     const h = (f - 1) * 3, st = stoixeiaOrofou(f, h).map((o, i) => (klasi ? { ...o, ...KLASEIS[i] } : o)).map((o, i) => (dedomena3d ? { ...o, gid: gidIfc(f, i) } : o));
@@ -129,15 +129,7 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     vasi[`montela/${PROEPILOGI}/${f}`] = JSON.stringify({ sha, b64: b.toString('base64') });
     orofoi.push({ id: String(f), onoma: onomaOrofou(f), stathmes: { L: h, tomi: h + 1 }, bbox: [-5, h, -10, 5, h + 3, 0], trigwna: 36, sha256: sha });
   }
-  // Χωριστό GLB χώρων (index.xoroi) με έναν χώρο στον 2ο όροφο, το ακίνητο που ζητά το τεστ: από αυτό η μελέτη βρίσκει τον όροφο
-  let xoroiGlb = null;
-  if (akinitoMeletis) {
-    const b = glb([{ n: 'Ακίνητο μελέτης', kod: akinitoMeletis, zoni: akinitoMeletis, f: '2', gid: 'akin-meletis', ifc: 'IfcSpace.INTERNAL', y: 1, bb: [-4.6, 3, -9.8, 4.8, 5.9, -0.2] }], ylika);
-    xoroiGlb = { sha256: createHash('sha256').update(b).digest('hex') };
-    vasi[`montela/${PROEPILOGI}/xoroi`] = JSON.stringify({ sha: xoroiGlb.sha256, b64: b.toString('base64') });
-  }
   vasi[`montela/${PROEPILOGI}/index`] = JSON.stringify({
-    ...(xoroiGlb ? { xoroi: xoroiGlb } : {}),
     orofoi, layers: Object.fromEntries(ylika.map(y => [y.layer, y.layer_rgb])), materials: ylika, pigi: { eggrafo: 'ΔΟΚΙΜΗ.ifc', xronos: '2026-12-17' },
     ...(rolo ? { goneis: [{ gid: 'rolo-1', ifc: 'IfcShadingDevice.SHUTTER', goneas: null }, { gid: 'kourtina-1', ifc: 'IfcShadingDevice.USERDEFINED', goneas: 'rolo-1' }] } : {}),
   });

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { anoixeMeleti, EPILOGES } from './selida_meleti_ypodoxi.mjs';
+import { anoixeMeleti, EKTHESE_V3, EPILOGES } from './selida_meleti_ypodoxi.mjs';
 
 const metrise = s => s.trexe(`document.querySelector('#stage').scrollIntoView({ block: 'start', behavior: 'instant' });
   const q = x => document.querySelector('#stage .meleti-v3 ' + x), pl = q('canvas').getBoundingClientRect();
@@ -15,7 +15,7 @@ const metrise = s => s.trexe(`document.querySelector('#stage').scrollIntoView({ 
     omades: Math.max(...koumpia.map(b => R(b).y + R(b).h)), grammi: R(q('.v3-grammi-epilogis')).y, pl: { x: pl.left, w: pl.width } };`);
 
 test('3D μελέτης 1400, 1200, 1000 px: το μήνυμα έκδοσης δεν σκεπάζει κουμπί, και η γραμμή επιλογής είναι κάτω και από τα δύο', EPILOGES, async () => {
-  const s = await anoixeMeleti(1400, { montelo: true });
+  const s = await anoixeMeleti(1400, {}, EKTHESE_V3);
   try {
     await s.perimene(`document.querySelector('.meleti-v3-ekdosi:not([hidden])') && document.querySelector('.v3-grammi-epilogis')`, 'το 3D του ακινήτου');
     for (const width of [1400, 1200, 1000]) {
