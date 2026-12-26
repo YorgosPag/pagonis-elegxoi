@@ -39,7 +39,7 @@ test('.k-menou σε Chromium: ποντίκι, βελάκια, Enter, Esc, κλι
       checked: [...l.querySelectorAll('button')].map(b => b.getAttribute('aria-checked')), epiloges: window.__epiloges };`);
   try {
     assert.equal(await s.trexe(STISE), true);
-    assert.deepEqual(await k(), { anoixto: false, expanded: 'false', etiketa: 'Εμφάνιση: Σκίαση▾', estiasi: 'BODY', checked: ['true', 'false', 'false', 'false'], epiloges: [] });
+    assert.deepEqual(await k(), { anoixto: false, expanded: 'false', etiketa: 'Εμφάνιση: Σκίαση', estiasi: 'BODY', checked: ['true', 'false', 'false', 'false'], epiloges: [] });
 
     // ποντίκι: άνοιγμα, το αναδυόμενο είναι ορατό, κάτω από το κουμπί, πάνω από τη σελίδα
     await s.klik('#dk');
@@ -50,7 +50,7 @@ test('.k-menou σε Chromium: ποντίκι, βελάκια, Enter, Esc, κλι
     await s.klik('#dl [data-e=grammes]');
     await s.perimene(`document.getElementById('dl').hidden`);
     let t = await k();
-    assert.deepEqual([t.etiketa, t.epiloges, t.checked, t.estiasi], ['Εμφάνιση: Γραμμές▾', ['grammes'], ['false', 'true', 'false', 'false'], 'dk']);
+    assert.deepEqual([t.etiketa, t.epiloges, t.checked, t.estiasi], ['Εμφάνιση: Γραμμές', ['grammes'], ['false', 'true', 'false', 'false'], 'dk']);
 
     // πληκτρολόγιο: ↓ ανοίγει στην επιλεγμένη, ↓ πηδά το ανενεργό X-ray, Enter επιλέγει και γυρίζει στο κουμπί
     await pliktro('ArrowDown');
@@ -61,7 +61,7 @@ test('.k-menou σε Chromium: ποντίκι, βελάκια, Enter, Esc, κλι
     await pliktro('Enter');
     await s.perimene(`document.getElementById('dl').hidden`);
     t = await k();
-    assert.deepEqual([t.etiketa, t.epiloges.at(-1), t.estiasi], ['Εμφάνιση: Σύρμα▾', 'syrma', 'dk']);
+    assert.deepEqual([t.etiketa, t.epiloges.at(-1), t.estiasi], ['Εμφάνιση: Σύρμα', 'syrma', 'dk']);
 
     // Esc κλείνει χωρίς επιλογή· κλικ έξω κλείνει
     await pliktro('ArrowDown');

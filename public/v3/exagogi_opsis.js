@@ -173,8 +173,8 @@ export function exagogiOpsis(ctx) {
   menou.hidden = true;
   Object.assign(menou.style, {
     position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: '5', maxWidth: 'calc(100% - 24px)',
-    display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 14px', borderRadius: 'var(--r-md)', boxShadow: '0 2px 12px rgba(0,0,0,.35)',
-    background: 'var(--paper)', color: 'var(--ink)', border: '1px solid var(--line)', font: 'var(--fw-regular) var(--fs-sm)/1.45 var(--font)',
+    display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 14px', borderRadius: 'var(--r-md)', boxShadow: 'var(--sk-3)',
+    background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', font: 'var(--fw-regular) var(--fs-sm)/1.45 var(--font)',
   });
   const minyma = egg.createElement('div');
   minyma.setAttribute('role', 'status');

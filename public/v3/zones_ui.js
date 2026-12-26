@@ -125,6 +125,7 @@ export function syndeseZones(THREE, v3, riza, { endeixi = {}, epiloges = {} } = 
     d = egg.createElement('details');
     d.id = 'zonesLeit'; d.className = 'fl pk'; d.hidden = true;
     d.append(egg.createElement('summary'), egg.createElement('ul'));
+    d.firstChild.className = 'k-synopsi';
     kin.after(d);
   }
   const summary = d.querySelector('summary'), ul = d.querySelector('ul');

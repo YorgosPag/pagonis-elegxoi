@@ -26,7 +26,7 @@ export function orofoiAnazitisis(trexon, oratoi) {
 }
 
 // κουμπιά κίνησης: [κατεύθυνση του mesa.pata, σύμβολο, ετικέτα]
-export const KOUMPIA_KINISIS = Object.freeze([['mpros', '▲', 'Μπροστά'], ['aristera', '◀', 'Αριστερά'], ['piso', '▼', 'Πίσω'], ['dexia', '▶', 'Δεξιά']]);
+export const KOUMPIA_KINISIS = Object.freeze([['mpros', 'k-velos--pano', 'Μπροστά'], ['aristera', 'k-velos--aristera', 'Αριστερά'], ['piso', '', 'Πίσω'], ['dexia', 'k-velos--dexia', 'Δεξιά']]);
 
 export function anthropakiUI(ctx) {
   const { canvas, ev, signal } = ctx, goneas = canvas?.parentElement, egg = canvas?.ownerDocument;
@@ -57,8 +57,9 @@ export function anthropakiUI(ctx) {
   exodos.type = 'button'; exodos.title = KEIMENA.exodosT; exodos.setAttribute('aria-keyshortcuts', 'Escape');
   Object.assign(exodos.style, koumpiStyl);
   const thesi = { mpros: '2 / 1', aristera: '1 / 2', piso: '2 / 3', dexia: '3 / 2' };
-  const kinisi = KOUMPIA_KINISIS.map(([kat, sym, etik]) => {
-    const b = el('button', `v3-mesa-kinisi ${KL_KOUMPI}`, sym);
+  const kinisi = KOUMPIA_KINISIS.map(([kat, pros, etik]) => {
+    const b = el('button', `v3-mesa-kinisi ${KL_KOUMPI}`);
+    b.append(el('span', `k-velos ${pros}`));   // το ένα βέλος, koino.css
     b.type = 'button'; b.dataset.kat = kat; b.setAttribute('aria-label', etik); b.title = etik;
     Object.assign(b.style, koumpiStyl, { padding: '0', gridColumn: thesi[kat].split(' / ')[0], gridRow: thesi[kat].split(' / ')[1] });
     return b;

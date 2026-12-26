@@ -283,8 +283,8 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true, xena = 
 // δύο θέματα, το πατημένο κουμπί --pink με --on-accent (αντίθεση ≥ 4,5:1· το λευκό πάνω στο ροζ έβγαινε ~2,9:1).
 const CSS = `
 .v3-apom{position:fixed;z-index:40;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);
-  box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden;font:var(--fw-regular) var(--fs-xs)/1.3 var(--font);color:var(--ink);outline:none}
-.v3-apom:focus-visible{box-shadow:0 0 0 3px var(--focus),0 8px 28px rgba(0,0,0,.22)}
+  box-shadow:var(--sk-3);overflow:hidden;font:var(--fw-regular) var(--fs-xs)/1.3 var(--font);color:var(--ink);outline:none}
+.v3-apom:focus-visible{box-shadow:0 0 0 3px var(--focus),var(--sk-3)}
 .v3-apom-kef{display:flex;align-items:center;gap:4px;padding:4px 6px;background:var(--sea);color:var(--on-sea);cursor:move;user-select:none;touch-action:none;min-height:20px}
 .v3-apom-titlos{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3-apom-kef button{border:0;background:transparent;color:inherit;font:inherit;padding:2px 6px;border-radius:var(--r-sm);cursor:pointer;line-height:1}

@@ -41,7 +41,8 @@ const STYL = `.v3-ea{position:relative;display:inline-flex;align-items:center;ga
 .v3-ea button{font:inherit;cursor:pointer;border:1px solid var(--on-sea-veil4);background:transparent;color:inherit;border-radius:var(--r-sm);padding:2px 8px}
 .v3-ea button[disabled]{opacity:.45;cursor:default}
 .v3-ea-trexon{font-weight:var(--fw-semibold);min-width:7em}
-.v3-ea-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:60;width:min(360px,90vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sk-3);padding:6px}
+.v3-ea-trexon>.k-velos{margin-inline-start:var(--sp-1)}
+.v3-ea-panel{position:absolute;top:calc(100% + 4px);left:0;right:auto;gap:0;width:min(360px,90vw);max-width:none;padding:6px}
 .v3-ea-panel input{width:100%;box-sizing:border-box;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink)}
 .v3-ea-filtro{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:var(--fs-xs);color:var(--mute)}
 .v3-ea-filtro button{border-color:var(--line);color:var(--mute);padding:0 6px}
@@ -67,16 +68,18 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
   const riza = ftiaxe('div', 'v3-ea');
   riza.setAttribute('role', 'group'); riza.setAttribute('aria-label', KEIMENA.omada);
   const styl = ftiaxe('style', '', STYL);
-  const piso = ftiaxe('button', 'v3-ea-piso', '◀');
+  const velos = pros => { const v = ftiaxe('span', `k-velos ${pros}`); v.setAttribute('aria-hidden', 'true'); return v; };   // το ένα βέλος, koino.css
+  const piso = ftiaxe('button', 'v3-ea-piso');
   const koumpi = ftiaxe('button', 'v3-ea-trexon');
-  const mpros = ftiaxe('button', 'v3-ea-mpros', '▶');
+  const mpros = ftiaxe('button', 'v3-ea-mpros');
+  piso.appendChild(velos('k-velos--aristera')); mpros.appendChild(velos('k-velos--dexia'));
   for (const [b, t] of [[piso, KEIMENA.proigoumeno], [mpros, KEIMENA.epomeno]]) { b.type = 'button'; b.title = t; b.setAttribute('aria-label', t); }
   koumpi.type = 'button';
   koumpi.setAttribute('aria-haspopup', 'listbox'); koumpi.setAttribute('aria-expanded', 'false'); koumpi.setAttribute('aria-controls', `${id}-panel`);
   const katastasi = ftiaxe('span', 'v3-ea-minima');
   katastasi.setAttribute('role', 'status'); katastasi.hidden = true;
 
-  const panel = ftiaxe('div', 'v3-ea-panel'); panel.id = `${id}-panel`; panel.hidden = true;
+  const panel = ftiaxe('div', 'k-pop v3-ea-panel'); panel.id = `${id}-panel`; panel.hidden = true;
   const pedio = ftiaxe('input');
   pedio.type = 'search'; pedio.placeholder = KEIMENA.anazitisi; pedio.autocomplete = 'off';
   pedio.setAttribute('role', 'combobox'); pedio.setAttribute('aria-label', KEIMENA.anazitisi);
@@ -100,7 +103,7 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
   }
   function orise(neos) {
     kwd = kodikos(neos);
-    koumpi.textContent = `${kwd} ▾`;
+    koumpi.textContent = kwd; koumpi.appendChild(velos(''));
     koumpi.title = KEIMENA.trexon(kwd);
     deixeMinima('');
     koumpiaAkron();
@@ -165,6 +168,9 @@ export function epilogeasAkinitou(doc, { trexon = '', fortoseLista, metavasi } =
     filtro = orofos != null || ktirio != null || epilegmeno != null ? { orofos: orofos == null ? null : String(orofos), ktirio, epilegmeno } : null;
     pedio.value = '';
     panel.hidden = false;
+    panel.style.left = '';   // κινητό: το πάνελ δεν βγαίνει δεξιά από την οθόνη
+    const r = panel.getBoundingClientRect?.(), w = doc.documentElement?.clientWidth;
+    if (r && w && r.right > w - 8) panel.style.left = `${w - 8 - r.right}px`;
     koumpi.setAttribute('aria-expanded', 'true');
     pedio.focus?.();
     if (!dedomena) {

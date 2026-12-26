@@ -228,7 +228,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
 
   /** Γραμμή με παιδιά. gemise() → οι γραμμές των παιδιών, που φτιάχνονται μόνο όταν ανοίξει (εκατοντάδες ανά όροφο). */
   function goneas(g, gemise) {
-    const velos = el('span', 'v3-dentro-velos'); velos.setAttribute('aria-hidden', 'true');
+    const velos = el('span', 'v3-dentro-velos k-velos'); velos.setAttribute('aria-hidden', 'true');
     g.prepend(velos);
     g.setAttribute('aria-expanded', 'false');
     const omada = el('div'); omada.setAttribute('role', 'group'); omada.hidden = true;

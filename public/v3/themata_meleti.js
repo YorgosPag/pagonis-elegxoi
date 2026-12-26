@@ -272,11 +272,11 @@ export function grigoroThemaV3(doc, { goneas, v3, anoixe = () => {}, energo = ()
   koumpi.type = 'button'; koumpi.className = 'meleti-v3-grigoro'; koumpi.textContent = KEIMENA.grigoro; koumpi.title = KEIMENA.grigoroT;
   koumpi.dataset.entoli = 'thema-neo-epilogi'; koumpi.setAttribute('aria-keyshortcuts', PLIKTRO_NEOU_THEMATOS.aria);
   koumpi.hidden = true;
-  koumpi.style.cssText = 'position:absolute;left:0;top:0;z-index:4;padding:4px 10px;border-radius:var(--r-xl);border:1px solid var(--white);background:var(--orange);color:var(--on-orange);font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font);box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap';
+  koumpi.style.cssText = 'position:absolute;left:0;top:0;z-index:4;padding:4px 10px;border-radius:var(--r-xl);border:1px solid var(--white);background:var(--orange);color:var(--on-orange);font:var(--fw-semibold) var(--fs-sm)/1.2 var(--font);box-shadow:var(--sk-2);cursor:pointer;white-space:nowrap';
   const menou = doc.createElement('div');
-  menou.className = 'meleti-v3-menou'; menou.setAttribute('role', 'menu'); menou.setAttribute('aria-label', 'Ενέργειες στο 3D');
+  menou.className = 'k-menou-lista meleti-v3-menou'; menou.setAttribute('role', 'menu'); menou.setAttribute('aria-label', 'Ενέργειες στο 3D');
   menou.hidden = true;
-  menou.style.cssText = 'position:absolute;left:0;top:0;z-index:6;display:flex;flex-direction:column;min-width:170px;padding:4px;border-radius:var(--r-sm);background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.25)';
+  menou.style.cssText = 'left:0;top:0;min-width:180px';
   goneas.append(koumpi, menou);
 
   const epilegmena = () => { try { return v3?.epilogi?.epilegmena?.() || []; } catch { return []; } };
@@ -330,7 +330,6 @@ export function grigoroThemaV3(doc, { goneas, v3, anoixe = () => {}, energo = ()
       b.dataset.i = String(i); b.dataset.id = m.id;
       if (m.id === 'neo-thema') b.setAttribute('aria-keyshortcuts', PLIKTRO_NEOU_THEMATOS.aria);
       if (!m.energo) b.setAttribute('aria-disabled', 'true');
-      b.style.cssText = `text-align:left;padding:6px 10px;border:0;border-radius:var(--r-sm);background:transparent;color:inherit;font:inherit;cursor:pointer${m.energo ? '' : ';opacity:.5;cursor:default'}`;
       b.onclick = e => { e?.stopPropagation?.(); energeia(i); };
       return b;
     }));

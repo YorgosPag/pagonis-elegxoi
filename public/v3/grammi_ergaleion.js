@@ -31,17 +31,13 @@ const CSS = `
 .v3-diakoptis{margin-inline-start:auto}.v3-diakoptis,.v3-diakoptis+[data-entoli]{vertical-align:top}
 @media not (pointer:coarse){.v3-diakoptis+[data-entoli]{min-height:32px;margin-inline-start:var(--sp-1)}}
 .v3-pop{position:relative;display:inline-block}
-.v3-pop-panel{position:absolute;z-index:70;top:calc(100% + 4px);left:0;display:flex;flex-direction:column;gap:8px;min-width:240px;max-width:min(420px,92vw);padding:10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.3)}
-.v3-pop-panel[hidden]{display:none}
-.v3-pop-panel{transition:opacity .15s ease,transform .15s ease,display .15s allow-discrete}
-.v3-pop-panel[hidden]{opacity:0;transform:translateY(-3px);pointer-events:none}
-@starting-style{.v3-pop-panel:not([hidden]){opacity:0;transform:translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){.v3-pop-panel{transition:none}}
+.v3-pop>[data-entoli]{min-height:var(--touch)}
+.v3-pop-panel{position:absolute;z-index:70;top:calc(100% + 4px);left:0;right:auto;gap:8px;min-width:240px;max-width:min(420px,92vw);padding:10px}
 .v3-pop-panel h3{margin:0 0 3px;font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .v3-pop-kat{opacity:.8;font-size:.9em}
-.v3-pal{position:fixed;inset:0;z-index:95;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(0,0,0,.35)}
+.v3-pal{position:fixed;inset:0;z-index:95;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:var(--shade-40)}
 .v3-pal[hidden]{display:none}
-.v3-pal-kouti{width:min(520px,94vw);max-height:70vh;display:flex;flex-direction:column;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.v3-pal-kouti{width:min(520px,94vw);max-height:70vh;display:flex;flex-direction:column;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--sk-3)}
 .v3-pal input{margin:10px;padding:8px 10px;font:var(--fs-sm) var(--font);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--paper);color:inherit}
 .v3-pal ul{list-style:none;margin:0 0 8px;padding:0 6px;overflow:auto}
 .v3-pal li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r-sm);cursor:pointer;font:var(--fw-regular) var(--fs-sm) var(--font)}
@@ -382,7 +378,7 @@ export function ftiaxePopover(doc, riza, mitroo, signal) {
   const kouti = doc.createElement('span');
   kouti.className = 'v3-pop';
   const koumpi = doc.createElement('button');
-  koumpi.type = 'button'; koumpi.id = 'v3pop-k'; koumpi.dataset.entoli = x.id;
+  koumpi.type = 'button'; koumpi.id = 'v3pop-k'; koumpi.className = 'k-btn'; koumpi.dataset.entoli = x.id;
   koumpi.setAttribute('aria-haspopup', 'dialog'); koumpi.setAttribute('aria-expanded', 'false'); koumpi.setAttribute('aria-controls', 'v3pop');
   const et = doc.createElement('span'); et.className = 'v3-et';
   const onoma = doc.createTextNode(x.onoma);
@@ -390,7 +386,7 @@ export function ftiaxePopover(doc, riza, mitroo, signal) {
   et.append(onoma, ' ', katastasi);
   koumpi.append(eikonidioSvg(doc, x.eikonidio), et, eikonidioSvg(doc, 'chevron-down'));
   const panel = doc.createElement('div');
-  panel.id = 'v3pop'; panel.className = 'v3-pop-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', x.onoma); panel.hidden = true;
+  panel.id = 'v3pop'; panel.className = 'k-pop v3-pop-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', x.onoma); panel.hidden = true;
   for (const [el, titlos] of periexomena) {
     const h = doc.createElement('h3'); h.textContent = titlos;
     const par = el.parentNode;
