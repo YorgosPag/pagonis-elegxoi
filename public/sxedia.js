@@ -1,0 +1,94 @@
+// Σελίδα «Σχέδια άδειας»: η λίστα (κατάλογος ελέγχου της άδειας), τα στοιχεία του σχεδίου και η εκτύπωση του φύλλου.
+// Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από το ευρετήριο γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
+import { KATASTASEIS, metrisi, omades } from './sxedia-koina.js';
+
+function st(doc, tag, klasi, keimeno) {
+  const e = doc.createElement(tag);
+  if (klasi) e.className = klasi;
+  if (keimeno != null) e.textContent = keimeno;
+  return e;
+}
+
+/** «2026-01-31» → «31/01/2026». */
+export const imerominia = s => (s ? s.split('-').reverse().join('/') : '');
+
+function sima(doc, katastasi) {
+  const k = KATASTASEIS[katastasi];
+  return st(doc, 'span', `k-sima k-sima--${k.sima}`, k.etiketa);
+}
+
+/** Τα στοιχεία ενός σχεδίου ως ζεύγη [ετικέτα, τιμή], μόνο όσα υπάρχουν. */
+export const stoixeia = s => [
+  ['Κλίμακα', s.klimaka], ['Αναθεώρηση', s.anatheorisi], ['Ημερομηνία', imerominia(s.imerominia)], ['Πηγή', s.pigi], ['Νομική βάση', s.nomos],
+].filter(([, v]) => v);
+
+function lexiko(doc, s) {
+  const dl = st(doc, 'dl', 'sx-stoixeia');
+  for (const [k, v] of stoixeia(s)) {
+    const g = st(doc, 'div');
+    g.append(st(doc, 'dt', null, k), st(doc, 'dd', null, v));
+    dl.append(g);
+  }
+  return dl;
+}
+
+/**
+ * Γράφει τη λίστα μέσα στο `riza`. Σχέδιο με αρχείο = σύνδεσμος (href(id)· απλό κλικ → otanEpilogi(id))· όσα λείπουν δεν
+ * πατιούνται. → { trexon(id | null) } που τονίζει το ανοιχτό σχέδιο.
+ */
+export function lista(riza, sxedia, { href, otanEpilogi }) {
+  const doc = riza.ownerDocument, syndesmoi = new Map(), m = metrisi(sxedia);
+  const kefali = st(doc, 'div', 'sx-metrisi');
+  kefali.append(st(doc, 'strong', null, m.keimeno));
+  const alla = [m.proxeiro && `${m.proxeiro} πρόχειρα`, m.leipei && `${m.leipei} λείπουν`].filter(Boolean).join(' · ');
+  if (alla) kefali.append(st(doc, 'span', null, alla));
+  const komatia = [kefali];
+  for (const o of omades(sxedia)) {
+    const t = st(doc, 'section', 'sx-omada');
+    t.append(st(doc, 'h2', null, o.etiketa));
+    if (!o.sxedia.length) { t.append(st(doc, 'p', 'sx-keno', 'Δεν έχει δηλωθεί σχέδιο.')); komatia.push(t); continue; }
+    const ul = st(doc, 'ul');
+    for (const s of o.sxedia) {
+      const li = st(doc, 'li', 'sx-sxedio');
+      const titlos = st(doc, s.arxeio ? 'a' : 'span', 'sx-titlos');
+      titlos.append(st(doc, 'b', 'sx-kodikos k-entono', s.kodikos), st(doc, 'span', null, s.onoma));
+      if (s.arxeio) {
+        titlos.href = href(s.id);
+        titlos.addEventListener('click', e => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button ?? 0) !== 0) return;   // νέα καρτέλα: ο σύνδεσμος
+          e.preventDefault();
+          otanEpilogi(s.id);
+        });
+        syndesmoi.set(s.id, titlos);
+      }
+      li.append(titlos, sima(doc, s.katastasi), lexiko(doc, s));
+      ul.append(li);
+    }
+    t.append(ul);
+    komatia.push(t);
+  }
+  riza.replaceChildren(...komatia);
+  return {
+    trexon(id) {
+      for (const [k, a] of syndesmoi) { if (k === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
+    },
+  };
+}
+
+/** Ο τίτλος και τα στοιχεία του ανοιχτού σχεδίου, πάνω από το φύλλο. */
+export function titlosSxediou(riza, s) {
+  const doc = riza.ownerDocument;
+  if (!s) { riza.replaceChildren(); return; }
+  const h = st(doc, 'h1', null, `${s.kodikos} · ${s.onoma}`);
+  riza.replaceChildren(h, sima(doc, s.katastasi), lexiko(doc, s));
+}
+
+/**
+ * Κανόνες εκτύπωσης: μέγεθος χαρτιού ίδιο με το φύλλο, χωρίς περιθώρια, ώστε το PDF να βγαίνει στην κλίμακα του σχεδίου.
+ * Χωρίς απόλυτο μέγεθος στο SVG: το χαρτί του εκτυπωτή, οριζόντιο ή όρθιο όπως το φύλλο. Μόνο αριθμοί μπαίνουν στο CSS.
+ */
+export function cssEktyposis(f) {
+  if (!f?.mm) return `@page{size:${f && f.h > f.w ? 'portrait' : 'landscape'};margin:0}`;
+  const [w, h] = f.mm.map(v => Number(v.toFixed(3)));
+  return `@page{size:${w}mm ${h}mm;margin:0}@media print{html,body{height:${h}mm;overflow:hidden}#fyllo{width:${w}mm!important;height:${h}mm!important;max-height:none}}`;
+}
