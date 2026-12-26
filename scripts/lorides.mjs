@@ -438,7 +438,7 @@ export function ghLoridas(L, trexe = spawnSync) {
     }
   };
   const eisitirio = i => ({ n: i.number, titlos: i.title, url: i.html_url, assignees: (i.assignees || []).map(a => a.login), etiketes: etiketes(i) });
-  const anoixtaOla = () => oles(`repos/${repo}/pulls?state=open`).map(p => ({ n: p.number, titlos: p.title, body: p.body, draft: !!p.draft }));
+  const anoixtaOla = () => oles(`repos/${repo}/pulls?state=open`).map(p => ({ n: p.number, titlos: p.title, body: p.body, draft: !!p.draft, klados: p.head?.ref ?? null }));
   const sxoliaTou = n => oles(`repos/${repo}/issues/${n}/comments`)
     .map(c => ({ id: c.id, body: c.body, author_association: c.author_association, created_at: c.created_at }));
   return {
@@ -762,6 +762,13 @@ export function loridaApoRemote(cwd = process.cwd(), trexe = spawnSync) {
   return Object.keys(REPO_LORIDAS).find(L => new RegExp(`[/:]${diafygi(REPO_LORIDAS[L].toLowerCase())}$`).test(url)) ?? null;
 }
 
+/** ΡΟΗ-13: τα άλλα εισιτήρια που ανέλαβε ο ίδιος κλάδος και δεν έχουν ανοιχτό PR ([] = μπορεί να πάρει νέο). Κλάδος με δικό του ανοιχτό PR
+ *  περιμένει μόνο CI ή έγκριση ⇒ [] (ΡΟΗ-03). d = η έξοδος της gh.epomeno() (τα pr με πεδίο klados). Τι δεν πιάνεται: ADR-0022. */
+export function analipseisXorisPR(d, { n, klados, repo = '', tora = Date.now(), orio = ORIO_PALIAS_ANALIPSIS_MS }) {
+  if (d.pr.some(p => p.klados === klados)) return [];
+  return katataxiDoulion({ ...d, repo, tora, orio, klados }).filter(x => x.katastasi === 'diko' && x.n !== n).map(x => x.n);
+}
+
 /** Εντολή pare (ΟΥΡΑ-05): γράψε, ξαναδιάβασε, κράτα την παλιότερη. Ξανατρέχει άφοβα: ο ίδιος κλάδος δεν γράφει δεύτερη ανάληψη.
  *  Κάθε αποτυχία ανάγνωσης ή εγγραφής ⇒ 2 («μην ξεκινάς»)· ποτέ «δικό σου» χωρίς να φανεί το δικό του σχόλιο στην ανάγνωση. */
 export function pare(L, n, { klados, gh = ghLoridas(L), tora = Date.now, orio = ORIO_PALIAS_ANALIPSIS_MS, log = console.log, sfalma = console.error } = {}) {
@@ -790,6 +797,11 @@ export function pare(L, n, { klados, gh = ghLoridas(L), tora = Date.now, orio = 
       if (xenos) {
         log(`ΠΙΑΣΜΕΝΟ #${n} — ${einaiPalia(xenos, tora(), orio) ? 'παλιά ανάληψη χωρίς PR, ρώτα τον συντονιστή' : 'σχόλιο ανάληψης'}`);
         return epomenoEleythero();
+      }
+      const [proigoumeno] = analipseisXorisPR(gh.epomeno(), { n, klados, repo: gh.repo, tora: tora(), orio });
+      if (proigoumeno) {
+        log(`ΟΧΙ #${n} — έχεις ήδη το #${proigoumeno} χωρίς PR (ΡΟΗ-13: ένα εισιτήριο τη φορά). Άνοιξε το PR του· αν σταμάτησες, γράψε εκεί «Αφήνω το #${proigoumeno}, κλάδος \`${klados}\`» και τον λόγο.`);
+        return 3;
       }
       const id = gh.grapseSxolio(n, `Πήρα το #${n} (λωρίδα ${L}), κλάδος \`${klados}\`.`);
       const meta = gh.sxolia(n);
