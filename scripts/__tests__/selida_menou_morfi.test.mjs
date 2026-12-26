@@ -39,11 +39,11 @@ for (const platos of [1400, 390]) {
       assert.ok(await s.trexe(`return document.querySelector('#lyt .v3-et').getBoundingClientRect().width > 20;`), 'το «Επίπεδα» δείχνει τη λέξη του, και στο κινητό');
 
       // μενού δεξιού κλικ: κλείνει με Esc και γυρίζει την εστίαση
-      await s.trexe(`document.querySelector('#k2bar').scrollIntoView(); await new Promise(r => setTimeout(r, 300));
+      // κλικ και έλεγχος στο ίδιο βήμα: μια κύλιση που αναγγέλλεται μετά το κλικ κλείνει (σωστά) το μενού
+      assert.deepEqual(await s.trexe(`document.querySelector('#k2bar').scrollIntoView(); await new Promise(r => setTimeout(r, 300));
         const x = [...document.querySelectorAll('path[data-k]')].find(e => e.getBoundingClientRect().width > 20), b = x.getBoundingClientRect();
-        x.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: Math.min(b.top + b.height / 2, innerHeight - 150) }));`);
-      await s.perimene(`!document.querySelector('#k2menou').hidden`, 'άνοιξε το μενού του δεξιού κλικ');
-      assert.deepEqual(await s.trexe(ANADYOMENO('#k2menou')), SOSTO);
+        x.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: Math.min(b.top + b.height / 2, innerHeight - 150) }));
+        ${ANADYOMENO('#k2menou')}`), SOSTO, 'άνοιξε το μενού του δεξιού κλικ');
       assert.equal(await s.trexe(`${esc} return document.querySelector('#k2menou').hidden;`), true);
 
       await s.trexe(`document.querySelector('#v3pop-k').click();`);
