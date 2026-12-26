@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { themaDiorthosis, egkyroThema3d, STYL_THEMATON } from '../../public/v3/themata_bcf.js';
 import { guidsXoron, aforaAkinito, themataAkinitou, anoixtaThemata, neoThemaMeletis, grapseThemaEntolis } from '../../public/v3/themata_meleti.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G2 = '1aB2cD3eF4gH5iJ6kL7mN8', G3 = '0xYz9wV8uT7sR6qP5oN4mL';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G2 = '1aB2cD3eF4gH5iJ6kL7mN8', G3 = '0xYz9wV8uT7sR6qP5oN4mL';
 const opsi = { v: 1, onoma: 'Θέμα', gramma: null, orofos: '5', leitourgia: 'upto',
   tomi: { orizontia: true, ypsos: 1.2, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null },
   oria: { min: [0, 0, 0], max: [10, 3, 10] }, apostasi_stoxou: 12,

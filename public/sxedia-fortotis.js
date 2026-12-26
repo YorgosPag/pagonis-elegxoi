@@ -9,10 +9,11 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { PROEPILOGI } from './proepilogi.js';
-import { cssEktyposis, lista, titlosSxediou } from './sxedia.js';
+import { cssEktyposis, ENTOLES_SXEDION, KOUMPIA_FYLLOU, lista, titlosSxediou } from './sxedia.js';
 import { aitiaArnisisSvg, diastaseisSvg, elegxosIndex, KLEIDI_INDEX } from './sxedia-koina.js';
 import { VIMA_ZOOM, provoleas } from './sxedia-provoleas.js';
 import { sha256Keimenou } from './v3/dedomena3d.js';
+import { grammiErgaleion } from './v3/grammi_ergaleion.js';
 
 const $ = id => document.getElementById(id);
 const parametroi = () => new URLSearchParams(location.search);
@@ -63,7 +64,7 @@ function stise(db, sxedia) {
     $('fyllo').removeAttribute('src');
     $('lipsi').removeAttribute('href');
     $('lipsi').setAttribute('aria-disabled', 'true');
-    for (const b of document.querySelectorAll('#ergaleia button')) b.disabled = true;
+    for (const b of document.querySelectorAll(KOUMPIA_FYLLOU)) b.disabled = true;
     $('ektyposi-css').textContent = '';
     P.fyllo(null);
   }
@@ -98,7 +99,7 @@ function stise(db, sxedia) {
       $('lipsi').href = url;
       $('lipsi').download = s.arxeio;
       $('lipsi').removeAttribute('aria-disabled');
-      for (const b of document.querySelectorAll('#ergaleia button')) b.disabled = false;
+      for (const b of document.querySelectorAll(KOUMPIA_FYLLOU)) b.disabled = false;
       $('ektyposi-css').textContent = cssEktyposis(f);
     } catch (e) {
       if (afti !== seira) return;
@@ -115,6 +116,8 @@ function stise(db, sxedia) {
   $('piso').onclick = e => { e.preventDefault(); history.pushState(null, '', syndesmos(null)); anoixe(); };
   $('piso').href = syndesmos(null);
   window.addEventListener('popstate', () => { anoixe(); });
+  let mnimiEtiketon = null; try { mnimiEtiketon = window.localStorage; } catch { /* ιδιωτική περιήγηση */ }
+  grammiErgaleion(document, { mitroo: ENTOLES_SXEDION, diakoptis: $('ergaleia'), popover: false, paleta: false, mnimi: mnimiEtiketon });
   anoixe();
 }
 

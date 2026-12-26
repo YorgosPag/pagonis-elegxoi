@@ -10,7 +10,7 @@ import { egkyroThema3d, themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { eggrafiApoThema, themaApoEggrafi } from '../../public/v3/themata_vasi.js';
 import { syzitisiUI } from '../../public/v3/syzitisi.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G2 = '1aB2cD3eF4gH5iJ6kL7mN8';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G2 = '1aB2cD3eF4gH5iJ6kL7mN8';
 const tetragono = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // ιδιοκτησία 10×10 και κλιμακοστάσιο 3×3 μέσα της, και ένα διπλανό διαμέρισμα
 const PERIOXES = [
