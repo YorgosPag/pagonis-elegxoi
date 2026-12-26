@@ -134,6 +134,7 @@ export function fantasmaStroseon({ THREE, riza, stoxoi = [], adiafaneia = ADIAFA
   const S = new Set(stoxoi);
   const antigrafo = (o, f) => {
     const arxiko = o.material, m = arxiko.clone();
+    m.onBeforeCompile = arxiko.onBeforeCompile; m.customProgramCacheKey = arxiko.customProgramCacheKey;   // το clone() δεν τα αντιγράφει· κρατούν κρυφά όσα έκρυψε ο θεατής (ylika.js)
     f(m); poroi.push(m); allages.push([o, arxiko, m]); o.material = m;
   };
   riza?.traverse?.(o => {
@@ -172,19 +173,16 @@ export function fantasmaStroseon({ THREE, riza, stoxoi = [], adiafaneia = ADIAFA
  * «Δείξε στο 3D» πάνω στο v3: deixe({i, titlos, geo}) → πόσα στοιχεία τονίστηκαν, μέρη των στρώσεων και στοιχεία του IFC
  * μαζί (0 = μόνο εστίαση στο κουτί geo.bb, null = ούτε κουτί)· όταν δεν βρέθηκε κανένα, το λέει μήνυμα του v3.
  * katharise() επαναφέρει υλικά, λειτουργία του IFC και την επιλογή που έβαλε το δείξιμο. Esc καθαρίζει (εκτός πεδίων φόρμας).
- * otanKatharistei() ειδοποιεί τη σελίδα (π.χ. κρύβει το κουμπί επιστροφής), όποιος κι αν καθάρισε. prin() τρέχει πριν
- * αλλάξει οποιοδήποτε υλικό (δείξιμο ή επαναφορά): σβήνει τους άλλους τονισμούς (κλικ, πέρασμα), ώστε τα υλικά να
- * επιστρέφουν με τη σειρά που μπήκαν.
- * @param {{THREE, v3: {emfanisi?, kamera?, sxediase?, epilogi?, stoixeia?, minima?}, plaisio: object, orofos?: string, omada: object, doc: Document, otanKatharistei?: () => void, prin?: () => void}} r
+ * otanKatharistei() ειδοποιεί τη σελίδα (π.χ. κρύβει το κουμπί επιστροφής), όποιος κι αν καθάρισε.
+ * @param {{THREE, v3: {emfanisi?, kamera?, sxediase?, epilogi?, stoixeia?, minima?}, plaisio: object, orofos?: string, omada: object, doc: Document, otanKatharistei?: () => void}} r
  */
-export function fantasma3d({ THREE, v3, plaisio, orofos, omada, doc, otanKatharistei = null, prin = null } = {}) {
+export function fantasma3d({ THREE, v3, plaisio, orofos, omada, doc, otanKatharistei = null } = {}) {
   let tora = null, proigoumeni = null, dikaMas = '';
   const kleidia = l => l.map(k => `${k.orofos}#${k.id}`).sort().join();
   const elegktis = { get energo() { return tora ? 1 : null; }, katharise: () => katharise() };
   const xeEsc = deseEsc(doc, elegktis);
   function katharise() {
     if (!tora) return false;
-    prin?.();
     tora.epanafora(); tora = null;
     if (proigoumeni != null && typeof v3?.emfanisi === 'function') v3.emfanisi(proigoumeni);
     proigoumeni = null;
@@ -211,7 +209,6 @@ export function fantasma3d({ THREE, v3, plaisio, orofos, omada, doc, otanKathari
         v3?.sxediase?.();
         return 0;
       }
-      prin?.();
       tora = fantasmaStroseon({ THREE, riza: omada, stoxoi });
       if (typeof v3?.emfanisi === 'function') {
         const t = v3.emfanisi();

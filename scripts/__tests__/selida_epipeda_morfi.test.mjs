@@ -39,7 +39,7 @@ const checked = (s, e) => s.trexe(`return document.querySelector(${JSON.stringif
 for (const [platos, pontiki] of [[1400, true], [1200, false], [1000, false], [1000, true], [390, false]]) {
   test(`${platos} px, ${pontiki ? 'ποντίκι' : 'αφή'}: Κάτοψη, 3D και μελέτη από το ίδιο στοιχείο, ίδια κεφαλίδα και πλάτος, κανένα όνομα κομμένο`, EPILOGES, async () => {
     const r = {};
-    for (const [onoma, anoixe, lista] of [['kat', () => elegxoi(platos, '', pontiki), '#layers'], ['3d', () => elegxoi(platos, '?provoli=3d', pontiki), '#v3layers'], ['meleti', () => anoixeMeleti(platos, {}, syskevi(pontiki)), '#layers']]) {
+    for (const [onoma, anoixe, lista] of [['kat', () => elegxoi(platos, '', pontiki), '#layers'], ['3d', () => elegxoi(platos, '?provoli=3d', pontiki), '#v3layers'], ['meleti', () => anoixeMeleti(platos, {}, undefined, syskevi(pontiki)), '#layers']]) {
       const s = await anoixe();
       try {
         assert.equal(await s.trexe(`return matchMedia('(hover:hover) and (pointer:fine)').matches;`), pontiki, 'η συσκευή του τεστ');

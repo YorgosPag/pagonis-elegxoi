@@ -51,6 +51,8 @@ export function katharoMerge(gh, { vasi, palio, neo }) {
   if (!gh.mesaSti(vasi, main)) return oxi(`το ${sha7(main)} που συγχωνεύτηκε δεν ανήκει στο ${vasi}`);
   // και τα δύο από το ίδιο commit της βάσης: ό,τι έφερε το main δεν φαίνεται, ό,τι άλλο αλλάξει φαίνεται
   const prin = gh.diafora(main, palio);
+  // σκέτη μετονομασία, αντιγραφή ή αλλαγή δικαιώματος δεν γράφει αναγνωριστικό περιεχομένου: δεν φαίνεται αν το main άλλαξε το αρχείο
+  if (/^(similarity index 100%|old mode )/m.test(prin)) return oxi('μετονομασία ή αλλαγή δικαιώματος: δεν αποδεικνύεται ότι το αρχείο έμεινε ίδιο');
   if (!prin || prin !== gh.diafora(main, neo)) return oxi('η διαφορά του PR άλλαξε μετά τη συγχώνευση του main');
   return { katharo: true, main };
 }
