@@ -208,7 +208,9 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
     const dika = dikaThemata();
     deixeEpilogi();
     L.ananeosi(dika.map(t => t.thema));
-    kefali.textContent = titlosListas(kwd, anoixtaThemata(dika).length);
+    const anoixta = anoixtaThemata(dika).length;
+    kefali.textContent = titlosListas(kwd, anoixta);
+    if (pan.dataset) pan.dataset.anoixta = String(anoixta);   // 0: η γραμμή εργαλείων (grammi_3d.js) το δείχνει ως εικονίδιο
   };
   A = apothikiThematon({ vasi, ergo: ergoId, kleidi: `pagonis.meleti.themata:${ergoId}`, apothiki, sfalma: pes,
     allagi: l => { themata = l; ananeose(); } });

@@ -52,13 +52,13 @@ export const MITROO = Object.freeze([
   e('orofoi', 'Όροφοι', 'stack-3', 'panta', ['#v3modesk'], null, 'Ποιοι όροφοι φαίνονται στο 3D.'),
   e('kamera', 'Προοπτική', 'perspective', 'panta', ['button[data-v="prooptiki"]'], null, 'Προοπτική προβολή, για παρουσίαση (ISO 5456-4).'),
   e('kanavos', 'Κάναβος', 'grid-3x3', 'panta', ['#v3kanavos'], { gramma: 'G', pigi: 'allo' }, 'Κάναβος και ετικέτες ορόφων / χώρων: άνοιγμα / κλείσιμο.'),
-  e('mikros-xartis', 'Μικρός χάρτης', 'map-pin', 'eikonidio', ['.v3-xartis-koumpi'], null, 'Πού βρίσκεται η κάμερα πάνω στην κάτοψη του ορόφου.'),
+  e('mikros-xartis', 'Μικρός χάρτης', 'map-pin', 'eikonidio', ['.v3-xartis-koumpi', '.v3-fylla-grammi [data-ergaleio="xartis"]'], null, 'Πού βρίσκεται η κάμερα πάνω στην κάτοψη του ορόφου.'),
   e('emfanisi', 'Εμφάνιση', 'adjustments', 'panta', ['#v3emfk'], null, 'Σκίαση, γραμμές, x-ray, σύρμα, ρεαλιστική.'),
   e('xromata', 'Χρωματισμός', 'palette', 'panta', ['#v3xrk'], null, 'Χρωματισμός των στοιχείων κατά κανόνα.'),
   e('ypovathro-pigi', 'Υπόβαθρο & πηγή', 'photo', 'panta', ['#v3pop-k'], { gramma: 'U', pigi: 'grammi' }, 'Η πηγή των νούμερων, το σχέδιο της κάτοψης και το υπόβαθρο.'),
   // Εργαλεία
   e('metrisi', 'Μέτρηση', 'ruler-measure', 'panta', ['#k2metrisi', '#v3metk', '#meas'], { gramma: 'M', pigi: 'grammi' }, 'Απόσταση, εμβαδό και γωνία πάνω στο σχέδιο.'),
-  e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
+  e('tomi', 'Τομή', 'slice', 'panta', ['#v3tomik', '.v3-fylla-grammi [data-ergaleio="tomi"]'], null, 'Οριζόντια ή κατακόρυφη τομή του μοντέλου.'),
   e('apomonosi', 'Απομόνωση', 'eye-check', 'panta', ['#v3apom', '.v3-grammi-epilogis .v3ge-apomonosi', '.v3-karta-energeies [data-e="apom"]'], { gramma: 'I', pigi: 'allo' }, 'Η επιλογή σε μικρό παράθυρο 3D.'),
   e('mono-ayto', 'Μόνο αυτό', 'target', 'panta', ['.v3-karta-energeies [data-e="mono"]'], null, 'Κρύβει όλα τα άλλα στοιχεία.'),
   e('krypse', 'Απόκρυψη', 'eye-off', 'panta', ['.v3-karta-energeies [data-e="krypse"]'], { gramma: 'H', pigi: 'allo', kai: Object.freeze({ gramma: 'H', ctrl: true }) }, 'Κρύβει την επιλογή (Ctrl+H).'),
@@ -67,6 +67,12 @@ export const MITROO = Object.freeze([
   e('telos-apomonosis', 'Τέλος απομόνωσης', 'x', 'panta', ['#isob'], null, 'Φαίνονται ξανά όλα τα στοιχεία.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
   e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak', '#opn'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
+  // Μόνο στη γραμμή εργαλείων του 3D της μελέτης (grammi_3d.js)
+  e('kinisi', 'Κίνηση', 'door', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="kinisi"]'], null, 'Ρολά, πόρτες και παράθυρα, έπιπλα: 0 / 50 / 100 %.'),
+  e('ypomnima-simeion', 'Υπόμνημα', 'palette', 'eikonidio', ['.v3-fylla-grammi [data-fyllo="ypomnima"]'], null, 'Τι σημαίνουν τα χρώματα των σημείων στο 3D.'),
+  e('ola-pliktra', 'Όλα τα πλήκτρα', 'command', 'panta', ['.v3-grammi-voitheia button'], null, 'Η πλήρης λίστα πλήκτρων του 3D.'),
+  e('opsi-toixou', 'Όψη τοίχου', 'eye', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="opsi"]'], null, 'Η κάμερα απέναντι σε έναν τοίχο του χώρου.'),
+  e('fos', 'Ήλιος / Νύχτα', 'sun', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="fos"]'], null, 'Σκιές για ημερομηνία και ώρα, ή νυχτερινή όψη.'),
   // Επιλογή στο 3D (ΕΙΚ-02: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
   e('parathyro', 'Παράθυρο', 'marquee', 'panta', ['.v3-grammi-epilogis .v3ge-parathyro'], null, 'Επιλογή με παράθυρο (και Shift + σύρσιμο): δεξιά = ολόκληρα μέσα, αριστερά = ό,τι ακουμπά.'),
   e('omoia', 'Όμοια', 'select-all', 'panta', ['.v3-grammi-epilogis .v3ge-omoia'], null, 'Επιλέγει όλα τα στοιχεία με ίδιο τύπο (ή ίδια κλάση IFC στο ίδιο επίπεδο).'),
@@ -78,7 +84,7 @@ export const MITROO = Object.freeze([
   e('mpes-mesa', 'Μπες μέσα', 'walk', 'eikonidio', ['.v3-mesa-anthropaki'], null, 'Περπάτημα στο ύψος ματιού: σύρε το ανθρωπάκι σε χώρο του 3D.'),
   e('exodos-mesa', 'Έξοδος από τον χώρο', 'logout', 'panta', ['.v3-mesa-exodos'], null, 'Πίσω στην όψη που είχες πριν (Esc).'),
   // Θέματα
-  e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
+  e('thema', 'Θέματα', 'message-report', 'panta', ['#k2thema', '#v3thk', '.v3-fylla-grammi [data-fyllo="themata"]'], { gramma: 'T', pigi: 'grammi' }, 'Θέματα BCF: νέο θέμα, λίστα, εισαγωγή και εξαγωγή.'),
   e('thema-neo', 'Νέο θέμα', 'message-plus', 'panta', ['#k2grig', '#v3thn', '.meleti-v3-thema', '.meleti-v3-grigoro'], null, 'Νέο θέμα καρφωμένο στο επιλεγμένο στοιχείο, με την όψη και στιγμιότυπο.'),
   e('eisagogi-bcf', 'Εισαγωγή BCF', 'file-import', 'panta', ['#v3thi'], null, 'Θέματα από αρχείο .bcfzip.'),
   e('ypagorefsi', 'Υπαγόρευση', 'microphone', 'panta', ['#v3thmic'], null, 'Γράφει την εντολή διόρθωσης με τη φωνή.'),
@@ -98,7 +104,7 @@ export const MITROO = Object.freeze([
   e('exagogi', 'Εξαγωγή', 'file-export', 'panta', ['.v3-exagogi'], null, 'Η όψη του 3D σε PNG ή PDF.'),
   e('antigrafo', 'Αντιγραφή', 'copy', 'panta', ['.meleti-v3-antigrafo'], null, 'Αντιγράφει το κείμενο του ακινήτου.'),
   e('paleta', 'Παλέτα εντολών', 'command', 'eikonidio', ['#v3-paleta-k'], { gramma: 'K', ctrl: true, pigi: 'grammi' }, 'Αναζήτηση και εκτέλεση κάθε εντολής.'),
-  e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', ['.v3-grammi-epilogis .v3ge-voitheia'], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
+  e('voitheia', 'Βοήθεια', 'help-circle', 'eikonidio', ['.v3-grammi-epilogis .v3ge-voitheia', '.v3-fylla-grammi [data-ergaleio="voitheia"]'], { gramma: '?', pigi: 'allo' }, 'Λίστα όλων των πλήκτρων του 3D.'),
 ]);
 
 const KATEXEI = Symbol('katexei');
