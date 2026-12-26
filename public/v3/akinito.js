@@ -111,21 +111,43 @@ export function koutiAkinitou({ feats, xoroi, xoroiFeats = feats, stathmi, epome
 /**
  * Απομόνωση στον v3 (μόνο μέσω του δημόσιου API): ο όροφος σε λειτουργία «Μόνο» (φορτώνει μόνο αυτόν), χωρίς οριζόντια τομή, με κουτί τομής.
  * Οι χώροι του ακινήτου: πρώτα στα feats του ορόφου, αλλιώς στο `xoroiFeats` (τα feats του GLB χώρων για τον όροφο).
+ * epipeda: [{orofos, xoroiFeats}] για ακίνητο σε πολλούς ορόφους (μεζονέτα, ADR-0023): φαίνονται όλοι μαζί, με ένα κουτί =
+ * την ένωση των κουτιών τους. Ο `orofos` μένει ο τρέχων του viewer. Χωρίς epipeda: μόνο ο `orofos`.
  * → {ok: true, kouti, xoroi} ή {ok: false, minima}. Τίποτα δεν αλλάζει στην τομή αν αποτύχει.
  */
-export async function apomonoseAkinito(v3, { orofos, einaiTouAkinitou, xoroiFeats = null, perithorio = PERITHORIO, orofi = false, parametroi = {} } = {}) {
-  const orofoi = v3?.euretirio?.orofoi || [], i = orofoi.findIndex(o => String(o.id) === String(orofos));
-  if (i < 0) return { ok: false, minima: `Δεν υπάρχει όροφος ${orofos} στο ευρετήριο.` };
+export async function apomonoseAkinito(v3, { orofos, einaiTouAkinitou, xoroiFeats = null, epipeda = null, perithorio = PERITHORIO, orofi = false, parametroi = {} } = {}) {
+  const orofoi = v3?.euretirio?.orofoi || [];
+  const lista = epipeda?.length ? epipeda : [{ orofos, xoroiFeats }];
+  const agnostos = [orofos, ...lista.map(e => e.orofos)].find(id => !orofoi.some(o => String(o.id) === String(id)));
+  if (agnostos !== undefined) return { ok: false, minima: `Δεν υπάρχει όροφος ${agnostos} στο ευρετήριο.` };
+  v3.mazi?.(lista.length > 1 ? lista.map(e => e.orofos) : []);
+  await v3.orofos(orofoi.find(o => String(o.id) === String(orofos)).id, 'one');
+  const koutia = [];
+  let xoroi = 0;
+  for (const e of lista) {
+    const a = koutiOrofou(v3, orofoi, e, { einaiTouAkinitou, perithorio, orofi, parametroi });
+    if (!a.ok) return a;
+    koutia.push(a.kouti); xoroi += a.xoroi;
+  }
+  const kouti = {
+    min: [0, 1, 2].map(k => Math.min(...koutia.map(b => b.min[k]))),
+    max: [0, 1, 2].map(k => Math.max(...koutia.map(b => b.max[k]))),
+  };
+  v3.tomi.orizontia(false);   // η οριζόντια +1,00 θα έκοβε το διαμέρισμα: μένει μόνο το κουτί
+  v3.tomi.kouti(true, kouti);
+  return { ok: true, kouti, xoroi };
+}
+
+/** Το κουτί του ακινήτου σε έναν φορτωμένο όροφο. → {ok: true, kouti, xoroi} ή {ok: false, minima} */
+function koutiOrofou(v3, orofoi, { orofos, xoroiFeats = null }, { einaiTouAkinitou, perithorio, orofi, parametroi }) {
+  const i = orofoi.findIndex(o => String(o.id) === String(orofos));
   const fo = orofoi[i], stathmi = fo.stathmes?.L ?? (fo.stathmes?.tomi != null ? fo.stathmes.tomi - 1 : fo.bbox?.[1]);
   const ep = orofoi.slice(i + 1).map(o => o.stathmes?.L).find(Number.isFinite) ?? null;
-  await v3.orofos(fo.id, 'one');
   const feats = v3.stoixeia(fo.id) ?? [];
   let pigi = feats, xoroi = xoroiAkinitou(feats, einaiTouAkinitou);
   if (!xoroi.length && Array.isArray(xoroiFeats)) { pigi = xoroiFeats; xoroi = xoroiAkinitou(xoroiFeats, einaiTouAkinitou); }
   if (!xoroi.length) return { ok: false, minima: 'Το μοντέλο του ορόφου δεν έχει χώρους (IfcSpace) του ακινήτου.' };
   const kouti = koutiAkinitou({ ...parametroi, feats, xoroi, xoroiFeats: pigi, stathmi, epomeniStathmi: ep !== null && ep > stathmi ? ep : null, perithorio, orofi });
   if (!kouti) return { ok: false, minima: 'Δεν βγαίνει κουτί τομής από τους χώρους του ακινήτου.' };
-  v3.tomi.orizontia(false);   // η οριζόντια +1,00 θα έκοβε το διαμέρισμα: μένει μόνο το κουτί
-  v3.tomi.kouti(true, kouti);
   return { ok: true, kouti, xoroi: xoroi.length };
 }

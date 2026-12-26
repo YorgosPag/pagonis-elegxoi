@@ -8,11 +8,14 @@ export const katopsiSe3d = (x, y) => ({ x, z: -y });
 /** Σημείο 3D → κάτοψη. */
 export const tridiastatoSeKatopsi = (x, z) => ({ x, y: z === 0 ? 0 : -z });
 
-/** Οι όροφοι που φαίνονται: «one» μόνο ο όροφος, «upto» ως τον όροφο, «all» όλοι. */
-export function orofoiOratoi(seira, orofos, leitourgia) {
+/**
+ * Οι όροφοι που φαίνονται: «one» μόνο ο όροφος, «upto» ως τον όροφο, «all» όλοι.
+ * mazi: όροφοι που φαίνονται ως ένα σύνολο (τα επίπεδα μιας μεζονέτας, ADR-0023)· με «one» σε έναν από αυτούς φαίνονται όλοι.
+ */
+export function orofoiOratoi(seira, orofos, leitourgia, mazi = []) {
   const i = seira.indexOf(orofos);
   if (i < 0) return seira.length ? [seira[0]] : [];
-  if (leitourgia === 'one') return [orofos];
+  if (leitourgia === 'one') return mazi.includes(orofos) ? seira.filter(id => mazi.includes(id)) : [orofos];
   if (leitourgia === 'all') return seira.slice();
   return seira.slice(0, i + 1);
 }

@@ -30,22 +30,22 @@ function synthetiki(epipleon) {
   };
 }
 
-/** Ο χώρος (IfcSpace) του ακινήτου στον 2ο όροφο, στο GLB χώρων της βάσης: χωρίς αυτόν η σελίδα δεν βρίσκει τον όροφο. */
-export function valeXoroAkinitou(vasi) {
+/** Ο χώρος (IfcSpace) του ακινήτου στον 2ο όροφο (μεζονέτα: σε κάθε όροφο του `orofoi`), στο GLB χώρων της βάσης: χωρίς αυτόν η σελίδα δεν βρίσκει τον όροφο. */
+export function valeXoroAkinitou(vasi, orofoi = [2]) {
   const riza = `montela/${PROEPILOGI}`, ix = JSON.parse(vasi[`${riza}/index`]);
-  const b = glb([{ n: 'Διαμέρισμα', kod: AKINITO, gid: 'akin-2', f: '2', ifc: 'IfcSpace.INTERNAL', y: 0, bb: [-4.6, 3, -9.8, 4.8, 5.9, -0.2] }], ix.materials);
+  const b = glb(orofoi.map(f => ({ n: 'Διαμέρισμα', kod: AKINITO, gid: `akin-${f}`, f: String(f), ifc: 'IfcSpace.INTERNAL', y: 0, bb: [-4.6, 3 * (f - 1), -9.8, 4.8, 3 * f - 0.1, -0.2] })), ix.materials);
   const sha = createHash('sha256').update(b).digest('hex');
   vasi[`${riza}/xoroi`] = JSON.stringify({ sha, b64: b.toString('base64') });
   vasi[`${riza}/index`] = JSON.stringify({ ...ix, xoroi: { sha256: sha } });
 }
 
-/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D»· epipleon = πεδία της μελέτης πάνω στα συνθετικά·
+/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D»· epipleon = πεδία της μελέτης πάνω στα συνθετικά, ή συνάρτηση (μελέτη → μελέτη)·
  *  allagi = όπως στο anoixeSelida (π.χ. EKTHESE_V3, για να διαβάζει το τεστ τον viewer). */
 export const EKTHESE_V3 = (p, k) => (p === '/v3/meleti3d_selida.js' ? k.replace("kat = 'etoimo';", "kat = 'etoimo'; doc.defaultView.__v3 = apot.v3; doc.defaultView.__apot = apot;") : k);
-export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined) {
-  const vasi = pseytikiVasi(), json = JSON.stringify(synthetiki(epipleon));
+export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined, { orofoi } = {}) {
+  const vasi = pseytikiVasi(), json = JSON.stringify(typeof epipleon === 'function' ? epipleon(synthetiki({})) : synthetiki(epipleon));
   vasi[KLEIDI] = { json, sha256: createHash('sha256').update(json).digest('hex') };
-  if (allagi) valeXoroAkinitou(vasi);
+  if (allagi) valeXoroAkinitou(vasi, orofoi);
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi });
   try {
     const origin = await s.trexe('return location.origin;');
