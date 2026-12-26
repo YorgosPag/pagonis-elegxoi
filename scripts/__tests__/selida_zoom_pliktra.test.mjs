@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { anoixeSelida } from './selida_chromium.mjs';
-import { anoixeMeleti, EPILOGES } from './selida_meleti_ypodoxi.mjs';
+import { anoixeMeleti, EKTHESE_V3, EPILOGES } from './selida_meleti_ypodoxi.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -67,10 +67,10 @@ test('σελίδα ελέγχων: + / − στο 3D, και στην «Κάτο
 });
 
 test('σελίδα μελέτης: + πιο κοντά και − πιο μακριά, χωρίς κλικ πριν', EPILOGES, async () => {
-  const s = await anoixeMeleti(1200, { montelo: true });
-  const ypsos = () => s.trexe(`return __plaisio.apotelesma().v3.kamera.katastasi().ypsos;`);
+  const s = await anoixeMeleti(1200, {}, EKTHESE_V3);
+  const ypsos = () => s.trexe(`return __v3.kamera.katastasi().ypsos;`);
   try {
-    await s.perimene(`window.__plaisio?.apotelesma()?.v3`, 'το 3D του ακινήτου');
+    await s.perimene(`window.__v3`, 'το 3D του ακινήτου');
     await new Promise(r => setTimeout(r, 1000));   // η αρχική εστίαση (450 ms)
     const arxi = await ypsos();
     for (let i = 0; i < 6; i++) await pata(s, '+');
