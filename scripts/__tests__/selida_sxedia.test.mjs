@@ -2,13 +2,15 @@
 // ζουμ με πλήκτρα, άκυρο αποτύπωμα, κενό έργο, κινητό.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
-const PUBLIC = fileURLToPath(new URL('../../public/', import.meta.url));
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));   // χωρίς τελική κάθετο: έτσι συγκρίνει διαδρομές ο server
+const HTML = readFileSync(`${PUBLIC}/sxedia.html`, 'utf8');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const sha = s => createHash('sha256').update(s).digest('hex');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><rect width="420" height="297" fill="none" stroke="black"/></svg>';
@@ -22,15 +24,14 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
   vasi[`${D}/index`] = { sha: sha(json), json };
   vasi[`${D}/a1`] = { sha: sha(SVG), svg: SVG };
   vasi[`${D}/b1`] = { sha: sha(SVG), svg: `${SVG} ` };   // αλλοιωμένο
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi });
+  // ο βοηθός ανοίγει πρώτα το /index.html: παίρνει την ίδια ελαφριά σελίδα, όχι τους ελέγχους με το 3D
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
   try {
-    await s.perimene('location.origin !== "null"', 'φορτώθηκε');
     const origin = await s.trexe('return location.origin;');
     const pigaine = async (q, synthiki) => {
       await s.cdp('Page.navigate', { url: `${origin}/sxedia.html${q}` });
       await s.perimene(`location.pathname === '/sxedia.html' && document.getElementById('eisodos')?.hidden && (${synthiki})`, synthiki);
     };
-    s.konsola.length = 0;   // ό,τι έγραψε η σελίδα ελέγχων, που ανοίγει πρώτη, δεν μας αφορά
     await pigaine(`?ergo=${PROEPILOGI}`, `document.querySelector('#lista a')`);
     const arxi = await s.trexe(`return { metrisi: document.querySelector('.sx-metrisi strong').textContent, syndesmoi: document.querySelectorAll('#lista a').length,
       kartela: document.querySelector('.k-kartela[aria-current=page]').dataset.selida, kleista: [...document.querySelectorAll('#ergaleia button')].every(b => b.disabled) };`);
