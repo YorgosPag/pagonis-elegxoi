@@ -29,17 +29,19 @@ ${sel} .${KLASI}-rola{display:flex;padding:0 0 4px}
 ${sel} .${KLASI}-rola>button{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-omada{display:flex;flex-direction:column;gap:inherit;flex:1 1 100%;min-width:0}
 ${sel} .${KLASI}-kef,${sel} .${KLASI}-gr{display:flex;gap:4px;align-items:center;min-width:0}
-${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3]{flex:1 1 auto;min-width:0}
+${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-kef>button.${KLASI}-ck{font-weight:600}
-${sel} .${KLASI}-kef>button.${KLASI}-velos,${sel} .${KLASI}-kef>button.${KLASI}-mono,${sel} .${KLASI}-gr>button.${KLASI}-mono{flex:none;width:auto;min-width:32px;padding:0 6px;justify-content:center}
+${sel} .${KLASI}-kef>button.${KLASI}-velos,${sel} .${KLASI}-kef>button.${KLASI}-mono,${sel} .${KLASI}-gr>button.${KLASI}-mono{flex:none;width:auto;min-width:24px;padding:0 4px;justify-content:center;font-size:var(--fs-xs)}
 ${sel} .${KLASI}-velos[aria-expanded=false] .${KLASI}-v{transform:rotate(-90deg)}
 ${sel} .${KLASI}-v{display:inline-block;transition:transform .12s}
-${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:14px}
+${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:4px}
 ${sel} .${KLASI}-lista[hidden]{display:none}
 ${sel} .${KLASI}-tk{display:inline-flex;flex:none;width:16px;justify-content:center}
 ${sel} .${KLASI}-tk .v3-eik,${sel} .${KLASI}-v .v3-eik,${sel} .${KLASI}-kl{width:16px;height:16px;flex:none}
 ${sel} [aria-pressed=false]>.${KLASI}-tk,${sel} [aria-checked=false]>.${KLASI}-tk{opacity:.6}
 ${sel} .${KLASI}-kef>button,${sel} .${KLASI}-gr>button,${sel} .${KLASI}-ola>button,${sel} .${KLASI}-rola>button{min-height:24px;gap:4px;align-items:center}
+${sel} .${KLASI}-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{padding-inline:5px 2px}
 ${sel} button.${KLASI}-mono{opacity:0}
 ${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
 @media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}
@@ -86,6 +88,8 @@ export function epipedaUI(doxeio, v3, r = {}) {
   };
   const tkNeo = () => { const t = el('span', `${KLASI}-tk`); t.setAttribute('aria-hidden', 'true'); mati(t, 'true'); return t; };
 
+  /** Το όνομα σε δικό του στοιχείο: τυλίγεται μέσα στο κουμπί και δεν πέφτει πάνω στο «μόνο αυτό» δίπλα (ADR-0021). */
+  const onoma = keimeno => el('span', `${KLASI}-on`, keimeno);
   /** Κλάσεις IFC ανά επίπεδο από τους φορτωμένους ορόφους (μόνο για επίπεδα με άγνωστο όνομα, taxinomisi_epipedon.js). */
   function ifcAna() {
     const m = new Map();
@@ -128,7 +132,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const gr = el('div', `${KLASI}-rola`);
       const b = koumpi(null, null, `${TITLOS_ROLON} (IfcShadingDevice): εμφάνιση / απόκρυψη σε όλους τους ορόφους`);
       b.dataset.rola = '1'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(rolaOrata));
-      b.append(tkNeo(), eik('align-justified', `${KLASI}-kl`), doc.createTextNode(` ${TITLOS_ROLON} (${rola.length})`));
+      b.append(tkNeo(), eik('align-justified', `${KLASI}-kl`), onoma(`${TITLOS_ROLON} (${rola.length})`));
       gr.append(b); doxeio.append(gr);
     }
     const lista_omadon = [];
@@ -145,7 +149,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const v = el('span', `${KLASI}-v`); v.append(eik('chevron-down')); velos.append(v); velos.setAttribute('aria-controls', lid);
       const ck = koumpi(`${KLASI}-ck`, null, `${o.titlos}: εμφάνιση / απόκρυψη όλης της ομάδας · Alt + κλικ = μόνο αυτή`);
       ck.setAttribute('role', 'checkbox'); ck.dataset.omadaCk = o.id;
-      ck.append(tkNeo(), eik(eikonidioOmadas(o.id), `${KLASI}-kl`), doc.createTextNode(` ${o.titlos} (${o.paidia ? o.paidia.length : o.epipeda.length})`));
+      ck.append(tkNeo(), eik(eikonidioOmadas(o.id), `${KLASI}-kl`), onoma(`${o.titlos} (${o.paidia ? o.paidia.length : o.epipeda.length})`));
       om.setAttribute('aria-label', o.titlos);
       const mono = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο η ομάδα «${o.titlos}»`); mono.dataset.monoOmada = o.id;
       kef.append(velos, ck, mono);
@@ -153,7 +157,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       for (const p of o.paidia || []) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, p.titlos); b.dataset.fk = p.id; b.setAttribute('aria-pressed', 'true');
-        b.append(tkNeo(), eik(eikonidioPaidiou(p.id), `${KLASI}-kl`), doc.createTextNode(p.titlos));
+        b.append(tkNeo(), eik(eikonidioPaidiou(p.id), `${KLASI}-kl`), onoma(p.titlos));
         const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο «${p.titlos}»`); m.dataset.monoFk = p.id;
         gr.append(b, m); lista.append(gr);
       }
@@ -161,7 +165,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, ly); b.dataset.l3 = ly; b.setAttribute('aria-pressed', 'true');
         const sw = el('span', 'sw'); sw.style.background = xromaEpipedou(ly, xromata);
-        b.append(tkNeo(), sw, eik(eikonidioEpipedou(ly, ifc.get(ly)), `${KLASI}-kl`), doc.createTextNode(onomaEpipedou(ly)));
+        b.append(tkNeo(), sw, eik(eikonidioEpipedou(ly, ifc.get(ly)), `${KLASI}-kl`), onoma(onomaEpipedou(ly)));
         const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο το επίπεδο «${onomaEpipedou(ly)}» · ή Alt + κλικ`); m.dataset.monoL3 = ly;
         gr.append(b, m); lista.append(gr);
       }
