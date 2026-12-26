@@ -120,3 +120,12 @@ test('σελίδα: deseApofygiEtiketon τρέχει μετά την κίνησ�
   xe();
   assert.equal(akr.size, 0); assert.equal(kinisi, null);
 });
+
+test('μήνυμα πάνω αριστερά: δίπλα στα κουμπιά όσο χωρά, αλλιώς κάτω τους· η γραμμή κάτω από όλα', async () => {
+  const { thesiMinimatos } = await import('../../public/v3/epikalypseis.js');
+  assert.deepEqual(thesiMinimatos({ koumpia: 440, kato: 86 }), { dipla: true, top: 12, platos: 420 });
+  assert.deepEqual(thesiMinimatos({ koumpia: 200, kato: 86 }), { dipla: false, top: 94, platos: null });
+  assert.equal(thesiMinimatos({ koumpia: 240, kato: 86 }).dipla, true, 'ακριβώς στο ελάχιστο πλάτος');
+  const g = { style: {} }, goneas = { querySelector: () => g };
+  assert.equal(apofygiGrammis(goneas, [{ offsetTop: 12, offsetHeight: 20 }, { offsetTop: 12, offsetHeight: 74 }]), 94, 'σύντομο μήνυμα: κάτω από τα κουμπιά');
+});
