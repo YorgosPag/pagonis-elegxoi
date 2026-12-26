@@ -2,7 +2,7 @@
 // ζουμ με πλήκτρα, άκυρο αποτύπωμα, κενό έργο, κινητό.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { PROEPILOGI } from '../../public/proepilogi.js';
@@ -34,7 +34,7 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     };
     await pigaine(`?ergo=${PROEPILOGI}`, `document.querySelector('#lista a')`);
     const arxi = await s.trexe(`return { metrisi: document.querySelector('.sx-metrisi strong').textContent, syndesmoi: document.querySelectorAll('#lista a').length,
-      kartela: document.querySelector('.k-kartela[aria-current=page]').dataset.selida, kleista: [...document.querySelectorAll('#ergaleia button')].every(b => b.disabled) };`);
+      kartela: document.querySelector('.k-kartela[aria-current=page]').dataset.selida, kleista: [...document.querySelectorAll('#ergaleia button:not(.v3-diakoptis)')].every(b => b.disabled) };`);
     assert.deepEqual(arxi, { metrisi: '2 από 3 έτοιμα', syndesmoi: 2, kartela: 'sxedia', kleista: true });
 
     await s.klik('#lista a[href*="sxedio=a1"]');
@@ -43,7 +43,7 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
       return { w: f.width, analogia: f.width / f.height, mesa: f.left >= k.left - 1 && f.right <= k.right + 1 && f.top >= k.top - 1 && f.bottom <= k.bottom + 1 };`);
     const m = await metra();
     assert.ok(m.mesa && Math.abs(m.analogia - 420 / 297) < 0.01, JSON.stringify(m));
-    const st = await s.trexe(`return { q: new URLSearchParams(location.search).get('sxedio'), blob: document.getElementById('fyllo').src.startsWith('blob:'), svg: document.querySelectorAll('svg').length,
+    const st = await s.trexe(`return { q: new URLSearchParams(location.search).get('sxedio'), blob: document.getElementById('fyllo').src.startsWith('blob:'), svg: document.querySelectorAll('svg:not(.v3-eik)').length,
       lipsi: document.getElementById('lipsi').download, css: document.getElementById('ektyposi-css').textContent.includes('420mm 297mm') };`);
     assert.deepEqual(st, { q: 'a1', blob: true, svg: 0, lipsi: 'a1.svg', css: true });
     await s.trexe(`document.getElementById('skini').focus();`);
@@ -52,6 +52,22 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     await s.pliktro('0');
     assert.ok(Math.abs((await metra()).w - m.w) < 1, 'το 0 δείχνει όλο το φύλλο');
     assert.deepEqual(s.konsola, []);
+
+    // ADR-0017: κοινά εικονίδια και υπόδειξη· Συμπαγής = μόνο εικονίδιο, με το όνομα για τον αναγνώστη οθόνης
+    const koumpia = () => s.trexe(`return ['prosarmogi', 'ektyposi', 'lipsi'].map(id => { const b = document.getElementById(id), t = b.querySelector('.v3-et');
+      return { onoma: b.textContent.trim(), eik: !!b.querySelector('svg.v3-eik'), lexi: t.getBoundingClientRect().width > 1, title: b.hasAttribute('title') }; });`);
+    const perimeno = lexi => ['Προσαρμογή', 'Εκτύπωση / PDF', 'Λήψη SVG'].map(onoma => ({ onoma, eik: true, lexi, title: false }));
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    await s.perimene(`!document.documentElement.classList.contains('v3-etiketes-syntomi')`, 'ετικέτες σε φαρδιά οθόνη');
+    assert.deepEqual(await koumpia(), perimeno(true));
+    if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}1600.png`, await s.eikona());
+    await s.trexe(`document.activeElement.blur(); document.getElementById('skini').dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));`);
+    const prin = (await metra()).w;
+    await s.pliktro('f');
+    assert.ok((await metra()).w < prin, 'F: όλο το φύλλο, χωρίς εστίαση στο σχέδιο');
+    await s.trexe(`document.getElementById('megalytera').focus();`);
+    assert.equal(await s.trexe(`return document.getElementById('v3-tip').innerText.trim();`), 'Μεγέθυνση (+)');
+    await s.trexe(`document.activeElement.blur();`);
 
     await s.klik('#lista a[href*="sxedio=b1"]');
     await s.perimene(`/δεν ήρθαν ακέραια/.test(document.getElementById('minima').textContent)`, 'αλλοιωμένο σχέδιο: μήνυμα');
@@ -64,6 +80,10 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     const orati = () => s.trexe(`const o = id => document.getElementById(id).getBoundingClientRect().height > 0;
       return [o('lista'), o('provoli'), document.documentElement.scrollWidth <= innerWidth];`);
     assert.deepEqual(await orati(), [false, true, true]);
+    assert.deepEqual(await koumpia(), perimeno(false), 'κινητό: μόνο εικονίδια');
+    const stoxoi = await s.trexe(`return [...document.querySelectorAll('#piso, #ergaleia .k-btn')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return [b.id, r.width, r.height]; });`);
+    assert.ok(stoxoi.length === 6 && stoxoi.every(([, w, h]) => w >= 24 && h >= 24), JSON.stringify(stoxoi));
+    if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}375.png`, await s.eikona());
     await s.klik('#piso');
     assert.deepEqual(await orati(), [true, false, true]);
 
