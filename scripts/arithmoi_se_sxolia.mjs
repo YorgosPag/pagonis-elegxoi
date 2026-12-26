@@ -23,15 +23,11 @@ export const GNOSTES = [
   { arxeio: 'public/v3/epipeda_ui.js', plithos: 14, logos: PALIO },
   { arxeio: 'public/v3/evrimata_stoixeiou.js', plithos: 1, logos: PARADEIGMA },
   { arxeio: 'public/v3/lista_thematon.js', plithos: 1, logos: PARADEIGMA },
-  { arxeio: 'public/v3/onomata_ifc.js', plithos: 1, logos: PALIO },
   { arxeio: 'public/v3/perasma_katopsis.js', plithos: 1, logos: PARADEIGMA },
   { arxeio: 'scripts/__tests__/gefyra_thematon.test.mjs', plithos: 7, logos: PARADEIGMA },
-  { arxeio: 'scripts/__tests__/v3_onomata_ifc.test.mjs', plithos: 1, logos: PALIO },
-  { arxeio: 'scripts/anevasma.mjs', plithos: 2, logos: PALIO },
   { arxeio: 'scripts/eidopoiiseis_anevasmatos.mjs', plithos: 1, logos: PARADEIGMA },
   { arxeio: 'scripts/gefyra_thematon.mjs', plithos: 4, logos: PARADEIGMA },
   { arxeio: 'scripts/lorides.mjs', plithos: 3, logos: PARADEIGMA },
-  { arxeio: 'scripts/sygxronismos.mjs', plithos: 12, logos: PALIO },
   { arxeio: 'scripts/synexeia_loridas.mjs', plithos: 1, logos: 'αριθμός προτύπου Unicode, όχι εισιτήριο' },
 ];
 
