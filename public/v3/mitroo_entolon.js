@@ -66,6 +66,7 @@ export const MITROO = Object.freeze([
   e('deixe-to', 'Δείξε το επιλεγμένο', 'pointer', 'panta', ['.v3-kryfa [data-e="deixe-to"]'], null, 'Δείχνει ξανά το στοιχείο που κρύφτηκε και το επιλέγει.'),
   e('telos-apomonosis', 'Τέλος απομόνωσης', 'x', 'panta', ['#isob'], null, 'Φαίνονται ξανά όλα τα στοιχεία.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),
+  e('zoom-3d', 'Ζουμ στο 3D', 'cube', 'panta', [], { gramma: '+', pigi: 'allo', kai: Object.freeze({ gramma: '-' }) }, 'Με τα πλήκτρα + και -: πιο κοντά, πιο μακριά.'),
   e('anoigma-fyllon', 'Άνοιγμα φύλλων', 'adjustments', 'panta', ['#v3fyllak', '#opn'], null, 'Ανοίγει και κλείνει τα φύλλα των κουφωμάτων (0–100 %), μόνο όπου το IFC έχει μεντεσέδες.'),
   // Επιλογή στο 3D (ΕΙΚ-02: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
   e('parathyro', 'Παράθυρο', 'marquee', 'panta', ['.v3-grammi-epilogis .v3ge-parathyro'], null, 'Επιλογή με παράθυρο (και Shift + σύρσιμο): δεξιά = ολόκληρα μέσα, αριστερά = ό,τι ακουμπά.'),

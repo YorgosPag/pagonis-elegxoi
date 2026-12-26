@@ -8,6 +8,8 @@
 //     (defaultPrevented) και η επιλογή δεν άλλαξε στο μεταξύ. Σε σύνολο / μέρος: πρώτα ένα επίπεδο πίσω (meriPliktro), όπου κι αν
 //     είναι η εστίαση μέσα στο 3D (και σε κουμπί του), και μόνο στο εξωτερικό σύνολο καμία επιλογή.
 //   · Κρατημένο πλήκτρο (e.repeat): τίποτα, ώστε το Z / «?» να μην αναβοσβήνει.
+//   · + / − = ζουμ, και ΧΩΡΙΣ εστίαση στο 3D: τα ίδια πλήκτρα ζουμάρουν ήδη την κάτοψη της σελίδας. Όταν φαίνονται και τα δύο,
+//     ζουμάρει το σχέδιο που χρησιμοποιήθηκε τελευταίο. Κρατημένο πλήκτρο: συνεχές ζουμ.
 //   · Λίστα ανοιχτή = παράθυρο (WAI-ARIA APG «Dialog (Modal)»): το Esc την κλείνει ΠΡΩΤΟ (capture, πριν από ζουμ / ετικέτα),
 //     το Tab μένει μέσα της, και τα Z / H / I / Shift+H δεν αγγίζουν το μοντέλο.
 // Ό,τι φτιάχνει, το φτιάχνει με το document του canvas.
@@ -16,6 +18,7 @@
 export const PLIKTRA_3D = Object.freeze([
   { energeia: null, pliktra: 'F', aria: 'F', keimeno: 'Εστίαση: στην επιλογή, ή σε όλα τα ορατά αν δεν υπάρχει επιλογή' },
   { energeia: 'zoom', pliktra: 'Z', aria: 'Z', keimeno: 'Ζουμ σε κουτί: σύρε ορθογώνιο (Esc = ακύρωση)' },
+  { energeia: null, pliktra: '+ / −', aria: null, keimeno: 'Ζουμ: πιο κοντά / πιο μακριά (κρατημένο: συνεχές)' },
   { energeia: 'krypse', pliktra: 'H', aria: 'H Control+H', keimeno: 'Κρύψε την επιλογή (και Ctrl+H)' },
   { energeia: 'mono', pliktra: 'I', aria: 'I', keimeno: 'Μόνο αυτό: απομόνωση της επιλογής' },
   { energeia: 'ola', pliktra: 'Shift+H', aria: 'Shift+H', keimeno: 'Δείξε όλα (ό,τι κρύφτηκε)' },
@@ -44,6 +47,13 @@ export function energeiaPliktrou({ key, code = '', shiftKey = false, ctrlKey = f
   if (gramma('KeyI', 'i', 'ι')) return 'mono';
   if (gramma('KeyG', 'g', 'γ')) return 'kanavos';   // Grid (ΣΥΓ-05)
   return null;
+}
+
+/** Ζουμ με πλήκτρο: 1 (+, =, + αριθμητικού) πιο κοντά, -1 (-, - αριθμητικού) πιο μακριά, 0 τίποτα. Με Ctrl / Alt / ⌘: του browser. */
+export function zoomPliktrou({ key, ctrlKey = false, altKey = false, metaKey = false } = {}) {
+  if (ctrlKey || altKey || metaKey) return 0;
+  if (key === '+' || key === '=') return 1;
+  return key === '-' ? -1 : 0;
 }
 
 /** Η τιμή του aria-keyshortcuts για ένα κουμπί που κάνει την ενέργεια `energeia` (ή για το F: 'F'). */
@@ -128,6 +138,27 @@ export function pliktra(ctx) {
     voitheia: () => { voitheia(lista.hidden); return true; },
   };
 
+  // --- ζουμ με + / −: ποιο σχέδιο χρησιμοποιήθηκε τελευταίο. Άλλο σχέδιο = svg / canvas έξω από το 3D (όχι εικονίδιο κουμπιού).
+  let allo = null;
+  const fainetai = x => !!x?.getClientRects?.().length;
+  const simeiose = e => {
+    const t = e.target;
+    if (goneas.contains(t)) { allo = null; return; }
+    if (t?.closest?.('button, a, [role=button], [role=menu], dialog, [role=dialog]')) return;
+    allo = t?.closest?.('svg, canvas') ?? allo;
+  };
+  for (const t of ['pointerdown', 'wheel', 'focusin']) egg.addEventListener(t, simeiose, { signal, capture: true, passive: true });
+
+  // Στο capture, ώστε ό,τι ζουμάρει το 3D να μη φτάνει στο + / − της κάτοψης, που ακούει στο document.
+  egg.addEventListener('keydown', e => {
+    const fora = zoomPliktrou(e), a = egg.activeElement;
+    if (!fora || e.defaultPrevented || !lista.hidden || !fainetai(canvas) || fainetai(allo)) return;
+    if (a?.closest?.(PEDIO_KEIMENOU) || a?.closest?.('dialog, [role=dialog], [role=menu]')) return;
+    if (!ctx.ploigisi?.zoomVima) return;
+    ctx.ploigisi.zoomVima(fora);
+    e.preventDefault(); e.stopPropagation();
+  }, { signal, capture: true });
+
   // Λίστα ανοιχτή: στο capture του document, ΠΡΙΝ από κάθε άλλο ακροατή (plaisio.js, perasma.js, epilogi.js: όλοι στο bubble).
   egg.addEventListener('keydown', e => {
     if (lista.hidden) return;
@@ -146,7 +177,7 @@ export function pliktra(ctx) {
     const en = energeiaPliktrou(e);
     if (!en) return;
     if (en === 'kamia') {
-      if (!api()?.trexousa?.() && !api()?.xeno?.()) return;   // ΜΕΛ-ΕΠΙΛ-03: και το ξένο επιλεγμένο (έπιπλο)
+      if (!api()?.trexousa?.()) return;
       const n = allages, mod = { shiftKey: e.shiftKey };
       // μετά από τα άλλα Esc (epilogi.js: μέρη, με setTimeout 0 που μπήκε πριν από αυτό) και μόνο αν κανείς δεν το πήρε:
       // σε σύνολο πρώτα ένα επίπεδο πίσω (αν το epilogi.js δεν το έκανε, π.χ. εστίαση σε κουμπί του 3D), αλλιώς καμία επιλογή
