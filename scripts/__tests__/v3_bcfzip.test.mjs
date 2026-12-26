@@ -6,7 +6,7 @@ import { arxeiaBcf, bcfzip, crc32, projectXml, versionXml, zipStore } from '../.
 import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 import { themaApoEvrima } from '../../public/v3/themata.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
 const GUID = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', GOPSI = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const GEV = '11111111-2222-4333-8444-555555555555', GERGO = '66666666-7777-4888-9999-aaaaaaaaaaaa';
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';

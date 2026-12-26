@@ -135,7 +135,7 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
   });
   if (dedomena3d) {   // index: όροφοι με το sha256 τους + ένας IfcGrid με το σχήμα του pagonis-bim (σημεία ΗΔΗ σε συντεταγμένες σελίδας: x, z_ifc, −y_ifc)
     const ax = (etiketa, omada, arxi, telos) => ({ etiketa, omada, kampyli: 'IfcPolyline', arxi, telos });
-    const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [{ global_id: '2O2Fr$t4X7Zf8NOew3FLKI', onoma: 'Κάναβος', orofos: null, axones: [
+    const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [{ global_id: '2aBcDeFgHiJkLmNoPq$T_4', onoma: 'Κάναβος', orofos: null, axones: [
       ax('Α', 'U', [-5, 0, 0], [-5, 0, -10]), ax('Β', 'U', [5, 0, 0], [5, 0, -10]), ax('1', 'V', [-5, 0, 0], [5, 0, 0]), ax(null, 'V', [-5, 0, -10], [5, 0, -10])] }],
       // ΣΥΓ-08: IfcDocumentReference του τοίχου (στοιχείο 1 του 1ου ορόφου)· ένας ασφαλής σύνδεσμος, ένας javascript:, ένας τοπικός
       ...(eggrafa ? { eggrafa: [

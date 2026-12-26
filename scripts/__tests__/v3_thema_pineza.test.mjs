@@ -23,7 +23,7 @@ const opsi = () => ({
   },
 });
 const GUID = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', GOPSI = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3';
 const neo = (x = {}) => themaDiorthosis({ titlos: 'Τοίχος εδώ', entoli: 'Νέος τοίχος 10 εκ.', stoixeia: [], opsi: opsi(), syggrafeas: 'Γιώργος',
   ypefthynos: 'Α', guid: GUID, guidOpsis: GOPSI, dimiourgia: '2026-12-21T10:00:00.000Z', ...x });
 const A = { x: 1, y: 2, orofos: '2' }, AB = { ...A, b: { x: 5, y: 2 } };
