@@ -1,5 +1,5 @@
 // ΣΧΕΔ-ΕΝΙΑΙΟ-25 (ADR-0017, σημείο 1): στην ΑΛΗΘΙΝΗ σελίδα ελέγχων κανένα κουμπί που φτιάχνουν τα modules δεν μένει με το γκρι
-// ντύσιμο του browser. Όσα γράφονται μέσα στο index.html ανήκουν στο ADR-0018 και λείπουν από εδώ.
+// ντύσιμο του browser. Όσα γράφονται μέσα στο index.html ανήκουν στο ADR-0020 και λείπουν από εδώ.
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
