@@ -7,7 +7,7 @@
 // (stroseis_meletis.js). Η εμφάνιση του σχηματικού μένει ως στυλ προβολής πάνω στο IFC (styl_provolis.js). Ορατός έλεγχος έκδοσης: sha256 του IFC της μελέτης ↔ πηγή του 3D.
 import { anoixeMeleti3d } from './meleti3d.js';
 import { elegxosEkdosis, plaisioMeletis, prosartise, seV3, stathmiDapedou } from './stroseis_meletis.js';
-import { einaiXorosTouAkinitou, vresAkinito } from './mesa_akinito.js';
+import { einaiXorosTouAkinitou, vresAkinito, xorosAkinitou } from './mesa_akinito.js';
 import { einaiKlasi } from './akinito.js';
 import { perigrafeasMeletis } from './stoixeia_meletis.js';
 import { OROFOS_STROSEON } from './orofos_stroseon.js';
@@ -23,6 +23,7 @@ import { apofygiEtiketon3d, minimaExoApoKoumpia } from './epikalypseis.js';
 import { estiasiEvrimatos3d } from './estiasi_evrimatos.js';
 import { fantasma3d } from './fantasma_meletis.js';
 import { syndesePanel } from './panel_meletis.js';
+import { epipedaMeletis, idiosOrofos, KEIMENA as KEIMENA_EPIPEDON, OLA, omadaEpipedon, onomaEpipedou } from './epipeda_meletis.js';
 import { valeStiGonia } from './gonia_elegxon.js';
 import { odigiaMiaFora } from './odigia_mia_fora.js';
 import { fyllaKinitou } from './fylla_kinitou.js';
@@ -51,20 +52,22 @@ export function xoroiAnaOrofo(features) {
 export { fortosiMeMnimi };
 
 /**
- * Ο όροφος και οι χώροι του ακινήτου από το GLB χώρων. → {ok: true, orofos, xoroiFeats} ή {ok: false, minima}.
- * @param {{euretirio, fortosi, kwd}} r
+ * Ο όροφος και οι χώροι του ακινήτου από το GLB χώρων. → {ok: true, orofos, xoroiFeats, epipeda} ή {ok: false, minima}.
+ * epipeda: [{orofos, xoroiFeats}] όλων των ορόφων με χώρο του ακινήτου, με τη σειρά του ευρετηρίου (μεζονέτα, ADR-0023).
+ * @param {{euretirio, fortosi, kwd, orofos?}} r  orofos: ο όροφος της μελέτης που φαίνεται· χωρίς αυτόν, ο πρώτος
  */
-export async function vresOrofoAkinitou({ euretirio, fortosi, kwd } = {}) {
+export async function vresOrofoAkinitou({ euretirio, fortosi, kwd, orofos = null } = {}) {
   const sha = euretirio?.xoroi?.sha256;
   if (!sha) return { ok: false, minima: MINIMATA.xorisXorous };
   const { u } = await seBytes(await fortosi(KLEIDI_XORON));
   const h = await sha256hex(u);
   if (h === null || h !== sha) return { ok: false, minima: MINIMATA.akeraio };   // κλειστό: χωρίς έλεγχο δεν δείχνει τίποτα
   const ana = xoroiAnaOrofo(featuresGlb(u));
-  const gnostoi = new Set((euretirio.orofoi || []).map(o => String(o.id)));
-  const v = vresAkinito([...ana].filter(([id]) => gnostoi.has(id)), kwd);
+  const seira = (euretirio.orofoi || []).map(o => String(o.id)).filter(id => ana.has(id));
+  const v = vresAkinito(seira.map(id => [id, ana.get(id)]), kwd, seira.find(id => idiosOrofos(id, orofos)) ?? null);
   if (!v) return { ok: false, minima: MINIMATA.xorisAkinito(String(kwd ?? '').trim()) };
-  return { ok: true, orofos: v.orofos, xoroiFeats: ana.get(v.orofos) };
+  const epipeda = seira.filter(id => xorosAkinitou(ana.get(id), kwd) !== null).map(id => ({ orofos: id, xoroiFeats: ana.get(id) }));
+  return { ok: true, orofos: v.orofos, xoroiFeats: ana.get(v.orofos), epipeda };
 }
 
 /** Κλειδί του GLB των δωματίων (IfcSpace δωματίων, ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ) στο ευρετήριο και στη βάση. */
@@ -92,8 +95,8 @@ export async function domatiaOrofou({ euretirio, fortosi, orofos } = {}) {
 /**
  * Ανοίγει το 3D του ακινήτου στον καμβά.
  * @param {HTMLCanvasElement} canvas
- * @param {{piges: {index, pigi}, kwd: string, perithorio?, orofi?, xromata?, dimiourgia?}} r
- * @returns {Promise<{ok: true, v3, kouti, xoroi, orofos, diakoptis, euretirio, xoroiFeats, domatiaFeats} | {ok: false, minima: string}>}
+ * @param {{piges: {index, pigi}, kwd: string, orofos?, perithorio?, orofi?, xromata?, dimiourgia?}} r
+ * @returns {Promise<{ok: true, v3, kouti, xoroi, orofos, diakoptis, deixeEpipeda, euretirio, xoroiFeats, epipeda, domatiaFeats} | {ok: false, minima: string}>}
  */
 export async function anoixeMeletiSelida(canvas, r = {}) {
   const { piges, kwd } = r;
@@ -102,15 +105,15 @@ export async function anoixeMeletiSelida(canvas, r = {}) {
     const euretirio = await piges.index();
     if (!euretirio?.orofoi?.length) return { ok: false, minima: MINIMATA.xorisMontelo };
     const fortosi = fortosiMeMnimi(id => piges.pigi(id));
-    const o = await vresOrofoAkinitou({ euretirio, fortosi, kwd });
+    const o = await vresOrofoAkinitou({ euretirio, fortosi, kwd, orofos: r.orofos });
     if (!o.ok) return o;
     const a = await anoixeMeleti3d(canvas, {
-      euretirio, fortosi, orofos: o.orofos, einaiTouAkinitou: einaiXorosTouAkinitou(kwd), xoroiFeats: o.xoroiFeats,
+      euretirio, fortosi, orofos: o.orofos, einaiTouAkinitou: einaiXorosTouAkinitou(kwd), xoroiFeats: o.xoroiFeats, epipeda: o.epipeda,
       perithorio: r.perithorio, orofi: r.orofi, xromata: r.xromata, dimiourgia: r.dimiourgia,
     });
     if (!a.ok) return a;
     const domatiaFeats = await domatiaOrofou({ euretirio, fortosi, orofos: o.orofos });
-    return { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats, domatiaFeats };
+    return { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats, epipeda: o.epipeda, domatiaFeats };
   } catch (e) {
     return { ok: false, minima: `Το 3D δεν άνοιξε: ${e?.message ?? e}` };
   }
@@ -354,6 +357,24 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     e.style.cssText += ';' + (XROMATA_EKDOSIS[ekd.katastasi] ?? '');
     minimaExoApoKoumpia(pl, e, o, { dexia: DEXIA_STYL_PX + 12 });
   }
+  /** ADR-0023: μεζονέτα ⇒ επιλογή «Όλα τα επίπεδα» ή ένα, στη στήλη των ομάδων. Έπιπλα και Η/Μ έχει μόνο το επίπεδο της μελέτης. */
+  function valeEpipeda(m, o) {
+    if (!(apot.epipeda?.length > 1) || typeof apot.deixeEpipeda !== 'function') return;
+    const onoma = id => onomaEpipedou(id, { epipeda: epipedaMeletis(meleti), euretirio: apot.euretirio });
+    const om = omadaEpipedon(doc, {
+      epiloges: [{ timi: OLA, onoma: KEIMENA_EPIPEDON.ola }, ...apot.epipeda.map(e => ({ timi: String(e.orofos), onoma: onoma(e.orofos) }))],
+      trexon: OLA, titlos: KEIMENA_EPIPEDON.omada3d, klasi: 'meleti-v3-epipeda',
+      otan: async t => {
+        const a = await apot.deixeEpipeda(t === OLA ? null : t);
+        if (!a.ok) { grapseMinima(m, a.minima); return; }
+        om.orise(t);
+        apot.v3.kamera?.estiasi?.();
+      },
+    });
+    om.stoixeio.style.cssText = 'max-width:100%;flex-wrap:wrap;pointer-events:auto';
+    o.append(om.stoixeio);
+    if (typeof stroseis === 'function' && !m.textContent) grapseMinima(m, KEIMENA_EPIPEDON.stroseis(onoma(apot.orofos), epipedaMeletis(meleti).length > 1));
+  }
   async function valeStroseis(m) {
     if (typeof stroseis !== 'function') return;
     const fo = apot.euretirio?.orofoi?.find(o => String(o.id) === String(apot.orofos));
@@ -389,7 +410,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   function valeThemata() {
     if (!apot?.v3?.epilogi || !apot.v3.opsi) return;
     import('./themata_meleti.js').then(M => {
-      thm = M.themataMeletis(doc, { goneas: pl, v3: apot.v3, kwd, styl: () => stylTora, xoroi: apot.xoroiFeats,
+      thm = M.themataMeletis(doc, { goneas: pl, v3: apot.v3, kwd, styl: () => stylTora, xoroi: apot.epipeda?.length > 1 ? apot.epipeda.flatMap(e => e.xoroiFeats) : apot.xoroiFeats,
         vasi: themataDb ?? doc.defaultView?.MELETI_THEMATA_DB ?? null, ergo: doc.defaultView?.MELETI_ERGO ?? '',
         apothiki: apothiki ?? mnimi });
     }).catch(err => console.warn('Θέματα μελέτης:', err));
@@ -421,7 +442,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   }
   async function ksekina(c, m, e, o) {
     kat = 'fortonei'; grapseMinima(m, KEIMENA.fortosi);
-    apot = await anoixe(c, { piges, kwd });
+    apot = await anoixe(c, { piges, kwd, orofos: meleti?.paragogi?.orofos ?? null });
     if (!apot.ok) { kat = 'sfalma'; grapseMinima(m, apot.minima); return apot; }
     kat = 'etoimo'; grapseMinima(m, '');
     apot.v3?.kamera?.perithoria?.(() => pan?.perithoria() ?? null);
@@ -433,6 +454,7 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     if (themata) valeThemata();
     thesiErgou = valeThesiErgou(apot.v3).catch(err => console.warn('Θέση έργου (Ήλιος):', err));
     try { await valeStroseis(m); } catch (err) { grapseMinima(m, `Οι στρώσεις της μελέτης δεν μπήκαν: ${err?.message ?? err}`); }
+    valeEpipeda(m, o);
     return apot;
   }
   return {

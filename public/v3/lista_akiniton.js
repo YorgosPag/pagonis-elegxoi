@@ -9,6 +9,7 @@ import { KODIKOS_AKINITOU } from './kodikos_akinitou.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { einaiIfcSpace } from './mesa.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
+import { PARAM_EPIPEDO, PARAM_KARTELA } from './epipeda_meletis.js';
 
 const kodikos = k => (k == null ? '' : String(k).trim());
 const SYGKRISI = new Intl.Collator('el', { numeric: true, sensitivity: 'base' });
@@ -121,9 +122,10 @@ export function geitonas(lista, kwd, vima) {
 /** Ο κωδικός ακινήτου της διεύθυνσης (?akinito=). */
 export const kwdApoDiefthynsi = href => kodikos(new URL(String(href)).searchParams.get('akinito'));
 
-/** Η διεύθυνση της σελίδας για άλλο ακίνητο: αλλάζει μόνο το ?akinito= (το ?ergo= και τα υπόλοιπα μένουν). */
+/** Η διεύθυνση της σελίδας για άλλο ακίνητο: αλλάζει το ?akinito= και φεύγουν επίπεδο και καρτέλα του προηγούμενου (ADR-0023)· τα υπόλοιπα μένουν. */
 export function diefthynsiAkinitou(href, kwd) {
   const u = new URL(String(href));
+  if (u.searchParams.get('akinito') !== kodikos(kwd)) for (const p of [PARAM_EPIPEDO, PARAM_KARTELA]) u.searchParams.delete(p);
   u.searchParams.set('akinito', kodikos(kwd));
   return u.href;
 }

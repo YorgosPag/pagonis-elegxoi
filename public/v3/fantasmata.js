@@ -334,7 +334,8 @@ export function fantasmata(ctx) {
     obj.visible = arr.length > 0;
   }
 
-  const panw = () => (energo ? orofoiFantasmatos(ctx.SEIRA, ctx.orofos, ctx.leitourgia, tropos) : []);
+  // όροφος που φαίνεται ήδη (επίπεδα μεζονέτας μαζί, ADR-0023) δεν δείχνεται και ως φάντασμα
+  const panw = () => (energo ? orofoiFantasmatos(ctx.SEIRA, ctx.orofos, ctx.leitourgia, tropos).filter(id => !ctx.mazi?.length || !ctx.oratoi().includes(id)) : []);
 
   /**
    * Ποιοι όροφοι δείχνονται με όλες τις ακμές (akmesTora) και, για τους υπόλοιπους, οι πίσω πλευρές του περιγράμματος για
