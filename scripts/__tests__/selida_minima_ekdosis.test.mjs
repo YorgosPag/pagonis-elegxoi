@@ -14,14 +14,27 @@ const metrise = s => s.trexe(`document.querySelector('#stage').scrollIntoView({ 
     plithos: koumpia.length, minima: { ...R(m), kommeno: m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1 },
     omades: Math.max(...koumpia.map(b => R(b).y + R(b).h)), grammi: R(q('.v3-grammi-epilogis')).y, pl: { x: pl.left, w: pl.width } };`);
 
+/** Μετρά όταν η σελίδα έχει το νέο πλάτος και δύο μετρήσεις στη σειρά βγαίνουν ίδιες (έως 10 s): σταθερή αναμονή μετρά νωρίς σε αργό μηχάνημα. */
+async function metriseStathero(s, width) {
+  let proin = '', k;
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 250));
+    const platos = await s.trexe('await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return innerWidth;');
+    k = await metrise(s);
+    const tora = JSON.stringify(k);
+    if (platos === width && tora === proin) break;
+    proin = tora;
+  }
+  return k;
+}
+
 test('3D μελέτης 1400, 1200, 1000 px: το μήνυμα έκδοσης δεν σκεπάζει κουμπί, και η γραμμή επιλογής είναι κάτω και από τα δύο', EPILOGES, async () => {
   const s = await anoixeMeleti(1400, {}, EKTHESE_V3);
   try {
     await s.perimene(`document.querySelector('.meleti-v3-ekdosi:not([hidden])') && document.querySelector('.v3-grammi-epilogis')`, 'το 3D του ακινήτου');
     for (const width of [1400, 1200, 1000]) {
       await s.cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
-      await new Promise(r => setTimeout(r, 500));
-      const k = await metrise(s);
+      const k = await metriseStathero(s, width);
       if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}${width}.png`, await s.eikona());
       assert.equal(k.plithos, 4);
       assert.deepEqual(k.skepasmena, [], `${width} px: κάθε κουμπί πιάνεται στο κέντρο του`);

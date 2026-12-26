@@ -116,3 +116,31 @@ test('F: εστίαση στην επιλογή· χωρίς επιλογή σε
     assert.deepEqual(v.ctx.controls.target.toArray().map(a => Math.round(a)), [0, 8, -19]);
   } finally { v.katastrofi(); }
 });
+
+for (const provoli of ['prooptiki', 'orthografiki']) {
+  test(`πλήκτρα + / −, ${provoli}: βήμα ίσο με μία θέση της ροδέλας, προς το κέντρο της περιστροφής, μέσα στα όρια`, () => {
+    const v = neosViewer(provoli), { ctx } = v, { ploigisi: p, controls } = ctx;
+    try {
+      const ypsos = () => misoYpsos(ctx.camera, controls.target), konta = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-6, `${a} ≠ ${b}`);
+      const stoxos = controls.target.toArray(), arxi = ypsos();
+      // η ροδέλα του ίδιου OrbitControls, χωρίς επιφάνεια κάτω από τον δείκτη: ο λόγος ενός βήματος
+      ctx.aktina = () => [];
+      v.canvas.dispatchEvent(rodela(W / 2, H / 2, -100));
+      const logos = ypsos() / arxi;
+      assert.ok(logos < 1);
+      p.orise({ thesi: [0, 5, 10], stoxos: [0, 5, -20], provoli }, false);
+      const prin = ypsos();
+      p.zoomVima(1);
+      konta(ypsos() / prin, logos);
+      p.zoomVima(-1);
+      konta(ypsos(), prin);
+      controls.target.toArray().forEach((x, i) => assert.ok(Math.abs(x - stoxos[i]) < 1e-6, 'ο στόχος δεν κουνήθηκε'));
+      assert.equal(controls.zoomToCursor, true, 'η ροδέλα συνεχίζει προς τον δείκτη');
+      for (let i = 0; i < 600; i++) p.zoomVima(1);
+      if (provoli === 'prooptiki') konta(ctx.camera.position.distanceTo(controls.target), controls.minDistance);
+      else konta(ctx.camera.zoom, controls.maxZoom);
+      controls.enabled = false;
+      assert.equal(p.zoomVima(-1), false, 'κλειστά χειριστήρια: τίποτα');
+    } finally { v.katastrofi(); }
+  });
+}

@@ -32,11 +32,11 @@ function etoimase(ergo) {
   const E = diavaseArxeio(fakelos, 'ergo.js');
   if (E.timi.id !== ergo) throw new Error(`Το ergo.js είναι του έργου «${E.timi.id}», όχι του «${ergo}»`);
   if (!Array.isArray(E.timi.arxeia) || !E.timi.arxeia.length) throw new Error('Το ergo.js δεν έχει λίστα arxeia');
-  // #110: έκδοση + ιστορικό της σελίδας από το ΕΚΔΟΣΕΙΣ.json (μία πηγή), όχι από ό,τι έμεινε στο ergo.js
+  // έκδοση + ιστορικό της σελίδας από το ΕΚΔΟΣΕΙΣ.json (μία πηγή), όχι από ό,τι έμεινε στο ergo.js
   const mia = miaPigiEkdosis(E.timi, diavaseEkdoseis(fakelos));
   if (mia.timi !== E.timi) { E.timi = mia.timi; E.json = JSON.stringify(mia.timi); E.bytes = Buffer.byteLength(E.json, 'utf8'); }
   if (mia.asymfonia) console.log('⚠ ' + mia.asymfonia);
-  // ΚΑΤ-ΜΟΝΤΕΛΟ-01 (#274): η κάτοψη του μοντέλου (katopsi_montelo.js) ανεβαίνει μόνο όταν υπάρχει στον φάκελο.
+  // ΚΑΤ-ΜΟΝΤΕΛΟ-01: η κάτοψη του μοντέλου (katopsi_montelo.js) ανεβαίνει μόνο όταν υπάρχει στον φάκελο.
   const oles = meProairetika(E.timi.arxeia, a => existsSync(join(fakelos, a)));
   if (oles.length !== E.timi.arxeia.length) {
     E.timi = { ...E.timi, arxeia: oles }; E.json = JSON.stringify(E.timi); E.bytes = Buffer.byteLength(E.json, 'utf8');
