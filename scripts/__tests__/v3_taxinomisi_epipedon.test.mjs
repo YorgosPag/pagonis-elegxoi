@@ -203,7 +203,7 @@ test('μενού: ομάδες με τη σειρά, επίπεδα με ελλ�
   assert.match(ly('ΣΕΝΑΖ_ΠΡΕΚΙΑ').textContent, /Σενάζ \/ πρέκια/);
   assert.equal(ly('ΦΕΡΩΝ').querySelector('.k-ep-xr').style.background, '#c83c3c');
   assert.equal(ly('ΣΤΕΓΗ').querySelector('.k-ep-xr').style.background, '#999999');
-  assert.equal(doc.head.querySelectorAll('style').length, 0, 'το ντύσιμο ζει στο koino.css (ADR-0020)');
+  assert.equal(doc.head.querySelectorAll('style').length, 0, 'το ντύσιμο ζει στο koino.css (ADR-0021)');
   assert.match(doxeio.children[0].textContent, /Επίπεδα 3D/);
 });
 

@@ -191,6 +191,24 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', plato
     return { trexe, perimene, klik, klikSe, stathero, pliktro, eikona, konsola, zitithikan: srv.zitithikan, cdp, kleise };
   } catch (e) { await kleise(); throw e; }
 }
+/** Χωρίς νέο καρέ τόσα ms = ηρέμησε. Πάνω από τα 300 ms του apodosi.js, που μετά την κίνηση ξαναφέρνει ακμές και πλήρη
+ *  ανάλυση με νέο καρέ· ίδιο νήμα, άρα ο δικός του χρονοδιακόπτης τρέχει πρώτος όσο αργός κι αν είναι ο υπολογιστής. */
+export const IREMIA_MS = 500;
+/** Αναμονή ώσπου το 3D να ηρεμήσει: η κάμερα έφτασε και το τελευταίο καρέ σχεδιάστηκε. Κάθε κίνηση ζητά νέο καρέ, άρα ηρεμία =
+ *  ο μετρητής καρέ και η κάμερα μένουν ίδια για IREMIA_MS, με δύο τουλάχιστον requestAnimationFrame στο τέλος.
+ *  Θέλει window.__v3 (παράμετρος allagi). Στο όριο: σφάλμα που λέει τι κινείται ακόμη. */
+export async function iremia3D(s, orio = 30_000) {
+  const l = await s.trexe(`const r = __v3.eswteriko.renderer, t0 = performance.now(), kare = () => new Promise(f => requestAnimationFrame(f));
+    const eikona = () => [r.info.render.frame, JSON.stringify(__v3.kamera.katastasi())];
+    for (let p = eikona(); ;) {
+      await kare(); await new Promise(f => setTimeout(f, ${IREMIA_MS})); await kare(); await kare();
+      const n = eikona();
+      if (n[0] === p[0] && n[1] === p[1]) return '';
+      if (performance.now() - t0 > ${orio}) return (n[1] === p[1] ? 'σχεδιάζονται ακόμη καρέ' : 'η κάμερα κινείται ακόμη') + ' (καρέ ' + p[0] + ' → ' + n[0] + ')';
+      p = n;
+    }`);
+  if (l) throw new Error(`το 3D δεν ηρέμησε σε ${orio / 1000}″: ${l}`);
+}
 export async function klasiko3D(s) {
   const allaxe = await s.trexe(`const p = [['#v3modes', 'm', 'upto'], ['#v3cols', 'k', 'layer'], ['#v3kam', 'v', 'orthografiki']]
       .map(([g, d, v]) => document.querySelector(g + ' [data-' + d + '="' + v + '"]')).filter(b => b && b.getAttribute('aria-pressed') !== 'true');

@@ -109,7 +109,7 @@
   --fs-pykn:var(--fs-sm)
 }
 
-/* Έντονο κείμενο = semibold (ADR-0020 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
+/* Έντονο κείμενο = semibold (ADR-0021 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
    modules που βγάζουν <b> (v3/morfopoiisi.js, v3/pinakes_selidas.js)· οι κανόνες των σελίδων με κλάση και στοιχείο υπερισχύουν. */
 .k-entono{font-weight:var(--fw-semibold)}
 
@@ -271,7 +271,7 @@
 .k-pinakas td{text-align:left}
 @media (max-width:600px){.k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{padding-inline:var(--sp-1)}}
 .k-pinakas tbody tr:hover{background:var(--hover)}
-/* ADR-0020 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
+/* ADR-0021 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
    ίδια από τον πίνακα ή από το 3D· σειρά που πατιέται (tabindex ή aria-selected) = στόχος αφής. */
 .k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
 .k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
@@ -328,7 +328,7 @@
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
 
-/* Αριστερό μενού «Επίπεδα» (ADR-0020, σημείο 6), από το v3/lista_epipedon.js: δέντρο με μάτι, ίδιο σε Κάτοψη, 3D και μελέτη.
+/* Αριστερό μενού «Επίπεδα» (ADR-0021, σημείο 6), από το v3/lista_epipedon.js: δέντρο με μάτι, ίδιο σε Κάτοψη, 3D και μελέτη.
    Η γραμμή δεν έχει περίγραμμα· η κατάσταση φαίνεται από το μάτι και το χλωμό χρώμα. Σε φαρδύ δοχείο οι ομάδες μπαίνουν δίπλα. */
 .k-ep{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));align-items:start;gap:var(--sp-1);min-width:0}
 .k-ep[hidden],.k-ep-lista[hidden]{display:none}
@@ -371,7 +371,7 @@
 @media (pointer:coarse){.k-ep-k,.k-ep-ck,.k-ep-velos,.k-ep-mono{min-height:var(--touch);min-width:var(--touch)}.k-ep-lista{padding-inline-start:28px}}
 @media (prefers-reduced-motion:reduce){.k-ep-v{transition:none}}
 
-/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0020, σημείο 2).
+/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0021, σημείο 2).
    Το περίγραμμα --sky ξεχωρίζει και στο σκοτεινό θέμα, όπου το --sea μοιάζει με το --card. */
 .k-epilogi[aria-selected="true"]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
 
