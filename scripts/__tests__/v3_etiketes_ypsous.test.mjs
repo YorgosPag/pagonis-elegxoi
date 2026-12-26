@@ -91,6 +91,29 @@ test('κείμενο: σύντομο είδος και ύψος με πρόση�
   assert.match(E.keimenoEtiketas(b, { perigrafi: () => ['Διακόπτης — σαλόνι', []] }), /^Διακόπτης [-−]0,05 μ\.$/);
   assert.ok(keimena.includes('Πρίζα +0,30 μ.'), 'το κείμενο γράφεται στον καμβά');
 });
+test('χρώματα: ο καμβάς παίρνει λυμένο rgb και ποτέ light-dark(), που το αγνοεί και μένει μαύρος', () => {
+  const TOKENS = { '--card': ['light-dark(#ffffff,#0d2238)', 'rgb(255, 255, 255)'], '--mute': ['light-dark(#4d6275,#9fb3c4)', 'rgb(77, 98, 117)'], '--ink': ['light-dark(#0d1b2a,#e8f1f8)', 'rgb(13, 27, 42)'] };
+  const gemismata = [], perigrammata = [], grammata = [], paidia = new Set();
+  const kamvas = () => {
+    let f = '#000000', st = '#000000';
+    const dekto = v => !/light-dark|var\(/.test(v);   // όπως ο browser: άκυρη τιμή δεν αλλάζει το χρώμα
+    return {
+      set fillStyle(v) { if (dekto(v)) f = v; }, get fillStyle() { return f; }, set strokeStyle(v) { if (dekto(v)) st = v; }, get strokeStyle() { return st; },
+      measureText: s => ({ width: s.length * 10 }), fillRect() { gemismata.push(f); }, strokeRect() { perigrammata.push(st); }, fillText() { grammata.push(f); },
+    };
+  };
+  const riza = { append: d => paidia.add(d) };
+  const selida = {
+    documentElement: riza,
+    createElement: t => (t === 'canvas' ? { width: 0, height: 0, getContext: kamvas } : { style: {}, remove() { paidia.delete(this); } }),
+    defaultView: { getComputedStyle: o => (o === riza ? { getPropertyValue: t => TOKENS[t]?.[0] ?? '' } : { color: paidia.has(o) ? TOKENS[/var\((--[a-z]+)/.exec(o.style.color)[1]][1] : '' }) },
+  };
+  const r = new THREE.Group(); simeio(r, 1, [0, 30, 0]);
+  E.ntyseEtiketes({ THREE, doc: selida, riza: r, katastasi: () => null });
+  assert.deepEqual([gemismata, perigrammata, grammata], [['rgb(255, 255, 255)'], ['rgb(77, 98, 117)'], ['rgb(13, 27, 42)']]);
+  assert.equal(paidia.size, 0, 'τα προσωρινά στοιχεία φεύγουν');
+  assert.equal(E.xromaKamva({}, '--card', 'white'), 'white', 'χωρίς CSS: το εφεδρικό');
+});
 test('σταθερό μέγεθος: ίδια px από κοντά, από μακριά και στην ορθογραφική', () => {
   const s = skini(), o = s.fanera.sp;
   const px = c => { s.k.camera = c; c.updateMatrixWorld(true); o.onBeforeRender(); const w = o.getWorldPosition(new THREE.Vector3()); return o.getWorldScale(new THREE.Vector3()).y / E.metraAnaPx(c, w, YPSOS); };

@@ -62,6 +62,21 @@ export function empodiaStroseon(riza, einaiKryfo = () => false) {
   return l;
 }
 
+/**
+ * Χρώμα token λυμένο σε rgb. Η τιμή του token είναι light-dark(…), που ο καμβάς αγνοεί και ζωγραφίζει μαύρο· το λύνει ο
+ * browser πάνω σε ένα προσωρινό στοιχείο, με το θέμα της σελίδας. Χωρίς CSS ή χωρίς το token: το εφεδρικό.
+ */
+export function xromaKamva(doc, token, efedriko) {
+  const para = doc.defaultView, riza = doc.documentElement;
+  if (!para?.getComputedStyle || !riza?.append) return efedriko;
+  const d = doc.createElement('span');
+  d.style.color = `var(${token}, ${efedriko})`;
+  riza.append(d);
+  const xroma = para.getComputedStyle(d).color;
+  d.remove();
+  return xroma || efedriko;
+}
+
 /** Η εικόνα της ετικέτας. Χρώματα από τα tokens της σελίδας (ADR-0017). → {texture, logos: πλάτος / ύψος} */
 function eikona(THREE, doc, keimeno) {
   const { YPSOS_PX: h, GRAMMATA_PX, KENO_PX, ANALYSI: k } = PROEPILOGES_ETIKETAS;
@@ -70,9 +85,9 @@ function eikona(THREE, doc, keimeno) {
   c.font = font;
   cv.width = Math.ceil(c.measureText(keimeno).width) + 2 * KENO_PX * k; cv.height = h * k;
   c.font = font;   // η αλλαγή μεγέθους μηδενίζει τις ρυθμίσεις του καμβά
-  c.fillStyle = token('--card', 'white'); c.fillRect(0, 0, cv.width, cv.height);
-  c.strokeStyle = token('--mute', 'gray'); c.lineWidth = k; c.strokeRect(k / 2, k / 2, cv.width - k, cv.height - k);
-  c.fillStyle = token('--ink', 'black'); c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = xromaKamva(doc, '--card', 'white'); c.fillRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = xromaKamva(doc, '--mute', 'gray'); c.lineWidth = k; c.strokeRect(k / 2, k / 2, cv.width - k, cv.height - k);
+  c.fillStyle = xromaKamva(doc, '--ink', 'black'); c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(keimeno, cv.width / 2, cv.height / 2);
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace;
