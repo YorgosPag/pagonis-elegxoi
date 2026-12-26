@@ -20,7 +20,7 @@
   .k-typ-synopsi caption{text-align:left;font-weight:600;font-size:10pt;margin-bottom:2mm}
   .k-typ-synopsi th,.k-typ-synopsi td{border:1px solid var(--line);padding:1mm 2mm;text-align:right}
   .k-typ-synopsi th:first-child,.k-typ-synopsi td:first-child{text-align:left}
-  .k-typ-synolo th,.k-typ-synolo td{font-weight:700}
+  .k-typ-synolo th,.k-typ-synolo td{font-weight:600}
   td.k-typ-s-fail{background:var(--fab);color:var(--fac)}
   td.k-typ-s-warn{background:var(--wab);color:var(--wac)}
   td.k-typ-s-ok{background:var(--okb);color:var(--okc)}

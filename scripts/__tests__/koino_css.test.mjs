@@ -190,7 +190,7 @@ test('ADR-0020 §1: δύο βάρη γραμμάτων — μόνο 400 / 600 (�
 });
 
 test('ADR-0020 §1: δύο βάρη γραμμάτων και στους κανόνες του koino.css (τα tokens του :root μένουν όπως στις σελίδες)', () => {
-  const kanones = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\{[\s\S]*?\}/g, '');
+  const kanones = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\{[\s\S]*?\}/g, '').replace(/@font-face\{[^}]*\}/g, ''); // @font-face: εύρος βαρών του αρχείου
   assert.match(kanones, /\.k-seg-epilogi\[aria-checked="true"\]/);
   assert.deepEqual(lathosVari(kanones), []);
 });

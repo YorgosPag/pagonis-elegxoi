@@ -1,8 +1,8 @@
 {
   "anazitisi.css": {"megethi":0,"gonies":0,"xromata":0,"patimena":0},
   "fortotis.css": {"megethi":0,"gonies":0,"xromata":0,"patimena":0},
-  "index.html": {"megethi":93,"gonies":31,"xromata":6,"patimena":3,"koumpia":70,"pinakes":1,"eikonidia":5,"grammata_ektos":1},
-  "meleti.html": {"megethi":31,"gonies":17,"xromata":2,"patimena":2,"koumpia":15,"pinakes":0,"eikonidia":4,"grammata_ektos":1},
+  "index.html": {"megethi":3,"gonies":31,"xromata":6,"patimena":3,"koumpia":70,"pinakes":1,"eikonidia":5,"grammata_ektos":0},
+  "meleti.html": {"megethi":0,"gonies":17,"xromata":2,"patimena":2,"koumpia":15,"pinakes":0,"eikonidia":4,"grammata_ektos":0},
   "platos.css": {"megethi":0,"gonies":0,"xromata":0,"patimena":0},
-  "sxedia.html": {"koumpia":2,"grammata_ektos":1}
+  "sxedia.html": {"koumpia":2}
 }

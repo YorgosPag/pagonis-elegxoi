@@ -34,7 +34,7 @@ const CSS = `
 .v3-pop>[data-entoli]{min-height:var(--touch)}
 .v3-pop-panel{position:absolute;z-index:70;top:calc(100% + 4px);left:0;right:auto;gap:8px;min-width:240px;max-width:min(420px,92vw);padding:10px}
 .v3-pop-panel h3{margin:0 0 3px;font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
-.v3-pop-kat{opacity:.8;font-size:.9em}
+.v3-pop-kat{opacity:.8;font-size:var(--fs-xs)}
 .v3-pal{position:fixed;inset:0;z-index:95;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:var(--shade-40)}
 .v3-pal[hidden]{display:none}
 .v3-pal-kouti{width:min(520px,94vw);max-height:70vh;display:flex;flex-direction:column;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--sk-3)}
