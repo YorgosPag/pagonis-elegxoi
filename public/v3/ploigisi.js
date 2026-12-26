@@ -17,6 +17,7 @@ export const PROEPILOGES_PLOIGISIS = Object.freeze({
   elaxistiApostasi: 0.05,   // μ.: τόσο κοντά φτάνει η προοπτική κάμερα στην επιφάνεια κάτω από τον δείκτη
   megistoZoom: 200,         // ορθογραφική: ως 1 cm ύψος εικόνας (μισό ύψος = 1 / zoom, kamera.js)
   parathyroPx: 5,           // px: μικρότερο ορθογώνιο δεν είναι παράθυρο ζουμ (κλικ)
+  vimaPliktrou: 100,        // πλήκτρα + / −: όσο μία θέση της ροδέλας (deltaY 100)
 });
 // αριθμητική ανοχή, όχι σχεδιαστική τιμή:
 const KATAKORYFA = 1e-4;         // rad: τόσο γέρνει το «Πάνω», για να ορίζεται ότι ο βορράς είναι πάνω (< 1 cm σε όλο το κτίριο)
@@ -318,8 +319,24 @@ export function ploigisi(ctx) {
     return true;
   }
 
+  /**
+   * Ζουμ με πλήκτρο: fora > 0 πιο κοντά, < 0 πιο μακριά, ένα βήμα προς το κέντρο της περιστροφής (controls.target), όχι προς τον
+   * δείκτη. Κλίμακα και όρια (απόσταση, zoom) του ίδιου του OrbitControls, για προοπτική και ορθογραφική. true αν άλλαξε κάτι.
+   */
+  function zoomVima(fora) {
+    if (!fora || !controls.enabled || !controls.enableZoom) return false;
+    adraneia = null; metavasi = null; koukkida.visible = false;
+    const klimaka = controls._getZoomScale(P.vimaPliktrou), prosDeikti = controls.zoomToCursor;
+    if (fora > 0) controls._dollyIn(klimaka); else controls._dollyOut(klimaka);
+    controls.zoomToCursor = false;
+    const allaxe = controls.update();
+    controls.zoomToCursor = prosDeikti;
+    ctx.zitaSxediasi();
+    return allaxe;
+  }
+
   return {
-    estiasi, apoKateythynsi, orise, katastasi, kontaMakria, zoomParathyro,
+    estiasi, apoKateythynsi, orise, katastasi, kontaMakria, zoomParathyro, zoomVima,
     get kineitai() { return !!(peristrofi?.kinithike || adraneia || metavasi); },
     katastrofi() { controls.dispose(); koukkida.geometry.dispose(); koukkida.material.dispose(); },
     api: {
@@ -329,6 +346,8 @@ export function ploigisi(ctx) {
       apo: dir => apoKateythynsi(dir),
       /** Παράθυρο ζουμ: rect = {x0, y0, x1, y1} σε clientX / clientY. */
       zoomParathyro: (rect, amesa = false) => zoomParathyro(rect, amesa),
+      /** Ένα βήμα ζουμ (πλήκτρα + / −): fora > 0 πιο κοντά, < 0 πιο μακριά. */
+      zoomVima: fora => zoomVima(fora),
       katastasi,
       provoli, orise,
       /** Συνάρτηση → {aristera, dexia, pano, kato} σε κλάσματα της οθόνης ή null: οι εστιάσεις κεντράρουν στο ελεύθερο μέρος. */
