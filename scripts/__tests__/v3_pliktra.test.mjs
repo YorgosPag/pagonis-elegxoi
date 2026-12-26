@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as perimene } from 'node:timers/promises';
 
-const { pliktra, energeiaPliktrou, ariaPliktrou, PLIKTRA_3D } = await import('../../public/v3/pliktra.js');
+const { pliktra, zoomPliktrou, energeiaPliktrou, ariaPliktrou, PLIKTRA_3D } = await import('../../public/v3/pliktra.js');
 const { ariaSyntomefsis, vresEntoli } = await import('../../public/v3/mitroo_entolon.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 
@@ -114,7 +114,7 @@ function neo({ epilogi = true, prin = null } = {}) {
     egg.dispatchEvent(e);
     return e;
   };
-  return { egg, goneas, canvas, pedio, exo, koumpi, ev, ak, api, kliseis, p, pata, lista: () => goneas.paidia.find(c => c.attrs.role === 'dialog'),
+  return { ctx, egg, goneas, canvas, pedio, exo, koumpi, ev, ak, api, kliseis, p, pata, lista: () => goneas.paidia.find(c => c.attrs.role === 'dialog'),
     epilexe: x => { trexousa = x; ev.emit('epilogi', x && { plithos: 1 }); },
     synolo: n => { epipeda = n; trexousa = { orofos: '1', id: 7 }; ev.emit('epilogi', { plithos: 1, meri: { synolo: 1, meros: n ? 2 : null } }); } };
 }
@@ -294,4 +294,61 @@ test('σύνολο: Esc = ένα επίπεδο πίσω και με την εσ
   u.pata('Escape', 'Escape');
   await perimene(0);
   assert.deepEqual(u.kliseis, ['meri:Escape', 'katharise'], 'εξωτερικό σύνολο με εστίαση στον canvas: καμία επιλογή');
+});
+
+test('zoomPliktrou: + / = / - και του αριθμητικού, ποτέ με Ctrl / Alt / ⌘ (ζουμ του browser)', () => {
+  assert.deepEqual(['+', '=', '-', '_', 'a', undefined].map(key => zoomPliktrou({ key })), [1, 1, -1, 0, 0, 0]);
+  assert.equal(zoomPliktrou({ key: '+', code: 'NumpadAdd' }), 1);
+  assert.equal(zoomPliktrou({ key: '-', code: 'NumpadSubtract' }), -1);
+  for (const m of ['ctrlKey', 'altKey', 'metaKey']) assert.equal(zoomPliktrou({ key: '+', [m]: true }), 0, m);
+  assert.ok(PLIKTRA_3D.some(p => p.pliktra === '+ / −'), 'στη λίστα του «?»');
+  assert.equal(ariaSyntomefsis(vresEntoli('zoom-3d').syntomefsi), '+ -', 'και στο μητρώο εντολών');
+});
+
+/** 3D (ορατό) και, έξω από αυτό, μια κάτοψη svg· η σελίδα ακούει κι αυτή το + / − στο document, όπως το index.html. */
+function meKatopsi() {
+  const t = neo(), vimata = [], selida = [];
+  let orato3d = true, oratiKatopsi = true;
+  const katopsi = new Stoixeio(t.egg, 'svg');
+  t.goneas.parentElement.append(katopsi);
+  t.canvas.getClientRects = () => (orato3d ? [1] : []);
+  katopsi.getClientRects = () => (oratiKatopsi ? [1] : []);
+  katopsi.closest = sel => (sel.includes('svg') ? katopsi : null);
+  t.ctx.ploigisi = { zoomVima: f => vimata.push(f) };
+  t.egg.addEventListener('keydown', e => { if (zoomPliktrou(e)) selida.push(e.key); });
+  const xrisi = target => t.egg.dispatchEvent(Object.defineProperty(new Event('pointerdown'), 'target', { value: target }));
+  return { ...t, vimata, selida, xrisi, katopsi, deixe: (a, b) => { orato3d = a; oratiKatopsi = b; } };
+}
+
+test('+ / −: ζουμάρει ΜΟΝΟ το σχέδιο που χρησιμοποιήθηκε τελευταίο, συνεχές με κρατημένο πλήκτρο', () => {
+  const t = meKatopsi();
+  t.exo.focus();
+  assert.equal(t.pata('+').defaultPrevented, true, 'χωρίς εστίαση στο 3D');
+  t.pata('-', 'Minus', { repeat: true });
+  assert.deepEqual([t.vimata, t.selida], [[1, -1], []], 'το 3D το πήρε, η κάτοψη όχι');
+  t.xrisi(t.katopsi);
+  assert.equal(t.pata('+').defaultPrevented, false);
+  assert.deepEqual([t.vimata.length, t.selida], [2, ['+']], 'μετά από χρήση της κάτοψης: μόνο η κάτοψη');
+  t.xrisi(t.exo);
+  t.pata('+');
+  assert.equal(t.vimata.length, 2, 'κλικ σε κουμπί δεν αλλάζει το τελευταίο σχέδιο');
+  t.deixe(true, false);
+  t.pata('=');
+  assert.equal(t.vimata.length, 3, 'η κάτοψη κρύφτηκε: το 3D');
+  t.deixe(true, true); t.xrisi(t.canvas);
+  t.pata('+');
+  assert.equal(t.vimata.length, 4, 'μετά από χρήση του 3D: το 3D');
+  t.deixe(false, true);
+  t.pata('+');
+  assert.equal(t.vimata.length, 4, 'κρυφό 3D: τίποτα');
+});
+
+test('+ / −: όχι σε πεδίο κειμένου, όχι με Ctrl, όχι με ανοιχτή λίστα, όχι μετά το κλείσιμο του viewer', () => {
+  const t = meKatopsi();
+  t.pedio.focus(); t.pata('+');
+  t.canvas.focus(); t.pata('+', '', { ctrlKey: true });
+  t.p.voitheia(true); t.pata('+'); t.p.voitheia(false);
+  assert.deepEqual(t.vimata, []);
+  t.pata('+'); t.ak.abort(); t.pata('+');
+  assert.deepEqual(t.vimata, [1]);
 });

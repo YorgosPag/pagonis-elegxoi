@@ -183,6 +183,9 @@ test('canvas: σύρσιμο = ματιά (η κίνηση δεν φτάνει �
   const r1 = m.katastasi().thesi;
   kontaPin([r1[0] - r0.thesi[0], r1[2] - r0.thesi[2]], [0.5 * mprosta[0], 0.5 * mprosta[1]], 1e-9);
 
+  dv.dispatchEvent(gegonos('keydown', { key: '-' }));
+  kontaPin([m.katastasi().thesi[0], m.katastasi().thesi[2]], [r0.thesi[0], r0.thesi[2]], 1e-9);   // «-» = ένα βήμα πίσω, όπως η ροδέλα
+
   const p = m.katastasi().thesi;
   dv.dispatchEvent(gegonos('keydown', { key: 'w' }));
   kare(1000, 1500);
