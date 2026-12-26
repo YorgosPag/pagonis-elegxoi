@@ -22,6 +22,7 @@ import { estiasiEvrimatos3d } from './estiasi_evrimatos.js';
 import { fantasma3d } from './fantasma_meletis.js';
 import { syndesePanel } from './panel_meletis.js';
 import { valeStiGonia } from './gonia_elegxon.js';
+import { odigiaMiaFora } from './odigia_mia_fora.js';
 import { fyllaKinitou } from './fylla_kinitou.js';
 
 export const MINIMATA = Object.freeze({
@@ -219,12 +220,14 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
   styl = STYL_MELETIS, parametroiStyl = {}, otanEpilogi = null, perigrafi = null, mnimi = null, elegxoi = null,
   three = () => import('three'), anoixe = anoixeMeletiSelida, themata = true, themataDb = null, apothiki = null, pinakes = null } = {}) {
   const apoMnimi = (() => { try { return mnimi?.getItem?.(MNIMI_STYL) ?? null; } catch { return null; } })();
-  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, fan = null, gyrnaSelidas = [], fyl = null, pan = null;
+  let pl = null, kat = 'adrano', apot = null, ekd = null, thm = null, est = null, fan = null, gyrnaSelidas = [], fyl = null, pan = null, odig = null;
   /** ΕΠΙΚ-3D-01: τα στοιχεία ελέγχου της σελίδας μέσα / έξω από το κοινό κοντέινερ κάτω αριστερά. */
   const elegxoiMesa = on => {
     if (on && !gyrnaSelidas.length && pl) {
       for (const [el, thesi] of [[elegxoi, 'selida'], [piges?.odigia, 'odigia']]) if (el?.style) gyrnaSelidas.push(valeStiGonia(pl, el, thesi));
+      odig ??= odigiaMiaFora(pl, piges?.odigia);
     }
+    odig?.mesa(on);
     // αντίστροφα: κάθε στοιχείο θυμάται το επόμενό του, που μπορεί να βγήκε κι αυτό από τη σελίδα
     if (!on) while (gyrnaSelidas.length) gyrnaSelidas.pop()();
   };
