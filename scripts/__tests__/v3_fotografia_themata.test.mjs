@@ -92,7 +92,7 @@ const perimene = () => new Promise(r => setTimeout(r, 0));
 
 test('κοινή βάση: φωτογραφία → βαριά + ελαφριά εγγραφή, μετρητής, ανάγνωση, διαγραφή', async () => {
   const GUID = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b';
-  const t = themaDiorthosis({ titlos: 'Φρεάτιο', stoixeia: ['2O2Fr$t4X7Zf8NOew3FLOH'], opsi: { v: 1, onoma: 'Θ', gramma: null, orofos: '5', leitourgia: 'upto',
+  const t = themaDiorthosis({ titlos: 'Φρεάτιο', stoixeia: ['2aBcDeFgHiJkLmNoPq$T_3'], opsi: { v: 1, onoma: 'Θ', gramma: null, orofos: '5', leitourgia: 'upto',
     tomi: { orizontia: true, ypsos: 1.2, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null }, oria: { min: [0, 0, 0], max: [1, 1, 1] }, apostasi_stoxou: 1,
     bcf: { orthogonal_camera: { camera_view_point: { x: 1, y: 2, z: 3 }, camera_direction: { x: 0, y: 0, z: -1 }, camera_up_vector: { x: 0, y: 1, z: 0 }, view_to_world_scale: 8, aspect_ratio: 1.5 }, clipping_planes: [], components: { visibility: { default_visibility: true, exceptions: [] } } } },
     stigmiotypo: 'data:image/png;base64,iVBORw0KGgo=', syggrafeas: 'Μέλος', ypefthynos: 'Α', guid: GUID, guidOpsis: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', dimiourgia: '2026-12-21T10:00:00.000Z' });
