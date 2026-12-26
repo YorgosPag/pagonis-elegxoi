@@ -54,7 +54,7 @@ a.sx-titlos[aria-current]{background:var(--sea);color:var(--on-sea);box-shadow:i
 /* Εκτύπωση: μόνο το φύλλο. Το μέγεθος του χαρτιού το γράφει το sxedia.js (cssEktyposis) στο #ektyposi-css. */
 @media print{
   html,body{height:auto;background:var(--white)}
-  #eisodos,#kelyfos,#keno,#lista,#piso,#titlos,#ergaleia,#minima{display:none!important}
+  #eisodos,#kelyfos,#keno,#lista,#piso,#titlos,#ergaleia,#minima,.v3-tip{display:none!important}
   main,#provoli,#skini{display:block!important;height:auto!important;min-height:0;border:0;overflow:visible;background:none}
   #fyllo{position:static;display:block;width:100vw!important;height:auto!important;max-height:100vh;object-fit:contain;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }

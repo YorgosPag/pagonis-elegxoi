@@ -10,7 +10,7 @@ import { egkyroThema3d, themaEntolis, arxeiaThematos } from '../../public/v3/the
 import { TYPOI, TYPOI_XEIROKINITON, KATASTASEIS, extensionsXml } from '../../public/v3/themata.js';
 import { diagrafiUI, KEIMENA_DIAGRAFIS } from '../../public/v3/diagrafi_ui.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G2 = '0K7w_3XnL1qB9sZ2yV4mTa';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G2 = '0aBcDeFgHiJkLmNoPq_RsT';
 const GUID = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', GOPSI = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const opsi = () => ({
@@ -74,7 +74,7 @@ test('θέμα εντολής: «Διαγραφή», «Ανοιχτό», GUID + 
   assert.equal(t.entoli.entoli, 'diagrafi');
   assert.equal(t.opseis[0].stigmiotypo, PNG);
   const vp = arxeiaThematos(t).find(a => a.onoma.endsWith('.bcfv')).keimeno;
-  assert.match(vp, /<Selection>\s*<Component IfcGuid="2O2Fr\$t4X7Zf8NOew3FLOH"\/>\s*<\/Selection>/, 'BCF 3.0 component selection');
+  assert.match(vp, /<Selection>\s*<Component IfcGuid="2aBcDeFgHiJkLmNoPq\$T_3"\/>\s*<\/Selection>/, 'BCF 3.0 component selection');
   const mk = arxeiaThematos(t).find(a => a.onoma.endsWith('markup.bcf')).keimeno;
   assert.match(mk, /TopicType="Διαγραφή" TopicStatus="Ανοιχτό"/);
   // ταξίδι από τη βάση: η εντολή μένει
