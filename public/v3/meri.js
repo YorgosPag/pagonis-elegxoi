@@ -40,16 +40,17 @@ export function synola(feats, goneasTou = goneasApoPedio) {
   const m = new Map(), synoloTou = new Map();
   EYRETIRIO.set(m, { synoloTou, plithos: Array.isArray(feats) ? feats.length : 0 });
   if (!Array.isArray(feats)) return m;
-  const goneis = feats.map(f => { const k = goneasTou(f); return k == null || k === f?.gid ? null : k; });
+  const tautotita = f => f?.gid ?? f?.kleidi;   // `kleidi`: έπιπλο της μελέτης, που δεν έχει GlobalId (stoixeia_meletis.js)
+  const goneis = feats.map(f => { const k = goneasTou(f); return k == null || k === tautotita(f) ? null : k; });
   const kleidia = new Set(goneis.filter(k => k != null));
   const progonoi = PROGONOI.get(feats);
   if (progonoi?.size) {
-    const meGeometria = new Set(feats.map(f => f?.gid));
+    const meGeometria = new Set(feats.map(tautotita));
     // το Set δίνει στον βρόχο και όσα μπαίνουν στη διάρκειά του: ανεβαίνει όλη την αλυσίδα, μία φορά τον κάθε γονέα
     for (const k of kleidia) if (progonoi.has(k) && !meGeometria.has(k)) kleidia.add(progonoi.get(k));
   }
   const kefales = new Map();
-  feats.forEach((f, id) => { if (kleidia.has(f?.gid) && !kefales.has(f.gid)) kefales.set(f.gid, id); });
+  feats.forEach((f, id) => { const k = tautotita(f); if (kleidia.has(k) && !kefales.has(k)) kefales.set(k, id); });
   for (const k of kleidia) m.set(k, { kleidi: k, kefali: kefales.get(k) ?? null, goneas: null, paidia: [] });
   for (const [k, id] of kefales) synoloTou.set(id, k);
   const kyklos = (apo, pros) => { for (const ida = new Set(); apo != null && !ida.has(apo); apo = m.get(apo).goneas) { if (apo === pros) return true; ida.add(apo); } return false; };
