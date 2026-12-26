@@ -13,14 +13,12 @@ const PARAGOMENA = new Set(['public/index.html', 'public/meleti.html']);
 const ARITHMOS = /(?<!&)#\d{2,4}(?![0-9A-Za-z_])/g;
 export const ODIGIA = 'γράψε με λέξεις τι κάνει ο κώδικας ή γιατί· το εισιτήριο μπαίνει στο commit και στο PR (χρώμα: με το όνομά του)';
 
-const PALIO = 'παλιά αναφορά σε εισιτήριο, φεύγει όταν αλλάξει το σχόλιο';
 const PARADEIGMA = 'παράδειγμα της μορφής των δεδομένων, όχι παραπομπή';
 
 /** Παλιά ευρήματα ανά αρχείο. Ο αριθμός μόνο μικραίνει· νέα γραμμή δεν μπαίνει. */
 export const GNOSTES = [
   { arxeio: 'public/v3/arithmoi_thematon.js', plithos: 2, logos: PARADEIGMA },
   { arxeio: 'public/v3/epilogeas_akinitou.js', plithos: 1, logos: 'χρώμα CSS που αντικαταστάθηκε, όχι εισιτήριο' },
-  { arxeio: 'public/v3/epipeda_ui.js', plithos: 14, logos: PALIO },
   { arxeio: 'public/v3/evrimata_stoixeiou.js', plithos: 1, logos: PARADEIGMA },
   { arxeio: 'public/v3/lista_thematon.js', plithos: 1, logos: PARADEIGMA },
   { arxeio: 'public/v3/perasma_katopsis.js', plithos: 1, logos: PARADEIGMA },
