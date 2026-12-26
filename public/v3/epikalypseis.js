@@ -7,6 +7,8 @@
 // 3. Η γραμμή επιλογής του 3D (grammi_epilogis.js) κατεβαίνει κάτω από την ένδειξη έκδοσης, ώστε να μην την κρύβει.
 // Ο έλεγχος σύγκρουσης 3D (AABB) ΔΕΝ είναι εδώ: ζει ήδη στο sygkrouseis_meletis.js (μία υλοποίηση).
 
+import { PANO_VAR } from './fylla_kinitou.js';
+
 /** Επικαλύπτονται δύο ορθογώνια {x, y, w, h} (οθόνη, px) με περιθώριο `keno`; Τα ακουμπισμένα δεν επικαλύπτονται. */
 export function epikalyptontai(a, b, keno = 0) {
   return a.x < b.x + b.w + keno && b.x < a.x + a.w + keno && a.y < b.y + b.h + keno && b.y < a.y + a.h + keno;
@@ -135,6 +137,7 @@ export function minimaExoApoKoumpia(goneas, minima, omades, { dexia = 0, ...epil
     const arxi = goneas.getBoundingClientRect().left;
     const th = thesiMinimatos({ koumpia: Math.min(...omada.map(x => x.getBoundingClientRect().left)) - arxi, kato: omades.offsetTop + omades.offsetHeight, ...epiloges });
     Object.assign(minima.style, { boxSizing: 'border-box', top: `${th.top}px`, maxWidth: th.dipla ? `${th.platos}px` : `calc(100% - ${dexia}px)` });
+    minima.style.setProperty(PANO_VAR, `${thesiMinimatos({ kato: omades.offsetTop + omades.offsetHeight, ...epiloges, koumpia: 0 }).top}px`);   // κινητό: πάντα κάτω από τα κουμπιά
     apofygiGrammis(goneas, [minima, omades]);
   };
   efarmose();

@@ -23,6 +23,8 @@ export const MINIMATA_PANO = Object.freeze(['.meleti-v3-ekdosi']);
 /** Πού πάνε τα MINIMATA_PANO: κάτω από τις δύο ομάδες κουμπιών (top 12 και 44, meleti3d_selida.js), αριστερά από τον κύβο
  *  πλοήγησης (112 + 10 px, kyvos.js). */
 export const PANO_PX = 80, DEXIA_PX = 132;
+/** Η πραγματική θέση, όσο ψηλές κι αν είναι οι ομάδες (αφή 44 px, αναδίπλωση): τη γράφει το epikalypseis.js. Χωρίς αυτήν: PANO_PX. */
+export const PANO_VAR = '--v3-minima-pano';
 
 export const KLASI = 'v3-fylla', KLASI_GRAMMIS = 'v3-fylla-grammi', KLASI_PROXY = 'v3-fylla-proxy', ID_STYL = 'v3-fylla-styl';
 /** Ύψος της γραμμής κουμπιών (px): στόχος αφής 44 px (WCAG 2.5.5) + 2 × 4 px + 1 px γραμμή. Το φύλλο ακουμπά από πάνω της. */
@@ -47,7 +49,7 @@ export function cssFyllon(fylla = FYLLA, { orio = ORIO_KINITOU, minimata = MINIM
 .${KLASI_GRAMMIS} button[hidden]{display:none}
 ${kryfa}{visibility:hidden!important}
 ${minimata.map(m => `.${KLASI}:not([data-fyllo]) ${m}`).join(',')}{visibility:visible!important}
-${minimataPano.map(m => `.${KLASI} ${m}`).join(',')}{inset:${PANO_PX}px ${DEXIA_PX}px auto 8px!important;max-width:none!important}
+${minimataPano.map(m => `.${KLASI} ${m}`).join(',')}{inset:var(${PANO_VAR},${PANO_PX}px) ${DEXIA_PX}px auto 8px!important;max-width:none!important}
 ${minimataPano.map(m => `.${KLASI}[data-fyllo] ${m}`).join(',')}{display:none!important}
 ${anoixta}{position:absolute!important;inset:auto 0 ${YPSOS_GRAMMIS_PX}px 0!important;width:auto!important;max-width:none!important;max-height:${MEGISTO_YPSOS}!important;margin:0!important;overflow:auto!important;box-sizing:border-box!important;padding:8px!important;background:var(--card)!important;color:var(--ink)!important;opacity:1!important;z-index:7!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:var(--r-md) var(--r-md) 0 0!important;box-shadow:0 -4px 12px rgba(0,0,0,.25)!important;transform:none!important;pointer-events:auto!important}
 body:has(.${KLASI}:not([hidden])) .${KLASI_PROXY}{display:none!important}
