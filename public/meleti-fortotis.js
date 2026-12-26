@@ -9,6 +9,7 @@ import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic
 import { ERGO_ID, gwniaVorraIfc, kleidiMeletis } from './arxeia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { fortosiMeMnimi } from './v3/xoroi3d.js';   // η ίδια μνήμη GLB χώρων με το 3D της μελέτης
+import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
 
 const othoni = document.getElementById('eisodos');
 const minima = document.getElementById('eisodos-minima');
@@ -108,6 +109,22 @@ async function stisePloigisi({ db, xristis, ergo, akinito }) {
   syndeseMikrografies(document, { epilogeas, ploigisi, epiloges: '#ka,#ks,#kf,#ka2,#ks2,#kf2', axonometrika: '#ka,#ka2' });
 }
 
+/** ADR-0023: η μελέτη του επιπέδου της διεύθυνσης (?epipedo=) και, για μεζονέτα, ο επιλογέας επιπέδου. Η αλλαγή επιπέδου είναι
+ *  κανονική μετάβαση, όπως η αλλαγή ακινήτου: το κέλυφος ζωγραφίζει μία μελέτη ανά φόρτωση. → τα δεδομένα για το κέλυφος */
+function meletiEpipedou(json) {
+  const q = new URLSearchParams(location.search);
+  const { meleti, epipeda, trexon } = epilexeEpipedo(JSON.parse(json), q.get(PARAM_EPIPEDO));
+  if (!epipeda.length) return json;
+  epilogeasEpipedou(document, {
+    meta: document.querySelector('#menu .views'), epipeda, trexon,
+    metavasi: orofos => location.assign(diefthynsiEpipedou(location.href, orofos, document.querySelector('#menu .views [aria-pressed="true"]')?.id)),
+  });
+  // η ίδια καρτέλα μετά την αλλαγή επιπέδου, μόλις το κέλυφος ζωγραφίσει τη μελέτη
+  const kartela = q.get(PARAM_KARTELA);
+  if (KARTELES_EPIPEDOU.includes(kartela)) setTimeout(() => document.getElementById(kartela)?.click());
+  return meleti;
+}
+
 window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) => {
   if (!ERGO_ID.test(ergo || '')) { reject(new Error('μη έγκυρο όνομα έργου στον σύνδεσμο')); return; }
   let kleidi;
@@ -143,7 +160,7 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       diavaseMeleti(db, xristis, ergo, akinito, kleidi).then(json => {
         krypse();
         exodos.hidden = false;
-        resolve(json);
+        resolve(meletiEpipedou(json));
       }, e => {
         if (!e.othoni) krypse();   // τα άλλα μηνύματα τα δείχνει η ίδια η σελίδα, με σύνδεσμο προς τους ελέγχους
         reject(e);
