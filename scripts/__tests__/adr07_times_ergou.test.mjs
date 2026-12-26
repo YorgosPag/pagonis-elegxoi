@@ -43,6 +43,16 @@ export const latinika = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCa
   .replace(/ου|αυ|ευ/g, d => DIPLA[d]).replace(/[α-ω]/g, g => MONA[g] ?? g);
 const onomaEllinika = l => (l.match(/[\p{Script=Greek}\p{M}]{4,}/gu) || []).some(w => latinika(w).startsWith(PROEPILOGI));
 
+// ---- GlobalId του IFC ----
+/** 22 χαρακτήρες base64 του IFC, με πεζά και κεφαλαία. Το πραγματικό δεν ξεχωρίζει από τυχαίο συνθετικό, γι' αυτό το
+ *  συνθετικό οφείλει να φαίνεται: 6+ γράμματα ή 6+ ψηφία στη σειρά (0aBcDeF…, 0123456…), ανεξάρτητα από ό,τι παρεμβάλλεται. */
+const GID = /(?<![\w$/+=.-])[0-3](?=[\w$]*[a-z])(?=[\w$]*[A-Z])[\w$]{21}(?![\w$/+=])/g;
+const stiSeira = x => [1, -1].some(v => [...x].reduce(([n, max], c, i) => {
+  const m = i && c.charCodeAt(0) - x.charCodeAt(i - 1) === v ? n + 1 : 1;
+  return [m, Math.max(max, m)];
+}, [0, 0])[1] >= 6);
+export const synthGid = g => stiSeira(g.toLowerCase().replace(/[^a-z]/g, '')) || stiSeira(g.replace(/\D/g, ''));
+
 /** Κάθε μορφή: γραμμή → έχει εύρημα; */
 export const MORFES = Object.freeze({
   gewgrafiki: l => gewgrafiki.test(l),
@@ -51,6 +61,7 @@ export const MORFES = Object.freeze({
   email: l => [...l.matchAll(EMAIL)].some(m => !synthEmail(m[1], m[2])),
   tilefono: l => [...l.matchAll(TIL)].some(m => !synthTil(m[1] ?? m[2])),
   onoma: onomaEllinika,
+  globalid: l => (l.match(GID) || []).some(g => !synthGid(g)),
 });
 
 /** Εξαιρέσεις {αρχείο: {logos, morfes}}: μόνο αυτές οι μορφές, σε αυτό το αρχείο. Ο κατάλογος μόνο μικραίνει. */
