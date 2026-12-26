@@ -35,24 +35,23 @@ header.top .st h1{font:700 26px/1.05 var(--font-head);margin:0}
 header.top a.back{display:inline-block;margin-top:6px;margin-right:8px;color:var(--white);border:1px solid var(--on-sea-veil4);border-radius:6px;padding:3px 9px;font-size:13px;font-weight:600;text-decoration:none}
 header.top a.back:hover{background:var(--on-sea-veil)}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--plan);color:var(--plan-ink);font-size:15px;z-index:9;padding:24px;text-align:center}
-header.top .st .ver{display:block;margin-top:5px;font-size:12px;color:var(--mute)}
-#menu .views{position:sticky;top:-12px;z-index:4;background:var(--bg);padding:8px 0;margin:-8px 0 4px;border-bottom:1px solid var(--line)}
+header.top .st .ver{display:block;margin-top:5px;font-size:12px;color:var(--on-sea-mute)}
+#menu .views{position:sticky;top:-12px;z-index:4;background:var(--panel);padding:8px 0;margin:-8px 0 4px;border-bottom:1px solid var(--line)}
 #chk li{margin:0 0 4px}
 #chk .fnd{all:unset;cursor:pointer;display:block;border-radius:6px;padding:3px 6px;font-size:13px;line-height:1.35}
 #chk .fnd:hover,#chk .fnd:focus-visible{background:var(--find-hover);outline:1px solid var(--find-line)}
-#chk .fnd[aria-pressed=true]{background:var(--find-sel)}
+#chk .fnd[aria-pressed=true]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
 #iact{margin:8px 0 4px;display:flex;gap:6px;flex-wrap:wrap}
-#isob{background:var(--orange);color:var(--on-orange);border-color:var(--orange)}
 header.top .st em{display:inline-block;margin-top:6px;background:var(--danger);color:var(--white);font-style:normal;font-weight:600;font-size:13px;padding:3px 9px;border-radius:3px}
 .hier{display:flex;flex-wrap:wrap;gap:6px 28px;padding-block:12px;border-bottom:1px solid var(--line);background:var(--panel)}
 .hier div{display:flex;gap:8px;align-items:baseline}
 .hier span{font-size:12px;color:var(--mute);font-weight:600}
 .hier b{font:700 17px/1.2 var(--font-head);color:light-dark(var(--sea),var(--on-sea-soft))}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:0;border-bottom:1px solid var(--line)}
-#menu{border-right:1px solid var(--line);padding:12px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
+#menu{background:var(--panel);border-right:1px solid var(--line);padding:12px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
 #menu h3{font-size:12px;color:var(--mute);margin:14px 0 4px;font-weight:600}
 #menu label{display:flex;gap:8px;align-items:center;padding:5px 4px;border-radius:6px;cursor:pointer;font-size:14px}
-#menu label:hover{background:var(--panel)}
+#menu label:hover{background:var(--track)}
 #menu h3 label{font-size:12.5px;font-weight:700;color:var(--ink)}
 #menu .sub{padding-left:14px;border-left:2px solid var(--line);margin-left:8px}
 #menu input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:0;accent-color:var(--sea)}
@@ -70,9 +69,11 @@ header.top .st em{display:inline-block;margin-top:6px;background:var(--danger);c
 #tip b{display:block;font-size:13px}
 #plan [data-i].hl,#elev [data-i].hl{filter:drop-shadow(0 0 2.5px var(--orange)) drop-shadow(0 0 1px var(--orange))}
 #elev [data-i]{cursor:pointer}
-button{font:600 14px var(--font);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:40px;padding:6px 10px;cursor:pointer}
-button[aria-pressed=true]{background:var(--sea);color:var(--white);border-color:var(--sea)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+button{font:600 14px var(--font);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;min-height:40px;padding:6px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+/* Το [data-entoli] (v3/grammi_ergaleion.js) μπαίνει μετά το koino.css και γράφει 24px: εδώ μένουν τα κοινά ύψη */
+#tdockb{min-height:var(--touch)}#all,#none,#tdock2,#tclose,#s3d,#back2d{min-height:max(32px,var(--stoxos-afis,0px))}
+button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .row2{display:flex;gap:6px;margin-top:8px}
 .row2 button{flex:1}
 #stage{position:relative;height:var(--apph,min(82vh,900px));background:var(--plan)}
@@ -80,21 +81,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline
 #plan{touch-action:none;cursor:grab}
 #plan text{font-family:var(--font)}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.zoom button{width:44px;height:44px;padding:0;font-size:20px;background:var(--white);color:var(--plan-ink);display:grid;place-items:center}
-.zoom button[aria-pressed=true]{background:var(--orange);color:var(--white);border-color:var(--orange)}
+.zoom button{width:44px;height:44px;padding:0;font-size:20px;display:grid;place-items:center}
 #north{position:absolute;right:6px;top:218px;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 1px 2px var(--shade-20))}
 #ctl3{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start;max-width:calc(100% - 76px);pointer-events:none}
 #ctl3>*{pointer-events:auto}
-#cut{flex-wrap:wrap;background:var(--plan-veil);color:var(--plan-ink);border:1px solid var(--plan-line);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
+#cut{flex-wrap:wrap;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
 /* ΚΙΝ-02 (#528): ομάδες «Ρολά» / «Έπιπλα» μέσα στο #cut· τα κουμπιά παίρνουν το κοινό button[aria-pressed=true] */
 .kin{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.kin[hidden]{display:none}.kin button:disabled{opacity:.4;cursor:default}
 #cut input{width:160px}
-#sun{background:var(--plan-veil);color:var(--plan-ink);border:1px solid var(--plan-line);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#sun{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #sun button{min-height:34px;padding:0 10px}
 #sun input[type=date],#sun select{min-height:32px;font:inherit}
 #sun input[type=range]{width:150px}
-#sunv{font-variant-numeric:tabular-nums;color:var(--plan-ink)}
-#wv{background:var(--plan-veil);color:var(--plan-ink);border:1px solid var(--plan-line);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+#sunv{font-variant-numeric:tabular-nums}
+#wv{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 #wv button{min-height:34px;min-width:34px;padding:0 9px}
 #wv select{min-height:34px;font:inherit}
 #elev.one{display:flex;flex-direction:column;overflow:hidden}
@@ -103,21 +103,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline
 #elev .eh{margin:6px 0 0;font-size:12px;color:var(--plan-mute)}
 #elev.one{padding-right:66px}
 #elev .lg svg{width:16px;height:10px;border:0;border-radius:0;background:none}
-#tdockb{position:absolute;right:10px;bottom:10px;z-index:6;background:var(--white);color:var(--plan-ink);font-weight:600;box-shadow:0 2px 8px var(--shade-20)}
+#tdockb{position:absolute;right:10px;bottom:10px;z-index:6;box-shadow:0 2px 8px var(--shade-20)}
 #tpanel .tph{display:flex;align-items:center;gap:8px}#tpanel .tph .tabs{flex:1}#tclose,#tdock2{white-space:nowrap}
 #tgrip{display:none}
-#stage #tpanel{position:absolute;left:0;right:0;bottom:0;height:45%;min-height:120px;max-height:75%;z-index:7;background:var(--bg);color:var(--ink);border-top:2px solid var(--sea);box-shadow:0 -6px 18px var(--shade-20);display:flex;flex-direction:column}
+#stage #tpanel{position:absolute;left:0;right:0;bottom:0;height:45%;min-height:120px;max-height:75%;z-index:7;background:var(--panel);color:var(--ink);border-top:1px solid var(--line);box-shadow:0 -6px 18px var(--shade-20);display:flex;flex-direction:column}
 #stage #tgrip{display:block;flex:none;height:10px;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--mute),var(--mute)) center/44px 3px no-repeat}
 #stage #tpanel .tph{padding:0 10px 4px;border-bottom:1px solid var(--line)}#stage #tpanel .tabs{padding-top:0}#stage #tpanel .tabs button{min-height:34px}
 #stage #tpanel .tbl{flex:1;overflow:auto;padding:8px 12px 16px}
-#hint{position:absolute;left:10px;top:10px;background:var(--plan-veil2);color:var(--plan-ink);font-size:12.5px;padding:5px 9px;border-radius:6px;border:1px solid var(--plan-line)}
-#info{border-left:1px solid var(--line);padding:14px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
+#hint{position:absolute;left:10px;top:10px;background:var(--panel);color:var(--ink);font-size:12.5px;padding:5px 9px;border-radius:6px;border:1px solid var(--line)}
+#info{background:var(--panel);border-left:1px solid var(--line);padding:14px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
 #info h2{font:700 18px/1.2 var(--font-head);margin:0 0 6px}
 #info table{width:100%;border-collapse:collapse;font-size:13.5px}
 #info td,#info th{padding:4px 2px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 #info th{color:var(--mute);font-weight:600;width:42%}
 .chk{margin-top:16px;font-size:13px}
-.chk b.ok{color:var(--ok-text)}.chk b.no{color:var(--danger)}
+.chk b.ok{color:var(--okc)}.chk b.no{color:var(--fac)}
 .chk li{margin-bottom:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;padding-top:18px}
 .tabs button{min-height:40px}
@@ -141,7 +141,7 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
 .tb th{text-align:left;color:var(--mute);font-weight:600;padding:5px 10px;width:30%;border-bottom:1px solid var(--line)}
 .tb td{padding:5px 10px;border-bottom:1px solid var(--line)}
 .tb .key{border-left:2px solid var(--ink);padding:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-#thesi{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel)}
+#thesi{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card)}
 #thesi summary{cursor:pointer;font:700 14px var(--font-head)}
 #thesi .kp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
 #thesi svg{width:100%;height:auto;background:var(--white);border-radius:4px;border:1px solid var(--line)}
@@ -174,7 +174,7 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
  <aside id="menu" aria-label="Στρώσεις">
   <div class="views"><button id="v2" aria-pressed="true">Κάτοψη</button><button id="v3" aria-pressed="false">3D</button><button id="v4" aria-pressed="false">Αναπτύγματα</button></div>
   <div id="layers"></div>
-  <div class="row2"><button id="all">Όλα</button><button id="none">Κανένα</button></div>
+  <div class="row2"><button id="all" class="k-btn k-btn--pykno">Όλα</button><button id="none" class="k-btn k-btn--pykno">Κανένα</button></div>
  </aside>
  <div id="stage">
   <svg id="plan" role="img" aria-label="Κάτοψη μελέτης"></svg>
@@ -182,11 +182,11 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
   <div id="three" hidden></div>
   <div id="elev" hidden></div>
   <div id="tip" hidden></div>
-  <button id="tdockb" aria-pressed="false" title="Οι πίνακες σε συρτάρι κάτω από την κάτοψη — χωρίς σκρόλαρισμα">▤ Πίνακες</button>
+  <button id="tdockb" class="k-btn" aria-pressed="false" title="Οι πίνακες σε συρτάρι κάτω από την κάτοψη — χωρίς σκρόλαρισμα">▤ Πίνακες</button>
   <div id="hint">Σύρετε για μετακίνηση · ροδέλα ή τσίμπημα για ζουμ · κλικ σε στοιχείο για πληροφορίες</div>
-  <div class="zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit" aria-label="Όλο το σχέδιο">⤢</button><button id="meas" aria-pressed="false" aria-label="Μέτρηση με έλξεις" title="Μέτρηση με έλξεις (κορυφή, μέσο, κάθετα, ακμή)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button></div>
+  <div class="zoom"><button id="zin" class="k-btn" aria-label="Μεγέθυνση">+</button><button id="zout" class="k-btn" aria-label="Σμίκρυνση">−</button><button id="zfit" class="k-btn" aria-label="Όλο το σχέδιο">⤢</button><button id="meas" class="k-btn" aria-pressed="false" aria-label="Μέτρηση με έλξεις" title="Μέτρηση με έλξεις (κορυφή, μέσο, κάθετα, ακμή)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button></div>
   <div id="north" hidden aria-label="Βορράς — πραγματικός, από το τοπογραφικό· ίδιο σύμβολο σε κάτοψη, 3D, σκαρίφημα και PDF· στο 3D γυρίζει με την κάμερα" title="Πραγματικός βορράς από το τοπογραφικό (ΕΓΣΑ 87) — ίδιο σύμβολο παντού"><svg viewBox="-30 -30 60 60" width="56" height="56"><circle r="27" fill="#ffffff" stroke="#0a2540" stroke-width="1.4"/><g id="northr"><path d="M0 -14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#e65100"/><path d="M0 14 L5.5 3 L0 -1 L-5.5 3 Z" fill="#b0bec5"/></g><circle r="1.8" fill="#0a2540"/><g id="northl"><text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#0a2540" font-family="Inter,sans-serif">Β</text></g></svg></div><div id="ctl3"><div id="cut" hidden><label for="cuth">Τομή στο ύψος</label><input id="cuth" type="range" min="20" max="300" value="300"><span id="cutv">χωρίς</span><button id="opn" aria-pressed="false" style="min-height:34px" title="Πόρτες, μπαλκονόπορτες, ντουλάπια, συρτάρια και πόρτες συσκευών">Άνοιγμα φύλλων</button><div class="kin" id="kinRola" role="group" aria-label="Ρολά και πατζούρια" hidden><span>Ρολά</span><button type="button" data-t="0">0 %</button><button type="button" data-t="0.5">50 %</button><button type="button" data-t="1">100 %</button><input type="range" min="0" max="100" value="0" aria-label="Άνοιγμα ρολών, επί τοις εκατό"><details><summary></summary><ul></ul></details></div><div class="kin" id="kinEpipla" role="group" aria-label="Έπιπλα" hidden><span>Έπιπλα</span><button type="button" data-t="0">0 %</button><button type="button" data-t="0.5">50 %</button><button type="button" data-t="1">100 %</button><input type="range" min="0" max="100" value="0" aria-label="Άνοιγμα επίπλων, επί τοις εκατό"><details><summary></summary><ul></ul></details></div><div class="kin" id="kinFylla" role="group" aria-label="Φύλλα κουφωμάτων" hidden><span>Φύλλα</span><button type="button" data-t="0">0 %</button><button type="button" data-t="0.5">50 %</button><button type="button" data-t="1">100 %</button><input type="range" min="0" max="100" value="0" aria-label="Άνοιγμα φύλλων, επί τοις εκατό"><details><summary></summary><ul></ul></details></div></div>
-  <div id="wv" hidden><span>Όψη τοίχου</span><select id="wvr" aria-label="Χώρος"></select><button data-d="Α">Α</button><button data-d="Β">Β</button><button data-d="Γ">Γ</button><button data-d="Δ">Δ</button><button id="wvel">Ανάπτυγμα ▸</button><button id="wvfit">Γενική</button></div><div id="sun" hidden><button id="sunb" aria-pressed="false" title="Θέση του ήλιου για Θεσσαλονίκη, με τον πραγματικό βορρά από το τοπογραφικό">☀ Ήλιος</button><span id="sunc" hidden style="display:contents"><select id="sunp" aria-label="Ημέρα"><option value="">ημέρα…</option><option value="12-21">21 Δεκ (χειμώνας)</option><option value="03-20">20 Μαρ (ισημερία)</option><option value="06-21">21 Ιουν (καλοκαίρι)</option></select><input type="date" id="sund" aria-label="Ημερομηνία"><input type="range" id="sunt" min="300" max="1320" step="10" value="720" aria-label="Ώρα"><span id="sunv"></span><label><input type="checkbox" id="sunsh" checked> σκιές</label></span><button id="nightb" aria-pressed="false" title="Ενδεικτική νυχτερινή όψη με τα φωτιστικά — όχι μελέτη φωτισμού">☾ Νύχτα</button></div><button id="isob" hidden>Τέλος απομόνωσης ✕</button></div>
+  <div id="wv" hidden><span>Όψη τοίχου</span><select id="wvr" aria-label="Χώρος"></select><button class="k-btn k-btn--pykno" data-d="Α">Α</button><button class="k-btn k-btn--pykno" data-d="Β">Β</button><button class="k-btn k-btn--pykno" data-d="Γ">Γ</button><button class="k-btn k-btn--pykno" data-d="Δ">Δ</button><button id="wvel" class="k-btn k-btn--pykno">Ανάπτυγμα ▸</button><button id="wvfit" class="k-btn k-btn--pykno">Γενική</button></div><div id="sun" hidden><button id="sunb" class="k-btn k-btn--pykno" aria-pressed="false" title="Θέση του ήλιου για Θεσσαλονίκη, με τον πραγματικό βορρά από το τοπογραφικό">☀ Ήλιος</button><span id="sunc" hidden style="display:contents"><select id="sunp" aria-label="Ημέρα"><option value="">ημέρα…</option><option value="12-21">21 Δεκ (χειμώνας)</option><option value="03-20">20 Μαρ (ισημερία)</option><option value="06-21">21 Ιουν (καλοκαίρι)</option></select><input type="date" id="sund" aria-label="Ημερομηνία"><input type="range" id="sunt" min="300" max="1320" step="10" value="720" aria-label="Ώρα"><span id="sunv"></span><label><input type="checkbox" id="sunsh" checked> σκιές</label></span><button id="nightb" class="k-btn k-btn--pykno" aria-pressed="false" title="Ενδεικτική νυχτερινή όψη με τα φωτιστικά — όχι μελέτη φωτισμού">☾ Νύχτα</button></div><button id="isob" class="k-btn k-btn--kyrio" hidden>Τέλος απομόνωσης ✕</button></div>
  </div>
  <aside id="info" aria-live="polite">
   <details id="thesi" open><summary>Θέση ακινήτου</summary><div class="kp"><div><svg id="ka2" viewBox="0 0 100 100" role="img" aria-label="Κτίριο, όροφος"></svg><p id="kap2">κτίριο · όροφος</p></div><div><svg id="ks2" viewBox="0 0 100 100" role="img" aria-label="Οικόπεδο"></svg><p>οικόπεδο</p></div><div><svg id="kf2" viewBox="0 0 100 100" role="img" aria-label="Όροφος"></svg><p id="kfp2"></p></div></div></details>
@@ -198,7 +198,7 @@ table.t tr[data-go]:focus-visible{outline:2px solid var(--orange);outline-offset
 </div>
 
 <div class="pad">
- <div id="tpanel"><div id="tgrip" role="separator" aria-label="Ύψος πινάκων — σύρετε"></div><div class="tph"><div class="tabs" role="tablist" id="tabs"></div><button id="tdock2" title="Οι πίνακες σε συρτάρι κάτω από την κάτοψη">⤒ Δίπλα στην κάτοψη</button><button id="tclose" hidden aria-label="Κλείσιμο συρταριού πινάκων">✕ Κλείσιμο</button></div>
+ <div id="tpanel"><div id="tgrip" role="separator" aria-label="Ύψος πινάκων — σύρετε"></div><div class="tph"><div class="tabs" role="tablist" id="tabs"></div><button id="tdock2" class="k-btn k-btn--pykno" title="Οι πίνακες σε συρτάρι κάτω από την κάτοψη">⤒ Δίπλα στην κάτοψη</button><button id="tclose" class="k-btn k-btn--pykno" hidden aria-label="Κλείσιμο συρταριού πινάκων">✕ Κλείσιμο</button></div>
  <div class="tbl" id="tbl"></div></div>
  <h3 style="margin:8px 0 6px;font:700 17px var(--font-head)">Πινακίδα σχεδίου (ISO 7200)</h3>
  <div class="tb"><table><tbody id="fieldsx"></tbody></table>
@@ -269,7 +269,7 @@ const DOKOS_ANTIGRAFO={kato:240,pano:275};const m2=ek=>(ek/100).toFixed(2).repla
 const keimenoDokou=d=>'δοκός (πάνω από την τομή)'+(d?' · κ.π. '+(d.kato_apol<0?'−':'+')+Math.abs(d.kato_apol).toFixed(2).replace('.',',')+' → καθαρό '+m2(d.kato_ek)+' (IFC)':'');
 const reg=(title,rows)=>{INFO.push([title,rows]);return INFO.length-1};const NO3D=new Set();const NOTD=new Set();
 let CURI=null;const GEO={};
-const show=i=>{CURI=i;const [t,r]=INFO[i];document.getElementById('ih').textContent=t;document.getElementById('it').innerHTML=r.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('');const ia=document.getElementById('iact');if(/^Μέτρηση/.test(t)||NO3D.has(i)){ia.innerHTML='';return}ia.innerHTML='<button id="s3d">Δείξε στο 3D ▸</button>';document.getElementById('s3d').onclick=()=>act3d(CURI)};
+const show=i=>{CURI=i;const [t,r]=INFO[i];document.getElementById('ih').textContent=t;document.getElementById('it').innerHTML=r.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('');const ia=document.getElementById('iact');if(/^Μέτρηση/.test(t)||NO3D.has(i)){ia.innerHTML='';return}ia.innerHTML='<button id="s3d" class="k-btn k-btn--pykno">Δείξε στο 3D ▸</button>';document.getElementById('s3d').onclick=()=>act3d(CURI)};
 // ---------------- menu
 const lay=document.getElementById('layers');
 const LBL=([k,t,c])=>'<label><input type="checkbox" id="L_'+k+'" data-k="'+k+'" checked><span class="sw" style="background:'+c+'"></span>'+esc(t)+'</label>';
@@ -629,8 +629,8 @@ function openElev(code,dir){try{measClearAll()}catch(_){}curRoom=code||curRoom;c
  ['v2','v3'].forEach(id=>document.getElementById(id).setAttribute('aria-pressed','false'));document.getElementById('v4').setAttribute('aria-pressed','true');
  const box=document.getElementById('elev');box.hidden=false;box.classList.toggle('one',one);document.getElementById('hint').hidden=true;
  const T_=d=>esc(curRoom+'-'+d+' · '+r.name+' · '+DIRN[d]);
- box.innerHTML='<div><button id="back2d" style="margin-bottom:8px">← Κάτοψη</button> <span style="font-size:13px;color:#333">Αναπτύγματα: κάθε τοίχος όπως τον βλέπετε από μέσα (ISO 7519) · ύψη από το τελικό δάπεδο · οριζόντια από γωνία ή παρειά ανοίγματος (ISO 129-1)</span></div><div class="rb">'+Object.keys(RM).map(k=>'<button data-r="'+k+'" aria-pressed="'+(k===curRoom)+'">'+esc(k+' · '+RNM(k))+'</button>').join('')+'</div>'+
-  '<div class="rb">'+avail.map(d=>'<button data-d="'+d+'" aria-pressed="'+(d===curDir)+'">'+esc(curRoom+'-'+d)+'</button>').join('')+'<button data-d="ALL" aria-pressed="'+(!one)+'">Όλοι οι τοίχοι</button></div>'+
+ box.innerHTML='<div><button id="back2d" class="k-btn k-btn--pykno" style="margin-bottom:8px">← Κάτοψη</button> <span style="font-size:13px;color:#333">Αναπτύγματα: κάθε τοίχος όπως τον βλέπετε από μέσα (ISO 7519) · ύψη από το τελικό δάπεδο · οριζόντια από γωνία ή παρειά ανοίγματος (ISO 129-1)</span></div><div class="rb">'+Object.keys(RM).map(k=>'<button class="k-btn k-btn--pykno" data-r="'+k+'" aria-pressed="'+(k===curRoom)+'">'+esc(k+' · '+RNM(k))+'</button>').join('')+'</div>'+
+  '<div class="rb">'+avail.map(d=>'<button class="k-btn k-btn--pykno" data-d="'+d+'" aria-pressed="'+(d===curDir)+'">'+esc(curRoom+'-'+d)+'</button>').join('')+'<button class="k-btn k-btn--pykno" data-d="ALL" aria-pressed="'+(!one)+'">Όλοι οι τοίχοι</button></div>'+
   (one?'<h4 id="el-'+esc(curRoom+'-'+curDir)+'" style="margin-top:2px">'+T_(curDir)+'</h4><div class="ew">'+elevSVG(r,curDir,H)+'</div><p class="eh">Ροδέλα ή τσίμπημα: ζουμ · σύρετε: μετακίνηση · διπλό κλικ: όλο το ανάπτυγμα · κουμπιά + / − / ⤢ δεξιά</p>'
    :avail.map(d=>'<h4 id="el-'+esc(curRoom+'-'+d)+'">'+T_(d)+'</h4>'+elevSVG(r,d,H)).join('')+'<p class="eh">Για ζουμ επιλέξτε έναν τοίχο.</p>')+
   '<div class="lg"><span><svg width="16" height="10"><rect width="16" height="10" fill="#43a047" fill-opacity=".25"/></svg>ζώνες εγκατάστασης DIN 18015-3</span><span><svg width="16" height="10"><rect width="16" height="10" fill="#9e9e9e"/></svg>δοκός</span><span><svg width="16" height="10"><rect width="16" height="10" fill="#e3f2fd" stroke="#1d6fd6"/></svg>πόρτα / μπαλκονόπορτα</span><span>ύψη σε μ. · οριζόντιες σε εκ. · σημεία νερού: τυπικά ύψη, οριστικά από τον κατασκευαστή</span></div>';
