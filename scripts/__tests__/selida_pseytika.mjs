@@ -24,7 +24,7 @@ function kouti([x0, y0, z0, x1, y1, z1]) {
 }
 
 /** GLB 2.0: ένα mesh, ένα primitive ανά υλικό, _FEATURE_ID_0 ανά σημείο, features στα extras (όπως η εξαγωγή του μοντέλου). */
-function glb(stoixeia, ylika = YLIKA) {
+export function glb(stoixeia, ylika = YLIKA) {
   const meri = [], views = [], accessors = [], primitives = [];
   let thesi = 0;
   const vale = (typed, accessor) => {

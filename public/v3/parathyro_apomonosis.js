@@ -47,11 +47,7 @@ export function omadopoiisi(lista, yparxei = () => true) {
 /** Το σύνολο ως σταθερή λίστα κλειδιών «όροφος#id» (για σύγκριση και για το καρφίτσωμα). */
 export const kleidiaSynolou = lista => [...omadopoiisi(lista)].flatMap(([o, ids]) => ids.map(i => kleidi(o, i))).sort();
 
-/** ΜΕΛ-ΕΠΙΛ-03: ίδια ξένα Object3D (ίδια αντικείμενα, ίδια σειρά); */
-export const idiaXena = (a = [], b = []) => a.length === b.length && a.every((o, i) => o === b[i]);
-
 /** Ίδιο σύνολο στοιχείων (ανεξάρτητα από σειρά και διπλότυπα); */
-
 export function idioSynolo(a, b) {
   const x = kleidiaSynolou(a), y = kleidiaSynolou(b);
   return x.length === y.length && x.every((k, i) => k === y[i]);
@@ -211,7 +207,7 @@ export function kommatiPlegmatos(pigiPlegma, ids) {
  * lista = [{orofos, id}] · xromata = {melani} (ακμές). → {scene, kouti, plithos, trigona, apothesi()}.
  * Κάθε πλέγμα κρατά το χρώμα του υλικού του στο κύριο 3D (επίπεδο ή υλικό) και τη διαφάνεια του γυαλιού.
  */
-export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true, xena = [] } = {}) {
+export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) {
   const scene = new THREE.Scene(), poroi = [];
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-40, 80, 60); scene.add(sun);
@@ -238,26 +234,6 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true, xena = 
       kouti.union(geo.boundingBox);
       trigona += geo.index.count / 3;
     }
-  }
-  // ΜΕΛ-ΕΠΙΛ-03: ξένα στοιχεία (Object3D έξω από το IFC, π.χ. έπιπλο μελέτης): αντίγραφο της γεωμετρίας σε κόσμο, ένα ανά στοιχείο
-  for (const x of xena || []) {
-    let mesa = 0;
-    x?.updateWorldMatrix?.(true, true);
-    x?.traverse?.(o => {
-      if (!o.isMesh || !o.geometry?.getAttribute?.('position')) return;
-      const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
-      if (!geo.getAttribute('normal')) geo.computeVertexNormals();
-      geo.computeBoundingBox(); geo.computeBoundingSphere();
-      const yliko = Array.isArray(o.material) ? o.material[0] : o.material, xroma = yliko?.color;
-      const mat = new THREE.MeshLambertMaterial({ color: xroma ? xroma.clone() : new THREE.Color(XROMA_XORIS_YLIKO), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-      const m = new THREE.Mesh(geo, mat);
-      m.name = 'apomonosi-xeno';
-      meli.push(m); poroi.push(geo, mat);
-      kouti.union(geo.boundingBox);
-      trigona += (geo.index ? geo.index.count : geo.getAttribute('position').count) / 3;
-      mesa++;
-    });
-    if (mesa) plithos++;
   }
   for (const m of meli) scene.add(m);
   if (akmes && trigona <= ORIO_AKMON) {
@@ -319,7 +295,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
   if (!egg?.createElement) throw new TypeError('parathyroApomonosis: χρειάζεται eggrafo (epiloges.eggrafo = το document της σελίδας)');
   const win = egg.defaultView || {};
   const PR_MAX = epiloges.pixelRatioMax ?? 1.5;
-  let karfitsomeno = !!epiloges.karfitsomeno, synolo = [], panel = null, k = null, thesi = null, xenaTora = [];
+  let karfitsomeno = !!epiloges.karfitsomeno, synolo = [], panel = null, k = null, thesi = null, prinEstiasi = null;
 
   const xromata = () => {
     const x = typeof epiloges.xromata === 'function' ? epiloges.xromata() : epiloges.xromata || {};
@@ -410,12 +386,9 @@ export function parathyroApomonosis(v3, epiloges = {}) {
     // --- ακολουθεί την επιλογή όσο είναι ξεκάρφωτο
     const akolouthise = () => {
       const n = epomenoSynolo({ karfitsomeno, trexon: synolo, epilogi: v3.epilogi?.epilegmena?.() || [] });
-      const xn = v3.epilogi?.xena?.() || [];
-      if (n.allaxe) xtise(n.synolo, xn);
-      else if (!karfitsomeno && xn.length && !idiaXena(xn, xenaTora)) xtise([], xn);   // μία επιλογή: ξένο ⇒ κανένα IFC
+      if (n.allaxe) xtise(n.synolo);
     };
     const off = v3.on?.('epilogi', () => akolouthise());
-    const offXeno = v3.on?.('xeno', () => akolouthise());
 
     function plaisio() {
       if (!skini?.kouti) return;
@@ -425,10 +398,10 @@ export function parathyroApomonosis(v3, epiloges = {}) {
       controls.target.fromArray(p.stoxos); controls.update();
       sxediase();
     }
-    function xtise(lista, xena = []) {
+    function xtise(lista) {
       skini?.apothesi();
-      synolo = lista; xenaTora = [...xena];
-      skini = skiniApomonosis(eso().FL, lista, { xromata: xromata(), xena });
+      synolo = lista;
+      skini = skiniApomonosis({ get: eso().rec ?? (o => eso().FL.get(o)) }, lista, { xromata: xromata() });
       renderer.setClearColor(new THREE.Color(xromata().fonto), 1);
       $('.v3-apom-titlos').textContent = titlosApomonosis(skini.plithos);
       $('.v3-apom-keno').hidden = !!skini.kouti;
@@ -439,7 +412,7 @@ export function parathyroApomonosis(v3, epiloges = {}) {
     return {
       div, xtise, megethos, deixeKarf, akolouthise,
       katastrofi() {
-        ak.abort(); ro?.disconnect(); off?.(); offXeno?.();
+        ak.abort(); ro?.disconnect(); off?.();
         if (raf) win.cancelAnimationFrame?.(raf);
         controls.dispose(); skini?.apothesi(); skini = null;
         renderer.dispose(); renderer.forceContextLoss?.();
@@ -454,16 +427,19 @@ export function parathyroApomonosis(v3, epiloges = {}) {
     if (k && !karfitsomeno) k.akolouthise();
     return karfitsomeno;
   }
-  function anoixe(lista, xena = []) {
+  function anoixe(lista) {
     const l = Array.isArray(lista) ? lista : v3.epilogi?.epilegmena?.() || [];
-    if (!k) { k = ftiaxe(); panel = k.div; }
-    const n = k.xtise(l.map(x => ({ orofos: String(x.orofos), id: Number(x.id) })), Array.isArray(xena) ? xena.filter(Boolean) : []);
+    if (!k) { k = ftiaxe(); panel = k.div; prinEstiasi = panel.ownerDocument?.activeElement ?? null; }
+    const n = k.xtise(l.map(x => ({ orofos: String(x.orofos), id: Number(x.id) })));
     panel.focus?.({ preventScroll: true });
     return n;
   }
   function kleise() {
     if (!k) return false;
-    k.katastrofi(); k = null; panel = null; synolo = []; xenaTora = [];
+    const ixe = !!panel.contains?.(panel.ownerDocument?.activeElement);
+    k.katastrofi(); k = null; panel = null; synolo = [];
+    if (ixe && prinEstiasi?.isConnected) prinEstiasi.focus?.({ preventScroll: true });   // πίσω εκεί που ήταν: το Escape ξαναφτάνει στο 3D
+    prinEstiasi = null;
     epiloges.onKleisimo?.();
     return true;
   }
@@ -484,12 +460,11 @@ export function parathyroApomonosis(v3, epiloges = {}) {
  * minima = το μήνυμα του 3D (minima_3d.js). Χωρίς επιλογή: μήνυμα που σβήνει μόνο του, το παράθυρο δεν ανοίγει.
  * → πόσα στοιχεία δείχνει (0 = τίποτα).
  */
-export function apomonoseEpilogis(lista, { parathyro, minima = null, xena = [], xorisEpilogi = MINIMA_XORIS_EPILOGI, xorisGeometria = MINIMA_XORIS_GEOMETRIAS } = {}) {
+export function apomonoseEpilogis(lista, { parathyro, minima = null, xorisEpilogi = MINIMA_XORIS_EPILOGI, xorisGeometria = MINIMA_XORIS_GEOMETRIAS } = {}) {
   const l = (Array.isArray(lista) ? lista : []).filter(x => x && x.orofos != null && Number.isInteger(Number(x.id)));
-  const xn = (Array.isArray(xena) ? xena : []).filter(Boolean);   // ΜΕΛ-ΕΠΙΛ-03: ξένα Object3D (έπιπλο μελέτης)
-  if (!l.length && !xn.length) { minima?.deixe?.(xorisEpilogi); return 0; }
+  if (!l.length) { minima?.deixe?.(xorisEpilogi); return 0; }
   minima?.krypse?.();
-  const n = parathyro().anoixe(l, xn);
+  const n = parathyro().anoixe(l);
   if (!n) { parathyro().kleise(); minima?.deixe?.(xorisGeometria); }
   return n;
 }
