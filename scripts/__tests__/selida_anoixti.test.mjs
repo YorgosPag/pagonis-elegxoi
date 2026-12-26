@@ -1,4 +1,4 @@
-// ADR-0019, βήμα 1, στην αληθινή σελίδα ελέγχων σε Chromium: σκούρο μπλε φόντο έχει μόνο η επάνω γραμμή, ένα «πατημένο» παντού,
+// ADR-0020, βήμα 1, στην αληθινή σελίδα ελέγχων σε Chromium: σκούρο μπλε φόντο έχει μόνο η επάνω γραμμή, ένα «πατημένο» παντού,
 // και κάθε κείμενο στις γραμμές διαβάζεται (WCAG 1.4.3) στο φωτεινό και στο σκοτεινό θέμα, σε 1400 και 390 px.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -28,7 +28,7 @@ const METRISI = `
     if (!p || !orato(p)) continue;
     if (String(rgba(getComputedStyle(p).backgroundColor)) !== panel) lathi.push(q + ': το φόντο δεν είναι --panel');
     for (const b of p.querySelectorAll('button[aria-pressed="true"]')) {
-      if (!orato(b) || b.closest('.ly')) continue;   // τα «Επίπεδα» δείχνουν ορατότητα, όχι επιλογή (ADR-0019, σημείο 6)
+      if (!orato(b) || b.closest('.ly')) continue;   // τα «Επίπεδα» δείχνουν ορατότητα, όχι επιλογή (ADR-0020, σημείο 6)
       patimena++;
       if (String(rgba(getComputedStyle(b).backgroundColor)) !== sea) lathi.push(q + ' ' + onoma(b) + ': πατημένο χωρίς --sea');
     }
