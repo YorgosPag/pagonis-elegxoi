@@ -263,7 +263,10 @@ export function kanonikaKampylon(thesi, deiktes, fid, cache = {}, { goniaKampyli
 // Ίδια ευθεία = σχεδόν ίδια διεύθυνση και απόσταση ≤ 0,2 mm. Τα κουτιά (spatial hashing) βρίσκουν μόνο τους υποψήφιους· ελέγχονται
 // και τα γειτονικά κουτιά όταν η τιμή πέφτει κοντά στο όριο (αλλιώς δύο κομμάτια της ίδιας ραφής, με διαφορά float, χωρίζονταν σε
 // δύο ευθείες και η ραφή φαινόταν σαν ακμή: 3D-ΑΚΜΕΣ-01).
-const VIMA_D = 0.01, ANOXI_D = 0.002, GONIA_EFTHEIAS = 1e-3;   // διεύθυνση: κουτιά 0,01, ίδια όταν διαφέρει < 1 mrad
+// Ίδια διεύθυνση = οι δύο πλευρές αποκλίνουν ≤ 1 mm σε όλο το μήκος της πλευράς (πλευρική ανοχή, όχι γωνιακή): με σταθερή γωνία μια
+// απόκλιση 1,4 mm έβγαινε 1,9 mrad σε φυλλαράκι ρολού 0,74 μ. (χωριστή ευθεία, φαίνεται) και 0,9 mrad σε ίδιο φυλλαράκι 1,52 μ. (μπαίνει
+// στη δέσμη των πυκνών ακμών και ξεθωριάζει): δύο ίδια ρολά φαίνονταν διαφορετικά μόνο λόγω πλάτους. Στο 1 μ. ίδιο με την παλιά 1 mrad.
+const VIMA_D = 0.01, ANOXI_D = 0.002, PLAGIA_EFTHEIAS = 1e-3;  // διεύθυνση: κουτιά 0,01 · ανοχή μ. σε όλο το μήκος, ως ANOXI_D σε γωνία
 const VIMA_O = 0.002, ANOXI_O = 0.0002;                         // θέση της ευθείας (μ.): κουτιά 2 mm, ίδια όταν απέχει ≤ 0,2 mm
 
 /**
@@ -293,12 +296,13 @@ function vresHVale(kouti, arxi, x, vima, anoxi, tairiazei, nea) {
  * μιας διεύθυνσης έχουν το ίδιο διάνυσμα D (της πρώτης πλευράς): έτσι η θέση o και το t μετρούν το ίδιο για κάθε κομμάτι.
  */
 function anaEftheia(plevres, thesi, fid) {
-  const dieythynseis = new Map(), syn = Math.cos(GONIA_EFTHEIAS);
+  const dieythynseis = new Map();
   for (const { a, b, k } of plevres) {
     const p = [thesi[a * 3], thesi[a * 3 + 1], thesi[a * 3 + 2]], q = [thesi[b * 3], thesi[b * 3 + 1], thesi[b * 3 + 2]];
     const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d), kyrio = d.findIndex(x => Math.abs(x) > l * 0.5);
     const s = d[kyrio] < 0 ? -1 / l : 1 / l;   // πρόσημο: ο κύριος άξονας θετικός (μοναδιαίο ⇒ ένας άξονας ≥ 0,577)
     d[0] *= s; d[1] *= s; d[2] *= s;           // κοντά στο 0,5 δύο άξονες διεκδικούν: γι' αυτό ψάχνεται και το −d
+    const syn = Math.cos(Math.min(PLAGIA_EFTHEIAS / l, ANOXI_D));   // γωνία από την πλευρική ανοχή (όχι πάνω από την αναζήτηση)
     const omada = vresHVale(dieythynseis, `${fid[a]}|`, [d, d.map(x => -x)], VIMA_D, ANOXI_D, x => Math.abs(dot(x.D, d)) >= syn,
       () => ({ D: d, eftheies: new Map(), lista: [] }));
     const D = omada.D, tp = dot(p, D), tq = dot(q, D), o = [p[0] - tp * D[0], p[1] - tp * D[1], p[2] - tp * D[2]];
