@@ -2,11 +2,12 @@
 // Ψεύτικο Telegram και ψεύτικο GitHub με μικρό ιστορικό commit: καμία κλήση έξω.
 //   node --test scripts/__tests__/pyli08.test.mjs
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { akyromenesAnamones, apofasi, teleytaiaSimansi } from '../anamoni_apofasis.mjs';
+import { akyromenesAnamones, apofasi, shaTeleytaiasSimansis, teleytaiaSimansi } from '../anamoni_apofasis.mjs';
 import { ORIO_LIXIS_MS, mnimiAnamononStiMnimi } from '../egkriseis_anamoni.mjs';
 import { REPO, koumpi, simansiAkyrosis } from '../egkriseis_koina.mjs';
 import { elegxeAnamones, ghCli, gyros } from '../egkriseis_telegram.mjs';
@@ -44,7 +45,7 @@ function stisimo({ ns = [7], piso = 1 } = {}) {
     // όπως το ghDiavase: με τον πραγματικό κώδικα που διαβάζει τις σημάνσεις
     apofasiClaude: n => {
       const sx = P(n).sxolia.map((body, i) => ({ body, author_association: 'OWNER', created_at: `2026-01-01T00:00:${String(i).padStart(2, '0')}Z` }));
-      return { ...apofasi({ head: { sha: P(n).sha }, state: 'open', labels: P(n).etiketes }, sx), akyromenes: akyromenesAnamones(sx), simansi: teleytaiaSimansi(sx) };
+      return { ...apofasi({ head: { sha: P(n).sha }, state: 'open', labels: P(n).etiketes }, sx), akyromenes: akyromenesAnamones(sx), simansi: teleytaiaSimansi(sx), simansiSha: shaTeleytaiasSimansis(sx) };
     },
     trexon: {
       vasi: () => 'main',
@@ -120,6 +121,43 @@ describe('ΠΥΛΗ-08: ένα «Εγκρίνω», έλεγχος με το τρ�
     t.prs.get(7).elegxoi = PRASINOI;
     await t.gyros();
     assert.deepEqual(t.merges, [7]);
+  });
+
+  test('έλεγχος που αφαιρέθηκε στο main ⇒ ένα μήνυμα με το όνομά του μετά το όριο, κανένα merge', async () => {
+    const t = stisimo();
+    await t.pata(); await t.gyros();
+    t.neoCommit(7, [ok('gitleaks')]);
+    await t.gyros();
+    const prin = t.minimata().length;
+    assert.deepEqual(await t.gyros(), ['anamoni']);
+    assert.equal(t.minimata().length, prin, 'πριν από το όριο: σιωπή');
+    t.d.ora += ORIO_SEIRAS_MS;
+    assert.deepEqual(await t.gyros(), ['anamoni']);
+    assert.deepEqual(await t.gyros(), ['anamoni']);
+    assert.equal(t.minimata().length, prin + 1);
+    assert.match(t.minimata().at(-1), /δεν φάνηκε ο έλεγχος dokimes/);
+    assert.deepEqual(t.merges, []);
+  });
+
+  test('ΔΕΚΤΟ γραμμένο για άλλη έκδοση ή χωρίς sha ⇒ καμία μεταφορά', async () => {
+    for (const sxolio of [simansi(ALLO), '<!-- elegxos-claude apofasi=dekto -->']) {
+      const t = stisimo();
+      await t.pata(); await t.gyros();
+      t.neoCommit();
+      t.prs.get(7).sxolia.push(sxolio);
+      assert.deepEqual(await t.gyros(), ['nea-ekdosi']);
+      assert.match(t.minimata().at(-1), /ΔΕΚΤΟ γράφτηκε για άλλη έκδοση/);
+      assert.deepEqual([t.merges, t.prs.get(7).etiketes.includes(DEKTO)], [[], false]);
+    }
+  });
+
+  test('το σχόλιο της μεταφοράς γράφτηκε και το bot έπεσε ⇒ η μεταφορά ολοκληρώνεται', async () => {
+    const t = stisimo();
+    await t.pata(); await t.gyros();
+    t.neoCommit();
+    t.prs.get(7).sxolia.push(simansi(NEO));
+    assert.deepEqual(await t.gyros(), ['metafora']);
+    assert.deepEqual(await t.gyros(), ['egkrithike']);
   });
 
   test('η πύλη έβγαλε την ετικέτα μετά τη μεταφορά ⇒ ξαναμπαίνει', async () => {
@@ -438,6 +476,13 @@ describe('ΠΥΛΗ-08: οι κλήσεις στο GitHub', () => {
   test('σφάλμα του gh ή άγνωστη απάντηση = σφάλμα, ποτέ «δεν είναι πίσω»', () => {
     assert.throws(() => ghTrexon(REPO, () => '{"piso":null}').piso('main', PALIO));
     assert.throws(() => ghCli(REPO, () => ({ status: 1, stderr: 'HTTP 404' }), { epanalipseis: 0 }).trexon.piso('main', PALIO));
+  });
+
+  test('διαφορά πάνω από 1 MB διαβάζεται· αν η κλήση κοπεί, το μήνυμα λέει την αιτία', () => {
+    const megali = (_, __, epiloges) => spawnSync(process.execPath, ['-e', 'process.stdout.write("x".repeat(3 * 1024 * 1024))'], epiloges);
+    assert.equal(ghCli(REPO, megali).trexon.diafora(MAIN, PALIO).length, 3 * 1024 * 1024);
+    const komeni = () => ({ status: null, stdout: 'diff --git a/x b/x', stderr: '', error: new Error('spawnSync gh ENOBUFS') });
+    assert.throws(() => ghCli(REPO, komeni, { epanalipseis: 0 }).trexon.diafora(MAIN, PALIO), /ENOBUFS/);
   });
 
   test('κενή διαφορά = όχι μεταφορά', () => {
