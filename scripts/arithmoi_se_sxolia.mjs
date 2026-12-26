@@ -30,7 +30,7 @@ export const GNOSTES = [
   { arxeio: 'scripts/anevasma.mjs', plithos: 2, logos: PALIO },
   { arxeio: 'scripts/eidopoiiseis_anevasmatos.mjs', plithos: 1, logos: PARADEIGMA },
   { arxeio: 'scripts/gefyra_thematon.mjs', plithos: 4, logos: PARADEIGMA },
-  { arxeio: 'scripts/lorides.mjs', plithos: 17, logos: PALIO },
+  { arxeio: 'scripts/lorides.mjs', plithos: 3, logos: PARADEIGMA },
   { arxeio: 'scripts/sygxronismos.mjs', plithos: 12, logos: PALIO },
   { arxeio: 'scripts/synexeia_loridas.mjs', plithos: 1, logos: 'αριθμός προτύπου Unicode, όχι εισιτήριο' },
 ];
