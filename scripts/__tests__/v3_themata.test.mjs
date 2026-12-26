@@ -16,7 +16,7 @@ const vasi = () => ({
   syggrafeas: 'Έλεγχος ΣΥΓ-11',
   guid: GUID,
   dimiourgia: '2026-12-20T10:00:00.000Z',
-  stoixeia: ['2O2Fr$t4X7Zf8NOew3FLOH'],
+  stoixeia: ['2aBcDeFgHiJkLmNoPq$T_3'],
 });
 
 // xs:sequence του Topic στο markup.xsd του BCF 3.0 (buildingSMART/BCF-XML, release_3_0)
