@@ -4,6 +4,7 @@
 // ποτέ από αρχείο ή γραμμή εντολών. Ξεκινά μόνο από το egkriseis_telegram.mjs (κλείδωμα μίας διεργασίας εκεί).
 import { join } from 'node:path';
 import { parentPort, workerData } from 'node:worker_threads';
+import { mnimiAnamononSeArxeio } from './egkriseis_anamoni.mjs';
 import { telegram } from './egkriseis_koina.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
 import { metraLixeis } from './fylakas_lixeon.mjs';
@@ -24,6 +25,7 @@ if (parentPort && workerData) {
     chatId,
     mnimi: mnimiPylisSeArxeio(join(fakelos, 'pyli_g.json')),
     minymata,
+    anamones: mnimiAnamononSeArxeio(join(fakelos, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-08: μόνο ανάγνωση
     log,
   });
 }
