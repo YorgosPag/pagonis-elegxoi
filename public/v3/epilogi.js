@@ -34,6 +34,7 @@ import {
 import { KANALI } from './ylika.js';
 import { koutiaOrofou, koutiStoixeion, seBox3 } from './koutia_thesis.js';
 import { troposKlik } from './epilogi_katopsis.js';
+import { piastikeApoStroseis } from './epilogi_stroseon.js';
 import { synola, klik as klikMeri, katevasma, pliktroMeri, synoloStoixeiou, olaTou, ypopsifioi as ypopsifioiMeri, keimenoMeron } from './meri.js';
 
 const KLIK_PX = 5;
@@ -54,6 +55,9 @@ export function epilogi(ctx) {
   let prinKlik = null;         // {meri, h} όπως ήταν ΠΡΙΝ από το τελευταίο κλικ: το διπλό κλικ ξεκινά από το πρώτο του κλικ
   let panoSto3d = false;       // ο δείκτης είναι πάνω στο 3D (Tab των μερών, Ctrl+H)
   let pollapli = false;        // κάθε κλικ / άγγιγμα στο 3D βάζει / βγάζει (όπως το Ctrl+κλικ)
+  // ΜΕΛ-ΕΠΙΛ-03: «ξένο» επιλεγμένο, έξω από το IFC (π.χ. έπιπλο της μελέτης διαμερίσματος): {kleidi, titlos, objs, katharise}.
+  // Μία επιλογή: ή το ξένο ή στοιχεία IFC, ποτέ και τα δύο. Τα κλειδιά «όροφος#id» και το συμβάν «epilogi» δεν το ξέρουν.
+  let xeno = null;
   const MNIMI = 'analysiEpilogis';
   let analysi = egkyriAnalysi(ctx.r.analysiEpilogis ?? ctx.r.mnimi?.get?.(MNIMI));
 
@@ -81,6 +85,7 @@ export function epilogi(ctx) {
    */
   function valeSynolo(kleidia, { meri: m = null, ...extra } = {}, proto = null) {
     if (extra.apo !== 'kryfike' && kryfike) { kryfike = null; ev.emit('kryfike', null); }
+    if (extra.apo !== 'xeno') sviseXeno();
     const nea = monadika(kleidia.map(String)).filter(k => { const { orofos, id } = apoKleidi(k); return !!rec(orofos)?.feats[id] && !!rec(orofos).kat; });
     if (proto != null && nea.includes(proto)) nea.splice(nea.indexOf(proto), 1), nea.unshift(proto);
     const meni = new Set(nea);
@@ -98,6 +103,32 @@ export function epilogi(ctx) {
     ev.emit('epilogi', p);
     return p;
   }
+
+  /** ΜΕΛ-ΕΠΙΛ-03: σβήνει το ξένο επιλεγμένο (ο τονισμός του γυρίζει με το δικό του katharise) και το λέει («xeno», null). */
+  function sviseXeno() {
+    if (!xeno) return;
+    const x = xeno;
+    xeno = null;
+    try { x.katharise?.(); } finally { ev.emit('xeno', null); }
+  }
+
+  /**
+   * ΜΕΛ-ΕΠΙΛ-03: ξένο επιλεγμένο x = {kleidi, titlos?, objs: Object3D[], katharise?()} ή null. Σβήνει πρώτα την επιλογή IFC
+   * (μία επιλογή) και το προηγούμενο ξένο. → η περιγραφή του {kleidi, titlos, plithos: 1} ή null.
+   */
+  function valeXeno(x) {
+    const objs = (x?.objs || []).filter(Boolean);
+    if (!x || x.kleidi == null || !objs.length) { sviseXeno(); return null; }   // null: μόνο το ξένο· η επιλογή IFC μένει
+    if (xeno && xeno.kleidi !== x.kleidi) sviseXeno();
+    if (synolo.length) valeSynolo([], { apo: 'xeno' });
+    kyklos = null;
+    xeno = { kleidi: String(x.kleidi), titlos: x.titlos ?? String(x.kleidi), objs, katharise: x.katharise };
+    const p = perigrafiXenou();
+    ev.emit('xeno', p);
+    ctx.zitaSxediasi();
+    return p;
+  }
+  const perigrafiXenou = () => (xeno ? { kleidi: xeno.kleidi, titlos: xeno.titlos, plithos: 1, apo: 'xeno' } : null);
 
   /**
    * Επιλογή στοιχείου (ή κανενός). extra.tropos = 'nea' | 'prosthesi' | 'afairesi' | 'enallagi' (logiki.syndyasmos)·
@@ -164,6 +195,7 @@ export function epilogi(ctx) {
   canvas.addEventListener('pointerup', e => {
     if (!kato || !e.isPrimary || e.button > 0 || Math.hypot(e.clientX - kato.x, e.clientY - kato.y) > KLIK_PX) return;
     kato = null;
+    if (piastikeApoStroseis(e)) return;   // ΜΕΛ-ΕΠΙΛ-03: το κλικ το πήρε έπιπλο της μελέτης (epilogi_stroseon.js)
     if (ctx.metrisi?.energo) return;   // ΣΥΓ-01: όσο μετράμε, το κλικ είναι σημείο μέτρησης (metrisi3d.js), όχι επιλογή
     if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
@@ -334,7 +366,14 @@ export function epilogi(ctx) {
   }
 
   /** Το κουτί όλων των επιλεγμένων στην τρέχουσα θέση τους, [minx, miny, minz, maxx, maxy, maxz] ή null. */
-  const koutiEpilogis = () => koutiStoixeion(epilegmena().map(({ orofos, id }) => ({ rec: rec(orofos), id })));
+  // ΜΕΛ-ΕΠΙΛ-03: μαζί με το κουτί του ξένου επιλεγμένου (στη σημερινή του θέση στον κόσμο).
+  function koutiEpilogis() {
+    const ifc = koutiStoixeion(epilegmena().map(({ orofos, id }) => ({ rec: rec(orofos), id })));
+    if (!xeno) return ifc;
+    const b = seBox3(ifc);
+    for (const o of xeno.objs) { o.updateWorldMatrix?.(true, true); b.union(new THREE.Box3().setFromObject(o)); }
+    return b.isEmpty() ? null : [...b.min.toArray(), ...b.max.toArray()];
+  }
 
   /** Εστίαση της κάμερας σε όλα τα επιλεγμένα (με περιθώριο), από την τρέχουσα κατεύθυνση. */
   function estiasiEpilogis() {
@@ -398,7 +437,7 @@ export function epilogi(ctx) {
   }
 
   return {
-    katharise: () => { if (synolo.length) valeSynolo([], { apo: 'api' }); kyklos = null; },
+    katharise: () => { if (synolo.length) valeSynolo([], { apo: 'api' }); else sviseXeno(); kyklos = null; },
     parathyro,
     katastrofi() { off.forEach(f => f?.()); endeixiMeron?.remove?.(); },
     /**
@@ -416,8 +455,15 @@ export function epilogi(ctx) {
         await ctx.fortoseOrofo(orofos);
         return epilexe(orofos, Number(id), { apo, tropos });
       },
-      /** Όλα τα επιλεγμένα [{orofos, id}]· το πρώτο είναι το τρέχον. */
-      epilegmena,
+      /**
+       * Όλα τα επιλεγμένα [{orofos, id}]· το πρώτο είναι το τρέχον. Με {xena: true} και το ξένο επιλεγμένο (ΜΕΛ-ΕΠΙΛ-03) ως
+       * {xeno: κλειδί, titlos, objs}· χωρίς, το συμβόλαιο {orofos, id} μένει όπως ήταν για όλους τους ακροατές.
+       */
+      epilegmena: ({ xena = false } = {}) => (xena && xeno ? [...epilegmena(), { xeno: xeno.kleidi, titlos: xeno.titlos, objs: [...xeno.objs] }] : epilegmena()),
+      /** ΜΕΛ-ΕΠΙΛ-03: χωρίς όρισμα το ξένο επιλεγμένο {kleidi, titlos, plithos} ή null· με όρισμα το ορίζει (null = κανένα). */
+      xeno: (...a) => (a.length ? valeXeno(a[0]) : perigrafiXenou()),
+      /** ΜΕΛ-ΕΠΙΛ-03: τα Object3D του ξένου επιλεγμένου ([] αν δεν υπάρχει), για την απομόνωση. */
+      xena: () => (xeno ? [...xeno.objs] : []),
       /** Επιλογή πολλών μαζί ([{orofos, id}]), π.χ. από πίνακα ή θέμα BCF· tropos όπως στο logiki.syndyasmos. */
       polla: (lista, tropos = 'nea', apo = 'api') => valeSynolo(syndyasmos(synolo, (lista || []).map(k => kleidi(k.orofos, k.id)), tropos), { apo }),
       analysi: orisaAnalysi,
@@ -445,7 +491,10 @@ export function epilogi(ctx) {
       /** ΚΑΤ-ΕΡΓ-01: το πρώτο ορατό στοιχείο κάτω από το σημείο της οθόνης (clientX / clientY) → {orofos, id} ή null· ΔΕΝ αλλάζει
        *  την επιλογή (για το μενού του δεξιού κλικ: «δεξί κλικ σε μη επιλεγμένο το επιλέγει πρώτα» το κάνει η σελίδα). */
       stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y))[0]; return h ? { orofos: h.orofos, id: h.id } : null; },
-      katharise: () => epilexe(null, null, { apo: 'api' }),
+      /** ΜΕΛ-ΕΠΙΛ-03: απόσταση (μ. κόσμου) από την κάμερα ως το πρώτο αδιαφανές ορατό στοιχείο IFC στο σημείο της οθόνης, ή null.
+       *  Για ό,τι ξένο σχεδιάζεται στην ίδια σκηνή: ό,τι είναι πίσω από τοίχο δεν επιλέγεται. */
+      empodio(x, y) { const h = ctx.aktina(ctx.ndc(x, y)).find(q => !q.tzami); return h ? h.apostasi : null; },
+      katharise: () => { sviseXeno(); return epilexe(null, null, { apo: 'api' }); },
       trexousa: () => (trexousa ? plirofories(trexousa.orofos, trexousa.id) : null),
       monoAuto, krypse, deixeOla, deixeKryfo,
       /** Το επιλεγμένο που κρύφτηκε ({orofos, id}) ή null. */

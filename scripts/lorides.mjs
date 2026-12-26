@@ -43,7 +43,7 @@ import { anamene, apofasi as apofasiPR, ghDiavase, grammi as grammiPR, kanonikiL
 import { ghErotiseis, katastasi as katastasiErotisis, SIMANSI_EROTISIS } from './erotiseis_loridon.mjs';
 import { ORIA, apotypoma, diadromiSimeiomatos, katastasiFrourou } from './frouros_loridon.mjs';
 import {
-  AITIES, METAVLITI, ORIO_SYNEXEIAS_MS, egkyroSid, einaiSyntonistis, fakelosSynomilias, empodio, freskoSimeioma, hashArxeiou, kleidomaMnimis, mnimiSynedrion, neaParadosi, tropos,
+  AITIES, METAVLITI, ORIO_SYNEXEIAS_MS, apotyxiaSynexeias, egkyroSid, einaiSyntonistis, fakelosSynomilias, empodio, freskoSimeioma, hashArxeiou, kleidomaMnimis, mnimiSynedrion, neaParadosi, onomaSynomilias, perivallonSynexeias, tropos,
 } from './kathari_synexeia.mjs';
 import { fakelosPagonis } from './fakelos_katastasis.mjs';
 import { ARXEIO_SEIRAS, aplo, efiktiKatastasi, epomeni, fakelosClaude, grammesLoridas, kelia } from './synexeia_loridas.mjs';
@@ -96,7 +96,7 @@ export function mnimiLoridon(fakelos = FAKELOS_LORIDON) {
     /** ΡΟΗ-08: οι παραδόσεις που άλλαξαν το τελευταίο 24ωρο, για το Telegram. */
     paradoseis: tora => {
       const sm = mnimiSynedrion(fakelos);
-      return ['Α', 'Β'].flatMap(L => sm.paradoseis(L).filter(p => tora - Date.parse(p.allagi || p.apo) < 24 * 60 * 60_000).map(p => ({ L, p })));
+      return ['Α', 'Β'].flatMap(L => sm.paradoseis(L).filter(p => tora - Date.parse(p.allagi || p.apo) < 24 * 60 * 60_000).map(p => ({ L, p: { ...p, onoma: onomaSynomilias({ cwd: p.cwd, sid: p.session_id }) } })));
     },
     diavase: L => { try { return JSON.parse(readFileSync(arxeio(L), 'utf8')); } catch { return null; } },
     grapse: (L, s) => { mkdirSync(fakelos, { recursive: true }); writeFileSync(arxeio(L), JSON.stringify(s)); },
@@ -107,9 +107,11 @@ export function mnimiLoridon(fakelos = FAKELOS_LORIDON) {
     },
     oles: () => {
       let ar = [];
+      const sm = mnimiSynedrion(fakelos);
       try { ar = readdirSync(fakelos); } catch { return []; }
       return ar.filter(f => /^[AB]\.json$/.test(f)).map(f => ELLINIKO[f[0]]).map(L => ({ L, s: (() => { try { return JSON.parse(readFileSync(arxeio(L), 'utf8')); } catch { return null; } })() }))
-        .filter(x => x.s);
+        .filter(x => x.s)
+        .map(({ L, s }) => ({ L, s: s.session ? { ...s, onoma: onomaSynomilias({ cwd: sm.synedria(L, s.session)?.cwd, sid: s.session }) } : s }));
     },
   };
 }
@@ -651,14 +653,19 @@ export function synexeiaOriou(L, {
     const trexei = sm.allaxe(L, p, { katastasi: 'trexei', nea, dokimi: new Date(tora).toISOString(), dokimes: (p.dokimes || 0) + 1 }, tora);
     const { entoli, orismata, cwd } = entoliSynexeias(L, p, { nea, simeioma });
     log(`λωρίδα ${L}: νέα καθαρή συνομιλία ${nea} (συνέχεια της ${p.session_id}, ${AITIES[p.aitia]}, ${prin + 1}/${oria.megistes_ana_imera} σήμερα)`);
-    const r = trexe(entoli, orismata, { cwd, env: { ...process.env, [METAVLITI]: nea }, encoding: 'utf8', timeout: ORIO_SYNEXEIAS_MS, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    const r = trexe(entoli, orismata, { cwd, env: perivallonSynexeias(process.env, nea), encoding: 'utf8', timeout: ORIO_SYNEXEIAS_MS, windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    const apotyxia = apotyxiaSynexeias(r);
     if (r.error?.code === 'ENOENT') log(`λωρίδα ${L}: δεν βρέθηκε το claude («${entoli}»). Εγκατάσταση με τον επίσημο native installer ή PAGONIS_CLAUDE με πλήρη διαδρομή του claude.exe`);
-    else log(`λωρίδα ${L}: η συνέχεια τελείωσε (κωδικός ${r.status ?? r.error?.message})`);
+    else log(`λωρίδα ${L}: η συνέχεια τελείωσε (κωδικός ${r.status ?? r.error?.code ?? 'κανένας'})${apotyxia?.aitia ? `, αιτία: ${apotyxia.aitia}` : ''}`);
     const s = sm.synedria(L, nea);
     const meta = Math.max(tora, Date.now());
     if (s && !s.xalasmeno) sm.grapseSynedria(L, nea, { ...s, katastasi: 'stamatise' });   // η διεργασία τελείωσε, σίγουρα
     if (r.error?.code === 'ETIMEDOUT') sm.allaxe(L, trexei, { katastasi: 'stasi', logos: `η αυτόματη συνομιλία ${nea} κόπηκε στις ${ORIO_SYNEXEIAS_MS / 3_600_000} ώρες` }, meta);
-    else if (s) sm.allaxe(L, trexei, { katastasi: 'egine' }, meta);
+    else if (apotyxia?.syndesi) {
+      // ΡΟΗ-14: η σύνδεση δεν φτιάχνει μόνη της σε 30′ ⇒ στάση με μήνυμα, και πριν από το «egine»: τα hooks έχουν ήδη γράψει συνομιλία
+      sm.epistrofi(L, tora, nea, prin);
+      sm.allaxe(L, trexei, { katastasi: 'stasi', logos: 'το Claude Code δεν συνδέθηκε στον λογαριασμό (σφάλμα σύνδεσης)' }, meta);
+    } else if (s) sm.allaxe(L, trexei, { katastasi: 'egine' }, meta);
     else {
       // δεν έκανε καμία κλήση (λείπει το claude, το όριο ισχύει ακόμη): δεν μετρά, και ξανά σε ≥ 30′
       sm.epistrofi(L, tora, nea, prin);
@@ -672,7 +679,8 @@ export function synexeiaOriou(L, {
 /** ΡΟΗ-08: ένα μήνυμα ανά αλλαγή παράδοσης. Το «συνεχίζει μόνη της» μετά από όριο χρήσης το λέει ήδη το σημείο ζωής ('orio'). */
 export function minymataParadoseon(lista, eidomena) {
   const out = [];
-  for (const { L, p } of lista) {
+  for (const { L: lorida, p } of lista) {
+    const L = p.onoma ? `${lorida} (${p.onoma})` : lorida;   // ΡΟΗ-14: ποια συνομιλία, όχι όλη η λωρίδα
     const kleidi = `paradosi:${p.session_id}`, timi = `${p.katastasi}:${p.allagi || p.apo}`;
     if (eidomena.get(kleidi) === timi) continue;
     eidomena.set(kleidi, timi);
@@ -705,7 +713,7 @@ export function minymataLoridon(oles, eidomena, tora = Date.now()) {
         : adraneia
         ? `💤 Λωρίδα ${L}: σταμάτησε, τίποτα εφικτό (${s.logos}).\nΓράψτε «συνέχισε» στο Claude Code της λωρίδας όταν υπάρχει δουλειά.`
         : s.katastasi === 'stamatise'
-        ? `⛔ Λωρίδα ${L}: σταμάτησε (${s.logos || 'χωρίς αιτία'}).\nΑνοίξτε το Claude Code της λωρίδας και γράψτε «συνέχισε».`
+        ? `⛔ Λωρίδα ${L}${s.onoma ? ` (${s.onoma})` : ''}: σταμάτησε (${s.logos || 'χωρίς αιτία'}).\nΑνοίξτε το Claude Code της λωρίδας και γράψτε «συνέχισε».`
         : `⚠️ Λωρίδα ${L}: κανένα σημείο ζωής εδώ και ${Math.round((tora - Date.parse(s.ora)) / 60_000)}′ (κλειστό Claude Code, όριο χρήσης ή κόλλημα;).`);
     }
     eidomena.set(L, { grammi: s.grammi || prin?.grammi || '', kleidi: kleidi || prin?.kleidi || '' });
@@ -886,7 +894,7 @@ async function cli([entoli, l, ...pro], m = mnimiLoridon()) {
       m.grapse(L, { ...vasi, katastasi: synexizei ? 'orio' : 'paradosi', logos: 'όριο χρήσης', ...(synexizei ? { orio } : {}) });
       return 0;
     }
-    m.grapse(L, { lorida: L, ora, katastasi: 'stamatise', logos: `σφάλμα: ${String(e.error || e.error_type || 'API / όριο χρήσης').slice(0, 200)}`, grammi });
+    m.grapse(L, { lorida: L, ora, session: sid ?? undefined, katastasi: 'stamatise', logos: `σφάλμα: ${String(e.error || e.error_type || 'API / όριο χρήσης').slice(0, 200)}`, grammi });
     return 0;
   }
   if (entoli === 'synexeia-oriou') { synexeiaOriou(L, { m }); return 0; }
