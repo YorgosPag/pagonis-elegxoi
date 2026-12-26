@@ -18,7 +18,7 @@ const FER = `${O2} + [role=group] [data-ly="ΦΕΡΩΝ"]`, KOUF = `${O2} + [role
 test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδιά, «μερικώς»), πληκτρολόγιο, ίδια κατάσταση με τα «Επίπεδα 3D»', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   const tsek = e => s.trexe(`return document.querySelector(${JSON.stringify(e)}).getAttribute('aria-checked');`);
-  const koumpi = l => s.trexe(`return document.querySelector('#v3layers [data-l3="${l}"]').getAttribute('aria-pressed');`);
+  const koumpi = l => s.trexe(`return document.querySelector('#v3layers [data-l3="${l}"]').getAttribute('aria-checked');`);
   const estiasmeno = () => s.trexe(`const a = document.activeElement; return a.querySelector('.v3-dentro-keim')?.textContent ?? a.tagName;`);
   const kanena = ms => new Promise(r => setTimeout(r, ms));
   const pliktro = async (...kk) => { for (const key of kk) for (const type of ['rawKeyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: KODIKOI[key] }); };

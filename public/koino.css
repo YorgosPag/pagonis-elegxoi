@@ -328,6 +328,49 @@
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
 
+/* Αριστερό μενού «Επίπεδα» (ADR-0020, σημείο 6), από το v3/lista_epipedon.js: δέντρο με μάτι, ίδιο σε Κάτοψη, 3D και μελέτη.
+   Η γραμμή δεν έχει περίγραμμα· η κατάσταση φαίνεται από το μάτι και το χλωμό χρώμα. Σε φαρδύ δοχείο οι ομάδες μπαίνουν δίπλα. */
+.k-ep{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));align-items:start;gap:var(--sp-1);min-width:0}
+.k-ep[hidden],.k-ep-lista[hidden]{display:none}
+.k-ep-titlos,.k-ep-ola,.k-ep-rola{grid-column:1/-1}
+.k-ep-titlos{padding:var(--sp-1) var(--sp-1) 0;color:var(--mute);font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font)}
+.k-ep-ola{display:flex;gap:var(--sp-1)}
+.k-ep-ola>button{flex:1 1 0;justify-content:center}
+.k-ep-omada{display:flex;flex-direction:column;min-width:0}
+.k-ep-kef,.k-ep-gr{position:relative;display:flex;align-items:center;min-width:0;border-radius:var(--r-sm)}
+.k-ep-lista{padding-inline-start:var(--sp-3)}
+.k-ep-k,.k-ep-ck,.k-ep-velos,.k-ep-mono{
+  display:flex;align-items:center;gap:6px;min-height:32px;margin:0;padding:var(--sp-1);border:0;border-radius:var(--r-sm);cursor:pointer;
+  text-align:start;font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:transparent
+}
+.k-ep-k,.k-ep-ck{flex:1 1 auto;min-width:0}
+.k-ep-ck{font-weight:var(--fw-semibold)}
+.k-ep-rola>.k-ep-k{width:100%}
+.k-ep-velos{flex:none;width:24px;justify-content:center;padding:0}
+.k-ep-v{display:inline-flex;transition:transform .15s}
+.k-ep-velos[aria-expanded="false"]>.k-ep-v{transform:rotate(-90deg)}
+.k-ep-tk{display:inline-flex;flex:none;width:16px;justify-content:center}
+.k-ep-tk .v3-eik,.k-ep-v .v3-eik,.k-ep-kl{width:16px;height:16px;flex:none}
+.k-ep-xr{flex:none;width:12px;height:12px;border:1px solid var(--shade-40);border-radius:var(--r-sm)}
+.k-ep-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.k-ep-k>kbd{flex:none;color:var(--mute);font:var(--fw-regular) var(--fs-xs)/1 var(--font)}
+.k-ep-k:hover,.k-ep-ck:hover,.k-ep-velos:hover,.k-ep-mono:hover{background:var(--hover)}
+.k-ep-k:focus-visible,.k-ep-ck:focus-visible,.k-ep-velos:focus-visible,.k-ep-mono:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-ep-k[aria-checked="false"],.k-ep-ck[aria-checked="false"]{color:var(--mute)}
+.k-ep-k[aria-checked="false"]>.k-ep-xr,.k-ep-k[aria-checked="false"]>.k-ep-kl{opacity:.4}
+.k-ep-k[aria-checked="mixed"]{flex-wrap:wrap}
+.k-ep-k[aria-checked="mixed"]>.k-ep-on{flex-basis:50%}
+.k-ep-k[aria-checked="mixed"]::after{content:"μερικά κρυμμένα";padding:1px 6px;border-radius:var(--r-sm);background:var(--inb);color:var(--inc);font-size:var(--fs-xs);white-space:nowrap}
+.k-ep-k:disabled,.k-ep-ck:disabled{opacity:.5;cursor:not-allowed;background:transparent}
+.k-ep-mono{flex:none;padding-inline:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);opacity:0}
+.k-ep-kef:hover>.k-ep-mono,.k-ep-gr:hover>.k-ep-mono,.k-ep-kef:focus-within>.k-ep-mono,.k-ep-gr:focus-within>.k-ep-mono{opacity:1}
+.k-ep-mono:disabled{visibility:hidden}
+/* Με ποντίκι το «Μόνο» έρχεται πάνω από το τέλος της γραμμής, για να μένει όλο το πλάτος στο όνομα. */
+@media (hover:hover){.k-ep-mono{position:absolute;inset-block:0;inset-inline-end:0;background:var(--hover);color:var(--ink)}}
+@media (hover:none){.k-ep-mono{opacity:1}}
+@media (pointer:coarse){.k-ep-k,.k-ep-ck,.k-ep-velos,.k-ep-mono{min-height:var(--touch);min-width:var(--touch)}.k-ep-lista{padding-inline-start:28px}}
+@media (prefers-reduced-motion:reduce){.k-ep-v{transition:none}}
+
 /* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0020, σημείο 2).
    Το περίγραμμα --sky ξεχωρίζει και στο σκοτεινό θέμα, όπου το --sea μοιάζει με το --card. */
 .k-epilogi[aria-selected="true"]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}

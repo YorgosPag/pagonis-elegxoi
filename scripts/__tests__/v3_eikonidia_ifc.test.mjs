@@ -233,13 +233,13 @@ test('«Επίπεδα»: κάθε γραμμή (ομάδα, παιδί, επί�
   const ika = ly => doxeio.querySelector(`button[data-l3="${ly}"]`).querySelectorAll('svg[data-eik]')[1].getAttribute('data-eik');
   assert.equal(ika('ΤΟΙΧΟΠΟΙΙΕΣ'), 'wall');
   assert.equal(ika('ΛΑΜΠΕΣ'), 'bulb', 'άγνωστο επίπεδο: από την κλάση IFC');
-  for (const v of doxeio.querySelectorAll('button.v3-ep-velos')) assert.equal(v.querySelector('svg').getAttribute('data-eik'), 'chevron-down');
+  for (const v of doxeio.querySelectorAll('button.k-ep-velos')) assert.equal(v.querySelector('svg').getAttribute('data-eik'), 'chevron-down');
   // κρύψε τοιχοποιίες: το μάτι γίνεται eye-off, η ομάδα «Κέλυφος» (μόνο αυτό το επίπεδο) επίσης
   klik(doxeio, doxeio.querySelector('button[data-l3="ΤΟΙΧΟΠΟΙΙΕΣ"]'));
-  const mati = b => b.querySelector('.v3-ep-tk').getAttribute('data-mati');
+  const mati = b => b.querySelector('.k-ep-tk').getAttribute('data-mati');
   assert.equal(mati(doxeio.querySelector('button[data-l3="ΤΟΙΧΟΠΟΙΙΕΣ"]')), 'eye-off');
   assert.equal(mati(doxeio.querySelector('[data-omada-ck="B"]')), 'eye-off');
-  assert.equal(doxeio.querySelector('button[data-l3="ΤΟΙΧΟΠΟΙΙΕΣ"]').querySelector('.v3-ep-tk').querySelectorAll('svg').length, 1, 'ένα μάτι, όχι δύο');
+  assert.equal(doxeio.querySelector('button[data-l3="ΤΟΙΧΟΠΟΙΙΕΣ"]').querySelector('.k-ep-tk').querySelectorAll('svg').length, 1, 'ένα μάτι, όχι δύο');
 });
 
 test('αναλυτής koino.css: σχόλια με «;», [data-theme=dark] και @media (prefers-color-scheme:dark)', () => {

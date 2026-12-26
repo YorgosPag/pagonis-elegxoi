@@ -49,16 +49,13 @@ header.top .st em{display:inline-block;margin-top:6px;background:var(--danger);c
 .hier b{font:700 17px/1.2 var(--font-head);color:light-dark(var(--sea),var(--on-sea-soft))}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:0;border-bottom:1px solid var(--line)}
 #menu{background:var(--panel);border-right:1px solid var(--line);padding:12px;max-height:var(--apph,calc(100vh - 40px));overflow:auto;position:sticky;top:0}
-#menu h3{font-size:12px;color:var(--mute);margin:14px 0 4px;font-weight:600}
-#menu label{display:flex;gap:8px;align-items:center;padding:5px 4px;border-radius:6px;cursor:pointer;font-size:14px}
-#menu label:hover{background:var(--track)}
-#menu h3 label{font-size:12.5px;font-weight:700;color:var(--ink)}
-#menu .sub{padding-left:14px;border-left:2px solid var(--line);margin-left:8px}
-#menu input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:0;accent-color:var(--sea)}
-#menu .sub2{padding-left:12px;border-left:2px dotted var(--line);margin-left:10px}
+#menu{display:flex;flex-direction:column;gap:var(--sp-1)}#menu>*{flex:none}
+#menu .k-seg{display:flex}#menu .k-seg-epilogi{flex:1 1 auto;justify-content:center;gap:4px;padding-inline:4px}
+#menu.closed #layers{display:none}
+#menu #lyt{justify-content:flex-start;min-height:max(38px,var(--stoxos-afis,0px))}#lyt .v3-et{position:static;width:auto;height:auto;margin:0;clip:auto}
+@media(min-width:721px){#menu .k-seg .v3-eik{display:none}}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--shade-20);flex:none}
-.views{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.views #v4{grid-column:1/-1}
+
 #elev{position:absolute;inset:0;overflow:auto;background:var(--plan);color:var(--plan-ink);padding:12px}
 #elev .rb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 #elev h4{margin:14px 0 4px;font:700 15px var(--font-head)}
@@ -74,8 +71,6 @@ button[aria-pressed=true]{background:var(--sea);color:var(--on-sea);border-color
 /* Το [data-entoli] (v3/grammi_ergaleion.js) μπαίνει μετά το koino.css και γράφει 24px: εδώ μένουν τα κοινά ύψη */
 #tdockb{min-height:var(--touch)}#all,#none,#tdock2,#tclose,#s3d,#back2d{min-height:max(32px,var(--stoxos-afis,0px))}
 button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.row2{display:flex;gap:6px;margin-top:8px}
-.row2 button{flex:1}
 #stage{position:relative;height:var(--apph,min(82vh,900px));background:var(--plan)}
 #plan,#three{position:absolute;inset:0;width:100%;height:100%}
 #plan{touch-action:none;cursor:grab}
@@ -140,8 +135,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .tb .key svg{width:100%;height:auto;background:var(--white);border-radius:4px}
 .tb .key p{margin:0;font-size:12px;color:var(--mute);text-align:center}
 .note{font-size:12.5px;color:var(--mute);padding-bottom:28px}
-@media(max-width:1100px){.app{grid-template-columns:220px minmax(0,1fr)}#info{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);position:static;max-height:none}}
-@media(max-width:720px){#menu .views{position:static;margin:0;border:0;padding:0}#wv>span,#cut>label{display:none}#cut input{width:110px}#cut,#wv{padding:6px 8px;gap:5px}.app{grid-template-columns:minmax(0,1fr)}#menu{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px}#menu h3{width:100%}#menu label{border:1px solid var(--line);font-size:13px}.views{width:100%}#stage{height:70vh}.tb{grid-template-columns:minmax(0,1fr)}.tb .key{border-left:0;border-top:2px solid var(--ink)}header.top .st{text-align:left}}
+@media(max-width:1100px){.app{grid-template-columns:250px minmax(0,1fr)}#info{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);position:static;max-height:none}}
+@media(min-width:721px) and (pointer:coarse){.app{grid-template-columns:320px minmax(0,1fr)}}@media(min-width:1101px) and (pointer:coarse){.app{grid-template-columns:320px minmax(0,1fr) 300px}}
+@media(max-width:720px){#menu .views{position:static;margin:0;border:0;padding:0}#wv>span,#cut>label{display:none}#cut input{width:110px}#cut,#wv{padding:6px 8px;gap:5px}.app{grid-template-columns:minmax(0,1fr)}#menu{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}#stage{height:70vh}.tb{grid-template-columns:minmax(0,1fr)}.tb .key{border-left:0;border-top:2px solid var(--ink)}header.top .st{text-align:left}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}#tbl .stack tr{border-bottom:1px solid var(--line);padding-inline:8px}#tbl .stack tr[aria-selected=true]{box-shadow:inset 3px 0 0 var(--focus)}#tbl .stack td{box-shadow:none;display:flow-root;height:auto;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -160,10 +156,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 <div class="hier pad" id="hierx"></div>
 
 <div class="app">
- <aside id="menu" aria-label="Στρώσεις">
-  <div class="views"><button id="v2" aria-pressed="true">Κάτοψη</button><button id="v3" aria-pressed="false">3D</button><button id="v4" aria-pressed="false">Αναπτύγματα</button></div>
-  <div id="layers"></div>
-  <div class="row2"><button id="all" class="k-btn k-btn--pykno">Όλα</button><button id="none" class="k-btn k-btn--pykno">Κανένα</button></div>
+ <aside id="menu" aria-label="Επίπεδα">
+  <div class="views"><span class="k-seg" role="group" aria-label="Προβολή"><button class="k-seg-epilogi" id="v2" aria-pressed="true">Κάτοψη</button><button class="k-seg-epilogi" id="v3" aria-pressed="false">3D</button><button class="k-seg-epilogi" id="v4" aria-pressed="false">Αναπτύγματα</button></span></div>
+  <button type="button" class="k-btn" id="lyt" aria-expanded="true" aria-controls="layers">Επίπεδα</button>
+  <div class="k-ep" id="layers" role="group" aria-label="Επίπεδα"></div>
  </aside>
  <div id="stage">
   <svg id="plan" role="img" aria-label="Κάτοψη μελέτης"></svg>
@@ -261,14 +257,12 @@ let CURI=null;const GEO={};
 const show=i=>{CURI=i;const [t,r]=INFO[i];document.getElementById('ih').textContent=t;document.getElementById('it').innerHTML=r.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('');const ia=document.getElementById('iact');if(/^Μέτρηση/.test(t)||NO3D.has(i)){ia.innerHTML='';return}ia.innerHTML='<button id="s3d" class="k-btn k-btn--pykno">Δείξε στο 3D</button>';document.getElementById('s3d').onclick=()=>act3d(CURI)};
 // ---------------- menu
 const lay=document.getElementById('layers');
-const LBL=([k,t,c])=>'<label><input type="checkbox" id="L_'+k+'" data-k="'+k+'" checked><span class="sw" style="background:'+c+'"></span>'+esc(t)+'</label>';
-lay.innerHTML=LAYERS.map(([g,ls],gi)=>'<h3><label style="padding:2px 0"><input type="checkbox" id="LG_'+gi+'" data-g="'+gi+'" checked>'+esc(g)+'</label></h3><div class="sub">'+ls.map((l,si)=>l[0]==='*'?'<label><input type="checkbox" id="LS_'+gi+'_'+si+'" data-sg="'+gi+'_'+si+'" checked><span class="sw" style="background:'+l[2]+'"></span>'+esc(l[1])+'</label><div class="sub2">'+l[3].map(LBL).join('')+'</div>':LBL(l)).join('')+'</div>').join('');
-const tri=(cb,ks)=>{const n=ks.filter(k=>ON[k]).length;cb.checked=n===ks.length;cb.indeterminate=n>0&&n<ks.length};
-const syncG=()=>LAYERS.forEach(([g,ls],gi)=>{tri(document.getElementById('LG_'+gi),LEAF(ls).map(l=>l[0]));ls.forEach((l,si)=>{if(l[0]==='*')tri(document.getElementById('LS_'+gi+'_'+si),l[3].map(q=>q[0]))})});
-const setK=(ks,v)=>ks.forEach(k=>{ON[k]=v;document.getElementById('L_'+k).checked=v});
-lay.addEventListener('change',e=>{const t=e.target;if(t.dataset.g!=null){setK(LEAF(LAYERS[+t.dataset.g][1]).map(l=>l[0]),t.checked)}else if(t.dataset.sg){const [a,b]=t.dataset.sg.split('_').map(Number);setK(LAYERS[a][1][b][3].map(q=>q[0]),t.checked)}else if(t.dataset.k){ON[t.dataset.k]=t.checked}else return;syncG();apply()});
-document.getElementById('all').onclick=()=>{for(const k in ON){ON[k]=true;document.getElementById('L_'+k).checked=true}syncG();apply()};
-document.getElementById('none').onclick=()=>{for(const k in ON){ON[k]=false;document.getElementById('L_'+k).checked=false}syncG();apply()};
+/* ΣΧΕΔ-ΕΝΙΑΙΟ-34: δέντρο με μάτι, ίδιο με τους ελέγχους (v3/lista_epipedon.js)· η ορατότητα μένει στο ON */
+{const ap=(()=>{try{return localStorage}catch(_){return null}})(),menu=document.getElementById('menu'),lyt=document.getElementById('lyt'),KL='meleti-epipeda-kleista';
+let kl=null;try{kl=ap&&ap.getItem(KL)}catch(_){}let kleisto=kl!=null?kl==='1':matchMedia('(max-width:720px)').matches;/* στο κινητό κλειστό ώσπου να το ανοίξει ο χρήστης */
+const deixe=()=>{menu.classList.toggle('closed',kleisto);lyt.setAttribute('aria-expanded',String(!kleisto))};deixe();
+lyt.onclick=()=>{kleisto=!kleisto;try{ap&&ap.setItem(KL,kleisto?'1':'0')}catch(_){}deixe()};
+import('./v3/lista_epipedon.js').then(M=>M.listaEpipedon(lay,{omades:()=>M.omadesStroseon(LAYERS),orato:k=>ON[k],vale:o=>{Object.assign(ON,o);apply()},apothiki:ap,kleidi:'meleti-epipeda-omades'})).catch(e=>console.warn('Επίπεδα:',e))}
 // ---------------- 2D SVG
 const svg=document.getElementById('plan');
 const G={};

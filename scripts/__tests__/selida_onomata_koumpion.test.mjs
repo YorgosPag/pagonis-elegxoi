@@ -29,30 +29,31 @@ const OMADES = {
     kinEpipla: 'σκαλοπάτια ολισθητή: 0 / 50 / 100 %, σε άλλη θέση κανένα πατημένο',
     kinFylla: 'σκαλοπάτια ολισθητή: 0 / 50 / 100 %, σε άλλη θέση κανένα πατημένο',
   },
-  meleti: { views: 'εκκρεμεί: Κάτοψη / 3D / Αναπτύγματα' },
+  meleti: {},
 };
 /** Το ίδιο, για ομάδες που γεννιούνται μετά από κλικ. */
 const OMADES_META_KLIK = { elegxoi: {}, meleti: { rb: 'εκκρεμεί: δωμάτιο και τοίχος στα Αναπτύγματα (παραγόμενη σελίδα)' } };
-const ANOTATO_EKKREMON = 4;
+const ANOTATO_EKKREMON = 3;
 
+/** Οι γραμμές του δέντρου «Επίπεδα» (.k-ep) είναι δεδομένα, όχι εντολές: το πλήθος τους είναι όσα τα επίπεδα και δεν μετρά εδώ. */
 /** Πόσα κουμπιά ανά περιέκτη δεν έχουν data-entoli (φίλτρα, τιμές, καρτέλες, σύνδεση, παλιά πάνελ). Οι αριθμοί μόνο μικραίνουν. */
 const EKTOS_MITROOU = {
   elegxoi: {
     eisodos: 2, 'k-kelyfos-deksia': 3, 'k-pop-logariasmos': 1, kelyfos: 1, checks: 1, 'bar-ergaleia': 1, td: 3,
-    layers: 2, 'v3-ep-ola': 2, 'v3-ep-kef': 6, 'v3-ep-gr': 4, zoom: 2, 'klim-g': 4, v3modes: 3, v3axnos: 3,
+    zoom: 2, 'klim-g': 4, v3modes: 3, v3axnos: 3,
     v3cuts: 3, v3emf: 5, 'v3-metakinisi-panel': 1, kinRola: 3, kinEpipla: 3, kinFylla: 3, kinAnelk: 2, v3met: 5,
     'v3-ids': 1, 'v3-exagogi-menou': 5, 'v3-mesa-mesa': 4, 'v3-ilios-koumpia': 2, 'v3-ilios-pinakas': 1, 'v3-klimaka-g': 5,
     'k5-tabs': 3, 'v3th-r': 1, 'v3-themata-filtra': 6, t2card: 1, atabs: 3,
   },
   meleti: {
-    eisodos: 2, 'v3-ea': 3, 'v3-ea-filtro': 1, st: 1, row2: 2, kinRola: 3, kinEpipla: 3, kinFylla: 3, wv: 4, 'v3-fylla-grammi': 4,
+    eisodos: 2, 'v3-ea': 3, 'v3-ea-filtro': 1, st: 1, kinRola: 3, kinEpipla: 3, kinFylla: 3, wv: 4, 'v3-fylla-grammi': 4,
     tabs: 6, body: 1,
   },
 };
 
 /** Το ίδιο, για κουμπιά που γεννιούνται μετά από κλικ: τα περισσότερα που φάνηκαν μαζί. */
 const EKTOS_META_KLIK = {
-  elegxoi: { td: 3, layers: 2, v3op: 3, 'v3-dentro-ergaleia': 2, 'v3-dentro-gr': 2 },
+  elegxoi: { td: 3, v3op: 3, 'v3-dentro-ergaleia': 2, 'v3-dentro-gr': 2 },
   meleti: { rb: 7 },
 };
 
@@ -72,7 +73,7 @@ const METRISI = `
     .map(b => b.id || b.className || b.outerHTML.slice(0, 120));
   const omades = omadesXorisSeg().map(onoma).sort();
   const ektos = {};
-  for (const b of document.querySelectorAll('button:not([data-entoli])')) if (!b.closest('.k-seg')) { const p = onoma(b.parentElement); ektos[p] = (ektos[p] ?? 0) + 1; }
+  for (const b of document.querySelectorAll('button:not([data-entoli])')) if (!b.closest('.k-seg, .k-ep')) { const p = onoma(b.parentElement); ektos[p] = (ektos[p] ?? 0) + 1; }
   const entoles = [...new Set([...document.querySelectorAll('button[data-entoli]')].map(b => b.dataset.entoli))];
   return { ektos, entoles, plithos: document.querySelectorAll('button').length, xoris, omades };`;
 
@@ -141,7 +142,7 @@ const VOITHOI = `
     for (const p of omadesXorisSeg()) if ([...p.children].some(k => nea.has(k)) && !omades.has(onoma(p))) omades.set(onoma(p), apo);
     // Όσα υπάρχουν μαζί αυτή τη στιγμή· κρατά το μέγιστο, αλλιώς κάθε ξαναζωγράφισμα θα μετρούσε διπλά.
     const tora = {};
-    for (const n of document.querySelectorAll('button:not([data-entoli])')) if (nea.has(n) && !n.closest('.k-seg')) { const p = onoma(n.parentElement); tora[p] = (tora[p] ?? 0) + 1; }
+    for (const n of document.querySelectorAll('button:not([data-entoli])')) if (nea.has(n) && !n.closest('.k-seg, .k-ep')) { const p = onoma(n.parentElement); tora[p] = (tora[p] ?? 0) + 1; }
     for (const [p, n] of Object.entries(tora)) ektos[p] = Math.max(ektos[p] ?? 0, n);
     return gennithikan;
   };

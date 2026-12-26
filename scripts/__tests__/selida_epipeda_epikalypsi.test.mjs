@@ -15,17 +15,18 @@ for (const [platos, font] of [[1400, ''], [390, ''], [1400, 'Verdana, "DejaVu Sa
   test(`«Επίπεδα 3D» στα ${platos} px${font && ', εφεδρική γραμματοσειρά'}: ονόματα μέσα στα κουμπιά, κουμπιά χωρίς επικάλυψη`, EPILOGES, async () => {
     const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ klasi: true }), platos, query: '?provoli=3d' });
     try {
-      await s.perimene(`document.querySelector('#v3layers .v3-ep-gr') && document.querySelector('#v3msg').hidden`);
+      await s.perimene(`document.querySelector('#v3layers .k-ep-gr') && document.querySelector('#v3msg').hidden`);
+      if (platos < 700) await s.klik('#lyt');   // στο κινητό το μενού ανοίγει κλειστό
       const r = await s.trexe(`
         if (${JSON.stringify(font)}) document.documentElement.style.setProperty('--font', ${JSON.stringify(font)});
         for (const b of ${JSON.stringify(font)} ? document.querySelectorAll('#v3layers button') : []) b.style.fontFamily = 'var(--font)';
         const lathi = [];
-        const grammes = [...document.querySelectorAll('#v3layers .v3-ep-kef, #v3layers .v3-ep-gr')].filter(g => g.getClientRects().length);
+        const grammes = [...document.querySelectorAll('#v3layers .k-ep-kef, #v3layers .k-ep-gr')].filter(g => g.getClientRects().length);
         for (const g of grammes) {
           const k = [...g.querySelectorAll(':scope > button')];
           for (const b of k) {
             const t = document.createRange(); t.selectNodeContents(b);
-            const orio = (b.querySelector('.v3-ep-on') || b).getBoundingClientRect().right;
+            const orio = (b.querySelector('.k-ep-on') || b).getBoundingClientRect().right;
             const e = Math.round(t.getBoundingClientRect().right - orio);
             if (e > 0) lathi.push('ξεχειλίζει ' + e + ' px: ' + b.textContent);
           }

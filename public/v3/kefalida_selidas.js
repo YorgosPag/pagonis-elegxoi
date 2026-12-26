@@ -16,7 +16,7 @@ export function kefalidaSelidas(x) {
     protasi: md(v.headline || ''),
     ypotitlos: v.subline || '',
     pigi: ek.length > 1 ? '<span>Πηγή:</span>' + '<span class="k-seg">' + ek.map(y => `<button class="k-seg-epilogi" data-v="${y.k}" aria-pressed="${y.k === vk(c, x)}" title="${esc(y.desc)}">${esc(y.name)}</button>`).join('') + '</span><kbd>Β</kbd>' : '',
-    epipeda: allLayers(x).map(l => `<button data-l="${l.id}" aria-pressed="${isOn(l, x)}"><span class="sw" style="background:${l.sw}"></span>${esc(l.name)} <kbd>${esc((l.key || '').toUpperCase())}</kbd></button>`).join(''),
+    epipeda: allLayers(x).map(l => `<button class="k-ep-k" role="checkbox" data-l="${l.id}" aria-checked="${isOn(l, x)}"><span class="k-ep-xr" style="background:${l.sw}"></span>${esc(l.name)} <kbd>${esc((l.key || '').toUpperCase())}</kbd></button>`).join(''),
   };
 }
 

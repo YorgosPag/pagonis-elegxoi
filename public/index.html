@@ -77,17 +77,14 @@ dialog.vd::backdrop{background:var(--shade-67)}
 #made{margin:4px 0 0;font-size:13px;color:var(--mute)}
 .bar{background:var(--panel);border-bottom:1px solid var(--line);padding:0 16px 12px;position:sticky;top:var(--kelyfos-ypsos,0);z-index:5}
 .bar .in{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.fl,.ly{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .fl>span{color:var(--mute);font-size:14px;margin-right:2px}
 .fl button:not(.k-seg-epilogi){min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
 .fl button:not(.k-seg-epilogi):hover:enabled{background:var(--hover)}
 .fl button:not(.k-seg-epilogi)[aria-pressed=true],.fl button:not(.k-seg-epilogi)[aria-pressed=true]:hover{background:var(--sea);color:var(--on-sea);border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
-.ly button{min-height:40px;padding:0 10px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:14px;display:flex;gap:7px;align-items:center}
-.ly button[aria-pressed=true]{background:var(--card);border-color:var(--mute)}
-.ly button[aria-pressed=false]{color:var(--mute)}.ly button[aria-pressed=false] .sw{opacity:.35}
 .sw{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid var(--shade-40)}
 kbd{font:12px var(--font);opacity:.7}
-@media(max-width:700px){.bar{position:static}.ly{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.ly button{flex:none}kbd{display:none}}
+@media(max-width:700px){.bar{position:static}kbd{display:none}}
 main{max-width:1400px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
 .wide{grid-column:1/-1}
@@ -154,14 +151,13 @@ aside{display:grid;gap:12px}
 /* epipeda: aristero menou pou anoigokleinei */
 .pw{display:flex;gap:10px;align-items:flex-start}
 .pw .plate{flex:1}
-#lyp{flex:none;width:220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(var(--barh,64px) + 10px);max-height:calc(100vh - var(--barh,64px) - 20px);overflow:auto}
-#lyp .ly{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:4px}
-#lyp .ly button{width:100%;justify-content:flex-start;min-height:36px;border-radius:8px;font-size:13px;text-align:left;line-height:1.2;padding:4px 8px}
-#lyp .ly button kbd{margin-left:auto}
-#lyt{min-height:max(38px,var(--stoxos-afis,0px));border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;text-align:left;padding:0 10px}
-#lyp.closed{width:48px}#lyp.closed .ly{display:none}#lyp.closed #lyt .v3-et{display:none}
+#lyp{flex:none;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(var(--barh,64px) + 10px);max-height:calc(100vh - var(--barh,64px) - 20px);overflow:auto}
+body:not(.prov-dipla) #lyp .k-ep-titlos{display:none}
+@media(min-width:701px) and (pointer:coarse){#lyp{width:320px}}
+#lyt{min-height:max(38px,var(--stoxos-afis,0px));border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;text-align:left;padding:0 10px}
+#lyp.closed{width:48px}#lyp.closed .k-ep{display:none}#lyp.closed #lyt .v3-et{display:none}
 #lyt[data-entoli]{justify-content:flex-start}#lyp:not(.closed) #lyt .v3-et{position:static;width:auto;height:auto;margin:0;clip:auto}
-@media(max-width:700px){.pw{flex-direction:column;align-items:stretch}#lyp{width:auto;position:static;max-height:none}#lyp .ly{flex-direction:row;flex-wrap:wrap}#lyp .ly button{width:auto}}
+@media(max-width:700px){.pw{flex-direction:column;align-items:stretch}#lyp,#lyp.closed{width:auto;position:static;max-height:none}#lyp.closed #lyt .v3-et{display:inline;position:static;width:auto;height:auto;margin:0;clip:auto}}
 /* pinakas elegxwn: mazevetai se mia grammi */
 #ovd summary{display:flex;gap:12px;align-items:center;cursor:pointer;min-height:32px}
 #ovd summary b{font-size:17px}
@@ -193,7 +189,7 @@ th{font-weight:600;color:var(--mute)}
 .prov-3d .pw>.plate:not(.v3p),.prov-3d #layers{display:none}
 .prov-dipla main{grid-template-columns:minmax(0,1fr)}
 .prov-dipla aside{position:static;max-height:none;overflow:visible}
-@media(max-width:980px){.prov-dipla .pw{flex-wrap:wrap}.prov-dipla .pw>.plate{flex:1 1 100%}.prov-dipla #lyp{flex:1 1 100%;width:auto;position:static;max-height:none}.prov-dipla #lyp .ly{flex-direction:row;flex-wrap:wrap}.prov-dipla #lyp .ly button{width:auto}}
+@media(max-width:980px){.prov-dipla .pw{flex-wrap:wrap}.prov-dipla .pw>.plate{flex:1 1 100%}.prov-dipla #lyp{flex:1 1 100%;width:auto;position:static;max-height:none}}
 .v3bar{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .v3bar .fl button:disabled{opacity:.4;cursor:default}
 #ypovathro button:disabled{opacity:.4;cursor:default}
@@ -269,8 +265,6 @@ th{font-weight:600;color:var(--mute)}
 .v3-dentro-xr{flex:none;width:12px;height:12px;border-radius:3px;margin-right:2px;border:1px solid var(--shade-40)}
 .v3-dentro-st{font-size:13.5px}
 [role=group]>.v3-dentro-st{padding-left:20px}
-.ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--mute)}
-.ly button.keno{opacity:.3;cursor:not-allowed;background:transparent;border-style:dotted}
 .v3-dentro-st small{opacity:.75}
 .v3-dentro-keno{color:var(--mute)}
 /* #112 / #117 (wiring2): κέλυφος 52 px + σύνοψη σε μία γραμμή αντί για την κεφαλίδα των ~480 px· εταιρεία και ομάδα στο υποσέλιδο.
@@ -451,7 +445,7 @@ html.k5 .v3p.k5-on>.k5-pan{display:flex}
 <div class="card wide" id="ov"><details id="ovd"><summary class="k-synopsi"><b>Πίνακας ελέγχων</b><span id="ovsum"></span><span class="ovh">άνοιγμα / κλείσιμο</span></summary><div class="scroll" id="ovt"></div></details></div>
 <div>
 <div class="pw">
-<nav id="lyp" aria-label="Επίπεδα"><button id="lyt" aria-expanded="true" title="Επίπεδα: άνοιγμα / κλείσιμο του μενού" aria-label="Επίπεδα"><span>Επίπεδα</span></button><div class="ly" id="layers" role="group" aria-label="Επίπεδα"></div></nav>
+<nav id="lyp" aria-label="Επίπεδα"><button id="lyt" aria-expanded="true" title="Επίπεδα: άνοιγμα / κλείσιμο του μενού" aria-label="Επίπεδα"><span>Επίπεδα</span></button><div class="k-ep" id="layers" role="group" aria-label="Επίπεδα"></div></nav>
 <div class="plate k2">
 <div class="k2bar" id="k2bar" role="toolbar" aria-label="Εργαλεία κάτοψης"><div class="fl pk" id="k2tools" role="group" aria-label="Εργαλεία κάτοψης"><button type="button" id="k2thema" aria-pressed="false" title="Θέματα: κλικ σε σημείο της κάτοψης = νέο θέμα καρφωμένο εκεί (και στο στοιχείο 3D από κάτω) · ανοίγει το πάνελ «Θέματα» · Esc ακύρωση" hidden>Θέματα</button><button type="button" id="k2estiasi" title="Επιλογή / Εστίαση: η κάτοψη στην επιλεγμένη περιοχή ή στο επιλεγμένο στοιχείο (χωρίς επιλογή: όλη η κάτοψη)· στην «Κάτοψη + 3D» εστιάζει και το 3D" disabled>Εστίαση</button><button type="button" id="k2metrisi" aria-pressed="false" title="Μέτρηση απόστασης: κλικ στην αρχή και στο τέλος, με έλξη σε κορυφές (□) και ακμές (◇) · Esc ακύρωση" disabled>Μέτρηση</button><span class="k2-pigi" id="k2pigi" hidden>Έλξη <select class="k-pedio" id="k2pigisel" aria-label="Έλξη από" title="Τι πιάνει η μέτρηση: το DWG, το μοντέλο ή και τα δύο"></select></span></div><div class="fl" id="src" role="group" aria-label="Πηγή μέτρησης"></div><div class="fl" id="kmseg" role="group" aria-label="Κάτοψη μοντέλου"></div><div class="fl" id="ypovathro" role="group" aria-label="Υπόβαθρο κάτοψης" hidden></div><span class="k2msg" id="k2msg" role="status" aria-live="polite"></span></div>
 <button type="button" class="k-btn k-btn--pykno k-btn--kyrio k2-grig" id="k2grig" title="Νέο θέμα (εντολή διόρθωσης) από την επιλογή" hidden>+ Θέμα</button><div class="k-menou-lista k2-menou" id="k2menou" role="menu" aria-label="Ενέργειες" hidden></div><div class="k-pop k2-pop" id="k2pop" role="dialog" aria-label="Νέο θέμα" hidden><p class="k2-pop-msg" id="k2popmsg" role="status"></p></div>
@@ -657,6 +651,7 @@ const hasData = l => l.sh ? Object.values(K.floors).some(f => (f[l.data || l.id]
 const allLayers = () => [...K.layers.map(l => Object.assign({sh: 1}, l)), ...C().layers].filter(hasData).sort((a, b) => (a.z || 0) - (b.z || 0));
 const isOn = l => st.on[l.id] === undefined ? !l.off : st.on[l.id] !== false;   // l.off: σβηστό αρχικά (π.χ. εμπορικά εμβαδά)
 const layerOf = id => allLayers().find(x => x.id === id) || {id};
+let EPL = null;   // ΣΧΕΔ-ΕΝΙΑΙΟ-34: τα επίπεδα της κάτοψης ως δέντρο με μάτι (v3/lista_epipedon.js)· χωρίς το module (file:) μένουν απλά κουμπιά
 let KMM = null, KMO = [];   // KAT-MONTELO-01 (#274): katopsi apo to montelo IFC (v3/katopsi_montelou.js), stroosi 'montelo'
 const svg = $('#plan'), G = $('#g');
 const pt = ([x, y]) => x + ' ' + (-y);
@@ -713,7 +708,8 @@ function header() {
   $('#src').innerHTML = ek.length > 1 ? '<span>Πηγή:</span>' + '<span class="k-seg">' + ek.map(x => `<button class="k-seg-epilogi" data-v="${x.k}" aria-pressed="${x.k === vk(c)}" title="${esc(x.desc)}">${esc(x.name)}</button>`).join('') + '</span><kbd>Β</kbd>' : '';
   $('#kmseg').innerHTML = KMM && KMO.length ? KMM.koumpiaHtml(KMM.katastasiApo(isOn(layerOf('base')), isOn(layerOf('montelo'))), X.KM) : '';
   $('#kmseg').style.display = KMM && KMO.length ? '' : 'none';
-  $('#layers').innerHTML = allLayers().map(l => `<button data-l="${l.id}" aria-pressed="${isOn(l)}"><span class="sw" style="background:${l.sw}"></span>${esc(l.name)} <kbd>${esc((l.key || '').toUpperCase())}</kbd></button>`).join('');
+  if (EPL) EPL.xtise();
+  else $('#layers').innerHTML = allLayers().map(l => `<button class="k-ep-k" role="checkbox" data-l="${l.id}" aria-checked="${isOn(l)}"><span class="k-ep-xr" style="background:${l.sw}"></span>${esc(l.name)} <kbd>${esc((l.key || '').toUpperCase())}</kbd></button>`).join('');
 }
 $('#checks').innerHTML = CH.length > 1 ? '<span>Έλεγχος:</span><span class="k-seg">' + CH.map(c => `<button class="k-seg-epilogi" data-c="${c.id}" title="${esc(c.titlos)}">${esc(c.syntomo)}</button>`).join('') + '</span>' : '<span>Έλεγχος:</span>' + `<button data-c="${CH[0].id}" title="${esc(CH[0].titlos)}">${esc(CH[0].syntomo)}</button>`;
 $('#checks').onclick = e => { const b = e.target.closest('button'); if (b) { st.c = b.dataset.c; save(); all(); } };
@@ -783,12 +779,16 @@ function notes() {
   const n = [fo.note || ''].concat(allLayers().filter(l => l.note && isOn(l) && (l.sh ? ((K.floors[String(st.f)] || {})[l.data || l.id] || []).length : items(l.id).length)).map(l => l.note));
   $('#fnote').textContent = n.filter(Boolean).join(' ');
 }
+function kenoEpipedo(l) {
+  const fk = String(st.f), kf = K.floors[fk] || {}, ko = (C().koina || {})[fk] || {}, it = FO(C()).items || {};
+  return !(l.sh ? (kf[l.data || l.id] || []).length : ((ko[l.id] || []).length || (it[l.id] || []).length));
+}
 function layers() {
   for (const l of allLayers()) G.querySelectorAll(`[data-l="${l.id}"]`).forEach(g => g.style.display = isOn(l) ? '' : 'none');
-  document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', isOn(layerOf(b.dataset.l))));
+  document.querySelectorAll('#layers button[data-l]').forEach(b => b.setAttribute('aria-checked', isOn(layerOf(b.dataset.l))));
   // keno epipedo: xwris periexomeno ston trexonta orofo -> anenergo (h rythmisi menei, anavei ksana se orofo me dedomena)
-  { const fk = String(st.f), kf = K.floors[fk] || {}, ko = (C().koina || {})[fk] || {}, it = FO(C()).items || {};
-    document.querySelectorAll('#layers button').forEach(b => { const l = layerOf(b.dataset.l), k = !(l.sh ? (kf[l.data || l.id] || []).length : ((ko[l.id] || []).length || (it[l.id] || []).length)); b.classList.toggle('keno', k); b.disabled = k; b.title = k ? 'Κενό σε αυτόν τον όροφο' : ''; }); }
+  document.querySelectorAll('#layers button[data-l]').forEach(b => { const k = kenoEpipedo(layerOf(b.dataset.l)); b.disabled = k; b.title = k ? 'Κενό σε αυτόν τον όροφο' : ''; });
+  if (EPL) EPL.ananeosi();
   if (KMM) { const k = KMM.katastasiApo(isOn(layerOf('base')), isOn(layerOf('montelo'))); document.querySelectorAll('#kmseg [data-km]').forEach(b => b.setAttribute('aria-pressed', b.dataset.km === k)); }
   for (const l of C().layers) if (l.hide) svg.classList.toggle(`hide-${C().id}-${l.id}`, isOn(l));
   K2.epipedaAllaxan();
@@ -884,8 +884,10 @@ function marks() {
   put('to', dot(pl.st, pl.badge));
 }
 $('#atabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; UI.tab = b.dataset.t; saveUI(); tabs(); };
-$('#lyt').onclick = () => { UI.lyc = !UI.lyc; saveUI(); lyp(); };
-function lyp() { $('#lyp').classList.toggle('closed', !!UI.lyc); $('#lyt').setAttribute('aria-expanded', !UI.lyc); }
+// xwris epilogi tou xristi: anoixto se othoni, kleisto se kinito (alliws i lista spwxnei tin katopsi ektos othonis)
+const lypKleisto = () => UI.lyc ?? matchMedia('(max-width:700px)').matches;
+$('#lyt').onclick = () => { UI.lyc = !lypKleisto(); saveUI(); lyp(); };
+function lyp() { const k = lypKleisto(); $('#lyp').classList.toggle('closed', k); $('#lyt').setAttribute('aria-expanded', !k); }
 $('#ovd').open = !!UI.ov;
 $('#ovd').addEventListener('toggle', () => { UI.ov = $('#ovd').open; saveUI(); barh(); });
 function barh() { document.documentElement.style.setProperty('--barh', document.querySelector('.bar').offsetHeight + 'px'); }
@@ -1424,7 +1426,7 @@ const K5 = (() => {
 // --- symvanta
 $('#floors').onclick = e => { const b = e.target.closest('button'); if (b) { st.f = +b.dataset.f; save(); overview(); draw(); } };
 $('#kmseg').onclick = e => { const b = e.target.closest('button[data-km]'); if (b && KMM) { Object.assign(st.on, KMM.oratotita(b.dataset.km)); save(); layers(); notes(); } };
-$('#layers').onclick = e => { const b = e.target.closest('button'); if (b) { st.on[b.dataset.l] = !isOn(layerOf(b.dataset.l)); save(); layers(); notes(); } };
+$('#layers').onclick = e => { const b = e.target.closest('button[data-l]'); if (b) { st.on[b.dataset.l] = !isOn(layerOf(b.dataset.l)); save(); layers(); notes(); } };
 $('#ftab2').onclick = e => {
   const r = e.target.closest('tr[data-r]'); if (!r) return;
   const x = FO(C()).tab2.sel[+r.dataset.r]; st.on[x[0]] = true; layers(); notes(); select(x[0], x[1], true);
@@ -1478,7 +1480,7 @@ const V3 = (() => {
   const avail = () => !!(X3.idx && Array.isArray(X3.idx.orofoi) && X3.idx.orofoi.length && (typeof X3.pigi === 'function' || BASE));
   let prov = 'katopsi', eng = null, engP = null;
   const lyw = document.createElement('div');   // epipeda 3D sto aristero menou, kato apo ta epipeda tis katopsis
-  lyw.className = 'ly'; lyw.id = 'v3layers'; lyw.setAttribute('role', 'group'); lyw.setAttribute('aria-label', 'Επίπεδα 3D'); lyw.hidden = true;
+  lyw.className = 'k-ep'; lyw.id = 'v3layers'; lyw.setAttribute('role', 'group'); lyw.setAttribute('aria-label', 'Επίπεδα 3D'); lyw.hidden = true;
   $('#lyp').append(lyw);
   function setProv(p, link) {
     if (!PV.includes(p) || (p !== 'katopsi' && !avail())) p = 'katopsi';
@@ -2525,6 +2527,10 @@ const V3 = (() => {
   }).catch(e => console.warn('Διαχωριστής:', e));
   return {sync() { if (eng && prov !== 'katopsi') eng.sync(); }};
 })();
+import('./v3/lista_epipedon.js').then(M => {
+  EPL = M.listaEpipedon($('#layers'), {titlos: 'Επίπεδα κάτοψης', omades: () => M.omadesKatopsis(allLayers(), C().syntomo), orato: id => isOn(layerOf(id)), keno: id => kenoEpipedo(layerOf(id)),
+    vale: o => { Object.assign(st.on, o); save(); layers(); notes(); }, apothiki: (() => { try { return localStorage; } catch (e) { return null; } })(), kleidi: SK + ':epipeda-katopsis'});
+}).catch(e => console.warn('Επίπεδα κάτοψης:', e));
 // KAT-MONTELO-01 (#274): katopsi tou montelou IFC (katopsi_montelo.js) ws stroosi tis katopsis 2D. To module fortwnetai mono an
 // yparxoun dedomena· xwris module (p.x. file:) i selida menei opws prin.
 if (X.KM) import('./v3/katopsi_montelou.js').then(M => {

@@ -162,7 +162,7 @@ test('μενού: διακόπτης «Ρολά (n)» κάτω από «Όλα /
   assert.equal(rb().getAttribute('aria-checked'), 'true');
   assert.equal(kryfa.size, 0, 'προεπιλογή: τίποτα κρυφό');
   const paidia = doxeio.children.map(c => c.className);
-  assert.ok(paidia.indexOf('v3-ep-rola') === paidia.indexOf('v3-ep-ola') + 1);
+  assert.ok(paidia.indexOf('k-ep-rola') === paidia.indexOf('k-ep-ola') + 1);
   assert.deepEqual(ui.rola(), { orata: true, plithos: 2 });
   assert.equal(stise({ oratoi: ['3'] }).rb(), null, 'όροφος χωρίς ρολά: κανένας διακόπτης');
 });
@@ -174,7 +174,7 @@ test('κλικ: κρύβει όλα τα ρολά, όχι τα παράθυρα 
   assert.deepEqual([...kryfa].sort(), ['1:0', '1:2']);
   assert.equal(rb().getAttribute('aria-checked'), 'false');
   assert.equal(ap.m.get(KLEIDI_ROLON), '0');
-  assert.equal(doxeio.querySelector('button[data-l3="ΚΟΥΦΩΜΑΤΑ"]').getAttribute('aria-pressed'), 'true', 'το επίπεδο είναι ορατό· τα ρολά τα κρύβει ο διακόπτης');
+  assert.equal(doxeio.querySelector('button[data-l3="ΚΟΥΦΩΜΑΤΑ"]').getAttribute('aria-checked'), 'true', 'το επίπεδο είναι ορατό· τα ρολά τα κρύβει ο διακόπτης');
   klik(doxeio, rb());
   assert.equal(kryfa.size, 0); assert.equal(rb().getAttribute('aria-checked'), 'true'); assert.equal(ap.m.get(KLEIDI_ROLON), '1');
 });
@@ -227,14 +227,14 @@ const kb = doxeio => doxeio.querySelector('button[data-l3="ΚΟΥΦΩΜΑΤΑ"]'
 test('ρολά κλειστά: κλικ στα «Κουφώματα» τα κρύβει όλα, ξανά κλικ δείχνει μόνο τα παράθυρα', () => {
   const { doxeio, rb, kryfa } = stise();
   klik(doxeio, rb());
-  assert.equal(kb(doxeio).getAttribute('aria-pressed'), 'true');
+  assert.equal(kb(doxeio).getAttribute('aria-checked'), 'true');
   klik(doxeio, kb(doxeio));
   assert.deepEqual([...kryfa].sort(), KOUF, 'το επίπεδο κρύφτηκε ολόκληρο (και ο ΟΔΗΓΟΣ_2)');
-  assert.equal(kb(doxeio).getAttribute('aria-pressed'), 'false');
+  assert.equal(kb(doxeio).getAttribute('aria-checked'), 'false');
   assert.ok(!kryfa.has('1:3'), 'οι τοιχοποιίες δεν πειράζονται');
   klik(doxeio, kb(doxeio));
   assert.deepEqual([...kryfa].sort(), ['1:0', '1:2'], 'φαίνεται το παράθυρο, όχι τα ρολά (ούτε ο ΟΔΗΓΟΣ_2)');
-  assert.equal(kb(doxeio).getAttribute('aria-pressed'), 'true');
+  assert.equal(kb(doxeio).getAttribute('aria-checked'), 'true');
   assert.equal(rb().getAttribute('aria-checked'), 'false');
 });
 
@@ -255,8 +255,8 @@ test('όλοι οι συνδυασμοί Ρολά × Κουφώματα × Όλ�
     v3.allakseOrofous(oroi);
     // το επίπεδο ΚΟΥΦΩΜΑΤΑ στην επιθυμητή κατάσταση με κλικ (όπως ο χρήστης), μόνο αν δεν είναι ήδη εκεί
     const b = kb(doxeio);
-    if (!b.disabled && (b.getAttribute('aria-pressed') === 'true') !== koufOrata) klik(doxeio, b);
-    if (!b.disabled) assert.equal(b.getAttribute('aria-pressed'), String(koufOrata), pes);
+    if (!b.disabled && (b.getAttribute('aria-checked') === 'true') !== koufOrata) klik(doxeio, b);
+    if (!b.disabled) assert.equal(b.getAttribute('aria-checked'), String(koufOrata), pes);
     for (const o of oroi) OROFOI[o].forEach((f, id) => {
       const epipedoOrato = f.ly === 'ΚΟΥΦΩΜΑΤΑ' ? (b.disabled ? arxi === 'ola' : koufOrata) : arxi === 'ola';
       const orato = epipedoOrato && (rolaAnoixta || !einaiRolo(f));
@@ -275,5 +275,5 @@ test('επίπεδο μόνο με ρολά, ρολά κλειστά: κενό (
   assert.equal(kryfa.size, 0, 'το επίπεδο δεν ήταν κρυμμένο: τα ρολά ξαναφαίνονται');
   assert.equal(kb(doxeio).disabled, false);
   v3.allakseOrofous(['1']);
-  assert.equal(kb(doxeio).getAttribute('aria-pressed'), 'true');
+  assert.equal(kb(doxeio).getAttribute('aria-checked'), 'true');
 });

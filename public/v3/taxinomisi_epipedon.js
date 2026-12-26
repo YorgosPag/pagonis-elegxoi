@@ -175,14 +175,14 @@ export function kenaEpipeda(epipeda, stoixeiaOrofon, epipedo = f => (f && f.ly) 
 export const KLEIDI_ANOIGMATOS = 'v3.epipeda.kleistes';
 
 /** → Set με τα id των κλειστών ομάδων· χωρίς αποθήκη ή με χαλασμένη τιμή → κενό. */
-export function diavaseKleistes(apothiki) {
+export function diavaseKleistes(apothiki, kleidi = KLEIDI_ANOIGMATOS) {
   try {
-    const v = JSON.parse(apothiki?.getItem(KLEIDI_ANOIGMATOS) ?? '[]');
+    const v = JSON.parse(apothiki?.getItem(kleidi) ?? '[]');
     return new Set(Array.isArray(v) ? v.filter(x => typeof x === 'string') : []);
   } catch { return new Set(); }
 }
 
 /** Γράφει τις κλειστές ομάδες· σιωπηλά αν η αποθήκη λείπει ή είναι γεμάτη / κλειστή (ιδιωτική περιήγηση). */
-export function grapseKleistes(apothiki, kleistes) {
-  try { apothiki?.setItem(KLEIDI_ANOIGMATOS, JSON.stringify([...kleistes].sort())); } catch { /* μόνο για τη συνεδρία */ }
+export function grapseKleistes(apothiki, kleistes, kleidi = KLEIDI_ANOIGMATOS) {
+  try { apothiki?.setItem(kleidi, JSON.stringify([...kleistes].sort())); } catch { /* μόνο για τη συνεδρία */ }
 }

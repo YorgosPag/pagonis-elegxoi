@@ -31,10 +31,10 @@ function synthetiki() {
 }
 
 /** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D». `epipleon`: πεδία μελέτης πάνω στα συνθετικά. */
-export async function anoixeMeleti(platos, epipleon = {}) {
+export async function anoixeMeleti(platos, epipleon = {}, orismata = undefined) {
   const vasi = pseytikiVasi(), json = JSON.stringify({ ...synthetiki(), ...epipleon });
   vasi[KLEIDI] = { json, sha256: createHash('sha256').update(json).digest('hex') };
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800 });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, orismata });
   try {
     const origin = await s.trexe('return location.origin;');
     await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=${PROEPILOGI}&akinito=${encodeURIComponent(AKINITO)}` });

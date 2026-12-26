@@ -20,6 +20,8 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // ΚΑΤ-ΒΟΡ-IFC: ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
   // Μόνο δεδομένα και sha256, χωρίς γεωμετρία: δεν φέρνουν 3D.
   'dedomena3d', 'idiotites_ifc',
+  // ΣΧΕΔ-ΕΝΙΑΙΟ-34: το δέντρο «Επίπεδα» της κάτοψης, κοινό με το 3D και τη μελέτη· ονόματα και εικονίδια, χωρίς 3D.
+  'lista_epipedon', 'eikonidia_ifc', 'taxinomisi_epipedon',
   // ΔΙΑΓ-02: οι κανόνες της εντολής «Διαγραφή» (import από το themata_bcf)· καθαρή λογική, χωρίς 3D.
   'entoles',
   // ΜΕΤ-ΣΕΛ: οι κανόνες της «Μετακίνησης» (import από το entoles)· καθαρή λογική, χωρίς 3D.
@@ -57,7 +59,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou'];
+const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou', 'lista_epipedon', 'eikonidia_ifc', 'taxinomisi_epipedon'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {
@@ -124,7 +126,7 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     await new Promise(r => setTimeout(r, 400));
     assert.notDeepEqual(await s.eikona(), a);
     await s.klik('#v3layers [data-l3="ΦΕΡΩΝ"]');
-    assert.equal(await pata(s, '#v3layers [data-l3="ΦΕΡΩΝ"]'), 'false');
+    assert.equal(await s.trexe(`return document.querySelector('#v3layers [data-l3="ΦΕΡΩΝ"]').getAttribute('aria-checked');`), 'false');
     await s.klik('#v3');
     assert.match(await keimeno(s, '#info'), /^Επιλογή/, 'κρυφό επίπεδο δεν επιλέγεται');
     await s.klik('#v3layers [data-l3="ΦΕΡΩΝ"]');

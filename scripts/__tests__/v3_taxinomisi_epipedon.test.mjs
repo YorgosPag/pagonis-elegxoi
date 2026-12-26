@@ -196,15 +196,14 @@ function stise(apothiki = null, orofoi = ORATOS) {
   return { doc, doxeio, ui, ck, ly, ...t };
 }
 
-test('μενού: ομάδες με τη σειρά, επίπεδα με ελληνικό όνομα, χρώμα, ύφος μία φορά', () => {
+test('μενού: ομάδες με τη σειρά, επίπεδα με ελληνικό όνομα, χρώμα, κανένα δικό του <style>', () => {
   const { doc, doxeio, ly } = stise();
-  assert.deepEqual(doxeio.querySelectorAll('.v3-ep-omada').map(o => o.dataset.omada), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(doxeio.querySelectorAll('.k-ep-omada').map(o => o.dataset.omada), ['A', 'B', 'C', 'D']);
   assert.deepEqual(doxeio.querySelectorAll('button[data-l3]').map(b => b.dataset.l3), seiraEpipedon(MONTELO));
   assert.match(ly('ΣΕΝΑΖ_ΠΡΕΚΙΑ').textContent, /Σενάζ \/ πρέκια/);
-  assert.equal(ly('ΦΕΡΩΝ').querySelector('.sw').style.background, '#c83c3c');
-  assert.equal(ly('ΣΤΕΓΗ').querySelector('.sw').style.background, '#999999');
-  assert.equal(doc.head.querySelectorAll('style').length, 1);
-  assert.match(doc.head.children[0].textContent, /#v3layers /);
+  assert.equal(ly('ΦΕΡΩΝ').querySelector('.k-ep-xr').style.background, '#c83c3c');
+  assert.equal(ly('ΣΤΕΓΗ').querySelector('.k-ep-xr').style.background, '#999999');
+  assert.equal(doc.head.querySelectorAll('style').length, 0, 'το ντύσιμο ζει στο koino.css (ADR-0020)');
   assert.match(doxeio.children[0].textContent, /Επίπεδα 3D/);
 });
 
@@ -213,7 +212,7 @@ test('κλικ στο επίπεδο → v3.epipedo· τετραγωνάκι ο�
   assert.equal(ck('A').getAttribute('aria-checked'), 'true');
   klik(doxeio, ly('ΣΚΑΛΕΣ'));
   assert.deepEqual(klhseis.at(-1), ['ΣΚΑΛΕΣ', false]);
-  assert.equal(ly('ΣΚΑΛΕΣ').getAttribute('aria-pressed'), 'false');
+  assert.equal(ly('ΣΚΑΛΕΣ').getAttribute('aria-checked'), 'false');
   assert.equal(ck('A').getAttribute('aria-checked'), 'mixed');
   klik(doxeio, ck('A'));   // μερικώς → όλα ορατά
   assert.equal(ck('A').getAttribute('aria-checked'), 'true');
@@ -272,7 +271,7 @@ test('κενά επίπεδα: γκρίζα, ανενεργά, «Κενό σε �
   klik(doxeio, ck('B'));
   krymmena.add('ΕΡΚΕΡ'); emit('oratotita');
   assert.equal(ck('B').getAttribute('aria-checked'), 'true', 'το κρυφό αλλά κενό ΕΡΚΕΡ δεν κάνει την ομάδα «μερικώς»');
-  assert.equal(ly('ΕΡΚΕΡ').getAttribute('aria-pressed'), 'false', 'η ρύθμιση του κενού μένει και φαίνεται');
+  assert.equal(ly('ΕΡΚΕΡ').getAttribute('aria-checked'), 'false', 'η ρύθμιση του κενού μένει και φαίνεται');
 });
 
 test('κενά: ακολουθούν τους ορατούς ορόφους (γεγονός orofoi)', () => {
@@ -287,8 +286,8 @@ test('κενά: ακολουθούν τους ορατούς ορόφους (γ�
 test('άνοιγμα / κλείσιμο ομάδας: βέλος, aria-expanded, θυμάται στην αποθήκη', () => {
   const m = new Map(), ap = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
   const a = stise(ap);
-  const velos = id => a.doxeio.querySelector(`[data-omada="${id}"]`).querySelector('.v3-ep-velos');
-  const lista = id => a.doxeio.querySelector(`[data-omada="${id}"]`).querySelector('.v3-ep-lista');
+  const velos = id => a.doxeio.querySelector(`[data-omada="${id}"]`).querySelector('.k-ep-velos');
+  const lista = id => a.doxeio.querySelector(`[data-omada="${id}"]`).querySelector('.k-ep-lista');
   assert.equal(velos('B').getAttribute('aria-expanded'), 'true');
   assert.equal(velos('B').getAttribute('aria-controls'), lista('B').id);
   klik(a.doxeio, velos('B'));
@@ -296,9 +295,9 @@ test('άνοιγμα / κλείσιμο ομάδας: βέλος, aria-expanded,
   assert.equal(lista('B').hidden, true);
   assert.equal(m.get(KLEIDI_ANOIGMATOS), '["B"]');
   const b = stise(ap);   // νέα φόρτωση της σελίδας
-  assert.equal(b.doxeio.querySelector('[data-omada="B"]').querySelector('.v3-ep-lista').hidden, true);
-  assert.equal(b.doxeio.querySelector('[data-omada="A"]').querySelector('.v3-ep-lista').hidden, false);
-  klik(b.doxeio, b.doxeio.querySelector('[data-omada="B"]').querySelector('.v3-ep-velos'));
+  assert.equal(b.doxeio.querySelector('[data-omada="B"]').querySelector('.k-ep-lista').hidden, true);
+  assert.equal(b.doxeio.querySelector('[data-omada="A"]').querySelector('.k-ep-lista').hidden, false);
+  klik(b.doxeio, b.doxeio.querySelector('[data-omada="B"]').querySelector('.k-ep-velos'));
   assert.equal(m.get(KLEIDI_ANOIGMATOS), '[]');
 });
 
@@ -307,7 +306,7 @@ test('νέο επίπεδο χωρίς ομάδα: «Λοιπά» στο τέλ�
   const t = v3Me(ORATOS); t.v3.epipedaPouXrisimopoiountai = () => seiraEpipedon([...MONTELO, 'ΠΙΣΙΝΑ']);
   const minimata = [];
   epipedaUI(doxeio, t.v3, { apothiki: null, log: { warn: m => minimata.push(m) } });
-  assert.deepEqual(doxeio.querySelectorAll('.v3-ep-omada').map(o => o.dataset.omada), ['A', 'B', 'C', 'D', 'L']);
+  assert.deepEqual(doxeio.querySelectorAll('.k-ep-omada').map(o => o.dataset.omada), ['A', 'B', 'C', 'D', 'L']);
   assert.match(doxeio.querySelector('[data-omada-ck="L"]').textContent, /Λοιπά \(1\)/);
   assert.equal(minimata.length, 1);
   assert.match(minimata[0], /ΠΙΣΙΝΑ/);
