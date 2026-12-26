@@ -99,7 +99,7 @@
   --touch:44px
 }
 
-/* ---- 1α. Αρχεία γραμμάτων (ADR-0020 §1): Inter και Inter Tight, SIL OFL 1.1, από τη δική μας σελίδα· αρχεία των πακέτων @fontsource-variable/inter και inter-tight 6.0.0, άδεια στο grammata/OFL.txt ---- */
+/* ---- 1α. Αρχεία γραμμάτων (ADR-0021 §1): Inter και Inter Tight, SIL OFL 1.1, από τη δική μας σελίδα· αρχεία των πακέτων @fontsource-variable/inter και inter-tight 6.0.0, άδεια στο grammata/OFL.txt ---- */
 @font-face{font-family:Inter;src:url(grammata/inter-greek.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0,U+20,U+A0,U+374-376,U+37A-37F,U+384-38A,U+38C,U+38E-3A1,U+3A3-3D7,U+3DC-3DD,U+3F0-3F6,U+3F9-3FA,U+3FC-3FF}
 @font-face{font-family:Inter;src:url(grammata/inter-latin.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0,U+20-7E,U+A0-AC,U+AE-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF}
 @font-face{font-family:"Inter Tight";src:url(grammata/inter-tight-greek.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0,U+20,U+A0,U+374-376,U+37A-37F,U+384-38A,U+38C,U+38E-3A1,U+3A3-3D7,U+3DC-3DD,U+3F0-3F6,U+3F9-3FA,U+3FC-3FF}
@@ -115,7 +115,7 @@
   --fs-pykn:var(--fs-sm)
 }
 
-/* Έντονο κείμενο = semibold (ADR-0020 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
+/* Έντονο κείμενο = semibold (ADR-0021 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
    modules που βγάζουν <b> (v3/morfopoiisi.js, v3/pinakes_selidas.js)· οι κανόνες των σελίδων με κλάση και στοιχείο υπερισχύουν. */
 .k-entono{font-weight:var(--fw-semibold)}
 
@@ -277,7 +277,7 @@
 .k-pinakas td{text-align:left}
 @media (max-width:600px){.k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{padding-inline:var(--sp-1)}}
 .k-pinakas tbody tr:hover{background:var(--hover)}
-/* ADR-0020 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
+/* ADR-0021 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
    ίδια από τον πίνακα ή από το 3D· σειρά που πατιέται (tabindex ή aria-selected) = στόχος αφής. */
 .k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
 .k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
@@ -334,7 +334,7 @@
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
 
-/* Αριστερό μενού «Επίπεδα» (ADR-0020, σημείο 6), από το v3/lista_epipedon.js: δέντρο με μάτι, ίδιο σε Κάτοψη, 3D και μελέτη.
+/* Αριστερό μενού «Επίπεδα» (ADR-0021, σημείο 6), από το v3/lista_epipedon.js: δέντρο με μάτι, ίδιο σε Κάτοψη, 3D και μελέτη.
    Η γραμμή δεν έχει περίγραμμα· η κατάσταση φαίνεται από το μάτι και το χλωμό χρώμα. Σε φαρδύ δοχείο οι ομάδες μπαίνουν δίπλα. */
 .k-ep{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));align-items:start;gap:var(--sp-1);min-width:0}
 .k-ep[hidden],.k-ep-lista[hidden]{display:none}
@@ -377,7 +377,7 @@
 @media (pointer:coarse){.k-ep-k,.k-ep-ck,.k-ep-velos,.k-ep-mono{min-height:var(--touch);min-width:var(--touch)}.k-ep-lista{padding-inline-start:28px}}
 @media (prefers-reduced-motion:reduce){.k-ep-v{transition:none}}
 
-/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0020, σημείο 2).
+/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0021, σημείο 2).
    Το περίγραμμα --sky ξεχωρίζει και στο σκοτεινό θέμα, όπου το --sea μοιάζει με το --card. */
 .k-epilogi[aria-selected="true"]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
 

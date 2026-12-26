@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium, klasiko3D, anoixeDentro } from './selida_chromium.mjs';
+import { anoixeSelida, vresChromium, klasiko3D, anoixeDentro, iremia3D } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 
@@ -20,14 +20,16 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
   const tsek = e => s.trexe(`return document.querySelector(${JSON.stringify(e)}).getAttribute('aria-checked');`);
   const koumpi = l => s.trexe(`return document.querySelector('#v3layers [data-l3="${l}"]').getAttribute('aria-checked');`);
   const estiasmeno = () => s.trexe(`const a = document.activeElement; return a.querySelector('.v3-dentro-keim')?.textContent ?? a.tagName;`);
-  const kanena = ms => new Promise(r => setTimeout(r, ms));
   const pliktro = async (...kk) => { for (const key of kk) for (const type of ['rawKeyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: KODIKOI[key] }); };
   const mati = e => s.klik(`${e} > .v3-dentro-mati`);
-  /** Μόνο ο canvas (η υπόλοιπη σελίδα αλλάζει με τα κουτάκια). */
+  /** Μόνο ο canvas (η υπόλοιπη σελίδα αλλάζει με τα κουτάκια). Ο canvas έρχεται πρώτα ολόκληρος στην οθόνη: το
+   *  captureBeyondViewport θα άλλαζε το πλάτος της σελίδας (χάνεται η μπάρα κύλισης) την ώρα του στιγμιότυπου. */
   const eikona = async () => {
-    await kanena(500);
-    const clip = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return {x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: b.height, scale: 1};`);
-    return (await s.cdp('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: true })).data;
+    await s.trexe(`document.querySelector('#v3').scrollIntoView({ block: 'center', behavior: 'instant' });`);
+    await iremia3D(s);
+    const { orato, ...clip } = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return {x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: b.height, scale: 1, orato: b.top >= 0 && b.bottom <= innerHeight};`);
+    assert.ok(orato, 'ο canvas χωρά ολόκληρος στην οθόνη');
+    return (await s.cdp('Page.captureScreenshot', { format: 'png', clip })).data;
   };
   try {
     await s.perimene(ETOIMO);
@@ -35,7 +37,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.klik('#floors [data-f="2"]');
     await s.perimene(`${ETOIMO} === '2ος όροφος'`);
     await s.klik('#v3cuts [data-c=h]');   // χωρίς τομή
-    await s.klik('#v3top'); await kanena(1200);
+    await s.klik('#v3top'); await iremia3D(s);
     await anoixeDentro(s);
     await s.perimene(`document.querySelectorAll('.v3-dentro-orofos').length === 2`);
     assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-lista').getAttribute('role');`), 'tree');
@@ -43,7 +45,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     // στοιχείο → οι γονείς «μερικώς»· το κουτάκι δεν ανοίγει ούτε επιλέγει
     await s.klik(O2); await s.klik(FER);
     // εικόνες στο ισομετρικό: από ακριβώς πάνω (ορθογραφικά) η ίδια κολώνα του κάτω ορόφου καλύπτει ακριβώς το κενό
-    await s.klik('#v3iso'); await kanena(1200);
+    await s.klik('#v3iso'); await iremia3D(s);
     await s.trexe('return __v3.omalaEtoima();');   // 3D-ΑΚΜ-02: η ομαλή σκίαση πριν από την αρχική εικόνα
     const arxiki = await eikona();
     await mati(KOL);
@@ -52,7 +54,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     assert.match(await s.trexe(`return document.querySelector('#info').textContent;`), /^Επιλογή/, 'το κουτάκι δεν επιλέγει');
     const xorisKolona = await eikona();
     assert.notEqual(xorisKolona, arxiki, 'η κολώνα έφυγε από την εικόνα');
-    await s.klik('#v3top'); await kanena(1200);
+    await s.klik('#v3top'); await iremia3D(s);
     await s.klik('#v3');
     assert.equal(await s.trexe(`return document.querySelector('#info .kod').textContent;`), 'K1.1', 'το κλικ περνά στην κολώνα του κάτω ορόφου');
 
@@ -115,7 +117,7 @@ test('δέντρο: κουτάκι ανά κόμβο (γονέας → παιδ�
     await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true}));`);
     await s.perimene(`document.querySelector('.v3-dentro-orofos')`);
     await s.klikSe(...await s.trexe(`const e = document.querySelector('#v3'); e.scrollIntoView({block: 'center'}); const b = e.getBoundingClientRect(); return [b.left + 8, b.bottom - 8];`));   // κενό: καμία επιλογή
-    await s.klik('#v3iso'); await kanena(1200);
+    await s.klik('#v3iso'); await iremia3D(s);
     assert.equal(await eikona(), arxiki);
     // 3D-ΟΡΑΤ-01 σημ. 1: το κουμπί λέει τι ισχύει στους ορόφους που φαίνονται τώρα· «μερικώς» με καθαρή ένδειξη
     const anoixeO2 = async () => { await s.perimene(`document.querySelector('${O2}')`); if (!await s.trexe(`return !!document.querySelector(${JSON.stringify(FER)});`)) await s.klik(O2); };
