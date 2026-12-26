@@ -10,6 +10,7 @@
 2. Δουλειά σε **κλάδο**, ποτέ κατευθείαν στο `main`. Αν ο φάκελος `C:\pagonis-elegxoi` χρησιμοποιείται από το αυτόματο ανέβασμα, δουλεύεις σε ξεχωριστό `git worktree`, όχι με checkout εκεί.
 3. **PR** με το πρότυπο: `Closes #n`, «Τι άλλαξε» (φτάνει ως περίληψη στο Telegram), δοκιμές, λίστα ελέγχου.
 4. **Έλεγχοι** (`.github/workflows/elegxoi-pr.yml`): gitleaks, κανένα αρχείο μοντέλου στο `public/`, `node --check`, τεστ.
+   **Σχόλια κώδικα (ΣΧΟΛ-01):** κανένα νέο «#αριθμός» εισιτηρίου σε σχόλιο· το σχόλιο εξηγεί με λέξεις, ο σύνδεσμος μένει στο commit και στο PR (`scripts/arithmoi_se_sxolia.mjs`, η λίστα των παλιών μόνο μικραίνει).
 5. **Έγκριση** μόνο από τον Γιώργο: κουμπί στο προσωπικό του Telegram (ή merge από το GitHub Mobile). Ο βοηθός **δεν** κάνει merge.
    Το ίδιο bot εξυπηρετεί **και** το `YorgosPag/pagonis-bim` (BLD-03): ο κωδικός του repository ταξιδεύει μέσα στο κουμπί (`APOTHETIRIA` στο `scripts/egkriseis_koina.mjs`· κουμπί χωρίς κωδικό = pagonis-elegxoi). Νέο repository = νέα γραμμή εκεί, με PR — κουμπί με άγνωστο κωδικό απορρίπτεται.
 6. **Merge** μόνο με πράσινους ελέγχους, από το `scripts/egkriseis_telegram.mjs` (ίχνος: σχόλιο «Εγκρίθηκε από Γιώργο Παγώνη μέσω Telegram, <ημερομηνία ώρα>» + ετικέτα `egkrithike`).
@@ -32,6 +33,8 @@
 8. **Νέος κώδικας του bot:** αν ο συγχρονισμός φέρει αλλαγή σε `scripts/*.mjs`, το `egkriseis_telegram.mjs` ελευθερώνει την κλειδαριά του και ξαναξεκινά μόνο του, για να τρέξει ο νέος κώδικας. Στο πάτημα του Telegram απαντά **αμέσως** («⏳»), γιατί το Telegram δέχεται απάντηση μόνο για ~15''· το αποτέλεσμα έρχεται ως μήνυμα («✅» / «❌» / «⚠️» / «ℹ️»).
 
 Το `egkriseis_telegram.mjs` ξεκινά μόνο του με τα Windows (`EGKATASTASI_EGKRISEON.cmd`, μία φορά: Task Scheduler «Pagonis\Egkriseis Telegram»). Το κλειδί του bot ζει **μόνο** στον υπολογιστή του γραφείου (DPAPI)· κανένα workflow δεν στέλνει πια Telegram για τα PR (ΠΥΛΗ-Γ, #436). Το κοινό action `.github/actions/telegram-egkrisi` μένει μόνο όσο το καλεί ακόμη το `pagonis-bim` (BLD-07)· κάθε εξωτερικό action στα workflows είναι καρφωμένο σε SHA 40 ψηφίων με σχόλιο έκδοσης (το ελέγχει τεστ). Προστασία του `main`: ruleset με required status check `dekto-syntonisti` (ΠΥΛΗ-Γ).
+
+**Φορτωμένος υπολογιστής (BOT-ΦΟΡΤΟΣ-01, εισιτήριο 923).** Αν οι κλήσεις `gh` του bot, από όλα τα νήματά του, λήγουν συνεχόμενα για πάνω από 5′, στέλνει **ένα** μήνυμα «🐌 …λήγουν» και, με την πρώτη κλήση που θα περάσει, **ένα** «✅ συνήλθε» (`scripts/fylakas_lixeon.mjs`). Οι εργασίες «Egkriseis Telegram» και «Anevasma elegxon» εγκαθίστανται με `Priority 5` (κανονική), γιατί η προεπιλογή 7 του Task Scheduler είναι κάτω από το κανονικό. Η αλλαγή προτεραιότητας ισχύει **μόνο αφού ξανατρέξουν** στα Windows, με ναι του Γιώργου, τα `EGKATASTASI_EGKRISEON.cmd` και `EGKATASTASI_ANEVASMATOS.cmd`· το πρώτο σταματά το bot που τρέχει και ξεκινά το νέο.
 
 Ετικέτες: `apo-claude`, `selida`, `asfaleia`, `anamoni-egkrisis`, `egkrithike`, `aporrifthike`.
 
