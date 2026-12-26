@@ -1,12 +1,12 @@
-// 3D-ΟΜΑΔΕΣ-01 (#45): το μενού «Επίπεδα 3D» σε ομάδες (taxinomisi_epipedon.js), μέσα σε δοχείο που δίνει η σελίδα.
+// 3D-ΟΜΑΔΕΣ-01: το μενού «Επίπεδα 3D» σε ομάδες (taxinomisi_epipedon.js), μέσα σε δοχείο που δίνει η σελίδα.
 // Κάθε ομάδα: βέλος άνοιγμα / κλείσιμο (θυμάται στην αποθήκη της σελίδας), τετραγωνάκι ναι / όχι / μερικώς, «Μόνο».
 // Πάνω: «Όλα» / «Κανένα». Κάθε επίπεδο: το κουμπί του (button[data-l3], aria-pressed, όπως πριν) και «Μόνο»· Alt + κλικ =
 // «Μόνο αυτό» (Photoshop / Figma). Κενό επίπεδο στους ορόφους που φαίνονται: γκρίζο, ανενεργό, η ρύθμιση μένει (όπως η λίστα
 // της κάτοψης: κλάση keno, «Κενό σε αυτόν τον όροφο»). ΚΑΜΙΑ δική του κατάσταση ορατότητας: γράφει και διαβάζει το
 // oratotita.js (v3.epipedo / v3.oratotita.komvos). Ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου.
-// ΚΟΥΦ-3D-01 (#467): κάτω από «Όλα» / «Κανένα», διακόπτης «Ρολά» (IfcShadingDevice, rola.js) όταν υπάρχουν ρολά στους ορατούς
+// ΚΟΥΦ-3D-01: κάτω από «Όλα» / «Κανένα», διακόπτης «Ρολά» (IfcShadingDevice, rola.js) όταν υπάρχουν ρολά στους ορατούς
 // ορόφους. Κλειστός ⇒ κανένα ρολό δεν φαίνεται, όποιο κι αν είναι το επίπεδό του (και μετά από «Όλα» ή νέο όροφο)· θυμάται.
-// ΕΙΚ-02 (#530): κάθε γραμμή έχει μάτι (eye / eye-off / eye-minus = ορατό / κρυφό / μερικώς, όπως Revit / Navisworks / Figma) και
+// ΕΙΚ-02: κάθε γραμμή έχει μάτι (eye / eye-off / eye-minus = ορατό / κρυφό / μερικώς, όπως Revit / Navisworks / Figma) και
 // εικονίδιο της κλάσης IFC / του επιπέδου / της ομάδας (eikonidia_ifc.js)· βέλος = chevron-down. Κανένα σύμβολο Unicode ως εικονίδιο.
 import { epipedoStoixeiou } from './logiki.js';
 import {
@@ -29,17 +29,19 @@ ${sel} .${KLASI}-rola{display:flex;padding:0 0 4px}
 ${sel} .${KLASI}-rola>button{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-omada{display:flex;flex-direction:column;gap:inherit;flex:1 1 100%;min-width:0}
 ${sel} .${KLASI}-kef,${sel} .${KLASI}-gr{display:flex;gap:4px;align-items:center;min-width:0}
-${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3]{flex:1 1 auto;min-width:0}
+${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-kef>button.${KLASI}-ck{font-weight:600}
-${sel} .${KLASI}-kef>button.${KLASI}-velos,${sel} .${KLASI}-kef>button.${KLASI}-mono,${sel} .${KLASI}-gr>button.${KLASI}-mono{flex:none;width:auto;min-width:32px;padding:0 6px;justify-content:center}
+${sel} .${KLASI}-kef>button.${KLASI}-velos,${sel} .${KLASI}-kef>button.${KLASI}-mono,${sel} .${KLASI}-gr>button.${KLASI}-mono{flex:none;width:auto;min-width:24px;padding:0 4px;justify-content:center;font-size:var(--fs-xs)}
 ${sel} .${KLASI}-velos[aria-expanded=false] .${KLASI}-v{transform:rotate(-90deg)}
 ${sel} .${KLASI}-v{display:inline-block;transition:transform .12s}
-${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:14px}
+${sel} .${KLASI}-lista{display:flex;flex-direction:column;gap:inherit;padding-left:4px}
 ${sel} .${KLASI}-lista[hidden]{display:none}
 ${sel} .${KLASI}-tk{display:inline-flex;flex:none;width:16px;justify-content:center}
 ${sel} .${KLASI}-tk .v3-eik,${sel} .${KLASI}-v .v3-eik,${sel} .${KLASI}-kl{width:16px;height:16px;flex:none}
 ${sel} [aria-pressed=false]>.${KLASI}-tk,${sel} [aria-checked=false]>.${KLASI}-tk{opacity:.6}
 ${sel} .${KLASI}-kef>button,${sel} .${KLASI}-gr>button,${sel} .${KLASI}-ola>button,${sel} .${KLASI}-rola>button{min-height:24px;gap:4px;align-items:center}
+${sel} .${KLASI}-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{padding-inline:5px 2px}
 ${sel} button.${KLASI}-mono{opacity:0}
 ${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
 @media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}
@@ -60,8 +62,8 @@ export function epipedaUI(doxeio, v3, r = {}) {
   const kleistes = (() => { const m = metanastefsiKleistes(diavaseKleistes(apothiki), apothiki); if (m.allakse) grapseKleistes(apothiki, m.kleistes); return m.kleistes; })();
   const ola = v3.epipedaPouXrisimopoiountai();
   let omades = [], kena = new Set(), ypografi = '', mazika = false;
-  let rola = [], rolaOrata = diavaseRola(apothiki);   // #467: τα ρολά των ορατών ορόφων ([{orofos, id, ly}]) και ο διακόπτης
-  let paidia = null, skales = [];   // #386: κατά κλάση IFC (null = δεν υπάρχει πληροφορία κλάσης → παλιό μενού ανά επίπεδο)
+  let rola = [], rolaOrata = diavaseRola(apothiki);   // ΚΟΥΦ-3D-01: τα ρολά των ορατών ορόφων ([{orofos, id, ly}]) και ο διακόπτης
+  let paidia = null, skales = [];   // 3D-ΟΜΑΔΕΣ-02: κατά κλάση IFC (null = δεν υπάρχει πληροφορία κλάσης → παλιό μενού ανά επίπεδο)
 
   const riza = doc.head || doc.documentElement;
   if (doxeio.id && riza && !riza.querySelector?.(`style#${KLASI}-styl-${doxeio.id}`)) {
@@ -86,6 +88,8 @@ export function epipedaUI(doxeio, v3, r = {}) {
   };
   const tkNeo = () => { const t = el('span', `${KLASI}-tk`); t.setAttribute('aria-hidden', 'true'); mati(t, 'true'); return t; };
 
+  /** Το όνομα σε δικό του στοιχείο: τυλίγεται μέσα στο κουμπί και δεν πέφτει πάνω στο «μόνο αυτό» δίπλα (ADR-0021). */
+  const onoma = keimeno => el('span', `${KLASI}-on`, keimeno);
   /** Κλάσεις IFC ανά επίπεδο από τους φορτωμένους ορόφους (μόνο για επίπεδα με άγνωστο όνομα, taxinomisi_epipedon.js). */
   function ifcAna() {
     const m = new Map();
@@ -96,18 +100,18 @@ export function epipedaUI(doxeio, v3, r = {}) {
     return m;
   }
 
-  /** 3D-ΟΜΑΔΕΣ-02 (#386): παιδιά του φέροντος κατά κλάση IFC + σκάλες, από τα στοιχεία των ορατών ορόφων. */
+  /** 3D-ΟΜΑΔΕΣ-02: παιδιά του φέροντος κατά κλάση IFC + σκάλες, από τα στοιχεία των ορατών ορόφων. */
   function foreas(ifc) {
     const ana = stoixeiaAnaPaidi(v3.oratoiOrofoi().map(o => [o, v3.stoixeia(o)]), ly => omadaEpipedou(ly, ifc.get(ly)) === OMADA_FEROUSA);
     return { paidia: ana.exeiIfc ? paidiaMeStoixeia(ana) : null, skales: ana.exeiIfc ? ana.skales : [] };
   }
-  /** #467: τα ρολά των ορατών ορόφων, με το επίπεδο του καθενός (για το άνοιγμα: όχι μέσα σε κρυμμένο επίπεδο). */
+  /** Τα ρολά των ορατών ορόφων, με το επίπεδο του καθενός (για το άνοιγμα: όχι μέσα σε κρυμμένο επίπεδο). */
   function rolaTora() {
     const oroi = v3.oratoiOrofoi().map(o => [o, v3.stoixeia(o)]), feats = new Map(oroi);
     return stoixeiaRolon(oroi).map(x => ({ ...x, ly: epipedoStoixeiou(feats.get(x.orofos)[x.id]) }));
   }
   const dieftynsi = lis => lis.map(({ orofos, id }) => ({ orofos, id }));
-  // #386: η υπογραφή από τις ΔΙΕΥΘΥΝΣΕΙΣ των στοιχείων (όροφος:θέση), όχι από το πλήθος τους: άλλος όροφος με ίδιο πλήθος
+  // Η υπογραφή από τις ΔΙΕΥΘΥΝΣΕΙΣ των στοιχείων (όροφος:θέση), όχι από το πλήθος τους: άλλος όροφος με ίδιο πλήθος
   // = άλλα στοιχεία, άρα νέες λίστες (αλλιώς τα κουμπιά του φέροντος / των σκαλών θα άλλαζαν τα στοιχεία του προηγούμενου ορόφου).
   const kleidia = lis => lis.map(x => `${x.orofos}:${x.id}`).join(',');
   const ypografiTora = (om, f, ro) => JSON.stringify([om.map(o => [o.id, o.epipeda]), f.paidia && f.paidia.map(p => [p.id, kleidia(p.stoixeia)]), kleidia(f.skales), kleidia(ro)]);
@@ -128,7 +132,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const gr = el('div', `${KLASI}-rola`);
       const b = koumpi(null, null, `${TITLOS_ROLON} (IfcShadingDevice): εμφάνιση / απόκρυψη σε όλους τους ορόφους`);
       b.dataset.rola = '1'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(rolaOrata));
-      b.append(tkNeo(), eik('align-justified', `${KLASI}-kl`), doc.createTextNode(` ${TITLOS_ROLON} (${rola.length})`));
+      b.append(tkNeo(), eik('align-justified', `${KLASI}-kl`), onoma(`${TITLOS_ROLON} (${rola.length})`));
       gr.append(b); doxeio.append(gr);
     }
     const lista_omadon = [];
@@ -145,7 +149,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       const v = el('span', `${KLASI}-v`); v.append(eik('chevron-down')); velos.append(v); velos.setAttribute('aria-controls', lid);
       const ck = koumpi(`${KLASI}-ck`, null, `${o.titlos}: εμφάνιση / απόκρυψη όλης της ομάδας · Alt + κλικ = μόνο αυτή`);
       ck.setAttribute('role', 'checkbox'); ck.dataset.omadaCk = o.id;
-      ck.append(tkNeo(), eik(eikonidioOmadas(o.id), `${KLASI}-kl`), doc.createTextNode(` ${o.titlos} (${o.paidia ? o.paidia.length : o.epipeda.length})`));
+      ck.append(tkNeo(), eik(eikonidioOmadas(o.id), `${KLASI}-kl`), onoma(`${o.titlos} (${o.paidia ? o.paidia.length : o.epipeda.length})`));
       om.setAttribute('aria-label', o.titlos);
       const mono = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο η ομάδα «${o.titlos}»`); mono.dataset.monoOmada = o.id;
       kef.append(velos, ck, mono);
@@ -153,7 +157,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
       for (const p of o.paidia || []) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, p.titlos); b.dataset.fk = p.id; b.setAttribute('aria-pressed', 'true');
-        b.append(tkNeo(), eik(eikonidioPaidiou(p.id), `${KLASI}-kl`), doc.createTextNode(p.titlos));
+        b.append(tkNeo(), eik(eikonidioPaidiou(p.id), `${KLASI}-kl`), onoma(p.titlos));
         const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο «${p.titlos}»`); m.dataset.monoFk = p.id;
         gr.append(b, m); lista.append(gr);
       }
@@ -161,7 +165,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, ly); b.dataset.l3 = ly; b.setAttribute('aria-pressed', 'true');
         const sw = el('span', 'sw'); sw.style.background = xromaEpipedou(ly, xromata);
-        b.append(tkNeo(), sw, eik(eikonidioEpipedou(ly, ifc.get(ly)), `${KLASI}-kl`), doc.createTextNode(onomaEpipedou(ly)));
+        b.append(tkNeo(), sw, eik(eikonidioEpipedou(ly, ifc.get(ly)), `${KLASI}-kl`), onoma(onomaEpipedou(ly)));
         const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο το επίπεδο «${onomaEpipedou(ly)}» · ή Alt + κλικ`); m.dataset.monoL3 = ly;
         gr.append(b, m); lista.append(gr);
       }
@@ -185,13 +189,13 @@ export function epipedaUI(doxeio, v3, r = {}) {
     const oratoi = v3.oratoiOrofoi();
     if (ola.length && oratoi.length) {
       const ifc = ifcAna();
-      const ro = rolaTora();   // #467: πάντα τα τρέχοντα (άλλος όροφος με ίδιο πλήθος ρολών = άλλα στοιχεία)
+      const ro = rolaTora();   // πάντα τα τρέχοντα (άλλος όροφος με ίδιο πλήθος ρολών = άλλα στοιχεία)
       if (ypografiTora(taxinomise(ola, ifc), foreas(ifc), ro) !== ypografi) xtise(); else rola = ro;
     }
     epivoliRolon();
     kena = kenaEpipeda(ola, oratoi.map(o => v3.stoixeia(o)), epipedoStoixeiou);
-    for (const ly of ola) if (v3.xoroi?.einai?.(ly)) kena.delete(ly);   // 3D-ΜΕΣΑ-01 (#44): οι χώροι ζουν στο δικό τους GLB (lazy)
-    // #467: ρολά κλειστά ⇒ ορατό = επίπεδο ορατό ΚΑΙ ρολά ανοιχτά· το κουμπί του επιπέδου δείχνει το επίπεδο, όχι τα ρολά
+    for (const ly of ola) if (v3.xoroi?.einai?.(ly)) kena.delete(ly);   // 3D-ΜΕΣΑ-01: οι χώροι ζουν στο δικό τους GLB (lazy)
+    // Ρολά κλειστά ⇒ ορατό = επίπεδο ορατό ΚΑΙ ρολά ανοιχτά· το κουμπί του επιπέδου δείχνει το επίπεδο, όχι τα ρολά
     // (αλλιώς τα «Κουφώματα» θα ήταν πάντα «μερικώς» και το κλικ θα τα έδειχνε αντί να τα κρύψει). Επίπεδο μόνο με ρολά = κενό.
     const xr = rolaOrata ? new Map() : xorisRola();
     for (const [ly, lis] of xr) if (!lis.length) kena.add(ly);
@@ -227,7 +231,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
   }
 
   /**
-   * #467: τα στοιχεία των επιπέδων που έχουν ρολά, ΧΩΡΙΣ τα ρολά ([{orofos, id}] ανά επίπεδο, από τους ορατούς ορόφους). Με αυτά
+   * Τα στοιχεία των επιπέδων που έχουν ρολά, ΧΩΡΙΣ τα ρολά ([{orofos, id}] ανά επίπεδο, από τους ορατούς ορόφους). Με αυτά
    * κρίνεται το επίπεδο όταν ο διακόπτης είναι κλειστός: τα ρολά τα κρύβει ο διακόπτης, όχι το επίπεδο.
    */
   function xorisRola() {
@@ -242,7 +246,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
   /** Η κατάσταση του επιπέδου χωρίς τα ρολά του· null = το επίπεδο έχει μόνο ρολά (τίποτα άλλο να δείξει / κρύψει). */
   const xorisRolaKatastasi = (ly, xr) => { const lis = xr.get(ly); return !lis ? undefined : lis.length ? v3.oratotita.komvos(lis) : null; };
 
-  /** #467: διακόπτης κλειστός ⇒ κρύβει όσα ρολά φαίνονται ακόμη (μετά από «Όλα», επίπεδο, νέο όροφο). Χωρίς δεύτερη ανανέωση. */
+  /** Διακόπτης κλειστός ⇒ κρύβει όσα ρολά φαίνονται ακόμη (μετά από «Όλα», επίπεδο, νέο όροφο). Χωρίς δεύτερη ανανέωση. */
   function epivoliRolon() {
     if (rolaOrata || !rola.length || v3.oratotita.komvos(dieftynsi(rola)) === 'false') return;
     const krypse = rolaGiaApokrypsi(dieftynsi(rola), false, k => v3.oratotita.komvos(k));
@@ -250,7 +254,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
     mazika = true;
     try { v3.oratotita.vale(krypse, false); } finally { mazika = false; }
   }
-  /** #467: άνοιγμα / κλείσιμο του διακόπτη. Άνοιγμα: ξαναφαίνονται τα ρολά, εκτός από όσα είναι σε επίπεδο κρυμμένο ολόκληρο. */
+  /** Άνοιγμα / κλείσιμο του διακόπτη. Άνοιγμα: ξαναφαίνονται τα ρολά, εκτός από όσα είναι σε επίπεδο κρυμμένο ολόκληρο. */
   function rolaDiakoptis(orato) {
     rolaOrata = orato; grapseRola(apothiki, orato);
     const xr = xorisRola();   // επίπεδο κρυμμένο = κρυμμένα όλα τα ΑΛΛΑ στοιχεία του (τα ρολά τα έκρυβε ο διακόπτης)

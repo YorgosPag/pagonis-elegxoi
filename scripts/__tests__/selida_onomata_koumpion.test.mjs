@@ -3,8 +3,8 @@
 //   2. κάθε ομάδα «μία επιλογή από πολλές» (ακριβώς ένα πατημένο) είναι .k-seg, αλλιώς είναι δηλωμένη στο OMADES με λόγο·
 //   3. νέο κουμπί έξω από .k-seg έχει εντολή του μητρώου (data-entoli): όσα δεν έχουν σήμερα μετριούνται ανά περιέκτη·
 //   4. τα κουμπιά που γεννιούνται όταν πατηθεί, ένα ένα, κάθε κουμπί της σελίδας έχουν κι αυτά όνομα, και ισχύουν και γι' αυτά το 2 και το 3.
-// Τα 1-3 κοιτούν όσα κουμπιά υπάρχουν στο DOM μετά το άνοιγμα του 3D, και τα κρυφά. Το 4 φτάνει ένα κλικ βαθιά· ό,τι θέλει επιλογή
-// στοιχείου ή δεύτερο κλικ (κάρτα στοιχείου, παράθυρο απομόνωσης) το ελέγχει όσο μπορεί το selida_koumpia_panel.test.mjs.
+// Τα 1-3 κοιτούν όσα κουμπιά υπάρχουν στο DOM μετά το άνοιγμα του 3D, και τα κρυφά. Το 4 φτάνει τρία κλικ βαθιά· ό,τι θέλει επιλογή
+// στοιχείου (κάρτα στοιχείου, παράθυρο απομόνωσης) το ελέγχει όσο μπορεί το selida_koumpia_panel.test.mjs.
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -124,7 +124,7 @@ for (const [selida, anoixe] of Object.entries(SELIDES)) {
 }
 
 /**
- * Πατά κάθε κουμπί που υπήρχε στην αρχή, μετά όσα γέννησε το κλικ του, και μαζεύει όσα γεννήθηκαν στο μεταξύ, και όσα έσβησαν πριν από το τέλος.
+ * Πατά κάθε κουμπί που υπήρχε στην αρχή, μετά όσα γέννησε το κλικ του και όσα γέννησαν εκείνα, και μαζεύει όσα γεννήθηκαν στο μεταξύ, και όσα έσβησαν πριν από το τέλος.
  * Τα παράθυρα του browser (print, prompt, επιλογή αρχείου) θα πάγωναν τη σελίδα: απαντούν αμέσως «άκυρο».
  */
 const VOITHOI = `
@@ -134,7 +134,7 @@ const VOITHOI = `
   ${VRES_OMADES}
   const arxika = new Set(document.querySelectorAll('button')), nea = new Map(), omades = new Map(), ektos = {};
   const patithikan = new Set();
-  let patimena = 0, deytera = 0;
+  let patimena = 0, deytera = 0, trita = 0;
   const metra = apo => {
     const gennithikan = [...document.querySelectorAll('button')].filter(n => !arxika.has(n) && !nea.has(n));
     for (const n of gennithikan) nea.set(n, apo);
@@ -152,17 +152,27 @@ const VOITHOI = `
     return metra(apo);
   };
   const leei = b => b.dataset.entoli || b.id || b.textContent.trim().slice(0, 30);
-  const apotelesma = () => ({ patimena, deytera, nea: nea.size, omades: [...omades].map(([o, apo]) => apo + ' → ' + o), ektos,
+  const apotelesma = () => ({ patimena, deytera, trita, nea: nea.size, omades: [...omades].map(([o, apo]) => apo + ' → ' + o), ektos,
     xoris: [...nea].filter(([b]) => !/[\\p{L}\\d]/u.test(b.textContent) && !b.getAttribute('aria-label')?.trim() && !b.title.trim())
       .map(([b, apo]) => apo + ' → ' + (b.id || b.className || b.outerHTML.slice(0, 120))) });`;
 
 const PATA_OLA = `
   ${VOITHOI}
+  const tritaIdi = new Set();
   for (const b of arxika) {
     const apo = leei(b), gennithikan = await pata(b, apo);
     if (patithikan.has(b)) patimena += 1;
-    // Δεύτερο κλικ: ό,τι γέννησε το πρώτο, όσο υπάρχει ακόμη.
-    for (const n of gennithikan) { await pata(n, apo + ' → ' + leei(n)); if (patithikan.has(n)) deytera += 1; }
+    // Δεύτερο κλικ: ό,τι γέννησε το πρώτο, όσο υπάρχει ακόμη. Τρίτο: ό,τι γέννησε το δεύτερο, μία φορά ανά περιέκτη και όνομα,
+    // αλλιώς κάθε ξαναζωγράφισμα μιας λίστας θα ξαναπατούσε ολόκληρη τη λίστα.
+    for (const n of gennithikan) {
+      const apo2 = apo + ' → ' + leei(n), tritis = await pata(n, apo2);
+      if (patithikan.has(n)) deytera += 1;
+      for (const x of tritis) {
+        const k = onoma(x.parentElement ?? x) + '/' + leei(x);
+        if (tritaIdi.has(k)) continue;
+        await pata(x, apo2 + ' → ' + leei(x)); if (patithikan.has(x)) { trita += 1; tritaIdi.add(k); }
+      }
+    }
   }
   return apotelesma();`;
 
@@ -182,10 +192,11 @@ const PATA_EPILOGIS = `
   }
   return { ...apotelesma(), egine: [...egine] };`;
 
-/** Κουμπί που στο κλικ φτιάχνει κουμπί χωρίς όνομα και ομάδα χωρίς .k-seg και χωρίς εντολή: και στο δεύτερο κλικ άλλο ένα χωρίς όνομα: ο έλεγχος πρέπει να τα πιάσει όλα. */
+/** Κουμπί που στο κλικ φτιάχνει κουμπί χωρίς όνομα και ομάδα χωρίς .k-seg και χωρίς εντολή: και στο δεύτερο και στο τρίτο κλικ από ένα ακόμη χωρίς όνομα: ο έλεγχος πρέπει να τα πιάσει όλα. */
 const KRYFI_PARAVASI = `const b = document.createElement('button'); b.id = 'dokimi-anoigei'; b.textContent = 'Άνοιξε';
   b.onclick = () => { b.onclick = null; b.insertAdjacentHTML('afterend', '<button id="dokimi-neo">×</button><div id="dokimi-nea-omada"><button aria-pressed="true">Α</button><button aria-pressed="false">Β</button></div>');
-    const n = document.querySelector('#dokimi-neo'); n.onclick = () => { n.onclick = null; n.insertAdjacentHTML('afterend', '<button id="dokimi-deytero">×</button>'); }; };
+    const n = document.querySelector('#dokimi-neo'); n.onclick = () => { n.onclick = null; n.insertAdjacentHTML('afterend', '<button id="dokimi-deytero">×</button>');
+      const t = document.querySelector('#dokimi-deytero'); t.onclick = () => { t.onclick = null; t.insertAdjacentHTML('afterend', '<button id="dokimi-trito">×</button>'); }; }; };
   const d = document.createElement('div'); d.id = 'dokimi-klik'; d.append(b); document.body.append(d);`;
 
 for (const [selida, anoixe] of Object.entries(SELIDES)) {
@@ -194,12 +205,13 @@ for (const [selida, anoixe] of Object.entries(SELIDES)) {
     try {
       await s.trexe(KRYFI_PARAVASI);
       const m = await s.trexe(PATA_OLA);
-      assert.ok(m.patimena > 40 && m.deytera > 5 && m.nea > 10, `πατήθηκαν κουμπιά και γεννήθηκαν νέα (${m.patimena}, ${m.deytera}, ${m.nea})`);
-      assert.deepEqual(m.xoris, ['dokimi-anoigei → dokimi-neo', 'dokimi-anoigei → dokimi-neo → dokimi-deytero'], 'μόνο η δοκιμαστική παράβαση· αλλιώς βάλε aria-label ή title (κουμπί που πατήθηκε → νέο κουμπί)');
+      assert.ok(m.patimena > 40 && m.deytera > 5 && m.trita > 1 && m.nea > 10, `πατήθηκαν κουμπιά και γεννήθηκαν νέα (${m.patimena}, ${m.deytera}, ${m.trita}, ${m.nea})`);
+      assert.deepEqual(m.xoris, ['dokimi-anoigei → dokimi-neo', 'dokimi-anoigei → dokimi-neo → dokimi-deytero',
+        'dokimi-anoigei → dokimi-neo → dokimi-deytero → dokimi-trito'], 'μόνο η δοκιμαστική παράβαση· αλλιώς βάλε aria-label ή title (κουμπί που πατήθηκε → νέο κουμπί)');
       const gnostes = { ...OMADES[selida], ...OMADES_META_KLIK[selida] };
       assert.deepEqual(m.omades.filter(o => !Object.hasOwn(gnostes, o.split(' → ').at(-1))), ['dokimi-anoigei → dokimi-nea-omada'],
         'μόνο η δοκιμαστική παράβαση· αλλιώς κάνε τη νέα ομάδα .k-seg (ADR-0017)');
-      assert.deepEqual(Object.entries(m.ektos).filter(([p, n]) => n > (EKTOS_META_KLIK[selida][p] ?? 0)).sort(), [['dokimi-klik', 2], ['dokimi-nea-omada', 2]],
+      assert.deepEqual(Object.entries(m.ektos).filter(([p, n]) => n > (EKTOS_META_KLIK[selida][p] ?? 0)).sort(), [['dokimi-klik', 3], ['dokimi-nea-omada', 2]],
         'μόνο η δοκιμαστική παράβαση· αλλιώς γράψε την εντολή του νέου κουμπιού στο public/v3/mitroo_entolon.js (ADR-0017)');
     } finally { await s.kleise(); }
   });

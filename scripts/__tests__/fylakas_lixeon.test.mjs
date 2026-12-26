@@ -9,11 +9,11 @@ import { trexeAsync } from '../gh_async.mjs';
 import { ergatisPylis } from '../pyli_g.mjs';
 
 const LEPTO = 60_000;
-function stisimo() {
+function stisimo(parametroi = {}) {
   const s = { ora: 0, minymata: [], kato: false, log: [] };
   s.f = fylakasLixeon({
     tora: () => s.ora, log: m => s.log.push(m),
-    steile: async t => { if (s.kato) throw new Error('χωρίς δίκτυο'); s.minymata.push(t); },
+    steile: async t => { if (s.kato) throw new Error('χωρίς δίκτυο'); s.minymata.push(t); }, ...parametroi,
   });
   s.sta = async (lepto, lixi) => { s.ora = lepto * LEPTO; await s.f.pes(lixi); };
   return s;
@@ -55,6 +55,31 @@ describe('φύλακας λήξεων', () => {
     s.ora = 6 * LEPTO;
     await Promise.all([s.f.pes(true), s.f.pes(true)]);
     assert.equal(s.minymata.length, 1);
+  });
+  test('αναστολή 8 ωρών ανάμεσα σε δύο λήξεις ⇒ κανένα μήνυμα· αν οι λήξεις συνεχιστούν, ο χρόνος μετρά από το ξύπνημα', async () => {
+    const s = stisimo(), xypnima = 8 * 60;
+    await s.sta(0, true); await s.sta(xypnima, true); await s.sta(xypnima + 4, true);
+    assert.deepEqual(s.minymata, []);
+    await s.sta(xypnima + 6, true);
+    assert.equal(s.minymata.length, 1);
+    assert.match(s.minymata[0], /εδώ και 6′ \(3 στη σειρά\)/);
+  });
+  test('αναστολή αφού ειδοποίησε: όχι δεύτερο μήνυμα λήξεων, και το «συνήλθε» έρχεται', async () => {
+    const s = stisimo();
+    for (const l of [0, 3, 6, 500, 503, 507]) await s.sta(l, true);
+    assert.equal(s.minymata.length, 1);
+    await s.sta(508, false);
+    assert.equal(s.minymata.length, 2);
+  });
+  test('παράμετροι: ελάχιστο πλήθος λήξεων και κενό αναστολής', async () => {
+    const s = stisimo({ elaxistes: 3 });
+    await s.sta(0, true); await s.sta(6, true);
+    assert.equal(s.minymata.length, 0, 'πέρασαν 5′, αλλά με δύο λήξεις');
+    await s.sta(7, true);
+    assert.equal(s.minymata.length, 1);
+    const k = stisimo({ keno: 5 * LEPTO });
+    await k.sta(0, true); await k.sta(6, true);
+    assert.equal(k.minymata.length, 0);
   });
 });
 
