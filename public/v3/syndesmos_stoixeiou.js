@@ -32,10 +32,11 @@ export function diavaseSyndesmoStoixeiou(hash) {
  * Δείχνει στο 3D τα στοιχεία του hash: φορτώνει όλους τους ορόφους, τα βρίσκει, τα επιλέγει, τα απομονώνει και εστιάζει. Ο όροφος δεν
  * χρειάζεται στον σύνδεσμο. Μια κολόνα υπογείου ή ένα δοκάρι κρύβεται πίσω από τοίχους και πλάκες, άρα σκέτη επιλογή δεν δείχνει τίποτα:
  * το στοιχείο μένει συμπαγές και τα υπόλοιπα γκρίζα και διάφανα (απομόνωση του Revit και του Solibri), ως το «Δείξε όλα» του viewer.
- * prosorini(τρόπος | null): προσωρινή προβολή του viewer· zei(): ψευδές όταν ο viewer έκλεισε στο μεταξύ.
+ * prosorini(τρόπος | null): προσωρινή προβολή του viewer· neosOrofos(id): το μαθαίνει η σελίδα, ώστε ο τίτλος και η κάτοψη να δείχνουν τον
+ * όροφο του στοιχείου· zei(): ψευδές όταν ο viewer έκλεισε στο μεταξύ.
  * → πόσα βρέθηκαν, ή null όταν το hash δεν ζητά στοιχείο.
  */
-export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = () => {} } = {}) {
+export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = () => {}, neosOrofos = () => {} } = {}) {
   const gids = diavaseSyndesmoStoixeiou(hash);
   if (!gids) return null;
   const pes = k => v3.minima(k, { xronos: 0 });   // μένει ως την επόμενη ενέργεια
@@ -54,7 +55,7 @@ export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = ()
   // Μόνο ο δικός τους όροφος, όταν είναι ένας: τα διάφανα οκτώ ορόφων μαζί γίνονται ομίχλη και το στοιχείο χάνεται. Πριν από την επιλογή,
   // γιατί η αλλαγή ορόφου τη σβήνει.
   const orofoi = [...new Set(vrethikan.flat().map(x => x.orofos))];
-  if (orofoi.length === 1) await v3.orofos(orofoi[0], 'one');
+  if (orofoi.length === 1) { await v3.orofos(orofoi[0], 'one'); if (zei()) neosOrofos(orofoi[0]); }
   if (!zei()) return n;
   await v3.epilogi.polla(vrethikan.flat(), 'nea', 'syndesmos');
   if (!zei()) return n;

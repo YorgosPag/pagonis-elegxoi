@@ -54,10 +54,13 @@ test('βρίσκει το στοιχείο σε όποιον όροφο είνα
 
 test('στοιχείο σε έναν όροφο: μένει μόνο αυτός, πριν από την επιλογή· σε πολλούς μένουν όλοι', async () => {
   const enas = viewer({ [A]: ['0'], [B]: ['0'] }), polloi = viewer({ [A]: ['0'], [B]: ['1'] });
-  await deixeStoixeia(enas.v3, hash(A, B));
+  const eipe = [];
+  await deixeStoixeia(enas.v3, hash(A, B), { neosOrofos: o => eipe.push(o) });
+  assert.deepEqual(eipe, ['0'], 'το μαθαίνει η σελίδα: τίτλος και κάτοψη στον ίδιο όροφο');
   assert.deepEqual(enas.k.map(x => x.slice(0, 3)).filter(x => x[0] === 'orofos').at(-1), ['orofos', '0', 'one']);
   assert.ok(enas.k.findIndex(x => x[2] === 'one') < enas.k.findIndex(x => x[0] === 'polla'), 'η αλλαγή ορόφου σβήνει την επιλογή');
-  await deixeStoixeia(polloi.v3, hash(A, B));
+  await deixeStoixeia(polloi.v3, hash(A, B), { neosOrofos: o => eipe.push(o) });
+  assert.equal(eipe.length, 1);
   assert.equal(polloi.k.some(x => x[2] === 'one'), false);
 });
 
@@ -87,5 +90,5 @@ test('χωρίς τέτοιο hash δεν αγγίζει τίποτα, και vi
 });
 
 test('ο viewer το διαβάζει μόνος του, άρα δουλεύει σε κάθε σελίδα με 3D', () => {
-  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /deixeStoixeia\(v3, canvas\.ownerDocument\?\.defaultView\?\.location\?\.hash, \{ zei: \(\) => !katastrafike, prosorini: /);
+  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /deixeStoixeia\(v3, canvas\.ownerDocument\?\.defaultView\?\.location\?\.hash, \{\s*zei: \(\) => !katastrafike, prosorini: /);
 });

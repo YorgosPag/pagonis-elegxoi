@@ -579,6 +579,9 @@ export function dimiourgia(canvas, r = {}) {
     },
   };
   // ΣΤΑΤ-01: #stoixeio=<GlobalId>,… → όλοι οι όροφοι, απομόνωση και εστίαση. Χωρίς τέτοιο hash δεν κάνει τίποτα.
-  deixeStoixeia(v3, canvas.ownerDocument?.defaultView?.location?.hash, { zei: () => !katastrafike, prosorini: t => ctx.emfanisi.prosorini(t) }).catch(e => console.warn('[v3] σύνδεσμος στοιχείου:', e));
+  deixeStoixeia(v3, canvas.ownerDocument?.defaultView?.location?.hash, {
+    zei: () => !katastrafike, prosorini: t => ctx.emfanisi.prosorini(t),
+    neosOrofos: o => ev.emit('fantasma', { orofos: o }),   // ίδιος δρόμος με το κλικ σε όροφο-φάντασμα: η σελίδα αλλάζει τίτλο και κάτοψη
+  }).catch(e => console.warn('[v3] σύνδεσμος στοιχείου:', e));
   return v3;
 }
