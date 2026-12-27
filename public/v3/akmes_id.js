@@ -102,6 +102,9 @@ void main() {
 \tgl_FragColor = vec4(float(k & 255), float((k >> 8) & 255), float((k >> 16) & 255), uOrofos) / 255.0;
 }`;
 
+/** Σχετική διαφορά κάτω από την οποία δύο τιμές του αποτυπώματος είναι ίδιες: 60 φορές κάτω από την ακρίβεια float32 της κάρτας γραφικών. */
+export const ANOXI_APOTYPOMATOS = 1e-9;
+
 /** Γράφει στο ID buffer; μόνο αδιαφανή, ορατά υλικά που γράφουν βάθος (όχι τζάμια, X-ray, συρματόπλεγμα). */
 export const grafeiId = m => !!m && m.visible !== false && !m.transparent && m.depthWrite !== false && m.colorWrite !== false;
 
@@ -143,6 +146,9 @@ export function idAkmon(ctx) {
   const ekdosi = a => (a ? (a.isInterleavedBufferAttribute ? a.data.version : a.version) : 0);
   const arithmoi = new WeakMap(); let epomenos = 0;   // το three.js δεν δίνει αριθμό στα χαρακτηριστικά· νέο χαρακτηριστικό = νέος αριθμός
   const arithmosTou = a => { if (!a) return 0; if (!arithmoi.has(a)) arithmoi.set(a, ++epomenos); return arithmoi.get(a); };
+  // Το OrbitControls ξαναϋπολογίζει τη θέση σε κάθε καρέ: ακίνητη κάμερα αλλάζει στο τελευταίο ψηφίο (~1e-15). Η σύγκριση γίνεται πάντα με
+  // ό,τι ΣΧΕΔΙΑΣΤΗΚΕ, άρα μικρές διαφορές δεν μαζεύονται. Οι εκδόσεις είναι ακέραιες: διαφέρουν κατά 1 τουλάχιστον.
+  const idio = (a, b) => a === b || Math.abs(a - b) <= ANOXI_APOTYPOMATOS * Math.max(1, Math.abs(a), Math.abs(b));
   /** Ό,τι καθορίζει το περιεχόμενο του buffer, σε αριθμούς. NaN (κατάσταση χωρίς έκδοση) = ποτέ ίδιο. */
   function apotypoma(renderer) {
     const kam = ctx.camera, k = [kam.id, megethos.x, megethos.y, lod.uPx.value, lod.uLod.value.x, lod.uLod.value.y];
@@ -186,7 +192,7 @@ export function idAkmon(ctx) {
       if (rt.width !== megethos.x || rt.height !== megethos.y) rt.setSize(megethos.x, megethos.y);
       if (!kamvas && renderer.domElement?.addEventListener) { kamvas = renderer.domElement; kamvas.addEventListener('webglcontextrestored', xexase); }
       const neo = apotypoma(renderer);
-      if (teleytaio?.length === neo.length && neo.every((x, i) => x === teleytaio[i])) return true;
+      if (teleytaio?.length === neo.length && neo.every((x, i) => idio(x, teleytaio[i]))) return true;
       teleytaio = null;
       const kam = ctx.camera, scene = ctx.scene;
       const prin = { rt: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), auto: renderer.autoClear, override: scene.overrideMaterial, maska: kam.layers.mask, fonto: scene.background };

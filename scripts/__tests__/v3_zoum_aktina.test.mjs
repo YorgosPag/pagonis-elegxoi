@@ -243,6 +243,7 @@ test('φωτισμένο στοιχείο με ακίνητη κάμερα: κα
   assert.equal(trexei(() => {}), 1);
   assert.equal(trexei(() => kat.set(3, KANALI.perasma, true)), 0, 'πέρασμα του ποντικιού');
   assert.equal(trexei(() => kat.valeXroma(3, 2)), 0, 'χρώμα κανόνα');
+  assert.equal(trexei(() => { camera.position.x += 9e-16; camera.position.z -= 9e-16; }), 0, 'στρογγύλευση του OrbitControls');
   for (const [ti, f] of Object.entries({
     κρυφό: () => kat.set(3, KANALI.kryfo, true), επιλογή: () => kat.set(3, KANALI.epilogi, true), 'όλα ορατά': () => kat.ola(KANALI.kryfo, false),
     κάμερα: () => { camera.position.x += 1; }, 'φακός': () => { camera.fov = 20; camera.updateProjectionMatrix(); }, μέγεθος: () => { w = 800; },

@@ -17,6 +17,8 @@ const antikatastasi = (k, apo, se) => { assert.equal(k.split(apo).length, 2, `μ
 const allagi = (p, k) => {
   if (p === '/index.html') return k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;");
   if (p === '/v3/perikopi_othonis.js') return antikatastasi(k, 'if (!energi ||', 'if (window.__xorisPerikopi || !energi ||');
+  // ποιες τιμές άλλαξαν όταν ξανάτρεξε το πέρασμα ταυτότητας, και πόσες φορές έτρεξε
+  if (p === '/v3/akmes_id.js') return antikatastasi(k, '      teleytaio = null;\n', `      (window.__id ??= []).push(teleytaio?.length !== neo.length ? 'μήκος' : neo.flatMap((x, i) => (idio(x, teleytaio[i]) ? [] : [[i, teleytaio[i], x]])).slice(0, 8));\n      teleytaio = null;\n`);
   if (p !== '/v3/pyrinas.js') return k;
   // ένα τεχνητά αργό καρέ, και ημερολόγιο: τι σχεδίασε κάθε καρέ και πόσες ακτίνες ζήτησε το ζουμ
   k = antikatastasi(k, 'renderer.info.reset();', 'renderer.info.reset(); for (const eos = performance.now() + (window.__argoMs || 0); performance.now() < eos;);');
@@ -103,11 +105,13 @@ test('στάση: φωτισμένο στοιχείο χωρίς πέρασμα 
   try {
     await s.perimene(`await (async () => { const m = await import('/v3/evretirio_aktinas.js'); return ${ILIKIA}.every(o => m.etoimoEvretirio(o.geometry)); })()`, 'τα ευρετήρια χτίστηκαν στην ηρεμία', 30_000);
     const kare = `const kare = async f => { __kare.length = 0; f(); while (!__kare.length) await new Promise(r => requestAnimationFrame(r)); return __kare.at(-1).triangles; };`;
-    const f = await s.trexe(`${kare} const kam = __v3.eswteriko.camera;
-      const plires = await kare(() => { kam.position.x += 0.01; __v3.sxediase(); });
-      return [plires, await kare(() => __v3.perasma.fotise({ orofos: '1', id: 4 })), await kare(() => __v3.perasma.fotise(null))];`);
+    await iremia3D(s);
+    const plires = await s.trexe(`${kare} return kare(() => { __v3.eswteriko.camera.position.x += 0.01; __v3.sxediase(); });`);
+    await iremia3D(s);   // η κάμερα που άλλαξε ζητά και δεύτερο καρέ
+    const f = [plires, ...await s.trexe(`${kare} window.__id = [];
+      return [await kare(() => __v3.perasma.fotise({ orofos: '1', id: 4 })), await kare(() => __v3.perasma.fotise(null)), __id];`)];
     t.diagnostic(`τρίγωνα: άλλη κάμερα ${f[0]}, φωτισμένο στοιχείο ${f[1]}`);
-    assert.ok(f[1] <= f[0] - 12_000 && f[2] === f[1], `χωρίς τα 14.400 αδιαφανή του περάσματος ταυτότητας: ${f}`);
+    assert.ok(f[1] <= f[0] - 12_000 && f[2] === f[1] && !f[3].length, `χωρίς τα 14.400 αδιαφανή του περάσματος ταυτότητας: ${JSON.stringify(f)}`);
     const r = await s.trexe(`${kare} const out = [];
       for (const thesi of [[-1.2, 1.4, 1.5], [6.5, 4, -3], [0.4, 2.7, -4.1]]) for (const provoli of ['prooptiki', 'orthografiki']) {
         __v3.kamera.orise({ thesi, stoxos: [0, 1.4, -5], provoli, ypsos: 1.5 }, false);
