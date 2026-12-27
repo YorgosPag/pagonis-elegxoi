@@ -6,12 +6,12 @@
 
 /**
  * Οι σελίδες, με τη σειρά των καρτελών. `syntomo`: μία λέξη της ετικέτας για στενή οθόνη (koino.css), ώστε να χωρούν όλες·
- * το \u00AD (αόρατο ενωτικό) δείχνει πού σπάει σε δύο σειρές στο κινητό, αν είναι μεγάλη.
+ * το \u00AD (αόρατο ενωτικό) δείχνει πού σπάει σε δύο σειρές στο κινητό. `spasimo: 'stena'`: μικρή λέξη, σπάει μόνο ως τα 360 px.
  */
 export const SELIDES = Object.freeze({
-  elegxoi: Object.freeze({ etiketa: 'Έλεγχοι', diadromi: '/' }),
-  meleti: Object.freeze({ etiketa: 'Κάτοψη μελέτης', syntomo: 'Κάτοψη', diadromi: '/meleti.html' }),
-  sxedia: Object.freeze({ etiketa: 'Σχέδια άδειας', syntomo: 'Σχέδια', diadromi: '/sxedia.html' }),
+  elegxoi: Object.freeze({ etiketa: 'Έλεγχοι', syntomo: 'Έλεγ\u00ADχοι', spasimo: 'stena', diadromi: '/' }),
+  meleti: Object.freeze({ etiketa: 'Κάτοψη μελέτης', syntomo: 'Κάτο\u00ADψη', spasimo: 'stena', diadromi: '/meleti.html' }),
+  sxedia: Object.freeze({ etiketa: 'Σχέδια άδειας', syntomo: 'Σχέ\u00ADδια', spasimo: 'stena', diadromi: '/sxedia.html' }),
   leptomereies: Object.freeze({ etiketa: 'Λεπτομέρειες', syntomo: 'Λεπτο\u00ADμέρειες', diadromi: '/leptomereies.html' }),
   xiliosta: Object.freeze({ etiketa: 'Χιλιοστά', syntomo: 'Χιλιο\u00ADστά', diadromi: '/xiliosta.html' }),
   statika: Object.freeze({ etiketa: 'Στατικά', syntomo: 'Στα\u00ADτικά', diadromi: '/statika.html' }),
@@ -206,6 +206,7 @@ export function kelyfos(riza, o) {
     const a = stoixeio(doc, 'a', 'k-kartela', s.etiketa);
     a.dataset.selida = k;
     if (s.syntomo) { a.dataset.syntomo = s.syntomo; a.setAttribute('aria-label', s.etiketa); }
+    if (s.spasimo) a.dataset.spasimo = s.spasimo;
     if (k === o.selida) a.setAttribute('aria-current', 'page');
     else if (k === 'meleti' && typeof o.anoiximoMeletis === 'function') {
       a.setAttribute('aria-haspopup', 'dialog');

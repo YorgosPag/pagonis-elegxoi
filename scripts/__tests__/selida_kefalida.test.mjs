@@ -19,7 +19,7 @@ test('κεφαλίδα σελίδας ελέγχων: τίποτα δεν κόβ
     await s.trexe(`const { deixeEkdosi } = await import('/ekdosi.js'); deixeEkdosi(document, { sha: 'a1'.repeat(20), ora: '2026-12-27T08:00:00Z' });`);
     for (const afi of [false, true]) {
       await s.cdp('Emulation.setTouchEmulationEnabled', { enabled: afi });
-      for (const width of [561, 667, 800, 801, 900, 901, 1024, 1100, 1280, 1281, 1400]) {
+      for (const width of [561, 667, 800, 801, 880, 881, 900, 901, 1000, 1001, 1024, 1100, 1280, 1281, 1400]) {
         await s.cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: afi });
         const m = await s.trexe(`const h = document.getElementById('kelyfos'), H = h.getBoundingClientRect(), v = document.getElementById('ver').getBoundingClientRect(), n = document.getElementById('vern').getBoundingClientRect();
           const l = [...h.querySelectorAll('.k-kartela, #ver, .k-kelyfos-pdf, .k-kelyfos-omada, .k-kelyfos-logariasmos')].map(x => ({ x: x.id || x.className, b: x.getBoundingClientRect() }));
