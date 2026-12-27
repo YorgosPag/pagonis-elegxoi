@@ -133,6 +133,15 @@ function lathiIdioktision(r, p1) {
     const x = g.eidos === 'katoikia' ? kat.get(g.kodikos) : apo.get(g.kodikos);
     if (!x || x.ktirio !== g.ktirio || (g.eidos === 'katoikia' ? x.w0 !== g.w0 : x.w !== g.varos || x.katoikia !== g.demeni_me)) l.push(`Π1: η γραμμή ${g.kodikos} δεν συμφωνεί με τα στοιχεία της`);
   }
+  const tou1 = new Map(p1.grammes.map(g => [g.kodikos, g]));
+  const varosOk = g => g.eidos !== 'katoikia' || konta(g.w0 + g.w_apothikon + g.w_theseon, g.varos, 2 * OLA6);
+  const idiaMe1 = g => ['varos', 'w0', 'w_apothikon', 'w_theseon', 'eidos', 'demeni_me'].every(f => g[f] === tou1.get(g.kodikos)?.[f]);
+  const anelkystiraOk = g => g.kleisto_m2 === kat.get(g.kodikos)?.kleisto_m2 && konta(g.kleisto_m2 * g.k_anelkystira, g.varos, OLA6 * (1 + g.kleisto_m2 + g.k_anelkystira));
+  for (const p of r.pinakes) {
+    const stekei = p === p1 ? varosOk : p.kodikos.startsWith('P2-') ? g => idiaMe1(g) && varosOk(g) : anelkystiraOk;
+    const kakes = p.grammes.filter(g => !stekei(g)).map(g => g.kodikos);
+    if (kakes.length) l.push(`${pin(p)}: το βάρος δεν ταιριάζει με την ιδιοκτησία: ${kakes.join(', ')}`);
+  }
   const ktiria = [...new Set(p1.grammes.map(g => g.ktirio))], p2 = r.pinakes.filter(p => p.kodikos.startsWith('P2-'));
   if (!idia(p2.map(p => p.kodikos), ktiria.map(k => `P2-${k}`))) l.push('Π2: όχι ένας για κάθε κτίριο με ιδιοκτησίες');
   for (const p of p2) if (!idia(kodikoiTou(p), p1.grammes.filter(g => `P2-${g.ktirio}` === p.kodikos).map(g => g.kodikos))) l.push(`${pin(p)}: όχι ακριβώς οι ιδιοκτησίες του κτιρίου`);
