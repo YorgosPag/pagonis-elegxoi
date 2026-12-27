@@ -23,12 +23,13 @@ test('το μοντέλο: όλα τα επίπεδα έχουν ομάδα, κ�
   ]);
 });
 
-test('η σειρά της απόφασης: ομάδες Α → Δ και σειρά κατασκευής μέσα σε κάθε ομάδα', () => {
-  assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Χ']);
+test('η σειρά της απόφασης: ομάδες Α → Ε και σειρά κατασκευής μέσα σε κάθε ομάδα', () => {
+  assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'ΣΤ', 'Ζ', 'Η', 'Χ']);
   assert.deepEqual(OMADES[0].epipeda, ['ΘΕΜΕΛΙΩΣΗ', 'ΥΠΟΣΤΥΛΩΜΑΤΑ', 'ΤΟΙΧΙΑ', 'ΔΟΚΟΙ', 'ΠΛΑΚΕΣ', 'ΦΕΡΩΝ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', 'ΣΚΑΛΕΣ']);
   assert.deepEqual(OMADES[1].epipeda, ['ΤΟΙΧΟΠΟΙΙΕΣ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΟΥΦΩΜΑΤΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΚΑΓΚΕΛΑ', 'ΣΤΕΓΗ', 'ΥΔΡΟΡΡΟΕΣ']);
   assert.deepEqual(OMADES[2].epipeda, ['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']);
   assert.deepEqual(OMADES[3].epipeda, ['ΦΩΤΙΣΤΙΚΑ']);
+  assert.deepEqual(OMADES[4].epipeda, ['ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ', 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ', 'ΠΕΖΟΔΡΟΜΟΙ']);
   const ola = OMADES.flatMap(o => o.epipeda);
   assert.equal(new Set(ola).size, ola.length, 'κανένα επίπεδο σε δύο ομάδες');
   assert.deepEqual(seiraEpipedon([...ola].reverse()), ola);
@@ -320,4 +321,39 @@ test('katastrofi: δεν ακούει άλλο', () => {
   krymmena.add('ΦΕΡΩΝ'); emit('oratotita');
   assert.equal(ck('A').getAttribute('aria-checked'), 'true', 'καμία ανανέωση μετά την καταστροφή');
   assert.ok(v3);
+});
+
+// ---------- ΟΜΑΔ-03: ομάδες από πρόθεμα ----------
+const PROTH = ['ΗΜ_ΟΜΒΡΙΑ', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_Β', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_ΑΓΓΛΙΚΗ_ΑΥΛΗ', 'ΕΠΙΧΩΣΗ_ΔΙΑΜΟΡΦΩΣΗ', 'ΣΤΡΩΣΗ_ΚΑΘΑΡΙΟΤΗΤΑ_Α', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_Α', 'ΕΚΣΚΑΦΗ_ΥΠΟΓΕΙΟ_Α',
+  'ΕΚΣΚΑΦΗ_ΔΙΚΤΥΩΝ_ΟΜΒΡΙΑ', 'ΗΜ_ΙΣΧΥΡΑ_ΠΡΙΖΕΣ', 'ΗΜ_ΙΣΧΥΡΑ_ΝΕΟ_ΕΙΔΟΣ', 'ΗΜ_ΙΣΧΥΡΑ_ΦΩΤΙΣΤΙΚΑ', 'ΗΜ_ΥΔΡΕΥΣΗ_ΖΕΣΤΟ', 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ', 'ΦΩΤΙΣΤΙΚΑ',
+  'ΣΤΑΘΜΕΥΣΗ_ΘΕΣΕΙΣ', 'ΠΕΡΙΦΡΑΞΗ', 'ΠΕΡΙΦΡΑΞΗ_ΠΥΛΕΣ'];
+
+test('πρόθεμα → ομάδα, υποομάδα, σειρά· άγνωστο είδος μπαίνει χωρίς αλλαγή κώδικα', () => {
+  assert.deepEqual(anaforaLoipon(PROTH), []);
+  assert.deepEqual(taxinomise(PROTH).map(o => [o.titlos, o.epipeda]), [
+    ['Δ. Η/Μ', ['ΦΩΤΙΣΤΙΚΑ', 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ', 'ΗΜ_ΥΔΡΕΥΣΗ_ΖΕΣΤΟ', 'ΗΜ_ΟΜΒΡΙΑ', 'ΗΜ_ΙΣΧΥΡΑ_ΦΩΤΙΣΤΙΚΑ', 'ΗΜ_ΙΣΧΥΡΑ_ΠΡΙΖΕΣ', 'ΗΜ_ΙΣΧΥΡΑ_ΝΕΟ_ΕΙΔΟΣ']],
+    ['ΣΤ. Εκσκαφές', ['ΕΠΙΧΩΣΗ_ΔΙΑΜΟΡΦΩΣΗ', 'ΕΚΣΚΑΦΗ_ΥΠΟΓΕΙΟ_Α', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_Α', 'ΣΤΡΩΣΗ_ΚΑΘΑΡΙΟΤΗΤΑ_Α', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_Β', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_ΑΓΓΛΙΚΗ_ΑΥΛΗ', 'ΕΚΣΚΑΦΗ_ΔΙΚΤΥΩΝ_ΟΜΒΡΙΑ']],
+    ['Ζ. Στάθμευση', ['ΣΤΑΘΜΕΥΣΗ_ΘΕΣΕΙΣ']],
+    ['Η. Περίφραξη', ['ΠΕΡΙΦΡΑΞΗ', 'ΠΕΡΙΦΡΑΞΗ_ΠΥΛΕΣ']],
+  ]);
+  assert.deepEqual(['ΣΤΡΩΣΗ_ΚΑΘΑΡΙΟΤΗΤΑ_Α', 'ΗΜ_ΙΣΧΥΡΑ_ΠΡΙΖΕΣ', 'ΗΜ_ΟΜΒΡΙΑ', 'ΗΜ_ΙΣΧΥΡΑ_ΝΕΟ_ΕΙΔΟΣ'].map(onomaEpipedou),
+    ['Μπετό καθαριότητας · Κτίριο Α', 'Ισχυρά ρεύματα: Πρίζες', 'Όμβρια', 'Ισχυρά ρεύματα: Νεο ειδος']);
+  assert.equal(omadaEpipedou('ΗΜ_ΝΕΑ_ΕΙΔΙΚΟΤΗΤΑ'), 'D');
+});
+
+test('μενού: υποομάδα με τρι-κατάσταση, μετρήσεις μόνο όπου τις δίνει το ευρετήριο, επίπεδο σε αναμονή όχι κενό', () => {
+  const doc = neoDoc(), doxeio = new Kombos(doc, 'div'); doxeio.id = 'y';
+  const t = v3Me({ 1: PROTH.filter(l => !l.startsWith('ΗΜ_')).map(ly => ({ ly })) }); t.v3.epipedaPouXrisimopoiountai = () => seiraEpipedon(PROTH);
+  t.v3.seAnamoni = l => l.startsWith('ΗΜ_ΙΣΧΥΡΑ_');
+  t.v3.euretirio.metriseis_epipedon = { ΣΤΡΩΣΗ_ΣΚΥΡΑ_Α: { ogkos_m3: 12.5, emvadon_m2: 1030, vathos_m: 0.2 }, ΣΤΡΩΣΗ_ΣΚΥΡΑ_Β: { ogkos_m3: 'λάθος' } };
+  epipedaUI(doxeio, t.v3, { apothiki: null, log: { warn() {} } });
+  const ypo = o => doxeio.querySelector(`[data-ypo="${o}"]`), ly = l => doxeio.querySelector(`button[data-l3="${l}"]`), a = ypo('Κτίριο Α');
+  assert.deepEqual(doxeio.querySelectorAll('button[data-ypo]').map(b => b.dataset.ypo), ['Ύδρευση', 'Όμβρια', 'Ισχυρά ρεύματα', 'Κτίριο Α', 'Κτίριο Β', 'Αγγλική αυλή', 'Χαντάκια δικτύων']);
+  assert.deepEqual([ypo('Ισχυρά ρεύματα').disabled, ypo('Ύδρευση').disabled], [false, true]);
+  assert.equal(ly('ΣΤΡΩΣΗ_ΣΚΥΡΑ_Α').querySelector('.v3-ep-metr').textContent, '12,50 μ³ · 1.030,00 μ² · βάθος 0,20 μ.');
+  assert.equal(ly('ΣΤΡΩΣΗ_ΣΚΥΡΑ_Β').querySelector('.v3-ep-metr'), null);
+  klik(doxeio, ly('ΣΤΡΩΣΗ_ΣΚΥΡΑ_Α')); assert.equal(a.getAttribute('aria-checked'), 'mixed');
+  klik(doxeio, a); assert.equal(a.getAttribute('aria-checked'), 'true');
+  klik(doxeio, a);
+  assert.deepEqual([...t.krymmena].sort(), ['ΕΚΣΚΑΦΗ_ΥΠΟΓΕΙΟ_Α', 'ΣΤΡΩΣΗ_ΚΑΘΑΡΙΟΤΗΤΑ_Α', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_Α'], 'μόνο το κτίριο Α');
 });

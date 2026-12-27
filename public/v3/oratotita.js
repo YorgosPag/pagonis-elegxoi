@@ -4,6 +4,7 @@
 // Προς τα έξω σε μορφή BCF (Components / Visibility: προεπιλογή + εξαιρέσεις κατά GlobalId), όπως τα ClippingPlanes του tomes.js.
 import { epipedoStoixeiou, gidLista, oratotitaBcf, tritiKatastasi } from './logiki.js';
 import { KANALI } from './ylika.js';
+import { ARXIKA_EPIPEDA, arxikaEpipeda } from './synodeutika.js';
 
 export function oratotita(ctx) {
   // κανόνες για όροφο που θα φορτώσει ΜΕΤΑ (οι φορτωμένοι έχουν ήδη την κατάστασή τους)
@@ -11,6 +12,12 @@ export function oratotita(ctx) {
   let neoiKryfoi = false;      // απομόνωση: ό,τι έρθει, έρχεται κρυφό
   let apomonosi = false;       // από το «Μόνο αυτό» ως το «Δείξε όλα»: στο X-ray τα κρυφά φαίνονται γκρίζα (emfanisi.js)
   let mono = null;             // «Μόνο αυτό»: {orofos, id}
+  // ΕΔΑΦ-01: επίπεδα με αρχική κατάσταση ανά όροφο (synodeutika.js), ώσπου να τα αλλάξει ο χρήστης.
+  // epiloges: επίπεδο → ορατό (true / false), ή null όταν άλλαξε μόνο ένα μέρος του (στοιχείο ή ένας όροφος): μένει όπως είναι
+  const arx = arxikaEpipeda(ctx.r?.arxikaEpipeda ?? { ...ARXIKA_EPIPEDA, ...ctx.idx?.arxika_epipeda }), epiloges = new Map();
+  const kleistoApoArxi = ly => arx.exei(ly) && arx.kleisto(ly, ctx.oratoiOrofoi?.() ?? ctx.oratoi());   // όχι τα οκνά: αυτά ρωτούν εδώ αν χρειάζονται
+  /** Κλειστό τώρα: η επιλογή του χρήστη, αλλιώς η αρχική κατάσταση· null = μην το αγγίξεις. */
+  const kleistoTora = ly => { const e = epiloges.get(ly); return e === undefined ? kleistoApoArxi(ly) : e === null ? null : !e; };
   let kanonasOpsis = null;     // όψη που άνοιξε (BCF): {dv, ex, orofoi} για όσους από τους orofoi φορτώσουν μετά (3D-ΔΕΝΤΡΟ-01)
 
   /** Τα στοιχεία ενός κόμβου: {orofos, id} στοιχείο · {orofos, ly} επίπεδο ορόφου · {orofos} · {ly} σε όλους · {} όλα. */
@@ -35,7 +42,34 @@ export function oratotita(ctx) {
     }
   }
 
-  const kryfa = () => eggrafes().reduce((s, r) => s + (r.kat ? r.kat.plithosMe(KANALI.kryfo) : 0), 0);
+  /** Τα στοιχεία της εγγραφής σε επίπεδα με αρχική κατάσταση ([i, επίπεδο]): λίγα, βρίσκονται μία φορά στη φόρτωση. */
+  const meArxika = new WeakMap();
+  const arxikaTis = r => {
+    if (!meArxika.has(r)) meArxika.set(r, r.feats.flatMap((s, i) => { const ly = epipedoStoixeiou(s); return arx.exei(ly) ? [[i, ly]] : []; }));
+    return meArxika.get(r);
+  };
+  /** Όσα έκρυψε ο χρήστης. Επίπεδο κλειστό από προεπιλογή δεν μετρά: αλλιώς η ένδειξη «Κρυμμένα» θα άναβε στο άνοιγμα. */
+  const kryfa = () => eggrafes().reduce((s, r) => s + (r.kat
+    ? r.kat.plithosMe(KANALI.kryfo) - arxikaTis(r).filter(([i, ly]) => r.kat.get(i, KANALI.kryfo) && kleistoApoArxi(ly)).length : 0), 0);
+
+  /**
+   * Βάζει την αρχική κατάσταση στα επίπεδα που δεν άλλαξε ο χρήστης (σε κάθε αλλαγή ορόφου / λειτουργίας). Δεν αγγίζει
+   * απομόνωση, «κανένα», ούτε τους ορόφους που ορίζει μια όψη που άνοιξε. → άλλαξε κάτι;
+   */
+  function valeArxika() {
+    if (neoiKryfoi) return false;
+    let allagi = false;
+    for (const r of ctx.FL.values()) {
+      if (!r.kat || kanonasOpsis?.orofoi.has(r.id)) continue;
+      for (const [i, ly] of arxikaTis(r)) {
+        const kr = kleistoTora(ly);
+        if (kr == null || r.kat.get(i, KANALI.kryfo) === kr) continue;
+        r.kat.set(i, KANALI.kryfo, kr); allagi = true;
+      }
+    }
+    return allagi;
+  }
+  const arxika = () => { if (valeArxika()) allaxe(); };
 
   function allaxe() {
     for (const r of ctx.FL.values()) if (r.kat) metraKena(r);
@@ -45,10 +79,17 @@ export function oratotita(ctx) {
   }
 
   const grapse = (k, orato) => kathe(k, (r, i) => r.kat.set(i, KANALI.kryfo, !orato));
+  /** Ο χρήστης διάλεξε: από εδώ και πέρα το επίπεδο κρατά ό,τι έβαλε, σε όποιον όροφο κι αν πάει. */
+  function epelexe(k, orato) {
+    if (k.orofos == null && k.id == null) { if (arx.exei(k.ly)) epiloges.set(k.ly, orato); return; }
+    kathe(k, (r, i, s) => { const ly = epipedoStoixeiou(s); if (arx.exei(ly)) epiloges.set(ly, null); });
+  }
 
   /** Δείχνει ή κρύβει έναν κόμβο με όλα τα παιδιά του (ή πολλά στοιχεία μαζί: [{orofos, id}], ΕΠΙΛ-01). */
   function vale(k, orato) {
-    if (Array.isArray(k)) { mono = null; k.forEach(x => grapse(x, orato)); allaxe(); return; }
+    if (Array.isArray(k)) { mono = null; k.forEach(x => { epelexe(x, orato); grapse(x, orato); }); allaxe(); return; }
+    const olos = k.orofos == null && k.id == null && k.ly == null;
+    if (!olos) epelexe(k, orato);
     if (k.orofos == null && k.id == null) {   // ισχύει και για όσους ορόφους δεν έχουν φορτωθεί ακόμη
       if (k.ly == null) { neoiKryfoi = !orato; apomonosi = false; kleista.clear(); kanonasOpsis = null; }
       else if (orato) kleista.delete(k.ly);
@@ -56,6 +97,8 @@ export function oratotita(ctx) {
     }
     mono = null;
     grapse(k, orato);
+    // «Δείξε όλα»: ξαναφαίνεται ό,τι έκρυψε ο χρήστης· τα κλειστά από προεπιλογή μένουν κλειστά, αν δεν τα άνοιξε ο ίδιος
+    if (olos && orato) { for (const [ly, e] of epiloges) if (e !== true) epiloges.delete(ly); valeArxika(); }
     allaxe();
   }
 
@@ -84,7 +127,7 @@ export function oratotita(ctx) {
     }
     const oloEpipedo = k.ly != null && k.orofos == null && k.id == null, oratoi = oloEpipedo ? new Set(ctx.oratoi()) : null;
     kathe(k, (r, i) => { if (oratoi && !oratoi.has(r.id)) return; n++; if (r.kat.get(i, KANALI.kryfo)) kr++; });
-    if (!n && k.ly != null && k.orofos == null) return String(!neoiKryfoi && !kleista.has(k.ly));   // επίπεδο που δεν φορτώθηκε ακόμη
+    if (!n && k.ly != null && k.orofos == null) return String(!neoiKryfoi && !kleista.has(k.ly) && !kleistoTora(k.ly));   // επίπεδο που δεν φορτώθηκε ακόμη
     return tritiKatastasi(kr, n);
   }
 
@@ -95,7 +138,8 @@ export function oratotita(ctx) {
   function katastasi() {
     const oratoi = new Set(ctx.oratoi()), st = [];
     kathe({}, (r, i, s) => !r.xeno && st.push({ gid: s.gid, orato: oratoi.has(r.id) && !r.kat.get(i, KANALI.kryfo) }));
-    const afortotoi = ctx.SEIRA.filter(id => !ctx.FL.get(id)?.kat);
+    // οκνό πακέτο που δεν κατέβηκε είναι κλειστό, όχι άγνωστο (ΟΜΑΔ-03)
+    const afortotoi = ctx.SEIRA.filter(id => !ctx.FL.get(id)?.kat && !ctx.synoda?.some(s => s.epipeda && s.paketo === id));
     return { ...oratotitaBcf(st, !afortotoi.length), afortotoi, kryfa: kryfa(), mono: mono && { ...mono } };
   }
 
@@ -110,21 +154,35 @@ export function oratotita(ctx) {
   function orise({ default_visibility, exceptions }) {
     const ex = new Set((exceptions || []).map(e => e.ifc_guid)), orofoi = new Set(ctx.oratoi());
     const dv = default_visibility !== false;
-    neoiKryfoi = false; apomonosi = !dv; kleista.clear(); mono = null; kanonasOpsis = { dv, ex, orofoi };
+    neoiKryfoi = false; apomonosi = !dv; kleista.clear(); epiloges.clear(); mono = null; kanonasOpsis = { dv, ex, orofoi };
     kathe({}, (r, i, s) => r.kat.set(i, KANALI.kryfo, kryfoApoOpsi(r, s)));
     allaxe();
   }
 
-  /** Κρυφό κατά τον κανόνα της όψης, σε όροφο που έδειχνε η λειτουργία όταν άνοιξε: εξαίρεση ⇔ αντίθετο της προεπιλογής. */
-  function kryfoApoOpsi(r, s) { return kanonasOpsis.orofoi.has(r.id) && kanonasOpsis.dv === gidLista(s.gid).some(g => kanonasOpsis.ex.has(g)); }
+  /**
+   * Κρυφό κατά τον κανόνα της όψης, σε όροφο που έδειχνε η λειτουργία όταν άνοιξε: εξαίρεση ⇔ αντίθετο της προεπιλογής.
+   * Επίπεδο με αρχική κατάσταση (ΕΔΑΦ-01): έξω από την όψη μένει στην αρχική του, και μέσα στην όψη το ίδιο για στοιχείο
+   * χωρίς GlobalId (οι ισοϋψείς), που η όψη δεν μπορεί να το ονομάσει.
+   */
+  function kryfoApoOpsi(r, s) {
+    const { dv, ex, orofoi } = kanonasOpsis, ly = epipedoStoixeiou(s), gids = gidLista(s.gid);
+    if (arx.exei(ly) && (!orofoi.has(r.id) || (dv && !gids.length))) return kleistoApoArxi(ly);
+    return orofoi.has(r.id) && dv === gids.some(g => ex.has(g));
+  }
 
   ctx.anaFortosi.push(r => {
     if (kanonasOpsis) r.feats.forEach((s, i) => r.kat.set(i, KANALI.kryfo, kryfoApoOpsi(r, s)));
     if (neoiKryfoi) r.kat.ola(KANALI.kryfo, true);
-    else r.feats.forEach((s, i) => { if (kleista.has(epipedoStoixeiou(s))) r.kat.set(i, KANALI.kryfo, true); });
+    else {
+      r.feats.forEach((s, i) => { if (kleista.has(epipedoStoixeiou(s))) r.kat.set(i, KANALI.kryfo, true); });
+      if (!kanonasOpsis?.orofoi.has(r.id)) for (const [i, ly] of arxikaTis(r)) r.kat.set(i, KANALI.kryfo, kleistoTora(ly) ?? kleistoApoArxi(ly));
+    }
     metraKena(r);
     efarmogi();
   });
 
-  return { efarmogi, vale, monoAuto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
+  /** Ανοιχτό επίπεδο κατά την επιλογή του χρήστη ή την αρχική κατάσταση, και πριν κατέβει το πακέτο του. */
+  const anoixto = ly => !neoiKryfoi && !kleista.has(ly) && !kleistoTora(ly);
+
+  return { efarmogi, vale, monoAuto, arxika, anoixto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
 }
