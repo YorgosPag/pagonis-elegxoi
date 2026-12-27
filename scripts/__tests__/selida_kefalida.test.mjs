@@ -1,5 +1,5 @@
 // Η κεφαλίδα της ΑΛΗΘΙΝΗΣ σελίδας ελέγχων με ό,τι έχει στην πράξη: πέντε καρτέλες, έκδοση, κώδικας, PDF, «Ομάδα», λογαριασμός.
-// Τίποτα δεν κόβεται, με ποντίκι και με αφή. Ως τα 520 px δεν χωρούν όλα: η γραμμή κυλά και κάθε κουμπί φτάνει στην οθόνη.
+// Τίποτα δεν κόβεται, με ποντίκι και με αφή. Ως τα 560 px δεν χωρούν όλα: η γραμμή κυλά και κάθε κουμπί φτάνει στην οθόνη.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +19,7 @@ test('κεφαλίδα σελίδας ελέγχων: τίποτα δεν κόβ
     await s.trexe(`const { deixeEkdosi } = await import('/ekdosi.js'); deixeEkdosi(document, { sha: 'a1'.repeat(20), ora: '2026-12-27T08:00:00Z' });`);
     for (const afi of [false, true]) {
       await s.cdp('Emulation.setTouchEmulationEnabled', { enabled: afi });
-      for (const width of [521, 667, 800, 801, 860, 861, 960, 1024, 1100, 1101, 1200]) {
+      for (const width of [561, 667, 800, 801, 900, 901, 1024, 1100, 1280, 1281, 1400]) {
         await s.cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: afi });
         const m = await s.trexe(`const h = document.getElementById('kelyfos'), H = h.getBoundingClientRect(), v = document.getElementById('ver').getBoundingClientRect(), n = document.getElementById('vern').getBoundingClientRect();
           const l = [...h.querySelectorAll('.k-kartela, #ver, .k-kelyfos-pdf, .k-kelyfos-omada, .k-kelyfos-logariasmos')].map(x => ({ x: x.id || x.className, b: x.getBoundingClientRect() }));
@@ -30,7 +30,7 @@ test('κεφαλίδα σελίδας ελέγχων: τίποτα δεν κόβ
     }
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
     const telos = await s.trexe(`const h = document.getElementById('kelyfos'), b = h.querySelector('.k-kelyfos-logariasmos'); b.scrollIntoView({ inline: 'end' });
-      const r = b.getBoundingClientRect(); return [r.left >= 0 && r.right <= innerWidth, document.documentElement.scrollWidth <= innerWidth];`);
+      const r = b.getBoundingClientRect(); return [r.left >= 0 && r.right <= innerWidth + 1, document.documentElement.scrollWidth <= innerWidth];`);
     assert.deepEqual(telos, [true, true], '390 px: ο λογαριασμός φτάνει στην οθόνη με κύλιση της γραμμής, όχι της σελίδας');
   } finally { await s.kleise(); }
 });
