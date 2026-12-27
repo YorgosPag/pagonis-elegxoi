@@ -42,10 +42,11 @@ export function valeXoroAkinitou(vasi, orofoi = [2]) {
 /** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D»· epipleon = πεδία της μελέτης πάνω στα συνθετικά, ή συνάρτηση (μελέτη → μελέτη)·
  *  allagi = όπως στο anoixeSelida (π.χ. EKTHESE_V3, για να διαβάζει το τεστ τον viewer)· orismata = του Chromium. */
 export const EKTHESE_V3 = (p, k) => (p === '/v3/meleti3d_selida.js' ? k.replace("kat = 'etoimo';", "kat = 'etoimo'; doc.defaultView.__v3 = apot.v3; doc.defaultView.__apot = apot;") : k);
-export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined, { orofoi, orismata } = {}) {
+export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined, { orofoi, orismata, vasi: allaVasis } = {}) {
   const vasi = pseytikiVasi(), json = JSON.stringify(typeof epipleon === 'function' ? epipleon(synthetiki({})) : synthetiki(epipleon));
   vasi[KLEIDI] = { json, sha256: createHash('sha256').update(json).digest('hex') };
   if (allagi) valeXoroAkinitou(vasi, orofoi);
+  allaVasis?.(vasi);   // επιπλέον κλειδιά της βάσης (π.χ. selida_fos_aeras.test.mjs)
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi, orismata });
   try {
     const origin = await s.trexe('return location.origin;');
