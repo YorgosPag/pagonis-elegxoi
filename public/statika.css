@@ -29,6 +29,7 @@ summary{cursor:pointer}
 .sk-lista li>div{flex:1 1 20em;min-width:0}
 .sk-3d{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:18em}
 .sk-lista li>.sk-3d{align-items:flex-end;text-align:right}
+.sk-fyllo{margin:var(--sp-1) var(--sp-1) 0 0}
 .sk-3d small{font-size:var(--fs-xs);color:var(--mute);white-space:normal}
 
 .sk-anazitisi{width:min(100%,26em);margin:var(--sp-2) 0}
@@ -78,7 +79,7 @@ summary{cursor:pointer}
 @media print{
   html,body{background:var(--white)}
   :root{color-scheme:light}
-  #eisodos,#kelyfos,#keno,#ergaleia,.sk-anazitisi,.sk-filtra,.sk-tmima>.k-btn,.sk-3d a,.v3-tip{display:none!important}
+  #eisodos,#kelyfos,#keno,#ergaleia,.sk-anazitisi,.sk-filtra,.sk-tmima>.k-btn,.sk-3d a,.sk-fyllo,.v3-tip{display:none!important}
   main{display:block;max-width:none;padding:0}
   #statika{display:block}
   #statika>*{margin-bottom:var(--sp-3)}

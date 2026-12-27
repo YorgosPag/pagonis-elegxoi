@@ -94,6 +94,16 @@ export function syndesmos3d(ergo, m, koina) {
   };
 }
 
+/** Ποια φύλλα οπλισμού δείχνουν κάθε μέλος, από το ελεγμένο ευρετήριο των σχεδίων. Φύλλο που λείπει δεν μετρά. → Map id μέλους → [{ id, titlos }] */
+export function fyllaOplismou(sxedia) {
+  const x = new Map();
+  for (const s of sxedia) {
+    if (!s.arxeio || s.kataskevi?.katigoria !== 'oplismos') continue;
+    for (const m of s.kataskevi.meli) x.set(m, [...(x.get(m) ?? []), { id: s.id, titlos: [s.kodikos, s.onoma].filter(Boolean).join(' · ') }]);
+  }
+  return x;
+}
+
 const oraKeimeno = t => new Date(t).toLocaleString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Athens' }).replace(',', '');
 
 function koumpi(doc, klasi, keimeno, energeia) {
@@ -110,9 +120,9 @@ function syrtari(doc, klasi, titlos, ...paidia) {
 
 /**
  * Όλη η σελίδα μέσα στο riza. montela: κτίριο → 'idio' | 'allaxe' | 'agnosto'. search() / allaxe(search): η διεύθυνση, ώστε ένας σύνδεσμος
- * με φίλτρα να στέλνεται. → { anoixeOla() πριν από την εκτύπωση }
+ * με φίλτρα να στέλνεται. fylla: id μέλους → φύλλα οπλισμού (fyllaOplismou). → { anoixeOla() πριν από την εκτύπωση }
  */
-export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe }) {
+export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe, fylla = new Map() }) {
   const doc = riza.ownerDocument, onomata = onomataStathmon(r), FILTRA = filtraStatikon(r), koina = koinaStoixeia(r), polla = r.ktiria.length > 1;
   const tou = k => MONTELO[montela(k)] ?? MONTELO.agnosto;
   const simaMelous = m => sima(doc, m.katastasi === 'entaxei' ? tou(m.ktirio).entaxei : KATASTASEIS[m.katastasi]);
@@ -129,6 +139,14 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
     e.append(...s.simeioseis.map(k => st(doc, 'small', null, k)));
     return e;
   }
+
+  /** Ένας σύνδεσμος για κάθε φύλλο οπλισμού του μέλους, με αριθμό μόνο όταν είναι πολλά. */
+  const prosFylla = m => (fylla.get(m.id) ?? []).map((f, i, l) => {
+    const a = st(doc, 'a', 'k-btn k-btn--pykno sk-fyllo', `Φύλλο οπλισμού${l.length > 1 ? ` ${i + 1}` : ''}`);
+    a.href = `leptomereies.html?${new URLSearchParams({ ergo, sxedio: f.id })}`;
+    a.setAttribute('aria-label', `Φύλλο οπλισμού: ${m.melos}, ${pou(m)}, ${f.titlos}`);
+    return a;
+  });
 
   // ---------- α. ένα κτίριο, μία ματιά ----------
   const simansi = st(doc, 'p', 'sk-simansi');
@@ -157,7 +175,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
     for (const m of meli) {
       const li = st(doc, 'li'), t = st(doc, 'p'), k = st(doc, 'div');
       t.append(st(doc, 'strong', null, m.melos), st(doc, 'span', null, ` · ${EIDI[m.eidos].etiketa} · ${pou(m)}`));
-      k.append(t, ...keimena(m).map(x => st(doc, 'p', null, x)));
+      k.append(t, ...keimena(m).map(x => st(doc, 'p', null, x)), ...prosFylla(m));
       li.append(k, sto3d(m, 'Δείξ\u2019 το στο 3D'));
       ul.append(li);
     }
@@ -211,7 +229,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
       b.setAttribute('aria-expanded', 'false');
       b.setAttribute('aria-label', `${m.melos}, ${pou(m)}: όλοι οι έλεγχοι`);
       const kelia = [[b, st(doc, 'small', null, [EIDI[m.eidos].etiketa, polla && m.ktirio, m.voithitiko && 'βοηθητικό'].filter(Boolean).join(' · '))], [st(doc, 'span', null, grafi(m.diatomi_cm))], [st(doc, 'span', null, grafi(m.skyrodema))],
-        [st(doc, 'span', null, oplismosKeimeno(m))], [st(doc, 'span', null, keimenoDysmenesterou(m))], [simaMelous(m)], [sto3d(m, '3D')]];
+        [st(doc, 'span', null, oplismosKeimeno(m)), ...prosFylla(m)], [st(doc, 'span', null, keimenoDysmenesterou(m))], [simaMelous(m)], [sto3d(m, '3D')]];
       kelia.forEach((x, n) => {
         const c = st(doc, n ? 'td' : 'th');
         if (n) c.dataset.etiketa = STILES[n]; else c.scope = 'row';

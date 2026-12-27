@@ -3,9 +3,14 @@
 // Μόνο καθαρές συναρτήσεις: χωρίς DOM, χωρίς δίκτυο.
 //
 // kataskevi: { synergeia: [κλειδιά], katigoria, ktiria: ['Α', …], orofoi: ['-1', '0', '1', …, 'st'] (κενό = όλοι), thesi,
+//              katoikia: null | 'Α-1.01' (φύλλο που αφορά μία κατοικία),
+//              meli: [] | [id μέλους του statika.json] (φύλλο οπλισμού: ποια μέλη δείχνει, για τον σύνδεσμο από τα «Στατικά»),
 //              montela: [{ ktirio, arxeio, sha256 }] (από ποιο IFC βγήκε, ίδιο σχήμα με το pigi.ktiria του 3D, ADR-0026),
 //              kokkina: null = δεν ξέρουμε | [{ poios: ποιος απαντά ή null, plithos }] (οι κόκκινες σημειώσεις του φύλλου),
+//              sto3d: [] = χωρίς σύνδεσμο | [{ ktirio, orofos: '1' ή null, stoixeia: [GlobalId του IFC] }] (πού δείχνει το φύλλο στο 3D),
 //              egkrisi: null | { onoma, imerominia, sha256, kodikos, anatheorisi, ktiria, orofoi, thesi, klimaka } }
+
+import { ORIO_STOIXEION, einaiGlobalId } from './v3/syndesmos_stoixeiou.js';
 
 /** Είδος σχεδίου που υπάρχει μόνο για τα συνεργεία: δεν είναι μέρος της άδειας και δεν φαίνεται στα «Σχέδια άδειας». */
 export const EIDOS_KATASKEVIS = 'kataskevi';
@@ -26,7 +31,7 @@ export const SYNERGEIA = Object.freeze({
   ekskafes: 'Εκσκαφές',
 });
 
-/** Κατηγορίες στοιχείου: μία ανά σειρά κωδικών (51xx, 52xx, …)· τα καλούπια είναι χωριστή ομάδα μέσα στα 56xx. Η σειρά εδώ είναι η σειρά στη σελίδα. */
+/** Κατηγορίες στοιχείου: μία ανά σειρά κωδικών (51xx, 52xx, …)· ο οπλισμός και τα καλούπια είναι χωριστές ομάδες μέσα στα 56xx, η ενδοδαπέδια μέσα στα 57xx. Η σειρά εδώ είναι η σειρά στη σελίδα. */
 export const KATIGORIES = Object.freeze({
   koufomata: 'Κουφώματα και ρολά',
   stegi: 'Στέγη, δώμα, στεγάνωση',
@@ -34,8 +39,10 @@ export const KATIGORIES = Object.freeze({
   dapeda: 'Δάπεδα, πλακάκια, μάρμαρα',
   skales: 'Σκάλες και κάγκελα',
   mpeta: 'Σκυρόδεμα και ξυλότυποι',
+  oplismos: 'Οπλισμός',
   kaloupia: 'Καλούπια με ξύλο',
   ydraylika: 'Ύδρευση, αποχέτευση, υδρορροές',
+  endodapedia: 'Ενδοδαπέδια θέρμανση',
   ilektrologika: 'Ηλεκτρολογικά',
   perivallon: 'Περιβάλλων χώρος και εκσκαφές',
 });
@@ -52,6 +59,7 @@ export const KATASTASEIS_KATASKEVIS = Object.freeze({
 });
 
 const SHA = /^[0-9a-f]{64}$/;
+const MELOS = /^\S{1,80}$/;   // ίδιο με το id μέλους του statika-koina.js
 const EKDOSI = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,19}$/u;   // μία λέξη: γράφεται σε πεδίο που δεν μετρά στο αποτύπωμα, άρα δεν χωρά σημείωση ή διάσταση
 const OROFOS = /^(?:-?\d{1,2}|st)$/;
 const PROXEIRI = /^P\d{2}(?:\.\d{1,2})?$/;   // ISO 19650-2: P = προκαταρκτική, C = συμβατική αναθεώρηση
@@ -110,6 +118,9 @@ const egkyraMontela = l => Array.isArray(l) && l.length > 0 && l.every(m => keim
   && new Set(l.map(m => m.ktirio)).size === l.length;
 /** Κόκκινες σημειώσεις ανά άτομο που τις απαντά: κάθε ένας μία φορά, και μία εγγραφή για όσες δεν έχει οριστεί ποιος (null). */
 const egkyraKokkina = l => lista(l.map(k => k?.poios), v => v === null || keimeno(v, 60)) && l.every(k => Number.isInteger(k.plithos) && k.plithos > 0);
+/** Τα μέρη που δείχνει το φύλλο στο 3D: κάθε κτίριο και όροφος μία φορά, με στοιχεία που διαλέγει ένας σύνδεσμος μαζί. */
+const egkyraSto3d = (l, ktiria) => lista(l.map(m => `${m?.ktirio}/${m?.orofos ?? ''}`), () => true) && l.every(m => Array.isArray(ktiria) && ktiria.includes(m?.ktirio)
+  && (m.orofos == null || (typeof m.orofos === 'string' && OROFOS.test(m.orofos))) && lista(m.stoixeia, einaiGlobalId) && m.stoixeia.length > 0 && m.stoixeia.length <= ORIO_STOIXEION);
 const montelo = ({ ktirio, arxeio, sha256, ekdosi }) => ({ ktirio, arxeio, sha256, ...(ekdosi && { ekdosi }) });
 const idiaKtiria = (a, b) => egkyraMontela(a) && egkyraMontela(b) && kleidiTimis(a.map(m => m.ktirio)) === kleidiTimis(b.map(m => m.ktirio));
 
@@ -170,13 +181,21 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   if (typeof k !== 'object' || Array.isArray(k)) { lathos('kataskevi: δεν είναι αντικείμενο'); return null; }
   const leipei = s.katastasi === 'leipei', e = { synergeia: k.synergeia, katigoria: k.katigoria, ktiria: k.ktiria,
     orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], apotypoma: k.apotypoma ?? null, egkrisi: null,
-    kokkina: k.kokkina ?? null };
+    kokkina: k.kokkina ?? null, sto3d: k.sto3d ?? [], katoikia: k.katoikia ?? null, meli: k.meli ?? [] };
   const gnosto = pinakas => v => typeof v === 'string' && Object.hasOwn(pinakas, v);
   if (!lista(e.synergeia, gnosto(SYNERGEIA)) || !e.synergeia.length) lathos(`kataskevi.synergeia: θέλει λίστα από τα ${Object.keys(SYNERGEIA).join(', ')}`);
   if (!gnosto(KATIGORIES)(e.katigoria)) lathos(`kataskevi.katigoria: θέλει ένα από τα ${Object.keys(KATIGORIES).join(', ')}`);
   if (!lista(e.ktiria, v => keimeno(v, 20)) || !e.ktiria.length) lathos('kataskevi.ktiria: θέλει λίστα με ένα ή περισσότερα κτίρια');
   if (!lista(e.orofoi, v => typeof v === 'string' && OROFOS.test(v))) lathos('kataskevi.orofoi: θέλει λίστα από -1, 0, 1, …, st (κενή = όλοι οι όροφοι)');
   if (e.thesi === null ? !leipei : !keimeno(e.thesi, 300)) lathos('kataskevi.thesi: θέλει κείμενο έως 300 χαρακτήρες (πού βρίσκεται η λεπτομέρεια)');
+  if (e.katoikia !== null && !keimeno(e.katoikia, 20)) {   // πληροφορία, όπως το kokkina: το φύλλο μένει, χωρίς κατοικία
+    lathosEgkrisis('kataskevi.katoikia: θέλει κείμενο έως 20 χαρακτήρες, ή null');
+    e.katoikia = null;
+  }
+  if (!lista(e.meli, v => typeof v === 'string' && MELOS.test(v)) || (leipei && e.meli.length)) {   // πληροφορία: το φύλλο μένει, χωρίς σύνδεσμο από τα «Στατικά»
+    lathosEgkrisis('kataskevi.meli: θέλει λίστα από id μελών των στατικών, το καθένα μία φορά (κενή σε σχέδιο που λείπει)');
+    e.meli = [];
+  } else e.meli = [...e.meli];
   const montela = Array.isArray(e.montela) ? e.montela : null;
   if (!montela || (leipei ? montela.length : !montela.length)) {
     lathos(leipei ? 'kataskevi.montela: σχέδιο που λείπει δεν έχει μοντέλο' : 'kataskevi.montela: θέλει το IFC από το οποίο βγήκε το σχέδιο');
@@ -195,6 +214,10 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
     lathosEgkrisis(`kataskevi.kokkina: ${leipei ? 'σχέδιο που λείπει δεν έχει κόκκινες σημειώσεις' : 'θέλει null ή λίστα από { poios: κείμενο έως 60 ή null, plithos: ακέραιος από 1 }, κάθε poios μία φορά'}`);
     e.kokkina = null;
   } else if (e.kokkina) e.kokkina = e.kokkina.map(({ poios, plithos }) => ({ poios, plithos }));
+  if (!Array.isArray(e.sto3d) || (leipei && e.sto3d.length) || !egkyraSto3d(e.sto3d, e.ktiria)) {   // πληροφορία, όπως το kokkina: το φύλλο μένει χωρίς σύνδεσμο
+    lathosEgkrisis(`kataskevi.sto3d: ${leipei ? 'σχέδιο που λείπει δεν δείχνει στο 3D' : `θέλει λίστα από { ktirio: ένα από τα ktiria, orofos: -1, 0, 1, …, st ή null, stoixeia: 1 έως ${ORIO_STOIXEION} GlobalId }, κάθε κτίριο και όροφο μία φορά`}`);
+    e.sto3d = [];
+  } else e.sto3d = e.sto3d.map(({ ktirio, orofos = null, stoixeia }) => ({ ktirio, orofos, stoixeia: [...stoixeia] }));
   const egkrisi = k.egkrisi ?? null;
   if (leipei) {
     if (egkrisi !== null) lathosEgkrisis('kataskevi.egkrisi: σχέδιο που λείπει δεν εγκρίνεται');
