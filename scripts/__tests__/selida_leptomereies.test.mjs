@@ -314,7 +314,10 @@ async function meArgo3D(trexe) {
       };
     }` });
     const origin = await s.trexe('return location.origin;');
-    const anoixe = argei => s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=k1&argei=${argei}` });
+    const anoixe = async argei => {
+      await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=k1&argei=${argei}` });
+      await s.perimene(`document.readyState !== 'loading'`, 'η σελίδα διαβάστηκε ολόκληρη');   // πριν από αυτό το #fyllo μπορεί να μην υπάρχει
+    };
     /** Η σελίδα γυρίζει στο προσκήνιο ώρα μετά, και το ευρετήριο του 3D κάνει τώρα τόσα δευτερόλεπτα. */
     const xypna = argei => s.trexe(`window.argei = ${argei}; window.kratei = ${argei > 20}; window.lipseis = { d3: 0, eftasan: 0, sxedia: 0 }; window.ora += 10 * 60_000; document.dispatchEvent(new Event('visibilitychange'));`);
     const afise = () => s.trexe('window.kratei = false;');
