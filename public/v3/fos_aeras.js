@@ -342,7 +342,10 @@ export const KLEIDI_FOS_AERA = 'fos_aeras';
  */
 export async function fortoseFosAera(pigi, { sha256 = null, shaEuretiriou = null } = {}) {
   let t;
-  try { t = await pigi(KLEIDI_FOS_AERA); } catch (e) { if (/λείπει από τη βάση/.test(String(e?.message))) return null; throw e; }
+  try { t = await pigi(KLEIDI_FOS_AERA); } catch (e) { 
+    if (/λείπει από τη βάση/.test(String(e?.message))) return null;
+    throw Object.assign(new Error(String(e?.message ?? e), { cause: e }), { diktyo: !(e instanceof SyntaxError) });   // diktyo: η βάση δεν απάντησε, δεν ξέρουμε καν αν υπάρχει μελέτη
+  }
   if (typeof t?.json !== 'string') throw new Error('φωτισμός και αερισμός: άγνωστη μορφή στη βάση');
   const h = await sha256?.(new TextEncoder().encode(t.json));
   if (h && h !== t.sha) throw new Error('φωτισμός και αερισμός: τα δεδομένα δεν ήρθαν ακέραια (sha256)');

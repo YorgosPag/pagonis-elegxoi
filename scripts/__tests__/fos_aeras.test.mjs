@@ -175,9 +175,10 @@ describe('έκδοση και ακεραιότητα', () => {
     const sha256 = async b => createHash('sha256').update(b).digest('hex');
     const json = JSON.stringify(enomena()), sha = createHash('sha256').update(json).digest('hex');
     assert.equal(await F.fortoseFosAera(async () => { throw new Error('λείπει από τη βάση ο όροφος fos_aeras του μοντέλου 3D'); }, { sha256 }), null);
-    await assert.rejects(F.fortoseFosAera(async () => { throw new Error('δίκτυο'); }, { sha256 }), /δίκτυο/);
+    await assert.rejects(F.fortoseFosAera(async () => { throw new Error('δίκτυο'); }, { sha256 }), e => e.message === 'δίκτυο' && e.diktyo === true);
+    await assert.rejects(F.fortoseFosAera(async () => JSON.parse('{'), { sha256 }), e => e.diktyo === false, 'ήρθε, αλλά αλλοιωμένο');
     assert.equal(Object.keys((await F.fortoseFosAera(async () => ({ sha, json }), { sha256, shaEuretiriou: sha })).xoroi).length, 4);
-    await assert.rejects(F.fortoseFosAera(async () => ({ sha, json: json.replace('8.8', '9.8') }), { sha256 }), /ακέραια/);
+    await assert.rejects(F.fortoseFosAera(async () => ({ sha, json: json.replace('8.8', '9.8') }), { sha256 }), e => /ακέραια/.test(e.message) && !e.diktyo);
     await assert.rejects(F.fortoseFosAera(async () => ({ sha, json }), { sha256, shaEuretiriou: SHA_X }), e => /ανέβηκε νέα έκδοση.*ανανέωσε τη σελίδα/.test(e.message) && !/ακέραια/.test(e.message));
     await assert.rejects(F.fortoseFosAera(async () => ({ sha, json: '{"ekdosi_sximatos":1}' })), /έκδοση σχήματος 1/);
   });

@@ -318,6 +318,9 @@ export function fosAeras3d(ctx) {
 
   if (energo) {
     ctx.ev?.on?.('orofoi', enimerose);
+    // Ο χρήστης άναψε ή έσβησε Ήλιο / Νύχτα με ανοιχτό χρωματισμό: ο Ήλιος που ίσχυε πριν δεν ξανανάβει στο κλείσιμο, και χωρίς
+    // Ήλιο το μοντέλο ξαναγίνεται ημιδιάφανο, αλλιώς κρύβει τους χώρους
+    ctx.ev?.on?.('fotismos', e => { if (!sxima) return; iliosPrin = false; if (e?.tropos !== 'ilios') ctx.emfanisi?.xanaProsorini?.(); });
     ctx.ev?.on?.('kanones', e => { if (e?.ypomnima?.length) katharise(); });   // άλλος χρωματισμός πήρε τη θέση
   }
 

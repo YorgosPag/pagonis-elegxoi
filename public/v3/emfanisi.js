@@ -20,7 +20,8 @@ const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = �
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
 
 export function emfanisi(ctx) {
-  let tropos = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0], xristi = null;   // xristi: η προβολή του χρήστη όσο ισχύει προσωρινή
+  let tropos = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0], xristi = null, zitoumeni = null;   // xristi: η προβολή του χρήστη όσο ισχύει προσωρινή
+  // zitoumeni: η προσωρινή που ζητά ένα ανοιχτό εργαλείο. Ο Ήλιος και η Νύχτα μόνο τη διακόπτουν· την ακυρώνει επιλογή του χρήστη
   // uXarti: rgb + λειτουργία (0 = το χρώμα του υλικού, 1 = επίπεδο χρώμα, 2 = με σκίαση) · uEpilA: ελάχιστη αδιαφάνεια επιλεγμένου
   const uniforms = { uXarti: { value: new THREE.Vector4(1, 1, 1, 0) }, uEpilA: { value: 0 } };
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
@@ -196,11 +197,13 @@ export function emfanisi(ctx) {
     /** X-ray χωρίς απομόνωση: όλα ημιδιάφανα, και το γέμισμα της τομής (gemisma.js). */
     get diafanes() { return tropos === 'xray' && !ctx.oratotita.apomonosi; },
     get adiafaneiaTomis() { return this.diafanes ? XRAY.tomi : 1; },
-    /** Αλλαγή προβολής· χωρίς όρισμα, ή με άγνωστο, απλώς επιστρέφει την τρέχουσα. */
-    api(t) {
-      if (TROPOI.includes(t) && (t !== tropos || xristi !== null)) { tropos = t; xristi = null; efarmogi(); ctx.ev.emit('emfanisi', tropos); }
+    /** Αλλαγή προβολής· χωρίς όρισμα, ή με άγνωστο, απλώς επιστρέφει την τρέχουσα. fotismos: την αλλάζει ο Ήλιος ή η Νύχτα (ilios_ui.js), όχι ο χρήστης. */
+    api(t, { fotismos = false } = {}) {
+      if (TROPOI.includes(t) && (t !== tropos || xristi !== null)) { tropos = t; xristi = null; if (!fotismos) zitoumeni = null; efarmogi(); ctx.ev.emit('emfanisi', tropos); }
       return tropos;
     },
+    /** Η προβολή που διάλεξε ο χρήστης, και όσο φαίνεται η προσωρινή: αυτή αποθηκεύει όποιος θα τη γυρίσει μετά. */
+    get tisXristi() { return xristi ?? tropos; },
     /**
      * Προβολή που τη θέλει ένα εργαλείο όσο είναι ανοιχτό (όπως το «Temporary View» του Revit)· null = γυρίζει η προβολή του χρήστη.
      * Χωρίς γεγονός «emfanisi»: η σελίδα δεν τη γράφει στον σύνδεσμο, άρα δεν μένει μετά από ανανέωση. Αν ο χρήστης διάλεξε προβολή στο
@@ -208,9 +211,12 @@ export function emfanisi(ctx) {
      */
     prosorini(t) {
       const isxye = xristi !== null;
+      zitoumeni = t;
       if (t === null) { if (isxye) { tropos = xristi; xristi = null; efarmogi(); } return isxye; }
       xristi ??= tropos; tropos = t; efarmogi();
       return true;
     },
+    /** Ο Ήλιος ή η Νύχτα διέκοψε την προσωρινή και άλλαξε πάλι: ξαναμπαίνει, αν το εργαλείο τη ζητά ακόμη. → true αν μπήκε. */
+    xanaProsorini() { return zitoumeni !== null && xristi === null && this.prosorini(zitoumeni); },
   };
 }

@@ -13,6 +13,8 @@ const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const { fosAeras3d } = await import('../../public/v3/fos_aeras_3d.js');
 const { xoroi3d } = await import('../../public/v3/xoroi3d.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
+const { emfanisi } = await import('../../public/v3/emfanisi.js');
+const { iliosUI } = await import('../../public/v3/ilios_ui.js');
 const { enose, KATASTASEIS } = await import('../../public/v3/fos_aeras.js');
 
 const S = gid('SALONI'), L = gid('LOUTRO'), K = gid('SKALA'), A = gid('APOTHIKI'), X = gid('XORIS');
@@ -220,6 +222,50 @@ test('Νύχτα που άναψε ο χρήστης με ανοιχτό χρω�
     await fa.vale('ola'); ctx.ilios.api.tropos('nyxta'); log.length = 0;
     fa.katharise();
     assert.deepEqual([ctx.ilios.api.tropos(), emf(), log.filter(x => /^ilios/.test(x))], ['nyxta', 'skiasi', []], arxi);
+  }
+});
+
+/** Τα ΑΛΗΘΙΝΑ emfanisi.js και ilios_ui.js γύρω από τον χρωματισμό. syndesmos(): η προβολή που γράφει η σελίδα στον σύνδεσμο (γεγονός «emfanisi»). */
+function meAlithinoIlio(arxiki) {
+  const { ctx, fa } = neo();
+  let syndesmos = arxiki;
+  ctx.ev.on('emfanisi', t => { syndesmos = t; });
+  for (const r of ctx.FL.values()) r.meshes = [];
+  Object.assign(ctx, { oratotita: { apomonosi: false }, realistiki: { energi: false, energo() {}, oriseIlio() {} }, fota: [{ intensity: 1 }, { intensity: 1 }] });
+  Object.assign(ctx.r, { emfanisi: arxiki, geo: { lat: 40, lon: 20 } });
+  ctx.emfanisi = emfanisi(ctx); ctx.ilios = iliosUI(ctx);
+  const fos = t => ctx.ilios.api.tropos(t), VIMATA = {
+    anoigma: () => fa.vale('ola'), kleisimo: () => fa.katharise(), ilios: () => fos('ilios'), nyxta: () => fos('nyxta'), svisimo: () => fos('kanoniko'),
+    syrma: () => ctx.emfanisi.api('syrma'),   // ο χρήστης διαλέγει προβολή
+  };
+  return { ctx, katastasi: () => [ctx.emfanisi.api(), syndesmos, fos()], trexe: async s => { for (const v of s.split(' ')) { assert.ok(VIMATA[v], v); await VIMATA[v](); } } };
+}
+
+test('αληθινός Ήλιος και Νύχτα γύρω από τον χρωματισμό: στο τέλος πάντα η προβολή του χρήστη, και στον σύνδεσμο', async () => {
+  for (const arxiki of ['skiasi', 'grammes', 'syrma', 'realistiki', 'xray']) for (const s of [
+    'anoigma ilios svisimo kleisimo', 'anoigma ilios kleisimo svisimo', 'anoigma nyxta svisimo kleisimo', 'anoigma nyxta kleisimo svisimo',
+    'anoigma nyxta ilios svisimo kleisimo', 'anoigma nyxta ilios kleisimo svisimo', 'anoigma ilios svisimo ilios svisimo kleisimo kleisimo',
+    'ilios anoigma kleisimo svisimo', 'ilios anoigma ilios svisimo kleisimo', 'ilios anoigma nyxta kleisimo svisimo', 'nyxta anoigma kleisimo svisimo', 'nyxta anoigma svisimo kleisimo',
+    'anoigma ilios anoigma svisimo kleisimo anoigma kleisimo',
+  ]) {
+    const { katastasi, trexe } = meAlithinoIlio(arxiki);
+    await trexe(s);
+    assert.deepEqual(katastasi(), [arxiki, arxiki, 'kanoniko'], `${arxiki}: ${s}`);
+  }
+});
+
+test('αληθινός Ήλιος και Νύχτα με ανοιχτό χρωματισμό: χωρίς Ήλιο το μοντέλο μένει ημιδιάφανο, εκτός αν ο χρήστης διάλεξε άλλη προβολή', async () => {
+  const meta = async (arxiki, s) => { const { katastasi, trexe } = meAlithinoIlio(arxiki); await trexe(s); return katastasi(); };
+  for (const arxiki of ['skiasi', 'realistiki']) {
+    assert.deepEqual(await meta(arxiki, 'anoigma ilios'), ['realistiki', 'realistiki', 'ilios'], arxiki);
+    assert.deepEqual(await meta(arxiki, 'anoigma ilios svisimo'), ['xray', arxiki, 'kanoniko'], arxiki);
+    assert.deepEqual(await meta(arxiki, 'anoigma nyxta svisimo'), ['xray', arxiki, 'kanoniko'], arxiki);
+    assert.deepEqual(await meta(arxiki, 'anoigma ilios nyxta'), ['xray', 'skiasi', 'nyxta'], arxiki);
+    assert.deepEqual(await meta(arxiki, 'anoigma nyxta kleisimo'), ['skiasi', arxiki === 'realistiki' ? 'skiasi' : arxiki, 'nyxta'], `${arxiki}: η Νύχτα μένει, ποτέ με ρεαλιστική`);
+    assert.deepEqual(await meta(arxiki, 'ilios anoigma kleisimo'), ['realistiki', 'realistiki', 'ilios'], `${arxiki}: ο Ήλιος που ίσχυε πριν γυρίζει`);
+    for (const s of ['anoigma syrma kleisimo', 'anoigma ilios syrma', 'anoigma ilios syrma kleisimo', 'ilios anoigma syrma kleisimo', 'anoigma syrma ilios svisimo', 'anoigma syrma ilios svisimo kleisimo']) {
+      assert.deepEqual(await meta(arxiki, s), ['syrma', 'syrma', 'kanoniko'], `${arxiki}: ${s}`);
+    }
   }
 });
 

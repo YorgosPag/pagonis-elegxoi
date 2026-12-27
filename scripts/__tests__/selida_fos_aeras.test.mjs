@@ -159,6 +159,19 @@ test('μελέτη μεζονέτας: κάθε χώρος γράφει τον �
   } finally { await s.kleise(); }
 });
 
+test('μελέτη: αλλοιωμένα δεδομένα φωτισμού / αερισμού φαίνονται ως σφάλμα στην καρτέλα· βάση που δεν απάντησε, καμία καρτέλα', EPILOGES, async () => {
+  for (const [allo, ektos] of [['c'.repeat(64), false], [null, true]]) {
+    const kopsimo = (p, k) => (ektos && p === '/v3/fos_aeras.js' ? k.replace('t = await pigi(KLEIDI_FOS_AERA);', `throw new Error('Client is offline');`) : k);
+    const s = await anoixeMeleti(390, meMeleti, kopsimo, { vasi: v => valeFosAera(v, { allo }) });
+    try {
+      for (const telos = Date.now() + 20_000; !dikaMas(s).length && Date.now() < telos;) await s.trexe('await new Promise(r => setTimeout(r, 100));');
+      assert.equal(dikaMas(s).length, 1); assert.match(dikaMas(s)[0], ektos ? /Client is offline/ : /ακέραια \(sha256\)/);
+      assert.equal(await s.trexe(`return !!document.querySelector('${KARTELA}');`), !ektos);
+      if (!ektos) { await s.klik(KARTELA); assert.match(await s.trexe(`return document.querySelector('#tbl').textContent;`), /ακέραια \(sha256\)/); }
+    } finally { await s.kleise(); }
+  }
+});
+
 test('μελέτη χωρίς δεδομένα φωτισμού / αερισμού: καμία καρτέλα, κανένα μήνυμα', EPILOGES, async () => {
   const s = await anoixeMeleti(390);
   try {

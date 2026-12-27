@@ -8,7 +8,7 @@ const { emfanisi } = await import('../../public/v3/emfanisi.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 
 function neo(arxiki) {
-  const ev = new Gegonota(), gegonota = [], ctx = { r: { emfanisi: arxiki }, FL: new Map(), oratotita: { apomonosi: false }, ev, zitaSxediasi() {} };
+  const ev = new Gegonota(), gegonota = [], ctx = { r: { emfanisi: arxiki }, FL: new Map(), oratotita: { apomonosi: false }, ev, zitaSxediasi() {}, realistiki: { energi: false, energo() {} } };
   ev.on('emfanisi', t => gegonota.push(t));
   return { e: emfanisi(ctx), gegonota };
 }
@@ -28,6 +28,18 @@ test('προβολή που διαλέγει ο χρήστης στο μεταξ
     e.prosorini('xray'); e.api(t);
     assert.deepEqual([e.prosorini(null), e.api(), gegonota], [false, t, [t]], t);
   }
+});
+
+test('ο Ήλιος διακόπτει την προσωρινή και μετά ξαναμπαίνει· επιλογή του χρήστη την ακυρώνει· η προβολή του χρήστη διαβάζεται πάντα', () => {
+  const { e, gegonota } = neo('grammes'), fos = { fotismos: true };
+  e.prosorini('xray');
+  assert.deepEqual([e.api(), e.tisXristi, e.xanaProsorini()], ['xray', 'grammes', false], 'ισχύει ήδη');
+  e.api('realistiki', fos); e.api('grammes', fos);
+  assert.deepEqual([e.api(), e.xanaProsorini(), e.api(), e.tisXristi, gegonota], ['grammes', true, 'xray', 'grammes', ['realistiki', 'grammes']]);
+  e.api('realistiki', fos); e.prosorini(null); e.api('grammes', fos);
+  assert.equal(e.xanaProsorini(), false, 'το εργαλείο έκλεισε όσο ίσχυε ο Ήλιος');
+  e.prosorini('xray'); e.api('syrma');
+  assert.deepEqual([e.xanaProsorini(), e.api(), e.tisXristi], [false, 'syrma', 'syrma']);
 });
 
 test('δεύτερη προσωρινή: το κλείσιμο γυρίζει στου χρήστη, όχι στην πρώτη προσωρινή', () => {

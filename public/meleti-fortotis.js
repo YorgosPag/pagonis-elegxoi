@@ -136,7 +136,8 @@ async function stiseFosAera(akinito, meleti) {
   let d;
   try { d = await F.fortoseFosAera(window.MELETI3D.pigi, { sha256: sha256hex }); } catch (e) {
     console.warn('φωτισμός και αερισμός:', e);
-    kartelaFosAera(document, { ...thesi, sfalma: e?.message ?? String(e) });   // αλλοιωμένα ή χωρίς σύνδεση: φαίνεται, δεν σιωπά
+    // αλλοιωμένα ή άγνωστη μορφή: φαίνεται, δεν σιωπά. Χωρίς σύνδεση δεν ξέρουμε αν το έργο έχει μελέτη: καμία καρτέλα
+    if (!e?.diktyo) kartelaFosAera(document, { ...thesi, sfalma: e?.message ?? String(e) });
     return;
   }
   if (!d) return;
