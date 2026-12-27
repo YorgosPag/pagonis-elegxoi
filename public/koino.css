@@ -369,6 +369,8 @@
 .k-ep-tk .v3-eik,.k-ep-v .v3-eik,.k-ep-kl{width:16px;height:16px;flex:none}
 .k-ep-xr{flex:none;width:12px;height:12px;border:1px solid var(--shade-40);border-radius:var(--r-sm)}
 .k-ep-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.k-ep-ypo{font-weight:var(--fw-semibold)}
+.k-ep-metr{display:block;color:var(--mute);font-weight:var(--fw-regular);font-size:var(--fs-xs)}
 .k-ep-k>kbd{flex:none;color:var(--mute);font:var(--fw-regular) var(--fs-xs)/1 var(--font)}
 .k-ep-k:hover,.k-ep-ck:hover,.k-ep-velos:hover,.k-ep-mono:hover{background:var(--hover)}
 .k-ep-k:focus-visible,.k-ep-ck:focus-visible,.k-ep-velos:focus-visible,.k-ep-mono:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}

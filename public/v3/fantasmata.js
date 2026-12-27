@@ -32,6 +32,7 @@
 //
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
+import { xorisSynoda } from './synodeutika.js';
 import { idioPlegma } from './rolo_parametriko.js';
 
 /**
@@ -335,7 +336,7 @@ export function fantasmata(ctx) {
   }
 
   // όροφος που φαίνεται ήδη (επίπεδα μεζονέτας μαζί, ADR-0023) δεν δείχνεται και ως φάντασμα
-  const panw = () => (energo ? orofoiFantasmatos(ctx.SEIRA, ctx.orofos, ctx.leitourgia, tropos).filter(id => !ctx.mazi?.length || !ctx.oratoi().includes(id)) : []);
+  const panw = () => (energo ? orofoiFantasmatos(xorisSynoda(ctx.SEIRA, ctx.synoda), ctx.orofos, ctx.leitourgia, tropos).filter(id => !ctx.mazi?.length || !ctx.oratoi().includes(id)) : []);
 
   /**
    * Ποιοι όροφοι δείχνονται με όλες τις ακμές (akmesTora) και, για τους υπόλοιπους, οι πίσω πλευρές του περιγράμματος για

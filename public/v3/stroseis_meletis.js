@@ -9,6 +9,8 @@
 // αλλιώς ταύτιση δωματίου με δωμάτιο (rooms[].global_id ↔ IfcSpace των δωματίων του GLB χώρων)· αλλιώς ευθυγράμμιση του
 // κέντρου των χώρων της μελέτης με το κέντρο του χώρου του ακινήτου στο μοντέλο (bb του IfcSpace).
 
+import { idioKtirio } from './lista_akiniton.js';
+
 export const PROEPILOGES = Object.freeze({ anaMetro: 100 });
 
 export const MINIMATA_EKDOSIS = Object.freeze({
@@ -19,6 +21,9 @@ export const MINIMATA_EKDOSIS = Object.freeze({
   agnostiMontelo: (ifc, sha, eggrafo) =>
     `Δεν επιβεβαιώνεται η έκδοση: το 3D (${eggrafo || 'μοντέλο'}) δεν δηλώνει sha256 της πηγής του· η μελέτη βγήκε από` +
     ` ${ifc || 'IFC'} (sha256 ${sha.slice(0, 12)}…).`,
+  agnostoKtirio: (ifc, sha, ktirio) =>
+    `Δεν επιβεβαιώνεται η έκδοση: το 3D δεν δηλώνει έγκυρα από ποιο IFC βγήκε το κτίριο${ktirio ? ` ${ktirio}` : ' της μελέτης'}· η μελέτη` +
+    ` βγήκε από ${ifc || 'IFC'} (sha256 ${sha.slice(0, 12)}…).`,
   agnostiMeleti: 'Δεν επιβεβαιώνεται η έκδοση: η μελέτη δηλώνει πηγή IFC, αλλά το sha256 της δεν είναι έγκυρο.',
   // ΜΕΛ-ΕΚΔ-02: πληροφορία, όχι προειδοποίηση. Μένει μόνο ως προστασία για παλιά δεδομένα της βάσης: το ανέβασμα δεν
   // δέχεται πια μελέτη χωρίς πηγή IFC (ADR-0002, scripts/pigi_meletis.mjs)
@@ -29,13 +34,30 @@ export const MINIMATA_EKDOSIS = Object.freeze({
 /** Το sha256 με μικρά γράμματα, ή null αν δεν είναι 64 δεκαεξαδικά ψηφία. Το ίδιο ελέγχει και το ανέβασμα των μελετών. */
 export const sha256Egkyro = x => (typeof x === 'string' && /^[0-9a-f]{64}$/i.test(x.trim()) ? x.trim().toLowerCase() : null);
 
+const keimenoI = x => (typeof x === 'string' && x.trim() ? x.trim() : null);
+
+/**
+ * Η πηγή της γεωμετρίας ενός κτιρίου στο ευρετήριο του 3D (ADR-0026). → {arxeio, sha256} ή null.
+ * pigi.ktiria = [{ktirio, arxeio, sha256}]: ένα IFC ανά κτίριο, όταν το 3D ενώνει πολλά. Ακριβώς μία εγγραφή για το
+ * κτίριο και έγκυρο sha256, αλλιώς null: ποτέ το sha256 άλλου κτιρίου ούτε το pigi.sha256.
+ */
+export function pigiKtiriou(ktiria, ktirio) {
+  const k = keimenoI(ktirio);
+  if (!k || !Array.isArray(ktiria)) return null;
+  const dikes = ktiria.filter(x => keimenoI(x?.ktirio) && idioKtirio(x.ktirio, k));
+  const sha256 = dikes.length === 1 ? sha256Egkyro(dikes[0].sha256) : null;
+  return sha256 ? { arxeio: keimenoI(dikes[0].arxeio), sha256 } : null;
+}
+
 /**
  * Έλεγχος έκδοσης μοντέλου: το sha256 του IFC της μελέτης (paragogi.sha256_ifc) απέναντι στην πηγή του ευρετηρίου του 3D
  * (montelo_3d_index: μόνο pigi.sha256, το IFC της γεωμετρίας· το pigi_ifc είναι το IFC του εμπλουτισμού, ΑΝΕΒ-ΑΡΘ-01). → {katastasi: 'idia' | 'alli' | 'agnosti' | 'xeiropoiiti', minima}.
  * 'xeiropoiiti' (ΜΕΛ-ΕΚΔ-02, ISO 19650: προέλευση της πληροφορίας ως πληροφορία): η μελέτη δεν δηλώνει καθόλου πηγή IFC
  * (χωρίς paragogi ή χωρίς paragogi.sha256_ifc)· 'agnosti': δηλώνει, αλλά άκυρα, ή το 3D δεν δηλώνει τη δική του πηγή.
+ * ADR-0026: όταν το ευρετήριο έχει pigi.ktiria, συγκρίνεται μόνο το IFC του κτιρίου της μελέτης (`ktirio`, από το
+ * ktirioAkinitou του lista_akiniton.js)· κτίριο εκτός λίστας, διπλό ή με άκυρη εγγραφή ⇒ 'agnosti'.
  */
-export function elegxosEkdosis(paragogi, euretirio) {
+export function elegxosEkdosis(paragogi, euretirio, ktirio = null) {
   const dilomeno = paragogi?.sha256_ifc;
   if (dilomeno == null || (typeof dilomeno === 'string' && !dilomeno.trim())) {
     return { katastasi: 'xeiropoiiti', minima: MINIMATA_EKDOSIS.xeiropoiiti };
@@ -43,8 +65,10 @@ export function elegxosEkdosis(paragogi, euretirio) {
   const m = sha256Egkyro(dilomeno);
   if (!m) return { katastasi: 'agnosti', minima: MINIMATA_EKDOSIS.agnostiMeleti };
   const p = euretirio?.pigi ?? {};
-  const s = sha256Egkyro(p.sha256);
-  const eggrafo = p.eggrafo ?? null;
+  const anaKtirio = p.ktiria !== undefined, dikia = anaKtirio ? pigiKtiriou(p.ktiria, ktirio) : null;
+  if (anaKtirio && !dikia) return { katastasi: 'agnosti', minima: MINIMATA_EKDOSIS.agnostoKtirio(paragogi.ifc, m, keimenoI(ktirio)) };
+  const s = dikia ? dikia.sha256 : sha256Egkyro(p.sha256);
+  const eggrafo = dikia ? dikia.arxeio : p.eggrafo ?? null;
   if (!s) return { katastasi: 'agnosti', minima: MINIMATA_EKDOSIS.agnostiMontelo(paragogi.ifc, m, eggrafo) };
   if (s === m) return { katastasi: 'idia', minima: MINIMATA_EKDOSIS.idia(m) };
   return { katastasi: 'alli', minima: MINIMATA_EKDOSIS.alli(paragogi.ifc, m, eggrafo, s) };
