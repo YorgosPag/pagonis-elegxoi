@@ -14,12 +14,12 @@ const PROTA = Object.freeze([['Katastasi', 'Κατάσταση'], ['Egkrisi', '�
 const MONADES_QTO = Object.freeze({ m: 'μ.', 'm²': 'μ²', 'm³': 'μ³' });
 const ARITHMOS = /^-?\d+(\.\d+)?$/;
 
-/** Τιμή με μονάδα: έως 3 δεκαδικά, κάτω από το 0,1 τρία σημαντικά ψηφία. Κείμενο που δεν είναι αριθμός μένει όπως είναι. */
+/** Τιμή με μονάδα: έως 3 δεκαδικά, κάτω από το 0,1 τρία σημαντικά ψηφία, ώστε μικρή τιμή να μη φαίνεται 0. Κείμενο που δεν είναι αριθμός μένει όπως είναι. */
 export function morfiMeMonada(v, monada = '', syntelestis = 1) {
   const n = typeof v === 'number' ? v : monada && typeof v === 'string' && ARITHMOS.test(v.trim()) ? Number(v) : null;
   if (n === null || !Number.isFinite(n)) return morfiTimis(v);
-  const x = n * syntelestis;
-  return morfiTimis(Number(Math.abs(x) < 0.1 ? x.toPrecision(3) : x.toFixed(3))) + (monada ? `${monada === '°' ? '' : '\u00a0'}${monada}` : '');
+  const x = n * syntelestis, r = Number(Math.abs(x) < 0.1 ? x.toPrecision(3) : x.toFixed(3)) + 0;   // + 0: το −0 γίνεται 0
+  return r.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }).replace('.', ',').replace('-', '−') + (monada ? `${monada === '°' ? '' : '\u00a0'}${monada}` : '');
 }
 
 function keimeno(omada, g) {
