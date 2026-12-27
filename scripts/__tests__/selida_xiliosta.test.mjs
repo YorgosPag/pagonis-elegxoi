@@ -57,9 +57,9 @@ test('σελίδα χιλιοστών: πίνακες, εξήγηση, CSV, ελ
     await pigaine('?ergo=ellipes', `${mesa} && document.querySelector('#pinakas table')`);
     assert.deepEqual(await s.trexe(`return [document.querySelectorAll('.xi-evrimata--leipei li').length, /Χιλιοστά ‰/.test(document.querySelector('main').innerText), document.getElementById('csv').hasAttribute('href')];`), [3, false, false]);
     await eikona('ellipes');
-    await pigaine('?ergo=adeio', `${mesa} && document.body.dataset.provoli === 'keno'`);
+    await pigaine('?ergo=adeio', `${mesa} && document.body?.dataset.provoli === 'keno'`);
     assert.equal(await s.trexe(`return document.getElementById('keno').getBoundingClientRect().height > 0 && document.getElementById('keno').innerText;`), 'Δεν έχει ανέβει ακόμη πίνακας.');
-    await pigaine('?ergo=kako', `/δεν είναι έγκυρος/.test(document.getElementById('eisodos-minima').textContent)`);
+    await pigaine('?ergo=kako', `/δεν είναι έγκυρος/.test(document.getElementById('eisodos-minima')?.textContent)`);
     assert.equal(await s.trexe(`return document.querySelectorAll('table').length;`), 0, 'αλλοιωμένο: τίποτα δεν φαίνεται');
   } finally { await s.kleise(); }
 });
