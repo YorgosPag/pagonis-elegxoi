@@ -13,32 +13,53 @@ test('emulator που τρέχει ήδη· αλλού από το CI δεν ξ�
   assert.equal(await hostEmulator({}), null);
 });
 
-test('jar: μόνο με το αποτύπωμα της λίστας, και κατεβαίνει μία φορά', async t => {
-  const f = mkdtempSync(join(tmpdir(), 'emulator-')), soma = Buffer.from('συνθετικό jar'), sosto = createHash('sha256').update(soma).digest('hex');
-  let lipseis = 0;
+/** Ψεύτικος διακομιστής: /lista και /jar. `apantiseis`: τι δίνει κάθε διεύθυνση με τη σειρά, η τελευταία μένει (αριθμός = σφάλμα HTTP, 'kopi' = κομμένη σύνδεση). */
+async function diakomistis(t, apantiseis = {}) {
+  const jar = Buffer.from('συνθετικό jar'), sha = createHash('sha256').update(jar).digest('hex'), klisis = { lista: 0, jar: 0 };
   const s = createServer((req, res) => {
-    const [, eidos, sha] = req.url.split('/'), url = `http://127.0.0.1:${s.address().port}`;
-    if (eidos === 'lista') return res.end(JSON.stringify({ database: { remoteUrl: `${url}/${sha === 'leipei' ? 'leipei' : 'jar'}`, expectedChecksumSHA256: sha === 'leipei' ? sosto : sha } }));
-    lipseis++;
-    res.writeHead(eidos === 'jar' ? 200 : 404).end(soma);
+    const eidos = req.url.slice(1), seira = apantiseis[eidos] ?? [200], a = seira[Math.min(klisis[eidos]++, seira.length - 1)];
+    if (a === 'kopi') return req.socket.destroy();
+    if (typeof a === 'string') return res.end(JSON.stringify({ database: { remoteUrl: `${url}/jar`, expectedChecksumSHA256: a } }));
+    res.writeHead(a).end(eidos === 'jar' ? jar : JSON.stringify({ database: { remoteUrl: `${url}/jar`, expectedChecksumSHA256: sha } }));
   });
   await new Promise(ok => s.listen(0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${s.address().port}`, f = mkdtempSync(join(tmpdir(), 'emulator-'));
   t.after(() => { s.close(); rmSync(f, { recursive: true, force: true }); });
-  const lista = sha => `http://127.0.0.1:${s.address().port}/lista/${sha}`;
+  return { f, jar, klisis, fere: () => fereJar(f, { lista: `${url}/lista`, anamones: [1, 2, 4, 8] }) };
+}
 
-  await assert.rejects(fereJar(f, lista('f'.repeat(64))), /έχει sha256 .*περιμέναμε f{64}/);
-  await assert.rejects(fereJar(f, lista('leipei')), /404/);
-  await assert.rejects(fereJar(f, lista('')), /δεν δίνει sha256/);
-  assert.deepEqual(readdirSync(f), [], 'ό,τι δεν έγινε δεκτό δεν γράφτηκε');
-  const jar = await fereJar(f, lista(sosto));
-  assert.deepEqual(readFileSync(jar), soma);
-  lipseis = 0;
-  await fereJar(f, lista(sosto));
-  assert.equal(lipseis, 0);
-  writeFileSync(jar, 'χαλασμένο');
-  await fereJar(f, lista(sosto));
-  assert.deepEqual([lipseis, readFileSync(jar)], [1, soma], 'χαλασμένο αρχείο ξανακατεβαίνει');
-  assert.equal(readdirSync(f).length, 1, 'κανένα προσωρινό αρχείο');
+test('jar: μόνο με το αποτύπωμα της λίστας· ό,τι δεν έγινε δεκτό δεν γράφτηκε', async t => {
+  const allo = await diakomistis(t, { lista: ['f'.repeat(64)] });
+  await assert.rejects(allo.fere(), /έχει sha256 .*περιμέναμε f{64}/);
+  assert.equal(readdirSync(allo.f).some(a => a.includes('.jar')), false);
+  assert.equal(allo.klisis.jar, 1, 'λάθος αποτύπωμα: καμία δεύτερη προσπάθεια');
+  const xoris = await diakomistis(t, { lista: [''] });
+  await assert.rejects(xoris.fere(), /δεν δίνει sha256/);
+  assert.deepEqual(readdirSync(xoris.f), []);
+});
+
+test('λίστα και jar κατεβαίνουν μία φορά, όσα τεστ κι αν τα ζητήσουν μαζί', async t => {
+  const d = await diakomistis(t), ola = await Promise.all([d.fere(), d.fere(), d.fere(), d.fere()]);
+  assert.equal(new Set(ola).size, 1);
+  assert.deepEqual(readFileSync(ola[0]), d.jar);
+  assert.deepEqual(d.klisis, { lista: 1, jar: 1 });
+  writeFileSync(ola[0], 'χαλασμένο');
+  await d.fere();
+  assert.deepEqual([d.klisis, readFileSync(ola[0])], [{ lista: 1, jar: 2 }, d.jar], 'χαλασμένο jar ξανακατεβαίνει');
+  assert.equal(readdirSync(d.f).length, 2, 'κανένα προσωρινό αρχείο, κανένα κλείδωμα');
+});
+
+test('λήψη: ξαναδοκιμάζει σε 429, 5xx και σφάλμα δικτύου, και σταματά αμέσως σε κάθε άλλο', async t => {
+  const perna = await diakomistis(t, { lista: [503, 503, 200], jar: ['kopi', 429, 200] });
+  assert.deepEqual(readFileSync(await perna.fere()), perna.jar);
+  assert.deepEqual(perna.klisis, { lista: 3, jar: 3 });
+  const pesmeno = await diakomistis(t, { lista: [503] });
+  await assert.rejects(pesmeno.fere(), /\/lista → 503 και στις 5 προσπάθειες/);
+  assert.equal(pesmeno.klisis.lista, 5);
+  const leipei = await diakomistis(t, { jar: [404] });
+  await assert.rejects(leipei.fere(), /\/jar → 404$/);
+  assert.equal(leipei.klisis.jar, 1);
+  for (const d of [pesmeno, leipei]) assert.equal(readdirSync(d.f).some(a => /kleidoma|\.jar/.test(a)), false, 'το κλείδωμα έφυγε');
 });
 
 test('κάθε τεστ κανόνων παίρνει τον emulator από εδώ: αλλιώς στο CI θα παραλειπόταν σιωπηλά', () => {

@@ -15,31 +15,59 @@ import { join } from 'node:path';
 
 const EKDOSI_CLI = 'v15.38.1';
 const LISTA = `https://raw.githubusercontent.com/firebase/firebase-tools/${EKDOSI_CLI}/src/emulator/downloadableEmulatorInfo.json`;
-const ORIO_EKKINISIS_MS = 60_000, ORIO_LIPSIS_MS = 120_000;
+const ORIO_EKKINISIS_MS = 60_000, ORIO_LIPSIS_MS = 120_000, ORIO_ANAMONIS_MS = 240_000;
+const ANAMONES_MS = Object.freeze([1000, 2000, 4000, 8000]);   // ανάμεσα στις προσπάθειες μιας λήψης
 const sha256 = b => createHash('sha256').update(b).digest('hex');
 const ypnos = ms => new Promise(r => setTimeout(r, ms));
 
-async function katevase(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ORIO_LIPSIS_MS) });
-  if (!r.ok) throw new Error(`emulator: ${url} → ${r.status}`);
-  return Buffer.from(await r.arrayBuffer());
+/** Ξαναδοκιμάζει μόνο ό,τι περνά μόνο του: 429, 5xx, σφάλμα δικτύου. Κάθε άλλη απάντηση είναι οριστική. */
+async function katevase(url, anamones) {
+  for (let i = 0; ; i++) {
+    const { b, aitia } = await fetch(url, { signal: AbortSignal.timeout(ORIO_LIPSIS_MS) })
+      .then(async r => (r.ok ? { b: Buffer.from(await r.arrayBuffer()) } : { aitia: r.status }))
+      .catch(e => ({ aitia: e.cause?.code ?? e.name }));
+    if (b) return b;
+    const oristiko = typeof aitia === 'number' && aitia !== 429 && aitia < 500;
+    if (oristiko || i === anamones.length) throw new Error(`emulator: ${url} → ${aitia}${i ? ` και στις ${i + 1} προσπάθειες` : ''}`);
+    await ypnos(anamones[i]);
+  }
 }
 
-/** Η διαδρομή του jar στον φάκελο. Κατεβαίνει μία φορά· αρχείο με άλλο αποτύπωμα δεν γράφεται και δεν τρέχει. */
-export async function fereJar(fakelos, lista = LISTA) {
-  const { remoteUrl, expectedChecksumSHA256: anamenomeno } = JSON.parse(await katevase(lista)).database;
-  if (!/^[0-9a-f]{64}$/.test(anamenomeno ?? '')) throw new Error(`emulator: η λίστα ${lista} δεν δίνει sha256`);
-  const onoma = 'firebase-database-emulator.jar', stoxos = join(fakelos, onoma);
-  if (existsSync(stoxos) && sha256(readFileSync(stoxos)) === anamenomeno) return stoxos;
-  const b = await katevase(remoteUrl), sha = sha256(b);
-  if (sha !== anamenomeno) throw new Error(`emulator: το ${remoteUrl} έχει sha256 ${sha}, περιμέναμε ${anamenomeno}`);
-  const prosorino = join(fakelos, `${onoma}.${randomUUID()}`);   // τα αρχεία των τεστ τρέχουν παράλληλα
-  writeFileSync(prosorino, b);
-  try { renameSync(prosorino, stoxos); } catch (e) {   // Windows: το έχει ήδη ανοιχτό ο emulator άλλου τεστ
-    rmSync(prosorino, { force: true });
-    if (!existsSync(stoxos) || sha256(readFileSync(stoxos)) !== anamenomeno) throw e;
+/** Ένα αρχείο, μία λήψη: τα αρχεία των τεστ τρέχουν παράλληλα και το ζητούν μαζί. Όποιο κλειδώσει πρώτο το φέρνει, τα άλλα περιμένουν. */
+async function miaFora(stoxos, isxyei, fere) {
+  const kleidoma = `${stoxos}.kleidoma`, etoimo = () => existsSync(stoxos) && isxyei(readFileSync(stoxos));
+  for (const orio = Date.now() + ORIO_ANAMONIS_MS; ; await ypnos(100)) {
+    if (etoimo()) return stoxos;
+    try { closeSync(openSync(kleidoma, 'wx')); } catch (e) {   // EPERM: στα Windows, την ώρα που σβήνεται
+      if (!['EEXIST', 'EPERM'].includes(e.code)) throw e;
+      if (Date.now() > orio) throw new Error(`emulator: το ${kleidoma} έμεινε κλειδωμένο (${e.code})`);
+      continue;
+    }
+    try {
+      if (!etoimo()) {
+        const prosorino = `${stoxos}.${randomUUID()}`;
+        writeFileSync(prosorino, await fere());
+        renameSync(prosorino, stoxos);
+      }
+      return stoxos;
+    } finally { rmSync(kleidoma, { force: true }); }
   }
-  return stoxos;
+}
+
+/** Η διαδρομή του jar στον φάκελο. Λίστα και jar κατεβαίνουν μία φορά· αρχείο με άλλο αποτύπωμα δεν γράφεται και δεν τρέχει. */
+export async function fereJar(fakelos, { lista = LISTA, anamones = ANAMONES_MS } = {}) {
+  const stoixeia = b => JSON.parse(b).database;
+  const topiki = await miaFora(join(fakelos, `firebase-emulators-${EKDOSI_CLI}.json`), () => true, async () => {
+    const b = await katevase(lista, anamones);
+    if (!/^[0-9a-f]{64}$/.test(stoixeia(b)?.expectedChecksumSHA256 ?? '')) throw new Error(`emulator: η λίστα ${lista} δεν δίνει sha256`);
+    return b;
+  });
+  const { remoteUrl, expectedChecksumSHA256: anamenomeno } = stoixeia(readFileSync(topiki));
+  return miaFora(join(fakelos, 'firebase-database-emulator.jar'), b => sha256(b) === anamenomeno, async () => {
+    const b = await katevase(remoteUrl, anamones), sha = sha256(b);
+    if (sha !== anamenomeno) throw new Error(`emulator: το ${remoteUrl} έχει sha256 ${sha}, περιμέναμε ${anamenomeno}`);
+    return b;
+  });
 }
 
 const eleftheriThyra = () => new Promise((ok, no) => {
