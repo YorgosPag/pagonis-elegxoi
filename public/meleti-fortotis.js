@@ -9,7 +9,7 @@ import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic
 import { ERGO_ID, gwniaVorraIfc, kleidiMeletis } from './arxeia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { fortosiMeMnimi } from './v3/xoroi3d.js';   // η ίδια μνήμη GLB χώρων με το 3D της μελέτης
-import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
+import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, epipedaMeletis, idiosOrofos, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
 
 const othoni = document.getElementById('eisodos');
 const minima = document.getElementById('eisodos-minima');
@@ -125,6 +125,30 @@ function meletiEpipedou(json) {
   return meleti;
 }
 
+/**
+ * ΦΩΣ-ΑΕΡΑΣ-01: καρτέλα «Φωτισμός και αερισμός» στους πίνακες της μελέτης, για τους χώρους του ακινήτου. Τα δεδομένα είναι στο
+ * /montela/<έργο>/fos_aeras (ίδιοι κανόνες με το 3D)· όταν δεν υπάρχουν, η σελίδα μένει όπως είναι. Η έκδοση συγκρίνεται με το
+ * IFC από το οποίο βγήκε η ίδια η μελέτη (paragogi.sha256_ifc), όχι με το μεγάλο ευρετήριο του 3D.
+ */
+async function stiseFosAera(akinito, meleti) {
+  const [F, { kartelaFosAera }, { sha256hex }, { monadikaKtiria }] = await Promise.all([import('./v3/fos_aeras.js'), import('./v3/fos_aeras_ui.js'), import('./v3/bytes_glb.js'), import('./v3/idio_ktirio.js')]);
+  const thesi = { tabs: document.getElementById('tabs'), tbl: document.getElementById('tbl'), akinito };
+  let d;
+  try { d = await F.fortoseFosAera(window.MELETI3D.pigi, { sha256: sha256hex }); } catch (e) {
+    console.warn('φωτισμός και αερισμός:', e);
+    // αλλοιωμένα ή άγνωστη μορφή: φαίνεται, δεν σιωπά. Χωρίς σύνδεση δεν ξέρουμε αν το έργο έχει μελέτη: καμία καρτέλα
+    if (!e?.diktyo) kartelaFosAera(document, { ...thesi, sfalma: e?.message ?? String(e) });
+    return;
+  }
+  if (!d) return;
+  const D = typeof meleti === 'string' ? JSON.parse(meleti) : meleti;
+  const gids = (D.rooms ?? []).map(r => r.global_id).filter(Boolean);
+  const ktiria = monadikaKtiria(F.xoroiAkinitou(d, akinito, gids).map(o => o.x.ktirio));
+  const sha256 = D.paragogi?.sha256_ifc, ekdosi = F.elegxosEkdosisFosAera(d, { pigi: { ktiria: ktiria.map(ktirio => ({ ktirio, sha256 })) } }, ktiria);
+  const epipeda = epipedaMeletis(D), onomaOrofou = f => epipeda.find(e => idiosOrofos(e.orofos, f))?.onoma;
+  kartelaFosAera(document, { ...thesi, d, gids, onomaOrofou, minima: ekdosi.katastasi === 'alli' ? ekdosi.minima : '' });
+}
+
 window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) => {
   if (!ERGO_ID.test(ergo || '')) { reject(new Error('μη έγκυρο όνομα έργου στον σύνδεσμο')); return; }
   let kleidi;
@@ -160,7 +184,9 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       diavaseMeleti(db, xristis, ergo, akinito, kleidi).then(json => {
         krypse();
         exodos.hidden = false;
-        resolve(meletiEpipedou(json));
+        const meleti = meletiEpipedou(json);
+        resolve(meleti);
+        stiseFosAera(akinito, meleti).catch(e => console.warn('φωτισμός και αερισμός:', e));
       }, e => {
         if (!e.othoni) krypse();   // τα άλλα μηνύματα τα δείχνει η ίδια η σελίδα, με σύνδεσμο προς τους ελέγχους
         reject(e);

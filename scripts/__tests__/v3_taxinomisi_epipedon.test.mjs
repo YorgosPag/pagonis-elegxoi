@@ -8,6 +8,7 @@ import {
   xromaEpipedou, titlosOmadas,
 } from '../../public/v3/taxinomisi_epipedon.js';
 import { epipedaUI, TITLOS_KENOU } from '../../public/v3/epipeda_ui.js';
+import { keimenoMetriseon } from '../../public/v3/prothemata_epipedon.js';
 
 // Τα 14 επίπεδα του σημερινού μοντέλου (montelo_3d_index.json → layers), με την αλφαβητική σειρά που έδειχνε η σελίδα.
 const MONTELO = ['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΑΓΚΕΛΑ', 'ΚΟΥΦΩΜΑΤΑ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ',
@@ -27,7 +28,9 @@ test('η σειρά της απόφασης: ομάδες Α → Ε και σε�
   assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'ΣΤ', 'Ζ', 'Η', 'Χ']);
   assert.deepEqual(OMADES[0].epipeda, ['ΘΕΜΕΛΙΩΣΗ', 'ΥΠΟΣΤΥΛΩΜΑΤΑ', 'ΤΟΙΧΙΑ', 'ΔΟΚΟΙ', 'ΠΛΑΚΕΣ', 'ΦΕΡΩΝ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', 'ΣΚΑΛΕΣ']);
   assert.deepEqual(OMADES[1].epipeda, ['ΤΟΙΧΟΠΟΙΙΕΣ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΟΥΦΩΜΑΤΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΚΑΓΚΕΛΑ', 'ΣΤΕΓΗ', 'ΥΔΡΟΡΡΟΕΣ']);
-  assert.deepEqual(OMADES[2].epipeda, ['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']);
+  assert.deepEqual(OMADES[2].epipeda, ['ΔΑΠΕΔΑ', 'ΕΙΔΗ_ΥΓΙΕΙΝΗΣ', 'ΣΥΣΚΕΥΕΣ', 'ΕΠΙΠΛΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']);
+  assert.deepEqual(['ΣΥΣΚΕΥΕΣ', 'ΕΠΙΠΛΑ', 'ΕΙΔΗ_ΥΓΙΕΙΝΗΣ'].map(ly => [omadaEpipedou(ly), onomaEpipedou(ly)]),
+    [['C', 'Συσκευές'], ['C', 'Έπιπλα'], ['C', 'Είδη υγιεινής']]);
   assert.deepEqual(OMADES[3].epipeda, ['ΦΩΤΙΣΤΙΚΑ']);
   assert.deepEqual(OMADES[4].epipeda, ['ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ', 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ', 'ΠΕΖΟΔΡΟΜΟΙ']);
   const ola = OMADES.flatMap(o => o.epipeda);
@@ -339,6 +342,16 @@ test('πρόθεμα → ομάδα, υποομάδα, σειρά· άγνωστ
   assert.deepEqual(['ΣΤΡΩΣΗ_ΚΑΘΑΡΙΟΤΗΤΑ_Α', 'ΗΜ_ΙΣΧΥΡΑ_ΠΡΙΖΕΣ', 'ΗΜ_ΟΜΒΡΙΑ', 'ΗΜ_ΙΣΧΥΡΑ_ΝΕΟ_ΕΙΔΟΣ'].map(onomaEpipedou),
     ['Μπετό καθαριότητας · Κτίριο Α', 'Ισχυρά ρεύματα: Πρίζες', 'Όμβρια', 'Ισχυρά ρεύματα: Νεο ειδος']);
   assert.equal(omadaEpipedou('ΗΜ_ΝΕΑ_ΕΙΔΙΚΟΤΗΤΑ'), 'D');
+});
+
+test('ΟΜΑΔ-04: μήκος και πλήθος στα δίκτυα· ό,τι λείπει ή δεν είναι σωστός αριθμός δεν γράφεται· οι παλιές μετρήσεις ίδιες', () => {
+  const k = keimenoMetriseon;
+  assert.deepEqual([k({ mikos_m: 12.5 }), k({ plithos: 8 }), k({ mikos_m: 1030.456, plithos: 1200 })], ['12,50 μ.', '8 τεμ.', '1.030,46 μ. · 1.200 τεμ.']);
+  assert.equal(k({ ogkos_m3: 12.5, emvadon_m2: 30, vathos_m: 0.1 }), '12,50 μ³ · 30,00 μ² · βάθος 0,10 μ.');
+  assert.equal(k({ plithos: 0 }), '0 τεμ.');
+  for (const x of ['8', null, NaN, Infinity, undefined, {}]) assert.equal(k({ mikos_m: x, plithos: x }), '', String(x));
+  assert.equal(k({ mikos_m: 3, plithos: 8.5 }), '3,00 μ.', 'μισό τεμάχιο δεν υπάρχει: λάθος του ευρετηρίου, όχι στρογγύλεμα');
+  assert.equal(k(undefined), '');
 });
 
 test('μενού: υποομάδα με τρι-κατάσταση, μετρήσεις μόνο όπου τις δίνει το ευρετήριο, επίπεδο σε αναμονή όχι κενό', () => {

@@ -66,7 +66,7 @@ export function iliosUI(ctx) {
   let nyxtaPalia = null;
 
   const vorras = () => Number(ctx.kyvos?.api?.vorras?.() ?? ctx.r?.vorras_deg) || 0;
-  const emf = t => ctx.emfanisi?.api?.(t);
+  const emf = t => ctx.emfanisi?.api?.(t, { fotismos: true });
   const proepilogiStigmis = () => `${seTopiki(Date.now()).slice(0, 10)}T${P.ora}`;
 
   // --- διεπαφή (μόνο σε σελίδα)
@@ -236,7 +236,7 @@ export function iliosUI(ctx) {
         svisNyxta();
         if (neos !== 'ilios' && proigoumeniEmfanisi === 'realistiki') emf('realistiki');
       }
-      if (proin === 'kanoniko') proigoumeniEmfanisi = emf() ?? null;
+      if (proin === 'kanoniko') proigoumeniEmfanisi = ctx.emfanisi?.tisXristi ?? emf() ?? null;   // όχι η προσωρινή ενός εργαλείου (emfanisi.js)
       tropos = neos;
       if (neos === 'ilios') { stigmi ??= proepilogiStigmis(); efarmoseIlio(); }
       if (neos === 'nyxta') { if (emf() === 'realistiki') emf('skiasi'); anapseNyxta(); }
