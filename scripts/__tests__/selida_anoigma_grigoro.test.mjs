@@ -13,7 +13,9 @@ import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 300_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const antikatastasi = (k, apo, se) => { assert.equal(k.split(apo).length, 2, `μία φορά: «${apo}»`); return k.replace(apo, se); };
-const METRISI = `<script>window.__makria = []; window.__kare = []; new PerformanceObserver(l => { for (const e of l.getEntries()) __makria.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true });</script>`;
+const METRISI = `<script>window.__makria = []; window.__kare = []; new PerformanceObserver(l => { for (const e of l.getEntries()) __makria.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true });
+  window.__gl = {}; for (const k of Object.getOwnPropertyNames(WebGL2RenderingContext.prototype)) { const d = Object.getOwnPropertyDescriptor(WebGL2RenderingContext.prototype, k); if (typeof d.value !== 'function') continue;
+    WebGL2RenderingContext.prototype[k] = function (...a) { const t = performance.now(); try { return d.value.apply(this, a); } finally { __gl[k] = (__gl[k] || 0) + performance.now() - t; } }; }</script>`;
 /** palio: ακμές, ομαλή σκίαση και αντίγραφο τομής στο νήμα της σελίδας, μέσα στη φόρτωση, όπως πριν από το 3D-ΕΛΑΦ-03. */
 const allagi = palio => (p, k) => {
   if (p === '/index.html') return antikatastasi(k, "box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;").replace('<head>', `<head>${METRISI}`);
@@ -21,6 +23,10 @@ const allagi = palio => (p, k) => {
   if (p !== '/v3/pyrinas.js') return k;
   k = antikatastasi(k, 'const olokliro = ctx.perikopse(ctx.camera);', 'window.__arxi3d ??= performance.now(); const olokliro = ctx.perikopse(ctx.camera);');
   k = antikatastasi(k, 'teleytaioKare = performance.now();', 'teleytaioKare = performance.now(); __kare.push([Math.round(teleytaioKare), triangles, Math.round(teleytaioKare - t0)]);');
+  // πού πάει ο χρόνος του καρέ: ανά βήμα, και ανά κλήση WebGL
+  k = antikatastasi(k, '    renderer.info.reset();\n', '    renderer.info.reset(); window.__gl = {}; const __v = [performance.now()], __s = () => __v.push(performance.now());\n');
+  for (const x of ['const olokliro = ctx.perikopse(ctx.camera);', 'ctx.idAkmon.sxediase(renderer);', 'renderer.render(scene, ctx.camera);', 'for (const f of ctx.metaSxediasi) f(renderer);']) k = antikatastasi(k, x, `__s(); ${x} __s();`);
+  k = antikatastasi(k, 'Math.round(teleytaioKare - t0)]', 'Math.round(teleytaioKare - t0), __v.slice(1).map((x, i) => Math.round(x - __v[i])), Object.entries(__gl).filter(x => x[1] > 20).map(x => [x[0], Math.round(x[1])])]');
   if (!palio) return k;
   k = antikatastasi(k, "import { ouraOmalisFonto } from './omali_fonto.js';", "import { ouraOmalis } from './ylika.js';");
   k = antikatastasi(k, 'ouraOmalisFonto(rec.meshes, { fonto: ctx.fonto, iremia: ctx.iremia, energo:', 'ouraOmalis(rec.meshes, { idle: otanIremei, energo:');
@@ -64,7 +70,7 @@ test('άνοιγμα του 3D: πριν και μετά, ίδιες ακμές,
   const prin = await anoigma(true), meta = await anoigma(false);
   const p = r => `πάγωμα σύνολο ${r.synolo} ms, μεγαλύτερο ${r.megisto} ms, πρώτη τομή ${r.tomi[0]} ms, όλο το κτίριο στην οθόνη στα ${r.oloi} ms, καρέ ${r.kare.length}`;
   t.diagnostic(`πριν: ${p(prin)}`); t.diagnostic(`μετά: ${p(meta)}`);
-  for (const [o, r] of [['πριν', prin], ['μετά', meta]]) t.diagnostic(`${o}: καρέ [ώρα, τρίγωνα, ms] ${JSON.stringify(r.kare)} · μακριές εργασίες [ώρα, ms] ${JSON.stringify(r.makria)}`);
+  for (const [o, r] of [['πριν', prin], ['μετά', meta]]) t.diagnostic(`${o}: καρέ [ώρα, τρίγωνα, ms, βήματα, WebGL] ${JSON.stringify(r.kare)} · μακριές εργασίες [ώρα, ms] ${JSON.stringify(r.makria)}`);
   assert.equal(prin.ergatis, 0); assert.ok(meta.ergatis >= 2, `ο worker δούλεψε: ${meta.ergatis}`);
   assert.ok(meta.akmes.every(n => n > 10_000), `${meta.akmes}`); assert.deepEqual(meta.akmes, prin.akmes);
   assert.deepEqual(meta.idies, prin.idies, 'ίδιες ακμές, bit προς bit');
