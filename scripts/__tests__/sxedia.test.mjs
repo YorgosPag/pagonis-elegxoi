@@ -10,11 +10,11 @@ import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { EIDI, KATASTASEIS, ORIO_INDEX, ORIO_SVG, SXEDIO_ID, aitiaArnisisSvg, diastaseisSvg, egkyroId, elegxosIndex, metrisi, omades } from '../../public/sxedia-koina.js';
-import { cssEktyposis, ENTOLES_SXEDION, imerominia, lista, stoixeia } from '../../public/sxedia.js';
+import { cssEktyposis, ENTOLES_SXEDION, imerominia, lista, SELIDA_ADEIAS, stoixeia, titlosSxediou } from '../../public/sxedia.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { dyoDaktyla, metakinise, neoMegethos, oriaFyllou, prosarmogi } from '../../public/sxedia-provoleas.js';
-import { diafores, etoimase } from '../sxedia.mjs';
+import { diafores, etoimase, xamenaKataskevis } from '../sxedia.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const ana = p => readFileSync(join(REPO, p), 'utf8');
@@ -22,7 +22,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const SVG = '<?xml version="1.0" encoding="UTF-8"?>\n<!-- δοκιμή -->\n<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><path d="M0 0L9 9"/><text>Σαλόνι</text></svg>';
 const sxedio = (alla = {}, svg = SVG) => ({
   id: 'katopsi-1', eidos: 'katopsi', kodikos: 'Α-1', onoma: 'Κάτοψη δοκιμής', klimaka: '1:50', katastasi: 'etoimo', anatheorisi: '02',
-  imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: 'άρθρο δοκιμής', arxeio: 'katopsi_1.svg', sha256: sha(svg), bytes: Buffer.byteLength(svg), ...alla,
+  imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: 'άρθρο δοκιμής', arxeio: 'katopsi_1.svg', sha256: sha(svg), bytes: Buffer.byteLength(svg), kataskevi: null, ...alla,
 });
 const leipei = (alla = {}) => sxedio({ id: 'tomi-1', eidos: 'tomi', kodikos: 'Τ-1', onoma: 'Τομή δοκιμής', katastasi: 'leipei',
   anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null, ...alla });
@@ -82,6 +82,7 @@ test('SVG: μέγεθος φύλλου από width / height ή viewBox', () => 
 test('SVG: δεκτό το καθαρό· απορρίπτεται κώδικας, εξωτερική αναφορά, ξένη ρίζα', () => {
   const me = x => SVG.replace('<path', `${x}<path`);
   assert.equal(aitiaArnisisSvg(SVG), null);
+  for (const k of [`${SVG}\r\n`, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>\n']) assert.equal(aitiaArnisisSvg(k), null, k.slice(-20));
   assert.equal(aitiaArnisisSvg(me('<use href="#a"/><image xlink:href="data:image/png;base64,AA=="/><text>τομή on a = 3</text>')), null);
   for (const [k, re] of [
     [me('<script>1</script>'), /script/], [me('<svg:script/>'), /script/], [me('<g onload="x()"/>'), /κώδικα/], [me('<g\nonclick = "x()"/>'), /κώδικα/],
@@ -89,6 +90,7 @@ test('SVG: δεκτό το καθαρό· απορρίπτεται κώδικα�
     [me('<image xlink:href="a.png"/>'), /εξωτερική/], [me('<use href="data:text/html,x"/>'), /εξωτερική/], ['<html></html>', /δεν είναι SVG/], ['', /δεν είναι SVG/],
     ['<!DOCTYPE svg [<!ENTITY a "b">]>' + SVG.slice(SVG.indexOf('<svg')), /δεν είναι SVG/], [SVG.replace(/ xmlns="[^"]*"/, ''), /xmlns/],
     [SVG.replace(/ (width|height|viewBox)="[^"]*"/g, ''), /διαστάσεις/],
+    [`${SVG} <!-- </svg> -->`, /μετά το τέλος/], [`${SVG}<g/>`, /μετά το τέλος/], [`${SVG.replace(/>[^>]*<path[^]*/, '/>')}<!-- </svg> -->`, /μετά το τέλος/],
   ]) assert.match(aitiaArnisisSvg(k) ?? '', re, k.slice(0, 160));
 });
 
@@ -127,20 +129,48 @@ test('script: diafores βρίσκει αλλαγμένο, χαμένο και π
   assert.deepEqual(diafores(t, null), ['index', 'k']);
 });
 
-test('script ως διεργασία: --elegxos χωρίς σύνδεση· ανέβασμα = μία εγγραφή, ανάγνωση πίσω, σύγκριση', () => {
+// Σχέδιο που δίνεται και σε συνεργείο
+const giaSynergeio = (alla = {}, k = {}) => sxedio({ id: 'd-1', eidos: 'leptomereia', kodikos: 'Λ-1', onoma: 'Κοινή λεπτομέρεια', anatheorisi: 'P01', ...alla,
+  kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }], egkrisi: null, ...k } });
+const egkekrimeno = () => giaSynergeio({ anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'Λ-1', anatheorisi: 'C01', ktiria: ['Α'] } });
+// ό,τι γίνεται μετά από μια έγκριση: πρέπει να φτάνει στη σελίδα, αλλιώς το παλιό φύλλο μένει «ΕΓΚΡΙΘΗΚΕ»
+const NEO_SVG = SVG.replace('</svg>', '<path d="M0 0h1"/></svg>'), neoFyllo = { arxeio: 'neo.svg', sha256: sha(NEO_SVG), bytes: Buffer.byteLength(NEO_SVG) };
+const META = { 'ανάκληση': giaSynergeio({ anatheorisi: 'C01' }), 'C02 προς έγκριση': giaSynergeio({ anatheorisi: 'C02', ...neoFyllo }), 'P04 πρόχειρο': giaSynergeio({ anatheorisi: 'P04', ...neoFyllo }) };
+
+test('script: τι θα έχαναν τα συνεργεία από το νέο ευρετήριο', () => {
+  const x = (palia, nea) => { const a = xamenaKataskevis(palia, nea); assert.deepEqual(a.xorisEgkrisi, []); return a.xamena; };
+  assert.deepEqual(x([sxedio(), egkekrimeno()], [egkekrimeno()]), [], 'σχέδιο μόνο της άδειας: δεν το κρίνει αυτός ο έλεγχος');
+  assert.deepEqual(x([giaSynergeio()], [egkekrimeno()]), []);
+  assert.match(x([giaSynergeio()], [sxedio()])[0], /^Λ-1 «Κοινή λεπτομέρεια»: λείπει από το νέο ευρετήριο$/);
+  assert.match(x([giaSynergeio()], [{ ...giaSynergeio(), kataskevi: null }])[0], /δεν είναι πια σχέδιο για συνεργείο/);
+  assert.match(x([giaSynergeio()], [giaSynergeio({ arxeio: null })])[0], /έμεινε χωρίς φύλλο/);
+  assert.match(x([egkekrimeno()], [sxedio()])[0], /λείπει από το νέο ευρετήριο/, 'εγκεκριμένο που λείπει');
+  assert.match(x([egkekrimeno()], [{ ...egkekrimeno(), arxeio: null }])[0], /έμεινε χωρίς φύλλο/);
+  // το φύλλο υπάρχει και χάνεται μόνο η έγκριση: δεν σταματά, το λέει
+  for (const [ti, neo] of Object.entries(META)) {
+    const { xamena, xorisEgkrisi } = xamenaKataskevis([egkekrimeno()], [neo]);
+    assert.deepEqual([xamena, xorisEgkrisi.length], [[], 1], ti);
+    assert.match(xorisEgkrisi[0], new RegExp(`^Λ-1 «Κοινή λεπτομέρεια»: C01 εγκεκριμένο → ${neo.anatheorisi} «ΠΡΟ.*, όχι για κατασκευή»$`), ti);
+  }
+});
+
+test('script ως διεργασία: --elegxos χωρίς σύνδεση· ανέβασμα = έλεγχος του ζωντανού, μία εγγραφή, ανάγνωση πίσω, σύγκριση', () => {
   const R = mkdtempSync(join(tmpdir(), 'sxedia-cli-'));
   fakeloi.push(R);
   const p = (...a) => join(R, ...a);
   for (const f of ['scripts', 'public', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
-  for (const a of ['arxeia.js', 'sxedia-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));
+  for (const a of ['arxeia.js', 'sxedia-koina.js', 'leptomereies-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));
   cpSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'), { recursive: true });
   writeFileSync(p('config.json'), JSON.stringify({ erga: { dokimi: { fakelos: R, sxedia: fakelos([sxedio(), leipei()]) }, xoris: { fakelos: R } } }));
-  writeFileSync(p('bin/pseytiko.mjs'), `import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
+  writeFileSync(p('bin/pseytiko.mjs'), `import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 const [entoli, diadromi, arxeio] = process.argv.slice(2), D = process.env.PSEYTIKO + '/';
 appendFileSync(D + 'kliseis.txt', entoli + ' ' + diadromi + '\\n');
 if (entoli === 'database:set') copyFileSync(arxeio, D + 'vasi.json');
-if (entoli === 'database:get') { const o = process.argv[process.argv.indexOf('--output') + 1]; if (existsSync(D + 'allagmeni')) writeFileSync(o, '{}'); else copyFileSync(D + 'vasi.json', o); }
+if (entoli === 'database:get') {
+  const o = process.argv[process.argv.indexOf('--output') + 1], vasi = existsSync(D + 'vasi.json') ? JSON.parse(readFileSync(D + 'vasi.json', 'utf8')) : null;
+  writeFileSync(o, JSON.stringify(diadromi.endsWith('/index') ? vasi?.index ?? null : existsSync(D + 'allagmeni') ? {} : vasi));
+}
 `);
   writeFileSync(p('bin/firebase.cmd'), `@"${process.execPath}" "%~dp0pseytiko.mjs" %*\r\n`);
   writeFileSync(p('bin/firebase'), `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/pseytiko.mjs" "$@"\n`);
@@ -155,8 +185,50 @@ if (entoli === 'database:get') { const o = process.argv[process.argv.indexOf('--
   assert.equal(existsSync(p('kliseis.txt')), false);
   r = trexe('dokimi');
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(readFileSync(p('kliseis.txt'), 'utf8'), 'database:set /sxedia/dokimi\ndatabase:get /sxedia/dokimi\n');
+  const kliseis = () => { const k = readFileSync(p('kliseis.txt'), 'utf8').trim().split('\n'); rmSync(p('kliseis.txt')); return k; };
+  const DIAVASMA = 'database:get /sxedia/dokimi/index', OLO = [DIAVASMA, 'database:set /sxedia/dokimi', 'database:get /sxedia/dokimi'];
+  assert.deepEqual(kliseis(), OLO);
   assert.deepEqual(JSON.parse(readFileSync(p('vasi.json'), 'utf8'))['katopsi-1'], { sha: sha(SVG), svg: SVG });
+
+  // το επόμενο πακέτο δεν ξέρει τις λεπτομέρειες: δεν γράφει, ώσπου να ζητηθεί ρητά
+  const paketo = (...sxedia) => writeFileSync(p('config.json'), JSON.stringify({ erga: { dokimi: { fakelos: R, sxedia: fakelos(sxedia, { 'katopsi_1.svg': SVG, 'neo.svg': NEO_SVG }) }, xoris: { fakelos: R } } }));
+  paketo(sxedio(), egkekrimeno());
+  assert.equal(trexe('dokimi').status, 0);
+  kliseis();
+  paketo(sxedio(), leipei());
+  for (const o of [[], ['--elegxos-vasis']]) {
+    r = trexe('dokimi', ...o);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /Δεν ανέβηκε τίποτα\..*θα χάνονταν 1: Λ-1 «Κοινή λεπτομέρεια».*--afairesi-leptomereion/);
+    assert.deepEqual(kliseis(), [DIAVASMA], 'καμία εγγραφή');
+  }
+  // ανάκληση, C02 και P04 περνούν με προειδοποίηση, και στον έλεγχο του αυτόματου ανεβάσματος και στο ανέβασμα
+  for (const [ti, neo] of Object.entries(META)) {
+    paketo(sxedio(), egkekrimeno());
+    assert.equal(trexe('dokimi').status, 0);
+    kliseis();
+    paketo(sxedio(), neo);
+    for (const [o, kl] of [[['--elegxos-vasis'], [DIAVASMA]], [[], OLO]]) {
+      r = trexe('dokimi', ...o);
+      assert.equal(r.status, 0, `${ti}: ${r.stderr}`);
+      assert.match(r.stdout, /⚠ δεν είναι πια εγκεκριμένα για κατασκευή 1: Λ-1 «Κοινή λεπτομέρεια»/, ti);
+      assert.deepEqual(kliseis(), kl, ti);
+    }
+    const zontano = JSON.parse(JSON.parse(readFileSync(p('vasi.json'), 'utf8')).index.json).sxedia.find(s => s.id === 'd-1');
+    assert.deepEqual([zontano.anatheorisi, zontano.kataskevi.egkrisi], [neo.anatheorisi, null], ti);
+  }
+  paketo(sxedio(), leipei());
+  r = trexe('dokimi', '--afairesi-leptomereion');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(kliseis(), OLO.slice(1));
+  r = trexe('dokimi', '--elegxos-vasis');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Δεν ανέβηκε τίποτα/);
+  assert.deepEqual(kliseis(), [DIAVASMA]);
+  writeFileSync(p('vasi.json'), JSON.stringify({ index: { sha: 'x', json: '{' } }));
+  assert.match(trexe('dokimi').stderr, /το ζωντανό ευρετήριο δεν διαβάζεται/);
+
+  rmSync(p('vasi.json'));
   writeFileSync(p('allagmeni'), '');
   r = trexe('dokimi');
   assert.equal(r.status, 1);
@@ -231,6 +303,13 @@ test('λίστα: σύνδεσμος μόνο όπου υπάρχει αρχεί
   L.trexon(null); assert.equal(syndesmoi[0].attrs['aria-current'], undefined);
   assert.equal(imerominia(null), '');
   assert.deepEqual(stoixeia(leipei({ klimaka: null, nomos: null })), []);
+  // κοινό φύλλο: «έτοιμο» για την άδεια δεν σημαίνει ότι δίνεται σε συνεργείο
+  const titlos = pseytikoEggrafo().createElement('div'), simata = () => ola(titlos).filter(e => e.className.startsWith('k-sima')).map(e => e.textContent);
+  titlosSxediou(titlos, giaSynergeio(), 'allaxe');
+  assert.deepEqual(simata(), ['Έτοιμο', 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', 'Το μοντέλο άλλαξε']);
+  titlosSxediou(titlos, sxedio());
+  assert.deepEqual(simata(), ['Έτοιμο']);
+  assert.deepEqual(SELIDA_ADEIAS.dika([sxedio(), { id: 'x', eidos: 'kataskevi' }]).map(s => s.id), ['katopsi-1'], 'όσα είναι μόνο για συνεργεία δεν είναι σχέδια της άδειας');
 });
 
 // ---------- σελίδα ----------
