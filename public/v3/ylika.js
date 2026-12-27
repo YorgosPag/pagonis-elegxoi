@@ -25,6 +25,7 @@ export class KatastasiStoixeion {
     this.tex.generateMipmaps = false;
     this.tex.needsUpdate = true;
     this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) } };
+    this.ekdosiEpilogis = 0;   // αλλάζει μόνο με την επιλογή (πέρασμα ταυτότητας, akmes_id.js: το επιλεγμένο φινίρισμα φαίνεται και από μακριά)
     this.ekdosiKryfon = 0;   // αλλάζει μόνο με τα κρυφά (σκιές, realistiki.js)· όχι με επιλογή ή πέρασμα του ποντικιού
   }
 
@@ -37,6 +38,7 @@ export class KatastasiStoixeion {
     if (this.data[id * 4 + kanali] === v) return;
     this.data[id * 4 + kanali] = v;
     if (kanali === KANALI.kryfo) this.ekdosiKryfon++;
+    if (kanali === KANALI.epilogi) this.ekdosiEpilogis++;
     this.tex.needsUpdate = true;
   }
 
@@ -54,6 +56,7 @@ export class KatastasiStoixeion {
   ola(kanali, timi) {
     const v = timi ? 255 : 0;
     if (kanali === KANALI.kryfo) this.ekdosiKryfon++;
+    if (kanali === KANALI.epilogi) this.ekdosiEpilogis++;
     for (let i = 0; i < this.n; i++) this.data[i * 4 + kanali] = v;
     this.tex.needsUpdate = true;
   }

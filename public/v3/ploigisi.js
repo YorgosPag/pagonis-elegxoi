@@ -3,6 +3,7 @@
 // Μετακίνηση (δεξί κουμπί / δύο δάχτυλα) και ζουμ προς τον δείκτη: OrbitControls του three.js, με απόσβεση.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PROEPILOGES_ZOUM, seiraZoum } from './seira_zoum.js';
 import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos, opsiMePerithoria } from './kamera.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -108,7 +109,14 @@ export function ploigisi(ctx) {
   controls.minDistance = P.elaxistiApostasi;
   controls.listenToKeyEvents(canvas);
   zoomTsimpimatos(controls);
-  zoomProsEpifaneia(controls, (x, y) => ctx.aktina(ctx.ndc(x, y))[0]?.simeio ?? null);
+  // 3D-ΕΛΑΦ-02: μία ακτίνα στην αρχή της σειράς, όχι σε κάθε βήμα. meElafria: ίδιο σημείο και όταν η ελαφριά εικόνα κρύβει τα κουφώματα
+  const zoum = seiraZoum({ ndc: ctx.ndc, canvas, get camera() { return camera; } }, n => ctx.aktina(n, null, null, { meElafria: true })[0]?.simeio ?? null, { ...PROEPILOGES_ZOUM, ...ctx.parametroi });
+  zoomProsEpifaneia(controls, zoum.simeio);
+  for (const onoma of ['_handleMouseWheel', '_handleTouchMoveDolly']) {
+    const arxiko = controls[onoma];
+    if (typeof arxiko === 'function') controls[onoma] = function (event) { arxiko.call(this, event); zoum.vima(); };
+  }
+  const offZoum = ['orofoi', 'oratotita', 'tomi'].map(g => ctx.ev.on?.(g, zoum.xexase));   // άλλο μοντέλο κάτω από τον δείκτη
   // F = «Εστίαση» (όπως στα Revit / Navisworks / Autodesk Viewer): στην επιλογή, αλλιώς σε όλο το μοντέλο
   canvas.addEventListener('keydown', e => {
     if ((e.key !== 'f' && e.key !== 'F') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -127,6 +135,7 @@ export function ploigisi(ctx) {
   const deiktes = new Map();       // pointerId → {x, y}
   let peristrofi = null;           // {x, y, t, vy, vp}
   let adraneia = null;             // {vy, vp} rad/ms
+  let metatopisi = null;           // {x, y, nai}: δεξί κουμπί ή δύο δάχτυλα (τα κάνει το OrbitControls)· nai = κουνήθηκε
   let metavasi = null;
 
   function peristrepse(yaw, pitch) {
@@ -151,7 +160,7 @@ export function ploigisi(ctx) {
   function onDown(e) {
     deiktes.set(e.pointerId, { x: e.clientX, y: e.clientY });
     adraneia = null; metavasi = null;
-    if (deiktes.size !== 1 || !(e.pointerType === 'touch' || e.button === 0)) { peristrofi = null; koukkida.visible = false; return; }
+    if (deiktes.size !== 1 || !(e.pointerType === 'touch' || e.button === 0)) { peristrofi = null; metatopisi = { x: e.clientX, y: e.clientY, nai: false }; koukkida.visible = false; return; }
     const h = ctx.aktina(ctx.ndc(e.clientX, e.clientY))[0];
     if (h) pivot.copy(h.simeio); else pivot.copy(controls.target);
     peristrofi = { x: e.clientX, y: e.clientY, t: performance.now(), vy: 0, vp: 0, kinithike: false };
@@ -159,6 +168,7 @@ export function ploigisi(ctx) {
   function onMove(e) {
     if (!deiktes.has(e.pointerId)) return;
     deiktes.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (metatopisi && controls.enabled && Math.hypot(e.clientX - metatopisi.x, e.clientY - metatopisi.y) > 5) metatopisi.nai = true;
     if (!peristrofi || deiktes.size !== 1) return;
     const dx = e.clientX - peristrofi.x, dy = e.clientY - peristrofi.y, t = performance.now();
     if (!peristrofi.kinithike && Math.hypot(dx, dy) <= 5) return;   // ≤ 5 px = κλικ (επιλογή), όχι περιστροφή
@@ -173,7 +183,7 @@ export function ploigisi(ctx) {
     ctx.ev.emit('kinisi', true);
   }
   function onUp(e) {
-    deiktes.delete(e.pointerId);
+    deiktes.delete(e.pointerId); metatopisi = null;
     if (peristrofi?.kinithike && performance.now() - peristrofi.t < 80) adraneia = { vy: peristrofi.vy, vp: peristrofi.vp };
     else if (peristrofi?.kinithike) { koukkida.visible = false; ctx.ev.emit('kinisi', false); }
     peristrofi = null;
@@ -183,7 +193,7 @@ export function ploigisi(ctx) {
   canvas.addEventListener('pointermove', onMove, { signal });
   canvas.addEventListener('pointerup', onUp, { signal });
   canvas.addEventListener('pointercancel', onUp, { signal });
-  canvas.addEventListener('lostpointercapture', e => deiktes.delete(e.pointerId), { signal });
+  canvas.addEventListener('lostpointercapture', e => { deiktes.delete(e.pointerId); if (!deiktes.size) metatopisi = null; }, { signal });
 
   // --- κάθε καρέ: αδράνεια, μετάβαση, απόσβεση OrbitControls, κοντινό / μακρινό επίπεδο
   let proigoumeno = 0;
@@ -331,6 +341,7 @@ export function ploigisi(ctx) {
     controls.zoomToCursor = false;
     const allaxe = controls.update();
     controls.zoomToCursor = prosDeikti;
+    zoum.vima();
     ctx.zitaSxediasi();
     return allaxe;
   }
@@ -338,7 +349,11 @@ export function ploigisi(ctx) {
   return {
     estiasi, apoKateythynsi, orise, katastasi, kontaMakria, zoomParathyro, zoomVima,
     get kineitai() { return !!(peristrofi?.kinithike || adraneia || metavasi); },
-    katastrofi() { controls.dispose(); koukkida.geometry.dispose(); koukkida.material.dispose(); },
+    /** 3D-ΕΛΑΦ-02: ο χρήστης ζουμάρει ή μετακινεί τώρα (ροδέλα, + / −, δύο δάχτυλα, δεξί κουμπί): η πλήρης εικόνα περιμένει (apodosi.js). */
+    get xeirismos() { return !!metatopisi?.nai || zoum.ypoloipo > 0; },
+    /** ms ως το τέλος της σειράς ζουμ· 0 = καμία. */
+    get ypoloipoZoum() { return zoum.ypoloipo; },
+    katastrofi() { offZoum.forEach(f => f?.()); controls.dispose(); koukkida.geometry.dispose(); koukkida.material.dispose(); },
     api: {
       pano: () => estiasi('pano'),
       iso: () => estiasi('iso'),
