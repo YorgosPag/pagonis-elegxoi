@@ -82,6 +82,16 @@ test('καλώδιο: κύκλωμα, διατομή καλωδίου, ισχύ�
   });
 });
 
+test('ρευματοδότης: κωδικός, διαφορικός διακόπτης, παρατήρηση, πάχος τοίχου με τη μονάδα στην τιμή', () => {
+  const f = { gid: G(8), n: 'Ρ1', idiotites: { psets: { PGE_Hlektrologika: { Kodikos: 'Ρ1', Diaforikos: '4P 40 A 30 mA τύπος A', Paratirisi: 'σε γυψοσανίδα', Pachos_toixou_m: 0.1 } } } };
+  assert.deepEqual(times(kartes(f).PGE_Hlektrologika), { 'Διαφορικός διακόπτης': '4P 40 A 30 mA τύπος A', 'Κωδικός': 'Ρ1', 'Παρατήρηση': 'σε γυψοσανίδα', 'Πάχος τοίχου': `0,1${NB}μ.` });
+});
+
+test('σωλήνας μέσα σε αποθήκη: ποια αποθήκη και πόσο ύψος μένει από κάτω', () => {
+  const f = { gid: G(8), n: 'Σ1', idiotites: { psets: { PGE_Diktyo: { Apothiki: 'Α1', Ypsos_kato_apo_solina_m: 2.415 } } } };
+  assert.deepEqual(times(kartes(f).PGE_Diktyo), { 'Αποθήκη': 'Α1', 'Ύψος κάτω από τον σωλήνα': `2,415${NB}μ.` });
+});
+
 test('τεχνικά πεδία: κρυμμένα, και φαίνονται όταν ζητηθούν', () => {
   const f = { gid: G(5), n: 'Φ1', idiotites: { psets: { PGE_Typos: { cct: 3000 }, PGE_Strosi: { Etiketa: 'Α: 1 μ²', Paxos_m: 0.1 } } } };
   assert.deepEqual(Object.keys(kartes(f)), ['Βασικά', 'PGE_Strosi']);

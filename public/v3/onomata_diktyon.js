@@ -23,7 +23,7 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Apaiteitai_8_3_3: ['Απαίτηση §8.3.3'], Apaiteitai_8_3_4: ['Απαίτηση §8.3.4'], Apaiteitai_8_3_5: ['Απαίτηση §8.3.5'], Apaiteitai_8_3_6: ['Απαίτηση §8.3.6'],
   // πού ανήκει
   Ktirio: ['Κτίριο'], Orofos: ['Όροφος'], Akinito: ['Ακίνητο'], Diamerisma: ['Διαμέρισμα'], Perioxi: ['Περιοχή'], Stili: ['Στήλη'], Kormos: ['Κορμός'],
-  Ydrorroi: ['Υδρορροή'], Pyli: ['Πύλη'], Thesi: ['Θέση'], Theseis: ['Θέσεις'], Xoros: ['Χώρος'], Pou: ['Πού'], Feron_toixio: ['Φέρον τοιχίο'],
+  Ydrorroi: ['Υδρορροή'], Pyli: ['Πύλη'], Thesi: ['Θέση'], Theseis: ['Θέσεις'], Xoros: ['Χώρος'], Pou: ['Πού'], Feron_toixio: ['Φέρον τοιχίο'], Apothiki: ['Αποθήκη'],
   // σωλήνες
   DN: ['Ονομαστική διάμετρος DN'], Diametros: ['Διάμετρος'], Diatomi: ['Διατομή'], Diastasi: ['Διάσταση'], Diataxi: ['Διάταξη'],
   D_exoteriki_mm: ['Εξωτερική διάμετρος'], D_esoteriki_mm: ['Εσωτερική διάμετρος'], Gonia_moires: ['Γωνία'],
@@ -50,7 +50,7 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Vathos_roi_m: ['Βάθος ροής'], Vathos_pythmena_paradoxi_m: ['Βάθος πυθμένα, παραδοχή'], Axonas_m: ['Στάθμη άξονα'], Axonas_apolytos_m: ['Απόλυτη στάθμη άξονα'],
   // διαστάσεις
   Platos_m: ['Πλάτος'], Platos_cm: ['Πλάτος'], Vathos_m: ['Βάθος'], Vathos_cm: ['Βάθος'], Vathos_megisto_m: ['Μέγιστο βάθος'], Vathos_meso_m: ['Μέσο βάθος'],
-  Vathos_elaxisto_m: ['Ελάχιστο βάθος'], Vathos_pato_m: ['Βάθος πυθμένα'], Xoma_pano_min_m: ['Ελάχιστο χώμα από πάνω'], Apostasi_m: ['Απόσταση'], Vathos_apo_fysiko_megisto_m: ['Μέγιστο βάθος από φυσικό έδαφος'], Ypsos_m: ['Ύψος'], Ypsos_kentrou_m: ['Ύψος κέντρου'],
+  Vathos_elaxisto_m: ['Ελάχιστο βάθος'], Vathos_pato_m: ['Βάθος πυθμένα'], Xoma_pano_min_m: ['Ελάχιστο χώμα από πάνω'], Apostasi_m: ['Απόσταση'], Vathos_apo_fysiko_megisto_m: ['Μέγιστο βάθος από φυσικό έδαφος'], Ypsos_m: ['Ύψος'], Ypsos_kentrou_m: ['Ύψος κέντρου'], Ypsos_kato_apo_solina_m: ['Ύψος κάτω από τον σωλήνα'],
   Ypsos_apo_edafos_m: ['Ύψος από το έδαφος'], Emvadon_m2: ['Εμβαδόν'], Emvado_m2: ['Εμβαδόν'], Memvrani_m2: ['Μεμβράνη'], Paxos_m: ['Πάχος'], Paxos_megisto_m: ['Μέγιστο πάχος'], Paxos_meso_m: ['Μέσο πάχος'],
   // εκσκαφές και στρώσεις
   Ogkos_m3: ['Όγκος'], Ogkos_sympagis_m3: ['Όγκος συμπαγής'], Ogkos_xalaros_m3: ['Όγκος χαλαρός'], Ogkos_katharos_m3: ['Όγκος καθαρός'], Ogkos_stereou_m3: ['Όγκος στερεού'],
@@ -63,6 +63,7 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Koino_xantaki: ['Κοινό χαντάκι'], Syndesi: ['Σύνδεση'], Prostasia: ['Βαθμός προστασίας'], Roi_lm: ['Φωτεινή ροή'], Xroma_K: ['Θερμοκρασία χρώματος'], Stathmi_stoxos_lx: ['Στόχος φωτισμού'],
   Fotismos_asfaleias: ['Φωτισμός ασφαλείας'], Asfaleia_lm: ['Ροή ασφαλείας'], Aktina_m: ['Ακτίνα κάλυψης'],
   Dromoi: ['Δρόμοι διακόπτη'], Ale_retour: ['Αλέ ρετούρ'], Oudeteros_sto_kouti: ['Ουδέτερος στο κουτί'], Topothetisi: ['Τοποθέτηση'], Omada: ['Ομάδα'], Epifaneia: ['Επιφάνεια'],
+  Kodikos: ['Κωδικός'], Diaforikos: ['Διαφορικός διακόπτης'], Paratirisi: ['Παρατήρηση'], Pachos_toixou_m: ['Πάχος τοίχου'],
 });
 
 /** Ό,τι φαίνεται μόνο με «Τεχνικά πεδία»: παράμετροι σχεδίασης των φωτιστικών, η έτοιμη ετικέτα των μετρήσεων και τα GlobalId άλλων στοιχείων. */
