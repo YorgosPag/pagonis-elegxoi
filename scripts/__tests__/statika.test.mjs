@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { filtraApo, filtrarismena, meFiltra, timesFiltron } from '../../public/filtra.js';
 import { elegxosMontelou } from '../../public/leptomereies-simansi.js';
-import { AGNOSTO, ENTOLES_STATIKON, aities, dysmenesteros, keimenoDysmenesterou, filtraStatikon, koinaStoixeia, selidaStatikon, syndesmos3d, timiPros } from '../../public/statika.js';
+import { AGNOSTO, ENTOLES_STATIKON, aities, dysmenesteros, keimenoDysmenesterou, filtraStatikon, fyllaOplismou, koinaStoixeia, selidaStatikon, syndesmos3d, timiPros } from '../../public/statika.js';
 import { EIDI, ELEGXOI, KATASTASEIS, ORIO_JSON, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, leipoun, metrisi, perilipsi } from '../../public/statika-koina.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
@@ -143,9 +143,9 @@ function riza() {
 const ola = e => [e, ...e.children.flatMap(ola)];
 const orata = e => (e.hidden ? [] : [e, ...e.children.flatMap(orata)]);
 const keimeno = e => orata(e).map(x => x.textContent).filter(Boolean).join('\n');
-function selida(r, { montela = () => 'idio', search = '?ergo=dokimi' } = {}) {
+function selida(r, { montela = () => 'idio', search = '?ergo=dokimi', fylla } = {}) {
   const k = riza(); let q = search;
-  const s = selidaStatikon(k, r, { ergo: 'dokimi', montela, meta: META, search: () => q, allaxe: x => { q = x; } });
+  const s = selidaStatikon(k, r, { ergo: 'dokimi', montela, meta: META, search: () => q, allaxe: x => { q = x; }, fylla });
   return { k, s, q: () => q, koumpi: re => ola(k).find(e => e.tagName === 'button' && re.test(keimeno(e))) };
 }
 
@@ -173,6 +173,17 @@ test('σελίδα: ό,τι δεν διαβάστηκε γράφεται «άγ�
   b.akroates.click({ stopPropagation() {} });
   assert.equal(b.attrs['aria-expanded'], 'true');
   assert.match(keimeno(k), /Κάμψη: \n0,72 \/ 1 \(72 %\) · συνδυασμός Σ:-z/);
+});
+
+test('φύλλο οπλισμού: σύνδεσμος στα κόκκινα και στον πίνακα, μόνο στα μέλη που το έχουν, και ποτέ σε φύλλο που λείπει', () => {
+  const f = (id, meli, katigoria = 'oplismos', arxeio = `${id}.svg`) => ({ id, kodikos: `Κ-${id}`, onoma: 'φύλλο', arxeio, kataskevi: { katigoria, meli } });
+  const fylla = fyllaOplismou([f('o1', ['T1.Κ91.0', 'T1.Κ92.0']), f('o2', ['T1.Κ92.0']), f('m1', ['T1.Κ95.1'], 'mpeta'), f('o3', ['T1.Κ95.1'], 'oplismos', null), { id: 'a1', arxeio: 'a.svg', kataskevi: null }]);
+  assert.deepEqual([...fylla].map(([m, l]) => [m, l.map(x => x.id).join()]), [['T1.Κ91.0', 'o1'], ['T1.Κ92.0', 'o1,o2']]);
+  const { k, s } = selida(fantastiko(), { fylla }); s.anoixeOla();
+  const l = ola(k).filter(e => /sk-fyllo/.test(e.className)).map(e => `${e.textContent}|${e.href}`), o = n => `leptomereies.html?ergo=dokimi&sxedio=o${n}`;
+  assert.deepEqual(l.sort(), [`Φύλλο οπλισμού|${o(1)}`, `Φύλλο οπλισμού|${o(1)}`, `Φύλλο οπλισμού 1|${o(1)}`, `Φύλλο οπλισμού 2|${o(2)}`].sort());
+  assert.match(ola(k).find(e => /sk-fyllo/.test(e.className)).attrs['aria-label'], /Κ91.*Κ-o1/);
+  const xoris = selida(fantastiko()); xoris.s.anoixeOla(); assert.equal(ola(xoris.k).some(e => /sk-fyllo/.test(e.className)), false);
 });
 
 test('σελίδα: με άλλο ή αβέβαιο μοντέλο κανένα πράσινο δεν μένει σκέτο «Εντάξει», και γράφεται πάνω πάνω', () => {

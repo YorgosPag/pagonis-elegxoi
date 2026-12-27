@@ -4,6 +4,7 @@
 //
 // kataskevi: { synergeia: [κλειδιά], katigoria, ktiria: ['Α', …], orofoi: ['-1', '0', '1', …, 'st'] (κενό = όλοι), thesi,
 //              katoikia: null | 'Α-1.01' (φύλλο που αφορά μία κατοικία),
+//              meli: [] | [id μέλους του statika.json] (φύλλο οπλισμού: ποια μέλη δείχνει, για τον σύνδεσμο από τα «Στατικά»),
 //              montela: [{ ktirio, arxeio, sha256 }] (από ποιο IFC βγήκε, ίδιο σχήμα με το pigi.ktiria του 3D, ADR-0026),
 //              kokkina: null = δεν ξέρουμε | [{ poios: ποιος απαντά ή null, plithos }] (οι κόκκινες σημειώσεις του φύλλου),
 //              sto3d: [] = χωρίς σύνδεσμο | [{ ktirio, orofos: '1' ή null, stoixeia: [GlobalId του IFC] }] (πού δείχνει το φύλλο στο 3D),
@@ -58,6 +59,7 @@ export const KATASTASEIS_KATASKEVIS = Object.freeze({
 });
 
 const SHA = /^[0-9a-f]{64}$/;
+const MELOS = /^\S{1,80}$/;   // ίδιο με το id μέλους του statika-koina.js
 const EKDOSI = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,19}$/u;   // μία λέξη: γράφεται σε πεδίο που δεν μετρά στο αποτύπωμα, άρα δεν χωρά σημείωση ή διάσταση
 const OROFOS = /^(?:-?\d{1,2}|st)$/;
 const PROXEIRI = /^P\d{2}(?:\.\d{1,2})?$/;   // ISO 19650-2: P = προκαταρκτική, C = συμβατική αναθεώρηση
@@ -179,7 +181,7 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   if (typeof k !== 'object' || Array.isArray(k)) { lathos('kataskevi: δεν είναι αντικείμενο'); return null; }
   const leipei = s.katastasi === 'leipei', e = { synergeia: k.synergeia, katigoria: k.katigoria, ktiria: k.ktiria,
     orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], apotypoma: k.apotypoma ?? null, egkrisi: null,
-    kokkina: k.kokkina ?? null, sto3d: k.sto3d ?? [], katoikia: k.katoikia ?? null };
+    kokkina: k.kokkina ?? null, sto3d: k.sto3d ?? [], katoikia: k.katoikia ?? null, meli: k.meli ?? [] };
   const gnosto = pinakas => v => typeof v === 'string' && Object.hasOwn(pinakas, v);
   if (!lista(e.synergeia, gnosto(SYNERGEIA)) || !e.synergeia.length) lathos(`kataskevi.synergeia: θέλει λίστα από τα ${Object.keys(SYNERGEIA).join(', ')}`);
   if (!gnosto(KATIGORIES)(e.katigoria)) lathos(`kataskevi.katigoria: θέλει ένα από τα ${Object.keys(KATIGORIES).join(', ')}`);
@@ -190,6 +192,10 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
     lathosEgkrisis('kataskevi.katoikia: θέλει κείμενο έως 20 χαρακτήρες, ή null');
     e.katoikia = null;
   }
+  if (!lista(e.meli, v => typeof v === 'string' && MELOS.test(v)) || (leipei && e.meli.length)) {   // πληροφορία: το φύλλο μένει, χωρίς σύνδεσμο από τα «Στατικά»
+    lathosEgkrisis('kataskevi.meli: θέλει λίστα από id μελών των στατικών, το καθένα μία φορά (κενή σε σχέδιο που λείπει)');
+    e.meli = [];
+  } else e.meli = [...e.meli];
   const montela = Array.isArray(e.montela) ? e.montela : null;
   if (!montela || (leipei ? montela.length : !montela.length)) {
     lathos(leipei ? 'kataskevi.montela: σχέδιο που λείπει δεν έχει μοντέλο' : 'kataskevi.montela: θέλει το IFC από το οποίο βγήκε το σχέδιο');
