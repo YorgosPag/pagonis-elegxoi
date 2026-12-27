@@ -522,7 +522,7 @@ test('σελίδα: ίδια ids με τα σχέδια άδειας, ίδιος
   assert.match(html, /<body data-selida="leptomereies"/);
   assert.match(html, /<script type="module" src="sxedia-fortotis\.js"><\/script>/);
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son[a-z]+=|<iframe|<object|<embed/i);
-  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-omades.js', 'leptomereies-simansi.js', 'leptomereies-pdf.js']) {
+  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-omades.js', 'leptomereies-simansi.js', 'leptomereies-pdf.js', 'leptomereies-dwg.js']) {
     const k = ana(`public/${a}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
     assert.doesNotMatch(k, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|document\.write|createContextualFragment/, a);
   }

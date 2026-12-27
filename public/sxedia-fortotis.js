@@ -11,6 +11,7 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { SELIDA_LEPTOMEREION } from './leptomereies.js';
+import { fereDwg, KOMVOS_DWG, onomaDwg, TYPOS_DWG } from './leptomereies-dwg.js';
 import { aitiaArnisisKataskevis, sxedioGiaApotypoma } from './leptomereies-koina.js';
 import { elegxosMontelou, meSimansi } from './leptomereies-simansi.js';
 import { pigesMontelou } from './montela_piges.js';
@@ -199,6 +200,7 @@ function stise(db, E) {
     const svg = s.kataskevi ? meSimansi(arxiko, s, montelo, oraKeimeno(Math.min(E.stis, ktiria?.stis ?? Infinity))) : arxiko;
     const img = $('fyllo'), palio = url;
     document.body.toggleAttribute('data-synergeio', !!s.kataskevi);
+    $('lipsi-dwg').hidden = !s.kataskevi;   // DWG βγαίνουν μόνο για τα φύλλα των συνεργείων
     url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     img.src = url;
     img.alt = `${s.kodikos} · ${s.onoma}`;
@@ -374,7 +376,7 @@ function stise(db, E) {
   }
   /** Εκτύπωση ή λήψη, μία τη φορά. */
   async function dose(energeia) {
-    const koumpia = document.querySelectorAll('#ektyposi,button#lipsi');
+    const koumpia = document.querySelectorAll('#ektyposi,button#lipsi,#lipsi-dwg');
     if (!anoixto || $('ektyposi').disabled) return;
     for (const b of koumpia) b.disabled = true;
     const afti = seira;
@@ -388,11 +390,24 @@ function stise(db, E) {
     if (anoixto) for (const b of koumpia) b.disabled = false;
   }
   const typose = () => dose(() => { epitrepseEktyposi(true); window.print(); });
-  /** Λήψη που φτιάχνεται τη στιγμή που ζητείται, από το φύλλο όπως φαίνεται. */
-  async function katevase({ s, montelo, f }) {
-    const u = URL.createObjectURL(new Blob([await SELIDA.lipsi.bytes($('fyllo'), f)], { type: SELIDA.lipsi.typos }));
-    kateva(u, SELIDA.lipsi.onoma(s, montelo));
+  function katevaBytes(bytes, typos, onoma) {
+    const u = URL.createObjectURL(new Blob([bytes], { type: typos }));
+    kateva(u, onoma);
     setTimeout(() => URL.revokeObjectURL(u), 60_000);
+  }
+  /** Λήψη που φτιάχνεται τη στιγμή που ζητείται, από το φύλλο όπως φαίνεται. */
+  const katevase = async ({ s, montelo, f }) => katevaBytes(await SELIDA.lipsi.bytes($('fyllo'), f), SELIDA.lipsi.typos, SELIDA.lipsi.onoma(s, montelo));
+  /** Το DWG αυτού ακριβώς του φύλλου (leptomereies-dwg.js). Αν στο μεταξύ άνοιξε άλλο ή άλλαξε, δεν δίνεται. */
+  async function katevaseDwg(a) {
+    eidopoiise('Κατεβαίνει το DWG…');
+    const bytes = await fereDwg(a.s, async k => {
+      try { return (await mexri(ORIO_EURETIRIOU_MS, get(ref(db, `${KOMVOS_DWG}/${ergo}/${k}`)))).val(); } catch (e) {
+        throw arneitai(e) ? new Error('η βάση δεν δίνει ακόμη αρχεία DWG για αυτό το έργο') : e;
+      }
+    });
+    if (anoixto !== a) return;
+    eidopoiise(null);
+    katevaBytes(bytes, TYPOS_DWG, onomaDwg(a.s, a.montelo));
   }
 
   $('mikrotera').onclick = () => P.zoom(VIMA_ZOOM);
@@ -405,6 +420,7 @@ function stise(db, E) {
     e.preventDefault();
     dose(({ s }) => kateva(url, s.arxeio));
   };
+  $('lipsi-dwg').onclick = () => dose(katevaseDwg);
   window.addEventListener('keydown', e => {   // Ctrl+P: ο ίδιος έλεγχος με το κουμπί (code: ίδιο πλήκτρο και με ελληνικό πληκτρολόγιο)
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== 'KeyP' || !anoixto) return;
     e.preventDefault();

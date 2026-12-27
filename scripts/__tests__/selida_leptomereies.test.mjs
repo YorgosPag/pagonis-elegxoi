@@ -115,6 +115,21 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     assert.deepEqual(pdf.pixel, [4960, 3507], '300 dpi');
     assert.ok(pdf.kb > 50, `όχι κενή εικόνα (${pdf.kb} KB)`);
 
+    // DWG: μόνο αυτό που βγήκε από αυτό το φύλλο· αλλιώς μήνυμα, χωρίς αρχείο
+    const DWG = 'AC1032 δοκιμή', dwg = async (stoixeia, arxeio) => {
+      vasi[`sxedia_dwg/${PROEPILOGI}/stoixeia/t1`] = stoixeia;
+      vasi[`sxedia_dwg/${PROEPILOGI}/arxeia/t1`] = arxeio;
+      return s.trexe(`const palio = HTMLAnchorElement.prototype.click, k = document.getElementById('lipsi-dwg'); let arxeio = null;
+        HTMLAnchorElement.prototype.click = function () { arxeio = fetch(this.href).then(r => r.text()).then(t => [this.download, t]); };
+        k.click(); while (k.disabled) await new Promise(r => setTimeout(r, 20));
+        HTMLAnchorElement.prototype.click = palio; return [k.hidden, await arxeio, document.getElementById('eidopoiisi').textContent];`);
+    };
+    const stoixeiaDwg = { svg_sha: sha(SVG), anatheorisi: 'P01', sha: sha(DWG), bytes: Buffer.byteLength(DWG) }, arxeioDwg = { sha: sha(DWG), dwg: Buffer.from(DWG).toString('base64') };
+    assert.deepEqual(await dwg(undefined, undefined), [false, null, 'Δεν ολοκληρώθηκε: δεν υπάρχει ακόμη αρχείο DWG για αυτό το φύλλο']);
+    assert.deepEqual(await dwg({ ...stoixeiaDwg, svg_sha: 'f'.repeat(64), anatheorisi: 'P00' }, arxeioDwg),
+      [false, null, 'Δεν ολοκληρώθηκε: το αρχείο DWG είναι της αναθεώρησης P00 και το φύλλο P01. Δεν δίνεται ώσπου να βγει το νέο']);
+    assert.deepEqual(await dwg(stoixeiaDwg, arxeioDwg), [false, ['DOK-T1_P01_ΠΡΟΧΕΙΡΟ.dwg', DWG], '']);
+
     // εγκεκριμένο και παλιό μοντέλο
     const anoixe = async id => {
       await s.trexe(`const q = new URLSearchParams(location.search); q.set('sxedio', '${id}'); history.pushState(null, '', '?' + q); dispatchEvent(new PopStateEvent('popstate'));`);
