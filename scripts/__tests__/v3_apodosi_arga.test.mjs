@@ -168,7 +168,84 @@ test('υπόλοιπο απόσβεσης κάτω από το όριο του O
   assert.deepEqual(m.allages, []);
 });
 
+/** Κίνηση με καρέ που κρατούν όσο λέει η λίστα (ms), και στάση. Επιστρέφει αν κρύφτηκε κάτι σε κάποιο καρέ της: [ακμές, κουφώματα]. */
+function seira(m, diastimata) {
+  const r = [false, false];
+  for (const ms of [...diastimata, 17]) { m.kinisi(1, ms); m.katastasi().forEach((x, i) => { r[i] ||= x; }); }
+  m.stasi(5000);
+  return r;
+}
+const N = (n, ms) => Array(n).fill(ms), KATHARI = N(60, 17);
+
+test('δύο κοντινά κολλήματα σε γρήγορο μηχάνημα: τίποτα δεν κρύβεται, ούτε μετά, και η ποιότητα δεν πέφτει', t => {
+  for (const d of [[...N(60, 17), 150, ...N(4, 17), 150, ...N(120, 17)], [...N(60, 17), 700, ...N(20, 17), 700, ...N(120, 17)]]) {
+    const m = mixani(t), pros = prosarmogiPoiotitas('ypsili');
+    assert.deepEqual([seira(m, d), seira(m, KATHARI)], [PLIRIS, PLIRIS]);
+    assert.deepEqual(m.gegonota.map(st => pros.metrisi({ ...st, fps: st.fps_xoris_kollima }, m.ora)).filter(Boolean), []);
+    t.mock.timers.reset();
+  }
+});
+
+test('σταθερή εναλλαγή γρήγορου και αργού καρέ: η προστασία ανάβει ολόκληρη', t => {
+  for (const motivo of [[60, 120], [60, 200], [200, 200, 60], [60, 500], [17, 1000]]) {
+    const m = mixani(t);
+    assert.deepEqual(seira(m, Array.from({ length: 12 }, (_, i) => motivo[i % motivo.length])), KRYFA, motivo.join('/'));
+    t.mock.timers.reset();
+  }
+});
+
 // --- μνήμη και επιστροφή
+test('παροδικό βάρος σε γρήγορο μηχάνημα: η δεύτερη κίνηση ελαφριά, η τρίτη δοκιμάζει την πλήρη εικόνα, και ξεχνιέται', t => {
+  for (const ms of [80, 150]) {
+    const m = mixani(t);
+    assert.deepEqual(seira(m, [...N(60, 17), ...N(3, ms), ...N(120, 17)]), KRYFA);
+    assert.deepEqual(seira(m, KATHARI), KRYFA);
+    for (let i = 0; i < 4; i++) assert.deepEqual(seira(m, KATHARI), PLIRIS, `κίνηση ${i + 3}`);
+    t.mock.timers.reset();
+  }
+});
+
+test('αληθινά αργό μηχάνημα (πλήρης 200 ms, ελαφριά 17 ms): οι δοκιμές της πλήρους εικόνας αραιώνουν, δεν ξεχνιέται', t => {
+  const m = mixani(t), dokimes = [];
+  for (let k = 1; k <= 20; k++) {
+    let vari = 0;
+    for (let i = 0; i < 60; i++) { const ms = m.ctx.elafry ? 17 : 200; if (ms === 200) vari++; m.kinisi(1, ms); }   // ό,τι κρύβεται ισχύει από το επόμενο καρέ
+    m.stasi(5000);
+    if (vari > 2) dokimes.push(k);
+    assert.ok(vari <= 4, `κίνηση ${k}: ${vari} βαριά καρέ`);
+  }
+  assert.deepEqual(dokimes, [1, 3, 6, 11, 20]);
+});
+
+test('αργή και η ελαφριά εικόνα: καμία δοκιμή της πλήρους', t => {
+  const m = mixani(t);
+  for (let k = 0; k < 6; k++) { m.kinisi(30, 100); assert.deepEqual(m.katastasi(), KRYFA); m.stasi(5000); }
+  m.allages.length = 0;
+  m.kinisi(2, 100);
+  assert.deepEqual(m.allages, [true], 'από την αρχή');
+});
+
+test('σύντομη δοκιμή με αργό καρέ: η επόμενη μικρή κίνηση ξεκινά πάλι ελαφριά', t => {
+  const m = mixani(t);
+  seira(m, N(6, 200)); seira(m, KATHARI);
+  assert.deepEqual(seira(m, [200]), PLIRIS, 'η δοκιμή');
+  assert.deepEqual(seira(m, [17]), KRYFA);
+});
+
+test('άλλη προβολή ή τομή: άλλη εικόνα, η μνήμη της μιας δεν ισχύει για την άλλη', t => {
+  const m = mixani(t);
+  let provoli = 'realistiki';
+  m.ctx.emfanisi.api = () => provoli;
+  seira(m, N(6, 200));
+  provoli = 'skiasi';
+  assert.deepEqual(seira(m, KATHARI), PLIRIS);
+  m.ctx.renderer.clippingPlanes = [{}];
+  provoli = 'realistiki';
+  assert.deepEqual(seira(m, KATHARI), PLIRIS, 'ίδια προβολή, με τομή');
+  m.ctx.renderer.clippingPlanes = [];
+  assert.deepEqual(seira(m, KATHARI), KRYFA, 'η αργή τη θυμάται');
+});
+
 test('δεύτερη κίνηση στον αργό όροφο: ακμές ΚΑΙ κουφώματα κρύβονται από την αρχή· σε άλλον όροφο από το μηδέν', t => {
   const m = mixani(t, { ploigisi: { kineitai: false } });
   m.kinisi(8, 200); m.stasi(5000);
@@ -246,11 +323,12 @@ test('ο μετρητής μετρά και τα πολύ αργά καρέ', t 
 test('παράμετροι: αλλάζουν ανά σελίδα, με παγωμένες προεπιλογές', async t => {
   const { PROEPILOGES_PROSTASIAS: P } = await neo();
   assert.ok(Object.isFrozen(P));
-  assert.deepEqual({ ...P }, { argoKareMs: 66, argaKare: 3, anamoniKare: 2, kratimaMs: 3000, analysiKinisi: 1, klimakaDokimis: 0.5 });
+  assert.deepEqual({ ...P }, { argoKareMs: 66, argaKare: 3, argaSeKare: 6, meridioKollimaton: 0.25, deigmaMs: 1000, epsKinisis: 1e-6, dokimiMeta: 1, kareDokimis: 20,
+    anamoniKare: 2, kratimaMs: 3000, analysiKinisi: 1, klimakaDokimis: 0.5, orioPixel: 0.5 });
   const m = mixani(t, { parametroi: { argoKareMs: 300, argaKare: 5 } });
   assert.equal(m.kinisi(12, 250), 0, 'όριο 300 ms');
   m.stasi(5000);
-  assert.equal(m.kinisi(12, 350), 6, 'πέντε συνεχόμενα');
+  assert.equal(m.kinisi(12, 350), 6, 'πέντε αργά');
 });
 
 test('ανάλυση: 1 στην ελαφριά λειτουργία, ποτέ πιο πολλά pixel από την κανονική· μισή στη δοκιμή', async () => {

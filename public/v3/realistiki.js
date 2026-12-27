@@ -219,7 +219,7 @@ export function realistiki(ctx) {
   // αυτόματη πτώση ποιότητας: από τις μετρήσεις της κίνησης (apodosi.js)
   ctx.ev.on('apodosi', st => {
     if (!energi) return;
-    // χωρίς το χειρότερο καρέ: η ποιότητα δεν ανεβαίνει ποτέ ξανά μόνη της, άρα ένα μόνο κόλλημα δεν πρέπει να την κατεβάσει (3D-ΕΛΑΦ-01)
+    // χωρίς τα μεμονωμένα κολλήματα: η ποιότητα δεν ανεβαίνει ποτέ ξανά μόνη της, άρα δεν πρέπει να την κατεβάσουν (3D-ΕΛΑΦ-01)
     const p = prosarmogi.metrisi({ ...st, fps: st.fps_xoris_kollima ?? st.fps }, performance.now());
     if (p) { valePoiotita(); ctx.ev.emit('poiotita', { poiotita: p, aytomata: true }); ctx.zitaSxediasi(); }
   });
