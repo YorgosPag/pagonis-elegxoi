@@ -32,12 +32,12 @@ export function orofosMesh(mesh, feats) {
 
 /**
  * Μεταφορά πλέγματος σε άλλη ομάδα ΜΕ τη θέση του. Στα κβαντισμένα GLB (KHR_mesh_quantization) οι κορυφές είναι σε −1…1 και τη
- * θέση και την κλίμακα τις έχει ο κόμβος, που με πολλά primitives γίνεται Group-γονέας: το σκέτο add() τις πετά.
+ * θέση και την κλίμακα τις έχει ο κόμβος, που με πολλά primitives γίνεται Group-γονέας: το σκέτο add() τις πετά. Το attach()
+ * τις κρατά πάνω στο πλέγμα· σε ουδέτερη ομάδα, ώστε να μην αναιρεθεί η θέση που έχει ήδη η `omada` μέσα στη σκηνή.
  */
-export function metaferePlegma(m, omada) {
-  m.updateWorldMatrix(true, false);
-  m.matrixWorld.decompose(m.position, m.quaternion, m.scale);
-  m.removeFromParent(); omada.add(m);
+export function metaferePlegma(THREE, m, omada) {
+  new THREE.Group().attach(m);
+  omada.add(m);
 }
 
 export function xoroi3d(ctx) {
@@ -63,7 +63,7 @@ export function xoroi3d(ctx) {
       m.renderOrder = 2;
       const f = orofosMesh(m, feats); if (f == null) continue;
       if (!anaOrofo.has(f)) { const g = new THREE.Group(); g.name = `xoroi_${f}`; g.visible = false; anaOrofo.set(f, { group: g, feats: [] }); }
-      metaferePlegma(m, anaOrofo.get(f).group);
+      metaferePlegma(ctx.THREE, m, anaOrofo.get(f).group);
     }
     feats.forEach((ft, i) => { const o = anaOrofo.get(String(ft?.f)); if (o) o.feats.push({ ...ft, fid: i }); });
   }

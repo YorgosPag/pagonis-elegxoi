@@ -1,4 +1,4 @@
-// ΦΩΣ-ΑΕΡΑΣ-01 (ADR-0029): οι χώροι όλου του έργου στο 3D, χρωματισμένοι κατά την κατάσταση φωτισμού και αερισμού. Πρότυπα:
+// ΦΩΣ-ΑΕΡΑΣ-01 (ADR-0030): οι χώροι όλου του έργου στο 3D, χρωματισμένοι κατά την κατάσταση φωτισμού και αερισμού. Πρότυπα:
 // «color schemes» των δωματίων στο Revit (ένα σχήμα τη φορά, υπόμνημα πάνω στην όψη), Solibri (αποτελέσματα κανόνα ανά
 // χώρο: κατάσταση → λίστα → εστίαση στο στοιχείο με τιμή και απαίτηση).
 // Πηγές: τα ΙΔΙΑ δύο GLB χώρων του μοντέλου (index.xoroi, index.domatia) και τα δεδομένα /montela/<έργο>/fos_aeras. Όλα
@@ -79,7 +79,7 @@ export function fosAeras3d(ctx) {
       m.raycast = () => {};   // όχι στην επιλογή στοιχείων και στις μετρήσεις· το κλικ των χώρων είναι το klik() πιο κάτω
       m.renderOrder = 2;
       if (!omades.has(f)) { const g = new THREE.Group(); g.name = `fos_aeras_${f}`; g.visible = false; omades.set(f, g); }
-      metaferePlegma(m, omades.get(f));
+      metaferePlegma(THREE, m, omades.get(f));
       meshes.push({ m, f, fid, xoroi });
     }
   }
