@@ -94,6 +94,49 @@
         }
       }
     },
+    "statika": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        ".validate": "newData.hasChildren(['sha', 'json', 'anevike'])",
+        "sha": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+        },
+        "json": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 2000000"
+        },
+        "anevike": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z$/)"
+        },
+        "$allo": {
+          ".validate": false
+        }
+      }
+    },
+    "sxedia_dwg": {
+      "$ergo": {
+        "$id": {
+          ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+          ".write": false,
+          ".validate": "$id.matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/) && newData.hasChildren(['sha', 'onoma', 'bytes', 'b64'])",
+          "sha": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+          },
+          "onoma": {
+            ".validate": "newData.isString() && newData.val().length <= 124 && newData.val().endsWith('.dwg')"
+          },
+          "bytes": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "b64": {
+            ".validate": "newData.isString() && newData.val().length < 10000000 && newData.val().beginsWith('QUMx')"
+          },
+          "$allo": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "xiliosta": {
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",

@@ -8,6 +8,7 @@
       "montela": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΜΟΝΤΕΛΟ_3D",
       "sxedia": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΧΕΔΙΑ_ΑΔΕΙΑΣ>",
       "xiliosta": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΧΙΛΙΟΣΤΑ>/xiliosta.json",
+      "statika": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΤΑΤΙΚΑ>/statika.json",
       "glb_klasi": {
         "ifc": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/<ΜΟΝΤΕΛΟ>.ifc",
         "python": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/.venv/Scripts/python.exe",

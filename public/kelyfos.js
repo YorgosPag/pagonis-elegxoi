@@ -1,5 +1,5 @@
 // kelyfos.js — κοινό κέλυφος (επάνω γραμμή) για τη σελίδα ελέγχων και τη σελίδα μελέτης (φάσεις 1–2: μενού λογαριασμού και «Ομάδα»).
-// Μία γραμμή ≤ 56 px, ίδια σε όλες τις σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | Κάτοψη μελέτης | Σχέδια άδειας | Λεπτομέρειες | Χιλιοστά»
+// Μία γραμμή ≤ 56 px, ίδια σε όλες τις σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | Κάτοψη μελέτης | Σχέδια άδειας | Λεπτομέρειες | Χιλιοστά | Στατικά»
 // (η τρέχουσα με aria-current="page"), έκδοση, PDF. Η καρτέλα αντικαθιστά το «ΠΙΣΩ ΣΤΟΥΣ ΕΛΕΓΧΟΥΣ»
 // και κρατά στον σύνδεσμο έργο, ακίνητο και όροφο. Το στυλ ζει στο koino.css (ενότητα 4, .k-kelyfos).
 // Καμία καθολική μεταβλητή: το έγγραφο βγαίνει από το στοιχείο-ρίζα (ownerDocument).
@@ -13,7 +13,8 @@ export const SELIDES = Object.freeze({
   meleti: Object.freeze({ etiketa: 'Κάτοψη μελέτης', syntomo: 'Κάτοψη', diadromi: '/meleti.html' }),
   sxedia: Object.freeze({ etiketa: 'Σχέδια άδειας', syntomo: 'Σχέδια', diadromi: '/sxedia.html' }),
   leptomereies: Object.freeze({ etiketa: 'Λεπτομέρειες', syntomo: 'Λεπτο\u00ADμέρειες', diadromi: '/leptomereies.html' }),
-  xiliosta: Object.freeze({ etiketa: 'Χιλιοστά', diadromi: '/xiliosta.html' }),
+  xiliosta: Object.freeze({ etiketa: 'Χιλιοστά', syntomo: 'Χιλιο\u00ADστά', diadromi: '/xiliosta.html' }),
+  statika: Object.freeze({ etiketa: 'Στατικά', syntomo: 'Στα\u00ADτικά', diadromi: '/statika.html' }),
 });
 
 /** Οι παράμετροι που ταξιδεύουν από σελίδα σε σελίδα (οι υπόλοιπες, π.χ. provoli, μένουν στη σελίδα τους). */
@@ -162,7 +163,7 @@ function parousia(doc, o, melh) {
 /**
  * Χτίζει το κέλυφος μέσα στο `riza` (συνήθως ένα <header>), σβήνοντας ό,τι είχε.
  * @param {Element} riza
- * @param {{ selida: 'elegxoi'|'meleti'|'sxedia'|'xiliosta', onoma?: string, ekdosi?: string, logotypo?: string,
+ * @param {{ selida: 'elegxoi'|'meleti'|'sxedia'|'leptomereies'|'xiliosta'|'statika', onoma?: string, ekdosi?: string, logotypo?: string,
  *           logotypoAlt?: string, search?: string|URLSearchParams|object, pdf?: (e: Event) => void,
  *           logariasmos?: { onoma?: string, email?: string, exodos: (e: Event) => void },
  *           omada?: { onoma: string, rolos?: string, foto?: string, tel?: string, email?: string }[],

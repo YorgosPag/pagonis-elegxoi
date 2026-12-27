@@ -52,6 +52,14 @@ export function arxeioXilioston(ergo) {
   return f;
 }
 
+/** Το αρχείο JSON με τα στατικά ("statika" στο config.json, ADR-0033), ή null αν το έργο δεν έχει. */
+export function arxeioStatikon(ergo) {
+  const f = rythmiseisErgou(ergo).statika;
+  if (f == null) return null;
+  if (typeof f !== 'string' || !/\.json$/i.test(f)) throw new Error(`Το "statika" του έργου «${ergo}» στο config.json δεν είναι αρχείο .json`);
+  return f;
+}
+
 /** Το "glb_klasi" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_klasi.mjs) ή null (ΚΛΑΣΗ-02). */
 export const glbKlasiErgou = ergo => rythmiseisErgou(ergo).glb_klasi ?? null;
 

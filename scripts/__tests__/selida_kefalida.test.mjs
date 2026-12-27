@@ -1,4 +1,4 @@
-// Η κεφαλίδα της ΑΛΗΘΙΝΗΣ σελίδας ελέγχων με ό,τι έχει στην πράξη: πέντε καρτέλες, έκδοση, κώδικας, PDF, «Ομάδα», λογαριασμός.
+// Η κεφαλίδα της ΑΛΗΘΙΝΗΣ σελίδας ελέγχων με ό,τι έχει στην πράξη: έξι καρτέλες, έκδοση, κώδικας, PDF, «Ομάδα», λογαριασμός.
 // Τίποτα δεν κόβεται, με ποντίκι και με αφή. Ως τα 560 px δεν χωρούν όλα: η γραμμή κυλά και κάθε κουμπί φτάνει στην οθόνη.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -25,7 +25,7 @@ test('κεφαλίδα σελίδας ελέγχων: τίποτα δεν κόβ
           const l = [...h.querySelectorAll('.k-kartela, #ver, .k-kelyfos-pdf, .k-kelyfos-omada, .k-kelyfos-logariasmos')].map(x => ({ x: x.id || x.className, b: x.getBoundingClientRect() }));
           return { plithos: l.length, xeilizei: h.scrollWidth - h.clientWidth, exo: l.filter(({ b }) => b.width < 20 || b.left < 0 || b.right > H.right || b.top < H.top - 1 || b.bottom > H.bottom + 1).map(({ x }) => x),
             pano: l.slice(1).filter(({ b }) => l.some(({ b: a }) => a !== b && a.left < b.left && a.right > b.left + 1)).map(({ x }) => x), logo: h.querySelector('.k-kelyfos-logo').getBoundingClientRect().right <= l[0].b.left + 1, arithmos: document.getElementById('vern').innerText.includes('155.10.0') && n.top >= v.top - 1 && n.bottom <= v.bottom + 1 };`);
-        assert.deepEqual(m, { plithos: 9, xeilizei: 0, exo: [], pano: [], logo: true, arithmos: true }, `${width} px, ${afi ? 'αφή' : 'ποντίκι'}`);
+        assert.deepEqual(m, { plithos: 10, xeilizei: 0, exo: [], pano: [], logo: true, arithmos: true }, `${width} px, ${afi ? 'αφή' : 'ποντίκι'}`);
       }
     }
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
