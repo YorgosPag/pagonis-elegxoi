@@ -34,6 +34,7 @@ export const GNOSTES = [
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'ypsos', timi: '90', logos: 'ύψος της καρφίτσας πάνω από το σημείο' },
   { arxeio: 'public/v3/exagogi_opsis.js', onoma: 'platos', timi: '180', logos: PROVOLI },
   { arxeio: 'public/v3/etiketes_ypsous.js', onoma: 'YPSOS_PX', timi: '20', logos: PROVOLI },
+  { arxeio: 'public/v3/fos_aeras.js', onoma: 'ANOXI_EMVADOU', timi: '0.01', logos: 'ανοχή σύγκρισης του εμβαδού ανάμεσα στις δύο μελέτες (m²)' },
   { arxeio: 'public/v3/fylla_kinitou.js', onoma: 'YPSOS_GRAMMIS_PX', timi: '53', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'ypsos', timi: '18', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'prosthetoPlatos', timi: '14', logos: PROVOLI },

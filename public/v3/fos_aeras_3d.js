@@ -224,7 +224,7 @@ export function fosAeras3d(ctx) {
     if (!sxima && !sfalma) { xorisGonia?.(); xorisGonia = null; kouti = null; return; }
     if (!kouti) {
       stylFosAera(doc);
-      if (!doc.getElementById('fa-3d-styl')) { const s = st('style'); s.id = 'fa-3d-styl'; s.textContent = STYL; doc.head.append(s); }
+      if (!doc.head.querySelector('#fa-3d-styl')) { const s = st('style'); s.id = 'fa-3d-styl'; s.textContent = STYL; doc.head.append(s); }
       kouti = st('section', 'fa-3d'); kouti.setAttribute('aria-label', KEIMENA.pinakas);
       const piso = valeStiGonia(ctx.canvas.parentElement, kouti, 15), k = kouti;
       xorisGonia = () => { piso(); k.remove(); };

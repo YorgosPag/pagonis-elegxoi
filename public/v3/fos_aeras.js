@@ -10,7 +10,7 @@ const EPS = 1e-9;
 
 const elegxos = (onoma, syntomo, monada, meleti, sygkrisi = 'min') => Object.freeze({ onoma, syntomo, monada, meleti, sygkrisi });
 /** Οι έλεγχοι, με τη σειρά που φαίνονται. Η μονάδα και η φορά της σύγκρισης είναι σταθερές ανά κωδικό. */
-export const ELEGXOI = Object.freeze({
+export const EIDI_ELEGXOU = Object.freeze({
   fysikos_fotismos: elegxos('Φυσικός φωτισμός', 'Φυσικό φως', '%', 'fotismos'),
   fotismos_klimakostasiou: elegxos('Φυσικός φωτισμός κλιμακοστασίου', 'Φως σκάλας', 'm²', 'fotismos'),
   fysikos_aerismos: elegxos('Φυσικός αερισμός', 'Φυσικός αέρας', '%', 'aerismos'),
@@ -43,7 +43,7 @@ export const tirei = ({ timi, orio, sygkrisi }) => (sygkrisi === 'max' ? timi <=
 const perithorio = (timi, orio, sygkrisi) => (sygkrisi === 'max' ? orio - timi : timi - orio) / (Math.abs(orio) || 1);
 
 function elegxeElegxo(c, d, pou, lathos) {
-  const o = ELEGXOI[c?.kodikos];
+  const o = EIDI_ELEGXOU[c?.kodikos];
   if (!o) { lathos(`${pou}: άγνωστος κωδικός ελέγχου «${c?.kodikos}»`); return; }
   const p = `${pou}, ${c.kodikos}`;
   if (o.meleti !== d.meleti) lathos(`${p}: τον κωδικό τον γράφει η άλλη μελέτη (${o.meleti})`);
@@ -96,7 +96,7 @@ function elegxeXoro(gid, x, d, ktiria, lathos) {
   if (x.den_apaitountai !== undefined && !Array.isArray(x.den_apaitountai)) lathos(`${pou}: το den_apaitountai είναι λίστα`);
   for (const c of lista(x.elegxoi)) elegxeElegxo(c, d, pou, lathos);
   for (const c of lista(x.den_apaitountai)) {
-    const o = ELEGXOI[c?.kodikos], p = `${pou}, ${c?.kodikos} (δεν απαιτείται)`;
+    const o = EIDI_ELEGXOU[c?.kodikos], p = `${pou}, ${c?.kodikos} (δεν απαιτείται)`;
     if (!o) { lathos(`${p}: άγνωστος κωδικός ελέγχου`); continue; }
     if (o.meleti !== d.meleti) lathos(`${p}: τον κωδικό τον γράφει η άλλη μελέτη (${o.meleti})`);
     if (!keimeno(c.logos)) lathos(`${p}: λείπει ο λόγος`);
@@ -185,7 +185,7 @@ export const KATASTASEIS = Object.freeze({
 /** Οι χρωματισμοί των χώρων, όπως τα «color schemes» των δωματίων στο Revit. Ο πρώτος = όλοι οι έλεγχοι μαζί. */
 const sximaXromaton = (id, onoma, kodikoi) => Object.freeze({ id, onoma, kodikoi: Object.freeze(kodikoi) });
 export const SXIMATA = Object.freeze([
-  sximaXromaton('ola', 'Φωτισμός και αερισμός: όλα', Object.keys(ELEGXOI)),
+  sximaXromaton('ola', 'Φωτισμός και αερισμός: όλα', Object.keys(EIDI_ELEGXOU)),
   sximaXromaton('fysiko_fos', 'Φυσικός φωτισμός', ['fysikos_fotismos', 'fotismos_klimakostasiou']),
   sximaXromaton('fysikos_aeras', 'Φυσικός αερισμός', ['fysikos_aerismos', 'aerismos_klimakostasiou']),
   sximaXromaton('stathmi_fotismou', 'Στάθμη τεχνητού φωτισμού', ['stathmi_fotismou']),
@@ -195,10 +195,10 @@ export const SXIMATA = Object.freeze([
 ]);
 
 /** Τα σχήματα που έχουν δεδομένα: με μία μόνο μελέτη παραδοτέα, τα σχήματα της άλλης δεν προσφέρονται. */
-export const sximataMeDedomena = d => SXIMATA.filter(s => s.kodikoi.some(k => d?.meletes?.[ELEGXOI[k].meleti]));
+export const sximataMeDedomena = d => SXIMATA.filter(s => s.kodikoi.some(k => d?.meletes?.[EIDI_ELEGXOU[k].meleti]));
 
 /** Η κατάσταση ενός χώρου για τους κωδικούς ενός σχήματος: η χειρότερη. Χωρίς καμία απάντηση → 'xoris_stoixeia'. */
-export function katastasiXorou(x, kodikoi = Object.keys(ELEGXOI)) {
+export function katastasiXorou(x, kodikoi = Object.keys(EIDI_ELEGXOU)) {
   const k = new Set(kodikoi), ap = new Set(lista(x?.elegxoi).filter(c => k.has(c.kodikos)).map(c => c.katastasi));
   if (lista(x?.den_apaitountai).some(c => k.has(c.kodikos))) ap.add('den_apaiteitai');
   return SEIRA_KATASTASEON.find(s => ap.has(s)) ?? 'xoris_stoixeia';
@@ -223,13 +223,13 @@ const diataxiGia = (d, k) => {
 };
 
 /**
- * Οι γραμμές ενός χώρου, με τη σειρά των ELEGXOI, έτοιμες για εμφάνιση (κείμενα, όχι DOM):
+ * Οι γραμμές ενός χώρου, με τη σειρά του EIDI_ELEGXOU, έτοιμες για εμφάνιση (κείμενα, όχι DOM):
  * [{kodikos, onoma, syntomo, katastasi, lexi, timi, orio, diataxi, simeiosi, paradoxes: [κείμενο], analysi: [{onoma, timi, orio}]}]
  */
 export function grammesXorou(x, d) {
   const g = [];
   for (const c of lista(x?.elegxoi)) {
-    const o = ELEGXOI[c.kodikos]; if (!o) continue;
+    const o = EIDI_ELEGXOU[c.kodikos]; if (!o) continue;
     const diataxi = diataxiGia(d, c.diataxi);
     // Σύσταση που δεν τηρείται: κίτρινο ΜΕ τη λέξη, ώστε να μη διαβάζεται ως παράβαση
     const sistasi = c.katastasi === 'prosoxi' && !!diataxi?.sistasi && !tirei({ ...c, sygkrisi: o.sygkrisi });
@@ -241,11 +241,11 @@ export function grammesXorou(x, d) {
     });
   }
   for (const c of lista(x?.den_apaitountai)) {
-    const o = ELEGXOI[c.kodikos]; if (!o) continue;
+    const o = EIDI_ELEGXOU[c.kodikos]; if (!o) continue;
     g.push({ kodikos: c.kodikos, onoma: o.onoma, syntomo: o.syntomo, katastasi: 'den_apaiteitai', lexi: KATASTASEIS.den_apaiteitai.onoma,
       timi: keimenoTimis(c.timi, o.monada), orio: '—', diataxi: diataxiGia(d, c.diataxi), simeiosi: c.logos, paradoxes: [], analysi: [] });
   }
-  const seira = Object.keys(ELEGXOI);
+  const seira = Object.keys(EIDI_ELEGXOU);
   return g.sort((a, b) => seira.indexOf(a.kodikos) - seira.indexOf(b.kodikos));
 }
 

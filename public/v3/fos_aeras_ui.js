@@ -44,7 +44,7 @@ const st = (doc, tag, klasi = '', keimeno = null) => {
 
 /** Το στυλ, μία φορά ανά έγγραφο. */
 export function stylFosAera(doc) {
-  if (doc.getElementById('fa-styl')) return;
+  if (doc.head.querySelector('#fa-styl')) return;
   const s = doc.createElement('style'); s.id = 'fa-styl'; s.textContent = STYL;
   doc.head.append(s);
 }
