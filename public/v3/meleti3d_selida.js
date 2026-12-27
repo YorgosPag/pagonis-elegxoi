@@ -7,7 +7,8 @@
 // (stroseis_meletis.js). Η εμφάνιση του σχηματικού μένει ως στυλ προβολής πάνω στο IFC (styl_provolis.js). Ορατός έλεγχος έκδοσης: sha256 του IFC της μελέτης ↔ πηγή του 3D.
 import { anoixeMeleti3d } from './meleti3d.js';
 import { elegxosEkdosis, plaisioMeletis, prosartise, seV3, stathmiDapedou } from './stroseis_meletis.js';
-import { einaiXorosTouAkinitou, vresAkinito, xorosAkinitou } from './mesa_akinito.js';
+import { einaiTouAkinitou, einaiXorosTouAkinitou, vresAkinito, xorosAkinitou } from './mesa_akinito.js';
+import { ktirioAkinitou } from './lista_akiniton.js';
 import { einaiKlasi } from './akinito.js';
 import { perigrafeasMeletis } from './stoixeia_meletis.js';
 import { OROFOS_STROSEON } from './orofos_stroseon.js';
@@ -357,7 +358,9 @@ export function plaisioMeleti3d(doc, { goneas, piges, kwd, meleti = null, strose
     return { c, m, e, o };
   }
   function deixeEkdosi(e, o) {
-    ekd = elegxosEkdosis(meleti?.paragogi, apot.euretirio);
+    // ADR-0026: το κτίριο του ακινήτου από το IFC (χώρος του ακινήτου), όπως στη λίστα ακινήτων
+    const ktirio = ktirioAkinitou((apot.xoroiFeats ?? []).find(einaiTouAkinitou(kwd)), kwd);
+    ekd = elegxosEkdosis(meleti?.paragogi, apot.euretirio, ktirio);
     e.hidden = false; e.textContent = ekd.minima;
     e.dataset.katastasi = ekd.katastasi;
     e.setAttribute('role', ekd.katastasi === 'alli' ? 'alert' : 'status');

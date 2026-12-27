@@ -28,6 +28,9 @@ export function ktirioXorou(f) {
   return kod.includes('-') ? kod.slice(0, kod.indexOf('-')) : '';
 }
 
+/** Το κτίριο ενός ακινήτου: από τον χώρο του στο IFC (ktirioXorou), αλλιώς από τον κωδικό του. '' όταν δεν προκύπτει. */
+export const ktirioAkinitou = (xoros, kwd) => ktirioXorou(xoros) || ktirioXorou({ kod: kwd });
+
 /** Είναι ο χώρος το ίδιο το ακίνητο; IfcSpace με κωδικό, ίσο με τη ζώνη του. */
 export const einaiXorosAkinitou = f => einaiIfcSpace(f) && kodikos(f?.kod) !== '' && kodikos(f?.zoni) === kodikos(f?.kod);
 
@@ -71,7 +74,7 @@ export function akinitaApoXorous(features, euretirio = null) {
     const orofoi = [...new Set(xoroi.map(f => kodikos(f.f)))].sort(sygkrineOrofous);
     const proto = ekprosopoi[0];
     ap.push({
-      kwd, onoma: idios.length ? kodikos(proto.n) : '', ktirio: ktirioXorou(proto) || ktirioXorou({ kod: kwd }),
+      kwd, onoma: idios.length ? kodikos(proto.n) : '', ktirio: ktirioAkinitou(proto, kwd),
       orofos: orofoi[0], etiketaOrofou: etiketaOrofou(orofosTou(orofoi[0]), orofoi[0]), orofoi,
     });
   }

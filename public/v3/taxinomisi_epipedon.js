@@ -3,13 +3,14 @@
 // (pyrinas.js: epipedaPouXrisimopoiountai) και, μέσω της σελίδας, το υπόμνημα της κάτοψης και τα «Χρώματα → Επίπεδα».
 //
 // Ομαδοποίηση ανά σύστημα του κτιρίου, με τη σειρά που χτίζεται, όπως οι μεγάλοι:
-// - UniFormat II (ASTM E1557) / OmniClass πίνακας 21: A Substructure · B Shell · C Interiors · D Services.
+// - UniFormat II (ASTM E1557) / OmniClass πίνακας 21: A Substructure · B Shell · C Interiors · D Services · G Sitework.
 // - Uniclass 2015, πίνακας Ss (Systems): Ss_20 Φέρων · Ss_25 Τοίχοι / κέλυφος · Ss_30 Στέγες, δάπεδα · Ss_35 Σκάλες ·
-//   Ss_70 Ηλεκτρολογικά.
+//   Ss_70 Ηλεκτρολογικά · Ss_15 Χωματουργικά.
 // - Revit: ομάδες κατηγοριών (Structure / Architecture / MEP).
 // Νέο επίπεδο χωρίς ομάδα ⇒ «Λοιπά» (τελευταία) και αναφορά (anaforaLoipon / elegxosTaxinomisis, τεστ). Αργότερα η
 // αντιστοίχιση θα έρχεται από την εξαγωγή (Uniclass ανά στοιχείο, IfcClassificationReference· C-07-ΣΥΝ, pagonis-bim).
 // Καθαρή λογική, χωρίς DOM.
+import { apoProthema } from './prothemata_epipedon.js';
 
 /**
  * Οι ομάδες με τη σειρά τους· epipeda = τα ονόματα επιπέδων του μοντέλου (κανονικοποιημένα) με τη σειρά κατασκευής.
@@ -22,8 +23,15 @@ export const OMADES = Object.freeze([
     epipeda: Object.freeze(['ΤΟΙΧΟΠΟΙΙΕΣ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΟΥΦΩΜΑΤΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΚΑΓΚΕΛΑ', 'ΣΤΕΓΗ', 'ΥΔΡΟΡΡΟΕΣ']) }),
   Object.freeze({ id: 'C', gramma: 'Γ', onoma: 'Εσωτερικά', uniformat: 'C', uniclass: 'Ss_30 · Ss_40',
     epipeda: Object.freeze(['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']) }),
-  Object.freeze({ id: 'D', gramma: 'Δ', onoma: 'Η/Μ', uniformat: 'D', uniclass: 'Ss_70',
+  Object.freeze({ id: 'D', gramma: 'Δ', onoma: 'Η/Μ', uniformat: 'D', uniclass: 'Ss_50 · Ss_55 · Ss_60 · Ss_65 · Ss_70',
     epipeda: Object.freeze(['ΦΩΤΙΣΤΙΚΑ']) }),
+  // ΕΔΑΦ-01: UniFormat II, G Building Sitework· Uniclass 2015, Ss_15 (Earthworks).
+  Object.freeze({ id: 'G', gramma: 'Ε', onoma: 'Έδαφος', uniformat: 'G', uniclass: 'Ss_15',
+    epipeda: Object.freeze(['ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ', 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ', 'ΠΕΖΟΔΡΟΜΟΙ']) }),
+  // ΟΜΑΔ-03: τα επίπεδα αυτών των ομάδων (και των δικτύων του Η/Μ) βγαίνουν από το πρόθεμα του ονόματος (prothemata_epipedon.js).
+  Object.freeze({ id: 'E', gramma: 'ΣΤ', onoma: 'Εκσκαφές', uniformat: 'G10 · A', uniclass: 'Ss_15', epipeda: Object.freeze([]) }),
+  Object.freeze({ id: 'P', gramma: 'Ζ', onoma: 'Στάθμευση', uniformat: 'G20', uniclass: '', epipeda: Object.freeze([]) }),
+  Object.freeze({ id: 'F', gramma: 'Η', onoma: 'Περίφραξη', uniformat: 'G20', uniclass: '', epipeda: Object.freeze(['ΠΕΡΙΦΡΑΞΗ']) }),
   // 3D-ΜΕΣΑ-01: οι χώροι (IfcSpace) από το χωριστό GLB των χώρων (xoroi3d.js)· Uniclass 2015 πίνακας SL (Spaces / locations).
   Object.freeze({ id: 'X', gramma: 'Χ', onoma: 'Χώροι', uniformat: '', uniclass: 'SL',
     epipeda: Object.freeze(['ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', 'ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ', 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']) }),
@@ -40,6 +48,9 @@ export const ONOMATA = Object.freeze({
   ΚΑΓΚΕΛΑ: 'Κάγκελα', ΣΤΕΓΗ: 'Στέγη', ΥΔΡΟΡΡΟΕΣ: 'Υδρορροές',
   ΔΑΠΕΔΑ: 'Δάπεδα', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'Διακοσμητικά',
   ΦΩΤΙΣΤΙΚΑ: 'Φωτιστικά',
+  ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'Φυσικό έδαφος', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'Ισοϋψείς φυσικού',
+  ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'Διαμορφωμένο έδαφος', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'Ισοϋψείς διαμορφωμένου',
+  ΠΕΖΟΔΡΟΜΟΙ: 'Πεζόδρομοι', ΠΕΡΙΦΡΑΞΗ: 'Περίφραξη',
   ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'Ακίνητα', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'Ημιυπαίθριοι', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'Κοινόχρηστα', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'Κλιμακοστάσια',
 });
 
@@ -51,6 +62,7 @@ export const SYNONYMA = Object.freeze({ ΚΟΛΩΝΕΣ: 'ΥΠΟΣΤΥΛΩΜΑΤ�
  * πρέπει να δείχνουν την ίδια ομάδα· αλλιώς «Λοιπά» (δεν μαντεύουμε).
  */
 export const IFC_SE_OMADA = Object.freeze({
+  IfcGeographicElement: 'G',
   IfcFooting: 'A', IfcPile: 'A', IfcColumn: 'A', IfcBeam: 'A', IfcMember: 'A', IfcStair: 'A', IfcStairFlight: 'A',
   IfcRamp: 'A', IfcRampFlight: 'A',
   IfcWall: 'B', IfcWallStandardCase: 'B', IfcCurtainWall: 'B', IfcWindow: 'B', IfcDoor: 'B', IfcRailing: 'B', IfcRoof: 'B',
@@ -76,10 +88,15 @@ export function gnostoEpipedo(ly) {
   return null;
 }
 
-/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
+/** Ό,τι λέει το πρόθεμα για επίπεδο χωρίς δική του θέση στο OMADES (prothemata_epipedon.js), ή null. */
+export const analysiEpipedou = ly => (gnostoEpipedo(ly) ? null : apoProthema(kanoniko(ly)));
+
+/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'G' | 'E' | 'P' | 'F' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
 export function omadaEpipedou(ly, ifc) {
   const g = gnostoEpipedo(ly);
   if (g) return THESI.get(g).omada;
+  const p = analysiEpipedou(ly);
+  if (p) return p.omada;
   const omades = new Set([...(ifc || [])].filter(Boolean).map(k => IFC_SE_OMADA[k] || 'L'));
   return omades.size === 1 ? [...omades][0] : 'L';
 }
@@ -90,7 +107,7 @@ export const omada = id => ANA_ID.get(id) || LOIPA;
 /** Όνομα για τη λίστα: το ελληνικό του γνωστού επιπέδου, αλλιώς όπως το γράφει το μοντέλο. */
 export function onomaEpipedou(ly) {
   const g = gnostoEpipedo(ly);
-  return g && kanoniko(ly) === g ? ONOMATA[g] : String(ly ?? '');
+  return g && kanoniko(ly) === g ? ONOMATA[g] : (analysiEpipedou(ly)?.onoma ?? String(ly ?? ''));
 }
 
 /** Χρώμα επιπέδου: του μοντέλου (idx.layers), αλλιώς ουδέτερο γκρι. Ένα σημείο για μενού, δέντρο και υπόμνημα. */
@@ -103,15 +120,15 @@ function kleidiSeiras(ly, ifc) {
   const g = gnostoEpipedo(ly);
   if (g) return [OLES.findIndex(o => o.id === THESI.get(g).omada), THESI.get(g).seira];
   const om = omadaEpipedou(ly, ifc);
-  return [OLES.findIndex(o => o.id === om), Infinity];
+  return [OLES.findIndex(o => o.id === om), Infinity, analysiEpipedou(ly)?.seira];
 }
 
 /** Συγκριτής για sort: σειρά κατασκευής (ομάδα → θέση), ισοπαλία αλφαβητικά. ifcAna = ly → κλάσεις IFC (προαιρετικό). */
 export function sygkrisiEpipedon(ifcAna) {
   const ifc = ly => (ifcAna && (ifcAna.get ? ifcAna.get(ly) : ifcAna[ly])) || null;
   return (a, b) => {
-    const [ga, sa] = kleidiSeiras(a, ifc(a)), [gb, sb] = kleidiSeiras(b, ifc(b));
-    return ga - gb || (sa === sb ? 0 : sa < sb ? -1 : 1) || sygkrisiOnomaton(a, b);
+    const [ga, sa, pa = ''] = kleidiSeiras(a, ifc(a)), [gb, sb, pb = ''] = kleidiSeiras(b, ifc(b));
+    return ga - gb || (sa === sb ? 0 : sa < sb ? -1 : 1) || (pa === pb ? 0 : pa < pb ? -1 : 1) || sygkrisiOnomaton(a, b);
   };
 }
 

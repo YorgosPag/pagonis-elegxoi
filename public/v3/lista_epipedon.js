@@ -28,19 +28,21 @@ export function ergaleiaEpipedon(doc) {
     if (tk.getAttribute('data-mati') === onoma) return;
     tk.textContent = ''; tk.append(eik(onoma)); tk.setAttribute('data-mati', onoma);
   }
-  /** Το κουμπί της γραμμής: μάτι, χρώμα, εικονίδιο, όνομα (τυλίγεται, δεν βγαίνει από το κουμπί), πλήκτρο. */
-  function diakoptis({ onoma, titlos, xroma, eikonidio, pliktro, rolos = 'checkbox', klasi = `${KLASI}-k` }) {
+  /** Το κουμπί της γραμμής: μάτι, χρώμα, εικονίδιο, όνομα (τυλίγεται, δεν βγαίνει από το κουμπί), μέτρηση, πλήκτρο. */
+  function diakoptis({ onoma, titlos, xroma, eikonidio, pliktro, metrisi, rolos = 'checkbox', klasi = `${KLASI}-k` }) {
     const b = koumpi(klasi, null, titlos), tk = el('span', `${KLASI}-tk`);
     b.setAttribute('role', rolos); tk.setAttribute('aria-hidden', 'true'); b.append(tk);
     if (xroma) { const s = el('span', `${KLASI}-xr`); s.style.background = xroma; b.append(s); }
     if (eikonidio) b.append(eik(eikonidio, `${KLASI}-kl`));
-    b.append(el('span', `${KLASI}-on`, onoma));
+    const on = el('span', `${KLASI}-on`, onoma);
+    if (metrisi) on.append(el('span', `${KLASI}-metr`, metrisi));   // δική της σειρά, κάτω από το όνομα
+    b.append(on);
     if (pliktro) b.append(el('kbd', null, pliktro));
     katastasi(b, 'true');
     return b;
   }
   const mono = titlos => koumpi(`${KLASI}-mono`, 'Μόνο', titlos);
-  const grammi = (b, m) => { const g = el('div', `${KLASI}-gr`); g.append(b, m); return g; };
+  const grammi = (b, m) => { const g = el('div', `${KLASI}-gr`); g.append(b); if (m) g.append(m); return g; };
   /** «Όλα» / «Κανένα», πάνω από κάθε λίστα. */
   function olaKanena() {
     const g = el('div', `${KLASI}-ola`), o = koumpi('k-btn k-btn--pykno', 'Όλα', 'Όλα τα επίπεδα ορατά'), k = koumpi('k-btn k-btn--pykno', 'Κανένα', 'Κανένα επίπεδο ορατό');

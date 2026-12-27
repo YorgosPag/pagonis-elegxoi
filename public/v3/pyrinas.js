@@ -42,6 +42,7 @@ import { mikrosXartis } from './mikros_xartis.js';
 import { iliosUI } from './ilios_ui.js';
 import { klimaka3d } from './klimaka_3d.js';
 import { seiraEpipedon } from './taxinomisi_epipedon.js';
+import { SYNODA, egkyraSynoda, meSynoda, xorisOkna } from './synodeutika.js';
 import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
@@ -118,7 +119,9 @@ export function dimiourgia(canvas, r = {}) {
     metaSxediasi: [],              // (renderer) => void (κύβος, κουκκίδα)
     anaFortosi: [],                // (rec) => void, όταν φορτωθεί όροφος
     mazi: [],                      // όροφοι που φαίνονται ως ένα σύνολο με «one» (επίπεδα μεζονέτας, ADR-0023)
-    oratoi: () => orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia, ctx.mazi),
+    synoda: egkyraSynoda(r.synoda ?? idx.synoda ?? SYNODA, SEIRA),   // ΕΔΑΦ-01: πακέτα που συνοδεύουν ορόφους (έδαφος)· [] = κανένα
+    oratoiOrofoi: () => xorisOkna(orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia, ctx.mazi), ctx.synoda),   // μόνο κατά τη λειτουργία
+    oratoi: () => meSynoda(ctx.oratoiOrofoi(), ctx.synoda, SEIRA, s => ctx.FL.has(s.paketo) || s.epipeda.some(ly => ctx.oratotita.anoixto(ly))),
     xromata, xromaEpilogis, pixelRatio,
     fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
     realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
@@ -290,8 +293,8 @@ export function dimiourgia(canvas, r = {}) {
     return loader.parseAsync(u.buffer, '');
   };
 
-  /** Το κουτί όσων φαίνονται (από το ευρετήριο: δεν χρειάζεται να έχουν φορτωθεί). */
-  ctx.oria = (ids = ctx.oratoi()) => {
+  /** Το κουτί όσων φαίνονται (από το ευρετήριο: δεν χρειάζεται να έχουν φορτωθεί)· ένα συνοδό πακέτο δεν αλλάζει το κάδρο του ορόφου. */
+  ctx.oria = (ids = ctx.oratoiOrofoi()) => {
     const b = new THREE.Box3();
     for (const id of ids) {
       const o = flo(id);
@@ -346,6 +349,7 @@ export function dimiourgia(canvas, r = {}) {
   let gyros = 0;
   async function enimerosi() {
     const v = ctx.oratoi(), my = ++gyros;
+    ctx.oratotita.arxika();   // ΕΔΑΦ-01: η αρχική κατάσταση ενός επιπέδου εξαρτάται από τους ορόφους που φαίνονται
     for (const rec of ctx.FL.values()) rec.group.visible = v.includes(rec.id);
     const leipoun = v.filter(id => !ctx.FL.has(id));
     if (leipoun.length) ev.emit('katastasi', leipoun.length === 1 ? 'Φόρτωση ορόφου…' : `Φόρτωση ${leipoun.length} ορόφων…`);
@@ -432,7 +436,13 @@ export function dimiourgia(canvas, r = {}) {
     perigrammaTomis(k) { const t = ctx.gemisma.perigrammaTomis(k); if (k !== undefined) ctx.zitaSxediasi(); return t; },
     xromaTomis(k) { if (k === undefined) return ctx.gemisma.xromaTomis(); const t = ctx.gemisma.xromaTomis(k); ctx.zitaSxediasi(); return t; },
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
-    epipedo: (ly, orato) => (ctx.xoroi.einai(ly) ? ctx.xoroi.vale(ly, orato) : ctx.oratotita.vale({ ly }, orato)),
+    epipedo(ly, orato) {
+      if (ctx.xoroi.einai(ly)) return ctx.xoroi.vale(ly, orato);
+      ctx.oratotita.vale({ ly }, orato);
+      if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();   // ΟΜΑΔ-03: το πρώτο άνοιγμα κατεβάζει το πακέτο
+    },
+    /** Επίπεδο σε οκνό πακέτο των ορόφων που φαίνονται, που δεν κατέβηκε ακόμη: δεν είναι κενό, απλώς κλειστό. */
+    seAnamoni: ly => meSynoda(ctx.oratoiOrofoi(), ctx.synoda.filter(s => s.epipeda?.includes(ly) && !ctx.FL.get(s.paketo)?.kat), SEIRA, () => true).length > ctx.oratoiOrofoi().length,
     /** Με τη σειρά κατασκευής (3D-ΟΜΑΔΕΣ-01: taxinomisi_epipedon.js), όχι αλφαβητικά. */
     epipedaPouXrisimopoiountai: () => seiraEpipedon([...(idx.materials || []).map(m => m.layer), ...ctx.xoroi.epipeda()]),
     /** 3D-ΜΕΣΑ-01: οι χώροι (xoroi3d.js): einai(ly) · orato(ly) · vale(ly, orato) · fortose · katastasi · featsOrofou(id). */
