@@ -394,6 +394,47 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.deepEqual(t.kliseis(), []);
   });
 
+  test('λεπτομέρειες: εγκεκριμένο C01 → νέο C02 χωρίς έγκριση: ανεβαίνουν και τα δεδομένα και το φύλλο, και το γράφει· φύλλο που λείπει τα σταματά όλα', () => {
+    const t = anevasmeno();
+    const IX = 'database:get /sxedia/dokimi/index', SX = [IX, 'database:set /sxedia/dokimi', 'database:get /sxedia/dokimi'];
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    conf.erga.dokimi.sxedia = t.p('sx');
+    writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    mkdirSync(t.p('sx'));
+    const fyllo = (anatheorisi, x, egkrisi) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><path d="M0 0h${x}"/></svg>`, s = sha(svg);
+      return { svg, eggrafi: { id: 'd1', eidos: 'leptomereia', kodikos: 'Λ-1', onoma: 'Δοκιμή', klimaka: '1:10', katastasi: 'etoimo', anatheorisi, imerominia: '2026-01-31',
+        pigi: 'δοκιμή', nomos: null, arxeio: 'd.svg', sha256: s, bytes: Buffer.byteLength(svg), kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [],
+          thesi: 'δοκιμή', montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }],
+          egkrisi: egkrisi ? { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: s, kodikos: 'Λ-1', anatheorisi, ktiria: ['Α'] } : null } } };
+    };
+    const grapse = f => {
+      if (f) writeFileSync(t.p('sx/d.svg'), f.svg);
+      writeFileSync(t.p('sx/sxedia_index.json'), JSON.stringify({ v: 1, sxedia: f ? [f.eggrafi] : [] }));
+      const palia = Date.now() / 1000 - 600;
+      for (const a of readdirSync(t.p('sx'))) utimesSync(t.p('sx', a), palia, palia);
+    };
+    const zontano = () => JSON.parse(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8')).index.json).sxedia[0];
+    grapse(fyllo('C01', 1, true));
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.ok(zontano().kataskevi.egkrisi, 'το C01 ανέβηκε εγκεκριμένο');
+    t.kliseis();
+
+    t.dedomena(2); t.palia(); grapse(fyllo('C02', 2, false));
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), [IX, ...DED, ...SX]);
+    assert.deepEqual([zontano().anatheorisi, zontano().kataskevi.egkrisi], ['C02', null]);
+    assert.match(r.exodos, /Λ-1 «Δοκιμή»: C01 εγκεκριμένο → C02 «ΠΡΟΣ ΕΓΚΡΙΣΗ/);
+
+    t.dedomena(3); t.palia(); grapse(null);
+    r = t.gyros();
+    assert.equal(r.kodikos, 1);
+    assert.deepEqual(t.kliseis(), [IX], 'φύλλο που λείπει: δεν ανεβαίνουν ούτε τα δεδομένα');
+    assert.match(t.anafora(), /ΣΦΑΛΜΑ .*Λ-1 «Δοκιμή»: λείπει από το νέο ευρετήριο/);
+  });
+
   test('ΚΛΑΣΗ-02: νέα ρύθμιση "glb_klasi" ή νέο IFC → το μοντέλο 3D ξανανεβαίνει· αποτυχία του glb-klasi δεν σταματά το ανέβασμα', () => {
     const t = anevasmeno();
     const ifc = t.p('model.ifc');
