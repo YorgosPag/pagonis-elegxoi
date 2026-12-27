@@ -67,8 +67,10 @@ export function apoProthema(k) {
   };
 }
 
-/** Μετρήσεις επιπέδου από το ευρετήριο ({ogkos_m3, emvadon_m2, vathos_m}) → «12,50 μ³ · 30,00 μ² · βάθος 0,10 μ.»· '' χωρίς έγκυρη τιμή. */
+/** Μετρήσεις επιπέδου από το ευρετήριο ({ogkos_m3, emvadon_m2, vathos_m}, στα δίκτυα {mikos_m, plithos}) → «12,50 μ³ · 30,00 μ² ·
+ *  βάθος 0,10 μ.» ή «12,50 μ. · 8 τεμ.»· '' χωρίς έγκυρη τιμή. Πλήθος που δεν είναι ακέραιο είναι λάθος, δεν στρογγυλεύεται. */
 export function keimenoMetriseon(m) {
   const t = (x, f) => (typeof x === 'number' && Number.isFinite(x) ? f(x.toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : null);
-  return [t(m?.ogkos_m3, x => `${x} μ³`), t(m?.emvadon_m2, x => `${x} μ²`), t(m?.vathos_m, x => `βάθος ${x} μ.`)].filter(Boolean).join(' · ');
+  return [t(m?.ogkos_m3, x => `${x} μ³`), t(m?.emvadon_m2, x => `${x} μ²`), t(m?.vathos_m, x => `βάθος ${x} μ.`), t(m?.mikos_m, x => `${x} μ.`),
+    Number.isInteger(m?.plithos) ? `${m.plithos.toLocaleString('el-GR')} τεμ.` : null].filter(Boolean).join(' · ');
 }
