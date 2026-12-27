@@ -1,12 +1,13 @@
 // ΗΛΙΟΣ-3D: «Ήλιος» / «Νύχτα» στο v3 (ilios_ui.js) — θέση έργου από τα δεδομένα 3D, βορράς από το kyvos,
 // ρεαλιστική με την κατεύθυνση του ilios.js, κάτω από τον ορίζοντα χωρίς σκιές, φωτιστικά IfcLightFixture, αποκλεισμός, URL.
-// Ψεύτικο DOM (EventTarget της node) και ψεύτικο ctx, χωρίς browser· η εικόνα στο CI.
+// Ψεύτικο DOM (EventTarget της node) και ctx με το αληθινό emfanisi.js, χωρίς browser· η εικόνα στο CI.
 import './v3_three.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { iliosUI, einaiFotistiko, simeiaFotistikon, KEIMENA } = await import('../../public/v3/ilios_ui.js');
 const I = await import('../../public/v3/ilios.js');
+const { emfanisi } = await import('../../public/v3/emfanisi.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 const THREE = await import('three');
 
@@ -30,7 +31,7 @@ class Stoixeio extends EventTarget {
   click() { this.dispatchEvent(Object.assign(new Event('click'), { detail: 1 })); }
 }
 
-function neo({ search = '', feats = FEATS, vorras = 0 } = {}) {
+function neo({ search = '', feats = FEATS, vorras = 0, emf = 'skiasi' } = {}) {
   const urls = [], xronoi = [];
   const dv = Object.assign(new EventTarget(), {
     matchMedia: () => ({ matches: false }),
@@ -42,20 +43,20 @@ function neo({ search = '', feats = FEATS, vorras = 0 } = {}) {
   const goneas = new Stoixeio(egg, 'div'), canvas = new Stoixeio(egg, 'canvas');
   goneas.append(canvas);
   const ev = new Gegonota(), ak = new AbortController();
-  let emf = 'skiasi', fonto = new THREE.Color('#ffffff');
+  let fonto = new THREE.Color('#ffffff');
   const realistikaIlioi = [];
   const ctx = {
-    canvas, ev, signal: ak.signal, r: { vorras_deg: vorras },
-    FL: new Map([['1', { id: '1', feats, group: new THREE.Group() }]]), oratoi: () => ['1'],
+    canvas, ev, signal: ak.signal, r: { vorras_deg: vorras, emfanisi: emf }, oratotita: { apomonosi: false },
+    FL: new Map([['1', { id: '1', feats, meshes: [], group: new THREE.Group() }]]), oratoi: () => ['1'],
     fota: [{ intensity: 1.6 }, { intensity: 1.5 }, { intensity: 0.5 }],
     renderer: { getClearColor: c => c.copy(fonto), getClearAlpha: () => 1, setClearColor: c => { fonto = new THREE.Color(c); } },
     kyvos: { api: { vorras: () => vorras } },
-    realistiki: null,
-    emfanisi: { api: t => { if (t !== undefined && t !== emf) { emf = t; if (t === 'realistiki') ctx.realistiki ??= { oriseIlio: k => realistikaIlioi.push(k) }; ev.emit('emfanisi', t); } return emf; } },
+    realistiki: { energi: false, energo() {}, oriseIlio: k => realistikaIlioi.push(k) },
     zitaSxediasi() {},
   };
+  ctx.emfanisi = emfanisi(ctx);
   const ui = iliosUI(ctx);
-  return { ctx, ui, goneas, urls, xronoi, ev, ak, realistikaIlioi, emf: () => emf, fonto: () => '#' + fonto.getHexString(), setVorras: v => { vorras = v; } };
+  return { ctx, ui, goneas, urls, xronoi, ev, ak, realistikaIlioi, emf: () => ctx.emfanisi.api(), fonto: () => '#' + fonto.getHexString(), setVorras: v => { vorras = v; } };
 }
 
 test('φωτιστικά: IfcLightFixture / IfcLamp με κουτί, ως το όριο', () => {
@@ -168,6 +169,24 @@ test('Ήλιος και Νύχτα αποκλείονται· άλλη προβ�
   assert.equal(t.emf(), 'xray', 'η επιλογή του χρήστη μένει');
 });
 
+test('3D-ΗΛΙΟΣ-02: όταν σβήνει ο Ήλιος ή η Νύχτα μένει η τελευταία προβολή που διάλεξε ο χρήστης', () => {
+  // βήμα = 'ilios' | 'nyxta' (κλικ στο κουμπί: ανάβει ή σβήνει) ή προβολή που διαλέγει ο χρήστης από το μενού
+  for (const [arxiki, vimata, telos] of [
+    ['grammes', 'ilios nyxta nyxta', 'grammes'],
+    ['realistiki', 'nyxta grammes nyxta', 'grammes'],
+    ['skiasi', 'nyxta grammes ilios ilios', 'grammes'],
+    ['realistiki', 'nyxta skiasi nyxta', 'skiasi'],   // ρητή επιλογή, ίδια με αυτή που έβαλε η Νύχτα
+    ['grammes', 'ilios realistiki ilios', 'realistiki'],   // το ίδιο με τον Ήλιο
+    ['realistiki', 'nyxta nyxta', 'realistiki'],
+    ['xray', 'nyxta ilios nyxta nyxta', 'xray'],
+  ]) {
+    const t = neo({ emf: arxiki });
+    t.ev.emit('dedomena3d', IX);
+    for (const v of vimata.split(' ')) if (v === 'ilios' || v === 'nyxta') t.goneas.vres(`v3-${v}-koumpi`).click(); else t.ctx.emfanisi.api(v);
+    assert.deepEqual([t.emf(), t.ui.api.tropos()], [telos, 'kanoniko'], `${arxiki} → ${vimata}`);
+  }
+});
+
 test('URL στην αρχή: ?ilios=… περιμένει τη θέση έργου· ?nyxta=1 ανάβει αμέσως· τέλος με το σήμα', () => {
   const t = neo({ search: '?ilios=2026-12-21T12:00' });
   assert.equal(t.ui.api.tropos(), 'kanoniko');
@@ -189,17 +208,18 @@ test('στυλ προβολής κατά τη Νύχτα: η επαναφορά 
   const skoteina = t.ctx.fota.map(f => f.intensity);
   // ό,τι κάνει το pyrinas.styl: allaxeFota πάνω στην τωρινή κατάσταση, και μετά το γεγονός με τους λόγους
   t.ctx.fota.forEach(f => { f.intensity *= 2; });
-  t.ev.emit('styl', { onoma: 'realistiko', logoi: [2, 2, 2], emfanisi: 'realistiki' });
+  t.ev.emit('styl', { onoma: 'realistiko', logoi: [2, 2, 2] }); t.ctx.emfanisi.api('realistiki', { styl: true });
   assert.equal(t.ui.api.tropos(), 'nyxta', 'η αλλαγή στυλ δεν σβήνει τη Νύχτα');
   assert.deepEqual(t.ctx.fota.map(f => f.intensity), skoteina.map(x => x * 2));
   t.goneas.vres('v3-nyxta-koumpi').click();
   assert.equal(t.ui.api.tropos(), 'kanoniko');
   assert.deepEqual(t.ctx.fota.map(f => f.intensity), [3.2, 3, 1], 'επαναφορά στα φώτα του νέου στυλ, όχι του παλιού');
+  assert.equal(t.emf(), 'realistiki', 'και στην προβολή του');
 });
 
 test('στυλ προβολής χωρίς Ήλιο / Νύχτα: το ilios_ui δεν αγγίζει τίποτα', () => {
   const t = neo();
-  t.ev.emit('styl', { onoma: 'sxhmatiko', logoi: [0.5, 0.5, 0.5], emfanisi: 'skiasi' });
+  t.ev.emit('styl', { onoma: 'sxhmatiko', logoi: [0.5, 0.5, 0.5] });
   assert.equal(t.ui.api.tropos(), 'kanoniko');
   assert.deepEqual(t.ctx.fota.map(f => f.intensity), [1.6, 1.5, 0.5]);
 });

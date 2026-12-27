@@ -180,9 +180,7 @@ export function fosAeras3d(ctx) {
     if (!sxima) { if (sfalma && !kratiseMinima) { sfalma = null; eidopoiise(); } return; }
     sxima = null; filtro = null; epilegmenos = null; sfalma = null; kyklos = null; vapsePerigramma();
     if (ctx.emfanisi?.prosorini?.(null)) {   // false: την άλλαξε ο χρήστης στο μεταξύ
-      const fotismos = ctx.ilios?.api?.tropos?.();
-      if (iliosPrin && fotismos === 'kanoniko') ctx.ilios.api.tropos('ilios');   // Νύχτα που άναψε ο χρήστης στο μεταξύ μένει
-      if (fotismos === 'nyxta' && ctx.emfanisi.api() === 'realistiki') ctx.emfanisi.api('skiasi');   // η Νύχτα δεν στέκει με τη ρεαλιστική
+      if (iliosPrin && ctx.ilios.api.tropos() === 'kanoniko') ctx.ilios.api.tropos('ilios');   // Νύχτα που άναψε ο χρήστης στο μεταξύ μένει
     }
     iliosPrin = false; ctx.xoroi?.anastoli?.(false);
     enimerose(); eidopoiise();
@@ -318,9 +316,8 @@ export function fosAeras3d(ctx) {
 
   if (energo) {
     ctx.ev?.on?.('orofoi', enimerose);
-    // Ο χρήστης άναψε ή έσβησε Ήλιο / Νύχτα με ανοιχτό χρωματισμό: ο Ήλιος που ίσχυε πριν δεν ξανανάβει στο κλείσιμο, και χωρίς
-    // Ήλιο το μοντέλο ξαναγίνεται ημιδιάφανο, αλλιώς κρύβει τους χώρους
-    ctx.ev?.on?.('fotismos', e => { if (!sxima) return; iliosPrin = false; if (e?.tropos !== 'ilios') ctx.emfanisi?.xanaProsorini?.(); });
+    // Ο χρήστης άναψε ή έσβησε Ήλιο / Νύχτα με ανοιχτό χρωματισμό: ο Ήλιος που ίσχυε πριν δεν ξανανάβει στο κλείσιμο
+    ctx.ev?.on?.('fotismos', () => { if (sxima) iliosPrin = false; });
     ctx.ev?.on?.('kanones', e => { if (e?.ypomnima?.length) katharise(); });   // άλλος χρωματισμός πήρε τη θέση
   }
 

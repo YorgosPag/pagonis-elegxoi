@@ -30,16 +30,28 @@ test('προβολή που διαλέγει ο χρήστης στο μεταξ
   }
 });
 
-test('ο Ήλιος διακόπτει την προσωρινή και μετά ξαναμπαίνει· επιλογή του χρήστη την ακυρώνει· η προβολή του χρήστη διαβάζεται πάντα', () => {
-  const { e, gegonota } = neo('grammes'), fos = { fotismos: true };
-  e.prosorini('xray');
-  assert.deepEqual([e.api(), e.tisXristi, e.xanaProsorini()], ['xray', 'grammes', false], 'ισχύει ήδη');
-  e.api('realistiki', fos); e.api('grammes', fos);
-  assert.deepEqual([e.api(), e.xanaProsorini(), e.api(), e.tisXristi, gegonota], ['grammes', true, 'xray', 'grammes', ['realistiki', 'grammes']]);
-  e.api('realistiki', fos); e.prosorini(null); e.api('grammes', fos);
-  assert.equal(e.xanaProsorini(), false, 'το εργαλείο έκλεισε όσο ίσχυε ο Ήλιος');
-  e.prosorini('xray'); e.api('syrma');
-  assert.deepEqual([e.xanaProsorini(), e.api(), e.tisXristi], [false, 'syrma', 'syrma']);
+test('σειρά: Ήλιος > προσωρινή > Νύχτα > του χρήστη· η σελίδα μαθαίνει ό,τι ισχύει χωρίς την προσωρινή', () => {
+  const { e, gegonota } = neo('realistiki');
+  e.prosorini('xray'); e.fotismos('nyxta');
+  assert.equal(e.api(), 'xray', 'το εργαλείο μένει και με τη Νύχτα');
+  e.fotismos('ilios'); assert.equal(e.api(), 'realistiki');
+  assert.equal(e.prosorini(null), false, 'με τον Ήλιο δεν φαινόταν');
+  e.fotismos('nyxta'); assert.equal(e.api(), 'skiasi', 'η Νύχτα ποτέ με ρεαλιστική');
+  e.fotismos('kanoniko'); assert.equal(e.api(), 'realistiki');
+  assert.deepEqual(gegonota, ['skiasi', 'realistiki', 'skiasi', 'realistiki']);
+});
+
+test('επιλογή του χρήστη: κλείνει την προσωρινή, και σβήνει μόνο φωτισμό που δεν ταιριάζει· αλλαγή στυλ δεν τον σβήνει', () => {
+  for (const [fos, epilogi, meta] of [['ilios', 'syrma', 'kanoniko'], ['ilios', 'realistiki', 'ilios'], ['nyxta', 'realistiki', 'kanoniko'], ['nyxta', 'syrma', 'nyxta']]) {
+    const { e, gegonota } = neo('grammes');
+    e.prosorini('xray'); e.fotismos(fos); e.api(epilogi);
+    assert.deepEqual([e.api(), gegonota.at(-1), e.prosorini(null)], [epilogi, epilogi, false], `${fos}, ${epilogi}`);
+    e.fotismos(meta); assert.equal(e.api(), epilogi, `${fos}, ${epilogi}: ισχύει ήδη ${meta}`);
+  }
+  const { e } = neo('grammes');
+  e.fotismos('ilios'); e.api('skiasi', { styl: true });
+  assert.equal(e.api(), 'realistiki', 'στυλ με τον Ήλιο: μένει ο Ήλιος');
+  e.fotismos('kanoniko'); assert.equal(e.api(), 'skiasi', 'και μετά η προβολή του στυλ');
 });
 
 test('δεύτερη προσωρινή: το κλείσιμο γυρίζει στου χρήστη, όχι στην πρώτη προσωρινή', () => {
