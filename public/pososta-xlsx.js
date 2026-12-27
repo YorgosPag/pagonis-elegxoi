@@ -7,6 +7,7 @@ import { zipStore } from './v3/bcfzip.js';
 import { xmlKatharo } from './v3/themata.js';
 import { SIMANSI } from './xiliosta-koina.js';
 
+export const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const NS = 'http://schemas.openxmlformats.org', KEF = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const xml = s => xmlKatharo(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const STYL = Object.freeze({ aplo: 0, arithmos: 1, entono: 2, arithmosEntonos: 3, anadiplosi: 4 });
@@ -47,7 +48,7 @@ export function fyllaEpifaneion(p, meta) {
 
 /** Το αρχείο .xlsx (Uint8Array). Ίδια δεδομένα → ίδια bytes. */
 export function xlsxEpifaneion(p, meta) {
-  const f = fyllaEpifaneion(p, meta), enc = new TextEncoder(), CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  const f = fyllaEpifaneion(p, meta), enc = new TextEncoder(), CT = MIME_XLSX.slice(0, -'.sheet'.length);
   const arxeio = (onoma, keimeno) => ({ onoma, dedomena: enc.encode(keimeno) }), sxesi = (id, typos, stoxos) => `<Relationship Id="${id}" Type="${NS}/officeDocument/2006/relationships/${typos}" Target="${stoxos}"/>`;
   return zipStore([
     arxeio('[Content_Types].xml', `${KEF}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}.styles+xml"/>${f.map((_, n) => `<Override PartName="/xl/worksheets/sheet${n + 1}.xml" ContentType="${CT}.worksheet+xml"/>`).join('')}</Types>`),

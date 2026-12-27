@@ -58,8 +58,8 @@ const grapseDieythynsi = times => {
 
 /** Το xlsx φτιάχνεται στο πάτημα, από τα ίδια δεδομένα που φαίνονται. Ο κώδικάς του φορτώνεται μόνο τότε. */
 async function katevaseXlsx(p, meta) {
-  const { xlsxEpifaneion } = await import('./pososta-xlsx.js');
-  const url = URL.createObjectURL(new Blob([xlsxEpifaneion(p, meta)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a');
+  const { MIME_XLSX, xlsxEpifaneion } = await import('./pososta-xlsx.js');
+  const url = URL.createObjectURL(new Blob([xlsxEpifaneion(p, meta)], { type: MIME_XLSX })), a = document.createElement('a');
   a.href = url;
   a.download = `pososta_${ergo}.xlsx`;
   a.click();

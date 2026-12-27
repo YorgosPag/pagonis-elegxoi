@@ -12,7 +12,7 @@ export const apoStep = s => s.replaceAll("''", "'")
   .replace(/\\X2\\([0-9A-F]+)\\X0\\/gi, (_, h) => h.match(/.{4}/g).map(x => String.fromCharCode(parseInt(x, 16))).join(''))
   .replace(/\\X\\([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\S\\(.)/g, (_, c) => String.fromCharCode(c.charCodeAt(0) + 128)).replaceAll('\\\\', '\\');
 
-/** Ορίσματα μιας οντότητας: κείμενο → { k }, αναφορά «#12» → { r: 12 }, λίστα → πίνακας, «$» και «*» → null, αλλιώς όπως γράφεται. */
+/** Ορίσματα μιας οντότητας: κείμενο → { k }, αναφορά σε άλλη οντότητα → { r: ο αριθμός της }, λίστα → πίνακας, «$» και «*» → null, αλλιώς όπως γράφεται. */
 function orismata(s) {
   let i = 0;
   const lista = () => {

@@ -20,6 +20,8 @@ p{margin:var(--sp-2) 0;overflow-wrap:anywhere}
 .xi-evrimata{margin-top:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-md);background:var(--wab);color:var(--wac)}
 .xi-evrimata--leipei,.xi-evrimata--provlima{background:var(--fab);color:var(--fac)}
 .xi-evrimata ul{margin:var(--sp-1) 0 0;padding-left:var(--sp-4);overflow-wrap:anywhere}
+#provoles{max-width:100%}
+#provoles .k-seg-epilogi{min-width:0;white-space:normal}   /* στενή οθόνη: η επιλογή σπάει σε δύο γραμμές, δεν βγαίνει έξω */
 #ergaleia{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
 #pinakas,.xi-tmima{padding:var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
 .xi-tmima+.xi-tmima{margin-top:var(--sp-4)}
