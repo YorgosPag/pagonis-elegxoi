@@ -60,13 +60,12 @@ function rythmiseis(r = {}) {
 export function iliosUI(ctx) {
   const { canvas, ev, signal, renderer } = ctx, goneas = canvas?.parentElement, egg = canvas?.ownerDocument, para = egg?.defaultView;
   const P = rythmiseis(ctx.r?.ilios);
-  let tropos = 'kanoniko', stigmi = null, geo = null, proigoumeniEmfanisi = null, allazo = false, minima = '';
+  let tropos = 'kanoniko', stigmi = null, geo = null, minima = '';
   let timer = null, taxytita = P.meleti.taxytites[0], thesi = null;
   const fotaNyxtas = [];
   let nyxtaPalia = null;
 
   const vorras = () => Number(ctx.kyvos?.api?.vorras?.() ?? ctx.r?.vorras_deg) || 0;
-  const emf = t => ctx.emfanisi?.api?.(t, { fotismos: true });
   const proepilogiStigmis = () => `${seTopiki(Date.now()).slice(0, 10)}T${P.ora}`;
 
   // --- διεπαφή (μόνο σε σελίδα)
@@ -153,7 +152,6 @@ export function iliosUI(ctx) {
     if (tropos !== 'ilios' || !geo) { thesi = null; deixe(); return; }
     const ms = apoTopiki(stigmi);
     thesi = thesiIliou(ms, geo);
-    if (emf() !== 'realistiki') { allazo = true; try { emf('realistiki'); } finally { allazo = false; } }
     const d = kateythynsiSkinis(thesi, vorras());
     ctx.realistiki?.oriseIlio({ ...d, entasi: entasiIliou(thesi.el, P.ilios), periballon: thesi.el > 0 ? P.ilios.periballon : P.ilios.periballonNyxta });
     ev.emit('ilios', { stigmi, az: thesi.az, el: thesi.el });
@@ -224,24 +222,12 @@ export function iliosUI(ctx) {
       deixe(); return tropos;
     }
     minima = '';
-    const proin = tropos;
-    allazo = true;
-    try {
-      if (proin === 'ilios') {
-        paixeMeleti(false); thesi = null;
-        ctx.realistiki?.oriseIlio(null);
-        if (neos !== 'nyxta' && emf() === 'realistiki' && proigoumeniEmfanisi && proigoumeniEmfanisi !== 'realistiki') emf(proigoumeniEmfanisi);
-      }
-      if (proin === 'nyxta') {
-        svisNyxta();
-        if (neos !== 'ilios' && proigoumeniEmfanisi === 'realistiki') emf('realistiki');
-      }
-      if (proin === 'kanoniko') proigoumeniEmfanisi = ctx.emfanisi?.tisXristi ?? emf() ?? null;   // όχι η προσωρινή ενός εργαλείου (emfanisi.js)
-      tropos = neos;
-      if (neos === 'ilios') { stigmi ??= proepilogiStigmis(); efarmoseIlio(); }
-      if (neos === 'nyxta') { if (emf() === 'realistiki') emf('skiasi'); anapseNyxta(); }
-      if (neos === 'kanoniko') proigoumeniEmfanisi = null;
-    } finally { allazo = false; }
+    if (tropos === 'ilios') { paixeMeleti(false); thesi = null; ctx.realistiki?.oriseIlio(null); }
+    if (tropos === 'nyxta') svisNyxta();
+    tropos = neos;
+    ctx.emfanisi?.fotismos(neos);   // ποια προβολή φαίνεται τώρα, και ποια όταν σβήσουν, το αποφασίζει μόνο το emfanisi.js
+    if (neos === 'ilios') { stigmi ??= proepilogiStigmis(); efarmoseIlio(); }
+    if (neos === 'nyxta') anapseNyxta();
     grapseUrl();
     ev.emit('fotismos', { tropos, stigmi: tropos === 'ilios' ? stigmi : null });
     deixe(); ctx.zitaSxediasi?.();
@@ -267,18 +253,12 @@ export function iliosUI(ctx) {
     ev.on('dedomena3d', ix => valeGeo(geoApoIndex(ix))),
     ev.on('vorras', () => efarmoseIlio()),
     ev.on('orofoi', () => { if (tropos === 'nyxta') xanaFotistika(); }),
-    // αλλαγή στυλ προβολής (pyrinas.styl) με Ήλιο / Νύχτα ενεργά: η Νύχτα μένει, και όταν σβήσει γυρίζει στα φώτα και
-    // στην προβολή του ΝΕΟΥ στυλ (όχι του στυλ που ίσχυε όταν άναψε)
+    // αλλαγή στυλ προβολής (pyrinas.styl) με Νύχτα ενεργή: μένει, και όταν σβήσει γυρίζει στα φώτα του ΝΕΟΥ στυλ
     ev.on('styl', s => {
       if (nyxtaPalia && Array.isArray(s?.logoi)) nyxtaPalia.fota = nyxtaPalia.fota.map((x, i) => x * (s.logoi[i] ?? 1));
-      if (tropos !== 'kanoniko' && s?.emfanisi) proigoumeniEmfanisi = s.emfanisi;
     }),
     // άλλη προβολή από τον χρήστη: ο Ήλιος θέλει τη ρεαλιστική, η Νύχτα όχι
-    ev.on('emfanisi', t => {
-      if (allazo) return;
-      if (tropos === 'ilios' && t !== 'realistiki') { proigoumeniEmfanisi = null; orise('kanoniko'); }
-      else if (tropos === 'nyxta' && t === 'realistiki') { proigoumeniEmfanisi = null; orise('kanoniko'); }
-    }),
+    ev.on('emfanisi', t => { if ((tropos === 'ilios' && t !== 'realistiki') || (tropos === 'nyxta' && t === 'realistiki')) orise('kanoniko'); }),
   ];
   if (ctx.r?.geo) valeGeo(ctx.r.geo);
   deixe();

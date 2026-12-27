@@ -21,8 +21,19 @@ const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = �
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
 
 export function emfanisi(ctx) {
-  let tropos = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0], xristi = null, zitoumeni = null;   // xristi: η προβολή του χρήστη όσο ισχύει προσωρινή
-  // zitoumeni: η προσωρινή που ζητά ένα ανοιχτό εργαλείο. Ο Ήλιος και η Νύχτα μόνο τη διακόπτουν· την ακυρώνει επιλογή του χρήστη
+  // 3D-ΗΛΙΟΣ-02: ποια προβολή φαίνεται, με μία σειρά: Ήλιος (ρεαλιστική) > προσωρινή ενός εργαλείου > Νύχτα (όχι ρεαλιστική) > του χρήστη.
+  // Κανείς δεν θυμάται «την προηγούμενη»: όταν σβήσει ο Ήλιος ή η Νύχτα ή κλείσει το εργαλείο, βγαίνει μόνη της η επόμενη στη σειρά.
+  let xristi = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0], prosorini = null, fotismos = 'kanoniko', tropos = xristi;
+  /** Χωρίς την προσωρινή: αυτή μαθαίνει η σελίδα (γεγονός «emfanisi»: μενού, σύνδεσμος). */
+  const monimi = () => (fotismos === 'ilios' ? 'realistiki' : fotismos === 'nyxta' && xristi === 'realistiki' ? 'skiasi' : xristi);
+  /** Κάνει την αλλαγή f και δείχνει ό,τι ισχύει μετά. epilogi: την έκανε ο χρήστης, άρα η σελίδα τη μαθαίνει και όταν ίσχυε προσωρινή. */
+  function allaxe(f, epilogi = false) {
+    const prin = monimi(); f();
+    const nea = (fotismos !== 'ilios' && prosorini) || monimi(), fanike = nea !== tropos;
+    tropos = nea;
+    if (fanike) efarmogi();
+    if (monimi() !== prin || (epilogi && fanike)) ctx.ev.emit('emfanisi', monimi());
+  }
   // uXarti: rgb + λειτουργία (0 = το χρώμα του υλικού, 1 = επίπεδο χρώμα, 2 = με σκίαση) · uEpilA: ελάχιστη αδιαφάνεια επιλεγμένου
   const uniforms = { uXarti: { value: new THREE.Vector4(1, 1, 1, 0) }, uEpilA: { value: 0 } };
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
@@ -202,26 +213,28 @@ export function emfanisi(ctx) {
     /** X-ray χωρίς απομόνωση: όλα ημιδιάφανα, και το γέμισμα της τομής (gemisma.js). */
     get diafanes() { return tropos === 'xray' && !ctx.oratotita.apomonosi; },
     get adiafaneiaTomis() { return this.diafanes ? XRAY.tomi : 1; },
-    /** Αλλαγή προβολής· χωρίς όρισμα, ή με άγνωστο, απλώς επιστρέφει την τρέχουσα. fotismos: την αλλάζει ο Ήλιος ή η Νύχτα (ilios_ui.js), όχι ο χρήστης. */
-    api(t, { fotismos = false } = {}) {
-      if (TROPOI.includes(t) && (t !== tropos || xristi !== null)) { tropos = t; xristi = null; if (!fotismos) zitoumeni = null; efarmogi(); ctx.ev.emit('emfanisi', tropos); }
+    /**
+     * Προβολή που διαλέγει ο χρήστης· χωρίς όρισμα, ή με άγνωστο, απλώς επιστρέφει την τρέχουσα. Κλείνει την προσωρινή, και αν δεν
+     * ταιριάζει με τον Ήλιο ή τη Νύχτα τα σβήνει (το ilios_ui.js το μαθαίνει από το γεγονός). styl: από αλλαγή στυλ, που τα αφήνει.
+     */
+    api(t, { styl = false } = {}) {
+      if (TROPOI.includes(t)) allaxe(() => {
+        xristi = t; prosorini = null;
+        const tairiazei = fotismos === 'ilios' ? t === 'realistiki' : fotismos !== 'nyxta' || t !== 'realistiki';
+        if (!styl && !tairiazei) fotismos = 'kanoniko';
+      }, true);
       return tropos;
     },
-    /** Η προβολή που διάλεξε ο χρήστης, και όσο φαίνεται η προσωρινή: αυτή αποθηκεύει όποιος θα τη γυρίσει μετά. */
-    get tisXristi() { return xristi ?? tropos; },
+    /** 'kanoniko' | 'ilios' | 'nyxta': το λέει το ilios_ui.js όταν ανάβουν ή σβήνουν. */
+    fotismos(t) { allaxe(() => { fotismos = t; }); },
     /**
-     * Προβολή που τη θέλει ένα εργαλείο όσο είναι ανοιχτό (όπως το «Temporary View» του Revit)· null = γυρίζει η προβολή του χρήστη.
-     * Χωρίς γεγονός «emfanisi»: η σελίδα δεν τη γράφει στον σύνδεσμο, άρα δεν μένει μετά από ανανέωση. Αν ο χρήστης διάλεξε προβολή στο
-     * μεταξύ, μένει η δική του. → true αν ισχύει (ή ίσχυε, με null) προσωρινή.
+     * Προβολή που τη θέλει ένα εργαλείο όσο είναι ανοιχτό (όπως το «Temporary View» του Revit)· null = έκλεισε. Χωρίς γεγονός
+     * «emfanisi»: η σελίδα δεν τη γράφει στον σύνδεσμο, άρα δεν μένει μετά από ανανέωση. → true αν φαίνεται (ή φαινόταν, με null).
      */
     prosorini(t) {
-      const isxye = xristi !== null;
-      zitoumeni = t;
-      if (t === null) { if (isxye) { tropos = xristi; xristi = null; efarmogi(); } return isxye; }
-      xristi ??= tropos; tropos = t; efarmogi();
-      return true;
+      const fainotan = prosorini !== null && fotismos !== 'ilios';
+      allaxe(() => { prosorini = t; });
+      return t !== null || fainotan;
     },
-    /** Ο Ήλιος ή η Νύχτα διέκοψε την προσωρινή και άλλαξε πάλι: ξαναμπαίνει, αν το εργαλείο τη ζητά ακόμη. → true αν μπήκε. */
-    xanaProsorini() { return zitoumeni !== null && xristi === null && this.prosorini(zitoumeni); },
   };
 }

@@ -471,7 +471,7 @@ export function dimiourgia(canvas, r = {}) {
      * στυλ προβολής πάνω στη γεωμετρία του IFC (styl_provolis.js): 'sxhmatiko' (ανοιχτή παλέτα ανά κατηγορία, ακμές,
      * ρηχές σκιές· `p` = παράμετροι) ή 'realistiko' (χρώματα του IFC, ρεαλιστική προβολή). Χωρίς όρισμα: το τρέχον.
      * Τομές, κάμερα, ήλιος / νύχτα δουλεύουν ίδια και στα δύο: αλλάζουν μόνο χρώματα, ακμές και φώτα.
-     * Ο φωτισμός έχει προτεραιότητα (emfanisiStyl): με Ήλιο ή Νύχτα η προβολή μένει, και τα φώτα του στυλ πολλαπλασιάζουν
+     * Ο φωτισμός έχει προτεραιότητα (emfanisi.js): ο Ήλιος ή η Νύχτα μένουν, και τα φώτα του στυλ πολλαπλασιάζουν
      * την τωρινή κατάσταση (allaxeFota)· το ilios_ui παίρνει τους λόγους με το γεγονός 'styl' για την επαναφορά της Νύχτας.
      */
     styl(onoma, p) {
@@ -482,10 +482,8 @@ export function dimiourgia(canvas, r = {}) {
         const x = xromata();
         for (const rec of ctx.FL.values()) vapse(rec);
         ctx.realistiki?.vapse(x);
-        const fotismos = ctx.ilios?.api?.tropos?.() ?? 'kanoniko', emf = emfanisiStyl(onoma, fotismos);
-        ctx.ev.emit('styl', { onoma, logoi, emfanisi: emfanisiStyl(onoma) });   // πριν την αλλαγή προβολής: το ilios_ui ξέρει ήδη
-        if (ctx.emfanisi.api() !== emf) ctx.emfanisi.api(emf);
-        else ctx.emfanisi.efarmogi();   // ακμές και τζάμια του στυλ
+        ctx.ev.emit('styl', { onoma, logoi });
+        if (ctx.emfanisi.api() === ctx.emfanisi.api(emfanisiStyl(onoma), { styl: true })) ctx.emfanisi.efarmogi();   // ίδια προβολή: ακμές και τζάμια του στυλ
         ctx.zitaSxediasi?.();
       }
       return ctx.styl ? 'sxhmatiko' : 'realistiko';
