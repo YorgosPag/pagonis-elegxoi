@@ -410,11 +410,11 @@ function stiseLista(sxedia, search = '?ergo=x', apothiki = pseytikiApothiki()) {
 }
 const pseytikiApothiki = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; };
 
-test('καλούπια: δική τους ομάδα, αμέσως μετά το σκυρόδεμα, και ο έλεγχος δέχεται την κατηγορία', () => {
-  const s = [lept('k1', { synergeia: ['mpeta'], katigoria: 'kaloupia' }), lept('m1', { synergeia: ['mpeta'], katigoria: 'mpeta' })];
+test('οπλισμός και καλούπια: δική τους ομάδα, αμέσως μετά το σκυρόδεμα, και ο έλεγχος δέχεται την κατηγορία', () => {
+  const s = [lept('k1', { synergeia: ['mpeta'], katigoria: 'kaloupia' }), lept('o1', { synergeia: ['mpeta'], katigoria: 'oplismos' }), lept('m1', { synergeia: ['mpeta'], katigoria: 'mpeta' })];
   const lathi = []; s.forEach(x => elegxosKataskevis(x, l => lathi.push(l))); assert.deepEqual(lathi, []);
   const F = FILTRA.find(f => f.kleidi === 'katigoria');
-  assert.deepEqual(omades(s, F, timesFiltron(s).katigoria, new Set()).map(o => [o.titlos, o.sxedia.map(x => x.id).join()]), [[KATIGORIES.mpeta, 'm1'], ['Καλούπια με ξύλο', 'k1']]);
+  assert.deepEqual(omades(s, F, timesFiltron(s).katigoria, new Set()).map(o => [o.titlos, o.sxedia.map(x => x.id).join()]), [[KATIGORIES.mpeta, 'm1'], ['Οπλισμός', 'o1'], ['Καλούπια με ξύλο', 'k1']]);
 });
 
 test('φύλλα ανά κατοικία: κτίριο και όροφος μέσα στην κατηγορία, οι κατοικίες στη σειρά, και χωρίς το πεδίο τίποτα δεν αλλάζει', () => {

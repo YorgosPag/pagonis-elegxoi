@@ -69,7 +69,7 @@ node scripts/anevasma.mjs <ergo>
 - Σύνδεσμος: `https://pagonis-elegxoi.web.app/leptomereies.html?ergo=<ergo>&sxedio=<id>`. Τα φίλτρα γράφονται στη διεύθυνση, π.χ. `&f_synergeio=ktistes&f_ktirio=Α`. Η λίστα χωρίζεται ανά κατηγορία, ή όπως λέει το `f_omades`: `synergeio`, `orofos`, `xoris`.
 - Σχέδιο για συνεργείο έχει στο `sxedia_index.json` και το πεδίο `kataskevi` (σχήμα: `public/leptomereies-koina.js`): `{ synergeia: [], katigoria, ktiria: [], orofoi: [], thesi, montela: [{ ktirio, arxeio, sha256, ekdosi }], apotypoma, kokkina, egkrisi }`
   - `synergeia`: ένα ή περισσότερα από `mpeta`, `ktistes`, `sovades`, `monoseis`, `koufomata`, `sideras`, `plakas`, `ydraylikos`, `ilektrologos`, `stegi`, `perifraxi`, `ekskafes`
-  - `katigoria`: ένα από `koufomata`, `stegi`, `toixoi`, `dapeda`, `skales`, `mpeta`, `kaloupia`, `ydraylika`, `endodapedia`, `ilektrologika`, `perivallon`
+  - `katigoria`: ένα από `koufomata`, `stegi`, `toixoi`, `dapeda`, `skales`, `mpeta`, `oplismos`, `kaloupia`, `ydraylika`, `endodapedia`, `ilektrologika`, `perivallon`
   - `orofoi`: `-1`, `0`, `1`, …, `st`· κενό = όλοι. `montela`: τα IFC από τα οποία βγήκε το σχέδιο
     Κάθε κτίριο του `ktiria` θέλει το δικό του IFC στο `montela`. `ekdosi`: προαιρετικό, η έκδοση του IFC σε μία λέξη, π.χ. `v2`
   - `katoikia`: προαιρετικό, η κατοικία που αφορά το φύλλο, π.χ. `Α-1.01`. Κατηγορία με τέτοια φύλλα χωρίζεται στη λίστα σε κτίριο, όροφο και κατοικία
