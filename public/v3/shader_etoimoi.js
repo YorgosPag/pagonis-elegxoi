@@ -13,11 +13,13 @@ export const PROEPILOGES_SHADER = Object.freeze({ elegxosMs: 10, orioMs: 10_000 
  * stoxos: το render target όπου θα σχεδιαστεί· αλλάζει το πρόγραμμα. false = δεν πρόλαβε ή έκλεισε.
  */
 export function shaderEtoimoi(ctx, telos = () => false) {
-  const P = { ...PROEPILOGES_SHADER, ...ctx.parametroi }, { renderer } = ctx;
+  const P = { ...PROEPILOGES_SHADER, ...ctx.parametroi }, { renderer } = ctx, etoima = new WeakSet();   // προγράμματα που περίμεναν ήδη: δεύτερος όροφος με τα ίδια υλικά δεν περιμένει
   return async function etoimoi(omada, stoxos = null) {
     if (telos()) return false;
     const prin = renderer.getRenderTarget();
     try { renderer.setRenderTarget(stoxos); renderer.compile(omada, ctx.camera, ctx.scene); } finally { renderer.setRenderTarget(prin); }
+    const nea = renderer.info.programs.filter(p => !etoima.has(p));
+    if (!nea.length) return true;
     const eos = performance.now() + P.orioMs;
     const perimene = async etoimo => {
       while (!etoimo()) {
@@ -27,10 +29,14 @@ export function shaderEtoimoi(ctx, telos = () => false) {
       }
       return true;
     };
-    if (!await perimene(() => renderer.info.programs.every(p => p.isReady()))) return false;
+    if (!await perimene(() => nea.every(p => p.isReady()))) return false;
     const gl = renderer.getContext(), sima = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!sima) return true;   // χάθηκε το context: τίποτα να περιμένουμε
     gl.flush();
-    try { return await perimene(() => gl.clientWaitSync(sima, 0, 0) !== gl.TIMEOUT_EXPIRED); } finally { gl.deleteSync(sima); }
+    try {
+      if (!await perimene(() => gl.clientWaitSync(sima, 0, 0) !== gl.TIMEOUT_EXPIRED)) return false;
+    } finally { gl.deleteSync(sima); }
+    for (const p of nea) etoima.add(p);
+    return true;
   };
 }

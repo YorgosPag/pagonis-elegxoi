@@ -173,7 +173,15 @@ test('shaders: οι ακμές φαίνονται μόνο αφού ετοιμα
   assert.equal(zitithikan[0][0], rec.akmes, 'το ίδιο αντικείμενο που μπαίνει στη σκηνή'); assert.ok(rec.akmes.visible);
   assert.deepEqual(zitithikan.map(([o, s]) => [!!o.isLineSegments, !!o.isInstancedMesh, s === ctx.idAkmon.rt]), [[true, false, false], [false, false, true], [false, true, true]]);
   assert.ok(rotiseis > 6); assert.equal(anamones, 9, 'τρεις ερωτήσεις ανά σήμα'); assert.equal(simata, 0, 'κανένα σήμα δεν μένει'); assert.equal(stoxos, 'οθόνη', 'ο στόχος γυρίζει');
+  const prin = anamones; renderer.compile = () => {}; assert.equal(await ctx.shaderEtoimoi({}), true); assert.equal(anamones, prin, 'ίδιοι shaders: καμία αναμονή');
   ctx.fonto.katastrofi(); ctx.idAkmon.katastrofi();
+});
+
+test('φόρτωση: ο όροφος δημοσιεύεται ολόκληρος, χωρίς καμία αναμονή ανάμεσα στα στοιχεία του και στο τέλος της φόρτωσης', () => {
+  const k = readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), a = k.indexOf('function fortoseOrofo(id)'), sima = k.indexOf('Object.assign(rec, n);', a), telos = k.indexOf('return rec;', sima);
+  assert.ok(a > 0 && sima > a && telos > sima);
+  assert.ok(!/\brec\.(feats|kat|meshes|rola)\b/.test(k.slice(a, sima)), 'τίποτα δεν δημοσιεύεται νωρίτερα');
+  assert.ok(!/\bawait\b/.test(k.slice(sima, telos)));
 });
 
 test('shaders που δεν τελειώνουν ποτέ: προχωρά στο όριο· viewer που έκλεισε: σταματά', async () => {

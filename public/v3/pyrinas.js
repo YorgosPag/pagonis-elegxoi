@@ -277,49 +277,50 @@ export function dimiourgia(canvas, r = {}) {
       const g = await loader.parseAsync(u.buffer, '');
       if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }   // unmount όσο γινόταν η ανάλυση: τίποτα στη σκηνή
       await anasa(); if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }
-      rec.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
-      if (ctx.synoda.some(s => s.paketo === id)) dilosePaketo(id, rec.feats);   // ΙΔΙΟΤ-ΔΙΚΤ-01: οι ιδιότητές τους είναι ήδη εδώ
-      diloseGoneis(rec.feats, idx.goneis);   // φυλλαράκι → κουρτίνα → ρολό, για επιλογή, δέντρο, απομόνωση και κίνηση
-      rec.kat = new KatastasiStoixeion(rec.feats.length);
+      // Ο όροφος χτίζεται στο n και δημοσιεύεται ολόκληρος, σε ένα βήμα: κανείς δεν βλέπει στοιχεία ορόφου που δεν είναι ακόμη στη σκηνή
+      const n = { feats: [], meshes: [], kat: null, rola: null, finKalymmena: null };
+      n.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
+      if (ctx.synoda.some(s => s.paketo === id)) dilosePaketo(id, n.feats);   // ΙΔΙΟΤ-ΔΙΚΤ-01: οι ιδιότητές τους είναι ήδη εδώ
+      diloseGoneis(n.feats, idx.goneis);   // φυλλαράκι → κουρτίνα → ρολό, για επιλογή, δέντρο, απομόνωση και κίνηση
+      n.kat = new KatastasiStoixeion(n.feats.length);
       g.scene.updateMatrixWorld(true);
       const lista = [];
       g.scene.traverse(o => { if (o.isMesh) lista.push(o); });
-      rec.rola = rolaOrofou({ THREE, feats: rec.feats, lista, skini: g.scene });   // ΡΟΛΟ-ΠΑΡ-01: φυλλαράκια → στοίβα, μόνο με παραμέτρους στο IFC
+      n.rola = rolaOrofou({ THREE, feats: n.feats, lista, skini: g.scene });   // ΡΟΛΟ-ΠΑΡ-01: φυλλαράκια → στοίβα, μόνο με παραμέτρους στο IFC
       for (const o of lista) {
         const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
         const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), rec.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), n.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
         m.userData = e;
         o.material.dispose();
         o.material = m;
         o.userData = { ly: e.layer, tzami, finirisma, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
         valeEvretirio(o, evretiriou);   // 3D-ΕΛΑΦ-02: η ακτίνα δοκιμάζει μόνο τα στοιχεία που περνά το κουτί τους
-        rec.meshes.push(o);
+        n.meshes.push(o);
       }
       // 3D-ΦΙΝ-01: σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
       const ana = new Map(), opseis = new Map();
-      for (const o of rec.meshes) {
+      for (const o of n.meshes) {
         const fa = o.geometry.getAttribute('fid'); if (!fa) continue;
         if (!o.userData.tzami) emvadaOpseon(o.geometry.getAttribute('position'), fa, o.geometry.index, o.matrixWorld.elements, opseis);
       }
-      for (const o of rec.meshes) for (const i of o.userData.ids) {
-        const x = ana.get(i) || { id: i, bb: rec.feats[i]?.bb, ep: opseis.get(i), vasi: false, finirisma: false };
+      for (const o of n.meshes) for (const i of o.userData.ids) {
+        const x = ana.get(i) || { id: i, bb: n.feats[i]?.bb, ep: opseis.get(i), vasi: false, finirisma: false };
         if (o.userData.finirisma) x.finirisma = true; else if (!o.userData.tzami) x.vasi = true;
         ana.set(i, x);
       }
-      rec.finKalymmena = kalymmenaFinirismata([...ana.values()]);
-      for (const o of rec.meshes) {
+      n.finKalymmena = kalymmenaFinirismata([...ana.values()]);
+      for (const o of n.meshes) {
         if (!o.userData.finirisma) continue;
         const fa = o.geometry.getAttribute('fid'), kal = new Float32Array(fa.count);
-        for (let i = 0; i < fa.count; i++) kal[i] = rec.finKalymmena.has(Math.round(fa.getX(i))) ? 1 : 0;
+        for (let i = 0; i < fa.count; i++) kal[i] = n.finKalymmena.has(Math.round(fa.getX(i))) ? 1 : 0;
         o.geometry.setAttribute('aLodKal', new THREE.BufferAttribute(kal, 1));
       }
-      rec.group.add(g.scene);
-      rec.group.visible = false;   // ώσπου να είναι έτοιμοι οι shaders του: ούτε καρέ ούτε ακτίνα τον βλέπει
-      await ctx.shaderEtoimoi(rec.group);
+      await ctx.shaderEtoimoi(g.scene);
       if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }
-      rec.group.visible = true;
+      Object.assign(rec, n);
+      rec.group.add(g.scene);
       scene.add(rec.group);
       vapse(rec);
       for (const f of ctx.anaFortosi) f(rec);
