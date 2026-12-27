@@ -11,6 +11,7 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { SELIDA_LEPTOMEREION } from './leptomereies.js';
+import { fereDwg, KOMVOS_DWG, onomaDwg, ORIO_DWG, TYPOS_DWG } from './leptomereies-dwg.js';
 import { aitiaArnisisKataskevis, sxedioGiaApotypoma } from './leptomereies-koina.js';
 import { elegxosMontelou, meSimansi } from './leptomereies-simansi.js';
 import { pigesMontelou } from './montela_piges.js';
@@ -38,6 +39,10 @@ const ELEGXOS_EKTYPOSIS_MS = 60_000;
 // Χωρίς σήμα το get της Firebase περιμένει για πάντα. Το πρώτο όριο είναι για λίγα bytes και δείχνει αν υπάρχει σύνδεση, το
 // δεύτερο για ολόκληρο ευρετήριο (έως 0,5 MB): σε αργό δίκτυο του εργοταξίου θέλει περισσότερο.
 const ORIO_SYNDESIS_MS = 8_000, ORIO_EURETIRIOU_MS = 20_000;
+// Αρχείο DWG (έως 9,3 MB σε base64): όσο θέλει με 256 kbit/s. Μετά η σελίδα δεν περιμένει άλλο, αλλά η λήψη συνεχίζει και το επόμενο
+// πάτημα παίρνει την ίδια. Χαμένη θεωρείται όταν κάνει τέσσερις φορές τόσο.
+const orioDwg = bytes => ORIO_EURETIRIOU_MS + (Number(bytes) || ORIO_DWG) * 4 / 3 / 32;
+const XAMENI_DWG = 4, MNIMI_DWG = 3;
 // Όσο η κατάσταση δεν έχει επιβεβαιωθεί, νέα δοκιμή κάθε τόσο, όλο και πιο αραιά, και μόνο με τη σελίδα μπροστά.
 const PALI_MS = 15_000, PALI_TO_POLY_MS = 60_000;
 const ORIO_KOINIS_MS = 120_000;   // λήψη που δεν τελείωσε ως τότε θεωρείται χαμένη
@@ -51,9 +56,9 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   $('exodos-othonis').hidden = !mporeiExodo;
 }
 /** Η υπόσχεση y, αλλά το πολύ ms: μετά σφάλμα. */
-function mexri(ms, y) {
+function mexri(ms, y, minima = 'η βάση δεν απάντησε') {
   let t;
-  return Promise.race([y, new Promise((_, no) => { t = setTimeout(no, ms, new Error('η βάση δεν απάντησε')); })]).finally(() => clearTimeout(t));
+  return Promise.race([y, new Promise((_, no) => { t = setTimeout(no, ms, new Error(minima)); })]).finally(() => clearTimeout(t));
 }
 /** Πέρασαν ms από τότε; Ρολόι που γύρισε πίσω δεν ξέρουμε πόσο: μετρά σαν να πέρασαν. */
 const perase = (ms, stis) => { const d = Date.now() - stis; return d < 0 || d >= ms; };
@@ -216,6 +221,7 @@ function stise(db, E) {
     const svg = simasmeno(s, arxiko, montelo);
     const img = $('fyllo'), palio = url;
     document.body.toggleAttribute('data-synergeio', !!s.kataskevi);
+    $('lipsi-dwg').hidden = !s.kataskevi;   // DWG βγαίνουν μόνο για τα φύλλα των συνεργείων
     url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     img.src = url;
     img.alt = `${s.kodikos} · ${s.onoma}`;
@@ -391,27 +397,61 @@ function stise(db, E) {
     eidopoiise(anelegkto ? 'Δεν έγινε έλεγχος ότι το σχέδιο ισχύει ακόμη. Τυπώνεται όπως το βλέπεις, και το γράφει στο πάνω περιθώριο.' : null);
     return anoixto;
   }
-  /** Εκτύπωση ή λήψη, μία τη φορά. */
-  async function dose(energeia) {
-    const koumpia = document.querySelectorAll('#ektyposi,button#lipsi');
+  /** Εκτύπωση ή λήψη, μία τη φορά. Όποιος ανοίξει άλλο φύλλο στο μεταξύ μπορεί να ζητήσει και από εκεί: τα κουμπιά τα ανοίγει η τελευταία. */
+  let energeies = 0;
+  async function dose(energeia, { protaElegxos = true } = {}) {
+    const koumpia = document.querySelectorAll('#ektyposi,button#lipsi,#lipsi-dwg');
     if (!anoixto || $('ektyposi').disabled) return;
     for (const b of koumpia) b.disabled = true;
-    const afti = seira;
+    const afti = seira, n = ++energeies;
     try {
-      const a = await epivevaiose();
+      const a = protaElegxos ? await epivevaiose() : anoixto;
       if (a) await energeia(a);
     } catch (e) {
       console.error(e);
       if (afti === seira) eidopoiise(`Δεν ολοκληρώθηκε: ${e?.message || e}`);
     }
-    if (anoixto) for (const b of koumpia) b.disabled = false;
+    if (anoixto && n === energeies) for (const b of koumpia) b.disabled = false;
   }
   const typose = () => dose(() => { epitrepseEktyposi(true); window.print(); });
-  /** Λήψη που φτιάχνεται τη στιγμή που ζητείται, από το φύλλο όπως φαίνεται. */
-  async function katevase({ s, montelo, f }) {
-    const u = URL.createObjectURL(new Blob([await SELIDA.lipsi.bytes($('fyllo'), f)], { type: SELIDA.lipsi.typos }));
-    kateva(u, SELIDA.lipsi.onoma(s, montelo));
+  function katevaBytes(bytes, typos, onoma) {
+    const u = URL.createObjectURL(new Blob([bytes], { type: typos }));
+    kateva(u, onoma);
     setTimeout(() => URL.revokeObjectURL(u), 60_000);
+  }
+  /** Λήψη που φτιάχνεται τη στιγμή που ζητείται, από το φύλλο όπως φαίνεται. */
+  const katevase = async ({ s, montelo, f }) => katevaBytes(await SELIDA.lipsi.bytes($('fyllo'), f), SELIDA.lipsi.typos, SELIDA.lipsi.onoma(s, montelo));
+  async function diavaseDwg(k) {
+    try { return (await get(ref(db, `${KOMVOS_DWG}/${ergo}/${k}`))).val(); } catch (e) {
+      throw arneitai(e) ? new Error('η βάση δεν δίνει ακόμη αρχεία DWG για αυτό το έργο') : e;
+    }
+  }
+  const lipseisDwg = new Map();   // <id>/<sha> → { y: η λήψη, stis: πότε άρχισε, orio, irthe }
+  const trexeiDwg = l => !l.irthe && !perase(XAMENI_DWG * l.orio, l.stis);
+  const katevaineiDwg = () => [...lipseisDwg.values()].some(trexeiDwg);
+  const KATEVAINEI_AKOMI = 'το αρχείο DWG κατεβαίνει ακόμη. Ξαναπάτησε σε λίγο, δεν αρχίζει από την αρχή';
+  /** Λήψη που άρχισε μένει, κι ας έπαψε να την περιμένει η σελίδα: αλλιώς σε αργό δίκτυο ξανακατεβαίνει για πάντα. */
+  function krataDwg(kleidi, bytes, f) {
+    const orio = orioDwg(bytes);
+    let l = lipseisDwg.get(kleidi);
+    if (!l || !(l.irthe || trexeiDwg(l))) {
+      const neo = l = { y: f(), stis: Date.now(), orio, irthe: false };
+      neo.y.then(() => { neo.irthe = true; }, () => { if (lipseisDwg.get(kleidi) === neo) lipseisDwg.delete(kleidi); });
+      lipseisDwg.set(kleidi, neo);
+      if (lipseisDwg.size > MNIMI_DWG) lipseisDwg.delete(lipseisDwg.keys().next().value);
+    }
+    return mexri(orio, l.y, KATEVAINEI_AKOMI);
+  }
+  /**
+   * Το DWG αυτού ακριβώς του φύλλου (leptomereies-dwg.js). Η λήψη κρατά, και το όνομά του γράφει την έγκριση: πριν δοθεί ελέγχεται ξανά
+   * ότι το φύλλο ισχύει. Αν στο μεταξύ άνοιξε άλλο ή άλλαξε, δεν δίνεται.
+   */
+  async function katevaseDwg(a) {
+    eidopoiise('Κατεβαίνει το DWG…');
+    const stoixeia = id => mexri(ORIO_EURETIRIOU_MS, diavaseDwg(`stoixeia/${id}`), katevaineiDwg() ? KATEVAINEI_AKOMI : undefined);
+    const bytes = await fereDwg(a.s, { stoixeia, arxeio: id => diavaseDwg(`arxeia/${id}`), krata: krataDwg });
+    if (anoixto !== a || await epivevaiose() !== a) return;
+    katevaBytes(bytes, TYPOS_DWG, onomaDwg(a.s, a.montelo));
   }
 
   $('mikrotera').onclick = () => P.zoom(VIMA_ZOOM);
@@ -424,6 +464,8 @@ function stise(db, E) {
     e.preventDefault();
     dose(({ s }) => kateva(url, s.arxeio));
   };
+  // Η βάση έχει μία σύνδεση: όσο κατεβαίνει ένα DWG, ο πρώτος έλεγχος θα περίμενε πίσω του και θα έγραφε ότι δεν έγινε. Ο τελευταίος γίνεται πάντα.
+  $('lipsi-dwg').onclick = () => dose(katevaseDwg, { protaElegxos: !katevaineiDwg() });
   window.addEventListener('keydown', e => {   // Ctrl+P: ο ίδιος έλεγχος με το κουμπί (code: ίδιο πλήκτρο και με ελληνικό πληκτρολόγιο)
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== 'KeyP' || !anoixto) return;
     e.preventDefault();

@@ -115,6 +115,23 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     assert.deepEqual(pdf.pixel, [4960, 3507], '300 dpi');
     assert.ok(pdf.kb > 50, `όχι κενή εικόνα (${pdf.kb} KB)`);
 
+    // DWG: μόνο αυτό που βγήκε από αυτό το φύλλο· αλλιώς μήνυμα, χωρίς αρχείο
+    const DWG = 'AC1032 δοκιμή', dwg = async (stoixeia, arxeio) => {
+      vasi[`sxedia_dwg/${PROEPILOGI}/stoixeia/t1`] = stoixeia;
+      vasi[`sxedia_dwg/${PROEPILOGI}/arxeia/t1`] = arxeio;
+      return s.trexe(`const palio = HTMLAnchorElement.prototype.click, k = document.getElementById('lipsi-dwg'); let arxeio = null;
+        HTMLAnchorElement.prototype.click = function () { arxeio = fetch(this.href).then(r => r.text()).then(t => [this.download, t]); };
+        k.click(); while (k.disabled) await new Promise(r => setTimeout(r, 20));
+        HTMLAnchorElement.prototype.click = palio; return [k.hidden, await arxeio, document.getElementById('eidopoiisi').textContent];`);
+    };
+    const stoixeiaDwg = { svg_sha: sha(SVG), anatheorisi: 'P01', sha: sha(DWG), bytes: Buffer.byteLength(DWG) }, arxeioDwg = { sha: sha(DWG), dwg: Buffer.from(DWG).toString('base64') };
+    assert.deepEqual(await dwg(undefined, undefined), [false, null, 'Δεν ολοκληρώθηκε: δεν υπάρχει ακόμη αρχείο DWG για αυτό το φύλλο']);
+    assert.deepEqual(await dwg({ ...stoixeiaDwg, svg_sha: 'f'.repeat(64), anatheorisi: 'P00' }, arxeioDwg),
+      [false, null, 'Δεν ολοκληρώθηκε: το αρχείο DWG είναι της αναθεώρησης P00 και το φύλλο P01. Δεν δίνεται ώσπου να βγει το νέο']);
+    assert.ok(s.konsola.length === 2 && s.konsola.every(k => /αρχείο DWG/.test(k)), JSON.stringify(s.konsola));
+    s.konsola.length = 0;
+    assert.deepEqual(await dwg(stoixeiaDwg, arxeioDwg), [false, ['DOK-T1_P01_ΠΡΟΧΕΙΡΟ.dwg', DWG], '']);
+
     // εγκεκριμένο και παλιό μοντέλο
     const anoixe = async id => {
       await s.trexe(`const q = new URLSearchParams(location.search); q.set('sxedio', '${id}'); history.pushState(null, '', '?' + q); dispatchEvent(new PopStateEvent('popstate'));`);
@@ -631,6 +648,92 @@ test('ευρετήριο που κατέβηκε αφού έπαψε να το �
   await elegmeno('ελεγμένο');
   assert.equal((await lipseis()).sxedia, 1);
   assert.deepEqual(s.konsola, []);
+}));
+
+test('DWG που αργεί: μία λήψη όσα πατήματα κι αν γίνουν, ξανά έλεγχος πριν δοθεί, κουμπιά μόνο από την τελευταία ενέργεια, και βάση που αρνείται', EPILOGES, () => meArgo3D(async ({ s, vasi, egkrine, anoixe, fainetai, minima }) => {
+  /** Νέο DWG για ένα φύλλο. bytes: μόνο για το πόσο περιμένει η σελίδα. */
+  const dwg = (id, onoma, bytes) => {
+    const arxeio = `AC1032 ${onoma}`, t = { sha: sha(arxeio), dwg: Buffer.from(arxeio).toString('base64') };
+    vasi[`sxedia_dwg/${PROEPILOGI}/stoixeia/${id}`] = { svg_sha: sha(SVG), anatheorisi: 'P01', sha: t.sha, bytes };
+    vasi[`sxedia_dwg/${PROEPILOGI}/arxeia/${id}`] = t;
+  };
+  dwg('k1', 'πρώτο', 20);
+  await anoixe(0, { lepta: 1 });   // κανένας ήσυχος έλεγχος όσο κρατά το τεστ
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  // Κρατά κάθε αρχείο DWG ώσπου να το αφήσει το τεστ. dothikan: τα αρχεία που πήρε ο χρήστης· zitithikan: ό,τι ζητήθηκε από τον κόμβο των DWG
+  await s.trexe(`const { fetch } = window, { click } = HTMLAnchorElement.prototype;
+    Object.assign(window, { dothikan: [], zitithikan: [], kratoymena: [], arneitai: true });
+    HTMLAnchorElement.prototype.click = function () { if (this.download) window.dothikan.push(this.download); else click.call(this); };
+    window.fetch = async (u, ...a) => {
+      const [, k] = /^\\/__vasi\\/sxedia_dwg\\/[^/]+\\/(.+)$/.exec(u) ?? [];
+      if (String(u).startsWith('/__vasi/')) await window.mprosta;   // mprosta: μία σύνδεση, όλα περιμένουν το αρχείο που κατεβαίνει
+      if (!k) return fetch(u, ...a);
+      window.zitithikan.push(k);
+      if (window.arneitai) throw Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' });
+      if (k.startsWith('arxeia/')) await new Promise(ok => window.kratoymena.push(ok));
+      return fetch(u, ...a);
+    };`);
+  const pata = () => s.trexe(`document.getElementById('lipsi-dwg').click();`);
+  const afise = () => s.trexe(`window.kratoymena.shift()();`);
+  const telos = () => s.perimene(`!document.getElementById('lipsi-dwg').disabled`, 'τέλος της λήψης');
+  const kratoyntai = n => s.perimene(`window.kratoymena.length === ${n}`, `κατεβαίνουν ${n}`);
+  const dothikan = () => s.trexe('return window.dothikan;');
+  const fores = id => s.trexe(`return window.zitithikan.filter(k => k === 'arxeia/${id}').length;`);
+
+  // οι κανόνες της βάσης δεν ανέβηκαν ακόμη
+  await pata();
+  await telos();
+  assert.equal(await minima(), 'Δεν ολοκληρώθηκε: η βάση δεν δίνει ακόμη αρχεία DWG για αυτό το έργο');
+  assert.deepEqual(await dothikan(), []);
+  await s.trexe('window.arneitai = false;');
+
+  // αργό δίκτυο: η σελίδα παύει να περιμένει, η λήψη συνεχίζει, και τα επόμενα πατήματα παίρνουν την ίδια
+  await pata();
+  await telos();
+  const AKOMI = 'Δεν ολοκληρώθηκε: το αρχείο DWG κατεβαίνει ακόμη. Ξαναπάτησε σε λίγο, δεν αρχίζει από την αρχή';
+  assert.equal(await minima(), AKOMI);
+  await s.trexe('window.mprosta = new Promise(ok => { window.eleythero = ok; });');
+  await pata();
+  await telos();
+  assert.deepEqual([await minima(), await s.trexe(`return document.getElementById('anepivevaioto').hidden;`)], [AKOMI, true], 'η σύνδεση είναι πιασμένη: δεν λέει ότι δεν έγινε έλεγχος');
+  assert.deepEqual(await dothikan(), []);
+  await s.trexe('window.eleythero(); window.mprosta = null;');
+  await afise();
+  for (const n of [1, 2]) {
+    await pata();
+    await telos();
+    assert.deepEqual([await dothikan(), await minima(), await fores('k1')], [Array(n).fill('DOK-K1_C01_ΓΙΑ-ΚΑΤΑΣΚΕΥΗ.dwg'), '', 1]);
+  }
+
+  // ανάκληση όσο κατεβαίνει: δεν δίνεται αρχείο με όνομα «ΓΙΑ ΚΑΤΑΣΚΕΥΗ»
+  dwg('k1', 'δεύτερο', 6_000_000);
+  await pata();
+  await kratoyntai(1);
+  egkrine(false);
+  await afise();
+  await fainetai('DOK-K1', 'ΠΡΟΣ ΕΓΚΡΙΣΗ');
+  await telos();
+  await s.perimene(`/άλλαξε από τότε/.test(document.getElementById('eidopoiisi').textContent)`, 'το λέει');
+  assert.equal((await dothikan()).length, 2);
+
+  // δεύτερη λήψη από άλλο φύλλο, όσο κατεβαίνει η πρώτη: η πρώτη τελειώνει, και τα κουμπιά μένουν κλειστά για τη δεύτερη
+  dwg('k1', 'τρίτο', 6_000_000);
+  dwg('t1', 'άλλο φύλλο', 6_000_000);
+  await pata();
+  await kratoyntai(1);
+  await s.trexe(`document.querySelector('#lista a[href*="sxedio=t1"]').click();`);
+  await fainetai('DOK-T1', 'ΠΡΟΧΕΙΡΟ');
+  await telos();
+  await pata();
+  await kratoyntai(2);
+  await afise();
+  await s.trexe('await new Promise(r => setTimeout(r, 400));');
+  assert.equal(await s.trexe(`return document.getElementById('lipsi-dwg').disabled;`), true, 'η δεύτερη λήψη τρέχει ακόμη');
+  assert.equal((await dothikan()).length, 2, 'το φύλλο της πρώτης δεν είναι πια ανοιχτό');
+  await afise();
+  await telos();
+  assert.deepEqual([(await dothikan()).slice(2), await fores('t1')], [['DOK-T1_P01_ΠΡΟΧΕΙΡΟ.dwg'], 1]);
+  assert.ok(s.konsola.length === 3 && s.konsola.every(k => /αρχεία DWG για αυτό το έργο|DWG κατεβαίνει ακόμη/.test(k)), JSON.stringify(s.konsola));
 }));
 
 test('πληροφορίες στο πέρασμα του δείκτη: πάνω στο σχέδιο και στη λίστα, με ποντίκι και πληκτρολόγιο, χωρίς λήψη και χωρίς ίχνος στο χαρτί', EPILOGES, async () => {
