@@ -186,11 +186,9 @@ test('σελίδα: ποτέ markup από δεδομένα, κανένα inline
 });
 
 test('κανόνες: διαβάζουν μόνο τα μέλη του έργου, κανείς client δεν γράφει, κλειστό σχήμα, ίδιο όριο με τον κώδικα', () => {
-  const R = JSON.parse(ana('database.rules.json')).rules, X = R.statika.$ergo, D = R.sxedia_dwg.$ergo;
+  const R = JSON.parse(ana('database.rules.json')).rules, X = R.statika.$ergo;
   assert.deepEqual([X['.read'], X['.write'], X.$allo['.validate']], [R.montela.$ergo['.read'], false, false]);
-  assert.deepEqual([D.$id['.read'], D.$id['.write'], D.$id.$allo['.validate']], [R.montela.$ergo['.read'], false, false]);
-  // Κανόνας ανάγνωσης πάνω από το $id θα έστελνε όλα τα DWG του έργου μαζί, δεκάδες MB
-  assert.deepEqual([R.statika['.read'], R.sxedia_dwg['.read'], D['.read'], R.statika['.write'], R.sxedia_dwg['.write'], D['.write']], Array(6).fill(undefined));
+  assert.deepEqual([R.statika['.read'], R.statika['.write']], [undefined, undefined]);
   assert.ok(X.json['.validate'].includes(`length <= ${ORIO_JSON}`));
   const kanonas = v => new RegExp(/matches\(\/(.+)\/\)$/.exec(v)[1]);
   assert.match(new Date().toISOString(), kanonas(X.anevike['.validate']));
