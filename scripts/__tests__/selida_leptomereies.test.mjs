@@ -350,7 +350,7 @@ async function meArgo3D(trexe, { mikro = false } = {}) {
     const lipseis = () => s.trexe('return window.lipseis;');
     const lorida = () => s.trexe(`return !document.getElementById('anepivevaioto').hidden;`);
     const simata = () => s.trexe(`return [...document.querySelectorAll('#titlos .k-sima')].map(k => k.textContent).join('|');`);
-    const fainetai = (kodikos, keimeno, ms) => s.perimene(`!document.getElementById('fyllo').hidden && document.getElementById('fyllo').alt.startsWith('${kodikos}') && document.getElementById('titlos').textContent.includes('${keimeno}')`, `${kodikos}: ${keimeno}`, ms);
+    const fainetai = (kodikos, keimeno, ms) => s.perimene(`document.getElementById('fyllo')?.hidden === false && document.getElementById('fyllo').alt.startsWith('${kodikos}') && document.getElementById('titlos').textContent.includes('${keimeno}')`, `${kodikos}: ${keimeno}`, ms);
     const elegmeno = perigrafi => s.perimene(`document.getElementById('anepivevaioto').hidden && !document.getElementById('fyllo').hidden`, perigrafi, 15_000);
     /** Πατά «Εκτύπωση»· meAfisma: και την ίδια στιγμή αφήνει να έρθει ό,τι κρατά. → [πόσα χαρτιά βγήκαν ως τώρα, το μήνυμα] */
     const typose = ({ meAfisma = false } = {}) => s.trexe(`document.getElementById('ektyposi').click(); ${meAfisma ? AFISE.replace('N', Infinity) : ''}
@@ -434,7 +434,7 @@ test('έργο χωρίς 3D στη βάση: το φύλλο τυπώνεται
   assert.deepEqual(s.konsola, []);
 }));
 
-// ---------- #1037, #1039, #1042: μόνη της, με τη σειρά των λήψεων και όχι με το ρολόι, και με έγκριση για κάθε στοιχείο ----------
+// ---------- η σελίδα ελέγχεται μόνη της, με τη σειρά των λήψεων και όχι με το ρολόι ----------
 test('έγκριση που δεν ταιριάζει: πέφτει μόνο εκείνο το φύλλο, και οι δύο σελίδες ανοίγουν', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, fainetai, fyllo }) => {
   egkrine(true, { klimaka: '1:10' });
   await anoixe(0);

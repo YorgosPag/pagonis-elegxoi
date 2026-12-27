@@ -184,7 +184,7 @@ describe('ΚΛΑΣΗ-02: glb-klasi πριν από το ανέβασμα του 
     mkdirSync(join(s.R, 'scripts'));
     mkdirSync(join(s.R, 'public'));
     for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), join(s.R, 'scripts', a));
-    copyFileSync(join(REPO, 'public/arxeia.js'), join(s.R, 'public/arxeia.js'));
+    for (const a of ['arxeia.js', 'montela_piges.js']) copyFileSync(join(REPO, 'public', a), join(s.R, 'public', a));
     mkdirSync(join(s.R, 'public/v3'));
     copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), join(s.R, 'public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
     const trexe = glb_klasi => {
