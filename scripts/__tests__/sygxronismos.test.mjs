@@ -71,7 +71,7 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs
+  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδί του montela.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
   for (const a of ['fos_aeras.js', 'idio_ktirio.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
@@ -406,7 +406,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
       return { svg, eggrafi: { id: 'd1', eidos: 'leptomereia', kodikos: 'Λ-1', onoma: 'Δοκιμή', klimaka: '1:10', katastasi: 'etoimo', anatheorisi, imerominia: '2026-01-31',
         pigi: 'δοκιμή', nomos: null, arxeio: 'd.svg', sha256: s, bytes: Buffer.byteLength(svg), kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [],
           thesi: 'δοκιμή', montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }],
-          egkrisi: egkrisi ? { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: s, kodikos: 'Λ-1', anatheorisi, ktiria: ['Α'] } : null } } };
+          egkrisi: egkrisi ? { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: s, kodikos: 'Λ-1', anatheorisi, ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', klimaka: '1:10' } : null } } };
     };
     const grapse = f => {
       if (f) writeFileSync(t.p('sx/d.svg'), f.svg);
