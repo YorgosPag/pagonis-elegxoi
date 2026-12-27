@@ -16,6 +16,9 @@ const sha = s => createHash('sha256').update(s).digest('hex');
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" font-family="Arial" font-size="5"><rect width="420" height="297" fill="white"/>
 <rect x="20" y="10" width="390" height="277" fill="none" stroke="black" stroke-width=".7"/><g stroke="black" stroke-width=".5" fill="none"><path d="M120 60v150h25V60zM145 60v150h10V60zM155 60v150h60V60zM215 60v150h8V60z"/></g>
 <g><text x="240" y="90">1. Επίχρισμα δοκιμής 25 mm</text><text x="240" y="105">2. Μόνωση δοκιμής 100 mm</text><text x="240" y="120">3. Τοίχος δοκιμής 250 mm</text></g></svg>`;
+// Τα όρια της εκτύπωσης σε ms, από τον ίδιο τον κώδικα: σε γεμάτο μηχάνημα μια κανονική απάντηση κάνει και μισό δευτερόλεπτο
+const ORIA = [...readFileSync(`${PUBLIC}/sxedia-fortotis.js`, 'utf8').matchAll(/\bORIO_(?:SYNDESIS|EURETIRIOU)_MS = ([\d_]+)/g)].map(m => Number(m[1].replaceAll('_', '')));
+assert.equal(ORIA.length, 2, 'τα όρια της εκτύπωσης άλλαξαν όνομα');
 const IFC = { Α: 'a'.repeat(64), Β: 'b'.repeat(64) };
 const lept = (id, onoma, synergeia, katigoria, ktirio, alla = {}, k = {}) => ({ id, eidos: 'kataskevi', kodikos: `DOK-${id.toUpperCase()}`, onoma, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG),
@@ -305,7 +308,7 @@ async function meArgo3D(trexe, { mikro = false } = {}) {
   for (const id of ['t1', 'k1', 'a1']) vasi[`${D}/${id}`] = { sha: sha(SVG), svg: SVG };
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
   try {
-    // Τα δευτερόλεπτα τρέχουν 20 φορές πιο γρήγορα, και τα λεπτά όσο πει το ?lepta=. argei: πόσο κάνει το 3D (−1 = σφάλμα)· kratei: όταν
+    // Τα δευτερόλεπτα τρέχουν 20 φορές πιο γρήγορα, τα όρια της εκτύπωσης μόνο 5, και τα λεπτά όσο πει το ?lepta=. argei: πόσο κάνει το 3D (−1 = σφάλμα)· kratei: όταν
     // αργεί πάνω από 20″, δεν έρχεται πριν το αφήσει το τεστ (afise), ώστε να μη μετρά η ταχύτητα του υπολογιστή. Φέρνει ό,τι είχε η βάση
     // όταν ζητήθηκε. lipseis: πόσες φορές ζητήθηκε κάθε ευρετήριο (d3 του 3D, sxedia ολόκληρο, sha μόνο το αποτύπωμα), και πόσες έφτασε
     // του 3D· ora: μετακίνηση του ρολογιού· typomena: πόσα χαρτιά βγήκαν· lorides: πόσες φορές φάνηκε η λωρίδα «δεν ελέγχθηκε»
@@ -316,7 +319,7 @@ async function meArgo3D(trexe, { mikro = false } = {}) {
       Object.assign(window, { argei, kratei: argei > 20, krateiSxedia: false, krateiSha: false, kratoymena: [], lipseis: { ...MIDEN }, midenise: () => { window.lipseis = { ...MIDEN }; }, ora: 0, typomena: 0, lorides: 0,
         print: () => { window.typomena++; } });
       Date.now = () => tora() + window.ora;
-      window.setTimeout = (f, ms, ...a) => setTimeout(f, ms >= 120_000 ? ms / lepta : ms >= 1000 ? ms / 20 : ms, ...a);
+      window.setTimeout = (f, ms, ...a) => setTimeout(f, ms >= 120_000 ? ms / lepta : ms >= 1000 ? ms / (${JSON.stringify(ORIA)}.includes(ms) ? 5 : 20) : ms, ...a);
       const kratise = () => new Promise(ok => window.kratoymena.push(ok));
       window.fetch = async (u, ...a) => {
         const [, eidos] = /^\\/__vasi\\/(sxedia\\/[^/]+\\/index(?:\\/sha)?|montela\\/[^/]+\\/${mikro ? 'pigi' : 'index'})$/.exec(u) ?? [];
