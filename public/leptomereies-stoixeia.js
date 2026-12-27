@@ -18,7 +18,9 @@ const NS = 'http://www.w3.org/2000/svg';
 export const ANOXI_PX = Object.freeze({ mouse: 4, touch: 12 });
 /** Ακινησία πριν από την ετικέτα: ίδια με την κάτοψη και το 3D (το τεστ ελέγχει ότι ταυτίζονται, χωρίς να κατεβαίνουν εδώ τα modules τους). */
 export const INFO_MS = 400;
-const TAP_PX = Object.freeze({ mouse: 4, touch: 8 }), TAP_MS = 500;   // πιο πολύ = μετακίνηση του φύλλου, όχι άγγιγμα
+const TAP_PX = Object.freeze({ mouse: 4, touch: 8 }), TAP_MS = 500;
+/** Το διπλό κλικ είναι του προβολέα (όλο το φύλλο): το απλό περιμένει τόσο πριν φύγει από τη σελίδα. Όσο και το διπλό κλικ των Windows. */
+export const DIPLO_KLIK_MS = 500;   // πιο πολύ = μετακίνηση του φύλλου, όχι άγγιγμα
 
 const ETIKETA = /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?[^]*?\?>|<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
 const ONTOTITES = Object.freeze({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" });
@@ -156,8 +158,10 @@ const ODIGIA_3D = Object.freeze({ mouse: 'Κλικ: δείξ’ το στο 3D',
  * Στοιχείο με GlobalId ανοίγει στο 3D του έργου `ergo`: κλικ, δεύτερο χτύπημα με το δάχτυλο, Enter. pigaine(href, neaKartela): για το τεστ.
  * → { fyllo(svg | null) }
  */
-export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = (href, nea) => (nea ? win.open(href, '_blank', 'noopener') : win.location.assign(href)) } = {}) {
+export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = {}) {
   const doc = skini.ownerDocument, win = doc.defaultView, arxikiEtiketa = skini.getAttribute('aria-label') ?? '';
+  const anoixe = pigaine ?? ((href, nea) => (nea ? win.open(href, '_blank', 'noopener') : win.location.assign(href)));
+  let klik = 0;   // κλικ που περιμένει μήπως είναι το πρώτο ενός διπλού
   let S = [], vb = null, etiketa = null, tonismos = null, foni = null;
   let trexon = null, kleisto = null, xronos = 0, kare = 0, pliktro = false, afi = null;   // kleisto: ό,τι έκλεισε με Esc, ώσπου να αλλάξει στοιχείο
   let thesi = null, stinEtiketa = false;   // ο δείκτης: { x, y, mesa: πάνω στο φύλλο }
@@ -191,9 +195,10 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = (href, ne
   const sto3d = s => (ergo && s?.ifc ? ftiaxeSyndesmoStoixeiou(ergo, [s.ifc]) : null);
   function anoixe3d(s, e) {
     const href = sto3d(s);
-    if (href) pigaine(href, !!(e.ctrlKey || e.metaKey));
+    if (href) anoixe(href, !!(e.ctrlKey || e.metaKey));
     return !!href;
   }
+  function akyroseKlik() { win.clearTimeout(klik); klik = 0; }
   function tonise(s) {
     trexon = s;
     if (sto3d(s)) skini.setAttribute('data-sto3d', ''); else skini.removeAttribute('data-sto3d');
@@ -258,22 +263,30 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = (href, ne
   });
   doc.documentElement.addEventListener('pointerleave', e => { if (thesi && e.pointerType !== 'touch') { thesi = null; krypse(); } });
   skini.addEventListener('pointerdown', e => {
+    akyroseKlik();
     if (e.pointerType !== 'mouse') thesi = null;   // δάχτυλο, και γραφίδα που δεν αιωρείται: δείχνουν με χτύπημα
     afi = S.length && (e.pointerType !== 'mouse' || e.button === 0) && e.isPrimary && !afi ? { id: e.pointerId, x: e.clientX, y: e.clientY, stis: e.timeStamp } : null;   // δεύτερο δάχτυλο: τσίμπημα
+  });
+  skini.addEventListener('pointermove', e => {   // σύρσιμο που γύρισε εκεί που άρχισε δεν είναι κλικ
+    if (afi && afi.id === e.pointerId && Math.hypot(e.clientX - afi.x, e.clientY - afi.y) > TAP_PX[e.pointerType === 'mouse' ? 'mouse' : 'touch']) afi = null;
   });
   skini.addEventListener('pointerup', e => {
     const a = afi, me = e.pointerType === 'mouse' ? 'mouse' : 'touch';
     afi = null;
     if (!a || a.id !== e.pointerId || e.timeStamp - a.stis > TAP_MS || Math.hypot(e.clientX - a.x, e.clientY - a.y) > TAP_PX[me]) return;
     const s = vres(e.clientX, e.clientY, ANOXI_PX[me]);
-    if (me === 'mouse') { anoixe3d(s, e); return; }
+    if (me === 'mouse') {
+      if (e.ctrlKey || e.metaKey) anoixe3d(s, e);
+      else if (sto3d(s)) klik = win.setTimeout(() => { klik = 0; anoixe3d(s, e); }, DIPLO_KLIK_MS);
+      return;
+    }
     if (s && s === trexon && anoixti() && anoixe3d(s, e)) return;
     krypse();
     if (s) { tonise(s); grapse(s, e.clientX, e.clientY, me); }
   });
   skini.addEventListener('pointercancel', () => { afi = null; });
   doc.addEventListener('pointerdown', e => { if (!skini.contains(e.target)) krypse(); });
-  doc.addEventListener('keydown', e => { if (e.key === 'Escape' && trexon) { e.preventDefault(); kleisto = trexon; krypse(); } });
+  doc.addEventListener('keydown', e => { if (e.key === 'Escape') akyroseKlik(); if (e.key === 'Escape' && trexon) { e.preventDefault(); kleisto = trexon; krypse(); } });
   let teleftaio = null;   // από πού συνεχίζει το πληκτρολόγιο, και μετά από ζουμ
   skini.addEventListener('keydown', e => {
     if (e.key === 'Enter' && pliktro && anoixe3d(trexon, e)) { e.preventDefault(); return; }
@@ -299,6 +312,7 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = (href, ne
 
   return {
     fyllo(svg) {
+      akyroseKlik();
       krypse();
       kleisto = teleftaio = null;
       vb = svg ? viewBoxSvg(rizaSvg(svg) ?? '') : null;

@@ -791,7 +791,15 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     assert.equal(await s.trexe(`return document.querySelector('.lp-sto3d a').getAttribute('href');`), ftiaxeSyndesmoStoixeiou(PROEPILOGI, [gid(7), gid(8)]));
     await pontiki(x, y);
     await s.perimene(`getComputedStyle(document.getElementById('skini')).cursor === 'pointer'`, 'ο δείκτης δείχνει ότι πατιέται');
-    for (const type of ['mousePressed', 'mouseReleased']) await s.cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+    const koumpi = (type, dx = 0, clickCount = 1) => s.cdp('Input.dispatchMouseEvent', { type, x: x + dx, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount });
+    const menei = ti => s.trexe('await new Promise(r => setTimeout(r, 900)); return location.pathname;').then(p => assert.equal(p, '/leptomereies.html', ti));
+    for (const n of [1, 2]) for (const type of ['mousePressed', 'mouseReleased']) await koumpi(type, 0, n);
+    await menei('διπλό κλικ: όλο το φύλλο, όχι 3D');
+    await koumpi('mousePressed'); for (const dx of [-10, -40]) await koumpi('mouseMoved', dx); await koumpi('mouseReleased', -40);
+    await menei('σύρσιμο που αρχίζει πάνω στον τοίχο');
+    await s.trexe(`document.getElementById('skini').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));`);   // το φύλλο πάλι στη θέση του
+    await pontiki(x, y);
+    for (const type of ['mousePressed', 'mouseReleased']) await koumpi(type);
     await s.perimene(`location.pathname === '/' && location.hash.startsWith('#stoixeio=')`, 'το 3D με το στοιχείο');
   } finally { await s.kleise(); }
 });

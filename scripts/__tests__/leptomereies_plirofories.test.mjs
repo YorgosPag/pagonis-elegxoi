@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { listaLeptomereion, SELIDA_LEPTOMEREION } from '../../public/leptomereies.js';
 import { ALLAGI_MS, ANAMONI_MS, keimenoKokkinon, KLEISIMO_MS, parathyroListas, thesiParathyrou } from '../../public/leptomereies-plirofories.js';
-import { daktylioi, grammesStoixeiou, INFO_MS, pliroforiesFyllou, simeioMesa, stoixeiaSvg, vresStoixeio } from '../../public/leptomereies-stoixeia.js';
+import { daktylioi, DIPLO_KLIK_MS, grammesStoixeiou, INFO_MS, pliroforiesFyllou, simeioMesa, stoixeiaSvg, vresStoixeio } from '../../public/leptomereies-stoixeia.js';
 import { aitiaArnisisKataskevis } from '../../public/leptomereies-koina.js';
 import { aitiaArnisisSvg, elegxosIndex } from '../../public/sxedia-koina.js';
 import { INFO_MS as INFO_MS_KATOPSIS } from '../../public/v3/perasma_katopsis.js';
@@ -416,9 +416,10 @@ test('σχέδιο με πληκτρολόγιο: τελεία και κόμμα
 // ---------- στοιχείο που ανοίγει στο 3D ----------
 test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δάχτυλο και πληκτρολόγιο· χωρίς GlobalId, ή άκυρο, δεν πατιέται', t => {
   const pige = [], s = stiseFyllo(t, { ergo: 'dokimi', pigaine: (...a) => pige.push(a) }), G = gid(7), href = ftiaxeSyndesmoStoixeiou('dokimi', [G]);
-  const me = (x, y, tropos, { dx = 0, ...alla } = {}) => {
+  const me = (x, y, tropos, { dx = 0, perimene = DIPLO_KLIK_MS, ...alla } = {}) => {
     const p = { pointerType: tropos, button: 0, pointerId: 1, isPrimary: true, ...s.se(x, y), ...alla };
     s.symvan(s.skini, 'pointerdown', p); s.symvan(s.skini, 'pointerup', { ...p, clientX: p.clientX + dx, timeStamp: 90 });
+    if (perimene) s.perase(perimene);
     return pige.splice(0);
   };
   s.I.fyllo(svg(TOIXOS.replace('<path ', `<path data-ifc="${G}" `), MEMVRANI, PLAKA.replace(/data-ifc="[^"]*"/, 'data-ifc="οχι-guid"')));
@@ -426,7 +427,15 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
   s.pontiki(120, 100); s.perase(INFO_MS);
   assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().at(-1)], ['', 'Κλικ: δείξ’ το στο 3D']);
   assert.deepEqual(me(120, 100, 'mouse'), [[href, false]]);
-  assert.deepEqual(me(120, 100, 'mouse', { ctrlKey: true }), [[href, true]], 'Ctrl: νέα καρτέλα');
+  assert.deepEqual(me(120, 100, 'mouse', { ctrlKey: true, perimene: 0 }), [[href, true]], 'Ctrl: νέα καρτέλα, αμέσως');
+  assert.deepEqual([me(120, 100, 'mouse', { perimene: DIPLO_KLIK_MS - 1 }), me(120, 100, 'mouse', { perimene: 0, button: 2 })], [[], []]);
+  s.perase(60_000);
+  assert.deepEqual(pige, [], 'νέο πάτημα μέσα στον χρόνο του διπλού κλικ ακυρώνει το απλό');
+  me(120, 100, 'mouse', { perimene: 0 }); s.symvan(s.doc.body, 'keydown', { key: 'Escape' }); s.perase(60_000);
+  assert.deepEqual(pige, [], 'Esc: μένει στο φύλλο');
+  const pig = { pointerType: 'mouse', button: 0, pointerId: 1, isPrimary: true, ...s.se(120, 100) };
+  s.symvan(s.skini, 'pointerdown', pig); s.symvan(s.skini, 'pointermove', { ...pig, buttons: 1, clientX: pig.clientX + 60 }); s.symvan(s.skini, 'pointerup', { ...pig, timeStamp: 90 }); s.perase(60_000);
+  assert.deepEqual(pige, [], 'σύρσιμο που γύρισε στην αρχή του');
   assert.deepEqual([me(120, 100, 'mouse', { dx: 20 }), me(120, 100, 'mouse', { button: 2 }), me(30, 215, 'mouse'), me(400, 10, 'mouse')], [[], [], [], []], 'σύρσιμο, δεξί κλικ, άκυρο GlobalId, κενό');
   s.pontiki(30, 215); s.perase(KLEISIMO_MS); s.perase(INFO_MS);
   assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().some(x => /3D/.test(x))], [undefined, false]);
@@ -444,6 +453,18 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
   assert.deepEqual(pata('Enter'), [true, [[href, false]]]);
   pata('.');
   assert.deepEqual(pata('Enter'), [false, []], 'η μεμβράνη δεν έχει GlobalId');
+});
+
+test('χωρίς δοσμένη ενέργεια ο σύνδεσμος ανοίγει στον ίδιο τον browser', t => {
+  const s = stiseFyllo(t, { ergo: 'dokimi' }), pige = [], G = gid(7), win = s.doc.defaultView;
+  Object.assign(win, { location: { assign: h => pige.push(['edo', h]) }, open: (...a) => pige.push(['nea', ...a]) });
+  s.I.fyllo(svg(TOIXOS.replace('<path ', `<path data-ifc="${G}" `)));
+  for (const ctrlKey of [false, true]) {
+    const p = { pointerType: 'mouse', button: 0, pointerId: 1, isPrimary: true, ctrlKey, ...s.se(120, 100) };
+    s.symvan(s.skini, 'pointerdown', p); s.symvan(s.skini, 'pointerup', { ...p, timeStamp: 90 }); s.perase(DIPLO_KLIK_MS);
+  }
+  const href = ftiaxeSyndesmoStoixeiou('dokimi', [G]);
+  assert.deepEqual(pige, [['edo', href], ['nea', href, '_blank', 'noopener']]);
 });
 
 test('χωρίς έργο δεν υπάρχει σύνδεσμος: το φύλλο δείχνει μόνο ονόματα', t => {
