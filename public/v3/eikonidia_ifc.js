@@ -21,6 +21,13 @@ export const EIKONIDIA_KLASEON = Object.freeze({
   IfcPipeSegment: 'pipeline', IfcDuctSegment: 'pipeline', IfcCableSegment: 'pipeline', IfcFlowSegment: 'pipeline', IfcFlowFitting: 'pipeline',
   IfcFlowTerminal: 'pipeline', IfcDistributionElement: 'pipeline', IfcPump: 'droplet',
   IfcTransportElement: 'elevator', IfcReinforcingBar: 'line-dashed', IfcGrid: 'grid-3x3',
+  // δίκτυα, έδαφος και εκσκαφές: ίδια εικονίδια με τα επίπεδά τους (prothemata_epipedon.js)
+  IfcPipeFitting: 'pipeline', IfcDuctFitting: 'pipeline', IfcValve: 'pipeline', IfcWasteTerminal: 'droplet', IfcStackTerminal: 'pipeline',
+  IfcDistributionChamberElement: 'square', IfcTank: 'droplet', IfcSpaceHeater: 'pipeline', IfcBoiler: 'pipeline', IfcFan: 'pipeline', IfcAirTerminal: 'pipeline',
+  IfcCableFitting: 'pipeline', IfcCableCarrierSegment: 'pipeline', IfcCableCarrierFitting: 'pipeline', IfcJunctionBox: 'bolt', IfcOutlet: 'bolt', IfcSwitchingDevice: 'bolt',
+  IfcElectricDistributionBoard: 'bolt', IfcProtectiveDevice: 'bolt', IfcFlowMeter: 'ruler-measure', IfcCommunicationsAppliance: 'bolt', IfcAudioVisualAppliance: 'bolt',
+  IfcAlarm: 'bolt', IfcActuator: 'bolt', IfcController: 'adjustments', IfcUnitaryControlElement: 'adjustments', IfcDiscreteAccessory: 'box',
+  IfcEarthworksCut: 'arrow-bar-to-down', IfcEarthworksFill: 'stack-3', IfcCourse: 'stack-2',
 });
 
 /** Επίπεδο της μελέτης (κανονικό όνομα του taxinomisi_epipedon.js) → εικονίδιο. */
@@ -29,7 +36,7 @@ export const EIKONIDIA_EPIPEDON = Object.freeze({
   ΦΕΡΩΝ: 'building-monument', ΣΕΝΑΖ_ΠΡΕΚΙΑ: 'line', ΣΚΑΛΕΣ: 'stairs',
   ΤΟΙΧΟΠΟΙΙΕΣ: 'wall', ΘΕΡΜΟΠΡΟΣΟΨΗ: 'texture', ΚΟΥΦΩΜΑΤΑ: 'window', ΕΞΩΣΤΕΣ: 'layout-rows', ΕΡΚΕΡ: 'building-cottage',
   ΚΑΓΚΕΛΑ: 'fence', ΣΤΕΓΗ: 'home', ΥΔΡΟΡΡΟΕΣ: 'droplet',
-  ΔΑΠΕΔΑ: 'square', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'armchair',
+  ΔΑΠΕΔΑ: 'square', ΕΙΔΗ_ΥΓΙΕΙΝΗΣ: 'bath', ΣΥΣΚΕΥΕΣ: 'bolt', ΕΠΙΠΛΑ: 'armchair', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'armchair',
   ΦΩΤΙΣΤΙΚΑ: 'bulb',
   ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'line-dashed', ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'line-dashed',
   ΠΕΖΟΔΡΟΜΟΙ: 'walk', ΠΕΡΙΦΡΑΞΗ: 'fence',
