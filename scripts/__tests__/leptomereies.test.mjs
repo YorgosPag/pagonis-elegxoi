@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron } from '../../public/leptomereies.js';
-import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
+import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, elegxosKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
 import { kataKodiko, kleistesOmades, omades, omadesAna, OMADES_ANA, plithos } from '../../public/leptomereies-omades.js';
 import { DPI_MEGISTO, megethosEikonas, ORIO_PIXEL } from '../../public/leptomereies-pdf.js';
 import { KATASTASEIS_FYLLOU, KATASTASEIS_MONTELOU, elegxosMontelou, katastasiFyllou, keimenaSimansis, meSimansi } from '../../public/leptomereies-simansi.js';
@@ -377,6 +377,13 @@ function stiseLista(sxedia, search = '?ergo=x', apothiki = pseytikiApothiki()) {
     keimena: () => ola(riza).map(e => e.textContent), chip: x => ola(riza).find(e => e.className === 'k-chip' && e.textContent.startsWith(x)) };
 }
 const pseytikiApothiki = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; };
+
+test('καλούπια: δική τους ομάδα, αμέσως μετά το σκυρόδεμα, και ο έλεγχος δέχεται την κατηγορία', () => {
+  const s = [lept('k1', { synergeia: ['mpeta'], katigoria: 'kaloupia' }), lept('m1', { synergeia: ['mpeta'], katigoria: 'mpeta' })];
+  const lathi = []; s.forEach(x => elegxosKataskevis(x, l => lathi.push(l))); assert.deepEqual(lathi, []);
+  const F = FILTRA.find(f => f.kleidi === 'katigoria');
+  assert.deepEqual(omades(s, F, timesFiltron(s).katigoria, new Set()).map(o => [o.titlos, o.sxedia.map(x => x.id).join()]), [[KATIGORIES.mpeta, 'm1'], ['Καλούπια με ξύλο', 'k1']]);
+});
 
 test('ομάδες: κατά αριθμό φύλλου, με τα φύλλα ανά κτίριο μαζί· το πλήθος λέει και πόσα λείπουν', () => {
   const k = l => l.map(kodikos => ({ kodikos })).sort(kataKodiko).map(s => s.kodikos);
