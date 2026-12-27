@@ -59,6 +59,17 @@ describe('ένωση', () => {
   });
 });
 
+test('ονόματα του Object.prototype σε μελέτη, κωδικό και διάταξη: σφάλμα στη λίστα, ποτέ εξαίρεση ή αποδοχή', () => {
+  for (const onoma of ['constructor', '__proto__']) {
+    assert.deepEqual(F.elegxeArxeio({ ...fotismos(), meleti: onoma }), [`meleti «${onoma}» αντί για fotismos ή aerismos`]);
+    const k = fotismos(), t = fotismos();
+    k.xoroi[S].elegxoi[1].kodikos = onoma; k.xoroi[L].den_apaitountai[0].kodikos = onoma;
+    assert.equal(F.elegxeArxeio(k).filter(m => m.includes('άγνωστος κωδικός ελέγχου')).length, 2, onoma);
+    t.xoroi[S].elegxoi[1].diataxi = onoma; t.xoroi[L].den_apaitountai[0].diataxi = onoma;
+    assert.equal(F.elegxeArxeio(t).filter(m => m.includes(`η διάταξη «${onoma}» δεν υπάρχει`)).length, 2, onoma);
+  }
+});
+
 describe('κατάσταση και κείμενα', () => {
   const sx = id => F.SXIMATA.find(s => s.id === id).kodikoi;
   test('συνολικά η χειρότερη· ανά σχήμα μόνο οι δικοί του κωδικοί, και η σκάλα μαζί με τον φυσικό φωτισμό', () => {

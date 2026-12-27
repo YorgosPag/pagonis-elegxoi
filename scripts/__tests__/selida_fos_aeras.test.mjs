@@ -172,6 +172,18 @@ test('μελέτη: αλλοιωμένα δεδομένα φωτισμού / α�
   }
 });
 
+test('μελέτη χωρίς sha256_ifc: η καρτέλα γράφει ότι η έκδοση δεν επιβεβαιώνεται· με το ίδιο IFC, τίποτα', EPILOGES, async () => {
+  for (const [paragogi, prepei] of [[{ ifc: 'PSI.ifc' }, true], [undefined, true], [{ ifc: 'PSI.ifc', sha256_ifc: SHA_PSI }, false]]) {
+    const s = await anoixeMeleti(390, m => ({ ...meMeleti(m), paragogi }), undefined, { vasi: v => valeFosAera(v) });
+    try {
+      await s.perimene(`document.querySelector('${KARTELA}')`);
+      await s.klik(KARTELA);
+      const minima = await s.trexe(`return [...document.querySelectorAll('#tbl .fa-proeid')].map(e => e.textContent).join();`);
+      if (prepei) assert.match(minima, /Δεν επιβεβαιώνεται .*\(κτίριο Ψ\)/); else assert.equal(minima, '');
+    } finally { await s.kleise(); }
+  }
+});
+
 test('μελέτη χωρίς δεδομένα φωτισμού / αερισμού: καμία καρτέλα, κανένα μήνυμα', EPILOGES, async () => {
   const s = await anoixeMeleti(390);
   try {

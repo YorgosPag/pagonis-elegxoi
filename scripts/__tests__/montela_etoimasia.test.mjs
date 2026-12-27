@@ -106,6 +106,14 @@ describe('montela_etoimasia: μελέτες φωτισμού και αερισμ
       assert.equal(etoimase(fa, { fosAera: r.fosAera }).dedomena.index, readFileSync(join(fa, 'montelo_3d_index.json'), 'utf8'));
     }
   });
+  test('meleti με όνομα του Object.prototype: σφάλμα στη λίστα, όχι στάση· η άλλη μελέτη και το μοντέλο ανεβαίνουν', () => {
+    for (const meleti of ['constructor', '__proto__', 'toString']) {
+      const fa = me({ ...fotismos(), meleti }, aerismos()), r = etoimaseFosAera(fa);
+      assert.deepEqual(Object.keys(r.fosAera.meletes), ['aerismos'], meleti);
+      assert.ok(r.minymata[0].includes(`fotismos.json: meleti «${meleti}» αντί για fotismos ή aerismos`), r.minymata[0]);
+      assert.deepEqual(Object.keys(etoimase(fa, { fosAera: r.fosAera }).dedomena).sort(), ['0', 'fos_aeras', 'index', 'xoroi']);
+    }
+  });
   test('σφάλμα που έρχεται σε πολλές γραμμές γράφεται σε μία, με αρχείο, αιτία και σήμα', () => {
     const r = etoimaseFosAera(fakelos({ alla: { 'fotismos.json': '{\n\t"v": lathos,\r\n   "x": 1\n}' } }));
     assert.doesNotMatch(r.minymata[0], /[\n\r\t]| {2}/);
