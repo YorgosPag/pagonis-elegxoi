@@ -4,10 +4,12 @@
 
 /** Επιτρεπτά κλειδιά ορόφου / GLB (π.χ. «2», «st», «xoroi»): ποτέ διαδρομή με «/» ή «..». */
 export const OROFOS_3D = /^[A-Za-z0-9_-]{1,20}$/;
+/** Κλειδί του /montela/<έργο> με το `pigi` του ευρετηρίου χωριστά, ώστε να μη διαβάζεται ολόκληρο (το γράφει το montela_etoimasia.mjs). */
+export const KLEIDI_PIGIS = 'pigi';
 
 /**
  * @param {{db, ref: Function, get: Function, ergo: string}} r
- * @returns {{index: () => Promise<object|null>, pigi: (id: string) => Promise<{sha: string, b64: string}>}}
+ * @returns {{index: () => Promise<object|null>, ktiria: () => Promise<{ktiria: object[]|null, plires: boolean}>, pigi: (id: string) => Promise<{sha: string, b64: string}>}}
  */
 export function pigesMontelou({ db, ref, get, ergo } = {}) {
   if (typeof ref !== 'function' || typeof get !== 'function') throw new Error('λείπουν οι συναρτήσεις της βάσης');
@@ -17,6 +19,15 @@ export function pigesMontelou({ db, ref, get, ergo } = {}) {
     async index() {
       const s = await get(ref(db, `montela/${ergo}/index`));
       return s.exists() ? JSON.parse(s.val()) : null;
+    },
+    /**
+     * Από ποιο IFC βγήκε κάθε κτίριο του τρέχοντος 3D (pigi.ktiria, ADR-0026). Λίγα bytes από το /montela/<έργο>/pigi· βάση που δεν το
+     * έχει ακόμη, ή το έχει άδειο: από ολόκληρο το ευρετήριο, και τότε plires = true. Χωρίς μοντέλο ή χωρίς πηγές: ktiria null.
+     */
+    async ktiria() {
+      const s = await get(ref(db, `montela/${ergo}/${KLEIDI_PIGIS}`)), ktiria = s.exists() ? JSON.parse(s.val())?.ktiria : null;
+      if (Array.isArray(ktiria) && ktiria.length) return { ktiria, plires: false };
+      return { ktiria: (await this.index())?.pigi?.ktiria ?? null, plires: true };
     },
     /** Ένας όροφος (ή το GLB των χώρων) → {sha, b64}. */
     async pigi(id) {

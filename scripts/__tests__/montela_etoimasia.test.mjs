@@ -9,6 +9,7 @@ import { afterEach, describe, test } from 'node:test';
 
 import { EKSTRA_GLB, KLEIDI_ANAFORAS, KLEIDI_DOMATION, KLEIDI_XORON, SIMA_XORIS_MELETI, etoimase, etoimaseFosAera } from '../montela_etoimasia.mjs';
 import { SHA_X, aerismos, fotismos } from './fos_aeras_pseytika.mjs';
+import { pigesMontelou } from '../../public/montela_piges.js';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const fakeloi = [];
@@ -42,6 +43,25 @@ describe('montela_etoimasia: αναφορά των αρθρώσεων (ΑΝΕΒ-
     const f = fakelos({ xoroi: null, glbXoron: null, alla: { [`montelo_3d_${KLEIDI_ANAFORAS}.glb`]: 'g' } });
     writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: KLEIDI_ANAFORAS, sha256: sha('g') }] }));
     assert.throws(() => etoimase(f), new RegExp(KLEIDI_ANAFORAS));
+  });
+});
+
+describe('montela_etoimasia: από ποιο IFC βγήκε κάθε κτίριο (index.pigi)', () => {
+  const me = (index, alla) => {
+    const f = fakelos({ xoroi: null, glbXoron: null, alla });
+    writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: '0', sha256: sha('orofos-0') }], ...index }));
+    return f;
+  };
+  test('ανεβαίνει και χωριστά, ίδιο με του index, και το βρίσκει η σελίδα· χωρίς index.pigi δεν ανεβαίνει', async () => {
+    const pigi = { ktiria: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }] }, { dedomena } = etoimase(me({ pigi }));
+    assert.deepEqual(Object.keys(dedomena).sort(), ['0', 'index', 'pigi']);
+    assert.deepEqual(JSON.parse(dedomena.pigi), JSON.parse(dedomena.index).pigi);
+    const get = async p => { const v = dedomena[p.replace('montela/dokimi/', '')]; return { exists: () => v !== undefined, val: () => v }; };
+    assert.deepEqual(await pigesMontelou({ db: null, ref: (_, p) => p, get, ergo: 'dokimi' }).ktiria(), { ktiria: pigi.ktiria, plires: false });
+    assert.deepEqual(Object.keys(etoimase(me({})).dedomena).sort(), ['0', 'index']);
+  });
+  test('όροφος με το όνομα του κλειδιού → σφάλμα', () => {
+    assert.throws(() => etoimase(me({ orofoi: [{ id: 'pigi', sha256: sha('g') }] }, { 'montelo_3d_pigi.glb': 'g' })), /μη έγκυρος όροφος «pigi»/);
   });
 });
 
