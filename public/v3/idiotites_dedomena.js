@@ -7,6 +7,7 @@
 import {
   anazitisi as anazitisiSeOrofous, apotelesmataEpilogis, diathesimesIdiotites, idiotitesEpipedes, pinakasIdiotiton, stoixeiaApoGid, vresStoixeio,
 } from './idiotites_ifc.js';
+import { kartaPaketou } from './idiotites_paketou.js';
 
 export const MINYMA_XORIS_IDIOTITES = 'δεν υπάρχουν ιδιότητες IFC';
 
@@ -50,12 +51,15 @@ export function idiotitesDedomena(dedomena3d) {
     /**
      * Ο πίνακας ιδιοτήτων (Pset / Qto) του GlobalId. Με γνωστό όροφο φορτώνεται ΜΟΝΟ εκείνος· χωρίς όροφο ψάχνονται οι
      * ήδη φορτωμένοι και μετά οι υπόλοιποι ένας ένας. → {ok: true, orofos, gid, omades} ή {ok: false, minyma}.
+     * Στοιχείο συνοδού πακέτου (δίκτυα, εκσκαφές) έχει τις ιδιότητές του μέσα στο πακέτο: κανένας όροφος δεν φορτώνεται.
      */
     async pinakas(gid, orofos = null) {
       if (orofos != null) {
         const d = await api.fortose(orofos), s = d?.stoixeia?.[gid];
         return s ? { ok: true, orofos: String(orofos), gid, omades: pinakasIdiotiton(s) } : { ok: false, minyma: d ? 'το στοιχείο δεν έχει ιδιότητες IFC' : MINYMA_XORIS_IDIOTITES };
       }
+      const paketo = kartaPaketou(gid);
+      if (paketo) return paketo;
       const ids = await api.orofoi();
       if (!ids.length) return { ok: false, minyma: MINYMA_XORIS_IDIOTITES };
       for (const id of ids) {
@@ -68,6 +72,7 @@ export function idiotitesDedomena(dedomena3d) {
     async epipedes(gid, orofos = null) {
       const p = await api.pinakas(gid, orofos);
       if (!p.ok) return p;
+      if (p.paketo) return { ok: true, orofos: p.orofos, gid, idiotites: p.omades.flatMap(o => o.grammes.map(g => [o.eidos === 'vasika' ? g.onoma : g.kleidi, g.keimeno])) };
       const s = vresStoixeio({ [p.orofos]: await api.fortose(p.orofos) }, gid)?.stoixeio;
       return { ok: true, orofos: p.orofos, gid, idiotites: idiotitesEpipedes(s) };
     },
