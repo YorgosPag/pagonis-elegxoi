@@ -197,9 +197,10 @@
   .k-kelyfos>.k-kelyfos-deksia>.ver b{font-size:var(--fs-xs)}
   .k-kelyfos>.k-kelyfos-deksia>.ver small{display:none}
 }
-@media (max-width:900px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
-/* κινητό: και οι πέντε καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
-@media (max-width:800px){
+/* με έξι καρτέλες το λογότυπο χωρά δίπλα τους από τα 1000 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
+@media (max-width:1000px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
+/* κινητό: και οι έξι καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
+@media (max-width:880px){
   .k-kelyfos{padding:0 var(--sp-1)}
   .k-kelyfos,.k-kelyfos-deksia{gap:var(--sp-1)}
   .k-kelyfos-pdf,.k-kelyfos-omada{padding-inline:var(--sp-1)}
@@ -209,9 +210,10 @@
   .k-kartela{justify-content:center;min-width:44px;box-sizing:border-box;padding:0 2px;font-size:var(--fs-xs)}
   .k-kartela[data-syntomo]{width:min-content;white-space:normal;hyphens:manual;text-align:center;line-height:1.1}
   .k-kartela[data-syntomo]::after{font-size:var(--fs-xs)}
+  .k-kartela[data-spasimo="stena"]{white-space:nowrap}
 }
-/* πολύ στενό κινητό (320 px): χωρίς περιθώριο γύρω, ώστε και οι πέντε καρτέλες και το PDF να χωρούν χωρίς κύλιση */
-@media (max-width:360px){.k-kelyfos{padding:0}.k-kartela{padding:0 1px}.k-kelyfos-pdf{padding-inline:2px}}
+/* πολύ στενό κινητό (320 px): χωρίς περιθώριο γύρω, ώστε και οι έξι καρτέλες και το PDF να χωρούν χωρίς κύλιση */
+@media (max-width:360px){.k-kelyfos{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
 /* μικρό κινητό στη σελίδα ελέγχων: έκδοση, PDF, «Ομάδα» και λογαριασμός δεν χωρούν μαζί· η γραμμή κυλά, δεν κόβει κουμπί */
 @media (max-width:560px){.k-kelyfos{overflow-x:auto;scrollbar-width:none}}
 @media print{.k-kelyfos{display:none}}
