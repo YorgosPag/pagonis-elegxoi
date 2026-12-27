@@ -9,3 +9,6 @@ export const kanonikopoiisi = s => String(s ?? '').normalize('NFD').replace(/[\u
 
 /** Ίδιο κτίριο, με ανοχή στα ελληνικά/λατινικά γράμματα («Α» του σκαριφήματος = «A» του κωδικού IFC). */
 export const idioKtirio = (x, y) => kanonikopoiisi(x) === kanonikopoiisi(y);
+
+/** Κάθε κτίριο μία φορά, με την πρώτη γραφή του. */
+export const monadikaKtiria = ktiria => ktiria.filter((x, i) => ktiria.findIndex(y => idioKtirio(x, y)) === i);

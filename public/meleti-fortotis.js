@@ -131,7 +131,7 @@ function meletiEpipedou(json) {
  * IFC από το οποίο βγήκε η ίδια η μελέτη (paragogi.sha256_ifc), όχι με το μεγάλο ευρετήριο του 3D.
  */
 async function stiseFosAera(akinito, meleti) {
-  const [F, { kartelaFosAera }, { sha256hex }] = await Promise.all([import('./v3/fos_aeras.js'), import('./v3/fos_aeras_ui.js'), import('./v3/bytes_glb.js')]);
+  const [F, { kartelaFosAera }, { sha256hex }, { monadikaKtiria }] = await Promise.all([import('./v3/fos_aeras.js'), import('./v3/fos_aeras_ui.js'), import('./v3/bytes_glb.js'), import('./v3/idio_ktirio.js')]);
   const thesi = { tabs: document.getElementById('tabs'), tbl: document.getElementById('tbl'), akinito };
   let d;
   try { d = await F.fortoseFosAera(window.MELETI3D.pigi, { sha256: sha256hex }); } catch (e) {
@@ -142,7 +142,7 @@ async function stiseFosAera(akinito, meleti) {
   if (!d) return;
   const D = typeof meleti === 'string' ? JSON.parse(meleti) : meleti;
   const gids = (D.rooms ?? []).map(r => r.global_id).filter(Boolean);
-  const ktiria = [...new Set(F.xoroiAkinitou(d, akinito, gids).map(o => o.x.ktirio))];
+  const ktiria = monadikaKtiria(F.xoroiAkinitou(d, akinito, gids).map(o => o.x.ktirio));
   const sha256 = D.paragogi?.sha256_ifc, ekdosi = F.elegxosEkdosisFosAera(d, { pigi: { ktiria: ktiria.map(ktirio => ({ ktirio, sha256 })) } }, ktiria);
   const epipeda = epipedaMeletis(D), onomaOrofou = f => epipeda.find(e => idiosOrofos(e.orofos, f))?.onoma;
   kartelaFosAera(document, { ...thesi, d, gids, onomaOrofou, minima: ekdosi.katastasi === 'alli' ? ekdosi.minima : '' });
