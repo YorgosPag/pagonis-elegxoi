@@ -84,11 +84,16 @@ test('ανέβασμα: ίδιος έλεγχος, και το φύλλο πρέ
     assert.throws(() => etoimase(f), /σε χιλιοστά/);
     grapse(SVG.replace('<text>', '<style>text{display:none}</style><text>'));
     assert.throws(() => etoimase(f), /δεν έχει <style>/);
-    const proxeiro = SVG.replace('Λεπτομέρεια δοκιμής', '<tspan>ΠΡΟΧΕΙΡΟ, ΟΧΙ ΓΙΑ ΚΑΤΑΣΚΕΥΗ</tspan>');
-    grapse(proxeiro);
-    assert.doesNotThrow(() => etoimase(f), 'πρόχειρο φύλλο που το λέει και η πινακίδα του');
-    grapse(proxeiro, { anatheorisi: 'C01' });
-    assert.throws(() => etoimase(f), /γράφει «ΠΡΟΧΕΙΡΟ» μέσα στο φύλλο, ενώ η αναθεώρηση είναι C01/);
+    // η πινακίδα του φύλλου, ως κείμενο ή ως γράμματα-σχήματα με aria-label
+    for (const pinakida of ['<text>ΠΡΟΧΕΙΡΟ, ΟΧΙ ΓΙΑ ΚΑΤΑΣΚΕΥΗ</text>', '<g aria-label="ΠΡΟΧΕΙΡΟ, ΟΧΙ ΓΙΑ ΚΑΤΑΣΚΕΥΗ"><path d="M0 0L1 1"/></g>']) {
+      const proxeiro = SVG.replace('</svg>', `${pinakida}</svg>`);
+      grapse(proxeiro);
+      assert.doesNotThrow(() => etoimase(f), 'πρόχειρο φύλλο που το λέει και η πινακίδα του');
+      grapse(proxeiro, { anatheorisi: 'C01' });
+      assert.throws(() => etoimase(f), /γράφει «ΠΡΟΧΕΙΡΟ» μέσα στο φύλλο, ενώ η αναθεώρηση είναι C01/);
+    }
+    grapse(SVG.replace('<text>', '<!-- ΠΡΟΧΕΙΡΟ --><text>'), { anatheorisi: 'C01' });
+    assert.doesNotThrow(() => etoimase(f), 'σχόλιο: δεν φαίνεται στο χαρτί');
   } finally { rmSync(f, { recursive: true, force: true }); }
 });
 

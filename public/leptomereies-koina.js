@@ -72,11 +72,12 @@ export function katastasiKataskevis(s) {
 
 /**
  * Γιατί ένα SVG δεν γίνεται δεκτό ως φύλλο για συνεργείο (πέρα από το aitiaArnisisSvg), ή null. <style>: οι κανόνες του θα άλλαζαν
- * και τη σήμανση κατάστασης. «ΠΡΟΧΕΙΡΟ» σε αναθεώρηση C..: μετά την έγκριση το χαρτί θα έλεγε δύο αντίθετα πράγματα.
+ * και τη σήμανση κατάστασης. «ΠΡΟΧΕΙΡΟ» σε αναθεώρηση C..: μετά την έγκριση το χαρτί θα έλεγε δύο αντίθετα πράγματα. Μετρά και
+ * το aria-label: φύλλο με γράμματα ως σχήματα γράφει εκεί το κείμενό του.
  */
 export function aitiaArnisisKataskevis(svg, s) {
   if (/<(?:[\w-]+:)?style[\s>/]|<\?xml-stylesheet/i.test(svg)) return 'σχέδιο για συνεργείο δεν έχει <style>: οι ιδιότητες γράφονται σε κάθε στοιχείο';
-  if (SYMVATIKI.test(s.anatheorisi ?? '') && /ΠΡΟΧΕΙΡ/.test(svg.replace(/<[^>]*>/g, ''))) return `γράφει «ΠΡΟΧΕΙΡΟ» μέσα στο φύλλο, ενώ η αναθεώρηση είναι ${s.anatheorisi}`;
+  if (SYMVATIKI.test(s.anatheorisi ?? '') && /ΠΡΟΧΕΙΡ/.test(svg.replace(/<!--[^]*?-->/g, ''))) return `γράφει «ΠΡΟΧΕΙΡΟ» μέσα στο φύλλο, ενώ η αναθεώρηση είναι ${s.anatheorisi}`;
   return null;
 }
 
