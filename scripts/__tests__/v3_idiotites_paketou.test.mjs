@@ -92,6 +92,12 @@ test('σωλήνας μέσα σε αποθήκη: ποια αποθήκη κα�
   assert.deepEqual(times(kartes(f).PGE_Diktyo), { 'Αποθήκη': 'Α1', 'Ύψος κάτω από τον σωλήνα': `2,415${NB}μ.` });
 });
 
+test('ύδρευση: σωλήνας με μόνωση, συλλέκτης και θερμοσίφωνας, με τη μονάδα στην τιμή', () => {
+  const f = { gid: G(9), n: 'Υ1', idiotites: { psets: { PGE_Diktyo: { Ypsos_apo_dapedo_m: 0.55, Exypiretei_kai: 'Χ2', Monosi_mm: 9, D_me_monosi_mm: 34, Metrites: 3, Exodoi: 6, Diametros_m: 0.45, Ekroi_asfalistikis: 'σε σιφώνι' } } } };
+  assert.deepEqual(times(kartes(f).PGE_Diktyo), { 'Ύψος από το δάπεδο': `0,55${NB}μ.`, 'Εξυπηρετεί και': 'Χ2', 'Πάχος μόνωσης': `9${NB}χιλ.`, 'Διάμετρος με τη μόνωση': `34${NB}χιλ.`,
+    'Μετρητές': '3', 'Έξοδοι συλλέκτη': '6', 'Διάμετρος': `0,45${NB}μ.`, 'Εκροή ασφαλιστικής βαλβίδας': 'σε σιφώνι' });
+});
+
 test('τεχνικά πεδία: κρυμμένα, και φαίνονται όταν ζητηθούν', () => {
   const f = { gid: G(5), n: 'Φ1', idiotites: { psets: { PGE_Typos: { cct: 3000 }, PGE_Strosi: { Etiketa: 'Α: 1 μ²', Paxos_m: 0.1 } } } };
   assert.deepEqual(Object.keys(kartes(f)), ['Βασικά', 'PGE_Strosi']);

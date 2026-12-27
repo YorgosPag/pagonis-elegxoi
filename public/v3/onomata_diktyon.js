@@ -40,6 +40,9 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Ptosi_mm: ['Πτώση'], Anoigma_mm: ['Άνοιγμα'], Anoigma_min_mm2: ['Ελάχιστο άνοιγμα'], Esoteriko_m: ['Εσωτερικές διαστάσεις (μ.)'], Skalopatia: ['Σκαλοπάτια'],
   Dapedo: ['Δάπεδο'], Dromos: ['Δρόμος'], Apostasi_apo_osmopagida_m: ['Απόσταση από την οσμοπαγίδα'], Ypsos_apomonosis_mm: ['Ύψος απομόνωσης'], Ammopagida_m: ['Αμμοπαγίδα'], Anypsosi_membranis_m: ['Ανύψωση μεμβράνης'],
   Pano_apo_stegi_m: ['Πάνω από τη στέγη'], Perithorio_os_sxara_m: ['Περιθώριο ως τη σχάρα'], Yperypsosi_cm: ['Υπερύψωση'],
+  // ύδρευση
+  Ypsos_apo_dapedo_m: ['Ύψος από το δάπεδο'], Exypiretei_kai: ['Εξυπηρετεί και'], Monosi_mm: ['Πάχος μόνωσης'], D_me_monosi_mm: ['Διάμετρος με τη μόνωση'],
+  Metrites: ['Μετρητές'], Exodoi: ['Έξοδοι συλλέκτη'], Diametros_m: ['Διάμετρος'], Ekroi_asfalistikis: ['Εκροή ασφαλιστικής βαλβίδας'],
   // στάθμες
   Ano_akro_m: ['Στάθμη πάνω άκρου'], Kato_akro_m: ['Στάθμη κάτω άκρου'], Pythmenas_ananti_m: ['Πυθμένας ανάντη'], Pythmenas_katanti_m: ['Πυθμένας κατάντη'],
   Pythmenas_apolyto_m: ['Απόλυτη στάθμη πυθμένα'], Pythmenas_montelou_m: ['Στάθμη πυθμένα στο μοντέλο'], Stathmi_ano_m: ['Πάνω στάθμη'], Stathmi_pano_m: ['Πάνω στάθμη'],
