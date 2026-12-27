@@ -15,3 +15,18 @@
 .lp-leipoun[open] summary::before{content:"\2212"}
 .lp-leipoun summary:hover{color:var(--ink)}
 .lp-leipoun summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* «Ομάδες ανά» και τίτλος ομάδας: κουμπί μέσα στην επικεφαλίδα. Σε οθόνη με δύο στήλες μένει ορατός όσο κυλά η ομάδα του. */
+.lp-ana{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-2) 0;color:var(--mute);font-size:var(--fs-xs)}
+.lp-ana .k-pedio{flex:1;min-width:0}
+.sx-omada .lp-titlos{margin:var(--sp-3) 0 0}
+.lp-anoigma{display:flex;align-items:baseline;width:100%;min-height:max(36px,var(--stoxos-afis,0px));padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--track);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.lp-anoigma::before{content:"+";flex:none;width:1.2em}
+.lp-anoigma[aria-expanded="true"]::before{content:"\2212"}
+.lp-anoigma:hover{background:var(--hover)}
+.lp-anoigma:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.lp-plithos{flex:none;white-space:pre;color:var(--mute);font-weight:var(--fw-regular)}
+.lp-titlos+div>ul>.sx-sxedio:first-child{border-top:0}
+@media (min-width:801px){
+  .lp-titlos{position:sticky;top:calc(-1*var(--sp-3));z-index:1}
+  #lista{scroll-padding-top:var(--touch)}
+}

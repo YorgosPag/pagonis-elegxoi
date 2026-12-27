@@ -1,5 +1,5 @@
-// Η ΑΛΗΘΙΝΗ σελίδα «Λεπτομέρειες» (public/leptomereies.html) σε Chromium, με συνθετικά σχέδια και ψεύτικο Firebase: ομάδες ανά
-// συνεργείο, φίλτρα στη διεύθυνση, σήμανση πάνω στο φύλλο, προειδοποίηση παλιού μοντέλου, PDF στο μέγεθος του χαρτιού, κινητό.
+// Η ΑΛΗΘΙΝΗ σελίδα «Λεπτομέρειες» (public/leptomereies.html) σε Chromium, με συνθετικά σχέδια και ψεύτικο Firebase: ομάδες που
+// ανοιγοκλείνουν, φίλτρα στη διεύθυνση, σήμανση πάνω στο φύλλο, προειδοποίηση παλιού μοντέλου, PDF στο μέγεθος του χαρτιού, κινητό.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -54,12 +54,12 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&orofos=5` });
     await s.perimene(`location.pathname === '/leptomereies.html' && document.getElementById('eisodos')?.hidden && document.querySelector('#lista .k-sima--sfalma')?.textContent === 'Το μοντέλο άλλαξε'`, 'λίστα με έλεγχο μοντέλου');
     const omades = () => s.trexe(`return [...document.querySelectorAll('.sx-omada')].map(o => [o.querySelector('h2').textContent, [...o.querySelectorAll('.sx-kodikos')].map(k => k.textContent)]);`);
-    assert.deepEqual(await omades(), [['Κτίστες', ['DOK-T1']], ['Σοβατζήδες και θερμοπρόσοψη', ['DOK-T1']], ['Μονώσεις', ['DOK-M1']], ['Σιδεράς και κάγκελα', ['DOK-K1']], ['Πλακάς', ['DOK-P1']]]);
+    assert.deepEqual(await omades(), [['Στέγη, δώμα, στεγάνωση · 1', ['DOK-M1']], ['Τοιχοποιία και θερμοπρόσοψη · 1', ['DOK-T1']], ['Δάπεδα, πλακάκια, μάρμαρα · 1, λείπει 1', ['DOK-P1']], ['Σκάλες και κάγκελα · 1', ['DOK-K1']]]);
     assert.equal(await s.trexe(`return document.querySelector('.k-kartela[aria-current=page]').dataset.selida;`), 'leptomereies');
 
     // φίλτρο: στη διεύθυνση, ώστε να στέλνεται ο σύνδεσμος· ο όροφος άλλης σελίδας δεν κρύβει τίποτα
     await s.trexe(`document.querySelector('.lp-filtra').open = true; [...document.querySelectorAll('.k-chip')].find(b => b.textContent.startsWith('Κτίστες')).click();`);
-    assert.deepEqual((await omades()).map(o => o[0]), ['Κτίστες']);
+    assert.deepEqual((await omades()).map(o => o[0]), ['Τοιχοποιία και θερμοπρόσοψη · 1']);
     assert.equal(await s.trexe(`return new URLSearchParams(location.search).get('f_synergeio');`), 'ktistes');
     await eikona('filtra');
 
@@ -73,9 +73,20 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     await s.trexe(`const p = document.querySelector('#lista input'); p.value = ''; p.dispatchEvent(new Event('input'));`);
     assert.equal(await s.trexe(`return getComputedStyle(document.querySelector('.lp-leipoun summary'), '::before').content;`), '"+"', 'φαίνεται ότι ανοίγει');
 
-    // μόνο με πληκτρολόγιο: Tab στον πρώτο σύνδεσμο, Enter ανοίγει το σχέδιο, και η εστίαση φαίνεται
-    await s.trexe(`document.querySelector('.lp-filtra').open = false; document.querySelector('.lp-filtra summary').focus();`);
+    // «Ομάδες ανά»: στη διεύθυνση, σχέδιο για δύο συνεργεία και στα δύο
+    const ana = v => s.trexe(`const e = document.querySelector('.lp-ana select'); e.value = '${v}'; e.dispatchEvent(new Event('change')); return new URLSearchParams(location.search).get('f_omades');`);
+    assert.equal(await ana('synergeio'), 'synergeio');
+    assert.deepEqual((await omades()).map(o => o[0]), ['Κτίστες · 1', 'Σοβατζήδες και θερμοπρόσοψη · 1', 'Μονώσεις · 1', 'Σιδεράς και κάγκελα · 1', 'Πλακάς · 1, λείπει 1']);
+    assert.equal(await ana('katigoria'), null);
+
+    // μόνο με πληκτρολόγιο: Tab ως τον τίτλο της πρώτης ομάδας, Enter την κλείνει, Tab ως τον σύνδεσμο της επόμενης, Enter ανοίγει το σχέδιο
+    await s.trexe(`document.querySelector('.lp-filtra').open = false; document.querySelector('.lp-ana select').focus();`);
     await tab();
+    const omada = () => s.trexe(`const e = document.activeElement; return [e.textContent, e.getAttribute('aria-expanded'), getComputedStyle(e).outlineStyle, document.querySelector('#lista a[href*="sxedio=m1"]').checkVisibility()];`);
+    assert.deepEqual(await omada(), ['Στέγη, δώμα, στεγάνωση · 1', 'true', 'solid', true]);
+    await enter();
+    assert.deepEqual(await omada(), ['Στέγη, δώμα, στεγάνωση · 1', 'false', 'solid', false]);
+    await tab(); await tab();
     assert.deepEqual(await s.trexe(`const e = document.activeElement; return [e.tagName, new URL(e.href).searchParams.get('sxedio'), getComputedStyle(e).outlineStyle];`), ['A', 't1', 'solid']);
     await enter();
     await s.perimene(`!document.getElementById('fyllo').hidden`, 'Enter: το φύλλο φαίνεται');
@@ -115,6 +126,8 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     assert.doesNotMatch(k1, /ΠΡΟΧΕΙΡΟ|ΑΛΛΑΞΕ/);
     await eikona('egkrithike');
     assert.match(await anoixe('m1'), /ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/);
+    assert.equal(await s.trexe(`return document.querySelector('#lista a[aria-current]').checkVisibility();`), true, 'η κλειστή ομάδα του άνοιξε μόνη της');
+    await s.trexe(`localStorage.removeItem('leptomereies.kleistes');`);
     assert.equal(await s.trexe(`return [...document.querySelectorAll('#titlos .k-sima')].map(k => k.textContent).join('|');`), 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή|Το μοντέλο άλλαξε');
     await eikona('palio_montelo');
 
@@ -257,10 +270,10 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     await s.perimene(`!document.getElementById('fyllo').hidden`, 'το σχέδιο από τη μέση της λίστας');
     const y1 = await s.trexe(`document.getElementById('piso').click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return [scrollY, new URL(document.activeElement.href).searchParams.get('sxedio')];`);
     assert.ok(Math.abs(y1[0] - y0) <= 2 && y1[1] === 'k1', JSON.stringify([y0, y1]));
-    assert.deepEqual(await mikroi('#lista a, #lista button, #lista summary, #lista input'), [true, []], 'με ανοιχτά φίλτρα');
+    assert.deepEqual(await mikroi('#lista a, #lista button, #lista summary, #lista input, #lista select'), [true, []], 'με ανοιχτά φίλτρα');
     await eikona('kinito_filtra');
     await s.trexe(`[...document.querySelectorAll('#lista button')].find(b => b.textContent === 'Καθαρισμός φίλτρων').click(); document.querySelector('.lp-filtra').open = false;`);
-    assert.equal((await omades()).length, 5);
+    assert.equal((await omades()).length, 4);
     // κάθε κείμενο της λίστας διαβάζεται και στα δύο θέματα: αντίθεση ≥ 4,5 με το φόντο που έχει πραγματικά από πίσω του
     const fonta = [];
     for (const value of ['light', 'dark']) {
