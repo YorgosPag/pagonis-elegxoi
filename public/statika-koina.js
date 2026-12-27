@@ -35,7 +35,7 @@ export const ELEGXOI = Object.freeze({
   fer_ikanotita: { etiketa: 'Φέρουσα ικανότητα εδάφους', ti: 'Το έδαφος δεν σηκώνει το φορτίο', yperi: 'ektos' },
 });
 
-/** Τα είδη μελών, και ποιοι έλεγχοι πρέπει να έχουν διαβαστεί για να είναι πράσινο. Μέσα σε κάθε ομάδα αρκεί ένας. */
+/** Τα είδη μελών, και ποιοι έλεγχοι πρέπει να έχουν κριθεί (τιμή και όριο) για να είναι πράσινο. Μέσα σε κάθε ομάδα αρκεί ένας. */
 export const EIDI = Object.freeze({
   kolona: { etiketa: 'Κολόνα', polla: 'Κολόνες', apaitei: [['nd'], ['kampsi'], ['temnousa']] },
   toixio: { etiketa: 'Τοιχίο', polla: 'Τοιχία', apaitei: [['nd'], ['kampsi'], ['temnousa']] },
@@ -79,11 +79,13 @@ const SXIMA = {
 /** Οι παράμετροι που χρειάζεται ο ίδιος ο έλεγχος· οι υπόλοιπες μόνο φαίνονται, με την πηγή τους. */
 const PARAMETROI = { kalypsi_nai: logos, kalypsi_min: logos, kodikoi_xoris_elegxo: lista(kodikos) };
 
-/** Η κατάσταση που βγαίνει από μία τιμή και το όριό της· χωρίς τιμή δεν ελέγχθηκε. */
-export const katastasiElegxou = e => (e.timi === null ? 'den_elegxthike' : e.orio !== null && e.timi > e.orio ? ELEGXOI[e.kodikos].yperi : 'entaxei');
-/** Ποιοι υποχρεωτικοί έλεγχοι λείπουν από ένα μέλος. → ετικέτες */
+/** Κρίθηκε ο έλεγχος; Μόνο όταν έχει και τιμή και όριο: χωρίς όριο κανείς δεν ξέρει αν η τιμή είναι μέσα. */
+export const krithike = e => e.timi !== null && e.orio !== null;
+/** Η κατάσταση που βγαίνει από μία τιμή και το όριό της· ό,τι δεν κρίθηκε δεν ελέγχθηκε. */
+export const katastasiElegxou = e => (!krithike(e) ? 'den_elegxthike' : e.timi > e.orio ? ELEGXOI[e.kodikos].yperi : 'entaxei');
+/** Ποιοι υποχρεωτικοί έλεγχοι δεν κρίθηκαν σε ένα μέλος. → ετικέτες */
 export function leipoun(m) {
-  const exei = new Set(m.elegxoi.filter(e => e.timi !== null).map(e => e.kodikos));
+  const exei = new Set(m.elegxoi.filter(krithike).map(e => e.kodikos));
   return EIDI[m.eidos].apaitei.filter(o => !o.some(k => exei.has(k))).map(o => ELEGXOI[o[0]].etiketa);
 }
 const KATASTASI_KODIKOU = { E: 'ektos', W: 'prosoxi' };
@@ -93,7 +95,7 @@ const KATASTASI_KODIKOU = { E: 'ektos', W: 'prosoxi' };
  */
 export function katastasiMelous(m, xoris) {
   return xeiroteri([
-    ...m.elegxoi.filter(e => e.timi !== null).map(katastasiElegxou),
+    ...m.elegxoi.filter(krithike).map(katastasiElegxou),
     ...m.minymata.map(x => (xoris.includes(x.kodikos) ? 'den_elegxthike' : KATASTASI_KODIKOU[x.kodikos[0]] ?? 'entaxei')),
     leipoun(m).length ? 'den_elegxthike' : 'entaxei',
   ]);

@@ -1,5 +1,5 @@
 // Φανταστικά στατικά για τα τεστ (ADR-0007): δύο κτίρια Τ1 και Τ2 που δεν υπάρχουν, όλοι οι αριθμοί επινοημένοι. Μέλη για κάθε περίπτωση:
-// κόκκινο από τιμή, κόκκινο μόνο από κωδικό, προσοχή, δεν ελέγχθηκε, άγνωστα πεδία, βοηθητικό κομμάτι, πλάκα που μοιράζεται στοιχείο.
+// κόκκινο από τιμή, κόκκινο μόνο από κωδικό, προσοχή, δεν ελέγχθηκε, τιμή χωρίς όριο, άγνωστα πεδία, βοηθητικό κομμάτι, πλάκα που μοιράζεται στοιχείο.
 // Τα sha256 και τα GlobalId φτιάχνονται εδώ, δεν κρατιούνται γραμμένα στο repo (ADR-0003, ADR-0007).
 import { createHash } from 'node:crypto';
 
@@ -25,7 +25,7 @@ const kaneMeli = () => [
   { ktirio: 'T1', melos: 'Δ92.1', eidos: 'dokos', stathmi: 1, elegxoi: dokou(1), diatomi_cm: '25/60', tairiasma: 'oxi', kalypsi: 0.2, global_id: [] },
   { ktirio: 'T1', melos: 'Π91', eidos: 'plaka', stathmi: 0, diatomi_cm: 'h 20', elegxoi: [e('temnousa', 0.6, 1, 'entaxei'), e('velos', 26.5, 24, 'ektos', { monada: 'mm' })], katastasi: 'ektos', global_id: [gid(1)] },
   { ktirio: 'T1', melos: 'Π92', eidos: 'plaka', stathmi: 0, diatomi_cm: 'h 20', elegxoi: [e('temnousa', 0.5, 1, 'entaxei'), e('velos_ld', 1.05, 1, 'prosoxi')], katastasi: 'prosoxi', global_id: [gid(1)] },
-  { ktirio: 'T1', melos: 'Δ1.1', eidos: 'themeliosi', stathmi: -1, diatomi_cm: '40/80', elegxoi: [e('tasi_edafous', 180, null, 'entaxei', { monada: 'kPa' }), e('fer_ikanotita', 1.4, 1, 'ektos')], katastasi: 'ektos', tairiasma: 'oxi', kalypsi: null, global_id: [] },
+  { ktirio: 'T1', melos: 'Δ1.1', eidos: 'themeliosi', stathmi: -1, diatomi_cm: '40/80', elegxoi: [e('tasi_edafous', 180, null, 'den_elegxthike', { monada: 'kPa' }), e('fer_ikanotita', 1.4, 1, 'ektos')], katastasi: 'ektos', logos: 'Η τάση εδάφους δεν έχει όριο', tairiasma: 'oxi', kalypsi: null, global_id: [] },
   { ktirio: 'T1', melos: 'Δ1.2', eidos: 'themeliosi', stathmi: -1, voithitiko: true, diatomi_cm: '40/80', elegxoi: [e('tasi_edafous', null, null, 'den_elegxthike', { monada: 'kPa' }), e('fer_ikanotita', 1.2, 1, 'ektos')], katastasi: 'ektos', logos: 'Η τάση εδάφους δεν διαβάστηκε', tairiasma: 'oxi', kalypsi: null, global_id: [] },
   { ktirio: 'T2', melos: 'Κ91', eidos: 'kolona', stathmi: 0, elegxoi: kolonas() },
   { ktirio: 'T2', melos: 'Δ91.1', eidos: 'dokos', stathmi: 0, elegxoi: dokou(), diatomi_cm: '25/50' },

@@ -2,7 +2,7 @@
 // Δεν λύνει και δεν κρίνει τίποτα: ό,τι δεν διαβάστηκε γράφεται «άγνωστο», ποτέ ως εντάξει. Πρώτα τα κόκκινα, μετά όσα δεν ελέγχθηκαν.
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από τη βάση γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
 import * as filtra from './filtra.js';
-import { EIDI, ELEGXOI, KATASTASEIS, SEIRA, SIMANSI, katastasiElegxou, metrisi, perilipsi } from './statika-koina.js';
+import { EIDI, ELEGXOI, KATASTASEIS, SEIRA, SIMANSI, katastasiElegxou, krithike, metrisi, perilipsi } from './statika-koina.js';
 import { sima, st } from './sxedia.js';
 import { ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
 
@@ -34,10 +34,13 @@ export function timiPros(e) {
   return `${grafi(e.timi, d)} / ${grafi(e.orio, d)}${monada(e.monada)} (${grafi(pososto, d === 3 ? 1 : 0)} %)`;
 }
 
-/** Ο δυσμενέστερος έλεγχος ενός μέλους: πρώτα η χειρότερη κατάσταση, μετά ο μεγαλύτερος λόγος προς το όριο. null όταν δεν διαβάστηκε κανένας. */
+/**
+ * Ο δυσμενέστερος έλεγχος ενός μέλους: πρώτα όσοι κρίθηκαν, με τη χειρότερη κατάσταση, μετά ο μεγαλύτερος λόγος προς το όριο. Τιμή χωρίς
+ * όριο φαίνεται μόνο όταν δεν κρίθηκε κανένας άλλος. null όταν δεν διαβάστηκε καμία τιμή.
+ */
 export function dysmenesteros(m) {
   const logos = e => (e.orio === null ? 0 : e.timi / e.orio);
-  return m.elegxoi.filter(e => e.timi !== null).sort((a, b) => SEIRA.indexOf(katastasiElegxou(a)) - SEIRA.indexOf(katastasiElegxou(b)) || logos(b) - logos(a))[0] ?? null;
+  return m.elegxoi.filter(e => e.timi !== null).sort((a, b) => krithike(b) - krithike(a) || SEIRA.indexOf(katastasiElegxou(a)) - SEIRA.indexOf(katastasiElegxou(b)) || logos(b) - logos(a))[0] ?? null;
 }
 
 /**
@@ -49,10 +52,14 @@ export function keimenoDysmenesterou(m) {
   return lathos ? `${lathos.kodikos}: ${lathos.keimeno}` : d ? `${ELEGXOI[d.kodikos].etiketa} ${timiPros(d)}` : AGNOSTO;
 }
 
-/** Τι δεν στέκει σε ένα μέλος, με απλά λόγια: [{ ti, timi | null }]. Κωδικός του προγράμματος χωρίς τιμή πάνω από το όριο: το δικό του κείμενο. */
+/**
+ * Τι δεν στέκει σε ένα μέλος, με απλά λόγια: [{ ti, timi | null }]. Όταν καμία τιμή δεν εξηγεί το κόκκινο, πρώτα το κείμενο του κωδικού Ε:
+ * μια σκέτη «προσοχή» δίπλα σε κόκκινο μέλος θα έλεγε λάθος αιτία.
+ */
 export function aities(m) {
-  const pano = m.elegxoi.filter(e => e.timi !== null && katastasiElegxou(e) !== 'entaxei').map(e => ({ ti: ELEGXOI[e.kodikos].ti, timi: timiPros(e), paradoxi: e.paradoxi }));
-  return pano.length ? pano : m.minymata.filter(x => x.kodikos[0] === 'E').map(x => ({ ti: x.keimeno, timi: null, paradoxi: null }));
+  const pano = m.elegxoi.filter(e => krithike(e) && katastasiElegxou(e) !== 'entaxei').map(e => ({ ti: ELEGXOI[e.kodikos].ti, timi: timiPros(e), paradoxi: e.paradoxi }));
+  const eksigeitai = m.elegxoi.some(e => katastasiElegxou(e) === 'ektos');
+  return eksigeitai ? pano : [...m.minymata.filter(x => x.kodikos[0] === 'E').map(x => ({ ti: x.keimeno, timi: null, paradoxi: null })), ...pano];
 }
 
 /** Όνομα κάθε στάθμης: ένα, ή όλα όσα δίνουν τα κτίρια για τον ίδιο αριθμό. → Map(αριθμός → κείμενο) */

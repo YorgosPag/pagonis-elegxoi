@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { filtraApo, filtrarismena, meFiltra, timesFiltron } from '../../public/filtra.js';
 import { elegxosMontelou } from '../../public/leptomereies-simansi.js';
 import { AGNOSTO, ENTOLES_STATIKON, aities, dysmenesteros, keimenoDysmenesterou, filtraStatikon, koinaStoixeia, selidaStatikon, syndesmos3d, timiPros } from '../../public/statika.js';
-import { ELEGXOI, KATASTASEIS, ORIO_JSON, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, metrisi, perilipsi } from '../../public/statika-koina.js';
+import { EIDI, ELEGXOI, KATASTASEIS, ORIO_JSON, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, leipoun, metrisi, perilipsi } from '../../public/statika-koina.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { etoimase, idia } from '../statika.mjs';
@@ -39,6 +39,9 @@ for (const [onoma, f, re] of [
   ['βέλος πάνω από το όριο, δηλωμένο προσοχή', r => { M(r, 'T1.Π91.0').katastasi = 'prosoxi'; }, /T1\.Π91\.0: .*βγαίνει «ektos»/],
   ['προειδοποίηση δηλωμένη εντάξει', r => { M(r, 'T1.Δ91.1.0').katastasi = 'entaxei'; }, /T1\.Δ91\.1\.0: .*βγαίνει «prosoxi»/],
   ['λείπει υποχρεωτικός έλεγχος σε πράσινο', r => { M(r, 'T1.Κ92.0').elegxoi.pop(); }, /T1\.Κ92\.0: .*βγαίνει «den_elegxthike»/],
+  ['τιμή χωρίς όριο δηλωμένη εντάξει', r => { M(r, 'T1.Κ92.0').elegxoi[0].orio = null; }, /T1\.Κ92\.0: nd: η κατάσταση «entaxei» δεν βγαίνει από την τιμή/],
+  ['πράσινο μέλος με υποχρεωτικό έλεγχο χωρίς όριο', r => { Object.assign(M(r, 'T1.Κ92.0').elegxoi[0], { timi: 5, orio: null, katastasi: 'den_elegxthike' }); }, /T1\.Κ92\.0: η κατάσταση «entaxei» .*βγαίνει «den_elegxthike»/],
+  ['υποχρεωτικός έλεγχος χωρίς όριο, και δεν γράφει γιατί', r => { M(r, 'T1.Δ1.1.-1').logos = null; }, /T1\.Δ1\.1\.-1: κάτι δεν ελέγχθηκε και δεν γράφει τον λόγο/],
   ['δεν ελέγχθηκε και δεν γράφει γιατί', r => { M(r, 'T1.Κ94.1').logos = null; }, /δεν γράφει τον λόγο/],
   ['κόκκινο που κρύβει ότι κάτι δεν διαβάστηκε', r => { M(r, 'T1.Δ1.2.-1').logos = null; }, /δεν γράφει τον λόγο/],
   ['ταίριασμα κάτω από το όριο που δίνει στοιχείο', r => { M(r, 'T1.Κ95.1').kalypsi = 0.4; }, /ταίριασμα «meriko» με κάλυψη 0\.4/],
@@ -72,6 +75,23 @@ test('κατάσταση: οι κωδικοί «δεν το έλεγξα» έρ�
   assert.equal(katastasiMelous({ ...m, minymata: [{ kodikos: 'I9001', keimeno: 'σημείωση' }] }, []), 'entaxei', 'μήνυμα I δεν αλλάζει κατάσταση');
 });
 
+test('κατάσταση: σε κάθε είδος, κάθε υποχρεωτικός έλεγχος που λείπει ή δεν έχει όριο κρατά το μέλος γκρι', () => {
+  const YPOXREOTIKOI = { kolona: ['nd', 'kampsi', 'temnousa'], toixio: ['nd', 'kampsi', 'temnousa'], dokos: ['kampsi', 'temnousa_strepsi'], plaka: ['temnousa', 'velos'], themeliosi: ['tasi_edafous', 'fer_ikanotita'] };
+  assert.deepEqual(Object.keys(YPOXREOTIKOI), Object.keys(EIDI));
+  for (const [eidos, l] of Object.entries(YPOXREOTIKOI)) {
+    const elegxoi = l.map(kodikos => ({ kodikos, timi: 0.5, orio: 1 })), k = e => katastasiMelous({ eidos, elegxoi: e, minymata: [] }, []);
+    assert.equal(k(elegxoi), 'entaxei', eidos);
+    for (const x of l) {
+      assert.equal(k(elegxoi.filter(e => e.kodikos !== x)), 'den_elegxthike', `${eidos} χωρίς ${x}`);
+      const xorisOrio = elegxoi.map(e => (e.kodikos === x ? { ...e, orio: null } : e));
+      assert.equal(k(xorisOrio), 'den_elegxthike', `${eidos}: ${x} χωρίς όριο`);
+      assert.deepEqual(leipoun({ eidos, elegxoi: xorisOrio }), [ELEGXOI[x].etiketa]);
+    }
+    assert.equal(k([...elegxoi, { kodikos: 'velos_diaxoristikon', timi: 9, orio: null }]), 'entaxei', 'προαιρετικός έλεγχος χωρίς όριο δεν αλλάζει την κατάσταση');
+  }
+  assert.equal(katastasiMelous({ eidos: 'plaka', elegxoi: [{ kodikos: 'temnousa', timi: 0.5, orio: 1 }, { kodikos: 'velos_ld', timi: 0.5, orio: 1 }], minymata: [] }, []), 'entaxei', 'για το βέλος αρκεί ένας από τους δύο');
+});
+
 test('τιμές: προς το όριο με ποσοστό, άγνωστο όπου λείπει, και τρία δεκαδικά όταν με δύο θα έμοιαζαν ίσα', () => {
   const t = (timi, orio, monada = 'λόγος') => timiPros({ timi, orio, monada });
   assert.deepEqual([t(0.72, 1), t(null, 1), t(180, null, 'kPa'), t(26.5, 24, 'mm'), t(0.402, 0.4)], ['0,72 / 1 (72 %)', AGNOSTO, '180 kPa, χωρίς όριο', '26,5 / 24 mm (110 %)', '0,402 / 0,4 (100,5 %)']);
@@ -82,6 +102,13 @@ test('τιμές: προς το όριο με ποσοστό, άγνωστο ό�
   assert.deepEqual(['T1.Κ93.0', 'T1.Κ91.0', 'T1.Κ94.1'].map(id => keimenoDysmenesterou(M(r, id))), ['E9001: Φανταστικό λάθος: ο κορμός δεν επαρκεί', 'Αξονικό φορτίο (νd) 0,72 / 0,65 (111 %)', AGNOSTO], 'κόκκινο από κωδικό δεν εξηγείται με τιμή που είναι εντάξει');
   assert.deepEqual(aities(M(r, 'T1.Κ91.0')).map(a => a.ti), [ELEGXOI.nd.ti]);
   assert.deepEqual(aities(M(r, 'T1.Κ93.0')).map(a => a.ti), ['Φανταστικό λάθος: ο κορμός δεν επαρκεί'], 'κόκκινο μόνο από κωδικό: το κείμενο του προγράμματος');
+  const lepti = { ...M(r, 'T1.Π92.0'), minymata: M(r, 'T1.Κ93.0').minymata, katastasi: 'ektos' };
+  assert.deepEqual(aities(lepti).map(a => a.ti), ['Φανταστικό λάθος: ο κορμός δεν επαρκεί', ELEGXOI.velos_ld.ti], 'κόκκινο από κωδικό με κίτρινη τιμή δίπλα: πρώτα η αιτία του κόκκινου');
+  // Τιμή χωρίς όριο: δεν είναι αιτία, και δεν μπαίνει μπροστά από έλεγχο που κρίθηκε
+  const themelio = M(r, 'T1.Δ1.1.-1'), prasino = { ...themelio, elegxoi: [themelio.elegxoi[0], { ...themelio.elegxoi[1], timi: 0.4, katastasi: 'entaxei' }] };
+  assert.deepEqual(aities(themelio).map(a => a.ti), [ELEGXOI.fer_ikanotita.ti]);
+  assert.equal(dysmenesteros(prasino).kodikos, 'fer_ikanotita');
+  assert.equal(keimenoDysmenesterou({ ...prasino, katastasi: 'den_elegxthike', elegxoi: [themelio.elegxoi[0]] }), 'Τάση εδάφους 180 kPa, χωρίς όριο');
 });
 
 test('σύνδεσμος στο 3D: ακριβές, μερικό, χωρίς στοιχείο, και πλάκα που μοιράζεται στοιχείο', () => {
