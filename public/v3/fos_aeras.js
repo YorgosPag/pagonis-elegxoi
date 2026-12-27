@@ -38,6 +38,8 @@ const antikeimeno = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const keimeno = x => typeof x === 'string' && x.trim() !== '';
 const arithmos = x => typeof x === 'number' && Number.isFinite(x);
 const lista = x => (Array.isArray(x) ? x : []);
+/** Μόνο ό,τι γράφει το ίδιο το αντικείμενο: όνομα όπως «constructor» δεν βρίσκει τα κληρονομημένα του Object.prototype. */
+const diko = (o, k) => (antikeimeno(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 
 /** Τηρεί η τιμή το όριο; */
 export const tirei = ({ timi, orio, sygkrisi }) => (sygkrisi === 'max' ? timi <= orio + EPS : timi >= orio - EPS);
@@ -45,14 +47,14 @@ export const tirei = ({ timi, orio, sygkrisi }) => (sygkrisi === 'max' ? timi <=
 const perithorio = (timi, orio, sygkrisi) => (sygkrisi === 'max' ? orio - timi : timi - orio) / (Math.abs(orio) || 1);
 
 function elegxeElegxo(c, d, pou, lathos) {
-  const o = EIDI_ELEGXOU[c?.kodikos];
+  const o = diko(EIDI_ELEGXOU, c?.kodikos);
   if (!o) { lathos(`${pou}: άγνωστος κωδικός ελέγχου «${c?.kodikos}»`); return; }
   const p = `${pou}, ${c.kodikos}`;
   if (o.meleti !== d.meleti) lathos(`${p}: τον κωδικό τον γράφει η άλλη μελέτη (${o.meleti})`);
   if (c.monada !== o.monada) lathos(`${p}: μονάδα «${c.monada}» αντί για «${o.monada}»`);
   if (c.sygkrisi !== o.sygkrisi) lathos(`${p}: sygkrisi «${c.sygkrisi}» αντί για «${o.sygkrisi}»`);
   if (!GRAPTES.has(c.katastasi)) { lathos(`${p}: άγνωστη κατάσταση «${c.katastasi}»`); return; }
-  const t = d.diataxeis?.[c.diataxi];
+  const t = diko(d.diataxeis, c.diataxi);
   if (!t) lathos(`${p}: η διάταξη «${c.diataxi}» δεν υπάρχει στο diataxeis`);
   if (!Array.isArray(c.paradoxes)) lathos(`${p}: λείπει η λίστα paradoxes (κενή αν δεν υπάρχουν)`);
   for (const k of lista(c.paradoxes)) if (!keimeno(d.paradoxes?.[k])) lathos(`${p}: η παραδοχή «${k}» δεν υπάρχει στο paradoxes`);
@@ -98,11 +100,11 @@ function elegxeXoro(gid, x, d, ktiria, lathos) {
   if (x.den_apaitountai !== undefined && !Array.isArray(x.den_apaitountai)) lathos(`${pou}: το den_apaitountai είναι λίστα`);
   for (const c of lista(x.elegxoi)) elegxeElegxo(c, d, pou, lathos);
   for (const c of lista(x.den_apaitountai)) {
-    const o = EIDI_ELEGXOU[c?.kodikos], p = `${pou}, ${c?.kodikos} (δεν απαιτείται)`;
+    const o = diko(EIDI_ELEGXOU, c?.kodikos), p = `${pou}, ${c?.kodikos} (δεν απαιτείται)`;
     if (!o) { lathos(`${p}: άγνωστος κωδικός ελέγχου`); continue; }
     if (o.meleti !== d.meleti) lathos(`${p}: τον κωδικό τον γράφει η άλλη μελέτη (${o.meleti})`);
     if (!keimeno(c.logos)) lathos(`${p}: λείπει ο λόγος`);
-    if (c.diataxi !== undefined && !d.diataxeis?.[c.diataxi]) lathos(`${p}: η διάταξη «${c.diataxi}» δεν υπάρχει στο diataxeis`);
+    if (c.diataxi !== undefined && !diko(d.diataxeis, c.diataxi)) lathos(`${p}: η διάταξη «${c.diataxi}» δεν υπάρχει στο diataxeis`);
     if ((c.timi === undefined) !== (c.monada === undefined)) lathos(`${p}: timi και monada πάνε μαζί`);
     else if (c.timi !== undefined && (!arithmos(c.timi) || c.monada !== o.monada)) lathos(`${p}: θέλει αριθμό σε «${o.monada}»`);
   }
@@ -118,7 +120,7 @@ export function elegxeArxeio(d) {
   const sf = [], lathos = m => sf.push(m);
   if (!antikeimeno(d)) return ['δεν είναι αντικείμενο JSON'];
   if (d.ekdosi_sximatos !== EKDOSI_SXIMATOS) lathos(`ekdosi_sximatos ${d.ekdosi_sximatos} αντί για ${EKDOSI_SXIMATOS}`);
-  if (!PROTHEMA[d.meleti]) return [...sf, `meleti «${d.meleti}» αντί για fotismos ή aerismos`];
+  if (!MELETES.includes(d.meleti)) return [...sf, `meleti «${d.meleti}» αντί για fotismos ή aerismos`];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.imerominia))) lathos('imerominia σε μορφή 2026-01-31');
   const kt = lista(d.pigi?.ktiria);
   if (!kt.length) lathos('λείπει το pigi.ktiria');
