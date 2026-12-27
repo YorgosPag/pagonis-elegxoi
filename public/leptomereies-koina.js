@@ -4,6 +4,7 @@
 //
 // kataskevi: { synergeia: [κλειδιά], katigoria, ktiria: ['Α', …], orofoi: ['-1', '0', '1', …, 'st'] (κενό = όλοι), thesi,
 //              montela: [{ ktirio, arxeio, sha256 }] (από ποιο IFC βγήκε, ίδιο σχήμα με το pigi.ktiria του 3D, ADR-0026),
+//              kokkina: null = δεν ξέρουμε | [{ poios: ποιος απαντά ή null, plithos }] (οι κόκκινες σημειώσεις του φύλλου),
 //              egkrisi: null | { onoma, imerominia, sha256, kodikos, anatheorisi, ktiria, orofoi, thesi, klimaka } }
 
 /** Είδος σχεδίου που υπάρχει μόνο για τα συνεργεία: δεν είναι μέρος της άδειας και δεν φαίνεται στα «Σχέδια άδειας». */
@@ -38,7 +39,10 @@ export const KATIGORIES = Object.freeze({
   perivallon: 'Περιβάλλων χώρος και εκσκαφές',
 });
 
-/** Τι γράφει πάνω του κάθε σχέδιο: ετικέτα και κλάση σήματος (.k-sima, κείμενο και σύμβολο, ποτέ μόνο χρώμα). */
+/**
+ * Τι λέει το ευρετήριο για κάθε σχέδιο: ετικέτα και κλάση σήματος (.k-sima, κείμενο και σύμβολο, ποτέ μόνο χρώμα). Τι φαίνεται στον
+ * χρήστη και στο χαρτί το λέει το katastasiFyllou (leptomereies-simansi.js), που ξέρει και αν το μοντέλο είναι το τρέχον.
+ */
 export const KATASTASEIS_KATASKEVIS = Object.freeze({
   egkrithike: Object.freeze({ etiketa: 'ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ', sima: 'ok' }),
   pros_egkrisi: Object.freeze({ etiketa: 'ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή', sima: 'prosoxi' }),
@@ -47,6 +51,7 @@ export const KATASTASEIS_KATASKEVIS = Object.freeze({
 });
 
 const SHA = /^[0-9a-f]{64}$/;
+const EKDOSI = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,19}$/u;   // μία λέξη: γράφεται σε πεδίο που δεν μετρά στο αποτύπωμα, άρα δεν χωρά σημείωση ή διάσταση
 const OROFOS = /^(?:-?\d{1,2}|st)$/;
 const PROXEIRI = /^P\d{2}(?:\.\d{1,2})?$/;   // ISO 19650-2: P = προκαταρκτική, C = συμβατική αναθεώρηση
 const SYMVATIKI = /^C\d{2}$/;
@@ -60,21 +65,62 @@ export function egkyriImerominia(s) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-/** Με τι δένεται μια έγκριση, και τι σημαίνει κάθε διαφορά. Ίδιο αρχείο που το ευρετήριο το λέει τώρα κάτι άλλο θέλει νέα έγκριση. */
-const DEMENA = Object.freeze({ sha256: 'άλλο φύλλο', kodikos: 'άλλον κωδικό', anatheorisi: 'άλλη αναθεώρηση', ktiria: 'άλλο κτίριο',
+/** «Α 5x (0123abcd)»: έκδοση και αρχή του sha256 ενός IFC, όπως γράφονται στο φύλλο και στη σημείωση. */
+const onomaMontelou = ({ ktirio, ekdosi, sha256 }) => `${ktirio} ${ekdosi ? `${ekdosi} ` : ''}(${sha256.slice(0, 8)})`;
+export const onomataMontelon = montela => montela.map(onomaMontelou).join(' · ');
+export const imerominiaKeimeno = s => (s ? s.split('-').reverse().join('/') : '');
+
+/**
+ * ΟΛΑ όσα δεν μετρούν στο αποτύπωμα ενός σχεδίου, γιατί αλλάζουν αναγκαστικά όταν βγαίνει από νέο μοντέλο: η έκδοση και το sha των IFC,
+ * και η ημερομηνία εξαγωγής. Στο φύλλο: <text data-metavlito="montela">…</text>, με ακριβώς αυτό που λέει το ευρετήριο.
+ */
+export const METAVLITA = Object.freeze({
+  montela: s => onomataMontelon(s.kataskevi.montela),
+  exagogi: s => imerominiaKeimeno(s.imerominia),
+});
+const METAVLITO = /(<text\b[^<>]*\sdata-metavlito="([^"<>]*)"[^<>]*>)([^<>]*)(?=<\/text>)/g;
+
+/**
+ * Το SVG χωρίς το περιεχόμενο των μεταβλητών πεδίων: το sha256 του είναι το αποτύπωμα του σχεδίου (ADR-0032). Όλα τα άλλα μένουν byte
+ * προς byte, και η θέση του κάθε πεδίου. Πεδίο που δεν είναι στα METAVLITA, ή γράφει κάτι άλλο από το ευρετήριο = σφάλμα, ώστε να
+ * μην κρύβεται εκεί μια διάσταση ή ένα κομμάτι σχεδίου.
+ */
+export function sxedioGiaApotypoma(svg, s) {
+  let pedia = 0;
+  const xoris = svg.replace(METAVLITO, (_, arxi, onoma, grafei) => {
+    pedia++;
+    const prepei = Object.hasOwn(METAVLITA, onoma) ? METAVLITA[onoma](s) : null;
+    if (prepei === null) throw new Error(`άγνωστο μεταβλητό πεδίο «${onoma}» (γνωστά: ${Object.keys(METAVLITA).join(', ')})`);
+    if (grafei !== prepei) throw new Error(`το μεταβλητό πεδίο «${onoma}» γράφει «${grafei}», το ευρετήριο λέει «${prepei}»`);
+    return arxi;
+  });
+  if (pedia !== (svg.match(/data-metavlito/gi) ?? []).length) throw new Error('data-metavlito μόνο σε <text> με σκέτο κείμενο');
+  return xoris;
+}
+
+/** Με τι δένεται μια έγκριση, και τι σημαίνει κάθε διαφορά. Ίδιο σχέδιο που το ευρετήριο το λέει τώρα κάτι άλλο θέλει νέα έγκριση. */
+const DEMENA = Object.freeze({ apotypoma: 'άλλο σχέδιο', kodikos: 'άλλον κωδικό', anatheorisi: 'άλλη αναθεώρηση', ktiria: 'άλλο κτίριο',
   orofoi: 'άλλον όροφο', thesi: 'άλλη θέση', klimaka: 'άλλη κλίμακα' });
-const PEDIA_EGKRISIS = ['onoma', 'imerominia', ...Object.keys(DEMENA)];
+const PEDIA_EGKRISIS = ['onoma', 'imerominia', 'montela', ...Object.keys(DEMENA)];
 const kleidiTimis = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v);
 /** Τι λέει τώρα το ευρετήριο για το φύλλο. Κλίμακα null = χωρίς κλίμακα, όροφοι [] = όλοι. */
-const timiFyllou = (s, p) => (p === 'orofoi' ? s.kataskevi.orofoi ?? [] : (p === 'ktiria' || p === 'thesi' ? s.kataskevi : s)[p] ?? null);
+const timiFyllou = (s, p) => (p === 'orofoi' ? s.kataskevi.orofoi ?? [] : (['ktiria', 'thesi', 'apotypoma'].includes(p) ? s.kataskevi : s)[p] ?? null);
+const egkyraMontela = l => Array.isArray(l) && l.length > 0 && l.every(m => keimeno(m?.ktirio, 20) && keimeno(m?.arxeio, 200) && SHA.test(m?.sha256) && (m.ekdosi == null || EKDOSI.test(m.ekdosi)))
+  && new Set(l.map(m => m.ktirio)).size === l.length;
+/** Κόκκινες σημειώσεις ανά άτομο που τις απαντά: κάθε ένας μία φορά, και μία εγγραφή για όσες δεν έχει οριστεί ποιος (null). */
+const egkyraKokkina = l => lista(l.map(k => k?.poios), v => v === null || keimeno(v, 60)) && l.every(k => Number.isInteger(k.plithos) && k.plithos > 0);
+const montelo = ({ ktirio, arxeio, sha256, ekdosi }) => ({ ktirio, arxeio, sha256, ...(ekdosi && { ekdosi }) });
+const idiaKtiria = (a, b) => egkyraMontela(a) && egkyraMontela(b) && kleidiTimis(a.map(m => m.ktirio)) === kleidiTimis(b.map(m => m.ktirio));
 
 /** Γιατί δεν ισχύει η έγκριση που έχει ένα σχέδιο: λίστα κειμένων, κενή όταν ισχύει. Πεδίο που δεν γράφει η έγκριση δεν το συμπληρώνουμε εμείς. */
 function giatiDenIsxyei(s) {
-  const e = s.kataskevi.egkrisi, demena = Object.keys(DEMENA), leipoun = demena.filter(p => e[p] === undefined);
+  const e = s.kataskevi.egkrisi, demena = Object.keys(DEMENA), leipoun = ['montela', ...demena].filter(p => e[p] === undefined);
   const allo = demena.filter(p => e[p] !== undefined && kleidiTimis(e[p]) !== kleidiTimis(timiFyllou(s, p)));
   return [
     (!keimeno(e.onoma, 80) || !egkyriImerominia(e.imerominia)) && `kataskevi.egkrisi: θέλει { ${PEDIA_EGKRISIS.join(', ')} }, με imerominia ΕΕΕΕ-ΜΜ-ΗΗ`,
     leipoun.length && `kataskevi.egkrisi: δεν γράφει ${leipoun.join(', ')} (ρητά και το «χωρίς κλίμακα»: klimaka null, και το «όλοι οι όροφοι»: orofoi [])`,
+    !leipoun.includes('apotypoma') && !SHA.test(e.apotypoma) && 'kataskevi.egkrisi.apotypoma: θέλει το sha256 του σχεδίου που εγκρίθηκε',
+    !leipoun.includes('montela') && !allo.includes('ktiria') && !idiaKtiria(e.montela, s.kataskevi.montela) && 'kataskevi.egkrisi.montela: θέλει { ktirio, arxeio, sha256 } κάθε IFC του σχεδίου, όπως ήταν όταν δόθηκε η έγκριση',
     allo.length && `kataskevi.egkrisi (${allo.join(', ')}): η έγκριση δόθηκε για ${allo.map(p => DEMENA[p]).join(' και ')}`,
     !SYMVATIKI.test(s.anatheorisi ?? '') && 'anatheorisi: εγκεκριμένο για κατασκευή θέλει C01, C02, …',
     // μισή ανάκληση: η μία τιμή λέει όχι, η άλλη έμεινε. Σε αντίφαση ισχύει το όχι. Στα κοινά με την άδεια η katastasi λέει για την άδεια
@@ -93,6 +139,12 @@ export function katastasiKataskevis(s) {
 }
 
 /**
+ * Όσα IFC άλλαξαν από την έγκριση ενός σχεδίου που έμεινε ίδιο, με αυτά από τα οποία βγήκε τώρα. Κενό: κανένα, ή δεν ισχύει έγκριση.
+ */
+export const neaMontela = s => (katastasiKataskevis(s) !== 'egkrithike' ? []
+  : s.kataskevi.montela.filter(m => s.kataskevi.egkrisi.montela.find(x => x.ktirio === m.ktirio).sha256 !== m.sha256));
+
+/**
  * Γιατί ένα SVG δεν γίνεται δεκτό ως φύλλο για συνεργείο (πέρα από το aitiaArnisisSvg), ή null. <style>: οι κανόνες του θα άλλαζαν
  * και τη σήμανση κατάστασης. «ΠΡΟΧΕΙΡΟ» σε αναθεώρηση C..: μετά την έγκριση το χαρτί θα έλεγε δύο αντίθετα πράγματα. Μετρά και
  * το aria-label: φύλλο με γράμματα ως σχήματα γράφει εκεί το κείμενό του.
@@ -104,9 +156,9 @@ export function aitiaArnisisKataskevis(svg, s) {
 }
 
 /**
- * Ελέγχει το `kataskevi` μιας εγγραφής του ευρετηρίου· κάθε λάθος πάει στο lathos(κείμενο), και όσα αφορούν μόνο την έγκριση στο
- * lathosEgkrisis: αυτά κάνουν το φύλλο μη εγκεκριμένο, όχι το ευρετήριο άκυρο. → το πεδίο με όλα τα κλειδιά, ή null. Έγκριση που δεν
- * ισχύει (giatiDenIsxyei) δεν περνά στο αποτέλεσμα.
+ * Ελέγχει το `kataskevi` μιας εγγραφής του ευρετηρίου· κάθε λάθος πάει στο lathos(κείμενο), και όσα αφορούν μόνο την έγκριση ή τις
+ * κόκκινες σημειώσεις στο lathosEgkrisis: αυτά κάνουν το φύλλο μη εγκεκριμένο ή σβήνουν το πεδίο, όχι το ευρετήριο άκυρο. → το πεδίο
+ * με όλα τα κλειδιά, ή null. Έγκριση που δεν ισχύει (giatiDenIsxyei) δεν περνά στο αποτέλεσμα.
  */
 export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   const k = s.kataskevi ?? null;
@@ -116,7 +168,8 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   }
   if (typeof k !== 'object' || Array.isArray(k)) { lathos('kataskevi: δεν είναι αντικείμενο'); return null; }
   const leipei = s.katastasi === 'leipei', e = { synergeia: k.synergeia, katigoria: k.katigoria, ktiria: k.ktiria,
-    orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], egkrisi: null };
+    orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], apotypoma: k.apotypoma ?? null, egkrisi: null,
+    kokkina: k.kokkina ?? null };
   const gnosto = pinakas => v => typeof v === 'string' && Object.hasOwn(pinakas, v);
   if (!lista(e.synergeia, gnosto(SYNERGEIA)) || !e.synergeia.length) lathos(`kataskevi.synergeia: θέλει λίστα από τα ${Object.keys(SYNERGEIA).join(', ')}`);
   if (!gnosto(KATIGORIES)(e.katigoria)) lathos(`kataskevi.katigoria: θέλει ένα από τα ${Object.keys(KATIGORIES).join(', ')}`);
@@ -126,13 +179,21 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   const montela = Array.isArray(e.montela) ? e.montela : null;
   if (!montela || (leipei ? montela.length : !montela.length)) {
     lathos(leipei ? 'kataskevi.montela: σχέδιο που λείπει δεν έχει μοντέλο' : 'kataskevi.montela: θέλει το IFC από το οποίο βγήκε το σχέδιο');
-  } else if (!montela.every(m => keimeno(m?.ktirio, 20) && keimeno(m?.arxeio, 200) && SHA.test(m?.sha256)) || new Set(montela.map(m => m.ktirio)).size !== montela.length) {
-    lathos('kataskevi.montela: κάθε εγγραφή θέλει { ktirio, arxeio, sha256 }, μία ανά κτίριο');
+  } else if (montela.length && !egkyraMontela(montela)) {
+    lathos('kataskevi.montela: κάθε εγγραφή θέλει { ktirio, arxeio, sha256 } και προαιρετικά ekdosi (μία λέξη), μία ανά κτίριο');
   } else {
-    e.montela = montela.map(({ ktirio, arxeio, sha256 }) => ({ ktirio, arxeio, sha256 }));
+    e.montela = montela.map(montelo);
     const xoris = Array.isArray(e.ktiria) && !leipei ? e.ktiria.filter(x => !montela.some(m => m.ktirio === x)) : [];
     if (xoris.length) lathos(`kataskevi.montela: λείπει το IFC για ${xoris.join(', ')} (κάθε κτίριο του ktiria θέλει το δικό του)`);
   }
+  if (e.apotypoma !== null && (leipei || !SHA.test(e.apotypoma))) {   // αφορά μόνο την έγκριση: χωρίς αποτύπωμα δεν ισχύει καμία
+    lathosEgkrisis(`kataskevi.apotypoma: ${leipei ? 'σχέδιο που λείπει δεν έχει αποτύπωμα' : 'θέλει το sha256 του σχεδίου'}`);
+    e.apotypoma = null;
+  }
+  if (e.kokkina !== null && (leipei || !Array.isArray(e.kokkina) || !egkyraKokkina(e.kokkina))) {   // πληροφορία: σταματά το ανέβασμα, δεν κλείνει τη σελίδα
+    lathosEgkrisis(`kataskevi.kokkina: ${leipei ? 'σχέδιο που λείπει δεν έχει κόκκινες σημειώσεις' : 'θέλει null ή λίστα από { poios: κείμενο έως 60 ή null, plithos: ακέραιος από 1 }, κάθε poios μία φορά'}`);
+    e.kokkina = null;
+  } else if (e.kokkina) e.kokkina = e.kokkina.map(({ poios, plithos }) => ({ poios, plithos }));
   const egkrisi = k.egkrisi ?? null;
   if (leipei) {
     if (egkrisi !== null) lathosEgkrisis('kataskevi.egkrisi: σχέδιο που λείπει δεν εγκρίνεται');
@@ -142,7 +203,7 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   } else {
     const aities = giatiDenIsxyei(s);
     aities.forEach(a => lathosEgkrisis(a));
-    if (!aities.length) e.egkrisi = Object.fromEntries(PEDIA_EGKRISIS.map(p => [p, egkrisi[p]]));
+    if (!aities.length) e.egkrisi = { ...Object.fromEntries(PEDIA_EGKRISIS.map(p => [p, egkrisi[p]])), montela: egkrisi.montela.map(montelo) };
   }
   return e;
 }

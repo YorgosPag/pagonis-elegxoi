@@ -6,6 +6,8 @@
 // Σχεδιάζεται ΠΡΙΝ από το μοντέλο και γράφει βάθος, ώστε τζάμια και ακμές να μπαίνουν σωστά μπροστά του.
 // ΤΟΜΗ-ISO-01: περίγραμμα κάθε κομμένου στοιχείου και γέμισμα των ανοιχτών (perigramma_tomis.js, ΜΕΤΑ από το μοντέλο)·
 // χρώμα τομής ενιαίο (thema.poche) ή του υλικού του IFC (xromaTomis 'yliko': ένα πέρασμα stencil ανά χρώμα).
+// ΟΜΑΔ-09: τα δίκτυα κόβονται πάντα στο χρώμα τους. Δεν μπαίνουν στο stencil (θα ήθελαν ένα πέρασμα ανά χρώμα), αλλά γεμίζουν με
+// πολύγωνα όπως τα ανοιχτά: όλα τα χρώματα ενός ορόφου σε μία κλήση σχεδίασης.
 import * as THREE from 'three';
 import { anoixtaStoixeia, pocheOrato } from './logiki.js';
 import { perigrammaTomis } from './perigramma_tomis.js';
@@ -14,6 +16,7 @@ import { meKatastasi, simeiaKosmou } from './ylika.js';
 import { ekdosiOrofou } from './arthroseis.js';
 import { koutiaOrofou, seBox3 } from './koutia_thesis.js';
 import { XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { xromaSystimatos } from './xroma_systimatos.js';
 
 export { XROMA_XORIS_YLIKO };   // για συμβατότητα: η τιμή ζει στο stathera_ylikou.js
 
@@ -24,10 +27,10 @@ export function epipedaEisodou(camera, epipeda) {
   return epipeda.filter(p => p.normal.dot(f) > 1e-9);
 }
 
-/** Το χρώμα του υλικού ενός πλέγματος (yliko_rgb του IFC, αλλιώς layer_rgb). */
+/** Το χρώμα ενός πλέγματος στην τομή: του δικτύου του, αλλιώς του υλικού (yliko_rgb του IFC, αλλιώς layer_rgb). */
 export function xromaYlikou(o) {
   const e = o.userData.vasiko?.userData || {};
-  return e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO;
+  return xromaSystimatos(e) || e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO;
 }
 
 export function gemisma(ctx) {
@@ -49,17 +52,18 @@ export function gemisma(ctx) {
    * Τα στερεά ενός ορόφου σε μία γεωμετρία (2 κλήσεις σχεδίασης). Μετέχουν όσα στοιχεία είναι πράγματι κλειστά: το «κλειστό»
    * του υλικού είναι ένδειξη, όχι εγγύηση. Ποια τρίγωνα σχεδιάζονται το ορίζουν οι δείκτες (kommena).
    * trigona: ΟΛΑ τα τρίγωνα ανά στοιχείο (για το περίγραμμα) · klista: τα κλειστά ανά στοιχείο και χρώμα υλικού (stencil) ·
-   * anoixta: τα ανοιχτά ανά στοιχείο (γέμισμα βρόχων, εσωτερικές όψεις).
+   * anoixta: όσα γεμίζουν με πολύγωνα ανά στοιχείο (βρόχοι, εσωτερικές όψεις): τα ανοιχτά και όλα τα δίκτυα· systimata: τα στοιχεία
+   * δικτύων → είναι κλειστό;
    */
   function trigonaOrofou(rec) {
     const meri = rec.meshes.filter(o => !o.userData.tzami).map(o => ({ o, ...simeiaKosmou(o) })), n = meri.reduce((s, m) => s + m.fid.length, 0);
     const thesi = new Float32Array(n * 3), fid = new Float32Array(n), el = new Float32Array(n), xr = new Float32Array(n * 3);
-    const trigona = new Map(), klista = new Map(), anoixta = new Map(), xromata = new Map(), c = new THREE.Color();
+    const trigona = new Map(), klista = new Map(), anoixta = new Map(), xromata = new Map(), systimata = new Map(), c = new THREE.Color();
     const meros = (m, id) => { let s = m.get(id); if (!s) { s = { varia: [], elafria: [] }; m.set(id, s); } return s; };
     let arxi = 0, posoi = 0, posoiAnoixta = 0;
     for (const { o, thesi: th, fid: f, deiktes } of meri) {
       const anoixtaMeri = new Set(anoixtaStoixeia(th, deiktes, f, o.userData.kleisto ? 0.05 : 0.001));
-      const hex = xromaYlikou(o), k = o.userData.elafry ? 'elafria' : 'varia';
+      const hex = xromaYlikou(o), diktyo = !!xromaSystimatos(o.userData.vasiko?.userData), k = o.userData.elafry ? 'elafria' : 'varia';
       c.set(hex);
       thesi.set(th, arxi * 3); fid.set(f, arxi);
       for (let i = 0; i < f.length; i++) { xr[(arxi + i) * 3] = c.r; xr[(arxi + i) * 3 + 1] = c.g; xr[(arxi + i) * 3 + 2] = c.b; el[arxi + i] = o.userData.elafry ? 1 : 0; }
@@ -67,7 +71,8 @@ export function gemisma(ctx) {
         const id = f[deiktes[t]], tr = [deiktes[t] + arxi, deiktes[t + 1] + arxi, deiktes[t + 2] + arxi];
         meros(trigona, id)[k].push(...tr);
         if (!xromata.has(id)) xromata.set(id, [c.r, c.g, c.b]);
-        if (anoixtaMeri.has(id)) { meros(anoixta, id)[k].push(...tr); posoiAnoixta += 3; continue; }
+        if (diktyo && !systimata.has(id)) systimata.set(id, !anoixtaMeri.has(id));
+        if (diktyo || anoixtaMeri.has(id)) { meros(anoixta, id)[k].push(...tr); posoiAnoixta += 3; continue; }
         let ana = klista.get(id);
         if (!ana) { ana = new Map(); klista.set(id, ana); }
         meros(ana, hex)[k].push(...tr);
@@ -80,8 +85,9 @@ export function gemisma(ctx) {
     geo.setAttribute('fid', new THREE.BufferAttribute(fid, 1));
     geo.setAttribute('el', new THREE.BufferAttribute(el, 1));
     geo.setAttribute('xr', new THREE.BufferAttribute(xr, 3));
+    if (systimata.size) geo.setAttribute('sys', new THREE.BufferAttribute(Uint8Array.from(fid, id => (systimata.has(id) ? 1 : 0)), 1));
     geo.setIndex(new THREE.BufferAttribute(new Uint32Array(posoi), 1));
-    return { geo, trigona, klista, anoixta, xromata, anoixtaTrigona: posoiAnoixta, ekdosi: ekdosiOrofou(rec) };
+    return { geo, trigona, klista, anoixta, xromata, systimata, anoixtaTrigona: posoiAnoixta, ekdosi: ekdosiOrofou(rec) };
   }
 
   /** Τα κουτιά όπως τα βλέπει και η επιλογή (koutia_thesis.js): στοίβες και όσα κινήθηκαν στην τρέχουσα θέση τους. */
@@ -128,14 +134,15 @@ export function gemisma(ctx) {
     if (epipeda.length && g.ekdosi !== ekdosiOrofou(rec)) freskare(rec);
     g.epipeda = epipeda;
     const kovei = id => (g.koutia[id] ? pocheOrato(g.koutia[id], epipeda) : epipeda.length > 0);
-    g.kommena = new Set([...g.klista.keys()].filter(kovei));
+    const stencil = [...g.klista.keys()].filter(kovei);
+    g.kommena = new Set([...stencil, ...[...g.systimata].filter(([id, kleisto]) => kleisto && kovei(id)).map(([id]) => id)]);   // κλειστά: το κλικ στην τομή τους τα πιάνει (pyrinas.aktina)
     g.kommenaOla = new Set([...g.trigona.keys()].filter(kovei));
     const ix = g.geo.index;
     let n = 0;
     g.xromataKommenon = [];
     if (tropos === 'yliko') {
       const ana = new Map();
-      for (const id of g.kommena) for (const [hex, m] of g.klista.get(id)) { if (!ana.has(hex)) ana.set(hex, []); ana.get(hex).push(m); }
+      for (const id of stencil) for (const [hex, m] of g.klista.get(id)) { if (!ana.has(hex)) ana.set(hex, []); ana.get(hex).push(m); }
       for (const [hex, meri] of ana) {
         const arxi = n;
         for (const m of meri) { ix.array.set(m.varia, n); n += m.varia.length; }
@@ -146,7 +153,7 @@ export function gemisma(ctx) {
       g.varia = n;
     } else {
       for (const k of ['varia', 'elafria']) {
-        for (const id of g.kommena) for (const m of g.klista.get(id).values()) { ix.array.set(m[k], n); n += m[k].length; }
+        for (const id of stencil) for (const m of g.klista.get(id).values()) { ix.array.set(m[k], n); n += m[k].length; }
         if (k === 'varia') g.varia = n;
       }
     }
@@ -214,7 +221,7 @@ export function gemisma(ctx) {
     const ep = ctx.epilogi.trexousa;
     let xromaEp = xroma;
     for (const { id, gemisma: g } of lista) {
-      g.omada.visible &&= !!ep && id === ep.orofos && g.kommena.has(ep.id);
+      g.omada.visible &&= !!ep && id === ep.orofos && g.kommena.has(ep.id) && g.klista.has(ep.id);
       if (g.omada.visible) {
         g.geo.setDrawRange(0, ctx.elafry ? g.varia : g.ola);
         if (tropos === 'yliko') { const c = g.xromata.get(ep.id); if (c) xromaEp = new THREE.Color().setRGB(...c); }
