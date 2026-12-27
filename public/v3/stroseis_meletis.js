@@ -138,6 +138,17 @@ export function thesiOmadas(pl) {
   return { position: [pl.x0, pl.stathmi, -pl.y0], scale: 1 / pl.k };
 }
 
+/** ADR-0024: θέση (εκ. της ομάδας του `p`, z = −y) και κλίμακα της ομάδας με πλαίσιο `q` μέσα στην ομάδα με πλαίσιο `p`. */
+export function thesiMesaSe(p, q) {
+  return { position: [(q.x0 - p.x0) * p.k, (q.stathmi - p.stathmi) * p.k, -(q.y0 - p.y0) * p.k], scale: p.k / q.k };
+}
+
+/** Βάζει την ομάδα στη θέση που δίνουν τα thesiOmadas / thesiMesaSe. */
+export function topothetise(omada, { position, scale }) {
+  omada.position.set(...position);
+  omada.scale.setScalar(scale);
+}
+
 /** Σημείο της μελέτης (x, y σελίδας σε εκ., h ύψος σε εκ.) → σημείο του v3 (μ.). Για τεστ και για μετρήσεις. */
 export function seV3(pl, x, y, h = 0) {
   return [pl.x0 + x / pl.k, pl.stathmi + h / pl.k, -(pl.y0 + y / pl.k)];
@@ -150,9 +161,7 @@ export function seV3(pl, x, y, h = 0) {
  * @param {{perigrapse?: Function}} epiloges ΜΕΛ-ΕΠΙΛ-02: τα στοιχεία των στρώσεων στην κοινή επιλογή (stoixeia_meletis.js)
  */
 export function prosartise(v3, omada, pl, epiloges = {}) {
-  const t = thesiOmadas(pl);
-  omada.position.set(...t.position);
-  omada.scale.setScalar(t.scale);
+  topothetise(omada, thesiOmadas(pl));
   omada.name = omada.name || 'meleti-stroseis';
   return v3.stroseis.vale(omada, epiloges);
 }
