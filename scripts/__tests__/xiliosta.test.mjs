@@ -23,7 +23,7 @@ const me = (onoma, f) => { const r = structuredClone(F[onoma]); f(r); return r; 
 const P = (r, k) => r.pinakes.find(p => p.kodikos === k);
 const META = { ekdosi: 'abc123', anevike: '27/12/26, 10:00' };
 
-test('σχήμα: δεκτά και τα τρία αποτελέσματα της εντολής', () => {
+test('σχήμα: δεκτά όλα τα αποτελέσματα της εντολής', () => {
   for (const [k, r] of Object.entries(F)) assert.deepEqual(lathiSximatos(r), [], k);
   assert.deepEqual(P(F.mazi, 'P1').grammes.map(g => g.xiliosta), [176, 136, 142, 130, 55, 113, 118, 130]);
 });
@@ -48,30 +48,70 @@ test('σχήμα: λάθος πεδίο ονομάζεται, και καμία 
   for (const x of [null, [], 'x', {}]) assert.equal(lathiSximatos(x).length, 1);
 });
 
-test('έλεγχοι: όλοι εντάξει στο παράδειγμα· κάθε χαλασμένο αποτέλεσμα απορρίπτεται ολόκληρο', () => {
-  for (const k of ['mazi', 'xorista']) assert.ok(elegxoi(F[k]).every(e => e.ok === true), k);
-  assert.deepEqual(elegxoi(F.ellipes).map(e => e.ok), [null, null, null, true, true]);
-  for (const [onoma, f, re] of [
-    ['mazi', r => { P(r, 'P1').grammes[0].xiliosta++; }, /Άθροισμα κάθε πίνακα/],
-    ['mazi', r => { P(r, 'P2-Α').athroisma = 999; }, /Άθροισμα κάθε πίνακα/],
-    ['mazi', r => { P(r, 'P1').grammes[0].kodikos = 'Α-1'; }, /Κάθε ιδιοκτησία μία φορά/],
-    ['mazi', r => { P(r, 'P2-Α').grammes[0].kodikos = 'Β-0'; }, /Κάθε ιδιοκτησία μία φορά/],
-    ['xorista', r => { r.apothikes[0].katoikia = 'Β-0'; }, /αποθήκη δεμένη/],
-    ['xorista', r => { r.theseis[0].katoikia = 'ΑΠ-Α-1'; }, /θέση στάθμευσης σε αποθήκη/],
-  ]) assert.throws(() => diavaseApotelesma(JSON.stringify(me(onoma, f))), re);
-  const d = me('mazi', r => { r.evrimata.push({ eidos: 'proeidopoiisi', antikeimeno: 'P1', pedio: 'xiliosta', keimeno: 'ένα χιλιοστό διαφορά' }); });
-  assert.equal(elegxoi(d).find(e => e.onoma === 'Ίση αξία, ίσα χιλιοστά').ok, null);
+const ENTAXEI = [true, true, true, true, true, true];
+test('έλεγχοι: εντάξει στα παραδείγματα· ίσο βάρος με άλλα χιλιοστά είναι πάντα «Προσοχή»', () => {
+  for (const k of ['mazi', 'xorista']) assert.deepEqual(elegxoi(F[k]).map(e => e.ok), ENTAXEI, k);
+  assert.deepEqual(elegxoi(F.ellipes).map(e => e.ok), [null, null, null, null, true, true]);
+  const xorisEvrima = me('isa', r => { r.evrimata = []; });
+  for (const r of [F.isa, xorisEvrima]) {
+    const e = elegxoi(diavaseApotelesma(JSON.stringify(r))).find(x => x.onoma === 'Ίσο βάρος, ίσα χιλιοστά');
+    assert.equal(e.ok, null);
+    assert.match(e.keimeno, /Π2-Β: Β-1 = 275, Β-2 = 274/);
+  }
+  assert.match(elegxoi(me('ellipes', r => { r.katoikies[0].ktirio = null; }))[4].keimeno, /Δεν κρίνεται/);
   assert.throws(() => diavaseApotelesma('{'), /μη έγκυρο JSON/);
 });
+
+test('έλεγχοι: οι νόμιμες εξαιρέσεις της εντολής περνούν (κτίριο χωρίς ιδιοκτησίες, ανελκυστήρας που δεν τον πληρώνει κανείς)', () => {
+  const adeio = me('mazi', r => { r.ktiria.push({ kodikos: 'Γ', se: 1 }); P(r, 'P1').ana_ktirio.Γ = 0; });
+  const aplirotos = me('mazi', r => {
+    r.pinakes = r.pinakes.filter(p => p.kodikos !== 'P3-Β');
+    r.katastasi = 'provlima';
+    r.evrimata.push({ eidos: 'provlima', antikeimeno: 'Β', pedio: 'anelkystires', keimeno: 'κανείς δεν πληρώνει τον ανελκυστήρα' });
+  });
+  for (const r of [adeio, aplirotos]) assert.deepEqual(elegxoi(diavaseApotelesma(JSON.stringify(r))).map(e => e.ok), ENTAXEI);
+  assert.match(csv(aplirotos, 1, META), /Πρόβλημα;Β;κανείς δεν πληρώνει τον ανελκυστήρα/);
+});
+
+// Κάθε αλλοίωση κρατά σωστό το άθροισμα όπου γίνεται, ώστε να την πιάνει ο δικός της έλεγχος.
+for (const [onoma, f, re] of [
+  ['τελικό +1', r => { P(r, 'P1').grammes[0].xiliosta++; }, /Αθροίσματα: .*Π1/],
+  ['δηλωμένο άθροισμα', r => { P(r, 'P2-Α').athroisma = 999; }, /Αθροίσματα: .*Π2-Α/],
+  ['ανταλλαγή τελικών δύο γραμμών', r => { const g = P(r, 'P1').grammes; [g[0].xiliosta, g[1].xiliosta] = [g[1].xiliosta, g[0].xiliosta]; }, /Στρογγυλοποίηση: .*Π1: Α-0, ΑΠ-Α-0/],
+  ['μεταφορά 50', r => { const g = P(r, 'P1').grammes; g[0].xiliosta -= 50; g[2].xiliosta += 50; }, /Στρογγυλοποίηση/],
+  ['η μονάδα σε μικρότερο υπόλοιπο', r => {
+    const g = P(r, 'P1').grammes, a = g.filter(x => x.xiliosta > x.akeraio).sort((x, y) => y.ypoloipo - x.ypoloipo)[0], b = g.filter(x => x.xiliosta === x.akeraio).sort((x, y) => x.ypoloipo - y.ypoloipo)[0];
+    a.xiliosta--; b.xiliosta++; r.pinakes[0].ana_ktirio = Object.fromEntries(r.ktiria.map(k => [k.kodikos, g.filter(x => x.ktirio === k.kodikos).reduce((s, x) => s + x.xiliosta, 0)]));
+  }, /Στρογγυλοποίηση: .*όχι στα μεγαλύτερα υπόλοιπα/],
+  ['ακριβές άλλο από ακέραιο + υπόλοιπο', r => { P(r, 'P1').grammes[0].ypoloipo -= 0.01; }, /Στρογγυλοποίηση: .*Α-0/],
+  ['μερίδιο που δεν ταιριάζει με το βάρος', r => { const g = P(r, 'P1').grammes[0]; g.akrives += 0.01; g.ypoloipo += 0.01; }, /Στρογγυλοποίηση: .*Α-0/],
+  ['Π2 με άλλο σύνολο', r => { const p = P(r, 'P2-Α'); p.n = p.athroisma = 10000; p.grammes[0].xiliosta += 9000; }, /Π2-Α: σύνολο 10000/],
+  ['παράμετρος n άλλη', r => { r.parametroi.n.timi = 10000; }, /η παράμετρος n δεν είναι 1000/],
+  ['λείπει ένας Π2', r => { r.pinakes = r.pinakes.filter(p => p.kodikos !== 'P2-Α'); }, /Π2: όχι ένας για κάθε κτίριο/],
+  ['μόνο ο Π1', r => { r.pinakes = [P(r, 'P1')]; }, /Π2: όχι ένας για κάθε κτίριο/],
+  ['Π3 χωρίς μία κατοικία', r => { P(r, 'P3-Α').grammes.pop(); }, /Π3-Α: όχι ακριβώς οι κατοικίες/],
+  ['Π3 με διπλή κατοικία', r => { const g = P(r, 'P3-Α').grammes; g.push({ ...g[0], xiliosta: 0 }); }, /Π3-Α: όχι ακριβώς οι κατοικίες/],
+  ['ana_ktirio λείπει', r => { delete P(r, 'P1').ana_ktirio; }, /ana_ktirio/],
+  ['ana_ktirio ψεύτικο', r => { P(r, 'P1').ana_ktirio = { Α: 999, Β: 999 }; }, /μερικά αθροίσματα ανά κτίριο/],
+  ['άθροισμα βαρών ψεύτικο', r => { P(r, 'P1').athroisma_varon *= 2; }, /Π1: το άθροισμα των βαρών/],
+  ['σύγκριση με λάθος άθροισμα', r => { r.sygkrisi_me_emvado.xiliosta['Α-0'] += 100; }, /η σύγκριση με το εμβαδόν/],
+  ['σύγκριση χωρίς μία κατοικία', r => { const x = r.sygkrisi_me_emvado.xiliosta; x['Α-1'] += x['Α-0']; delete x['Α-0']; }, /η σύγκριση με το εμβαδόν/],
+  ['w0 γραμμής άλλο από της κατοικίας', r => { r.katoikies[0].w0 *= 2; }, /η γραμμή Α-0 δεν συμφωνεί/],
+  ['κτίριο γραμμής άλλο από της κατοικίας', r => { P(r, 'P1').grammes[0].ktirio = 'Β'; }, /η γραμμή Α-0 δεν συμφωνεί/],
+  ['διπλός κωδικός στον Π1', r => { P(r, 'P1').grammes[0].kodikos = 'Α-1'; }, /Π1: ιδιοκτησία λείπει, περισσεύει ή είναι διπλή/],
+  ['ξένος κωδικός στον Π2', r => { P(r, 'P2-Α').grammes[0].kodikos = 'Β-0'; }, /Π2-Α: όχι ακριβώς οι ιδιοκτησίες/],
+  ['αποθήκη σε άλλο κτίριο', r => { r.apothikes[0].katoikia = 'Β-0'; }, /αποθήκη δεμένη/],
+  ['θέση σε αποθήκη', r => { r.theseis[0].katoikia = 'ΑΠ-Α-1'; }, /θέση στάθμευσης σε αποθήκη/],
+]) test(`αλλοίωση που απορρίπτεται ολόκληρη: ${onoma}`, () => assert.throws(() => diavaseApotelesma(JSON.stringify(me('xorista', f))), re));
 
 test('πίνακες και στήλες: οι τιμές του αποτελέσματος, αποθήκη σε δική της γραμμή', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(e => pinakesEpilogis(F.xorista, e).map(p => p.kodikos)), [['P1'], ['P2-Α', 'P2-Β'], ['P3-Α', 'P3-Β'], [], []]);
   const p1 = P(F.xorista, 'P1'), st = stiles(F.xorista, p1), grammi = k => Object.fromEntries(st.map(s => [s.onoma, grafi(s.timi(p1.grammes.find(g => g.kodikos === k)), s.dekadika)]));
   const a = grammi('Α-1');
-  assert.deepEqual([a['Κλειστό τ.μ.'], a['κ πρόσοψης'], a['Τελικό ‰'], a['Αποθήκη'], a['Θέση']], ['90', '1', '136', 'ΑΠ-Α-1', 'Θ-1']);
+  assert.deepEqual([a['Κλειστό τ.μ.'], a['κ πρόσοψης'], a['Χιλιοστά ‰'], a['Αποθήκη'], a['Θέση']], ['90', '1', '136', 'ΑΠ-Α-1', 'Θ-1']);
   const b = grammi('ΑΠ-Α-1');
   assert.deepEqual([b['Κλειστό τ.μ.'], b['κ αποθήκης'], b['Όροφος'], b['Αποθήκη']], ['6,5', '0,15', '—', 'δεμένη με Α-1']);
-  assert.equal(stiles(F.mazi, { ...p1, n: 10000 }).find(s => s.entono).onoma, 'Τελικό στα 10000');
+  assert.equal(stiles(F.mazi, { ...p1, n: 10000 }).find(s => s.entono).onoma, 'Μερίδια στα 10000');
 });
 
 test('«Γιατί αυτός ο αριθμός»: τα βήματα δένουν με το αποτέλεσμα', () => {
@@ -89,12 +129,14 @@ test('CSV: σήμανση και κατάσταση πάντα πάνω, ελλ�
   const k = csv(F.mazi, 1, META), g = k.split('\r\n');
   assert.equal(g[0], `\uFEFF${SIMANSI}`);
   assert.ok(k.includes('Κατάσταση;Πρόταση προς έλεγχο'));
-  const kef = g.findIndex(x => x.startsWith('Ιδιοκτησία;')), n = g[kef].split(';').indexOf('Τελικό ‰');
+  const kef = g.findIndex(x => x.startsWith('Ιδιοκτησία;')), n = g[kef].split(';').indexOf('Χιλιοστά ‰');
   assert.deepEqual(g.slice(kef + 1, kef + 9).map(x => x.split(';')[n]), ['176', '136', '142', '130', '55', '113', '118', '130']);
   assert.equal(g[kef + 9].split(';')[n], '1000');
   for (const e of [1, 2, 3, 4]) assert.equal(csv(F.ellipes, e, META), null);
   assert.match(csv(F.ellipes, 5, META), /Κατάσταση;Ελλιπές, δεν βγαίνουν χιλιοστά/);
-  assert.deepEqual(['=1+1', '+a', '@x', '-1+cmd', '-1', 'α;β', 'α"β'].map(x => keliCsv(x)), ["'=1+1", "'+a", "'@x", "'-1+cmd", '-1', '"α;β"', '"α""β"']);
+  assert.deepEqual(['=1+1', '+a', '@x', ' =1', '-1', '104', 'α;β', 'α"β', '-1"&A1'].map(x => keliCsv(x)), ["'=1+1", "'+a", "'@x", "' =1", '-1', '104', '"α;β"', '"α""β"', '"\'-1""&A1"']);
+  // ό,τι το Excel θα έκανε αριθμό ή ημερομηνία μένει κείμενο, χωρίς ορατή απόστροφο
+  for (const x of ['1.04', '2-1', '123456e78901', '-1, 0', '-1+cmd', '007']) assert.equal(keliCsv(x), `"=""${x}""` + '"');
   assert.deepEqual([keliCsv(-1.5), keliCsv(null), keliCsv([])], ['-1,5', '', '']);
 });
 
@@ -115,7 +157,7 @@ test('σελίδα: σήμανση, τι λείπει, χωρίς πηγή, άν
   for (const x of [`${SIMANSI}.`, 'Ελλιπές, δεν βγαίνουν χιλιοστά', 'Τι λείπει (3)', 'λείπει η πρόσοψη (δρόμοι ή ακάλυπτος)', 'abc123', '27/12/26, 10:00']) assert.ok(keimeno(k).includes(x), x);
   const p = riza(); provoli(p, F.ellipes, '1');
   assert.match(keimeno(p), /Δεν βγαίνει πίνακας χιλιοστών/);
-  assert.doesNotMatch(keimeno(p), /Τελικό/);
+  assert.doesNotMatch(keimeno(p), /Χιλιοστά ‰/);
   provoli(p, F.mazi, '1');
   const b = ola(p).filter(e => e.tagName === 'button');
   assert.equal(b.length, 8);
@@ -126,6 +168,9 @@ test('σελίδα: σήμανση, τι λείπει, χωρίς πηγή, άν
   for (const e of Object.keys(EPILOGES)) for (const r of Object.values(F)) { const x = riza(); provoli(x, r, e); assert.ok(keimeno(x).length > 20); }
   const l = riza(); leptomereies(l, F.xorista);
   assert.ok(ola(l).some(e => e.className === 'k-sima k-sima--prosoxi' && e.textContent === 'χωρίς πηγή'));
+  assert.match(keimeno(l), /Οι αποθήκες έχουν δική τους γραμμή στον Π1/);
+  const m = riza(); leptomereies(m, F.mazi);
+  assert.doesNotMatch(keimeno(m), /Οι αποθήκες έχουν δική τους γραμμή/);
   assert.deepEqual(['', 'χωρίς πηγή· ανενεργός', 'ΦΕΚ Β 1'].map(xorisPigi), [true, true, false]);
   assert.ok(Object.values(KATASTASEIS).every(x => !/τελικ/i.test(x.etiketa)));
 });
@@ -165,7 +210,7 @@ test('script: κείμενο αυτούσιο με sha256· --elegxos χωρίς
     assert.equal(idia(eggrafi, { ...eggrafi }), true);
     for (const x of [null, {}, { ...eggrafi, json: '' }, { ...eggrafi, z: 1 }]) assert.equal(idia(eggrafi, x), false);
     writeFileSync(p('kako.json'), JSON.stringify(me('mazi', r => { P(r, 'P1').grammes[0].xiliosta++; })));
-    assert.throws(() => etoimase(p('kako.json')), /Άθροισμα/);
+    assert.throws(() => etoimase(p('kako.json')), /Αθροίσματα/);
     assert.throws(() => etoimase(p('leipei.json')), /λείπει το αρχείο/);
 
     for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));

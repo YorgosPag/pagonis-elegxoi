@@ -36,6 +36,7 @@ export function grafi(v, dekadika = 3) {
 }
 export const xorisPigi = pigi => /^\s*(?:$|χωρίς πηγή)/i.test(pigi);
 const meridia = n => (n === 1000 ? '‰' : `στα ${n}`);
+const EYRIMA = { leipei: 'Λείπει', provlima: 'Πρόβλημα', proeidopoiisi: 'Προσοχή' };
 
 // ---------- στήλες: ο ίδιος ορισμός για τον πίνακα της σελίδας και για το CSV ----------
 const S = (onoma, timi, alla = {}) => ({ onoma, timi, arithmos: true, dekadika: 3, ...alla });
@@ -47,7 +48,7 @@ export function stiles(r, p) {
   const k = f => g => { const x = kat.get(g.kodikos); return x ? f(x) : null; };
   const koina = [
     S('Βάρος W', g => g.varos, { synolo: p.athroisma_varon }), S(`Ακριβές ${meridia(p.n)}`, g => g.akrives),
-    S(`Τελικό ${meridia(p.n)}`, g => g.xiliosta, { synolo: p.athroisma, entono: true }),
+    S(`${p.n === 1000 ? 'Χιλιοστά' : 'Μερίδια'} ${meridia(p.n)}`, g => g.xiliosta, { synolo: p.athroisma, entono: true }),
   ];
   if (p.kodikos.startsWith('P3-')) {
     return [K('Ιδιοκτησία', g => g.kodikos), S('Κλειστό τ.μ.', g => g.kleisto_m2), S('Όροφος χρήσης', g => g.orofos_anelkystira), S('κ ανελκυστήρα', g => g.k_anelkystira),
@@ -110,11 +111,12 @@ export function vimata(r, p, g) {
 }
 
 // ---------- CSV (RFC 4180, με «;» και κόμμα στα δεκαδικά, όπως το ανοίγει το ελληνικό Excel) ----------
-/** Ένα κελί. Κείμενο που θα διαβαζόταν ως τύπος (= + - @) παίρνει απόστροφο μπροστά, ώστε να μην εκτελεστεί τίποτα στο Excel. */
+/** Ένα κελί. Κείμενο που μοιάζει με αριθμό ή ημερομηνία («1.04», «123456e78901», «-1, 0») γράφεται ="…", αλλιώς το Excel το αλλάζει.
+ *  Κείμενο που θα διαβαζόταν ως τύπος (= + - @) παίρνει απόστροφο μπροστά, ώστε να μην εκτελεστεί τίποτα. */
 export function keliCsv(v, s = null) {
   if (typeof v === 'number') return grafi(v, 6);
   let t = v === null || v === undefined || (Array.isArray(v) && !v.length) ? '' : s?.arithmos ? String(v) : grafi(v);
-  if (/^[=+\-@\t\r]/.test(t) && !/^-?\d+(?:,\d+)?$/.test(t)) t = `'${t}`;
+  if (/^[\s+-]*[.,]?\d[^"\p{Cc}]{0,60}$/u.test(t)) { if (!/^(?:0|-?[1-9]\d{0,14})$/.test(t)) t = `="${t}"`; } else if (/^\s*[=+\-@＝＋－＠]|^[\t\r\n]/.test(t)) t = `'${t}`;
   return /[";\r\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
 }
 /** Ο επιλεγμένος πίνακας ως CSV, πάντα με τη σήμανση και την κατάσταση πάνω. null όταν δεν υπάρχει πίνακας. */
@@ -123,7 +125,8 @@ export function csv(r, e, meta) {
     ? r.dianomes_apothikon.map(d => ({ titlos: `Π5 Στόχος αποθηκών κτιρίου ${d.ktirio}`, stiles: STILES_DIANOMIS, grammes: d.grammes }))
     : pinakesEpilogis(r, e).map(p => ({ titlos: p.titlos, stiles: stiles(r, p), grammes: p.grammes }));
   if (!meri.length) return null;
-  const g = [[SIMANSI], [r.simansi], ['Κατάσταση', KATASTASEIS[r.katastasi].etiketa], ['Έργο', r.ergo], ['Έκδοση', meta.ekdosi], ['Ανέβηκε', meta.anevike]].map(x => x.map(t => keliCsv(t)));
+  const g = [[SIMANSI], [r.simansi], ['Κατάσταση', KATASTASEIS[r.katastasi].etiketa], ['Έργο', r.ergo], ['Έκδοση', meta.ekdosi], ['Ανέβηκε', meta.anevike],
+    ...r.evrimata.map(x => [EYRIMA[x.eidos], x.antikeimeno, x.keimeno])].map(x => x.map(t => keliCsv(t)));
   for (const m of meri) {
     g.push([], [keliCsv(m.titlos)], m.stiles.map(s => keliCsv(s.onoma)), ...m.grammes.map(x => m.stiles.map(s => keliCsv(s.timi(x), s))));
     if (m.stiles.some(s => 'synolo' in s)) g.push(m.stiles.map((s, n) => (n ? keliCsv(s.synolo) : 'Σύνολο')));
@@ -256,7 +259,7 @@ export function leptomereies(riza, r) {
     ul.append(li);
   }
   const xoris = (ti, l) => l.length > 0 && p(doc, `Κατοικίες χωρίς ${ti}: ${l.join(', ')}.`);
-  const syg = r.sygkrisi_me_emvado, teliko = new Map((r.pinakes.find(x => x.kodikos === 'P1')?.grammes ?? []).map(g => [g.kodikos, g.xiliosta]));
+  const xorista = r.apothikes.length > 0 && r.parametroi.apothikes_xiliosta?.timi === 'xorista', syg = r.sygkrisi_me_emvado, teliko = new Map((r.pinakes.find(x => x.kodikos === 'P1')?.grammes ?? []).map(g => [g.kodikos, g.xiliosta]));
   riza.replaceChildren(
     tmima(doc, 'Έλεγχοι', ul),
     tmima(doc, 'Αποθήκες', r.apothikes.length ? pinakas(doc, 'Αποθήκες και κατοικίες', STILES_APOTHIKON, r.apothikes) : p(doc, 'Καμία αποθήκη.'), xoris('αποθήκη', r.katoikies_xoris_apothiki)),
@@ -264,7 +267,7 @@ export function leptomereies(riza, r) {
       r.theseis.length > 0 && pinakas(doc, 'Θέσεις και κατοικίες', STILES_THESEON, r.theseis), xoris('θέση', r.thesi_metra.katoikies_xoris_thesi)),
     tmima(doc, 'Παράμετροι', p(doc, `Συντελεστής εμπορικότητας (ΣΕ): ${r.ktiria.map(k => `κτίριο ${k.kodikos} = ${grafi(k.se)}`).join(' · ')}.`),
       pinakas(doc, 'Παράμετροι με την πηγή τους', STILES_PARAMETRON, Object.entries(r.parametroi).map(([onoma, x]) => ({ onoma, ...x })))),
-    ...(syg ? [tmima(doc, 'Σύγκριση με σκέτο εμβαδόν', p(doc, `${syg.titlos}.`), pinakas(doc, 'Αξία και εμβαδόν',
+    ...(syg ? [tmima(doc, 'Σύγκριση με σκέτο εμβαδόν', p(doc, `${syg.titlos}.${xorista ? ' Οι αποθήκες έχουν δική τους γραμμή στον Π1 και δεν μπαίνουν εδώ, άρα η στήλη «Με αξία» έχει μικρότερο άθροισμα.' : ''}`), pinakas(doc, 'Αξία και εμβαδόν',
       [K('Κατοικία', x => x[0]), S('Με αξία (Π1)', x => teliko.get(x[0])), S('Μόνο με εμβαδόν', x => x[1])], Object.entries(syg.xiliosta)))] : []),
   );
 }

@@ -192,14 +192,15 @@
 @media (max-width:860px){
   .k-kartela[data-syntomo]{font-size:0}
   .k-kartela[data-syntomo]::after{content:attr(data-syntomo);font-size:var(--fs-sm)}
+  /* η «Έκδοση εφαρμογής» της σελίδας ελέγχων σε τρεις μικρές σειρές: ο αριθμός μένει ορατός και ο λογαριασμός δεν κόβεται */
+  .k-kelyfos>.k-kelyfos-deksia>.ver{width:min-content;padding:0 var(--sp-1);line-height:1.1}
+  .k-kelyfos>.k-kelyfos-deksia>.ver b{font-size:var(--fs-xs)}
+  .k-kelyfos>.k-kelyfos-deksia>.ver small{display:none}
 }
-@media (max-width:480px){
-  .k-kelyfos{gap:var(--sp-2);padding:0 var(--sp-2)}
-  .k-kelyfos-onoma,.k-kelyfos-brand{display:none}
-  .k-kartela{padding:0 var(--sp-2)}
-}
+@media (max-width:720px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
 /* κινητό: και οι τέσσερις καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px */
-@media (max-width:430px){
+@media (max-width:600px){
+  .k-kelyfos{padding:0 var(--sp-2)}
   .k-kelyfos,.k-kelyfos-deksia{gap:var(--sp-1)}
   .k-karteles{gap:0}
   .k-kartela{justify-content:center;min-width:44px;box-sizing:border-box;padding:0 2px;font-size:var(--fs-xs)}

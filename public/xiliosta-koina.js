@@ -40,7 +40,8 @@ const KATOIKIA = {
 const APOTHIKI = { kodikos, ktirio: kodikos, katoikia: kodikos, emvado_m2: i(thetikos), se: i(thetikos), k_apothikis: i(thetikos), k_apothikis_pigi: keimeno, w: i(thetikos) };
 const THESI = { kodikos, katoikia: i(kodikos), eidos: kodikos, oximata: i(plithos), emvado_m2: i(thetikos), k_thesis: thetikos, k_thesis_pigi: keimeno, w: i(thetikos) };
 const THESI_METRA = { metroun: logiko, logos: keimeno, katoikies_xoris_thesi: kodikoi };
-const PINAKAS = { kodikos: v => typeof v === 'string' && /^(?:P1|P[23]-.+)$/.test(v), titlos: keimeno, n: v => plithos(v) && v > 0, athroisma_varon: thetikos, athroisma: plithos, grammes: Array.isArray };
+const PINAKAS = { kodikos: v => typeof v === 'string' && /^(?:P1|P[23]-.+)$/.test(v), titlos: keimeno, n: v => plithos(v) && v > 0, athroisma_varon: thetikos, athroisma: plithos, grammes: v => Array.isArray(v) && v.length > 0 };
+const PINAKAS_1 = { ...PINAKAS, ana_ktirio: v => antikeimeno(v) && Object.values(v).every(plithos) };
 const GRAMMI = { kodikos, ktirio: kodikos, varos: thetikos, akrives: thetikos, akeraio: plithos, ypoloipo: thetikos, xiliosta: plithos };
 const GRAMMI_AXIAS = { ...GRAMMI, eidos: ena({ katoikia: 1, apothiki: 1 }), demeni_me: i(kodikos), w0: i(thetikos), w_apothikon: thetikos, w_theseon: thetikos };
 const GRAMMI_ANELKYSTIRA = { ...GRAMMI, kleisto_m2: thetikos, orofos_anelkystira: i(Number.isInteger), k_anelkystira: thetikos, k_anelkystira_pigi: keimeno };
@@ -64,7 +65,7 @@ export function lathiSximatos(r) {
     if (kaka.length) lathi.push(`${pou}: λείπει ή δεν στέκει: ${kaka.join(', ')}`);
     return !kaka.length;
   };
-  const lista = (pou, l, sxhma, meta = () => {}) => l.forEach((x, n) => { if (des(`${pou}[${n}]`, x, sxhma)) meta(x, `${pou}[${n}]`); });
+  const lista = (pou, l, sxhma, meta = () => {}) => l.forEach((x, n) => { if (des(`${pou}[${n}]`, x, typeof sxhma === 'function' ? sxhma(x) : sxhma)) meta(x, `${pou}[${n}]`); });
   if (!des('αποτέλεσμα', r, APOTELESMA)) return lathi;
   des('vasi_emvadou', r.vasi_emvadou, { kodikos: ena({ mikto: 1, katharo: 1 }), perigrafi: keimeno });
   des('thesi_metra', r.thesi_metra, THESI_METRA);
@@ -75,7 +76,7 @@ export function lathiSximatos(r) {
   lista('katoikies', r.katoikies, KATOIKIA, (k, pou) => lista(`${pou}.epipeda`, k.epipeda, EPIPEDO));
   lista('apothikes', r.apothikes, APOTHIKI);
   lista('theseis', r.theseis, THESI);
-  lista('pinakes', r.pinakes, PINAKAS, (p, pou) => lista(`${pou}.grammes`, p.grammes, p.kodikos.startsWith('P3-') ? GRAMMI_ANELKYSTIRA : GRAMMI_AXIAS));
+  lista('pinakes', r.pinakes, x => (x?.kodikos === 'P1' ? PINAKAS_1 : PINAKAS), (p, pou) => lista(`${pou}.grammes`, p.grammes, p.kodikos.startsWith('P3-') ? GRAMMI_ANELKYSTIRA : GRAMMI_AXIAS));
   lista('dianomes_apothikon', r.dianomes_apothikon, DIANOMI, (d, pou) => lista(`${pou}.grammes`, d.grammes, GRAMMI_DIANOMIS));
   if (r.sygkrisi_me_emvado) des('sygkrisi_me_emvado', r.sygkrisi_me_emvado, { titlos: keimeno, xiliosta: v => antikeimeno(v) && Object.values(v).every(plithos) });
   if (lathi.length) return lathi;
@@ -91,30 +92,87 @@ export function lathiSximatos(r) {
 }
 
 const idia = (a, b) => a.length === b.length && new Set(a).size === a.length && a.every(x => b.includes(x));
+const OLA6 = 2e-6;   // η εντολή γράφει έξι δεκαδικά: δύο στρογγυλεμένοι αριθμοί διαφέρουν το πολύ τόσο
+const konta = (a, b, anochi = OLA6) => Math.abs(a - b) <= anochi;
+const pin = p => p.kodikos.replace('P', 'Π');
+const athr = (l, f) => l.reduce((s, x) => s + f(x), 0);
 
-/** Οι έλεγχοι που βλέπει ο χρήστης: [{ onoma, ok: true | false | null, keimeno }]. null = δεν κρίνεται ή θέλει προσοχή. */
+/** Τα αθροίσματα: κάθε πίνακας, τα βάρη του, τα μερικά ανά κτίριο και η σύγκριση με το εμβαδόν. → τι δεν βγαίνει. */
+function lathiAthroismaton(r, p1) {
+  const l = [];
+  if (r.parametroi.n?.timi !== p1.n) l.push(`η παράμετρος n δεν είναι ${p1.n}`);
+  for (const p of r.pinakes) {
+    if (p.n !== p1.n) l.push(`${pin(p)}: σύνολο ${p.n}, ενώ ο Π1 έχει ${p1.n}`);
+    if (athr(p.grammes, g => g.xiliosta) !== p.n || p.athroisma !== p.n) l.push(`${pin(p)}: δεν βγαίνει στο σύνολο ${p.n}`);
+    if (!konta(athr(p.grammes, g => g.varos), p.athroisma_varon, OLA6 * (p.grammes.length + 1))) l.push(`${pin(p)}: το άθροισμα των βαρών`);
+  }
+  const ana = Object.entries(p1.ana_ktirio);
+  if (!idia(ana.map(([k]) => k), r.ktiria.map(k => k.kodikos)) || ana.some(([k, v]) => athr(p1.grammes.filter(g => g.ktirio === k), g => g.xiliosta) !== v)) l.push('τα μερικά αθροίσματα ανά κτίριο');
+  const syg = r.sygkrisi_me_emvado?.xiliosta;
+  if (syg && (!idia(Object.keys(syg), r.katoikies.map(k => k.kodikos)) || athr(Object.values(syg), v => v) !== p1.n)) l.push('η σύγκριση με το εμβαδόν');
+  return l;
+}
+
+/** Κάθε γραμμή: το ακριβές ταιριάζει με το βάρος της (το βήμα «Μερίδιο») και είναι ακέραιο + υπόλοιπο, και η μονάδα που περισσεύει μόνο στα μεγαλύτερα υπόλοιπα. → οι γραμμές που δεν στέκουν. */
+function lathiStroggylopoiisis(r) {
+  return r.pinakes.flatMap(p => {
+    const meridio = g => konta(g.akrives * p.athroisma_varon, p.n * g.varos, OLA6 * (p.n + p.athroisma_varon));
+    const kakes = p.grammes.filter(g => !meridio(g) || !konta(g.akrives, g.akeraio + g.ypoloipo) || g.ypoloipo > 1 || ![0, 1].includes(g.xiliosta - g.akeraio)).map(g => g.kodikos);
+    const pire = p.grammes.filter(g => g.xiliosta > g.akeraio).map(g => g.ypoloipo), emeine = p.grammes.filter(g => g.xiliosta === g.akeraio).map(g => g.ypoloipo);
+    if (!kakes.length && Math.min(...pire) < Math.max(...emeine) - OLA6) kakes.push('όχι στα μεγαλύτερα υπόλοιπα');
+    return kakes.length ? [`${pin(p)}: ${kakes.join(', ')}`] : [];
+  });
+}
+
+/** Ποιος είναι σε ποιον πίνακα, και αν κάθε γραμμή συμφωνεί με τα στοιχεία της ιδιοκτησίας της. → τι λείπει ή περισσεύει. */
+function lathiIdioktision(r, p1) {
+  const l = [], xorista = r.parametroi.apothikes_xiliosta?.timi === 'xorista', kodikoiTou = p => p.grammes.map(g => g.kodikos);
+  const kat = new Map(r.katoikies.map(k => [k.kodikos, k])), apo = new Map(r.apothikes.map(a => [a.kodikos, a]));
+  if (!idia(kodikoiTou(p1), [...r.katoikies, ...(xorista ? r.apothikes : [])].map(x => x.kodikos))) l.push('Π1: ιδιοκτησία λείπει, περισσεύει ή είναι διπλή');
+  for (const g of p1.grammes) {
+    const x = g.eidos === 'katoikia' ? kat.get(g.kodikos) : apo.get(g.kodikos);
+    if (!x || x.ktirio !== g.ktirio || (g.eidos === 'katoikia' ? x.w0 !== g.w0 : x.w !== g.varos || x.katoikia !== g.demeni_me)) l.push(`Π1: η γραμμή ${g.kodikos} δεν συμφωνεί με τα στοιχεία της`);
+  }
+  const ktiria = [...new Set(p1.grammes.map(g => g.ktirio))], p2 = r.pinakes.filter(p => p.kodikos.startsWith('P2-'));
+  if (!idia(p2.map(p => p.kodikos), ktiria.map(k => `P2-${k}`))) l.push('Π2: όχι ένας για κάθε κτίριο με ιδιοκτησίες');
+  for (const p of p2) if (!idia(kodikoiTou(p), p1.grammes.filter(g => `P2-${g.ktirio}` === p.kodikos).map(g => g.kodikos))) l.push(`${pin(p)}: όχι ακριβώς οι ιδιοκτησίες του κτιρίου`);
+  for (const p of r.pinakes.filter(x => x.kodikos.startsWith('P3-'))) {
+    const kt = p.grammes[0]?.ktirio;
+    if (p.grammes.some(g => g.ktirio !== kt) || !idia(kodikoiTou(p), r.katoikies.filter(k => k.ktirio === kt).map(k => k.kodikos))) l.push(`${pin(p)}: όχι ακριβώς οι κατοικίες ενός κτιρίου`);
+  }
+  return l;
+}
+
+/** Γραμμές του ίδιου πίνακα με ίδιο βάρος και άλλα χιλιοστά: [«P2-Β: Β-1 = 275, Β-2 = 274»]. */
+function anisaIsa(r) {
+  return r.pinakes.flatMap(p => [...new Set(p.grammes.map(g => g.varos))].map(v => p.grammes.filter(g => g.varos === v))
+    .filter(l => new Set(l.map(g => g.xiliosta)).size > 1).map(l => `${pin(p)}: ${l.map(g => `${g.kodikos} = ${g.xiliosta}`).join(', ')}`));
+}
+
+/** Οι έλεγχοι που βλέπει ο χρήστης: [{ onoma, ok: true | false | null, keimeno }]. null = δεν κρίνεται ή θέλει προσοχή.
+ *  Το κείμενο του «Εντάξει» λέει μόνο ό,τι ελέγχθηκε. Κανένα χιλιοστό δεν υπολογίζεται: συγκρίνονται αριθμοί του αποτελέσματος. */
 export function elegxoi(r) {
   const ap = [], vale = (onoma, ok, k) => ap.push({ onoma, ok, keimeno: k });
-  const p1 = r.pinakes.find(p => p.kodikos === 'P1'), xoris = 'Δεν υπάρχει πίνακας, γιατί λείπουν δεδομένα.';
-  const kat = r.katoikies.map(k => k.kodikos), apo = r.apothikes.map(a => a.kodikos);
-  const athr = g => g.reduce((s, x) => s + x.xiliosta, 0);
-  if (!p1) for (const o of ['Άθροισμα κάθε πίνακα', 'Κάθε ιδιοκτησία μία φορά', 'Ίση αξία, ίσα χιλιοστά']) vale(o, null, xoris);
+  const krine = (onoma, lathi, entaxei) => vale(onoma, !lathi.length, lathi.length ? `Δεν στέκει: ${lathi.join(' · ')}.` : entaxei);
+  const p1 = r.pinakes.find(p => p.kodikos === 'P1');
+  if (!p1) for (const o of ['Αθροίσματα', 'Στρογγυλοποίηση', 'Κάθε ιδιοκτησία μία φορά', 'Ίσο βάρος, ίσα χιλιοστά']) vale(o, null, 'Δεν υπάρχει πίνακας, γιατί λείπουν δεδομένα.');
   else {
-    const lathos = r.pinakes.filter(p => athr(p.grammes) !== p.n || p.athroisma !== p.n);
-    vale('Άθροισμα κάθε πίνακα', !lathos.length, lathos.length ? `Δεν βγαίνει στο σύνολο: ${lathos.map(p => p.titlos).join(', ')}.`
-      : `Ακριβώς ${p1.n} και στους ${r.pinakes.length} πίνακες.`);
-    const xorista = r.parametroi.apothikes_xiliosta?.timi === 'xorista', sosta = idia(p1.grammes.map(g => g.kodikos), xorista ? [...kat, ...apo] : kat);
-    const ktiria = r.pinakes.filter(p => p.kodikos.startsWith('P2-'))
-      .every(p => idia(p.grammes.map(g => g.kodikos), p1.grammes.filter(g => `P2-${g.ktirio}` === p.kodikos).map(g => g.kodikos)));
-    vale('Κάθε ιδιοκτησία μία φορά', sosta && ktiria, sosta && ktiria ? `${p1.grammes.length} γραμμές στον Π1, καθεμία μία φορά και στο κτίριό της.` : 'Ιδιοκτησία λείπει, περισσεύει ή είναι διπλή.');
-    const d = r.evrimata.filter(e => e.eidos === 'proeidopoiisi' && e.pedio === 'xiliosta');
-    vale('Ίση αξία, ίσα χιλιοστά', d.length ? null : true, d.length ? d.map(e => `${e.antikeimeno}: ${e.keimeno}`).join(' · ') : 'Καμία διαφορά από τη στρογγυλοποίηση.');
+    const plithosP = arxi => r.pinakes.filter(p => p.kodikos.startsWith(arxi)).length;
+    krine('Αθροίσματα', lathiAthroismaton(r, p1), `Ακριβώς ${p1.n} σε καθέναν από τους ${r.pinakes.length} πίνακες. Βγαίνουν και τα βάρη, τα μερικά ανά κτίριο και η σύγκριση με το εμβαδόν.`);
+    krine('Στρογγυλοποίηση', lathiStroggylopoiisis(r), 'Σε κάθε γραμμή το ακριβές ταιριάζει με το βάρος και είναι ακέραιο και υπόλοιπο. Μία μονάδα παραπάνω πήραν μόνο τα μεγαλύτερα υπόλοιπα.');
+    krine('Κάθε ιδιοκτησία μία φορά', lathiIdioktision(r, p1), `${p1.grammes.length} στον Π1. Π2 για καθένα από τα ${plithosP('P2-')} κτίρια με ιδιοκτησίες. ${plithosP('P3-')
+      ? `Οι Π3 (${plithosP('P3-')}) έχουν όλες τις κατοικίες του κτιρίου τους.` : 'Κανένας Π3.'} Αν λείπει ολόκληρος Π3 δεν ελέγχεται: το αποτέλεσμα δεν γράφει ποιοι ανελκυστήρες υπάρχουν.`);
+    const d = anisaIsa(r);
+    vale('Ίσο βάρος, ίσα χιλιοστά', d.length ? null : true, d.length ? `Ίδιο βάρος αλλά άλλα χιλιοστά, από τη στρογγυλοποίηση. ${d.join(' · ')}.` : 'Σε κάθε πίνακα, γραμμές με ίδιο βάρος έχουν ίδια χιλιοστά.');
   }
   const ktirioTou = new Map(r.katoikies.map(k => [k.kodikos, k.ktirio]));
-  const orfanes = r.apothikes.filter(a => !ktirioTou.has(a.katoikia) || (ktirioTou.get(a.katoikia) ?? a.ktirio) !== a.ktirio).map(a => a.kodikos);
-  vale('Κάθε αποθήκη δεμένη με κατοικία του κτιρίου της', !orfanes.length, orfanes.length ? `Όχι: ${orfanes.join(', ')}.` : `${apo.length} αποθήκες.`);
+  const orfanes = r.apothikes.filter(a => !ktirioTou.has(a.katoikia) || ![null, a.ktirio].includes(ktirioTou.get(a.katoikia))).map(a => a.kodikos);
+  const agnostes = r.apothikes.filter(a => ktirioTou.get(a.katoikia) === null).map(a => a.kodikos);
+  vale('Κάθε αποθήκη δεμένη με κατοικία του κτιρίου της', orfanes.length ? false : agnostes.length ? null : true, orfanes.length ? `Όχι: ${orfanes.join(', ')}.`
+    : agnostes.length ? `Δεν κρίνεται, γιατί λείπει το κτίριο της κατοικίας: ${agnostes.join(', ')}.` : r.apothikes.length ? `${r.apothikes.length} αποθήκες.` : 'Δεν υπάρχει αποθήκη.');
   const kakes = r.theseis.filter(t => t.katoikia !== null && !ktirioTou.has(t.katoikia)).map(t => t.kodikos), eleftheres = r.theseis.filter(t => t.katoikia === null).length;
-  vale('Καμία θέση στάθμευσης σε αποθήκη', !kakes.length, kakes.length ? `Δεν ανήκουν σε κατοικία: ${kakes.join(', ')}.` : `${r.theseis.length} θέσεις${eleftheres ? `, ${eleftheres} χωρίς κατοικία` : ''}.`);
+  vale('Καμία θέση στάθμευσης σε αποθήκη', !kakes.length, kakes.length ? `Δεν ανήκουν σε κατοικία: ${kakes.join(', ')}.`
+    : r.theseis.length ? `${r.theseis.length} θέσεις${eleftheres ? `, ${eleftheres} χωρίς κατοικία` : ''}.` : 'Δεν υπάρχει θέση.');
   return ap;
 }
 

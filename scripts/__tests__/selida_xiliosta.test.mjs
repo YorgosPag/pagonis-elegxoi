@@ -55,7 +55,7 @@ test('σελίδα χιλιοστών: πίνακες, εξήγηση, CSV, ελ
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
 
     await pigaine('?ergo=ellipes', `${mesa} && document.querySelector('#pinakas table')`);
-    assert.deepEqual(await s.trexe(`return [document.querySelectorAll('.xi-evrimata--leipei li').length, /Τελικό/.test(document.querySelector('main').innerText), document.getElementById('csv').hasAttribute('href')];`), [3, false, false]);
+    assert.deepEqual(await s.trexe(`return [document.querySelectorAll('.xi-evrimata--leipei li').length, /Χιλιοστά ‰/.test(document.querySelector('main').innerText), document.getElementById('csv').hasAttribute('href')];`), [3, false, false]);
     await eikona('ellipes');
     await pigaine('?ergo=adeio', `${mesa} && document.body.dataset.provoli === 'keno'`);
     assert.equal(await s.trexe(`return document.getElementById('keno').getBoundingClientRect().height > 0 && document.getElementById('keno').innerText;`), 'Δεν έχει ανέβει ακόμη πίνακας.');
