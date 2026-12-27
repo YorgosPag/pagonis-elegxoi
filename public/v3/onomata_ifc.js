@@ -2,11 +2,12 @@
 // ΜΙΑ πηγή αλήθειας για την εύρεση κατά ιδιότητα, την κάρτα «Ιδιότητες IFC», το υπόμνημα του χρωματισμού και το δέντρο.
 // Το τεχνικό όνομα του IFC δεν χάνεται ποτέ: μένει στο `titlos` (tooltip) και στη διαδρομή του κανόνα (η αναζήτηση και οι
 // αποθηκευμένες επιλογές δεν αλλάζουν). Ό,τι δεν μεταφράζεται εμφανίζεται με το όνομα του IFC στην ομάδα «Λοιπά»· δεν κρύβεται.
-// Καθαρές συναρτήσεις, χωρίς DOM.
+// Καθαρές συναρτήσεις, χωρίς DOM. Οι ιδιότητες των δικτύων και των εκσκαφών είναι στο onomata_diktyon.js (ΙΔΙΟΤ-ΔΙΚΤ-01).
 //
 // ΠΗΓΕΣ: ονόματα κλάσεων και ιδιοτήτων = buildingSMART IFC 4.3 (Pset_*Common, Qto_*BaseQuantities, bSDD). Το bSDD δεν
 // δίνει ελληνικά για αυτές τις εγγραφές (δεν βρέθηκε ελληνική μετάφραση)· η ελληνική απόδοση είναι σταθερή και δική μας, με τη
 // γλώσσα που βλέπει ο χρήστης στα Revit / ACC («Τοίχος», «Πλάκα», «Καθαρός όγκος»). Τα PGH_* είναι ονόματα του έργου.
+import { OMADES_DIKTYON, einaiTexnikiDiktyou, onomaDiktyou } from './onomata_diktyon.js';
 
 /** Ελληνικό όνομα κλάσης IFC (IFC 4.3 + τα IFC2x3 που εξάγουν τα εργαλεία). */
 export const ONOMATA_KLASEON = Object.freeze({
@@ -22,6 +23,15 @@ export const ONOMATA_KLASEON = Object.freeze({
   IfcFlowTerminal: 'Απόληξη δικτύου', IfcDistributionElement: 'Στοιχείο δικτύου', IfcPump: 'Αντλία',
   IfcTransportElement: 'Στοιχείο μεταφοράς', IfcReinforcingBar: 'Ράβδος οπλισμού', IfcGrid: 'Κάναβος',
   IfcBuildingElementPart: 'Τμήμα δομικού στοιχείου',
+  // δίκτυα (ΙΔΙΟΤ-ΔΙΚΤ-01)
+  IfcPipeFitting: 'Εξάρτημα σωλήνα', IfcDuctFitting: 'Εξάρτημα αεραγωγού', IfcValve: 'Βαλβίδα', IfcWasteTerminal: 'Σιφόνι', IfcStackTerminal: 'Απόληξη στήλης',
+  IfcDistributionChamberElement: 'Φρεάτιο', IfcTank: 'Δεξαμενή', IfcSpaceHeater: 'Θερμαντικό σώμα', IfcBoiler: 'Λέβητας', IfcFan: 'Ανεμιστήρας', IfcAirTerminal: 'Στόμιο αέρα',
+  IfcCableSegment: 'Καλώδιο', IfcCableFitting: 'Σύνδεσμος καλωδίου', IfcCableCarrierSegment: 'Όδευση καλωδίων', IfcCableCarrierFitting: 'Εξάρτημα όδευσης', IfcJunctionBox: 'Κουτί διακλάδωσης',
+  IfcOutlet: 'Πρίζα', IfcSwitchingDevice: 'Διακόπτης', IfcElectricDistributionBoard: 'Ηλεκτρικός πίνακας', IfcProtectiveDevice: 'Διάταξη προστασίας', IfcFlowMeter: 'Μετρητής',
+  IfcElectricAppliance: 'Ηλεκτρική συσκευή', IfcCommunicationsAppliance: 'Συσκευή δικτύου δεδομένων', IfcAudioVisualAppliance: 'Συσκευή εικόνας και ήχου', IfcAlarm: 'Συναγερμός',
+  IfcActuator: 'Ενεργοποιητής', IfcController: 'Ελεγκτής', IfcUnitaryControlElement: 'Πίνακας ελέγχου', IfcDiscreteAccessory: 'Παρελκόμενο',
+  // έδαφος και εκσκαφές
+  IfcEarthworksCut: 'Εκσκαφή', IfcEarthworksFill: 'Επίχωση', IfcCourse: 'Στρώση', IfcGeographicElement: 'Έδαφος',
 });
 
 /** Ελληνικό όνομα τιμής PredefinedType (μόνο όσες χρησιμεύουν στο έργο)· ό,τι άλλο δεν προστίθεται. */
@@ -29,6 +39,9 @@ export const ONOMATA_PREDEFINED = Object.freeze({
   FLOOR: 'Δάπεδο', BASESLAB: 'Πλάκα θεμελίωσης', ROOF: 'Δώμα', LANDING: 'Πλατύσκαλο', CEILING: 'Ψευδοροφή', CLADDING: 'Επένδυση όψης',
   FLOORING: 'Δάπεδο (επίστρωση)', INSULATION: 'Μόνωση', MEMBRANE: 'Μεμβράνη', SLEEVING: 'Περίβλημα', WRAPPING: 'Περιτύλιγμα',
   STANDARD: 'Κανονικός', PARTITIONING: 'Διαχωριστικός', SHEAR: 'Διατμητικός', RETAININGWALL: 'Τοίχος αντιστήριξης', PARAPET: 'Στηθαίο',
+  CONDUITSEGMENT: 'Σωλήνας', CABLETRAYSEGMENT: 'Σχάρα', CABLELADDERSEGMENT: 'Σκάλα καλωδίων', CONDUCTORSEGMENT: 'Αγωγός', GUTTER: 'Κανάλι',
+  BEND: 'Γωνία', JUNCTION: 'Διακλάδωση', CONNECTOR: 'Σύνδεσμος', INSPECTIONCHAMBER: 'Επίσκεψης', SUMP: 'Αντλιοστάσιο', FLOORTRAP: 'Δαπέδου',
+  CHECK: 'Αντεπιστροφής', TRENCH: 'Χαντάκι', BASE_EXCAVATION: 'Γενική', OVEREXCAVATION: 'Πρόσθετη', BACKFILL: 'Επανεπίχωση',
   MOLDING: 'Κορνίζα', SHUTTER: 'Παντζούρι', BEAM: 'Δοκός', COLUMN: 'Υποστύλωμα', POINTSOURCE: 'Σημειακή πηγή',
   // USERDEFINED / NOTDEFINED δεν έχουν όνομα επίτηδες: βγαίνει μόνο το όνομα της κλάσης
 });
@@ -60,11 +73,13 @@ const KATIGORIES = Object.freeze({
   Pile: 'Πάσσαλοι', Plate: 'Πλάκες συναρμολόγησης', Ramp: 'Ράμπες', RampFlight: 'Ράμπες', CurtainWall: 'Προσόψεις',
   BuildingElementProxy: 'Βοηθητικά στοιχεία', Site: 'Οικόπεδο', Building: 'Κτίριο', BuildingStorey: 'Όροφοι', Zone: 'Ζώνες',
   Furniture: 'Έπιπλα', SanitaryTerminal: 'Είδη υγιεινής', LightFixture: 'Φωτιστικά', ShadingDevice: 'Σκίαστρα',
+  PipeSegment: 'Σωλήνες', PipeFitting: 'Εξαρτήματα σωλήνων', DuctSegment: 'Αεραγωγοί', CableSegment: 'Καλώδια', CableCarrierSegment: 'Οδεύσεις καλωδίων',
+  DistributionChamberElement: 'Φρεάτια', EarthworksCut: 'Εκσκαφές', EarthworksFill: 'Επιχώσεις',
 });
 const PSET_QTO = /^(?:Pset|Qto)_([A-Za-z]+?)(?:Common|BaseQuantities)$/;
 
 /** Ομάδες του έργου (όχι του IFC): όνομα ομάδας → κατηγορία. */
-const OMADES_ERGOU = Object.freeze({ 'PGH_Χώρος_ακινήτου': 'Ακίνητο', 'Μοντέλο': 'Μοντέλο' });
+const OMADES_ERGOU = Object.freeze({ 'PGH_Χώρος_ακινήτου': 'Ακίνητο', 'Μοντέλο': 'Μοντέλο', ...OMADES_DIKTYON });
 /** Ονόματα ιδιοτήτων του έργου ανά ομάδα: «Κωδικός_ακινήτου» → «Κωδικός». */
 const IDIOTITES_ERGOU = Object.freeze({
   'PGH_Χώρος_ακινήτου': Object.freeze({ 'Κωδικός_ακινήτου': 'Κωδικός', 'Κατάσταση_πώλησης': 'Κατάσταση πώλησης' }),
@@ -92,6 +107,7 @@ WaterTight: ['Στεγανό', ''], Roof: ['Δώμα', ''], NumberOfRiser: ['Α�
   GrossCeilingArea: ['Μικτό εμβαδό οροφής', 'm²'], NetCeilingArea: ['Καθαρό εμβαδό οροφής', 'm²'], GrossFloorArea: ['Μικτό εμβαδό δαπέδου', 'm²'],
   NetFloorArea: ['Καθαρό εμβαδό δαπέδου', 'm²'], GrossWallArea: ['Μικτό εμβαδό τοίχων', 'm²'], NetWallArea: ['Καθαρό εμβαδό τοίχων', 'm²'],
   GrossVolume: ['Μικτός όγκος', 'm³'], NetVolume: ['Καθαρός όγκος', 'm³'], Volume: ['Όγκος', 'm³'], GrossWeight: ['Μικτό βάρος', 'kg'], NetWeight: ['Καθαρό βάρος', 'kg'],
+  GrossCrossSectionArea: ['Μικτό εμβαδό διατομής', 'm²'], NetCrossSectionArea: ['Καθαρό εμβαδό διατομής', 'm²'], UndisturbedVolume: ['Όγκος φυσικού εδάφους', 'm³'], LooseVolume: ['Όγκος χαλαρός', 'm³'], CompactedVolume: ['Όγκος συμπυκνωμένος', 'm³'],
   Count: ['Πλήθος', 'τεμ.'], ClearHeight: ['Καθαρό ύψος', 'm'], ClearWidth: ['Καθαρό πλάτος', 'm'], FinishCeilingHeight: ['Ύψος τελικής οροφής', 'm'], FinishFloorHeight: ['Ύψος τελικού δαπέδου', 'm'],
 });
 
@@ -109,7 +125,7 @@ const VASIKA = Object.freeze({ klasi: 'Κλάση IFC', onoma: 'Όνομα', typ
 export const KATIGORIA_VASIKA = 'Βασικά';
 
 /** Η ομάδα (Pset/Qto/έργου) είναι εσωτερική; Η ιδιότητα είναι εσωτερική; */
-export const einaiTexniki = (omada, onoma = '') => TEXNIKES_OMADES.test(String(omada)) || TEXNIKES_IDIOTITES.has(String(onoma));
+export const einaiTexniki = (omada, onoma = '') => TEXNIKES_OMADES.test(String(omada)) || TEXNIKES_IDIOTITES.has(String(onoma)) || einaiTexnikiDiktyou(String(omada), String(onoma));
 
 /**
  * Το εμφανιζόμενο όνομα μιας ιδιότητας από τη διαδρομή της.
@@ -127,7 +143,7 @@ export function onomaIdiotitas(diadromi) {
   const texniko = einaiTexniki(omada, onoma);
   const m = PSET_QTO.exec(omada);
   const kat = OMADES_ERGOU[omada] ?? (m ? KATIGORIES[m[1]] : undefined);
-  const idi = IDIOTITES_ERGOU[omada]?.[onoma] ?? (m || omada === 'Μοντέλο' ? ONOMATA_IDIOTITON[onoma]?.[0] : undefined);
+  const idi = IDIOTITES_ERGOU[omada]?.[onoma] ?? onomaDiktyou(omada, onoma) ?? (m || omada === 'Μοντέλο' ? ONOMATA_IDIOTITON[onoma]?.[0] : undefined);
   const monada = m && ONOMATA_IDIOTITON[onoma] ? ONOMATA_IDIOTITON[onoma][1] : '';
   // μετάφραση = γνωστή κατηγορία ΚΑΙ γνωστή ιδιότητα· αλλιώς όλο το όνομα του IFC στα «Λοιπά»
   if (kat && (idi || omada === 'Μοντέλο' || OMADES_ERGOU[omada])) {
