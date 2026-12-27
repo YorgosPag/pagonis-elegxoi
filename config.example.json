@@ -9,6 +9,7 @@
       "sxedia": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΧΕΔΙΑ_ΑΔΕΙΑΣ>",
       "sxedia_dwg": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΧΕΔΙΑ_DWG>",
       "xiliosta": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΧΙΛΙΟΣΤΑ>/xiliosta.json",
+      "statika": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΤΑΤΙΚΑ>/statika.json",
       "glb_klasi": {
         "ifc": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/<ΜΟΝΤΕΛΟ>.ifc",
         "python": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/.venv/Scripts/python.exe",
