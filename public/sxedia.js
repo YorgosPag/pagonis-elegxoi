@@ -1,8 +1,8 @@
 // Σελίδα «Σχέδια άδειας»: η λίστα (κατάλογος ελέγχου της άδειας), τα στοιχεία του σχεδίου και η εκτύπωση του φύλλου.
 // Τα κομμάτια (γραμμή λίστας, σήμα, στοιχεία, εκτύπωση) τα χρησιμοποιεί και η σελίδα «Λεπτομέρειες» (leptomereies.js).
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από το ευρετήριο γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
-import { KATASTASEIS_KATASKEVIS, katastasiKataskevis } from './leptomereies-koina.js';
-import { KATASTASEIS_MONTELOU } from './leptomereies-simansi.js';
+import { imerominiaKeimeno as imerominia } from './leptomereies-koina.js';
+import { KATASTASEIS_FYLLOU, KATASTASEIS_MONTELOU, katastasiFyllou, simeiosiMontelou } from './leptomereies-simansi.js';
 import { KATASTASEIS, metrisi, omades, tisAdeias } from './sxedia-koina.js';
 
 /**
@@ -25,9 +25,6 @@ export function st(doc, tag, klasi, keimeno) {
   return e;
 }
 
-/** «2026-01-31» → «31/01/2026». */
-export const imerominia = s => (s ? s.split('-').reverse().join('/') : '');
-
 /** Σήμα κατάστασης από { etiketa, sima }. */
 export const sima = (doc, k) => st(doc, 'span', `k-sima k-sima--${k.sima}`, k.etiketa);
 
@@ -35,10 +32,12 @@ export const sima = (doc, k) => st(doc, 'span', `k-sima k-sima--${k.sima}`, k.et
  * Τα σήματα ενός σχεδίου για συνεργείο: η κατάστασή του πάντα· το μοντέλο όταν είναι γνωστό και υπάρχει κάτι να προσέξει κανείς
  * (olokliro: και όταν όλα είναι εντάξει).
  */
-export const simataKataskevis = (doc, s, montelo, olokliro) => [
-  sima(doc, KATASTASEIS_KATASKEVIS[katastasiKataskevis(s)]),
-  ...(s.arxeio && montelo && (olokliro || montelo === 'allaxe') ? [sima(doc, KATASTASEIS_MONTELOU[montelo])] : []),
-];
+export function simataKataskevis(doc, s, montelo, olokliro) {
+  const k = katastasiFyllou(s, montelo), prosoxi = montelo === 'allaxe' && k !== 'egkrisi_palio';   // εκεί το λέει ήδη η κατάσταση
+  const simeiosi = simeiosiMontelou(s, montelo);
+  return [KATASTASEIS_FYLLOU[k], s.arxeio && montelo && (olokliro || prosoxi) && KATASTASEIS_MONTELOU[montelo], simeiosi && { etiketa: simeiosi, sima: 'pliroforia' }]
+    .filter(Boolean).map(x => sima(doc, x));
+}
 
 /** Τα στοιχεία ενός σχεδίου ως ζεύγη [ετικέτα, τιμή], μόνο όσα υπάρχουν. */
 export const stoixeia = s => [

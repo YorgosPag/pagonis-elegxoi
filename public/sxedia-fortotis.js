@@ -11,7 +11,7 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { SELIDA_LEPTOMEREION } from './leptomereies.js';
-import { aitiaArnisisKataskevis } from './leptomereies-koina.js';
+import { aitiaArnisisKataskevis, sxedioGiaApotypoma } from './leptomereies-koina.js';
 import { elegxosMontelou, meSimansi } from './leptomereies-simansi.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
@@ -229,6 +229,8 @@ function stise(db, E) {
       if (arxiko === null) throw new Error('δεν υπάρχει στη βάση');
       const aitia = aitiaArnisisSvg(arxiko) ?? (s.kataskevi ? aitiaArnisisKataskevis(arxiko, s) : null);
       if (aitia) throw new Error(aitia);
+      if (s.kataskevi?.apotypoma && await sha256Keimenou(sxedioGiaApotypoma(arxiko, s)) !== s.kataskevi.apotypoma) throw new Error('το αποτύπωμα του σχεδίου δεν είναι αυτό του ευρετηρίου');
+      if (afti !== seira) return;
       if (montelo) SELIDA.titlosSxediou($('titlos'), s, montelo);
       const f = await zografise(s, arxiko, montelo);
       if (afti !== seira) return;
@@ -263,10 +265,12 @@ function stise(db, E) {
   /**
    * Ισχύει ακόμη ό,τι δείχνει η σελίδα; Από το ευρετήριο πρώτα μόνο το αποτύπωμα (λίγα bytes), ολόκληρο αν άλλαξε και δεν το έχουμε ήδη·
    * τα κτίρια του 3D από λήψη μετά τη `meta`, το πολύ `fresko` παλιά. orio: πόσο περιμένει κάθε βήμα. isxyei: τον χρειάζεται ακόμη κάποιος;
+   * giaXarti: το αποτύπωμα διαβάζεται και τελευταίο, μετά το 3D.
    * → true αν το ανοιχτό φύλλο έμεινε όπως το βλέπει ο χρήστης· αλλιώς το ξανανοίγει. Σφάλμα = δεν ξέρουμε.
    */
-  async function xanadiavase({ meta = elaxisti, fresko, orio = xorisOrio, isxyei = () => true }) {
-    const stis = Date.now(), sha = (await orio(ORIO_SYNDESIS_MS, get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}/sha`)))).val() ?? null;
+  async function xanadiavase({ meta = elaxisti, fresko, orio = xorisOrio, isxyei = () => true, giaXarti = false }) {
+    const shaTora = async () => (await orio(ORIO_SYNDESIS_MS, get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}/sha`)))).val() ?? null;
+    const stis = Date.now(), sha = await shaTora();
     if (!isxyei()) return false;
     if (sha !== E.sha) {
       const neo = katevasmeno.sha === sha ? katevasmeno : await orio(ORIO_EURETIRIOU_MS, neoEuretirio());
@@ -280,7 +284,7 @@ function stise(db, E) {
         L.trexon(parametroi().get('sxedio'));
         simataListas();
       }
-      if (neo.sha !== sha) return xanadiavase({ meta, fresko, orio, isxyei });   // άλλαξε κι άλλο όσο κατέβαινε
+      if (neo.sha !== sha) return xanadiavase({ meta, fresko, orio, isxyei, giaXarti });   // άλλαξε κι άλλο όσο κατέβαινε
     } else E.stis = stis;
     // αν ανοίγει κάποιο σχέδιο, πρώτα να ανοίξει· ΠΡΙΝ από τα ktiria, γιατί το πρώτο φύλλο συνεργείου τα ζητά ανοίγοντας
     await orio(ORIO_EURETIRIOU_MS, anoigma);
@@ -293,7 +297,9 @@ function stise(db, E) {
     if (!isxyei()) return false;
     // φύλλο συνεργείου δεν επιβεβαιώνεται χωρίς το 3D, ό,τι κι αν γράφει. Έργο χωρίς 3D στη βάση έχει απαντήσει: εκεί το k υπάρχει
     if (!k && anoixto?.montelo) throw new Error('το ευρετήριο του 3D δεν διαβάστηκε');
-    return await xananoixeAn(s => ypografi(s, katastasiMontelou(s, k?.timi)) !== ypografi(anoixto.s, anoixto.montelo), orio) && idio;
+    if (!await xananoixeAn(s => ypografi(s, katastasiMontelou(s, k?.timi)) !== ypografi(anoixto.s, anoixto.montelo), orio) || !idio) return false;
+    // τελευταίο πριν από το χαρτί, ξανά το αποτύπωμα του ευρετηρίου: ανάκληση που έγινε όσο κατέβαινε το 3D
+    return !giaXarti || await shaTora() === sha || xanadiavase({ meta, fresko, orio, isxyei, giaXarti });
   }
   function epivevaiothike() {
     elegxos++;   // όποιος ήσυχος έλεγχος τρέχει ακόμη δεν χρειάζεται
@@ -347,7 +353,7 @@ function stise(db, E) {
       let aftos, idio;
       do {
         aftos = elegxos;
-        idio = await xanadiavase({ meta: patima, fresko: 0, orio: mexri });
+        idio = await xanadiavase({ meta: patima, fresko: 0, orio: mexri, giaXarti: true });
       } while (idio && afti === seira && aftos !== elegxos);   // άρχισε και νεότερος: το κινητό ίσως κοιμήθηκε αφού διαβάσαμε
       if (aftos === elegxos) epivevaiothike();
       if (!idio) return null;
