@@ -230,6 +230,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.equal(timi('HSYXIA_MS'), 30_000);
     assert.ok(timi('ANAMONI_MS') > timi('HSYXIA_MS') && timi('ANAMONI_MS') < 60_000);
     assert.equal(timi('XANA_MS'), 600_000);
+    assert.equal(timi('ORIO_MELLONTOS_MS'), 120_000);
     assert.match(readFileSync(join(REPO, 'scripts/egkatastasi.ps1'), 'utf8'), /\/SC MINUTE \/MO 1 /);
   });
 
@@ -267,6 +268,37 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.equal(t.gyros().kodikos, 0);
     assert.deepEqual(t.kliseis(), DED);
     assert.ok(JSON.parse(readFileSync(t.p('vasi_erga_dokimi.json'), 'utf8')).ergo.includes(`"n":${n}`));
+  });
+
+  test('ΣΥΓΧ-ΡΟΛΟΙ-01: αρχείο με ώρα στο μέλλον → ανεβαίνει στον ίδιο γύρο, μετά την ησυχία, με μία γραμμή στο ιστορικό', () => {
+    const t = anevasmeno(), grammes = () => t.istoriko().filter(x => /ώρα αρχείου στο μέλλον/.test(x));
+    const mellon = lepta => { const x = Date.now() / 1000 + lepta * 60; utimesSync(t.p('ergo/katopsi.js'), x, x); };
+    t.dedomena(2); t.palia(); mellon(180);
+    const arxi = Date.now(), r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.ok(Date.now() - arxi >= 900, 'περίμενε την ησυχία');
+    assert.deepEqual(t.kliseis(), DED);
+    assert.equal(grammes().length, 1);
+    assert.match(grammes()[0], /⚠ \[dokimi\] katopsi\.js: ώρα αρχείου στο μέλλον κατά (3 ώρες|2 ώρες και 59 λεπτά),/);
+    assert.match(t.istoriko().at(-1), /✓ \[dokimi\] ανέβηκαν: δεδομένα \(.*\), \d+'' μετά την τελευταία αλλαγή\./, 'όχι αρνητικός χρόνος');
+
+    // η ώρα του είναι ακόμη στο μέλλον: ούτε οι επόμενοι γύροι ούτε νέο ανέβασμα άλλου αρχείου ξαναγράφουν τη γραμμή
+    t.gyros(); assert.deepEqual(t.kliseis(), []);
+    const ergoJs = readFileSync(t.p('ergo/ergo.js'), 'utf8');
+    writeFileSync(t.p('ergo/ergo.js'), ergoJs.replace('"n":2', '"n":3'));
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), DED);
+    assert.equal(grammes().length, 1);
+  });
+
+  test('ΣΥΓΧ-ΡΟΛΟΙ-01: γύρος που δεν προλαβαίνει την ησυχία → τίποτα δεν ανεβαίνει, και η γραμμή δεν επαναλαμβάνεται', () => {
+    const t = anevasmeno({ HSYXIA_MS: '30_000', ANAMONI_MS: '300' });
+    t.dedomena(2); t.palia();
+    const x = Date.now() / 1000 + 180 * 60; utimesSync(t.p('ergo/katopsi.js'), x, x);
+    for (let i = 0; i < 3; i++) assert.match(t.gyros().exodos, /αλλάζουν ακόμη· επόμενος γύρος σε 1 λεπτό/);
+    assert.deepEqual(t.kliseis(), []);
+    assert.equal(t.istoriko().filter(l => /ώρα αρχείου στο μέλλον/.test(l)).length, 1, 'μία γραμμή, και όταν ο γύρος τα παρατά στην αναμονή');
+    assert.notEqual(t.k().dedomena, undefined, 'η υπόλοιπη κατάσταση μένει');
   });
 
   test('μισογραμμένο ergo.js που διορθώνεται σε λίγο → κανένα σφάλμα πουθενά', async () => {
