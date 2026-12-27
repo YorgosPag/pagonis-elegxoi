@@ -5,6 +5,7 @@
 // Τι θέλει το φύλλο, σε ένα <path> ανά κομμάτι, με όλο το κλειστό περίγραμμά του (d μόνο με M, L, Z, χωρίς transform στο ίδιο ή σε γονικό):
 //   data-onoma (υποχρεωτικό), data-yliko, data-paxos (αριθμός σε mm), data-simeiosi (π.χ. «εκκρεμεί στατικός»), data-ifc (GlobalId).
 // Ό,τι δεν είναι έτσι το αγνοεί, και φύλλο χωρίς γνωρίσματα δουλεύει όπως πριν.
+import { KLEISIMO_MS } from './leptomereies-plirofories.js';
 import { rizaSvg, viewBoxSvg } from './sxedia-koina.js';
 import { st } from './sxedia.js';
 import { ypodeixi } from './v3/ypodeixi.js';
@@ -30,7 +31,8 @@ function idiotites(s) {
   for (const [, k, a, b] of s.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) o.set(k, a ?? b);
   return o;
 }
-const keimeno = v => { const t = apoXml(v ?? '').replace(/\s+/g, ' ').trim(); return t && t.length <= ORIO_KEIMENOY ? t : null; };
+/** Μεγάλο κείμενο κόβεται με «…», δεν χάνεται: πάχος χωρίς τη σημείωσή του («εκκρεμεί στατικός») θα διαβαζόταν ως οριστικό. */
+const keimeno = v => { const t = [...apoXml(v ?? '').replace(/\s+/g, ' ').trim()]; return (t.length > ORIO_KEIMENOY ? `${t.slice(0, ORIO_KEIMENOY - 1).join('').trimEnd()}…` : t.join('')) || null; };
 
 /** Οι κορυφές ενός d με απόλυτα M, L, Z, ανά κλειστό κομμάτι: [[[x, y], …], …]. null = γράφει κάτι άλλο. */
 export function daktylioi(d) {
@@ -48,11 +50,20 @@ export function daktylioi(d) {
 }
 
 const akmes = r => r.map((p, i) => [p, r[(i + 1) % r.length]]);
-/** Μέσο πλάτος του μεγαλύτερου κομματιού (2 · εμβαδό / περίμετρος): για μια στρώση είναι το πάχος της πάνω στο χαρτί. */
+/** Μέσα στο σχήμα, με τον κανόνα evenodd: οι τρύπες μένουν έξω. */
+const mesa = (R, [x, y]) => R.flatMap(akmes).filter(([a, b]) => (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])).length % 2 === 1;
+/**
+ * Μέσο πλάτος: 2 · καθαρό εμβαδό / όλη η περίμετρος, με τις τρύπες. Για μια στρώση είναι το πάχος της πάνω στο χαρτί, και όταν κλείνει
+ * γύρω από κάτι (μεμβράνη γύρω από κολόνα).
+ */
 function mesoPlatos(R) {
-  const [emvado, perimetros] = R.map(r => [Math.abs(akmes(r).reduce((n, [a, b]) => n + a[0] * b[1] - b[0] * a[1], 0)) / 2, akmes(r).reduce((n, [a, b]) => n + Math.hypot(b[0] - a[0], b[1] - a[1]), 0)])
-    .sort((a, b) => b[0] - a[0])[0];
-  return perimetros > 0 ? 2 * emvado / perimetros : 0;
+  let emvado = 0, perimetros = 0;
+  for (const r of R) {
+    const trypa = R.filter(q => q !== r && mesa([q], r[0])).length % 2;
+    emvado += (trypa ? -1 : 1) * Math.abs(akmes(r).reduce((n, [a, b]) => n + a[0] * b[1] - b[0] * a[1], 0)) / 2;
+    perimetros += akmes(r).reduce((n, [a, b]) => n + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+  }
+  return perimetros > 0 ? Math.max(0, 2 * emvado / perimetros) : 0;
 }
 
 /**
@@ -79,42 +90,52 @@ export function stoixeiaSvg(svg) {
   return S;
 }
 
-/** Μέσα στο σχήμα, με τον κανόνα evenodd: οι τρύπες μένουν έξω. */
-const mesa = (R, [x, y]) => R.flatMap(akmes).filter(([a, b]) => (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])).length % 2 === 1;
-function apostasi(R, p) {
-  if (mesa(R, p)) return 0;
-  return R.flatMap(akmes).reduce((n, [a, b]) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], m = dx * dx + dy * dy, t = m ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / m)) : 0;
-    return Math.min(n, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy));
-  }, Infinity);
-}
+/** Το σημείο του περιγράμματος που είναι πιο κοντά στο p, και η απόστασή του: { q, a } */
+const kontinotero = (R, p) => R.flatMap(akmes).reduce((n, [a, b]) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], m = dx * dx + dy * dy, t = m ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / m)) : 0;
+  const q = [a[0] + t * dx, a[1] + t * dy], apostasi = Math.hypot(p[0] - q[0], p[1] - q[1]);
+  return apostasi < n.a ? { q, a: apostasi } : n;
+}, { q: null, a: Infinity });
 const konta = ([x0, y0, x1, y1], [x, y], r) => x >= x0 - r && x <= x1 + r && y >= y0 - r && y <= y1 + r;
 
+/** Αυτό που φαίνεται στο p: το τελευταίο που ζωγραφίστηκε. */
+const orato = (S, p) => S.findLast(s => konta(s.kouti, p, 0) && mesa(s.R, p)) ?? null;
+
 /**
- * Το στοιχείο στο σημείο p, ή null. Πρώτα η πιο κοντινή λεπτή στρώση μέσα στην ανοχή, αλλιώς αυτό που φαίνεται: το τελευταίο που
- * ζωγραφίστηκε. anoxi: σε μονάδες φύλλου.
+ * Το στοιχείο στο σημείο p, ή null. anoxi: σε μονάδες φύλλου. Κερδίζει αυτό που φαίνεται στο p, εκτός αν δίπλα του υπάρχει λεπτή στρώση
+ * που δεν πετυχαίνεται αλλιώς. Τι παίρνει εκείνη από τον γείτονά της: ως την ανοχή μετρημένη από τον άξονά της, και ποτέ πάνω από το ένα
+ * τέταρτό του, ώστε κάθε στρώση να πιάνεται τουλάχιστον στο μεσαίο μισό της. Σε κενό παίρνει όλη την ανοχή. Στρώση που εκεί δίπλα τη
+ * σκεπάζει κάτι ζωγραφισμένο μετά δεν παίρνει τίποτα.
  */
 export function vresStoixeio(S, p, anoxi) {
-  let lepto = null, kontinotero = Infinity;
+  const edo = orato(S, p);
+  let lepto = null, min = Infinity;
   for (const s of S) {
-    if (s.platos >= 2 * anoxi || !konta(s.kouti, p, anoxi)) continue;
-    const a = apostasi(s.R, p);
-    if (a <= anoxi && a <= kontinotero) { lepto = s; kontinotero = a; }
+    const orio = edo ? Math.min(anoxi - s.platos / 2, edo.platos / 4) : anoxi;
+    if (s.platos >= Math.min(2 * anoxi, edo?.platos ?? Infinity) || !konta(s.kouti, p, orio) || mesa(s.R, p)) continue;
+    const { q, a } = kontinotero(s.R, p), vathos = s.platos / 4 / a;
+    if (a <= orio && a <= min && (!a || orato(S, [q[0] + (q[0] - p[0]) * vathos, q[1] + (q[1] - p[1]) * vathos]) === s)) { lepto = s; min = a; }
   }
-  return lepto ?? S.findLast(s => konta(s.kouti, p, 0) && mesa(s.R, p)) ?? null;
+  return lepto ?? edo;
 }
 
 /** Ένα σημείο του στοιχείου που φαίνεται μέσα στο παράθυρο [x0, y0, x1, y1], ή null: για το πληκτρολόγιο, που δεν έχει δείκτη. */
 export function simeioMesa({ R, kouti }, [x0, y0, x1, y1]) {
-  const a = Math.max(kouti[0], x0), b = Math.min(kouti[2], x1), pano = Math.max(kouti[1], y0), kato = Math.min(kouti[3], y1), y = (pano + kato) / 2;
+  const a = Math.max(kouti[0], x0), b = Math.min(kouti[2], x1), pano = Math.max(kouti[1], y0), kato = Math.min(kouti[3], y1);
   if (a >= b || pano >= kato) return null;
-  const x = R.flatMap(akmes).filter(([p, q]) => (p[1] > y) !== (q[1] > y)).map(([p, q]) => p[0] + (y - p[1]) * (q[0] - p[0]) / (q[1] - p[1])).sort((p, q) => p - q);
-  let platitero = null;
-  for (let i = 0; i + 1 < x.length; i += 2) {
-    const m = [Math.max(x[i], a), Math.min(x[i + 1], b)];
-    if (m[1] > m[0] && (!platitero || m[1] - m[0] > platitero[1] - platitero[0])) platitero = m;
+  // στη μέση, και αν εκεί δεν έχει υλικό (σχήμα Γ, δύο κομμάτια) στη μέση κάθε ζώνης ανάμεσα σε δύο κορυφές, από την πιο ψηλή ζώνη
+  const Y = [pano, ...R.flat().map(p => p[1]).filter(y => y > pano && y < kato), kato].sort((p, q) => p - q);
+  const zones = Y.slice(1).map((y, i) => [y - Y[i], (y + Y[i]) / 2]).filter(([ypsos]) => ypsos > 0).sort((p, q) => q[0] - p[0]);
+  for (const y of [(pano + kato) / 2, ...zones.map(z => z[1])]) {
+    const x = R.flatMap(akmes).filter(([p, q]) => (p[1] > y) !== (q[1] > y)).map(([p, q]) => p[0] + (y - p[1]) * (q[0] - p[0]) / (q[1] - p[1])).sort((p, q) => p - q);
+    let platitero = null;
+    for (let i = 0; i + 1 < x.length; i += 2) {
+      const m = [Math.max(x[i], a), Math.min(x[i + 1], b)];
+      if (m[1] > m[0] && (!platitero || m[1] - m[0] > platitero[1] - platitero[0])) platitero = m;
+    }
+    if (platitero) return [(platitero[0] + platitero[1]) / 2, y];
   }
-  return platitero && [(platitero[0] + platitero[1]) / 2, y];
+  return null;
 }
 
 const arithmos = v => String(v).replace('.', ',');
@@ -126,13 +147,15 @@ const PLIKTRA_KEIMENO = ' Τελεία και κόμμα: επόμενο και 
 
 /**
  * Συνδέει το πέρασμα με το φύλλο: ποντίκι (τονισμός αμέσως, ετικέτα μετά από INFO_MS ακινησίας), άγγιγμα, και πληκτρολόγιο με τελεία και
- * κόμμα. WCAG 1.4.13: κλείνει με Esc, μένει όσο ο δείκτης είναι πάνω στην ετικέτα. Δεν σταματά κανένα συμβάν του προβολέα, και σβήνει
- * μόλις το φύλλο κουνηθεί ή αλλάξει μέγεθος. → { fyllo(svg | null) }
+ * κόμμα. WCAG 1.4.13: κλείνει με Esc, προλαβαίνει να τη φτάσει ο δείκτης, και μένει όσο είναι πάνω της. Δεν σταματά κανένα συμβάν του
+ * προβολέα, και σβήνει μόλις το φύλλο κουνηθεί ή αλλάξει μέγεθος. → { fyllo(svg | null) }
  */
 export function pliroforiesFyllou(skini, img) {
   const doc = skini.ownerDocument, win = doc.defaultView, arxikiEtiketa = skini.getAttribute('aria-label') ?? '';
   let S = [], vb = null, etiketa = null, tonismos = null, foni = null;
-  let trexon = null, kleisto = null, thesi = null, xronos = 0, kare = 0, pliktro = false, afi = null;   // kleisto: ό,τι έκλεισε με Esc, ώσπου να αλλάξει στοιχείο
+  let trexon = null, kleisto = null, xronos = 0, kare = 0, pliktro = false, afi = null;   // kleisto: ό,τι έκλεισε με Esc, ώσπου να αλλάξει στοιχείο
+  let thesi = null, stinEtiketa = false;   // ο δείκτης: { x, y, mesa: πάνω στο φύλλο }
+  let telos = 0, pioKonta = Infinity;      // προθεσμία της ετικέτας που άφησε ο δείκτης, και πόσο κοντά της έφτασε από τότε
 
   /** Όσα χρειάζονται μόνο σε φύλλο με ονόματα: φτιάχνονται με το πρώτο. */
   function etoimase() {
@@ -148,8 +171,10 @@ export function pliroforiesFyllou(skini, img) {
     foni.setAttribute('role', 'status');
     doc.body.append(foni);
   }
+  function kratise() { win.clearTimeout(telos); telos = 0; pioKonta = Infinity; }
   function krypse() {
     win.clearTimeout(xronos);
+    kratise();
     trexon = null; pliktro = false;
     if (!tonismos) return;
     tonismos.style.display = 'none';
@@ -179,34 +204,48 @@ export function pliroforiesFyllou(skini, img) {
   }
   function kinisi() {
     kare = 0;
-    if (!S.length || !thesi) return;
-    const s = vres(...thesi, ANOXI_PX.mouse);
+    if (!S.length || !thesi || stinEtiketa) return;
+    const { x, y, mesa: mesaSto } = thesi, s = mesaSto ? vres(x, y, ANOXI_PX.mouse) : null;
     if (s !== kleisto) kleisto = null;
-    if (s === trexon && (anoixti() || pliktro)) return;
+    if (anoixti()) { if (s === trexon) kratise(); else afise(x, y); return; }
     if (s !== trexon || !s) krypse();
+    if (!mesaSto) thesi = null;
     if (!s || s === kleisto) return;
     if (s !== trexon) tonise(s);
     win.clearTimeout(xronos);
-    xronos = win.setTimeout(() => { if (trexon === s && thesi) grapse(s, ...thesi); }, INFO_MS);
+    xronos = win.setTimeout(() => { if (trexon === s && thesi) grapse(s, thesi.x, thesi.y); }, INFO_MS);
   }
-  function panoStinEtiketa(e) {
-    if (!anoixti()) return false;
+  function apoEtiketa(x, y) {
     const r = etiketa.stoixeio.getBoundingClientRect();
-    return e.clientX >= r.left - 2 && e.clientX <= r.right + 2 && e.clientY >= r.top - 2 && e.clientY <= r.bottom + 2;
+    return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+  }
+  /**
+   * Ο δείκτης άφησε το στοιχείο της ανοιχτής ετικέτας. Ετικέτα και τονισμός μένουν μαζί, για το ίδιο στοιχείο, KLEISIMO_MS ακόμη· όσο ο
+   * δείκτης την πλησιάζει η προθεσμία ξαναρχίζει. Μετά φαίνεται ό,τι είναι τότε κάτω από τον δείκτη, ακόμη κι αν δεν ξανακουνηθεί.
+   */
+  function afise(x, y) {
+    const a = apoEtiketa(x, y);
+    if (telos && a >= pioKonta) return;
+    kratise();
+    pioKonta = a;
+    telos = win.setTimeout(() => { krypse(); kinisi(); }, KLEISIMO_MS);
   }
 
   // σε όλο το έγγραφο: η ετικέτα μπορεί να βγαίνει έξω από το πλαίσιο του φύλλου, και ο δείκτης πάνω της την κρατά ανοιχτή
   doc.addEventListener('pointermove', e => {
     if (!S.length || e.pointerType === 'touch') return;
     if (e.buttons) { thesi = null; krypse(); return; }   // σύρσιμο
-    if (panoStinEtiketa(e)) return;
-    if (!skini.contains(e.target)) { if (thesi) { thesi = null; krypse(); } return; }
-    thesi = [e.clientX, e.clientY];
+    stinEtiketa = anoixti() && apoEtiketa(e.clientX, e.clientY) <= 2;
+    if (stinEtiketa) { kratise(); return; }
+    const mesaSto = skini.contains(e.target);
+    if (!mesaSto && !thesi) return;
+    thesi = { x: e.clientX, y: e.clientY, mesa: mesaSto };
     if (!kare) kare = win.requestAnimationFrame(kinisi);
   });
   doc.documentElement.addEventListener('pointerleave', e => { if (thesi && e.pointerType !== 'touch') { thesi = null; krypse(); } });
   skini.addEventListener('pointerdown', e => {
-    afi = S.length && e.pointerType === 'touch' && e.isPrimary && !afi ? { id: e.pointerId, x: e.clientX, y: e.clientY, stis: e.timeStamp } : null;   // δεύτερο δάχτυλο: τσίμπημα
+    if (e.pointerType !== 'mouse') thesi = null;   // δάχτυλο, και γραφίδα που δεν αιωρείται: δείχνουν με χτύπημα
+    afi = S.length && e.pointerType !== 'mouse' && e.isPrimary && !afi ? { id: e.pointerId, x: e.clientX, y: e.clientY, stis: e.timeStamp } : null;   // δεύτερο δάχτυλο: τσίμπημα
   });
   skini.addEventListener('pointerup', e => {
     const a = afi;
@@ -218,7 +257,7 @@ export function pliroforiesFyllou(skini, img) {
   });
   skini.addEventListener('pointercancel', () => { afi = null; });
   doc.addEventListener('pointerdown', e => { if (!skini.contains(e.target)) krypse(); });
-  doc.addEventListener('keydown', e => { if (e.key === 'Escape' && trexon) { kleisto = trexon; krypse(); } });
+  doc.addEventListener('keydown', e => { if (e.key === 'Escape' && trexon) { e.preventDefault(); kleisto = trexon; krypse(); } });
   let teleftaio = null;   // από πού συνεχίζει το πληκτρολόγιο, και μετά από ζουμ
   skini.addEventListener('keydown', e => {
     const vima = PLIKTRA[e.key];

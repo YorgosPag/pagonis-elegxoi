@@ -31,15 +31,15 @@
   #lista{scroll-padding-top:var(--touch)}
 }
 /* Πληροφορίες στο πέρασμα του δείκτη (ADR-0029): μικρό παράθυρο ανά γραμμή (leptomereies-plirofories.js), και όνομα στοιχείου πάνω στο
-   φύλλο (leptomereies-stoixeia.js). Το κουμπί «i» μόνο όπου δεν υπάρχει ποντίκι: αλλού αρκούν ο δείκτης και η εστίαση. */
-.lp-parathyro{position:fixed;z-index:40;width:min(300px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:hidden;padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:var(--fs-xs);line-height:1.4;box-shadow:var(--sk-3)}
+   φύλλο (leptomereies-stoixeia.js). Το κουμπί «i» όπου υπάρχει οθόνη αφής, και δίπλα σε ποντίκι: αλλού αρκούν ο δείκτης και η εστίαση. */
+.lp-parathyro{position:fixed;z-index:40;width:min(300px,calc(100vw - 8px));max-height:calc(100dvh - var(--kelyfos-ypsos) - 8px);overflow:auto;padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:var(--fs-xs);line-height:1.4;box-shadow:var(--sk-3)}
 .lp-parathyro[hidden]{display:none}
 .lp-parathyro-titlos{display:flex;flex-direction:column;margin:0 0 var(--sp-2);font-size:var(--fs-sm);overflow-wrap:anywhere}
 .lp-parathyro .lp-simata,.lp-parathyro .sx-stoixeia{padding:0}
 .lp-parathyro .sx-stoixeia{flex-direction:column;margin-top:var(--sp-2)}
 .lp-mikrografia{display:block;width:100%;margin-top:var(--sp-2);border:1px solid var(--line);background:var(--white)}
-.lp-info{display:none;grid-area:1/2;min-width:var(--touch);border-radius:var(--r-pill);font-family:var(--font-head)}
-@media (hover:none){.lp-info{display:inline-flex}}
+.lp-info{display:none;position:relative;grid-area:1/2;min-width:var(--touch);border-radius:var(--r-pill);font-family:var(--font-head)}
+@media (hover:none),(any-pointer:coarse){.lp-info{display:inline-flex}}
 .lp-foni{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lp-tonismos{position:absolute;pointer-events:none}
 .lp-tonismos path{fill:var(--sky);fill-opacity:.2;fill-rule:evenodd;stroke:var(--sea-sel-line);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}

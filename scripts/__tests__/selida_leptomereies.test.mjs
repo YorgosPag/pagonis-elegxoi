@@ -650,14 +650,21 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     const origin = await s.trexe('return location.origin;');
     await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=t1` });
     await s.perimene(`location.pathname === '/leptomereies.html' && document.getElementById('fyllo')?.hidden === false && !!document.querySelector('.lp-tonismos')`, 'το φύλλο με τα ονόματά του');
-    const [x, y] = await s.trexe(`const r = document.getElementById('fyllo').getBoundingClientRect(); return [r.left + r.width * 185 / 420, r.top + r.height * 130 / 297];`);
+    const [x, y] = await s.trexe(`const r = document.getElementById('fyllo').getBoundingClientRect(); return [r.left + r.width * 213 / 420, r.top + r.height * 130 / 297];`);   // λίγο πριν από τη δεξιά άκρη του
     await pontiki(x, y);
     await s.perimene(anoixto('.lp-ypodeixi'), 'το όνομα του στοιχείου');
     assert.deepEqual(await s.trexe(`return [...document.querySelector('.lp-ypodeixi').children].map(e => e.textContent);`), ['Τοίχος δοκιμής', 'Πάχος 250 mm']);
     assert.deepEqual(await s.trexe(`const k = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
       return [k('.lp-tonismos').join() === k('#fyllo').join(), document.querySelectorAll('#skini path[data-onoma]').length];`), [true, 0], 'ο τονισμός ακριβώς πάνω στην εικόνα, και το SVG έξω από τη σελίδα');
+    const [ex, ey] = await s.trexe(`const r = document.querySelector('.lp-ypodeixi').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];`);
+    for (let i = 1; i <= 20; i++) await pontiki(x + (ex - x) * i / 20, y + (ey - y) * i / 20);
+    assert.equal(await s.trexe(`await new Promise(r => setTimeout(r, 600)); return document.querySelector('.lp-ypodeixi').hidden;`), false, 'ο δείκτης βγήκε από τον τοίχο και έφτασε στην ετικέτα: μένει');
     await pliktro('Escape', 27);
     assert.equal(await s.trexe(`return document.querySelector('.lp-ypodeixi').hidden;`), true, 'Esc');
+
+    // κουμπί «i», όπως σε οθόνη αφής: το κρυφό κείμενό του ανήκει στο ίδιο το κουμπί, αλλιώς μεγαλώνει τη σελίδα
+    assert.equal(await s.trexe(`const b = [...document.querySelectorAll('.lp-info')]; for (const x of b) x.style.display = 'inline-flex';
+      const ok = b.length === 2 && b.every(x => x.querySelector('.lp-foni').offsetParent === x); for (const x of b) x.style.display = ''; return ok;`), true);
 
     // λίστα: άλλο φύλλο, που δεν έχει ανοίξει ποτέ: στοιχεία χωρίς εικόνα και χωρίς λήψη
     const [lx, ly] = await s.trexe(`const r = document.querySelector('#lista a[href*="sxedio=t2"]').getBoundingClientRect(); return [r.left + 20, r.top + 10];`);

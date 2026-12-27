@@ -1,5 +1,5 @@
 // «Λεπτομέρειες»: το μικρό παράθυρο με τα στοιχεία ενός φύλλου, όταν ο δείκτης ή η εστίαση του πληκτρολογίου είναι στη γραμμή του.
-// Χωρίς ποντίκι ανοίγει με ένα κουμπί στη γραμμή (leptomereies.css, hover:none), γιατί το άγγιγμα του τίτλου ανοίγει το σχέδιο.
+// Σε οθόνη αφής ανοίγει με ένα κουμπί στη γραμμή (leptomereies.css), γιατί το άγγιγμα του τίτλου ανοίγει το σχέδιο.
 // WCAG 1.4.13: κλείνει με Esc, μένει όσο ο δείκτης είναι πάνω του, και δεν φεύγει μόνο του. Μόνο μέθοδοι DOM, ποτέ innerHTML.
 import { diastaseisSvg } from './sxedia-koina.js';
 import { lexiko, st } from './sxedia.js';
@@ -21,13 +21,13 @@ export function keimenoKokkinon(kokkina) {
 
 /**
  * Πού μπαίνει το παράθυρο {w, h}: δίπλα στη λίστα, στο ύψος της γραμμής· αν δεν χωρά (μία στήλη), κάτω από τη γραμμή ή πάνω της. Πάντα
- * μέσα στην οθόνη {vw, vh}. grammi, lista: τα πλαίσιά τους στην οθόνη.
+ * μέσα στην οθόνη {vw, vh} και κάτω από τη σταθερή επάνω γραμμή, που τελειώνει στο arxi. grammi, lista: τα πλαίσιά τους στην οθόνη.
  */
-export function thesiParathyrou(grammi, lista, { w, h }, { vw, vh }) {
-  const mesa = (v, orio) => Math.round(Math.max(AKRI, Math.min(v, orio - AKRI)));
-  if (lista.right + KENO + w <= vw - AKRI) return { left: Math.round(lista.right + KENO), top: mesa(grammi.top, vh - h) };
+export function thesiParathyrou(grammi, lista, { w, h }, { vw, vh, arxi = 0 }) {
+  const mesa = (v, orio, apo = 0) => Math.round(Math.max(apo + AKRI, Math.min(v, orio - AKRI)));
+  if (lista.right + KENO + w <= vw - AKRI) return { left: Math.round(lista.right + KENO), top: mesa(grammi.top, vh - h, arxi) };
   const kato = grammi.bottom + KENO, pano = grammi.top - KENO - h;
-  return { left: mesa(grammi.left, vw - w), top: kato + h > vh - AKRI && pano >= AKRI ? Math.round(pano) : mesa(kato, vh - h) };
+  return { left: mesa(grammi.left, vw - w), top: kato + h > vh - AKRI && pano >= arxi + AKRI ? Math.round(pano) : mesa(kato, vh - h, arxi) };
 }
 
 const anoixta = new WeakMap();   // λίστα → πώς κλείνει το παράθυρό της: νέο ευρετήριο ξαναφτιάχνει τη λίστα στο ίδιο στοιχείο
@@ -44,7 +44,7 @@ export function parathyroListas(riza, { simata, zevgi, eikona = () => null }) {
   kouti.id = ID;
   kouti.setAttribute('role', 'tooltip');
   kouti.hidden = true;
-  let trexon = null, estiasmeno = null, xronos = 0, url = null;   // trexon, estiasmeno: { li, stoxos, s, koumpi }
+  let trexon = null, estiasmeno = null, xronos = 0, url = null, meKoumpi = false;   // trexon, estiasmeno: { li, stoxos, s, koumpi }
 
   function aseEikona() { if (url) URL.revokeObjectURL(url); url = null; }
   function gemise({ s }) {
@@ -63,20 +63,21 @@ export function parathyroListas(riza, { simata, zevgi, eikona = () => null }) {
   }
   function thesi() {
     const g = trexon.li.getBoundingClientRect(), l = riza.getBoundingClientRect(), r = kouti.getBoundingClientRect(), { clientWidth: vw, clientHeight: vh } = doc.documentElement;
-    if (g.bottom < Math.max(0, l.top) || g.top > Math.min(vh, l.bottom)) { krypse(); return; }   // η γραμμή κύλησε έξω
-    const p = thesiParathyrou(g, l, { w: r.width, h: r.height }, { vw, vh });
+    const arxi = Math.max(0, doc.querySelector('.k-kelyfos')?.getBoundingClientRect().bottom ?? 0);
+    if (g.bottom < Math.max(arxi, l.top) || g.top > Math.min(vh, l.bottom)) { krypse(); return; }   // η γραμμή κύλησε έξω
+    const p = thesiParathyrou(g, l, { w: r.width, h: r.height }, { vw, vh, arxi });
     kouti.style.left = `${p.left}px`;
     kouti.style.top = `${p.top}px`;
   }
-  const pliktro = e => { if (e.key === 'Escape') { estiasmeno = null; krypse(); } };
+  const pliktro = e => { if (e.key === 'Escape') { e.preventDefault(); estiasmeno = null; krypse(); } };   // αλλιώς το ίδιο Esc αδειάζει και την αναζήτηση
   const exo = e => { if (!kouti.contains(e.target) && !trexon?.li.contains(e.target)) krypse(); };
   const akroates = [['keydown', pliktro], ['pointerdown', exo], ['scroll', thesi]];
   function krypse() {
     clearTimeout(xronos);
     if (!trexon) return;
-    trexon.stoxos.removeAttribute('aria-describedby');
+    for (const e of [trexon.stoxos, trexon.koumpi]) e.removeAttribute('aria-describedby');
     trexon.koumpi.setAttribute('aria-expanded', 'false');
-    trexon = null;
+    trexon = null; meKoumpi = false;
     kouti.hidden = true;
     aseEikona();
     for (const [t, f] of akroates) doc.removeEventListener(t, f, true);
@@ -87,7 +88,7 @@ export function parathyroListas(riza, { simata, zevgi, eikona = () => null }) {
     trexon = g;
     gemise(g);
     kouti.hidden = false;
-    g.stoxos.setAttribute('aria-describedby', ID);
+    for (const e of [g.stoxos, g.koumpi]) e.setAttribute('aria-describedby', ID);
     g.koumpi.setAttribute('aria-expanded', 'true');
     for (const [t, f] of akroates) doc.addEventListener(t, f, true);   // capture: το scroll της λίστας δεν ανεβαίνει
     thesi();
@@ -107,7 +108,7 @@ export function parathyroListas(riza, { simata, zevgi, eikona = () => null }) {
       koumpi.type = 'button';
       koumpi.append(st(doc, 'span', null, 'i'), st(doc, 'span', 'lp-foni', `Πληροφορίες για ${s.kodikos}`));
       koumpi.setAttribute('aria-expanded', 'false');
-      koumpi.addEventListener('click', () => { if (trexon === g) krypse(); else deixe(g); });
+      koumpi.addEventListener('click', () => { if (trexon === g && meKoumpi) krypse(); else { deixe(g); meKoumpi = true; } });   // με ποντίκι το έχει ήδη ανοίξει το πέρασμα: το πρώτο κλικ δεν το κλείνει
       li.addEventListener('pointerenter', mePontiki(() => argotera(() => deixe(g), trexon ? ALLAGI_MS : ANAMONI_MS)));
       li.addEventListener('pointerleave', mePontiki(feygei));
       li.addEventListener('click', e => { if (syndesmos.contains(e.target)) { estiasmeno = null; krypse(); } });   // άνοιξε το σχέδιο: να μην το σκεπάζει

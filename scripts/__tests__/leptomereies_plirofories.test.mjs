@@ -38,7 +38,7 @@ function eggrafo(t) {
     removeEventListener(k, f) { this.akroates[k] = (this.akroates[k] ?? []).filter(x => x !== f); }
     getBoundingClientRect() { const [x, y, w, h] = this.r ?? [0, 0, 0, 0]; return { left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }; }
   }
-  const doc = { pliktrologio: true, createElement: tag => new E(tag), createElementNS: (_, tag) => new E(tag) };
+  const doc = { pliktrologio: true, panoGrammi: null, querySelector: k => (k === '.k-kelyfos' ? doc.panoGrammi : null), createElement: tag => new E(tag), createElementNS: (_, tag) => new E(tag) };
   doc.documentElement = Object.assign(new E('html'), { clientWidth: 1280, clientHeight: 800 });
   doc.body = new E('body'); doc.head = new E('head');
   doc.documentElement.append(doc.head, doc.body);
@@ -83,6 +83,20 @@ test('παράθυρο: δίπλα στη λίστα, και σε μία στή�
   assert.deepEqual(thesiParathyrou(g(12, 700, 340, 60), g(0, 60, 380, 700), D, { vw: 1280, vh: 800 }), { left: 384, top: 456 }, 'χαμηλή γραμμή');
   assert.deepEqual(thesiParathyrou(g(12, 100, 351, 60), g(0, 60, 375, 2000), D, { vw: 375, vh: 812 }), { left: 12, top: 164 }, 'κινητό');
   assert.deepEqual(thesiParathyrou(g(12, 600, 351, 60), g(0, 60, 375, 2000), D, { vw: 375, vh: 812 }), { left: 12, top: 256 }, 'κινητό, χαμηλή γραμμή: από πάνω της');
+  const K = { vw: 390, vh: 812, arxi: 52 }, psilo = { w: 300, h: 370 };
+  assert.deepEqual(thesiParathyrou(g(12, 385, 366, 110), g(0, 60, 390, 3000), psilo, K), { left: 12, top: 438 }, 'από πάνω θα έμπαινε κάτω από τη σταθερή επάνω γραμμή');
+  assert.equal(thesiParathyrou(g(12, 20, 340, 60), g(0, 0, 380, 700), D, { vw: 1280, vh: 800, arxi: 52 }).top, 56);
+  assert.equal(thesiParathyrou(g(12, 385, 366, 110), g(0, 60, 390, 3000), { w: 300, h: 900 }, K).top, 56, 'πιο ψηλό από την οθόνη: η αρχή του φαίνεται');
+});
+
+test('παράθυρο: μετρά την επάνω γραμμή της σελίδας, και κλείνει όταν η γραμμή του κρυφτεί πίσω της', t => {
+  const l = stiseLista(t, [lept('a1')]);
+  l.doc.panoGrammi = l.doc.createElement('header'); l.doc.panoGrammi.r = [0, 0, 1280, 52];
+  l.riza.r = [0, -900, 380, 3000]; l.li(0).r = [12, 20, 340, 60];
+  l.symvan(l.info(0), 'click');
+  assert.deepEqual([l.anoixto(), l.kouti.style.top], ['DOK-a1', '56px']);
+  l.li(0).r = [12, -20, 340, 60]; l.symvan(l.riza, 'scroll');
+  assert.equal(l.anoixto(), null);
 });
 
 function stiseLista(t, sxedia, eikona) {
@@ -120,6 +134,12 @@ test('λίστα με ποντίκι: ανοίγει μετά από λίγο, �
   assert.equal(l.info(2), undefined, 'φύλλο που λείπει: τα λέει όλα η γραμμή του');
 });
 
+test('λίστα: το Esc που έκλεισε το παράθυρο δεν φτάνει στην αναζήτηση, το επόμενο φτάνει', t => {
+  const l = stiseLista(t, [lept('a1'), lept('a2')]), pedio = ola(l.riza).find(e => e.tagName === 'input'), esc = () => !!l.symvan(pedio, 'keydown', { key: 'Escape' }).stamatise;
+  l.symvan(l.li(0), 'pointerenter'); l.perase(ANAMONI_MS);
+  assert.deepEqual([l.anoixto(), esc(), l.anoixto(), esc()], ['DOK-a1', true, null, false]);
+});
+
 test('λίστα με πληκτρολόγιο και με άγγιγμα· το άνοιγμα του σχεδίου, η κύλιση και το φιλτράρισμα το κλείνουν', t => {
   const l = stiseLista(t, [lept('a1'), lept('a2')]);
   l.symvan(l.a(0), 'focus');
@@ -135,9 +155,13 @@ test('λίστα με πληκτρολόγιο και με άγγιγμα· το
   l.symvan(l.li(0), 'pointerenter', { pointerType: 'touch' }); l.perase(60_000);
   assert.equal(l.anoixto(), null, 'άγγιγμα: μόνο με το κουμπί');
   l.symvan(l.info(0), 'click');
-  assert.deepEqual([l.anoixto(), l.info(0).attrs['aria-expanded']], ['DOK-a1', 'true']);
+  assert.deepEqual([l.anoixto(), l.info(0).attrs['aria-expanded'], l.info(0).attrs['aria-describedby']], ['DOK-a1', 'true', l.kouti.id], 'το διαβάζει ο αναγνώστης οθόνης από το κουμπί');
   l.symvan(l.info(0), 'click');
-  assert.deepEqual([l.anoixto(), l.info(0).attrs['aria-expanded']], [null, 'false']);
+  assert.deepEqual([l.anoixto(), l.info(0).attrs['aria-expanded'], 'aria-describedby' in l.info(0).attrs], [null, 'false', false]);
+  l.symvan(l.li(0), 'pointerenter'); l.perase(ANAMONI_MS); l.symvan(l.info(0), 'click');
+  assert.equal(l.anoixto(), 'DOK-a1', 'ποντίκι σε οθόνη αφής: το άνοιξε ήδη το πέρασμα, το πρώτο κλικ δεν το κλείνει');
+  l.symvan(l.info(0), 'click');
+  assert.equal(l.anoixto(), null);
   l.symvan(l.info(0), 'click'); l.symvan(l.doc.body, 'pointerdown');
   assert.equal(l.anoixto(), null, 'άγγιγμα αλλού');
   l.symvan(l.info(0), 'click'); l.li(0).r = [12, -200, 340, 60]; l.symvan(l.riza, 'scroll');
@@ -191,11 +215,15 @@ test('SVG χωρίς ονόματα: κανένα στοιχείο· με ονό
   assert.deepEqual(S[2].kouti, [20, 200, 300, 236]);
   const p = (alla, d = T(0, 0, 9, 9)) => `<path data-onoma="x" ${alla} d="${d}"/>`;
   for (const [ti, s] of [['μετακινημένο', p('transform="scale(2)"')], ['μέσα σε μετακινημένη ομάδα', `<g transform="translate(5 5)"><g>${p('')}</g></g>`], ['σύμβολο', `<symbol>${p('')}</symbol>`], ['δεύτερο svg', `<svg>${p('')}</svg>`],
-    ['σχόλιο', `<!-- ${p('')} -->`], ['καμπύλη', p('', 'M0 0C1 1 2 2 3 3Z')], ['σχετικές συντεταγμένες', p('', 'm0 0l9 0l0 9z')], ['δύο κορυφές', p('', 'M0 0L9 9')], ['κενό όνομα', p('').replace('"x"', '" "')], ['μεγάλο όνομα', p('').replace('"x"', `"${'x'.repeat(161)}"`)]]) {
+    ['σχόλιο', `<!-- ${p('')} -->`], ['καμπύλη', p('', 'M0 0C1 1 2 2 3 3Z')], ['σχετικές συντεταγμένες', p('', 'm0 0l9 0l0 9z')], ['δύο κορυφές', p('', 'M0 0L9 9')], ['κενό όνομα', p('').replace('"x"', '" "')]]) {
     assert.deepEqual(stoixeiaSvg(svg(s)), [], ti);
   }
   assert.equal(stoixeiaSvg(svg(`<g transform="scale(2)"><path d="M0 0L1 1"/></g>`, p(''))).length, 1, 'μετά από μετακινημένη ομάδα');
   assert.deepEqual(stoixeiaSvg(svg(p('data-paxos="80 mm" data-ifc="λάθος"'))).map(s => [s.paxos, s.ifc]), [[null, null]]);
+  const [m] = stoixeiaSvg(svg(p(`data-paxos="180" data-simeiosi="εκκρεμεί στατικός, ${'α'.repeat(150)}"`))), grammi = grammesStoixeiou(m)[1];
+  assert.equal(m.simeiosi.length, 160);
+  assert.match(grammi, /^Πάχος 180 mm, εκκρεμεί στατικός, α+…$/, 'μεγάλη σημείωση κόβεται, δεν χάνεται: ποτέ πάχος που μοιάζει οριστικό');
+  assert.equal(stoixeiaSvg(svg(p('').replace('"x"', `"${'x'.repeat(161)}"`)))[0].onoma, `${'x'.repeat(159)}…`, 'χωρίς όνομα θα φαινόταν στη θέση του ό,τι είναι από κάτω');
   for (const s of [svg(TOIXOS, MEMVRANI, PLAKA)]) assert.deepEqual([aitiaArnisisSvg(s), aitiaArnisisKataskevis(s, lept('a1'))], [null, null], 'το φύλλο με γνωρίσματα γίνεται δεκτό');
   assert.deepEqual(daktylioi('M0,0 L10,0 10,5.5 L-1e1 .5Z'), [[[0, 0], [10, 0], [10, 5.5], [-10, 0.5]]]);
   for (const d of ['', 'M0 0L9 0L9', 'L0 0L9 0L9 9Z', '0 0 9 0 9 9', 'M0 0L9 0L9 9Z<script>']) assert.equal(daktylioi(d), null, d);
@@ -212,6 +240,41 @@ test('κάτω από τον δείκτη: ό,τι ζωγραφίστηκε τε
   assert.deepEqual(S.slice(0, 3).map(grammesStoixeiou), [['Τοίχος δοκιμής', 'τούβλο & κονίαμα', 'Πάχος 250 mm'], ['Μεμβράνη δοκιμής', 'Πάχος 1,5 mm'], ['Πλάκα "δοκιμής"', 'Πάχος 180 mm, εκκρεμεί στατικός', 'IFC 0123456789ABCDEFGHIJ$_']]);
 });
 
+/** Στρώσεις η μία δίπλα στην άλλη, με αυτά τα πάχη, από το x = 100: σε κάθε εικοστό του πάχους κάθε μίας, βρίσκεται η ίδια; */
+function sarosi(paxi, anoxi) {
+  let x = 100;
+  const oria = paxi.map(p => { const o = [x, x + p]; x += p; return o; }), S = stoixeiaSvg(svg(...oria.map(([a, b], i) => `<path data-onoma="${i}" d="${T(a, 0, b, 250)}"/>`)));
+  return oria.map(([a, b], i) => Array.from({ length: 19 }, (_, n) => vresStoixeio(S, [a + (b - a) * (n + 1) / 20, 100], anoxi)?.onoma === String(i)));
+}
+
+test('κάτω από τον δείκτη: κάθε στρώση πιάνεται τουλάχιστον στο μεσαίο μισό της, όσο λεπτοί κι αν είναι οι γείτονες', () => {
+  for (const [paxi, anoxi] of [[[3, 10, 3], 4], [[10, 30, 10], 12], [[3, 3, 3, 3], 4], [[0.4, 3, 0.4, 5, 1], 4], [[10, 26, 10], 12], [[2, 60, 0.5, 8, 3], 12], [[1, 1.2, 1.4], 4]]) {
+    sarosi(paxi, anoxi).forEach((sosto, i) => assert.ok(sosto.slice(5, 14).every(Boolean), `${paxi} με ανοχή ${anoxi}: στρώση ${i}: ${sosto.map(Number).join('')}`));
+  }
+  assert.deepEqual(sarosi([3, 3], 4).map(s => s.every(Boolean)), [true, true], 'ίδιο πάχος: καμία δεν παίρνει από την άλλη');
+  assert.equal(sarosi([0.4, 30], 4)[1][0], false, 'η μεμβράνη πιάνεται και λίγο μέσα στον παχύ γείτονά της');
+});
+
+test('κάτω από τον δείκτη: λεπτή στρώση που τη σκεπάζει κάτι ζωγραφισμένο μετά δεν κερδίζει', () => {
+  const p = (o, d) => `<path data-onoma="${o}" d="${d}"/>`, S = stoixeiaSvg(svg(p('Σοβάς', T(100, 0, 103, 200)), p('Πλάκα', T(50, 80, 300, 120)))), se = (x, y, r = 2) => vresStoixeio(S, [x, y], r)?.onoma ?? null;
+  assert.deepEqual([se(101.5, 100), se(101.5, 100, 0.2), se(99.5, 100), se(104, 100)], ['Πλάκα', 'Πλάκα', 'Πλάκα', 'Πλάκα']);
+  assert.deepEqual([se(101.5, 50), se(99, 50), se(104, 150), se(97, 50)], ['Σοβάς', 'Σοβάς', 'Σοβάς', null], 'εκεί που φαίνεται');
+  const K = stoixeiaSvg(svg(p('Κρυμμένη', T(100, 0, 101, 100)), p('Τοίχος', T(80, 0, 102, 100))));
+  assert.equal(vresStoixeio(K, [103, 50], 4), null, 'ούτε από το κενό δίπλα στο στοιχείο που τη σκεπάζει');
+});
+
+test('μεμβράνη γύρω από κολόνα είναι λεπτή, και το πληκτρολόγιο βρίσκει υλικό σε σχήμα Γ και σε δύο κομμάτια', () => {
+  const p = d => stoixeiaSvg(svg(`<path data-onoma="x" d="${d}"/>`))[0], gyro = p(T(100, 100, 200, 200) + T(101, 101, 199, 199));
+  assert.equal(gyro.platos, 1);
+  assert.equal(vresStoixeio([gyro], [99.5, 150], 2), gyro);
+  assert.equal(vresStoixeio([gyro], [150, 150], 2), null);
+  assert.ok(Math.abs(p(T(0, 0, 100, 2) + T(0, 50, 100, 52)).platos - 2) < 0.1, 'δύο κομμάτια δίπλα δίπλα δεν είναι τρύπα');
+  for (const [ti, s, parathyro] of [['Γ με ορατό μόνο το κάτω σκέλος', p('M10 10L20 10L20 90L90 90L90 100L10 100Z'), [30, 0, 420, 297]], ['δύο κομμάτια με κενό στη μέση', p(T(100, 100, 200, 110) + T(100, 130, 200, 140)), [0, 0, 420, 297]]]) {
+    const q = simeioMesa(s, parathyro);
+    assert.ok(q && vresStoixeio([s], q, 0) === s && q[0] > parathyro[0], `${ti}: ${q}`);
+  }
+});
+
 /** Φύλλο 420 × 297 σε 840 × 594 px, δηλαδή 2 px ανά mm, με την πάνω αριστερή γωνία του στο (100, 100) της οθόνης. */
 function stiseFyllo(t) {
   const o = eggrafo(t), skini = o.doc.createElement('div'), img = o.doc.createElement('img');
@@ -223,7 +286,7 @@ function stiseFyllo(t) {
   const I = pliroforiesFyllou(skini, img), etiketa = () => o.doc.body.children.find(e => /lp-ypodeixi/.test(e.className));
   const se = (x, y) => ({ clientX: 100 + 2 * x, clientY: 100 + 2 * y });
   return { ...o, skini, img, I, se, tonismos: () => { const e = skini.children.find(x => x.tagName === 'svg'); return e && e.style.display !== 'none' ? e : null; },
-    leei: () => { const e = etiketa(); return e && !e.hidden ? e.children.map(c => c.textContent) : null; },
+    etiketa, leei: () => { const e = etiketa(); return e && !e.hidden ? e.children.map(c => c.textContent) : null; },
     pontiki(x, y, alla) { o.symvan(skini, 'pointermove', { ...se(x, y), ...alla }); o.zografise(); } };
 }
 
@@ -240,17 +303,19 @@ test('σχέδιο με ποντίκι: τονισμός αμέσως, όνομ�
   assert.equal(s.leei(), null);
   s.perase(INFO_MS);
   assert.deepEqual(s.leei(), ['Τοίχος δοκιμής', 'τούβλο & κονίαμα', 'Πάχος 250 mm']);
-  s.symvan(s.doc.body, 'keydown', { key: 'Escape' });
+  assert.deepEqual([1, 2].map(() => !!s.symvan(s.doc.body, 'keydown', { key: 'Escape' }).stamatise), [true, false], 'το Esc που έκλεισε κάτι δεν κάνει και άλλη δουλειά');
   assert.deepEqual([s.tonismos(), s.leei()], [null, null]);
   s.pontiki(121, 101); s.perase(60_000);
   assert.equal(s.leei(), null, 'έκλεισε με Esc: δεν ξαναβγαίνει στο ίδιο στοιχείο');
   s.pontiki(30, 215); s.perase(INFO_MS);
   assert.equal(s.leei()[0], 'Πλάκα "δοκιμής"');
-  for (const [ti, f] of [['σύρσιμο', () => s.pontiki(31, 215, { buttons: 1 })], ['ζουμ ή μετακίνηση', () => s.allaxeStyl(s.img)], ['κενό', () => s.pontiki(400, 10)], ['έξω από το φύλλο', () => s.symvan(s.doc.body, 'pointermove', { clientX: 5, clientY: 5 })],
+  s.symvan(s.doc.documentElement, 'pointerleave');
+  for (const [ti, f, xari = 0] of [['σύρσιμο', () => s.pontiki(31, 215, { buttons: 1 })], ['ζουμ ή μετακίνηση', () => s.allaxeStyl(s.img)], ['κενό', () => s.pontiki(400, 10), KLEISIMO_MS], ['έξω από το φύλλο', () => s.symvan(s.doc.body, 'pointermove', { clientX: 5, clientY: 5 }), KLEISIMO_MS],
     ['έξω από το παράθυρο', () => s.symvan(s.doc.documentElement, 'pointerleave')], ['άλλο σχέδιο', () => s.I.fyllo(svg(TOIXOS, PLAKA))]]) {
     s.pontiki(120, 100); s.perase(INFO_MS);
     assert.equal(s.leei()?.[0], 'Τοίχος δοκιμής', ti);
     f(); s.zografise();
+    if (xari) { s.perase(xari - 1); assert.equal(s.leei()?.[0], 'Τοίχος δοκιμής', `${ti}: μένει για λίγο`); s.perase(1); }
     assert.deepEqual([s.tonismos(), s.leei()], [null, null], ti);
   }
 });
@@ -265,6 +330,53 @@ test('σχέδιο: ο δείκτης πάνω στην ετικέτα την κ
   assert.equal(INFO_MS, INFO_MS_KATOPSIS, 'ίδια αναμονή με την κάτοψη, άρα και με το 3D');
 });
 
+/** Ετικέτα 150 × 40 που ζει εκεί που την έβαλε η σελίδα, και ο δείκτης σε στάση στο (x, y) του φύλλου. */
+function meEtiketa(t, schimata, x, y) {
+  const s = stiseFyllo(t);
+  s.I.fyllo(svg(...schimata));
+  const e = s.etiketa(), px = v => parseFloat(v) || 0;
+  e.getBoundingClientRect = () => ({ left: px(e.style.left), top: px(e.style.top), right: px(e.style.left) + 150, bottom: px(e.style.top) + 40, width: 150, height: 40 });
+  s.pontiki(x, y); s.perase(INFO_MS);
+  const apo = s.se(x, y);
+  /** Κίνηση κατά (dx, dy) px, vima px σε κάθε καρέ των 16 ms, με έναν έλεγχο σε κάθε βήμα. */
+  return { s, e, apo, pigaine(dx, dy, vima, elegxe = () => {}) {
+    const m = Math.hypot(dx, dy), { clientX, clientY } = apo;
+    for (let d = 0; d < m;) {
+      d = Math.min(m, d + vima);
+      apo.clientX = clientX + dx * d / m; apo.clientY = clientY + dy * d / m;
+      s.symvan(s.skini, 'pointermove', apo); s.zografise(); s.perase(16);
+      elegxe(d);
+    }
+  } };
+}
+const STROSEIS = [0, 1, 2, 3, 4].map(i => `<path data-onoma="Στρώση ${i}" data-paxos="20" d="${T(100 + 4 * i, 50, 104 + 4 * i, 200)}"/>`);
+
+for (const [ti, schimata, x, y] of [['μεμβράνη', [MEMVRANI], 150.2, 100], ['στρώσεις 4 mm', STROSEIS, 102, 100], ['μέσα σε τοίχο', [TOIXOS], 125, 100], ['άκρη τοίχου', [TOIXOS], 147.5, 100]]) {
+  for (const vima of [1, 5, 10, 16, 24, 40]) test(`σχέδιο: ο δείκτης προλαβαίνει να φτάσει στην ετικέτα (${ti}, ${vima} px ανά καρέ)`, t => {
+    const { s, e, apo, pigaine } = meEtiketa(t, schimata, x, y), arxi = s.leei(), r = e.getBoundingClientRect(), d = s.tonismos().children[0].attrs.d;
+    assert.ok(arxi);
+    pigaine(r.left + 75 - apo.clientX, r.top + 20 - apo.clientY, vima, px => assert.deepEqual([s.leei(), s.tonismos()?.children[0].attrs.d], [arxi, d], `έσβησε στα ${Math.round(px)} px`));
+    s.perase(60_000);
+    assert.deepEqual(s.leei(), arxi, 'πάνω στην ετικέτα: μένει');
+    s.symvan(s.doc.documentElement, 'pointerleave');
+    assert.deepEqual([s.leei(), s.tonismos()], [null, null]);
+  });
+}
+
+test('σχέδιο: η χάρη τελειώνει. Δείκτης που φεύγει ή σταματά αλλού δεν μένει με τονισμό λάθος στοιχείου', t => {
+  const { s, pigaine } = meEtiketa(t, STROSEIS, 102, 100), D = () => s.tonismos()?.children[0].attrs.d ?? null, stroma = i => T(100 + 4 * i, 50, 104 + 4 * i, 200);
+  assert.deepEqual([s.leei()[0], D()], ['Στρώση 0', stroma(0)]);
+  pigaine(16, 0, 16);   // στη στρώση 2, και σταματά εκεί
+  assert.deepEqual([s.leei()[0], D()], ['Στρώση 0', stroma(0)], 'ετικέτα και τονισμός μαζί');
+  s.perase(KLEISIMO_MS);
+  assert.deepEqual([s.leei(), D()], [null, stroma(2)], 'χωρίς νέα κίνηση: το στοιχείο που είναι τώρα κάτω από τον δείκτη');
+  s.perase(INFO_MS);
+  assert.equal(s.leei()[0], 'Στρώση 2');
+  let kleise = null, ms = 0;
+  pigaine(-200, 0, 5, () => { ms += 16; if (!s.leei()) kleise ??= ms; });   // απομακρύνεται με συνεχή κίνηση
+  assert.ok(kleise > KLEISIMO_MS && kleise <= KLEISIMO_MS + 48, `η κίνηση μακριά δεν παρατείνει τη χάρη: ${kleise} ms`);
+});
+
 test('σχέδιο με άγγιγμα: ένα σύντομο χτύπημα δείχνει, το σύρσιμο και το τσίμπημα όχι', t => {
   const s = stiseFyllo(t), xtypa = (x, y, { dx = 0, ms = 90, alla = {} } = {}) => {
     const p = { pointerType: 'touch', pointerId: 1, isPrimary: true, ...s.se(x, y), ...alla };
@@ -277,6 +389,11 @@ test('σχέδιο με άγγιγμα: ένα σύντομο χτύπημα δ�
   xtypa(120, 100);
   s.symvan(s.doc.body, 'pointerdown');
   assert.equal(s.leei(), null, 'άγγιγμα έξω από το φύλλο');
+  assert.equal(xtypa(120, 100, { alla: { pointerType: 'pen' } }), 'Τοίχος δοκιμής', 'γραφίδα χωρίς αιώρηση');
+  s.symvan(s.doc.documentElement, 'pointerleave', { pointerType: 'pen' }); s.perase(60_000);
+  assert.equal(s.leei()?.[0], 'Τοίχος δοκιμής', 'σηκώθηκε από την οθόνη: μένει');
+  s.symvan(s.doc.body, 'pointerdown');
+  assert.deepEqual([xtypa(120, 100, { alla: { pointerType: 'pen' }, dx: 20 }), xtypa(120, 100, { alla: { pointerType: 'mouse' } })], [null, null], 'σύρσιμο γραφίδας, κλικ ποντικιού');
 });
 
 test('σχέδιο με πληκτρολόγιο: τελεία και κόμμα περνούν από όσα φαίνονται, και τα πλήκτρα του προβολέα μένουν δικά του', t => {
@@ -302,5 +419,8 @@ test('σελίδα: το φύλλο μένει <img>, τίποτα από αυτ
   const ektyposi = /@media print\{((?:[^{}]*\{[^{}]*\})*)\}/.exec(ana('public/leptomereies.css'))[1];
   for (const k of ['.lp-parathyro', '.lp-tonismos', '.lp-ypodeixi', '.lp-foni']) assert.ok(ektyposi.includes(k), k);
   assert.match(ektyposi, /display:none!important/);
-  assert.match(ana('public/leptomereies.css'), /@media \(hover:none\)\{\.lp-info\{display:inline-flex\}\}/);
+  const css = ana('public/leptomereies.css'), kanonas = k => css.split('\n').find(g => g.startsWith(`${k}{`));
+  assert.match(css, /@media \(hover:none\),\(any-pointer:coarse\)\{\.lp-info\{display:inline-flex\}\}/, 'και σε φορητό με ποντίκι και οθόνη αφής');
+  assert.match(kanonas('.lp-info'), /position:relative/, 'το κρυφό κείμενο του κουμπιού μένει μέσα του, αλλιώς μεγαλώνει τη σελίδα');
+  assert.match(kanonas('.lp-parathyro'), /max-height:calc\(100dvh - var\(--kelyfos-ypsos\) - 8px\);overflow:auto/, 'μεγάλο παράθυρο κυλά, δεν κόβεται');
 });
