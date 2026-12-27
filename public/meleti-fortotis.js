@@ -9,7 +9,7 @@ import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic
 import { ERGO_ID, gwniaVorraIfc, kleidiMeletis } from './arxeia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { fortosiMeMnimi } from './v3/xoroi3d.js';   // η ίδια μνήμη GLB χώρων με το 3D της μελέτης
-import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
+import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, epipedaMeletis, idiosOrofos, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
 
 const othoni = document.getElementById('eisodos');
 const minima = document.getElementById('eisodos-minima');
@@ -144,7 +144,8 @@ async function stiseFosAera(akinito, meleti) {
   const gids = (D.rooms ?? []).map(r => r.global_id).filter(Boolean);
   const ktiria = [...new Set(F.xoroiAkinitou(d, akinito, gids).map(o => o.x.ktirio))];
   const sha256 = D.paragogi?.sha256_ifc, ekdosi = F.elegxosEkdosisFosAera(d, { pigi: { ktiria: ktiria.map(ktirio => ({ ktirio, sha256 })) } }, ktiria);
-  kartelaFosAera(document, { ...thesi, d, gids, minima: ekdosi.katastasi === 'alli' ? ekdosi.minima : '' });
+  const epipeda = epipedaMeletis(D), onomaOrofou = f => epipeda.find(e => idiosOrofos(e.orofos, f))?.onoma;
+  kartelaFosAera(document, { ...thesi, d, gids, onomaOrofou, minima: ekdosi.katastasi === 'alli' ? ekdosi.minima : '' });
 }
 
 window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) => {

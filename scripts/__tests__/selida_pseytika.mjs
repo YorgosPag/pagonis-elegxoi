@@ -24,13 +24,17 @@ function kouti([x0, y0, z0, x1, y1, z1]) {
 }
 
 /** GLB 2.0: ένα mesh, ένα primitive ανά υλικό, _FEATURE_ID_0 ανά σημείο, features στα extras (όπως η εξαγωγή του μοντέλου). */
-export function glb(stoixeia, ylika = YLIKA) {
+export function glb(stoixeia, ylika = YLIKA, { kvantismeno = false } = {}) {
+  // kvantismeno: KHR_mesh_quantization όπως η αληθινή εξαγωγή: κορυφές int16 σε −1…1, η θέση και η κλίμακα στον κόμβο
+  const akroOlon = i => [0, 1, 2].map(a => (i ? Math.max : Math.min)(...stoixeia.map(o => o.bb[a + 3 * i])));
+  const kentro = kvantismeno ? akroOlon(0).map((v, a) => (v + akroOlon(1)[a]) / 2) : null, klimaka = kvantismeno ? Math.max(...akroOlon(1).map((v, a) => v - kentro[a])) : 1;
   const meri = [], views = [], accessors = [], primitives = [];
   let thesi = 0;
   const vale = (typed, accessor) => {
     const b = Buffer.from(typed.buffer);
-    views.push({ buffer: 0, byteOffset: thesi, byteLength: b.length }); meri.push(b); thesi += b.length;
-    accessors.push({ bufferView: views.length - 1, ...accessor });
+    const { byteStride, ...a } = accessor;
+    views.push({ buffer: 0, byteOffset: thesi, byteLength: b.length, ...(byteStride ? { byteStride } : {}) }); meri.push(b); thesi += b.length;
+    accessors.push({ bufferView: views.length - 1, ...a });
     return accessors.length - 1;
   };
   ylika.forEach((_, y) => {
@@ -41,10 +45,11 @@ export function glb(stoixeia, ylika = YLIKA) {
       s.push(...k.s); f.push(...k.s.map(() => id)); d.push(...dd.map(i => i + i0));
     });
     if (!s.length) return;
-    const akro = g => [0, 1, 2].map(a => g(...s.map(p => p[a])));
+    const q = kvantismeno ? s.map(p => p.map((v, a) => Math.round((v - kentro[a]) / klimaka * 32767))) : s;
+    const akro = g => [0, 1, 2].map(a => g(...q.map(p => p[a])));
     primitives.push({
       attributes: {
-        POSITION: vale(new Float32Array(s.flat()), { componentType: 5126, count: s.length, type: 'VEC3', min: akro(Math.min), max: akro(Math.max) }),
+        POSITION: vale(kvantismeno ? new Int16Array(q.flatMap(p => [...p, 0])) : new Float32Array(s.flat()), { ...(kvantismeno ? { componentType: 5122, normalized: true, byteStride: 8 } : { componentType: 5126 }), count: s.length, type: 'VEC3', min: akro(Math.min), max: akro(Math.max) }),
         _FEATURE_ID_0: vale(new Float32Array(f), { componentType: 5126, count: f.length, type: 'SCALAR' }),
       },
       indices: vale(new Uint32Array(d), { componentType: 5125, count: d.length, type: 'SCALAR' }), material: y,
@@ -52,7 +57,7 @@ export function glb(stoixeia, ylika = YLIKA) {
   });
   const features = stoixeia.map(({ bb, y, anapodo, ...o }) => ({ ...o, bb, ly: ylika[y].layer, gid: o.gid ?? o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
   const json = Buffer.from(JSON.stringify({
-    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives, extras: { features } }],
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, ...(kvantismeno ? { translation: kentro, scale: [klimaka, klimaka, klimaka] } : {}) }], ...(kvantismeno ? { extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'] } : {}), meshes: [{ primitives, extras: { features } }],
     materials: ylika.map(e => ({ extras: e })), accessors, bufferViews: views, buffers: [{ byteLength: thesi }],
   }));
   const kommati = (b, typos, gemisma) => {

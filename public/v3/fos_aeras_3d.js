@@ -6,11 +6,13 @@
 // ανά όροφο στο GLB, άρα μία κλήση σχεδίασης ανά όροφο). Όσο ισχύει ο χρωματισμός το μοντέλο γίνεται ημιδιάφανο (X-ray),
 // αλλιώς οι τοίχοι κρύβουν τους χώρους· στο κλείσιμο γυρίζει η προβολή που ήταν, αν δεν την άλλαξε ο χρήστης.
 import {
-  KATASTASEIS, KLEIDI_FOS_AERA, elegxosEkdosisFosAera, fortoseFosAera, katastasiXorou, keimenoTimis, plithiKatastaseon, sximataMeDedomena,
+  EIDI_ELEGXOU, KATASTASEIS, KLEIDI_FOS_AERA, MELETES, elegxosEkdosisFosAera, fortoseFosAera, katastasiXorou, keimenoTimis, plithiKatastaseon, sximataMeDedomena,
 } from './fos_aeras.js';
-import { kartaXorou, proeidopoiisi, simaKatastasis, stylFosAera } from './fos_aeras_ui.js';
+import { KEIMENA as KEIMENA_UI, kartaXorou, proeidopoiisi, simaKatastasis, stylFosAera } from './fos_aeras_ui.js';
 import { sha256hex } from './bytes_glb.js';
 import { valeStiGonia } from './gonia_elegxon.js';
+import { kyklosEpilogis } from './logiki.js';
+import { metaferePlegma } from './xoroi3d.js';
 
 export const KEIMENA = Object.freeze({
   pinakas: 'Φωτισμός και αερισμός χώρων',
@@ -21,6 +23,7 @@ export const KEIMENA = Object.freeze({
   filtro: (l, n) => `${l}: ${n}. Δείξε μόνο αυτούς και τη λίστα τους`,
   piso: 'Πίσω στη λίστα',
   xoris3d: n => `${n} ${n === 1 ? 'χώρος της μελέτης δεν έχει' : 'χώροι της μελέτης δεν έχουν'} γεωμετρία στο 3D.`,
+  leipeiGlb: (k, m) => `Χωρίς γεωμετρία ${k === 'domatia' ? 'δωματίων' : 'ακινήτων και αποθηκών'}: ${m}. Οι χώροι φαίνονται μόνο στη λίστα.`,
   koinoxristo: 'κοινόχρηστο',
   odigia: 'Πάτησε μια κατάσταση για λίστα, ή έναν χώρο στο 3D για τιμή, όριο και άρθρο.',
 });
@@ -54,7 +57,8 @@ export function fosAeras3d(ctx) {
   const dilosi = ctx.idx?.[KLEIDI_FOS_AERA], P = { ...PROEPILOGES, ...ctx.r?.fosAeras };
   const energo = !!dilosi?.sha256 && typeof ctx.r?.fortosi === 'function' && typeof ctx.fortoseXorous === 'function';
   const sximata = energo ? sximataMeDedomena(dilosi) : [];
-  let d = null, sxima = null, filtro = null, epilegmenos = null, yposxesi = null, sfalma = null, ekdosi = null, emfanisiPrin = null, perigramma = null;
+  let d = null, sxima = null, filtro = null, epilegmenos = null, yposxesi = null, sfalma = null, ekdosi = null, emfanisiPrin = null, iliosPrin = false, perigramma = null, kyklos = null;
+  const glb = new Map();        // κλειδί GLB ('xoroi', 'domatia') → '' όταν στήθηκε, αλλιώς το σφάλμα του
   const meshes = [];            // { m, f, fid: Int32Array (feature ανά κορυφή) , xoroi: Map(fid → {gid, …}) }
   const omades = new Map();     // όροφος → group
   const pou = new Map();        // GlobalId → { f, n, bb }
@@ -75,7 +79,7 @@ export function fosAeras3d(ctx) {
       m.raycast = () => {};   // όχι στην επιλογή στοιχείων και στις μετρήσεις· το κλικ των χώρων είναι το klik() πιο κάτω
       m.renderOrder = 2;
       if (!omades.has(f)) { const g = new THREE.Group(); g.name = `fos_aeras_${f}`; g.visible = false; omades.set(f, g); }
-      m.removeFromParent(); omades.get(f).add(m);
+      metaferePlegma(m, omades.get(f));
       meshes.push({ m, f, fid, xoroi });
     }
   }
@@ -103,7 +107,7 @@ export function fosAeras3d(ctx) {
   function vapsePerigramma() {
     if (perigramma) { perigramma.removeFromParent(); perigramma.geometry.dispose(); perigramma.material.dispose(); perigramma = null; }
     const { THREE } = ctx, x = epilegmenos && pou.get(epilegmenos);
-    const e = x && meshes.find(o => o.f === x.f && [...o.xoroi.values()].some(y => y.gid === epilegmenos));
+    const e = x && meshes.find(o => o.f === x.f && o.fid.some(i => o.xoroi.get(i)?.gid === epilegmenos));
     if (!e) return;
     const th = e.m.geometry.getAttribute('position'), ix = e.m.geometry.index, s = [];
     for (let i = 0; i < (ix?.count ?? th.count); i++) { const v = ix ? ix.getX(i) : i; if (e.xoroi.get(e.fid[v])?.gid === epilegmenos) s.push(th.getX(v), th.getY(v), th.getZ(v)); }
@@ -129,12 +133,19 @@ export function fosAeras3d(ctx) {
     if (yposxesi) return yposxesi;
     sfalma = null;
     yposxesi = (async () => {
-      const glb = ['xoroi', 'domatia'].filter(k => ctx.idx[k]?.sha256);
-      const [dd, ...G] = await Promise.all([fortoseFosAera(ctx.r.fortosi, { sha256: sha256hex, shaEuretiriou: dilosi.sha256 }), ...glb.map(k => ctx.fortoseXorous(ctx.idx[k].sha256, k))]);
+      // Τα δεδομένα είναι υποχρεωτικά· GLB που λείπει αφήνει τους χώρους του μόνο στη λίστα, με σημείωση
+      const leipoun = ['xoroi', 'domatia'].filter(k => ctx.idx[k]?.sha256 && glb.get(k) !== '');
+      const G = Promise.allSettled(leipoun.map(k => ctx.fortoseXorous(ctx.idx[k].sha256, k)));
+      const dd = d ?? await fortoseFosAera(ctx.r.fortosi, { sha256: sha256hex, shaEuretiriou: dilosi.sha256 });
+      const apotelesmata = await G;
       if (ctx.katastrafike?.()) return false;
       if (!dd) throw new Error('λείπουν από τη βάση');
       d = dd; ekdosi = elegxosEkdosisFosAera(d, ctx.idx);
-      G.forEach((g, i) => stisimo(g, glb[i] === 'domatia'));
+      apotelesmata.forEach((a, i) => {
+        if (a.status === 'fulfilled') stisimo(a.value, leipoun[i] === 'domatia');
+        glb.set(leipoun[i], a.status === 'fulfilled' ? '' : String(a.reason?.message ?? a.reason));
+      });
+      if ([...glb.values()].some(Boolean)) yposxesi = null;   // νέα δοκιμή στην επόμενη επιλογή
       return true;
     })().catch(e => { yposxesi = null; sfalma = String(e?.message ?? e); return false; });
     return yposxesi;
@@ -150,7 +161,12 @@ export function fosAeras3d(ctx) {
     const s = sximata.find(x => x.id === id);
     if (!s) { katharise(); return false; }
     ctx.kanones?.api?.katharise?.();   // ένας χρωματισμός τη φορά
-    if (!sxima) { emfanisiPrin = ctx.emfanisi?.api?.() ?? null; ctx.emfanisi?.api?.('xray'); }
+    if (!sxima) {
+      // Ο Ήλιος σβήνει με άλλη προβολή: κλείνει πρώτα κανονικά, ώστε να γυρίσει η προβολή του χρήστη, και ανάβει ξανά στο κλείσιμο
+      iliosPrin = ctx.ilios?.api?.tropos?.() === 'ilios';
+      if (iliosPrin) ctx.ilios.api.tropos('kanoniko');
+      emfanisiPrin = ctx.emfanisi?.api?.() ?? null; ctx.emfanisi?.api?.('xray');
+    }
     sxima = s; filtro = null; ctx.xoroi?.anastoli?.(true);
     if (!d) eidopoiise();
     const ok = await fortose();
@@ -162,9 +178,12 @@ export function fosAeras3d(ctx) {
 
   function katharise({ kratiseMinima = false } = {}) {
     if (!sxima) { if (sfalma && !kratiseMinima) { sfalma = null; eidopoiise(); } return; }
-    sxima = null; filtro = null; epilegmenos = null; sfalma = null; vapsePerigramma();
-    if (emfanisiPrin && emfanisiPrin !== 'xray' && ctx.emfanisi?.api?.() === 'xray') ctx.emfanisi.api(emfanisiPrin);
-    emfanisiPrin = null; ctx.xoroi?.anastoli?.(false);
+    sxima = null; filtro = null; epilegmenos = null; sfalma = null; kyklos = null; vapsePerigramma();
+    if (emfanisiPrin && ctx.emfanisi?.api?.() === 'xray') {   // αλλιώς την άλλαξε ο χρήστης στο μεταξύ
+      if (emfanisiPrin !== 'xray') ctx.emfanisi.api(emfanisiPrin);
+      if (iliosPrin) ctx.ilios?.api?.tropos?.('ilios');
+    }
+    emfanisiPrin = null; iliosPrin = false; ctx.xoroi?.anastoli?.(false);
     enimerose(); eidopoiise();
   }
 
@@ -176,7 +195,8 @@ export function fosAeras3d(ctx) {
     epilegmenos = gid ?? null; vapse(); zografise();
     const x = gid && pou.get(gid);
     if (!estiase || !x) return true;
-    if (!(ctx.oratoi?.() ?? []).map(String).includes(x.f)) await ctx.valeOrofo?.(x.f, 'one');
+    // Ίδιος δρόμος με το κλικ σε όροφο-φάντασμα (fantasmata.js): η σελίδα μαθαίνει τον όροφο, η λειτουργία («Μόνο», «Ως εδώ») μένει
+    if (!(ctx.oratoi?.() ?? []).map(String).includes(x.f)) { ctx.ev?.emit('fantasma', { orofos: x.f }); await ctx.valeOrofo?.(x.f, ctx.leitourgia); }
     if (Array.isArray(x.bb) && x.bb.length === 6) {
       const { THREE } = ctx, b = new THREE.Box3(new THREE.Vector3(...x.bb.slice(0, 3)), new THREE.Vector3(...x.bb.slice(3))).expandByScalar(P.perithorioEstiasis);
       ctx.ploigisi?.estiasi?.('tora', true, b);
@@ -207,21 +227,23 @@ export function fosAeras3d(ctx) {
     const L = xoroiSto(clientX, clientY);
     if (!L.length) { if (epilegmenos) epilexe(null); return false; }
     if (!ctx.emfanisi?.diafanes) { const h = ctx.aktina?.(ctx.ndc(clientX, clientY))?.[0]; if (h && h.apostasi < L[0].apostasi - 1e-3) return false; }
-    const i = L.findIndex(x => x.gid === epilegmenos);   // δεύτερο κλικ στο ίδιο σημείο: ο επόμενος χώρος από πίσω
-    epilexe(L[(i + 1) % L.length].gid);
+    // Ξανά κλικ στο ίδιο σημείο: ο επόμενος χώρος από πίσω, με τον ίδιο κανόνα της επιλογής στοιχείων. Αλλού: ο κοντινότερος
+    kyklos = kyklosEpilogis(kyklos, { x: clientX, y: clientY, t: performance.now() }, L.map(x => x.gid));
+    epilexe(L[kyklos.i].gid);
     return true;
   }
 
   // --- υπόμνημα πάνω στο 3D: σχήμα, καταστάσεις με πλήθος, λίστα, καρτέλα χώρου
   const doc = ctx.canvas?.ownerDocument;
-  let kouti = null, xorisGonia = null;
+  let kouti = null, xorisGonia = null, proigoumenos = null;
   const st = (tag, klasi = '', keimeno = null) => { const e = doc.createElement(tag); if (klasi) e.className = klasi; if (keimeno != null) e.textContent = keimeno; return e; };
   const orofosOnoma = f => ctx.idx.orofoi?.find(o => String(o.id) === String(f))?.onoma || `Όροφος ${f}`;
   const perigrafi = x => [x.ktirio, orofosOnoma(x.orofos), x.koinoxristo ? KEIMENA.koinoxristo : x.akinito].filter(Boolean).join(' · ');
 
   function zografise() {
     if (typeof doc?.createElement !== 'function' || !ctx.canvas.parentElement) return;
-    if (!sxima && !sfalma) { xorisGonia?.(); xorisGonia = null; kouti = null; return; }
+    const mesa = !!kouti?.contains?.(doc.activeElement);
+    if (!sxima && !sfalma) { xorisGonia?.(); xorisGonia = null; kouti = null; if (mesa) ctx.canvas.focus?.({ preventScroll: true }); return; }
     if (!kouti) {
       stylFosAera(doc);
       if (!doc.head.querySelector('#fa-3d-styl')) { const s = st('style'); s.id = 'fa-3d-styl'; s.textContent = STYL; doc.head.append(s); }
@@ -229,8 +251,10 @@ export function fosAeras3d(ctx) {
       const piso = valeStiGonia(ctx.canvas.parentElement, kouti, 15), k = kouti;
       xorisGonia = () => { piso(); k.remove(); };
     }
-    // Η εστίαση του πληκτρολογίου μένει στο ίδιο στοιχείο μετά το ξαναζωγράφισμα
-    const energo_ = kouti.contains(doc.activeElement) ? doc.activeElement?.dataset?.fa : null;
+    // Η εστίαση του πληκτρολογίου μένει στο ίδιο στοιχείο μετά το ξαναζωγράφισμα· από τη λίστα πάει στο «Πίσω» της καρτέλας, και
+    // από εκεί πίσω στον χώρο που ήταν ανοιχτός (WCAG 2.4.3)
+    const stoxoi = mesa ? [doc.activeElement?.dataset?.fa, ...(epilegmenos ? ['piso'] : [`x:${proigoumenos}`, `k:${filtro}`]), 'sxima'] : [];
+    proigoumenos = epilegmenos;
     const kef = st('div', 'fa-3d-kef'), sel = st('select', 'k-pedio'), x = st('button', 'k-btn k-btn--pykno', 'Κλείσιμο');
     sel.setAttribute('aria-label', KEIMENA.sxima); sel.dataset.fa = 'sxima';
     for (const s of sximata) { const o = st('option', '', s.onoma); o.value = s.id; sel.append(o); }
@@ -245,7 +269,8 @@ export function fosAeras3d(ctx) {
     else if (epilegmenos) soma.push(...kartela());
     else soma.push(...lista());
     kouti.replaceChildren(...soma);
-    if (energo_) [...kouti.querySelectorAll('[data-fa]')].find(e => e.dataset.fa === energo_)?.focus?.({ preventScroll: true });
+    const simeia = stoxoi.length ? [...kouti.querySelectorAll('[data-fa]')] : [];
+    for (const s of stoxoi) { const e = simeia.find(y => y.dataset.fa === s); if (e) { e.focus?.({ preventScroll: true }); break; } }
   }
 
   function kartela() {
@@ -259,6 +284,8 @@ export function fosAeras3d(ctx) {
   function lista() {
     const ap = [], ul = st('ul');
     if (ekdosi?.minima) ap.push(proeidopoiisi(doc, ekdosi.minima));
+    for (const m of MELETES) if (!d.meletes?.[m] && sxima.kodikoi.some(k => EIDI_ELEGXOU[k].meleti === m)) ap.push(proeidopoiisi(doc, KEIMENA_UI.leipei(m)));
+    for (const [k, m] of glb) if (m) ap.push(proeidopoiisi(doc, KEIMENA.leipeiGlb(k, m)));
     for (const g of ypomnima()) {
       const li = st('li'), b = st('button', 'fa-g'), de = st('span', 'fa-deigma');
       b.type = 'button'; b.dataset.fa = `k:${g.thesi}`; b.setAttribute('aria-pressed', String(filtro === g.thesi)); b.title = KEIMENA.filtro(g.etiketa, g.plithos);

@@ -23,8 +23,8 @@ const dikaMas = s => s.konsola.filter(k => /fos_aeras|φωτισμός|TypeError
 const PINAKAS = '.fa-3d', EIKONA = process.env.EIKONA;
 
 /** Οι δύο μελέτες στη βάση, όπως τις γράφει το montela.mjs. */
-function valeFosAera(vasi, { allo = null } = {}) {
-  const json = JSON.stringify(enose(fotismos(), aerismos()).dedomena);
+function valeFosAera(vasi, { allo = null, meletes = [fotismos(), aerismos()] } = {}) {
+  const json = JSON.stringify(enose(...meletes).dedomena);
   vasi[`${kl}/fos_aeras`] = JSON.stringify({ sha: allo ?? sha(json), json });
   return sha(json);
 }
@@ -33,7 +33,7 @@ function vasiMeXorous() {
   const ylika = ['1', '2'].map(() => ({ layer: 'ΧΩΡΟΙ_ΔΩΜΑΤΙΩΝ', layer_rgb: '#5aa0e6', yliko_rgb: '#5aa0e6', tzami: false, kleisto: true }));   // ένα πλέγμα ανά όροφο
   const b = glb([['SALONI', 'Σαλόνι', '1', [-4.6, 0, -9.8, 0, 2.9, -0.2]], ['LOUTRO', 'Λουτρό', '1', [0, 0, -9.8, 4.8, 2.9, -0.2]],
     ['SKALA', 'Σκάλα', '2', [-4.6, 3, -9.8, 0, 5.9, -0.2]], ['APOTHIKI', 'Αποθήκη', '2', [0, 3, -9.8, 4.8, 5.9, -0.2]]]
-    .map(([g, n, f, bb]) => ({ n, gid: gid(g), f, ifc: 'IfcSpace.INTERNAL', y: Number(f) - 1, bb })), ylika);
+    .map(([g, n, f, bb]) => ({ n, gid: gid(g), f, ifc: 'IfcSpace.INTERNAL', y: Number(f) - 1, bb })), ylika, { kvantismeno: true });   // όπως η αληθινή εξαγωγή: θέση και κλίμακα στον κόμβο
   vasi[`${kl}/domatia`] = JSON.stringify({ sha: sha(b), b64: b.toString('base64') });
   const s = valeFosAera(vasi);
   vasi[`${kl}/index`] = JSON.stringify({ ...ix, domatia: { sha256: sha(b) }, fos_aeras: { sha256: s, meletes: { fotismos: '2026-01-31', aerismos: '2026-01-31' }, xoroi: 4 },
@@ -69,7 +69,20 @@ for (const platos of [390, 1400]) {
       const k = await s.trexe(`return document.querySelector('${PINAKAS} [data-kodikos="fysikos_fotismos"]').textContent;`);
       assert.match(k, /Φυσικός φωτισμός.*Εκτός ορίου.*Τιμή: 8,8 % · Όριο: τουλάχιστον 10 %.*Κάτω από εξώστη: 8,8 %.*Διάταξη: άρθρο 0 §1, Φανταστικός κανονισμός/);
       if (EIKONA) writeFileSync(`${EIKONA}_karta_${platos}.png`, await s.eikona());
+      // Πληκτρολόγιο: από τη λίστα στην καρτέλα και πίσω η εστίαση δεν χάνεται στο body
+      const estiasi = () => s.trexe('return document.activeElement?.dataset?.fa ?? document.activeElement?.tagName;');
+      assert.equal(await estiasi(), 'piso');
       await s.klik(`${PINAKAS} [data-fa="piso"]`);
+      assert.equal(await estiasi(), `x:${gid('SALONI')}`);
+
+      // Από τη λίστα σε χώρο άλλου ορόφου: το 3D και η σελίδα δείχνουν τον ίδιο όροφο
+      const orofos = () => s.trexe(`return [__v3.trexonOrofos, document.querySelector('#v3name').textContent];`);
+      await s.trexe(`await __v3.orofos('1', 'one');`);
+      await s.klik(`${PINAKAS} [data-fa="k:entaxei"]`); await s.klik(`${PINAKAS} [data-fa="x:${gid('SKALA')}"]`);
+      await s.perimene(`/2ος/.test(document.querySelector('#v3name').textContent)`, 'η σελίδα έμαθε τον όροφο');
+      const [f, onoma] = await orofos(); assert.equal(String(f), '2'); assert.match(onoma, /2ος/);
+      await s.klik(`${PINAKAS} [data-fa="piso"]`); await s.klik(`${PINAKAS} [data-fa="k:entaxei"]`);
+      await s.klik(`${PINAKAS} [data-fa="k:ektos"]`);
 
       // Κλικ πάνω στον χώρο στο 3D, σε κάτοψη του 1ου: το σημείο το δίνει η κάμερα, όχι σταθερές συντεταγμένες
       await s.klik(`${PINAKAS} [data-fa="k:ektos"]`);   // χωρίς φίλτρο
@@ -128,6 +141,21 @@ for (const platos of [390, 1400]) {
     } finally { await s.kleise(); }
   });
 }
+
+test('μελέτη μεζονέτας: κάθε χώρος γράφει τον όροφό του, στη γραμμή και στις λεπτομέρειες· λείπει ο αερισμός → το λέει, όχι πράσινο', EPILOGES, async () => {
+  const f = fotismos();
+  for (const n of ['SALONI', 'LOUTRO', 'APOTHIKI', 'SKALA']) if (n !== 'LOUTRO') Object.assign(f.xoroi[gid(n)], { akinito: 'K-QQ-2.03', koinoxristo: false, ktirio: 'Ψ', onoma: 'Χώρος' });
+  const s = await anoixeMeleti(390, m => ({ ...m, epipeda: [{ orofos: '1', onoma: 'Κάτω επίπεδο' }, { orofos: '02', onoma: 'Πάνω επίπεδο', meleti: { ...m } }], paragogi: { sha256_ifc: SHA_PSI, ifc: 'PSI.ifc' } }), undefined, { vasi: v => valeFosAera(v, { meletes: [f, null] }) });
+  try {
+    await s.perimene(`document.querySelector('${KARTELA}')`);
+    await s.klik(KARTELA);
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('.fa-pinakas tbody tr td:first-child .fa-mute')].map(e => e.textContent.trim().split(' · ')[1]);`), ['Κάτω επίπεδο', 'Πάνω επίπεδο', 'Πάνω επίπεδο']);
+    assert.match(await s.trexe(`return document.querySelector('#tbl .fa-selida').textContent;`), /Λείπει η μελέτη αερισμού.*Λείπει ο αερισμός: 1/);
+    await s.klik('.fa-pinakas .fa-xoros');
+    assert.match(await s.trexe(`return document.querySelector('.fa-lept .fa-karta').textContent;`), /^Κάτω επίπεδο.*Λείπει ο αερισμός/);
+    assert.deepEqual(dikaMas(s), []);
+  } finally { await s.kleise(); }
+});
 
 test('μελέτη χωρίς δεδομένα φωτισμού / αερισμού: καμία καρτέλα, κανένα μήνυμα', EPILOGES, async () => {
   const s = await anoixeMeleti(390);

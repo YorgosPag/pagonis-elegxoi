@@ -70,7 +70,7 @@ function stisimo(xronoi = {}) {
   copyFileSync(join(REPO, 'public/sxedia-koina.js'), p('public/sxedia-koina.js'));   // το σχήμα του sxedia.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
-  copyFileSync(join(REPO, 'public/v3/fos_aeras.js'), p('public/v3/fos_aeras.js'));   // ο έλεγχος των μελετών χώρων του montela.mjs
+  for (const a of ['fos_aeras.js', 'idio_ktirio.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
   copyFileSync(join(REPO, 'firebase.json'), p('firebase.json'));
   let s = PIGI;
   for (const [k, v] of Object.entries({ ...XRONOI, ...xronoi })) {
@@ -311,7 +311,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
   });
 
-  test('ΦΩΣ-ΑΕΡΑΣ-01: νέο fotismos.json / aerismos.json → το μοντέλο ξανανεβαίνει μαζί του· χωρίς αλλαγή, τίποτα· λάθος μελέτη, κανένα ανέβασμα', () => {
+  test('ΦΩΣ-ΑΕΡΑΣ-01: νέο fotismos.json / aerismos.json → το μοντέλο ξανανεβαίνει μαζί του· χωρίς αλλαγή, τίποτα· λάθος μελέτη, μένει έξω μόνο αυτή', () => {
     const t = anevasmeno(), vasi = () => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
     const grapse = (a, d) => { writeFileSync(t.p('3d', a), JSON.stringify(d)); t.palia(); };
     grapse('fotismos.json', fotismos());
@@ -329,9 +329,20 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     const lathos = aerismos(); lathos.ekdosi_sximatos = 1;
     grapse('aerismos.json', lathos);
     r = t.gyros();
-    assert.notEqual(r.kodikos, 0);
-    assert.deepEqual(t.kliseis(), []);
-    assert.match(r.exodos, /ekdosi_sximatos 1 αντί για 2/);
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, MON], r.exodos);
+    const meletes = () => Object.keys(JSON.parse(JSON.parse(vasi().fos_aeras).json).meletes);
+    assert.deepEqual(meletes(), ['fotismos'], 'το 3D και η σωστή μελέτη ανέβηκαν');
+    const istoriko = () => t.istoriko().filter(l => /ΠΡΟΕΙΔΟΠΟΙΗΣΗ φωτισμός/.test(l));
+    assert.equal(istoriko().length, 1); assert.match(istoriko()[0], /aerismos\.json: .*ekdosi_sximatos 1 αντί για 2.*ΧΩΡΙΣ μελέτη χώρων αερισμού/);
+    assert.doesNotMatch(istoriko()[0], /Νέα δοκιμή κάθε/, 'το λάθος είναι στο αρχείο: νέα δοκιμή γίνεται όταν αλλάξει');
+    r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, []], 'χωρίς αλλαγή κανένα νέο ανέβασμα');
+    t.dedomena(7); t.palia(); r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, DED], 'τα υπόλοιπα του έργου ανεβαίνουν κανονικά');
+    grapse('aerismos.json', aerismos()); r = t.gyros();
+    assert.deepEqual([r.kodikos, meletes()], [0, ['fotismos', 'aerismos']]); assert.match(r.exodos, /καμία μελέτη χώρων δεν μένει πια έξω/);
+    rmSync(t.p('3d', 'aerismos.json')); t.palia(); r = t.gyros();
+    assert.deepEqual([r.kodikos, meletes()], [0, ['fotismos']]); assert.match(r.exodos, /aerismos\.json: δεν υπάρχει πια/);
   });
 
   test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {

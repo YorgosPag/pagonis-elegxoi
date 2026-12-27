@@ -93,6 +93,72 @@ describe('κατάσταση και κείμενα', () => {
   });
 });
 
+describe('λείπει ολόκληρη η μία μελέτη: ποτέ πράσινο', () => {
+  const kat = (x, id) => F.katastasiXorou(x, F.SXIMATA.find(s => s.id === id).kodikoi);
+  test('μόνο φωτισμός: στο «ola» λείπει ο αερισμός, στα σχήματα φωτισμού τίποτα δεν αλλάζει, το χειρότερο κερδίζει', () => {
+    const d = F.enose(fotismos(), null).dedomena, x = n => d.xoroi[gid(n)];
+    assert.deepEqual(['SALONI', 'LOUTRO', 'SKALA', 'APOTHIKI'].map(n => kat(x(n), 'ola')), ['ektos', 'prosoxi', 'leipei_aerismos', 'den_elegxthike']);
+    assert.equal(kat(x('SKALA'), 'fysiko_fos'), 'entaxei');
+    assert.deepEqual(F.leipounMeletes(x('SKALA')), ['aerismos']);
+    assert.deepEqual([F.KATASTASEIS.leipei_aerismos.onoma, F.KATASTASEIS.leipei_fotismos.onoma], ['Λείπει ο αερισμός', 'Λείπει ο φωτισμός']);
+    assert.notEqual(F.KATASTASEIS.leipei_aerismos.xroma, F.KATASTASEIS.entaxei.xroma);
+  });
+  test('μόνο αερισμός, και ένας χώρος που λείπει μόνο από τη μία', () => {
+    const d = F.enose(null, aerismos()).dedomena;
+    assert.ok(Object.values(d.xoroi).every(x => kat(x, 'ola') === 'leipei_fotismos'));
+    const a = aerismos(); delete a.xoroi[gid('SKALA')];
+    assert.equal(kat(F.enose(fotismos(), a).dedomena.xoroi[gid('SKALA')], 'ola'), 'leipei_aerismos');
+    const dyo = enomena();
+    assert.equal(kat(dyo.xoroi[gid('SKALA')], 'ola'), 'entaxei', 'με τις δύο μελέτες όπως πριν');
+    assert.equal(F.katastasiXorou(undefined), 'xoris_stoixeia');
+  });
+});
+
+describe('ένωση για το ανέβασμα: ό,τι φταίει μένει έξω, τα υπόλοιπα ανεβαίνουν', () => {
+  const eur = (x, psi) => ({ pigi: { ktiria: [{ ktirio: 'Χ', sha256: x }, { ktirio: 'Ψ', sha256: psi }] } });
+  const alloIfc = d => { d.pigi.ktiria[1].sha256 = SHA_X; return d; };
+  test('και οι δύο σωστές: ίδιο με την αυστηρή ένωση', () => {
+    assert.deepEqual(F.enoseGiaAnevasma({ fotismos: fotismos(), aerismos: aerismos() }, null), { dedomena: enomena(), ekso: [], proeidopoiiseis: [] });
+  });
+  test('λάθος, κενή (null, false) ή στο λάθος αρχείο → έξω μόνο αυτή, με λόγο', () => {
+    const l = aerismos(); l.ekdosi_sximatos = 1;
+    for (const kaki of [l, null, false, 0, '', [], fotismos()]) {
+      const r = F.enoseGiaAnevasma({ fotismos: fotismos(), aerismos: kaki }, null);
+      assert.deepEqual(Object.keys(r.dedomena.meletes), ['fotismos']);
+      assert.equal(r.ekso.length, 1); assert.equal(r.ekso[0].meleti, 'aerismos'); assert.ok(r.ekso[0].sfalmata[0], String(kaki));
+    }
+    const kamia = F.enoseGiaAnevasma({ fotismos: null, aerismos: null }, null);
+    assert.deepEqual([kamia.dedomena, kamia.ekso.map(e => e.meleti)], [null, ['fotismos', 'aerismos']]);
+    assert.deepEqual(F.enoseGiaAnevasma({}, null), { dedomena: null, ekso: [], proeidopoiiseis: [] });
+  });
+  test('οι δύο από άλλο IFC: μένει μόνο όποια ταιριάζει με το 3D· αν καμία, καμία', () => {
+    const r = F.enoseGiaAnevasma({ fotismos: alloIfc(fotismos()), aerismos: aerismos() }, eur(SHA_X, SHA_PSI));
+    assert.deepEqual([Object.keys(r.dedomena.meletes), r.ekso.map(e => e.meleti)], [['aerismos'], ['fotismos']]);
+    assert.match(r.ekso[0].sfalmata[0], /άλλα αρχεία IFC/);
+    const k = F.enoseGiaAnevasma({ fotismos: alloIfc(fotismos()), aerismos: aerismos() }, eur('c'.repeat(64), 'c'.repeat(64)));
+    assert.deepEqual([k.dedomena, k.ekso.length], [null, 2]);
+  });
+  test('διαφορετικά κτίρια στις δύο: ενώνονται, και η έκδοση ελέγχεται για όλα', () => {
+    const f = fotismos(), a = aerismos();
+    f.pigi.ktiria.pop(); delete f.xoroi[gid('APOTHIKI')];
+    a.pigi.ktiria.shift(); for (const [g, x] of Object.entries(a.xoroi)) if (x.ktirio === 'Χ') delete a.xoroi[g];
+    const r = F.enoseGiaAnevasma({ fotismos: f, aerismos: a }, null);
+    assert.deepEqual([r.ekso, r.dedomena.pigi.ktiria.map(k => k.ktirio)], [[], ['Χ', 'Ψ']]);
+    assert.deepEqual(F.elegxosEkdosisFosAera(r.dedomena, eur(SHA_X, SHA_X)).ktiria, ['Ψ']);
+  });
+  test('χώρος που οι δύο περιγράφουν αλλιώς: κρατά μόνο τη μία μελέτη και γράφεται· το ίδιο κτίριο με λατινικό γράμμα δεν είναι διαφορά', () => {
+    const a = aerismos(); a.xoroi[gid('LOUTRO')].onoma = 'Άλλο';
+    for (const k of a.pigi.ktiria) if (k.ktirio === 'Χ') k.ktirio = 'X';
+    for (const x of Object.values(a.xoroi)) if (x.ktirio === 'Χ') x.ktirio = 'X';
+    const r = F.enoseGiaAnevasma({ fotismos: fotismos(), aerismos: a }, null);
+    assert.deepEqual(r.ekso, []);
+    assert.equal(r.proeidopoiiseis.length, 1); assert.match(r.proeidopoiiseis[0], /«Λουτρό»: διαφέρει το onoma \(Λουτρό \/ Άλλο\).*μόνο με τη μελέτη fotismos/);
+    assert.deepEqual(F.leipounMeletes(r.dedomena.xoroi[gid('LOUTRO')]), ['aerismos']);
+    assert.deepEqual(F.leipounMeletes(r.dedomena.xoroi[gid('SALONI')]), []);
+    assert.equal(F.enose(fotismos(), a).dedomena, null, 'ο έλεγχος πριν από την παράδοση μένει αυστηρός');
+  });
+});
+
 describe('έκδοση και ακεραιότητα', () => {
   const eur = (x, psi) => ({ pigi: { ktiria: [{ ktirio: 'Χ', sha256: x }, ...(psi ? [{ ktirio: 'Ψ', sha256: psi }] : [])] } });
   test('ίδιο IFC / άλλο IFC / άγνωστο, ανά κτίριο', () => {
@@ -102,6 +168,8 @@ describe('έκδοση και ακεραιότητα', () => {
     assert.deepEqual([alli.katastasi, alli.ktiria], ['alli', ['Ψ']]); assert.match(alli.minima, /άλλη έκδοση του μοντέλου \(κτίριο Ψ\)/);
     assert.equal(F.elegxosEkdosisFosAera(d, eur(SHA_X, SHA_X), ['Χ']).katastasi, 'idia', 'μόνο το κτίριο του ακινήτου');
     assert.equal(F.elegxosEkdosisFosAera(d, eur(SHA_X)).katastasi, 'agnosti');
+    const lat = { pigi: { ktiria: [{ ktirio: 'X', sha256: SHA_X }, { ktirio: 'Ψ', sha256: SHA_PSI }] } };   // λατινικό X στο ευρετήριο, ελληνικό Χ στη μελέτη (ADR-0026)
+    assert.equal(F.elegxosEkdosisFosAera(d, lat).katastasi, 'idia'); assert.equal(F.elegxosEkdosisFosAera(d, lat, ['X']).katastasi, 'idia');
   });
   test('φόρτωση: λείπει → null· αλλοιωμένο, άλλο από του ευρετηρίου ή άλλη έκδοση σχήματος → σφάλμα', async () => {
     const sha256 = async b => createHash('sha256').update(b).digest('hex');
@@ -110,7 +178,7 @@ describe('έκδοση και ακεραιότητα', () => {
     await assert.rejects(F.fortoseFosAera(async () => { throw new Error('δίκτυο'); }, { sha256 }), /δίκτυο/);
     assert.equal(Object.keys((await F.fortoseFosAera(async () => ({ sha, json }), { sha256, shaEuretiriou: sha })).xoroi).length, 4);
     await assert.rejects(F.fortoseFosAera(async () => ({ sha, json: json.replace('8.8', '9.8') }), { sha256 }), /ακέραια/);
-    await assert.rejects(F.fortoseFosAera(async () => ({ sha, json }), { sha256, shaEuretiriou: SHA_X }), /ακέραια/);
+    await assert.rejects(F.fortoseFosAera(async () => ({ sha, json }), { sha256, shaEuretiriou: SHA_X }), e => /ανέβηκε νέα έκδοση.*ανανέωσε τη σελίδα/.test(e.message) && !/ακέραια/.test(e.message));
     await assert.rejects(F.fortoseFosAera(async () => ({ sha, json: '{"ekdosi_sximatos":1}' })), /έκδοση σχήματος 1/);
   });
 });

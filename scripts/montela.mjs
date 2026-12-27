@@ -9,6 +9,7 @@
 //   /montela/<έργο>/anafora_arthroseis = το glb_arthroseis.json, ως ένα κείμενο, μόνο όταν ανεβαίνουν GLB με αρθρώσεις (ΑΝΕΒ-ΑΡΘ-01).
 //   /montela/<έργο>/fos_aeras  = κείμενο JSON {"sha", "json"}: οι μελέτες φωτισμού και αερισμού ανά χώρο (fotismos.json,
 //                                aerismos.json του ίδιου φακέλου), ελεγμένες και ενωμένες· αν λείπουν και οι δύο, τίποτα (ΦΩΣ-ΑΕΡΑΣ-01).
+//                                Μελέτη με λάθος μένει έξω με προειδοποίηση· το μοντέλο ανεβαίνει.
 // Κάθε όροφος διαβάζεται χωριστά από τη σελίδα (ELEGXOI3D.pigi), μόνο όταν ανοίξει το 3D. Το sha κάθε ορόφου πρέπει να
 // είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Μία εγγραφή για όλο το έργο
 // (ή όλα ή τίποτα), μετά ανάγνωση πίσω και σύγκριση με τα τοπικά. Τα μοντέλα ΠΟΤΕ στο Hosting: μόνο στη βάση.
@@ -37,7 +38,7 @@ kyrio(([ergo, epilogi]) => {
   if (!fMontelon) throw new Error(`Το έργο «${ergo}» δεν έχει "montela" στο config.json`);
   const monoElegxos = epilogi === '--elegxos';
 
-  const fosAera = etoimaseFosAera(fMontelon);   // πριν από κάθε σύνδεση: λάθος μελέτη = κανένα ανέβασμα
+  const { fosAera, minymata: minymataMeleton } = etoimaseFosAera(fMontelon);   // λάθος μελέτη μένει έξω, δεν σταματά το μοντέλο
   const { index, orofoi, ekstra, anafora, ekdosiFosAera, dedomena, piso } = mePrososrino(f => {
     let rk = null, ra = null;
     try { rk = glbKlasiErgou(ergo); ra = glbArthroseisErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
@@ -73,8 +74,9 @@ kyrio(([ergo, epilogi]) => {
   if (anafora) console.log(`  ${anafora.arxeio.padEnd(24)} ${(anafora.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${KLEIDI_ANAFORAS}`);
   if (fosAera) {
     console.log(`  ${KLEIDI_FOS_AERA.padEnd(24)} ${(fosAera.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${KLEIDI_FOS_AERA}   ${Object.keys(fosAera.meletes).join(' + ')}, ${fosAera.xoroi} χώροι`);
-    for (const m of [...(ekdosiFosAera.minima ? [ekdosiFosAera.minima] : []), ...fosAera.proeidopoiiseis]) console.log(`  ⚠ ${m}`);
+    if (ekdosiFosAera.minima) console.log(`  ⚠ ${ekdosiFosAera.minima}`);
   }
+  for (const m of minymataMeleton) console.log(m);
   const d = diafores(dedomena, piso);
   if (d.length) {
     throw new Error(monoElegxos

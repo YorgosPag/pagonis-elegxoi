@@ -3,7 +3,7 @@
 // χρώμα (WCAG 1.4.1), από το .k-sima του koino.css. Κλικ σε χώρο = οι λεπτομέρειες κάτω από τη γραμμή του (πρότυπο
 // «disclosure» του WAI-ARIA: κουμπί με aria-expanded). Στο κινητό κάθε χώρος γίνεται μπλοκ (.stack της σελίδας).
 // Χωρίς three.js και χωρίς καθολικά της σελίδας: το έγγραφο το δίνει ο καλών.
-import { KATASTASEIS, SXIMATA, grammesXorou, katastasiXorou, keimenoTimis, plithiKatastaseon, sximataMeDedomena, xoroiAkinitou } from './fos_aeras.js';
+import { KATASTASEIS, MELETES, SXIMATA, grammesXorou, katastasiXorou, keimenoTimis, leipounMeletes, plithiKatastaseon, sximataMeDedomena, xoroiAkinitou } from './fos_aeras.js';
 
 export const KEIMENA = Object.freeze({
   titlos: 'Φωτισμός και αερισμός',
@@ -13,7 +13,8 @@ export const KEIMENA = Object.freeze({
   kanenas: 'Η μελέτη δεν έχει χώρους αυτού του ακινήτου.',
   koinoxristo: 'Κοινόχρηστος χώρος',
   apotyxia: m => `Ο φωτισμός και ο αερισμός δεν φορτώθηκαν: ${m}`,
-  leipei: l => `Δεν έχει παραδοθεί ακόμη η μελέτη ${l}.`,
+  leipei: m => `Λείπει η μελέτη ${m === 'fotismos' ? 'φωτισμού' : 'αερισμού'}.`,
+  orofos: f => `Όροφος ${f}`,
   ektos: n => `${n} ${n === 1 ? 'χώρος' : 'χώροι'} εκτός ορίου`,
 });
 
@@ -28,7 +29,7 @@ const STYL = `.fa-simata{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2)
 .fa-pinakas .k-sima{white-space:nowrap}
 @media (pointer:coarse){.fa-pinakas .fa-xoros{min-height:var(--touch)}}
 .fa-karta{display:flex;flex-direction:column;gap:var(--sp-2);color:var(--ink);font-size:var(--fs-sm)}
-.fa-karta p{margin:0}.fa-karta .fa-mute{color:var(--mute);font-size:var(--fs-xs)}
+.fa-karta p{margin:0}.fa-karta>.k-sima{align-self:flex-start}.fa-karta .fa-mute{color:var(--mute);font-size:var(--fs-xs)}
 .fa-elegxos{border-top:1px solid var(--line);padding-top:var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-1)}
 .fa-elegxos>.fa-kef{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);align-items:center;font-weight:var(--fw-semibold)}
 .fa-elegxos ul{margin:0;padding-inline-start:1.2em}
@@ -62,9 +63,13 @@ export function proeidopoiisi(doc, keimeno) {
   const p = st(doc, 'p', 'fa-proeid', keimeno); p.setAttribute('role', 'note'); return p;
 }
 
-/** Οι λεπτομέρειες ενός χώρου: κάθε έλεγχος με τιμή, όριο, διάταξη, παραδοχές. `kodikoi` = μόνο αυτοί οι έλεγχοι. */
-export function kartaXorou(doc, x, d, { kodikoi = null } = {}) {
+/** Οι λεπτομέρειες ενός χώρου: κάθε έλεγχος με τιμή, όριο, διάταξη, παραδοχές. `kodikoi` = μόνο αυτοί οι έλεγχοι· `orofos` =
+ *  το όνομα του ορόφου, όταν το ακίνητο έχει πάνω από έναν. */
+export function kartaXorou(doc, x, d, { kodikoi = null, orofos = null } = {}) {
   const r = st(doc, 'div', 'fa-karta');
+  if (orofos) r.append(st(doc, 'p', 'fa-orofos', orofos));
+  // Και σε κόκκινο ή κίτρινο χώρο: ό,τι δεν ελέγχθηκε γράφεται, δεν το κρύβει η χειρότερη κατάσταση
+  for (const m of leipounMeletes(x, kodikoi ?? undefined)) r.append(simaKatastasis(doc, `leipei_${m}`));
   for (const g of grammesXorou(x, d).filter(g => !kodikoi || kodikoi.includes(g.kodikos))) {
     const e = st(doc, 'section', 'fa-elegxos'), kef = st(doc, 'div', 'fa-kef');
     e.dataset.kodikos = g.kodikos;
@@ -90,8 +95,10 @@ export function kartaXorou(doc, x, d, { kodikoi = null } = {}) {
   return r;
 }
 
-/** Ο πίνακας των χώρων: μία γραμμή ανά χώρο, μία στήλη ανά έλεγχο· κλικ / Enter ανοίγει τις λεπτομέρειες από κάτω. */
-export function pinakasXoron(doc, xoroi, d) {
+/** Ο πίνακας των χώρων: μία γραμμή ανά χώρο, μία στήλη ανά έλεγχο· κλικ / Enter ανοίγει τις λεπτομέρειες από κάτω. Σε μεζονέτα
+ *  κάθε γραμμή γράφει και τον όροφο: τα ίδια ονόματα υπάρχουν σε δύο επίπεδα. `onomaOrofou` = κωδικός ορόφου → όνομα, ή τίποτα αν δεν το ξέρει. */
+export function pinakasXoron(doc, xoroi, d, { onomaOrofou = null } = {}) {
+  const pollaEpipeda = new Set(xoroi.map(o => o.x.orofos)).size > 1;
   const stiles = sximataMeDedomena(d).filter(s => s.id !== SXIMATA[0].id);
   const t = st(doc, 'table', 'k-pinakas stack fa-pinakas'); t.dataset.pykn = 'simpagis';
   const th = st(doc, 'tr'), kef = st(doc, 'thead'), soma = st(doc, 'tbody');
@@ -101,7 +108,8 @@ export function pinakasXoron(doc, xoroi, d) {
     const tr = st(doc, 'tr', 'fa-grammi'), g = grammesXorou(x, d); tr.dataset.gid = gid;
     const keli = (etiketa, ...paidia) => { const c = st(doc, 'td'); c.dataset.l = etiketa; c.append(...paidia); tr.append(c); return c; };
     const b = st(doc, 'button', 'fa-xoros', x.onoma); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
-    keli(KEIMENA.xoros, b, st(doc, 'span', 'fa-mute', ` ${keimenoTimis(x.emvado_m2, 'm²')}`));
+    const orofos = pollaEpipeda ? onomaOrofou?.(x.orofos) || KEIMENA.orofos(x.orofos) : null;
+    keli(KEIMENA.xoros, b, st(doc, 'span', 'fa-mute', ` ${[keimenoTimis(x.emvado_m2, 'm²'), orofos].filter(Boolean).join(' · ')}`));
     keli(KEIMENA.synolika, simaKatastasis(doc, katastasiXorou(x)));
     for (const s of stiles) {
       const l = g.find(y => s.kodikoi.includes(y.kodikos)), kat = l?.katastasi ?? 'xoris_stoixeia';
@@ -113,7 +121,7 @@ export function pinakasXoron(doc, xoroi, d) {
     const allaxe = () => {
       if (lept) { lept.remove(); lept = null; } else {
         lept = st(doc, 'tr', 'fa-lept'); const c = st(doc, 'td'); c.colSpan = stiles.length + 2; c.dataset.l = '';
-        c.append(kartaXorou(doc, x, d)); lept.append(c); tr.after(lept);
+        c.append(kartaXorou(doc, x, d, { orofos })); lept.append(c); tr.after(lept);
       }
       b.setAttribute('aria-expanded', String(!!lept));
     };
@@ -124,17 +132,16 @@ export function pinakasXoron(doc, xoroi, d) {
 }
 
 /** Το περιεχόμενο της καρτέλας ενός ακινήτου: σύνοψη, προειδοποίηση έκδοσης, πίνακας. */
-export function selidaXoron(doc, d, { akinito, gids = [], minima = '' } = {}) {
+export function selidaXoron(doc, d, { akinito, gids = [], minima = '', onomaOrofou } = {}) {
   const r = st(doc, 'div', 'fa-selida'), xoroi = xoroiAkinitou(d, akinito, gids);
   if (minima) r.append(proeidopoiisi(doc, minima));
-  const leipoun = [['fotismos', 'φωτισμού'], ['aerismos', 'αερισμού']].filter(([k]) => !d.meletes?.[k]);
-  for (const [, l] of leipoun) r.append(st(doc, 'p', 'tnote', KEIMENA.leipei(l)));
+  for (const m of MELETES) if (!d.meletes?.[m]) r.append(st(doc, 'p', 'tnote', KEIMENA.leipei(m)));
   if (!xoroi.length) { r.append(st(doc, 'p', 'tnote', KEIMENA.kanenas)); return r; }
   const ul = st(doc, 'ul', 'fa-simata');
   for (const { katastasi, plithos } of plithiKatastaseon(xoroi.map(o => katastasiXorou(o.x)))) {
     const li = st(doc, 'li'); li.append(simaKatastasis(doc, katastasi, `${KATASTASEIS[katastasi].onoma}: ${plithos}`)); ul.append(li);
   }
-  r.append(st(doc, 'p', 'tnote', KEIMENA.odigia), ul, pinakasXoron(doc, xoroi, d));
+  r.append(st(doc, 'p', 'tnote', KEIMENA.odigia), ul, pinakasXoron(doc, xoroi, d, { onomaOrofou }));
   return r;
 }
 
@@ -143,7 +150,7 @@ export function selidaXoron(doc, d, { akinito, gids = [], minima = '' } = {}) {
  * τη ΘΕΣΗ του κουμπιού στη δική του λίστα: το κουμπί μας μπαίνει πάντα τελευταίο, ξαναμπαίνει μόνο του όταν λείπει, και το
  * κλικ του δεν φτάνει στο κέλυφος. → συνάρτηση που την αφαιρεί.
  */
-export function kartelaFosAera(doc, { tabs, tbl, d = null, sfalma = null, akinito, gids = [], minima = '' }) {
+export function kartelaFosAera(doc, { tabs, tbl, d = null, sfalma = null, akinito, gids = [], minima = '', onomaOrofou }) {
   if (!tabs || !tbl) return () => {};
   stylFosAera(doc);
   const n = d ? xoroiAkinitou(d, akinito, gids).filter(o => katastasiXorou(o.x) === 'ektos').length : 0;
@@ -153,7 +160,7 @@ export function kartelaFosAera(doc, { tabs, tbl, d = null, sfalma = null, akinit
   b.addEventListener('click', e => {
     e.stopPropagation();
     for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b));
-    tbl.replaceChildren(d ? selidaXoron(doc, d, { akinito, gids, minima }) : st(doc, 'p', 'tnote', KEIMENA.apotyxia(sfalma ?? '')));
+    tbl.replaceChildren(d ? selidaXoron(doc, d, { akinito, gids, minima, onomaOrofou }) : st(doc, 'p', 'tnote', KEIMENA.apotyxia(sfalma ?? '')));
   });
   const vale = () => { if (tabs.children.length && b.parentElement !== tabs) tabs.append(b); };
   const P = doc.defaultView?.MutationObserver, ob = P ? new P(vale) : null;

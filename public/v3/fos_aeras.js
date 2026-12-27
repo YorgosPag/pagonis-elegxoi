@@ -2,6 +2,7 @@
 // και για τις δύο σελίδες: έλεγχος αρχείου, ένωση των δύο μελετών, συνολική κατάσταση χώρου, σύγκριση έκδοσης με το 3D.
 // Κλειδί κάθε χώρου: το GlobalId του IfcSpace (ISO 16739, IFC 4.3). Κάθε έλεγχος γράφει τιμή, όριο, διάταξη και παραδοχές,
 // όπως τα «Requirements» του IDS και οι κανόνες του Solibri. Χωρίς DOM και χωρίς three.js, για να ελέγχεται με τεστ.
+import { idioKtirio, kanonikopoiisi } from './idio_ktirio.js';
 
 export const EKDOSI_SXIMATOS = 2;
 /** Ανοχή στο εμβαδό του ίδιου χώρου ανάμεσα στα δύο αρχεία (m²). */
@@ -26,11 +27,12 @@ export const YPOXREOTIKES_OMADES = Object.freeze({
   aerismos: [['fysikos_aerismos', 'aerismos_klimakostasiou'], ['nopos_aeras'], ['apagogi']],
 });
 const PROTHEMA = Object.freeze({ fotismos: 'fot_', aerismos: 'aer_' });
-/** Από τη χειρότερη στην καλύτερη. */
-export const SEIRA_KATASTASEON = Object.freeze(['ektos', 'prosoxi', 'den_elegxthike', 'entaxei', 'den_apaiteitai']);
+export const MELETES = Object.freeze(['fotismos', 'aerismos']);
+/** Από τη χειρότερη στην καλύτερη. leipei_* = ο χώρος έχει απαντήσεις μόνο της άλλης μελέτης: ποτέ πράσινος. */
+export const SEIRA_KATASTASEON = Object.freeze(['ektos', 'prosoxi', 'den_elegxthike', 'leipei_fotismos', 'leipei_aerismos', 'entaxei', 'den_apaiteitai']);
 const GRAPTES = new Set(['ektos', 'prosoxi', 'den_elegxthike', 'entaxei']);
 export const GLOBAL_ID = /^[0-3][0-9A-Za-z_$]{21}$/;
-const PEDIA_XOROU = ['ktirio', 'orofos', 'akinito', 'koinoxristo', 'onoma', 'eidos'];
+const PEDIA_XOROU = ['orofos', 'akinito', 'koinoxristo', 'onoma', 'eidos'];
 
 const antikeimeno = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const keimeno = x => typeof x === 'string' && x.trim() !== '';
@@ -84,7 +86,7 @@ function elegxeXoro(gid, x, d, ktiria, lathos) {
   const pou = `${gid} «${x?.onoma ?? '?'}»`;
   if (!GLOBAL_ID.test(gid)) lathos(`${pou}: το κλειδί δεν είναι GlobalId IFC (22 χαρακτήρες)`);
   if (!antikeimeno(x)) { lathos(`${pou}: δεν είναι αντικείμενο`); return; }
-  if (!ktiria.has(x.ktirio)) lathos(`${pou}: το κτίριο «${x.ktirio}» δεν υπάρχει στο pigi.ktiria`);
+  if (!ktiria.has(kanonikopoiisi(x.ktirio))) lathos(`${pou}: το κτίριο «${x.ktirio}» δεν υπάρχει στο pigi.ktiria`);
   if (typeof x.orofos !== 'string' || !/^[A-Za-z0-9_-]{1,20}$/.test(x.orofos)) lathos(`${pou}: ο όροφος είναι κείμενο, π.χ. "1" ή "-1"`);
   if (typeof x.koinoxristo !== 'boolean' || (x.akinito !== null && !keimeno(x.akinito)) || x.koinoxristo !== (x.akinito === null)) {
     lathos(`${pou}: κοινόχρηστο ακριβώς όταν το akinito είναι null`);
@@ -121,7 +123,7 @@ export function elegxeArxeio(d) {
   const kt = lista(d.pigi?.ktiria);
   if (!kt.length) lathos('λείπει το pigi.ktiria');
   for (const k of kt) if (!keimeno(k?.ktirio) || !keimeno(k?.arxeio) || !/^[0-9a-f]{64}$/.test(String(k?.sha256))) lathos(`pigi.ktiria: μη έγκυρη εγγραφή «${k?.ktirio}»`);
-  const ktiria = new Set(kt.map(k => k?.ktirio));
+  const ktiria = new Set(kt.map(k => kanonikopoiisi(k?.ktirio)));
   if (ktiria.size !== kt.length) lathos('pigi.ktiria: το ίδιο κτίριο δύο φορές');
   for (const pedio of ['diataxeis', 'paradoxes', 'xoroi']) if (!antikeimeno(d[pedio])) lathos(`λείπει το ${pedio}`);
   for (const k of [...Object.keys(d.diataxeis ?? {}), ...Object.keys(d.paradoxes ?? {})]) {
@@ -137,9 +139,42 @@ export function elegxeArxeio(d) {
   return sf;
 }
 
+/** Τα κτίρια των μελετών μαζί, και όσα δηλώνονται με άλλο sha256 IFC στις δύο: { ktiria, diafora: [κτίριο] }. */
+function enoseKtiria(meres) {
+  const ktiria = [], diafora = [];
+  for (const k of meres.flatMap(d => d.pigi.ktiria)) {
+    const y = ktiria.find(t => idioKtirio(t.ktirio, k.ktirio));
+    if (!y) ktiria.push(k); else if (y.sha256 !== k.sha256) diafora.push(y.ktirio);
+  }
+  return { ktiria, diafora };
+}
+
 /**
- * Ένωση των δύο μελετών κατά GlobalId. Κάθε μία μπορεί να λείπει (null) όσο δεν έχει παραδοθεί.
- * → { dedomena, sfalmata, proeidopoiiseis }· με σφάλματα το dedomena είναι null.
+ * Ένωση ελεγμένων μελετών κατά GlobalId. Χώρος που οι δύο περιγράφουν αλλιώς (όροφος, όνομα, εμβαδό…) κρατά μόνο την πρώτη
+ * μελέτη και γράφεται στις `diafores`: δεν ξέρουμε ότι οι αριθμοί μιλούν για τον ίδιο χώρο.
+ */
+function syndyase(meres) {
+  const xoroi = {}, diafores = [], leipoun = [];
+  for (const d of meres) for (const [gid, x] of Object.entries(d.xoroi)) {
+    const y = xoroi[gid];
+    if (!y) { xoroi[gid] = { ...x, elegxoi: [...x.elegxoi], den_apaitountai: [...lista(x.den_apaitountai)] }; continue; }
+    const l = PEDIA_XOROU.filter(p => y[p] !== x[p]).map(p => `διαφέρει το ${p} (${y[p]} / ${x[p]})`);
+    if (!idioKtirio(y.ktirio, x.ktirio)) l.push(`διαφέρει το ktirio (${y.ktirio} / ${x.ktirio})`);
+    if (Math.abs(y.emvado_m2 - x.emvado_m2) > ANOXI_EMVADOU + EPS) l.push(`διαφέρει το εμβαδό (${y.emvado_m2} / ${x.emvado_m2} m²)`);
+    if (l.length) { diafores.push(`${gid} «${y.onoma}»: ${l.join(', ')}`); continue; }
+    y.elegxoi.push(...x.elegxoi); y.den_apaitountai.push(...lista(x.den_apaitountai));
+  }
+  if (meres.length === 2) for (const [gid, x] of Object.entries(xoroi)) for (const d of meres) if (!d.xoroi[gid]) leipoun.push(`${gid} «${x.onoma}»: λείπει από τη μελέτη ${d.meleti}`);
+  const dedomena = {
+    ekdosi_sximatos: EKDOSI_SXIMATOS, meletes: Object.fromEntries(meres.map(d => [d.meleti, d.imerominia])), pigi: { ktiria: enoseKtiria(meres).ktiria },
+    diataxeis: Object.assign({}, ...meres.map(d => d.diataxeis)), paradoxes: Object.assign({}, ...meres.map(d => d.paradoxes)), xoroi,
+  };
+  return { dedomena, diafores, leipoun };
+}
+
+/**
+ * Αυστηρή ένωση των δύο μελετών, για τον έλεγχο πριν από την παράδοση: κάθε διαφωνία είναι σφάλμα. Κάθε μία μπορεί να λείπει
+ * (null) όσο δεν έχει παραδοθεί. → { dedomena, sfalmata, proeidopoiiseis }· με σφάλματα το dedomena είναι null.
  */
 export function enose(fotismos, aerismos) {
   const meres = [fotismos, aerismos].filter(Boolean), sf = [], pr = [];
@@ -148,25 +183,35 @@ export function enose(fotismos, aerismos) {
   if (fotismos && fotismos.meleti !== 'fotismos') sf.push('το πρώτο αρχείο δεν είναι η μελέτη φωτισμού');
   if (aerismos && aerismos.meleti !== 'aerismos') sf.push('το δεύτερο αρχείο δεν είναι η μελέτη αερισμού');
   if (sf.length) return { dedomena: null, sfalmata: sf, proeidopoiiseis: pr };
-  const pigi = d => JSON.stringify(d.pigi.ktiria.map(k => [k.ktirio, k.sha256]).sort());
-  if (meres.length === 2 && pigi(fotismos) !== pigi(aerismos)) sf.push('οι δύο μελέτες βγήκαν από άλλα αρχεία IFC (sha256)');
-  const xoroi = {};
-  for (const d of meres) for (const [gid, x] of Object.entries(d.xoroi)) {
-    const y = xoroi[gid];
-    if (!y) { xoroi[gid] = { ...x, elegxoi: [...x.elegxoi], den_apaitountai: [...lista(x.den_apaitountai)] }; continue; }
-    for (const p of PEDIA_XOROU) if (y[p] !== x[p]) sf.push(`${gid} «${y.onoma}»: διαφέρει το ${p} (${y[p]} / ${x[p]})`);
-    if (Math.abs(y.emvado_m2 - x.emvado_m2) > ANOXI_EMVADOU + EPS) sf.push(`${gid} «${y.onoma}»: διαφέρει το εμβαδό (${y.emvado_m2} / ${x.emvado_m2} m²)`);
-    y.elegxoi.push(...x.elegxoi); y.den_apaitountai.push(...lista(x.den_apaitountai));
+  const { diafora } = enoseKtiria(meres);
+  if (diafora.length) sf.push(`οι δύο μελέτες βγήκαν από άλλα αρχεία IFC (sha256), κτίριο ${diafora.join(', ')}`);
+  const { dedomena, diafores, leipoun } = syndyase(meres);
+  sf.push(...diafores); pr.push(...leipoun);
+  return { dedomena: sf.length ? null : dedomena, sfalmata: sf, proeidopoiiseis: pr };
+}
+
+/**
+ * Ένωση για το ανέβασμα (scripts/montela_etoimasia.mjs): ό,τι φταίει μένει έξω και γράφεται, τα υπόλοιπα ανεβαίνουν.
+ * `meletes` = { fotismos?, aerismos? }, όπως διαβάστηκαν (κλειδί που λείπει = δεν υπάρχει αρχείο)· `euretirio` = το ευρετήριο του 3D.
+ * Οι δύο από άλλο IFC → μένει μόνο όποια βγήκε από το IFC του 3D. → { dedomena | null, ekso: [{ meleti, sfalmata }], proeidopoiiseis }
+ */
+export function enoseGiaAnevasma(meletes, euretirio) {
+  const ekso = [];
+  let meres = [];
+  for (const m of MELETES) {
+    if (!Object.hasOwn(meletes, m)) continue;
+    const d = meletes[m], sf = elegxeArxeio(d);
+    if (!sf.length && d.meleti !== m) sf.push(`περιέχει τη μελέτη «${d.meleti}»`);
+    if (sf.length) ekso.push({ meleti: m, sfalmata: sf }); else meres.push(d);
   }
-  if (meres.length === 2) for (const [gid, x] of Object.entries(xoroi)) for (const d of meres) if (!d.xoroi[gid]) pr.push(`${gid} «${x.onoma}»: λείπει από τη μελέτη ${d.meleti}`);
-  if (sf.length) return { dedomena: null, sfalmata: sf, proeidopoiiseis: pr };
-  return {
-    dedomena: {
-      ekdosi_sximatos: EKDOSI_SXIMATOS, meletes: Object.fromEntries(meres.map(d => [d.meleti, d.imerominia])), pigi: { ktiria: meres[0].pigi.ktiria },
-      diataxeis: Object.assign({}, ...meres.map(d => d.diataxeis)), paradoxes: Object.assign({}, ...meres.map(d => d.paradoxes)), xoroi,
-    },
-    sfalmata: [], proeidopoiiseis: pr,
-  };
+  if (enoseKtiria(meres).diafora.length) {
+    const tou3d = meres.filter(d => elegxosEkdosisFosAera(d, euretirio).katastasi === 'idia');
+    for (const d of meres) if (!tou3d.includes(d)) ekso.push({ meleti: d.meleti, sfalmata: ['οι δύο μελέτες βγήκαν από άλλα αρχεία IFC (sha256), και αυτή δεν ταιριάζει με το IFC του 3D'] });
+    meres = tou3d;
+  }
+  if (!meres.length) return { dedomena: null, ekso, proeidopoiiseis: [] };
+  const { dedomena, diafores, leipoun } = syndyase(meres);
+  return { dedomena, ekso, proeidopoiiseis: [...diafores.map(m => `${m}· ο χώρος μένει μόνο με τη μελέτη ${meres[0].meleti}`), ...leipoun] };
 }
 
 // --- Εμφάνιση: κοινή λογική για τον πίνακα της μελέτης (fos_aeras_ui.js) και για το 3D (fos_aeras_3d.js)
@@ -177,6 +222,8 @@ export const KATASTASEIS = Object.freeze({
   ektos: kat('Εκτός ορίου', 'sfalma', '#d32f2f', 0.7),
   prosoxi: kat('Προσοχή', 'prosoxi', '#f0b400', 0.65),
   den_elegxthike: kat('Δεν ελέγχθηκε', '', '#8a8f98', 0.5),
+  leipei_fotismos: kat('Λείπει ο φωτισμός', '', '#8e7cc3', 0.5),
+  leipei_aerismos: kat('Λείπει ο αερισμός', '', '#8e7cc3', 0.5),
   entaxei: kat('Εντάξει', 'ok', '#1a9e6b', 0.5),
   den_apaiteitai: kat('Δεν απαιτείται', '', '#7fa6c9', 0.3),
   xoris_stoixeia: kat('Χωρίς στοιχεία', '', '#c9ccd1', 0.25),
@@ -197,10 +244,20 @@ export const SXIMATA = Object.freeze([
 /** Τα σχήματα που έχουν δεδομένα: με μία μόνο μελέτη παραδοτέα, τα σχήματα της άλλης δεν προσφέρονται. */
 export const sximataMeDedomena = d => SXIMATA.filter(s => s.kodikoi.some(k => d?.meletes?.[EIDI_ELEGXOU[k].meleti]));
 
-/** Η κατάσταση ενός χώρου για τους κωδικούς ενός σχήματος: η χειρότερη. Χωρίς καμία απάντηση → 'xoris_stoixeia'. */
+/** Ποιες μελέτες δεν απαντούν για τον χώρο σε κάποια ομάδα ελέγχων του σχήματος: ['aerismos'] = λείπει ο αερισμός. */
+export function leipounMeletes(x, kodikoi = Object.keys(EIDI_ELEGXOU)) {
+  const exei = new Set([...lista(x?.elegxoi), ...lista(x?.den_apaitountai)].map(c => c.kodikos));
+  return MELETES.filter(m => YPOXREOTIKES_OMADES[m].some(o => o.some(c => kodikoi.includes(c)) && !o.some(c => exei.has(c))));
+}
+
+/**
+ * Η κατάσταση ενός χώρου για τους κωδικούς ενός σχήματος: η χειρότερη. Χωρίς καμία απάντηση → 'xoris_stoixeia'· με απαντήσεις
+ * μόνο της μίας μελέτης → το πολύ 'leipei_<μελέτη>', ποτέ «Εντάξει» για κάτι που δεν ελέγχθηκε.
+ */
 export function katastasiXorou(x, kodikoi = Object.keys(EIDI_ELEGXOU)) {
   const k = new Set(kodikoi), ap = new Set(lista(x?.elegxoi).filter(c => k.has(c.kodikos)).map(c => c.katastasi));
   if (lista(x?.den_apaitountai).some(c => k.has(c.kodikos))) ap.add('den_apaiteitai');
+  if (ap.size) for (const m of leipounMeletes(x, kodikoi)) ap.add(`leipei_${m}`);
   return SEIRA_KATASTASEON.find(s => ap.has(s)) ?? 'xoris_stoixeia';
 }
 
@@ -264,8 +321,8 @@ export function xoroiAkinitou(d, akinito, gids = []) {
 export function elegxosEkdosisFosAera(d, euretirio, ktiria = null) {
   const tou3d = lista(euretirio?.pigi?.ktiria), alla = [], agnosta = [];
   for (const k of lista(d?.pigi?.ktiria)) {
-    if (ktiria && !ktiria.includes(k.ktirio)) continue;
-    const y = tou3d.filter(t => t?.ktirio === k.ktirio && /^[0-9a-f]{64}$/i.test(String(t?.sha256)));
+    if (ktiria && !ktiria.some(t => idioKtirio(t, k.ktirio))) continue;
+    const y = tou3d.filter(t => idioKtirio(t?.ktirio, k.ktirio) && /^[0-9a-f]{64}$/i.test(String(t?.sha256)));
     if (y.length !== 1) agnosta.push(k.ktirio);
     else if (y[0].sha256.toLowerCase() !== k.sha256) alla.push(k.ktirio);
   }
@@ -280,7 +337,7 @@ export const KLEIDI_FOS_AERA = 'fos_aeras';
 
 /**
  * Τα δεδομένα από τη βάση ({sha, json}, γραμμένα από το montela_etoimasia.mjs). null όταν το έργο δεν έχει μελέτη·
- * σφάλμα όταν ήρθαν αλλοιωμένα ή σε άλλη έκδοση σχήματος. `sha256` = bytes → hex (bytes_glb.js), null χωρίς ασφαλές
+ * σφάλμα όταν ήρθαν αλλοιωμένα, σε άλλη έκδοση σχήματος, ή νεότερα από το ευρετήριο που έχει ανοιχτό η σελίδα. `sha256` = bytes → hex (bytes_glb.js), null χωρίς ασφαλές
  * πλαίσιο· `shaEuretiriou` = το αποτύπωμα του ευρετηρίου του 3D, όταν η σελίδα το έχει.
  */
 export async function fortoseFosAera(pigi, { sha256 = null, shaEuretiriou = null } = {}) {
@@ -288,7 +345,8 @@ export async function fortoseFosAera(pigi, { sha256 = null, shaEuretiriou = null
   try { t = await pigi(KLEIDI_FOS_AERA); } catch (e) { if (/λείπει από τη βάση/.test(String(e?.message))) return null; throw e; }
   if (typeof t?.json !== 'string') throw new Error('φωτισμός και αερισμός: άγνωστη μορφή στη βάση');
   const h = await sha256?.(new TextEncoder().encode(t.json));
-  if ((h && h !== t.sha) || (shaEuretiriou && shaEuretiriou !== t.sha)) throw new Error('φωτισμός και αερισμός: τα δεδομένα δεν ήρθαν ακέραια (sha256)');
+  if (h && h !== t.sha) throw new Error('φωτισμός και αερισμός: τα δεδομένα δεν ήρθαν ακέραια (sha256)');
+  if (shaEuretiriou && shaEuretiriou !== t.sha) throw new Error('ανέβηκε νέα έκδοση όσο ήταν ανοιχτή η σελίδα, ανανέωσε τη σελίδα');
   const d = JSON.parse(t.json);
   if (d?.ekdosi_sximatos !== EKDOSI_SXIMATOS || !antikeimeno(d.xoroi)) throw new Error(`φωτισμός και αερισμός: άγνωστη έκδοση σχήματος ${d?.ekdosi_sximatos}`);
   return d;

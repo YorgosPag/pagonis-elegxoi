@@ -5,8 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { SHA_PSI, SHA_X, aerismos, fotismos, gid } from './fos_aeras_pseytika.mjs';
+import { glb } from './selida_pseytika.mjs';
 
 const THREE = await import('three');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const { fosAeras3d } = await import('../../public/v3/fos_aeras_3d.js');
 const { xoroi3d } = await import('../../public/v3/xoroi3d.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
@@ -35,27 +37,36 @@ function gltf(feats) {
   return { scene, parser: { json: { meshes: [{ extras: { features: feats } }] } } };
 }
 
-function neo({ dilosi = true, pigi = null, stoixeio = null } = {}) {
-  const json = JSON.stringify(enose(fotismos(), aerismos()).dedomena), sha = createHash('sha256').update(json).digest('hex');
+/** Αληθινό GLB (GLTFLoader) όπως της εξαγωγής: κβαντισμένες κορυφές, translation και scale στον κόμβο, ένα primitive ανά όροφο. */
+function gltfKvantismeno(feats) {
+  const b = glb(feats.map(x => ({ ...x, y: Number(x.f) - 1 })), ['1', '2'].map(() => ({ layer: 'ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ' })), { kvantismeno: true });
+  return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+}
+
+function neo({ dilosi = true, pigi = null, stoixeio = null, meletes = [fotismos(), aerismos()], fortose = gltf, ilios = null } = {}) {
+  const enomena = enose(...meletes).dedomena, json = JSON.stringify(enomena), sha = createHash('sha256').update(json).digest('hex');
   const ev = new Gegonota(), log = [], FL = new Map([['1', { group: new THREE.Group() }], ['2', { group: new THREE.Group() }]]);
   const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100); camera.position.set(0.5, 0.5, 20); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   let emf = 'skiasi', oratoi = ['1', '2'];
+  ev.on('fantasma', e => log.push(`fantasma:${e.orofos}`));
   const ctx = {
     THREE, ev, FL, camera, log, renderer: { clippingPlanes: [] }, oratoi: () => oratoi, zitaSxediasi() {}, xromaEpilogis: { value: new THREE.Color('#ff8800') },
-    ndc: (x, y) => new THREE.Vector2(x, y), aktina: () => (stoixeio ? [stoixeio] : []),
+    leitourgia: 'upto', ndc: (x, y) => new THREE.Vector2(x / PX, y / PX), aktina: () => (stoixeio ? [stoixeio] : []),
     idx: { xoroi: { sha256: 'x', layers: { ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: '#5aa0e6' } }, domatia: { sha256: 'd' }, pigi: { ktiria: [{ ktirio: 'Χ', sha256: SHA_X }, { ktirio: 'Ψ', sha256: SHA_PSI }] },
-      ...(dilosi ? { fos_aeras: { sha256: sha, meletes: { fotismos: '2026-01-31', aerismos: '2026-01-31' }, xoroi: 4 } } : {}) },
+      ...(dilosi ? { fos_aeras: { sha256: sha, meletes: enomena.meletes, xoroi: 4 } } : {}) },
     r: { fortosi: pigi ?? (async id => { log.push(id); return { sha, json }; }) },
-    fortoseXorous: async (s, k = 'xoroi') => { log.push(k); return gltf(k === 'xoroi' ? XOROI : DOMATIA); },
+    fortoseXorous: async (s, k = 'xoroi') => { log.push(k); return fortose(k === 'xoroi' ? XOROI : DOMATIA, k); },
     emfanisi: { api: t => { if (t) emf = t; return emf; }, get diafanes() { return emf === 'xray'; } },
     kanones: { api: { katharise: () => log.push('kanones:katharise') } },
     valeOrofo: async (f, l) => { log.push(`orofos:${f}:${l}`); oratoi = [f]; ev.emit('orofoi', {}); },
     ploigisi: { estiasi: (o, omala, b) => log.push(`estiasi:${b.min.x}:${b.max.y}`) },
   };
   const skini = new THREE.Scene(); for (const r of FL.values()) skini.add(r.group);
+  if (ilios) ctx.ilios = ilios(ctx, log);
   ctx.xoroi = xoroi3d(ctx); ctx.fosAeras = fosAeras3d(ctx);
-  return { ctx, fa: ctx.fosAeras, log, skini, emf: () => emf, ndcTou: (x, y) => [(x - 0.5) / 10, (y - 0.5) / 10] };
+  return { ctx, fa: ctx.fosAeras, log, skini, emf: () => emf, ndcTou: (x, y) => [(x - 0.5) / 10 * PX, (y - 0.5) / 10 * PX] };
 }
+const PX = 500;   // μισή οθόνη σε px: τα κλικ του τεστ έρχονται σε px, όπως στη σελίδα
 const strogg = m => Object.fromEntries([...m].map(([k, v]) => [k, Math.round(v * 100) / 100]));
 
 test('χωρίς μελέτη στο ευρετήριο: κανένα σχήμα, καμία ανάγνωση, τα κλικ μένουν στην επιλογή', async () => {
@@ -111,6 +122,8 @@ test('κλικ: σε X-ray ο χώρος, με δεύτερο κλικ ο επό
   assert.ok(ctx.FL.get('1').group.children.find(g => g.name === 'fos_aeras_1').children.some(o => o.isLineSegments), 'περίγραμμα, όχι μόνο χρώμα');
   fa.klik(...p); assert.equal(fa.epilegmenos(), X, 'ο επόμενος σε βάθος');
   fa.klik(...p); assert.equal(fa.epilegmenos(), S, 'και πάλι από την αρχή');
+  fa.klik(...ndcTou(0.7, 0.5)); assert.equal(fa.epilegmenos(), S, 'κλικ πιο πέρα στον ίδιο χώρο: ο κοντινότερος, όχι ο από πίσω');
+  await fa.epilexe(S); fa.klik(...ndcTou(0.3, 0.5)); assert.equal(fa.epilegmenos(), S, 'και μετά από επιλογή στη λίστα');
   assert.equal(fa.klik(...p, { ctrlKey: true }), false);
   assert.equal(fa.klik(...ndcTou(9, 9)), false); assert.equal(fa.epilegmenos(), null, 'στο κενό καθαρίζει');
   ctx.emfanisi.api('skiasi');
@@ -125,8 +138,10 @@ test('από τη λίστα: πάει στον όροφο του χώρου α�
   const { ctx, fa, log } = neo();
   await fa.vale('ola'); ctx.valeOrofo('1', 'one'); log.length = 0;
   assert.equal(await fa.epilexe(A, { estiase: true }), true);
-  assert.deepEqual(log, ['orofos:2:one', 'estiasi:-2:6']);
+  assert.deepEqual(log, ['fantasma:2', 'orofos:2:upto', 'estiasi:-2:6'], 'η σελίδα το μαθαίνει (όπως με το κλικ σε όροφο-φάντασμα), η λειτουργία μένει');
   assert.equal(await fa.epilexe('άγνωστο'), false);
+  log.length = 0; await fa.epilexe(K, { estiase: true });
+  assert.deepEqual(log, ['estiasi:0:6'], 'όροφος που ήδη φαίνεται: μόνο εστίαση');
 });
 
 test('άλλος χρωματισμός (κανόνες, IDS) κλείνει τον χρωματισμό χώρων· το άδειο υπόμνημα όχι', async () => {
@@ -134,6 +149,60 @@ test('άλλος χρωματισμός (κανόνες, IDS) κλείνει τ�
   await fa.vale('ola');
   ctx.ev.emit('kanones', { ypomnima: [] }); assert.equal(fa.sxima(), 'ola');
   ctx.ev.emit('kanones', { ypomnima: [{}] }); assert.equal(fa.sxima(), null);
+});
+
+test('αληθινό κβαντισμένο GLB (θέση και κλίμακα στον κόμβο, πολλά primitives): κάθε χώρος στη θέση του, πατιέται, με περίγραμμα', async () => {
+  const { ctx, fa, skini, ndcTou } = neo({ fortose: gltfKvantismeno });
+  const G = await gltfKvantismeno(DOMATIA), arxika = []; G.scene.traverse(o => { if (o.isMesh) arxika.push(o); });
+  assert.equal(arxika.length, 2); assert.ok(arxika[0].parent.scale.x > 1 && arxika[0].scale.x === 1, 'η κλίμακα είναι στον γονέα: το λάθος που έγινε');
+  assert.equal(await fa.vale('ola'), true);
+  ctx.xoroi.vale('ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', true); await ctx.xoroi.fortose();
+  skini.updateMatrixWorld(true);
+  const kouti = (onoma, f, i) => {   // το κουτί ενός χώρου σε συντεταγμένες κόσμου, από τις κορυφές που ζωγραφίζονται
+    const b = new THREE.Box3(), v = new THREE.Vector3();
+    ctx.FL.get(f).group.children.find(g => g.name === onoma).traverse(o => {
+      const th = o.isMesh && o.geometry.getAttribute('position'), fid = o.isMesh && o.geometry.getAttribute('_feature_id_0');
+      for (let j = 0; j < (th?.count ?? 0); j++) if (Math.round(fid.getX(j)) === i) b.expandByPoint(v.fromBufferAttribute(th, j).applyMatrix4(o.matrixWorld));
+    });
+    return [...b.min.toArray(), ...b.max.toArray()].map(x => Math.round(x * 100) / 100 + 0);
+  };
+  assert.deepEqual(kouti('xoroi_1', '1', 0), XOROI[0].bb, 'και στο επίπεδο «Χώροι» (xoroi3d.js)');
+  DOMATIA.forEach((x, i) => { if (x.f === '1') assert.deepEqual(kouti('fos_aeras_1', '1', i), x.bb, x.n); });
+  assert.equal(fa.klik(...ndcTou(2.5, 0.5)), true); assert.equal(fa.epilegmenos(), L);
+  skini.updateMatrixWorld(true);
+  const p = ctx.FL.get('1').group.children.find(g => g.name === 'fos_aeras_1').children.find(o => o.isLineSegments), b = new THREE.Box3().setFromObject(p);
+  assert.deepEqual([...b.min.toArray(), ...b.max.toArray()].map(x => Math.round(x * 100) / 100 + 0), DOMATIA[1].bb, 'το περίγραμμα πάνω στον χώρο');
+});
+
+test('λείπει ολόκληρη η μία μελέτη: κανένας χώρος πράσινος στο «ola», και στο υπόμνημα γράφεται τι λείπει', async () => {
+  const { fa } = neo({ meletes: [fotismos(), null] });
+  await fa.vale('ola');
+  assert.deepEqual(fa.ypomnima().map(g => [g.thesi, g.plithos]), [['ektos', 1], ['prosoxi', 1], ['den_elegxthike', 1], ['leipei_aerismos', 1], ['xoris_stoixeia', 1]]);
+  assert.equal(fa.ypomnima().find(g => g.thesi === 'leipei_aerismos').etiketa, 'Λείπει ο αερισμός');
+});
+
+test('λείπει ένα από τα δύο GLB: οι υπόλοιποι χώροι βάφονται, και στην επόμενη επιλογή ξαναδοκιμάζεται μόνο αυτό που λείπει', async () => {
+  let kako = true;
+  const { fa, log } = neo({ fortose: (f, k) => { if (k === 'xoroi' && kako) throw new Error('404'); return gltf(f); } });
+  assert.equal(await fa.vale('ola'), true);
+  assert.deepEqual([fa.sfalma(), fa.adiafaneies().has(S), fa.adiafaneies().has(K)], [null, true, false]);
+  assert.equal(fa.ypomnima().reduce((n, g) => n + g.plithos, 0), 5, 'στο υπόμνημα μετρούν όλοι');
+  kako = false; log.length = 0;
+  await fa.vale('fysiko_fos');
+  assert.deepEqual(log, ['kanones:katharise', 'xoroi']); assert.equal(fa.adiafaneies().has(K), true);
+  log.length = 0; await fa.vale('ola'); assert.deepEqual(log, ['kanones:katharise'], 'και μετά καμία άλλη ανάγνωση');
+});
+
+test('με αναμμένο Ήλιο: κλείνει πρώτα, και στο τέλος γυρίζουν και η προβολή και ο Ήλιος', async () => {
+  // Όπως το ilios_ui.js: ο Ήλιος θέλει ρεαλιστική προβολή, και όταν κλείνει γυρίζει στην προηγούμενη
+  const ilios = (ctx, log) => { let t = 'ilios'; ctx.emfanisi.api('realistiki');
+    return { api: { tropos: n => { if (n) { t = n; log.push(`ilios:${n}`); ctx.emfanisi.api(n === 'ilios' ? 'realistiki' : 'skiasi'); } return t; } } }; };
+  const { ctx, fa, log, emf } = neo({ ilios });
+  await fa.vale('ola'); assert.deepEqual([emf(), ctx.ilios.api.tropos()], ['xray', 'kanoniko']);
+  await fa.vale('fysiko_fos'); fa.katharise();
+  assert.deepEqual([emf(), ctx.ilios.api.tropos(), log.filter(x => /^ilios/.test(x))], ['realistiki', 'ilios', ['ilios:kanoniko', 'ilios:ilios']]);
+  await fa.vale('ola'); ctx.emfanisi.api('grammes'); fa.katharise();
+  assert.deepEqual([emf(), ctx.ilios.api.tropos()], ['grammes', 'kanoniko'], 'προβολή που διάλεξε ο χρήστης στο μεταξύ μένει');
 });
 
 test('σφάλμα φόρτωσης: μήνυμα, η προβολή γυρίζει, νέα δοκιμή επιτρέπεται', async () => {
