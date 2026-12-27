@@ -1,6 +1,7 @@
 // Σελίδα «Λεπτομέρειες»: τα κατασκευαστικά σχέδια για τα συνεργεία, σε ομάδες, με φίλτρα και αναζήτηση. Ο προβολέας, η φόρτωση και οι
 // γραμμές της λίστας είναι των «Σχεδίων άδειας» (sxedia-fortotis.js, sxedia.js)· εδώ μόνο ό,τι διαφέρει.
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML. Καμία καθολική μεταβλητή.
+import * as koina from './filtra.js';
 import { KATIGORIES, SYNERGEIA, imerominiaKeimeno as imerominia, onomataMontelon } from './leptomereies-koina.js';
 import { kleistesOmades, omades, omadesAna, OMADES_ANA, plithos } from './leptomereies-omades.js';
 import { pdfFyllou } from './leptomereies-pdf.js';
@@ -9,7 +10,6 @@ import { katastasiFyllou } from './leptomereies-simansi.js';
 import { pliroforiesFyllou } from './leptomereies-stoixeia.js';
 import { ENTOLES_SXEDION, grammi, lexiko, simataKataskevis, st } from './sxedia.js';
 import { tisKataskevis } from './sxedia-koina.js';
-import { kanonikopoiisi } from './v3/lista_akiniton.js';
 
 const { compare } = new Intl.Collator('el', { numeric: true });
 
@@ -29,43 +29,16 @@ export const FILTRA = Object.freeze([
   { kleidi: 'orofos', etiketa: 'Όροφος', times: orofoi, onoma: onomaOrofou, seira: seiraOrofon, gia_oles: 'Όλοι οι όροφοι' },
   { kleidi: 'katigoria', etiketa: 'Κατηγορία', times: s => [s.kataskevi.katigoria], onoma: v => KATIGORIES[v], seira: Object.keys(KATIGORIES) },
 ].map(Object.freeze));
-// δικό τους πρόθεμα στη διεύθυνση: το «orofos» που ταξιδεύει από άλλη σελίδα (kelyfos.js) δεν κρύβει σχέδια εδώ
-const PARAM = k => `f_${k}`;
-const PARAM_ANAZITISIS = PARAM('q'), PARAM_OMADON = PARAM('omades');
-
 /** Οι τιμές κάθε φίλτρου που υπάρχουν στο ευρετήριο, στη σειρά τους. → { synergeio: [...], … } */
-export const timesFiltron = sxedia => Object.fromEntries(FILTRA.map(({ kleidi, times, seira }) => {
-  const v = [...new Set(sxedia.flatMap(times))];
-  return [kleidi, v.sort(Array.isArray(seira) ? (a, b) => seira.indexOf(a) - seira.indexOf(b) : seira)];
-}));
+export const timesFiltron = sxedia => koina.timesFiltron(FILTRA, sxedia);
 
-/** Τα ενεργά φίλτρα της διεύθυνσης· τιμή που δεν υπάρχει στο ευρετήριο αγνοείται. → { synergeio: Set, …, q, ana: ομάδες ανά τι } */
-export function filtraApo(search, yparxoun) {
-  const p = new URLSearchParams(search);
-  const F = { q: p.get(PARAM_ANAZITISIS) ?? '', ana: omadesAna(p.get(PARAM_OMADON)) };
-  for (const { kleidi } of FILTRA) F[kleidi] = new Set((p.get(PARAM(kleidi)) ?? '').split(',').filter(v => yparxoun[kleidi].includes(v)));
-  return F;
-}
+/** Τα ενεργά φίλτρα της διεύθυνσης (filtra.js), και οι ομάδες ανά τι. → { synergeio: Set, …, q, ana } */
+export const filtraApo = (search, yparxoun) => ({ ...koina.filtraApo(FILTRA, search, yparxoun), ana: omadesAna(new URLSearchParams(search).get(koina.PARAM('omades'))) });
 /** Τα φίλτρα μέσα στις παραμέτρους μιας διεύθυνσης· οι υπόλοιπες μένουν όπως είναι. */
-export function meFiltra(search, F) {
-  const p = new URLSearchParams(search);
-  const orise = (k, v) => (v ? p.set(k, v) : p.delete(k));
-  for (const { kleidi } of FILTRA) orise(PARAM(kleidi), [...F[kleidi]].join(','));
-  orise(PARAM_ANAZITISIS, F.q.trim());
-  orise(PARAM_OMADON, F.ana === OMADES_ANA[0] ? '' : F.ana);
-  return `?${p}`;
-}
-
-const keimenoAnazitisis = s => kanonikopoiisi([s.kodikos, s.onoma, s.kataskevi.thesi, ...FILTRA.flatMap(f => f.times(s).map(f.onoma))].join(' '));
+export const meFiltra = (search, F) => koina.meFiltra(FILTRA, search, F, { omades: F.ana === OMADES_ANA[0] ? '' : F.ana });
 
 /** Όσα περνούν: μία τιμή αρκεί μέσα στην ίδια ομάδα, και όλες οι ομάδες μαζί· κάθε λέξη της αναζήτησης να υπάρχει. */
-export function filtrarismena(sxedia, F) {
-  const lexeis = kanonikopoiisi(F.q).split(' ').filter(Boolean);
-  return sxedia.filter(s => FILTRA.every(({ kleidi, times }) => {
-    const v = times(s);
-    return !F[kleidi].size || !v.length || v.some(x => F[kleidi].has(x));
-  }) && (!lexeis.length || (k => lexeis.every(l => k.includes(l)))(keimenoAnazitisis(s))));
-}
+export const filtrarismena = (sxedia, F) => koina.filtrarismena(FILTRA, sxedia, F, s => [s.kodikos, s.onoma, s.kataskevi.thesi].join(' '));
 
 const anaktiria = s => s.kataskevi.ktiria.join(', ');
 const anaorofous = s => (orofoi(s).length ? [...orofoi(s)].sort(seiraOrofon).map(onomaOrofou).join(', ') : 'Όλοι');
@@ -192,7 +165,7 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
     return { riza: t, ids: new Set(dika.map(s => s.id)), anoixti: () => anoixti, deixe };
   }
   function zografise() {
-    const energa = FILTRA.reduce((n, f) => n + F[f.kleidi].size, 0), l = filtrarismena(sxedia, F);
+    const energa = koina.energa(FILTRA, F), l = filtrarismena(sxedia, F);
     if (pedio.value !== F.q) pedio.value = F.q;
     epilogiAna.value = F.ana;
     titlosFiltron.textContent = energa ? `Φίλτρα (${energa} ενεργά)` : 'Φίλτρα';
@@ -218,7 +191,7 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
     const dika = tmimata.filter(t => t.ids.has(id));   // το ανοιχτό σχέδιο φαίνεται πάντα κάπου· τι έκλεισε ο χρήστης δεν ξεχνιέται
     if (!dika.some(t => t.anoixti())) dika[0]?.deixe(true);
   }
-  thiki.open = FILTRA.some(f => F[f.kleidi].size);
+  thiki.open = koina.energa(FILTRA, F) > 0;
   metrise();
   zografise();
   return {
