@@ -332,7 +332,12 @@ function ergo(id, meSelida) {
     const fSxedion = fakelosSxedion(id);
     const glbKlasi = fMontelon ? glbKlasiErgou(id) : null;
     const glbArthroseis = fMontelon ? glbArthroseisErgou(id) : null;
-    const metra = () => apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi, glbArthroseis, fSxedion);
+    const metra = () => {
+      const x = apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi, glbArthroseis, fSxedion);
+      // ΦΩΣ-ΑΕΡΑΣ-01: η μελέτη χώρων που έλειψε δεν έχει δική της ώρα, την έχει ο φάκελος: και η διαγραφή περιμένει την ησυχία
+      if (fMontelon && k.meletes_xoron?.some(a => !arxeiaFosAera(fMontelon).includes(a))) x.neotero = Math.max(x.neotero, statSync(fMontelon).mtimeMs);
+      return x;
+    };
     // αρχείο που γράφεται αυτή τη στιγμή (μισό ergo.js, λείπει για λίγο) δεν είναι σφάλμα: ξανά έως 30''. Σφάλμα που
     // είναι ήδη γραμμένο δεν περιμένει ξανά (να μην κρατά την κλειδαριά σε κάθε γύρο).
     const metraMeAnoxi = () => {
