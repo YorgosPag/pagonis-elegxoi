@@ -61,6 +61,16 @@ node scripts/anevasma.mjs <ergo>
 - Το αυτόματο ανέβασμα βλέπει και αυτόν τον φάκελο. Αν αφαιρεθεί το `"sxedia"` από το `config.json`, δεν σβήνεται τίποτα από τη βάση.
 - Πριν από το πρώτο ανέβασμα ανεβαίνουν οι κανόνες της βάσης: `firebase deploy --only database --project pagonis-elegxoi`.
 
+## Χιλιοστά
+
+Τέταρτη σελίδα (`public/xiliosta.html`), με την ίδια σύνδεση και τον ίδιο έλεγχο πρόσβασης ανά έργο (ADR-0025). Δείχνει, δεν υπολογίζει:
+
+- Σύνδεσμος: `https://pagonis-elegxoi.web.app/xiliosta.html?ergo=<ergo>&pinakas=<1…5>`.
+- Πηγή: το αρχείο `"xiliosta"` του έργου στο `config.json` (προαιρετικό), δηλαδή η έξοδος `--json` της εντολής `xiliosta` του pagonis-bim, αυτούσια.
+- Βάση: `/xiliosta/<έργο>` = `{sha, json, anevike}`. Script και σελίδα ελέγχουν το ίδιο σχήμα (`public/xiliosta-koina.js`)· ό,τι δεν στέκει ούτε ανεβαίνει ούτε φαίνεται.
+- Έλεγχος χωρίς σύνδεση: `node scripts/xiliosta.mjs <ergo> --elegxos`. Ανέβασμα: το ίδιο χωρίς `--elegxos`. Το αυτόματο ανέβασμα δεν το αγγίζει.
+- Πριν από το πρώτο ανέβασμα ανεβαίνουν οι κανόνες της βάσης: `firebase deploy --only database --project pagonis-elegxoi`.
+
 ## Χρήστες
 
 ```
