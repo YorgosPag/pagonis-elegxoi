@@ -18,9 +18,9 @@ const NS = 'http://www.w3.org/2000/svg';
 export const ANOXI_PX = Object.freeze({ mouse: 4, touch: 12 });
 /** Ακινησία πριν από την ετικέτα: ίδια με την κάτοψη και το 3D (το τεστ ελέγχει ότι ταυτίζονται, χωρίς να κατεβαίνουν εδώ τα modules τους). */
 export const INFO_MS = 400;
-const TAP_PX = Object.freeze({ mouse: 4, touch: 8 }), TAP_MS = 500;
+const TAP_PX = Object.freeze({ mouse: 4, touch: 8 }), TAP_MS = 500;   // πιο πολύ = μετακίνηση του φύλλου, όχι άγγιγμα
 /** Το διπλό κλικ είναι του προβολέα (όλο το φύλλο): το απλό περιμένει τόσο πριν φύγει από τη σελίδα. Όσο και το διπλό κλικ των Windows. */
-export const DIPLO_KLIK_MS = 500;   // πιο πολύ = μετακίνηση του φύλλου, όχι άγγιγμα
+export const DIPLO_KLIK_MS = 500;
 
 const ETIKETA = /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?[^]*?\?>|<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
 const ONTOTITES = Object.freeze({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" });
