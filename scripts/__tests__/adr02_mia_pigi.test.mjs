@@ -25,6 +25,7 @@ export const KLADOI = Object.freeze({
   sxedia: 'εφαρμογής: τα φύλλα SVG του φακέλου της άδειας, έγγραφα προς προβολή· καμία σελίδα δεν βγάζει δεδομένα κτιρίου από αυτά',
   sxedia_dwg: 'εφαρμογής: τα ίδια φύλλα σε DWG, αρχεία προς λήψη με το sha256 του φύλλου από το οποίο βγήκαν· καμία σελίδα δεν τα διαβάζει',
   xiliosta: 'εφαρμογής: η έξοδος της εντολής xiliosta του pagonis-bim, έγγραφο προς προβολή με το sha256 κάθε πηγής του· η σελίδα δεν υπολογίζει',
+  statika: 'εφαρμογής: τα αποτελέσματα του στατικού προγράμματος από script, έγγραφο προς προβολή με το sha256 της λύσης και του IFC· η σελίδα δεν υπολογίζει (ADR-0034)',
   meli: 'εφαρμογής: πώς φαίνονται τα μέλη της ομάδας',
   diaxeiristes: 'εφαρμογής: ποιοι διαχειρίζονται τα θέματα',
   fotografies: 'εφαρμογής: φωτογραφίες των θεμάτων',
@@ -56,6 +57,7 @@ export const DIKTYO_PUBLIC = Object.freeze({
   'public/fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/meleti-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/sxedia-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
+  'public/statika-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/xiliosta-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/v3/dokimi.js': { logos: 'η σελίδα δοκιμής του v3: ευρετήριο και GLB του μοντέλου από τοπικό server', kliseis: 2 },
 });

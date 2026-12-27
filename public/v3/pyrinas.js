@@ -53,6 +53,7 @@ import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
+import { deixeStoixeia } from './syndesmos_stoixeiou.js';
 
 const XROMATA = { fonto: FONTO_KAMVA, poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
@@ -577,5 +578,10 @@ export function dimiourgia(canvas, r = {}) {
       ev.katharise();
     },
   };
+  // ΣΤΑΤ-01: #stoixeio=<GlobalId>,… → όλοι οι όροφοι, απομόνωση και εστίαση. Χωρίς τέτοιο hash δεν κάνει τίποτα.
+  deixeStoixeia(v3, canvas.ownerDocument?.defaultView?.location?.hash, {
+    zei: () => !katastrafike, prosorini: t => ctx.emfanisi.prosorini(t),
+    neosOrofos: o => ev.emit('fantasma', { orofos: o }),   // ίδιος δρόμος με το κλικ σε όροφο-φάντασμα: η σελίδα αλλάζει τίτλο και κάτοψη
+  }).catch(e => console.warn('[v3] σύνδεσμος στοιχείου:', e));
   return v3;
 }

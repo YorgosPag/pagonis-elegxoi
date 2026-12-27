@@ -1,12 +1,13 @@
 // Κανόνες της βάσης για τα σχέδια άδειας (sxedia/$ergo): διαβάζουν μόνο τα μέλη του έργου, ο client δεν γράφει ποτέ.
-// Τρέχει μόνο στον Firebase emulator (όπως το kanones_themata.test.mjs):
+// Τρέχει στον Firebase emulator: στο CI μόνο του (emulator_vasis.mjs), αλλού με:
 //   firebase emulators:exec --only database --project demo-elegxoi "node --test scripts/__tests__/kanones_sxedia.test.mjs"
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { hostEmulator } from './emulator_vasis.mjs';
 
 const KANONES = readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8');
-const HOST = process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+const HOST = await hostEmulator();
 const NS = process.env.GCLOUD_PROJECT ? `${process.env.GCLOUD_PROJECT}-default-rtdb` : 'demo-elegxoi-default-rtdb';
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = (uid, email) => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: uid, user_id: uid, email, email_verified: true, iat: 1, exp: 9999999999, aud: 'demo-elegxoi', iss: 'https://securetoken.google.com/demo-elegxoi', firebase: { sign_in_provider: 'google.com' } })}.`;
