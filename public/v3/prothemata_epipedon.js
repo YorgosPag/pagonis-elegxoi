@@ -67,7 +67,8 @@ function xorisePerioxi(rest) {
 }
 
 /**
- * Κανονικό όνομα → { omada, eidos (όνομα κάτω από την υποομάδα), onoma (πλήρες), ypo (υποομάδα ή null), eikonidio, seira }
+ * Κανονικό όνομα → { omada, kleidi (πρόθεμα + είδος, χωρίς περιοχή: το ζητά το xromata_diktyon.js), eidos (όνομα κάτω από την
+ * υποομάδα), onoma (πλήρες), ypo (υποομάδα ή null), eikonidio, seira }
  * ή null αν κανένα πρόθεμα δεν ταιριάζει. seira = κείμενο που ταξινομεί μέσα στην ομάδα: υποομάδα, πρόθεμα, είδος.
  */
 export function apoProthema(k) {
@@ -76,7 +77,7 @@ export function apoProthema(k) {
   const [kleidi, perioxi] = xorisePerioxi(k.slice(p.prothema.length)), i = Object.keys(p.eidi).indexOf(kleidi);
   const vasi = i >= 0 ? p.eidi[kleidi] : kleidi ? anagnosimo(kleidi) : p.genika, me = perioxi ? `${vasi} · ${perioxi.onoma}` : vasi;
   return {
-    omada: p.omada, ypo: p.ypo ?? perioxi?.onoma ?? null, eikonidio: p.eikonidio,
+    omada: p.omada, kleidi: p.prothema + kleidi, ypo: p.ypo ?? perioxi?.onoma ?? null, eikonidio: p.eikonidio,
     eidos: p.ypo ? me : vasi, onoma: p.ypo && vasi !== p.genika ? `${p.ypo}: ${me}` : me,
     seira: [p.ypo ? '3' : perioxi?.seira ?? '0', String(PROTHEMATA.indexOf(p)).padStart(2, '0'), !kleidi ? '00' : i < 0 ? `99${kleidi}` : String(i + 1).padStart(2, '0'), perioxi?.seira ?? ''].join('|'),
   };

@@ -11,6 +11,7 @@
 // αντιστοίχιση θα έρχεται από την εξαγωγή (Uniclass ανά στοιχείο, IfcClassificationReference· C-07-ΣΥΝ, pagonis-bim).
 // Καθαρή λογική, χωρίς DOM.
 import { apoProthema } from './prothemata_epipedon.js';
+import { xromaDiktyou } from './xromata_diktyon.js';
 
 /**
  * Οι ομάδες με τη σειρά τους· epipeda = τα ονόματα επιπέδων του μοντέλου (κανονικοποιημένα) με τη σειρά κατασκευής.
@@ -110,8 +111,14 @@ export function onomaEpipedou(ly) {
   return g && kanoniko(ly) === g ? ONOMATA[g] : (analysiEpipedou(ly)?.onoma ?? String(ly ?? ''));
 }
 
-/** Χρώμα επιπέδου: του μοντέλου (idx.layers), αλλιώς ουδέτερο γκρι. Ένα σημείο για μενού, δέντρο και υπόμνημα. */
-export const xromaEpipedou = (ly, xromata) => (xromata && xromata[ly]) || '#999999';
+/**
+ * Χρώμα επιπέδου: δίκτυα και εκσκαφές από τον κατάλογο (xromata_diktyon.js), τα άλλα του μοντέλου (idx.layers), αλλιώς ουδέτερο
+ * γκρι. Ένα σημείο για το 3D, το μενού, το δέντρο και το υπόμνημα.
+ */
+export const xromaEpipedou = (ly, xromata) => {
+  const montelou = (xromata && xromata[ly]) || '#999999';
+  return xromaDiktyou(analysiEpipedou(ly), montelou) ?? montelou;
+};
 
 const sygkrisiOnomaton = (a, b) => String(a).localeCompare(String(b), 'el', { numeric: true });
 

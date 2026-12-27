@@ -41,7 +41,8 @@ import { anthropakiUI } from './anthropaki_ui.js';
 import { mikrosXartis } from './mikros_xartis.js';
 import { iliosUI } from './ilios_ui.js';
 import { klimaka3d } from './klimaka_3d.js';
-import { seiraEpipedon } from './taxinomisi_epipedon.js';
+import { analysiEpipedou, seiraEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
+import { xromaYlikouDiktyou } from './xromata_diktyon.js';
 import { SYNODA, egkyraSynoda, meSynoda, xorisOkna } from './synodeutika.js';
 import { dilosePaketo } from './mitroo_paketon.js';
 import { metrisi3d } from './metrisi3d.js';
@@ -93,6 +94,9 @@ export function dimiourgia(canvas, r = {}) {
   if (!idx || !Array.isArray(idx.orofoi) || !idx.orofoi.length) throw new TypeError('dimiourgia: λείπει το ευρετήριο ορόφων');
   if (typeof r.fortosi !== 'function') throw new TypeError('dimiourgia: λείπει η συνάρτηση φόρτωσης ορόφου (fortosi)');
   if (XAMENO_CONTEXT.has(canvas)) throw new TypeError('dimiourgia: ο canvas έχασε το WebGL context του (καταστράφηκε viewer αφού είχε φύγει από τη σελίδα) — χρειάζεται νέος canvas');
+
+  // ΟΜΑΔ-08: η κάρτα του στοιχείου (index.html) διαβάζει κατευθείαν το layers· έτσι δείχνει το χρώμα της λίστας και του 3D
+  for (const ly of Object.keys(idx.layers ?? {})) idx.layers[ly] = xromaEpipedou(ly, idx.layers);
 
   const ev = new Gegonota(), ak = new AbortController();   // ak: ΕΝΑ σήμα για όλους τους ακροατές (katastrofi → abort)
   const SEIRA = idx.orofoi.map(o => String(o.id));
@@ -204,7 +208,9 @@ export function dimiourgia(canvas, r = {}) {
     const x = xromata();
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
-      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || XROMA_XORIS_YLIKO));
+      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami
+        : ctx.xromatismos === 'layer' ? xromaEpipedou(e.layer, { [e.layer]: e.layer_rgb })
+          : xromaYlikouDiktyou(analysiEpipedou(e.layer), e.yliko_rgb || XROMA_XORIS_YLIKO, () => x.fonto));
     }
   }
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
