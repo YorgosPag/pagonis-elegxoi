@@ -2,12 +2,13 @@
 // index, με ίδια bytes και sha256· το ίδιο για το GLB των δωματίων (index.domatia)· κάθε άλλο GLB απορρίπτεται. Χωρίς σύνδεση.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
-import { EKSTRA_GLB, KLEIDI_ANAFORAS, KLEIDI_DOMATION, KLEIDI_XORON, etoimase } from '../montela_etoimasia.mjs';
+import { EKSTRA_GLB, KLEIDI_ANAFORAS, KLEIDI_DOMATION, KLEIDI_XORON, SIMA_XORIS_MELETI, etoimase, etoimaseFosAera } from '../montela_etoimasia.mjs';
+import { SHA_X, aerismos, fotismos } from './fos_aeras_pseytika.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const fakeloi = [];
@@ -41,6 +42,69 @@ describe('montela_etoimasia: αναφορά των αρθρώσεων (ΑΝΕΒ-
     const f = fakelos({ xoroi: null, glbXoron: null, alla: { [`montelo_3d_${KLEIDI_ANAFORAS}.glb`]: 'g' } });
     writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: KLEIDI_ANAFORAS, sha256: sha('g') }] }));
     assert.throws(() => etoimase(f), new RegExp(KLEIDI_ANAFORAS));
+  });
+});
+
+describe('montela_etoimasia: μελέτες φωτισμού και αερισμού (ΦΩΣ-ΑΕΡΑΣ-01)', () => {
+  const me = (f, a) => fakelos({ alla: { ...(f ? { 'fotismos.json': JSON.stringify(f) } : {}), ...(a ? { 'aerismos.json': JSON.stringify(a) } : {}) } });
+  test('χωρίς μελέτες: τίποτα δεν αλλάζει, το index μένει ίδιο byte προς byte', () => {
+    const f = fakelos();
+    assert.deepEqual(etoimaseFosAera(f), { fosAera: null, minymata: [] });
+    assert.deepEqual(Object.keys(etoimase(f).dedomena).sort(), ['0', 'index', 'xoroi']);
+    assert.equal(etoimase(f).dedomena.index, readFileSync(join(f, 'montelo_3d_index.json'), 'utf8'));
+  });
+  test('ενωμένες ανεβαίνουν στο κλειδί «fos_aeras», και το index λέει ότι υπάρχουν, με το αποτύπωμά τους', () => {
+    const f = me(fotismos(), aerismos()), { fosAera, minymata } = etoimaseFosAera(f), r = etoimase(f, { fosAera });
+    assert.deepEqual(minymata, []);
+    const t = JSON.parse(r.dedomena.fos_aeras), ix = JSON.parse(r.dedomena.index);
+    assert.equal(t.sha, sha(t.json));
+    assert.deepEqual(ix.fos_aeras, { sha256: t.sha, meletes: { fotismos: '2026-01-31', aerismos: '2026-01-31' }, xoroi: 4 });
+    assert.equal(ix.orofoi[0].sha256, sha('orofos-0'), 'το υπόλοιπο index μένει');
+    assert.equal(r.ekdosiFosAera.katastasi, 'agnosti', 'το index του τεστ δεν δηλώνει κτίρια');
+    const mia = etoimaseFosAera(me(null, aerismos()));
+    assert.deepEqual([mia.fosAera.meletes, mia.minymata], [{ aerismos: '2026-01-31' }, ['⚠ λείπει η μελέτη φωτισμού (fotismos.json)']], 'και μία μόνη της, με μήνυμα για την άλλη');
+  });
+  test('προειδοποίηση όταν το 3D βγήκε από άλλο IFC', () => {
+    const f = me(fotismos(), aerismos()), ix = JSON.parse(readFileSync(join(f, 'montelo_3d_index.json'), 'utf8'));
+    writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ ...ix, pigi: { ktiria: [{ ktirio: 'Χ', sha256: SHA_X }, { ktirio: 'Ψ', sha256: SHA_X }] } }));
+    assert.match(etoimase(f, { fosAera: etoimaseFosAera(f).fosAera }).ekdosiFosAera.minima, /άλλη έκδοση του μοντέλου \(κτίριο Ψ\)/);
+  });
+  test('λάθος μελέτη μένει έξω με μία γραμμή που λέει ποιο αρχείο και γιατί· η άλλη και το μοντέλο ανεβαίνουν', () => {
+    const f = fotismos();
+    Object.values(f.xoroi)[0].elegxoi[0].katastasi = 'entaxei';
+    const fa = me(f, aerismos()), r = etoimaseFosAera(fa);
+    assert.deepEqual([Object.keys(r.fosAera.meletes), r.minymata.length], [['aerismos'], 1]);
+    assert.match(r.minymata[0], /^⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ φωτισμός και αερισμός: fotismos\.json: .*δεν τηρεί το όριο/);
+    assert.ok(r.minymata[0].includes(`${SIMA_XORIS_MELETI} φωτισμού`) && !r.minymata[0].includes('\n'), r.minymata[0]);
+    assert.deepEqual(Object.keys(etoimase(fa, { fosAera: r.fosAera }).dedomena).sort(), ['0', 'fos_aeras', 'index', 'xoroi']);
+  });
+  test('χαλασμένο JSON, null, false, 0, "" → ποτέ σιωπηλά, ποτέ στάση· χωρίς καμία σωστή το index μένει ίδιο', () => {
+    for (const keimeno of ['{', 'null', 'false', '0', '""', '[]', '']) {
+      const fa = fakelos({ alla: { 'fotismos.json': keimeno } }), r = etoimaseFosAera(fa);
+      assert.equal(r.fosAera, null, keimeno);
+      assert.match(r.minymata[0], /ΠΡΟΕΙΔΟΠΟΙΗΣΗ .*fotismos\.json: ./, keimeno); assert.deepEqual(r.minymata.slice(1), ['⚠ λείπει η μελέτη αερισμού (aerismos.json)']);
+      assert.equal(etoimase(fa, { fosAera: r.fosAera }).dedomena.index, readFileSync(join(fa, 'montelo_3d_index.json'), 'utf8'));
+    }
+  });
+  test('σφάλμα που έρχεται σε πολλές γραμμές γράφεται σε μία, με αρχείο, αιτία και σήμα', () => {
+    const r = etoimaseFosAera(fakelos({ alla: { 'fotismos.json': '{\n\t"v": lathos,\r\n   "x": 1\n}' } }));
+    assert.doesNotMatch(r.minymata[0], /[\n\r\t]| {2}/);
+    assert.match(r.minymata[0], /fotismos\.json: μη έγκυρο JSON \(.*"v": lathos.*ΧΩΡΙΣ μελέτη χώρων φωτισμού/);
+  });
+  test('μελέτη από παλιό IFC μένει έξω, η σωστή ανεβαίνει· χώρος που διαφέρει γράφεται με το όνομά του', () => {
+    const palia = aerismos(); palia.pigi.ktiria[1].sha256 = SHA_X;
+    const f = me(fotismos(), palia), ix = JSON.parse(readFileSync(join(f, 'montelo_3d_index.json'), 'utf8'));
+    writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ ...ix, pigi: { ktiria: fotismos().pigi.ktiria } }));
+    const r = etoimaseFosAera(f);
+    assert.deepEqual(Object.keys(r.fosAera.meletes), ['fotismos']); assert.match(r.minymata[0], /aerismos\.json: .*άλλα αρχεία IFC/);
+    const a = aerismos(); Object.values(a.xoroi)[1].onoma = 'Άλλο';
+    const d = etoimaseFosAera(me(fotismos(), a));
+    assert.deepEqual([Object.keys(d.fosAera.meletes), d.minymata.length], [['fotismos', 'aerismos'], 1]); assert.match(d.minymata[0], /«Λουτρό»: διαφέρει το onoma/);
+  });
+  test('όροφος με το όνομα του κλειδιού → σφάλμα', () => {
+    const o = fakelos({ xoroi: null, glbXoron: null, alla: { 'montelo_3d_fos_aeras.glb': 'g' } });
+    writeFileSync(join(o, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: 'fos_aeras', sha256: sha('g') }] }));
+    assert.throws(() => etoimase(o), /μη έγκυρος όροφος «fos_aeras»/);
   });
 });
 

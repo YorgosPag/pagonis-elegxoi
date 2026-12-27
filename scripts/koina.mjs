@@ -1,5 +1,5 @@
 // Κοινά των scripts: ρυθμίσεις, κλήση του Firebase CLI, κλειδί email.
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +69,10 @@ export const INDEX_MONTELOU = 'montelo_3d_index.json';
 export function arxeiaMontelou(fakelos) {
   return [INDEX_MONTELOU, ...readdirSync(fakelos).filter(a => /^montelo_3d_.+\.glb$/i.test(a)).sort()];
 }
+
+/** Οι μελέτες φωτισμού και αερισμού ανά χώρο (ΦΩΣ-ΑΕΡΑΣ-01), δίπλα στο μοντέλο 3D: ανεβαίνουν μαζί του, όσες υπάρχουν. */
+export const ARXEIA_FOS_AERA = Object.freeze(['fotismos.json', 'aerismos.json']);
+export const arxeiaFosAera = fakelos => ARXEIA_FOS_AERA.filter(a => existsSync(join(fakelos, a)));
 
 export const INDEX_SXEDION = 'sxedia_index.json';
 

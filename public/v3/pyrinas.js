@@ -49,6 +49,7 @@ import { koufomata3d } from './koufomata3d.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
+import { fosAeras3d } from './fos_aeras_3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
 
 const XROMATA = { fonto: FONTO_KAMVA, poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
@@ -286,11 +287,16 @@ export function dimiourgia(canvas, r = {}) {
     if (h && ((sha && h !== sha) || (shaEuretiriou && h !== shaEuretiriou))) throw new Error(`κουφώματα ορόφου ${id}: το αρχείο δεν ταιριάζει με το αποτύπωμά του (sha256)`);
     return loader.parseAsync(u.buffer, '');
   };
-  /** 3D-ΜΕΣΑ-01: το GLB των χώρων (r.fortosi('xoroi')), μόνο με sha256 ίσο με του ευρετηρίου (υποχρεωτικό). */
-  ctx.fortoseXorous = async shaEuretiriou => {
-    const { u, sha } = await seBytes(await r.fortosi(KLEIDI_XORON));
+  /**
+   * 3D-ΜΕΣΑ-01: ένα GLB χώρων ('xoroi' ή 'domatia'), μόνο με sha256 ίσο με του ευρετηρίου (υποχρεωτικό). Τα bytes μένουν στη
+   * μνήμη: τα διαβάζουν και το επίπεδο «Χώροι» και ο χρωματισμός φωτισμού / αερισμού (μία λήψη, όριο του Spark).
+   */
+  const bytesXoron = new Map();
+  ctx.fortoseXorous = async (shaEuretiriou, kleidi = KLEIDI_XORON) => {
+    if (!bytesXoron.has(kleidi)) bytesXoron.set(kleidi, Promise.resolve(r.fortosi(kleidi)).then(seBytes).catch(e => { bytesXoron.delete(kleidi); throw e; }));
+    const { u, sha } = await bytesXoron.get(kleidi);
     const h = await sha256hex(u); if (katastrafike) throw new Error(KATASTRAFIKE);
-    if (!shaEuretiriou || h !== shaEuretiriou || (sha && h !== sha)) throw new Error('χώροι: το αρχείο δεν ταιριάζει με το αποτύπωμα του ευρετηρίου (sha256)');
+    if (!shaEuretiriou || h !== shaEuretiriou || (sha && h !== sha)) { bytesXoron.delete(kleidi); throw new Error('χώροι: το αρχείο δεν ταιριάζει με το αποτύπωμα του ευρετηρίου (sha256)'); }
     return loader.parseAsync(u.buffer, '');
   };
 
@@ -411,6 +417,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now(), false), typos, klimaka);
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07: κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
   ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01: GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
+  ctx.fosAeras = fosAeras3d(ctx);   // ΦΩΣ-ΑΕΡΑΣ-01: χώροι βαμμένοι κατά φωτισμό / αερισμό, lazy· αδρανές χωρίς index.fos_aeras
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01: ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
   ctx.mikrosXartis = mikrosXartis(ctx);   // ΣΥΓ-06: μικρός χάρτης κάτω αριστερά· τέλος με το ctx.signal
   ctx.ilios = iliosUI(ctx);   // ΗΛΙΟΣ-3D: «Ήλιος» / «Νύχτα» κάτω αριστερά· τέλος με το ctx.signal
@@ -448,6 +455,8 @@ export function dimiourgia(canvas, r = {}) {
     epipedaPouXrisimopoiountai: () => seiraEpipedon([...(idx.materials || []).map(m => m.layer), ...ctx.xoroi.epipeda()]),
     /** 3D-ΜΕΣΑ-01: οι χώροι (xoroi3d.js): einai(ly) · orato(ly) · vale(ly, orato) · fortose · katastasi · featsOrofou(id). */
     xoroi: ctx.xoroi,
+    /** ΦΩΣ-ΑΕΡΑΣ-01: sximata() · vale(id) → Promise<bool> · katharise() · filtro(κατάσταση) · epilexe(GlobalId, {estiase}). */
+    fosAeras: ctx.fosAeras,
     /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
     emfanisi: ctx.emfanisi.api,
     /**

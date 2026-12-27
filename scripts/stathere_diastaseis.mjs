@@ -28,12 +28,16 @@ const KEIMENO = 'όριο χαρακτήρων κειμένου';
 
 /** Θεμιτές τιμές: αρχείο + όνομα + τιμή, με τον λόγο. Άλλη τιμή ή νέο όνομα κοκκινίζει. */
 export const GNOSTES = [
+  { arxeio: 'public/leptomereies-simansi.js', onoma: 'ypsos', timi: '3.5', logos: PROVOLI },
+  { arxeio: 'public/leptomereies-simansi.js', onoma: 'PLATOS_GRAMMATOS', timi: '0.6', logos: PROVOLI },
+  { arxeio: 'public/leptomereies-simansi.js', onoma: 'platos', timi: '0.72', logos: PROVOLI },
   { arxeio: 'public/v3/akinito.js', onoma: 'elaxistoYpsos', timi: '1.0', logos: GENIKI },
   { arxeio: 'public/v3/epikalypseis.js', onoma: 'elaxistoPlatos', timi: '220', logos: PROVOLI },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'YPSOS_PROEPILOGI', timi: '100', logos: 'ύψος εστίασης της κάμερας όταν το στοιχείο δεν δηλώνει ύψος' },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'ypsos', timi: '90', logos: 'ύψος της καρφίτσας πάνω από το σημείο' },
   { arxeio: 'public/v3/exagogi_opsis.js', onoma: 'platos', timi: '180', logos: PROVOLI },
   { arxeio: 'public/v3/etiketes_ypsous.js', onoma: 'YPSOS_PX', timi: '20', logos: PROVOLI },
+  { arxeio: 'public/v3/fos_aeras.js', onoma: 'ANOXI_EMVADOU', timi: '0.01', logos: 'ανοχή σύγκρισης του εμβαδού ανάμεσα στις δύο μελέτες (m²)' },
   { arxeio: 'public/v3/fylla_kinitou.js', onoma: 'YPSOS_GRAMMIS_PX', timi: '53', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'ypsos', timi: '18', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'prosthetoPlatos', timi: '14', logos: PROVOLI },

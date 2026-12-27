@@ -13,6 +13,9 @@ export const KEIMENA_YPOMNIMATOS = Object.freeze({
   apothikevmena: 'Αποθηκευμένα',
   katharise: 'Καθάρισε',
   kryfa: 'κρυφά',
+  xoroi: 'Χώροι: φωτισμός και αερισμός',
+  fortosi: 'Φόρτωση χώρων…',
+  filtro: (l, n) => `δείξε μόνο: ${l} (${n} ${n === 1 ? 'χώρος' : 'χώροι'})`,
   xorisDedomena: 'Δεν υπάρχουν δεδομένα για αυτόν τον χρωματισμό.',
   epilexe: n => `επιλογή ${n === 1 ? 'του στοιχείου' : `των ${n} στοιχείων`}`,
 });
@@ -62,6 +65,13 @@ export function ypomnimaUI(doxeio, v3, { synola = null, xromata = null, etoima =
     const g1 = egg.createElement('optgroup'); g1.label = K.etoima;
     for (const e of etoima) g1.append(opt(`e:${e.id}`, e.onoma));
     epilogi.append(g1);
+    // ΦΩΣ-ΑΕΡΑΣ-01: τα «color schemes» των χώρων, μόνο όταν το έργο έχει μελέτη φωτισμού / αερισμού
+    const sx = v3.fosAeras?.sximata?.() ?? [];
+    if (sx.length) {
+      const g3 = egg.createElement('optgroup'); g3.label = K.xoroi;
+      for (const s of sx) g3.append(opt(`f:${s.id}`, s.onoma));
+      epilogi.append(g3);
+    }
     const apoth = synola?.lista?.() || [];
     if (apoth.length) {
       const g2 = egg.createElement('optgroup'); g2.label = K.apothikevmena;
@@ -71,7 +81,8 @@ export function ypomnimaUI(doxeio, v3, { synola = null, xromata = null, etoima =
     epilogi.value = [...epilogi.options].some(o => o.value === trexon) ? trexon : '';
   }
 
-  function ananeosi(grammes = v3.kanones.ypomnima()) {
+  /** xoroi: οι γραμμές είναι καταστάσεις χώρων (v3.fosAeras)· το κλικ φιλτράρει τους χώρους αντί να επιλέγει στοιχεία. */
+  function ananeosi(grammes = v3.kanones.ypomnima(), xoroi = false) {
     lista.replaceChildren();
     for (const g of grammes) {
       const li = neo('li', 'v3-ypomnima-grammi');
@@ -84,9 +95,9 @@ export function ypomnimaUI(doxeio, v3, { synola = null, xromata = null, etoima =
       const plithos = neo('span', 'v3-ypomnima-plithos', STYL_PLITHOS);
       plithos.textContent = String(g.plithos);
       b.append(deigma, keimeno, plithos);
-      b.title = K.epilexe(g.plithos);
+      b.title = xoroi ? K.filtro(g.etiketa, g.plithos) : K.epilexe(g.plithos);
       b.disabled = g.plithos === 0 || g.krypse;
-      b.addEventListener('click', () => v3.epilogi?.polla?.(v3.kanones.stoixeiaKanona(g.thesi)));
+      b.addEventListener('click', () => (xoroi ? v3.fosAeras.filtro(g.thesi) : v3.epilogi?.polla?.(v3.kanones.stoixeiaKanona(g.thesi))));
       li.append(b);
       lista.append(li);
     }
@@ -97,20 +108,28 @@ export function ypomnimaUI(doxeio, v3, { synola = null, xromata = null, etoima =
   epilogi.addEventListener('change', () => {
     const t = epilogi.value;
     minima.textContent = '';
+    if (t.startsWith('f:')) { minima.textContent = K.fortosi; v3.fosAeras.vale(t.slice(2)); return; }
+    v3.fosAeras?.katharise?.();
     if (!t) { v3.kanones.katharise(); return; }
     const s = t.startsWith('e:') ? v3.kanones.etoimo(t.slice(2), { xromata: xromata?.[t.slice(2)] ?? null })
       : v3.kanones.vale(synola?.pare?.(t.slice(2)));
     if (!s) { v3.kanones.katharise(); minima.textContent = K.xorisDedomena; }
   });
-  katharise.addEventListener('click', () => { epilogi.value = ''; minima.textContent = ''; v3.kanones.katharise(); });
+  katharise.addEventListener('click', () => { epilogi.value = ''; minima.textContent = ''; v3.fosAeras?.katharise?.(); v3.kanones.katharise(); });
 
   const offKanones = v3.on('kanones', e => ananeosi(e?.ypomnima ?? []));
+  // Το σχήμα αλλάζει και από το υπόμνημα πάνω στο 3D (fos_aeras_3d.js): η λίστα το ακολουθεί
+  const offXoroi = v3.on('fos_aeras', e => {
+    if (e?.sxima) epilogi.value = `f:${e.sxima}`; else if (epilogi.value.startsWith('f:')) epilogi.value = '';
+    ananeosi(e?.sxima ? e.ypomnima : v3.kanones.ypomnima(), !!e?.sxima);
+    minima.textContent = e?.sfalma ?? (e?.sxima && !e.ypomnima?.length ? K.fortosi : '');
+  });
   const offSynola = synola?.on?.(epiloges);
   epiloges();
   ananeosi();
   return {
     riza,
     ananeosi,
-    katastrofi() { offKanones?.(); offSynola?.(); riza.remove(); },
+    katastrofi() { offKanones?.(); offXoroi?.(); offSynola?.(); riza.remove(); },
   };
 }

@@ -6,6 +6,7 @@
 // αλλιώς το πρώτο τμήμα του κωδικού IFC («K-QQ-1.01» → «K»). Καμία χειροποίητη λίστα, καμία αντιστοίχιση με θέση.
 // Καθαρή λογική, χωρίς DOM και χωρίς καθολικά της σελίδας: δοκιμάζεται στο node.
 import { KODIKOS_AKINITOU } from './kodikos_akinitou.js';
+import { idioKtirio, kanonikopoiisi } from './idio_ktirio.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { einaiIfcSpace } from './mesa.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
@@ -94,11 +95,7 @@ export function omadopoiisi(lista) {
   return ktiria;
 }
 
-// Αναζήτηση χωρίς τόνους και πεζά/κεφαλαία, και με τα ελληνικά γράμματα που μοιάζουν με λατινικά ίσα με αυτά: ο κωδικός
-// IFC είναι λατινικός («K-QQ-1.01»), η περιγραφή συχνά ελληνική («Διαμέρισμα Κ1.1»)· ο χρήστης γράφει με όποιο πληκτρολόγιο έχει.
-const OMOIA = { α: 'a', β: 'b', ε: 'e', ζ: 'z', η: 'h', ι: 'i', κ: 'k', μ: 'm', ν: 'n', ο: 'o', ρ: 'p', τ: 't', υ: 'y', χ: 'x', ς: 's', σ: 's' };
-export const kanonikopoiisi = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  .replace(/[αβεζηικμνορτυχςσ]/g, c => OMOIA[c]).replace(/\s+/g, ' ').trim();
+export { idioKtirio, kanonikopoiisi };
 
 /** Τα ακίνητα που ταιριάζουν με όλες τις λέξεις του ερωτήματος (κωδικός, περιγραφή, κτίριο, όροφος). */
 export function anazitisi(lista, erotima) {
@@ -111,8 +108,6 @@ export function anazitisi(lista, erotima) {
   });
 }
 
-/** Ίδιο κτίριο, με ανοχή στα ελληνικά/λατινικά γράμματα («Α» του σκαριφήματος = «A» του κωδικού IFC). */
-export const idioKtirio = (x, y) => kanonikopoiisi(x) === kanonikopoiisi(y);
 
 /** Ο κωδικός του προηγούμενου (vima = -1) ή του επόμενου (+1) ακινήτου· null στα άκρα ή αν ο κωδικός δεν είναι στη λίστα. */
 export function geitonas(lista, kwd, vima) {
