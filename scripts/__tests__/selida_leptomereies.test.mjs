@@ -797,7 +797,7 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     await menei('διπλό κλικ: όλο το φύλλο, όχι 3D');
     await koumpi('mousePressed'); for (const dx of [-10, -40]) await koumpi('mouseMoved', dx); await koumpi('mouseReleased', -40);
     await menei('σύρσιμο που αρχίζει πάνω στον τοίχο');
-    await s.trexe(`document.getElementById('skini').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));`);   // το φύλλο πάλι στη θέση του
+    await s.trexe(`document.getElementById('skini').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise(r => setTimeout(r, 900));`);   // το φύλλο πάλι στη θέση του· αμέσως μετά από διπλό το κλικ δεν μετράει
     await pontiki(x, y);
     for (const type of ['mousePressed', 'mouseReleased']) await koumpi(type);
     // από το ιστορικό του browser: κώδικας μέσα σε σελίδα που φεύγει κόβεται στη μέση
