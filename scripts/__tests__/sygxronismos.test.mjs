@@ -406,7 +406,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
       return { svg, eggrafi: { id: 'd1', eidos: 'leptomereia', kodikos: 'Λ-1', onoma: 'Δοκιμή', klimaka: '1:10', katastasi: 'etoimo', anatheorisi, imerominia: '2026-01-31',
         pigi: 'δοκιμή', nomos: null, arxeio: 'd.svg', sha256: s, bytes: Buffer.byteLength(svg), kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [],
           thesi: 'δοκιμή', montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }],
-          egkrisi: egkrisi ? { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: s, kodikos: 'Λ-1', anatheorisi, ktiria: ['Α'] } : null } } };
+          egkrisi: egkrisi ? { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: s, kodikos: 'Λ-1', anatheorisi, ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', klimaka: '1:10' } : null } } };
     };
     const grapse = f => {
       if (f) writeFileSync(t.p('sx/d.svg'), f.svg);
