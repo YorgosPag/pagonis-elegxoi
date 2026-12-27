@@ -150,24 +150,92 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     assert.match(await s.trexe(`return document.querySelector('.sx-metrisi').textContent;`), /^0 από 4 .*1 προς έγκριση/);
     await eikona('pros_egkrisi');
     assert.deepEqual(s.konsola, []);
-    await s.trexe(`window.fetchAlithino = window.fetch; window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') ? Promise.reject(new Error('εκτός σύνδεσης')) : window.fetchAlithino(u, ...a));`);
-    const ektos = await typose();
-    assert.equal(ektos[0], 2, 'χωρίς σύνδεση δεν βγαίνει χαρτί για συνεργείο');
-    assert.match(ektos[1], /Δεν έγινε έλεγχος/);
-    assert.equal(s.konsola.length, 1);
+
+    // Εγκεκριμένο φύλλο ανοιχτό, ανάκληση, και το κινητό ξυπνά με κακό σήμα. Τα δευτερόλεπτα τρέχουν εδώ 20 φορές πιο γρήγορα.
+    const egkrisi = { onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'DOK-K1', anatheorisi: 'C01', ktiria: ['Β'] };
+    const egkrine = nai => { Object.assign(sxedia[1], { katastasi: nai ? 'etoimo' : 'proxeiro' }).kataskevi.egkrisi = nai ? egkrisi : null; anevase(); };
+    const xypna = () => s.trexe(`document.dispatchEvent(new Event('visibilitychange'));`);
+    const sima = () => s.trexe(`const e = document.getElementById('anepivevaioto'), a = e.getBoundingClientRect(), b = document.getElementById('skini').getBoundingClientRect();
+      return e.checkVisibility() && a.height > 20 && a.width > b.width * 0.9 && a.top >= b.top && a.bottom <= b.bottom ? e.textContent : null;`);
+    const katastasi = () => s.trexe(`return document.querySelector('#titlos .k-sima').textContent;`);
+    const SIMA = 'Η κατάσταση δεν ελέγχθηκε, μη χτίσεις από αυτό το φύλλο';
+    const elegmeno = perigrafi => s.perimene(`document.getElementById('anepivevaioto').hidden && !document.getElementById('fyllo').hidden`, perigrafi);
+    /** Από εδώ και πέρα κάθε κλήση στη βάση: apantisi(αύξων αριθμός, η αληθινή κλήση). */
+    const diktyo = apantisi => s.trexe(`window.fetchAlithino ??= window.fetch; window.setTimeoutAlithino ??= window.setTimeout; window.kliseis = 0; window.oria = [];
+      window.setTimeout = (f, ms, ...a) => { if (ms >= 1000) window.oria.push(ms); return window.setTimeoutAlithino(f, ms >= 1000 ? ms / 20 : ms, ...a); };
+      window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') ? (${apantisi})(++window.kliseis, () => window.fetchAlithino(u, ...a)) : window.fetchAlithino(u, ...a));`);
+    const kanoniko = () => s.trexe(`window.fetch = window.fetchAlithino; window.setTimeout = window.setTimeoutAlithino;`);
+    const POTE = '() => new Promise(() => {})', EKTOS = `() => Promise.reject(new Error('εκτός σύνδεσης'))`;
+    const egkekrimeno = async () => {
+      egkrine(true);
+      await xypna();
+      await s.perimene(`/ΕΓΚΡΙΘΗΚΕ/.test(document.getElementById('titlos').textContent) && document.getElementById('anepivevaioto').hidden && !document.getElementById('fyllo').hidden`, 'εγκεκριμένο και ελεγμένο');
+    };
+    await egkekrimeno();
+    assert.equal(await sima(), null);
+    egkrine(false);
+    await diktyo('(n, y) => new Promise(ok => setTimeout(ok, 12_000)).then(y)');   // απαντά σε 12″, μετά το όριο της εκτύπωσης
+    await xypna();
+    assert.equal(await sima(), SIMA, 'ώσπου να απαντήσει η βάση το γράφει πάνω στο φύλλο');
+    assert.match(await katastasi(), /ΕΓΚΡΙΘΗΚΕ/);
+    await eikona('anepivevaioto');
+    await elegmeno('απάντηση σε 12″');
+    assert.match(await katastasi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ/, 'το φύλλο διορθώθηκε μόνο του');
+    assert.match(await simansi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή/);
+    assert.match(await s.trexe(`return document.getElementById('eidopoiisi').textContent;`), /άλλαξε από τότε/);
+
+    // η σύνδεση κόβεται, και επιστρέφει: με το σήμα του browser, και χωρίς αυτό (νέα δοκιμή κάθε τόσο, ακόμη κι αν η πρώτη κλήση χάθηκε)
+    for (const [onoma, apantisi, epistrofi] of [
+      ['εκτός σύνδεσης και σήμα επιστροφής', EKTOS, () => s.trexe(`window.dispatchEvent(new Event('online'));`)],
+      ['εκτός σύνδεσης χωρίς σήμα επιστροφής', EKTOS, () => {}],
+      ['κλήσεις που δεν απαντήθηκαν ποτέ', POTE, () => {}],
+    ]) {
+      await kanoniko();
+      await egkekrimeno();
+      egkrine(false);
+      await diktyo(apantisi);
+      await xypna();
+      await s.trexe(`await new Promise(r => setTimeout(r, 10_000));`);
+      assert.deepEqual([await sima(), /ΕΓΚΡΙΘΗΚΕ/.test(await katastasi())], [SIMA, true], onoma);
+      await s.trexe(`window.fetch = window.fetchAlithino;`);
+      await epistrofi();
+      await elegmeno(onoma);
+      assert.match(await katastasi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ/, onoma);
+    }
+    await kanoniko();
+    assert.ok(s.konsola.length && s.konsola.every(k => /εκτός σύνδεσης/.test(k)), JSON.stringify(s.konsola));
     s.konsola.length = 0;
-    // χωρίς σήμα η βάση δεν απαντά ποτέ: μετά από λίγα δευτερόλεπτα μήνυμα, όχι χαρτί (τα όρια των δευτερολέπτων τρέχουν εδώ 20 φορές πιο γρήγορα)
-    await s.trexe(`window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') ? new Promise(() => {}) : window.fetchAlithino(u, ...a));
-      window.oria = []; window.setTimeoutAlithino = window.setTimeout; window.setTimeout = (f, ms, ...a) => { if (ms >= 1000) window.oria.push(ms); return window.setTimeoutAlithino(f, ms >= 1000 ? ms / 20 : ms, ...a); };`);
+
+    // η εκτύπωση δεν περιμένει ήσυχους ελέγχους που κόλλησαν (τα δευτερόλεπτα εδώ είναι αληθινά)
+    await s.trexe(`window.kliseis = 0; window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') && ++window.kliseis <= 3 ? new Promise(() => {}) : window.fetchAlithino(u, ...a));`);
+    for (let i = 0; i < 3; i++) await xypna();
+    const t0 = Date.now();
+    assert.deepEqual(await typose(), [3, ''], 'με τρεις ελέγχους σε αναμονή');
+    assert.ok(Date.now() - t0 < 5_000, `η εκτύπωση άργησε ${Date.now() - t0} ms`);
+    assert.equal(await sima(), null, 'ο έλεγχος της εκτύπωσης επιβεβαίωσε το φύλλο');
+
+    await diktyo(EKTOS);
+    const ektos = await typose();
+    assert.equal(ektos[0], 3, 'χωρίς σύνδεση δεν βγαίνει χαρτί για συνεργείο');
+    assert.match(ektos[1], /Δεν έγινε έλεγχος/);
+    assert.equal(await sima(), SIMA);
+    await kanoniko();
+    await xypna();
+    await elegmeno('με σύνδεση ξανά');
+    assert.equal(await s.trexe(`return document.getElementById('eidopoiisi').textContent;`), '', 'το μήνυμα δεν μένει αφού ελέγχθηκε');
+    s.konsola.length = 0;
+    // χωρίς σήμα η βάση δεν απαντά ποτέ: μετά από λίγα δευτερόλεπτα μήνυμα, όχι χαρτί
+    await diktyo(POTE);
     const siopi = await typose();
-    assert.equal(siopi[0], 2, 'η βάση δεν απαντά: δεν βγαίνει χαρτί για συνεργείο');
+    assert.equal(siopi[0], 3, 'η βάση δεν απαντά: δεν βγαίνει χαρτί για συνεργείο');
     assert.match(siopi[1], /Δεν έγινε έλεγχος.*δεν βγήκε/);
     assert.ok(await mono(), 'ούτε από το μενού του browser');
-    const oria = await s.trexe(`window.fetch = window.fetchAlithino; window.setTimeout = window.setTimeoutAlithino; return window.oria;`);
-    assert.ok(oria.length === 1 && oria[0] <= 10_000, `ένα όριο, λίγα δευτερόλεπτα: ${oria}`);
+    const oria = await s.trexe(`return window.oria;`);
+    await kanoniko();
+    assert.ok(oria[0] <= 10_000 && oria.slice(1).every(ms => ms > 10_000), `η εκτύπωση περίμενε ένα όριο, λίγα δευτερόλεπτα: ${oria}`);
     assert.equal(s.konsola.length, 1);
     s.konsola.length = 0;
-    assert.deepEqual(await typose(), [3, ''], 'με σύνδεση ξανά');
+    assert.deepEqual(await typose(), [4, ''], 'με σύνδεση ξανά');
 
     // κινητό 390 px, με αφή: ή η λίστα ή το σχέδιο, χωρίς οριζόντια κύλιση, στόχοι ≥ 44 px, φωτεινό και σκοτεινό
     await s.cdp('Emulation.setTouchEmulationEnabled', { enabled: true });

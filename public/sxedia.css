@@ -41,6 +41,9 @@ a.sx-titlos[aria-current]{background:var(--sea);color:var(--on-sea);box-shadow:i
 #skini:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 #fyllo{position:absolute;max-width:none;background:var(--white);box-shadow:var(--sk-2);pointer-events:none}
 #fyllo[hidden],#minima[hidden]{display:none}
+/* Πάνω στο φύλλο συνεργείου, όποιο κομμάτι του κι αν φαίνεται, όσο δεν έχει επιβεβαιωθεί ότι ισχύει (ADR-0029) */
+#anepivevaioto{position:absolute;inset:auto 0;top:50%;transform:translateY(-50%);margin:0;padding:var(--sp-4) var(--sp-3);background:var(--danger);color:var(--white);font:var(--fw-semibold) var(--fs-h2)/1.35 var(--font-head);text-align:center;pointer-events:none}
+#anepivevaioto[hidden]{display:none}
 #minima{position:absolute;inset:0;display:grid;place-content:center;margin:0;padding:var(--sp-5);text-align:center;color:var(--mute);overflow-wrap:anywhere}
 
 /* Κινητό: ή η λίστα ή το σχέδιο, σε όλο το πλάτος */
@@ -56,7 +59,7 @@ a.sx-titlos[aria-current]{background:var(--sea);color:var(--on-sea);box-shadow:i
 /* Εκτύπωση: μόνο το φύλλο. Το μέγεθος του χαρτιού το γράφει το sxedia.js (cssEktyposis) στο #ektyposi-css. */
 @media print{
   html,body{height:auto;background:var(--white)}
-  #eisodos,#kelyfos,#keno,#lista,#piso,#titlos,#ergaleia,#eidopoiisi,#minima,.v3-tip{display:none!important}
+  #eisodos,#kelyfos,#keno,#lista,#piso,#titlos,#ergaleia,#eidopoiisi,#minima,#anepivevaioto,.v3-tip{display:none!important}
   main,#provoli,#skini{display:block!important;height:auto!important;min-height:0;border:0;overflow:visible;background:none}
   #skini{color-scheme:light;color:var(--ink)}   /* σκούρα γράμματα σε λευκό χαρτί και με σκοτεινό θέμα */
   #fyllo{position:static;display:block;width:100vw!important;height:auto!important;max-height:100vh;object-fit:contain;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}

@@ -137,6 +137,18 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     assert.match(lipsi[1], SIMANSI, 'λήψη');
     assert.deepEqual(s.konsola, []);
 
+    // δύο γρήγορα κλικ, το δεύτερο στο πρώτο φύλλο συνεργείου: τίποτα δεν άλλαξε, δεν λέει «άλλαξε»
+    await pigaine(`?ergo=${PROEPILOGI}`, `document.querySelector('#lista a')`);
+    await s.trexe(`window.minimata = []; new MutationObserver(() => window.minimata.push(document.getElementById('eidopoiisi').textContent)).observe(document.getElementById('eidopoiisi'), { childList: true, characterData: true, subtree: true });
+      const alithino = window.fetch, argei = { a1: 300, l1: 600 };
+      window.fetch = async (u, ...a) => { await new Promise(r => setTimeout(r, argei[String(u).split('/').pop()] ?? 0)); return alithino(u, ...a); };
+      const klik = id => document.querySelector('#lista a[href*="sxedio=' + id + '"]').click();
+      klik('a1'); await new Promise(r => setTimeout(r, 150)); klik('l1');`);
+    await s.perimene(`document.getElementById('fyllo').alt.startsWith('L1') && !document.getElementById('fyllo').hidden && document.getElementById('anepivevaioto').hidden`, 'το δεύτερο κλικ');
+    await s.trexe(`await new Promise(r => setTimeout(r, 300));`);
+    assert.doesNotMatch((await s.trexe(`return window.minimata;`)).join('|'), /άλλαξε από τότε/);
+    assert.deepEqual(s.konsola, []);
+
     // κινητό: ή η λίστα ή το σχέδιο, χωρίς οριζόντια κύλιση
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 700, deviceScaleFactor: 1, mobile: true });
     const orati = () => s.trexe(`const o = id => document.getElementById(id).getBoundingClientRect().height > 0;
