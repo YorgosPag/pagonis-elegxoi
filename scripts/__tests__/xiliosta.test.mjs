@@ -105,7 +105,7 @@ for (const [onoma, f, re] of [
   ['ανταλλαγή στον Π3 κατοικιών με ίδια τ.μ. σε άλλο όροφο', r => { const g = P(r, 'P3-Α').grammes; assert.equal(g[1].kleisto_m2, g[2].kleisto_m2); [g[1].kodikos, g[2].kodikos] = [g[2].kodikos, g[1].kodikos]; }, /Π3-Α: το βάρος δεν ταιριάζει με την ιδιοκτησία: Α-2, Α-1/],
   ['γραμμή του Π3 χωρίς όροφο και χωρίς εξαίρεση', r => { P(r, 'P3-Α').grammes[1].orofos_anelkystira = null; }, /Π3-Α: το βάρος δεν ταιριάζει με την ιδιοκτησία: Α-1/],
   ['συντελεστής ανελκυστήρα που δεν δίνει το βάρος', r => { P(r, 'P3-Α').grammes[1].k_anelkystira *= 3; }, /Π3-Α: το βάρος δεν ταιριάζει με την ιδιοκτησία: Α-1/],
-  ['βάρος κατοικίας άλλο από αξία + αποθήκες + θέσεις', r => { for (const k of ['P1', 'P2-Α']) P(r, k).grammes[0].w_apothikon += 1; }, /Π1: το βάρος δεν ταιριάζει με την ιδιοκτησία: Α-0 · Π2-Α: το βάρος δεν ταιριάζει με την ιδιοκτησία: Α-0/],
+  ['βάρος κατοικίας άλλο από κατοικία + αποθήκες + θέσεις', r => { for (const k of ['P1', 'P2-Α']) P(r, k).grammes[0].w_apothikon += 1; }, /Π1: το βάρος δεν ταιριάζει με την ιδιοκτησία: Α-0 · Π2-Α: το βάρος δεν ταιριάζει με την ιδιοκτησία: Α-0/],
   ['αποθήκη σε άλλο κτίριο', r => { r.apothikes[0].katoikia = 'Β-0'; }, /αποθήκη δεμένη/],
   ['θέση σε αποθήκη', r => { r.theseis[0].katoikia = 'ΑΠ-Α-1'; }, /θέση στάθμευσης σε αποθήκη/],
 ]) test(`αλλοίωση που απορρίπτεται ολόκληρη: ${onoma}`, () => assert.throws(() => diavaseApotelesma(JSON.stringify(me('xorista', f))), re));
@@ -184,7 +184,7 @@ test('σελίδα: σήμανση, τι λείπει, χωρίς πηγή, άν
 test('σελίδα: ποτέ markup από δεδομένα, κανένα inline script, κάθε id υπάρχει, εντολές στο σχήμα του μητρώου', () => {
   const html = ana('public/xiliosta.html');
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son[a-z]+=|<iframe|<object|<embed/i);
-  for (const a of ['xiliosta.js', 'xiliosta-fortotis.js', 'xiliosta-koina.js']) {
+  for (const a of ['xiliosta.js', 'xiliosta-fortotis.js', 'xiliosta-koina.js', 'pososta.js', 'pososta-koina.js', 'pososta-xlsx.js']) {
     const k = ana(`public/${a}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(k, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|document\.write|createContextualFragment/, a);
   }
@@ -220,7 +220,7 @@ test('script: κείμενο αυτούσιο με sha256· --elegxos χωρίς
     assert.throws(() => etoimase(p('leipei.json')), /λείπει το αρχείο/);
 
     for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
-    for (const a of ['arxeia.js', 'xiliosta-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));
+    for (const a of ['arxeia.js', 'pososta-koina.js', 'xiliosta-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));
     cpSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'), { recursive: true });
     writeFileSync(p('config.json'), JSON.stringify({ erga: { dokimi: { fakelos: R, xiliosta: p('x.json') }, kako: { fakelos: R, xiliosta: p('kako.json') }, xoris: { fakelos: R } } }));
     writeFileSync(p('bin/pseytiko.mjs'), `import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
