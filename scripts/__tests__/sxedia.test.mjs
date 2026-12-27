@@ -10,7 +10,7 @@ import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { EIDI, KATASTASEIS, ORIO_INDEX, ORIO_SVG, SXEDIO_ID, aitiaArnisisSvg, diastaseisSvg, egkyroId, elegxosIndex, metrisi, omades } from '../../public/sxedia-koina.js';
-import { cssEktyposis, ENTOLES_SXEDION, imerominia, lista, stoixeia } from '../../public/sxedia.js';
+import { cssEktyposis, ENTOLES_SXEDION, imerominia, lista, SELIDA_ADEIAS, stoixeia } from '../../public/sxedia.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { dyoDaktyla, metakinise, neoMegethos, oriaFyllou, prosarmogi } from '../../public/sxedia-provoleas.js';
@@ -22,7 +22,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const SVG = '<?xml version="1.0" encoding="UTF-8"?>\n<!-- δοκιμή -->\n<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><path d="M0 0L9 9"/><text>Σαλόνι</text></svg>';
 const sxedio = (alla = {}, svg = SVG) => ({
   id: 'katopsi-1', eidos: 'katopsi', kodikos: 'Α-1', onoma: 'Κάτοψη δοκιμής', klimaka: '1:50', katastasi: 'etoimo', anatheorisi: '02',
-  imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: 'άρθρο δοκιμής', arxeio: 'katopsi_1.svg', sha256: sha(svg), bytes: Buffer.byteLength(svg), ...alla,
+  imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: 'άρθρο δοκιμής', arxeio: 'katopsi_1.svg', sha256: sha(svg), bytes: Buffer.byteLength(svg), kataskevi: null, ...alla,
 });
 const leipei = (alla = {}) => sxedio({ id: 'tomi-1', eidos: 'tomi', kodikos: 'Τ-1', onoma: 'Τομή δοκιμής', katastasi: 'leipei',
   anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null, ...alla });
@@ -133,7 +133,7 @@ test('script ως διεργασία: --elegxos χωρίς σύνδεση· αν
   const p = (...a) => join(R, ...a);
   for (const f of ['scripts', 'public', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
-  for (const a of ['arxeia.js', 'sxedia-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));
+  for (const a of ['arxeia.js', 'sxedia-koina.js', 'leptomereies-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));
   cpSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'), { recursive: true });
   writeFileSync(p('config.json'), JSON.stringify({ erga: { dokimi: { fakelos: R, sxedia: fakelos([sxedio(), leipei()]) }, xoris: { fakelos: R } } }));
   writeFileSync(p('bin/pseytiko.mjs'), `import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
@@ -231,6 +231,7 @@ test('λίστα: σύνδεσμος μόνο όπου υπάρχει αρχεί
   L.trexon(null); assert.equal(syndesmoi[0].attrs['aria-current'], undefined);
   assert.equal(imerominia(null), '');
   assert.deepEqual(stoixeia(leipei({ klimaka: null, nomos: null })), []);
+  assert.deepEqual(SELIDA_ADEIAS.dika([sxedio(), { id: 'x', eidos: 'kataskevi' }]).map(s => s.id), ['katopsi-1'], 'όσα είναι μόνο για συνεργεία δεν είναι σχέδια της άδειας');
 });
 
 // ---------- σελίδα ----------

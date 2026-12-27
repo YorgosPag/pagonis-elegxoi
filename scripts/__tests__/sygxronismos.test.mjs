@@ -66,7 +66,7 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  copyFileSync(join(REPO, 'public/sxedia-koina.js'), p('public/sxedia-koina.js'));   // το σχήμα του sxedia.mjs
+  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
   copyFileSync(join(REPO, 'firebase.json'), p('firebase.json'));

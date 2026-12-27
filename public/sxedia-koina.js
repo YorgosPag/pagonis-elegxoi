@@ -2,9 +2,11 @@
 // και το ανέβασμα (scripts/sxedia.mjs), ώστε να μη διαφωνούν ποτέ. Μόνο καθαρές συναρτήσεις: χωρίς DOM, χωρίς δίκτυο.
 //
 // Ευρετήριο: { v: 1, sxedia: [{ id, eidos, kodikos, onoma, klimaka, katastasi, anatheorisi, imerominia, pigi, nomos,
-//                               arxeio | null, sha256 | null, bytes | null }] }
+//                               arxeio | null, sha256 | null, bytes | null, kataskevi | null }] }
+// Το `kataskevi` το έχουν μόνο όσα δίνονται σε συνεργεία (καρτέλα «Λεπτομέρειες»), βλ. leptomereies-koina.js.
+import { EIDOS_KATASKEVIS, elegxosKataskevis } from './leptomereies-koina.js';
 
-/** Τα είδη σχεδίων, με τη σειρά που φαίνονται στη λίστα. */
+/** Τα είδη σχεδίων της άδειας, με τη σειρά που φαίνονται στη λίστα. */
 export const EIDI = Object.freeze({
   kalypsi: 'Διάγραμμα κάλυψης & δόμησης',
   topografiko: 'Τοπογραφικό',
@@ -60,7 +62,7 @@ export function elegxosIndex(ix) {
     if (!egkyroId(s.id)) lathos('μη έγκυρο id (λατινικά, αριθμοί, _ και -, έως 60, όχι «index»)');
     else if (ids.has(s.id)) lathos('διπλό id');
     else ids.add(s.id);
-    if (typeof s.eidos !== 'string' || !Object.hasOwn(EIDI, s.eidos)) lathos(`άγνωστο eidos (${Object.keys(EIDI).join(', ')})`);
+    if (typeof s.eidos !== 'string' || !(Object.hasOwn(EIDI, s.eidos) || s.eidos === EIDOS_KATASKEVIS)) lathos(`άγνωστο eidos (${[...Object.keys(EIDI), EIDOS_KATASKEVIS].join(', ')})`);
     if (typeof s.katastasi !== 'string' || !Object.hasOwn(KATASTASEIS, s.katastasi)) lathos(`άγνωστη katastasi (${Object.keys(KATASTASEIS).join(', ')})`);
     const e = { id: s.id, eidos: s.eidos, katastasi: s.katastasi };
     for (const [k, [megisto, ypoxreotiko]] of Object.entries(KEIMENA)) {
@@ -81,10 +83,16 @@ export function elegxosIndex(ix) {
       if (!Number.isInteger(e.bytes) || e.bytes < 1 || e.bytes >= ORIO_SVG) lathos(`bytes: θέλει ακέραιο από 1 και κάτω από ${ORIO_SVG}`);
       if (e.pigi === null) lathos('pigi: έτοιμο ή πρόχειρο σχέδιο γράφει από πού βγήκε');
     }
+    e.kataskevi = elegxosKataskevis(s, lathos);
     return e;
   });
   return { sxedia, lathi };
 }
+
+/** Όσα ανήκουν στην άδεια: όλα εκτός από τις λεπτομέρειες που υπάρχουν μόνο για τα συνεργεία. */
+export const tisAdeias = sxedia => sxedia.filter(s => s.eidos !== EIDOS_KATASKEVIS);
+/** Όσα δίνονται σε συνεργεία, και τα κοινά με την άδεια. */
+export const tisKataskevis = sxedia => sxedia.filter(s => s.kataskevi);
 
 /** Η λίστα ανά είδος, με τη σειρά του EIDI· και τα κενά είδη, ώστε να φαίνεται τι δεν έχει δηλωθεί καθόλου. */
 export const omades = sxedia => Object.entries(EIDI).map(([eidos, etiketa]) => ({ eidos, etiketa, sxedia: sxedia.filter(s => s.eidos === eidos) }));
@@ -98,7 +106,7 @@ export function metrisi(sxedia) {
 }
 
 /** Η ετικέτα <svg …> της ρίζας, αφού προσπεραστούν δήλωση XML, σχόλια και DOCTYPE. null αν το κείμενο δεν είναι SVG. */
-function rizaSvg(keimeno) {
+export function rizaSvg(keimeno) {
   const prologos = /\s+|\uFEFF|<\?[^]*?\?>|<!--[^]*?-->|<!DOCTYPE[^>[]*>/iy;
   let i = 0;
   for (;;) {
@@ -112,6 +120,17 @@ function rizaSvg(keimeno) {
   return riza.exec(keimeno)?.[0] ?? null;
 }
 
+/** Μια ιδιότητα της ετικέτας ρίζας, ή ''. */
+function idiotitaRizas(riza, k) {
+  const m = new RegExp(`\\s${k}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(riza);
+  return m ? (m[1] ?? m[2]).trim() : '';
+}
+/** Το viewBox της ρίζας ως [x, y, πλάτος, ύψος], ή null. */
+export function viewBoxSvg(riza) {
+  const vb = idiotitaRizas(riza, 'viewBox').split(/[\s,]+/).map(Number);
+  return vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0 ? vb : null;
+}
+
 const SE_MM = Object.freeze({ mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96, '': 25.4 / 96 });
 
 /**
@@ -121,16 +140,15 @@ const SE_MM = Object.freeze({ mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 /
 export function diastaseisSvg(keimeno) {
   const riza = rizaSvg(keimeno);
   if (!riza) return null;
-  const pedio = k => { const m = new RegExp(`\\s${k}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(riza); return m ? (m[1] ?? m[2]).trim() : ''; };
   const mm = k => {
-    const m = /^([0-9]*\.?[0-9]+(?:e[+-]?\d+)?)\s*(mm|cm|in|pt|pc|px|)$/i.exec(pedio(k));
+    const m = /^([0-9]*\.?[0-9]+(?:e[+-]?\d+)?)\s*(mm|cm|in|pt|pc|px|)$/i.exec(idiotitaRizas(riza, k));
     const v = m ? Number(m[1]) * SE_MM[m[2].toLowerCase()] : NaN;
     return Number.isFinite(v) && v > 0 ? v : null;
   };
   const w = mm('width'), h = mm('height');
   if (w && h) return { w, h, mm: [w, h] };
-  const vb = pedio('viewBox').split(/[\s,]+/).map(Number);
-  return vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0 ? { w: vb[2], h: vb[3], mm: null } : null;
+  const vb = viewBoxSvg(riza);
+  return vb && { w: vb[2], h: vb[3], mm: null };
 }
 
 /**

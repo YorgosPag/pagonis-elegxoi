@@ -33,6 +33,7 @@ a.sx-titlos[aria-current]{background:var(--sea);color:var(--on-sea);box-shadow:i
 #titlos:empty{display:none}
 #titlos h1{margin:0;font:var(--fw-semibold) var(--fs-h2)/1.3 var(--font-head);overflow-wrap:anywhere}
 #titlos .sx-stoixeia{flex-basis:100%;padding:0}
+@media (pointer:coarse){#ergaleia .k-btn{min-width:var(--touch)}}
 #ergaleia{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3)}
 #skini{position:relative;flex:1;min-height:240px;overflow:hidden;background:var(--track);border-top:1px solid var(--line);touch-action:none;cursor:grab;user-select:none}
 #skini:active{cursor:grabbing}

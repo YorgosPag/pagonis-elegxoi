@@ -61,6 +61,19 @@ node scripts/anevasma.mjs <ergo>
 - Το αυτόματο ανέβασμα βλέπει και αυτόν τον φάκελο. Αν αφαιρεθεί το `"sxedia"` από το `config.json`, δεν σβήνεται τίποτα από τη βάση.
 - Πριν από το πρώτο ανέβασμα ανεβαίνουν οι κανόνες της βάσης: `firebase deploy --only database --project pagonis-elegxoi`.
 
+## Λεπτομέρειες
+
+Σελίδα `public/leptomereies.html` για τα σχέδια που δίνονται στα συνεργεία (ADR-0029). Ίδιος φάκελος, ίδιο ευρετήριο και ίδιο ανέβασμα με τα «Σχέδια άδειας»:
+
+- Σύνδεσμος: `https://pagonis-elegxoi.web.app/leptomereies.html?ergo=<ergo>&sxedio=<id>`. Τα φίλτρα γράφονται στη διεύθυνση, π.χ. `&f_synergeio=ktistes&f_ktirio=Α`.
+- Σχέδιο για συνεργείο έχει στο `sxedia_index.json` και το πεδίο `kataskevi` (σχήμα: `public/leptomereies-koina.js`): `{ synergeia: [], katigoria, ktiria: [], orofoi: [], thesi, montela: [{ ktirio, arxeio, sha256 }], egkrisi }`
+  - `synergeia`: ένα ή περισσότερα από `mpeta`, `ktistes`, `sovades`, `monoseis`, `koufomata`, `sideras`, `plakas`, `ydraylikos`, `ilektrologos`, `stegi`, `perifraxi`, `ekskafes`
+  - `katigoria`: ένα από `koufomata`, `stegi`, `toixoi`, `dapeda`, `skales`, `mpeta`, `ydraylika`, `ilektrologika`, `perivallon`
+  - `orofoi`: `-1`, `0`, `1`, …, `st`· κενό = όλοι. `montela`: τα IFC από τα οποία βγήκε το σχέδιο
+  - `egkrisi`: `null` = πρόχειρο. Για κατασκευή: `{ onoma, imerominia, sha256 }` με το sha256 του ίδιου του φύλλου, και `anatheorisi` `C01`, `C02`, …
+- Με `eidos: "kataskevi"` το σχέδιο φαίνεται μόνο εδώ· με `leptomereia` και στα «Σχέδια άδειας».
+- Το SVG δηλώνει `width` και `height` σε mm και αφήνει κενά τα 10 mm πάνω και κάτω, έξω από το πλαίσιο: εκεί γράφει η σελίδα κατάσταση, κωδικό και αναθεώρηση.
+
 ## Χιλιοστά
 
 Τέταρτη σελίδα (`public/xiliosta.html`), με την ίδια σύνδεση και τον ίδιο έλεγχο πρόσβασης ανά έργο (ADR-0025). Δείχνει, δεν υπολογίζει:

@@ -1,4 +1,4 @@
-// Ανέβασμα των σχεδίων της άδειας:  node scripts/sxedia.mjs <ergo>
+// Ανέβασμα των σχεδίων της άδειας και των λεπτομερειών για τα συνεργεία:  node scripts/sxedia.mjs <ergo>
 // Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/sxedia.mjs <ergo> --elegxos
 // Από τον φάκελο των σχεδίων ("sxedia" στο config.json): sxedia_index.json (σχήμα: public/sxedia-koina.js) και τα .svg του.
 //   /sxedia/<έργο>/index = { sha: <sha256 του κειμένου>, json: <το ευρετήριο ως κείμενο> }
@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KLEIDI_INDEX, ORIO_INDEX, ORIO_SVG, aitiaArnisisSvg, elegxosIndex, metrisi } from '../public/sxedia-koina.js';
+import { KLEIDI_INDEX, ORIO_INDEX, ORIO_SVG, aitiaArnisisSvg, diastaseisSvg, elegxosIndex, metrisi, tisAdeias, tisKataskevis } from '../public/sxedia-koina.js';
 import { INDEX_SXEDION, arxeiaSxedion, fakelosSxedion, firebase, kyrio, mePrososrino } from './koina.mjs';
 
 export const ORIO_SYNOLOU = 100_000_000;   // όλα τα σχέδια μαζί (bytes): μία εγγραφή, και κάθε ανέβασμα τη διαβάζει ολόκληρη πίσω (Spark)
@@ -46,6 +46,7 @@ export function etoimase(fakelos, { orioSynolou = ORIO_SYNOLOU } = {}) {
     if (sha !== s.sha256) { lathi.push(`${s.arxeio}: το sha256 του (${sha.slice(0, 12)}) δεν είναι αυτό του ευρετηρίου (${s.sha256.slice(0, 12)})`); continue; }
     const svg = keimenoUtf8(bytes, s.arxeio), aitia = aitiaArnisisSvg(svg);
     if (aitia) { lathi.push(`${s.arxeio}: ${aitia}`); continue; }
+    if (s.kataskevi && !diastaseisSvg(svg).mm) { lathi.push(`${s.arxeio}: σχέδιο για συνεργείο θέλει width και height σε χιλιοστά`); continue; }
     dedomena[s.id] = { sha, svg };
   }
   if (synolo > orioSynolou) lathi.push(`όλα τα σχέδια μαζί: ${synolo} bytes, πάνω από το όριο ${orioSynolou}`);
@@ -94,7 +95,8 @@ function main([ergo, epilogi]) {
       ? `Η μετατροπή ΑΛΛΑΞΕ τα δεδομένα: ${d.join(', ')}`
       : `Η βάση ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: ${d.join(', ')}. Ξανατρέξε το ανέβασμα.`);
   }
-  const { keimeno } = metrisi(sxedia);
+  const adeia = metrisi(tisAdeias(sxedia)).keimeno, lept = tisKataskevis(sxedia);
+  const keimeno = lept.length ? `${adeia} · λεπτομέρειες: ${lept.filter(s => s.arxeio).length} με σχέδιο από ${lept.length}` : adeia;
   console.log(monoElegxos
     ? `✓ Έλεγχος εντάξει (${keimeno}), τα σχέδια μένουν ίδια. Δεν ανέβηκε τίποτα.`
     : `✓ Ανέβηκαν και επαληθεύτηκαν τα σχέδια άδειας (${keimeno}): η βάση είναι ίδια με τα τοπικά αρχεία (${new Date().toLocaleString('el-GR')}).`);

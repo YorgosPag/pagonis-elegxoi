@@ -1,0 +1,97 @@
+// Λεπτομέρειες κατασκευής: ό,τι έχει παραπάνω ένα σχέδιο που δίνεται σε συνεργείο. Ζει στο ίδιο ευρετήριο με τα σχέδια της
+// άδειας (sxedia-koina.js), στο προαιρετικό πεδίο `kataskevi`, και το ελέγχουν με τον ίδιο κώδικα η σελίδα και το ανέβασμα.
+// Μόνο καθαρές συναρτήσεις: χωρίς DOM, χωρίς δίκτυο.
+//
+// kataskevi: { synergeia: [κλειδιά], katigoria, ktiria: ['Α', …], orofoi: ['-1', '0', '1', …, 'st'] (κενό = όλοι), thesi,
+//              montela: [{ ktirio, arxeio, sha256 }] (από ποιο IFC βγήκε, ίδιο σχήμα με το pigi.ktiria του 3D, ADR-0026),
+//              egkrisi: null | { onoma, imerominia, sha256 } }
+
+/** Είδος σχεδίου που υπάρχει μόνο για τα συνεργεία: δεν είναι μέρος της άδειας και δεν φαίνεται στα «Σχέδια άδειας». */
+export const EIDOS_KATASKEVIS = 'kataskevi';
+
+/** Τα συνεργεία, με τη σειρά που φαίνονται. */
+export const SYNERGEIA = Object.freeze({
+  mpeta: 'Καλουπατζήδες και μπετά',
+  ktistes: 'Κτίστες',
+  sovades: 'Σοβατζήδες και θερμοπρόσοψη',
+  monoseis: 'Μονώσεις',
+  koufomata: 'Αλουμινάς και κουφώματα',
+  sideras: 'Σιδεράς και κάγκελα',
+  plakas: 'Πλακάς',
+  ydraylikos: 'Υδραυλικός',
+  ilektrologos: 'Ηλεκτρολόγος',
+  stegi: 'Στέγη και υδρορροές',
+  perifraxi: 'Περίφραξη',
+  ekskafes: 'Εκσκαφές',
+});
+
+/** Κατηγορίες στοιχείου: μία ανά σειρά κωδικών (51xx, 52xx, …). */
+export const KATIGORIES = Object.freeze({
+  koufomata: 'Κουφώματα και ρολά',
+  stegi: 'Στέγη, δώμα, στεγάνωση',
+  toixoi: 'Τοιχοποιία και θερμοπρόσοψη',
+  dapeda: 'Δάπεδα, πλακάκια, μάρμαρα',
+  skales: 'Σκάλες και κάγκελα',
+  mpeta: 'Σκυρόδεμα και ξυλότυποι',
+  ydraylika: 'Ύδρευση, αποχέτευση, υδρορροές',
+  ilektrologika: 'Ηλεκτρολογικά',
+  perivallon: 'Περιβάλλων χώρος και εκσκαφές',
+});
+
+/** Τι γράφει πάνω του κάθε σχέδιο: ετικέτα και κλάση σήματος (.k-sima, κείμενο και σύμβολο, ποτέ μόνο χρώμα). */
+export const KATASTASEIS_KATASKEVIS = Object.freeze({
+  egkrithike: Object.freeze({ etiketa: 'ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ', sima: 'ok' }),
+  proxeiro: Object.freeze({ etiketa: 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', sima: 'prosoxi' }),
+  leipei: Object.freeze({ etiketa: 'Λείπει', sima: 'sfalma' }),
+});
+
+const SHA = /^[0-9a-f]{64}$/;
+const OROFOS = /^(?:-?\d{1,2}|st)$/;
+const PROXEIRI = /^P\d{2}(?:\.\d{1,2})?$/;   // ISO 19650-2: P = προκαταρκτική, C = συμβατική αναθεώρηση
+const SYMVATIKI = /^C\d{2}$/;
+const keimeno = (v, megisto) => typeof v === 'string' && v.trim() !== '' && v.length <= megisto;
+const lista = (v, egkyro) => Array.isArray(v) && v.every(egkyro) && new Set(v).size === v.length;
+
+/** Υπάρχει σχέδιο; Τότε εγκρίθηκε ή είναι πρόχειρο. Χωρίς έγκυρη έγκριση στο ευρετήριο είναι ΠΑΝΤΑ πρόχειρο. */
+export const katastasiKataskevis = s => (!s.arxeio ? 'leipei' : s.kataskevi?.egkrisi?.sha256 === s.sha256 ? 'egkrithike' : 'proxeiro');
+
+/**
+ * Ελέγχει το `kataskevi` μιας εγγραφής του ευρετηρίου· κάθε λάθος πάει στο lathos(κείμενο). → το πεδίο με όλα τα κλειδιά, ή null.
+ * Η έγκριση δένεται με το sha256 του ίδιου του φύλλου: αν το σχέδιο ξαναβγεί, δεν ισχύει για το νέο. Αναθεώρηση C.. ⇔ έγκριση.
+ */
+export function elegxosKataskevis(s, lathos) {
+  const k = s.kataskevi ?? null;
+  if (k === null) {
+    if (s.eidos === EIDOS_KATASKEVIS) lathos(`eidos «${EIDOS_KATASKEVIS}» θέλει το πεδίο kataskevi`);
+    return null;
+  }
+  if (typeof k !== 'object' || Array.isArray(k)) { lathos('kataskevi: δεν είναι αντικείμενο'); return null; }
+  const leipei = s.katastasi === 'leipei', e = { synergeia: k.synergeia, katigoria: k.katigoria, ktiria: k.ktiria,
+    orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], egkrisi: k.egkrisi ?? null };
+  const gnosto = pinakas => v => typeof v === 'string' && Object.hasOwn(pinakas, v);
+  if (!lista(e.synergeia, gnosto(SYNERGEIA)) || !e.synergeia.length) lathos(`kataskevi.synergeia: θέλει λίστα από τα ${Object.keys(SYNERGEIA).join(', ')}`);
+  if (!gnosto(KATIGORIES)(e.katigoria)) lathos(`kataskevi.katigoria: θέλει ένα από τα ${Object.keys(KATIGORIES).join(', ')}`);
+  if (!lista(e.ktiria, v => keimeno(v, 20)) || !e.ktiria.length) lathos('kataskevi.ktiria: θέλει λίστα με ένα ή περισσότερα κτίρια');
+  if (!lista(e.orofoi, v => typeof v === 'string' && OROFOS.test(v))) lathos('kataskevi.orofoi: θέλει λίστα από -1, 0, 1, …, st (κενή = όλοι οι όροφοι)');
+  if (e.thesi === null ? !leipei : !keimeno(e.thesi, 300)) lathos('kataskevi.thesi: θέλει κείμενο έως 300 χαρακτήρες (πού βρίσκεται η λεπτομέρεια)');
+  const montela = Array.isArray(e.montela) ? e.montela : null;
+  if (!montela || (leipei ? montela.length : !montela.length)) {
+    lathos(leipei ? 'kataskevi.montela: σχέδιο που λείπει δεν έχει μοντέλο' : 'kataskevi.montela: θέλει το IFC από το οποίο βγήκε το σχέδιο');
+  } else if (!montela.every(m => keimeno(m?.ktirio, 20) && keimeno(m?.arxeio, 200) && SHA.test(m?.sha256)) || new Set(montela.map(m => m.ktirio)).size !== montela.length) {
+    lathos('kataskevi.montela: κάθε εγγραφή θέλει { ktirio, arxeio, sha256 }, μία ανά κτίριο');
+  } else e.montela = montela.map(({ ktirio, arxeio, sha256 }) => ({ ktirio, arxeio, sha256 }));
+  if (leipei) {
+    if (e.egkrisi !== null) lathos('kataskevi.egkrisi: σχέδιο που λείπει δεν εγκρίνεται');
+  } else if (e.egkrisi === null) {
+    if (!PROXEIRI.test(s.anatheorisi ?? '')) lathos('anatheorisi: χωρίς έγκριση για κατασκευή θέλει P01, P02, …');
+  } else {
+    const { onoma, imerominia, sha256 } = e.egkrisi;
+    if (!keimeno(onoma, 80) || !/^\d{4}-\d{2}-\d{2}$/.test(imerominia ?? '')) lathos('kataskevi.egkrisi: θέλει { onoma, imerominia (ΕΕΕΕ-ΜΜ-ΗΗ), sha256 }');
+    if (sha256 !== s.sha256) lathos('kataskevi.egkrisi.sha256: η έγκριση δόθηκε σε άλλο φύλλο, όχι σε αυτό');
+    if (!SYMVATIKI.test(s.anatheorisi ?? '')) lathos('anatheorisi: εγκεκριμένο για κατασκευή θέλει C01, C02, …');
+    e.egkrisi = { onoma, imerominia, sha256 };
+  }
+  const anamenomeni = e.egkrisi === null ? 'proxeiro' : 'etoimo';   // στα κοινά με την άδεια η katastasi λέει για την άδεια
+  if (!leipei && s.eidos === EIDOS_KATASKEVIS && s.katastasi !== anamenomeni) lathos(`katastasi: ${e.egkrisi === null ? 'χωρίς' : 'με'} έγκριση για κατασκευή το σχέδιο είναι «${anamenomeni}»`);
+  return e;
+}
