@@ -4,6 +4,7 @@
 //
 // kataskevi: { synergeia: [κλειδιά], katigoria, ktiria: ['Α', …], orofoi: ['-1', '0', '1', …, 'st'] (κενό = όλοι), thesi,
 //              montela: [{ ktirio, arxeio, sha256 }] (από ποιο IFC βγήκε, ίδιο σχήμα με το pigi.ktiria του 3D, ADR-0026),
+//              kokkina: null = δεν ξέρουμε | [{ poios: ποιος απαντά ή null, plithos }] (οι κόκκινες σημειώσεις του φύλλου),
 //              egkrisi: null | { onoma, imerominia, sha256, kodikos, anatheorisi, ktiria, orofoi, thesi, klimaka } }
 
 /** Είδος σχεδίου που υπάρχει μόνο για τα συνεργεία: δεν είναι μέρος της άδειας και δεν φαίνεται στα «Σχέδια άδειας». */
@@ -106,6 +107,8 @@ const kleidiTimis = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v);
 const timiFyllou = (s, p) => (p === 'orofoi' ? s.kataskevi.orofoi ?? [] : (['ktiria', 'thesi', 'apotypoma'].includes(p) ? s.kataskevi : s)[p] ?? null);
 const egkyraMontela = l => Array.isArray(l) && l.length > 0 && l.every(m => keimeno(m?.ktirio, 20) && keimeno(m?.arxeio, 200) && SHA.test(m?.sha256) && (m.ekdosi == null || EKDOSI.test(m.ekdosi)))
   && new Set(l.map(m => m.ktirio)).size === l.length;
+/** Κόκκινες σημειώσεις ανά άτομο που τις απαντά: κάθε ένας μία φορά, και μία εγγραφή για όσες δεν έχει οριστεί ποιος (null). */
+const egkyraKokkina = l => lista(l.map(k => k?.poios), v => v === null || keimeno(v, 60)) && l.every(k => Number.isInteger(k.plithos) && k.plithos > 0);
 const montelo = ({ ktirio, arxeio, sha256, ekdosi }) => ({ ktirio, arxeio, sha256, ...(ekdosi && { ekdosi }) });
 const idiaKtiria = (a, b) => egkyraMontela(a) && egkyraMontela(b) && kleidiTimis(a.map(m => m.ktirio)) === kleidiTimis(b.map(m => m.ktirio));
 
@@ -153,9 +156,9 @@ export function aitiaArnisisKataskevis(svg, s) {
 }
 
 /**
- * Ελέγχει το `kataskevi` μιας εγγραφής του ευρετηρίου· κάθε λάθος πάει στο lathos(κείμενο), και όσα αφορούν μόνο την έγκριση στο
- * lathosEgkrisis: αυτά κάνουν το φύλλο μη εγκεκριμένο, όχι το ευρετήριο άκυρο. → το πεδίο με όλα τα κλειδιά, ή null. Έγκριση που δεν
- * ισχύει (giatiDenIsxyei) δεν περνά στο αποτέλεσμα.
+ * Ελέγχει το `kataskevi` μιας εγγραφής του ευρετηρίου· κάθε λάθος πάει στο lathos(κείμενο), και όσα αφορούν μόνο την έγκριση ή τις
+ * κόκκινες σημειώσεις στο lathosEgkrisis: αυτά κάνουν το φύλλο μη εγκεκριμένο ή σβήνουν το πεδίο, όχι το ευρετήριο άκυρο. → το πεδίο
+ * με όλα τα κλειδιά, ή null. Έγκριση που δεν ισχύει (giatiDenIsxyei) δεν περνά στο αποτέλεσμα.
  */
 export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   const k = s.kataskevi ?? null;
@@ -165,7 +168,8 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   }
   if (typeof k !== 'object' || Array.isArray(k)) { lathos('kataskevi: δεν είναι αντικείμενο'); return null; }
   const leipei = s.katastasi === 'leipei', e = { synergeia: k.synergeia, katigoria: k.katigoria, ktiria: k.ktiria,
-    orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], apotypoma: k.apotypoma ?? null, egkrisi: null };
+    orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], apotypoma: k.apotypoma ?? null, egkrisi: null,
+    kokkina: k.kokkina ?? null };
   const gnosto = pinakas => v => typeof v === 'string' && Object.hasOwn(pinakas, v);
   if (!lista(e.synergeia, gnosto(SYNERGEIA)) || !e.synergeia.length) lathos(`kataskevi.synergeia: θέλει λίστα από τα ${Object.keys(SYNERGEIA).join(', ')}`);
   if (!gnosto(KATIGORIES)(e.katigoria)) lathos(`kataskevi.katigoria: θέλει ένα από τα ${Object.keys(KATIGORIES).join(', ')}`);
@@ -186,6 +190,10 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
     lathosEgkrisis(`kataskevi.apotypoma: ${leipei ? 'σχέδιο που λείπει δεν έχει αποτύπωμα' : 'θέλει το sha256 του σχεδίου'}`);
     e.apotypoma = null;
   }
+  if (e.kokkina !== null && (leipei || !Array.isArray(e.kokkina) || !egkyraKokkina(e.kokkina))) {   // πληροφορία: σταματά το ανέβασμα, δεν κλείνει τη σελίδα
+    lathosEgkrisis(`kataskevi.kokkina: ${leipei ? 'σχέδιο που λείπει δεν έχει κόκκινες σημειώσεις' : 'θέλει null ή λίστα από { poios: κείμενο έως 60 ή null, plithos: ακέραιος από 1 }, κάθε poios μία φορά'}`);
+    e.kokkina = null;
+  } else if (e.kokkina) e.kokkina = e.kokkina.map(({ poios, plithos }) => ({ poios, plithos }));
   const egkrisi = k.egkrisi ?? null;
   if (leipei) {
     if (egkrisi !== null) lathosEgkrisis('kataskevi.egkrisi: σχέδιο που λείπει δεν εγκρίνεται');
