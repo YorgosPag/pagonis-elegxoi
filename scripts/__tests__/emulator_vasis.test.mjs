@@ -13,25 +13,32 @@ test('emulator που τρέχει ήδη· αλλού από το CI δεν ξ�
   assert.equal(await hostEmulator({}), null);
 });
 
-test('jar: μόνο με το αποτύπωμα που ξέρουμε, και κατεβαίνει μία φορά', async t => {
-  const f = mkdtempSync(join(tmpdir(), 'emulator-')), soma = Buffer.from('συνθετικό jar');
+test('jar: μόνο με το αποτύπωμα της λίστας, και κατεβαίνει μία φορά', async t => {
+  const f = mkdtempSync(join(tmpdir(), 'emulator-')), soma = Buffer.from('συνθετικό jar'), sosto = createHash('sha256').update(soma).digest('hex');
   let lipseis = 0;
-  const s = createServer((req, res) => { lipseis++; res.writeHead(req.url === '/leipei' ? 404 : 200); res.end(soma); });
+  const s = createServer((req, res) => {
+    const [, eidos, sha] = req.url.split('/'), url = `http://127.0.0.1:${s.address().port}`;
+    if (eidos === 'lista') return res.end(JSON.stringify({ database: { remoteUrl: `${url}/${sha === 'leipei' ? 'leipei' : 'jar'}`, expectedChecksumSHA256: sha === 'leipei' ? sosto : sha } }));
+    lipseis++;
+    res.writeHead(eidos === 'jar' ? 200 : 404).end(soma);
+  });
   await new Promise(ok => s.listen(0, '127.0.0.1', ok));
   t.after(() => { s.close(); rmSync(f, { recursive: true, force: true }); });
-  const jar = { onoma: 'x.jar', url: `http://127.0.0.1:${s.address().port}/x`, sha256: createHash('sha256').update(soma).digest('hex') };
+  const lista = sha => `http://127.0.0.1:${s.address().port}/lista/${sha}`;
 
-  await assert.rejects(fereJar(f, { ...jar, sha256: 'f'.repeat(64) }), /έχει sha256 .*περιμέναμε f{64}/);
-  await assert.rejects(fereJar(f, { ...jar, url: jar.url.replace('/x', '/leipei') }), /404/);
+  await assert.rejects(fereJar(f, lista('f'.repeat(64))), /έχει sha256 .*περιμέναμε f{64}/);
+  await assert.rejects(fereJar(f, lista('leipei')), /404/);
+  await assert.rejects(fereJar(f, lista('')), /δεν δίνει sha256/);
   assert.deepEqual(readdirSync(f), [], 'ό,τι δεν έγινε δεκτό δεν γράφτηκε');
-  assert.equal(await fereJar(f, jar), join(f, 'x.jar'));
+  const jar = await fereJar(f, lista(sosto));
+  assert.deepEqual(readFileSync(jar), soma);
   lipseis = 0;
-  await fereJar(f, jar);
+  await fereJar(f, lista(sosto));
   assert.equal(lipseis, 0);
-  writeFileSync(join(f, 'x.jar'), 'χαλασμένο');
-  await fereJar(f, jar);
-  assert.deepEqual([lipseis, readFileSync(join(f, 'x.jar'))], [1, soma], 'χαλασμένο αρχείο ξανακατεβαίνει');
-  assert.deepEqual(readdirSync(f), ['x.jar']);
+  writeFileSync(jar, 'χαλασμένο');
+  await fereJar(f, lista(sosto));
+  assert.deepEqual([lipseis, readFileSync(jar)], [1, soma], 'χαλασμένο αρχείο ξανακατεβαίνει');
+  assert.equal(readdirSync(f).length, 1, 'κανένα προσωρινό αρχείο');
 });
 
 test('κάθε τεστ κανόνων παίρνει τον emulator από εδώ: αλλιώς στο CI θα παραλειπόταν σιωπηλά', () => {

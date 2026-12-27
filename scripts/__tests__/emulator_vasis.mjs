@@ -3,7 +3,8 @@
 //   * CI: ξεκινά εδώ, ένας για κάθε αρχείο τεστ, και κλείνει μαζί του. Θέλει Java 11 ή νεότερη. Αν δεν ξεκινήσει, το τεστ κοκκινίζει:
 //     κανόνας που δεν δοκιμάστηκε δεν περνά για δοκιμασμένος
 //   * αλλού: null, και τα τεστ παραλείπονται με αυτόν τον λόγο
-// Το jar είναι αυτό που κατεβάζει και το Firebase CLI. Γίνεται δεκτό μόνο με το sha256 που γράφεται εδώ, όπως το gitleaks στο workflow.
+// Το jar είναι αυτό που κατεβάζει το Firebase CLI: διεύθυνση και sha256 από τη δική του λίστα στο GitHub, σε σταθερή έκδοση. Γίνεται
+// δεκτό μόνο αν ταιριάζει, όπως το gitleaks στο workflow. Κανένα αποτύπωμα γραμμένο εδώ (ADR-0003).
 // Καμία σύνδεση με αληθινή βάση: ακούει μόνο στο 127.0.0.1, και κάθε τεστ γράφει σε ψεύτικο έργο (demo-…).
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -12,29 +13,31 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const EKDOSI = '4.11.2';   // firebase-tools: lib/emulator/downloadableEmulatorInfo.json
-export const JAR = Object.freeze({
-  onoma: `firebase-database-emulator-v${EKDOSI}.jar`,
-  url: `https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v${EKDOSI}.jar`,
-  sha256: 'b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f',
-});
+const EKDOSI_CLI = 'v15.38.1';
+const LISTA = `https://raw.githubusercontent.com/firebase/firebase-tools/${EKDOSI_CLI}/src/emulator/downloadableEmulatorInfo.json`;
 const ORIO_EKKINISIS_MS = 60_000, ORIO_LIPSIS_MS = 120_000;
 const sha256 = b => createHash('sha256').update(b).digest('hex');
 const ypnos = ms => new Promise(r => setTimeout(r, ms));
 
+async function katevase(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ORIO_LIPSIS_MS) });
+  if (!r.ok) throw new Error(`emulator: ${url} → ${r.status}`);
+  return Buffer.from(await r.arrayBuffer());
+}
+
 /** Η διαδρομή του jar στον φάκελο. Κατεβαίνει μία φορά· αρχείο με άλλο αποτύπωμα δεν γράφεται και δεν τρέχει. */
-export async function fereJar(fakelos, jar = JAR) {
-  const stoxos = join(fakelos, jar.onoma);
-  if (existsSync(stoxos) && sha256(readFileSync(stoxos)) === jar.sha256) return stoxos;
-  const r = await fetch(jar.url, { signal: AbortSignal.timeout(ORIO_LIPSIS_MS) });
-  if (!r.ok) throw new Error(`emulator: ${jar.url} → ${r.status}`);
-  const b = Buffer.from(await r.arrayBuffer()), sha = sha256(b);
-  if (sha !== jar.sha256) throw new Error(`emulator: το ${jar.onoma} έχει sha256 ${sha}, περιμέναμε ${jar.sha256}`);
-  const prosorino = join(fakelos, `${jar.onoma}.${randomUUID()}`);   // τα αρχεία των τεστ τρέχουν παράλληλα
+export async function fereJar(fakelos, lista = LISTA) {
+  const { remoteUrl, expectedChecksumSHA256: anamenomeno } = JSON.parse(await katevase(lista)).database;
+  if (!/^[0-9a-f]{64}$/.test(anamenomeno ?? '')) throw new Error(`emulator: η λίστα ${lista} δεν δίνει sha256`);
+  const onoma = 'firebase-database-emulator.jar', stoxos = join(fakelos, onoma);
+  if (existsSync(stoxos) && sha256(readFileSync(stoxos)) === anamenomeno) return stoxos;
+  const b = await katevase(remoteUrl), sha = sha256(b);
+  if (sha !== anamenomeno) throw new Error(`emulator: το ${remoteUrl} έχει sha256 ${sha}, περιμέναμε ${anamenomeno}`);
+  const prosorino = join(fakelos, `${onoma}.${randomUUID()}`);   // τα αρχεία των τεστ τρέχουν παράλληλα
   writeFileSync(prosorino, b);
   try { renameSync(prosorino, stoxos); } catch (e) {   // Windows: το έχει ήδη ανοιχτό ο emulator άλλου τεστ
     rmSync(prosorino, { force: true });
-    if (!existsSync(stoxos)) throw e;
+    if (!existsSync(stoxos) || sha256(readFileSync(stoxos)) !== anamenomeno) throw e;
   }
   return stoxos;
 }
