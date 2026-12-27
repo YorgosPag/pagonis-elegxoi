@@ -413,7 +413,8 @@ function stise(db, E) {
   };
   $('piso').href = syndesmos(null);
   window.addEventListener('popstate', () => { anoixe(); elegxeIsyxa(); });
-  window.addEventListener('online', () => { if (!elegmeno) elegxeIsyxa(); });
+  // συσκευή που ξύπνησε με τη σελίδα ήδη μπροστά: δεν έρχεται visibilitychange, και ο χρονοδιακόπτης κοιμόταν κι αυτός
+  window.addEventListener('online', () => { if (!elegmeno || (document.visibilityState === 'visible' && perase(EPANELEGXOS_MS, teleftaios))) elegxeIsyxa(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lixiAdeias(); elegxeIsyxa(); } });
   window.addEventListener('beforeprint', lixiAdeias);
   let mnimiEtiketon = null; try { mnimiEtiketon = window.localStorage; } catch { /* ιδιωτική περιήγηση */ }

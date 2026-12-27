@@ -28,6 +28,7 @@ test('από ποιο IFC βγήκε το 3D: το μικρό κλειδί· β�
   for (const [ti, dedomena, perimeno, log] of [
     ['μικρό κλειδί', { [P]: JSON.stringify({ ktiria }), [I]: '{"orofoi":[]}' }, { ktiria, plires: false }, [P]],
     ['παλιά βάση', { [I]: JSON.stringify({ orofoi: [], pigi: { ktiria } }) }, { ktiria, plires: true }, [P, I]],
+    ...['{}', '[]', 'null', '{"ktiria":[]}', '{"ktiria":"Α"}'].map(keno => [`άδειο μικρό κλειδί ${keno}`, { [P]: keno, [I]: JSON.stringify({ orofoi: [], pigi: { ktiria } }) }, { ktiria, plires: true }, [P, I]]),
     ['3D χωρίς πηγές', { [I]: '{"orofoi":[]}' }, { ktiria: null, plires: true }, [P, I]],
     ['χωρίς 3D', {}, { ktiria: null, plires: true }, [P, I]],
   ]) {

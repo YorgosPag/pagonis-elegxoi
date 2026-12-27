@@ -22,11 +22,11 @@ export function pigesMontelou({ db, ref, get, ergo } = {}) {
     },
     /**
      * Από ποιο IFC βγήκε κάθε κτίριο του τρέχοντος 3D (pigi.ktiria, ADR-0026). Λίγα bytes από το /montela/<έργο>/pigi· βάση που δεν το
-     * έχει ακόμη: από ολόκληρο το ευρετήριο, και τότε plires = true. Χωρίς μοντέλο ή χωρίς πηγές: ktiria null.
+     * έχει ακόμη, ή το έχει άδειο: από ολόκληρο το ευρετήριο, και τότε plires = true. Χωρίς μοντέλο ή χωρίς πηγές: ktiria null.
      */
     async ktiria() {
-      const s = await get(ref(db, `montela/${ergo}/${KLEIDI_PIGIS}`));
-      if (s.exists()) return { ktiria: JSON.parse(s.val()).ktiria ?? null, plires: false };
+      const s = await get(ref(db, `montela/${ergo}/${KLEIDI_PIGIS}`)), ktiria = s.exists() ? JSON.parse(s.val())?.ktiria : null;
+      if (Array.isArray(ktiria) && ktiria.length) return { ktiria, plires: false };
       return { ktiria: (await this.index())?.pigi?.ktiria ?? null, plires: true };
     },
     /** Ένας όροφος (ή το GLB των χώρων) → {sha, b64}. */

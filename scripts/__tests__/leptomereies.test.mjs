@@ -100,6 +100,15 @@ test('έγκριση φύλλου χωρίς κλίμακα ή για όλους
   }
 });
 
+test('μισή ανάκληση: η katastasi λέει «proxeiro» και η έγκριση έμεινε γραμμένη → ποτέ «εγκρίθηκε», τα άλλα φύλλα μένουν', () => {
+  const misi = { ...egkekrimeno('a1'), katastasi: 'proxeiro' }, { lathi, sxima, sxedia } = index(misi, egkekrimeno('e2'));
+  assert.ok(lathi.length === 1 && /με έγκριση για κατασκευή το σχέδιο είναι «etoimo»/.test(lathi[0]), lathi.join());
+  assert.deepEqual([sxima, sxedia[0].kataskevi.egkrisi, ...[misi, ...sxedia].map(katastasiKataskevis)], [[], null, 'pros_egkrisi', 'pros_egkrisi', 'egkrithike']);
+  // κοινό με την άδεια: εκεί η katastasi λέει για την άδεια, όχι για το συνεργείο
+  const koino = { ...misi, eidos: 'leptomereia' };
+  assert.deepEqual([index(koino).lathi, katastasiKataskevis(index(koino).sxedia[0])], [[], 'egkrithike']);
+});
+
 test('ευρετήριο: λάθος στο σχήμα το κάνει άχρηστο, λάθος στην έγκριση μόνο το φύλλο μη εγκεκριμένο', () => {
   for (const s of [lept('a1', { ktiria: [] }), lept('a1', {}, { eidos: 'neo' }), lept('a1', {}, { anatheorisi: '02' })]) assert.ok(index(s).sxima.length, JSON.stringify(s));
   for (const s of [lept('a1', { egkrisi: egkrisi() }), lept('a1', { egkrisi: 'ναι' }, { anatheorisi: 'C01', katastasi: 'etoimo' }), lept('a1', { egkrisi: { ...egkrisi(), onoma: ' ' } }, { anatheorisi: 'C01', katastasi: 'etoimo' }),

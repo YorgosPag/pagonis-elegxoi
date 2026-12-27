@@ -77,6 +77,8 @@ function giatiDenIsxyei(s) {
     leipoun.length && `kataskevi.egkrisi: δεν γράφει ${leipoun.join(', ')} (ρητά και το «χωρίς κλίμακα»: klimaka null, και το «όλοι οι όροφοι»: orofoi [])`,
     allo.length && `kataskevi.egkrisi (${allo.join(', ')}): η έγκριση δόθηκε για ${allo.map(p => DEMENA[p]).join(' και ')}`,
     !SYMVATIKI.test(s.anatheorisi ?? '') && 'anatheorisi: εγκεκριμένο για κατασκευή θέλει C01, C02, …',
+    // μισή ανάκληση: η μία τιμή λέει όχι, η άλλη έμεινε. Σε αντίφαση ισχύει το όχι. Στα κοινά με την άδεια η katastasi λέει για την άδεια
+    s.eidos === EIDOS_KATASKEVIS && s.katastasi !== 'etoimo' && 'katastasi: με έγκριση για κατασκευή το σχέδιο είναι «etoimo»',
   ].filter(Boolean);
 }
 
@@ -136,12 +138,11 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
     if (egkrisi !== null) lathosEgkrisis('kataskevi.egkrisi: σχέδιο που λείπει δεν εγκρίνεται');
   } else if (egkrisi === null) {
     if (!PROXEIRI.test(s.anatheorisi ?? '') && !SYMVATIKI.test(s.anatheorisi ?? '')) lathos('anatheorisi: θέλει P01, P02, … (πρόχειρο) ή C01, C02, … (προς έγκριση)');
+    if (s.eidos === EIDOS_KATASKEVIS && s.katastasi !== 'proxeiro') lathosEgkrisis('katastasi: χωρίς έγκριση για κατασκευή το σχέδιο είναι «proxeiro»');
   } else {
     const aities = giatiDenIsxyei(s);
     aities.forEach(a => lathosEgkrisis(a));
     if (!aities.length) e.egkrisi = Object.fromEntries(PEDIA_EGKRISIS.map(p => [p, egkrisi[p]]));
   }
-  const anamenomeni = egkrisi === null ? 'proxeiro' : 'etoimo';   // στα κοινά με την άδεια η katastasi λέει για την άδεια
-  if (!leipei && s.eidos === EIDOS_KATASKEVIS && s.katastasi !== anamenomeni) lathosEgkrisis(`katastasi: ${egkrisi === null ? 'χωρίς' : 'με'} έγκριση για κατασκευή το σχέδιο είναι «${anamenomeni}»`);
   return e;
 }

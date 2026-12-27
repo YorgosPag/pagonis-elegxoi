@@ -362,7 +362,7 @@ async function meArgo3D(trexe, { mikro = false } = {}) {
   } finally { await s.kleise(); }
 }
 
-test('αργό 3D στο πρώτο άνοιγμα, αλλαγμένο μοντέλο: δεν βγαίνει χαρτί, και το φύλλο το μαθαίνει μόλις έρθει', EPILOGES, () => meArgo3D(async ({ s, montelo, anoixe, afise, lipseis, lorida, fainetai, elegmeno, typose }) => {
+test('αργό 3D στο πρώτο άνοιγμα, αλλαγμένο μοντέλο: δεν βγαίνει χαρτί, και το φύλλο το μαθαίνει μόλις έρθει', EPILOGES, () => meArgo3D(async ({ s, montelo, anoixe, afise, deytera, lipseis, lorida, fainetai, elegmeno, typose }) => {
   montelo({ ...IFC, Β: 'c'.repeat(64) });
   for (const argei of [30, 90]) {
     await anoixe(argei);
@@ -374,7 +374,10 @@ test('αργό 3D στο πρώτο άνοιγμα, αλλαγμένο μοντ�
     assert.match(minima, argei < 40 ? /άλλαξε από τότε/ : /Δεν έγινε έλεγχος/);
     await fainetai('DOK-K1', 'Το μοντέλο άλλαξε');
     await elegmeno(`πρώτο άνοιγμα, 3D σε ${argei}″`);
-    assert.deepEqual([(await lipseis()).d3, await s.trexe(`return document.querySelectorAll('#lista .k-sima--sfalma').length;`)], [2, 1], 'μία λήψη στο άνοιγμα, μία για την εκτύπωση, και η λίστα το δείχνει');
+    // Το φύλλο ξανάνοιξε, με ενεργό κουμπί, ίσως πριν τελειώσει ο έλεγχος της εκτύπωσης: η δική του λήψη ίσως ξεκινά τώρα
+    await s.perimene('window.lipseis.d3 >= 2', `3D σε ${argei}″: η εκτύπωση ζητά δικό της 3D`, 15_000);
+    await deytera(20);
+    assert.deepEqual([(await lipseis()).d3, await s.trexe(`return document.querySelectorAll('#lista .k-sima--sfalma').length;`), await s.trexe('return window.typomena;')], [2, 1, 0], 'μία λήψη στο άνοιγμα, μία για την εκτύπωση, η λίστα το δείχνει, και χαρτί ούτε αργότερα');
   }
 }));
 
@@ -473,6 +476,20 @@ test('ανοιχτό φύλλο που δεν το αγγίζει κανείς: 
   assert.equal(await lorida(), true);
   assert.deepEqual(s.konsola, []);
 }, { mikro: true }));
+
+test('συσκευή που ξύπνησε με τη σελίδα ήδη μπροστά: με το που ξαναβρίσκει σύνδεση ελέγχει, αν πέρασαν 5 λεπτά', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, deytera, lipseis, fainetai, elegmeno }) => {
+  const syndethike = lepta => s.trexe(`window.midenise(); window.ora += ${lepta} * 60_000; window.dispatchEvent(new Event('online'));`);
+  await anoixe(0, { lepta: 1 });   // τα λεπτά εδώ είναι αληθινά: ο έλεγχος των 5 λεπτών δεν προλαβαίνει να γίνει μόνος του
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  await elegmeno('πρώτο άνοιγμα');
+  await syndethike(1);
+  await deytera(20);
+  assert.equal((await lipseis()).sha, 0, 'μόλις ελέγχθηκε: δεν ξαναρωτά');
+  egkrine(false);
+  await syndethike(6);
+  await fainetai('DOK-K1', 'ΠΡΟΣ ΕΓΚΡΙΣΗ', 15_000);
+  await elegmeno('με σύνδεση ξανά');
+}));
 
 test('ευρετήριο που αυτή η σελίδα δεν ξέρει, με ανοιχτό φύλλο: ζητά ανανέωση, δεν βγάζει χαρτί και δεν το ξανακατεβάζει', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, xypna, deytera, lipseis, lorida, fainetai, elegmeno, typose, minima }) => {
   await anoixe(0);
