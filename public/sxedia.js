@@ -15,7 +15,7 @@ export const ENTOLES_SXEDION = Object.freeze([
 /** Τα κουμπιά που θέλουν ανοιχτό σχέδιο (όχι ο διακόπτης «Ετικέτες», που ζει στην ίδια γραμμή). */
 export const KOUMPIA_FYLLOU = '#mikrotera,#megalytera,#prosarmogi,#ektyposi';
 
-function st(doc, tag, klasi, keimeno) {
+export function st(doc, tag, klasi, keimeno) {
   const e = doc.createElement(tag);
   if (klasi) e.className = klasi;
   if (keimeno != null) e.textContent = keimeno;

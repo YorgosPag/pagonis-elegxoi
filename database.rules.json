@@ -94,6 +94,25 @@
         }
       }
     },
+    "xiliosta": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        ".validate": "newData.hasChildren(['sha', 'json', 'anevike'])",
+        "sha": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+        },
+        "json": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 2000000"
+        },
+        "anevike": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z$/)"
+        },
+        "$allo": {
+          ".validate": false
+        }
+      }
+    },
     "meli": {
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
