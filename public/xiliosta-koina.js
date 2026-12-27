@@ -43,12 +43,12 @@ const THESI_METRA = { metroun: logiko, logos: keimeno, katoikies_xoris_thesi: ko
 const PINAKAS = { kodikos: v => typeof v === 'string' && /^(?:P1|P[23]-.+)$/.test(v), titlos: keimeno, n: v => plithos(v) && v > 0, athroisma_varon: thetikos, athroisma: plithos, grammes: v => Array.isArray(v) && v.length > 0 };
 const PINAKAS_1 = { ...PINAKAS, ana_ktirio: v => antikeimeno(v) && Object.values(v).every(plithos) };
 const GRAMMI = { kodikos, ktirio: kodikos, varos: thetikos, akrives: thetikos, akeraio: plithos, ypoloipo: thetikos, xiliosta: plithos };
-const GRAMMI_AXIAS = { ...GRAMMI, eidos: ena({ katoikia: 1, apothiki: 1 }), demeni_me: i(kodikos), w0: i(thetikos), w_apothikon: thetikos, w_theseon: thetikos };
-const GRAMMI_ANELKYSTIRA = { ...GRAMMI, kleisto_m2: thetikos, orofos_anelkystira: i(Number.isInteger), k_anelkystira: thetikos, k_anelkystira_pigi: keimeno };
+const GRAMMI_VAROYS = { ...GRAMMI, eidos: ena({ katoikia: 1, apothiki: 1 }), demeni_me: i(kodikos), w0: i(thetikos), w_apothikon: thetikos, w_theseon: thetikos };
+const GRAMMI_ANELKYSTIRA = { ...GRAMMI, eidos: ena({ katoikia: 1 }), kleisto_m2: thetikos, orofos_anelkystira: i(Number.isInteger), k_anelkystira: thetikos, k_anelkystira_pigi: keimeno };
 const DIANOMI = { ktirio: kodikos, emvado_m2: i(thetikos), s_min_m2: thetikos, exairountai: kodikoi, grammes: Array.isArray };
 const GRAMMI_DIANOMIS = { katoikia: kodikos, w0: i(thetikos), stoxos_m2: i(thetikos), sxediou_m2: i(thetikos), apoklisi_m2: i(arithmos) };
 const APOTELESMA = {
-  simansi: kodikos, katastasi: ena(KATASTASEIS), ergo: keimeno, vasi_emvadou: antikeimeno, evrimata: Array.isArray, parametroi: antikeimeno,
+  ekdosi_sxhmatos: v => v === EKDOSI_SXHMATOS, simansi: kodikos, katastasi: ena(KATASTASEIS), ergo: keimeno, vasi_emvadou: antikeimeno, evrimata: Array.isArray, parametroi: antikeimeno,
   ktiria: Array.isArray, katoikies: v => Array.isArray(v) && v.length > 0, apothikes: Array.isArray, katoikies_xoris_apothiki: kodikoi, theseis: Array.isArray,
   thesi_metra: antikeimeno, pinakes: Array.isArray, simeiosi_p2a: keimeno, simeiosi_p4: keimeno, dianomes_apothikon: Array.isArray,
   sygkrisi_me_emvado: i(antikeimeno), piges: Array.isArray,
@@ -62,7 +62,9 @@ export function lathiSximatos(r) {
   const des = (pou, x, sxhma) => {
     if (!antikeimeno(x)) { lathi.push(`${pou}: δεν είναι αντικείμενο`); return false; }
     const kaka = Object.entries(sxhma).filter(([k, f]) => !Object.hasOwn(x, k) || !f(x[k])).map(([k]) => k);
+    const agnosta = Object.keys(x).filter(k => !Object.hasOwn(sxhma, k));   // κλειστό σχήμα (ADR-0033): άγνωστο πεδίο δεν φτάνει στη σελίδα
     if (kaka.length) lathi.push(`${pou}: λείπει ή δεν στέκει: ${kaka.join(', ')}`);
+    if (agnosta.length) lathi.push(`${pou}: άγνωστο πεδίο: ${agnosta.join(', ')}`);
     return !kaka.length;
   };
   const lista = (pou, l, sxhma, meta = () => {}) => l.forEach((x, n) => { if (des(`${pou}[${n}]`, x, typeof sxhma === 'function' ? sxhma(x) : sxhma)) meta(x, `${pou}[${n}]`); });
@@ -76,7 +78,7 @@ export function lathiSximatos(r) {
   lista('katoikies', r.katoikies, KATOIKIA, (k, pou) => lista(`${pou}.epipeda`, k.epipeda, EPIPEDO));
   lista('apothikes', r.apothikes, APOTHIKI);
   lista('theseis', r.theseis, THESI);
-  lista('pinakes', r.pinakes, x => (x?.kodikos === 'P1' ? PINAKAS_1 : PINAKAS), (p, pou) => lista(`${pou}.grammes`, p.grammes, p.kodikos.startsWith('P3-') ? GRAMMI_ANELKYSTIRA : GRAMMI_AXIAS));
+  lista('pinakes', r.pinakes, x => (x?.kodikos === 'P1' ? PINAKAS_1 : PINAKAS), (p, pou) => lista(`${pou}.grammes`, p.grammes, p.kodikos.startsWith('P3-') ? GRAMMI_ANELKYSTIRA : GRAMMI_VAROYS));
   lista('dianomes_apothikon', r.dianomes_apothikon, DIANOMI, (d, pou) => lista(`${pou}.grammes`, d.grammes, GRAMMI_DIANOMIS));
   if (r.sygkrisi_me_emvado) des('sygkrisi_me_emvado', r.sygkrisi_me_emvado, { titlos: keimeno, xiliosta: v => antikeimeno(v) && Object.values(v).every(plithos) });
   if (lathi.length) return lathi;

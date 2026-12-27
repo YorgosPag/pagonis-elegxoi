@@ -23,13 +23,15 @@ export const MORFES = Object.freeze({
   json: 'ECMA-404 / RFC 8259 (JSON)',
   csv: 'RFC 4180 (CSV, πίνακας χιλιοστών, ADR-0025)',
   'text/csv': 'RFC 4180 (CSV, πίνακας χιλιοστών, ADR-0025)',
+  xlsx: 'ISO/IEC 29500 (Office Open XML, πίνακας ποσοστών, ADR-0033)',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'ISO/IEC 29500 (Office Open XML, πίνακας ποσοστών, ADR-0033)',
   'image/png': 'ISO/IEC 15948 (PNG)',
   'image/jpeg': 'ISO/IEC 10918 (JPEG, εικόνα μέσα στο PDF)',
   'image/svg+xml': 'W3C SVG 1.1 (φύλλα της άδειας, ADR-0019)',
   'application/pdf': 'ISO 32000 (PDF)',
   'application/octet-stream': 'RFC 2046 (γενικός τύπος για κατέβασμα του .bcfzip)',
 });
-export const ANOTATO_MORFON = 14;
+export const ANOTATO_MORFON = 16;
 
 const MIME = /['"`]((?:image|application|text|model|audio|video|font)\/[a-z0-9.+-]+)['"`]/gi;
 const ACCEPT = /\baccept\s*=\s*["']([^"']*)["']/g;

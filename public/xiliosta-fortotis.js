@@ -1,5 +1,5 @@
-// Φορτωτής της σελίδας «Χιλιοστά» (xiliosta.html?ergo=<έργο>&pinakas=1…5): ίδια σύνδεση Google και ίδιος έλεγχος πρόσβασης
-// ανά έργο με τις άλλες σελίδες. Διαβάζει το /xiliosta/<έργο> = { sha, json, anevike }, ελέγχει το sha256 και το σχήμα, και
+// Φορτωτής της σελίδας «Ποσοστά» (xiliosta.html?ergo=<έργο>&provoli=epifaneies ή &provoli=xiliosta&pinakas=1…5· παλιός σύνδεσμος
+// μόνο με pinakas ανοίγει τα χιλιοστά, ADR-0033): ίδια σύνδεση Google και ίδιος έλεγχος πρόσβασης ανά έργο με τις άλλες σελίδες. Διαβάζει το /xiliosta/<έργο> = { sha, json, anevike }, ελέγχει το sha256 και το σχήμα, και
 // δείχνει. Άκυρο ή αλλοιωμένο αποτέλεσμα δεν φαίνεται ποτέ, ούτε εν μέρει. Οι ρυθμίσεις Firebase έρχονται από το Hosting.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
@@ -8,10 +8,11 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { PROEPILOGI } from './proepilogi.js';
+import { csvEpifaneion, kefalidaEpifaneion, leptomereiesEpifaneion, provoliEpifaneion, TITLOS_EPIFANEION } from './pososta.js';
+import { diavasePaketo } from './pososta-koina.js';
 import { sha256Keimenou } from './v3/dedomena3d.js';
 import { grammiErgaleion } from './v3/grammi_ergaleion.js';
 import { csv, ENTOLES_XILIOSTON, EPILOGES, kefalida, leptomereies, provoli } from './xiliosta.js';
-import { diavaseApotelesma } from './xiliosta-koina.js';
 
 const $ = id => document.getElementById(id);
 const parametroi = () => new URLSearchParams(location.search);
@@ -26,40 +27,85 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 
 
-/** Η σελίδα με το αποτέλεσμα διαβασμένο και ελεγμένο. */
-function stise(r, meta) {
-  kefalida($('kefalida'), r, meta);
-  leptomereies($('leptomereies'), r);
-  const koumpia = new Map();
+/** Σύνδεσμος λήψης: νέο κείμενο κάθε φορά, και το προηγούμενο object URL ελευθερώνεται. null = δεν υπάρχει τι να κατέβει. */
+function lipsi(a) {
   let url = null;
-  function deixePinaka(e) {
-    for (const [k, b] of koumpia) b.setAttribute('aria-pressed', String(k === e));
-    provoli($('pinakas'), r, e);
+  return (keimeno, onoma) => {
     if (url) URL.revokeObjectURL(url);
-    const keimeno = csv(r, e, meta), a = $('csv');
     url = keimeno === null ? null : URL.createObjectURL(new Blob([keimeno], { type: 'text/csv' }));
-    if (url) { a.href = url; a.download = `xiliosta_${ergo}_P${e}.csv`; a.removeAttribute('aria-disabled'); } else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
-  }
-  for (const [k, { onoma }] of Object.entries(EPILOGES)) {
+    if (url) { a.href = url; a.download = `${onoma}.csv`; a.removeAttribute('aria-disabled'); } else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+  };
+}
+/** Μια ομάδα κουμπιών όπου ένα είναι πατημένο. → συνάρτηση που πατά το κλειδί. */
+function omadaKoympion(riza, epiloges, dialexe) {
+  const koumpia = new Map(epiloges.map(({ kleidi, keimeno, etiketa }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'k-seg-epilogi';
-    b.textContent = `Π${k}`;
-    b.setAttribute('aria-label', `Π${k} ${onoma}`);
-    b.addEventListener('click', () => {
-      const q = parametroi();
-      q.set('pinakas', k);
-      history.replaceState(null, '', `${location.pathname}?${q}`);
-      deixePinaka(k);
-    });
-    koumpia.set(k, b);
-    $('epilogi').append(b);
+    b.textContent = keimeno;
+    if (etiketa) b.setAttribute('aria-label', etiketa);
+    b.addEventListener('click', () => dialexe(kleidi));
+    return [kleidi, b];
+  }));
+  riza.replaceChildren(...koumpia.values());
+  return kleidi => { for (const [k, b] of koumpia) b.setAttribute('aria-pressed', String(k === kleidi)); };
+}
+const grapseDieythynsi = times => {
+  const q = parametroi();
+  for (const [k, v] of Object.entries(times)) if (v === null) q.delete(k); else q.set(k, v);
+  history.replaceState(null, '', `${location.pathname}?${q}`);
+};
+
+/** Το xlsx φτιάχνεται στο πάτημα, από τα ίδια δεδομένα που φαίνονται. Ο κώδικάς του φορτώνεται μόνο τότε. */
+async function katevaseXlsx(p, meta) {
+  const { xlsxEpifaneion } = await import('./pososta-xlsx.js');
+  const url = URL.createObjectURL(new Blob([xlsxEpifaneion(p, meta)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a');
+  a.href = url;
+  a.download = `pososta_${ergo}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Η σελίδα με τα δεδομένα διαβασμένα και ελεγμένα: { xiliosta, epifaneies }, ένα από τα δύο ή και τα δύο. */
+function stise({ xiliosta: r, epifaneies: p }, meta) {
+  const csvTora = lipsi($('csv'));
+  function deixePinaka(e) {
+    patimenos(e);
+    provoli($('pinakas'), r, e);
+    csvTora(csv(r, e, meta), `xiliosta_${ergo}_P${e}`);
   }
+  const patimenos = omadaKoympion($('epilogi'), r ? Object.entries(EPILOGES).map(([kleidi, { onoma }]) => ({ kleidi, keimeno: `Π${kleidi}`, etiketa: `Π${kleidi} ${onoma}` })) : [], k => { grapseDieythynsi({ pinakas: k }); deixePinaka(k); });
+  function deixeXiliosta() {
+    kefalida($('kefalida'), r, meta);
+    leptomereies($('leptomereies'), r);
+    const arxiki = parametroi().get('pinakas');
+    deixePinaka(Object.hasOwn(EPILOGES, arxiki ?? '') ? arxiki : '1');
+  }
+  function deixeEpifaneies() {
+    kefalidaEpifaneion($('kefalida'), p, meta);
+    provoliEpifaneion($('pinakas'), p, r);
+    leptomereiesEpifaneion($('leptomereies'), p);
+    csvTora(csvEpifaneion(p, meta), `pososta_${ergo}`);
+  }
+  function deixeProvoli(k) {
+    const epif = k === 'epifaneies';
+    patimeniProvoli(k);
+    $('epilogi').hidden = epif;
+    $('xlsx').hidden = !epif;
+    $('alli-provoli').hidden = epif || !p;
+    document.title = epif ? TITLOS_EPIFANEION : 'Χιλιοστά';
+    (epif ? deixeEpifaneies : deixeXiliosta)();
+  }
+  const allaxe = k => { grapseDieythynsi(k === 'epifaneies' ? { provoli: k, pinakas: null } : { provoli: k }); deixeProvoli(k); };
+  const patimeniProvoli = omadaKoympion($('provoles'), [{ kleidi: 'epifaneies', keimeno: 'Επιφάνειες και ποσοστό' }, { kleidi: 'xiliosta', keimeno: 'Χιλιοστά' }], allaxe);
+  $('provoles').hidden = !(p && r);
+  $('pros-epifaneies').onclick = () => { allaxe('epifaneies'); scrollTo(0, 0); };
   $('ektyposi').onclick = () => window.print();
+  $('xlsx').onclick = () => katevaseXlsx(p, meta).catch(e => { console.error(e); $('minima').textContent = 'Το Excel δεν φτιάχτηκε. Δοκίμασε ανανέωση, ή κατέβασε το CSV.'; });
   let mnimiEtiketon = null; try { mnimiEtiketon = window.localStorage; } catch { /* ιδιωτική περιήγηση */ }
+  const q = parametroi(), theleiXiliosta = q.get('provoli') === 'xiliosta' || (!q.has('provoli') && q.has('pinakas'));
+  deixeProvoli(p && !(r && theleiXiliosta) ? 'epifaneies' : 'xiliosta');
   grammiErgaleion(document, { mitroo: ENTOLES_XILIOSTON, diakoptis: $('ergaleia'), popover: false, paleta: false, mnimi: mnimiEtiketon });
-  const arxiki = parametroi().get('pinakas');
-  deixePinaka(koumpia.has(arxiki) ? arxiki : '1');
   document.body.dataset.provoli = 'pinakas';
 }
 
@@ -68,7 +114,7 @@ async function fortose(db, xristis) {
   let t;
   try { t = (await get(ref(db, `xiliosta/${ergo}`))).val(); } catch (e) {
     console.error(e);
-    deixe(arneitai(e) ? `Η βάση δεν επέτρεψε την ανάγνωση (${xristis.email}). Ή δεν είσαι μέλος αυτού του έργου, ή δεν έχουν ανέβει ακόμη οι κανόνες της βάσης για τα χιλιοστά.`
+    deixe(arneitai(e) ? `Η βάση δεν επέτρεψε την ανάγνωση (${xristis.email}). Ή δεν είσαι μέλος αυτού του έργου, ή δεν έχουν ανέβει ακόμη οι κανόνες της βάσης για τα ποσοστά.`
       : `Η φόρτωση απέτυχε: ${e?.message || e}`, { mporeiExodo: true });
     return;
   }
@@ -77,7 +123,7 @@ async function fortose(db, xristis) {
     try {
       const sha = typeof t.json === 'string' ? await sha256Keimenou(t.json) : '';
       if (sha === '' || (sha !== null && sha !== t.sha)) throw new Error('τα δεδομένα δεν ήρθαν ακέραια (sha256)');
-      r = diavaseApotelesma(t.json);
+      r = diavasePaketo(t.json);
     } catch (e) {
       console.error(e);
       deixe(`Ο πίνακας της βάσης δεν είναι έγκυρος και δεν εμφανίζεται: ${e?.message || e}`, { mporeiExodo: true });
