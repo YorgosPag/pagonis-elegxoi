@@ -23,7 +23,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><text>Λεπτομέρεια δοκιμής</text></svg>';
 const IFC = { a: 'a'.repeat(64), b: 'b'.repeat(64), palio: '0'.repeat(64) };
 const kataskevi = (alla = {}) => ({ synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: ['1', '2'], thesi: 'εξωτερικός τοίχος, άξονας 3',
-  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, sto3d: [], katoikia: null, ...alla });
+  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, sto3d: [], katoikia: null, meli: [], ...alla });
 const lept = (id, k = {}, alla = {}) => ({ id, eidos: EIDOS_KATASKEVIS, kodikos: `DOK-${id}`, onoma: `Δοκιμή ${id}`, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: null, arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: kataskevi(k), ...alla });
 const leipei = (id, k = {}) => lept(id, { montela: [], thesi: null, apotypoma: null, ...k }, { katastasi: 'leipei', anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null });
@@ -409,6 +409,14 @@ function stiseLista(sxedia, search = '?ergo=x', apothiki = pseytikiApothiki()) {
     keimena: () => ola(riza).map(e => e.textContent), chip: x => ola(riza).find(e => e.className === 'k-chip' && e.textContent.startsWith(x)) };
 }
 const pseytikiApothiki = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; };
+
+test('φύλλο οπλισμού: τα μέλη που δείχνει περνούν όπως είναι, λάθος λίστα σβήνει μόνο το πεδίο', () => {
+  const me = (meli, alla) => elegxosIndex({ v: 1, sxedia: [lept('o1', { synergeia: ['mpeta'], katigoria: 'oplismos', meli }, alla)] });
+  assert.deepEqual(me(['T1.Κ91.0', 'T1.Κ92.0']).sxedia[0].kataskevi.meli, ['T1.Κ91.0', 'T1.Κ92.0']);
+  for (const kako of ['T1.Κ91.0', ['T1.Κ91.0', 'T1.Κ91.0'], ['με κενό'], [''], [7], ['x'.repeat(81)]]) {
+    const r = me(kako); assert.match(r.lathi.join(), /kataskevi\.meli/); assert.deepEqual([r.sxima, r.sxedia[0].kataskevi.meli], [[], []]);
+  }
+});
 
 test('οπλισμός και καλούπια: δική τους ομάδα, αμέσως μετά το σκυρόδεμα, και ο έλεγχος δέχεται την κατηγορία', () => {
   const s = [lept('k1', { synergeia: ['mpeta'], katigoria: 'kaloupia' }), lept('o1', { synergeia: ['mpeta'], katigoria: 'oplismos' }), lept('m1', { synergeia: ['mpeta'], katigoria: 'mpeta' })];
