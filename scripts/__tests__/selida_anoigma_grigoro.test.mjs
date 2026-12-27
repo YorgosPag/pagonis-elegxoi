@@ -28,6 +28,7 @@ const allagi = palio => (p, k) => {
   for (const x of ['const olokliro = ctx.perikopse(ctx.camera);', 'ctx.idAkmon.sxediase(renderer);', 'renderer.render(scene, ctx.camera);', 'for (const f of ctx.metaSxediasi) f(renderer);']) k = antikatastasi(k, x, `__s(); ${x} __s();`);
   k = antikatastasi(k, 'Math.round(teleytaioKare - t0)]', 'Math.round(teleytaioKare - t0), __v.slice(1).map((x, i) => Math.round(x - __v[i])), Object.entries(__gl).filter(x => x[1] > 20).map(x => [x[0], Math.round(x[1])])]');
   if (!palio) return k;
+  k = antikatastasi(k, 'await ctx.shaderEtoimoi(rec.group);', '');
   k = antikatastasi(k, "import { ouraOmalisFonto } from './omali_fonto.js';", "import { ouraOmalis } from './ylika.js';");
   k = antikatastasi(k, 'ouraOmalisFonto(rec.meshes, { fonto: ctx.fonto, iremia: ctx.iremia, energo:', 'ouraOmalis(rec.meshes, { idle: otanIremei, energo:');
   k = antikatastasi(k, 'ctx.fonto = fontoErgasion(', 'const fontoKeno = fontoErgasion(').replaceAll('ctx.fonto.', 'fontoKeno.');

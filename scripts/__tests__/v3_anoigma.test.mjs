@@ -13,6 +13,8 @@ const { gemisma } = await import('../../public/v3/gemisma.js');
 const { KatastasiStoixeion, omaliSkiasi } = await import('../../public/v3/ylika.js');
 const { buffers, ergasies } = await import('../../public/v3/akmes_ergasies.js');
 const { fontoErgasion } = await import('../../public/v3/akmes_fonto.js');
+const { shaderEtoimoi } = await import('../../public/v3/shader_etoimoi.js');
+const { idAkmon } = await import('../../public/v3/akmes_id.js');
 const { ouraOmalisFonto } = await import('../../public/v3/omali_fonto.js');
 
 const H = 2, TOIXOS = 0, STOIVA = 1, FYLLO = 2, KOLONA = 3;
@@ -157,4 +159,25 @@ test('τομή που δεν έκοβε τίποτα, και μετά κινεί
 test('πυρήνας: μετά από κίνηση οι ακμές ανανεώνονται σε κάθε όροφο, όχι μόνο όπου υπάρχει αντίγραφο τομής', () => {
   const k = readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), g = k.split('\n').find(x => x.includes('ctx.emfanisi.ananeosi(rec)'));
   assert.ok(g && !/if \(rec\.gemisma\)/.test(g), g);
+});
+
+test('shaders: οι ακμές φαίνονται μόνο αφού ετοιμαστούν, μαζί με του περάσματος ταυτότητας, στον σωστό στόχο', async () => {
+  const { rec } = orofos(), ctx = ctxNeo(rec, fontoErgasion({ ftiaxe: () => ergatis() })), zitithikan = [], programs = [];
+  let stoxos = 'οθόνη', rotiseis = 0;
+  const renderer = { getRenderTarget: () => stoxos, setRenderTarget(x) { stoxos = x; }, info: { programs },
+    compile(o) { zitithikan.push([o, stoxos]); assert.equal(rec.akmes, undefined, 'πριν φανούν'); let n = 0; programs.push({ isReady: () => { rotiseis++; return ++n > 2; } }); } };
+  Object.assign(ctx, { SEIRA: ['0'], scene: new THREE.Scene() }); ctx.idAkmon = idAkmon(ctx);
+  ctx.shaderEtoimoi = shaderEtoimoi({ renderer, scene: ctx.scene, camera: ctx.camera, parametroi: { elegxosMs: 1 } });
+  ctx.emfanisi.efarmogi(); await ctx.emfanisi.akmesEtoimes();
+  assert.equal(zitithikan[0][0], rec.akmes, 'το ίδιο αντικείμενο που μπαίνει στη σκηνή'); assert.ok(rec.akmes.visible);
+  assert.deepEqual(zitithikan.map(([o, s]) => [!!o.isLineSegments, !!o.isInstancedMesh, s === ctx.idAkmon.rt]), [[true, false, false], [false, false, true], [false, true, true]]);
+  assert.ok(rotiseis > 6); assert.equal(stoxos, 'οθόνη', 'ο στόχος γυρίζει');
+  ctx.fonto.katastrofi(); ctx.idAkmon.katastrofi();
+});
+
+test('shaders που δεν τελειώνουν ποτέ: προχωρά στο όριο· viewer που έκλεισε: σταματά', async () => {
+  let klisto = false; const renderer = { getRenderTarget: () => null, setRenderTarget() {}, compile() {}, info: { programs: [{ isReady: () => false }] } };
+  const f = shaderEtoimoi({ renderer, parametroi: { elegxosMs: 1, orioMs: 20 } }, () => klisto);
+  assert.equal(await f({}), false);
+  const p = shaderEtoimoi({ renderer, parametroi: { elegxosMs: 1 } }, () => klisto)({}); klisto = true; assert.equal(await p, false);
 });

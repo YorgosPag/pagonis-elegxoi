@@ -73,13 +73,25 @@ export function emfanisi(ctx) {
   }
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
-  function ftiaxeAkmes(r, geometria = null) {
+  function ftiaxeAkmes(r) {
     r.ekdosiAkmon = ekdosiOrofou(r);
     r.systimata ??= systimataPlegmaton(r.meshes);   // ΟΜΑΔ-09: στοιχείο → χρώμα δικτύου· κενό στους ορόφους χωρίς δίκτυα
-    r.akmes = new THREE.LineSegments(geometria || geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null, systima: r.systimata.size ? uSystima : null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
-    r.akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
-    r.akmes.name = `akmes-${r.id}`; r.akmes.raycast = () => {};
-    r.group.add(r.akmes);
+    valeAkmes(r, neesAkmes(r, geometriaAkmon(r)));
+  }
+  function neesAkmes(r, geometria) {
+    const akmes = new THREE.LineSegments(geometria, meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null, systima: r.systimata.size ? uSystima : null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
+    akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
+    akmes.name = `akmes-${r.id}`; akmes.raycast = () => {};
+    return akmes;
+  }
+  function valeAkmes(r, akmes) { r.akmes = akmes; r.group.add(akmes); }
+  /** Οι shaders που χρειάζεται το πρώτο καρέ με ακμές: των ακμών, και του περάσματος ταυτότητας (akmes_id.js: πλέγματα και στοίβες). */
+  async function shaderAkmon(r, akmes) {
+    if (!ctx.shaderEtoimoi) return;
+    await ctx.shaderEtoimoi(akmes);
+    const { yliko, rt } = ctx.idAkmon, aplo = r.meshes.find(o => !o.isInstancedMesh), stoiva = r.meshes.find(o => o.isInstancedMesh);
+    if (aplo) await ctx.shaderEtoimoi(new THREE.Mesh(aplo.geometry, yliko), rt);
+    if (stoiva) await ctx.shaderEtoimoi(new THREE.InstancedMesh(stoiva.geometry, yliko, 0), rt);
   }
 
   /**
@@ -105,12 +117,16 @@ export function emfanisi(ctx) {
       });
       return { orofos: r.id, meri, kratise };
     }).then(async x => {
+      let nees = null;
+      if (x && !r.akmes && !katastrafike && ctx.FL.get(r.id) === r) await shaderAkmon(r, nees = neesAkmes(r, geometriaApo(r, x.akmes)));
       if (x) await ctx.iremia?.();   // όχι στη μέση μιας κίνησης: το ανέβασμα στην κάρτα θα έριχνε τα καρέ
       r.akmesSeAnamoni = null;
-      if (!x || katastrafike || ctx.FL.get(r.id) !== r) return;
+      if (!x || katastrafike || ctx.FL.get(r.id) !== r) { nees?.geometry.dispose(); nees?.material.dispose(); return; }
       x.maskes.forEach((m, i) => { const o = r.meshes[i]; if (m !== undefined && !o.isInstancedMesh) { const c = cacheKampylon(o.geometry); if (c.maska === undefined) c.maska = m; } });
-      const geo = geometriaApo(r, x.akmes);
-      if (r.akmes) { const palia = r.akmes.geometry; r.akmes.geometry = geo; palia.dispose(); } else ftiaxeAkmes(r, geo);
+      if (r.akmes) {   // υπήρχαν, ή τις έφτιαξε στο μεταξύ ένα στιγμιότυπο (akmesTora)
+        const palia = r.akmes.geometry; r.akmes.geometry = nees?.geometry ?? geometriaApo(r, x.akmes);
+        palia.dispose(); nees?.material.dispose();
+      } else valeAkmes(r, nees);
       r.ekdosiAkmon = ekdosi;
       efarmogi();
       if (ekdosiOrofou(r) !== ekdosi) (ctx.otanIremei ?? (f => f()))(() => ananeosi(r));   // κινήθηκε κάτι όσο υπολογίζονταν

@@ -25,7 +25,6 @@ const allagi = (p, k) => {
   k = antikatastasi(k, 'teleytaioKare = performance.now();', 'teleytaioKare = performance.now(); (window.__kare ??= []).push({ elafry: !!ctx.elafry, triangles });');
   return antikatastasi(k, 'const ola = raycaster.intersectObjects(objs, false);', 'if (meElafria) window.__aktines = (window.__aktines || 0) + 1; const ola = raycaster.intersectObjects(objs, false);');
 };
-const yp = ms => new Promise(r => setTimeout(r, ms));
 
 /** Δύο όροφοι από 800 κουτιά στο ίδιο περίγραμμα με το ψεύτικο κτίριο: 600 αδιαφανή, 200 κουφώματα. */
 function megaloKtirio() {
@@ -81,17 +80,28 @@ test('ροδέλα σε αργό μηχάνημα: μία ακτίνα, κανέ
     const [x, y] = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width * 0.5, b.top + b.height * 0.5];`);
     const rodela = d => s.cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: d });
     await s.trexe('window.__argoMs = 150; __kare.length = 0;');
-    for (let i = 0; i < 14; i++) { await rodela(i % 2 ? 60 : -60); await yp(160); }   // ο όροφος αποδεικνύεται αργός
-    // σε οποιοδήποτε καρέ: το ελαφρύ μένει τελευταίο λίγα εκατοστά του δευτερολέπτου, και σε φορτωμένο μηχάνημα η ερώτηση έφτανε μετά
-    const argi = await s.trexe('return __kare.slice();');
-    if (!argi.some(k => k.elafry)) await s.perimene('__kare.some(k => k.elafry)', `η προστασία άναψε· καρέ ${JSON.stringify(argi)}`, 20_000);
+    await rodela(-60);   // ένα αληθινό βήμα του browser· τα υπόλοιπα μέσα στη σελίδα
+    // Η σειρά ζουμ τελειώνει μετά από 500 ms χωρίς βήμα (pausiZoumMs). Βήματα που έστελνε το node έφταναν αργότερα σε φορτωμένο μηχάνημα: κάθε
+    // βήμα ήταν νέα σειρά, και η προστασία σωστά δεν άναβε. Εδώ κάθε βήμα έρχεται μόλις τελειώσει το καρέ του προηγούμενου: κανένα ρολόι.
+    const prin = await s.trexe(`const c = __v3.eswteriko.renderer.domElement, raf = () => new Promise(requestAnimationFrame), ores = [];
+      for (let i = 0; i < 14; i++) { const n = __kare.length; ores.push(Math.round(performance.now())); c.dispatchEvent(new WheelEvent('wheel', { clientX: ${x}, clientY: ${y}, deltaY: i % 2 ? -60 : 60, bubbles: true, cancelable: true })); while (__kare.length === n) await raf(); await raf(); }
+      return { elafria: __kare.map(k => k.elafry), kena: ores.slice(1).map((t, i) => t - ores[i]) };`);
+    t.diagnostic(`σε αργό μηχάνημα: ms ανά βήμα ${prin.kena}`);
+    assert.ok(prin.elafria.at(-1), `η προστασία άναψε και κρατά: ${JSON.stringify(prin)}`);
     await s.perimene('!__kare.at(-1).elafry', 'σταμάτησε: πλήρης', 20_000);
     await iremia3D(s);
     await s.trexe('window.__argoMs = 0; __kare.length = 0; window.__aktines = 0;');
     // όλα τα βήματα μέσα στη σελίδα, ένα κάθε 350 ms: πάνω από τα 300 ms που έφερναν την πλήρη εικόνα ανάμεσα στα βήματα
-    const r = await s.trexe(`const c = __v3.eswteriko.renderer.domElement;
-      for (let i = 0; i < 6; i++) { c.dispatchEvent(new WheelEvent('wheel', { clientX: ${x}, clientY: ${y}, deltaY: -60, bubbles: true, cancelable: true })); await new Promise(f => setTimeout(f, 350)); }
-      return { kare: __kare.slice(), aktines: __aktines };`);
+    // μέτρηση ισχύει μόνο αν το μηχάνημα κράτησε τον ρυθμό (κάτω από τα 500 ms που τελειώνουν τη σειρά)· αλλιώς ξαναγίνεται, ως πέντε φορές
+    let r;
+    for (let fora = 0; fora < 5; fora++) {
+      if (fora) { await s.perimene('!__kare.at(-1).elafry', 'πλήρης πριν από νέα μέτρηση', 20_000); await iremia3D(s); await s.trexe('__kare.length = 0; window.__aktines = 0;'); }
+      r = await s.trexe(`const c = __v3.eswteriko.renderer.domElement, ores = [];
+        for (let i = 0; i < 6; i++) { ores.push(performance.now()); c.dispatchEvent(new WheelEvent('wheel', { clientX: ${x}, clientY: ${y}, deltaY: -60, bubbles: true, cancelable: true })); await new Promise(f => setTimeout(f, 350)); }
+        return { kare: __kare.slice(), aktines: __aktines, keno: Math.round(Math.max(...ores.slice(1).map((t, i) => t - ores[i]), performance.now() - ores.at(-1))) };`);
+      if (r.keno < 480) break;
+    }
+    assert.ok(r.keno < 480, `το μηχάνημα δεν κράτησε τον ρυθμό των βημάτων: ${r.keno} ms`);
     t.diagnostic(`6 βήματα: ${r.kare.length} καρέ, πλήρη ${r.kare.filter(k => !k.elafry).length}, ακτίνες ${r.aktines}, τρίγωνα ανά καρέ ${r.kare.at(-1)?.triangles}`);
     assert.ok(r.kare.length >= 6 && r.kare.every(k => k.elafry), JSON.stringify(r));
     assert.equal(r.aktines, 1);

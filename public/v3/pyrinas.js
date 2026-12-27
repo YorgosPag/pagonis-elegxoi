@@ -30,6 +30,7 @@ import { PROEPILOGES_EVRETIRIOU, proetoimaseEvretiria, valeEvretirio } from './e
 import { perikopiOthonis } from './perikopi_othonis.js';
 import { fontoErgasion } from './akmes_fonto.js';
 import { ouraOmalisFonto } from './omali_fonto.js';
+import { shaderEtoimoi } from './shader_etoimoi.js';
 import { realistiki } from './realistiki.js';
 import { STYL, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota } from './styl_provolis.js';
 import { karfitses } from './karfitses.js';
@@ -192,6 +193,7 @@ export function dimiourgia(canvas, r = {}) {
   let fortonoun = 0;
   ctx.iremia = () => new Promise(ok => { if (ctx.ploigisi?.kineitai || ctx.ploigisi?.xeirismos) otanIremei(ok); else ok(); });
   ctx.fonto = fontoErgasion({ idle: otanIremei, anamoni: () => fortonoun > 0, parametroi: r.parametroi });
+  ctx.shaderEtoimoi = shaderEtoimoi({ renderer, scene, get camera() { return ctx.camera; }, parametroi: r.parametroi }, () => katastrafike);
   /** Ανάσα ανάμεσα στους ορόφους που έρχονται μαζί: ο browser προλαβαίνει να δείξει όσους ήρθαν. */
   let seira = Promise.resolve();
   const anasa = () => (seira = seira.then(() => new Promise(ok => setTimeout(ok, 0))));
@@ -314,6 +316,10 @@ export function dimiourgia(canvas, r = {}) {
         o.geometry.setAttribute('aLodKal', new THREE.BufferAttribute(kal, 1));
       }
       rec.group.add(g.scene);
+      rec.group.visible = false;   // ώσπου να είναι έτοιμοι οι shaders του: ούτε καρέ ούτε ακτίνα τον βλέπει
+      await ctx.shaderEtoimoi(rec.group);
+      if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }
+      rec.group.visible = true;
       scene.add(rec.group);
       vapse(rec);
       for (const f of ctx.anaFortosi) f(rec);
