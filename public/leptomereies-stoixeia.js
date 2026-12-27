@@ -3,8 +3,10 @@
 // τονισμός ζωγραφίζεται από αυτούς τους αριθμούς σε δικό μας <svg> πάνω από την εικόνα, που δεν τυπώνεται.
 //
 // Τι θέλει το φύλλο, σε ένα <path> ανά κομμάτι, με όλο το κλειστό περίγραμμά του (d μόνο με M, L, Z, χωρίς transform στο ίδιο ή σε γονικό):
-//   data-onoma (υποχρεωτικό), data-yliko, data-paxos (αριθμός σε mm), data-simeiosi (π.χ. «εκκρεμεί στατικός»), data-ifc (GlobalId).
-// Κομμάτι με data-ifc πατιέται και ανοίγει στο 3D, απομονωμένο· κομμάτι χωρίς (βίδα, κόλλα) δείχνει μόνο τι είναι.
+//   data-onoma (υποχρεωτικό), data-yliko, data-paxos (αριθμός σε mm), data-simeiosi (π.χ. «εκκρεμεί στατικός»), data-ifc (GlobalId),
+//   data-xoris3d (γιατί το κομμάτι δεν έχει στοιχείο στο 3D).
+// Κομμάτι με data-ifc πατιέται και ανοίγει στο 3D, απομονωμένο· κομμάτι χωρίς (βίδα, κόλλα) δείχνει τι είναι, και στο
+// κλικ λέει ότι δεν υπάρχει ακόμη στο 3D.
 // Ό,τι δεν είναι έτσι το αγνοεί, και φύλλο χωρίς γνωρίσματα δουλεύει όπως πριν.
 import { KLEISIMO_MS } from './leptomereies-plirofories.js';
 import { rizaSvg, viewBoxSvg } from './sxedia-koina.js';
@@ -71,7 +73,7 @@ function mesoPlatos(R) {
 
 /**
  * Τα στοιχεία που ονομάζει ένα φύλλο, με τη σειρά που ζωγραφίζονται:
- * [{ onoma, yliko, paxos, simeiosi, ifc, R: κορυφές σε μονάδες του viewBox, platos, kouti: [x0, y0, x1, y1] }]
+ * [{ onoma, yliko, paxos, simeiosi, ifc, xoris3d, R: κορυφές σε μονάδες του viewBox, platos, kouti: [x0, y0, x1, y1] }]
  */
 export function stoixeiaSvg(svg) {
   if (!svg.includes('data-onoma')) return [];   // τα περισσότερα φύλλα: καμία ανάγνωση
@@ -84,7 +86,7 @@ export function stoixeiaSvg(svg) {
       const p = idiotites(ola), o = keimeno(p.get('data-onoma')), R = daktylioi(p.get('d') ?? ''), paxos = Number(p.get('data-paxos') || NaN);
       if (o && R) {
         const ifc = p.get('data-ifc') ?? '';
-        S.push({ onoma: o, yliko: keimeno(p.get('data-yliko')), paxos: paxos > 0 && Number.isFinite(paxos) ? paxos : null, simeiosi: keimeno(p.get('data-simeiosi')), ifc: einaiGlobalId(ifc) ? ifc : null,
+        S.push({ onoma: o, yliko: keimeno(p.get('data-yliko')), paxos: paxos > 0 && Number.isFinite(paxos) ? paxos : null, simeiosi: keimeno(p.get('data-simeiosi')), ifc: einaiGlobalId(ifc) ? ifc : null, xoris3d: keimeno(p.get('data-xoris3d')),
           R, platos: mesoPlatos(R), kouti: R.flat().reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [Infinity, Infinity, -Infinity, -Infinity]) });
       }
     }
@@ -150,12 +152,14 @@ const PLIKTRA_KEIMENO = ' Τελεία και κόμμα: επόμενο και 
 const PLIKTRO_3D = ' Enter: το στοιχείο στο 3D.';
 /** Πώς ανοίγει στο 3D το στοιχείο της ετικέτας. Με το δάχτυλο το πρώτο χτύπημα λέει μόνο τι είναι: δεν υπάρχει πέρασμα πριν από αυτό. */
 const ODIGIA_3D = Object.freeze({ mouse: 'Κλικ: δείξ’ το στο 3D', touch: 'Πάτα ξανά: δείξ’ το στο 3D', pliktro: 'Enter: δείξ’ το στο 3D' });
+const DEN_YPARXEI_3D = 'Αυτό το κομμάτι δεν υπάρχει ακόμη στο 3D';
 
 /**
  * Συνδέει το πέρασμα με το φύλλο: ποντίκι (τονισμός αμέσως, ετικέτα μετά από INFO_MS ακινησίας), άγγιγμα, και πληκτρολόγιο με τελεία και
  * κόμμα. WCAG 1.4.13: κλείνει με Esc, προλαβαίνει να τη φτάσει ο δείκτης, και μένει όσο είναι πάνω της. Δεν σταματά κανένα συμβάν του
  * προβολέα, και σβήνει μόλις το φύλλο κουνηθεί ή αλλάξει μέγεθος.
- * Στοιχείο με GlobalId ανοίγει στο 3D του έργου `ergo`: κλικ, δεύτερο χτύπημα με το δάχτυλο, Enter. pigaine(href, neaKartela): για το τεστ.
+ * Στοιχείο με GlobalId ανοίγει στο 3D του έργου `ergo`: κλικ, δεύτερο χτύπημα με το δάχτυλο, Enter. Χωρίς GlobalId οι ίδιες κινήσεις
+ * γράφουν στην ετικέτα ότι δεν υπάρχει ακόμη στο 3D. pigaine(href, neaKartela): για το τεστ.
  * → { fyllo(svg | null) }
  */
 export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = {}) {
@@ -165,6 +169,7 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
   let S = [], vb = null, etiketa = null, tonismos = null, foni = null;
   let trexon = null, kleisto = null, xronos = 0, kare = 0, pliktro = false, afi = null;   // kleisto: ό,τι έκλεισε με Esc, ώσπου να αλλάξει στοιχείο
   let thesi = null, stinEtiketa = false;   // ο δείκτης: { x, y, mesa: πάνω στο φύλλο }
+  let simeio = [0, 0];                     // πού γράφτηκε η ετικέτα, για το Enter
   let telos = 0, pioKonta = Infinity;      // προθεσμία της ετικέτας που άφησε ο δείκτης, και πόσο κοντά της έφτασε από τότε
 
   /** Όσα χρειάζονται μόνο σε φύλλο με ονόματα: φτιάχνονται με το πρώτο. */
@@ -207,10 +212,21 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
     tonismos.firstChild.setAttribute('d', s.R.map(r => `M${r.map(q => q.join(' ')).join('L')}Z`).join(''));
     tonismos.style.display = '';
   }
-  function grapse(s, x, y, me, seira = '') {
-    const [onoma, ...alla] = [...grammesStoixeiou(s), sto3d(s) && ODIGIA_3D[me], seira].filter(Boolean);
+  /** Κλικ σε κομμάτι χωρίς στοιχείο στο 3D: η ετικέτα του ανοίγει αμέσως και το λέει. → true αν το είπε */
+  function pesDenYparxei(s, x, y, me) {
+    if (!ergo || !s || s.ifc) return false;
+    win.clearTimeout(xronos);
+    kratise();
+    if (s !== trexon) tonise(s);
+    grapse(s, x, y, me, '', true);
+    return true;
+  }
+  function grapse(s, x, y, me, seira = '', patithike = false) {
+    simeio = [x, y];
+    const xoris = patithike && [DEN_YPARXEI_3D, s.xoris3d].filter(Boolean).join(': ');
+    const [onoma, ...alla] = [...grammesStoixeiou(s), sto3d(s) ? ODIGIA_3D[me] : xoris, seira].filter(Boolean);
     etiketa.stoixeio.replaceChildren(st(doc, 'b', 'k-entono', onoma), ...alla.map(g => st(doc, 'span', null, g)));
-    if (seira) foni.textContent = [onoma, ...alla].join('. ');
+    if (me === 'pliktro') foni.textContent = [onoma, ...alla].join('. ');
     etiketa.stoixeio.hidden = false;
     etiketa.metakinise(x, y);
   }
@@ -276,13 +292,14 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
     if (!a || a.id !== e.pointerId || e.timeStamp - a.stis > TAP_MS || Math.hypot(e.clientX - a.x, e.clientY - a.y) > TAP_PX[me]) return;
     const s = vres(e.clientX, e.clientY, ANOXI_PX[me]);
     if (me === 'mouse') {
+      if (pesDenYparxei(s, e.clientX, e.clientY, me)) return;
       if (e.ctrlKey || e.metaKey) anoixe3d(s, e);
       else if (sto3d(s) && e.timeStamp - diplo > DIPLO_KLIK_MS) klik = win.setTimeout(() => { klik = 0; anoixe3d(s, e); }, DIPLO_KLIK_MS);
       return;
     }
     if (s && s === trexon && anoixti() && anoixe3d(s, e)) return;
     krypse();
-    if (s) { tonise(s); grapse(s, e.clientX, e.clientY, me); }
+    if (s && !pesDenYparxei(s, e.clientX, e.clientY, me)) { tonise(s); grapse(s, e.clientX, e.clientY, me); }
   });
   skini.addEventListener('pointercancel', () => { afi = null; });
   doc.addEventListener('pointerdown', e => { if (!skini.contains(e.target)) krypse(); });
@@ -290,7 +307,7 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
   doc.addEventListener('keydown', e => { if (e.key === 'Escape') akyroseKlik(); if (e.key === 'Escape' && trexon) { e.preventDefault(); kleisto = trexon; krypse(); } });
   let teleftaio = null;   // από πού συνεχίζει το πληκτρολόγιο, και μετά από ζουμ
   skini.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && pliktro && anoixe3d(trexon, e)) { e.preventDefault(); return; }
+    if (e.key === 'Enter' && pliktro && (anoixe3d(trexon, e) || pesDenYparxei(trexon, ...simeio, 'pliktro'))) { e.preventDefault(); return; }
     const vima = PLIKTRA[e.key];
     if (!vima || !S.length || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
