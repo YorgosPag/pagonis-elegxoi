@@ -22,9 +22,9 @@ assert.equal(ORIA.length, 2, 'τα όρια της εκτύπωσης άλλαξ
 const IFC = { Α: 'a'.repeat(64), Β: 'b'.repeat(64) };
 const lept = (id, onoma, synergeia, katigoria, ktirio, alla = {}, k = {}) => ({ id, eidos: 'kataskevi', kodikos: `DOK-${id.toUpperCase()}`, onoma, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG),
-  kataskevi: { synergeia, katigoria, ktiria: [ktirio], orofoi: ['1', '2'], thesi: 'θέση δοκιμής', montela: [{ ktirio, arxeio: `dokimi-${ktirio}.ifc`, sha256: IFC[ktirio] }], ...k }, ...alla });
-/** Η έγκριση αυτού ακριβώς του φύλλου: ό,τι λέει για αυτό το ευρετήριο. */
-const egkrisiGia = ({ sha256, kodikos, anatheorisi, klimaka, kataskevi: { ktiria, orofoi, thesi } }) => ({ onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256, kodikos, anatheorisi, ktiria, orofoi, thesi, klimaka });
+  kataskevi: { synergeia, katigoria, ktiria: [ktirio], orofoi: ['1', '2'], thesi: 'θέση δοκιμής', montela: [{ ktirio, arxeio: `dokimi-${ktirio}.ifc`, sha256: IFC[ktirio] }], apotypoma: sha(SVG), ...k }, ...alla });
+/** Η έγκριση αυτού ακριβώς του σχεδίου: ό,τι λέει για αυτό το ευρετήριο. */
+const egkrisiGia = ({ kodikos, anatheorisi, klimaka, kataskevi: { ktiria, orofoi, thesi, montela, apotypoma } }) => ({ onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', montela, apotypoma, kodikos, anatheorisi, ktiria, orofoi, thesi, klimaka });
 const leipei = (id, onoma, synergeia, katigoria, ktirio) => ({ id, eidos: 'kataskevi', kodikos: `DOK-${id.toUpperCase()}`, onoma, katastasi: 'leipei', kataskevi: { synergeia, katigoria, ktiria: [ktirio], orofoi: [] } });
 
 test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμανση, παλιό μοντέλο, PDF, κινητό', EPILOGES, async () => {
@@ -290,9 +290,9 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
  */
 async function meArgo3D(trexe, { mikro = false } = {}) {
   const D = `sxedia/${PROEPILOGI}`, MONTELO = `montela/${PROEPILOGI}/index`, vasi = pseytikiVasi();
-  /** Το ευρετήριο με το k1 εγκεκριμένο ή όχι. allo: τι λέει αλλιώς η έγκριση· kai: κι άλλα σχέδια. */
-  const egkrine = (nai, allo = {}, kai = []) => {
-    const k1 = lept('k1', 'Στήριξη δοκιμής', ['sideras'], 'skales', 'Β', { katastasi: nai ? 'etoimo' : 'proxeiro', anatheorisi: 'C01' });
+  /** Το ευρετήριο με το k1 εγκεκριμένο ή όχι. allo: τι λέει αλλιώς η έγκριση· kai: κι άλλα σχέδια· k: τι λέει αλλιώς το ευρετήριο. */
+  const egkrine = (nai, allo = {}, kai = [], k = {}) => {
+    const k1 = lept('k1', 'Στήριξη δοκιμής', ['sideras'], 'skales', 'Β', { katastasi: nai ? 'etoimo' : 'proxeiro', anatheorisi: 'C01' }, k);
     if (nai) k1.kataskevi.egkrisi = { ...egkrisiGia(k1), ...allo };
     const json = JSON.stringify({ v: 1, sxedia: [lept('t1', 'Τοίχος δοκιμής', ['ktistes'], 'toixoi', 'Α'), k1,
       { ...lept('a1', 'Κάτοψη άδειας', ['ktistes'], 'toixoi', 'Α', { katastasi: 'etoimo' }), eidos: 'katopsi', kataskevi: null }, ...kai] });
@@ -535,6 +535,23 @@ test('ρολόι που γυρίζει πίσω, και 3D που είχε ζη�
   await s.trexe('window.ora -= 3600_000;');
   assert.deepEqual(await typose().then(([n, m]) => [n, /άλλαξε από τότε/.test(m)]), [1, true], 'και πάλι πίσω: ξαναδιαβάστηκε');
   assert.deepEqual(s.konsola, []);
+}));
+
+test('ίδιο σχέδιο από νέο μοντέλο: μένει εγκεκριμένο, και το γράφει στη λίστα, στο φύλλο και στο χαρτί', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, simata, fainetai, elegmeno, typose, fyllo }) => {
+  const SIMEIOSI = 'Ίδιο σχέδιο, βγήκε από νέο μοντέλο: Β (bbbbbbbb), 31/01/2026', palio = [{ ktirio: 'Β', arxeio: 'dokimi-Β.ifc', sha256: 'e'.repeat(64) }];
+  egkrine(true, { montela: palio });
+  await anoixe(0);
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  await elegmeno('πρώτο άνοιγμα');
+  assert.equal(await simata(), `ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ|Τρέχον μοντέλο|${SIMEIOSI}`);
+  assert.equal(await s.trexe(`return document.querySelector('#lista').textContent.includes('${SIMEIOSI}');`), true, 'λίστα');
+  assert.deepEqual(await typose(), [1, '']);
+  assert.ok((await fyllo()).includes(SIMEIOSI) && /ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ/.test(await fyllo()), 'χαρτί');
+  // ίδιο ευρετήριο, αλλά το φύλλο της βάσης δεν είναι το σχέδιο που λέει το αποτύπωμα: δεν ανοίγει
+  egkrine(true, { montela: palio, apotypoma: 'f'.repeat(64) }, [], { apotypoma: 'f'.repeat(64) });
+  await anoixe(0);
+  await s.perimene(`/το αποτύπωμα του σχεδίου δεν είναι αυτό του ευρετηρίου/.test(document.getElementById('minima')?.textContent)`, 'δεν ανοίγει');
+  assert.equal(await s.trexe(`return document.getElementById('fyllo').hidden && document.getElementById('ektyposi').disabled;`), true);
 }));
 
 test('ανάκληση όσο η εκτύπωση περιμένει το 3D: κανένα χαρτί με την παλιά έγκριση', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, afise, fainetai, elegmeno, typose }) => {

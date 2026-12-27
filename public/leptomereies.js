@@ -1,10 +1,10 @@
 // Σελίδα «Λεπτομέρειες»: τα κατασκευαστικά σχέδια ανά συνεργείο, με φίλτρα και αναζήτηση. Ο προβολέας, η φόρτωση και οι
 // γραμμές της λίστας είναι των «Σχεδίων άδειας» (sxedia-fortotis.js, sxedia.js)· εδώ μόνο ό,τι διαφέρει.
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML. Καμία καθολική μεταβλητή.
-import { KATIGORIES, SYNERGEIA } from './leptomereies-koina.js';
+import { KATIGORIES, SYNERGEIA, imerominiaKeimeno as imerominia, onomataMontelon } from './leptomereies-koina.js';
 import { pdfFyllou } from './leptomereies-pdf.js';
 import { katastasiFyllou } from './leptomereies-simansi.js';
-import { ENTOLES_SXEDION, grammi, imerominia, lexiko, simataKataskevis, st } from './sxedia.js';
+import { ENTOLES_SXEDION, grammi, lexiko, simataKataskevis, st } from './sxedia.js';
 import { tisKataskevis } from './sxedia-koina.js';
 import { kanonikopoiisi } from './v3/lista_akiniton.js';
 
@@ -66,12 +66,15 @@ export function filtrarismena(sxedia, F) {
 const anaktiria = s => s.kataskevi.ktiria.join(', ');
 const anaorofous = s => (orofoi(s).length ? [...orofoi(s)].sort(seiraOrofon).map(onomaOrofou).join(', ') : 'Όλοι');
 
-/** Τα στοιχεία μιας λεπτομέρειας, μόνο όσα υπάρχουν· olokliro: και από ποιο μοντέλο βγήκε. */
+const poiosEgkrine = e => (e ? `${e.onoma}, ${imerominia(e.imerominia)}, με μοντέλο ${onomataMontelon(e.montela)}` : null);
+
+/** Τα στοιχεία μιας λεπτομέρειας, μόνο όσα υπάρχουν· olokliro: και από ποιο μοντέλο βγήκε, και σε ποιο δόθηκε η έγκριση. */
 export const stoixeiaLeptomereias = (s, olokliro = false) => [
   ['Κτίριο', anaktiria(s)], ['Όροφος', anaorofous(s)], ['Θέση', s.kataskevi.thesi], ['Κλίμακα', s.klimaka],
   ['Αναθεώρηση', s.anatheorisi], ['Ημερομηνία', imerominia(s.imerominia)],
   ...(olokliro ? [['Κατηγορία', KATIGORIES[s.kataskevi.katigoria]], ['Πηγή', s.pigi],
-    ['Μοντέλο', s.kataskevi.montela.map(m => `${m.ktirio}: ${m.arxeio} (${m.sha256.slice(0, 12)}…)`).join(' · ')]] : []),
+    ['Μοντέλο', s.kataskevi.montela.map(m => `${m.ktirio}: ${m.arxeio} (${m.sha256.slice(0, 12)}…)`).join(' · ')],
+    ['Έγκριση', poiosEgkrine(s.kataskevi.egkrisi)]] : []),
 ].filter(([, v]) => v);
 
 /** Τα σήματα μιας γραμμής ή του τίτλου, σε δική τους σειρά. */

@@ -11,7 +11,7 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { SELIDA_LEPTOMEREION } from './leptomereies.js';
-import { aitiaArnisisKataskevis } from './leptomereies-koina.js';
+import { aitiaArnisisKataskevis, sxedioGiaApotypoma } from './leptomereies-koina.js';
 import { elegxosMontelou, meSimansi } from './leptomereies-simansi.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
@@ -229,6 +229,8 @@ function stise(db, E) {
       if (arxiko === null) throw new Error('δεν υπάρχει στη βάση');
       const aitia = aitiaArnisisSvg(arxiko) ?? (s.kataskevi ? aitiaArnisisKataskevis(arxiko, s) : null);
       if (aitia) throw new Error(aitia);
+      if (s.kataskevi?.apotypoma && await sha256Keimenou(sxedioGiaApotypoma(arxiko, s)) !== s.kataskevi.apotypoma) throw new Error('το αποτύπωμα του σχεδίου δεν είναι αυτό του ευρετηρίου');
+      if (afti !== seira) return;
       if (montelo) SELIDA.titlosSxediou($('titlos'), s, montelo);
       const f = await zografise(s, arxiko, montelo);
       if (afti !== seira) return;
