@@ -62,7 +62,7 @@ export function lathiSximatos(r) {
   const des = (pou, x, sxhma) => {
     if (!antikeimeno(x)) { lathi.push(`${pou}: δεν είναι αντικείμενο`); return false; }
     const kaka = Object.entries(sxhma).filter(([k, f]) => !Object.hasOwn(x, k) || !f(x[k])).map(([k]) => k);
-    const agnosta = Object.keys(x).filter(k => !Object.hasOwn(sxhma, k));   // κλειστό σχήμα (ADR-0033): άγνωστο πεδίο δεν φτάνει στη σελίδα
+    const agnosta = Object.keys(x).filter(k => !Object.hasOwn(sxhma, k));   // κλειστό σχήμα (ADR-0035): άγνωστο πεδίο δεν φτάνει στη σελίδα
     if (kaka.length) lathi.push(`${pou}: λείπει ή δεν στέκει: ${kaka.join(', ')}`);
     if (agnosta.length) lathi.push(`${pou}: άγνωστο πεδίο: ${agnosta.join(', ')}`);
     return !kaka.length;

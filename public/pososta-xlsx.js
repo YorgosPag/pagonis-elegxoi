@@ -1,5 +1,5 @@
 // Εξαγωγή του πίνακα ποσοστών σε .xlsx (ISO/IEC 29500, Office Open XML), τρία φύλλα: «Ποσοστά», «Κοινόχρηστα», «Στοιχεία».
-// Μόνο τιμές, κανένας τύπος: το υπολογιστικό φύλλο δεν γίνεται δεύτερο σημείο υπολογισμού (ADR-0033). Οι στήλες είναι οι ίδιες
+// Μόνο τιμές, κανένας τύπος: το υπολογιστικό φύλλο δεν γίνεται δεύτερο σημείο υπολογισμού (ADR-0035). Οι στήλες είναι οι ίδιες
 // με της οθόνης (pososta.js). Το zip το γράφει το zipStore που υπάρχει ήδη, χωρίς βιβλιοθήκη. Φορτώνεται μόνο στο πάτημα.
 import { FRASI_EPIFANEION, KATASTASEIS_EPIFANEION } from './pososta-koina.js';
 import { STILES_KOINOCHRISTON, STILES_PARAMETRON, TITLOS_EPIFANEION, seiresEpifaneion, stilesEpifaneion } from './pososta.js';

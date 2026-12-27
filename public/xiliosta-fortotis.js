@@ -1,5 +1,5 @@
 // Φορτωτής της σελίδας «Ποσοστά» (xiliosta.html?ergo=<έργο>&provoli=epifaneies ή &provoli=xiliosta&pinakas=1…5· παλιός σύνδεσμος
-// μόνο με pinakas ανοίγει τα χιλιοστά, ADR-0033): ίδια σύνδεση Google και ίδιος έλεγχος πρόσβασης ανά έργο με τις άλλες σελίδες. Διαβάζει το /xiliosta/<έργο> = { sha, json, anevike }, ελέγχει το sha256 και το σχήμα, και
+// μόνο με pinakas ανοίγει τα χιλιοστά, ADR-0035): ίδια σύνδεση Google και ίδιος έλεγχος πρόσβασης ανά έργο με τις άλλες σελίδες. Διαβάζει το /xiliosta/<έργο> = { sha, json, anevike }, ελέγχει το sha256 και το σχήμα, και
 // δείχνει. Άκυρο ή αλλοιωμένο αποτέλεσμα δεν φαίνεται ποτέ, ούτε εν μέρει. Οι ρυθμίσεις Firebase έρχονται από το Hosting.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';

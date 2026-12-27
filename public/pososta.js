@@ -1,4 +1,4 @@
-// Σελίδα «Ποσοστά», προβολή «Επιφάνειες και ποσοστό» (ADR-0033): δείχνει τον πίνακα που έβγαλε το scripts/pososta.mjs και ΔΕΝ
+// Σελίδα «Ποσοστά», προβολή «Επιφάνειες και ποσοστό» (ADR-0035): δείχνει τον πίνακα που έβγαλε το scripts/pososta.mjs και ΔΕΝ
 // υπολογίζει τίποτα. Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML. Οι στήλες ορίζονται μία φορά, εδώ, για οθόνη, CSV και xlsx.
 // Τα χιλιοστά είναι η άλλη προβολή (xiliosta.js): άλλη μέθοδος και άλλη μονάδα, γι' αυτό δεν μπαίνουν ποτέ στον ίδιο πίνακα.
 import { FRASI_EPIFANEION, KATASTASEIS_EPIFANEION, METHODOS, MOIRASMATA, elegxoiEpifaneion, onomaOrofon, onomaOrofoy } from './pososta-koina.js';

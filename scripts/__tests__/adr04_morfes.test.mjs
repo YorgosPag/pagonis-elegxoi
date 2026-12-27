@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ekfrasi, grammiThesis, jsArxeiou, lexeis, symvoloseiresEkfrasis } from './lexeis_js.mjs';
 
@@ -23,8 +23,8 @@ export const MORFES = Object.freeze({
   json: 'ECMA-404 / RFC 8259 (JSON)',
   csv: 'RFC 4180 (CSV, πίνακας χιλιοστών, ADR-0025)',
   'text/csv': 'RFC 4180 (CSV, πίνακας χιλιοστών, ADR-0025)',
-  xlsx: 'ISO/IEC 29500 (Office Open XML, πίνακας ποσοστών, ADR-0033)',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'ISO/IEC 29500 (Office Open XML, πίνακας ποσοστών, ADR-0033)',
+  xlsx: 'ISO/IEC 29500 (Office Open XML, πίνακας ποσοστών, ADR-0035)',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'ISO/IEC 29500 (Office Open XML, πίνακας ποσοστών, ADR-0035)',
   'image/png': 'ISO/IEC 15948 (PNG)',
   'image/jpeg': 'ISO/IEC 10918 (JPEG, εικόνα μέσα στο PDF)',
   'image/svg+xml': 'W3C SVG 1.1 (φύλλα της άδειας, ADR-0019)',
@@ -32,6 +32,12 @@ export const MORFES = Object.freeze({
   'application/octet-stream': 'RFC 2046 (γενικός τύπος για κατέβασμα του .bcfzip)',
 });
 export const ANOTATO_MORFON = 16;
+
+/** Μορφές χωρίς διεθνές πρότυπο: μόνο με δικό τους ADR που λέει γιατί. Μόνο λήψη, ποτέ πηγή δεδομένων της σελίδας. */
+export const EXAIRESEIS = Object.freeze({
+  'image/vnd.dwg': 'κλειστή μορφή της Autodesk, το σχέδιο CAD που ζητά το γραφείο (ADR-0033)',
+});
+export const ANOTATO_EXAIRESEON = 1;
 
 const MIME = /['"`]((?:image|application|text|model|audio|video|font)\/[a-z0-9.+-]+)['"`]/gi;
 const ACCEPT = /\baccept\s*=\s*["']([^"']*)["']/g;
@@ -133,7 +139,7 @@ test('ADR-0004 μορφές: πιάνει κάθε γραφή του download κ
 });
 
 test('ADR-0004 μορφές: η σελίδα γράφει και δέχεται μόνο μορφές του καταλόγου', () => {
-  const ev = agnostes(morfes(kodikasSelidas()), MORFES);
+  const ev = agnostes(morfes(kodikasSelidas()), { ...MORFES, ...EXAIRESEIS });
   assert.deepEqual(ev.map(e => `${e.arxeio}:${e.grammi} ${e.morfi}`), [],
     'νέα μορφή: πρώτα στον κατάλογο ΜΟΡΦΕΣ με το διεθνές πρότυπό της (ADR-0004)');
 });
@@ -144,5 +150,11 @@ test('ADR-0004 μορφές: ο κατάλογος έχει πρότυπο, χρ
   for (const [m, protypo] of Object.entries(MORFES)) {
     assert.match(protypo, /(?:ISO|ECMA|RFC|BCF|W3C)/, `${m}: λείπει το πρότυπο`);
     assert.ok(xrisi.has(m), `${m}: δεν χρησιμοποιείται πια· βγάλ' το από τον κατάλογο`);
+  }
+  assert.ok(Object.keys(EXAIRESEIS).length <= ANOTATO_EXAIRESEON);
+  for (const [m, logos] of Object.entries(EXAIRESEIS)) {
+    const adr = logos.match(/ADR-(\d{4})/)?.[1];
+    assert.ok(adr && readdirSync(join(RIZA, 'docs', 'adr')).some(f => f.startsWith(`${adr}-`)), `${m}: η εξαίρεση θέλει δικό της ADR`);
+    assert.ok(xrisi.has(m), `${m}: δεν χρησιμοποιείται πια· βγάλ' το από τις εξαιρέσεις`);
   }
 });
