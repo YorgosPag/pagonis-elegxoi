@@ -3,9 +3,9 @@
 // (pyrinas.js: epipedaPouXrisimopoiountai) και, μέσω της σελίδας, το υπόμνημα της κάτοψης και τα «Χρώματα → Επίπεδα».
 //
 // Ομαδοποίηση ανά σύστημα του κτιρίου, με τη σειρά που χτίζεται, όπως οι μεγάλοι:
-// - UniFormat II (ASTM E1557) / OmniClass πίνακας 21: A Substructure · B Shell · C Interiors · D Services.
+// - UniFormat II (ASTM E1557) / OmniClass πίνακας 21: A Substructure · B Shell · C Interiors · D Services · G Sitework.
 // - Uniclass 2015, πίνακας Ss (Systems): Ss_20 Φέρων · Ss_25 Τοίχοι / κέλυφος · Ss_30 Στέγες, δάπεδα · Ss_35 Σκάλες ·
-//   Ss_70 Ηλεκτρολογικά.
+//   Ss_70 Ηλεκτρολογικά · Ss_15 Χωματουργικά.
 // - Revit: ομάδες κατηγοριών (Structure / Architecture / MEP).
 // Νέο επίπεδο χωρίς ομάδα ⇒ «Λοιπά» (τελευταία) και αναφορά (anaforaLoipon / elegxosTaxinomisis, τεστ). Αργότερα η
 // αντιστοίχιση θα έρχεται από την εξαγωγή (Uniclass ανά στοιχείο, IfcClassificationReference· C-07-ΣΥΝ, pagonis-bim).
@@ -24,6 +24,9 @@ export const OMADES = Object.freeze([
     epipeda: Object.freeze(['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']) }),
   Object.freeze({ id: 'D', gramma: 'Δ', onoma: 'Η/Μ', uniformat: 'D', uniclass: 'Ss_70',
     epipeda: Object.freeze(['ΦΩΤΙΣΤΙΚΑ']) }),
+  // ΕΔΑΦ-01: UniFormat II, G Building Sitework· Uniclass 2015, Ss_15 (Earthworks).
+  Object.freeze({ id: 'G', gramma: 'Ε', onoma: 'Έδαφος', uniformat: 'G', uniclass: 'Ss_15',
+    epipeda: Object.freeze(['ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ', 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ']) }),
   // 3D-ΜΕΣΑ-01: οι χώροι (IfcSpace) από το χωριστό GLB των χώρων (xoroi3d.js)· Uniclass 2015 πίνακας SL (Spaces / locations).
   Object.freeze({ id: 'X', gramma: 'Χ', onoma: 'Χώροι', uniformat: '', uniclass: 'SL',
     epipeda: Object.freeze(['ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', 'ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ', 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']) }),
@@ -40,6 +43,8 @@ export const ONOMATA = Object.freeze({
   ΚΑΓΚΕΛΑ: 'Κάγκελα', ΣΤΕΓΗ: 'Στέγη', ΥΔΡΟΡΡΟΕΣ: 'Υδρορροές',
   ΔΑΠΕΔΑ: 'Δάπεδα', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'Διακοσμητικά',
   ΦΩΤΙΣΤΙΚΑ: 'Φωτιστικά',
+  ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'Φυσικό έδαφος', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'Ισοϋψείς φυσικού',
+  ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'Διαμορφωμένο έδαφος', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'Ισοϋψείς διαμορφωμένου',
   ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'Ακίνητα', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'Ημιυπαίθριοι', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'Κοινόχρηστα', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'Κλιμακοστάσια',
 });
 
@@ -51,6 +56,7 @@ export const SYNONYMA = Object.freeze({ ΚΟΛΩΝΕΣ: 'ΥΠΟΣΤΥΛΩΜΑΤ�
  * πρέπει να δείχνουν την ίδια ομάδα· αλλιώς «Λοιπά» (δεν μαντεύουμε).
  */
 export const IFC_SE_OMADA = Object.freeze({
+  IfcGeographicElement: 'G',
   IfcFooting: 'A', IfcPile: 'A', IfcColumn: 'A', IfcBeam: 'A', IfcMember: 'A', IfcStair: 'A', IfcStairFlight: 'A',
   IfcRamp: 'A', IfcRampFlight: 'A',
   IfcWall: 'B', IfcWallStandardCase: 'B', IfcCurtainWall: 'B', IfcWindow: 'B', IfcDoor: 'B', IfcRailing: 'B', IfcRoof: 'B',
@@ -76,7 +82,7 @@ export function gnostoEpipedo(ly) {
   return null;
 }
 
-/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
+/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'G' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
 export function omadaEpipedou(ly, ifc) {
   const g = gnostoEpipedo(ly);
   if (g) return THESI.get(g).omada;

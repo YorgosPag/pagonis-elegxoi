@@ -23,12 +23,13 @@ test('το μοντέλο: όλα τα επίπεδα έχουν ομάδα, κ�
   ]);
 });
 
-test('η σειρά της απόφασης: ομάδες Α → Δ και σειρά κατασκευής μέσα σε κάθε ομάδα', () => {
-  assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Χ']);
+test('η σειρά της απόφασης: ομάδες Α → Ε και σειρά κατασκευής μέσα σε κάθε ομάδα', () => {
+  assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'Χ']);
   assert.deepEqual(OMADES[0].epipeda, ['ΘΕΜΕΛΙΩΣΗ', 'ΥΠΟΣΤΥΛΩΜΑΤΑ', 'ΤΟΙΧΙΑ', 'ΔΟΚΟΙ', 'ΠΛΑΚΕΣ', 'ΦΕΡΩΝ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', 'ΣΚΑΛΕΣ']);
   assert.deepEqual(OMADES[1].epipeda, ['ΤΟΙΧΟΠΟΙΙΕΣ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΟΥΦΩΜΑΤΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΚΑΓΚΕΛΑ', 'ΣΤΕΓΗ', 'ΥΔΡΟΡΡΟΕΣ']);
   assert.deepEqual(OMADES[2].epipeda, ['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']);
   assert.deepEqual(OMADES[3].epipeda, ['ΦΩΤΙΣΤΙΚΑ']);
+  assert.deepEqual(OMADES[4].epipeda, ['ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ', 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ']);
   const ola = OMADES.flatMap(o => o.epipeda);
   assert.equal(new Set(ola).size, ola.length, 'κανένα επίπεδο σε δύο ομάδες');
   assert.deepEqual(seiraEpipedon([...ola].reverse()), ola);

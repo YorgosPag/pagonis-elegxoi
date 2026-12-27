@@ -15,7 +15,7 @@ export const EIKONIDIA_KLASEON = Object.freeze({
   IfcBeam: 'separator-horizontal', IfcColumn: 'separator-vertical', IfcMember: 'line', IfcFooting: 'arrow-bar-to-down', IfcPile: 'arrow-bar-to-down',
   IfcDoor: 'door', IfcWindow: 'window', IfcStair: 'stairs', IfcStairFlight: 'stairs',
   IfcRamp: 'trending-up', IfcRampFlight: 'trending-up', IfcRailing: 'fence', IfcShadingDevice: 'align-justified',
-  IfcSpace: 'square-dashed', IfcZone: 'border-outer', IfcSite: 'map-pin', IfcBuilding: 'building', IfcBuildingStorey: 'stack-2',
+  IfcSpace: 'square-dashed', IfcZone: 'border-outer', IfcSite: 'map-pin', IfcGeographicElement: 'map', IfcBuilding: 'building', IfcBuildingStorey: 'stack-2',
   IfcBuildingElementProxy: 'box', IfcBuildingElementPart: 'box', IfcFurniture: 'armchair', IfcFurnishingElement: 'armchair',
   IfcSanitaryTerminal: 'bath', IfcLightFixture: 'bulb', IfcLamp: 'bulb', IfcSensor: 'bolt', IfcElectricAppliance: 'bolt',
   IfcPipeSegment: 'pipeline', IfcDuctSegment: 'pipeline', IfcCableSegment: 'pipeline', IfcFlowSegment: 'pipeline', IfcFlowFitting: 'pipeline',
@@ -31,12 +31,13 @@ export const EIKONIDIA_EPIPEDON = Object.freeze({
   ΚΑΓΚΕΛΑ: 'fence', ΣΤΕΓΗ: 'home', ΥΔΡΟΡΡΟΕΣ: 'droplet',
   ΔΑΠΕΔΑ: 'square', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'armchair',
   ΦΩΤΙΣΤΙΚΑ: 'bulb',
+  ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'line-dashed', ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'line-dashed',
   ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'square-dashed', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'square-dashed', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'square-dashed', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'square-dashed',
 });
 
 /** Ομάδα των «Επιπέδων» (OMADES του taxinomisi_epipedon.js, + S = Σκάλες του foreas_organismos.js) → εικονίδιο. */
 export const EIKONIDIA_OMADON = Object.freeze({
-  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', X: 'square-dashed', L: 'box', S: 'stairs',
+  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', G: 'map', X: 'square-dashed', L: 'box', S: 'stairs',
 });
 
 /** Παιδί του «Φέροντος οργανισμού» (PAIDIA + SKALES του foreas_organismos.js) → εικονίδιο (ίδιο με την κλάση του). */
