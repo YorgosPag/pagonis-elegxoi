@@ -1,13 +1,13 @@
 // ΟΜΑΔ-08: κάθε γνωστό δίκτυο και κάθε εκσκαφή έχει δικό του χρώμα στα «Επίπεδα» (xromata_diktyon.js), που φαίνεται πάνω στο
-// φόντο και ξεχωρίζει από τα άλλα της ομάδας του· στα «Υλικά» κανένα στοιχείο δικτύου δεν χάνεται στο χαρτί.
+// φόντο και ξεχωρίζει από τα άλλα της ομάδας του. Πού αλλού φαίνεται το χρώμα: v3_xroma_systimatos.test.mjs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { FONTO_KAMVA, FONTO_KAMVA_SKOTEINO } from '../../public/v3/fonto_kamva.js';
 import { PROTHEMATA } from '../../public/v3/prothemata_epipedon.js';
 import { ORIO_GRAFIKON, antithesi } from '../../public/v3/sxediasi.js';
-import { analysiEpipedou, xromaEpipedou } from '../../public/v3/taxinomisi_epipedon.js';
-import { XROMATA_DIKTYON, meAntithesi, xromaYlikouDiktyou } from '../../public/v3/xromata_diktyon.js';
+import { xromaEpipedou } from '../../public/v3/taxinomisi_epipedon.js';
+import { XROMATA_DIKTYON, meAntithesi } from '../../public/v3/xromata_diktyon.js';
 
 const XARTI = /--paper:light-dark\((#[0-9a-f]{6}),(#[0-9a-f]{6})\)/.exec(readFileSync(new URL('../../public/koino.css', import.meta.url), 'utf8')).slice(1, 3);
 /** Κάθε φόντο που μπορεί να έχει το 3D (η σελίδα δίνει το --paper, αλλιώς FONTO_KAMVA). */
@@ -88,15 +88,6 @@ test('νέο είδος χωρίς γραμμή στον κατάλογο: το 
 
 test('ό,τι δεν είναι δίκτυο ή εκσκαφή κρατά το χρώμα του μοντέλου', () => {
   for (const k of ['ΦΕΡΩΝ', 'ΦΩΤΙΣΤΙΚΑ', 'ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'ΣΤΑΘΜΕΥΣΗ_ΔΙΑΓΡΑΜΜΙΣΗ', 'ΠΕΡΙΦΡΑΞΗ_ΠΥΛΕΣ', 'ΑΓΝΩΣΤΟ']) assert.equal(xromaEpipedou(k, { [k]: '#fafafa' }), '#fafafa', k);
-});
-
-test('«Υλικά»: η άσπρη πρίζα γίνεται γκρι στο άσπρο χαρτί, μένει άσπρη στο σκοτεινό, και ο άσπρος τοίχος δεν αλλάζει', () => {
-  const PRIZA = analysiEpipedou('ΗΜ_ΙΣΧΥΡΑ_ΠΡΙΖΕΣ'), ASPRO = '#f8f8f8';
-  const gkri = xromaYlikouDiktyou(PRIZA, ASPRO, () => 'rgb(255, 255, 255)');   // έτσι το δίνει το getComputedStyle της σελίδας
-  assert.ok(antithesi(gkri, '#ffffff') >= ORIO_GRAFIKON, gkri);
-  assert.match(gkri, /^#(..)\1\1$/, 'ουδέτερο γκρι');
-  assert.equal(xromaYlikouDiktyou(PRIZA, ASPRO, () => FONTO_KAMVA_SKOTEINO), ASPRO);
-  assert.equal(xromaYlikouDiktyou(analysiEpipedou('ΤΟΙΧΟΠΟΙΙΕΣ'), ASPRO, () => assert.fail('το φόντο δεν χρειάζεται')), ASPRO);
 });
 
 test('meAntithesi: σκουραίνει σε φωτεινό, ανοίγει σε σκούρο, αφήνει ό,τι φαίνεται και ό,τι δεν διαβάζεται', () => {
