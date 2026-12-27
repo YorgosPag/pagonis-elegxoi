@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ORIO_FIREBASE_MS } from '../koina.mjs';
 import { trexeMeOrio } from '../me_orio.mjs';
+import { aerismos, fotismos } from './fos_aeras_pseytika.mjs';
 import { stisimoGlb } from './glb_pseytiko.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
@@ -69,6 +70,7 @@ function stisimo(xronoi = {}) {
   copyFileSync(join(REPO, 'public/sxedia-koina.js'), p('public/sxedia-koina.js'));   // το σχήμα του sxedia.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
+  copyFileSync(join(REPO, 'public/v3/fos_aeras.js'), p('public/v3/fos_aeras.js'));   // ο έλεγχος των μελετών χώρων του montela.mjs
   copyFileSync(join(REPO, 'firebase.json'), p('firebase.json'));
   let s = PIGI;
   for (const [k, v] of Object.entries({ ...XRONOI, ...xronoi })) {
@@ -307,6 +309,29 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     const vasi = JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
     assert.deepEqual(JSON.parse(vasi.xoroi), { sha: sha('xoroi2'), b64: Buffer.from('xoroi2').toString('base64') });
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
+  });
+
+  test('ΦΩΣ-ΑΕΡΑΣ-01: νέο fotismos.json / aerismos.json → το μοντέλο ξανανεβαίνει μαζί του· χωρίς αλλαγή, τίποτα· λάθος μελέτη, κανένα ανέβασμα', () => {
+    const t = anevasmeno(), vasi = () => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
+    const grapse = (a, d) => { writeFileSync(t.p('3d', a), JSON.stringify(d)); t.palia(); };
+    grapse('fotismos.json', fotismos());
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON);
+    assert.match(r.exodos, /fos_aeras .*fotismos, 4 χώροι/);
+    assert.equal(JSON.parse(JSON.parse(vasi().fos_aeras).json).meletes.fotismos, '2026-01-31');
+    r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, []], 'χωρίς αλλαγή κανένα ανέβασμα');
+    grapse('aerismos.json', aerismos());
+    r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, MON], r.exodos);
+    assert.deepEqual(Object.keys(JSON.parse(JSON.parse(vasi().fos_aeras).json).meletes), ['fotismos', 'aerismos']);
+    const lathos = aerismos(); lathos.ekdosi_sximatos = 1;
+    grapse('aerismos.json', lathos);
+    r = t.gyros();
+    assert.notEqual(r.kodikos, 0);
+    assert.deepEqual(t.kliseis(), []);
+    assert.match(r.exodos, /ekdosi_sximatos 1 αντί για 2/);
   });
 
   test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {

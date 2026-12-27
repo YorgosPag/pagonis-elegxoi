@@ -7,11 +7,15 @@
 //                                 το αρχείο λείπει, το ανέβασμα συνεχίζει χωρίς αυτό (όπως ως τώρα), με σημείωση.
 //   domatia (ΑΝΕΒ-ΔΩΜ-01)  = το ίδιο για το GLB των δωματίων (index.domatia), με τους ίδιους ελέγχους.
 //   anafora_arthroseis (ΑΝΕΒ-ΑΡΘ-01) = το glb_arthroseis.json, ως ένα κείμενο, μόνο με meArthroseis (GLB του glb-arthroseis).
+//   fos_aeras (ΦΩΣ-ΑΕΡΑΣ-01) = {"sha", "json"} των μελετών φωτισμού και αερισμού (fotismos.json, aerismos.json στον ίδιο φάκελο),
+//                                 ελεγμένων και ενωμένων κατά GlobalId (public/v3/fos_aeras.js)· το index παίρνει τότε το fos_aeras
+//                                 {sha256, meletes, xoroi}, ώστε το 3D να ξέρει ότι υπάρχουν χωρίς άλλη ανάγνωση.
 // Κάθε άλλο GLB στον φάκελο = σφάλμα (ποτέ αρχείο που δεν περιγράφει το index).
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
+import { KLEIDI_FOS_AERA, elegxosEkdosisFosAera, enose } from '../public/v3/fos_aeras.js';
+import { ARXEIA_FOS_AERA, INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
 
 export const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
 export const KLEIDI_XORON = 'xoroi';
@@ -52,8 +56,26 @@ function ekstraGlb(kleidi, fakelos, ix, glb, piasmena) {
   return { arxeio, json, sha, bytes: elegxeOrio(arxeio, json) };
 }
 
-export function etoimase(fakelos, { meArthroseis = false } = {}) {
-  const index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, '');
+/**
+ * Οι μελέτες φωτισμού και αερισμού του φακέλου, ελεγμένες και ενωμένες. null όταν δεν υπάρχει καμία· με μία μόνο, ανεβαίνει
+ * αυτή. Οποιοδήποτε σφάλμα σταματά το ανέβασμα πριν από κάθε σύνδεση: ποτέ μισή ή ασυμφωνούσα μελέτη στη σελίδα.
+ */
+export function etoimaseFosAera(fakelos) {
+  const [fotismos, aerismos] = ARXEIA_FOS_AERA.map(a => {
+    const p = join(fakelos, a);
+    if (!existsSync(p)) return null;
+    try { return JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new Error(`${a}: μη έγκυρο JSON (${e.message})`); }
+  });
+  if (!fotismos && !aerismos) return null;
+  const { dedomena, sfalmata, proeidopoiiseis } = enose(fotismos, aerismos);
+  if (sfalmata.length) throw new Error(`φωτισμός και αερισμός: ${sfalmata.length} σφάλματα\n  ${sfalmata.slice(0, 10).join('\n  ')}${sfalmata.length > 10 ? '\n  …' : ''}`);
+  const keimeno = JSON.stringify(dedomena), sha = hash(keimeno), json = JSON.stringify({ sha, json: keimeno });
+  return { dedomena, json, sha, bytes: elegxeOrio(KLEIDI_FOS_AERA, json), meletes: dedomena.meletes, xoroi: Object.keys(dedomena.xoroi).length, proeidopoiiseis };
+}
+
+/** `fosAera` = το αποτέλεσμα του etoimaseFosAera (από τον αρχικό φάκελο: τα στάδια glb-klasi έχουν μόνο τα GLB). */
+export function etoimase(fakelos, { meArthroseis = false, fosAera = null } = {}) {
+  let index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, '');
   let ix;
   try { ix = JSON.parse(index); } catch (e) { throw new Error(`${INDEX_MONTELOU}: μη έγκυρο JSON (${e.message})`); }
   if (!Array.isArray(ix.orofoi) || !ix.orofoi.length) throw new Error(`${INDEX_MONTELOU}: λείπει η λίστα orofoi`);
@@ -61,7 +83,7 @@ export function etoimase(fakelos, { meArthroseis = false } = {}) {
   const glb = new Set(arxeiaMontelou(fakelos).filter(a => a !== INDEX_MONTELOU));
   const orofoi = ix.orofoi.map(o => {
     const id = String(o?.id ?? '');
-    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
+    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || id === KLEIDI_FOS_AERA || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
     const arxeio = `montelo_3d_${id}.glb`;
     if (!glb.delete(arxeio)) throw new Error(`λείπει το ${arxeio} (όροφος του ${INDEX_MONTELOU})`);
     const bytes = readFileSync(join(fakelos, arxeio));
@@ -82,11 +104,15 @@ export function etoimase(fakelos, { meArthroseis = false } = {}) {
     anafora = { arxeio: ARXEIO_ANAFORAS, keimeno, bytes: elegxeOrio(ARXEIO_ANAFORAS, keimeno) };
   }
 
+  if (fosAera) index = JSON.stringify({ ...ix, [KLEIDI_FOS_AERA]: { sha256: fosAera.sha, meletes: fosAera.meletes, xoroi: fosAera.xoroi } });
+  const ekdosiFosAera = fosAera ? elegxosEkdosisFosAera(fosAera.dedomena, ix) : null;
+
   const dedomena = {
     index,
     ...Object.fromEntries(orofoi.map(o => [o.id, o.json])),
     ...Object.fromEntries(EKSTRA_GLB.filter(k => ekstra[k]?.json).map(k => [k, ekstra[k].json])),
     ...(anafora ? { [KLEIDI_ANAFORAS]: anafora.keimeno } : {}),
+    ...(fosAera ? { [KLEIDI_FOS_AERA]: fosAera.json } : {}),
   };
-  return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, xoroi, domatia, ekstra, anafora, dedomena };
+  return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, xoroi, domatia, ekstra, anafora, fosAera, ekdosiFosAera, dedomena };
 }

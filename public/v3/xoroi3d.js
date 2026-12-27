@@ -36,7 +36,7 @@ export function xoroi3d(ctx) {
   const epipeda = energo ? Object.keys(ix.layers ?? {}) : [];
   const anamma = new Set(ix?.orato ? epipeda : []);   // κρυφοί στην αρχή
   const anaOrofo = new Map();   // όροφος → { group, feats }
-  let katastasi = energo ? 'adrani' : 'anenergo', yposxesi = null, sfalma = null;
+  let katastasi = energo ? 'adrani' : 'anenergo', yposxesi = null, sfalma = null, anestalmena = false;
 
   function stisimo(gltf) {
     const THREE = ctx.THREE;
@@ -78,7 +78,7 @@ export function xoroi3d(ctx) {
     for (const [f, o] of anaOrofo) {
       const rec = ctx.FL?.get(f) ?? ctx.FL?.get(Number(f));
       if (rec?.group && o.group.parent !== rec.group) rec.group.add(o.group);
-      o.group.visible = oratoi.has(f) && anamma.size > 0;
+      o.group.visible = !anestalmena && oratoi.has(f) && anamma.size > 0;
       for (const m of o.group.children) m.visible = anamma.has(m.userData.ly);
     }
     ctx.zitaSxediasi?.();
@@ -102,6 +102,8 @@ export function xoroi3d(ctx) {
     orato: ly => anamma.has(ly),
     vale,
     fortose,
+    /** ΦΩΣ-ΑΕΡΑΣ-01: όσο οι χώροι είναι βαμμένοι κατά κατάσταση (fos_aeras_3d.js), δεν ζωγραφίζονται και εδώ από πάνω. */
+    anastoli(nai) { anestalmena = !!nai; enimerose(); },
     katastasi: () => katastasi,
     sfalma: () => sfalma,
     /** Τα στοιχεία των χώρων ενός ορόφου (features του GLB των χώρων, με fid)· [] πριν φορτωθούν. */
