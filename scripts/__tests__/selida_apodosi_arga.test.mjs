@@ -1,0 +1,91 @@
+// 3D-ΕΛΑΦ-01 (ADR-0036) στην αληθινή σελίδα, σε Chromium: σε πολύ αργό μηχάνημα τα κουφώματα και οι ακμές κρύβονται όσο γυρίζει το
+// κτίριο με το ποντίκι και γυρίζουν όταν σταματά, η οθόνη δεν μένει ποτέ κενή, και ο μετρητής μετρά όλα τα περάσματα του καρέ.
+// Η αργή μηχανή είναι ψεύτικη: κάθε καρέ κρατά επιπλέον window.__argoMs ms, άρα το τεστ δεν εξαρτάται από τον εκτελεστή.
+import assert from 'node:assert/strict';
+import { dirname, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
+import { pseytikiVasi } from './selida_pseytika.mjs';
+
+const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
+const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
+const ARXI = 'renderer.info.reset();', TELOS = 'teleytaioKare = performance.now();';
+const allagi = (p, k) => {
+  if (p === '/index.html') return k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;");
+  if (p !== '/v3/pyrinas.js') return k;
+  for (const x of [ARXI, TELOS]) assert.equal(k.split(x).length, 2, `ο πυρήνας έχει μία φορά το «${x}»`);
+  return k.replace(ARXI, `${ARXI} for (const eos = performance.now() + (window.__argoMs || 0); performance.now() < eos;);`)
+    .replace(TELOS, `${TELOS} if (window.__katharos) window.__kena = (window.__kena || 0) + 1;`);
+};
+const yp = ms => new Promise(r => setTimeout(r, ms));
+
+/** Τι φαίνεται τώρα: [κουφώματα, ακμές, pixel ratio]. */
+const FAINETAI = `const { FL, renderer } = __v3.eswteriko, recs = [...FL.values()].filter(r => r.group.visible);
+  return [recs.flatMap(r => r.meshes).filter(o => o.userData.elafry).every(o => o.visible), recs.every(r => r.akmes?.visible), renderer.getPixelRatio()];`;
+
+test('πολύ αργό μηχάνημα: κουφώματα και ακμές κρύβονται όσο γυρίζει το κτίριο, γυρίζουν όταν σταματά, χωρίς κενή οθόνη', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
+  try {
+    await s.perimene(FORTOSE);
+    await s.stathero('#v3');
+    // οθόνη υψηλής ανάλυσης: η ελαφριά εικόνα αλλάζει και το μέγεθος του καμβά, που σβήνει ό,τι σχεδιάστηκε
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1.5, mobile: false });
+    await s.trexe('__v3.megethos();');
+    await s.trexe('return __v3.omalaEtoima();');
+    await iremia3D(s);
+    await s.perimene(`(() => { ${FAINETAI} })().join() === 'true,true,1.5'`, 'στη στάση: κουφώματα, ακμές, πλήρης ανάλυση');
+    assert.ok(await s.trexe(`return [...__v3.eswteriko.FL.values()].some(r => r.meshes.some(o => o.userData.elafry));`), 'το ψεύτικο κτίριο έχει κουφώματα');
+    await s.trexe(`window.__elafry = []; __v3.on('elafry', on => __elafry.push(on));
+      const r = __v3.eswteriko.renderer, megethos = r.setSize, sxediase = r.render;   // καθαρός καμβάς = άλλαξε μέγεθος και δεν ξανασχεδιάστηκε
+      r.setSize = function (...x) { window.__katharos = true; return megethos.apply(this, x); };
+      r.render = function (...x) { if (!r.getRenderTarget()) window.__katharos = false; return sxediase.apply(this, x); };
+      window.__argoMs = 150;`);
+    const [x, y] = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width * 0.4, b.top + b.height * 0.6];`);
+    const pontiki = (type, i, buttons) => s.cdp('Input.dispatchMouseEvent', { type, x: x + 9 * i, y: y + 2 * i, button: 'left', buttons, clickCount: 1 });
+    const gyrise = async (apo, eos) => { for (let i = apo; i <= eos; i++) await pontiki('mouseMoved', i, 1); };
+
+    await pontiki('mousePressed', 0, 1);
+    await gyrise(1, 16);
+    await s.perimene('__elafry.length', 'η προστασία άναψε με καρέ πάνω από 150 ms', 20_000);
+    await gyrise(17, 19);
+    assert.deepEqual(await s.trexe(FAINETAI), [false, false, 1], 'όσο γυρίζει: χωρίς κουφώματα και ακμές, ανάλυση 1');
+    await yp(1200);
+    assert.deepEqual(await s.trexe('return __elafry;'), [true], 'κρατά το κουμπί χωρίς να κουνά: δεν γυρίζει στο βαρύ');
+    await pontiki('mouseReleased', 19, 0);
+    await s.perimene(`(() => { ${FAINETAI} })().join() === 'true,true,1.5'`, 'σταμάτησε: ξανά η πλήρης εικόνα', 20_000);
+    await iremia3D(s);
+    assert.deepEqual(await s.trexe('return __elafry;'), [true, false], 'μία φορά, κανένα αναβόσβημα');
+
+    // δεύτερη κίνηση στον ίδιο όροφο: από το πρώτο καρέ της, ακόμη και χωρίς αργά καρέ
+    await s.trexe('window.__argoMs = 0; window.__elafry.length = 0;');
+    await pontiki('mousePressed', 0, 1);
+    await gyrise(1, 3);
+    await s.perimene('__elafry[0] === true', 'ο αργός όροφος θυμάται', 10_000);
+    // στιγμιότυπο (θέμα, εξαγωγή) στη μέση της κίνησης: με τα κουφώματα
+    assert.deepEqual(await s.trexe(`__v3.stigmiotypo(); ${FAINETAI}`), [true, true, 1.5]);
+    await pontiki('mouseReleased', 3, 0);
+    await iremia3D(s);
+    assert.deepEqual(await s.trexe(FAINETAI), [true, true, 1.5]);
+    assert.equal(await s.trexe('return window.__kena || 0;'), 0, 'κανένα καρέ δεν έμεινε με σβησμένο καμβά');
+    assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
+  } finally { await s.kleise(); }
+});
+
+test('μετρητής: όλα τα περάσματα του καρέ (με ακμές, και το πέρασμα ταυτότητας) και δοκιμή σε μισή ανάλυση', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
+  try {
+    await s.perimene(FORTOSE);
+    await s.trexe('return __v3.omalaEtoima();');
+    await iremia3D(s);
+    const metra = o => s.trexe(`return __v3.apodosi.metrisi({ leitourgies: ['all'], diarkeia: 500, ...${JSON.stringify(o)} });`);
+    const [me] = (await metra({ misiAnalysi: true })).apotelesmata, [xoris] = (await metra({ akmes: false })).apotelesmata;
+    // το ψεύτικο κτίριο: δύο όροφοι με τρία κουτιά (36 τρίγωνα)· το πέρασμα ταυτότητας ξανασχεδιάζει τα αδιαφανή (24 ανά όροφο)
+    assert.equal(me.trigwna - xoris.trigwna, 48, `τρίγωνα: με ακμές ${me.trigwna}, χωρίς ${xoris.trigwna}`);
+    assert.ok(xoris.trigwna >= 72, `ολόκληρο το μοντέλο (${xoris.trigwna})`);
+    assert.ok(me.calls > xoris.calls, `κλήσεις: με ακμές ${me.calls}, χωρίς ${xoris.calls}`);
+    assert.ok(me.misi_analysi.klimaka === 0.5 && me.misi_analysi.kare > 0 && ['pixel', 'trigwna', 'kamia'].includes(me.aitia), JSON.stringify(me));
+    assert.equal(await s.trexe('return __v3.eswteriko.renderer.getPixelRatio();'), 1, 'μετά τη δοκιμή: η κανονική ανάλυση');
+  } finally { await s.kleise(); }
+});

@@ -163,25 +163,25 @@ export function gemisma(ctx) {
   }
 
   function kalypse(rr, epipeda, eisodou) {
-    let calls = 0;
+    let perasmata = 0;
     rr.clippingPlanes = eisodou;
-    rr.render(sfragides, ctx.camera); calls += rr.info.render.calls;
+    rr.render(sfragides, ctx.camera); perasmata++;
     const kouti = ctx.oria(ctx.SEIRA), megethos = kouti.getSize(new THREE.Vector3()).length() * 2 + 10, kentro = kouti.getCenter(new THREE.Vector3());
     for (const p of eisodou) {
       p.projectPoint(kentro, fyllo.position);
       fyllo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), p.normal);
       fyllo.scale.set(megethos, megethos, 1);
       rr.clippingPlanes = epipeda.filter(x => x !== p);
-      rr.render(skiniFyllou, ctx.camera); calls += rr.info.render.calls;
+      rr.render(skiniFyllou, ctx.camera); perasmata++;
     }
-    return calls;
+    return perasmata;
   }
 
   /** Χρώμα υλικού: ένα πέρασμα (stencil + φύλλα) ανά χρώμα, για όλους τους ορόφους μαζί. */
   function kalypseAnaXroma(rr, epipeda, eisodou) {
     const m = fyllo.material, xromataOla = new Set(lista.flatMap(r => r.gemisma.xromataKommenon.map(x => x.hex)));
     const oratos = new Map(lista.map(r => [r, r.gemisma.omada.visible]));
-    let calls = 0, proto = true;
+    let perasmata = 0, proto = true;
     for (const hex of xromataOla) {
       let kati = false;
       for (const r of lista) {
@@ -193,13 +193,13 @@ export function gemisma(ctx) {
       if (!proto) rr.clearStencil();
       proto = false;
       m.color.set(hex);
-      calls += kalypse(rr, epipeda, eisodou);
+      perasmata += kalypse(rr, epipeda, eisodou);
     }
     for (const [r, v] of oratos) { r.gemisma.omada.visible = v; r.gemisma.geo.setDrawRange(0, ctx.elafry ? r.gemisma.varia : r.gemisma.ola); }
-    return calls;
+    return perasmata;
   }
 
-  /** Πριν από τη σχεδίαση του μοντέλου. Επιστρέφει κλήσεις σχεδίασης· 0 = καμία τομή δεν φαίνεται και η οθόνη ΔΕΝ καθαρίστηκε. */
+  /** Πριν από τη σχεδίαση του μοντέλου. Επιστρέφει πόσα περάσματα έκανε· 0 = καμία τομή δεν φαίνεται και η οθόνη ΔΕΝ καθαρίστηκε. */
   function sxediase(rr) {
     const epipeda = rr.clippingPlanes, eisodou = epipedaEisodou(ctx.camera, epipeda);
     if (!eisodou.length || ctx.emfanisi.api() === 'syrma') return 0;
@@ -216,7 +216,7 @@ export function gemisma(ctx) {
     m.transparent = diafanes; m.opacity = adiafaneiaTomis; m.depthWrite = !diafanes;
     m.color.copy(xroma); monoEpilegmena.value = 0;
     rr.autoClear = false; rr.clear();
-    let calls = tropos === 'yliko' ? kalypseAnaXroma(rr, epipeda, eisodou) : kalypse(rr, epipeda, eisodou);
+    let perasmata = tropos === 'yliko' ? kalypseAnaXroma(rr, epipeda, eisodou) : kalypse(rr, epipeda, eisodou);
     // το επιλεγμένο, αν κόβεται: ξανά μόνο αυτό, με το χρώμα της επιλογής
     const ep = ctx.epilogi.trexousa;
     let xromaEp = xroma;
@@ -231,14 +231,14 @@ export function gemisma(ctx) {
       m.color.copy(xromaEp).lerp(ctx.xromaEpilogis.value, 0.72); monoEpilegmena.value = 1;
       const func = m.depthFunc; m.depthFunc = THREE.LessEqualDepth;
       rr.clearStencil();
-      calls += kalypse(rr, epipeda, eisodou);
+      perasmata += kalypse(rr, epipeda, eisodou);
       m.depthFunc = func;
     }
     rr.clippingPlanes = epipeda; rr.autoClear = true;
-    return calls;
+    return perasmata;
   }
 
-  /** ΜΕΤΑ από το μοντέλο (pyrinas.js): περίγραμμα, γέμισμα των ανοιχτών, εσωτερικές όψεις τους. Επιστρέφει κλήσεις σχεδίασης. */
+  /** ΜΕΤΑ από το μοντέλο (pyrinas.js): περίγραμμα, γέμισμα των ανοιχτών, εσωτερικές όψεις τους. Επιστρέφει πόσα περάσματα έκανε. */
   function metaModelou(rr) {
     const epipeda = rr.clippingPlanes, eisodou = epipedaEisodou(ctx.camera, epipeda);
     if (!eisodou.length || !mePerigramma) return 0;
