@@ -52,6 +52,8 @@ export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined, { 
     await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=${PROEPILOGI}&akinito=${encodeURIComponent(AKINITO)}` });
     await s.perimene(`location.pathname === '/meleti.html' && window.MELETI3D && document.readyState === 'complete' && !document.getElementById('load')`,
       'η μελέτη φόρτωσε (μετά τη σύνδεση)');
+    // έρχεται με δικό του import και ψηλώνει την κεφαλίδα (42 px στο κινητό): αλλιώς το κλικ πέφτει πιο πάνω από το κουμπί
+    await s.perimene(`document.querySelector('.v3-ea')`, 'ο επιλογέας ακινήτου μπήκε στην κεφαλίδα');
     await s.klik('#v3');
     await s.perimene(`document.querySelector('${GRAMMI}')`, 'το 3D της μελέτης άνοιξε (γραμμή φύλλων μέσα στο #stage)');
     return s;
