@@ -24,7 +24,8 @@ const kataskevi = (alla = {}) => ({ synergeia: ['ktistes'], katigoria: 'toixoi',
 const lept = (id, k = {}, alla = {}) => ({ id, eidos: EIDOS_KATASKEVIS, kodikos: `DOK-${id}`, onoma: `Δοκιμή ${id}`, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: null, arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: kataskevi(k), ...alla });
 const leipei = (id, k = {}) => lept(id, { montela: [], thesi: null, ...k }, { katastasi: 'leipei', anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null });
-const egkrisi = (id = 'a1') => ({ onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: `DOK-${id}`, anatheorisi: 'C01', ktiria: ['Α'] });
+const egkrisi = (id = 'a1') => ({ onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: `DOK-${id}`, anatheorisi: 'C01', ktiria: ['Α'],
+  orofoi: ['1', '2'], thesi: 'εξωτερικός τοίχος, άξονας 3', klimaka: '1:5' });
 const egkekrimeno = (id = 'e1') => lept(id, { egkrisi: egkrisi(id) }, { anatheorisi: 'C01', katastasi: 'etoimo' });
 const index = (...sxedia) => elegxosIndex({ v: 1, sxedia });
 
@@ -63,13 +64,23 @@ test('έγκριση: ποτέ χωρίς ρητό πεδίο, ποτέ σε ά�
   // η έγκριση δένεται με το αρχείο ΚΑΙ με ό,τι λέει το ευρετήριο ότι είναι: ίδιο αρχείο με άλλον κωδικό ή κτίριο δεν είναι εγκεκριμένο
   const dyo = [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }, { ktirio: 'Β', arxeio: 'dokimi-b.ifc', sha256: IFC.b }];
   for (const [allo, lexi] of [[{ sha256: IFC.palio }, 'άλλο φύλλο'], [{ kodikos: 'DOK-a2' }, 'άλλον κωδικό'], [{ anatheorisi: 'C02' }, 'άλλη αναθεώρηση'],
-    [{ kataskevi: { ...meta.kataskevi, ktiria: ['Α', 'Β'], montela: dyo } }, 'άλλο κτίριο'], [{ kataskevi: { ...meta.kataskevi, ktiria: ['Β'], montela: dyo } }, 'άλλο κτίριο']]) {
+    [{ kataskevi: { ...meta.kataskevi, ktiria: ['Α', 'Β'], montela: dyo } }, 'άλλο κτίριο'], [{ kataskevi: { ...meta.kataskevi, ktiria: ['Β'], montela: dyo } }, 'άλλο κτίριο'],
+    [{ kataskevi: { ...meta.kataskevi, orofoi: ['1', '2', '3'] } }, 'άλλον όροφο'], [{ kataskevi: { ...meta.kataskevi, orofoi: [] } }, 'άλλον όροφο'],
+    [{ kataskevi: { ...meta.kataskevi, thesi: 'εσωτερικός τοίχος' } }, 'άλλη θέση'], [{ klimaka: '1:10' }, 'άλλη κλίμακα'], [{ klimaka: null }, 'άλλη κλίμακα']]) {
     assert.equal(katastasiKataskevis({ ...meta, ...allo }), 'pros_egkrisi', lexi);
-    const { lathi } = index({ ...meta, ...allo });
+    const { lathi, sxima, sxedia } = index({ ...meta, ...allo }, egkekrimeno('e2'));
     assert.ok(lathi.length === 1 && lathi[0].includes(`η έγκριση δόθηκε για ${lexi}`), `${lexi}: ${lathi}`);
+    // το ανέβασμα σταματά, αλλά στη σελίδα πέφτει μόνο αυτό το φύλλο: το ευρετήριο διαβάζεται
+    assert.deepEqual([sxima, sxedia[0].kataskevi.egkrisi, ...sxedia.map(katastasiKataskevis)], [[], null, 'pros_egkrisi', 'egkrithike'], lexi);
   }
   const diplo = seira => ({ ...meta, kataskevi: { ...meta.kataskevi, ktiria: ['Α', 'Β'], montela: dyo, egkrisi: { ...egkrisi(), ktiria: seira } } });
   assert.deepEqual([['Β', 'Α'], ['Α', 'Α'], 'Α', undefined].map(x => katastasiKataskevis(diplo(x))), ['egkrithike', 'pros_egkrisi', 'pros_egkrisi', 'pros_egkrisi'], 'η σειρά των κτιρίων δεν μετρά');
+  // πεδίο που δεν γράφει η έγκριση δεν το συμπληρώνουμε εμείς: δεν ισχύει, και το ανέβασμα λέει ποιο λείπει
+  for (const pedio of ['sha256', 'kodikos', 'anatheorisi', 'ktiria', 'orofoi', 'thesi', 'klimaka']) {
+    const { [pedio]: _, ...misi } = egkrisi(), s = { ...meta, kataskevi: { ...meta.kataskevi, egkrisi: misi } };
+    assert.equal(katastasiKataskevis(s), 'pros_egkrisi', pedio);
+    assert.ok(index(s).lathi.length === 1 && index(s).lathi[0].includes(`δεν γράφει ${pedio} (`), `${pedio}: ${index(s).lathi}`);
+  }
   assert.match(lathos({}, { anatheorisi: '02' }), /θέλει P01.*ή C01/);
   for (const imerominia of ['2026-99-99', '2026-02-31', '01/02/2026', null]) assert.match(lathos({ egkrisi: { ...egkrisi(), imerominia } }, { anatheorisi: 'C01', katastasi: 'etoimo' }), /egkrisi: θέλει/, imerominia);
   assert.match(lathos({}, { katastasi: 'etoimo' }), /χωρίς έγκριση/);
@@ -77,6 +88,34 @@ test('έγκριση: ποτέ χωρίς ρητό πεδίο, ποτέ σε ά�
   assert.match(lathos({ egkrisi: egkrisi() }, { anatheorisi: 'C01' }), /με έγκριση για κατασκευή το σχέδιο είναι «etoimo»/);
   assert.match(lathos({ egkrisi: { sha256: sha(SVG) } }, { anatheorisi: 'C01' }), /egkrisi/);
   assert.match(index(leipei('l', { egkrisi: egkrisi('l') })).lathi.join(), /που λείπει δεν εγκρίνεται/);
+});
+
+test('έγκριση φύλλου χωρίς κλίμακα ή για όλους τους ορόφους: το γράφει ρητά η ίδια', () => {
+  const s = (alla = {}, k = {}, fyllo = {}) => lept('a1', { orofoi: undefined, ...k, egkrisi: { ...egkrisi(), orofoi: [], klimaka: null, ...alla } }, { anatheorisi: 'C01', katastasi: 'etoimo', klimaka: undefined, ...fyllo });
+  assert.deepEqual(index(s()).lathi, []);
+  for (const [ti, x, katastasi] of [['ρητά χωρίς κλίμακα', s(), 'egkrithike'], ['χωρίς το πεδίο', s({ klimaka: undefined }), 'pros_egkrisi'], ['για άλλη κλίμακα', s({ klimaka: '1:5' }), 'pros_egkrisi'],
+    ['χωρίς κλίμακα, και το φύλλο πήρε', s({}, {}, { klimaka: '1:5' }), 'pros_egkrisi'], ['όροφοι χωρίς το πεδίο', s({ orofoi: undefined }), 'pros_egkrisi'], ['άλλη σειρά ορόφων', s({ orofoi: ['2', '1'] }, { orofoi: ['1', '2'] }), 'egkrithike']]) {
+    assert.equal(katastasiKataskevis(x), katastasi, ti);
+    assert.equal(index(x).lathi.length, katastasi === 'egkrithike' ? 0 : 1, ti);
+  }
+});
+
+test('μισή ανάκληση: η katastasi λέει «proxeiro» και η έγκριση έμεινε γραμμένη → ποτέ «εγκρίθηκε», τα άλλα φύλλα μένουν', () => {
+  const misi = { ...egkekrimeno('a1'), katastasi: 'proxeiro' }, { lathi, sxima, sxedia } = index(misi, egkekrimeno('e2'));
+  assert.ok(lathi.length === 1 && /με έγκριση για κατασκευή το σχέδιο είναι «etoimo»/.test(lathi[0]), lathi.join());
+  assert.deepEqual([sxima, sxedia[0].kataskevi.egkrisi, ...[misi, ...sxedia].map(katastasiKataskevis)], [[], null, 'pros_egkrisi', 'pros_egkrisi', 'egkrithike']);
+  // κοινό με την άδεια: εκεί η katastasi λέει για την άδεια, όχι για το συνεργείο
+  const koino = { ...misi, eidos: 'leptomereia' };
+  assert.deepEqual([index(koino).lathi, katastasiKataskevis(index(koino).sxedia[0])], [[], 'egkrithike']);
+});
+
+test('ευρετήριο: λάθος στο σχήμα το κάνει άχρηστο, λάθος στην έγκριση μόνο το φύλλο μη εγκεκριμένο', () => {
+  for (const s of [lept('a1', { ktiria: [] }), lept('a1', {}, { eidos: 'neo' }), lept('a1', {}, { anatheorisi: '02' })]) assert.ok(index(s).sxima.length, JSON.stringify(s));
+  for (const s of [lept('a1', { egkrisi: egkrisi() }), lept('a1', { egkrisi: 'ναι' }, { anatheorisi: 'C01', katastasi: 'etoimo' }), lept('a1', { egkrisi: { ...egkrisi(), onoma: ' ' } }, { anatheorisi: 'C01', katastasi: 'etoimo' }),
+    leipei('a1', { egkrisi: egkrisi() }), lept('a1', {}, { katastasi: 'etoimo' })]) {
+    const { lathi, sxima, sxedia } = index(s);
+    assert.ok(lathi.length && !sxima.length && katastasiKataskevis(sxedia[0]) !== 'egkrithike', JSON.stringify([s, lathi, sxima]));
+  }
 });
 
 test('ανέβασμα: ίδιος έλεγχος, και το φύλλο πρέπει να δηλώνει χιλιοστά', () => {

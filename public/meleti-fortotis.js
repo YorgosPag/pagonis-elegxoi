@@ -128,7 +128,8 @@ function meletiEpipedou(json) {
 /**
  * ΦΩΣ-ΑΕΡΑΣ-01: καρτέλα «Φωτισμός και αερισμός» στους πίνακες της μελέτης, για τους χώρους του ακινήτου. Τα δεδομένα είναι στο
  * /montela/<έργο>/fos_aeras (ίδιοι κανόνες με το 3D)· όταν δεν υπάρχουν, η σελίδα μένει όπως είναι. Η έκδοση συγκρίνεται με το
- * IFC από το οποίο βγήκε η ίδια η μελέτη (paragogi.sha256_ifc), όχι με το μεγάλο ευρετήριο του 3D.
+ * IFC από το οποίο βγήκε η ίδια η μελέτη (paragogi.sha256_ifc), όχι με το μεγάλο ευρετήριο του 3D. Άλλη έκδοση ή μελέτη
+ * χωρίς sha256_ifc: φαίνεται, όπως στο 3D.
  */
 async function stiseFosAera(akinito, meleti) {
   const [F, { kartelaFosAera }, { sha256hex }, { monadikaKtiria }] = await Promise.all([import('./v3/fos_aeras.js'), import('./v3/fos_aeras_ui.js'), import('./v3/bytes_glb.js'), import('./v3/idio_ktirio.js')]);
@@ -146,7 +147,7 @@ async function stiseFosAera(akinito, meleti) {
   const ktiria = monadikaKtiria(F.xoroiAkinitou(d, akinito, gids).map(o => o.x.ktirio));
   const sha256 = D.paragogi?.sha256_ifc, ekdosi = F.elegxosEkdosisFosAera(d, { pigi: { ktiria: ktiria.map(ktirio => ({ ktirio, sha256 })) } }, ktiria);
   const epipeda = epipedaMeletis(D), onomaOrofou = f => epipeda.find(e => idiosOrofos(e.orofos, f))?.onoma;
-  kartelaFosAera(document, { ...thesi, d, gids, onomaOrofou, minima: ekdosi.katastasi === 'alli' ? ekdosi.minima : '' });
+  kartelaFosAera(document, { ...thesi, d, gids, onomaOrofou, minima: ekdosi.minima });
 }
 
 window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) => {

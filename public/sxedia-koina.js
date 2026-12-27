@@ -41,17 +41,21 @@ const KEIMENA = Object.freeze({
 });
 
 /**
- * Ελέγχει το ευρετήριο. → { sxedia: [εγγραφές με όλα τα πεδία· ό,τι λείπει γίνεται null], lathi: [κείμενα] }.
+ * Ελέγχει το ευρετήριο. → { sxedia: [εγγραφές με όλα τα πεδία· ό,τι λείπει γίνεται null], lathi: [κείμενα], sxima: [κείμενα] }.
+ * lathi: όλα· με έστω ένα το ανέβασμα σταματά. sxima: όσα από αυτά κάνουν το ευρετήριο άχρηστο. Τα υπόλοιπα είναι εγκρίσεις που δεν
+ * ισχύουν: στη σελίδα πέφτει μόνο εκείνο το φύλλο («ΠΡΟΣ ΕΓΚΡΙΣΗ»), τα άλλα ανοίγουν κανονικά.
  * «Λείπει» ⇔ χωρίς αρχείο. Έτοιμο ή πρόχειρο θέλει αρχείο, sha256, μέγεθος και πηγή.
  */
 export function elegxosIndex(ix) {
   if (!ix || typeof ix !== 'object' || ix.v !== 1 || !Array.isArray(ix.sxedia)) {
-    return { sxedia: [], lathi: ['το ευρετήριο θέλει { v: 1, sxedia: […] }'] };
+    const lathi = ['το ευρετήριο θέλει { v: 1, sxedia: […] }'];
+    return { sxedia: [], lathi, sxima: lathi };
   }
-  const lathi = [], ids = new Set();
+  const lathi = [], sxima = [], ids = new Set();
   const sxedia = ix.sxedia.map((s, i) => {
     const onoma = `σχέδιο ${i + 1}${typeof s?.id === 'string' ? ` «${s.id.slice(0, 60)}»` : ''}`;
-    const lathos = m => { lathi.push(`${onoma}: ${m}`); };
+    const lathosEgkrisis = m => { lathi.push(`${onoma}: ${m}`); };
+    const lathos = m => { lathosEgkrisis(m); sxima.push(`${onoma}: ${m}`); };
     if (!s || typeof s !== 'object' || Array.isArray(s)) { lathos('δεν είναι αντικείμενο'); return null; }
     if (!egkyroId(s.id)) lathos('μη έγκυρο id (λατινικά, αριθμοί, _ και -, έως 60, όχι «index»)');
     else if (ids.has(s.id)) lathos('διπλό id');
@@ -77,10 +81,10 @@ export function elegxosIndex(ix) {
       if (!Number.isInteger(e.bytes) || e.bytes < 1 || e.bytes >= ORIO_SVG) lathos(`bytes: θέλει ακέραιο από 1 και κάτω από ${ORIO_SVG}`);
       if (e.pigi === null) lathos('pigi: έτοιμο ή πρόχειρο σχέδιο γράφει από πού βγήκε');
     }
-    e.kataskevi = elegxosKataskevis(s, lathos);
+    e.kataskevi = elegxosKataskevis(s, lathos, lathosEgkrisis);
     return e;
   });
-  return { sxedia, lathi };
+  return { sxedia, lathi, sxima };
 }
 
 /** Όσα ανήκουν στην άδεια: όλα εκτός από τις λεπτομέρειες που υπάρχουν μόνο για τα συνεργεία. */
