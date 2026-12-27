@@ -126,11 +126,16 @@ test('κάμερα: «3D» ισομετρική, «Πάνω» κατακόρυφ
     const z2 = await k();
     assert.ok(z2.zoom > z.zoom * 1.05 && z2.ypsos < z.ypsos, `zoom ${z.zoom} → ${z2.zoom}`);
 
-    // σύρσιμο: περιστροφή γύρω από το σημείο του κλικ· η κλίμακα μένει
+    // σύρσιμο: περιστροφή γύρω από το σημείο του κλικ· η κλίμακα μένει. Αν δεν γυρίσει, το σφάλμα γράφει πού έφτασε κάθε γεγονός του δείκτη
+    await s.trexe(`window.__deiktis = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
+      addEventListener(t, e => __deiktis.push([t, e.target.id || e.target.tagName, Math.round(e.clientX), e.buttons].join(' ')), true);`);
     await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     await s.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
     for (let i = 1; i <= 6; i++) await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + i * 15, y, button: 'left', buttons: 1 });
-    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + 90, y, button: 'left', clickCount: 1 }); await yp(900);
+    await s.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + 90, y, button: 'left', clickCount: 1 });
+    await s.perimene(`!__v3.kamera.katastasi().kateythynsi.every(v => Math.abs(Math.abs(v) - 1 / Math.sqrt(3)) < 1e-3)`, 'η κάμερα γύρισε', 10_000)
+      .catch(async e => { throw new Error(`${e.message}\nδείκτης: ${(await s.trexe('return __deiktis;')).join(' · ')}`); });
+    await yp(900);
     const r = await k();
     assert.ok(!isometriki(r.kateythynsi), 'γύρισε'); assert.ok(Math.abs(r.ypsos - z2.ypsos) < 1e-6, 'ίδια κλίμακα');
     assert.ok(r.bcf.orthogonal_camera && Math.abs(r.bcf.orthogonal_camera.view_to_world_scale - r.ypsos) < 1e-9);
