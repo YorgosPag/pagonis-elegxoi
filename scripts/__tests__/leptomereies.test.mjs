@@ -21,7 +21,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><text>Λεπτομέρεια δοκιμής</text></svg>';
 const IFC = { a: 'a'.repeat(64), b: 'b'.repeat(64), palio: '0'.repeat(64) };
 const kataskevi = (alla = {}) => ({ synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: ['1', '2'], thesi: 'εξωτερικός τοίχος, άξονας 3',
-  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, ...alla });
+  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, ...alla });
 const lept = (id, k = {}, alla = {}) => ({ id, eidos: EIDOS_KATASKEVIS, kodikos: `DOK-${id}`, onoma: `Δοκιμή ${id}`, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: null, arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: kataskevi(k), ...alla });
 const leipei = (id, k = {}) => lept(id, { montela: [], thesi: null, apotypoma: null, ...k }, { katastasi: 'leipei', anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null });
@@ -522,7 +522,7 @@ test('σελίδα: ίδια ids με τα σχέδια άδειας, ίδιος
   assert.match(html, /<body data-selida="leptomereies"/);
   assert.match(html, /<script type="module" src="sxedia-fortotis\.js"><\/script>/);
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son[a-z]+=|<iframe|<object|<embed/i);
-  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-omades.js', 'leptomereies-simansi.js', 'leptomereies-pdf.js']) {
+  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-omades.js', 'leptomereies-plirofories.js', 'leptomereies-simansi.js', 'leptomereies-stoixeia.js', 'leptomereies-pdf.js']) {
     const k = ana(`public/${a}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
     assert.doesNotMatch(k, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|document\.write|createContextualFragment/, a);
   }
