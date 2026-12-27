@@ -107,7 +107,7 @@ WaterTight: ['Στεγανό', ''], Roof: ['Δώμα', ''], NumberOfRiser: ['Α�
   GrossCeilingArea: ['Μικτό εμβαδό οροφής', 'm²'], NetCeilingArea: ['Καθαρό εμβαδό οροφής', 'm²'], GrossFloorArea: ['Μικτό εμβαδό δαπέδου', 'm²'],
   NetFloorArea: ['Καθαρό εμβαδό δαπέδου', 'm²'], GrossWallArea: ['Μικτό εμβαδό τοίχων', 'm²'], NetWallArea: ['Καθαρό εμβαδό τοίχων', 'm²'],
   GrossVolume: ['Μικτός όγκος', 'm³'], NetVolume: ['Καθαρός όγκος', 'm³'], Volume: ['Όγκος', 'm³'], GrossWeight: ['Μικτό βάρος', 'kg'], NetWeight: ['Καθαρό βάρος', 'kg'],
-  GrossCrossSectionArea: ['Μικτό εμβαδό διατομής', 'm²'], UndisturbedVolume: ['Όγκος φυσικού εδάφους', 'm³'], LooseVolume: ['Όγκος χαλαρός', 'm³'], CompactedVolume: ['Όγκος συμπυκνωμένος', 'm³'],
+  GrossCrossSectionArea: ['Μικτό εμβαδό διατομής', 'm²'], NetCrossSectionArea: ['Καθαρό εμβαδό διατομής', 'm²'], UndisturbedVolume: ['Όγκος φυσικού εδάφους', 'm³'], LooseVolume: ['Όγκος χαλαρός', 'm³'], CompactedVolume: ['Όγκος συμπυκνωμένος', 'm³'],
   Count: ['Πλήθος', 'τεμ.'], ClearHeight: ['Καθαρό ύψος', 'm'], ClearWidth: ['Καθαρό πλάτος', 'm'], FinishCeilingHeight: ['Ύψος τελικής οροφής', 'm'], FinishFloorHeight: ['Ύψος τελικού δαπέδου', 'm'],
 });
 

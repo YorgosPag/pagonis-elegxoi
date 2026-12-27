@@ -9,7 +9,7 @@ export const OMADES_DIKTYON = Object.freeze({
 
 /** Κατάληξη πεδίου → μονάδα. Η μεγαλύτερη κατάληξη πρώτη. */
 const KATALIKSEIS = Object.freeze([
-  ['_moires', '°'], ['_l_s', 'l/s'], ['_m_s', 'm/s'], ['_kVA', 'kVA'], ['_pct', '%'], ['_mm', 'χιλ.'], ['_cm', 'εκ.'], ['_m3', 'μ³'], ['_m2', 'μ²'],
+  ['_moires', '°'], ['_l_s', 'l/s'], ['_m_s', 'm/s'], ['_kVA', 'kVA'], ['_pct', '%'], ['_mm2', 'χιλ²'], ['_mm', 'χιλ.'], ['_cm', 'εκ.'], ['_m3', 'μ³'], ['_m2', 'μ²'],
   ['_mA', 'mA'], ['_lm', 'lm'], ['_lx', 'lx'], ['_m', 'μ.'], ['_W', 'W'], ['_A', 'A'], ['_K', 'K'],
 ]);
 
@@ -30,13 +30,19 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Plirosi_paroxis: ['Πλήρωση παροχής', '%', 100], Vathos_rois_m: ['Βάθος ροής'], Vroxi: ['Βροχόπτωση'], Vroxi_aixmis_l_s: ['Παροχή αιχμής βροχής'],
   Emvadon_pou_pianei_m2: ['Επιφάνεια απορροής'], Metavasi: ['Μετάβαση διατομής'], Metakinisi: ['Απόσταση από τη μελέτη'], Efedriko_reuma: ['Εφεδρικό ρεύμα'],
   Plithos: ['Πλήθος'], Manometriko_m: ['Μανομετρικό ύψος'], Fortio: ['Κατηγορία φορτίου'], Pyrofragi: ['Πυροφραγή'], Dielefsi: ['Διέλευση'],
-  Trypa_mm: ['Τρύπα'], Ypsos_apomonosis_mm: ['Ύψος απομόνωσης'], Ammopagida_m: ['Αμμοπαγίδα'], Anypsosi_membranis_m: ['Ανύψωση μεμβράνης'],
+  Trypa_mm: ['Τρύπα'], Eidos: ['Είδος'], Grammi: ['Γραμμή'], Ypodoxeas: ['Υποδοχέας'], Ypo_piesi: ['Υπό πίεση'], Protypo: ['Πρότυπο'], Eleytheros_xoros: ['Ελεύθερος χώρος'],
+  Qs_l_s: ['Παροχή λυμάτων Qs'], Qp_l_s: ['Παροχή άντλησης Qp'], Plirosi_Qs_syn_Qp: ['Πλήρωση παροχής, Qs και Qp', '%', 100], Paroxi_antlias_l_s: ['Παροχή αντλίας'],
+  Ptosi_mm: ['Πτώση'], Anoigma_mm: ['Άνοιγμα'], Anoigma_min_mm2: ['Ελάχιστο άνοιγμα'], Esoteriko_m: ['Εσωτερικές διαστάσεις'], Skalopatia: ['Σκαλοπάτια'],
+  Dapedo: ['Δάπεδο'], Dromos: ['Δρόμος'], Apostasi_apo_osmopagida_m: ['Απόσταση από την οσμοπαγίδα'], Ypsos_apomonosis_mm: ['Ύψος απομόνωσης'], Ammopagida_m: ['Αμμοπαγίδα'], Anypsosi_membranis_m: ['Ανύψωση μεμβράνης'],
   Pano_apo_stegi_m: ['Πάνω από τη στέγη'], Perithorio_os_sxara_m: ['Περιθώριο ως τη σχάρα'], Yperypsosi_cm: ['Υπερύψωση'],
   // στάθμες
   Ano_akro_m: ['Στάθμη πάνω άκρου'], Kato_akro_m: ['Στάθμη κάτω άκρου'], Pythmenas_ananti_m: ['Πυθμένας ανάντη'], Pythmenas_katanti_m: ['Πυθμένας κατάντη'],
   Pythmenas_apolyto_m: ['Απόλυτη στάθμη πυθμένα'], Pythmenas_montelou_m: ['Στάθμη πυθμένα στο μοντέλο'], Stathmi_ano_m: ['Πάνω στάθμη'], Stathmi_pano_m: ['Πάνω στάθμη'],
   Stathmi_kato_m: ['Κάτω στάθμη'], Stathmi_apolixis_m: ['Στάθμη απόληξης'], Stathmi_pythmena_m: ['Στάθμη πυθμένα'], Stathmi_rois_m: ['Στάθμη ροής'],
   Stathmi_skepis_m: ['Στάθμη καλύμματος'], Stathmi_yperypsosis_m: ['Στάθμη υπερύψωσης'], Koryfi_thilias_m: ['Κορυφή θηλιάς'],
+  Stathmi_nerou_m: ['Στάθμη νερού'], Stathmi_kalymmatos_m: ['Στάθμη καλύμματος'], Stathmi_kalymmatos_apolyti_m: ['Απόλυτη στάθμη καλύμματος'],
+  Pythmenas_eisodou_m: ['Πυθμένας εισόδου'], Pythmenas_exodou_m: ['Πυθμένας εξόδου'], Pythmenas_exodou_apolytos_m: ['Απόλυτη στάθμη πυθμένα εξόδου'],
+  Vathos_roi_m: ['Βάθος ροής'], Vathos_pythmena_paradoxi_m: ['Βάθος πυθμένα, παραδοχή'], Axonas_m: ['Στάθμη άξονα'], Axonas_apolytos_m: ['Απόλυτη στάθμη άξονα'],
   // διαστάσεις
   Platos_m: ['Πλάτος'], Platos_cm: ['Πλάτος'], Vathos_m: ['Βάθος'], Vathos_cm: ['Βάθος'], Vathos_megisto_m: ['Μέγιστο βάθος'], Vathos_meso_m: ['Μέσο βάθος'],
   Vathos_elaxisto_m: ['Ελάχιστο βάθος'], Vathos_apo_fysiko_megisto_m: ['Μέγιστο βάθος από φυσικό έδαφος'], Ypsos_m: ['Ύψος'], Ypsos_kentrou_m: ['Ύψος κέντρου'],

@@ -6,6 +6,7 @@ import './v3_three.mjs';
 const { dilosePaketo, stoixeioPaketou } = await import('../../public/v3/mitroo_paketon.js');
 const { morfiMeMonada, pinakasPaketou } = await import('../../public/v3/idiotites_paketou.js');
 const { idiotitesDedomena } = await import('../../public/v3/idiotites_dedomena.js');
+const { monadaDiktyou } = await import('../../public/v3/onomata_diktyon.js');
 const { onomaKlasis, onomataPinaka } = await import('../../public/v3/onomata_ifc.js');
 
 const G = n => `1${String(n).padStart(3, '0')}BBBBBBBBBBBBBBBBBB`;
@@ -91,6 +92,10 @@ test('τεχνικά πεδία: κρυμμένα, και φαίνονται ό�
 test('τιμές με μονάδα: στρογγύλεμα, μικροί αριθμοί, κείμενο, κενό', () => {
   for (const [v, m, s, t] of [[1.23456, 'μ.', 1, `1,235${NB}μ.`], [0.0095033, 'μ²', 1, `0,0095${NB}μ²`], [0, 'μ.', 1, `0${NB}μ.`], [-3.15, 'μ.', 1, `−3,15${NB}μ.`], [0.811, '%', 100, `81,1${NB}%`],
     [45, '°', 1, '45°'], ['16', 'A', 1, `16${NB}A`], ['θέση 3', 'μ.', 1, 'θέση 3'], ['16', '', 1, '16'], [null, 'μ.', 1, '—'], [true, 'μ.', 1, 'Ναι']]) assert.equal(morfiMeMonada(v, m, s), t);
+});
+
+test('μονάδα από την κατάληξη: το mm² δεν διαβάζεται ως m² ή mm', () => {
+  assert.deepEqual(['Anoigma_min_mm2', 'Neo_m2', 'Neo_mm', 'Paroxi_antlias_l_s', 'Neo'].map(k => monadaDiktyou(k)[0]), ['χιλ²', 'μ²', 'χιλ.', 'l/s', '']);
 });
 
 test('ονόματα κλάσεων δικτύου και εκσκαφών', () => {
