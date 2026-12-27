@@ -30,7 +30,7 @@ function selida() {
       info = keno, header = keno, overview = keno, totals = keno, save = keno, pressAll = keno, pes = keno, select = keno;
     const allLayers = () => [], drawLayer = () => '', V3 = {sync: () => { x.sync++; }}, sioph = f => f();
     const v3 = {on: (g, f) => { x[g] = f; }, opsi: {anoixe: async () => ({ok: true})}, epilogi: {polla: () => { x.polla++; }}, stoixeia: () => ({})};
-    const flo = () => null, fid = () => String(st.f), perioxesKatopsis = () => [], SO = {orofosKatopsis: f => +f, perioxesGiaEpilogi: () => []};
+    const ANT = {seKatopsi: id => +id}, titlos = keno, perioxesKatopsis = () => [], SO = {perioxesGiaEpilogi: () => []};
     ${kommati('function draw() {', 'function notes() {')}
     ${kommati('function all() {', '// ---')}
     ${kommati('let vb = [0, 0, 1, 1];', 'const toSvg')}
