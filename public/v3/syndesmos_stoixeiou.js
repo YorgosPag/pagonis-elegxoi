@@ -4,19 +4,20 @@
 // Όρος v3: κανένα DOM και τίποτα καθολικό εδώ· το hash δίνεται από έξω.
 const ONOMA = 'stoixeio';
 const GLOBAL_ID = /^[0-3][0-9A-Za-z_$]{21}$/;   // buildingSMART: 22 χαρακτήρες, ο πρώτος 0 έως 3· μπορεί να έχει $ και _
+export const einaiGlobalId = g => typeof g === 'string' && GLOBAL_ID.test(g);
 /** Πόσα στοιχεία το πολύ σε έναν σύνδεσμο (χωρίς πηγή: μένει κάτω από τους 2000 χαρακτήρες που δέχεται κάθε browser). */
 export const ORIO_STOIXEION = 60;
 
 export const MINIMATA = Object.freeze({
   akyros: 'Ο σύνδεσμος δεν δείχνει έγκυρο στοιχείο του 3D.',
-  kanena: 'Το στοιχείο δεν βρέθηκε στο 3D. Το μοντέλο μπορεί να άλλαξε από τότε που βγήκε ο σύνδεσμος.',
+  kanena: 'Δεν υπάρχει ακόμη στο 3D της σελίδας. Ο σύνδεσμος βγήκε από άλλη έκδοση του μοντέλου.',
   merika: (n, ola) => `Βρέθηκαν ${n} από τα ${ola} στοιχεία. Τα υπόλοιπα δεν υπάρχουν σε αυτό το μοντέλο.`,
   sfalma: 'Το 3D δεν φόρτωσε ολόκληρο, οπότε το στοιχείο δεν βρέθηκε. Δοκίμασε ανανέωση.',
 });
 
 /** Ο σύνδεσμος προς το 3D της σελίδας ελέγχων για τα στοιχεία `gids`, ή null όταν κανένα δεν είναι έγκυρο. */
 export function ftiaxeSyndesmoStoixeiou(ergo, gids) {
-  const l = [...new Set(gids)].filter(g => typeof g === 'string' && GLOBAL_ID.test(g)).slice(0, ORIO_STOIXEION);
+  const l = [...new Set(gids)].filter(einaiGlobalId).slice(0, ORIO_STOIXEION);
   if (!l.length) return null;
   return `/?${new URLSearchParams({ ergo, provoli: '3d' })}#${ONOMA}=${l.map(encodeURIComponent).join(',')}`;
 }
@@ -25,7 +26,7 @@ export function ftiaxeSyndesmoStoixeiou(ergo, gids) {
 export function diavaseSyndesmoStoixeiou(hash) {
   if (typeof hash !== 'string') return null;
   const t = new URLSearchParams(hash.replace(/^#/, '')).get(ONOMA);
-  return t === null ? null : [...new Set(t.split(','))].filter(g => GLOBAL_ID.test(g)).slice(0, ORIO_STOIXEION);
+  return t === null ? null : [...new Set(t.split(','))].filter(einaiGlobalId).slice(0, ORIO_STOIXEION);
 }
 
 /**

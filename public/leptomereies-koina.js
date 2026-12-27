@@ -5,7 +5,10 @@
 // kataskevi: { synergeia: [κλειδιά], katigoria, ktiria: ['Α', …], orofoi: ['-1', '0', '1', …, 'st'] (κενό = όλοι), thesi,
 //              montela: [{ ktirio, arxeio, sha256 }] (από ποιο IFC βγήκε, ίδιο σχήμα με το pigi.ktiria του 3D, ADR-0026),
 //              kokkina: null = δεν ξέρουμε | [{ poios: ποιος απαντά ή null, plithos }] (οι κόκκινες σημειώσεις του φύλλου),
+//              sto3d: [] = χωρίς σύνδεσμο | [{ ktirio, orofos: '1' ή null, stoixeia: [GlobalId του IFC] }] (πού δείχνει το φύλλο στο 3D),
 //              egkrisi: null | { onoma, imerominia, sha256, kodikos, anatheorisi, ktiria, orofoi, thesi, klimaka } }
+
+import { ORIO_STOIXEION, einaiGlobalId } from './v3/syndesmos_stoixeiou.js';
 
 /** Είδος σχεδίου που υπάρχει μόνο για τα συνεργεία: δεν είναι μέρος της άδειας και δεν φαίνεται στα «Σχέδια άδειας». */
 export const EIDOS_KATASKEVIS = 'kataskevi';
@@ -110,6 +113,9 @@ const egkyraMontela = l => Array.isArray(l) && l.length > 0 && l.every(m => keim
   && new Set(l.map(m => m.ktirio)).size === l.length;
 /** Κόκκινες σημειώσεις ανά άτομο που τις απαντά: κάθε ένας μία φορά, και μία εγγραφή για όσες δεν έχει οριστεί ποιος (null). */
 const egkyraKokkina = l => lista(l.map(k => k?.poios), v => v === null || keimeno(v, 60)) && l.every(k => Number.isInteger(k.plithos) && k.plithos > 0);
+/** Τα μέρη που δείχνει το φύλλο στο 3D: κάθε κτίριο και όροφος μία φορά, με στοιχεία που διαλέγει ένας σύνδεσμος μαζί. */
+const egkyraSto3d = (l, ktiria) => lista(l.map(m => `${m?.ktirio}/${m?.orofos ?? ''}`), () => true) && l.every(m => Array.isArray(ktiria) && ktiria.includes(m?.ktirio)
+  && (m.orofos == null || (typeof m.orofos === 'string' && OROFOS.test(m.orofos))) && lista(m.stoixeia, einaiGlobalId) && m.stoixeia.length > 0 && m.stoixeia.length <= ORIO_STOIXEION);
 const montelo = ({ ktirio, arxeio, sha256, ekdosi }) => ({ ktirio, arxeio, sha256, ...(ekdosi && { ekdosi }) });
 const idiaKtiria = (a, b) => egkyraMontela(a) && egkyraMontela(b) && kleidiTimis(a.map(m => m.ktirio)) === kleidiTimis(b.map(m => m.ktirio));
 
@@ -170,7 +176,7 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   if (typeof k !== 'object' || Array.isArray(k)) { lathos('kataskevi: δεν είναι αντικείμενο'); return null; }
   const leipei = s.katastasi === 'leipei', e = { synergeia: k.synergeia, katigoria: k.katigoria, ktiria: k.ktiria,
     orofoi: k.orofoi ?? [], thesi: k.thesi ?? null, montela: k.montela ?? [], apotypoma: k.apotypoma ?? null, egkrisi: null,
-    kokkina: k.kokkina ?? null };
+    kokkina: k.kokkina ?? null, sto3d: k.sto3d ?? [] };
   const gnosto = pinakas => v => typeof v === 'string' && Object.hasOwn(pinakas, v);
   if (!lista(e.synergeia, gnosto(SYNERGEIA)) || !e.synergeia.length) lathos(`kataskevi.synergeia: θέλει λίστα από τα ${Object.keys(SYNERGEIA).join(', ')}`);
   if (!gnosto(KATIGORIES)(e.katigoria)) lathos(`kataskevi.katigoria: θέλει ένα από τα ${Object.keys(KATIGORIES).join(', ')}`);
@@ -195,6 +201,10 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
     lathosEgkrisis(`kataskevi.kokkina: ${leipei ? 'σχέδιο που λείπει δεν έχει κόκκινες σημειώσεις' : 'θέλει null ή λίστα από { poios: κείμενο έως 60 ή null, plithos: ακέραιος από 1 }, κάθε poios μία φορά'}`);
     e.kokkina = null;
   } else if (e.kokkina) e.kokkina = e.kokkina.map(({ poios, plithos }) => ({ poios, plithos }));
+  if (!Array.isArray(e.sto3d) || (leipei && e.sto3d.length) || !egkyraSto3d(e.sto3d, e.ktiria)) {   // πληροφορία, όπως το kokkina: το φύλλο μένει χωρίς σύνδεσμο
+    lathosEgkrisis(`kataskevi.sto3d: ${leipei ? 'σχέδιο που λείπει δεν δείχνει στο 3D' : `θέλει λίστα από { ktirio: ένα από τα ktiria, orofos: -1, 0, 1, …, st ή null, stoixeia: 1 έως ${ORIO_STOIXEION} GlobalId }, κάθε κτίριο και όροφο μία φορά`}`);
+    e.sto3d = [];
+  } else e.sto3d = e.sto3d.map(({ ktirio, orofos = null, stoixeia }) => ({ ktirio, orofos, stoixeia: [...stoixeia] }));
   const egkrisi = k.egkrisi ?? null;
   if (leipei) {
     if (egkrisi !== null) lathosEgkrisis('kataskevi.egkrisi: σχέδιο που λείπει δεν εγκρίνεται');

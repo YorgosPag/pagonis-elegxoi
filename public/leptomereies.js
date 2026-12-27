@@ -10,6 +10,7 @@ import { katastasiFyllou } from './leptomereies-simansi.js';
 import { pliroforiesFyllou } from './leptomereies-stoixeia.js';
 import { ENTOLES_SXEDION, grammi, lexiko, simataKataskevis, st } from './sxedia.js';
 import { tisKataskevis } from './sxedia-koina.js';
+import { ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
 
 const { compare } = new Intl.Collator('el', { numeric: true });
 
@@ -209,11 +210,27 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
   };
 }
 
-/** Ο τίτλος, τα σήματα και τα στοιχεία της ανοιχτής λεπτομέρειας, πάνω από το φύλλο. */
-export function titlosLeptomereias(riza, s, montelo = null) {
+/** Τα κουμπιά προς το 3D, ένα για κάθε κτίριο και όροφο που δείχνει το φύλλο. → στοιχείο, ή null όταν το ευρετήριο δεν δίνει στοιχεία */
+function sto3d(doc, s, ergo) {
+  const meri = ergo ? s.kataskevi.sto3d ?? [] : [];
+  if (!meri.length) return null;
+  const e = st(doc, 'div', 'lp-sto3d');
+  for (const { ktirio, orofos, stoixeia } of meri) {
+    const pou = [`Κτίριο ${ktirio}`, orofos !== null && onomaOrofou(orofos)].filter(Boolean).join(', ');
+    const a = st(doc, 'a', 'k-btn k-btn--pykno', meri.length === 1 ? 'Δείξ’ το στο 3D' : `Στο 3D: ${pou}`);
+    a.href = ftiaxeSyndesmoStoixeiou(ergo, stoixeia);
+    if (meri.length === 1) a.title = pou;
+    e.append(a);
+  }
+  return e;
+}
+
+/** Ο τίτλος, τα σήματα και τα στοιχεία της ανοιχτής λεπτομέρειας, πάνω από το φύλλο· ergo: για τα κουμπιά προς το 3D. */
+export function titlosLeptomereias(riza, s, montelo = null, ergo = null) {
   const doc = riza.ownerDocument;
   if (!s) { riza.replaceChildren(); return; }
-  riza.replaceChildren(st(doc, 'h1', null, [s.kodikos, s.anatheorisi, s.onoma].filter(Boolean).join(' · ')), simata(doc, s, montelo, true), lexiko(doc, stoixeiaLeptomereias(s, true)));
+  riza.replaceChildren(st(doc, 'h1', null, [s.kodikos, s.anatheorisi, s.onoma].filter(Boolean).join(' · ')), simata(doc, s, montelo, true),
+    ...[sto3d(doc, s, ergo)].filter(Boolean), lexiko(doc, stoixeiaLeptomereias(s, true)));
 }
 
 const PALIO = 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ', ANEPIVEVAIOTO = 'ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ';

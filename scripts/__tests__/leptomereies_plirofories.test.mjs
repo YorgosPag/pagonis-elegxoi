@@ -9,6 +9,8 @@ import { daktylioi, grammesStoixeiou, INFO_MS, pliroforiesFyllou, simeioMesa, st
 import { aitiaArnisisKataskevis } from '../../public/leptomereies-koina.js';
 import { aitiaArnisisSvg, elegxosIndex } from '../../public/sxedia-koina.js';
 import { INFO_MS as INFO_MS_KATOPSIS } from '../../public/v3/perasma_katopsis.js';
+import { ftiaxeSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
+import { gid } from './statika_fantastika.mjs';
 
 const ana = p => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const SHA = 'a'.repeat(64);
@@ -276,14 +278,14 @@ test('μεμβράνη γύρω από κολόνα είναι λεπτή, κα�
 });
 
 /** Φύλλο 420 × 297 σε 840 × 594 px, δηλαδή 2 px ανά mm, με την πάνω αριστερή γωνία του στο (100, 100) της οθόνης. */
-function stiseFyllo(t) {
+function stiseFyllo(t, epiloges) {
   const o = eggrafo(t), skini = o.doc.createElement('div'), img = o.doc.createElement('img');
   o.doc.body.append(skini);
   skini.append(img);
   skini.setAttribute('aria-label', 'Φύλλο.');
   skini.r = [100, 100, 900, 650]; img.r = [100, 100, 840, 594];
   Object.assign(img.style, { left: '0px', top: '0px', width: '840px', height: '594px' });
-  const I = pliroforiesFyllou(skini, img), etiketa = () => o.doc.body.children.find(e => /lp-ypodeixi/.test(e.className));
+  const I = pliroforiesFyllou(skini, img, epiloges), etiketa = () => o.doc.body.children.find(e => /lp-ypodeixi/.test(e.className));
   const se = (x, y) => ({ clientX: 100 + 2 * x, clientY: 100 + 2 * y });
   return { ...o, skini, img, I, se, tonismos: () => { const e = skini.children.find(x => x.tagName === 'svg'); return e && e.style.display !== 'none' ? e : null; },
     etiketa, leei: () => { const e = etiketa(); return e && !e.hidden ? e.children.map(c => c.textContent) : null; },
@@ -409,6 +411,46 @@ test('σχέδιο με πληκτρολόγιο: τελεία και κόμμα
   assert.equal(s.leei(), null);
   s.skini.r = [100, 100, 900, 250];   // φαίνονται μόνο τα πάνω 125 mm: η πλάκα είναι έξω
   assert.deepEqual([pata('.')[0], s.leei().at(-1)], ['Τοίχος δοκιμής', '1 από 2']);
+});
+
+// ---------- στοιχείο που ανοίγει στο 3D ----------
+test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δάχτυλο και πληκτρολόγιο· χωρίς GlobalId, ή άκυρο, δεν πατιέται', t => {
+  const pige = [], s = stiseFyllo(t, { ergo: 'dokimi', pigaine: (...a) => pige.push(a) }), G = gid(7), href = ftiaxeSyndesmoStoixeiou('dokimi', [G]);
+  const me = (x, y, tropos, { dx = 0, ...alla } = {}) => {
+    const p = { pointerType: tropos, button: 0, pointerId: 1, isPrimary: true, ...s.se(x, y), ...alla };
+    s.symvan(s.skini, 'pointerdown', p); s.symvan(s.skini, 'pointerup', { ...p, clientX: p.clientX + dx, timeStamp: 90 });
+    return pige.splice(0);
+  };
+  s.I.fyllo(svg(TOIXOS.replace('<path ', `<path data-ifc="${G}" `), MEMVRANI, PLAKA.replace(/data-ifc="[^"]*"/, 'data-ifc="οχι-guid"')));
+  assert.match(s.skini.attrs['aria-label'], /Enter: το στοιχείο στο 3D/);
+  s.pontiki(120, 100); s.perase(INFO_MS);
+  assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().at(-1)], ['', 'Κλικ: δείξ’ το στο 3D']);
+  assert.deepEqual(me(120, 100, 'mouse'), [[href, false]]);
+  assert.deepEqual(me(120, 100, 'mouse', { ctrlKey: true }), [[href, true]], 'Ctrl: νέα καρτέλα');
+  assert.deepEqual([me(120, 100, 'mouse', { dx: 20 }), me(120, 100, 'mouse', { button: 2 }), me(30, 215, 'mouse'), me(400, 10, 'mouse')], [[], [], [], []], 'σύρσιμο, δεξί κλικ, άκυρο GlobalId, κενό');
+  s.pontiki(30, 215); s.perase(KLEISIMO_MS); s.perase(INFO_MS);
+  assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().some(x => /3D/.test(x))], [undefined, false]);
+
+  s.symvan(s.doc.documentElement, 'pointerleave');
+  assert.deepEqual([me(120, 100, 'touch'), s.leei().at(-1)], [[], 'Πάτα ξανά: δείξ’ το στο 3D'], 'το πρώτο χτύπημα λέει τι είναι');
+  assert.deepEqual(me(120, 100, 'touch'), [[href, false]]);
+  assert.deepEqual([me(30, 215, 'touch'), me(30, 215, 'touch')], [[], []]);
+
+  s.symvan(s.doc.body, 'pointerdown');
+  const pata = key => { const e = s.symvan(s.skini, 'keydown', { key }); return [!!e.stamatise, pige.splice(0)]; };
+  assert.deepEqual(pata('Enter'), [false, []], 'χωρίς επιλεγμένο στοιχείο το Enter δεν κάνει τίποτα');
+  pata('.');
+  assert.ok(s.leei().includes('Enter: δείξ’ το στο 3D'));
+  assert.deepEqual(pata('Enter'), [true, [[href, false]]]);
+  pata('.');
+  assert.deepEqual(pata('Enter'), [false, []], 'η μεμβράνη δεν έχει GlobalId');
+});
+
+test('χωρίς έργο δεν υπάρχει σύνδεσμος: το φύλλο δείχνει μόνο ονόματα', t => {
+  const s = stiseFyllo(t);
+  s.I.fyllo(svg(TOIXOS.replace('<path ', `<path data-ifc="${gid(7)}" `)));
+  s.pontiki(120, 100); s.perase(INFO_MS);
+  assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().some(x => /3D/.test(x))], [undefined, false]);
 });
 
 // ---------- σελίδα ----------

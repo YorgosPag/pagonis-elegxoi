@@ -6,8 +6,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { PROEPILOGI } from '../../public/proepilogi.js';
+import { ftiaxeSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { gid } from './statika_fantastika.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
 const HTML = readFileSync(`${PUBLIC}/leptomereies.html`, 'utf8');
@@ -737,9 +739,9 @@ test('DWG που αργεί: μία λήψη όσα πατήματα κι αν �
 }));
 
 test('πληροφορίες στο πέρασμα του δείκτη: πάνω στο σχέδιο και στη λίστα, με ποντίκι και πληκτρολόγιο, χωρίς λήψη και χωρίς ίχνος στο χαρτί', EPILOGES, async () => {
-  const me = SVG.replace('<g stroke="black"', '<path data-onoma="Τοίχος δοκιμής" data-paxos="250" d="M155 60L215 60L215 210L155 210Z" fill="#ddd"/><g stroke="black"');
+  const me = SVG.replace('<g stroke="black"', `<path data-onoma="Τοίχος δοκιμής" data-paxos="250" data-ifc="${gid(7)}" d="M155 60L215 60L215 210L155 210Z" fill="#ddd"/><g stroke="black"`);
   assert.notEqual(me, SVG);
-  const alla = [{ sha256: sha(me), bytes: Buffer.byteLength(me) }, { apotypoma: sha(me), kokkina: [{ poios: 'Στατικός', plithos: 3 }] }];
+  const alla = [{ sha256: sha(me), bytes: Buffer.byteLength(me) }, { apotypoma: sha(me), kokkina: [{ poios: 'Στατικός', plithos: 3 }], sto3d: [{ ktirio: 'Α', orofos: '1', stoixeia: [gid(7), gid(8)] }] }];
   const sxedia = [lept('t1', 'Τοίχος δοκιμής ένα', ['ktistes'], 'toixoi', 'Α', ...alla), lept('t2', 'Τοίχος δοκιμής δύο', ['ktistes'], 'toixoi', 'Α', ...alla)];
   const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`, json = JSON.stringify({ v: 1, sxedia });
   vasi[`${D}/index`] = { sha: sha(json), json };
@@ -756,7 +758,7 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     const [x, y] = await s.trexe(`const r = document.getElementById('fyllo').getBoundingClientRect(); return [r.left + r.width * 213 / 420, r.top + r.height * 130 / 297];`);   // λίγο πριν από τη δεξιά άκρη του
     await pontiki(x, y);
     await s.perimene(anoixto('.lp-ypodeixi'), 'το όνομα του στοιχείου');
-    assert.deepEqual(await s.trexe(`return [...document.querySelector('.lp-ypodeixi').children].map(e => e.textContent);`), ['Τοίχος δοκιμής', 'Πάχος 250 mm']);
+    assert.deepEqual(await s.trexe(`return [...document.querySelector('.lp-ypodeixi').children].map(e => e.textContent);`), ['Τοίχος δοκιμής', 'Πάχος 250 mm', `IFC ${gid(7)}`, 'Κλικ: δείξ’ το στο 3D']);
     assert.deepEqual(await s.trexe(`const k = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
       return [k('.lp-tonismos').join() === k('#fyllo').join(), document.querySelectorAll('#skini path[data-onoma]').length];`), [true, 0], 'ο τονισμός ακριβώς πάνω στην εικόνα, και το SVG έξω από τη σελίδα');
     const [ex, ey] = await s.trexe(`const r = document.querySelector('.lp-ypodeixi').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];`);
@@ -783,5 +785,13 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     assert.deepEqual(await s.trexe(`return [document.activeElement.getAttribute('aria-describedby'), document.querySelector('.lp-parathyro b').textContent];`), ['lp-parathyro', 'DOK-T1']);
     await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
     assert.deepEqual(await s.trexe(`return ['.lp-ypodeixi', '.lp-tonismos', '.lp-parathyro'].map(q => getComputedStyle(document.querySelector(q)).display);`), ['none', 'none', 'none']);
+    await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+
+    // προς το 3D: το κουμπί του φύλλου με όλα του τα στοιχεία, και αληθινό κλικ πάνω στον τοίχο με το δικό του
+    assert.equal(await s.trexe(`return document.querySelector('.lp-sto3d a').getAttribute('href');`), ftiaxeSyndesmoStoixeiou(PROEPILOGI, [gid(7), gid(8)]));
+    await pontiki(x, y);
+    await s.perimene(`getComputedStyle(document.getElementById('skini')).cursor === 'pointer'`, 'ο δείκτης δείχνει ότι πατιέται');
+    for (const type of ['mousePressed', 'mouseReleased']) await s.cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+    await s.perimene(`location.pathname === '/' && location.hash.startsWith('#stoixeio=')`, 'το 3D με το στοιχείο');
   } finally { await s.kleise(); }
 });

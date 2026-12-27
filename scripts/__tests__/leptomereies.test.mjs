@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron } from '../../public/leptomereies.js';
+import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron, titlosLeptomereias } from '../../public/leptomereies.js';
 import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, elegxosKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
 import { kataKodiko, kleistesOmades, omades, omadesAna, OMADES_ANA, plithos } from '../../public/leptomereies-omades.js';
 import { DPI_MEGISTO, megethosEikonas, ORIO_PIXEL } from '../../public/leptomereies-pdf.js';
@@ -14,14 +14,16 @@ import { KATASTASEIS_FYLLOU, KATASTASEIS_MONTELOU, elegxosMontelou, katastasiFyl
 import { ENTOLES_SXEDION, simataKataskevis } from '../../public/sxedia.js';
 import { aitiaArnisisSvg, diastaseisSvg, elegxosIndex, tisAdeias, tisKataskevis } from '../../public/sxedia-koina.js';
 import { pdfMeEikona } from '../../public/v3/exagogi_opsis.js';
+import { ORIO_STOIXEION, ftiaxeSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
 import { etoimase } from '../sxedia.mjs';
+import { gid } from './statika_fantastika.mjs';
 
 const ana = p => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const sha = b => createHash('sha256').update(b).digest('hex');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><text>Λεπτομέρεια δοκιμής</text></svg>';
 const IFC = { a: 'a'.repeat(64), b: 'b'.repeat(64), palio: '0'.repeat(64) };
 const kataskevi = (alla = {}) => ({ synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: ['1', '2'], thesi: 'εξωτερικός τοίχος, άξονας 3',
-  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, ...alla });
+  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, sto3d: [], ...alla });
 const lept = (id, k = {}, alla = {}) => ({ id, eidos: EIDOS_KATASKEVIS, kodikos: `DOK-${id}`, onoma: `Δοκιμή ${id}`, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: null, arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: kataskevi(k), ...alla });
 const leipei = (id, k = {}) => lept(id, { montela: [], thesi: null, apotypoma: null, ...k }, { katastasi: 'leipei', anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null });
@@ -341,6 +343,36 @@ test('φίλτρα: μόνο όσες τιμές υπάρχουν, με σειρ
   assert.deepEqual(f('?f_synergeio=allo&orofos=2'), ['a1', 'b1', 'g1', 'l1'], 'άγνωστη τιμή και ο όροφος άλλης σελίδας δεν κρύβουν τίποτα');
   assert.equal(meFiltra('?ergo=x&f_orofos=9', filtraApo('?f_ktirio=Β&f_q=ab', y)), `?ergo=x&${new URLSearchParams({ f_ktirio: 'Β', f_q: 'ab' })}`);
   assert.deepEqual(['-2', '-1', '0', '3', 'st'].map(onomaOrofou), ['2ο υπόγειο', 'Υπόγειο', 'Ισόγειο', '3ος όροφος', 'Στέγη']);
+});
+
+test('στο 3D, ευρετήριο: προαιρετικό πεδίο· λάθος του σταματά το ανέβασμα, δεν κλείνει τη σελίδα ούτε το φύλλο', () => {
+  const M = { ktirio: 'Α', orofos: '1', stoixeia: [gid(1), gid(2)] };
+  for (const [sto3d, prepei] of [[undefined, []], [null, []], [[], []], [[M], [M]], [[{ ...M, orofos: undefined, allo: 1 }], [{ ...M, orofos: null }]], [[M, { ...M, orofos: '2' }], [M, { ...M, orofos: '2' }]]]) {
+    const { sxedia, lathi } = index(lept('a1', { sto3d }));
+    assert.deepEqual([lathi, sxedia[0].kataskevi.sto3d], [[], prepei]);
+  }
+  for (const sto3d of [{}, 'όλα', [null], [M, M], [{ ...M, ktirio: 'Β' }], [{ ...M, orofos: 1 }], [{ ...M, orofos: 'πρώτος' }], [{ ...M, stoixeia: [] }], [{ ...M, stoixeia: ['x'] }], [{ ...M, stoixeia: [gid(1), gid(1)] }],
+    [{ ...M, stoixeia: Array.from({ length: ORIO_STOIXEION + 1 }, (_, i) => gid(i)) }]]) {
+    const { sxedia, lathi, sxima } = index(lept('a1', { sto3d }));
+    assert.deepEqual([lathi.length, sxima, sxedia[0].kataskevi.sto3d], [1, [], []], JSON.stringify(sto3d));
+    assert.match(lathi[0], /kataskevi\.sto3d/);
+  }
+  assert.match(index(leipei('l1', { sto3d: [M] })).lathi.join(), /που λείπει δεν δείχνει στο 3D/);
+});
+
+test('στο 3D, τίτλος φύλλου: ένα κουμπί, ή ένα για κάθε κτίριο και όροφο· χωρίς στοιχεία κανένα', () => {
+  const syndesmoi = (sto3d, ergo = 'dokimi') => {
+    const riza = pseytikoEggrafo().createElement('div'), s = index(lept('a1', { ktiria: ['Α', 'Β'], montela: ['Α', 'Β'].map(ktirio => ({ ktirio, arxeio: 'd.ifc', sha256: IFC.a })), sto3d }));
+    assert.deepEqual(s.lathi, []);
+    titlosLeptomereias(riza, s.sxedia[0], null, ergo);
+    return ola(riza).filter(e => e.tagName === 'a').map(a => [a.textContent, a.href]);
+  };
+  const A = { ktirio: 'Α', orofos: '1', stoixeia: [gid(1)] }, B = { ktirio: 'Β', orofos: null, stoixeia: [gid(2), gid(3)] }, h = m => ftiaxeSyndesmoStoixeiou('dokimi', m.stoixeia);
+  assert.deepEqual(syndesmoi([A]), [['Δείξ’ το στο 3D', h(A)]]);
+  const dyo = syndesmoi([A, B]);
+  assert.match(dyo[0][0], /^Στο 3D: Κτίριο Α, ./);
+  assert.deepEqual([dyo[0][1], dyo[1]], [h(A), ['Στο 3D: Κτίριο Β', h(B)]]);
+  assert.deepEqual([syndesmoi([]), syndesmoi(undefined), syndesmoi([A], null)], [[], [], []]);
 });
 
 test('κατάλογοι: κάθε συνεργείο και κατηγορία με όνομα, κάθε κατάσταση με λέξεις', () => {

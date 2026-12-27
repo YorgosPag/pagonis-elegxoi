@@ -116,7 +116,7 @@ function kateva(href, onoma) { const a = document.createElement('a'); a.href = h
 /** Η σελίδα μετά τη σύνδεση. E: το ευρετήριο, που ξαναδιαβάζεται όσο η σελίδα μένει ανοιχτή. */
 function stise(db, E) {
   const P = provoleas($('skini'), $('fyllo')), mnimi = new Map(), elegmena = new Map();   // elegmena: όσα της μνήμης πέρασαν τους ελέγχους και φάνηκαν, [τι έλεγε τότε το ευρετήριο, SVG]
-  const plirofories = SELIDA.plirofories?.($('skini'), $('fyllo'));   // τι είναι το στοιχείο κάτω από τον δείκτη, όπου η σελίδα το δείχνει
+  const plirofories = SELIDA.plirofories?.($('skini'), $('fyllo'), { ergo });   // τι είναι το στοιχείο κάτω από τον δείκτη, όπου η σελίδα το δείχνει
   let L, kataId, seira = 0, url = null, kylisi = 0;
   let anoixto = null;                  // { s, montelo, arxiko, f } του φύλλου που φαίνεται
   let apo = E;                         // το ευρετήριο με το οποίο άνοιξε ό,τι φαίνεται
@@ -240,7 +240,7 @@ function stise(db, E) {
     if (id && apoLista) kylisi = window.scrollY;   // στο κινητό η λίστα κρύβεται: η επιστροφή τη βρίσκει εκεί που ήταν
     document.body.dataset.provoli = id ? 'sxedio' : 'lista';
     if (!id && !apoLista) window.scrollTo(0, kylisi);
-    SELIDA.titlosSxediou($('titlos'), s);
+    SELIDA.titlosSxediou($('titlos'), s, null, ergo);
     L.trexon(s?.id ?? null);
     document.title = s ? `${s.kodikos} · ${s.onoma}` : SELIDA.titlos;
     if (!s) { minima(id ? 'Δεν υπάρχει σχέδιο με αυτόν τον κωδικό στο ευρετήριο.' : 'Διάλεξε σχέδιο από τη λίστα.'); return; }
@@ -254,7 +254,7 @@ function stise(db, E) {
       if (aitia) throw new Error(aitia);
       if (s.kataskevi?.apotypoma && await sha256Keimenou(sxedioGiaApotypoma(arxiko, s)) !== s.kataskevi.apotypoma) throw new Error('το αποτύπωμα του σχεδίου δεν είναι αυτό του ευρετηρίου');
       if (afti !== seira) return;
-      if (montelo) SELIDA.titlosSxediou($('titlos'), s, montelo);
+      if (montelo) SELIDA.titlosSxediou($('titlos'), s, montelo, ergo);
       const f = await zografise(s, arxiko, montelo);
       if (afti !== seira) return;
       anoixto = { s, montelo, arxiko, f };
