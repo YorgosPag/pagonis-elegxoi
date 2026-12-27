@@ -31,7 +31,8 @@ function mixani(t, { ploigisi = null, parametroi, meKamera = true, eggrafo = nul
   const a = apodosi(ctx);
   ev.on('apodosi', st => gegonota.push(st));
   ev.on('elafry', on => allages.push(on));
-  const perna = ms => { t.mock.timers.tick(ms); ora += ms; };
+  // σε μικρά βήματα: χρονοδιακόπτης που ξαναστήνεται μέσα στο callback του μετρά από τη δική του ώρα
+  const perna = ms => { for (let m = ms; m > 0; m -= 10) { t.mock.timers.tick(Math.min(10, m)); ora += Math.min(10, m); } };
   const m = {
     ctx, a, gegonota, allages, perna,
     get ora() { return ora; },
@@ -227,7 +228,7 @@ test('στιγμιότυπο (θέμα BCF, εξαγωγή) αμέσως μετ�
   m.kinisi(8, 200);
   m.a.plirisEikona();
   assert.deepEqual(m.katastasi(), PLIRIS);
-  assert.match(readFileSync(join(V3, 'pyrinas.js'), 'utf8'), /ctx\.stigmiotypo = [^;]*plirisEikona/, 'ο πυρήνας το καλεί πριν από κάθε στιγμιότυπο');
+  assert.ok(/ctx\.stigmiotypo = [^;]*plirisEikona/.test(readFileSync(join(V3, 'pyrinas.js'), 'utf8')), 'ο πυρήνας το καλεί πριν από κάθε στιγμιότυπο');
 });
 
 // --- μετρητής

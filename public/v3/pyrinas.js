@@ -25,6 +25,7 @@ import { axones } from './axones.js';
 import { kanavos } from './kanavos.js';
 import { kanonesXromatos } from './kanones_xromatos.js';
 import { apodosi } from './apodosi.js';
+import { PROEPILOGES_PROSTASIAS, analysiKare } from './prostasia_kinisis.js';
 import { realistiki } from './realistiki.js';
 import { STYL, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota } from './styl_provolis.js';
 import { karfitses } from './karfitses.js';
@@ -80,6 +81,8 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   apothiki (null): η τοπική αποθήκη της σελίδας (getItem/setItem, συνήθως localStorage)· τη διαβάζει η κλίμακα για τη
  *     βαθμονόμηση της οθόνης (ΚΑΤ-ΚΛΙΜ, klimaka_3d.js)· χωρίς αυτή η ένδειξη μένει «≈ 1:N»
  *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
+ *   parametroi ({}): σχεδιαστικές τιμές των εργαλείων που αλλάζουν σε αυτή τη σελίδα (ADR-0003· PROEPILOGES_… των ploigisi.js,
+ *     apodosi.js, prostasia_kinisis.js κ.λπ.), π.χ. {analysiKinisi: 0.6}
  */
 // κλειδωμένος δείκτης ⇒ το σταυρόνημα μένει στο κέντρο της οθόνης, άρα η ακτίνα πάει πάντα
 // από το κέντρο του καμβά (NDC (0, 0)), όχι από το clientX/clientY που μένει παγωμένο κατά το κλείδωμα.
@@ -116,7 +119,7 @@ export function dimiourgia(canvas, r = {}) {
 
   const xromaEpilogis = { value: new THREE.Color() };
   const ctx = {
-    THREE, canvas, renderer, scene, kameres: kam, camera: r.provoli === 'prooptiki' ? kam.prooptiki : kam.orthografiki /* η ενεργή: την αλλάζει το ploigisi.js */, ev, r, idx, SEIRA, flo, signal: ak.signal,
+    THREE, canvas, renderer, scene, kameres: kam, camera: r.provoli === 'prooptiki' ? kam.prooptiki : kam.orthografiki /* η ενεργή: την αλλάζει το ploigisi.js */, ev, r, idx, SEIRA, flo, signal: ak.signal, parametroi: r.parametroi,
     FL: new Map(),                 // id → {id, group, meshes, feats, kat, ready}
     xena: new Map(),               // ΜΕΛ-ΕΠΙΛ-02: εγγραφές άλλης πηγής (στρώσεις μελέτης, eggrafi_stroseon.js), ίδια μορφή με το FL
     rec: id => ctx.FL.get(String(id)) ?? ctx.xena.get(String(id)),
@@ -138,26 +141,37 @@ export function dimiourgia(canvas, r = {}) {
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
   let ekkremei = false, katastrafike = false, raf = 0, teleytaioKare = 0;
+  // 3D-ΕΛΑΦ-01: ο σφυγμός (πρώτο rAF μετά από καρέ που δεν ζήτησε άλλο) λέει στο apodosi.js πόσο κράτησε το καρέ και πότε αρχίζει παύση
+  let rafSfygmou = 0, stiKatagrafi = false, neoMegethos = false;
+  const sfygmos = t => { rafSfygmou = 0; if (!katastrafike) ctx.apodosi?.sfygmos?.(t); };
+  ctx.perimeneiKare = () => ekkremei || rafSfygmou !== 0;
+  // το three.js μηδενίζει το info.render σε ΚΑΘΕ render, και ένα καρέ έχει πολλά περάσματα (ταυτότητα, σκιές, τομή, μοντέλο, επικαλύψεις):
+  // το μηδενίζουμε εμείς, μία φορά στην αρχή του καρέ (όπως ορίζει η τεκμηρίωσή του για πολλά περάσματα: WebGLRenderer.info.autoReset)
+  renderer.info.autoReset = false;
   /** kinisi = false (στιγμιότυπο): το καρέ δεν μετρά στις επιδόσεις, αλλιώς πολλά στη σειρά θα έσβηναν τις ακμές. */
   function kare(t, kinisi = true) {
+    if (neoMegethos && kinisi && !katastrafike) megethos();   // πριν από το ekkremei = false: δεν ζητά δεύτερο καρέ
     ekkremei = false; raf = 0;
     if (katastrafike) return;
     let ksana = false;
     for (const f of ctx.proSxediasi) if (f(t)) ksana = true;
     const t0 = performance.now();
+    renderer.info.reset();
     ctx.emfanisi.prinTiSxediasi();
     ctx.idAkmon.sxediase(renderer);   // ποιο στοιχείο φαίνεται σε κάθε pixel, πριν από τις ακμές (akmes_id.js)
     const tomi = ctx.gemisma.sxediase(renderer);
     renderer.autoClear = !tomi;   // με τομή, η οθόνη καθαρίστηκε ήδη και έχει το γέμισμα
     renderer.render(scene, ctx.camera);
     renderer.autoClear = true;
-    const { calls, triangles } = renderer.info.render;
-    const perigramma = ctx.gemisma.metaModelou(renderer);   // ΤΟΜΗ-ISO-01: περίγραμμα και γέμισμα ανοιχτών, πάνω στο μοντέλο
-    ctx.info = { calls: tomi + calls + perigramma, triangles };   // πριν από κύβο / επικάλυψη
+    ctx.gemisma.metaModelou(renderer);   // ΤΟΜΗ-ISO-01: περίγραμμα και γέμισμα ανοιχτών, πάνω στο μοντέλο
     for (const f of ctx.metaSxediasi) f(renderer);
-    if (kinisi) ctx.apodosi?.katagrafi(t, performance.now() - t0);
+    const { calls, triangles } = renderer.info.render;
+    ctx.info = { calls, triangles };   // ΟΛΑ τα περάσματα του καρέ
+    if (kinisi) { stiKatagrafi = true; try { ctx.apodosi?.katagrafi(t, performance.now() - t0); } finally { stiKatagrafi = false; } }
+    else ctx.apodosi?.diakopi?.();   // το στιγμιότυπο κράτησε την οθόνη: δεν είναι καρέ της κίνησης
     teleytaioKare = performance.now();
     if (ksana) ctx.zitaSxediasi();
+    if (kinisi && !ekkremei && !rafSfygmou) rafSfygmou = requestAnimationFrame(sfygmos);
   }
   // 3D-ΑΚΜ-02: δουλειά παρασκηνίου (ομαλή σκίαση) μόνο όταν η εικόνα ηρεμεί: κανένα καρέ για HREMIA_MS. Ένα αδρανές διάστημα
   // ανάμεσα σε καρέ μιας κίνησης δεν φτάνει: ένα μεγάλο πλέγμα θα έριχνε τα καρέ (apodosi: ακμές, ποιότητα σκιών).
@@ -183,11 +197,18 @@ export function dimiourgia(canvas, r = {}) {
   ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; raf = requestAnimationFrame(kare); } };
 
   // --- μέγεθος: ο canvas ορίζεται από τη σελίδα (CSS)· εδώ μόνο ακολουθούμε
+  const { analysiKinisi } = { ...PROEPILOGES_PROSTASIAS, ...r.parametroi };
   function megethos() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 2 || h < 2) return;
-    renderer.setPixelRatio(ctx.elafry ? 1 : pixelRatio());
-    renderer.setSize(w, h, false);
+    // αλλαγή μεγέθους αμέσως μετά τη σχεδίαση θα έσβηνε το καρέ πριν φανεί (κενή οθόνη ως το επόμενο): γίνεται στην αρχή του επόμενου
+    if (stiKatagrafi) { neoMegethos = true; ctx.zitaSxediasi(); return; }
+    neoMegethos = false;
+    const analysi = analysiKare({ elafry: ctx.elafry, pixelRatio: pixelRatio(), analysiKinisi, klimaka: ctx.klimakaAnalysis });
+    if (renderer.getPixelRatio() !== analysi || canvas.width !== Math.floor(w * analysi) || canvas.height !== Math.floor(h * analysi)) {
+      renderer.setPixelRatio(analysi);
+      renderer.setSize(w, h, false);
+    }
     valeAnalogia(kam, w / h);
     ctx.zitaSxediasi();
   }
@@ -423,7 +444,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.apomonosi = () => (apom ||= parathyroApomonosis(v3, { eggrafo: canvas.ownerDocument }));   // lazy: το παράθυρο φτιάχνεται στο πρώτο άνοιγμα
   ctx.apomonose = lista => apomonoseEpilogis(Array.isArray(lista) ? lista : ctx.epilogi.api.epilegmena(), { parathyro: ctx.apomonosi, minima: ctx.minima });
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
-  ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => apotypose(ctx, () => kare(performance.now(), false), typos, klimaka);
+  ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => { ctx.apodosi.plirisEikona?.(); return apotypose(ctx, () => kare(performance.now(), false), typos, klimaka); };   // ποτέ με κρυμμένα κουφώματα
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07: κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
   ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01: GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
   ctx.fosAeras = fosAeras3d(ctx);   // ΦΩΣ-ΑΕΡΑΣ-01: χώροι βαμμένοι κατά φωτισμό / αερισμό, lazy· αδρανές χωρίς index.fos_aeras
@@ -566,7 +587,7 @@ export function dimiourgia(canvas, r = {}) {
     /** Για άμεση απελευθέρωση του context, ο canvas βγαίνει από τη σελίδα πριν από την katastrofi()· στη σελίδα ο ΙΔΙΟΣ canvas ξαναπαίρνει viewer (React StrictMode, 1 context). */
     katastrofi() {
       if (katastrafike) return; katastrafike = true;
-      ak.abort(); if (raf) cancelAnimationFrame(raf); ro?.disconnect();
+      ak.abort(); if (raf) cancelAnimationFrame(raf); if (rafSfygmou) cancelAnimationFrame(rafSfygmou); ro?.disconnect();
       apom?.kleise(); ctx.minima.katastrofi();
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.realistiki?.katastrofi();
