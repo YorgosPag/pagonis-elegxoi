@@ -800,6 +800,13 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     await s.trexe(`document.getElementById('skini').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));`);   // το φύλλο πάλι στη θέση του
     await pontiki(x, y);
     for (const type of ['mousePressed', 'mouseReleased']) await koumpi(type);
-    await s.perimene(`location.pathname === '/' && location.hash.startsWith('#stoixeio=')`, 'το 3D με το στοιχείο');
+    // από το ιστορικό του browser: κώδικας μέσα σε σελίδα που φεύγει κόβεται στη μέση
+    let pige = '';
+    for (let i = 0; i < 100 && !pige; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const { currentIndex, entries } = await s.cdp('Page.getNavigationHistory');
+      if (new URL(entries[currentIndex].url).pathname === '/') pige = entries[currentIndex].url;
+    }
+    assert.match(pige, /#stoixeio=/, 'το 3D με το στοιχείο');
   } finally { await s.kleise(); }
 });

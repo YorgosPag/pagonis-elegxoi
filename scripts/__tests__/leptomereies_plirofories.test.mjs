@@ -431,6 +431,10 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
   assert.deepEqual([me(120, 100, 'mouse', { perimene: DIPLO_KLIK_MS - 1 }), me(120, 100, 'mouse', { perimene: 0, button: 2 })], [[], []]);
   s.perase(60_000);
   assert.deepEqual(pige, [], 'νέο πάτημα μέσα στον χρόνο του διπλού κλικ ακυρώνει το απλό');
+  for (const _ of [1, 2]) me(120, 100, 'mouse', { perimene: 0 });
+  s.symvan(s.skini, 'dblclick', { timeStamp: 95 }); s.perase(60_000);
+  me(120, 100, 'mouse', { perimene: 0 }); s.perase(60_000);
+  assert.deepEqual(pige, [], 'διπλό κλικ, και τρίτο αμέσως μετά: μένει στο φύλλο');
   me(120, 100, 'mouse', { perimene: 0 }); s.symvan(s.doc.body, 'keydown', { key: 'Escape' }); s.perase(60_000);
   assert.deepEqual(pige, [], 'Esc: μένει στο φύλλο');
   const pig = { pointerType: 'mouse', button: 0, pointerId: 1, isPrimary: true, ...s.se(120, 100) };

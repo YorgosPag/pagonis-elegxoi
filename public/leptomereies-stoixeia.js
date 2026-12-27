@@ -161,7 +161,7 @@ const ODIGIA_3D = Object.freeze({ mouse: 'Κλικ: δείξ’ το στο 3D',
 export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = {}) {
   const doc = skini.ownerDocument, win = doc.defaultView, arxikiEtiketa = skini.getAttribute('aria-label') ?? '';
   const anoixe = pigaine ?? ((href, nea) => (nea ? win.open(href, '_blank', 'noopener') : win.location.assign(href)));
-  let klik = 0;   // κλικ που περιμένει μήπως είναι το πρώτο ενός διπλού
+  let klik = 0, diplo = -Infinity;   // κλικ που περιμένει μήπως είναι το πρώτο ενός διπλού, και πότε έγινε το τελευταίο διπλό
   let S = [], vb = null, etiketa = null, tonismos = null, foni = null;
   let trexon = null, kleisto = null, xronos = 0, kare = 0, pliktro = false, afi = null;   // kleisto: ό,τι έκλεισε με Esc, ώσπου να αλλάξει στοιχείο
   let thesi = null, stinEtiketa = false;   // ο δείκτης: { x, y, mesa: πάνω στο φύλλο }
@@ -277,7 +277,7 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
     const s = vres(e.clientX, e.clientY, ANOXI_PX[me]);
     if (me === 'mouse') {
       if (e.ctrlKey || e.metaKey) anoixe3d(s, e);
-      else if (sto3d(s)) klik = win.setTimeout(() => { klik = 0; anoixe3d(s, e); }, DIPLO_KLIK_MS);
+      else if (sto3d(s) && e.timeStamp - diplo > DIPLO_KLIK_MS) klik = win.setTimeout(() => { klik = 0; anoixe3d(s, e); }, DIPLO_KLIK_MS);
       return;
     }
     if (s && s === trexon && anoixti() && anoixe3d(s, e)) return;
@@ -286,6 +286,7 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
   });
   skini.addEventListener('pointercancel', () => { afi = null; });
   doc.addEventListener('pointerdown', e => { if (!skini.contains(e.target)) krypse(); });
+  skini.addEventListener('dblclick', e => { diplo = e.timeStamp; akyroseKlik(); });   // έρχεται μετά το δεύτερο pointerup, που έχει ήδη ξεκινήσει την αναμονή
   doc.addEventListener('keydown', e => { if (e.key === 'Escape') akyroseKlik(); if (e.key === 'Escape' && trexon) { e.preventDefault(); kleisto = trexon; krypse(); } });
   let teleftaio = null;   // από πού συνεχίζει το πληκτρολόγιο, και μετά από ζουμ
   skini.addEventListener('keydown', e => {
