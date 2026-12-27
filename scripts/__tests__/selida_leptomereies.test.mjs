@@ -1,0 +1,403 @@
+// Η ΑΛΗΘΙΝΗ σελίδα «Λεπτομέρειες» (public/leptomereies.html) σε Chromium, με συνθετικά σχέδια και ψεύτικο Firebase: ομάδες ανά
+// συνεργείο, φίλτρα στη διεύθυνση, σήμανση πάνω στο φύλλο, προειδοποίηση παλιού μοντέλου, PDF στο μέγεθος του χαρτιού, κινητό.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { PROEPILOGI } from '../../public/proepilogi.js';
+import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { pseytikiVasi } from './selida_pseytika.mjs';
+
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
+const HTML = readFileSync(`${PUBLIC}/leptomereies.html`, 'utf8');
+const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
+const sha = s => createHash('sha256').update(s).digest('hex');
+const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" font-family="Arial" font-size="5"><rect width="420" height="297" fill="white"/>
+<rect x="20" y="10" width="390" height="277" fill="none" stroke="black" stroke-width=".7"/><g stroke="black" stroke-width=".5" fill="none"><path d="M120 60v150h25V60zM145 60v150h10V60zM155 60v150h60V60zM215 60v150h8V60z"/></g>
+<g><text x="240" y="90">1. Επίχρισμα δοκιμής 25 mm</text><text x="240" y="105">2. Μόνωση δοκιμής 100 mm</text><text x="240" y="120">3. Τοίχος δοκιμής 250 mm</text></g></svg>`;
+const IFC = { Α: 'a'.repeat(64), Β: 'b'.repeat(64) };
+const lept = (id, onoma, synergeia, katigoria, ktirio, alla = {}, k = {}) => ({ id, eidos: 'kataskevi', kodikos: `DOK-${id.toUpperCase()}`, onoma, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
+  imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG),
+  kataskevi: { synergeia, katigoria, ktiria: [ktirio], orofoi: ['1', '2'], thesi: 'θέση δοκιμής', montela: [{ ktirio, arxeio: `dokimi-${ktirio}.ifc`, sha256: IFC[ktirio] }], ...k }, ...alla });
+const leipei = (id, onoma, synergeia, katigoria, ktirio) => ({ id, eidos: 'kataskevi', kodikos: `DOK-${id.toUpperCase()}`, onoma, katastasi: 'leipei', kataskevi: { synergeia, katigoria, ktiria: [ktirio], orofoi: [] } });
+
+test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμανση, παλιό μοντέλο, PDF, κινητό', EPILOGES, async () => {
+  const sxedia = [
+    lept('t1', 'Τοίχος με θερμοπρόσοψη', ['ktistes', 'sovades'], 'toixoi', 'Α'),
+    lept('k1', 'Στήριξη κάγκελου', ['sideras'], 'skales', 'Β', { katastasi: 'etoimo', anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'DOK-K1', anatheorisi: 'C01', ktiria: ['Β'] } }),
+    lept('m1', 'Παλιό μοντέλο', ['monoseis'], 'stegi', 'Α', {}, { montela: [{ ktirio: 'Α', arxeio: 'palio.ifc', sha256: '0'.repeat(64) }] }),
+    leipei('p1', 'Αρμός πλακιδίων', ['plakas'], 'dapeda', 'Α'),
+    { ...lept('ad', 'Κάτοψη άδειας', ['ktistes'], 'toixoi', 'Α'), eidos: 'katopsi', kataskevi: null },
+  ];
+  const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`;
+  const anevase = () => { const json = JSON.stringify({ v: 1, sxedia }); vasi[`${D}/index`] = { sha: sha(json), json }; };
+  const montelo = ifc => { vasi[`montela/${PROEPILOGI}/index`] = JSON.stringify({ orofoi: [], pigi: { ktiria: Object.entries(ifc).map(([ktirio, sha256]) => ({ ktirio, arxeio: `dokimi-${ktirio}.ifc`, sha256 })) } }); };
+  anevase();
+  for (const id of ['t1', 'k1', 'm1']) vasi[`${D}/${id}`] = { sha: sha(SVG), svg: SVG };
+  montelo(IFC);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  const eikona = async onoma => { if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}${onoma}.png`, await s.eikona()); };
+  /** Πλήκτρο με τη δική του ενέργεια στον browser (το s.pliktro γράφει χαρακτήρα). */
+  const patima = async (key, windowsVirtualKeyCode, text) => {
+    for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode, ...(type === 'keyDown' && text ? { text } : {}) });
+  };
+  const tab = () => patima('Tab', 9), enter = () => patima('Enter', 13, '\r');
+  try {
+    const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&orofos=5` });
+    await s.perimene(`location.pathname === '/leptomereies.html' && document.getElementById('eisodos')?.hidden && document.querySelector('#lista .k-sima--sfalma')?.textContent === 'Το μοντέλο άλλαξε'`, 'λίστα με έλεγχο μοντέλου');
+    const omades = () => s.trexe(`return [...document.querySelectorAll('.sx-omada')].map(o => [o.querySelector('h2').textContent, [...o.querySelectorAll('.sx-kodikos')].map(k => k.textContent)]);`);
+    assert.deepEqual(await omades(), [['Κτίστες', ['DOK-T1']], ['Σοβατζήδες και θερμοπρόσοψη', ['DOK-T1']], ['Μονώσεις', ['DOK-M1']], ['Σιδεράς και κάγκελα', ['DOK-K1']], ['Πλακάς', ['DOK-P1']]]);
+    assert.equal(await s.trexe(`return document.querySelector('.k-kartela[aria-current=page]').dataset.selida;`), 'leptomereies');
+
+    // φίλτρο: στη διεύθυνση, ώστε να στέλνεται ο σύνδεσμος· ο όροφος άλλης σελίδας δεν κρύβει τίποτα
+    await s.trexe(`document.querySelector('.lp-filtra').open = true; [...document.querySelectorAll('.k-chip')].find(b => b.textContent.startsWith('Κτίστες')).click();`);
+    assert.deepEqual((await omades()).map(o => o[0]), ['Κτίστες']);
+    assert.equal(await s.trexe(`return new URLSearchParams(location.search).get('f_synergeio');`), 'ktistes');
+    await eikona('filtra');
+
+    // αναζήτηση που βρίσκει κάτι που λείπει: φαίνεται αμέσως, χωρίς άλλο πάτημα
+    await s.trexe(`const p = document.querySelector('#lista input'); p.value = 'αρμός πλακιδίων'; p.dispatchEvent(new Event('input')); `);
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('.sx-titlos')].map(e => [e.textContent, e.getClientRects().length > 0]);`), [], 'με φίλτρο «Κτίστες» δεν υπάρχει');
+    await s.trexe(`[...document.querySelectorAll('#lista button')].find(b => b.textContent === 'Καθαρισμός φίλτρων').click();
+      const p = document.querySelector('#lista input'); p.value = 'αρμός πλακιδίων'; p.dispatchEvent(new Event('input'));`);
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('.sx-titlos')].map(e => [e.textContent, e.checkVisibility()]);`), [['DOK-P1Αρμός πλακιδίων', true]]);
+    await eikona('anazitisi_leipei');
+    await s.trexe(`const p = document.querySelector('#lista input'); p.value = ''; p.dispatchEvent(new Event('input'));`);
+    assert.equal(await s.trexe(`return getComputedStyle(document.querySelector('.lp-leipoun summary'), '::before').content;`), '"+"', 'φαίνεται ότι ανοίγει');
+
+    // μόνο με πληκτρολόγιο: Tab στον πρώτο σύνδεσμο, Enter ανοίγει το σχέδιο, και η εστίαση φαίνεται
+    await s.trexe(`document.querySelector('.lp-filtra').open = false; document.querySelector('.lp-filtra summary').focus();`);
+    await tab();
+    assert.deepEqual(await s.trexe(`const e = document.activeElement; return [e.tagName, new URL(e.href).searchParams.get('sxedio'), getComputedStyle(e).outlineStyle];`), ['A', 't1', 'solid']);
+    await enter();
+    await s.perimene(`!document.getElementById('fyllo').hidden`, 'Enter: το φύλλο φαίνεται');
+    await s.trexe(`document.querySelector('.lp-leipoun summary').focus();`);
+    await enter();
+    assert.equal(await s.trexe(`return document.querySelector('.lp-leipoun').open;`), true);
+
+    // το φύλλο με τη σήμανσή του: το κείμενο είναι μέσα στην εικόνα (blob), άρα και στην εκτύπωση
+    await s.klik('#lista a[href*="sxedio=t1"]');
+    await s.perimene(`!document.getElementById('fyllo').hidden`, 'το φύλλο φαίνεται');
+    const keimeno = () => s.trexe(`return (await fetch(document.getElementById('fyllo').src)).text();`);
+    const simansi = () => s.trexe(`const d = new DOMParser().parseFromString(await (await fetch(document.getElementById('fyllo').src)).text(), 'image/svg+xml');
+      return d.querySelector('parsererror') ? 'χαλασμένο' : d.documentElement.lastElementChild.textContent;`);   // παιδί της ρίζας, όπως το διαβάζει ο browser
+    assert.match(await simansi(), /ΠΡΟΧΕΙΡΟ, όχι για κατασκευή.*DOK-T1 · P01.*έλεγχος \d\d\/\d\d\/\d{4} \d\d:\d\d$/);
+    assert.equal(await s.trexe(`return document.getElementById('ektyposi-css').textContent.includes('420mm 297mm');`), true);
+    await eikona('proxeiro');
+
+    // PDF: μία σελίδα στο μέγεθος του φύλλου
+    const pdf = await s.trexe(`return new Promise(ok => {
+      const palio = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = async function () { HTMLAnchorElement.prototype.click = palio; const t = new TextDecoder('latin1').decode(await (await fetch(this.href)).arrayBuffer());
+        ok({ onoma: this.download, arxi: t.slice(0, 8), selida: /MediaBox \\[([^\\]]+)\\]/.exec(t)[1], pixel: /Width (\\d+) \\/Height (\\d+)/.exec(t).slice(1).map(Number), kb: t.length / 1024 }); };
+      document.getElementById('lipsi').click(); });`);
+    assert.equal(pdf.onoma, 'DOK-T1_P01_ΠΡΟΧΕΙΡΟ.pdf');
+    assert.deepEqual([pdf.arxi, pdf.selida], ['%PDF-1.4', '0 0 1190.55 841.89']);
+    assert.deepEqual(pdf.pixel, [4960, 3507], '300 dpi');
+    assert.ok(pdf.kb > 50, `όχι κενή εικόνα (${pdf.kb} KB)`);
+
+    // εγκεκριμένο και παλιό μοντέλο
+    const anoixe = async id => {
+      await s.trexe(`const q = new URLSearchParams(location.search); q.set('sxedio', '${id}'); history.pushState(null, '', '?' + q); dispatchEvent(new PopStateEvent('popstate'));`);
+      await s.perimene(`!document.getElementById('fyllo').hidden && document.getElementById('fyllo').alt.startsWith('DOK-${id.toUpperCase()}')`, id);
+      return keimeno();
+    };
+    const k1 = await anoixe('k1');
+    assert.match(k1, /ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ/);
+    assert.doesNotMatch(k1, /ΠΡΟΧΕΙΡΟ|ΑΛΛΑΞΕ/);
+    await eikona('egkrithike');
+    assert.match(await anoixe('m1'), /ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/);
+    assert.equal(await s.trexe(`return [...document.querySelectorAll('#titlos .k-sima')].map(k => k.textContent).join('|');`), 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή|Το μοντέλο άλλαξε');
+    await eikona('palio_montelo');
+
+    // η σελίδα μένει ανοιχτή ενώ στη βάση αλλάζουν πράγματα: κανένα χαρτί και κανένα PDF από παλιά κατάσταση
+    await s.trexe(`window.typomena = []; window.print = () => { window.typomena.push(document.getElementById('fyllo').src); };`);
+    const typose = () => s.trexe(`document.getElementById('ektyposi').click(); while (document.getElementById('ektyposi').disabled) await new Promise(r => setTimeout(r, 20));
+      return [window.typomena.length, document.getElementById('eidopoiisi').textContent];`);
+    // τι θα έβγαινε στο χαρτί αυτή τη στιγμή: [φαίνεται το φύλλο, μήνυμα]
+    const xarti = async () => {
+      await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
+      const x = await s.trexe(`return [document.getElementById('fyllo').getBoundingClientRect().height > 0, getComputedStyle(document.getElementById('skini'), '::after').content];`);
+      await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+      return x;
+    };
+    const mono = async () => { const [fyllo, minima] = await xarti(); return !fyllo && /Πάτησε «Εκτύπωση» μέσα στη σελίδα/.test(minima); };
+    await anoixe('k1');
+    assert.ok(await mono(), 'εγκεκριμένο, από το μενού του browser: μόνο μήνυμα');
+    await anoixe('t1');
+    assert.ok(await mono(), 'πρόχειρο, από το μενού του browser: μόνο μήνυμα');
+    assert.deepEqual(await typose(), [1, ''], 'τίποτα δεν άλλαξε: τυπώνεται');
+    assert.deepEqual(await xarti(), [true, 'none'], 'από το κουμπί: το φύλλο');
+    await anoixe('k1');
+    assert.ok(await mono(), 'άλλο φύλλο: ο έλεγχος του προηγούμενου δεν ισχύει');
+    await anoixe('t1');
+    montelo({ ...IFC, Α: 'c'.repeat(64) });
+    const [n, minima] = await typose();
+    assert.equal(n, 1, 'το μοντέλο άλλαξε στο μεταξύ: πρώτα το βλέπει ο χρήστης');
+    assert.match(minima, /άλλαξε από τότε που το άνοιξες/);
+    assert.match(await simansi(), /ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/);
+    await eikona('allaxe_anoixto');
+    assert.deepEqual(await typose(), [2, ''], 'δεύτερο πάτημα: τυπώνεται με την προειδοποίηση πάνω του');
+    montelo(IFC);
+    await anoixe('k1');
+    sxedia[1].katastasi = 'proxeiro'; sxedia[1].kataskevi.egkrisi = null;   // ο ιδιοκτήτης πήρε πίσω την έγκριση
+    anevase();
+    await s.trexe(`document.dispatchEvent(new Event('visibilitychange'));`);
+    await s.perimene(`/ΠΡΟΣ ΕΓΚΡΙΣΗ/.test(document.getElementById('titlos').textContent) && !document.getElementById('fyllo').hidden`, 'η σελίδα γύρισε στο προσκήνιο: νέα κατάσταση');
+    assert.match(await simansi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή/);
+    assert.match(await s.trexe(`return document.querySelector('.sx-metrisi').textContent;`), /^0 από 4 .*1 προς έγκριση/);
+    await eikona('pros_egkrisi');
+    assert.deepEqual(s.konsola, []);
+
+    // Εγκεκριμένο φύλλο ανοιχτό, ανάκληση, και το κινητό ξυπνά με κακό σήμα. Τα δευτερόλεπτα τρέχουν εδώ 20 φορές πιο γρήγορα.
+    const egkrisi = { onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'DOK-K1', anatheorisi: 'C01', ktiria: ['Β'] };
+    const egkrine = nai => { Object.assign(sxedia[1], { katastasi: nai ? 'etoimo' : 'proxeiro' }).kataskevi.egkrisi = nai ? egkrisi : null; anevase(); };
+    const xypna = () => s.trexe(`document.dispatchEvent(new Event('visibilitychange'));`);
+    const sima = () => s.trexe(`const e = document.getElementById('anepivevaioto'), a = e.getBoundingClientRect(), b = document.getElementById('skini').getBoundingClientRect();
+      return e.checkVisibility() && a.height > 20 && a.width > b.width * 0.9 && a.top >= b.top && a.bottom <= b.bottom ? e.textContent : null;`);
+    const katastasi = () => s.trexe(`return document.querySelector('#titlos .k-sima').textContent;`);
+    const SIMA = 'Η κατάσταση δεν ελέγχθηκε, μη χτίσεις από αυτό το φύλλο';
+    const elegmeno = perigrafi => s.perimene(`document.getElementById('anepivevaioto').hidden && !document.getElementById('fyllo').hidden`, perigrafi);
+    /** Από εδώ και πέρα κάθε κλήση στη βάση: apantisi(αύξων αριθμός, η αληθινή κλήση). */
+    const diktyo = apantisi => s.trexe(`window.fetchAlithino ??= window.fetch; window.setTimeoutAlithino ??= window.setTimeout; window.kliseis = 0; window.oria = [];
+      window.setTimeout = (f, ms, ...a) => { if (ms >= 1000) window.oria.push(ms); return window.setTimeoutAlithino(f, ms >= 1000 ? ms / 20 : ms, ...a); };
+      window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') ? (${apantisi})(++window.kliseis, () => window.fetchAlithino(u, ...a)) : window.fetchAlithino(u, ...a));`);
+    const kanoniko = () => s.trexe(`window.fetch = window.fetchAlithino; window.setTimeout = window.setTimeoutAlithino;`);
+    const POTE = '() => new Promise(() => {})', EKTOS = `() => Promise.reject(new Error('εκτός σύνδεσης'))`;
+    const egkekrimeno = async () => {
+      egkrine(true);
+      await xypna();
+      await s.perimene(`/ΕΓΚΡΙΘΗΚΕ/.test(document.getElementById('titlos').textContent) && document.getElementById('anepivevaioto').hidden && !document.getElementById('fyllo').hidden`, 'εγκεκριμένο και ελεγμένο');
+    };
+    await egkekrimeno();
+    assert.equal(await sima(), null);
+    egkrine(false);
+    await diktyo('(n, y) => new Promise(ok => setTimeout(ok, 12_000)).then(y)');   // απαντά σε 12″, μετά το όριο της εκτύπωσης
+    await xypna();
+    assert.equal(await sima(), SIMA, 'ώσπου να απαντήσει η βάση το γράφει πάνω στο φύλλο');
+    assert.match(await katastasi(), /ΕΓΚΡΙΘΗΚΕ/);
+    await eikona('anepivevaioto');
+    await elegmeno('απάντηση σε 12″');
+    assert.match(await katastasi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ/, 'το φύλλο διορθώθηκε μόνο του');
+    assert.match(await simansi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή/);
+    assert.match(await s.trexe(`return document.getElementById('eidopoiisi').textContent;`), /άλλαξε από τότε/);
+
+    // η σύνδεση κόβεται, και επιστρέφει: με το σήμα του browser, και χωρίς αυτό (νέα δοκιμή κάθε τόσο, ακόμη κι αν η πρώτη κλήση χάθηκε)
+    for (const [onoma, apantisi, epistrofi] of [
+      ['εκτός σύνδεσης και σήμα επιστροφής', EKTOS, () => s.trexe(`window.dispatchEvent(new Event('online'));`)],
+      ['εκτός σύνδεσης χωρίς σήμα επιστροφής', EKTOS, () => {}],
+      ['κλήσεις που δεν απαντήθηκαν ποτέ', POTE, () => {}],
+    ]) {
+      await kanoniko();
+      await egkekrimeno();
+      egkrine(false);
+      await diktyo(apantisi);
+      await xypna();
+      await s.trexe(`await new Promise(r => setTimeout(r, 10_000));`);
+      assert.deepEqual([await sima(), /ΕΓΚΡΙΘΗΚΕ/.test(await katastasi())], [SIMA, true], onoma);
+      await s.trexe(`window.fetch = window.fetchAlithino;`);
+      await epistrofi();
+      await elegmeno(onoma);
+      assert.match(await katastasi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ/, onoma);
+    }
+    await kanoniko();
+    assert.ok(s.konsola.length && s.konsola.every(k => /εκτός σύνδεσης/.test(k)), JSON.stringify(s.konsola));
+    s.konsola.length = 0;
+
+    // η εκτύπωση δεν περιμένει ήσυχους ελέγχους που κόλλησαν (τα δευτερόλεπτα εδώ είναι αληθινά)
+    await s.trexe(`window.kliseis = 0; window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') && ++window.kliseis <= 3 ? new Promise(() => {}) : window.fetchAlithino(u, ...a));`);
+    for (let i = 0; i < 3; i++) await xypna();
+    const t0 = Date.now();
+    assert.deepEqual(await typose(), [3, ''], 'με τρεις ελέγχους σε αναμονή');
+    assert.ok(Date.now() - t0 < 5_000, `η εκτύπωση άργησε ${Date.now() - t0} ms`);
+    assert.equal(await sima(), null, 'ο έλεγχος της εκτύπωσης επιβεβαίωσε το φύλλο');
+
+    await diktyo(EKTOS);
+    const ektos = await typose();
+    assert.equal(ektos[0], 3, 'χωρίς σύνδεση δεν βγαίνει χαρτί για συνεργείο');
+    assert.match(ektos[1], /Δεν έγινε έλεγχος/);
+    assert.equal(await sima(), SIMA);
+    await kanoniko();
+    await xypna();
+    await elegmeno('με σύνδεση ξανά');
+    assert.equal(await s.trexe(`return document.getElementById('eidopoiisi').textContent;`), '', 'το μήνυμα δεν μένει αφού ελέγχθηκε');
+    s.konsola.length = 0;
+    // χωρίς σήμα η βάση δεν απαντά ποτέ: μετά από λίγα δευτερόλεπτα μήνυμα, όχι χαρτί
+    await diktyo(POTE);
+    const siopi = await typose();
+    assert.equal(siopi[0], 3, 'η βάση δεν απαντά: δεν βγαίνει χαρτί για συνεργείο');
+    assert.match(siopi[1], /Δεν έγινε έλεγχος.*δεν βγήκε/);
+    assert.ok(await mono(), 'ούτε από το μενού του browser');
+    const oria = await s.trexe(`return window.oria;`);
+    await kanoniko();
+    assert.ok(oria[0] <= 10_000 && oria.slice(1).every(ms => ms > 10_000), `η εκτύπωση περίμενε ένα όριο, λίγα δευτερόλεπτα: ${oria}`);
+    assert.equal(s.konsola.length, 1);
+    s.konsola.length = 0;
+    assert.deepEqual(await typose(), [4, ''], 'με σύνδεση ξανά');
+
+    // κινητό 390 px, με αφή: ή η λίστα ή το σχέδιο, χωρίς οριζόντια κύλιση, στόχοι ≥ 44 px, φωτεινό και σκοτεινό
+    await s.cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const mikroi = r => s.trexe(`return [document.documentElement.scrollWidth <= innerWidth, [...document.querySelectorAll('${r}')].filter(b => b.getClientRects().length).map(b => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.height < 44 || r.width < 44).map(([t]) => t)];`);
+    assert.deepEqual(await mikroi('#piso, #ergaleia .k-btn'), [true, []]);
+    await eikona('kinito_sxedio');
+    await s.klik('#piso');
+    // επιστροφή εκεί που ήταν η λίστα, με την εστίαση στο ίδιο σχέδιο
+    const y0 = await s.trexe(`document.querySelector('#lista a[href*="sxedio=k1"]').scrollIntoView({ block: 'center' }); return scrollY;`);
+    assert.ok(y0 > 100, `η λίστα κυλά (${y0})`);
+    await s.klik('#lista a[href*="sxedio=k1"]');
+    await s.perimene(`!document.getElementById('fyllo').hidden`, 'το σχέδιο από τη μέση της λίστας');
+    const y1 = await s.trexe(`document.getElementById('piso').click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return [scrollY, new URL(document.activeElement.href).searchParams.get('sxedio')];`);
+    assert.ok(Math.abs(y1[0] - y0) <= 2 && y1[1] === 'k1', JSON.stringify([y0, y1]));
+    assert.deepEqual(await mikroi('#lista a, #lista button, #lista summary, #lista input'), [true, []], 'με ανοιχτά φίλτρα');
+    await eikona('kinito_filtra');
+    await s.trexe(`[...document.querySelectorAll('#lista button')].find(b => b.textContent === 'Καθαρισμός φίλτρων').click(); document.querySelector('.lp-filtra').open = false;`);
+    assert.equal((await omades()).length, 5);
+    // κάθε κείμενο της λίστας διαβάζεται και στα δύο θέματα: αντίθεση ≥ 4,5 με το φόντο που έχει πραγματικά από πίσω του
+    const fonta = [];
+    for (const value of ['light', 'dark']) {
+      await s.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+      const { fonto, metrimena, kaka } = await s.trexe(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await Promise.allSettled(document.getAnimations().map(a => a.finished));   // τα κουμπιά αλλάζουν χρώμα με μετάβαση
+        const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const rgba = c => { x.clearRect(0, 0, 1, 1); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
+        const fot = c => { const [r, g, b] = c.slice(0, 3).map(v => v / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const piso = e => { for (let p = e; p; p = p.parentElement) { const c = rgba(getComputedStyle(p).backgroundColor); if (c[3] === 255) return c; } return [255, 255, 255, 255]; };
+        const me = [...document.querySelectorAll('#lista *')].filter(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
+        const l = me.map(e => { const [a, b] = [fot(rgba(getComputedStyle(e).color)), fot(piso(e))].sort((p, q) => q - p); return [e.textContent.slice(0, 40), (a + 0.05) / (b + 0.05)]; });
+        return { fonto: piso(document.querySelector('#lista')).join(), metrimena: l.length, kaka: l.filter(([, r]) => r < 4.5) };`);
+      assert.ok(metrimena > 30, `μετρήθηκαν ${metrimena} κείμενα`);
+      assert.deepEqual(kaka, [], value);
+      fonta.push(fonto);
+      await eikona(`kinito_lista_${value}`);
+    }
+    assert.notEqual(fonta[0], fonta[1], 'το θέμα άλλαξε στ’ αλήθεια');
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
+/** Η σελίδα με δύο φύλλα, και το ευρετήριο του 3D να κάνει όσα δευτερόλεπτα πει το τεστ. trexe: το τεστ, με τα εργαλεία του. */
+async function meArgo3D(trexe) {
+  const D = `sxedia/${PROEPILOGI}`, MONTELO = `montela/${PROEPILOGI}/index`, vasi = pseytikiVasi();
+  const egkrisi = { onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'DOK-K1', anatheorisi: 'C01', ktiria: ['Β'] };
+  const egkrine = nai => {
+    const json = JSON.stringify({ v: 1, sxedia: [lept('t1', 'Τοίχος δοκιμής', ['ktistes'], 'toixoi', 'Α'),
+      lept('k1', 'Στήριξη δοκιμής', ['sideras'], 'skales', 'Β', { katastasi: nai ? 'etoimo' : 'proxeiro', anatheorisi: 'C01' }, { egkrisi: nai ? egkrisi : null })] });
+    vasi[`${D}/index`] = { sha: sha(json), json };
+  };
+  const montelo = ifc => { vasi[MONTELO] = JSON.stringify({ orofoi: [], pigi: { ktiria: Object.entries(ifc).map(([ktirio, sha256]) => ({ ktirio, arxeio: `dokimi-${ktirio}.ifc`, sha256 })) } }); };
+  egkrine(true);
+  montelo(IFC);
+  for (const id of ['t1', 'k1']) vasi[`${D}/${id}`] = { sha: sha(SVG), svg: SVG };
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  try {
+    // Τα δευτερόλεπτα τρέχουν 20 φορές πιο γρήγορα. argei: πόσο κάνει το ευρετήριο του 3D (−1 = σφάλμα)· kratei: όταν αργεί πάνω από
+    // 20″, δεν έρχεται πριν το αφήσει το τεστ, ώστε να μη μετρά η ταχύτητα του υπολογιστή· lipseis: πόσες φορές ζητήθηκε κάθε
+    // ολόκληρο ευρετήριο, και πόσες έφτασε του 3D· ora: μετακίνηση του ρολογιού· typomena: πόσα χαρτιά βγήκαν
+    await s.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{
+      const { fetch, setTimeout } = window, tora = Date.now.bind(Date);
+      const argei = Number(new URLSearchParams(location.search).get('argei'));
+      Object.assign(window, { argei, kratei: argei > 20, lipseis: { d3: 0, eftasan: 0, sxedia: 0 }, ora: 0, typomena: 0, print: () => { window.typomena++; } });
+      Date.now = () => tora() + window.ora;
+      window.setTimeout = (f, ms, ...a) => setTimeout(f, ms >= 1000 ? ms / 20 : ms, ...a);
+      window.fetch = async (u, ...a) => {
+        if (/^\\/__vasi\\/sxedia\\/[^/]+\\/index$/.test(u)) window.lipseis.sxedia++;
+        if (!/^\\/__vasi\\/montela\\//.test(u)) return fetch(u, ...a);
+        window.lipseis.d3++;
+        if (window.argei < 0) throw new Error('το 3D δεν διαβάζεται');
+        await new Promise(ok => { if (window.argei < Infinity) setTimeout(ok, window.argei * 50); });
+        while (window.kratei) await new Promise(ok => setTimeout(ok, 20));
+        window.lipseis.eftasan++;
+        return fetch(u, ...a);
+      };
+    }` });
+    const origin = await s.trexe('return location.origin;');
+    const anoixe = argei => s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=k1&argei=${argei}` });
+    /** Η σελίδα γυρίζει στο προσκήνιο ώρα μετά, και το ευρετήριο του 3D κάνει τώρα τόσα δευτερόλεπτα. */
+    const xypna = argei => s.trexe(`window.argei = ${argei}; window.kratei = ${argei > 20}; window.lipseis = { d3: 0, eftasan: 0, sxedia: 0 }; window.ora += 10 * 60_000; document.dispatchEvent(new Event('visibilitychange'));`);
+    const afise = () => s.trexe('window.kratei = false;');
+    const deytera = n => s.trexe(`await new Promise(r => setTimeout(r, ${n * 1000}));`);
+    const lipseis = () => s.trexe('return window.lipseis;');
+    const lorida = () => s.trexe(`return !document.getElementById('anepivevaioto').hidden;`);
+    const simata = () => s.trexe(`return [...document.querySelectorAll('#titlos .k-sima')].map(k => k.textContent).join('|');`);
+    const fainetai = (kodikos, keimeno, ms) => s.perimene(`!document.getElementById('fyllo').hidden && document.getElementById('fyllo').alt.startsWith('${kodikos}') && document.getElementById('titlos').textContent.includes('${keimeno}')`, `${kodikos}: ${keimeno}`, ms);
+    const elegmeno = perigrafi => s.perimene(`document.getElementById('anepivevaioto').hidden && !document.getElementById('fyllo').hidden`, perigrafi, 15_000);
+    const typose = () => s.trexe(`document.getElementById('ektyposi').click(); while (document.getElementById('ektyposi').disabled) await new Promise(r => setTimeout(r, 20));
+      return [window.typomena, document.getElementById('eidopoiisi').textContent];`);
+    await trexe({ s, vasi, MONTELO, egkrine, montelo, anoixe, xypna, afise, deytera, lipseis, lorida, simata, fainetai, elegmeno, typose });
+  } finally { await s.kleise(); }
+}
+
+test('αργό 3D στο πρώτο άνοιγμα, αλλαγμένο μοντέλο: δεν βγαίνει χαρτί, και το φύλλο το μαθαίνει με την ίδια λήψη', EPILOGES, () => meArgo3D(async ({ s, montelo, anoixe, afise, lipseis, lorida, fainetai, elegmeno, typose }) => {
+  montelo({ ...IFC, Β: 'c'.repeat(64) });
+  for (const argei of [30, 90]) {
+    await anoixe(argei);
+    await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+    assert.deepEqual([await lorida(), (await lipseis()).eftasan], [true, 0], `3D σε ${argei}″: ανοιχτό πριν έρθει`);
+    if (argei < 40) await afise();   // στα 30″ προλαβαίνει την εκτύπωση, στα 90″ όχι
+    const [n, minima] = await typose();
+    await afise();
+    assert.equal(n, 0, `3D σε ${argei}″: κανένα χαρτί`);
+    assert.match(minima, argei < 40 ? /άλλαξε από τότε/ : /Δεν έγινε έλεγχος/);
+    await fainetai('DOK-K1', 'Το μοντέλο άλλαξε');
+    await elegmeno(`πρώτο άνοιγμα, 3D σε ${argei}″`);
+    assert.deepEqual([(await lipseis()).d3, await s.trexe(`return document.querySelectorAll('#lista .k-sima--sfalma').length;`)], [1, 1], 'μία λήψη, και η λίστα το δείχνει');
+  }
+}));
+
+test('αργό 3D σε ανοιχτό φύλλο: μία λήψη, και η ανάκληση δεν το περιμένει', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, xypna, afise, deytera, lipseis, lorida, simata, fainetai, elegmeno }) => {
+  await anoixe(0);
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  for (const argei of [25, 30, 40]) {
+    for (const anaklisi of [false, true]) {
+      const onoma = `3D σε ${argei}″, ${anaklisi ? 'με ανάκληση' : 'χωρίς αλλαγή'}`;
+      egkrine(true);
+      await xypna(0);
+      await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+      await elegmeno(onoma);
+      egkrine(!anaklisi);
+      await xypna(argei);
+      assert.equal(await lorida(), true, `${onoma}: ώσπου να απαντήσει το γράφει`);
+      if (anaklisi) {
+        await fainetai('DOK-K1', 'ΠΡΟΣ ΕΓΚΡΙΣΗ');
+        assert.deepEqual([(await lipseis()).eftasan, await lorida()], [0, true], `${onoma}: έφτασε στο φύλλο πριν έρθει το 3D, και μένει ανεπιβεβαίωτο`);
+      }
+      await afise();
+      await elegmeno(onoma);
+      await deytera(60);
+      assert.deepEqual(await lipseis(), { d3: 1, eftasan: 1, sxedia: anaklisi ? 1 : 0 }, `${onoma}: πόσες φορές κατέβηκε κάθε ευρετήριο`);
+      assert.equal(await lorida(), false, onoma);
+      assert.match(await simata(), anaklisi ? /^ΠΡΟΣ ΕΓΚΡΙΣΗ[^|]*\|Τρέχον μοντέλο$/ : /^ΕΓΚΡΙΘΗΚΕ[^|]*\|Τρέχον μοντέλο$/, onoma);
+    }
+  }
+  assert.deepEqual(s.konsola, []);
+}));
+
+test('3D που δεν διαβάζεται ή δεν απαντά: η ανάκληση φτάνει, τίποτε δεν επιβεβαιώνεται, και άλλο φύλλο ανοίγει', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, xypna, deytera, lorida, fainetai, elegmeno }) => {
+  await anoixe(0);
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  await elegmeno('πριν χαθεί το 3D');
+  egkrine(false);
+  await xypna(-1);
+  await fainetai('DOK-K1', 'ΠΡΟΣ ΕΓΚΡΙΣΗ');
+  await deytera(20);
+  assert.equal(await lorida(), true, 'χωρίς 3D δεν επιβεβαιώνεται');
+  // δεν απαντά ποτέ: άλλο φύλλο ανοίγει με ό,τι ξέρουμε, δεν μένει στη «Φόρτωση»
+  await xypna(Infinity);
+  await s.trexe(`document.querySelector('#lista a[href*="sxedio=t1"]').click();`);
+  await fainetai('DOK-T1', 'ΠΡΟΧΕΙΡΟ');
+  assert.equal(await lorida(), true);
+  assert.ok(s.konsola.length && s.konsola.every(k => /το 3D δεν διαβάζεται|3D δεν διαβάστηκε/.test(k)), JSON.stringify(s.konsola));
+}));
+
+test('έργο χωρίς 3D στη βάση: το φύλλο τυπώνεται, και γράφει ότι το μοντέλο δεν επιβεβαιώνεται', EPILOGES, () => meArgo3D(async ({ s, vasi, MONTELO, anoixe, lorida, simata, fainetai, typose }) => {
+  delete vasi[MONTELO];
+  await anoixe(0);
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  assert.match(await simata(), /Μοντέλο: δεν επιβεβαιώνεται/);
+  assert.equal(await lorida(), false);
+  assert.deepEqual(await typose(), [1, '']);
+  assert.deepEqual(s.konsola, []);
+}));

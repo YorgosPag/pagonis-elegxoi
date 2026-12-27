@@ -41,7 +41,10 @@ async function server(publicRiza, vasi, allagi) {
     zitithikan.push(p);
     const dose = (kodikos, typos, soma) => { res.writeHead(kodikos, { 'content-type': typos, 'cache-control': 'no-store' }); res.end(soma); };
     if (p === '/__/firebase/init.json') return dose(200, TYPOI['.json'], '{}');
-    if (p.startsWith('/__vasi/')) return dose(200, TYPOI['.json'], JSON.stringify(vasi[p.slice('/__vasi/'.length)] ?? null));
+    if (p.startsWith('/__vasi/')) {   // μια εγγραφή, ή ένα πεδίο της (π.χ. sxedia/<έργο>/index/sha)
+      const d = p.slice('/__vasi/'.length), i = d.lastIndexOf('/');
+      return dose(200, TYPOI['.json'], JSON.stringify(vasi[d] ?? vasi[d.slice(0, i)]?.[d.slice(i + 1)] ?? null));
+    }
     if (p === '/favicon.ico') return dose(204, 'image/x-icon', '');
     const f = arxeioGia(req.url, publicRiza, null);
     if (!f || !existsSync(f) || !statSync(f).isFile()) return dose(404, 'text/plain', 'δεν βρέθηκε');

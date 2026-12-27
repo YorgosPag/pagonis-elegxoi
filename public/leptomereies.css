@@ -1,0 +1,17 @@
+/* leptomereies.css — ό,τι προσθέτει η σελίδα «Λεπτομέρειες» στο sxedia.css (λογική: leptomereies.js). Μόνο tokens του koino.css. */
+.lp-anazitisi{width:100%;min-height:max(32px,var(--stoxos-afis,0px));margin:var(--sp-3) 0 var(--sp-2)}
+.lp-filtra summary{display:inline-flex;align-items:center;list-style:none;cursor:pointer}
+.lp-filtra summary::-webkit-details-marker{display:none}
+.lp-filtra summary::before{content:"+";margin-right:var(--sp-1)}
+.lp-filtra[open] summary::before{content:"\2212"}
+.lp-omada-filtron{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+.lp-etiketa{flex-basis:100%;color:var(--mute);font-size:var(--fs-xs)}
+.lp-apotelesma{margin:var(--sp-2) 0;color:var(--mute)}
+.lp-simata{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--sp-1);padding:0 var(--sp-2)}
+#titlos .lp-simata{padding:0}
+.lp-leipoun summary{display:flex;align-items:center;min-height:max(32px,var(--stoxos-afis,0px));list-style:none;color:var(--mute);cursor:pointer}
+.lp-leipoun summary::-webkit-details-marker{display:none}
+.lp-leipoun summary::before{content:"+";flex:none;width:1.2em;font-weight:var(--fw-semibold);color:var(--ink)}
+.lp-leipoun[open] summary::before{content:"\2212"}
+.lp-leipoun summary:hover{color:var(--ink)}
+.lp-leipoun summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
