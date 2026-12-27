@@ -632,3 +632,46 @@ test('ευρετήριο που κατέβηκε αφού έπαψε να το �
   assert.equal((await lipseis()).sxedia, 1);
   assert.deepEqual(s.konsola, []);
 }));
+
+test('πληροφορίες στο πέρασμα του δείκτη: πάνω στο σχέδιο και στη λίστα, με ποντίκι και πληκτρολόγιο, χωρίς λήψη και χωρίς ίχνος στο χαρτί', EPILOGES, async () => {
+  const me = SVG.replace('<g stroke="black"', '<path data-onoma="Τοίχος δοκιμής" data-paxos="250" d="M155 60L215 60L215 210L155 210Z" fill="#ddd"/><g stroke="black"');
+  assert.notEqual(me, SVG);
+  const alla = [{ sha256: sha(me), bytes: Buffer.byteLength(me) }, { apotypoma: sha(me), kokkina: [{ poios: 'Στατικός', plithos: 3 }] }];
+  const sxedia = [lept('t1', 'Τοίχος δοκιμής ένα', ['ktistes'], 'toixoi', 'Α', ...alla), lept('t2', 'Τοίχος δοκιμής δύο', ['ktistes'], 'toixoi', 'Α', ...alla)];
+  const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`, json = JSON.stringify({ v: 1, sxedia });
+  vasi[`${D}/index`] = { sha: sha(json), json };
+  for (const id of ['t1', 't2']) vasi[`${D}/${id}`] = { sha: sha(me), svg: me };
+  vasi[`montela/${PROEPILOGI}/index`] = JSON.stringify({ orofoi: [], pigi: { ktiria: [{ ktirio: 'Α', arxeio: 'dokimi-Α.ifc', sha256: IFC.Α }] } });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  const pontiki = (x, y) => s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  const pliktro = async (key, windowsVirtualKeyCode) => { for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode }); };
+  const anoixto = k => `document.querySelector('${k}')?.hidden === false`;
+  try {
+    const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=t1` });
+    await s.perimene(`location.pathname === '/leptomereies.html' && document.getElementById('fyllo')?.hidden === false && !!document.querySelector('.lp-tonismos')`, 'το φύλλο με τα ονόματά του');
+    const [x, y] = await s.trexe(`const r = document.getElementById('fyllo').getBoundingClientRect(); return [r.left + r.width * 185 / 420, r.top + r.height * 130 / 297];`);
+    await pontiki(x, y);
+    await s.perimene(anoixto('.lp-ypodeixi'), 'το όνομα του στοιχείου');
+    assert.deepEqual(await s.trexe(`return [...document.querySelector('.lp-ypodeixi').children].map(e => e.textContent);`), ['Τοίχος δοκιμής', 'Πάχος 250 mm']);
+    assert.deepEqual(await s.trexe(`const k = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
+      return [k('.lp-tonismos').join() === k('#fyllo').join(), document.querySelectorAll('#skini path[data-onoma]').length];`), [true, 0], 'ο τονισμός ακριβώς πάνω στην εικόνα, και το SVG έξω από τη σελίδα');
+    await pliktro('Escape', 27);
+    assert.equal(await s.trexe(`return document.querySelector('.lp-ypodeixi').hidden;`), true, 'Esc');
+
+    // λίστα: άλλο φύλλο, που δεν έχει ανοίξει ποτέ: στοιχεία χωρίς εικόνα και χωρίς λήψη
+    const [lx, ly] = await s.trexe(`const r = document.querySelector('#lista a[href*="sxedio=t2"]').getBoundingClientRect(); return [r.left + 20, r.top + 10];`);
+    await pontiki(lx, ly);
+    await s.perimene(anoixto('.lp-parathyro'), 'το παράθυρο της γραμμής');
+    assert.match(await s.trexe(`return document.querySelector('.lp-parathyro').textContent;`), /^DOK-T2Τοίχος δοκιμής δύοΠΡΟΧΕΙΡΟ, όχι για κατασκευή.*P01.*1:5.*3, απαντά: Στατικός$/);
+    assert.deepEqual(await s.trexe(`return [document.querySelectorAll('.lp-parathyro img').length, performance.getEntriesByType('resource').filter(e => e.name.endsWith('/t2')).length];`), [0, 0]);
+    await pliktro('Escape', 27);
+    assert.equal(await s.trexe(`return document.querySelector('.lp-parathyro').hidden;`), true, 'Esc');
+    await s.trexe(`document.querySelector('.lp-anoigma').focus();`);
+    await pliktro('Tab', 9);
+    await s.perimene(anoixto('.lp-parathyro'), 'με την εστίαση του πληκτρολογίου');
+    assert.deepEqual(await s.trexe(`return [document.activeElement.getAttribute('aria-describedby'), document.querySelector('.lp-parathyro b').textContent];`), ['lp-parathyro', 'DOK-T1']);
+    await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
+    assert.deepEqual(await s.trexe(`return ['.lp-ypodeixi', '.lp-tonismos', '.lp-parathyro'].map(q => getComputedStyle(document.querySelector(q)).display);`), ['none', 'none', 'none']);
+  } finally { await s.kleise(); }
+});

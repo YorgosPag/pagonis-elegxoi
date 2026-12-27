@@ -110,7 +110,8 @@ function kateva(href, onoma) { const a = document.createElement('a'); a.href = h
 
 /** Η σελίδα μετά τη σύνδεση. E: το ευρετήριο, που ξαναδιαβάζεται όσο η σελίδα μένει ανοιχτή. */
 function stise(db, E) {
-  const P = provoleas($('skini'), $('fyllo')), mnimi = new Map();
+  const P = provoleas($('skini'), $('fyllo')), mnimi = new Map(), elegmena = new Map();   // elegmena: όσα της μνήμης πέρασαν τους ελέγχους και φάνηκαν, [τι έλεγε τότε το ευρετήριο, SVG]
+  const plirofories = SELIDA.plirofories?.($('skini'), $('fyllo'));   // τι είναι το στοιχείο κάτω από τον δείκτη, όπου η σελίδα το δείχνει
   let L, kataId, seira = 0, url = null, kylisi = 0;
   let anoixto = null;                  // { s, montelo, arxiko, f } του φύλλου που φαίνεται
   let apo = E;                         // το ευρετήριο με το οποίο άνοιξε ό,τι φαίνεται
@@ -134,7 +135,7 @@ function stise(db, E) {
     const kouti = $('lista'), thesi = kouti.scrollTop;
     kataId = new Map(E.sxedia.map(s => [s.id, s]));
     L = SELIDA.lista(kouti, E.sxedia, { href: syndesmos, otanEpilogi: id => { history.pushState(null, '', syndesmos(id)); anoixe(); elegxeIsyxa(); },
-      search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
+      eikona: eikonaApoMnimi, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
     kouti.scrollTop = thesi;
   }
   /**
@@ -152,15 +153,28 @@ function stise(db, E) {
     L.montela(id => katastasiMontelou(kataId.get(id), k?.timi));
   }) : null);
 
+  const kleidiMnimis = s => `${s.id}/${s.sha256}`;
   function keimeno(s) {
-    const kleidi = `${s.id}/${s.sha256}`;
+    const kleidi = kleidiMnimis(s);
     if (!mnimi.has(kleidi)) {
       const y = diavase(db, s.id, 'svg', s.sha256).then(t => t?.svg ?? null);
       y.catch(() => mnimi.delete(kleidi));   // αποτυχία δικτύου: η επόμενη επιλογή ξαναδοκιμάζει
       mnimi.set(kleidi, y);
-      if (mnimi.size > MNIMI_SXEDION) mnimi.delete(mnimi.keys().next().value);
+      if (mnimi.size > MNIMI_SXEDION) {
+        const palio = mnimi.keys().next().value;
+        mnimi.delete(palio);
+        elegmena.delete(palio);
+      }
     }
     return mnimi.get(kleidi);
+  }
+  /**
+   * Για τη λίστα: το φύλλο με τη σήμανσή του, μόνο αν είναι στη μνήμη, άνοιξε κανονικά, και το ευρετήριο λέει ακόμη τα ίδια για αυτό.
+   * Αλλιώς null: δεν κατεβάζει ποτέ. Ούτε το ανοιχτό, που φαίνεται δίπλα.
+   */
+  function eikonaApoMnimi(id) {
+    const s = kataId.get(id), [tote, arxiko] = (s?.arxeio && elegmena.get(kleidiMnimis(s))) || [];
+    return arxiko && tote === ypografi(s) && anoixto?.s.id !== id ? simasmeno(s, arxiko, katastasiMontelou(s, ktiria?.timi)) : null;
   }
   function minima(m) { $('minima').textContent = m ?? ''; $('minima').hidden = !m; }
   function eidopoiise(m) { $('eidopoiisi').textContent = m ?? ''; $('eidopoiisi').hidden = !m; }
@@ -192,11 +206,14 @@ function stise(db, E) {
     $('ektyposi-css').textContent = '';
     eidopoiise(null);
     P.fyllo(null);
+    plirofories?.fyllo(null);
   }
 
+  /** Το SVG με τη σήμανση της στιγμής μέσα του, αν δίνεται σε συνεργείο. */
+  const simasmeno = (s, arxiko, montelo) => (s.kataskevi ? meSimansi(arxiko, s, montelo, oraKeimeno(Math.min(E.stis, ktiria?.stis ?? Infinity))) : arxiko);
   /** Το φύλλο ως εικόνα. Όσα δίνονται σε συνεργεία έχουν τη σήμανση μέσα τους: ίδια σε οθόνη, εκτύπωση και λήψη. → το μέγεθός του */
   async function zografise(s, arxiko, montelo) {
-    const svg = s.kataskevi ? meSimansi(arxiko, s, montelo, oraKeimeno(Math.min(E.stis, ktiria?.stis ?? Infinity))) : arxiko;
+    const svg = simasmeno(s, arxiko, montelo);
     const img = $('fyllo'), palio = url;
     document.body.toggleAttribute('data-synergeio', !!s.kataskevi);
     url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -235,10 +252,12 @@ function stise(db, E) {
       const f = await zografise(s, arxiko, montelo);
       if (afti !== seira) return;
       anoixto = { s, montelo, arxiko, f };
+      if (mnimi.has(kleidiMnimis(s))) elegmena.set(kleidiMnimis(s), [ypografi(s), arxiko]);
       if (montelo && !k && elegmeno) elegxeIsyxa(); else deixeElegmeno();   // άνοιξε χωρίς το 3D: μένει ανεπιβεβαίωτο ώσπου να διαβαστεί
       $('fyllo').hidden = false;
       minima(null);
       P.fyllo(f);
+      plirofories?.fyllo(arxiko);
       if (!SELIDA.lipsi) {
         $('lipsi').download = s.arxeio;
         $('lipsi').removeAttribute('aria-disabled');
