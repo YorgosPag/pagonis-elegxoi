@@ -32,7 +32,12 @@ const pinakas = {
       "odigos": {"onoma": "Οδηγός ετικέτας, με το χρώμα της ετικέτας", "paxos": "lepti", "xroma": null},
       "plaisio": {"onoma": "Πλαίσιο φύλλου", "paxos": "paxia", "xroma": "#000"},
       "pinakas": {"onoma": "Γραμμές πίνακα και πινακίδας", "paxos": "lepti", "xroma": "#000"},
-      "kokkino": {"onoma": "Κόκκινο: θέλει απάντηση", "paxos": "paxia", "xroma": "#b00000"}
+      "kokkino": {"onoma": "Κόκκινο: θέλει απάντηση", "paxos": "paxia", "xroma": "#b00000"},
+      "allagi": {"onoma": "Εγκεκριμένη διατομή που άλλαξε σε σχέση με το μοντέλο", "paxos": "paxia", "xroma": "#0a7d2c"},
+      "ravdos": {"onoma": "Ράβδος οπλισμού σε όψη, στα φύλλα οπλισμού", "paxos": "paxia", "xroma": "#000"},
+      "syndetiras": {"onoma": "Συνδετήρας, στα φύλλα οπλισμού", "paxos": "mesaia", "xroma": "#000"},
+      "anamoni": {"onoma": "Αναμονή οπλισμού", "paxos": "mesaia", "xroma": "#000", "diakopi": "3 1.3"},
+      "fonto": {"onoma": "Φόντο: αρχιτεκτονικός τοίχος σε ξυλότυπο, σώμα σκυροδέματος σε φύλλο οπλισμού", "paxos": "lepti", "xroma": "#555"}
     }
   },
   "ylika": {
