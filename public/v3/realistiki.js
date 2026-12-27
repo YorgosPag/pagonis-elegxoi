@@ -11,8 +11,7 @@ import * as THREE from 'three';
 import { meKatastasi } from './ylika.js';
 import { xromaSxhmatikou } from './styl_provolis.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
-import { analysiEpipedou } from './taxinomisi_epipedon.js';
-import { xromaYlikouDiktyou } from './xromata_diktyon.js';
+import { xromaSystimatos } from './xroma_systimatos.js';
 
 export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
 /** Αδιαφάνεια του τζαμιού στη ρεαλιστική, όταν δεν την ορίζει στυλ προβολής (για συμβατότητα: η τιμή ζει στο stathera_ylikou.js). */
@@ -123,7 +122,7 @@ export function realistiki(ctx) {
   /** Αδιαφάνεια του τζαμιού: του στυλ «Σχηματικό» (styl_provolis.js) ή η προεπιλογή. */
   const adiafaneiaTzamiou = () => ctx.styl?.tzami.adiafaneia ?? ADIAFANEIA_TZAMIOU;
 
-  const xromaYlikou = (e, fonto) => xromaYlikouDiktyou(analysiEpipedou(e.layer), e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO, fonto);
+  const xromaYlikou = e => xromaSystimatos(e) || e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO;
 
   /** Υλικό PBR ενός πλέγματος, φτιαγμένο την πρώτη φορά που χρειάζεται. Χρώμα = υλικό του IFC· τζάμι = το χρώμα του θέματος. */
   function yliko(o) {
@@ -134,7 +133,7 @@ export function realistiki(ctx) {
       transparent: tzami, opacity: tzami ? adiafaneiaTzamiou() : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
     }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: o.userData.finirisma ? ctx.emfanisi.lod : null });   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01)
     m.userData = e;
-    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : xromaYlikou(e, () => ctx.xromata().fonto));   // και ο ήλιος κρατά το στυλ
+    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : xromaYlikou(e));   // και ο ήλιος κρατά το στυλ
     o.userData.realistiko = m;
     return m;
   }
@@ -212,7 +211,7 @@ export function realistiki(ctx) {
     for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
       const m = o.userData.realistiko;
       if (!m) continue;
-      m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : xromaYlikou(m.userData, () => x.fonto));
+      m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : xromaYlikou(m.userData));
       if (o.userData.tzami) m.opacity = adiafaneiaTzamiou();
     }
   }

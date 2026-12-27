@@ -41,8 +41,8 @@ import { anthropakiUI } from './anthropaki_ui.js';
 import { mikrosXartis } from './mikros_xartis.js';
 import { iliosUI } from './ilios_ui.js';
 import { klimaka3d } from './klimaka_3d.js';
-import { analysiEpipedou, seiraEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
-import { xromaYlikouDiktyou } from './xromata_diktyon.js';
+import { seiraEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
+import { xromaSystimatos } from './xroma_systimatos.js';
 import { SYNODA, egkyraSynoda, meSynoda, xorisOkna } from './synodeutika.js';
 import { dilosePaketo } from './mitroo_paketon.js';
 import { metrisi3d } from './metrisi3d.js';
@@ -210,7 +210,7 @@ export function dimiourgia(canvas, r = {}) {
       const e = o.userData.vasiko.userData;
       o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami
         : ctx.xromatismos === 'layer' ? xromaEpipedou(e.layer, { [e.layer]: e.layer_rgb })
-          : xromaYlikouDiktyou(analysiEpipedou(e.layer), e.yliko_rgb || XROMA_XORIS_YLIKO, () => x.fonto));
+          : xromaSystimatos(e) || e.yliko_rgb || XROMA_XORIS_YLIKO);
     }
   }
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
