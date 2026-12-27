@@ -81,7 +81,7 @@ test('ροδέλα σε αργό μηχάνημα: μία ακτίνα, κανέ
     const [x, y] = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width * 0.5, b.top + b.height * 0.5];`);
     const rodela = d => s.cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: d });
     await s.trexe('window.__argoMs = 150;');
-    for (let i = 0; i < 14; i++) { await rodela(i % 2 ? 60 : -60); await yp(160); }   // ο όροφος αποδεικνύεται αργός
+    for (let i = 0; i < 16; i++) { await rodela(i < 8 ? -60 : 60); await yp(160); }   // όχι μέσα και έξω εναλλάξ: δύο βήματα στο ίδιο καρέ θα αναιρούσαν το ένα το άλλο   // ο όροφος αποδεικνύεται αργός
     await s.perimene('__kare.at(-1).elafry', 'η προστασία άναψε', 20_000);
     await s.perimene('!__kare.at(-1).elafry', 'σταμάτησε: πλήρης', 20_000);
     await iremia3D(s);
