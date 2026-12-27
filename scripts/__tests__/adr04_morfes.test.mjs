@@ -32,7 +32,7 @@ export const MORFES = Object.freeze({
   'application/pdf': 'ISO 32000 (PDF)',
   'application/octet-stream': 'RFC 2046 (γενικός τύπος για κατέβασμα του .bcfzip)',
 });
-export const ANOTATO_MORFON = 8;
+export const ANOTATO_MORFON = 17;
 
 /** Μορφές χωρίς διεθνές πρότυπο: μόνο με δικό τους ADR που λέει γιατί. Μόνο λήψη, ποτέ πηγή δεδομένων της σελίδας. */
 export const EXAIRESEIS = Object.freeze({
