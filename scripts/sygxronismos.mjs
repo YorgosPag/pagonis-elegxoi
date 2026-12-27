@@ -332,10 +332,14 @@ function ergo(id, meSelida) {
     const fSxedion = fakelosSxedion(id);
     const glbKlasi = fMontelon ? glbKlasiErgou(id) : null;
     const glbArthroseis = fMontelon ? glbArthroseisErgou(id) : null;
+    let leipeiApo = null;   // πότε είδαμε πρώτη φορά σε αυτόν τον γύρο ότι λείπει μελέτη χώρων που είχε ανέβει
     const metra = () => {
       const x = apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi, glbArthroseis, fSxedion);
-      // ΦΩΣ-ΑΕΡΑΣ-01: η μελέτη χώρων που έλειψε δεν έχει δική της ώρα, την έχει ο φάκελος: και η διαγραφή περιμένει την ησυχία
-      if (fMontelon && k.meletes_xoron?.some(a => !arxeiaFosAera(fMontelon).includes(a))) x.neotero = Math.max(x.neotero, statSync(fMontelon).mtimeMs);
+      // ΦΩΣ-ΑΕΡΑΣ-01: και η διαγραφή περιμένει την ησυχία, μήπως το αρχείο ξαναγράφεται. Όχι με την ώρα του φακέλου: στο FAT32 δεν
+      // αλλάζει όταν σβήνεται αρχείο, και ώρα στο μέλλον θα κρατούσε έξω κάθε ανέβασμα
+      const leipei = Boolean(fMontelon) && Boolean(k.meletes_xoron?.some(a => !arxeiaFosAera(fMontelon).includes(a)));
+      leipeiApo = leipei ? leipeiApo ?? Date.now() : null;
+      if (leipei) x.neotero = Math.max(x.neotero, leipeiApo);
       return x;
     };
     // αρχείο που γράφεται αυτή τη στιγμή (μισό ergo.js, λείπει για λίγο) δεν είναι σφάλμα: ξανά έως 30''. Σφάλμα που

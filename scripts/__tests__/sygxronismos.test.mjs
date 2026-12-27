@@ -345,11 +345,17 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.deepEqual([r.kodikos, t.kliseis()], [0, DED], 'τα υπόλοιπα του έργου ανεβαίνουν κανονικά');
     grapse('aerismos.json', aerismos()); r = t.gyros();
     assert.deepEqual([r.kodikos, meletes()], [0, ['fotismos', 'aerismos']]); assert.match(r.exodos, /καμία μελέτη χώρων δεν μένει πια έξω/);
-    rmSync(t.p('3d', 'aerismos.json')); t.palia(); r = t.gyros();
-    assert.deepEqual([r.kodikos, meletes()], [0, ['fotismos']]); assert.match(r.exodos, /aerismos\.json: δεν υπάρχει πια/);
-    // όλα τα αρχεία είναι 10' παλιά: μόνο η διαγραφή είναι πρόσφατη, και αυτή περίμενε την ησυχία
-    const deyt = Number(/ανέβηκαν: .* (\d+)'' μετά την τελευταία αλλαγή/.exec(t.istoriko().findLast(l => /ανέβηκαν/.test(l)))?.[1]);
-    assert.ok(deyt >= 1 && deyt < 300, `η διαγραφή μέτρησε ως αλλαγή: ${deyt}''`);
+    // Διαγραφή: όλα τα αρχεία είναι 10' παλιά, και η ώρα του φακέλου δεν λέει τίποτα. Στο FAT32 δεν αλλάζει όταν σβήνεται αρχείο,
+    // και ώρα στο μέλλον (άλλος υπολογιστής με λάθος ρολόι) δεν κρατά έξω το ανέβασμα. Και τις δύο φορές περιμένει την ησυχία.
+    for (const lepta of [-600, 180]) {
+      grapse('aerismos.json', aerismos()); t.gyros(); assert.deepEqual(meletes(), ['fotismos', 'aerismos']);
+      rmSync(t.p('3d', 'aerismos.json')); t.palia();
+      const ora = Date.now() / 1000 + lepta * 60; utimesSync(t.p('3d'), ora, ora);
+      r = t.gyros();
+      assert.deepEqual([r.kodikos, meletes()], [0, ['fotismos']], `ώρα φακέλου ${lepta}': ${r.exodos}`); assert.match(r.exodos, /aerismos\.json: δεν υπάρχει πια/);
+      const deyt = Number(/ανέβηκαν: .* (\d+)'' μετά την τελευταία αλλαγή/.exec(t.istoriko().findLast(l => /ανέβηκαν/.test(l)))?.[1]);
+      assert.ok(deyt >= 1 && deyt < 300, `ώρα φακέλου ${lepta}': η διαγραφή μέτρησε ως αλλαγή: ${deyt}''`);
+    }
   });
 
   test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {
