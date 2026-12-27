@@ -116,11 +116,32 @@ export function perioxesGiaEpilogi(stoixeia, perioxes, orio = ORIO_POLLON) {
   return ap;
 }
 
-/** Όροφος του 3D (id ευρετηρίου) → ο ίδιος όροφος της κάτοψης (τιμή από τη λίστα της), ή null αν η κάτοψη δεν τον έχει. */
-export function orofosKatopsis(orofos3d, orofoiKatopsis) {
-  if (orofos3d == null) return null;
-  const f = (orofoiKatopsis || []).find(x => String(x) === String(orofos3d));
-  return f === undefined ? null : f;
+/** Το id της στέγης στο ευρετήριο 3D. Η κάτοψη τη λέει με τον αριθμό του τελευταίου ορόφου της, που αλλάζει από έργο σε έργο. */
+export const STEGI = 'st';
+
+/** Ο πιο ψηλός όροφος της κάτοψης· με ονόματα αντί για αριθμούς, ο τελευταίος της λίστας. */
+const teleftaios = orofoi => (orofoi.length && orofoi.every(f => String(f).trim() !== '' && Number.isFinite(Number(f)))
+  ? orofoi.reduce((a, b) => (Number(b) > Number(a) ? b : a)) : orofoi.at(-1));
+
+/**
+ * 3D-ΟΡΟΦ-05: η ΜΙΑ αντιστοίχιση ανάμεσα στους ορόφους της κάτοψης (τιμές της λίστας της) και του 3D (id του ευρετηρίου).
+ * Ίδιο όνομα ως κείμενο = ίδιος όροφος. Η στέγη του 3D είναι ο τελευταίος όροφος της κάτοψης, αν αυτός λείπει από το 3D.
+ * → { se3d(f) → id | null, seKatopsi(id) → f | null }· null = δεν υπάρχει στην άλλη όψη (η σελίδα το λέει, minimaOrofon).
+ */
+export function antistoixiaOrofon(orofoiKatopsis, orofoi3d, { stegi = STEGI } = {}) {
+  const katopsi = [...(orofoiKatopsis || [])], ids = new Set([...(orofoi3d || [])].map(String));
+  const apoKatopsi = new Map(), apo3d = new Map();
+  const zeygari = (f, id) => { apoKatopsi.set(String(f), id); apo3d.set(id, f); };
+  for (const f of katopsi) if (ids.has(String(f))) zeygari(f, String(f));
+  const pano = teleftaios(katopsi);
+  if (pano !== undefined && ids.has(stegi) && !apo3d.has(stegi) && !apoKatopsi.has(String(pano))) zeygari(pano, stegi);
+  return { se3d: f => apoKatopsi.get(String(f)) ?? null, seKatopsi: id => apo3d.get(String(id)) ?? null };
+}
+
+/** Τι γράφει η σελίδα όταν κάτοψη (f) και 3D (id3d) δεν δείχνουν τον ίδιο όροφο· '' όταν τον δείχνουν. */
+export function minimaOrofon(antistoixia, f, id3d, onomaKatopsis = f) {
+  if (antistoixia.se3d(f) === null) return `Ο όροφος «${onomaKatopsis}» δεν υπάρχει στο 3D`;
+  return antistoixia.seKatopsi(id3d) === null ? `Ο όροφος αυτός δεν έχει κάτοψη· η κάτοψη δείχνει «${onomaKatopsis}»` : '';
 }
 
 /**

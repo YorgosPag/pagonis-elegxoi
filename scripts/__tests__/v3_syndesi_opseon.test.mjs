@@ -68,11 +68,47 @@ test('πολλαπλή επιλογή: μοναδικές περιοχές, πρ
   assert.equal(S.ORIO_POLLON, 200);
 });
 
-test('όροφος 3D → όροφος κάτοψης (ίδιο id ως κείμενο), ή null', () => {
-  assert.equal(S.orofosKatopsis('2', [0, 1, 2, 3]), 2);
-  assert.equal(S.orofosKatopsis(0, [0, 1]), 0);
-  assert.equal(S.orofosKatopsis('9', [0, 1]), null);
-  assert.equal(S.orofosKatopsis(null, [0]), null);
+test('3D-ΟΡΟΦ-05 όροφοι κάτοψης ↔ 3D: ίδιο id ως κείμενο, και προς τις δύο κατευθύνσεις, ή null', () => {
+  const a = S.antistoixiaOrofon([0, 1, 2, 3], ['-1', '0', '1', '2']);
+  assert.deepEqual([a.se3d(2), a.se3d('2'), a.se3d(0), a.se3d(3), a.se3d(null)], ['2', '2', '0', null, null]);
+  assert.deepEqual([a.seKatopsi('2'), a.seKatopsi(0), a.seKatopsi('-1'), a.seKatopsi(null)], [2, 0, null, null]);
+  assert.equal(S.antistoixiaOrofon(null, null).se3d(1), null);
+});
+
+test('3D-ΟΡΟΦ-05 στέγη: ο τελευταίος όροφος της κάτοψης, όποιος κι αν είναι ο αριθμός του', () => {
+  for (const [katopsi, d3, stegi] of [
+    [[-1, 0, 1, 2, 3], ['-1', 'ed', '0', '1', '2', 'st', 'hm'], 3],
+    [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'st'], 10],
+    [[3, 2, 1, 0], ['0', '1', '2', 'st'], 3],   // η σειρά της λίστας δεν μετρά
+  ]) {
+    const a = S.antistoixiaOrofon(katopsi, d3);
+    assert.equal(a.se3d(stegi), 'st');
+    assert.equal(a.seKatopsi('st'), stegi);
+    for (const f of katopsi) if (f !== stegi) assert.equal(a.se3d(f), String(f));
+    assert.deepEqual([a.seKatopsi('ed'), a.seKatopsi('hm')], [null, null], 'τα πακέτα δεν είναι όροφοι της κάτοψης');
+  }
+});
+
+test('3D-ΟΡΟΦ-05 χωρίς βέβαιο ταίρι δεν μαντεύει', () => {
+  // η κάτοψη δεν έχει στέγη, και από το 3D λείπει ένας ενδιάμεσος όροφος: ο ενδιάμεσος δεν γίνεται στέγη
+  const a = S.antistoixiaOrofon([0, 1, 2], ['0', '2', 'st']);
+  assert.deepEqual([a.se3d(1), a.seKatopsi('st')], [null, null]);
+  // δύο όροφοι πάνω από το 3D: μόνο ο τελευταίος είναι η στέγη
+  const b = S.antistoixiaOrofon([0, 1, 2, 3], ['0', '1', 'st']);
+  assert.deepEqual([b.se3d(2), b.se3d(3)], [null, 'st']);
+  // 3D χωρίς στέγη
+  assert.equal(S.antistoixiaOrofon([0, 1, 2], ['0', '1']).se3d(2), null);
+  // η κάτοψη τη λέει ήδη με το ίδιο όνομα
+  const c = S.antistoixiaOrofon([0, 1, 'st'], ['0', '1', 'st']);
+  assert.deepEqual([c.se3d('st'), c.se3d(1), c.seKatopsi('st')], ['st', '1', 'st']);
+});
+
+test('3D-ΟΡΟΦ-05 ένδειξη ορόφου: κενή όταν οι δύο όψεις δείχνουν τον ίδιο όροφο, αλλιώς το λέει', () => {
+  const a = S.antistoixiaOrofon([0, 1, 2], ['0', '1', 'ed']);
+  assert.equal(S.minimaOrofon(a, 1, '1', 'Α'), '');
+  assert.match(S.minimaOrofon(a, 2, '0', 'ΔΩΜΑ'), /«ΔΩΜΑ» δεν υπάρχει στο 3D/);
+  assert.match(S.minimaOrofon(a, 1, 'ed', 'Α'), /δεν έχει κάτοψη.*«Α»/);
+  assert.equal(S.minimaOrofon(S.antistoixiaOrofon([0, 1, 2], ['0', '1', 'st']), 2, 'st', 'Γ'), '');
 });
 
 test('μετακίνηση κάτοψης: τίποτα αν φαίνεται· ίδιο ζουμ με κέντρο· ζουμ έξω αν δεν χωρά (ίδια αναλογία)', () => {

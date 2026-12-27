@@ -65,6 +65,7 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   xromata     () => {fonto, poche, epilogi, tzami, melani (ακμές), xarti (= fonto), fantasma (X-ray)}  ή αντικείμενο (χρώματα CSS)
  *   emfanisi    'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki' (emfanisi.js) · poiotita της ρεαλιστικής (realistiki.js)
  *   orofos, leitourgia ('one' | 'upto' | 'all'), xromatismos ('layer' | 'yliko')
+ *   antistoixia (προαιρετικό): όροφοι κάτοψης ↔ 3D (syndesi_opseon.antistoixiaOrofon)· τη χρειάζονται οι καρφίτσες σημείου κάτοψης
  *   perigrammaTomis (true | false): περίγραμμα της τομής ISO 128-23 (προεπιλογή: αναμμένο)
  *   xromaTomis ('poche' | 'yliko'): χρώμα της τομής, ενιαίο (thema.poche) ή του υλικού του IFC (ΤΟΜΗ-ISO-01, gemisma.js)
  *   provoli ('orthografiki' | 'prooptiki'): η κάμερα στο άνοιγμα (V3-ΠΡΟΕΠ-01)· «Πάνω», «3D» και ο κύβος την κρατούν

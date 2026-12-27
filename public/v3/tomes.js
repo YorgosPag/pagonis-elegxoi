@@ -8,7 +8,7 @@ import { koutiStoixeion, seBox3 } from './koutia_thesis.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { valeStylYpodeixis, KLASI_YPODEIXIS } from './ypodeixi.js';
 import { XROMATA_LAVIDON } from './simeia_3d.js';
-import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf, debounce } from './logiki.js';
+import { epipedaKoutiou, elegxosOrion, klasmaSeMetra, metraSeKlasma, stoEkatosto, morfiStathmis, morfiMetron, grammiTomis, epipedaBcf, debounce, ypsosOrofouApoFlo } from './logiki.js';
 
 /** Προεπιλογές κίνησης των λαβών· αλλάζουν ανά σελίδα με το ctx.parametroi (ίδια ονόματα). */
 export const PROEPILOGES_TOMON = Object.freeze({
@@ -156,15 +156,15 @@ export function tomes(ctx) {
 
   /**
    * Οριζόντια τομή σε μέτρα: stathmi = η στάθμη του ορόφου (stathmes.L· αλλιώς ύψος τομής − 1,00, όπως ορίζεται το «+1,00»),
-   * sxetiko = ύψος από αυτήν, apolyto = ως προς το ±0,00 του μοντέλου, min / max = τα όρια του ορόφου (σχετικά). null αν ο
-   * όροφος δεν έχει ύψος τομής.
+   * sxetiko = ύψος από αυτήν, apolyto = ως προς το ±0,00 του μοντέλου, min / max = τα όρια του ορόφου (σχετικά). Όροφος με κενές
+   * στάθμες (στέγη): ύψος τομής από το κάτω άκρο του. null αν δεν ξέρουμε ούτε αυτό.
    */
   function orizontiaMetra() {
-    const fo = ctx.flo(ctx.orofos), tomi = fo?.stathmes?.tomi;
-    if (tomi === undefined) return null;
+    const fo = ctx.flo(ctx.orofos), tomi = ypsosOrofouApoFlo(fo);
+    if (tomi === null) return null;
     // εισιτήριο 731: συνάρτηση ανάγνωσης, δεν αλλάζει την κατάσταση· το s.arxiki σβήνει στην efarmogi όταν αλλάζει ο όροφος
     const arxikiOrofou = s.arxiki && ctx.orofos === orofosArxis;
-    const stathmi = fo.stathmes.L ?? tomi - 1, min = (fo.bbox?.[1] ?? stathmi) - stathmi;
+    const stathmi = fo.stathmes?.L ?? tomi - 1, min = (fo.bbox?.[1] ?? stathmi) - stathmi;
     // Κ-099: το ανώτατο του κτιρίου από τα bbox του ευρετηρίου (IFC), όχι σταθερά· το slider φτάνει ως εκεί, όποιος κι αν είναι ο όροφος
     const korifi = ctx.r?.tomiArxiki === 'orofos' ? null : anotato();
     const max = Math.max(fo.bbox?.[4] ?? tomi + 2, korifi ?? -Infinity) - stathmi;

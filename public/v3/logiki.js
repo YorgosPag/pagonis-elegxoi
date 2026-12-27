@@ -20,6 +20,17 @@ export function orofoiOratoi(seira, orofos, leitourgia, mazi = []) {
   return seira.slice(0, i + 1);
 }
 
+/**
+ * Ύψος τομής του ορόφου (y του 3D, μ.) από την εγγραφή του στο ευρετήριο: η στάθμη τομής της κάτοψης (stathmes.tomi, +1,00 από
+ * το δάπεδο) ή, χωρίς αυτήν (π.χ. η στέγη έχει κενές στάθμες), κάτω άκρο του ορόφου + 1 μ. null όταν δεν το ξέρουμε.
+ */
+export function ypsosOrofouApoFlo(fo) {
+  const t = fo?.stathmes?.tomi;
+  if (typeof t === 'number' && Number.isFinite(t)) return t;
+  const z = Array.isArray(fo?.bbox) ? fo.bbox[1] : NaN;
+  return typeof z === 'number' && Number.isFinite(z) ? z + 1 : null;
+}
+
 /** Κλειδί στοιχείου: όροφος + αύξων αριθμός μέσα στο GLB του ορόφου. */
 export const kleidi = (orofos, id) => `${orofos}#${id}`;
 
