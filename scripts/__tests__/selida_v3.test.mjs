@@ -22,6 +22,8 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   'dedomena3d', 'idiotites_ifc',
   // ΣΧΕΔ-ΕΝΙΑΙΟ-34: το δέντρο «Επίπεδα» της κάτοψης, κοινό με το 3D και τη μελέτη· ονόματα και εικονίδια, χωρίς 3D.
   'lista_epipedon', 'eikonidia_ifc', 'taxinomisi_epipedon', 'prothemata_epipedon',
+  // ΟΜΑΔ-08: ο κατάλογος χρωμάτων των δικτύων (import από το taxinomisi_epipedon)· τιμές και αντίθεση, χωρίς 3D.
+  'xromata_diktyon', 'fonto_kamva', 'sxediasi',
   // ΔΙΑΓ-02: οι κανόνες της εντολής «Διαγραφή» (import από το themata_bcf)· καθαρή λογική, χωρίς 3D.
   'entoles',
   // ΜΕΤ-ΣΕΛ: οι κανόνες της «Μετακίνησης» (import από το entoles)· καθαρή λογική, χωρίς 3D.
@@ -61,7 +63,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou', 'ypsos_orofou', 'lista_epipedon', 'eikonidia_ifc', 'taxinomisi_epipedon', 'prothemata_epipedon'];
+const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou', 'ypsos_orofou', 'lista_epipedon', 'eikonidia_ifc', 'taxinomisi_epipedon', 'prothemata_epipedon', 'xromata_diktyon'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {
