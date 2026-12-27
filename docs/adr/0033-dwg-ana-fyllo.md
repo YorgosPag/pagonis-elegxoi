@@ -45,7 +45,7 @@ decision-makers: Γιώργος
 
 * `scripts/__tests__/leptomereies_dwg.test.mjs`: άλλη αναθεώρηση, ίδια αναθεώρηση με άλλο φύλλο, DWG που λείπει ή είναι κομμένο, τι ανεβαίνει, μερική λίστα, παλιό ευρετήριο στη βάση, και το κείμενο των κανόνων.
 * `scripts/__tests__/adr04_morfes.test.mjs`: το DWG είναι η μόνη εξαίρεση, και όχι περισσότερες χωρίς ADR.
-* `scripts/__tests__/kanones_sxedia.test.mjs`: ποιος διαβάζει. Τρέχει μόνο στον emulator της Firebase, με το χέρι, πριν ανέβουν οι κανόνες· στο CI παραλείπεται.
+* `scripts/__tests__/kanones_sxedia.test.mjs`: ποιος διαβάζει, και ότι δεν γράφει κανείς. Τρέχει στο CI, στον emulator της Firebase (`emulator_vasis.mjs`)· αν δεν ξεκινήσει ο emulator, κοκκινίζει.
 * `scripts/__tests__/selida_leptomereies.test.mjs`: το κουμπί στην αληθινή σελίδα, αργή λήψη, ανάκληση όσο κατεβαίνει, βάση που αρνείται.
 
 ## Περισσότερα
