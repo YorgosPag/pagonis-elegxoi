@@ -8,12 +8,13 @@
 import * as THREE from 'three';
 import { akmesStoixeion, enoseAkmes } from './akmes.js';
 import { misoYpsos } from './kamera.js';
-import { cacheKampylon, meKatastasi, simeiaKosmou } from './ylika.js';
+import { cacheKampylon, meKatastasi, simeiaKosmou, xromaAkmonAnaKoryfi } from './ylika.js';
 import { idioPlegma } from './rolo_parametriko.js';
 import { ekdosiKinisis, ekdosiOrofou } from './arthroseis.js';
 import { realistiki } from './realistiki.js';
 import { LOD_FINIRISMATOS } from './logiki.js';
 import { ADIAFANEIA_TZAMIOU } from './stathera_ylikou.js';
+import { SKIA_GRAMMIS, systimataPlegmaton } from './xroma_systimatos.js';
 
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
 const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = χρώμα χαρτιού· η σκιασμένη προβολή χρησιμοποιεί ενδιάμεσο γκρι
@@ -25,6 +26,7 @@ export function emfanisi(ctx) {
   // uXarti: rgb + λειτουργία (0 = το χρώμα του υλικού, 1 = επίπεδο χρώμα, 2 = με σκίαση) · uEpilA: ελάχιστη αδιαφάνεια επιλεγμένου
   const uniforms = { uXarti: { value: new THREE.Vector4(1, 1, 1, 0) }, uEpilA: { value: 0 } };
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
+  const uSystima = { value: SKIA_GRAMMIS };   // ακμές δικτύων: πόσο από το χρώμα τους (0 = μελάνι, όπως όλες)
   const uPx = { value: 1 };        // μ. ανά px σε βάθος 1 (ylika.js)
   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01): όρια σε μ./px· «ΟΛΟ» = πάντα ορατό (r.lodFinirismatos === false ή api)
   const PANTA = new THREE.Vector2(1e9, 2e9), lod = { uPx, uLod: { value: new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) } };
@@ -53,13 +55,15 @@ export function emfanisi(ctx) {
     geo.setAttribute('megethos', new THREE.BufferAttribute(ap.megethos, 1));
     geo.setAttribute('k1', new THREE.BufferAttribute(ap.k1, 4, true));   // κάθετα των δύο όψεων (Int8, κανονικοποιημένα): περίγραμμα στη GPU
     geo.setAttribute('k2', new THREE.BufferAttribute(ap.k2, 4, true));
+    if (r.systimata.size) geo.setAttribute('sys', xromaAkmonAnaKoryfi(ap.fid, r.systimata));
     return geo;
   }
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
   function ftiaxeAkmes(r) {
     r.ekdosiAkmon = ekdosiOrofou(r);
-    r.akmes = new THREE.LineSegments(geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
+    r.systimata ??= systimataPlegmaton(r.meshes);   // ΟΜΑΔ-09: στοιχείο → χρώμα δικτύου· κενό στους ορόφους χωρίς δίκτυα
+    r.akmes = new THREE.LineSegments(geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null, systima: r.systimata.size ? uSystima : null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
     r.akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
     r.akmes.name = `akmes-${r.id}`; r.akmes.raycast = () => {};
     r.group.add(r.akmes);
@@ -131,6 +135,7 @@ export function emfanisi(ctx) {
     akmiXroma.copy(melani); if (tropos === 'skiasi' || tropos === 'xray') akmiXroma.lerp(xarti, APALOTITA_AKMON);
     const styl = tropos === 'skiasi' ? ctx.styl : null;   // Το «Σχηματικό» ορίζει ακμές και τζάμια του (styl_provolis.js)
     if (styl) akmiXroma.set(styl.akmes.xroma);   // «Σκίαση»: σκούρο γκρι, όχι μαύρο· «Γραμμές»: μελάνι, όπως στο χαρτί
+    uSystima.value = ctx.styl ? 0 : syrma || tropos === 'grammes' ? 1 : SKIA_GRAMMIS;   // χωρίς χρωματιστή όψη από κάτω: ολόκληρο το χρώμα
     const x = leitourgia === 2 ? xarti.clone().lerp(melani, 0.2) : xarti;
     uniforms.uXarti.value.set(x.r, x.g, x.b, leitourgia);
     uniforms.uEpilA.value = diafanes ? XRAY.epilogi : 0;

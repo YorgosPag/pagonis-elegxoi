@@ -145,6 +145,12 @@ const AKMES_FRAGMENT_DIL = 'varying float vAkmi;\nflat varying highp int vFid2;\
 // δεύτερο στοιχείο της ακμής (κοινό όριο δύο στοιχείων): κρύβεται μόνο όταν κρύβονται και τα δύο, επιλέγεται όταν επιλέγεται οποιοδήποτε
 const AKMES_FID2 = '\n\tif (vFid2 >= 0) { vec4 k2 = texelFetch(uKat, ivec2(vFid2 % uKatW, vFid2 / uKatW), 0); if (k2.r < 0.5 && (v3kat.r > 0.5 || k2.g > v3kat.g)) v3kat = k2; }';
 
+// ΟΜΑΔ-09: ακμές δικτύων στο χρώμα του συστήματός τους, ανά κορυφή (sys: rgb γραμμικό, w = 1 έχει χρώμα), ώστε ο όροφος να μένει σε ΜΙΑ
+// κλήση σχεδίασης. uSystima = πολλαπλασιαστής φωτός· 0 = όλες οι ακμές μελάνι. Στοιχείο με χρώμα κανόνα (κανάλι A) κρατά το μελάνι.
+const SYSTIMA_VERTEX_DIL = 'attribute vec4 sys;\nvarying vec4 vSys;\n';
+const SYSTIMA_FRAGMENT_DIL = 'uniform float uSystima;\nvarying vec4 vSys;\n';
+const SYSTIMA_FRAGMENT = '\n\tif (vSys.a > 0.5 && uSystima > 0.0 && v3kat.a < 0.002) diffuseColor.rgb = vSys.rgb * uSystima;';
+
 // Φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01, μέρος 2 · logiki.LOD_FINIRISMATOS): μ. ανά px στο σημείο = uPx · w. Ανάμεσα στα δύο όρια
 // το σημείο σβήνει με διάστικτη διαφάνεια (interleaved gradient noise), ώστε να μη χρειάζεται ταξινόμηση ούτε να «πηδά» η εικόνα.
 // Το επιλεγμένο στοιχείο φαίνεται πάντα (επιλογή από το δέντρο ή από πίνακα και από μακριά).
@@ -166,26 +172,36 @@ const XORIS_EMFANISI = { uXarti: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpil
  * emfanisi = {uXarti, uEpilA} του emfanisi.js (μόνο οι επιφάνειες) · monoKryfa: δείχνει μόνο τα κρυφά (X-ray σε απομόνωση)
  * · monoEpilegmena = {value: 0 | 1}: μόνο το επιλεγμένο (gemisma.js) · uPx = {value}: ακμές που ξεθωριάζουν όταν πυκνώνουν · ierarxia = {value: 0 | 1}
  * · lod = {uPx, uLod: {value: Vector2(apo, eos)}}: στρώση φινιρίσματος που φαίνεται μόνο από κοντά (3D-ΦΙΝ-01)
+ * · systima = {value}: ακμές δικτύων στο χρώμα τους, θέλει το χαρακτηριστικό «sys» (xromaAkmonAnaKoryfi)
  * · idAkmon = akmes_id.idAkmon(ctx).akmes(orofos): μόνο στις ακμές· η μετατόπισή τους ισχύει μόνο πάνω στο δικό τους στοιχείο.
  */
-export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null, ierarxia = XORIS_IERARXIA, lod = null, idAkmon = null } = {}) {
+export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null, ierarxia = XORIS_IERARXIA, lod = null, idAkmon = null, systima = null } = {}) {
   if (uPx && lod) throw new Error('meKatastasi: ακμές και LOD φινιρίσματος δεν συνδυάζονται');
+  if (systima && !uPx) throw new Error('meKatastasi: το χρώμα δικτύου ανά κορυφή (systima) αφορά μόνο ακμές (uPx)');
   if (idAkmon && !uPx) throw new Error('meKatastasi: το ID buffer (idAkmon) αφορά μόνο ακμές (uPx)');
   const id = idAkmon || { uniforms: null, vertexDil: '', vertex: '', fragmentDil: '', fragment: '' };
   const meXroma = !uPx && !monoKryfa;
   yliko.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
+    Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia }, systima && { uSystima: systima }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
     if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + id.vertexDil + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${id.vertex}${AKMES_VERTEX}`);   // το βάθος της ακμής ΠΡΙΝ από τη μετατόπιση
+    if (systima) sh.vertexShader = SYSTIMA_VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSys = sys;');
     if (lod) sh.vertexShader = LOD_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLodW = gl_Position.w * aLodKal;');
-    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
+    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
       .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : '') + (meXroma ? XROMA_KANONA : ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (systima ? SYSTIMA_FRAGMENT : '') + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : '') + (meXroma ? XROMA_KANONA : ''))
       .replace('#include <opaque_fragment>', `\tif (uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
       .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35 * v3kat.b);\n#include <premultiplied_alpha_fragment>');
   };
-  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes2' : ''}${idAkmon ? '-id' : ''}${lod ? '-lod' : ''}`;
+  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes2' : ''}${idAkmon ? '-id' : ''}${systima ? '-sys' : ''}${lod ? '-lod' : ''}`;
   return yliko;
+}
+
+/** Χρώμα δικτύου ανά κορυφή ακμής: fid ανά κορυφή, systimata = Map(στοιχείο → χρώμα) → «sys» (rgb γραμμικό, w = 1 μόνο όπου υπάρχει χρώμα). */
+export function xromaAkmonAnaKoryfi(fid, systimata) {
+  const sys = new Uint8Array(fid.length * 4), c = new THREE.Color(), ana = new Map([...systimata].map(([id, x]) => [id, [...c.set(x).toArray().map(v => Math.round(v * 255)), 255]]));
+  for (let i = 0; i < fid.length; i++) { const x = ana.get(Math.round(fid[i])); if (x) sys.set(x, i * 4); }
+  return new THREE.BufferAttribute(sys, 4, true);
 }
 
 /** Ποια στοιχεία έχει ένα πλέγμα (μοναδικά, από το «fid»). */
