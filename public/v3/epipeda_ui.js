@@ -44,7 +44,8 @@ ${sel} .${KLASI}-kef>button,${sel} .${KLASI}-gr>button,${sel} .${KLASI}-ola>butt
 ${sel} .${KLASI}-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 ${sel} .${KLASI}-kef>button.${KLASI}-ck,${sel} .${KLASI}-gr>button[data-l3],${sel} .${KLASI}-gr>button[data-fk]{padding-inline:5px 2px}
 ${sel} .${KLASI}-gr>button.${KLASI}-ypo{flex:1 1 auto;min-width:0;font-weight:600}
-${sel} .${KLASI}-metr{flex:none;margin-left:auto;max-width:50%;text-align:right;white-space:normal;font-size:var(--fs-xs);opacity:.75}
+${sel} .${KLASI}-gr>button.${KLASI}-me-metr{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);justify-content:stretch}
+${sel} .${KLASI}-metr{grid-column:4;white-space:normal;font-size:var(--fs-xs);opacity:.75}
 ${sel} button.${KLASI}-mono{opacity:0}
 ${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
 @media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}
@@ -177,10 +178,10 @@ export function epipedaUI(doxeio, v3, r = {}) {
           }
         }
         const gr = el('div', `${KLASI}-gr`);
-        const b = koumpi(null, null, ly); b.dataset.l3 = ly; b.setAttribute('aria-pressed', 'true');
+        const metr = keimenoMetriseon(metriseis[ly]);   // ΕΠΙΠ-ΚΙΝ-01: κάτω από το όνομα, ώστε το όνομα να παίρνει όλο το πλάτος
+        const b = koumpi(metr ? `${KLASI}-me-metr` : null, null, ly); b.dataset.l3 = ly; b.setAttribute('aria-pressed', 'true');
         const sw = el('span', 'sw'); sw.style.background = xromaEpipedou(ly, xromata);
         b.append(tkNeo(), sw, eik(eikonidioEpipedou(ly, ifc.get(ly)), `${KLASI}-kl`), onoma(ypo ? an.eidos : onomaEpipedou(ly)));
-        const metr = keimenoMetriseon(metriseis[ly]);
         if (metr) b.append(el('span', `${KLASI}-metr`, metr));
         const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο το επίπεδο «${onomaEpipedou(ly)}» · ή Alt + κλικ`); m.dataset.monoL3 = ly;
         gr.append(b, m); lista.append(gr);

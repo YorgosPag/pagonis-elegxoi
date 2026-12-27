@@ -1,6 +1,7 @@
 // ΕΠΙΠ-ΚΙΝ-01: σελίδα ελέγχων σε κινητό με αφή, κατακόρυφα: η σελίδα δεν βγαίνει έξω από την οθόνη στο πλάι και το μενού
 // «Επίπεδα» φαίνεται ολόκληρο. Στοιχείο πιο φαρδύ από την οθόνη αφήνει τον browser να κυλήσει ή να μεγεθύνει τη σελίδα στο
-// πλάι, και τότε κόβονται τα ονόματα στα αριστερά.
+// πλάι, και τότε κόβονται τα ονόματα στα αριστερά. Και τα ονόματα των «Επιπέδων 3D» έχουν χώρο να διαβαστούν: οι μετρήσεις δίπλα
+// τους τα στρίμωχναν στα 79 px, σπασμένα σε πολλές γραμμές.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -46,14 +47,16 @@ function megaliVasi() {
   return vasi;
 }
 
-/** Πόσο βγαίνει η σελίδα στο πλάι, ποια στοιχεία φταίνε (όσα δεν τα κόβει ή τα κυλά πρόγονος), και τι κόβεται από το μενού. */
+/** Πόσο βγαίνει η σελίδα στο πλάι, ποια στοιχεία φταίνε (όσα δεν τα κόβει ή τα κυλά πρόγονος), τι κόβεται από το μενού και ποια
+ *  μακριά ονόματα έχουν κάτω από STENO_PX. */
+const STENO_PX = 160;
 const metra = s => s.trexe(`const W = innerWidth, onoma = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : '');
   const kovetai = e => { for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true; return false; };
   const ola = [...document.body.querySelectorAll('*')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
   const exo = ola.filter(([e, r]) => (r.right > W + 1 || r.left < -1) && !kovetai(e)).map(([e, r]) => onoma(e) + ' ' + Math.round(r.left) + '…' + Math.round(r.right));
   const menou = [...document.querySelectorAll('#lyp button')].filter(b => b.getClientRects().length).map(b => [b, b.getBoundingClientRect()]);
   const lyp = document.querySelector('#lyp');
-  const stena = [...document.querySelectorAll('#v3layers .v3-ep-on')].filter(e => e.getClientRects().length && e.getBoundingClientRect().width < 100 && e.textContent.length > 12).map(e => e.textContent + ' ' + Math.round(e.getBoundingClientRect().width));
+  const stena = [...document.querySelectorAll('#v3layers .v3-ep-on')].filter(e => e.getClientRects().length && e.getBoundingClientRect().width < ${STENO_PX} && e.textContent.length > 12).map(e => e.textContent + ' ' + Math.round(e.getBoundingClientRect().width));
   return { platos: W, selida: document.documentElement.scrollWidth, vv: [visualViewport.width, visualViewport.scale], exo: exo.slice(0, 12), koumpia: menou.length,
     menou: menou.filter(([, r]) => r.left < 0 || r.right > W).map(([b, r]) => b.textContent.trim() + ' ' + Math.round(r.left) + '…' + Math.round(r.right)), lyp: [lyp.scrollWidth, lyp.clientWidth], stena };`);
 
