@@ -24,7 +24,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const XRONOI = { HSYXIA_MS: '1_000', ANAMONI_MS: '2_500', BIMA_MS: '100' };   // στο αντίγραφο
 
 const PSEYTIKO = `import { spawn } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const D = process.env.PSEYTIKO, [entoli, diadromi, arxeio] = process.argv.slice(2);
 appendFileSync(join(D, 'kliseis.txt'), entoli + ' ' + (entoli === 'deploy' ? '' : diadromi) + '\\n');
@@ -36,7 +36,11 @@ if (existsSync(join(D, 'kollimeno_' + entoli.replace(':', '_')))) {            /
 if (existsSync(join(D, 'xalasmeno'))) { console.error('Error: network timeout'); process.exit(1); }
 const vasi = join(D, 'vasi' + String(diadromi).replaceAll('/', '_') + '.json');
 if (entoli === 'database:set') copyFileSync(arxeio, vasi);
-if (entoli === 'database:get') copyFileSync(vasi, process.argv[process.argv.indexOf('--output') + 1]);
+if (entoli === 'database:get') {
+  const kato = process.argv[process.argv.indexOf('--output') + 1], [, pano, paidi] = /^(.*)_(.*)\\.json$/.exec(vasi);
+  if (existsSync(vasi)) copyFileSync(vasi, kato);                              // αλλιώς παιδί μιας εγγραφής, ή null
+  else writeFileSync(kato, JSON.stringify(existsSync(pano + '.json') ? JSON.parse(readFileSync(pano + '.json', 'utf8'))[paidi] ?? null : null));
+}
 `;
 
 // ΣΥΓΧ-ΕΠΑΛ-01: ψεύτικη επαλήθευση της ζωντανής σελίδας· «zontani_diaforetiki» στον φάκελο = η σελίδα διαφέρει
@@ -67,7 +71,7 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  copyFileSync(join(REPO, 'public/sxedia-koina.js'), p('public/sxedia-koina.js'));   // το σχήμα του sxedia.mjs
+  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
   for (const a of ['fos_aeras.js', 'idio_ktirio.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
@@ -350,7 +354,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
 
   test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {
     const t = anevasmeno();
-    const SX = ['database:set /sxedia/dokimi', 'database:get /sxedia/dokimi'];
+    const IX = 'database:get /sxedia/dokimi/index', SX = [IX, 'database:set /sxedia/dokimi', 'database:get /sxedia/dokimi'];   // IX: τι θα χανόταν από τα ζωντανά
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     const rythmisi = sxedia => writeFileSync(t.p('config.json'), JSON.stringify({ ...conf, erga: { dokimi: { ...conf.erga.dokimi, sxedia } } }));
     const sxedio = (svg, mera) => {
@@ -364,7 +368,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     mkdirSync(t.p('sx')); sxedio(SVG, '2026-01-01'); rythmisi(t.p('sx'));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), SX, 'μόνο τα σχέδια');
+    assert.deepEqual(t.kliseis(), [IX, ...SX], 'μόνο τα σχέδια, με τον έλεγχο της βάσης πριν από κάθε εγγραφή');
     assert.equal(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8')).k1.svg, SVG);
     assert.match(t.anafora(), /Αποτύπωμα σχεδίων άδειας: [0-9a-f]{16}/);
     assert.equal(t.gyros().kodikos, 0);
@@ -376,7 +380,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.match(t.anafora(), /ΣΦΑΛΜΑ .*a\.svg: περιέχει script/);
     sxedio(SVG, '2026-01-03');
     assert.equal(t.gyros().kodikos, 0);
-    assert.deepEqual(t.kliseis(), [...DED, ...SX]);
+    assert.deepEqual(t.kliseis(), [IX, ...DED, ...SX]);
 
     rythmisi(undefined);
     r = t.gyros();

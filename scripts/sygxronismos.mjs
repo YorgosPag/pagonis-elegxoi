@@ -396,7 +396,7 @@ function ergo(id, meSelida) {
     if (a.dedomena !== k.dedomena) script('anevasma.mjs', id, '--elegxos');
     if (a.meletes && a.meletes !== k.meletes) script('meletes.mjs', id, '--elegxos');
     if (a.montela && (a.montela !== k.montela || xanaKlasi())) script('montela.mjs', id, '--elegxos');
-    if (a.sxedia && a.sxedia !== k.sxedia) script('sxedia.mjs', id, '--elegxos');
+    if (a.sxedia && a.sxedia !== k.sxedia) script('sxedia.mjs', id, '--elegxos-vasis');   // και απέναντι στη βάση: μήπως χάνονται λεπτομέρειες
 
     const ti = [];
     if (a.dedomena !== k.dedomena) {
