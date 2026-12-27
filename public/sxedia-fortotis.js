@@ -26,9 +26,13 @@ const parametroi = () => new URLSearchParams(location.search);
 const ergo = parametroi().get('ergo') || PROEPILOGI;
 const SELIDA = [SELIDA_ADEIAS, SELIDA_LEPTOMEREION].find(s => s.kleidi === document.body.dataset.selida);
 const MNIMI_SXEDION = 4;   // πόσα ανοιγμένα σχέδια μένουν στη μνήμη, για να μην ξανακατεβαίνουν
-// Το ευρετήριο του 3D είναι περίπου 0,5 MB και μετρά στο όριο του Spark: όταν η σελίδα γυρίζει στο προσκήνιο ξαναδιαβάζεται μόνο
-// αν είναι παλιότερο. Πριν από χαρτί ή αρχείο ξαναδιαβάζεται πάντα.
-const FRESKO_MS = 5 * 60_000;
+// Όσο η σελίδα είναι ανοιχτή και μπροστά, ελέγχεται μόνη της κάθε τόσο: ένα tablet στο εργοτάξιο δεν το αγγίζει κανείς για ώρες.
+const EPANELEGXOS_MS = 5 * 60_000;
+// Αυτός ο έλεγχος δεν δείχνει τη λωρίδα «δεν ελέγχθηκε» αν η βάση απαντήσει ως τότε: αλλιώς θα αναβόσβηνε όλη μέρα.
+const ANOXI_MS = 8_000;
+// Από ποιο IFC βγήκε το 3D είναι λίγα bytes και διαβάζεται σε κάθε έλεγχο. Βάση που δεν το έχει ακόμη χωριστά: ολόκληρο το ευρετήριο του
+// 3D, περίπου 0,5 MB που μετρούν στο όριο του Spark. Εκείνο ξαναδιαβάζεται μόνο αν είναι παλιότερο, και πάντα πριν από χαρτί ή αρχείο.
+const FRESKO_MS = 5 * 60_000, FRESKO_MONO_TOY_MS = 30 * 60_000;   // το δεύτερο όταν η σελίδα ελέγχεται μόνη της
 // Πόσο ισχύει ο έλεγχος που έγινε για μια εκτύπωση. Χρόνος και όχι afterprint: σε κινητό το print() γυρίζει πριν φτιαχτεί το χαρτί.
 const ELEGXOS_EKTYPOSIS_MS = 60_000;
 // Χωρίς σήμα το get της Firebase περιμένει για πάντα. Το πρώτο όριο είναι για λίγα bytes και δείχνει αν υπάρχει σύνδεση, το
@@ -38,6 +42,7 @@ const ORIO_SYNDESIS_MS = 8_000, ORIO_EURETIRIOU_MS = 20_000;
 const PALI_MS = 15_000, PALI_TO_POLY_MS = 60_000;
 const ORIO_KOINIS_MS = 120_000;   // λήψη που δεν τελείωσε ως τότε θεωρείται χαμένη
 const DEN_VGIKE = 'Δεν έγινε έλεγχος ότι το σχέδιο ισχύει ακόμη, γι’ αυτό δεν βγήκε. Δες τη σύνδεσή σου και ξαναπάτησε.';
+const ANANEOSE = 'Τα σχέδια άλλαξαν και αυτή η σελίδα είναι παλιότερη από αυτά. Ανανέωσε τη σελίδα.';
 
 function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   $('eisodos').hidden = false;
@@ -50,17 +55,24 @@ function mexri(ms, y) {
   let t;
   return Promise.race([y, new Promise((_, no) => { t = setTimeout(no, ms, new Error('η βάση δεν απάντησε')); })]).finally(() => clearTimeout(t));
 }
-/** Μία λήψη τη φορά: όποιος τη ζητήσει όσο κατεβαίνει, παίρνει την ίδια, και ό,τι αργεί δεν ξαναρχίζει από την αρχή. */
+/** Πέρασαν ms από τότε; Ρολόι που γύρισε πίσω δεν ξέρουμε πόσο: μετρά σαν να πέρασαν. */
+const perase = (ms, stis) => { const d = Date.now() - stis; return d < 0 || d >= ms; };
+/**
+ * Μία λήψη τη φορά: όποιος τη ζητήσει όσο κατεβαίνει παίρνει την ίδια, και ό,τι αργεί δεν ξαναρχίζει από την αρχή. Εκτός αν θέλει λήψη
+ * που άρχισε μετά τη `meta`. Η σειρά κρίνεται με τον αύξοντα αριθμό της λήψης, όχι με το ρολόι της συσκευής. f(αριθμός λήψης)
+ */
 function koini(f) {
-  let y = null, stis = 0;
-  return () => {
-    if (!y || Date.now() - stis > ORIO_KOINIS_MS) {
-      const neo = f().finally(() => { if (y === neo) y = null; });
+  let y = null, stis = 0, arithmos = 0;
+  const zita = (meta = 0) => {
+    if (!y || arithmos <= meta || perase(ORIO_KOINIS_MS, stis)) {
+      const neo = f(++arithmos).finally(() => { if (y === neo) y = null; });
       y = neo;
       stis = Date.now();
     }
     return y;
   };
+  zita.teleftaia = () => arithmos;
+  return zita;
 }
 const xorisOrio = (ms, y) => y;
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
@@ -76,17 +88,18 @@ async function diavase(db, kleidi, pedio, anamenomeno = null) {
   return t;
 }
 
-/** Το ευρετήριο, ελεγμένο. → { sha | null, stis: πότε διαβάστηκε, sxedia: όσα ανήκουν σε αυτή τη σελίδα } */
+/**
+ * Το ευρετήριο, ελεγμένο. → { sha | null, stis: πότε διαβάστηκε, sxedia: όσα ανήκουν σε αυτή τη σελίδα, akyro: ήρθε ακέραιο, αλλά αυτός ο
+ * κώδικας δεν το ξέρει }. Έγκριση που δεν ισχύει δεν το κάνει άκυρο: εκείνο το φύλλο δείχνει «ΠΡΟΣ ΕΓΚΡΙΣΗ».
+ */
 async function euretirio(db) {
   const stis = Date.now(), t = await diavase(db, KLEIDI_INDEX, 'json');
   if (!t) return { sha: null, stis, sxedia: [] };
   let apotelesma;
-  try { apotelesma = elegxosIndex(JSON.parse(t.json)); } catch (e) { apotelesma = { lathi: [e.message] }; }
-  if (apotelesma.lathi.length) {
-    console.error('ευρετήριο σχεδίων:', apotelesma.lathi);
-    throw new Error('το ευρετήριο των σχεδίων δεν είναι έγκυρο');
-  }
-  return { sha: t.sha, stis, sxedia: SELIDA.dika(apotelesma.sxedia) };
+  try { apotelesma = elegxosIndex(JSON.parse(t.json)); } catch (e) { apotelesma = { sxedia: [], lathi: [e.message], sxima: [e.message] }; }
+  if (apotelesma.lathi.length) console.error(`ευρετήριο σχεδίων: ${apotelesma.lathi.join(' · ')}`);
+  const akyro = apotelesma.sxima.length > 0;
+  return { sha: t.sha, stis, akyro, sxedia: akyro ? [] : SELIDA.dika(apotelesma.sxedia) };
 }
 
 const katastasiMontelou = (s, ktiria) => (s?.arxeio && s.kataskevi ? elegxosMontelou(s.kataskevi, ktiria) : null);
@@ -101,14 +114,18 @@ function stise(db, E) {
   let L, kataId, seira = 0, url = null, kylisi = 0;
   let anoixto = null;                  // { s, montelo, arxiko, f } του φύλλου που φαίνεται
   let apo = E;                         // το ευρετήριο με το οποίο άνοιξε ό,τι φαίνεται
-  let ktiria = null, zitithikan = false;   // { timi: από ποιο IFC βγήκε κάθε κτίριο του τρέχοντος 3D (pigi.ktiria), stis: πότε διαβάστηκε }· τα χρειάστηκε κάποιος;
-  let anoigma = Promise.resolve(), xronosEktyposis = 0;
-  let elegmeno = true, elegxos = 0, xronosElegxou = 0;   // επιβεβαιώθηκε ό,τι φαίνεται; ποιος ήσυχος έλεγχος ισχύει, και πότε η επόμενη δοκιμή
-  const neoEuretirio = koini(() => euretirio(db));
+  // { timi: από ποιο IFC βγήκε κάθε κτίριο του τρέχοντος 3D (pigi.ktiria), n: ποια λήψη, stis: πότε άρχισε, plires: με ολόκληρο το ευρετήριο }
+  let ktiria = null, zitithikan = false, ktiriaListas = null;   // zitithikan: τα χρειάστηκε κάποιος· ktiriaListas: με ποια ζωγραφίστηκε η λίστα
+  let elaxisti = 0;                    // λήψη του 3D ως και αυτή δεν επιβεβαιώνει τίποτα: άρχισε πριν από εκτύπωση που δεν έγινε
+  let anoigma = Promise.resolve(), xronosEktyposis = 0, adeiaStis = 0;   // adeiaStis: πότε δόθηκε η άδεια για το μενού του browser
+  let elegmeno = true, elegxos = 0, teleftaios = Date.now();   // επιβεβαιώθηκε ό,τι φαίνεται; ποιος ήσυχος έλεγχος ισχύει; πότε επιβεβαιώθηκε τελευταία φορά;
+  let xronosElegxou = 0, xronosLoridas = 0;                    // ο επόμενος έλεγχος, και πότε το γράφει πάνω στο φύλλο ένας που αργεί
   // Ό,τι κατέβηκε μένει, ακόμη κι αν όποιος το ζήτησε έπαψε να περιμένει: αλλιώς σε αργό δίκτυο ξανακατεβαίνει για πάντα.
-  const neaKtiria = koini(async () => {
-    const stis = Date.now(), ix = await pigesMontelou({ db, ref, get, ergo }).index();
-    if (!(ktiria?.stis > stis)) ktiria = { timi: ix?.pigi?.ktiria ?? null, stis };
+  let katevasmeno = E;
+  const neoEuretirio = koini(async () => (katevasmeno = await euretirio(db)));
+  const neaKtiria = koini(async n => {
+    const stis = Date.now(), { ktiria: timi, plires } = await pigesMontelou({ db, ref, get, ergo }).ktiria();
+    if (!(ktiria?.n > n)) ktiria = { timi, n, stis, plires };
     return ktiria;
   });
 
@@ -120,14 +137,20 @@ function stise(db, E) {
       search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
     kouti.scrollTop = thesi;
   }
-  /** Τα κτίρια του 3D, το πολύ orioMs παλιά. orio: πόσο περιμένει όποιος ρωτά. Δεν διαβάστηκαν = null: τότε κανένα σχέδιο δεν λέει «τρέχον μοντέλο». */
-  async function ktiriaTora(orioMs = Infinity, orio = mexri) {
+  /**
+   * Τα κτίρια του 3D, από λήψη που άρχισε μετά τη `meta`. fresko: πόσο παλιό γίνεται δεκτό ένα ολόκληρο ευρετήριο (null = ό,τι έχουμε)·
+   * τα λίγα bytes ξαναδιαβάζονται πάντα. orio: πόσο περιμένει όποιος ρωτά. Δεν διαβάστηκαν = null: τότε κανένα σχέδιο δεν λέει «τρέχον μοντέλο».
+   */
+  async function ktiriaTora({ meta = 0, fresko = null, orio = mexri } = {}) {
     zitithikan = true;
-    if (ktiria && Date.now() - ktiria.stis < orioMs) return ktiria;
-    try { return await orio(ORIO_EURETIRIOU_MS, neaKtiria()); } catch (e) { console.error('ευρετήριο μοντέλου:', e); return null; }
+    if (ktiria?.n > meta && (fresko === null || (ktiria.plires && !perase(fresko, ktiria.stis)))) return ktiria;
+    try { return await orio(ORIO_EURETIRIOU_MS, neaKtiria(meta)); } catch (e) { console.error('ευρετήριο μοντέλου:', e); return null; }
   }
   /** Σήμα «το μοντέλο άλλαξε» στη λίστα, όπου η λίστα το δείχνει. Μετά τη λίστα, ώστε να μην την καθυστερεί, και όσο κι αν αργήσει. */
-  const simataListas = () => (L.montela ? ktiriaTora(Infinity, xorisOrio).then(k => L.montela(id => katastasiMontelou(kataId.get(id), k?.timi))) : null);
+  const simataListas = () => (L.montela ? ktiriaTora({ orio: xorisOrio }).then(k => {
+    ktiriaListas = JSON.stringify(k?.timi);
+    L.montela(id => katastasiMontelou(kataId.get(id), k?.timi));
+  }) : null);
 
   function keimeno(s) {
     const kleidi = `${s.id}/${s.sha256}`;
@@ -146,9 +169,12 @@ function stise(db, E) {
   /** Σχέδιο για συνεργείο τυπώνεται μόνο αφού ελεγχθεί εδώ· από το μενού του browser βγαίνει μήνυμα (sxedia.css, @media print). */
   function epitrepseEktyposi(nai) {
     clearTimeout(xronosEktyposis);
+    adeiaStis = Date.now();
     document.body.toggleAttribute('data-elegxthike', nai);
     if (nai) xronosEktyposis = setTimeout(epitrepseEktyposi, ELEGXOS_EKTYPOSIS_MS, false);
   }
+  /** Ο χρονοδιακόπτης παγώνει όσο κοιμάται η συσκευή, το ρολόι όχι. Όχι σε κάθε επιστροφή: σε κινητό το χαρτί φτιάχνεται μετά το print(). */
+  const lixiAdeias = () => { if (perase(ELEGXOS_EKTYPOSIS_MS, adeiaStis)) epitrepseEktyposi(false); };
   function adeiase() {
     epitrepseEktyposi(false);
     document.body.removeAttribute('data-anelegkto');
@@ -235,32 +261,34 @@ function stise(db, E) {
     return false;
   }
   /**
-   * Ισχύει ακόμη ό,τι δείχνει η σελίδα; Από το ευρετήριο πρώτα μόνο το αποτύπωμα (λίγα bytes), ολόκληρο αν άλλαξε· το ευρετήριο
-   * του 3D αν είναι παλιότερο από orioMs. orio: πόσο περιμένει κάθε βήμα. isxyei: τον χρειάζεται ακόμη κάποιος;
+   * Ισχύει ακόμη ό,τι δείχνει η σελίδα; Από το ευρετήριο πρώτα μόνο το αποτύπωμα (λίγα bytes), ολόκληρο αν άλλαξε και δεν το έχουμε ήδη·
+   * τα κτίρια του 3D από λήψη μετά τη `meta`, το πολύ `fresko` παλιά. orio: πόσο περιμένει κάθε βήμα. isxyei: τον χρειάζεται ακόμη κάποιος;
    * → true αν το ανοιχτό φύλλο έμεινε όπως το βλέπει ο χρήστης· αλλιώς το ξανανοίγει. Σφάλμα = δεν ξέρουμε.
    */
-  async function xanadiavase(orioMs, { orio = xorisOrio, isxyei = () => true } = {}) {
+  async function xanadiavase({ meta = elaxisti, fresko, orio = xorisOrio, isxyei = () => true }) {
     const stis = Date.now(), sha = (await orio(ORIO_SYNDESIS_MS, get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}/sha`)))).val() ?? null;
     if (!isxyei()) return false;
     if (sha !== E.sha) {
-      const neo = await orio(ORIO_EURETIRIOU_MS, neoEuretirio());
+      const neo = katevasmeno.sha === sha ? katevasmeno : await orio(ORIO_EURETIRIOU_MS, neoEuretirio());
       if (!isxyei()) return false;
-      if (neo !== E) {
+      if (neo.sha === sha) neo.stis = stis;
+      if (neo.akyro && neo.sha === sha) throw new Error(ANANEOSE);   // ίδιο αποτύπωμα: δεν ξανακατεβαίνει ώσπου να βγει νέο
+      if (neo !== E && !neo.akyro) {
         if (!neo.sxedia.length) { location.reload(); return false; }
         E = neo;
         stiseLista();
         L.trexon(parametroi().get('sxedio'));
         simataListas();
       }
-      if (neo.sha !== sha) return xanadiavase(orioMs, { orio, isxyei });   // άλλαξε κι άλλο όσο κατέβαινε
+      if (neo.sha !== sha) return xanadiavase({ meta, fresko, orio, isxyei });   // άλλαξε κι άλλο όσο κατέβαινε
     } else E.stis = stis;
     // αν ανοίγει κάποιο σχέδιο, πρώτα να ανοίξει· ΠΡΙΝ από τα ktiria, γιατί το πρώτο φύλλο συνεργείου τα ζητά ανοίγοντας
     await orio(ORIO_EURETIRIOU_MS, anoigma);
     if (!isxyei()) return false;
     // πρώτα το ίδιο το σχέδιο: μια ανάκληση φτάνει στο φύλλο αμέσως, δεν περιμένει το 3D, που αργεί ή δεν απαντά
     const idio = await xananoixeAn(s => ypografi(s) !== ypografi(anoixto.s), orio);
-    const palia = ktiria, k = zitithikan ? await ktiriaTora(orioMs, orio) : null;
-    if (ktiria !== palia) simataListas();
+    const k = zitithikan ? await ktiriaTora({ meta, fresko, orio }) : null;
+    if (k && JSON.stringify(k.timi) !== ktiriaListas) simataListas();
     await orio(ORIO_EURETIRIOU_MS, anoigma);   // και όποιο άνοιξε όσο διαβαζόταν το 3D
     if (!isxyei()) return false;
     // φύλλο συνεργείου δεν επιβεβαιώνεται χωρίς το 3D, ό,τι κι αν γράφει. Έργο χωρίς 3D στη βάση έχει απαντήσει: εκεί το k υπάρχει
@@ -269,23 +297,41 @@ function stise(db, E) {
   }
   function epivevaiothike() {
     elegxos++;   // όποιος ήσυχος έλεγχος τρέχει ακόμη δεν χρειάζεται
-    clearTimeout(xronosElegxou);
+    clearTimeout(xronosLoridas);
     elegmeno = true;
+    teleftaios = Date.now();
     deixeElegmeno();
-    if ($('eidopoiisi').textContent === DEN_VGIKE) eidopoiise(null);
+    if ([DEN_VGIKE, ANANEOSE].includes($('eidopoiisi').textContent)) eidopoiise(null);
+    programmatise();
+  }
+  /** Ο επόμενος έλεγχος, με τη σελίδα μπροστά. Σε κρυμμένη δεν γίνεται: ελέγχεται μόλις ξαναφανεί. */
+  function programmatise() {
+    clearTimeout(xronosElegxou);
+    xronosElegxou = setTimeout(() => {
+      if (document.visibilityState === 'visible') elegxeIsyxa({ fresko: FRESKO_MONO_TOY_MS, diakritika: !perase(EPANELEGXOS_MS + ANOXI_MS, teleftaios) });
+    }, EPANELEGXOS_MS);
+  }
+  function anepivevaioto() {
+    clearTimeout(xronosLoridas);
+    elegmeno = false;
+    deixeElegmeno();
   }
   /**
    * Ήσυχος έλεγχος. Ώσπου να τελειώσει, το φύλλο συνεργείου γράφει πάνω του ότι δεν ελέγχθηκε. Δεν έχει όριο, ούτε για το ευρετήριο
    * των σχεδίων ούτε για του 3D: ό,τι απαντηθεί, και αργά, διορθώνει το φύλλο μόλις έρθει. Ο νεότερος ακυρώνει τον προηγούμενο,
-   * γιατί εκείνος ίσως διάβασε πριν κοιμηθεί το κινητό.
+   * γιατί εκείνος ίσως διάβασε πριν κοιμηθεί το κινητό. diakritika: το γράφει μόνο αν αργήσει (ANOXI_MS) ή αποτύχει.
    */
-  function elegxeIsyxa(pali = PALI_MS) {
+  function elegxeIsyxa({ pali = PALI_MS, fresko = FRESKO_MS, diakritika = false } = {}) {
     const aftos = ++elegxos, isxyei = () => aftos === elegxos;
-    elegmeno = false;
-    deixeElegmeno();
+    if (diakritika && elegmeno) xronosLoridas = setTimeout(anepivevaioto, ANOXI_MS); else anepivevaioto();
     clearTimeout(xronosElegxou);
-    xronosElegxou = setTimeout(() => { if (document.visibilityState === 'visible') elegxeIsyxa(Math.min(2 * pali, PALI_TO_POLY_MS)); }, pali);
-    xanadiavase(FRESKO_MS, { isxyei }).then(() => { if (isxyei()) epivevaiothike(); }, e => console.error('έλεγχος ευρετηρίων:', e));
+    xronosElegxou = setTimeout(() => { if (document.visibilityState === 'visible') elegxeIsyxa({ pali: Math.min(2 * pali, PALI_TO_POLY_MS), fresko }); }, pali);
+    xanadiavase({ fresko, isxyei }).then(() => { if (isxyei()) epivevaiothike(); }, e => {
+      console.error('έλεγχος ευρετηρίων:', e);
+      if (!isxyei()) return;
+      anepivevaioto();
+      if (e.message === ANANEOSE) eidopoiise(ANANEOSE);
+    });
   }
 
   /**
@@ -293,7 +339,7 @@ function stise(db, E) {
    * Αν ο έλεγχος δεν έγινε, φύλλο συνεργείου δεν βγαίνει· φύλλο μόνο της άδειας τυπώνεται και το γράφει (data-anelegkto, sxedia.css).
    */
   async function epivevaiose() {
-    const afti = seira;
+    const afti = seira, patima = neaKtiria.teleftaia();   // λήψη του 3D που είχε ήδη αρχίσει ίσως διάβασε πριν από μια αλλαγή
     let anelegkto = false;
     epitrepseEktyposi(false);   // αν αυτός ο έλεγχος αποτύχει, δεν ισχύει ούτε ο προηγούμενος για το μενού του browser
     eidopoiise('Έλεγχος ότι το σχέδιο ισχύει ακόμη…');
@@ -301,15 +347,16 @@ function stise(db, E) {
       let aftos, idio;
       do {
         aftos = elegxos;
-        idio = await xanadiavase(0, { orio: mexri });
+        idio = await xanadiavase({ meta: patima, fresko: 0, orio: mexri });
       } while (idio && afti === seira && aftos !== elegxos);   // άρχισε και νεότερος: το κινητό ίσως κοιμήθηκε αφού διαβάσαμε
       if (aftos === elegxos) epivevaiothike();
       if (!idio) return null;
     } catch (e) {
       console.error(e);
+      elaxisti = patima;
       elegxeIsyxa();   // δεν ξέρουμε αν ισχύει: το γράφει το φύλλο, ώσπου να απαντήσει η βάση
       if (afti !== seira) return null;
-      if (anoixto.s.kataskevi) { eidopoiise(DEN_VGIKE); return null; }
+      if (anoixto.s.kataskevi) { eidopoiise(e.message === ANANEOSE ? ANANEOSE : DEN_VGIKE); return null; }
       anelegkto = true;
     }
     if (afti !== seira) return null;
@@ -367,18 +414,23 @@ function stise(db, E) {
   $('piso').href = syndesmos(null);
   window.addEventListener('popstate', () => { anoixe(); elegxeIsyxa(); });
   window.addEventListener('online', () => { if (!elegmeno) elegxeIsyxa(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') elegxeIsyxa(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lixiAdeias(); elegxeIsyxa(); } });
+  window.addEventListener('beforeprint', lixiAdeias);
   let mnimiEtiketon = null; try { mnimiEtiketon = window.localStorage; } catch { /* ιδιωτική περιήγηση */ }
   grammiErgaleion(document, { mitroo: SELIDA.entoles, diakoptis: $('ergaleia'), popover: false, paleta: false, mnimi: mnimiEtiketon });
   stiseLista();
   simataListas();
   anoixe();
+  programmatise();
 }
 
 async function fortose(db, xristis) {
   deixe('Φόρτωση των σχεδίων…');
   let E;
-  try { E = await euretirio(db); } catch (e) {
+  try {
+    E = await euretirio(db);
+    if (E.akyro) throw new Error('το ευρετήριο των σχεδίων δεν είναι έγκυρο');
+  } catch (e) {
     console.error(e);
     deixe(arneitai(e) ? `Δεν έχεις πρόσβαση στα σχέδια αυτού του έργου (${xristis.email}).` : `Η φόρτωση απέτυχε: ${e?.message || e}`, { mporeiExodo: true });
     return;

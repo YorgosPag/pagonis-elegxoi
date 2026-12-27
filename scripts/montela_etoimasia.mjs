@@ -7,10 +7,13 @@
 //                                 το αρχείο λείπει, το ανέβασμα συνεχίζει χωρίς αυτό (όπως ως τώρα), με σημείωση.
 //   domatia (ΑΝΕΒ-ΔΩΜ-01)  = το ίδιο για το GLB των δωματίων (index.domatia), με τους ίδιους ελέγχους.
 //   anafora_arthroseis (ΑΝΕΒ-ΑΡΘ-01) = το glb_arthroseis.json, ως ένα κείμενο, μόνο με meArthroseis (GLB του glb-arthroseis).
+//   pigi (ΛΕΠΤ-05)         = το index.pigi (από ποιο IFC βγήκε κάθε κτίριο), αντίγραφο λίγων bytes από το ίδιο index στην ίδια
+//                                 εγγραφή: η καρτέλα «Λεπτομέρειες» το διαβάζει πριν από κάθε χαρτί. Χωρίς index.pigi δεν ανεβαίνει.
 // Κάθε άλλο GLB στον φάκελο = σφάλμα (ποτέ αρχείο που δεν περιγράφει το index).
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { KLEIDI_PIGIS } from '../public/montela_piges.js';
 import { INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
 
 export const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
@@ -61,7 +64,7 @@ export function etoimase(fakelos, { meArthroseis = false } = {}) {
   const glb = new Set(arxeiaMontelou(fakelos).filter(a => a !== INDEX_MONTELOU));
   const orofoi = ix.orofoi.map(o => {
     const id = String(o?.id ?? '');
-    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
+    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || id === KLEIDI_PIGIS || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
     const arxeio = `montelo_3d_${id}.glb`;
     if (!glb.delete(arxeio)) throw new Error(`λείπει το ${arxeio} (όροφος του ${INDEX_MONTELOU})`);
     const bytes = readFileSync(join(fakelos, arxeio));
@@ -87,6 +90,7 @@ export function etoimase(fakelos, { meArthroseis = false } = {}) {
     ...Object.fromEntries(orofoi.map(o => [o.id, o.json])),
     ...Object.fromEntries(EKSTRA_GLB.filter(k => ekstra[k]?.json).map(k => [k, ekstra[k].json])),
     ...(anafora ? { [KLEIDI_ANAFORAS]: anafora.keimeno } : {}),
+    ...(ix.pigi ? { [KLEIDI_PIGIS]: JSON.stringify(ix.pigi) } : {}),
   };
   return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, xoroi, domatia, ekstra, anafora, dedomena };
 }

@@ -23,6 +23,20 @@ test('χωρίς μοντέλο: index null· λείπει όροφος: σφά�
   await assert.rejects(p.pigi('2'), /λείπει από τη βάση/);
 });
 
+test('από ποιο IFC βγήκε το 3D: το μικρό κλειδί· βάση που δεν το έχει ακόμη δίνει το ίδιο από ολόκληρο το ευρετήριο', async () => {
+  const ktiria = [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }], P = 'montela/dokimi/pigi', I = 'montela/dokimi/index';
+  for (const [ti, dedomena, perimeno, log] of [
+    ['μικρό κλειδί', { [P]: JSON.stringify({ ktiria }), [I]: '{"orofoi":[]}' }, { ktiria, plires: false }, [P]],
+    ['παλιά βάση', { [I]: JSON.stringify({ orofoi: [], pigi: { ktiria } }) }, { ktiria, plires: true }, [P, I]],
+    ['3D χωρίς πηγές', { [I]: '{"orofoi":[]}' }, { ktiria: null, plires: true }, [P, I]],
+    ['χωρίς 3D', {}, { ktiria: null, plires: true }, [P, I]],
+  ]) {
+    const b = vasi(dedomena);
+    assert.deepEqual(await pigesMontelou({ ...b, ergo: 'dokimi' }).ktiria(), perimeno, ti);
+    assert.deepEqual(b.log, log, ti);
+  }
+});
+
 test('ποτέ διαδρομή έξω από τον όροφο ή το έργο', async () => {
   const b = vasi({});
   const p = pigesMontelou({ ...b, ergo: 'dokimi' });
