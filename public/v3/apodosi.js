@@ -24,6 +24,9 @@ export function apodosi(ctx) {
   const mnimi = mnimiArgon(P, ORIO_AKMON_FPS);   // ποιες εικόνες αποδείχτηκαν αργές: εκεί η επόμενη κίνηση ξεκινά ελαφριά
   const kinisiTora = kinisiKameras(() => ctx.camera, P.epsKinisis);
   /** Η εικόνα που μετριέται: άλλη προβολή ή τομή έχει άλλο βάρος («Ρεαλιστική» αργή δεν σημαίνει «Σκίαση» αργή). */
+  /** Ο χρήστης κουνά την κάμερα τώρα: περιστροφή, αδράνεια, μετάβαση, και (3D-ΕΛΑΦ-02) σειρά ζουμ ή μετακίνηση. */
+  const xeirizetai = () => !!(ctx.ploigisi?.kineitai || ctx.ploigisi?.xeirismos);
+  let epistrofi = null;                   // {akmes, koufomata}: η πλήρης εικόνα ζητήθηκε και δεν σχεδιάστηκε ακόμη
   const kleidi = () => [ctx.orofos, ctx.leitourgia, ctx.emfanisi?.api?.() ?? '', renderer?.clippingPlanes?.length ? 'tomi' : ''].join('|');
 
   function plirofories() {
@@ -68,6 +71,20 @@ export function apodosi(ctx) {
     if (prosfata.filter(x => x > P.argoKareMs).length >= P.argaKare) mnimi.argo(synolo, true);
   }
 
+  /**
+   * Από τον πυρήνα, πριν από τη σχεδίαση κάθε καρέ (3D-ΕΛΑΦ-02). Σε εικόνα που αποδείχτηκε αργή, ΚΑΙ το πρώτο καρέ της κίνησης βγαίνει
+   * ελαφρύ: αλλιώς κάθε βήμα της ροδέλας μετά από παύση πλήρωνε ένα πλήρες. Αν η πλήρης εικόνα ζητήθηκε και πρόλαβε νέα κίνηση
+   * πριν σχεδιαστεί, ακυρώνεται.
+   */
+  function prinTiSxediasi() {
+    const e = epistrofi;
+    epistrofi = null;
+    if (metrisi || seMetrisi || !prosarmogi || !xeirizetai()) return;
+    const krybei = mnimi.krybei(kleidi());
+    if (krybei || e?.akmes) xorisAkmes(true);
+    if (krybei?.koufomata || e?.koufomata) elafry(true);
+  }
+
   /** Από τον πυρήνα, σε κάθε καρέ που σχεδιάζεται. t = χρόνος rAF, ms = χρόνος CPU του render. */
   function katagrafi(t, ms) {
     const info = { calls: ctx.info?.calls ?? 0, trigwna: ctx.info?.triangles ?? 0 };
@@ -79,7 +96,7 @@ export function apodosi(ctx) {
     if (prosarmogi) {
       // στη μνήμη: από την αρχή της κίνησης. Κίνηση = δύο καρέ στη σειρά με άλλη κάμερα, ή ο χρήστης τη γυρίζει τώρα· ένα μόνο άλμα
       // (άνοιγμα όψης) και το φώτισμα στοιχείου με ακίνητη κάμερα δεν αναβοσβήνουν τα κουφώματα
-      const kontino = !!teleytaio && t - teleytaio < synexeiaMs, seKinisi = kinisi === null ? kontino : kinisi && (kinithike || !!ctx.ploigisi?.kineitai);
+      const kontino = !!teleytaio && t - teleytaio < synexeiaMs, seKinisi = kinisi === null ? kontino : kinisi && (kinithike || xeirizetai());
       const krybei = mnimi.krybei(synolo);
       if ((kontino || seKinisi) && krybei) xorisAkmes(true);
       if (seKinisi && krybei?.koufomata) elafry(true);
@@ -116,7 +133,7 @@ export function apodosi(ctx) {
       if (metrisi) return;
       kratima += anamoni;
       // καρέ σε εξέλιξη (πιο αργό από τον χρονοδιακόπτη), ή ο χρήστης κρατά ακόμη το κουμπί της περιστροφής: δεν σταμάτησε
-      if (ctx.perimeneiKare?.() || (ctx.ploigisi?.kineitai && kratima < P.kratimaMs)) { anameneStasi(stopMs); return; }
+      if (ctx.perimeneiKare?.() || (xeirizetai() && kratima < P.kratimaMs)) { anameneStasi(ctx.ploigisi?.ypoloipoZoum || stopMs); return; }
       // ανοιχτό διάστημα χωρίς σφυγμό: δεν ξέρουμε αν τελείωσε το καρέ, άρα το μέτρημα συνεχίζει στο επόμενο
       if (!anoixto) { prosfata = []; kinithike = false; mnimi.telos(synolo); }
       diastimata = []; cpu = []; teleytaio = 0;
@@ -127,6 +144,7 @@ export function apodosi(ctx) {
   /** Πίσω στην πλήρη εικόνα τώρα: όταν σταματά η κίνηση, και πριν από κάθε στιγμιότυπο (ποτέ με κρυμμένα κουφώματα). */
   function plirisEikona() {
     if (seMetrisi) return;
+    if (ctx.xorisAkmes || ctx.elafry) epistrofi = { akmes: !!ctx.xorisAkmes, koufomata: !!ctx.elafry };
     xorisAkmes(false);
     if (ctx.elafry) { elafry(false); ctx.zitaSxediasi(); }
   }
@@ -176,7 +194,7 @@ export function apodosi(ctx) {
   }
 
   return {
-    katagrafi, sfygmos, diakopi, plirisEikona,
+    katagrafi, prinTiSxediasi, sfygmos, diakopi, plirisEikona,
     /** Καταστροφή του viewer: κανένας χρονοδιακόπτης δεν τρέχει μετά (θα άγγιζε σκηνή που δεν υπάρχει). */
     katastrofi() { clearTimeout(timer); timer = null; metrisi = null; seMetrisi = false; },
     api: {

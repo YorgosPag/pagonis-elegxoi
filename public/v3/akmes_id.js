@@ -137,6 +137,26 @@ export function idAkmon(ctx) {
     yliko.uniformsNeedUpdate = true;
   };
   const megethos = new THREE.Vector2(), prinXroma = new THREE.Color();
+  // 3D-ΕΛΑΦ-02: το ID buffer ισχύει ως έχει όσο δεν άλλαξε τίποτε από όσα γράφει. Φωτισμένο στοιχείο ή χρώμα με ακίνητη κάμερα: κανένα πέρασμα
+  let teleytaio = null, kamvas = null;
+  const xexase = () => { teleytaio = null; };   // το context χάθηκε και ξαναγύρισε: ο buffer είναι άδειος
+  const ekdosi = a => (a ? (a.isInterleavedBufferAttribute ? a.data.version : a.version) : 0);
+  const arithmoi = new WeakMap(); let epomenos = 0;   // το three.js δεν δίνει αριθμό στα χαρακτηριστικά· νέο χαρακτηριστικό = νέος αριθμός
+  const arithmosTou = a => { if (!a) return 0; if (!arithmoi.has(a)) arithmoi.set(a, ++epomenos); return arithmoi.get(a); };
+  /** Ό,τι καθορίζει το περιεχόμενο του buffer, σε αριθμούς. NaN (κατάσταση χωρίς έκδοση) = ποτέ ίδιο. */
+  function apotypoma(renderer) {
+    const kam = ctx.camera, k = [kam.id, megethos.x, megethos.y, lod.uPx.value, lod.uLod.value.x, lod.uLod.value.y];
+    kam.updateMatrixWorld(); ctx.scene.updateMatrixWorld();
+    k.push(...kam.matrixWorld.elements, ...kam.projectionMatrix.elements);
+    for (const p of renderer.clippingPlanes || []) k.push(p.normal.x, p.normal.y, p.normal.z, p.constant);
+    for (const rec of [...ctx.FL.values(), ...xenes.values()]) if (rec?.kat) k.push(rec.kat.tex.id, rec.kat.ekdosiKryfon ?? NaN, rec.kat.ekdosiEpilogis ?? NaN);
+    ctx.scene.traverseVisible(o => {
+      if (!o.isMesh || !(o.layers.mask & (1 << STROSI_ID))) return;
+      const g = o.geometry, pos = g.getAttribute('position'), m = o.material;
+      k.push(o.id, g.id, arithmosTou(pos), ekdosi(pos), arithmosTou(g.index), ekdosi(g.index), o.isInstancedMesh ? o.count : 0, ekdosi(o.instanceMatrix), m.polygonOffset ? 1 : 0, m.polygonOffsetFactor, m.polygonOffsetUnits, ...o.matrixWorld.elements);
+    });
+    return k;
+  }
 
   return {
     rt, yliko, energo,
@@ -145,7 +165,8 @@ export function idAkmon(ctx) {
       return { uniforms: { ...koina, uIdOrofos: { value: arithmos(orofos) } }, vertexDil: AKMES_ID_VERTEX_DIL, vertex: AKMES_ID_VERTEX, fragmentDil: AKMES_ID_FRAGMENT_DIL, fragment: AKMES_ID_FRAGMENT };
     },
     /**
-     * Πριν από την κανονική σχεδίαση: το πέρασμα ταυτότητας, όταν φαίνονται ακμές. Επιστρέφει true αν έγινε.
+     * Πριν από την κανονική σχεδίαση: το πέρασμα ταυτότητας, όταν φαίνονται ακμές. Επιστρέφει true αν ο buffer ισχύει
+     * (σχεδιάστηκε τώρα, ή δεν άλλαξε τίποτε από την τελευταία φορά).
      * Η κατάσταση του renderer (στόχος, χρώμα, autoClear, overrideMaterial, στρώσεις κάμερας) επιστρέφει όπως ήταν.
      */
     sxediase(renderer) {
@@ -163,6 +184,10 @@ export function idAkmon(ctx) {
       if (!akmes) return false;
       renderer.getDrawingBufferSize(megethos);
       if (rt.width !== megethos.x || rt.height !== megethos.y) rt.setSize(megethos.x, megethos.y);
+      if (!kamvas && renderer.domElement?.addEventListener) { kamvas = renderer.domElement; kamvas.addEventListener('webglcontextrestored', xexase); }
+      const neo = apotypoma(renderer);
+      if (teleytaio?.length === neo.length && neo.every((x, i) => x === teleytaio[i])) return true;
+      teleytaio = null;
       const kam = ctx.camera, scene = ctx.scene;
       const prin = { rt: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), auto: renderer.autoClear, override: scene.overrideMaterial, maska: kam.layers.mask, fonto: scene.background };
       renderer.getClearColor(prinXroma);
@@ -174,6 +199,7 @@ export function idAkmon(ctx) {
         kam.layers.mask = prin.maska; scene.overrideMaterial = prin.override; scene.background = prin.fonto;
         renderer.autoClear = prin.auto; renderer.setClearColor(prinXroma, prin.alpha); renderer.setRenderTarget(prin.rt);
       }
+      teleytaio = neo;
       return true;
     },
     /** Ομάδα άλλης πηγής (π.χ. στρώσεις της μελέτης): τα αδιαφανή πλέγματά της κρύβουν αυστηρά τις ακμές του IFC. → αφαίρεση(). */
@@ -181,6 +207,6 @@ export function idAkmon(ctx) {
       xenes.set(omada, eggrafi);
       return () => { xenes.delete(omada); omada.traverse(o => { if (o.isMesh) o.layers.disable(STROSI_ID); }); };
     },
-    katastrofi() { rt.depthTexture.dispose(); rt.dispose(); yliko.dispose(); xorisKat.dispose(); xenes.clear(); },
+    katastrofi() { kamvas?.removeEventListener('webglcontextrestored', xexase); rt.depthTexture.dispose(); rt.dispose(); yliko.dispose(); xorisKat.dispose(); xenes.clear(); },
   };
 }

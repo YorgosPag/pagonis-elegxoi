@@ -26,6 +26,8 @@ import { kanavos } from './kanavos.js';
 import { kanonesXromatos } from './kanones_xromatos.js';
 import { apodosi } from './apodosi.js';
 import { PROEPILOGES_PROSTASIAS, analysiKare } from './prostasia_kinisis.js';
+import { PROEPILOGES_EVRETIRIOU, proetoimaseEvretiria, valeEvretirio } from './evretirio_aktinas.js';
+import { perikopiOthonis } from './perikopi_othonis.js';
 import { realistiki } from './realistiki.js';
 import { STYL, parametroiSxhmatikou, xromaSxhmatikou, emfanisiStyl, allaxeFota } from './styl_provolis.js';
 import { karfitses } from './karfitses.js';
@@ -151,6 +153,7 @@ export function dimiourgia(canvas, r = {}) {
   /** kinisi = false (στιγμιότυπο): το καρέ δεν μετρά στις επιδόσεις, αλλιώς πολλά στη σειρά θα έσβηναν τις ακμές. */
   function kare(t, kinisi = true) {
     if (neoMegethos && kinisi && !katastrafike) megethos();   // πριν από το ekkremei = false: δεν ζητά δεύτερο καρέ
+    if (kinisi && !katastrafike) ctx.apodosi?.prinTiSxediasi?.();   // 3D-ΕΛΑΦ-02: ελαφριά πριν σχεδιαστεί, όχι μετά το πρώτο βαρύ καρέ
     ekkremei = false; raf = 0;
     if (katastrafike) return;
     let ksana = false;
@@ -158,11 +161,14 @@ export function dimiourgia(canvas, r = {}) {
     const t0 = performance.now();
     renderer.info.reset();
     ctx.emfanisi.prinTiSxediasi();
-    ctx.idAkmon.sxediase(renderer);   // ποιο στοιχείο φαίνεται σε κάθε pixel, πριν από τις ακμές (akmes_id.js)
-    const tomi = ctx.gemisma.sxediase(renderer);
-    renderer.autoClear = !tomi;   // με τομή, η οθόνη καθαρίστηκε ήδη και έχει το γέμισμα
-    renderer.render(scene, ctx.camera);
-    renderer.autoClear = true;
+    const olokliro = ctx.perikopse(ctx.camera);   // 3D-ΕΛΑΦ-02: χωρίς τα τρίγωνα που είναι έξω από την οθόνη
+    try {
+      ctx.idAkmon.sxediase(renderer);   // ποιο στοιχείο φαίνεται σε κάθε pixel, πριν από τις ακμές (akmes_id.js)
+      const tomi = ctx.gemisma.sxediase(renderer);
+      renderer.autoClear = !tomi;   // με τομή, η οθόνη καθαρίστηκε ήδη και έχει το γέμισμα
+      renderer.render(scene, ctx.camera);
+      renderer.autoClear = true;
+    } finally { olokliro(); }   // ο μικρός χάρτης, οι ακμές και η τομή διαβάζουν ολόκληρη τη γεωμετρία
     ctx.gemisma.metaModelou(renderer);   // ΤΟΜΗ-ISO-01: περίγραμμα και γέμισμα ανοιχτών, πάνω στο μοντέλο
     for (const f of ctx.metaSxediasi) f(renderer);
     const { calls, triangles } = renderer.info.render;
@@ -240,6 +246,7 @@ export function dimiourgia(canvas, r = {}) {
   // --- φόρτωση ορόφου
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
+  const evretiriou = { ...PROEPILOGES_EVRETIRIOU, ...r.parametroi };
   const ELAFRIA = new Set(r.elafria_epipeda || ['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ']);
 
   function fortoseOrofo(id) {
@@ -274,6 +281,7 @@ export function dimiourgia(canvas, r = {}) {
         o.material.dispose();
         o.material = m;
         o.userData = { ly: e.layer, tzami, finirisma, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+        valeEvretirio(o, evretiriou);   // 3D-ΕΛΑΦ-02: η ακτίνα δοκιμάζει μόνο τα στοιχεία που περνά το κουτί τους
         rec.meshes.push(o);
       }
       // 3D-ΦΙΝ-01: σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
@@ -303,6 +311,7 @@ export function dimiourgia(canvas, r = {}) {
       // Μία σχεδίαση στο τέλος, όχι ανά πλέγμα: διαδοχικά καρέ θα μετρούσαν ως «κίνηση» (apodosi.js) και θα έσβηναν τις ακμές.
       rec.omala = ouraOmalis(rec.meshes, { idle: otanIremei, energo: o => ctx.emfanisi.omalo?.(rec, o) });
       rec.omala.telos.then(ok => { if (ok && rec.omala.allages) ctx.zitaSxediasi(); });   // χωρίς καμπύλες: κανένα καρέ
+      rec.omala.telos.then(ok => { if (ok) proetoimaseEvretiria(rec.meshes, otanIremei, () => !katastrafike); });   // μετά την ομαλή σκίαση: αλλάζει τη γεωμετρία
       return rec;
     })();
     rec.ready.catch(() => { ctx.FL.delete(id); });
@@ -344,12 +353,13 @@ export function dimiourgia(canvas, r = {}) {
   const raycaster = new THREE.Raycaster();
   // xena: και τα στοιχεία των στρώσεων (ΜΕΛ-ΕΠΙΛ-02), στη σειρά απόστασης μαζί με του IFC: ό,τι είναι πίσω από τοίχο έρχεται μετά
   // xorisTomes: για την κάτοψη (σημ. 30β) — η ακτίνα ξεκινά πάνω από τον όροφο και ΔΕΝ φιλτράρεται από τα επίπεδα τομής
-  ctx.aktina = (ndc, apo = null, kateythynsi = null, { xorisTomes = false, xena = false } = {}) => {
+  // meElafria: και όσα κρύβει ΜΟΝΟ η ελαφριά εικόνα της κίνησης (ζουμ: η κάμερα δεν περνά μέσα από κούφωμα που απλώς δεν φαίνεται)
+  ctx.aktina = (ndc, apo = null, kateythynsi = null, { xorisTomes = false, xena = false, meElafria = false } = {}) => {
     if (apo) raycaster.set(apo, kateythynsi); else raycaster.setFromCamera(ndc, ctx.camera);
     const objs = [];
     for (const id of ctx.oratoi()) {
       const rec = ctx.FL.get(id);
-      if (rec?.kat && rec.group.visible) for (const o of rec.meshes) if (o.visible) objs.push(o);
+      if (rec?.kat && rec.group.visible) for (const o of rec.meshes) if (o.visible || (meElafria && ctx.elafry && o.userData.elafry && !o.userData.keno)) objs.push(o);
     }
     const plana = xorisTomes ? [] : renderer.clippingPlanes || [], { origin, direction } = raycaster.ray;
     // Γέμισμα τομής: αν η ακτίνα μπαίνει στο ορατό μέρος ήδη ΜΕΣΑ σε στερεό, το πρώτο που συναντά από αυτό είναι πίσω όψη·
@@ -413,6 +423,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.gemisma = gemisma(ctx);
   ctx.emfanisi = emfanisi(ctx);
   ctx.idAkmon = idAkmon({ FL: ctx.FL, SEIRA, scene, get camera() { return ctx.camera; }, lod: ctx.emfanisi.lod });   // κοινό με τη μελέτη
+  ctx.perikopse = perikopiOthonis(ctx);
   ctx.ploigisi = ploigisi(ctx);
   ctx.epilogi = epilogi(ctx);
   ctx.perasma = perasma(ctx);   // ΕΠΙΛ-01: φωτισμός στο πέρασμα + Tab
