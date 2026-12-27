@@ -69,9 +69,10 @@ node scripts/anevasma.mjs <ergo>
 - Σύνδεσμος: `https://pagonis-elegxoi.web.app/leptomereies.html?ergo=<ergo>&sxedio=<id>`. Τα φίλτρα γράφονται στη διεύθυνση, π.χ. `&f_synergeio=ktistes&f_ktirio=Α`. Η λίστα χωρίζεται ανά κατηγορία, ή όπως λέει το `f_omades`: `synergeio`, `orofos`, `xoris`.
 - Σχέδιο για συνεργείο έχει στο `sxedia_index.json` και το πεδίο `kataskevi` (σχήμα: `public/leptomereies-koina.js`): `{ synergeia: [], katigoria, ktiria: [], orofoi: [], thesi, montela: [{ ktirio, arxeio, sha256, ekdosi }], apotypoma, kokkina, egkrisi }`
   - `synergeia`: ένα ή περισσότερα από `mpeta`, `ktistes`, `sovades`, `monoseis`, `koufomata`, `sideras`, `plakas`, `ydraylikos`, `ilektrologos`, `stegi`, `perifraxi`, `ekskafes`
-  - `katigoria`: ένα από `koufomata`, `stegi`, `toixoi`, `dapeda`, `skales`, `mpeta`, `kaloupia`, `ydraylika`, `ilektrologika`, `perivallon`
+  - `katigoria`: ένα από `koufomata`, `stegi`, `toixoi`, `dapeda`, `skales`, `mpeta`, `oplismos`, `kaloupia`, `ydraylika`, `endodapedia`, `ilektrologika`, `perivallon`
   - `orofoi`: `-1`, `0`, `1`, …, `st`· κενό = όλοι. `montela`: τα IFC από τα οποία βγήκε το σχέδιο
     Κάθε κτίριο του `ktiria` θέλει το δικό του IFC στο `montela`. `ekdosi`: προαιρετικό, η έκδοση του IFC σε μία λέξη, π.χ. `v2`
+  - `katoikia`: προαιρετικό, η κατοικία που αφορά το φύλλο, π.χ. `Α-1.01`. Κατηγορία με τέτοια φύλλα χωρίζεται στη λίστα σε κτίριο, όροφο και κατοικία
   - `apotypoma`: το sha256 του ίδιου του SVG χωρίς το περιεχόμενο των μεταβλητών πεδίων του (ADR-0032). Αν λείπει, το σχέδιο ανεβαίνει αλλά δεν εγκρίνεται. Το ανέβασμα και η σελίδα το ξαναμετρούν από το φύλλο
     Μεταβλητά πεδία, μόνο αυτά τα δύο και μόνο έτσι: `<text data-metavlito="montela">Α v2 (0123abcd)</text>` (κτίριο, `ekdosi`, τα 8 πρώτα του sha256, με ` · ` ανάμεσα σε κτίρια) και `<text data-metavlito="exagogi">31/01/2026</text>` (η `imerominia`). Αν γράφουν κάτι άλλο από το ευρετήριο, το σχέδιο απορρίπτεται
   - `kokkina`: προαιρετικό, οι κόκκινες σημειώσεις του φύλλου ανά άτομο που τις απαντά: `[{ "poios": "Στατικός", "plithos": 3 }, { "poios": null, "plithos": 1 }]`. `poios: null` = δεν έχει οριστεί ποιος, `[]` = καμία, και αν λείπει το πεδίο η σελίδα δεν γράφει τίποτα

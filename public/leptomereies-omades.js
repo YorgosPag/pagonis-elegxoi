@@ -26,6 +26,25 @@ export function omades(sxedia, f, times, epileg) {
   return o.filter(x => x.sxedia.length);
 }
 
+/**
+ * Μέσα σε μία ομάδα: όταν κάποια φύλλα της είναι ανά κατοικία, χωρίζουν σε κτίριο και όροφο, και μέσα εκεί κατά κατοικία. Φύλλο για πολλούς
+ * ορόφους (μεζονέτα) μπαίνει στον κάτω, φύλλο για όλους ή για πολλά κτίρια μπαίνει πρώτο. Αλλιώς μένει όπως είναι: μία, χωρίς τίτλο.
+ * seiraOrofon, onomaOrofou: όπως στα φίλτρα. → [{ titlos, sxedia }]
+ */
+export function ypoomades(sxedia, seiraOrofon, onomaOrofou) {
+  if (!sxedia.some(s => s.kataskevi.katoikia)) return [{ titlos: null, sxedia }];
+  const m = new Map();
+  for (const s of sxedia) {
+    const { ktiria, orofoi } = s.kataskevi, ktirio = ktiria.length === 1 ? ktiria[0] : null, orofos = orofoi.length ? [...orofoi].sort(seiraOrofon)[0] : null, k = JSON.stringify([ktirio, orofos]);
+    if (!m.has(k)) m.set(k, { ktirio, orofos, sxedia: [] });
+    m.get(k).sxedia.push(s);
+  }
+  const me = (a, b, f) => (a === null || b === null ? (b === null) - (a === null) : f(a, b));   // το null πρώτο
+  return [...m.values()].sort((a, b) => me(a.ktirio, b.ktirio, compare) || me(a.orofos, b.orofos, seiraOrofon)).map(o => ({
+    titlos: [o.ktirio === null ? 'Όλα τα κτίρια' : `Κτίριο ${o.ktirio}`, o.orofos === null ? 'όλοι οι όροφοι' : onomaOrofou(o.orofos)].join(', '),
+    sxedia: o.sxedia.sort((a, b) => me(a.kataskevi.katoikia, b.kataskevi.katoikia, compare) || kataKodiko(a, b)) }));
+}
+
 /** «6, λείπουν 2»: όσα δείχνει η ομάδα, και πόσα από αυτά δεν υπάρχουν ακόμη. */
 export function plithos(sxedia) {
   const n = sxedia.filter(s => !s.arxeio).length;
