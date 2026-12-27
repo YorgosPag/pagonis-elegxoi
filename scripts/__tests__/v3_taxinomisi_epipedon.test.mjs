@@ -28,7 +28,9 @@ test('η σειρά της απόφασης: ομάδες Α → Ε και σε�
   assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'ΣΤ', 'Ζ', 'Η', 'Χ']);
   assert.deepEqual(OMADES[0].epipeda, ['ΘΕΜΕΛΙΩΣΗ', 'ΥΠΟΣΤΥΛΩΜΑΤΑ', 'ΤΟΙΧΙΑ', 'ΔΟΚΟΙ', 'ΠΛΑΚΕΣ', 'ΦΕΡΩΝ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', 'ΣΚΑΛΕΣ']);
   assert.deepEqual(OMADES[1].epipeda, ['ΤΟΙΧΟΠΟΙΙΕΣ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΟΥΦΩΜΑΤΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΚΑΓΚΕΛΑ', 'ΣΤΕΓΗ', 'ΥΔΡΟΡΡΟΕΣ']);
-  assert.deepEqual(OMADES[2].epipeda, ['ΔΑΠΕΔΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']);
+  assert.deepEqual(OMADES[2].epipeda, ['ΔΑΠΕΔΑ', 'ΕΙΔΗ_ΥΓΙΕΙΝΗΣ', 'ΣΥΣΚΕΥΕΣ', 'ΕΠΙΠΛΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']);
+  assert.deepEqual(['ΣΥΣΚΕΥΕΣ', 'ΕΠΙΠΛΑ', 'ΕΙΔΗ_ΥΓΙΕΙΝΗΣ'].map(ly => [omadaEpipedou(ly), onomaEpipedou(ly)]),
+    [['C', 'Συσκευές'], ['C', 'Έπιπλα'], ['C', 'Είδη υγιεινής']]);
   assert.deepEqual(OMADES[3].epipeda, ['ΦΩΤΙΣΤΙΚΑ']);
   assert.deepEqual(OMADES[4].epipeda, ['ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ', 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ', 'ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ', 'ΠΕΖΟΔΡΟΜΟΙ']);
   const ola = OMADES.flatMap(o => o.epipeda);
