@@ -86,6 +86,11 @@ describe('montela_etoimasia: μελέτες φωτισμού και αερισμ
       assert.equal(etoimase(fa, { fosAera: r.fosAera }).dedomena.index, readFileSync(join(fa, 'montelo_3d_index.json'), 'utf8'));
     }
   });
+  test('σφάλμα που έρχεται σε πολλές γραμμές γράφεται σε μία, με αρχείο, αιτία και σήμα', () => {
+    const r = etoimaseFosAera(fakelos({ alla: { 'fotismos.json': '{\n\t"v": lathos,\r\n   "x": 1\n}' } }));
+    assert.doesNotMatch(r.minymata[0], /[\n\r\t]| {2}/);
+    assert.match(r.minymata[0], /fotismos\.json: μη έγκυρο JSON \(.*"v": lathos.*ΧΩΡΙΣ μελέτη χώρων φωτισμού/);
+  });
   test('μελέτη από παλιό IFC μένει έξω, η σωστή ανεβαίνει· χώρος που διαφέρει γράφεται με το όνομά του', () => {
     const palia = aerismos(); palia.pigi.ktiria[1].sha256 = SHA_X;
     const f = me(fotismos(), palia), ix = JSON.parse(readFileSync(join(f, 'montelo_3d_index.json'), 'utf8'));

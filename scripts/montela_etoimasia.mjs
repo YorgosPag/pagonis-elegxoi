@@ -61,6 +61,8 @@ function ekstraGlb(kleidi, fakelos, ix, glb, piasmena) {
 export const SIMA_XORIS_MELETI = 'ΧΩΡΙΣ μελέτη χώρων';
 const TITLOI_MELETON = Object.freeze({ fotismos: 'φωτισμού', aerismos: 'αερισμού' });
 const ORIO_GRAMMON = 10;   // προειδοποιήσεις ανά χώρο στο ιστορικό· οι υπόλοιπες μετριούνται
+/** Κάθε μήνυμα είναι μία γραμμή (το Telegram παίρνει τη γραμμή με το σήμα)· το σφάλμα του JSON.parse φέρνει μαζί κομμάτι του αρχείου. */
+const miaGrammi = s => String(s).replace(/\s+/g, ' ').trim();
 
 /**
  * Οι μελέτες φωτισμού και αερισμού του φακέλου, ελεγμένες και ενωμένες. ΠΟΤΕ σφάλμα: μια προαιρετική μελέτη δεν σταματά το
@@ -72,7 +74,7 @@ export function etoimaseFosAera(fakelos) {
   ARXEIA_FOS_AERA.forEach((a, i) => {
     const p = join(fakelos, a);
     if (!existsSync(p)) return;
-    try { meletes[MELETES[i]] = JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { ekso.push({ meleti: MELETES[i], sfalmata: [`μη έγκυρο JSON (${e.message})`] }); }
+    try { meletes[MELETES[i]] = JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { ekso.push({ meleti: MELETES[i], sfalmata: [`μη έγκυρο JSON (${miaGrammi(e.message)})`] }); }
   });
   if (!Object.keys(meletes).length && !ekso.length) return { fosAera: null, minymata };
   let ix = null;
@@ -88,11 +90,11 @@ export function etoimaseFosAera(fakelos) {
   }
   const arxeio = m => ARXEIA_FOS_AERA[MELETES.indexOf(m)];
   if (ekso.length) {
-    const l = ekso.map(({ meleti, sfalmata: [s, ...alla] }) => `${arxeio(meleti)}: ${s}${alla.length ? ` (και ${alla.length} ακόμη)` : ''}`);
+    const l = ekso.map(({ meleti, sfalmata: [s, ...alla] }) => `${arxeio(meleti)}: ${miaGrammi(s)}${alla.length ? ` (και ${alla.length} ακόμη)` : ''}`);
     minymata.push(`⚠ ΠΡΟΕΙΔΟΠΟΙΗΣΗ φωτισμός και αερισμός: ${l.join(' · ')}. Το μοντέλο 3D ανεβαίνει ${SIMA_XORIS_MELETI} ${ekso.map(e => TITLOI_MELETON[e.meleti]).join(' και ')}: δεν φαίνεται στη σελίδα ώσπου να διορθωθεί το αρχείο.`);
   }
   for (const m of MELETES) if (!Object.hasOwn(meletes, m) && !ekso.some(e => e.meleti === m)) minymata.push(`⚠ λείπει η μελέτη ${TITLOI_MELETON[m]} (${arxeio(m)})`);
-  minymata.push(...r.proeidopoiiseis.slice(0, ORIO_GRAMMON).map(m => `⚠ ${m}`));
+  minymata.push(...r.proeidopoiiseis.slice(0, ORIO_GRAMMON).map(m => `⚠ ${miaGrammi(m)}`));
   if (r.proeidopoiiseis.length > ORIO_GRAMMON) minymata.push(`⚠ και ${r.proeidopoiiseis.length - ORIO_GRAMMON} ακόμη χώροι με διαφορές ανάμεσα στις δύο μελέτες`);
   return { fosAera, minymata };
 }
