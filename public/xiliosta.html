@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Χιλιοστά</title>
+<title>Ποσοστά</title>
 <link rel="preload" href="grammata/inter-greek.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="grammata/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="koino.css">
 <link rel="stylesheet" href="fortotis.css">
@@ -13,7 +13,7 @@
 </head>
 <body data-provoli="keno">
 <section id="eisodos" aria-labelledby="eisodos-titlos">
-<h2 id="eisodos-titlos">Χιλιοστά</h2>
+<h2 id="eisodos-titlos">Ποσοστά</h2>
 <p id="eisodos-minima" role="status">Φόρτωση…</p>
 <button id="syndesi" class="k-btn" type="button" hidden>Σύνδεση με Google</button>
 <button id="exodos-othonis" class="k-btn" type="button" hidden>Αποσύνδεση</button>
@@ -21,11 +21,15 @@
 <header id="kelyfos" class="k-kelyfos"></header>
 <p id="keno">Δεν έχει ανέβει ακόμη πίνακας.</p>
 <main>
+<p id="alli-provoli" hidden>Χιλιοστά με σταθμισμένα τ.μ. Δεν είναι η απλή αναλογία επιφάνειας. <button id="pros-epifaneies" class="k-btn k-btn--pykno" type="button">Δες επιφάνειες και ποσοστό</button></p>
 <div id="kefalida"></div>
 <div id="ergaleia" role="toolbar" aria-label="Εργαλεία πίνακα">
+<div id="provoles" class="k-seg" role="group" aria-label="Προβολή" hidden></div>
 <div id="epilogi" class="k-seg" role="group" aria-label="Πίνακας"></div>
 <button id="ektyposi" class="k-btn k-btn--pykno" type="button">Εκτύπωση / PDF</button>
 <a id="csv" class="k-btn k-btn--pykno" aria-disabled="true">Λήψη CSV</a>
+<button id="xlsx" class="k-btn k-btn--pykno" type="button" hidden>Λήψη Excel</button>
+<span id="minima" role="status"></span>
 </div>
 <section id="pinakas" aria-live="polite"></section>
 <div id="leptomereies"></div>

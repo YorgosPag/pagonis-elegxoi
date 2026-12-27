@@ -1,5 +1,5 @@
 // kelyfos.js — κοινό κέλυφος (επάνω γραμμή) για τη σελίδα ελέγχων και τη σελίδα μελέτης (φάσεις 1–2: μενού λογαριασμού και «Ομάδα»).
-// Μία γραμμή ≤ 56 px, ίδια σε όλες τις σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | Κάτοψη μελέτης | Σχέδια άδειας | Λεπτομέρειες | Χιλιοστά | Στατικά»
+// Μία γραμμή ≤ 56 px, ίδια σε όλες τις σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | Κάτοψη μελέτης | Σχέδια άδειας | Λεπτομέρειες | Ποσοστά | Στατικά»
 // (η τρέχουσα με aria-current="page"), έκδοση, PDF. Η καρτέλα αντικαθιστά το «ΠΙΣΩ ΣΤΟΥΣ ΕΛΕΓΧΟΥΣ»
 // και κρατά στον σύνδεσμο έργο, ακίνητο και όροφο. Το στυλ ζει στο koino.css (ενότητα 4, .k-kelyfos).
 // Καμία καθολική μεταβλητή: το έγγραφο βγαίνει από το στοιχείο-ρίζα (ownerDocument).
@@ -13,7 +13,7 @@ export const SELIDES = Object.freeze({
   meleti: Object.freeze({ etiketa: 'Κάτοψη μελέτης', syntomo: 'Κάτο\u00ADψη', spasimo: 'stena', diadromi: '/meleti.html' }),
   sxedia: Object.freeze({ etiketa: 'Σχέδια άδειας', syntomo: 'Σχέ\u00ADδια', spasimo: 'stena', diadromi: '/sxedia.html' }),
   leptomereies: Object.freeze({ etiketa: 'Λεπτομέρειες', syntomo: 'Λεπτο\u00ADμέρειες', diadromi: '/leptomereies.html' }),
-  xiliosta: Object.freeze({ etiketa: 'Χιλιοστά', syntomo: 'Χιλιο\u00ADστά', diadromi: '/xiliosta.html' }),
+  xiliosta: Object.freeze({ etiketa: 'Ποσοστά', syntomo: 'Ποσο\u00ADστά', diadromi: '/xiliosta.html' }),
   statika: Object.freeze({ etiketa: 'Στατικά', syntomo: 'Στα\u00ADτικά', diadromi: '/statika.html' }),
 });
 

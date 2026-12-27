@@ -1,4 +1,4 @@
-// Σελίδα «Χιλιοστά»: δείχνει το αποτέλεσμα της εντολής `xiliosta` του pagonis-bim και ΔΕΝ υπολογίζει τίποτα (ADR-0025).
+// Σελίδα «Ποσοστά», προβολή «Χιλιοστά»: δείχνει το αποτέλεσμα της εντολής `xiliosta` του pagonis-bim και ΔΕΝ υπολογίζει τίποτα (ADR-0025).
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από τη βάση γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
 import { st } from './sxedia.js';
 import { EIDI_EVRIMATON, KATASTASEIS, SIMANSI, elegxoi } from './xiliosta-koina.js';
@@ -7,6 +7,7 @@ import { EIDI_EVRIMATON, KATASTASEIS, SIMANSI, elegxoi } from './xiliosta-koina.
 export const ENTOLES_XILIOSTON = Object.freeze([
   { id: 'xi-ektyposi', onoma: 'Εκτύπωση / PDF', eikonidio: 'file-export', etiketa: 'panta', epiloges: ['#ektyposi'], syntomefsi: null, perigrafi: 'Ο πίνακας, οι παράμετροι και οι έλεγχοι σε Α4.' },
   { id: 'xi-csv', onoma: 'Λήψη CSV', eikonidio: 'device-floppy', etiketa: 'panta', epiloges: ['#csv'], syntomefsi: null, perigrafi: 'Ο πίνακας που βλέπεις, για υπολογιστικό φύλλο.' },
+  { id: 'xi-xlsx', onoma: 'Λήψη Excel', eikonidio: 'device-floppy', etiketa: 'panta', epiloges: ['#xlsx'], syntomefsi: null, perigrafi: 'Ποσοστά, κοινόχρηστα και στοιχεία σε τρία φύλλα. Μόνο τιμές, χωρίς τύπους.' },
 ].map(Object.freeze));
 
 /** Η επιλογή πίνακα. `kodikos`: ποιους πίνακες του αποτελέσματος δείχνει. */
@@ -63,10 +64,10 @@ export function stiles(r, p) {
     K('Θέση', g => r.theseis.filter(t => t.katoikia === g.kodikos).map(t => t.kodikos)),
   ];
 }
-const STILES_DIANOMIS = [K('Κατοικία', g => g.katoikia), S('Αξία W0', g => g.w0), S('Στόχος τ.μ.', g => g.stoxos_m2), S('Σχέδιο τ.μ.', g => g.sxediou_m2), S('Απόκλιση τ.μ.', g => g.apoklisi_m2)];
+const STILES_DIANOMIS = [K('Κατοικία', g => g.katoikia), S('Σταθμισμένη επιφάνεια W0', g => g.w0), S('Στόχος τ.μ.', g => g.stoxos_m2), S('Σχέδιο τ.μ.', g => g.sxediou_m2), S('Απόκλιση τ.μ.', g => g.apoklisi_m2)];
 const STILES_GNOSTON = [
   K('Κατοικία', k => k.kodikos), K('Κτίριο', k => k.ktirio), K('Όροφος', k => k.epipeda.map(e => e.orofos)), S('Κλειστό τ.μ.', k => k.kleisto_m2),
-  S('Ημιυπαίθριοι τ.μ.', k => k.hmiypaithrioi_m2), S('Εξώστες τ.μ.', k => k.exostes_m2), K('Πρόσοψη', k => k.prosopsi), S('Αξία W0', k => k.w0),
+  S('Ημιυπαίθριοι τ.μ.', k => k.hmiypaithrioi_m2), S('Εξώστες τ.μ.', k => k.exostes_m2), K('Πρόσοψη', k => k.prosopsi), S('Σταθμισμένη επιφάνεια W0', k => k.w0),
 ];
 const STILES_APOTHIKON = [
   K('Αποθήκη', a => a.kodikos), K('Κτίριο', a => a.ktirio), K('Δεμένη με', a => a.katoikia), S('τ.μ.', a => a.emvado_m2), S('κ αποθήκης', a => a.k_apothikis),
@@ -88,12 +89,12 @@ export function vimata(r, p, g) {
     vale('Βάρος στον ανελκυστήρα', `${f(g.kleisto_m2)} τ.μ. × ${f(g.k_anelkystira)} = ${f(g.varos)}`, g.k_anelkystira_pigi);
   } else if (g.eidos === 'apothiki') {
     const a = r.apothikes.find(x => x.kodikos === g.kodikos);
-    if (a) vale('Αξία αποθήκης', `${f(a.emvado_m2)} τ.μ. × ${f(a.k_apothikis)} = ${f(g.varos)}`, a.k_apothikis_pigi);
+    if (a) vale('Σταθμισμένα τ.μ. αποθήκης', `${f(a.emvado_m2)} τ.μ. × ${f(a.k_apothikis)} = ${f(g.varos)}`, a.k_apothikis_pigi);
   } else if (k) {
     for (const e of k.epipeda) vale(`Όροφος ${e.orofos}`, `${f(e.kleisto_m2)} τ.μ. × ${f(e.k_orofou)} = ${f(e.ginomeno)}`, e.k_orofou_pigi);
     vale('Μέσος συντελεστής ορόφου', `${f(k.k_mesos)}, για ${f(k.kleisto_m2)} τ.μ. κλειστών χώρων`);
     vale('Ανοιχτοί χώροι, ισοδύναμα τ.μ.', `ημιυπαίθριοι ${f(k.hmiypaithrioi_m2)} × ${f(par('k_hmiypaithriou')?.timi)} + εξώστες ${f(k.exostes_m2)} × ${f(par('k_exosti')?.timi)} = ${f(k.anoixtoi_isodynamo_m2)}`, piges(par('k_hmiypaithriou')?.pigi, par('k_exosti')?.pigi));
-    vale('Αξία W0', `πρόσοψη ${f(k.k_prosopsis)} (${grafi(k.prosopsi)}) × μέγεθος ${f(k.k_megethous)} × ποιότητα ${f(k.k_poiotitas)} × [ ${k.epipeda.map(e => f(e.ginomeno)).join(' + ')} + ${f(k.k_mesos)} × ${f(k.anoixtoi_isodynamo_m2)} ] = ${f(k.w0)}`, piges(par('k_prosopsis')?.pigi, k.k_megethous_pigi, k.k_poiotitas_pigi));
+    vale('Σταθμισμένη επιφάνεια W0', `πρόσοψη ${f(k.k_prosopsis)} (${grafi(k.prosopsi)}) × μέγεθος ${f(k.k_megethous)} × ποιότητα ${f(k.k_poiotitas)} × [ ${k.epipeda.map(e => f(e.ginomeno)).join(' + ')} + ${f(k.k_mesos)} × ${f(k.anoixtoi_isodynamo_m2)} ] = ${f(k.w0)}`, piges(par('k_prosopsis')?.pigi, k.k_megethous_pigi, k.k_poiotitas_pigi));
     if (g.w_apothikon) {
       const a = r.apothikes.filter(x => x.katoikia === g.kodikos);
       vale('Αποθήκες', `${a.map(x => `${x.kodikos}: ${f(x.emvado_m2)} τ.μ. × ${f(x.k_apothikis)}`).join(' + ')} = ${f(g.w_apothikon)}`, piges(...a.map(x => x.k_apothikis_pigi)));
@@ -263,11 +264,11 @@ export function leptomereies(riza, r) {
   riza.replaceChildren(
     tmima(doc, 'Έλεγχοι', ul),
     tmima(doc, 'Αποθήκες', r.apothikes.length ? pinakas(doc, 'Αποθήκες και κατοικίες', STILES_APOTHIKON, r.apothikes) : p(doc, 'Καμία αποθήκη.'), xoris('αποθήκη', r.katoikies_xoris_apothiki)),
-    tmima(doc, 'Θέσεις στάθμευσης', p(doc, `Μετρούν στην αξία: ${grafi(r.thesi_metra.metroun)} (${r.thesi_metra.logos}).`),
+    tmima(doc, 'Θέσεις στάθμευσης', p(doc, `Μετρούν στη στάθμιση: ${grafi(r.thesi_metra.metroun)} (${r.thesi_metra.logos}).`),
       r.theseis.length > 0 && pinakas(doc, 'Θέσεις και κατοικίες', STILES_THESEON, r.theseis), xoris('θέση', r.thesi_metra.katoikies_xoris_thesi)),
     tmima(doc, 'Παράμετροι', p(doc, `Συντελεστής εμπορικότητας (ΣΕ): ${r.ktiria.map(k => `κτίριο ${k.kodikos} = ${grafi(k.se)}`).join(' · ')}.`),
       pinakas(doc, 'Παράμετροι με την πηγή τους', STILES_PARAMETRON, Object.entries(r.parametroi).map(([onoma, x]) => ({ onoma, ...x })))),
-    ...(syg ? [tmima(doc, 'Σύγκριση με σκέτο εμβαδόν', p(doc, `${syg.titlos}.${xorista ? ' Οι αποθήκες έχουν δική τους γραμμή στον Π1 και δεν μπαίνουν εδώ, άρα η στήλη «Με αξία» έχει μικρότερο άθροισμα.' : ''}`), pinakas(doc, 'Αξία και εμβαδόν',
-      [K('Κατοικία', x => x[0]), S('Με αξία (Π1)', x => teliko.get(x[0])), S('Μόνο με εμβαδόν', x => x[1])], Object.entries(syg.xiliosta)))] : []),
+    ...(syg ? [tmima(doc, 'Σύγκριση με σκέτο εμβαδόν', p(doc, `${syg.titlos}.${xorista ? ' Οι αποθήκες έχουν δική τους γραμμή στον Π1 και δεν μπαίνουν εδώ, άρα η στήλη «Σταθμισμένα (Π1)» έχει μικρότερο άθροισμα.' : ''}`), pinakas(doc, 'Σταθμισμένη επιφάνεια και εμβαδόν',
+      [K('Κατοικία', x => x[0]), S('Σταθμισμένα (Π1)', x => teliko.get(x[0])), S('Μόνο με εμβαδόν', x => x[1])], Object.entries(syg.xiliosta)))] : []),
   );
 }
