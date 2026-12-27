@@ -12,10 +12,11 @@ export const KARTELES_EPIPEDOU = Object.freeze(['v2', 'v4']);
 export const OLA = 'ola';
 
 export const KEIMENA = Object.freeze({
+  xalasmena: onomata => `Έπιπλα και Η/Μ δεν μπήκαν στο 3D για: ${onomata.map(o => `«${o}»`).join(', ')}. Η μελέτη έχει σφάλμα.`,
   omada: 'Επίπεδο του ακινήτου',
   omada3d: 'Επίπεδα του ακινήτου που φαίνονται στο 3D',
   ola: 'Όλα τα επίπεδα',
-  stroseis: (onoma, exeiAlla) => `Έπιπλα και Η/Μ της μελέτης φαίνονται μόνο στο επίπεδο «${onoma}».${exeiAlla ? ' Για άλλο επίπεδο: «Κάτοψη», διάλεξε επίπεδο, μετά «3D».' : ''}`,
+  stroseis: (onomata, exeiAlla) => `Έπιπλα και Η/Μ της μελέτης φαίνονται μόνο ${[onomata].flat().length > 1 ? 'στα επίπεδα' : 'στο επίπεδο'} ${[onomata].flat().map(o => `«${o}»`).join(', ')}.${exeiAlla ? ' Για άλλο επίπεδο: «Κάτοψη», διάλεξε επίπεδο, μετά «3D».' : ''}`,
 });
 
 const keimeno = o => (o == null ? '' : String(o).trim());
@@ -28,20 +29,29 @@ export const idiosOrofos = (a, b) => {
 
 /** Τα επίπεδα της μελέτης, από κάτω προς τα πάνω· κενό για ακίνητο με έναν όροφο ή παλιότερη μελέτη. */
 export function epipedaMeletis(meleti) {
-  const l = Array.isArray(meleti?.epipeda) ? meleti.epipeda : [];
+  const l = Array.isArray(meleti?.epipeda) && meleti.epipeda.every(e => e && typeof e === 'object') ? meleti.epipeda : [];   // χαλασμένο πεδίο: όπως σε μονώροφο
   return l.length > 1 ? l.map(({ orofos, onoma }) => ({ orofos: keimeno(orofos), onoma: keimeno(onoma) || keimeno(orofos) })) : [];
 }
 
 /**
  * Η μελέτη του επιπέδου `zitoumeno` (όνομα ορόφου). Χωρίς ζητούμενο ή με άγνωστο: το κατώτερο, δηλαδή η ίδια η μελέτη.
  * → { meleti, epipeda, trexon } (trexon = όροφος του επιπέδου, null όταν το ακίνητο έχει ένα επίπεδο)
+ * Όποιο επίπεδο κι αν ανοίξει, το `meleti.epipeda` έχει τις μελέτες των ΑΛΛΩΝ (ίδια αντικείμενα, όχι αντίγραφα): τις θέλει το 3D.
  */
 export function epilexeEpipedo(meleti, zitoumeno = null) {
   const epipeda = epipedaMeletis(meleti);
   if (!epipeda.length) return { meleti, epipeda, trexon: null };
   const i = meleti.epipeda.findIndex(e => idiosOrofos(e?.orofos, zitoumeno) && e.meleti);
   if (i < 1) return { meleti, epipeda, trexon: epipeda[0].orofos };
-  return { meleti: { ...meleti.epipeda[i].meleti, epipeda }, epipeda, trexon: epipeda[i].orofos };
+  const { epipeda: _, ...katotero } = meleti;
+  const lista = epipeda.map((e, j) => (j === i ? e : { ...e, meleti: j === 0 ? katotero : meleti.epipeda[j].meleti }));
+  return { meleti: { ...meleti.epipeda[i].meleti, epipeda: lista }, epipeda, trexon: epipeda[i].orofos };
+}
+
+/** Οι μελέτες των άλλων επιπέδων, εκτός από του `orofos`: [{ orofos, onoma, meleti }]. Κενό σε μονώροφο ή παλιότερη μελέτη. */
+export function meletesAllon(meleti, orofos) {
+  return epipedaMeletis(meleti).map((e, i) => ({ ...e, meleti: meleti.epipeda[i].meleti }))
+    .filter(e => e.meleti && !idiosOrofos(e.orofos, orofos));
 }
 
 /** Η διεύθυνση της σελίδας για άλλο επίπεδο του ίδιου ακινήτου, με την ίδια καρτέλα (KARTELES_EPIPEDOU). */

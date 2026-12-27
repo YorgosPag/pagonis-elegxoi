@@ -44,6 +44,14 @@ export function fakelosSxedion(ergo) {
   return f;
 }
 
+/** Το αρχείο JSON με τα χιλιοστά ("xiliosta" στο config.json: η έξοδος --json της εντολής xiliosta), ή null αν το έργο δεν έχει. */
+export function arxeioXilioston(ergo) {
+  const f = rythmiseisErgou(ergo).xiliosta;
+  if (f == null) return null;
+  if (typeof f !== 'string' || !/\.json$/i.test(f)) throw new Error(`Το "xiliosta" του έργου «${ergo}» στο config.json δεν είναι αρχείο .json`);
+  return f;
+}
+
 /** Το "glb_klasi" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_klasi.mjs) ή null (ΚΛΑΣΗ-02). */
 export const glbKlasiErgou = ergo => rythmiseisErgou(ergo).glb_klasi ?? null;
 

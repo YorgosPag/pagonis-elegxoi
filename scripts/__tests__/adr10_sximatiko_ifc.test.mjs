@@ -45,7 +45,7 @@ const KTIRIO = /(?:\.|\[['"])(?:walls3d|walls|beams|etics|lintels|parapets|balc)
 /** Κλήσεις που φτιάχνουν σχήμα 3D μέσα στη σελίδα: το three και οι βοηθοί prism / box3 / box. */
 const SXIMA_SELIDAS = /\bnew\s+(?:T|TT|THREE)\.\w*Geometry\b|\b(?:prism|box3|box)\(/;
 /** Πεδία της μελέτης που γίνονται στρώσεις πάνω στο μοντέλο (ADR-0010: έπιπλα, Η/Μ, ζώνες). Τα φύλλα των anoigmata μόνο χωρίς v3. */
-const PEDIA_STROSEON = ['anoigmata', 'diadromh', 'epipla', 'koufwmata', 'metopes', 'rooms', 'themata', 'zwnes'];
+const PEDIA_STROSEON = ['anoigmata', 'diadromh', 'epipla', 'koufwmata', 'metopes', 'rooms', 'symvola', 'themata', 'zwnes'];
 /** Αόρατοι όγκοι σκιάς του εφεδρικού σχηματικού (χωρίς v3)· φεύγουν μαζί του (ΜΕΛ-ΜΙΑ-ΠΗΓΗ). */
 const SKIES = 'ensureCasters';
 

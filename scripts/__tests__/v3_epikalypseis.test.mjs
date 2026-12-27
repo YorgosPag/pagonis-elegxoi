@@ -129,3 +129,10 @@ test('μήνυμα πάνω αριστερά: δίπλα στα κουμπιά �
   const g = { style: {} }, goneas = { querySelector: () => g };
   assert.equal(apofygiGrammis(goneas, [{ offsetTop: 12, offsetHeight: 20 }, { offsetTop: 12, offsetHeight: 74 }]), 94, 'σύντομο μήνυμα: κάτω από τα κουμπιά');
 });
+
+test('KATO_KYVOU_PX: ίδιο με το κάτω άκρο του κύβου πλοήγησης (kyvos.js)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { KATO_KYVOU_PX } = await import('../../public/v3/fylla_kinitou.js');
+  const [, megethos, perithorio] = /const MEGETHOS = (\d+), PERITHORIO = (\d+);/.exec(await readFile(new URL('../../public/v3/kyvos.js', import.meta.url), 'utf8'));
+  assert.equal(KATO_KYVOU_PX, Number(megethos) + Number(perithorio));
+});

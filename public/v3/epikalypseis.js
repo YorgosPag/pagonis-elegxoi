@@ -7,7 +7,7 @@
 // 3. Η γραμμή επιλογής του 3D (grammi_epilogis.js) κατεβαίνει κάτω από την ένδειξη έκδοσης, ώστε να μην την κρύβει.
 // Ο έλεγχος σύγκρουσης 3D (AABB) ΔΕΝ είναι εδώ: ζει ήδη στο sygkrouseis_meletis.js (μία υλοποίηση).
 
-import { PANO_VAR } from './fylla_kinitou.js';
+import { AKRI_PX, DEXIA_PX, DEXIA_VAR, KATO_KYVOU_PX, mediaStenou, PANO_VAR } from './fylla_kinitou.js';
 
 /** Επικαλύπτονται δύο ορθογώνια {x, y, w, h} (οθόνη, px) με περιθώριο `keno`; Τα ακουμπισμένα δεν επικαλύπτονται. */
 export function epikalyptontai(a, b, keno = 0) {
@@ -137,11 +137,23 @@ export function thesiMinimatos({ koumpia, kato, aristera = 12, pano = 12, keno =
 export function minimaExoApoKoumpia(goneas, minima, omades, { dexia = 0, ...epiloges } = {}) {
   const win = goneas?.ownerDocument?.defaultView, omada = [...(omades?.children ?? [])];
   if (!omades?.getBoundingClientRect || !omada.length) { apofygiGrammis(goneas, minima); return () => {}; }
+  // κινητό: ομάδα που αρχίζει κάτω από τον κύβο (επίπεδα μεζονέτας) πιάνει και το πλάτος δεξιά: μία σειρά αντί για τρεις
+  const aplose = () => {
+    const steno = !!win?.matchMedia?.(mediaStenou()).matches;
+    for (const x of omades.children) {
+      const extra = steno && x.offsetTop + omades.offsetTop >= KATO_KYVOU_PX ? DEXIA_PX - AKRI_PX : 0;
+      Object.assign(x.style, { marginRight: extra ? `-${extra}px` : '', maxWidth: `calc(100% + ${extra}px)` });
+    }
+  };
   const efarmose = () => {
+    aplose();
     const arxi = goneas.getBoundingClientRect().left;
     const th = thesiMinimatos({ koumpia: Math.min(...omada.map(x => x.getBoundingClientRect().left)) - arxi, kato: omades.offsetTop + omades.offsetHeight, ...epiloges });
     Object.assign(minima.style, { boxSizing: 'border-box', top: `${th.top}px`, maxWidth: th.dipla ? `${th.platos}px` : `calc(100% - ${dexia}px)` });
-    minima.style.setProperty(PANO_VAR, `${thesiMinimatos({ kato: omades.offsetTop + omades.offsetHeight, ...epiloges, koumpia: 0 }).top}px`);   // κινητό: πάντα κάτω από τα κουμπιά
+    // κινητό: πάντα κάτω από τα κουμπιά· αν εκεί έχει τελειώσει και ο κύβος, σε όλο το πλάτος (λιγότερες γραμμές)
+    const pano = thesiMinimatos({ kato: omades.offsetTop + omades.offsetHeight, ...epiloges, koumpia: 0 }).top;
+    minima.style.setProperty(PANO_VAR, `${pano}px`);
+    minima.style.setProperty(DEXIA_VAR, `${pano >= KATO_KYVOU_PX ? AKRI_PX : DEXIA_PX}px`);
     apofygiGrammis(goneas, [minima, omades]);
   };
   efarmose();
