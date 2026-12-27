@@ -42,6 +42,7 @@ import { mikrosXartis } from './mikros_xartis.js';
 import { iliosUI } from './ilios_ui.js';
 import { klimaka3d } from './klimaka_3d.js';
 import { seiraEpipedon } from './taxinomisi_epipedon.js';
+import { SYNODA, egkyraSynoda, meSynoda } from './synodeutika.js';
 import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
@@ -118,7 +119,9 @@ export function dimiourgia(canvas, r = {}) {
     metaSxediasi: [],              // (renderer) => void (κύβος, κουκκίδα)
     anaFortosi: [],                // (rec) => void, όταν φορτωθεί όροφος
     mazi: [],                      // όροφοι που φαίνονται ως ένα σύνολο με «one» (επίπεδα μεζονέτας, ADR-0023)
-    oratoi: () => orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia, ctx.mazi),
+    synoda: egkyraSynoda(r.synoda ?? idx.synoda ?? SYNODA, SEIRA),   // ΕΔΑΦ-01: πακέτα που συνοδεύουν ορόφους (έδαφος)· [] = κανένα
+    oratoiOrofoi: () => orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia, ctx.mazi),   // μόνο κατά τη λειτουργία
+    oratoi: () => meSynoda(ctx.oratoiOrofoi(), ctx.synoda, SEIRA),
     xromata, xromaEpilogis, pixelRatio,
     fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
     realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
@@ -290,8 +293,8 @@ export function dimiourgia(canvas, r = {}) {
     return loader.parseAsync(u.buffer, '');
   };
 
-  /** Το κουτί όσων φαίνονται (από το ευρετήριο: δεν χρειάζεται να έχουν φορτωθεί). */
-  ctx.oria = (ids = ctx.oratoi()) => {
+  /** Το κουτί όσων φαίνονται (από το ευρετήριο: δεν χρειάζεται να έχουν φορτωθεί)· ένα συνοδό πακέτο δεν αλλάζει το κάδρο του ορόφου. */
+  ctx.oria = (ids = ctx.oratoiOrofoi()) => {
     const b = new THREE.Box3();
     for (const id of ids) {
       const o = flo(id);
@@ -346,6 +349,7 @@ export function dimiourgia(canvas, r = {}) {
   let gyros = 0;
   async function enimerosi() {
     const v = ctx.oratoi(), my = ++gyros;
+    ctx.oratotita.arxika();   // ΕΔΑΦ-01: η αρχική κατάσταση ενός επιπέδου εξαρτάται από τους ορόφους που φαίνονται
     for (const rec of ctx.FL.values()) rec.group.visible = v.includes(rec.id);
     const leipoun = v.filter(id => !ctx.FL.has(id));
     if (leipoun.length) ev.emit('katastasi', leipoun.length === 1 ? 'Φόρτωση ορόφου…' : `Φόρτωση ${leipoun.length} ορόφων…`);
