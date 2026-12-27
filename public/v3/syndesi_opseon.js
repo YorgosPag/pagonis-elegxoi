@@ -116,6 +116,17 @@ export function perioxesGiaEpilogi(stoixeia, perioxes, orio = ORIO_POLLON) {
   return ap;
 }
 
+/**
+ * Όροφος του 3D (id ευρετηρίου) → ο ίδιος όροφος της κάτοψης (τιμή από τη λίστα της), ή null αν η κάτοψη δεν τον έχει.
+ * Μένει για μία έκδοση (3D-ΟΡΟΦ-05): τη ζητά η προηγούμενη σελίδα, αν είναι ήδη ανοιχτή όταν αλλάζουν τα modules. Η νέα σελίδα
+ * χρησιμοποιεί μόνο την antistoixiaOrofon, που ξέρει και τη στέγη.
+ */
+export function orofosKatopsis(orofos3d, orofoiKatopsis) {
+  if (orofos3d == null) return null;
+  const f = (orofoiKatopsis || []).find(x => String(x) === String(orofos3d));
+  return f === undefined ? null : f;
+}
+
 /** Το id της στέγης στο ευρετήριο 3D. Η κάτοψη τη λέει με τον αριθμό του τελευταίου ορόφου της, που αλλάζει από έργο σε έργο. */
 export const STEGI = 'st';
 

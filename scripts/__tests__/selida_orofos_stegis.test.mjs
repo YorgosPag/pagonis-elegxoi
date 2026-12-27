@@ -39,8 +39,10 @@ test('κουμπί στέγης: τίτλος, «Μόνο» / «Ως εδώ» / 
     await s.perimene(`__v3.trexonOrofos === 'st'`);
     assert.equal(await titlos(), 'Στέγη');
     await pata('#v3modes [data-m="one"]'); await orofoi('st');
-    const t = await s.trexe('const t = __v3.tomi.katastasi(); return { d: t.orizontiaDiathesimi, y: +t.ypsos.apolyto.toFixed(6), n: t.epipeda.length };');
-    assert.deepEqual(t, { d: true, y: +(kato + 1).toFixed(6), n: 1 });
+    const tomi = () => s.trexe(`const t = __v3.tomi.katastasi(), b = document.querySelector('#v3cuts [data-c="h"]'); return { klidomeno: b.disabled, patimeno: b.getAttribute('aria-pressed'), n: t.epipeda.length, y: t.epipeda.length ? +t.ypsos.apolyto.toFixed(6) : null };`);
+    assert.deepEqual(await tomi(), { klidomeno: false, patimeno: 'false', n: 0, y: null }, 'όλη η στέγη φαίνεται, η τομή διαθέσιμη');
+    await pata('#v3cuts [data-c="h"]');
+    assert.deepEqual(await tomi(), { klidomeno: false, patimeno: 'true', n: 1, y: +(kato + 1).toFixed(6) });
     await pata(`#v3layers [data-l3="${HM}"]`); await orofoi('st,hm');
     await pata('#v3modes [data-m="upto"]'); await orofoi('1,st,hm');
     await pata('#v3modes [data-m="all"]'); await orofoi('1,st,hm');

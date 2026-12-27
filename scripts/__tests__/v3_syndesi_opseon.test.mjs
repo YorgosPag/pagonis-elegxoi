@@ -111,6 +111,13 @@ test('3D-ΟΡΟΦ-05 ένδειξη ορόφου: κενή όταν οι δύο 
   assert.equal(S.minimaOrofon(S.antistoixiaOrofon([0, 1, 2], ['0', '1', 'st']), 2, 'st', 'Γ'), '');
 });
 
+test('όροφος 3D → όροφος κάτοψης (ίδιο id ως κείμενο), ή null', () => {
+  assert.equal(S.orofosKatopsis('2', [0, 1, 2, 3]), 2);
+  assert.equal(S.orofosKatopsis(0, [0, 1]), 0);
+  assert.equal(S.orofosKatopsis('9', [0, 1]), null);
+  assert.equal(S.orofosKatopsis(null, [0]), null);
+});
+
 test('μετακίνηση κάτοψης: τίποτα αν φαίνεται· ίδιο ζουμ με κέντρο· ζουμ έξω αν δεν χωρά (ίδια αναλογία)', () => {
   const vb = [0, -10, 20, 10];
   assert.equal(S.metakinisiOpsis(vb, { x: 2, y: -8, width: 3, height: 3 }), null);

@@ -118,27 +118,55 @@ test('3D-ΟΡΟΦ-05 στέγη με «Μόνο», «Ως εδώ», «Όλο»: 
   assert.deepEqual([oratoi('all', false), oratoi('all', true)], [['0', 'ed', '1', 'st', 'ka'], SEIRA]);
 });
 
-test('3D-ΟΡΟΦ-05 οριζόντια τομή σε όροφο με κενές στάθμες: +1,00 από το κάτω μέρος του, όχι κλειδωμένη', () => {
+/** Οι τομές του 3D πάνω σε δύο ορόφους: ο «1» με στάθμη τομής, η «st» με κενές στάθμες. */
+function neaTomi(arxikos = '1') {
   const OROFOI = [{ id: '1', stathmes: { L: 0, tomi: 1 }, bbox: [0, 0, -9, 9, 3, 0] }, { id: 'st', stathmes: {}, bbox: [0, 3, -9, 9, 7.5, 0] }];
   const ctx = {
     THREE, canvas: Object.assign(new EventTarget(), { style: {}, ownerDocument: { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) } }),
     camera: new THREE.OrthographicCamera(), scene: new THREE.Scene(), renderer: { clippingPlanes: [] }, signal: new AbortController().signal, ev: { emit() {} },
-    SEIRA: ['1', 'st'], flo: id => OROFOI.find(o => o.id === String(id)), FL: new Map(), orofos: '1', leitourgia: 'all', metaSxediasi: [], anaFortosi: [],
+    SEIRA: ['1', 'st'], flo: id => OROFOI.find(o => o.id === String(id)), FL: new Map(), orofos: arxikos, leitourgia: 'all', metaSxediasi: [], anaFortosi: [],
     zitaSxediasi() {}, gemisma: { kommena() {} }, xromata: () => ({}),
     oria: (ids = ['1', 'st']) => ids.reduce((b, id) => { const o = OROFOI.find(z => z.id === id).bbox; return b.union(new THREE.Box3(new THREE.Vector3(...o.slice(0, 3)), new THREE.Vector3(...o.slice(3)))); }, new THREE.Box3()),
   };
   ctx.tomes = tomes(ctx);
-  ctx.orofos = 'st'; ctx.tomes.efarmogi();
-  const t = ctx.tomes.api.katastasi();
-  assert.equal(t.orizontiaDiathesimi, true);
-  assert.deepEqual([t.ypsos.sxetiko, t.ypsos.apolyto, t.ypsos.min, t.ypsos.max], [1, 4, 0, 4.5]);
-  assert.equal(ctx.renderer.clippingPlanes.length, 1);
-  assert.equal(ctx.renderer.clippingPlanes[0].constant, 4);
-  assert.equal(ctx.tomes.api.ypsos(2).ok, true);
-  assert.equal(ctx.renderer.clippingPlanes[0].constant, 5);
-  // όροφος χωρίς στάθμες ΚΑΙ χωρίς όρια: δεν ξέρουμε ύψος, καμία τομή (όπως πριν)
-  delete OROFOI[1].bbox; ctx.oria = () => new THREE.Box3(); ctx.tomes.efarmogi();
-  assert.equal(ctx.tomes.api.katastasi().orizontiaDiathesimi, false);
+  return { OROFOI, ctx, tomi: ctx.tomes.api, se: id => { ctx.orofos = id; ctx.tomes.efarmogi(); }, kobei: () => ctx.renderer.clippingPlanes.map(p => p.constant) };
+}
+
+test('3D-ΟΡΟΦ-05 οριζόντια τομή στη στέγη (κενές στάθμες): διαθέσιμη, δεν κόβει ώσπου να ζητηθεί· το κλικ κόβει στο +1,00', () => {
+  const { tomi, se, kobei } = neaTomi();
+  se('st');
+  let t = tomi.katastasi();
+  assert.deepEqual([t.orizontiaDiathesimi, t.ypsos.arxiki, kobei()], [true, true, []], 'όλη η στέγη φαίνεται');
+  assert.equal(tomi.orizontia(), true);
+  t = tomi.katastasi();
+  assert.deepEqual([t.ypsos.sxetiko, t.ypsos.apolyto, t.ypsos.min, t.ypsos.max, t.ypsos.arxiki, kobei()], [1, 4, 0, 4.5, false, [4]]);
+  assert.equal(tomi.orizontia(), false); assert.deepEqual(kobei(), [], 'δεύτερο κλικ: σβήνει');
+  assert.equal(tomi.orizontia(), true); assert.deepEqual(kobei(), [4], 'τρίτο κλικ: κόβει ξανά');
+  se('1'); assert.deepEqual(kobei(), [1], 'ο όροφος με δική του στάθμη κόβει όπως πριν');
+});
+
+test('3D-ΟΡΟΦ-05 και το ύψος, το slider και η αποθηκευμένη όψη είναι ζήτηση· ύψος που δόθηκε σε άλλον όροφο δεν κόβει τη στέγη', () => {
+  let x = neaTomi(); x.se('st');
+  assert.equal(x.tomi.ypsos(2).ok, true); assert.deepEqual(x.kobei(), [5]);
+  x = neaTomi(); x.se('st'); x.tomi.syreYpsos(0.5); assert.deepEqual(x.kobei(), [5.25]);
+  x = neaTomi(); x.tomi.ypsos(1.5); assert.deepEqual(x.kobei(), [1.5]);
+  x.se('st'); assert.deepEqual(x.kobei(), []);
+  x.se('1'); assert.deepEqual(x.kobei(), [1.5], 'στον όροφό του το ύψος μένει');
+  x = neaTomi(); x.ctx.orofos = 'st'; x.tomi.orise({ orizontia: true, ypsos: 2 }); assert.deepEqual(x.kobei(), [5], 'όψη με τομή στη στέγη');
+  x = neaTomi(); x.ctx.orofos = 'st'; x.tomi.orise({ orizontia: true, ypsos: null }); assert.deepEqual(x.kobei(), [], 'παλιά όψη, από τότε που η στέγη δεν κοβόταν');
+  x = neaTomi('st'); x.se('st'); assert.deepEqual(x.kobei(), [], 'άνοιγμα κατευθείαν στη στέγη');
+  x.tomi.orizontia(); assert.deepEqual(x.kobei(), [4]);
+});
+
+test('3D-ΟΡΟΦ-05 όροφος χωρίς στάθμες ΚΑΙ χωρίς όρια: δεν ξέρουμε ύψος, καμία τομή (όπως πριν)', () => {
+  const { OROFOI, ctx, tomi, se, kobei } = neaTomi();
+  delete OROFOI[1].bbox; ctx.oria = () => new THREE.Box3(); se('st');
+  assert.deepEqual([tomi.katastasi().orizontiaDiathesimi, tomi.ypsos(1).ok, kobei()], [false, false, []]);
+});
+
+test('3D-ΟΡΟΦ-05 σελίδα ανοιχτή πριν από το ανέβασμα: το νέο 3D δεν ζητά τίποτα καινούργιο από το logiki.js, που εκείνη το έχει ήδη', async () => {
+  assert.ok(!('ypsosOrofouApoFlo' in await import('../../public/v3/logiki.js')));
+  for (const f of ['tomes', 'karfitses']) assert.match(readFileSync(new URL(`../../public/v3/${f}.js`, import.meta.url), 'utf8'), /import \{[^}]*ypsosOrofouApoFlo[^}]*\} from '\.\/ypsos_orofou\.js'/);
 });
 
 test('3D-ΟΡΟΦ-05 θέμα καρφωμένο στην κάτοψη της στέγης: η καρφίτσα του φαίνεται στο 3D, στη στέγη', () => {

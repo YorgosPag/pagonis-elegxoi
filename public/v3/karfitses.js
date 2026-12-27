@@ -10,7 +10,8 @@
 // επαλήθευση: ξεχωρίζει και χωρίς χρώμα).
 // Κλικ → anoixe(θέμα) της σελίδας (π.χ. lista_thematon.anoixeThema). Τα θέματα ΔΕΝ αποθηκεύονται εδώ. Το χρώμα δεν είναι η
 // μόνη ένδειξη (WCAG 1.4.1): κάθε καρφίτσα έχει γράμμα κατάστασης και aria-label «Θέμα: τίτλος · κατάσταση».
-import { gidLista, ypsosOrofouApoFlo } from './logiki.js';
+import { gidLista } from './logiki.js';
+import { ypsosOrofouApoFlo } from './ypsos_orofou.js';
 export { ypsosOrofouApoFlo };
 import { koutiModelou } from './koutia_modelou.js';
 import { egkyroSimeioKatopsis } from './themata_bcf.js';
