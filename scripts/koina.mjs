@@ -44,6 +44,14 @@ export function fakelosSxedion(ergo) {
   return f;
 }
 
+/** Ο φάκελος με τα DWG των φύλλων ("sxedia_dwg" στο config.json: lista.json + DWG/*.dwg), ή null αν το έργο δεν έχει. */
+export function fakelosDwg(ergo) {
+  const f = rythmiseisErgou(ergo).sxedia_dwg;
+  if (f == null) return null;
+  if (typeof f !== 'string' || !f) throw new Error(`Το "sxedia_dwg" του έργου «${ergo}» στο config.json δεν είναι φάκελος`);
+  return f;
+}
+
 /** Το αρχείο JSON με τα χιλιοστά ("xiliosta" στο config.json: η έξοδος --json της εντολής xiliosta), ή null αν το έργο δεν έχει. */
 export function arxeioXilioston(ergo) {
   const f = rythmiseisErgou(ergo).xiliosta;
@@ -52,7 +60,7 @@ export function arxeioXilioston(ergo) {
   return f;
 }
 
-/** Το αρχείο JSON με τα στατικά ("statika" στο config.json, ADR-0033), ή null αν το έργο δεν έχει. */
+/** Το αρχείο JSON με τα στατικά ("statika" στο config.json, ADR-0034), ή null αν το έργο δεν έχει. */
 export function arxeioStatikon(ergo) {
   const f = rythmiseisErgou(ergo).statika;
   if (f == null) return null;

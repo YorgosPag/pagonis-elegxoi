@@ -14,9 +14,11 @@ export const ENTOLES_SXEDION = Object.freeze([
   { id: 'sx-prosarmogi', onoma: 'Προσαρμογή', eikonidio: 'arrows-maximize', etiketa: 'panta', epiloges: ['#prosarmogi'], syntomefsi: { gramma: 'F', pigi: 'grammi' }, perigrafi: 'Όλο το φύλλο στην οθόνη.' },
   { id: 'sx-ektyposi', onoma: 'Εκτύπωση / PDF', eikonidio: 'file-export', etiketa: 'panta', epiloges: ['#ektyposi'], syntomefsi: null, perigrafi: 'Το φύλλο στο μέγεθος χαρτιού του.' },
   { id: 'sx-lipsi', onoma: 'Λήψη SVG', eikonidio: 'device-floppy', etiketa: 'panta', epiloges: ['#lipsi'], syntomefsi: null, perigrafi: 'Το αρχείο του σχεδίου στον υπολογιστή σου.' },
+  { id: 'sx-lipsi-dwg', onoma: 'Λήψη DWG', eikonidio: 'download', etiketa: 'panta', epiloges: ['#lipsi-dwg'], syntomefsi: null,
+    perigrafi: 'Σχέδιο CAD που αλλάζει. Δεν έχει πάνω του τη σήμανση της σελίδας: την κατάσταση τη λέει το όνομα του αρχείου.' },
 ].map(Object.freeze));
 /** Τα κουμπιά που θέλουν ανοιχτό σχέδιο (όχι ο διακόπτης «Ετικέτες», που ζει στην ίδια γραμμή). */
-export const KOUMPIA_FYLLOU = '#mikrotera,#megalytera,#prosarmogi,#ektyposi,button#lipsi';
+export const KOUMPIA_FYLLOU = '#mikrotera,#megalytera,#prosarmogi,#ektyposi,button#lipsi,#lipsi-dwg';
 
 export function st(doc, tag, klasi, keimeno) {
   const e = doc.createElement(tag);

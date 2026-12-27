@@ -1,4 +1,4 @@
-// Στατικά (ADR-0033): ο έλεγχος του αρχείου, τι γράφει η σελίδα, το ανέβασμα (scripts/statika.mjs) και οι κανόνες της βάσης.
+// Στατικά (ADR-0034): ο έλεγχος του αρχείου, τι γράφει η σελίδα, το ανέβασμα (scripts/statika.mjs) και οι κανόνες της βάσης.
 // Φανταστικά δεδομένα (statika_fantastika.mjs). Ψεύτικο firebase στο PATH, καμία σύνδεση.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

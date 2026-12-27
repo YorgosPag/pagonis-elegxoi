@@ -41,4 +41,16 @@ test('emulator: κανόνες σχεδίων άδειας', { skip: !HOST && '�
     assert.equal((await kliisi('PUT', `${D}/neo`, { sha: SHA, svg: '<svg/>' }, MELOS)).ok, false);
     assert.equal((await kliisi('DELETE', `${D}/katopsi-1`, undefined, MELOS)).ok, false, 'ούτε σβήνει');
   });
+
+  await t.test('DWG των φύλλων (ADR-0033): τα διαβάζουν όσοι διαβάζουν τα σχέδια, κανείς άλλος, και δεν γράφει κανείς', async () => {
+    const W = `sxedia_dwg/${ERGO}`, stoixeia = { svg_sha: SHA, anatheorisi: 'P01', sha: SHA, bytes: 6 };
+    assert.equal((await kliisi('PUT', W, { stoixeia: { l1: stoixeia }, arxeia: { l1: { sha: SHA, dwg: 'QUMxMDMy' } } })).ok, true);
+    for (const k of ['stoixeia/l1', 'arxeia/l1']) {
+      assert.equal((await kliisi('GET', `${W}/${k}`, undefined, MELOS)).ok, true, k);
+      assert.equal((await kliisi('GET', `${W}/${k}`, undefined, XENOS)).ok, false, `όχι μέλος: ${k}`);
+      assert.equal((await kliisi('DELETE', `${W}/${k}`, undefined, MELOS)).ok, false, k);
+    }
+    assert.equal((await kliisi('GET', 'sxedia_dwg', undefined, MELOS)).ok, false, 'όχι όλη η λίστα');
+    assert.equal((await kliisi('PUT', `${W}/stoixeia/l2`, stoixeia, MELOS)).ok, false, 'μέλος δεν γράφει');
+  });
 });
