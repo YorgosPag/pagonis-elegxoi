@@ -19,8 +19,8 @@ test('βρίσκει .glb / .gltf / .bin / montelo_* (και σε υποφακέ
     for (const a of ['index.html', 'fortotis.js', 'elegxoi3d_three-0.170.0.js', 'binary.js']) writeFileSync(join(f, a), 'x');
     assert.deepEqual(arxeiaMontelouStoPublic(f), []);
     mkdirSync(join(f, 'sub'));
-    for (const a of ['a.GLB', 'b.gltf', 'c.bin', 'montelo_3d_index.json', 'sub/montelo_x.js', '.krymmeno.glb']) writeFileSync(join(f, a), 'x');
-    assert.deepEqual(arxeiaMontelouStoPublic(f), ['.krymmeno.glb', 'a.GLB', 'b.gltf', 'c.bin', 'montelo_3d_index.json', 'sub/montelo_x.js']);
+    for (const a of ['a.GLB', 'b.gltf', 'c.bin', 'montelo_3d_index.json', 'sub/montelo_x.js', '.krymmeno.glb', 'fotismos.json', 'sub/aerismos.json', 'fotismos.js']) writeFileSync(join(f, a), 'x');
+    assert.deepEqual(arxeiaMontelouStoPublic(f), ['.krymmeno.glb', 'a.GLB', 'b.gltf', 'c.bin', 'fotismos.json', 'montelo_3d_index.json', 'sub/aerismos.json', 'sub/montelo_x.js']);
   } finally { rmSync(f, { recursive: true, force: true }); }
 });
 

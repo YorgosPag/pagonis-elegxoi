@@ -173,6 +173,6 @@ test('πλαίσιο 3D: ομάδα «Όλα τα επίπεδα» και ένα
 
 test('ο φορτωτής δίνει στο κέλυφος το επίπεδο της διεύθυνσης', () => {
   const k = readFileSync(new URL('../../public/meleti-fortotis.js', import.meta.url), 'utf8');
-  assert.match(k, /resolve\(meletiEpipedou\(json\)\)/);
+  assert.match(k, /const meleti = meletiEpipedou\(json\);\s+resolve\(meleti\);/);
   assert.match(k, /epilexeEpipedo\(JSON\.parse\(json\), q\.get\(PARAM_EPIPEDO\)\)/);
 });

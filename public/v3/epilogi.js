@@ -166,6 +166,7 @@ export function epilogi(ctx) {
     kato = null;
     if (ctx.metrisi?.energo) return;   // ΣΥΓ-01: όσο μετράμε, το κλικ είναι σημείο μέτρησης (metrisi3d.js), όχι επιλογή
     if (ctx.fantasmata?.klik(e.clientX, e.clientY, e.pointerType)) return;   // 3D-ΟΡΟΦ-01: κλικ σε όροφο-φάντασμα = μετάβαση, όχι επιλογή
+    if (ctx.fosAeras?.klik(e.clientX, e.clientY, e)) return;   // ΦΩΣ-ΑΕΡΑΣ-01: με χρωματισμό χώρων το κλικ ανοίγει τον χώρο
     prinKlik = { meri, h: teleytaioKlik }; teleytaioKlik = null;
     const tropos = pollapli ? 'enallagi' : troposKlik(e);   // ΕΠΙΛ-2D-01: ίδιος τρόπος με το κλικ της κάτοψης
     // ΕΠΙΛ-01: με Tab ο θεατής διάλεξε ήδη ποιο από τα στοιχεία κάτω από τον δείκτη θέλει (perasma.js)
