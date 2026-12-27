@@ -366,7 +366,7 @@ test('αργό 3D στο πρώτο άνοιγμα, αλλαγμένο μοντ�
   montelo({ ...IFC, Β: 'c'.repeat(64) });
   for (const argei of [30, 90]) {
     await anoixe(argei);
-    await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+    await fainetai('DOK-K1', 'ΕΓΚΡΙΣΗ ΠΟΥ ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ');
     assert.deepEqual([await lorida(), (await lipseis()).eftasan], [true, 0], `3D σε ${argei}″: ανοιχτό πριν έρθει`);
     const [n, minima] = await typose({ meAfisma: argei < 40 });   // στα 30″ προλαβαίνει την εκτύπωση, στα 90″ όχι
     await afise();
@@ -427,13 +427,14 @@ test('3D που δεν διαβάζεται ή δεν απαντά: η ανάκ�
   assert.ok(s.konsola.length && s.konsola.every(k => /το 3D δεν διαβάζεται|3D δεν διαβάστηκε/.test(k)), JSON.stringify(s.konsola));
 }));
 
-test('έργο χωρίς 3D στη βάση: το φύλλο τυπώνεται, και γράφει ότι το μοντέλο δεν επιβεβαιώνεται', EPILOGES, () => meArgo3D(async ({ s, vasi, MONTELO, anoixe, lorida, simata, fainetai, typose }) => {
+test('έργο χωρίς 3D στη βάση: το φύλλο τυπώνεται, και γράφει ότι το μοντέλο δεν επιβεβαιώνεται', EPILOGES, () => meArgo3D(async ({ s, vasi, MONTELO, anoixe, lorida, simata, fainetai, typose, fyllo }) => {
   delete vasi[MONTELO];
   await anoixe(0);
-  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΣΗ ΠΟΥ ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ');
   assert.match(await simata(), /Μοντέλο: δεν επιβεβαιώνεται/);
   assert.equal(await lorida(), false);
   assert.deepEqual(await typose(), [1, '']);
+  assert.doesNotMatch(await fyllo(), /ΕΓΚΡΙΘΗΚΕ/, 'χαρτί χωρίς γνωστό μοντέλο: ποτέ πράσινο');
   assert.deepEqual(s.konsola, []);
 }));
 
@@ -521,7 +522,8 @@ test('ρολόι που γυρίζει πίσω, και 3D που είχε ζη�
   assert.deepEqual(await typose().then(([n, m]) => [n, /άλλαξε από τότε/.test(m)]), [0, true], 'πρώτο πάτημα');
   assert.match(await simata(), /Το μοντέλο άλλαξε/);
   assert.deepEqual(await typose(), [1, ''], 'δεύτερο πάτημα: με την προειδοποίηση πάνω του');
-  assert.match(await fyllo(), /ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/);
+  assert.match(await fyllo(), /ΕΓΚΡΙΣΗ ΓΙΑ ΠΑΛΙΟ ΜΟΝΤΕΛΟ, όχι για κατασκευή.*ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/s);
+  assert.doesNotMatch(await fyllo(), /ΕΓΚΡΙΘΗΚΕ/, 'παλιό μοντέλο: ποτέ πράσινο στο χαρτί');
   assert.ok((await lipseis()).d3 >= 3, 'νέα λήψη για κάθε πάτημα');
   await afise();   // τώρα φτάνει και η παλιά απάντηση: δεν γυρίζει το φύλλο πίσω
   await deytera(20);
@@ -530,6 +532,20 @@ test('ρολόι που γυρίζει πίσω, και 3D που είχε ζη�
   await s.trexe('window.ora -= 3600_000;');
   assert.deepEqual(await typose().then(([n, m]) => [n, /άλλαξε από τότε/.test(m)]), [1, true], 'και πάλι πίσω: ξαναδιαβάστηκε');
   assert.deepEqual(s.konsola, []);
+}));
+
+test('ανάκληση όσο η εκτύπωση περιμένει το 3D: κανένα χαρτί με την παλιά έγκριση', EPILOGES, () => meArgo3D(async ({ s, egkrine, anoixe, afise, fainetai, elegmeno, typose }) => {
+  await anoixe(0);
+  await fainetai('DOK-K1', 'ΕΓΚΡΙΘΗΚΕ');
+  await elegmeno('πρώτο άνοιγμα');
+  await s.trexe(`window.midenise(); window.kratei = true; document.getElementById('ektyposi').click();`);
+  await s.perimene('window.lipseis.d3 === 1', 'το αποτύπωμα διαβάστηκε, και η εκτύπωση ζήτησε το 3D');
+  egkrine(false);
+  await afise();
+  await fainetai('DOK-K1', 'ΠΡΟΣ ΕΓΚΡΙΣΗ', 15_000);
+  await s.perimene(`!document.getElementById('ektyposi').disabled`, 'τελείωσε η εκτύπωση');
+  assert.equal(await s.trexe('return window.typomena;'), 0);
+  assert.deepEqual(await typose(), [1, ''], 'δεύτερο πάτημα: με τη νέα κατάσταση');
 }));
 
 test('εκτύπωση που δεν ελέγχθηκε: η λωρίδα μένει ώσπου να έρθει 3D που ζητήθηκε μετά το πάτημα', EPILOGES, () => meArgo3D(async ({ s, montelo, anoixe, xypna, afise, deytera, lorida, fainetai, elegmeno, typose, minima }) => {

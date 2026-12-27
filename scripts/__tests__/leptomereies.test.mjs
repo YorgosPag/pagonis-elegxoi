@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron } from '../../public/leptomereies.js';
 import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, SYNERGEIA, aitiaArnisisKataskevis, katastasiKataskevis } from '../../public/leptomereies-koina.js';
 import { DPI_MEGISTO, megethosEikonas, ORIO_PIXEL } from '../../public/leptomereies-pdf.js';
-import { elegxosMontelou, keimenaSimansis, meSimansi } from '../../public/leptomereies-simansi.js';
+import { KATASTASEIS_FYLLOU, KATASTASEIS_MONTELOU, elegxosMontelou, katastasiFyllou, keimenaSimansis, meSimansi } from '../../public/leptomereies-simansi.js';
 import { ENTOLES_SXEDION } from '../../public/sxedia.js';
 import { aitiaArnisisSvg, diastaseisSvg, elegxosIndex, tisAdeias, tisKataskevis } from '../../public/sxedia-koina.js';
 import { pdfMeEikona } from '../../public/v3/exagogi_opsis.js';
@@ -202,6 +202,22 @@ test('σήμανση: γράφεται μέσα στο SVG, στα περιθώ�
   assert.ok(allo.includes('<svg xmlns="http://www.w3.org/2000/svg" x="-10" y="5" width="4200" height="2970" viewBox="0 0 420 297"'), 'οι ζώνες σε mm χαρτιού με όποιο viewBox');
 });
 
+test('έγκριση με παλιό ή ανεπιβεβαίωτο μοντέλο: πουθενά πράσινο ή «για κατασκευή», σε φύλλο, σήμα και όνομα αρχείου', () => {
+  const e = egkekrimeno(), PRASINO = '#14682f';
+  assert.deepEqual([...Object.keys(KATASTASEIS_MONTELOU), null, undefined, 'άλλο'].map(m => katastasiFyllou(e, m)),
+    ['egkrithike', 'egkrisi_palio', 'egkrisi_agnosto', 'egkrisi_elegxetai', 'egkrisi_elegxetai', 'egkrisi_elegxetai']);
+  assert.ok(meSimansi(SVG, e, 'idio').includes(PRASINO) && meSimansi(SVG, e, 'idio').includes('ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ · Δοκιμή Μηχανικός'));
+  for (const [m, zoni, lexi] of [['allaxe', 'ΕΓΚΡΙΣΗ ΓΙΑ ΠΑΛΙΟ ΜΟΝΤΕΛΟ, όχι για κατασκευή', 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ'], ['agnosto', 'ΕΓΚΡΙΣΗ ΠΟΥ ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ, όχι για κατασκευή', 'ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ']]) {
+    const k = keimenaSimansis(e, m), svg = meSimansi(SVG, e, m);
+    assert.deepEqual([k.kyrio, k.ydatografima, k.egkrithike], [zoni, lexi, false], m);
+    assert.ok(svg.includes(zoni) && svg.includes('#b00020') && !svg.includes(PRASINO) && !/ΕΓΚΡΙΘΗΚΕ|Δοκιμή Μηχανικός/.test(svg), `${m}: κόκκινη ζώνη, χωρίς όνομα που εγκρίνει`);
+    assert.equal(KATASTASEIS_FYLLOU[katastasiFyllou(e, m)].sima, 'sfalma');
+    assert.equal(onomaPdf(e, m), `DOK-e1_C01_${lexi.replaceAll(' ', '-')}.pdf`);
+  }
+  // χωρίς έγκριση το μοντέλο δεν αλλάζει την κατάσταση
+  for (const s of [lept('a1'), lept('a1', {}, { anatheorisi: 'C01' }), leipei('l1')]) for (const m of ['idio', 'allaxe', 'agnosto', null]) assert.equal(katastasiFyllou(s, m), katastasiKataskevis(s));
+});
+
 test('σήμανση: «ΕΓΚΡΙΘΗΚΕ» μόνο με έγκριση· παλιό μοντέλο φαίνεται πάντα πάνω στο φύλλο', () => {
   const k = (s, m) => keimenaSimansis(s, m);
   assert.deepEqual(k(lept('a1'), 'idio'), { kyrio: 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', taftotita: 'DOK-a1 · P01 · 1:5 · 31/01/2026', montelo: null, ydatografima: 'ΠΡΟΧΕΙΡΟ', egkrithike: false });
@@ -212,7 +228,6 @@ test('σήμανση: «ΕΓΚΡΙΘΗΚΕ» μόνο με έγκριση· πα
     assert.match(meSimansi(SVG, s, 'allaxe'), /ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/);
     assert.match(meSimansi(SVG, s, 'agnosto'), /Δεν επιβεβαιώνεται/);
   }
-  assert.equal(k(egkekrimeno(), 'allaxe').ydatografima, 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ');
   const pros = k(lept('a1', {}, { anatheorisi: 'C01' }), 'idio');
   assert.deepEqual([pros.kyrio, pros.ydatografima, pros.egkrithike], ['ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή', 'ΠΡΟΣ ΕΓΚΡΙΣΗ', false]);
   assert.doesNotMatch(meSimansi(SVG, lept('a1'), 'idio'), /ΕΓΚΡΙΘΗΚΕ/);
@@ -227,7 +242,6 @@ test('PDF: εικόνα έως 300 dpi μέσα στο όριο, σελίδα α
   assert.match(new TextDecoder('latin1').decode(pdfMeEikona(new Uint8Array(3), 1, 1, [420, 297])), /\/MediaBox \[0 0 1190\.55 841\.89\]/);
   assert.equal(onomaPdf(lept('a1', {}, { kodikos: 'Λ 1/2' })), 'Λ-1-2_P01_ΠΡΟΧΕΙΡΟ.pdf');
   assert.equal(onomaPdf(egkekrimeno(), 'idio'), 'DOK-e1_C01_ΓΙΑ-ΚΑΤΑΣΚΕΥΗ.pdf');
-  assert.equal(onomaPdf(egkekrimeno(), 'allaxe'), 'DOK-e1_C01_ΠΑΛΙΟ-ΜΟΝΤΕΛΟ.pdf', 'παλιό μοντέλο: ποτέ «για κατασκευή» στο όνομα');
   assert.equal(onomaPdf(lept('a1'), 'allaxe'), 'DOK-a1_P01_ΠΡΟΧΕΙΡΟ_ΠΑΛΙΟ-ΜΟΝΤΕΛΟ.pdf');
   assert.equal(onomaPdf(lept('a1', {}, { anatheorisi: 'C01' }), 'idio'), 'DOK-a1_C01_ΠΡΟΣ-ΕΓΚΡΙΣΗ.pdf');
 });
@@ -315,14 +329,15 @@ test('λίστα: ο έλεγχος του μοντέλου αλλάζει μό�
   const riza = pseytikoEggrafo().createElement('nav');
   const L = listaLeptomereion(riza, [egkekrimeno(), lept('p1', {}, { anatheorisi: 'C01' }), ...OLA], { href: id => `?sxedio=${id}`, otanEpilogi() {}, search: () => '?ergo=x', allaxe() {} });
   const stathera = () => ola(riza).filter(e => ['a', 'details', 'summary', 'button', 'input'].includes(e.tagName)), prin = stathera(), keimena = () => ola(riza).map(e => e.textContent);
-  assert.ok(keimena().includes('1 από 6 εγκεκριμένα για κατασκευή') && keimena().includes('1 προς έγκριση · 3 πρόχειρα · 1 λείπουν'));
+  assert.ok(keimena().includes('0 από 6 εγκεκριμένα για κατασκευή') && keimena().includes('1 με έγκριση, ελέγχεται το μοντέλο · 1 προς έγκριση · 3 πρόχειρα · 1 λείπουν'), 'πριν διαβαστεί το 3D: δεν μετρά');
+  assert.ok(!keimena().includes('ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ'));
   prin.find(e => e.tagName === 'details').open = true;
-  L.montela(id => (id === 'e1' ? 'allaxe' : 'idio'));
+  L.montela(id => (['e1', 'a1'].includes(id) ? 'allaxe' : 'idio'));
   const meta = stathera();
   assert.equal(meta.length, prin.length);
   assert.ok(meta.every((e, i) => e === prin[i]), 'ίδια στοιχεία: εστίαση και ανοιχτά τμήματα μένουν');
-  assert.equal(keimena().filter(k => k === 'Το μοντέλο άλλαξε').length, 1);
-  assert.ok(keimena().includes('0 από 6 εγκεκριμένα για κατασκευή') && keimena().includes('1 εγκεκριμένα με παλιό μοντέλο · 1 προς έγκριση · 3 πρόχειρα · 1 λείπουν'), 'παλιό μοντέλο: δεν μετρά στα εγκεκριμένα');
+  assert.deepEqual(['ΕΓΚΡΙΣΗ ΓΙΑ ΠΑΛΙΟ ΜΟΝΤΕΛΟ, όχι για κατασκευή', 'Το μοντέλο άλλαξε'].map(x => keimena().filter(k => k === x).length), [1, 1], 'ένα σήμα στο εγκεκριμένο, ένα στο πρόχειρο');
+  assert.ok(keimena().includes('0 από 6 εγκεκριμένα για κατασκευή') && keimena().includes('1 με έγκριση για παλιό μοντέλο · 1 προς έγκριση · 3 πρόχειρα · 1 λείπουν'), 'παλιό μοντέλο: δεν μετρά στα εγκεκριμένα');
 });
 
 // ---------- σελίδα ----------

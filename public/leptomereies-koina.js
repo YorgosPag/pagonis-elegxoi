@@ -38,7 +38,10 @@ export const KATIGORIES = Object.freeze({
   perivallon: 'Περιβάλλων χώρος και εκσκαφές',
 });
 
-/** Τι γράφει πάνω του κάθε σχέδιο: ετικέτα και κλάση σήματος (.k-sima, κείμενο και σύμβολο, ποτέ μόνο χρώμα). */
+/**
+ * Τι λέει το ευρετήριο για κάθε σχέδιο: ετικέτα και κλάση σήματος (.k-sima, κείμενο και σύμβολο, ποτέ μόνο χρώμα). Τι φαίνεται στον
+ * χρήστη και στο χαρτί το λέει το katastasiFyllou (leptomereies-simansi.js), που ξέρει και αν το μοντέλο είναι το τρέχον.
+ */
 export const KATASTASEIS_KATASKEVIS = Object.freeze({
   egkrithike: Object.freeze({ etiketa: 'ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ', sima: 'ok' }),
   pros_egkrisi: Object.freeze({ etiketa: 'ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή', sima: 'prosoxi' }),

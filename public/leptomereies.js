@@ -1,8 +1,9 @@
 // Σελίδα «Λεπτομέρειες»: τα κατασκευαστικά σχέδια ανά συνεργείο, με φίλτρα και αναζήτηση. Ο προβολέας, η φόρτωση και οι
 // γραμμές της λίστας είναι των «Σχεδίων άδειας» (sxedia-fortotis.js, sxedia.js)· εδώ μόνο ό,τι διαφέρει.
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML. Καμία καθολική μεταβλητή.
-import { KATIGORIES, SYNERGEIA, katastasiKataskevis } from './leptomereies-koina.js';
+import { KATIGORIES, SYNERGEIA } from './leptomereies-koina.js';
 import { pdfFyllou } from './leptomereies-pdf.js';
+import { katastasiFyllou } from './leptomereies-simansi.js';
 import { ENTOLES_SXEDION, grammi, imerominia, lexiko, simataKataskevis, st } from './sxedia.js';
 import { tisKataskevis } from './sxedia-koina.js';
 import { kanonikopoiisi } from './v3/lista_akiniton.js';
@@ -99,11 +100,12 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
   const anoixtes = new Set();   // συνεργεία που ο χρήστης άνοιξε τα «Λείπουν ακόμη»
 
   const metrisi = st(doc, 'div', 'sx-metrisi');
-  function metrise() {   // εγκεκριμένο από παλιό μοντέλο δεν μετρά στα εγκεκριμένα: δεν δίνεται χωρίς έλεγχο
-    const n = { egkrithike: 0, pros_egkrisi: 0, proxeiro: 0, leipei: 0, palio: 0 };
-    for (const s of sxedia) { const k = katastasiKataskevis(s); n[k === 'egkrithike' && katastasi(s.id) === 'allaxe' ? 'palio' : k]++; }
+  function metrise() {   // στα εγκεκριμένα μετρά μόνο ό,τι δίνεται τώρα για κατασκευή
+    const n = { egkrithike: 0, pros_egkrisi: 0, proxeiro: 0, leipei: 0, egkrisi_palio: 0, egkrisi_agnosto: 0, egkrisi_elegxetai: 0 };
+    for (const s of sxedia) n[katastasiFyllou(s, katastasi(s.id))]++;
     metrisi.replaceChildren(st(doc, 'strong', null, `${n.egkrithike} από ${sxedia.length} εγκεκριμένα για κατασκευή`),
-      st(doc, 'span', null, [n.palio && `${n.palio} εγκεκριμένα με παλιό μοντέλο`, n.pros_egkrisi && `${n.pros_egkrisi} προς έγκριση`,
+      st(doc, 'span', null, [n.egkrisi_palio && `${n.egkrisi_palio} με έγκριση για παλιό μοντέλο`, n.egkrisi_agnosto && `${n.egkrisi_agnosto} με έγκριση που δεν επιβεβαιώνεται`,
+        n.egkrisi_elegxetai && `${n.egkrisi_elegxetai} με έγκριση, ελέγχεται το μοντέλο`, n.pros_egkrisi && `${n.pros_egkrisi} προς έγκριση`,
         `${n.proxeiro} πρόχειρα`, `${n.leipei} λείπουν`].filter(Boolean).join(' · ')));
   }
 
@@ -204,11 +206,12 @@ export function titlosLeptomereias(riza, s, montelo = null) {
   riza.replaceChildren(st(doc, 'h1', null, [s.kodikos, s.anatheorisi, s.onoma].filter(Boolean).join(' · ')), simata(doc, s, montelo, true), lexiko(doc, stoixeiaLeptomereias(s, true)));
 }
 
-const LEXI_ARXEIOU = Object.freeze({ egkrithike: 'ΓΙΑ ΚΑΤΑΣΚΕΥΗ', pros_egkrisi: 'ΠΡΟΣ ΕΓΚΡΙΣΗ', proxeiro: 'ΠΡΟΧΕΙΡΟ' });
-/** Όνομα αρχείου PDF με κωδικό, αναθεώρηση και κατάσταση, ώστε να φαίνεται και στον φάκελο του συνεργείου. Παλιό μοντέλο: ποτέ «για κατασκευή». */
+const PALIO = 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ', ANEPIVEVAIOTO = 'ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ';
+const LEXI_ARXEIOU = Object.freeze({ egkrithike: 'ΓΙΑ ΚΑΤΑΣΚΕΥΗ', pros_egkrisi: 'ΠΡΟΣ ΕΓΚΡΙΣΗ', proxeiro: 'ΠΡΟΧΕΙΡΟ', egkrisi_palio: PALIO, egkrisi_agnosto: ANEPIVEVAIOTO, egkrisi_elegxetai: ANEPIVEVAIOTO });
+/** Όνομα αρχείου PDF με κωδικό, αναθεώρηση και κατάσταση, ώστε να φαίνεται και στον φάκελο του συνεργείου. «Για κατασκευή» μόνο με το τρέχον μοντέλο. */
 export function onomaPdf(s, montelo) {
-  const k = katastasiKataskevis(s), palio = montelo === 'allaxe';
-  return `${[s.kodikos, s.anatheorisi, !(palio && k === 'egkrithike') && LEXI_ARXEIOU[k], palio && 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ'].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '-')}.pdf`;
+  const lexi = LEXI_ARXEIOU[katastasiFyllou(s, montelo)];
+  return `${[s.kodikos, s.anatheorisi, lexi, montelo === 'allaxe' && lexi !== PALIO && PALIO].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '-')}.pdf`;
 }
 
 /** Οι ίδιες εντολές με τα σχέδια της άδειας, με τα λόγια αυτής της σελίδας. */

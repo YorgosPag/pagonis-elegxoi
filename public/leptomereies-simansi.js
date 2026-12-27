@@ -23,6 +23,24 @@ export function elegxosMontelou({ ktiria, montela }, ktiria3d) {
   return tora.length && tora.every(([, b]) => b) && ktiria.every(x => pigiKtiriou(montela, x)) ? 'idio' : 'agnosto';
 }
 
+/** Τι φαίνεται σε κάθε σχέδιο, σε οθόνη, χαρτί, αρχείο και λίστα: ό,τι λέει το ευρετήριο, και η έγκριση που δεν στέκει με το τρέχον μοντέλο. */
+export const KATASTASEIS_FYLLOU = Object.freeze({
+  ...KATASTASEIS_KATASKEVIS,
+  egkrisi_palio: Object.freeze({ etiketa: 'ΕΓΚΡΙΣΗ ΓΙΑ ΠΑΛΙΟ ΜΟΝΤΕΛΟ, όχι για κατασκευή', sima: 'sfalma' }),
+  egkrisi_agnosto: Object.freeze({ etiketa: 'ΕΓΚΡΙΣΗ ΠΟΥ ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ, όχι για κατασκευή', sima: 'sfalma' }),
+  egkrisi_elegxetai: Object.freeze({ etiketa: 'Έγκριση: ελέγχεται το μοντέλο', sima: 'prosoxi' }),
+});
+const EGKRISI_ME_MONTELO = Object.freeze({ idio: 'egkrithike', allaxe: 'egkrisi_palio', agnosto: 'egkrisi_agnosto' });
+
+/**
+ * Η κατάσταση ενός σχεδίου όπως φαίνεται. «egkrithike» μόνο όταν ισχύει η έγκριση ΚΑΙ το μοντέλο είναι το τρέχον· αλλιώς δεν δίνεται
+ * για κατασκευή, και δεν μετρά στα εγκεκριμένα. montelo: από το elegxosMontelou· null = δεν διαβάστηκε ακόμη.
+ */
+export function katastasiFyllou(s, montelo) {
+  const k = katastasiKataskevis(s);
+  return k === 'egkrithike' ? EGKRISI_ME_MONTELO[montelo] ?? 'egkrisi_elegxetai' : k;
+}
+
 const XROMA = Object.freeze({ prasino: '#14682f', kokkino: '#b00020', portokali: '#8a4b00' });   // σκούρα, για λευκό χαρτί (αντίθεση ≥ 4,5)
 // mm χαρτιού: η σήμανση μένει στα 6 έως 10 mm από την άκρη. Πιο έξω την κόβουν οι εκτυπωτές, πιο μέσα καλύπτει το σχέδιο
 const ZONI = Object.freeze({ akri: 6.2, ypsos: 3.5, aristera: 20, dexia: 10, grammata: 3.2, mikra: 2.7, esoxi: 2, grammi: 0.3 });
@@ -38,16 +56,17 @@ const xml = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const n = v => String(Number(v.toFixed(3)));
 const imerominia = s => (s ? s.split('-').reverse().join('/') : '');
 
-const YDATOGRAFIMATA = Object.freeze({ proxeiro: 'ΠΡΟΧΕΙΡΟ', pros_egkrisi: 'ΠΡΟΣ ΕΓΚΡΙΣΗ' });
+const MH_EPIVEVAIOMENO = 'ΔΕΝ ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ';
+const YDATOGRAFIMATA = Object.freeze({ proxeiro: 'ΠΡΟΧΕΙΡΟ', pros_egkrisi: 'ΠΡΟΣ ΕΓΚΡΙΣΗ', egkrisi_palio: 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ', egkrisi_agnosto: MH_EPIVEVAIOMENO, egkrisi_elegxetai: MH_EPIVEVAIOMENO });
 
 /** Τα κείμενα της σήμανσης για ένα σχέδιο. montelo: κλειδί του KATASTASEIS_MONTELOU. ora: πότε έγινε ο έλεγχος, ως κείμενο. */
 export function keimenaSimansis(s, montelo, ora = '') {
-  const k = katastasiKataskevis(s), egkr = k === 'egkrithike', { onoma, imerominia: imEgkr } = s.kataskevi?.egkrisi ?? {};
+  const k = katastasiFyllou(s, montelo), egkr = k === 'egkrithike', { onoma, imerominia: imEgkr } = s.kataskevi?.egkrisi ?? {};
   return {
-    kyrio: KATASTASEIS_KATASKEVIS[k].etiketa + (egkr ? ` · ${onoma}, ${imerominia(imEgkr)}` : ''),
+    kyrio: KATASTASEIS_FYLLOU[k].etiketa + (egkr ? ` · ${onoma}, ${imerominia(imEgkr)}` : ''),
     taftotita: [s.kodikos, s.anatheorisi, s.klimaka, imerominia(s.imerominia), ora && `έλεγχος ${ora}`].filter(Boolean).join(' · '),
     montelo: KATASTASEIS_MONTELOU[montelo].fyllo,
-    ydatografima: egkr ? (montelo === 'allaxe' ? 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ' : null) : YDATOGRAFIMATA[k],
+    ydatografima: YDATOGRAFIMATA[k] ?? null,
     egkrithike: egkr,
   };
 }
