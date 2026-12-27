@@ -12,7 +12,7 @@ import { KEIMENA as KEIMENA_UI, kartaXorou, proeidopoiisi, simaKatastasis, stylF
 import { sha256hex } from './bytes_glb.js';
 import { valeStiGonia } from './gonia_elegxon.js';
 import { kyklosEpilogis } from './logiki.js';
-import { metaferePlegma } from './xoroi3d.js';
+import { metaferePlegma } from './metafora_plegmatos.js';
 
 export const KEIMENA = Object.freeze({
   pinakas: 'Φωτισμός και αερισμός χώρων',

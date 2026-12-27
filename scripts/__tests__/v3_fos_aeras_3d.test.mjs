@@ -4,6 +4,7 @@ import './v3_three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { SHA_PSI, SHA_X, aerismos, fotismos, gid } from './fos_aeras_pseytika.mjs';
 import { glb } from './selida_pseytika.mjs';
 
@@ -227,6 +228,10 @@ test('το X-ray του χρωματισμού είναι προσωρινό: η
   await fa.vale('ola'); assert.equal(emf(), 'xray');
   fa.katharise(); assert.equal(emf(), 'skiasi');
   assert.deepEqual(log.filter(x => /^emfanisi/.test(x)), []);
+});
+
+test('μελέτη ανοιχτή πριν από το ανέβασμα: το νέο 3D δεν ζητά τίποτα από το xoroi3d.js, που εκείνη το έχει ήδη', () => {
+  assert.doesNotMatch(readFileSync(new URL('../../public/v3/fos_aeras_3d.js', import.meta.url), 'utf8'), /from '\.\/xoroi3d\.js'/);
 });
 
 test('σφάλμα φόρτωσης: μήνυμα, η προβολή γυρίζει, νέα δοκιμή επιτρέπεται', async () => {

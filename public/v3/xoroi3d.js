@@ -4,6 +4,8 @@
 // του group του ίδιου ορόφου (ctx.FL), όπως τα κοντινά κουφώματα (koufomata3d.js), και δεν «πιάνεται» από την επιλογή.
 // Πρότυπο: IFC4 IfcSpace ως ξεχωριστή ομάδα που ανάβει / σβήνει (Revit «Rooms» · Solibri «Spaces» · BIMcollab Zoom).
 
+import { metaferePlegma } from './metafora_plegmatos.js';
+
 export const KLEIDI_XORON = 'xoroi';
 /**
  * Φόρτωση με μνήμη μόνο για το GLB των χώρων: το διαβάζουν η σελίδα (όροφος του ακινήτου), ο επιλογέας ακινήτου
@@ -28,16 +30,6 @@ export function orofosMesh(mesh, feats) {
   if (!fa || !fa.count) return null;
   const f = feats?.[Math.round(fa.getX(0))]?.f;
   return f == null ? null : String(f);
-}
-
-/**
- * Μεταφορά πλέγματος σε άλλη ομάδα ΜΕ τη θέση του. Στα κβαντισμένα GLB (KHR_mesh_quantization) οι κορυφές είναι σε −1…1 και τη
- * θέση και την κλίμακα τις έχει ο κόμβος, που με πολλά primitives γίνεται Group-γονέας: το σκέτο add() τις πετά. Το attach()
- * τις κρατά πάνω στο πλέγμα· σε ουδέτερη ομάδα, ώστε να μην αναιρεθεί η θέση που έχει ήδη η `omada` μέσα στη σκηνή.
- */
-export function metaferePlegma(THREE, m, omada) {
-  new THREE.Group().attach(m);
-  omada.add(m);
 }
 
 export function xoroi3d(ctx) {
