@@ -79,7 +79,7 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     await s.trexe('history.back();');
     await s.perimene(`!document.getElementById('fyllo').hidden`, 'πίσω: ξανά το πρώτο σχέδιο');
 
-    // το χαρτί από το μενού του browser: σχέδιο μόνο της άδειας ως φύλλο, σχέδιο για συνεργείο μόνο ως μήνυμα (#1029)
+    // το χαρτί από το μενού του browser: σχέδιο μόνο της άδειας ως φύλλο, σχέδιο για συνεργείο μόνο ως μήνυμα
     const xarti = async () => {
       await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
       const x = await s.trexe(`return [document.getElementById('fyllo').getBoundingClientRect().height > 0, /Πάτησε «Εκτύπωση»/.test(getComputedStyle(document.getElementById('skini'), '::after').content)];`);
@@ -93,10 +93,11 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     const typose = () => s.trexe(`window.typomena = 0; window.print = () => { window.typomena++; }; document.getElementById('ektyposi').click();
       while (document.getElementById('ektyposi').disabled) await new Promise(r => setTimeout(r, 20)); return [window.typomena, document.getElementById('eidopoiisi').textContent];`);
     const perithorio = async () => {
-      await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
-      const x = await s.trexe(`return getComputedStyle(document.getElementById('skini'), '::before').content;`);
+      await s.cdp('Emulation.setEmulatedMedia', { media: 'print', features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+      const [x, xroma] = await s.trexe(`const c = getComputedStyle(document.getElementById('skini'), '::before'); return [c.content, c.color];`);
+      assert.ok(xroma.match(/\d+/g).slice(0, 3).every(v => v < 80), `σκούρα γράμματα στο λευκό χαρτί και με σκοτεινό θέμα: ${xroma}`);
       if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}xarti_${x === 'none' ? 'elegkto' : 'anelegkto'}.png`, await s.eikona());
-      await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+      await s.cdp('Emulation.setEmulatedMedia', { media: '', features: [] });
       return x;
     };
     await s.trexe(`window.fetchAlithino = window.fetch; window.setTimeoutAlithino = window.setTimeout;
