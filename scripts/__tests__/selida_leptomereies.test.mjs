@@ -789,8 +789,13 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
 
     // προς το 3D: το κουμπί του φύλλου με όλα του τα στοιχεία, και αληθινό κλικ πάνω στον τοίχο με το δικό του
     assert.equal(await s.trexe(`return document.querySelector('.lp-sto3d a').getAttribute('href');`), ftiaxeSyndesmoStoixeiou(PROEPILOGI, [gid(7), gid(8)]));
-    await pontiki(x, y);
-    await s.perimene(`getComputedStyle(document.getElementById('skini')).cursor === 'pointer'`, 'ο δείκτης δείχνει ότι πατιέται');
+    // μετά την εκτύπωση το φύλλο ξαναπαίρνει το μέγεθός του και σβήνει τον τονισμό: ο δείκτης ξανακουνιέται ώσπου να ανάψει
+    for (const telos = Date.now() + 45_000; ;) {
+      await pontiki(x + 1, y); await pontiki(x, y);
+      if (await s.trexe(`return getComputedStyle(document.getElementById('skini')).cursor === 'pointer';`)) break;
+      assert.ok(Date.now() < telos, 'ο δείκτης δείχνει ότι πατιέται');
+      await new Promise(r => setTimeout(r, 100));
+    }
     const koumpi = (type, dx = 0, clickCount = 1) => s.cdp('Input.dispatchMouseEvent', { type, x: x + dx, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount });
     const menei = ti => s.trexe('await new Promise(r => setTimeout(r, 900)); return location.pathname;').then(p => assert.equal(p, '/leptomereies.html', ti));
     for (const n of [1, 2]) for (const type of ['mousePressed', 'mouseReleased']) await koumpi(type, 0, n);
@@ -804,7 +809,10 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     let pige = '';
     for (let i = 0; i < 100 && !pige; i++) {
       await new Promise(r => setTimeout(r, 50));
-      const { currentIndex, entries } = await s.cdp('Page.getNavigationHistory');
+      // τη στιγμή που αλλάζει η σελίδα ο browser δεν απαντά: ξαναδοκιμή· κάθε άλλο σφάλμα ρίχνει το τεστ
+      const istoriko = await s.cdp('Page.getNavigationHistory').catch(e => { if (/Not attached to an active page/.test(e.message)) return null; throw e; });
+      if (!istoriko) continue;
+      const { currentIndex, entries } = istoriko;
       if (new URL(entries[currentIndex].url).pathname === '/') pige = entries[currentIndex].url;
     }
     assert.match(pige, /#stoixeio=/, 'το 3D με το στοιχείο');
