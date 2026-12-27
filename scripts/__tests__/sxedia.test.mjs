@@ -132,17 +132,26 @@ test('script: diafores βρίσκει αλλαγμένο, χαμένο και π
 // Σχέδιο που δίνεται και σε συνεργείο
 const giaSynergeio = (alla = {}, k = {}) => sxedio({ id: 'd-1', eidos: 'leptomereia', kodikos: 'Λ-1', onoma: 'Κοινή λεπτομέρεια', anatheorisi: 'P01', ...alla,
   kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }], egkrisi: null, ...k } });
-const egkekrimeno = () => giaSynergeio({ anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: sha(SVG) } });
+const egkekrimeno = () => giaSynergeio({ anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'Λ-1', anatheorisi: 'C01', ktiria: ['Α'] } });
+// ό,τι γίνεται μετά από μια έγκριση: πρέπει να φτάνει στη σελίδα, αλλιώς το παλιό φύλλο μένει «ΕΓΚΡΙΘΗΚΕ»
+const NEO_SVG = SVG.replace('</svg>', '<path d="M0 0h1"/></svg>'), neoFyllo = { arxeio: 'neo.svg', sha256: sha(NEO_SVG), bytes: Buffer.byteLength(NEO_SVG) };
+const META = { 'ανάκληση': giaSynergeio({ anatheorisi: 'C01' }), 'C02 προς έγκριση': giaSynergeio({ anatheorisi: 'C02', ...neoFyllo }), 'P04 πρόχειρο': giaSynergeio({ anatheorisi: 'P04', ...neoFyllo }) };
 
 test('script: τι θα έχαναν τα συνεργεία από το νέο ευρετήριο', () => {
-  const x = (palia, nea) => xamenaKataskevis(palia, nea);
+  const x = (palia, nea) => { const a = xamenaKataskevis(palia, nea); assert.deepEqual(a.xorisEgkrisi, []); return a.xamena; };
   assert.deepEqual(x([sxedio(), egkekrimeno()], [egkekrimeno()]), [], 'σχέδιο μόνο της άδειας: δεν το κρίνει αυτός ο έλεγχος');
   assert.deepEqual(x([giaSynergeio()], [egkekrimeno()]), []);
   assert.match(x([giaSynergeio()], [sxedio()])[0], /^Λ-1 «Κοινή λεπτομέρεια»: λείπει από το νέο ευρετήριο$/);
   assert.match(x([giaSynergeio()], [{ ...giaSynergeio(), kataskevi: null }])[0], /δεν είναι πια σχέδιο για συνεργείο/);
   assert.match(x([giaSynergeio()], [giaSynergeio({ arxeio: null })])[0], /έμεινε χωρίς φύλλο/);
-  assert.match(x([egkekrimeno()], [giaSynergeio()])[0], /χάνεται η έγκριση/);
-  assert.match(x([egkekrimeno()], [{ ...egkekrimeno(), sha256: 'b'.repeat(64) }])[0], /χάνεται η έγκριση/, 'έγκριση άλλου φύλλου δεν μετρά');
+  assert.match(x([egkekrimeno()], [sxedio()])[0], /λείπει από το νέο ευρετήριο/, 'εγκεκριμένο που λείπει');
+  assert.match(x([egkekrimeno()], [{ ...egkekrimeno(), arxeio: null }])[0], /έμεινε χωρίς φύλλο/);
+  // το φύλλο υπάρχει και χάνεται μόνο η έγκριση: δεν σταματά, το λέει
+  for (const [ti, neo] of Object.entries(META)) {
+    const { xamena, xorisEgkrisi } = xamenaKataskevis([egkekrimeno()], [neo]);
+    assert.deepEqual([xamena, xorisEgkrisi.length], [[], 1], ti);
+    assert.match(xorisEgkrisi[0], new RegExp(`^Λ-1 «Κοινή λεπτομέρεια»: C01 εγκεκριμένο → ${neo.anatheorisi} «ΠΡΟ.*, όχι για κατασκευή»$`), ti);
+  }
 });
 
 test('script ως διεργασία: --elegxos χωρίς σύνδεση· ανέβασμα = έλεγχος του ζωντανού, μία εγγραφή, ανάγνωση πίσω, σύγκριση', () => {
@@ -182,7 +191,7 @@ if (entoli === 'database:get') {
   assert.deepEqual(JSON.parse(readFileSync(p('vasi.json'), 'utf8'))['katopsi-1'], { sha: sha(SVG), svg: SVG });
 
   // το επόμενο πακέτο δεν ξέρει τις λεπτομέρειες: δεν γράφει, ώσπου να ζητηθεί ρητά
-  const paketo = (...sxedia) => writeFileSync(p('config.json'), JSON.stringify({ erga: { dokimi: { fakelos: R, sxedia: fakelos(sxedia) }, xoris: { fakelos: R } } }));
+  const paketo = (...sxedia) => writeFileSync(p('config.json'), JSON.stringify({ erga: { dokimi: { fakelos: R, sxedia: fakelos(sxedia, { 'katopsi_1.svg': SVG, 'neo.svg': NEO_SVG }) }, xoris: { fakelos: R } } }));
   paketo(sxedio(), egkekrimeno());
   assert.equal(trexe('dokimi').status, 0);
   kliseis();
@@ -193,6 +202,22 @@ if (entoli === 'database:get') {
     assert.match(r.stderr, /Δεν ανέβηκε τίποτα\..*θα χάνονταν 1: Λ-1 «Κοινή λεπτομέρεια».*--afairesi-leptomereion/);
     assert.deepEqual(kliseis(), [DIAVASMA], 'καμία εγγραφή');
   }
+  // ανάκληση, C02 και P04 περνούν με προειδοποίηση, και στον έλεγχο του αυτόματου ανεβάσματος και στο ανέβασμα
+  for (const [ti, neo] of Object.entries(META)) {
+    paketo(sxedio(), egkekrimeno());
+    assert.equal(trexe('dokimi').status, 0);
+    kliseis();
+    paketo(sxedio(), neo);
+    for (const [o, kl] of [[['--elegxos-vasis'], [DIAVASMA]], [[], OLO]]) {
+      r = trexe('dokimi', ...o);
+      assert.equal(r.status, 0, `${ti}: ${r.stderr}`);
+      assert.match(r.stdout, /⚠ δεν είναι πια εγκεκριμένα για κατασκευή 1: Λ-1 «Κοινή λεπτομέρεια»/, ti);
+      assert.deepEqual(kliseis(), kl, ti);
+    }
+    const zontano = JSON.parse(JSON.parse(readFileSync(p('vasi.json'), 'utf8')).index.json).sxedia.find(s => s.id === 'd-1');
+    assert.deepEqual([zontano.anatheorisi, zontano.kataskevi.egkrisi], [neo.anatheorisi, null], ti);
+  }
+  paketo(sxedio(), leipei());
   r = trexe('dokimi', '--afairesi-leptomereion');
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(kliseis(), OLO.slice(1));

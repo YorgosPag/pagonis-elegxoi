@@ -24,8 +24,8 @@ const kataskevi = (alla = {}) => ({ synergeia: ['ktistes'], katigoria: 'toixoi',
 const lept = (id, k = {}, alla = {}) => ({ id, eidos: EIDOS_KATASKEVIS, kodikos: `DOK-${id}`, onoma: `Δοκιμή ${id}`, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: null, arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: kataskevi(k), ...alla });
 const leipei = (id, k = {}) => lept(id, { montela: [], thesi: null, ...k }, { katastasi: 'leipei', anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null });
-const egkrisi = { onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG) };
-const egkekrimeno = (id = 'e1') => lept(id, { egkrisi }, { anatheorisi: 'C01', katastasi: 'etoimo' });
+const egkrisi = (id = 'a1') => ({ onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: `DOK-${id}`, anatheorisi: 'C01', ktiria: ['Α'] });
+const egkekrimeno = (id = 'e1') => lept(id, { egkrisi: egkrisi(id) }, { anatheorisi: 'C01', katastasi: 'etoimo' });
 const index = (...sxedia) => elegxosIndex({ v: 1, sxedia });
 
 // ---------- σχήμα και έγκριση ----------
@@ -60,15 +60,23 @@ test('έγκριση: ποτέ χωρίς ρητό πεδίο, ποτέ σε ά�
   assert.deepEqual(index(pros).lathi, []);
   assert.deepEqual([pros, meta].map(katastasiKataskevis), ['pros_egkrisi', 'egkrithike']);
   assert.equal(pros.sha256, meta.sha256);
-  assert.equal(katastasiKataskevis({ ...meta, sha256: IFC.palio }), 'pros_egkrisi', 'νέο φύλλο: η παλιά έγκριση δεν μετρά');
+  // η έγκριση δένεται με το αρχείο ΚΑΙ με ό,τι λέει το ευρετήριο ότι είναι: ίδιο αρχείο με άλλον κωδικό ή κτίριο δεν είναι εγκεκριμένο
+  const dyo = [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }, { ktirio: 'Β', arxeio: 'dokimi-b.ifc', sha256: IFC.b }];
+  for (const [allo, lexi] of [[{ sha256: IFC.palio }, 'άλλο φύλλο'], [{ kodikos: 'DOK-a2' }, 'άλλον κωδικό'], [{ anatheorisi: 'C02' }, 'άλλη αναθεώρηση'],
+    [{ kataskevi: { ...meta.kataskevi, ktiria: ['Α', 'Β'], montela: dyo } }, 'άλλο κτίριο'], [{ kataskevi: { ...meta.kataskevi, ktiria: ['Β'], montela: dyo } }, 'άλλο κτίριο']]) {
+    assert.equal(katastasiKataskevis({ ...meta, ...allo }), 'pros_egkrisi', lexi);
+    const { lathi } = index({ ...meta, ...allo });
+    assert.ok(lathi.length === 1 && lathi[0].includes(`η έγκριση δόθηκε για ${lexi}`), `${lexi}: ${lathi}`);
+  }
+  const diplo = seira => ({ ...meta, kataskevi: { ...meta.kataskevi, ktiria: ['Α', 'Β'], montela: dyo, egkrisi: { ...egkrisi(), ktiria: seira } } });
+  assert.deepEqual([['Β', 'Α'], ['Α', 'Α'], 'Α', undefined].map(x => katastasiKataskevis(diplo(x))), ['egkrithike', 'pros_egkrisi', 'pros_egkrisi', 'pros_egkrisi'], 'η σειρά των κτιρίων δεν μετρά');
   assert.match(lathos({}, { anatheorisi: '02' }), /θέλει P01.*ή C01/);
-  for (const imerominia of ['2026-99-99', '2026-02-31', '01/02/2026', null]) assert.match(lathos({ egkrisi: { ...egkrisi, imerominia } }, { anatheorisi: 'C01', katastasi: 'etoimo' }), /egkrisi: θέλει/, imerominia);
+  for (const imerominia of ['2026-99-99', '2026-02-31', '01/02/2026', null]) assert.match(lathos({ egkrisi: { ...egkrisi(), imerominia } }, { anatheorisi: 'C01', katastasi: 'etoimo' }), /egkrisi: θέλει/, imerominia);
   assert.match(lathos({}, { katastasi: 'etoimo' }), /χωρίς έγκριση/);
-  assert.match(lathos({ egkrisi }, {}), /εγκεκριμένο για κατασκευή θέλει C01/);
-  assert.match(lathos({ egkrisi }, { anatheorisi: 'C01' }), /με έγκριση για κατασκευή το σχέδιο είναι «etoimo»/);
-  assert.match(lathos({ egkrisi: { ...egkrisi, sha256: IFC.palio } }, { anatheorisi: 'C01' }), /σε άλλο φύλλο/);
+  assert.match(lathos({ egkrisi: egkrisi() }, {}), /εγκεκριμένο για κατασκευή θέλει C01/);
+  assert.match(lathos({ egkrisi: egkrisi() }, { anatheorisi: 'C01' }), /με έγκριση για κατασκευή το σχέδιο είναι «etoimo»/);
   assert.match(lathos({ egkrisi: { sha256: sha(SVG) } }, { anatheorisi: 'C01' }), /egkrisi/);
-  assert.match(index(leipei('l', { egkrisi })).lathi.join(), /που λείπει δεν εγκρίνεται/);
+  assert.match(index(leipei('l', { egkrisi: egkrisi('l') })).lathi.join(), /που λείπει δεν εγκρίνεται/);
 });
 
 test('ανέβασμα: ίδιος έλεγχος, και το φύλλο πρέπει να δηλώνει χιλιοστά', () => {
@@ -144,7 +152,12 @@ test('σήμανση: γράφεται μέσα στο SVG, στα περιθώ�
   assert.deepEqual(diastaseisSvg(out), diastaseisSvg(SVG));
   assert.equal(aitiaArnisisSvg(out), null);
   assert.ok(out.startsWith(SVG.slice(0, -'</svg>'.length)) && out.endsWith('</svg>'));
-  for (const [, y] of out.matchAll(/<rect x="[\d.]+" y="([\d.]+)"/g)) assert.ok(+y + 7 <= 10 || +y >= 287, `η ζώνη μένει στο περιθώριο των 10 mm: ${y}`);
+  // κάθε ζώνη και το κείμενό της: στα 6 έως 10 mm από την πάνω ή την κάτω άκρη, ούτε εκεί που κόβει ο εκτυπωτής ούτε πάνω στο σχέδιο
+  const allaxe = meSimansi(SVG, s, 'allaxe'), apoAkri = (y0, y1) => (y0 < 148.5 ? [y0, y1] : [297 - y1, 297 - y0]);
+  const zones = [...allaxe.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"[^>]*stroke-width="([\d.]+)"/g)].map(([, y, h, g]) => apoAkri(+y - g / 2, +y + +h + g / 2));
+  const grammes = [...allaxe.matchAll(/<text x="[\d.]+" y="([\d.]+)" font-size="([\d.]+)"/g)].map(([, y, m]) => apoAkri(+y - 0.73 * m, +y + 0.21 * m));   // Arial: ύψος κεφαλαίων, κάτω ουρά
+  assert.deepEqual([zones.length, grammes.length], [2, 3]);
+  for (const [a, b] of [...zones, ...grammes]) assert.ok(a >= 6 && b <= 10, `${a} έως ${b} mm από την άκρη`);
   assert.throws(() => meSimansi('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"></svg>', s, 'idio'), /χιλιοστά/);
   const allo = meSimansi(SVG.replace('viewBox="0 0 420 297"', 'viewBox="-10 5 4200 2970"'), s, 'idio');
   assert.ok(allo.includes('<svg xmlns="http://www.w3.org/2000/svg" x="-10" y="5" width="4200" height="2970" viewBox="0 0 420 297"'), 'οι ζώνες σε mm χαρτιού με όποιο viewBox');
@@ -162,7 +175,7 @@ test('σήμανση: «ΕΓΚΡΙΘΗΚΕ» μόνο με έγκριση· πα
   }
   assert.equal(k(egkekrimeno(), 'allaxe').ydatografima, 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ');
   const pros = k(lept('a1', {}, { anatheorisi: 'C01' }), 'idio');
-  assert.deepEqual([pros.kyrio, pros.ydatografima, pros.egkrithike], ['ΠΡΟΣ ΕΓΚΡΙΣΗ, δεν δόθηκε ακόμη για κατασκευή', 'ΠΡΟΣ ΕΓΚΡΙΣΗ', false]);
+  assert.deepEqual([pros.kyrio, pros.ydatografima, pros.egkrithike], ['ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή', 'ΠΡΟΣ ΕΓΚΡΙΣΗ', false]);
   assert.doesNotMatch(meSimansi(SVG, lept('a1'), 'idio'), /ΕΓΚΡΙΘΗΚΕ/);
 });
 
@@ -200,7 +213,7 @@ test('φίλτρα: μόνο όσες τιμές υπάρχουν, με σειρ
 test('κατάλογοι: κάθε συνεργείο και κατηγορία με όνομα, κάθε κατάσταση με λέξεις', () => {
   assert.equal(Object.keys(SYNERGEIA).length, 12);
   for (const p of [SYNERGEIA, KATIGORIES]) assert.equal(new Set(Object.values(p)).size, Object.keys(p).length);
-  assert.deepEqual(Object.values(KATASTASEIS_KATASKEVIS).map(k => k.etiketa), ['ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ', 'ΠΡΟΣ ΕΓΚΡΙΣΗ, δεν δόθηκε ακόμη για κατασκευή', 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', 'Λείπει']);
+  assert.deepEqual(Object.values(KATASTASEIS_KATASKEVIS).map(k => k.etiketa), ['ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ', 'ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή', 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', 'Λείπει']);
   assert.ok(stoixeiaLeptomereias(lept('a1'), true).some(([k, v]) => k === 'Μοντέλο' && v.includes('dokimi-a.ifc')));
 });
 

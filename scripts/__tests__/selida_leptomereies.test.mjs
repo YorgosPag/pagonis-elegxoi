@@ -25,7 +25,7 @@ const leipei = (id, onoma, synergeia, katigoria, ktirio) => ({ id, eidos: 'katas
 test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμανση, παλιό μοντέλο, PDF, κινητό', EPILOGES, async () => {
   const sxedia = [
     lept('t1', 'Τοίχος με θερμοπρόσοψη', ['ktistes', 'sovades'], 'toixoi', 'Α'),
-    lept('k1', 'Στήριξη κάγκελου', ['sideras'], 'skales', 'Β', { katastasi: 'etoimo', anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG) } }),
+    lept('k1', 'Στήριξη κάγκελου', ['sideras'], 'skales', 'Β', { katastasi: 'etoimo', anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή Μηχανικός', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'DOK-K1', anatheorisi: 'C01', ktiria: ['Β'] } }),
     lept('m1', 'Παλιό μοντέλο', ['monoseis'], 'stegi', 'Α', {}, { montela: [{ ktirio: 'Α', arxeio: 'palio.ifc', sha256: '0'.repeat(64) }] }),
     leipei('p1', 'Αρμός πλακιδίων', ['plakas'], 'dapeda', 'Α'),
     { ...lept('ad', 'Κάτοψη άδειας', ['ktistes'], 'toixoi', 'Α'), eidos: 'katopsi', kataskevi: null },
@@ -146,7 +146,7 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     anevase();
     await s.trexe(`document.dispatchEvent(new Event('visibilitychange'));`);
     await s.perimene(`/ΠΡΟΣ ΕΓΚΡΙΣΗ/.test(document.getElementById('titlos').textContent) && !document.getElementById('fyllo').hidden`, 'η σελίδα γύρισε στο προσκήνιο: νέα κατάσταση');
-    assert.match(await simansi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ, δεν δόθηκε ακόμη για κατασκευή/);
+    assert.match(await simansi(), /ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή/);
     assert.match(await s.trexe(`return document.querySelector('.sx-metrisi').textContent;`), /^0 από 4 .*1 προς έγκριση/);
     await eikona('pros_egkrisi');
     assert.deepEqual(s.konsola, []);
@@ -154,7 +154,17 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     const ektos = await typose();
     assert.equal(ektos[0], 2, 'χωρίς σύνδεση δεν βγαίνει χαρτί για συνεργείο');
     assert.match(ektos[1], /Δεν έγινε έλεγχος/);
-    await s.trexe(`window.fetch = window.fetchAlithino;`);
+    assert.equal(s.konsola.length, 1);
+    s.konsola.length = 0;
+    // χωρίς σήμα η βάση δεν απαντά ποτέ: μετά από λίγα δευτερόλεπτα μήνυμα, όχι χαρτί (τα όρια των δευτερολέπτων τρέχουν εδώ 20 φορές πιο γρήγορα)
+    await s.trexe(`window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') ? new Promise(() => {}) : window.fetchAlithino(u, ...a));
+      window.oria = []; window.setTimeoutAlithino = window.setTimeout; window.setTimeout = (f, ms, ...a) => { if (ms >= 1000) window.oria.push(ms); return window.setTimeoutAlithino(f, ms >= 1000 ? ms / 20 : ms, ...a); };`);
+    const siopi = await typose();
+    assert.equal(siopi[0], 2, 'η βάση δεν απαντά: δεν βγαίνει χαρτί για συνεργείο');
+    assert.match(siopi[1], /Δεν έγινε έλεγχος.*δεν βγήκε/);
+    assert.ok(await mono(), 'ούτε από το μενού του browser');
+    const oria = await s.trexe(`window.fetch = window.fetchAlithino; window.setTimeout = window.setTimeoutAlithino; return window.oria;`);
+    assert.ok(oria.length === 1 && oria[0] <= 10_000, `ένα όριο, λίγα δευτερόλεπτα: ${oria}`);
     assert.equal(s.konsola.length, 1);
     s.konsola.length = 0;
     assert.deepEqual(await typose(), [3, ''], 'με σύνδεση ξανά');

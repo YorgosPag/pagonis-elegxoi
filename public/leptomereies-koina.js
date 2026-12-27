@@ -4,7 +4,7 @@
 //
 // kataskevi: { synergeia: [κλειδιά], katigoria, ktiria: ['Α', …], orofoi: ['-1', '0', '1', …, 'st'] (κενό = όλοι), thesi,
 //              montela: [{ ktirio, arxeio, sha256 }] (από ποιο IFC βγήκε, ίδιο σχήμα με το pigi.ktiria του 3D, ADR-0026),
-//              egkrisi: null | { onoma, imerominia, sha256 } }
+//              egkrisi: null | { onoma, imerominia, sha256, kodikos, anatheorisi, ktiria } }
 
 /** Είδος σχεδίου που υπάρχει μόνο για τα συνεργεία: δεν είναι μέρος της άδειας και δεν φαίνεται στα «Σχέδια άδειας». */
 export const EIDOS_KATASKEVIS = 'kataskevi';
@@ -41,7 +41,7 @@ export const KATIGORIES = Object.freeze({
 /** Τι γράφει πάνω του κάθε σχέδιο: ετικέτα και κλάση σήματος (.k-sima, κείμενο και σύμβολο, ποτέ μόνο χρώμα). */
 export const KATASTASEIS_KATASKEVIS = Object.freeze({
   egkrithike: Object.freeze({ etiketa: 'ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ', sima: 'ok' }),
-  pros_egkrisi: Object.freeze({ etiketa: 'ΠΡΟΣ ΕΓΚΡΙΣΗ, δεν δόθηκε ακόμη για κατασκευή', sima: 'prosoxi' }),
+  pros_egkrisi: Object.freeze({ etiketa: 'ΠΡΟΣ ΕΓΚΡΙΣΗ, όχι για κατασκευή', sima: 'prosoxi' }),
   proxeiro: Object.freeze({ etiketa: 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', sima: 'prosoxi' }),
   leipei: Object.freeze({ etiketa: 'Λείπει', sima: 'sfalma' }),
 });
@@ -60,13 +60,18 @@ export function egkyriImerominia(s) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
+/** Με τι δένεται μια έγκριση, και τι σημαίνει κάθε διαφορά. Ίδιο αρχείο με άλλον κωδικό, αναθεώρηση ή κτίριο θέλει νέα έγκριση. */
+const DEMENA = Object.freeze({ sha256: 'άλλο φύλλο', kodikos: 'άλλον κωδικό', anatheorisi: 'άλλη αναθεώρηση', ktiria: 'άλλο κτίριο' });
+const kleidiTimis = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v ?? null);
+const diaforesEgkrisis = s => Object.keys(DEMENA).filter(p => kleidiTimis(s.kataskevi.egkrisi[p]) !== kleidiTimis(p === 'ktiria' ? s.kataskevi.ktiria : s[p]));
+
 /**
- * Η κατάσταση ενός σχεδίου για το συνεργείο. «Εγκρίθηκε» ΜΟΝΟ με έγκριση αυτού ακριβώς του φύλλου (sha256). Αναθεώρηση C.. χωρίς
+ * Η κατάσταση ενός σχεδίου για το συνεργείο. «Εγκρίθηκε» ΜΟΝΟ με έγκριση αυτού ακριβώς του φύλλου (DEMENA). Αναθεώρηση C.. χωρίς
  * έγκριση = το τελικό φύλλο που περιμένει τον ιδιοκτήτη: το βλέπει στη σελίδα όπως θα δοθεί, και η έγκριση δεν αλλάζει το αρχείο.
  */
 export function katastasiKataskevis(s) {
   if (!s.arxeio) return 'leipei';
-  if (s.kataskevi?.egkrisi?.sha256 === s.sha256) return 'egkrithike';
+  if (s.kataskevi?.egkrisi && !diaforesEgkrisis(s).length) return 'egkrithike';
   return SYMVATIKI.test(s.anatheorisi ?? '') ? 'pros_egkrisi' : 'proxeiro';
 }
 
@@ -83,7 +88,7 @@ export function aitiaArnisisKataskevis(svg, s) {
 
 /**
  * Ελέγχει το `kataskevi` μιας εγγραφής του ευρετηρίου· κάθε λάθος πάει στο lathos(κείμενο). → το πεδίο με όλα τα κλειδιά, ή null.
- * Η έγκριση δένεται με το sha256 του ίδιου του φύλλου: αν το σχέδιο ξαναβγεί, δεν ισχύει για το νέο. Έγκριση ⇒ αναθεώρηση C..
+ * Η έγκριση δένεται με το ίδιο το φύλλο (DEMENA): αν το σχέδιο ξαναβγεί, δεν ισχύει για το νέο. Έγκριση ⇒ αναθεώρηση C..
  */
 export function elegxosKataskevis(s, lathos) {
   const k = s.kataskevi ?? null;
@@ -115,11 +120,11 @@ export function elegxosKataskevis(s, lathos) {
   } else if (e.egkrisi === null) {
     if (!PROXEIRI.test(s.anatheorisi ?? '') && !SYMVATIKI.test(s.anatheorisi ?? '')) lathos('anatheorisi: θέλει P01, P02, … (πρόχειρο) ή C01, C02, … (προς έγκριση)');
   } else {
-    const { onoma, imerominia, sha256 } = e.egkrisi;
-    if (!keimeno(onoma, 80) || !egkyriImerominia(imerominia)) lathos('kataskevi.egkrisi: θέλει { onoma, imerominia (ΕΕΕΕ-ΜΜ-ΗΗ), sha256 }');
-    if (sha256 !== s.sha256) lathos('kataskevi.egkrisi.sha256: η έγκριση δόθηκε σε άλλο φύλλο, όχι σε αυτό');
+    const { onoma, imerominia, sha256, kodikos, anatheorisi, ktiria } = e.egkrisi, allo = diaforesEgkrisis(s);
+    if (!keimeno(onoma, 80) || !egkyriImerominia(imerominia)) lathos('kataskevi.egkrisi: θέλει { onoma, imerominia (ΕΕΕΕ-ΜΜ-ΗΗ), sha256, kodikos, anatheorisi, ktiria }');
+    if (allo.length) lathos(`kataskevi.egkrisi (${allo.join(', ')}): η έγκριση δόθηκε για ${allo.map(p => DEMENA[p]).join(' και ')}`);
     if (!SYMVATIKI.test(s.anatheorisi ?? '')) lathos('anatheorisi: εγκεκριμένο για κατασκευή θέλει C01, C02, …');
-    e.egkrisi = { onoma, imerominia, sha256 };
+    e.egkrisi = { onoma, imerominia, sha256, kodikos, anatheorisi, ktiria };
   }
   const anamenomeni = e.egkrisi === null ? 'proxeiro' : 'etoimo';   // στα κοινά με την άδεια η katastasi λέει για την άδεια
   if (!leipei && s.eidos === EIDOS_KATASKEVIS && s.katastasi !== anamenomeni) lathos(`katastasi: ${e.egkrisi === null ? 'χωρίς' : 'με'} έγκριση για κατασκευή το σχέδιο είναι «${anamenomeni}»`);

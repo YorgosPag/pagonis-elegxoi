@@ -24,8 +24,8 @@ export function elegxosMontelou({ ktiria, montela }, ktiria3d) {
 }
 
 const XROMA = Object.freeze({ prasino: '#14682f', kokkino: '#b00020', portokali: '#8a4b00' });   // σκούρα, για λευκό χαρτί (αντίθεση ≥ 4,5)
-// mm χαρτιού: η σήμανση μένει μέσα στο περιθώριο των 10 mm έξω από το πλαίσιο, ώστε να μην καλύπτει σχέδιο
-const ZONI = Object.freeze({ akri: 1.4, ypsos: 7, aristera: 20, dexia: 10, grammata: 3.9, mikra: 3.1, esoxi: 2, grammi: 0.4 });
+// mm χαρτιού: η σήμανση μένει στα 6 έως 10 mm από την άκρη. Πιο έξω την κόβουν οι εκτυπωτές, πιο μέσα καλύπτει το σχέδιο
+const ZONI = Object.freeze({ akri: 6.2, ypsos: 3.5, aristera: 20, dexia: 10, grammata: 3.2, mikra: 2.7, esoxi: 2, grammi: 0.3 });
 const PLATOS_GRAMMATOS = 0.6;       // μέσο πλάτος έντονου γράμματος Arial ως μέρος του ύψους, για να χωρά η γραμμή
 const YDATOGRAFIMA = Object.freeze({ platos: 0.72, adiafaneia: 0.1 });   // μέρος της διαγωνίου που πιάνει η λέξη
 

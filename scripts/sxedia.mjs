@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { aitiaArnisisKataskevis, katastasiKataskevis } from '../public/leptomereies-koina.js';
+import { aitiaArnisisKataskevis, KATASTASEIS_KATASKEVIS, katastasiKataskevis } from '../public/leptomereies-koina.js';
 import { KLEIDI_INDEX, ORIO_INDEX, ORIO_SVG, aitiaArnisisSvg, diastaseisSvg, elegxosIndex, metrisi, tisAdeias, tisKataskevis } from '../public/sxedia-koina.js';
 import { INDEX_SXEDION, arxeiaSxedion, fakelosSxedion, firebase, kyrio, mePrososrino } from './koina.mjs';
 
@@ -72,20 +72,25 @@ export function diafores(dedomena, piso) {
 }
 
 /**
- * Τι θα έχαναν τα συνεργεία αν το νέο ευρετήριο αντικαθιστούσε το ζωντανό: σχέδια με kataskevi που λείπουν ή έγιναν μόνο της άδειας,
- * σχέδια που έμειναν χωρίς φύλλο, εγκρίσεις που δεν υπάρχουν πια. → λίστα κειμένων, κενή όταν δεν χάνεται τίποτα.
+ * Τι αλλάζει για τα συνεργεία αν το νέο ευρετήριο αντικαταστήσει το ζωντανό. → { xamena, xorisEgkrisi }, λίστες κειμένων.
+ * xamena: σχέδια με kataskevi που λείπουν, έγιναν μόνο της άδειας ή έμειναν χωρίς φύλλο· σταματούν το ανέβασμα.
+ * xorisEgkrisi: το φύλλο υπάρχει αλλά η έγκριση δεν ισχύει πια (ανάκληση, νέα αναθεώρηση)· ανεβαίνει, αλλιώς η σελίδα θα έδειχνε
+ * εγκεκριμένο ένα φύλλο που δεν είναι.
  */
 export function xamenaKataskevis(zontana, nea) {
-  const kataId = new Map(nea.map(s => [s.id, s]));
-  return zontana.filter(s => s?.kataskevi).flatMap(palio => {
+  const kataId = new Map(nea.map(s => [s.id, s])), xamena = [], xorisEgkrisi = [];
+  for (const palio of zontana.filter(s => s?.kataskevi)) {
     const neo = kataId.get(palio.id), onoma = `${palio.kodikos} «${palio.onoma}»`;
-    if (!neo?.kataskevi) return [`${onoma}: ${neo ? 'δεν είναι πια σχέδιο για συνεργείο' : 'λείπει από το νέο ευρετήριο'}`];
-    if (palio.arxeio && !neo.arxeio) return [`${onoma}: έμεινε χωρίς φύλλο`];
-    return katastasiKataskevis(palio) === 'egkrithike' && katastasiKataskevis(neo) !== 'egkrithike' ? [`${onoma}: χάνεται η έγκριση για κατασκευή`] : [];
-  });
+    if (!neo?.kataskevi) xamena.push(`${onoma}: ${neo ? 'δεν είναι πια σχέδιο για συνεργείο' : 'λείπει από το νέο ευρετήριο'}`);
+    else if (palio.arxeio && !neo.arxeio) xamena.push(`${onoma}: έμεινε χωρίς φύλλο`);
+    else if (katastasiKataskevis(palio) === 'egkrithike' && katastasiKataskevis(neo) !== 'egkrithike') {
+      xorisEgkrisi.push(`${onoma}: ${palio.anatheorisi} εγκεκριμένο → ${neo.anatheorisi} «${KATASTASEIS_KATASKEVIS[katastasiKataskevis(neo)].etiketa}»`);
+    }
+  }
+  return { xamena, xorisEgkrisi };
 }
 
-/** Διαβάζει το ζωντανό ευρετήριο και σταματά αν χάνεται κάτι. Ευρετήριο που δεν διαβάζεται: δεν ξέρουμε τι χάνεται, άρα σταματά κι αυτό. */
+/** Διαβάζει το ζωντανό ευρετήριο και σταματά αν χάνεται κάτι· για έγκριση που δεν ισχύει πια μόνο προειδοποιεί. Ευρετήριο που δεν διαβάζεται: δεν ξέρουμε τι χάνεται, άρα σταματά κι αυτό. */
 function elegxosZontanou(ergo, sxedia) {
   const zontano = mePrososrino(f => {
     const kato = join(f, 'index.json');
@@ -93,8 +98,9 @@ function elegxosZontanou(ergo, sxedia) {
     return JSON.parse(readFileSync(kato, 'utf8'));
   });
   if (zontano === null) return;   // πρώτο ανέβασμα του έργου
-  let xamena;
-  try { xamena = xamenaKataskevis(JSON.parse(zontano.json).sxedia, sxedia); } catch (e) { xamena = [`το ζωντανό ευρετήριο δεν διαβάζεται (${e.message})`]; }
+  let xamena, xorisEgkrisi = [];
+  try { ({ xamena, xorisEgkrisi } = xamenaKataskevis(JSON.parse(zontano.json).sxedia, sxedia)); } catch (e) { xamena = [`το ζωντανό ευρετήριο δεν διαβάζεται (${e.message})`]; }
+  if (xorisEgkrisi.length) console.log(`⚠ δεν είναι πια εγκεκριμένα για κατασκευή ${xorisEgkrisi.length}: ${xorisEgkrisi.join(' · ')}`);
   if (xamena.length) {
     throw new Error(`Δεν ανέβηκε τίποτα. Από τις «Λεπτομέρειες» θα χάνονταν ${xamena.length}: ${xamena.join(' · ')}. `
       + `Αν αυτό είναι το ζητούμενο: node scripts/sxedia.mjs ${ergo} --afairesi-leptomereion`);

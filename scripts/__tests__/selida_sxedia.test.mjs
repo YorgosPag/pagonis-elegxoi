@@ -88,8 +88,36 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     };
     assert.deepEqual(await xarti(), [true, false], 'σχέδιο μόνο της άδειας');
 
-    // φύλλο που δίνεται και σε συνεργείο: «έτοιμο» για την άδεια, αλλά σε οθόνη, εκτύπωση και λήψη γράφει ότι δεν είναι για κατασκευή
+    // η βάση δεν απαντά ποτέ (χωρίς σήμα): το σχέδιο μόνο της άδειας τυπώνεται, και το χαρτί γράφει ότι δεν έγινε έλεγχος
     s.konsola.length = 0;
+    const typose = () => s.trexe(`window.typomena = 0; window.print = () => { window.typomena++; }; document.getElementById('ektyposi').click();
+      while (document.getElementById('ektyposi').disabled) await new Promise(r => setTimeout(r, 20)); return [window.typomena, document.getElementById('eidopoiisi').textContent];`);
+    const perithorio = async () => {
+      await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
+      const x = await s.trexe(`return getComputedStyle(document.getElementById('skini'), '::before').content;`);
+      if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}xarti_${x === 'none' ? 'elegkto' : 'anelegkto'}.png`, await s.eikona());
+      await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+      return x;
+    };
+    await s.trexe(`window.fetchAlithino = window.fetch; window.setTimeoutAlithino = window.setTimeout;
+      window.fetch = (u, ...a) => (String(u).startsWith('/__vasi/') ? new Promise(() => {}) : window.fetchAlithino(u, ...a));
+      window.setTimeout = (f, ms, ...a) => window.setTimeoutAlithino(f, ms >= 1000 ? ms / 20 : ms, ...a);`);
+    const [n, minima] = await typose();
+    assert.equal(n, 1);
+    assert.match(minima, /Δεν έγινε έλεγχος ότι το σχέδιο ισχύει ακόμη\. Τυπώνεται/);
+    assert.match(await perithorio(), /χωρίς έλεγχο ότι το σχέδιο ισχύει ακόμη/);
+    assert.deepEqual(await xarti(), [true, false]);
+    assert.equal(s.konsola.length, 1);
+    await s.trexe(`window.fetch = window.fetchAlithino; window.setTimeout = window.setTimeoutAlithino;`);
+    assert.deepEqual(await typose(), [1, ''], 'με σύνδεση ξανά');
+    assert.equal(await perithorio(), 'none');
+
+    // φύλλο που δίνεται και σε συνεργείο: «έτοιμο» για την άδεια, αλλά σε οθόνη, εκτύπωση και λήψη γράφει ότι δεν είναι για κατασκευή
+    // το πρώτο κοινό φύλλο φορτώνει ανοίγοντας το ευρετήριο του 3D, ενώ τρέχει ήδη ο έλεγχος του κλικ: δεν άλλαξε τίποτα, δεν λέει «άλλαξε».
+    // Το αρχείο του αργεί επίτηδες, ώστε ο έλεγχος να προλαβαίνει πάντα.
+    s.konsola.length = 0;
+    await s.trexe(`window.minimata = []; new MutationObserver(() => window.minimata.push(document.getElementById('eidopoiisi').textContent)).observe(document.getElementById('eidopoiisi'), { childList: true, characterData: true, subtree: true });
+      window.fetch = async (u, ...a) => { if (String(u).endsWith('/l1')) await new Promise(r => setTimeout(r, 400)); return window.fetchAlithino(u, ...a); };`);
     await s.klik('#lista a[href*="sxedio=l1"]');
     await s.perimene(`!document.getElementById('fyllo').hidden && document.getElementById('fyllo').alt.startsWith('L1')`, 'το κοινό φύλλο');
     const SIMANSI = /ΠΡΟΧΕΙΡΟ, όχι για κατασκευή[^]*ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/;
@@ -97,6 +125,8 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#titlos .k-sima')].map(k => k.textContent);`), ['Έτοιμο', 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', 'Το μοντέλο άλλαξε']);
     if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}koino.png`, await s.eikona());
     assert.deepEqual(await xarti(), [false, true], 'σχέδιο για συνεργείο');
+    assert.equal((await typose())[0], 1, 'ο έλεγχος της εκτύπωσης γίνεται μετά τον έλεγχο του κλικ');
+    assert.doesNotMatch((await s.trexe(`window.fetch = window.fetchAlithino; return window.minimata;`)).join('|'), /άλλαξε από τότε/);
     assert.match(await s.trexe(`return new Promise(ok => { window.print = async () => ok(await (await fetch(document.getElementById('fyllo').src)).text()); document.getElementById('ektyposi').click(); });`), SIMANSI, 'εκτύπωση');
     await s.perimene(`!document.getElementById('ektyposi').disabled`, 'τέλος εκτύπωσης');
     const lipsi = await s.trexe(`return new Promise(ok => { const palio = HTMLAnchorElement.prototype.click;
