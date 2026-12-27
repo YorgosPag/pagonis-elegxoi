@@ -237,6 +237,7 @@ th{font-weight:600;color:var(--mute)}
 #v3{display:block;width:100%;height:min(78vh,900px);touch-action:none}
 #v3:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 #v3name{position:absolute;left:14px;top:10px;font-size:28px;font-weight:300;color:var(--mute);pointer-events:none}
+#v3name small{display:block;max-width:22em;font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
 .v3z button{width:auto;min-width:44px;padding:0 10px;font-size:14px}
 #v3msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 18px;font-size:15px;max-width:80%;text-align:center}
 #v3msg[hidden]{display:none}
@@ -1157,7 +1158,7 @@ const K2 = (() => {
   function epilogi3d(p) {
     gE.innerHTML = ''; teleytaioP = p || null;
     if (!p || !AP || !E3) return;
-    const f = String(st.f), ola = (p.ola && p.ola.length ? p.ola : [{orofos: p.orofos, id: p.id}]).filter(x => String(x.orofos) === f).slice(0, AP.ORIO_STOIXEION);
+    const f = E3.orofos3d(st.f), ola = (p.ola && p.ola.length ? p.ola : [{orofos: p.orofos, id: p.id}]).filter(x => String(x.orofos) === f).slice(0, AP.ORIO_STOIXEION);
     if (!ola.length) return;
     const tr = AP.trigonaStoixeion(E3.plegmata(f), ola.map(x => x.id)), ff = E3.stoixeia(f);
     const d = AP.svgApotypomaton(ola.map(x => AP.apotypomaStoixeiou(tr.get(Number(x.id)), (ff[x.id] || {}).bb)));
@@ -1564,7 +1565,7 @@ const V3 = (() => {
   // karfitses, themata_bcf, bcfzip, prosarmogeas_v3, syndesmos_thematos, themata_vasi. Αποθήκη: η ΚΟΙΝΗ βάση themata/<έργο>
   // (ELEGXOI3D.themataDb από το fortotis.js: ζωντανά, για όλη την ομάδα· «Κλειστό» μόνο ο διαχειριστής, κανόνες της βάσης).
   // Χωρίς βάση (file:) η αποθήκη του φυλλομετρητή (SK + ':themata'), όπως πριν. Σφάλμα εδώ δεν σταματά το 3D.
-  function themataV3(M, v3) {
+  function themataV3(M, v3, ANT) {
     const pan = $('#v3th'), kb = $('#v3thk'), fo = $('#v3thf'), TK = SK + ':themata', P = M.prosarmogeasV3(v3);
     const xr = X.xristis || null, syggrafeas = xr ? String(xr.onoma || xr.email || '').trim().slice(0, 80) : '';
     const vasi = (window.ELEGXOI3D || {}).themataDb || null;
@@ -1583,7 +1584,7 @@ const V3 = (() => {
       if (!PT) return null;
       try {
         const ep = v3.epilogi.epilegmena(), o3 = p && p.orofos != null ? p.orofos : (ep[0] ? ep[0].orofos : null);
-        const f = apo === 'katopsi' ? s.orofos : (o3 != null && M.syndesiOpseon ? M.syndesiOpseon.orofosKatopsis(o3, E.orofoi.map(x => x.f)) : null);
+        const f = apo === 'katopsi' ? s.orofos : ANT.seKatopsi(o3);
         const of = E.orofoi.find(x => String(x.f) === String(f)), s2 = apo === 'katopsi' ? s : (p && p.katopsi) || null;
         const perioxes = f != null && String(f) === String(st.f) ? allLayers().filter(l => !l.sh).flatMap(l => items(l.id).filter(q => q.g === 'P' && q.p && q.t).map(q => ({t: q.t, p: q.p, h: q.h || []}))) : [];
         return PT.syllogiPlaisiou({ apo, orofos: of ? of.name : o3, perioxes, simeio2d: s2,
@@ -1852,10 +1853,11 @@ const V3 = (() => {
   // leptos prosarmogeas: ta koumpia tis selidas <-> i diepafi tou v3 (dimiourgia, dentroUI). Idia dedomena: ELEGXOI3D.idx + ELEGXOI3D.pigi
   function engineV3(M) {
     const IDX = X3.idx, ORDER = IDX.orofoi.map(o => String(o.id)), flo = id => IDX.orofoi.find(o => String(o.id) === String(id));
-    const fid = () => ORDER.includes(String(st.f)) ? String(st.f) : ORDER[0];
+    // 3D-ΟΡΟΦ-05 (#1030): η ΜΙΑ αντιστοίχιση ορόφων κάτοψης ↔ 3D (η στέγη έχει άλλο όνομα σε κάθε όψη)· null = δεν υπάρχει στην άλλη όψη
+    const ANT = M.syndesiOpseon.antistoixiaOrofon(E.orofoi.map(o => o.f), ORDER), fid = () => ANT.se3d(st.f);
     const probe = document.createElement('i'); probe.hidden = true; document.body.append(probe);
     const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };   // lynei kai to light-dark()
-    const v3 = M.dimiourgia(cv, {euretirio: IDX, fortosi: id => X3.pigi(id), orofos: fid(), vorras_deg: VORRAS.deg ?? 0,
+    const v3 = M.dimiourgia(cv, {euretirio: IDX, fortosi: id => X3.pigi(id), orofos: fid(), antistoixia: ANT, vorras_deg: VORRAS.deg ?? 0,
       xromata: () => ({fonto: css('--paper'), poche: css('--wall'), epilogi: css('--pink'), tzami: css('--glass'), melani: css('--ink'), xarti: css('--paper'), fantasma: css('--mute')}),
       // V3-ΠΡΟΕΠ-01 (#342, Γιώργος 22/12/2026): το 3D ανοίγει σε Όλο · Οριζόντια τομή · Υλικά · Σκίαση · Προοπτική· ο σύνδεσμος (?emfanisi=, ?opsi=) νικά
       leitourgia: 'all', xromatismos: 'yliko', provoli: 'prooptiki',
@@ -1874,7 +1876,7 @@ const V3 = (() => {
     $('#v3apom').hidden = false;
     $('#v3apom').addEventListener('click', e => { e.stopPropagation(); if (!apom.anoixe()) msg('Διάλεξε πρώτα στοιχείο στο 3D ή στο δέντρο.'); });
     X.stigmiotypo3d = () => v3.stigmiotypo('image/png');   // wiring2 v2: το 3D ως εικόνα στην αναφορά PDF (ektyposi.js)
-    try { themataV3(M, v3); } catch (e) { console.error('Θέματα 3D:', e); }   // wiring3 (#56 / #61)
+    try { themataV3(M, v3, ANT); } catch (e) { console.error('Θέματα 3D:', e); }   // wiring3 (#56 / #61)
     // ΣΥΓ-Δ (#377) · ΣΥΓ-03 (#378) · ΣΥΓ-05 (#364): δεδομένα 3D από το IFC (/dedomena3d/<έργο>, fortotis.js). Το index πάει
     // στον κάναβο (v3.kanavos.vale)· οι ιδιότητες ανά όροφο φορτώνονται όταν χρειαστούν. Χωρίς δεδομένα: «δεν υπάρχουν ιδιότητες IFC».
     // Ένας φορτωτής για βορρά, κάναβο και ιδιότητες: ο κοινός του fortotis (X3.d3, το index διαβάζεται μία φορά)·
@@ -1911,10 +1913,15 @@ const V3 = (() => {
     let siopi = false;   // allagi epilogis pou den tin ekane klik sto 3D / sto dentro: i karta «Epilogi» den allazei
     const sioph = f => { siopi = true; try { return f(); } finally { siopi = false; } };
     const mesaEnimerosi = p => Promise.resolve(p).then(() => X.mpesMesa && X.mpesMesa.enimerose(), () => {});   // 3D-ΜΕΣΑ-01: κουμπιά μετά τη φόρτωση ορόφου
-    const orofos = () => { const f = fid(); $('#v3name').textContent = (flo(f) || {}).onoma || ''; return sioph(() => v3.orofos(f)); };
+    const titlos = () => {   // ο όροφος που δείχνει το 3D· αν η κάτοψη δείχνει άλλον, το γράφει από κάτω (ποτέ σιωπηλά άλλος όροφος)
+      const id = v3.trexonOrofos, m = M.syndesiOpseon.minimaOrofon(ANT, st.f, id, (E.orofoi.find(o => o.f === st.f) || {}).name);
+      $('#v3name').textContent = (flo(id) || {}).onoma || '';
+      if (m) { const s = document.createElement('small'); s.textContent = m; $('#v3name').append(s); }
+    };
+    const orofos = () => { const r = sioph(() => v3.orofos(fid())); titlos(); return r; };
     // 3D-OROF-01 (#220): klik se orofo-fantasma sto 3D -> o idios orofos kai stin katopsi / ston epilogea (to 3D ton exei idi valei)
-    v3.on('fantasma', k => { const f = String(k.orofos); if (f === fid() || !E.orofoi.some(x => String(x.f) === f)) return;
-      st.f = +f; $('#v3name').textContent = (flo(f) || {}).onoma || ''; save(); overview(); draw(); });
+    v3.on('fantasma', k => { const f = ANT.seKatopsi(k.orofos); if (f === null || f === st.f) { titlos(); return; }
+      st.f = f; save(); overview(); draw(); });
     // leitourgia, tomes, xrwmata, opseis, epipeda: ta idia koumpia me prin
     $('#v3modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; pressAll('#v3modes', x => x === b); v3.orofos(null, b.dataset.m); };
     $('#v3cuts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c;
@@ -1996,9 +2003,11 @@ const V3 = (() => {
       grammi();
     }
     async function anoixeOpsi(o, omala) {
-      if (E.orofoi.some(x => String(x.f) === o.orofos) && String(st.f) !== o.orofos) { st.f = +o.orofos; save(); overview(); draw(); fit(); }   // #949: σύνδεσμος σε όψη άλλου ορόφου = όλος ο όροφος
+      const f = ANT.seKatopsi(o.orofos);
+      if (f !== null && f !== st.f) { st.f = f; save(); overview(); draw(); fit(); }   // #949: σύνδεσμος σε όψη άλλου ορόφου = όλος ο όροφος
       pressAll('#v3modes', x => x.dataset.m === o.leitourgia);
       const r = await sioph(() => v3.opsi.anoixe(o, omala));
+      titlos();
       pes(r.ok ? '' : r.minima);
       return r;
     }
@@ -2211,17 +2220,19 @@ const V3 = (() => {
     }
     // wiring5 (ΚΑΤ-ΕΡΓ-01): ό,τι χρειάζονται τα εργαλεία της κάτοψης από το 3D. Ό,τι αλλάζει την επιλογή γίνεται μέσα σε sioph.
     K2.syndese3d({
-      apoKatopsi: (x, y, f) => sioph(() => v3.epilogi.apoKatopsi(x, y, ORDER.includes(String(f)) ? String(f) : undefined)),
+      orofos3d: f => ANT.se3d(f),
+      apoKatopsi: (x, y, f) => { const id = ANT.se3d(f); return id === null ? null : sioph(() => v3.epilogi.apoKatopsi(x, y, id)); },
       estiasi: () => { if (!v3.epilogi.estiasi()) v3.kamera.estiasi(); },
       stoixeia: f => v3.stoixeia(f),
-      stinKatopsi: (x, y, f) => v3.epilogi.stinKatopsi(x, y, ORDER.includes(String(f)) ? String(f) : undefined),   // ΚΑΤ-HOVER-01: μόνο εύρεση, καμία αλλαγή επιλογής
+      stinKatopsi: (x, y, f) => { const id = ANT.se3d(f); return id === null ? null : v3.epilogi.stinKatopsi(x, y, id); },   // ΚΑΤ-HOVER-01: μόνο εύρεση, καμία αλλαγή επιλογής
       fotise: k => v3.perasma.fotise(k),
       onomaOrofou: f => (flo(f) || {}).onoma || f,
       plegmata: f => ((v3.eswteriko.FL.get(String(f)) || {}).meshes || []).map(o => ({position: o.geometry.getAttribute('position'), fid: o.geometry.getAttribute('fid'), index: o.geometry.index, matrix: o.matrixWorld.elements})),
       thesiStoixeion: x => {   // θέμα από το 3D: κέντρο του αποτυπώματος των στοιχείων του (φορτωμένοι όροφοι)
         const ss = ((x.thema || {}).stoixeia || []).flatMap(g => v3.epilogi.vres(g)); if (!ss.length) return null;
         const f = String(ss[0].orofos), c = K2.kentro(ss.filter(q => String(q.orofos) === f).map(q => (v3.stoixeia(q.orofos)[q.id] || {}).bb));
-        return c && {x: c.x, y: c.y, orofos: f};
+        const k = ANT.seKatopsi(f);
+        return c && k !== null ? {x: c.x, y: c.y, orofos: String(k)} : null;
       },
     });
     v3.on('orofoi', () => K2.karfitses());
@@ -2261,7 +2272,7 @@ const V3 = (() => {
     // 3D -> κάτοψη: η περιοχή κάτω από το στοιχείο (σημείο του κλικ, αλλιώς κέντρο, αλλιώς επικάλυψη), ίδια όψη με το κλικ της κάτοψης
     function katopsiApo3d(p) {
       if (!p) { select(null, 0, false); return; }   // κλικ στο κενό του 3D: καθαρίζει και την κάτοψη
-      const f = SO.orofosKatopsis(p.orofos, E.orofoi.map(o => o.f));
+      const f = ANT.seKatopsi(p.orofos);
       if (f === null) { select(null, 0, false); return; }   // όροφος που η κάτοψη δεν έχει
       if (f !== st.f) {   // όπως τα κουμπιά ορόφων· το 3D αλλάζει όροφο και καθαρίζει την επιλογή του, άρα ξαναμπαίνει σιωπηλά
         const ola = (p.ola && p.ola.length ? p.ola : [{orofos: p.orofos, id: p.id}]).map(x => ({orofos: x.orofos, id: x.id}));
@@ -2305,7 +2316,8 @@ const V3 = (() => {
     // katopsi -> 3D kata thesi: klik stin katopsi epilegei to stoixeio kai sto 3D· an to klik epiase perioxi elegxou, menei i karta tis
     svg.addEventListener('click', e => {
       if (moved > 6 || prov !== 'dipla') return;
-      const s = toSvg(e.clientX, e.clientY), p = sioph(() => v3.epilogi.apoKatopsi(s.x, -s.y, undefined, { tropos: (e.ctrlKey || e.metaKey) ? 'enallagi' : 'nea' }));   // wiring11: Ctrl+κλικ = μπαίνει / βγαίνει
+      if (fid() === null) return;   // όροφος κάτοψης που δεν υπάρχει στο 3D: καμία επιλογή σε άλλον όροφο
+      const s = toSvg(e.clientX, e.clientY), p = sioph(() => v3.epilogi.apoKatopsi(s.x, -s.y, fid(), { tropos: (e.ctrlKey || e.metaKey) ? 'enallagi' : 'nea' }));   // wiring11: Ctrl+κλικ = μπαίνει / βγαίνει
       if (p && !st.sel) showInfo(p);
       K2.epilogi3d(p);   // wiring5: το στοιχείο 3D που βρέθηκε κάτω από το κλικ, και στην κάτοψη
       if (p && SO) try {   // wiring4: έξω από την οθόνη του 3D -> εστίαση στην επιλογή (ίδια με το F / «Εστίαση»)
