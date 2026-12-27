@@ -57,7 +57,7 @@ export function fosAeras3d(ctx) {
   const dilosi = ctx.idx?.[KLEIDI_FOS_AERA], P = { ...PROEPILOGES, ...ctx.r?.fosAeras };
   const energo = !!dilosi?.sha256 && typeof ctx.r?.fortosi === 'function' && typeof ctx.fortoseXorous === 'function';
   const sximata = energo ? sximataMeDedomena(dilosi) : [];
-  let d = null, sxima = null, filtro = null, epilegmenos = null, yposxesi = null, sfalma = null, ekdosi = null, emfanisiPrin = null, iliosPrin = false, perigramma = null, kyklos = null;
+  let d = null, sxima = null, filtro = null, epilegmenos = null, yposxesi = null, sfalma = null, ekdosi = null, iliosPrin = false, perigramma = null, kyklos = null;
   const glb = new Map();        // κλειδί GLB ('xoroi', 'domatia') → '' όταν στήθηκε, αλλιώς το σφάλμα του
   const meshes = [];            // { m, f, fid: Int32Array (feature ανά κορυφή) , xoroi: Map(fid → {gid, …}) }
   const omades = new Map();     // όροφος → group
@@ -165,7 +165,7 @@ export function fosAeras3d(ctx) {
       // Ο Ήλιος σβήνει με άλλη προβολή: κλείνει πρώτα κανονικά, ώστε να γυρίσει η προβολή του χρήστη, και ανάβει ξανά στο κλείσιμο
       iliosPrin = ctx.ilios?.api?.tropos?.() === 'ilios';
       if (iliosPrin) ctx.ilios.api.tropos('kanoniko');
-      emfanisiPrin = ctx.emfanisi?.api?.() ?? null; ctx.emfanisi?.api?.('xray');
+      ctx.emfanisi?.prosorini?.('xray');   // δεν γράφεται στον σύνδεσμο: μετά από ανανέωση το 3D δεν μένει ημιδιάφανο
     }
     sxima = s; filtro = null; ctx.xoroi?.anastoli?.(true);
     if (!d) eidopoiise();
@@ -179,11 +179,12 @@ export function fosAeras3d(ctx) {
   function katharise({ kratiseMinima = false } = {}) {
     if (!sxima) { if (sfalma && !kratiseMinima) { sfalma = null; eidopoiise(); } return; }
     sxima = null; filtro = null; epilegmenos = null; sfalma = null; kyklos = null; vapsePerigramma();
-    if (emfanisiPrin && ctx.emfanisi?.api?.() === 'xray') {   // αλλιώς την άλλαξε ο χρήστης στο μεταξύ
-      if (emfanisiPrin !== 'xray') ctx.emfanisi.api(emfanisiPrin);
-      if (iliosPrin) ctx.ilios?.api?.tropos?.('ilios');
+    if (ctx.emfanisi?.prosorini?.(null)) {   // false: την άλλαξε ο χρήστης στο μεταξύ
+      const fotismos = ctx.ilios?.api?.tropos?.();
+      if (iliosPrin && fotismos === 'kanoniko') ctx.ilios.api.tropos('ilios');   // Νύχτα που άναψε ο χρήστης στο μεταξύ μένει
+      if (fotismos === 'nyxta' && ctx.emfanisi.api() === 'realistiki') ctx.emfanisi.api('skiasi');   // η Νύχτα δεν στέκει με τη ρεαλιστική
     }
-    emfanisiPrin = null; iliosPrin = false; ctx.xoroi?.anastoli?.(false);
+    iliosPrin = false; ctx.xoroi?.anastoli?.(false);
     enimerose(); eidopoiise();
   }
 

@@ -55,6 +55,7 @@ for (const platos of [390, 1400]) {
       await s.perimene(`document.querySelectorAll('${PINAKAS} [data-fa^="k:"]').length === 4`);
       assert.deepEqual([zitithike('fos_aeras'), zitithike('domatia')], [1, 1]);
       assert.equal(await s.trexe('return __v3.emfanisi();'), 'xray');
+      assert.notEqual(await s.trexe(`return new URL(location.href).searchParams.get('emfanisi');`), 'xray', 'μετά από ανανέωση το 3D δεν ανοίγει ημιδιάφανο');
       assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('${PINAKAS} [data-fa^="k:"]')].map(b => b.textContent);`), ['Εκτός ορίου1', 'Προσοχή1', 'Δεν ελέγχθηκε1', 'Εντάξει1'], 'λέξη και πλήθος, όχι μόνο χρώμα');
       await iremia3D(s);
       if (EIKONA) writeFileSync(`${EIKONA}_3d_${platos}.png`, await s.eikona());
@@ -144,13 +145,14 @@ for (const platos of [390, 1400]) {
 
 test('μελέτη μεζονέτας: κάθε χώρος γράφει τον όροφό του, στη γραμμή και στις λεπτομέρειες· λείπει ο αερισμός → το λέει, όχι πράσινο', EPILOGES, async () => {
   const f = fotismos();
-  for (const n of ['SALONI', 'LOUTRO', 'APOTHIKI', 'SKALA']) if (n !== 'LOUTRO') Object.assign(f.xoroi[gid(n)], { akinito: 'K-QQ-2.03', koinoxristo: false, ktirio: 'Ψ', onoma: 'Χώρος' });
-  const s = await anoixeMeleti(390, m => ({ ...m, epipeda: [{ orofos: '1', onoma: 'Κάτω επίπεδο' }, { orofos: '02', onoma: 'Πάνω επίπεδο', meleti: { ...m } }], paragogi: { sha256_ifc: SHA_PSI, ifc: 'PSI.ifc' } }), undefined, { vasi: v => valeFosAera(v, { meletes: [f, null] }) });
+  for (const n of ['SALONI', 'LOUTRO', 'APOTHIKI', 'SKALA']) if (n !== 'LOUTRO') Object.assign(f.xoroi[gid(n)], { akinito: 'K-QQ-2.03', koinoxristo: false, ktirio: n === 'SKALA' ? 'ψ' : 'Ψ', onoma: 'Χώρος' });
+  const s = await anoixeMeleti(390, m => ({ ...m, epipeda: [{ orofos: '1', onoma: 'Κάτω επίπεδο' }, { orofos: '02', onoma: 'Πάνω επίπεδο', meleti: { ...m } }], paragogi: { sha256_ifc: SHA_X, ifc: 'PSI.ifc' } }), undefined, { vasi: v => valeFosAera(v, { meletes: [f, null] }) });
   try {
     await s.perimene(`document.querySelector('${KARTELA}')`);
     await s.klik(KARTELA);
     assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('.fa-pinakas tbody tr td:first-child .fa-mute')].map(e => e.textContent.trim().split(' · ')[1]);`), ['Κάτω επίπεδο', 'Πάνω επίπεδο', 'Πάνω επίπεδο']);
     assert.match(await s.trexe(`return document.querySelector('#tbl .fa-selida').textContent;`), /Λείπει η μελέτη αερισμού.*Λείπει ο αερισμός: 1/);
+    assert.match(await s.trexe(`return document.querySelector('#tbl').textContent;`), /άλλη έκδοση του μοντέλου \(κτίριο [Ψψ]\)/, 'ίδιο κτίριο με άλλη γραφή: μία φορά στο μήνυμα');
     await s.klik('.fa-pinakas .fa-xoros');
     assert.match(await s.trexe(`return document.querySelector('.fa-lept .fa-karta').textContent;`), /^Κάτω επίπεδο.*Λείπει ο αερισμός/);
     assert.deepEqual(dikaMas(s), []);

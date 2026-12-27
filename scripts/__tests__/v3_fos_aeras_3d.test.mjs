@@ -47,7 +47,7 @@ function neo({ dilosi = true, pigi = null, stoixeio = null, meletes = [fotismos(
   const enomena = enose(...meletes).dedomena, json = JSON.stringify(enomena), sha = createHash('sha256').update(json).digest('hex');
   const ev = new Gegonota(), log = [], FL = new Map([['1', { group: new THREE.Group() }], ['2', { group: new THREE.Group() }]]);
   const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100); camera.position.set(0.5, 0.5, 20); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-  let emf = 'skiasi', oratoi = ['1', '2'];
+  let emf = 'skiasi', xristi = null, oratoi = ['1', '2'];
   ev.on('fantasma', e => log.push(`fantasma:${e.orofos}`));
   const ctx = {
     THREE, ev, FL, camera, log, renderer: { clippingPlanes: [] }, oratoi: () => oratoi, zitaSxediasi() {}, xromaEpilogis: { value: new THREE.Color('#ff8800') },
@@ -56,7 +56,8 @@ function neo({ dilosi = true, pigi = null, stoixeio = null, meletes = [fotismos(
       ...(dilosi ? { fos_aeras: { sha256: sha, meletes: enomena.meletes, xoroi: 4 } } : {}) },
     r: { fortosi: pigi ?? (async id => { log.push(id); return { sha, json }; }) },
     fortoseXorous: async (s, k = 'xoroi') => { log.push(k); return fortose(k === 'xoroi' ? XOROI : DOMATIA, k); },
-    emfanisi: { api: t => { if (t) emf = t; return emf; }, get diafanes() { return emf === 'xray'; } },
+    emfanisi: { api: t => { if (t) { emf = t; xristi = null; log.push(`emfanisi:${t}`); } return emf; }, get diafanes() { return emf === 'xray'; },   // όπως το emfanisi.js (v3_emfanisi_prosorini)
+      prosorini: t => { const x = xristi !== null; if (t === null) { if (x) { emf = xristi; xristi = null; } return x; } xristi ??= emf; emf = t; return true; } },
     kanones: { api: { katharise: () => log.push('kanones:katharise') } },
     valeOrofo: async (f, l) => { log.push(`orofos:${f}:${l}`); oratoi = [f]; ev.emit('orofoi', {}); },
     ploigisi: { estiasi: (o, omala, b) => log.push(`estiasi:${b.min.x}:${b.max.y}`) },
@@ -203,6 +204,29 @@ test('με αναμμένο Ήλιο: κλείνει πρώτα, και στο �
   assert.deepEqual([emf(), ctx.ilios.api.tropos(), log.filter(x => /^ilios/.test(x))], ['realistiki', 'ilios', ['ilios:kanoniko', 'ilios:ilios']]);
   await fa.vale('ola'); ctx.emfanisi.api('grammes'); fa.katharise();
   assert.deepEqual([emf(), ctx.ilios.api.tropos()], ['grammes', 'kanoniko'], 'προβολή που διάλεξε ο χρήστης στο μεταξύ μένει');
+});
+
+test('Νύχτα που άναψε ο χρήστης με ανοιχτό χρωματισμό: το κλείσιμο δεν τη σβήνει, ούτε για τον Ήλιο ούτε για τη ρεαλιστική', async () => {
+  // Όπως το ilios_ui.js: η ρεαλιστική προβολή σβήνει τη Νύχτα, και με τη Νύχτα αναμμένη ο Ήλιος την αντικαθιστά
+  const ilios = arxi => (ctx, log) => {
+    let t = arxi; const emfanisi = ctx.emfanisi.api;
+    ctx.emfanisi.api = x => { const r = emfanisi(x); if (x === 'realistiki' && t === 'nyxta') t = 'kanoniko'; return r; };
+    ctx.emfanisi.api('realistiki');
+    return { api: { tropos: n => { if (n) { const prin = t; t = n; log.push(`ilios:${n}`); if (n === 'ilios') emfanisi('realistiki'); else if (prin === 'ilios') emfanisi('skiasi'); } return t; } } };
+  };
+  for (const arxi of ['ilios', 'kanoniko']) {
+    const { ctx, fa, log, emf } = neo({ ilios: ilios(arxi) });
+    await fa.vale('ola'); ctx.ilios.api.tropos('nyxta'); log.length = 0;
+    fa.katharise();
+    assert.deepEqual([ctx.ilios.api.tropos(), emf(), log.filter(x => /^ilios/.test(x))], ['nyxta', 'skiasi', []], arxi);
+  }
+});
+
+test('το X-ray του χρωματισμού είναι προσωρινό: η σελίδα δεν μαθαίνει αλλαγή προβολής ούτε στο άνοιγμα ούτε στο κλείσιμο', async () => {
+  const { fa, log, emf } = neo();
+  await fa.vale('ola'); assert.equal(emf(), 'xray');
+  fa.katharise(); assert.equal(emf(), 'skiasi');
+  assert.deepEqual(log.filter(x => /^emfanisi/.test(x)), []);
 });
 
 test('σφάλμα φόρτωσης: μήνυμα, η προβολή γυρίζει, νέα δοκιμή επιτρέπεται', async () => {

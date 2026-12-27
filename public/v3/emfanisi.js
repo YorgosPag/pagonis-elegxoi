@@ -20,7 +20,7 @@ const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = �
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
 
 export function emfanisi(ctx) {
-  let tropos = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0];
+  let tropos = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0], xristi = null;   // xristi: η προβολή του χρήστη όσο ισχύει προσωρινή
   // uXarti: rgb + λειτουργία (0 = το χρώμα του υλικού, 1 = επίπεδο χρώμα, 2 = με σκίαση) · uEpilA: ελάχιστη αδιαφάνεια επιλεγμένου
   const uniforms = { uXarti: { value: new THREE.Vector4(1, 1, 1, 0) }, uEpilA: { value: 0 } };
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
@@ -198,8 +198,19 @@ export function emfanisi(ctx) {
     get adiafaneiaTomis() { return this.diafanes ? XRAY.tomi : 1; },
     /** Αλλαγή προβολής· χωρίς όρισμα, ή με άγνωστο, απλώς επιστρέφει την τρέχουσα. */
     api(t) {
-      if (TROPOI.includes(t) && t !== tropos) { tropos = t; efarmogi(); ctx.ev.emit('emfanisi', tropos); }
+      if (TROPOI.includes(t) && (t !== tropos || xristi !== null)) { tropos = t; xristi = null; efarmogi(); ctx.ev.emit('emfanisi', tropos); }
       return tropos;
+    },
+    /**
+     * Προβολή που τη θέλει ένα εργαλείο όσο είναι ανοιχτό (όπως το «Temporary View» του Revit)· null = γυρίζει η προβολή του χρήστη.
+     * Χωρίς γεγονός «emfanisi»: η σελίδα δεν τη γράφει στον σύνδεσμο, άρα δεν μένει μετά από ανανέωση. Αν ο χρήστης διάλεξε προβολή στο
+     * μεταξύ, μένει η δική του. → true αν ισχύει (ή ίσχυε, με null) προσωρινή.
+     */
+    prosorini(t) {
+      const isxye = xristi !== null;
+      if (t === null) { if (isxye) { tropos = xristi; xristi = null; efarmogi(); } return isxye; }
+      xristi ??= tropos; tropos = t; efarmogi();
+      return true;
     },
   };
 }
