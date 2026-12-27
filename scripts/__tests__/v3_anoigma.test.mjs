@@ -163,15 +163,16 @@ test('πυρήνας: μετά από κίνηση οι ακμές ανανεώ�
 
 test('shaders: οι ακμές φαίνονται μόνο αφού ετοιμαστούν, μαζί με του περάσματος ταυτότητας, στον σωστό στόχο', async () => {
   const { rec } = orofos(), ctx = ctxNeo(rec, fontoErgasion({ ftiaxe: () => ergatis() })), zitithikan = [], programs = [];
-  let stoxos = 'οθόνη', rotiseis = 0;
-  const renderer = { getRenderTarget: () => stoxos, setRenderTarget(x) { stoxos = x; }, info: { programs },
-    compile(o) { zitithikan.push([o, stoxos]); assert.equal(rec.akmes, undefined, 'πριν φανούν'); let n = 0; programs.push({ isReady: () => { rotiseis++; return ++n > 2; } }); } };
+  let stoxos = 'οθόνη', rotiseis = 0, simata = 0, anamones = 0;
+  const gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, TIMEOUT_EXPIRED: 2, flush() {}, deleteSync() { simata--; }, fenceSync() { assert.ok(programs.every(p => p.n > 2), 'πρώτα οι shaders'); simata++; return { n: 0 }; }, clientWaitSync(s, _f, xronos) { assert.equal(xronos, 0, 'ποτέ δεν σταματά η σελίδα'); anamones++; return ++s.n > 2 ? 3 : 2; } };
+  const renderer = { getRenderTarget: () => stoxos, setRenderTarget(x) { stoxos = x; }, info: { programs }, getContext: () => gl,
+    compile(o) { zitithikan.push([o, stoxos]); assert.equal(rec.akmes, undefined, 'πριν φανούν'); programs.push({ n: 0, isReady() { rotiseis++; return ++this.n > 2; } }); } };
   Object.assign(ctx, { SEIRA: ['0'], scene: new THREE.Scene() }); ctx.idAkmon = idAkmon(ctx);
   ctx.shaderEtoimoi = shaderEtoimoi({ renderer, scene: ctx.scene, camera: ctx.camera, parametroi: { elegxosMs: 1 } });
   ctx.emfanisi.efarmogi(); await ctx.emfanisi.akmesEtoimes();
   assert.equal(zitithikan[0][0], rec.akmes, 'το ίδιο αντικείμενο που μπαίνει στη σκηνή'); assert.ok(rec.akmes.visible);
   assert.deepEqual(zitithikan.map(([o, s]) => [!!o.isLineSegments, !!o.isInstancedMesh, s === ctx.idAkmon.rt]), [[true, false, false], [false, false, true], [false, true, true]]);
-  assert.ok(rotiseis > 6); assert.equal(stoxos, 'οθόνη', 'ο στόχος γυρίζει');
+  assert.ok(rotiseis > 6); assert.equal(anamones, 9, 'τρεις ερωτήσεις ανά σήμα'); assert.equal(simata, 0, 'κανένα σήμα δεν μένει'); assert.equal(stoxos, 'οθόνη', 'ο στόχος γυρίζει');
   ctx.fonto.katastrofi(); ctx.idAkmon.katastrofi();
 });
 

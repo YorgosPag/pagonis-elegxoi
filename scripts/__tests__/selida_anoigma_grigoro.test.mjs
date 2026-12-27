@@ -23,10 +23,10 @@ const allagi = palio => (p, k) => {
   if (p !== '/v3/pyrinas.js') return k;
   k = antikatastasi(k, 'const olokliro = ctx.perikopse(ctx.camera);', 'window.__arxi3d ??= performance.now(); const olokliro = ctx.perikopse(ctx.camera);');
   k = antikatastasi(k, 'teleytaioKare = performance.now();', 'teleytaioKare = performance.now(); __kare.push([Math.round(teleytaioKare), triangles, Math.round(teleytaioKare - t0)]);');
-  // πού πάει ο χρόνος του καρέ: ανά βήμα, και ανά κλήση WebGL
+  // πού πάει ο χρόνος του καρέ: ανά βήμα, και ανά κλήση WebGL. linkProgram μέσα σε καρέ = shader που δεν ετοιμάστηκε από πριν
   k = antikatastasi(k, '    renderer.info.reset();\n', '    renderer.info.reset(); window.__gl = {}; const __v = [performance.now()], __s = () => __v.push(performance.now());\n');
   for (const x of ['const olokliro = ctx.perikopse(ctx.camera);', 'ctx.idAkmon.sxediase(renderer);', 'renderer.render(scene, ctx.camera);', 'for (const f of ctx.metaSxediasi) f(renderer);']) k = antikatastasi(k, x, `__s(); ${x} __s();`);
-  k = antikatastasi(k, 'Math.round(teleytaioKare - t0)]', 'Math.round(teleytaioKare - t0), __v.slice(1).map((x, i) => Math.round(x - __v[i])), Object.entries(__gl).filter(x => x[1] > 20).map(x => [x[0], Math.round(x[1])])]');
+  k = antikatastasi(k, 'Math.round(teleytaioKare - t0)]', 'Math.round(teleytaioKare - t0), __v.slice(1).map((x, i) => Math.round(x - __v[i])), Object.entries(__gl).filter(x => x[1] > 20 || x[0] === "linkProgram").map(x => [x[0], Math.round(x[1])])]');
   if (!palio) return k;
   k = antikatastasi(k, 'await ctx.shaderEtoimoi(rec.group);', '');
   k = antikatastasi(k, "import { ouraOmalisFonto } from './omali_fonto.js';", "import { ouraOmalis } from './ylika.js';");
