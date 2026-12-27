@@ -33,6 +33,8 @@ export const OMADES = Object.freeze([
   Object.freeze({ id: 'E', gramma: 'ΣΤ', onoma: 'Εκσκαφές', uniformat: 'G10 · A', uniclass: 'Ss_15', epipeda: Object.freeze([]) }),
   Object.freeze({ id: 'P', gramma: 'Ζ', onoma: 'Στάθμευση', uniformat: 'G20', uniclass: '', epipeda: Object.freeze([]) }),
   Object.freeze({ id: 'F', gramma: 'Η', onoma: 'Περίφραξη', uniformat: 'G20', uniclass: '', epipeda: Object.freeze(['ΠΕΡΙΦΡΑΞΗ']) }),
+  // ΟΜΑΔ-08: προσωρινά έργα, στήνονται πριν από τον φέροντα και φεύγουν· Uniclass 2015, Ss_20.
+  Object.freeze({ id: 'K', gramma: 'Θ', onoma: 'Καλούπια', uniformat: '', uniclass: 'Ss_20', epipeda: Object.freeze([]) }),
   // 3D-ΜΕΣΑ-01: οι χώροι (IfcSpace) από το χωριστό GLB των χώρων (xoroi3d.js)· Uniclass 2015 πίνακας SL (Spaces / locations).
   Object.freeze({ id: 'X', gramma: 'Χ', onoma: 'Χώροι', uniformat: '', uniclass: 'SL',
     epipeda: Object.freeze(['ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', 'ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ', 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']) }),
@@ -92,7 +94,7 @@ export function gnostoEpipedo(ly) {
 /** Ό,τι λέει το πρόθεμα για επίπεδο χωρίς δική του θέση στο OMADES (prothemata_epipedon.js), ή null. */
 export const analysiEpipedou = ly => (gnostoEpipedo(ly) ? null : apoProthema(kanoniko(ly)));
 
-/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'G' | 'E' | 'P' | 'F' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
+/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'G' | 'E' | 'P' | 'F' | 'K' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
 export function omadaEpipedou(ly, ifc) {
   const g = gnostoEpipedo(ly);
   if (g) return THESI.get(g).omada;

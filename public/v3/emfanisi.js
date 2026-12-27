@@ -43,7 +43,7 @@ export function emfanisi(ctx) {
   const PANTA = new THREE.Vector2(1e9, 2e9), lod = { uPx, uLod: { value: new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) } };
   if (ctx.r.lodFinirismatos === false) lod.uLod.value.copy(PANTA);
   const xarti = new THREE.Color(), melani = new THREE.Color(), gkri = new THREE.Color(), akmiXroma = new THREE.Color();
-  let meAkmesTora = true;   // το τελευταίο efarmogi(): φαίνονται οι ακμές; (για ακμές που φτιάχνονται εκτός efarmogi, akmesOrofou)
+  let katastrafike = false, meAkmesTora = true;   // το τελευταίο efarmogi(): φαίνονται οι ακμές; (για ακμές που φτιάχνονται εκτός efarmogi, akmesOrofou)
 
   /**
    * Η γεωμετρία των ακμών ενός ορόφου, από τις τρέχουσες θέσεις. `kratise` = ακμές ανά πλέγμα (Map πλέγμα → {ekdosi, akmes}): όσα δεν
@@ -57,7 +57,9 @@ export function emfanisi(ctx) {
       kratise?.set(o, { ekdosi, akmes });
       return akmes;
     });
-    const ap = enoseAkmes(meri);   // ΜΙΑ ακμή όπου δύο στοιχεία εφάπτονται (akmes.js)
+    return geometriaApo(r, enoseAkmes(meri));   // ΜΙΑ ακμή όπου δύο στοιχεία εφάπτονται (akmes.js)
+  }
+  function geometriaApo(r, ap) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(ap.thesi, 3));
     geo.setAttribute('fid', new THREE.BufferAttribute(ap.fid, 1));
@@ -74,15 +76,73 @@ export function emfanisi(ctx) {
   function ftiaxeAkmes(r) {
     r.ekdosiAkmon = ekdosiOrofou(r);
     r.systimata ??= systimataPlegmaton(r.meshes);   // ΟΜΑΔ-09: στοιχείο → χρώμα δικτύου· κενό στους ορόφους χωρίς δίκτυα
-    r.akmes = new THREE.LineSegments(geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null, systima: r.systimata.size ? uSystima : null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
-    r.akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
-    r.akmes.name = `akmes-${r.id}`; r.akmes.raycast = () => {};
-    r.group.add(r.akmes);
+    valeAkmes(r, neesAkmes(r, geometriaAkmon(r)));
+  }
+  function neesAkmes(r, geometria) {
+    const akmes = new THREE.LineSegments(geometria, meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null, systima: r.systimata.size ? uSystima : null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
+    akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
+    akmes.name = `akmes-${r.id}`; akmes.raycast = () => {};
+    return akmes;
+  }
+  function valeAkmes(r, akmes) { r.akmes = akmes; r.group.add(akmes); }
+  /** Οι shaders που χρειάζεται το πρώτο καρέ με ακμές: των ακμών, και του περάσματος ταυτότητας (akmes_id.js: πλέγματα και στοίβες). */
+  async function shaderAkmon(r, akmes) {
+    if (!ctx.shaderEtoimoi) return;
+    await ctx.shaderEtoimoi(akmes);
+    const { yliko, rt } = ctx.idAkmon, aplo = r.meshes.find(o => !o.isInstancedMesh), stoiva = r.meshes.find(o => o.isInstancedMesh);
+    if (aplo) await ctx.shaderEtoimoi(new THREE.Mesh(aplo.geometry, yliko), rt);
+    if (stoiva) await ctx.shaderEtoimoi(new THREE.InstancedMesh(stoiva.geometry, yliko, 0), rt);
   }
 
-  /** Μετά από κίνηση: οι ακμές στη νέα θέση, στο ίδιο αντικείμενο (υλικό και ορατότητα μένουν). true αν άλλαξαν. */
-  function ananeosi(r) {
+  /**
+   * 3D-ΕΛΑΦ-03: οι ακμές του ορόφου από την ουρά του φόντου (akmes_fonto.js): η σελίδα δεν παγώνει, και φαίνονται μόλις είναι έτοιμες. Ένα
+   * αίτημα ανά όροφο. Αν στο μεταξύ κινήθηκε φύλλο ή ρολό, ξαναζητούνται. Μετά την πρώτη κίνηση ταξιδεύουν μόνο τα πλέγματα που κινήθηκαν.
+   */
+  function zitaAkmes(r) {
+    if (r.akmesSeAnamoni) return;
+    const kratise = !!r.akmes; let ekdosi = 0;
+    r.systimata ??= systimataPlegmaton(r.meshes);
+    r.akmesSeAnamoni = ctx.fonto.vale('akmes', genia => {
+      ekdosi = ekdosiOrofou(r);
+      if (r.akmes && r.ekdosiAkmon === ekdosi) return null;   // έγιναν ήδη στο νήμα της σελίδας (akmesTora)
+      if (r.akmesStoFonto?.genia !== genia) r.akmesStoFonto = { genia, ekdoseis: new Map() };
+      const { ekdoseis } = r.akmesStoFonto;
+      const meri = r.meshes.map(o => {
+        const e = ekdosiKinisis(o);
+        if (kratise && ekdoseis.get(o) === e) return null;
+        if (kratise) ekdoseis.set(o, e);
+        const s = simeiaKosmou(o);
+        // αντίγραφα: οι πίνακες φεύγουν στον worker· η ανάλυση των καμπυλών είναι κοινή με την ομαλή σκίαση
+        return { ...s, deiktes: s.deiktes.slice(), maska: o.isInstancedMesh ? undefined : cacheKampylon(o.geometry).maska?.slice() ?? cacheKampylon(o.geometry).maska };
+      });
+      return { orofos: r.id, meri, kratise };
+    }).then(async x => {
+      let nees = null;
+      if (x && !r.akmes && !katastrafike && ctx.FL.get(r.id) === r) await shaderAkmon(r, nees = neesAkmes(r, geometriaApo(r, x.akmes)));
+      if (x) await ctx.iremia?.();   // όχι στη μέση μιας κίνησης: το ανέβασμα στην κάρτα θα έριχνε τα καρέ
+      r.akmesSeAnamoni = null;
+      if (!x || katastrafike || ctx.FL.get(r.id) !== r) { nees?.geometry.dispose(); nees?.material.dispose(); return; }
+      x.maskes.forEach((m, i) => { const o = r.meshes[i]; if (m !== undefined && !o.isInstancedMesh) { const c = cacheKampylon(o.geometry); if (c.maska === undefined) c.maska = m; } });
+      if (r.akmes) {   // υπήρχαν, ή τις έφτιαξε στο μεταξύ ένα στιγμιότυπο (akmesTora)
+        const palia = r.akmes.geometry; r.akmes.geometry = nees?.geometry ?? geometriaApo(r, x.akmes);
+        palia.dispose(); nees?.material.dispose();
+      } else valeAkmes(r, nees);
+      r.ekdosiAkmon = ekdosi;
+      efarmogi();
+      if (ekdosiOrofou(r) !== ekdosi) (ctx.otanIremei ?? (f => f()))(() => ananeosi(r));   // κινήθηκε κάτι όσο υπολογίζονταν
+    }).catch(e => {
+      r.akmesSeAnamoni = null; r.akmesStoFonto = null;
+      if (katastrafike || ctx.FL.get(r.id) !== r) return;
+      console.warn('[v3] ακμές ορόφου', r.id, e?.message || e);
+      if (r.akmes) ananeosi(r, true); else ftiaxeAkmes(r);
+      efarmogi();
+    });
+  }
+
+  /** Μετά από κίνηση: οι ακμές στη νέα θέση, στο ίδιο αντικείμενο (υλικό και ορατότητα μένουν). true αν άλλαξαν τώρα· από το φόντο έρχονται μετά. */
+  function ananeosi(r, tora = false) {
     if (!r.akmes || r.ekdosiAkmon === ekdosiOrofou(r)) return false;
+    if (ctx.fonto && !tora) { zitaAkmes(r); return false; }
     r.ekdosiAkmon = ekdosiOrofou(r);
     r.akmesPlegmaton ??= new Map();   // μόνο σε όροφο όπου κινήθηκε κάτι: αλλού δεν πιάνει μνήμη
     const palia = r.akmes.geometry;
@@ -126,9 +186,16 @@ export function emfanisi(ctx) {
 
   function efarmogi() {
     const xray = tropos === 'xray', syrma = tropos === 'syrma', real = tropos === 'realistiki', apomonosi = ctx.oratotita.apomonosi, diafanes = xray && !apomonosi;
+    // ακμές που λείπουν: από την ουρά του φόντου, αλλιώς εδώ (3D-ΕΛΑΦ-03)
     // Σε αργό υπολογιστή (apodosi.js) οι ακμές σβήνουν όσο κινείται η εικόνα. Οι «κρυμμένες γραμμές» δείχνουν τότε σκιασμένο
     // χαρτί, αλλιώς θα έμενε κενή οθόνη· στο συρματόπλεγμα οι ακμές μένουν, γιατί δεν υπάρχει τίποτα άλλο.
-    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes)), leitourgia = tropos !== 'grammes' ? 0 : meAkmes ? 1 : 2;
+    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes));
+    let leipoun = false;   // όροφος που φαίνεται και περιμένει τις ακμές του: οι «κρυμμένες γραμμές» και το συρματόπλεγμα δείχνουν ακόμη όψεις
+    if (meAkmes) for (const r of ctx.FL.values()) {
+      if (!r.kat || r.akmes) continue;
+      if (ctx.fonto) { zitaAkmes(r); if (r.group.visible) leipoun = true; } else ftiaxeAkmes(r);
+    }
+    const leitourgia = tropos !== 'grammes' ? 0 : meAkmes && !leipoun ? 1 : 2;
     // ρεαλιστική: δικό της υλικό ανά πλέγμα (realistiki.js)· στις άλλες, το υλικό της σκιασμένης. Η πλευρά (τομή) ακολουθεί.
     if (real && !ctx.realistiki) ctx.realistiki = realistiki(ctx);
     for (const r of ctx.FL.values()) {
@@ -154,12 +221,11 @@ export function emfanisi(ctx) {
       if (!r.kat) continue;
       for (const o of r.meshes) {
         const tzami = o.userData.tzami;
-        o.material.visible = !syrma;   // όχι o.visible: το κλικ βρίσκει τα στοιχεία και στο συρματόπλεγμα
+        o.material.visible = !(syrma && r.akmes);   // όχι o.visible: το κλικ βρίσκει τα στοιχεία και στο συρματόπλεγμα
         if (diafanes) diafaneia(o.material, true, tzami ? XRAY.tzami : XRAY.epifaneia, false, true);
         else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, styl ? styl.tzami.adiafaneia : ADIAFANEIA_TZAMIOU, false);
         else diafaneia(o.material, false, 1, true);
       }
-      if (meAkmes && !r.akmes) ftiaxeAkmes(r);
       if (r.akmes) { r.akmes.visible = meAkmes; r.akmes.material.color.copy(akmiXroma); r.akmes.material.opacity = diafanes ? XRAY.akmi : styl ? styl.akmes.adiafaneia : 1; }
       if (xray && apomonosi && !r.fantasmata) ftiaxeFantasmata(r);
       for (const m of r.fantasmata || []) {
@@ -188,13 +254,25 @@ export function emfanisi(ctx) {
     uniforms, efarmogi, thema, prinTiSxediasi, lod, pleyres, ananeosi,
     /**
      * 3D-ΟΡΟΦ-02: η γεωμετρία των ακμών του ορόφου (ΙΔΙΕΣ με της προβολής, μία φορά ανά όροφο), και για όροφο που δεν
-     * φαίνεται: τα φαντάσματα (fantasmata.js) τη μοιράζονται, δεν ξαναϋπολογίζουν. null αν ο όροφος δεν έχει φορτωθεί.
+     * φαίνεται: τα φαντάσματα (fantasmata.js) τη μοιράζονται, δεν ξαναϋπολογίζουν. null αν ο όροφος δεν έχει φορτωθεί, ή αν οι ακμές του
+     * υπολογίζονται ακόμη στο φόντο (νέο καρέ μόλις έρθουν).
      */
     akmesOrofou(r) {
       if (!r?.kat) return null;
+      if (!r.akmes && ctx.fonto) { zitaAkmes(r); return null; }
       if (!r.akmes) { ftiaxeAkmes(r); r.akmes.visible = meAkmesTora; r.akmes.material.opacity = this.diafanes ? XRAY.akmi : 1; }
       return r.akmes.geometry;
     },
+    /** Οι ακμές όσων φαίνονται, ΤΩΡΑ, στο νήμα της σελίδας: για στιγμιότυπο, που δεν περιμένει. Έτοιμες = δεν κάνει τίποτα. */
+    akmesTora() {
+      if (!meAkmesTora) return;
+      let nees = false;
+      for (const r of ctx.FL.values()) if (r.kat && r.group.visible) { if (!r.akmes) { ftiaxeAkmes(r); nees = true; } else if (ananeosi(r, true)) nees = true; }
+      if (nees) efarmogi();
+    },
+    /** Λύνεται όταν δεν περιμένει κανένας όροφος ακμές από το φόντο. */
+    async akmesEtoimes() { for (let p; (p = [...ctx.FL.values()].map(r => r.akmesSeAnamoni).filter(Boolean)).length;) await Promise.all(p); return true; },
+    katastrofi() { katastrafike = true; },
     /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και το φάντασμά του, αν υπάρχει, με το ομαλό υλικό. */
     omalo(r, o) {
       const f = r.fantasmata?.find(m => m.userData.apo === o);

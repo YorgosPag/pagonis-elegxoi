@@ -93,7 +93,9 @@ export function gemisma(ctx) {
   /** Τα κουτιά όπως τα βλέπει και η επιλογή (koutia_thesis.js): στοίβες και όσα κινήθηκαν στην τρέχουσα θέση τους. */
   const koutiaTora = rec => koutiaOrofou(rec).map(b => (b ? seBox3(b) : null));
 
-  /** Μία φορά ανά όροφο, στη φόρτωση. */
+  /**
+   * Το αντίγραφο του ορόφου για την τομή. 3D-ΕΛΑΦ-03: το ζητά η kommena, στην πρώτη τομή που κόβει κάτι σε αυτόν· στο άνοιγμα δεν φτιάχνεται.
+   */
   function vale(rec) {
     const tr = trigonaOrofou(rec), { geo } = tr, omada = new THREE.Group();
     for (const side of [THREE.BackSide, THREE.FrontSide]) { const m = new THREE.Mesh(geo, yliko(rec.kat, side)); m.frustumCulled = false; omada.add(m); }
@@ -104,6 +106,14 @@ export function gemisma(ctx) {
     };
     perigramma.vale(rec);
     lista.push(rec);
+  }
+
+  // όροφος χωρίς αντίγραφο → {epipeda, ekdosi}: η τρέχουσα τομή, που δεν κόβει τίποτα σε αυτόν
+  const epipedaXoris = new WeakMap();
+  /** Κόβουν τα επίπεδα κάποιο στοιχείο του ορόφου; Ίδιος κανόνας με την kommena, μόνο από τα κουτιά. */
+  function kovetai(rec, epipeda) {
+    const koutia = koutiaTora(rec);
+    return rec.meshes.some(o => !o.userData.tzami && (o.userData.ids ?? [null]).some(id => !koutia[id] || pocheOrato(koutia[id], epipeda)));
   }
 
   /** Τα τρίγωνα στις τρέχουσες θέσεις, μετά από κίνηση. Μαζί και τα κουτιά: το bb του μοντέλου είναι κλειστό. */
@@ -118,7 +128,8 @@ export function gemisma(ctx) {
 
   /** Τέλος κίνησης: με ενεργή τομή ξαναφτιάχνονται τώρα το γέμισμα και το περίγραμμα· χωρίς τομή, στην επόμενη (kommena). true αν άλλαξαν. */
   function ananeosi(rec) {
-    const g = rec.gemisma;
+    const g = rec.gemisma, e = epipedaXoris.get(rec);
+    if (!g && e?.epipeda.length && e.ekdosi !== ekdosiOrofou(rec)) { kommena(rec, e.epipeda); return !!rec.gemisma; }   // κινήθηκε, και ίσως μπήκε στην τομή
     if (!g?.epipeda.length || g.ekdosi === ekdosiOrofou(rec)) return false;
     kommena(rec, g.epipeda);
     return true;
@@ -129,8 +140,12 @@ export function gemisma(ctx) {
    * Σειρά δεικτών: ενιαίο χρώμα → [όλα τα βαριά, όλα τα ελαφριά]· χρώμα υλικού → ανά χρώμα [βαριά, ελαφριά] (xromataKommenon).
    */
   function kommena(rec, epipeda) {
+    if (!rec.gemisma) {
+      epipedaXoris.set(rec, { epipeda, ekdosi: ekdosiOrofou(rec) });
+      if (!epipeda.length || !rec.kat || !kovetai(rec, epipeda)) return;
+      epipedaXoris.delete(rec); vale(rec);
+    }
     const g = rec.gemisma;
-    if (!g) return;
     if (epipeda.length && g.ekdosi !== ekdosiOrofou(rec)) freskare(rec);
     g.epipeda = epipeda;
     const kovei = id => (g.koutia[id] ? pocheOrato(g.koutia[id], epipeda) : epipeda.length > 0);

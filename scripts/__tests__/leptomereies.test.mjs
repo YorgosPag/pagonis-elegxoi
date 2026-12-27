@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron, titlosLeptomereias } from '../../public/leptomereies.js';
 import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, elegxosKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
-import { kataKodiko, kleistesOmades, omades, omadesAna, OMADES_ANA, plithos } from '../../public/leptomereies-omades.js';
+import { kataKodiko, kleistesOmades, omades, omadesAna, OMADES_ANA, plithos, ypoomades } from '../../public/leptomereies-omades.js';
 import { DPI_MEGISTO, megethosEikonas, ORIO_PIXEL } from '../../public/leptomereies-pdf.js';
 import { KATASTASEIS_FYLLOU, KATASTASEIS_MONTELOU, elegxosMontelou, katastasiFyllou, keimenaSimansis, meSimansi } from '../../public/leptomereies-simansi.js';
 import { ENTOLES_SXEDION, simataKataskevis } from '../../public/sxedia.js';
@@ -23,7 +23,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><text>Λεπτομέρεια δοκιμής</text></svg>';
 const IFC = { a: 'a'.repeat(64), b: 'b'.repeat(64), palio: '0'.repeat(64) };
 const kataskevi = (alla = {}) => ({ synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: ['1', '2'], thesi: 'εξωτερικός τοίχος, άξονας 3',
-  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, sto3d: [], ...alla });
+  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, sto3d: [], katoikia: null, meli: [], ...alla });
 const lept = (id, k = {}, alla = {}) => ({ id, eidos: EIDOS_KATASKEVIS, kodikos: `DOK-${id}`, onoma: `Δοκιμή ${id}`, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: null, arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: kataskevi(k), ...alla });
 const leipei = (id, k = {}) => lept(id, { montela: [], thesi: null, apotypoma: null, ...k }, { katastasi: 'leipei', anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null });
@@ -410,11 +410,32 @@ function stiseLista(sxedia, search = '?ergo=x', apothiki = pseytikiApothiki()) {
 }
 const pseytikiApothiki = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; };
 
-test('καλούπια: δική τους ομάδα, αμέσως μετά το σκυρόδεμα, και ο έλεγχος δέχεται την κατηγορία', () => {
-  const s = [lept('k1', { synergeia: ['mpeta'], katigoria: 'kaloupia' }), lept('m1', { synergeia: ['mpeta'], katigoria: 'mpeta' })];
+test('φύλλο οπλισμού: τα μέλη που δείχνει περνούν όπως είναι, λάθος λίστα σβήνει μόνο το πεδίο', () => {
+  const me = (meli, alla) => elegxosIndex({ v: 1, sxedia: [lept('o1', { synergeia: ['mpeta'], katigoria: 'oplismos', meli }, alla)] });
+  assert.deepEqual(me(['T1.Κ91.0', 'T1.Κ92.0']).sxedia[0].kataskevi.meli, ['T1.Κ91.0', 'T1.Κ92.0']);
+  for (const kako of ['T1.Κ91.0', ['T1.Κ91.0', 'T1.Κ91.0'], ['με κενό'], [''], [7], ['x'.repeat(81)]]) {
+    const r = me(kako); assert.match(r.lathi.join(), /kataskevi\.meli/); assert.deepEqual([r.sxima, r.sxedia[0].kataskevi.meli], [[], []]);
+  }
+});
+
+test('οπλισμός και καλούπια: δική τους ομάδα, αμέσως μετά το σκυρόδεμα, και ο έλεγχος δέχεται την κατηγορία', () => {
+  const s = [lept('k1', { synergeia: ['mpeta'], katigoria: 'kaloupia' }), lept('o1', { synergeia: ['mpeta'], katigoria: 'oplismos' }), lept('m1', { synergeia: ['mpeta'], katigoria: 'mpeta' })];
   const lathi = []; s.forEach(x => elegxosKataskevis(x, l => lathi.push(l))); assert.deepEqual(lathi, []);
   const F = FILTRA.find(f => f.kleidi === 'katigoria');
-  assert.deepEqual(omades(s, F, timesFiltron(s).katigoria, new Set()).map(o => [o.titlos, o.sxedia.map(x => x.id).join()]), [[KATIGORIES.mpeta, 'm1'], ['Καλούπια με ξύλο', 'k1']]);
+  assert.deepEqual(omades(s, F, timesFiltron(s).katigoria, new Set()).map(o => [o.titlos, o.sxedia.map(x => x.id).join()]), [[KATIGORIES.mpeta, 'm1'], ['Οπλισμός', 'o1'], ['Καλούπια με ξύλο', 'k1']]);
+});
+
+test('φύλλα ανά κατοικία: κτίριο και όροφος μέσα στην κατηγορία, οι κατοικίες στη σειρά, και χωρίς το πεδίο τίποτα δεν αλλάζει', () => {
+  const f = (id, ktiria, orofoi, katoikia) => lept(id, { katigoria: 'endodapedia', synergeia: ['ydraylikos'], ktiria, orofoi, montela: ktiria.map(ktirio => ({ ktirio, arxeio: `dokimi-${ktirio}.ifc`, sha256: IFC.a })), ...(katoikia !== undefined && { katoikia }) }, { onoma: `φύλλο ${id}` });
+  const S = [f('b2', ['Β'], ['2'], 'Β-2.01'), f('a10', ['Α'], ['1'], 'Α-1.10'), f('a2', ['Α'], ['1'], 'Α-1.2'), f('mez', ['Α'], ['5', '4'], 'Α-4.01'), f('or', ['Α'], ['1']), f('pin', ['Α'], [], null), f('ola', ['Α', 'Β'], [])];
+  const { sxedia, lathi } = elegxosIndex({ v: 1, sxedia: S });
+  assert.deepEqual([lathi, sxedia.map(s => s.kataskevi.katoikia)], [[], ['Β-2.01', 'Α-1.10', 'Α-1.2', 'Α-4.01', null, null, null]]);
+  const seira = (a, b) => (a === 'st') - (b === 'st') || Number(a) - Number(b), y = l => ypoomades(l, seira, onomaOrofou).map(o => [o.titlos, o.sxedia.map(s => s.id).join()]);
+  assert.deepEqual(y(sxedia), [['Όλα τα κτίρια, όλοι οι όροφοι', 'ola'], ['Κτίριο Α, όλοι οι όροφοι', 'pin'], ['Κτίριο Α, 1ος όροφος', 'or,a2,a10'], ['Κτίριο Α, 4ος όροφος', 'mez'], ['Κτίριο Β, 2ος όροφος', 'b2']]);
+  assert.deepEqual(y(sxedia.slice(4)), [[null, 'or,pin,ola']]);
+  for (const katoikia of ['', 5, ['Α'], 'Α'.repeat(21)]) assert.match(elegxosIndex({ v: 1, sxedia: [f('x', ['Α'], ['1'], katoikia)] }).lathi.join(), /katoikia/);
+  assert.deepEqual(filtrarismena(sxedia, filtraApo('?f_q=1.10', timesFiltron(sxedia))).map(s => s.id), ['a10'], 'η αναζήτηση βρίσκει την κατοικία');
+  const l = stiseLista(sxedia); assert.equal(ola(l.riza).filter(e => e.tagName === 'h3').map(e => e.textContent).at(-1), 'Κτίριο Β, 2ος όροφος');
 });
 
 test('ομάδες: κατά αριθμό φύλλου, με τα φύλλα ανά κτίριο μαζί· το πλήθος λέει και πόσα λείπουν', () => {
