@@ -26,7 +26,7 @@ const i = f => v => v === null || f(v);
 const antikeimeno = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 const ena = o => v => typeof v === 'string' && Object.hasOwn(o, v);
 /** Τιμή παραμέτρου: αριθμός, κείμενο, ή πίνακας έως δύο επιπέδων (π.χ. συντελεστής ορόφου ανά εμπορικότητα). */
-const timi = (v, vathos = 2) => arithmos(v) || keimeno(v) || logiko(v) || (vathos > 0 && antikeimeno(v) && Object.values(v).every(x => timi(x, vathos - 1)));
+const timi = (v, foliasma = 2) => arithmos(v) || keimeno(v) || logiko(v) || (foliasma > 0 && antikeimeno(v) && Object.values(v).every(x => timi(x, foliasma - 1)));
 
 const EVRIMA = { eidos: ena(EIDI_EVRIMATON), antikeimeno: keimeno, pedio: keimeno, keimeno };
 const PARAMETROS = { timi: v => timi(v), pigi: keimeno, perigrafi: keimeno, allaxe: logiko };

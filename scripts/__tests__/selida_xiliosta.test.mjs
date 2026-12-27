@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { FANTASTIKA as F } from './xiliosta_fantastika.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
 const HTML = readFileSync(`${PUBLIC}/xiliosta.html`, 'utf8');
-const F = JSON.parse(readFileSync(new URL('xiliosta_fantastika.json', import.meta.url), 'utf8'));
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const eggrafi = r => { const json = JSON.stringify(r); return { sha: createHash('sha256').update(json).digest('hex'), json, anevike: '2026-01-31T10:00:00.000Z' }; };
 

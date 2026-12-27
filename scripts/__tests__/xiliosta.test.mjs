@@ -15,10 +15,10 @@ import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { ENTOLES_XILIOSTON, EPILOGES, csv, grafi, kefalida, keliCsv, leptomereies, pinakesEpilogis, provoli, stiles, vimata, xorisPigi } from '../../public/xiliosta.js';
 import { KATASTASEIS, ORIO_JSON, SIMANSI, diavaseApotelesma, elegxoi, lathiSximatos } from '../../public/xiliosta-koina.js';
 import { etoimase, idia } from '../xiliosta.mjs';
+import { FANTASTIKA as F } from './xiliosta_fantastika.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const ana = p => readFileSync(join(REPO, p), 'utf8');
-const F = JSON.parse(ana('scripts/__tests__/xiliosta_fantastika.json'));
 const me = (onoma, f) => { const r = structuredClone(F[onoma]); f(r); return r; };
 const P = (r, k) => r.pinakes.find(p => p.kodikos === k);
 const META = { ekdosi: 'abc123', anevike: '27/12/26, 10:00' };
