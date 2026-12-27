@@ -1,6 +1,8 @@
 // Σελίδα «Σχέδια άδειας»: η λίστα (κατάλογος ελέγχου της άδειας), τα στοιχεία του σχεδίου και η εκτύπωση του φύλλου.
 // Τα κομμάτια (γραμμή λίστας, σήμα, στοιχεία, εκτύπωση) τα χρησιμοποιεί και η σελίδα «Λεπτομέρειες» (leptomereies.js).
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από το ευρετήριο γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
+import { KATASTASEIS_KATASKEVIS, katastasiKataskevis } from './leptomereies-koina.js';
+import { KATASTASEIS_MONTELOU } from './leptomereies-simansi.js';
 import { KATASTASEIS, metrisi, omades, tisAdeias } from './sxedia-koina.js';
 
 /**
@@ -28,6 +30,15 @@ export const imerominia = s => (s ? s.split('-').reverse().join('/') : '');
 
 /** Σήμα κατάστασης από { etiketa, sima }. */
 export const sima = (doc, k) => st(doc, 'span', `k-sima k-sima--${k.sima}`, k.etiketa);
+
+/**
+ * Τα σήματα ενός σχεδίου για συνεργείο: η κατάστασή του πάντα· το μοντέλο όταν είναι γνωστό και υπάρχει κάτι να προσέξει κανείς
+ * (olokliro: και όταν όλα είναι εντάξει).
+ */
+export const simataKataskevis = (doc, s, montelo, olokliro) => [
+  sima(doc, KATASTASEIS_KATASKEVIS[katastasiKataskevis(s)]),
+  ...(s.arxeio && montelo && (olokliro || montelo === 'allaxe') ? [sima(doc, KATASTASEIS_MONTELOU[montelo])] : []),
+];
 
 /** Τα στοιχεία ενός σχεδίου ως ζεύγη [ετικέτα, τιμή], μόνο όσα υπάρχουν. */
 export const stoixeia = s => [
@@ -95,12 +106,12 @@ export function lista(riza, sxedia, { href, otanEpilogi }) {
   };
 }
 
-/** Ο τίτλος και τα στοιχεία του ανοιχτού σχεδίου, πάνω από το φύλλο. */
-export function titlosSxediou(riza, s) {
+/** Ο τίτλος και τα στοιχεία του ανοιχτού σχεδίου, πάνω από το φύλλο. Όσα δίνονται και σε συνεργεία λένε και εδώ αν επιτρέπεται. */
+export function titlosSxediou(riza, s, montelo = null) {
   const doc = riza.ownerDocument;
   if (!s) { riza.replaceChildren(); return; }
   const h = st(doc, 'h1', null, `${s.kodikos} · ${s.onoma}`);
-  riza.replaceChildren(h, sima(doc, KATASTASEIS[s.katastasi]), lexiko(doc, stoixeia(s)));
+  riza.replaceChildren(h, sima(doc, KATASTASEIS[s.katastasi]), ...(s.kataskevi ? simataKataskevis(doc, s, montelo, true) : []), lexiko(doc, stoixeia(s)));
 }
 
 /**

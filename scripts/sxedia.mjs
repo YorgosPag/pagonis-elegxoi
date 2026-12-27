@@ -1,14 +1,18 @@
 // Ανέβασμα των σχεδίων της άδειας και των λεπτομερειών για τα συνεργεία:  node scripts/sxedia.mjs <ergo>
 // Μόνο έλεγχος, χωρίς καμία σύνδεση:  node scripts/sxedia.mjs <ergo> --elegxos
+// Ο ίδιος έλεγχος και απέναντι στη βάση, χωρίς εγγραφή:  node scripts/sxedia.mjs <ergo> --elegxos-vasis
 // Από τον φάκελο των σχεδίων ("sxedia" στο config.json): sxedia_index.json (σχήμα: public/sxedia-koina.js) και τα .svg του.
 //   /sxedia/<έργο>/index = { sha: <sha256 του κειμένου>, json: <το ευρετήριο ως κείμενο> }
 //   /sxedia/<έργο>/<id>  = { sha: <sha256 του αρχείου>, svg: <το SVG ως κείμενο> }      (όσα δεν είναι «leipei»)
 // Το sha256 και το μέγεθος κάθε αρχείου πρέπει να είναι αυτά του ευρετηρίου. Μία εγγραφή για όλο το έργο (ή όλα ή τίποτα),
 // μετά ανάγνωση πίσω και σύγκριση με τα τοπικά. SVG με script ή εξωτερικές αναφορές δεν ανεβαίνει.
+// Η εγγραφή αντικαθιστά ΟΛΑ τα σχέδια του έργου, και η άδεια βγαίνει χωριστά από τις λεπτομέρειες: πριν γράψει διαβάζει το ζωντανό
+// ευρετήριο και σταματά αν χάνεται σχέδιο για συνεργείο ή έγκρισή του. Ρητά, όταν αυτό είναι το ζητούμενο:  --afairesi-leptomereion
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { aitiaArnisisKataskevis, katastasiKataskevis } from '../public/leptomereies-koina.js';
 import { KLEIDI_INDEX, ORIO_INDEX, ORIO_SVG, aitiaArnisisSvg, diastaseisSvg, elegxosIndex, metrisi, tisAdeias, tisKataskevis } from '../public/sxedia-koina.js';
 import { INDEX_SXEDION, arxeiaSxedion, fakelosSxedion, firebase, kyrio, mePrososrino } from './koina.mjs';
 
@@ -47,6 +51,8 @@ export function etoimase(fakelos, { orioSynolou = ORIO_SYNOLOU } = {}) {
     const svg = keimenoUtf8(bytes, s.arxeio), aitia = aitiaArnisisSvg(svg);
     if (aitia) { lathi.push(`${s.arxeio}: ${aitia}`); continue; }
     if (s.kataskevi && !diastaseisSvg(svg).mm) { lathi.push(`${s.arxeio}: σχέδιο για συνεργείο θέλει width και height σε χιλιοστά`); continue; }
+    const aitiaK = s.kataskevi ? aitiaArnisisKataskevis(svg, s) : null;
+    if (aitiaK) { lathi.push(`${s.arxeio}: ${aitiaK}`); continue; }
     dedomena[s.id] = { sha, svg };
   }
   if (synolo > orioSynolou) lathi.push(`όλα τα σχέδια μαζί: ${synolo} bytes, πάνω από το όριο ${orioSynolou}`);
@@ -65,12 +71,45 @@ export function diafores(dedomena, piso) {
   return d;
 }
 
+/**
+ * Τι θα έχαναν τα συνεργεία αν το νέο ευρετήριο αντικαθιστούσε το ζωντανό: σχέδια με kataskevi που λείπουν ή έγιναν μόνο της άδειας,
+ * σχέδια που έμειναν χωρίς φύλλο, εγκρίσεις που δεν υπάρχουν πια. → λίστα κειμένων, κενή όταν δεν χάνεται τίποτα.
+ */
+export function xamenaKataskevis(zontana, nea) {
+  const kataId = new Map(nea.map(s => [s.id, s]));
+  return zontana.filter(s => s?.kataskevi).flatMap(palio => {
+    const neo = kataId.get(palio.id), onoma = `${palio.kodikos} «${palio.onoma}»`;
+    if (!neo?.kataskevi) return [`${onoma}: ${neo ? 'δεν είναι πια σχέδιο για συνεργείο' : 'λείπει από το νέο ευρετήριο'}`];
+    if (palio.arxeio && !neo.arxeio) return [`${onoma}: έμεινε χωρίς φύλλο`];
+    return katastasiKataskevis(palio) === 'egkrithike' && katastasiKataskevis(neo) !== 'egkrithike' ? [`${onoma}: χάνεται η έγκριση για κατασκευή`] : [];
+  });
+}
+
+/** Διαβάζει το ζωντανό ευρετήριο και σταματά αν χάνεται κάτι. Ευρετήριο που δεν διαβάζεται: δεν ξέρουμε τι χάνεται, άρα σταματά κι αυτό. */
+function elegxosZontanou(ergo, sxedia) {
+  const zontano = mePrososrino(f => {
+    const kato = join(f, 'index.json');
+    firebase(['database:get', `/sxedia/${ergo}/${KLEIDI_INDEX}`, '--output', kato]);
+    return JSON.parse(readFileSync(kato, 'utf8'));
+  });
+  if (zontano === null) return;   // πρώτο ανέβασμα του έργου
+  let xamena;
+  try { xamena = xamenaKataskevis(JSON.parse(zontano.json).sxedia, sxedia); } catch (e) { xamena = [`το ζωντανό ευρετήριο δεν διαβάζεται (${e.message})`]; }
+  if (xamena.length) {
+    throw new Error(`Δεν ανέβηκε τίποτα. Από τις «Λεπτομέρειες» θα χάνονταν ${xamena.length}: ${xamena.join(' · ')}. `
+      + `Αν αυτό είναι το ζητούμενο: node scripts/sxedia.mjs ${ergo} --afairesi-leptomereion`);
+  }
+}
+
+const EPILOGES = ['--elegxos', '--elegxos-vasis', '--afairesi-leptomereion'];
+
 function main([ergo, epilogi]) {
-  if (epilogi && epilogi !== '--elegxos') throw new Error(`Άγνωστη επιλογή: ${epilogi}`);
-  const monoElegxos = epilogi === '--elegxos';
+  if (epilogi && !EPILOGES.includes(epilogi)) throw new Error(`Άγνωστη επιλογή: ${epilogi}`);
+  const monoElegxos = epilogi === '--elegxos' || epilogi === '--elegxos-vasis';
   const fakelos = fakelosSxedion(ergo);
   if (!fakelos) throw new Error(`Το έργο «${ergo}» δεν έχει "sxedia" στο config.json`);
   const { sxedia, dedomena, perissa } = etoimase(fakelos);
+  if (epilogi === '--elegxos-vasis' || !epilogi) elegxosZontanou(ergo, sxedia);
 
   const piso = mePrososrino(f => {
     const pano = join(f, 'pano.json');

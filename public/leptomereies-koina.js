@@ -41,6 +41,7 @@ export const KATIGORIES = Object.freeze({
 /** Τι γράφει πάνω του κάθε σχέδιο: ετικέτα και κλάση σήματος (.k-sima, κείμενο και σύμβολο, ποτέ μόνο χρώμα). */
 export const KATASTASEIS_KATASKEVIS = Object.freeze({
   egkrithike: Object.freeze({ etiketa: 'ΕΓΚΡΙΘΗΚΕ ΓΙΑ ΚΑΤΑΣΚΕΥΗ', sima: 'ok' }),
+  pros_egkrisi: Object.freeze({ etiketa: 'ΠΡΟΣ ΕΓΚΡΙΣΗ, δεν δόθηκε ακόμη για κατασκευή', sima: 'prosoxi' }),
   proxeiro: Object.freeze({ etiketa: 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', sima: 'prosoxi' }),
   leipei: Object.freeze({ etiketa: 'Λείπει', sima: 'sfalma' }),
 });
@@ -52,12 +53,36 @@ const SYMVATIKI = /^C\d{2}$/;
 const keimeno = (v, megisto) => typeof v === 'string' && v.trim() !== '' && v.length <= megisto;
 const lista = (v, egkyro) => Array.isArray(v) && v.every(egkyro) && new Set(v).size === v.length;
 
-/** Υπάρχει σχέδιο; Τότε εγκρίθηκε ή είναι πρόχειρο. Χωρίς έγκυρη έγκριση στο ευρετήριο είναι ΠΑΝΤΑ πρόχειρο. */
-export const katastasiKataskevis = s => (!s.arxeio ? 'leipei' : s.kataskevi?.egkrisi?.sha256 === s.sha256 ? 'egkrithike' : 'proxeiro');
+/** «2026-01-31»: σωστή μορφή ΚΑΙ ημέρα που υπάρχει. */
+export function egkyriImerominia(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/**
+ * Η κατάσταση ενός σχεδίου για το συνεργείο. «Εγκρίθηκε» ΜΟΝΟ με έγκριση αυτού ακριβώς του φύλλου (sha256). Αναθεώρηση C.. χωρίς
+ * έγκριση = το τελικό φύλλο που περιμένει τον ιδιοκτήτη: το βλέπει στη σελίδα όπως θα δοθεί, και η έγκριση δεν αλλάζει το αρχείο.
+ */
+export function katastasiKataskevis(s) {
+  if (!s.arxeio) return 'leipei';
+  if (s.kataskevi?.egkrisi?.sha256 === s.sha256) return 'egkrithike';
+  return SYMVATIKI.test(s.anatheorisi ?? '') ? 'pros_egkrisi' : 'proxeiro';
+}
+
+/**
+ * Γιατί ένα SVG δεν γίνεται δεκτό ως φύλλο για συνεργείο (πέρα από το aitiaArnisisSvg), ή null. <style>: οι κανόνες του θα άλλαζαν
+ * και τη σήμανση κατάστασης. «ΠΡΟΧΕΙΡΟ» σε αναθεώρηση C..: μετά την έγκριση το χαρτί θα έλεγε δύο αντίθετα πράγματα.
+ */
+export function aitiaArnisisKataskevis(svg, s) {
+  if (/<(?:[\w-]+:)?style[\s>/]|<\?xml-stylesheet/i.test(svg)) return 'σχέδιο για συνεργείο δεν έχει <style>: οι ιδιότητες γράφονται σε κάθε στοιχείο';
+  if (SYMVATIKI.test(s.anatheorisi ?? '') && /ΠΡΟΧΕΙΡ/.test(svg.replace(/<[^>]*>/g, ''))) return `γράφει «ΠΡΟΧΕΙΡΟ» μέσα στο φύλλο, ενώ η αναθεώρηση είναι ${s.anatheorisi}`;
+  return null;
+}
 
 /**
  * Ελέγχει το `kataskevi` μιας εγγραφής του ευρετηρίου· κάθε λάθος πάει στο lathos(κείμενο). → το πεδίο με όλα τα κλειδιά, ή null.
- * Η έγκριση δένεται με το sha256 του ίδιου του φύλλου: αν το σχέδιο ξαναβγεί, δεν ισχύει για το νέο. Αναθεώρηση C.. ⇔ έγκριση.
+ * Η έγκριση δένεται με το sha256 του ίδιου του φύλλου: αν το σχέδιο ξαναβγεί, δεν ισχύει για το νέο. Έγκριση ⇒ αναθεώρηση C..
  */
 export function elegxosKataskevis(s, lathos) {
   const k = s.kataskevi ?? null;
@@ -79,14 +104,18 @@ export function elegxosKataskevis(s, lathos) {
     lathos(leipei ? 'kataskevi.montela: σχέδιο που λείπει δεν έχει μοντέλο' : 'kataskevi.montela: θέλει το IFC από το οποίο βγήκε το σχέδιο');
   } else if (!montela.every(m => keimeno(m?.ktirio, 20) && keimeno(m?.arxeio, 200) && SHA.test(m?.sha256)) || new Set(montela.map(m => m.ktirio)).size !== montela.length) {
     lathos('kataskevi.montela: κάθε εγγραφή θέλει { ktirio, arxeio, sha256 }, μία ανά κτίριο');
-  } else e.montela = montela.map(({ ktirio, arxeio, sha256 }) => ({ ktirio, arxeio, sha256 }));
+  } else {
+    e.montela = montela.map(({ ktirio, arxeio, sha256 }) => ({ ktirio, arxeio, sha256 }));
+    const xoris = Array.isArray(e.ktiria) && !leipei ? e.ktiria.filter(x => !montela.some(m => m.ktirio === x)) : [];
+    if (xoris.length) lathos(`kataskevi.montela: λείπει το IFC για ${xoris.join(', ')} (κάθε κτίριο του ktiria θέλει το δικό του)`);
+  }
   if (leipei) {
     if (e.egkrisi !== null) lathos('kataskevi.egkrisi: σχέδιο που λείπει δεν εγκρίνεται');
   } else if (e.egkrisi === null) {
-    if (!PROXEIRI.test(s.anatheorisi ?? '')) lathos('anatheorisi: χωρίς έγκριση για κατασκευή θέλει P01, P02, …');
+    if (!PROXEIRI.test(s.anatheorisi ?? '') && !SYMVATIKI.test(s.anatheorisi ?? '')) lathos('anatheorisi: θέλει P01, P02, … (πρόχειρο) ή C01, C02, … (προς έγκριση)');
   } else {
     const { onoma, imerominia, sha256 } = e.egkrisi;
-    if (!keimeno(onoma, 80) || !/^\d{4}-\d{2}-\d{2}$/.test(imerominia ?? '')) lathos('kataskevi.egkrisi: θέλει { onoma, imerominia (ΕΕΕΕ-ΜΜ-ΗΗ), sha256 }');
+    if (!keimeno(onoma, 80) || !egkyriImerominia(imerominia)) lathos('kataskevi.egkrisi: θέλει { onoma, imerominia (ΕΕΕΕ-ΜΜ-ΗΗ), sha256 }');
     if (sha256 !== s.sha256) lathos('kataskevi.egkrisi.sha256: η έγκριση δόθηκε σε άλλο φύλλο, όχι σε αυτό');
     if (!SYMVATIKI.test(s.anatheorisi ?? '')) lathos('anatheorisi: εγκεκριμένο για κατασκευή θέλει C01, C02, …');
     e.egkrisi = { onoma, imerominia, sha256 };

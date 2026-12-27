@@ -4,7 +4,7 @@
 // Ευρετήριο: { v: 1, sxedia: [{ id, eidos, kodikos, onoma, klimaka, katastasi, anatheorisi, imerominia, pigi, nomos,
 //                               arxeio | null, sha256 | null, bytes | null, kataskevi | null }] }
 // Το `kataskevi` το έχουν μόνο όσα δίνονται σε συνεργεία (καρτέλα «Λεπτομέρειες»), βλ. leptomereies-koina.js.
-import { EIDOS_KATASKEVIS, elegxosKataskevis } from './leptomereies-koina.js';
+import { EIDOS_KATASKEVIS, egkyriImerominia, elegxosKataskevis } from './leptomereies-koina.js';
 
 /** Τα είδη σχεδίων της άδειας, με τη σειρά που φαίνονται στη λίστα. */
 export const EIDI = Object.freeze({
@@ -39,12 +39,6 @@ export const egkyroId = id => typeof id === 'string' && SXEDIO_ID.test(id) && id
 const KEIMENA = Object.freeze({
   kodikos: [40, true], onoma: [200, true], klimaka: [20, false], anatheorisi: [20, false], pigi: [500, false], nomos: [500, false],
 });
-
-function egkyriImerominia(s) {
-  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-}
 
 /**
  * Ελέγχει το ευρετήριο. → { sxedia: [εγγραφές με όλα τα πεδία· ό,τι λείπει γίνεται null], lathi: [κείμενα] }.
@@ -120,6 +114,9 @@ export function rizaSvg(keimeno) {
   return riza.exec(keimeno)?.[0] ?? null;
 }
 
+/** Το κλείσιμο της ρίζας, μόνο ως τελευταίο πράγμα του αρχείου: ό,τι μπει πριν από αυτό είναι σίγουρα μέσα στη ρίζα, ποτέ σε σχόλιο. */
+export const TELOS_RIZAS = /<\/svg\s*>\s*$/;
+
 /** Μια ιδιότητα της ετικέτας ρίζας, ή ''. */
 function idiotitaRizas(riza, k) {
   const m = new RegExp(`\\s${k}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(riza);
@@ -161,6 +158,7 @@ export function aitiaArnisisSvg(keimeno) {
   if (!riza) return 'δεν είναι SVG (η ρίζα δεν είναι <svg>, ή έχει DOCTYPE με δικούς του ορισμούς)';
   if (!/\sxmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(riza)) return 'λείπει το xmlns του SVG: δεν θα φαινόταν ως εικόνα';
   if (!diastaseisSvg(keimeno)) return 'λείπουν οι διαστάσεις (width και height, ή viewBox)';
+  if (!(riza.endsWith('/>') ? keimeno.trimEnd().endsWith(riza) : TELOS_RIZAS.test(keimeno))) return 'έχει περιεχόμενο μετά το τέλος του <svg>';
   if (/<(?:[\w-]+:)?script[\s>/]/i.test(keimeno)) return 'περιέχει script';
   if (/<(?:[\w-]+:)?foreignObject[\s>/]/i.test(keimeno)) return 'περιέχει foreignObject';
   if (/<[^<>]*\son[a-z]+\s*=/i.test(keimeno) || /=\s*["']\s*javascript:/i.test(keimeno)) return 'περιέχει κώδικα σε ιδιότητα (on…= ή javascript:)';

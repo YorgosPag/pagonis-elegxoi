@@ -1,13 +1,11 @@
 // Σελίδα «Λεπτομέρειες»: τα κατασκευαστικά σχέδια ανά συνεργείο, με φίλτρα και αναζήτηση. Ο προβολέας, η φόρτωση και οι
 // γραμμές της λίστας είναι των «Σχεδίων άδειας» (sxedia-fortotis.js, sxedia.js)· εδώ μόνο ό,τι διαφέρει.
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML. Καμία καθολική μεταβλητή.
-import { KATASTASEIS_KATASKEVIS, KATIGORIES, SYNERGEIA, katastasiKataskevis } from './leptomereies-koina.js';
+import { KATIGORIES, SYNERGEIA, katastasiKataskevis } from './leptomereies-koina.js';
 import { pdfFyllou } from './leptomereies-pdf.js';
-import { KATASTASEIS_MONTELOU, meSimansi } from './leptomereies-simansi.js';
-import { ENTOLES_SXEDION, grammi, imerominia, lexiko, sima, st } from './sxedia.js';
+import { ENTOLES_SXEDION, grammi, imerominia, lexiko, simataKataskevis, st } from './sxedia.js';
 import { tisKataskevis } from './sxedia-koina.js';
 import { kanonikopoiisi } from './v3/lista_akiniton.js';
-import { pigiKtiriou } from './v3/stroseis_meletis.js';
 
 const { compare } = new Intl.Collator('el', { numeric: true });
 
@@ -64,16 +62,6 @@ export function filtrarismena(sxedia, F) {
   }) && (!lexeis.length || (k => lexeis.every(l => k.includes(l)))(keimenoAnazitisis(s))));
 }
 
-/**
- * Βγήκε το σχέδιο από το μοντέλο που ισχύει τώρα; Σύγκριση sha256 ανά κτίριο με το pigi.ktiria του 3D (ADR-0026).
- * → 'idio' | 'allaxe' (έστω ένα άλλο IFC) | 'agnosto' (κτίριο εκτός ευρετηρίου ή το ευρετήριο δεν διαβάστηκε). Ποτέ «ίδιο» με αμφιβολία.
- */
-export function elegxosMontelou(montela, ktiria) {
-  const tora = montela.map(m => [m.sha256, pigiKtiriou(ktiria, m.ktirio)?.sha256 ?? null]);
-  if (tora.some(([a, b]) => b && a !== b)) return 'allaxe';
-  return tora.length && tora.every(([, b]) => b) ? 'idio' : 'agnosto';
-}
-
 const anaktiria = s => s.kataskevi.ktiria.join(', ');
 const anaorofous = s => (orofoi(s).length ? [...orofoi(s)].sort(seiraOrofon).map(onomaOrofou).join(', ') : 'Όλοι');
 
@@ -85,11 +73,10 @@ export const stoixeiaLeptomereias = (s, olokliro = false) => [
     ['Μοντέλο', s.kataskevi.montela.map(m => `${m.ktirio}: ${m.arxeio} (${m.sha256.slice(0, 12)}…)`).join(' · ')]] : []),
 ].filter(([, v]) => v);
 
-/** Τα σήματα: η κατάσταση πάντα· το μοντέλο όταν είναι γνωστό και υπάρχει κάτι να προσέξει κανείς (στη λίστα μόνο αν άλλαξε). */
+/** Τα σήματα μιας γραμμής ή του τίτλου, σε δική τους σειρά. */
 function simata(doc, s, montelo, olokliro) {
   const e = st(doc, 'div', 'lp-simata');
-  e.append(sima(doc, KATASTASEIS_KATASKEVIS[katastasiKataskevis(s)]));
-  if (s.arxeio && montelo && (olokliro || montelo === 'allaxe')) e.append(sima(doc, KATASTASEIS_MONTELOU[montelo]));
+  e.append(...simataKataskevis(doc, s, montelo, olokliro));
   return e;
 }
 
@@ -103,16 +90,22 @@ function koumpi(doc, klasi, keimeno, energeia) {
 /**
  * Η λίστα μέσα στο `riza`: μέτρηση, αναζήτηση, φίλτρα, ομάδες ανά συνεργείο. Σχέδιο για δύο συνεργεία φαίνεται και στα δύο.
  * Τα φίλτρα ζουν στη διεύθυνση (search() → τρέχουσα, allaxe(search) → νέα), ώστε ο σύνδεσμος «μόνο οι κτίστες» να στέλνεται.
+ * Ό,τι λείπει μένει μαζεμένο, εκτός αν το ζητά αναζήτηση ή φίλτρο ή το άνοιξε ο χρήστης.
  * → { trexon(id | null), montela(id => κατάσταση) }
  */
 export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, allaxe }) {
   const doc = riza.ownerDocument, yparxoun = timesFiltron(sxedia);
-  let F = filtraApo(search(), yparxoun), syndesmoi = [], anoixto = null, katastasi = () => null;
+  let F = filtraApo(search(), yparxoun), syndesmoi = [], seires = [], anoixto = null, katastasi = () => null;
+  const anoixtes = new Set();   // συνεργεία που ο χρήστης άνοιξε τα «Λείπουν ακόμη»
 
-  const plithos = k => sxedia.filter(s => katastasiKataskevis(s) === k).length;
   const metrisi = st(doc, 'div', 'sx-metrisi');
-  metrisi.append(st(doc, 'strong', null, `${plithos('egkrithike')} από ${sxedia.length} εγκεκριμένα για κατασκευή`),
-    st(doc, 'span', null, `${plithos('proxeiro')} πρόχειρα · ${plithos('leipei')} λείπουν`));
+  function metrise() {   // εγκεκριμένο από παλιό μοντέλο δεν μετρά στα εγκεκριμένα: δεν δίνεται χωρίς έλεγχο
+    const n = { egkrithike: 0, pros_egkrisi: 0, proxeiro: 0, leipei: 0, palio: 0 };
+    for (const s of sxedia) { const k = katastasiKataskevis(s); n[k === 'egkrithike' && katastasi(s.id) === 'allaxe' ? 'palio' : k]++; }
+    metrisi.replaceChildren(st(doc, 'strong', null, `${n.egkrithike} από ${sxedia.length} εγκεκριμένα για κατασκευή`),
+      st(doc, 'span', null, [n.palio && `${n.palio} εγκεκριμένα με παλιό μοντέλο`, n.pros_egkrisi && `${n.pros_egkrisi} προς έγκριση`,
+        `${n.proxeiro} πρόχειρα`, `${n.leipei} λείπουν`].filter(Boolean).join(' · ')));
+  }
 
   const pedio = st(doc, 'input', 'k-pedio lp-anazitisi');
   pedio.type = 'search';
@@ -145,7 +138,9 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
     const ul = st(doc, 'ul');
     for (const s of l) {
       const g = grammi(doc, s, { href, otanEpilogi });
-      g.li.append(simata(doc, s, katastasi(s.id), false), lexiko(doc, stoixeiaLeptomereias(s)));
+      const simataSeiras = simata(doc, s, katastasi(s.id), false);
+      seires.push([s, simataSeiras]);
+      g.li.append(simataSeiras, lexiko(doc, stoixeiaLeptomereias(s)));
       if (g.syndesmos) syndesmoi.push([s.id, g.syndesmos]);
       ul.append(g.li);
     }
@@ -163,15 +158,17 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
     katharismos.hidden = !filtro;
     apotelesma.hidden = !filtro;
     apotelesma.textContent = l.length ? `Δείχνει ${l.length} από ${sxedia.length}.` : 'Κανένα σχέδιο με αυτά τα φίλτρα.';
-    syndesmoi = [];
+    syndesmoi = []; seires = [];
     omades.replaceChildren(...Object.entries(SYNERGEIA).filter(([k]) => !F.synergeio.size || F.synergeio.has(k)).flatMap(([k, etiketa]) => {
       const dika = l.filter(s => s.kataskevi.synergeia.includes(k)), leipoun = dika.filter(s => !s.arxeio);
       if (!dika.length) return [];
       const t = st(doc, 'section', 'sx-omada');
       t.append(st(doc, 'h2', null, etiketa), grammes(dika.filter(s => s.arxeio)));
       if (leipoun.length) {
-        const d = st(doc, 'details', 'lp-leipoun');
-        d.append(st(doc, 'summary', null, `Λείπουν ακόμη: ${leipoun.length}`), grammes(leipoun));
+        const d = st(doc, 'details', 'lp-leipoun'), titlos = st(doc, 'summary', null, `Λείπουν ακόμη: ${leipoun.length}`);
+        d.open = filtro || anoixtes.has(k);
+        titlos.addEventListener('click', () => { if (d.open) anoixtes.delete(k); else anoixtes.add(k); });   // πριν αλλάξει το open
+        d.append(titlos, grammes(leipoun));
         t.append(d);
       }
       return [t];
@@ -184,6 +181,7 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
     for (const [k, a] of syndesmoi) { if (k === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
   }
   thiki.open = FILTRA.some(f => F[f.kleidi].size);
+  metrise();
   zografise();
   return {
     trexon(id) {   // «πίσω» του browser: η διεύθυνση μπορεί να έχει άλλα φίλτρα
@@ -191,7 +189,11 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
       anoixto = id;
       if (meFiltra('', neo) !== meFiltra('', F)) { F = neo; zografise(); } else trexon(id);
     },
-    montela(f) { katastasi = f; zografise(); },
+    montela(f) {   // μόνο τα σήματα: η εστίαση του πληκτρολογίου και ό,τι είναι ανοιχτό μένουν στη θέση τους
+      katastasi = f;
+      metrise();
+      for (const [s, e] of seires) e.replaceChildren(...simataKataskevis(doc, s, f(s.id), false));
+    },
   };
 }
 
@@ -202,8 +204,12 @@ export function titlosLeptomereias(riza, s, montelo = null) {
   riza.replaceChildren(st(doc, 'h1', null, [s.kodikos, s.anatheorisi, s.onoma].filter(Boolean).join(' · ')), simata(doc, s, montelo, true), lexiko(doc, stoixeiaLeptomereias(s, true)));
 }
 
-/** Όνομα αρχείου PDF με κωδικό, αναθεώρηση και κατάσταση, ώστε να φαίνεται και στον φάκελο του συνεργείου. */
-export const onomaPdf = s => `${[s.kodikos, s.anatheorisi, katastasiKataskevis(s) === 'egkrithike' ? 'ΓΙΑ ΚΑΤΑΣΚΕΥΗ' : 'ΠΡΟΧΕΙΡΟ'].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '-')}.pdf`;
+const LEXI_ARXEIOU = Object.freeze({ egkrithike: 'ΓΙΑ ΚΑΤΑΣΚΕΥΗ', pros_egkrisi: 'ΠΡΟΣ ΕΓΚΡΙΣΗ', proxeiro: 'ΠΡΟΧΕΙΡΟ' });
+/** Όνομα αρχείου PDF με κωδικό, αναθεώρηση και κατάσταση, ώστε να φαίνεται και στον φάκελο του συνεργείου. Παλιό μοντέλο: ποτέ «για κατασκευή». */
+export function onomaPdf(s, montelo) {
+  const k = katastasiKataskevis(s), palio = montelo === 'allaxe';
+  return `${[s.kodikos, s.anatheorisi, !(palio && k === 'egkrithike') && LEXI_ARXEIOU[k], palio && 'ΠΑΛΙΟ ΜΟΝΤΕΛΟ'].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '-')}.pdf`;
+}
 
 /** Οι ίδιες εντολές με τα σχέδια της άδειας, με τα λόγια αυτής της σελίδας. */
 const DIKES_LEXEIS = Object.freeze({
@@ -215,7 +221,6 @@ const DIKES_LEXEIS = Object.freeze({
 /** Ό,τι διαφέρει από τα «Σχέδια άδειας» στον κοινό φορτωτή (sxedia-fortotis.js). */
 export const SELIDA_LEPTOMEREION = Object.freeze({
   kleidi: 'leptomereies', titlos: 'Λεπτομέρειες', dika: tisKataskevis, lista: listaLeptomereion, titlosSxediou: titlosLeptomereias,
-  simansi: meSimansi, elegxosMontelou: (s, ktiria) => elegxosMontelou(s.kataskevi.montela, ktiria),
   lipsi: { onoma: onomaPdf, typos: 'application/pdf', bytes: (img, f) => pdfFyllou(img, f.mm) },
   entoles: Object.freeze(ENTOLES_SXEDION.map(x => Object.freeze({ ...x, ...DIKES_LEXEIS[x.id] }))),
 });

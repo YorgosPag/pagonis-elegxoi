@@ -18,12 +18,16 @@ const sxedio = (id, eidos, alla = {}) => ({ id, eidos, kodikos: id.toUpperCase()
   imerominia: '2026-01-31', pigi: 'συνθετικό', nomos: 'άρθρο δοκιμής', arxeio: `${id}.svg`, sha256: sha(SVG), bytes: SVG.length, ...alla });
 
 test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα, ζουμ, σφάλμα αποτυπώματος, κενό έργο, κινητό', EPILOGES, async () => {
-  const json = JSON.stringify({ v: 1, sxedia: [sxedio('a1', 'katopsi'), sxedio('b1', 'opsi'),
+  const koino = sxedio('l1', 'leptomereia', { anatheorisi: 'P01', kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή',
+    montela: [{ ktirio: 'Α', arxeio: 'dokimi.ifc', sha256: 'a'.repeat(64) }], egkrisi: null } });
+  const json = JSON.stringify({ v: 1, sxedia: [sxedio('a1', 'katopsi'), sxedio('b1', 'opsi'), koino,
     sxedio('t1', 'tomi', { katastasi: 'leipei', arxeio: null, sha256: null, bytes: null })] });
   const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`;
   vasi[`${D}/index`] = { sha: sha(json), json };
   vasi[`${D}/a1`] = { sha: sha(SVG), svg: SVG };
   vasi[`${D}/b1`] = { sha: sha(SVG), svg: `${SVG} ` };   // αλλοιωμένο
+  vasi[`${D}/l1`] = { sha: sha(SVG), svg: SVG };
+  vasi[`montela/${PROEPILOGI}/index`] = JSON.stringify({ orofoi: [], pigi: { ktiria: [{ ktirio: 'Α', arxeio: 'neo.ifc', sha256: 'b'.repeat(64) }] } });
   // ο βοηθός ανοίγει πρώτα το /index.html: παίρνει την ίδια ελαφριά σελίδα, όχι τους ελέγχους με το 3D
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
   try {
@@ -35,7 +39,7 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     await pigaine(`?ergo=${PROEPILOGI}`, `document.querySelector('#lista a')`);
     const arxi = await s.trexe(`return { metrisi: document.querySelector('.sx-metrisi strong').textContent, syndesmoi: document.querySelectorAll('#lista a').length,
       kartela: document.querySelector('.k-kartela[aria-current=page]').dataset.selida, kleista: [...document.querySelectorAll('#ergaleia button:not(.v3-diakoptis)')].every(b => b.disabled) };`);
-    assert.deepEqual(arxi, { metrisi: '2 από 3 έτοιμα', syndesmoi: 2, kartela: 'sxedia', kleista: true });
+    assert.deepEqual(arxi, { metrisi: '3 από 4 έτοιμα', syndesmoi: 3, kartela: 'sxedia', kleista: true });
 
     await s.klik('#lista a[href*="sxedio=a1"]');
     await s.perimene(`!document.getElementById('fyllo').hidden`, 'το φύλλο φαίνεται');
@@ -74,6 +78,23 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     assert.equal(await s.trexe(`return document.getElementById('fyllo').hidden && document.getElementById('lipsi').getAttribute('href') === null;`), true);
     await s.trexe('history.back();');
     await s.perimene(`!document.getElementById('fyllo').hidden`, 'πίσω: ξανά το πρώτο σχέδιο');
+
+    // φύλλο που δίνεται και σε συνεργείο: «έτοιμο» για την άδεια, αλλά σε οθόνη, εκτύπωση και λήψη γράφει ότι δεν είναι για κατασκευή
+    s.konsola.length = 0;
+    await s.klik('#lista a[href*="sxedio=l1"]');
+    await s.perimene(`!document.getElementById('fyllo').hidden && document.getElementById('fyllo').alt.startsWith('L1')`, 'το κοινό φύλλο');
+    const SIMANSI = /ΠΡΟΧΕΙΡΟ, όχι για κατασκευή[^]*ΤΟ ΜΟΝΤΕΛΟ ΑΛΛΑΞΕ/;
+    assert.match(await s.trexe(`return (await fetch(document.getElementById('fyllo').src)).text();`), SIMANSI, 'οθόνη');
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#titlos .k-sima')].map(k => k.textContent);`), ['Έτοιμο', 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', 'Το μοντέλο άλλαξε']);
+    if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}koino.png`, await s.eikona());
+    assert.match(await s.trexe(`return new Promise(ok => { window.print = async () => ok(await (await fetch(document.getElementById('fyllo').src)).text()); document.getElementById('ektyposi').click(); });`), SIMANSI, 'εκτύπωση');
+    await s.perimene(`!document.getElementById('ektyposi').disabled`, 'τέλος εκτύπωσης');
+    const lipsi = await s.trexe(`return new Promise(ok => { const palio = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = async function () { HTMLAnchorElement.prototype.click = palio; ok([this.download, await (await fetch(this.href)).text()]); };
+      document.getElementById('lipsi').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });`);
+    assert.equal(lipsi[0], 'l1.svg');
+    assert.match(lipsi[1], SIMANSI, 'λήψη');
+    assert.deepEqual(s.konsola, []);
 
     // κινητό: ή η λίστα ή το σχέδιο, χωρίς οριζόντια κύλιση
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 700, deviceScaleFactor: 1, mobile: true });
