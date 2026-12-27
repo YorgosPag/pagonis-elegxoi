@@ -341,6 +341,27 @@ test('υπόμνημα: επιλογή έτοιμου, γραμμές με δε�
   t.api.etoimo('klasi');   // κανένας ακροατής πια: δεν σκάει
 });
 
+test('ΦΩΣ-ΑΕΡΑΣ-01: τα σχήματα χώρων στο ίδιο μενού· οι γραμμές φιλτράρουν χώρους· με άλλον χρωματισμό κλείνουν', () => {
+  const t = neo(), doc = eggrafo(), d = doc.createElement('div'), log = [];
+  t.fortose('0');
+  const fosAeras = { sximata: () => [{ id: 'ola', onoma: 'Όλα' }], vale: id => log.push(`vale:${id}`), katharise: () => log.push('katharise'), filtro: k => log.push(`filtro:${k}`) };
+  ypomnimaUI(d, { kanones: t.api, on: t.ctx.ev.on, epilogi: { polla: () => log.push('polla') }, fosAeras });
+  const r = d.paidia[0], [epilogi] = vres(r, 'v3-ypomnima-synolo'), minima = () => vres(r, 'v3-ypomnima-minima')[0].textContent, grammes = () => vres(r, 'v3-ypomnima-kanonas');
+  assert.ok(epilogi.paidia.some(g => g.label === 'Χώροι: φωτισμός και αερισμός'));
+  epilogi.value = 'f:ola'; epilogi.dispatchEvent(new Event('change'));
+  assert.deepEqual([log.splice(0), minima()], [['vale:ola'], 'Φόρτωση χώρων…']);
+  t.ctx.ev.emit('fos_aeras', { sxima: 'ola', ypomnima: [{ thesi: 'ektos', etiketa: 'Εκτός ορίου', xroma: '#d32f2f', plithos: 1, krypse: false }], sfalma: null });
+  assert.deepEqual([minima(), grammes().length, grammes()[0].title], ['', 1, 'δείξε μόνο: Εκτός ορίου (1 χώρος)']);
+  grammes()[0].dispatchEvent(new Event('click'));
+  assert.deepEqual(log.splice(0), ['filtro:ektos']);
+  epilogi.value = 'e:klasi'; epilogi.dispatchEvent(new Event('change'));
+  assert.deepEqual([log.splice(0), grammes().length > 1], [['katharise'], true]);
+  // κλείσιμο ή αποτυχία από το 3D: η λίστα γυρίζει στο «Κανένας» και το σφάλμα διαβάζεται
+  epilogi.value = 'f:ola'; t.api.katharise();
+  t.ctx.ev.emit('fos_aeras', { sxima: null, ypomnima: [], sfalma: 'δίκτυο' });
+  assert.deepEqual([epilogi.value, minima(), grammes().length], ['', 'δίκτυο', 0]);
+});
+
 test('index.js: τα exports του ΣΥΓ-02', () => {
   for (const x of ['kanonesXromatos', 'ETOIMA_KANONON', 'egkyroSynolo', 'neaSynolaKanonon', 'synoloSeKeimeno', 'synoloApoKeimeno', 'synoloKataTimi', 'ypomnimaUI']) assert.equal(typeof M[x] === 'undefined', false, x);
 });

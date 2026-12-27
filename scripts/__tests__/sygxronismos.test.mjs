@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ORIO_FIREBASE_MS } from '../koina.mjs';
 import { trexeMeOrio } from '../me_orio.mjs';
+import { aerismos, fotismos } from './fos_aeras_pseytika.mjs';
 import { stisimoGlb } from './glb_pseytiko.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
@@ -23,7 +24,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const XRONOI = { HSYXIA_MS: '1_000', ANAMONI_MS: '2_500', BIMA_MS: '100' };   // στο αντίγραφο
 
 const PSEYTIKO = `import { spawn } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const D = process.env.PSEYTIKO, [entoli, diadromi, arxeio] = process.argv.slice(2);
 appendFileSync(join(D, 'kliseis.txt'), entoli + ' ' + (entoli === 'deploy' ? '' : diadromi) + '\\n');
@@ -35,7 +36,11 @@ if (existsSync(join(D, 'kollimeno_' + entoli.replace(':', '_')))) {            /
 if (existsSync(join(D, 'xalasmeno'))) { console.error('Error: network timeout'); process.exit(1); }
 const vasi = join(D, 'vasi' + String(diadromi).replaceAll('/', '_') + '.json');
 if (entoli === 'database:set') copyFileSync(arxeio, vasi);
-if (entoli === 'database:get') copyFileSync(vasi, process.argv[process.argv.indexOf('--output') + 1]);
+if (entoli === 'database:get') {
+  const kato = process.argv[process.argv.indexOf('--output') + 1], [, pano, paidi] = /^(.*)_(.*)\\.json$/.exec(vasi);
+  if (existsSync(vasi)) copyFileSync(vasi, kato);                              // αλλιώς παιδί μιας εγγραφής, ή null
+  else writeFileSync(kato, JSON.stringify(existsSync(pano + '.json') ? JSON.parse(readFileSync(pano + '.json', 'utf8'))[paidi] ?? null : null));
+}
 `;
 
 // ΣΥΓΧ-ΕΠΑΛ-01: ψεύτικη επαλήθευση της ζωντανής σελίδας· «zontani_diaforetiki» στον φάκελο = η σελίδα διαφέρει
@@ -66,9 +71,10 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  copyFileSync(join(REPO, 'public/sxedia-koina.js'), p('public/sxedia-koina.js'));   // το σχήμα του sxedia.mjs
+  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
+  for (const a of ['fos_aeras.js', 'idio_ktirio.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
   copyFileSync(join(REPO, 'firebase.json'), p('firebase.json'));
   let s = PIGI;
   for (const [k, v] of Object.entries({ ...XRONOI, ...xronoi })) {
@@ -100,7 +106,7 @@ function stisimo(xronoi = {}) {
     /** Όλα τα αρχεία «παλιά» (πέρασε η ησυχία). */
     palia(lepta = 10) {
       const tora = Date.now() / 1000 - lepta * 60;
-      for (const f of ['ergo', '3d', 'public']) for (const a of readdirSync(p(f))) utimesSync(p(f, a), tora, tora);
+      for (const f of ['ergo', '3d', 'public', 'public/v3']) for (const a of readdirSync(p(f))) utimesSync(p(f, a), tora, tora);
     },
     env: { ...process.env, PSEYTIKO: R, PAGONIS_CONFIG: undefined },   // ADR-0012: ποτέ οι αληθινές ρυθμίσεις
     gyros(...orismata) {
@@ -309,9 +315,52 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
   });
 
+  test('ΦΩΣ-ΑΕΡΑΣ-01: νέο fotismos.json / aerismos.json → το μοντέλο ξανανεβαίνει μαζί του· χωρίς αλλαγή, τίποτα· λάθος μελέτη, μένει έξω μόνο αυτή', () => {
+    const t = anevasmeno(), vasi = () => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
+    const grapse = (a, d) => { writeFileSync(t.p('3d', a), JSON.stringify(d)); t.palia(); };
+    grapse('fotismos.json', fotismos());
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON);
+    assert.match(r.exodos, /fos_aeras .*fotismos, 4 χώροι/);
+    assert.equal(JSON.parse(JSON.parse(vasi().fos_aeras).json).meletes.fotismos, '2026-01-31');
+    r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, []], 'χωρίς αλλαγή κανένα ανέβασμα');
+    grapse('aerismos.json', aerismos());
+    r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, MON], r.exodos);
+    assert.deepEqual(Object.keys(JSON.parse(JSON.parse(vasi().fos_aeras).json).meletes), ['fotismos', 'aerismos']);
+    const lathos = aerismos(); lathos.ekdosi_sximatos = 1;
+    grapse('aerismos.json', lathos);
+    r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, MON], r.exodos);
+    const meletes = () => Object.keys(JSON.parse(JSON.parse(vasi().fos_aeras).json).meletes);
+    assert.deepEqual(meletes(), ['fotismos'], 'το 3D και η σωστή μελέτη ανέβηκαν');
+    const istoriko = () => t.istoriko().filter(l => /ΠΡΟΕΙΔΟΠΟΙΗΣΗ φωτισμός/.test(l));
+    assert.equal(istoriko().length, 1); assert.match(istoriko()[0], /aerismos\.json: .*ekdosi_sximatos 1 αντί για 2.*ΧΩΡΙΣ μελέτη χώρων αερισμού/);
+    assert.doesNotMatch(istoriko()[0], /Νέα δοκιμή κάθε/, 'το λάθος είναι στο αρχείο: νέα δοκιμή γίνεται όταν αλλάξει');
+    r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, []], 'χωρίς αλλαγή κανένα νέο ανέβασμα');
+    t.dedomena(7); t.palia(); r = t.gyros();
+    assert.deepEqual([r.kodikos, t.kliseis()], [0, DED], 'τα υπόλοιπα του έργου ανεβαίνουν κανονικά');
+    grapse('aerismos.json', aerismos()); r = t.gyros();
+    assert.deepEqual([r.kodikos, meletes()], [0, ['fotismos', 'aerismos']]); assert.match(r.exodos, /καμία μελέτη χώρων δεν μένει πια έξω/);
+    // Διαγραφή: όλα τα αρχεία είναι 10' παλιά, και η ώρα του φακέλου δεν λέει τίποτα. Στο FAT32 δεν αλλάζει όταν σβήνεται αρχείο,
+    // και ώρα στο μέλλον (άλλος υπολογιστής με λάθος ρολόι) δεν κρατά έξω το ανέβασμα. Και τις δύο φορές περιμένει την ησυχία.
+    for (const lepta of [-600, 180]) {
+      grapse('aerismos.json', aerismos()); t.gyros(); assert.deepEqual(meletes(), ['fotismos', 'aerismos']);
+      rmSync(t.p('3d', 'aerismos.json')); t.palia();
+      const ora = Date.now() / 1000 + lepta * 60; utimesSync(t.p('3d'), ora, ora);
+      r = t.gyros();
+      assert.deepEqual([r.kodikos, meletes()], [0, ['fotismos']], `ώρα φακέλου ${lepta}': ${r.exodos}`); assert.match(r.exodos, /aerismos\.json: δεν υπάρχει πια/);
+      const deyt = Number(/ανέβηκαν: .* (\d+)'' μετά την τελευταία αλλαγή/.exec(t.istoriko().findLast(l => /ανέβηκαν/.test(l)))?.[1]);
+      assert.ok(deyt >= 1 && deyt < 300, `ώρα φακέλου ${lepta}': η διαγραφή μέτρησε ως αλλαγή: ${deyt}''`);
+    }
+  });
+
   test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {
     const t = anevasmeno();
-    const SX = ['database:set /sxedia/dokimi', 'database:get /sxedia/dokimi'];
+    const IX = 'database:get /sxedia/dokimi/index', SX = [IX, 'database:set /sxedia/dokimi', 'database:get /sxedia/dokimi'];   // IX: τι θα χανόταν από τα ζωντανά
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     const rythmisi = sxedia => writeFileSync(t.p('config.json'), JSON.stringify({ ...conf, erga: { dokimi: { ...conf.erga.dokimi, sxedia } } }));
     const sxedio = (svg, mera) => {
@@ -325,7 +374,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     mkdirSync(t.p('sx')); sxedio(SVG, '2026-01-01'); rythmisi(t.p('sx'));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), SX, 'μόνο τα σχέδια');
+    assert.deepEqual(t.kliseis(), [IX, ...SX], 'μόνο τα σχέδια, με τον έλεγχο της βάσης πριν από κάθε εγγραφή');
     assert.equal(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8')).k1.svg, SVG);
     assert.match(t.anafora(), /Αποτύπωμα σχεδίων άδειας: [0-9a-f]{16}/);
     assert.equal(t.gyros().kodikos, 0);
@@ -337,7 +386,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.match(t.anafora(), /ΣΦΑΛΜΑ .*a\.svg: περιέχει script/);
     sxedio(SVG, '2026-01-03');
     assert.equal(t.gyros().kodikos, 0);
-    assert.deepEqual(t.kliseis(), [...DED, ...SX]);
+    assert.deepEqual(t.kliseis(), [IX, ...DED, ...SX]);
 
     rythmisi(undefined);
     r = t.gyros();
