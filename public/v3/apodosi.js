@@ -24,7 +24,7 @@ export function apodosi(ctx) {
   const mnimi = mnimiArgon(P, ORIO_AKMON_FPS);   // ποιες εικόνες αποδείχτηκαν αργές: εκεί η επόμενη κίνηση ξεκινά ελαφριά
   const kinisiTora = kinisiKameras(() => ctx.camera, P.epsKinisis);
   /** Η εικόνα που μετριέται: άλλη προβολή ή τομή έχει άλλο βάρος («Ρεαλιστική» αργή δεν σημαίνει «Σκίαση» αργή). */
-  const kleidi = () => [ctx.orofos, ctx.leitourgia, ctx.emfanisi?.api?.() ?? '', renderer.clippingPlanes?.length ? 'tomi' : ''].join('|');
+  const kleidi = () => [ctx.orofos, ctx.leitourgia, ctx.emfanisi?.api?.() ?? '', renderer?.clippingPlanes?.length ? 'tomi' : ''].join('|');
 
   function plirofories() {
     const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
