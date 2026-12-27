@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { kanonikaKampylon } from './akmes.js';
 import { stoKleisto } from './arthroseis.js';
+import { efarmoseOmali, eisodosOmalis } from './omali_efarmogi.js';
 
 const PLATOS_MAX = 2048;
 export const KANALI = { kryfo: 0, epilogi: 1, perasma: 2, xroma: 3 };
@@ -225,14 +226,6 @@ export function psevdonymoFid(geometria) {
 /** Η κοινή ανάλυση καμπυλών του πλέγματος (μάσκα των βημάτων καμπύλης, akmes.js): ακμές και ομαλή σκίαση την υπολογίζουν μία φορά. */
 export const cacheKampylon = geometria => (geometria.userData.kampyles ??= {});
 
-/** Αντίγραφο χαρακτηριστικού με τις κορυφές `pigi`, ίδιου τύπου και ίδιου normalized (και από interleaved). */
-function antigrafo(a, pigi) {
-  const c = a.itemSize, inter = a.isInterleavedBufferAttribute, src = inter ? a.data.array : a.array, vima = inter ? a.data.stride : c, arxi = inter ? a.offset : 0;
-  const x = new src.constructor(pigi.length * c);
-  for (let i = 0; i < pigi.length; i++) for (let k = 0; k < c; k++) x[i * c + k] = src[pigi[i] * vima + arxi + k];
-  return new THREE.BufferAttribute(x, c, a.normalized);
-}
-
 /**
  * Ομαλή σκίαση στις καμπύλες του πλέγματος (3D-ΑΚΜ-02): κάθετα ανά κορυφή από το akmes.js (Int8, normalized), και οι
  * κορυφές στις ακμές διπλασιάζονται (κάθε χαρακτηριστικό αντιγράφεται με τον τύπο του· ψευδώνυμα όπως «fid» μένουν το ίδιο
@@ -242,23 +235,9 @@ function antigrafo(a, pigi) {
 export function omaliSkiasi(geometria) {
   const cache = cacheKampylon(geometria);
   if (cache.maska === null) return false;
-  const p = geometria.getAttribute('position'), f = geometria.getAttribute('fid'), n = p.count;
-  const thesi = new Float32Array(n * 3), fid = new Int32Array(n);
-  for (let i = 0; i < n; i++) { thesi[i * 3] = p.getX(i); thesi[i * 3 + 1] = p.getY(i); thesi[i * 3 + 2] = p.getZ(i); fid[i] = Math.round(f.getX(i)); }
-  const ap = kanonikaKampylon(thesi, geometria.index ? geometria.index.array : Uint32Array.from({ length: n }, (_, i) => i), fid, cache);
+  const { thesi, fid, deiktes } = eisodosOmalis(geometria), ap = kanonikaKampylon(thesi, deiktes, fid, cache);
   if (!ap) return false;
-  geometria.dispose();
-  const nea = new Map();
-  for (const [onoma, a] of Object.entries(geometria.attributes)) {
-    if (onoma === 'normal') continue;
-    if (!nea.has(a)) nea.set(a, antigrafo(a, ap.pigi));
-    geometria.setAttribute(onoma, nea.get(a));
-  }
-  geometria.setAttribute('normal', new THREE.BufferAttribute(ap.kanonika, 3, true));
-  geometria.setIndex(new THREE.BufferAttribute(ap.pigi.length < 65536 ? Uint16Array.from(ap.deiktes) : ap.deiktes, 1));
-  geometria.morphAttributes = {};
-  geometria.clearGroups();
-  geometria.computeBoundingBox(); geometria.computeBoundingSphere();
+  efarmoseOmali(geometria, ap);
   return true;
 }
 

@@ -203,6 +203,7 @@ export const IREMIA_MS = 500;
 export async function iremia3D(s, orio = 30_000) {
   const l = await s.trexe(`const r = __v3.eswteriko.renderer, t0 = performance.now(), kare = () => new Promise(f => requestAnimationFrame(f));
     const eikona = () => [r.info.render.frame, JSON.stringify(__v3.kamera.katastasi())];
+    await __v3.akmesEtoimes?.();   // 3D-ΕΛΑΦ-03: οι ακμές έρχονται από worker, χωρίς καρέ ως τότε
     for (let p = eikona(); ;) {
       await kare(); await new Promise(f => setTimeout(f, ${IREMIA_MS})); await kare(); await kare();
       const n = eikona();

@@ -127,6 +127,7 @@ export function exagogiOpsis(ctx) {
 
   /** → {onoma, bytes, platos, ypsos} */
   async function png(klimaka = 1) {
+    await ctx.emfanisi?.akmesEtoimes?.();
     const bytes = bytesApoDataUrl(ctx.stigmiotypo('image/png', { klimaka })), ihdr = new DataView(bytes.buffer);
     return { onoma: onoma('png'), bytes, platos: ihdr.getUint32(16), ypsos: ihdr.getUint32(20) };
   }
@@ -135,10 +136,11 @@ export function exagogiOpsis(ctx) {
   async function pdf(megethos = 'A4') {
     const diastaseis = SELIDES[megethos];
     if (!diastaseis) throw new TypeError(`άγνωστο μέγεθος σελίδας: ${megethos}`);
+    await ctx.emfanisi?.akmesEtoimes?.();
     const klimaka = Math.min(STIGMIOTYPO.megisti, Math.max(STIGMIOTYPO.elaxisti, (diastaseis[0] - STIGMIOTYPO.perithorioMm) * DPI / 25.4 / canvas.width));
     const eikona = egg.createElement('img');
     eikona.src = ctx.stigmiotypo('image/png', { klimaka });
-    // η κάμερα διαβάζεται μαζί με την εικόνα, πριν από κάθε await
+    // η κάμερα διαβάζεται μαζί με την εικόνα, πριν από κάθε άλλο await
     const cam = ctx.camera, prooptiki = !!cam.isPerspectiveCamera, kateythynsi = cam.getWorldDirection(new THREE.Vector3());
     const oratoYpsos = prooptiki ? 0 : (cam.top - cam.bottom) / cam.zoom;
     const fo = ctx.flo(ctx.orofos), pos = { one: 'μόνο', upto: 'ως και', all: 'όλοι οι όροφοι, τρέχων' }[ctx.leitourgia];
