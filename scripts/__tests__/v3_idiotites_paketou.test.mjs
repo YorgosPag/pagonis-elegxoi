@@ -89,6 +89,11 @@ test('τεχνικά πεδία: κρυμμένα, και φαίνονται ό�
   assert.deepEqual(onomataPinaka(pinakasPaketou(f), { texnika: true }).map(o => o.grammes.length), [1, 2, 1]);
 });
 
+test('έλεγχος κλίσης υπό όρο: ονόματα, ποσοστό, και το GlobalId άλλου στοιχείου κρυμμένο', () => {
+  const f = { gid: G(6), n: 'Σ1', idiotites: { psets: { PGE_Diktyo: { Klisi_yp_oro_ok: true, Paroxi_pros_pliri: 0.47, Apaiteitai_7_5_1: 'εφεδρεία', Feron_toixio: 'Τ1', Feron_toixio_GlobalId: G(7) } } } };
+  assert.deepEqual(times(kartes(f).PGE_Diktyo), { 'Απαίτηση §7.5.1': 'εφεδρεία', 'Ο όρος της κλίσης καλύπτεται': 'Ναι', 'Παροχή προς πλήρη': `47${NB}%`, 'Φέρον τοιχίο': 'Τ1' });
+});
+
 test('τιμές με μονάδα: στρογγύλεμα, μικροί αριθμοί, κείμενο, κενό', () => {
   for (const [v, m, s, t] of [[1.23456, 'μ.', 1, `1,235${NB}μ.`], [0.0095033, 'μ²', 1, `0,0095${NB}μ²`], [0, 'μ.', 1, `0${NB}μ.`], [-3.15, 'μ.', 1, `−3,15${NB}μ.`], [0.811, '%', 100, `81,1${NB}%`],
     [45, '°', 1, '45°'], ['16', 'A', 1, `16${NB}A`], ['θέση 3', 'μ.', 1, 'θέση 3'], ['16', '', 1, '16'], [null, 'μ.', 1, '—'], [true, 'μ.', 1, 'Ναι']]) assert.equal(morfiMeMonada(v, m, s), t);

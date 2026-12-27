@@ -18,13 +18,18 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   // κατάσταση και πηγές
   Katastasi: ['Κατάσταση'], Egkrisi: ['Έγκριση'], Prosoxi: ['Προσοχή'], Paradoxi: ['Παραδοχή'], Pigi: ['Πηγή'], Pigi_antoxis: ['Πηγή παροχετευτικότητας'],
   Pigi_stathmis: ['Πηγή στάθμης φωτισμού'], Simeiosi: ['Σημείωση'], Perigrafi: ['Περιγραφή'],
+  Erotisi: ['Ερώτηση'], Rotima: ['Ερώτημα'], Statikos: ['Στατικός'], Kanonas: ['Κανόνας'], Pigi_apaitiseon: ['Πηγή απαιτήσεων'], Apaiteitai_kleidoma: ['Απαίτηση, κλείδωμα'],
+  Apaiteitai_7_5_1: ['Απαίτηση §7.5.1'], Apaiteitai_7_5_2: ['Απαίτηση §7.5.2'], Apaiteitai_7_5_3: ['Απαίτηση §7.5.3'], Apaiteitai_8_3_1: ['Απαίτηση §8.3.1'], Apaiteitai_8_3_2: ['Απαίτηση §8.3.2'],
+  Apaiteitai_8_3_3: ['Απαίτηση §8.3.3'], Apaiteitai_8_3_4: ['Απαίτηση §8.3.4'], Apaiteitai_8_3_5: ['Απαίτηση §8.3.5'], Apaiteitai_8_3_6: ['Απαίτηση §8.3.6'],
   // πού ανήκει
   Ktirio: ['Κτίριο'], Orofos: ['Όροφος'], Akinito: ['Ακίνητο'], Diamerisma: ['Διαμέρισμα'], Perioxi: ['Περιοχή'], Stili: ['Στήλη'], Kormos: ['Κορμός'],
-  Ydrorroi: ['Υδρορροή'], Pyli: ['Πύλη'], Thesi: ['Θέση'], Theseis: ['Θέσεις'],
+  Ydrorroi: ['Υδρορροή'], Pyli: ['Πύλη'], Thesi: ['Θέση'], Theseis: ['Θέσεις'], Xoros: ['Χώρος'], Pou: ['Πού'], Feron_toixio: ['Φέρον τοιχίο'],
   // σωλήνες
   DN: ['Ονομαστική διάμετρος DN'], Diametros: ['Διάμετρος'], Diatomi: ['Διατομή'], Diastasi: ['Διάσταση'], Diataxi: ['Διάταξη'],
   D_exoteriki_mm: ['Εξωτερική διάμετρος'], D_esoteriki_mm: ['Εσωτερική διάμετρος'], Gonia_moires: ['Γωνία'],
   Klisi: ['Κλίση, ποσοστό', '%', 100], Klisi_keimeno: ['Κλίση'], Mikos_m: ['Μήκος'],
+  Klisi_yp_oro: ['Κλίση υπό όρο'], Klisi_yp_oro_ok: ['Ο όρος της κλίσης καλύπτεται'], Orio_plirosis: ['Όριο πλήρωσης'], Esoteriki_diametros_m: ['Εσωτερική διάμετρος'],
+  Paroxi_pros_pliri: ['Παροχή προς πλήρη', '%', 100], Epifaneiaki_paroxi_l_s: ['Παροχή από την επιφάνεια'], Senario_stathmon: ['Σενάριο στάθμης'], Vasi: ['Βάση'],
   Paroxi_l_s: ['Παροχή'], Taxytita_m_s: ['Ταχύτητα'], AWs: ['Μονάδες απορροής συσκευής', 'l/s'], SAWs: ['Άθροισμα μονάδων απορροής', 'l/s'],
   Antoxi_l_s: ['Παροχετευτικότητα'], Antoxi_6x12_l_s: ['Παροχετευτικότητα υδρορροής 6×12'], Plirosi_h_d: ['Πλήρωση ύψους', '%', 100],
   Plirosi_paroxis: ['Πλήρωση παροχής', '%', 100], Vathos_rois_m: ['Βάθος ροής'], Vroxi: ['Βροχόπτωση'], Vroxi_aixmis_l_s: ['Παροχή αιχμής βροχής'],
@@ -45,8 +50,8 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Vathos_roi_m: ['Βάθος ροής'], Vathos_pythmena_paradoxi_m: ['Βάθος πυθμένα, παραδοχή'], Axonas_m: ['Στάθμη άξονα'], Axonas_apolytos_m: ['Απόλυτη στάθμη άξονα'],
   // διαστάσεις
   Platos_m: ['Πλάτος'], Platos_cm: ['Πλάτος'], Vathos_m: ['Βάθος'], Vathos_cm: ['Βάθος'], Vathos_megisto_m: ['Μέγιστο βάθος'], Vathos_meso_m: ['Μέσο βάθος'],
-  Vathos_elaxisto_m: ['Ελάχιστο βάθος'], Vathos_apo_fysiko_megisto_m: ['Μέγιστο βάθος από φυσικό έδαφος'], Ypsos_m: ['Ύψος'], Ypsos_kentrou_m: ['Ύψος κέντρου'],
-  Ypsos_apo_edafos_m: ['Ύψος από το έδαφος'], Emvadon_m2: ['Εμβαδόν'], Memvrani_m2: ['Μεμβράνη'], Paxos_m: ['Πάχος'], Paxos_megisto_m: ['Μέγιστο πάχος'], Paxos_meso_m: ['Μέσο πάχος'],
+  Vathos_elaxisto_m: ['Ελάχιστο βάθος'], Vathos_pato_m: ['Βάθος πυθμένα'], Xoma_pano_min_m: ['Ελάχιστο χώμα από πάνω'], Apostasi_m: ['Απόσταση'], Vathos_apo_fysiko_megisto_m: ['Μέγιστο βάθος από φυσικό έδαφος'], Ypsos_m: ['Ύψος'], Ypsos_kentrou_m: ['Ύψος κέντρου'],
+  Ypsos_apo_edafos_m: ['Ύψος από το έδαφος'], Emvadon_m2: ['Εμβαδόν'], Emvado_m2: ['Εμβαδόν'], Memvrani_m2: ['Μεμβράνη'], Paxos_m: ['Πάχος'], Paxos_megisto_m: ['Μέγιστο πάχος'], Paxos_meso_m: ['Μέσο πάχος'],
   // εκσκαφές και στρώσεις
   Ogkos_m3: ['Όγκος'], Ogkos_sympagis_m3: ['Όγκος συμπαγής'], Ogkos_xalaros_m3: ['Όγκος χαλαρός'], Ogkos_katharos_m3: ['Όγκος καθαρός'], Ogkos_stereou_m3: ['Όγκος στερεού'],
   Ogkos_stroseon_mesa_m3: ['Όγκος στρώσεων μέσα'], Epiplisma: ['Συντελεστής επιπλήσματος'], Sympyknosi: ['Συμπύκνωση'], Pano_epifaneia: ['Πάνω επιφάνεια'], Kalyptei: ['Καλύπτει'],
@@ -57,10 +62,11 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Mikos_max_m: ['Μέγιστο μήκος'], Mikos_xaraxis_m: ['Μήκος χάραξης'], Mikos_prometrisis_m: ['Μήκος προμέτρησης'], Orio_90m_ok: ['Μέσα στο όριο των 90 μ.'], Enoseis: ['Ενώσεις'],
   Koino_xantaki: ['Κοινό χαντάκι'], Syndesi: ['Σύνδεση'], Prostasia: ['Βαθμός προστασίας'], Roi_lm: ['Φωτεινή ροή'], Xroma_K: ['Θερμοκρασία χρώματος'], Stathmi_stoxos_lx: ['Στόχος φωτισμού'],
   Fotismos_asfaleias: ['Φωτισμός ασφαλείας'], Asfaleia_lm: ['Ροή ασφαλείας'], Aktina_m: ['Ακτίνα κάλυψης'],
+  Dromoi: ['Δρόμοι διακόπτη'], Ale_retour: ['Αλέ ρετούρ'], Oudeteros_sto_kouti: ['Ουδέτερος στο κουτί'], Topothetisi: ['Τοποθέτηση'], Omada: ['Ομάδα'], Epifaneia: ['Επιφάνεια'],
 });
 
-/** Ό,τι φαίνεται μόνο με «Τεχνικά πεδία»: παράμετροι σχεδίασης των φωτιστικών και η έτοιμη ετικέτα των μετρήσεων. */
-export const einaiTexnikiDiktyou = (omada, onoma = '') => omada === 'PGE_Typos' || (Object.hasOwn(OMADES_DIKTYON, omada) && onoma === 'Etiketa');
+/** Ό,τι φαίνεται μόνο με «Τεχνικά πεδία»: παράμετροι σχεδίασης των φωτιστικών, η έτοιμη ετικέτα των μετρήσεων και τα GlobalId άλλων στοιχείων. */
+export const einaiTexnikiDiktyou = (omada, onoma = '') => omada === 'PGE_Typos' || (Object.hasOwn(OMADES_DIKTYON, omada) && (onoma === 'Etiketa' || onoma.endsWith('_GlobalId')));
 
 /** Το όνομα ενός πεδίου δικτύου, ή undefined όταν η ομάδα δεν είναι δικτύου ή το πεδίο είναι άγνωστο. */
 export const onomaDiktyou = (omada, onoma) => (Object.hasOwn(OMADES_DIKTYON, omada) && Object.hasOwn(IDIOTITES_DIKTYON, onoma) ? IDIOTITES_DIKTYON[onoma][0] : undefined);
