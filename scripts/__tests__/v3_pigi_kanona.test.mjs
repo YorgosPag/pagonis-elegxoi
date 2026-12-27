@@ -2,7 +2,7 @@
 // της σελίδας δεν επικαλούνται νόμο και δεν χρειάζονται πηγή.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { epikaleitaiNomo, pigesKeimenou, kanonesElegxon, xorisPigi, kanoniko, syngekrimenes, syndesmoiKanona, syndesmoiHtml } from '../../public/v3/pigi_kanona.js';
+import { epikaleitaiNomo, pigesKeimenou, kanonesElegxon, xorisPigi, kanoniko, syngekrimenes, syndesmoiKanona, syndesmoiHtml, valeSyndesmous } from '../../public/v3/pigi_kanona.js';
 import { ENTOLES } from '../../public/v3/entoles.js';
 import { KANONAS_DIORTHOSIS } from '../../public/v3/themata_bcf.js';
 
@@ -69,4 +69,15 @@ test('σύνδεσμος στο επίσημο κείμενο, στη σελίδ
   const h = syndesmoiHtml('ΚΕΝΑΚ', p);
   assert.match(h, /href="https:\/\/example\.org\/x\.pdf\?a=1&amp;b=2" target="_blank" rel="noopener"/);
   assert.match(h, /Οδηγός &lt;b&gt;/);
+});
+
+test('οι σύνδεσμοι μπαίνουν μία φορά σε κάθε κανόνα', () => {
+  const li = keimeno => ({ textContent: keimeno, html: '', querySelector() { return this.html ? {} : null; }, insertAdjacentHTML(_, h) { this.html += h; } });
+  const L = [li('ν. 1111/2001 άρθρο 1'), li('Εσωτερική σύμβαση γραφείου')];
+  const plaisio = { querySelectorAll: s => (assert.equal(s, '.law li'), L) };
+  const p = [{ kodikos: 'a', titlos: 't', fek: 'ΦΕΚ Α΄ 1/2001', url: 'https://example.org/a.pdf', syntomografies: ['ν. 1111/2001'] }];
+  valeSyndesmous(plaisio, p);
+  valeSyndesmous(plaisio, p);
+  assert.equal(L[0].html.split('<a ').length - 1, 1);
+  assert.equal(L[1].html, '');
 });

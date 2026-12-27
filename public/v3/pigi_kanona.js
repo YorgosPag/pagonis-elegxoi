@@ -1,8 +1,9 @@
 // ADR-0005: κάθε κανόνας της σελίδας που επικαλείται νόμο ή πρότυπο δείχνει σε επίσημη πηγή του μητρώου πηγών.
-// Καθαρή λογική, χωρίς DOM: το μητρώο περνά ως παράμετρος ([{kodikos, syntomografies}]), ώστε η ίδια συνάρτηση να ελέγχει
+// Καθαρή λογική (μόνο η valeSyndesmous αγγίζει το πλαίσιο που της δίνεται): το μητρώο περνά ως παράμετρος ([{kodikos, syntomografies}]), ώστε η ίδια συνάρτηση να ελέγχει
 // συνθετικά δεδομένα στο τεστ και τα πραγματικά δεδομένα του έργου. Κείμενο χωρίς παραπομπή σε νόμο (π.χ. οι εσωτερικές
 // εντολές «Εντολή μοντέλου: …» ή μια απόφαση γραφείου) δεν χρειάζεται πηγή.
 import { esc } from './morfopoiisi.js';
+import { PIGES_KANONON } from './piges_kanonon.js';
 
 /** Τι μετρά ως παραπομπή σε νόμο ή πρότυπο: νόμος, ΦΕΚ, υπουργική απόφαση, εγκύκλιος, κωδικοποίηση, κανονισμός. */
 export const PARAPOMPI_NOMOU = /(^|[^\p{L}])(ΝΟΚ|ν\.\s?\d{3,4}\/\d{4}|ΦΕΚ|Κ?ΥΑ\s|ΠΔ\s|Π\.Δ\.|Εγκ\.|[Εε]γκύκλιο|Κώδικας\s|Κτιριοδομικ|ΚΕΝΑΚ|ΤΟΤΕΕ|ΕΛΟΤ|EN\s?\d{3,})/u;
@@ -70,4 +71,11 @@ export function syndesmoiKanona(keimeno, piges) {
 export function syndesmoiHtml(keimeno, piges) {
   return syndesmoiKanona(keimeno, piges)
     .map(s => ` <a href="${esc(s.url)}" target="_blank" rel="noopener">Επίσημο κείμενο: ${esc(s.etiketa)}</a>`).join('');
+}
+
+/** Βάζει τους συνδέσμους σε κάθε κανόνα (`.law li`) του πλαισίου, μία φορά στον καθένα. */
+export function valeSyndesmous(plaisio, piges = PIGES_KANONON) {
+  for (const li of plaisio.querySelectorAll('.law li')) {
+    if (!li.querySelector('a')) li.insertAdjacentHTML('beforeend', syndesmoiHtml(li.textContent, piges));
+  }
 }
