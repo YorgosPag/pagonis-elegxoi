@@ -130,6 +130,28 @@ test('αρχική κατάσταση από παράμετρο: άλλος πί
   assert.deepEqual(neo({ r: { arxikaEpipeda: { [DIA]: [] } } }).edafos(), [FYS, FYS_I, DIA_I]);
 });
 
+test('ΟΜΑΔ-03: εκσκαφές και Η/Μ κλειστά από το πρόθεμα· το ακριβές όνομα νικά το πρόθεμα', () => {
+  const a = S.arxikaEpipeda({ ...S.ARXIKA_EPIPEDA, ΗΜ_ΟΜΒΡΙΑ: ['0'] });
+  assert.deepEqual(['ΕΚΣΚΑΦΗ_ΥΠΟΓΕΙΟ_Α', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_Β', 'ΕΠΙΧΩΣΗ_ΔΙΑΜΟΡΦΩΣΗ', 'ΗΜ_ΝΕΟ', 'ΗΜ_ΟΜΒΡΙΑ', 'ΣΤΑΘΜΕΥΣΗ_ΘΕΣΕΙΣ'].map(l => a.kleisto(l, ['0'])),
+    [true, true, true, true, false, false]);
+});
+
+test('ΟΜΑΔ-03: οκνό πακέτο: ούτε το «Όλο» το ζητά, μόνο ένα ανοιχτό επίπεδό του, και μόνο στους ορόφους του', () => {
+  const seira = ['0', 'hm', '1', '2'], syn = S.egkyraSynoda([{ paketo: 'hm', me: ['0', '1'], epipeda: ['ΗΜ_ΟΜΒΡΙΑ'] }], seira);
+  const oratoi = (id, l, thelei) => S.meSynoda(S.xorisOkna(orofoiOratoi(seira, id, l), syn), syn, seira, () => thelei);
+  assert.deepEqual([oratoi('2', 'all', false), oratoi('2', 'all', true)], [['0', '1', '2'], seira]);
+  assert.deepEqual([oratoi('1', 'one', false), oratoi('1', 'one', true), oratoi('2', 'one', true)], [['1'], ['hm', '1'], ['2']]);
+});
+
+test('ΟΜΑΔ-03: ανοιχτό / κλειστό επίπεδο πριν κατέβει το πακέτο του· στην όψη δεν μετρά ως άγνωστο', () => {
+  const { ctx, o, api } = neo();
+  ctx.synoda = [{ paketo: '2', me: ['0'], epipeda: ['ΗΜ_ΟΜΒΡΙΑ'] }];
+  assert.equal(o.anoixto('ΗΜ_ΟΜΒΡΙΑ'), false);
+  api.vale({ ly: 'ΗΜ_ΟΜΒΡΙΑ' }, true); assert.equal(o.anoixto('ΗΜ_ΟΜΒΡΙΑ'), true);
+  assert.deepEqual(api.katastasi().afortotoi, ['-1', '1']);
+  o.monoAuto({ orofos: '0', id: 0 }); assert.equal(o.anoixto('ΗΜ_ΟΜΒΡΙΑ'), false, 'σε απομόνωση δεν κατεβαίνει τίποτα');
+});
+
 test('ομάδα «Έδαφος» με ελληνικά ονόματα, όχι στα «Λοιπά»', () => {
   const ola = [DIA_I, FYS, 'ΦΕΡΩΝ', DIA, FYS_I];
   assert.deepEqual(anaforaLoipon(ola), []);

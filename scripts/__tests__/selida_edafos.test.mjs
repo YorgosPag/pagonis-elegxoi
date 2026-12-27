@@ -13,7 +13,7 @@ import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
-const FYS = 'ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', DIA = 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ';
+const FYS = 'ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', DIA = 'ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ', HM = 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ';
 
 function vasiMeEdafos() {
   const vasi = pseytikiVasi(), kl = `montela/${PROEPILOGI}`;
@@ -23,7 +23,14 @@ function vasiMeEdafos() {
   vasi[`${kl}/ed`] = JSON.stringify({ sha, b64: b.toString('base64') });
   ix.orofoi.unshift({ id: 'ed', onoma: 'Έδαφος', stathmes: {}, bbox: [-8, -0.2, -12, 8, 0.4, 2], trigwna: 24, sha256: sha });
   ix.materials.push(...ylika);
-  Object.assign(ix, { synoda: [{ paketo: 'ed', me: ['1'] }], arxika_epipeda: { [FYS]: [], [DIA]: ['1'] } });
+  // ΟΜΑΔ-03: οκνό πακέτο Η/Μ, με μέτρηση στο ευρετήριο
+  const yhm = [{ layer: HM, layer_rgb: '#3070d0', yliko_rgb: '#3070d0', tzami: false, kleisto: true }];
+  const bh = glb([{ n: 'ΣΩΛΗΝΑΣ_1', y: 0, bb: [-4, 0.5, -9, 4, 0.6, -8.9] }], yhm), shah = createHash('sha256').update(bh).digest('hex');
+  vasi[`${kl}/hm`] = JSON.stringify({ sha: shah, b64: bh.toString('base64') });
+  ix.orofoi.push({ id: 'hm', onoma: 'Η/Μ', stathmes: {}, bbox: [-4, 0.5, -9, 4, 0.6, -8.9], trigwna: 12, sha256: shah });
+  ix.materials.push(...yhm);
+  ix.metriseis_epipedon = { [HM]: { emvadon_m2: 2.5 } };
+  Object.assign(ix, { synoda: [{ paketo: 'ed', me: ['1'] }, { paketo: 'hm', me: ['1', '2'], epipeda: [HM] }], arxika_epipeda: { [FYS]: [], [DIA]: ['1'] } });
   vasi[`${kl}/index`] = JSON.stringify(ix);
   return vasi;
 }
@@ -46,5 +53,20 @@ test('«Μόνο» στον κάτω όροφο: ομάδα «Έδαφος», δ
     assert.equal((await koumpi(FYS))[1], true, 'όροφος χωρίς έδαφος: ανενεργό φίλτρο');
     await orofos('1');
     assert.deepEqual([(await koumpi(FYS))[0], (await koumpi(DIA))[0]], ['true', 'false']);
+  } finally { await s.kleise(); }
+});
+
+test('ΟΜΑΔ-03: το πακέτο Η/Μ δεν κατεβαίνει ούτε με «Όλο»· κατεβαίνει όταν ανοίξει το φίλτρο του', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: vasiMeEdafos(), query: '?provoli=3d', allagi });
+  const fortomena = () => s.trexe('return [...__v3.eswteriko.FL.keys()].sort();');
+  try {
+    await s.perimene(`window.__v3 && __v3.oratoiOrofoi().length === 3 && __v3.stoixeia('2').length > 1 && document.querySelector('#v3layers [data-l3="${HM}"]')`);
+    assert.deepEqual([await s.trexe('return __v3.leitourgia;'), await fortomena()], ['all', ['1', '2', 'ed']]);
+    const b = await s.trexe(`const b = document.querySelector('#v3layers [data-l3="${HM}"]'); return [b.disabled, b.getAttribute('aria-pressed'), b.textContent];`);
+    assert.deepEqual(b.slice(0, 2), [false, 'false']); assert.match(b[2], /Κρύο νερό.*2,50 μ²/);
+    await s.klik(`#v3layers [data-l3="${HM}"]`);
+    await s.perimene(`__v3.stoixeia('hm').length === 1 && document.querySelector('#v3layers [data-l3="${HM}"]').getAttribute('aria-pressed') === 'true'`);
+    assert.deepEqual(await fortomena(), ['1', '2', 'ed', 'hm']);
+    assert.equal(await s.trexe(`return document.querySelector('#v3layers [data-ypo="Ύδρευση"]').getAttribute('aria-checked');`), 'true');
   } finally { await s.kleise(); }
 });
