@@ -66,7 +66,7 @@ node scripts/anevasma.mjs <ergo>
 
 Σελίδα `public/leptomereies.html` για τα σχέδια που δίνονται στα συνεργεία (ADR-0029). Ίδιος φάκελος, ίδιο ευρετήριο και ίδιο ανέβασμα με τα «Σχέδια άδειας»:
 
-- Σύνδεσμος: `https://pagonis-elegxoi.web.app/leptomereies.html?ergo=<ergo>&sxedio=<id>`. Τα φίλτρα γράφονται στη διεύθυνση, π.χ. `&f_synergeio=ktistes&f_ktirio=Α`.
+- Σύνδεσμος: `https://pagonis-elegxoi.web.app/leptomereies.html?ergo=<ergo>&sxedio=<id>`. Τα φίλτρα γράφονται στη διεύθυνση, π.χ. `&f_synergeio=ktistes&f_ktirio=Α`. Η λίστα χωρίζεται ανά κατηγορία, ή όπως λέει το `f_omades`: `synergeio`, `orofos`, `xoris`.
 - Σχέδιο για συνεργείο έχει στο `sxedia_index.json` και το πεδίο `kataskevi` (σχήμα: `public/leptomereies-koina.js`): `{ synergeia: [], katigoria, ktiria: [], orofoi: [], thesi, montela: [{ ktirio, arxeio, sha256, ekdosi }], apotypoma, egkrisi }`
   - `synergeia`: ένα ή περισσότερα από `mpeta`, `ktistes`, `sovades`, `monoseis`, `koufomata`, `sideras`, `plakas`, `ydraylikos`, `ilektrologos`, `stegi`, `perifraxi`, `ekskafes`
   - `katigoria`: ένα από `koufomata`, `stegi`, `toixoi`, `dapeda`, `skales`, `mpeta`, `ydraylika`, `ilektrologika`, `perivallon`

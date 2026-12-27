@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron } from '../../public/leptomereies.js';
 import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
+import { kataKodiko, kleistesOmades, omades, omadesAna, OMADES_ANA, plithos } from '../../public/leptomereies-omades.js';
 import { DPI_MEGISTO, megethosEikonas, ORIO_PIXEL } from '../../public/leptomereies-pdf.js';
 import { KATASTASEIS_FYLLOU, KATASTASEIS_MONTELOU, elegxosMontelou, katastasiFyllou, keimenaSimansis, meSimansi } from '../../public/leptomereies-simansi.js';
 import { ENTOLES_SXEDION, simataKataskevis } from '../../public/sxedia.js';
@@ -360,28 +361,113 @@ function pseytikoEggrafo() {
   return doc;
 }
 const ola = e => [e, ...e.children.flatMap(ola)];
-test('λίστα: ομάδα ανά συνεργείο, σχέδιο σε δύο συνεργεία, σήμα σε κάθε γραμμή, φίλτρο στη διεύθυνση', () => {
-  const riza = pseytikoEggrafo().createElement('nav');
-  let q = '?ergo=x';
-  const L = listaLeptomereion(riza, OLA, { href: id => `?sxedio=${id}`, otanEpilogi() {}, search: () => q, allaxe: n => { q = n; } });
-  const omades = () => ola(riza).filter(e => e.tagName === 'h2').map(e => e.textContent), syndesmoi = () => ola(riza).filter(e => e.tagName === 'a').map(a => a.href);
-  const keimena = () => ola(riza).map(e => e.textContent), chip = t => ola(riza).find(e => e.className === 'k-chip' && e.textContent.startsWith(t));
-  assert.deepEqual(omades(), ['Καλουπατζήδες και μπετά', 'Κτίστες', 'Σιδεράς και κάγκελα']);
-  assert.deepEqual(syndesmoi(), ['?sxedio=b1', '?sxedio=g1', '?sxedio=a1', '?sxedio=b1']);
-  assert.equal(keimena().filter(k => k === 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή').length, 4);
-  for (const k of ['0 από 4 εγκεκριμένα για κατασκευή', '3 πρόχειρα · 1 λείπουν', 'Λείπουν ακόμη: 1']) assert.ok(keimena().includes(k), k);
-  L.trexon('b1');
-  assert.equal(ola(riza).filter(e => e.attrs['aria-current']).length, 2, 'το ανοιχτό σχέδιο τονίζεται σε κάθε ομάδα του');
-  L.montela(id => (id === 'a1' ? 'allaxe' : 'agnosto'));
-  assert.equal(keimena().filter(k => k === 'Το μοντέλο άλλαξε').length, 1);
-  chip('Κτίστες').akroates.click();
-  assert.equal(q, '?ergo=x&f_synergeio=ktistes');
-  assert.deepEqual(syndesmoi(), ['?sxedio=a1']);
-  assert.equal(chip('Κτίστες').attrs['aria-pressed'], 'true');
-  assert.ok(keimena().includes('Δείχνει 1 από 4.'));
-  q = '?ergo=x&f_ktirio=%CE%92';
-  L.trexon(null);
-  assert.deepEqual(omades(), ['Καλουπατζήδες και μπετά', 'Σιδεράς και κάγκελα'], '«πίσω»: τα φίλτρα της διεύθυνσης');
+const keimeno = e => ola(e).map(x => x.textContent).join('');
+/** Η λίστα σε ψεύτικο έγγραφο. apothiki: ψεύτικη τοπική αποθήκη. */
+function stiseLista(sxedia, search = '?ergo=x', apothiki = pseytikiApothiki()) {
+  const riza = pseytikoEggrafo().createElement('nav'), d = { q: search };
+  const L = listaLeptomereion(riza, sxedia, { href: id => `?sxedio=${id}`, otanEpilogi() {}, search: () => d.q, allaxe: n => { d.q = n; }, apothiki });
+  const tmimata = () => ola(riza).filter(e => e.className === 'sx-omada'), koumpiOmadas = t => ola(t).find(e => e.className === 'lp-anoigma');
+  const omada = titlos => koumpiOmadas(tmimata().find(t => keimeno(koumpiOmadas(t)).startsWith(titlos)));
+  return { riza, d, L, apothiki, omada, tmimata,
+    titloi: () => ola(riza).filter(e => e.tagName === 'h2').map(keimeno),
+    anoixtes: () => tmimata().map(t => { const a = koumpiOmadas(t).attrs['aria-expanded'] === 'true'; assert.equal(t.children[1].hidden, !a); return a; }),
+    ana: v => { const s = ola(riza).find(e => e.tagName === 'select'); s.value = v; s.akroates.change(); },
+    grapse: v => { const p = ola(riza).find(e => e.tagName === 'input'); p.value = v; p.akroates.input(); },
+    syndesmoi: () => ola(riza).filter(e => e.tagName === 'a').map(a => a.href.replace('?sxedio=', '')),
+    keimena: () => ola(riza).map(e => e.textContent), chip: x => ola(riza).find(e => e.className === 'k-chip' && e.textContent.startsWith(x)) };
+}
+const pseytikiApothiki = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; };
+
+test('ομάδες: κατά αριθμό φύλλου, με τα φύλλα ανά κτίριο μαζί· το πλήθος λέει και πόσα λείπουν', () => {
+  const k = l => l.map(kodikos => ({ kodikos })).sort(kataKodiko).map(s => s.kodikos);
+  assert.deepEqual(k(['XX-ZZ-9304', 'XX-B-9302', 'XX-ZZ-9301', 'XX-A-9302', 'D-02', 'ΣΚ', 'XX-ZZ-10001']), ['D-02', 'XX-ZZ-9301', 'XX-A-9302', 'XX-B-9302', 'XX-ZZ-9304', 'XX-ZZ-10001', 'ΣΚ']);
+  assert.deepEqual([[lept('a1')], [lept('a1'), leipei('l1')], [leipei('l1'), leipei('l2'), lept('a1')]].map(plithos), ['1', '2, λείπει 1', '3, λείπουν 2']);
+  const y = timesFiltron(OLA), ana = (kleidi, epileg = []) => omades(OLA, FILTRA.find(f => f.kleidi === kleidi), y[kleidi], new Set(epileg)).map(o => [o.titlos, o.sxedia.map(s => s.id).join()]);
+  assert.deepEqual(ana('katigoria'), [[KATIGORIES.toixoi, 'a1'], [KATIGORIES.skales, 'b1'], [KATIGORIES.mpeta, 'g1,l1']], 'η σειρά του KATIGORIES, καμία κενή');
+  assert.deepEqual(ana('orofos', ['-1', '2']), [['Υπόγειο', 'b1'], ['2ος όροφος', 'a1,l1'], ['Όλοι οι όροφοι', 'g1']], 'μόνο οι όροφοι του φίλτρου, και ό,τι ισχύει για όλους');
+  assert.deepEqual(ana('xoris'), [[null, 'a1,b1,g1,l1']]);
+  assert.deepEqual(omades([], undefined, undefined, undefined), []);
+  assert.deepEqual([null, 'allo', 'orofos', 'xoris'].map(omadesAna), ['katigoria', 'katigoria', 'orofos', 'xoris']);
+  assert.ok(OMADES_ANA.every(x => x === 'xoris' || FILTRA.some(f => f.kleidi === x)));
+  for (const f of FILTRA) assert.ok(f.gia_oles || !OLA.some(s => !f.times(s).length), `${f.kleidi}: σχέδιο χωρίς τιμή θέλει όνομα ομάδας`);
+});
+
+test('λίστα: ομάδες ανά κατηγορία με πλήθος, σήμα σε κάθε γραμμή, φίλτρο στη διεύθυνση', () => {
+  const l = stiseLista(OLA);
+  assert.deepEqual(l.titloi(), ['Τοιχοποιία και θερμοπρόσοψη · 1', 'Σκάλες και κάγκελα · 1', 'Σκυρόδεμα και ξυλότυποι · 2, λείπει 1']);
+  assert.deepEqual(l.syndesmoi(), ['a1', 'b1', 'g1'], 'κάθε σχέδιο μία φορά');
+  assert.equal(l.keimena().filter(k => k === 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή').length, 3);
+  for (const k of ['0 από 4 εγκεκριμένα για κατασκευή', '3 πρόχειρα · 1 λείπουν', 'Λείπουν ακόμη: 1']) assert.ok(l.keimena().includes(k), k);
+  l.L.montela(id => (id === 'a1' ? 'allaxe' : 'agnosto'));
+  assert.equal(l.keimena().filter(k => k === 'Το μοντέλο άλλαξε').length, 1);
+  l.chip('Κτίστες').akroates.click();
+  assert.equal(l.d.q, '?ergo=x&f_synergeio=ktistes');
+  assert.deepEqual([l.syndesmoi(), l.titloi()], [['a1'], ['Τοιχοποιία και θερμοπρόσοψη · 1']]);
+  assert.equal(l.chip('Κτίστες').attrs['aria-pressed'], 'true');
+  assert.ok(l.keimena().includes('Δείχνει 1 από 4.'));
+  l.d.q = '?ergo=x&f_ktirio=%CE%92';
+  l.L.trexon(null);
+  assert.deepEqual(l.titloi(), ['Σκάλες και κάγκελα · 1', 'Σκυρόδεμα και ξυλότυποι · 1'], '«πίσω»: τα φίλτρα της διεύθυνσης');
+});
+
+test('λίστα: «Ομάδες ανά» στη διεύθυνση, σχέδιο σε δύο συνεργεία φαίνεται και στα δύο', () => {
+  const l = stiseLista(OLA), select = ola(l.riza).find(e => e.tagName === 'select');
+  assert.deepEqual([select.value, select.children.map(o => o.textContent)], ['katigoria', ['Κατηγορία', 'Συνεργείο', 'Όροφος', 'Χωρίς']]);
+  l.ana('synergeio');
+  assert.equal(l.d.q, '?ergo=x&f_omades=synergeio');
+  assert.deepEqual(l.titloi(), ['Καλουπατζήδες και μπετά · 3, λείπει 1', 'Κτίστες · 1', 'Σιδεράς και κάγκελα · 1']);
+  assert.deepEqual(l.syndesmoi(), ['b1', 'g1', 'a1', 'b1']);
+  l.L.trexon('b1');
+  assert.equal(ola(l.riza).filter(e => e.attrs['aria-current']).length, 2, 'το ανοιχτό σχέδιο τονίζεται σε κάθε ομάδα του');
+  l.chip('Σιδεράς').akroates.click();
+  assert.deepEqual(l.titloi(), ['Σιδεράς και κάγκελα · 1'], 'μόνο τα συνεργεία του φίλτρου');
+  ola(l.riza).find(e => e.textContent === 'Καθαρισμός φίλτρων').akroates.click();
+  assert.equal(l.d.q, '?ergo=x&f_omades=synergeio', 'ο καθαρισμός αφορά τα φίλτρα');
+  l.ana('xoris');
+  assert.deepEqual([l.titloi(), l.syndesmoi()], [[], ['a1', 'b1', 'g1']]);
+  l.d.q = '?ergo=x&f_omades=orofos';
+  l.L.trexon(null);
+  assert.deepEqual([select.value, l.titloi().at(-1)], ['orofos', 'Όλοι οι όροφοι · 1'], '«πίσω»');
+  l.ana('katigoria');
+  assert.equal(l.d.q, '?ergo=x', 'η προεπιλογή δεν γράφεται');
+});
+
+test('λίστα: κλειστές ομάδες μόνο στη συσκευή· ανοίγουν μόνες τους για το ανοιχτό σχέδιο και για ό,τι βρίσκει φίλτρο ή αναζήτηση', () => {
+  const l = stiseLista(OLA), xana = () => stiseLista(OLA, '?ergo=x', l.apothiki);
+  assert.deepEqual(l.anoixtes(), [true, true, true], 'όλες ανοιχτές στην αρχή');
+  l.omada('Τοιχοποιία').akroates.click();
+  l.omada('Σκάλες').akroates.click();
+  assert.deepEqual([l.anoixtes(), l.d.q], [[false, false, true], '?ergo=x'], 'όχι στη διεύθυνση');
+  assert.deepEqual(xana().anoixtes(), [false, false, true], 'το θυμάται η συσκευή');
+  l.L.trexon('b1');
+  assert.deepEqual(l.anoixtes(), [false, true, true], 'ανοίγει μόνο η ομάδα του σχεδίου');
+  l.omada('Σκάλες').akroates.click();
+  assert.deepEqual(l.anoixtes(), [false, false, true], 'κλείνει και με το σχέδιο ανοιχτό');
+  l.L.trexon(null);
+  l.grapse('Δοκιμή a1');
+  assert.deepEqual([l.titloi().length, l.anoixtes()], [1, [true]], 'κανένα εύρημα σε κλειστή ομάδα');
+  l.omada('Τοιχοποιία').akroates.click();
+  assert.deepEqual(l.anoixtes(), [false]);
+  l.grapse('');
+  assert.deepEqual(l.anoixtes(), [false, false, true], 'μετά το φίλτρο, όπως τις άφησε ο χρήστης');
+  l.grapse('Δοκιμή g1');
+  l.omada('Σκυρόδεμα').akroates.click();
+  l.grapse('');
+  assert.deepEqual(l.anoixtes(), [false, false, true], 'ό,τι κλείνει με φίλτρο δεν μένει');
+  l.omada('Τοιχοποιία').akroates.click();
+  assert.deepEqual(xana().anoixtes(), [true, false, true]);
+  l.ana('synergeio');
+  assert.deepEqual(l.anoixtes(), [true, true, true], 'άλλες ομάδες, δικές τους κλειστές');
+});
+
+test('λίστα: αποθήκη που λείπει, γεμάτη ή με χαλασμένη τιμή δεν σταματά τίποτα', () => {
+  const rixnei = () => { throw new Error('QuotaExceededError'); };
+  for (const a of [null, { getItem: rixnei, setItem: rixnei }, { getItem: () => '{χαλασμένο', setItem() {} }, { getItem: () => '{"a":1}', setItem() {} }]) {
+    const k = kleistesOmades(a);
+    assert.equal(k.has('katigoria:toixoi'), false);
+    k.orise('katigoria:toixoi', true);
+    assert.equal(k.has('katigoria:toixoi'), true);
+  }
 });
 
 test('λίστα: ό,τι λείπει ανοίγει μόνο του όταν το βρίσκει αναζήτηση ή φίλτρο, και μένει ανοιχτό αν το άνοιξε ο χρήστης', () => {
@@ -436,7 +522,7 @@ test('σελίδα: ίδια ids με τα σχέδια άδειας, ίδιος
   assert.match(html, /<body data-selida="leptomereies"/);
   assert.match(html, /<script type="module" src="sxedia-fortotis\.js"><\/script>/);
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son[a-z]+=|<iframe|<object|<embed/i);
-  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-simansi.js', 'leptomereies-pdf.js']) {
+  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-omades.js', 'leptomereies-simansi.js', 'leptomereies-pdf.js']) {
     const k = ana(`public/${a}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
     assert.doesNotMatch(k, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|document\.write|createContextualFragment/, a);
   }
