@@ -37,7 +37,7 @@ import {
   appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync,
   statSync, writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   ORIO_FIREBASE_MS, RIZA, arxeiaFosAera, arxeiaMontelou, arxeiaSxedion, fakelosErgou, fakelosMeleton, fakelosMontelon, fakelosSxedion, firebase, glbArthroseisErgou, glbKlasiErgou,
   katopsiMontelouErgou, listaMeleton,
@@ -53,6 +53,7 @@ import { SIMA_XORIS_KLASI } from './glb_klasi.mjs';
 import { SIMA_XORIS_MELETI } from './montela_etoimasia.mjs';
 import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
+import { keimenoDiaforas, kleidiAllagis, oraAllagis } from './ora_allagis.mjs';
 
 const KAT = join(RIZA, '.katastasi');
 /** Τι μπορεί να λείπει από μοντέλο 3D που ανέβηκε: κλειδί της κατάστασης → σήμα στην έξοδο του montela.mjs και τι γράφεται
@@ -67,6 +68,7 @@ const HSYXIA_MS = 30_000;         // αυτόματο: τα αρχεία πρέ�
 const ANAMONI_MS = 45_000;        // αυτόματο: περιμένει μέσα στον γύρο έως 45'', αλλιώς ο επόμενος (σε 1')
 const XANA_MS = 10 * 60_000;      // ίδια αποτυχία με ίδια αρχεία: νέα δοκιμή (και νέα αναφορά) κάθε 10'
 const BIMA_MS = 5_000;            // κάθε πόσο ξανακοιτά τα αρχεία όσο περιμένει
+const ORIO_MELLONTOS_MS = 2 * 60_000; // ΣΥΓΧ-ΡΟΛΟΙ-01: αρχείο πιο μπροστά από τόσο στο μέλλον μετρά ως «άλλαξε τώρα»
 const HSYXIA_TORA_MS = 15_000;    // κουμπί: 15''
 const ANAMONI_TORA_MS = 60_000;   // κουμπί: περιμένει έως 1'
 const KLEIDARIA_MS = 15 * 60_000; // κλειδαριά πιο παλιά από 15' = κόλλησε, αγνοείται
@@ -228,7 +230,7 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi = null, gl
     meleti_html,
     montela,
     sxedia,
-    neotero: Math.max(...ola.map(p => statSync(p).mtimeMs)),
+    ores: ola.map(p => ({ arxeio: p, ms: statSync(p).mtimeMs })),
   };
 }
 
@@ -332,9 +334,11 @@ function ergo(id, meSelida) {
     const fSxedion = fakelosSxedion(id);
     const glbKlasi = fMontelon ? glbKlasiErgou(id) : null;
     const glbArthroseis = fMontelon ? glbArthroseisErgou(id) : null;
+    const allagi = oraAllagis({ orio: ORIO_MELLONTOS_MS });
     let leipeiApo = null;   // πότε είδαμε πρώτη φορά σε αυτόν τον γύρο ότι λείπει μελέτη χώρων που είχε ανέβει
     const metra = () => {
       const x = apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi, glbArthroseis, fSxedion);
+      Object.assign(x, allagi(x.ores));   // neotero, mellon
       // ΦΩΣ-ΑΕΡΑΣ-01: και η διαγραφή περιμένει την ησυχία, μήπως το αρχείο ξαναγράφεται. Όχι με την ώρα του φακέλου: στο FAT32 δεν
       // αλλάζει όταν σβήνεται αρχείο, και ώρα στο μέλλον θα κρατούσε έξω κάθε ανέβασμα
       const leipei = Boolean(fMontelon) && Boolean(k.meletes_xoron?.some(a => !arxeiaFosAera(fMontelon).includes(a)));
@@ -385,6 +389,15 @@ function ergo(id, meSelida) {
     if (prosfati(a)) return 'xana';
     allaxe = true;
 
+    // μία γραμμή ανά αρχείο και ώρα του, όχι σε κάθε γύρο· γράφεται αμέσως, γιατί γύρος που τα παρατά στην αναμονή δεν γράφει κατάσταση
+    const eidopoiiseMellon = () => {
+      if (!a.mellon || k.mellon === kleidiAllagis(a.mellon)) return;
+      k.mellon = kleidiAllagis(a.mellon);
+      grapseKatastasi(id, { ...katastasi(id), mellon: k.mellon });
+      const { arxeio, diafora, alla } = a.mellon;
+      log(`⚠ [${id}] ${basename(arxeio)}: ώρα αρχείου στο μέλλον κατά ${keimenoDiaforas(diafora)}${alla ? ` (και άλλα: ${alla})` : ''}, πιθανόν λάθος ρολόι στον υπολογιστή που το έγραψε. Μετρά ως αλλαγή τώρα.`);
+    };
+    eidopoiiseMellon();
     const hsyxia = TORA ? HSYXIA_TORA_MS : HSYXIA_MS;
     const telos = Date.now() + (TORA ? ANAMONI_TORA_MS : ANAMONI_MS);
     while (Date.now() - a.neotero < hsyxia) {
@@ -392,6 +405,7 @@ function ergo(id, meSelida) {
       if (TORA) console.log('Τα αρχεία μόλις άλλαξαν, περιμένω να ολοκληρωθεί η αλλαγή…');
       ypnos(BIMA_MS);
       a = metraMeAnoxi();
+      eidopoiiseMellon();
     }
     if (idia() || prosfati(a)) { allaxe = false; return idia() ? [] : 'xana'; }   // γύρισαν πίσω όσο περιμέναμε
     apotypoma = synolo(a);

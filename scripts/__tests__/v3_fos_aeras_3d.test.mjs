@@ -209,22 +209,6 @@ test('με αναμμένο Ήλιο: κλείνει πρώτα, και στο �
   assert.deepEqual([emf(), ctx.ilios.api.tropos()], ['grammes', 'kanoniko'], 'προβολή που διάλεξε ο χρήστης στο μεταξύ μένει');
 });
 
-test('Νύχτα που άναψε ο χρήστης με ανοιχτό χρωματισμό: το κλείσιμο δεν τη σβήνει, ούτε για τον Ήλιο ούτε για τη ρεαλιστική', async () => {
-  // Όπως το ilios_ui.js: η ρεαλιστική προβολή σβήνει τη Νύχτα, και με τη Νύχτα αναμμένη ο Ήλιος την αντικαθιστά
-  const ilios = arxi => (ctx, log) => {
-    let t = arxi; const emfanisi = ctx.emfanisi.api;
-    ctx.emfanisi.api = x => { const r = emfanisi(x); if (x === 'realistiki' && t === 'nyxta') t = 'kanoniko'; return r; };
-    ctx.emfanisi.api('realistiki');
-    return { api: { tropos: n => { if (n) { const prin = t; t = n; log.push(`ilios:${n}`); if (n === 'ilios') emfanisi('realistiki'); else if (prin === 'ilios') emfanisi('skiasi'); } return t; } } };
-  };
-  for (const arxi of ['ilios', 'kanoniko']) {
-    const { ctx, fa, log, emf } = neo({ ilios: ilios(arxi) });
-    await fa.vale('ola'); ctx.ilios.api.tropos('nyxta'); log.length = 0;
-    fa.katharise();
-    assert.deepEqual([ctx.ilios.api.tropos(), emf(), log.filter(x => /^ilios/.test(x))], ['nyxta', 'skiasi', []], arxi);
-  }
-});
-
 /** Τα ΑΛΗΘΙΝΑ emfanisi.js και ilios_ui.js γύρω από τον χρωματισμό. syndesmos(): η προβολή που γράφει η σελίδα στον σύνδεσμο (γεγονός «emfanisi»). */
 function meAlithinoIlio(arxiki) {
   const { ctx, fa } = neo();
@@ -256,6 +240,8 @@ test('αληθινός Ήλιος και Νύχτα γύρω από τον χρ�
 
 test('αληθινός Ήλιος και Νύχτα με ανοιχτό χρωματισμό: χωρίς Ήλιο το μοντέλο μένει ημιδιάφανο, εκτός αν ο χρήστης διάλεξε άλλη προβολή', async () => {
   const meta = async (arxiki, s) => { const { katastasi, trexe } = meAlithinoIlio(arxiki); await trexe(s); return katastasi(); };
+  assert.deepEqual(await meta('realistiki', 'ilios anoigma nyxta kleisimo'), ['skiasi', 'skiasi', 'nyxta'], 'Νύχτα στη θέση του Ήλιου: το κλείσιμο δεν τη σβήνει');
+  assert.deepEqual(await meta('realistiki', 'anoigma nyxta syrma svisimo kleisimo'), ['syrma', 'syrma', 'kanoniko'], 'προβολή του χρήστη μέσα στη Νύχτα');
   for (const arxiki of ['skiasi', 'realistiki']) {
     assert.deepEqual(await meta(arxiki, 'anoigma ilios'), ['realistiki', 'realistiki', 'ilios'], arxiki);
     assert.deepEqual(await meta(arxiki, 'anoigma ilios svisimo'), ['xray', arxiki, 'kanoniko'], arxiki);

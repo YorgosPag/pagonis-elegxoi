@@ -60,13 +60,9 @@ test('λάθος regex: ο κανόνας παραλείπεται και ανα
   assert.equal(xromaSxhmatikou({ layer: 'ΤΟΙΧΟΣ' }, false, p), '#abcdef');
 });
 
-test('το στυλ και ο φωτισμός: Ήλιος → ρεαλιστική, Νύχτα → σκίαση, σε κάθε στυλ', () => {
+test('η προβολή κάθε στυλ', () => {
   assert.equal(emfanisiStyl('sxhmatiko'), 'skiasi');
   assert.equal(emfanisiStyl('realistiko'), 'realistiki');
-  for (const s of STYL) {
-    assert.equal(emfanisiStyl(s, 'ilios'), 'realistiki');
-    assert.equal(emfanisiStyl(s, 'nyxta'), 'skiasi');
-  }
 });
 
 test('τα φώτα του στυλ είναι πολλαπλασιαστές πάνω στην τωρινή κατάσταση (π.χ. Νύχτα), όχι απόλυτες τιμές', () => {

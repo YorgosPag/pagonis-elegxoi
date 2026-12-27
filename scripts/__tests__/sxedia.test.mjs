@@ -10,7 +10,8 @@ import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { EIDI, KATASTASEIS, ORIO_INDEX, ORIO_SVG, SXEDIO_ID, aitiaArnisisSvg, diastaseisSvg, egkyroId, elegxosIndex, metrisi, omades } from '../../public/sxedia-koina.js';
-import { cssEktyposis, ENTOLES_SXEDION, imerominia, lista, SELIDA_ADEIAS, stoixeia, titlosSxediou } from '../../public/sxedia.js';
+import { imerominiaKeimeno } from '../../public/leptomereies-koina.js';
+import { cssEktyposis, ENTOLES_SXEDION, lista, SELIDA_ADEIAS, stoixeia, titlosSxediou } from '../../public/sxedia.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { dyoDaktyla, metakinise, neoMegethos, oriaFyllou, prosarmogi } from '../../public/sxedia-provoleas.js';
@@ -130,12 +131,13 @@ test('script: diafores βρίσκει αλλαγμένο, χαμένο και π
 });
 
 // Σχέδιο που δίνεται και σε συνεργείο
+const MONTELA = [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }];
 const giaSynergeio = (alla = {}, k = {}) => sxedio({ id: 'd-1', eidos: 'leptomereia', kodikos: 'Λ-1', onoma: 'Κοινή λεπτομέρεια', anatheorisi: 'P01', ...alla,
-  kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }], egkrisi: null, ...k } });
-const egkekrimeno = () => giaSynergeio({ anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'Λ-1', anatheorisi: 'C01', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', klimaka: sxedio().klimaka ?? null } });
+  kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', montela: MONTELA, apotypoma: sha(SVG), egkrisi: null, ...k } });
+const egkekrimeno = () => giaSynergeio({ anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή', imerominia: '2026-02-01', montela: MONTELA, apotypoma: sha(SVG), kodikos: 'Λ-1', anatheorisi: 'C01', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', klimaka: sxedio().klimaka ?? null } });
 // ό,τι γίνεται μετά από μια έγκριση: πρέπει να φτάνει στη σελίδα, αλλιώς το παλιό φύλλο μένει «ΕΓΚΡΙΘΗΚΕ»
 const NEO_SVG = SVG.replace('</svg>', '<path d="M0 0h1"/></svg>'), neoFyllo = { arxeio: 'neo.svg', sha256: sha(NEO_SVG), bytes: Buffer.byteLength(NEO_SVG) };
-const META = { 'ανάκληση': giaSynergeio({ anatheorisi: 'C01' }), 'C02 προς έγκριση': giaSynergeio({ anatheorisi: 'C02', ...neoFyllo }), 'P04 πρόχειρο': giaSynergeio({ anatheorisi: 'P04', ...neoFyllo }) };
+const META = { 'ανάκληση': giaSynergeio({ anatheorisi: 'C01' }), 'C02 προς έγκριση': giaSynergeio({ anatheorisi: 'C02', ...neoFyllo }, { apotypoma: sha(NEO_SVG) }), 'P04 πρόχειρο': giaSynergeio({ anatheorisi: 'P04', ...neoFyllo }, { apotypoma: sha(NEO_SVG) }) };
 
 test('script: τι θα έχαναν τα συνεργεία από το νέο ευρετήριο', () => {
   const x = (palia, nea) => { const a = xamenaKataskevis(palia, nea); assert.deepEqual(a.xorisEgkrisi, []); return a.xamena; };
@@ -301,7 +303,7 @@ test('λίστα: σύνδεσμος μόνο όπου υπάρχει αρχεί
   assert.deepEqual(epilegmena, ['katopsi-1']);
   L.trexon('katopsi-1'); assert.equal(syndesmoi[0].attrs['aria-current'], 'true');
   L.trexon(null); assert.equal(syndesmoi[0].attrs['aria-current'], undefined);
-  assert.equal(imerominia(null), '');
+  assert.equal(imerominiaKeimeno(null), '');
   assert.deepEqual(stoixeia(leipei({ klimaka: null, nomos: null })), []);
   // κοινό φύλλο: «έτοιμο» για την άδεια δεν σημαίνει ότι δίνεται σε συνεργείο
   const titlos = pseytikoEggrafo().createElement('div'), simata = () => ola(titlos).filter(e => e.className.startsWith('k-sima')).map(e => e.textContent);

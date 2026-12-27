@@ -11,7 +11,8 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { SELIDA_LEPTOMEREION } from './leptomereies.js';
-import { aitiaArnisisKataskevis } from './leptomereies-koina.js';
+import { fereDwg, KOMVOS_DWG, onomaDwg, ORIO_DWG, TYPOS_DWG } from './leptomereies-dwg.js';
+import { aitiaArnisisKataskevis, sxedioGiaApotypoma } from './leptomereies-koina.js';
 import { elegxosMontelou, meSimansi } from './leptomereies-simansi.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
@@ -38,6 +39,10 @@ const ELEGXOS_EKTYPOSIS_MS = 60_000;
 // Χωρίς σήμα το get της Firebase περιμένει για πάντα. Το πρώτο όριο είναι για λίγα bytes και δείχνει αν υπάρχει σύνδεση, το
 // δεύτερο για ολόκληρο ευρετήριο (έως 0,5 MB): σε αργό δίκτυο του εργοταξίου θέλει περισσότερο.
 const ORIO_SYNDESIS_MS = 8_000, ORIO_EURETIRIOU_MS = 20_000;
+// Αρχείο DWG (έως 9,3 MB σε base64): όσο θέλει με 256 kbit/s. Μετά η σελίδα δεν περιμένει άλλο, αλλά η λήψη συνεχίζει και το επόμενο
+// πάτημα παίρνει την ίδια. Χαμένη θεωρείται όταν κάνει τέσσερις φορές τόσο.
+const orioDwg = bytes => ORIO_EURETIRIOU_MS + (Number(bytes) || ORIO_DWG) * 4 / 3 / 32;
+const XAMENI_DWG = 4, MNIMI_DWG = 3;
 // Όσο η κατάσταση δεν έχει επιβεβαιωθεί, νέα δοκιμή κάθε τόσο, όλο και πιο αραιά, και μόνο με τη σελίδα μπροστά.
 const PALI_MS = 15_000, PALI_TO_POLY_MS = 60_000;
 const ORIO_KOINIS_MS = 120_000;   // λήψη που δεν τελείωσε ως τότε θεωρείται χαμένη
@@ -51,9 +56,9 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   $('exodos-othonis').hidden = !mporeiExodo;
 }
 /** Η υπόσχεση y, αλλά το πολύ ms: μετά σφάλμα. */
-function mexri(ms, y) {
+function mexri(ms, y, minima = 'η βάση δεν απάντησε') {
   let t;
-  return Promise.race([y, new Promise((_, no) => { t = setTimeout(no, ms, new Error('η βάση δεν απάντησε')); })]).finally(() => clearTimeout(t));
+  return Promise.race([y, new Promise((_, no) => { t = setTimeout(no, ms, new Error(minima)); })]).finally(() => clearTimeout(t));
 }
 /** Πέρασαν ms από τότε; Ρολόι που γύρισε πίσω δεν ξέρουμε πόσο: μετρά σαν να πέρασαν. */
 const perase = (ms, stis) => { const d = Date.now() - stis; return d < 0 || d >= ms; };
@@ -110,7 +115,8 @@ function kateva(href, onoma) { const a = document.createElement('a'); a.href = h
 
 /** Η σελίδα μετά τη σύνδεση. E: το ευρετήριο, που ξαναδιαβάζεται όσο η σελίδα μένει ανοιχτή. */
 function stise(db, E) {
-  const P = provoleas($('skini'), $('fyllo')), mnimi = new Map();
+  const P = provoleas($('skini'), $('fyllo')), mnimi = new Map(), elegmena = new Map();   // elegmena: όσα της μνήμης πέρασαν τους ελέγχους και φάνηκαν, [τι έλεγε τότε το ευρετήριο, SVG]
+  const plirofories = SELIDA.plirofories?.($('skini'), $('fyllo'));   // τι είναι το στοιχείο κάτω από τον δείκτη, όπου η σελίδα το δείχνει
   let L, kataId, seira = 0, url = null, kylisi = 0;
   let anoixto = null;                  // { s, montelo, arxiko, f } του φύλλου που φαίνεται
   let apo = E;                         // το ευρετήριο με το οποίο άνοιξε ό,τι φαίνεται
@@ -134,7 +140,7 @@ function stise(db, E) {
     const kouti = $('lista'), thesi = kouti.scrollTop;
     kataId = new Map(E.sxedia.map(s => [s.id, s]));
     L = SELIDA.lista(kouti, E.sxedia, { href: syndesmos, otanEpilogi: id => { history.pushState(null, '', syndesmos(id)); anoixe(); elegxeIsyxa(); },
-      search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
+      eikona: eikonaApoMnimi, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
     kouti.scrollTop = thesi;
   }
   /**
@@ -152,15 +158,28 @@ function stise(db, E) {
     L.montela(id => katastasiMontelou(kataId.get(id), k?.timi));
   }) : null);
 
+  const kleidiMnimis = s => `${s.id}/${s.sha256}`;
   function keimeno(s) {
-    const kleidi = `${s.id}/${s.sha256}`;
+    const kleidi = kleidiMnimis(s);
     if (!mnimi.has(kleidi)) {
       const y = diavase(db, s.id, 'svg', s.sha256).then(t => t?.svg ?? null);
       y.catch(() => mnimi.delete(kleidi));   // αποτυχία δικτύου: η επόμενη επιλογή ξαναδοκιμάζει
       mnimi.set(kleidi, y);
-      if (mnimi.size > MNIMI_SXEDION) mnimi.delete(mnimi.keys().next().value);
+      if (mnimi.size > MNIMI_SXEDION) {
+        const palio = mnimi.keys().next().value;
+        mnimi.delete(palio);
+        elegmena.delete(palio);
+      }
     }
     return mnimi.get(kleidi);
+  }
+  /**
+   * Για τη λίστα: το φύλλο με τη σήμανσή του, μόνο αν είναι στη μνήμη, άνοιξε κανονικά, και το ευρετήριο λέει ακόμη τα ίδια για αυτό.
+   * Αλλιώς null: δεν κατεβάζει ποτέ. Ούτε το ανοιχτό, που φαίνεται δίπλα.
+   */
+  function eikonaApoMnimi(id) {
+    const s = kataId.get(id), [tote, arxiko] = (s?.arxeio && elegmena.get(kleidiMnimis(s))) || [];
+    return arxiko && tote === ypografi(s) && anoixto?.s.id !== id ? simasmeno(s, arxiko, katastasiMontelou(s, ktiria?.timi)) : null;
   }
   function minima(m) { $('minima').textContent = m ?? ''; $('minima').hidden = !m; }
   function eidopoiise(m) { $('eidopoiisi').textContent = m ?? ''; $('eidopoiisi').hidden = !m; }
@@ -192,13 +211,17 @@ function stise(db, E) {
     $('ektyposi-css').textContent = '';
     eidopoiise(null);
     P.fyllo(null);
+    plirofories?.fyllo(null);
   }
 
+  /** Το SVG με τη σήμανση της στιγμής μέσα του, αν δίνεται σε συνεργείο. */
+  const simasmeno = (s, arxiko, montelo) => (s.kataskevi ? meSimansi(arxiko, s, montelo, oraKeimeno(Math.min(E.stis, ktiria?.stis ?? Infinity))) : arxiko);
   /** Το φύλλο ως εικόνα. Όσα δίνονται σε συνεργεία έχουν τη σήμανση μέσα τους: ίδια σε οθόνη, εκτύπωση και λήψη. → το μέγεθός του */
   async function zografise(s, arxiko, montelo) {
-    const svg = s.kataskevi ? meSimansi(arxiko, s, montelo, oraKeimeno(Math.min(E.stis, ktiria?.stis ?? Infinity))) : arxiko;
+    const svg = simasmeno(s, arxiko, montelo);
     const img = $('fyllo'), palio = url;
     document.body.toggleAttribute('data-synergeio', !!s.kataskevi);
+    $('lipsi-dwg').hidden = !s.kataskevi;   // DWG βγαίνουν μόνο για τα φύλλα των συνεργείων
     url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     img.src = url;
     img.alt = `${s.kodikos} · ${s.onoma}`;
@@ -229,14 +252,18 @@ function stise(db, E) {
       if (arxiko === null) throw new Error('δεν υπάρχει στη βάση');
       const aitia = aitiaArnisisSvg(arxiko) ?? (s.kataskevi ? aitiaArnisisKataskevis(arxiko, s) : null);
       if (aitia) throw new Error(aitia);
+      if (s.kataskevi?.apotypoma && await sha256Keimenou(sxedioGiaApotypoma(arxiko, s)) !== s.kataskevi.apotypoma) throw new Error('το αποτύπωμα του σχεδίου δεν είναι αυτό του ευρετηρίου');
+      if (afti !== seira) return;
       if (montelo) SELIDA.titlosSxediou($('titlos'), s, montelo);
       const f = await zografise(s, arxiko, montelo);
       if (afti !== seira) return;
       anoixto = { s, montelo, arxiko, f };
+      if (mnimi.has(kleidiMnimis(s))) elegmena.set(kleidiMnimis(s), [ypografi(s), arxiko]);
       if (montelo && !k && elegmeno) elegxeIsyxa(); else deixeElegmeno();   // άνοιξε χωρίς το 3D: μένει ανεπιβεβαίωτο ώσπου να διαβαστεί
       $('fyllo').hidden = false;
       minima(null);
       P.fyllo(f);
+      plirofories?.fyllo(arxiko);
       if (!SELIDA.lipsi) {
         $('lipsi').download = s.arxeio;
         $('lipsi').removeAttribute('aria-disabled');
@@ -263,10 +290,12 @@ function stise(db, E) {
   /**
    * Ισχύει ακόμη ό,τι δείχνει η σελίδα; Από το ευρετήριο πρώτα μόνο το αποτύπωμα (λίγα bytes), ολόκληρο αν άλλαξε και δεν το έχουμε ήδη·
    * τα κτίρια του 3D από λήψη μετά τη `meta`, το πολύ `fresko` παλιά. orio: πόσο περιμένει κάθε βήμα. isxyei: τον χρειάζεται ακόμη κάποιος;
+   * giaXarti: το αποτύπωμα διαβάζεται και τελευταίο, μετά το 3D.
    * → true αν το ανοιχτό φύλλο έμεινε όπως το βλέπει ο χρήστης· αλλιώς το ξανανοίγει. Σφάλμα = δεν ξέρουμε.
    */
-  async function xanadiavase({ meta = elaxisti, fresko, orio = xorisOrio, isxyei = () => true }) {
-    const stis = Date.now(), sha = (await orio(ORIO_SYNDESIS_MS, get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}/sha`)))).val() ?? null;
+  async function xanadiavase({ meta = elaxisti, fresko, orio = xorisOrio, isxyei = () => true, giaXarti = false }) {
+    const shaTora = async () => (await orio(ORIO_SYNDESIS_MS, get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}/sha`)))).val() ?? null;
+    const stis = Date.now(), sha = await shaTora();
     if (!isxyei()) return false;
     if (sha !== E.sha) {
       const neo = katevasmeno.sha === sha ? katevasmeno : await orio(ORIO_EURETIRIOU_MS, neoEuretirio());
@@ -280,7 +309,7 @@ function stise(db, E) {
         L.trexon(parametroi().get('sxedio'));
         simataListas();
       }
-      if (neo.sha !== sha) return xanadiavase({ meta, fresko, orio, isxyei });   // άλλαξε κι άλλο όσο κατέβαινε
+      if (neo.sha !== sha) return xanadiavase({ meta, fresko, orio, isxyei, giaXarti });   // άλλαξε κι άλλο όσο κατέβαινε
     } else E.stis = stis;
     // αν ανοίγει κάποιο σχέδιο, πρώτα να ανοίξει· ΠΡΙΝ από τα ktiria, γιατί το πρώτο φύλλο συνεργείου τα ζητά ανοίγοντας
     await orio(ORIO_EURETIRIOU_MS, anoigma);
@@ -293,7 +322,9 @@ function stise(db, E) {
     if (!isxyei()) return false;
     // φύλλο συνεργείου δεν επιβεβαιώνεται χωρίς το 3D, ό,τι κι αν γράφει. Έργο χωρίς 3D στη βάση έχει απαντήσει: εκεί το k υπάρχει
     if (!k && anoixto?.montelo) throw new Error('το ευρετήριο του 3D δεν διαβάστηκε');
-    return await xananoixeAn(s => ypografi(s, katastasiMontelou(s, k?.timi)) !== ypografi(anoixto.s, anoixto.montelo), orio) && idio;
+    if (!await xananoixeAn(s => ypografi(s, katastasiMontelou(s, k?.timi)) !== ypografi(anoixto.s, anoixto.montelo), orio) || !idio) return false;
+    // τελευταίο πριν από το χαρτί, ξανά το αποτύπωμα του ευρετηρίου: ανάκληση που έγινε όσο κατέβαινε το 3D
+    return !giaXarti || await shaTora() === sha || xanadiavase({ meta, fresko, orio, isxyei, giaXarti });
   }
   function epivevaiothike() {
     elegxos++;   // όποιος ήσυχος έλεγχος τρέχει ακόμη δεν χρειάζεται
@@ -347,7 +378,7 @@ function stise(db, E) {
       let aftos, idio;
       do {
         aftos = elegxos;
-        idio = await xanadiavase({ meta: patima, fresko: 0, orio: mexri });
+        idio = await xanadiavase({ meta: patima, fresko: 0, orio: mexri, giaXarti: true });
       } while (idio && afti === seira && aftos !== elegxos);   // άρχισε και νεότερος: το κινητό ίσως κοιμήθηκε αφού διαβάσαμε
       if (aftos === elegxos) epivevaiothike();
       if (!idio) return null;
@@ -366,27 +397,61 @@ function stise(db, E) {
     eidopoiise(anelegkto ? 'Δεν έγινε έλεγχος ότι το σχέδιο ισχύει ακόμη. Τυπώνεται όπως το βλέπεις, και το γράφει στο πάνω περιθώριο.' : null);
     return anoixto;
   }
-  /** Εκτύπωση ή λήψη, μία τη φορά. */
-  async function dose(energeia) {
-    const koumpia = document.querySelectorAll('#ektyposi,button#lipsi');
+  /** Εκτύπωση ή λήψη, μία τη φορά. Όποιος ανοίξει άλλο φύλλο στο μεταξύ μπορεί να ζητήσει και από εκεί: τα κουμπιά τα ανοίγει η τελευταία. */
+  let energeies = 0;
+  async function dose(energeia, { protaElegxos = true } = {}) {
+    const koumpia = document.querySelectorAll('#ektyposi,button#lipsi,#lipsi-dwg');
     if (!anoixto || $('ektyposi').disabled) return;
     for (const b of koumpia) b.disabled = true;
-    const afti = seira;
+    const afti = seira, n = ++energeies;
     try {
-      const a = await epivevaiose();
+      const a = protaElegxos ? await epivevaiose() : anoixto;
       if (a) await energeia(a);
     } catch (e) {
       console.error(e);
       if (afti === seira) eidopoiise(`Δεν ολοκληρώθηκε: ${e?.message || e}`);
     }
-    if (anoixto) for (const b of koumpia) b.disabled = false;
+    if (anoixto && n === energeies) for (const b of koumpia) b.disabled = false;
   }
   const typose = () => dose(() => { epitrepseEktyposi(true); window.print(); });
-  /** Λήψη που φτιάχνεται τη στιγμή που ζητείται, από το φύλλο όπως φαίνεται. */
-  async function katevase({ s, montelo, f }) {
-    const u = URL.createObjectURL(new Blob([await SELIDA.lipsi.bytes($('fyllo'), f)], { type: SELIDA.lipsi.typos }));
-    kateva(u, SELIDA.lipsi.onoma(s, montelo));
+  function katevaBytes(bytes, typos, onoma) {
+    const u = URL.createObjectURL(new Blob([bytes], { type: typos }));
+    kateva(u, onoma);
     setTimeout(() => URL.revokeObjectURL(u), 60_000);
+  }
+  /** Λήψη που φτιάχνεται τη στιγμή που ζητείται, από το φύλλο όπως φαίνεται. */
+  const katevase = async ({ s, montelo, f }) => katevaBytes(await SELIDA.lipsi.bytes($('fyllo'), f), SELIDA.lipsi.typos, SELIDA.lipsi.onoma(s, montelo));
+  async function diavaseDwg(k) {
+    try { return (await get(ref(db, `${KOMVOS_DWG}/${ergo}/${k}`))).val(); } catch (e) {
+      throw arneitai(e) ? new Error('η βάση δεν δίνει ακόμη αρχεία DWG για αυτό το έργο') : e;
+    }
+  }
+  const lipseisDwg = new Map();   // <id>/<sha> → { y: η λήψη, stis: πότε άρχισε, orio, irthe }
+  const trexeiDwg = l => !l.irthe && !perase(XAMENI_DWG * l.orio, l.stis);
+  const katevaineiDwg = () => [...lipseisDwg.values()].some(trexeiDwg);
+  const KATEVAINEI_AKOMI = 'το αρχείο DWG κατεβαίνει ακόμη. Ξαναπάτησε σε λίγο, δεν αρχίζει από την αρχή';
+  /** Λήψη που άρχισε μένει, κι ας έπαψε να την περιμένει η σελίδα: αλλιώς σε αργό δίκτυο ξανακατεβαίνει για πάντα. */
+  function krataDwg(kleidi, bytes, f) {
+    const orio = orioDwg(bytes);
+    let l = lipseisDwg.get(kleidi);
+    if (!l || !(l.irthe || trexeiDwg(l))) {
+      const neo = l = { y: f(), stis: Date.now(), orio, irthe: false };
+      neo.y.then(() => { neo.irthe = true; }, () => { if (lipseisDwg.get(kleidi) === neo) lipseisDwg.delete(kleidi); });
+      lipseisDwg.set(kleidi, neo);
+      if (lipseisDwg.size > MNIMI_DWG) lipseisDwg.delete(lipseisDwg.keys().next().value);
+    }
+    return mexri(orio, l.y, KATEVAINEI_AKOMI);
+  }
+  /**
+   * Το DWG αυτού ακριβώς του φύλλου (leptomereies-dwg.js). Η λήψη κρατά, και το όνομά του γράφει την έγκριση: πριν δοθεί ελέγχεται ξανά
+   * ότι το φύλλο ισχύει. Αν στο μεταξύ άνοιξε άλλο ή άλλαξε, δεν δίνεται.
+   */
+  async function katevaseDwg(a) {
+    eidopoiise('Κατεβαίνει το DWG…');
+    const stoixeia = id => mexri(ORIO_EURETIRIOU_MS, diavaseDwg(`stoixeia/${id}`), katevaineiDwg() ? KATEVAINEI_AKOMI : undefined);
+    const bytes = await fereDwg(a.s, { stoixeia, arxeio: id => diavaseDwg(`arxeia/${id}`), krata: krataDwg });
+    if (anoixto !== a || await epivevaiose() !== a) return;
+    katevaBytes(bytes, TYPOS_DWG, onomaDwg(a.s, a.montelo));
   }
 
   $('mikrotera').onclick = () => P.zoom(VIMA_ZOOM);
@@ -399,6 +464,8 @@ function stise(db, E) {
     e.preventDefault();
     dose(({ s }) => kateva(url, s.arxeio));
   };
+  // Η βάση έχει μία σύνδεση: όσο κατεβαίνει ένα DWG, ο πρώτος έλεγχος θα περίμενε πίσω του και θα έγραφε ότι δεν έγινε. Ο τελευταίος γίνεται πάντα.
+  $('lipsi-dwg').onclick = () => dose(katevaseDwg, { protaElegxos: !katevaineiDwg() });
   window.addEventListener('keydown', e => {   // Ctrl+P: ο ίδιος έλεγχος με το κουμπί (code: ίδιο πλήκτρο και με ελληνικό πληκτρολόγιο)
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== 'KeyP' || !anoixto) return;
     e.preventDefault();
