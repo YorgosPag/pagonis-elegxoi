@@ -136,7 +136,12 @@ function lathiIdioktision(r, p1) {
   const tou1 = new Map(p1.grammes.map(g => [g.kodikos, g]));
   const varosOk = g => g.eidos !== 'katoikia' || konta(g.w0 + g.w_apothikon + g.w_theseon, g.varos, 2 * OLA6);
   const idiaMe1 = g => ['varos', 'w0', 'w_apothikon', 'w_theseon', 'eidos', 'demeni_me'].every(f => g[f] === tou1.get(g.kodikos)?.[f]);
-  const anelkystiraOk = g => g.kleisto_m2 === kat.get(g.kodikos)?.kleisto_m2 && konta(g.kleisto_m2 * g.k_anelkystira, g.varos, OLA6 * (1 + g.kleisto_m2 + g.k_anelkystira));
+  // Ο όροφος χρήσης είναι στάθμη της κατοικίας. Χωρίς όροφο νόμιμα μόνο η εξαίρεση, και κατοικία σε πολλές στάθμες με δηλωμένο συντελεστή.
+  const orofosOk = g => {
+    const e = (kat.get(g.kodikos)?.epipeda ?? []).map(x => x.orofos);
+    return g.orofos_anelkystira !== null ? e.includes(g.orofos_anelkystira) : e.length > 1 || (g.k_anelkystira === 0 && g.k_anelkystira_pigi.startsWith('εξαίρεση:'));
+  };
+  const anelkystiraOk = g => orofosOk(g) && g.kleisto_m2 === kat.get(g.kodikos)?.kleisto_m2 && konta(g.kleisto_m2 * g.k_anelkystira, g.varos, OLA6 * (1 + g.kleisto_m2 + g.k_anelkystira));
   for (const p of r.pinakes) {
     const stekei = p === p1 ? varosOk : p.kodikos.startsWith('P2-') ? g => idiaMe1(g) && varosOk(g) : anelkystiraOk;
     const kakes = p.grammes.filter(g => !stekei(g)).map(g => g.kodikos);
