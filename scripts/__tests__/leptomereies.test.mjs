@@ -47,7 +47,7 @@ test('ευρετήριο: κάθε λάθος του kataskevi ονομάζετ�
     [{ synergeia: [] }, /synergeia/], [{ synergeia: ['allo'] }, /synergeia/], [{ synergeia: ['ktistes', 'ktistes'] }, /synergeia/], [{ synergeia: ['constructor'] }, /synergeia/],
     [{ katigoria: 'allo' }, /katigoria/], [{ ktiria: [] }, /ktiria/], [{ orofoi: ['δώμα'] }, /orofoi/], [{ orofoi: [1] }, /orofoi/], [{ thesi: null }, /thesi/],
     [{ montela: [] }, /montela: θέλει το IFC/], [{ montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'x' }] }, /montela/],
-    [{ montela: [kataskevi().montela[0], kataskevi().montela[0]] }, /μία ανά κτίριο/], [{ ktiria: ['Α', 'Β', 'Γ'] }, /λείπει το IFC για Β, Γ/],
+    [{ montela: [kataskevi().montela[0], kataskevi().montela[0]] }, /μία ανά κτίριο/], [{ montela: [{ ...kataskevi().montela[0], ekdosi: 'v2, πάχος 250' }] }, /ekdosi \(μία λέξη\)/], [{ ktiria: ['Α', 'Β', 'Γ'] }, /λείπει το IFC για Β, Γ/],
   ]) assert.match(lathos(k), re, JSON.stringify(k));
   assert.match(lathos({}, { kataskevi: null }), /θέλει το πεδίο kataskevi/);
   assert.match(lathos({}, { kataskevi: [] }), /δεν είναι αντικείμενο/);

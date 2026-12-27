@@ -50,6 +50,7 @@ export const KATASTASEIS_KATASKEVIS = Object.freeze({
 });
 
 const SHA = /^[0-9a-f]{64}$/;
+const EKDOSI = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,19}$/u;   // μία λέξη: γράφεται σε πεδίο που δεν μετρά στο αποτύπωμα, άρα δεν χωρά σημείωση ή διάσταση
 const OROFOS = /^(?:-?\d{1,2}|st)$/;
 const PROXEIRI = /^P\d{2}(?:\.\d{1,2})?$/;   // ISO 19650-2: P = προκαταρκτική, C = συμβατική αναθεώρηση
 const SYMVATIKI = /^C\d{2}$/;
@@ -103,7 +104,7 @@ const PEDIA_EGKRISIS = ['onoma', 'imerominia', 'montela', ...Object.keys(DEMENA)
 const kleidiTimis = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v);
 /** Τι λέει τώρα το ευρετήριο για το φύλλο. Κλίμακα null = χωρίς κλίμακα, όροφοι [] = όλοι. */
 const timiFyllou = (s, p) => (p === 'orofoi' ? s.kataskevi.orofoi ?? [] : (['ktiria', 'thesi', 'apotypoma'].includes(p) ? s.kataskevi : s)[p] ?? null);
-const egkyraMontela = l => Array.isArray(l) && l.length > 0 && l.every(m => keimeno(m?.ktirio, 20) && keimeno(m?.arxeio, 200) && SHA.test(m?.sha256) && (m.ekdosi == null || keimeno(m.ekdosi, 20)))
+const egkyraMontela = l => Array.isArray(l) && l.length > 0 && l.every(m => keimeno(m?.ktirio, 20) && keimeno(m?.arxeio, 200) && SHA.test(m?.sha256) && (m.ekdosi == null || EKDOSI.test(m.ekdosi)))
   && new Set(l.map(m => m.ktirio)).size === l.length;
 const montelo = ({ ktirio, arxeio, sha256, ekdosi }) => ({ ktirio, arxeio, sha256, ...(ekdosi && { ekdosi }) });
 const idiaKtiria = (a, b) => egkyraMontela(a) && egkyraMontela(b) && kleidiTimis(a.map(m => m.ktirio)) === kleidiTimis(b.map(m => m.ktirio));
@@ -175,7 +176,7 @@ export function elegxosKataskevis(s, lathos, lathosEgkrisis = lathos) {
   if (!montela || (leipei ? montela.length : !montela.length)) {
     lathos(leipei ? 'kataskevi.montela: σχέδιο που λείπει δεν έχει μοντέλο' : 'kataskevi.montela: θέλει το IFC από το οποίο βγήκε το σχέδιο');
   } else if (montela.length && !egkyraMontela(montela)) {
-    lathos('kataskevi.montela: κάθε εγγραφή θέλει { ktirio, arxeio, sha256 } και προαιρετικά ekdosi, μία ανά κτίριο');
+    lathos('kataskevi.montela: κάθε εγγραφή θέλει { ktirio, arxeio, sha256 } και προαιρετικά ekdosi (μία λέξη), μία ανά κτίριο');
   } else {
     e.montela = montela.map(montelo);
     const xoris = Array.isArray(e.ktiria) && !leipei ? e.ktiria.filter(x => !montela.some(m => m.ktirio === x)) : [];

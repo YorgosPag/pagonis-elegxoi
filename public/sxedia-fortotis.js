@@ -269,8 +269,8 @@ function stise(db, E) {
    * → true αν το ανοιχτό φύλλο έμεινε όπως το βλέπει ο χρήστης· αλλιώς το ξανανοίγει. Σφάλμα = δεν ξέρουμε.
    */
   async function xanadiavase({ meta = elaxisti, fresko, orio = xorisOrio, isxyei = () => true, giaXarti = false }) {
-    const apotypoma = async () => (await orio(ORIO_SYNDESIS_MS, get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}/sha`)))).val() ?? null;
-    const stis = Date.now(), sha = await apotypoma();
+    const shaTora = async () => (await orio(ORIO_SYNDESIS_MS, get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}/sha`)))).val() ?? null;
+    const stis = Date.now(), sha = await shaTora();
     if (!isxyei()) return false;
     if (sha !== E.sha) {
       const neo = katevasmeno.sha === sha ? katevasmeno : await orio(ORIO_EURETIRIOU_MS, neoEuretirio());
@@ -298,8 +298,8 @@ function stise(db, E) {
     // φύλλο συνεργείου δεν επιβεβαιώνεται χωρίς το 3D, ό,τι κι αν γράφει. Έργο χωρίς 3D στη βάση έχει απαντήσει: εκεί το k υπάρχει
     if (!k && anoixto?.montelo) throw new Error('το ευρετήριο του 3D δεν διαβάστηκε');
     if (!await xananoixeAn(s => ypografi(s, katastasiMontelou(s, k?.timi)) !== ypografi(anoixto.s, anoixto.montelo), orio) || !idio) return false;
-    // τελευταίο πριν από το χαρτί, ξανά το αποτύπωμα: ανάκληση που έγινε όσο κατέβαινε το 3D
-    return !giaXarti || await apotypoma() === sha || xanadiavase({ meta, fresko, orio, isxyei, giaXarti });
+    // τελευταίο πριν από το χαρτί, ξανά το αποτύπωμα του ευρετηρίου: ανάκληση που έγινε όσο κατέβαινε το 3D
+    return !giaXarti || await shaTora() === sha || xanadiavase({ meta, fresko, orio, isxyei, giaXarti });
   }
   function epivevaiothike() {
     elegxos++;   // όποιος ήσυχος έλεγχος τρέχει ακόμη δεν χρειάζεται
