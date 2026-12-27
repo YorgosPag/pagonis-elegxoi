@@ -3,7 +3,7 @@
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML. Καμία καθολική μεταβλητή.
 import * as koina from './filtra.js';
 import { KATIGORIES, SYNERGEIA, imerominiaKeimeno as imerominia, onomataMontelon } from './leptomereies-koina.js';
-import { kleistesOmades, omades, omadesAna, OMADES_ANA, plithos } from './leptomereies-omades.js';
+import { kleistesOmades, omades, omadesAna, OMADES_ANA, plithos, ypoomades } from './leptomereies-omades.js';
 import { pdfFyllou } from './leptomereies-pdf.js';
 import { keimenoKokkinon, parathyroListas } from './leptomereies-plirofories.js';
 import { katastasiFyllou } from './leptomereies-simansi.js';
@@ -39,7 +39,7 @@ export const filtraApo = (search, yparxoun) => ({ ...koina.filtraApo(FILTRA, sea
 export const meFiltra = (search, F) => koina.meFiltra(FILTRA, search, F, { omades: F.ana === OMADES_ANA[0] ? '' : F.ana });
 
 /** Όσα περνούν: μία τιμή αρκεί μέσα στην ίδια ομάδα, και όλες οι ομάδες μαζί· κάθε λέξη της αναζήτησης να υπάρχει. */
-export const filtrarismena = (sxedia, F) => koina.filtrarismena(FILTRA, sxedia, F, s => [s.kodikos, s.onoma, s.kataskevi.thesi].join(' '));
+export const filtrarismena = (sxedia, F) => koina.filtrarismena(FILTRA, sxedia, F, s => [s.kodikos, s.onoma, s.kataskevi.thesi, s.kataskevi.katoikia].filter(Boolean).join(' '));
 
 const anaktiria = s => s.kataskevi.ktiria.join(', ');
 const anaorofous = s => (orofoi(s).length ? [...orofoi(s)].sort(seiraOrofon).map(onomaOrofou).join(', ') : 'Όλοι');
@@ -48,7 +48,7 @@ const poiosEgkrine = e => (e ? `${e.onoma}, ${imerominia(e.imerominia)}, με μ
 
 /** Τα στοιχεία μιας λεπτομέρειας, μόνο όσα υπάρχουν· olokliro: και από ποιο μοντέλο βγήκε, και σε ποιο δόθηκε η έγκριση. */
 export const stoixeiaLeptomereias = (s, olokliro = false) => [
-  ['Κτίριο', anaktiria(s)], ['Όροφος', anaorofous(s)], ['Θέση', s.kataskevi.thesi], ['Κλίμακα', s.klimaka],
+  ['Κτίριο', anaktiria(s)], ['Όροφος', anaorofous(s)], ['Κατοικία', s.kataskevi.katoikia], ['Θέση', s.kataskevi.thesi], ['Κλίμακα', s.klimaka],
   ['Αναθεώρηση', s.anatheorisi], ['Ημερομηνία', imerominia(s.imerominia)],
   ...(olokliro ? [['Κατηγορία', KATIGORIES[s.kataskevi.katigoria]], ['Πηγή', s.pigi],
     ['Μοντέλο', s.kataskevi.montela.map(m => `${m.ktirio}: ${m.arxeio} (${m.sha256.slice(0, 12)}…)`).join(' · ')],
@@ -154,7 +154,7 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
       t.append(h);
       deixe(filtro || !kleistes.has(k));
     }
-    if (yparxei.length) soma.append(grammes(yparxei));
+    if (yparxei.length) soma.append(...ypoomades(yparxei, seiraOrofon, onomaOrofou).flatMap(o => [o.titlos !== null && st(doc, 'h3', 'lp-ypotitlos', o.titlos), grammes(o.sxedia)].filter(Boolean)));
     if (leipoun.length) {
       const d = st(doc, 'details', 'lp-leipoun'), s = st(doc, 'summary', null, `Λείπουν ακόμη: ${leipoun.length}`);
       d.open = filtro || anoixtes.has(k);
