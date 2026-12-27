@@ -132,7 +132,7 @@ test('script: diafores βρίσκει αλλαγμένο, χαμένο και π
 // Σχέδιο που δίνεται και σε συνεργείο
 const giaSynergeio = (alla = {}, k = {}) => sxedio({ id: 'd-1', eidos: 'leptomereia', kodikos: 'Λ-1', onoma: 'Κοινή λεπτομέρεια', anatheorisi: 'P01', ...alla,
   kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', montela: [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }], egkrisi: null, ...k } });
-const egkekrimeno = () => giaSynergeio({ anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'Λ-1', anatheorisi: 'C01', ktiria: ['Α'] } });
+const egkekrimeno = () => giaSynergeio({ anatheorisi: 'C01' }, { egkrisi: { onoma: 'Δοκιμή', imerominia: '2026-02-01', sha256: sha(SVG), kodikos: 'Λ-1', anatheorisi: 'C01', ktiria: ['Α'], orofoi: [], thesi: 'δοκιμή', klimaka: sxedio().klimaka ?? null } });
 // ό,τι γίνεται μετά από μια έγκριση: πρέπει να φτάνει στη σελίδα, αλλιώς το παλιό φύλλο μένει «ΕΓΚΡΙΘΗΚΕ»
 const NEO_SVG = SVG.replace('</svg>', '<path d="M0 0h1"/></svg>'), neoFyllo = { arxeio: 'neo.svg', sha256: sha(NEO_SVG), bytes: Buffer.byteLength(NEO_SVG) };
 const META = { 'ανάκληση': giaSynergeio({ anatheorisi: 'C01' }), 'C02 προς έγκριση': giaSynergeio({ anatheorisi: 'C02', ...neoFyllo }), 'P04 πρόχειρο': giaSynergeio({ anatheorisi: 'P04', ...neoFyllo }) };
