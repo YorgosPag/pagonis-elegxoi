@@ -20,7 +20,7 @@ const allagi = palio => (p, k) => {
   if (p === '/v3/akmes_fonto.js') return antikatastasi(k, 'ergatis.onmessage = ({ data }) => {', 'ergatis.onmessage = ({ data }) => { window.__ergatis = (window.__ergatis || 0) + 1;');
   if (p !== '/v3/pyrinas.js') return k;
   k = antikatastasi(k, 'const olokliro = ctx.perikopse(ctx.camera);', 'window.__arxi3d ??= performance.now(); const olokliro = ctx.perikopse(ctx.camera);');
-  k = antikatastasi(k, 'teleytaioKare = performance.now();', 'teleytaioKare = performance.now(); __kare.push([Math.round(teleytaioKare), triangles]);');
+  k = antikatastasi(k, 'teleytaioKare = performance.now();', 'teleytaioKare = performance.now(); __kare.push([Math.round(teleytaioKare), triangles, Math.round(teleytaioKare - t0)]);');
   if (!palio) return k;
   k = antikatastasi(k, "import { ouraOmalisFonto } from './omali_fonto.js';", "import { ouraOmalis } from './ylika.js';");
   k = antikatastasi(k, 'ouraOmalisFonto(rec.meshes, { fonto: ctx.fonto, iremia: ctx.iremia, energo:', 'ouraOmalis(rec.meshes, { idle: otanIremei, energo:');
@@ -52,7 +52,7 @@ async function anoigma(palio) {
       const apotypoma = async g => { const d = []; for (const n of Object.keys(g.attributes).sort()) d.push(n + [...new Uint8Array(await crypto.subtle.digest('SHA-256', g.attributes[n].array.slice()))].join()); return d.join(); };
       return { ergatis: window.__ergatis || 0, akmes: FL.map(r => r.akmes?.geometry.attributes.fid.count / 2), idies: await Promise.all(FL.map(r => apotypoma(r.akmes.geometry))),
         antigrafo: FL.map(r => !!r.gemisma), synolo: m.reduce((a, b) => a + b, 0), megisto: Math.max(0, ...m),
-        kare: __kare.slice(), oloi: (__kare.find(k => k[1] >= 96000) || [0])[0] };`);
+        makria: __makria, kare: __kare.slice(), oloi: (__kare.find(k => k[1] >= 96000) || [0])[0] };`);
     // πρώτη τομή: τώρα φτιάχνεται το αντίγραφο
     r.tomi = await s.trexe(`const t0 = performance.now(); __v3.tomi.katheti('x'); return [Math.round(performance.now() - t0), __v3.eswteriko.renderer.clippingPlanes.length, [...__v3.eswteriko.FL.values()].map(r => r.gemisma?.kommenaOla.size ?? 0)];`);
     r.lathi = lathi(s);
@@ -64,6 +64,7 @@ test('άνοιγμα του 3D: πριν και μετά, ίδιες ακμές,
   const prin = await anoigma(true), meta = await anoigma(false);
   const p = r => `πάγωμα σύνολο ${r.synolo} ms, μεγαλύτερο ${r.megisto} ms, πρώτη τομή ${r.tomi[0]} ms, όλο το κτίριο στην οθόνη στα ${r.oloi} ms, καρέ ${r.kare.length}`;
   t.diagnostic(`πριν: ${p(prin)}`); t.diagnostic(`μετά: ${p(meta)}`);
+  for (const [o, r] of [['πριν', prin], ['μετά', meta]]) t.diagnostic(`${o}: καρέ [ώρα, τρίγωνα, ms] ${JSON.stringify(r.kare)} · μακριές εργασίες [ώρα, ms] ${JSON.stringify(r.makria)}`);
   assert.equal(prin.ergatis, 0); assert.ok(meta.ergatis >= 2, `ο worker δούλεψε: ${meta.ergatis}`);
   assert.ok(meta.akmes.every(n => n > 10_000), `${meta.akmes}`); assert.deepEqual(meta.akmes, prin.akmes);
   assert.deepEqual(meta.idies, prin.idies, 'ίδιες ακμές, bit προς bit');
