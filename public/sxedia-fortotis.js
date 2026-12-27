@@ -29,6 +29,8 @@ const MNIMI_SXEDION = 4;   // πόσα ανοιγμένα σχέδια μένο�
 // Το ευρετήριο του 3D είναι περίπου 0,5 MB και μετρά στο όριο του Spark: όταν η σελίδα γυρίζει στο προσκήνιο ξαναδιαβάζεται μόνο
 // αν είναι παλιότερο. Πριν από χαρτί ή αρχείο ξαναδιαβάζεται πάντα.
 const FRESKO_MS = 5 * 60_000;
+// Πόσο ισχύει ο έλεγχος που έγινε για μια εκτύπωση. Χρόνος και όχι afterprint: σε κινητό το print() γυρίζει πριν φτιαχτεί το χαρτί.
+const ELEGXOS_EKTYPOSIS_MS = 60_000;
 
 function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   $('eisodos').hidden = false;
@@ -74,7 +76,7 @@ function stise(db, E) {
   let L, kataId, seira = 0, url = null, kylisi = 0;
   let anoixto = null;                  // { s, montelo, arxiko, f } του φύλλου που φαίνεται
   let ktiria = null, ktiriaStis = 0;   // από ποιο IFC βγήκε κάθε κτίριο του τρέχοντος 3D (pigi.ktiria), και πότε διαβάστηκε
-  let anoigma = Promise.resolve(), oura = Promise.resolve();
+  let anoigma = Promise.resolve(), oura = Promise.resolve(), xronosEktyposis = 0;
 
   const syndesmos = id => { const q = parametroi(); q.set('ergo', ergo); if (id) q.set('sxedio', id); else q.delete('sxedio'); return `${location.pathname}?${q}`; };
   function stiseLista() {
@@ -108,7 +110,14 @@ function stise(db, E) {
   }
   function minima(m) { $('minima').textContent = m ?? ''; $('minima').hidden = !m; }
   function eidopoiise(m) { $('eidopoiisi').textContent = m ?? ''; $('eidopoiisi').hidden = !m; }
+  /** Σχέδιο για συνεργείο τυπώνεται μόνο αφού ελεγχθεί εδώ· από το μενού του browser βγαίνει μήνυμα (sxedia.css, @media print). */
+  function epitrepseEktyposi(nai) {
+    clearTimeout(xronosEktyposis);
+    document.body.toggleAttribute('data-elegxthike', nai);
+    if (nai) xronosEktyposis = setTimeout(epitrepseEktyposi, ELEGXOS_EKTYPOSIS_MS, false);
+  }
   function adeiase() {
+    epitrepseEktyposi(false);
     if (url) URL.revokeObjectURL(url);
     url = null;
     anoixto = null;
@@ -128,6 +137,7 @@ function stise(db, E) {
   async function zografise(s, arxiko, montelo) {
     const svg = s.kataskevi ? meSimansi(arxiko, s, montelo, oraKeimeno(Math.min(E.stis, ktiriaStis || Infinity))) : arxiko;
     const img = $('fyllo'), palio = url;
+    document.body.toggleAttribute('data-synergeio', !!s.kataskevi);
     url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     img.src = url;
     img.alt = `${s.kodikos} · ${s.onoma}`;
@@ -236,7 +246,7 @@ function stise(db, E) {
     }
     if (anoixto) for (const b of koumpia) b.disabled = false;
   }
-  const typose = () => dose(() => window.print());
+  const typose = () => dose(() => { epitrepseEktyposi(true); window.print(); });
   /** Λήψη που φτιάχνεται τη στιγμή που ζητείται, από το φύλλο όπως φαίνεται. */
   async function katevase({ s, montelo, f }) {
     const u = URL.createObjectURL(new Blob([await SELIDA.lipsi.bytes($('fyllo'), f)], { type: SELIDA.lipsi.typos }));

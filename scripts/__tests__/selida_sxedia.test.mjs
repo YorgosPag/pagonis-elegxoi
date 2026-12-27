@@ -79,6 +79,15 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     await s.trexe('history.back();');
     await s.perimene(`!document.getElementById('fyllo').hidden`, 'πίσω: ξανά το πρώτο σχέδιο');
 
+    // το χαρτί από το μενού του browser: σχέδιο μόνο της άδειας ως φύλλο, σχέδιο για συνεργείο μόνο ως μήνυμα (#1029)
+    const xarti = async () => {
+      await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
+      const x = await s.trexe(`return [document.getElementById('fyllo').getBoundingClientRect().height > 0, /Πάτησε «Εκτύπωση»/.test(getComputedStyle(document.getElementById('skini'), '::after').content)];`);
+      await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+      return x;
+    };
+    assert.deepEqual(await xarti(), [true, false], 'σχέδιο μόνο της άδειας');
+
     // φύλλο που δίνεται και σε συνεργείο: «έτοιμο» για την άδεια, αλλά σε οθόνη, εκτύπωση και λήψη γράφει ότι δεν είναι για κατασκευή
     s.konsola.length = 0;
     await s.klik('#lista a[href*="sxedio=l1"]');
@@ -87,6 +96,7 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
     assert.match(await s.trexe(`return (await fetch(document.getElementById('fyllo').src)).text();`), SIMANSI, 'οθόνη');
     assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#titlos .k-sima')].map(k => k.textContent);`), ['Έτοιμο', 'ΠΡΟΧΕΙΡΟ, όχι για κατασκευή', 'Το μοντέλο άλλαξε']);
     if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}koino.png`, await s.eikona());
+    assert.deepEqual(await xarti(), [false, true], 'σχέδιο για συνεργείο');
     assert.match(await s.trexe(`return new Promise(ok => { window.print = async () => ok(await (await fetch(document.getElementById('fyllo').src)).text()); document.getElementById('ektyposi').click(); });`), SIMANSI, 'εκτύπωση');
     await s.perimene(`!document.getElementById('ektyposi').disabled`, 'τέλος εκτύπωσης');
     const lipsi = await s.trexe(`return new Promise(ok => { const palio = HTMLAnchorElement.prototype.click;

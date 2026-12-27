@@ -116,8 +116,23 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     await s.trexe(`window.typomena = []; window.print = () => { window.typomena.push(document.getElementById('fyllo').src); };`);
     const typose = () => s.trexe(`document.getElementById('ektyposi').click(); while (document.getElementById('ektyposi').disabled) await new Promise(r => setTimeout(r, 20));
       return [window.typomena.length, document.getElementById('eidopoiisi').textContent];`);
+    // τι θα έβγαινε στο χαρτί αυτή τη στιγμή: [φαίνεται το φύλλο, μήνυμα]
+    const xarti = async () => {
+      await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
+      const x = await s.trexe(`return [document.getElementById('fyllo').getBoundingClientRect().height > 0, getComputedStyle(document.getElementById('skini'), '::after').content];`);
+      await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+      return x;
+    };
+    const mono = async () => { const [fyllo, minima] = await xarti(); return !fyllo && /Πάτησε «Εκτύπωση» μέσα στη σελίδα/.test(minima); };
+    await anoixe('k1');
+    assert.ok(await mono(), 'εγκεκριμένο, από το μενού του browser: μόνο μήνυμα');
     await anoixe('t1');
+    assert.ok(await mono(), 'πρόχειρο, από το μενού του browser: μόνο μήνυμα');
     assert.deepEqual(await typose(), [1, ''], 'τίποτα δεν άλλαξε: τυπώνεται');
+    assert.deepEqual(await xarti(), [true, 'none'], 'από το κουμπί: το φύλλο');
+    await anoixe('k1');
+    assert.ok(await mono(), 'άλλο φύλλο: ο έλεγχος του προηγούμενου δεν ισχύει');
+    await anoixe('t1');
     montelo({ ...IFC, Α: 'c'.repeat(64) });
     const [n, minima] = await typose();
     assert.equal(n, 1, 'το μοντέλο άλλαξε στο μεταξύ: πρώτα το βλέπει ο χρήστης');

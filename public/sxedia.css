@@ -59,4 +59,7 @@ a.sx-titlos[aria-current]{background:var(--sea);color:var(--on-sea);box-shadow:i
   #eisodos,#kelyfos,#keno,#lista,#piso,#titlos,#ergaleia,#eidopoiisi,#minima,.v3-tip{display:none!important}
   main,#provoli,#skini{display:block!important;height:auto!important;min-height:0;border:0;overflow:visible;background:none}
   #fyllo{position:static;display:block;width:100vw!important;height:auto!important;max-height:100vh;object-fit:contain;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* Σχέδιο για συνεργείο που δεν το έλεγξε η σελίδα τώρα (εκτύπωση από το μενού του browser): μόνο μήνυμα, ADR-0029 */
+  body[data-synergeio]:not([data-elegxthike]) #fyllo{display:none!important}
+  body[data-synergeio]:not([data-elegxthike]) #skini::after{content:'Το σχέδιο δεν τυπώθηκε. Πάτησε «Εκτύπωση» μέσα στη σελίδα, για να ελεγχθεί ότι ισχύει ακόμη.';display:block;padding:20mm;font-size:18pt;color:#000}
 }

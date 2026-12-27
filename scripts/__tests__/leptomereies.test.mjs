@@ -278,7 +278,9 @@ test('σελίδα: η σήμανση και ο έλεγχος πριν από �
   const k = ana('public/sxedia-fortotis.js');
   assert.match(k, /s\.kataskevi \? meSimansi\(/);
   assert.equal(k.match(/window\.print\(\)/g).length, 1);
-  assert.match(k, /const typose = \(\) => dose\(\(\) => window\.print\(\)\);/);
+  assert.match(k, /const typose = \(\) => dose\(\(\) => \{ epitrepseEktyposi\(true\); window\.print\(\); \}\);/);
+  assert.equal(k.match(/epitrepseEktyposi\(true\)/g).length, 1, 'άδεια για χαρτί μόνο μετά τον έλεγχο (#1029)');
+  assert.match(ana('public/sxedia.css'), /@media print\{[^]*body\[data-synergeio\]:not\(\[data-elegxthike\]\) #fyllo\{display:none!important\}/);
   for (const pedio of ['simansi', 'elegxosMontelou']) assert.ok(!(pedio in SELIDA_LEPTOMEREION), `${pedio}: όχι ανά σελίδα`);
 });
 
