@@ -128,6 +128,8 @@ test('σελίδα λεπτομερειών: ομάδες, φίλτρα, σήμ�
     assert.deepEqual(await dwg(undefined, undefined), [false, null, 'Δεν ολοκληρώθηκε: δεν υπάρχει ακόμη αρχείο DWG για αυτό το φύλλο']);
     assert.deepEqual(await dwg({ ...stoixeiaDwg, svg_sha: 'f'.repeat(64), anatheorisi: 'P00' }, arxeioDwg),
       [false, null, 'Δεν ολοκληρώθηκε: το αρχείο DWG είναι της αναθεώρησης P00 και το φύλλο P01. Δεν δίνεται ώσπου να βγει το νέο']);
+    assert.ok(s.konsola.length === 2 && s.konsola.every(k => /αρχείο DWG/.test(k)), JSON.stringify(s.konsola));
+    s.konsola.length = 0;
     assert.deepEqual(await dwg(stoixeiaDwg, arxeioDwg), [false, ['DOK-T1_P01_ΠΡΟΧΕΙΡΟ.dwg', DWG], '']);
 
     // εγκεκριμένο και παλιό μοντέλο
