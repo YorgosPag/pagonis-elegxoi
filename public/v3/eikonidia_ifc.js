@@ -3,7 +3,7 @@
 // (σελίδα ελέγχων και σελίδα μελέτης), ώστε η ίδια κλάση να έχει παντού το ίδιο εικονίδιο.
 // Πρότυπο: Revit (Visibility/Graphics), Navisworks (Selection Tree), Solibri (Model Tree): εικονίδιο κατηγορίας + μάτι.
 // Εικονίδια: Tabler outline (MIT), από το ίδιο sprite με τα κουμπιά (public/v3/eikonidia/). Καθαρή λογική, χωρίς DOM.
-import { gnostoEpipedo } from './taxinomisi_epipedon.js';
+import { analysiEpipedou, gnostoEpipedo } from './taxinomisi_epipedon.js';
 
 /** Το εικονίδιο όταν δεν ξέρουμε τίποτα καλύτερο (κλάση ή επίπεδο χωρίς αντιστοίχιση): ουδέτερο κουτί, ποτέ κενό. */
 export const EIKONIDIO_AGNOSTO = 'box';
@@ -32,12 +32,13 @@ export const EIKONIDIA_EPIPEDON = Object.freeze({
   ΔΑΠΕΔΑ: 'square', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'armchair',
   ΦΩΤΙΣΤΙΚΑ: 'bulb',
   ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'line-dashed', ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'line-dashed',
+  ΠΕΖΟΔΡΟΜΟΙ: 'walk', ΠΕΡΙΦΡΑΞΗ: 'fence',
   ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'square-dashed', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'square-dashed', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'square-dashed', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'square-dashed',
 });
 
 /** Ομάδα των «Επιπέδων» (OMADES του taxinomisi_epipedon.js, + S = Σκάλες του foreas_organismos.js) → εικονίδιο. */
 export const EIKONIDIA_OMADON = Object.freeze({
-  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', G: 'map', X: 'square-dashed', L: 'box', S: 'stairs',
+  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', G: 'map', E: 'arrow-bar-to-down', P: 'marquee', F: 'fence', X: 'square-dashed', L: 'box', S: 'stairs',
 });
 
 /** Παιδί του «Φέροντος οργανισμού» (PAIDIA + SKALES του foreas_organismos.js) → εικονίδιο (ίδιο με την κλάση του). */
@@ -66,6 +67,8 @@ export function eikonidioKlasis(klasi) {
 export function eikonidioEpipedou(ly, ifc = null) {
   const g = gnostoEpipedo(ly);
   if (g && EIKONIDIA_EPIPEDON[g]) return EIKONIDIA_EPIPEDON[g];
+  const p = analysiEpipedou(ly);
+  if (p) return p.eikonidio;
   const kl = new Set([...(ifc || [])].map(eikonidioKlasis));
   return kl.size === 1 ? [...kl][0] : EIKONIDIO_AGNOSTO;
 }

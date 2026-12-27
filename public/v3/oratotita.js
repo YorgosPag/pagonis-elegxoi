@@ -4,7 +4,7 @@
 // Προς τα έξω σε μορφή BCF (Components / Visibility: προεπιλογή + εξαιρέσεις κατά GlobalId), όπως τα ClippingPlanes του tomes.js.
 import { epipedoStoixeiou, gidLista, oratotitaBcf, tritiKatastasi } from './logiki.js';
 import { KANALI } from './ylika.js';
-import { arxikaEpipeda } from './synodeutika.js';
+import { ARXIKA_EPIPEDA, arxikaEpipeda } from './synodeutika.js';
 
 export function oratotita(ctx) {
   // κανόνες για όροφο που θα φορτώσει ΜΕΤΑ (οι φορτωμένοι έχουν ήδη την κατάστασή τους)
@@ -14,8 +14,8 @@ export function oratotita(ctx) {
   let mono = null;             // «Μόνο αυτό»: {orofos, id}
   // ΕΔΑΦ-01: επίπεδα με αρχική κατάσταση ανά όροφο (synodeutika.js), ώσπου να τα αλλάξει ο χρήστης.
   // epiloges: επίπεδο → ορατό (true / false), ή null όταν άλλαξε μόνο ένα μέρος του (στοιχείο ή ένας όροφος): μένει όπως είναι
-  const arx = arxikaEpipeda(ctx.r?.arxikaEpipeda ?? ctx.idx?.arxika_epipeda), epiloges = new Map();
-  const kleistoApoArxi = ly => arx.exei(ly) && arx.kleisto(ly, ctx.oratoi());
+  const arx = arxikaEpipeda(ctx.r?.arxikaEpipeda ?? { ...ARXIKA_EPIPEDA, ...ctx.idx?.arxika_epipeda }), epiloges = new Map();
+  const kleistoApoArxi = ly => arx.exei(ly) && arx.kleisto(ly, ctx.oratoiOrofoi?.() ?? ctx.oratoi());   // όχι τα οκνά: αυτά ρωτούν εδώ αν χρειάζονται
   /** Κλειστό τώρα: η επιλογή του χρήστη, αλλιώς η αρχική κατάσταση· null = μην το αγγίξεις. */
   const kleistoTora = ly => { const e = epiloges.get(ly); return e === undefined ? kleistoApoArxi(ly) : e === null ? null : !e; };
   let kanonasOpsis = null;     // όψη που άνοιξε (BCF): {dv, ex, orofoi} για όσους από τους orofoi φορτώσουν μετά (3D-ΔΕΝΤΡΟ-01)
@@ -138,7 +138,8 @@ export function oratotita(ctx) {
   function katastasi() {
     const oratoi = new Set(ctx.oratoi()), st = [];
     kathe({}, (r, i, s) => !r.xeno && st.push({ gid: s.gid, orato: oratoi.has(r.id) && !r.kat.get(i, KANALI.kryfo) }));
-    const afortotoi = ctx.SEIRA.filter(id => !ctx.FL.get(id)?.kat);
+    // οκνό πακέτο που δεν κατέβηκε είναι κλειστό, όχι άγνωστο (ΟΜΑΔ-03)
+    const afortotoi = ctx.SEIRA.filter(id => !ctx.FL.get(id)?.kat && !ctx.synoda?.some(s => s.epipeda && s.paketo === id));
     return { ...oratotitaBcf(st, !afortotoi.length), afortotoi, kryfa: kryfa(), mono: mono && { ...mono } };
   }
 
@@ -180,5 +181,8 @@ export function oratotita(ctx) {
     efarmogi();
   });
 
-  return { efarmogi, vale, monoAuto, arxika, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
+  /** Ανοιχτό επίπεδο κατά την επιλογή του χρήστη ή την αρχική κατάσταση, και πριν κατέβει το πακέτο του. */
+  const anoixto = ly => !neoiKryfoi && !kleista.has(ly) && !kleistoTora(ly);
+
+  return { efarmogi, vale, monoAuto, arxika, anoixto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
 }
