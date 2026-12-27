@@ -64,7 +64,7 @@ test('χτίζει: λογότυπο, όνομα, καρτέλες (η τρέχ�
     ['Κάτοψη μελέτης', 'meleti', 'page', '/meleti.html?ergo=k&akinito=A-1'],
     ['Σχέδια άδειας', 'sxedia', null, '/sxedia.html?ergo=k&akinito=A-1'],
     ['Λεπτομέρειες', 'leptomereies', null, '/leptomereies.html?ergo=k&akinito=A-1'],
-    ['Χιλιοστά', 'xiliosta', null, '/xiliosta.html?ergo=k&akinito=A-1'],
+    ['Ποσοστά', 'xiliosta', null, '/xiliosta.html?ergo=k&akinito=A-1'],
     ['Στατικά', 'statika', null, '/statika.html?ergo=k&akinito=A-1'],
   ]);
   // στενή οθόνη: μία λέξη της ετικέτας· το πλήρες όνομα μένει στο aria-label και περιέχει τη λέξη (WCAG 2.5.3)
