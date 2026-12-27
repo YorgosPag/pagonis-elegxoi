@@ -63,6 +63,7 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   Koino_xantaki: ['Κοινό χαντάκι'], Syndesi: ['Σύνδεση'], Prostasia: ['Βαθμός προστασίας'], Roi_lm: ['Φωτεινή ροή'], Xroma_K: ['Θερμοκρασία χρώματος'], Stathmi_stoxos_lx: ['Στόχος φωτισμού'],
   Fotismos_asfaleias: ['Φωτισμός ασφαλείας'], Asfaleia_lm: ['Ροή ασφαλείας'], Aktina_m: ['Ακτίνα κάλυψης'],
   Dromoi: ['Δρόμοι διακόπτη'], Ale_retour: ['Αλέ ρετούρ'], Oudeteros_sto_kouti: ['Ουδέτερος στο κουτί'], Topothetisi: ['Τοποθέτηση'], Omada: ['Ομάδα'], Epifaneia: ['Επιφάνεια'],
+  Kodikos: ['Κωδικός'], Diaforikos: ['Διαφορικός διακόπτης'], Paratirisi: ['Παρατήρηση'], Pachos_toixou_m: ['Πάχος τοίχου'],
 });
 
 /** Ό,τι φαίνεται μόνο με «Τεχνικά πεδία»: παράμετροι σχεδίασης των φωτιστικών, η έτοιμη ετικέτα των μετρήσεων και τα GlobalId άλλων στοιχείων. */
