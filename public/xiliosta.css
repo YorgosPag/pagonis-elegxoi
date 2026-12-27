@@ -55,7 +55,7 @@ p{margin:var(--sp-2) 0;overflow-wrap:anywhere}
 @media screen and (max-width:900px){
   .xi-kylisi{overflow-x:visible}
   .xi-pinakas,.xi-pinakas :is(caption,tbody,tfoot,tr,th,td){display:block}
-  .xi-pinakas thead,.xi-pinakas .xi-keno,.xi-pinakas tfoot td:empty,.xi-pinakas tr[hidden]{display:none}
+  .xi-pinakas thead,.xi-pinakas .xi-keno,.xi-pinakas td:empty,.xi-pinakas tr[hidden]{display:none}
   .xi-pinakas tr{padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
   .xi-pinakas[data-pykn] :is(th,td){height:auto;padding:2px 0;border:0;white-space:normal}
   .xi-pinakas td[data-etiketa],.xi-pinakas td[data-etiketa].k-arithmos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--sp-3);text-align:left;overflow-wrap:anywhere}

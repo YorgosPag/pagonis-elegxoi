@@ -61,7 +61,7 @@ test('«Γιατί;»: οι πράξεις με τη σειρά· τα χιλι�
   const p = bgale(), v = vimataEpifaneion(p, p.grammes.find(g => g.kodikos === 'Χ-03')), k = v.map(x => x.keimeno);
   assert.match(k[0], /^2ος 50,00 \+ 3ος 30,00 = 80,00 τ\.μ\./);
   assert.ok(k.includes('50,00 × 20,00 ÷ 50,00 = 20,00 τ.μ.') && k.includes('121,00 ÷ 302,50 = 40,00 %'));
-  assert.match(k.join('\n'), /\(80,00 \+ 30,00\) × 27,50 ÷ \(225,00 \+ 50,00\) = 11,00/);
+  assert.match(k.join('\n'), /\(80,00 \+ 30,00\) × 27,50 ÷ \(225,00 \+ 50,00\) = 11,00 τ\.μ\., από έναν χώρο που εξυπηρετεί όλο το κτίριο/);
   const x = structuredClone(FANTASTIKA.mazi);
   x.pinakes[0].grammes[0].kodikos = 'Χ-03';
   assert.match(vimataEpifaneion(p, p.grammes.find(g => g.kodikos === 'Χ-03'), x).at(-1).keimeno, /^176 στα 1000\. Είναι άλλος αριθμός/);

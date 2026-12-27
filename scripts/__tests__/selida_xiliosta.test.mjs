@@ -107,7 +107,7 @@ test('σελίδα ποσοστών: ανοίγει στις επιφάνειε�
     await s.klik('#provoles button:nth-child(2)');
     assert.deepEqual(await s.trexe(`return [document.title, new URLSearchParams(location.search).get('provoli'), document.getElementById('alli-provoli').getClientRects().length > 0, document.getElementById('xlsx').getClientRects().length];`), ['Χιλιοστά', 'xiliosta', true, 0]);
     await s.klik('#pros-epifaneies');
-    assert.equal(await s.trexe(`return document.querySelector('#provoles [aria-pressed=true]').textContent;`), 'Επιφάνειες και ποσοστό');
+    assert.deepEqual(await s.trexe(`return [document.querySelector('#provoles [aria-pressed=true]').textContent, document.activeElement.textContent];`), ['Επιφάνειες και ποσοστό', 'Επιφάνειες και ποσοστό'], 'η εστίαση δεν χάνεται');
     await pigaine(`?ergo=${PROEPILOGI}&pinakas=2`, `${mesa} && document.querySelector('h1')`);
     assert.match(await s.trexe(`return document.querySelector('h1').textContent;`), /^Χιλιοστά/, 'παλιός σύνδεσμος: ανοίγει τα χιλιοστά');
     assert.deepEqual(s.konsola, []);

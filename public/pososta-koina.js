@@ -119,6 +119,9 @@ const STILES = ['E', 'S', 'M', 'T'], PEDIA_APOTELESMATOS = ['S', 'M', 'T'], OLA_
 const idioiOrofoi = (a, b) => a.length === b.length && a.every((x, n) => x === b[n]);
 /** Κάθε αριθμός είναι στρογγυλεμένος μόνος του: ένα άθροισμα n αριθμών απέχει το πολύ μισό εκατοστό για τον καθένα. */
 const stekei = (a, b, n) => Math.abs(a - b) <= (n + 1) / 2 + 1e-6;
+/** a × β ÷ γ από στρογγυλεμένους αριθμούς: { timi, anochi }. `n…`: πόσοι στρογγυλεμένοι όροι αθροίστηκαν στον καθένα (μισό εκατοστό ο
+ *  καθένας), και μισό για το ίδιο το αποτέλεσμα. Σταθερή ανοχή θα απέρριπτε σωστούς πίνακες μικρών κτιρίων. */
+const analogia = (a, b, g, na, nb, ng) => ({ timi: a * b / g, anochi: 0.005 * (1 + na * b / g + nb * a / g + ng * a * b / (g * g)) * 1.001 + 1e-6 });
 
 function lathiKatastasis(p) {
   const l = [], seires = [...p.grammes, ...p.omades, ...p.ktiria, p.geniko], exei = x => PEDIA_APOTELESMATOS.some(k => x[k] !== null) || (x.pososto_ktirioy ?? null) !== null || x.pososto_synoloy !== null;
@@ -167,17 +170,19 @@ function lathiKoinochriston(p) {
     const vasi = Number(k.E) + Number(k.S), mer = athr(koina('ktirio'), x => Number(x.m2));
     for (const g of gr) {
       for (const e of g.epipeda) {
-        const o = orofoi.find(x => x.orofos === e.orofos), perimeno = o && Number(o.E) ? Number(e.E) * Number(o.koina) / Number(o.E) : 0;
-        if (ek(e.S) !== 0 && Math.abs(Number(e.S) - perimeno) > 0.02) l.push(`${g.kodikos}: το μερίδιο κλιμακοστασίου`);
+        const o = orofoi.find(x => x.orofos === e.orofos), s = o && Number(o.E) ? analogia(Number(e.E), Number(o.koina), Number(o.E), 1, 1, 1) : { timi: 0, anochi: 0 };
+        if (ek(e.S) !== 0 && Math.abs(Number(e.S) - s.timi) > s.anochi) l.push(`${g.kodikos}: το μερίδιο κλιμακοστασίου`);
       }
-      if (Math.abs(Number(g.M) - (Number(g.E) + Number(g.S)) * mer / vasi) > 0.02) l.push(`${g.kodikos}: το μερίδιο κοινοχρήστων`);
+      const m = analogia(Number(g.E) + Number(g.S), mer, vasi, 2, koina('ktirio').length, 2);
+      if (Math.abs(Number(g.M) - m.timi) > m.anochi) l.push(`${g.kodikos}: το μερίδιο κοινοχρήστων`);
     }
   }
   return l;
 }
 
 function lathiPososton(p) {
-  const l = [], monada = (g, T, k) => Math.abs(ek(g[k]) - OLA_100 * Number(g.T) / T) > 1.02;
+  // Μία μονάδα από το μεγαλύτερο υπόλοιπο, και ό,τι αλλάζουν στο πηλίκο τα δύο στρογγυλεμένα τ.μ.
+  const l = [], monada = (g, T, k) => Math.abs(ek(g[k]) - OLA_100 * Number(g.T) / T) > 1 + OLA_100 * 0.005 * (1 + Number(g.T) / T) / T * 1.001 + 1e-6;
   for (const k of p.ktiria) {
     const gr = p.grammes.filter(g => g.ktirio === k.ktirio);
     if (athr(gr, g => ek(g.pososto_ktirioy)) !== OLA_100 || ek(k.pososto_ktirioy) !== OLA_100) l.push(`${k.ktirio}: το ποσοστό κτιρίου δεν βγαίνει 100,00`);

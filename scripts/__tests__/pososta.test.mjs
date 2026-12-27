@@ -41,6 +41,24 @@ test('αποθήκη και αυλός δεν μοιράζονται, και η 
   assert.deepEqual(grammi(p, 'Χ-01').enimerosi, { katharo_m2: '53.00', hmiypaithrioi_m2: '10.00', exostes_m2: '20.00', apothikes: [{ kodikos: 'ΑΠ-1', m2: '6.40' }], theseis: ['Θ-1'] });
 });
 
+test('αποθήκη που την έχει μόνο το μοντέλο φαίνεται στην ενημέρωση· δωμάτιο που λέγεται αποθήκη όχι, και το ποσοστό δεν αλλάζει', () => {
+  const xoroi = [...XOROI, ['0ROOM_X00000000000010', 'Χ', 'Χ-01-02', 'ΑΠΟΘΗΚΗ', 1, 2, 'ΔΩΜΑΤΙΑ Χ-01'], ['0APOTH_X00000000000011', 'Χ', 'Χ-02 ΑΠ-1', 'ΑΠΟΘΗΚΗ', -1, null]];
+  const p = bgale({}, { xoroi, xiliosta: { ...xiliostaXY(AKINITA, xoroi), apothikes: [] } });
+  assert.deepEqual(['Χ-01', 'Χ-02', 'Χ-03'].map(k => grammi(p, k).enimerosi.apothikes), [[{ kodikos: 'Χ-01 ΑΠ-1', m2: '6.40' }], [{ kodikos: 'Χ-02 ΑΠ-1', m2: null }], []]);
+  assert.equal(grammi(p, 'Χ-01').enimerosi.katharo_m2, '55.00');
+  for (const g of p.grammes) assert.deepEqual(seira(g), ANAMENOMENA[g.kodikos], g.kodikos);
+  assert.ok(diavasePaketo(paketo(p)));
+});
+
+test('μικρό κτίριο με πολλούς κοινόχρηστους: ο έλεγχος δεν απορρίπτει σωστό πίνακα από τη στρογγύλευση', () => {
+  const d = eisodos({ akinita: [['Χ-01', 'Χ', [[1, 80]], 70], ['Υ-01', 'Υ', [[1, 90]], 80]], xoroi: Array.from({ length: 30 }, (_, n) => [`0KOINO_X${String(n).padStart(14, '0')}`, 'Χ', `Κ-${n}`, 'ΕΙΣΟΔΟΣ', 0, 10.004]) });
+  for (const m of d.montela.values()) m.xoroi = m.xoroi.filter(x => x.perigrafi === 'ΕΙΣΟΔΟΣ');
+  const p = ypologise({ paradoxes: par(), ...d });
+  assert.equal(grammi(p, 'Χ-01').M, '300.12', '30 × 10,004, ενώ τα 30 στρογγυλεμένα δίνουν 300,00');
+  assert.ok(diavasePaketo(paketo(p)));
+  assert.throws(() => diavasePaketo(paketo(allaxe(p, q => { q.grammes[0].M = '300.40'; q.grammes[0].T = '380.40'; q.ktiria[0].M = '300.40'; q.ktiria[0].T = '380.40'; }))), /Χ/);
+});
+
 test('ποσοστά με μεγαλύτερο υπόλοιπο: πάντα 100,00, και η ισοβαθμία λύνεται αλφαβητικά', () => {
   assert.deepEqual([...posostaMeYpoloipo([['γ', klasma(1)], ['α', klasma(1)], ['β', klasma(1)]])], [['γ', 3333n], ['α', 3334n], ['β', 3333n]]);
   for (let n = 1; n <= 60; n++) {

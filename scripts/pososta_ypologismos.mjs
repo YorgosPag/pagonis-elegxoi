@@ -119,11 +119,22 @@ function anhkeiSeAkinito(kodikoi) {
   return x => [x.onoma, ...x.zones].some(o => re.test(o));
 }
 
+/** Ο κανόνας των παραδοχών που λέει τι είναι ένας χώρος. */
+const kanonasXorou = (p, x) => p.xoroi.find(r => PEDIA_XOROY[r.pedio](x).some(v => new RegExp(r.protypo, 'u').test(v)));
+/** Οι αποθήκες ενός ακινήτου: της εντολής `xiliosta` αν τις έχει, αλλιώς οι χώροι του μοντέλου που έχουν τον κωδικό του και κανόνα
+ *  «apothiki». Δωμάτιο μέσα στο ακίνητο που λέγεται αποθήκη δεν είναι τέτοια: μετρά ήδη στα δωμάτιά του. Μόνο για ενημέρωση. */
+function apothikesAkinitoy(kod, dilomenes, xoroi, p) {
+  if (dilomenes.length) return dilomenes.map(a => ({ kodikos: a.kodikos, m2: a.emvado_m2 === null ? null : m2(klasma(a.emvado_m2)) }));
+  const diko = anhkeiSeAkinito([kod]);
+  return xoroi.filter(x => diko(x) && !x.zones.includes(`${ZONI_DOMATION} ${kod}`) && kanonasXorou(p, x)?.eidos === 'apothiki')
+    .map(x => ({ kodikos: x.onoma || x.guid, m2: x.emvada.NetFloorArea === null ? null : m2(klasma(x.emvada.NetFloorArea)) })).sort((a, b) => (a.kodikos < b.kodikos ? -1 : 1));
+}
+
 /** Οι κοινόχρηστοι χώροι ενός κτιρίου, και ό,τι δεν μπόρεσε να κριθεί. */
 function koinochristaKtirioy(k, xoroi, p, { orofoiMeAkinita, koinaApo, posotita, einaiAkinitoy, leipei }) {
   const ap = [];
   for (const x of xoroi.filter(y => !einaiAkinitoy(y))) {
-    const onoma = [x.onoma, x.perigrafi].filter(Boolean).join(' · ') || x.guid, kanonas = p.xoroi.find(r => PEDIA_XOROY[r.pedio](x).some(v => new RegExp(r.protypo, 'u').test(v)));
+    const onoma = [x.onoma, x.perigrafi].filter(Boolean).join(' · ') || x.guid, kanonas = kanonasXorou(p, x);
     const lathos = (keim, diorthosi) => leipei.push({ antikeimeno: `${k.kodikos}, χώρος ${onoma}`, keimeno: keim, diorthosi });
     if (!kanonas) { lathos('δεν ανήκει σε ακίνητο και κανένας κανόνας δεν λέει τι είναι', 'παραδοχές, «xoroi»'); continue; }
     if (kanonas.eidos !== 'koino') continue;
@@ -172,7 +183,7 @@ export function ypologise({ paradoxes: p, xiliosta: x, montela, piges }) {
       kodikos: k.kodikos, ktirio: k.ktirio, eidos: dil?.eidos ?? (epipeda.length > 1 ? 'μεζονέτα' : 'διαμέρισμα'), epipeda, exairesi: dil?.xoris_meridio_orofoy ?? null, simeioseis: [],
       enimerosi: {
         katharo_m2: katharo.length && katharo.every(v => v !== null) ? m2(athr(katharo, klasma)) : null, hmiypaithrioi_m2: k.hmiypaithrioi_m2 === null ? null : m2(klasma(k.hmiypaithrioi_m2)), exostes_m2: k.exostes_m2 === null ? null : m2(klasma(k.exostes_m2)),
-        apothikes: x.apothikes.filter(a => a.katoikia === k.kodikos).map(a => ({ kodikos: a.kodikos, m2: a.emvado_m2 === null ? null : m2(klasma(a.emvado_m2)) })), theseis: x.theseis.filter(t => t.katoikia === k.kodikos).map(t => t.kodikos),
+        apothikes: apothikesAkinitoy(k.kodikos, x.apothikes.filter(a => a.katoikia === k.kodikos), montela.get(k.ktirio).xoroi, p), theseis: x.theseis.filter(t => t.katoikia === k.kodikos).map(t => t.kodikos),
       },
     };
   });

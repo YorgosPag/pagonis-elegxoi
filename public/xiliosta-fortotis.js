@@ -99,7 +99,8 @@ function stise({ xiliosta: r, epifaneies: p }, meta) {
   const allaxe = k => { grapseDieythynsi(k === 'epifaneies' ? { provoli: k, pinakas: null } : { provoli: k }); deixeProvoli(k); };
   const patimeniProvoli = omadaKoympion($('provoles'), [{ kleidi: 'epifaneies', keimeno: 'Επιφάνειες και ποσοστό' }, { kleidi: 'xiliosta', keimeno: 'Χιλιοστά' }], allaxe);
   $('provoles').hidden = !(p && r);
-  $('pros-epifaneies').onclick = () => { allaxe('epifaneies'); scrollTo(0, 0); };
+  // Το κουμπί κρύβεται μαζί με τη φράση του: η εστίαση πάει στην προβολή που πατήθηκε, δεν χάνεται.
+  $('pros-epifaneies').onclick = () => { allaxe('epifaneies'); scrollTo(0, 0); $('provoles').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
   $('ektyposi').onclick = () => window.print();
   $('xlsx').onclick = () => katevaseXlsx(p, meta).catch(e => { console.error(e); $('minima').textContent = 'Το Excel δεν φτιάχτηκε. Δοκίμασε ανανέωση, ή κατέβασε το CSV.'; });
   let mnimiEtiketon = null; try { mnimiEtiketon = window.localStorage; } catch { /* ιδιωτική περιήγηση */ }
