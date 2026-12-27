@@ -11,6 +11,8 @@
 // Κλικ → anoixe(θέμα) της σελίδας (π.χ. lista_thematon.anoixeThema). Τα θέματα ΔΕΝ αποθηκεύονται εδώ. Το χρώμα δεν είναι η
 // μόνη ένδειξη (WCAG 1.4.1): κάθε καρφίτσα έχει γράμμα κατάστασης και aria-label «Θέμα: τίτλος · κατάσταση».
 import { gidLista } from './logiki.js';
+import { ypsosOrofouApoFlo } from './ypsos_orofou.js';
+export { ypsosOrofouApoFlo };
 import { koutiModelou } from './koutia_modelou.js';
 import { egkyroSimeioKatopsis } from './themata_bcf.js';
 import { filtroThematon, KLEISTO, PROS_ELEGXO } from './filtro_thematon.js';
@@ -78,17 +80,6 @@ export function thesiKarfitsas(bbs, ypsos = PROEPILOGES_KARFITSON.ypsosPanoApoSt
   return [(min(0) + max(3)) / 2, max(4) + ypsos, (min(2) + max(5)) / 2];
 }
 
-/**
- * Ύψος (y του 3D, μ.) για καρφίτσα σημείου κάτοψης, από τον δείκτη του ορόφου (ctx.flo): η στάθμη τομής της κάτοψης
- * (stathmes.tomi, +1,00 από το δάπεδο) ή, χωρίς αυτήν, κάτω άκρο του ορόφου + 1 μ. null όταν δεν ξέρουμε (καμία καρφίτσα).
- */
-export function ypsosOrofouApoFlo(fo) {
-  const t = fo?.stathmes?.tomi;
-  if (typeof t === 'number' && Number.isFinite(t)) return t;
-  const z = Array.isArray(fo?.bbox) ? fo.bbox[1] : NaN;
-  return typeof z === 'number' && Number.isFinite(z) ? z + 1 : null;
-}
-
 /** Θέση καρφίτσας ενός σημείου κάτοψης στο 3D: [x, ύψος, −y] ή null (άκυρο σημείο / άγνωστο ύψος). */
 export function thesiApoKatopsi(katopsi, ypsosOrofou) {
   const k = egkyroSimeioKatopsis(katopsi);
@@ -101,8 +92,9 @@ export function thesiApoKatopsi(katopsi, ypsosOrofou) {
  * vres(IfcGuid) → [{orofos, id}] (epilogi.vres) · bbGia({orofos, id}) → bb ή null.
  * filtro: {orofoi?: [id] (ορατοί όροφοι), akinito?: κωδικός, katastaseis?: [κατάσταση]}.
  * ypsosOrofou(orofos) → μ. (προαιρετικό): για τα θέματα σημείου κάτοψης· τα στοιχεία, όταν βρίσκονται, έχουν προτεραιότητα.
+ * orofos3d(όροφος κάτοψης) → id του 3D | null (προαιρετικό, 3D-ΟΡΟΦ-05)· χωρίς αυτό οι δύο όψεις έχουν ίδια ονόματα ορόφων.
  */
-export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akinito = null, katastaseis = null, ypsosOrofou = null,
+export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akinito = null, katastaseis = null, ypsosOrofou = null, orofos3d = null,
   ypsosPanoApoStoixeia = PROEPILOGES_KARFITSON.ypsosPanoApoStoixeia } = {}) {
   const ap = [];
   for (const x of themata || []) {
@@ -114,8 +106,8 @@ export function karfitsesApoThemata(themata, vres, bbGia, { orofoi = null, akini
       .filter(s => !orofoi || orofoi.includes(String(s.orofos)));
     let thesi = thesiKarfitsas(stoixeia.map(bbGia), ypsosPanoApoStoixeia), oroi = [...new Set(stoixeia.map(s => String(s.orofos)))];
     if (!thesi && x?.katopsi) {
-      const k = egkyroSimeioKatopsis(x.katopsi);
-      if (k && (!orofoi || orofoi.map(String).includes(k.orofos))) { thesi = thesiApoKatopsi(k, ypsosOrofou); oroi = [k.orofos]; }
+      const k = egkyroSimeioKatopsis(x.katopsi), id = k && orofos3d ? orofos3d(k.orofos) : k?.orofos;
+      if (id != null && (!orofoi || orofoi.map(String).includes(id))) { thesi = thesiApoKatopsi({ ...k, orofos: id }, ypsosOrofou); oroi = [id]; }
     }
     if (!thesi) continue;
     ap.push({ guid: t.guid, titlos: t.titlos || '', katastasi: t.katastasi, xroma: XROMATA_KATASTASIS[t.katastasi], keimeno: KEIMENO_KATASTASIS[t.katastasi],
@@ -160,7 +152,7 @@ export function karfitses(ctx) {
   function ypologise() {
     const vres = g => ctx.epilogi?.api?.vres?.(g) ?? [];
     const ypsosOrofou = id => ypsosOrofouApoFlo(ctx.flo?.(String(id)));
-    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? filtroThematon.orates(), ypsosOrofou,
+    lista = karfitsesApoThemata(themata, vres, bbGia, { orofoi: ctx.oratoi(), akinito: epiloges.akinito ?? null, katastaseis: epiloges.katastaseis ?? filtroThematon.orates(), ypsosOrofou, orofos3d: ctx.r?.antistoixia?.se3d ?? null,
       ypsosPanoApoStoixeia: P.ypsosPanoApoStoixeia });
     if (epiloges.oratotita?.pare) lista = oratesKarfitses(lista, epiloges.oratotita.pare());   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ
     neaLista = true;

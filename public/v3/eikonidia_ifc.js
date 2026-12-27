@@ -29,7 +29,7 @@ export const EIKONIDIA_EPIPEDON = Object.freeze({
   ΦΕΡΩΝ: 'building-monument', ΣΕΝΑΖ_ΠΡΕΚΙΑ: 'line', ΣΚΑΛΕΣ: 'stairs',
   ΤΟΙΧΟΠΟΙΙΕΣ: 'wall', ΘΕΡΜΟΠΡΟΣΟΨΗ: 'texture', ΚΟΥΦΩΜΑΤΑ: 'window', ΕΞΩΣΤΕΣ: 'layout-rows', ΕΡΚΕΡ: 'building-cottage',
   ΚΑΓΚΕΛΑ: 'fence', ΣΤΕΓΗ: 'home', ΥΔΡΟΡΡΟΕΣ: 'droplet',
-  ΔΑΠΕΔΑ: 'square', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'armchair',
+  ΔΑΠΕΔΑ: 'square', ΕΙΔΗ_ΥΓΙΕΙΝΗΣ: 'bath', ΣΥΣΚΕΥΕΣ: 'bolt', ΕΠΙΠΛΑ: 'armchair', ΔΙΑΚΟΣΜΗΤΙΚΑ: 'armchair',
   ΦΩΤΙΣΤΙΚΑ: 'bulb',
   ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'line-dashed', ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'line-dashed',
   ΠΕΖΟΔΡΟΜΟΙ: 'walk', ΠΕΡΙΦΡΑΞΗ: 'fence',
