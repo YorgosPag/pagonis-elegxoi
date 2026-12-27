@@ -6,6 +6,7 @@ import {
   akinitaApoXorous, xorosZonisAkinitou, anazitisi, diefthynsiAkinitou, einaiXorosAkinitou, entoliPliktrou, etiketaOrofou, fortoseAkinita,
   geitonas, idioKtirio, kanonikopoiisi, ktirioXorou, kwdApoDiefthynsi, omadopoiisi,
 } from '../../public/v3/lista_akiniton.js';
+import { monadikaKtiria } from '../../public/v3/idio_ktirio.js';
 
 function glb(features) {
   let j = Buffer.from(JSON.stringify({ asset: { version: '2.0' }, meshes: [{ extras: { features } }] }), 'utf8');
@@ -71,6 +72,7 @@ test('ομαδοποίηση ανά κτίριο και όροφο', () => {
 test('αναζήτηση χωρίς τόνους, με ελληνικά ή λατινικά γράμματα, όλες οι λέξεις', () => {
   const l = akinitaApoXorous(XOROI, EURETIRIO);
   assert.equal(kanonikopoiisi('  Διαμέρισμα   Κ2 '), kanonikopoiisi('διαμερισμα k2'));
+  assert.deepEqual(monadikaKtiria(['Χ', 'x', ' Χ ', 'Ψ']), ['Χ', 'Ψ'], 'κάθε κτίριο μία φορά, με την πρώτη γραφή του');
   assert.deepEqual(anazitisi(l, 'κ2.3').map(a => a.kwd), ['K-QQ-2.03']);       // «κ» ελληνικό = «k» λατινικό
   assert.deepEqual(anazitisi(l, 'καταστημα').map(a => a.kwd), ['N-QQ-0.01']);
   assert.deepEqual(anazitisi(l, 'ισογειο').map(a => a.kwd), ['N-QQ-0.01']);
