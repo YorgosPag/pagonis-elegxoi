@@ -8,23 +8,36 @@
 import * as THREE from 'three';
 import { akmesStoixeion, enoseAkmes } from './akmes.js';
 import { misoYpsos } from './kamera.js';
-import { cacheKampylon, meKatastasi, simeiaKosmou } from './ylika.js';
+import { cacheKampylon, meKatastasi, simeiaKosmou, xromaAkmonAnaKoryfi } from './ylika.js';
 import { idioPlegma } from './rolo_parametriko.js';
 import { ekdosiKinisis, ekdosiOrofou } from './arthroseis.js';
 import { realistiki } from './realistiki.js';
 import { LOD_FINIRISMATOS } from './logiki.js';
 import { ADIAFANEIA_TZAMIOU } from './stathera_ylikou.js';
+import { SKIA_GRAMMIS, systimataPlegmaton } from './xroma_systimatos.js';
 
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
 const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = χρώμα χαρτιού· η σκιασμένη προβολή χρησιμοποιεί ενδιάμεσο γκρι
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
 
 export function emfanisi(ctx) {
-  let tropos = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0], xristi = null, zitoumeni = null;   // xristi: η προβολή του χρήστη όσο ισχύει προσωρινή
-  // zitoumeni: η προσωρινή που ζητά ένα ανοιχτό εργαλείο. Ο Ήλιος και η Νύχτα μόνο τη διακόπτουν· την ακυρώνει επιλογή του χρήστη
+  // 3D-ΗΛΙΟΣ-02: ποια προβολή φαίνεται, με μία σειρά: Ήλιος (ρεαλιστική) > προσωρινή ενός εργαλείου > Νύχτα (όχι ρεαλιστική) > του χρήστη.
+  // Κανείς δεν θυμάται «την προηγούμενη»: όταν σβήσει ο Ήλιος ή η Νύχτα ή κλείσει το εργαλείο, βγαίνει μόνη της η επόμενη στη σειρά.
+  let xristi = TROPOI.includes(ctx.r.emfanisi) ? ctx.r.emfanisi : TROPOI[0], prosorini = null, fotismos = 'kanoniko', tropos = xristi;
+  /** Χωρίς την προσωρινή: αυτή μαθαίνει η σελίδα (γεγονός «emfanisi»: μενού, σύνδεσμος). */
+  const monimi = () => (fotismos === 'ilios' ? 'realistiki' : fotismos === 'nyxta' && xristi === 'realistiki' ? 'skiasi' : xristi);
+  /** Κάνει την αλλαγή f και δείχνει ό,τι ισχύει μετά. epilogi: την έκανε ο χρήστης, άρα η σελίδα τη μαθαίνει και όταν ίσχυε προσωρινή. */
+  function allaxe(f, epilogi = false) {
+    const prin = monimi(); f();
+    const nea = (fotismos !== 'ilios' && prosorini) || monimi(), fanike = nea !== tropos;
+    tropos = nea;
+    if (fanike) efarmogi();
+    if (monimi() !== prin || (epilogi && fanike)) ctx.ev.emit('emfanisi', monimi());
+  }
   // uXarti: rgb + λειτουργία (0 = το χρώμα του υλικού, 1 = επίπεδο χρώμα, 2 = με σκίαση) · uEpilA: ελάχιστη αδιαφάνεια επιλεγμένου
   const uniforms = { uXarti: { value: new THREE.Vector4(1, 1, 1, 0) }, uEpilA: { value: 0 } };
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
+  const uSystima = { value: SKIA_GRAMMIS };   // ακμές δικτύων: πόσο από το χρώμα τους (0 = μελάνι, όπως όλες)
   const uPx = { value: 1 };        // μ. ανά px σε βάθος 1 (ylika.js)
   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01): όρια σε μ./px· «ΟΛΟ» = πάντα ορατό (r.lodFinirismatos === false ή api)
   const PANTA = new THREE.Vector2(1e9, 2e9), lod = { uPx, uLod: { value: new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) } };
@@ -53,13 +66,15 @@ export function emfanisi(ctx) {
     geo.setAttribute('megethos', new THREE.BufferAttribute(ap.megethos, 1));
     geo.setAttribute('k1', new THREE.BufferAttribute(ap.k1, 4, true));   // κάθετα των δύο όψεων (Int8, κανονικοποιημένα): περίγραμμα στη GPU
     geo.setAttribute('k2', new THREE.BufferAttribute(ap.k2, 4, true));
+    if (r.systimata.size) geo.setAttribute('sys', xromaAkmonAnaKoryfi(ap.fid, r.systimata));
     return geo;
   }
 
   /** Όλες οι ακμές ενός ορόφου σε ένα αντικείμενο (μία κλήση σχεδίασης). Φτιάχνονται όταν χρειαστούν πρώτη φορά. */
   function ftiaxeAkmes(r) {
     r.ekdosiAkmon = ekdosiOrofou(r);
-    r.akmes = new THREE.LineSegments(geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
+    r.systimata ??= systimataPlegmaton(r.meshes);   // ΟΜΑΔ-09: στοιχείο → χρώμα δικτύου· κενό στους ορόφους χωρίς δίκτυα
+    r.akmes = new THREE.LineSegments(geometriaAkmon(r), meKatastasi(new THREE.LineBasicMaterial({ color: akmiXroma, transparent: true, depthWrite: false }), r.kat, ctx.xromaEpilogis, { uPx, ierarxia: uIerarxia, idAkmon: ctx.idAkmon?.akmes(r.id) ?? null, systima: r.systimata.size ? uSystima : null }));   // Ανοχή μόνο πάνω στο δικό τους στοιχείο
     r.akmes.renderOrder = -1;   // ημιδιάφανες, αλλά πριν από τα τζάμια
     r.akmes.name = `akmes-${r.id}`; r.akmes.raycast = () => {};
     r.group.add(r.akmes);
@@ -131,6 +146,7 @@ export function emfanisi(ctx) {
     akmiXroma.copy(melani); if (tropos === 'skiasi' || tropos === 'xray') akmiXroma.lerp(xarti, APALOTITA_AKMON);
     const styl = tropos === 'skiasi' ? ctx.styl : null;   // Το «Σχηματικό» ορίζει ακμές και τζάμια του (styl_provolis.js)
     if (styl) akmiXroma.set(styl.akmes.xroma);   // «Σκίαση»: σκούρο γκρι, όχι μαύρο· «Γραμμές»: μελάνι, όπως στο χαρτί
+    uSystima.value = ctx.styl ? 0 : syrma || tropos === 'grammes' ? 1 : SKIA_GRAMMIS;   // χωρίς χρωματιστή όψη από κάτω: ολόκληρο το χρώμα
     const x = leitourgia === 2 ? xarti.clone().lerp(melani, 0.2) : xarti;
     uniforms.uXarti.value.set(x.r, x.g, x.b, leitourgia);
     uniforms.uEpilA.value = diafanes ? XRAY.epilogi : 0;
@@ -197,26 +213,28 @@ export function emfanisi(ctx) {
     /** X-ray χωρίς απομόνωση: όλα ημιδιάφανα, και το γέμισμα της τομής (gemisma.js). */
     get diafanes() { return tropos === 'xray' && !ctx.oratotita.apomonosi; },
     get adiafaneiaTomis() { return this.diafanes ? XRAY.tomi : 1; },
-    /** Αλλαγή προβολής· χωρίς όρισμα, ή με άγνωστο, απλώς επιστρέφει την τρέχουσα. fotismos: την αλλάζει ο Ήλιος ή η Νύχτα (ilios_ui.js), όχι ο χρήστης. */
-    api(t, { fotismos = false } = {}) {
-      if (TROPOI.includes(t) && (t !== tropos || xristi !== null)) { tropos = t; xristi = null; if (!fotismos) zitoumeni = null; efarmogi(); ctx.ev.emit('emfanisi', tropos); }
+    /**
+     * Προβολή που διαλέγει ο χρήστης· χωρίς όρισμα, ή με άγνωστο, απλώς επιστρέφει την τρέχουσα. Κλείνει την προσωρινή, και αν δεν
+     * ταιριάζει με τον Ήλιο ή τη Νύχτα τα σβήνει (το ilios_ui.js το μαθαίνει από το γεγονός). styl: από αλλαγή στυλ, που τα αφήνει.
+     */
+    api(t, { styl = false } = {}) {
+      if (TROPOI.includes(t)) allaxe(() => {
+        xristi = t; prosorini = null;
+        const tairiazei = fotismos === 'ilios' ? t === 'realistiki' : fotismos !== 'nyxta' || t !== 'realistiki';
+        if (!styl && !tairiazei) fotismos = 'kanoniko';
+      }, true);
       return tropos;
     },
-    /** Η προβολή που διάλεξε ο χρήστης, και όσο φαίνεται η προσωρινή: αυτή αποθηκεύει όποιος θα τη γυρίσει μετά. */
-    get tisXristi() { return xristi ?? tropos; },
+    /** 'kanoniko' | 'ilios' | 'nyxta': το λέει το ilios_ui.js όταν ανάβουν ή σβήνουν. */
+    fotismos(t) { allaxe(() => { fotismos = t; }); },
     /**
-     * Προβολή που τη θέλει ένα εργαλείο όσο είναι ανοιχτό (όπως το «Temporary View» του Revit)· null = γυρίζει η προβολή του χρήστη.
-     * Χωρίς γεγονός «emfanisi»: η σελίδα δεν τη γράφει στον σύνδεσμο, άρα δεν μένει μετά από ανανέωση. Αν ο χρήστης διάλεξε προβολή στο
-     * μεταξύ, μένει η δική του. → true αν ισχύει (ή ίσχυε, με null) προσωρινή.
+     * Προβολή που τη θέλει ένα εργαλείο όσο είναι ανοιχτό (όπως το «Temporary View» του Revit)· null = έκλεισε. Χωρίς γεγονός
+     * «emfanisi»: η σελίδα δεν τη γράφει στον σύνδεσμο, άρα δεν μένει μετά από ανανέωση. → true αν φαίνεται (ή φαινόταν, με null).
      */
     prosorini(t) {
-      const isxye = xristi !== null;
-      zitoumeni = t;
-      if (t === null) { if (isxye) { tropos = xristi; xristi = null; efarmogi(); } return isxye; }
-      xristi ??= tropos; tropos = t; efarmogi();
-      return true;
+      const fainotan = prosorini !== null && fotismos !== 'ilios';
+      allaxe(() => { prosorini = t; });
+      return t !== null || fainotan;
     },
-    /** Ο Ήλιος ή η Νύχτα διέκοψε την προσωρινή και άλλαξε πάλι: ξαναμπαίνει, αν το εργαλείο τη ζητά ακόμη. → true αν μπήκε. */
-    xanaProsorini() { return zitoumeni !== null && xristi === null && this.prosorini(zitoumeni); },
   };
 }

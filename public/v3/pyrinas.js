@@ -41,7 +41,8 @@ import { anthropakiUI } from './anthropaki_ui.js';
 import { mikrosXartis } from './mikros_xartis.js';
 import { iliosUI } from './ilios_ui.js';
 import { klimaka3d } from './klimaka_3d.js';
-import { seiraEpipedon } from './taxinomisi_epipedon.js';
+import { seiraEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
+import { xromaSystimatos } from './xroma_systimatos.js';
 import { SYNODA, egkyraSynoda, meSynoda, xorisOkna } from './synodeutika.js';
 import { dilosePaketo } from './mitroo_paketon.js';
 import { metrisi3d } from './metrisi3d.js';
@@ -93,6 +94,9 @@ export function dimiourgia(canvas, r = {}) {
   if (!idx || !Array.isArray(idx.orofoi) || !idx.orofoi.length) throw new TypeError('dimiourgia: λείπει το ευρετήριο ορόφων');
   if (typeof r.fortosi !== 'function') throw new TypeError('dimiourgia: λείπει η συνάρτηση φόρτωσης ορόφου (fortosi)');
   if (XAMENO_CONTEXT.has(canvas)) throw new TypeError('dimiourgia: ο canvas έχασε το WebGL context του (καταστράφηκε viewer αφού είχε φύγει από τη σελίδα) — χρειάζεται νέος canvas');
+
+  // ΟΜΑΔ-08: η κάρτα του στοιχείου (index.html) διαβάζει κατευθείαν το layers· έτσι δείχνει το χρώμα της λίστας και του 3D
+  for (const ly of Object.keys(idx.layers ?? {})) idx.layers[ly] = xromaEpipedou(ly, idx.layers);
 
   const ev = new Gegonota(), ak = new AbortController();   // ak: ΕΝΑ σήμα για όλους τους ακροατές (katastrofi → abort)
   const SEIRA = idx.orofoi.map(o => String(o.id));
@@ -204,7 +208,9 @@ export function dimiourgia(canvas, r = {}) {
     const x = xromata();
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
-      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : ((ctx.xromatismos === 'layer' ? e.layer_rgb : e.yliko_rgb) || XROMA_XORIS_YLIKO));
+      o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami
+        : ctx.xromatismos === 'layer' ? xromaEpipedou(e.layer, { [e.layer]: e.layer_rgb })
+          : xromaSystimatos(e) || e.yliko_rgb || XROMA_XORIS_YLIKO);
     }
   }
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
@@ -465,7 +471,7 @@ export function dimiourgia(canvas, r = {}) {
      * στυλ προβολής πάνω στη γεωμετρία του IFC (styl_provolis.js): 'sxhmatiko' (ανοιχτή παλέτα ανά κατηγορία, ακμές,
      * ρηχές σκιές· `p` = παράμετροι) ή 'realistiko' (χρώματα του IFC, ρεαλιστική προβολή). Χωρίς όρισμα: το τρέχον.
      * Τομές, κάμερα, ήλιος / νύχτα δουλεύουν ίδια και στα δύο: αλλάζουν μόνο χρώματα, ακμές και φώτα.
-     * Ο φωτισμός έχει προτεραιότητα (emfanisiStyl): με Ήλιο ή Νύχτα η προβολή μένει, και τα φώτα του στυλ πολλαπλασιάζουν
+     * Ο φωτισμός έχει προτεραιότητα (emfanisi.js): ο Ήλιος ή η Νύχτα μένουν, και τα φώτα του στυλ πολλαπλασιάζουν
      * την τωρινή κατάσταση (allaxeFota)· το ilios_ui παίρνει τους λόγους με το γεγονός 'styl' για την επαναφορά της Νύχτας.
      */
     styl(onoma, p) {
@@ -476,10 +482,8 @@ export function dimiourgia(canvas, r = {}) {
         const x = xromata();
         for (const rec of ctx.FL.values()) vapse(rec);
         ctx.realistiki?.vapse(x);
-        const fotismos = ctx.ilios?.api?.tropos?.() ?? 'kanoniko', emf = emfanisiStyl(onoma, fotismos);
-        ctx.ev.emit('styl', { onoma, logoi, emfanisi: emfanisiStyl(onoma) });   // πριν την αλλαγή προβολής: το ilios_ui ξέρει ήδη
-        if (ctx.emfanisi.api() !== emf) ctx.emfanisi.api(emf);
-        else ctx.emfanisi.efarmogi();   // ακμές και τζάμια του στυλ
+        ctx.ev.emit('styl', { onoma, logoi });
+        if (ctx.emfanisi.api() === ctx.emfanisi.api(emfanisiStyl(onoma), { styl: true })) ctx.emfanisi.efarmogi();   // ίδια προβολή: ακμές και τζάμια του στυλ
         ctx.zitaSxediasi?.();
       }
       return ctx.styl ? 'sxhmatiko' : 'realistiko';

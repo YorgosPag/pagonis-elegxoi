@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { aitiaArnisisKataskevis, KATASTASEIS_KATASKEVIS, katastasiKataskevis } from '../public/leptomereies-koina.js';
+import { aitiaArnisisKataskevis, KATASTASEIS_KATASKEVIS, katastasiKataskevis, sxedioGiaApotypoma } from '../public/leptomereies-koina.js';
 import { KLEIDI_INDEX, ORIO_INDEX, ORIO_SVG, aitiaArnisisSvg, diastaseisSvg, elegxosIndex, metrisi, tisAdeias, tisKataskevis } from '../public/sxedia-koina.js';
 import { INDEX_SXEDION, arxeiaSxedion, fakelosSxedion, firebase, kyrio, mePrososrino } from './koina.mjs';
 
@@ -54,6 +54,13 @@ export function etoimase(fakelos, { orioSynolou = ORIO_SYNOLOU } = {}) {
     if (s.kataskevi && !diastaseisSvg(svg).mm) { lathi.push(`${s.arxeio}: σχέδιο για συνεργείο θέλει width και height σε χιλιοστά`); continue; }
     const aitiaK = s.kataskevi ? aitiaArnisisKataskevis(svg, s) : null;
     if (aitiaK) { lathi.push(`${s.arxeio}: ${aitiaK}`); continue; }
+    if (s.kataskevi) {
+      const { apotypoma } = s.kataskevi;
+      try {
+        const metrimeno = sha256(sxedioGiaApotypoma(svg, s));
+        if (apotypoma && apotypoma !== metrimeno) throw new Error(`το αποτύπωμα του σχεδίου είναι ${metrimeno}, το ευρετήριο γράφει ${apotypoma}`);
+      } catch (e) { lathi.push(`${s.arxeio}: ${e.message}`); continue; }
+    }
     dedomena[s.id] = { sha, svg };
   }
   if (synolo > orioSynolou) lathi.push(`όλα τα σχέδια μαζί: ${synolo} bytes, πάνω από το όριο ${orioSynolou}`);
