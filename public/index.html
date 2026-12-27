@@ -828,13 +828,17 @@ function slist() {
   $('#lth').textContent = L.t; $('#lin').textContent = L.intro || '';
   $('#slist').innerHTML = L.items.length ? L.items.map((x, j) => `<button data-j="${j}"><span>${esc(x.a)}</span><span>${esc(x.m)}</span>${chip(x.st, x.c)}</button>`).join('') : '<p class="mut">Κανένας σε αυτόν τον όροφο.</p>';
 }
+// ΠΗΓ-ΚΑΝ-01 (ADR-0005): σύνδεσμος στο επίσημο ΦΕΚ κάτω από κάθε κανόνα. Χωρίς δίκτυο μένει μόνο το κείμενο.
+let PIGK = null;
+if (/^https?:$/.test(location.protocol)) Promise.all([import('./v3/pigi_kanona.js'), import('./v3/piges_kanonon.js')])
+  .then(([K, P]) => { PIGK = k => K.syndesmoiHtml(k, P.PIGES_KANONON); if (st.sel) info(); }).catch(e => console.warn('Πηγές κανόνων:', e));
 function info() {
   const box = $('#info'), c = C();
   if (!st.sel) { box.innerHTML = `<h2>Επιλογή</h2><p class="mut">${esc(c.selectHint || 'Πάτα πάνω σε μια χρωματιστή περιοχή.')}</p>`; return; }
   const o = items(st.sel.k)[st.sel.i];
   if (!o || !o.i) { box.innerHTML = '<h2>Επιλογή</h2>'; return; }
   let t = `<h2>${esc(o.i.t)}${o.i.st ? ' ' + chip(o.i.st, STN[o.i.st][1]) : ''}</h2>` + (o.i.l || []).map(x => `<p>${md(x)}</p>`).join('');
-  if (o.i.n && o.i.n.length) t += '<ul class="law">' + o.i.n.map(n => `<li>${esc((c.nomos || {})[n] || n)}</li>`).join('') + '</ul>';
+  if (o.i.n && o.i.n.length) t += '<ul class="law">' + o.i.n.map(n => (c.nomos || {})[n] || n).map(k => `<li>${esc(k)}${PIGK ? PIGK(k) : ''}</li>`).join('') + '</ul>';
   box.innerHTML = t;
 }
 function totals() {

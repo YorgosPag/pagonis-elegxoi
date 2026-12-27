@@ -2,6 +2,7 @@
 // Καθαρή λογική, χωρίς DOM: το μητρώο περνά ως παράμετρος ([{kodikos, syntomografies}]), ώστε η ίδια συνάρτηση να ελέγχει
 // συνθετικά δεδομένα στο τεστ και τα πραγματικά δεδομένα του έργου. Κείμενο χωρίς παραπομπή σε νόμο (π.χ. οι εσωτερικές
 // εντολές «Εντολή μοντέλου: …» ή μια απόφαση γραφείου) δεν χρειάζεται πηγή.
+import { esc } from './morfopoiisi.js';
 
 /** Τι μετρά ως παραπομπή σε νόμο ή πρότυπο: νόμος, ΦΕΚ, υπουργική απόφαση, εγκύκλιος, κωδικοποίηση, κανονισμός. */
 export const PARAPOMPI_NOMOU = /(^|[^\p{L}])(ΝΟΚ|ν\.\s?\d{3,4}\/\d{4}|ΦΕΚ|Κ?ΥΑ\s|ΠΔ\s|Π\.Δ\.|Εγκ\.|[Εε]γκύκλιο|Κώδικας\s|Κτιριοδομικ|ΚΕΝΑΚ|ΤΟΤΕΕ|ΕΛΟΤ|EN\s?\d{3,})/u;
@@ -46,4 +47,27 @@ export function xorisPigi(kanones, piges) {
     if (syngekrimenes(k.keimeno).some(a => pigesKeimenou(a, piges).length === 0)) return true;
     return pigesKeimenou(k.keimeno, piges).length === 0;
   });
+}
+
+/**
+ * Οι σύνδεσμοι ενός κανόνα προς τα επίσημα κείμενα: ένας ανά πηγή του μητρώου που αναφέρει. Αν ο κανόνας γράφει
+ * «σελίδα N του PDF» και έχει μία μόνο πηγή, ο σύνδεσμος ανοίγει σε εκείνη τη σελίδα.
+ * @param {string} keimeno
+ * @param {{kodikos: string, url: string|null, fek: string|null, titlos: string, syntomografies: string[]}[]} piges
+ * @returns {{etiketa: string, url: string}[]}
+ */
+export function syndesmoiKanona(keimeno, piges) {
+  const kodikoi = pigesKeimenou(keimeno, piges);
+  const vrethikan = piges.filter(p => kodikoi.includes(p.kodikos) && String(p.url ?? '').startsWith('https://'));
+  const selida = vrethikan.length === 1 && String(keimeno ?? '').match(/σελίδα (\d+) του PDF/u)?.[1];
+  return vrethikan.map(p => ({
+    etiketa: (p.fek || p.titlos) + (selida ? `, σελίδα ${selida} του PDF` : ''),
+    url: p.url + (selida ? `#page=${selida}` : ''),
+  }));
+}
+
+/** Οι ίδιοι σύνδεσμοι ως HTML, για να μπουν μετά το κείμενο του κανόνα. Κενό όταν ο κανόνας δεν έχει πηγή στο μητρώο. */
+export function syndesmoiHtml(keimeno, piges) {
+  return syndesmoiKanona(keimeno, piges)
+    .map(s => ` <a href="${esc(s.url)}" target="_blank" rel="noopener">Επίσημο κείμενο: ${esc(s.etiketa)}</a>`).join('');
 }
