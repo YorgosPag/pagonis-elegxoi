@@ -4,6 +4,8 @@
 // του group του ίδιου ορόφου (ctx.FL), όπως τα κοντινά κουφώματα (koufomata3d.js), και δεν «πιάνεται» από την επιλογή.
 // Πρότυπο: IFC4 IfcSpace ως ξεχωριστή ομάδα που ανάβει / σβήνει (Revit «Rooms» · Solibri «Spaces» · BIMcollab Zoom).
 
+import { metaferePlegma } from './metafora_plegmatos.js';
+
 export const KLEIDI_XORON = 'xoroi';
 /**
  * Φόρτωση με μνήμη μόνο για το GLB των χώρων: το διαβάζουν η σελίδα (όροφος του ακινήτου), ο επιλογέας ακινήτου
@@ -36,7 +38,7 @@ export function xoroi3d(ctx) {
   const epipeda = energo ? Object.keys(ix.layers ?? {}) : [];
   const anamma = new Set(ix?.orato ? epipeda : []);   // κρυφοί στην αρχή
   const anaOrofo = new Map();   // όροφος → { group, feats }
-  let katastasi = energo ? 'adrani' : 'anenergo', yposxesi = null, sfalma = null;
+  let katastasi = energo ? 'adrani' : 'anenergo', yposxesi = null, sfalma = null, anestalmena = false;
 
   function stisimo(gltf) {
     const THREE = ctx.THREE;
@@ -53,7 +55,7 @@ export function xoroi3d(ctx) {
       m.renderOrder = 2;
       const f = orofosMesh(m, feats); if (f == null) continue;
       if (!anaOrofo.has(f)) { const g = new THREE.Group(); g.name = `xoroi_${f}`; g.visible = false; anaOrofo.set(f, { group: g, feats: [] }); }
-      m.removeFromParent(); anaOrofo.get(f).group.add(m);
+      metaferePlegma(ctx.THREE, m, anaOrofo.get(f).group);
     }
     feats.forEach((ft, i) => { const o = anaOrofo.get(String(ft?.f)); if (o) o.feats.push({ ...ft, fid: i }); });
   }
@@ -78,7 +80,7 @@ export function xoroi3d(ctx) {
     for (const [f, o] of anaOrofo) {
       const rec = ctx.FL?.get(f) ?? ctx.FL?.get(Number(f));
       if (rec?.group && o.group.parent !== rec.group) rec.group.add(o.group);
-      o.group.visible = oratoi.has(f) && anamma.size > 0;
+      o.group.visible = !anestalmena && oratoi.has(f) && anamma.size > 0;
       for (const m of o.group.children) m.visible = anamma.has(m.userData.ly);
     }
     ctx.zitaSxediasi?.();
@@ -102,6 +104,8 @@ export function xoroi3d(ctx) {
     orato: ly => anamma.has(ly),
     vale,
     fortose,
+    /** ΦΩΣ-ΑΕΡΑΣ-01: όσο οι χώροι είναι βαμμένοι κατά κατάσταση (fos_aeras_3d.js), δεν ζωγραφίζονται και εδώ από πάνω. */
+    anastoli(nai) { anestalmena = !!nai; enimerose(); },
     katastasi: () => katastasi,
     sfalma: () => sfalma,
     /** Τα στοιχεία των χώρων ενός ορόφου (features του GLB των χώρων, με fid)· [] πριν φορτωθούν. */

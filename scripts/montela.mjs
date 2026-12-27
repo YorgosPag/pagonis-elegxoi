@@ -8,6 +8,9 @@
 //   /montela/<έργο>/domatia    = το ίδιο για το GLB των δωματίων (index.domatia, ΑΝΕΒ-ΔΩΜ-01).
 //   /montela/<έργο>/pigi       = το index.pigi χωριστά (από ποιο IFC βγήκε κάθε κτίριο), λίγα bytes για την καρτέλα «Λεπτομέρειες».
 //   /montela/<έργο>/anafora_arthroseis = το glb_arthroseis.json, ως ένα κείμενο, μόνο όταν ανεβαίνουν GLB με αρθρώσεις (ΑΝΕΒ-ΑΡΘ-01).
+//   /montela/<έργο>/fos_aeras  = κείμενο JSON {"sha", "json"}: οι μελέτες φωτισμού και αερισμού ανά χώρο (fotismos.json,
+//                                aerismos.json του ίδιου φακέλου), ελεγμένες και ενωμένες· αν λείπουν και οι δύο, τίποτα (ΦΩΣ-ΑΕΡΑΣ-01).
+//                                Μελέτη με λάθος μένει έξω με προειδοποίηση· το μοντέλο ανεβαίνει.
 // Κάθε όροφος διαβάζεται χωριστά από τη σελίδα (ELEGXOI3D.pigi), μόνο όταν ανοίξει το 3D. Το sha κάθε ορόφου πρέπει να
 // είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Μία εγγραφή για όλο το έργο
 // (ή όλα ή τίποτα), μετά ανάγνωση πίσω και σύγκριση με τα τοπικά. Τα μοντέλα ΠΟΤΕ στο Hosting: μόνο στη βάση.
@@ -19,7 +22,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { emploutiseOla, minymaStadiou } from './glb_arthroseis.mjs';
 import { fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
-import { EKSTRA_GLB, KLEIDI_ANAFORAS, etoimase } from './montela_etoimasia.mjs';
+import { KLEIDI_FOS_AERA } from '../public/v3/fos_aeras.js';
+import { EKSTRA_GLB, KLEIDI_ANAFORAS, etoimase, etoimaseFosAera } from './montela_etoimasia.mjs';
 
 /** Συγκρίνει ό,τι διαβάστηκε πίσω με τα τοπικά. Επιστρέφει λίστα διαφορών. */
 function diafores(dedomena, piso) {
@@ -35,14 +39,15 @@ kyrio(([ergo, epilogi]) => {
   if (!fMontelon) throw new Error(`Το έργο «${ergo}» δεν έχει "montela" στο config.json`);
   const monoElegxos = epilogi === '--elegxos';
 
-  const { index, orofoi, ekstra, anafora, dedomena, piso } = mePrososrino(f => {
+  const { fosAera, minymata: minymataMeleton } = etoimaseFosAera(fMontelon);   // λάθος μελέτη μένει έξω, δεν σταματά το μοντέλο
+  const { index, orofoi, ekstra, anafora, ekdosiFosAera, dedomena, piso } = mePrososrino(f => {
     let rk = null, ra = null;
     try { rk = glbKlasiErgou(ergo); ra = glbArthroseisErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
     const { stadia, minymata } = emploutiseOla(fMontelon, rk, ra, f);
     for (const m of minymata) console.log(m);
     let et;
     for (const s of stadia) {
-      try { et = etoimase(s.fakelos, { meArthroseis: s.onoma === 'glb-arthroseis' }); break; } catch (e) {
+      try { et = etoimase(s.fakelos, { meArthroseis: s.onoma === 'glb-arthroseis', fosAera }); break; } catch (e) {
         if (s.fakelos === fMontelon) throw e;
         console.log(minymaStadiou(s.onoma, e.message));
       }
@@ -68,6 +73,11 @@ kyrio(([ergo, epilogi]) => {
     else if (x) console.log(`  ${x.arxeio.padEnd(24)} ${(x.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${k}   sha256 ${x.sha.slice(0, 12)}`);
   }
   if (anafora) console.log(`  ${anafora.arxeio.padEnd(24)} ${(anafora.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${KLEIDI_ANAFORAS}`);
+  if (fosAera) {
+    console.log(`  ${KLEIDI_FOS_AERA.padEnd(24)} ${(fosAera.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${KLEIDI_FOS_AERA}   ${Object.keys(fosAera.meletes).join(' + ')}, ${fosAera.xoroi} χώροι`);
+    if (ekdosiFosAera.minima) console.log(`  ⚠ ${ekdosiFosAera.minima}`);
+  }
+  for (const m of minymataMeleton) console.log(m);
   const d = diafores(dedomena, piso);
   if (d.length) {
     throw new Error(monoElegxos
