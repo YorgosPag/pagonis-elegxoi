@@ -55,9 +55,11 @@ export function tomes(ctx) {
   // δείχνει το ΑΝΩΤΑΤΟ του κτιρίου. Η κοπή ξεκινά με την πρώτη επιλογή: ύψος, slider, όψη / BCF, άλλος όροφος.
   // Όχι επίπεδο ΠΑΝΩ στο ανώτατο: θα έπεφτε ακριβώς στις άνω όψεις και η κοπή / το poche δεν θα ήταν ντετερμινιστικά.
   // r.tomiArxiki = 'orofos': όπως πριν, στο ύψος τομής του ορόφου (η μελέτη διαμερίσματος, meleti3d.js).
+  // 'oratoi' (3D-ΚΑΤ-03): όρια από ό,τι φαίνεται. Ένας όροφος: τα δικά του, όπως το 'orofos'. Πολλοί μαζί: από κάτω ως πάνω, και η
+  // τομή ξεκινά στη μέση τους, γιατί στο ύψος του κάτω ορόφου θα έκρυβε όλο το κτίριο. Αλλαγή από έναν σε πολλούς: ξεχνά το ύψος.
   // 3D-ΟΡΟΦ-05: όροφος χωρίς δική του στάθμη τομής (στέγη) ΔΕΝ κόβεται ώσπου να το ζητήσει εκεί ο χρήστης (zitisi = ο όροφος όπου
   // το ζήτησε: κουμπί, ύψος, slider, όψη με ύψος)· αλλιώς το «+1,00» θα έκρυβε τη μισή στέγη μόλις πατηθεί ο όροφός της.
-  const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null, arxiki: true, zitisi: null };
+  const s = { orizontia: true, ypsos: null, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null, arxiki: true, zitisi: null, polloi: false };
   const orofosArxis = ctx.orofos;
   const zitise = () => { s.arxiki = false; s.zitisi = String(ctx.orofos); };
   const plH = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), plV = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
@@ -170,14 +172,17 @@ export function tomes(ctx) {
     if (tomi === null) return null;
     // εισιτήριο 731: συνάρτηση ανάγνωσης, δεν αλλάζει την κατάσταση· το s.arxiki σβήνει στην efarmogi όταν αλλάζει ο όροφος
     const arxikiOrofou = s.arxiki && ctx.orofos === orofosArxis, xorisZitisi = stathmiTomis(fo) === null && s.zitisi !== String(ctx.orofos);
-    const stathmi = fo.stathmes?.L ?? tomi - 1, min = (fo.bbox?.[1] ?? stathmi) - stathmi;
+    const stathmi = fo.stathmes?.L ?? tomi - 1, ola = polloiMazi() ? ctx.oria() : null, min = (ola ? ola.min.y : fo.bbox?.[1] ?? stathmi) - stathmi;
     // Κ-099: το ανώτατο του κτιρίου από τα bbox του ευρετηρίου (IFC), όχι σταθερά· το slider φτάνει ως εκεί, όποιος κι αν είναι ο όροφος
-    const korifi = ctx.r?.tomiArxiki === 'orofos' ? null : anotato();
-    const max = Math.max(fo.bbox?.[4] ?? tomi + 2, korifi ?? -Infinity) - stathmi;
+    const korifi = ['orofos', 'oratoi'].includes(ctx.r?.tomiArxiki) ? null : anotato();
+    const max = (ola ? ola.max.y : Math.max(fo.bbox?.[4] ?? tomi + 2, korifi ?? -Infinity)) - stathmi;
     const arxiki = xorisZitisi || (s.ypsos == null && arxikiOrofou && korifi != null);   // καμία κοπή ακόμη (efarmogi)
-    const sxetiko = arxiki ? max : s.ypsos == null ? tomi - stathmi : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
+    const sxetiko = arxiki ? max : s.ypsos == null ? (ola ? stoEkatosto((min + max) / 2, min, max) : tomi - stathmi) : Math.min(max, Math.max(min, s.ypsos));   // άλλος όροφος, άλλα όρια
     return { sxetiko, apolyto: stathmi + sxetiko, stathmi, min, max, klasma: metraSeKlasma(sxetiko, min, max), arxiki };
   }
+
+  /** Πολλοί όροφοι μαζί, σε σελίδα που θέλει τα όρια όσων φαίνονται. */
+  const polloiMazi = () => ctx.r?.tomiArxiki === 'oratoi' && ctx.oratoiOrofoi().length > 1;
 
   /** Το ανώτατο σημείο όλου του κτιρίου (y του 3D), από τα bbox όλων των ορόφων του ευρετηρίου· null αν κανένας δεν έχει bbox. */
   function anotato() {
@@ -200,6 +205,7 @@ export function tomes(ctx) {
   /** syneches: γεγονός ριπής (σύρσιμο, slider) → γέμισμα μέσω debounce· αλλιώς αμέσως. */
   function efarmogi(syneches = false) {
     if (s.arxiki && ctx.orofos !== orofosArxis) s.arxiki = false;   // ο χρήστης άλλαξε όροφο: ισχύει η επιλογή του (εισιτήριο 731)
+    if (polloiMazi() !== s.polloi) { s.polloi = !s.polloi; s.ypsos = null; }
     const energa = [], fo = ctx.flo(ctx.orofos), oriz = orizontiaMetra(), kath = kathetiMetra();
     etV.visible = false;
     let ypsos = '';

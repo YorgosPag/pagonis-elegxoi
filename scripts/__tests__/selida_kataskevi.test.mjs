@@ -171,6 +171,53 @@ test('αργή φόρτωση και γρήγορα κλικ: μένει ο πρ
   } finally { await s.kleise(); }
 });
 
+test('όλο το κτίριο: ένας ένας από κάτω, φαίνονται μόλις έρθουν, σκυρόδεμα / καλούπι, τομή, σύνδεσμος', EPILOGES, async () => {
+  const { vasi } = fantastikoMontelo('dokimi'), kolona = GID('1', 9);
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document')
+    .replace('pigi: piges.pigi', "pigi: async id => { if (id === '1') await new Promise(f => { window.__dose = f; }); return piges.pigi(id); }") : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi&ktirio=T2&orofos=ola' });
+  const oratoi = () => s.trexe(`return [...__s.v3.eswteriko.FL].filter(([, r]) => r.group.visible && r.meshes.some(o => o.visible)).map(([id]) => id).sort();`);
+  const keimeno = id => s.trexe(`const e = document.getElementById('${id}'); return e.hidden ? '' : e.textContent;`);
+  const telos = () => s.perimene(`window.__s && __s.v3.stoixeia('1').length && document.getElementById('minima').hidden`, 'όλοι οι όροφοι');
+  try {
+    await s.perimene(`window.__dose && window.__s.v3.stoixeia('0').length && document.getElementById('minima').textContent === 'Φορτώνει: 2 από 2'`, 'ο πρώτος ήρθε, ο δεύτερος αργεί');
+    assert.deepEqual([await oratoi(), await keimeno('simeioma')], [['0', 'kal_T2_0'], '']);
+    await s.trexe('__dose(); return true;');
+    await telos();
+    assert.deepEqual(await oratoi(), ['0', '1', 'kal_T2_0']);
+    assert.equal(await s.trexe(`return document.querySelector('#orofos [aria-pressed=true]').textContent + '|' + document.querySelector('#orofos button').dataset.timi;`), 'Όλο το κτίριο|ola');
+    const sim = await keimeno('simeioma');
+    assert.match(sim, /για εικόνα\. Στο εργοτάξιο καλουπώνεται ένας όροφος τη φορά\..*Χωρίς καλούπι ακόμη: 1ος όροφος\./);
+    assert.equal(await s.trexe('return __s.v3.tomi.katastasi().epipeda.length;'), 0);
+
+    await s.klik('#deixe [data-timi="kaloupi"]'); await telos();
+    assert.deepEqual(await oratoi(), ['kal_T2_0']);
+    await s.klik('#deixe [data-timi="skyrodema"]'); await telos();
+    assert.deepEqual(await oratoi(), ['0', '1']);
+    await s.klik('#deixe [data-timi="ola"]'); await telos();
+
+    // τομή: όρια όλου του κτιρίου, ξεκινά στη μέση
+    await s.klik('#tomi');
+    const y = await s.trexe(`const y = __s.v3.tomi.katastasi().ypsos, l = __s.v3.euretirio.orofoi.filter(o => ['0', '1'].includes(o.id)).map(o => o.bbox); return { oria: [y.stathmi + y.min, y.stathmi + y.max], ktiriou: [Math.min(...l.map(b => b[1])), Math.max(...l.map(b => b[4]))], apolyto: y.apolyto };`);
+    y.oria.forEach((v, i) => assert.ok(Math.abs(v - y.ktiriou[i]) < 1e-6, JSON.stringify(y)));
+    assert.ok(Math.abs(y.apolyto - (y.oria[0] + y.oria[1]) / 2) < 0.011, JSON.stringify(y));
+    // ένας όροφος: πάλι τα δικά του όρια
+    await s.klik('#orofos [data-timi="1"]'); await telos();
+    assert.deepEqual([await oratoi(), await s.trexe(`return Math.round(__s.v3.tomi.katastasi().ypsos.sxetiko * 100);`)], [['1'], 100]);
+    await s.klik('#tomi');
+
+    // σύνδεσμος στοιχείου μέσα σε όλο το κτίριο
+    await s.cdp('Page.navigate', { url: await s.trexe(`return location.origin + location.pathname + '?ergo=dokimi&ktirio=T2&orofos=ola&x=1#stoixeio=${kolona}';`) });
+    await s.perimene('window.__dose', 'νέο άνοιγμα');
+    await s.trexe('__dose(); return true;');
+    await s.perimene('window.__s && __s.v3.epilogi.epilegmena().length === 1', 'το στοιχείο');
+    await s.trexe('await __s.etoimo; return true;');
+    assert.deepEqual(await s.trexe(`return [__s.v3.epilogi.epilegmena().map(x => __s.v3.stoixeia(x.orofos)[x.id].gid), new URLSearchParams(location.search).get('orofos')];`), [[kolona], 'ola']);
+    assert.deepEqual(await s.trexe(`return __s.v3.oratoiOrofoi().sort();`), ['0', '1', 'kal_T2_0'], 'οι άλλοι όροφοι μένουν');
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
 test('σύνδεσμος προς στοιχείο: ένα αρχείο ορόφου όταν λέει πού είναι, αλλιώς το ψάχνει και σε άλλο κτίριο και όροφο', EPILOGES, async () => {
   const { vasi } = fantastikoMontelo('dokimi'), allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
   const kolona = GID('1', 9), xylo = GID('kal_T1_0', 0), kamia = GID('x', 0);   // κολόνα του T2 στον 1ο, ξύλο του T1 στο ισόγειο, στοιχείο που δεν υπάρχει
