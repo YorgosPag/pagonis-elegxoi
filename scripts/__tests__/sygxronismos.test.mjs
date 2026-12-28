@@ -85,7 +85,7 @@ function stisimo(xronoi = {}) {
   for (const a of ['fyllo_vasis.js', 'sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'gz_vasis.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
-  for (const a of ['fos_aeras.js', 'idio_ktirio.js', 'syndesmos_stoixeiou.js', 'kleidia_montelou.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
+  for (const a of ['fos_aeras.js', 'idio_ktirio.js', 'syndesmos_stoixeiou.js', 'kleidia_montelou.js', 'xromata_opseon_sxima.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
   copyFileSync(join(REPO, 'firebase.json'), p('firebase.json'));
   let s = PIGI;
   for (const [k, v] of Object.entries({ ...XRONOI, ...xronoi })) {
