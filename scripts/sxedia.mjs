@@ -9,7 +9,8 @@
 //   1. τα φύλλα που λείπουν από τη βάση, σε παρτίδες· κάθε παρτίδα διαβάζεται πίσω και συγκρίνεται πριν από την επόμενη
 //   2. το ευρετήριο, που διαβάζεται πίσω
 //   3. σβήνονται όσα κλειδιά δεν τα θέλει το νέο ευρετήριο, και η λίστα των κλειδιών πρέπει να είναι ακριβώς τα τοπικά
-// Ανέβασμα που κόπηκε συνεχίζει από την πρώτη παρτίδα που λείπει.
+// Ανέβασμα που κόπηκε συνεχίζει από την πρώτη παρτίδα που λείπει. Όταν το τρέχει το sygxronismos.mjs, σταματά μόνο του πριν από το
+// όριο χρόνου («συνεχίζεται, 6 από 13 παρτίδες», synexeia.mjs), και ο επόμενος γύρος πιάνει από εκεί.
 // Φύλλο που δεν γράφεται πρέπει να το έχει ήδη διαβάσει πίσω και συγκρίνει αυτός ο υπολογιστής (.katastasi/sxedia_epalithefsi/<έργο>.json)·
 // αλλιώς διαβάζεται τώρα, και αν διαφέρει ξαναγράφεται. Η μνήμη αυτή λήγει, ώστε κάθε φύλλο να ξαναδιαβάζεται κατά διαστήματα (ADR-0040).
 // Μόνο η επαλήθευση, χωρίς εγγραφή (μετά από λήξη χρόνου, sygxronismos.mjs):  --epalithefsi
@@ -25,6 +26,7 @@ import { einaiKleidiFyllou, kleidiFyllou } from '../public/fyllo_vasis.js';
 import { aitiaArnisisKataskevis, KATASTASEIS_KATASKEVIS, katastasiKataskevis, sxedioGiaApotypoma } from '../public/leptomereies-koina.js';
 import { KLEIDI_INDEX, ORIO_INDEX, ORIO_SVG, aitiaArnisisSvg, diastaseisSvg, elegxosIndex, metrisi, tisAdeias, tisKataskevis } from '../public/sxedia-koina.js';
 import { INDEX_SXEDION, RIZA, arxeiaSxedion, fakelosSxedion, firebase, kyrio, mePrososrino } from './koina.mjs';
+import { KODIKOS_SYNEXEIAS, synexizetai, xronometro } from './synexeia.mjs';
 
 /**
  * Όλα τα φύλλα μαζί, όπως μένουν στη βάση (gzip σε base64, bytes). Το Spark δίνει 1 GB αποθήκευση και 10 GB λήψεις τον μήνα, για όλα τα έργα
@@ -36,6 +38,8 @@ export const ORIO_SYNOLOU = 100_000_000;
 export const ORIO_PARTIDAS = 4_000_000;
 /** Ως τόσα φύλλα διαβάζονται ένα ένα· περισσότερα, με μία ανάγνωση από το πρώτο ως το τελευταίο κλειδί: κάθε κλήση του Firebase CLI κοστίζει την εκκίνησή του. */
 export const ORIO_XEXORISTON = 3;
+/** Οι μικρές κλήσεις μετά την τελευταία παρτίδα: ευρετήριο και κλειδιά ξανά, νέο ευρετήριο και ανάγνωσή του, διαγραφή και κλειδιά. */
+const KLISEIS_TELOUS = 6;
 /** Μετά από τόσο, όλα τα φύλλα ξαναδιαβάζονται από τη βάση, κι ας μην άλλαξαν. */
 export const ORIO_MNIMIS_MS = 7 * 24 * 60 * 60_000;
 const sha256 = b => createHash('sha256').update(b).digest('hex');
@@ -161,7 +165,7 @@ export function mnimiEpalithefsis(arxeio, tora = Date.now) {
   } catch { /* πρώτη φορά */ }
   return {
     fylla,
-    /** Προσθέτει όσα μόλις συγκρίθηκαν ίδια και κρατά μόνο όσα υπάρχουν ακόμη. Αποτυχία εγγραφής: θα ξαναδιαβαστούν την επόμενη φορά. */
+    /** Προσθέτει όσα μόλις συγκρίθηκαν ίδια και κρατά μόνο όσα υπάρχουν ακόμη. → γράφτηκε; Αποτυχία: θα ξαναδιαβαστούν την επόμενη φορά. */
     vale(ids, dedomena) {
       for (const id of ids) fylla[id] = dedomena[id].sha;
       for (const id of Object.keys(fylla)) if (!Object.hasOwn(dedomena, id)) delete fylla[id];
@@ -169,7 +173,8 @@ export function mnimiEpalithefsis(arxeio, tora = Date.now) {
         mkdirSync(dirname(arxeio), { recursive: true });
         writeFileSync(`${arxeio}.neo`, JSON.stringify({ ola_ms, fylla }), 'utf8');
         renameSync(`${arxeio}.neo`, arxeio);
-      } catch (e) { console.log(`⚠ η μνήμη επαλήθευσης δεν γράφτηκε (${e.message}): την επόμενη φορά θα ξαναδιαβαστούν όλα`); }
+        return true;
+      } catch (e) { console.log(`⚠ η μνήμη επαλήθευσης δεν γράφτηκε (${e.message}): την επόμενη φορά θα ξαναδιαβαστούν όλα`); return false; }
     },
   };
 }
@@ -195,18 +200,25 @@ const grapse = (ergo, timi) => mePrososrino(f => {
 });
 const DIAFEREI = ti => new Error(`Η βάση ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: ${ti.join(', ')}. Ξανατρέξε το ανέβασμα.`);
 
-/** Ανεβάζει ό,τι λείπει και επαληθεύει. monoEpalithefsi: δεν γράφει τίποτα, και σφάλμα αν κάτι διαφέρει. → { grafontai, svinontai, index } */
+/** Ανεβάζει ό,τι λείπει και επαληθεύει. monoEpalithefsi: δεν γράφει τίποτα, και σφάλμα αν κάτι διαφέρει. → { grafontai, svinontai, index }
+ *  Όταν δεν φτάνει ο χρόνος για άλλη μία παρτίδα, πετά synexizetai· μόνο αν προχώρησε κάτι σε αυτό το τρέξιμο, αλλιώς θα γύριζε για πάντα. */
 function anevase(ergo, sxedia, dedomena, zontano, { monoEpalithefsi = false } = {}) {
   const mnimi = mnimiEpalithefsis(join(RIZA, '.katastasi', 'sxedia_epalithefsi', `${ergo}.json`));
   const onoma = k => sxedia.filter(s => s.arxeio && kleidiFyllou(s.sha256) === k).map(s => s.id).join(' = ') || k;
+  const xronos = xronometro();
+  let proxorise = false;
   /** Διαβάζει μια παρτίδα και θυμάται όσα είναι σωστά. → όσα διαφέρουν */
   const elegxe = kleidia => {
     const d = diafores(dialexe(dedomena, kleidia), diavaseFylla(ergo, kleidia));
-    mnimi.vale(kleidia.filter(k => !d.includes(k)), dedomena);
+    if (mnimi.vale(kleidia.filter(k => !d.includes(k)), dedomena) && d.length < kleidia.length) proxorise = true;
     return d;
   };
-  const sx = sxedioAnevasmatos(dedomena, zontano, diavaseKleidia(ergo), mnimi.fylla), { svinontai, index } = sx;
-  const grafontai = [...sx.grafontai, ...partides(sx.agnosta, dedomena).flatMap(elegxe)];
+  const sx = sxedioAnevasmatos(dedomena, zontano, xronos.metra('mikri', () => diavaseKleidia(ergo)), mnimi.fylla), { svinontai, index } = sx;
+  const grafontai = [...sx.grafontai], agnostes = partides(sx.agnosta, dedomena);
+  for (const [i, dosi] of agnostes.entries()) {
+    if (!monoEpalithefsi && proxorise && !xronos.xoraei(xronos.argoteri.anagnosi)) throw synexizetai(`επαληθεύτηκαν ${i} από ${agnostes.length} παρτίδες`);
+    grafontai.push(...xronos.metra('anagnosi', () => elegxe(dosi)));
+  }
   if (!index && !grafontai.length && !svinontai.length) return { grafontai, svinontai, index };
   if (monoEpalithefsi) throw new Error(`Η βάση δεν είναι ίδια με τα τοπικά αρχεία: ${[...(index ? ['ευρετήριο'] : []), ...grafontai.map(onoma), ...svinontai].join(', ')}`);
 
@@ -214,11 +226,14 @@ function anevase(ergo, sxedia, dedomena, zontano, { monoEpalithefsi = false } = 
   console.log(`Ανέβασμα σχεδίων άδειας «${ergo}»: ${grafontai.length} φύλλα από ${fylla}${doseis.length ? ` σε ${doseis.length} παρτίδες` : ''}${svinontai.length ? `, σβήνονται ${svinontai.length} κλειδιά` : ''}…`);
   // 1. τα φύλλα. Το ευρετήριο της βάσης δεν τα ξέρει ακόμη: η σελίδα μένει στα προηγούμενα
   for (const [i, dosi] of doseis.entries()) {
-    grapse(ergo, dialexe(dedomena, dosi));
-    const d = elegxe(dosi);
+    // πριν από την πρώτη εγγραφή δεν ξέρουμε πόσο κρατά· γράψιμο και ανάγνωση μαζί, περίπου τρεις αναγνώσεις
+    if (proxorise && !xronos.xoraei(xronos.argoteri.eggrafi ?? 3 * xronos.argoteri.anagnosi)) throw synexizetai(`${i} από ${doseis.length} παρτίδες`);
+    const d = xronos.metra('eggrafi', () => { grapse(ergo, dialexe(dedomena, dosi)); return elegxe(dosi); });
+    proxorise = true;   // τα φύλλα είναι στη βάση, ό,τι κι αν έγινε με τη μνήμη
     if (d.length) throw DIAFEREI(d.map(onoma));
     console.log(`  παρτίδα ${i + 1} από ${doseis.length}: ${dosi.length} φύλλα`);
   }
+  if (proxorise && !xronos.xoraei(KLISEIS_TELOUS * xronos.argoteri.mikri)) throw synexizetai(`${doseis.length ? `${doseis.length} από ${doseis.length}` : `επαληθεύτηκαν ${agnostes.length} από ${agnostes.length}`} παρτίδες, μένει το ευρετήριο`);
   // 2. το ευρετήριο. Οι παρτίδες πήραν λεπτά: αν στο μεταξύ έγραψε άλλος, ό,τι έκριναν οι φύλακες δεν ισχύει πια
   if (doseis.length) {
     const tora = diavaseIndex(ergo), exei = new Set(diavaseKleidia(ergo)), leipoun = Object.keys(dedomena).filter(k => k !== KLEIDI_INDEX && !exei.has(k));
@@ -288,4 +303,10 @@ function main([ergo, epilogi]) {
     : `✓ ${allages ? 'Ανέβηκαν και επαληθεύτηκαν' : 'Δεν χρειάστηκε ανέβασμα, επαληθεύτηκαν'} τα σχέδια άδειας (${keimeno})${allages}: η βάση είναι ίδια με τα τοπικά αρχεία (${new Date().toLocaleString('el-GR')}).`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) kyrio(main);
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) kyrio(o => {
+  try { main(o); } catch (e) {
+    if (!e.synexizetai) throw e;
+    console.log(e.message);
+    process.exitCode = KODIKOS_SYNEXEIAS;
+  }
+});

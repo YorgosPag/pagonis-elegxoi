@@ -508,6 +508,64 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.deepEqual(t.kliseis(), []);
   });
 
+  test('πολλά σχέδια: σταματά πριν από το όριο, «συνεχίζεται», ο επόμενος γύρος πιάνει αμέσως· το ευρετήριο τελευταίο, η σελίδα περιμένει', () => {
+    const t = anevasmeno(), svg = i => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 ${i}"/>`, VASI = t.p('vasi_sxedia_dokimi.json');
+    const allaxe = (a, palio, neo) => { const s = readFileSync(t.p('scripts', a), 'utf8'); assert.match(s, palio); writeFileSync(t.p('scripts', a), s.replace(palio, neo)); };
+    allaxe('sxedia.mjs', /^export const ORIO_PARTIDAS = [^;]+;/m, 'export const ORIO_PARTIDAS = 1;');       // ένα φύλλο η παρτίδα
+    const perithorio = x => allaxe('synexeia.mjs', /^const PERITHORIO = [^;]+;/m, `const PERITHORIO = ${x};`);
+    perithorio(1);                                                                                           // κανένας χρόνος για δεύτερη
+    const vale = ids => {
+      rmSync(t.p('sx'), { recursive: true, force: true }); mkdirSync(t.p('sx'));
+      for (const i of ids) writeFileSync(t.p(`sx/${i}.svg`), svg(i));
+      writeFileSync(t.p('sx/sxedia_index.json'), JSON.stringify({ v: 1, sxedia: ids.map(i => ({ id: `k${i}`, eidos: 'katopsi', kodikos: `Α-${i}`, onoma: 'Κάτοψη', klimaka: '1:50',
+        katastasi: 'etoimo', anatheorisi: null, imerominia: '2026-01-01', pigi: 'δοκιμή', nomos: null, arxeio: `${i}.svg`, sha256: sha(svg(i)), bytes: Buffer.byteLength(svg(i)) })) }));
+      const palia = Date.now() / 1000 - 600;
+      for (const a of readdirSync(t.p('sx'))) utimesSync(t.p('sx', a), palia, palia);
+    };
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    conf.erga.dokimi.sxedia = t.p('sx');
+    writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    const vasi = () => JSON.parse(readFileSync(VASI, 'utf8')), kleidia = ids => ids.map(i => kleidiFyllou(sha(svg(i)))).sort();
+    const palio = { sha: 'x', json: JSON.stringify({ v: 1, sxedia: [] }) };
+    writeFileSync(VASI, JSON.stringify({ index: palio, palio: { sha: 'y', svg: 'z' } }));
+    vale([1, 2, 3]); t.dedomena(2); t.palia();
+    writeFileSync(t.p('public/neo.js'), '1'); t.palia();                                                    // και η σελίδα άλλαξε
+
+    const proodos = ['1 από 3 παρτίδες', '1 από 2 παρτίδες', '1 από 1 παρτίδες, μένει το ευρετήριο'];
+    for (const [i, p] of proodos.entries()) {
+      const r = t.gyros(), k = t.kliseis();
+      assert.equal(r.kodikos, 0, r.exodos);
+      assert.ok(t.istoriko().at(-1).includes(`… [dokimi] ${i ? '' : 'ανέβηκαν: δεδομένα · '}σχέδια άδειας, συνεχίζεται, ${p}. Συνεχίζει μόνο του`), t.istoriko().at(-1));
+      assert.match(t.anafora(), new RegExp(`Σε εξέλιξη: σχέδια άδειας, συνεχίζεται, ${p}\\r\\nΣφάλμα: κανένα`));
+      assert.deepEqual([vasi().index, Object.keys(vasi()).length, t.k().sxedia ?? null, t.k().apotyxia ?? null], [palio, 3 + i, null, null], 'παλιό ευρετήριο ολόκληρο, κανένα σβήσιμο');
+      assert.deepEqual([k.filter(x => x === 'database:update /sxedia/dokimi').length, k.includes('deploy'), k.includes(DED[0])], [1, false, !i]);
+    }
+    const r = t.gyros();                                                                                     // δεν έμειναν φύλλα: τελειώνει, όσος χρόνος κι αν μένει
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.match(t.istoriko().at(-1), /✓ \[dokimi\] ανέβηκαν: σχέδια άδειας \+ σελίδα/);
+    assert.deepEqual(Object.keys(vasi()).sort(), [...kleidia([1, 2, 3]), 'index'].sort());
+    assert.equal(JSON.parse(vasi().index.json).sxedia.length, 3);
+    assert.deepEqual([t.k().synexizetai, /Σε εξέλιξη/.test(t.anafora()), t.istoriko().some(g => g.includes('✗'))], [undefined, false, false]);
+    t.kliseis();
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), []);
+
+    // πραγματική αποτυχία στη μέση: σφάλμα όπως πριν, με τα 10'
+    vale([1, 2, 3, 4, 5]);
+    assert.equal(t.gyros().kodikos, 0);
+    writeFileSync(t.p('xalasmeno'), '');
+    assert.equal(t.gyros().kodikos, 1);
+    assert.deepEqual([t.k().synexizetai, /ΣΦΑΛΜΑ/.test(t.anafora()), /Σε εξέλιξη/.test(t.anafora())], [undefined, true, false]);
+    rmSync(t.p('xalasmeno')); t.kliseis();
+    t.gyros();
+    assert.deepEqual(t.kliseis(), [], 'ίδια αρχεία μετά από αποτυχία: περιμένει');
+    // με κανονικό περιθώριο τελειώνει σε έναν γύρο
+    perithorio(0.05);
+    const x = t.gyros('--tora');
+    assert.equal(x.kodikos, 0, x.exodos);
+    assert.deepEqual(Object.keys(vasi()).sort(), [...kleidia([1, 2, 3, 4, 5]), 'index'].sort());
+  });
+
   test('δεδομένα 3D: μαζί με το μοντέλο και πριν από τη σελίδα· από άλλο IFC δεν ανεβαίνει κανένα· χωρίς "dedomena3d" τίποτα', () => {
     const t = anevasmeno(), D3 = '/dedomena3d/dokimi', IFC = n => String(n).repeat(64);
     const NEO = [`database:get ${D3}/index`, `database:get ${D3} --shallow`, `database:get ${D3}/orofoi --shallow`, `database:update ${D3}`, `database:get ${D3}`];
