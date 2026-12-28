@@ -1,4 +1,4 @@
-// Οι προμετρήσεις σε .xlsx (ADR-0042): ένα φύλλο ανά συνεργείο, οι ίδιοι αριθμοί, κενές στήλες προμηθευτή, κανένας τύπος.
+// Οι προμετρήσεις σε .xlsx (ADR-0043): ένα φύλλο ανά συνεργείο, οι ίδιοι αριθμοί, κενές στήλες προμηθευτή, κανένας τύπος.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fyllaPrometriseon, STILES_PROMITHEFTI, xlsxPrometriseon } from '../../public/prometriseis-xlsx.js';

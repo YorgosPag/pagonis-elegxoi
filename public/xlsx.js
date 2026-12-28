@@ -1,4 +1,4 @@
-// Ο ΕΝΑΣ γραφέας .xlsx (ISO/IEC 29500, Office Open XML) για κάθε σελίδα που δίνει Excel (ADR-0035, ADR-0042). Μόνο τιμές, κανένας τύπος.
+// Ο ΕΝΑΣ γραφέας .xlsx (ISO/IEC 29500, Office Open XML) για κάθε σελίδα που δίνει Excel (ADR-0035, ADR-0043). Μόνο τιμές, κανένας τύπος.
 // Το zip το γράφει το zipStore που υπάρχει ήδη, χωρίς βιβλιοθήκη. Φορτώνεται μόνο στο πάτημα.
 import { zipStore } from './v3/bcfzip.js';
 import { xmlKatharo } from './v3/themata.js';
