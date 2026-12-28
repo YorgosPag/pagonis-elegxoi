@@ -51,7 +51,7 @@ kyrio(([ergo, epilogi]) => {
 
   const { fosAera, minymata: minymataMeleton } = etoimaseFosAera(fMontelon);   // λάθος μελέτη μένει έξω, δεν σταματά το μοντέλο
   const { ylika, minymata: minymataYlikon } = etoimaseYlika(fMontelon, elegxeOrio);
-  const { index, orofoi, ekstra, anafora, ekdosiFosAera, dedomena, anevikan } = mePrososrino(f => {
+  const { index, orofoi, konta, ekstra, anafora, ekdosiFosAera, dedomena, anevikan } = mePrososrino(f => {
     let rk = null, ra = null;
     try { rk = glbKlasiErgou(ergo); ra = glbArthroseisErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
     const { stadia, minymata } = emploutiseMeMnimi(fMontelon, rk, ra, f, join(RIZA, '.katastasi', 'montelo_emploutismeno', ergo));
@@ -71,7 +71,7 @@ kyrio(([ergo, epilogi]) => {
   });
 
   console.log(`  ${index.arxeio.padEnd(24)} ${(index.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/index`);
-  for (const o of orofoi) {
+  for (const o of [...orofoi, ...konta]) {
     console.log(`  ${o.arxeio.padEnd(24)} ${(o.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/${o.id}   sha256 ${o.sha.slice(0, 12)}`);
   }
   for (const k of EKSTRA_GLB) {

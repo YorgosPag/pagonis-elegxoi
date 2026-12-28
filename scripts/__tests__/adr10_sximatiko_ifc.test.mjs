@@ -21,7 +21,6 @@ const GEOMETRIA = Object.freeze({
   'fantasmata.js': 'IFC: ακμές των ορόφων από πάνω, από το GLB τους',
   'gemisma.js': 'IFC: γέμισμα της τομής των πλεγμάτων του GLB',
   'perigramma_tomis.js': 'IFC: περίγραμμα της τομής των πλεγμάτων του GLB',
-  'koufomata3d.js': 'IFC: λεπτομερή κουφώματα από GLB, σπασμένα ανά στοιχείο',
   'ylika.js': 'IFC: τα τρίγωνα του GLB χωρισμένα ανά υλικό',
   'parathyro_apomonosis.js': 'IFC: αντίγραφο της επιλογής από τα πλέγματα του GLB',
   'rolo_parametriko.js': 'IFC: φυλλαράκια από τις παραμέτρους του Pset του ρολού',

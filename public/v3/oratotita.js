@@ -43,7 +43,7 @@ export function oratotita(ctx) {
 
   /** Πλέγμα χωρίς κανένα ορατό στοιχείο δεν στέλνεται καθόλου στην κάρτα γραφικών (ούτε το γέμισμα τομής του). */
   function efarmogi() {
-    for (const r of ctx.FL.values()) for (const o of r.meshes) o.visible = !o.userData.keno && !(ctx.elafry && o.userData.elafry);
+    for (const r of ctx.FL.values()) for (const o of r.meshes) o.visible = !o.userData.keno && !o.userData.adeio && !(ctx.elafry && o.userData.elafry);
     ctx.emfanisi?.efarmogi();
   }
   function metraKena(r) {
@@ -195,5 +195,8 @@ export function oratotita(ctx) {
   /** Ανοιχτό επίπεδο κατά την επιλογή του χρήστη ή την αρχική κατάσταση, και πριν κατέβει το πακέτο του. tora: ctx.oratoiOrofoi(), αν ο καλών το έχει ήδη. */
   const anoixto = (ly, tora) => !neoiKryfoi && !kleista.has(ly) && !kleistoTora(ly, tora);
 
-  return { efarmogi, vale, monoAuto, arxika, anoixto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
+  /** Μπήκαν πλέγματα στον όροφο ή άλλαξε το επίπεδο λεπτομέρειάς τους (koufomata3d.js). */
+  const plegmata = r => { metraKena(r); efarmogi(); };
+
+  return { efarmogi, plegmata, vale, monoAuto, arxika, anoixto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
 }
