@@ -17,7 +17,7 @@ const allagi = (p, k) => {
   if (p !== '/v3/pyrinas.js') return k;
   for (const x of [ARXI, TELOS]) assert.equal(k.split(x).length, 2, `ο πυρήνας έχει μία φορά το «${x}»`);
   return k.replace(ARXI, `${ARXI} for (const eos = performance.now() + (window.__argoMs || 0) + (window.__argoAnaPixel || 0) * renderer.getPixelRatio() ** 2; performance.now() < eos;);`)
-    .replace(TELOS, `${TELOS} if (window.__katharos) window.__kena = (window.__kena || 0) + 1;`);
+    .replace(TELOS, `${TELOS} (window.__kare ||= []).push([Math.round(t), ctx.elafry ? 'ε' : 'π', renderer.getPixelRatio()]); if (window.__katharos) window.__kena = (window.__kena || 0) + 1;`);
 };
 const yp = ms => new Promise(r => setTimeout(r, ms));
 
@@ -75,7 +75,7 @@ test('πολύ αργό μηχάνημα: κουφώματα και ακμές �
   } finally { await s.kleise(); }
 });
 
-test('μηχάνημα που το βαραίνουν τα pixel: η ανάλυση πέφτει ως το μισό όσο γυρίζει, και στη στάση γυρίζει ολόκληρη', EPILOGES, async () => {
+test('μηχάνημα που το βαραίνουν τα pixel: η ανάλυση πέφτει ως το μισό όσο γυρίζει, και στη στάση γυρίζει ολόκληρη', EPILOGES, async t => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   try {
     await s.perimene(FORTOSE);
@@ -87,8 +87,11 @@ test('μηχάνημα που το βαραίνουν τα pixel: η ανάλυ�
     const pontiki = (type, i, buttons) => s.cdp('Input.dispatchMouseEvent', { type, x: x + 60 * Math.sin(i / 5), y, button: 'left', buttons, clickCount: 1 });
     await pontiki('mousePressed', 0, 1);
     const analyseis = new Set();
-    for (let i = 1; i <= 200 && !analyseis.has(0.5); i++) { await pontiki('mouseMoved', i, 1); analyseis.add((await s.trexe(FAINETAI))[2]); }
-    assert.deepEqual([...analyseis], [1, 0.66, 0.5]);
+    for (let i = 1; i <= 80 && !analyseis.has(0.5); i++) { await pontiki('mouseMoved', i, 1); analyseis.add((await s.trexe(FAINETAI))[2]); }
+    // κάθε καρέ: ms ως το επόμενο requestAnimationFrame, ελαφριά ή πλήρης, ανάλυση
+    const kare = await s.trexe('return __kare.slice(-60);'), seira = kare.slice(1).map((k, i) => `${k[0] - kare[i][0]}${kare[i][1]}${kare[i][2]}`).join(' ');
+    t.diagnostic(`καρέ: ${seira}`);
+    assert.deepEqual([...analyseis], [1, 0.66, 0.5], seira);
     await pontiki('mouseReleased', 0, 0);
     await s.perimene(`(() => { ${FAINETAI} })().join() === 'true,true,1'`, 'στη στάση: πλήρης εικόνα και ανάλυση', 20_000);
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);

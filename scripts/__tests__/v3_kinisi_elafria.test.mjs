@@ -47,7 +47,7 @@ function mixani(t, ms, { parametroi } = {}) {
 
 test('αργό μηχάνημα που το βαραίνουν τα pixel: 1 → 0,66 → 0,5, και στη στάση η πλήρης εικόνα', t => {
   const m = mixani(t, k => 1000 * k * k);
-  m.syrsimo(16);
+  m.syrsimo(20);
   assert.equal(m.klimaka, 0.5);
   assert.deepEqual(m.allages.filter(([e]) => e).map(([, k]) => k), [1, 0.66, 0.5], 'ένα σκαλί τη φορά, καθένα μία φορά');
   m.stasi(4000);
@@ -72,23 +72,29 @@ test('γρήγορο μηχάνημα: καμία αλλαγή ανάλυσης,
   assert.deepEqual([m.klimaka, m.ctx.klimakaKinisis], [1, undefined]);
 });
 
+test('διαστήματα εναλλάξ σύντομα και μεγάλα (καθυστερημένα requestAnimationFrame): ίδια απόφαση με τον μέσο όρο τους', () => {
+  const trexe = (n, kostos) => { const a = K.analysiKinisis(), eide = [1]; for (let i = 0; i < n; i++) { a.kare(i % 2 ? 2 * kostos(a.klimaka) - 16 : 16, a.klimaka); if (a.klimaka !== eide.at(-1)) eide.push(a.klimaka); } return eide; };
+  assert.deepEqual(trexe(60, k => 500 * k * k), [1, 0.66, 0.5], 'pixel');
+  assert.deepEqual(trexe(60, () => 500), [1, 0.66, 1], 'τρίγωνα');
+});
+
 test('υστέρηση: ανεβαίνει μόνο όταν χωρά και το επάνω σκαλί', () => {
   const a = K.analysiKinisis(), n = (x, ms) => { for (let i = 0; i < x; i++) a.kare(ms, a.klimaka); };
-  n(3, 200); assert.equal(a.klimaka, 0.66);
-  n(3, 90); assert.equal(a.klimaka, 0.5);
+  n(4, 200); assert.equal(a.klimaka, 0.66);
+  n(4, 90); assert.equal(a.klimaka, 0.5);
   n(60, 50); assert.equal(a.klimaka, 0.5, '50 ms εδώ θα γίνονταν 87 στο 0,66');
   n(20, 20); assert.equal(a.klimaka, 0.66);
   n(60, 40); assert.equal(a.klimaka, 0.66, 'ούτε πάνω ούτε κάτω');
   n(20, 17); assert.equal(a.klimaka, 1);
-  a.kare(900, 0.5); a.kare(900, 0.5); a.kare(900, 0.5); assert.equal(a.klimaka, 1, 'καρέ άλλης κλίμακας δεν μετρούν');
+  for (let i = 0; i < 6; i++) a.kare(900, 0.5); assert.equal(a.klimaka, 1, 'καρέ άλλης κλίμακας δεν μετρούν');
 });
 
 test('κατέβασμα που δεν ωφέλησε ξαναδοκιμάζεται μετά από μερικές κινήσεις ή σε άλλη εικόνα', () => {
   const a = K.analysiKinisis(), n = (x, ms) => { for (let i = 0; i < x; i++) a.kare(ms, a.klimaka); };
-  n(6, 500); assert.equal(a.klimaka, 1); n(10, 500); assert.equal(a.klimaka, 1);
+  n(8, 500); assert.equal(a.klimaka, 1); n(10, 500); assert.equal(a.klimaka, 1);
   for (let i = 0; i < K.PROEPILOGES_KINISIS_ELAFRIAS.dokimiAnalysisMeta; i++) a.telos();
-  n(3, 500); assert.equal(a.klimaka, 0.66); n(3, 500); assert.equal(a.klimaka, 1);
-  a.xana(); n(3, 500); assert.equal(a.klimaka, 0.66);
+  n(4, 500); assert.equal(a.klimaka, 0.66); n(4, 500); assert.equal(a.klimaka, 1);
+  a.xana(); n(4, 500); assert.equal(a.klimaka, 0.66);
 });
 
 test('η ανάλυση της κίνησης δεν αγγίζει την πλήρη εικόνα', () => {

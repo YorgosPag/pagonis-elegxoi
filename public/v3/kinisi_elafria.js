@@ -7,6 +7,7 @@ import { PROEPILOGES_PROSTASIAS } from './prostasia_kinisis.js';
 export const PROEPILOGES_KINISIS_ELAFRIAS = Object.freeze({
   klimakesKinisis: Object.freeze([1, 0.66, 0.5]),  // κλίμακα της ανάλυσης στην κίνηση, από την κανονική προς τα κάτω. Απόφαση για το αργό μηχάνημα του γραφείου· χωρίς εξωτερική πηγή
   kerdosAnalysis: 0.15,      // το κατέβασμα μένει μόνο αν ο χρόνος έπεσε τουλάχιστον τόσο: αλλιώς φταίνε τα τρίγωνα και η θολή εικόνα δεν κερδίζει τίποτα. Χωρίς εξωτερική πηγή
+  kareSygkrisis: 4,          // με τόσα καρέ συγκρίνεται ο χρόνος πριν και μετά το κατέβασμα. Ζυγός: ο browser εναλλάσσει σύντομα και μεγάλα διαστήματα όταν ένα καρέ αργεί. Χωρίς εξωτερική πηγή
   dokimiAnalysisMeta: 5,     // μετά από τόσες κινήσεις ξαναδοκιμάζεται κατέβασμα που δεν είχε ωφελήσει (ο υπολογιστής ίσως ήταν απασχολημένος). Χωρίς εξωτερική πηγή
   anamoniPlirousMs: 1500,    // ως τόσα ms περιμένει η πλήρης εικόνα μετά τη στάση, όσα κράτησε και η προηγούμενη πλήρης. Χωρίς εξωτερική πηγή
 });
@@ -14,7 +15,8 @@ export const PROEPILOGES_KINISIS_ELAFRIAS = Object.freeze({
 const mesos = a => a.reduce((s, x) => s + x, 0) / a.length;
 
 /**
- * Κλίμακα της ανάλυσης όσο κινείται η ελαφριά εικόνα. Κατεβαίνει ένα σκαλί με `argaKare` πολύ αργά καρέ στη σειρά, και κρατά το
+ * Κλίμακα της ανάλυσης όσο κινείται η ελαφριά εικόνα. Κατεβαίνει ένα σκαλί με `argaKare` πολύ αργά στα τελευταία `argaSeKare` καρέ, όπως
+ * ανάβει και η προστασία (όχι στη σειρά: ο browser δίνει συχνά ένα σύντομο και ένα μεγάλο διάστημα εναλλάξ), και κρατά το
  * σκαλί μόνο αν ωφέλησε. Ανεβαίνει μετά από `kareDokimis` καρέ, όταν και με όλα τα pixel του επάνω σκαλιού θα έμενε κάτω από το
  * όριο (υστέρηση: όποιος ανέβηκε δεν ξανακατεβαίνει για τα pixel).
  */
@@ -27,15 +29,15 @@ export function analysiKinisis(parametroi) {
     /** Ένα καρέ της ελαφριάς κίνησης: πόσο κράτησε, και με ποια κλίμακα σχεδιάστηκε. Καρέ με άλλη κλίμακα δεν λέει τίποτα για την τωρινή. */
     kare(ms, klimaka) {
       if (klimaka !== K[i]) return;
-      deigma = [...deigma, ms].slice(-Math.max(P.argaKare, P.kareDokimis));
-      const telos = deigma.slice(-P.argaKare);
-      if (telos.length < P.argaKare) return;
+      deigma = [...deigma, ms].slice(-Math.max(P.argaSeKare, P.kareDokimis, P.kareSygkrisis));
+      if (deigma.length < P.kareSygkrisis) return;
+      const telos = deigma.slice(-P.kareSygkrisis);
       if (prin !== null) {
         const ofelise = mesos(telos) <= prin * (1 - P.kerdosAnalysis);
         prin = null;
         if (!ofelise) { katotato = i - 1; kiniseis = 0; pane(i - 1); return; }
       }
-      if (i < katotato && telos.every(ms1 => ms1 > P.argoKareMs)) { pane(i + 1, mesos(telos)); return; }
+      if (i < katotato && deigma.slice(-P.argaSeKare).filter(x => x > P.argoKareMs).length >= P.argaKare) { pane(i + 1, mesos(telos)); return; }
       if (i > 0 && deigma.length >= P.kareDokimis && mesos(deigma) * (K[i - 1] / K[i]) ** 2 < P.argoKareMs) pane(i - 1);
     },
     /** Σταμάτησε η κίνηση. */
