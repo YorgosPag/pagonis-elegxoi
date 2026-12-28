@@ -1,6 +1,6 @@
 // Φανταστικά υλικά για το φανταστικό μοντέλο της «3D Κατασκευής» (kataskevi_fantastika.mjs).
 import { createHash } from 'node:crypto';
-import { SXIMA } from '../../public/kataskevi-ylika.js';
+import { SXIMA } from '../../public/ylika_sxima.js';
 import { GID } from './kataskevi_fantastika.mjs';
 
 export const sha = k => createHash('sha256').update(k).digest('hex');

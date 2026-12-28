@@ -3,9 +3,8 @@
 // ανάγκη. Τα σύνολα κτιρίου είναι δικές τους γραμμές (synola). Ό,τι λείπει γράφεται «λείπει» με τον λόγο, ποτέ 0.
 import { sha256hex } from './v3/bytes_glb.js';
 import { idioKtirio } from './v3/idio_ktirio.js';
+import { KLEIDI_YLIKON, SXIMA } from './ylika_sxima.js';
 
-export const SXIMA = 'ylika_synergeion/1';
-export const KLEIDI_YLIKON = 'ylika_index';
 export const SYNOLO = 'synolo';   // όλο το κτίριο: οι έτοιμες γραμμές synola
 export const LEIPEI = 'λείπει';
 

@@ -3,8 +3,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KLEIDI_YLIKON, SXIMA } from '../public/kataskevi-ylika.js';
 import { OROFOS_3D } from '../public/montela_piges.js';
+import { KLEIDI_YLIKON, SXIMA } from '../public/ylika_sxima.js';
 
 export const INDEX_YLIKON = `${KLEIDI_YLIKON}.json`;
 const ONOMA = /^ylika_[A-Za-z0-9]+_-?[A-Za-z0-9]+\.json$/;
