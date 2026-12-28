@@ -4,25 +4,37 @@ import { ONOMATA_POIOTITAS, POIOTITES3D, PROEPILOGES_PROYPOLOGISMOU, diavasePoio
 
 export const KLEIDI_POIOTITAS = 'v3-poiotita';
 const REALISTIKI = Object.freeze({ elafria: 'xamili', kanoniki: null, pliris: 'ypsili' });   // null: αποφασίζει μόνη της κατά συσκευή
-const topiki = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };   // ο browser μπορεί να την αρνηθεί
+let mnimiSelidas = null;
+const anoixtoi = new Set();   // όσοι viewer άνοιξαν πριν δοθεί η μνήμη την ξαναδιαβάζουν
+/** Η σελίδα δίνει τη μνήμη της (getItem / setItem) μία φορά, για κάθε viewer της. Χωρίς αυτήν η επιλογή κρατά όσο η σελίδα. */
+export function syndeseApothiki(a) {
+  mnimiSelidas = a ?? null;
+  for (const f of anoixtoi) f();
+}
 
-export function poiotita3d(ctx, { apothiki = ctx.r.apothiki ?? topiki(), pyrines = globalThis.navigator?.hardwareConcurrency } = {}) {
+export function poiotita3d(ctx, { pyrines = globalThis.navigator?.hardwareConcurrency } = {}) {
   const P = { ...PROEPILOGES_PROYPOLOGISMOU, ...ctx.parametroi };
   const gl = ctx.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
   const syskevi = katigoriaSyskevis({ gpu: gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER), pyrines }, P);
-  let keimeno = null;
-  try { keimeno = apothiki?.getItem(KLEIDI_POIOTITAS); } catch { /* χωρίς μνήμη */ }
-  const e = epilogiPoiotitas({ apothikevmeni: diavasePoiotita(keimeno), syskevi }, P);
+  const diavase = () => {
+    let keimeno = null;
+    try { keimeno = mnimiSelidas?.getItem(KLEIDI_POIOTITAS); } catch { /* ο browser μπορεί να την αρνηθεί */ }
+    return epilogiPoiotitas({ apothikevmeni: diavasePoiotita(keimeno), syskevi }, P);
+  };
+  let e = diavase();
   const trigona = new Map(ctx.idx.orofoi.map(o => [String(o.id), o.trigwna || 0]));
   let pliris = 0;   // εξαγωγές σε εξέλιξη
 
-  function allaxe() {
-    try { apothiki?.setItem(KLEIDI_POIOTITAS, JSON.stringify(e.katastasi())); } catch { /* μένει για τη συνεδρία */ }
+  function kratise() { try { mnimiSelidas?.setItem(KLEIDI_POIOTITAS, JSON.stringify(e.katastasi())); } catch { /* μένει για τη συνεδρία */ } }
+  function efarmose() {
     const r = REALISTIKI[e.katigoria];
     if (r) ctx.realistiki?.api.poiotita(r);
     ctx.emfanisi.efarmogi();
     ctx.ev.emit('poiotita3d', { epilogi: e.epilogi, katigoria: e.katigoria });
   }
+  const xana = () => { e = diavase(); efarmose(); };
+  anoixtoi.add(xana);
+  ctx.signal.addEventListener('abort', () => anoixtoi.delete(xana));
   // άλλοι όροφοι: άλλα τρίγωνα, και στην ελαφριά οι ακμές φτιάχνονται μόνο για όσους φαίνονται
   ctx.ev.on('orofoi', () => { if (e.katigoria === 'elafria') ctx.emfanisi.efarmogi(); });
 
@@ -33,7 +45,7 @@ export function poiotita3d(ctx, { apothiki = ctx.r.apothiki ?? topiki(), pyrines
     /** Στη στάση δεν μπαίνουν ακμές: ελαφριά, και όσοι όροφοι φαίνονται είναι πολλοί. */
     xorisAkmes: () => tora() === 'elafria' && !xoroynAkmes(ctx.oratoi().reduce((s, id) => s + (trigona.get(id) ?? 0), 0), P),
     /** Από το apodosi.js, στο τέλος κάθε κίνησης. */
-    kinisi: k => { if (e.kinisi(k)) allaxe(); },
+    kinisi: k => { if (e.kinisi(k)) { kratise(); efarmose(); } },
     /** Πλήρης εικόνα ώσπου να κληθεί το αποτέλεσμα (εξαγωγή). */
     plirisGia() {
       if (!pliris++) ctx.emfanisi.efarmogi();
@@ -41,7 +53,7 @@ export function poiotita3d(ctx, { apothiki = ctx.r.apothiki ?? topiki(), pyrines
       return () => { if (telos) return; telos = true; if (!--pliris && !ctx.katastrafike()) ctx.emfanisi.efarmogi(); };
     },
     /** Χωρίς όρισμα: { epilogi, katigoria }. */
-    api: x => { if (x !== undefined && e.dialexe(x)) allaxe(); return { epilogi: e.epilogi, katigoria: e.katigoria }; },
+    api: x => { if (x !== undefined && e.dialexe(x)) { kratise(); efarmose(); } return { epilogi: e.epilogi, katigoria: e.katigoria }; },
   };
   function tora() { return pliris ? 'pliris' : e.katigoria; }
 }

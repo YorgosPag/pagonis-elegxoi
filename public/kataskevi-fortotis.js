@@ -7,9 +7,12 @@ import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
 import { mnimi } from './mnimi-selidas.js';
+import { syndeseApothiki } from './v3/poiotita3d.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
 import { dedomena3d } from './v3/dedomena3d.js';
+
+syndeseApothiki(mnimi);   // «Ποιότητα 3D»
 
 const $ = id => document.getElementById(id);
 const parametroi = () => new URLSearchParams(location.search);
