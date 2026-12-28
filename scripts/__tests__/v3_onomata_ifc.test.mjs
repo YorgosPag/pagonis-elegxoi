@@ -41,6 +41,7 @@ test('ιδιότητες: κατηγορία → όνομα (μονάδα), τε
   assert.equal(onomaIdiotitas('Pset_WallCommon.LoadBearing').etiketa, 'Τοίχοι → Φέρων');
   assert.equal(onomaIdiotitas('Qto_SpaceBaseQuantities.GrossFloorArea').etiketa, 'Χώροι → Μικτό εμβαδό δαπέδου (m²)');
   assert.equal(onomaIdiotitas('PGH_Χώρος_ακινήτου.Κωδικός_ακινήτου').etiketa, 'Ακίνητο → Κωδικός');
+  for (const o of ['PGE_Statika', 'PGE_Statika_2']) assert.deepEqual([onomaIdiotitas(`${o}.Oplismos`).etiketa, onomaIdiotitas(`${o}.Oplismos`).titlos], ['Στατικά → Οπλισμός', `${o} · Oplismos`]);
   assert.equal(onomaIdiotitas('klasi').etiketa, 'Βασικά → Κλάση IFC');
   assert.equal(onomaIdiotitas('Μοντέλο.Υλικό').kategoria, 'Μοντέλο');
 });
