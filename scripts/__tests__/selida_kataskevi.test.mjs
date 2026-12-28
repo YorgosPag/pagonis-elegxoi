@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import '../../public/pinakas_sxedion.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { DIAK, GID, HM, KAL, KYRIA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
-import { arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
+import { arxeiaDyoOrofon, arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 import { monoSympiesmena } from './sympiesmeni_vasi.mjs';
@@ -465,6 +465,33 @@ test('υλικά: συνεργείο και εργασία, «λείπει» μ�
     await x.perimene(`window.__s && document.getElementById('minima').hidden`, 'η σελίδα');
     assert.deepEqual(await x.trexe(`return ['ylika-koumpi', 'ylika'].map(i => document.getElementById(i).hidden);`), [true, true]);
   } finally { await x.kleise(); }
+});
+
+test('υλικά με πολλούς ορόφους: άθροισμα όσων φαίνονται, ο τίτλος λέει ποιοι, και ποιος δεν έχει', EPILOGES, async () => {
+  const { idx, vasi } = fantastikoMontelo('dokimi', { tritos: true }), arxeia = arxeiaDyoOrofon();
+  for (const [a, json] of Object.entries(arxeia)) vasi[`montela/dokimi/${a.replace('.json', '')}`] = JSON.stringify({ sha: shaYlikon(json), json });
+  vasi['montela/dokimi/index'] = JSON.stringify({ ...idx, ylika: { sha256: shaYlikon(arxeia['ylika_index.json']), arxeia: 2 } });
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi&ktirio=T2&orofos=0,1&ylika=' });
+  const titlos = t => s.perimene(`document.querySelector('#ylika h2')?.textContent === '${t}' && document.querySelector('#ylika tbody tr')`, t);
+  const kelia = y => s.trexe(`return [...document.querySelectorAll('#ylika [data-grammi*="/${y}/"] td')].slice(1, 3).map(e => e.textContent);`);
+  const minima = () => s.trexe(`return document.querySelector('#ylika .yl-minima').textContent;`);
+  try {
+    await titlos('Υλικά: Ισόγειο, 1ος');
+    assert.deepEqual(await kelia('touvlo'), ['2.000 τεμ.', '2.101 τεμ., σε παλέτες, με φύρα 5%']);
+    assert.deepEqual(await kelia('kolla'), ['λείπειΜετρημένα: 40 kg (1ος)', 'λείπειΛείπει: Ισόγειο. Οι υπόλοιποι: 2 σακιά, 25 kg.']);
+    assert.equal(await minima(), '');
+    await s.klik('#orofos [data-timi="2"]');
+    await s.perimene(`/Δεν έχουν μετρηθεί υλικά: 2ος/.test(document.querySelector('#ylika .yl-minima').textContent)`, 'ο όροφος χωρίς υλικά');
+    await titlos('Υλικά: Ισόγειο, 1ος');
+    await s.perimene(`document.getElementById('minima').hidden`, 'τέλος φόρτωσης');
+    await s.klik('#ylika [data-grammi*="/panel/"] button');
+    await s.perimene(`__s.v3.epilogi.epilegmena().length === 2`, 'τα στοιχεία της αθροισμένης γραμμής');
+    await monoOrofos(s, '1');
+    await titlos('Υλικά: 1ος');
+    assert.deepEqual([(await kelia('touvlo'))[0], await minima()], ['533 τεμ.', '']);
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
 });
 
 test('σύνδεσμος προς στοιχείο: ένα αρχείο ορόφου όταν λέει πού είναι, αλλιώς το ψάχνει και σε άλλο κτίριο και όροφο', EPILOGES, async () => {
