@@ -44,6 +44,7 @@ import { minima3d } from './minima_3d.js';
 import { parathyroApomonosis, apomonoseEpilogis } from './parathyro_apomonosis.js';
 import { pliktra } from './pliktra.js';
 import { apotypose, exagogiOpsis } from './exagogi_opsis.js';
+import { epilogeasPoiotitas, poiotita3d } from './poiotita3d.js';
 import { anthropakiUI } from './anthropaki_ui.js';
 import { mikrosXartis } from './mikros_xartis.js';
 import { iliosUI } from './ilios_ui.js';
@@ -452,6 +453,7 @@ export function dimiourgia(canvas, r = {}) {
   // --- τα εργαλεία (ένα module το καθένα)
   ctx.oratotita = oratotita(ctx);
   ctx.gemisma = gemisma(ctx);
+  ctx.poiotita3d = poiotita3d(ctx);   // πριν από την εμφάνιση: ορίζει αν μπαίνουν ακμές
   ctx.emfanisi = emfanisi(ctx);
   ctx.idAkmon = idAkmon({ FL: ctx.FL, SEIRA, scene, get camera() { return ctx.camera; }, lod: ctx.emfanisi.lod });   // κοινό με τη μελέτη
   ctx.perikopse = perikopiOthonis(ctx);
@@ -491,6 +493,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.apomonose = lista => apomonoseEpilogis(Array.isArray(lista) ? lista : ctx.epilogi.api.epilegmena(), { parathyro: ctx.apomonosi, minima: ctx.minima });
   ctx.grammiEpilogis = grammiEpilogis(ctx);   // ΕΠΙΛ-01: ανάλυση επιλογής, «Παράθυρο», «Όμοια», πλήθος
   ctx.stigmiotypo = (typos = 'image/png', { klimaka = 1 } = {}) => { ctx.apodosi.plirisEikona?.(); ctx.emfanisi.akmesTora(); return apotypose(ctx, () => kare(performance.now(), false), typos, klimaka); };   // ποτέ με κρυμμένα κουφώματα
+  epilogeasPoiotitas(ctx);   // «Ποιότητα» στην ίδια γραμμή
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07: κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
   ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01: GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
   ctx.fosAeras = fosAeras3d(ctx);   // ΦΩΣ-ΑΕΡΑΣ-01: χώροι βαμμένοι κατά φωτισμό / αερισμό, lazy· αδρανές χωρίς index.fos_aeras
@@ -638,6 +641,8 @@ export function dimiourgia(canvas, r = {}) {
     stigmiotypo: ctx.stigmiotypo,
     /** ΣΥΓ-07: png(1 | 2 | 4) · pdf('A4' | 'A3') → Promise<{onoma, bytes, …}>. */
     exagogi: ctx.exagogi.api,
+    /** «Ποιότητα 3D»: 'aytomata' | 'elafria' | 'kanoniki' | 'pliris'· χωρίς όρισμα { epilogi, katigoria }. */
+    poiotita3d: ctx.poiotita3d.api,
     /** Για εργαλεία δοκιμής και για μελλοντικά modules (θέματα BCF): ΜΟΝΟ ανάγνωση. */
     get eswteriko() { return { scene, camera: ctx.camera, renderer, FL: ctx.FL, rec: ctx.rec, aktina: ctx.aktina, diafanes: !!ctx.emfanisi?.diafanes, kryfo: KANALI.kryfo }; },
     /** 3D-ΑΚΜ-02: Promise που λύνεται όταν οι φορτωμένοι όροφοι τελείωσαν την ομαλή σκίαση των καμπυλών (για τεστ και μετρήσεις). */
