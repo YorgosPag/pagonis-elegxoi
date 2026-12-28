@@ -12,6 +12,8 @@ import { filtraApo, filtrarismena, meFiltra, timesFiltron } from '../../public/f
 import { elegxosMontelou } from '../../public/leptomereies-simansi.js';
 import { AGNOSTO, ENTOLES_STATIKON, aities, dysmenesteros, keimenoDysmenesterou, filtraStatikon, fyllaOplismou, koinaStoixeia, selidaStatikon, syndesmos3d, timiPros } from '../../public/statika.js';
 import { EIDI, ELEGXOI, KATASTASEIS, ORIO_JSON, PIGES_ELEGXOU, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, leipoun, metrisi, perilipsi } from '../../public/statika-koina.js';
+import { diavaseSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
+import { thesiTouHash } from '../../public/v3/thesi_syndesmou.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { etoimase, idia } from '../statika.mjs';
@@ -155,6 +157,27 @@ test('σύνδεσμος στο 3D: ακριβές, μερικό, χωρίς σ�
   assert.deepEqual(s('T1.Π91.0').simeioseis, ['Φωτίζεται όλη η πλάκα του ορόφου']);
 });
 
+const AKRA = [4, 2.5, 6.2, 1, 2, 6];
+const meMesa = (akra = AKRA, alla = {}) => me(r => { Object.assign(M(r, 'T1.Δ92.1.1'), { mesa_se: { global_id: gid(1), akra, ...alla } }); });
+
+test('μέλος μέσα σε άλλο στοιχείο: ο σύνδεσμος ανοίγει αυτό που το περιέχει, με τη θέση του, και το λέει', () => {
+  const s = r => syndesmos3d('dokimi', M(diavaseStatika(JSON.stringify(r)), 'T1.Δ92.1.1'), koinaStoixeia(r));
+  const x = s(meMesa()), h = new URL(x.href, 'https://paradeigma.example').hash;
+  assert.deepEqual([diavaseSyndesmoStoixeiou(h), thesiTouHash(h)], [[gid(1)], [1, 2, 6, 4, 2.5, 6.2]]);
+  assert.match(x.simeioseis[0], /^Χωρίς δικό του στοιχείο στο 3D: .*περίγραμμα/);
+  const y = s(meMesa(null));
+  assert.equal(thesiTouHash(new URL(y.href, 'https://paradeigma.example').hash), null);
+  assert.doesNotMatch(y.simeioseis[0], /περίγραμμα/);
+});
+
+test('μέλος μέσα σε άλλο στοιχείο: ό,τι δεν στέκει απορρίπτεται, και μέλος με δικό του στοιχείο δεν το γράφει', () => {
+  for (const akra of [undefined, [1, 2, 3], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, '6'], [1, 2, 3, 4, 5, 1e7]]) assert.match(lathiSximatos(meMesa(akra === undefined ? null : akra, akra === undefined ? { akra } : {})).join(' '), /mesa_se: .*akra/);
+  assert.match(lathiSximatos(meMesa(AKRA, { global_id: 'x' })).join(' '), /mesa_se: .*global_id/);
+  assert.match(lathiSximatos(meMesa(AKRA, { platos: 1 })).join(' '), /mesa_se: άγνωστο πεδίο: platos/);
+  assert.match(lathiSximatos(me(r => { M(r, 'T1.Κ92.0').mesa_se = null; })).join(' '), /mesa_se/);
+  assert.match(lathiSximatos(me(r => { M(r, 'T1.Κ92.0').mesa_se = { global_id: gid(1), akra: null }; })).join(' '), /μόνο για μέλος χωρίς δικό του στοιχείο/);
+});
+
 test('φίλτρα: στη διεύθυνση με πρόθεμα f_, αρνητική στάθμη, αναζήτηση χωρίς τόνους· ό,τι δεν υπάρχει αγνοείται', () => {
   const r = fantastiko(), F = filtraStatikon(r), y = timesFiltron(F, r.meli), ids = q => filtrarismena(F, r.meli, filtraApo(F, q, y), m => m.melos).map(m => m.id);
   assert.deepEqual(y.stathmi, ['-1', '0', '1']);
@@ -263,6 +286,9 @@ test('σύνδεσμος από το 3D: ανοίγει τον όροφο και
     assert.equal(c.s.deixeMelos(h), 0);
     assert.deepEqual([anoixtes(c.k), alert(c.k)], [[], true], h);
   }
+  const m = selida(meMesa());
+  assert.equal(m.s.deixeMelos(`#stoixeio=${gid(1)}&melos=${encodeURIComponent('Δ92.1')}`), 1, 'από την κάρτα της πλάκας που την περιέχει');
+  assert.deepEqual(anoixtes(m.k), ['Δ92.1']);
   for (const h of ['', '#kati']) { const c = selida(fantastiko()); c.s.deixeMelos(h); assert.equal(alert(c.k), false, 'χωρίς σύνδεσμο κανένα μήνυμα'); }
 });
 
