@@ -284,10 +284,12 @@ test('πολλοί όροφοι: κλικ που προσθέτει και βγ�
 
 test('πρόοδος: μήνυμα από την αρχή ως το τέλος, ποτέ κενή σελίδα', EPILOGES, async () => {
   const { vasi } = fantastikoMontelo('dokimi');
-  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  await new Promise(f => { window.__stisimo = f; });\n  window.__s = selidaKataskevis(document')
-    .replace('pigi: piges.pigi', "pigi: async id => { if (id === '0') await new Promise(f => { window.__dose = f; }); return piges.pigi(id); }") : k);
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  if (/argo=1/.test(location.search)) await new Promise(f => { window.__stisimo = f; });\n  window.__s = selidaKataskevis(document')
+    .replace('pigi: piges.pigi', "pigi: async id => { if (id === '0' && window.__stisimo) await new Promise(f => { window.__dose = f; }); return piges.pigi(id); }") : k);
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi&ktirio=T1&orofos=0' });
   try {
+    // ο βοηθός περιμένει ολόκληρη τη σελίδα: το αργό άνοιγμα είναι το δεύτερο
+    await s.cdp('Page.navigate', { url: await s.trexe(`return location.origin + location.pathname + '?ergo=dokimi&ktirio=T1&orofos=0&argo=1';`) });
     await s.perimene('window.__stisimo', 'πριν στηθεί το 3D');
     assert.deepEqual(await s.trexe(`const e = document.getElementById('eisodos'), p = document.getElementById('eisodos-proodos'); return [e.hidden, document.getElementById('eisodos-minima').textContent, p.hidden, p.value, p.max];`),
       [false, 'Φορτώνει: στήσιμο του 3D (4 από 4)…', false, 4, 4]);
