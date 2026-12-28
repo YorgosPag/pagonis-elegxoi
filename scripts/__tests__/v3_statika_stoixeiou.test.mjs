@@ -60,6 +60,17 @@ test('πολλά μέλη στο ίδιο στοιχείο: με τη σειρά
   assert.deepEqual(vres(karta(psets), 'a').map(a => new URLSearchParams(a.href.split('#')[1]).get('melos')), ['Μ1', 'Μ2', 'Μ10']);
 });
 
+test('λωρίδα μέσα σε στοιχείο: κόκκινη γράφεται πάνω από όλα, κι ας είναι πράσινο το στοιχείο', () => {
+  const lorida = alla => psetStatika({ Melos: 'Δ92.1', Mesa_se_stoixeio: true, ...alla });
+  const k = karta({ PGE_Statika: psetStatika({ Melos: 'Π91' }), PGE_Statika_2: lorida({ Vathmos: 1.3 }) });
+  assert.equal(vres(k, 'k-sima k-sima--sfalma')[0].textContent, 'Μέσα του υπάρχει κόκκινη λωρίδα: Δ92.1');
+  assert.ok(k.children.findIndex(e => e.className === 'v3-statika-mesa') < k.children.findIndex(e => e.className === 'v3-statika-melos'));
+  assert.match(keimeno(vres(k, 'v3-statika-melos')[1]), /Λωρίδα μέσα σε αυτό το στοιχείο/);
+  assert.doesNotMatch(keimeno(vres(k, 'v3-statika-melos')[0]), /Λωρίδα/);
+  assert.match(keimeno(karta({ PGE_Statika: lorida({ Vathmos: 1.3 }), PGE_Statika_2: lorida({ Melos: 'Δ93.1', Katastasi: 'κόκκινο' }) })), /υπάρχουν κόκκινες λωρίδες: Δ92\.1, Δ93\.1/);
+  for (const p of [{ PGE_Statika: lorida() }, { PGE_Statika: psetStatika({ Katastasi: 'κόκκινο' }) }]) assert.equal(vres(karta(p), 'v3-statika-mesa').length, 0, 'πράσινη λωρίδα, ή κόκκινο το ίδιο το στοιχείο');
+});
+
 test('σύνδεσμος: ειδικοί χαρακτήρες γυρίζουν ίδιοι· άκυρο GlobalId, κανένας σύνδεσμος· ποτέ markup', () => {
   const q = new URLSearchParams(syndesmosStatikon('a&b', gid(1), 'Δ1&x=#2').split('#')[1]);
   assert.deepEqual([q.get('stoixeio'), q.get('melos')], [gid(1), 'Δ1&x=#2']);
