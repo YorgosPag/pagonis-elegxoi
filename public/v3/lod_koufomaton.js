@@ -63,6 +63,7 @@ const gidTou = f => {
  * Αντιστοίχιση μακρινού ↔ κοντινού με GlobalId: Map(id μακρινού → [id κοντινών μερών]).
  * `xorisZevgari` = id μακρινών κουφωμάτων χωρίς κοντινό (μένουν μακρινά)· `polla` = μακρινά με λίστα GlobalId
  * (ενωμένα στοιχεία, C-07-ΣΥΝ): δεν αντιστοιχίζονται, γιατί ένα «μακρινό» θα έκρυβε πολλά κουφώματα.
+ * Ίδιο GlobalId σε πολλά στοιχεία του ορόφου (π.χ. προφίλ και τζάμι): ένα προς ένα με τη σειρά τους, μόνο όταν είναι ισάριθμα.
  */
 export function antistoixisi(featsMakria, idsKoufomaton, featsKonta) {
   const anaGid = new Map();
@@ -72,11 +73,14 @@ export function antistoixisi(featsMakria, idsKoufomaton, featsKonta) {
     if (!anaGid.has(g)) anaGid.set(g, []);
     anaGid.get(g).push(i);
   });
+  const idia = new Map();   // GlobalId → στοιχεία του ορόφου
+  for (const id of idsKoufomaton || []) { const g = gidTou(featsMakria?.[id]); if (g) idia.set(g, [...idia.get(g) ?? [], id].sort((a, b) => a - b)); }
   const zevgaria = new Map(), xorisZevgari = [], polla = [];
   for (const id of idsKoufomaton || []) {
     const f = featsMakria?.[id];
     if (Array.isArray(f?.gid) && f.gid.length > 1) { polla.push(id); continue; }
-    const meri = anaGid.get(gidTou(f));
+    const ola = anaGid.get(gidTou(f)), adelfia = idia.get(gidTou(f));
+    const meri = !(adelfia?.length > 1) ? ola : ola?.length === adelfia.length ? [ola[adelfia.indexOf(id)]] : null;
     if (meri?.length) zevgaria.set(id, meri); else xorisZevgari.push(id);
   }
   return { zevgaria, xorisZevgari, polla };

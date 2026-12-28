@@ -29,7 +29,6 @@ const SYMVASI_EPILOGIS = new Set(['1f6fd6', '1a9a4a', 'd9822b']);
 // Ανά αρχείο (όχι global σαν το EIDIKOTITON): ένα #999999/#5aa0e6 σε άλλο αρχείο είναι ντύσιμο διεπαφής κανονικό,
 // και πρέπει να παραμείνει παράβαση εκεί.
 const EIDIKOTITON_ANA_ARXEIO = {
-  'v3/koufomata3d.js': new Set(['999999']), // γκρι κουφώματος χωρίς layer_rgb/yliko_rgb
   'v3/xoroi3d.js': new Set(['5aa0e6']), // μπλε χώρου χωρίς καταχωρημένο χρώμα επιπέδου
 };
 
@@ -234,7 +233,6 @@ test('ADR-0017 (εισιτήριο 658): η εξαίρεση THREE δεν καλ
 });
 
 test('ADR-0017: η εξαίρεση EIDIKOTITON_ANA_ARXEIO είναι ανά αρχείο, όχι global', () => {
-  assert.deepEqual(parabaseis('color: #999999;', 'v3/koufomata3d.js'), []);
   assert.deepEqual(parabaseis('color: #5aa0e6;', 'v3/xoroi3d.js'), []);
   // το ίδιο hex σε άλλο αρχείο ΔΕΝ εξαιρείται — παραμένει παράβαση (ντύσιμο διεπαφής, όχι δεδομένο 3D).
   assert.deepEqual(parabaseis('color: #999999;', 'v3/kapoio_allo.js'), ['hex #999999']);
