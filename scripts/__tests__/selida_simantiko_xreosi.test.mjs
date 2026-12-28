@@ -46,6 +46,6 @@ test('ακριβώς στο όριο: κανένα πλαίσιο', EPILOGES, as
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: vasi(100, 100) });
   try {
     await s.perimene(`document.querySelector('#tot .row')`, 'τα σύνολα');
-    assert.equal(await s.trexe(`const m = await import('/v3/simantiko_xreosi.js'); await new Promise(r => setTimeout(r, 300)); return !!${KOUTI} || typeof m.simantikoXreosi !== 'function';`), false);
+    assert.equal(await s.trexe(`const m = await import('/simantiko_xreosi.js'); await new Promise(r => setTimeout(r, 300)); return !!${KOUTI} || typeof m.simantikoXreosi !== 'function';`), false);
   } finally { await s.kleise(); }
 });

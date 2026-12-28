@@ -1,7 +1,7 @@
 // «Σημαντικό»: ποιες μπάρες χρέωσαν τ.μ. στη δόμηση και τι λέει η καθεμιά, χωρίς browser. Η σελίδα: selida_simantiko_xreosi.test.mjs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keimena, xreoseis, xreosiMparas } from '../../public/v3/simantiko_xreosi.js';
+import { keimena, xreoseis, xreosiMparas } from '../../public/simantiko_xreosi.js';
 
 const elegxos = (bars, id = 'd') => ({ id, defv: 'a', V: { a: { synola: { groups: [{ t: 'Σενάρια', bars: [{ k: 'Σ', v: 9, lim: 5 }] }, { t: 'Όρια', bars }] } } } });
 const exostes = (v, lim, o = {}) => ({ k: '40%', v, lim, max: 200, show: 'άλλο 999', note: 'άλλο 888', ...o });

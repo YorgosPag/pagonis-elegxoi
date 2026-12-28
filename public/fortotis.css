@@ -33,7 +33,7 @@
 /* στενή οθόνη: κυλά η σελίδα, όχι το μενού */
 @media (max-width:700px){.pw:not(:fullscreen)>#lyp{overflow:visible}.pw:not(:fullscreen)>#lyp .ep-anaz{top:var(--kelyfos-ypsos,0px)}}
 @media (min-width:701px) and (max-width:980px){.prov-dipla .pw:not(:fullscreen)>#lyp{overflow:visible}.prov-dipla .pw:not(:fullscreen)>#lyp .ep-anaz{top:calc(var(--kelyfos-ypsos,0px) + var(--barh,64px))}}
-/* «Σημαντικό» (v3/simantiko_xreosi.js): χαμένη δόμηση. Έντονο πορτοκαλί και όχι --danger, γιατί δεν είναι παράβαση. */
+/* «Σημαντικό» (simantiko_xreosi.js): χαμένη δόμηση. Έντονο πορτοκαλί και όχι --danger, γιατί δεν είναι παράβαση. */
 .simantiko{display:grid;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border:1px solid var(--orange);border-radius:var(--r-xl);background:var(--orange);color:var(--on-orange)}
 .simantiko-t{margin:0;font:var(--fw-semibold) var(--fs-h2)/1.2 var(--font-head);color:inherit}
 .simantiko-g{display:grid;gap:var(--sp-1);width:100%;min-height:var(--touch);padding:var(--sp-2) var(--sp-3);border:1px solid var(--on-orange);border-radius:var(--r-md);background:none;color:inherit;font-size:var(--fs-body);text-align:start;overflow-wrap:anywhere;cursor:pointer}

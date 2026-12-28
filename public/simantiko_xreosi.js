@@ -6,8 +6,7 @@
 //   xreosi_tm       προαιρετικό: πόσα τ.μ. της μπάρας χρεώθηκαν στη δόμηση. Υπερισχύει του v − lim· 0 = καμία χρέωση.
 //                   Χωρίς αυτό, άλλη μπάρα δεν μπαίνει στο πλαίσιο, όσο κι αν ξεπερνά: το v της μπορεί να είναι ποσοστό ή σενάριο.
 //   xreosi_titlos   προαιρετικό: πώς λέγεται η χρέωση στο πλαίσιο (αλλιώς το k της μπάρας).
-import { fmt } from './morfopoiisi.js';
-import { fereStinOthoni } from './kylisi_provolis.js';
+import { fmt } from './v3/morfopoiisi.js';
 
 const EXOSTES = '40%';
 const dyo = n => Math.round(n * 100) / 100;   // ό,τι δεν φαίνεται σε δύο δεκαδικά δεν είναι υπέρβαση
@@ -61,7 +60,7 @@ export function simantikoXreosi(doc, { ergo, elegxoi, ekdoxi = ekdoxiSelidas(erg
     tot.querySelector('.simantiko-stoxos')?.classList.remove('simantiko-stoxos');
     mpara.classList.add('simantiko-stoxos');
     mpara.tabIndex = -1; mpara.focus({ preventScroll: true });   // και ο αναγνώστης οθόνης πάει εκεί
-    fereStinOthoni(mpara, { thesi: 'center', elaxisto: 1 });
+    import('./v3/kylisi_provolis.js').then(m => m.fereStinOthoni(mpara, { thesi: 'center', elaxisto: 1 }), () => mpara.scrollIntoView({ block: 'center' }));
   };
   const grapse = () => {
     const x = xreoseis(elegxoi, ekdoxi), kleidi = JSON.stringify(x);
