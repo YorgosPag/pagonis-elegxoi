@@ -43,6 +43,15 @@ p{margin:var(--sp-2) 0;overflow-wrap:anywhere}
 .xi-giati li{padding:2px 0}
 .xi-giati small{display:block;font-size:var(--fs-xs);color:var(--mute)}
 
+.xi-akinito{min-height:24px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.xi-akinito:hover,.xi-akinito[aria-expanded=true]{text-decoration-style:solid}
+.xi-akinito:focus-visible,.xi-menou a:focus-visible{outline:3px solid var(--focus);outline-offset:-1px}
+.xi-menou{position:fixed;min-width:0;width:max-content;max-width:calc(100vw - var(--sp-4))}
+.xi-menou a{display:grid;align-content:center;gap:2px;min-height:var(--touch);padding:var(--sp-1) var(--sp-3);border-radius:var(--r-sm);color:var(--ink);text-decoration:none}
+.xi-menou a:is(:hover,:focus){background:var(--hover)}
+.xi-menou a[aria-disabled]{color:var(--mute);cursor:not-allowed}
+.xi-menou small{font-size:var(--fs-xs)}
+
 .xi-omada th{background:var(--panel);font-weight:var(--fw-semibold)}
 .xi-pinakas .xi-synolo :is(th,td){color:var(--ink);font-weight:var(--fw-semibold)}
 .xi-ktirio+.xi-ktirio{margin-top:var(--sp-5)}
@@ -70,6 +79,7 @@ p{margin:var(--sp-2) 0;overflow-wrap:anywhere}
   html,body{background:var(--white)}
   :root{color-scheme:light}
   #eisodos,#kelyfos,#keno,#ergaleia,#alli-provoli button,.xi-koumpi,.v3-tip{display:none!important}
+  .xi-akinito{min-height:0;text-decoration:none}
   .xi-diplo:not([open]){display:none}   /* διπλωμένο στην οθόνη: δεν τυπώνεται */
   .xi-ktirio{break-inside:avoid-page}   /* κτίριο που δεν χωρά ολόκληρο ξεκινά σε νέα σελίδα */
   main{display:block;max-width:none;padding:0}

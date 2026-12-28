@@ -87,16 +87,17 @@ function simadi(ctx, P) {
 
 export function stoxos3d(ctx) {
   const P = { ...PROEPILOGES_STOXOU, ...ctx.parametroi }, S = simadi(ctx, P);
-  let energos = false;
+  let energos = null;   // null | 'epilogi' | 'apomonosi': τι κρατά τον στόχο
   function telos() {
     if (!energos) return;
-    energos = false;
+    energos = null;
     S.vale(null);
     ctx.tomes.api.epistrofi();
   }
+  const estiase = b => ctx.ploigisi.estiasi('tora', true, b.clone().expandByScalar(P.perithorioStoxou));
   const off = [
     ctx.ev.on('oratotita', o => { if (!o?.mono) telos(); }),   // «Δείξε όλα»
-    ctx.ev.on('epilogi', p => { if (!p) telos(); }),
+    ctx.ev.on('epilogi', p => { if (!p && energos === 'epilogi') telos(); }),
   ];
 
   /**
@@ -113,11 +114,21 @@ export function stoxos3d(ctx) {
       if (b.getSize(new THREE.Vector3()).lengthSq() < ELAXISTO ** 2) b.expandByScalar(P.misoSimeiou);
     }
     const mesa = !!b && olo.clone().expandByScalar(P.anoxiStoxou).intersectsBox(b);
-    energos = true;
+    energos = 'epilogi';
     ctx.tomes.api.deixe(mesa ? olo.clone().union(b) : olo);
-    if (mesa) { S.vale(b); ctx.ploigisi.estiasi('tora', true, b.clone().expandByScalar(P.perithorioStoxou)); } else ctx.epilogi.api.estiasi();
+    if (mesa) { S.vale(b); estiase(b); } else ctx.epilogi.api.estiasi();
     return { simadi: mesa, ektos: !!b && !mesa };
   }
 
-  return { api: { deixe, syndesmos: hash => deixe(thesiTouHash(hash)), telos, get simadi() { return S.kouti; } }, katastrofi() { off.forEach(f => f()); S.katastrofi(); } };
+  /** Το ίδιο για κουτί του 3D χωρίς επιλογή (ιδιοκτησία, syndesmos_akinitou.js): μένει ως το «Δείξε όλα». simadi: και περίγραμμα. */
+  function deixeKouti(kouti, { simadi: me = false } = {}) {
+    const b = seBox3(kouti);
+    telos();
+    energos = 'apomonosi';
+    ctx.tomes.api.deixe(b);
+    if (me) S.vale(b);
+    estiase(b);
+  }
+
+  return { api: { deixe, deixeKouti, syndesmos: hash => deixe(thesiTouHash(hash)), telos, get simadi() { return S.kouti; } }, katastrofi() { off.forEach(f => f()); S.katastrofi(); } };
 }

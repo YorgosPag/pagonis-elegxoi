@@ -7,7 +7,10 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebas
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, gwniaVorraIfc, kleidiMeletis } from './arxeia.js';
+import { mnimi } from './mnimi-selidas.js';
 import { pigesMontelou } from './montela_piges.js';
+import { PROEPILOGI } from './proepilogi.js';
+import { dialexeAkinito, diavaseTeleytaio, grapseTeleytaio, meAkinito } from './teleytaio-akinito.js';
 import { fortosiMeMnimi } from './v3/xoroi3d.js';   // η ίδια μνήμη GLB χώρων με το 3D της μελέτης
 import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, epipedaMeletis, idiosOrofos, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
 
@@ -90,6 +93,7 @@ async function stisePloigisi({ db, xristis, ergo, akinito }) {
       const json = await diavaseMeleti(db, xristis, ergo, kwd, kleidiMeletis(kwd), { siopi: true });
       const kartela = document.querySelector('#menu .views [aria-pressed="true"]')?.id || null;
       await window.MELETI_ANANEOSI(JSON.parse(json), { akinito: kwd, kartela });
+      grapseTeleytaio(mnimi, ergo, xristis.uid, kwd);
       // Η καρτέλα (Κάτοψη / 3D / Αναπτύγματα) μένει ίδια, αν το κέλυφος δεν την κράτησε μόνο του.
       const b = kartela && document.getElementById(kartela);
       if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
@@ -113,14 +117,15 @@ async function stisePloigisi({ db, xristis, ergo, akinito }) {
  *  κανονική μετάβαση, όπως η αλλαγή ακινήτου: το κέλυφος ζωγραφίζει μία μελέτη ανά φόρτωση. → τα δεδομένα για το κέλυφος */
 function meletiEpipedou(json) {
   const q = new URLSearchParams(location.search);
-  const { meleti, epipeda, trexon } = epilexeEpipedo(JSON.parse(json), q.get(PARAM_EPIPEDO));
+  const { meleti, epipeda, trexon } = epilexeEpipedo(JSON.parse(json), q.get(PARAM_EPIPEDO)), kartela = q.get(PARAM_KARTELA);
+  // η καρτέλα της διεύθυνσης, μόλις το κέλυφος ζωγραφίσει τη μελέτη· το 3D ανοίγει έτσι και σε ακίνητο με ένα επίπεδο (akinito-syndesmoi.js)
+  if (kartela === 'v3') setTimeout(() => document.getElementById(kartela)?.click());
   if (!epipeda.length) return json;
   epilogeasEpipedou(document, {
     meta: document.querySelector('#menu .views'), epipeda, trexon,
     metavasi: orofos => location.assign(diefthynsiEpipedou(location.href, orofos, document.querySelector('#menu .views [aria-pressed="true"]')?.id)),
   });
   // η ίδια καρτέλα μετά την αλλαγή επιπέδου, μόλις το κέλυφος ζωγραφίσει τη μελέτη
-  const kartela = q.get(PARAM_KARTELA);
   if (KARTELES_EPIPEDOU.includes(kartela)) setTimeout(() => document.getElementById(kartela)?.click());
   return meleti;
 }
@@ -185,6 +190,7 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       diavaseMeleti(db, xristis, ergo, akinito, kleidi).then(json => {
         krypse();
         exodos.hidden = false;
+        grapseTeleytaio(mnimi, ergo, xristis.uid, akinito);
         const meleti = meletiEpipedou(json);
         resolve(meleti);
         stiseFosAera(akinito, meleti).catch(e => console.warn('φωτισμός και αερισμός:', e));
@@ -199,6 +205,33 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
     reject(e);
   });
 });
+
+/** Χωρίς ακίνητο στη διεύθυνση (καρτέλα «Κάτοψη μελέτης» από άλλη σελίδα): μετά τη σύνδεση πηγαίνει στο τελευταίο που είδε ο χρήστης,
+ *  αλλιώς στο πρώτο της λίστας (teleytaio-akinito.js). Κανονική μετάβαση, χωρίς νέα εγγραφή στο ιστορικό: το «Πίσω» δεν ξαναπερνά από εδώ. */
+async function anoixeXorisAkinito(ergo) {
+  deixe('Φόρτωση…');
+  const { auth, db } = await ksekina();
+  onAuthStateChanged(auth, async xristis => {
+    if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+    deixe('Φόρτωση της μελέτης…');
+    try {
+      const kwd = await dialexeAkinito({
+        teleytaio: diavaseTeleytaio(mnimi, ergo, xristis.uid),
+        exeiMeleti: async k => (await get(ref(db, `meletes/${ergo}/${kleidiMeletis(k)}/sha256`))).exists(),
+        lista: async () => (await import('./v3/lista_akiniton.js')).fortoseAkinita(pigesMontelou({ db, ref, get, ergo })),
+      });
+      if (kwd) location.replace(meAkinito(location.href, ergo, kwd));
+      else deixe('Το έργο δεν έχει ακόμη ακίνητα στο μοντέλο.', { mporeiExodo: true });
+    } catch (e) {
+      console.error(e);
+      deixe(arneitai(e) ? `Δεν έχεις πρόσβαση (${xristis.email}).` : 'Δεν βρέθηκε ποιο ακίνητο να ανοίξει. Δοκίμασε ανανέωση της σελίδας.', { mporeiExodo: true });
+    }
+  });
+}
+{
+  const q = new URLSearchParams(location.search), ergo = q.get('ergo') || PROEPILOGI;
+  if (!q.get('akinito') && ERGO_ID.test(ergo)) anoixeXorisAkinito(ergo).catch(e => { console.error(e); deixe('Η σελίδα δεν ξεκίνησε. Δοκίμασε ανανέωση.'); });
+}
 
 // ΕΙΚ-01: ίδια γραμμή εργαλείων με τη σελίδα ελέγχων (εικονίδια, tooltip) στα κουμπιά της μελέτης· χωρίς παλέτα / popover (δεν έχει κάτοψη-πηγή).
 import('./v3/kylisi_provolis.js').then(m => m.kylisiStinProvoli({ koumpia: ['v2', 'v3', 'v4'].map(id => document.getElementById(id)), stoxos: document.getElementById('stage') }), e => console.warn('κύλιση στην προβολή:', e));

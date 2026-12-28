@@ -61,6 +61,7 @@ import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
 import { deixeStoixeia } from './syndesmos_stoixeiou.js';
+import { deixeAkinito, diavaseSyndesmoAkinitou } from './syndesmos_akinitou.js';
 import { krataStoixeia } from './filtro_stoixeion.js';
 import { TELEIOMENO, euretirioSelidas } from './selides_3d.js';
 
@@ -610,7 +611,7 @@ export function dimiourgia(canvas, r = {}) {
     /** 3D-ΚΟΥΦ-01: κοντινή λεπτομέρεια κουφωμάτων· katastasi(όροφος) → 'adrani' | 'fortonei' | 'etoimo' | 'sfalma'. */
     koufomata: { katastasi: id => ctx.koufomata?.api.katastasi(id) ?? 'adrani' },
     tomi: ctx.tomes.api,
-    /** Στόχος συνδέσμου (stoxos3d.js): deixe(κουτί IFC | null) για την τρέχουσα επιλογή · syndesmos(hash) το ίδιο με το κουτί του συνδέσμου · telos() · simadi. */
+    /** Στόχος συνδέσμου (stoxos3d.js): deixe(κουτί IFC | null) για την τρέχουσα επιλογή · syndesmos(hash) το ίδιο με το κουτί του συνδέσμου · deixeKouti(κουτί 3D) χωρίς επιλογή · telos() · simadi. */
     stoxos: ctx.stoxos.api,
     /** Κατεβάζει και τα οκνά πακέτα (κλειστά επίπεδα, ΟΜΑΔ-03), για αναζήτηση στοιχείου σε όλο το μοντέλο. → κατέβηκε κάτι; */
     async fortoseOkna() {
@@ -659,9 +660,9 @@ export function dimiourgia(canvas, r = {}) {
       ev.katharise();
     },
   };
-  // ΣΤΑΤ-01: #stoixeio=<GlobalId>,… → όλοι οι όροφοι, απομόνωση και εστίαση. Χωρίς τέτοιο hash δεν κάνει τίποτα.
+  // ΣΤΑΤ-01: #stoixeio=<GlobalId>,… ή #akinito=<κωδικός> → όλοι οι όροφοι, απομόνωση και εστίαση. Χωρίς τέτοιο hash δεν κάνει τίποτα.
   // Σελίδα που βρίσκει μόνη της τον όροφο (r.syndesmos = false) καλεί η ίδια το v3.syndesmos.
-  v3.syndesmos = (hash, o) => deixeStoixeia(v3, hash, {
+  v3.syndesmos = (hash, o) => (diavaseSyndesmoAkinitou(hash) === null ? deixeStoixeia : deixeAkinito)(v3, hash, {
     zei: () => !katastrafike, prosorini: t => ctx.emfanisi.prosorini(t),
     neosOrofos: o => ev.emit('fantasma', { orofos: o }),   // ίδιος δρόμος με το κλικ σε όροφο-φάντασμα: η σελίδα αλλάζει τίτλο και κάτοψη
     ...o,

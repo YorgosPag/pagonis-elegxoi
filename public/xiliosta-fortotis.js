@@ -4,6 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+import { diavaseDiathesima, idioktisies, komatiaKodikon, menouAkinitou, valeKoumpia } from './akinito-syndesmoi.js';
 import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
@@ -67,11 +68,15 @@ async function katevaseXlsx(p, meta) {
 }
 
 /** Η σελίδα με τα δεδομένα διαβασμένα και ελεγμένα: { xiliosta, epifaneies }, ένα από τα δύο ή και τα δύο. */
-function stise({ xiliosta: r, epifaneies: p }, meta) {
+function stise({ xiliosta: r, epifaneies: p }, meta, diathesima) {
+  const eidi = idioktisies(r, p), komatia = komatiaKodikon(eidi.keys()), riza = document.querySelector('main');
+  const menou = menouAkinitou(riza, { ergo, eidi, diathesima });
+  const syndese = () => { menou.klise(); valeKoumpia(riza, komatia); };   // μετά από κάθε ζωγράφισμα: κάθε κωδικός ανοίγει το 3D
   const csvTora = lipsi($('csv'));
   function deixePinaka(e) {
     patimenos(e);
     provoli($('pinakas'), r, e);
+    syndese();
     csvTora(csv(r, e, meta), `xiliosta_${ergo}_P${e}`);
   }
   const patimenos = omadaKoympion($('epilogi'), r ? Object.entries(EPILOGES).map(([kleidi, { onoma }]) => ({ kleidi, keimeno: `Π${kleidi}`, etiketa: `Π${kleidi} ${onoma}` })) : [], k => { grapseDieythynsi({ pinakas: k }); deixePinaka(k); });
@@ -85,6 +90,7 @@ function stise({ xiliosta: r, epifaneies: p }, meta) {
     kefalidaEpifaneion($('kefalida'), p, meta);
     provoliEpifaneion($('pinakas'), p, r);
     leptomereiesEpifaneion($('leptomereies'), p);
+    syndese();
     csvTora(csvEpifaneion(p, meta), `pososta_${ergo}`);
   }
   function deixeProvoli(k) {
@@ -131,7 +137,7 @@ async function fortose(db, xristis) {
       return;
     }
     const mera = new Date(t.anevike);
-    stise(r, { ekdosi: String(t.sha).slice(0, 12), anevike: Number.isNaN(mera.getTime()) ? 'άγνωστο' : mera.toLocaleString('el-GR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Athens' }) });
+    stise(r, { ekdosi: String(t.sha).slice(0, 12), anevike: Number.isNaN(mera.getTime()) ? 'άγνωστο' : mera.toLocaleString('el-GR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Athens' }) }, () => diavaseDiathesima({ db, ref, get, ergo }));
   }
   $('eisodos').hidden = true;
 }
