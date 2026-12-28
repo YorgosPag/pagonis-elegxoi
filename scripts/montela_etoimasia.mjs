@@ -15,6 +15,7 @@
 //                                 ελεγμένων και ενωμένων κατά GlobalId (public/v3/fos_aeras.js)· το index παίρνει τότε το fos_aeras
 //                                 {sha256, meletes, xoroi}, ώστε το 3D να ξέρει ότι υπάρχουν χωρίς άλλη ανάγνωση. Μελέτη με λάθος μένει έξω
 //                                 με προειδοποίηση· το μοντέλο και τα υπόλοιπα ανεβαίνουν, όπως στην αποτυχία του glb-klasi.
+// Πακέτο που αντικαθιστά στοιχεία του κτιρίου (synoda.antikathista, ADR-0028): κάθε GlobalId του πρέπει να υπάρχει στο κτίριο, αλλιώς σφάλμα.
 // Κάθε άλλο GLB στον φάκελο = σφάλμα (ποτέ αρχείο που δεν περιγράφει το index).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -105,6 +106,28 @@ export function etoimaseFosAera(fakelos) {
   return { fosAera, minymata };
 }
 
+const ORIO_GID = 5;   // GlobalId στο μήνυμα του σφάλματος· τα υπόλοιπα μετριούνται
+/**
+ * Τα πακέτα που αντικαθιστούν στοιχεία του κτιρίου (synoda.antikathista). Λάθος GlobalId, π.χ. από προηγούμενη έκδοση του μοντέλου, θα
+ * άφηνε το στοιχείο διπλό στη σελίδα χωρίς κανένα μήνυμα· γι' αυτό σταματά εδώ. stoixeia(id) = τα features του GLB ενός ορόφου.
+ */
+function elegxeAntikathista(ix, stoixeia) {
+  const synoda = Array.isArray(ix.synoda) ? ix.synoda : [], me = synoda.filter(s => s?.antikathista != null);
+  if (!me.length) return;
+  const orofoi = ix.orofoi.map(o => String(o.id)), paketa = new Set(synoda.map(s => String(s?.paketo))), ktirio = orofoi.filter(id => !paketa.has(id));
+  const omades = ktirio.flatMap(id => stoixeia(id).map(f => [f?.gid].flat().filter(Boolean))).filter(g => g.length), yparxoun = new Set(omades.flat());
+  for (const s of me) {
+    const pou = `${INDEX_MONTELOU}: το antikathista του πακέτου «${s.paketo}»`, l = s.antikathista;
+    const lathos = (t, x) => { if (x.length) throw new Error(`${pou} ${t}: ${x.slice(0, ORIO_GID).join(', ')}${x.length > ORIO_GID ? ` (και ${x.length - ORIO_GID} ακόμη)` : ''}`); };
+    if (!Array.isArray(l) || !l.length || l.some(g => typeof g !== 'string' || !g)) throw new Error(`${pou} πρέπει να είναι λίστα GlobalId`);
+    if (!orofoi.includes(String(s.paketo))) throw new Error(`${pou}: το πακέτο δεν υπάρχει στη λίστα orofoi`);
+    if (!Array.isArray(s.me) || !s.me.some(id => ktirio.includes(String(id)))) throw new Error(`${pou}: το «me» δεν έχει κανέναν όροφο του κτιρίου, άρα δεν θα ίσχυε ποτέ`);
+    const gids = new Set(l);
+    lathos('έχει GlobalId που δεν υπάρχουν στο κτίριο', l.filter(g => !yparxoun.has(g)));
+    lathos('έχει μόνο ένα μέρος ενωμένου στοιχείου, που δεν θα κρυβόταν', omades.filter(o => o.some(g => gids.has(g)) && !o.every(g => gids.has(g))).flat().filter(g => gids.has(g)));
+  }
+}
+
 /**
  * `fosAera` = το fosAera του etoimaseFosAera (από τον αρχικό φάκελο: τα στάδια glb-klasi έχουν μόνο τα GLB). `ktiria` = Map(GlobalId →
  * κτίριο) από το IFC (ifc_ktiria.mjs): κάθε όροφος του ευρετηρίου παίρνει το ktiria των στοιχείων του (3D-ΚΑΤ-01).
@@ -129,6 +152,7 @@ export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria
     return { id, arxeio, json, sha, bytes: elegxeOrio(arxeio, json), ktiria: ktiria && seiresKtirion(stoixeiaGlb(bytes), ktiria) };
   });
   if (new Set(orofoi.map(o => o.id)).size !== orofoi.length) throw new Error(`${INDEX_MONTELOU}: διπλός όροφος`);
+  elegxeAntikathista(ix, id => stoixeiaGlb(readFileSync(join(fakelos, `montelo_3d_${id}.glb`))));
   const piasmena = new Set(orofoi.map(o => o.arxeio));
   const ekstra = Object.fromEntries(EKSTRA_GLB.map(k => [k, ekstraGlb(k, fakelos, ix[k], glb, piasmena)]));
   const konta = ix.orofoi.filter(o => o.koufomata_konta != null).map(o => {

@@ -17,6 +17,7 @@ import { epilogi } from './epilogi.js';
 import { eggrafiStroseon } from './eggrafi_stroseon.js';
 import { seiraMeStroseis } from './epilogi_stroseon.js';
 import { oratotita } from './oratotita.js';
+import { antikatastasi } from './antikatastasi.js';
 import { tomes } from './tomes.js';
 import { stoxos3d } from './stoxos3d.js';
 import { fantasmata } from './fantasmata.js';
@@ -436,6 +437,7 @@ export function dimiourgia(canvas, r = {}) {
     const v = ctx.oratoi(), my = ++gyros;
     ctx.oratotita.arxika();   // ΕΔΑΦ-01: η αρχική κατάσταση ενός επιπέδου εξαρτάται από τους ορόφους που φαίνονται
     for (const rec of ctx.FL.values()) rec.group.visible = v.includes(rec.id);
+    ctx.oratotita.antikatastasi();   // πακέτο που έφυγε με τον όροφο: τα στοιχεία που αντικαθιστούσε γυρίζουν αμέσως
     const leipoun = v.filter(id => !ctx.FL.has(id));
     // 3D-ΕΛΑΦ-03: κάδρο από το ευρετήριο πριν έρθει ο πρώτος όροφος: κάθε όροφος φαίνεται στη θέση του μόλις φορτωθεί
     const thesiKadrou = () => JSON.stringify([ctx.camera.position.toArray(), ctx.controls?.target?.toArray()]);
@@ -454,6 +456,7 @@ export function dimiourgia(canvas, r = {}) {
     }
     if (my !== gyros) return;
     for (const rec of ctx.FL.values()) rec.group.visible = v.includes(rec.id);
+    ctx.oratotita.antikatastasi();
     ctx.tomes.efarmogi();
     ev.emit('orofoi', { oratoi: v.filter(id => ctx.FL.has(id)), orofos: ctx.orofos, leitourgia: ctx.leitourgia });
     if (!ctx.prwtiEstiasi || kadro === thesiKadrou()) { ctx.prwtiEstiasi = true;   /* και ξανά αν δεν κουνήθηκε: ο καμβάς μπορεί να πήρε μέγεθος στο μεταξύ */ ctx.ploigisi.estiasi(r.arxikiKateythynsi ?? 'iso', false); }
@@ -462,6 +465,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.enimerosi = enimerosi;
 
   // --- τα εργαλεία (ένα module το καθένα)
+  ctx.antikatastasi = antikatastasi(ctx);   // πριν από την ορατότητα: τη ρωτά σε κάθε αλλαγή
   ctx.oratotita = oratotita(ctx);
   ctx.gemisma = gemisma(ctx);
   ctx.poiotita3d = poiotita3d(ctx);   // πριν από την εμφάνιση: ορίζει αν μπαίνουν ακμές
@@ -524,6 +528,7 @@ export function dimiourgia(canvas, r = {}) {
     /** 3D-ΚΑΤ-02: φορτώνει έναν όροφο και όσα ανοιχτά πακέτα τον συνοδεύουν, χωρίς να αλλάξει ό,τι φαίνεται. Πετά αν αποτύχει. */
     async proetoimase(id) {
       await Promise.all(ctx.meOsaAnoiksan([String(id)]).map(async x => { const rec = await fortoseOrofo(x); rec.group.visible = ctx.oratoi().includes(x); }));
+      ctx.oratotita.antikatastasi();
     },
     /** Όροφοι που με «one» φαίνονται ως ένα σύνολο (επίπεδα μεζονέτας, ADR-0023)· [] = κανένα. Ισχύει από το επόμενο orofos(). */
     mazi(ids = []) { ctx.mazi = ids.map(String).filter(id => SEIRA.includes(id)); return ctx.mazi.slice(); },
