@@ -14,8 +14,8 @@ import { KLEISIMO_MS } from './leptomereies-plirofories.js';
 import { rizaSvg, viewBoxSvg } from './sxedia-koina.js';
 import { st } from './sxedia.js';
 import { einaiGlobalId, ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
-import { diavaseThesi3d, meThesi3d } from './v3/thesi_syndesmou.js';
 import { ypodeixi } from './v3/ypodeixi.js';
+import { diavaseThesi3d, meThesi3d } from './v3/thesi_syndesmou.js';
 
 const ORIO_KEIMENOY = 160;
 const NS = 'http://www.w3.org/2000/svg';
