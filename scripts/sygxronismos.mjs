@@ -51,6 +51,7 @@ import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
 import { SIMA_XORIS_ARTHROSEIS } from './glb_arthroseis.mjs';
 import { SIMA_XORIS_KLASI } from './glb_klasi.mjs';
 import { SIMA_XORIS_MELETI } from './montela_etoimasia.mjs';
+import { arxeiaYlikon } from './ylika_etoimasia.mjs';
 import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
 import { keimenoDiaforas, kleidiAllagis, oraAllagis } from './ora_allagis.mjs';
@@ -81,7 +82,7 @@ const PUBLIC = join(RIZA, 'public');
 const PARAGOMENA = new Set(['index.html', 'meleti.html']);          // φτιάχνονται από viewer.mjs / meleti.mjs
 const VIVLIOTHIKI = 'elegxoi3d_three-0.170.0.js';
 const VIVLIOTHIKI_RE = /^elegxoi3d_three-.*\.js$/i;
-const MONTELO_RE = /(^|\/)montelo_|(^|\/)(fotismos|aerismos)\.json$|\.(glb|gltf|bin)$/i;   // μοντέλα και μελέτες χώρων: ΠΟΤΕ στο Hosting
+const MONTELO_RE = /(^|\/)montelo_|(^|\/)(fotismos|aerismos|ylika_[^/]*)\.json$|\.(glb|gltf|bin)$/i;   // μοντέλα και μελέτες χώρων: ΠΟΤΕ στο Hosting
 
 // μηνύματα Telegram (ΑΝΕΒ-03): μαζεύονται μέσα στον γύρο και στέλνονται στο τέλος, ΜΕΤΑ την κλειδαριά· αποτυχία τους δεν επηρεάζει το ανέβασμα
 const MINYMATA = [];
@@ -189,7 +190,7 @@ function apotypomata(fakelos, meSelida, fMeleton, fMontelon, glbKlasi = null, gl
   let montela = null;
   if (fMontelon) {
     if (!existsSync(fMontelon)) throw new Error(`δεν βρέθηκε ο φάκελος του μοντέλου 3D ${fMontelon}`);
-    const mon = [...arxeiaMontelou(fMontelon), ...arxeiaFosAera(fMontelon)];   // ΦΩΣ-ΑΕΡΑΣ-01: νέα μελέτη χώρων = νέο ανέβασμα
+    const mon = [...arxeiaMontelou(fMontelon), ...arxeiaFosAera(fMontelon), ...arxeiaYlikon(fMontelon)];   // ΦΩΣ-ΑΕΡΑΣ-01, 3D-ΚΑΤ-05: νέα μελέτη χώρων ή νέα υλικά = νέο ανέβασμα
     if (!existsSync(join(fMontelon, mon[0]))) throw new Error(`λείπει το ${mon[0]} στον φάκελο του μοντέλου 3D`);
     const gk = glbKlasi == null ? [] : [`glb_klasi:${JSON.stringify(glbKlasi)}:${statIfc(glbKlasi)}`,
       ...(glbArthroseis == null ? [] : [`glb_arthroseis:${JSON.stringify(glbArthroseis)}`])];
