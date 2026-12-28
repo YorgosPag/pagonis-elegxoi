@@ -146,6 +146,20 @@ test('σημείο γίνεται μικρό κουτί· το σημάδι σβ
   assert.equal(s.simadi, null);
 });
 
+test('ιδιοκτησία χωρίς επιλογή: η τομή κάνει στην άκρη, και μόνο το «Δείξε όλα» τη γυρίζει', () => {
+  const { s, vale, fainetai, estiaseis, ev, tora } = neo(), prin = vale({ orizontia: true, ypsos: 1, katheti: 'x', metra: 1 });
+  s.deixeKouti(SKELOS);
+  assert.equal(fainetai(SKELOS), true);
+  assert.equal(estiaseis.length, 1);
+  assert.equal(s.simadi, null);
+  ev.emit('epilogi', null);
+  assert.equal(fainetai(SKELOS), true, 'κλικ στο κενό: η απομόνωση μένει, άρα και η τομή');
+  ev.emit('oratotita', { mono: null });
+  assert.equal(tora(), prin);
+  s.deixeKouti(SKELOS, { simadi: true });
+  kontaSe(s.simadi, SKELOS);
+});
+
 test('χωρίς θέση, ή με θέση μακριά από το στοιχείο: όπως πριν, εστίαση σε όλο το στοιχείο και κανένα σημάδι', () => {
   const { s, estiaseis } = neo(SKELOS);
   assert.deepEqual(s.syndesmos('#stoixeio=x'), { simadi: false, ektos: false });
