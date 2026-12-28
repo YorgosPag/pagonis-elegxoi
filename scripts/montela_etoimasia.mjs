@@ -23,7 +23,6 @@ import { join } from 'node:path';
 import { KLEIDI_PIGIS } from '../public/montela_piges.js';
 import { PROTHEMA_KONTA } from '../public/v3/kleidia_montelou.js';
 import { KLEIDI_FOS_AERA, MELETES, elegxosEkdosisFosAera, enoseGiaAnevasma } from '../public/v3/fos_aeras.js';
-import { gidLista } from '../public/v3/logiki.js';
 import { seiresKtirion, stoixeiaGlb } from './ifc_ktiria.mjs';
 import { ARXEIA_FOS_AERA, INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
 
@@ -116,7 +115,7 @@ function elegxeAntikathista(ix, stoixeia) {
   const synoda = Array.isArray(ix.synoda) ? ix.synoda : [], me = synoda.filter(s => s?.antikathista != null);
   if (!me.length) return;
   const orofoi = ix.orofoi.map(o => String(o.id)), paketa = new Set(synoda.map(s => String(s?.paketo))), ktirio = orofoi.filter(id => !paketa.has(id));
-  const omades = ktirio.flatMap(id => stoixeia(id).map(f => gidLista(f?.gid))).filter(g => g.length), yparxoun = new Set(omades.flat());
+  const omades = ktirio.flatMap(id => stoixeia(id).map(f => [f?.gid].flat().filter(Boolean))).filter(g => g.length), yparxoun = new Set(omades.flat());
   for (const s of me) {
     const pou = `${INDEX_MONTELOU}: το antikathista του πακέτου «${s.paketo}»`, l = s.antikathista;
     const lathos = (t, x) => { if (x.length) throw new Error(`${pou} ${t}: ${x.slice(0, ORIO_GID).join(', ')}${x.length > ORIO_GID ? ` (και ${x.length - ORIO_GID} ακόμη)` : ''}`); };
