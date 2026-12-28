@@ -1,7 +1,7 @@
 // Η σελίδα «3D Κατασκευής» (3D-ΚΑΤ-01, ADR-0038): ο ΙΔΙΟΣ προβολέας με τη σελίδα ελέγχων, με άλλη ρύθμιση. Κτίριο, όροφος και
 // «σκυρόδεμα / καλούπι / και τα δύο» μένουν στη διεύθυνση. Νέο κτίριο = νέος προβολέας στον ίδιο καμβά· τα αρχεία που κατέβηκαν μένουν.
 import {
-  EMFANISEIS, KALOUPIA, agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, krataKaiMetra, krataKataskevis, ktiriaModelou, orofoiKataskevis, xromaKataskevis,
+  EMFANISEIS, KALOUPIA, OLA, agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, koutiKtiriou, krataKaiMetra, krataKataskevis, ktiriaModelou, mikraEpipeda, orofoiKataskevis, xromaKataskevis,
 } from './kataskevi-koina.js';
 import { grammiErgaleion } from './v3/grammi_ergaleion.js';
 import { dimiourgia } from './v3/index.js';
@@ -17,6 +17,8 @@ export const KLEIDI_TOMIS = 'pagonis.kataskevi.tomi';
 export const MINIMATA = Object.freeze({
   xorisKaloupi: 'Δεν έχει ανέβει ακόμη καλούπι για αυτόν τον όροφο.',
   xorisForea: 'Δεν βρέθηκε φέρων οργανισμός αυτού του κτιρίου σε αυτόν τον όροφο.',
+  olaMazi: 'Όλοι οι όροφοι μαζί, για εικόνα. Στο εργοτάξιο καλουπώνεται ένας όροφος τη φορά.',
+  xorisKaloupiOrofoi: 'Χωρίς καλούπι ακόμη:',
   agnostoKtirio: 'Το μοντέλο δεν γράφει σε ποιο κτίριο ανήκει κάθε στοιχείο. Το σκυρόδεμα φαίνεται από όλα τα κτίρια.',
 });
 
@@ -30,7 +32,7 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
   };
   let ktirio = arxikoKtirio(idx, q.get('ktirio'), q.get('orofos'));
   let deixe = Object.hasOwn(EMFANISEIS, q.get('deixe') ?? '') ? q.get('deixe') : 'ola';
-  let ktirioProvolea = null, euretirio = null, kadro = null, seira = 0, lathos = null;   // kadro: ο όροφος όπου εστίασε η κάμερα
+  let ktirioProvolea = null, euretirio = null, kadro = null, seira = 0, lathos = null, fainontai = [];   // kadro: ο όροφος όπου εστίασε η κάμερα· fainontai: όσοι έχουν έρθει στο «Όλο το κτίριο»
   let kartes = 0;   // κάθε κάρτα στοιχείου· απάντηση που άργησε δεν μπαίνει σε άλλη
   let v3 = null, orofoi = [], orofos = q.get('orofos'), anazitisi = 0;   // anazitisi: αλλάζει με κάθε επιλογή του χρήστη, και κόβει την αναζήτηση του συνδέσμου
 
@@ -62,10 +64,10 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
   }
   /** Τι λείπει από τον όροφο· καλείται μόνο αφού φορτωθεί. */
   function simeioma() {
-    const o = orofoi.find(x => x.id === orofos), e = EMFANISEIS[deixe], l = [];
-    if (e.kaloupi && !o?.kaloupi) l.push(MINIMATA.xorisKaloupi);
-    if (e.skyrodema && agnostoKtirio(idx, orofos)) l.push(MINIMATA.agnostoKtirio);
-    if (e.skyrodema && !lathos && !v3.stoixeia(orofos).length) l.push(MINIMATA.xorisForea);
+    const ola = orofos === OLA, o = orofoi.filter(x => ola || x.id === orofos), e = EMFANISEIS[deixe], l = ola ? [MINIMATA.olaMazi] : [], xoris = o.filter(x => !x.kaloupi);
+    if (e.kaloupi && xoris.length) l.push(ola ? `${MINIMATA.xorisKaloupiOrofoi} ${xoris.map(x => x.onoma).join(', ')}.` : MINIMATA.xorisKaloupi);
+    if (e.skyrodema && o.some(x => agnostoKtirio(idx, x.id))) l.push(MINIMATA.agnostoKtirio);
+    if (e.skyrodema && !lathos && !o.some(x => v3.stoixeia(x.id).length)) l.push(MINIMATA.xorisForea);
     $('simeioma').textContent = l.join(' ');
     $('simeioma').hidden = !l.length;
   }
@@ -85,7 +87,7 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     orofoi = orofoiKataskevis(euretirio);
     orofos = arxikosOrofos(orofoi, zitoumenos);
     patimeno('ktirio', k);
-    koumpia('orofos', orofoi.map(o => [o.id, o.onoma, o.kaloupi ? 'Έχει καλούπι' : MINIMATA.xorisKaloupi]), orofos, id => { anazitisi++; return ananeose(id); });
+    koumpia('orofos', [...(orofoi.length > 1 ? [[OLA, 'Όλο το κτίριο', MINIMATA.olaMazi]] : []), ...orofoi.map(o => [o.id, o.onoma, o.kaloupi ? 'Έχει καλούπι' : MINIMATA.xorisKaloupi])], orofos, id => { anazitisi++; return ananeose(id); });
   }
 
   /** Νέος προβολέας για το ζητούμενο κτίριο, με τη γωνία θέασης του προηγούμενου. */
@@ -94,10 +96,12 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     v3?.katastrofi();
     deixeStoixeio(null);
     const neos = dimiourgia($('v3'), {
-      euretirio, fortosi, selida: KATASKEVI, syndesmos: false, krata: krataKaiMetra(euretirio, krataKataskevis(idx, ktirio)), arxikaEpipeda: {}, orofos, leitourgia: 'one',
-      tomiArxiki: 'orofos', xromata, xromatismos: 'layer', xromaYlikou: xromaKataskevis, provoli: k?.provoli ?? 'prooptiki', arxikiKateythynsi: k?.kateythynsi.map(x => -x),
+      euretirio, fortosi, selida: KATASKEVI, syndesmos: false, krata: krataKaiMetra(euretirio, krataKataskevis(idx, ktirio)), arxikaEpipeda: {}, orofos: orofos === OLA ? orofoi[0].id : orofos, leitourgia: 'one',
+      elafria_epipeda: mikraEpipeda(euretirio), tomiArxiki: 'oratoi', xromata, xromatismos: 'layer', xromaYlikou: xromaKataskevis, provoli: k?.provoli ?? 'prooptiki', arxikiKateythynsi: k?.kateythynsi.map(x => -x),
     });
     v3 = neos;
+    fainontai = [];
+    kadro = null;
     ktirioProvolea = ktirio;
     neos.on('sfalma', e => { if (neos === v3) lathos = e; });
     neos.on('tomi', t => { if (neos === v3) $('tomi').setAttribute('aria-pressed', String(ypsos.enimerose(t))); });
@@ -127,11 +131,11 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     patimeno('orofos', id);
     grapseDiefthynsi();
     $('simeioma').hidden = true;
+    if (id === OLA) return ananeoseOla(palio);
     minima(`Φορτώνει: ${orofoi.find(o => o.id === id)?.onoma ?? id}…`);
     if (!v3 || ktirioProvolea !== ktirio) {
       if (v3) {
-        const paketa = EMFANISEIS[deixe].kaloupi ? euretirio.synoda.filter(s => s.me.map(String).includes(id)).map(s => String(s.paketo)) : [];
-        await Promise.all([id, ...paketa].map(fortosi)).catch(() => {});   // το λάθος το λέει ο νέος προβολέας
+        await katevase(id);
         if (palio()) return;
         kratiseEikona();
       }
@@ -142,14 +146,47 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
       const trexon = v3;
       try { await trexon.proetoimase(id); } catch (e) { if (!palio()) lathos = e; }
       if (palio()) return;
-      if (!lathos) await trexon.orofos(id, 'one');
+      if (!lathos) { trexon.mazi([]); fainontai = []; await trexon.orofos(id, 'one'); }
       if (!palio() && !lathos && kadro !== id) { kadro = id; trexon.kamera.estiasi(); }
     }
-    if (palio()) return;
+    if (!palio()) telos(lathos ? `Ο όροφος δεν φορτώθηκε: ${lathos.message}` : '');
+  }
+  function telos(keimeno) {
     $('palia')?.remove();
     if (lathos) console.error(lathos);
-    minima(lathos ? `Ο όροφος δεν φορτώθηκε: ${lathos.message}` : '');
+    minima(keimeno);
     simeioma();
+  }
+  /** Τα αρχεία ενός ορόφου στη μνήμη, πριν στηθεί νέος προβολέας. Το λάθος το λέει ο προβολέας, όταν τα ξαναζητήσει. */
+  function katevase(id) {
+    const paketa = EMFANISEIS[deixe].kaloupi ? euretirio.synoda.filter(s => s.me.map(String).includes(id)).map(s => String(s.paketo)) : [];
+    return Promise.all([id, ...paketa].map(fortosi)).catch(() => {});
+  }
+
+  /** Όλο το κτίριο: ένας ένας από κάτω προς τα πάνω, και καθένας φαίνεται μόλις έρθει. Όποιος δεν φορτωθεί γράφεται, οι άλλοι συνεχίζουν. */
+  async function ananeoseOla(palio) {
+    const lista = orofoi, lathi = [];
+    for (const [i, { id }] of lista.entries()) {
+      minima(`Φορτώνει: ${i + 1} από ${lista.length}`);
+      if (ktirioProvolea !== ktirio) {
+        if (v3) { await katevase(id); if (palio()) return; kratiseEikona(); }
+        stiseProvolea();
+      }
+      const trexon = v3;
+      try { await trexon.proetoimase(id); } catch (e) { if (!palio()) { lathos = e; lathi.push(id); } }
+      if (palio()) return;
+      if (lathi.includes(id)) continue;
+      if (!fainontai.includes(id)) {
+        fainontai.push(id);
+        trexon.mazi(fainontai);
+        await trexon.orofos(fainontai[0], 'one');
+        if (palio()) return;
+      }
+      if (kadro !== OLA) { trexon.kamera.estiasi({ kouti: koutiKtiriou(euretirio), amesa: kadro === null }); kadro = OLA; }
+      $('palia')?.remove();
+    }
+    if (fainontai.length) await v3.orofos(fainontai[0], 'one');   // τομή και κάδρο με όλα μέσα
+    if (!palio()) telos(lathi.length ? `Δεν φορτώθηκαν: ${lista.filter(o => lathi.includes(o.id)).map(o => o.onoma).join(', ')}` : '');
   }
 
   /**
@@ -159,11 +196,11 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
   async function anoixeSyndesmo(gids) {
     const n = ++anazitisi, arxi = [ktirio, orofos];
     const vale = k => valeKtirio(k, arxi[1]);
-    const deixeSyndesmo = (pou, id) => pou.syndesmos(hash, { fortose: async () => {}, neosOrofos: () => {}, orofosTou: () => id });
+    const deixeSyndesmo = (pou, id) => pou.syndesmos(hash, { fortose: async () => {}, neosOrofos: () => {}, orofosTou: () => (id === OLA ? fainontai[0] : id) });
     for (const k of [ktirio, ...ktiria.filter(x => x !== ktirio)]) {
       vale(k);
       const pou = {};   // στοιχείο → ο όροφος όπου βρέθηκε
-      for (const id of gids.length ? [orofos, ...orofoi.map(o => o.id).filter(x => x !== orofos)] : []) {
+      for (const id of !gids.length ? [] : orofos === OLA ? [OLA] : [orofos, ...orofoi.map(o => o.id).filter(x => x !== orofos)]) {
         await ananeose(id);
         if (n !== anazitisi) return;
         for (const g of gids) if (!pou[g] && v3.epilogi.vres(g).length) pou[g] = id;
