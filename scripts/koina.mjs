@@ -68,7 +68,7 @@ export function arxeioStatikon(ergo) {
   return f;
 }
 
-/** Το αρχείο JSON με τις προμετρήσεις ("prometriseis" στο config.json, ADR-0042), ή null αν το έργο δεν έχει. */
+/** Το αρχείο JSON με τις προμετρήσεις ("prometriseis" στο config.json, ADR-0043), ή null αν το έργο δεν έχει. */
 export function arxeioPrometriseon(ergo) {
   const f = rythmiseisErgou(ergo).prometriseis;
   if (f == null) return null;
