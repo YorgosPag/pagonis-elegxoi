@@ -33,6 +33,7 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 #epipeda [aria-pressed=false] .sw{opacity:.35}
 #ylika{flex:0 1 520px;min-width:0;overflow:auto;padding:var(--sp-2) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
 #ylika[hidden],#ylika label[hidden],.yl-minima[hidden]{display:none}
+#ylika h2{margin:0 0 var(--sp-2);font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head)}
 .yl-filtra{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .yl-filtra label{display:flex;flex-direction:column;gap:2px;max-width:100%;color:var(--mute)}
 .yl-filtra select{max-width:100%}

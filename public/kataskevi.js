@@ -344,16 +344,15 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     if (n === anazitisi) await deixeSyndesmo(v3, orofos);
   }
 
-  /** Ο πίνακας δείχνει έναν όροφο ή όλο το κτίριο, δεν αθροίζει: με πολλούς ορόφους μένει στον πιο χαμηλό. */
-  const orofosYlikon = () => (orofos === OLA ? OLA : epilegmenoi()[0]);
-  const pigainePanel = () => panel.pigaine(ktirio, orofos === OLA ? panel.SYNOLO : orofosYlikon());
+  /** Ο πίνακας αθροίζει τους ορόφους που φαίνονται· το έτοιμο σύνολο κτιρίου είναι δική του επιλογή. */
+  const pigainePanel = () => panel.pigaine(ktirio, epilegmenoi());
   /** Ο πίνακας υλικών ακολουθεί το κτίριο και τον όροφο της σελίδας· όταν ζητά ο ίδιος να φανεί κάτι στο 3D, μένει εκεί που είναι. */
   function enimeroseYlika() {
     const prin = pou;
-    pou = JSON.stringify([ktirio, orofosYlikon(), stirixi]);
+    pou = JSON.stringify([ktirio, epilegmenoi().join(), stirixi]);
     if (!panel || ylika === null || apoYlika || pou === prin) return;
     const [k, o] = JSON.parse(prin || '[]');
-    if (k === ktirio && o === orofosYlikon()) panel.enimerose(); else pigainePanel();
+    if (k === ktirio && o === epilegmenoi().join()) panel.enimerose(); else pigainePanel();
   }
   /** Ανοίγει ή κλείνει τον πίνακα «Υλικά»· ο κώδικας και τα αρχεία του κατεβαίνουν στο πρώτο άνοιγμα. */
   async function anoixeYlika(synergeio) {
@@ -363,12 +362,12 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     grapseDiefthynsi();
     if (ylika === null) return;
     if (!panel) {
-      const { SYNOLO, panelYlikon } = await import('./kataskevi-ylika.js');
-      panel ??= { SYNOLO, ...panelYlikon($('ylika'), {
+      const { panelYlikon } = await import('./kataskevi-ylika.js');
+      panel ??= panelYlikon($('ylika'), {
         idx, pigi, synergeio, ekdoxi: () => stirixi, ekdoxes: STIRIXEIS, allaxeEkdoxi: allaxeStirixi, deixe3d: deixeYlika,
         syndesmos: gids => ftiaxeSyndesmoStoixeiou(q.get('ergo') ?? '', gids),
         allagi: s => { if (ylika !== null) { ylika = s.synergeio; grapseDiefthynsi(); } },
-      }) };
+      });
     }
     if (ylika !== null) await pigainePanel();
   }
