@@ -103,11 +103,13 @@ export function emfanisi(ctx) {
     if (r.akmesSeAnamoni) return;
     const kratise = !!r.akmes; let ekdosi = 0;
     r.systimata ??= systimataPlegmaton(r.meshes);
+    let mnimes = [];   // της στιγμής του αιτήματος: ως την απάντηση ένα πλέγμα μπορεί να άλλαξε επίπεδο λεπτομέρειας, άρα και τρίγωνα
     r.akmesSeAnamoni = ctx.fonto.vale('akmes', genia => {
       ekdosi = ekdosiOrofou(r);
       if (r.akmes && r.ekdosiAkmon === ekdosi) return null;   // έγιναν ήδη στο νήμα της σελίδας (akmesTora)
       if (r.akmesStoFonto?.genia !== genia) r.akmesStoFonto = { genia, ekdoseis: new Map() };
       const { ekdoseis } = r.akmesStoFonto;
+      mnimes = r.meshes.map(o => (o.isInstancedMesh ? null : cacheKampylon(o.geometry)));
       const meri = r.meshes.map(o => {
         const e = ekdosiKinisis(o);
         if (kratise && ekdoseis.get(o) === e) return null;
@@ -123,7 +125,7 @@ export function emfanisi(ctx) {
       if (x) await ctx.iremia?.();   // όχι στη μέση μιας κίνησης: το ανέβασμα στην κάρτα θα έριχνε τα καρέ
       r.akmesSeAnamoni = null;
       if (!x || katastrafike || ctx.FL.get(r.id) !== r) { nees?.geometry.dispose(); nees?.material.dispose(); return; }
-      x.maskes.forEach((m, i) => { const o = r.meshes[i]; if (m !== undefined && !o.isInstancedMesh) { const c = cacheKampylon(o.geometry); if (c.maska === undefined) c.maska = m; } });
+      x.maskes.forEach((m, i) => { if (m !== undefined && mnimes[i] && mnimes[i].maska === undefined) mnimes[i].maska = m; });
       if (r.akmes) {   // υπήρχαν, ή τις έφτιαξε στο μεταξύ ένα στιγμιότυπο (akmesTora)
         const palia = r.akmes.geometry; r.akmes.geometry = nees?.geometry ?? geometriaApo(r, x.akmes);
         palia.dispose(); nees?.material.dispose();
@@ -162,7 +164,10 @@ export function emfanisi(ctx) {
     // ίδιος shader, άρα ίδιο βάθος ως το τελευταίο bit.
     const yliko = (flatShading, vathos) => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, colorWrite: !vathos, depthWrite: vathos, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true });
     r.ylFantasmaton = { proto: [yliko(true, true), yliko(false, true)], xroma: [yliko(true, false), yliko(false, false)] };
-    r.fantasmata = Object.keys(SEIRA_FANTASMATON).flatMap(perasma => r.meshes.map(o => {
+    r.fantasmata = fantasmataTon(r, r.meshes);
+  }
+  function fantasmataTon(r, meshes) {
+    return Object.keys(SEIRA_FANTASMATON).flatMap(perasma => meshes.map(o => {
       const m = idioPlegma(THREE, o, r.ylFantasmaton[perasma][o.userData.omalo ? 1 : 0]);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld);
       m.renderOrder = SEIRA_FANTASMATON[perasma];
@@ -259,6 +264,8 @@ export function emfanisi(ctx) {
 
   return {
     uniforms, efarmogi, thema, prinTiSxediasi, lod, pleyres, ananeosi,
+    /** Μπήκαν νέα πλέγματα στον όροφο (koufomata3d.js)· υλικά, ακμές και ορατότητα τα βάζει το επόμενο efarmogi. */
+    prosthetheikan(r, nea) { if (r.fantasmata) r.fantasmata.push(...fantasmataTon(r, nea)); },
     /**
      * 3D-ΟΡΟΦ-02: η γεωμετρία των ακμών του ορόφου (ΙΔΙΕΣ με της προβολής, μία φορά ανά όροφο), και για όροφο που δεν
      * φαίνεται: τα φαντάσματα (fantasmata.js) τη μοιράζονται, δεν ξαναϋπολογίζουν. null αν ο όροφος δεν έχει φορτωθεί, ή αν οι ακμές του

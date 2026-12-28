@@ -56,6 +56,7 @@ import { dilosePaketo } from './mitroo_paketon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
 import { koufomata3d } from './koufomata3d.js';
+import { kleidiKonta } from './kleidia_montelou.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
@@ -85,7 +86,7 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   xromaTomis ('poche' | 'yliko'): χρώμα της τομής, ενιαίο (thema.poche) ή του υλικού του IFC (ΤΟΜΗ-ISO-01, gemisma.js)
  *   provoli ('orthografiki' | 'prooptiki'): η κάμερα στο άνοιγμα (V3-ΠΡΟΕΠ-01)· «Πάνω», «3D» και ο κύβος την κρατούν
  *   tomiArxiki ('anotato' | 'orofos' | 'oratoi'): η οριζόντια τομή στο άνοιγμα, στο ανώτατο του κτιρίου ή στο ύψος τομής του ορόφου (ΤΟΜ-ΜΑΧ-01, tomes.js)
- *   fortosiKonta (προαιρετικό): async id → bytes του «κοντινού» GLB κουφωμάτων ορόφου (3D-ΚΟΥΦ-01, koufomata3d.js· ο όροφος το δηλώνει με koufomata_konta.sha256)
+ *   fortosiKonta (προαιρετικό): async id → bytes του αναλυτικού GLB κουφωμάτων ορόφου (3D-ΚΟΥΦ-02, koufomata3d.js· ο όροφος το δηλώνει με koufomata_konta.sha256). Χωρίς αυτό: fortosi('konta_<όροφος>')
  *   selida ('teleiomeno' | 'kataskevi'): ποιες ομάδες επιπέδων δείχνει (selides_3d.js)
  *   krata (προαιρετικό): (στοιχείο, θέση στο αρχείο, όροφος) → μένει; Όσα δεν μένουν φεύγουν από τον όροφο στη φόρτωση (3D-ΚΑΤ-01, filtro_stoixeion.js)
  *   xromaYlikou (προαιρετικό): (στοιχεία υλικού του GLB: layer, yliko, yliko_rgb…) → χρώμα CSS αντί για του επιπέδου, ή null (σκιασμένη προβολή, xromatismos 'layer')
@@ -219,6 +220,7 @@ export function dimiourgia(canvas, r = {}) {
       if (allaxe) ctx.zitaSxediasi();
     });
   };
+  ctx.metaKinisi = metaKinisi;
   ctx.zitaSxediasi = () => { if (!ekkremei && !katastrafike) { ekkremei = true; raf = requestAnimationFrame(kare); } };
 
   // --- μέγεθος: ο canvas ορίζεται από τη σελίδα (CSS)· εδώ μόνο ακολουθούμε
@@ -260,6 +262,7 @@ export function dimiourgia(canvas, r = {}) {
           : xromaSystimatos(e) || e.yliko_rgb || XROMA_XORIS_YLIKO);
     }
   }
+  ctx.vapse = vapse;
   ctx.oratotitaEpipedon = () => ctx.oratotita.efarmogi();
 
   // --- φόρτωση ορόφου
@@ -267,6 +270,18 @@ export function dimiourgia(canvas, r = {}) {
   loader.setMeshoptDecoder(MeshoptDecoder);
   const evretiriou = { ...PROEPILOGES_EVRETIRIOU, ...r.parametroi };
   const ELAFRIA = new Set(r.elafria_epipeda || ['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ']);
+
+  /** Υλικό με την κατάσταση των στοιχείων και τα στοιχεία του πλέγματος: ίδια για τον όροφο και για ό,τι έρχεται μετά (koufomata3d.js). */
+  ctx.valeYliko = (o, id, kat) => {
+    const e = o.material.userData || {}, tzami = !!e.tzami;
+    const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
+    const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+    m.userData = e;
+    o.material.dispose();
+    o.material = m;
+    o.userData = { ly: e.layer, tzami, finirisma, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+    valeEvretirio(o, evretiriou);   // 3D-ΕΛΑΦ-02: η ακτίνα δοκιμάζει μόνο τα στοιχεία που περνά το κουτί τους
+  };
 
   function fortoseOrofo(id) {
     id = String(id);
@@ -297,15 +312,8 @@ export function dimiourgia(canvas, r = {}) {
       g.scene.traverse(o => { if (o.isMesh) lista.push(o); });
       n.rola = rolaOrofou({ THREE, feats: n.feats, lista, skini: g.scene });   // ΡΟΛΟ-ΠΑΡ-01: φυλλαράκια → στοίβα, μόνο με παραμέτρους στο IFC
       for (const o of lista) {
-        const e = o.material.userData || {}, tzami = !!e.tzami;
         psevdonymoFid(o.geometry);
-        const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
-        const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), n.kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
-        m.userData = e;
-        o.material.dispose();
-        o.material = m;
-        o.userData = { ly: e.layer, tzami, finirisma, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
-        valeEvretirio(o, evretiriou);   // 3D-ΕΛΑΦ-02: η ακτίνα δοκιμάζει μόνο τα στοιχεία που περνά το κουτί τους
+        ctx.valeYliko(o, id, n.kat);
         n.meshes.push(o);
       }
       // 3D-ΦΙΝ-01: σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
@@ -345,9 +353,9 @@ export function dimiourgia(canvas, r = {}) {
   }
   ctx.fortoseOrofo = fortoseOrofo;
   ctx.katastrafike = () => katastrafike;
-  /** 3D-ΚΟΥΦ-01: το «κοντινό» GLB κουφωμάτων ενός ορόφου (r.fortosiKonta), με τον ίδιο έλεγχο sha256 όπως ο όροφος. */
+  /** 3D-ΚΟΥΦ-02: το αναλυτικό GLB κουφωμάτων ενός ορόφου, με τον ίδιο έλεγχο sha256 όπως ο όροφος. */
   ctx.fortoseKonta = async (id, shaEuretiriou) => {
-    const { u, sha } = await seBytes(await r.fortosiKonta(id));
+    const { u, sha } = await seBytes(await (r.fortosiKonta ? r.fortosiKonta(id) : r.fortosi(kleidiKonta(id))));
     const h = await sha256hex(u); if (katastrafike) throw new Error(KATASTRAFIKE);
     if (h && ((sha && h !== sha) || (shaEuretiriou && h !== shaEuretiriou))) throw new Error(`κουφώματα ορόφου ${id}: το αρχείο δεν ταιριάζει με το αποτύπωμά του (sha256)`);
     return loader.parseAsync(u.buffer, '');
@@ -479,7 +487,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.kanavos = kanavos(ctx);   // ΣΥΓ-05: κάναβος και ετικέτες ορόφων / χώρων
   ctx.kanones = kanonesXromatos(ctx);   // ΣΥΓ-02: χρωματισμός / απόκρυψη κατά κανόνα· μετά την ορατότητα (anaFortosi)
   ctx.apodosi = apodosi(ctx);
-  if (typeof r.fortosiKonta === 'function') ctx.koufomata = koufomata3d(ctx);   // 3D-ΚΟΥΦ-01: χωρίς r.fortosiKonta δεν φτιάχνεται τίποτα
+  ctx.koufomata = koufomata3d(ctx);   // 3D-ΚΟΥΦ-02: αδρανές όσο κανένας όροφος δεν δηλώνει koufomata_konta
   ctx.endeixi = endeixi(ctx);   // 3D-ΟΡΑΤ-01: ένδειξη κρυμμένων πάνω στο 3D
   ctx.pliktra = pliktra(ctx);   // ΣΥΓ-04: Z / H / I / Shift+H / Esc / «?» όσο το 3D έχει την εστίαση· πριν από τη γραμμή (κουμπί «?»)
   // ΜΗΝ-ΑΠΟΜ-01: ΕΝΑ μήνυμα του 3D που σβήνει μόνο του (4 s / κλικ / νέα επιλογή) και ΜΙΑ «Απομόνωση» του viewer,
