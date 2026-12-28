@@ -28,6 +28,12 @@ const meB64 = ({ sha, u }) => ({ sha, u, get b64() { let k = ''; for (let i = 0;
 // Ο worker (paketa_nima.js) έρχεται μόνο όπου υπάρχει: όχι στο node και όχι στην εκκίνηση της σελίδας.
 let nima;
 const paketa = () => (typeof Worker === 'function' ? (nima ??= import('./paketa_nima.js').catch(() => null)) : null);
+/** Τοπική μνήμη του μοντέλου στον browser (mnimi_paketon.js). Κλειστή· με ?mnimi=1 ανοίγει μόνο σε αυτό το άνοιγμα (ADR-0042). */
+const TOPIKI_MNIMI = false;
+const energiMnimi = () => TOPIKI_MNIMI || new URLSearchParams(globalThis.location?.search ?? '').get('mnimi') === '1';
+let topiki;
+const mnimi = () => (typeof Worker === 'function' && energiMnimi() ? (topiki ??= import('./mnimi_paketon.js').catch(() => null)) : null);
+const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 /** Ονομασμένες στιγμές για το ?xronoi=1 (xronoi_anoigmatos.js). */
 const stigmi = o => { globalThis.performance?.mark?.(`anoigma:${o}`); };
 /** Κείμενο της βάσης {sha, b64} (παλιά κλειδιά) → {sha, u, b64}, έξω από το νήμα της σελίδας όπου γίνεται. */
@@ -45,7 +51,14 @@ const xartes = new WeakMap();   // βάση → έργο → Promise του χά
  */
 export async function diavaseKleidi({ db, ref, get, ergo }, kleidi, { freskos = false } = {}) {
   const keimeno = async d => { const s = await get(ref(db, `montela/${ergo}/${d}`)); return s.exists() ? s.val() : null; };
-  const neos = async () => diavaseXarti(await keimeno(XARTIS));
+  const neos = async () => {
+    let k;
+    // χωρίς πρόσβαση στο έργο δεν μένει ούτε το τοπικό αντίγραφο, ακόμη κι αν η μνήμη είναι τώρα κλειστή
+    try { k = await keimeno(XARTIS); } catch (e) { if (arneitai(e) && typeof Worker === 'function') import('./mnimi_paketon.js').then(m => m.svise(ergo), () => {}); throw e; }
+    const x = diavaseXarti(k);
+    if (x) mnimi()?.then(m => m?.krata(ergo, Object.values(x.kleidia).map(y => y.s))).catch(() => {});
+    return x;
+  };
   let xartis;
   if (freskos) xartis = await neos();
   else {
@@ -63,11 +76,13 @@ export async function diavaseKleidi({ db, ref, get, ergo }, kleidi, { freskos = 
   }
   const x = Object.hasOwn(xartis.kleidia, kleidi) ? xartis.kleidia[kleidi] : null;
   if (!x) return null;
+  const m = await mnimi(), topiko = await m?.vres(ergo, x.s);
+  if (topiko) { stigmi(`πακέτο ${kleidi}: από τον browser, ${kb(topiko.u?.length ?? topiko.json.length)}`); return topiko.u ? meB64(topiko) : topiko; }
   stigmi(`πακέτο ${kleidi}: ζητήθηκε από τη βάση`);
   const k = await keimeno(`${KOMMATIA}/${x.p}`);
   if (k === null) throw new Error('βγήκε νεότερο μοντέλο 3D· κάνε ανανέωση της σελίδας');
   stigmi(`πακέτο ${kleidi}: ήρθε, ${kb(k.length)}`);
-  const d = await (await paketa())?.apokodikopoiise(k) ?? JSON.parse(k);
+  const d = await (m ? m.kratise(k, ergo, x.s) : (await paketa())?.apokodikopoiise(k)) ?? JSON.parse(k);
   if (d.sha !== x.s) throw new Error(`το «${kleidi}» του μοντέλου 3D δεν ταιριάζει με το αποτύπωμά του (sha256)`);
   const ap = d.u ? meB64(d) : d.gz ? await aposympiese(d) : d;
   stigmi(`πακέτο ${kleidi}: αποκωδικοποιήθηκε`);

@@ -193,6 +193,7 @@ async function fortose(db, xristis) {
   try {
     apotelesma = await get(ref(db, `erga/${ergo}`));
   } catch (e) {
+    if (arneitai(e)) import('./mnimi_paketon.js').then(m => m.svise(ergo));
     deixe(arneitai(e) ? `Δεν έχεις πρόσβαση (${xristis.email}).` : 'Η φόρτωση απέτυχε. Δοκίμασε ανανέωση της σελίδας.', { mporeiExodo: true });
     return;
   }
@@ -244,7 +245,7 @@ async function arxi() {
     if (trexon && uid !== trexon) { location.reload(); return; }
     trexon = uid;
     if (xristis) fortose(db, xristis);
-    else deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true });
+    else { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); }
   });
 }
 
