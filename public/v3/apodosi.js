@@ -112,7 +112,7 @@ export function apodosi(ctx) {
     const tora = { elafry: !!ctx.elafry, klimaka: ctx.klimakaKinisis ?? 1, epistrofi: seEpistrofi };
     tora.allagi = sxediasmeno?.elafry !== tora.elafry || sxediasmeno.klimaka !== tora.klimaka;
     if (neo !== synolo) { synolo = neo; diakopi(); mnimi.xana(); analysi.xana(); plirisMs = 0; }
-    if (anoixto) grapse(t - anoixto, kinisi || kinithike);
+    if (anoixto) grapse(t - anoixto, kinisi || kinithike || xeirizetai());
     if (prosarmogi) {
       // στη μνήμη: από την αρχή της κίνησης. Κίνηση = δύο καρέ στη σειρά με άλλη κάμερα, ή ο χρήστης τη γυρίζει τώρα· ένα μόνο άλμα
       // (άνοιγμα όψης) και το φώτισμα στοιχείου με ακίνητη κάμερα δεν αναβοσβήνουν τα κουφώματα
@@ -141,7 +141,7 @@ export function apodosi(ctx) {
    */
   function sfygmos(t) {
     if (metrisi || seMetrisi || !anoixto) return;
-    grapse(t - anoixto, kinithike);
+    grapse(t - anoixto, kinithike || xeirizetai());   // σύρσιμο με ακίνητο ενδιάμεσο καρέ: ίδια κίνηση, δεν μηδενίζει τα αργά
     anoixto = 0;
     anameneStasi(Math.max(anamoni(), (P.anamoniKare - 1) * teleytaioMs));   // το ένα πέρασε ήδη
   }

@@ -72,7 +72,7 @@ test('γρήγορο μηχάνημα: καμία αλλαγή ανάλυσης,
   assert.deepEqual([m.klimaka, m.ctx.klimakaKinisis], [1, undefined]);
 });
 
-test('διαστήματα εναλλάξ σύντομα και μεγάλα (καθυστερημένα requestAnimationFrame): ίδια απόφαση με τον μέσο όρο τους', () => {
+test('διαστήματα εναλλάξ σύντομα και μεγάλα (μηχάνημα που εναλλάσσει γρήγορο και αργό καρέ): ίδια απόφαση με τον μέσο όρο τους', () => {
   const trexe = (n, kostos) => { const a = K.analysiKinisis(), eide = [1]; for (let i = 0; i < n; i++) { a.kare(i % 2 ? 2 * kostos(a.klimaka) - 16 : 16, a.klimaka); if (a.klimaka !== eide.at(-1)) eide.push(a.klimaka); } return eide; };
   assert.deepEqual(trexe(60, k => 500 * k * k), [1, 0.66, 0.5], 'pixel');
   assert.deepEqual(trexe(60, () => 500), [1, 0.66, 1], 'τρίγωνα');

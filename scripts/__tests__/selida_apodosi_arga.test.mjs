@@ -82,16 +82,18 @@ test('μηχάνημα που το βαραίνουν τα pixel: η ανάλυ�
     await s.stathero('#v3');
     await s.trexe('return __v3.omalaEtoima();');
     await iremia3D(s);
-    await s.trexe('window.__argoAnaPixel = 500;');   // 1 → 500 ms, 0,66 → 218 ms, 0,5 → 125 ms
+    await s.trexe('window.__argoAnaPixel = 500; window.__kare = [];');   // 1 → 500 ms, 0,66 → 218 ms, 0,5 → 125 ms
     const [x, y] = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width * 0.5, b.top + b.height * 0.6];`);
     const pontiki = (type, i, buttons) => s.cdp('Input.dispatchMouseEvent', { type, x: x + 60 * Math.sin(i / 5), y, button: 'left', buttons, clickCount: 1 });
     await pontiki('mousePressed', 0, 1);
     const analyseis = new Set();
     for (let i = 1; i <= 80 && !analyseis.has(0.5); i++) { await pontiki('mouseMoved', i, 1); analyseis.add((await s.trexe(FAINETAI))[2]); }
     // κάθε καρέ: ms ως το επόμενο requestAnimationFrame, ελαφριά ή πλήρης, ανάλυση
-    const kare = await s.trexe('return __kare.slice(-60);'), seira = kare.slice(1).map((k, i) => `${k[0] - kare[i][0]}${kare[i][1]}${kare[i][2]}`).join(' ');
+    const kare = await s.trexe('return __kare;'), seira = kare.slice(1).map((k, i) => `${k[0] - kare[i][0]}${kare[i][1]}${kare[i][2]}`).join(' ');
     t.diagnostic(`καρέ: ${seira}`);
     assert.deepEqual([...analyseis], [1, 0.66, 0.5], seira);
+    const prwto = kare.findIndex(k => k[1] === 'ε');
+    assert.ok(prwto > 0 && prwto <= 8, `ελαφριά από το καρέ ${prwto}: ${seira}`);
     await pontiki('mouseReleased', 0, 0);
     await s.perimene(`(() => { ${FAINETAI} })().join() === 'true,true,1'`, 'στη στάση: πλήρης εικόνα και ανάλυση', 20_000);
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
