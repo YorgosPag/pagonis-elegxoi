@@ -44,7 +44,7 @@ test('πολύ αργό μηχάνημα: κουφώματα και ακμές �
       const r = __v3.eswteriko.renderer, megethos = r.setSize, sxediase = r.render;   // καθαρός καμβάς = άλλαξε μέγεθος και δεν ξανασχεδιάστηκε
       r.setSize = function (...x) { window.__katharos = true; return megethos.apply(this, x); };
       r.render = function (...x) { if (!r.getRenderTarget()) window.__katharos = false; return sxediase.apply(this, x); };
-      window.__argoMs = 150; window.__kare = [];`);
+      window.__argoMs = 150; window.__argoAnaPixel = 60; window.__kare = [];`);
     const [x, y] = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width * 0.4, b.top + b.height * 0.6];`);
     const pontiki = (type, i, buttons) => s.cdp('Input.dispatchMouseEvent', { type, x: x + 9 * i, y: y + 2 * i, button: 'left', buttons, clickCount: 1 });
     const gyrise = async (apo, eos) => { for (let i = apo; i <= eos; i++) await pontiki('mouseMoved', i, 1); };
