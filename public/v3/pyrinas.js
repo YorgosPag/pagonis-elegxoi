@@ -62,6 +62,7 @@ import { FONTO_KAMVA } from './fonto_kamva.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
+import { seiraFortosis } from './seira_fortosis.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
 import { deixeStoixeia } from './syndesmos_stoixeiou.js';
 import { deixeAkinito, diavaseSyndesmoAkinitou } from './syndesmos_akinitou.js';
@@ -157,7 +158,7 @@ export function dimiourgia(canvas, r = {}) {
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
   let ekkremei = false, katastrafike = false, raf = 0, teleytaioKare = 0;
   // 3D-ΕΛΑΦ-01: ο σφυγμός (πρώτο rAF μετά από καρέ που δεν ζήτησε άλλο) λέει στο apodosi.js πόσο κράτησε το καρέ και πότε αρχίζει παύση
-  let rafSfygmou = 0, stiKatagrafi = false, neoMegethos = false;
+  let protoKare = false, rafSfygmou = 0, stiKatagrafi = false, neoMegethos = false;
   const sfygmos = t => { rafSfygmou = 0; if (!katastrafike) ctx.apodosi?.sfygmos?.(t); };
   ctx.perimeneiKare = () => ekkremei || rafSfygmou !== 0;
   // το three.js μηδενίζει το info.render σε ΚΑΘΕ render, και ένα καρέ έχει πολλά περάσματα (ταυτότητα, σκιές, τομή, μοντέλο, επικαλύψεις):
@@ -182,6 +183,7 @@ export function dimiourgia(canvas, r = {}) {
       renderer.render(scene, ctx.camera);
       renderer.autoClear = true;
     } finally { olokliro(); }   // ο μικρός χάρτης, οι ακμές και η τομή διαβάζουν ολόκληρη τη γεωμετρία
+    if (!protoKare && kinisi && [...ctx.FL.values()].some(x => x.kat && x.group.visible)) { protoKare = true; performance.mark('anoigma:πρώτο καρέ με κτίριο'); }
     ctx.gemisma.metaModelou(renderer);   // ΤΟΜΗ-ISO-01: περίγραμμα και γέμισμα ανοιχτών, πάνω στο μοντέλο
     for (const f of ctx.metaSxediasi) f(renderer);
     const { calls, triangles } = renderer.info.render;
@@ -440,7 +442,8 @@ export function dimiourgia(canvas, r = {}) {
     if (!ctx.prwtiEstiasi && !ctx.oria().isEmpty()) { ctx.prwtiEstiasi = true; ctx.ploigisi.estiasi(r.arxikiKateythynsi ?? 'iso', false); kadro = thesiKadrou(); }
     if (leipoun.length) ev.emit('katastasi', leipoun.length === 1 ? 'Φόρτωση ορόφου…' : `Φόρτωση ${leipoun.length} ορόφων…`);
     try {
-      await Promise.all(v.map(fortoseOrofo));
+      await Promise.all(seiraFortosis(v, ctx.orofos, SEIRA).map(fortoseOrofo));
+      if (leipoun.length) performance.mark(`anoigma:φορτώθηκαν όλα όσα φαίνονται (${v.length})`);
       if (my === gyros) ev.emit('katastasi', '');
     } catch (e) {
       if (katastrafike) return;

@@ -21,10 +21,22 @@ export async function aposympiese({ sha, gz, json }) {
   for (let i = 0; i < s.length; i++) t[i] = s.charCodeAt(i);
   const roi = new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip')));
   if (json) return { sha, json: await roi.text() };
-  const u = new Uint8Array(await roi.arrayBuffer());
-  return { sha, u, get b64() { let k = ''; for (let i = 0; i < u.length; i += 0x8000) k += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(k); } };
+  return meB64({ sha, u: new Uint8Array(await roi.arrayBuffer()) });
+}
+const meB64 = ({ sha, u }) => ({ sha, u, get b64() { let k = ''; for (let i = 0; i < u.length; i += 0x8000) k += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(k); } });
+
+// Ο worker (paketa_nima.js) έρχεται μόνο όπου υπάρχει: όχι στο node και όχι στην εκκίνηση της σελίδας.
+let nima;
+const paketa = () => (typeof Worker === 'function' ? (nima ??= import('./paketa_nima.js').catch(() => null)) : null);
+/** Ονομασμένες στιγμές για το ?xronoi=1 (xronoi_anoigmatos.js). */
+const stigmi = o => { globalThis.performance?.mark?.(`anoigma:${o}`); };
+/** Κείμενο της βάσης {sha, b64} (παλιά κλειδιά) → {sha, u, b64}, έξω από το νήμα της σελίδας όπου γίνεται. */
+export async function diavasePalio(keimeno) {
+  const x = await (await paketa())?.apokodikopoiise(keimeno);
+  return x?.u ? meB64(x) : x ?? JSON.parse(keimeno);
 }
 
+const kb = n => `${Math.round(n / 1024)} KB`;
 const xartes = new WeakMap();   // βάση → έργο → Promise του χάρτη: ευρετήριο και όροφοι μιας ανοιχτής σελίδας είναι πάντα από το ίδιο ανέβασμα
 
 /**
@@ -43,12 +55,21 @@ export async function diavaseKleidi({ db, ref, get, ergo }, kleidi, { freskos = 
     if (!m.has(ergo)) m.set(ergo, neos().catch(e => { m.delete(ergo); throw e; }));
     xartis = await m.get(ergo);
   }
-  if (!xartis) { const k = await keimeno(kleidi); return k === null ? null : { palio: k }; }
+  if (!xartis) {
+    stigmi(`πακέτο ${kleidi}: ζητήθηκε από τη βάση, παλιό κλειδί χωρίς χάρτη`);
+    const k = await keimeno(kleidi);
+    if (k !== null) stigmi(`πακέτο ${kleidi}: ήρθε, ${kb(k.length)}`);
+    return k === null ? null : { palio: k };
+  }
   const x = Object.hasOwn(xartis.kleidia, kleidi) ? xartis.kleidia[kleidi] : null;
   if (!x) return null;
+  stigmi(`πακέτο ${kleidi}: ζητήθηκε από τη βάση`);
   const k = await keimeno(`${KOMMATIA}/${x.p}`);
   if (k === null) throw new Error('βγήκε νεότερο μοντέλο 3D· κάνε ανανέωση της σελίδας');
-  const d = JSON.parse(k);
+  stigmi(`πακέτο ${kleidi}: ήρθε, ${kb(k.length)}`);
+  const d = await (await paketa())?.apokodikopoiise(k) ?? JSON.parse(k);
   if (d.sha !== x.s) throw new Error(`το «${kleidi}» του μοντέλου 3D δεν ταιριάζει με το αποτύπωμά του (sha256)`);
-  return aposympiese(d);
+  const ap = d.u ? meB64(d) : d.gz ? await aposympiese(d) : d;
+  stigmi(`πακέτο ${kleidi}: αποκωδικοποιήθηκε`);
+  return ap;
 }
