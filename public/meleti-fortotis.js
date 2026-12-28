@@ -186,6 +186,7 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       });
       // ο επιλογέας στήνεται με τη σύνδεση, όχι μόνο μετά από επιτυχή φόρτωση μελέτης· έτσι δουλεύει και σε
       // ακίνητο χωρίς ανεβασμένη μελέτη (◀ ▶ ή λίστα μένουν διαθέσιμα πάνω στο μήνυμα σφάλματος).
+      import('./xronos_syndesi.js').then(m => m.metraXrono(db, ergo, xristis)).catch(() => {});   // ADR-0043
       stisePloigisi({ db, xristis, ergo, akinito }).catch(e => console.warn('επιλογέας ακινήτου:', e));
       diavaseMeleti(db, xristis, ergo, akinito, kleidi).then(json => {
         krypse();

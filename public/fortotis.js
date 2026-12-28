@@ -173,6 +173,17 @@ function parousia(db, xristis) {
   dilose({ fb, ergo, xristis, sfalma }).catch(sfalma);
 }
 
+/**
+ * Χρόνος μελών (ADR-0043): μετρά τον ορατό χρόνο του χρήστη (xronos/<έργο>/<uid>) και δίνει στο «Ομάδα» πότε μπήκε κάθε μέλος
+ * και πόση ώρα έμεινε (ELEGXOI3D.xronos). Χωρίς τους κανόνες της βάσης δεν γράφεται και δεν φαίνεται τίποτα.
+ */
+function xronosMelon(db, xristis) {
+  import('./xronos_syndesi.js').then(m => {
+    window.ELEGXOI3D.xronos = m.paroxosXronou(db, ergo);
+    return m.metraXrono(db, ergo, xristis);
+  }).catch(() => {});
+}
+
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
 async function fortose3d(evretirio) {
   let d;
@@ -218,6 +229,7 @@ async function fortose(db, xristis) {
     const E = await xekina(apotelesma.val(), xristis, await mitroo);
     try { episkepsi(db, xristis, E?.ekdosi?.v); } catch (e) { console.warn('«Είδε την έκδοση»:', e?.message || e); }
     try { parousia(db, xristis); } catch (e) { console.warn('«Συνδεδεμένος τώρα»:', e?.message || e); }
+    xronosMelon(db, xristis);
   } catch (e) {
     console.error(e);
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });
