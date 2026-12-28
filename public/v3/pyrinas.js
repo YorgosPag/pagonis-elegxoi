@@ -61,6 +61,7 @@ import { fosAeras3d } from './fos_aeras_3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
 import { deixeStoixeia } from './syndesmos_stoixeiou.js';
 import { krataStoixeia } from './filtro_stoixeion.js';
+import { TELEIOMENO, euretirioSelidas } from './selides_3d.js';
 
 const XROMATA = { fonto: FONTO_KAMVA, poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
@@ -82,6 +83,7 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   provoli ('orthografiki' | 'prooptiki'): η κάμερα στο άνοιγμα (V3-ΠΡΟΕΠ-01)· «Πάνω», «3D» και ο κύβος την κρατούν
  *   tomiArxiki ('anotato' | 'orofos'): η οριζόντια τομή στο άνοιγμα, στο ανώτατο του κτιρίου ή στο ύψος τομής του ορόφου (ΤΟΜ-ΜΑΧ-01, tomes.js)
  *   fortosiKonta (προαιρετικό): async id → bytes του «κοντινού» GLB κουφωμάτων ορόφου (3D-ΚΟΥΦ-01, koufomata3d.js· ο όροφος το δηλώνει με koufomata_konta.sha256)
+ *   selida ('teleiomeno' | 'kataskevi'): ποιες ομάδες επιπέδων δείχνει (selides_3d.js)
  *   krata (προαιρετικό): στοιχείο → μένει; Όσα δεν μένουν φεύγουν από τον όροφο στη φόρτωση (3D-ΚΑΤ-01, filtro_stoixeion.js)
  *   fantasmata (true): αχνές πίσω ακμές των ορόφων από πάνω (3D-ΟΡΟΦ-01, fantasmata.js)
  *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
@@ -101,7 +103,7 @@ export function ypologismosNdc(canvas, clientX, clientY) {
 }
 export function dimiourgia(canvas, r = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') throw new TypeError('dimiourgia(canvas, …): χρειάζεται canvas');
-  const idx = r.euretirio;
+  const idx = euretirioSelidas(r.euretirio, r.selida ?? TELEIOMENO);   // 3D-ΚΑΤ-01: χωρίς ό,τι ανήκει σε άλλη σελίδα, άρα ούτε κατεβαίνει
   if (!idx || !Array.isArray(idx.orofoi) || !idx.orofoi.length) throw new TypeError('dimiourgia: λείπει το ευρετήριο ορόφων');
   if (typeof r.fortosi !== 'function') throw new TypeError('dimiourgia: λείπει η συνάρτηση φόρτωσης ορόφου (fortosi)');
   if (XAMENO_CONTEXT.has(canvas)) throw new TypeError('dimiourgia: ο canvas έχασε το WebGL context του (καταστράφηκε viewer αφού είχε φύγει από τη σελίδα) — χρειάζεται νέος canvas');

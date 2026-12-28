@@ -36,6 +36,8 @@ test('σελίδα κατασκευής: ένας όροφος, μόνο φέρ�
     assert.deepEqual(await s.trexe(`return __s.v3.stoixeia('0').map(f => f.n);`), ['ΚΟΛΩΝΑ_00_0', 'ΚΟΛΩΝΑ_05_0', 'ΚΟΛΩΝΑ_50_0', 'ΚΟΛΩΝΑ_55_0', 'ΠΛΑΚΑ_0'], 'ούτε κούφωμα, ούτε μάρμαρο, ούτε το άλλο κτίριο');
     t.diagnostic(`EIKONA ${(await s.cdp('Page.captureScreenshot', { format: 'webp', quality: 45 })).data}`);
 
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#skini button')].filter(b => b.getClientRects().length && !b.innerText.trim() && !b.querySelector('svg')).map(b => b.title || b.className);`), [], 'κουμπί χωρίς όνομα και χωρίς εικονίδιο');
+
     await pata('deixe', 'skyrodema');
     assert.deepEqual(await orata(), ['ΦΕΡΩΝ']);
     await pata('deixe', 'kaloupi');

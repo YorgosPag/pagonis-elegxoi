@@ -6,6 +6,7 @@ import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/13.5.0
 import { ERGO_ID, stoixeiaXristi } from './arxeia.js';
 import { ekdosiKodika } from './ekdosi.js';
 import { kelyfos } from './kelyfos.js';
+import { mnimi } from './mnimi-selidas.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
 
@@ -34,7 +35,7 @@ async function fortose(db, xristis) {
   if (!idx?.orofoi?.length) return;
   document.body.dataset.provoli = 'kataskevi';   // πριν από τον προβολέα: ο καμβάς θέλει μέγεθος
   const { selidaKataskevis } = await import('./kataskevi.js');   // το three.js κατεβαίνει μόνο όταν υπάρχει μοντέλο
-  selidaKataskevis(document, { idx, pigi: piges.pigi, search: location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
+  selidaKataskevis(document, { mnimi, idx, pigi: piges.pigi, search: location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
 }
 
 function stiseKelyfos(auth, xristis) {

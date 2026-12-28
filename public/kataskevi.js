@@ -3,8 +3,10 @@
 import {
   EMFANISEIS, KALOUPIA, arxikosOrofos, euretirioKtiriou, krataKataskevis, ktiriaModelou, orofoiKataskevis,
 } from './kataskevi-koina.js';
+import { grammiErgaleion } from './v3/grammi_ergaleion.js';
 import { idioKtirio } from './v3/idio_ktirio.js';
 import { dimiourgia } from './v3/index.js';
+import { KATASKEVI } from './v3/selides_3d.js';
 import { omadaEpipedou } from './v3/taxinomisi_epipedon.js';
 
 export const MINIMATA = Object.freeze({
@@ -12,8 +14,8 @@ export const MINIMATA = Object.freeze({
   xorisForea: 'Δεν βρέθηκε φέρων οργανισμός αυτού του κτιρίου σε αυτόν τον όροφο.',
 });
 
-/** doc: το έγγραφο με τα στοιχεία της kataskevi.html · idx: το ευρετήριο της βάσης · pigi(id) → {sha, b64} · allaxe(search): νέα διεύθυνση. */
-export function selidaKataskevis(doc, { idx, pigi, search = '', allaxe = () => {} }) {
+/** doc: το έγγραφο με τα στοιχεία της kataskevi.html · idx: το ευρετήριο της βάσης · pigi(id) → {sha, b64} · allaxe(search): νέα διεύθυνση · mnimi: localStorage. */
+export function selidaKataskevis(doc, { idx, pigi, search = '', allaxe = () => {}, mnimi = null }) {
   const $ = id => doc.getElementById(id), win = doc.defaultView, q = new URLSearchParams(search);
   const ktiria = ktiriaModelou(idx), lipseis = new Map();
   const fortosi = id => {
@@ -77,7 +79,7 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', allaxe = () => {
     orofoi = orofoiKataskevis(e);
     orofos = arxikosOrofos(orofoi, orofos);
     deixeStoixeio(null);
-    const neos = dimiourgia($('v3'), { euretirio: e, fortosi, krata: krataKataskevis(ktiria, ktirio), arxikaEpipeda: {}, orofos, leitourgia: 'one', xromata, xromatismos: 'layer', provoli: 'prooptiki' });
+    const neos = dimiourgia($('v3'), { euretirio: e, fortosi, selida: KATASKEVI, krata: krataKataskevis(ktiria, ktirio), arxikaEpipeda: {}, orofos, leitourgia: 'one', xromata, xromatismos: 'layer', provoli: 'prooptiki' });
     v3 = neos;
     neos.on('katastasi', m => { if (neos === v3) { $('minima').textContent = m || ''; $('minima').hidden = !m; } });
     neos.on('fantasma', p => { if (neos === v3 && orofoi.some(o => o.id === String(p?.orofos))) deixeOrofo(String(p.orofos)); });
@@ -101,5 +103,7 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', allaxe = () => {
   koumpia('ktirio', ktiria.map(k => [k, `Κτίριο ${k}`]), ktirio, k => { if (k !== ktirio) { ktirio = k; patimeno('ktirio', k); stiseProvolea(); } });
   koumpia('deixe', Object.entries(EMFANISEIS).map(([k, e]) => [k, e.etiketa]), deixe, k => { valeEmfanisi(k); deixeOrofo(orofos); });
   win.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema());
-  return { etoimo: stiseProvolea(), get v3() { return v3; } };
+  const etoimo = stiseProvolea();
+  grammiErgaleion(doc, { popover: false, paleta: false, mnimi });   // τα εικονίδια των κουμπιών του προβολέα, όπως στη σελίδα ελέγχων
+  return { etoimo, get v3() { return v3; } };
 }

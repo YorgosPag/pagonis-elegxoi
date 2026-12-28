@@ -184,7 +184,7 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
         }
         assert.ok(h.pdf.r <= platos && h.pdf.l >= h.karteles.at(-1).r, `${lab}: το PDF μετά τις καρτέλες, μέσα στην οθόνη`);
       }
-      assert.deepEqual([a, b].map(h => h.karteles.map(k => k.trexousa)), [['page', null, null, null, null, null], [null, 'page', null, null, null, null]]);
+      assert.deepEqual([a, b].map(h => h.karteles.map(k => k.trexousa)), [['page', null, null, null, null, null, null], [null, null, 'page', null, null, null, null]]);
       assert.equal(a.onoma === 'none', platos <= 480, `${lab}: όνομα έργου (${a.onoma})`);
     }
     // sticky: μετά από κύλιση η πρώτη γραμμή μένει πάνω

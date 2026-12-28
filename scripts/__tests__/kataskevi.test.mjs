@@ -24,11 +24,13 @@ test('τελειωμένο κτίριο: χωρίς τα πακέτα και τ�
   assert.equal(JSON.stringify(idx), prin, 'το αρχικό δεν αλλάζει');
   assert.deepEqual(ids(e), ['0', '1', 'hm']);
   assert.deepEqual(e.synoda.map(s => s.paketo), ['hm']);
-  assert.deepEqual(Object.keys(e.layers), ['ΦΕΡΩΝ', 'ΚΟΥΦΩΜΑΤΑ', 'ΣΚΑΛΕΣ', HM]);
+  assert.deepEqual([...new Set(e.materials.map(m => m.layer))], ['ΦΕΡΩΝ', 'ΚΟΥΦΩΜΑΤΑ', 'ΣΚΑΛΕΣ', HM]);
+  assert.equal(e.layers, idx.layers, 'τα χρώματα: το ίδιο αντικείμενο με της σελίδας');
+  assert.equal(euretirioSelidas(e, TELEIOMENO), e, 'χωρίς καλούπια δεν αλλάζει τίποτα');
   assert.deepEqual([e.xoroi, e.koufomata, e.pigi], [idx.xoroi, idx.koufomata, idx.pigi]);
   // χωρίς δηλωμένα πακέτα: το έδαφος μένει συνοδό· επίπεδο καλουπιού μέσα στο αρχείο ορόφου δεν μένει χωρίς κουμπί
   const palio = euretirioSelidas({ orofoi: [{ id: '0' }, { id: 'ed' }], layers: { [KAL('T1')]: '#000' }, materials: [{ layer: KAL('T1') }] }, TELEIOMENO);
-  assert.deepEqual([ids(palio), palio.synoda.map(s => s.paketo), palio.materials.length], [['0', 'ed'], ['ed'], 1]);
+  assert.deepEqual([ids(palio), palio.synoda, palio.materials.length], [['0', 'ed'], undefined, 1]);
   assert.equal(euretirioSelidas(null, TELEIOMENO), null);
 });
 
@@ -79,6 +81,6 @@ test('φίλτρο γεωμετρίας: μένουν τα τρίγωνα όσω
   assert.ok(!a.geometry.getAttribute('normal'));
 });
 
-test('οι δύο σελίδες του τελειωμένου κτιρίου περνούν από τον πίνακα', () => {
-  for (const f of ['fortotis.js', 'meleti-fortotis.js']) assert.match(readFileSync(new URL(`../../public/${f}`, import.meta.url), 'utf8'), /euretirioSelidas\([^;]*TELEIOMENO\)/, f);
+test('προβολέας χωρίς ρύθμιση = τελειωμένο κτίριο, άρα κάθε σελίδα με 3D περνά από τον πίνακα', () => {
+  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /const idx = euretirioSelidas\(r\.euretirio, r\.selida \?\? TELEIOMENO\);/);
 });
