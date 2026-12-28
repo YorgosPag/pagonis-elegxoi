@@ -8,7 +8,6 @@ import { kleistesOmades, omades, omadesAna, OMADES_ANA, plithos, ypoomades } fro
 import { pdfFyllou } from './leptomereies-pdf.js';
 import { keimenoKokkinon, parathyroListas } from './leptomereies-plirofories.js';
 import { katastasiFyllou } from './leptomereies-simansi.js';
-import { pliroforiesFyllou } from './leptomereies-stoixeia.js';
 import { ENTOLES_SXEDION, grammi, lexiko, simataKataskevis, st } from './sxedia.js';
 import { tisKataskevis } from './sxedia-koina.js';
 import { syndesmosFyllou } from './v3/syndesmos_kataskevis.js';
@@ -254,6 +253,5 @@ export const SELIDA_LEPTOMEREION = Object.freeze({
   kleidi: 'leptomereies', titlos: 'Λεπτομέρειες', dika: tisKataskevis, lista: listaLeptomereion, titlosSxediou: titlosLeptomereias,
   lipsi: { onoma: onomaPdf, typos: 'application/pdf', bytes: (img, f) => pdfFyllou(img, f.mm) },
   entoles: Object.freeze(ENTOLES_SXEDION.map(x => Object.freeze({ ...x, ...DIKES_LEXEIS[x.id] }))),
-  plirofories: pliroforiesFyllou,
   mazi: (skini, { ergo, ...o }) => fyllaMazi(skini, { ...o, koumpia: (doc, s) => sto3d(doc, s, ergo) }),
 });
