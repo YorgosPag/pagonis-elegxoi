@@ -9,7 +9,7 @@ export const OMADES_DIKTYON = Object.freeze({
 
 /** Κατάληξη πεδίου → μονάδα. Η μεγαλύτερη κατάληξη πρώτη. */
 const KATALIKSEIS = Object.freeze([
-  ['_moires', '°'], ['_l_s', 'l/s'], ['_m_s', 'm/s'], ['_kVA', 'kVA'], ['_pct', '%'], ['_mm2', 'χιλ²'], ['_mm', 'χιλ.'], ['_cm', 'εκ.'], ['_m3', 'μ³'], ['_m2', 'μ²'],
+  ['_moires', '°'], ['_l_s', 'l/s'], ['_l_min', 'l/min'], ['_l_h', 'l/h'], ['_kPa', 'kPa'], ['_C', '°C'], ['_m_s', 'm/s'], ['_kVA', 'kVA'], ['_pct', '%'], ['_mm2', 'χιλ²'], ['_mm', 'χιλ.'], ['_cm', 'εκ.'], ['_m3', 'μ³'], ['_m2', 'μ²'],
   ['_mA', 'mA'], ['_lm', 'lm'], ['_lx', 'lx'], ['_m', 'μ.'], ['_W', 'W'], ['_A', 'A'], ['_K', 'K'],
 ]);
 
@@ -43,6 +43,9 @@ export const IDIOTITES_DIKTYON = Object.freeze({
   // ύδρευση
   Ypsos_apo_dapedo_m: ['Ύψος από το δάπεδο'], Exypiretei_kai: ['Εξυπηρετεί και'], Monosi_mm: ['Πάχος μόνωσης'], D_me_monosi_mm: ['Διάμετρος με τη μόνωση'],
   Metrites: ['Μετρητές'], Exodoi: ['Έξοδοι συλλέκτη'], Diametros_m: ['Διάμετρος'], Ekroi_asfalistikis: ['Εκροή ασφαλιστικής βαλβίδας'],
+  // θέρμανση και ενδοδαπέδια
+  Fyllo: ['Φύλλο'], Vima_cm: ['Βήμα'], Thermokrasia_prosagogis_C: ['Θερμοκρασία προσαγωγής'], Thermokrasia_epistrofis_C: ['Θερμοκρασία επιστροφής'], Thermokrasia_dapedou_C: ['Θερμοκρασία δαπέδου'],
+  Paroxi_l_min: ['Παροχή'], Paroxi_l_h: ['Παροχή'], Ptosi_piesis_kPa: ['Πτώση πίεσης'], Isxys_apolleion_W: ['Ισχύς απωλειών'], Ypsos_podion_m: ['Ύψος ποδιών'],
   // στάθμες
   Ano_akro_m: ['Στάθμη πάνω άκρου'], Kato_akro_m: ['Στάθμη κάτω άκρου'], Pythmenas_ananti_m: ['Πυθμένας ανάντη'], Pythmenas_katanti_m: ['Πυθμένας κατάντη'],
   Pythmenas_apolyto_m: ['Απόλυτη στάθμη πυθμένα'], Pythmenas_montelou_m: ['Στάθμη πυθμένα στο μοντέλο'], Stathmi_ano_m: ['Πάνω στάθμη'], Stathmi_pano_m: ['Πάνω στάθμη'],

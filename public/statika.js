@@ -276,7 +276,6 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe, f
   const apotelesma = st(doc, 'p', 'sk-apotelesma'), periexomeno = st(doc, 'div');
   apotelesma.setAttribute('role', 'status');
   const denVrethike = st(doc, 'p', 'sk-proeidopoiisi', 'Το μέλος του συνδέσμου δεν υπάρχει σε αυτά τα στατικά. Ο σύνδεσμος βγήκε από άλλη έκδοση του μοντέλου.');
-  denVrethike.setAttribute('role', 'alert');
   denVrethike.hidden = true;
 
   function orofos(stathmi, meli, anoixto) {
@@ -333,6 +332,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe, f
     // Χωρίς μέλος με αυτό το όνομα δεν δείχνει άλλο στη θέση του: η γραμμή θα έμοιαζε με απάντηση
     const l = onoma === null ? tou : tou.filter(m => m.melos === onoma);
     denVrethike.hidden = l.length > 0;
+    denVrethike.setAttribute('role', l.length ? 'none' : 'alert');
     if (!l.length) return 0;
     F = filtra.filtraApo(FILTRA, '', yparxoun);   // φίλτρο της διεύθυνσης δεν κρύβει ό,τι ζήτησε ο σύνδεσμος
     pedio.value = '';
