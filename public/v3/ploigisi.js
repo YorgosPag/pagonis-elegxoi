@@ -3,6 +3,7 @@
 // Μετακίνηση (δεξί κουμπί / δύο δάχτυλα) και ζουμ προς τον δείκτη: OrbitControls του three.js, με απόσβεση.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { seBox3 } from './koutia_thesis.js';
 import { PROEPILOGES_ZOUM, seiraZoum } from './seira_zoum.js';
 import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos, opsiMePerithoria } from './kamera.js';
 
@@ -358,7 +359,8 @@ export function ploigisi(ctx) {
     api: {
       pano: () => estiasi('pano'),
       iso: () => estiasi('iso'),
-      estiasi: () => estiasi('tora'),
+      /** Όλο το ορατό με την ίδια γωνία, ή το kouti [x0, y0, z0, x1, y1, z1] (3D-ΚΑΤ-03)· amesa: χωρίς κίνηση. */
+      estiasi: ({ kouti, amesa = false } = {}) => estiasi('tora', !amesa, kouti ? seBox3(kouti) : null),
       apo: dir => apoKateythynsi(dir),
       /** Παράθυρο ζουμ: rect = {x0, y0, x1, y1} σε clientX / clientY. */
       zoomParathyro: (rect, amesa = false) => zoomParathyro(rect, amesa),
