@@ -18,6 +18,8 @@ import { fantastiko, sha } from './prometriseis_fantastika.mjs';
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const ana = p => readFileSync(join(REPO, p), 'utf8');
 const me = f => { const r = fantastiko(); f(r); return r; };
+
+test('το «πλευρών» δεν είναι ποσό', () => assert.deepEqual(lathiSximatos(me(r => { r.grammes[0].kanonas = 'Άθροισμα πλευρών.'; })), []));
 const G = (r, onoma) => r.grammes.find(g => g.onoma === onoma);
 
 test('σχήμα: δεκτό το φανταστικό αρχείο, και κάθε κατάσταση έχει λέξη', () => {
@@ -43,6 +45,7 @@ for (const [onoma, f, re] of [
   ['πεδίο τιμής', r => { r.grammes[0].timi = 80; }, /άγνωστο πεδίο: timi/],
   ['πεδίο προμηθευτή', r => { r.promitheftis = 'x'; }, /άγνωστο πεδίο: promitheftis/],
   ['ποσό μέσα σε κείμενο', r => { r.grammes[4].logos = 'περίπου 80 €/m³'; }, /ποσό ή προσφορά μέσα σε κείμενο/],
+  ['ποσό με λέξη', r => { r.grammes[4].logos = 'περίπου 80 ευρώ'; }, /ποσό ή προσφορά μέσα σε κείμενο/],
   ['προσφορά μέσα σε παραδοχή', r => { r.paradoxes.fyra.pigi = 'Προσφορά 12'; }, /ποσό ή προσφορά μέσα σε κείμενο/],
   ['παλιά έκδοση σχήματος', r => { r.ekdosi_sximatos = 0; }, /περίμενα 1, βρήκα 0/],
 ]) test(`έλεγχος: ${onoma} → απορρίπτεται`, () => assert.match(lathiSximatos(me(f)).join('\n'), re));
