@@ -14,7 +14,7 @@ const SIMAIA = 'const NEO = true;';
 const LIB = '/elegxoi3d_three-0.170.0.js';
 // Modules της κάτοψης που φορτώνει η σελίδα από την αρχή (καρφίτσες, θέματα, πέρασμα, διάταξη…): κανένα δεν φέρνει 3D.
 // Οτιδήποτε άλλο του /v3/ πριν ζητηθεί το 3D = αποτυχία (απόφαση συντονιστή, PR τεστ σελίδας).
-const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
+const KATOPSI = new Set(['anazitisi_epipedon', 'ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
   'oratotita_karfitson', 'diaxoristis', 'filtro_thematon', 'omades_karfitson', 'perasma_katopsis', 'themata_bcf', 'karfitses',
   'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon',
   // ΚΑΤ-ΒΟΡ-IFC: ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
@@ -59,7 +59,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou', 'ypsos_orofou'];
+const DEDOMENA_KATOPSIS = ['anazitisi_epipedon', 'dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou', 'ypsos_orofou'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {
