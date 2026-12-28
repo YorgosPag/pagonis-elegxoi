@@ -276,6 +276,33 @@
         }
       }
     },
+    "xronos": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true && auth.uid == $uid && newData.exists()",
+          ".validate": "newData.hasChildren(['m', 't', 'eisodos', 'episkepsi', 'synolo']) && ((!data.exists() && newData.child('eisodos').val() == now && newData.child('episkepsi').val() == 0 && newData.child('synolo').val() == 0) || (data.exists() && newData.child('eisodos').val() == now && now - data.child('t').val() >= 1795000 && newData.child('episkepsi').val() == 0 && newData.child('synolo').val() == data.child('synolo').val()) || (data.exists() && newData.child('eisodos').val() == data.child('eisodos').val() && newData.child('synolo').val() - data.child('synolo').val() >= 1 && newData.child('synolo').val() - data.child('synolo').val() <= 300 && (newData.child('synolo').val() - data.child('synolo').val()) * 1000 <= now - data.child('t').val() + 5000 && newData.child('episkepsi').val() - data.child('episkepsi').val() == newData.child('synolo').val() - data.child('synolo').val()))",
+          "m": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+          },
+          "t": {
+            ".validate": "newData.val() == now"
+          },
+          "eisodos": {
+            ".validate": "newData.isNumber() && newData.val() <= now"
+          },
+          "episkepsi": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 == 0"
+          },
+          "synolo": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 == 0"
+          },
+          "$allo": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "themata_ar": {
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
