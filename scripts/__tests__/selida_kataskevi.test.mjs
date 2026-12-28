@@ -71,7 +71,7 @@ test('σελίδα κατασκευής: ένας όροφος, μόνο φέρ�
 
 test('σύνδεσμος προς στοιχείο: ένα αρχείο ορόφου όταν λέει πού είναι, αλλιώς το ψάχνει και σε άλλο κτίριο και όροφο', EPILOGES, async () => {
   const { vasi } = fantastikoMontelo('dokimi'), allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
-  const kolona = GID('1', 8), xylo = GID('kal_T1_0', 0), kamia = GID('x', 0);   // κολόνα του T2 στον 1ο, ξύλο του T1 στο ισόγειο, στοιχείο που δεν υπάρχει
+  const kolona = GID('1', 9), xylo = GID('kal_T1_0', 0), kamia = GID('x', 0);   // κολόνα του T2 στον 1ο, ξύλο του T1 στο ισόγειο, στοιχείο που δεν υπάρχει
   for (const [query, gid, perimeno, arxeia] of [
     ['?ergo=dokimi&ktirio=T2&orofos=1', kolona, ['T2', '1', [kolona]], ['1', 'index']],
     ['?ergo=dokimi', kolona, ['T2', '1', [kolona]], ['0', '1', 'index', 'kal_T1_0', 'kal_T2_0']],

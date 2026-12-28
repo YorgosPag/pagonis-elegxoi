@@ -4,7 +4,7 @@
 import { ontotites } from './ifc_xoroi.mjs';
 
 const SXESEIS = new Set(['IFCBUILDING', 'IFCRELCONTAINEDINSPATIALSTRUCTURE', 'IFCRELAGGREGATES', 'IFCRELNESTS']);
-const VATHOS = 30;
+const VIMATA = 30;
 
 /** @param {Buffer} bytes IFC2X3 ή IFC4 → Map(GlobalId στοιχείου → όνομα του IfcBuilding)· στοιχείο εκτός κτιρίου (οικόπεδο) λείπει. */
 export function ktiriaIfc(bytes) {
@@ -18,7 +18,7 @@ export function ktiriaIfc(bytes) {
   }
   const tou = new Map();
   for (const id of pano.keys()) {
-    for (let g = id, n = 0; g !== undefined && n < VATHOS; g = pano.get(g), n++) if (ktirio.has(g)) { tou.set(id, ktirio.get(g)); break; }
+    for (let g = id, n = 0; g !== undefined && n < VIMATA; g = pano.get(g), n++) if (ktirio.has(g)) { tou.set(id, ktirio.get(g)); break; }
   }
   const ap = new Map();
   for (const [id, { o }] of ontotites(s, num => tou.has(num))) if (o[0]?.k) ap.set(o[0].k, tou.get(id));
