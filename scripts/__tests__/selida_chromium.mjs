@@ -11,8 +11,10 @@ import { arxeioGia } from '../v3_dokimi.mjs';
 const TYPOI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 const ypnos = ms => new Promise(r => setTimeout(r, ms));
 
-/** Chromium του υπολογιστή: CHROME_BIN, ms-playwright, ή ο εγκατεστημένος Chrome. null αν δεν υπάρχει. */
+/** Chromium: CHROME_BIN, ms-playwright, ή ο εγκατεστημένος Chrome. null αν δεν υπάρχει, και σε υπολογιστή γραφείου: τα τεστ με
+ *  browser τρέχουν μόνο στο CI (κανόνας του Γιώργου). Ρητή εξαίρεση για έναν υπολογιστή: SELIDA_TOPIKA=1. */
 export function vresChromium() {
+  if (!process.env.CI && process.env.SELIDA_TOPIKA !== '1') return null;
   const pw = process.platform === 'win32' ? join(process.env.LOCALAPPDATA || '', 'ms-playwright') : join(homedir(), '.cache/ms-playwright');
   const apoPw = existsSync(pw)
     ? readdirSync(pw).filter(f => /^chromium-\d+$/.test(f)).sort().reverse()
@@ -32,6 +34,24 @@ const PSEYTIKA = {
     export const push = r => r + '/-pseytiko'; export const onDisconnect = () => ({ remove: async () => {} });
     export const get = async p => { const r = await fetch('/__vasi/' + p); const v = await r.json(); return { exists: () => v !== null, val: () => v }; };`,
 };
+
+// Φύλακας: ξεχωριστή διεργασία που ζει όσο το τεστ. Όταν το τεστ τελειώσει, πέσει ή κοπεί (και με βίαιο τερματισμό, όπου κανένα
+// finally δεν τρέχει), κλείνει ο σωλήνας της και σβήνει τον browser και τον φάκελό του. Επανάληψη, γιατί στα Windows ο Chrome κρατά
+// για λίγο τα αρχεία. «ok» στον σωλήνα = ο browser έκλεισε ήδη, άρα δεν αγγίζει το pid.
+const FYLAKAS = `const { spawnSync } = require('node:child_process'), { rmSync } = require('node:fs'), [pid, profil] = process.argv.slice(1);
+  let k = ''; process.stdin.on('data', d => { k += d; }); process.stdin.on('error', () => {});
+  process.stdin.on('close', () => {
+    if (!k.includes('ok')) {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/PID', pid, '/T', '/F'], { stdio: 'ignore', timeout: 15000, windowsHide: true });
+      else try { process.kill(-Number(pid), 'SIGKILL'); } catch {}
+    }
+    try { rmSync(profil, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); } catch {}
+  });`;
+export function fylakas(pid, profil) {
+  const f = spawn(process.execPath, ['-e', FYLAKAS, String(pid), profil], { stdio: ['pipe', 'ignore', 'ignore'], detached: true, windowsHide: true });
+  f.unref(); f.stdin.unref?.(); f.stdin.on('error', () => {}); f.on('error', () => {});
+  return { ekleise: () => f.stdin.end('ok') };
+}
 
 /** Server 127.0.0.1: public/ + η «βάση». allagi(διαδρομή, κείμενο) → κείμενο: αλλαγή αρχείου μόνο για το τεστ. */
 async function server(publicRiza, vasi, allagi) {
@@ -65,6 +85,7 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', poiot
     '--do-not-de-elevate',   // Windows, τερματικό διαχειριστή: αλλιώς ξαναξεκινά ως άλλη διεργασία και ξεφεύγει από το kleise()
     '--disable-background-networking', '--disable-extensions', `--window-size=${platos},${ypsos}`, ...orismata,
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore', detached: process.platform !== 'win32' });
+  const fyl = fylakas(ch.pid, profil);
   let ws = null;
   // Κ-102: ό,τι άνοιξε κλείνει, με όλο το δέντρο του και μόνο το δικό του
   const kleise = async () => {
@@ -76,6 +97,7 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', poiot
       else try { process.kill(-ch.pid, 'SIGKILL'); } catch { /* έκλεισε μόνο του */ }
       await Promise.race([telos, ypnos(10_000)]);
     }
+    if (ch.exitCode !== null || ch.signalCode !== null) fyl.ekleise();   // αλλιώς ο φύλακας ξαναδοκιμάζει όταν τελειώσει το τεστ
     // στα Windows τα αρχεία ελευθερώνονται λίγο μετά το κλείσιμο· προσωρινός φάκελος που έμεινε δεν κρύβει το αποτέλεσμα του τεστ
     for (let i = 0; i < 25; i++) {
       try { rmSync(profil, { recursive: true, force: true }); return; } catch { await ypnos(200); }
