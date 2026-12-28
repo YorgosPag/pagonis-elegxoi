@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KLEIDI_PIGIS } from '../public/montela_piges.js';
 import { KLEIDI_FOS_AERA, MELETES, elegxosEkdosisFosAera, enoseGiaAnevasma } from '../public/v3/fos_aeras.js';
+import { einaiDesmevmeno } from './diafora_montelou.mjs';
 import { seiresKtirion, stoixeiaGlb } from './ifc_ktiria.mjs';
 import { ARXEIA_FOS_AERA, INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
 
@@ -117,7 +118,7 @@ export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria
   const glb = new Set(arxeiaMontelou(fakelos).filter(a => a !== INDEX_MONTELOU));
   const orofoi = ix.orofoi.map(o => {
     const id = String(o?.id ?? '');
-    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || id === KLEIDI_PIGIS || id === KLEIDI_FOS_AERA || id.startsWith('ylika_') || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
+    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || id === KLEIDI_PIGIS || id === KLEIDI_FOS_AERA || id.startsWith('ylika_') || einaiDesmevmeno(id) || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
     const arxeio = `montelo_3d_${id}.glb`;
     if (!glb.delete(arxeio)) throw new Error(`λείπει το ${arxeio} (όροφος του ${INDEX_MONTELOU})`);
     const bytes = readFileSync(join(fakelos, arxeio));

@@ -1,10 +1,11 @@
 // Κοινά του v3 για τα δεδομένα GLB (χωρίς three.js, δοκιμάζονται στο node): bytes από τη μορφή της βάσης, sha256 και τα
 // features (extras) ενός GLB. Τα χρησιμοποιούν ο pyrinas.js (όροφοι, χώροι) και η σελίδα μελέτης (meleti3d_selida.js).
 
-/** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array ή {sha, b64} (σχήμα της βάσης /montela). */
+/** Δεδομένα ορόφου → bytes. Δέχεται ArrayBuffer, Uint8Array, {sha, b64} (σχήμα της βάσης /montela) ή {sha, u} (αποσυμπιεσμένα, gz_vasis.js). */
 export async function seBytes(d) {
   if (d instanceof ArrayBuffer) return { u: new Uint8Array(d), sha: null };
   if (ArrayBuffer.isView(d)) return { u: new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)), sha: null };
+  if (d?.u instanceof Uint8Array) return { u: d.u, sha: d.sha || null };
   if (d && typeof d.b64 === 'string') {
     const s = atob(d.b64), u = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);

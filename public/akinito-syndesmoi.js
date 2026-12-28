@@ -6,6 +6,7 @@
 // και αυτή η σελίδα δεν τα διαβάζει (ADR-0002). Μόνο μέθοδοι DOM, ποτέ innerHTML.
 // Πρότυπο: WAI-ARIA APG «Menu Button» με συνδέσμους, άρα Ctrl+κλικ και «άνοιγμα σε νέα καρτέλα» δουλεύουν όπως παντού.
 import { epomenos } from './menou.js';
+import { apoGz } from './gz_vasis.js';
 import { pigesMontelou } from './montela_piges.js';
 import { featuresGlb, seBytes, sha256hex } from './v3/bytes_glb.js';
 import { PARAM_KARTELA } from './v3/epipeda_meletis.js';
@@ -84,9 +85,10 @@ export function epilogesAkinitou(ergo, kodikos, eidos, d) {
 /** Τι έχει το 3D του έργου: οι χώροι του, από το δικό τους GLB. Αποτυχία → { montelo: true, xoroi: null }, δηλαδή «δεν ξέρουμε». */
 export async function diavaseDiathesima({ db, ref, get, ergo }) {
   try {
-    const s = await get(ref(db, `montela/${ergo}/${KLEIDI_XORON}`));
-    if (!s.exists()) return { montelo: (await pigesMontelou({ db, ref, get, ergo }).ktiria()).ktiria !== null, xoroi: [] };
-    const { u, sha } = await seBytes(JSON.parse(s.val()));
+    const diavase = async k => { const s = await get(ref(db, `montela/${ergo}/${k}`)); return s.exists() ? s.val() : null; };
+    const gz = await apoGz(diavase, KLEIDI_XORON), k = gz ? null : await diavase(KLEIDI_XORON);
+    if (!gz && k === null) return { montelo: (await pigesMontelou({ db, ref, get, ergo }).ktiria()).ktiria !== null, xoroi: [] };
+    const { u, sha } = await seBytes(gz ?? JSON.parse(k));
     if (await sha256hex(u) !== sha) throw new Error('οι χώροι δεν ήρθαν ακέραιοι (sha256)');
     return { montelo: true, xoroi: featuresGlb(u) };
   } catch (e) {

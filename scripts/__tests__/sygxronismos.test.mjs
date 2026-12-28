@@ -35,15 +35,17 @@ if (existsSync(join(D, 'kollimeno_' + entoli.replace(':', '_')))) {            /
 }
 if (existsSync(join(D, 'xalasmeno'))) { console.error('Error: network timeout'); process.exit(1); }
 const vasi = join(D, 'vasi' + String(diadromi).replaceAll('/', '_') + '.json');
-if (entoli === 'database:set') copyFileSync(arxeio, vasi);
+const [, goneas, kleidi] = /^(.*)_(.*)\\.json$/.exec(vasi) ?? [];
+if (entoli === 'database:set' && existsSync(goneas + '.json')) writeFileSync(goneas + '.json', JSON.stringify({ ...JSON.parse(readFileSync(goneas + '.json', 'utf8')), [kleidi]: JSON.parse(readFileSync(arxeio, 'utf8')) }));
+else if (entoli === 'database:set') copyFileSync(arxeio, vasi);
 if (entoli === 'database:update') {
   const o = { ...(existsSync(vasi) ? JSON.parse(readFileSync(vasi, 'utf8')) : {}), ...JSON.parse(readFileSync(arxeio, 'utf8')) };
   writeFileSync(vasi, JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null))));
 }
 if (entoli === 'database:get') {
-  const kato = process.argv[process.argv.indexOf('--output') + 1], [, pano, paidi] = /^(.*)_(.*)\\.json$/.exec(vasi);
+  const kato = process.argv[process.argv.indexOf('--output') + 1];
   if (existsSync(vasi)) copyFileSync(vasi, kato);                              // αλλιώς παιδί μιας εγγραφής, ή null
-  else writeFileSync(kato, JSON.stringify(existsSync(pano + '.json') ? JSON.parse(readFileSync(pano + '.json', 'utf8'))[paidi] ?? null : null));
+  else writeFileSync(kato, JSON.stringify(existsSync(goneas + '.json') ? JSON.parse(readFileSync(goneas + '.json', 'utf8'))[kleidi] ?? null : null));
 }
 `;
 
@@ -75,7 +77,7 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
+  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'gz_vasis.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
   for (const a of ['fos_aeras.js', 'idio_ktirio.js', 'syndesmos_stoixeiou.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
@@ -129,7 +131,7 @@ function stisimo(xronoi = {}) {
       if (!existsSync(f)) return [];
       const k = readFileSync(f, 'utf8').trim().split('\n');
       rmSync(f);
-      return k.map(x => x.trim());
+      return miaMontelou(k.map(x => x.trim()));
     },
     k: () => JSON.parse(readFileSync(p('.katastasi/dokimi.json'), 'utf8')),
     allaxeK(o) { writeFileSync(p('.katastasi/dokimi.json'), JSON.stringify({ ...t.k(), ...o })); },
@@ -158,7 +160,16 @@ const sxediaKliseis = (...fylla) => {
   const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, SX_INDEX = [IX, KL, `database:update ${S}`, KL, IX];
   return { SX: [...SX_INDEX, ...fylla.map(x => `database:get ${S}/${x}`)], SX_INDEX };
 };
-const MON = ['database:set /montela/dokimi', 'database:get /montela/dokimi'];
+const MON = ['ανέβασμα και έλεγχος /montela/dokimi'];
+/** Οι κλήσεις ενός ολόκληρου ανεβάσματος μοντέλου ως μία: από την ανάγνωση των αποτυπωμάτων ως την εγγραφή τους μετά τον έλεγχο (diafora_montelou.test.mjs). */
+function miaMontelou(kliseis) {
+  const A = '/montela/dokimi/apotypomata', o = [];
+  for (let i = 0; i < kliseis.length; i++) {
+    const telos = kliseis[i] === `database:get ${A}` ? kliseis.indexOf(`database:set ${A}`, i) : -1;
+    if (telos > i && kliseis.slice(i, telos).every(x => x.includes('/montela/dokimi')) && kliseis.slice(i, telos).some(x => /^database:(set|update) \/montela\/dokimi$/.test(x))) { o.push(MON[0]); i = telos; } else o.push(kliseis[i]);
+  }
+  return o;
+}
 
 /** Οι διεργασίες του κολλημένου firebase έκλεισαν; (έως 5'' για το λειτουργικό) */
 async function ekleisan(t) {
