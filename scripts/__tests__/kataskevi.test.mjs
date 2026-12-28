@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import './v3_three.mjs';
 import { STADIA, STADIO, einaiDiakosmitiko, fainetaiDiakosmitiko } from '../../public/kataskevi-diakosmitika.js';
+import { epilegmenoiOrofoi, meTonOrofo, timiOrofon } from '../../public/kataskevi-orofoi.js';
 import { agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, koutiKtiriou, krataKaiMetra, krataKataskevis, ktirioPaketou, mikraEpipeda, orofoiKataskevis, xromaKataskevis } from '../../public/kataskevi-koina.js';
 import { KATASKEVI, SELIDES_OMADON, TELEIOMENO, euretirioSelidas } from '../../public/v3/selides_3d.js';
 import { LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
@@ -80,9 +81,21 @@ test('κάδρο: ο όροφος χωρίς καλούπι παίρνει το 
   assert.notDeepEqual(idx.orofoi[1].bbox, e.orofoi[1].bbox, 'το κοινό ευρετήριο δεν αλλάζει');
 });
 
+test('πολλοί όροφοι: διεύθυνση, κλικ που προσθέτει ή βγάζει, ένας μένει πάντα', () => {
+  const l = ['-1', '0', '1', 'st'].map(id => ({ id }));
+  assert.deepEqual(['1', '1,-1', 'ola', '1,x', '', null, 'x'].map(t => epilegmenoiOrofoi(l, t).join()), ['1', '-1,1', '-1,0,1,st', '1', '', '', '']);
+  assert.deepEqual([[], ['1', '0'], ['st', '1', '0', '-1']].map(ids => timiOrofon(l, ids)), [null, '0,1', 'ola']);
+  assert.equal(timiOrofon(l.slice(0, 1), ['-1']), '-1', 'κτίριο με έναν όροφο: όχι «ola»');
+  assert.deepEqual([['0', '1'], ['0,1', '0'], ['0', '0'], ['-1,0,1', 'st'], ['ola', '0']].map(([t, id]) => meTonOrofo(l, t, id)), ['0,1', '1', '0', 'ola', '-1,1,st']);
+  assert.deepEqual([arxikosOrofos(l, 'st,0'), arxikosOrofos(l, '0,1,2'), arxikosOrofos(l, '-1,0,1,st'), arxikosOrofos(l, '7,8')], ['0,st', '0,1', 'ola', '-1'], 'όσοι υπάρχουν, αλλιώς ο πρώτος');
+  const pano = { ...xorisKaloupi(idx, 'T1'), synoda: idx.synoda.filter(s => s.paketo !== 'kal_T1_0').map(s => (s.paketo === 'kal_T2_0' ? { ...s, me: ['1'] } : s)) };
+  assert.equal(arxikoKtirio(pano, null, '0,1'), 'T2', 'το κτίριο με καλούπι σε έναν από τους ζητούμενους');
+});
+
 test('όλο το κτίριο: μόνο όταν ζητηθεί, κάδρο με όλους τους ορόφους πάνω στο κτίριο, μικρά κομμάτια του καλουπιού', () => {
   const e = euretirioKtiriou(idx, 'T2'), l = orofoiKataskevis(e), k = e.orofoi[2].bbox;
   assert.deepEqual([arxikosOrofos(l, 'ola'), arxikosOrofos(l, null), arxikosOrofos(l.slice(0, 1), 'ola'), arxikoKtirio(idx, null, 'ola')], ['ola', '0', '0', 'T1']);
+  assert.deepEqual(koutiKtiriou(e, ['1']), idx.orofoi[1].bbox, 'μόνο οι όροφοι που φαίνονται');
   assert.deepEqual(koutiKtiriou(e), [k[0], Math.min(...e.orofoi.map(o => o.bbox[1])), k[2], k[3], idx.orofoi[1].bbox[4], k[5]]);
   const xoris = euretirioKtiriou(xorisKaloupi(idx, 'T1'), 'T1');
   assert.deepEqual([koutiKtiriou(xoris)[0], koutiKtiriou(xoris)[3]], [idx.orofoi[0].bbox[0], idx.orofoi[0].bbox[3]], 'χωρίς καλούπι: ό,τι λέει το ευρετήριο');

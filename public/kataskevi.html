@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>3D Κατασκευής</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@300;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@300;600;700&display=swap" rel="stylesheet" media="print" id="grammata">
 <link rel="stylesheet" href="koino.css">
 <link rel="stylesheet" href="fortotis.css">
 <link rel="stylesheet" href="kataskevi.css">
@@ -15,7 +15,8 @@
 <body data-provoli="keno">
 <section id="eisodos" aria-labelledby="eisodos-titlos">
 <h2 id="eisodos-titlos">3D Κατασκευής</h2>
-<p id="eisodos-minima" role="status">Φόρτωση…</p>
+<p id="eisodos-minima" role="status">Φορτώνει…</p>
+<progress id="eisodos-proodos" max="4" value="0" aria-label="Πρόοδος φόρτωσης"></progress>
 <button id="syndesi" class="k-btn" type="button" hidden>Σύνδεση με Google</button>
 <button id="exodos-othonis" class="k-btn" type="button" hidden>Αποσύνδεση</button>
 </section>
@@ -40,6 +41,7 @@
 <div id="skini">
 <canvas id="v3" tabindex="0" aria-label="Μοντέλο 3D: φέρων οργανισμός και καλούπια"></canvas>
 <p id="minima" role="status" hidden></p>
+<progress id="proodos" max="1" value="0" aria-label="Πρόοδος φόρτωσης" hidden></progress>
 </div>
 <section id="ylika" aria-label="Υλικά ανά συνεργείο" hidden></section>
 </div>

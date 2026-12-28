@@ -35,7 +35,7 @@ export const xorisKaloupi = (idx, k) => ({ ...idx, orofoi: idx.orofoi.filter(o =
 export const GID = (id, i) => `0${id}_${i}`.padEnd(22, 'Z');
 
 /** metallika: κτίρια με δεύτερο πακέτο καλουπιού στο ισόγειο. diakosmitika: κτίρια με διακοσμητικά, ένα πακέτο σοβά και ένα σκελετού ανά όροφο. → { idx, vasi }: το ευρετήριο, και η «βάση» του έργου με όλα τα αρχεία. */
-export function fantastikoMontelo(ergo = 'dokimi', { metallika = [], diakosmitika = [] } = {}) {
+export function fantastikoMontelo(ergo = 'dokimi', { metallika = [], diakosmitika = [], tritos = false } = {}) {
   const vasi = {}, orofoi = [], materials = [...OROFOU];
   const vale = (id, onoma, stathmes, st, y) => {
     const b = glb(st.map((o, i) => ({ gid: GID(id, i), ...o })), y), sha = createHash('sha256').update(b).digest('hex');
@@ -46,6 +46,7 @@ export function fantastikoMontelo(ergo = 'dokimi', { metallika = [], diakosmitik
   };
   vale('0', 'Ισόγειο', { L: 0, tomi: 1 }, orofos(0), OROFOU);
   vale('1', '1ος όροφος', { L: 3, tomi: 4 }, orofos(3), OROFOU);
+  if (tritos) vale('2', '2ος όροφος', { L: 6, tomi: 7 }, orofos(6), OROFOU);
   for (const k of ['T1', 'T2']) vale(`kal_${k}_0`, `Καλούπια ${k}`, {}, ...kaloupi(k));
   for (const k of metallika) { vale(`kal_${k}_0_m`, `Καλούπια ${k} μεταλλικά`, {}, ...kaloupi(k, METALLIKA)); orofoi.at(-1).ekdoxi = 'metallika'; }
   const synodaD = diakosmitika.flatMap(k => ['0', '1'].flatMap(o => [['diak', ['ΣΟΒΑΣ']], ['diak_sk', ['ΣΚΕΛΕΤΟΣ', 'ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ', 'ΑΓΚΥΡΙΑ']]].map(([p, eidi]) => {

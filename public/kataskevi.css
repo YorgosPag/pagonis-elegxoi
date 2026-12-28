@@ -52,6 +52,8 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 #v3:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 #palia{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
 #minima{position:absolute;left:50%;top:var(--sp-3);z-index:2;transform:translateX(-50%);margin:0;padding:var(--sp-3);max-width:90%;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md)}
+#proodos{position:absolute;left:0;top:0;z-index:2;width:100%;height:4px;accent-color:var(--sky)}
+#eisodos-proodos{width:min(260px,60vw);accent-color:var(--sky)}
 #stoixeio{flex:none;max-height:30vh;overflow:auto;padding:var(--sp-2) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
 #stoixeio h2{margin:0;font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head);overflow-wrap:anywhere}
 #stoixeio p{margin:var(--sp-1) 0}

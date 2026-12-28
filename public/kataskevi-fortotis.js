@@ -20,11 +20,20 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   $('eisodos-minima').textContent = keimeno;
   $('syndesi').hidden = !mporeiSyndesi;
   $('exodos-othonis').hidden = !mporeiExodo;
+  $('eisodos-proodos').hidden = true;   // μήνυμα που περιμένει τον χρήστη: δεν φορτώνει τίποτα
+}
+const VIMATA = ['σύνδεση', 'κατάλογος του μοντέλου', 'προγράμματα του 3D', 'στήσιμο του 3D'];
+/** Τι φορτώνει τώρα (1 ως 4). Περιμένει να ζωγραφιστεί: το επόμενο βήμα μπορεί να κρατήσει τη σελίδα για ώρα, και θα έμενε το προηγούμενο. */
+async function vima(n) {
+  deixe(`Φορτώνει: ${VIMATA[n - 1]} (${n} από ${VIMATA.length})…`);
+  $('eisodos-proodos').hidden = false;
+  $('eisodos-proodos').value = n;
+  await new Promise(r => { setTimeout(r, 250); requestAnimationFrame(() => setTimeout(r)); });   // σε κρυμμένη καρτέλα δεν ζωγραφίζεται τίποτα
 }
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 
 async function fortose(db, xristis) {
-  deixe('Φόρτωση του μοντέλου…');
+  await vima(2);
   const piges = pigesMontelou({ db, ref, get, ergo });
   let idx;
   try { idx = await piges.index(); } catch (e) {
@@ -32,11 +41,13 @@ async function fortose(db, xristis) {
     deixe(arneitai(e) ? `Δεν έχεις πρόσβαση σε αυτό το έργο (${xristis.email}).` : 'Η φόρτωση απέτυχε. Δοκίμασε ανανέωση.', { mporeiExodo: true });
     return;
   }
-  $('eisodos').hidden = true;
-  if (!idx?.orofoi?.length) return;
+  if (!idx?.orofoi?.length) { $('eisodos').hidden = true; return; }
+  await vima(3);
   document.body.dataset.provoli = 'kataskevi';   // πριν από τον προβολέα: ο καμβάς θέλει μέγεθος
   const { selidaKataskevis } = await import('./kataskevi.js');   // το three.js κατεβαίνει μόνο όταν υπάρχει μοντέλο
+  await vima(4);
   selidaKataskevis(document, { mnimi, idx, pigi: piges.pigi, dedomena: dedomena3d({ fortosi: piges.dedomena3d }), search: location.search, hash: location.hash, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
+  $('eisodos').hidden = true;   // από εδώ και πέρα την πρόοδο τη γράφει η ίδια η σελίδα, πάνω στο 3D
 }
 
 function stiseKelyfos(auth, xristis) {
@@ -51,7 +62,9 @@ function stiseKelyfos(auth, xristis) {
 }
 
 async function arxi() {
+  $('grammata').media = 'all';   // η σελίδα δεν περιμένει τα γράμματα της Google για να φανεί
   if (!ERGO_ID.test(ergo)) { deixe('Μη έγκυρο όνομα έργου στον σύνδεσμο.'); return; }
+  await vima(1);
   const apantisi = await fetch('/__/firebase/init.json');
   if (!apantisi.ok) throw new Error(`init.json ${apantisi.status}`);
   const app = initializeApp(await apantisi.json());
