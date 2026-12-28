@@ -9,6 +9,7 @@ import { dedomena3d } from './v3/dedomena3d.js';
 import { katagrapse, paroxos } from './episkepseis.js';
 import { dilose, paroxos as paroxosParousias } from './parousia.js';
 import { pigesMontelou } from './montela_piges.js';
+import { meProxeiro } from './proxeiro_piges.js';
 import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
 import { PROEPILOGI } from './proepilogi.js';
 import { mnimi } from './mnimi-selidas.js';
@@ -91,11 +92,14 @@ async function diavaseMitroo(db) {
 const LIB_3D = 'elegxoi3d_three-0.170.0.js';
 // ΜΕΛ-3D: οι πηγές του μοντέλου (index, όροφοι) από το κοινό montela_piges.js, ίδιο με τη σελίδα μελέτης.
 
+/** Το μοντέλο και, αν υπάρχει, το πρόχειρο πάνω του (ADR-0044). */
+const pigesMeProxeiro = db => meProxeiro(pigesMontelou({ db, ref, get, ergo }), { db, ref, get, ergo });
+
 /** Πριν από το X.trexe(): η σελίδα διαβάζει το ELEGXOI3D.lib όταν ξεκινά. */
 function orise3d(db) {
   const X3 = window.ELEGXOI3D = window.ELEGXOI3D || {};
   X3.lib = LIB_3D;
-  X3.pigi = id => pigesMontelou({ db, ref, get, ergo }).pigi(id);   // {sha, b64}
+  X3.pigi = id => pigesMeProxeiro(db).pigi(id);   // {sha, b64}
   // ΣΥΓ-Δ: δεδομένα 3D από το IFC (index + ιδιότητες ανά όροφο), /dedomena3d/<έργο>/{index, orofoi/<όροφος>}·
   // ΣΥΓ-09: και ids = αποτέλεσμα του ελέγχου IDS.
   // → {sha, json} ή null όταν λείπουν (η σελίδα δείχνει «δεν υπάρχουν ιδιότητες IFC»). Τον έλεγχο sha256 τον κάνει το v3/dedomena3d.js.
@@ -204,7 +208,7 @@ async function fortose(db, xristis) {
   deixe('Φόρτωση δεδομένων…');
   let apotelesma;
   // όσα δεν εξαρτώνται από τα δεδομένα ζητούνται μαζί τους, όχι μετά από αυτά· η βάση απαντά με τη σειρά, άρα δεν τα καθυστερούν
-  const dedomena = get(ref(db, `erga/${ergo}`)), mitroo = diavaseMitroo(db), evretirio = pigesMontelou({ db, ref, get, ergo }).index();
+  const dedomena = get(ref(db, `erga/${ergo}`)), mitroo = diavaseMitroo(db), evretirio = pigesMeProxeiro(db).index();
   for (const x of [mitroo, evretirio]) x.catch(() => {});   // αν πέσουν τα δεδομένα δεν τα περιμένει κανείς· αλλιώς το σφάλμα το χειρίζεται όποιος τα περιμένει
   import('./proetoimasia_3d.js').then(m => m.proetoimase(location.search)).catch(() => {});
   try {

@@ -7,12 +7,14 @@ import * as THREE from 'three';
 import { kanonikaKampylon } from './akmes.js';
 import { stoKleisto } from './arthroseis.js';
 import { efarmoseOmali, eisodosOmalis } from './omali_efarmogi.js';
+import { XROMATA_ALLAGON } from './xromata_allagon.js';
 
 const PLATOS_MAX = 2048;
 export const KANALI = { kryfo: 0, epilogi: 1, perasma: 2, xroma: 3 };
 /** Πόσα χρώματα κανόνων χωρά η παλέτα του shader (ΣΥΓ-02· kanones_xromatos.js). */
 export const PALETA_KANONON = 16;
 const PALETA_VASIS = 16;   // χρώματα βάσης (xromata_opseon.js)
+const PRIN_APO_ALLAGES = PALETA_KANONON + PALETA_VASIS;   // 33… = χρώμα αλλαγής του προχείρου (proxeiro_3d.js), πάνω από τη βάση και κάτω από τον κανόνα
 /** Χρώμα του φωτισμού στο πέρασμα (άλλο από της επιλογής, και πιο απαλό: μείξη 0,35 αντί 0,72). */
 export const XROMA_PERASMATOS = { value: new THREE.Color('#38b6ff') };
 
@@ -27,6 +29,7 @@ export class KatastasiStoixeion {
     this.tex.generateMipmaps = false;
     this.tex.needsUpdate = true;
     this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) }, uVasi: { value: Array.from({ length: PALETA_VASIS }, () => new THREE.Color()) }, uVasiOn: { value: 0 } };
+    this.allagi = null;   // στοιχείο → θέση στα XROMATA_ALLAGON, ή κανένα (null)
     this.vasi = null;   // στοιχείο → θέση στην uVasi, ή κανένα (null)
     this.ekdosiEpilogis = 0;   // αλλάζει μόνο με την επιλογή (πέρασμα ταυτότητας, akmes_id.js: το επιλεγμένο φινίρισμα φαίνεται και από μακριά)
     this.ekdosiKryfon = 0;   // αλλάζει μόνο με τα κρυφά (σκιές, realistiki.js)· όχι με επιλογή ή πέρασμα του ποντικιού
@@ -51,7 +54,7 @@ export class KatastasiStoixeion {
   xroma(id) { const v = id >= 0 && id < this.n ? this.data[id * 4 + KANALI.xroma] : 0; return v > PALETA_KANONON ? 0 : v; }
   valeXroma(id, thesi) {
     if (id < 0 || id >= this.n) return;
-    const v = Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_KANONON ? thesi : this.vasi?.[id] ? PALETA_KANONON + this.vasi[id] : 0;   // χωρίς κανόνα: το χρώμα βάσης
+    const v = Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_KANONON ? thesi : this.allagi?.[id] ? PRIN_APO_ALLAGES + this.allagi[id] : this.vasi?.[id] ? PALETA_KANONON + this.vasi[id] : 0;   // χωρίς κανόνα: το χρώμα βάσης
     if (this.data[id * 4 + KANALI.xroma] === v) return;
     this.data[id * 4 + KANALI.xroma] = v;
     this.tex.needsUpdate = true;
@@ -61,6 +64,13 @@ export class KatastasiStoixeion {
   valeVasi(id, thesi) {
     if (id < 0 || id >= this.n) return;
     (this.vasi ??= new Uint8Array(this.n))[id] = Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_VASIS ? thesi : 0;
+    this.valeXroma(id, this.xroma(id));
+  }
+
+  /** Χρώμα αλλαγής (ADR-0044): 0 = κανένα, 1…3 = θέση στα XROMATA_ALLAGON. */
+  valeAllagi(id, thesi) {
+    if (id < 0 || id >= this.n) return;
+    (this.allagi ??= new Uint8Array(this.n))[id] = Number.isInteger(thesi) && thesi > 0 && thesi <= XROMATA_ALLAGON.length ? thesi : 0;
     this.valeXroma(id, this.xroma(id));
   }
 
@@ -136,11 +146,12 @@ export function simeiaKosmou(pigi) {
   return { thesi, fid, deiktes: o.geometry.index ? o.geometry.index.array : Uint32Array.from({ length: n }, (_, i) => i) };
 }
 
+const ALLAGES = { value: XROMATA_ALLAGON.map(x => new THREE.Color(x)) };   // κοινό σε όλους τους ορόφους
 const VERTEX_DIL = 'attribute float fid;\nflat varying highp int vFid;\n';
-const FRAGMENT_DIL = `uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uPaleta[${PALETA_KANONON}];\nuniform vec3 uVasi[${PALETA_VASIS}];\nuniform float uVasiOn;\nuniform vec3 uEpil;\nuniform vec3 uPer;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n`;
+const FRAGMENT_DIL = `uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uPaleta[${PALETA_KANONON}];\nuniform vec3 uVasi[${PALETA_VASIS}];\nuniform float uVasiOn;\nuniform vec3 uAllages[${XROMATA_ALLAGON.length}];\nuniform vec3 uEpil;\nuniform vec3 uPer;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n`;
 // ΣΥΓ-02: χρώμα κανόνα (κανάλι A, θέση 1…16 στην παλέτα) στη θέση του χρώματος του επιπέδου / υλικού. Όχι στις ακμές (μένουν
 // μελάνι) ούτε στο X-ray των κρυφών· στις «Γραμμές» το στοιχείο με κανόνα μένει χρωματιστό αντί για χαρτί (όπως το Navisworks).
-const XROMA_KANONA = '\n\tif (v3vasi > 0 && uVasiOn > 0.5 && uXarti.w < 0.5) diffuseColor.rgb = uVasi[v3vasi - 1];\n\tint v3xr = int(v3kat.a * 255.0 + 0.5);\n\tif (v3xr > 0) diffuseColor.rgb = uPaleta[v3xr - 1];';
+const XROMA_KANONA = `\n\tif (v3vasi > 0 && uVasiOn > 0.5 && uXarti.w < 0.5 && v3vasi <= ${PALETA_VASIS}) diffuseColor.rgb = uVasi[v3vasi - 1];\n\tif (v3vasi > ${PALETA_VASIS}) diffuseColor.rgb = uAllages[v3vasi - ${PALETA_VASIS + 1}];\n\tint v3xr = int(v3kat.a * 255.0 + 0.5);\n\tif (v3xr > 0) diffuseColor.rgb = uPaleta[v3xr - 1];`;
 
 // ΟΨ-ΧΡΩΜ-01: το χρώμα βάσης φεύγει από το κανάλι A μόλις διαβαστεί. Για ό,τι ρωτά «έχει κανόνα;» (γραμμές, δίκτυα) δεν είναι κανόνας.
 const ORIO_VASIS = '0.0647';   // ανάμεσα στο 16/255 και στο 17/255
@@ -221,7 +232,7 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
   const id = idAkmon || { uniforms: null, vertexDil: '', vertex: '', fragmentDil: '', fragment: '' };
   const meXroma = !uPx && !monoKryfa;
   yliko.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, katastasi.uniforms, { uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia }, systima && { uSystima: systima }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
+    Object.assign(sh.uniforms, katastasi.uniforms, { uAllages: ALLAGES, uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia }, systima && { uSystima: systima }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
     if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + id.vertexDil + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${id.vertex}${AKMES_VERTEX}`);   // το βάθος της ακμής ΠΡΙΝ από τη μετατόπιση
     if (systima) sh.vertexShader = SYSTIMA_VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSys = sys;');
@@ -229,7 +240,7 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
     sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
       .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}${XROMA_VASIS}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (systima ? SYSTIMA_FRAGMENT : '') + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : '') + (meXroma ? XROMA_KANONA : ''))
-      .replace('#include <opaque_fragment>', `\tif (uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
+      .replace('#include <opaque_fragment>', `\tif (${meXroma ? `v3vasi <= ${PALETA_VASIS} && ` : ''}uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
       .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35 * v3kat.b);\n#include <premultiplied_alpha_fragment>');
   };
   yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes2' : ''}${idAkmon ? '-id' : ''}${systima ? '-sys' : ''}${lod ? '-lod' : ''}`;

@@ -123,7 +123,8 @@ function selida(egg, eikona, [W, H], pedia) {
 
 export function exagogiOpsis(ctx) {
   const { canvas, THREE, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
-  const onoma = katalixi => `opsi_3d_${new Date().toLocaleString('sv').slice(0, 16).replace(' ', '_').replace(':', '')}.${katalixi}`;
+  const meProxeiro = () => { const k = ctx.proxeiro?.api?.katastasi(); return !!k && !k.prin && !k.apetyxe; };   // ADR-0044: το λέει και το αρχείο
+  const onoma = katalixi => `opsi_3d_${meProxeiro() ? 'PROXEIRO_' : ''}${new Date().toLocaleString('sv').slice(0, 16).replace(' ', '_').replace(':', '')}.${katalixi}`;
 
   /** Η εξαγωγή βγαίνει με όλες τις ακμές, όποια «Ποιότητα 3D» κι αν έχει η οθόνη. */
   async function meOla(f) {
@@ -147,7 +148,7 @@ export function exagogiOpsis(ctx) {
     const cam = ctx.camera, prooptiki = !!cam.isPerspectiveCamera, kateythynsi = cam.getWorldDirection(new THREE.Vector3());
     const oratoYpsos = prooptiki ? 0 : (cam.top - cam.bottom) / cam.zoom;
     const fo = ctx.flo(ctx.orofos), pos = { one: 'μόνο', upto: 'ως και', all: 'όλοι οι όροφοι, τρέχων' }[ctx.leitourgia];
-    const koina = { titlos: ctx.r.titlos || egg.title || 'Μοντέλο κτιρίου', ypotitlos: `Όροφος: ${pos} ${fo?.onoma || ctx.orofos}` };
+    const koina = { titlos: `${meProxeiro() ? 'ΠΡΟΧΕΙΡΟ. ' : ''}${ctx.r.titlos || egg.title || 'Μοντέλο κτιρίου'}`, ypotitlos: `Όροφος: ${pos} ${fo?.onoma || ctx.orofos}` };
     const ekdosi = await apotypomaMontelou(ctx.idx.orofoi);
     await eikona.decode();
     const pediaGia = ypsosMm => pediaPinakidas({ ...koina, ekdosi, imerominia: new Date().toLocaleDateString('sv'), ...provoliKaiKlimaka({ prooptiki, kateythynsi, oratoYpsos, ypsosMm }) });
