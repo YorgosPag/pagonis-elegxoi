@@ -11,7 +11,8 @@
 import { KLEISIMO_MS } from './leptomereies-plirofories.js';
 import { rizaSvg, viewBoxSvg } from './sxedia-koina.js';
 import { st } from './sxedia.js';
-import { einaiGlobalId, ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
+import { syndesmosFyllou } from './v3/syndesmos_kataskevis.js';
+import { einaiGlobalId } from './v3/syndesmos_stoixeiou.js';
 import { ypodeixi } from './v3/ypodeixi.js';
 
 const ORIO_KEIMENOY = 160;
@@ -160,12 +161,13 @@ const DEN_YPARXEI_3D = 'Αυτό το κομμάτι δεν υπάρχει ακ�
  * προβολέα, και σβήνει μόλις το φύλλο κουνηθεί ή αλλάξει μέγεθος.
  * Στοιχείο με GlobalId ανοίγει στο 3D του έργου `ergo`: κλικ, δεύτερο χτύπημα με το δάχτυλο, Enter. Χωρίς GlobalId οι ίδιες κινήσεις
  * γράφουν στην ετικέτα ότι δεν υπάρχει ακόμη στο 3D. pigaine(href, neaKartela): για το τεστ.
- * → { fyllo(svg | null) }
+ * → { fyllo(svg | null, σχέδιο) }
  */
 export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = {}) {
   const doc = skini.ownerDocument, win = doc.defaultView, arxikiEtiketa = skini.getAttribute('aria-label') ?? '';
   const anoixe = pigaine ?? ((href, nea) => (nea ? win.open(href, '_blank', 'noopener') : win.location.assign(href)));
   let klik = 0, diplo = -Infinity;   // κλικ που περιμένει μήπως είναι το πρώτο ενός διπλού, και πότε έγινε το τελευταίο διπλό
+  let kataskevi = null;   // του ανοιχτού φύλλου: η κατηγορία του λέει σε ποια σελίδα δείχνει
   let S = [], vb = null, etiketa = null, tonismos = null, foni = null;
   let trexon = null, kleisto = null, xronos = 0, kare = 0, pliktro = false, afi = null;   // kleisto: ό,τι έκλεισε με Esc, ώσπου να αλλάξει στοιχείο
   let thesi = null, stinEtiketa = false;   // ο δείκτης: { x, y, mesa: πάνω στο φύλλο }
@@ -197,7 +199,7 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
     etiketa.krypse();
   }
   const anoixti = () => !!etiketa && !etiketa.stoixeio.hidden;
-  const sto3d = s => (ergo && s?.ifc ? ftiaxeSyndesmoStoixeiou(ergo, [s.ifc]) : null);
+  const sto3d = s => (ergo && s?.ifc ? syndesmosFyllou(ergo, kataskevi, [s.ifc]) : null);
   function anoixe3d(s, e) {
     const href = sto3d(s);
     if (href) anoixe(href, !!(e.ctrlKey || e.metaKey));
@@ -329,7 +331,8 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
   new win.MutationObserver(() => { if (trexon) krypse(); }).observe(img, { attributes: true, attributeFilter: ['style'] });
 
   return {
-    fyllo(svg) {
+    fyllo(svg, sxedio = null) {
+      kataskevi = sxedio?.kataskevi ?? null;
       akyroseKlik();
       krypse();
       kleisto = teleftaio = null;
