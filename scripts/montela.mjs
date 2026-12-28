@@ -13,31 +13,32 @@
 //   /montela/<έργο>/ylika_*    = τα υλικά των συνεργείων, {"sha", "json"}: ylika_index.json και όσα αρχεία δηλώνει (ylika_etoimasia.mjs).
 //                                Μελέτη με λάθος μένει έξω με προειδοποίηση· το μοντέλο ανεβαίνει.
 // Κάθε όροφος διαβάζεται χωριστά από τη σελίδα (ELEGXOI3D.pigi), μόνο όταν ανοίξει το 3D. Το sha κάθε ορόφου πρέπει να
-// είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Μία εγγραφή με όσα άλλαξαν
-// (ή όλα ή τίποτα), μετά ανάγνωση πίσω και σύγκριση με τα τοπικά (diafora_montelou.mjs). Δίπλα σε κάθε GLB, στο index και στα κείμενα
-// {sha, json} υπάρχει και συμπιεσμένο αντίγραφο gz_<κλειδί> (public/gz_vasis.js). Τα μοντέλα ΠΟΤΕ στο Hosting: μόνο στη βάση.
+// είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Στη βάση όλα αυτά μπαίνουν συμπιεσμένα κάτω από
+// το /montela/<έργο>/m και τα δείχνει ο χάρτης /montela/<έργο>/xartis (diafora_montelou.mjs, ADR-0042): ανεβαίνει μόνο ό,τι λείπει, κάθε
+// παρτίδα διαβάζεται πίσω, και ο χάρτης γράφεται τελευταίος. Τα μοντέλα ΠΟΤΕ στο Hosting: μόνο στη βάση.
 // ΚΛΑΣΗ-02: με "glb_klasi" στο config.json τα GLB περνούν πρώτα από το glb-klasi του pagonis-bim (glb_klasi.mjs), σε
 // προσωρινό φάκελο· ανεβαίνουν τα εμπλουτισμένα GLB και το index τους. Αποτυχία → τα GLB όπως είναι, με προειδοποίηση.
 // ΑΝΕΒ-ΑΡΘ-01: με "glb_arthroseis" (μαζί με το "glb_klasi") ακολουθεί το glb-arthroseis (glb_arthroseis.mjs). Υποχώρηση ένα
 // βήμα τη φορά: αρθρώσεις → glb-klasi → αρχικά GLB.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { anevaseDiafora, meGzip } from './diafora_montelou.mjs';
-import { emploutiseOla, minymaStadiou } from './glb_arthroseis.mjs';
+import { anevaseDiafora } from './diafora_montelou.mjs';
+import { minymaStadiou } from './glb_arthroseis.mjs';
 import { ktiriaIfc } from './ifc_ktiria.mjs';
-import { fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
+import { RIZA, fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
 import { KLEIDI_FOS_AERA } from '../public/v3/fos_aeras.js';
 import { EKSTRA_GLB, KLEIDI_ANAFORAS, elegxeOrio, etoimase, etoimaseFosAera } from './montela_etoimasia.mjs';
+import { emploutiseMeMnimi } from './mnimi_emploutismou.mjs';
 import { etoimaseYlika } from './ylika_etoimasia.mjs';
 
 /** Η βάση του έργου για το anevaseDiafora, με αρχεία στον προσωρινό φάκελο f. */
 function vasiErgou(ergo, f) {
-  const pou = k => `/montela/${ergo}${k === null ? '' : `/${k}`}`, pano = join(f, 'pano.json'), kato = join(f, 'kato.json');
-  const fere = (k, ...epiloges) => { firebase(['database:get', pou(k), ...epiloges, '--output', kato]); return JSON.parse(readFileSync(kato, 'utf8')); };
-  const grapse = (entoli, k, timi) => { writeFileSync(pano, JSON.stringify(timi), 'utf8'); firebase([entoli, pou(k), pano, '--force']); };
+  const riza = `/montela/${ergo}`, pano = join(f, 'pano.json'), kato = join(f, 'kato.json');
+  const fere = (d, ...epiloges) => { firebase(['database:get', `${riza}/${d}`, ...epiloges, '--output', kato]); return JSON.parse(readFileSync(kato, 'utf8')); };
+  const grapse = (entoli, d, timi) => { writeFileSync(pano, JSON.stringify(timi), 'utf8'); firebase([entoli, d, pano, '--force']); };
   return {
-    diavase: k => fere(k), kleidia: () => Object.keys(fere(null, '--shallow') ?? {}),
-    orise: (k, timi) => grapse('database:set', k, timi), enimerose: allages => grapse('database:update', null, allages),
+    diavase: d => fere(d), kleidia: d => Object.keys(fere(d, '--shallow') ?? {}),
+    orise: (d, timi) => grapse('database:set', `${riza}/${d}`, timi), enimerose: allages => grapse('database:update', riza, allages),
   };
 }
 const mb = n => `${(n / 1024 / 1024).toFixed(1)} MB`;
@@ -53,7 +54,7 @@ kyrio(([ergo, epilogi]) => {
   const { index, orofoi, ekstra, anafora, ekdosiFosAera, dedomena, anevikan } = mePrososrino(f => {
     let rk = null, ra = null;
     try { rk = glbKlasiErgou(ergo); ra = glbArthroseisErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
-    const { stadia, minymata } = emploutiseOla(fMontelon, rk, ra, f);
+    const { stadia, minymata } = emploutiseMeMnimi(fMontelon, rk, ra, f, join(RIZA, '.katastasi', 'montelo_emploutismeno', ergo));
     for (const m of minymata) console.log(m);
     let ktiria = null;   // χωρίς αυτό το 3D ανεβαίνει κανονικά· η «3D Κατασκευής» γράφει ότι δεν ξέρει το κτίριο
     if (rk?.ifc) try { ktiria = ktiriaIfc(readFileSync(rk.ifc)); } catch (e) { console.log(`⚠ κτίριο κάθε στοιχείου: ${e.message}. Το μοντέλο ανεβαίνει χωρίς αυτό.`); }
@@ -64,10 +65,9 @@ kyrio(([ergo, epilogi]) => {
         console.log(minymaStadiou(s.onoma, e.message));
       }
     }
-    const dedomena = meGzip(et.dedomena);
-    if (monoElegxos) return { ...et, dedomena, anevikan: null };
+    if (monoElegxos) return { ...et, anevikan: null };
     console.log(`Ανέβασμα μοντέλου 3D «${ergo}»…`);
-    return { ...et, dedomena, anevikan: anevaseDiafora(dedomena, vasiErgou(ergo, f)) };
+    return { ...et, anevikan: anevaseDiafora(et.dedomena, vasiErgou(ergo, f)) };
   });
 
   console.log(`  ${index.arxeio.padEnd(24)} ${(index.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/index`);
@@ -88,9 +88,8 @@ kyrio(([ergo, epilogi]) => {
   for (const m of minymataYlikon) console.log(m);
   for (const m of minymataMeleton) console.log(m);
   if (anevikan) {
-    const { diafores: d, grafontai, svinontai } = anevikan;
-    console.log(`  Γράφτηκαν ${grafontai.length} από ${Object.keys(dedomena).length} κλειδιά (${mb(anevikan.bytes)} από ${mb(anevikan.ola)})${svinontai.length ? `, σβήστηκαν ${svinontai.length}` : ''}.`);
-    if (d.length) throw new Error(`Η βάση ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: ${d.join(', ')}. Ξανατρέξε το ανέβασμα.`);
+    const { grafontai, synexeia, bytes, partides } = anevikan;
+    console.log(`  Γράφτηκαν ${grafontai.length} από ${Object.keys(dedomena).length} κομμάτια, ${mb(bytes)} συμπιεσμένα σε ${partides} παρτίδες${synexeia ? ` · ${synexeia} υπήρχαν ήδη από ανέβασμα που κόπηκε` : ''}.`);
   }
   console.log(monoElegxos
     ? '✓ Έλεγχος εντάξει, το μοντέλο 3D μένει ίδιο. Δεν ανέβηκε τίποτα.'

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import '../../public/pinakas_sxedion.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { GID, HM, KAL, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
-import { meGzip } from '../diafora_montelou.mjs';
+import { anevaseDiafora } from '../diafora_montelou.mjs';
 import { arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
@@ -15,7 +15,7 @@ import { pseytikiVasi } from './selida_pseytika.mjs';
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
 const HTML = readFileSync(`${PUBLIC}/kataskevi.html`, 'utf8');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
-const lipseis = (s, ergo) => [...new Set(s.zitithikan.filter(p => p.startsWith(`/__vasi/montela/${ergo}/`)).map(p => p.split('/').at(-1).replace(/^gz_/, '')))].sort();
+const lipseis = (s, ergo) => [...new Set(s.zitithikan.filter(p => p.startsWith(`/__vasi/montela/${ergo}/`)).map(p => p.split('/').at(-1)).filter(k => k !== 'xartis'))].sort();
 
 test('σελίδα κατασκευής: ένας όροφος, μόνο φέρων και καλούπι του κτιρίου, κανένα άλλο αρχείο', EPILOGES, async t => {
   const { vasi } = fantastikoMontelo('dokimi');
@@ -73,17 +73,15 @@ test('σελίδα κατασκευής: ένας όροφος, μόνο φέρ�
   } finally { await s.kleise(); }
 });
 
-test('βάση με συμπιεσμένα αντίγραφα: η σελίδα ανοίγει μόνο από αυτά', EPILOGES, async t => {
-  const P = 'montela/dokimi/', { vasi } = fantastikoMontelo('dokimi'), ola = meGzip(Object.fromEntries(Object.entries(vasi).filter(([k]) => k.startsWith(P)).map(([k, v]) => [k.slice(P.length), v])));
-  const mono = Object.fromEntries(Object.entries(ola).filter(([k]) => k.startsWith('gz_')).map(([k, v]) => [P + k, v]));
+test('βάση με συμπιεσμένο μοντέλο: η σελίδα ανοίγει μόνο από αυτό', EPILOGES, async t => {
+  const P = 'montela/dokimi/', { vasi } = fantastikoMontelo('dokimi'), mono = {}, palia = Object.fromEntries(Object.entries(vasi).filter(([k]) => k.startsWith(P)).map(([k, v]) => [k.slice(P.length), v]));
+  anevaseDiafora(palia, { kleidia: () => [], diavase: d => mono[P + d] ?? Object.fromEntries(Object.entries(mono).filter(([k]) => k.startsWith(`${P}${d}/`)).map(([k, v]) => [k.slice(P.length + d.length + 1), v])),
+    orise: (d, v) => { for (const [k, x] of Object.entries(v)) mono[`${P}${d}/${k}`] = x; }, enimerose: v => { for (const [k, x] of Object.entries(v)) mono[P + k] = x; } }, { onoma: 'p' });
   const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: mono, allagi, query: '?ergo=dokimi&ktirio=T1&orofos=0' });
   try {
     await s.perimene(`window.__s && __s.v3.stoixeia('0').length && __s.v3.stoixeia('kal_T1_0').length && document.getElementById('minima').hidden`, 'όροφος και καλούπι από συμπιεσμένα');
-    const zit = s.zitithikan.filter(p => p.startsWith('/__vasi/' + P)).map(p => p.split('/').at(-1));
-    assert.deepEqual([...new Set(zit)].sort(), ['gz_0', 'gz_index', 'gz_kal_T1_0'], 'τα παλιά κλειδιά δεν ζητήθηκαν');
-    const m = o => ['0', 'index', 'kal_T1_0'].reduce((n, k) => n + Buffer.byteLength(ola[o + k]), 0);
-    t.diagnostic(`METRISI συμπίεσης (φανταστικό μοντέλο): ${m('')} → ${m('gz_')} bytes`);
+    assert.deepEqual(lipseis(s, 'dokimi'), ['k_0', 'k_index', 'k_kal_T1_0'], 'τα παλιά κλειδιά δεν ζητήθηκαν');
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }
 });

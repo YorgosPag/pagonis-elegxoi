@@ -14,7 +14,7 @@ test('ευρετήριο και όροφος από /montela/<έργο>', async 
   const p = pigesMontelou({ ...b, ergo: 'dokimi' });
   assert.deepEqual(await p.index(), { orofoi: [] });
   assert.deepEqual(await p.pigi('2'), { sha: 'ab', b64: 'AA==' });
-  assert.deepEqual(b.log, ['montela/dokimi/gz_index', 'montela/dokimi/index', 'montela/dokimi/gz_2', 'montela/dokimi/2'], 'βάση χωρίς συμπιεσμένα');
+  assert.deepEqual(b.log, ['montela/dokimi/xartis', 'montela/dokimi/index', 'montela/dokimi/2'], 'παλιά βάση: ο χάρτης ρωτιέται μία φορά');
 });
 
 test('χωρίς μοντέλο: index null· λείπει όροφος: σφάλμα', async () => {
@@ -24,13 +24,13 @@ test('χωρίς μοντέλο: index null· λείπει όροφος: σφά�
 });
 
 test('από ποιο IFC βγήκε το 3D: το μικρό κλειδί· βάση που δεν το έχει ακόμη δίνει το ίδιο από ολόκληρο το ευρετήριο', async () => {
-  const ktiria = [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }], P = 'montela/dokimi/pigi', I = 'montela/dokimi/index', G = 'montela/dokimi/gz_index';
+  const ktiria = [{ ktirio: 'Α', arxeio: 'a.ifc', sha256: 'a'.repeat(64) }], P = 'montela/dokimi/pigi', I = 'montela/dokimi/index', X = 'montela/dokimi/xartis';
   for (const [ti, dedomena, perimeno, log] of [
-    ['μικρό κλειδί', { [P]: JSON.stringify({ ktiria }), [I]: '{"orofoi":[]}' }, { ktiria, plires: false }, [P]],
-    ['παλιά βάση', { [I]: JSON.stringify({ orofoi: [], pigi: { ktiria } }) }, { ktiria, plires: true }, [P, G, I]],
-    ...['{}', '[]', 'null', '{"ktiria":[]}', '{"ktiria":"Α"}'].map(keno => [`άδειο μικρό κλειδί ${keno}`, { [P]: keno, [I]: JSON.stringify({ orofoi: [], pigi: { ktiria } }) }, { ktiria, plires: true }, [P, G, I]]),
-    ['3D χωρίς πηγές', { [I]: '{"orofoi":[]}' }, { ktiria: null, plires: true }, [P, G, I]],
-    ['χωρίς 3D', {}, { ktiria: null, plires: true }, [P, G, I]],
+    ['μικρό κλειδί', { [P]: JSON.stringify({ ktiria }), [I]: '{"orofoi":[]}' }, { ktiria, plires: false }, [X, P]],
+    ['παλιά βάση', { [I]: JSON.stringify({ orofoi: [], pigi: { ktiria } }) }, { ktiria, plires: true }, [X, P, X, I]],
+    ...['{}', '[]', 'null', '{"ktiria":[]}', '{"ktiria":"Α"}'].map(keno => [`άδειο μικρό κλειδί ${keno}`, { [P]: keno, [I]: JSON.stringify({ orofoi: [], pigi: { ktiria } }) }, { ktiria, plires: true }, [X, P, X, I]]),
+    ['3D χωρίς πηγές', { [I]: '{"orofoi":[]}' }, { ktiria: null, plires: true }, [X, P, X, I]],
+    ['χωρίς 3D', {}, { ktiria: null, plires: true }, [X, P, X, I]],
   ]) {
     const b = vasi(dedomena);
     assert.deepEqual(await pigesMontelou({ ...b, ergo: 'dokimi' }).ktiria(), perimeno, ti);

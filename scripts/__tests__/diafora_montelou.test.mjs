@@ -1,83 +1,88 @@
-// Συμπιεσμένα αντίγραφα του μοντέλου 3D και ανέβασμα μόνο όσων άλλαξαν, με ψεύτικη βάση στη μνήμη.
+// Το μοντέλο 3D συμπιεσμένο, σε παρτίδες, μόνο ό,τι λείπει, και ο χάρτης τελευταίος· με ψεύτικη βάση στη μνήμη.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { pigesMontelou } from '../../public/montela_piges.js';
 import { seBytes } from '../../public/v3/bytes_glb.js';
-import { KLEIDI_APOTYPOMATON, anevaseDiafora, apotypomata, einaiDesmevmeno, meGzip } from '../diafora_montelou.mjs';
+import { anevaseDiafora } from '../diafora_montelou.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
-const glb = (n, i = 0) => Buffer.from(Array.from({ length: n }, (_, k) => (k * 7 + i) % 251));
+/** Bytes που δεν συμπιέζονται, ίδια για ίδιο i. */
+const glb = (n, i = 0) => Buffer.concat(Array.from({ length: Math.ceil(n / 32) }, (_, k) => createHash('sha256').update(`${i}/${k}`).digest())).subarray(0, n);
 const orofos = b => JSON.stringify({ sha: sha(b), b64: b.toString('base64') });
-const montelo = (o = {}) => meGzip({ index: '{"orofoi":[{"id":"0"},{"id":"1"}],"τ":"ά"}', 0: orofos(glb(70_000)), 1: orofos(glb(70_000, 1)), pigi: '{"ktiria":[]}', fos_aeras: JSON.stringify({ sha: sha('{"α":1}'), json: '{"α":1}' }), ...o });
+const montelo = (o = {}) => ({ index: '{"orofoi":[{"id":"0"},{"id":"1"}],"τ":"ά"}', 0: orofos(glb(3000)), 1: orofos(glb(3000, 1)), pigi: '{"ktiria":[{"ktirio":"Α"}]}', fos_aeras: JSON.stringify({ sha: sha('{"α":1}'), json: '{"α":1}' }), ...o });
 
-function vasi(arxika = null, xalase = () => {}) {
-  const b = {
-    d: arxika, log: [],
-    diavase(k) { b.log.push(`get ${k ?? '*'}`); return k === null ? b.d && { ...b.d } : b.d?.[k] ?? null; },
-    kleidia() { b.log.push('kleidia'); return Object.keys(b.d ?? {}); },
-    orise(k, v) { b.log.push(`set ${k ?? '*'}`); if (k === null) b.d = { ...v }; else b.d = { ...b.d, [k]: v }; xalase(b.d, k); },
-    enimerose(v) { b.log.push('update'); b.d = Object.fromEntries(Object.entries({ ...b.d, ...v }).filter(([, x]) => x !== null)); xalase(b.d); },
-  };
+/** Επίπεδη βάση διαδρομή → κείμενο. prin(εντολή, διαδρομή): για διακοπή ή αλλοίωση. */
+function vasi(d = {}, prin = () => {}) {
+  const b = { d, log: [],
+    diavase(p) { b.log.push(`get ${p}`); if (p in b.d) return b.d[p]; const l = Object.entries(b.d).filter(([k]) => k.startsWith(`${p}/`)); return l.length ? Object.fromEntries(l.map(([k, v]) => [k.slice(p.length + 1), v])) : null; },
+    kleidia(p) { b.log.push(`lista ${p}`); return [...new Set(Object.keys(b.d).filter(k => k.startsWith(`${p}/`)).map(k => k.split('/')[1]))]; },
+    orise(p, v) { prin('set', p); b.log.push(`set ${p}`); for (const [k, x] of Object.entries(v)) b.d[`${p}/${k}`] = x; prin('meta', p); },
+    enimerose(v) { prin('update'); b.log.push('update'); for (const [k, x] of Object.entries(v)) if (x === null) delete b.d[k]; else b.d[k] = x; } };
   return b;
 }
-const anevasmeni = d => ({ ...d, [KLEIDI_APOTYPOMATON]: apotypomata(d) });
+const selida = (b, zita = []) => pigesMontelou({ db: {}, ergo: 'e', ref: (_, p) => p, get: async p => { const k = p.slice('montela/e/'.length); zita.push(k); return { exists: () => k in b.d, val: () => b.d[k] }; } });
+const kommatia = b => Object.keys(b.d).filter(k => k !== 'xartis').length;
+async function idio(b, m) {
+  const p = selida(b);
+  assert.deepEqual(await p.index(), JSON.parse(m.index));
+  assert.deepEqual((await p.ktiria()).ktiria, JSON.parse(m.pigi).ktiria);
+  assert.deepEqual(await p.pigi('fos_aeras'), JSON.parse(m.fos_aeras));
+  for (const k of Object.keys(m).filter(k => m[k].includes('"b64"'))) { const x = await p.pigi(k), { u, sha: s } = await seBytes(x); assert.deepEqual({ sha: s, b64: Buffer.from(u).toString('base64') }, JSON.parse(m[k])); assert.equal(x.b64, JSON.parse(m[k]).b64, 'και για τον παλιό κώδικα'); }
+}
 
-test('κάθε GLB, το ευρετήριο και τα κείμενα έχουν συμπιεσμένο αντίγραφο· τα παλιά κλειδιά μένουν ίδια', async () => {
-  const d = montelo(), piges = v => pigesMontelou({ db: {}, ergo: 'dokimi', ref: (_, p) => p, get: async p => { const x = v[p.slice('montela/dokimi/'.length)]; return { exists: () => x !== undefined, val: () => x }; } });
-  assert.deepEqual(Object.keys(d).sort(), ['0', '1', 'fos_aeras', 'gz_0', 'gz_1', 'gz_fos_aeras', 'gz_index', 'index', 'pigi']);
-  assert.ok(d.gz_0.length < d[0].length / 4);
-  const monoGz = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith('gz_')));
-  const x = await piges(monoGz).pigi('0'), { u, sha: s } = await seBytes(x);
-  assert.deepEqual([Buffer.from(u).equals(glb(70_000)), s, sha(u), x.b64], [true, sha(glb(70_000)), s, glb(70_000).toString('base64')], 'και το b64, για τον παλιό κώδικα');
-  assert.deepEqual(await piges(monoGz).index(), JSON.parse(d.index));
-  assert.deepEqual(await piges(monoGz).pigi('fos_aeras'), JSON.parse(d.fos_aeras));
-});
-
-test('browser χωρίς αποσυμπίεση, ή χαλασμένο συμπιεσμένο: το παλιό κλειδί', async t => {
-  t.mock.method(console, 'warn', () => {});
-  const d = montelo(), zita = [];
-  const p = v => pigesMontelou({ db: {}, ergo: 'dokimi', ref: (_, x) => x, get: async x => { const k = x.split('/').at(-1); zita.push(k); return { exists: () => k in v, val: () => v[k] }; } });
-  assert.deepEqual(await p({ ...d, gz_0: JSON.stringify({ sha: 'x', gz: 'AAAA' }) }).pigi('0'), JSON.parse(d[0]));
-  const D = globalThis.DecompressionStream;
-  try {
-    delete globalThis.DecompressionStream;
-    zita.length = 0;
-    assert.deepEqual([await p(d).pigi('0'), zita], [JSON.parse(d[0]), ['0']], 'ούτε ζητείται το συμπιεσμένο');
-  } finally { globalThis.DecompressionStream = D; }
-});
-
-test('πρώτο ανέβασμα: μία εγγραφή, έλεγχος, και μετά τα αποτυπώματα· χωρίς αλλαγή δεν γράφεται τίποτα', () => {
-  const d = montelo(), b = vasi({ palio: 'x' });
-  const r = anevaseDiafora(d, b);
-  assert.deepEqual([r.diafores, r.grafontai.length, r.bytes === r.ola, b.log], [[], 9, true, ['get apotypomata', 'set *', 'get *', 'set apotypomata']]);
-  assert.deepEqual(b.d, anevasmeni(d), 'το παλιό έφυγε');
+test('πρώτο ανέβασμα: παρτίδες με ανάγνωση πίσω, ο χάρτης τελευταίος, και η σελίδα διαβάζει τα ίδια bytes', async () => {
+  const m = montelo(), b = vasi({ index: 'παλιό', 0: 'παλιό' }), r = anevaseDiafora(m, b, { orio: 5000, onoma: 'p' });
+  assert.deepEqual([r.grafontai.sort(), r.partides, r.synexeia], [Object.keys(m).sort(), 2, 0]);
+  assert.deepEqual(b.log, ['get xartis', 'lista m', 'set m/p_0', 'get m/p_0', 'set m/p_1', 'get m/p_1', 'update', 'get xartis']);
+  assert.deepEqual([b.d.index, b.d[0]], ['παλιό', 'παλιό'], 'τα παλιά κλειδιά μένουν μαζί, για σελίδα που ήταν ήδη ανοιχτή');
+  await idio(b, m);
   b.log.length = 0;
-  assert.deepEqual([anevaseDiafora(d, b).grafontai, b.log], [[], ['get apotypomata', 'kleidia']]);
+  assert.deepEqual([anevaseDiafora(m, b).allaxe, b.log], [false, ['get xartis']], 'χωρίς αλλαγή: μία ανάγνωση');
 });
 
-test('άλλαξε ένας όροφος και έφυγε ένα κλειδί: γράφονται και διαβάζονται πίσω μόνο αυτά, σε μία εγγραφή', () => {
-  const prin = montelo({ palio: orofos(glb(50)) }), d = montelo({ 1: orofos(glb(70_000, 9)) }), b = vasi(anevasmeni(prin));
-  const r = anevaseDiafora(d, b);
-  assert.deepEqual([r.diafores, r.grafontai, r.svinontai], [[], ['1', 'gz_1'], ['palio', 'gz_palio']]);
-  assert.deepEqual(b.log, ['get apotypomata', 'kleidia', 'update', 'get *', 'set apotypomata'].flatMap(x => (x === 'get *' ? ['kleidia', 'get 1', 'get gz_1'] : [x])));
-  assert.deepEqual(b.d, anevasmeni(d));
+test('άλλαξε ένα πακέτο: ανεβαίνει μόνο αυτό και το ευρετήριο· το προηγούμενο μένει για μία φορά ακόμη', async () => {
+  const m = [0, 1, 2].map(i => montelo({ index: `{"orofoi":[],"i":${i}}`, 1: orofos(glb(3000, 10 + i)) })), b = vasi();
+  anevaseDiafora(m[0], b, { onoma: 'a' });
+  const zita = [], anoixti = selida(b, zita); await anoixti.index();
+  const r = anevaseDiafora(m[1], b, { onoma: 'b' });
+  assert.deepEqual([r.grafontai.sort(), kommatia(b)], [['1', 'index'], 7]);
+  await idio(b, m[1]);
+  assert.equal((await anoixti.pigi('1')).sha, JSON.parse(m[0][1]).sha, 'σελίδα που άνοιξε πριν παίρνει τον δικό της όροφο, όχι τον νέο');
+  assert.equal(zita.filter(k => k === 'xartis').length, 1);
+  anevaseDiafora(m[2], b, { onoma: 'c' });
+  assert.equal(kommatia(b), 7, 'τα πιο παλιά σβήστηκαν');
+  await idio(b, m[2]);
+  await assert.rejects(anoixti.pigi('1'), /νεότερο μοντέλο 3D· κάνε ανανέωση/);
 });
 
-test('εγγραφή που αλλοιώθηκε: σφάλμα, κανένα αποτύπωμα, και το επόμενο ανέβασμα γράφει τα πάντα', () => {
-  const d = montelo({ 1: orofos(glb(70_000, 9)) });
-  let fores = 0;
-  const b = vasi(anevasmeni(montelo()), x => { if (!fores++) x.gz_1 = 'άλλο'; });
-  assert.deepEqual(anevaseDiafora(d, b).diafores, ['gz_1']);
-  assert.equal(b.d[KLEIDI_APOTYPOMATON], undefined);
-  assert.deepEqual([anevaseDiafora(d, b).diafores, b.d], [[], anevasmeni(d)]);
+test('ανέβασμα που κόπηκε: η σελίδα βλέπει το προηγούμενο, και η επόμενη δοκιμή συνεχίζει από όσα υπάρχουν ακέραια', async () => {
+  const prin = montelo(), m = montelo({ index: '{"orofoi":[],"i":1}', 0: orofos(glb(3000, 5)), 1: orofos(glb(3000, 6)), 2: orofos(glb(3000, 7)) }), b = vasi();
+  anevaseDiafora(prin, b, { onoma: 'a' });
+  for (const [ti, telos, synexeia] of [['στη μέση', p => p === 'm/b_2', 2], ['πριν από τον χάρτη', (p, e) => e === 'update', 2]]) {
+    const c = vasi({ ...b.d }, (e, p) => { if (e !== 'meta' && telos(p, e)) throw new Error('διακοπή'); });
+    assert.throws(() => anevaseDiafora(m, c, { orio: 5000, onoma: 'b' }), /διακοπή/, ti);
+    await idio(c, prin);
+    const xalasmeno = Object.keys(c.d).find(k => k.startsWith('m/b_1/')); c.d[xalasmeno] = c.d[xalasmeno].replace('"gz":"H4', '"gz":"H5');
+    const n = vasi(c.d), r = anevaseDiafora(m, n, { orio: 5000, onoma: 'c' });
+    assert.ok(r.synexeia >= 1 && r.grafontai.length === 4 - r.synexeia, `${ti}: ${JSON.stringify(r)}`);
+    assert.ok(!(xalasmeno in n.d), 'το χαλασμένο κομμάτι σβήστηκε');
+    await idio(n, m);
+  }
 });
 
-test('κλειδί που λείπει ή περισσεύει στη βάση διορθώνεται, και με σωστά αποτυπώματα', () => {
-  const d = montelo(), v = anevasmeni(d);
-  delete v[0]; v.kseno = 'x';
-  const b = vasi(v), r = anevaseDiafora(d, b);
-  assert.deepEqual([r.grafontai, r.svinontai, r.diafores, b.d], [['0'], ['kseno'], [], anevasmeni(d)]);
+test('εγγραφή που αλλοιώθηκε: σφάλμα, και ο χάρτης δεν αλλάζει', () => {
+  const b = vasi();
+  anevaseDiafora(montelo(), b, { onoma: 'a' });
+  const x = b.d.xartis, c = vasi(b.d, (e, p) => { if (e === 'meta') c.d[`${p}/k_1`] = 'άλλο'; });
+  assert.throws(() => anevaseDiafora(montelo({ 1: orofos(glb(3000, 9)) }), c, { onoma: 'b' }), /ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: 1\./);
+  assert.equal(c.d.xartis, x);
 });
 
-test('όροφος δεν παίρνει όνομα που κρατά η συμπίεση', () => assert.deepEqual(['gz_0', 'apotypomata', '0', 'kal_b_0'].map(einaiDesmevmeno), [true, true, false, false]));
+test('χάρτης νεότερης μορφής, ή κομμάτι με άλλο αποτύπωμα: σφάλμα, ποτέ σιωπηλά τα παλιά κλειδιά', async () => {
+  await assert.rejects(selida({ d: { xartis: '{"v":2}', index: '{}' } }).index(), /νεότερη μορφή/);
+  const b = vasi(); anevaseDiafora(montelo(), b, { onoma: 'a' });
+  b.d['m/a_0/k_0'] = b.d['m/a_0/k_1'];
+  await assert.rejects(selida(b).pigi('0'), /δεν ταιριάζει με το αποτύπωμά του/);
+  await assert.rejects(selida(b).pigi('9'), /λείπει από τη βάση ο όροφος 9/);
+});

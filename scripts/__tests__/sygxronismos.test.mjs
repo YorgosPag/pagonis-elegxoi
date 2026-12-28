@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import {
   chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync,
 } from 'node:fs';
@@ -35,17 +36,15 @@ if (existsSync(join(D, 'kollimeno_' + entoli.replace(':', '_')))) {            /
 }
 if (existsSync(join(D, 'xalasmeno'))) { console.error('Error: network timeout'); process.exit(1); }
 const vasi = join(D, 'vasi' + String(diadromi).replaceAll('/', '_') + '.json');
-const [, goneas, kleidi] = /^(.*)_(.*)\\.json$/.exec(vasi) ?? [];
-if (entoli === 'database:set' && existsSync(goneas + '.json')) writeFileSync(goneas + '.json', JSON.stringify({ ...JSON.parse(readFileSync(goneas + '.json', 'utf8')), [kleidi]: JSON.parse(readFileSync(arxeio, 'utf8')) }));
-else if (entoli === 'database:set') copyFileSync(arxeio, vasi);
+if (entoli === 'database:set') copyFileSync(arxeio, vasi);
 if (entoli === 'database:update') {
   const o = { ...(existsSync(vasi) ? JSON.parse(readFileSync(vasi, 'utf8')) : {}), ...JSON.parse(readFileSync(arxeio, 'utf8')) };
   writeFileSync(vasi, JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null))));
 }
 if (entoli === 'database:get') {
-  const kato = process.argv[process.argv.indexOf('--output') + 1];
+  const kato = process.argv[process.argv.indexOf('--output') + 1], [, pano, paidi] = /^(.*)_(.*)\\.json$/.exec(vasi);
   if (existsSync(vasi)) copyFileSync(vasi, kato);                              // αλλιώς παιδί μιας εγγραφής, ή null
-  else writeFileSync(kato, JSON.stringify(existsSync(goneas + '.json') ? JSON.parse(readFileSync(goneas + '.json', 'utf8'))[kleidi] ?? null : null));
+  else writeFileSync(kato, JSON.stringify(existsSync(pano + '.json') ? JSON.parse(readFileSync(pano + '.json', 'utf8'))[paidi] ?? null : null));
 }
 `;
 
@@ -161,14 +160,19 @@ const sxediaKliseis = (...fylla) => {
   return { SX: [...SX_INDEX, ...fylla.map(x => `database:get ${S}/${x}`)], SX_INDEX };
 };
 const MON = ['ανέβασμα και έλεγχος /montela/dokimi'];
-/** Οι κλήσεις ενός ολόκληρου ανεβάσματος μοντέλου ως μία: από την ανάγνωση των αποτυπωμάτων ως την εγγραφή τους μετά τον έλεγχο (diafora_montelou.test.mjs). */
+/** Οι κλήσεις ενός ολόκληρου ανεβάσματος μοντέλου ως μία: χάρτης, παρτίδες, νέος χάρτης και ανάγνωσή του (diafora_montelou.test.mjs). */
 function miaMontelou(kliseis) {
-  const A = '/montela/dokimi/apotypomata', o = [];
-  for (let i = 0; i < kliseis.length; i++) {
-    const telos = kliseis[i] === `database:get ${A}` ? kliseis.indexOf(`database:set ${A}`, i) : -1;
-    if (telos > i && kliseis.slice(i, telos).every(x => x.includes('/montela/dokimi')) && kliseis.slice(i, telos).some(x => /^database:(set|update) \/montela\/dokimi$/.test(x))) { o.push(MON[0]); i = telos; } else o.push(kliseis[i]);
-  }
-  return o;
+  const o = kliseis.map(x => (x.startsWith('database:set /montela/dokimi/m/') ? 'S' : x.startsWith('database:get /montela/dokimi/m/') ? 'G' : { 'database:get /montela/dokimi/xartis': 'x', 'database:get /montela/dokimi/m --shallow': 'l', 'database:update /montela/dokimi': 'u' }[x] ?? '.')).join('');
+  const r = [];
+  for (let i = 0; i < kliseis.length;) { const m = /^xl(SG)*ux/.exec(o.slice(i)); r.push(m ? MON[0] : kliseis[i]); i += m ? m[0].length : 1; }
+  return r;
+}
+/** Το κείμενο ενός κλειδιού του μοντέλου στην ψεύτικη βάση, μέσα από τον χάρτη· undefined όταν λείπει. */
+function kleidiMontelou(t, k) {
+  const x = JSON.parse(JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8')).xartis).kleidia[k];
+  if (!x) return undefined;
+  const [partida, id] = x.p.split('/'), d = JSON.parse(JSON.parse(readFileSync(t.p(`vasi_montela_dokimi_m_${partida}.json`), 'utf8'))[id]), b = gunzipSync(Buffer.from(d.gz, 'base64'));
+  return JSON.stringify({ sha: d.sha, ...(d.json ? { json: b.toString() } : { b64: b.toString('base64') }) });
 }
 
 /** Οι διεργασίες του κολλημένου firebase έκλεισαν; (έως 5'' για το λειτουργικό) */
@@ -400,13 +404,13 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     const r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
     assert.deepEqual(t.kliseis(), [...DED, ...MON]);
-    const vasi = JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
+    const vasi = { xoroi: kleidiMontelou(t, 'xoroi') };
     assert.deepEqual(JSON.parse(vasi.xoroi), { sha: sha('xoroi2'), b64: Buffer.from('xoroi2').toString('base64') });
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
   });
 
   test('ΦΩΣ-ΑΕΡΑΣ-01: νέο fotismos.json / aerismos.json → το μοντέλο ξανανεβαίνει μαζί του· χωρίς αλλαγή, τίποτα· λάθος μελέτη, μένει έξω μόνο αυτή', () => {
-    const t = anevasmeno(), vasi = () => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
+    const t = anevasmeno(), vasi = () => ({ fos_aeras: kleidiMontelou(t, 'fos_aeras') });
     const grapse = (a, d) => { writeFileSync(t.p('3d', a), JSON.stringify(d)); t.palia(); };
     grapse('fotismos.json', fotismos());
     let r = t.gyros();
@@ -663,7 +667,7 @@ export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execP
     writeFileSync(join(s.m, VIV), 'lib');
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     const grapse = o => { Object.assign(conf.erga.dokimi, o); writeFileSync(t.p('config.json'), JSON.stringify(conf)); };
-    const vasi = k => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'))[k];
+    const vasi = k => kleidiMontelou(t, k);
     grapse({ montela: s.m, glb_klasi: s.rythm });
     let r = t.gyros('--tora');
     assert.equal(r.kodikos, 0, r.exodos);

@@ -37,6 +37,7 @@ test('emulator: το μοντέλο ανεβαίνει ολόκληρο μία �
   chmodSync(p('bin/firebase'), 0o755);
   const PATH = Object.keys(process.env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
   const trexe = async o => {   // ασύγχρονα: ο emulator μπορεί να γράφει στην έξοδο αυτής της διεργασίας
+    for (const a of readdirSync(p('3d'))) rmSync(p('3d', a));
     for (const [id, x] of Object.entries(o)) writeFileSync(p('3d', `montelo_3d_${id}.glb`), x);
     writeFileSync(p('3d/montelo_3d_index.json'), JSON.stringify({ orofoi: Object.entries(o).map(([id, x]) => ({ id, sha256: sha(x) })) }));
     if (existsSync(p('kliseis'))) rmSync(p('kliseis'));
@@ -44,21 +45,25 @@ test('emulator: το μοντέλο ανεβαίνει ολόκληρο μία �
     let exodos = '';
     for (const s of [c.stdout, c.stderr]) s.setEncoding('utf8').on('data', x => { exodos += x; });
     assert.equal(await new Promise(r => c.on('close', r)), 0, exodos);
-    return readFileSync(p('kliseis'), 'utf8').trim().split('\n').map(x => JSON.parse(x)).filter(k => k[0] !== 'GET').map(k => k[2] ?? k[1]);
+    return readFileSync(p('kliseis'), 'utf8').trim().split('\n').map(x => JSON.parse(x)).map(k => (k[0] === 'GET' ? 'GET' : k[2] ?? k[1])).filter((k, i, l) => k !== 'GET' || l[i - 1] !== 'GET');
   };
   const rest = async k => (await fetch(`http://${HOST}/${k}.json?ns=${NS}`, { headers: { Authorization: 'Bearer owner' } })).json();
-  const zita = [], piges = pigesMontelou({ db: {}, ergo: 'dokimi', ref: (_, k) => k, get: async k => { zita.push(k.split('/').at(-1)); const v = await rest(k); return { exists: () => v !== null, val: () => v }; } });
+  const zita = [], nea = () => pigesMontelou({ db: {}, ergo: 'dokimi', ref: (_, k) => k, get: async k => { zita.push(k.split('/').at(-1)); const v = await rest(k); return { exists: () => v !== null, val: () => v }; } });
   const idio = async o => {
-    zita.length = 0;
+    zita.length = 0; const piges = nea();
     assert.deepEqual((await piges.index()).orofoi.map(x => x.id), Object.keys(o));
     for (const [id, x] of Object.entries(o)) { const d = await piges.pigi(id); assert.deepEqual([d.sha, Buffer.from(d.u).toString()], [sha(x), x]); }
-    assert.deepEqual(zita, ['gz_index', ...Object.keys(o).map(id => `gz_${id}`)]);
+    assert.deepEqual(zita, ['xartis', 'k_index', ...Object.keys(o).map(id => `k_${id}`)]);
   };
-  const TELOS = '/montela/dokimi/apotypomata', A = { 0: 'α'.repeat(5000), 1: 'β'.repeat(5000), 2: 'γ'.repeat(5000) }, B = { 0: A[0], 1: 'δ'.repeat(5000) };
-  assert.deepEqual(await trexe(A), ['/montela/dokimi', TELOS]);
+  const A = { 0: 'α'.repeat(5000), 1: 'β'.repeat(5000), kal_1: 'γ'.repeat(5000), kal_2: 'δ'.repeat(5000) }, { kal_2: _, ...B } = { ...A, 1: 'ζ'.repeat(5000), kal_1: 'η'.repeat(5000) };
+  const morfi = l => l.map(x => (Array.isArray(x) ? x.map(k => k.replace(/m\/[^/]+/, 'm')) : x.replace(/m\/.*/, 'm')));
+  assert.deepEqual(morfi(await trexe(A)), ['GET', '/montela/dokimi/m', 'GET', ['xartis'], 'GET']);
   await idio(A);
-  assert.deepEqual(await trexe(A), [], 'ίδια αρχεία: καμία εγγραφή');
-  assert.deepEqual(await trexe(B), [['1', '2', 'apotypomata', 'gz_1', 'gz_2', 'gz_index', 'index'], TELOS]);
+  assert.deepEqual(await trexe(A), ['GET'], 'ίδια αρχεία: καμία εγγραφή');
+  assert.deepEqual(morfi(await trexe(B)), ['GET', '/montela/dokimi/m', 'GET', ['xartis'], 'GET']);
   await idio(B);
-  assert.equal(await rest('montela/dokimi/2'), null);
+  // ό,τι άφησε ανέβασμα που κόπηκε, και ό,τι δεν χρειάζεται πια, φεύγουν με την ίδια εγγραφή του χάρτη
+  await fetch(`http://${HOST}/montela/dokimi/m/kommeno.json?ns=${NS}`, { method: 'PUT', body: '{"k_x":"x"}', headers: { Authorization: 'Bearer owner' } });
+  assert.deepEqual(morfi(await trexe(A)).at(-2), ['m/k_x', 'xartis'], 'και η προηγούμενη έκδοση γυρίζει χωρίς να ξανανέβει');
+  await idio(A);
 });

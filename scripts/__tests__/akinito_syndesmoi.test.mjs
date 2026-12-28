@@ -106,7 +106,7 @@ test('τι υπάρχει: από τους χώρους του μοντέλου 
   const diavase = v => diavaseDiathesima({ db: null, ergo: 'e', ref: (_, p) => p, get: async p => { zitithikan.push(p); if (v[p] instanceof Error) throw v[p]; return { exists: () => p in v, val: () => v[p] }; } });
   const xoroi = s => ({ 'montela/e/xoroi': JSON.stringify({ sha: s, b64: b.toString('base64') }) });
   const d = await diavase(xoroi(sha));
-  assert.deepEqual([d.montelo, d.xoroi.map(f => f.kod), zitithikan], [true, ['Μ-1'], ['montela/e/gz_xoroi', 'montela/e/xoroi']]);
+  assert.deepEqual([d.montelo, d.xoroi.map(f => f.kod), zitithikan], [true, ['Μ-1'], ['montela/e/xartis', 'montela/e/xoroi']]);
   assert.equal((await diavase(xoroi('a'.repeat(64)))).xoroi, null, 'αλλοιωμένοι χώροι');
   assert.deepEqual(await diavase({ 'montela/e/xoroi': new Error('δίκτυο') }), { montelo: true, xoroi: null });
   assert.deepEqual(await diavase({}), { montelo: false, xoroi: [] });

@@ -1,60 +1,71 @@
-// Το μοντέλο 3D ανεβαίνει με συμπιεσμένα αντίγραφα, και γράφεται και ελέγχεται μόνο ό,τι άλλαξε: κάθε byte που διαβάζεται πίσω μετρά στο μηνιαίο
-// όριο λήψης της βάσης. Τι έχει η βάση το λέει το /montela/<έργο>/apotypomata, κείμενο JSON {v, kleidia: κλειδί → sha256 του κειμένου του}.
-// Σβήνεται στην ίδια εγγραφή με τα δεδομένα και ξαναγράφεται μόνο αφού ελεγχθούν: ανέβασμα που κόπηκε στη μέση ξαναγράφει τα πάντα.
+// Το μοντέλο 3D ανεβαίνει συμπιεσμένο, σε παρτίδες, και μόνο όσα κομμάτια δεν έχει ήδη η βάση (ADR-0042, μορφή στο public/gz_vasis.js).
+// Κάθε παρτίδα διαβάζεται πίσω. Ο χάρτης, μαζί με το ευρετήριο που δείχνει, γράφεται τελευταίος: ως τότε η σελίδα βλέπει το προηγούμενο μοντέλο.
+// Ανέβασμα που κόπηκε αφήνει ολόκληρες παρτίδες: η επόμενη δοκιμή τις διαβάζει, ελέγχει το sha256 τους και συνεχίζει από εκεί.
 import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
-import { GZ } from '../public/gz_vasis.js';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { EKDOSI_XARTI, KOMMATIA, XARTIS, diavaseXarti } from '../public/gz_vasis.js';
 
-export const KLEIDI_APOTYPOMATON = 'apotypomata';
-export const einaiDesmevmeno = id => id === KLEIDI_APOTYPOMATON || id.startsWith(GZ);
-const V = 1;
-const hash = k => createHash('sha256').update(k).digest('hex');
-const gzip = b => gzipSync(b, { level: 9 }).toString('base64');
+const hash = b => createHash('sha256').update(b).digest('hex');
+/** Μέγεθος παρτίδας σε bytes. Χωρίς εξωτερική πηγή: τόσα χάνονται το πολύ από διακοπή, ενώ κάθε παρτίδα κοστίζει δύο εκκινήσεις του Firebase CLI. */
+export const ORIO_PARTIDAS = 6e6;
 
-/** Τα κείμενα της βάσης μαζί με το gz_<κλειδί> του ευρετηρίου και κάθε {sha, b64} ή {sha, json}. */
-export function meGzip(dedomena) {
-  const o = { ...dedomena };
-  for (const [k, keimeno] of Object.entries(dedomena)) {
-    const x = k === 'index' ? { sha: hash(keimeno), json: keimeno } : keimeno.startsWith('{"sha"') ? JSON.parse(keimeno) : null;   // η αναφορά των αρθρώσεων και το pigi ανεβαίνουν όπως είναι
-    if (typeof x?.sha !== 'string') continue;
-    if (typeof x.b64 === 'string') o[GZ + k] = JSON.stringify({ sha: x.sha, gz: gzip(Buffer.from(x.b64, 'base64')) });
-    else if (typeof x.json === 'string') o[GZ + k] = JSON.stringify({ sha: x.sha, gz: gzip(x.json), json: 1 });
-  }
-  return o;
+/** Κείμενο της βάσης → { s: sha256 του περιεχομένου, periexomeno: Buffer, json }. */
+function anoixe(kleidi, keimeno) {
+  const x = kleidi !== 'index' && keimeno.startsWith('{"sha"') ? JSON.parse(keimeno) : null;
+  const json = !x || typeof x.b64 !== 'string', periexomeno = !x ? Buffer.from(keimeno) : json ? Buffer.from(x.json) : Buffer.from(x.b64, 'base64'), s = hash(periexomeno);
+  if (x && x.sha !== s) throw new Error(`${kleidi}: το sha256 δεν είναι του περιεχομένου`);
+  return { s, periexomeno, json };
 }
-
-export const apotypomata = dedomena => JSON.stringify({ v: V, kleidia: Object.fromEntries(Object.entries(dedomena).map(([k, t]) => [k, hash(t)])) });
-function diavaseApotypomata(keimeno) {
-  try { const x = JSON.parse(keimeno); return x?.v === V && x.kleidia && typeof x.kleidia === 'object' ? x.kleidia : null; } catch { return null; }
+const kommati = ({ s, periexomeno, json }) => JSON.stringify({ sha: s, gz: gzipSync(periexomeno, { level: 9 }).toString('base64'), ...(json ? { json: 1 } : {}) });
+/** Το sha256 ενός κομματιού της βάσης, μόνο αν το περιεχόμενό του είναι ακέραιο. */
+export function shaKommatiou(keimeno) {
+  try { const x = JSON.parse(keimeno); return hash(gunzipSync(Buffer.from(x.gz, 'base64'))) === x.sha ? x.sha : null; } catch { return null; }
 }
-
-/** Τι γράφεται και τι σβήνεται. apo: τα αποτυπώματα της βάσης, κλειδί → sha256· kleidia: τα κλειδιά που έχει τώρα. */
-export function sxedioDiaforas(dedomena, apo, kleidia) {
-  const exei = new Set(kleidia);
-  return {
-    grafontai: Object.keys(dedomena).filter(k => !exei.has(k) || apo[k] !== hash(dedomena[k])),
-    svinontai: kleidia.filter(k => k !== KLEIDI_APOTYPOMATON && !Object.hasOwn(dedomena, k)),
-  };
-}
-
-const bytes = (dedomena, l) => l.reduce((n, k) => n + Buffer.byteLength(dedomena[k]), 0);
 
 /**
- * Ανεβάζει και επαληθεύει. b: { diavase(κλειδί | null = όλα), kleidia(), orise(κλειδί | null, τιμή), enimerose({κλειδί: τιμή | null}) }.
- * → { diafores: ό,τι δεν είναι ίδιο στη βάση, grafontai, svinontai, bytes: πόσα γράφτηκαν, ola: πόσα είναι όλα }
+ * Ανεβάζει και επαληθεύει. b, με διαδρομές κάτω από το έργο: { diavase(διαδρομή), kleidia(διαδρομή), orise(διαδρομή, τιμή), enimerose({διαδρομή: τιμή | null}) }.
+ * → { grafontai: κλειδιά που γράφτηκαν, synexeia: πόσα βρέθηκαν από ανέβασμα που κόπηκε, bytes, partides, allaxe }· σφάλμα αν η βάση διαφέρει
  */
-export function anevaseDiafora(dedomena, b) {
-  const apo = diavaseApotypomata(b.diavase(KLEIDI_APOTYPOMATON)), panta = Object.keys(dedomena);
-  const { grafontai, svinontai } = apo ? sxedioDiaforas(dedomena, apo, b.kleidia()) : { grafontai: panta, svinontai: [] };
-  const r = { grafontai, svinontai, bytes: bytes(dedomena, grafontai), ola: bytes(dedomena, panta), diafores: [] };
-  if (!grafontai.length && !svinontai.length) return r;
-  // μία εγγραφή, ή όλα ή τίποτα. Χωρίς αποτυπώματα: ολόκληρο το έργο, ώστε να φύγει και ό,τι παλιό
-  if (apo) b.enimerose({ ...Object.fromEntries([...svinontai, KLEIDI_APOTYPOMATON].map(k => [k, null])), ...Object.fromEntries(grafontai.map(k => [k, dedomena[k]])) });
-  else b.orise(null, dedomena);
-  const olo = !apo || r.bytes > r.ola / 2 ? b.diavase(null) : null, exei = olo ? Object.keys(olo) : b.kleidia();
-  for (const k of panta) if (!exei.includes(k) || (grafontai.includes(k) && (olo ? olo[k] : b.diavase(k)) !== dedomena[k])) r.diafores.push(k);
-  const perissa = exei.filter(k => k !== KLEIDI_APOTYPOMATON && !Object.hasOwn(dedomena, k));
-  if (perissa.length) r.diafores.push(`επιπλέον στη βάση: ${perissa.join(', ')}`);
-  if (!r.diafores.length) b.orise(KLEIDI_APOTYPOMATON, apotypomata(dedomena));
+export function anevaseDiafora(dedomena, b, { orio = ORIO_PARTIDAS, onoma = Date.now().toString(36) } = {}) {
+  const palios = diavaseXarti(b.diavase(XARTIS)), topika = Object.entries(dedomena).map(([k, t]) => ({ k, ...anoixe(k, t) }));
+  const r = { grafontai: [], synexeia: 0, bytes: 0, partides: 0, allaxe: true };
+  const pouPrin = new Map(Object.values(palios?.kleidia ?? {}).map(x => [x.s, x.p])), paliaPrin = palios?.palia ?? [];
+  const pou = new Map([...paliaPrin.map(x => [x.s, x.p]), ...pouPrin]);   // και το προηγούμενο μοντέλο: έκδοση που γυρίζει πίσω δεν ξανανεβαίνει
+  if (palios && topika.length === Object.keys(palios.kleidia).length && topika.every(x => palios.kleidia[x.k]?.s === x.s)) return { ...r, allaxe: false };
+
+  // παρτίδες που δεν τις ξέρει ο χάρτης: από ανέβασμα που κόπηκε. Ισχύουν όσα κομμάτια έχουν το sha256 τους
+  const gnostes = new Set([...pou.values()].map(p => p.split('/')[0])), orfana = [];
+  for (const partida of b.kleidia(KOMMATIA).filter(p => !gnostes.has(p))) {
+    for (const [id, t] of Object.entries(b.diavase(`${KOMMATIA}/${partida}`) ?? {})) {
+      const s = shaKommatiou(t), p = `${partida}/${id}`;
+      orfana.push(p);
+      if (s && !pou.has(s) && topika.some(x => x.s === s)) { pou.set(s, p); r.synexeia++; }
+    }
+  }
+
+  let partida = {}, megethos = 0;
+  const steile = () => {
+    if (!megethos) return;
+    const d = `${KOMMATIA}/${onoma}_${r.partides++}`;
+    b.orise(d, partida);
+    const piso = b.diavase(d) ?? {}, lathos = Object.keys(partida).filter(k => piso[k] !== partida[k]);
+    if (lathos.length) throw new Error(`Η βάση ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: ${lathos.map(k => k.slice(2)).join(', ')}. Ξανατρέξε το ανέβασμα.`);
+    r.bytes += megethos; partida = {}; megethos = 0;
+  };
+  for (const x of topika) {
+    if (pou.has(x.s)) continue;
+    const t = kommati(x), n = Buffer.byteLength(t), id = `k_${x.k}`;   // με γράμμα μπροστά: κλειδιά «0», «1», «2» η βάση τα γυρίζει ως πίνακα
+    if (megethos && megethos + n > orio) steile();
+    partida[id] = t; megethos += n;
+    pou.set(x.s, `${onoma}_${r.partides}/${id}`); r.grafontai.push(x.k);
+  }
+  steile();
+
+  // ο χάρτης τελευταίος. Τα κομμάτια του προηγούμενου μοντέλου μένουν ως το επόμενο ανέβασμα, για σελίδες που είναι ήδη ανοιχτές
+  const kleidia = Object.fromEntries(topika.map(x => [x.k, { s: x.s, p: pou.get(x.s) }])), energa = new Set(Object.values(kleidia).map(x => x.p));
+  const palia = [...pouPrin].map(([s, p]) => ({ s, p })).filter(x => !energa.has(x.p)), krata = new Set([...energa, ...palia.map(x => x.p)]);
+  const xartis = JSON.stringify({ v: EKDOSI_XARTI, kleidia, palia });
+  b.enimerose({ [XARTIS]: xartis, ...Object.fromEntries([...paliaPrin.map(x => x.p), ...orfana].filter(p => !krata.has(p)).map(p => [`${KOMMATIA}/${p}`, null])) });
+  if (b.diavase(XARTIS) !== xartis) throw new Error('Η βάση ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: ο χάρτης του μοντέλου. Ξανατρέξε το ανέβασμα.');
   return r;
 }
