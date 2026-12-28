@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { ftiaxeSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
 import { meThesi3d } from '../../public/v3/thesi_syndesmou.js';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -44,6 +44,11 @@ test('σύνδεσμος ιδιοκτησίας: μένει μόνο αυτή, �
     const k = await s.trexe(`const kr = (f, id) => __v3.oratotita.komvos({ orofos: f, id }); return { orofoi: __v3.oratoiOrofoi(), diki: [0, 1, 2].map(i => kr('1', i)), alli: [0, 1, 2].map(i => kr('2', i)),
       epilegmena: __v3.epilogi.epilegmena().length, provoli: __v3.emfanisi() };`);
     assert.deepEqual(k, { orofoi: ['1', '2'], diki: ['true', 'true', 'true'], alli: ['false', 'false', 'false'], epilegmena: 0, provoli: 'xray' });
+    await iremia3D(s);
+    const kadro = await s.trexe(`const k = __v3.eswteriko.camera, m = k.projectionMatrix.clone().multiply(k.matrixWorldInverse), p = k.position.clone(), l = [];
+      for (const f of [0, 1, 2].map(i => __v3.stoixeia('1')[i].bb)) for (const x of [f[0], f[3]]) for (const y of [f[1], f[4]]) for (const z of [f[2], f[5]]) { p.set(x, y, z).applyMatrix4(m); l.push(Math.abs(p.x), Math.abs(p.y)); }
+      return Math.max(...l);`);
+    assert.ok(kadro <= 1, `όλη η ιδιοκτησία μέσα στο κάδρο: ${kadro}`);
     await s.trexe('__v3.oratotita.vale({}, true);');
     assert.equal(await s.trexe(`return __v3.oratotita.komvos({ orofos: '2', id: 0 });`), 'true');
     assert.deepEqual(lathi(s), []);

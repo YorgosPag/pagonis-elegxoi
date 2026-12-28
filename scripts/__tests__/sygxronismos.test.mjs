@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import {
   chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync,
 } from 'node:fs';
@@ -75,7 +76,7 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδί του montela.mjs
+  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'gz_vasis.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
   for (const a of ['fos_aeras.js', 'idio_ktirio.js', 'syndesmos_stoixeiou.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
@@ -129,7 +130,7 @@ function stisimo(xronoi = {}) {
       if (!existsSync(f)) return [];
       const k = readFileSync(f, 'utf8').trim().split('\n');
       rmSync(f);
-      return k.map(x => x.trim());
+      return miaMontelou(k.map(x => x.trim()));
     },
     k: () => JSON.parse(readFileSync(p('.katastasi/dokimi.json'), 'utf8')),
     allaxeK(o) { writeFileSync(p('.katastasi/dokimi.json'), JSON.stringify({ ...t.k(), ...o })); },
@@ -158,7 +159,23 @@ const sxediaKliseis = (...fylla) => {
   const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, SX_INDEX = [IX, KL, `database:update ${S}`, KL, IX];
   return { SX: [...SX_INDEX, ...fylla.map(x => `database:get ${S}/${x}`)], SX_INDEX };
 };
-const MON = ['database:set /montela/dokimi', 'database:get /montela/dokimi'];
+/** Το ανέβασμα έτρεξε, αλλά κάθε αρχείο είναι ίδιο με της βάσης: διαβάζεται μόνο ο χάρτης (ADR-0042). */
+const IDIO_MON = ['database:get /montela/dokimi/xartis'];
+const MON = ['ανέβασμα και έλεγχος /montela/dokimi'];
+/** Οι κλήσεις ενός ολόκληρου ανεβάσματος μοντέλου ως μία: χάρτης, παρτίδες, νέος χάρτης και ανάγνωσή του (diafora_montelou.test.mjs). */
+function miaMontelou(kliseis) {
+  const o = kliseis.map(x => (x.startsWith('database:set /montela/dokimi/m/') ? 'S' : x.startsWith('database:get /montela/dokimi/m/') ? 'G' : { 'database:get /montela/dokimi/xartis': 'x', 'database:get /montela/dokimi/m --shallow': 'l', 'database:update /montela/dokimi': 'u' }[x] ?? '.')).join('');
+  const r = [];
+  for (let i = 0; i < kliseis.length;) { const m = /^xl(SG)*ux/.exec(o.slice(i)); r.push(m ? MON[0] : kliseis[i]); i += m ? m[0].length : 1; }
+  return r;
+}
+/** Το κείμενο ενός κλειδιού του μοντέλου στην ψεύτικη βάση, μέσα από τον χάρτη· undefined όταν λείπει. */
+function kleidiMontelou(t, k) {
+  const x = JSON.parse(JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8')).xartis).kleidia[k];
+  if (!x) return undefined;
+  const [partida, id] = x.p.split('/'), d = JSON.parse(JSON.parse(readFileSync(t.p(`vasi_montela_dokimi_m_${partida}.json`), 'utf8'))[id]), b = gunzipSync(Buffer.from(d.gz, 'base64'));
+  return JSON.stringify({ sha: d.sha, ...(d.json ? { json: b.toString() } : { b64: b.toString('base64') }) });
+}
 
 /** Οι διεργασίες του κολλημένου firebase έκλεισαν; (έως 5'' για το λειτουργικό) */
 async function ekleisan(t) {
@@ -389,13 +406,13 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     const r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
     assert.deepEqual(t.kliseis(), [...DED, ...MON]);
-    const vasi = JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
+    const vasi = { xoroi: kleidiMontelou(t, 'xoroi') };
     assert.deepEqual(JSON.parse(vasi.xoroi), { sha: sha('xoroi2'), b64: Buffer.from('xoroi2').toString('base64') });
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
   });
 
   test('ΦΩΣ-ΑΕΡΑΣ-01: νέο fotismos.json / aerismos.json → το μοντέλο ξανανεβαίνει μαζί του· χωρίς αλλαγή, τίποτα· λάθος μελέτη, μένει έξω μόνο αυτή', () => {
-    const t = anevasmeno(), vasi = () => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'));
+    const t = anevasmeno(), vasi = () => ({ fos_aeras: kleidiMontelou(t, 'fos_aeras') });
     const grapse = (a, d) => { writeFileSync(t.p('3d', a), JSON.stringify(d)); t.palia(); };
     grapse('fotismos.json', fotismos());
     let r = t.gyros();
@@ -523,7 +540,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'μόνο το μοντέλο, με τα GLB όπως είναι');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'μόνο το μοντέλο, με τα GLB όπως είναι');
     assert.ok(t.istoriko().some(x => x.includes('ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: δεν βρέθηκε η Python')));
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
     assert.equal(t.gyros().kodikos, 0);
@@ -531,7 +548,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     writeFileSync(ifc, 'ISO-10303-21; νέα αναθεώρηση');
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'νέο IFC → ξανά');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'νέο IFC → ξανά');
   });
 
   test('αποτυχία δικτύου: τα ΙΔΙΑ αρχεία ξανά μόνο μετά από 10\' · νέα αλλαγή ή κουμπί → αμέσως', () => {
@@ -605,7 +622,7 @@ describe('ΑΝΕΒ-03: ειδοποιήσεις Telegram του ανεβάσμα
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON);
+    assert.deepEqual(t.kliseis(), IDIO_MON);
     assert.equal(minymata(t).length, 1);
     assert.match(minymata(t)[0], /^\[dokimi\] ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: δεν βρέθηκε η Python.*ΧΩΡΙΣ κλάση IFC \/ τύπο \/ γονέα.*Νέα δοκιμή κάθε 10'\.$/s);
     assert.equal(t.k().xoris_klasi.montela, t.k().montela);
@@ -614,15 +631,15 @@ describe('ΑΝΕΒ-03: ειδοποιήσεις Telegram του ανεβάσμα
     t.allaxeK({ xoris_klasi: { ...t.k().xoris_klasi, ms: Date.now() - 601_000 } });
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'μετά από 10\' ξανά, μόνο το μοντέλο');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'μετά από 10\' ξανά, μόνο το μοντέλο');
     assert.match(r.exodos + t.istoriko().join('\n'), /νέα δοκιμή εμπλουτισμού/);
     assert.equal(minymata(t).length, 1, 'ίδιο μοντέλο → κανένα νέο μήνυμα');
     assert.equal(t.gyros('--tora').kodikos, 0);
-    assert.deepEqual(t.kliseis(), MON, 'κουμπί → αμέσως');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'κουμπί → αμέσως');
     delete conf.erga.dokimi.glb_klasi;            // χωρίς εμπλουτισμό: καμία προειδοποίηση → σβήνει η σημείωση
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
     assert.equal(t.gyros().kodikos, 0);
-    assert.deepEqual(t.kliseis(), MON);
+    assert.deepEqual(t.kliseis(), IDIO_MON);
     assert.equal(t.k().xoris_klasi, undefined);
     assert.equal(t.gyros().kodikos, 0);
     assert.deepEqual(t.kliseis(), []);
@@ -652,7 +669,7 @@ export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execP
     writeFileSync(join(s.m, VIV), 'lib');
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     const grapse = o => { Object.assign(conf.erga.dokimi, o); writeFileSync(t.p('config.json'), JSON.stringify(conf)); };
-    const vasi = k => JSON.parse(readFileSync(t.p('vasi_montela_dokimi.json'), 'utf8'))[k];
+    const vasi = k => { const y = kleidiMontelou(t, k); return (y && JSON.parse(y).json) ?? y; };   // ευρετήριο και αναφορά: σκέτο κείμενο
     grapse({ montela: s.m, glb_klasi: s.rythm });
     let r = t.gyros('--tora');
     assert.equal(r.kodikos, 0, r.exodos);
@@ -664,7 +681,7 @@ export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execP
     grapse({ glb_arthroseis: {} });
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'νέο κλειδί → νέο αποτύπωμα');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'νέο κλειδί → νέο αποτύπωμα· χωρίς αρθρώσεις το μοντέλο είναι ίδιο, άρα δεν ξανανεβαίνει');
     assert.notEqual(t.k().montela, prin);
     assert.equal(t.k().xoris_arthroseis.montela, t.k().montela);
     assert.equal(t.k().xoris_klasi, undefined, 'η κλάση IFC μπήκε κανονικά');
@@ -688,6 +705,7 @@ export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execP
     assert.equal(minymata(t).length, 1);
 
     // GLB με αρθρώσεις που δεν περνούν το etoimase (αναφορά πάνω από το όριο της βάσης) → ένα βήμα πίσω: glb-klasi, όχι αρχικά
+    rmSync(t.p('.katastasi/montelo_emploutismeno'), { recursive: true });   // ίδια είσοδος, άλλο αποτέλεσμα της ψεύτικης εντολής: όχι από τη μνήμη
     const x = spawnSync(process.execPath, [t.p('scripts/montela.mjs'), 'dokimi', '--elegxos'], { cwd: t.R, env: { ...t.env, MIKOS_ANAFORAS: '10000001' }, encoding: 'utf8' });
     assert.equal(x.status, 0, x.stderr);
     assert.match(x.stdout, /ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-arthroseis: τα GLB με αρθρώσεις δεν περνούν τον έλεγχο/);

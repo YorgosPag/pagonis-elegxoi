@@ -36,6 +36,7 @@ export function meliStatikon(psets) {
   return Object.entries(psets ?? {}).map(([onoma, p]) => [SYNOLO.exec(onoma), p]).filter(([m, p]) => m && keimeno(p?.Melos))
     .sort(([a], [b]) => Number(a[1] ?? 1) - Number(b[1] ?? 1))
     .map(([, p]) => ({
+      mesa: p.Mesa_se_stoixeio === true || p.Mesa_se_stoixeio === 'true',   // λωρίδα του υπολογισμού μέσα στο στοιχείο, χωρίς δικό της
       melos: keimeno(p.Melos), eidos: keimeno(p.Eidos), katastasi: katastasi(p), vathmos: arithmos(p.Vathmos), elegxos: keimeno(p.Elegxos),
       diatomi: keimeno(p.Diatomi_cm), oplismos: (keimeno(p.Oplismos) ?? '').split('|').map(x => x.trim()).filter(Boolean),
       skyrodema: keimeno(p.Skyrodema), xalyvas: keimeno(p.Xalyvas), logos: keimeno(p.Logos), anoixto: keimeno(p.Anoixto_simeio), lysi: keimeno(p.Lysi), ora: keimeno(p.Lysi_ora),
@@ -74,6 +75,12 @@ export function kartaStatikon(doc, psets, { gid, ergo = null }) {
   const riza = st('section', 'v3-statika');
   riza.setAttribute('aria-label', 'Στατικά');
   riza.append(st('style', null, STYL), st('h3', null, 'Στατικά'), st('p', 'v3-statika-simansi', SIMANSI));
+  const kokkines = meli.filter(m => m.mesa && m.katastasi === 'κόκκινο').map(m => m.melos);
+  if (kokkines.length) {   // πρώτο: το ίδιο το στοιχείο μπορεί να είναι πράσινο
+    const p = st('p', 'v3-statika-mesa');
+    p.append(st('span', 'k-sima k-sima--sfalma', `Μέσα του ${kokkines.length === 1 ? 'υπάρχει κόκκινη λωρίδα' : 'υπάρχουν κόκκινες λωρίδες'}: ${kokkines.join(', ')}`));
+    riza.append(p);
+  }
   for (const m of meli) {
     const k = st('div', 'v3-statika-melos'), t = st('p', 'v3-statika-titlos'), dl = st('dl'), K = KATASTASEIS[m.katastasi];
     t.append(st('strong', null, m.melos), ...(m.eidos ? [st('span', null, m.eidos)] : []), st('span', `k-sima k-sima--${K.sima}`, K.etiketa));
@@ -81,7 +88,7 @@ export function kartaStatikon(doc, psets, { gid, ergo = null }) {
       ['Διατομή (εκ.)', m.diatomi ?? AGNOSTO], ['Οπλισμός', m.oplismos.join('\n') || AGNOSTO], ['Όριο', m.vathmos === null && m.elegxos === null && m.logos ? null : orioKeimeno(m)],
       ['Γιατί', m.logos], ['Ανοιχτό σημείο', m.anoixto], ['Υλικά', [m.skyrodema, m.xalyvas].filter(Boolean).join(' · ')], ['Λύση', [m.lysi ?? AGNOSTO, m.ora].filter(Boolean).join(' · ')],
     ]) if (timi) dl.append(st('dt', null, onoma), st('dd', null, timi));
-    k.append(t, dl);
+    k.append(t, ...(m.mesa ? [st('p', 'v3-statika-simansi', 'Λωρίδα μέσα σε αυτό το στοιχείο')] : []), dl);
     const href = syndesmosStatikon(ergo, gid, m.melos);
     if (href) { const a = st('a', null, 'Όλοι οι έλεγχοι στα «Στατικά»'); a.href = href; a.setAttribute('aria-label', `Όλοι οι έλεγχοι στα «Στατικά»: ${m.melos}`); k.append(a); }
     riza.append(k);

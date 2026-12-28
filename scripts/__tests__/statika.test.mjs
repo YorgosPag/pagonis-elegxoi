@@ -11,7 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { filtraApo, filtrarismena, meFiltra, timesFiltron } from '../../public/filtra.js';
 import { elegxosMontelou } from '../../public/leptomereies-simansi.js';
 import { AGNOSTO, ENTOLES_STATIKON, aities, dysmenesteros, keimenoDysmenesterou, filtraStatikon, fyllaOplismou, koinaStoixeia, selidaStatikon, syndesmos3d, timiPros } from '../../public/statika.js';
-import { EIDI, ELEGXOI, KATASTASEIS, ORIO_JSON, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, leipoun, metrisi, perilipsi } from '../../public/statika-koina.js';
+import { EIDI, ELEGXOI, KATASTASEIS, ORIO_JSON, PIGES_ELEGXOU, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, leipoun, metrisi, perilipsi } from '../../public/statika-koina.js';
+import { diavaseSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
+import { thesiTouHash } from '../../public/v3/thesi_syndesmou.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { etoimase, idia } from '../statika.mjs';
@@ -92,6 +94,41 @@ test('κατάσταση: σε κάθε είδος, κάθε υποχρεωτι�
   assert.equal(katastasiMelous({ eidos: 'plaka', elegxoi: [{ kodikos: 'temnousa', timi: 0.5, orio: 1 }, { kodikos: 'velos_ld', timi: 0.5, orio: 1 }], minymata: [] }, []), 'entaxei', 'για το βέλος αρκεί ένας από τους δύο');
 });
 
+// Δική μας πράξη δίπλα στον ίδιο έλεγχο του προγράμματος
+const praxi = (kodikos, timi, orio, alla = {}) => ({ kodikos, timi, orio, monada: 'λόγος', syndyasmos: null, katastasi: timi > orio ? 'ektos' : 'entaxei', paradoxi: 'Φανταστική παραδοχή', pigi: 'diki_mas_praxi', ...alla });
+const mePraxi = (...l) => me(r => { const m = M(r, 'T1.Κ92.0'); m.elegxoi.push(...l); if (l.some(e => e.katastasi === 'ektos')) m.katastasi = 'ektos'; });
+
+test('δική μας πράξη: το μέλος παίρνει τη χειρότερη κατάσταση, και η πηγή γράφεται δίπλα στην τιμή', () => {
+  const arxika = M(fantastiko(), 'T1.Κ92.0');
+  assert.equal(arxika.katastasi, 'entaxei');
+  for (const k of ['kampsi', 'velos', 'temnousa_strepsi']) {
+    const r = diavaseStatika(JSON.stringify(mePraxi(praxi(k, 1.5, 1)))), m = M(r, 'T1.Κ92.0');
+    assert.equal(keimenoDysmenesterou(m), `${ELEGXOI[k].etiketa} 1,5 / 1 (150 %) · δική μας πράξη`);
+    assert.deepEqual(aities(m).map(a => [a.ti, a.pigi]), [[ELEGXOI[k].ti, 'δική μας πράξη']]);
+  }
+  assert.throws(() => diavaseStatika(JSON.stringify(me(r => { M(r, 'T1.Κ92.0').elegxoi.push(praxi('kampsi', 1.5, 1)); }))), /T1\.Κ92\.0: .*βγαίνει «ektos»/, 'δεν μένει πράσινο');
+  assert.equal(M(diavaseStatika(JSON.stringify(mePraxi(praxi('velos', 0.5, 1)))), 'T1.Κ92.0').katastasi, 'entaxei');
+  assert.equal(aities(M(fantastiko(), 'T1.Κ91.0'))[0].pigi, null, 'του προγράμματος: χωρίς πηγή');
+});
+
+test('δική μας πράξη: στη σελίδα φαίνεται στα κόκκινα και στη γραμμή του μέλους', () => {
+  const { k, s } = selida(mePraxi(praxi('kampsi', 1.5, 1)));
+  assert.ok(keimeno(k).includes(`${ELEGXOI.kampsi.ti}: 1,5 / 1 (150 %) · δική μας πράξη · Φανταστική παραδοχή`));
+  s.anoixeOla();
+  assert.ok(keimeno(k).includes('Κάμψη 1,5 / 1 (150 %) · δική μας πράξη'));
+});
+
+test('δική μας πράξη: θέλει τιμή, όριο και γνωστή πηγή, και δεν καλύπτει έλεγχο που λείπει από το πρόγραμμα', () => {
+  const lathos = (...l) => lathiSximatos(mePraxi(...l)).join(' ');
+  assert.match(lathos(praxi('velos', 3, null, { katastasi: 'den_elegxthike' })), /velos: δική μας πράξη χωρίς τιμή ή όριο/);
+  for (const pigi of ['alli', '', null, 'toString']) assert.match(lathos(praxi('velos', 0.5, 1, { pigi })), /δεν στέκει: pigi/);
+  const m = structuredClone(M(fantastiko(), 'T1.Κ92.0'));
+  for (const e of m.elegxoi) if (e.kodikos === 'kampsi') e.pigi = 'diki_mas_praxi';
+  assert.deepEqual(leipoun(m), [ELEGXOI.kampsi.etiketa]);
+  assert.equal(katastasiMelous(m, []), 'den_elegxthike');
+  assert.deepEqual(Object.keys(PIGES_ELEGXOU), ['diki_mas_praxi']);
+});
+
 test('τιμές: προς το όριο με ποσοστό, άγνωστο όπου λείπει, και τρία δεκαδικά όταν με δύο θα έμοιαζαν ίσα', () => {
   const t = (timi, orio, monada = 'λόγος') => timiPros({ timi, orio, monada });
   assert.deepEqual([t(0.72, 1), t(null, 1), t(180, null, 'kPa'), t(26.5, 24, 'mm'), t(0.402, 0.4)], ['0,72 / 1 (72 %)', AGNOSTO, '180 kPa, χωρίς όριο', '26,5 / 24 mm (110 %)', '0,402 / 0,4 (100,5 %)']);
@@ -118,6 +155,27 @@ test('σύνδεσμος στο 3D: ακριβές, μερικό, χωρίς σ�
   assert.deepEqual(s('T1.Κ95.1').simeioseis, ['Η διατομή ή η θέση διαφέρει από το 3D']);
   assert.deepEqual(s('T1.Δ92.1.1'), { href: null, simeioseis: ['Χωρίς στοιχείο στο 3D'] });
   assert.deepEqual(s('T1.Π91.0').simeioseis, ['Φωτίζεται όλη η πλάκα του ορόφου']);
+});
+
+const AKRA = [4, 2.5, 6.2, 1, 2, 6];
+const meMesa = (akra = AKRA, alla = {}) => me(r => { Object.assign(M(r, 'T1.Δ92.1.1'), { mesa_se: { global_id: gid(1), akra, ...alla } }); });
+
+test('μέλος μέσα σε άλλο στοιχείο: ο σύνδεσμος ανοίγει αυτό που το περιέχει, με τη θέση του, και το λέει', () => {
+  const s = r => syndesmos3d('dokimi', M(diavaseStatika(JSON.stringify(r)), 'T1.Δ92.1.1'), koinaStoixeia(r));
+  const x = s(meMesa()), h = new URL(x.href, 'https://paradeigma.example').hash;
+  assert.deepEqual([diavaseSyndesmoStoixeiou(h), thesiTouHash(h)], [[gid(1)], [1, 2, 6, 4, 2.5, 6.2]]);
+  assert.match(x.simeioseis[0], /^Χωρίς δικό του στοιχείο στο 3D: .*περίγραμμα/);
+  const y = s(meMesa(null));
+  assert.equal(thesiTouHash(new URL(y.href, 'https://paradeigma.example').hash), null);
+  assert.doesNotMatch(y.simeioseis[0], /περίγραμμα/);
+});
+
+test('μέλος μέσα σε άλλο στοιχείο: ό,τι δεν στέκει απορρίπτεται, και μέλος με δικό του στοιχείο δεν το γράφει', () => {
+  for (const akra of [undefined, [1, 2, 3], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, '6'], [1, 2, 3, 4, 5, 1e7]]) assert.match(lathiSximatos(meMesa(akra === undefined ? null : akra, akra === undefined ? { akra } : {})).join(' '), /mesa_se: .*akra/);
+  assert.match(lathiSximatos(meMesa(AKRA, { global_id: 'x' })).join(' '), /mesa_se: .*global_id/);
+  assert.match(lathiSximatos(meMesa(AKRA, { platos: 1 })).join(' '), /mesa_se: άγνωστο πεδίο: platos/);
+  assert.match(lathiSximatos(me(r => { M(r, 'T1.Κ92.0').mesa_se = null; })).join(' '), /mesa_se/);
+  assert.match(lathiSximatos(me(r => { M(r, 'T1.Κ92.0').mesa_se = { global_id: gid(1), akra: null }; })).join(' '), /μόνο για μέλος χωρίς δικό του στοιχείο/);
 });
 
 test('φίλτρα: στη διεύθυνση με πρόθεμα f_, αρνητική στάθμη, αναζήτηση χωρίς τόνους· ό,τι δεν υπάρχει αγνοείται', () => {
@@ -228,6 +286,9 @@ test('σύνδεσμος από το 3D: ανοίγει τον όροφο και
     assert.equal(c.s.deixeMelos(h), 0);
     assert.deepEqual([anoixtes(c.k), alert(c.k)], [[], true], h);
   }
+  const m = selida(meMesa());
+  assert.equal(m.s.deixeMelos(`#stoixeio=${gid(1)}&melos=${encodeURIComponent('Δ92.1')}`), 1, 'από την κάρτα της πλάκας που την περιέχει');
+  assert.deepEqual(anoixtes(m.k), ['Δ92.1']);
   for (const h of ['', '#kati']) { const c = selida(fantastiko()); c.s.deixeMelos(h); assert.equal(alert(c.k), false, 'χωρίς σύνδεσμο κανένα μήνυμα'); }
 });
 
