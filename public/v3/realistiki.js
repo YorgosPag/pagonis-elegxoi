@@ -8,6 +8,7 @@
 // (όροφοι, κρυφά στοιχεία, τομές, ποιότητα), όχι όταν κινείται η κάμερα. Τα κρυφά στοιχεία και ό,τι κόβει μια τομή δεν ρίχνουν σκιά.
 // Προσαρμοστική ποιότητα: αρχική κατά συσκευή (μνήμη, κάρτα γραφικών) και αυτόματη πτώση όταν η κίνηση πέσει κάτω από 30 καρέ/″.
 import * as THREE from 'three';
+import { LOGISMIKO } from './grafika_logismikou.js';
 import { meKatastasi } from './ylika.js';
 import { xromaSxhmatikou } from './styl_provolis.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';

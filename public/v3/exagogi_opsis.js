@@ -193,7 +193,7 @@ export function exagogiOpsis(ctx) {
   }
 
   async function katevase(ftiaxe, typos) {
-    minyma.textContent = 'Ετοιμάζεται…';
+    minyma.textContent = 'Ετοιμάζω την εικόνα…';
     try {
       const { onoma: arxeio, bytes } = await ftiaxe();
       const url = URL.createObjectURL(new Blob([bytes], { type: typos })), a = egg.createElement('a');
