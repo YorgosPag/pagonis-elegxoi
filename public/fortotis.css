@@ -15,3 +15,21 @@
 .ly button[aria-pressed=mixed]{flex-wrap:wrap}
 #v3layers button[aria-pressed=mixed] .v3-ep-on{flex-basis:0}
 .ly button[aria-pressed=mixed]::after{content:"μερικά κρυμμένα";font-size:var(--fs-xs);padding:1px 6px;border-radius:var(--r-md);background:var(--inb);color:var(--inc);white-space:nowrap;box-sizing:border-box;flex:0 0 100%;grid-column:1/-1}
+/* Αναζήτηση επιπέδου (v3/anazitisi_epipedon.js): σταθερή πάνω από τη λίστα που κυλά. Η σκιά σκεπάζει το περιθώριο του πλαισίου. */
+.ep-anaz{position:sticky;top:0;z-index:2;flex:none;background:var(--panel);box-shadow:0 calc(-1*var(--sp-2)) 0 var(--panel);padding-bottom:var(--sp-1)}
+.ep-anaz-grammi{display:flex;gap:var(--sp-1)}
+.ep-anaz-grammi .k-pedio{flex:1 1 auto;min-width:0;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+.ep-anaz-grammi .k-pedio::-webkit-search-cancel-button{display:none}
+.ep-anaz-x{flex:none;min-width:32px;min-height:32px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.ep-anaz-x:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+@media (pointer:coarse){.ep-anaz-x{min-width:var(--touch);min-height:var(--touch)}}
+.ep-anaz-plithos{margin:var(--sp-1) 0 0;font-size:var(--fs-xs);color:var(--mute)}
+.ep-anaz-plithos:empty,.closed>.ep-anaz{display:none}
+.ep-kryfo{display:none!important}
+.v3-ep-lista.ep-anoixti[hidden]{display:flex!important}
+.ep-xoris-velos .v3-ep-velos{visibility:hidden}
+.ly button[data-anaz-titlos]{opacity:.45;cursor:not-allowed}
+#lyp{scroll-padding-top:80px}
+/* στενή οθόνη: κυλά η σελίδα, όχι το μενού */
+@media (max-width:700px){.pw:not(:fullscreen)>#lyp{overflow:visible}.pw:not(:fullscreen)>#lyp .ep-anaz{top:var(--kelyfos-ypsos,0px)}}
+@media (min-width:701px) and (max-width:980px){.prov-dipla .pw:not(:fullscreen)>#lyp{overflow:visible}.prov-dipla .pw:not(:fullscreen)>#lyp .ep-anaz{top:calc(var(--kelyfos-ypsos,0px) + var(--barh,64px))}}
