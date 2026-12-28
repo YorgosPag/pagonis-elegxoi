@@ -2,7 +2,7 @@
 // Όπως στο sxedia_emulator.test.mjs, ένα μικρό πρόγραμμα κάνει τις κλήσεις REST στη θέση του Firebase CLI: το CLI θέλει σύνδεση.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -17,6 +17,12 @@ const CLI = `import { appendFileSync, readFileSync, writeFileSync } from 'node:f
 const [entoli, diadromi, arxeio] = process.argv.slice(2), shallow = process.argv.includes('--shallow');
 const method = { 'database:get': 'GET', 'database:set': 'PUT', 'database:update': 'PATCH' }[entoli];
 if (!method) throw new Error('άγνωστη εντολή: ' + entoli);
+// ανέβασμα που κόβεται από το όριο χρόνου: η δεύτερη παρτίδα δεν φεύγει ποτέ
+if (process.env.KOPSE && method === 'PUT' && /"PUT"/.test(readFileSync(process.env.KLISEIS, 'utf8'))) {
+  writeFileSync(process.env.KOPSE, '');
+  await new Promise(r => setTimeout(r, 3000));
+  process.exit(1);
+}
 const body = method === 'GET' ? undefined : readFileSync(arxeio, 'utf8');
 appendFileSync(process.env.KLISEIS, JSON.stringify([method, diadromi, method === 'PATCH' ? Object.keys(JSON.parse(body)).sort() : null]) + '\\n');
 const r = await fetch('http://${HOST}' + diadromi + '.json?ns=${NS}' + (shallow ? '&shallow=true' : ''), { method, body, headers: { Authorization: 'Bearer owner' } });
@@ -36,15 +42,22 @@ test('emulator: το μοντέλο ανεβαίνει ολόκληρο μία �
   writeFileSync(p('bin/firebase'), `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/cli.mjs" "$@"\n`);
   chmodSync(p('bin/firebase'), 0o755);
   const PATH = Object.keys(process.env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
-  const trexe = async o => {   // ασύγχρονα: ο emulator μπορεί να γράφει στην έξοδο αυτής της διεργασίας
+  const trexe = async (o, kopse = null) => {   // ασύγχρονα: ο emulator μπορεί να γράφει στην έξοδο αυτής της διεργασίας
     for (const a of readdirSync(p('3d'))) rmSync(p('3d', a));
     for (const [id, x] of Object.entries(o)) writeFileSync(p('3d', `montelo_3d_${id}.glb`), x);
     writeFileSync(p('3d/montelo_3d_index.json'), JSON.stringify({ orofoi: Object.entries(o).map(([id, x]) => ({ id, sha256: sha(x) })) }));
     if (existsSync(p('kliseis'))) rmSync(p('kliseis'));
-    const c = spawn(process.execPath, [p('scripts/montela.mjs'), 'dokimi'], { env: { ...process.env, PAGONIS_CONFIG: undefined, KLISEIS: p('kliseis'), [PATH]: p('bin') + delimiter + process.env[PATH] } });
+    const c = spawn(process.execPath, [p('scripts/montela.mjs'), 'dokimi'], { env: { ...process.env, PAGONIS_CONFIG: undefined, KLISEIS: p('kliseis'), ...(kopse ? { KOPSE: kopse } : {}), [PATH]: p('bin') + delimiter + process.env[PATH] } });
     let exodos = '';
     for (const s of [c.stdout, c.stderr]) s.setEncoding('utf8').on('data', x => { exodos += x; });
-    assert.equal(await new Promise(r => c.on('close', r)), 0, exodos);
+    const telos = new Promise(r => c.on(kopse ? 'exit' : 'close', r));
+    if (kopse) {
+      while (!existsSync(kopse) && c.exitCode === null) await new Promise(r => setTimeout(r, 50));
+      assert.ok(existsSync(kopse), exodos);
+      c.kill('SIGKILL'); await telos;
+      return null;
+    }
+    assert.equal(await telos, 0, exodos);
     return readFileSync(p('kliseis'), 'utf8').trim().split('\n').map(x => JSON.parse(x)).map(k => (k[0] === 'GET' ? 'GET' : k[2] ?? k[1])).filter((k, i, l) => k !== 'GET' || l[i - 1] !== 'GET');
   };
   const rest = async k => (await fetch(`http://${HOST}/${k}.json?ns=${NS}`, { headers: { Authorization: 'Bearer owner' } })).json();
@@ -66,4 +79,14 @@ test('emulator: το μοντέλο ανεβαίνει ολόκληρο μία �
   await fetch(`http://${HOST}/montela/dokimi/m/kommeno.json?ns=${NS}`, { method: 'PUT', body: '{"k_x":"x"}', headers: { Authorization: 'Bearer owner' } });
   assert.deepEqual(morfi(await trexe(A)).at(-2), ['m/k_x', 'xartis'], 'και η προηγούμενη έκδοση γυρίζει χωρίς να ξανανέβει');
   await idio(A);
+
+  // το όριο χρόνου κλείνει το script στη δεύτερη παρτίδα: η σελίδα μένει στο προηγούμενο, και η επόμενη δοκιμή στέλνει μόνο ό,τι λείπει
+  const G = { 0: randomBytes(2.6e6).toString('base64'), 1: randomBytes(2.6e6).toString('base64') };
+  await trexe(G, p('kopike'));
+  await idio(A);
+  const partides = () => rest('montela/dokimi/m').then(m => Object.values(m).map(x => Object.keys(x)));
+  const prin = await partides();
+  assert.equal((await trexe(G)).filter(k => typeof k === 'string' && k.startsWith('/montela/')).length, 1, 'μία παρτίδα έμενε');
+  assert.ok(prin.some(k => k.includes('k_0')), 'το πρώτο κομμάτι ήταν ήδη στη βάση');
+  await idio(G);
 });

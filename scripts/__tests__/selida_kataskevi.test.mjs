@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import '../../public/pinakas_sxedion.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { GID, HM, KAL, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
-import { anevaseDiafora } from '../diafora_montelou.mjs';
 import { arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { monoSympiesmena } from './sympiesmeni_vasi.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
 const HTML = readFileSync(`${PUBLIC}/kataskevi.html`, 'utf8');
@@ -74,9 +74,7 @@ test('σελίδα κατασκευής: ένας όροφος, μόνο φέρ�
 });
 
 test('βάση με συμπιεσμένο μοντέλο: η σελίδα ανοίγει μόνο από αυτό', EPILOGES, async t => {
-  const P = 'montela/dokimi/', { vasi } = fantastikoMontelo('dokimi'), mono = {}, palia = Object.fromEntries(Object.entries(vasi).filter(([k]) => k.startsWith(P)).map(([k, v]) => [k.slice(P.length), v]));
-  anevaseDiafora(palia, { kleidia: () => [], diavase: d => mono[P + d] ?? Object.fromEntries(Object.entries(mono).filter(([k]) => k.startsWith(`${P}${d}/`)).map(([k, v]) => [k.slice(P.length + d.length + 1), v])),
-    orise: (d, v) => { for (const [k, x] of Object.entries(v)) mono[`${P}${d}/${k}`] = x; }, enimerose: v => { for (const [k, x] of Object.entries(v)) mono[P + k] = x; } }, { onoma: 'p' });
+  const mono = monoSympiesmena(fantastikoMontelo('dokimi').vasi, 'dokimi');
   const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: mono, allagi, query: '?ergo=dokimi&ktirio=T1&orofos=0' });
   try {

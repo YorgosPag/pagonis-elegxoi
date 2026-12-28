@@ -71,6 +71,20 @@ test('ανέβασμα που κόπηκε: η σελίδα βλέπει το π
   }
 });
 
+test('μετάβαση και επιστροφή: σελίδα με τον παλιό κώδικα κρατά ολόκληρο το παλιό μοντέλο, και ανέβασμα με τον παλιό κώδικα ξαναδίνει τα παλιά κλειδιά', async () => {
+  const palio = montelo(), b = vasi({ ...palio });
+  for (const [i, onoma] of ['a', 'b', 'c'].entries()) {
+    const m = montelo({ index: `{"orofoi":[],"i":${i}}`, 1: orofos(glb(3000, 20 + i)) });
+    anevaseDiafora(m, b, { onoma });
+    assert.deepEqual(Object.fromEntries(Object.keys(palio).map(k => [k, b.d[k]])), palio, 'κανένα παλιό κλειδί δεν άλλαξε ούτε σβήστηκε');
+    await idio(b, m);
+  }
+  const { xartis: _, ...xoris } = b.d;
+  await idio(vasi(xoris), palio);   // σβήστηκε μόνο ο χάρτης: η νέα σελίδα γυρίζει στα παλιά κλειδιά
+  const neo = montelo({ index: '{"orofoi":[],"i":9}' });
+  await idio(vasi({ ...neo }), neo);   // το παλιό ανέβασμα γράφει ολόκληρο το /montela/<έργο>: χάρτης και κομμάτια φεύγουν μαζί
+});
+
 test('εγγραφή που αλλοιώθηκε: σφάλμα, και ο χάρτης δεν αλλάζει', () => {
   const b = vasi();
   anevaseDiafora(montelo(), b, { onoma: 'a' });
