@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import './v3_three.mjs';
-import { agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, krataKaiMetra, krataKataskevis, ktirioPaketou, orofoiKataskevis, xromaKataskevis } from '../../public/kataskevi-koina.js';
+import { agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, koutiKtiriou, krataKaiMetra, krataKataskevis, ktirioPaketou, mikraEpipeda, orofoiKataskevis, xromaKataskevis } from '../../public/kataskevi-koina.js';
 import { KATASKEVI, SELIDES_OMADON, TELEIOMENO, euretirioSelidas } from '../../public/v3/selides_3d.js';
 import { LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
 import { KATIGORIES } from '../../public/leptomereies-koina.js';
@@ -77,6 +77,16 @@ test('κάδρο: ο όροφος χωρίς καλούπι παίρνει το 
   for (const id of ['0', '1']) assert.deepEqual([['ξένο', 0], ['α', 12], ['β', 14]].map(([n, x], i) => k({ n, bb: [x, 3, 0, x + 1, 5, 1] }, i, id)), [false, true, true]);
   assert.deepEqual([e.orofoi[0].bbox, e.orofoi[1].bbox], [kaloupiou, [12, 3, 0, 15, 5, 1]]);
   assert.notDeepEqual(idx.orofoi[1].bbox, e.orofoi[1].bbox, 'το κοινό ευρετήριο δεν αλλάζει');
+});
+
+test('όλο το κτίριο: μόνο όταν ζητηθεί, κάδρο με όλους τους ορόφους πάνω στο κτίριο, μικρά κομμάτια του καλουπιού', () => {
+  const e = euretirioKtiriou(idx, 'T2'), l = orofoiKataskevis(e), k = e.orofoi[2].bbox;
+  assert.deepEqual([arxikosOrofos(l, 'ola'), arxikosOrofos(l, null), arxikosOrofos(l.slice(0, 1), 'ola'), arxikoKtirio(idx, null, 'ola')], ['ola', '0', '0', 'T1']);
+  assert.deepEqual(koutiKtiriou(e), [k[0], Math.min(...e.orofoi.map(o => o.bbox[1])), k[2], k[3], idx.orofoi[1].bbox[4], k[5]]);
+  const xoris = euretirioKtiriou(xorisKaloupi(idx, 'T1'), 'T1');
+  assert.deepEqual([koutiKtiriou(xoris)[0], koutiKtiriou(xoris)[3]], [idx.orofoi[0].bbox[0], idx.orofoi[0].bbox[3]], 'χωρίς καλούπι: ό,τι λέει το ευρετήριο');
+  const layers = Object.fromEntries(['ΚΑΛΟΥΠΙ_ΜΑΔΕΡΙΑ_ΣΦΗΝΕΣ_Β', 'ΚΑΛΟΥΠΙ_ΜΕΤΑΛΛΙΚΑ_ΚΛΕΙΔΙΑ_ΝΤΙΖΕΣ_Α', 'ΚΑΛΟΥΠΙ_ΔΕΣΙΜΟ', 'ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_Β', 'ΦΕΡΩΝ'].map(x => [x, '#000']));
+  assert.deepEqual(mikraEpipeda({ layers }), Object.keys(layers).slice(0, 3));
 });
 
 test('σκυρόδεμα από τον πίνακα υλικών του ADR-0037, ξύλα στο χρώμα του επιπέδου τους', () => {

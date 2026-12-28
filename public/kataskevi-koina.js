@@ -14,6 +14,9 @@ export const EMFANISEIS = Object.freeze({
   kaloupi: Object.freeze({ etiketa: 'Καλούπι', skyrodema: false, kaloupi: true }),
 });
 
+/** Η τιμή του ?orofos= για όλους τους ορόφους μαζί. */
+export const OLA = 'ola';
+
 /** Τα κτίρια του μοντέλου, με τη σειρά που δηλώθηκαν. Κενό ή ένα = δεν υπάρχει τι να διαλέξει ο χρήστης. */
 export const ktiriaModelou = idx => monadikaKtiria((Array.isArray(idx?.pigi?.ktiria) ? idx.pigi.ktiria : []).map(k => String(k?.ktirio ?? '')).filter(Boolean));
 
@@ -104,5 +107,16 @@ export function xromaKataskevis(e) {
   return omada === FERON || !e.yliko || einaiSkyrodema(e.yliko) ? ylika.skyr.gemisma : e.yliko_rgb ?? null;
 }
 
-/** Με ποιον όροφο ανοίγει: τον ζητούμενο, αλλιώς τον πρώτο που έχει καλούπι, αλλιώς τον πρώτο. */
-export const arxikosOrofos = (orofoi, zitoumenos) => (orofoi.find(o => o.id === zitoumenos) ?? orofoi.find(o => o.kaloupi) ?? orofoi[0])?.id ?? null;
+/** Το κουτί όλου του κτιρίου για την κάμερα: κάτοψη από τα καλούπια του, αν έχει (ο φέρων μπορεί να είναι και των δύο κτιρίων), ύψος από όλους. */
+export function koutiKtiriou(e) {
+  const me = new Set(orofoiKataskevis(e).filter(o => o.kaloupi).map(o => o.id)), orofoi = new Set(orofoiKataskevis(e).map(o => o.id));
+  const l = e.orofoi.filter(o => o.bbox && orofoi.has(String(o.id))), olo = enosi(l.map(o => o.bbox)), k = enosi(l.filter(o => me.has(String(o.id))).map(o => o.bbox));
+  return k ? [k[0], olo[1], k[2], k[3], olo[4], k[5]] : olo;
+}
+
+/** Μικρά κομμάτια του καλουπιού (σφήνες, ντίζες, δεσίματα): σε αργό υπολογιστή δεν σχεδιάζονται όσο κινείται η κάμερα. */
+const MIKRA = /_(ΜΑΔΕΡΙΑ_ΣΦΗΝΕΣ|ΚΛΕΙΔΙΑ_ΝΤΙΖΕΣ|ΔΕΣΙΜΟ)(_|$)/;
+export const mikraEpipeda = e => Object.keys(e.layers ?? {}).filter(ly => omadaEpipedou(ly) === KALOUPIA && MIKRA.test(ly));
+
+/** Με ποιον όροφο ανοίγει: όλους αν ζητήθηκαν, αλλιώς τον ζητούμενο, αλλιώς τον πρώτο που έχει καλούπι, αλλιώς τον πρώτο. */
+export const arxikosOrofos = (orofoi, zitoumenos) => (zitoumenos === OLA && orofoi.length > 1 ? OLA : (orofoi.find(o => o.id === zitoumenos) ?? orofoi.find(o => o.kaloupi) ?? orofoi[0])?.id ?? null);
