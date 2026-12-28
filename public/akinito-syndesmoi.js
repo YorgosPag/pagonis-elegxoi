@@ -5,6 +5,7 @@
 // μοντέλου· καμία λίστα εδώ. Αν λείπει μόνο η μελέτη ενός διαμερίσματος, το λέει η σελίδα της: οι μελέτες είναι χειροποίητα αρχεία
 // και αυτή η σελίδα δεν τα διαβάζει (ADR-0002). Μόνο μέθοδοι DOM, ποτέ innerHTML.
 // Πρότυπο: WAI-ARIA APG «Menu Button» με συνδέσμους, άρα Ctrl+κλικ και «άνοιγμα σε νέα καρτέλα» δουλεύουν όπως παντού.
+import { diavaseKleidi } from './gz_vasis.js';
 import { epomenos } from './menou.js';
 import { pigesMontelou } from './montela_piges.js';
 import { featuresGlb, seBytes, sha256hex } from './v3/bytes_glb.js';
@@ -84,9 +85,9 @@ export function epilogesAkinitou(ergo, kodikos, eidos, d) {
 /** Τι έχει το 3D του έργου: οι χώροι του, από το δικό τους GLB. Αποτυχία → { montelo: true, xoroi: null }, δηλαδή «δεν ξέρουμε». */
 export async function diavaseDiathesima({ db, ref, get, ergo }) {
   try {
-    const s = await get(ref(db, `montela/${ergo}/${KLEIDI_XORON}`));
-    if (!s.exists()) return { montelo: (await pigesMontelou({ db, ref, get, ergo }).ktiria()).ktiria !== null, xoroi: [] };
-    const { u, sha } = await seBytes(JSON.parse(s.val()));
+    const x = await diavaseKleidi({ db, ref, get, ergo }, KLEIDI_XORON);
+    if (!x) return { montelo: (await pigesMontelou({ db, ref, get, ergo }).ktiria()).ktiria !== null, xoroi: [] };
+    const { u, sha } = await seBytes(x.palio === undefined ? x : JSON.parse(x.palio));
     if (await sha256hex(u) !== sha) throw new Error('οι χώροι δεν ήρθαν ακέραιοι (sha256)');
     return { montelo: true, xoroi: featuresGlb(u) };
   } catch (e) {

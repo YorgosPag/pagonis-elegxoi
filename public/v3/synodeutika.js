@@ -31,7 +31,10 @@ export function egkyraSynoda(synoda, seira) {
 }
 
 /** Χωρίς τα οκνά πακέτα: ούτε το «Όλο» ούτε το «Ως εδώ» τα κατεβάζει. */
-export const xorisOkna = (oratoi, synoda) => ((synoda || []).some(s => s.epipeda) ? oratoi.filter(id => !synoda.some(s => s.epipeda && s.paketo === id)) : oratoi);
+export function xorisOkna(oratoi, synoda) {
+  const okna = new Set((synoda || []).filter(s => s.epipeda).map(s => s.paketo));
+  return okna.size ? oratoi.filter(id => !okna.has(id)) : oratoi;
+}
 
 /**
  * Οι όροφοι που φαίνονται μαζί με τα πακέτα που τους συνοδεύουν, με τη σειρά του ευρετηρίου.

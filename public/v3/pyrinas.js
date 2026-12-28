@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
-import { orofoiOratoi, kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
+import { kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
 import { diloseGoneis } from './meri.js';
 import { rolaOrofou } from './rolo_parametriko.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
@@ -51,7 +51,8 @@ import { iliosUI } from './ilios_ui.js';
 import { klimaka3d } from './klimaka_3d.js';
 import { seiraEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
 import { xromaSystimatos } from './xroma_systimatos.js';
-import { SYNODA, egkyraSynoda, meSynoda, xorisOkna } from './synodeutika.js';
+import { SYNODA, egkyraSynoda, meSynoda } from './synodeutika.js';
+import { oratoiTora } from './oratoi_orofoi.js';
 import { dilosePaketo } from './mitroo_paketon.js';
 import { metrisi3d } from './metrisi3d.js';
 import { metakinisi3d } from './metakinisi3d.js';
@@ -145,14 +146,12 @@ export function dimiourgia(canvas, r = {}) {
     anaFortosi: [],                // (rec) => void, όταν φορτωθεί όροφος
     mazi: [],                      // όροφοι που φαίνονται ως ένα σύνολο με «one» (επίπεδα μεζονέτας, ADR-0023)
     synoda: egkyraSynoda(r.synoda ?? idx.synoda ?? SYNODA, SEIRA),   // ΕΔΑΦ-01: πακέτα που συνοδεύουν ορόφους (έδαφος)· [] = κανένα
-    oratoiOrofoi: () => xorisOkna(orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia, ctx.mazi), ctx.synoda),   // μόνο κατά τη λειτουργία
-    oratoi: () => ctx.meOsaAnoiksan(ctx.oratoiOrofoi()),
-    meOsaAnoiksan: ids => meSynoda(ids, ctx.synoda, SEIRA, s => ctx.FL.has(s.paketo) || s.epipeda.some(ly => ctx.oratotita.anoixto(ly))),
     xromata, xromaEpilogis, pixelRatio,
     fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
     realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
     styl: null,                    // παράμετροι του «Σχηματικού» (styl_provolis.js) όταν είναι ενεργό· null = χρώματα του IFC
   };
+  Object.assign(ctx, oratoiTora(ctx, SEIRA));   // oratoiOrofoi, oratoi, meOsaAnoiksan
 
   // --- σχεδίαση μόνο όταν κάτι αλλάζει (παλιός υπολογιστής)· τα modules ζητούν καρέ με ctx.zitaSxediasi()
   let ekkremei = false, katastrafike = false, raf = 0, teleytaioKare = 0;
