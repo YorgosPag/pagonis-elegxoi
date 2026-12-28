@@ -51,5 +51,9 @@ export const fantastiko = () => ({
   ktiria: [ktirio('T1', 'L1'), ktirio('T2', 'L2')],
   meli: kaneMeli(),
 });
+/** Το σύνολο PGE_Statika ενός στοιχείου, όπως το γράφει το IFC (ADR-0041). */
+export const psetStatika = (alla = {}) => ({
+  Melos: 'Κ92', Eidos: 'Κολόνα', Diatomi_cm: '40/40', Oplismos: 'Διαμήκης 4Φ20 | Συνδετήρες Φ8/10', Katastasi: 'πράσινο', Vathmos: 0.64, Elegxos: 'διάτμηση', Lysi: 'L1.tek 0a0a0a0a', ...alla,
+});
 /** Από ποιο IFC βγήκε το 3D (pigi.ktiria), ίδιο με των στατικών. */
 export const KTIRIA_3D = ['T1', 'T2'].map(k => ({ ktirio: k, arxeio: `${k}.ifc`, sha256: sha(`${k} μοντέλο`) }));

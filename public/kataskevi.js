@@ -5,8 +5,10 @@ import {
 } from './kataskevi-koina.js';
 import { grammiErgaleion } from './v3/grammi_ergaleion.js';
 import { dimiourgia } from './v3/index.js';
+import { gidLista } from './v3/logiki.js';
 import { rythmistisYpsous } from './v3/rythmistis_ypsous.js';
 import { KATASKEVI } from './v3/selides_3d.js';
+import { kartaStatikon } from './v3/statika_stoixeiou.js';
 import { diavaseSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
 import { omadaEpipedou } from './v3/taxinomisi_epipedon.js';
 
@@ -19,7 +21,7 @@ export const MINIMATA = Object.freeze({
 });
 
 /** doc: το έγγραφο με τα στοιχεία της kataskevi.html · idx: το ευρετήριο της βάσης · pigi(id) → {sha, b64} · hash: στοιχείο που ζητά ο σύνδεσμος · allaxe(search): νέα διεύθυνση · mnimi: localStorage. */
-export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allaxe = () => {}, mnimi = null }) {
+export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allaxe = () => {}, mnimi = null, dedomena = null }) {
   const $ = id => doc.getElementById(id), win = doc.defaultView, q = new URLSearchParams(search);
   const ktiria = ktiriaModelou(idx), lipseis = new Map();
   const fortosi = id => {
@@ -29,6 +31,7 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
   let ktirio = arxikoKtirio(idx, q.get('ktirio'), q.get('orofos'));
   let deixe = Object.hasOwn(EMFANISEIS, q.get('deixe') ?? '') ? q.get('deixe') : 'ola';
   let ktirioProvolea = null, euretirio = null, kadro = null, seira = 0, lathos = null;   // kadro: ο όροφος όπου εστίασε η κάμερα
+  let kartes = 0;   // κάθε κάρτα στοιχείου· απάντηση που άργησε δεν μπαίνει σε άλλη
   let v3 = null, orofoi = [], orofos = q.get('orofos'), anazitisi = 0;   // anazitisi: αλλάζει με κάθε επιλογή του χρήστη, και κόβει την αναζήτηση του συνδέσμου
 
   let tomi = false;   // χωρίς τομή: φαίνεται όλο το ύψος του καλουπιού
@@ -101,7 +104,7 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     neos.tomi.orizontia(false);
     if (tomi) neos.tomi.orizontia(true);   // από κλειστή: κόβει στο ύψος τομής του ορόφου
     neos.on('fantasma', p => { if (neos === v3 && orofoi.some(o => o.id === String(p?.orofos))) { anazitisi++; ananeose(String(p.orofos)); } });
-    neos.on('epilogi', p => { if (neos === v3) deixeStoixeio(p?.stoixeio ?? null); });
+    neos.on('epilogi', p => { if (neos === v3) deixeStoixeio(p?.stoixeio ?? null, p?.orofos); });
     valeEmfanisi(deixe);
   }
 
@@ -178,14 +181,24 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
   }
 
   /** Όνομα και ό,τι γράφει το μοντέλο για το στοιχείο: τεμάχια, διατομή, μήκη. */
-  function deixeStoixeio(f) {
-    const k = $('stoixeio');
+  function deixeStoixeio(f, pou = null) {
+    const k = $('stoixeio'), n = ++kartes;
     k.hidden = !f;
     if (!f) { k.replaceChildren(); return; }
     const st = (t, x) => { const e = doc.createElement(t); e.textContent = x; return e; };
     const dl = doc.createElement('dl');
     for (const [o, t] of Object.values(f.idiotites?.psets ?? {}).flatMap(p => Object.entries(p))) dl.append(st('dt', o), st('dd', String(t)));
     k.replaceChildren(st('h2', f.n), ...(f.idiotites?.perigrafi ? [st('p', f.idiotites.perigrafi)] : []), ...(dl.children.length ? [dl] : []));
+    if (!f.idiotites) statikaStoixeiou(f, pou).then(s => { if (s && n === kartes) k.append(s); }).catch(e => console.warn('στατικά στοιχείου:', e));
+  }
+  /** Η ομάδα «Στατικά» από τις ιδιότητες του IFC· ο όροφος κατεβαίνει στο πρώτο κλικ. Χωρίς δεδομένα ή χωρίς στατικά: null. */
+  async function statikaStoixeiou(f, pou) {
+    const d = pou == null ? null : await dedomena?.orofos(pou);
+    for (const gid of gidLista(f.gid)) {
+      const s = kartaStatikon(doc, d?.stoixeia[gid]?.psets, { gid, ergo: q.get('ergo') });
+      if (s) return s;
+    }
+    return null;
   }
 
   koumpia('ktirio', ktiria.map(k => [k, `Κτίριο ${k}`]), ktirio, k => { if (k !== ktirio) { anazitisi++; valeKtirio(k); ananeose(); } });
