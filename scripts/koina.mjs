@@ -79,9 +79,6 @@ export const glbArthroseisErgou = ergo => rythmiseisErgou(ergo).glb_arthroseis ?
  *  οι κατόψεις DXF του μοντέλου. Το ελέγχει το katopsi_montelou.mjs. */
 export const katopsiMontelouErgou = ergo => rythmiseisErgou(ergo).katopsi_montelou ?? null;
 
-/** Το "proxeiro" του έργου στο config.json (ακατέργαστο· το ελέγχει το proxeiro_paketo.mjs) ή null (ADR-0044). */
-export const proxeiroErgou = ergo => rythmiseisErgou(ergo).proxeiro ?? null;
-
 export const INDEX_MONTELOU = 'montelo_3d_index.json';
 
 /** Τα αρχεία του μοντέλου 3D: το montelo_3d_index.json και κάθε montelo_3d_*.glb του φακέλου, ταξινομημένα.
@@ -138,11 +135,6 @@ export function firebase(orismata, orioMs = ORIO_FIREBASE_MS) {
 export function mePrososrino(fn) {
   const f = mkdtempSync(join(tmpdir(), prothemaPrososrinou()));
   try { return fn(f); } finally { rmSync(f, { recursive: true, force: true }); }
-}
-/** Το ίδιο για ασύγχρονη δουλειά: ο φάκελος σβήνεται όταν τελειώσει. */
-export async function mePrososrinoAsync(fn) {
-  const f = mkdtempSync(join(tmpdir(), prothemaPrososrinou()));
-  try { return await fn(f); } finally { rmSync(f, { recursive: true, force: true }); }
 }
 
 /** Ίδια μετατροπή με το database.rules.json: μικρά γράμματα, τελείες σε κόμματα. */

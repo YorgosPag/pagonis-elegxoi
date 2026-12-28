@@ -6,10 +6,11 @@
 import { delimiter, join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { KLEIDI_PROXEIROU } from '../public/v3/proxeiro_sxima.js';
-import { RIZA, glbKlasiErgou, mePrososrinoAsync, proxeiroErgou } from './koina.mjs';
+import { RIZA, glbKlasiErgou } from './koina.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
 import { KODIKOS_FRAGMATOS } from './proxeiro_gyros.mjs';
 import { Fragma, anevaseProxeiro, rythmiseisProxeirou } from './proxeiro_paketo.mjs';
+import { mePrososrinoAsync, proxeiroErgou } from './proxeiro_rythmiseis.mjs';
 import { ORIO_ENV } from './synexeia.mjs';
 import { vasiErgou } from './vasi_montelou.mjs';
 

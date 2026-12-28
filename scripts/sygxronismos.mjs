@@ -45,7 +45,7 @@ import {
 import { basename, join } from 'node:path';
 import {
   INDEX_MONTELOU, ORIO_FIREBASE_MS, RIZA, arxeiaFosAera, arxeiaMontelou, arxeiaSxedion, fakelosErgou, fakelosMeleton, fakelosMontelon, fakelosSxedion, firebase, glbArthroseisErgou, glbKlasiErgou,
-  katopsiMontelouErgou, listaMeleton, proxeiroErgou,
+  katopsiMontelouErgou, listaMeleton,
 } from './koina.mjs';
 import { meProairetika } from '../public/arxeia.js';
 import { LIXI, trexeMeOrio } from './me_orio.mjs';
@@ -59,6 +59,7 @@ import { SIMA_XORIS_ARTHROSEIS } from './glb_arthroseis.mjs';
 import { SIMA_XORIS_KLASI } from './glb_klasi.mjs';
 import { SIMA_XORIS_MELETI } from './montela_etoimasia.mjs';
 import { gyrosProxeirou } from './proxeiro_gyros.mjs';
+import { proxeiroErgou } from './proxeiro_rythmiseis.mjs';
 import { KODIKOS_SYNEXEIAS, ORIO_ENV } from './synexeia.mjs';
 import { arxeiaXromaton } from './xromata_opseon_etoimasia.mjs';
 import { arxeiaYlikon } from './ylika_etoimasia.mjs';

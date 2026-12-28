@@ -10,6 +10,7 @@ import { KLEIDI_PROXEIROU, idiaVasi, proxeiroPouIsxyei, shaZontanis } from '../.
 import { anevaseDiafora } from '../diafora_montelou.mjs';
 import { KODIKOS_FRAGMATOS, gyrosProxeirou } from '../proxeiro_gyros.mjs';
 import { Fragma, anevaseProxeiro, rythmiseisProxeirou } from '../proxeiro_paketo.mjs';
+import { mePrososrinoAsync } from '../proxeiro_rythmiseis.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const fakeloi = [];
@@ -220,4 +221,10 @@ test('ο γύρος καλεί το πρόχειρο τελευταίο, και 
   assert.ok(g.indexOf('gyrosProxeirou({') > g.indexOf('const ti = ergo(id, id === selida)'));
   assert.ok(existsSync(new URL('../proxeiro.mjs', import.meta.url)));
   assert.doesNotMatch(s('montela.mjs') + s('diafora_montelou.mjs'), /proxeiro/i);
+});
+
+test('προσωρινός φάκελος: ζει όσο τρέχει η δουλειά και σβήνεται και σε σφάλμα', async () => {
+  let f;
+  await assert.rejects(mePrososrinoAsync(async x => { f = x; await null; assert.ok(existsSync(x)); throw new Error('δοκιμή'); }), /δοκιμή/);
+  assert.ok(!existsSync(f));
 });
