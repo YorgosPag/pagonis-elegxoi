@@ -35,7 +35,7 @@ async function fortose(db, xristis) {
   if (!idx?.orofoi?.length) return;
   document.body.dataset.provoli = 'kataskevi';   // πριν από τον προβολέα: ο καμβάς θέλει μέγεθος
   const { selidaKataskevis } = await import('./kataskevi.js');   // το three.js κατεβαίνει μόνο όταν υπάρχει μοντέλο
-  selidaKataskevis(document, { mnimi, idx, pigi: piges.pigi, search: location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
+  selidaKataskevis(document, { mnimi, idx, pigi: piges.pigi, search: location.search, hash: location.hash, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
 }
 
 function stiseKelyfos(auth, xristis) {

@@ -1,6 +1,7 @@
-// «3D Κατασκευής» (3D-ΚΑΤ-01, ADR-0037): κτίρια, όροφοι και τι κρατά ο προβολέας από το κοινό μοντέλο. Καθαρή λογική, χωρίς DOM.
+// «3D Κατασκευής» (3D-ΚΑΤ-01, ADR-0038): κτίρια, όροφοι και τι κρατά ο προβολέας από το κοινό μοντέλο. Καθαρή λογική, χωρίς DOM.
+import { einaiFeron } from './v3/feron_stoixeio.js';
 import { idioKtirio, kanonikopoiisi, monadikaKtiria } from './v3/idio_ktirio.js';
-import { KATASKEVI, epipedoStiSelida, euretirioSelidas } from './v3/selides_3d.js';
+import { KATASKEVI, euretirioSelidas } from './v3/selides_3d.js';
 import { omadaEpipedou } from './v3/taxinomisi_epipedon.js';
 
 export const KALOUPIA = 'K';
@@ -10,32 +11,37 @@ export const EMFANISEIS = Object.freeze({
   skyrodema: Object.freeze({ etiketa: 'Σκυρόδεμα', skyrodema: true, kaloupi: false }),
   kaloupi: Object.freeze({ etiketa: 'Καλούπι', skyrodema: false, kaloupi: true }),
 });
-/** Φινίρισμα πάνω στον φέροντα (μάρμαρα σκάλας κ.λπ.): μπαίνει αφού ξεκαλουπωθεί, άρα δεν είναι εδώ. */
-const FINIRISMA_IFC = new Set(['IfcCovering']);
 
 /** Τα κτίρια του μοντέλου, με τη σειρά που δηλώθηκαν. Κενό ή ένα = δεν υπάρχει τι να διαλέξει ο χρήστης. */
 export const ktiriaModelou = idx => monadikaKtiria((Array.isArray(idx?.pigi?.ktiria) ? idx.pigi.ktiria : []).map(k => String(k?.ktirio ?? '')).filter(Boolean));
 
-/** Το κτίριο ενός πακέτου: το τέλος του ονόματος των επιπέδων του, «…_<κτίριο>». null = δεν το λέει, άρα αφορά όλα. */
-export const ktirioPaketou = (s, ktiria) => ktiria.find(k => s.epipeda?.length && s.epipeda.every(ly => kanonikopoiisi(ly).endsWith(`_${kanonikopoiisi(k)}`))) ?? null;
+/** Το κτίριο ενός πακέτου καλουπιών: το λέει το ευρετήριο (ktirio), αλλιώς τα επίπεδά του, «ΚΑΛΟΥΠΙ_<είδος>_<κτίριο>». null = αφορά όλα. */
+export const ktirioPaketou = (s, ktiria) => ktiria.find(k => (s.ktirio != null ? idioKtirio(s.ktirio, k) : s.epipeda?.length && s.epipeda.every(ly => kanonikopoiisi(ly).endsWith(`_${kanonikopoiisi(k)}`)))) ?? null;
 
 /**
- * Το κτίριο ενός στοιχείου του ορόφου, από το όνομά του: στο κοινό μοντέλο τα στοιχεία κάθε επόμενου κτιρίου αρχίζουν με «<κτίριο>_»,
- * του πρώτου μένουν όπως ήταν.
+ * Το κτίριο κάθε στοιχείου ενός ορόφου, από το IFC: το ευρετήριο το γράφει ανά σειρά στοιχείων, ktiria: [[κτίριο, πόσα], …]
+ * (scripts/ifc_ktiria.mjs), ποτέ από το όνομα. → θέση στοιχείου → κτίριο ή null, και null όταν ο όροφος δεν το γράφει.
  */
-export function ktirioStoixeiou(f, ktiria) {
-  const n = kanonikopoiisi(f?.n);
-  return ktiria.find(k => n.startsWith(`${kanonikopoiisi(k)}_`)) ?? ktiria[0] ?? null;
+export function ktiriaOrofou(orofos) {
+  if (!Array.isArray(orofos?.ktiria)) return null;
+  const l = orofos.ktiria.flatMap(([k, n]) => Array(n).fill(k));
+  return i => l[i] ?? null;
 }
+/** Μοντέλο με πολλά κτίρια που δεν λέει σε ποιο ανήκει ο φέρων αυτού του ορόφου. */
+export const agnostoKtirio = (idx, id) => ktiriaModelou(idx).length > 1 && !ktiriaOrofou(idx.orofoi.find(o => String(o.id) === id));
 
-/** στοιχείο → μένει στον προβολέα; Ο φέρων του κτιρίου και τα καλούπια (των καλουπιών το κτίριο το έχει διαλέξει ήδη το ευρετήριο). */
-export function krataKataskevis(ktiria, ktirio) {
-  const stiSelida = new Map();   // μία φορά ανά όνομα επιπέδου
-  return f => {
-    if (!stiSelida.has(f.ly)) stiSelida.set(f.ly, epipedoStiSelida(f.ly, KATASKEVI));
-    if (!stiSelida.get(f.ly)) return false;
+/**
+ * (στοιχείο, θέση, όροφος) → μένει στον προβολέα; Τα καλούπια (το κτίριό τους το έχει διαλέξει ήδη το ευρετήριο) και ό,τι είναι φέρον
+ * κατά την κλάση του, του κτιρίου. Στοιχείο χωρίς κτίριο στο IFC (τοιχίο περίφραξης) ή όροφος που δεν το γράφει: φαίνεται σε όλα, δεν
+ * κρύβεται φέρον επειδή λείπει μια πληροφορία.
+ */
+export function krataKataskevis(idx, ktirio) {
+  const polla = ktiriaModelou(idx).length > 1, ana = new Map((idx.orofoi ?? []).map(o => [String(o.id), ktiriaOrofou(o)]));
+  return (f, i, orofos) => {
     if (omadaEpipedou(f.ly) === KALOUPIA) return true;
-    return !FINIRISMA_IFC.has(String(f.ifc ?? '').split('.')[0]) && (ktiria.length < 2 || idioKtirio(ktirioStoixeiou(f, ktiria), ktirio));
+    if (!einaiFeron(f)) return false;
+    const k = polla ? ana.get(String(orofos))?.(i) ?? null : null;
+    return k === null || idioKtirio(k, ktirio);
   };
 }
 

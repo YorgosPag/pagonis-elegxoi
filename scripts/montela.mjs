@@ -21,6 +21,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { emploutiseOla, minymaStadiou } from './glb_arthroseis.mjs';
+import { ktiriaIfc } from './ifc_ktiria.mjs';
 import { fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
 import { KLEIDI_FOS_AERA } from '../public/v3/fos_aeras.js';
 import { EKSTRA_GLB, KLEIDI_ANAFORAS, etoimase, etoimaseFosAera } from './montela_etoimasia.mjs';
@@ -45,9 +46,11 @@ kyrio(([ergo, epilogi]) => {
     try { rk = glbKlasiErgou(ergo); ra = glbArthroseisErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
     const { stadia, minymata } = emploutiseOla(fMontelon, rk, ra, f);
     for (const m of minymata) console.log(m);
+    let ktiria = null;   // χωρίς αυτό το 3D ανεβαίνει κανονικά· η «3D Κατασκευής» γράφει ότι δεν ξέρει το κτίριο
+    if (rk?.ifc) try { ktiria = ktiriaIfc(readFileSync(rk.ifc)); } catch (e) { console.log(`⚠ κτίριο κάθε στοιχείου: ${e.message}. Το μοντέλο ανεβαίνει χωρίς αυτό.`); }
     let et;
     for (const s of stadia) {
-      try { et = etoimase(s.fakelos, { meArthroseis: s.onoma === 'glb-arthroseis', fosAera }); break; } catch (e) {
+      try { et = etoimase(s.fakelos, { meArthroseis: s.onoma === 'glb-arthroseis', fosAera, ktiria }); break; } catch (e) {
         if (s.fakelos === fMontelon) throw e;
         console.log(minymaStadiou(s.onoma, e.message));
       }

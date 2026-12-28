@@ -1,4 +1,4 @@
-// 3D-ΚΑΤ-01 (ADR-0037): μένουν στον όροφο μόνο τα στοιχεία που θέλει η σελίδα. Τα άλλα φεύγουν από τη γεωμετρία πριν φτάσει στην κάρτα
+// 3D-ΚΑΤ-01 (ADR-0038): μένουν στον όροφο μόνο τα στοιχεία που θέλει η σελίδα. Τα άλλα φεύγουν από τη γεωμετρία πριν φτάσει στην κάρτα
 // γραφικών, δεν κρύβονται: ούτε ακμές, ούτε τομές, ούτε επιλογή, ούτε «Δείξε όλα» τα ξαναφέρνει. Το αρχείο του ορόφου είναι ένα για
 // όλες τις σελίδες, άρα κατεβαίνει ολόκληρο (και ελέγχεται ολόκληρο, sha256)· αυτό εδώ γλιτώνει μνήμη και σχεδίαση, όχι λήψη.
 import * as THREE from 'three';
@@ -6,12 +6,12 @@ import { efarmoseOmali, eisodosOmalis } from './omali_efarmogi.js';
 import { psevdonymoFid } from './ylika.js';
 
 /**
- * skini: η σκηνή του GLB, πριν στηθούν τα υλικά του v3 · feats: τα στοιχεία του · krata(στοιχείο) → μένει;
+ * skini: η σκηνή του GLB, πριν στηθούν τα υλικά του v3 · feats: τα στοιχεία του · krata(στοιχείο, θέση) → μένει;
  * → τα στοιχεία που μένουν, με νέα αρίθμηση ίδια με το «fid» της γεωμετρίας.
  */
 export function krataStoixeia(skini, feats, krata) {
   const nea = [], neoId = new Int32Array(feats.length).fill(-1);
-  feats.forEach((f, i) => { if (krata(f)) { neoId[i] = nea.length; nea.push(f); } });
+  feats.forEach((f, i) => { if (krata(f, i)) { neoId[i] = nea.length; nea.push(f); } });
   if (nea.length === feats.length) return feats;
   const plegmata = [];
   skini.traverse(o => { if (o.isMesh) plegmata.push(o); });

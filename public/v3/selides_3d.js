@@ -1,4 +1,4 @@
-// 3D-ΚΑΤ-01 (ADR-0037): ποια ομάδα επιπέδων φαίνεται σε ποια σελίδα με 3D. ΕΝΑΣ πίνακας, ίδιος για όλα τα έργα: νέα ομάδα (π.χ. οι
+// 3D-ΚΑΤ-01 (ADR-0038): ποια ομάδα επιπέδων φαίνεται σε ποια σελίδα με 3D. ΕΝΑΣ πίνακας, ίδιος για όλα τα έργα: νέα ομάδα (π.χ. οι
 // φάσεις κατασκευής) θέλει μία γραμμή εδώ. Τα δεδομένα στη βάση είναι κοινά· ο προβολέας κάθε σελίδας κρατά από το ευρετήριο μόνο
 // ό,τι δείχνει (dimiourgia, r.selida), άρα ούτε κατεβάζει τα άλλα. Καθαρή λογική, χωρίς DOM και χωρίς three.js.
 import { SYNODA } from './synodeutika.js';
@@ -27,7 +27,8 @@ export const epipedoStiSelida = (ly, selida) => omadaStiSelida(omadaEpipedou(ly)
  * Το ευρετήριο όπως το βλέπει μια σελίδα: χωρίς τα πακέτα των άλλων ομάδων και τα επίπεδά τους. Το αρχικό δεν αλλάζει.
  * Πακέτο που δεν δηλώνει τα επίπεδά του (π.χ. το έδαφος) ανήκει στο τελειωμένο κτίριο.
  * Τα χρώματα των επιπέδων (layers) του τελειωμένου κτιρίου μένουν το ίδιο αντικείμενο: τα διορθώνει ο προβολέας και τα διαβάζει η σελίδα.
- * Στο τελειωμένο κτίριο ένα ξένο επίπεδο φεύγει μόνο αν ήρθε με πακέτο: μέσα στο αρχείο ορόφου θα φαινόταν χωρίς κουμπί.
+ * Ένα ξένο επίπεδο φεύγει μόνο αν ήρθε με πακέτο: μέσα στο αρχείο ορόφου μπορεί να έχει στοιχείο που η σελίδα δείχνει (η πλάκα του
+ * έρκερ στην κατασκευή), και θα έμενε χωρίς χρώμα και χωρίς κουμπί.
  */
 export function euretirioSelidas(idx, selida) {
   if (!Array.isArray(idx?.orofoi)) return idx;
@@ -38,7 +39,7 @@ export function euretirioSelidas(idx, selida) {
   if (selida === TELEIOMENO && !ektos.length) return idx;
   const fevgoun = new Set(ektos.map(s => String(s.paketo)).filter(id => !krata.has(id)));
   const apoPaketa = new Set(ektos.flatMap(s => s.epipeda ?? []));
-  const xeno = ly => !epipedoStiSelida(ly, selida) && (selida !== TELEIOMENO || apoPaketa.has(ly));
+  const xeno = ly => apoPaketa.has(ly) && !epipedoStiSelida(ly, selida);
   const xorisXena = o => (o ? Object.fromEntries(Object.entries(o).filter(([ly]) => !xeno(ly))) : o);
   const neo = { ...idx, synoda: menoun, orofoi: idx.orofoi.filter(o => !fevgoun.has(String(o.id))), layers: selida === TELEIOMENO ? idx.layers : xorisXena(idx.layers) };
   if (Array.isArray(idx.materials)) neo.materials = idx.materials.filter(m => !xeno(m.layer));

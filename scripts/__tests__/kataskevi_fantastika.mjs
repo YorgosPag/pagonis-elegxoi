@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { glb } from './selida_pseytika.mjs';
 
 const ylika = l => l.map(([layer, rgb]) => ({ layer, layer_rgb: rgb, yliko_rgb: rgb, tzami: false, kleisto: true }));
-const OROFOU = ylika([['ΦΕΡΩΝ', '#9aa3ab'], ['ΚΟΥΦΩΜΑΤΑ', '#7fb0cc'], ['ΣΚΑΛΕΣ', '#b8a58c']]);
+const OROFOU = ylika([['ΦΕΡΩΝ', '#9aa3ab'], ['ΚΟΥΦΩΜΑΤΑ', '#7fb0cc'], ['ΣΚΑΛΕΣ', '#b8a58c'], ['ΕΡΚΕΡ', '#c9b79c']]);
 export const KAL = k => `ΚΑΛΟΥΠΙ_ΚΟΛΟΝΕΣ_${k}`, KYRIA = k => `ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_${k}`, HM = 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ';
 
 const orofos = h => ['', 'T2_'].flatMap((p, k) => {
@@ -13,6 +13,8 @@ const orofos = h => ['', 'T2_'].flatMap((p, k) => {
     ...[0, 5].flatMap(a => [0, 5].map(b => ({ n: `${p}ΚΟΛΩΝΑ_${a}${b}_${h}`, ifc: 'IfcColumn.COLUMN', y: 0, bb: [x + a, h, -b - 0.4, x + a + 0.4, h + 2.6, -b] }))),
     { n: `${p}ΠΛΑΚΑ_${h}`, ifc: 'IfcSlab.FLOOR', y: 0, bb: [x, h - 0.2, -5.4, x + 5.4, h, 0] },
     { n: `${p}ΠΑΡΑΘΥΡΟ_${h}`, ifc: 'IfcWindow.WINDOW', y: 1, bb: [x + 1, h + 0.5, -0.1, x + 4, h + 2, 0] },
+    { n: `${p}ΠΛΑΚΑ_ΕΡΚΕΡ_${h}`, ifc: 'IfcSlab.FLOOR', mat: 'ΣΚΥΡΟΔΕΜΑ', y: 3, bb: [x + 1, h - 0.2, 0, x + 4, h, 1] },
+    { n: `${p}ΤΟΙΧΟΣ_ΕΡΚΕΡ_${h}`, ifc: 'IfcWall.STANDARD', mat: 'ΤΟΥΒΛΟ', y: 3, bb: [x + 1, h, 0.8, x + 4, h + 1, 1] },
     { n: `${p}ΠΑΤΗΜΑ_${h}`, ifc: 'IfcCovering.FLOORING', y: 2, bb: [x + 2, h, -4, x + 3, h + 0.05, -3] },
   ];
 });
@@ -24,18 +26,21 @@ const kaloupi = k => {
   ], ylika([[KAL(k), '#d9a441'], [KYRIA(k), '#a86f32']])];
 };
 
+/** GlobalId με έγκυρη μορφή IFC για το στοιχείο i του αρχείου id. */
+export const GID = (id, i) => `0${id}_${i}`.padEnd(22, 'Z');
+
 /** → { idx, vasi }: το ευρετήριο, και η «βάση» του έργου με όλα τα αρχεία. */
 export function fantastikoMontelo(ergo = 'dokimi') {
   const vasi = {}, orofoi = [], materials = [...OROFOU];
   const vale = (id, onoma, stathmes, st, y) => {
-    const b = glb(st.map((o, i) => ({ gid: `g-${id}-${i}`, ...o })), y), sha = createHash('sha256').update(b).digest('hex');
+    const b = glb(st.map((o, i) => ({ gid: GID(id, i), ...o })), y), sha = createHash('sha256').update(b).digest('hex');
     const akro = i => [0, 1, 2].map(a => (i ? Math.max : Math.min)(...st.map(o => o.bb[a + 3 * i])));
     vasi[`montela/${ergo}/${id}`] = JSON.stringify({ sha, b64: b.toString('base64') });
-    orofoi.push({ id, onoma, stathmes, bbox: [...akro(0), ...akro(1)], trigwna: 12 * st.length, sha256: sha });
+    orofoi.push({ id, onoma, stathmes, bbox: [...akro(0), ...akro(1)], trigwna: 12 * st.length, sha256: sha, ...(y === OROFOU && { ktiria: [['T1', st.length / 2], ['T2', st.length / 2]] }) });
     if (y !== OROFOU) materials.push(...y);
   };
   vale('0', 'Ισόγειο', { L: 0, tomi: 1 }, orofos(0), OROFOU);
-  vale('1', '1ος όροφος', { L: 3, tomi: 4 }, orofos(3).map((o, i) => ({ ...o, gid: `g-1-${i}` })), OROFOU);
+  vale('1', '1ος όροφος', { L: 3, tomi: 4 }, orofos(3), OROFOU);
   for (const k of ['T1', 'T2']) vale(`kal_${k}_0`, `Καλούπια ${k}`, {}, ...kaloupi(k));
   vale('hm', 'Η/Μ', {}, [{ n: 'ΣΩΛΗΝΑΣ', ifc: 'IfcPipeSegment', y: 0, bb: [0, 0.1, -5, 5, 0.2, -4.9] }], ylika([[HM, '#3070d0']]));
   const idx = {
