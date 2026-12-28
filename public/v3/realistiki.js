@@ -8,6 +8,7 @@
 // (όροφοι, κρυφά στοιχεία, τομές, ποιότητα), όχι όταν κινείται η κάμερα. Τα κρυφά στοιχεία και ό,τι κόβει μια τομή δεν ρίχνουν σκιά.
 // Προσαρμοστική ποιότητα: αρχική κατά συσκευή (μνήμη, κάρτα γραφικών) και αυτόματη πτώση όταν η κίνηση πέσει κάτω από 30 καρέ/″.
 import * as THREE from 'three';
+import { LOGISMIKO } from './grafika_logismikou.js';
 import { meKatastasi } from './ylika.js';
 import { xromaSxhmatikou } from './styl_provolis.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
@@ -23,7 +24,6 @@ const MAX_TOMES = 8;                                   // κουτί τομής 
 const ILIOS = new THREE.Vector3(-40, 80, 60).normalize();   // προεπιλογή: ίδια κατεύθυνση με τον ήλιο της σκιασμένης προβολής (pyrinas.js)
 // ΗΛΙΟΣ-3D: ο «Ήλιος» του viewer (ilios_ui.js, θέση από το ilios.js) την αλλάζει με το oriseIlio· χωρίς αυτόν, η προεπιλογή.
 export const ILIOS_PROEPILOGI = Object.freeze({ entasi: 2.2, periballon: 0.9 });
-const LOGISMIKO = /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i;
 
 /** Αρχική ποιότητα κατά συσκευή: απόδοση με λογισμικό ή ≤ 2 GB → χαμηλή · ≤ 4 GB → μεσαία · αλλιώς υψηλή. */
 export function arxikiPoiotita({ mnimi, gpu } = {}) {
@@ -106,7 +106,7 @@ export function realistiki(ctx) {
   const { renderer, scene } = ctx;
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-  const prosarmogi = prosarmogiPoiotitas(ctx.r.poiotita || arxikiPoiotita({ mnimi: globalThis.navigator?.deviceMemory, gpu }));
+  const prosarmogi = prosarmogiPoiotitas(ctx.r.poiotita || ctx.poiotita3d?.realistiki || arxikiPoiotita({ mnimi: globalThis.navigator?.deviceMemory, gpu }));
   const uTomes = { uTomes: { value: Array.from({ length: MAX_TOMES }, () => new THREE.Vector4()) }, uNTomes: { value: 0 } };
   const ylikaOrofon = new Map();   // rec → υλικό σκιάς
   let energi = false, periballon = null, ypografi = '', enimeroseisSkias = 0;
@@ -218,7 +218,7 @@ export function realistiki(ctx) {
 
   // αυτόματη πτώση ποιότητας: από τις μετρήσεις της κίνησης (apodosi.js)
   ctx.ev.on('apodosi', st => {
-    if (!energi) return;
+    if (!energi || ctx.poiotita3d?.katigoria === 'pliris') return;
     // χωρίς τα μεμονωμένα κολλήματα: η ποιότητα δεν ανεβαίνει ποτέ ξανά μόνη της, άρα δεν πρέπει να την κατεβάσουν (3D-ΕΛΑΦ-01)
     const p = prosarmogi.metrisi({ ...st, fps: st.fps_xoris_kollima ?? st.fps }, performance.now());
     if (p) { valePoiotita(); ctx.ev.emit('poiotita', { poiotita: p, aytomata: true }); ctx.zitaSxediasi(); }

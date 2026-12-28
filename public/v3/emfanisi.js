@@ -196,10 +196,12 @@ export function emfanisi(ctx) {
     // ακμές που λείπουν: από την ουρά του φόντου, αλλιώς εδώ (3D-ΕΛΑΦ-03)
     // Σε αργό υπολογιστή (apodosi.js) οι ακμές σβήνουν όσο κινείται η εικόνα. Οι «κρυμμένες γραμμές» δείχνουν τότε σκιασμένο
     // χαρτί, αλλιώς θα έμενε κενή οθόνη· στο συρματόπλεγμα οι ακμές μένουν, γιατί δεν υπάρχει τίποτα άλλο.
-    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes));
+    // «Ποιότητα 3D: Ελαφριά»: ούτε στη στάση όταν φαίνεται πολύ μοντέλο· οι «κρυμμένες γραμμές» είναι οι ίδιες οι ακμές, άρα μένουν
+    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes) && (tropos === 'grammes' || !ctx.poiotita3d?.xorisAkmes()));
+    const monoOratoi = ctx.poiotita3d?.katigoria === 'elafria' ? ctx.oratoi() : null;
     let leipoun = false;   // όροφος που φαίνεται και περιμένει τις ακμές του: οι «κρυμμένες γραμμές» και το συρματόπλεγμα δείχνουν ακόμη όψεις
     if (meAkmes) for (const r of ctx.FL.values()) {
-      if (!r.kat || r.akmes) continue;
+      if (!r.kat || r.akmes || (monoOratoi && !monoOratoi.includes(r.id))) continue;
       if (ctx.fonto) { zitaAkmes(r); if (r.group.visible) leipoun = true; } else ftiaxeAkmes(r);
     }
     const leitourgia = tropos !== 'grammes' ? 0 : meAkmes && !leipoun ? 1 : 2;
