@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from '../../public/v3/stathera_ylikou.js';
 
 const V3 = new URL('../../public/v3/', import.meta.url);
-const KATANALOTES = ['pyrinas.js', 'realistiki.js', 'emfanisi.js', 'koufomata3d.js', 'gemisma.js', 'parathyro_apomonosis.js'];
+const KATANALOTES = ['pyrinas.js', 'realistiki.js', 'emfanisi.js', 'gemisma.js', 'parathyro_apomonosis.js'];
 const keimeno = f => readFileSync(new URL(f, V3), 'utf8');
 
 test('οι τιμές μένουν ίδιες: η όψη δεν αλλάζει', () => {

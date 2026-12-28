@@ -19,18 +19,18 @@ export function deseStonOrofo(geometria, apo) {
 
 /**
  * Ένα πλέγμα που δείχνει μέρος των στοιχείων του. Μετά την ομαλή σκίαση (omali_efarmogi.js), που αλλάζει τους δείκτες.
- * → {o, exei(id), vale(fainetai: id → bool) → άλλαξε;}
+ * → {o, vale(fainetai: id → bool) → άλλαξε;}
  */
 export function epipedoPlegmatos(o) {
   const g = o.geometry, fid = g.getAttribute('fid');
   const olo = g.index?.array ?? Uint32Array.from({ length: g.getAttribute('position').count }, (_, i) => i), maska = cacheKampylon(g).maska;
-  const omades = [], ids = new Set();   // συνεχόμενα τρίγωνα του ίδιου στοιχείου
+  const omades = [];   // συνεχόμενα τρίγωνα του ίδιου στοιχείου
   for (let t = 0; t + 2 < olo.length; t += 3) {
     const id = Math.round(fid.getX(olo[t])), k = omades.at(-1);
-    if (k?.id === id) k.eos = t + 3; else { omades.push({ id, apo: t, eos: t + 3, fainetai: true }); ids.add(id); }
+    if (k?.id === id) k.eos = t + 3; else omades.push({ id, apo: t, eos: t + 3, fainetai: true });
   }
   return {
-    o, exei: id => ids.has(id),
+    o,
     vale(fainetai) {
       let allaxe = false, n = 0;
       for (const k of omades) { const nai = !!fainetai(k.id); if (nai !== k.fainetai) { k.fainetai = nai; allaxe = true; } if (nai) n += k.eos - k.apo; }
