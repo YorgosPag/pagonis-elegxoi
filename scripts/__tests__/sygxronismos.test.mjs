@@ -153,6 +153,18 @@ function anevasmeno(xronoi) {
   return t;
 }
 const DED = ['database:set /erga/dokimi', 'database:get /erga/dokimi'];
+test('ο γύρος σβήνει τους προσωρινούς φακέλους που άφησε ανέβασμα που κόπηκε, και το γράφει μία φορά', () => {
+  const t = anevasmeno(), temp = t.p('temp'), nekri = spawnSync(process.execPath, ['-e', '0']).pid;
+  for (const [pid, lepta] of [[nekri, 60], [nekri, 1], [process.pid, 60]]) {
+    const f = join(temp, `elegxoi-${pid}-aaaa${lepta < 10 ? 'n' : 'p'}a`), ora = Date.now() / 1000 - lepta * 60;
+    mkdirSync(f, { recursive: true }); utimesSync(f, ora, ora);
+  }
+  Object.assign(t.env, { TMPDIR: temp, TEMP: temp, TMP: temp });
+  for (let i = 0; i < 2; i++) { const r = t.gyros(); assert.equal(r.kodikos, 0, r.exodos); }
+  assert.deepEqual(readdirSync(temp).sort(), [`elegxoi-${nekri}-aaaana`, `elegxoi-${process.pid}-aaaapa`].sort());
+  assert.equal(t.istoriko().filter(x => x.includes('Προσωρινοί φάκελοι')).length, 1);
+});
+
 /** Οι κλήσεις του sxedia.mjs: ζωντανό ευρετήριο, κλειδιά, μία εγγραφή, κλειδιά, ευρετήριο, και τα φύλλα που γράφτηκαν. */
 const sxediaKliseis = (...fylla) => {
   const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, SX_INDEX = [IX, KL, `database:update ${S}`, KL, IX];
