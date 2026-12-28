@@ -28,6 +28,7 @@ export class KatastasiStoixeion {
     this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) } };
     this.ekdosiEpilogis = 0;   // αλλάζει μόνο με την επιλογή (πέρασμα ταυτότητας, akmes_id.js: το επιλεγμένο φινίρισμα φαίνεται και από μακριά)
     this.ekdosiKryfon = 0;   // αλλάζει μόνο με τα κρυφά (σκιές, realistiki.js)· όχι με επιλογή ή πέρασμα του ποντικιού
+    this.antik = null;   // στοιχείο που αντικαθιστά πακέτο (antikatastasi.js) → κρυφό κατά την επιλογή του χρήστη· null = κανένα
   }
 
   get(id, kanali) { return id >= 0 && id < this.n ? this.data[id * 4 + kanali] > 127 : false; }
@@ -35,6 +36,7 @@ export class KatastasiStoixeion {
   /** timi: true / false, ή ένταση 0…1 (ΣΕΛ-ΔΙΑΤ: ελαφριά προ-επισήμανση σε πολλά στοιχεία μαζί, π.χ. 0.5). */
   set(id, kanali, timi) {
     if (id < 0 || id >= this.n) return;
+    if (kanali === KANALI.kryfo && this.antik?.has(id)) { this.antik.set(id, !!timi); return; }   // μένει κρυφό· ισχύει όταν φύγει το πακέτο
     const v = typeof timi === 'number' && timi > 0 && timi < 1 ? Math.round(timi * 255) : (timi ? 255 : 0);
     if (this.data[id * 4 + kanali] === v) return;
     this.data[id * 4 + kanali] = v;
@@ -58,8 +60,28 @@ export class KatastasiStoixeion {
     const v = timi ? 255 : 0;
     if (kanali === KANALI.kryfo) this.ekdosiKryfon++;
     if (kanali === KANALI.epilogi) this.ekdosiEpilogis++;
-    for (let i = 0; i < this.n; i++) this.data[i * 4 + kanali] = v;
+    const antik = kanali === KANALI.kryfo ? this.antik : null;
+    for (let i = 0; i < this.n; i++) if (antik?.has(i)) antik.set(i, !!timi); else this.data[i * 4 + kanali] = v;
     this.tex.needsUpdate = true;
+  }
+
+  /** Τα στοιχεία (θέσεις) που δείχνει τώρα πακέτο στη θέση τους: κρυφά, χωρίς να χαθεί η επιλογή του χρήστη. → άλλαξε κάτι; */
+  antikatastasi(ids) {
+    const nea = new Map(ids.filter(i => i >= 0 && i < this.n).map(i => [i, this.kryfoXristi(i)])), palia = this.antik ?? new Map();
+    if (nea.size === palia.size && [...nea.keys()].every(i => palia.has(i))) return false;
+    this.antik = null;
+    for (const [i, kryfo] of palia) if (!nea.has(i)) this.set(i, KANALI.kryfo, kryfo);
+    for (const i of nea.keys()) this.set(i, KANALI.kryfo, true);
+    if (nea.size) this.antik = nea;
+    return true;
+  }
+  antikathistatai(id) { return !!this.antik?.has(id); }
+  /** Κρυφό κατά την επιλογή του χρήστη, χωρίς ό,τι κρύβει πακέτο. */
+  kryfoXristi(id) { return this.antik?.get(id) ?? this.get(id, KANALI.kryfo); }
+  /** Φαίνεται έστω ένα από τα `plithos` πρώτα στοιχεία; */
+  exeiOrato(plithos) {
+    for (let i = 0; i < plithos; i++) if (!this.get(i, KANALI.kryfo)) return true;
+    return false;
   }
 
   plithosMe(kanali) {
