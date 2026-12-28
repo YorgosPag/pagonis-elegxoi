@@ -43,7 +43,7 @@ import {
   katopsiMontelouErgou, listaMeleton,
 } from './koina.mjs';
 import { meProairetika } from '../public/arxeia.js';
-import { elixe, trexeMeOrio } from './me_orio.mjs';
+import { LIXI, trexeMeOrio } from './me_orio.mjs';
 import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
 import * as synergates from './telegram_synergaton.mjs';
@@ -258,6 +258,9 @@ function orio(ms) {
   if (menei <= 0) throw new Error(`ο γύρος ξεπέρασε τα ${ORIO_GYROU_MS / 60_000}'· ό,τι έμεινε θα ανέβει στην επόμενη δοκιμή`);
   return Math.min(ms, menei);
 }
+
+/** Κόπηκε από το όριο χρόνου; Από τον φύλακα (LIXI), ή από το δίχτυ όταν ο ίδιος ο φύλακας δεν πρόλαβε (ETIMEDOUT, χωρίς μήνυμα). */
+const elixe = r => r.status === LIXI || r.error?.code === 'ETIMEDOUT';
 
 /** Τρέχει ένα από τα υπάρχοντα scripts (anevasma.mjs, viewer.mjs) και επιστρέφει την έξοδό του, ή πετά σφάλμα. */
 function script(onoma, ergo, ...epiloges) {
