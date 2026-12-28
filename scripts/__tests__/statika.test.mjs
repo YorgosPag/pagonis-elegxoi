@@ -135,7 +135,7 @@ test('φίλτρα: στη διεύθυνση με πρόθεμα f_, αρνητ
 function riza() {
   const doc = { createElement(tag) {
     const e = { tagName: tag, ownerDocument: doc, children: [], attrs: {}, dataset: {}, akroates: {}, className: '', textContent: '', hidden: false,
-      setAttribute(k, v) { e.attrs[k] = v; }, append(...c) { e.children.push(...c); }, replaceChildren(...c) { e.children = c; }, addEventListener(t, f) { e.akroates[t] = f; } };
+      setAttribute(k, v) { e.attrs[k] = v; }, append(...c) { e.children.push(...c); }, replaceChildren(...c) { e.children = c; }, addEventListener(t, f) { e.akroates[t] = f; }, focus() { doc.estiasi = e; }, scrollIntoView() { doc.kylise = e; } };
     return e;
   } };
   return doc.createElement('div');
@@ -208,6 +208,27 @@ test('σελίδα: φίλτρο αλλάζει τη διεύθυνση, ανο�
   koumpi(/^Καθαρισμός φίλτρων$/).akroates.click();
   assert.equal(q(), '?ergo=dokimi');
   assert.equal(orata(k).some(e => e.tagName === 'table'), false);
+});
+
+test('σύνδεσμος από το 3D: ανοίγει τον όροφο και τη γραμμή, με GlobalId και όνομα μαζί· ό,τι δεν βρεθεί το λέει', () => {
+  const anoixtes = k => orata(k).filter(e => e.className === 'sk-melos' && e.attrs['aria-expanded'] === 'true').map(e => e.textContent), alert = k => orata(k).some(e => e.attrs.role === 'alert');
+  const a = selida(fantastiko());
+  assert.equal(a.s.deixeMelos(`#stoixeio=${gid(101)}&melos=${encodeURIComponent('Κ92')}`), 1);
+  assert.deepEqual([anoixtes(a.k), a.k.ownerDocument.estiasi.textContent, a.k.ownerDocument.kylise.textContent], [['Κ92'], 'Κ92', 'Κ92']);
+  assert.equal(orata(a.k).filter(e => e.tagName === 'table').length, 1, 'μόνο ο όροφος του μέλους');
+  a.s.deixeMelos(`#stoixeio=${gid(101)}`);
+  assert.deepEqual(anoixtes(a.k), ['Κ92'], 'ο ίδιος σύνδεσμος ξανά δεν κλείνει τη γραμμή');
+
+  const b = selida(fantastiko(), { search: '?ergo=dokimi&f_ktirio=T2' });
+  assert.equal(b.s.deixeMelos(`#stoixeio=${gid(1)}`), 2, 'δύο μέλη στο ίδιο στοιχείο, και το φίλτρο δεν τα κρύβει');
+  assert.deepEqual(anoixtes(b.k), ['Π91', 'Π92']);
+
+  for (const h of [`#stoixeio=${gid(101)}&melos=XX`, `#stoixeio=${gid(999)}`]) {
+    const c = selida(fantastiko());
+    assert.equal(c.s.deixeMelos(h), 0);
+    assert.deepEqual([anoixtes(c.k), alert(c.k)], [[], true], h);
+  }
+  for (const h of ['', '#kati']) { const c = selida(fantastiko()); c.s.deixeMelos(h); assert.equal(alert(c.k), false, 'χωρίς σύνδεσμο κανένα μήνυμα'); }
 });
 
 test('σελίδα: ποτέ markup από δεδομένα, κανένα inline script, κάθε id υπάρχει, εντολές στο σχήμα του μητρώου', () => {

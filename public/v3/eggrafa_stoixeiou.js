@@ -5,6 +5,8 @@
 // φορτώνεται γι' αυτό. Σύνδεσμος γίνεται ΜΟΝΟ μια απόλυτη διεύθυνση http(s) χωρίς στοιχεία χρήστη· ό,τι άλλο (τοπική
 // διαδρομή, javascript:, data:, file:) φαίνεται ως απλό κείμενο. Κανένα πλήκτρο (οι σύνδεσμοι είναι ήδη στη σειρά Tab),
 // κανένα καθολικό της σελίδας (ΟΡΟΣ του v3): ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου. Χρώματα από τα tokens.
+// Στην ίδια θέση της κάρτας, πάνω από τα έγγραφα, μπαίνουν και τα στατικά του στοιχείου όταν τα γράφει το IFC (statika_stoixeiou.js).
+import { kartaStatikon } from './statika_stoixeiou.js';
 
 export const MINYMA_XORIS_EGGRAFA = 'δεν υπάρχουν δεδομένα εγγράφων IFC';
 const GID = /^[0-9A-Za-z_$]{22}$/;
@@ -73,6 +75,7 @@ export function eggrafaDedomena(dedomena3d) {
       if (!ix || !Array.isArray(ix.eggrafa)) return { ok: false, minyma: MINYMA_XORIS_EGGRAFA };
       return { ok: true, eggrafa: eggrafaGid(ix, gid, kleidiaStoixeiou) };
     },
+    otanStoixeio: fn => dedomena3d.otanStoixeio?.(fn) ?? (() => {}),
     katharise() { dedomena3d.katharise?.(); },
   };
 }
@@ -114,7 +117,18 @@ export function eggrafaUI(doxeio, { pigi, keimena = {} } = {}) {
   riza.append(el('style', null, STYL), titlos, periexomeno);
   riza.hidden = true;
   doxeio.append(riza);
-  let arithmos = 0;
+  let arithmos = 0, statika = null, pause = () => {};
+  const xorisStatika = () => { pause(); pause = () => {}; statika?.remove(); statika = null; };
+  /** Οι ιδιότητες του στοιχείου έρχονται με τον πίνακα «Ιδιότητες IFC»: τίποτα δεν διαβάζεται δεύτερη φορά. */
+  function perimeneStatika(gid) {
+    xorisStatika();
+    pause = pigi.otanStoixeio?.(x => {
+      if (x.gid !== gid) return;
+      statika?.remove();
+      statika = kartaStatikon(egg, x.stoixeio?.psets, { gid, ergo: new URLSearchParams(egg.defaultView?.location.search).get('ergo') });
+      if (statika) doxeio.insertBefore(statika, riza);
+    }) ?? (() => {});
+  }
 
   const minyma = t => { periexomeno.replaceChildren(el('p', 'v3-eggrafa-minyma', t)); };
   function grammi(e) {
@@ -138,6 +152,7 @@ export function eggrafaUI(doxeio, { pigi, keimena = {} } = {}) {
     riza,
     async dixe(gid, kleidiaStoixeiou = []) {
       const n = ++arithmos;
+      perimeneStatika(gid);
       riza.hidden = false;
       titlos.textContent = K.titlos;
       minyma(K.fortosi);
@@ -150,7 +165,7 @@ export function eggrafaUI(doxeio, { pigi, keimena = {} } = {}) {
       else { const ul = el('ul'); ul.append(...r.eggrafa.map(grammi)); periexomeno.replaceChildren(ul); }
       return r;
     },
-    katharise() { arithmos++; riza.hidden = true; periexomeno.replaceChildren(); titlos.textContent = K.titlos; },
-    katastrofi() { arithmos++; riza.remove(); },
+    katharise() { arithmos++; xorisStatika(); riza.hidden = true; periexomeno.replaceChildren(); titlos.textContent = K.titlos; },
+    katastrofi() { arithmos++; xorisStatika(); riza.remove(); },
   };
 }

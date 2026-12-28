@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './v3_three.mjs';
+import { PEDIA_DIKTYON } from './pedia_diktyon.mjs';
 
 const { dilosePaketo, stoixeioPaketou } = await import('../../public/v3/mitroo_paketon.js');
 const { morfiMeMonada, pinakasPaketou } = await import('../../public/v3/idiotites_paketou.js');
 const { idiotitesDedomena } = await import('../../public/v3/idiotites_dedomena.js');
-const { monadaDiktyou } = await import('../../public/v3/onomata_diktyon.js');
+const { OMADES_DIKTYON, einaiTexnikiDiktyou, monadaDiktyou, onomaDiktyou } = await import('../../public/v3/onomata_diktyon.js');
 const { onomaKlasis, onomataPinaka } = await import('../../public/v3/onomata_ifc.js');
 
 const G = n => `1${String(n).padStart(3, '0')}BBBBBBBBBBBBBBBBBB`;
@@ -96,6 +97,19 @@ test('ύδρευση: σωλήνας με μόνωση, συλλέκτης κα�
   const f = { gid: G(9), n: 'Υ1', idiotites: { psets: { PGE_Diktyo: { Ypsos_apo_dapedo_m: 0.55, Exypiretei_kai: 'Χ2', Monosi_mm: 9, D_me_monosi_mm: 34, Metrites: 3, Exodoi: 6, Diametros_m: 0.45, Ekroi_asfalistikis: 'σε σιφώνι' } } } };
   assert.deepEqual(times(kartes(f).PGE_Diktyo), { 'Ύψος από το δάπεδο': `0,55${NB}μ.`, 'Εξυπηρετεί και': 'Χ2', 'Πάχος μόνωσης': `9${NB}χιλ.`, 'Διάμετρος με τη μόνωση': `34${NB}χιλ.`,
     'Μετρητές': '3', 'Έξοδοι συλλέκτη': '6', 'Διάμετρος': `0,45${NB}μ.`, 'Εκροή ασφαλιστικής βαλβίδας': 'σε σιφώνι' });
+});
+
+test('ενδοδαπέδια: φύλλο, βήμα, θερμοκρασίες, παροχή και πτώση πίεσης, με τη μονάδα στην τιμή', () => {
+  const f = { gid: G(8), n: 'Κ1', idiotites: { psets: { PGE_Diktyo: { Fyllo: 'Θ-1', Vima_cm: 15, Thermokrasia_prosagogis_C: 35, Thermokrasia_epistrofis_C: 29.5, Thermokrasia_dapedou_C: 26, Paroxi_l_min: 1.8, Ptosi_piesis_kPa: 12.4 } } } };
+  assert.deepEqual(times(kartes(f).PGE_Diktyo), { 'Φύλλο': 'Θ-1', 'Βήμα': `15${NB}εκ.`, 'Θερμοκρασία προσαγωγής': `35${NB}°C`, 'Θερμοκρασία επιστροφής': `29,5${NB}°C`, 'Θερμοκρασία δαπέδου': `26${NB}°C`,
+    'Παροχή': `1,8${NB}l/min`, 'Πτώση πίεσης': `12,4${NB}kPa` });
+  assert.deepEqual(monadaDiktyou('Paroxi_l_h'), ['l/h', 1]);
+});
+
+test('κάθε πεδίο που γράφουν τα δίκτυα έχει ελληνικό όνομα', () => {
+  const xoris = Object.entries(PEDIA_DIKTYON).flatMap(([o, l]) => l.filter(k => !einaiTexnikiDiktyou(o, k) && !/[Α-Ωα-ω]/.test(onomaDiktyou(o, k) ?? '')).map(k => `${o}.${k}`));
+  assert.deepEqual(xoris, [], 'λείπει ετικέτα στο onomata_diktyon.js');
+  assert.deepEqual(Object.keys(PEDIA_DIKTYON).filter(o => !Object.hasOwn(OMADES_DIKTYON, o)), []);
 });
 
 test('τεχνικά πεδία: κρυμμένα, και φαίνονται όταν ζητηθούν', () => {
