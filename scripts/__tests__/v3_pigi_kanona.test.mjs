@@ -2,7 +2,7 @@
 // της σελίδας δεν επικαλούνται νόμο και δεν χρειάζονται πηγή.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { epikaleitaiNomo, pigesKeimenou, kanonesElegxon, xorisPigi, kanoniko, syngekrimenes, syndesmoiKanona, syndesmoiHtml, valeSyndesmous } from '../../public/v3/pigi_kanona.js';
+import { epikaleitaiNomo, pigesKeimenou, kanonesElegxon, xorisPigi, kanoniko, syngekrimenes, syndesmoiKanona, syndesmoiHtml, valeSyndesmous, antigrafaKanona } from '../../public/v3/pigi_kanona.js';
 import { ENTOLES } from '../../public/v3/entoles.js';
 import { KANONAS_DIORTHOSIS } from '../../public/v3/themata_bcf.js';
 
@@ -69,6 +69,17 @@ test('σύνδεσμος στο επίσημο κείμενο, στη σελίδ
   const h = syndesmoiHtml('ΚΕΝΑΚ', p);
   assert.match(h, /href="https:\/\/example\.org\/x\.pdf\?a=1&amp;b=2" target="_blank" rel="noopener"/);
   assert.match(h, /Οδηγός &lt;b&gt;/);
+});
+
+test('αντίγραφο με πλήρες sha256 γίνεται σύνδεσμος, με τη λέξη «Αντίγραφο» και ποτέ ως επίσημο κείμενο', () => {
+  const sha = 'ab'.repeat(32), k = `Εγκ. 4444/2004, αντίγραφο: https://example.org/egk%201.pdf?a=1&b=2 (sha256 ${sha})`;
+  assert.deepEqual(antigrafaKanona(k), [{ url: 'https://example.org/egk%201.pdf?a=1&b=2', sha256: sha }]);
+  const h = syndesmoiHtml(k, PIGES);
+  assert.match(h, /href="https:\/\/example\.org\/egk%201\.pdf\?a=1&amp;b=2" target="_blank" rel="noopener">Αντίγραφο, όχι από τον εκδότη: example\.org, sha256 abababababab…</);
+  assert.doesNotMatch(h, /Επίσημο/);
+  assert.equal(xorisPigi([{ pou: 'x', keimeno: k }], PIGES).length, 1, 'το αντίγραφο δεν καλύπτει την επίσημη πηγή');
+  for (const x of [`αντίγραφο: http://example.org/a.pdf (sha256 ${sha})`, 'αντίγραφο: https://example.org/a.pdf', 'αντίγραφο: https://example.org/a.pdf (sha256 abc)',
+    `αντίγραφο: javascript:alert(1) (sha256 ${sha})`, undefined]) assert.deepEqual(antigrafaKanona(x), [], x);
 });
 
 test('οι σύνδεσμοι μπαίνουν μία φορά σε κάθε κανόνα', () => {
