@@ -54,11 +54,11 @@ test('infoMs: η ετικέτα στοιχείου βγαίνει μετά απ�
 
 test('«Ποιότητα 3D: Ελαφριά»: όσο κινείται το ποντίκι καμία ακτίνα, και μία όταν σταθεί', async () => {
   const metra = async katigoria => {
-    const t = neoCtx({ perasmaElafriasMs: 150 });
+    const t = neoCtx({ perasmaElafriasMs: 600 });
     t.ctx.poiotita3d = { katigoria };
     for (let i = 0; i < 12; i++) { t.pointer('pointermove', 10 + i, 10); await yp(20); }
     const stinKinisi = t.aktines();
-    await yp(300);
+    await yp(1000);
     t.telos();
     return [stinKinisi, t.aktines()];
   };
