@@ -4,6 +4,7 @@
 // 3D-ΕΛΑΦ-01 (ADR-0036): το ίδιο και σε όσα μηχανήματα δεν φτάνουν ούτε τα 12 καρέ/″, με τρία πολύ αργά καρέ στα τελευταία έξι.
 import * as THREE from 'three';
 import { statistikaKare } from './logiki.js';
+import { analysiKinisis, anamoniPlirous, perimeneiPatima, PROEPILOGES_KINISIS_ELAFRIAS } from './kinisi_elafria.js';
 import { PROEPILOGES_PROSTASIAS, aitiaArgis, fpsXorisKollima, kinisiKameras, mnimiArgon } from './prostasia_kinisis.js';
 
 const PARATHYRO_MS = 1500, SYNEXEIA_MS = 120, STOP_MS = 300, ORIO_FPS = 30;
@@ -14,7 +15,7 @@ const ORIO_AKMON_FPS = 50, KARE_AKMON = 10;   // κάτω από αυτό, σε 
 export function apodosi(ctx) {
   const { renderer } = ctx;
   const { parathyroMs, synexeiaMs, stopMs } = { ...PROEPILOGES_APODOSIS, ...ctx.parametroi };
-  const P = { ...PROEPILOGES_PROSTASIAS, ...ctx.parametroi };
+  const P = { ...PROEPILOGES_PROSTASIAS, ...PROEPILOGES_KINISIS_ELAFRIAS, ...ctx.parametroi };
   let diastimata = [], cpu = [], timer = null, teleytaiaEkpompi = 0;
   let teleytaio = 0;                      // το τελευταίο καρέ της κίνησης· 0 μετά από στάση
   let anoixto = 0;                        // το καρέ που ο χρόνος του δεν έκλεισε ακόμη· 0 = ο browser ήταν ελεύθερος, άρα ό,τι ακολουθεί είναι παύση
@@ -30,7 +31,11 @@ export function apodosi(ctx) {
   /** Η εικόνα που μετριέται: άλλη προβολή ή τομή έχει άλλο βάρος («Ρεαλιστική» αργή δεν σημαίνει «Σκίαση» αργή). */
   /** Ο χρήστης κουνά την κάμερα τώρα: περιστροφή, αδράνεια, μετάβαση, και (3D-ΕΛΑΦ-02) σειρά ζουμ ή μετακίνηση. */
   const xeirizetai = () => !!(ctx.ploigisi?.kineitai || ctx.ploigisi?.xeirismos);
-  let epistrofi = null;                   // {akmes, koufomata}: η πλήρης εικόνα ζητήθηκε και δεν σχεδιάστηκε ακόμη
+  let epistrofi = null;                   // {akmes, koufomata, oristiki}: η πλήρης εικόνα ζητήθηκε και δεν σχεδιάστηκε ακόμη
+  // 3D-ΕΛΑΦ-08: ανάλυση της κίνησης από τον μετρημένο χρόνο, και αναμονή της πλήρους όσο κοστίζει
+  const analysi = analysiKinisis(ctx.parametroi);
+  let seEpistrofi = false, plirisMs = 0;  // το καρέ που σχεδιάζεται είναι η επιστροφή στην πλήρη εικόνα· πόσο κράτησε η τελευταία
+  let sxediasmeno = null;                 // το ανοιχτό καρέ όπως σχεδιάστηκε: {elafry, klimaka, epistrofi, allagi}. allagi: άλλαξε μέγεθος ο καμβάς, άρα ο χρόνος του δεν είναι μόνο σχεδίαση
   const kleidi = () => [ctx.orofos, ctx.leitourgia, ctx.emfanisi?.api?.() ?? '', renderer?.clippingPlanes?.length ? 'tomi' : ''].join('|');
 
   function plirofories() {
@@ -59,7 +64,7 @@ export function apodosi(ctx) {
   }
 
   /** Το μέτρημα αρχίζει από την αρχή: καρτέλα στο παρασκήνιο, φόρτωση ορόφου, στιγμιότυπο, άλλος όροφος. Η εικόνα δεν αλλάζει. */
-  function diakopi() { anoixto = 0; prosfata = []; diastimata = []; cpu = []; }
+  function diakopi() { anoixto = 0; prosfata = []; diastimata = []; cpu = []; analysi.diakopi(); }
 
   /**
    * Ένα καρέ κράτησε `ms`. Με την κάμερα να κινείται μετρά όσο αργό κι αν είναι. Με ακίνητη (φώτισμα στοιχείου) ή άγνωστη κάμερα,
@@ -67,6 +72,8 @@ export function apodosi(ctx) {
    */
   function grapse(ms, kinisi) {
     teleytaioMs = ms;
+    if (sxediasmeno?.epistrofi && ms > 0) plirisMs = ms;
+    if (kinisi && prosarmogi && ms > 0 && sxediasmeno?.elafry && !sxediasmeno.allagi) analysi.kare(ms, sxediasmeno.klimaka);
     if (!(ms > 0) || (ms >= synexeiaMs && !kinisi)) { prosfata = []; return; }
     diastimata.push(ms); cpu.push(teleytaioCpu);
     prosfata = kinisi ? [...prosfata, ms].slice(-Math.max(P.argaKare, P.argaSeKare)) : [];
@@ -84,8 +91,12 @@ export function apodosi(ctx) {
    */
   function prinTiSxediasi() {
     const e = epistrofi;
-    epistrofi = null;
-    if (metrisi || seMetrisi || !prosarmogi || !xeirizetai()) return;
+    epistrofi = null; seEpistrofi = false;
+    if (metrisi || seMetrisi) return;
+    // νέο σκαλί ανάλυσης: μόνο στην αρχή του καρέ, γιατί η αλλαγή μεγέθους σβήνει τον καμβά
+    if ((ctx.klimakaKinisis ?? 1) !== analysi.klimaka) { ctx.klimakaKinisis = analysi.klimaka; if (ctx.elafry) ctx.megethos(); }
+    // η πλήρης εικόνα δεν αρχίζει όσο το κουμπί είναι πατημένο ή περιμένει πάτημα: θα κρατούσε το σύρσιμο ώσπου να τελειώσει
+    if (!prosarmogi || !(xeirizetai() || (e && !e.oristiki && (ctx.ploigisi?.patimeno || perimeneiPatima())))) { seEpistrofi = !!e && prosarmogi; return; }
     const krybei = krybeiTora(kleidi());
     if (krybei || e?.akmes) xorisAkmes(true);
     if (krybei?.koufomata || e?.koufomata) elafry(true);
@@ -97,7 +108,10 @@ export function apodosi(ctx) {
     if (metrisi) { metrisi.kare(t, ms, info); return; }
     if (seMetrisi) return;   // το «σταμάτησε η κίνηση» θα άλλαζε ακμές / ελαφριά λειτουργία λίγο πριν από τη μέτρηση
     const kinisi = kinisiTora(), neo = kleidi();
-    if (neo !== synolo) { synolo = neo; diakopi(); mnimi.xana(); }
+    // πριν ανάψει κάτι πιο κάτω: έτσι σχεδιάστηκε το καρέ. Το grapse μετρά πρώτα το προηγούμενο
+    const tora = { elafry: !!ctx.elafry, klimaka: ctx.klimakaKinisis ?? 1, epistrofi: seEpistrofi };
+    tora.allagi = sxediasmeno?.elafry !== tora.elafry || sxediasmeno.klimaka !== tora.klimaka;
+    if (neo !== synolo) { synolo = neo; diakopi(); mnimi.xana(); analysi.xana(); plirisMs = 0; }
     if (anoixto) grapse(t - anoixto, kinisi || kinithike);
     if (prosarmogi) {
       // στη μνήμη: από την αρχή της κίνησης. Κίνηση = δύο καρέ στη σειρά με άλλη κάμερα, ή ο χρήστης τη γυρίζει τώρα· ένα μόνο άλμα
@@ -107,7 +121,7 @@ export function apodosi(ctx) {
       if (((kontino && krybei !== OLA) || seKinisi) && krybei) xorisAkmes(true);
       if (seKinisi && krybei?.koufomata) elafry(true);
     }
-    teleytaio = anoixto = t; teleytaioCpu = ms; kinithike = kinisi === true; kratima = 0;
+    sxediasmeno = tora; teleytaio = anoixto = t; teleytaioCpu = ms; kinithike = kinisi === true; kratima = 0;
     // κρατάμε μόνο το τελευταίο παράθυρο
     let s = 0;
     for (let i = diastimata.length - 1; i >= 0; i--) { s += diastimata[i]; if (s > parathyroMs) { diastimata = diastimata.slice(i); cpu = cpu.slice(i); break; } }
@@ -118,7 +132,7 @@ export function apodosi(ctx) {
       ctx.ev.emit('apodosi', { ...st, fps_xoris_kollima: fps, cpu_ms: Math.round(cpu.reduce((a, b) => a + b, 0) / cpu.length * 10) / 10, ...info, elafry: !!ctx.elafry });
       if (prosarmogi && !ctx.elafry && diastimata.length >= 20 && s >= P.deigmaMs && fps < ORIO_FPS) { mnimi.argo(synolo, true); if (kinisi) kinisiArgi = true; if (ctx.poiotita3d?.katigoria !== 'pliris') elafry(true); }
     }
-    anameneStasi(Math.max(stopMs, P.anamoniKare * teleytaioMs));
+    anameneStasi(Math.max(anamoni(), P.anamoniKare * teleytaioMs));
   }
 
   /**
@@ -129,34 +143,37 @@ export function apodosi(ctx) {
     if (metrisi || seMetrisi || !anoixto) return;
     grapse(t - anoixto, kinithike);
     anoixto = 0;
-    anameneStasi(Math.max(stopMs, (P.anamoniKare - 1) * teleytaioMs));   // το ένα πέρασε ήδη
+    anameneStasi(Math.max(anamoni(), (P.anamoniKare - 1) * teleytaioMs));   // το ένα πέρασε ήδη
   }
+
+  /** Μόνο όταν η εικόνα είναι τώρα ελαφριά: αλλιώς δεν υπάρχει πλήρης να γυρίσει. */
+  const anamoni = () => (ctx.elafry || ctx.xorisAkmes ? anamoniPlirous(plirisMs, stopMs, P.anamoniPlirousMs) : stopMs);
 
   function anameneStasi(ms) {
     clearTimeout(timer);
-    const anamoni = Math.min(ms, Math.max(stopMs, P.kratimaMs));
+    const perithorio = Math.min(ms, Math.max(stopMs, P.kratimaMs));
     timer = setTimeout(() => {
       if (metrisi) return;
-      kratima += anamoni;
+      kratima += perithorio;
       // καρέ σε εξέλιξη (πιο αργό από τον χρονοδιακόπτη), ή ο χρήστης κρατά ακόμη το κουμπί της περιστροφής: δεν σταμάτησε
-      if (ctx.perimeneiKare?.() || (xeirizetai() && kratima < P.kratimaMs)) { anameneStasi(ctx.ploigisi?.ypoloipoZoum || stopMs); return; }
+      if (ctx.perimeneiKare?.() || ((xeirizetai() || (ctx.ploigisi?.patimeno && (ctx.elafry || ctx.xorisAkmes))) && kratima < P.kratimaMs)) { anameneStasi(ctx.ploigisi?.ypoloipoZoum || stopMs); return; }
       // ανοιχτό διάστημα χωρίς σφυγμό: δεν ξέρουμε αν τελείωσε το καρέ, άρα το μέτρημα συνεχίζει στο επόμενο
       if (!anoixto) { prosfata = []; kinithike = false; mnimi.telos(synolo); telosKinisis(); }
       diastimata = []; cpu = []; teleytaio = 0;
       plirisEikona();
-    }, anamoni);
+    }, perithorio);
   }
 
   function telosKinisis() {
     const k = { argi: kinisiArgi, grigora: xasimo ? 0 : grigora };
-    kinisiArgi = xasimo = false; grigora = 0;
+    kinisiArgi = xasimo = false; grigora = 0; analysi.telos();
     if (prosarmogi && !seMetrisi) ctx.poiotita3d?.kinisi(k);
   }
 
   /** Πίσω στην πλήρη εικόνα τώρα: όταν σταματά η κίνηση, και πριν από κάθε στιγμιότυπο (ποτέ με κρυμμένα κουφώματα). */
   function plirisEikona() {
     if (seMetrisi) return;
-    if (ctx.xorisAkmes || ctx.elafry) epistrofi = { akmes: !!ctx.xorisAkmes, koufomata: !!ctx.elafry };
+    if (ctx.xorisAkmes || ctx.elafry) epistrofi = { akmes: !!ctx.xorisAkmes, koufomata: !!ctx.elafry, oristiki: kratima >= P.kratimaMs };
     xorisAkmes(false);
     if (ctx.elafry) { elafry(false); ctx.zitaSxediasi(); }
   }
@@ -218,7 +235,7 @@ export function apodosi(ctx) {
         if (seMetrisi) throw new Error('τρέχει ήδη μέτρηση');
         const prin = { leitourgia: ctx.leitourgia, kamera: ctx.ploigisi.katastasi(), prosarmogi };
         clearTimeout(timer); teleytaio = 0; diakopi(); mnimi.xana();
-        seMetrisi = true; prosarmogi = false; elafry(!!meElafry); xorisAkmes(!akmes);
+        seMetrisi = true; prosarmogi = false; ctx.klimakaKinisis = 1; elafry(!!meElafry); xorisAkmes(!akmes);
         const apotelesmata = [];
         try {
           for (const l of leitourgies) {
