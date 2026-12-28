@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { KLEISIMO_MS } from '../../public/leptomereies-plirofories.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { ftiaxeSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
@@ -738,6 +739,22 @@ test('DWG που αργεί: μία λήψη όσα πατήματα κι αν �
   assert.ok(s.konsola.length === 3 && s.konsola.every(k => /αρχεία DWG για αυτό το έργο|DWG κατεβαίνει ακόμη/.test(k)), JSON.stringify(s.konsola));
 }));
 
+/**
+ * Οι προθεσμίες των `ms` της σελίδας με ρολόι του τεστ: __roloi.arxi() το πιάνει, proxora(ms) περνά χρόνο, telos() το αφήνει. Οι κινήσεις του
+ * δείκτη έρχονται μία μία από άλλη διεργασία· με το αληθινό ρολόι, φορτωμένο μηχάνημα που τις καθυστερεί μοιάζει με δείκτη που σταμάτησε.
+ */
+const ROLOI = ms => `window.__roloi = (() => {
+  const vale = window.setTimeout.bind(window), svise = window.clearTimeout.bind(window), ola = new Map();
+  let tora = 0, n = 0, energo = false;
+  window.setTimeout = (f, m, ...a) => { if (!energo || m !== ${ms}) return vale(f, m, ...a); ola.set(--n, { f: () => f(...a), stis: tora + m }); return n; };
+  window.clearTimeout = id => { if (!ola.delete(id)) svise(id); };
+  return {
+    arxi() { energo = true; }, ekkremoun: () => ola.size,
+    proxora(m) { tora += m; for (const [id, x] of [...ola]) if (x.stis <= tora && ola.delete(id)) x.f(); },
+    telos() { energo = false; for (const x of ola.values()) vale(x.f, ${ms}); ola.clear(); },
+  };
+})();`;
+
 test('πληροφορίες στο πέρασμα του δείκτη: πάνω στο σχέδιο και στη λίστα, με ποντίκι και πληκτρολόγιο, χωρίς λήψη και χωρίς ίχνος στο χαρτί', EPILOGES, async () => {
   const me = SVG.replace('<g stroke="black"', `<path data-onoma="Τοίχος δοκιμής" data-paxos="250" data-ifc="${gid(7)}" d="M155 60L215 60L215 210L155 210Z" fill="#ddd"/><g stroke="black"`);
   assert.notEqual(me, SVG);
@@ -753,6 +770,7 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
   const anoixto = k => `document.querySelector('${k}')?.hidden === false`;
   try {
     const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.addScriptToEvaluateOnNewDocument', { source: ROLOI(KLEISIMO_MS) });
     await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=t1` });
     await s.perimene(`location.pathname === '/leptomereies.html' && document.getElementById('fyllo')?.hidden === false && !!document.querySelector('.lp-tonismos')`, 'το φύλλο με τα ονόματά του');
     const [x, y] = await s.trexe(`const r = document.getElementById('fyllo').getBoundingClientRect(); return [r.left + r.width * 213 / 420, r.top + r.height * 130 / 297];`);   // λίγο πριν από τη δεξιά άκρη του
@@ -762,8 +780,19 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     assert.deepEqual(await s.trexe(`const k = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
       return [k('.lp-tonismos').join() === k('#fyllo').join(), document.querySelectorAll('#skini path[data-onoma]').length];`), [true, 0], 'ο τονισμός ακριβώς πάνω στην εικόνα, και το SVG έξω από τη σελίδα');
     const [ex, ey] = await s.trexe(`const r = document.querySelector('.lp-ypodeixi').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];`);
-    for (let i = 1; i <= 20; i++) await pontiki(x + (ex - x) * i / 20, y + (ey - y) * i / 20);
-    assert.equal(await s.trexe(`await new Promise(r => setTimeout(r, 600)); return document.querySelector('.lp-ypodeixi').hidden;`), false, 'ο δείκτης βγήκε από τον τοίχο και έφτασε στην ετικέτα: μένει');
+    // σε κάθε βήμα περνά λίγο λιγότερο από την προθεσμία, άρα μένει ανοιχτή μόνο αν την ξαναρχίζει κάθε βήμα που πλησιάζει
+    const vima = ms => s.trexe(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const n = __roloi.ekkremoun(); __roloi.proxora(${ms}); return [n, document.querySelector('.lp-ypodeixi').hidden];`);
+    await s.trexe('__roloi.arxi();');
+    let ektos = 0;   // βήματα έξω και από τον τοίχο και από την ετικέτα
+    for (let i = 1; i <= 20; i++) {
+      await pontiki(x + (ex - x) * i / 20, y + (ey - y) * i / 20);
+      const [n, kryfi] = await vima(KLEISIMO_MS - 1);
+      ektos += n;
+      assert.equal(kryfi, false, `ο δείκτης πλησιάζει την ετικέτα, βήμα ${i} από 20: μένει`);
+    }
+    assert.ok(ektos >= 2, `η προθεσμία μέτρησε στη διαδρομή: ${ektos} βήματα`);
+    assert.deepEqual(await vima(10 * KLEISIMO_MS), [0, false], 'ο δείκτης πάνω στην ετικέτα: μένει όσο κι αν περάσει');
+    await s.trexe('__roloi.telos();');
     await pliktro('Escape', 27);
     assert.equal(await s.trexe(`return document.querySelector('.lp-ypodeixi').hidden;`), true, 'Esc');
 

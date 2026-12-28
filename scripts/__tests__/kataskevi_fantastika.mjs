@@ -5,6 +5,8 @@ import { glb } from './selida_pseytika.mjs';
 
 const ylika = l => l.map(([layer, rgb]) => ({ layer, layer_rgb: rgb, yliko_rgb: rgb, tzami: false, kleisto: true }));
 const OROFOU = ylika([['ΦΕΡΩΝ', '#c83c3c'], ['ΚΟΥΦΩΜΑΤΑ', '#7fb0cc'], ['ΣΚΑΛΕΣ', '#b8a58c'], ['ΕΡΚΕΡ', '#c9b79c']]);
+/** Το ίδιο επίπεδο στο πακέτο με μεταλλικά στηρίγματα. */
+export const METALLIKA = ly => ly.replace('ΚΑΛΟΥΠΙ_', 'ΚΑΛΟΥΠΙ_ΜΕΤΑΛΛΙΚΑ_');
 export const KAL = k => `ΚΑΛΟΥΠΙ_ΚΟΛΟΝΕΣ_${k}`, KYRIA = k => `ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_${k}`, HM = 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ';
 
 const orofos = h => ['', 'T2_'].flatMap((p, k) => {
@@ -18,12 +20,12 @@ const orofos = h => ['', 'T2_'].flatMap((p, k) => {
     { n: `${p}ΠΑΤΗΜΑ_${h}`, ifc: 'IfcCovering.FLOORING', y: 2, bb: [x + 2, h, -4, x + 3, h + 0.05, -3] },
   ];
 });
-const kaloupi = k => {
+const kaloupi = (k, epipedo = x => x) => {
   const x = k === 'T1' ? 0 : 12, idiotites = { perigrafi: '4 τεμάχια, 5×10', psets: { PGE_Kaloupi: { Κτίριο: k, 'Συνολικό μήκος (μ.)': '10,40' } } };
   return [[
     ...[0, 5].flatMap(a => [0, 5].map(b => ({ n: `Καλούπι κολόνας · ${a}${b}`, ifc: 'IfcMember', y: 0, idiotites, bb: [x + a - 0.1, 0, -b - 0.5, x + a + 0.5, 2.4, -b + 0.1] }))),
     ...[1, 2, 3, 4].map(a => ({ n: `Κύριο ξύλο · ${a}`, ifc: 'IfcMember', y: 1, idiotites, bb: [x + a, 2.5, -5.4, x + a + 0.1, 2.6, 0] })),
-  ], ylika([[KAL(k), '#d9a441'], [KYRIA(k), '#a86f32']])];
+  ], ylika([[epipedo(KAL(k)), '#d9a441'], [epipedo(KYRIA(k)), '#a86f32']])];
 };
 
 /** Το ίδιο ευρετήριο, χωρίς το καλούπι ενός κτιρίου. */
@@ -32,8 +34,8 @@ export const xorisKaloupi = (idx, k) => ({ ...idx, orofoi: idx.orofoi.filter(o =
 /** GlobalId με έγκυρη μορφή IFC για το στοιχείο i του αρχείου id. */
 export const GID = (id, i) => `0${id}_${i}`.padEnd(22, 'Z');
 
-/** → { idx, vasi }: το ευρετήριο, και η «βάση» του έργου με όλα τα αρχεία. */
-export function fantastikoMontelo(ergo = 'dokimi') {
+/** metallika: κτίρια με δεύτερο πακέτο καλουπιού στο ισόγειο. → { idx, vasi }: το ευρετήριο, και η «βάση» του έργου με όλα τα αρχεία. */
+export function fantastikoMontelo(ergo = 'dokimi', { metallika = [] } = {}) {
   const vasi = {}, orofoi = [], materials = [...OROFOU];
   const vale = (id, onoma, stathmes, st, y) => {
     const b = glb(st.map((o, i) => ({ gid: GID(id, i), ...o })), y), sha = createHash('sha256').update(b).digest('hex');
@@ -45,11 +47,12 @@ export function fantastikoMontelo(ergo = 'dokimi') {
   vale('0', 'Ισόγειο', { L: 0, tomi: 1 }, orofos(0), OROFOU);
   vale('1', '1ος όροφος', { L: 3, tomi: 4 }, orofos(3), OROFOU);
   for (const k of ['T1', 'T2']) vale(`kal_${k}_0`, `Καλούπια ${k}`, {}, ...kaloupi(k));
+  for (const k of metallika) { vale(`kal_${k}_0_m`, `Καλούπια ${k} μεταλλικά`, {}, ...kaloupi(k, METALLIKA)); orofoi.at(-1).ekdoxi = 'metallika'; }
   vale('hm', 'Η/Μ', {}, [{ n: 'ΣΩΛΗΝΑΣ', ifc: 'IfcPipeSegment', y: 0, bb: [0, 0.1, -5, 5, 0.2, -4.9] }], ylika([[HM, '#3070d0']]));
   const idx = {
     orofoi, materials, layers: Object.fromEntries(materials.map(m => [m.layer, m.layer_rgb])),
     pigi: { eggrafo: 'ΔΟΚΙΜΗ.ifc', ktiria: ['T1', 'T2'].map(ktirio => ({ ktirio, arxeio: `${ktirio}.ifc`, sha256: 'a'.repeat(64) })) },
-    synoda: [...['T1', 'T2'].map(k => ({ paketo: `kal_${k}_0`, me: ['0'], epipeda: [KAL(k), KYRIA(k)] })), { paketo: 'hm', me: ['0', '1'], epipeda: [HM] }],
+    synoda: [...['T1', 'T2'].map(k => ({ paketo: `kal_${k}_0`, me: ['0'], epipeda: [KAL(k), KYRIA(k)] })), ...metallika.map(k => ({ paketo: `kal_${k}_0_m`, me: ['0'], epipeda: [KAL(k), KYRIA(k)].map(METALLIKA) })), { paketo: 'hm', me: ['0', '1'], epipeda: [HM] }],
     metriseis_epipedon: { [HM]: { ogkos_m3: 1 } }, xoroi: { sha256: 'b'.repeat(64) }, koufomata: {},
   };
   vasi[`montela/${ergo}/index`] = JSON.stringify(idx);

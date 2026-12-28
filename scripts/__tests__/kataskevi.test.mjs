@@ -16,7 +16,7 @@ import { diavaseSyndesmoStoixeiou, ftiaxeSyndesmoStoixeiou } from '../../public/
 import { ktiriaIfc, seiresKtirion } from '../ifc_ktiria.mjs';
 import { etoimase } from '../montela_etoimasia.mjs';
 import { glb } from './selida_pseytika.mjs';
-import { HM, KAL, KYRIA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
+import { HM, KAL, KYRIA, METALLIKA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
 
 const { idx } = fantastikoMontelo();
 const ids = e => e.orofoi.map(o => o.id);
@@ -87,6 +87,20 @@ test('όλο το κτίριο: μόνο όταν ζητηθεί, κάδρο μ�
   assert.deepEqual([koutiKtiriou(xoris)[0], koutiKtiriou(xoris)[3]], [idx.orofoi[0].bbox[0], idx.orofoi[0].bbox[3]], 'χωρίς καλούπι: ό,τι λέει το ευρετήριο');
   const layers = Object.fromEntries(['ΚΑΛΟΥΠΙ_ΜΑΔΕΡΙΑ_ΣΦΗΝΕΣ_Β', 'ΚΑΛΟΥΠΙ_ΜΕΤΑΛΛΙΚΑ_ΚΛΕΙΔΙΑ_ΝΤΙΖΕΣ_Α', 'ΚΑΛΟΥΠΙ_ΔΕΣΙΜΟ', 'ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_Β', 'ΦΕΡΩΝ'].map(x => [x, '#000']));
   assert.deepEqual(mikraEpipeda({ layers }), Object.keys(layers).slice(0, 3));
+});
+
+test('στήριξη: μία εκδοχή ανά όροφο, προεπιλογή λατάκια· όπου λείπει η ζητούμενη, αυτή που υπάρχει', () => {
+  const { idx: x } = fantastikoMontelo('dokimi', { metallika: ['T2'] }), paketa = (i, k, st) => euretirioKtiriou(i, k, st).synoda.map(s => s.paketo);
+  assert.deepEqual([paketa(x, 'T2'), paketa(x, 'T2', 'metallika'), paketa(x, 'T1', 'metallika')], [['kal_T2_0'], ['kal_T2_0_m'], ['kal_T1_0']]);
+  assert.deepEqual(ids(euretirioKtiriou(x, 'T2', 'metallika')), ['0', '1', 'kal_T2_0_m'], 'το άλλο πακέτο ούτε στο ευρετήριο');
+  const o = (k, st) => orofoiKataskevis(euretirioKtiriou(x, k, st)).map(({ kaloupi, ekdoxi, ekdoxes }) => [kaloupi, ekdoxi, ekdoxes]);
+  assert.deepEqual(o('T2', 'metallika'), [[true, 'metallika', ['lataki', 'metallika']], [false, null, []]]);
+  assert.deepEqual(o('T1', 'metallika')[0], [true, 'lataki', ['lataki']]);
+  const mono = { ...x, orofoi: x.orofoi.filter(i => i.id !== 'kal_T2_0'), synoda: x.synoda.filter(s => s.paketo !== 'kal_T2_0') };
+  assert.deepEqual(paketa(mono, 'T2'), ['kal_T2_0_m'], 'μόνο μεταλλικά: φαίνονται');
+  // το κανονικό 3D δεν δείχνει καμία από τις δύο
+  const t = euretirioSelidas(x, TELEIOMENO);
+  assert.deepEqual([ids(t), t.materials.some(m => m.layer.startsWith('ΚΑΛΟΥΠΙ')), METALLIKA(KAL('T2'))], [['0', '1', 'hm'], false, 'ΚΑΛΟΥΠΙ_ΜΕΤΑΛΛΙΚΑ_ΚΟΛΟΝΕΣ_T2']);
 });
 
 test('σκυρόδεμα από τον πίνακα υλικών του ADR-0037, ξύλα στο χρώμα του επιπέδου τους', () => {
