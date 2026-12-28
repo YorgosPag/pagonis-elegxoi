@@ -17,6 +17,12 @@
         "pagonis_bim": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/src"
       },
       "glb_arthroseis": {},
+      "proxeiro": {
+        "energo": false,
+        "fakelos": "<ΦΑΚΕΛΟΣ_ΠΡΟΧΕΙΡΩΝ>",
+        "orio_efygan": 300,
+        "orio_mb": 8
+      },
       "katopsi_montelou": {
         "mitroo": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΜΗΤΡΩΟ_ΜΟΝΤΕΛΩΝ>.json",
         "katopseis": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΚΑΤΟΨΕΙΣ_DXF>",
