@@ -199,8 +199,8 @@
 }
 /* με οκτώ καρτέλες το λογότυπο χωρά δίπλα τους από τα 1230 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
 @media (max-width:1230px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
-/* κινητό: και οι οκτώ καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px (≥ 36 ως τα 400 px, ≥ 30 ως τα 360)· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
-@media (max-width:1100px){
+/* κινητό: και οι οκτώ καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px (≥ 36 ως τα 400 px, ≥ 28 ως τα 360)· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
+@media (max-width:1180px){
   .k-kelyfos{padding:0 var(--sp-1)}
   .k-kelyfos,.k-kelyfos-deksia{gap:var(--sp-1)}
   .k-kelyfos-pdf,.k-kelyfos-omada{padding-inline:var(--sp-1)}
@@ -214,9 +214,9 @@
 }
 /* κινητό: χωρίς περιθώριο γύρω, ώστε και οι οκτώ καρτέλες και το PDF να χωρούν χωρίς κύλιση */
 @media (max-width:700px){.k-kelyfos{padding:0;gap:0}.k-kelyfos-deksia{gap:2px}.k-kelyfos-omada{padding-inline:2px}.k-kelyfos>.k-kelyfos-deksia>.ver{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
-/* 8 × 44 + PDF δεν χωρούν σε κινητό: 36 px, και 30 ως τα 360 px, πάνω από τα 24 του WCAG 2.5.8 */
+/* 8 × 44 + PDF δεν χωρούν σε κινητό: 36 px, και 28 με μικρότερα γράμματα ως τα 360 px, πάνω από τα 24 του WCAG 2.5.8 */
 @media (max-width:400px){.k-kartela{min-width:36px;letter-spacing:-.5px}}
-@media (max-width:360px){.k-kartela{min-width:30px;padding:0}}
+@media (max-width:360px){.k-kartela{min-width:28px;padding:0;letter-spacing:-.7px}.k-kartela[data-syntomo]::after{font-size:11px}.k-kelyfos-pdf{padding-inline:0;font-size:11px}}
 /* μικρό κινητό στη σελίδα ελέγχων: έκδοση, PDF, «Ομάδα» και λογαριασμός δεν χωρούν μαζί· η γραμμή κυλά, δεν κόβει κουμπί */
 @media (max-width:640px){.k-kelyfos{overflow-x:auto;scrollbar-width:none}}
 @media print{.k-kelyfos{display:none}}

@@ -181,7 +181,7 @@ test('Chromium: ίδιο ύψος και ίδια στοιχεία στις δύ
         assert.deepEqual(h.karteles.map(k => k.href), ['/?ergo=dokimi&akinito=A-2-1&orofos=2', '/kataskevi.html?ergo=dokimi&akinito=A-2-1&orofos=2', '/meleti.html?ergo=dokimi&akinito=A-2-1&orofos=2', '/sxedia.html?ergo=dokimi&akinito=A-2-1&orofos=2', '/leptomereies.html?ergo=dokimi&akinito=A-2-1&orofos=2', '/xiliosta.html?ergo=dokimi&akinito=A-2-1&orofos=2', '/statika.html?ergo=dokimi&akinito=A-2-1&orofos=2', '/prometriseis.html?ergo=dokimi&akinito=A-2-1&orofos=2']);
         for (const k of h.karteles) {
           assert.ok(k.orati && k.l >= 0 && k.r <= platos, `${lab}: καρτέλα έξω από την οθόνη ${JSON.stringify(k)}`);
-          assert.ok(k.w >= (platos <= 360 ? 30 : platos <= 400 ? 36 : 44) && k.h >= 44, `${lab}: στόχος αφής ${k.w}×${k.h}`);
+          assert.ok(k.w >= (platos <= 360 ? 28 : platos <= 400 ? 36 : 44) && k.h >= 44, `${lab}: στόχος αφής ${k.w}×${k.h}`);
         }
         assert.ok(h.pdf.r <= platos && h.pdf.l >= h.karteles.at(-1).r, `${lab}: το PDF μετά τις καρτέλες, μέσα στην οθόνη`);
       }
