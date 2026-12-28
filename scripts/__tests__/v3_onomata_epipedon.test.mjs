@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PERIOXES, PROTHEMATA } from '../../public/v3/prothemata_epipedon.js';
-import { OMADES, ONOMATA, analysiEpipedou, omadaEpipedou, onomaEpipedou } from '../../public/v3/taxinomisi_epipedon.js';
+import { OMADES, ONOMATA, analysiEpipedou, omadaEpipedou, onomaEpipedou, taxinomise } from '../../public/v3/taxinomisi_epipedon.js';
 
 /** Οι λέξεις με δύο ή περισσότερες συλλαβές και κανέναν τόνο. Δίψηφα φωνήεντα = μία συλλαβή. */
 const atones = keimeno => (String(keimeno).match(/\p{Script=Greek}+/gu) ?? []).filter(l => !/[άέήίόύώΐΰ]/i.test(l)
@@ -24,6 +24,7 @@ const GNOSTA = [
   ...me('ΗΜ_ΑΣΘΕΝΗ', 'ΠΡΙΖΕΣ_ΔΕΔΟΜΕΝΩΝ ΘΥΡΟΤΗΛΕΟΡΑΣΗ ΣΥΝΑΓΕΡΜΟΣ ΠΥΡΑΝΙΧΝΕΥΣΗ ΘΕΡΜΟΣΤΑΤΕΣ ΑΙΣΘΗΤΗΡΕΣ_ΦΩΤΙΣΜΟΥ ΑΙΣΘΗΤΗΡΕΣ_ΠΥΛΩΝ ΚΑΤΑΝΕΜΗΤΕΣ ΚΑΛΩΔΙΑ ΣΧΑΡΕΣ_ΚΑΝΑΛΙΑ ΚΟΥΤΙΑ'),
   ...me('ΣΤΑΘΜΕΥΣΗ', 'ΘΕΣΕΙΣ ΔΙΑΓΡΑΜΜΙΣΗ ΚΥΚΛΟΦΟΡΙΑ'), ...me('ΠΕΡΙΦΡΑΞΗ', 'ΤΟΙΧΙΑ ΚΑΓΚΕΛΑ ΠΥΛΕΣ'),
   ...me('ΚΑΛΟΥΠΙ', 'ΚΟΛΟΝΕΣ ΤΟΙΧΙΑ ΚΛΕΙΔΙΑ_ΝΤΙΖΕΣ ΑΝΤΗΡΙΔΕΣ ΣΤΗΡΙΓΜΑΤΑ_ΔΟΚΑΡΙΟΥ ΕΓΚΑΡΣΙΑ_ΔΟΚΑΡΙΟΥ ΠΑΤΟΣ_ΠΛΑΙΝΑ_ΔΟΚΑΡΙΟΥ ΣΤΗΡΙΓΜΑΤΑ_ΠΛΑΚΑΣ ΚΥΡΙΑ_ΞΥΛΑ ΔΕΥΤΕΡΑ_ΞΥΛΑ ΠΛΑΚΑΖ ΔΕΣΙΜΟ ΧΙΑΣΤΙ ΜΑΔΕΡΙΑ_ΣΦΗΝΕΣ ΝΑ_ΟΡΙΣΤΕΙ', KTIRIA),
+  ...me('ΔΙΑΚΟΣΜΗΤΙΚΑ', 'ΣΟΒΑΣ ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ ΣΚΕΛΕΤΟΣ ΑΓΚΥΡΙΑ', KTIRIA),
   ...OMADES.flatMap(o => o.epipeda),
 ];
 
@@ -86,4 +87,10 @@ test('ΟΜΑΔ-08: τα καλούπια έχουν δική τους ομάδα
   const a = analysiEpipedou('ΚΑΛΟΥΠΙ_ΣΤΗΡΙΓΜΑΤΑ_ΠΛΑΚΑΣ_Β');
   assert.deepEqual([a.omada, a.ypo, a.eidos, a.onoma], ['K', 'Κτίριο Β', 'Στηρίγματα πλάκας', 'Στηρίγματα πλάκας · Κτίριο Β']);
   assert.equal(OMADES.find(o => o.id === 'K').onoma, 'Καλούπια');
+});
+
+test('διακοσμητικά όψεων: δική τους ομάδα από το πρόθεμα, οι στρώσεις από έξω προς τα μέσα· τα εσωτερικά μένουν στο Γ', () => {
+  const l = ['ΑΓΚΥΡΙΑ', 'ΣΚΕΛΕΤΟΣ', 'ΣΟΒΑΣ', 'ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ'].map(e => `ΔΙΑΚΟΣΜΗΤΙΚΑ_${e}_Β`), [o] = taxinomise(l);
+  assert.deepEqual([o.titlos, o.epipeda.map(ly => analysiEpipedou(ly).eidos)], ['Ι. Διακοσμητικά όψεων', ['Τελική επιφάνεια', 'Τσιμεντοσανίδα', 'Σκελετός', 'Αγκύρια']]);
+  assert.deepEqual([analysiEpipedou(l[1]).ypo, onomaEpipedou(l[1]), omadaEpipedou('ΔΙΑΚΟΣΜΗΤΙΚΑ')], ['Κτίριο Β', 'Σκελετός · Κτίριο Β', 'C']);
 });

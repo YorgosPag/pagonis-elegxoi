@@ -14,6 +14,7 @@ const MONO_TELEIOMENO = Object.freeze([TELEIOMENO]);
 export const SELIDES_OMADON = Object.freeze({
   A: Object.freeze([TELEIOMENO, KATASKEVI]),   // Φέρων
   K: Object.freeze([KATASKEVI]),               // Καλούπια
+  M: Object.freeze([TELEIOMENO, KATASKEVI]),   // Διακοσμητικά όψεων
   B: MONO_TELEIOMENO, C: MONO_TELEIOMENO, D: MONO_TELEIOMENO, G: MONO_TELEIOMENO, E: MONO_TELEIOMENO, P: MONO_TELEIOMENO,
   F: MONO_TELEIOMENO, X: MONO_TELEIOMENO, L: MONO_TELEIOMENO,
 });

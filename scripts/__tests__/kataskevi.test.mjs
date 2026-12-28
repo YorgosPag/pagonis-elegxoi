@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import './v3_three.mjs';
+import { STADIA, STADIO, einaiDiakosmitiko, fainetaiDiakosmitiko } from '../../public/kataskevi-diakosmitika.js';
 import { agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, koutiKtiriou, krataKaiMetra, krataKataskevis, ktirioPaketou, mikraEpipeda, orofoiKataskevis, xromaKataskevis } from '../../public/kataskevi-koina.js';
 import { KATASKEVI, SELIDES_OMADON, TELEIOMENO, euretirioSelidas } from '../../public/v3/selides_3d.js';
 import { LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
@@ -16,7 +17,7 @@ import { diavaseSyndesmoStoixeiou, ftiaxeSyndesmoStoixeiou } from '../../public/
 import { ktiriaIfc, seiresKtirion } from '../ifc_ktiria.mjs';
 import { etoimase } from '../montela_etoimasia.mjs';
 import { glb } from './selida_pseytika.mjs';
-import { HM, KAL, KYRIA, METALLIKA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
+import { DIAK, HM, KAL, KYRIA, METALLIKA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
 
 const { idx } = fantastikoMontelo();
 const ids = e => e.orofoi.map(o => o.id);
@@ -24,7 +25,7 @@ const ids = e => e.orofoi.map(o => o.id);
 test('κάθε ομάδα επιπέδων έχει τη σελίδα της· τα καλούπια μόνο στην κατασκευή', () => {
   assert.deepEqual(Object.keys(SELIDES_OMADON).sort(), [...OMADES, LOIPA].map(o => o.id).sort());
   for (const [k, s] of Object.entries(SELIDES_OMADON)) assert.ok(s.length && s.every(x => [TELEIOMENO, KATASKEVI].includes(x)), k);
-  assert.deepEqual(Object.keys(SELIDES_OMADON).filter(k => SELIDES_OMADON[k].includes(KATASKEVI)), ['A', 'K']);
+  assert.deepEqual(Object.keys(SELIDES_OMADON).filter(k => SELIDES_OMADON[k].includes(KATASKEVI)), ['A', 'K', 'M']);
   assert.deepEqual(SELIDES_OMADON.K, [KATASKEVI]);
 });
 
@@ -101,6 +102,26 @@ test('στήριξη: μία εκδοχή ανά όροφο, προεπιλογ�
   // το κανονικό 3D δεν δείχνει καμία από τις δύο
   const t = euretirioSelidas(x, TELEIOMENO);
   assert.deepEqual([ids(t), t.materials.some(m => m.layer.startsWith('ΚΑΛΟΥΠΙ')), METALLIKA(KAL('T2'))], [['0', '1', 'hm'], false, 'ΚΑΛΟΥΠΙ_ΜΕΤΑΛΛΙΚΑ_ΚΟΛΟΝΕΣ_T2']);
+});
+
+test('διακοσμητικά όψεων: ίδια πακέτα και στις δύο σελίδες, του κτιρίου, χωρίς να μετρούν ως καλούπι', () => {
+  const { idx: x } = fantastikoMontelo('dokimi', { metallika: ['T2'], diakosmitika: ['T2'] }), D = ['diak_T2_0', 'diak_sk_T2_0', 'diak_T2_1', 'diak_sk_T2_1'];
+  assert.deepEqual(euretirioSelidas(x, TELEIOMENO).synoda.map(s => s.paketo), [...D, 'hm']);
+  const e = euretirioKtiriou(x, 'T2', 'metallika');
+  assert.deepEqual(e.synoda.map(s => s.paketo), ['kal_T2_0_m', ...D], 'η στήριξη διαλέγει μόνο καλούπι');
+  assert.deepEqual(euretirioKtiriou(x, 'T1').synoda.map(s => s.paketo), ['kal_T1_0']);
+  assert.deepEqual(orofoiKataskevis(e).map(o => [o.id, o.kaloupi, o.ekdoxi, o.ekdoxes]), [['0', true, 'metallika', ['lataki', 'metallika']], ['1', false, null, []]]);
+  assert.deepEqual(e.orofoi.map(o => [o.id, o.bbox]).slice(0, 2), euretirioKtiriou(fantastikoMontelo('dokimi', { metallika: ['T2'] }).idx, 'T2', 'metallika').orofoi.map(o => [o.id, o.bbox]).slice(0, 2), 'ίδιο κάδρο');
+  assert.equal(arxikoKtirio(xorisKaloupi(xorisKaloupi(x, 'T1'), 'T2'), null), 'T2', 'το μεταλλικό καλούπι, όχι τα διακοσμητικά');
+  assert.ok(krataKataskevis(x, 'T2')({ n: 'x', ly: DIAK('ΣΚΕΛΕΤΟΣ', 'T2'), ifc: 'IfcMember' }, 0, 'diak_sk_T2_0'));
+  assert.equal(xromaKataskevis({ layer: DIAK('ΣΟΒΑΣ', 'T2'), yliko: 'Σκυρόδεμα' }), null);
+});
+
+test('στάδια διακοσμητικών: πρώτα ο σκελετός, η τελική επιφάνεια κλειστή· ποτέ σανίδα ή σοβάς πάνω από ό,τι ζητήθηκε', () => {
+  const eidi = ['ΣΟΒΑΣ', 'ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ', 'ΣΚΕΛΕΤΟΣ', 'ΑΓΚΥΡΙΑ', 'ΝΕΟ'], ti = (s, k) => eidi.filter(e => fainetaiDiakosmitiko(k ? DIAK(e, k) : `ΔΙΑΚΟΣΜΗΤΙΚΑ_${e}`, s));
+  assert.equal(STADIO, 'skeletos');
+  for (const k of ['Β', 'T2', null]) assert.deepEqual(Object.keys(STADIA).map(s => ti(s, k)), [['ΣΚΕΛΕΤΟΣ', 'ΑΓΚΥΡΙΑ', 'ΝΕΟ'], ['ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ', 'ΣΚΕΛΕΤΟΣ', 'ΑΓΚΥΡΙΑ', 'ΝΕΟ'], ['ΣΟΒΑΣ'], []], k);
+  assert.deepEqual(['ΔΙΑΚΟΣΜΗΤΙΚΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ_ΣΟΒΑΣ_Β', KAL('T1')].map(einaiDiakosmitiko), [false, true, false], 'τα εσωτερικά μένουν στη δική τους ομάδα');
 });
 
 test('σκυρόδεμα από τον πίνακα υλικών του ADR-0037, ξύλα στο χρώμα του επιπέδου τους', () => {

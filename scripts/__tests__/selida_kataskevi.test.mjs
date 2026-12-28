@@ -262,6 +262,37 @@ test('στήριξη: λατάκια ή μεταλλικά, ποτέ και τα
   } finally { await s.kleise(); }
 });
 
+test('διακοσμητικά όψεων: ανοίγει με τον σκελετό του ορόφου, ο σοβάς κατεβαίνει μόνο όταν ζητηθεί', EPILOGES, async () => {
+  const { vasi } = fantastikoMontelo('dokimi', { diakosmitika: ['T2'] });
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi&ktirio=T2&orofos=0' });
+  const telos = o => s.perimene(`window.__s && __s.v3.stoixeia('${o}').length && document.getElementById('minima').hidden`, `όροφος ${o}`);
+  const orata = () => s.trexe(`const l = []; for (const [id, r] of __s.v3.eswteriko.FL) if (id.startsWith('diak') && r.group.visible) for (const o of r.meshes) if (o.visible) l.push(id + ' ' + o.userData.ly.split('_')[1]); return l.sort();`);
+  const koumpi = () => s.trexe(`const e = document.getElementById('diakosmitika'); return e.hidden ? null : e.querySelector('[aria-pressed=true]').textContent;`);
+  const pata = async (q, o) => { await s.klik(q); await telos(o); };
+  try {
+    await telos('0');
+    assert.deepEqual([await koumpi(), await orata()], ['Σκελετός', ['diak_sk_T2_0 ΑΓΚΥΡΙΑ', 'diak_sk_T2_0 ΣΚΕΛΕΤΟΣ']]);
+    assert.deepEqual(lipseis(s, 'dokimi'), ['0', 'diak_sk_T2_0', 'index', 'kal_T2_0']);
+    await pata('#diakosmitika [data-timi="sanida"]', '0');
+    assert.deepEqual(await orata(), ['ΑΓΚΥΡΙΑ', 'ΣΚΕΛΕΤΟΣ', 'ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ'].map(x => `diak_sk_T2_0 ${x}`));
+    await pata('#diakosmitika [data-timi="teliki"]', '0');
+    assert.deepEqual([await orata(), await s.trexe('return new URLSearchParams(location.search).get("diakosmitika");')], [['diak_T2_0 ΣΟΒΑΣ'], 'teliki']);
+    await pata('#deixe [data-timi="skyrodema"]', '0');
+    assert.deepEqual(await orata(), ['diak_T2_0 ΣΟΒΑΣ'], 'ανεξάρτητα από το καλούπι');
+    await pata('#diakosmitika [data-timi="xoris"]', '0');
+    assert.deepEqual(await orata(), []);
+    await pata('#diakosmitika [data-timi="skeletos"]', '0');
+    await pata('#orofos [data-timi="1"]', '1');
+    assert.deepEqual(await orata(), ['diak_sk_T2_1 ΑΓΚΥΡΙΑ', 'diak_sk_T2_1 ΣΚΕΛΕΤΟΣ'], 'μόνο του ορόφου');
+    await pata('#orofos [data-timi="ola"]', '1');
+    assert.deepEqual((await orata()).length, 4);
+    await pata('#ktirio [data-timi="T1"]', '1');
+    assert.deepEqual([await koumpi(), await orata()], [null, []], 'κτίριο χωρίς διακοσμητικά: ούτε κουμπιά');
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
 test('υλικά: συνεργείο και εργασία, «λείπει» με τον λόγο, στοιχεία στο 3D· χωρίς αρχεία δεν υπάρχει κουμπί', EPILOGES, async () => {
   const { idx, vasi } = fantastikoMontelo(), arxeia = arxeiaYlikonDokimis();
   for (const [a, json] of Object.entries(arxeia)) vasi[`montela/dokimi/${a.replace('.json', '')}`] = JSON.stringify({ sha: shaYlikon(json), json });

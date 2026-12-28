@@ -1,5 +1,6 @@
 // «3D Κατασκευής» (3D-ΚΑΤ-01, ADR-0038): κτίρια, όροφοι και τι κρατά ο προβολέας από το κοινό μοντέλο. Καθαρή λογική, χωρίς DOM.
 import './pinakas_sxedion.js';
+import { einaiDiakosmitiko, paketoDiakosmitikon } from './kataskevi-diakosmitika.js';
 import { einaiFeron, einaiSkyrodema } from './v3/feron_stoixeio.js';
 import { idioKtirio, kanonikopoiisi, monadikaKtiria } from './v3/idio_ktirio.js';
 import { KATASKEVI, euretirioSelidas } from './v3/selides_3d.js';
@@ -40,14 +41,14 @@ export function ktiriaOrofou(orofos) {
 export const agnostoKtirio = (idx, id) => ktiriaModelou(idx).length > 1 && !ktiriaOrofou(idx.orofoi.find(o => String(o.id) === id));
 
 /**
- * (στοιχείο, θέση, όροφος) → μένει στον προβολέα; Τα καλούπια (το κτίριό τους το έχει διαλέξει ήδη το ευρετήριο) και ό,τι είναι φέρον
+ * (στοιχείο, θέση, όροφος) → μένει στον προβολέα; Τα καλούπια και τα διακοσμητικά (το κτίριό τους το έχει διαλέξει ήδη το ευρετήριο) και ό,τι είναι φέρον
  * κατά την κλάση του, του κτιρίου. Στοιχείο χωρίς κτίριο στο IFC (τοιχίο περίφραξης) ή όροφος που δεν το γράφει: φαίνεται σε όλα, δεν
  * κρύβεται φέρον επειδή λείπει μια πληροφορία.
  */
 export function krataKataskevis(idx, ktirio) {
   const polla = ktiriaModelou(idx).length > 1, ana = new Map((idx.orofoi ?? []).map(o => [String(o.id), ktiriaOrofou(o)]));
   return (f, i, orofos) => {
-    if (omadaEpipedou(f.ly) === KALOUPIA) return true;
+    if (omadaEpipedou(f.ly) === KALOUPIA || einaiDiakosmitiko(f.ly)) return true;
     if (!einaiFeron(f)) return false;
     const k = polla ? ana.get(String(orofos))?.(i) ?? null : null;
     return k === null || idioKtirio(k, ktirio);
@@ -72,15 +73,16 @@ function miaStirixi(synoda, orofoi, stirixi) {
 const enosi = l => (l.length ? l.reduce((a, b) => a.map((v, i) => (i < 3 ? Math.min(v, b[i]) : Math.max(v, b[i])))) : null);
 
 /**
- * Το ευρετήριο της σελίδας για ένα κτίριο: φέρων και τα πακέτα καλουπιών του με μία στήριξη, κανένα άλλο. Όροφος με καλούπι παίρνει το κουτί του
+ * Το ευρετήριο της σελίδας για ένα κτίριο: φέρων, τα πακέτα καλουπιών του με μία στήριξη και τα διακοσμητικά του, κανένα άλλο. Όροφος με καλούπι παίρνει το κουτί του
  * καλουπιού, ώστε η κάμερα να ανοίγει πάνω στο κτίριο και όχι σε όλο το οικόπεδο.
  */
 export function euretirioKtiriou(idx, ktirio, stirixi = STIRIXI) {
   const ktiria = ktiriaModelou(idx), e = euretirioSelidas(idx, KATASKEVI);
-  const { synoda, ana: stirixeis } = miaStirixi(e.synoda.filter(s => { const k = ktirioPaketou(s, ktiria); return k === null || idioKtirio(k, ktirio); }), e.orofoi, stirixi);
-  const krata = new Set(synoda.map(s => String(s.paketo))), alla = new Set(e.synoda.map(s => String(s.paketo)).filter(id => !krata.has(id)));
+  const tou = e.synoda.filter(s => { const k = ktirioPaketou(s, ktiria); return k === null || idioKtirio(k, ktirio); });
+  const { synoda: kaloupia, ana: stirixeis } = miaStirixi(tou.filter(s => !paketoDiakosmitikon(s)), e.orofoi, stirixi);
+  const synoda = [...kaloupia, ...tou.filter(paketoDiakosmitikon)], krata = new Set(synoda.map(s => String(s.paketo))), alla = new Set(e.synoda.map(s => String(s.paketo)).filter(id => !krata.has(id)));
   const orofoi = e.orofoi.filter(o => !alla.has(String(o.id))), ana = new Map(orofoi.map(o => [String(o.id), o]));
-  const kouti = id => enosi(synoda.filter(s => s.me.map(String).includes(id)).map(s => ana.get(String(s.paketo))?.bbox).filter(Boolean));
+  const kouti = id => enosi(kaloupia.filter(s => s.me.map(String).includes(id)).map(s => ana.get(String(s.paketo))?.bbox).filter(Boolean));
   return { ...e, synoda, stirixeis, orofoi: orofoi.map(o => (krata.has(String(o.id)) ? o : { ...o, bbox: kouti(String(o.id)) ?? o.bbox })) };
 }
 
@@ -103,7 +105,7 @@ export function krataKaiMetra(e, krata) {
 
 /** Οι όροφοι για τα κουμπιά, από το ευρετήριο ενός κτιρίου: [{ id, onoma, kaloupi, ekdoxi, ekdoxes }]· ekdoxi = η στήριξη που φαίνεται. */
 export function orofoiKataskevis(e) {
-  const paketa = new Set(e.synoda.map(s => String(s.paketo))), me = new Set(e.synoda.flatMap(s => s.me.map(String)));
+  const paketa = new Set(e.synoda.map(s => String(s.paketo))), me = new Set(e.synoda.filter(s => !paketoDiakosmitikon(s)).flatMap(s => s.me.map(String)));
   return e.orofoi.filter(o => !paketa.has(String(o.id))).map(o => ({ id: String(o.id), onoma: String(o.onoma ?? o.id), kaloupi: me.has(String(o.id)), ekdoxi: null, ekdoxes: [], ...e.stirixeis?.[String(o.id)] }));
 }
 
@@ -118,11 +120,11 @@ export function arxikoKtirio(idx, zitoumeno, orofos = null) {
 
 /**
  * Χρώμα ενός υλικού του GLB εδώ: σκυρόδεμα από τον έναν πίνακα υλικών (ADR-0037), γιατί το κόκκινο του επιπέδου σημαίνει εδώ «να οριστεί».
- * Φέρον σε άλλο επίπεδο (π.χ. πλακάκι γραμμένο ως πλάκα): το χρώμα του υλικού του. Καλούπι: null, μένει του επιπέδου του.
+ * Φέρον σε άλλο επίπεδο (π.χ. πλακάκι γραμμένο ως πλάκα): το χρώμα του υλικού του. Καλούπι και διακοσμητικό: null, μένει του επιπέδου του.
  */
 export function xromaKataskevis(e) {
   const omada = omadaEpipedou(e.layer), { ylika } = globalThis.PINAKAS_SXEDION;
-  if (omada === KALOUPIA) return null;
+  if (omada === KALOUPIA || einaiDiakosmitiko(e.layer)) return null;
   return omada === FERON || !e.yliko || einaiSkyrodema(e.yliko) ? ylika.skyr.gemisma : e.yliko_rgb ?? null;
 }
 

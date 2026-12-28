@@ -45,7 +45,7 @@ export const EIKONIDIA_EPIPEDON = Object.freeze({
 
 /** Ομάδα των «Επιπέδων» (OMADES του taxinomisi_epipedon.js, + S = Σκάλες του foreas_organismos.js) → εικονίδιο. */
 export const EIKONIDIA_OMADON = Object.freeze({
-  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', G: 'map', E: 'arrow-bar-to-down', P: 'marquee', F: 'fence', K: 'stack-2', X: 'square-dashed', L: 'box', S: 'stairs',
+  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', G: 'map', E: 'arrow-bar-to-down', P: 'marquee', F: 'fence', K: 'stack-2', M: 'texture', X: 'square-dashed', L: 'box', S: 'stairs',
 });
 
 /** Παιδί του «Φέροντος οργανισμού» (PAIDIA + SKALES του foreas_organismos.js) → εικονίδιο (ίδιο με την κλάση του). */

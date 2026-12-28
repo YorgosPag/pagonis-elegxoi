@@ -64,6 +64,26 @@ test('σύνδεσμος προς την κολόνα: τη δείχνει χω�
   } finally { await s.kleise(); }
 });
 
+test('«Ως εδώ» με ένα πακέτο ανά όροφο: το πακέτο κόβεται στον όροφο, και κάθε κολόνα γυρίζει με το δικό της', EPILOGES, async () => {
+  const v = vasi(), kl = `montela/${PROEPILOGI}`, ix = JSON.parse(v[`${kl}/index`]), bb = [-1.2, 3, -6.2, 1.2, 6, -3.8];
+  const b = glb([{ n: 'ΚΕΛΥΦΟΣ_2', gid: '1003'.padEnd(22, 'B'), y: 0, bb }], ix.materials.filter(m => m.layer === LY)), sha = createHash('sha256').update(b).digest('hex');
+  v[`${kl}/pak_2`] = JSON.stringify({ sha, b64: b.toString('base64') });
+  ix.orofoi.push({ id: 'pak_2', onoma: 'Κέλυφος 2', stathmes: {}, bbox: bb, trigwna: 12, sha256: sha });
+  ix.synoda.push({ paketo: 'pak_2', me: ['2'], epipeda: [LY], antikathista: [KOLONA.replace('h1x', 'h2x')] });
+  ix.arxika_epipeda = { [LY]: ['1', '2'] };
+  v[`${kl}/index`] = JSON.stringify(ix);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: v, query: '?provoli=3d', allagi });
+  const deixe = (o, l) => s.trexe(`await __v3.orofos('${o}', '${l}'); const e = __v3.eswteriko;
+    return [__v3.oratoiOrofoi().map(String).sort(), ['1', '2'].map(f => !!e.FL.get(f) && e.FL.get(f).group.visible && e.FL.get(f).kat.get(0, e.kryfo))];`);
+  try {
+    await s.perimene(`window.__v3 && __v3.stoixeia('pak').length`, 'όροφος και πακέτο');
+    assert.deepEqual(await deixe('2', 'upto'), [['1', '2', 'pak', 'pak_2'], [true, true]]);
+    assert.deepEqual(await deixe('1', 'upto'), [['1', 'pak'], [true, false]], 'τίποτα από τον όροφο πάνω');
+    assert.deepEqual(await deixe('2', 'one'), [['2', 'pak_2'], [false, true]]);
+    assert.deepEqual(lathi(s), []);
+  } finally { await s.kleise(); }
+});
+
 test('πακέτο που δεν φορτώνει: η κολόνα μένει', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: vasi({ xalasmeno: true }), query: '?provoli=3d', allagi });
   try {
