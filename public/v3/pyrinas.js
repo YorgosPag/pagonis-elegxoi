@@ -87,6 +87,8 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   fortosiKonta (προαιρετικό): async id → bytes του «κοντινού» GLB κουφωμάτων ορόφου (3D-ΚΟΥΦ-01, koufomata3d.js· ο όροφος το δηλώνει με koufomata_konta.sha256)
  *   selida ('teleiomeno' | 'kataskevi'): ποιες ομάδες επιπέδων δείχνει (selides_3d.js)
  *   krata (προαιρετικό): (στοιχείο, θέση στο αρχείο, όροφος) → μένει; Όσα δεν μένουν φεύγουν από τον όροφο στη φόρτωση (3D-ΚΑΤ-01, filtro_stoixeion.js)
+ *   xromaYlikou (προαιρετικό): (στοιχεία υλικού του GLB: layer, yliko, yliko_rgb…) → χρώμα CSS αντί για του επιπέδου, ή null (σκιασμένη προβολή, xromatismos 'layer')
+ *   arxikiKateythynsi (προαιρετικό): [x, y, z] από το μοντέλο προς την κάμερα στο άνοιγμα, αντί για την ισομετρική
  *   fantasmata (true): αχνές πίσω ακμές των ορόφων από πάνω (3D-ΟΡΟΦ-01, fantasmata.js)
  *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
  *   apothiki (null): η τοπική αποθήκη της σελίδας (getItem/setItem, συνήθως localStorage)· τη διαβάζει η κλίμακα για τη
@@ -143,7 +145,8 @@ export function dimiourgia(canvas, r = {}) {
     mazi: [],                      // όροφοι που φαίνονται ως ένα σύνολο με «one» (επίπεδα μεζονέτας, ADR-0023)
     synoda: egkyraSynoda(r.synoda ?? idx.synoda ?? SYNODA, SEIRA),   // ΕΔΑΦ-01: πακέτα που συνοδεύουν ορόφους (έδαφος)· [] = κανένα
     oratoiOrofoi: () => xorisOkna(orofoiOratoi(SEIRA, ctx.orofos, ctx.leitourgia, ctx.mazi), ctx.synoda),   // μόνο κατά τη λειτουργία
-    oratoi: () => meSynoda(ctx.oratoiOrofoi(), ctx.synoda, SEIRA, s => ctx.FL.has(s.paketo) || s.epipeda.some(ly => ctx.oratotita.anoixto(ly))),
+    oratoi: () => ctx.meOsaAnoiksan(ctx.oratoiOrofoi()),
+    meOsaAnoiksan: ids => meSynoda(ids, ctx.synoda, SEIRA, s => ctx.FL.has(s.paketo) || s.epipeda.some(ly => ctx.oratotita.anoixto(ly))),
     xromata, xromaEpilogis, pixelRatio,
     fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
     realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
@@ -254,7 +257,7 @@ export function dimiourgia(canvas, r = {}) {
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
       o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami
-        : ctx.xromatismos === 'layer' ? xromaEpipedou(e.layer, { [e.layer]: e.layer_rgb })
+        : ctx.xromatismos === 'layer' ? r.xromaYlikou?.(e) ?? xromaEpipedou(e.layer, { [e.layer]: e.layer_rgb })
           : xromaSystimatos(e) || e.yliko_rgb || XROMA_XORIS_YLIKO);
     }
   }
@@ -426,7 +429,7 @@ export function dimiourgia(canvas, r = {}) {
     // 3D-ΕΛΑΦ-03: κάδρο από το ευρετήριο πριν έρθει ο πρώτος όροφος: κάθε όροφος φαίνεται στη θέση του μόλις φορτωθεί
     const thesiKadrou = () => JSON.stringify([ctx.camera.position.toArray(), ctx.controls?.target?.toArray()]);
     let kadro = null;
-    if (!ctx.prwtiEstiasi && !ctx.oria().isEmpty()) { ctx.prwtiEstiasi = true; ctx.ploigisi.estiasi('iso', false); kadro = thesiKadrou(); }
+    if (!ctx.prwtiEstiasi && !ctx.oria().isEmpty()) { ctx.prwtiEstiasi = true; ctx.ploigisi.estiasi(r.arxikiKateythynsi ?? 'iso', false); kadro = thesiKadrou(); }
     if (leipoun.length) ev.emit('katastasi', leipoun.length === 1 ? 'Φόρτωση ορόφου…' : `Φόρτωση ${leipoun.length} ορόφων…`);
     try {
       await Promise.all(v.map(fortoseOrofo));
@@ -441,7 +444,7 @@ export function dimiourgia(canvas, r = {}) {
     for (const rec of ctx.FL.values()) rec.group.visible = v.includes(rec.id);
     ctx.tomes.efarmogi();
     ev.emit('orofoi', { oratoi: v.filter(id => ctx.FL.has(id)), orofos: ctx.orofos, leitourgia: ctx.leitourgia });
-    if (!ctx.prwtiEstiasi || kadro === thesiKadrou()) { ctx.prwtiEstiasi = true;   /* και ξανά αν δεν κουνήθηκε: ο καμβάς μπορεί να πήρε μέγεθος στο μεταξύ */ ctx.ploigisi.estiasi('iso', false); }
+    if (!ctx.prwtiEstiasi || kadro === thesiKadrou()) { ctx.prwtiEstiasi = true;   /* και ξανά αν δεν κουνήθηκε: ο καμβάς μπορεί να πήρε μέγεθος στο μεταξύ */ ctx.ploigisi.estiasi(r.arxikiKateythynsi ?? 'iso', false); }
     ctx.zitaSxediasi();
   }
   ctx.enimerosi = enimerosi;
@@ -504,6 +507,10 @@ export function dimiourgia(canvas, r = {}) {
     euretirio: idx,
     /** Όροφος και λειτουργία («one» / «upto» / «all»)· φορτώνει ό,τι λείπει. */
     orofos: (id, leitourgia) => ctx.valeOrofo(id, leitourgia),
+    /** 3D-ΚΑΤ-02: φορτώνει έναν όροφο και όσα ανοιχτά πακέτα τον συνοδεύουν, χωρίς να αλλάξει ό,τι φαίνεται. Πετά αν αποτύχει. */
+    async proetoimase(id) {
+      await Promise.all(ctx.meOsaAnoiksan([String(id)]).map(async x => { const rec = await fortoseOrofo(x); rec.group.visible = ctx.oratoi().includes(x); }));
+    },
     /** Όροφοι που με «one» φαίνονται ως ένα σύνολο (επίπεδα μεζονέτας, ADR-0023)· [] = κανένα. Ισχύει από το επόμενο orofos(). */
     mazi(ids = []) { ctx.mazi = ids.map(String).filter(id => SEIRA.includes(id)); return ctx.mazi.slice(); },
     get trexonOrofos() { return ctx.orofos; },

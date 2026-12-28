@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import './v3_three.mjs';
-import { agnostoKtirio, arxikosOrofos, euretirioKtiriou, krataKataskevis, ktirioPaketou, orofoiKataskevis } from '../../public/kataskevi-koina.js';
+import { agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, krataKaiMetra, krataKataskevis, ktirioPaketou, orofoiKataskevis, xromaKataskevis } from '../../public/kataskevi-koina.js';
 import { KATASKEVI, SELIDES_OMADON, TELEIOMENO, euretirioSelidas } from '../../public/v3/selides_3d.js';
 import { LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
 import { KATIGORIES } from '../../public/leptomereies-koina.js';
@@ -16,7 +16,7 @@ import { diavaseSyndesmoStoixeiou, ftiaxeSyndesmoStoixeiou } from '../../public/
 import { ktiriaIfc, seiresKtirion } from '../ifc_ktiria.mjs';
 import { etoimase } from '../montela_etoimasia.mjs';
 import { glb } from './selida_pseytika.mjs';
-import { HM, KAL, KYRIA, fantastikoMontelo } from './kataskevi_fantastika.mjs';
+import { HM, KAL, KYRIA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
 
 const { idx } = fantastikoMontelo();
 const ids = e => e.orofoi.map(o => o.id);
@@ -60,6 +60,31 @@ test('ένα κτίριο: δικά του πακέτα, κάμερα στο κ�
   assert.deepEqual([arxikosOrofos(orofoiKataskevis(e), '1'), arxikosOrofos(orofoiKataskevis(e), 'x'), arxikosOrofos([], '1')], ['1', '0', null]);
   const AB = ['Α', 'Β'];
   assert.deepEqual([ktirioPaketou({ epipeda: ['ΚΑΛΟΥΠΙ_ΔΕΣΙΜΟ_Β'] }, AB), ktirioPaketou({ epipeda: ['ΚΑΛΟΥΠΙ_ΔΕΣΙΜΟ'] }, AB), ktirioPaketou({ ktirio: 'A', epipeda: ['ΚΑΛΟΥΠΙ_ΔΕΣΙΜΟ_Β'] }, AB)], ['Β', null, 'Α']);
+});
+
+test('άνοιγμα χωρίς παραμέτρους: το πρώτο κτίριο που έχει καλούπι, στον όροφο που το έχει', () => {
+  const x = xorisKaloupi(idx, 'T1'), orofos = (i, k, o = null) => arxikosOrofos(orofoiKataskevis(euretirioKtiriou(i, k)), o);
+  assert.deepEqual([arxikoKtirio(idx, null), arxikoKtirio(x, null), orofos(x, 'T2')], ['T1', 'T2', '0']);
+  const pano = { ...x, synoda: x.synoda.map(s => (s.paketo === 'kal_T2_0' ? { ...s, me: ['1'] } : s)) };   // το καλούπι όχι στον πρώτο όροφο
+  assert.deepEqual([arxikoKtirio(pano, null), orofos(pano, 'T2')], ['T2', '1']);
+  assert.deepEqual([arxikoKtirio(x, 'T1'), arxikoKtirio(x, null, '1'), arxikoKtirio(x, 'x')], ['T1', 'T2', 'T2'], 'ό,τι ζητά η διεύθυνση προηγείται');
+  assert.equal(arxikoKtirio({ ...idx, synoda: idx.synoda.map(s => (s.paketo === 'kal_T2_0' ? { ...s, me: ['1'] } : s)) }, null, '1'), 'T2', 'το κτίριο που έχει καλούπι σε αυτόν τον όροφο');
+  assert.deepEqual([arxikoKtirio(xorisKaloupi(x, 'T2'), null), arxikoKtirio({ orofoi: [{ id: '0' }], synoda: [] }, null)], ['T1', null], 'πουθενά καλούπι');
+});
+
+test('κάδρο: ο όροφος χωρίς καλούπι παίρνει το κουτί όσων φαίνονται, ο όροφος με καλούπι κρατά του καλουπιού', () => {
+  const e = euretirioKtiriou(idx, 'T2'), kaloupiou = e.orofoi[0].bbox, k = krataKaiMetra(e, f => f.n !== 'ξένο');
+  for (const id of ['0', '1']) assert.deepEqual([['ξένο', 0], ['α', 12], ['β', 14]].map(([n, x], i) => k({ n, bb: [x, 3, 0, x + 1, 5, 1] }, i, id)), [false, true, true]);
+  assert.deepEqual([e.orofoi[0].bbox, e.orofoi[1].bbox], [kaloupiou, [12, 3, 0, 15, 5, 1]]);
+  assert.notDeepEqual(idx.orofoi[1].bbox, e.orofoi[1].bbox, 'το κοινό ευρετήριο δεν αλλάζει');
+});
+
+test('σκυρόδεμα από τον πίνακα υλικών του ADR-0037, ξύλα στο χρώμα του επιπέδου τους', () => {
+  const { gemisma } = globalThis.PINAKAS_SXEDION.ylika.skyr, KOKKINO = '#c83c3c';
+  for (const [layer, yliko] of [['ΦΕΡΩΝ', 'ΦΕΡ_ΣΚΥΡΟΔΕΜΑ'], ['ΦΕΡΩΝ', undefined], ['ΕΡΚΕΡ', 'Οπλισμένο σκυρόδεμα'], ['ΣΤΕΓΗ', 'Concrete C25/30']]) assert.equal(xromaKataskevis({ layer, yliko, layer_rgb: KOKKINO, yliko_rgb: KOKKINO }), gemisma, `${layer} ${yliko}`);
+  assert.equal(xromaKataskevis({ layer: KAL('T1'), yliko: 'ΞΥΛΟ', layer_rgb: '#d9a441' }), null);
+  assert.equal(xromaKataskevis({ layer: 'ΕΡΚΕΡ', yliko: 'ΔΑΠ_ΠΛΑΚΑΚΙ', layer_rgb: KOKKINO, yliko_rgb: '#ccccc7' }), '#ccccc7', 'όχι σκυρόδεμα: ούτε γκρι ούτε το χρώμα του επιπέδου');
+  for (const f of ['kataskevi.js', 'kataskevi-koina.js']) assert.doesNotMatch(readFileSync(new URL(`../../public/${f}`, import.meta.url), 'utf8'), /#[0-9a-f]{6}\b/i, `${f}: χρώμα γραμμένο στον κώδικα`);
 });
 
 test('φέρον από την κλάση IFC: κάθε πλάκα, δοκάρι, κολόνα και τοιχίο φαίνεται, σε όποιο επίπεδο κι αν είναι', () => {

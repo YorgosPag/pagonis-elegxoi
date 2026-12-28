@@ -297,6 +297,7 @@ export function ploigisi(ctx) {
 
   const ISO = [-1, 1, 1];   // ισομετρική από νοτιοδυτικά: ίσες γωνίες με τους τρεις άξονες (ISO 5456-3)
   function estiasi(opsiS = 'tora', omala = true, box = null) {
+    if (Array.isArray(opsiS)) return apoKateythynsi(opsiS, box, !omala);
     if (opsiS === 'pano') return apoKateythynsi([0, 1, 0], box, !omala);
     if (opsiS === 'iso') return apoKateythynsi(ISO, box, !omala);
     const dir = camera.position.clone().sub(controls.target);
