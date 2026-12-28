@@ -74,6 +74,8 @@ test('πολύ αργό μηχάνημα: κουφώματα και ακμές �
     // στιγμιότυπο (θέμα, εξαγωγή) στη μέση της κίνησης: με τα κουφώματα
     assert.deepEqual(await s.trexe(`__v3.stigmiotypo(); ${FAINETAI}`), [true, true, 1.5]);
     await pontiki('mouseReleased', 3, 0);
+    // η πλήρης περιμένει όσο κράτησε η προηγούμενη πλήρης, ως 1,5″ (anamoniPlirous): περισσότερο από τα 0,5″ που ζητά η ηρεμία
+    await s.perimene(`(() => { ${FAINETAI} })().join() === 'true,true,1.5'`, 'σταμάτησε και η δεύτερη: ξανά η πλήρης εικόνα', 20_000);
     await iremia3D(s);
     assert.deepEqual(await s.trexe(FAINETAI), [true, true, 1.5]);
     assert.equal(await s.trexe('return window.__kena || 0;'), 0, 'κανένα καρέ δεν έμεινε με σβησμένο καμβά');
