@@ -56,6 +56,7 @@ export function idiotitesDedomena(dedomena3d) {
     async pinakas(gid, orofos = null) {
       if (orofos != null) {
         const d = await api.fortose(orofos), s = d?.stoixeia?.[gid];
+        if (s) dedomena3d.anakoinoseStoixeio?.({ gid, stoixeio: s });
         return s ? { ok: true, orofos: String(orofos), gid, omades: pinakasIdiotiton(s) } : { ok: false, minyma: d ? 'το στοιχείο δεν έχει ιδιότητες IFC' : MINYMA_XORIS_IDIOTITES };
       }
       const paketo = kartaPaketou(gid);
@@ -64,6 +65,7 @@ export function idiotitesDedomena(dedomena3d) {
       if (!ids.length) return { ok: false, minyma: MINYMA_XORIS_IDIOTITES };
       for (const id of ids) {
         const d = await api.fortose(id), s = vresStoixeio({ [id]: d }, gid);
+        if (s) dedomena3d.anakoinoseStoixeio?.({ gid, stoixeio: s.stoixeio });
         if (s) return { ok: true, orofos: id, gid, omades: pinakasIdiotiton(s.stoixeio) };
       }
       return { ok: false, minyma: 'το στοιχείο δεν έχει ιδιότητες IFC' };
