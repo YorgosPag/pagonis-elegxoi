@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import '../../public/pinakas_sxedion.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
-import { GID, HM, KAL, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
+import { DIAK, GID, HM, KAL, KYRIA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
 import { arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
@@ -289,6 +289,62 @@ test('διακοσμητικά όψεων: ανοίγει με τον σκελε
     assert.deepEqual((await orata()).length, 4);
     await pata('#ktirio [data-timi="T1"]', '1');
     assert.deepEqual([await koumpi(), await orata()], [null, []], 'κτίριο χωρίς διακοσμητικά: ούτε κουμπιά');
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
+test('μενού επιπέδων: ίδια κατάσταση με τα κουμπιά, μένει σε άλλο κτίριο και στήριξη, αναζήτηση, κλειστό σε κινητό', EPILOGES, async () => {
+  const { vasi } = fantastikoMontelo('dokimi', { metallika: ['T1'], diakosmitika: ['T1'] });
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi&ktirio=T1&orofos=0' });
+  const telos = pou => s.perimene(`window.__s && __s.v3.stoixeia('0').length && __s.v3.stoixeia('${pou}').length && document.getElementById('minima').hidden`, pou);
+  const orata = () => s.trexe(`const l = []; for (const [id, r] of __s.v3.eswteriko.FL) if (r.group.visible) for (const o of r.meshes) if (o.visible) l.push(o.userData.ly); return [...new Set(l)].sort();`);
+  const patimena = () => s.trexe(`return ['deixe', 'diakosmitika'].map(id => document.querySelector('#' + id + ' [aria-pressed=true]')?.dataset.timi ?? null);`);
+  const grammes = () => s.trexe(`return Object.fromEntries([...document.querySelectorAll('#epipeda-lista [data-l3]')].map(b => [b.dataset.l3, b.getAttribute('aria-pressed')]));`);
+  const grammi = id => s.trexe(`document.querySelector('#epipeda-lista [data-l3="${id}"]').click(); return true;`);
+  const omada = (id, ti = 'omada-ck') => s.trexe(`document.querySelector('#epipeda-lista [data-${ti}="${id}"]').click(); return true;`);
+  const KOL = 'ΚΑΛΟΥΠΙ_ΚΟΛΟΝΕΣ', XYLA = 'ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ', SOVAS = 'ΔΙΑΚΟΣΜΗΤΙΚΑ_ΣΟΒΑΣ';
+  try {
+    await telos('kal_T1_0');
+    assert.deepEqual(await grammes(), { [XYLA]: 'true', [KOL]: 'true', A: 'true', ΔΙΑΚΟΣΜΗΤΙΚΑ_ΣΚΕΛΕΤΟΣ: 'true', ΔΙΑΚΟΣΜΗΤΙΚΑ_ΑΓΚΥΡΙΑ: 'true', ΔΙΑΚΟΣΜΗΤΙΚΑ_ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ: 'false', [SOVAS]: 'false' });
+    assert.deepEqual(await patimena(), ['ola', 'skeletos']);
+    // λίστα → κουμπιά
+    await grammi(XYLA);
+    assert.ok(!(await orata()).includes(KYRIA('T1')) && (await orata()).includes(KAL('T1')));
+    assert.deepEqual(await patimena(), [null, 'skeletos'], 'ένα είδος κλειστό: κανένα κουμπί δεν το λέει');
+    await grammi(KOL);
+    assert.deepEqual([await patimena(), await s.trexe('return new URLSearchParams(location.search).get("deixe");')], [['skyrodema', 'skeletos'], 'skyrodema']);
+    // κουμπιά → λίστα
+    await s.klik('#deixe [data-timi="kaloupi"]'); await telos('kal_T1_0');
+    const g = await grammes();
+    assert.deepEqual([g[XYLA], g[KOL], g.A], ['true', 'true', 'false']);
+    // είδος που δεν έχει κατέβει
+    assert.ok(!lipseis(s, 'dokimi').includes('diak_T1_0'));
+    await grammi(SOVAS); await telos('diak_T1_0');
+    assert.deepEqual([(await orata()).includes(DIAK('ΣΟΒΑΣ', 'T1')), await patimena()], [true, ['kaloupi', null]]);
+    await omada('M', 'mono-omada');
+    assert.ok((await orata()).every(ly => ly.startsWith('ΔΙΑΚΟΣΜΗΤΙΚΑ_')));
+    // η επιλογή μένει με άλλη στήριξη και άλλο κτίριο
+    await s.klik('#deixe [data-timi="ola"]'); await telos('kal_T1_0');
+    await grammi(XYLA);
+    await s.klik('#stirixi [data-timi="metallika"]'); await telos('kal_T1_0_m');
+    assert.deepEqual([(await grammes())[XYLA], (await orata()).filter(ly => ly.startsWith('ΚΑΛΟΥΠΙ_'))], ['false', ['ΚΑΛΟΥΠΙ_ΜΕΤΑΛΛΙΚΑ_ΚΟΛΟΝΕΣ_T1']]);
+    await s.klik('#ktirio [data-timi="T2"]'); await telos('kal_T2_0');
+    assert.deepEqual([await grammes(), await patimena()], [{ [XYLA]: 'false', [KOL]: 'true', A: 'true' }, [null, null]]);
+    assert.deepEqual((await orata()).filter(ly => ly.startsWith('ΚΑΛΟΥΠΙ_')), [KAL('T2')]);
+    // αναζήτηση: μόνο η λίστα
+    const prin = await orata();
+    await s.trexe(`const p = document.querySelector('#epipeda [type=search]'); p.value = 'ξυλα'; p.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
+    assert.deepEqual(await s.trexe(`return [...document.querySelectorAll('#epipeda-lista [data-l3]')].filter(b => b.getClientRects().length).map(b => b.dataset.l3);`), [XYLA]);
+    assert.deepEqual(await orata(), prin);
+    // κινητό: κλειστό στο άνοιγμα, ανοίγει με το κουμπί
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 700, deviceScaleFactor: 1, mobile: true });
+    await s.cdp('Page.reload', {});
+    await telos('kal_T2_0');
+    const anoixto = () => s.trexe(`return [!document.getElementById('epipeda').hidden, document.getElementById('epipeda-koumpi').getAttribute('aria-expanded'), document.documentElement.scrollWidth];`);
+    assert.deepEqual(await anoixto(), [false, 'false', 360]);
+    await s.klik('#epipeda-koumpi');
+    assert.deepEqual(await anoixto(), [true, 'true', 360]);
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }
 });

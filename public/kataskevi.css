@@ -22,6 +22,16 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 @media (pointer:coarse){#ypsos :is(input,button){min-height:var(--touch);min-width:var(--touch)}#ypsos input[type=text]{font-size:var(--fs-body)}}
 .kt-simansi,#simeioma{margin:0;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-md);background:var(--wab);color:var(--wac)}
 #mesa{flex:1 1 auto;min-height:320px;display:flex;gap:var(--sp-2)}
+#epipeda{flex:0 0 280px;min-width:0;overflow:auto;scroll-padding-top:80px;padding:var(--sp-2);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg)}
+#epipeda[hidden]{display:none}
+#epipeda .ly{display:flex;flex-direction:column;gap:var(--sp-1)}
+#epipeda .ly button{display:flex;align-items:center;width:100%;padding:var(--sp-1) var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md);background:transparent;color:var(--ink);font:inherit;line-height:1.2;text-align:left;cursor:pointer}
+#epipeda .ly button[aria-pressed=true]{background:var(--card);border-color:var(--mute)}
+#epipeda .ly button[aria-pressed=false]{color:var(--mute)}
+#epipeda .ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--mute)}
+#epipeda .ly button:focus-visible{outline:3px solid var(--focus);outline-offset:-1px}
+#epipeda .sw{flex:none;width:12px;height:12px;border-radius:var(--r-sm)}
+#epipeda [aria-pressed=false] .sw{opacity:.35}
 #ylika{flex:0 1 520px;min-width:0;overflow:auto;padding:var(--sp-2) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
 #ylika[hidden],#ylika label[hidden],.yl-minima[hidden]{display:none}
 .yl-filtra{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
@@ -36,8 +46,8 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 .yl-soma th{height:auto;padding:var(--sp-1) var(--sp-2)}
 .yl-soma small{display:block;color:var(--mute)}
 .yl-soma summary{color:var(--mute);cursor:pointer}
-@media (max-width:900px){#mesa{flex-direction:column}#ylika{flex:0 1 45%}}
-@media (pointer:coarse){#ylika :is(select,button,summary){min-height:var(--touch)}}
+@media (max-width:900px){#mesa{flex-direction:column}#epipeda{flex:0 1 45%}#ylika{flex:0 1 45%}}
+@media (pointer:coarse){#ylika :is(select,button,summary),#epipeda #epipeda-lista button{min-height:var(--touch)}}
 #skini{position:relative;min-width:0;flex:1 1 auto;min-height:320px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper)}
 #v3{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 #v3:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
