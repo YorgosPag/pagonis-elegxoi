@@ -53,7 +53,7 @@ export function xronoiAnoigmatos(w = window) {
   for (const [T, l] of [
     ['Element', ['innerHTML', 'insertAdjacentHTML', 'clientWidth', 'clientHeight', 'scrollTop', 'scrollHeight', 'getBoundingClientRect', 'scrollIntoView']],
     ['HTMLElement', ['offsetWidth', 'offsetHeight', 'offsetTop', 'offsetLeft', 'focus']],
-    ['SVGGraphicsElement', ['getBBox', 'getCTM', 'getScreenCTM']], ['Document', ['elementFromPoint']], ['HTMLCanvasElement', ['getContext', 'toDataURL']],
+    ['SVGGraphicsElement', ['getBBox', 'getCTM', 'getScreenCTM']], ['Document', ['elementFromPoint']], ['HTMLCanvasElement', ['getContext', 'width', 'height', 'toDataURL']],
   ]) for (const k of l) idiotita(w[T], k, k, true);
   w.JSON.parse = tylixe('JSON.parse', w.JSON.parse); w.atob = tylixe('atob', w.atob);
   // το υπολογισμένο στυλ διατάσσει τη σελίδα στην ανάγνωση, όχι στην κλήση: οι σελίδες διαβάζουν getPropertyValue ή .color
@@ -61,7 +61,7 @@ export function xronoiAnoigmatos(w = window) {
   const GL = w.WebGL2RenderingContext;
   if (GL) for (const k of Object.getOwnPropertyNames(GL.prototype)) if (typeof Object.getOwnPropertyDescriptor(GL.prototype, k).value === 'function' && k !== 'constructor') idiotita(GL, k, 'WebGL ' + k);
   const pre = d.createElement('pre'); pre.id = 'xronoi';
-  pre.style.cssText = 'white-space:pre-wrap;font-size:12px;padding:12px;margin:0;user-select:text';
+  pre.style.cssText = 'white-space:pre-wrap;font-size:var(--fs-xs);padding:12px;margin:0;user-select:text';
   const keimeno = () => {
     const el = d.querySelectorAll('*'), svg = d.querySelectorAll('svg *').length;
     return [`Χρόνοι ανοίγματος έως ${s1(p.now())} s · πυρήνες ${w.navigator.hardwareConcurrency} · στοιχεία σελίδας ${el.length}, από αυτά σε SVG ${svg}`,
