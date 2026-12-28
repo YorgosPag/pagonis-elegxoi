@@ -56,7 +56,7 @@ async function server(publicRiza, vasi, allagi) {
 }
 
 /** Ανοίγει τη σελίδα. Επιστρέφει { trexe, perimene, klik, stathero, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
-export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
+export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', poiotita = 'kanoniki', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
   const chromium = vresChromium();
   if (!chromium) throw new Error('δεν βρέθηκε Chromium (CHROME_BIN)');
   const srv = await server(publicRiza, vasi, allagi);
@@ -189,6 +189,8 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', plato
     };
     const eikona = async () => Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64');
 
+    // «Ποιότητα 3D»: τα γραφικά λογισμικού του CI θα άνοιγαν στην ελαφριά, χωρίς ακμές. Τα τεστ βλέπουν ό,τι ένας κανονικός υπολογιστής· null = δεν ορίζεται
+    if (poiotita) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('v3-poiotita', localStorage.getItem('v3-poiotita') ?? '${JSON.stringify({ epilogi: poiotita })}'); } catch {}` });
     await cdp('Page.navigate', { url: `${srv.url}/index.html${query}` });
     await perimene(`document.getElementById('eisodos')?.hidden`, 'η σελίδα φόρτωσε τα δεδομένα');
     return { trexe, perimene, klik, klikSe, stathero, pliktro, eikona, konsola, zitithikan: srv.zitithikan, cdp, kleise };

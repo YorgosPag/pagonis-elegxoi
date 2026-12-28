@@ -11,6 +11,7 @@ import { dilose, paroxos as paroxosParousias } from './parousia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
 import { PROEPILOGI } from './proepilogi.js';
+import { mnimi } from './mnimi-selidas.js';
 
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
 

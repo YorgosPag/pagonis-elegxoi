@@ -125,18 +125,21 @@ export function exagogiOpsis(ctx) {
   const { canvas, THREE, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
   const onoma = katalixi => `opsi_3d_${new Date().toLocaleString('sv').slice(0, 16).replace(' ', '_').replace(':', '')}.${katalixi}`;
 
+  /** Η εξαγωγή βγαίνει με όλες τις ακμές, όποια «Ποιότητα 3D» κι αν έχει η οθόνη. */
+  async function meOla(f) {
+    const telos = ctx.poiotita3d?.plirisGia();
+    try { await ctx.emfanisi?.akmesEtoimes?.(); return await f(); } finally { telos?.(); }
+  }
   /** → {onoma, bytes, platos, ypsos} */
-  async function png(klimaka = 1) {
-    await ctx.emfanisi?.akmesEtoimes?.();
+  const png = (klimaka = 1) => meOla(async () => {
     const bytes = bytesApoDataUrl(ctx.stigmiotypo('image/png', { klimaka })), ihdr = new DataView(bytes.buffer);
     return { onoma: onoma('png'), bytes, platos: ihdr.getUint32(16), ypsos: ihdr.getUint32(20) };
-  }
+  });
 
   /** → {onoma, bytes, pedia} */
-  async function pdf(megethos = 'A4') {
+  const pdf = (megethos = 'A4') => meOla(async () => {
     const diastaseis = SELIDES[megethos];
     if (!diastaseis) throw new TypeError(`άγνωστο μέγεθος σελίδας: ${megethos}`);
-    await ctx.emfanisi?.akmesEtoimes?.();
     const klimaka = Math.min(STIGMIOTYPO.megisti, Math.max(STIGMIOTYPO.elaxisti, (diastaseis[0] - STIGMIOTYPO.perithorioMm) * DPI / 25.4 / canvas.width));
     const eikona = egg.createElement('img');
     eikona.src = ctx.stigmiotypo('image/png', { klimaka });
@@ -153,7 +156,7 @@ export function exagogiOpsis(ctx) {
     const { kamvas } = selida(egg, eikona, diastaseis, pedia);
     const jpeg = bytesApoDataUrl(kamvas.toDataURL('image/jpeg', POIOTITA_JPEG));
     return { onoma: onoma('pdf'), bytes: pdfMeEikona(jpeg, kamvas.width, kamvas.height, diastaseis), pedia };
-  }
+  });
 
   const api = { png, pdf };
   const grammi = goneas?.querySelector('.v3-grammi-epilogis');
@@ -190,7 +193,7 @@ export function exagogiOpsis(ctx) {
   }
 
   async function katevase(ftiaxe, typos) {
-    minyma.textContent = 'Ετοιμάζεται…';
+    minyma.textContent = 'Ετοιμάζω την εικόνα…';
     try {
       const { onoma: arxeio, bytes } = await ftiaxe();
       const url = URL.createObjectURL(new Blob([bytes], { type: typos })), a = egg.createElement('a');
