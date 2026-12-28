@@ -8,6 +8,7 @@ import { sima, st } from './sxedia.js';
 /** Οι εντολές της σελίδας για την κοινή γραμμή εργαλείων (v3/grammi_ergaleion.js), στο σχήμα του v3/mitroo_entolon.js (ADR-0017). */
 export const ENTOLES_PROMETRISEON = Object.freeze([
   { id: 'pm-ektyposi', onoma: 'Εκτύπωση / PDF', eikonidio: 'file-export', etiketa: 'panta', epiloges: ['#ektyposi'], syntomefsi: null, perigrafi: 'Ό,τι δείχνουν τα φίλτρα, κάθε συνεργείο σε δική του σελίδα Α4.' },
+  { id: 'pm-xlsx', onoma: 'Λήψη Excel', eikonidio: 'device-floppy', etiketa: 'panta', epiloges: ['#xlsx'], syntomefsi: null, perigrafi: 'Ό,τι δείχνουν τα φίλτρα, ένα φύλλο ανά συνεργείο, με κενές στήλες για τον προμηθευτή' },
 ].map(Object.freeze));
 
 /** Η τιμή του φίλτρου ορόφου για ολόκληρο το κτίριο (orofos null στο αρχείο). */
@@ -42,7 +43,7 @@ function koumpi(doc, klasi, keimeno, energeia) {
 
 /**
  * Όλη η σελίδα μέσα στο riza. search() / allaxe(search): η διεύθυνση, ώστε ένας σύνδεσμος με φίλτρα να στέλνεται.
- * → { anoixeOla() πριν από την εκτύπωση }
+ * → { anoixeOla() πριν από την εκτύπωση, trexouses() οι γραμμές που δείχνουν τα φίλτρα, onomata: κτίριο και όροφος μιας γραμμής }
  */
 export function selidaPrometriseon(riza, r, { meta, search, allaxe }) {
   const doc = riza.ownerDocument, FILTRA = filtraPrometriseon(r), onomaT = Object.fromEntries(FILTRA.map(f => [f.kleidi, f.onoma]));
@@ -137,8 +138,9 @@ export function selidaPrometriseon(riza, r, { meta, search, allaxe }) {
     deixe(anoixto);
     return { riza: t, deixe };
   }
+  const trexouses = () => filtra.filtrarismena(FILTRA, r.grammes, meProepilogi(F), keimeno);
   function zografise() {
-    const E = meProepilogi(F), l = filtra.filtrarismena(FILTRA, r.grammes, E, keimeno), filtro = filtra.energa(FILTRA, F) > 0 || F.q.trim() !== '';
+    const E = meProepilogi(F), l = trexouses(), filtro = filtra.energa(FILTRA, F) > 0 || F.q.trim() !== '';
     for (const { b, kleidi, v, onoma, times } of chips) {
       b.setAttribute('aria-pressed', String(E[kleidi].has(v)));
       b.textContent = `${onoma} (${filtra.filtrarismena(FILTRA, r.grammes, { ...E, [kleidi]: new Set([v]) }, keimeno).filter(g => times(g).includes(v)).length})`;
@@ -163,5 +165,5 @@ export function selidaPrometriseon(riza, r, { meta, search, allaxe }) {
   const epiloges = st(doc, 'section', 'pm-epiloges');
   epiloges.append(omades, pedio, katharismos, apotelesma);
   riza.replaceChildren(simansi, ...leipoun, st(doc, 'h1', null, 'Προμετρήσεις'), epiloges, periexomeno, piges);
-  return { anoixeOla: () => tmimata.forEach(t => t.deixe(true)) };
+  return { anoixeOla: () => tmimata.forEach(t => t.deixe(true)), trexouses, onomata: { ktirio: g => onomaT.ktirio(g.ktirio), orofos: g => onomaT.orofos(g.orofos ?? OLO) } };
 }
