@@ -3,6 +3,7 @@
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML. Καμία καθολική μεταβλητή.
 import * as koina from './filtra.js';
 import { KATIGORIES, SYNERGEIA, imerominiaKeimeno as imerominia, onomataMontelon } from './leptomereies-koina.js';
+import { fyllaMazi } from './leptomereies-mazi.js';
 import { kleistesOmades, omades, omadesAna, OMADES_ANA, plithos, ypoomades } from './leptomereies-omades.js';
 import { pdfFyllou } from './leptomereies-pdf.js';
 import { keimenoKokkinon, parathyroListas } from './leptomereies-plirofories.js';
@@ -254,4 +255,5 @@ export const SELIDA_LEPTOMEREION = Object.freeze({
   lipsi: { onoma: onomaPdf, typos: 'application/pdf', bytes: (img, f) => pdfFyllou(img, f.mm) },
   entoles: Object.freeze(ENTOLES_SXEDION.map(x => Object.freeze({ ...x, ...DIKES_LEXEIS[x.id] }))),
   plirofories: pliroforiesFyllou,
+  mazi: (skini, { ergo, ...o }) => fyllaMazi(skini, { ...o, koumpia: (doc, s) => sto3d(doc, s, ergo) }),
 });

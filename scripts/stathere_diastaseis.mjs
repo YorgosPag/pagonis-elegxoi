@@ -55,13 +55,13 @@ export const GNOSTES = [
   { arxeio: 'public/v3/sygkrisi_meletis.js', onoma: 'ypsos', timi: '5', logos: 'ανοχή σύγκρισης (εκ.)' },
   { arxeio: 'public/v3/syzitisi.js', onoma: 'MEGISTO_MIKOS', timi: '4000', logos: KEIMENO },
   { arxeio: 'public/v3/tomes.js', onoma: 'YPSOS_YFIS', timi: '72', logos: PROVOLI },
-  { arxeio: 'public/v3/tomi_iso.js', onoma: 'PLATOS_AKMON', timi: '1', logos: PROVOLI },
-  { arxeio: 'public/v3/tomi_iso.js', onoma: 'PLATOS_PERIGRAMMATOS', timi: '3', logos: PROVOLI },
   { arxeio: 'public/v3/tomi_iso.js', onoma: 'ELAXISTO_PAXOS', timi: '0.005', logos: 'όριο φύλλου / όγκου στη γεωμετρία (μ.)' },
   { arxeio: 'public/v3/ylika.js', onoma: 'PLATOS_MAX', timi: '2048', logos: PROVOLI },
   { arxeio: 'scripts/eidopoiiseis_anevasmatos.mjs', onoma: 'MAX_MIKOS_ALLAGIS', timi: '120', logos: KEIMENO },
   { arxeio: 'scripts/eidopoiiseis_anevasmatos.mjs', onoma: 'MAX_MIKOS_AITIAS', timi: '400', logos: KEIMENO },
   { arxeio: 'scripts/katopsi_montelou.mjs', onoma: 'VATHOS', timi: '2', logos: 'βάθος αναζήτησης σε φακέλους' },
+  { arxeio: 'public/pinakas_sxedion.js', onoma: 'platos_eos', timi: '600', logos: 'πλάτος χαρτιού σε mm (ως Α1, ως πλατύτερο φύλλο): όριο ομάδας παχών γραμμής, όχι διάσταση κτιρίου (ADR-0037)' },
+  { arxeio: 'public/pinakas_sxedion.js', onoma: 'platos_eos', timi: '850', logos: 'πλάτος χαρτιού σε mm (ως Α1, ως πλατύτερο φύλλο): όριο ομάδας παχών γραμμής, όχι διάσταση κτιρίου (ADR-0037)' },
 ];
 
 /** Η γραμμή χωρίς σχόλιο (// ή γραμμή μπλοκ που αρχίζει με * )· το // μέσα σε διεύθυνση (https://) δεν είναι σχόλιο. */

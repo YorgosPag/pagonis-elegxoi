@@ -80,7 +80,7 @@ test('σύνδεσμος προς στοιχείο: ένα αρχείο ορόφ
   ]) {
     const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: `${query}#stoixeio=${gid}` });
     try {
-      await s.perimene(perimeno[2].length ? 'window.__s && __s.v3.epilogi.epilegmena().length === 1' : `/Δεν υπάρχει ακόμη στο 3D/.test(document.getElementById('minima').textContent)`, `${query}: το στοιχείο`);
+      await s.perimene(perimeno[2].length ? 'window.__s && __s.v3.epilogi.epilegmena().length === 1' : `/Δεν υπάρχει ακόμη στο 3D/.test(document.getElementById('skini').innerText)`, `${query}: το στοιχείο`);
       await s.trexe('await __s.etoimo; return true;');
       assert.deepEqual(await s.trexe(`return [new URLSearchParams(location.search).get('ktirio'), __s.v3.trexonOrofos, __s.v3.epilogi.epilegmena().map(x => __s.v3.stoixeia(x.orofos)[x.id].gid)];`), perimeno, query);
       assert.deepEqual(lipseis(s, 'dokimi'), arxeia, query);
