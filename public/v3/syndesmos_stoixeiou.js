@@ -12,6 +12,7 @@ export const MINIMATA = Object.freeze({
   akyros: 'Ο σύνδεσμος δεν δείχνει έγκυρο στοιχείο του 3D.',
   kanena: 'Δεν υπάρχει ακόμη στο 3D της σελίδας. Ο σύνδεσμος βγήκε από άλλη έκδοση του μοντέλου.',
   merika: (n, ola) => `Βρέθηκαν ${n} από τα ${ola} στοιχεία. Τα υπόλοιπα δεν υπάρχουν σε αυτό το μοντέλο.`,
+  ektos: 'Το σημείο του σχεδίου δεν πέφτει πάνω στο στοιχείο αυτού του μοντέλου, γι’ αυτό φαίνεται ολόκληρο το στοιχείο.',
   sfalma: 'Το 3D δεν φόρτωσε ολόκληρο, οπότε το στοιχείο δεν βρέθηκε. Δοκίμασε ανανέωση.',
 });
 
@@ -55,7 +56,11 @@ export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = ()
   }
   stop?.();
   if (!zei()) return 0;
-  const vrethikan = gids.map(g => v3.epilogi.vres(g)), n = vrethikan.filter(l => l.length).length;
+  const psaxe = () => gids.map(g => v3.epilogi.vres(g));
+  let vrethikan = psaxe();
+  if (vrethikan.some(l => !l.length) && await v3.fortoseOkna?.().catch(() => { fortothike = false; return true; })) vrethikan = psaxe();   // σε κλειστό επίπεδο που δεν κατεβαίνει μόνο του
+  if (!zei()) return 0;
+  const n = vrethikan.filter(l => l.length).length;
   if (!n) { pes(fortothike ? MINIMATA.kanena : MINIMATA.sfalma); return 0; }
   // Μόνο ο δικός τους όροφος, όταν είναι ένας: τα διάφανα οκτώ ορόφων μαζί γίνονται ομίχλη και το στοιχείο χάνεται. Πριν από την επιλογή,
   // γιατί η αλλαγή ορόφου τη σβήνει.
@@ -67,7 +72,9 @@ export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = ()
   prosorini('xray');
   v3.epilogi.monoAuto();
   const telos = v3.on('oratotita', o => { if (!o.mono) { telos?.(); prosorini(null); } });   // «Δείξε όλα»: γυρίζει η προβολή του χρήστη
-  v3.epilogi.estiasi();
+  const stoxos = v3.stoxos?.syndesmos(hash);   // τομή που το έκοβε κάνει στην άκρη· με θέση στον σύνδεσμο, εστίαση και σημάδι εκεί
+  if (!stoxos) v3.epilogi.estiasi();
+  if (stoxos?.ektos) pes(MINIMATA.ektos);
   if (n < gids.length) pes(MINIMATA.merika(n, gids.length));   // μετά την επιλογή: η νέα επιλογή σβήνει το προηγούμενο μήνυμα
   return n;
 }

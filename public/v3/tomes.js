@@ -14,8 +14,10 @@ import { stathmiTomis, ypsosOrofouApoFlo } from './ypsos_orofou.js';
 /** Προεπιλογές κίνησης των λαβών· αλλάζουν ανά σελίδα με το ctx.parametroi (ίδια ονόματα). */
 export const PROEPILOGES_TOMON = Object.freeze({
   elaxisto: 0.1,   // μ., ελάχιστο πλάτος κουτιού
+  perithorioDeixe: 0.1,   // μ., πόσο πέρα από το στοιχείο σταματά η τομή που μετακινήθηκε για να φανεί (deixe)
 });
 const ELAXISTO = PROEPILOGES_TOMON.elaxisto;
+const ANOXI_DEIXE = 1e-3;   // μ.: μικρότερη διαφορά είναι στρογγύλευση του κουτιού, όχι κομμένο στοιχείο
 
 const AXONES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
@@ -319,6 +321,51 @@ export function tomes(ctx) {
     efarmogi();
   }
 
+  // --- deixe / epistrofi: η τομή κάνει στην άκρη για το στοιχείο ενός συνδέσμου (stoxos3d.js) και μετά γυρίζει.
+  // Κάθε επίπεδο χωριστά: γυρίζει μόνο όποιο έμεινε όπως το άφησε το deixe, άρα ό,τι άλλαξε στο μεταξύ ο χρήστης μένει δικό του.
+  const PEDIA_TOMIS = [['orizontia', 'ypsos', 'anapodiOrizontias'], ['katheti', 'metra', 'anapodi'], ['kouti']];
+  const keimenoPedion = k => JSON.stringify(k.map(x => (x?.min ? [x.min.toArray(), x.max.toArray()] : x)));
+  const pare = pedia => pedia.map(k => (s[k]?.min ? { min: s[k].min.clone(), max: s[k].max.clone() } : s[k]));
+  let metakinimena = [];   // [{ pedia, prin, meta }]
+
+  function epistrofi() {
+    const l = metakinimena.filter(m => keimenoPedion(pare(m.pedia)) === m.meta);
+    metakinimena = [];
+    for (const { pedia, prin } of l) pedia.forEach((k, i) => { s[k] = prin[i]; });
+    if (l.length) efarmogi();
+    return l.length > 0;
+  }
+
+  /**
+   * Μετακινεί όποιο επίπεδο κόβει το κουτί `b` (THREE.Box3, άξονες 3D), όσο χρειάζεται για να φαίνεται ολόκληρο, με μικρό περιθώριο.
+   * Επίπεδο που δεν φτάνει ως εκεί μέσα στα όριά του κλείνει. Επίπεδο που δεν το κόβει δεν αλλάζει. → κουνήθηκε κάτι;
+   */
+  function deixe(b) {
+    epistrofi();
+    if (b.isEmpty()) return false;
+    const m = P.perithorioDeixe, prin = PEDIA_TOMIS.map(pare), oriz = orizontiaMetra(), kath = kathetiMetra();
+    /** Νέα θέση ενός επιπέδου που κρατά ό,τι είναι κάτω (fora −1) ή πάνω (+1) από το p· p = δεν κόβει, null = δεν φτάνει. */
+    const thesi = (p, fora, kato, pano, min, max) => {
+      if (fora < 0) return pano <= p + ANOXI_DEIXE ? p : max < pano - ANOXI_DEIXE ? null : Math.min(max, pano + m);
+      return kato >= p - ANOXI_DEIXE ? p : min > kato + ANOXI_DEIXE ? null : Math.max(min, kato - m);
+    };
+    if (s.orizontia && oriz && !oriz.arxiki) {
+      const y = thesi(oriz.apolyto, s.anapodiOrizontias ? 1 : -1, b.min.y, b.max.y, oriz.stathmi + oriz.min, oriz.stathmi + oriz.max);
+      if (y === null) s.orizontia = false; else if (y !== oriz.apolyto) s.ypsos = y - oriz.stathmi;
+    }
+    if (kath) {
+      const ax = s.katheti === 'x' ? 'x' : 'z', p = thesi(kath.p3d, s.anapodi ? -1 : 1, b.min[ax], b.max[ax], kath.a0, kath.a1);
+      if (p === null) s.katheti = null; else if (p !== kath.p3d) s.metra = kath.pr * p;
+    }
+    if (s.kouti) {
+      const { min, max } = s.kouti;
+      for (const k of ['x', 'y', 'z']) { if (b.min[k] < min[k]) min[k] = b.min[k] - m; if (b.max[k] > max[k]) max[k] = b.max[k] + m; }
+    }
+    metakinimena = PEDIA_TOMIS.map((pedia, i) => ({ pedia, prin: prin[i], meta: keimenoPedion(pare(pedia)) })).filter(x => x.meta !== keimenoPedion(x.prin));
+    if (metakinimena.length) efarmogi();
+    return metakinimena.length > 0;
+  }
+
   return {
     efarmogi,
     /** Νέο θέμα (φωτεινό / σκοτεινό): οι ετικέτες ξαναγράφονται με τα νέα χρώματα. */
@@ -353,7 +400,7 @@ export function tomes(ctx) {
       /** Τα sliders: κλάσμα 0..1 → θέση κουμπωμένη στο εκατοστό, ώστε το πεδίο (δύο δεκαδικά) να είναι ακριβώς το επίπεδο. */
       syre(t) { const k = kathetiMetra(); if (!k) return; s.metra = stoEkatosto(k.pr * klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), k.a0, k.a1), k.min, k.max); efarmogi(true); },
       syreYpsos(t) { const o = orizontiaMetra(); if (!o) return; s.ypsos = stoEkatosto(klasmaSeMetra(THREE.MathUtils.clamp(Number(t) || 0, 0, 1), o.min, o.max), o.min, o.max); zitise(); efarmogi(true); },
-      ypsos, metra, orise,
+      ypsos, metra, orise, deixe, epistrofi,
       /** Αναστροφή: ποια πλευρά μένει. Χωρίς όρισμα: της κατακόρυφης αν υπάρχει, αλλιώς της οριζόντιας. */
       anapodi(poia = s.katheti ? 'katheti' : 'orizontia') {
         if (poia === 'orizontia') {

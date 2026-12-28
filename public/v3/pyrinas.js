@@ -18,6 +18,7 @@ import { eggrafiStroseon } from './eggrafi_stroseon.js';
 import { seiraMeStroseis } from './epilogi_stroseon.js';
 import { oratotita } from './oratotita.js';
 import { tomes } from './tomes.js';
+import { stoxos3d } from './stoxos3d.js';
 import { fantasmata } from './fantasmata.js';
 import { opseis } from './opseis.js';
 import { kyvos } from './kyvos.js';
@@ -458,9 +459,13 @@ export function dimiourgia(canvas, r = {}) {
   const proep = proepisimansi({ fotise: k => ctx.perasma.fotise(k), kineitai: () => !!ctx.ploigisi?.kineitai, ev });
   ctx.plaisio = plaisio(ctx);   // ΕΠΙΛ-01: επιλογή με παράθυρο (window / crossing)
   ctx.tomes = tomes(ctx);
+  ctx.stoxos = stoxos3d(ctx);   // στόχος συνδέσμου: τομή που κάνει στην άκρη, εστίαση και σημάδι στη θέση που ζητήθηκε
   ctx.fantasmata = fantasmata(ctx);   // 3D-ΟΡΟΦ-01: αχνές πίσω ακμές των ορόφων από πάνω, κλικ = μετάβαση
   /** Όροφος και λειτουργία: ΕΝΑ σημείο για τη σελίδα (v3.orofos) και για το άνοιγμα όψης (opseis.js). */
   ctx.valeOrofo = (id, leitourgia) => {
+    // οκνό πακέτο (ΟΜΑΔ-03) δεν είναι όροφος: στη θέση του ο όροφος που συνοδεύει, ο τωρινός αν είναι ένας από αυτούς
+    const okno = ctx.synoda.find(s => s.epipeda && s.paketo === String(id));
+    if (okno) id = okno.me.includes(ctx.orofos) ? ctx.orofos : okno.me[0];
     if (id != null && SEIRA.includes(String(id)) && String(id) !== ctx.orofos) { ctx.orofos = String(id); ctx.epilogi.katharise(); }
     if (leitourgia && ['one', 'upto', 'all'].includes(leitourgia)) ctx.leitourgia = leitourgia;
     return enimerosi();
@@ -598,6 +603,14 @@ export function dimiourgia(canvas, r = {}) {
     /** 3D-ΚΟΥΦ-01: κοντινή λεπτομέρεια κουφωμάτων· katastasi(όροφος) → 'adrani' | 'fortonei' | 'etoimo' | 'sfalma'. */
     koufomata: { katastasi: id => ctx.koufomata?.api.katastasi(id) ?? 'adrani' },
     tomi: ctx.tomes.api,
+    /** Στόχος συνδέσμου (stoxos3d.js): deixe(κουτί IFC | null) για την τρέχουσα επιλογή · syndesmos(hash) το ίδιο με το κουτί του συνδέσμου · telos() · simadi. */
+    stoxos: ctx.stoxos.api,
+    /** Κατεβάζει και τα οκνά πακέτα (κλειστά επίπεδα, ΟΜΑΔ-03), για αναζήτηση στοιχείου σε όλο το μοντέλο. → κατέβηκε κάτι; */
+    async fortoseOkna() {
+      const l = ctx.synoda.filter(s => s.epipeda && !ctx.FL.get(s.paketo)?.kat);
+      await Promise.all(l.map(s => fortoseOrofo(s.paketo)));
+      return l.length > 0;
+    },
     /** Αποθηκευμένη τομή / όψη με όνομα: pare(onoma, gramma) → όψη (BCF 3.0 + τομή + όροφος) · anoixe(opsi) → Promise. */
     opsi: ctx.opseis.api,
     kyvos: ctx.kyvos.api,
@@ -631,7 +644,7 @@ export function dimiourgia(canvas, r = {}) {
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.fonto.katastrofi(); ctx.emfanisi.katastrofi();
       ctx.realistiki?.katastrofi();
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi(); ctx.idAkmon.katastrofi();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.stoxos.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi(); ctx.idAkmon.katastrofi();
       for (const rec of ctx.FL.values()) { rec.omala?.akyrosi(); apothesi(rec.group); rec.kat?.dispose(); }
       for (const rec of ctx.xena.values()) rec.apothesi();
       ctx.xena.clear(); ctx.FL.clear(); renderer.dispose();
