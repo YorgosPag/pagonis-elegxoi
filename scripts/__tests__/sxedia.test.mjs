@@ -163,7 +163,7 @@ test('script ως διεργασία: --elegxos χωρίς σύνδεση· αν
   for (const f of ['scripts', 'public', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   for (const a of ['arxeia.js', 'sxedia-koina.js', 'leptomereies-koina.js']) copyFileSync(join(REPO, 'public', a), p('public', a));
-  for (const a of ['kodikos_akinitou.js', 'syndesmos_stoixeiou.js']) cpSync(join(REPO, 'public/v3', a), p('public/v3', a), { recursive: true });
+  for (const a of ['kodikos_akinitou.js', 'syndesmos_stoixeiou.js', 'apomonosi_syndesmou.js']) cpSync(join(REPO, 'public/v3', a), p('public/v3', a), { recursive: true });
   writeFileSync(p('config.json'), JSON.stringify({ erga: { dokimi: { fakelos: R, sxedia: fakelos([sxedio(), leipei()]) }, xoris: { fakelos: R } } }));
   writeFileSync(p('bin/pseytiko.mjs'), `import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 const [entoli, diadromi, arxeio] = process.argv.slice(2), D = process.env.PSEYTIKO + '/';

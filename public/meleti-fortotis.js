@@ -113,14 +113,15 @@ async function stisePloigisi({ db, xristis, ergo, akinito }) {
  *  κανονική μετάβαση, όπως η αλλαγή ακινήτου: το κέλυφος ζωγραφίζει μία μελέτη ανά φόρτωση. → τα δεδομένα για το κέλυφος */
 function meletiEpipedou(json) {
   const q = new URLSearchParams(location.search);
-  const { meleti, epipeda, trexon } = epilexeEpipedo(JSON.parse(json), q.get(PARAM_EPIPEDO));
+  const { meleti, epipeda, trexon } = epilexeEpipedo(JSON.parse(json), q.get(PARAM_EPIPEDO)), kartela = q.get(PARAM_KARTELA);
+  // η καρτέλα της διεύθυνσης, μόλις το κέλυφος ζωγραφίσει τη μελέτη· το 3D ανοίγει έτσι και σε ακίνητο με ένα επίπεδο (akinito-syndesmoi.js)
+  if (kartela === 'v3') setTimeout(() => document.getElementById(kartela)?.click());
   if (!epipeda.length) return json;
   epilogeasEpipedou(document, {
     meta: document.querySelector('#menu .views'), epipeda, trexon,
     metavasi: orofos => location.assign(diefthynsiEpipedou(location.href, orofos, document.querySelector('#menu .views [aria-pressed="true"]')?.id)),
   });
   // η ίδια καρτέλα μετά την αλλαγή επιπέδου, μόλις το κέλυφος ζωγραφίσει τη μελέτη
-  const kartela = q.get(PARAM_KARTELA);
   if (KARTELES_EPIPEDOU.includes(kartela)) setTimeout(() => document.getElementById(kartela)?.click());
   return meleti;
 }

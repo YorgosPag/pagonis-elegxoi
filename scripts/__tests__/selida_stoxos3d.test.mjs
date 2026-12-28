@@ -37,6 +37,19 @@ test('σύνδεσμος με θέση: απομόνωση, περίγραμμα
   } finally { await s.kleise(); }
 });
 
+test('σύνδεσμος ιδιοκτησίας: μένει μόνο αυτή, χωρίς επιλογή και χωρίς να κόβεται, και το «Δείξε όλα» τα φέρνει όλα', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ akinita: true }), query: `?ergo=${PROEPILOGI}&provoli=3d#akinito=K-QQ-1.01`, allagi });
+  try {
+    await s.perimene('window.__v3 && __v3.oratotita.katastasi().mono', 'η απομόνωση');
+    const k = await s.trexe(`const kr = (f, id) => __v3.oratotita.komvos({ orofos: f, id }); return { orofoi: __v3.oratoiOrofoi(), diki: [0, 1, 2].map(i => kr('1', i)), alli: [0, 1, 2].map(i => kr('2', i)),
+      epilegmena: __v3.epilogi.epilegmena().length, provoli: __v3.emfanisi() };`);
+    assert.deepEqual(k, { orofoi: ['1', '2'], diki: ['true', 'true', 'true'], alli: ['false', 'false', 'false'], epilegmena: 0, provoli: 'xray' });
+    await s.trexe('__v3.oratotita.vale({}, true);');
+    assert.equal(await s.trexe(`return __v3.oratotita.komvos({ orofos: '2', id: 0 });`), 'true');
+    assert.deepEqual(lathi(s), []);
+  } finally { await s.kleise(); }
+});
+
 test('στοιχείο σε κλειστό επίπεδο που δεν έχει κατέβει: ο σύνδεσμος το κατεβάζει και το δείχνει', EPILOGES, async () => {
   const vasi = pseytikiVasi(), kl = `montela/${PROEPILOGI}`, ix = JSON.parse(vasi[`${kl}/index`]);
   const ylika = [{ layer: HM, layer_rgb: '#3070d0', yliko_rgb: '#3070d0', tzami: false, kleisto: true }];

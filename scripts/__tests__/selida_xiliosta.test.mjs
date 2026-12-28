@@ -11,6 +11,7 @@ import { PROEPILOGI } from '../../public/proepilogi.js';
 import { etoimasePaketo } from '../pososta.mjs';
 import { ANAMENOMENA, grapsePlires } from './pososta_fantastika.mjs';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { glb } from './selida_pseytika.mjs';
 import { FANTASTIKA as F } from './xiliosta_fantastika.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
@@ -36,7 +37,7 @@ test('σελίδα χιλιοστών: πίνακες, εξήγηση, CSV, ελ
       patimeno: document.querySelector('#epilogi [aria-pressed=true]').textContent, synolo: document.querySelector('#pinakas tfoot .xi-entono').textContent, kako: window.KAKO === undefined && !document.querySelector('main img'),
       titlos: document.querySelector('h1').textContent, simansi: document.querySelector('.xi-simansi').textContent.startsWith('ΣΧΕΔΙΟ. Ισχύει μόνο') };`),
     { kartela: 'xiliosta', grammes: 16, patimeno: 'Π1', synolo: '1000', kako: true, titlos: `Χιλιοστά · ${kakia.ergo}`, simansi: true });
-    await s.klik('#pinakas button');
+    await s.klik('#pinakas .xi-koumpi button');
     assert.match(await s.trexe(`return document.querySelector('.xi-giati:not([hidden])').innerText;`), /Μέσος συντελεστής ορόφου[\s\S]*Στρογγυλοποίηση/);
     await eikona('1400');
     assert.match(await s.trexe(`return await (await fetch(document.getElementById('csv').href)).text();`), /ΣΧΕΔΙΟ[\s\S]*Σύνολο/);
@@ -68,6 +69,37 @@ test('σελίδα χιλιοστών: πίνακες, εξήγηση, CSV, ελ
   } finally { await s.kleise(); }
 });
 
+test('κωδικός ιδιοκτησίας: μενού προς το 3D με ποντίκι, πληκτρολόγιο και στα 320 px, και ανενεργή επιλογή με τον λόγο', EPILOGES, async () => {
+  const b = glb(['Α-0', 'ΑΠ-Α-0'].map(kod => ({ n: kod, kod, ifc: 'IfcSpace', y: 0, bb: [0, 0, 0, 1, 1, 1] }))), kl = `montela/${PROEPILOGI}/xoroi`;
+  const vasi = { [`xiliosta/${PROEPILOGI}`]: eggrafi(F.xorista), [`erga/${PROEPILOGI}`]: { ergo: JSON.stringify({ meletes: [{ kwd: 'Α-0' }] }) }, [`erga/${PROEPILOGI}/ergo`]: JSON.stringify({ meletes: [{ kwd: 'Α-0' }] }),
+    [kl]: JSON.stringify({ sha: createHash('sha256').update(b).digest('hex'), b64: b.toString('base64') }) };
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  const menou = () => s.trexe(`const m = document.getElementById('xi-menou'); return m.hidden ? null : [...m.children].map(a => [a.children[0].textContent, a.children[1]?.textContent ?? null, a.hasAttribute('href') ? decodeURIComponent(a.href.slice(location.origin.length)) : null]);`);
+  const pliktro = async (key, code) => { for (const type of ['rawKeyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: code }); };
+  try {
+    const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.navigate', { url: `${origin}/xiliosta.html?ergo=${PROEPILOGI}` });
+    await s.perimene(`location.pathname === '/xiliosta.html' && document.querySelector('#pinakas .xi-akinito')`);
+    const etoimo = `!document.querySelector('#xi-menou [aria-disabled] small')?.textContent.startsWith('Ελέγχεται')`;
+    await s.klik('#pinakas [data-akinito="Α-0"]');
+    await s.perimene(etoimo);
+    assert.deepEqual(await menou(), [['3D διαμερίσματος', null, `/meleti.html?ergo=${PROEPILOGI}&akinito=Α-0&kartela=v3`], ['Μέσα στο κτίριο', null, `/?ergo=${PROEPILOGI}&provoli=3d#akinito=Α-0`]]);
+    await pliktro('ArrowDown', 40);
+    assert.equal(await s.trexe('return document.activeElement.textContent;'), 'Μέσα στο κτίριο');
+    await pliktro('Escape', 27);
+    assert.deepEqual([await menou(), await s.trexe('return document.activeElement.dataset.akinito;')], [null, 'Α-0'], 'Esc: η εστίαση γυρίζει στον κωδικό');
+    await s.klik('#pinakas [data-akinito="ΑΠ-Α-0"]');
+    assert.deepEqual((await menou()).map(x => x.slice(0, 2)), [['Μέσα στο κτίριο', null]], 'η αποθήκη δεν έχει δικό της 3D');
+    await s.klik('h1');
+    assert.equal(await menou(), null, 'κλικ έξω');
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
+    await s.klik('#pinakas [data-akinito="Α-1"]');
+    assert.deepEqual(await menou(), [['3D διαμερίσματος', 'Δεν έχει ανέβει ακόμη η μελέτη του.', null], ['Μέσα στο κτίριο', 'Δεν υπάρχει ακόμη στο 3D του κτιρίου.', null]]);
+    assert.deepEqual(await s.trexe(`const r = document.getElementById('xi-menou').getBoundingClientRect(); return [r.left >= 0, r.right <= 320, r.top >= 0, r.bottom <= 640, document.documentElement.scrollWidth];`), [true, true, true, true, 320]);
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
 test('σελίδα ποσοστών: ανοίγει στις επιφάνειες, αλλαγή προβολής, «Γιατί;», xlsx, οικονομικό πεδίο, κινητό', EPILOGES, async () => {
   const fakelos = mkdtempSync(join(tmpdir(), 'pososta-'));
   let paketo;
@@ -88,7 +120,7 @@ test('σελίδα ποσοστών: ανοίγει στις επιφάνειε�
       patimeno: document.querySelector('#provoles [aria-pressed=true]').textContent, arithmoi: [...g.cells].slice(3, 9).map(c => c.textContent), epiloges: document.getElementById('epilogi').getClientRects().length, xlsx: document.getElementById('xlsx').getClientRects().length,
       ktiria: document.querySelectorAll('.xi-ktirio').length, csv: document.getElementById('csv').download, xiliosta: /‰/.test(document.querySelector('main').innerText) };`),
     { titlos: 'Πίνακας ποσοστών', h1: 'Πίνακας ποσοστών · ΦΑΝΤΑΣΤΙΚΟ ΠΑΡΑΔΕΙΓΜΑ', patimeno: 'Επιφάνειες και ποσοστό', arithmoi: g, epiloges: 0, xlsx: 1, ktiria: 2, csv: `pososta_${PROEPILOGI}.csv`, xiliosta: false });
-    await s.klik('#pinakas button');
+    await s.klik('#pinakas .xi-koumpi button');
     assert.match(await s.trexe(`return document.querySelector('.xi-giati:not([hidden])').innerText;`), /Μερίδιο κλιμακοστασίου[\s\S]*Στρογγύλευση/);
     await eikona('pososta_1400');
     // Το Excel: η σελίδα το φτιάχνει στο πάτημα. Κρατάμε το blob αντί να ανοίξει παράθυρο λήψης.

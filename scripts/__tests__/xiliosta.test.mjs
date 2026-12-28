@@ -212,7 +212,7 @@ test('σελίδα: σήμανση, τι λείπει, χωρίς πηγή, άν
 test('σελίδα: ποτέ markup από δεδομένα, κανένα inline script, κάθε id υπάρχει, εντολές στο σχήμα του μητρώου', () => {
   const html = ana('public/xiliosta.html');
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son[a-z]+=|<iframe|<object|<embed/i);
-  for (const a of ['xiliosta.js', 'xiliosta-fortotis.js', 'xiliosta-koina.js', 'pososta.js', 'pososta-koina.js', 'pososta-xlsx.js']) {
+  for (const a of ['xiliosta.js', 'xiliosta-fortotis.js', 'xiliosta-koina.js', 'pososta.js', 'pososta-koina.js', 'pososta-xlsx.js', 'akinito-syndesmoi.js']) {
     const k = ana(`public/${a}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(k, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|document\.write|createContextualFragment/, a);
   }
