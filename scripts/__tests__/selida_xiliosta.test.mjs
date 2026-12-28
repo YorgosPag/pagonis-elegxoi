@@ -71,7 +71,7 @@ test('σελίδα χιλιοστών: πίνακες, εξήγηση, CSV, ελ
 
 test('κωδικός ιδιοκτησίας: μενού προς το 3D με ποντίκι, πληκτρολόγιο και στα 320 px, και ανενεργή επιλογή με τον λόγο', EPILOGES, async () => {
   const b = glb(['Α-0', 'ΑΠ-Α-0'].map(kod => ({ n: kod, kod, ifc: 'IfcSpace', y: 0, bb: [0, 0, 0, 1, 1, 1] }))), kl = `montela/${PROEPILOGI}/xoroi`;
-  const vasi = { [`xiliosta/${PROEPILOGI}`]: eggrafi(F.xorista), [`erga/${PROEPILOGI}`]: { ergo: JSON.stringify({ meletes: [{ kwd: 'Α-0' }] }) }, [`erga/${PROEPILOGI}/ergo`]: JSON.stringify({ meletes: [{ kwd: 'Α-0' }] }),
+  const vasi = { [`xiliosta/${PROEPILOGI}`]: eggrafi(F.xorista),
     [kl]: JSON.stringify({ sha: createHash('sha256').update(b).digest('hex'), b64: b.toString('base64') }) };
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
   const menou = () => s.trexe(`const m = document.getElementById('xi-menou'); return m.hidden ? null : [...m.children].map(a => [a.children[0].textContent, a.children[1]?.textContent ?? null, a.hasAttribute('href') ? decodeURIComponent(a.href.slice(location.origin.length)) : null]);`);
@@ -94,7 +94,7 @@ test('κωδικός ιδιοκτησίας: μενού προς το 3D με π
     assert.equal(await menou(), null, 'κλικ έξω');
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
     await s.klik('#pinakas [data-akinito="Α-1"]');
-    assert.deepEqual(await menou(), [['3D διαμερίσματος', 'Δεν έχει ανέβει ακόμη η μελέτη του.', null], ['Μέσα στο κτίριο', 'Δεν υπάρχει ακόμη στο 3D του κτιρίου.', null]]);
+    assert.deepEqual(await menou(), [['3D διαμερίσματος', 'Δεν υπάρχει ακόμη στο 3D του κτιρίου.', null], ['Μέσα στο κτίριο', 'Δεν υπάρχει ακόμη στο 3D του κτιρίου.', null]]);
     assert.deepEqual(await s.trexe(`const r = document.getElementById('xi-menou').getBoundingClientRect(); return [r.left >= 0, r.right <= 320, r.top >= 0, r.bottom <= 640, document.documentElement.scrollWidth];`), [true, true, true, true, 320]);
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }

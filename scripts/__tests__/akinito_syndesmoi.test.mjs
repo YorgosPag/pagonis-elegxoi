@@ -90,25 +90,24 @@ test('είδος κάθε κωδικού, από τα δύο αποτελέσμ�
 });
 
 test('επιλογές: διαμέρισμα δύο, αποθήκη και θέση μία· ό,τι δεν υπάρχει λέει γιατί', () => {
-  const d = { montelo: true, meletes: new Set(['Μ-1']), xoroi: [xoros('Μ-1', []), xoros('ΑΠ-1', [])] }, l = (k, e, x = d) => epilogesAkinitou('dokimi', k, e, x).map(o => [o.keimeno, o.logos]);
+  const d = { montelo: true, xoroi: [xoros('Μ-1', []), xoros('ΑΠ-1', [])] }, l = (k, e, x = d) => epilogesAkinitou('dokimi', k, e, x).map(o => [o.keimeno, o.logos]);
   assert.deepEqual(l('Μ-1', 'katoikia'), [[KEIMENA.diko, null], [KEIMENA.ktirio, null]]);
-  assert.deepEqual(l('Μ-2', 'katoikia'), [[KEIMENA.diko, KEIMENA.xorisMeleti], [KEIMENA.ktirio, KEIMENA.xorisXoro]]);
+  assert.deepEqual(l('Μ-2', 'katoikia'), [[KEIMENA.diko, KEIMENA.xorisXoro], [KEIMENA.ktirio, KEIMENA.xorisXoro]]);
   assert.deepEqual([l('ΑΠ-1', 'apothiki'), l('Θ-1', 'thesi')], [[[KEIMENA.ktirio, null]], [[KEIMENA.ktirio, KEIMENA.xorisXoro]]]);
   assert.deepEqual(l('Μ-1', 'katoikia', null).map(x => x[1]), [KEIMENA.elegxos, KEIMENA.elegxos]);
-  assert.deepEqual(l('Μ-1', 'katoikia', { ...d, montelo: false, xoroi: [] })[1][1], KEIMENA.xorisMontelo);
-  assert.deepEqual(l('Μ-9', 'katoikia', { montelo: true, meletes: null, xoroi: null }).map(x => x[1]), [null, null], 'δεν διαβάστηκε: δεν λέμε ότι δεν υπάρχει');
+  assert.deepEqual(l('Μ-1', 'katoikia', { montelo: false, xoroi: [] }).map(x => x[1]), [KEIMENA.xorisMontelo, KEIMENA.xorisMontelo]);
+  assert.deepEqual(l('Μ-9', 'katoikia', { montelo: true, xoroi: null }).map(x => x[1]), [null, null], 'δεν διαβάστηκε: δεν λέμε ότι δεν υπάρχει');
   assert.deepEqual(epilogesAkinitou('dokimi', 'Μ-1', 'katoikia', d).map(o => decodeURIComponent(o.href)), ['/meleti.html?ergo=dokimi&akinito=Μ-1&kartela=v3', '/?ergo=dokimi&provoli=3d#akinito=Μ-1']);
 });
 
-test('τι υπάρχει: από το έργο και από τους χώρους του μοντέλου· αποτυχία του ενός δεν κρύβει το άλλο', async t => {
+test('τι υπάρχει: από τους χώρους του μοντέλου και μόνο· ό,τι δεν διαβάστηκε σωστά δεν λέγεται «δεν υπάρχει»', async t => {
   t.mock.method(console, 'warn', () => {});
-  const b = glb([{ n: 'x', kod: 'Μ-1', ifc: 'IfcSpace', y: 0, bb: [0, 0, 0, 1, 1, 1] }]), sha = createHash('sha256').update(b).digest('hex');
-  const vasi = { 'erga/e/ergo': JSON.stringify({ meletes: [{ kwd: 'Μ-1' }] }), 'montela/e/xoroi': JSON.stringify({ sha, b64: b.toString('base64') }) };
-  const diavase = v => diavaseDiathesima({ db: null, ergo: 'e', ref: (_, p) => p, get: async p => { if (v[p] instanceof Error) throw v[p]; return { exists: () => p in v, val: () => v[p] }; } });
-  const d = await diavase(vasi);
-  assert.deepEqual([[...d.meletes], d.montelo, d.xoroi.map(f => f.kod)], [['Μ-1'], true, ['Μ-1']]);
-  const allo = await diavase({ ...vasi, 'montela/e/xoroi': JSON.stringify({ sha: 'a'.repeat(64), b64: b.toString('base64') }) });
-  assert.deepEqual([allo.meletes.size, allo.xoroi], [1, null], 'αλλοιωμένοι χώροι δεν μετρούν ως «δεν υπάρχει»');
-  assert.equal((await diavase({ ...vasi, 'erga/e/ergo': new Error('δίκτυο') })).meletes, null);
-  assert.deepEqual(await diavase({}), { meletes: new Set(), montelo: false, xoroi: [] });
+  const b = glb([{ n: 'x', kod: 'Μ-1', ifc: 'IfcSpace', y: 0, bb: [0, 0, 0, 1, 1, 1] }]), sha = createHash('sha256').update(b).digest('hex'), zitithikan = [];
+  const diavase = v => diavaseDiathesima({ db: null, ergo: 'e', ref: (_, p) => p, get: async p => { zitithikan.push(p); if (v[p] instanceof Error) throw v[p]; return { exists: () => p in v, val: () => v[p] }; } });
+  const xoroi = s => ({ 'montela/e/xoroi': JSON.stringify({ sha: s, b64: b.toString('base64') }) });
+  const d = await diavase(xoroi(sha));
+  assert.deepEqual([d.montelo, d.xoroi.map(f => f.kod), zitithikan], [true, ['Μ-1'], ['montela/e/xoroi']]);
+  assert.equal((await diavase(xoroi('a'.repeat(64)))).xoroi, null, 'αλλοιωμένοι χώροι');
+  assert.deepEqual(await diavase({ 'montela/e/xoroi': new Error('δίκτυο') }), { montelo: true, xoroi: null });
+  assert.deepEqual(await diavase({}), { montelo: false, xoroi: [] });
 });

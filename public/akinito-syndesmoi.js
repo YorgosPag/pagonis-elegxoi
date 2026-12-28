@@ -1,8 +1,9 @@
 // Σελίδα «Ποσοστά»: ο κωδικός κάθε ιδιοκτησίας, σε κάθε πίνακα, ανοίγει μικρό μενού με συνδέσμους προς το 3D.
 //   «3D διαμερίσματος»   η σελίδα μελέτης του στην καρτέλα 3D (meleti-fortotis.js). Αποθήκη και θέση στάθμευσης δεν έχουν δικό τους.
 //   «Μέσα στο κτίριο»    το συνολικό 3D με όλα τα άλλα αχνά (v3/syndesmos_akinitou.js).
-// Ό,τι δεν υπάρχει φαίνεται ανενεργό με τον λόγο του. Το μαθαίνουμε στο πρώτο άνοιγμα, μία φορά, από τα δεδομένα: ποιες μελέτες
-// έχει το έργο, και ποιοι χώροι (IfcSpace) υπάρχουν στο μοντέλο. Καμία λίστα εδώ. Μόνο μέθοδοι DOM, ποτέ innerHTML.
+// Ό,τι δεν υπάρχει στο 3D φαίνεται ανενεργό με τον λόγο του. Το μαθαίνουμε στο πρώτο άνοιγμα, μία φορά, από τους χώρους (IfcSpace) του
+// μοντέλου· καμία λίστα εδώ. Αν λείπει μόνο η μελέτη ενός διαμερίσματος, το λέει η σελίδα της: οι μελέτες είναι χειροποίητα αρχεία
+// και αυτή η σελίδα δεν τα διαβάζει (ADR-0002). Μόνο μέθοδοι DOM, ποτέ innerHTML.
 // Πρότυπο: WAI-ARIA APG «Menu Button» με συνδέσμους, άρα Ctrl+κλικ και «άνοιγμα σε νέα καρτέλα» δουλεύουν όπως παντού.
 import { epomenos } from './menou.js';
 import { pigesMontelou } from './montela_piges.js';
@@ -16,7 +17,6 @@ export const KEIMENA = Object.freeze({
   diko: '3D διαμερίσματος',
   ktirio: 'Μέσα στο κτίριο',
   elegxos: 'Ελέγχεται αν υπάρχει…',
-  xorisMeleti: 'Δεν έχει ανέβει ακόμη η μελέτη του.',
   xorisXoro: 'Δεν υπάρχει ακόμη στο 3D του κτιρίου.',
   xorisMontelo: 'Το έργο δεν έχει ακόμη 3D.',
 });
@@ -70,35 +70,29 @@ export function valeKoumpia(riza, komatia) {
 
 /**
  * Οι επιλογές ενός κωδικού: [{ keimeno, href, logos }]. logos = γιατί είναι ανενεργή. d = null όσο ελέγχεται, αλλιώς
- * { meletes: Set | null, xoroi: features | null, montelo }· null σημαίνει «δεν διαβάστηκε»: ο σύνδεσμος μένει ενεργός και απαντά η ίδια η σελίδα που ανοίγει.
+ * { montelo, xoroi: features | null }· xoroi null σημαίνει «δεν διαβάστηκε»: ο σύνδεσμος μένει ενεργός και απαντά η ίδια η σελίδα που ανοίγει.
  */
 export function epilogesAkinitou(ergo, kodikos, eidos, d) {
-  const l = [];
+  const l = [], logos = !d ? KEIMENA.elegxos : !d.montelo ? KEIMENA.xorisMontelo : d.xoroi && !d.xoroi.some(einaiXorosTouAkinitou(kodikos)) ? KEIMENA.xorisXoro : null;
   if (eidos === 'katoikia') {
-    const logos = !d ? KEIMENA.elegxos : d.meletes && !d.meletes.has(kodikos) ? KEIMENA.xorisMeleti : null;
     l.push({ keimeno: KEIMENA.diko, logos, href: `/meleti.html?${new URLSearchParams({ ergo, akinito: kodikos, [PARAM_KARTELA]: 'v3' })}` });
   }
-  const logos = !d ? KEIMENA.elegxos : !d.montelo ? KEIMENA.xorisMontelo : d.xoroi && !d.xoroi.some(einaiXorosTouAkinitou(kodikos)) ? KEIMENA.xorisXoro : null;
   l.push({ keimeno: KEIMENA.ktirio, logos, href: ftiaxeSyndesmoAkinitou(ergo, kodikos) });
   return l;
 }
 
-/** Τι υπάρχει για το έργο: οι μελέτες από το ergo του /erga, οι χώροι από το GLB των χώρων. Κάθε μία χωριστά: αποτυχία της μίας δεν κρύβει την άλλη. */
+/** Τι έχει το 3D του έργου: οι χώροι του, από το δικό τους GLB. Αποτυχία → { montelo: true, xoroi: null }, δηλαδή «δεν ξέρουμε». */
 export async function diavaseDiathesima({ db, ref, get, ergo }) {
-  const [e, x] = await Promise.allSettled([
-    get(ref(db, `erga/${ergo}/ergo`)).then(s => (s.exists() ? JSON.parse(s.val()) : null)),
-    get(ref(db, `montela/${ergo}/${KLEIDI_XORON}`)).then(async s => {
-      if (!s.exists()) return { montelo: (await pigesMontelou({ db, ref, get, ergo }).ktiria()).ktiria !== null, xoroi: [] };
-      const { u, sha } = await seBytes(JSON.parse(s.val()));
-      if (await sha256hex(u) !== sha) throw new Error('οι χώροι δεν ήρθαν ακέραιοι (sha256)');
-      return { montelo: true, xoroi: featuresGlb(u) };
-    }),
-  ]);
-  for (const r of [e, x]) if (r.status === 'rejected') console.warn('σύνδεσμοι προς το 3D:', r.reason);
-  return {
-    meletes: e.status === 'fulfilled' ? new Set((e.value?.meletes ?? []).map(m => m.kwd)) : null,
-    ...(x.status === 'fulfilled' ? x.value : { montelo: true, xoroi: null }),
-  };
+  try {
+    const s = await get(ref(db, `montela/${ergo}/${KLEIDI_XORON}`));
+    if (!s.exists()) return { montelo: (await pigesMontelou({ db, ref, get, ergo }).ktiria()).ktiria !== null, xoroi: [] };
+    const { u, sha } = await seBytes(JSON.parse(s.val()));
+    if (await sha256hex(u) !== sha) throw new Error('οι χώροι δεν ήρθαν ακέραιοι (sha256)');
+    return { montelo: true, xoroi: featuresGlb(u) };
+  } catch (e) {
+    console.warn('σύνδεσμοι προς το 3D:', e);
+    return { montelo: true, xoroi: null };
+  }
 }
 
 /** Το ένα μενού της σελίδας, για όλα τα κουμπιά `.xi-akinito` μέσα στη riza. diathesima(): Promise του diavaseDiathesima, μία φορά. */
