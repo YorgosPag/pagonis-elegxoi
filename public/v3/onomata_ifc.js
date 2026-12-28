@@ -84,7 +84,7 @@ const OMADES_ERGOU = Object.freeze({ 'PGH_Χώρος_ακινήτου': 'Ακί�
 const IDIOTITES_ERGOU = Object.freeze({
   PGE_Statika: Object.freeze({
     Melos: 'Μέλος', Eidos: 'Είδος μέλους', Diatomi_cm: 'Διατομή (εκ.)', Oplismos: 'Οπλισμός', Katastasi: 'Κατάσταση ελέγχου', Vathmos: 'Βαθμός προς το όριο', Elegxos: 'Δυσμενέστερος έλεγχος',
-    Logos: 'Γιατί δεν ελέγχθηκε', Anoixto_simeio: 'Ανοιχτό σημείο', Skyrodema: 'Σκυρόδεμα', Xalyvas: 'Χάλυβας', Lysi: 'Λύση', Lysi_ora: 'Ώρα λύσης', Simansi: 'Σήμανση',
+    Logos: 'Γιατί δεν ελέγχθηκε', Anoixto_simeio: 'Ανοιχτό σημείο', Mesa_se_stoixeio: 'Λωρίδα μέσα στο στοιχείο', Skyrodema: 'Σκυρόδεμα', Xalyvas: 'Χάλυβας', Lysi: 'Λύση', Lysi_ora: 'Ώρα λύσης', Simansi: 'Σήμανση',
   }),
   'PGH_Χώρος_ακινήτου': Object.freeze({ 'Κωδικός_ακινήτου': 'Κωδικός', 'Κατάσταση_πώλησης': 'Κατάσταση πώλησης' }),
 });
