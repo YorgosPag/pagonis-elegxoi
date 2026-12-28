@@ -28,9 +28,20 @@ test('στοιχεία: όλα τα επίπεδα της μεζονέτας μ�
   const m = stoixeiaAkinitou(OROFOI, 'Μ-1', (orofos, ly) => ly !== 'ΚΛΕΙΣΤΟ');
   assert.deepEqual(onomata(m.stoixeia), ['τοίχος', 'κάγκελο']);
   assert.deepEqual(m.kouti, [0.2, 0, 0, 4, 6, 6]);
+  assert.deepEqual(m.kadro, [0, 0, 0, 4, 6, 6], 'το κάδρο χωρά και τον τοίχο στο όριο, όχι μόνο τον χώρο');
   assert.deepEqual(onomata(stoixeiaAkinitou(OROFOI, 'Μ-1 ΑΠ-1').stoixeia), ['τοίχος αποθήκης']);
-  assert.deepEqual(stoixeiaAkinitou(OROFOI, 'Θ-1'), { stoixeia: [], kouti: [20, -3, 0, 22, 0, 5] });
-  assert.deepEqual(stoixeiaAkinitou(OROFOI, 'Μ-9'), { stoixeia: [], kouti: null });
+  assert.deepEqual(stoixeiaAkinitou(OROFOI, 'Θ-1'), { stoixeia: [], kouti: [20, -3, 0, 22, 0, 5], kadro: [20, -3, 0, 22, 0, 5] });
+  assert.deepEqual(stoixeiaAkinitou(OROFOI, 'Μ-9'), { stoixeia: [], kouti: null, kadro: null });
+});
+
+test('κάδρο: χωρά τον εξώστη· επένδυση που συνεχίζει στους διπλανούς δεν απομακρύνει την κάμερα πέρα από το περιθώριο', () => {
+  const orofoi = [{ id: '0', feats: [S('εξώστης', [0, -0.2, -1.5, 4, 0, 1]), S('επένδυση', [-1, 0, 3.9, 20, 3, 4.1])], xoroi: [xoros('Μ-1', [0, 0, 0, 4, 3, 4])] }];
+  const vres = p => stoixeiaAkinitou(orofoi, 'Μ-1', undefined, p);
+  assert.equal(vres(2).stoixeia.length, 1, 'η επένδυση έχει το κέντρο της έξω');
+  orofoi[0].feats[1].bb = [-8, 0, 3.9, 12, 3, 4.1];
+  assert.equal(vres(2).stoixeia.length, 2);
+  assert.deepEqual(vres(2).kadro, [-2, -0.2, -1.5, 6, 3, 4.1]);
+  assert.deepEqual(vres(0).kadro, vres(0).kouti);
 });
 
 function viewer({ energo = true, sfalma = false } = {}) {
@@ -48,7 +59,7 @@ function viewer({ energo = true, sfalma = false } = {}) {
 test('viewer: όλο το κτίριο, απομόνωση χωρίς επιλογή (δεν βάφεται), κάμερα πάνω της, επιστροφή με το «Δείξε όλα»', async () => {
   const { v3, k, akroates } = viewer(), provoli = [];
   assert.equal(await deixeAkinito(v3, '#akinito=Μ-1', { prosorini: t => provoli.push(t) }), true);
-  assert.deepEqual(k, [['orofos', null, 'all'], ['orofos', null, 'all'], ['xoroi'], ['katharise'], ['mono', ['τοίχος', 'κάγκελο']], ['stoxos', [0.2, 0, 0, 4, 6, 6], { simadi: false }]]);
+  assert.deepEqual(k, [['orofos', null, 'all'], ['orofos', null, 'all'], ['xoroi'], ['katharise'], ['mono', ['τοίχος', 'κάγκελο']], ['stoxos', [0, 0, 0, 4, 6, 6], { simadi: false }]]);
   akroates.oratotita({ mono: {} });
   assert.deepEqual(provoli, ['xray']);
   akroates.oratotita({ mono: null });
@@ -106,7 +117,7 @@ test('τι υπάρχει: από τους χώρους του μοντέλου 
   const diavase = v => diavaseDiathesima({ db: null, ergo: 'e', ref: (_, p) => p, get: async p => { zitithikan.push(p); if (v[p] instanceof Error) throw v[p]; return { exists: () => p in v, val: () => v[p] }; } });
   const xoroi = s => ({ 'montela/e/xoroi': JSON.stringify({ sha: s, b64: b.toString('base64') }) });
   const d = await diavase(xoroi(sha));
-  assert.deepEqual([d.montelo, d.xoroi.map(f => f.kod), zitithikan], [true, ['Μ-1'], ['montela/e/xoroi']]);
+  assert.deepEqual([d.montelo, d.xoroi.map(f => f.kod), zitithikan], [true, ['Μ-1'], ['montela/e/xartis', 'montela/e/xoroi']]);
   assert.equal((await diavase(xoroi('a'.repeat(64)))).xoroi, null, 'αλλοιωμένοι χώροι');
   assert.deepEqual(await diavase({ 'montela/e/xoroi': new Error('δίκτυο') }), { montelo: true, xoroi: null });
   assert.deepEqual(await diavase({}), { montelo: false, xoroi: [] });
