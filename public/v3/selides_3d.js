@@ -19,7 +19,7 @@ export const SELIDES_OMADON = Object.freeze({
   F: MONO_TELEIOMENO, X: MONO_TELEIOMENO, L: MONO_TELEIOMENO,
 });
 /** Πεδία του ευρετηρίου που δείχνουν σε δικό τους αρχείο, και η ομάδα τους: χωρίς το πεδίο ο viewer δεν το ζητά. */
-const PEDIA = Object.freeze({ xoroi: 'X', domatia: 'X', fos_aeras: 'X', koufomata: 'B' });
+const PEDIA = Object.freeze({ xoroi: 'X', domatia: 'X', fos_aeras: 'X', koufomata: 'B', xromata_opseon: 'B' });
 
 export const omadaStiSelida = (omada, selida) => (SELIDES_OMADON[omada] ?? MONO_TELEIOMENO).includes(selida);
 export const epipedoStiSelida = (ly, selida) => omadaStiSelida(omadaEpipedou(ly), selida);
