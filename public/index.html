@@ -774,19 +774,38 @@ const ypIds = () => E.orofoi.map(o => o.f).filter(f => K.floors[String(f)]);
 function ypov() {   // μόνο το υπόβαθρο· η κάτοψη δεν ξανασχεδιάζεται
   if (!YP || !ypUI) return;
   ypUI.diathesima(YP.diathesimaYpovathrou(ypIds(), st.f));
+  if (gEkkremei) return;
   const svg = YP.ypovathroKatopsis({orofoi: ypIds(), f: st.f, epilogi: ypUI.epilogi(), floors: K.floors});
   G.querySelector(':scope > g.ypovathro')?.remove();
   if (svg) G.insertAdjacentHTML('afterbegin', svg);   // ΠΡΩΤΟ παιδί του #g = κάτω από όλα
 }
+// Άνοιγμα χωρίς πάγωμα: το σχέδιο της κάτοψης στήνεται ΜΟΝΟ όταν φαίνεται. Στην προβολή «3D» μένει άδειο (gEkkremei) και το
+// ζητά η setProv. anamoni3d: ο σύνδεσμος ζητά «3D» και το μοντέλο δεν απάντησε ακόμη· απάντηση (και «δεν υπάρχει») = katopsiTora().
+let gEkkremei = false, anamoni3d = false;
+try { anamoni3d = /^https?:$/.test(location.protocol) && new URLSearchParams(location.search).get('provoli') === '3d'; } catch (e) {}
+const katopsiFainetai = () => !anamoni3d && !document.body.classList.contains('prov-3d');
+function zografiseKatopsi() {
+  gEkkremei = !katopsiFainetai();
+  G.innerHTML = gEkkremei ? '' : allLayers().map(drawLayer).join('');
+  try { ypov(); } catch (e) { console.warn('[v3] υπόβαθρο:', e); }
+}
+function katopsiTora() {   // η κάτοψη ίσως μόλις φάνηκε: ό,τι έμεινε πίσω στήνεται τώρα, με τα επίπεδα και την επιλογή του
+  if (!gEkkremei || !katopsiFainetai()) return;
+  zografiseKatopsi(); layers();
+  if (st.sel) simadepse(st.sel.k, st.sel.i);
+}
+if (anamoni3d) {
+  window.ELEGXOI3D.telos = () => { anamoni3d = false; katopsiTora(); };
+  setTimeout(window.ELEGXOI3D.telos, 15000);   // η βάση δεν απαντά: η κάτοψη δεν μένει άδεια
+}
 function draw() {
   const o = E.orofoi.find(x => x.f === st.f);
   try { ovsum(); } catch (e) {}
-  G.innerHTML = allLayers().map(drawLayer).join('');
-  try { ypov(); } catch (e) { console.warn('[v3] υπόβαθρο:', e); }
+  zografiseKatopsi();
   $('#fname').textContent = o ? o.name : '';
   notes();
   document.querySelectorAll('#floors button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.f === st.f));
-  st.sel = null; layers(); table(); slist(); try { tabs(); barh(); } catch (e) {} info();
+  st.sel = null; layers(); table(); slist(); try { tabs(); } catch (e) {} info();
   setVB(...vb);   // ΚΑΤ-ΖΟΥΜ-ΟΡ-01 (#949): άλλος όροφος ή πηγή = ίδιο ζουμ και θέση· ξαναμπαίνει ίδιο, ώστε να ακολουθήσουν καρφίτσες, μέτρηση, κλίμακα
   try { V3.sync(); } catch (e) {}   // 3D: idios orofos me tin katopsi (egx. 86)
 }
@@ -853,9 +872,13 @@ function totals() {
   $('#tot').innerHTML = t;
 }
 function select(k, i, zoom) {
+  st.sel = k ? {k, i} : null;
+  simadepse(k, i, zoom);
+  info();
+}
+function simadepse(k, i, zoom) {
   G.querySelectorAll('.sel,.selg').forEach(e => e.classList.remove('sel', 'selg'));
   document.querySelectorAll('#ftab2 tr.on').forEach(r => r.classList.remove('on'));
-  st.sel = k ? {k, i} : null;
   if (k) {
     const e = G.querySelector(`path[data-k="${k}"][data-i="${i}"]`);
     if (e) {
@@ -866,7 +889,6 @@ function select(k, i, zoom) {
       if (zoom) { const bs = grp.map(x => x.getBBox()), x0 = Math.min(...bs.map(b => b.x)), y0 = Math.min(...bs.map(b => b.y)), x1 = Math.max(...bs.map(b => b.x + b.width)), y1 = Math.max(...bs.map(b => b.y + b.height)); setVB(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6); }
     }
   }
-  info();
 }
 function all() { header(); overview(); totals(); draw(); }
 // --- karteles dejias stilis, menou epipedwn, ypsos mparas, pinakas elegxwn (apothikeyontai topika)
@@ -903,9 +925,11 @@ $('#atabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!
 $('#lyt').onclick = () => { UI.lyc = !UI.lyc; saveUI(); lyp(); };
 function lyp() { $('#lyp').classList.toggle('closed', !!UI.lyc); $('#lyt').setAttribute('aria-expanded', !UI.lyc); }
 $('#ovd').open = !!UI.ov;
-$('#ovd').addEventListener('toggle', () => { UI.ov = $('#ovd').open; saveUI(); barh(); });
-function barh() { document.documentElement.style.setProperty('--barh', document.querySelector('.bar').offsetHeight + 'px'); }
-addEventListener('resize', barh);
+$('#ovd').addEventListener('toggle', () => { UI.ov = $('#ovd').open; saveUI(); });
+// Το ύψος της μπάρας έρχεται από τον ResizeObserver, αφού η σελίδα στηθεί μόνη της: καμία ανάγνωση offsetHeight ανάμεσα σε
+// αλλαγές του DOM (ανάγκαζε δεύτερη διάταξη ολόκληρης της σελίδας σε κάθε σχεδίαση).
+const ypsosStoixeiou = (el, kane) => new ResizeObserver(l => { const b = l[l.length - 1].borderBoxSize; kane(Math.round(b && b[0] ? b[0].blockSize : el.offsetHeight) + 'px'); }).observe(el);
+ypsosStoixeiou(document.querySelector('.bar'), y => document.documentElement.style.setProperty('--barh', y));
 lyp();
 
 // --- zoom / metakinisi
@@ -989,6 +1013,7 @@ $('#zfit').onclick = fit;
   const pxAnaMm = () => KL.diavaseVathmonomisi(apothiki(), kleidi()) || undefined;
   function zografise() {
     raf = 0;
+    if (!katopsiFainetai()) return;   // κρυφή κάτοψη: ο ResizeObserver ξανακαλεί μόλις φανεί
     const m = mAnaPx(); if (!KL || !m) return;
     const p = pxAnaMm(), r = KL.rabdos(m), ar = $('#klimr');
     if (r) { ar.setAttribute('width', Math.ceil(r.px + 16)); ar.setAttribute('aria-label', 'Γραφική κλίμακα: ' + r.etiketa); ar.innerHTML = KL.svgRabdou(r); }
@@ -1036,7 +1061,6 @@ const K2 = (() => {
   let PK = null;   // ΚΑΤ-HOVER-01 (#263): πέρασμα στοιχείων 3D στην κάτοψη (perasma_katopsis.js)
   const pes = t => { $('#k2msg').textContent = t || ''; };
   const klimaka = () => { const m = svg.getScreenCTM(); return m && m.a ? 1 / m.a : 0; };   // μ. ανά px της οθόνης
-  const k2h = () => plate.style.setProperty('--k2h', bar.offsetHeight + 'px');
   const dipla = () => document.body.classList.contains('prov-dipla');
   const pigaineDipla = () => { if (!dipla()) { const b = $('#prov [data-p="dipla"]'); if (b) b.click(); } };   // πάνελ «Θέματα» + 3D
   const simeio = (cx, cy) => { const p = toSvg(cx, cy); return [p.x, -p.y]; };   // συντεταγμένες έργου (y πάνω)
@@ -1134,8 +1158,8 @@ const K2 = (() => {
   };
   function proswrini(s) { prosorini = s; karfitses(); }
   function karfitses() {
-    const k = klimaka();
-    if (!TK || !k) { gK.innerHTML = ''; return; }
+    const k = TK && katopsiFainetai() ? klimaka() : 0;   // χωρίς καρφίτσες ή με κρυφή κάτοψη δεν ζητιέται διάταξη
+    if (!k) { gK.innerHTML = ''; return; }
     const l = TK.karfitsesKatopsis(themata, st.f, {thesiStoixeion: E3 ? E3.thesiStoixeion : null, oratotita: OR ? OR.oratotitaKarfitson.pare() : null});
     let h = TK.svgKarfitsonOmades(l, k);   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: κοντινές καρφίτσες = ένας κύκλος με τον αριθμό τους
     if (prosorini && prosorini.orofos === String(st.f)) h += TK.svgKarfitson([{guid: 'neo', titlos: 'Νέο θέμα', katastasi: 'Ανοιχτό', xroma: '#d62d20', keimeno: '#ffffff', gramma: '+', x: prosorini.x, y: prosorini.y}], k)
@@ -1273,14 +1297,14 @@ const K2 = (() => {
   function stoVB() {
     if (grig && grig.opsi === '2d') krypseGrig();   // μετακίνηση / ζουμ της κάτοψης: το «+ Θέμα» φεύγει
     if (st.f !== f0) { f0 = st.f; katharisMetrisi(); gE.innerHTML = ''; hover = null; if (PK) PK.svise(); krypseGrig(); karfitses(); if (ergaleio === 'metrisi') arxiMetrisis(); return; }
+    if (!TK || !katopsiFainetai()) return;   // τίποτα πάνω στην κάτοψη ακόμη: καμία ανάγνωση διάταξης
     const k = klimaka(); if (!k) return;
     gK.querySelectorAll('[data-k2s]').forEach(g => g.setAttribute('transform', `scale(${+k.toFixed(5)})`));
     karfitsesOmades();   // ΘΕΜ-ΚΑΡΦ-ΟΜΑΔΕΣ: στο ζουμ αλλάζουν οι αποστάσεις στην οθόνη, άρα και οι ομάδες
     piase();
   }
   metaVB.push(stoVB);
-  try { new ResizeObserver(() => { k2h(); karfitses(); }).observe(svg); new ResizeObserver(k2h).observe(bar); } catch (e) {}
-  k2h();
+  try { new ResizeObserver(() => karfitses()).observe(svg); ypsosStoixeiou(bar, y => plate.style.setProperty('--k2h', y)); } catch (e) {}
   if (/^https?:$/.test(location.protocol)) Promise.all(['ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'ypodeixi', 'grigoro_thema', 'oratotita_karfitson', 'omades_karfitson'].map(m => import(`./v3/${m}.js`)))
     .then(([a, b, c, d, g, o, om]) => {
       EK = a; selPigi.replaceChildren(...a.EPILOGES_ELXIS.map(([k, t]) => new Option(t, k))); TK = b; AP = c; GT = g; Y = d.ypodeixi(document, {klaseis: 'ypodeixi-metrisis'}); bEs.disabled = bMe.disabled = false;
@@ -1502,16 +1526,17 @@ const V3 = (() => {
       const u = new URL(location.href); if (p === 'katopsi') u.searchParams.delete('provoli'); else u.searchParams.set('provoli', p);
       history.replaceState(history.state, '', u);
     } catch (e) {}
-    try { barh(); } catch (e) {}
+    katopsiTora();
     if (eng && eng.prov) eng.prov();
     if (p !== 'dipla') { K2.epilogi3d(null); K2.svisePerasma(); }   // wiring5 · ΚΑΤ-HOVER-01: έξω από τη «δίπλα» σβήνει το πέρασμα
     if (p !== 'katopsi') start();
   }
   function ready() {
     if (!avail()) return;
-    pb.hidden = false; barh(); K2.diathesimo3d();
+    pb.hidden = false; K2.diathesimo3d();
     let q = null; try { q = new URLSearchParams(location.search).get('provoli'); } catch (e) {}
     if (q && q !== 'katopsi' && prov === 'katopsi') setProv(q, false);
+    if (anamoni3d) window.ELEGXOI3D.telos();
     if ($('#ftab2').rows.length) table2();   // 3D-ΜΕΣΑ-01: η στήλη «Μπες μέσα» μόλις υπάρξει 3D
   }
   // 3D-ΜΕΣΑ-01 (#44) φάση 4: «Μπες μέσα» ανά διαμέρισμα στον πίνακα «Δόμηση ανά διαμέρισμα» (v3/mesa_akinito.js, όπως το «Go to view» του Revit).
