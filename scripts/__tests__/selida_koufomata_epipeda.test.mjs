@@ -55,7 +55,11 @@ async function anoigma(dyoEpipeda) {
       await kamera([-4.6, 1.5, -11.5], [-4.6, 1.5, -10]);
       await s.perimene(`__v3.koufomata.katastasi('1') === 'etoimo'`, 'τα αναλυτικά ήρθαν'); await iremia3D(s);
       r.apoKonta = await trigona('koufoma-1-0');
-      await kamera([60, 40, 60], [0, 3, -5]); await iremia3D(s);
+      await kamera([60, 40, 60], [0, 3, -5]);
+      // Ο έλεγχος αποστάσεων τρέχει 0,6 έως 1,2 δευτ. μετά το τελευταίο καρέ (HREMIA_MS), αργότερα από την ηρεμία του iremia3D:
+      // περιμένει την ίδια την κατάσταση. Αν τα αναλυτικά έμεναν, η αναμονή λήγει και το τεστ πέφτει.
+      await s.perimene(`!__v3.eswteriko.FL.get('1').meshes.some(o => o.visible && o.userData.ly === 'ΚΟΥΦΩΜΑΤΑ' && o.geometry.index.count > 3 * ${ANA_OROFO * KOUTI})`, 'από μακριά πάλι ελαφριά');
+      await iremia3D(s);
       r.piso = await trigona('koufoma-1-0');
     }
     r.lathi = s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
