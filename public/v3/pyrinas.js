@@ -114,6 +114,7 @@ export function dimiourgia(canvas, r = {}) {
   const idx = euretirioSelidas(r.euretirio, r.selida ?? TELEIOMENO);   // 3D-ΚΑΤ-01: χωρίς ό,τι ανήκει σε άλλη σελίδα, άρα ούτε κατεβαίνει
   if (!idx || !Array.isArray(idx.orofoi) || !idx.orofoi.length) throw new TypeError('dimiourgia: λείπει το ευρετήριο ορόφων');
   if (typeof r.fortosi !== 'function') throw new TypeError('dimiourgia: λείπει η συνάρτηση φόρτωσης ορόφου (fortosi)');
+  performance.mark('anoigma:το 3D άρχισε να στήνεται');
   if (XAMENO_CONTEXT.has(canvas)) throw new TypeError('dimiourgia: ο canvas έχασε το WebGL context του (καταστράφηκε viewer αφού είχε φύγει από τη σελίδα) — χρειάζεται νέος canvas');
 
   // ΟΜΑΔ-08: η κάρτα του στοιχείου (index.html) διαβάζει κατευθείαν το layers· έτσι δείχνει το χρώμα της λίστας και του 3D

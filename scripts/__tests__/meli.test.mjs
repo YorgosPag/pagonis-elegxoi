@@ -137,7 +137,8 @@ test('fortotis.js: μητρώο μία φορά πριν από την εκκί�
   const k = readFileSync(new URL('../../public/fortotis.js', import.meta.url), 'utf8');
   assert.match(k, /X\.xristis = xristisMeMitroo\(stoixeiaXristi\(xristis\), mitroo\)/);
   assert.match(k, /E\.omada = omadaMeMitroo\(E\.omada, mitroo\)/);
-  assert.match(k, /xekina\(apotelesma\.val\(\), xristis, await diavaseMitroo\(db\)\)/);
+  assert.match(k, /xekina\(apotelesma\.val\(\), xristis, await mitroo\)/);
+  assert.equal((k.match(/diavaseMitroo\(db\)/g) || []).length, 2, 'ο ορισμός και μία ανάγνωση');   // ζητείται μαζί με τα δεδομένα
   for (const f of ['../../public/meli.js', '../meli.mjs']) {
     const s = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(s, /@(?!dokimi\.example)[a-z0-9-]+\.[a-z]/i, `${f}: κανένα email`);

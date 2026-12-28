@@ -2,9 +2,10 @@
 import { apokodikopoiise } from './paketa_ergasies.js';
 
 const E = { apokodikopoiise: x => apokodikopoiise(x.keimeno) };
-self.onmessage = async ({ data: { id, eidos, x } }) => {
+self.onmessage = async ({ data: { id, eidos, x, t } }) => {
+  const tora = () => performance.timeOrigin + performance.now(), arxi = tora();
   try {
     const ap = await E[eidos](x);
-    self.postMessage({ id, ap }, ap?.u ? [ap.u.buffer] : []);
+    self.postMessage({ id, ap, xronoi: { t, arxi, telos: tora() } }, ap?.u ? [ap.u.buffer] : []);
   } catch (e) { self.postMessage({ id, sfalma: String(e?.message || e) }); }
 };
