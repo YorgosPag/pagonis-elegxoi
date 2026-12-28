@@ -1,7 +1,7 @@
 // Οι πηγές του μοντέλου 3D μαζί με το πρόχειρο (ADR-0044). Τυλίγει το montela_piges.js: το ευρετήριο αποκτά τη συνάρτηση `proxeiro()`, που
 // διαβάζει το πρόχειρο της βάσης. Την καλεί ο προβολέας (v3/proxeiro_3d.js) όταν ανοίξει το 3D: ως τότε δεν διαβάζεται τίποτα.
 // Παλιό, μισό ή άγνωστο πρόχειρο: η σελίδα δείχνει μόνο την εγκεκριμένη έκδοση, χωρίς μήνυμα.
-import { KLEIDI_PROXEIROU, proxeiroPouIsxyei } from './v3/proxeiro_sxima.js';
+import { KLEIDI_PROXEIROU, proxeiroPouIsxyei } from './proxeiro_sxima.js';
 
 const PROTHEMA = 'prox_';
 

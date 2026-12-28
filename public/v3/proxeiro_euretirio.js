@@ -1,7 +1,7 @@
 // Τι προσθέτει το πρόχειρο (ADR-0044) στο ευρετήριο της ζωντανής έκδοσης. Κάθε GLB του προχείρου μπαίνει ως συνοδό πακέτο του ορόφου του
 // (ADR-0027). Το ευρετήριο δεν αλλάζει εδώ. Χωρίς DOM και χωρίς three.js.
 import { sha256hex } from './bytes_glb.js';
-import { KLEIDI_PAKETOU } from './proxeiro_sxima.js';
+import { KLEIDI_PAKETOU } from '../proxeiro_sxima.js';
 
 /** → {orofoi, synoda, layers, materials, ora, synopsi, paketa, stoixeia, idiotites}: μόνο τα νέα. @param kommati async κλειδί → {sha, json} · @param prothema πρόθεμα των id στο ευρετήριο. Λάθος αποτύπωμα ή μορφή: σφάλμα. */
 export async function prosthikiProxeirou(idx, info, kommati, prothema, { sha256 = sha256hex } = {}) {
