@@ -1,0 +1,93 @@
+// Στατικά στην κάρτα του 3D (ADR-0041): από τις ιδιότητες του IFC στην οθόνη. Φανταστικά δεδομένα, χωρίς browser.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import './v3_three.mjs';
+import { SIMANSI as SIMANSI_SELIDAS } from '../../public/statika-koina.js';
+import { gid, psetStatika, sha } from './statika_fantastika.mjs';
+
+const { KATASTASEIS, ORIO_VATHMOU, SIMANSI, kartaStatikon, katastasi, meliStatikon, syndesmosStatikon } = await import('../../public/v3/statika_stoixeiou.js');
+const { dedomena3d } = await import('../../public/v3/dedomena3d.js');
+const { eggrafaDedomena, eggrafaUI } = await import('../../public/v3/eggrafa_stoixeiou.js');
+const { idiotitesDedomena } = await import('../../public/v3/idiotites_dedomena.js');
+
+function dom() {
+  const ownerDocument = { createElement: tagName => neo(tagName), defaultView: { location: { search: '?ergo=dokimi' } } };
+  const neo = tagName => {
+    const e = { tagName, ownerDocument, children: [], attrs: {}, dataset: {}, className: '', textContent: '', hidden: false,
+      setAttribute(k, v) { e.attrs[k] = v; }, append(...c) { for (const x of c) { x.gonios = e; e.children.push(x); } }, replaceChildren(...c) { e.children = []; e.append(...c); },
+      insertBefore(x, prin) { x.gonios = e; e.children.splice(e.children.indexOf(prin), 0, x); }, remove() { if (e.gonios) e.gonios.children = e.gonios.children.filter(x => x !== e); } };
+    return e;
+  };
+  return neo('div');
+}
+const ola = e => [e, ...e.children.flatMap(ola)];
+const vres = (e, q) => ola(e).filter(x => x.tagName === q || x.className === q);
+const keimeno = e => ola(e).filter(x => x.tagName !== 'style').map(x => x.textContent).filter(Boolean).join('\n');
+const pinakas = k => Object.fromEntries(vres(k, 'dt').map((dt, i) => [dt.textContent, vres(k, 'dd')[i].textContent]));
+const karta = (psets, alla) => kartaStatikon(dom().ownerDocument, psets, { gid: gid(101), ergo: 'dokimi', ...alla });
+
+test('κάρτα: σήμανση, διατομή, οπλισμός σε γραμμές, όριο, λύση, σύνδεσμος', () => {
+  const k = karta({ Pset_ColumnCommon: { LoadBearing: true }, PGE_Statika: psetStatika({ Skyrodema: 'C25/30', Xalyvas: 'B500C', Anoixto_simeio: 'Φανταστικό σημείο', Lysi_ora: '01/02/2030' }) });
+  assert.equal(vres(k, 'h3')[0].textContent, 'Στατικά');
+  assert.equal(vres(k, 'v3-statika-simansi')[0].textContent, SIMANSI);
+  assert.equal(SIMANSI, SIMANSI_SELIDAS, 'ίδια σήμανση με τη σελίδα «Στατικά»');
+  assert.deepEqual(pinakas(k), { 'Διατομή (εκ.)': '40/40', 'Οπλισμός': 'Διαμήκης 4Φ20\nΣυνδετήρες Φ8/10', 'Όριο': '64 % του ορίου · διάτμηση', 'Ανοιχτό σημείο': 'Φανταστικό σημείο', 'Υλικά': 'C25/30 · B500C', 'Λύση': 'L1.tek 0a0a0a0a · 01/02/2030' });
+  assert.equal(vres(k, 'a')[0].href, `/statika.html?ergo=dokimi#stoixeio=${encodeURIComponent(gid(101))}&melos=${encodeURIComponent('Κ92')}`);
+});
+
+test('χωρίς στατικά στο IFC: καμία ομάδα', () => {
+  for (const p of [undefined, null, {}, { Pset_ColumnCommon: { LoadBearing: true } }, { PGE_Statika: {} }, { PGE_Statika: null }, { PGE_Statikaki: psetStatika() }]) assert.equal(karta(p), null, JSON.stringify(p));
+});
+
+test('χρώμα: κάθε κατάσταση με λέξη· άγνωστη ποτέ πράσινη· βαθμός πάνω από το όριο πάντα κόκκινος', () => {
+  for (const [k, { etiketa, sima }] of Object.entries(KATASTASEIS)) assert.equal(vres(karta({ PGE_Statika: psetStatika({ Katastasi: k }) }), `k-sima k-sima--${sima}`)[0].textContent, etiketa);
+  for (const Katastasi of [undefined, '', 'μπλε', 'constructor', 1]) assert.equal(katastasi(psetStatika({ Katastasi })), 'δεν ελέγχθηκε');
+  assert.equal(katastasi(psetStatika({ Vathmos: 1.2 })), 'κόκκινο');
+  assert.equal(katastasi(psetStatika({ Vathmos: '1,2' })), 'κόκκινο');
+  assert.equal(katastasi(psetStatika({ Vathmos: ORIO_VATHMOU })), 'πράσινο', 'στρογγύλευση');
+});
+
+test('ό,τι λείπει δεν εφευρίσκεται: «άγνωστο», και χωρίς έλεγχο γράφεται ο λόγος', () => {
+  assert.deepEqual(pinakas(karta({ PGE_Statika: { Melos: 'Κ94' } })), { 'Διατομή (εκ.)': 'άγνωστο', 'Οπλισμός': 'άγνωστο', 'Όριο': 'άγνωστο', 'Λύση': 'άγνωστο' });
+  const p = pinakas(karta({ PGE_Statika: psetStatika({ Katastasi: 'δεν ελέγχθηκε', Vathmos: undefined, Elegxos: undefined, Logos: 'Φανταστικός λόγος' }) }));
+  assert.deepEqual([p['Όριο'], p['Γιατί']], [undefined, 'Φανταστικός λόγος']);
+});
+
+test('πολλά μέλη στο ίδιο στοιχείο: με τη σειρά του IFC, αριθμητικά, το καθένα με δικό του σύνδεσμο', () => {
+  const psets = { PGE_Statika_10: psetStatika({ Melos: 'Μ10' }), PGE_Statika_2: psetStatika({ Melos: 'Μ2' }), PGE_Statika: psetStatika({ Melos: 'Μ1' }) };
+  assert.deepEqual(meliStatikon(psets).map(m => m.melos), ['Μ1', 'Μ2', 'Μ10']);
+  assert.deepEqual(vres(karta(psets), 'a').map(a => new URLSearchParams(a.href.split('#')[1]).get('melos')), ['Μ1', 'Μ2', 'Μ10']);
+});
+
+test('σύνδεσμος: ειδικοί χαρακτήρες γυρίζουν ίδιοι· άκυρο GlobalId, κανένας σύνδεσμος· ποτέ markup', () => {
+  const q = new URLSearchParams(syndesmosStatikon('a&b', gid(1), 'Δ1&x=#2').split('#')[1]);
+  assert.deepEqual([q.get('stoixeio'), q.get('melos')], [gid(1), 'Δ1&x=#2']);
+  assert.equal(syndesmosStatikon('x', 'javascript:alert(1)', 'Κ1'), null);
+  assert.doesNotMatch(readFileSync(new URL('../../public/v3/statika_stoixeiou.js', import.meta.url), 'utf8'), /innerHTML|insertAdjacentHTML|outerHTML/);
+});
+
+test('κοινό 3D: η ομάδα μπαίνει πάνω από τα έγγραφα με όσα διαβάζει ο πίνακας ιδιοτήτων, και φεύγει με την επιλογή', async () => {
+  const eggrafi = d => { const json = JSON.stringify(d); return { sha: sha(json), json }; }, stoixeio = psets => ({ klasi: 'IfcColumn', onoma: 'x', psets, qtos: {} });
+  const orofos = eggrafi({ ekdosi_sxhmatos: 1, orofos: { id: '0' }, stoixeia: { [gid(1)]: stoixeio({ PGE_Statika: psetStatika() }), [gid(2)]: stoixeio({}) } });
+  const vasi = { index: eggrafi({ ekdosi_sxhmatos: 1, orofoi: [{ id: '0', sha256: orofos.sha }] }), 'orofoi/0': orofos }, zitiseis = [];
+  const ded = dedomena3d({ fortosi: async d => { zitiseis.push(d); return vasi[d] ?? null; }, sfalma: (d, m) => assert.fail(`${d}: ${m}`) });
+  const doxeio = dom(), ui = eggrafaUI(doxeio, { pigi: eggrafaDedomena(ded) }), idi = idiotitesDedomena(ded);
+  const statika = () => vres(doxeio, 'v3-statika');
+  await ui.dixe(gid(1));
+  assert.equal(statika().length, 0);
+  await idi.pinakas(gid(2), '0');
+  assert.equal(statika().length, 0, 'άλλο στοιχείο, όχι αυτό της κάρτας');
+  for (const o of ['0', undefined]) { await idi.pinakas(gid(1), o); assert.equal(statika().length, 1, 'ποτέ διπλή'); }
+  assert.equal(doxeio.children[0], statika()[0]);
+  assert.match(keimeno(doxeio), /64 % του ορίου/);
+  assert.match(vres(statika()[0], 'a')[0].href, /ergo=dokimi/);
+  assert.deepEqual(zitiseis, ['index', 'orofoi/0'], 'τίποτα δεύτερη φορά');
+  await ui.dixe(gid(2));
+  await idi.pinakas(gid(2), '0');
+  assert.equal(statika().length, 0);
+  await ui.dixe(gid(1));
+  ui.katastrofi();
+  await idi.pinakas(gid(1), '0');
+  assert.equal(statika().length, 0, 'κάρτα που έκλεισε δεν ξαναγράφει');
+});

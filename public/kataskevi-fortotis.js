@@ -9,6 +9,7 @@ import { kelyfos } from './kelyfos.js';
 import { mnimi } from './mnimi-selidas.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
+import { dedomena3d } from './v3/dedomena3d.js';
 
 const $ = id => document.getElementById(id);
 const parametroi = () => new URLSearchParams(location.search);
@@ -35,7 +36,7 @@ async function fortose(db, xristis) {
   if (!idx?.orofoi?.length) return;
   document.body.dataset.provoli = 'kataskevi';   // πριν από τον προβολέα: ο καμβάς θέλει μέγεθος
   const { selidaKataskevis } = await import('./kataskevi.js');   // το three.js κατεβαίνει μόνο όταν υπάρχει μοντέλο
-  selidaKataskevis(document, { mnimi, idx, pigi: piges.pigi, search: location.search, hash: location.hash, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
+  selidaKataskevis(document, { mnimi, idx, pigi: piges.pigi, dedomena: dedomena3d({ fortosi: piges.dedomena3d }), search: location.search, hash: location.hash, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
 }
 
 function stiseKelyfos(auth, xristis) {

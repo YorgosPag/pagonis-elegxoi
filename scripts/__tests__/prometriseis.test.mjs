@@ -1,4 +1,4 @@
-// Προμετρήσεις (ADR-0041): ο έλεγχος του αρχείου, τι γράφει η σελίδα, το ανέβασμα (scripts/prometriseis.mjs) και οι κανόνες της βάσης.
+// Προμετρήσεις (ADR-0042): ο έλεγχος του αρχείου, τι γράφει η σελίδα, το ανέβασμα (scripts/prometriseis.mjs) και οι κανόνες της βάσης.
 // Φανταστικά δεδομένα (prometriseis_fantastika.mjs). Ψεύτικο firebase στο PATH, καμία σύνδεση.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
