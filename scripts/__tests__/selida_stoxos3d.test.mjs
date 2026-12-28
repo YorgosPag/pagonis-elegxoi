@@ -14,7 +14,7 @@ import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
-const KOLONA = '0Pgh2x0QQQQQQQQQQQQQQQ', SOLINAS = '1001BBBBBBBBBBBBBBBBBB', HM = 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ';
+const KOLONA = '0Pgh2x0'.padEnd(22, 'Q'), SOLINAS = '1001'.padEnd(22, 'B'), HM = 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ';
 const lathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 const query = (gid, thesi = null) => { const h = meThesi3d(ftiaxeSyndesmoStoixeiou(PROEPILOGI, [gid]), thesi); return h.slice(h.indexOf('?')); };
 /** Κόβει κάποιο επίπεδο της κάρτας γραφικών την επιλογή; */
