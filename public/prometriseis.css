@@ -1,0 +1,77 @@
+/* prometriseis.css — σελίδα «Προμετρήσεις» (λογική: prometriseis.js). Μόνο tokens και κλάσεις του koino.css: φωτεινό και σκοτεινό θέμα μαζί. */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:var(--fw-regular) var(--fs-sm)/1.45 var(--font)}
+#kelyfos{min-height:var(--kelyfos-ypsos)}
+#keno{display:none;margin:var(--sp-5) auto;padding:var(--sp-5);max-width:36em;text-align:center;font-size:var(--fs-body);color:var(--mute)}
+body[data-provoli=keno] #keno{display:block}
+body[data-provoli=keno] main{display:none}
+main{max-width:1600px;margin:0 auto;padding:var(--sp-3)}
+#ergaleia{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+#prometriseis{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4)}
+h1,h2,h3{margin:0;font:var(--fw-semibold) var(--fs-h2)/1.3 var(--font-head);overflow-wrap:anywhere}
+h3{font-size:var(--fs-body)}
+p{margin:var(--sp-1) 0;overflow-wrap:anywhere}
+summary{cursor:pointer}
+
+.pm-simansi,.pm-proeidopoiisi{margin:0;padding:var(--sp-3);border:1px solid currentColor;border-radius:var(--r-md);background:var(--wab);color:var(--wac)}
+.pm-proeidopoiisi{background:var(--fab);color:var(--fac)}
+.pm-epiloges,.pm-synergeio,.pm-piges{padding:var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
+.pm-synergeio{margin-bottom:var(--sp-2);padding-block:0}
+.pm-plithos,.pm-apotelesma,.pm-mikra,.pm-etiketa{color:var(--mute)}
+.pm-omada{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);margin-top:var(--sp-2)}
+.pm-etiketa{min-width:6em}
+.pm-synergeia{margin-top:var(--sp-2)}
+.pm-anazitisi{width:min(100%,26em);margin:var(--sp-3) var(--sp-2) 0 0}
+.pm-titlos{width:100%;min-height:44px;padding:var(--sp-2) 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pm-titlos::before{content:"\25B8";display:inline-block;width:1.2em}
+.pm-titlos[aria-expanded=true]::before{content:"\25BE"}
+.pm-titlos:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pm-plithos{font:var(--fw-regular) var(--fs-sm)/1.4 var(--font)}
+.pm-kryfo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pm-soma{padding-bottom:var(--sp-3)}
+
+.pm-pinakas{position:relative}
+.pm-pinakas[data-pykn] :is(th,td){height:auto;padding:var(--sp-1);vertical-align:top;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.pm-pinakas thead th{white-space:nowrap}
+.pm-pinakas[data-pykn] .pm-arithmos{text-align:right;font-variant-numeric:tabular-nums}
+.pm-pinakas .pm-ergasia th{padding-top:var(--sp-3);font-weight:var(--fw-semibold)}
+.pm-grammi th{font-weight:var(--fw-regular)}
+.pm-grammi small{display:block;font-size:var(--fs-xs);color:var(--mute)}
+.pm-paraggelia{font-weight:var(--fw-semibold)}
+.pm-paradoxes{margin:0;padding-left:var(--sp-4);color:var(--mute)}
+.pm-piges dl{margin:0}
+.pm-piges dl div{display:flex;flex-wrap:wrap;gap:0 var(--sp-2);padding:2px 0}
+.pm-piges dt{color:var(--mute)}
+.pm-piges dd{margin:0;min-width:0;overflow-wrap:anywhere}
+
+/* Στενή οθόνη: κάθε γραμμή γίνεται κάρτα (ADR-0021 §4)· η σελίδα δεν κυλά οριζόντια */
+@media screen and (max-width:900px){
+  .pm-pinakas,.pm-pinakas :is(tbody,tr,th,td){display:block}
+  .pm-pinakas thead{display:none}
+  .pm-pinakas tr{padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+  .pm-pinakas[data-pykn] :is(th,td){padding:2px 0;border:0}
+  .pm-pinakas[data-pykn] .pm-arithmos{text-align:left}
+  .pm-grammi th{font-size:var(--fs-body)}
+  .pm-pinakas td[data-etiketa]{display:grid;grid-template-columns:8em minmax(0,1fr);gap:0 var(--sp-2)}
+  .pm-pinakas td[data-etiketa]>*{grid-column:2;justify-self:start}
+  .pm-pinakas td[data-etiketa]::before{content:attr(data-etiketa);grid-row:1;color:var(--mute)}
+}
+
+/* Εκτύπωση: Α4 όρθιο, κάθε συνεργείο σε δική του σελίδα, για να δοθεί στο χέρι */
+@page{size:A4 portrait;margin:10mm}
+@media print{
+  html,body{background:var(--white)}
+  :root{color-scheme:light}
+  #eisodos,#kelyfos,#keno,#ergaleia,.pm-filtra,.pm-anazitisi,.pm-epiloges>.k-btn,.pm-piges,.v3-tip{display:none!important}
+  main{display:block;max-width:none;padding:0}
+  #prometriseis{display:block}
+  #prometriseis>*{margin-bottom:var(--sp-3)}
+  .pm-epiloges,.pm-synergeio{padding:0;border:0;background:none}
+  .pm-synergeio+.pm-synergeio{break-before:page}
+  .pm-pinakas{font-size:var(--fs-xs)}
+  .pm-pinakas thead{display:table-header-group}
+  .pm-pinakas tr,.pm-simansi{break-inside:avoid}
+  h2,.pm-ergasia{break-after:avoid}
+  .pm-simansi,.pm-proeidopoiisi,.k-sima{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
