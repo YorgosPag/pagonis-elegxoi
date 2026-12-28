@@ -19,10 +19,19 @@ export const KLADOS = 'main';
 /** Ίδιο όριο με το KLEIDARIA_MS του sygxronismos.mjs (το ελέγχει τεστ): πιο παλιά κλειδαριά = κόλλησε, αγνοείται. */
 export const KLEIDARIA_MS = 15 * 60_000;
 export const KATHE_MS = 15 * 60_000;
+/** Όταν ο γύρος βρήκε κλειδαριά (τρέχει ανέβασμα) δεν μετρά ως συγχρονισμός: ξαναδοκιμάζει μετά από τόσο, δηλαδή στον επόμενο γύρο του
+ *  bot. Αλλάζει με το `sygxronismos_kleidaria_s` (5–900) στο egkriseis_telegram.json. */
+export const META_KLEIDARIA_MS = 30_000;
+export const metaKleidariaApoRythmiseis = rythmiseis => {
+  const s = Number(rythmiseis?.sygxronismos_kleidaria_s);
+  return Number.isFinite(s) && s >= 5 && s <= 900 ? Math.round(s * 1000) : META_KLEIDARIA_MS;
+};
+/** Σε πόσο ξανατρέχει, από το αποτέλεσμα του sygxronise (null = σφάλμα). */
+export const diastimaMeta = (s, metaKleidaria = META_KLEIDARIA_MS) => (s?.apotelesma === 'kleidaria' ? metaKleidaria : KATHE_MS);
 
-/** Πότε τρέχει ο συγχρονισμός: αμέσως μετά από έγκριση, και αλλιώς αν πέρασαν 15' από τον τελευταίο (0 = ποτέ → τώρα). */
-export const prepeiSygxronismos = (apotelesmata, teleytaio, tora = Date.now()) =>
-  apotelesmata.includes('egkrithike') || tora - teleytaio >= KATHE_MS;
+/** Πότε τρέχει ο συγχρονισμός: αμέσως μετά από έγκριση, και αλλιώς αν πέρασε το διάστημα από τον τελευταίο (0 = ποτέ → τώρα). */
+export const prepeiSygxronismos = (apotelesmata, teleytaio, tora = Date.now(), diastima = KATHE_MS) =>
+  apotelesmata.includes('egkrithike') || tora - teleytaio >= diastima;
 
 /** Ήρθε νέος κώδικας των scripts; Τότε η διεργασία που τρέχει κρατά τον ΠΑΛΙΟ στη μνήμη και πρέπει να ξαναξεκινήσει. */
 export const xreiazetaiEpanekkinisi = allaxan => (allaxan || []).some(f => /^scripts\/[^/]+\.mjs$/.test(f));
