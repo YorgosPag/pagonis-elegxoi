@@ -9,6 +9,8 @@
 // fotismos.json / aerismos.json με το montela.mjs (ίδια λογική) στη βάση, /montela/<έργο>. Ποτέ στο Hosting.
 // Σχέδια άδειας (αν το έργο έχει "sxedia" στο config.json): sxedia_index.json + *.svg με το sxedia.mjs (ίδια λογική) στη
 // βάση, /sxedia/<έργο>. Αν ξεπεράσει το όριο χρόνου, το αν ανέβηκαν το κρίνει μια χωριστή επαλήθευση της βάσης (ADR-0040).
+// Πολλά φύλλα: το sxedia.mjs σταματά μόνο του πριν από το όριο («συνεχίζεται, 6 από 13 παρτίδες») και ο επόμενος γύρος συνεχίζει, χωρίς
+// τα 10' της αποτυχίας. Ως τότε η σελίδα (public/) δεν ανεβαίνει, όπως και σε αποτυχία των σχεδίων.
 // Δεδομένα 3D, οι ιδιότητες του IFC για τις κάρτες (αν το έργο έχει "dedomena3d" στο config.json): με το dedomena3d.mjs στη βάση,
 // /dedomena3d/<έργο>, αμέσως μετά το μοντέλο. Μοντέλο και δεδομένα από άλλο IFC: δεν ανεβαίνει κανένα (ADR-0042).
 // Το «άλλαξε;» κρίνεται τοπικά, με αποτυπώματα sha256 του τελευταίου επιτυχημένου ανεβάσματος (.katastasi/), χωρίς να
@@ -55,6 +57,7 @@ import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
 import { SIMA_XORIS_ARTHROSEIS } from './glb_arthroseis.mjs';
 import { SIMA_XORIS_KLASI } from './glb_klasi.mjs';
 import { SIMA_XORIS_MELETI } from './montela_etoimasia.mjs';
+import { KODIKOS_SYNEXEIAS, ORIO_ENV } from './synexeia.mjs';
 import { arxeiaYlikon } from './ylika_etoimasia.mjs';
 import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
@@ -279,13 +282,17 @@ const elixe = r => r.status === LIXI || r.error?.code === 'ETIMEDOUT';
 
 /** Τρέχει ένα από τα υπάρχοντα scripts (anevasma.mjs, viewer.mjs) και επιστρέφει την έξοδό του, ή πετά σφάλμα. */
 function script(onoma, ergo, ...epiloges) {
-  const ms = orio(ORIO_SCRIPT_MS), r = trexeMeOrio(process.execPath, [join(RIZA, 'scripts', onoma), ergo, ...epiloges], ms, { cwd: RIZA, encoding: 'utf8' });
+  const ms = orio(ORIO_SCRIPT_MS), r = trexeMeOrio(process.execPath, [join(RIZA, 'scripts', onoma), ergo, ...epiloges], ms, { cwd: RIZA, encoding: 'utf8', env: { ...process.env, [ORIO_ENV]: String(ms) } });
   if (elixe(r)) {   // χωρίς το stdout: ένα «✓» μέσα σε μήνυμα λάθους μπερδεύει. Αυτό που πρόλαβε να πει μένει στο ιστορικό
     if (r.stdout?.trim()) log(`${onoma}, ως τη λήξη χρόνου: ${r.stdout.trim()}`);
     const fylakas = (r.stderr || '').trim().split('\n').at(-1);
     throw Object.assign(new Error(`${onoma}: ξεπέρασε το όριο χρόνου (${Math.round(ms / 1000)}'')${fylakas ? ` · ${fylakas}` : ''}`), { lixi: true });
   }
   const exodos = `${r.stdout || ''}${r.stderr || ''}`.trim();
+  if (r.status === KODIKOS_SYNEXEIAS) {   // όχι σφάλμα: ό,τι γράφτηκε έχει επαληθευτεί, μένουν κι άλλα
+    log(exodos);
+    throw Object.assign(new Error(`${onoma}: ${exodos.split('\n').at(-1)}`), { synexizetai: exodos.split('\n').at(-1) });
+  }
   // ή κόπηκε μια κλήση του firebase μέσα στο script (koina.mjs)
   if (r.status !== 0 && /ΛΗΞΗ ΧΡΟΝΟΥ|ETIMEDOUT/.test(r.stderr || '')) throw Object.assign(new Error(`${onoma}: ξεπέρασε το όριο χρόνου · ${r.stderr.trim().split('\n').filter(Boolean).join(' / ')}`), { lixi: true });
   if (r.status !== 0) throw new Error(`${onoma}: ${exodos || `απέτυχε (κωδικός ${r.status ?? '—'}${r.signal ? `, σήμα ${r.signal}` : ''})`}`);
@@ -326,6 +333,7 @@ function anafora(fakelos, ergo, k) {
     ...(k.sxedia ? [`Αποτύπωμα σχεδίων άδειας: ${k.sxedia.slice(0, 16)}`] : []),
     ...(k.katopsi_montelou ? [`Κάτοψη μοντέλου: ${k.katopsi_montelou}`] : []),
     ...(k.public_n ? [`Αποτύπωμα αρχείων σελίδας (public/): ${k.public_n} αρχεία, ${(k.index || '—').slice(0, 16)}`] : []),
+    ...(k.synexizetai ? [`Σε εξέλιξη: ${k.synexizetai}`] : []),
     k.sfalma ? `ΣΦΑΛΜΑ ${k.sfalma_ora}: ${k.sfalma}` : 'Σφάλμα: κανένα',
   ];
   // γράφεται μόνο όταν διαφέρει: έτσι διορθώνεται και ένα παλιό μήνυμα που έμεινε (π.χ. από χαλασμένο .katastasi), χωρίς
@@ -351,12 +359,12 @@ function grapseSfalma(k, e) {
   k.sfalma_ms = Date.now();
   return true;
 }
-function svise(k) { for (const a of ['sfalma', 'sfalma_ora', 'sfalma_ms', 'apotyxia']) delete k[a]; }
+function svise(k) { for (const a of ['sfalma', 'sfalma_ora', 'sfalma_ms', 'apotyxia', 'synexizetai']) delete k[a]; }
 
 /** Ένα αποτύπωμα για ΟΛΑ όσα μετρά το έργο: «ίδια αρχεία με την αποτυχία;» */
 const synolo = a => sha(JSON.stringify([a.dedomena, a.html, a.meletes, a.meleti_html, a.montela, a.sxedia, a.selida, a.vivliothiki, ...(a.dedomena3d ? [a.dedomena3d] : [])]));
 
-/** Ένα έργο: επιστρέφει τι ανέβηκε ([] = τίποτα), null αν τα αρχεία αλλάζουν ακόμη, ή 'xana' αν τα ίδια αρχεία απέτυχαν
+/** Ένα έργο: επιστρέφει τι ανέβηκε ([] = τίποτα· αν μένουν κι άλλα, το λέει το synexizetai της κατάστασης), null αν τα αρχεία αλλάζουν ακόμη, ή 'xana' αν τα ίδια αρχεία απέτυχαν
  *  πριν από λιγότερο από 10' (το σφάλμα μένει γραμμένο).
  *  Ό,τι κι αν πάει στραβά (από την πρώτη ανάγνωση ως το deploy), γράφεται στην κατάσταση και στο αρχείο κατάστασης. */
 function ergo(id, meSelida) {
@@ -416,7 +424,7 @@ function ergo(id, meSelida) {
       && a.sxedia === (k.sxedia ?? null) && a.dedomena3d === (k.dedomena3d ?? null)
       && (!meSelida || selidaIdia());
     if (idia()) {
-      if (k.sfalma) {                              // το παλιό σφάλμα λύθηκε
+      if (k.sfalma || k.synexizetai) {             // το παλιό σφάλμα λύθηκε, ή τα αρχεία γύρισαν σε ό,τι είναι ήδη ανεβασμένο
         svise(k); allaxe = true;
         if (eidop.svise(k)) anakoinose(eidop.minymaAnakampsis());
       }
@@ -457,6 +465,7 @@ function ergo(id, meSelida) {
     if (a.sxedia && a.sxedia !== k.sxedia) script('sxedia.mjs', id, '--elegxos-vasis');   // και απέναντι στη βάση: μήπως χάνονται λεπτομέρειες
 
     const ti = [];
+    let synexizetai = null;   // σχέδια που δεν χώρεσαν σε αυτόν τον γύρο
     if (a.dedomena !== k.dedomena) {
       log(`[${id}] ανέβασμα δεδομένων…`);
       const exodosAnevasmatos = script('anevasma.mjs', id);
@@ -524,14 +533,19 @@ function ergo(id, meSelida) {
     if (a.sxedia !== (k.sxedia ?? null)) {
       if (a.sxedia) {   // χωρίς "sxedia" στο config.json δεν σβήνεται τίποτα από τη βάση
         log(`[${id}] ανέβασμα σχεδίων άδειας…`);
-        log(anevaseMeEpalithefsi('sxedia.mjs', id));
-        const meta = metra();
-        if (meta.sxedia !== a.sxedia) throw new Error('τα σχέδια άδειας άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
-        ti.push('σχέδια άδειας');
+        try { log(anevaseMeEpalithefsi('sxedia.mjs', id)); } catch (e) {
+          if (!e.synexizetai) throw e;
+          synexizetai = `σχέδια άδειας, ${e.synexizetai}`;
+        }
+        if (!synexizetai) {
+          const meta = metra();
+          if (meta.sxedia !== a.sxedia) throw new Error('τα σχέδια άδειας άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
+          ti.push('σχέδια άδειας');
+        }
       }
-      k.sxedia = a.sxedia;
+      if (!synexizetai) k.sxedia = a.sxedia;
     }
-    if (meSelida && !selidaIdia()) {
+    if (!synexizetai && meSelida && !selidaIdia()) {
       const aities = aitiesSelidas();
       const ti_ekane = [];
       if (a.vivliothiki !== a.vivliothiki_public) {
@@ -576,11 +590,13 @@ function ergo(id, meSelida) {
       k.kathysterisi_s = Math.round((Date.now() - a.neotero) / 1000);   // εγγραφή τελευταίου αρχείου → ανεβασμένο και επαληθευμένο
     }
     svise(k);
-    if (eidop.svise(k)) anakoinose(eidop.minymaAnakampsis());   // (αν ανέβηκε και σελίδα, το «λειτουργεί ξανά» μπήκε ήδη στο μήνυμά της)
+    if (synexizetai) k.synexizetai = synexizetai;
+    else if (eidop.svise(k)) anakoinose(eidop.minymaAnakampsis());   // (αν ανέβηκε και σελίδα, το «λειτουργεί ξανά» μπήκε ήδη στο μήνυμά της)
     return ti;
   } catch (e) {
     const neo = grapseSfalma(k, e);
     if (neo && eidop.grapseSfalma(k, keimenoSfalmatos(e))) anakoinose(eidop.minymaApotyxias(keimenoSfalmatos(e)));
+    delete k.synexizetai;
     if (apotypoma) k.apotyxia = { apotypoma, ms: Date.now() };
     allaxe = neo || apotypoma !== null;
     e.siopi = !allaxe;
@@ -690,9 +706,10 @@ function gyros() {
   let lathos = 0;
   for (const id of Object.keys(conf.erga)) {
     try {
-      const ti = ergo(id, id === selida);
+      const ti = ergo(id, id === selida), synexizetai = Array.isArray(ti) && katastasi(id).synexizetai;
       if (ti === null) console.log(`[${id}] τα αρχεία αλλάζουν ακόμη· ${TORA ? 'πάτα ξανά το κουμπί σε λίγο' : 'επόμενος γύρος σε 1 λεπτό'}.`);
       else if (ti === 'xana') console.log(`[${id}] ίδια αρχεία με την τελευταία αποτυχία· νέα δοκιμή κάθε 10 λεπτά, ή αμέσως με νέα αλλαγή ή με το κουμπί.`);
+      else if (synexizetai) log(`… [${id}] ${ti.length ? `ανέβηκαν: ${ti.join(' + ')} · ` : ''}${synexizetai}. Συνεχίζει μόνο του στον επόμενο γύρο (σε 1').`);
       else if (ti.length) log(`✓ [${id}] ανέβηκαν: ${ti.join(' + ')} (${ora()}), ${katastasi(id).kathysterisi_s}'' μετά την τελευταία αλλαγή. Η σελίδα δείχνει πλέον την ίδια έκδοση με τα αρχεία.`);
       else if (TORA) console.log(`✓ [${id}] τίποτα νέο: η σελίδα είναι ήδη ενημερωμένη (τελευταίο ανέβασμα: ${katastasi(id).teleytaio_ok || 'πριν από την εγκατάσταση'}).`);
     } catch (e) {

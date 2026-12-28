@@ -1,6 +1,7 @@
 // «3D Κατασκευής» (3D-ΚΑΤ-01, ADR-0038): κτίρια, όροφοι και τι κρατά ο προβολέας από το κοινό μοντέλο. Καθαρή λογική, χωρίς DOM.
 import './pinakas_sxedion.js';
 import { einaiDiakosmitiko, paketoDiakosmitikon } from './kataskevi-diakosmitika.js';
+import { OLOI, epilegmenoiOrofoi, timiOrofon } from './kataskevi-orofoi.js';
 import { einaiFeron, einaiSkyrodema } from './v3/feron_stoixeio.js';
 import { idioKtirio, kanonikopoiisi, monadikaKtiria } from './v3/idio_ktirio.js';
 import { KATASKEVI, euretirioSelidas } from './v3/selides_3d.js';
@@ -16,7 +17,7 @@ export const EMFANISEIS = Object.freeze({
 });
 
 /** Η τιμή του ?orofos= για όλους τους ορόφους μαζί. */
-export const OLA = 'ola';
+export const OLA = OLOI;
 
 /** Με τι στηρίζεται το καλούπι: το ekdoxi του πακέτου στο ευρετήριο → ετικέτα. Το πρώτο είναι η προεπιλογή, και ό,τι δεν το γράφει. */
 export const STIRIXEIS = Object.freeze({ lataki: 'Ξύλινα λατάκια', metallika: 'Μεταλλικά' });
@@ -110,11 +111,11 @@ export function orofoiKataskevis(e) {
 }
 
 /**
- * Με ποιο κτίριο ανοίγει: το ζητούμενο, αλλιώς το πρώτο που έχει καλούπι (στον όροφο που ζητά η διεύθυνση, αν ζητά), αλλιώς το πρώτο με
+ * Με ποιο κτίριο ανοίγει: το ζητούμενο, αλλιώς το πρώτο που έχει καλούπι (σε όροφο που ζητά η διεύθυνση, αν ζητά), αλλιώς το πρώτο με
  * καλούπι σε όποιον όροφο, αλλιώς το πρώτο.
  */
 export function arxikoKtirio(idx, zitoumeno, orofos = null) {
-  const ktiria = ktiriaModelou(idx), exei = id => k => orofoiKataskevis(euretirioKtiriou(idx, k)).some(o => o.kaloupi && (id == null || o.id === id));
+  const ktiria = ktiriaModelou(idx), exei = id => k => orofoiKataskevis(euretirioKtiriou(idx, k)).some(o => o.kaloupi && (id == null || String(id).split(',').includes(o.id)));
   return ktiria.find(k => idioKtirio(k, zitoumeno)) ?? ktiria.find(exei(orofos)) ?? ktiria.find(exei(null)) ?? ktiria[0] ?? null;
 }
 
@@ -128,9 +129,9 @@ export function xromaKataskevis(e) {
   return omada === FERON || !e.yliko || einaiSkyrodema(e.yliko) ? ylika.skyr.gemisma : e.yliko_rgb ?? null;
 }
 
-/** Το κουτί όλου του κτιρίου για την κάμερα: κάτοψη από τα καλούπια του, αν έχει (ο φέρων μπορεί να είναι και των δύο κτιρίων), ύψος από όλους. */
-export function koutiKtiriou(e) {
-  const me = new Set(orofoiKataskevis(e).filter(o => o.kaloupi).map(o => o.id)), orofoi = new Set(orofoiKataskevis(e).map(o => o.id));
+/** Το κουτί των ορόφων ids του κτιρίου, ή όλων, για την κάμερα: κάτοψη από τα καλούπια του, αν έχει (ο φέρων μπορεί να είναι και των δύο κτιρίων), ύψος από όλους. */
+export function koutiKtiriou(e, ids = null) {
+  const tou = orofoiKataskevis(e).filter(o => !ids || ids.includes(o.id)), me = new Set(tou.filter(o => o.kaloupi).map(o => o.id)), orofoi = new Set(tou.map(o => o.id));
   const l = e.orofoi.filter(o => o.bbox && orofoi.has(String(o.id))), olo = enosi(l.map(o => o.bbox)), k = enosi(l.filter(o => me.has(String(o.id))).map(o => o.bbox));
   return k ? [k[0], olo[1], k[2], k[3], olo[4], k[5]] : olo;
 }
@@ -139,5 +140,5 @@ export function koutiKtiriou(e) {
 const MIKRA = /_(ΜΑΔΕΡΙΑ_ΣΦΗΝΕΣ|ΚΛΕΙΔΙΑ_ΝΤΙΖΕΣ|ΔΕΣΙΜΟ)(_|$)/;
 export const mikraEpipeda = e => Object.keys(e.layers ?? {}).filter(ly => omadaEpipedou(ly) === KALOUPIA && MIKRA.test(ly));
 
-/** Με ποιον όροφο ανοίγει: όλους αν ζητήθηκαν, αλλιώς τον ζητούμενο, αλλιώς τον πρώτο που έχει καλούπι, αλλιώς τον πρώτο. */
-export const arxikosOrofos = (orofoi, zitoumenos) => (zitoumenos === OLA && orofoi.length > 1 ? OLA : (orofoi.find(o => o.id === zitoumenos) ?? orofoi.find(o => o.kaloupi) ?? orofoi[0])?.id ?? null);
+/** Με ποιους ορόφους ανοίγει: όσους ζητήθηκαν και υπάρχουν, αλλιώς τον πρώτο που έχει καλούπι, αλλιώς τον πρώτο. */
+export const arxikosOrofos = (orofoi, zitoumenos) => timiOrofon(orofoi, epilegmenoiOrofoi(orofoi, zitoumenos)) ?? (orofoi.find(o => o.kaloupi) ?? orofoi[0])?.id ?? null;

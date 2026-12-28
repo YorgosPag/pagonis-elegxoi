@@ -34,9 +34,21 @@ export const OMADES = Object.freeze([
   Object.freeze({ id: 'P', gramma: 'Ζ', onoma: 'Στάθμευση', uniformat: 'G20', uniclass: '', epipeda: Object.freeze([]) }),
   Object.freeze({ id: 'F', gramma: 'Η', onoma: 'Περίφραξη', uniformat: 'G20', uniclass: '', epipeda: Object.freeze(['ΠΕΡΙΦΡΑΞΗ']) }),
   // ΟΜΑΔ-08: προσωρινά έργα, στήνονται πριν από τον φέροντα και φεύγουν· Uniclass 2015, Ss_20.
-  Object.freeze({ id: 'K', gramma: 'Θ', onoma: 'Καλούπια', uniformat: '', uniclass: 'Ss_20', epipeda: Object.freeze([]) }),
+  Object.freeze({ id: 'K', gramma: 'Θ', onoma: 'Καλούπια', uniformat: '', uniclass: 'Ss_20', epipeda: Object.freeze([]),
+    // ergasies: οι ομάδες της σελίδας «3D Κατασκευής» με τα λόγια του μπετατζή, είδη του prothemata_epipedon.js (omades_kataskevis.js)
+    ergasies: Object.freeze([
+      { id: 'K-stirigmata', onoma: 'Στηρίγματα', eikonidio: 'separator-vertical', eidi: ['ΣΤΗΡΙΓΜΑΤΑ_ΠΛΑΚΑΣ', 'ΣΤΗΡΙΓΜΑΤΑ_ΔΟΚΑΡΙΟΥ', 'ΠΑΤΟΒΙΔΕΣ', 'ΔΟΚΑΡΙΑ_ΠΑΝΩ_ΑΠΟ_ΚΕΝΟ'] },
+      { id: 'K-xyla', onoma: 'Ξύλα', eikonidio: 'line', eidi: ['ΚΥΡΙΑ_ΞΥΛΑ', 'ΔΕΥΤΕΡΑ_ΞΥΛΑ', 'ΕΓΚΑΡΣΙΑ_ΔΟΚΑΡΙΟΥ'] },
+      { id: 'K-plakaz', onoma: 'Πλακάζ', eikonidio: 'rectangle', eidi: ['ΠΛΑΚΑΖ', 'ΠΛΑΙΝΑ_ΚΡΕΜΑΣΗ_ΑΚΡΗΣ'] },
+      { id: 'K-dokaria', onoma: 'Καλούπι δοκαριών', eikonidio: 'separator-horizontal', eidi: ['ΠΑΤΟΣ_ΠΛΑΙΝΑ_ΔΟΚΑΡΙΟΥ', 'ΣΦΙΓΚΤΗΡΕΣ_ΔΟΚΑΡΙΟΥ'] },
+      { id: 'K-kolones', onoma: 'Καλούπι κολονών και τοιχίων', eikonidio: 'wall', eidi: ['ΚΟΛΟΝΕΣ', 'ΤΟΙΧΙΑ'] },
+      { id: 'K-antirides', onoma: 'Αντηρίδες και ντίζες', eikonidio: 'trending-up', eidi: ['ΑΝΤΗΡΙΔΕΣ', 'ΑΝΤΗΡΙΔΕΣ_ΕΛΞΗΣ_ΘΛΙΨΗΣ', 'ΚΛΕΙΔΙΑ_ΝΤΙΖΕΣ'] },
+      { id: 'K-desimo', onoma: 'Δέσιμο και σφήνες', eikonidio: 'grid-3x3', eidi: ['ΔΕΣΙΜΟ', 'ΧΙΑΣΤΙ', 'ΜΑΔΕΡΙΑ_ΣΦΗΝΕΣ'] },
+      { id: 'K-na-oristei', onoma: 'Να οριστεί', eikonidio: 'box', eidi: ['ΝΑ_ΟΡΙΣΤΕΙ'] },
+    ].map(Object.freeze)) }),
   // Διακοσμητικά των όψεων με τις στρώσεις τους (ADR-0028)· τα διακοσμητικά των εσωτερικών μένουν στο Γ. UniFormat II, B20 Exterior Enclosure.
-  Object.freeze({ id: 'M', gramma: 'Ι', onoma: 'Διακοσμητικά όψεων', uniformat: 'B20', uniclass: '', epipeda: Object.freeze([]) }),
+  Object.freeze({ id: 'M', gramma: 'Ι', onoma: 'Διακοσμητικά όψεων', uniformat: 'B20', uniclass: '', epipeda: Object.freeze([]),
+    ergasies: Object.freeze([Object.freeze({ id: 'M', onoma: 'Διακοσμητικά όψεων', eikonidio: 'texture', eidi: ['ΣΚΕΛΕΤΟΣ', 'ΔΟΚΑΡΑΚΙΑ_ΠΡΟΤΑΣΗ', 'ΑΓΚΥΡΙΑ', 'ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ', 'ΣΟΒΑΣ'] })]) }),
   // 3D-ΜΕΣΑ-01: οι χώροι (IfcSpace) από το χωριστό GLB των χώρων (xoroi3d.js)· Uniclass 2015 πίνακας SL (Spaces / locations).
   Object.freeze({ id: 'X', gramma: 'Χ', onoma: 'Χώροι', uniformat: '', uniclass: 'SL',
     epipeda: Object.freeze(['ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', 'ΧΩΡΟΙ_ΕΞΩΣΤΩΝ', 'ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ', 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']) }),

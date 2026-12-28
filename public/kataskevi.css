@@ -22,8 +22,18 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 @media (pointer:coarse){#ypsos :is(input,button){min-height:var(--touch);min-width:var(--touch)}#ypsos input[type=text]{font-size:var(--fs-body)}}
 .kt-simansi,#simeioma{margin:0;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-md);background:var(--wab);color:var(--wac)}
 #mesa{flex:1 1 auto;min-height:320px;display:flex;gap:var(--sp-2)}
+#epipeda{flex:0 0 280px;min-width:0;overflow:auto;scroll-padding-top:80px;padding:var(--sp-2);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg)}
+#epipeda[hidden]{display:none}
+#epipeda .ly{display:flex;flex-direction:column;gap:var(--sp-1)}
+#epipeda .ly button{display:flex;align-items:center;width:100%;padding:var(--sp-1) var(--sp-2);border:1px solid var(--mute);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;line-height:1.2;text-align:left;cursor:pointer}
+#epipeda .ly button[aria-pressed=false]{background:transparent;border-color:var(--line);color:var(--mute)}
+#epipeda .ly button[aria-pressed=mixed]{border-style:dashed}
+#epipeda .ly button:focus-visible{outline:3px solid var(--focus);outline-offset:-1px}
+#epipeda .sw{flex:none;width:12px;height:12px;border-radius:var(--r-sm)}
+#epipeda [aria-pressed=false] .sw{opacity:.35}
 #ylika{flex:0 1 520px;min-width:0;overflow:auto;padding:var(--sp-2) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
 #ylika[hidden],#ylika label[hidden],.yl-minima[hidden]{display:none}
+#ylika h2{margin:0 0 var(--sp-2);font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head)}
 .yl-filtra{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .yl-filtra label{display:flex;flex-direction:column;gap:2px;max-width:100%;color:var(--mute)}
 .yl-filtra select{max-width:100%}
@@ -32,17 +42,24 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 .yl-soma h3{margin:var(--sp-3) 0 0;font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head)}
 .yl-soma p{margin:var(--sp-1) 0;color:var(--mute)}
 .yl-soma caption{padding:var(--sp-2) 0 var(--sp-1);text-align:left;font-weight:var(--fw-semibold)}
-.yl-soma td{height:auto;padding:var(--sp-2);vertical-align:top;overflow-wrap:anywhere}
+.yl-soma td{height:auto;padding:var(--sp-1) var(--sp-2);vertical-align:top}
+.yl-soma td:first-child{overflow-wrap:anywhere}
+.yl-soma td:last-child{white-space:nowrap}
 .yl-soma th{height:auto;padding:var(--sp-1) var(--sp-2)}
+.yl-soma th:first-child{width:45%}
+.yl-analysi{display:flex;flex-wrap:wrap;column-gap:var(--sp-3)}
+.yl-analysi details[open]{flex-basis:100%}
 .yl-soma small{display:block;color:var(--mute)}
 .yl-soma summary{color:var(--mute);cursor:pointer}
-@media (max-width:900px){#mesa{flex-direction:column}#ylika{flex:0 1 45%}}
-@media (pointer:coarse){#ylika :is(select,button,summary){min-height:var(--touch)}}
+@media (max-width:900px){#mesa{flex-direction:column}#epipeda{flex:0 1 45%}#ylika{flex:0 1 45%}}
+@media (pointer:coarse){#ylika :is(select,button,summary),#epipeda #epipeda-lista button{min-height:var(--touch)}}
 #skini{position:relative;min-width:0;flex:1 1 auto;min-height:320px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper)}
 #v3{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 #v3:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 #palia{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
 #minima{position:absolute;left:50%;top:var(--sp-3);z-index:2;transform:translateX(-50%);margin:0;padding:var(--sp-3);max-width:90%;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md)}
+#proodos{position:absolute;left:0;top:0;z-index:2;width:100%;height:4px;accent-color:var(--sky)}
+#eisodos-proodos{width:min(260px,60vw);accent-color:var(--sky)}
 #stoixeio{flex:none;max-height:30vh;overflow:auto;padding:var(--sp-2) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
 #stoixeio h2{margin:0;font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head);overflow-wrap:anywhere}
 #stoixeio p{margin:var(--sp-1) 0}
