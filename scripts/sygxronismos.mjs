@@ -13,6 +13,7 @@
 // τα 10' της αποτυχίας. Ως τότε η σελίδα (public/) δεν ανεβαίνει, όπως και σε αποτυχία των σχεδίων.
 // Δεδομένα 3D, οι ιδιότητες του IFC για τις κάρτες (αν το έργο έχει "dedomena3d" στο config.json): με το dedomena3d.mjs στη βάση,
 // /dedomena3d/<έργο>, αμέσως μετά το μοντέλο. Μοντέλο και δεδομένα από άλλο IFC: δεν ανεβαίνει κανένα (ADR-0042).
+// Πρόχειρο 3D (αν το έργο έχει "proxeiro" με "energo": true): στο τέλος του γύρου, με το proxeiro.mjs, στο /montela/<έργο>/proxeiro (ADR-0044).
 // Το «άλλαξε;» κρίνεται τοπικά, με αποτυπώματα sha256 του τελευταίου επιτυχημένου ανεβάσματος (.katastasi/), χωρίς να
 // διαβάζεται η βάση: αλλιώς σε κάθε γύρο θα κατέβαιναν ~3 MB και θα πλησιάζαμε το μηνιαίο όριο του Spark.
 // Αποτέλεσμα: .katastasi/istoriko.log και, για να το βλέπει και το Claude, _ANEVASMA_KATASTASI.txt στον φάκελο του έργου.
@@ -43,7 +44,7 @@ import {
 } from 'node:fs';
 import { basename, join } from 'node:path';
 import {
-  ORIO_FIREBASE_MS, RIZA, arxeiaFosAera, arxeiaMontelou, arxeiaSxedion, fakelosErgou, fakelosMeleton, fakelosMontelon, fakelosSxedion, firebase, glbArthroseisErgou, glbKlasiErgou,
+  INDEX_MONTELOU, ORIO_FIREBASE_MS, RIZA, arxeiaFosAera, arxeiaMontelou, arxeiaSxedion, fakelosErgou, fakelosMeleton, fakelosMontelon, fakelosSxedion, firebase, glbArthroseisErgou, glbKlasiErgou,
   katopsiMontelouErgou, listaMeleton,
 } from './koina.mjs';
 import { meProairetika } from '../public/arxeia.js';
@@ -57,6 +58,8 @@ import { SIMA_ASYMFONIAS } from './ekdosi_mia_pigi.mjs';
 import { SIMA_XORIS_ARTHROSEIS } from './glb_arthroseis.mjs';
 import { SIMA_XORIS_KLASI } from './glb_klasi.mjs';
 import { SIMA_XORIS_MELETI } from './montela_etoimasia.mjs';
+import { gyrosProxeirou } from './proxeiro_gyros.mjs';
+import { proxeiroErgou } from './proxeiro_rythmiseis.mjs';
 import { KODIKOS_SYNEXEIAS, ORIO_ENV } from './synexeia.mjs';
 import { arxeiaXromaton } from './xromata_opseon_etoimasia.mjs';
 import { arxeiaYlikon } from './ylika_etoimasia.mjs';
@@ -296,7 +299,7 @@ function script(onoma, ergo, ...epiloges) {
   }
   // ή κόπηκε μια κλήση του firebase μέσα στο script (koina.mjs)
   if (r.status !== 0 && /ΛΗΞΗ ΧΡΟΝΟΥ|ETIMEDOUT/.test(r.stderr || '')) throw Object.assign(new Error(`${onoma}: ξεπέρασε το όριο χρόνου · ${r.stderr.trim().split('\n').filter(Boolean).join(' / ')}`), { lixi: true });
-  if (r.status !== 0) throw new Error(`${onoma}: ${exodos || `απέτυχε (κωδικός ${r.status ?? '—'}${r.signal ? `, σήμα ${r.signal}` : ''})`}`);
+  if (r.status !== 0) throw Object.assign(new Error(`${onoma}: ${exodos || `απέτυχε (κωδικός ${r.status ?? '—'}${r.signal ? `, σήμα ${r.signal}` : ''})`}`), { kodikos: r.status });
   return exodos;
 }
 
@@ -717,6 +720,13 @@ function gyros() {
       lathos++;
       if (!e.siopi) log(`✗ [${id}] ${katastasi(id).sfalma || e.message}`);
     }
+  }
+  // τελευταίο: το πρόχειρο κρίνεται πάνω στην έκδοση που μόλις ανέβηκε, και δεν την καθυστερεί (ADR-0044)
+  for (const id of Object.keys(conf.erga)) {
+    try {
+      const fMontelon = fakelosMontelon(id);
+      if (fMontelon) gyrosProxeirou({ id, r: proxeiroErgou(id), indexMontelou: join(fMontelon, INDEX_MONTELOU), fakelosKatastasis: KAT, script: () => script('proxeiro.mjs', id), log });
+    } catch (e) { log(`⚠ [${id}] πρόχειρο 3D: ${e.message}`); }
   }
   return lathos ? 1 : 0;
 }

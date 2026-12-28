@@ -21,28 +21,19 @@
 // προσωρινό φάκελο· ανεβαίνουν τα εμπλουτισμένα GLB και το index τους. Αποτυχία → τα GLB όπως είναι, με προειδοποίηση.
 // ΑΝΕΒ-ΑΡΘ-01: με "glb_arthroseis" (μαζί με το "glb_klasi") ακολουθεί το glb-arthroseis (glb_arthroseis.mjs). Υποχώρηση ένα
 // βήμα τη φορά: αρθρώσεις → glb-klasi → αρχικά GLB.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { anevaseDiafora } from './diafora_montelou.mjs';
 import { minymaStadiou } from './glb_arthroseis.mjs';
 import { ktiriaIfc } from './ifc_ktiria.mjs';
-import { INDEX_MONTELOU, RIZA, fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
+import { INDEX_MONTELOU, RIZA, fakelosMontelon, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
 import { KLEIDI_FOS_AERA } from '../public/v3/fos_aeras.js';
 import { EKSTRA_GLB, KLEIDI_ANAFORAS, elegxeOrio, etoimase, etoimaseFosAera } from './montela_etoimasia.mjs';
 import { emploutiseMeMnimi } from './mnimi_emploutismou.mjs';
+import { vasiErgou } from './vasi_montelou.mjs';
 import { ARXEIO_XROMATON, etoimaseXromata } from './xromata_opseon_etoimasia.mjs';
 import { etoimaseYlika } from './ylika_etoimasia.mjs';
 
-/** Η βάση του έργου για το anevaseDiafora, με αρχεία στον προσωρινό φάκελο f. */
-function vasiErgou(ergo, f) {
-  const riza = `/montela/${ergo}`, pano = join(f, 'pano.json'), kato = join(f, 'kato.json');
-  const fere = (d, ...epiloges) => { firebase(['database:get', `${riza}/${d}`, ...epiloges, '--output', kato]); return JSON.parse(readFileSync(kato, 'utf8')); };
-  const grapse = (entoli, d, timi) => { writeFileSync(pano, JSON.stringify(timi), 'utf8'); firebase([entoli, d, pano, '--force']); };
-  return {
-    diavase: d => fere(d), kleidia: d => Object.keys(fere(d, '--shallow') ?? {}),
-    orise: (d, timi) => grapse('database:set', `${riza}/${d}`, timi), enimerose: allages => grapse('database:update', riza, allages),
-  };
-}
 const mb = n => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
 kyrio(([ergo, epilogi]) => {

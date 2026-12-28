@@ -16,10 +16,17 @@ function anoixe(kleidi, keimeno) {
   if (x && x.sha !== s) throw new Error(`${kleidi}: το sha256 δεν είναι του περιεχομένου`);
   return { s, periexomeno, json };
 }
-const kommati = ({ s, periexomeno, json }) => JSON.stringify({ sha: s, gz: gzipSync(periexomeno, { level: 9 }).toString('base64'), ...(json ? { json: 1 } : {}) });
+/** { s, periexomeno, json } → το κείμενο ενός κομματιού στη βάση. */
+export const kommati = ({ s, periexomeno, json }) => JSON.stringify({ sha: s, gz: gzipSync(periexomeno, { level: 9 }).toString('base64'), ...(json ? { json: 1 } : {}) });
 /** Το sha256 ενός κομματιού της βάσης, μόνο αν το περιεχόμενό του είναι ακέραιο. */
 export function shaKommatiou(keimeno) {
-  try { const x = JSON.parse(keimeno); return hash(gunzipSync(Buffer.from(x.gz, 'base64'))) === x.sha ? x.sha : null; } catch { return null; }
+  try { return anoixeKommati(keimeno).s; } catch { return null; }
+}
+/** Κείμενο ενός κομματιού → { s, periexomeno }· σφάλμα αν δεν είναι ακέραιο. */
+export function anoixeKommati(keimeno) {
+  const x = JSON.parse(keimeno), periexomeno = gunzipSync(Buffer.from(x.gz, 'base64')), s = hash(periexomeno);
+  if (s !== x.sha) throw new Error('κομμάτι του μοντέλου στη βάση με λάθος sha256');
+  return { s, periexomeno };
 }
 
 /**

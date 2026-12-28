@@ -73,7 +73,7 @@ export const JSON_PUBLIC = Object.freeze({
 export const ANOTATO_XEIROPOIITON_JSON = 0;
 /** Τα μόνα script που γράφουν κλάδο του IFC (ανεβάζουν με sha256 της πηγής). */
 export const GRAFEIS_IFC = Object.freeze({
-  montela: ['scripts/montela.mjs'],
+  montela: ['scripts/vasi_montelou.mjs'],
   dedomena3d: ['scripts/dedomena3d.mjs'],
 });
 /** Script που ΜΟΝΟ διαβάζουν κλάδο του IFC (δηλωμένοι αναγνώστες: δεν γράφουν ποτέ, ο κανόνας των γραφέων μένει ίδιος). */
@@ -235,11 +235,19 @@ test('ADR-0002: κάθε .json του public έχει κατηγορία, και
     `χειροποίητα .json: ${xeiropoiita.join(', ')}· νέα λειτουργία δεν διαβάζει χειροποίητο αρχείο, το όριο μόνο μειώνεται`);
 });
 
+/** Ο κλάδος του μοντέλου έχει έναν κοινό γραφέα. Ποιο script τον καλεί, και σε ποιο αρχείο μπαίνει το sha256: το πλήρες μοντέλο και το πρόχειρο (απόφαση στο ADR-0044). */
+const KALOUN_GRAFEA_MONTELOU = Object.freeze({ 'scripts/montela.mjs': 'scripts/montela.mjs', 'scripts/proxeiro.mjs': 'scripts/proxeiro_paketo.mjs' });
+
 test('ADR-0002: στους κλάδους του IFC γράφουν μόνο τα script που ανεβάζουν με sha256 της πηγής', () => {
   const arxeia = kodikas();
   for (const [riza, lista] of Object.entries(GRAFEIS_IFC)) {
     assert.deepEqual(grafeis(arxeia, riza), [...lista].sort(), `${riza}: νέος γραφέας θέλει απόφαση`);
-    for (const a of lista) {
+    const kaloun = riza === 'montela' ? Object.values(KALOUN_GRAFEA_MONTELOU) : lista;
+    if (kaloun !== lista) {
+      const pragmatika = Object.keys(arxeia).filter(a => !a.includes('__tests__') && !lista.includes(a) && lexeisArxeiou(a, arxeia[a]).symvoloseires.some(x => /(^|\/)vasi_montelou\.mjs$/.test(x)));
+      assert.deepEqual(pragmatika.sort(), Object.keys(KALOUN_GRAFEA_MONTELOU), 'νέο script που γράφει στο μοντέλο θέλει απόφαση');
+    }
+    for (const a of kaloun) {
       const { kodikas: k, symvoloseires } = lexeisArxeiou(a, arxeia[a]);
       assert.ok([k, ...symvoloseires].some(x => /\bsha256?\b/.test(x)), `${a}: δεν βάζει sha256`);
     }
