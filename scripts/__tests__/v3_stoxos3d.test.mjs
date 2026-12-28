@@ -171,11 +171,16 @@ test('χωρίς θέση, ή με θέση μακριά από το στοιχ�
 
 test('το σημάδι ζωγραφίζεται χωρίς τα επίπεδα της τομής, και τα αφήνει όπως τα βρήκε', () => {
   const { ctx, s, vale } = neo(SKELOS); vale({ orizontia: true, ypsos: 1 });
-  const klisi = [], epipeda = [1], rr = { clippingPlanes: epipeda, autoClear: true, render(skini) { klisi.push([this.clippingPlanes.length, this.autoClear, skini.children.length]); } };
-  const sxediase = () => { klisi.length = 0; for (const f of ctx.metaSxediasi) f(rr); return klisi.filter(k => k[2] === 25); };
+  let telefteo = null;
+  const klisi = [], epipeda = [1], rr = { clippingPlanes: epipeda, autoClear: true, render(skini) { klisi.push([this.clippingPlanes.length, this.autoClear, skini.children.length]); telefteo = skini; } };
+  const sxediase = () => { klisi.length = 0; for (const f of ctx.metaSxediasi) f(rr); return klisi.filter(k => k[2] === 3); };
   assert.equal(sxediase().length, 0, 'χωρίς στόχο δεν κοστίζει τίποτα');
   s.deixe([1, 3, 1, 1.3, 4, 1.2]);
-  assert.deepEqual(sxediase(), [[0, false, 25]]);   // γέμισμα και 12 ακμές επί δύο: φωτοστέφανο και γραμμή
+  assert.deepEqual(sxediase(), [[0, false, 3]]);   // γέμισμα, φωτοστέφανο, γραμμή
+  const [gemisma, , grammi] = telefteo.children;
+  for (const o of [gemisma, grammi]) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; kontaSe([...b.min.toArray(), ...b.max.toArray()].map(v => +v.toFixed(5)), s.simadi); }
+  assert.deepEqual([gemisma.geometry.index.count, grammi.geometry.index.count], [36, 12 * 36], 'ένα κουτί, και μία ράβδος για κάθε ακμή του');
+  assert.ok(grammi.material.uniforms.paxos.value > 0);
   assert.equal(rr.clippingPlanes, epipeda);
   assert.equal(rr.autoClear, true);
 });
