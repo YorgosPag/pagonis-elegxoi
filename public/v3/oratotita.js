@@ -15,18 +15,29 @@ export function oratotita(ctx) {
   // ΕΔΑΦ-01: επίπεδα με αρχική κατάσταση ανά όροφο (synodeutika.js), ώσπου να τα αλλάξει ο χρήστης.
   // epiloges: επίπεδο → ορατό (true / false), ή null όταν άλλαξε μόνο ένα μέρος του (στοιχείο ή ένας όροφος): μένει όπως είναι
   const arx = arxikaEpipeda(ctx.r?.arxikaEpipeda ?? { ...ARXIKA_EPIPEDA, ...ctx.idx?.arxika_epipeda }), epiloges = new Map();
-  const kleistoApoArxi = ly => arx.exei(ly) && arx.kleisto(ly, ctx.oratoiOrofoi?.() ?? ctx.oratoi());   // όχι τα οκνά: αυτά ρωτούν εδώ αν χρειάζονται
+  const kleistoApoArxi = (ly, tora = null) => arx.exei(ly) && arx.kleisto(ly, tora ?? ctx.oratoiOrofoi?.() ?? ctx.oratoi());   // όχι τα οκνά: αυτά ρωτούν εδώ αν χρειάζονται
   /** Κλειστό τώρα: η επιλογή του χρήστη, αλλιώς η αρχική κατάσταση· null = μην το αγγίξεις. */
-  const kleistoTora = ly => { const e = epiloges.get(ly); return e === undefined ? kleistoApoArxi(ly) : e === null ? null : !e; };
+  const kleistoTora = (ly, tora) => { const e = epiloges.get(ly); return e === undefined ? kleistoApoArxi(ly, tora) : e === null ? null : !e; };
   let kanonasOpsis = null;     // όψη που άνοιξε (BCF): {dv, ex, orofoi} για όσους από τους orofoi φορτώσουν μετά (3D-ΔΕΝΤΡΟ-01)
 
   /** Τα στοιχεία ενός κόμβου: {orofos, id} στοιχείο · {orofos, ly} επίπεδο ορόφου · {orofos} · {ly} σε όλους · {} όλα. */
   const eggrafes = () => [...ctx.FL.values(), ...(ctx.xena?.values() ?? [])];   // ΜΕΛ-ΕΠΙΛ-02: και οι στρώσεις της μελέτης
+  /** Επίπεδο → θέσεις στοιχείων μιας εγγραφής, μία φορά: το μενού ρωτά για κάθε επίπεδο χωριστά, και κάθε φορά περνούσαν όλα τα στοιχεία. */
+  const anaEpipedo = new WeakMap();
+  function theseis(r, ly) {
+    let e = anaEpipedo.get(r);
+    if (e?.feats !== r.feats || e.n !== r.feats.length) {
+      e = { feats: r.feats, n: r.feats.length, m: new Map() };
+      r.feats.forEach((s, i) => { const l = epipedoStoixeiou(s); if (e.m.has(l)) e.m.get(l).push(i); else e.m.set(l, [i]); });
+      anaEpipedo.set(r, e);
+    }
+    return e.m.get(ly) ?? [];
+  }
   function kathe({ orofos = null, ly = null, id = null }, f) {
     for (const r of eggrafes()) {
       if (!r.kat || (orofos != null && r.id !== String(orofos))) continue;
       if (id != null) { if (r.feats[id]) f(r, id, r.feats[id]); continue; }   // ένα στοιχείο: χωρίς σάρωση του ορόφου
-      r.feats.forEach((s, i) => { if (ly == null || epipedoStoixeiou(s) === ly) f(r, i, s); });
+      if (ly == null) r.feats.forEach((s, i) => f(r, i, s)); else for (const i of theseis(r, ly)) f(r, i, r.feats[i]);
     }
   }
 
@@ -181,8 +192,8 @@ export function oratotita(ctx) {
     efarmogi();
   });
 
-  /** Ανοιχτό επίπεδο κατά την επιλογή του χρήστη ή την αρχική κατάσταση, και πριν κατέβει το πακέτο του. */
-  const anoixto = ly => !neoiKryfoi && !kleista.has(ly) && !kleistoTora(ly);
+  /** Ανοιχτό επίπεδο κατά την επιλογή του χρήστη ή την αρχική κατάσταση, και πριν κατέβει το πακέτο του. tora: ctx.oratoiOrofoi(), αν ο καλών το έχει ήδη. */
+  const anoixto = (ly, tora) => !neoiKryfoi && !kleista.has(ly) && !kleistoTora(ly, tora);
 
   return { efarmogi, vale, monoAuto, arxika, anoixto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
 }
