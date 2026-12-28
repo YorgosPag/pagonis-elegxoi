@@ -106,8 +106,9 @@ export function etoimaseFosAera(fakelos) {
 /**
  * `fosAera` = το fosAera του etoimaseFosAera (από τον αρχικό φάκελο: τα στάδια glb-klasi έχουν μόνο τα GLB). `ktiria` = Map(GlobalId →
  * κτίριο) από το IFC (ifc_ktiria.mjs): κάθε όροφος του ευρετηρίου παίρνει το ktiria των στοιχείων του (3D-ΚΑΤ-01).
+ * `ylika` = τα υλικά του ylika_etoimasia.mjs (3D-ΚΑΤ-05)· το ευρετήριο γράφει μόνο ότι υπάρχουν, με το αποτύπωμά τους.
  */
-export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria = null } = {}) {
+export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria = null, ylika = null } = {}) {
   let index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, '');
   let ix;
   try { ix = JSON.parse(index); } catch (e) { throw new Error(`${INDEX_MONTELOU}: μη έγκυρο JSON (${e.message})`); }
@@ -116,7 +117,7 @@ export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria
   const glb = new Set(arxeiaMontelou(fakelos).filter(a => a !== INDEX_MONTELOU));
   const orofoi = ix.orofoi.map(o => {
     const id = String(o?.id ?? '');
-    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || id === KLEIDI_PIGIS || id === KLEIDI_FOS_AERA || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
+    if (!OROFOS.test(id) || id === 'index' || id === KLEIDI_ANAFORAS || id === KLEIDI_PIGIS || id === KLEIDI_FOS_AERA || id.startsWith('ylika_') || EKSTRA_GLB.includes(id)) throw new Error(`${INDEX_MONTELOU}: μη έγκυρος όροφος «${id}»`);
     const arxeio = `montelo_3d_${id}.glb`;
     if (!glb.delete(arxeio)) throw new Error(`λείπει το ${arxeio} (όροφος του ${INDEX_MONTELOU})`);
     const bytes = readFileSync(join(fakelos, arxeio));
@@ -139,7 +140,8 @@ export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria
 
   const meKtiria = orofoi.some(o => o.ktiria);
   if (meKtiria) index = JSON.stringify(ix = { ...ix, orofoi: ix.orofoi.map((o, i) => (orofoi[i].ktiria ? { ...o, ktiria: orofoi[i].ktiria } : o)) });
-  if (fosAera) index = JSON.stringify({ ...ix, [KLEIDI_FOS_AERA]: { sha256: fosAera.sha, meletes: fosAera.meletes, xoroi: fosAera.xoroi } });
+  if (fosAera) index = JSON.stringify(ix = { ...ix, [KLEIDI_FOS_AERA]: { sha256: fosAera.sha, meletes: fosAera.meletes, xoroi: fosAera.xoroi } });
+  if (ylika) index = JSON.stringify(ix = { ...ix, ylika: { sha256: ylika.sha, arxeia: ylika.arxeia } });
   const ekdosiFosAera = fosAera ? elegxosEkdosisFosAera(fosAera.dedomena, ix) : null;
 
   const dedomena = {
@@ -149,6 +151,7 @@ export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria
     ...(anafora ? { [KLEIDI_ANAFORAS]: anafora.keimeno } : {}),
     ...(ix.pigi ? { [KLEIDI_PIGIS]: JSON.stringify(ix.pigi) } : {}),
     ...(fosAera ? { [KLEIDI_FOS_AERA]: fosAera.json } : {}),
+    ...ylika?.dedomena,
   };
   return { index: { arxeio: INDEX_MONTELOU, bytes: elegxeOrio(INDEX_MONTELOU, index) }, orofoi, xoroi, domatia, ekstra, anafora, fosAera, ekdosiFosAera, dedomena };
 }
