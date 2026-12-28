@@ -10,6 +10,15 @@ test('αθροιστής: κλήσεις ανά όνομα, μόνο μέσα σ
   assert.deepEqual(a.metaxy(300, 400), []);
 });
 
+test('αθροιστής: μεγάλη κλήση στα όρια δύο καρέ μετρά στο καθένα μόνο με το κομμάτι της', () => {
+  const a = athroistis(50);
+  a.vale('JSON.parse', 90, 4700);   // τελειώνει στο 4790
+  a.vale('offsetHeight', 4790, 4000);
+  assert.deepEqual(a.metaxy(0, 100), [['JSON.parse', 10, 1]]);
+  assert.deepEqual(a.metaxy(100, 4790), [['JSON.parse', 4690, 1]]);
+  assert.deepEqual(a.metaxy(4790, 9000), [['offsetHeight', 4000, 1]]);
+});
+
 test('αναφορά: μικρά καρέ και μικρές κλήσεις δεν γράφονται, από τη διεύθυνση μένει μόνο το όνομα του αρχείου', () => {
   const a = athroistis(50); a.vale('innerHTML (γράψιμο) #g', 1000, 800); a.vale('μικρή', 1000, 2);
   const kare = [{ startTime: 0, duration: 100 }, { startTime: 1000, duration: 1500, renderStart: 2000, styleAndLayoutStart: 2100,

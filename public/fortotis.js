@@ -173,10 +173,10 @@ function parousia(db, xristis) {
 }
 
 /** Μετά την εκκίνηση: το ευρετήριο του μοντέλου εμφανίζει το κουμπί «Προβολή». Αποτυχία εδώ δεν πειράζει τους ελέγχους. */
-async function fortose3d(db) {
+async function fortose3d(evretirio) {
   let d;
   try {
-    d = await pigesMontelou({ db, ref, get, ergo }).index();
+    d = await evretirio;
   } catch (e) {
     console.warn('Το μοντέλο 3D δεν φορτώθηκε:', e?.message || e);
     return;
@@ -190,10 +190,18 @@ async function fortose3d(db) {
 async function fortose(db, xristis) {
   deixe('Φόρτωση δεδομένων…');
   let apotelesma;
+  // όσα δεν εξαρτώνται από τα δεδομένα ζητούνται μαζί τους, όχι μετά από αυτά· η βάση απαντά με τη σειρά, άρα δεν τα καθυστερούν
+  const dedomena = get(ref(db, `erga/${ergo}`)), mitroo = diavaseMitroo(db), evretirio = pigesMontelou({ db, ref, get, ergo }).index();
+  for (const x of [mitroo, evretirio]) x.catch(() => {});   // αν πέσουν τα δεδομένα δεν τα περιμένει κανείς· αλλιώς το σφάλμα το χειρίζεται όποιος τα περιμένει
+  import('./proetoimasia_3d.js').then(m => m.proetoimase(location.search)).catch(() => {});
   try {
-    apotelesma = await get(ref(db, `erga/${ergo}`));
+    apotelesma = await dedomena;
   } catch (e) {
-    if (arneitai(e)) import('./mnimi_paketon.js').then(m => m.svise(ergo));
+    if (arneitai(e)) {
+      // και ξανά όταν τελειώσει το ευρετήριο: ζητήθηκε μαζί με τα δεδομένα, και αν ήρθε πρόλαβε να γραφτεί μετά το πρώτο σβήσιμο
+      const svise = () => import('./mnimi_paketon.js').then(m => m.svise(ergo)).catch(() => {});
+      svise(); evretirio.then(svise, svise);
+    }
     deixe(arneitai(e) ? `Δεν έχεις πρόσβαση (${xristis.email}).` : 'Η φόρτωση απέτυχε. Δοκίμασε ανανέωση της σελίδας.', { mporeiExodo: true });
     return;
   }
@@ -206,7 +214,7 @@ async function fortose(db, xristis) {
     orise3d(db);
     oriseVorra(db);
     oriseThemata(db, xristis);
-    const E = await xekina(apotelesma.val(), xristis, await diavaseMitroo(db));
+    const E = await xekina(apotelesma.val(), xristis, await mitroo);
     try { episkepsi(db, xristis, E?.ekdosi?.v); } catch (e) { console.warn('«Είδε την έκδοση»:', e?.message || e); }
     try { parousia(db, xristis); } catch (e) { console.warn('«Συνδεδεμένος τώρα»:', e?.message || e); }
   } catch (e) {
@@ -214,7 +222,7 @@ async function fortose(db, xristis) {
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });
     return;
   }
-  fortose3d(db).catch(e => console.warn('Το μοντέλο 3D δεν άνοιξε:', e?.message || e));
+  fortose3d(evretirio).catch(e => console.warn('Το μοντέλο 3D δεν άνοιξε:', e?.message || e));
 }
 
 async function arxi() {

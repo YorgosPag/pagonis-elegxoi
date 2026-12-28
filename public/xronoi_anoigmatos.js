@@ -7,8 +7,10 @@ const KADOS_MS = 50;   // οι μικρές κλήσεις αθροίζοντα�
 /** Αθροιστής: κάθε κλήση (όνομα, αρχή, διάρκεια) σε κάδους χρόνου. */
 export function athroistis(kados = KADOS_MS) {
   const kadoi = new Map();   // κάδος → Map(όνομα → [ms, κλήσεις])
+  const megales = [];        // όσες κρατούν πάνω από έναν κάδο, μία μία: στο κάθε διάστημα μετρά μόνο το κομμάτι τους που πέφτει μέσα
   return {
     vale(onoma, arxi, ms) {
+      if (ms >= kados) { megales.push([onoma, arxi, ms]); return; }
       const k = Math.floor(arxi / kados); let m = kadoi.get(k); if (!m) kadoi.set(k, m = new Map());
       const x = m.get(onoma); if (x) { x[0] += ms; x[1]++; } else m.set(onoma, [ms, 1]);
     },
@@ -16,6 +18,7 @@ export function athroistis(kados = KADOS_MS) {
     metaxy(apo, eos) {
       const s = new Map();
       for (const [k, m] of kadoi) if ((k + 1) * kados > apo && k * kados < eos) for (const [o, [ms, n]] of m) { const x = s.get(o) || [0, 0]; s.set(o, [x[0] + ms, x[1] + n]); }
+      for (const [o, arxi, ms] of megales) { const k = Math.min(eos, arxi + ms) - Math.max(apo, arxi); if (k > 0) { const x = s.get(o) || [0, 0]; s.set(o, [x[0] + k, x[1] + 1]); } }
       return [...s].map(([o, [ms, n]]) => [o, ms, n]).sort((a, b) => b[1] - a[1]);
     },
   };
@@ -67,6 +70,9 @@ export function xronoiAnoigmatos(w = window) {
     return [`Χρόνοι ανοίγματος έως ${s1(p.now())} s · πυρήνες ${w.navigator.hardwareConcurrency} · στοιχεία σελίδας ${el.length}, από αυτά σε SVG ${svg}`,
       ...[...stadia].sort((a, b) => a[1] - b[1]).map(([o, t]) => `${s1(t)} s: στάδιο ${o}`), ...anafora(kare, athr)].join('\n');
   };
+  // κρυφή καρτέλα: ο browser της δίνει τη χαμηλότερη προτεραιότητα και κανένα καρέ, άρα οι χρόνοι της δεν συγκρίνονται
+  const oratotita = () => { stadia.push([d.hidden ? 'η καρτέλα είναι ΚΡΥΦΗ, οι χρόνοι δεν συγκρίνονται' : 'η καρτέλα φαίνεται', p.now()]); };
+  oratotita(); d.addEventListener('visibilitychange', () => { oratotita(); grapse(); });
   let xronos = 0;
   const grapse = () => { xronos ||= w.setTimeout(() => { xronos = 0; pre.textContent = keimeno(); }, 2000); };   // όχι σε κάθε καρέ: η ίδια η γραφή είναι δουλειά
   try { new w.PerformanceObserver(l => { const n = l.getEntries().filter(x => x.duration >= 300); if (n.length) { kare.push(...n); grapse(); } }).observe({ type: 'long-animation-frame', buffered: true }); } catch { stadia.push(['ο browser δεν δίνει Long Animation Frames', p.now()]); }
