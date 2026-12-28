@@ -82,7 +82,7 @@ export function epilogeasPoiotitas(ctx) {
   // χωρίς εξήγηση, το κτίριο χωρίς γραμμές μοιάζει με λάθος
   const simeiosi = egg.createElement('span');
   simeiosi.className = 'v3-poiotita-simeiosi';
-  simeiosi.setAttribute('role', 'status');
+  simeiosi.setAttribute('aria-live', 'polite');   // όχι role=status: η γραμμή επιλογής έχει ήδη τη δική της ένδειξη
   const grapse = x => { simeiosi.textContent = x ? 'χωρίς γραμμές για ταχύτητα' : ''; simeiosi.hidden = !x; };
   ctx.ev.on('xorisGrammesPoiotitas', grapse);
   grapse(ctx.poiotita3d.xorisGrammes);
