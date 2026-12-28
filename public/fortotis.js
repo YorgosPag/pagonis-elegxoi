@@ -28,7 +28,12 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
   exodosOthonis.hidden = !mporeiExodo;
 }
 
-function xekina(dedomena, xristis, mitroo = new Map()) {
+/** Ανάσα ανάμεσα στα βήματα: κάθε βήμα γίνεται δική του εργασία, και η σελίδα απαντά στον χρήστη ενδιάμεσα. */
+const anasa = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r)));
+let xronoi = null;   // μόνο με ?xronoi=1 (xronoi_anoigmatos.js)
+
+async function xekina(dedomena, xristis, mitroo = new Map()) {
+  await anasa();   // έξω από το μήνυμα της βάσης
   const E = JSON.parse(dedomena.ergo);
   const X = window.ELEGXOI;
   // μενού λογαριασμού του κελύφους: μόνο όνομα + email, πριν από την εκκίνηση. ΟΜΑΔΑ-01: το όνομα από το
@@ -44,10 +49,14 @@ function xekina(dedomena, xristis, mitroo = new Map()) {
     const keimeno = diavase(dedomena, kleidi);
     if (typeof keimeno !== 'string') throw new Error(`Λείπει από τη βάση: ${arxeio}`);
     X[synartisi](JSON.parse(keimeno));
+    await anasa();
   }
+  xronoi?.stadio('τα δεδομένα διαβάστηκαν');
   othoni.hidden = true;
   exodos.hidden = false;
   X.trexe();
+  xronoi?.stadio('η σελίδα στήθηκε');
+  await anasa();
   // ΕΙΚ-01: κοινή γραμμή εργαλείων (εικονίδια, tooltip, συντομεύσεις, παλέτα Ctrl+K) πάνω στα υπάρχοντα κουμπιά· σφάλμα της δεν σταματά τη σελίδα.
   Promise.all([import('./v3/grammi_ergaleion.js'), import('./mnimi-selidas.js')]).then(([m, s]) => m.grammiErgaleion(document, { mnimi: s.mnimi }), e => console.warn('γραμμή εργαλείων:', e));
   // κινητό: το πάνελ του 3D ανοίγει κάτω από την οθόνη. Το module έρχεται με το πάτημα: τίποτα του 3D δεν φορτώνει πριν ζητηθεί
@@ -174,6 +183,7 @@ async function fortose3d(db) {
   }
   if (!d) return;
   const X3 = window.ELEGXOI3D;
+  xronoi?.stadio('ήρθε το ευρετήριο 3D');
   if (typeof X3.index === 'function') X3.index(d); else X3.idx = d;
 }
 
@@ -186,6 +196,7 @@ async function fortose(db, xristis) {
     deixe(arneitai(e) ? `Δεν έχεις πρόσβαση (${xristis.email}).` : 'Η φόρτωση απέτυχε. Δοκίμασε ανανέωση της σελίδας.', { mporeiExodo: true });
     return;
   }
+  xronoi?.stadio('ήρθαν τα δεδομένα');
   if (!apotelesma.exists()) {
     deixe('Δεν υπάρχουν ακόμη δεδομένα για αυτό το έργο.', { mporeiExodo: true });
     return;
@@ -194,7 +205,7 @@ async function fortose(db, xristis) {
     orise3d(db);
     oriseVorra(db);
     oriseThemata(db, xristis);
-    const E = xekina(apotelesma.val(), xristis, await diavaseMitroo(db));
+    const E = await xekina(apotelesma.val(), xristis, await diavaseMitroo(db));
     try { episkepsi(db, xristis, E?.ekdosi?.v); } catch (e) { console.warn('«Είδε την έκδοση»:', e?.message || e); }
     try { parousia(db, xristis); } catch (e) { console.warn('«Συνδεδεμένος τώρα»:', e?.message || e); }
   } catch (e) {
@@ -207,6 +218,7 @@ async function fortose(db, xristis) {
 
 async function arxi() {
   if (!ERGO_ID.test(ergo)) { deixe('Μη έγκυρο όνομα έργου στον σύνδεσμο.'); return; }
+  if (new URLSearchParams(location.search).get('xronoi') === '1') xronoi = (await import('./xronoi_anoigmatos.js')).xronoiAnoigmatos();
   const apantisi = await fetch('/__/firebase/init.json');
   if (!apantisi.ok) throw new Error(`init.json ${apantisi.status}`);
   const app = initializeApp(await apantisi.json());
