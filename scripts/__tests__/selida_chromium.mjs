@@ -75,8 +75,8 @@ async function server(publicRiza, vasi, allagi) {
   return { url: `http://127.0.0.1:${s.address().port}`, zitithikan, kleise: () => { s.closeAllConnections(); s.close(); } };
 }
 
-/** Ανοίγει τη σελίδα. Επιστρέφει { trexe, perimene, klik, stathero, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
-export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', poiotita = 'kanoniki', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
+/** Ανοίγει τη σελίδα. prin(cdp): ό,τι πρέπει να ξεκινήσει πριν από τη φόρτωσή της (π.χ. μέτρηση). Επιστρέφει { trexe, perimene, klik, stathero, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
+export async function anoixeSelida({ publicRiza, vasi, allagi, prin = async () => {}, query = '', poiotita = 'kanoniki', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
   const chromium = vresChromium();
   if (!chromium) throw new Error('δεν βρέθηκε Chromium (CHROME_BIN)');
   const srv = await server(publicRiza, vasi, allagi);
@@ -213,6 +213,7 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, query = '', poiot
 
     // «Ποιότητα 3D»: τα γραφικά λογισμικού του CI θα άνοιγαν στην ελαφριά, χωρίς ακμές. Τα τεστ βλέπουν ό,τι ένας κανονικός υπολογιστής· null = δεν ορίζεται
     if (poiotita) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('v3-poiotita', localStorage.getItem('v3-poiotita') ?? '${JSON.stringify({ epilogi: poiotita })}'); } catch {}` });
+    await prin(cdp);
     await cdp('Page.navigate', { url: `${srv.url}/index.html${query}` });
     await perimene(`document.getElementById('eisodos')?.hidden`, 'η σελίδα φόρτωσε τα δεδομένα');
     return { trexe, perimene, klik, klikSe, stathero, pliktro, eikona, konsola, zitithikan: srv.zitithikan, cdp, kleise };

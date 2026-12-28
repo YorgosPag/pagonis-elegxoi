@@ -1,5 +1,7 @@
 // 3D-ΕΛΑΦ-03 (ADR-0036) στην αληθινή σελίδα, σε Chromium: το άνοιγμα του 3D με συνθετικό κτίριο 8.000 στοιχείων, με τον παλιό τρόπο (όλα
-// στο νήμα της σελίδας) και με τον νέο (worker). Μετρά πόσο παγώνει η σελίδα (Long Tasks API) και πότε φαίνεται το κτίριο. Ελέγχει ότι οι
+// στο νήμα της σελίδας) και με τον νέο (worker). Μετρά πόση δουλειά κάνει το νήμα της σελίδας ως την ηρεμία, σε εκτελέσεις κώδικα και όχι σε
+// ms: τα διπλανά τεστ του CI παίρνουν πυρήνες, και το ρολόι χρεώνει την αναμονή σε όποιο άνοιγμα πέσει. Οι χρόνοι (πάγωμα από το Long Tasks
+// API, πότε φαίνεται το κτίριο) γράφονται στην αναφορά, για ανάγνωση. Ελέγχει ότι οι
 // ακμές ήρθαν πράγματι από τον worker, ίδιες, και ότι το αντίγραφο τομής γίνεται στην πρώτη τομή.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -50,16 +52,28 @@ function megaloKtirio() {
 }
 const lathi = s => s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k));
 
+// V8 precise block coverage: πόσες φορές έτρεξε κάθε συνάρτηση και κάθε τμήμα της, από την αρχή της φόρτωσης. Ο worker έχει δική του μηχανή και
+// δεν μετρά εδώ. Ίδιο άνοιγμα, ίδιος αριθμός, με όσο φόρτο κι αν έχει ο υπολογιστής.
+const metra = async cdp => { await cdp('Profiler.enable'); await cdp('Profiler.startPreciseCoverage', { callCount: true, detailed: true }); };
+async function douleiaSelidas(cdp) {
+  const ana = {};
+  for (const { url, functions } of (await cdp('Profiler.takePreciseCoverage')).result) for (const f of functions) for (const { count } of f.ranges) { const a = url.split('/').pop() || 'σελίδα'; ana[a] = (ana[a] || 0) + count; }
+  await cdp('Profiler.stopPreciseCoverage');
+  return { ola: Object.values(ana).reduce((a, b) => a + b, 0), prota: Object.entries(ana).sort((a, b) => b[1] - a[1]).slice(0, 5) };
+}
+
 async function anoigma(palio) {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: megaloKtirio(), query: '?provoli=3d', allagi: allagi(palio) });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: megaloKtirio(), query: '?provoli=3d', allagi: allagi(palio), prin: metra });
   try {
     await s.perimene(`window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`);
     await s.trexe('return __v3.omalaEtoima();'); await iremia3D(s);
+    const douleia = await douleiaSelidas(s.cdp);
     const r = await s.trexe(`const FL = [...__v3.eswteriko.FL.values()], m = __makria.map(x => x[1]);
       const apotypoma = async g => { const d = []; for (const n of Object.keys(g.attributes).sort()) d.push(n + [...new Uint8Array(await crypto.subtle.digest('SHA-256', g.attributes[n].array.slice()))].join()); return d.join(); };
       return { ergatis: window.__ergatis || 0, akmes: FL.map(r => r.akmes?.geometry.attributes.fid.count / 2), idies: await Promise.all(FL.map(r => apotypoma(r.akmes.geometry))),
         antigrafo: FL.map(r => !!r.gemisma), synolo: m.reduce((a, b) => a + b, 0), megisto: Math.max(0, ...m),
         makria: __makria, kare: __kare.slice(), oloi: (__kare.find(k => k[1] >= 96000) || [0])[0] };`);
+    r.douleia = douleia;
     // πρώτη τομή: τώρα φτιάχνεται το αντίγραφο
     r.tomi = await s.trexe(`const t0 = performance.now(); __v3.tomi.katheti('x'); return [Math.round(performance.now() - t0), __v3.eswteriko.renderer.clippingPlanes.length, [...__v3.eswteriko.FL.values()].map(r => r.gemisma?.kommenaOla.size ?? 0)];`);
     r.lathi = lathi(s);
@@ -67,16 +81,18 @@ async function anoigma(palio) {
   } finally { await s.kleise(); }
 }
 
-test('άνοιγμα του 3D: πριν και μετά, ίδιες ακμές, λιγότερο πάγωμα', EPILOGES, async t => {
+test('άνοιγμα του 3D: πριν και μετά, ίδιες ακμές, λιγότερη δουλειά στο νήμα της σελίδας', EPILOGES, async t => {
   const prin = await anoigma(true), meta = await anoigma(false);
   const p = r => `πάγωμα σύνολο ${r.synolo} ms, μεγαλύτερο ${r.megisto} ms, πρώτη τομή ${r.tomi[0]} ms, όλο το κτίριο στην οθόνη στα ${r.oloi} ms, καρέ ${r.kare.length}`;
   t.diagnostic(`πριν: ${p(prin)}`); t.diagnostic(`μετά: ${p(meta)}`);
   for (const [o, r] of [['πριν', prin], ['μετά', meta]]) t.diagnostic(`${o}: καρέ [ώρα, τρίγωνα, ms, βήματα, WebGL] ${JSON.stringify(r.kare)} · μακριές εργασίες [ώρα, ms] ${JSON.stringify(r.makria)}`);
+  for (const [o, { douleia: d }] of [['πριν', prin], ['μετά', meta]]) t.diagnostic(`${o}: δουλειά ${d.ola} εκτελέσεις · ${d.prota.map(x => x.join(' ')).join(' · ')}`);
   assert.equal(prin.ergatis, 0); assert.ok(meta.ergatis >= 2, `ο worker δούλεψε: ${meta.ergatis}`);
   assert.ok(meta.akmes.every(n => n > 10_000), `${meta.akmes}`); assert.deepEqual(meta.akmes, prin.akmes);
   assert.deepEqual(meta.idies, prin.idies, 'ίδιες ακμές, bit προς bit');
   assert.deepEqual(prin.antigrafo, [true, true]); assert.deepEqual(meta.antigrafo, [false, false], 'κανένα αντίγραφο τομής στο άνοιγμα');
   assert.deepEqual(meta.tomi.slice(1), prin.tomi.slice(1), 'ίδια τομή'); assert.ok(meta.tomi[1] >= 1 && meta.tomi[2].every(n => n > 0), JSON.stringify(meta.tomi));
-  assert.ok(meta.synolo < prin.synolo * 0.8, `${meta.synolo} < ${prin.synolo}`);
+  assert.ok(prin.douleia.ola > 10_000_000, `η μέτρηση έπιασε τον παλιό τρόπο: ${prin.douleia.ola}`);
+  assert.ok(meta.douleia.ola < prin.douleia.ola * 0.8, `${meta.douleia.ola} < 80% του ${prin.douleia.ola}`);
   assert.deepEqual(meta.lathi, []); assert.deepEqual(prin.lathi, []);
 });
