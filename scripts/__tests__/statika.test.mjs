@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { filtraApo, filtrarismena, meFiltra, timesFiltron } from '../../public/filtra.js';
 import { elegxosMontelou } from '../../public/leptomereies-simansi.js';
 import { AGNOSTO, ENTOLES_STATIKON, aities, dysmenesteros, keimenoDysmenesterou, filtraStatikon, fyllaOplismou, koinaStoixeia, selidaStatikon, syndesmos3d, timiPros } from '../../public/statika.js';
-import { EIDI, ELEGXOI, KATASTASEIS, ORIO_JSON, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, leipoun, metrisi, perilipsi } from '../../public/statika-koina.js';
+import { EIDI, ELEGXOI, KATASTASEIS, ORIO_JSON, PIGES_ELEGXOU, SEIRA, SIMANSI, diavaseStatika, katastasiMelous, lathiSximatos, leipoun, metrisi, perilipsi } from '../../public/statika-koina.js';
 import { EIKONIDIA } from '../../public/v3/eikonidia/sprite.js';
 import { MITROO } from '../../public/v3/mitroo_entolon.js';
 import { etoimase, idia } from '../statika.mjs';
@@ -90,6 +90,41 @@ test('κατάσταση: σε κάθε είδος, κάθε υποχρεωτι�
     assert.equal(k([...elegxoi, { kodikos: 'velos_diaxoristikon', timi: 9, orio: null }]), 'entaxei', 'προαιρετικός έλεγχος χωρίς όριο δεν αλλάζει την κατάσταση');
   }
   assert.equal(katastasiMelous({ eidos: 'plaka', elegxoi: [{ kodikos: 'temnousa', timi: 0.5, orio: 1 }, { kodikos: 'velos_ld', timi: 0.5, orio: 1 }], minymata: [] }, []), 'entaxei', 'για το βέλος αρκεί ένας από τους δύο');
+});
+
+// Δική μας πράξη δίπλα στον ίδιο έλεγχο του προγράμματος
+const praxi = (kodikos, timi, orio, alla = {}) => ({ kodikos, timi, orio, monada: 'λόγος', syndyasmos: null, katastasi: timi > orio ? 'ektos' : 'entaxei', paradoxi: 'Φανταστική παραδοχή', pigi: 'diki_mas_praxi', ...alla });
+const mePraxi = (...l) => me(r => { const m = M(r, 'T1.Κ92.0'); m.elegxoi.push(...l); if (l.some(e => e.katastasi === 'ektos')) m.katastasi = 'ektos'; });
+
+test('δική μας πράξη: το μέλος παίρνει τη χειρότερη κατάσταση, και η πηγή γράφεται δίπλα στην τιμή', () => {
+  const arxika = M(fantastiko(), 'T1.Κ92.0');
+  assert.equal(arxika.katastasi, 'entaxei');
+  for (const k of ['kampsi', 'velos', 'temnousa_strepsi']) {
+    const r = diavaseStatika(JSON.stringify(mePraxi(praxi(k, 1.5, 1)))), m = M(r, 'T1.Κ92.0');
+    assert.equal(keimenoDysmenesterou(m), `${ELEGXOI[k].etiketa} 1,5 / 1 (150 %) · δική μας πράξη`);
+    assert.deepEqual(aities(m).map(a => [a.ti, a.pigi]), [[ELEGXOI[k].ti, 'δική μας πράξη']]);
+  }
+  assert.throws(() => diavaseStatika(JSON.stringify(me(r => { M(r, 'T1.Κ92.0').elegxoi.push(praxi('kampsi', 1.5, 1)); }))), /T1\.Κ92\.0: .*βγαίνει «ektos»/, 'δεν μένει πράσινο');
+  assert.equal(M(diavaseStatika(JSON.stringify(mePraxi(praxi('velos', 0.5, 1)))), 'T1.Κ92.0').katastasi, 'entaxei');
+  assert.equal(aities(M(fantastiko(), 'T1.Κ91.0'))[0].pigi, null, 'του προγράμματος: χωρίς πηγή');
+});
+
+test('δική μας πράξη: στη σελίδα φαίνεται στα κόκκινα και στη γραμμή του μέλους', () => {
+  const { k, s } = selida(mePraxi(praxi('kampsi', 1.5, 1)));
+  assert.ok(keimeno(k).includes(`${ELEGXOI.kampsi.ti}: 1,5 / 1 (150 %) · δική μας πράξη · Φανταστική παραδοχή`));
+  s.anoixeOla();
+  assert.ok(keimeno(k).includes('Κάμψη 1,5 / 1 (150 %) · δική μας πράξη'));
+});
+
+test('δική μας πράξη: θέλει τιμή, όριο και γνωστή πηγή, και δεν καλύπτει έλεγχο που λείπει από το πρόγραμμα', () => {
+  const lathos = (...l) => lathiSximatos(mePraxi(...l)).join(' ');
+  assert.match(lathos(praxi('velos', 3, null, { katastasi: 'den_elegxthike' })), /velos: δική μας πράξη χωρίς τιμή ή όριο/);
+  for (const pigi of ['alli', '', null, 'toString']) assert.match(lathos(praxi('velos', 0.5, 1, { pigi })), /δεν στέκει: pigi/);
+  const m = structuredClone(M(fantastiko(), 'T1.Κ92.0'));
+  for (const e of m.elegxoi) if (e.kodikos === 'kampsi') e.pigi = 'diki_mas_praxi';
+  assert.deepEqual(leipoun(m), [ELEGXOI.kampsi.etiketa]);
+  assert.equal(katastasiMelous(m, []), 'den_elegxthike');
+  assert.deepEqual(Object.keys(PIGES_ELEGXOU), ['diki_mas_praxi']);
 });
 
 test('τιμές: προς το όριο με ποσοστό, άγνωστο όπου λείπει, και τρία δεκαδικά όταν με δύο θα έμοιαζαν ίσα', () => {

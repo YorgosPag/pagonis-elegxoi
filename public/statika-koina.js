@@ -1,6 +1,6 @@
 // Στατικά: ο ΕΝΑΣ έλεγχος του αρχείου statika.json που βγαίνει από script από τα αποτελέσματα του στατικού προγράμματος (ADR-0034).
 // Τον χρησιμοποιούν και η σελίδα (statika-fortotis.js) και το ανέβασμα (scripts/statika.mjs). Εδώ δεν λύνεται τίποτα: τιμές και κωδικοί είναι του
-// προγράμματος, και όποιο όριο δεν είναι δικό του γράφεται στις παραμέτρους με την πηγή του. Ελέγχεται μόνο ότι το αρχείο στέκει, και πρώτα
+// προγράμματος, εκτός από τους ελέγχους που γράφουν άλλη πηγή (PIGES_ELEGXOU), και όποιο όριο δεν είναι δικό του γράφεται στις παραμέτρους με την πηγή του. Ελέγχεται μόνο ότι το αρχείο στέκει, και πρώτα
 // ότι κανένα μέλος δεν φαίνεται καλύτερο απ' ό,τι είναι.
 // Καθαρές συναρτήσεις: χωρίς DOM, χωρίς δίκτυο, χωρίς άλλα αρχεία.
 
@@ -34,6 +34,9 @@ export const ELEGXOI = Object.freeze({
   tasi_edafous: { etiketa: 'Τάση εδάφους', ti: 'Πατάει πολύ δυνατά στο έδαφος', yperi: 'ektos' },
   fer_ikanotita: { etiketa: 'Φέρουσα ικανότητα εδάφους', ti: 'Το έδαφος δεν σηκώνει το φορτίο', yperi: 'ektos' },
 });
+
+/** Από πού έρχεται ένας έλεγχος που δεν τον έβγαλε το στατικό πρόγραμμα. Έλεγχος χωρίς πηγή = του προγράμματος. */
+export const PIGES_ELEGXOU = Object.freeze({ diki_mas_praxi: 'δική μας πράξη' });
 
 /** Τα είδη μελών, και ποιοι έλεγχοι πρέπει να έχουν κριθεί (τιμή και όριο) για να είναι πράσινο. Μέσα σε κάθε ομάδα αρκεί ένας. */
 export const EIDI = Object.freeze({
@@ -76,6 +79,8 @@ const SXIMA = {
   elegxos: { kodikos: ena(ELEGXOI), timi: i(v => arithmos(v) && v >= 0), orio: i(v => arithmos(v) && v > 0), monada: keimeno, syndyasmos: i(keimeno), katastasi: ena(KATASTASEIS), paradoxi: i(keimeno) },
   minyma: { kodikos, keimeno },
 };
+/** Πεδία που μπορεί να λείπουν: παλιό αρχείο χωρίς αυτά διαβάζεται όπως πάντα. */
+const PROAIRETIKA = { elegxos: { pigi: ena(PIGES_ELEGXOU) } };
 /** Οι παράμετροι που χρειάζεται ο ίδιος ο έλεγχος· οι υπόλοιπες μόνο φαίνονται, με την πηγή τους. */
 const PARAMETROI = { kalypsi_nai: logos, kalypsi_min: logos, kodikoi_xoris_elegxo: lista(kodikos) };
 
@@ -83,14 +88,14 @@ const PARAMETROI = { kalypsi_nai: logos, kalypsi_min: logos, kodikoi_xoris_elegx
 export const krithike = e => e.timi !== null && e.orio !== null;
 /** Η κατάσταση που βγαίνει από μία τιμή και το όριό της· ό,τι δεν κρίθηκε δεν ελέγχθηκε. */
 export const katastasiElegxou = e => (!krithike(e) ? 'den_elegxthike' : e.timi > e.orio ? ELEGXOI[e.kodikos].yperi : 'entaxei');
-/** Ποιοι υποχρεωτικοί έλεγχοι δεν κρίθηκαν σε ένα μέλος. → ετικέτες */
+/** Ποιοι υποχρεωτικοί έλεγχοι δεν κρίθηκαν από το πρόγραμμα σε ένα μέλος. Δική μας πράξη δεν καλύπτει έλεγχο που λείπει. → ετικέτες */
 export function leipoun(m) {
-  const exei = new Set(m.elegxoi.filter(krithike).map(e => e.kodikos));
+  const exei = new Set(m.elegxoi.filter(e => !e.pigi && krithike(e)).map(e => e.kodikos));
   return EIDI[m.eidos].apaitei.filter(o => !o.some(k => exei.has(k))).map(o => ELEGXOI[o[0]].etiketa);
 }
 const KATASTASI_KODIKOU = { E: 'ektos', W: 'prosoxi' };
 /**
- * Η κατάσταση ενός μέλους, από την αρχή: το χειρότερο από τις τιμές, τους κωδικούς του προγράμματος και ό,τι λείπει. xoris: οι κωδικοί Ε που
+ * Η κατάσταση ενός μέλους, από την αρχή: το χειρότερο από τις τιμές (του προγράμματος και δικές μας), τους κωδικούς του προγράμματος και ό,τι λείπει. xoris: οι κωδικοί Ε που
  * σημαίνουν «δεν το έλεγξα» και όχι «δεν αντέχει».
  */
 export function katastasiMelous(m, xoris) {
@@ -106,6 +111,7 @@ function lathiMelous(m, r, stathmes) {
   const l = [], P = r.parametroi, xoris = P.kodikoi_xoris_elegxo.timi, vale = k => l.push(`${m.id}: ${k}`);
   if (!stathmes.get(m.ktirio)?.has(m.stathmi)) vale(`άγνωστο κτίριο ή στάθμη (${m.ktirio}, ${m.stathmi})`);
   for (const e of m.elegxoi) if (e.katastasi !== katastasiElegxou(e)) vale(`${e.kodikos}: η κατάσταση «${e.katastasi}» δεν βγαίνει από την τιμή`);
+  for (const e of m.elegxoi) if (e.pigi && !krithike(e)) vale(`${e.kodikos}: ${PIGES_ELEGXOU[e.pigi]} χωρίς τιμή ή όριο`);
   const k = katastasiMelous(m, xoris), leipei = leipoun(m).length > 0 || m.minymata.some(x => xoris.includes(x.kodikos));
   if (m.katastasi !== k) vale(`η κατάσταση «${m.katastasi}» δεν βγαίνει από τους ελέγχους, βγαίνει «${k}»`);
   if (leipei && m.logos === null) vale('κάτι δεν ελέγχθηκε και δεν γράφει τον λόγο');
@@ -120,9 +126,10 @@ export function lathiSximatos(r) {
   if (!antikeimeno(r)) return ['το αρχείο δεν είναι αντικείμενο JSON'];
   if (r.ekdosi_sximatos !== EKDOSI_SXIMATOS) return [`ekdosi_sximatos: περίμενα ${EKDOSI_SXIMATOS}, βρήκα ${JSON.stringify(r.ekdosi_sximatos) ?? 'τίποτα'}`];
   const lathi = [];
-  const des = (pou, x, sxima) => {
+  const des = (pou, x, sxima, proairetika = {}) => {
     if (!antikeimeno(x)) { lathi.push(`${pou}: δεν είναι αντικείμενο`); return false; }
-    const kaka = Object.entries(sxima).filter(([k, f]) => !Object.hasOwn(x, k) || !f(x[k])).map(([k]) => k), xena = Object.keys(x).filter(k => !Object.hasOwn(sxima, k));
+    const kaka = Object.entries(sxima).filter(([k, f]) => !Object.hasOwn(x, k) || !f(x[k])).map(([k]) => k), xena = Object.keys(x).filter(k => !Object.hasOwn(sxima, k) && !Object.hasOwn(proairetika, k));
+    kaka.push(...Object.entries(proairetika).filter(([k, f]) => Object.hasOwn(x, k) && !f(x[k])).map(([k]) => k));
     if (kaka.length) lathi.push(`${pou}: λείπει ή δεν στέκει: ${kaka.join(', ')}`);
     if (xena.length) lathi.push(`${pou}: άγνωστο πεδίο: ${xena.join(', ')}`);
     return !kaka.length && !xena.length;
@@ -142,7 +149,7 @@ export function lathiSximatos(r) {
     const pou = `meli[${n}]${keimeno(m?.id) ? ` ${m.id}` : ''}`;
     if (!des(pou, m, SXIMA.melos)) return;
     m.oplismos.forEach((x, j) => des(`${pou}.oplismos[${j}]`, x, SXIMA.oplismos));
-    m.elegxoi.forEach((x, j) => des(`${pou}.elegxoi[${j}]`, x, SXIMA.elegxos));
+    m.elegxoi.forEach((x, j) => des(`${pou}.elegxoi[${j}]`, x, SXIMA.elegxos, PROAIRETIKA.elegxos));
     m.minymata.forEach((x, j) => des(`${pou}.minymata[${j}]`, x, SXIMA.minyma));
   });
   if (lathi.length) return lathi;
