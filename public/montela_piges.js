@@ -2,7 +2,7 @@
 // μελέτης (meleti-fortotis.js), ΜΕΛ-3D (μία πηγή αλήθειας). Τα μοντέλα ζουν ΜΟΝΟ στη βάση, πίσω από τη σύνδεση· ο
 // έλεγχος sha256 γίνεται στον v3 (pyrinas.js) πριν από την εμφάνιση. Οι συναρτήσεις της βάσης εγχέονται (δοκιμή χωρίς Firebase).
 
-import { diavaseKleidi } from './gz_vasis.js';
+import * as gz from './gz_vasis.js';
 
 /** Επιτρεπτά κλειδιά ορόφου / GLB (π.χ. «2», «st», «xoroi»): ποτέ διαδρομή με «/» ή «..». */
 export const OROFOS_3D = /^[A-Za-z0-9_-]{1,20}$/;
@@ -18,7 +18,7 @@ export function pigesMontelou({ db, ref, get, ergo } = {}) {
   if (typeof ergo !== 'string' || !ergo || /[/.#$[\]]/.test(ergo)) throw new Error(`μη έγκυρο έργο: ${ergo}`);
   const vasi = { db, ref, get, ergo };
   /** Ένα κλειδί που είναι κείμενο JSON (ευρετήριο, pigi) → το αντικείμενο, ή null. */
-  const json = async (kleidi, o) => { const x = await diavaseKleidi(vasi, kleidi, o); return x && JSON.parse(x.palio ?? x.json); };
+  const json = async (kleidi, o) => { const x = await gz.diavaseKleidi(vasi, kleidi, o); return x && JSON.parse(x.palio ?? x.json); };
   return {
     /** Το ευρετήριο του μοντέλου, ή null όταν το έργο δεν έχει μοντέλο στη βάση. */
     index: () => json('index'),
@@ -34,9 +34,9 @@ export function pigesMontelou({ db, ref, get, ergo } = {}) {
     /** Ένας όροφος, το GLB των χώρων ή ένα κείμενο του μοντέλου → {sha, b64}, {sha, u, b64} από συμπιεσμένο, ή {sha, json}. */
     async pigi(id) {
       if (!OROFOS_3D.test(String(id))) throw new Error(`μη έγκυρος όροφος 3D: ${id}`);
-      const x = await diavaseKleidi(vasi, String(id));
+      const x = await gz.diavaseKleidi(vasi, String(id));
       if (!x) throw new Error(`λείπει από τη βάση ο όροφος ${id} του μοντέλου 3D`);
-      return x.palio === undefined ? x : JSON.parse(x.palio);
+      return x.palio === undefined ? x : gz.diavasePalio?.(x.palio) ?? JSON.parse(x.palio);
     },
     /**
      * ΣΥΓ-Δ: δεδομένα 3D από το IFC, /dedomena3d/<έργο>/{index, ids, orofoi/<όροφος>} → {sha, json} ή null όταν

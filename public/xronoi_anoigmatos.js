@@ -65,11 +65,13 @@ export function xronoiAnoigmatos(w = window) {
   const keimeno = () => {
     const el = d.querySelectorAll('*'), svg = d.querySelectorAll('svg *').length;
     return [`Χρόνοι ανοίγματος έως ${s1(p.now())} s · πυρήνες ${w.navigator.hardwareConcurrency} · στοιχεία σελίδας ${el.length}, από αυτά σε SVG ${svg}`,
-      ...stadia.map(([o, t]) => `${s1(t)} s: στάδιο ${o}`), ...anafora(kare, athr)].join('\n');
+      ...[...stadia].sort((a, b) => a[1] - b[1]).map(([o, t]) => `${s1(t)} s: στάδιο ${o}`), ...anafora(kare, athr)].join('\n');
   };
   let xronos = 0;
   const grapse = () => { xronos ||= w.setTimeout(() => { xronos = 0; pre.textContent = keimeno(); }, 2000); };   // όχι σε κάθε καρέ: η ίδια η γραφή είναι δουλειά
   try { new w.PerformanceObserver(l => { const n = l.getEntries().filter(x => x.duration >= 300); if (n.length) { kare.push(...n); grapse(); } }).observe({ type: 'long-animation-frame', buffered: true }); } catch { stadia.push(['ο browser δεν δίνει Long Animation Frames', p.now()]); }
+  // τα στάδια των πακέτων και του 3D: performance.mark('anoigma:…') από το gz_vasis.js και τον pyrinas.js
+  try { new w.PerformanceObserver(l => { for (const m of l.getEntries()) if (m.name.startsWith('anoigma:')) { stadia.push([m.name.slice(8), m.startTime]); grapse(); } }).observe({ type: 'mark', buffered: true }); } catch { /* χωρίς στάδια πακέτων */ }
   d.body.append(pre);
   return { stadio(onoma) { stadia.push([onoma, p.now()]); grapse(); }, keimeno };
 }
