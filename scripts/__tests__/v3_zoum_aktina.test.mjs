@@ -216,6 +216,18 @@ test('τσίμπημα με δύο δάχτυλα: ελαφριά όσο κρα�
   assert.deepEqual(allages, [true, false], 'μία φορά'); assert.ok(v.plires >= 1 && v.plires <= 2, 'το πολύ ένα καρέ ακόμη, για το υπόλοιπο της απόσβεσης της μετακίνησης');
 });
 
+for (const ms of [130, 500]) test(`σύρσιμο με ακίνητο καρέ ανάμεσα σε δύο κινήσεις (${ms} ms): η προστασία ανάβει, και μετά πέφτει η ανάλυση`, t => {
+  const v = viewer(t), klimakes = new Set(); let prwto = 0;
+  v.deiktis('pointerdown', 400, 360);
+  for (let i = 1; i <= 30; i++) {
+    v.deiktis('pointermove', 400 + 60 * Math.sin(i / 5), 360);
+    for (let n = 0; n < 2; n++) v.kare(ms * (v.ctx.klimakaKinisis ?? 1) ** 2);   // δεύτερο καρέ χωρίς νέα θέση του δείκτη
+    if (v.ctx.elafry) { prwto ||= i; klimakes.add(v.ctx.klimakaKinisis ?? 1); }
+  }
+  assert.ok(prwto >= 1 && prwto <= 3, `στην κίνηση ${prwto}`);
+  assert.deepEqual([...klimakes], ms === 500 ? [1, 0.66, 0.5] : [1, 0.66], '130 ms στο 0,66 γίνονται 60: φτάνουν');
+});
+
 test('νέο βήμα πριν σχεδιαστεί η πλήρης εικόνα: ακυρώνεται, χωρίς κανένα βαρύ καρέ', t => {
   const v = viewer(t); v.argos();
   v.rodela(); v.kare(100);

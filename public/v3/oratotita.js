@@ -43,7 +43,10 @@ export function oratotita(ctx) {
 
   /** Πλέγμα χωρίς κανένα ορατό στοιχείο δεν στέλνεται καθόλου στην κάρτα γραφικών (ούτε το γέμισμα τομής του). */
   function efarmogi() {
-    for (const r of ctx.FL.values()) for (const o of r.meshes) o.visible = !o.userData.keno && !o.userData.adeio && !(ctx.elafry && o.userData.elafry);
+    const exei = o => !o.userData.keno && !o.userData.adeio, ola = [...ctx.FL.values()];
+    // 3D-ΕΛΑΦ-08: αν φαίνονται ΜΟΝΟ ελαφριά επίπεδα (απομόνωση), στην κίνηση μένουν: αλλιώς η οθόνη θα άδειαζε
+    const krybei = ctx.elafry && ola.some(r => r.group?.visible !== false && r.meshes.some(o => !o.userData.elafry && exei(o)));
+    for (const r of ola) for (const o of r.meshes) o.visible = exei(o) && !(krybei && o.userData.elafry);
     ctx.emfanisi?.efarmogi();
   }
   function metraKena(r) {

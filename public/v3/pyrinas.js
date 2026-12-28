@@ -11,6 +11,7 @@ import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmat
 import { kameres, valeAnalogia } from './kamera.js';
 import { emfanisi } from './emfanisi.js';
 import { idAkmon } from './akmes_id.js';
+import { einaiElafry } from './kinisi_elafria.js';
 import { gemisma } from './gemisma.js';
 import { ploigisi } from './ploigisi.js';
 import { epilogi } from './epilogi.js';
@@ -98,7 +99,7 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
  *   apothiki (null): η τοπική αποθήκη της σελίδας (getItem/setItem, συνήθως localStorage)· τη διαβάζει η κλίμακα για τη
  *     βαθμονόμηση της οθόνης (ΚΑΤ-ΚΛΙΜ, klimaka_3d.js)· χωρίς αυτή η ένδειξη μένει «≈ 1:N»
- *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ'])
+ *   pixelRatioMax (1,5), vorras_deg (0 = βορράς προς +y της κάτοψης), elafria_epipeda (ELAFRIA_EPIPEDA, kinisi_elafria.js: δεν σχεδιάζονται στην κίνηση)
  *   parametroi ({}): σχεδιαστικές τιμές των εργαλείων που αλλάζουν σε αυτή τη σελίδα (ADR-0003· PROEPILOGES_… των ploigisi.js,
  *     apodosi.js, prostasia_kinisis.js κ.λπ.), π.χ. {analysiKinisi: 0.6}
  */
@@ -236,7 +237,7 @@ export function dimiourgia(canvas, r = {}) {
     // αλλαγή μεγέθους αμέσως μετά τη σχεδίαση θα έσβηνε το καρέ πριν φανεί (κενή οθόνη ως το επόμενο): γίνεται στην αρχή του επόμενου
     if (stiKatagrafi) { neoMegethos = true; ctx.zitaSxediasi(); return; }
     neoMegethos = false;
-    const analysi = analysiKare({ elafry: ctx.elafry, pixelRatio: pixelRatio(), analysiKinisi, klimaka: ctx.klimakaAnalysis });
+    const analysi = analysiKare({ elafry: ctx.elafry, pixelRatio: pixelRatio(), analysiKinisi, klimaka: ctx.klimakaAnalysis, klimakaKinisis: ctx.klimakaKinisis });
     if (renderer.getPixelRatio() !== analysi || canvas.width !== Math.floor(w * analysi) || canvas.height !== Math.floor(h * analysi)) {
       renderer.setPixelRatio(analysi);
       renderer.setSize(w, h, false);
@@ -274,7 +275,7 @@ export function dimiourgia(canvas, r = {}) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const evretiriou = { ...PROEPILOGES_EVRETIRIOU, ...r.parametroi };
-  const ELAFRIA = new Set(r.elafria_epipeda || ['ΚΟΥΦΩΜΑΤΑ', 'ΚΑΓΚΕΛΑ']);
+  const elafryEpipedo = einaiElafry(r.elafria_epipeda);
 
   /** Υλικό με την κατάσταση των στοιχείων και τα στοιχεία του πλέγματος: ίδια για τον όροφο και για ό,τι έρχεται μετά (koufomata3d.js). */
   ctx.valeYliko = (o, id, kat) => {
@@ -284,7 +285,7 @@ export function dimiourgia(canvas, r = {}) {
     m.userData = e;
     o.material.dispose();
     o.material = m;
-    o.userData = { ly: e.layer, tzami, finirisma, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: ELAFRIA.has(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+    o.userData = { ly: e.layer, tzami, finirisma, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: elafryEpipedo(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
     valeEvretirio(o, evretiriou);   // 3D-ΕΛΑΦ-02: η ακτίνα δοκιμάζει μόνο τα στοιχεία που περνά το κουτί τους
   };
 
