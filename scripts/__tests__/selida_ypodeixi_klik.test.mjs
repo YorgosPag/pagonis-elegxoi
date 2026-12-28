@@ -16,7 +16,8 @@ test('υπόδειξη: φεύγει με το κλικ και μένει κλε
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', platos: 1366, ypsos: 768 });
   const pontiki = (type, x, y, o = {}) => s.cdp('Input.dispatchMouseEvent', { type, x, y, ...o });
   try {
-    await s.perimene(`document.querySelector('#v3msg').hidden && document.querySelector('#v3emfk[data-entoli]') && document.querySelector('#v3-tip')`);
+    await s.perimene(`document.body.classList.contains('prov-3d') && document.documentElement.classList.contains('k5') && document.querySelector('#v3msg').hidden && document.querySelector('#v3emfk[data-entoli]') && document.querySelector('#v3-tip')`);
+    await s.stathero('#v3emfk');   // το #v3msg είναι κρυφό και πριν αρχίσει το 3D· το κουμπί μετριέται στην τελική του θέση
     const p = await s.trexe(`const r = document.querySelector('#v3emfk').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
     await pontiki('mouseMoved', 5, 760);
     await pontiki('mouseMoved', p.x, p.y);
