@@ -10,11 +10,12 @@ import { GID, HM, KAL, fantastikoMontelo, xorisKaloupi } from './kataskevi_fanta
 import { arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { monoSympiesmena } from './sympiesmeni_vasi.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
 const HTML = readFileSync(`${PUBLIC}/kataskevi.html`, 'utf8');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
-const lipseis = (s, ergo) => [...new Set(s.zitithikan.filter(p => p.startsWith(`/__vasi/montela/${ergo}/`)).map(p => p.split('/').at(-1)))].sort();
+const lipseis = (s, ergo) => [...new Set(s.zitithikan.filter(p => p.startsWith(`/__vasi/montela/${ergo}/`)).map(p => p.split('/').at(-1)).filter(k => k !== 'xartis'))].sort();
 
 test('σελίδα κατασκευής: ένας όροφος, μόνο φέρων και καλούπι του κτιρίου, κανένα άλλο αρχείο', EPILOGES, async t => {
   const { vasi } = fantastikoMontelo('dokimi');
@@ -68,6 +69,17 @@ test('σελίδα κατασκευής: ένας όροφος, μόνο φέρ�
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
     assert.deepEqual(await s.trexe(`return { platos: document.documentElement.scrollWidth, exo: [...document.querySelectorAll('.k-kartela, #ergaleia button, #ergaleia input, main > *')]
       .filter(x => x.getClientRects().length).filter(x => { const b = x.getBoundingClientRect(); return b.left < 0 || b.right > 320.5; }).map(x => x.id || x.textContent) };`), { platos: 320, exo: [] });
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
+test('βάση με συμπιεσμένο μοντέλο: η σελίδα ανοίγει μόνο από αυτό', EPILOGES, async t => {
+  const mono = monoSympiesmena(fantastikoMontelo('dokimi').vasi, 'dokimi');
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: mono, allagi, query: '?ergo=dokimi&ktirio=T1&orofos=0' });
+  try {
+    await s.perimene(`window.__s && __s.v3.stoixeia('0').length && __s.v3.stoixeia('kal_T1_0').length && document.getElementById('minima').hidden`, 'όροφος και καλούπι από συμπιεσμένα');
+    assert.deepEqual(lipseis(s, 'dokimi'), ['k_0', 'k_index', 'k_kal_T1_0'], 'τα παλιά κλειδιά δεν ζητήθηκαν');
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }
 });
