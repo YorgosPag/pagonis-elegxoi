@@ -1,4 +1,4 @@
-// Οι προμετρήσεις σε .xlsx (ADR-0041): ένα φύλλο ανά συνεργείο, οι ίδιοι αριθμοί, κενές στήλες προμηθευτή, κανένας τύπος.
+// Οι προμετρήσεις σε .xlsx (ADR-0042): ένα φύλλο ανά συνεργείο, οι ίδιοι αριθμοί, κενές στήλες προμηθευτή, κανένας τύπος.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fyllaPrometriseon, STILES_PROMITHEFTI, xlsxPrometriseon } from '../../public/prometriseis-xlsx.js';
@@ -27,7 +27,7 @@ test('αριθμοί ως αριθμοί, «λείπει» ως λέξη με τ
 });
 
 test('ονόματα φύλλων: ως 31 χαρακτήρες, χωρίς απαγορευμένα, ποτέ δύο ίδια', () => {
-  assert.equal(onomaFyllou('Νερό/Αποχέτευση: [α]'), 'Νερό Αποχέτευση   α');
+  assert.equal(onomaFyllou('Νερό/Αποχέτευση: [α]'), 'Νερό Αποχέτευση α');
   const r = fantastiko(), makry = 'Συνεργείο με πολύ μακρύ όνομα που δεν χωρά';
   r.synergeia[0].onoma = `${makry} Α`; r.synergeia[1].onoma = `${makry} Β`;
   const l = fyllaPrometriseon(r, olo(r), ONOMATA, META).map(f => f.onoma);

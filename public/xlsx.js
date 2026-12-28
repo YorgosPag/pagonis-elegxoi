@@ -1,4 +1,4 @@
-// Ο ΕΝΑΣ γραφέας .xlsx (ISO/IEC 29500, Office Open XML) για κάθε σελίδα που δίνει Excel (ADR-0035, ADR-0041). Μόνο τιμές, κανένας τύπος.
+// Ο ΕΝΑΣ γραφέας .xlsx (ISO/IEC 29500, Office Open XML) για κάθε σελίδα που δίνει Excel (ADR-0035, ADR-0042). Μόνο τιμές, κανένας τύπος.
 // Το zip το γράφει το zipStore που υπάρχει ήδη, χωρίς βιβλιοθήκη. Φορτώνεται μόνο στο πάτημα.
 import { zipStore } from './v3/bcfzip.js';
 import { xmlKatharo } from './v3/themata.js';
@@ -27,7 +27,7 @@ export const keimeno = (v, alla = {}) => ({ t: String(v), ...alla });
 /** Κελί αριθμού. */
 export const arithmos = v => ({ a: String(v) });
 /** Όνομα φύλλου που δέχεται το Excel: ως 31 χαρακτήρες, χωρίς []:*?/\\ */
-export const onomaFyllou = v => v.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31);
+export const onomaFyllou = v => v.replace(/[[\]:*?/\\\s]+/g, ' ').trim().slice(0, 31);
 
 /** Τα φύλλα [{ onoma, grammes, plati, pagomenes }] σε ένα αρχείο .xlsx (Uint8Array). Ίδια δεδομένα → ίδια bytes. */
 export function grapseXlsx(f) {
