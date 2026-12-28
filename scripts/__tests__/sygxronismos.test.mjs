@@ -38,7 +38,12 @@ if (existsSync(join(D, 'xalasmeno'))) { console.error('Error: network timeout');
 const vasi = join(D, 'vasi' + String(diadromi).replaceAll('/', '_') + '.json');
 if (entoli === 'database:set') copyFileSync(arxeio, vasi);
 if (entoli === 'database:update') {
-  const o = { ...(existsSync(vasi) ? JSON.parse(readFileSync(vasi, 'utf8')) : {}), ...JSON.parse(readFileSync(arxeio, 'utf8')) };
+  const o = existsSync(vasi) ? JSON.parse(readFileSync(vasi, 'utf8')) : {}, nea = JSON.parse(readFileSync(arxeio, 'utf8'));
+  for (const [k, v] of Object.entries(nea)) {
+    const [pano, kato] = k.split('/');
+    if (!kato || !diadromi.startsWith('/dedomena3d/')) o[k] = v;               // «orofoi/1»: μέσα στο orofoi, όπως η αληθινή βάση
+    else { o[pano] = { ...o[pano], [kato]: v }; if (v === null) delete o[pano][kato]; }
+  }
   writeFileSync(vasi, JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null))));
 }
 if (entoli === 'database:get') {
@@ -500,6 +505,71 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
     assert.deepEqual(t.kliseis(), []);
+  });
+
+  test('δεδομένα 3D: μαζί με το μοντέλο και πριν από τη σελίδα· από άλλο IFC δεν ανεβαίνει κανένα· χωρίς "dedomena3d" τίποτα', () => {
+    const t = anevasmeno(), D3 = '/dedomena3d/dokimi', IFC = n => String(n).repeat(64);
+    const NEO = [`database:get ${D3}/index`, `database:get ${D3} --shallow`, `database:get ${D3}/orofoi --shallow`, `database:update ${D3}`, `database:get ${D3}`];
+    const vasi = () => JSON.parse(readFileSync(t.p('vasi_dedomena3d_dokimi.json'), 'utf8'));
+    const palia = () => { t.palia(); const ora = Date.now() / 1000 - 600; for (const a of readdirSync(t.p('d3'))) utimesSync(t.p('d3', a), ora, ora); };
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    const rythmisi = dedomena3d => writeFileSync(t.p('config.json'), JSON.stringify({ ...conf, erga: { dokimi: { ...conf.erga.dokimi, dedomena3d } } }));
+    const montelo = (n, ifc) => { t.montelo(n); const p = t.p('3d/montelo_3d_index.json'); writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(p, 'utf8')), pigi_ifc: { sha256: ifc } })); };
+    const dedomena = (n, ifc, orofoi) => {
+      rmSync(t.p('d3'), { recursive: true, force: true }); mkdirSync(t.p('d3'));
+      const o = orofoi.map(id => [id, JSON.stringify({ id, n })]);
+      for (const [id, x] of o) writeFileSync(t.p(`d3/dedomena_3d_${id}.json`), x);
+      writeFileSync(t.p('d3/dedomena_3d_index.json'), JSON.stringify({ pigi_ifc: { sha256: ifc }, orofoi: o.map(([id, x]) => ({ id, sha256: sha(x) })) }));
+    };
+    // νέο μοντέλο και δεδομένα, μαζί με αλλαγή στη σελίδα
+    montelo(2, IFC(2)); dedomena(2, IFC(2), ['-1', '0', 'xo']); writeFileSync(t.p('d3/ids_apotelesma.json'), JSON.stringify({ ekdosi_sxhmatos: 1, stoixeia: {} }));
+    writeFileSync(t.p('public/nea.js'), '1'); palia(); rythmisi(t.p('d3'));
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), [...MON, ...NEO, 'deploy']);
+    assert.deepEqual([Object.keys(vasi()).sort(), Object.keys(vasi().orofoi).sort()], [['ids', 'index', 'orofoi'], ['-1', '0', 'xo']]);
+    assert.match(t.anafora(), /Αποτύπωμα δεδομένων 3D: [0-9a-f]{16}/);
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [], 'ίδια αρχεία: τίποτα');
+
+    // νέο μοντέλο με δεδομένα του προηγούμενου IFC: τίποτα, ούτε τα δεδομένα των ελέγχων
+    montelo(3, IFC(3)); t.dedomena(3); palia();
+    assert.equal(t.gyros().kodikos, 1);
+    assert.deepEqual(t.kliseis(), []);
+    assert.match(t.anafora(), /ΣΦΑΛΜΑ .*από άλλο IFC \(333333333333 και 222222222222\)\. Δεν ανεβαίνει ούτε το μοντέλο 3D ούτε τα δεδομένα του/);
+    // ήρθαν και τα δικά του: χωρίς τον όροφο «-1» και χωρίς έλεγχο IDS, που φεύγουν και από τη βάση
+    dedomena(3, IFC(3), ['0', 'xo']); palia();
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), [...DED, ...MON, ...NEO]);
+    assert.deepEqual([Object.keys(vasi()).sort(), Object.keys(vasi().orofoi).sort()], [['index', 'orofoi'], ['0', 'xo']]);
+    assert.equal(t.istoriko().filter(x => /\[dokimi\] ⚠ ο έλεγχος IDS σβήστηκε/.test(x)).length, 1, 'δική του γραμμή στο ιστορικό');
+
+    // χαμένη κατάσταση: η βάση έχει ήδη τα ίδια, δεν ξαναγράφεται τίποτα
+    t.allaxeK({ dedomena3d: null });
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [`database:get ${D3}/index`, `database:get ${D3}`]);
+
+    rythmisi(undefined); montelo(4, null); palia();
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON, 'χωρίς το κλειδί: όπως πριν, και τίποτα δεν σβήνεται');
+  });
+
+  test('δεδομένα 3D: λήξη χρόνου μετά την εγγραφή → κρίνει η επαλήθευση της βάσης, όπως στα σχέδια άδειας', () => {
+    const t = anevasmeno({ ORIO_SCRIPT_MS: '6_000' }), IFC = 'a'.repeat(64), ora = Date.now() / 1000 - 600;
+    mkdirSync(t.p('d3')); writeFileSync(t.p('d3/dedomena_3d_0.json'), '{}');
+    writeFileSync(t.p('d3/dedomena_3d_index.json'), JSON.stringify({ pigi_ifc: { sha256: IFC }, orofoi: [{ id: '0', sha256: sha('{}') }] }));
+    for (const a of readdirSync(t.p('d3'))) utimesSync(t.p('d3', a), ora, ora);
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8')), ix = t.p('3d/montelo_3d_index.json');
+    writeFileSync(ix, JSON.stringify({ ...JSON.parse(readFileSync(ix, 'utf8')), pigi_ifc: { sha256: IFC } })); t.palia();
+    conf.erga.dokimi.dedomena3d = t.p('d3'); writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    const s = t.p('scripts/dedomena3d.mjs');
+    writeFileSync(s, `${readFileSync(s, 'utf8')}\nif (process.argv[1].endsWith('dedomena3d.mjs') && !process.argv[3]) setInterval(() => {}, 1000);\n`);
+    const r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.match(r.exodos, /⚠ dedomena3d\.mjs: ξεπέρασε το όριο χρόνου \(6''\).*αλλά η βάση είναι σωστή\n✓ Επαληθεύτηκαν τα δεδομένα 3D/);
+    assert.ok(t.k().dedomena3d);
   });
 
   test('λεπτομέρειες: εγκεκριμένο C01 → νέο C02 χωρίς έγκριση: ανεβαίνουν και τα δεδομένα και το φύλλο, και το γράφει· φύλλο που λείπει τα σταματά όλα', () => {

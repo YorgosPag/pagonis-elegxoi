@@ -10,6 +10,7 @@ import {
 import { kartaPaketou } from './idiotites_paketou.js';
 
 export const MINYMA_XORIS_IDIOTITES = 'δεν υπάρχουν ιδιότητες IFC';
+const XORIS_OROFO = 'xo';   // ο «όροφος» του index για στοιχεία που στο IFC δεν ανήκουν σε στάθμη
 
 /**
  * @param dedomena3d το αντικείμενο του dedomena3d.js ({index(), orofos(id), katharise()})
@@ -49,13 +50,16 @@ export function idiotitesDedomena(dedomena3d) {
       return { dedomena, apotyxan };
     },
     /**
-     * Ο πίνακας ιδιοτήτων (Pset / Qto) του GlobalId. Με γνωστό όροφο φορτώνεται ΜΟΝΟ εκείνος· χωρίς όροφο ψάχνονται οι
+     * Ο πίνακας ιδιοτήτων (Pset / Qto) του GlobalId. Με γνωστό όροφο φορτώνεται ΜΟΝΟ εκείνος και, αν δεν το έχει, το «xo»· χωρίς όροφο ψάχνονται οι
      * ήδη φορτωμένοι και μετά οι υπόλοιποι ένας ένας. → {ok: true, orofos, gid, omades} ή {ok: false, minyma}.
      * Στοιχείο συνοδού πακέτου (δίκτυα, εκσκαφές) έχει τις ιδιότητές του μέσα στο πακέτο: κανένας όροφος δεν φορτώνεται.
      */
     async pinakas(gid, orofos = null) {
       if (orofos != null) {
-        const d = await api.fortose(orofos), s = d?.stoixeia?.[gid];
+        const d = await api.fortose(orofos);
+        let s = d?.stoixeia?.[gid];
+        // το 3D το δείχνει σε όροφο, το IFC δεν του δίνει στάθμη (π.χ. περίφραξη)
+        if (!s && (s = (await api.fortose(XORIS_OROFO))?.stoixeia?.[gid])) orofos = XORIS_OROFO;
         if (s) dedomena3d.anakoinoseStoixeio?.({ gid, stoixeio: s });
         return s ? { ok: true, orofos: String(orofos), gid, omades: pinakasIdiotiton(s) } : { ok: false, minyma: d ? 'το στοιχείο δεν έχει ιδιότητες IFC' : MINYMA_XORIS_IDIOTITES };
       }
