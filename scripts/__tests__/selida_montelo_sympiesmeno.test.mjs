@@ -56,11 +56,11 @@ test('στατικά: το μοντέλο της επίλυσης συγκρίν
   anoixe({ [`statika/${PROEPILOGI}`]: eggrafi(fantastiko()), [`${M}/pigi`]: JSON.stringify({ ktiria: KTIRIA_3D }) },
     `/statika.html?ergo=${PROEPILOGI}`, `document.querySelector('.sk-orofos') && document.querySelector('main').textContent.includes('Ίδιο μοντέλο με το 3D')`));
 
-test('λεπτομέρειες: το «Τρέχον μοντέλο» βγαίνει από τα συμπιεσμένα', EPILOGES, () => {
+test('λεπτομέρειες: το «Το μοντέλο άλλαξε» βγαίνει από τα συμπιεσμένα', EPILOGES, () => {
   const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><rect width="420" height="297" fill="white"/></svg>';
-  const montela = [{ ktirio: 'Α', arxeio: 'dokimi.ifc', sha256: 'a'.repeat(64) }];
+  const montela = [{ ktirio: 'Α', arxeio: 'dokimi.ifc', sha256: 'a'.repeat(64) }], tora = [{ ...montela[0], sha256: 'b'.repeat(64) }];   // η λίστα γράφει μόνο τη διαφορά
   const json = JSON.stringify({ v: 1, sxedia: [{ id: 't1', eidos: 'kataskevi', kodikos: 'DOK-T1', onoma: 'Τοίχος', klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01', imerominia: '2026-01-31',
     pigi: 'συνθετικό μοντέλο', arxeio: 't1.svg', sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: { synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: ['1'], thesi: 'θέση', montela, apotypoma: sha(SVG) } }] });
-  return anoixe({ [`sxedia/${PROEPILOGI}/index`]: { sha: sha(json), json }, [`sxedia/${PROEPILOGI}/t1`]: { sha: sha(SVG), svg: SVG }, [`${M}/index`]: JSON.stringify({ orofoi: [], pigi: { ktiria: montela } }), [`${M}/pigi`]: JSON.stringify({ ktiria: montela }) },
-    `/leptomereies.html?ergo=${PROEPILOGI}`, `document.querySelector('main').textContent.includes('Τρέχον μοντέλο')`);
+  return anoixe({ [`sxedia/${PROEPILOGI}/index`]: { sha: sha(json), json }, [`sxedia/${PROEPILOGI}/t1`]: { sha: sha(SVG), svg: SVG }, [`${M}/index`]: JSON.stringify({ orofoi: [], pigi: { ktiria: tora } }), [`${M}/pigi`]: JSON.stringify({ ktiria: tora }) },
+    `/leptomereies.html?ergo=${PROEPILOGI}`, `document.querySelector('#lista .k-sima--sfalma')?.textContent === 'Το μοντέλο άλλαξε'`);
 });

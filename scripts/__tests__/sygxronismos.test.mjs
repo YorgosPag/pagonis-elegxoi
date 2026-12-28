@@ -669,7 +669,7 @@ export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execP
     writeFileSync(join(s.m, VIV), 'lib');
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     const grapse = o => { Object.assign(conf.erga.dokimi, o); writeFileSync(t.p('config.json'), JSON.stringify(conf)); };
-    const vasi = k => kleidiMontelou(t, k);
+    const vasi = k => { const y = kleidiMontelou(t, k); return (y && JSON.parse(y).json) ?? y; };   // ευρετήριο και αναφορά: σκέτο κείμενο
     grapse({ montela: s.m, glb_klasi: s.rythm });
     let r = t.gyros('--tora');
     assert.equal(r.kodikos, 0, r.exodos);
@@ -681,7 +681,7 @@ export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execP
     grapse({ glb_arthroseis: {} });
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'νέο κλειδί → νέο αποτύπωμα');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'νέο κλειδί → νέο αποτύπωμα· χωρίς αρθρώσεις το μοντέλο είναι ίδιο, άρα δεν ξανανεβαίνει');
     assert.notEqual(t.k().montela, prin);
     assert.equal(t.k().xoris_arthroseis.montela, t.k().montela);
     assert.equal(t.k().xoris_klasi, undefined, 'η κλάση IFC μπήκε κανονικά');
@@ -705,6 +705,7 @@ export const trexeMeOrio = (e, o, ...x) => (o[0] === '-m' ? arxiko(process.execP
     assert.equal(minymata(t).length, 1);
 
     // GLB με αρθρώσεις που δεν περνούν το etoimase (αναφορά πάνω από το όριο της βάσης) → ένα βήμα πίσω: glb-klasi, όχι αρχικά
+    rmSync(t.p('.katastasi/montelo_emploutismeno'), { recursive: true });   // ίδια είσοδος, άλλο αποτέλεσμα της ψεύτικης εντολής: όχι από τη μνήμη
     const x = spawnSync(process.execPath, [t.p('scripts/montela.mjs'), 'dokimi', '--elegxos'], { cwd: t.R, env: { ...t.env, MIKOS_ANAFORAS: '10000001' }, encoding: 'utf8' });
     assert.equal(x.status, 0, x.stderr);
     assert.match(x.stdout, /ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-arthroseis: τα GLB με αρθρώσεις δεν περνούν τον έλεγχο/);
