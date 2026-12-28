@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { kleidiFyllou } from '../../public/fyllo_vasis.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
@@ -165,6 +167,30 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
 
     await pigaine('?ergo=adeio', `document.body.dataset.provoli === 'keno'`);
     assert.equal(await s.trexe(`return document.getElementById('keno').getBoundingClientRect().height > 0;`), true);
+  } finally { await s.kleise(); }
+});
+
+test('σελίδα σχεδίων: συμπιεσμένα φύλλα, και κλικ με παλιό ευρετήριο αφού το ανέβασμα έσβησε τα φύλλα του', EPILOGES, async () => {
+  const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`, svg = n => SVG.replace('</svg>', `<path d="M0 0h${n}"/></svg>`);
+  const vale = (a, b) => {   // ό,τι αφήνει το scripts/sxedia.mjs
+    for (const k of Object.keys(vasi).filter(x => x.startsWith(`${D}/`))) delete vasi[k];
+    const f = [['a1', svg(a)], ['b1', svg(b)]], json = JSON.stringify({ v: 1, sxedia: f.map(([id, x]) => sxedio(id, 'katopsi', { sha256: sha(x), bytes: Buffer.byteLength(x) })) });
+    vasi[`${D}/index`] = { sha: sha(json), json };
+    for (const [, x] of f) vasi[`${D}/${kleidiFyllou(sha(x))}`] = { sha: sha(x), svg: gzipSync(x).toString('base64') };
+  };
+  vale(1, 2);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  try {
+    const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.navigate', { url: `${origin}/sxedia.html?ergo=${PROEPILOGI}&sxedio=a1` });
+    const fainetai = id => s.perimene(`location.pathname === '/sxedia.html' && document.getElementById('fyllo')?.hidden === false && document.getElementById('fyllo').alt.startsWith('${id.toUpperCase()}')`, id);
+    const keimeno = () => s.trexe(`return (await fetch(document.getElementById('fyllo').src)).text();`);
+    await fainetai('a1');
+    assert.equal(await keimeno(), svg(1));
+    vale(3, 4);
+    await s.trexe(`document.querySelector('#lista a[href*="sxedio=b1"]').click();`);
+    await fainetai('b1');
+    assert.equal(await keimeno(), svg(4), 'το νέο φύλλο, χωρίς ανανέωση της σελίδας');
   } finally { await s.kleise(); }
 });
 

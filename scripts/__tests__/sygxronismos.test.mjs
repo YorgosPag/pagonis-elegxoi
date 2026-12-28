@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { kleidiFyllou } from '../../public/fyllo_vasis.js';
 
 import { ORIO_FIREBASE_MS } from '../koina.mjs';
 import { trexeMeOrio } from '../me_orio.mjs';
@@ -47,7 +48,7 @@ if (entoli === 'database:update') {
   writeFileSync(vasi, JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null))));
 }
 if (entoli === 'database:get') {
-  const kato = process.argv[process.argv.indexOf('--output') + 1], [, pano, paidi] = /^(.*)_(.*)\\.json$/.exec(vasi);
+  const kato = process.argv[process.argv.indexOf('--output') + 1], paidi = String(diadromi).split('/').at(-1), pano = vasi.slice(0, -(paidi.length + 6));   // «_<παιδί>.json»
   if (existsSync(vasi)) copyFileSync(vasi, kato);                              // αλλιώς παιδί μιας εγγραφής, ή null
   else writeFileSync(kato, JSON.stringify(existsSync(pano + '.json') ? JSON.parse(readFileSync(pano + '.json', 'utf8'))[paidi] ?? null : null));
 }
@@ -81,7 +82,7 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'gz_vasis.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
+  for (const a of ['fyllo_vasis.js', 'sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'gz_vasis.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
   for (const a of ['fos_aeras.js', 'idio_ktirio.js', 'syndesmos_stoixeiou.js', 'kleidia_montelou.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
@@ -171,10 +172,10 @@ test('ο γύρος σβήνει τους προσωρινούς φακέλου�
   assert.equal(t.istoriko().filter(x => x.includes('Προσωρινοί φάκελοι')).length, 1);
 });
 
-/** Οι κλήσεις του sxedia.mjs: ζωντανό ευρετήριο, κλειδιά, μία εγγραφή, κλειδιά, ευρετήριο, και τα φύλλα που γράφτηκαν. */
-const sxediaKliseis = (...fylla) => {
-  const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, SX_INDEX = [IX, KL, `database:update ${S}`, KL, IX];
-  return { SX: [...SX_INDEX, ...fylla.map(x => `database:get ${S}/${x}`)], SX_INDEX };
+/** Οι κλήσεις του sxedia.mjs: ευρετήριο και κλειδιά, τα φύλλα με ανάγνωση πίσω, ξανά ευρετήριο και κλειδιά, το νέο ευρετήριο, διαγραφές (ADR-0040). */
+const sxediaKliseis = (svg = [], { svinei = false } = {}) => {
+  const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, GR = `database:update ${S}`;
+  return [IX, KL, ...(svg.length ? [GR, ...svg.map(x => `database:get ${S}/${kleidiFyllou(sha(x))}`), IX, KL] : []), GR, IX, ...(svinei ? [GR, KL] : [])];
 };
 /** Το ανέβασμα έτρεξε, αλλά κάθε αρχείο είναι ίδιο με της βάσης: διαβάζεται μόνο ο χάρτης (ADR-0042). */
 const IDIO_MON = ['database:get /montela/dokimi/xartis'];
@@ -473,7 +474,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
 
   test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {
     const t = anevasmeno();
-    const IX = 'database:get /sxedia/dokimi/index', { SX, SX_INDEX } = sxediaKliseis('k1');   // IX: τι θα χανόταν από τα ζωντανά
+    const IX = 'database:get /sxedia/dokimi/index';   // IX: τι θα χανόταν από τα ζωντανά
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     const rythmisi = sxedia => writeFileSync(t.p('config.json'), JSON.stringify({ ...conf, erga: { dokimi: { ...conf.erga.dokimi, sxedia } } }));
     const sxedio = (svg, mera) => {
@@ -487,8 +488,8 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     mkdirSync(t.p('sx')); sxedio(SVG, '2026-01-01'); rythmisi(t.p('sx'));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), [IX, ...SX], 'μόνο τα σχέδια, με τον έλεγχο της βάσης πριν από κάθε εγγραφή');
-    assert.equal(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8')).k1.svg, SVG);
+    assert.deepEqual(t.kliseis(), [IX, ...sxediaKliseis([SVG])], 'μόνο τα σχέδια, με τον έλεγχο της βάσης πριν από κάθε εγγραφή');
+    assert.equal(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8'))[kleidiFyllou(sha(SVG))].sha, sha(SVG));
     assert.match(t.anafora(), /Αποτύπωμα σχεδίων άδειας: [0-9a-f]{16}/);
     assert.equal(t.gyros().kodikos, 0);
     assert.deepEqual(t.kliseis(), [], 'ίδια αρχεία: τίποτα');
@@ -499,7 +500,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.match(t.anafora(), /ΣΦΑΛΜΑ .*a\.svg: περιέχει script/);
     sxedio(SVG, '2026-01-03');
     assert.equal(t.gyros().kodikos, 0);
-    assert.deepEqual(t.kliseis(), [IX, ...DED, ...SX_INDEX], 'ίδιο φύλλο: μόνο το ευρετήριο');
+    assert.deepEqual(t.kliseis(), [IX, ...DED, ...sxediaKliseis()], 'ίδιο φύλλο: μόνο το ευρετήριο');
 
     rythmisi(undefined);
     r = t.gyros();
@@ -574,7 +575,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
 
   test('λεπτομέρειες: εγκεκριμένο C01 → νέο C02 χωρίς έγκριση: ανεβαίνουν και τα δεδομένα και το φύλλο, και το γράφει· φύλλο που λείπει τα σταματά όλα', () => {
     const t = anevasmeno();
-    const IX = 'database:get /sxedia/dokimi/index', { SX } = sxediaKliseis('d1');
+    const IX = 'database:get /sxedia/dokimi/index';
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     conf.erga.dokimi.sxedia = t.p('sx');
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
@@ -602,7 +603,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     t.dedomena(2); t.palia(); grapse(fyllo('C02', 2, false));
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), [IX, ...DED, ...SX]);
+    assert.deepEqual(t.kliseis(), [IX, ...DED, ...sxediaKliseis([fyllo('C02', 2, false).svg], { svinei: true })]);
     assert.deepEqual([zontano().anatheorisi, zontano().kataskevi.egkrisi], ['C02', null]);
     assert.match(r.exodos, /Λ-1 «Δοκιμή»: C01 εγκεκριμένο → C02 «ΠΡΟΣ ΕΓΚΡΙΣΗ/);
 

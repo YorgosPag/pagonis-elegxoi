@@ -19,6 +19,7 @@ import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
 import { cssEktyposis, KOUMPIA_FYLLOU, SELIDA_ADEIAS } from './sxedia.js';
 import { aitiaArnisisSvg, diastaseisSvg, elegxosIndex, KLEIDI_INDEX } from './sxedia-koina.js';
+import { diavaseFyllo } from './fyllo_vasis.js';
 import { VIMA_ZOOM, provoleas } from './sxedia-provoleas.js';
 import { sha256Keimenou } from './v3/dedomena3d.js';
 import { grammiErgaleion } from './v3/grammi_ergaleion.js';
@@ -169,7 +170,7 @@ function stise(db, E) {
   function keimeno(s) {
     const kleidi = kleidiMnimis(s);
     if (!mnimi.has(kleidi)) {
-      const y = diavase(db, s.id, 'svg', s.sha256).then(t => t?.svg ?? null);
+      const y = diavaseFyllo({ fere: async k => (await get(ref(db, `sxedia/${ergo}/${k}`))).val(), apotypoma: sha256Keimenou }, s.id, s.sha256);
       y.catch(() => mnimi.delete(kleidi));   // αποτυχία δικτύου: η επόμενη επιλογή ξαναδοκιμάζει
       mnimi.set(kleidi, y);
       if (mnimi.size > MNIMI_SXEDION) {
