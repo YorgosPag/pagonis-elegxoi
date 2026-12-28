@@ -25,7 +25,10 @@ const yp = ms => new Promise(r => setTimeout(r, ms));
 const FAINETAI = `const { FL, renderer } = __v3.eswteriko, recs = [...FL.values()].filter(r => r.group.visible);
   return [recs.flatMap(r => r.meshes).filter(o => o.userData.elafry).every(o => o.visible), recs.every(r => r.akmes?.visible), renderer.getPixelRatio()];`;
 
-test('πολύ αργό μηχάνημα: κουφώματα και ακμές κρύβονται όσο γυρίζει το κτίριο, γυρίζουν όταν σταματά, χωρίς κενή οθόνη', EPILOGES, async () => {
+/** Κάθε καρέ: ms ως το επόμενο requestAnimationFrame, ελαφριά (ε) ή πλήρης (π), ανάλυση. */
+const seiraKare = kare => kare.slice(1).map((k, i) => `${k[0] - kare[i][0]}${kare[i][1]}${kare[i][2]}`).join(' ');
+
+test('πολύ αργό μηχάνημα: κουφώματα και ακμές κρύβονται όσο γυρίζει το κτίριο, γυρίζουν όταν σταματά, χωρίς κενή οθόνη', EPILOGES, async t => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
   try {
     await s.perimene(FORTOSE);
@@ -41,7 +44,7 @@ test('πολύ αργό μηχάνημα: κουφώματα και ακμές �
       const r = __v3.eswteriko.renderer, megethos = r.setSize, sxediase = r.render;   // καθαρός καμβάς = άλλαξε μέγεθος και δεν ξανασχεδιάστηκε
       r.setSize = function (...x) { window.__katharos = true; return megethos.apply(this, x); };
       r.render = function (...x) { if (!r.getRenderTarget()) window.__katharos = false; return sxediase.apply(this, x); };
-      window.__argoMs = 150;`);
+      window.__argoMs = 150; window.__kare = [];`);
     const [x, y] = await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width * 0.4, b.top + b.height * 0.6];`);
     const pontiki = (type, i, buttons) => s.cdp('Input.dispatchMouseEvent', { type, x: x + 9 * i, y: y + 2 * i, button: 'left', buttons, clickCount: 1 });
     const gyrise = async (apo, eos) => { for (let i = apo; i <= eos; i++) await pontiki('mouseMoved', i, 1); };
@@ -50,9 +53,10 @@ test('πολύ αργό μηχάνημα: κουφώματα και ακμές �
     await gyrise(1, 16);
     await s.perimene('__elafry.length', 'η προστασία άναψε με καρέ πάνω από 150 ms', 20_000);
     await gyrise(17, 19);
-    const [kouf, akmes, analysi] = await s.trexe(FAINETAI);
+    const [kouf, akmes, analysi] = await s.trexe(FAINETAI), seira = seiraKare(await s.trexe('return __kare;'));
+    t.diagnostic(`καρέ: ${seira}`);
     // 1, ή 0,66 όσο δοκιμάζεται αν φταίνε τα pixel (εδώ δεν φταίνε: κάθε καρέ κρατά το ίδιο)
-    assert.ok(!kouf && !akmes && [1, 0.66].includes(analysi), `όσο γυρίζει: χωρίς κουφώματα και ακμές, ανάλυση ${analysi}`);
+    assert.ok(!kouf && !akmes && [1, 0.66].includes(analysi), `όσο γυρίζει: χωρίς κουφώματα και ακμές, ανάλυση ${analysi} · ${seira}`);
     await yp(1200);
     assert.deepEqual(await s.trexe('return __elafry;'), [true], 'κρατά το κουμπί χωρίς να κουνά: δεν γυρίζει στο βαρύ');
     await pontiki('mouseReleased', 19, 0);
@@ -88,8 +92,7 @@ test('μηχάνημα που το βαραίνουν τα pixel: η ανάλυ�
     await pontiki('mousePressed', 0, 1);
     const analyseis = new Set();
     for (let i = 1; i <= 80 && !analyseis.has(0.5); i++) { await pontiki('mouseMoved', i, 1); analyseis.add((await s.trexe(FAINETAI))[2]); }
-    // κάθε καρέ: ms ως το επόμενο requestAnimationFrame, ελαφριά ή πλήρης, ανάλυση
-    const kare = await s.trexe('return __kare;'), seira = kare.slice(1).map((k, i) => `${k[0] - kare[i][0]}${kare[i][1]}${kare[i][2]}`).join(' ');
+    const kare = await s.trexe('return __kare;'), seira = seiraKare(kare);
     t.diagnostic(`καρέ: ${seira}`);
     assert.deepEqual([...analyseis], [1, 0.66, 0.5], seira);
     const prwto = kare.findIndex(k => k[1] === 'ε');
