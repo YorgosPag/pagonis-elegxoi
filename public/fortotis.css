@@ -11,4 +11,7 @@
 /* 3D-ΟΡΑΤ-01 (σημ. 1): «Επίπεδα 3D» με μερικά στοιχεία κρυμμένα (από το δέντρο) στους ορόφους που φαίνονται· όχι μόνο
    αχνό: μισογεμάτο κουμπί και λέξη, όπως το «μερικώς» του δέντρου. Η κατάσταση έρχεται από το v3 (oratotita.komvos). */
 .ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--mute);color:var(--ink);opacity:1;background:linear-gradient(90deg,var(--card) 50%,transparent 50%)}
-.ly button[aria-pressed=mixed]::after{content:"μερικά κρυμμένα";font-size:var(--fs-xs);padding:1px 6px;border-radius:var(--r-md);background:var(--inb);color:var(--inc);white-space:nowrap}
+/* Η λέξη σε δική της σειρά: δίπλα στο όνομα, στη στήλη των 220 px, του άφηνε χώρο για ένα γράμμα. */
+.ly button[aria-pressed=mixed]{flex-wrap:wrap}
+#v3layers button[aria-pressed=mixed] .v3-ep-on{flex-basis:0}
+.ly button[aria-pressed=mixed]::after{content:"μερικά κρυμμένα";font-size:var(--fs-xs);padding:1px 6px;border-radius:var(--r-md);background:var(--inb);color:var(--inc);white-space:nowrap;box-sizing:border-box;flex:0 0 100%;grid-column:1/-1}

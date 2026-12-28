@@ -19,6 +19,7 @@ import { SKIA_GRAMMIS, systimataPlegmaton } from './xroma_systimatos.js';
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
 const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = χρώμα χαρτιού· η σκιασμένη προβολή χρησιμοποιεί ενδιάμεσο γκρι
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
+const SEIRA_FANTASMATON = { proto: 5, xroma: 6 };   // renderOrder: μετά τις ακμές, τα τζάμια, τους χώρους και την τομή· πριν από λαβές και σημάδια
 
 export function emfanisi(ctx) {
   // 3D-ΗΛΙΟΣ-02: ποια προβολή φαίνεται, με μία σειρά: Ήλιος (ρεαλιστική) > προσωρινή ενός εργαλείου > Νύχτα (όχι ρεαλιστική) > του χρήστη.
@@ -151,18 +152,24 @@ export function emfanisi(ctx) {
     return true;
   }
 
-  /** Τα κρυμμένα από την απομόνωση, γκρίζα: ίδια γεωμετρία, υλικό που δείχνει ΜΟΝΟ τα κρυφά στοιχεία. Δεν επιλέγονται. */
+  /**
+   * Τα κρυμμένα από την απομόνωση, γκρίζα: ίδια γεωμετρία, υλικό που δείχνει ΜΟΝΟ τα κρυφά στοιχεία. Δεν επιλέγονται.
+   * Δύο περάσματα (proto, xroma), ώστε οι διάφανες στρώσεις να μην αθροίζονται: το πρώτο γράφει μόνο βάθος, άρα το δεύτερο βάφει
+   * μόνο την κοντινότερη επιφάνεια, μία φορά. Μετά από κάθε άλλο: αλλιώς το βάθος τους θα έκρυβε το απομονωμένο.
+   */
   function ftiaxeFantasmata(r) {
-    // επίπεδη σκίαση, εκτός από τα πλέγματα με καμπύλες (3D-ΑΚΜ-02: ομαλή, με τα κάθετα του pyrinas.js)
-    const yl = [true, false].map(flatShading => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, depthWrite: false, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true }));
-    r.ylFantasmaton = yl;
-    r.fantasmata = r.meshes.map(o => {
-      const m = idioPlegma(THREE, o, yl[o.userData.omalo ? 1 : 0]);
+    // επίπεδη σκίαση, εκτός από τα πλέγματα με καμπύλες (3D-ΑΚΜ-02: ομαλή, με τα κάθετα του pyrinas.js). Ίδιο υλικό στα δύο περάσματα:
+    // ίδιος shader, άρα ίδιο βάθος ως το τελευταίο bit.
+    const yliko = (flatShading, vathos) => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, colorWrite: !vathos, depthWrite: vathos, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true });
+    r.ylFantasmaton = { proto: [yliko(true, true), yliko(false, true)], xroma: [yliko(true, false), yliko(false, false)] };
+    r.fantasmata = Object.keys(SEIRA_FANTASMATON).flatMap(perasma => r.meshes.map(o => {
+      const m = idioPlegma(THREE, o, r.ylFantasmaton[perasma][o.userData.omalo ? 1 : 0]);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld);
-      m.raycast = () => {}; m.userData.apo = o;
+      m.renderOrder = SEIRA_FANTASMATON[perasma];
+      m.raycast = () => {}; m.userData.apo = o; m.userData.perasma = perasma;
       r.group.add(m);
       return m;
-    });
+    }));
   }
 
   function diafaneia(m, transparent, opacity, depthWrite, forceSinglePass = false) {
@@ -273,10 +280,9 @@ export function emfanisi(ctx) {
     /** Λύνεται όταν δεν περιμένει κανένας όροφος ακμές από το φόντο. */
     async akmesEtoimes() { for (let p; (p = [...ctx.FL.values()].map(r => r.akmesSeAnamoni).filter(Boolean)).length;) await Promise.all(p); return true; },
     katastrofi() { katastrafike = true; },
-    /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και το φάντασμά του, αν υπάρχει, με το ομαλό υλικό. */
+    /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και τα φαντάσματά του, αν υπάρχουν, με το ομαλό υλικό. */
     omalo(r, o) {
-      const f = r.fantasmata?.find(m => m.userData.apo === o);
-      if (f) f.material = r.ylFantasmaton[1];
+      for (const f of r.fantasmata || []) if (f.userData.apo === o) f.material = r.ylFantasmaton[f.userData.perasma][1];
     },
     /** Μ. ανά px σε ένα σημείο του κόσμου (για την ακτίνα επιλογής· ίδιο με τον shader). */
     mAnaPx(simeio) {
