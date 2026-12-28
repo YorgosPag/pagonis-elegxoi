@@ -189,7 +189,7 @@
 .k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
 /* στενή οθόνη: η μία λέξη της ετικέτας (data-syntomo)· το πλήρες όνομα μένει στο aria-label */
 @media (max-width:760px){.k-kelyfos-ekdosi{display:none}}
-@media (max-width:1280px){
+@media (max-width:1420px){
   .k-kartela[data-syntomo]{font-size:0}
   .k-kartela[data-syntomo]::after{content:attr(data-syntomo);font-size:var(--fs-sm)}
   /* η «Έκδοση εφαρμογής» της σελίδας ελέγχων σε τρεις μικρές σειρές: ο αριθμός μένει ορατός και ο λογαριασμός δεν κόβεται */
@@ -197,10 +197,10 @@
   .k-kelyfos>.k-kelyfos-deksia>.ver b{font-size:var(--fs-xs)}
   .k-kelyfos>.k-kelyfos-deksia>.ver small{display:none}
 }
-/* με έξι καρτέλες το λογότυπο χωρά δίπλα τους από τα 1000 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
-@media (max-width:1000px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
-/* κινητό: και οι έξι καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
-@media (max-width:880px){
+/* με επτά καρτέλες το λογότυπο χωρά δίπλα τους από τα 1110 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
+@media (max-width:1110px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
+/* κινητό: και οι επτά καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px (≥ 36 ως τα 360 px)· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
+@media (max-width:990px){
   .k-kelyfos{padding:0 var(--sp-1)}
   .k-kelyfos,.k-kelyfos-deksia{gap:var(--sp-1)}
   .k-kelyfos-pdf,.k-kelyfos-omada{padding-inline:var(--sp-1)}
@@ -212,8 +212,10 @@
   .k-kartela[data-syntomo]::after{font-size:var(--fs-xs)}
   .k-kartela[data-spasimo="stena"]{white-space:nowrap}
 }
-/* πολύ στενό κινητό (320 px): χωρίς περιθώριο γύρω, ώστε και οι έξι καρτέλες και το PDF να χωρούν χωρίς κύλιση */
-@media (max-width:360px){.k-kelyfos{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
+/* στενό κινητό: χωρίς περιθώριο γύρω, ώστε και οι επτά καρτέλες και το PDF να χωρούν χωρίς κύλιση */
+@media (max-width:400px){.k-kelyfos{padding:0;gap:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
+/* 320 px: 7 × 44 + PDF δεν χωρούν. 36 px, πάνω από τα 24 του WCAG 2.5.8 */
+@media (max-width:360px){.k-kartela{min-width:36px}}
 /* μικρό κινητό στη σελίδα ελέγχων: έκδοση, PDF, «Ομάδα» και λογαριασμός δεν χωρούν μαζί· η γραμμή κυλά, δεν κόβει κουμπί */
 @media (max-width:560px){.k-kelyfos{overflow-x:auto;scrollbar-width:none}}
 @media print{.k-kelyfos{display:none}}

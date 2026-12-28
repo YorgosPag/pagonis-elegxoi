@@ -1,0 +1,105 @@
+// Η σελίδα «3D Κατασκευής» (3D-ΚΑΤ-01, ADR-0037): ο ΙΔΙΟΣ προβολέας με τη σελίδα ελέγχων, με άλλη ρύθμιση. Κτίριο, όροφος και
+// «σκυρόδεμα / καλούπι / και τα δύο» μένουν στη διεύθυνση. Νέο κτίριο = νέος προβολέας στον ίδιο καμβά· τα αρχεία που κατέβηκαν μένουν.
+import {
+  EMFANISEIS, KALOUPIA, arxikosOrofos, euretirioKtiriou, krataKataskevis, ktiriaModelou, orofoiKataskevis,
+} from './kataskevi-koina.js';
+import { idioKtirio } from './v3/idio_ktirio.js';
+import { dimiourgia } from './v3/index.js';
+import { omadaEpipedou } from './v3/taxinomisi_epipedon.js';
+
+export const MINIMATA = Object.freeze({
+  xorisKaloupi: 'Δεν έχει ανέβει ακόμη καλούπι για αυτόν τον όροφο.',
+  xorisForea: 'Δεν βρέθηκε φέρων οργανισμός αυτού του κτιρίου σε αυτόν τον όροφο.',
+});
+
+/** doc: το έγγραφο με τα στοιχεία της kataskevi.html · idx: το ευρετήριο της βάσης · pigi(id) → {sha, b64} · allaxe(search): νέα διεύθυνση. */
+export function selidaKataskevis(doc, { idx, pigi, search = '', allaxe = () => {} }) {
+  const $ = id => doc.getElementById(id), win = doc.defaultView, q = new URLSearchParams(search);
+  const ktiria = ktiriaModelou(idx), lipseis = new Map();
+  const fortosi = id => {
+    if (!lipseis.has(id)) lipseis.set(id, Promise.resolve(pigi(id)).catch(e => { lipseis.delete(id); throw e; }));
+    return lipseis.get(id);
+  };
+  let ktirio = ktiria.find(k => idioKtirio(k, q.get('ktirio'))) ?? ktiria[0] ?? null;
+  let deixe = Object.hasOwn(EMFANISEIS, q.get('deixe') ?? '') ? q.get('deixe') : 'ola';
+  let v3 = null, orofoi = [], orofos = q.get('orofos');
+
+  const xroma = n => { const i = doc.createElement('i'); i.hidden = true; i.style.color = `var(${n})`; doc.body.append(i); const c = win.getComputedStyle(i).color; i.remove(); return c; };
+  const xromata = () => ({ fonto: xroma('--paper'), xarti: xroma('--paper'), poche: xroma('--wall'), epilogi: xroma('--pink'), tzami: xroma('--glass'), melani: xroma('--ink'), fantasma: xroma('--mute') });
+
+  const patimeno = (id, timi) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.timi === timi)); };
+  function koumpia(id, lista, trexon, otan) {
+    const k = $(id);
+    k.hidden = lista.length < 2;
+    k.replaceChildren(...lista.map(([timi, etiketa, titlos]) => {
+      const b = doc.createElement('button');
+      b.type = 'button'; b.className = 'k-seg-epilogi'; b.dataset.timi = timi; b.textContent = etiketa;
+      if (titlos) b.title = titlos;
+      b.onclick = () => otan(timi);
+      return b;
+    }));
+    patimeno(id, trexon);
+  }
+
+  function grapseDiefthynsi() {
+    const p = new URLSearchParams(q);
+    for (const [k, v] of [['ktirio', ktiria.length > 1 ? ktirio : null], ['orofos', orofos], ['deixe', deixe === 'ola' ? null : deixe]]) if (v == null) p.delete(k); else p.set(k, v);
+    allaxe(`?${p}`);
+  }
+  function simeioma() {
+    const o = orofoi.find(x => x.id === orofos), e = EMFANISEIS[deixe], l = [];
+    if (e.kaloupi && !o?.kaloupi) l.push(MINIMATA.xorisKaloupi);
+    if (e.skyrodema && v3.oratoiOrofoi().includes(orofos) && !v3.stoixeia(orofos).length) l.push(MINIMATA.xorisForea);
+    $('simeioma').textContent = l.join(' ');
+    $('simeioma').hidden = !l.length;
+  }
+
+  /** Η ορατότητα είναι του προβολέα· κλειστό καλούπι δεν κατεβαίνει. */
+  function valeEmfanisi(neo) {
+    deixe = neo;
+    const e = EMFANISEIS[neo];
+    for (const ly of v3.epipedaPouXrisimopoiountai()) v3.oratotita.vale({ ly }, omadaEpipedou(ly) === KALOUPIA ? e.kaloupi : e.skyrodema);
+    patimeno('deixe', deixe);
+  }
+  async function deixeOrofo(id) {
+    const trexon = v3;
+    orofos = id;
+    patimeno('orofos', id);
+    grapseDiefthynsi();
+    simeioma();
+    await trexon.orofos(id, 'one');
+    if (trexon === v3) simeioma();
+  }
+
+  function stiseProvolea() {
+    v3?.katastrofi();
+    const e = euretirioKtiriou(idx, ktirio);
+    orofoi = orofoiKataskevis(e);
+    orofos = arxikosOrofos(orofoi, orofos);
+    deixeStoixeio(null);
+    const neos = dimiourgia($('v3'), { euretirio: e, fortosi, krata: krataKataskevis(ktiria, ktirio), arxikaEpipeda: {}, orofos, leitourgia: 'one', xromata, xromatismos: 'layer', provoli: 'prooptiki' });
+    v3 = neos;
+    neos.on('katastasi', m => { if (neos === v3) { $('minima').textContent = m || ''; $('minima').hidden = !m; } });
+    neos.on('fantasma', p => { if (neos === v3 && orofoi.some(o => o.id === String(p?.orofos))) deixeOrofo(String(p.orofos)); });
+    neos.on('epilogi', p => { if (neos === v3) deixeStoixeio(p?.stoixeio ?? null); });
+    koumpia('orofos', orofoi.map(o => [o.id, o.onoma, o.kaloupi ? 'Έχει καλούπι' : MINIMATA.xorisKaloupi]), orofos, deixeOrofo);
+    valeEmfanisi(deixe);
+    return deixeOrofo(orofos);
+  }
+
+  /** Όνομα και ό,τι γράφει το μοντέλο για το στοιχείο: τεμάχια, διατομή, μήκη. */
+  function deixeStoixeio(f) {
+    const k = $('stoixeio');
+    k.hidden = !f;
+    if (!f) { k.replaceChildren(); return; }
+    const st = (t, x) => { const e = doc.createElement(t); e.textContent = x; return e; };
+    const dl = doc.createElement('dl');
+    for (const [o, t] of Object.values(f.idiotites?.psets ?? {}).flatMap(p => Object.entries(p))) dl.append(st('dt', o), st('dd', String(t)));
+    k.replaceChildren(st('h2', f.n), ...(f.idiotites?.perigrafi ? [st('p', f.idiotites.perigrafi)] : []), ...(dl.children.length ? [dl] : []));
+  }
+
+  koumpia('ktirio', ktiria.map(k => [k, `Κτίριο ${k}`]), ktirio, k => { if (k !== ktirio) { ktirio = k; patimeno('ktirio', k); stiseProvolea(); } });
+  koumpia('deixe', Object.entries(EMFANISEIS).map(([k, e]) => [k, e.etiketa]), deixe, k => { valeEmfanisi(k); deixeOrofo(orofos); });
+  win.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema());
+  return { etoimo: stiseProvolea(), get v3() { return v3; } };
+}

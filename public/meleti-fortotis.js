@@ -8,6 +8,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, gwniaVorraIfc, kleidiMeletis } from './arxeia.js';
 import { pigesMontelou } from './montela_piges.js';
+import { TELEIOMENO, euretirioSelidas } from './v3/selides_3d.js';
 import { fortosiMeMnimi } from './v3/xoroi3d.js';   // η ίδια μνήμη GLB χώρων με το 3D της μελέτης
 import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, epipedaMeletis, idiosOrofos, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
 
@@ -167,6 +168,8 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       // μελέτης. Ορίζονται ΜΟΝΟ μετά τη σύνδεση· τα μοντέλα μένουν στη βάση, πίσω από τους ίδιους κανόνες πρόσβασης.
       // ΗΛΙΟΣ-ΜΕΛ-01: και τα δεδομένα 3D του IFC (θέση έργου IfcSite, βορράς) για τον Ήλιο, όπως η σελίδα ελέγχων.
       window.MELETI3D = { ...pigesMontelou({ db, ref, get, ergo }), vorras: ix => gwniaVorraIfc(ix)?.deg ?? null };
+      const olo3d = window.MELETI3D.index;   // 3D-ΚΑΤ-01: και εδώ το τελειωμένο κτίριο, χωρίς καλούπια
+      window.MELETI3D.index = async () => euretirioSelidas(await olo3d(), TELEIOMENO);
       // ΠΛΟΗΓ-ΑΚΙΝ-01: το GLB των χώρων το διαβάζουν και ο επιλογέας ακινήτου και το 3D· μία λήψη (όριο του Spark).
       window.MELETI3D.pigi = fortosiMeMnimi(window.MELETI3D.pigi);
       // Η οδηγία χρήσης της σελίδας: ο καμβάς του 3D είναι αδιαφανής και θα τη σκέπαζε, οπότε το 3D τη δείχνει στη γωνία του.

@@ -11,6 +11,7 @@ import { dilose, paroxos as paroxosParousias } from './parousia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
 import { PROEPILOGI } from './proepilogi.js';
+import { TELEIOMENO, euretirioSelidas } from './v3/selides_3d.js';
 
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
 
@@ -172,6 +173,7 @@ async function fortose3d(db) {
     return;
   }
   if (!d) return;
+  d = euretirioSelidas(d, TELEIOMENO);   // 3D-ΚΑΤ-01: τα καλούπια είναι στη σελίδα «3D Κατασκευής»
   const X3 = window.ELEGXOI3D;
   if (typeof X3.index === 'function') X3.index(d); else X3.idx = d;
 }
