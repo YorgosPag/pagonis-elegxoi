@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 
 const grammes = readFileSync(new URL('../../public/meleti.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n').split('\n');
-const ARXES = ['const SOCKH=', 'const EXY=', 'const EXM=', 'const KEYS=', 'const SYSK=', 'const FKEY=', 'const TKEY=', 'const FYLLA_NT=', 'const WK=', 'const INFO=', 'const YPSI=',
+const ARXES = ['const SOCKH=', 'const EXY=', 'const EXM=', 'const KEYS=', 'const SYSK=', 'const KATASKEVI=', 'const FKEY=', 'const TKEY=', 'const FYLLA_NT=', 'const WK=', 'const INFO=', 'const YPSI=',
   'const reg=', 'let CURI=null;const GEO', 'const ZK=', 'const MTYP=', 'const MINFO=', 'const MGEO=', 'const LT=', 'const RD=', 'const BX='];
 const grammi = apo => {
   const l = grammes.filter(g => g.startsWith(apo));
