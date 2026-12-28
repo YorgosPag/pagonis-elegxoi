@@ -8,6 +8,7 @@ const { oratotita } = await import('../../public/v3/oratotita.js');
 const { antikatastasi } = await import('../../public/v3/antikatastasi.js');
 const { kanonesXromatos } = await import('../../public/v3/kanones_xromatos.js');
 const { egkyraSynoda, meSynoda, xorisOkna } = await import('../../public/v3/synodeutika.js');
+const { orofoiOratoi } = await import('../../public/v3/logiki.js');
 const { euretirioSelidas } = await import('../../public/v3/selides_3d.js');
 
 const LY = 'ΠΑΚΕΤΟ_ΕΠΙΦΑΝΕΙΑ', SK = 'ΠΑΚΕΤΟ_ΣΚΕΛΕΤΟΣ', PAK = ['e', 'sk'];
@@ -77,6 +78,22 @@ test('το πακέτο φεύγει με τον όροφό του → ο άλλ
   assert.deepEqual([t.kryfa('0'), t.kryfa('1')], ['1100', '10']);
 });
 
+test('«Ως εδώ» με ένα πακέτο ανά όροφο: πάνω από τον όροφο δεν μένει κομμάτι του, και κάθε πακέτο κρύβει μόνο τα δικά του', () => {
+  const SEIRA = ['0', '1', '2', '3', 'd_0', 'd_1', 'd_2', 'd_3'], synoda = egkyraSynoda(['0', '1', '2', '3'].map(o => ({ paketo: `d_${o}`, me: [o], epipeda: [LY], antikathista: [`g${o}`] })), SEIRA);
+  const ctx = { SEIRA, synoda, FL: new Map() };
+  for (const id of SEIRA) ctx.FL.set(id, { id, feats: [{ ly: LY, gid: id.startsWith('d_') ? `p${id}` : `g${id}` }], meshes: [], kat: new KatastasiStoixeion(1), group: { visible: true } });
+  const a = antikatastasi(ctx), kryfoi = () => SEIRA.slice(0, 4).filter(id => ctx.FL.get(id).kat.get(0, KANALI.kryfo));
+  const deixe = (orofos, leitourgia) => {
+    const v = meSynoda(xorisOkna(orofoiOratoi(SEIRA, orofos, leitourgia), synoda), synoda, SEIRA, () => true);
+    for (const r of ctx.FL.values()) r.group.visible = v.includes(r.id);
+    a.ananeosi();
+    return [v.filter(id => id.startsWith('d_')), kryfoi()];
+  };
+  assert.deepEqual(deixe('2', 'upto'), [['d_0', 'd_1', 'd_2'], ['0', '1', '2']]);
+  assert.deepEqual(deixe('1', 'one'), [['d_1'], ['1']]);
+  assert.deepEqual(deixe('0', 'all'), [['d_0', 'd_1', 'd_2', 'd_3'], ['0', '1', '2', '3']]);
+});
+
 test('η επιλογή του χρήστη τηρείται από κάτω, και δεν μετρά ως «Κρυμμένα» ούτε στην όψη BCF', () => {
   const t = neo(); t.fortose('0', '1', 'e');
   assert.equal(t.api.katastasi().kryfa, 0);
@@ -130,5 +147,7 @@ test('κανόνας απόκρυψης πιάνει και στοιχείο π�
 test('οι σελίδες περνούν το πεδίο: ίδιο ευρετήριο στο τελειωμένο κτίριο, έξω από τη σελίδα που δεν δείχνει το πακέτο', () => {
   const ix = { orofoi: [{ id: '0' }, { id: 'e' }, { id: 'k' }], layers: {}, synoda: [{ paketo: 'e', me: ['0'], epipeda: [LY], antikathista: ['a'] }, { paketo: 'k', me: ['0'], epipeda: ['ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ'], antikathista: ['b'] }] };
   assert.deepEqual(euretirioSelidas(ix, 'teleiomeno').synoda.map(s => s.antikathista), [['a']]);
+  const d = { ...ix, synoda: [{ ...ix.synoda[0], epipeda: ['ΔΙΑΚΟΣΜΗΤΙΚΑ_ΣΚΕΛΕΤΟΣ_Β'] }] };
+  for (const s of ['teleiomeno', 'kataskevi']) assert.deepEqual(euretirioSelidas(d, s).synoda, d.synoda, 'διακοσμητικά όψεων: και στις δύο');
   assert.deepEqual(euretirioSelidas(ix, 'kataskevi').synoda.map(s => s.antikathista), [['b']]);
 });

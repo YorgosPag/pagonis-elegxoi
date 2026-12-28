@@ -10,6 +10,7 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 #ergaleia{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
 #ergaleia .k-seg{flex-wrap:wrap;max-width:100%}
 #stirixi::before{content:"Στήριξη:";align-self:center;padding:0 var(--sp-2);color:var(--mute)}
+#diakosmitika::before{content:"Διακοσμητικά:";align-self:center;padding:0 var(--sp-2);color:var(--mute)}
 #ergaleia .k-seg[hidden],#ypsos[hidden],#simeioma[hidden],#minima[hidden],#stoixeio[hidden]{display:none}
 #ypsos{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);color:var(--mute)}
 #ypsos input{min-height:32px;accent-color:var(--ink)}
