@@ -31,7 +31,10 @@ export function katastasi(p) {
   return Object.hasOwn(KATASTASEIS, k ?? '') ? k : 'δεν ελέγχθηκε';
 }
 
-/** Τα μέλη ενός στοιχείου από τα psets του, με τη σειρά του IFC (πρώτο το δυσμενέστερο). Κενό: το στοιχείο δεν έχει στατικά. */
+/** Από τη χειρότερη στην καλύτερη, όπως στη σελίδα «Στατικά» (το ελέγχει τεστ). */
+export const SEIRA = Object.freeze(['κόκκινο', 'πορτοκαλί', 'δεν ελέγχθηκε', 'πράσινο']);
+
+/** Τα μέλη ενός στοιχείου από τα psets του: πρώτα το χειρότερο, και στην ίδια κατάσταση με τη σειρά του IFC. Κενό: το στοιχείο δεν έχει στατικά. */
 export function meliStatikon(psets) {
   return Object.entries(psets ?? {}).map(([onoma, p]) => [SYNOLO.exec(onoma), p]).filter(([m, p]) => m && keimeno(p?.Melos))
     .sort(([a], [b]) => Number(a[1] ?? 1) - Number(b[1] ?? 1))
@@ -40,7 +43,8 @@ export function meliStatikon(psets) {
       melos: keimeno(p.Melos), eidos: keimeno(p.Eidos), katastasi: katastasi(p), vathmos: arithmos(p.Vathmos), elegxos: keimeno(p.Elegxos),
       diatomi: keimeno(p.Diatomi_cm), oplismos: (keimeno(p.Oplismos) ?? '').split('|').map(x => x.trim()).filter(Boolean),
       skyrodema: keimeno(p.Skyrodema), xalyvas: keimeno(p.Xalyvas), logos: keimeno(p.Logos), anoixto: keimeno(p.Anoixto_simeio), lysi: keimeno(p.Lysi), ora: keimeno(p.Lysi_ora),
-    }));
+    }))
+    .sort((a, b) => SEIRA.indexOf(a.katastasi) - SEIRA.indexOf(b.katastasi));
 }
 
 /** Ο σύνδεσμος στη γραμμή του μέλους: με GlobalId ΚΑΙ όνομα, γιατί το ίδιο όνομα υπάρχει σε πολλούς ορόφους. null χωρίς έγκυρο GlobalId. */
@@ -74,7 +78,9 @@ export function kartaStatikon(doc, psets, { gid, ergo = null }) {
   const st = (tag, klasi, t) => { const e = doc.createElement(tag); if (klasi) e.className = klasi; if (t != null) e.textContent = t; return e; };
   const riza = st('section', 'v3-statika');
   riza.setAttribute('aria-label', 'Στατικά');
-  riza.append(st('style', null, STYL), st('h3', null, 'Στατικά'), st('p', 'v3-statika-simansi', SIMANSI));
+  const titlos = st('div', 'v3-statika-titlos'), xeirotero = KATASTASEIS[meli[0].katastasi];
+  titlos.append(st('h3', null, 'Στατικά'), ...(meli.length > 1 ? [st('span', `k-sima k-sima--${xeirotero.sima}`, xeirotero.etiketa)] : []));   // όλου του στοιχείου = του χειρότερου μέλους
+  riza.append(st('style', null, STYL), titlos, st('p', 'v3-statika-simansi', SIMANSI));
   const kokkines = meli.filter(m => m.mesa && m.katastasi === 'κόκκινο').map(m => m.melos);
   if (kokkines.length) {   // πρώτο: το ίδιο το στοιχείο μπορεί να είναι πράσινο
     const p = st('p', 'v3-statika-mesa');

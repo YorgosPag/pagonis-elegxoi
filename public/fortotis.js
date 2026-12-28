@@ -12,9 +12,6 @@ import { pigesMontelou } from './montela_piges.js';
 import { RIZA as RIZA_MELON, mitrooApo, omadaMeMitroo, xristisMeMitroo } from './meli.js';
 import { PROEPILOGI } from './proepilogi.js';
 import { mnimi } from './mnimi-selidas.js';
-import { syndeseApothiki } from './v3/poiotita3d.js';
-
-syndeseApothiki(mnimi);   // «Ποιότητα 3D»
 
 const ergo = new URLSearchParams(location.search).get('ergo') || PROEPILOGI;
 

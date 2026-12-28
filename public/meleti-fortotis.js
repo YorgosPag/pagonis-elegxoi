@@ -8,14 +8,11 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getDatabase, ref, get, onValue, set, update } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { ERGO_ID, gwniaVorraIfc, kleidiMeletis } from './arxeia.js';
 import { mnimi } from './mnimi-selidas.js';
-import { syndeseApothiki } from './v3/poiotita3d.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
 import { dialexeAkinito, diavaseTeleytaio, grapseTeleytaio, meAkinito } from './teleytaio-akinito.js';
 import { fortosiMeMnimi } from './v3/xoroi3d.js';   // η ίδια μνήμη GLB χώρων με το 3D της μελέτης
 import { diefthynsiEpipedou, epilexeEpipedo, epilogeasEpipedou, epipedaMeletis, idiosOrofos, KARTELES_EPIPEDOU, PARAM_EPIPEDO, PARAM_KARTELA } from './v3/epipeda_meletis.js';
-
-syndeseApothiki(mnimi);   // «Ποιότητα 3D»
 
 const othoni = document.getElementById('eisodos');
 const minima = document.getElementById('eisodos-minima');

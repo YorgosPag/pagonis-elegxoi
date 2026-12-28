@@ -4,24 +4,25 @@ import { ONOMATA_POIOTITAS, POIOTITES3D, PROEPILOGES_PROYPOLOGISMOU, diavasePoio
 
 export const KLEIDI_POIOTITAS = 'v3-poiotita';
 const REALISTIKI = Object.freeze({ elafria: 'xamili', kanoniki: null, pliris: 'ypsili' });   // null: αποφασίζει μόνη της κατά συσκευή
-let mnimiSelidas = null;
-const anoixtoi = new Set();   // όσοι viewer άνοιξαν πριν δοθεί η μνήμη την ξαναδιαβάζουν
-/** Η σελίδα δίνει τη μνήμη της (getItem / setItem) μία φορά, για κάθε viewer της. Χωρίς αυτήν η επιλογή κρατά όσο η σελίδα. */
-export function syndeseApothiki(a) {
-  mnimiSelidas = a ?? null;
-  for (const f of anoixtoi) f();
+/**
+ * Η μνήμη της σελίδας (getItem / setItem): τη ζητά ο viewer με γεγονός πάνω στον καμβά του, τη στιγμή που ανοίγει, και απαντά το
+ * mnimi-selidas.js. Έτσι η σελίδα δεν φορτώνει κανένα module 3D πριν ζητηθεί το 3D. Χωρίς απάντηση η επιλογή κρατά όσο η σελίδα.
+ */
+export const GEGONOS_MNIMIS = 'v3-mnimi';
+function zitaMnimi(canvas) {
+  const e = new CustomEvent(GEGONOS_MNIMIS, { bubbles: true, detail: { mnimi: null } });
+  canvas.dispatchEvent?.(e);
+  return e.detail.mnimi;
 }
 
 export function poiotita3d(ctx, { pyrines = globalThis.navigator?.hardwareConcurrency } = {}) {
   const P = { ...PROEPILOGES_PROYPOLOGISMOU, ...ctx.parametroi };
   const gl = ctx.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
   const syskevi = katigoriaSyskevis({ gpu: gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER), pyrines }, P);
-  const diavase = () => {
-    let keimeno = null;
-    try { keimeno = mnimiSelidas?.getItem(KLEIDI_POIOTITAS); } catch { /* ο browser μπορεί να την αρνηθεί */ }
-    return epilogiPoiotitas({ apothikevmeni: diavasePoiotita(keimeno), syskevi }, P);
-  };
-  let e = diavase();
+  const mnimiSelidas = zitaMnimi(ctx.canvas);
+  let keimeno = null;
+  try { keimeno = mnimiSelidas?.getItem(KLEIDI_POIOTITAS); } catch { /* ο browser μπορεί να την αρνηθεί */ }
+  const e = epilogiPoiotitas({ apothikevmeni: diavasePoiotita(keimeno), syskevi }, P);
   const trigona = new Map(ctx.idx.orofoi.map(o => [String(o.id), o.trigwna || 0]));
   let pliris = 0;   // εξαγωγές σε εξέλιξη
   let xorisGrammes = false;
@@ -33,9 +34,6 @@ export function poiotita3d(ctx, { pyrines = globalThis.navigator?.hardwareConcur
     ctx.emfanisi.efarmogi();
     ctx.ev.emit('poiotita3d', { epilogi: e.epilogi, katigoria: e.katigoria });
   }
-  const xana = () => { e = diavase(); efarmose(); };
-  anoixtoi.add(xana);
-  ctx.signal.addEventListener('abort', () => anoixtoi.delete(xana));
   // άλλοι όροφοι: άλλα τρίγωνα, και στην ελαφριά οι ακμές φτιάχνονται μόνο για όσους φαίνονται
   ctx.ev.on('orofoi', () => { if (e.katigoria === 'elafria') ctx.emfanisi.efarmogi(); });
 

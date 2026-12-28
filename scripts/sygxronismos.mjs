@@ -44,6 +44,7 @@ import {
 } from './koina.mjs';
 import { meProairetika } from '../public/arxeia.js';
 import { LIXI, trexeMeOrio } from './me_orio.mjs';
+import { svisePalious } from './orfanoi_fakeloi.mjs';
 import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
 import * as synergates from './telegram_synergaton.mjs';
@@ -636,7 +637,15 @@ function meKleidaria(fn) {
   try { return fn(); } finally { closeSync(fd); rmSync(kl, { force: true }); }
 }
 
+/** Ό,τι άφησαν στο Temp διεργασίες που έκοψε το χρονικό όριο. Παλιότεροι από έναν γύρο: κανένα βήμα δεν κρατά τόσο. */
+function katharisePrososrina() {
+  const { svistikan, emeinan } = svisePalious(ORIO_GYROU_MS);
+  if (svistikan.length) log(`Προσωρινοί φάκελοι από ανεβάσματα που κόπηκαν, σβήστηκαν: ${svistikan.length}`);
+  if (emeinan.length) console.log(`⚠ δεν σβήστηκαν προσωρινοί φάκελοι: ${emeinan.join(' · ')}`);
+}
+
 function gyros() {
+  katharisePrososrina();
   let conf, selida;
   try {
     conf = diavaseConfig(RIZA);
