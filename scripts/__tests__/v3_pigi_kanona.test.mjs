@@ -75,7 +75,7 @@ test('αντίγραφο με πλήρες sha256 γίνεται σύνδεσμ�
   const sha = 'ab'.repeat(32), k = `Εγκ. 4444/2004, αντίγραφο: https://example.org/egk%201.pdf?a=1&b=2 (sha256 ${sha})`;
   assert.deepEqual(antigrafaKanona(k), [{ url: 'https://example.org/egk%201.pdf?a=1&b=2', sha256: sha }]);
   const h = syndesmoiHtml(k, PIGES);
-  assert.match(h, /href="https:\/\/example\.org\/egk%201\.pdf\?a=1&amp;b=2" target="_blank" rel="noopener">Αντίγραφο, όχι από τον εκδότη: example\.org, sha256 abababababab…</);
+  assert.match(h, /href="https:\/\/example\.org\/egk%201\.pdf\?a=1&amp;b=2" title="sha256 (ab){32}" target="_blank" rel="noopener">Αντίγραφο, όχι από τον εκδότη: example\.org, sha256 abababababab…</);
   assert.doesNotMatch(h, /Επίσημο/);
   assert.equal(xorisPigi([{ pou: 'x', keimeno: k }], PIGES).length, 1, 'το αντίγραφο δεν καλύπτει την επίσημη πηγή');
   for (const x of [`αντίγραφο: http://example.org/a.pdf (sha256 ${sha})`, 'αντίγραφο: https://example.org/a.pdf', 'αντίγραφο: https://example.org/a.pdf (sha256 abc)',
@@ -91,4 +91,8 @@ test('οι σύνδεσμοι μπαίνουν μία φορά σε κάθε κ�
   valeSyndesmous(plaisio, p);
   assert.equal(L[0].html.split('<a ').length - 1, 1);
   assert.equal(L[1].html, '');
+  const m = li(`Εγκ. 4444/2004. Αντίγραφο: https://example.org/a.pdf (sha256 ${'ab'.repeat(32)})`);
+  valeSyndesmous({ querySelectorAll: () => [m] }, p);
+  assert.equal(m.textContent, 'Εγκ. 4444/2004.', 'η ωμή διεύθυνση φεύγει από το κείμενο');
+  assert.match(m.html, /Αντίγραφο/);
 });
