@@ -2,7 +2,7 @@
 // της σελίδας δεν επικαλούνται νόμο και δεν χρειάζονται πηγή.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { epikaleitaiNomo, pigesKeimenou, kanonesElegxon, xorisPigi, kanoniko, syngekrimenes } from '../../public/v3/pigi_kanona.js';
+import { epikaleitaiNomo, pigesKeimenou, kanonesElegxon, xorisPigi, kanoniko, syngekrimenes, syndesmoiKanona, syndesmoiHtml, valeSyndesmous } from '../../public/v3/pigi_kanona.js';
 import { ENTOLES } from '../../public/v3/entoles.js';
 import { KANONAS_DIORTHOSIS } from '../../public/v3/themata_bcf.js';
 
@@ -51,4 +51,33 @@ test('οι εσωτερικές εντολές της σελίδας δεν χρ
   const esoterikoi = [...Object.values(ENTOLES).map(e => e.kanonas), KANONAS_DIORTHOSIS];
   assert.ok(esoterikoi.length >= 3);
   assert.deepEqual(xorisPigi(esoterikoi.map(k => ({ pou: k.kodikos, keimeno: k.arthro })), []), []);
+});
+
+test('σύνδεσμος στο επίσημο κείμενο, στη σελίδα που γράφει ο κανόνας', () => {
+  const p = [
+    { kodikos: 'FEK-A-1-2001', titlos: 'Ν. 1111/2001', fek: 'ΦΕΚ Α΄ 1/2001', url: 'https://example.org/a.pdf', syntomografies: ['ν. 1111/2001'] },
+    { kodikos: 'X', titlos: 'Οδηγός <b>', fek: null, url: 'https://example.org/x.pdf?a=1&b=2', syntomografies: ['ΚΕΝΑΚ'] },
+    { kodikos: 'Y', titlos: 'Χωρίς διεύθυνση', fek: null, url: null, syntomografies: ['ΤΟΤΕΕ 9'] },
+  ];
+  assert.deepEqual(syndesmoiKanona('ν.1111/2001 άρθρο 1 (σελίδα 196 του PDF): «κείμενο»', p),
+    [{ etiketa: 'ΦΕΚ Α΄ 1/2001, σελίδα 196 του PDF', url: 'https://example.org/a.pdf#page=196' }]);
+  assert.equal(syndesmoiKanona('ν. 1111/2001 άρθρο 1', p)[0].url, 'https://example.org/a.pdf', 'χωρίς σελίδα');
+  assert.deepEqual(syndesmoiKanona('ν. 1111/2001 και ΚΕΝΑΚ, σελίδα 3 του PDF', p).map(s => s.url),
+    ['https://example.org/a.pdf', 'https://example.org/x.pdf?a=1&b=2'], 'δύο πηγές: δεν μαντεύει σε ποια ανήκει η σελίδα');
+  assert.deepEqual(syndesmoiKanona('ΤΟΤΕΕ 9', p), [], 'πηγή χωρίς δημόσια διεύθυνση');
+  assert.equal(syndesmoiHtml('Εσωτερική σύμβαση γραφείου', p), '');
+  const h = syndesmoiHtml('ΚΕΝΑΚ', p);
+  assert.match(h, /href="https:\/\/example\.org\/x\.pdf\?a=1&amp;b=2" target="_blank" rel="noopener"/);
+  assert.match(h, /Οδηγός &lt;b&gt;/);
+});
+
+test('οι σύνδεσμοι μπαίνουν μία φορά σε κάθε κανόνα', () => {
+  const li = keimeno => ({ textContent: keimeno, html: '', querySelector() { return this.html ? {} : null; }, insertAdjacentHTML(_, h) { this.html += h; } });
+  const L = [li('ν. 1111/2001 άρθρο 1'), li('Εσωτερική σύμβαση γραφείου')];
+  const plaisio = { querySelectorAll: s => (assert.equal(s, '.law li'), L) };
+  const p = [{ kodikos: 'a', titlos: 't', fek: 'ΦΕΚ Α΄ 1/2001', url: 'https://example.org/a.pdf', syntomografies: ['ν. 1111/2001'] }];
+  valeSyndesmous(plaisio, p);
+  valeSyndesmous(plaisio, p);
+  assert.equal(L[0].html.split('<a ').length - 1, 1);
+  assert.equal(L[1].html, '');
 });

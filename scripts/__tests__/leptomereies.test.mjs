@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron, titlosLeptomereias } from '../../public/leptomereies.js';
 import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, elegxosKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
+import { synolaMazi } from '../../public/leptomereies-mazi.js';
 import { kataKodiko, kleistesOmades, omades, omadesAna, OMADES_ANA, plithos, ypoomades } from '../../public/leptomereies-omades.js';
 import { DPI_MEGISTO, megethosEikonas, ORIO_PIXEL } from '../../public/leptomereies-pdf.js';
 import { KATASTASEIS_FYLLOU, KATASTASEIS_MONTELOU, elegxosMontelou, katastasiFyllou, keimenaSimansis, meSimansi } from '../../public/leptomereies-simansi.js';
@@ -23,7 +24,7 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297"><text>Λεπτομέρεια δοκιμής</text></svg>';
 const IFC = { a: 'a'.repeat(64), b: 'b'.repeat(64), palio: '0'.repeat(64) };
 const kataskevi = (alla = {}) => ({ synergeia: ['ktistes'], katigoria: 'toixoi', ktiria: ['Α'], orofoi: ['1', '2'], thesi: 'εξωτερικός τοίχος, άξονας 3',
-  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, sto3d: [], katoikia: null, meli: [], ...alla });
+  montela: [{ ktirio: 'Α', arxeio: 'dokimi-a.ifc', sha256: IFC.a }], apotypoma: sha(SVG), egkrisi: null, kokkina: null, sto3d: [], katoikia: null, meli: [], mazi: [], ...alla });
 const lept = (id, k = {}, alla = {}) => ({ id, eidos: EIDOS_KATASKEVIS, kodikos: `DOK-${id}`, onoma: `Δοκιμή ${id}`, klimaka: '1:5', katastasi: 'proxeiro', anatheorisi: 'P01',
   imerominia: '2026-01-31', pigi: 'συνθετικό μοντέλο', nomos: null, arxeio: `${id}.svg`, sha256: sha(SVG), bytes: Buffer.byteLength(SVG), kataskevi: kataskevi(k), ...alla });
 const leipei = (id, k = {}) => lept(id, { montela: [], thesi: null, apotypoma: null, ...k }, { katastasi: 'leipei', anatheorisi: null, imerominia: null, pigi: null, arxeio: null, sha256: null, bytes: null });
@@ -576,13 +577,28 @@ test('σελίδα: η σήμανση και ο έλεγχος πριν από �
   for (const pedio of ['simansi', 'elegxosMontelou']) assert.ok(!(pedio in SELIDA_LEPTOMEREION), `${pedio}: όχι ανά σελίδα`);
 });
 
+test('φύλλα που πάνε μαζί: τα ονόματα των συνόλων στο ευρετήριο, λάθος όνομα δεν ρίχνει το φύλλο', () => {
+  const me = mazi => elegxosIndex({ v: 1, sxedia: [lept('o1', { mazi })] });
+  assert.deepEqual(me(['Σκάλα δοκιμής']).sxedia[0].kataskevi.mazi, ['Σκάλα δοκιμής']);
+  for (const kako of ['Σκάλα', [''], [7], ['α', 'α'], ['α'.repeat(81)]]) {
+    const r = me(kako);
+    assert.match(r.lathi.join(), /kataskevi\.mazi/);
+    assert.deepEqual([r.sxima, r.sxedia[0].kataskevi.mazi], [[], []]);
+  }
+  const l = [lept('3', { mazi: ['Α'] }), lept('2', { mazi: ['Β', 'Α'] }), lept('1', { mazi: ['Α', 'Β'] }), lept('4', { mazi: ['Β'] }), lept('5'), leipei('6', { mazi: ['Α'] })];
+  const synola = id => synolaMazi(l, l.find(s => s.id === id)).map(o => [o.titlos, o.sxedia.map(s => s.id)]);
+  assert.deepEqual(synola('1'), [['Α', ['2', '3']], ['Β', ['4']]], 'κατά κωδικό, το κοινό μία φορά, ό,τι λείπει όχι');
+  assert.deepEqual(synola('4'), [['Β', ['1', '2']]]);
+  assert.deepEqual([synola('5'), synolaMazi(l, null)], [[], []]);
+});
+
 test('σελίδα: ίδια ids με τα σχέδια άδειας, ίδιος φορτωτής, ποτέ markup, εντολές με το ίδιο εικονίδιο', () => {
   const ids = h => [...h.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]), html = ana('public/leptomereies.html');
   assert.deepEqual(ids(html), ids(ana('public/sxedia.html')));
   assert.match(html, /<body data-selida="leptomereies"/);
   assert.match(html, /<script type="module" src="sxedia-fortotis\.js"><\/script>/);
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son[a-z]+=|<iframe|<object|<embed/i);
-  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-omades.js', 'leptomereies-plirofories.js', 'leptomereies-simansi.js', 'leptomereies-stoixeia.js', 'leptomereies-pdf.js', 'leptomereies-dwg.js']) {
+  for (const a of ['leptomereies.js', 'leptomereies-koina.js', 'leptomereies-mazi.js', 'leptomereies-omades.js', 'leptomereies-plirofories.js', 'leptomereies-simansi.js', 'leptomereies-stoixeia.js', 'leptomereies-pdf.js', 'leptomereies-dwg.js']) {
     const k = ana(`public/${a}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
     assert.doesNotMatch(k, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|document\.write|createContextualFragment/, a);
   }

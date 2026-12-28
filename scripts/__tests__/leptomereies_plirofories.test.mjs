@@ -414,7 +414,7 @@ test('σχέδιο με πληκτρολόγιο: τελεία και κόμμα
 });
 
 // ---------- στοιχείο που ανοίγει στο 3D ----------
-test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δάχτυλο και πληκτρολόγιο· χωρίς GlobalId, ή άκυρο, δεν πατιέται', t => {
+test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δάχτυλο και πληκτρολόγιο· χωρίς GlobalId, ή άκυρο, το κλικ λέει ότι λείπει', t => {
   const pige = [], s = stiseFyllo(t, { ergo: 'dokimi', pigaine: (...a) => pige.push(a) }), G = gid(7), href = ftiaxeSyndesmoStoixeiou('dokimi', [G]);
   const me = (x, y, tropos, { dx = 0, perimene = DIPLO_KLIK_MS, ...alla } = {}) => {
     const p = { pointerType: tropos, button: 0, pointerId: 1, isPrimary: true, ...s.se(x, y), ...alla };
@@ -422,7 +422,7 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
     if (perimene) s.perase(perimene);
     return pige.splice(0);
   };
-  s.I.fyllo(svg(TOIXOS.replace('<path ', `<path data-ifc="${G}" `), MEMVRANI, PLAKA.replace(/data-ifc="[^"]*"/, 'data-ifc="οχι-guid"')));
+  s.I.fyllo(svg(TOIXOS.replace('<path ', `<path data-ifc="${G}" `), MEMVRANI, PLAKA.replace(/data-ifc="[^"]*"/, 'data-ifc="οχι-guid" data-xoris3d="λόγος δοκιμής"')));
   assert.match(s.skini.attrs['aria-label'], /Enter: το στοιχείο στο 3D/);
   s.pontiki(120, 100); s.perase(INFO_MS);
   assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().at(-1)], ['', 'Κλικ: δείξ’ το στο 3D']);
@@ -440,14 +440,18 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
   const pig = { pointerType: 'mouse', button: 0, pointerId: 1, isPrimary: true, ...s.se(120, 100) };
   s.symvan(s.skini, 'pointerdown', pig); s.symvan(s.skini, 'pointermove', { ...pig, buttons: 1, clientX: pig.clientX + 60 }); s.symvan(s.skini, 'pointerup', { ...pig, timeStamp: 90 }); s.perase(60_000);
   assert.deepEqual(pige, [], 'σύρσιμο που γύρισε στην αρχή του');
-  assert.deepEqual([me(120, 100, 'mouse', { dx: 20 }), me(120, 100, 'mouse', { button: 2 }), me(30, 215, 'mouse'), me(400, 10, 'mouse')], [[], [], [], []], 'σύρσιμο, δεξί κλικ, άκυρο GlobalId, κενό');
+  assert.deepEqual([me(120, 100, 'mouse', { dx: 20 }), me(120, 100, 'mouse', { button: 2 }), me(400, 10, 'mouse')], [[], [], []], 'σύρσιμο, δεξί κλικ, κενό');
   s.pontiki(30, 215); s.perase(KLEISIMO_MS); s.perase(INFO_MS);
-  assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().some(x => /3D/.test(x))], [undefined, false]);
+  assert.deepEqual([s.skini.attrs['data-sto3d'], s.leei().some(x => /3D/.test(x))], [undefined, false], 'το πέρασμα μόνο του δεν το γράφει');
+  const LEIPEI = 'Αυτό το κομμάτι δεν υπάρχει ακόμη στο 3D: λόγος δοκιμής';
+  assert.deepEqual([me(30, 215, 'mouse', { perimene: 0 }), s.leei().at(-1)], [[], LEIPEI], 'το κλικ απαντά αμέσως');
+  s.perase(60_000);
+  assert.equal(s.leei().at(-1), LEIPEI, 'μένει όσο ο δείκτης είναι πάνω στο κομμάτι');
 
   s.symvan(s.doc.documentElement, 'pointerleave');
   assert.deepEqual([me(120, 100, 'touch'), s.leei().at(-1)], [[], 'Πάτα ξανά: δείξ’ το στο 3D'], 'το πρώτο χτύπημα λέει τι είναι');
   assert.deepEqual(me(120, 100, 'touch'), [[href, false]]);
-  assert.deepEqual([me(30, 215, 'touch'), me(30, 215, 'touch')], [[], []]);
+  assert.deepEqual([me(30, 215, 'touch'), s.leei().at(-1), me(30, 215, 'touch')], [[], LEIPEI, []]);
 
   s.symvan(s.doc.body, 'pointerdown');
   const pata = key => { const e = s.symvan(s.skini, 'keydown', { key }); return [!!e.stamatise, pige.splice(0)]; };
@@ -456,7 +460,8 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
   assert.ok(s.leei().includes('Enter: δείξ’ το στο 3D'));
   assert.deepEqual(pata('Enter'), [true, [[href, false]]]);
   pata('.');
-  assert.deepEqual(pata('Enter'), [false, []], 'η μεμβράνη δεν έχει GlobalId');
+  assert.deepEqual([pata('Enter'), s.leei().at(-1)], [[true, []], 'Αυτό το κομμάτι δεν υπάρχει ακόμη στο 3D'], 'η μεμβράνη δεν έχει GlobalId, ούτε γραμμένο λόγο');
+  assert.match(s.doc.body.children.find(e => /lp-foni/.test(e.className)).textContent, /δεν υπάρχει ακόμη στο 3D/, 'το ακούει και ο αναγνώστης οθόνης');
 });
 
 test('χωρίς δοσμένη ενέργεια ο σύνδεσμος ανοίγει στον ίδιο τον browser', t => {
