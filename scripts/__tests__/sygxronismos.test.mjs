@@ -159,6 +159,8 @@ const sxediaKliseis = (...fylla) => {
   const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, SX_INDEX = [IX, KL, `database:update ${S}`, KL, IX];
   return { SX: [...SX_INDEX, ...fylla.map(x => `database:get ${S}/${x}`)], SX_INDEX };
 };
+/** Το ανέβασμα έτρεξε, αλλά κάθε αρχείο είναι ίδιο με της βάσης: διαβάζεται μόνο ο χάρτης (ADR-0042). */
+const IDIO_MON = ['database:get /montela/dokimi/xartis'];
 const MON = ['ανέβασμα και έλεγχος /montela/dokimi'];
 /** Οι κλήσεις ενός ολόκληρου ανεβάσματος μοντέλου ως μία: χάρτης, παρτίδες, νέος χάρτης και ανάγνωσή του (diafora_montelou.test.mjs). */
 function miaMontelou(kliseis) {
@@ -538,7 +540,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'μόνο το μοντέλο, με τα GLB όπως είναι');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'μόνο το μοντέλο, με τα GLB όπως είναι');
     assert.ok(t.istoriko().some(x => x.includes('ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: δεν βρέθηκε η Python')));
     assert.match(t.anafora(), /Σφάλμα: κανένα/);
     assert.equal(t.gyros().kodikos, 0);
@@ -546,7 +548,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     writeFileSync(ifc, 'ISO-10303-21; νέα αναθεώρηση');
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'νέο IFC → ξανά');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'νέο IFC → ξανά');
   });
 
   test('αποτυχία δικτύου: τα ΙΔΙΑ αρχεία ξανά μόνο μετά από 10\' · νέα αλλαγή ή κουμπί → αμέσως', () => {
@@ -620,7 +622,7 @@ describe('ΑΝΕΒ-03: ειδοποιήσεις Telegram του ανεβάσμα
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON);
+    assert.deepEqual(t.kliseis(), IDIO_MON);
     assert.equal(minymata(t).length, 1);
     assert.match(minymata(t)[0], /^\[dokimi\] ΠΡΟΕΙΔΟΠΟΙΗΣΗ glb-klasi: δεν βρέθηκε η Python.*ΧΩΡΙΣ κλάση IFC \/ τύπο \/ γονέα.*Νέα δοκιμή κάθε 10'\.$/s);
     assert.equal(t.k().xoris_klasi.montela, t.k().montela);
@@ -629,15 +631,15 @@ describe('ΑΝΕΒ-03: ειδοποιήσεις Telegram του ανεβάσμα
     t.allaxeK({ xoris_klasi: { ...t.k().xoris_klasi, ms: Date.now() - 601_000 } });
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), MON, 'μετά από 10\' ξανά, μόνο το μοντέλο');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'μετά από 10\' ξανά, μόνο το μοντέλο');
     assert.match(r.exodos + t.istoriko().join('\n'), /νέα δοκιμή εμπλουτισμού/);
     assert.equal(minymata(t).length, 1, 'ίδιο μοντέλο → κανένα νέο μήνυμα');
     assert.equal(t.gyros('--tora').kodikos, 0);
-    assert.deepEqual(t.kliseis(), MON, 'κουμπί → αμέσως');
+    assert.deepEqual(t.kliseis(), IDIO_MON, 'κουμπί → αμέσως');
     delete conf.erga.dokimi.glb_klasi;            // χωρίς εμπλουτισμό: καμία προειδοποίηση → σβήνει η σημείωση
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
     assert.equal(t.gyros().kodikos, 0);
-    assert.deepEqual(t.kliseis(), MON);
+    assert.deepEqual(t.kliseis(), IDIO_MON);
     assert.equal(t.k().xoris_klasi, undefined);
     assert.equal(t.gyros().kodikos, 0);
     assert.deepEqual(t.kliseis(), []);

@@ -17,7 +17,9 @@ const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('ne
 
 /** Ανοίγει τη σελίδα με μόνο τα συμπιεσμένα, περιμένει ό,τι φαίνεται μόνο αν διαβάστηκε το μοντέλο, και δίνει ποια κλειδιά ζήτησε. */
 async function anoixe(vasi, diadromi, synthiki, meta = async () => {}) {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: monoSympiesmena(vasi, PROEPILOGI), allagi, platos: 1400, ypsos: 900 });
+  // η σύνδεση γίνεται στη σελίδα ελέγχων: θέλει τα δικά της δεδομένα, όχι όμως το δικό της μοντέλο
+  const elegxoi = Object.fromEntries(Object.entries(pseytikiVasi()).filter(([k]) => !k.startsWith('montela/')));
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: monoSympiesmena({ ...elegxoi, ...vasi }, PROEPILOGI), allagi, platos: 1400, ypsos: 900 });
   try {
     const origin = await s.trexe('return location.origin;');
     await s.cdp('Page.navigate', { url: `${origin}${diadromi}` });
@@ -30,7 +32,7 @@ async function anoixe(vasi, diadromi, synthiki, meta = async () => {}) {
 }
 
 test('σελίδα ελέγχων, 3D: όροφοι από τα συμπιεσμένα', EPILOGES, () =>
-  anoixe(pseytikiVasi(), `/?ergo=${PROEPILOGI}&provoli=3d`, `window.__v3 && document.querySelector('#v3msg').hidden && __v3.stoixeia('1')?.length > 1 && __v3.stoixeia('2')?.length > 1`));
+  anoixe(pseytikiVasi(), `/index.html?ergo=${PROEPILOGI}&provoli=3d`, `window.__v3 && document.querySelector('#v3msg').hidden && __v3.stoixeia('1')?.length > 1 && __v3.stoixeia('2')?.length > 1`));
 
 test('κάτοψη μελέτης: ο επιλογέας ακινήτου διαβάζει τους χώρους από τα συμπιεσμένα', EPILOGES, () => {
   const vasi = pseytikiVasi(), ix = JSON.parse(vasi[`${M}/index`]), json = JSON.stringify(synthetiki({}));
