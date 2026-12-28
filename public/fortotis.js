@@ -192,11 +192,16 @@ async function fortose(db, xristis) {
   let apotelesma;
   // όσα δεν εξαρτώνται από τα δεδομένα ζητούνται μαζί τους, όχι μετά από αυτά· η βάση απαντά με τη σειρά, άρα δεν τα καθυστερούν
   const dedomena = get(ref(db, `erga/${ergo}`)), mitroo = diavaseMitroo(db), evretirio = pigesMontelou({ db, ref, get, ergo }).index();
-  evretirio.catch(() => {});   // το σφάλμα το γράφει το fortose3d
+  for (const x of [mitroo, evretirio]) x.catch(() => {});   // αν πέσουν τα δεδομένα δεν τα περιμένει κανείς· αλλιώς το σφάλμα το χειρίζεται όποιος τα περιμένει
   import('./proetoimasia_3d.js').then(m => m.proetoimase(location.search)).catch(() => {});
   try {
     apotelesma = await dedomena;
   } catch (e) {
+    if (arneitai(e)) {
+      // και ξανά όταν τελειώσει το ευρετήριο: ζητήθηκε μαζί με τα δεδομένα, και αν ήρθε πρόλαβε να γραφτεί μετά το πρώτο σβήσιμο
+      const svise = () => import('./mnimi_paketon.js').then(m => m.svise(ergo)).catch(() => {});
+      svise(); evretirio.then(svise, svise);
+    }
     deixe(arneitai(e) ? `Δεν έχεις πρόσβαση (${xristis.email}).` : 'Η φόρτωση απέτυχε. Δοκίμασε ανανέωση της σελίδας.', { mporeiExodo: true });
     return;
   }
@@ -248,7 +253,7 @@ async function arxi() {
     if (trexon && uid !== trexon) { location.reload(); return; }
     trexon = uid;
     if (xristis) fortose(db, xristis);
-    else deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true });
+    else { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); }
   });
 }
 
