@@ -112,17 +112,18 @@ export function panelYlikon(riza, r) {
   }
 
   function grammi(g) {
-    const logos = giati(g), metrisi = [g.kanonas, g.pigi && `Πηγή: ${g.pigi}.`, ...[...new Set([...(g.paradoxes ?? []), ...(g.paraggelia?.paradoxes ?? [])])].map(p => { const x = index.paradoxes?.[p]; return x ? `Παραδοχή: ${x.perigrafi}, ${einai(x.timi) ? arithmos(x.timi) : x.timi ?? LEIPEI} ${x.monada ?? ''}${x.pigi ? ` (${x.pigi})` : ''}.` : `Παραδοχή: ${p}.`; })].filter(Boolean);
+    const pollon = g.ana?.length > 1, xana = g.xrisi === 'epanaxrisimopoieitai';
+    const metrisi = [giati(g), xana && pollon && 'Ξαναχρησιμοποιείται: το άθροισμα ισχύει αν οι όροφοι είναι καλουπωμένοι μαζί.', g.kanonas, g.pigi && `Πηγή: ${g.pigi}.`, ...[...new Set([...(g.paradoxes ?? []), ...(g.paraggelia?.paradoxes ?? [])])].map(p => { const x = index.paradoxes?.[p]; return x ? `Παραδοχή: ${x.perigrafi}, ${einai(x.timi) ? arithmos(x.timi) : x.timi ?? LEIPEI} ${x.monada ?? ''}${x.pigi ? ` (${x.pigi})` : ''}.` : `Παραδοχή: ${p}.`; })].filter(Boolean);
     const koumpi = (g.stoixeia ?? []).some(x => x.g?.length) ? el('button', { type: 'button', className: 'k-btn k-btn--pykno', textContent: 'Στο 3D', ariaLabel: `Δείξε στο 3D: ${g.onoma}` }) : null;
     if (koumpi) koumpi.onclick = () => deixe(g, koumpi);
     const keli = (t, extra = null) => el('td', {}, t === LEIPEI ? el('span', { className: 'k-sima k-sima--prosoxi', textContent: LEIPEI }) : t, extra);
     const mikro = t => el('small', { textContent: t }), [parag, simeiosi] = g.ana ? paraggeliaPollon(g) : [paraggelia(g), ''];
+    // μία λέξη για το καθένα· ο λόγος μένει κάτω από το «Πώς μετρήθηκε». Το «λείπει» το γράφει ήδη η ποσότητα.
+    const leksis = [g.ekdoxi && (r.ekdoxes[g.ekdoxi] ?? g.ekdoxi), xana && 'Ξαναχρησιμοποιείται', g.katastasi === 'endeiktiki' && 'Ενδεικτικό'].filter(Boolean);
     const tr = el('tr', {}, el('td', {}, el('strong', { textContent: [g.onoma, g.diastasi].filter(Boolean).join(', ') }),
-      g.ekdoxi ? el('small', { textContent: r.ekdoxes[g.ekdoxi] ?? g.ekdoxi }) : null,
-      g.xrisi === 'epanaxrisimopoieitai' ? el('small', { textContent: g.ana?.length > 1 ? 'Ξαναχρησιμοποιείται: το άθροισμα ισχύει αν οι όροφοι είναι καλουπωμένοι μαζί' : 'Ξαναχρησιμοποιείται' }) : null,
-      logos ? el('small', { textContent: logos }) : null,
-      g.ana?.length > 1 ? el('details', {}, el('summary', { textContent: 'Ανά όροφο' }), ...anaOrofo(g).map(t => el('p', { textContent: t }))) : null,
-      metrisi.length ? el('details', {}, el('summary', { textContent: 'Πώς μετρήθηκε' }), ...metrisi.map(t => el('p', { textContent: t }))) : null),
+      leksis.length ? mikro(leksis.join(' · ')) : null,
+      el('div', { className: 'yl-analysi' }, pollon ? el('details', {}, el('summary', { textContent: 'Ανά όροφο' }), ...anaOrofo(g).map(t => el('p', { textContent: t }))) : null,
+      metrisi.length ? el('details', {}, el('summary', { textContent: 'Πώς μετρήθηκε' }), ...metrisi.map(t => el('p', { textContent: t }))) : null)),
     keli(posotita(g), g.merika && mikro(`Μετρημένα: ${posotita({ ...g, ...g.merika, katastasi: 'metrimeni' })} (${g.merika.orofoi.join(', ')})`)), keli(parag, simeiosi && mikro(simeiosi)), el('td', {}, koumpi));
     tr.dataset.grammi = g.id;
     return tr;

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import '../../public/pinakas_sxedion.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { DIAK, GID, HM, KAL, KYRIA, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
-import { arxeiaDyoOrofon, arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
+import { GRAMMES, arxeiaDyoOrofon, arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 import { monoSympiesmena } from './sympiesmeni_vasi.mjs';
@@ -490,6 +490,27 @@ test('υλικά με πολλούς ορόφους: άθροισμα όσων �
     await monoOrofos(s, '1');
     await titlos('Υλικά: 1ος');
     assert.deepEqual([(await kelia('touvlo'))[0], await minima()], ['533 τεμ.', '']);
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
+test('υλικά: το κουμπί μένει οριζόντιο, και ο μακρύς λόγος φαίνεται μόνο στο «Πώς μετρήθηκε»', EPILOGES, async () => {
+  const logos = 'Από πρόχειρο υπολογισμό δοκιμής, που περιμένει τη μελέτη. '.repeat(8).trim(), paraggelia = { posotita: 1541, monada: 'τεμ.', syskevasia: 'σε παλέτες των διακοσίων πενήντα τεμαχίων', fyra_pct: 5 };
+  const { idx, vasi } = fantastikoMontelo(), arxeia = arxeiaYlikonDokimis(GRAMMES.map(g => (g.yliko === 'panel' ? { ...g, onoma: 'Πάνελ δοκιμής με μακρύ όνομα και διάσταση', katastasi: 'endeiktiki', logos, paraggelia } : g)));
+  for (const [a, json] of Object.entries(arxeia)) vasi[`montela/dokimi/${a.replace('.json', '')}`] = JSON.stringify({ sha: shaYlikon(json), json });
+  vasi['montela/dokimi/index'] = JSON.stringify({ ...idx, ylika: { sha256: shaYlikon(arxeia['ylika_index.json']), arxeia: 1 } });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k), query: '?ergo=dokimi&ktirio=T2&orofos=0&ylika=' });
+  const metra = () => s.trexe(`const tr = document.querySelector('#ylika [data-grammi*="/panel/"]'), b = tr.querySelector('button').getBoundingClientRect(), y = document.getElementById('ylika'), l = [...tr.querySelectorAll('details p')].find(p => p.textContent.includes('πρόχειρο'));
+    return { platos: b.width, ypsos: b.height, mesa: y.scrollWidth <= y.clientWidth, leksi: tr.querySelector('small').textContent, logos: l.checkVisibility(), grammi: tr.getBoundingClientRect().height };`);
+  try {
+    await s.perimene(`document.querySelector('#ylika [data-grammi*="/panel/"]')`, 'η γραμμή');
+    const m = await metra();
+    assert.ok(m.platos > m.ypsos, `οριζόντιο κουμπί: ${m.platos} x ${m.ypsos}`);
+    assert.deepEqual([m.mesa, m.leksi, m.logos], [true, 'Ξαναχρησιμοποιείται · Ενδεικτικό', false]);
+    await s.klik('#ylika [data-grammi*="/panel/"] summary');
+    const a = await metra();
+    assert.deepEqual([a.logos, a.platos > a.ypsos, a.mesa], [true, true, true]);
+    assert.ok(a.grammi > m.grammi, 'ο λόγος έπιανε τον χώρο');
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }
 });
