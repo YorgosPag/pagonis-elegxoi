@@ -4,7 +4,9 @@
 //
 // Τι θέλει το φύλλο, σε ένα <path> ανά κομμάτι, με όλο το κλειστό περίγραμμά του (d μόνο με M, L, Z, χωρίς transform στο ίδιο ή σε γονικό):
 //   data-onoma (υποχρεωτικό), data-yliko, data-paxos (αριθμός σε mm), data-simeiosi (π.χ. «εκκρεμεί στατικός»), data-ifc (GlobalId),
-//   data-xoris3d (γιατί το κομμάτι δεν έχει στοιχείο στο 3D).
+//   data-xoris3d (γιατί το κομμάτι δεν έχει στοιχείο στο 3D),
+//   data-thesi3d (προαιρετικό, μαζί με data-ifc: «x y z» ή «x0 y0 z0 x1 y1 z1» σε m, συντεταγμένες του IFC με Z πάνω. Όταν το στοιχείο
+//   του IFC είναι μεγαλύτερο από το κομμάτι, π.χ. ένα σκαλί μέσα σε ενιαίο σκέλος: το 3D πηγαίνει εκεί και το σημαδεύει).
 // Κομμάτι με data-ifc πατιέται και ανοίγει στο 3D, απομονωμένο· κομμάτι χωρίς (βίδα, κόλλα) δείχνει τι είναι, και στο
 // κλικ λέει ότι δεν υπάρχει ακόμη στο 3D.
 // Ό,τι δεν είναι έτσι το αγνοεί, και φύλλο χωρίς γνωρίσματα δουλεύει όπως πριν.
@@ -12,6 +14,7 @@ import { KLEISIMO_MS } from './leptomereies-plirofories.js';
 import { rizaSvg, viewBoxSvg } from './sxedia-koina.js';
 import { st } from './sxedia.js';
 import { einaiGlobalId, ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
+import { diavaseThesi3d, meThesi3d } from './v3/thesi_syndesmou.js';
 import { ypodeixi } from './v3/ypodeixi.js';
 
 const ORIO_KEIMENOY = 160;
@@ -73,7 +76,7 @@ function mesoPlatos(R) {
 
 /**
  * Τα στοιχεία που ονομάζει ένα φύλλο, με τη σειρά που ζωγραφίζονται:
- * [{ onoma, yliko, paxos, simeiosi, ifc, xoris3d, R: κορυφές σε μονάδες του viewBox, platos, kouti: [x0, y0, x1, y1] }]
+ * [{ onoma, yliko, paxos, simeiosi, ifc, xoris3d, thesi3d, R: κορυφές σε μονάδες του viewBox, platos, kouti: [x0, y0, x1, y1] }]
  */
 export function stoixeiaSvg(svg) {
   if (!svg.includes('data-onoma')) return [];   // τα περισσότερα φύλλα: καμία ανάγνωση
@@ -87,7 +90,7 @@ export function stoixeiaSvg(svg) {
       if (o && R) {
         const ifc = p.get('data-ifc') ?? '';
         S.push({ onoma: o, yliko: keimeno(p.get('data-yliko')), paxos: paxos > 0 && Number.isFinite(paxos) ? paxos : null, simeiosi: keimeno(p.get('data-simeiosi')), ifc: einaiGlobalId(ifc) ? ifc : null, xoris3d: keimeno(p.get('data-xoris3d')),
-          R, platos: mesoPlatos(R), kouti: R.flat().reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [Infinity, Infinity, -Infinity, -Infinity]) });
+          thesi3d: diavaseThesi3d(p.get('data-thesi3d')), R, platos: mesoPlatos(R), kouti: R.flat().reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [Infinity, Infinity, -Infinity, -Infinity]) });
       }
     }
     if (!monos) goneis.push(stiThesi && (onoma === 'g' || (onoma === 'svg' && !goneis.length)));
@@ -199,7 +202,7 @@ export function pliroforiesFyllou(skini, img, { ergo = null, pigaine = null } = 
   const anoixti = () => !!etiketa && !etiketa.stoixeio.hidden;
   const sto3d = s => (ergo && s?.ifc ? ftiaxeSyndesmoStoixeiou(ergo, [s.ifc]) : null);
   function anoixe3d(s, e) {
-    const href = sto3d(s);
+    const href = meThesi3d(sto3d(s), s?.thesi3d);
     if (href) anoixe(href, !!(e.ctrlKey || e.metaKey));
     return !!href;
   }

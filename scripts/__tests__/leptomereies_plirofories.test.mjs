@@ -464,6 +464,21 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
   assert.match(s.doc.body.children.find(e => /lp-foni/.test(e.className)).textContent, /δεν υπάρχει ακόμη στο 3D/, 'το ακούει και ο αναγνώστης οθόνης');
 });
 
+test('κομμάτι με θέση στον χώρο: ο σύνδεσμος την κουβαλά· άκυρη θέση, ή θέση χωρίς GlobalId, δεν αλλάζει τίποτα', t => {
+  const pige = [], s = stiseFyllo(t, { ergo: 'dokimi', pigaine: h => pige.push(h) }), G = gid(7), href = ftiaxeSyndesmoStoixeiou('dokimi', [G]);
+  const klik = gnorismata => {
+    s.I.fyllo(null);
+    s.I.fyllo(svg(TOIXOS.replace('<path ', `<path ${gnorismata} `)));
+    const p = { pointerType: 'mouse', button: 0, pointerId: 1, isPrimary: true, ...s.se(120, 100) };
+    s.symvan(s.skini, 'pointerdown', p); s.symvan(s.skini, 'pointerup', { ...p, timeStamp: 90 }); s.perase(DIPLO_KLIK_MS);
+    return pige.splice(0);
+  };
+  assert.deepEqual(klik(`data-ifc="${G}" data-thesi3d="1.2 3.4 0 1.5 4.4 0.17"`), [`${href}&kouti=1.2,3.4,0,1.5,4.4,0.17`]);
+  assert.deepEqual(klik(`data-ifc="${G}" data-thesi3d="1 2 3"`), [`${href}&kouti=1,2,3,1,2,3`], 'σημείο');
+  assert.deepEqual(klik(`data-ifc="${G}" data-thesi3d="1 2"`), [href]);
+  assert.deepEqual(klik('data-thesi3d="1 2 3"'), []);
+});
+
 test('χωρίς δοσμένη ενέργεια ο σύνδεσμος ανοίγει στον ίδιο τον browser', t => {
   const s = stiseFyllo(t, { ergo: 'dokimi' }), pige = [], G = gid(7), win = s.doc.defaultView;
   Object.assign(win, { location: { assign: h => pige.push(['edo', h]) }, open: (...a) => pige.push(['nea', ...a]) });
