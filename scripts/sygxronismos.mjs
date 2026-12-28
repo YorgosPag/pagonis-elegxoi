@@ -8,7 +8,7 @@
 // Μοντέλο 3D (αν το έργο έχει "montela" στο config.json): montelo_3d_index.json + montelo_3d_*.glb και, αν υπάρχουν,
 // fotismos.json / aerismos.json με το montela.mjs (ίδια λογική) στη βάση, /montela/<έργο>. Ποτέ στο Hosting.
 // Σχέδια άδειας (αν το έργο έχει "sxedia" στο config.json): sxedia_index.json + *.svg με το sxedia.mjs (ίδια λογική) στη
-// βάση, /sxedia/<έργο>.
+// βάση, /sxedia/<έργο>. Αν ξεπεράσει το όριο χρόνου, το αν ανέβηκαν το κρίνει μια χωριστή επαλήθευση της βάσης (ADR-0040).
 // Το «άλλαξε;» κρίνεται τοπικά, με αποτυπώματα sha256 του τελευταίου επιτυχημένου ανεβάσματος (.katastasi/), χωρίς να
 // διαβάζεται η βάση: αλλιώς σε κάθε γύρο θα κατέβαιναν ~3 MB και θα πλησιάζαμε το μηνιαίο όριο του Spark.
 // Αποτέλεσμα: .katastasi/istoriko.log και, για να το βλέπει και το Claude, _ANEVASMA_KATASTASI.txt στον φάκελο του έργου.
@@ -43,7 +43,7 @@ import {
   katopsiMontelouErgou, listaMeleton,
 } from './koina.mjs';
 import { meProairetika } from '../public/arxeia.js';
-import { trexeMeOrio } from './me_orio.mjs';
+import { LIXI, trexeMeOrio } from './me_orio.mjs';
 import { anevainei } from './kanones_public.mjs';
 import * as eidop from './eidopoiiseis_anevasmatos.mjs';
 import * as synergates from './telegram_synergaton.mjs';
@@ -259,12 +259,33 @@ function orio(ms) {
   return Math.min(ms, menei);
 }
 
+/** Κόπηκε από το όριο χρόνου; Από τον φύλακα (LIXI), ή από το δίχτυ όταν ο ίδιος ο φύλακας δεν πρόλαβε (ETIMEDOUT, χωρίς μήνυμα). */
+const elixe = r => r.status === LIXI || r.error?.code === 'ETIMEDOUT';
+
 /** Τρέχει ένα από τα υπάρχοντα scripts (anevasma.mjs, viewer.mjs) και επιστρέφει την έξοδό του, ή πετά σφάλμα. */
 function script(onoma, ergo, ...epiloges) {
-  const r = trexeMeOrio(process.execPath, [join(RIZA, 'scripts', onoma), ergo, ...epiloges], orio(ORIO_SCRIPT_MS), { cwd: RIZA, encoding: 'utf8' });
+  const ms = orio(ORIO_SCRIPT_MS), r = trexeMeOrio(process.execPath, [join(RIZA, 'scripts', onoma), ergo, ...epiloges], ms, { cwd: RIZA, encoding: 'utf8' });
+  if (elixe(r)) {   // χωρίς το stdout: ένα «✓» μέσα σε μήνυμα λάθους μπερδεύει. Αυτό που πρόλαβε να πει μένει στο ιστορικό
+    if (r.stdout?.trim()) log(`${onoma}, ως τη λήξη χρόνου: ${r.stdout.trim()}`);
+    const fylakas = (r.stderr || '').trim().split('\n').at(-1);
+    throw Object.assign(new Error(`${onoma}: ξεπέρασε το όριο χρόνου (${Math.round(ms / 1000)}'')${fylakas ? ` · ${fylakas}` : ''}`), { lixi: true });
+  }
   const exodos = `${r.stdout || ''}${r.stderr || ''}`.trim();
-  if (r.status !== 0) throw new Error(`${onoma}: ${exodos || 'απέτυχε'}`);
+  // ή κόπηκε μια κλήση του firebase μέσα στο script (koina.mjs)
+  if (r.status !== 0 && /ΛΗΞΗ ΧΡΟΝΟΥ|ETIMEDOUT/.test(r.stderr || '')) throw Object.assign(new Error(`${onoma}: ξεπέρασε το όριο χρόνου · ${r.stderr.trim().split('\n').filter(Boolean).join(' / ')}`), { lixi: true });
+  if (r.status !== 0) throw new Error(`${onoma}: ${exodos || `απέτυχε (κωδικός ${r.status ?? '—'}${r.signal ? `, σήμα ${r.signal}` : ''})`}`);
   return exodos;
+}
+
+/** Τα σχέδια άδειας. Λήξη χρόνου δεν λέει αν ανέβηκαν: το κρίνει μια χωριστή επαλήθευση, που μόνο διαβάζει. Ίδια η βάση → ανέβηκαν·
+ *  αλλιώς το αρχικό σφάλμα, και ο επόμενος γύρος συνεχίζει με ό,τι λείπει. */
+function anevaseSxedia(id) {
+  try { return script('sxedia.mjs', id); } catch (e) {
+    if (!e.lixi) throw e;
+    let epalithefsi;
+    try { epalithefsi = script('sxedia.mjs', id, '--epalithefsi'); } catch (e2) { throw new Error(`${e.message} · ${keimenoSfalmatos(e2)}`); }
+    return `⚠ ${e.message}, αλλά η βάση είναι σωστή\n${epalithefsi}`;
+  }
 }
 
 /** ΚΑΤ-ΜΟΝΤΕΛΟ-01: τρέχει το katopsi_montelou.mjs. Σφάλμα του ΔΕΝ σταματά το ανέβασμα των ελέγχων (μένει το παλιό
@@ -472,7 +493,7 @@ function ergo(id, meSelida) {
     if (a.sxedia !== (k.sxedia ?? null)) {
       if (a.sxedia) {   // χωρίς "sxedia" στο config.json δεν σβήνεται τίποτα από τη βάση
         log(`[${id}] ανέβασμα σχεδίων άδειας…`);
-        log(script('sxedia.mjs', id));
+        log(anevaseSxedia(id));
         const meta = metra();
         if (meta.sxedia !== a.sxedia) throw new Error('τα σχέδια άδειας άλλαξαν την ώρα του ανεβάσματος· θα ξαναγίνει στον επόμενο γύρο');
         ti.push('σχέδια άδειας');
