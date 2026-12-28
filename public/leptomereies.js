@@ -10,7 +10,7 @@ import { keimenoKokkinon, parathyroListas } from './leptomereies-plirofories.js'
 import { katastasiFyllou } from './leptomereies-simansi.js';
 import { ENTOLES_SXEDION, grammi, lexiko, simataKataskevis, st } from './sxedia.js';
 import { tisKataskevis } from './sxedia-koina.js';
-import { ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
+import { syndesmosFyllou } from './v3/syndesmos_kataskevis.js';
 
 const { compare } = new Intl.Collator('el', { numeric: true });
 
@@ -218,7 +218,7 @@ function sto3d(doc, s, ergo) {
   for (const { ktirio, orofos, stoixeia } of meri) {
     const pou = [`Κτίριο ${ktirio}`, orofos !== null && onomaOrofou(orofos)].filter(Boolean).join(', ');
     const a = st(doc, 'a', 'k-btn k-btn--pykno', meri.length === 1 ? 'Δείξ’ το στο 3D' : `Στο 3D: ${pou}`);
-    a.href = ftiaxeSyndesmoStoixeiou(ergo, stoixeia);
+    a.href = syndesmosFyllou(ergo, s.kataskevi, stoixeia, { ktirio, orofos });
     if (meri.length === 1) a.title = pou;
     e.append(a);
   }

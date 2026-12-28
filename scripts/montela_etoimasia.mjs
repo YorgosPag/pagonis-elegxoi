@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KLEIDI_PIGIS } from '../public/montela_piges.js';
 import { KLEIDI_FOS_AERA, MELETES, elegxosEkdosisFosAera, enoseGiaAnevasma } from '../public/v3/fos_aeras.js';
+import { seiresKtirion, stoixeiaGlb } from './ifc_ktiria.mjs';
 import { ARXEIA_FOS_AERA, INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
 
 export const ORIO = 10_000_000; // όριο Realtime Database ανά τιμή κειμένου (10 MB)
@@ -102,8 +103,11 @@ export function etoimaseFosAera(fakelos) {
   return { fosAera, minymata };
 }
 
-/** `fosAera` = το fosAera του etoimaseFosAera (από τον αρχικό φάκελο: τα στάδια glb-klasi έχουν μόνο τα GLB). */
-export function etoimase(fakelos, { meArthroseis = false, fosAera = null } = {}) {
+/**
+ * `fosAera` = το fosAera του etoimaseFosAera (από τον αρχικό φάκελο: τα στάδια glb-klasi έχουν μόνο τα GLB). `ktiria` = Map(GlobalId →
+ * κτίριο) από το IFC (ifc_ktiria.mjs): κάθε όροφος του ευρετηρίου παίρνει το ktiria των στοιχείων του (3D-ΚΑΤ-01).
+ */
+export function etoimase(fakelos, { meArthroseis = false, fosAera = null, ktiria = null } = {}) {
   let index = readFileSync(join(fakelos, INDEX_MONTELOU), 'utf8').replace(/^\uFEFF/, '');
   let ix;
   try { ix = JSON.parse(index); } catch (e) { throw new Error(`${INDEX_MONTELOU}: μη έγκυρο JSON (${e.message})`); }
@@ -119,7 +123,7 @@ export function etoimase(fakelos, { meArthroseis = false, fosAera = null } = {})
     const sha = hash(bytes);
     if (sha !== o.sha256) throw new Error(`${arxeio}: το sha256 του (${sha.slice(0, 12)}) δεν είναι αυτό του ${INDEX_MONTELOU} (${String(o.sha256).slice(0, 12)})`);
     const json = JSON.stringify({ sha, b64: bytes.toString('base64') });
-    return { id, arxeio, json, sha, bytes: elegxeOrio(arxeio, json) };
+    return { id, arxeio, json, sha, bytes: elegxeOrio(arxeio, json), ktiria: ktiria && seiresKtirion(stoixeiaGlb(bytes), ktiria) };
   });
   if (new Set(orofoi.map(o => o.id)).size !== orofoi.length) throw new Error(`${INDEX_MONTELOU}: διπλός όροφος`);
   const piasmena = new Set(orofoi.map(o => o.arxeio));
@@ -133,6 +137,8 @@ export function etoimase(fakelos, { meArthroseis = false, fosAera = null } = {})
     anafora = { arxeio: ARXEIO_ANAFORAS, keimeno, bytes: elegxeOrio(ARXEIO_ANAFORAS, keimeno) };
   }
 
+  const meKtiria = orofoi.some(o => o.ktiria);
+  if (meKtiria) index = JSON.stringify(ix = { ...ix, orofoi: ix.orofoi.map((o, i) => (orofoi[i].ktiria ? { ...o, ktiria: orofoi[i].ktiria } : o)) });
   if (fosAera) index = JSON.stringify({ ...ix, [KLEIDI_FOS_AERA]: { sha256: fosAera.sha, meletes: fosAera.meletes, xoroi: fosAera.xoroi } });
   const ekdosiFosAera = fosAera ? elegxosEkdosisFosAera(fosAera.dedomena, ix) : null;
 
