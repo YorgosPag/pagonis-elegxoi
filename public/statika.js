@@ -5,6 +5,7 @@ import * as filtra from './filtra.js';
 import { EIDI, ELEGXOI, KATASTASEIS, PIGES_ELEGXOU, SEIRA, SIMANSI, katastasiElegxou, krithike, metrisi, perilipsi } from './statika-koina.js';
 import { sima, st } from './sxedia.js';
 import { diavaseSyndesmoStoixeiou, ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
+import { diavaseThesi3d, meThesi3d } from './v3/thesi_syndesmou.js';
 
 /** Οι εντολές της σελίδας για την κοινή γραμμή εργαλείων (v3/grammi_ergaleion.js), στο σχήμα του v3/mitroo_entolon.js (ADR-0017). */
 export const ENTOLES_STATIKON = Object.freeze([
@@ -90,6 +91,13 @@ export function koinaStoixeia(r) {
 }
 /** Ο σύνδεσμος στο 3D και τι πρέπει να ξέρει όποιος τον πατήσει. → { href | null, simeioseis: [] } */
 export function syndesmos3d(ergo, m, koina) {
+  if (m.mesa_se) {
+    const { global_id: g, akra } = m.mesa_se;
+    return {
+      href: meThesi3d(ftiaxeSyndesmoStoixeiou(ergo, [g]), akra && diavaseThesi3d(akra.join(','))),
+      simeioseis: [`Χωρίς δικό του στοιχείο στο 3D: ανοίγει αυτό που το περιέχει${akra ? ', με περίγραμμα στη θέση του' : ''}`],
+    };
+  }
   if (m.tairiasma === 'oxi') return { href: null, simeioseis: ['Χωρίς στοιχείο στο 3D'] };
   return {
     href: ftiaxeSyndesmoStoixeiou(ergo, m.global_id),
@@ -331,7 +339,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe, f
   function deixeMelos(hash) {
     const gids = diavaseSyndesmoStoixeiou(hash);
     if (!gids) return 0;
-    const onoma = new URLSearchParams(hash.replace(/^#/, '')).get('melos'), tou = r.meli.filter(m => m.global_id.some(g => gids.includes(g)));
+    const onoma = new URLSearchParams(hash.replace(/^#/, '')).get('melos'), tou = r.meli.filter(m => [...m.global_id, m.mesa_se?.global_id].some(g => gids.includes(g)));
     // Χωρίς μέλος με αυτό το όνομα δεν δείχνει άλλο στη θέση του: η γραμμή θα έμοιαζε με απάντηση
     const l = onoma === null ? tou : tou.filter(m => m.melos === onoma);
     denVrethike.hidden = l.length > 0;
