@@ -86,6 +86,7 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   fortosiKonta (προαιρετικό): async id → bytes του «κοντινού» GLB κουφωμάτων ορόφου (3D-ΚΟΥΦ-01, koufomata3d.js· ο όροφος το δηλώνει με koufomata_konta.sha256)
  *   selida ('teleiomeno' | 'kataskevi'): ποιες ομάδες επιπέδων δείχνει (selides_3d.js)
  *   krata (προαιρετικό): (στοιχείο, θέση στο αρχείο, όροφος) → μένει; Όσα δεν μένουν φεύγουν από τον όροφο στη φόρτωση (3D-ΚΑΤ-01, filtro_stoixeion.js)
+ *   xromaYlikou (προαιρετικό): (στοιχεία υλικού του GLB: layer, yliko, yliko_rgb…) → χρώμα CSS αντί για του επιπέδου, ή null (σκιασμένη προβολή, xromatismos 'layer')
  *   fantasmata (true): αχνές πίσω ακμές των ορόφων από πάνω (3D-ΟΡΟΦ-01, fantasmata.js)
  *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
  *   apothiki (null): η τοπική αποθήκη της σελίδας (getItem/setItem, συνήθως localStorage)· τη διαβάζει η κλίμακα για τη
@@ -253,7 +254,7 @@ export function dimiourgia(canvas, r = {}) {
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
       o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami
-        : ctx.xromatismos === 'layer' ? xromaEpipedou(e.layer, { [e.layer]: e.layer_rgb })
+        : ctx.xromatismos === 'layer' ? r.xromaYlikou?.(e) ?? xromaEpipedou(e.layer, { [e.layer]: e.layer_rgb })
           : xromaSystimatos(e) || e.yliko_rgb || XROMA_XORIS_YLIKO);
     }
   }

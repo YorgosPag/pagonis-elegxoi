@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { glb } from './selida_pseytika.mjs';
 
 const ylika = l => l.map(([layer, rgb]) => ({ layer, layer_rgb: rgb, yliko_rgb: rgb, tzami: false, kleisto: true }));
-const OROFOU = ylika([['ΦΕΡΩΝ', '#9aa3ab'], ['ΚΟΥΦΩΜΑΤΑ', '#7fb0cc'], ['ΣΚΑΛΕΣ', '#b8a58c'], ['ΕΡΚΕΡ', '#c9b79c']]);
+const OROFOU = ylika([['ΦΕΡΩΝ', '#c83c3c'], ['ΚΟΥΦΩΜΑΤΑ', '#7fb0cc'], ['ΣΚΑΛΕΣ', '#b8a58c'], ['ΕΡΚΕΡ', '#c9b79c']]);
 export const KAL = k => `ΚΑΛΟΥΠΙ_ΚΟΛΟΝΕΣ_${k}`, KYRIA = k => `ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_${k}`, HM = 'ΗΜ_ΥΔΡΕΥΣΗ_ΚΡΥΟ';
 
 const orofos = h => ['', 'T2_'].flatMap((p, k) => {
@@ -25,6 +25,9 @@ const kaloupi = k => {
     ...[1, 2, 3, 4].map(a => ({ n: `Κύριο ξύλο · ${a}`, ifc: 'IfcMember', y: 1, idiotites, bb: [x + a, 2.5, -5.4, x + a + 0.1, 2.6, 0] })),
   ], ylika([[KAL(k), '#d9a441'], [KYRIA(k), '#a86f32']])];
 };
+
+/** Το ίδιο ευρετήριο, χωρίς το καλούπι ενός κτιρίου. */
+export const xorisKaloupi = (idx, k) => ({ ...idx, orofoi: idx.orofoi.filter(o => o.id !== `kal_${k}_0`), synoda: idx.synoda.filter(s => s.paketo !== `kal_${k}_0`) });
 
 /** GlobalId με έγκυρη μορφή IFC για το στοιχείο i του αρχείου id. */
 export const GID = (id, i) => `0${id}_${i}`.padEnd(22, 'Z');

@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import '../../public/pinakas_sxedion.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
-import { GID, HM, KAL, fantastikoMontelo } from './kataskevi_fantastika.mjs';
+import { GID, HM, KAL, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
@@ -65,6 +66,35 @@ test('σελίδα κατασκευής: ένας όροφος, μόνο φέρ�
     await s.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
     assert.deepEqual(await s.trexe(`return { platos: document.documentElement.scrollWidth, exo: [...document.querySelectorAll('.k-kartela, #ergaleia button, main > *')]
       .filter(x => x.getClientRects().length).filter(x => { const b = x.getBoundingClientRect(); return b.left < 0 || b.right > 320.5; }).map(x => x.id || x.textContent) };`), { platos: 320, exo: [] });
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
+test('άνοιγμα: κτίριο με καλούπι, σκυρόδεμα γκρι, όλο το ύψος χωρίς τομή· η τομή με κουμπί που θυμάται', EPILOGES, async () => {
+  const { idx, vasi } = fantastikoMontelo('dokimi'), allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
+  vasi['montela/dokimi/index'] = JSON.stringify(xorisKaloupi(idx, 'T1'));
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi' });
+  const orofos = id => s.perimene(`window.__s && __s.v3.trexonOrofos === '${id}' && __s.v3.stoixeia('${id}').length && document.getElementById('minima').hidden`, `όροφος ${id}`);
+  const tomi = () => s.trexe(`return [__s.v3.tomi.katastasi().epipeda.length, document.getElementById('tomi').getAttribute('aria-pressed')];`);
+  const pata = q => s.klik(`#${q}`);
+  try {
+    await orofos('0');
+    assert.equal(await s.trexe('return location.search;'), '?ergo=dokimi&ktirio=T2&orofos=0');
+    assert.deepEqual(await tomi(), [0, 'false']);
+    assert.deepEqual(await s.trexe(`return [...new Set(__s.v3.eswteriko.FL.get('0').meshes.map(o => '#' + o.userData.vasiko.color.getHexString()))];`), [globalThis.PINAKAS_SXEDION.ylika.skyr.gemisma]);
+    await pata('orofos [data-timi="1"]');
+    await orofos('1');
+    assert.deepEqual(await tomi(), [0, 'false'], 'άλλος όροφος: πάλι χωρίς τομή');
+    await pata('tomi');
+    assert.deepEqual(await tomi(), [1, 'true']);
+    await pata('ktirio [data-timi="T1"]');
+    await orofos('1');
+    assert.deepEqual(await tomi(), [1, 'true'], 'άλλο κτίριο: μένει');
+    await s.cdp('Page.navigate', { url: await s.trexe('return `${location.origin}${location.pathname}?ergo=dokimi`;') });
+    await orofos('0');
+    assert.deepEqual(await tomi(), [1, 'true'], 'νέο άνοιγμα: τη θυμάται');
+    await pata('tomi');
+    assert.deepEqual(await tomi(), [0, 'false']);
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }
 });

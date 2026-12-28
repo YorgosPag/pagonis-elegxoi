@@ -1,10 +1,12 @@
 // «3D Κατασκευής» (3D-ΚΑΤ-01, ADR-0038): κτίρια, όροφοι και τι κρατά ο προβολέας από το κοινό μοντέλο. Καθαρή λογική, χωρίς DOM.
-import { einaiFeron } from './v3/feron_stoixeio.js';
+import './pinakas_sxedion.js';
+import { einaiFeron, einaiSkyrodema } from './v3/feron_stoixeio.js';
 import { idioKtirio, kanonikopoiisi, monadikaKtiria } from './v3/idio_ktirio.js';
 import { KATASKEVI, euretirioSelidas } from './v3/selides_3d.js';
 import { omadaEpipedou } from './v3/taxinomisi_epipedon.js';
 
 export const KALOUPIA = 'K';
+const FERON = 'A';
 /** Τι φαίνεται: κλειδί της διεύθυνσης (?deixe=) → ετικέτα και ομάδες επιπέδων. Το πρώτο είναι η προεπιλογή. */
 export const EMFANISEIS = Object.freeze({
   ola: Object.freeze({ etiketa: 'Και τα δύο', skyrodema: true, kaloupi: true }),
@@ -64,6 +66,25 @@ export function euretirioKtiriou(idx, ktirio) {
 export function orofoiKataskevis(e) {
   const paketa = new Set(e.synoda.map(s => String(s.paketo))), me = new Set(e.synoda.flatMap(s => s.me.map(String)));
   return e.orofoi.filter(o => !paketa.has(String(o.id))).map(o => ({ id: String(o.id), onoma: String(o.onoma ?? o.id), kaloupi: me.has(String(o.id)) }));
+}
+
+/**
+ * Με ποιο κτίριο ανοίγει: το ζητούμενο, αλλιώς το πρώτο που έχει καλούπι (στον όροφο που ζητά η διεύθυνση, αν ζητά), αλλιώς το πρώτο με
+ * καλούπι σε όποιον όροφο, αλλιώς το πρώτο.
+ */
+export function arxikoKtirio(idx, zitoumeno, orofos = null) {
+  const ktiria = ktiriaModelou(idx), exei = id => k => orofoiKataskevis(euretirioKtiriou(idx, k)).some(o => o.kaloupi && (id == null || o.id === id));
+  return ktiria.find(k => idioKtirio(k, zitoumeno)) ?? ktiria.find(exei(orofos)) ?? ktiria.find(exei(null)) ?? ktiria[0] ?? null;
+}
+
+/**
+ * Χρώμα ενός υλικού του GLB εδώ: σκυρόδεμα από τον έναν πίνακα υλικών (ADR-0037), γιατί το κόκκινο του επιπέδου σημαίνει εδώ «να οριστεί».
+ * Φέρον σε άλλο επίπεδο (π.χ. πλακάκι γραμμένο ως πλάκα): το χρώμα του υλικού του. Καλούπι: null, μένει του επιπέδου του.
+ */
+export function xromaKataskevis(e) {
+  const omada = omadaEpipedou(e.layer), { ylika } = globalThis.PINAKAS_SXEDION;
+  if (omada === KALOUPIA) return null;
+  return omada === FERON || !e.yliko || einaiSkyrodema(e.yliko) ? ylika.skyr.gemisma : e.yliko_rgb ?? null;
 }
 
 /** Με ποιον όροφο ανοίγει: τον ζητούμενο, αλλιώς τον πρώτο που έχει καλούπι, αλλιώς τον πρώτο. */
