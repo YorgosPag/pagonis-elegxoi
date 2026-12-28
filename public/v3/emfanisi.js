@@ -197,7 +197,9 @@ export function emfanisi(ctx) {
     // Σε αργό υπολογιστή (apodosi.js) οι ακμές σβήνουν όσο κινείται η εικόνα. Οι «κρυμμένες γραμμές» δείχνουν τότε σκιασμένο
     // χαρτί, αλλιώς θα έμενε κενή οθόνη· στο συρματόπλεγμα οι ακμές μένουν, γιατί δεν υπάρχει τίποτα άλλο.
     // «Ποιότητα 3D: Ελαφριά»: ούτε στη στάση όταν φαίνεται πολύ μοντέλο· οι «κρυμμένες γραμμές» είναι οι ίδιες οι ακμές, άρα μένουν
-    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes) && (tropos === 'grammes' || !ctx.poiotita3d?.xorisAkmes()));
+    const xorisApoPoiotita = !syrma && !real && tropos !== 'grammes' && !!ctx.poiotita3d?.xorisAkmes();
+    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes) && !xorisApoPoiotita);
+    ctx.poiotita3d?.simeiose(xorisApoPoiotita);
     const monoOratoi = ctx.poiotita3d?.katigoria === 'elafria' ? ctx.oratoi() : null;
     let leipoun = false;   // όροφος που φαίνεται και περιμένει τις ακμές του: οι «κρυμμένες γραμμές» και το συρματόπλεγμα δείχνουν ακόμη όψεις
     if (meAkmes) for (const r of ctx.FL.values()) {

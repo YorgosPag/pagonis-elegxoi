@@ -17,19 +17,24 @@ test('Ποιότητα 3D: αυτόματη ελαφριά, ένας όροφο�
   /** Ανά όροφο: null = οι ακμές δεν φτιάχτηκαν, αλλιώς αν φαίνονται. */
   const akmes = async () => { await iremia3D(s); return s.trexe(`await __v3.akmesEtoimes(); return ['1', '2'].map(id => { const r = __v3.eswteriko.FL.get(id); return r.akmes ? r.akmes.visible && r.group.visible : null; });`); };
   const etiketa = () => s.trexe(`return document.querySelector('.v3-poiotita').selectedOptions[0].textContent;`);
+  const simeiosi = () => s.trexe(`const e = document.querySelector('.v3-poiotita-simeiosi'); return e.hidden ? null : e.textContent;`);
   try {
     await s.perimene(FORTOSE);
     assert.equal(await etiketa(), 'Αυτόματα (ελαφριά)', 'το Chromium των τεστ έχει γραφικά λογισμικού');
     assert.deepEqual(await akmes(), [null, null], '«Όλο»: δεν υπολογίζονται καν');
+    assert.equal(await simeiosi(), 'χωρίς γραμμές για ταχύτητα');
     await s.trexe(`await __v3.orofos('1', 'one'); return 1;`);
     assert.deepEqual(await akmes(), [true, null], 'ένας όροφος: μόνο οι δικές του');
+    assert.equal(await simeiosi(), null);
     await s.trexe(`await __v3.orofos('1', 'all'); return 1;`);
     assert.deepEqual(await akmes(), [false, null]);
     const png = await s.trexe(`const p = __v3.exagogi.png(); const x = await p; return [x.bytes.length > 0, __v3.poiotita3d().katigoria];`);
     assert.deepEqual(png, [true, 'elafria']);
     assert.deepEqual(await akmes(), [false, false], 'η εξαγωγή τις έφτιαξε όλες, και η οθόνη έμεινε ελαφριά');
+    assert.equal(await simeiosi(), 'χωρίς γραμμές για ταχύτητα');
     await s.trexe(`__v3.emfanisi('grammes'); return 1;`);
     assert.deepEqual(await akmes(), [true, true], '«Γραμμές»: μένουν');
+    assert.equal(await simeiosi(), null);
     await s.trexe(`__v3.emfanisi('skiasi'); const e = document.querySelector('.v3-poiotita'); e.value = 'pliris'; e.dispatchEvent(new Event('change')); return 1;`);
     assert.deepEqual([await akmes(), await etiketa()], [[true, true], 'Πλήρης']);
     await s.trexe('setTimeout(() => location.reload(), 0); return 1;');

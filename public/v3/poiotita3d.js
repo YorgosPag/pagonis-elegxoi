@@ -15,6 +15,7 @@ export function poiotita3d(ctx, { apothiki = ctx.r.apothiki ?? topiki(), pyrines
   const e = epilogiPoiotitas({ apothikevmeni: diavasePoiotita(keimeno), syskevi }, P);
   const trigona = new Map(ctx.idx.orofoi.map(o => [String(o.id), o.trigwna || 0]));
   let pliris = 0;   // εξαγωγές σε εξέλιξη
+  let xorisGrammes = false;
 
   function allaxe() {
     try { apothiki?.setItem(KLEIDI_POIOTITAS, JSON.stringify(e.katastasi())); } catch { /* μένει για τη συνεδρία */ }
@@ -32,6 +33,9 @@ export function poiotita3d(ctx, { apothiki = ctx.r.apothiki ?? topiki(), pyrines
     get realistiki() { return REALISTIKI[e.katigoria]; },
     /** Στη στάση δεν μπαίνουν ακμές: ελαφριά, και όσοι όροφοι φαίνονται είναι πολλοί. */
     xorisAkmes: () => tora() === 'elafria' && !xoroynAkmes(ctx.oratoi().reduce((s, id) => s + (trigona.get(id) ?? 0), 0), P),
+    /** Από το emfanisi.js: λείπουν τώρα οι γραμμές μόνο λόγω ποιότητας; Η εξαγωγή δεν μετρά, η οθόνη μένει όπως ήταν. */
+    simeiose(x) { if (pliris || x === xorisGrammes) return; xorisGrammes = x; ctx.ev.emit('xorisGrammesPoiotitas', x); },
+    get xorisGrammes() { return xorisGrammes; },
     /** Από το apodosi.js, στο τέλος κάθε κίνησης. */
     kinisi: k => { if (e.kinisi(k)) allaxe(); },
     /** Πλήρης εικόνα ώσπου να κληθεί το αποτέλεσμα (εξαγωγή). */
@@ -65,5 +69,12 @@ export function epilogeasPoiotitas(ctx) {
   ctx.ev.on('poiotita3d', deixe);
   deixe();
   etiketa.append(s);
-  protypo.parentElement.after(etiketa);
+  // χωρίς εξήγηση, το κτίριο χωρίς γραμμές μοιάζει με λάθος
+  const simeiosi = egg.createElement('span');
+  simeiosi.className = 'v3-poiotita-simeiosi';
+  simeiosi.setAttribute('role', 'status');
+  const grapse = x => { simeiosi.textContent = x ? 'χωρίς γραμμές για ταχύτητα' : ''; simeiosi.hidden = !x; };
+  ctx.ev.on('xorisGrammesPoiotitas', grapse);
+  grapse(ctx.poiotita3d.xorisGrammes);
+  protypo.parentElement.after(etiketa, simeiosi);
 }
