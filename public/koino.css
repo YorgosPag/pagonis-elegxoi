@@ -215,7 +215,7 @@
 /* κινητό: χωρίς περιθώριο γύρω, ώστε και οι επτά καρτέλες και το PDF να χωρούν χωρίς κύλιση */
 @media (max-width:640px){.k-kelyfos{padding:0;gap:0}.k-kelyfos-deksia{gap:2px}.k-kelyfos-omada{padding-inline:2px}.k-kelyfos>.k-kelyfos-deksia>.ver{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
 /* 320 px: 7 × 44 + PDF δεν χωρούν. 36 px, πάνω από τα 24 του WCAG 2.5.8 */
-@media (max-width:360px){.k-kartela{min-width:36px}}
+@media (max-width:360px){.k-kartela{min-width:36px;letter-spacing:-.5px}}
 /* μικρό κινητό στη σελίδα ελέγχων: έκδοση, PDF, «Ομάδα» και λογαριασμός δεν χωρούν μαζί· η γραμμή κυλά, δεν κόβει κουμπί */
 @media (max-width:560px){.k-kelyfos{overflow-x:auto;scrollbar-width:none}}
 @media print{.k-kelyfos{display:none}}

@@ -104,6 +104,6 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', allaxe = () => {
   koumpia('deixe', Object.entries(EMFANISEIS).map(([k, e]) => [k, e.etiketa]), deixe, k => { valeEmfanisi(k); deixeOrofo(orofos); });
   win.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => v3.thema());
   const etoimo = stiseProvolea();
-  grammiErgaleion(doc, { popover: false, paleta: false, mnimi });   // τα εικονίδια των κουμπιών του προβολέα, όπως στη σελίδα ελέγχων
+  grammiErgaleion(doc, { diakoptis: $('ergaleia'), popover: false, paleta: false, mnimi });   // τα εικονίδια των κουμπιών του προβολέα, όπως στη σελίδα ελέγχων
   return { etoimo, get v3() { return v3; } };
 }
