@@ -67,15 +67,32 @@ export function syndesmoiKanona(keimeno, piges) {
   }));
 }
 
-/** Οι ίδιοι σύνδεσμοι ως HTML, για να μπουν μετά το κείμενο του κανόνα. Κενό όταν ο κανόνας δεν έχει πηγή στο μητρώο. */
-export function syndesmoiHtml(keimeno, piges) {
-  return syndesmoiKanona(keimeno, piges)
-    .map(s => ` <a href="${esc(s.url)}" target="_blank" rel="noopener">Επίσημο κείμενο: ${esc(s.etiketa)}</a>`).join('');
+const ANTIGRAFO = /\s*αντίγραφο:\s*(https:\/\/[^\s<>"]+)\s+\(sha256 ([0-9a-f]{64})\)/giu;
+
+/**
+ * Τα αντίγραφα που δηλώνει ο ίδιος ο κανόνας ως «αντίγραφο: https://… (sha256 …)», όταν ο εκδότης δεν έχει δημόσιο κείμενο.
+ * Χωρίς πλήρες sha256 ή χωρίς https δεν γίνεται σύνδεσμος. Δεν μετρούν ως επίσημη πηγή (η xorisPigi δεν τα βλέπει).
+ * @param {string} keimeno
+ * @returns {{url: string, sha256: string}[]}
+ */
+export function antigrafaKanona(keimeno) {
+  return [...String(keimeno ?? '').matchAll(ANTIGRAFO)]
+    .map(m => ({ url: m[1], sha256: m[2].toLowerCase() }));
 }
 
-/** Βάζει τους συνδέσμους σε κάθε κανόνα (`.law li`) του πλαισίου, μία φορά στον καθένα. */
+/** Οι σύνδεσμοι ως HTML, για να μπουν μετά το κείμενο του κανόνα: πρώτα τα επίσημα κείμενα, μετά τα αντίγραφα. */
+export function syndesmoiHtml(keimeno, piges) {
+  const a = (url, etiketa, titlos = '') => ` <a href="${esc(url)}"${titlos ? ` title="${esc(titlos)}"` : ''} target="_blank" rel="noopener">${esc(etiketa)}</a>`;
+  return syndesmoiKanona(keimeno, piges).map(s => a(s.url, `Επίσημο κείμενο: ${s.etiketa}`)).join('')
+    + antigrafaKanona(keimeno).map(s => a(s.url, `Αντίγραφο, όχι από τον εκδότη: ${new URL(s.url).hostname}, sha256 ${s.sha256.slice(0, 12)}…`, `sha256 ${s.sha256}`)).join('');
+}
+
+/** Βάζει τους συνδέσμους σε κάθε κανόνα (`.law li`) του πλαισίου, μία φορά στον καθένα. Η ωμή διεύθυνση αντιγράφου φεύγει από το κείμενο: τη δείχνει ο σύνδεσμος. */
 export function valeSyndesmous(plaisio, piges = PIGES_KANONON) {
   for (const li of plaisio.querySelectorAll('.law li')) {
-    if (!li.querySelector('a')) li.insertAdjacentHTML('beforeend', syndesmoiHtml(li.textContent, piges));
+    if (li.querySelector('a')) continue;
+    const keimeno = li.textContent;
+    if (antigrafaKanona(keimeno).length) li.textContent = keimeno.replace(ANTIGRAFO, '');
+    li.insertAdjacentHTML('beforeend', syndesmoiHtml(keimeno, piges));
   }
 }
