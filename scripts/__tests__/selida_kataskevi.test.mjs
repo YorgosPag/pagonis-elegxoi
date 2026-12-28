@@ -218,6 +218,37 @@ test('όλο το κτίριο: ένας ένας από κάτω, φαίνον�
   } finally { await s.kleise(); }
 });
 
+test('στήριξη: λατάκια ή μεταλλικά, ποτέ και τα δύο· ίδια κάμερα, σύνδεσμος και προς την άλλη', EPILOGES, async () => {
+  const { vasi } = fantastikoMontelo('dokimi', { metallika: ['T2'] }), xylo = GID('kal_T2_0_m', 0);
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi&ktirio=T2' });
+  const telos = () => s.perimene(`window.__s && __s.v3.eswteriko.FL.size && document.getElementById('minima').hidden`, 'τέλος φόρτωσης');
+  const kaloupia = () => s.trexe(`return [...__s.v3.eswteriko.FL].filter(([id, r]) => id.startsWith('kal_') && r.group.visible).map(([id]) => id);`);
+  const epilogi = () => s.trexe(`const e = document.getElementById('stirixi'); return e.hidden ? null : e.querySelector('[aria-pressed=true]').textContent;`);
+  const thesi = async () => { await s.trexe('window.__v3 = __s.v3; return true;'); await iremia3D(s); return s.trexe('return __s.v3.kamera.katastasi().thesi;'); };
+  try {
+    await telos();
+    assert.deepEqual([await kaloupia(), await epilogi(), lipseis(s, 'dokimi')], [['kal_T2_0'], 'Ξύλινα λατάκια', ['0', 'index', 'kal_T2_0']]);
+    await s.trexe('__s.v3.kamera.zoomVima(1); return true;');
+    const prin = await thesi();
+    await s.klik('#stirixi [data-timi="metallika"]'); await telos();
+    assert.deepEqual([await kaloupia(), await epilogi(), await s.trexe('return location.search;')], [['kal_T2_0_m'], 'Μεταλλικά', '?ergo=dokimi&ktirio=T2&orofos=0&stirixi=metallika']);
+    (await thesi()).forEach((v, i) => assert.ok(Math.abs(v - prin[i]) < 1e-3, 'η κάμερα μένει'));
+    await s.klik('#orofos [data-timi="ola"]'); await telos();
+    assert.deepEqual([await kaloupia(), await epilogi()], [['kal_T2_0_m'], 'Μεταλλικά']);
+    // κτίριο που έχει μόνο λατάκια: τα δείχνει, το γράφει, και δεν ρωτά
+    await s.klik('#ktirio [data-timi="T1"]'); await telos();
+    assert.deepEqual([await kaloupia(), await epilogi()], [['kal_T1_0'], null]);
+    assert.match(await s.trexe(`return document.getElementById('simeioma').textContent;`), /μόνο με: Ξύλινα λατάκια \(Ισόγειο\)/);
+    // σύνδεσμος προς ξύλο που υπάρχει μόνο στα μεταλλικά
+    await s.cdp('Page.navigate', { url: await s.trexe(`return location.origin + location.pathname + '?ergo=dokimi&ktirio=T2&orofos=0#stoixeio=${xylo}';`) });
+    await s.perimene('window.__s && __s.v3.epilogi.epilegmena().length === 1', 'το στοιχείο');
+    await s.trexe('await __s.etoimo; return true;');
+    assert.deepEqual([await kaloupia(), await epilogi()], [['kal_T2_0_m'], 'Μεταλλικά']);
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+});
+
 test('σύνδεσμος προς στοιχείο: ένα αρχείο ορόφου όταν λέει πού είναι, αλλιώς το ψάχνει και σε άλλο κτίριο και όροφο', EPILOGES, async () => {
   const { vasi } = fantastikoMontelo('dokimi'), allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
   const kolona = GID('1', 9), xylo = GID('kal_T1_0', 0), kamia = GID('x', 0);   // κολόνα του T2 στον 1ο, ξύλο του T1 στο ισόγειο, στοιχείο που δεν υπάρχει

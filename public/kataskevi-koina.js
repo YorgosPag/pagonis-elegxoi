@@ -17,6 +17,10 @@ export const EMFANISEIS = Object.freeze({
 /** Η τιμή του ?orofos= για όλους τους ορόφους μαζί. */
 export const OLA = 'ola';
 
+/** Με τι στηρίζεται το καλούπι: το ekdoxi του πακέτου στο ευρετήριο → ετικέτα. Το πρώτο είναι η προεπιλογή, και ό,τι δεν το γράφει. */
+export const STIRIXEIS = Object.freeze({ lataki: 'Ξύλινα λατάκια', metallika: 'Μεταλλικά' });
+export const [STIRIXI] = Object.keys(STIRIXEIS);
+
 /** Τα κτίρια του μοντέλου, με τη σειρά που δηλώθηκαν. Κενό ή ένα = δεν υπάρχει τι να διαλέξει ο χρήστης. */
 export const ktiriaModelou = idx => monadikaKtiria((Array.isArray(idx?.pigi?.ktiria) ? idx.pigi.ktiria : []).map(k => String(k?.ktirio ?? '')).filter(Boolean));
 
@@ -50,19 +54,34 @@ export function krataKataskevis(idx, ktirio) {
   };
 }
 
+/**
+ * Κάθε πακέτο είναι ολόκληρο το καλούπι του ορόφου του, άρα μία εκδοχή ανά όροφο: η ζητούμενη, αλλιώς όποια υπάρχει.
+ * → { synoda: μόνο της εκδοχής που φαίνεται, ana: όροφος → { ekdoxi, ekdoxes } }.
+ */
+function miaStirixi(synoda, orofoi, stirixi) {
+  const grafei = new Map(orofoi.map(o => [String(o.id), o.ekdoxi])), ekdoxi = s => grafei.get(String(s.paketo)) ?? STIRIXI, ana = {};
+  for (const s of synoda) for (const id of s.me.map(String)) (ana[id] ??= { ekdoxes: [] }).ekdoxes.push(ekdoxi(s));
+  for (const x of Object.values(ana)) {
+    const gnostes = Object.keys(STIRIXEIS).filter(k => x.ekdoxes.includes(k));
+    x.ekdoxes = [...new Set([...gnostes, ...x.ekdoxes])];
+    x.ekdoxi = x.ekdoxes.includes(stirixi) ? stirixi : x.ekdoxes[0];
+  }
+  return { ana, synoda: synoda.map(s => ({ ...s, me: s.me.map(String).filter(id => ana[id].ekdoxi === ekdoxi(s)) })).filter(s => s.me.length) };
+}
+
 const enosi = l => (l.length ? l.reduce((a, b) => a.map((v, i) => (i < 3 ? Math.min(v, b[i]) : Math.max(v, b[i])))) : null);
 
 /**
- * Το ευρετήριο της σελίδας για ένα κτίριο: φέρων και τα πακέτα καλουπιών του, κανένα άλλο. Όροφος με καλούπι παίρνει το κουτί του
+ * Το ευρετήριο της σελίδας για ένα κτίριο: φέρων και τα πακέτα καλουπιών του με μία στήριξη, κανένα άλλο. Όροφος με καλούπι παίρνει το κουτί του
  * καλουπιού, ώστε η κάμερα να ανοίγει πάνω στο κτίριο και όχι σε όλο το οικόπεδο.
  */
-export function euretirioKtiriou(idx, ktirio) {
+export function euretirioKtiriou(idx, ktirio, stirixi = STIRIXI) {
   const ktiria = ktiriaModelou(idx), e = euretirioSelidas(idx, KATASKEVI);
-  const synoda = e.synoda.filter(s => { const k = ktirioPaketou(s, ktiria); return k === null || idioKtirio(k, ktirio); });
+  const { synoda, ana: stirixeis } = miaStirixi(e.synoda.filter(s => { const k = ktirioPaketou(s, ktiria); return k === null || idioKtirio(k, ktirio); }), e.orofoi, stirixi);
   const krata = new Set(synoda.map(s => String(s.paketo))), alla = new Set(e.synoda.map(s => String(s.paketo)).filter(id => !krata.has(id)));
   const orofoi = e.orofoi.filter(o => !alla.has(String(o.id))), ana = new Map(orofoi.map(o => [String(o.id), o]));
   const kouti = id => enosi(synoda.filter(s => s.me.map(String).includes(id)).map(s => ana.get(String(s.paketo))?.bbox).filter(Boolean));
-  return { ...e, synoda, orofoi: orofoi.map(o => (krata.has(String(o.id)) ? o : { ...o, bbox: kouti(String(o.id)) ?? o.bbox })) };
+  return { ...e, synoda, stirixeis, orofoi: orofoi.map(o => (krata.has(String(o.id)) ? o : { ...o, bbox: kouti(String(o.id)) ?? o.bbox })) };
 }
 
 /**
@@ -82,10 +101,10 @@ export function krataKaiMetra(e, krata) {
   };
 }
 
-/** Οι όροφοι για τα κουμπιά, από το ευρετήριο ενός κτιρίου: [{ id, onoma, kaloupi }]. */
+/** Οι όροφοι για τα κουμπιά, από το ευρετήριο ενός κτιρίου: [{ id, onoma, kaloupi, ekdoxi, ekdoxes }]· ekdoxi = η στήριξη που φαίνεται. */
 export function orofoiKataskevis(e) {
   const paketa = new Set(e.synoda.map(s => String(s.paketo))), me = new Set(e.synoda.flatMap(s => s.me.map(String)));
-  return e.orofoi.filter(o => !paketa.has(String(o.id))).map(o => ({ id: String(o.id), onoma: String(o.onoma ?? o.id), kaloupi: me.has(String(o.id)) }));
+  return e.orofoi.filter(o => !paketa.has(String(o.id))).map(o => ({ id: String(o.id), onoma: String(o.onoma ?? o.id), kaloupi: me.has(String(o.id)), ekdoxi: null, ekdoxes: [], ...e.stirixeis?.[String(o.id)] }));
 }
 
 /**
