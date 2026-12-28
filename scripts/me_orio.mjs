@@ -18,6 +18,9 @@ export function trexeMeOrio(entoli, orismata, orioMs, { shell = false, ...epilog
     { windowsHide: true, ...epiloges, timeout: orioMs + PERITHORIO_MS });
 }
 
+/** Κόπηκε από το όριο χρόνου; Από τον φύλακα (LIXI), ή από το δίχτυ όταν ο ίδιος ο φύλακας δεν πρόλαβε (ETIMEDOUT, χωρίς μήνυμα). */
+export const elixe = r => r.status === LIXI || r.error?.code === 'ETIMEDOUT';
+
 /** Κλείνει τη διεργασία και όλα τα παιδιά της. Επιστρέφει true αν επιβεβαιώθηκε. */
 function kleiseDentro(pid) {
   if (WINDOWS) return spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, timeout: 15_000 }).status === 0;
@@ -38,8 +41,11 @@ function fylakas([orio, shell, entoli, ...orismata]) {
   const p = meShell
     ? spawn([entoli, ...orismata.map(o => `"${o}"`)].join(' '), { stdio: 'inherit', shell: true, windowsHide: true })
     : spawn(entoli, orismata, { stdio: 'inherit', windowsHide: true });
-  const xronos = setTimeout(() => {
+  const telos = new Promise(r => p.once('exit', r));
+  const xronos = setTimeout(async () => {
     const ok = kleiseDentro(p.pid);
+    // Τελείωσε μόνο του όσο το κλείναμε (φορτωμένος υπολογιστής): ό,τι σκοτώνεται δεν βγαίνει ποτέ με κωδικό 0
+    if (await Promise.race([telos, new Promise(r => setTimeout(r, 1000))]) === 0) process.exit(0);
     console.error(`ΛΗΞΗ ΧΡΟΝΟΥ: δεν τελείωσε σε ${Math.round(Number(orio) / 1000)}''· ${ok ? 'έκλεισε μαζί με ό,τι είχε ανοίξει' : `ΔΕΝ επιβεβαιώθηκε ότι έκλεισε (PID ${p.pid})`}`);
     process.exit(LIXI);
   }, Number(orio));
