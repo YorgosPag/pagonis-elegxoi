@@ -25,10 +25,9 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-
 #epipeda{flex:0 0 280px;min-width:0;overflow:auto;scroll-padding-top:80px;padding:var(--sp-2);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg)}
 #epipeda[hidden]{display:none}
 #epipeda .ly{display:flex;flex-direction:column;gap:var(--sp-1)}
-#epipeda .ly button{display:flex;align-items:center;width:100%;padding:var(--sp-1) var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md);background:transparent;color:var(--ink);font:inherit;line-height:1.2;text-align:left;cursor:pointer}
-#epipeda .ly button[aria-pressed=true]{background:var(--card);border-color:var(--mute)}
-#epipeda .ly button[aria-pressed=false]{color:var(--mute)}
-#epipeda .ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--mute)}
+#epipeda .ly button{display:flex;align-items:center;width:100%;padding:var(--sp-1) var(--sp-2);border:1px solid var(--mute);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;line-height:1.2;text-align:left;cursor:pointer}
+#epipeda .ly button[aria-pressed=false]{background:transparent;border-color:var(--line);color:var(--mute)}
+#epipeda .ly button[aria-pressed=mixed]{border-style:dashed}
 #epipeda .ly button:focus-visible{outline:3px solid var(--focus);outline-offset:-1px}
 #epipeda .sw{flex:none;width:12px;height:12px;border-radius:var(--r-sm)}
 #epipeda [aria-pressed=false] .sw{opacity:.35}
