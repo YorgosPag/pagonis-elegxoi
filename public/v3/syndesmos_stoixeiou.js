@@ -2,8 +2,6 @@
 // φεύγουν στον server. Τον φτιάχνει η καρτέλα «Στατικά» και τον διαβάζει ο viewer μόνος του στο τέλος της dimiourgia (pyrinas.js), ώστε να
 // δουλεύει σε κάθε σελίδα με 3D. Στοιχείο που δεν βρίσκεται γράφεται πάντα· ποτέ σιωπή, γιατί θα έμοιαζε με «όλα καλά».
 // Όρος v3: κανένα DOM και τίποτα καθολικό εδώ· το hash δίνεται από έξω.
-import { apomonosiSyndesmou, fortoseOlo } from './apomonosi_syndesmou.js';
-
 const ONOMA = 'stoixeio';
 const GLOBAL_ID = /^[0-3][0-9A-Za-z_$]{21}$/;   // buildingSMART: 22 χαρακτήρες, ο πρώτος 0 έως 3· μπορεί να έχει $ και _
 export const einaiGlobalId = g => typeof g === 'string' && GLOBAL_ID.test(g);
@@ -46,6 +44,8 @@ export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = ()
   if (!gids) return null;
   const pes = k => v3.minima(k, { xronos: 0 });   // μένει ως την επόμενη ενέργεια
   if (!gids.length) { pes(MINIMATA.akyros); return 0; }
+  // Εδώ και όχι στην κορυφή: το αρχείο το διαβάζουν και τα script που ανεβάζουν (sxedia.mjs, montela.mjs), μόνο για τους κανόνες του συνδέσμου.
+  const { apomonosiSyndesmou, fortoseOlo } = await import('./apomonosi_syndesmou.js');
   let fortothike = await fortoseOlo(v3, fortose);
   if (!zei()) return 0;
   const psaxe = () => gids.map(g => v3.epilogi.vres(g));
