@@ -11,6 +11,7 @@
 //   /montela/<έργο>/fos_aeras  = κείμενο JSON {"sha", "json"}: οι μελέτες φωτισμού και αερισμού ανά χώρο (fotismos.json,
 //                                aerismos.json του ίδιου φακέλου), ελεγμένες και ενωμένες· αν λείπουν και οι δύο, τίποτα (ΦΩΣ-ΑΕΡΑΣ-01).
 //   /montela/<έργο>/ylika_*    = τα υλικά των συνεργείων, {"sha", "json"}: ylika_index.json και όσα αρχεία δηλώνει (ylika_etoimasia.mjs).
+//   /montela/<έργο>/xromata_opseon = τα χρώματα των όψεων, {"sha", "json"}, από το xromata_opseon.json (ΟΨ-ΧΡΩΜ-01).
 //                                Μελέτη με λάθος μένει έξω με προειδοποίηση· το μοντέλο ανεβαίνει.
 // Κάθε όροφος διαβάζεται χωριστά από τη σελίδα (ELEGXOI3D.pigi), μόνο όταν ανοίξει το 3D. Το sha κάθε ορόφου πρέπει να
 // είναι ίδιο με το sha256 του index: η σελίδα ελέγχει και τα δύο πριν δείξει τον όροφο. Στη βάση όλα αυτά μπαίνουν συμπιεσμένα κάτω από
@@ -25,10 +26,11 @@ import { join } from 'node:path';
 import { anevaseDiafora } from './diafora_montelou.mjs';
 import { minymaStadiou } from './glb_arthroseis.mjs';
 import { ktiriaIfc } from './ifc_ktiria.mjs';
-import { RIZA, fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
+import { INDEX_MONTELOU, RIZA, fakelosMontelon, firebase, glbArthroseisErgou, glbKlasiErgou, kyrio, mePrososrino } from './koina.mjs';
 import { KLEIDI_FOS_AERA } from '../public/v3/fos_aeras.js';
 import { EKSTRA_GLB, KLEIDI_ANAFORAS, elegxeOrio, etoimase, etoimaseFosAera } from './montela_etoimasia.mjs';
 import { emploutiseMeMnimi } from './mnimi_emploutismou.mjs';
+import { ARXEIO_XROMATON, etoimaseXromata } from './xromata_opseon_etoimasia.mjs';
 import { etoimaseYlika } from './ylika_etoimasia.mjs';
 
 /** Η βάση του έργου για το anevaseDiafora, με αρχεία στον προσωρινό φάκελο f. */
@@ -51,6 +53,7 @@ kyrio(([ergo, epilogi]) => {
 
   const { fosAera, minymata: minymataMeleton } = etoimaseFosAera(fMontelon);   // λάθος μελέτη μένει έξω, δεν σταματά το μοντέλο
   const { ylika, minymata: minymataYlikon } = etoimaseYlika(fMontelon, elegxeOrio);
+  const { xromata, minymata: minymataXromaton } = etoimaseXromata(fMontelon, INDEX_MONTELOU, elegxeOrio);
   const { index, orofoi, konta, ekstra, anafora, ekdosiFosAera, dedomena, anevikan } = mePrososrino(f => {
     let rk = null, ra = null;
     try { rk = glbKlasiErgou(ergo); ra = glbArthroseisErgou(ergo); } catch { /* χαλασμένο config.json: το πιάνει ήδη το fakelosMontelon */ }
@@ -60,7 +63,7 @@ kyrio(([ergo, epilogi]) => {
     if (rk?.ifc) try { ktiria = ktiriaIfc(readFileSync(rk.ifc)); } catch (e) { console.log(`⚠ κτίριο κάθε στοιχείου: ${e.message}. Το μοντέλο ανεβαίνει χωρίς αυτό.`); }
     let et;
     for (const s of stadia) {
-      try { et = etoimase(s.fakelos, { meArthroseis: s.onoma === 'glb-arthroseis', fosAera, ktiria, ylika }); break; } catch (e) {
+      try { et = etoimase(s.fakelos, { meArthroseis: s.onoma === 'glb-arthroseis', fosAera, ktiria, ylika, xromata }); break; } catch (e) {
         if (s.fakelos === fMontelon) throw e;
         console.log(minymaStadiou(s.onoma, e.message));
       }
@@ -85,7 +88,8 @@ kyrio(([ergo, epilogi]) => {
     if (ekdosiFosAera.minima) console.log(`  ⚠ ${ekdosiFosAera.minima}`);
   }
   if (ylika) console.log(`  ylika_*                  ${(ylika.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/ylika_index και ${ylika.arxeia} αρχεία ορόφων`);
-  for (const m of minymataYlikon) console.log(m);
+  if (xromata) console.log(`  ${ARXEIO_XROMATON.padEnd(24)} ${(xromata.bytes / 1024).toFixed(1).padStart(9)} KB   -> montela/${ergo}/xromata_opseon   ${xromata.stoixeia} στοιχεία`);
+  for (const m of [...minymataYlikon, ...minymataXromaton]) console.log(m);
   for (const m of minymataMeleton) console.log(m);
   if (anevikan) {
     const { grafontai, synexeia, bytes, partides } = anevikan;

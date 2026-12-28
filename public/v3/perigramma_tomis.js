@@ -21,6 +21,7 @@ vec4 katastasi() {
 \tif (vEl > 0.5 && uXorisElafria > 0.5) discard;
 \tvec4 k = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);
 \tif (k.r > 0.5) discard;   // κρυφό
+\tif (k.a > 0.0647) k.a = 0.0;   // χρώμα βάσης (ylika.js, 17…32), όχι κανόνας
 \treturn k;
 }
 // ΟΜΑΔ-09: στοιχείο δικτύου (sys = 1) στο χρώμα του, εκτός αν το βάφει κανόνας (κανάλι A) ή ισχύει το «Σχηματικό» (uSystima = 0)
