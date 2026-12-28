@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import './v3_three.mjs';
-import { agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, krataKataskevis, ktirioPaketou, orofoiKataskevis, xromaKataskevis } from '../../public/kataskevi-koina.js';
+import { agnostoKtirio, arxikoKtirio, arxikosOrofos, euretirioKtiriou, krataKaiMetra, krataKataskevis, ktirioPaketou, orofoiKataskevis, xromaKataskevis } from '../../public/kataskevi-koina.js';
 import { KATASKEVI, SELIDES_OMADON, TELEIOMENO, euretirioSelidas } from '../../public/v3/selides_3d.js';
 import { LOIPA, OMADES } from '../../public/v3/taxinomisi_epipedon.js';
 import { KATIGORIES } from '../../public/leptomereies-koina.js';
@@ -70,6 +70,13 @@ test('άνοιγμα χωρίς παραμέτρους: το πρώτο κτίρ
   assert.deepEqual([arxikoKtirio(x, 'T1'), arxikoKtirio(x, null, '1'), arxikoKtirio(x, 'x')], ['T1', 'T2', 'T2'], 'ό,τι ζητά η διεύθυνση προηγείται');
   assert.equal(arxikoKtirio({ ...idx, synoda: idx.synoda.map(s => (s.paketo === 'kal_T2_0' ? { ...s, me: ['1'] } : s)) }, null, '1'), 'T2', 'το κτίριο που έχει καλούπι σε αυτόν τον όροφο');
   assert.deepEqual([arxikoKtirio(xorisKaloupi(x, 'T2'), null), arxikoKtirio({ orofoi: [{ id: '0' }], synoda: [] }, null)], ['T1', null], 'πουθενά καλούπι');
+});
+
+test('κάδρο: ο όροφος χωρίς καλούπι παίρνει το κουτί όσων φαίνονται, ο όροφος με καλούπι κρατά του καλουπιού', () => {
+  const e = euretirioKtiriou(idx, 'T2'), kaloupiou = e.orofoi[0].bbox, k = krataKaiMetra(e, f => f.n !== 'ξένο');
+  for (const id of ['0', '1']) assert.deepEqual([['ξένο', 0], ['α', 12], ['β', 14]].map(([n, x], i) => k({ n, bb: [x, 3, 0, x + 1, 5, 1] }, i, id)), [false, true, true]);
+  assert.deepEqual([e.orofoi[0].bbox, e.orofoi[1].bbox], [kaloupiou, [12, 3, 0, 15, 5, 1]]);
+  assert.notDeepEqual(idx.orofoi[1].bbox, e.orofoi[1].bbox, 'το κοινό ευρετήριο δεν αλλάζει');
 });
 
 test('σκυρόδεμα από τον πίνακα υλικών του ADR-0037, ξύλα στο χρώμα του επιπέδου τους', () => {

@@ -9,11 +9,20 @@ body[data-provoli=keno] main{display:none}
 main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3) var(--sp-3)}
 #ergaleia{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
 #ergaleia .k-seg{flex-wrap:wrap;max-width:100%}
-#ergaleia .k-seg[hidden],#simeioma[hidden],#minima[hidden],#stoixeio[hidden]{display:none}
+#ergaleia .k-seg[hidden],#ypsos[hidden],#simeioma[hidden],#minima[hidden],#stoixeio[hidden]{display:none}
+#ypsos{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);color:var(--mute)}
+#ypsos input{min-height:32px;accent-color:var(--ink)}
+#ypsos input[type=range]{width:min(200px,40vw)}
+#ypsos input[type=text]{width:5.6em;padding:0 var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md);background:var(--paper);color:var(--ink);font:inherit;text-align:right;font-variant-numeric:tabular-nums}
+#ypsos input[aria-invalid=true]{border-color:var(--danger)}
+#ypsos button{min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+#ypsos :is(input,button):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (pointer:coarse){#ypsos :is(input,button){min-height:var(--touch);min-width:var(--touch)}#ypsos input[type=text]{font-size:var(--fs-body)}}
 .kt-simansi,#simeioma{margin:0;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-md);background:var(--wab);color:var(--wac)}
 #skini{position:relative;flex:1 1 auto;min-height:320px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper)}
 #v3{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 #v3:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+#palia{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
 #minima{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);margin:0;padding:var(--sp-3);max-width:90%;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md)}
 #stoixeio{flex:none;max-height:30vh;overflow:auto;padding:var(--sp-2) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
 #stoixeio h2{margin:0;font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head);overflow-wrap:anywhere}

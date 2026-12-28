@@ -62,6 +62,23 @@ export function euretirioKtiriou(idx, ktirio) {
   return { ...e, synoda, orofoi: orofoi.map(o => (krata.has(String(o.id)) ? o : { ...o, bbox: kouti(String(o.id)) ?? o.bbox })) };
 }
 
+/**
+ * krata που μετρά ό,τι κρατά: ο όροφος χωρίς καλούπι παίρνει στη φόρτωση το κουτί των στοιχείων που φαίνονται, ώστε κάμερα και όρια
+ * τομής να είναι του κτιρίου και όχι του οικοπέδου. Αλλάζει το e, που είναι της σελίδας.
+ */
+export function krataKaiMetra(e, krata) {
+  const xoris = new Set(orofoiKataskevis(e).filter(o => !o.kaloupi).map(o => o.id)), ana = new Map(e.orofoi.map(o => [String(o.id), o])), metrimenoi = new Set();
+  return (f, i, id) => {
+    const menei = krata(f, i, id), k = String(id);
+    if (menei && f.bb && xoris.has(k)) {
+      const o = ana.get(k);
+      o.bbox = metrimenoi.has(k) ? enosi([o.bbox, f.bb]) : [...f.bb];
+      metrimenoi.add(k);
+    }
+    return menei;
+  };
+}
+
 /** Οι όροφοι για τα κουμπιά, από το ευρετήριο ενός κτιρίου: [{ id, onoma, kaloupi }]. */
 export function orofoiKataskevis(e) {
   const paketa = new Set(e.synoda.map(s => String(s.paketo))), me = new Set(e.synoda.flatMap(s => s.me.map(String)));
