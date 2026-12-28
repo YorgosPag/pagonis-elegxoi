@@ -279,7 +279,9 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     const id = k === ktirio && orofos === OLA ? OLA : orofoiKataskevis(eu).some(o => o.id === zitoumenos) ? zitoumenos : orofos;
     await pigaine(k, id);   // και στον ίδιο όροφο: ίσως φορτώνει ακόμη
     const vres = () => { const oratoi = v3.oratoiOrofoi().map(String); return gids.map(x => v3.epilogi.vres(x).filter(s => oratoi.includes(String(s.orofos)))).filter(l => l.length); };
-    if (n === anazitisi && !vres().length && deixe !== 'ola') { valeEmfanisi('ola'); await pigaine(ktirio, orofos); }   // κλειστό καλούπι δεν έχει κατέβει
+    // κλειστό καλούπι ίσως δεν έχει κατέβει· αν έχει, τα στοιχεία βρίσκονται αλλά δεν φαίνονται
+    const kryfo = ({ orofos: o, id: i }) => !EMFANISEIS[deixe][omadaEpipedou(v3.stoixeia(o)[i]?.ly) === KALOUPIA ? 'kaloupi' : 'skyrodema'];
+    if (n === anazitisi && deixe !== 'ola' && (!vres().length || vres().flat().some(kryfo))) { valeEmfanisi('ola'); await pigaine(ktirio, orofos); }
     if (n !== anazitisi) return null;
     const l = vres();
     v3.epilogi.polla(l.flat());
