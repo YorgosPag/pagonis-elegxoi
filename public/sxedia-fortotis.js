@@ -14,6 +14,7 @@ import { SELIDA_LEPTOMEREION } from './leptomereies.js';
 import { fereDwg, KOMVOS_DWG, onomaDwg, ORIO_DWG, TYPOS_DWG } from './leptomereies-dwg.js';
 import { aitiaArnisisKataskevis, sxedioGiaApotypoma } from './leptomereies-koina.js';
 import { elegxosMontelou, meSimansi } from './leptomereies-simansi.js';
+import { pliroforiesFyllou } from './leptomereies-stoixeia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
 import { cssEktyposis, KOUMPIA_FYLLOU, SELIDA_ADEIAS } from './sxedia.js';
@@ -116,7 +117,7 @@ function kateva(href, onoma) { const a = document.createElement('a'); a.href = h
 /** Η σελίδα μετά τη σύνδεση. E: το ευρετήριο, που ξαναδιαβάζεται όσο η σελίδα μένει ανοιχτή. */
 function stise(db, E) {
   const P = provoleas($('skini'), $('fyllo')), mnimi = new Map(), elegmena = new Map();   // elegmena: όσα της μνήμης πέρασαν τους ελέγχους και φάνηκαν, [τι έλεγε τότε το ευρετήριο, SVG]
-  const plirofories = SELIDA.plirofories?.($('skini'), $('fyllo'), { ergo });   // τι είναι το στοιχείο κάτω από τον δείκτη, όπου η σελίδα το δείχνει
+  const plirofories = pliroforiesFyllou($('skini'), $('fyllo'), { ergo });   // τι είναι το στοιχείο κάτω από τον δείκτη, και το κλικ προς το 3D: ένας μηχανισμός για κάθε σελίδα φύλλων
   const mazi = SELIDA.mazi?.($('skini'), { ergo, href: id => syndesmos(id), otanEpilogi: id => epilogi(id), fere: s => elegmenoKeimeno(s),   // όσα πάνε μαζί με το ανοιχτό, κάτω του
     montelo: s => katastasiMontelou(s, ktiria?.timi), simasmeno: (s, arxiko) => simasmeno(s, arxiko, katastasiMontelou(s, ktiria?.timi)) });
   let L, kataId, seira = 0, url = null, kylisi = 0;
@@ -217,7 +218,7 @@ function stise(db, E) {
     $('ektyposi-css').textContent = '';
     eidopoiise(null);
     P.fyllo(null);
-    plirofories?.fyllo(null);
+    plirofories.fyllo(null);
   }
 
   /** Το SVG με τη σήμανση της στιγμής μέσα του, αν δίνεται σε συνεργείο. */
