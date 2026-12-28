@@ -61,6 +61,8 @@ import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
 import { deixeStoixeia } from './syndesmos_stoixeiou.js';
+import { krataStoixeia } from './filtro_stoixeion.js';
+import { TELEIOMENO, euretirioSelidas } from './selides_3d.js';
 
 const XROMATA = { fonto: FONTO_KAMVA, poche: '#5b5148', epilogi: '#ff5c8a', tzami: '#9cc3dc', melani: '#141821', fantasma: '#8b95a1' };
 const XAMENO_CONTEXT = new WeakSet();   // canvas με context χαμένο ΕΠΙΤΗΔΕΣ (forceContextLoss): κανένας νέος viewer πάνω τους
@@ -82,6 +84,8 @@ const apothesi = riza => riza.traverse(o => { if (o.geometry) { o.geometry.dispo
  *   provoli ('orthografiki' | 'prooptiki'): η κάμερα στο άνοιγμα (V3-ΠΡΟΕΠ-01)· «Πάνω», «3D» και ο κύβος την κρατούν
  *   tomiArxiki ('anotato' | 'orofos'): η οριζόντια τομή στο άνοιγμα, στο ανώτατο του κτιρίου ή στο ύψος τομής του ορόφου (ΤΟΜ-ΜΑΧ-01, tomes.js)
  *   fortosiKonta (προαιρετικό): async id → bytes του «κοντινού» GLB κουφωμάτων ορόφου (3D-ΚΟΥΦ-01, koufomata3d.js· ο όροφος το δηλώνει με koufomata_konta.sha256)
+ *   selida ('teleiomeno' | 'kataskevi'): ποιες ομάδες επιπέδων δείχνει (selides_3d.js)
+ *   krata (προαιρετικό): (στοιχείο, θέση στο αρχείο, όροφος) → μένει; Όσα δεν μένουν φεύγουν από τον όροφο στη φόρτωση (3D-ΚΑΤ-01, filtro_stoixeion.js)
  *   fantasmata (true): αχνές πίσω ακμές των ορόφων από πάνω (3D-ΟΡΟΦ-01, fantasmata.js)
  *   fantasmataTropos ('panw' | 'kato' | 'off'): ποιος ΕΝΑΣ όροφος γίνεται φάντασμα (3D-ΟΡΟΦ-03)· fantasmataFortosi (false): προφόρτωσή του
  *   apothiki (null): η τοπική αποθήκη της σελίδας (getItem/setItem, συνήθως localStorage)· τη διαβάζει η κλίμακα για τη
@@ -100,7 +104,7 @@ export function ypologismosNdc(canvas, clientX, clientY) {
 }
 export function dimiourgia(canvas, r = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') throw new TypeError('dimiourgia(canvas, …): χρειάζεται canvas');
-  const idx = r.euretirio;
+  const idx = euretirioSelidas(r.euretirio, r.selida ?? TELEIOMENO);   // 3D-ΚΑΤ-01: χωρίς ό,τι ανήκει σε άλλη σελίδα, άρα ούτε κατεβαίνει
   if (!idx || !Array.isArray(idx.orofoi) || !idx.orofoi.length) throw new TypeError('dimiourgia: λείπει το ευρετήριο ορόφων');
   if (typeof r.fortosi !== 'function') throw new TypeError('dimiourgia: λείπει η συνάρτηση φόρτωσης ορόφου (fortosi)');
   if (XAMENO_CONTEXT.has(canvas)) throw new TypeError('dimiourgia: ο canvas έχασε το WebGL context του (καταστράφηκε viewer αφού είχε φύγει από τη σελίδα) — χρειάζεται νέος canvas');
@@ -281,6 +285,7 @@ export function dimiourgia(canvas, r = {}) {
       // Ο όροφος χτίζεται στο n και δημοσιεύεται ολόκληρος, σε ένα βήμα: κανείς δεν βλέπει στοιχεία ορόφου που δεν είναι ακόμη στη σκηνή
       const n = { feats: [], meshes: [], kat: null, rola: null, finKalymmena: null };
       n.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
+      if (typeof r.krata === 'function') n.feats = krataStoixeia(g.scene, n.feats, (f, i) => r.krata(f, i, id));   // 3D-ΚΑΤ-01: σελίδα που δείχνει μόνο ένα μέρος του μοντέλου
       if (ctx.synoda.some(s => s.paketo === id)) dilosePaketo(id, n.feats);   // ΙΔΙΟΤ-ΔΙΚΤ-01: οι ιδιότητές τους είναι ήδη εδώ
       diloseGoneis(n.feats, idx.goneis);   // φυλλαράκι → κουρτίνα → ρολό, για επιλογή, δέντρο, απομόνωση και κίνηση
       n.kat = new KatastasiStoixeion(n.feats.length);
@@ -648,9 +653,12 @@ export function dimiourgia(canvas, r = {}) {
     },
   };
   // ΣΤΑΤ-01: #stoixeio=<GlobalId>,… → όλοι οι όροφοι, απομόνωση και εστίαση. Χωρίς τέτοιο hash δεν κάνει τίποτα.
-  deixeStoixeia(v3, canvas.ownerDocument?.defaultView?.location?.hash, {
+  // Σελίδα που βρίσκει μόνη της τον όροφο (r.syndesmos = false) καλεί η ίδια το v3.syndesmos.
+  v3.syndesmos = (hash, o) => deixeStoixeia(v3, hash, {
     zei: () => !katastrafike, prosorini: t => ctx.emfanisi.prosorini(t),
     neosOrofos: o => ev.emit('fantasma', { orofos: o }),   // ίδιος δρόμος με το κλικ σε όροφο-φάντασμα: η σελίδα αλλάζει τίτλο και κάτοψη
+    ...o,
   }).catch(e => console.warn('[v3] σύνδεσμος στοιχείου:', e));
+  if (r.syndesmos !== false) v3.syndesmos(canvas.ownerDocument?.defaultView?.location?.hash);
   return v3;
 }

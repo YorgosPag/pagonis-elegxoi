@@ -277,7 +277,7 @@ function stise(db, E) {
       $('fyllo').hidden = false;
       minima(null);
       P.fyllo(f);
-      plirofories?.fyllo(arxiko);
+      plirofories?.fyllo(arxiko, s);
       if (!SELIDA.lipsi) {
         $('lipsi').download = s.arxeio;
         $('lipsi').removeAttribute('aria-disabled');

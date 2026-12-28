@@ -36,9 +36,10 @@ export function diavaseSyndesmoStoixeiou(hash) {
  * το στοιχείο μένει συμπαγές και τα υπόλοιπα γκρίζα και διάφανα (απομόνωση του Revit και του Solibri), ως το «Δείξε όλα» του viewer.
  * prosorini(τρόπος | null): προσωρινή προβολή του viewer· neosOrofos(id): το μαθαίνει η σελίδα, ώστε ο τίτλος και η κάτοψη να δείχνουν τον
  * όροφο του στοιχείου· zei(): ψευδές όταν ο viewer έκλεισε στο μεταξύ.
+ * fortose(): όταν η σελίδα έχει ήδη φορτώσει ό,τι χρειάζεται· orofosTou(id): ο όροφος ενός πακέτου που τον συνοδεύει.
  * → πόσα βρέθηκαν, ή null όταν το hash δεν ζητά στοιχείο.
  */
-export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = () => {}, neosOrofos = () => {} } = {}) {
+export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = () => {}, neosOrofos = () => {}, fortose = null, orofosTou = id => id } = {}) {
   const gids = diavaseSyndesmoStoixeiou(hash);
   if (!gids) return null;
   const pes = k => v3.minima(k, { xronos: 0 });   // μένει ως την επόμενη ενέργεια
@@ -47,9 +48,12 @@ export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = ()
   const stop = v3.on('sfalma', () => { fortothike = false; });
   // Δύο φορές: η πρώτη περιμένει τη φόρτωση. Όσο περίμενε, μπορεί να ζήτησε όροφο και η σελίδα· η δεύτερη τελειώνει αφού ο viewer κάνει
   // την αρχική του εστίαση σε όλο το κτίριο, αλλιώς εκείνη θα έσβηνε τη δική μας.
-  await v3.orofos(null, 'all');
-  fortothike = true;
-  await v3.orofos(null, 'all');
+  if (fortose) await fortose();
+  else {
+    await v3.orofos(null, 'all');
+    fortothike = true;
+    await v3.orofos(null, 'all');
+  }
   stop?.();
   if (!zei()) return 0;
   const psaxe = () => gids.map(g => v3.epilogi.vres(g));
@@ -60,7 +64,7 @@ export async function deixeStoixeia(v3, hash, { zei = () => true, prosorini = ()
   if (!n) { pes(fortothike ? MINIMATA.kanena : MINIMATA.sfalma); return 0; }
   // Μόνο ο δικός τους όροφος, όταν είναι ένας: τα διάφανα οκτώ ορόφων μαζί γίνονται ομίχλη και το στοιχείο χάνεται. Πριν από την επιλογή,
   // γιατί η αλλαγή ορόφου τη σβήνει.
-  const orofoi = [...new Set(vrethikan.flat().map(x => x.orofos))];
+  const orofoi = [...new Set(vrethikan.flat().map(x => orofosTou(x.orofos)))];
   if (orofoi.length === 1) { await v3.orofos(orofoi[0], 'one'); if (zei()) neosOrofos(orofoi[0]); }
   if (!zei()) return n;
   await v3.epilogi.polla(vrethikan.flat(), 'nea', 'syndesmos');

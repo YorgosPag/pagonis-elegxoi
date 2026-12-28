@@ -116,5 +116,6 @@ test('χωρίς τέτοιο hash δεν αγγίζει τίποτα, και vi
 });
 
 test('ο viewer το διαβάζει μόνος του, άρα δουλεύει σε κάθε σελίδα με 3D', () => {
-  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /deixeStoixeia\(v3, canvas\.ownerDocument\?\.defaultView\?\.location\?\.hash, \{\s*zei: \(\) => !katastrafike, prosorini: /);
+  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /v3\.syndesmos = \(hash, o\) => deixeStoixeia\(v3, hash, \{\s*zei: \(\) => !katastrafike, prosorini: /);
+  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /if \(r\.syndesmos !== false\) v3\.syndesmos\(canvas\.ownerDocument\?\.defaultView\?\.location\?\.hash\);/);
 });
