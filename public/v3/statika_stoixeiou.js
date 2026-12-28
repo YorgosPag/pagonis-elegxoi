@@ -14,8 +14,11 @@ export const KATASTASEIS = Object.freeze({
   'πράσινο': Object.freeze({ etiketa: 'Εντάξει', sima: 'ok' }),
   'δεν ελέγχθηκε': Object.freeze({ etiketa: 'Δεν ελέγχθηκε', sima: 'gkri' }),
 });
-/** Πάνω από αυτό το μέλος είναι κόκκινο ό,τι κι αν γράφει το Katastasi. Το 0,005 είναι η στρογγύλευση του στατικού προγράμματος. */
+/** Πάνω από αυτό το μέλος είναι κόκκινο ό,τι κι αν γράφει το Katastasi, με μία εξαίρεση (ANOIGMA_PROS_PAXOS). Το 0,005 είναι η στρογγύλευση του στατικού προγράμματος. */
 export const ORIO_VATHMOU = 1.005;
+/** Ο λόγος ανοίγματος προς πάχος (EN 1992-1-1 §7.4.2) είναι συνθήκη απαλλαγής: πάνω από το όριο θέλει υπολογισμό βέλους, δεν είναι αστοχία.
+ *  Το IFC δεν γράφει κωδικό ελέγχου, άρα αναγνωρίζεται από ολόκληρο το κείμενο: με ό,τι άλλο δίπλα του δεν είναι αυτός ο έλεγχος. */
+const ANOIGMA_PROS_PAXOS = /^(βέλος: )?άνοιγμα προς πάχος( με \d+([.,]\d+)? εκ\.)?(, δική μας πράξη)?$/;
 
 const keimeno = v => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v).replace('.', ',') : null);
 function arithmos(v) {
@@ -25,9 +28,8 @@ function arithmos(v) {
 
 /** Η κατάσταση ενός μέλους. Τιμή που λείπει ή δεν είναι γνωστή δεν γίνεται ποτέ πράσινη. */
 export function katastasi(p) {
-  const v = arithmos(p.Vathmos);
-  if (v !== null && v > ORIO_VATHMOU) return 'κόκκινο';
-  const k = keimeno(p.Katastasi)?.toLowerCase();
+  const v = arithmos(p.Vathmos), k = keimeno(p.Katastasi)?.toLowerCase();
+  if (v !== null && v > ORIO_VATHMOU) return k === 'πορτοκαλί' && ANOIGMA_PROS_PAXOS.test(keimeno(p.Elegxos) ?? '') ? k : 'κόκκινο';
   return Object.hasOwn(KATASTASEIS, k ?? '') ? k : 'δεν ελέγχθηκε';
 }
 
@@ -54,8 +56,8 @@ export function syndesmosStatikon(ergo, gid, melos) {
 }
 
 const AGNOSTO = 'άγνωστο';
-/** «95 % του ορίου · διάτμηση». Χωρίς βαθμό δεν γράφεται ποσοστό. */
-const orioKeimeno = m => [m.vathmos === null ? null : `${(100 * m.vathmos).toLocaleString('el-GR', { maximumFractionDigits: 1 })} % του ορίου`, m.elegxos].filter(Boolean).join(' · ') || AGNOSTO;
+/** «95 % του ορίου · διάτμηση». Χωρίς βαθμό δεν γράφεται ποσοστό. Πάνω από το όριο χωρίς να είναι κόκκινο: μόνο ο λόγος ανοίγματος προς πάχος. */
+const orioKeimeno = m => [m.vathmos === null ? null : `${(100 * m.vathmos).toLocaleString('el-GR', { maximumFractionDigits: 1 })} % του ορίου${m.vathmos > ORIO_VATHMOU && m.katastasi !== 'κόκκινο' ? ', θέλει υπολογισμό βέλους' : ''}`, m.elegxos].filter(Boolean).join(' · ') || AGNOSTO;
 
 // ADR-0017: μόνο tokens του koino.css· τα σήματα κατάστασης είναι τα κοινά .k-sima.
 const STYL = `.v3-statika{margin:var(--sp-3) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);color:var(--ink)}

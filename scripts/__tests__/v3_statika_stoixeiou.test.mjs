@@ -60,6 +60,18 @@ test('πολλά μέλη στο ίδιο στοιχείο: με τη σειρά
   assert.deepEqual(vres(karta(psets), 'a').map(a => new URLSearchParams(a.href.split('#')[1]).get('melos')), ['Μ1', 'Μ2', 'Μ10']);
 });
 
+test('βαθμός πάνω από το όριο: πορτοκαλί μένει μόνο ο λόγος ανοίγματος προς πάχος, κάθε άλλο είναι κόκκινο', () => {
+  const LD = 'άνοιγμα προς πάχος με 15 εκ., δική μας πράξη', p = (Katastasi, Vathmos, Elegxos) => psetStatika({ Katastasi, Vathmos, Elegxos });
+  for (const e of [LD, 'άνοιγμα προς πάχος', 'βέλος: άνοιγμα προς πάχος']) assert.equal(katastasi(p('πορτοκαλί', 2.329, e)), 'πορτοκαλί', e);
+  for (const e of ['κάμψη', 'τέμνουσα', 'διάτρηση', 'θλίψη με σεισμό (νd)', 'βέλος με υπολογισμό', 'άγνωστος έλεγχος', `${LD} · κάμψη 1,2`, `κάμψη · ${LD}`, undefined]) assert.equal(katastasi(p('πορτοκαλί', 1.2, e)), 'κόκκινο', e);
+  for (const k of ['πράσινο', 'δεν ελέγχθηκε', 'κόκκινο', 'άλλη λέξη', undefined]) for (const e of [LD, 'κάμψη']) assert.equal(katastasi(p(k, 1.2, e)), 'κόκκινο', `${k} · ${e}`);
+
+  const orio = x => pinakas(karta({ PGE_Statika: x }))['Όριο'];
+  assert.equal(orio(p('πορτοκαλί', 2.329, LD)), `232,9 % του ορίου, θέλει υπολογισμό βέλους · ${LD}`);
+  assert.equal(vres(karta({ PGE_Statika: p('πορτοκαλί', 2.329, LD) }), 'k-sima k-sima--prosoxi').length, 1);
+  for (const x of [p('πορτοκαλί', 1.2, 'κάμψη'), p('πορτοκαλί', 0.95, LD), p('πράσινο', 1.2, LD)]) assert.doesNotMatch(orio(x), /υπολογισμό βέλους/);
+});
+
 test('πολλά μέλη: η σήμανση του στοιχείου είναι του χειρότερου, που μπαίνει και πρώτο, όποια σειρά κι αν έχει το IFC', () => {
   assert.deepEqual(SEIRA.map(k => KATASTASEIS[k].sima), SEIRA_SELIDAS.map(k => KATASTASEIS_SELIDAS[k].sima), 'ίδια σειρά με τη σελίδα «Στατικά»');
   for (let i = 0; i < SEIRA.length - 1; i++) {
