@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import '../../public/pinakas_sxedion.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { GID, HM, KAL, fantastikoMontelo, xorisKaloupi } from './kataskevi_fantastika.mjs';
+import { arxeiaYlikonDokimis, sha as shaYlikon } from './ylika_fantastika.mjs';
 import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 
@@ -247,6 +248,53 @@ test('στήριξη: λατάκια ή μεταλλικά, ποτέ και τα
     assert.deepEqual([await kaloupia(), await epilogi()], [['kal_T2_0_m'], 'Μεταλλικά']);
     assert.deepEqual(s.konsola, []);
   } finally { await s.kleise(); }
+});
+
+test('υλικά: συνεργείο και εργασία, «λείπει» με τον λόγο, στοιχεία στο 3D· χωρίς αρχεία δεν υπάρχει κουμπί', EPILOGES, async () => {
+  const { idx, vasi } = fantastikoMontelo(), arxeia = arxeiaYlikonDokimis();
+  for (const [a, json] of Object.entries(arxeia)) vasi[`montela/dokimi/${a.replace('.json', '')}`] = JSON.stringify({ sha: shaYlikon(json), json });
+  vasi['montela/dokimi/index'] = JSON.stringify({ ...idx, ylika: { sha256: shaYlikon(arxeia['ylika_index.json']), arxeia: 1 } });
+  const allagi = (d, k) => (d === '/index.html' ? HTML : d === '/kataskevi-fortotis.js' ? k.replace('  selidaKataskevis(document', '  window.__s = selidaKataskevis(document') : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi, query: '?ergo=dokimi&ktirio=T2' });
+  const grammes = () => s.trexe(`return [...document.querySelectorAll('#ylika tbody tr')].map(r => r.dataset.grammi.split('/')[2]);`);
+  const dialexe = (id, v) => s.trexe(`const e = document.getElementById('yl-${id}'); e.value = '${v}'; e.dispatchEvent(new Event('change')); return true;`);
+  const minima = () => s.trexe(`return document.querySelector('#ylika .yl-minima').textContent;`);
+  try {
+    await s.perimene(`window.__s && __s.v3.eswteriko.FL.size && document.getElementById('minima').hidden`, 'τέλος φόρτωσης');
+    assert.equal(lipseis(s, 'dokimi').some(x => x.startsWith('ylika')), false, 'κανένα αρχείο υλικών πριν ανοίξει ο πίνακας');
+    const platos = () => s.trexe(`return document.getElementById('v3').getBoundingClientRect().width;`), prin = await platos();
+    await s.klik('#ylika-koumpi');
+    await s.perimene(`document.querySelectorAll('#ylika tbody tr').length`, 'οι γραμμές');
+    assert.ok(await platos() < prin, 'το 3D δίπλα στον πίνακα, όχι από κάτω του');
+    assert.deepEqual(await grammes(), ['panel', 'lataki', 'touvlo', 'kolla', 'mpeto'], 'μία στήριξη, τα λατάκια');
+    await dialexe('synergeio', 'xtistis'); await dialexe('ergasia', 'toixos');
+    assert.deepEqual(await grammes(), ['touvlo', 'kolla']);
+    assert.match(await s.trexe(`return document.querySelector('#ylika tbody tr:nth-child(2)').textContent;`), /Δεν γράφει κατανάλωση.*λείπει/);
+    assert.match(await s.trexe('return location.search;'), /ylika=xtistis/);
+    // τούβλα: δεν είναι σε αυτή τη σελίδα
+    await s.klik('#ylika [data-grammi*="touvlo"] button');
+    await s.perimene(`document.querySelector('#ylika .yl-minima a')`, 'σύνδεσμος προς το κανονικό 3D');
+    assert.match(await minima(), /δεν είναι στην «3D Κατασκευής»/);
+    // καλούπια, από άλλο κτίριο και με κλειστό καλούπι: η σελίδα πάει εκεί, ο πίνακας μένει στη γραμμή
+    await dialexe('synergeio', 'kaloupatzis');
+    await s.klik('#deixe [data-timi="skyrodema"]');
+    await s.klik('#ylika [data-grammi*="panel"] button');
+    await s.perimene(`__s.v3.epilogi.epilegmena().length === 2`, 'τα δύο στοιχεία της γραμμής');
+    assert.deepEqual([await minima(), await grammes(), await s.trexe(`return document.querySelector('#deixe [aria-pressed=true]').dataset.timi;`)], ['', ['panel', 'lataki'], 'ola']);
+    await dialexe('orofos', 'synolo');
+    await s.perimene(`document.querySelectorAll('#ylika tbody tr').length === 1`, 'το σύνολο κτιρίου');
+    // όροφος χωρίς υλικά
+    await s.klik('#orofos [data-timi="1"]');
+    await s.perimene(`/Δεν έχουν μετρηθεί/.test(document.getElementById('ylika').textContent)`, 'το λέει');
+    await s.klik('#ylika-koumpi');
+    assert.deepEqual([await s.trexe(`return document.getElementById('ylika').hidden;`), /ylika/.test(await s.trexe('return location.search;'))], [true, false]);
+    assert.deepEqual(s.konsola, []);
+  } finally { await s.kleise(); }
+  const x = await anoixeSelida({ publicRiza: PUBLIC, vasi: fantastikoMontelo().vasi, allagi, query: '?ergo=dokimi&ylika=xtistis' });
+  try {
+    await x.perimene(`window.__s && document.getElementById('minima').hidden`, 'η σελίδα');
+    assert.deepEqual(await x.trexe(`return ['ylika-koumpi', 'ylika'].map(i => document.getElementById(i).hidden);`), [true, true]);
+  } finally { await x.kleise(); }
 });
 
 test('σύνδεσμος προς στοιχείο: ένα αρχείο ορόφου όταν λέει πού είναι, αλλιώς το ψάχνει και σε άλλο κτίριο και όροφο', EPILOGES, async () => {
