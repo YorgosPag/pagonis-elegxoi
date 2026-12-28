@@ -1,7 +1,7 @@
 // Κατάσταση ανά στοιχείο στη GPU (σημ. 12, 14): ένα μικρό DataTexture ανά όροφο, ένα texel ανά στοιχείο
 // (_feature_id_0 του GLB). Το shader το διαβάζει με texelFetch: R = κρυφό (discard), G = επιλεγμένο (φωτισμός),
 // B = κάτω από τον δείκτη (απαλός φωτισμός πριν από το κλικ, ΕΠΙΛ-01), A = χρώμα κανόνα (ΣΥΓ-02: 0 = κανένα, 1…16 = θέση
-// στην παλέτα uPaleta του ορόφου· Navisworks Appearance Profiler / Revit View Filters).
+// στην παλέτα uPaleta του ορόφου· Navisworks Appearance Profiler / Revit View Filters· 17…32 = χρώμα βάσης, παλέτα uVasi, ΟΨ-ΧΡΩΜ-01).
 // Επιλογή / απόκρυψη / απομόνωση = αλλαγή μερικών byte, ΧΩΡΙΣ νέα γεωμετρία και χωρίς σάρωση τριγώνων.
 import * as THREE from 'three';
 import { kanonikaKampylon } from './akmes.js';
@@ -12,6 +12,7 @@ const PLATOS_MAX = 2048;
 export const KANALI = { kryfo: 0, epilogi: 1, perasma: 2, xroma: 3 };
 /** Πόσα χρώματα κανόνων χωρά η παλέτα του shader (ΣΥΓ-02· kanones_xromatos.js). */
 export const PALETA_KANONON = 16;
+const PALETA_VASIS = 16;   // χρώματα βάσης (xromata_opseon.js)
 /** Χρώμα του φωτισμού στο πέρασμα (άλλο από της επιλογής, και πιο απαλό: μείξη 0,35 αντί 0,72). */
 export const XROMA_PERASMATOS = { value: new THREE.Color('#38b6ff') };
 
@@ -25,7 +26,8 @@ export class KatastasiStoixeion {
     this.tex.magFilter = this.tex.minFilter = THREE.NearestFilter;
     this.tex.generateMipmaps = false;
     this.tex.needsUpdate = true;
-    this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) } };
+    this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) }, uVasi: { value: Array.from({ length: PALETA_VASIS }, () => new THREE.Color()) }, uVasiOn: { value: 0 } };
+    this.vasi = null;   // στοιχείο → θέση στην uVasi, ή κανένα (null)
     this.ekdosiEpilogis = 0;   // αλλάζει μόνο με την επιλογή (πέρασμα ταυτότητας, akmes_id.js: το επιλεγμένο φινίρισμα φαίνεται και από μακριά)
     this.ekdosiKryfon = 0;   // αλλάζει μόνο με τα κρυφά (σκιές, realistiki.js)· όχι με επιλογή ή πέρασμα του ποντικιού
     this.antik = null;   // στοιχείο που αντικαθιστά πακέτο (antikatastasi.js) → κρυφό κατά την επιλογή του χρήστη· null = κανένα
@@ -46,13 +48,20 @@ export class KatastasiStoixeion {
   }
 
   /** Χρώμα κανόνα (ΣΥΓ-02): 0 = κανένα, 1…PALETA_KANONON = θέση στην παλέτα. Μόνο το κανάλι A· τα κρυφά δεν αλλάζουν. */
-  xroma(id) { return id >= 0 && id < this.n ? this.data[id * 4 + KANALI.xroma] : 0; }
+  xroma(id) { const v = id >= 0 && id < this.n ? this.data[id * 4 + KANALI.xroma] : 0; return v > PALETA_KANONON ? 0 : v; }
   valeXroma(id, thesi) {
     if (id < 0 || id >= this.n) return;
-    const v = Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_KANONON ? thesi : 0;
+    const v = Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_KANONON ? thesi : this.vasi?.[id] ? PALETA_KANONON + this.vasi[id] : 0;   // χωρίς κανόνα: το χρώμα βάσης
     if (this.data[id * 4 + KANALI.xroma] === v) return;
     this.data[id * 4 + KANALI.xroma] = v;
     this.tex.needsUpdate = true;
+  }
+
+  /** Χρώμα βάσης (ΟΨ-ΧΡΩΜ-01): 0 = κανένα, 1…16 = θέση στην uVasi. Κάτω από τον κανόνα: όσο το στοιχείο έχει κανόνα, δεν φαίνεται. */
+  valeVasi(id, thesi) {
+    if (id < 0 || id >= this.n) return;
+    (this.vasi ??= new Uint8Array(this.n))[id] = Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_VASIS ? thesi : 0;
+    this.valeXroma(id, this.xroma(id));
   }
 
   /** Όλα τα στοιχεία σε ένα κανάλι (π.χ. «Δείξε όλα» / «Μόνο αυτό»). */
@@ -128,10 +137,14 @@ export function simeiaKosmou(pigi) {
 }
 
 const VERTEX_DIL = 'attribute float fid;\nflat varying highp int vFid;\n';
-const FRAGMENT_DIL = `uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uPaleta[${PALETA_KANONON}];\nuniform vec3 uEpil;\nuniform vec3 uPer;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n`;
+const FRAGMENT_DIL = `uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uPaleta[${PALETA_KANONON}];\nuniform vec3 uVasi[${PALETA_VASIS}];\nuniform float uVasiOn;\nuniform vec3 uEpil;\nuniform vec3 uPer;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n`;
 // ΣΥΓ-02: χρώμα κανόνα (κανάλι A, θέση 1…16 στην παλέτα) στη θέση του χρώματος του επιπέδου / υλικού. Όχι στις ακμές (μένουν
 // μελάνι) ούτε στο X-ray των κρυφών· στις «Γραμμές» το στοιχείο με κανόνα μένει χρωματιστό αντί για χαρτί (όπως το Navisworks).
-const XROMA_KANONA = '\n\tint v3xr = int(v3kat.a * 255.0 + 0.5);\n\tif (v3xr > 0) diffuseColor.rgb = uPaleta[v3xr - 1];';
+const XROMA_KANONA = '\n\tif (v3vasi > 0 && uVasiOn > 0.5 && uXarti.w < 0.5) diffuseColor.rgb = uVasi[v3vasi - 1];\n\tint v3xr = int(v3kat.a * 255.0 + 0.5);\n\tif (v3xr > 0) diffuseColor.rgb = uPaleta[v3xr - 1];';
+
+// ΟΨ-ΧΡΩΜ-01: το χρώμα βάσης φεύγει από το κανάλι A μόλις διαβαστεί. Για ό,τι ρωτά «έχει κανόνα;» (γραμμές, δίκτυα) δεν είναι κανόνας.
+const ORIO_VASIS = '0.0647';   // ανάμεσα στο 16/255 και στο 17/255
+const XROMA_VASIS = `\n\tint v3vasi = 0;\n\tif (v3kat.a > ${ORIO_VASIS}) { v3vasi = int(v3kat.a * 255.0 + 0.5) - ${PALETA_KANONON}; v3kat.a = 0.0; }`;
 
 // ακμές (emfanisi.js, 3D-ΑΚΜ-01). Ιεραρχία πάχους (ISO 128-20: φαρδιά προς στενή 2:1) με ένταση, γιατί το WebGL ζωγραφίζει γραμμές 1 px:
 //   · περίγραμμα (οι δύο όψεις της ακμής κοιτούν η μία προς και η άλλη από την κάμερα, ή άκρο φύλλου): πλήρης αδιαφάνεια
@@ -214,7 +227,7 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
     if (systima) sh.vertexShader = SYSTIMA_VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSys = sys;');
     if (lod) sh.vertexShader = LOD_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLodW = gl_Position.w * aLodKal;');
     sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
-      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
+      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}${XROMA_VASIS}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (systima ? SYSTIMA_FRAGMENT : '') + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : '') + (meXroma ? XROMA_KANONA : ''))
       .replace('#include <opaque_fragment>', `\tif (uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
       .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35 * v3kat.b);\n#include <premultiplied_alpha_fragment>');

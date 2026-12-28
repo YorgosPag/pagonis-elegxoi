@@ -64,6 +64,7 @@ import { FONTO_KAMVA } from './fonto_kamva.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
+import { xromataOpseon } from './xromata_opseon.js';
 import { seiraFortosis } from './seira_fortosis.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
 import { deixeStoixeia } from './syndesmos_stoixeiou.js';
@@ -513,6 +514,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.exagogi = exagogiOpsis(ctx);   // ΣΥΓ-07: κουμπί «Εξαγωγή» (PNG / PDF)· μετά τη γραμμή
   ctx.xoroi = xoroi3d(ctx);   // 3D-ΜΕΣΑ-01: GLB χώρων lazy, κρυφό στην αρχή· αδρανές χωρίς index.xoroi
   ctx.fosAeras = fosAeras3d(ctx);   // ΦΩΣ-ΑΕΡΑΣ-01: χώροι βαμμένοι κατά φωτισμό / αερισμό, lazy· αδρανές χωρίς index.fos_aeras
+  ctx.xromataOpseon = xromataOpseon(ctx);   // ΟΨ-ΧΡΩΜ-01: χρώματα όψεων κάτω από τους κανόνες· αδρανές χωρίς index.xromata_opseon
   ctx.anthropaki = anthropakiUI(ctx);   // 3D-ΜΕΣΑ-01: ανθρωπάκι «Μπες μέσα» κάτω δεξιά· τέλος με το ctx.signal
   ctx.mikrosXartis = mikrosXartis(ctx);   // ΣΥΓ-06: μικρός χάρτης κάτω αριστερά· τέλος με το ctx.signal
   ctx.ilios = iliosUI(ctx);   // ΗΛΙΟΣ-3D: «Ήλιος» / «Νύχτα» κάτω αριστερά· τέλος με το ctx.signal
@@ -557,6 +559,8 @@ export function dimiourgia(canvas, r = {}) {
     xoroi: ctx.xoroi,
     /** ΦΩΣ-ΑΕΡΑΣ-01: sximata() · vale(id) → Promise<bool> · katharise() · filtro(κατάσταση) · epilexe(GlobalId, {estiase}). */
     fosAeras: ctx.fosAeras,
+    /** ΟΨ-ΧΡΩΜ-01: orata(true | false) · katastasi() · etoimo (Promise). */
+    xromataOpseon: ctx.xromataOpseon.api,
     /** Προβολή: 'skiasi' | 'grammes' | 'xray' | 'syrma' | 'realistiki'· χωρίς όρισμα επιστρέφει την τρέχουσα. */
     emfanisi: ctx.emfanisi.api,
     /**
@@ -674,7 +678,7 @@ export function dimiourgia(canvas, r = {}) {
       ctx.apodosi.katastrofi();                      // χρονοδιακόπτης «σταμάτησε η κίνηση», μέτρηση σε εξέλιξη
       ctx.fonto.katastrofi(); ctx.emfanisi.katastrofi();
       ctx.realistiki?.katastrofi();
-      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.stoxos.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi(); ctx.idAkmon.katastrofi();
+      ctx.ploigisi.katastrofi(); ctx.epilogi.katastrofi(); ctx.perasma.katastrofi(); ctx.stoxos.katastrofi(); ctx.tomes.katastrofi(); ctx.fantasmata.katastrofi(); ctx.kyvos.katastrofi(); ctx.axones.katastrofi(); ctx.kanavos.katastrofi(); ctx.xromataOpseon.katastrofi(); ctx.kanones.katastrofi(); ctx.gemisma.katastrofi(); ctx.endeixi.katastrofi(); ctx.plaisio.katastrofi(); ctx.grammiEpilogis.katastrofi(); ctx.pliktra.katastrofi(); ctx.karfitses?.katastrofi(); ctx.metrisi?.katastrofi(); ctx.metakinisi?.katastrofi(); ctx.koufomata?.katastrofi(); ctx.idAkmon.katastrofi();
       for (const rec of ctx.FL.values()) { rec.omala?.akyrosi(); apothesi(rec.group); rec.kat?.dispose(); }
       for (const rec of ctx.xena.values()) rec.apothesi();
       ctx.xena.clear(); ctx.FL.clear(); renderer.dispose();
