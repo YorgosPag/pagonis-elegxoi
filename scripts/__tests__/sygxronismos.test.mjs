@@ -172,7 +172,7 @@ test('ο γύρος σβήνει τους προσωρινούς φακέλου�
   assert.equal(t.istoriko().filter(x => x.includes('Προσωρινοί φάκελοι')).length, 1);
 });
 
-/** Οι κλήσεις του sxedia.mjs: ευρετήριο και κλειδιά, τα φύλλα με ανάγνωση πίσω, ξανά ευρετήριο και κλειδιά, το νέο ευρετήριο, διαγραφές (ADR-0043). */
+/** Οι κλήσεις του sxedia.mjs: ευρετήριο και κλειδιά, τα φύλλα με ανάγνωση πίσω, ξανά ευρετήριο και κλειδιά, το νέο ευρετήριο, διαγραφές (ADR-0040). */
 const sxediaKliseis = (svg = [], { svinei = false } = {}) => {
   const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, GR = `database:update ${S}`;
   return [IX, KL, ...(svg.length ? [GR, ...svg.map(x => `database:get ${S}/${kleidiFyllou(sha(x))}`), IX, KL] : []), GR, IX, ...(svinei ? [GR, KL] : [])];
