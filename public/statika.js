@@ -2,7 +2,7 @@
 // Δεν λύνει και δεν κρίνει τίποτα: ό,τι δεν διαβάστηκε γράφεται «άγνωστο», ποτέ ως εντάξει. Πρώτα τα κόκκινα, μετά όσα δεν ελέγχθηκαν.
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από τη βάση γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
 import * as filtra from './filtra.js';
-import { EIDI, ELEGXOI, KATASTASEIS, SEIRA, SIMANSI, katastasiElegxou, krithike, metrisi, perilipsi } from './statika-koina.js';
+import { EIDI, ELEGXOI, KATASTASEIS, PIGES_ELEGXOU, SEIRA, SIMANSI, katastasiElegxou, krithike, metrisi, perilipsi } from './statika-koina.js';
 import { sima, st } from './sxedia.js';
 import { diavaseSyndesmoStoixeiou, ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
 
@@ -34,6 +34,9 @@ export function timiPros(e) {
   return `${grafi(e.timi, d)} / ${grafi(e.orio, d)}${monada(e.monada)} (${grafi(pososto, d === 3 ? 1 : 0)} %)`;
 }
 
+/** Η πηγή ενός ελέγχου που δεν είναι του στατικού προγράμματος, αλλιώς null. */
+export const pigiElegxou = e => (e.pigi ? PIGES_ELEGXOU[e.pigi] : null);
+
 /**
  * Ο δυσμενέστερος έλεγχος ενός μέλους: πρώτα όσοι κρίθηκαν, με τη χειρότερη κατάσταση, μετά ο μεγαλύτερος λόγος προς το όριο. Τιμή χωρίς
  * όριο φαίνεται μόνο όταν δεν κρίθηκε κανένας άλλος. null όταν δεν διαβάστηκε καμία τιμή.
@@ -49,17 +52,17 @@ export function dysmenesteros(m) {
  */
 export function keimenoDysmenesterou(m) {
   const d = dysmenesteros(m), lathos = m.katastasi === 'ektos' && (!d || katastasiElegxou(d) !== 'ektos') && m.minymata.find(x => x.kodikos[0] === 'E');
-  return lathos ? `${lathos.kodikos}: ${lathos.keimeno}` : d ? `${ELEGXOI[d.kodikos].etiketa} ${timiPros(d)}` : AGNOSTO;
+  return lathos ? `${lathos.kodikos}: ${lathos.keimeno}` : d ? `${ELEGXOI[d.kodikos].etiketa} ${timiPros(d)}${pigiElegxou(d) ? ` · ${pigiElegxou(d)}` : ''}` : AGNOSTO;
 }
 
 /**
- * Τι δεν στέκει σε ένα μέλος, με απλά λόγια: [{ ti, timi | null }]. Όταν καμία τιμή δεν εξηγεί το κόκκινο, πρώτα το κείμενο του κωδικού Ε:
+ * Τι δεν στέκει σε ένα μέλος, με απλά λόγια: [{ ti, timi | null, pigi | null, paradoxi | null }]. Όταν καμία τιμή δεν εξηγεί το κόκκινο, πρώτα το κείμενο του κωδικού Ε:
  * μια σκέτη «προσοχή» δίπλα σε κόκκινο μέλος θα έλεγε λάθος αιτία.
  */
 export function aities(m) {
-  const pano = m.elegxoi.filter(e => krithike(e) && katastasiElegxou(e) !== 'entaxei').map(e => ({ ti: ELEGXOI[e.kodikos].ti, timi: timiPros(e), paradoxi: e.paradoxi }));
+  const pano = m.elegxoi.filter(e => krithike(e) && katastasiElegxou(e) !== 'entaxei').map(e => ({ ti: ELEGXOI[e.kodikos].ti, timi: timiPros(e), pigi: pigiElegxou(e), paradoxi: e.paradoxi }));
   const eksigeitai = m.elegxoi.some(e => katastasiElegxou(e) === 'ektos');
-  return eksigeitai ? pano : [...m.minymata.filter(x => x.kodikos[0] === 'E').map(x => ({ ti: x.keimeno, timi: null, paradoxi: null })), ...pano];
+  return eksigeitai ? pano : [...m.minymata.filter(x => x.kodikos[0] === 'E').map(x => ({ ti: x.keimeno, timi: null, pigi: null, paradoxi: null })), ...pano];
 }
 
 /** Όνομα κάθε στάθμης: ένα, ή όλα όσα δίνουν τα κτίρια για τον ίδιο αριθμό. → Map(αριθμός → κείμενο) */
@@ -182,7 +185,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe, f
     }
     return ul;
   }
-  const giati = m => [...aities(m).map(a => `${a.ti}${a.timi ? `: ${a.timi}` : ''}${a.paradoxi ? ` · ${a.paradoxi}` : ''}`), ...(m.logos ? [m.logos] : [])];
+  const giati = m => [...aities(m).map(a => `${a.ti}${a.timi ? `: ${a.timi}` : ''}${a.pigi ? ` · ${a.pigi}` : ''}${a.paradoxi ? ` · ${a.paradoxi}` : ''}`), ...(m.logos ? [m.logos] : [])];
   const tis = (k, themelio) => r.meli.filter(m => m.katastasi === k && (m.eidos === 'themeliosi') === themelio);
   const kokkina = tis('ektos', false), gkri = tis('den_elegxthike', false), themelia = [...tis('ektos', true), ...tis('den_elegxthike', true)];
   const douleia = st(doc, 'section', 'sk-tmima');
@@ -205,7 +208,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe, f
     const k = st(doc, 'div', 'sk-elegxoi'), ul = st(doc, 'ul');
     for (const e of m.elegxoi) {
       const li = st(doc, 'li');
-      li.append(sima(doc, KATASTASEIS[e.katastasi]), st(doc, 'b', null, `${ELEGXOI[e.kodikos].etiketa}: `), st(doc, 'span', null, [timiPros(e), e.syndyasmos && `συνδυασμός ${e.syndyasmos}`, e.paradoxi].filter(Boolean).join(' · ')));
+      li.append(sima(doc, KATASTASEIS[e.katastasi]), st(doc, 'b', null, `${ELEGXOI[e.kodikos].etiketa}: `), st(doc, 'span', null, [timiPros(e), pigiElegxou(e), e.syndyasmos && `συνδυασμός ${e.syndyasmos}`, e.paradoxi].filter(Boolean).join(' · ')));
       ul.append(li);
     }
     for (const x of m.minymata) { const li = st(doc, 'li'); li.append(st(doc, 'b', null, `${x.kodikos}: `), st(doc, 'span', null, x.keimeno)); ul.append(li); }
