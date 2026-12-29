@@ -13,12 +13,14 @@ const THESI = Object.freeze({ neo: 1, efyge: 2, allaxe: 3 });
 const TI = Object.freeze({ neo: 'νέο στοιχείο', allaxe: 'άλλαξε' });
 const EIDI = Object.freeze({ geometria: 'γεωμετρία', idiotites: 'ιδιότητες', yliko: 'υλικό' });
 const ANOIGEI = new Set(['IfcDoor', 'IfcWindow']);
+/** Τα «Χρώματα αλλαγών» στο άνοιγμα: σβηστά, για να φαίνονται τα χρώματα της όψης. Παράμετρος `xromataAllagon` της σελίδας ή `xromata_allagon` του ευρετηρίου του έργου (true / false). */
+export const ARXIKA_XROMATA_ALLAGON = false;
 
 /** Το κείμενο της κάρτας για ένα στοιχείο του προχείρου. simeio: 'olo', {neo, efyge}, null (δεν άλλαξε το σχήμα) ή undefined (το πακέτο δεν το λέει). */
 export function perigrafiAllagis(s, f, simeio) {
   const eidi = (s.eidi ?? []).map(e => EIDI[e] ?? e).join(', ');
   const kleisti = ANOIGEI.has(s.klasi) && !f?.arth ? ' Στο πρόχειρο δείχνεται κλειστό και δεν ανοίγει.' : '';
-  const pou = s.kat !== 'allaxe' || simeio === undefined ? '' : simeio === null ? ' Το σχήμα του δεν άλλαξε.' : simeio === 'olo' ? ' Άλλαξε ή μετακινήθηκε σχεδόν ολόκληρο.' : simeio.neo || simeio.efyge ? ' Το έντονο χρώμα δείχνει το σημείο.' : ' Το σχήμα του άλλαξε ελάχιστα.';
+  const pou = s.kat !== 'allaxe' || simeio === undefined ? '' : simeio === null ? ' Το σχήμα του δεν άλλαξε.' : simeio === 'olo' ? ' Άλλαξε ή μετακινήθηκε σχεδόν ολόκληρο.' : simeio.neo || simeio.efyge ? ' Το σημείο φαίνεται με τα «Χρώματα αλλαγών».' : ' Το σχήμα του άλλαξε ελάχιστα.';
   return `Πρόχειρο: ${TI[s.kat] ?? s.kat}${s.kat === 'allaxe' && eidi ? ` (${eidi})` : ''}.${pou}${kleisti}`;
 }
 
@@ -50,7 +52,7 @@ function egkatastasi(ctx, p) {
   /** Το σημείο αλλαγής ενός στοιχείου του 3D. Στοιχείο που κινείται (arth) βάφεται όλο: το σημείο δεν θα ακολουθούσε την κίνηση. */
   const simeio = (gid, f) => (!p.simeia ? undefined : f?.arth && p.simeia.has(gid) ? 'olo' : p.simeia.get(gid) ?? null);
   const simeia = p.simeia && simeia3d(ctx, p.simeia);
-  let prin = false, xromata = true, apetyxe = false, tainia = null;
+  let prin = false, xromata = [ctx.r?.xromataAllagon, ctx.idx.xromata_allagon].find(x => typeof x === 'boolean') ?? ARXIKA_XROMATA_ALLAGON, apetyxe = false, tainia = null;
   const energo = () => !prin && !apetyxe;
 
   const katastasi = () => { ctx.kleistaPaketa = energo() ? null : paketa; for (const [id, f] of feats) dilosePaketo(id, energo() ? f : []); };

@@ -25,18 +25,19 @@ export function proxeiroTainia(goneas, api, signal = null) {
   for (const x of [ypomnima, grammi]) Object.assign(x.style, { display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-1) var(--sp-3)', alignItems: 'center' });
   titlos.setAttribute('role', 'status');
 
-  const { synopsi, ora: t, simeia } = api.katastasi();
-  const deixe = (xroma, keimeno, { perigramma = 'var(--line)', adiafaneia = 1 } = {}) => {
+  const { synopsi, ora: t, simeia } = api.katastasi(), mazi = [];   // mazi: ό,τι εξηγεί χρώματα, φαίνεται μόνο με αναμμένα τα χρώματα
+  const deixe = (xroma, keimeno, { perigramma = 'var(--line)', adiafaneia = 1, monoXroma = false } = {}) => {
     const x = el('span', ''), deigma = el('span', '');
     deigma.setAttribute('aria-hidden', 'true');
     Object.assign(deigma.style, { display: 'inline-block', width: '10px', height: '10px', marginRight: 'var(--sp-1)', border: `1px solid ${perigramma}`, background: xroma, opacity: String(adiafaneia) });
     x.append(deigma, keimeno);
     ypomnima.append(x);
+    mazi.push([monoXroma ? x : deigma, monoXroma ? '' : 'inline-block']);
   };
   YPOMNIMA.forEach(([kleidi, onoma], i) => deixe(simeia && kleidi === 'allaxan' ? XROMATA_SIMEIOU.stoixeio : XROMATA_ALLAGON[i], `${synopsi?.[kleidi] ?? 0} ${onoma}`));
   if (simeia) {   // οι δύο τόνοι του κίτρινου, με απλά λόγια
-    deixe(XROMATA_SIMEIOU.neo, 'εδώ άλλαξε', { perigramma: 'var(--ink)' });
-    deixe(XROMATA_SIMEIOU.efyge, 'κομμάτι που αφαιρέθηκε', { perigramma: 'var(--ink)', adiafaneia: ADIAFANEIA_EFYGE });
+    deixe(XROMATA_SIMEIOU.neo, 'εδώ άλλαξε', { perigramma: 'var(--ink)', monoXroma: true });
+    deixe(XROMATA_SIMEIOU.efyge, 'κομμάτι που αφαιρέθηκε', { perigramma: 'var(--ink)', adiafaneia: ADIAFANEIA_EFYGE, monoXroma: true });
   }
 
   const koumpi = (goneasKoumpiou, klasi, keimeno, f) => { const b = el('button', klasi, keimeno); b.type = 'button'; b.addEventListener('click', f, signal ? { signal } : undefined); goneasKoumpiou.append(b); return b; };
@@ -44,7 +45,9 @@ export function proxeiroTainia(goneas, api, signal = null) {
   seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Σύγκριση');
   const prin = koumpi(seg, 'k-seg-epilogi', 'Πριν', () => api.prin(true)), meta = koumpi(seg, 'k-seg-epilogi', 'Μετά', () => api.prin(false));
   grammi.append(seg);
-  const xromata = koumpi(grammi, 'k-chip', 'Χρώματα αλλαγών', () => api.xromata(!api.xromata()));
+  const xromata = koumpi(grammi, 'k-chip', 'Χρώματα αλλαγών', () => api.xromata(!api.xromata())), xromataTora = el('span', '');
+  xromataTora.setAttribute('aria-hidden', 'true');   // το ίδιο το λέει το aria-pressed
+  xromata.append(xromataTora);
   riza.append(titlos, ypomnima, grammi, simeiosi);
   if (grammiErgaleion) grammiErgaleion.prepend(riza); else goneas.append(riza);
 
@@ -53,6 +56,8 @@ export function proxeiroTainia(goneas, api, signal = null) {
     titlos.textContent = k.apetyxe ? PALIO_PROXEIRO : k.prin ? 'Εγκεκριμένη έκδοση, πριν από το πρόχειρο' : `Πρόχειρο${ora(t)}`;
     for (const x of [ypomnima, grammi, simeiosi]) x.style.display = k.apetyxe ? 'none' : x === simeiosi ? '' : 'flex';
     prin.setAttribute('aria-pressed', String(k.prin)); meta.setAttribute('aria-pressed', String(!k.prin)); xromata.setAttribute('aria-pressed', String(k.xromata));
+    xromataTora.textContent = k.xromata ? '· ανοιχτά' : '· σβηστά';
+    for (const [x, display] of mazi) x.style.display = k.xromata ? display : 'none';
   }
   grapse();
   return { grapse, stoixeio: riza, katastrofi() { riza.remove(); } };
