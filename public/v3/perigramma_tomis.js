@@ -1,11 +1,13 @@
 // ΤΟΜΗ-ISO-01: ό,τι σχεδιάζεται ΜΕΤΑ από το μοντέλο όταν κόβεται, πάνω στο γέμισμα του gemisma.js:
 //   1. περίγραμμα της κομμένης ακμής ΚΑΘΕ κομμένου στοιχείου (και των ανοιχτών), πλατιά γραμμή σταθερού πάχους στην οθόνη·
 //   2. ανοιχτά πλέγματα: όπου οι βρόχοι της τομής κλείνουν, πολύγωνο στο χρώμα της τομής (xeokit capMaterial, That Open ClipStyler)·
-//   3. ανοιχτά πλέγματα με όγκο: οι εσωτερικές (πίσω) όψεις τους στο χρώμα της τομής. Ποτέ «κούφιο κουτί».
+//      με όγκο, και όπου λείπει μία πλευρά (kleista_sterea.js). Το χρώμα της τομής μπαίνει ΜΟΝΟ πάνω στο επίπεδο: οι πίσω όψεις
+//      τους κρατούν το δικό τους χρώμα, γιατί με ανάποδη φορά τριγώνων «πίσω όψη» είναι η πρόσοψη.
 // Χωρίς διαγράμμιση στο 3D (όπως το Revit· η διαγράμμιση κατά ISO μένει στα 2D). Χρώμα: της τομής (thema.poche) ή του υλικού.
 // Η γεωμετρία της τομής έρχεται από το tomi_iso.js (ελέγχεται στη node)· εδώ μόνο τα αντικείμενα και τα shaders.
 import * as THREE from 'three';
 import { PLATOS_PERIGRAMMATOS, einaiOgkos, omadesVroxon, provoli2d, syndeseVroxous, tomiEpipedou } from './tomi_iso.js';
+import { leipeiMiaPlevra } from './kleista_sterea.js';
 import { SKIA_GRAMMIS } from './xroma_systimatos.js';
 
 const MEIXI_EPILOGIS = 0.72;   // όπως το γέμισμα του επιλεγμένου (gemisma.js)
@@ -76,7 +78,7 @@ void main() {
 \t#include <colorspace_fragment>
 }`;
 
-// Γέμισμα (πολύγωνα των ανοιχτών, εσωτερικές όψεις): χρώμα τομής ή υλικού (xr), επιλεγμένο προς το χρώμα της επιλογής.
+// Γέμισμα (πολύγωνα των ανοιχτών): χρώμα τομής ή υλικού (xr), επιλεγμένο προς το χρώμα της επιλογής.
 const GEMISMA_VERTEX = `
 attribute float fid;
 attribute float el;
@@ -139,10 +141,10 @@ export function geometriaGrammon(tmimata) {
 
 /**
  * Τα κλειστά πολύγωνα (με τρύπες) της τομής ενός ανοιχτού στοιχείου στο επίπεδο, σε τρίγωνα: [x, y, z, …] (3 σημεία ανά τρίγωνο).
- * Βρόχοι που δεν κλείνουν δεν γεμίζουν (μένει το περίγραμμα και οι εσωτερικές όψεις).
+ * Βρόχοι που δεν κλείνουν δεν γεμίζουν (μένει το περίγραμμα), εκτός αν το στοιχείο έχει όγκο (ogkos) και λείπει μία πλευρά.
  */
-export function trigonaVroxon(tmimata, normal) {
-  const kleistoi = syndeseVroxous(tmimata).filter(v => v.kleistos);
+export function trigonaVroxon(tmimata, normal, ogkos = false) {
+  const kleistoi = syndeseVroxous(tmimata).filter(v => v.kleistos || (ogkos && leipeiMiaPlevra(v.simeia, normal)));
   if (!kleistoi.length) return [];
   const d2 = kleistoi.map(v => provoli2d(v.simeia, normal)), out = [];
   for (const { exo, trypes } of omadesVroxon(d2)) {
@@ -166,34 +168,16 @@ export function perigrammaTomis(ctx) {
   function ylika(rec) {
     const u = { ...koina, uKat: rec.kat.uniforms.uKat, uKatW: rec.kat.uniforms.uKatW };
     const grammi = new THREE.ShaderMaterial({ uniforms: u, vertexShader: GRAMMI_VERTEX, fragmentShader: GRAMMI_FRAGMENT, clipping: true, side: THREE.DoubleSide });
-    const gem = side => new THREE.ShaderMaterial({
-      uniforms: u, vertexShader: GEMISMA_VERTEX, fragmentShader: GEMISMA_FRAGMENT, clipping: true, side,
+    const gemisma = new THREE.ShaderMaterial({
+      uniforms: u, vertexShader: GEMISMA_VERTEX, fragmentShader: GEMISMA_FRAGMENT, clipping: true, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,   // μπροστά από τις ίδιες όψεις του μοντέλου (διπλής πλευράς)
     });
-    return { grammi, gemisma: gem(THREE.DoubleSide), esoterika: gem(THREE.BackSide) };
-  }
-
-  /** Μία φορά ανά όροφο, από το gemisma.vale: g = rec.gemisma (geo σε συντεταγμένες κόσμου, trigona / anoixta ανά στοιχείο). */
-  function geometriaEsoterikon(g) {
-    const esoterika = new THREE.BufferGeometry();
-    for (const k of ['position', 'fid', 'el', 'xr', 'sys']) if (g.geo.hasAttribute(k)) esoterika.setAttribute(k, g.geo.getAttribute(k));
-    esoterika.setIndex(new THREE.BufferAttribute(new Uint32Array(g.anoixtaTrigona), 1));
-    return esoterika;
+    return { grammi, gemisma };
   }
 
   function vale(rec) {
-    const yl = ylika(rec), mesh = new THREE.Mesh(geometriaEsoterikon(rec.gemisma), yl.esoterika);
-    mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 0;
-    skini.add(mesh);
-    rec.perigramma = { yl, esoterika: mesh, ana: [] };   // ana: ανά επίπεδο {epipedo, grammes, gemisma}
+    rec.perigramma = { yl: ylika(rec), ana: [] };   // ana: ανά επίπεδο {epipedo, grammes, gemisma}
     lista.push(rec);
-  }
-
-  /** Νέα τρίγωνα στο rec.gemisma (κάτι κινήθηκε): οι εσωτερικές όψεις τα ακολουθούν· τα κομμένα τα ορίζει η kommena. */
-  function freskare(rec) {
-    const m = rec.perigramma.esoterika, palia = m.geometry;
-    m.geometry = geometriaEsoterikon(rec.gemisma);
-    palia.dispose();
   }
 
   function katharise(p) {
@@ -209,14 +193,6 @@ export function perigrammaTomis(ctx) {
     if (!g || !p) return;
     katharise(p);
     const thesi = g.geo.getAttribute('position').array;
-    // εσωτερικές όψεις: τα κομμένα ανοιχτά με όγκο (όχι μεμβράνες: η πίσω πλευρά τους είναι απλώς η άλλη όψη· όχι κλειστά δίκτυα)
-    const esIx = p.esoterika.geometry.index, esoterika = [...g.kommenaOla].filter(id => g.anoixta.has(id) && !g.systimata.get(id) && einaiOgkos(g.koutia[id]));
-    let n = 0;
-    for (const k of ['varia', 'elafria']) for (const id of esoterika) { const t = g.anoixta.get(id)[k]; esIx.array.set(t, n); n += t.length; }
-    p.esoterika.geometry.setDrawRange(0, n);
-    esIx.clearUpdateRanges(); esIx.addUpdateRange(0, n); esIx.needsUpdate = true;
-    p.nEsoterika = n;
-
     for (const epipedo of epipeda) {
       const tmimata = [], gemisma = [];
       for (const id of g.kommenaOla) {
@@ -229,7 +205,7 @@ export function perigrammaTomis(ctx) {
           if (!t.length) continue;
           tmimata.push({ id, thesi: t, elafry: k === 'elafria', xroma: g.systimata.has(id) ? g.xromata.get(id) : null });
           if (!an?.[k].length) continue;   // τα κλειστά μέρη τα γεμίζει το stencil (gemisma.js)
-          const tg = trigonaVroxon(an[k].length === tr[k].length ? t : tomiEpipedou(thesi, an[k], epipedo), epipedo.normal);
+          const tg = trigonaVroxon(an[k].length === tr[k].length ? t : tomiEpipedou(thesi, an[k], epipedo), epipedo.normal, !kouti || einaiOgkos(kouti));
           if (tg.length) gemisma.push({ id, thesi: tg, elafry: k === 'elafria' });
         }
       }
@@ -268,7 +244,7 @@ export function perigrammaTomis(ctx) {
   const kanena = () => { for (const m of skini.children) m.visible = false; };
 
   /** Μετά από το μοντέλο, με τα ίδια επίπεδα (rr.clippingPlanes) και τα «εισόδου» του gemisma.js. Επιστρέφει πόσα περάσματα έκανε.
-   *  monoGrammes (συρματόπλεγμα): μόνο το περίγραμμα, χωρίς γέμισμα ή εσωτερικές όψεις (το συρματόπλεγμα δεν έχει poche). */
+   *  monoGrammes (συρματόπλεγμα): μόνο το περίγραμμα, χωρίς γέμισμα (το συρματόπλεγμα δεν έχει poche). */
   function sxediase(rr, epipeda, eisodou, monoGrammes = false) {
     if (!eisodou.length || !lista.length) return 0;
     rr.getDrawingBufferSize(res);
@@ -286,11 +262,7 @@ export function perigrammaTomis(ctx) {
     const autoClear = rr.autoClear;
     rr.autoClear = false;
     let perasmata = 0;
-    // 1. εσωτερικές όψεις των ανοιχτών: κομμένες από ΟΛΑ τα επίπεδα, όπως το μοντέλο
-    kanena();
-    for (const rec of lista) { const e = rec.perigramma.esoterika; e.visible = !monoGrammes && rec.group.visible && rec.perigramma.nEsoterika > 0; }
-    if (skini.children.some(m => m.visible)) { rr.clippingPlanes = epipeda; rr.render(skini, ctx.camera); perasmata++; }
-    // 2. ανά επίπεδο εισόδου: γέμισμα των κλειστών βρόχων των ανοιχτών και περίγραμμα, κομμένα από τα ΑΛΛΑ επίπεδα
+    // ανά επίπεδο εισόδου: γέμισμα των κλειστών βρόχων των ανοιχτών και περίγραμμα, κομμένα από τα ΑΛΛΑ επίπεδα
     for (const ep of eisodou) {
       kanena();
       for (const rec of lista) {
@@ -308,7 +280,7 @@ export function perigrammaTomis(ctx) {
   }
 
   return {
-    vale, freskare, kommena, sxediase,
+    vale, kommena, sxediase,
     thema(x) { koina.uXroma.value.set(x.melani || '#141821'); koina.uPoche.value.set(x.poche); },
     /** 'poche' (ενιαίο, προεπιλογή) ή 'yliko' (χρώμα υλικού του GLB / IFC, όπως ArchiCAD Element Attributes / Solibri). */
     xromaTomis(t) { koina.uYliko.value = t === 'yliko' ? 1 : 0; },
@@ -316,7 +288,6 @@ export function perigrammaTomis(ctx) {
     katastrofi() {
       for (const rec of lista) {
         katharise(rec.perigramma);
-        rec.perigramma.esoterika.geometry.dispose();   // κοινά attributes με το gemisma: τα ελευθερώνει εκείνο
         for (const m of Object.values(rec.perigramma.yl)) m.dispose();
       }
       skini.clear(); lista.length = 0;

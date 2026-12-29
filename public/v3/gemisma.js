@@ -2,7 +2,7 @@
 // από ακριβώς πάνω, σε ορθογραφική, η μόνη πίσω όψη ενός τοίχου είναι η βάση του, που τη σκεπάζει το δάπεδο: ο τοίχος χανόταν.
 // Τώρα: μέτρηση στο stencil (πίσω όψεις +1, μπροστινές −1) με κομμένα ΜΟΝΟ τα επίπεδα από τα οποία ΜΠΑΙΝΕΙ η ματιά στο μοντέλο.
 // Όπου μένει διάφορο του 0, η ματιά μπήκε μέσα σε στερεό, δηλαδή εκεί φαίνεται τομή. Ένα πέρασμα για όλα τα επίπεδα μαζί.
-// Μετέχουν μόνο όσα στοιχεία κόβονται και είναι πράγματι κλειστά (αλλιώς η τρύπα τους θα μετρούσε ως στερεό).
+// Μετέχουν μόνο όσα στοιχεία κόβονται και είναι πράγματι κλειστά, σε κάθε ακμή (kleista_sterea.js· αλλιώς η τρύπα τους θα μετρούσε ως στερεό).
 // Σχεδιάζεται ΠΡΙΝ από το μοντέλο και γράφει βάθος, ώστε τζάμια και ακμές να μπαίνουν σωστά μπροστά του.
 // ΤΟΜΗ-ISO-01: περίγραμμα κάθε κομμένου στοιχείου και γέμισμα των ανοιχτών (perigramma_tomis.js, ΜΕΤΑ από το μοντέλο)·
 // χρώμα τομής ενιαίο (thema.poche) ή του υλικού του IFC (xromaTomis 'yliko': ένα πέρασμα stencil ανά χρώμα).
@@ -14,6 +14,7 @@ import { perigrammaTomis } from './perigramma_tomis.js';
 import { PLATOS_AKMON, PLATOS_PERIGRAMMATOS } from './tomi_iso.js';
 import { meKatastasi, simeiaKosmou } from './ylika.js';
 import { ekdosiOrofou } from './arthroseis.js';
+import { denKleinoun } from './kleista_sterea.js';
 import { koutiaOrofou, seBox3 } from './koutia_thesis.js';
 import { XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xromaSystimatos } from './xroma_systimatos.js';
@@ -41,7 +42,7 @@ export function gemisma(ctx) {
   const xroma = new THREE.Color();
   const perigramma = perigrammaTomis(ctx);
   let tropos = ctx.r?.xromaTomis === 'yliko' ? 'yliko' : 'poche';
-  let mePerigramma = true;   // ΤΟΜΗ-ISO-01: το πέρασμα μετά το μοντέλο (περίγραμμα, γέμισμα ανοιχτών, εσωτερικές όψεις)
+  let mePerigramma = true;   // ΤΟΜΗ-ISO-01: το πέρασμα μετά το μοντέλο (περίγραμμα, γέμισμα ανοιχτών)
 
   const yliko = (kat, side) => meKatastasi(new THREE.MeshBasicMaterial({
     side, colorWrite: false, depthWrite: false, depthTest: false,
@@ -49,20 +50,21 @@ export function gemisma(ctx) {
   }), kat, ctx.xromaEpilogis, { monoEpilegmena });
 
   /**
-   * Τα στερεά ενός ορόφου σε μία γεωμετρία (2 κλήσεις σχεδίασης). Μετέχουν όσα στοιχεία είναι πράγματι κλειστά: το «κλειστό»
-   * του υλικού είναι ένδειξη, όχι εγγύηση. Ποια τρίγωνα σχεδιάζονται το ορίζουν οι δείκτες (kommena).
+   * Τα στερεά ενός ορόφου σε μία γεωμετρία (2 κλήσεις σχεδίασης). Μετέχουν όσα στοιχεία κλείνουν σε κάθε ακμή
+   * (denKleinoun): το «κλειστό» του υλικού είναι ένδειξη, όχι εγγύηση, και ό,τι δεν κλείνει θα έβαφε και έξω από το επίπεδο. Ποια τρίγωνα σχεδιάζονται το ορίζουν οι δείκτες (kommena).
    * trigona: ΟΛΑ τα τρίγωνα ανά στοιχείο (για το περίγραμμα) · klista: τα κλειστά ανά στοιχείο και χρώμα υλικού (stencil) ·
-   * anoixta: όσα γεμίζουν με πολύγωνα ανά στοιχείο (βρόχοι, εσωτερικές όψεις): τα ανοιχτά και όλα τα δίκτυα· systimata: τα στοιχεία
-   * δικτύων → είναι κλειστό;
+   * anoixta: όσα γεμίζουν με πολύγωνα ανά στοιχείο: τα ανοιχτά και όλα τα δίκτυα· systimata: τα στοιχεία δικτύων → είναι κλειστό;
+   * sxedon: ανοιχτά μόνο κατά λίγο (anoixtaStoixeia): όχι στο stencil, αλλά το κλικ στην τομή τους τα πιάνει.
    */
   function trigonaOrofou(rec) {
     const meri = rec.meshes.filter(o => !o.userData.tzami).map(o => ({ o, ...simeiaKosmou(o) })), n = meri.reduce((s, m) => s + m.fid.length, 0);
     const thesi = new Float32Array(n * 3), fid = new Float32Array(n), el = new Float32Array(n), xr = new Float32Array(n * 3);
-    const trigona = new Map(), klista = new Map(), anoixta = new Map(), xromata = new Map(), systimata = new Map(), c = new THREE.Color();
+    const trigona = new Map(), klista = new Map(), anoixta = new Map(), xromata = new Map(), systimata = new Map(), sxedon = new Set(), c = new THREE.Color();
     const meros = (m, id) => { let s = m.get(id); if (!s) { s = { varia: [], elafria: [] }; m.set(id, s); } return s; };
-    let arxi = 0, posoi = 0, posoiAnoixta = 0;
+    let arxi = 0, posoi = 0;
     for (const { o, thesi: th, fid: f, deiktes } of meri) {
-      const anoixtaMeri = new Set(anoixtaStoixeia(th, deiktes, f, o.userData.kleisto ? 0.05 : 0.001));
+      const anoixtaMeri = denKleinoun(th, deiktes, f), poly = new Set(anoixtaStoixeia(th, deiktes, f, o.userData.kleisto ? 0.05 : 0.001));
+      for (const id of anoixtaMeri) if (!poly.has(id)) sxedon.add(id);
       const hex = xromaYlikou(o), diktyo = !!xromaSystimatos(o.userData.vasiko?.userData), k = o.userData.elafry ? 'elafria' : 'varia';
       c.set(hex);
       thesi.set(th, arxi * 3); fid.set(f, arxi);
@@ -71,8 +73,8 @@ export function gemisma(ctx) {
         const id = f[deiktes[t]], tr = [deiktes[t] + arxi, deiktes[t + 1] + arxi, deiktes[t + 2] + arxi];
         meros(trigona, id)[k].push(...tr);
         if (!xromata.has(id)) xromata.set(id, [c.r, c.g, c.b]);
-        if (diktyo && !systimata.has(id)) systimata.set(id, !anoixtaMeri.has(id));
-        if (diktyo || anoixtaMeri.has(id)) { meros(anoixta, id)[k].push(...tr); posoiAnoixta += 3; continue; }
+        if (diktyo && !systimata.has(id)) systimata.set(id, !poly.has(id));
+        if (diktyo || anoixtaMeri.has(id)) { meros(anoixta, id)[k].push(...tr); continue; }
         let ana = klista.get(id);
         if (!ana) { ana = new Map(); klista.set(id, ana); }
         meros(ana, hex)[k].push(...tr);
@@ -87,7 +89,7 @@ export function gemisma(ctx) {
     geo.setAttribute('xr', new THREE.BufferAttribute(xr, 3));
     if (systimata.size) geo.setAttribute('sys', new THREE.BufferAttribute(Uint8Array.from(fid, id => (systimata.has(id) ? 1 : 0)), 1));
     geo.setIndex(new THREE.BufferAttribute(new Uint32Array(posoi), 1));
-    return { geo, trigona, klista, anoixta, xromata, systimata, anoixtaTrigona: posoiAnoixta, ekdosi: ekdosiOrofou(rec) };
+    return { geo, trigona, klista, anoixta, xromata, systimata, sxedon, ekdosi: ekdosiOrofou(rec) };
   }
 
   /** Τα κουτιά όπως τα βλέπει και η επιλογή (koutia_thesis.js): στοίβες και όσα κινήθηκαν στην τρέχουσα θέση τους. */
@@ -122,7 +124,6 @@ export function gemisma(ctx) {
     Object.assign(g, trigonaOrofou(rec));
     for (const m of g.omada.children) m.geometry = g.geo;
     g.koutia = koutiaTora(rec);
-    perigramma.freskare(rec);
     palia.dispose();
   }
 
@@ -150,7 +151,7 @@ export function gemisma(ctx) {
     g.epipeda = epipeda;
     const kovei = id => (g.koutia[id] ? pocheOrato(g.koutia[id], epipeda) : epipeda.length > 0);
     const stencil = [...g.klista.keys()].filter(kovei);
-    g.kommena = new Set([...stencil, ...[...g.systimata].filter(([id, kleisto]) => kleisto && kovei(id)).map(([id]) => id)]);   // κλειστά: το κλικ στην τομή τους τα πιάνει (pyrinas.aktina)
+    g.kommena = new Set([...stencil, ...[...g.sxedon].filter(kovei), ...[...g.systimata].filter(([id, kleisto]) => kleisto && kovei(id)).map(([id]) => id)]);   // το κλικ στην τομή τους τα πιάνει (pyrinas.aktina)
     g.kommenaOla = new Set([...g.trigona.keys()].filter(kovei));
     const ix = g.geo.index;
     let n = 0;
@@ -253,7 +254,7 @@ export function gemisma(ctx) {
     return perasmata;
   }
 
-  /** ΜΕΤΑ από το μοντέλο (pyrinas.js): περίγραμμα, γέμισμα των ανοιχτών, εσωτερικές όψεις τους. Επιστρέφει πόσα περάσματα έκανε. */
+  /** ΜΕΤΑ από το μοντέλο (pyrinas.js): περίγραμμα και γέμισμα των ανοιχτών. Επιστρέφει πόσα περάσματα έκανε. */
   function metaModelou(rr) {
     const epipeda = rr.clippingPlanes, eisodou = epipedaEisodou(ctx.camera, epipeda);
     if (!eisodou.length || !mePerigramma) return 0;
