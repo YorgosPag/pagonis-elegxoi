@@ -117,3 +117,10 @@ test('χώροι εξωστών: ελληνικό όνομα και εικονί
   const { ctx } = neoCtx({ xoroi: { sha256: SHA, layers: { [ly]: '#5aa0e6' }, orato: false } }), x = xoroi3d(ctx);
   assert.deepEqual([x.epipeda(), x.orato(ly), ctx.kliseis], [[ly], false, undefined]);
 });
+
+test('index.xoroi.orato = true: κρυφοί στην αρχή, η επαναφορά δεν φορτώνει και δεν ανάβει τίποτα', async () => {
+  const { ctx } = neoCtx({ xoroi: { sha256: SHA, layers: { ΧΩΡΟΙ_ΕΞΩΣΤΩΝ: '#ccd9bf' }, orato: true } }), x = xoroi3d(ctx);
+  assert.deepEqual([x.oratoi(), x.orato('ΧΩΡΟΙ_ΕΞΩΣΤΩΝ')], [[], false]);
+  x.orise(x.oratoi());
+  assert.equal(x.katastasi(), 'adrani', 'καμία λήψη');
+});

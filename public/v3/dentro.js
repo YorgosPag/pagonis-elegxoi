@@ -2,6 +2,7 @@
 // IfcRelContainedInSpatialStructure). Αμφίδρομη επιλογή με το 3D, αναζήτηση και ορατότητα ανά κόμβο (oratotita.js).
 // Δύο μέρη: dentroDedomena (καθαρά δεδομένα) και dentroUI (εμφάνιση ΜΕΣΑ σε δοχείο που δίνει η σελίδα· ό,τι φτιάχνει,
 // το φτιάχνει με το document ΤΟΥ δοχείου, χωρίς να ψάχνει τίποτα άλλο στη σελίδα). Ύφος: κλάσεις v3-dentro-*.
+import { kleidiMono } from './istoriko_oratotitas.js';
 import { apoKleidi, epipedoStoixeiou, etiketa, kommatiaTairiasmatos, tairiazei } from './logiki.js';
 import { dentroMeron, rizaStoixeiou, synola, synoloStoixeiou } from './meri.js';
 import { sygkrisiEpipedon, xromaEpipedou } from './taxinomisi_epipedon.js';
@@ -170,7 +171,7 @@ const STYL = `.v3-dentro-anaz{display:flex;gap:6px;align-items:center}.v3-dentro
 .v3-dentro-ergaleia{display:flex;gap:6px;flex:none}
 .v3-dentro-ergaleia button,.v3-dentro-mono{flex:none}
 .v3-dentro-mono{visibility:hidden;font-size:var(--fs-xs);min-height:24px;padding:0 8px}.v3-dentro-mono::before{content:attr(data-t)}
-.v3-dentro-gr:hover>.v3-dentro-mono,.v3-dentro-gr:focus>.v3-dentro-mono{visibility:visible}
+.v3-dentro-gr:hover>.v3-dentro-mono,.v3-dentro-gr:focus>.v3-dentro-mono,.v3-dentro-gr[data-mono]>.v3-dentro-mono{visibility:visible}
 .v3-dentro-mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline}
 @media(pointer:coarse){.v3-dentro-mono{visibility:visible}.v3-dentro-ergaleia button,.v3-dentro-mono{min-height:var(--touch,44px);min-width:var(--touch,44px)}}`;
 
@@ -178,7 +179,7 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   const K = { anazitisi: 'Αναζήτηση στοιχείου', kanena: 'Κανένα στοιχείο.', perissotera: n => `…και ${n} ακόμη· γράψε κάτι πιο συγκεκριμένο.`,
     dentro: 'Δέντρο μοντέλου· επιλεγμένο κουτάκι = φαίνεται στο 3D', mati: 'Δείξε / κρύψε στο 3D (Space) · Alt + κλικ: μόνο αυτό',
     ola: 'Όλα', olaT: 'Δείξε όλα τα στοιχεία στο 3D', kanena3d: 'Κανένα', kanena3dT: 'Κρύψε όλα τα στοιχεία στο 3D',
-    mono: 'Μόνο', monoT: 'Μόνο αυτό: κρύβει όλα τα άλλα (πλήκτρο M · Alt + κλικ στο κουτάκι)', olaOmada: 'Ορατότητα όλων',
+    piso: 'Πίσω', pisoT: 'Δείχνει ό,τι φαινόταν πριν από το «Μόνο» (πλήκτρο M)', mono: 'Μόνο', monoT: 'Μόνο αυτό: κρύβει όλα τα άλλα (πλήκτρο M · Alt + κλικ στο κουτάκι)', olaOmada: 'Ορατότητα όλων',
     pedia: { onoma: 'όνομα', kod: 'κωδικός', pgh: 'PGH' }, ...keimena };
   const egg = doxeio.ownerDocument;
   const el = (tag, cls, txt) => { const e = egg.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -323,12 +324,15 @@ export function dentroUI(doxeio, v3, keimena = {}) {
   function simadiaGrammis(g) {
     const t = v3.oratotita.komvos(komvoi.get(g).k) ?? 'false';
     g.setAttribute('aria-checked', t);
+    const energo = v3.oratotita.istoriko?.().mono === kleidiMono(komvoi.get(g).k), b = g.querySelector('.v3-dentro-mono');
+    g.toggleAttribute?.('data-mono', energo);
+    if (b) { b.dataset.t = energo ? K.piso : K.mono; b.title = energo ? K.pisoT : K.monoT; }
     for (const c of g.querySelectorAll('.v3-dentro-keim, .v3-dentro-xr')) c.style.opacity = t === 'false' ? '0.45' : '';
   }
   /** Ό,τι δεν φαίνεται ολόκληρο (κρυφό ή μερικώς) → φαίνεται ολόκληρο· αλλιώς κρύβεται. */
   function enallagi(g) { v3.oratotita.vale(komvoi.get(g).k, g.getAttribute('aria-checked') !== 'true'); }
-  /** «Μόνο αυτό»: ο κόμβος (όροφος, επίπεδο ορόφου ή στοιχείο) φαίνεται, όλα τα άλλα κρύβονται· επαναφορά με «Όλα» / «Δείξε όλα». */
-  function mono(g) { v3.oratotita.monoAuto(komvoi.get(g).k); }
+  /** «Μόνο αυτό»: ο κόμβος (όροφος, επίπεδο ορόφου ή στοιχείο) φαίνεται, όλα τα άλλα κρύβονται· ξανά στο ίδιο = «Πίσω». */
+  function mono(g) { (v3.oratotita.monoEnallagi ?? v3.oratotita.monoAuto)(komvoi.get(g).k); }
 
   // --- εστίαση: ΕΝΑΣ σταθμός Tab για όλο το δέντρο (roving tabindex)
   function stasi(g) {

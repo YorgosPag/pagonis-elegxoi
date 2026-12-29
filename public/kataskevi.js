@@ -204,7 +204,7 @@ export function selidaKataskevis(doc, { idx, pigi, search = '', hash = '', allax
     neos.on('fantasma', p => { if (neos === v3 && orofoi.some(o => o.id === String(p?.orofos))) { if (epilegmenoi().length > 1) allaxeOrofo(String(p.orofos)); else { anazitisi++; ananeose(String(p.orofos)); } } });
     neos.on('epilogi', p => { if (neos === v3) deixeStoixeio(p?.stoixeio ?? null, p?.orofos); });
     stiseLista();
-    efarmoseEmfanisi();
+    neos.oratotita.siopila(efarmoseEmfanisi);   // η αρχική εικόνα δεν είναι βήμα της «Προηγούμενης προβολής»
     neos.on('oratotita', p => { if (neos === v3) { mono = p?.mono ?? null; diavaseEmfanisi(); } });
   }
 

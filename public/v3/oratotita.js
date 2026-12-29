@@ -5,6 +5,7 @@
 import { epipedoStoixeiou, gidLista, oratotitaBcf, tritiKatastasi } from './logiki.js';
 import { KANALI } from './ylika.js';
 import { ARXIKA_EPIPEDA, arxikaEpipeda } from './synodeutika.js';
+import { idies, KATA_KANONA, kleidiMono, VIMATA, xorisMono } from './istoriko_oratotitas.js';
 
 export function oratotita(ctx) {
   // κανόνες για όροφο που θα φορτώσει ΜΕΤΑ (οι φορτωμένοι έχουν ήδη την κατάστασή τους)
@@ -19,6 +20,11 @@ export function oratotita(ctx) {
   /** Κλειστό τώρα: η επιλογή του χρήστη, αλλιώς η αρχική κατάσταση· null = μην το αγγίξεις. */
   const kleistoTora = (ly, tora) => { const e = epiloges.get(ly); return e === undefined ? kleistoApoArxi(ly, tora) : e === null ? null : !e; };
   let kanonasOpsis = null;     // όψη που άνοιξε (BCF): {dv, ex, orofoi} για όσους από τους orofoi φορτώσουν μετά (3D-ΔΕΝΤΡΟ-01)
+
+  // Επιστροφή σε προηγούμενη ορατότητα (istoriko_oratotitas.js)
+  const vimata = [], synimmena = new Map();   // φωτογραφίες, η πιο νέα τελευταία · όνομα → {pare, vale, efarmose}: διακόπτες που πάνε μαζί (π.χ. «Ρολά»)
+  let apomonomeno = null;      // το «Μόνο» που ισχύει: {kleidi, prin, meta, epipeda}
+  let vathos = 0, allaxan = false, mesaSeMono = false;
 
   /** Τα στοιχεία ενός κόμβου: {orofos, id} στοιχείο · {orofos, ly} επίπεδο ορόφου · {orofos} · {ly} σε όλους · {} όλα. */
   const eggrafes = () => [...ctx.FL.values(), ...(ctx.xena?.values() ?? [])];   // ΜΕΛ-ΕΠΙΛ-02: και οι στρώσεις της μελέτης
@@ -87,6 +93,7 @@ export function oratotita(ctx) {
   const arxika = () => { if (valeArxika()) allaxe(); };
 
   function allaxe() {
+    if (vathos) { allaxan = true; return; }   // μέσα σε βήμα: μία φορά, στο τέλος του
     ctx.antikatastasi?.ananeosi();   // πρώτα: ό,τι δείχνει πακέτο στη θέση στοιχείων του κτιρίου
     for (const r of ctx.FL.values()) if (r.kat) metraKena(r);
     efarmogi();
@@ -108,13 +115,90 @@ export function oratotita(ctx) {
     for (const ly of ctx.antikatastasi?.epipedaPano(k) ?? []) { epelexe({ ly }, false); kleista.add(ly); grapse({ ly }, false); }
   }
 
+  const fotografia = () => ({
+    kat: new Map(eggrafes().filter(r => r.kat).map(r => [r, Uint8Array.from(r.feats, (_, i) => +r.kat.kryfoXristi(i))])),
+    kleista: new Set(kleista), epiloges: new Map(epiloges), xoroi: new Set(ctx.xoroi?.oratoi?.() ?? []), alla: new Map([...synimmena].map(([k, x]) => [k, x.pare()])),
+    neoiKryfoi, apomonosi, kanonasOpsis, mono, apomonomeno,
+  });
+  function epanafere(f) {
+    ({ neoiKryfoi, apomonosi, kanonasOpsis, mono, apomonomeno } = f);
+    kleista.clear(); f.kleista.forEach(ly => kleista.add(ly));
+    epiloges.clear(); f.epiloges.forEach((e, ly) => epiloges.set(ly, e));
+    for (const r of eggrafes()) {
+      if (!r.kat) continue;
+      const k = f.kat.get(r), olo = k?.length === r.feats.length;
+      if (!olo || k.includes(KATA_KANONA)) kataKanones(r);
+      if (olo) k.forEach((x, i) => { if (x !== KATA_KANONA) r.kat.set(i, KANALI.kryfo, !!x); });
+    }
+    ctx.xoroi?.orise?.(f.xoroi);
+    for (const [k, x] of synimmena) if (f.alla.has(k)) x.vale(f.alla.get(k));
+    valeArxika();   // η φωτογραφία μπορεί να είναι από άλλον όροφο
+    allaxe();
+    if (ctx.oratoi().some(id => !ctx.FL.has(id))) ctx.enimerosi?.();   // άνοιξε πάλι επίπεδο που το πακέτο του δεν κατέβηκε
+  }
+  /** Ό,τι κάνει η f είναι ένα βήμα της «Προηγούμενης προβολής» και μία ειδοποίηση. Βήμα που δεν άλλαξε τίποτα δεν μετρά. */
+  function vima(f) {
+    if (vathos) return f();
+    const prin = fotografia();
+    vathos++;
+    try { return f(); } finally {
+      vathos--;
+      if (!idies(prin, fotografia())) { vimata.push(prin); if (vimata.length > (ctx.r?.vimataProvolis ?? VIMATA)) vimata.shift(); }
+      if (allaxan) { allaxan = false; allaxe(); }
+    }
+  }
+  /** Αλλαγή της σελίδας, όχι του χρήστη: δεν είναι βήμα, και το «Πίσω» δεν την κρατά ως επιλογή του. */
+  function siopila(f) {
+    if (vathos) return f();
+    const prin = apomonomeno && fotografia();
+    vathos++;
+    try { return f(); } finally {
+      vathos--;
+      if (prin && apomonomeno) for (const [r, k] of fotografia().kat) {
+        const p = prin.kat.get(r), m = apomonomeno.meta.kat.get(r);
+        if (p && m) k.forEach((x, i) => { if (x !== p[i]) m[i] = x; });
+      }
+      if (allaxan) { allaxan = false; allaxe(); }
+    }
+  }
+  const prinApoMono = () => xorisMono(apomonomeno.prin, apomonomeno.meta, fotografia(), apomonomeno.epipeda, arx.exei, (r, i) => epipedoStoixeiou(r.feats[i]));
+  /** Απομόνωση με ό,τι κάνει η f. Δεύτερο «Μόνο» πριν από το «Πίσω»: μένει η εικόνα πριν από το πρώτο. */
+  const apomonose = (kleidi, f) => vima(() => {
+    const prin = { ...(apomonomeno ? prinApoMono() : fotografia()), apomonomeno: null };
+    mesaSeMono = true;
+    try { f(); } finally { mesaSeMono = false; }
+    apomonomeno = { kleidi, prin, meta: fotografia(), epipeda: new Map() };
+  });
+  /** «Πίσω» (LAYUNISO). → false χωρίς «Μόνο» που ισχύει */
+  function piso() {
+    if (!apomonomeno) return false;
+    vima(() => {
+      const { prin } = apomonomeno;
+      epanafere(prinApoMono());
+      for (const [k, x] of synimmena) if (x.pare() !== prin.alla.get(k)) x.efarmose?.();   // τον άλλαξε ο χρήστης μετά το «Μόνο»
+    });
+    return true;
+  }
+  /** «Προηγούμενη προβολή» (LAYERP). → false όταν δεν υπάρχει πού να γυρίσει */
+  function proigoumeni() {
+    const f = vimata.pop();
+    if (f) epanafere(f);
+    return !!f;
+  }
+  const istoriko = () => ({ vimata: vimata.length, mono: apomonomeno?.kleidi ?? null });
+  /** Διακόπτης που γυρίζει μαζί με την ορατότητα. → αποσύνδεση */
+  const synodeyei = (onoma, x) => { synimmena.set(onoma, x); return () => { if (synimmena.get(onoma) === x) synimmena.delete(onoma); }; };
+
   /** Δείχνει ή κρύβει έναν κόμβο με όλα τα παιδιά του (ή πολλά στοιχεία μαζί: [{orofos, id}], ΕΠΙΛ-01). */
-  function vale(k, orato) {
+  const vale = (k, orato) => vima(() => valeTora(k, orato));
+  function valeTora(k, orato) {
     if (Array.isArray(k)) { mono = null; k.forEach(x => { epelexe(x, orato); grapse(x, orato); }); allaxe(); return; }
     const olos = k.orofos == null && k.id == null && k.ly == null;
     if (!olos) epelexe(k, orato);
     if (orato && k.id != null) kleiseAntikatastates(k);
     if (k.orofos == null && k.id == null) {   // ισχύει και για όσους ορόφους δεν έχουν φορτωθεί ακόμη
+      if (k.ly == null) apomonomeno = null;
+      else if (apomonomeno && !mesaSeMono) apomonomeno = { ...apomonomeno, epipeda: new Map([...apomonomeno.epipeda, [k.ly, orato]]) };
       if (k.ly == null) { neoiKryfoi = !orato; apomonosi = false; kleista.clear(); kanonasOpsis = null; }
       else if (orato) kleista.delete(k.ly);
       else kleista.add(k.ly);
@@ -130,10 +214,14 @@ export function oratotita(ctx) {
    * «Μόνο αυτό»: ένα στοιχείο ή πολλά ([{orofos, id}], ΕΠΙΛ-01· στην όψη BCF μετρά το πρώτο), ή ένας κόμβος του δέντρου
    * ({orofos} · {orofos, ly}, 3D-ΔΕΝΤΡΟ-01): όλα τα άλλα κρύβονται, και όσοι όροφοι φορτώσουν μετά.
    */
-  function monoAuto(k) {
+  const monoAuto = (k, kleidi = kleidiMono(k)) => apomonose(kleidi, () => monoTora(k));
+  /** Κουμπί «Μόνο»: το δεύτερο πάτημα στο ίδιο είναι το «Πίσω» του. */
+  const monoEnallagi = (k, kleidi = kleidiMono(k)) => { if (apomonomeno?.kleidi === kleidi) piso(); else monoAuto(k, kleidi); };
+  function monoTora(k) {
     const lista = Array.isArray(k) ? k : [k];
     neoiKryfoi = apomonosi = true; kleista.clear(); kanonasOpsis = null;
     grapse({}, false); lista.forEach(x => grapse(x, true));
+    ctx.xoroi?.orise?.([]);
     mono = { ...lista[0] };
     allaxe();
   }
@@ -177,7 +265,9 @@ export function oratotita(ctx) {
    * Όροφος που δεν έδειχνε η λειτουργία όταν άνοιξε η όψη δεν παίρνει τον κανόνα, είτε είχε ήδη φορτώσει είτε φορτώσει μετά:
    * τον έκρυβε το «Μόνο» / «Ως εδώ», όχι ο χρήστης, άρα με το «Όλο» φαίνεται ολόκληρος, σε όποια σειρά κι αν φορτώσουν.
    */
-  function orise({ default_visibility, exceptions }) {
+  const orise = opsi => vima(() => oriseTora(opsi));
+  function oriseTora({ default_visibility, exceptions }) {
+    apomonomeno = null;
     const ex = new Set((exceptions || []).map(e => e.ifc_guid)), orofoi = new Set(ctx.oratoi());
     const dv = default_visibility !== false;
     neoiKryfoi = false; apomonosi = !dv; kleista.clear(); epiloges.clear(); mono = null; kanonasOpsis = { dv, ex, orofoi };
@@ -196,13 +286,20 @@ export function oratotita(ctx) {
     return orofoi.has(r.id) && dv === gids.some(g => ex.has(g));
   }
 
-  ctx.anaFortosi.push(r => {
+  /** Η ορατότητα ενός ορόφου μόνο από τους κανόνες, σαν να φορτώνει τώρα. */
+  function kataKanones(r) {
+    r.feats.forEach((_, i) => r.kat.set(i, KANALI.kryfo, false));
     if (kanonasOpsis) r.feats.forEach((s, i) => r.kat.set(i, KANALI.kryfo, kryfoApoOpsi(r, s)));
     if (neoiKryfoi) r.kat.ola(KANALI.kryfo, true);
     else {
       r.feats.forEach((s, i) => { if (kleista.has(epipedoStoixeiou(s))) r.kat.set(i, KANALI.kryfo, true); });
       if (!kanonasOpsis?.orofoi.has(r.id)) for (const [i, ly] of arxikaTis(r)) r.kat.set(i, KANALI.kryfo, kleistoTora(ly) ?? kleistoApoArxi(ly));
     }
+  }
+
+  ctx.anaFortosi.push(r => {
+    kataKanones(r);
+    apomonomeno?.meta.kat.set(r, Uint8Array.from(r.feats, (_, i) => +r.kat.kryfoXristi(i)));
     if (antikatastasi()) return;
     metraKena(r);
     efarmogi();
@@ -214,5 +311,6 @@ export function oratotita(ctx) {
   /** Μπήκαν πλέγματα στον όροφο ή άλλαξε το επίπεδο λεπτομέρειάς τους (koufomata3d.js). */
   const plegmata = r => { metraKena(r); efarmogi(); };
 
-  return { efarmogi, plegmata, antikatastasi, vale, monoAuto, arxika, anoixto, kryfa, get apomonosi() { return apomonosi; }, api: { vale, monoAuto, komvos, katastasi, orise } };
+  return { efarmogi, plegmata, antikatastasi, vale, monoAuto, arxika, anoixto, kryfa, get apomonosi() { return apomonosi; }, vima, siopila, monoEnallagi, istoriko,
+    api: { vale, monoAuto, komvos, katastasi, orise, vima, siopila, apomonose, monoEnallagi, piso, proigoumeni, istoriko, synodeyei } };
 }

@@ -132,7 +132,7 @@ export function pliktra(ctx) {
   const ENERGEIES = {
     zoom: () => { ctx.plaisio?.zoom?.(!ctx.plaisio.zoom()); return true; },
     krypse: () => !!api()?.krypse?.(),
-    mono: () => !!api()?.monoAuto?.(),
+    mono: () => !!(api()?.monoEnallagi ?? api()?.monoAuto)?.(),
     kanavos: () => { const k = ctx.kanavos?.api; if (!k?.enallagi) return false; k.enallagi(); return true; },
     ola: () => { if (!api()?.deixeOla) return false; api().deixeOla(); return true; },
     voitheia: () => { voitheia(lista.hidden); return true; },

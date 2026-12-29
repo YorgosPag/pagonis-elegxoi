@@ -283,7 +283,7 @@ export function dimiourgia(canvas, r = {}) {
   /** Υλικό με την κατάσταση των στοιχείων και τα στοιχεία του πλέγματος: ίδια για τον όροφο και για ό,τι έρχεται μετά (koufomata3d.js). */
   ctx.valeYliko = (o, id, kat) => {
     const e = o.material.userData || {}, tzami = !!e.tzami;
-    const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+    const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko, e.layer) }), kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
     m.userData = e;
     o.material.dispose();
     o.material = m;
@@ -529,9 +529,14 @@ export function dimiourgia(canvas, r = {}) {
     xromaTomis(k) { if (k === undefined) return ctx.gemisma.xromaTomis(); const t = ctx.gemisma.xromaTomis(k); ctx.zitaSxediasi(); return t; },
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
     epipedo(ly, orato) {
-      if (ctx.xoroi.einai(ly)) return ctx.xoroi.vale(ly, orato);
+      if (ctx.xoroi.einai(ly)) return ctx.oratotita.vima(() => ctx.xoroi.vale(ly, orato));
       ctx.oratotita.vale({ ly }, orato);
       if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();   // ΟΜΑΔ-03: το πρώτο άνοιγμα κατεβάζει το πακέτο
+    },
+    /** Όλα τα επίπεδα στην αρχική τους κατάσταση (ADR-0027)· όσα άνοιξε ο χρήστης από τη γραμμή τους μένουν ανοιχτά. */
+    epipedaArxika() {
+      ctx.oratotita.vale({}, true);   // οι όγκοι των χώρων δεν είναι μέρος του κτιρίου: μένουν όπως τους έβαλε ο χρήστης
+      if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();
     },
     /** Επίπεδο σε οκνό πακέτο των ορόφων που φαίνονται, που δεν κατέβηκε ακόμη: δεν είναι κενό, απλώς κλειστό. */
     seAnamoni: ly => meSynoda(ctx.oratoiOrofoi(), ctx.synoda.filter(s => s.epipeda?.includes(ly) && !ctx.FL.get(s.paketo)?.kat), SEIRA, () => true).length > ctx.oratoiOrofoi().length,
