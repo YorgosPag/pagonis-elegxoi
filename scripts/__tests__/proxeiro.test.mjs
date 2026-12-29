@@ -10,6 +10,7 @@ import { KLEIDI_PROXEIROU, idiaVasi, proxeiroPouIsxyei, shaZontanis } from '../.
 import { anevaseDiafora } from '../diafora_montelou.mjs';
 import { KODIKOS_FRAGMATOS, gyrosProxeirou } from '../proxeiro_gyros.mjs';
 import { Fragma, anevaseProxeiro, rythmiseisProxeirou } from '../proxeiro_paketo.mjs';
+import { trexeAsygxrona } from '../ektelesi_asygxrona.mjs';
 import { mePrososrinoAsync } from '../proxeiro_rythmiseis.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -23,6 +24,7 @@ function vasi() {
   return {
     o, grafes,
     diavase: d => structuredClone(d.split('/').reduce((x, k) => x?.[k], o) ?? null),
+    async diavaseMazi(d) { return this.diavase(d); },
     kleidia: d => Object.keys(d.split('/').reduce((x, k) => x?.[k], o) ?? {}),
     orise: (d, v) => { grafes.push(['orise', d]); vale(d, v); },
     enimerose: a => { grafes.push(['enimerose', ...Object.keys(a)]); for (const [d, v] of Object.entries(a)) vale(d, v); },
@@ -76,14 +78,39 @@ describe('ανέβασμα', () => {
     assert.equal(glb.sha, info.kommatia['K1_-1']);
   });
 
-  test('το ίδιο πρόχειρο δεν ξαναβγαίνει, το πιο νέο αντικαθιστά το παλιό', async () => {
+  test('το ίδιο πρόχειρο δεν ξαναγράφεται, το πιο νέο αντικαθιστά το παλιό', async () => {
     const t = stisimo();
     await t.anevase();
+    t.b.grafes.length = 0;
     assert.equal((await t.anevase()).katastasi, 'idio');
-    assert.equal(t.kliseis.length, 1);
+    assert.deepEqual(t.b.grafes, []);
     t.etoimo([{ ktirio: 'Β', arxeio: 'nB.ifc', sha256: sha('νέο Β'), zontano: 'zB.ifc' }]);
     assert.equal((await t.anevase()).katastasi, 'anevike');
-    assert.deepEqual(Object.keys(t.b.o.proxeiro.k).sort(), ['k_K2_-1', 'k_paketo']);
+    assert.deepEqual(Object.keys(t.b.o.proxeiro.k).sort(), ['k_K1_-1', 'k_paketo']);
+    assert.deepEqual(JSON.parse(t.b.o.proxeiro.info).onomata, { Β: 'K1' });
+  });
+
+  test('το πακέτο δεν περιμένει την ανάγνωση της βάσης, και τίποτα δεν γράφεται πριν τελειώσουν και τα δύο', async () => {
+    const t = stisimo(), diavase = t.b.diavaseMazi.bind(t.b);
+    let vgike, afise;
+    const paketo = new Promise(ok => { vgike = ok; }), vasi = new Promise(ok => { afise = ok; }), p = t.paketo;
+    t.paketo = x => { const r = p(x); vgike(); return r; };
+    t.b.diavaseMazi = async d => { await vasi; return diavase(d); };
+    const a = t.anevase();
+    await paketo;
+    assert.deepEqual(t.b.grafes, []);
+    afise();
+    assert.equal((await a).katastasi, 'anevike');
+  });
+
+  test('ανάγνωση που αποτυγχάνει: περιμένει το πακέτο να κλείσει, δεν γράφει τίποτα και ξαναδοκιμάζεται', async () => {
+    const t = stisimo(), p = t.paketo;
+    let ekleise = false;
+    t.paketo = async x => { await new Promise(ok => setTimeout(ok, 30)); ekleise = true; return p(x); };
+    t.b.diavaseMazi = async () => { throw new Error('χωρίς δίκτυο'); };
+    await assert.rejects(t.anevase(), e => !(e instanceof Fragma) && /χωρίς δίκτυο/.test(e.message));
+    assert.ok(ekleise);
+    assert.deepEqual(t.b.grafes, []);
   });
 
   test('όταν η πλήρης έκδοση είναι το ίδιο IFC, το πρόχειρο φεύγει', async () => {
@@ -137,7 +164,7 @@ describe('φράγματα: δεν ανεβαίνει, μένει ό,τι φαι
   test('χωρίς «έτοιμο» δεν διαβάζεται ούτε η βάση', async () => {
     const t = stisimo();
     t.etoimo(undefined, false);
-    t.b.diavase = () => assert.fail('διάβασε τη βάση');
+    t.b.diavase = t.b.diavaseMazi = () => assert.fail('διάβασε τη βάση');
     assert.equal((await t.anevase()).katastasi, 'kanena');
   });
 });
@@ -227,4 +254,10 @@ test('προσωρινός φάκελος: ζει όσο τρέχει η δου�
   let f;
   await assert.rejects(mePrososrinoAsync(async x => { f = x; await null; assert.ok(existsSync(x)); throw new Error('δοκιμή'); }), /δοκιμή/);
   assert.ok(!existsSync(f));
+});
+
+test('ασύγχρονη εκτέλεση: κωδικός, έξοδος και όριο χρόνου όπως στη σύγχρονη', async () => {
+  const r = await trexeAsygxrona(process.execPath, ['-e', 'console.log("ναι");console.error("όχι");process.exitCode=4'], 20_000);
+  assert.deepEqual([r.status, r.stdout.trim(), r.stderr.trim()], [4, 'ναι', 'όχι']);
+  assert.equal((await trexeAsygxrona(process.execPath, ['-e', 'setInterval(()=>{},1000)'], 300)).status, 124);
 });
