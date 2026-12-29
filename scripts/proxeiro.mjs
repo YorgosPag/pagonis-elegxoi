@@ -6,8 +6,8 @@
 import { delimiter, join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { KLEIDI_PROXEIROU } from '../public/proxeiro_sxima.js';
+import { trexeAsygxrona } from './ektelesi_asygxrona.mjs';
 import { RIZA, glbKlasiErgou } from './koina.mjs';
-import { trexeMeOrio } from './me_orio.mjs';
 import { KODIKOS_FRAGMATOS } from './proxeiro_gyros.mjs';
 import { Fragma, anevaseProxeiro, rythmiseisProxeirou } from './proxeiro_paketo.mjs';
 import { mePrososrinoAsync, proxeiroErgou } from './proxeiro_rythmiseis.mjs';
@@ -18,12 +18,12 @@ import { vasiErgou } from './vasi_montelou.mjs';
 const ORIO_PAKETOU_MS = 3 * 60_000;
 
 function trexePaketo(r, apothiki) {
-  return ({ ktiria, exodos }) => {
+  return async ({ ktiria, exodos }) => {
     const orismata = ['-X', 'utf8', '-m', 'pagonis_bim', 'paketo-allagon', exodos, '--apothiki', apothiki, '--orio-efygan', String(r.orio_efygan), ...ktiria.flatMap(k => ['--ktirio', k.onoma, k.zontano, k.neo])];
     const env = { ...process.env, PYTHONPATH: [r.pagonis_bim, process.env.PYTHONPATH].filter(Boolean).join(delimiter) };
-    const x = trexeMeOrio(r.python, orismata, Math.min(ORIO_PAKETOU_MS, Number(process.env[ORIO_ENV]) || Infinity), { encoding: 'utf8', env });
+    const x = await trexeAsygxrona(r.python, orismata, Math.min(ORIO_PAKETOU_MS, Number(process.env[ORIO_ENV]) || Infinity), { env });
     if (x.stdout?.trim()) console.log(x.stdout.trim());
-    return { status: x.status, minima: (x.stderr || '').trim().split(/\r?\n/).slice(-3).join(' | ') || x.error?.message || `κωδικός ${x.status}` };
+    return { status: x.status, minima: (x.stderr || '').trim().split(/\r?\n/).slice(-3).join(' | ') || `κωδικός ${x.status}` };
   };
 }
 
@@ -42,8 +42,7 @@ try {
     }
     const apothiki = join(RIZA, '.katastasi', 'proxeiro_apotypomata');
     mkdirSync(apothiki, { recursive: true });
-    let apo = performance.now();
-    const simeiose = vima => { const tora = performance.now(); console.log(`  ${vima.padEnd(32)} ${((tora - apo) / 1000).toFixed(1).padStart(6)}''`); apo = tora; };
+    const simeiose = (vima, ms) => console.log(`  ${vima.padEnd(42)} ${(ms / 1000).toFixed(1).padStart(6)}''`);
     const { katastasi, synopsi: s, megethos } = await anevaseProxeiro(r, b, { exodos: join(f, 'paketo'), paketo: trexePaketo(r, apothiki), simeiose });
     console.log({
       kanena: 'Κανένα πρόχειρο έτοιμο στον φάκελο.',

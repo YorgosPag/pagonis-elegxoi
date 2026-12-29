@@ -62,11 +62,31 @@ export function diavaseEtoimo(fakelos) {
 }
 
 /** Από ποια IFC βγήκε το μοντέλο που δείχνει ΤΩΡΑ η βάση → {κτίριο: sha256}. */
-export function zontaniVasis(b) {
-  const thesi = diavaseXarti(b.diavase(XARTIS))?.kleidia?.pigi?.p;
-  const sha = thesi ? shaZontanis(JSON.parse(anoixeKommati(b.diavase(`${KOMMATIA}/${thesi}`)).periexomeno)) : null;
+async function zontaniVasis(b) {
+  const thesi = diavaseXarti(await b.diavaseMazi(XARTIS))?.kleidia?.pigi?.p;
+  const sha = thesi ? shaZontanis(JSON.parse(anoixeKommati(await b.diavaseMazi(`${KOMMATIA}/${thesi}`)).periexomeno)) : null;
   if (!sha) throw new Fragma('το ζωντανό μοντέλο δεν λέει από ποια IFC βγήκε');
   return sha;
+}
+
+/** Τα sha256 των IFC στον δίσκο: το νέο όπως το δηλώνει το etoimo.json, το ζωντανό όπως είναι. */
+async function shaKtirion(ktiria) {
+  for (const k of ktiria) {
+    if (!existsSync(k.neo)) throw new Fragma(`κτίριο ${k.ktirio}: λείπει το νέο IFC ${basename(k.neo)}`);
+    if (!existsSync(k.zontano)) throw new Fragma(`κτίριο ${k.ktirio}: λείπει το IFC της ζωντανής έκδοσης ${basename(k.zontano)}`);
+  }
+  return Promise.all(ktiria.map(async k => {
+    const [neo, zontano] = await Promise.all([shaArxeiou(k.neo), shaArxeiou(k.zontano)]);
+    if (neo !== k.sha256) throw new Fragma(`κτίριο ${k.ktirio}: το ${basename(k.neo)} έχει άλλο sha256 από το ${ARXEIO_ETOIMO}`);
+    return { ...k, shaZontanou: zontano };
+  }));
+}
+
+/** Περιμένει ΟΛΕΣ τις δουλειές, και μετά πετά το πρώτο σφάλμα με τη σειρά τους: καμία δεν μένει να τρέχει πίσω από αποτυχία. */
+async function oles(douleies) {
+  const r = await Promise.allSettled(douleies), lathos = r.find(x => x.status === 'rejected');
+  if (lathos) throw lathos.reason;
+  return r.map(x => x.value);
 }
 
 /** Ο φάκελος που έβγαλε το paketo-allagon → η εγγραφή της βάσης, ή null όταν δεν άλλαξε τίποτα. */
@@ -90,48 +110,49 @@ export function eggrafiProxeirou(fakelos, { vasi, neo, onomata, orioMb, ora = ne
 
 /**
  * Όλα τα βήματα. b: η βάση του έργου. paketo({ktiria: [{onoma, zontano, neo}], exodos}) → {status, minima}: τρέχει το paketo-allagon.
+ * Η ανάγνωση της βάσης και το πακέτο δεν εξαρτώνται μεταξύ τους και τρέχουν μαζί. Τα φράγματα κρίνονται όλα πριν γραφτεί οτιδήποτε.
+ * simeiose(βήμα, ms): ο χρόνος κάθε βήματος. Τα δύο που τρέχουν μαζί δεν προστίθενται.
  * → {katastasi: 'kanena' | 'idio' | 'keno' | 'anevike', …}. Fragma = δεν ανεβαίνει, μένει ό,τι φαινόταν.
  */
 export async function anevaseProxeiro(r, b, { exodos, paketo, simeiose = () => {} }) {
-  const ktiria = diavaseEtoimo(r.fakelos);
-  if (!ktiria) return { katastasi: 'kanena' };
+  const lista = diavaseEtoimo(r.fakelos);
+  if (!lista) return { katastasi: 'kanena' };
+  const metra = async (vima, fn) => { const apo = performance.now(); try { return await fn(); } finally { simeiose(vima, performance.now() - apo); } };
   const svise = () => {
     b.enimerose({ [KLEIDI_PROXEIROU]: null });
     if (b.diavase(`${KLEIDI_PROXEIROU}/info`) !== null) throw new Error('το παλιό πρόχειρο είναι ακόμη στη βάση');
   };
-  const vasi = zontaniVasis(b), kleidia = Object.keys(vasi);
-  let palio = JSON.parse(b.diavase(`${KLEIDI_PROXEIROU}/info`) ?? 'null');
+  // στο όνομα αρχείου μπαίνουν μόνο λατινικά: K1, K2 με τη σειρά του etoimo.json
+  const onomata = Object.fromEntries(lista.map((k, i) => [k.ktirio, `K${i + 1}`]));
+
+  const anagnosi = metra('ανάγνωση της ζωντανής έκδοσης', () => oles([zontaniVasis(b), b.diavaseMazi(`${KLEIDI_PROXEIROU}/info`)]));
+  const ektelesi = metra('sha256 των IFC', () => shaKtirion(lista)).then(async ktiria => {
+    const p = await metra('πακέτο αλλαγών (μαζί με την ανάγνωση)', () => paketo({ exodos, ktiria: ktiria.map(k => ({ onoma: onomata[k.ktirio], zontano: k.zontano, neo: k.neo })) }));
+    return { ktiria, p };
+  });
+  ektelesi.catch(() => {});   // κρίνεται πιο κάτω, μετά την ανάγνωση
+  let vasi, palio;
+  try { const [v, info] = await anagnosi; vasi = v; palio = JSON.parse(info ?? 'null'); } catch (e) { await ektelesi.catch(() => {}); throw e; }
+  const neo = { ...vasi, ...Object.fromEntries(lista.map(k => [k.ktirio, k.sha256])) };
+  const [apotelesma] = await Promise.allSettled([ektelesi]);
   // βγήκε από άλλη ζωντανή έκδοση: η σελίδα δεν το δείχνει ήδη
   if (palio && !idiaVasi(palio.vasi, vasi)) { svise(); palio = null; }
-  simeiose('ανάγνωση της ζωντανής έκδοσης');
-  const neo = { ...vasi, ...Object.fromEntries(ktiria.map(k => [k.ktirio, k.sha256])) };
   if (idiaVasi(neo, vasi)) { if (palio) svise(); return { katastasi: 'keno' }; }   // το πρόχειρο έγινε η πλήρης έκδοση
   if (palio?.v === EKDOSI_PROXEIROU && idiaVasi(palio.neo, neo)) return { katastasi: 'idio', synopsi: palio.synopsi };
 
-  for (const k of ktiria) {
-    if (!existsSync(k.neo)) throw new Fragma(`κτίριο ${k.ktirio}: λείπει το νέο IFC ${basename(k.neo)}`);
-    if (!existsSync(k.zontano)) throw new Fragma(`κτίριο ${k.ktirio}: λείπει το IFC της ζωντανής έκδοσης ${basename(k.zontano)}`);
-    if (await shaArxeiou(k.neo) !== k.sha256) throw new Fragma(`κτίριο ${k.ktirio}: το ${basename(k.neo)} έχει άλλο sha256 από το ${ARXEIO_ETOIMO}`);
-    k.shaZontanou = await shaArxeiou(k.zontano);
-  }
-  simeiose('sha256 των IFC');
+  if (apotelesma.status === 'rejected') throw apotelesma.reason;
+  const { ktiria, p } = apotelesma.value;
   for (const k of ktiria) {
     if (!vasi[k.ktirio]) throw new Fragma(`το κτίριο ${k.ktirio} δεν υπάρχει στο ζωντανό μοντέλο`);
     if (vasi[k.ktirio] !== k.shaZontanou) throw new Fragma(`κτίριο ${k.ktirio}: το ${basename(k.zontano)} δεν είναι το IFC της ζωντανής έκδοσης`);
   }
-
-  // στο όνομα αρχείου μπαίνουν μόνο λατινικά: K1, K2 με τη σειρά του ζωντανού μοντέλου
-  const onoma = k => `K${kleidia.indexOf(k) + 1}`, onomata = Object.fromEntries(ktiria.map(k => [k.ktirio, onoma(k.ktirio)]));
-  const p = await paketo({ exodos, ktiria: ktiria.map(k => ({ onoma: onoma(k.ktirio), zontano: k.zontano, neo: k.neo })) });
   if (p.status === KODIKOS_ORIOU) throw new Fragma(p.minima);
   if (p.status !== 0) throw new Error(`paketo-allagon: ${p.minima}`);
-  simeiose('πακέτο αλλαγών');
 
   const e = eggrafiProxeirou(exodos, { vasi, neo, onomata, orioMb: r.orio_mb });
   if (!e) { if (palio) svise(); return { katastasi: 'keno' }; }
-  b.orise(KLEIDI_PROXEIROU, e.eggrafi);
-  const piso = b.diavase(KLEIDI_PROXEIROU);
+  await metra('ανέβασμα', () => b.orise(KLEIDI_PROXEIROU, e.eggrafi));
+  const piso = await metra('ανάγνωση πίσω', () => b.diavase(KLEIDI_PROXEIROU));
   if (piso?.info !== e.eggrafi.info || Object.entries(e.eggrafi.k).some(([k, t]) => piso.k?.[k] !== t)) throw new Error('Η βάση ΔΙΑΦΕΡΕΙ από το πρόχειρο που ανέβηκε. Ξανατρέξε το ανέβασμα.');
-  simeiose('ανέβασμα και ανάγνωση πίσω');
   return { katastasi: 'anevike', synopsi: e.synopsi, megethos: e.megethos };
 }
