@@ -12,7 +12,6 @@ import { cacheKampylon, meKatastasi, simeiaKosmou, xromaAkmonAnaKoryfi } from '.
 import { idioPlegma } from './rolo_parametriko.js';
 import { ekdosiKinisis, ekdosiOrofou } from './arthroseis.js';
 import { realistiki } from './realistiki.js';
-import { LOD_FINIRISMATOS } from './logiki.js';
 import { ADIAFANEIA_TZAMIOU } from './stathera_ylikou.js';
 import { SKIA_GRAMMIS, systimataPlegmaton } from './xroma_systimatos.js';
 
@@ -40,9 +39,6 @@ export function emfanisi(ctx) {
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
   const uSystima = { value: SKIA_GRAMMIS };   // ακμές δικτύων: πόσο από το χρώμα τους (0 = μελάνι, όπως όλες)
   const uPx = { value: 1 };        // μ. ανά px σε βάθος 1 (ylika.js)
-  // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01): όρια σε μ./px· «ΟΛΟ» = πάντα ορατό (r.lodFinirismatos === false ή api)
-  const PANTA = new THREE.Vector2(1e9, 2e9), lod = { uPx, uLod: { value: new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) } };
-  if (ctx.r.lodFinirismatos === false) lod.uLod.value.copy(PANTA);
   const xarti = new THREE.Color(), melani = new THREE.Color(), gkri = new THREE.Color(), akmiXroma = new THREE.Color();
   let katastrafike = false, meAkmesTora = true;   // το τελευταίο efarmogi(): φαίνονται οι ακμές; (για ακμές που φτιάχνονται εκτός efarmogi, akmesOrofou)
 
@@ -267,7 +263,7 @@ export function emfanisi(ctx) {
   }
 
   return {
-    uniforms, efarmogi, thema, prinTiSxediasi, lod, pleyres, ananeosi,
+    uniforms, efarmogi, thema, prinTiSxediasi, pleyres, ananeosi,
     /** Μπήκαν νέα πλέγματα στον όροφο (koufomata3d.js)· υλικά, ακμές και ορατότητα τα βάζει το επόμενο efarmogi. */
     prosthetheikan(r, nea) { if (r.fantasmata) r.fantasmata.push(...fantasmataTon(r, nea)); },
     /**
@@ -295,15 +291,10 @@ export function emfanisi(ctx) {
     omalo(r, o) {
       for (const f of r.fantasmata || []) if (f.userData.apo === o) f.material = r.ylFantasmaton[f.userData.perasma][1];
     },
-    /** Μ. ανά px σε ένα σημείο του κόσμου (για την ακτίνα επιλογής· ίδιο με τον shader). */
+    /** Μ. ανά px σε ένα σημείο του κόσμου (ίδιο με τον shader). */
     mAnaPx(simeio) {
       const c = ctx.camera;
       return c.isPerspectiveCamera ? uPx.value * Math.max(0, simeio.clone().sub(c.position).dot(c.getWorldDirection(new THREE.Vector3()))) : uPx.value;
-    },
-    /** Φινίρισμα μόνο από κοντά: true (προεπιλογή) ή false = πάντα ορατό. Χωρίς όρισμα επιστρέφει την τρέχουσα. */
-    lodFinirismatos(nai) {
-      if (nai !== undefined) { lod.uLod.value.copy(nai ? new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) : PANTA); ctx.zitaSxediasi(); }
-      return lod.uLod.value.x < PANTA.x;
     },
     /** X-ray χωρίς απομόνωση: όλα ημιδιάφανα, και το γέμισμα της τομής (gemisma.js). */
     get diafanes() { return tropos === 'xray' && !ctx.oratotita.apomonosi; },

@@ -4,7 +4,6 @@
 import { gidLista } from './logiki.js';
 import { dilosePaketo } from './mitroo_paketon.js';
 import { KANALI } from './ylika.js';
-import { kalymmenaMazi, valeKalypsi } from './kalypsi_finirismatos.js';
 import { xromataPaketou } from './proxeiro_opsi.js';
 import { simeia3d } from './proxeiro_simeia.js';
 import { THESI_APALO } from './xromata_simeiou.js';
@@ -63,13 +62,6 @@ function egkatastasi(ctx, p) {
       rec.kat.valeAllagi(i, s && xromata && !apetyxe ? (x === undefined || x === 'olo' ? THESI[s.kat] ?? 0 : THESI_APALO) : 0);
     });
     simeia?.deixe(rec.id, xromata && !apetyxe);
-    if (paketa.has(rec.id)) kalypse(rec);
-  }
-  /** Το δάπεδο του προχείρου έχει συχνά την πλάκα του στον όροφο: χωρίς χρώματα αλλαγών σβήνει από μακριά όπως εκεί. Με χρώματα μένει, για να φαίνεται η αλλαγή. */
-  function kalypse(rec) {
-    if (!rec.kalypsi?.some(e => e.finirisma)) return;
-    const o = ctx.FL.get(orofosTou.get(rec.id)), menoun = xromata ? [] : (o?.kalypsi ?? []).filter(e => !gidLista(o.feats[e.id]?.gid).some(allagi));
-    valeKalypsi(rec, kalymmenaMazi(rec.kalypsi, menoun));
   }
   function fortosi(rec) {
     if (paketa.has(rec.id)) {
@@ -82,7 +74,6 @@ function egkatastasi(ctx, p) {
     }
     simeia?.vale(rec, paketa.has(rec.id) ? ['neo', 'efyge'] : ['efyge']);
     vapse(rec);
-    for (const p of ctx.FL.values()) if (p.kat && orofosTou.get(p.id) === rec.id) kalypse(p);   // ήρθε ο όροφος μετά το πρόχειρό του
   }
   ctx.anaFortosi.push(fortosi);
 

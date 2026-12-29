@@ -31,7 +31,6 @@ export class KatastasiStoixeion {
     this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) }, uVasi: { value: Array.from({ length: PALETA_VASIS }, () => new THREE.Color()) }, uVasiOn: { value: 0 } };
     this.allagi = null;   // στοιχείο → θέση στα XROMATA_ALLAGON, ή κανένα (null)
     this.vasi = null;   // στοιχείο → θέση στην uVasi, ή κανένα (null)
-    this.ekdosiEpilogis = 0;   // αλλάζει μόνο με την επιλογή (πέρασμα ταυτότητας, akmes_id.js: το επιλεγμένο φινίρισμα φαίνεται και από μακριά)
     this.ekdosiKryfon = 0;   // αλλάζει μόνο με τα κρυφά (σκιές, realistiki.js)· όχι με επιλογή ή πέρασμα του ποντικιού
     this.antik = null;   // στοιχείο που αντικαθιστά πακέτο (antikatastasi.js) → κρυφό κατά την επιλογή του χρήστη· null = κανένα
   }
@@ -46,7 +45,6 @@ export class KatastasiStoixeion {
     if (this.data[id * 4 + kanali] === v) return;
     this.data[id * 4 + kanali] = v;
     if (kanali === KANALI.kryfo) this.ekdosiKryfon++;
-    if (kanali === KANALI.epilogi) this.ekdosiEpilogis++;
     this.tex.needsUpdate = true;
   }
 
@@ -78,7 +76,6 @@ export class KatastasiStoixeion {
   ola(kanali, timi) {
     const v = timi ? 255 : 0;
     if (kanali === KANALI.kryfo) this.ekdosiKryfon++;
-    if (kanali === KANALI.epilogi) this.ekdosiEpilogis++;
     const antik = kanali === KANALI.kryfo ? this.antik : null;
     for (let i = 0; i < this.n; i++) if (antik?.has(i)) antik.set(i, !!timi); else this.data[i * 4 + kanali] = v;
     this.tex.needsUpdate = true;
@@ -202,18 +199,6 @@ const SYSTIMA_VERTEX_DIL = 'attribute vec4 sys;\nvarying vec4 vSys;\n';
 const SYSTIMA_FRAGMENT_DIL = 'uniform float uSystima;\nvarying vec4 vSys;\n';
 const SYSTIMA_FRAGMENT = '\n\tif (vSys.a > 0.5 && uSystima > 0.0 && v3kat.a < 0.002) diffuseColor.rgb = vSys.rgb * uSystima;';
 
-// Φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01, μέρος 2 · logiki.LOD_FINIRISMATOS): μ. ανά px στο σημείο = uPx · w. Ανάμεσα στα δύο όρια
-// το σημείο σβήνει με διάστικτη διαφάνεια (interleaved gradient noise), ώστε να μη χρειάζεται ταξινόμηση ούτε να «πηδά» η εικόνα.
-// Το επιλεγμένο στοιχείο φαίνεται πάντα (επιλογή από το δέντρο ή από πίνακα και από μακριά).
-// aLodKal (ανά κορυφή): 1 = καλύπτεται από βάση ⇒ σβήνει από μακριά· 0 ή απούσα (προεπιλογή του WebGL) ⇒ μένει πάντα ορατό
-const LOD_VERTEX_DIL = 'varying float vLodW;\nattribute float aLodKal;\n';
-const LOD_FRAGMENT_DIL = 'uniform float uPx;\nuniform vec2 uLod;\nvarying float vLodW;\n';
-export const LOD_FRAGMENT = `
-\tif (v3kat.g < 0.5) {
-\t\tfloat lodA = 1.0 - smoothstep(uLod.x, uLod.y, uPx * vLodW);
-\t\tif (lodA < 0.999 && lodA <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
-\t}`;
-
 const XORIS_IERARXIA = { value: 1 };   // 1 = περίγραμμα / εσωτερικές ακμές, 0 = όλες ίδιες (συρματόπλεγμα)
 const XORIS_EMFANISI = { uXarti: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpilA: { value: 0 } };
 
@@ -222,29 +207,26 @@ const XORIS_EMFANISI = { uXarti: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpil
  * (customProgramCacheKey)· τα uniforms ανήκουν στον όροφο. xromaEpilogis = κοινό {value: Color}.
  * emfanisi = {uXarti, uEpilA} του emfanisi.js (μόνο οι επιφάνειες) · monoKryfa: δείχνει μόνο τα κρυφά (X-ray σε απομόνωση)
  * · monoEpilegmena = {value: 0 | 1}: μόνο το επιλεγμένο (gemisma.js) · uPx = {value}: ακμές που ξεθωριάζουν όταν πυκνώνουν · ierarxia = {value: 0 | 1}
- * · lod = {uPx, uLod: {value: Vector2(apo, eos)}}: στρώση φινιρίσματος που φαίνεται μόνο από κοντά (3D-ΦΙΝ-01)
  * · systima = {value}: ακμές δικτύων στο χρώμα τους, θέλει το χαρακτηριστικό «sys» (xromaAkmonAnaKoryfi)
  * · idAkmon = akmes_id.idAkmon(ctx).akmes(orofos): μόνο στις ακμές· η μετατόπισή τους ισχύει μόνο πάνω στο δικό τους στοιχείο.
  */
-export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null, ierarxia = XORIS_IERARXIA, lod = null, idAkmon = null, systima = null } = {}) {
-  if (uPx && lod) throw new Error('meKatastasi: ακμές και LOD φινιρίσματος δεν συνδυάζονται');
+export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_EMFANISI, monoKryfa = false, monoEpilegmena = null, uPx = null, ierarxia = XORIS_IERARXIA, idAkmon = null, systima = null } = {}) {
   if (systima && !uPx) throw new Error('meKatastasi: το χρώμα δικτύου ανά κορυφή (systima) αφορά μόνο ακμές (uPx)');
   if (idAkmon && !uPx) throw new Error('meKatastasi: το ID buffer (idAkmon) αφορά μόνο ακμές (uPx)');
   const id = idAkmon || { uniforms: null, vertexDil: '', vertex: '', fragmentDil: '', fragment: '' };
   const meXroma = !uPx && !monoKryfa;
   yliko.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, katastasi.uniforms, { uAllages: ALLAGES, uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia, uPerigramma: PERIGRAMMA }, systima && { uSystima: systima }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
+    Object.assign(sh.uniforms, katastasi.uniforms, { uAllages: ALLAGES, uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia, uPerigramma: PERIGRAMMA }, systima && { uSystima: systima }, id.uniforms);
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
     if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + id.vertexDil + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${id.vertex}${AKMES_VERTEX}`);   // το βάθος της ακμής ΠΡΙΝ από τη μετατόπιση
     if (systima) sh.vertexShader = SYSTIMA_VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSys = sys;');
-    if (lod) sh.vertexShader = LOD_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLodW = gl_Position.w * aLodKal;');
-    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
-      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}${XROMA_VASIS}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
+    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + sh.fragmentShader
+      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}${XROMA_VASIS}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${id.fragment}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (systima ? SYSTIMA_FRAGMENT : '') + (uPx ? `\n\tdiffuseColor.a *= vAkmi;\n\tif (v3vasi > ${PALETA_VASIS}) diffuseColor = vec4(uPerigramma, min(1.0, diffuseColor.a * 2.0));` : '') + (meXroma ? XROMA_KANONA : ''))
       .replace('#include <opaque_fragment>', `\tif (${meXroma ? `v3vasi <= ${PALETA_VASIS} && ` : ''}uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
       .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35 * v3kat.b);\n#include <premultiplied_alpha_fragment>');
   };
-  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes2' : ''}${idAkmon ? '-id' : ''}${systima ? '-sys' : ''}${lod ? '-lod' : ''}`;
+  yliko.customProgramCacheKey = () => `v3-stoixeia-${yliko.type}${monoKryfa ? '-kryfa' : ''}${monoEpilegmena ? '-mono' : ''}${uPx ? '-akmes2' : ''}${idAkmon ? '-id' : ''}${systima ? '-sys' : ''}`;
   return yliko;
 }
 

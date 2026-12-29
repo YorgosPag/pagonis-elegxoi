@@ -19,7 +19,6 @@ const { perigrammaSimeiou } = await import('../../public/v3/proxeiro_simeia.js')
 const { XROMATA_ALLAGON } = await import('../../public/v3/xromata_allagon.js');
 const { XROMATA_SIMEIOU } = await import('../../public/v3/xromata_simeiou.js');
 const { xromataOpseon } = await import('../../public/v3/xromata_opseon.js');
-const { kalymmenaMazi, valeKalypsi } = await import('../../public/v3/kalypsi_finirismatos.js');
 const { meProxeiro } = await import('../../public/proxeiro_piges.js');
 
 const sha = t => createHash('sha256').update(t).digest('hex'), A = 'a'.repeat(64), B = 'b'.repeat(64);
@@ -194,23 +193,6 @@ test('τα χρώματα όψης μπαίνουν στο πρόχειρο με
     t.api.xromata(false);
     assert.deepEqual(t.xroma('1'), [17, 17, 17, 17]);
     assert.deepEqual(t.xroma('prox_K1_1'), [17, 17, 18], 'το νέο από τα όμοιά του, το «c» από τον εαυτό του, και το «m» που ήταν σε άλλον όροφο');
-  }
-});
-
-test('δάπεδο του προχείρου με την πλάκα του στον όροφο: σβήνει από μακριά μόνο χωρίς τα χρώματα αλλαγών', async () => {
-  const dapedo = { id: 0, bb: [0, 3, 0, 3, 3.02, 2], finirisma: true, vasi: false }, plaka = i => ({ id: i, bb: [0, 2.8, 0, 3, 3, 2], vasi: true, finirisma: false });
-  assert.deepEqual([[...kalymmenaMazi([dapedo])], [...kalymmenaMazi([dapedo], [plaka(0)])]], [[], [0]]);
-  for (const [thesi, svinei] of [[1, 1], [0, 0]]) {   // 1 = πλάκα που μένει, 0 = πλάκα που άλλαξε και κρύβεται
-    const t = await neo();
-    await t.fortose('1'); await t.fortose('prox_K1_1');
-    t.ctx.FL.get('1').kalypsi = [plaka(thesi)];
-    const g = new THREE.BufferGeometry().setAttribute('fid', new THREE.BufferAttribute(new Float32Array([0, 0, 1]), 1)), r = t.ctx.FL.get('prox_K1_1');
-    Object.assign(r, { kalypsi: [dapedo], meshes: [{ geometry: g, userData: { finirisma: true } }] });
-    valeKalypsi(r, new Set());
-    t.api.xromata(false);
-    assert.deepEqual([...g.getAttribute('aLodKal').array], [svinei, svinei, 0]);
-    t.api.xromata(true);
-    assert.deepEqual([...g.getAttribute('aLodKal').array], [0, 0, 0]);
   }
 });
 

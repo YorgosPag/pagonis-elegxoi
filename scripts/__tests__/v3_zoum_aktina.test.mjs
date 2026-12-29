@@ -247,21 +247,21 @@ test('γρήγορο μηχάνημα: το ζουμ δεν κρύβει ποτ�
 test('φωτισμένο στοιχείο με ακίνητη κάμερα: κανένα πέρασμα ταυτότητας· κάθε αλλαγή που το αφορά το ξανατρέχει', () => {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), kat = new KatastasiStoixeion(200), [o] = ktirio();
   o.userData.orofos = '1'; const group = new THREE.Group(); group.add(o); scene.add(group);
-  const lod = { uPx: { value: 1 }, uLod: { value: new THREE.Vector2(1, 2) } };
-  const id = idAkmon({ FL: new Map([['1', { meshes: [o], group, akmes: { visible: true }, kat }]]), SEIRA: ['1'], scene, camera, lod });
+  const id = idAkmon({ FL: new Map([['1', { meshes: [o], group, akmes: { visible: true }, kat }]]), SEIRA: ['1'], scene, camera });
   let perasmata = 0, w = 640; const domElement = new EventTarget();
   const r = { domElement, clippingPlanes: [], autoClear: true, getDrawingBufferSize: v => v.set(w, 480), getRenderTarget: () => null, setRenderTarget() {}, getClearAlpha: () => 1, getClearColor: c => c, setClearColor() {}, render() { perasmata++; } };
   const trexei = f => { f(); const p = perasmata; assert.equal(id.sxediase(r), true); return perasmata - p; };
   assert.equal(trexei(() => {}), 1);
   assert.equal(trexei(() => kat.set(3, KANALI.perasma, true)), 0, 'πέρασμα του ποντικιού');
   assert.equal(trexei(() => kat.valeXroma(3, 2)), 0, 'χρώμα κανόνα');
+  assert.equal(trexei(() => kat.set(3, KANALI.epilogi, true)), 0, 'επιλογή: δεν αλλάζει τι φαίνεται');
   assert.equal(trexei(() => { camera.position.x += 9e-16; camera.position.z -= 9e-16; }), 0, 'στρογγύλευση του OrbitControls');
   for (const [ti, f] of Object.entries({
-    κρυφό: () => kat.set(3, KANALI.kryfo, true), επιλογή: () => kat.set(3, KANALI.epilogi, true), 'όλα ορατά': () => kat.ola(KANALI.kryfo, false),
+    κρυφό: () => kat.set(3, KANALI.kryfo, true), 'όλα ορατά': () => kat.ola(KANALI.kryfo, false),
     κάμερα: () => { camera.position.x += 1; }, 'φακός': () => { camera.fov = 20; camera.updateProjectionMatrix(); }, μέγεθος: () => { w = 800; },
     τομή: () => { r.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 4)]; }, 'θέση τομής': () => { r.clippingPlanes[0].constant = 3; },
     'θέση φύλλου': () => { o.geometry.getAttribute('position').needsUpdate = true; }, 'νέα γεωμετρία': () => { omaliSkiasi(ktirio()[1].geometry); o.geometry.setAttribute('position', o.geometry.getAttribute('position').clone()); },
-    μετακίνηση: () => { o.position.x = 1; }, 'κλίμακα φινιρίσματος': () => { lod.uPx.value = 2; }, 'χαμένο context': () => domElement.dispatchEvent(new Event('webglcontextrestored')),
+    μετακίνηση: () => { o.position.x = 1; }, 'χαμένο context': () => domElement.dispatchEvent(new Event('webglcontextrestored')),
     'κρυφό πλέγμα': () => { o.visible = false; },
   })) { assert.equal(trexei(f), 1, ti); assert.equal(trexei(() => {}), 0, `${ti}: μία φορά`); }
   id.katastrofi();
