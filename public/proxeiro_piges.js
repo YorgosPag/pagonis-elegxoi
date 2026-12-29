@@ -1,7 +1,7 @@
 // Οι πηγές του μοντέλου 3D μαζί με το πρόχειρο (ADR-0044). Τυλίγει το montela_piges.js: το ευρετήριο αποκτά τη συνάρτηση `proxeiro()`, που
 // διαβάζει το πρόχειρο της βάσης. Την καλεί ο προβολέας (v3/proxeiro_3d.js) όταν ανοίξει το 3D: ως τότε δεν διαβάζεται τίποτα.
 // Παλιό, μισό ή άγνωστο πρόχειρο: η σελίδα δείχνει μόνο την εγκεκριμένη έκδοση, χωρίς μήνυμα.
-import { KLEIDI_PROXEIROU, proxeiroPouIsxyei } from './proxeiro_sxima.js';
+import { KLEIDI_PAKETOU, KLEIDI_PROXEIROU, proxeiroPouIsxyei } from './proxeiro_sxima.js';
 
 const PROTHEMA = 'prox_';
 
@@ -18,7 +18,7 @@ export function meProxeiro(piges, { db, ref, get, ergo }) {
   async function proxeiro(idx) {
     try {
       const t = await keimeno('info'), info = t === null ? null : proxeiroPouIsxyei(t, idx.pigi);
-      return info && await (await import('./v3/proxeiro_euretirio.js')).prosthikiProxeirou(idx, info, kommati, PROTHEMA);
+      return info && await (await import('./v3/proxeiro_euretirio.js')).prosthikiProxeirou(idx, info, kommati, PROTHEMA, KLEIDI_PAKETOU);
     } catch (e) {
       console.warn('Το πρόχειρο 3D δεν φορτώθηκε:', e?.message || e);
       return null;
