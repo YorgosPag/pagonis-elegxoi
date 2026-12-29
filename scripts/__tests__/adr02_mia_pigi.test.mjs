@@ -60,6 +60,7 @@ export const DIKTYO_PUBLIC = Object.freeze({
   'public/sxedia-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/kataskevi-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/statika-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
+  'public/syzitisi-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/xiliosta-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/v3/dokimi.js': { logos: 'η σελίδα δοκιμής του v3: ευρετήριο και GLB του μοντέλου από τοπικό server', kliseis: 2 },
 });
