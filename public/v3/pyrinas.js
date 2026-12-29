@@ -62,6 +62,7 @@ import { koufomata3d } from './koufomata3d.js';
 import { kleidiKonta } from './kleidia_montelou.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { adiafaneiaFyllou, fyllaYlikou, offsetFyllou } from './fylla_yalopinaka.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { meYfi, valeMikos, yfiYlikou } from './yfes_ylikon.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
@@ -285,12 +286,12 @@ export function dimiourgia(canvas, r = {}) {
 
   /** Υλικό με την κατάσταση των στοιχείων και τα στοιχεία του πλέγματος: ίδια για τον όροφο και για ό,τι έρχεται μετά (koufomata3d.js). */
   ctx.valeYliko = (o, id, kat) => {
-    const e = o.material.userData || {}, tzami = !!e.tzami;
-    const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko, e.layer) }), kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+    const e = o.material.userData || {}, tzami = !!e.tzami, fylla = fyllaYlikou(e);
+    const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? adiafaneiaFyllou(ADIAFANEIA_TZAMIOU, fylla) : 1, depthWrite: !tzami, ...offsetFyllou(offsetStrosis(e.yliko, e.layer), fylla) }), kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
     m.userData = e;
     o.material.dispose();
     o.material = m;
-    o.userData = { ly: e.layer, tzami, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: elafryEpipedo(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+    o.userData = { ly: e.layer, tzami, fylla, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: elafryEpipedo(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
     o.userData.yfi = tzami ? null : yfiYlikou(e.yliko, r.yfesYlikon ?? idx.yfes_ylikon);
     if (o.userData.yfi) { valeMikos(o); meYfi(m, ctx.yfes.skiasi); }
     valeEvretirio(o, evretiriou);   // 3D-ΕΛΑΦ-02: η ακτίνα δοκιμάζει μόνο τα στοιχεία που περνά το κουτί τους

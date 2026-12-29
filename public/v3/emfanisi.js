@@ -13,6 +13,7 @@ import { idioPlegma } from './rolo_parametriko.js';
 import { ekdosiKinisis, ekdosiOrofou } from './arthroseis.js';
 import { realistiki } from './realistiki.js';
 import { ADIAFANEIA_TZAMIOU } from './stathera_ylikou.js';
+import { adiafaneiaFyllou } from './fylla_yalopinaka.js';
 import { SKIA_GRAMMIS, systimataPlegmaton } from './xroma_systimatos.js';
 
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
@@ -232,10 +233,10 @@ export function emfanisi(ctx) {
     for (const r of ctx.FL.values()) {
       if (!r.kat) continue;
       for (const o of r.meshes) {
-        const tzami = o.userData.tzami;
+        const { tzami, fylla } = o.userData;
         o.material.visible = !(syrma && r.akmes);   // όχι o.visible: το κλικ βρίσκει τα στοιχεία και στο συρματόπλεγμα
-        if (diafanes) diafaneia(o.material, true, tzami ? XRAY.tzami : XRAY.epifaneia, false, true);
-        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, styl ? styl.tzami.adiafaneia : ADIAFANEIA_TZAMIOU, false);
+        if (diafanes) diafaneia(o.material, true, tzami ? adiafaneiaFyllou(XRAY.tzami, fylla) : XRAY.epifaneia, false, true);
+        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, adiafaneiaFyllou(styl ? styl.tzami.adiafaneia : ADIAFANEIA_TZAMIOU, fylla), false);
         else diafaneia(o.material, false, 1, true);
       }
       if (r.akmes) { r.akmes.visible = meAkmes; r.akmes.material.color.copy(akmiXroma); r.akmes.material.opacity = diafanes ? XRAY.akmi : styl ? styl.akmes.adiafaneia : 1; }

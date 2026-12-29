@@ -39,7 +39,8 @@ export function glb(stoixeia, ylika = YLIKA, { kvantismeno = false } = {}) {
   };
   ylika.forEach((_, y) => {
     const s = [], f = [], d = [];
-    stoixeia.forEach((o, id) => {
+    // meri: κι άλλα κουτιά του ίδιου στοιχείου, με δικό τους υλικό (υαλοπίνακας με πολλά τζάμια και αποστάτη)
+    stoixeia.flatMap((o, id) => [o, ...(o.meri ?? [])].map(k => [k, id])).forEach(([o, id]) => {
       if (o.y !== y) return;
       const k = kouti(o.bb), i0 = s.length, kd = o.xorisKato ? [...k.d.slice(0, 18), ...k.d.slice(24)] : k.d, dd = o.anapodo ? kd.map((_, j) => kd[j - (j % 3) + [0, 2, 1][j % 3]]) : kd;   // a,b,c → a,c,b
       s.push(...k.s); f.push(...k.s.map(() => id)); d.push(...dd.map(i => i + i0));
@@ -55,7 +56,7 @@ export function glb(stoixeia, ylika = YLIKA, { kvantismeno = false } = {}) {
       indices: vale(new Uint32Array(d), { componentType: 5125, count: d.length, type: 'SCALAR' }), material: y,
     });
   });
-  const features = stoixeia.map(({ bb, y, anapodo, xorisKato, ...o }) => ({ ...o, bb, ly: ylika[y].layer, gid: o.gid ?? o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
+  const features = stoixeia.map(({ bb, y, anapodo, xorisKato, meri: _, ...o }) => ({ ...o, bb, ly: ylika[y].layer, gid: o.gid ?? o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
   const json = Buffer.from(JSON.stringify({
     asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, ...(kvantismeno ? { translation: kentro, scale: [klimaka, klimaka, klimaka] } : {}) }], ...(kvantismeno ? { extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'] } : {}), meshes: [{ primitives, extras: { features } }],
     materials: ylika.map(e => ({ extras: e })), accessors, bufferViews: views, buffers: [{ byteLength: thesi }],
