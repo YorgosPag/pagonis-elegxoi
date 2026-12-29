@@ -12,8 +12,13 @@ const { antikatastasi } = await import('../../public/v3/antikatastasi.js');
 const { oratoiTora } = await import('../../public/v3/oratoi_orofoi.js');
 const { egkyraSynoda } = await import('../../public/v3/synodeutika.js');
 const { kartaPaketou } = await import('../../public/v3/idiotites_paketou.js');
-const { perigrafiAllagis, proxeiro3d } = await import('../../public/v3/proxeiro_3d.js');
+const { ARXIKA_XROMATA_ALLAGON, perigrafiAllagis, proxeiro3d } = await import('../../public/v3/proxeiro_3d.js');
+const { proxeiroTainia } = await import('../../public/v3/proxeiro_tainia.js');
 const { xromataPaketou } = await import('../../public/v3/proxeiro_opsi.js');
+const { simeiaPaketou } = await import('../../public/v3/simeia_paketou.js');
+const { perigrammaSimeiou } = await import('../../public/v3/proxeiro_simeia.js');
+const { XROMATA_ALLAGON } = await import('../../public/v3/xromata_allagon.js');
+const { XROMATA_SIMEIOU } = await import('../../public/v3/xromata_simeiou.js');
 const { xromataOpseon } = await import('../../public/v3/xromata_opseon.js');
 const { meProxeiro } = await import('../../public/proxeiro_piges.js');
 
@@ -76,9 +81,9 @@ const FEATS = {
   prox_K1_1: () => [{ gid: 'n', ly: 'Τ' }, { gid: 'c', ly: 'Τ' }, { gid: 'm', ly: 'Τ' }],
 };
 /** Ο πυρήνας με τα πραγματικά modules ορατότητας, χωρίς σκηνή. */
-async function neo(p = piges()) {
+async function neo(p = piges(), r = {}) {
   const idx = await p.index(), SEIRA = idx.orofoi.map(o => o.id);
-  const ctx = { idx, r: {}, SEIRA, FL: new Map(), orofos: '1', leitourgia: 'one', mazi: [], anaFortosi: [], zitaSxediasi() {}, ev: { emit() {} }, synoda: egkyraSynoda(idx.synoda, SEIRA) };
+  const ctx = { idx, r, SEIRA, FL: new Map(), orofos: '1', leitourgia: 'one', mazi: [], anaFortosi: [], zitaSxediasi() {}, ev: { emit() {} }, synoda: egkyraSynoda(idx.synoda, SEIRA) };
   Object.assign(ctx, oratoiTora(ctx, SEIRA));
   ctx.antikatastasi = antikatastasi(ctx);
   ctx.oratotita = oratotita(ctx);
@@ -136,7 +141,7 @@ test('απομόνωση: ο όροφος έχει μαζί το κομμάτι 
 });
 
 test('χρώματα: νέο, έφυγε, άλλαξε· κάτω από τον κανόνα του χρήστη, πάνω από τα χρώματα όψεων· σβήνουν', async () => {
-  const t = await neo();
+  const t = await neo(piges(), { xromataAllagon: true });
   await t.fortose('0'); await t.fortose('1'); await t.fortose('prox_K1_1');
   assert.deepEqual([t.xroma('prox_K1_1'), t.xroma('0'), t.xroma('1')], [[33, 35, 35], [34, 0, 35], [35, 0, 35, 34]]);
   const { kat } = t.ctx.FL.get('1');
@@ -179,7 +184,7 @@ test('χωρίς χρώματα αλλαγών: το νέο παίρνει το 
 
 test('τα χρώματα όψης μπαίνουν στο πρόχειρο με όποια σειρά κι αν έρθουν, και φαίνονται όταν σβήσουν οι αλλαγές', async () => {
   for (const seira of [['1', 'prox_K1_1'], ['prox_K1_1', '1']]) {
-    const t = await neo(), json = JSON.stringify({ sxima: 'xromata_opseon/1', montelo: [A, B], xromata: [{ id: 't', onoma: 'Τ', xroma: '#112233' }, { id: 'g', onoma: 'Γ', xroma: '#445566' }], orofoi: { 0: { m: 1 }, 1: { c: 0, b: 0, k: 0, b2: 0 } } });
+    const t = await neo(piges(), { xromataAllagon: true }), json = JSON.stringify({ sxima: 'xromata_opseon/1', montelo: [A, B], xromata: [{ id: 't', onoma: 'Τ', xroma: '#112233' }, { id: 'g', onoma: 'Γ', xroma: '#445566' }], orofoi: { 0: { m: 1 }, 1: { c: 0, b: 0, k: 0, b2: 0 } } });
     Object.assign(t.ctx, { xromatismos: 'yliko', proSxediasi: [] });
     t.ctx.idx.xromata_opseon = { sha256: sha(json) }; t.ctx.r.fortosi = async () => ({ json });
     const x = xromataOpseon(t.ctx);
@@ -199,11 +204,11 @@ test('shader: τα χρώματα αλλαγών φαίνονται και στ�
   assert.match(sh.fragmentShader, /uXarti\.w < 0\.5 && v3vasi <= 16\) diffuseColor\.rgb = uVasi/);
   assert.match(sh.fragmentShader, /if \(v3vasi > 16\) diffuseColor\.rgb = uAllages\[v3vasi - 17\]/);
   assert.match(sh.fragmentShader, /if \(v3vasi <= 16 && uXarti\.w > 0\.5 && uXarti\.w < 1\.5/);
-  assert.equal(sh.uniforms.uAllages.value.length, 3);
+  assert.equal(sh.uniforms.uAllages.value.length, 4);
 });
 
 test('κομμάτι που δεν ήρθε κλείνει όλο το πρόχειρο: μένει η εγκεκριμένη έκδοση', async () => {
-  const t = await neo();
+  const t = await neo(piges(), { xromataAllagon: true });
   await t.fortose('1');
   await t.ctx.proxeiro.apetyxe();
   assert.equal(t.kryfa('1'), '0000');
@@ -226,7 +231,121 @@ test('χωρίς πρόχειρο στη βάση ο προβολέας μένε
   assert.equal(t.ctx.kleistaPaketa, undefined);
 });
 
+test('τα χρώματα αλλαγών είναι σβηστά στο άνοιγμα: κανένα στοιχείο δεν βάφεται, και το κουμπί τα ανάβει και τα σβήνει', async () => {
+  assert.equal(ARXIKA_XROMATA_ALLAGON, false);
+  const t = await neo(), tora = () => ['prox_K1_1', '0', '1'].map(t.xroma), sbista = [[0, 0, 0], [0, 0, 0], [0, 0, 0, 0]];
+  for (const id of ['0', '1', 'prox_K1_1']) await t.fortose(id);
+  assert.deepEqual([t.api.xromata(), t.api.katastasi().xromata, tora()], [false, false, sbista], 'χωρίς θέση αλλαγής: ούτε χρώμα ούτε σκούρες ακμές');
+  await t.api.prin(true);
+  assert.deepEqual(tora(), sbista, 'ούτε κόκκινα στο «Πριν»');
+  await t.api.prin(false);
+  t.api.xromata(true);
+  assert.deepEqual(tora(), [[33, 35, 35], [34, 0, 35], [35, 0, 35, 34]]);
+  t.api.xromata(false);
+  assert.deepEqual(tora(), sbista);
+});
+
+test('τα χρώματα στο άνοιγμα είναι παράμετρος: της σελίδας, αλλιώς του ευρετηρίου του έργου, αλλιώς η προεπιλογή', async () => {
+  const me = (r, x) => neo(piges({ index: { ...INDEX(), ...(x !== undefined && { xromata_allagon: x }) } }), r).then(t => t.api.xromata());
+  assert.deepEqual([await me({}, true), await me({ xromataAllagon: false }, true), await me({ xromataAllagon: true }), await me({}, 'ναι')], [true, false, true, false]);
+});
+
+/** Όσο DOM χρειάζεται η ταινία. */
+function psevdoDom() {
+  const neo = tag => ({ tag, style: {}, paidia: [], idiotites: {}, akoei: {}, _t: '', ownerDocument: { createElement: neo },
+    set textContent(v) { this._t = String(v); this.paidia = []; }, get textContent() { return this._t + this.paidia.map(p => (typeof p === 'string' ? p : p.style.display === 'none' ? '' : p.textContent)).join(''); },
+    append(...x) { this.paidia.push(...x); }, setAttribute(k, v) { this.idiotites[k] = v; }, addEventListener(k, f) { this.akoei[k] = f; }, remove() {} });
+  return neo('div');
+}
+test('ταινία με σβηστά χρώματα: τα πλήθη και η προειδοποίηση μένουν, το κουμπί λέει «σβηστά», το υπόμνημα των χρωμάτων φαίνεται μόνο αναμμένο', () => {
+  let xromata = false;
+  const api = { prin() {}, xromata(on) { if (on !== undefined) { xromata = on; t.grapse(); } return xromata; }, katastasi: () => ({ prin: false, xromata, apetyxe: false, ora: null, synopsi: { nea: 1, allaxan: 3, efygan: 2 }, simeia: true }) };
+  const t = proxeiroTainia(psevdoDom(), api), ola = (x, l = []) => { if (x.style?.display !== 'none') { l.push(x); x.paidia?.forEach(p => ola(p, l)); } return l; };
+  const koumpi = ola(t.stoixeio).find(x => x.tag === 'button' && x.textContent.startsWith('Χρώματα αλλαγών')), deigmata = () => ola(t.stoixeio).filter(x => x.style?.background?.startsWith('#')).length;
+  const elegxos = (on, keimeno) => {
+    assert.match(t.stoixeio.textContent, /Πρόχειρο.*1 νέα.*2 έφυγαν.*3 άλλαξαν.*προηγούμενης έκδοσης/);
+    assert.deepEqual([koumpi.idiotites['aria-pressed'], koumpi.textContent.endsWith(keimeno), /εδώ άλλαξε/.test(t.stoixeio.textContent), deigmata() > 0], [String(on), true, on, on]);
+  };
+  elegxos(false, 'σβηστά');
+  koumpi.akoei.click(); elegxos(true, 'ανοιχτά');
+  koumpi.akoei.click(); elegxos(false, 'σβηστά');
+});
+
 test('σελίδα που δεν ζητά πρόχειρο είναι αδρανής', () => {
   const ctx = { idx: {}, anaFortosi: [] }, x = proxeiro3d(ctx);
   assert.deepEqual([x.api, x.einai('1'), x.kryfa({}), ctx.anaFortosi.length], [null, false, [], 0]);
+});
+
+const TRIGONO = [0, 0, 0, 10000, 0, 0, 0, 10000, 0], TETRAGONO = [0, 0, 0, 10000, 0, 0, 10000, 10000, 0, 0, 0, 0, 10000, 10000, 0, 0, 10000, 0];
+/** Το ίδιο πρόχειρο με σημεία αλλαγής: «c» μικρή αλλαγή, «m» ό,τι δοθεί, «n» νέο. */
+const meSimeia = m => { const k = PAKETO.ktiria[0]; return piges({ paketo: { ktiria: [{ ...k, monada_simeiou: 0.0001, stoixeia: { ...k.stoixeia, c: { ...k.stoixeia.c, simeio: { neo: TETRAGONO, efyge: TRIGONO } }, m } }] } }); };
+
+test('δύο τόνοι: μικρή αλλαγή = απαλό στοιχείο με σημείο· μετακίνηση = όλο έντονο· μόνο ιδιότητες = απαλό, και το λέει η κάρτα', async () => {
+  const m = { kat: 'allaxe', sto_glb: true };
+  for (const [ti, x, xroma, keimeno] of [
+    ['μετακίνηση', { ...m, eidi: ['geometria'], simeio: 'olo' }, 35, /Άλλαξε ή μετακινήθηκε σχεδόν ολόκληρο/],
+    ['μόνο ιδιότητες', { ...m, eidi: ['idiotites'] }, 36, /\(ιδιότητες\)\. Το σχήμα του δεν άλλαξε/],
+    ['κάτω από την ανοχή', { ...m, eidi: ['geometria'], simeio: {} }, 36, /ελάχιστα/],
+    ['σχήμα χωρίς σημείο', { ...m, eidi: ['geometria'] }, 35, /σχεδόν ολόκληρο/],
+  ]) {
+    const t = await neo(meSimeia(x), { xromataAllagon: true });
+    await t.fortose('1'); await t.fortose('prox_K1_1');
+    const f = t.ctx.FL.get('prox_K1_1').feats;
+    assert.deepEqual(t.xroma('prox_K1_1'), [33, 36, xroma], ti);
+    assert.match(f[2].idiotites.perigrafi, keimeno, ti);
+    assert.match(f[1].idiotites.perigrafi, /Το σημείο φαίνεται με τα «Χρώματα αλλαγών»/);
+    assert.equal(t.api.katastasi().simeia, true);
+  }
+});
+
+test('πακέτο χωρίς σημεία: ένας τόνος, όπως πριν', async () => {
+  const t = await neo(piges(), { xromataAllagon: true });
+  await t.fortose('1'); await t.fortose('prox_K1_1');
+  assert.deepEqual(t.xroma('prox_K1_1'), [33, 35, 35]);
+  assert.equal(t.api.katastasi().simeia, false);
+  assert.doesNotMatch(t.ctx.FL.get('prox_K1_1').feats[1].idiotites.perigrafi, /σημείο|σχήμα/);
+});
+
+test('σημεία του πακέτου: μέτρα, κτίριο χωρίς σημεία δίπλα σε κτίριο με σημεία, χαλασμένη λίστα', () => {
+  const s = (g, x) => ({ [g]: { kat: 'allaxe', eidi: ['geometria'], ...x } });
+  const x = simeiaPaketou([{ monada_simeiou: 0.0001, stoixeia: { ...s('a', { simeio: { neo: TRIGONO } }), ...s('b', { simeio: { neo: [1, 2] } }), n: { kat: 'neo' } } }, { stoixeia: s('p') }]);
+  assert.deepEqual([...x.get('a').neo], [0, 0, 0, 1, 0, 0, 0, 1, 0]);
+  assert.deepEqual([x.get('a').efyge, x.get('b').neo, x.get('p'), x.has('n')], [null, null, 'olo', false]);
+  assert.equal(simeiaPaketou([{ stoixeia: s('p') }]), null);
+});
+
+test('περίγραμμα σημείου: μόνο οι ακμές στο όριο, όχι η διαγώνιος', () => {
+  assert.equal(perigrammaSimeiou(Float32Array.from(TETRAGONO, v => v / 1e4)).length, 4 * 6);
+});
+
+test('το σημείο ακολουθεί το στοιχείο του και το κουμπί χρωμάτων· στην εγκεκριμένη έκδοση μόνο ό,τι έφυγε', async () => {
+  const t = await neo(meSimeia({ kat: 'allaxe', sto_glb: true, eidi: ['idiotites'] }));
+  t.ctx.xromaEpilogis = { value: new THREE.Color() };
+  const vale = id => {
+    const f = typeof FEATS[id] === 'function' ? FEATS[id]() : FEATS[id], r = { id, feats: f, kat: new KatastasiStoixeion(f.length), group: new THREE.Group(), meshes: [] };
+    t.ctx.FL.set(id, r); t.ctx.anaFortosi.forEach(g => g(r)); return r;
+  };
+  const n = vale('prox_K1_1'), p = vale('1'), [on] = n.group.children, [op] = p.group.children;
+  assert.deepEqual([on.visible, op.visible], [false, false], 'σβηστά στο άνοιγμα: ούτε σημεία ούτε κομμάτια που έφυγαν');
+  assert.deepEqual([on.children.length, op.children.length], [4, 2], 'επιφάνεια και περίγραμμα, για νέο και για ό,τι έφυγε');
+  assert.deepEqual([on.children[0].geometry.getAttribute('position').count, [...new Set(on.children[0].geometry.getAttribute('fid').array)]], [6, [1]]);
+  assert.deepEqual([on.children[0], on.children[2], op.children[0]].map(o => o.material.transparent), [false, true, true]);
+  const sh = { uniforms: {}, vertexShader: '#include <begin_vertex>\n#include <project_vertex>', fragmentShader: 'void main() {\n#include <color_fragment>' };
+  on.children[1].material.onBeforeCompile(sh);
+  assert.equal(sh.uniforms.uKat, n.kat.uniforms.uKat, 'κρυφό στοιχείο, κρυφό σημείο');
+  assert.match(sh.fragmentShader, /v3kat\.r > 0\.5[^\n]*discard/);
+  t.api.xromata(true); assert.deepEqual([on.visible, op.visible], [true, true]);
+  t.api.xromata(false); assert.deepEqual([on.visible, op.visible], [false, false]);
+  t.ctx.proxeiro.katastrofi();
+  assert.deepEqual([n.group.children.length, p.group.children.length], [0, 0]);
+});
+
+test('αλλαγμένο μπροστά σε αλλαγμένο: οι ακμές του προχείρου γίνονται σκούρες, και ξεχωρίζουν από κάθε χρώμα αλλαγής', () => {
+  const y = meKatastasi(new THREE.LineBasicMaterial(), new KatastasiStoixeion(1), { value: new THREE.Color() }, { uPx: { value: 1 } });
+  const sh = { uniforms: {}, vertexShader: '#include <begin_vertex>\n#include <project_vertex>', fragmentShader: 'void main() {\n#include <color_fragment>' };
+  y.onBeforeCompile(sh);
+  assert.match(sh.fragmentShader, /if \(v3vasi > 16\) diffuseColor = vec4\(uPerigramma/);
+  const fos = x => { const c = new THREE.Color(x); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; }, adithesi = (a, b) => (Math.max(fos(a), fos(b)) + 0.05) / (Math.min(fos(a), fos(b)) + 0.05);
+  for (const x of XROMATA_ALLAGON) assert.ok(adithesi(x, XROMATA_SIMEIOU.perigramma) >= 3, `${x} (WCAG 1.4.11)`);
+  assert.ok(adithesi(XROMATA_SIMEIOU.stoixeio, XROMATA_SIMEIOU.neo) > 1.2, 'οι δύο τόνοι διαφέρουν και στη φωτεινότητα');
 });

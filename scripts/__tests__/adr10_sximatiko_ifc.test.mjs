@@ -17,6 +17,7 @@ const xorisSxolia = k => k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\
 
 /** Κατάλογος {module: λόγος}. Ο λόγος αρχίζει με μία από τις κατηγορίες της KATIGORIES. */
 const GEOMETRIA = Object.freeze({
+  'proxeiro_simeia.js': 'IFC: το σημείο της αλλαγής ενός στοιχείου, από τα τρίγωνα του πακέτου αλλαγών',
   'emfanisi.js': 'IFC: ακμές των πλεγμάτων του GLB',
   'fantasmata.js': 'IFC: ακμές των ορόφων από πάνω, από το GLB τους',
   'gemisma.js': 'IFC: γέμισμα της τομής των πλεγμάτων του GLB',

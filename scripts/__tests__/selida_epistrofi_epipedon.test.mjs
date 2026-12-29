@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PROEPILOGI } from '../../public/proepilogi.js';
-import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
+import { anoixeSelida, iremia3D, vresChromium } from './selida_chromium.mjs';
 import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
@@ -38,10 +38,13 @@ const VOITHOI = `
     return 400 * n / x.length; };`;
 const IDIA = 0.05;   // %: περιθώριο για εξομάλυνση ακμών
 
-test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρίζει ίδια, χωρίς όγκους χώρων που δεν φαίνονταν', EPILOGES, async () => {
+test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρίζει ίδια, χωρίς όγκους χώρων που δεν φαίνονταν', EPILOGES, async t => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: vasiMeXorous(), query: '?provoli=3d', allagi });
+  // Οι ακμές έρχονται από worker, χωρίς καρέ ως τότε: η πρώτη εικόνα χωρίς ακμές θα διέφερε από όλες τις επόμενες. Άρα σύγκριση μόνο σε εικόνα που ηρέμησε.
   const kare = async onoma => {
-    await s.trexe(`await new Promise(r => setTimeout(r, 700)); await __krata('${onoma}');`);   // και όσο θα έπαιρνε στο GLB των χώρων να φανεί
+    await s.trexe(`await new Promise(r => setTimeout(r, 700)); await __v3.omalaEtoima();`);   // και όσο θα έπαιρνε στο GLB των χώρων να φανεί
+    await iremia3D(s);
+    await s.trexe(`await __krata('${onoma}');`);
     if (EIKONA) writeFileSync(`${EIKONA}_${onoma}.png`, await s.eikona());
   };
   const pata = sel => s.trexe(`const b = document.querySelector('#v3layers ${sel}'); if (!b || b.disabled) throw new Error('λείπει ή ανενεργό: ${sel}'); b.click();`);
@@ -52,6 +55,11 @@ test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρ
     await s.trexe(`${VOITHOI} __v3.kamera.orise({ provoli: 'prooptiki', thesi: [6, 9, 16], stoxos: [0, 3, -4] }, false);`);
     await kare('arxi');
     const stinArxi = await xoroi();
+    await s.trexe(`const a = [...__v3.eswteriko.FL.values()].map(r => r.akmes).filter(Boolean), o = a.map(x => x.visible);
+      if (!a.length) throw new Error('η εικόνα πάρθηκε χωρίς ακμές'); a.forEach(x => { x.visible = false; }); await __krata('xoris_akmes'); a.forEach((x, i) => { x.visible = o[i]; });`);
+    t.diagnostic(`οι ακμές είναι ${await diafora('arxi', 'xoris_akmes')} % της εικόνας`);
+    await kare('arxi_2');
+    assert.equal(await diafora('arxi', 'arxi_2'), 0, 'χωρίς καμία ενέργεια η εικόνα μένει ίδια');
 
     // κάθε ομάδα με στοιχεία: άλλες απομονώνουν στοιχεία και άλλες ολόκληρα επίπεδα
     const omades = await s.trexe(`return [...document.querySelectorAll('#v3layers [data-mono-omada]')].filter(b => !b.disabled && b.dataset.monoOmada !== 'X').map(b => b.dataset.monoOmada);`);
