@@ -26,6 +26,7 @@
 //   · Tab μόνο με τον δείκτη πάνω στο 3D ή την εστίαση στον καμβά, ποτέ μέσα σε πεδίο κειμένου ή στο δέντρο.
 // 3D-ΔΕΝΤΡΟ-02: Ctrl+H = «Κρύψε» την επιλογή (Navisworks), με τον δείκτη στο 3D ή την εστίαση στο 3D / στο δέντρο·
 //   «Πολλαπλή επιλογή» (api.pollapli) για την αφή, όπου δεν υπάρχει Ctrl: κάθε άγγιγμα βάζει / βγάζει.
+import { kleidiMono } from './istoriko_oratotitas.js';
 import * as THREE from 'three';
 import {
   kyklosEpilogis, monadika, katopsiSe3d, tridiastatoSeKatopsi, kleidi, apoKleidi, analysiEpilogis, egkyriAnalysi,
@@ -244,11 +245,19 @@ export function epilogi(ctx) {
   // απομόνωση: την κατάσταση την κρατά το oratotita.js (η ίδια με τα κουτάκια του δέντρου)
   const deixeOla = () => ctx.oratotita.vale({}, true);
   const epilegmena = () => synolo.map(apoKleidi);
+  const stoxosMono = () => (synolo.length > 1 ? epilegmena() : { orofos: trexousa.orofos, id: trexousa.id });
   function monoAuto() {
     if (!trexousa) return false;
-    ctx.oratotita.monoAuto(synolo.length > 1 ? epilegmena() : trexousa);
+    ctx.oratotita.monoAuto(stoxosMono());
     return true;
   }
+  /** Κουμπί «Μόνο αυτό»: δεύτερο πάτημα στην ίδια επιλογή = «Πίσω». */
+  function monoEnallagi() {
+    if (!trexousa) return false;
+    ctx.oratotita.monoEnallagi(stoxosMono());
+    return true;
+  }
+  const monoEnergo = () => !!trexousa && ctx.oratotita.istoriko().mono === kleidiMono(stoxosMono());
   function krypse() {
     if (!trexousa) return false;
     ctx.oratotita.vale(synolo.length > 1 ? epilegmena() : { ...trexousa }, false);   // ο ακροατής παρακάτω καθαρίζει την επιλογή
@@ -448,7 +457,7 @@ export function epilogi(ctx) {
       stoSimeio(x, y) { const h = ctx.aktina(ctx.ndc(x, y), null, null, { xena: true })[0]; return h ? { orofos: h.orofos, id: h.id } : null; },
       katharise: () => { kyklos = null; return epilexe(null, null, { apo: 'api' }); },   // μετά το Escape το κλικ ξεκινά πάλι από το μπροστινό
       trexousa: () => (trexousa ? plirofories(trexousa.orofos, trexousa.id) : null),
-      monoAuto, krypse, deixeOla, deixeKryfo,
+      monoAuto, monoEnallagi, monoEnergo, krypse, deixeOla, deixeKryfo,
       /** Το επιλεγμένο που κρύφτηκε ({orofos, id}) ή null. */
       kryfike: () => (kryfike ? { ...kryfike } : null),
       estiasi: estiasiEpilogis,

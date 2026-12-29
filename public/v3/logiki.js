@@ -460,11 +460,21 @@ export function rolosStrosis(yliko) {
  */
 export const OFFSET_KLISIS = 0;
 /** polygonOffset (factor, units) ανά ρόλο: όλα λίγο πίσω από τις ακμές (θετικά units), η βάση πιο πίσω, το φινίρισμα πιο μπροστά. */
-export const OFFSET_ROLOU = Object.freeze({ vasi: [OFFSET_KLISIS, 3], monosi: [OFFSET_KLISIS, 2], finirisma: [OFFSET_KLISIS, 1] });
+export const OFFSET_ROLOU = Object.freeze({
+  vasi: [OFFSET_KLISIS, 3], monosi: [OFFSET_KLISIS, 2], finirisma: [OFFSET_KLISIS, 1],
+  epixosi: [OFFSET_KLISIS, 6], ekskafi: [OFFSET_KLISIS, 9], fysiko: [OFFSET_KLISIS, 12],
+});
+/**
+ * Χωματουργικά: όγκοι με το ίδιο υλικό και κοινές όψεις (η εκσκαφή αρχίζει ακριβώς πάνω στο φυσικό έδαφος, η επίχωση γεμίζει την
+ * εκσκαφή). Με ίδια units τρεμόπαιζαν. Σειρά από μπροστά: επίχωση, εκσκαφή, φυσικό έδαφος. Τα δίνει το επίπεδο, όχι το υλικό.
+ * Απόσταση 3 units: με 1 έμεναν κηλίδες στα μεγάλα λοξά τρίγωνα του εδάφους, με 3 καμία (δοκιμή σε όλο το οικόπεδο).
+ */
+const ROLOI_XOMATOS = [['ΕΠΙΧΩΣΗ_', 'epixosi'], ['ΕΚΣΚΑΦΗ_', 'ekskafi'], ['ΕΔΑΦΟΣ_ΦΥΣΙΚΟ', 'fysiko']];
 
-/** Οι ρυθμίσεις polygonOffset ενός υλικού three.js για το υλικό του IFC. */
-export function offsetStrosis(yliko) {
-  const [polygonOffsetFactor, polygonOffsetUnits] = OFFSET_ROLOU[rolosStrosis(yliko)];
+/** Οι ρυθμίσεις polygonOffset ενός υλικού three.js για το υλικό και το επίπεδο του IFC. */
+export function offsetStrosis(yliko, epipedo = '') {
+  const xoma = ROLOI_XOMATOS.find(([p]) => String(epipedo).startsWith(p))?.[1];
+  const [polygonOffsetFactor, polygonOffsetUnits] = OFFSET_ROLOU[xoma ?? rolosStrosis(yliko)];
   return { polygonOffset: true, polygonOffsetFactor, polygonOffsetUnits };
 }
 
