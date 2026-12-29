@@ -43,7 +43,6 @@ export const GNOSTES = [
   { arxeio: 'public/v3/kanavos.js', onoma: 'prosthetoPlatos', timi: '14', logos: PROVOLI },
   { arxeio: 'public/v3/karfitses.js', onoma: 'ypsosPanoApoStoixeia', timi: '0.3', logos: GENIKI },
   { arxeio: 'public/v3/klimaka_katopsis.js', onoma: 'ypsos', timi: '6', logos: PROVOLI },
-  { arxeio: 'public/v3/logiki.js', onoma: 'elaxistoEmvadoOpsis', timi: '0.05', logos: GENIKI },
   { arxeio: 'public/v3/mesa.js', onoma: 'ypsosMatiou', timi: '1.7', logos: GENIKI },
   { arxeio: 'public/v3/mesa.js', onoma: 'paxosToixou', timi: '0.6', logos: GENIKI },
   { arxeio: 'public/v3/metakinisi3d.js', onoma: 'MIKOS_BELOUS_PX', timi: '70', logos: PROVOLI },

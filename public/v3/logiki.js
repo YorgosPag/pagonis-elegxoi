@@ -468,73 +468,6 @@ export function offsetStrosis(yliko) {
   return { polygonOffset: true, polygonOffsetFactor, polygonOffsetUnits };
 }
 
-// 3D-ΦΙΝ-01 (μέρος 2): φινίρισμα μόνο από κοντά. Κριτήριο = μέγεθος στην οθόνη (μ. ανά pixel στο σημείο), όπως το
-// «screen size» LOD των μεγάλων viewers: δουλεύει ίδια σε προοπτική και ορθογραφική και σε κάθε μέγεθος οθόνης. Με FOV 38° και
-// οθόνη ~900 px, 0,015 μ./px ≈ 20 μ. απόσταση και 0,025 μ./px ≈ 33 μ.· εκεί μια στρώση 2–3 εκ. πιάνει κάτω από 2 px.
-// Ανάμεσα στα δύο όρια η στρώση σβήνει σταδιακά (διάστικτη διαφάνεια, χωρίς ταξινόμηση), άρα χωρίς «πήδημα» στην εικόνα.
-export const LOD_FINIRISMATOS = Object.freeze({ apo: 0.015, eos: 0.025 });
-
-/** Πόσο φαίνεται μια στρώση φινιρίσματος (1 = πλήρως, 0 = καθόλου) σε σημείο με `mAnaPx` μέτρα ανά pixel. */
-export function oratotitaFinirismatos(mAnaPx, lod = LOD_FINIRISMATOS) {
-  if (!(mAnaPx > lod.apo)) return 1;
-  if (mAnaPx >= lod.eos) return 0;
-  const x = (mAnaPx - lod.apo) / (lod.eos - lod.apo);
-  return 1 - x * x * (3 - 2 * x);   // ίδιο με το smoothstep του shader
-}
-
-/** Για την ακτίνα επιλογής: η στρώση «υπάρχει» όσο φαίνεται τουλάχιστον μισή (το μέσο της διάστικτης μετάβασης). */
-export const finirismaOrato = (mAnaPx, lod = LOD_FINIRISMATOS) => oratotitaFinirismatos(mAnaPx, lod) >= 0.5;
-
-// 3D-ΦΙΝ-01: δίχτυ ασφαλείας του «φινίρισμα μόνο από κοντά». Ένα φινίρισμα σβήνει από μακριά ΜΟΝΟ αν από κάτω/πίσω του
-// υπάρχει βασικό στοιχείο (αλλιώς είναι το μόνο που ορίζει την επιφάνεια, π.χ. μπαλκόνι χωρίς πλάκα, και μένει πάντα ορατό).
-/**
- * Προεπιλογές της κάλυψης φινιρίσματος (σχεδιαστικές τιμές): epikalypsi / apostasi όπως στην kalymmenaFinirismata·
- * elaxistoEmvadoOpsis: κάτω από αυτό το εμβαδό (m²) μια όψη του φινιρίσματος δεν απαιτεί κάλυψη (ψιλά τρίγωνα στις άκρες).
- */
-export const PROEPILOGES_FINIRISMATOS = Object.freeze({ epikalypsi: 0.8, apostasi: 0.30, elaxistoEmvadoOpsis: 0.05 });
-const ELAXISTO_EMVADO_OPSIS = PROEPILOGES_FINIRISMATOS.elaxistoEmvadoOpsis;
-export const KALYPSI_FINIRISMATOS = Object.freeze({ epikalypsi: PROEPILOGES_FINIRISMATOS.epikalypsi, apostasi: PROEPILOGES_FINIRISMATOS.apostasi });
-
-/**
- * Ποια στοιχεία-φινίρισμα καλύπτονται από βάση. `stoixeia`: [{ id, bb: [x0,y0,z0,x1,y1,z1] σε μέτρα, vasi: έχει στρώση βάσης,
- * finirisma: έχει στρώση φινιρίσματος }]. Κάθετος άξονας του φινιρίσματος = ο λεπτότερος του κουτιού· καλύπτεται όταν (α) το ίδιο
- * στοιχείο έχει στρώση βάσης (π.χ. τοίχος με σοβά) ή (β) άλλο στοιχείο με βάση καλύπτει ≥ `epikalypsi` της επιφάνειάς του στην
- * προβολή κατά τον κάθετο άξονα και απέχει κατά τον άξονα αυτόν ≤ `apostasi` μ. Υπολογίζεται μία φορά στη φόρτωση.
- * Επιστρέφει Set με τα id που επιτρέπεται να σβήνουν από μακριά.
- */
-export function kalymmenaFinirismata(stoixeia, { epikalypsi, apostasi, elaxistoEmvadoOpsis = ELAXISTO_EMVADO_OPSIS } = KALYPSI_FINIRISMATOS) {
-  const ok = b => Array.isArray(b) && b.length === 6 && b.every(Number.isFinite) && b[3] >= b[0] && b[4] >= b[1] && b[5] >= b[2];
-  const vaseis = stoixeia.filter(e => e.vasi && ok(e.bb));
-  const kalymmena = new Set();
-  for (const f of stoixeia) {
-    if (!f.finirisma || !ok(f.bb)) continue;
-    if (f.vasi) { kalymmena.add(f.id); continue; }
-    const mikos = [0, 1, 2].map(i => f.bb[i + 3] - f.bb[i]);
-    const n = mikos.indexOf(Math.min(...mikos)), a = (n + 1) % 3, b = (n + 2) % 3;
-    const emvado = mikos[a] * mikos[b];
-    // `ep` (προαιρετικό): εμβαδά όψεων [−x,+x,−y,+y,−z,+z] σε m². Με αυτό, το φινίρισμα καλύπτεται μόνο αν οι βάσεις έχουν
-    // όψη προς τις ίδιες δύο κατευθύνσεις του κάθετου άξονα. Η μέτρηση κρατά ΕΠΙΤΗΔΕΣ το πρόσημο της φοράς των τριγώνων:
-    // η ΠΛΑΚΑ_ΕΞΩΣΤΗ_2_04 έχει κάτω όψη στο y=2,85 αλλά με ανάποδη φορά (κάθετη +y), οπότε με FrontSide (τομές) κόβεται από
-    // κάτω· την ορατή κάτω όψη έχει μόνο το χρώμα ⇒ το χρώμα δεν πρέπει να σβήνει. Το εμβαδό είναι ανά στοιχείο (όχι τοπικό).
-    const apaitoun = f.ep ? [2 * n, 2 * n + 1].map(k => f.ep[k] >= elaxistoEmvadoOpsis ? epikalypsi * f.ep[k] : 0) : null;
-    const exoun = [0, 0];
-    let kalyptetai = false;
-    for (const v of vaseis) {
-      if (v.id === f.id) continue;
-      const ox = Math.min(f.bb[a + 3], v.bb[a + 3]) - Math.max(f.bb[a], v.bb[a]);
-      const oy = Math.min(f.bb[b + 3], v.bb[b + 3]) - Math.max(f.bb[b], v.bb[b]);
-      if (!(ox > 0 && oy > 0)) continue;
-      const keno = Math.max(0, f.bb[n] - v.bb[n + 3], v.bb[n] - f.bb[n + 3]);
-      if (!(keno <= apostasi && (emvado <= 0 || (ox * oy) / emvado >= epikalypsi))) continue;
-      if (!apaitoun) { kalyptetai = true; break; }
-      for (let j = 0; j < 2; j++) exoun[j] += v.ep ? v.ep[2 * n + j] : Infinity;   // βάση χωρίς στοιχεία όψεων = όπως πριν
-      if (exoun[0] >= apaitoun[0] && exoun[1] >= apaitoun[1]) { kalyptetai = true; break; }
-    }
-    if (kalyptetai) kalymmena.add(f.id);
-  }
-  return kalymmena;
-}
-
 // ΕΠΙΛ-01: φωτισμός στο πέρασμα και Tab (Revit). Το πολύ μία ακτίνα ανά PERASMA_MS όσο κινείται το ποντίκι.
 export const PERASMA_MS = 50;
 
@@ -661,25 +594,3 @@ export function piasmenoStinKatopsi(bb, rect, eidos, ypsosTomis = Infinity) {
 
 /** «3 επιλεγμένα» (μόνο όταν είναι πάνω από ένα). */
 export const plithosEpilogis = n => (n > 1 ? `${n} επιλεγμένα` : '');
-
-/**
- * Εμβαδά όψεων ανά στοιχείο: Map id → [−x,+x,−y,+y,−z,+z] σε m². Το εμβαδό κάθε τριγώνου προβάλλεται σε κάθε άξονα
- * (|n_i|/2, με το πρόσημο της φοράς του· κεκλιμένες όψεις μετρούν και στους δύο άξονες). Στο χώρο του κόσμου (`m` = matrixWorld.elements·
- * αν det(m)<0 η φορά αντιστρέφεται). Η φορά των τριγώνων μετρά: ανάποδη φορά = όψη προς την αντίθετη κατεύθυνση. `pos`/`fid`: attributes με getX/getY/getZ, `index`: {count,getX} ή null. Μία φορά στη φόρτωση.
- */
-export function emvadaOpseon(pos, fid, index, m, ana = new Map()) {
-  const nt = index ? index.count : pos.count;
-  const pr = (m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5])) < 0 ? -1 : 1;   // det(m)<0: καθρέφτης ⇒ αντίστροφη φορά
-  const w = k => { const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
-    return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; };
-  for (let t = 0; t + 2 < nt; t += 3) {
-    const ia = index ? index.getX(t) : t, A = w(ia), B = w(index ? index.getX(t + 1) : t + 1), C = w(index ? index.getX(t + 2) : t + 2);
-    const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    const ar = Math.hypot(...n) / 2; if (!(ar > 0)) continue;
-    const id = Math.round(fid.getX(ia)), e = ana.get(id) || [0, 0, 0, 0, 0, 0];
-    for (let i = 0; i < 3; i++) { const ni = n[i] * pr; if (ni !== 0) e[2 * i + (ni > 0 ? 1 : 0)] += Math.abs(ni) / 2; }
-    ana.set(id, e);
-  }
-  return ana;
-}

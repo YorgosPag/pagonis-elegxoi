@@ -4,7 +4,6 @@
 import { gidLista } from './logiki.js';
 import { dilosePaketo } from './mitroo_paketon.js';
 import { KANALI } from './ylika.js';
-import { kalymmenaMazi, valeKalypsi } from './kalypsi_finirismatos.js';
 import { xromataPaketou } from './proxeiro_opsi.js';
 
 /** Θέση στο χρώμα αλλαγής του shader (ylika.js, XROMATA_ALLAGON). */
@@ -56,13 +55,6 @@ function egkatastasi(ctx, p) {
       const s = gidLista(f?.gid).map(allagi).find(Boolean);
       rec.kat.valeAllagi(i, s && xromata && !apetyxe ? THESI[s.kat] ?? 0 : 0);
     });
-    if (paketa.has(rec.id)) kalypse(rec);
-  }
-  /** Το δάπεδο του προχείρου έχει συχνά την πλάκα του στον όροφο: χωρίς χρώματα αλλαγών σβήνει από μακριά όπως εκεί. Με χρώματα μένει, για να φαίνεται η αλλαγή. */
-  function kalypse(rec) {
-    if (!rec.kalypsi?.some(e => e.finirisma)) return;
-    const o = ctx.FL.get(orofosTou.get(rec.id)), menoun = xromata ? [] : (o?.kalypsi ?? []).filter(e => !gidLista(o.feats[e.id]?.gid).some(allagi));
-    valeKalypsi(rec, kalymmenaMazi(rec.kalypsi, menoun));
   }
   function fortosi(rec) {
     if (paketa.has(rec.id)) {
@@ -74,7 +66,6 @@ function egkatastasi(ctx, p) {
       dilosePaketo(rec.id, energo() ? rec.feats : []);
     }
     vapse(rec);
-    for (const p of ctx.FL.values()) if (p.kat && orofosTou.get(p.id) === rec.id) kalypse(p);   // ήρθε ο όροφος μετά το πρόχειρό του
   }
   ctx.anaFortosi.push(fortosi);
 

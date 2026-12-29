@@ -14,7 +14,6 @@
 //     όχι απόσταση σε μέτρα. Ξένη όψη έστω και 2 εκ. μπροστά από την ακμή, σε οποιαδήποτε γωνία, την κρύβει.
 // ΕΝΑ module για το 3D του κτιρίου και τη μελέτη (και οι δύο σελίδες φτιάχνουν τον viewer με το pyrinas.js).
 import * as THREE from 'three';
-import { LOD_FRAGMENT } from './ylika.js';
 
 /** Η στρώση (THREE.Layers) των πλεγμάτων που γράφουν στο ID buffer· η κανονική σχεδίαση βλέπει μόνο τη στρώση 0. */
 export const STROSI_ID = 30;
@@ -68,36 +67,27 @@ export const AKMES_ID_FRAGMENT = `
 \t\tif (!idDiko && texelFetch(uIdVathos, clamp(idP, ivec2(0), idMax), 0).r < 0.5 * vAkmiZw.x / vAkmiZw.y + 0.5 - ${g(ISOPALO_VATHOUS)}) discard;
 \t}`;
 
-// --- το πέρασμα ταυτότητας: όροφος + fid ανά pixel, με τα ίδια κρυφά, την ίδια τομή και το ίδιο LOD φινιρίσματος
+// --- το πέρασμα ταυτότητας: όροφος + fid ανά pixel, με τα ίδια κρυφά και την ίδια τομή
 const ID_VERTEX = `#include <common>
 #include <clipping_planes_pars_vertex>
 attribute float fid;
-attribute float aLodKal;
 uniform float uStathero;
 flat varying highp int vFid;
-varying float vLodW;
 void main() {
 #include <begin_vertex>
 #include <project_vertex>
 #include <clipping_planes_vertex>
 \tvFid = uStathero >= 0.0 ? int(uStathero + 0.5) : int(fid + 0.5);
-\tvLodW = gl_Position.w * aLodKal;
 }`;
 const idFragment = () => `#include <clipping_planes_pars_fragment>
 uniform highp sampler2D uKat;
 uniform int uKatW;
 uniform float uOrofos;
-uniform float uMeLod;
-uniform float uPx;
-uniform vec2 uLod;
 flat varying highp int vFid;
-varying float vLodW;
 void main() {
 #include <clipping_planes_fragment>
 \tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);
 \tif (v3kat.r > 0.5) discard;
-\tif (uMeLod > 0.5) {${LOD_FRAGMENT}
-\t}
 \tint k = vFid + 1;
 \tgl_FragColor = vec4(float(k & 255), float((k >> 8) & 255), float((k >> 16) & 255), uOrofos) / 255.0;
 }`;
@@ -109,7 +99,7 @@ export const ANOXI_APOTYPOMATOS = 1e-9;
 export const grafeiId = m => !!m && m.visible !== false && !m.transparent && m.depthWrite !== false && m.colorWrite !== false;
 
 /**
- * Το ID buffer του viewer. ctx: {FL, SEIRA, scene, camera, lod?: {uPx, uLod}}.
+ * Το ID buffer του viewer. ctx: {FL, SEIRA, scene, camera}.
  * Τα πλέγματα των ορόφων (rec.meshes) μπαίνουν μόνα τους· άλλα (κοντινά κουφώματα) δηλώνουν userData {orofos, idStathero}
  * και ενεργοποιούν τη στρώση STROSI_ID. Ομάδες άλλης πηγής (στρώσεις της μελέτης, pyrinas stroseis.vale) δηλώνονται με
  * xena(ομάδα): τα αδιαφανή πλέγματά τους γράφουν «ξένο στοιχείο» (όροφος 0), ώστε καμία ακμή του IFC να μην περνά μέσα τους.
@@ -119,10 +109,9 @@ export function idAkmon(ctx) {
   rt.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);   // DEPTH_COMPONENT24, όπως ο buffer βάθους του καμβά
   const energo = { value: 0 };
   const koina = { uIdTex: { value: rt.texture }, uIdVathos: { value: rt.depthTexture }, uIdEnergo: energo };
-  const lod = ctx.lod || { uPx: { value: 1 }, uLod: { value: new THREE.Vector2(1e9, 2e9) } };
   const yliko = new THREE.ShaderMaterial({
     vertexShader: ID_VERTEX, fragmentShader: idFragment(), clipping: true, side: THREE.DoubleSide,
-    uniforms: { uKat: { value: null }, uKatW: { value: 1 }, uOrofos: { value: 0 }, uStathero: { value: -1 }, uMeLod: { value: 0 }, uPx: lod.uPx, uLod: lod.uLod },
+    uniforms: { uKat: { value: null }, uKatW: { value: 1 }, uOrofos: { value: 0 }, uStathero: { value: -1 } },
   });
   const arithmos = id => ctx.SEIRA.indexOf(String(id)) + 1;   // 1…255· 0 = φόντο ή ξένο στοιχείο
   const xenes = new Map(), xenaPlegmata = new WeakMap();   // ομάδα / πλέγμα → εγγραφή στρώσεων (eggrafi_stroseon.js) ή null
@@ -135,7 +124,6 @@ export function idAkmon(ctx) {
     u.uKat.value = rec?.kat?.tex ?? xorisKat; u.uKatW.value = rec?.kat?.w ?? 1;
     u.uOrofos.value = xeno ? 0 : arithmos(o.userData.orofos);
     u.uStathero.value = xeno ? rec?.idTou(o) ?? 0 : Number.isInteger(o.userData.idStathero) ? o.userData.idStathero : -1;
-    u.uMeLod.value = !xeno && o.userData.finirisma ? 1 : 0;
     yliko.polygonOffset = !!m?.polygonOffset; yliko.polygonOffsetFactor = m?.polygonOffsetFactor ?? 0; yliko.polygonOffsetUnits = m?.polygonOffsetUnits ?? 0;
     yliko.uniformsNeedUpdate = true;
   };
@@ -151,15 +139,15 @@ export function idAkmon(ctx) {
   const idio = (a, b) => a === b || Math.abs(a - b) <= ANOXI_APOTYPOMATOS * Math.max(1, Math.abs(a), Math.abs(b));
   /** Ό,τι καθορίζει το περιεχόμενο του buffer, σε αριθμούς. NaN (κατάσταση χωρίς έκδοση) = ποτέ ίδιο. */
   function apotypoma(renderer) {
-    const kam = ctx.camera, k = [kam.id, megethos.x, megethos.y, lod.uPx.value, lod.uLod.value.x, lod.uLod.value.y];
+    const kam = ctx.camera, k = [kam.id, megethos.x, megethos.y];
     kam.updateMatrixWorld(); ctx.scene.updateMatrixWorld();
     k.push(...kam.matrixWorld.elements, ...kam.projectionMatrix.elements);
     for (const p of renderer.clippingPlanes || []) k.push(p.normal.x, p.normal.y, p.normal.z, p.constant);
-    for (const rec of [...ctx.FL.values(), ...xenes.values()]) if (rec?.kat) k.push(rec.kat.tex.id, rec.kat.ekdosiKryfon ?? NaN, rec.kat.ekdosiEpilogis ?? NaN);
+    for (const rec of [...ctx.FL.values(), ...xenes.values()]) if (rec?.kat) k.push(rec.kat.tex.id, rec.kat.ekdosiKryfon ?? NaN);
     ctx.scene.traverseVisible(o => {
       if (!o.isMesh || !(o.layers.mask & (1 << STROSI_ID))) return;
-      const g = o.geometry, pos = g.getAttribute('position'), lodKal = g.getAttribute('aLodKal'), m = o.material;
-      k.push(o.id, g.id, arithmosTou(pos), ekdosi(pos), arithmosTou(g.index), ekdosi(g.index), arithmosTou(lodKal), ekdosi(lodKal), o.isInstancedMesh ? o.count : 0, ekdosi(o.instanceMatrix), m.polygonOffset ? 1 : 0, m.polygonOffsetFactor, m.polygonOffsetUnits, ...o.matrixWorld.elements);
+      const g = o.geometry, pos = g.getAttribute('position'), m = o.material;
+      k.push(o.id, g.id, arithmosTou(pos), ekdosi(pos), arithmosTou(g.index), ekdosi(g.index), o.isInstancedMesh ? o.count : 0, ekdosi(o.instanceMatrix), m.polygonOffset ? 1 : 0, m.polygonOffsetFactor, m.polygonOffsetUnits, ...o.matrixWorld.elements);
     });
     return k;
   }
