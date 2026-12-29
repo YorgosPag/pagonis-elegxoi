@@ -53,11 +53,18 @@ test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρ
     await kare('arxi');
     const stinArxi = await xoroi();
 
-    const omada = await s.trexe(`return [...document.querySelectorAll('#v3layers [data-mono-omada]')].find(b => !b.disabled).dataset.monoOmada;`), mono = `[data-mono-omada="${omada}"]`;
-    await pata(mono); await kare('mono');
-    assert.ok(await diafora('arxi', 'mono') > 1, 'το «Μόνο» αλλάζει την εικόνα');
-    await pata(mono); await kare('piso');
-    assert.ok(await diafora('arxi', 'piso') <= IDIA, `«Πίσω»: άλλαξε ${await diafora('arxi', 'piso')} % της εικόνας`);
+    // κάθε ομάδα με στοιχεία: άλλες απομονώνουν στοιχεία και άλλες ολόκληρα επίπεδα
+    const omades = await s.trexe(`return [...document.querySelectorAll('#v3layers [data-mono-omada]')].filter(b => !b.disabled && b.dataset.monoOmada !== 'X').map(b => b.dataset.monoOmada);`);
+    assert.ok(omades.length > 1, `ομάδες: ${omades}`);
+    const koumpi = o => `[data-mono-omada="${o}"]`, allages = {};
+    for (const o of omades) {
+      await pata(koumpi(o)); await kare(`mono_${o}`);
+      allages[o] = await diafora('arxi', `mono_${o}`);
+      await pata(koumpi(o)); await kare(`piso_${o}`);
+      assert.ok(await diafora('arxi', `piso_${o}`) <= IDIA, `«Πίσω» από την ομάδα ${o}: άλλαξε ${await diafora('arxi', `piso_${o}`)} % της εικόνας`);
+    }
+    const omada = omades.reduce((a, b) => (allages[b] > allages[a] ? b : a)), mono = koumpi(omada);
+    assert.ok(allages[omada] > 1, `το «Μόνο» αλλάζει την εικόνα: ${JSON.stringify(allages)}`);
 
     await pata('[data-ep="kanena"]'); await kare('kanena');
     assert.ok(await diafora('arxi', 'kanena') > 1);
@@ -76,7 +83,7 @@ test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρ
     assert.ok(await diafora('arxi', 'xoroi') > 1, 'οι χώροι φαίνονται όταν τους ανοίξει ο χρήστης');
     await pata(mono); await kare('mono_xoroi');
     assert.equal(await xoroi(), 'false');
-    assert.ok(await diafora('mono', 'mono_xoroi') <= IDIA, 'το «Μόνο» κρύβει και τους χώρους');
+    assert.ok(await diafora(`mono_${omada}`, 'mono_xoroi') <= IDIA, 'το «Μόνο» κρύβει και τους χώρους');
     await pata(mono); await kare('piso_xoroi');
     assert.ok(await diafora('xoroi', 'piso_xoroi') <= IDIA, 'το «Πίσω» φέρνει και τους χώρους');
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
