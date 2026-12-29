@@ -1,101 +1,75 @@
-// ΘΕΜ-01 σημ. 5: συζήτηση θέματος (BCF Comment) πάνω στην ΑΛΗΘΙΝΗ σελίδα (Chromium, ψεύτικα δεδομένα) + έλεγχοι πηγής.
+// Η ΑΛΗΘΙΝΗ σελίδα «Προς συζήτηση» (public/syzitisi.html) σε Chromium, με φτιαχτό περιεχόμενο και ψεύτικο Firebase: το HTML τρέχει μόνο
+// μέσα στο πλαίσιό του, δεν φτάνει τη σελίδα, τη μνήμη ή το δίκτυο· χωρίς σελίδα και αλλοιωμένο δίνουν μήνυμα· κινητό.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { test } from 'node:test';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { kleidiFyllou } from '../../public/fyllo_vasis.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
-import { pseytikiVasi } from './selida_pseytika.mjs';
-import { themaDiorthosis } from '../../public/v3/themata_bcf.js';
 
-const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
-// Η σελίδα ανοίγει με την προβολή 3D: όσο φορτώνει, η σελίδα ξαναστήνει τη διάταξη (πάνελ, κουμπιά που εμφανίζονται)
-// και ό,τι είναι στο τέλος του body μετακινείται. Τα κλικ γίνονται ΜΟΝΟ αφού τελειώσει η φόρτωση (ίδια συνθήκη με τα άλλα τεστ 3D).
-const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
-const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
+const HTML = readFileSync(`${PUBLIC}/syzitisi.html`, 'utf8');
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
-const G1 = '2aBcDeFgHiJkLmNoPq$T_3';
-const opsi = () => ({
-  v: 1, onoma: 'Θέμα', gramma: null, orofos: '5', leitourgia: 'upto',
-  tomi: { orizontia: true, ypsos: 1.2, anapodiOrizontias: false, katheti: null, metra: null, anapodi: false, kouti: null },
-  oria: { min: [0, 0, 0], max: [10, 3, 10] }, apostasi_stoxou: 12,
-  bcf: {
-    orthogonal_camera: { camera_view_point: { x: 1, y: -2, z: 3 }, camera_direction: { x: 0, y: 0, z: -1 }, camera_up_vector: { x: 0, y: 1, z: 0 }, view_to_world_scale: 8, aspect_ratio: 1.5 },
-    clipping_planes: [], components: { visibility: { default_visibility: true, exceptions: [] } },
-  },
-});
-const THEMA3D = {
-  ...themaDiorthosis({ titlos: 'Διόρθωση', stoixeia: [G1], opsi: opsi(), syggrafeas: 'Γιώργος', ypefthynos: 'Α',
-    guid: '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', guidOpsis: '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', dimiourgia: '2026-12-20T10:00:00.000Z' }),
-  sxolia: [{ guid: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', syggrafeas: 'Ηλέκτρα', imerominia: '2026-12-20T09:30:00Z', keimeno: 'Δες <b>εδώ</b>', opsi: null }],
+const sha256 = x => createHash('sha256').update(x).digest('hex');
+
+// δοκιμάζει ό,τι δεν πρέπει να μπορεί, και απαντά με μήνυμα σε όποιον ρωτήσει
+const SELIDA = `<!doctype html><html lang="el"><head><meta charset="utf-8"><title>Μέσα</title><style>body{background:rgb(1,2,3)}</style></head><body><h1>Δοκιμή</h1><script>
+const dokimi = async f => { try { await f(); return 'ΠΕΡΑΣΕ'; } catch { return 'κόπηκε'; } };
+addEventListener('message', async e => {
+  const goneas = await dokimi(() => { parent.document.body.dataset.kako = 1; }), mnimi = await dokimi(() => localStorage.length), diktyo = await dokimi(() => fetch(e.data + '/kako-fetch'));
+  const eikona = await new Promise(r => { const i = new Image(); i.onload = () => r('ΠΕΡΑΣΕ'); i.onerror = () => r('κόπηκε'); i.src = e.data + '/kako-eikona.png'; });
+  const kanoniki = await new Promise(r => { const i = new Image(); i.onload = () => r('φάνηκε'); i.onerror = () => r('ΟΧΙ'); i.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; });
+  parent.postMessage({ goneas, mnimi, diktyo, eikona, kanoniki, titlos: document.querySelector('h1').textContent, fonto: getComputedStyle(document.body).backgroundColor, compat: document.compatMode, ypsos: innerHeight }, '*');
+});</script></body></html>`;
+const fyllo = (id, mesa, alla = {}) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${mesa}<rect width="1" height="1"/></svg>`, sha = sha256(svg);
+  return { s: { id, eidos: 'apeikonisi_3d', kodikos: 'Δ-1', onoma: 'Σελίδα <b>δοκιμής</b>', katastasi: 'proxeiro', pigi: 'συνθετικό', arxeio: `${id}.svg`, sha256: sha, bytes: Buffer.byteLength(svg), ...alla },
+    k: kleidiFyllou(sha), e: { sha, svg: gzipSync(svg).toString('base64') } };
 };
+const metadata = (html, sha = sha256(html)) => `<metadata id="selida-html" data-sha256="${sha}">${gzipSync(html).toString('base64')}</metadata>`;
 
-test('syzitisi.js: καμία καθολική μεταβλητή του φυλλομετρητή, και μπαίνει στη λίστα αρχείων του πακέτου', () => {
-  const src = readFileSync(resolve(PUBLIC, 'v3/syzitisi.js'), 'utf8').replace(/\/\/.*$/gm, '');
-  for (const g of ['document', 'window', 'localStorage', 'location', 'navigator', 'globalThis', 'self']) {
-    assert.ok(!new RegExp(`(?<![\\w.$])${g}(?![\\w$])`).test(src), `βρέθηκε ${g}`);
-  }
-  const pk = JSON.parse(readFileSync(resolve(PUBLIC, 'v3/package.json'), 'utf8'));
-  assert.equal(pk.exports['./*'], './*.js');   // ΠΑΚΕΤΟ-01: κάθε module εξάγεται μέσω του wildcard
-  assert.ok(pk.files.includes('*.js'));
-});
-
-test('συζήτηση: λίστα σχολίων (κείμενο, όχι HTML), αποστολή με κουμπί και Ctrl+Enter, κενό / χωρίς σύνδεση', EPILOGES, async () => {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), query: '?provoli=3d', allagi });
-  const sxolia = () => s.trexe(`return [...document.querySelectorAll('#dok .v3-syzitisi-sxolio')].map(g => [g.querySelector('#dok .v3-syzitisi-poios').textContent, g.querySelector('#dok .v3-syzitisi-pote').textContent, g.querySelector('#dok .v3-syzitisi-periexomeno').textContent]);`);
-  const minima = () => s.trexe(`return document.querySelector('#dok .v3-syzitisi-minima').textContent;`);
+test('σελίδα προς συζήτηση: απομονωμένη, χωρίς δίκτυο, μήνυμα όταν λείπει ή αλλοιώθηκε, κινητό', EPILOGES, async () => {
+  const fylla = [fyllo('kali', metadata(SELIDA)), fyllo('xoris', ''), fyllo('kaki', metadata(SELIDA, 'a'.repeat(64)))];
+  const json = JSON.stringify({ v: 1, sxedia: fylla.map(f => f.s) });
+  const vasi = { 'sxedia/dokimi/index': { sha: sha256(json), json }, ...Object.fromEntries(fylla.map(f => [`sxedia/dokimi/${f.k}`, f.e])) };
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  const eikona = async onoma => { if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}${onoma}.png`, await s.eikona()); };
   try {
-    await s.perimene(FORTOSE, 'η προβολή 3D φόρτωσε (η διάταξη της σελίδας δεν αλλάζει πια)');
-    await s.trexe(`document.getElementById('dok')?.removeAttribute('id'); const d = document.createElement('div'); d.id = 'dok'; d.style.cssText = 'position:fixed;inset:90px 20px 20px auto;width:640px;overflow:auto;z-index:2147483000;background:#fff'; document.body.append(d);
-      const m = await import('/v3/syzitisi.js');
-      window.__allages = [];
-      window.__ui = m.syzitisiUI(d, { syggrafeas: 'Γιώργος', allagi: t => __allages.push(t) });`);
-    assert.equal(await minima(), 'Διάλεξε πρώτα ένα θέμα.');
-    assert.equal(await s.trexe(`return document.querySelector('#dok .v3-syzitisi-apostoli').disabled;`), true);
+    const origin = await s.trexe('return location.origin;');
+    const pigaine = async (q, synthiki) => {
+      await s.cdp('Page.navigate', { url: `${origin}/syzitisi.html${q}` });
+      await s.perimene(`location.pathname === '/syzitisi.html' && location.search === ${JSON.stringify(q)} && (${synthiki})`, synthiki);
+    };
+    // η σελίδα του πλαισίου απαντά μόνο αφού φορτωθεί: ξαναρωτά ως την απάντηση
+    const rota = () => s.trexe(`const f = document.querySelector('#selida iframe'); return new Promise(r => {
+      const t = setInterval(() => f.contentWindow.postMessage(location.origin, '*'), 200);
+      addEventListener('message', e => { if (e.source !== f.contentWindow) return; clearInterval(t); r({ ...e.data, proeleysi: e.origin, sandbox: f.getAttribute('sandbox') }); }); });`);
+    const mesa = `document.getElementById('eisodos')?.hidden && document.body.dataset.provoli === 'selida'`;
+    const keno = `document.getElementById('eisodos')?.hidden && document.body.dataset.provoli === 'keno'`;
 
-    await s.trexe(`__ui.ananeosi(${JSON.stringify(THEMA3D)});`);
-    // η ώρα φαίνεται στην τοπική ζώνη της συσκευής (ανεξάρτητος υπολογισμός μέσα στη σελίδα)
-    const topiki = await s.trexe(`const d = new Date('2026-12-20T09:30:00Z'), p = n => String(n).padStart(2, '0');
-      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());`);
-    assert.deepEqual(await sxolia(), [['Ηλέκτρα', topiki, 'Δες <b>εδώ</b>']], 'το <b> μένει κείμενο');
-    assert.equal(await s.trexe(`return document.querySelectorAll('#dok .v3-syzitisi-periexomeno b').length;`), 0);
+    await pigaine('?ergo=dokimi&selida=kali', mesa);
+    const { ypsos, ...a } = await rota();
+    assert.deepEqual(a, { goneas: 'κόπηκε', mnimi: 'κόπηκε', diktyo: 'κόπηκε', eikona: 'κόπηκε', kanoniki: 'φάνηκε', titlos: 'Δοκιμή', fonto: 'rgb(1, 2, 3)', compat: 'CSS1Compat',
+      proeleysi: 'null', sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox' });
+    assert.ok(ypsos > 900, `ύψος ${ypsos}`);
+    assert.deepEqual(s.zitithikan.filter(p => p.startsWith('/kako')), [], 'κανένα αίτημα από το πλαίσιο δεν έφτασε στον server');
+    assert.deepEqual(await s.trexe(`return [document.body.dataset.kako ?? null, document.title, document.querySelector('iframe').title, document.querySelectorAll('b').length];`),
+      [null, 'Σελίδα <b>δοκιμής</b>', 'Σελίδα <b>δοκιμής</b>', 0]);
+    await eikona('1400');
 
-    // κενό σχόλιο: μήνυμα, καμία αλλαγή
-    await s.klik('#dok .v3-syzitisi-apostoli');
-    assert.equal(await minima(), 'Γράψε πρώτα το σχόλιο.');
-    assert.equal(await s.trexe(`return __allages.length;`), 0);
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
+    assert.deepEqual(await s.trexe(`const p = document.querySelector('iframe').getBoundingClientRect(), k = document.getElementById('kelyfos').getBoundingClientRect();
+      return [p.left, p.right, p.bottom, p.top === k.bottom, document.documentElement.scrollWidth, document.documentElement.scrollHeight];`), [0, 320, 640, true, 320, 640]);
+    await eikona('320');
+    await s.cdp('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
 
-    // αποστολή με κουμπί
-    await s.trexe(`const p = document.querySelector('#dok .v3-syzitisi-keimeno'); p.value = '  Εγκρίνω τη διόρθωση  '; p.dispatchEvent(new Event('input'));`);
-    await s.klik('#dok .v3-syzitisi-apostoli');
-    assert.equal((await sxolia()).length, 2);
-    assert.deepEqual((await sxolia())[1].slice(0, 1).concat((await sxolia())[1][2]), ['Γιώργος', 'Εγκρίνω τη διόρθωση']);
-    assert.equal(await s.trexe(`return document.querySelector('#dok .v3-syzitisi-keimeno').value;`), '', 'το πεδίο αδειάζει');
-    assert.equal(await s.trexe(`return __allages.length;`), 1);
-    assert.equal(await s.trexe(`return __allages[0].sxolia.length;`), 2, 'η σελίδα παίρνει το νέο θέμα με όλα τα σχόλια');
-    assert.equal(await s.trexe(`return __ui.thema().sxolia.length;`), 2);
-
-    // Ctrl+Enter στέλνει· απλό Enter όχι
-    await s.trexe(`const p = document.querySelector('#dok .v3-syzitisi-keimeno'); p.value = 'Δεύτερο'; p.focus();
-      p.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));`);
-    assert.equal((await sxolia()).length, 2, 'το απλό Enter δεν στέλνει');
-    await s.trexe(`document.querySelector('#dok .v3-syzitisi-keimeno').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));`);
-    assert.equal((await sxolia()).length, 3, 'Ctrl+Enter στέλνει');
-
-    // πολύ μεγάλο σχόλιο (πάνω από το όριο) δεν περνά και το κείμενο μένει
-    await s.trexe(`const p = document.querySelector('#dok .v3-syzitisi-keimeno'); p.removeAttribute('maxlength'); p.value = 'α'.repeat(4001);
-      document.querySelector('#dok .v3-syzitisi-apostoli').click();`);
-    assert.equal((await sxolia()).length, 3);
-    assert.equal(await minima(), 'Το σχόλιο δεν στάλθηκε: δεν είναι έγκυρο.');
-    assert.equal(await s.trexe(`return document.querySelector('#dok .v3-syzitisi-keimeno').value.length;`), 4001, 'το κείμενο δεν χάνεται');
-
-    // χωρίς σύνδεση: η φόρμα κλειστή
-    await s.trexe(`__ui.katastrofi(); document.getElementById('dok')?.removeAttribute('id'); const d = document.createElement('div'); d.id = 'dok'; d.style.cssText = 'position:fixed;inset:90px 20px 20px auto;width:640px;overflow:auto;z-index:2147483000;background:#fff'; document.body.append(d);
-      window.__ui = (await import('/v3/syzitisi.js')).syzitisiUI(d, { syggrafeas: '  ' }); __ui.ananeosi(${JSON.stringify(THEMA3D)});`);
-    assert.equal(await minima(), 'Χωρίς σύνδεση δεν γράφεις σχόλιο.');
-    assert.equal(await s.trexe(`return document.querySelector('#dok .v3-syzitisi-keimeno').disabled;`), true);
-    // άκυρο θέμα = κανένα θέμα
-    await s.trexe(`__ui.ananeosi({ v: 1 });`);
-    assert.equal(await s.trexe(`return __ui.thema();`), null);
+    for (const q of ['?ergo=dokimi&selida=xoris', '?ergo=dokimi&selida=leipei', '?ergo=dokimi', '?ergo=adeio&selida=kali']) {
+      await pigaine(q, keno);
+      assert.deepEqual(await s.trexe(`return [document.querySelectorAll('iframe').length, document.getElementById('keno').getClientRects().length > 0];`), [0, true], q);
+    }
+    await pigaine('?ergo=dokimi&selida=kaki', `/sha256/.test(document.getElementById('eisodos-minima')?.textContent)`);
+    assert.equal(await s.trexe(`return document.querySelectorAll('iframe').length;`), 0, 'αλλοιωμένη: τίποτα δεν φαίνεται');
   } finally { await s.kleise(); }
 });
