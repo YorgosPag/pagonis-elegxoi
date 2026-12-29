@@ -2,7 +2,8 @@
 // η βάση και η εντολή του pagonis-bim έρχονται ως συναρτήσεις.
 //
 // Ο φάκελος προχείρων έχει τα νέα IFC και, γραμμένο ΤΕΛΕΥΤΑΙΟ, το etoimo.json:
-//   { "etoimo": true, "ktiria": [ { "ktirio": "Α", "arxeio": "neo_A.ifc", "sha256": "…", "zontano": "<διαδρομή του IFC της ζωντανής έκδοσης>" } ] }
+//   { "etoimo": true, "ktiria": [ { "ktirio": "Α", "arxeio": "neo_A.ifc", "sha256": "…", "zontano": "<διαδρομή του IFC της ζωντανής έκδοσης>", "pyli": "pyli_A.json" } ] }
+// "pyli": η αναφορά της πύλης επικαλύψεων (πρόχειρη βαθμίδα) για αυτό το IFC, με βάση το ζωντανό.
 // Κτίριο που δεν άλλαξε λείπει από τη λίστα.
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
@@ -61,7 +62,8 @@ export function diavaseEtoimo(fakelos) {
   return d.ktiria.map(k => {
     if (typeof k?.ktirio !== 'string' || !k.ktirio || !SHA256.test(k.sha256) || typeof k.arxeio !== 'string' || typeof k.zontano !== 'string') throw new Fragma(`${ARXEIO_ETOIMO}: κάθε κτίριο θέλει ktirio, arxeio, sha256 και zontano`);
     if (basename(k.arxeio) !== k.arxeio || win32.basename(k.arxeio) !== k.arxeio) throw new Fragma(`${ARXEIO_ETOIMO}: το «${k.arxeio}» δεν είναι όνομα αρχείου του ίδιου φακέλου`);
-    return { ktirio: k.ktirio, sha256: k.sha256, neo: join(fakelos, k.arxeio), zontano: resolve(fakelos, k.zontano) };
+    if (typeof k.pyli !== 'string' || !k.pyli) throw new Fragma(`κτίριο ${k.ktirio}: το ${ARXEIO_ETOIMO} δεν γράφει την αναφορά της πύλης επικαλύψεων (pyli)`);
+    return { ktirio: k.ktirio, sha256: k.sha256, neo: join(fakelos, k.arxeio), zontano: resolve(fakelos, k.zontano), pyli: resolve(fakelos, k.pyli) };
   });
 }
 
@@ -73,6 +75,18 @@ async function zontaniVasis(b) {
   return sha;
 }
 
+/** Η πύλη πέρασε, για αυτό ακριβώς το νέο IFC και με βάση αυτό ακριβώς το ζωντανό. */
+function elegxosPylis({ ktirio, pyli, sha256, shaZontanou }) {
+  const lathos = t => new Fragma(`κτίριο ${ktirio}: ${t}`);
+  if (!existsSync(pyli)) throw lathos(`λείπει η αναφορά της πύλης επικαλύψεων ${basename(pyli)}`);
+  let d;
+  try { d = JSON.parse(readFileSync(pyli, 'utf8')); } catch { throw lathos(`η αναφορά ${basename(pyli)} δεν διαβάζεται`); }
+  if (d?.vathmida !== 'procheiri') throw lathos(`το ${basename(pyli)} δεν είναι αναφορά της πύλης στην πρόχειρη βαθμίδα`);
+  if (d.sha256_ifc !== sha256) throw lathos(`η αναφορά ${basename(pyli)} είναι για άλλο IFC`);
+  if (d.vasi?.sha256_ifc !== shaZontanou) throw lathos(`η αναφορά ${basename(pyli)} δεν συγκρίθηκε με τη ζωντανή έκδοση`);
+  if (d.perna !== true) throw lathos(`η πύλη επικαλύψεων δεν το περνά, νέα λάθη ${d.synolo?.stamatoun ?? 'άγνωστο πόσα'}`);
+}
+
 /** Τα sha256 των IFC στον δίσκο: το νέο όπως το δηλώνει το etoimo.json, το ζωντανό όπως είναι. */
 async function shaKtirion(ktiria) {
   for (const k of ktiria) {
@@ -82,6 +96,7 @@ async function shaKtirion(ktiria) {
   return Promise.all(ktiria.map(async k => {
     const [neo, zontano] = await Promise.all([shaArxeiou(k.neo), shaArxeiou(k.zontano)]);
     if (neo !== k.sha256) throw new Fragma(`κτίριο ${k.ktirio}: το ${basename(k.neo)} έχει άλλο sha256 από το ${ARXEIO_ETOIMO}`);
+    elegxosPylis({ ...k, shaZontanou: zontano });
     return { ...k, shaZontanou: zontano };
   }));
 }
