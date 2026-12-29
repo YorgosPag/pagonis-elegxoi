@@ -11,6 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import { KOMMATIA, XARTIS, diavaseXarti } from '../public/gz_vasis.js';
 import { EKDOSI_PROXEIROU, KLEIDI_PAKETOU, KLEIDI_PROXEIROU, idiaVasi, shaZontanis } from '../public/proxeiro_sxima.js';
 import { anoixeKommati, kommati } from './diafora_montelou.mjs';
+import { synexizetai } from './synexeia.mjs';
 
 export const ARXEIO_ETOIMO = 'etoimo.json';
 const ARXEIO_PAKETOU = 'paketo.json';
@@ -18,6 +19,7 @@ const ARXEIO_PAKETOU = 'paketo.json';
 export const PARAMETROI_PROXEIROU = Object.freeze({
   orio_efygan: 300,   // πόσα στοιχεία επιτρέπεται να λείπουν ανά κτίριο: περισσότερα σημαίνουν μάλλον λάθος αρχείο
   orio_mb: 8,         // όλο το πρόχειρο στη βάση. Μια συνηθισμένη διόρθωση είναι κάτω από 1 MB
+  orio_paketou_s: 240,   // δευτερόλεπτα για το paketo-allagon. Κτίριο με 2.247 αλλαγές θέλει 51 ως 75 σε ήσυχο υπολογιστή· το script έχει 300 στον γύρο
 });
 const SHA256 = /^[0-9a-f]{64}$/, KODIKOS_ORIOU = 3;
 const hash = b => createHash('sha256').update(b).digest('hex');
@@ -43,6 +45,8 @@ export function rythmiseisProxeirou(r, glbKlasi = null, { kleisto = false } = {}
     if (!Number.isFinite(r[k]) || r[k] < 0) throw new Error(`το "proxeiro.${k}" του config.json δεν είναι αριθμός από 0 και πάνω`);
     t[k] = r[k];
   }
+  // όριο που αλλάζει χωρίς λόγο κρύβει πρόβλημα ταχύτητας
+  if (r.orio_paketou_s !== undefined && !(typeof r.orio_paketou_logos === 'string' && r.orio_paketou_logos.trim())) throw new Error('το "proxeiro.orio_paketou_s" του config.json θέλει και "orio_paketou_logos": γιατί αυτό το όριο');
   return t;
 }
 
@@ -109,10 +113,10 @@ export function eggrafiProxeirou(fakelos, { vasi, neo, onomata, orioMb, ora = ne
 }
 
 /**
- * Όλα τα βήματα. b: η βάση του έργου. paketo({ktiria: [{onoma, zontano, neo}], exodos}) → {status, minima}: τρέχει το paketo-allagon.
+ * Όλα τα βήματα. b: η βάση του έργου. paketo({ktiria: [{onoma, zontano, neo}], exodos}) → {status, minima, synexizetai}: τρέχει το paketo-allagon.
  * Η ανάγνωση της βάσης και το πακέτο δεν εξαρτώνται μεταξύ τους και τρέχουν μαζί. Τα φράγματα κρίνονται όλα πριν γραφτεί οτιδήποτε.
  * simeiose(βήμα, ms): ο χρόνος κάθε βήματος. Τα δύο που τρέχουν μαζί δεν προστίθενται.
- * → {katastasi: 'kanena' | 'idio' | 'keno' | 'anevike', …}. Fragma = δεν ανεβαίνει, μένει ό,τι φαινόταν.
+ * → {katastasi: 'kanena' | 'idio' | 'keno' | 'anevike', …}. Fragma = δεν ανεβαίνει, μένει ό,τι φαινόταν. Σφάλμα με `synexizetai` = κόπηκε από το όριο χρόνου και συνεχίζει.
  */
 export async function anevaseProxeiro(r, b, { exodos, paketo, simeiose = () => {} }) {
   const lista = diavaseEtoimo(r.fakelos);
@@ -146,6 +150,7 @@ export async function anevaseProxeiro(r, b, { exodos, paketo, simeiose = () => {
     if (vasi[k.ktirio] !== k.shaZontanou) throw new Fragma(`κτίριο ${k.ktirio}: το ${basename(k.zontano)} δεν είναι το IFC της ζωντανής έκδοσης`);
   }
   if (p.status === KODIKOS_ORIOU) throw new Fragma(p.minima);
+  if (p.synexizetai) throw synexizetai(p.minima);
   if (p.status !== 0) throw new Error(`paketo-allagon: ${p.minima}`);
 
   const e = eggrafiProxeirou(exodos, { vasi, neo, onomata, orioMb: r.orio_mb });
