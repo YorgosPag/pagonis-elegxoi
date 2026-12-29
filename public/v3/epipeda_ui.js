@@ -27,7 +27,7 @@ export const TITLOS_KENOU = 'Κενό σε αυτόν τον όροφο';
 /** Ύφος: πάνω στα κουμπιά .ly της σελίδας· sel = ο επιλογέας του δοχείου (με id, για να νικά το «#lyp .ly button»). */
 export const cssEpipedon = sel => `${sel} .${KLASI}-ola{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
 ${sel} .${KLASI}-ola button{flex:1 1 0;justify-content:center}
-${sel} .${KLASI}-ola button.${KLASI}-prin{flex-basis:100%}
+${sel} .${KLASI}-ola button.${KLASI}-prin{flex-basis:100%;min-height:max(24px,var(--stoxos-afis,0px))}
 ${sel} .${KLASI}-rola{display:flex;padding:0 0 4px}
 ${sel} .${KLASI}-rola>button{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-omada{display:flex;flex-direction:column;gap:inherit;flex:1 1 100%;min-width:0}
