@@ -14,9 +14,20 @@ export const KANALI = { kryfo: 0, epilogi: 1, perasma: 2, xroma: 3 };
 /** Πόσα χρώματα κανόνων χωρά η παλέτα του shader (ΣΥΓ-02· kanones_xromatos.js). */
 export const PALETA_KANONON = 16;
 const PALETA_VASIS = 16;   // χρώματα βάσης (xromata_opseon.js)
+const ME_ZONES = 64;   // βάση με ζώνες σε μέρος όψης (zones_opseon.js): bit πάνω από κάθε άλλη θέση του καναλιού A
 const PRIN_APO_ALLAGES = PALETA_KANONON + PALETA_VASIS;   // 33… = χρώμα αλλαγής του προχείρου (proxeiro_3d.js), πάνω από τη βάση και κάτω από τον κανόνα
 /** Χρώμα του φωτισμού στο πέρασμα (άλλο από της επιλογής, και πιο απαλό: μείξη 0,35 αντί 0,72). */
 export const XROMA_PERASMATOS = { value: new THREE.Color('#38b6ff') };
+
+// Οι ζώνες ενός ορόφου: μία γραμμή ανά ζώνη, 3 texel: [min, στοιχείο] [max, θέση στην uVasi] [κάθετος, 0]
+function yfiZonon(data, h) {
+  const t = new THREE.DataTexture(data, 3, h, THREE.RGBAFormat, THREE.FloatType);
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+const XORIS_ZONES = yfiZonon(new Float32Array(12), 1);
 
 export class KatastasiStoixeion {
   constructor(plithos) {
@@ -28,8 +39,9 @@ export class KatastasiStoixeion {
     this.tex.magFilter = this.tex.minFilter = THREE.NearestFilter;
     this.tex.generateMipmaps = false;
     this.tex.needsUpdate = true;
-    this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) }, uVasi: { value: Array.from({ length: PALETA_VASIS }, () => new THREE.Color()) }, uVasiOn: { value: 0 } };
+    this.uniforms = { uKat: { value: this.tex }, uKatW: { value: this.w }, uPaleta: { value: Array.from({ length: PALETA_KANONON }, () => new THREE.Color()) }, uVasi: { value: Array.from({ length: PALETA_VASIS }, () => new THREE.Color()) }, uVasiOn: { value: 0 }, uZones: { value: XORIS_ZONES }, uZonesN: { value: 0 } };
     this.allagi = null;   // στοιχείο → θέση στα XROMATA_ALLAGON, ή κανένα (null)
+    this.zones = null;   // στοιχεία με ζώνες (Set), ή κανένα (null)
     this.vasi = null;   // στοιχείο → θέση στην uVasi, ή κανένα (null)
     this.ekdosiKryfon = 0;   // αλλάζει μόνο με τα κρυφά (σκιές, realistiki.js)· όχι με επιλογή ή πέρασμα του ποντικιού
     this.antik = null;   // στοιχείο που αντικαθιστά πακέτο (antikatastasi.js) → κρυφό κατά την επιλογή του χρήστη· null = κανένα
@@ -61,8 +73,19 @@ export class KatastasiStoixeion {
   /** Χρώμα βάσης (ΟΨ-ΧΡΩΜ-01): 0 = κανένα, 1…16 = θέση στην uVasi. Κάτω από τον κανόνα: όσο το στοιχείο έχει κανόνα, δεν φαίνεται. */
   valeVasi(id, thesi) {
     if (id < 0 || id >= this.n) return;
-    (this.vasi ??= new Uint8Array(this.n))[id] = Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_VASIS ? thesi : 0;
+    (this.vasi ??= new Uint8Array(this.n))[id] = (Number.isInteger(thesi) && thesi > 0 && thesi <= PALETA_VASIS ? thesi : 0) | (this.zones?.has(id) ? ME_ZONES : 0);
     this.valeXroma(id, this.xroma(id));
+  }
+
+  /** Ζώνες χρώματος σε μέρος όψης, πάνω από τη βάση και κάτω από τον κανόνα: [{id, thesi: 1…16, min, max, n}] (zones_opseon.js). Αντικαθιστά όλες. */
+  valeZones(lista) {
+    const l = lista.filter(z => z.id >= 0 && z.id < this.n && Number.isInteger(z.thesi) && z.thesi > 0 && z.thesi <= PALETA_VASIS).slice(0, PLATOS_MAX), prin = this.zones ?? new Set();
+    if (!l.length && !prin.size) return;
+    if (this.uniforms.uZones.value !== XORIS_ZONES) this.uniforms.uZones.value.dispose();
+    this.zones = new Set(l.map(z => z.id));
+    this.uniforms.uZones.value = l.length ? yfiZonon(Float32Array.from(l.flatMap(z => [...z.min, z.id, ...z.max, z.thesi, ...z.n, 0])), l.length) : XORIS_ZONES;
+    this.uniforms.uZonesN.value = l.length;
+    for (const id of new Set([...prin, ...this.zones])) this.valeVasi(id, (this.vasi?.[id] ?? 0) & ~ME_ZONES);
   }
 
   /** Χρώμα αλλαγής (ADR-0044): 0 = κανένα, 1…4 = θέση στα XROMATA_ALLAGON. */
@@ -106,7 +129,7 @@ export class KatastasiStoixeion {
     return s;
   }
 
-  dispose() { this.tex.dispose(); }
+  dispose() { this.tex.dispose(); if (this.uniforms.uZones.value !== XORIS_ZONES) this.uniforms.uZones.value.dispose(); }
 }
 
 /** Στοίβα (InstancedMesh) → ένα απλό πλέγμα με τα αντίτυπα που φαίνονται τώρα, ένα ένα. Κάθε άλλο πλέγμα γυρίζει ως έχει. */
@@ -146,14 +169,24 @@ export function simeiaKosmou(pigi) {
 const ALLAGES = { value: XROMATA_ALLAGON.map(x => new THREE.Color(x)) };   // κοινό σε όλους τους ορόφους
 const PERIGRAMMA = { value: new THREE.Color(PERIGRAMMA_ALLAGIS) };
 const VERTEX_DIL = 'attribute float fid;\nflat varying highp int vFid;\n';
+const ZONES_VERTEX_DIL = 'varying highp vec3 vThesiKosmou;\n';
+const ZONES_VERTEX = '\n\tvec4 v3thesi = vec4(transformed, 1.0);\n\t#ifdef USE_INSTANCING\n\t\tv3thesi = instanceMatrix * v3thesi;\n\t#endif\n\tvThesiKosmou = (modelMatrix * v3thesi).xyz;';
+const ZONES_FRAGMENT_DIL = 'uniform highp sampler2D uZones;\nuniform int uZonesN;\nvarying highp vec3 vThesiKosmou;\n';
 const FRAGMENT_DIL = `uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uPaleta[${PALETA_KANONON}];\nuniform vec3 uVasi[${PALETA_VASIS}];\nuniform float uVasiOn;\nuniform vec3 uAllages[${XROMATA_ALLAGON.length}];\nuniform vec3 uEpil;\nuniform vec3 uPer;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n`;
 // ΣΥΓ-02: χρώμα κανόνα (κανάλι A, θέση 1…16 στην παλέτα) στη θέση του χρώματος του επιπέδου / υλικού. Όχι στις ακμές (μένουν
 // μελάνι) ούτε στο X-ray των κρυφών· στις «Γραμμές» το στοιχείο με κανόνα μένει χρωματιστό αντί για χαρτί (όπως το Navisworks).
-const XROMA_KANONA = `\n\tif (v3vasi > 0 && uVasiOn > 0.5 && uXarti.w < 0.5 && v3vasi <= ${PALETA_VASIS}) diffuseColor.rgb = uVasi[v3vasi - 1];\n\tif (v3vasi > ${PALETA_VASIS}) diffuseColor.rgb = uAllages[v3vasi - ${PALETA_VASIS + 1}];\n\tint v3xr = int(v3kat.a * 255.0 + 0.5);\n\tif (v3xr > 0) diffuseColor.rgb = uPaleta[v3xr - 1];`;
+const XROMA_KANONA = `\n\tif (v3vasi > 0 && uVasiOn > 0.5 && uXarti.w < 0.5 && v3vasi <= ${PALETA_VASIS}) diffuseColor.rgb = uVasi[v3vasi - 1];
+\tif (v3zones && uVasiOn > 0.5 && uXarti.w < 0.5) for (int i = 0; i < uZonesN; i++) {
+\t\thighp vec4 z0 = texelFetch(uZones, ivec2(0, i), 0), z1 = texelFetch(uZones, ivec2(1, i), 0), zn = texelFetch(uZones, ivec2(2, i), 0);
+\t\tif (int(z0.w + 0.5) != vFid || any(lessThan(vThesiKosmou, z0.xyz)) || any(greaterThan(vThesiKosmou, z1.xyz))) continue;
+\t\tif (dot(zn.xyz, zn.xyz) > 0.5 && abs(dot(v3kathetos, zn.xyz)) < 0.7 * length(v3kathetos)) continue;
+\t\tdiffuseColor.rgb = uVasi[int(z1.w + 0.5) - 1];
+\t}
+\tif (v3vasi > ${PALETA_VASIS}) diffuseColor.rgb = uAllages[v3vasi - ${PALETA_VASIS + 1}];\n\tint v3xr = int(v3kat.a * 255.0 + 0.5);\n\tif (v3xr > 0) diffuseColor.rgb = uPaleta[v3xr - 1];`;
 
 // ΟΨ-ΧΡΩΜ-01: το χρώμα βάσης φεύγει από το κανάλι A μόλις διαβαστεί. Για ό,τι ρωτά «έχει κανόνα;» (γραμμές, δίκτυα) δεν είναι κανόνας.
 const ORIO_VASIS = '0.0647';   // ανάμεσα στο 16/255 και στο 17/255
-const XROMA_VASIS = `\n\tint v3vasi = 0;\n\tif (v3kat.a > ${ORIO_VASIS}) { v3vasi = int(v3kat.a * 255.0 + 0.5) - ${PALETA_KANONON}; v3kat.a = 0.0; }`;
+const XROMA_VASIS = `\n\tint v3vasi = 0;\n\tbool v3zones = false;\n\tif (v3kat.a > ${ORIO_VASIS}) { v3vasi = int(v3kat.a * 255.0 + 0.5) - ${PALETA_KANONON}; v3kat.a = 0.0; }\n\tif (v3vasi >= ${ME_ZONES}) { v3vasi -= ${ME_ZONES}; v3zones = true; }`;
 
 // ακμές (emfanisi.js, 3D-ΑΚΜ-01). Ιεραρχία πάχους (ISO 128-20: φαρδιά προς στενή 2:1) με ένταση, γιατί το WebGL ζωγραφίζει γραμμές 1 px:
 //   · περίγραμμα (οι δύο όψεις της ακμής κοιτούν η μία προς και η άλλη από την κάμερα, ή άκρο φύλλου): πλήρης αδιαφάνεια
@@ -219,9 +252,10 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
     Object.assign(sh.uniforms, katastasi.uniforms, { uAllages: ALLAGES, uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia, uPerigramma: PERIGRAMMA }, systima && { uSystima: systima }, id.uniforms);
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
     if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + id.vertexDil + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${id.vertex}${AKMES_VERTEX}`);   // το βάθος της ακμής ΠΡΙΝ από τη μετατόπιση
+    if (meXroma) sh.vertexShader = ZONES_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${ZONES_VERTEX}`);
     if (systima) sh.vertexShader = SYSTIMA_VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSys = sys;');
-    sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + sh.fragmentShader
-      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}${XROMA_VASIS}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${id.fragment}`)
+    sh.fragmentShader = FRAGMENT_DIL + (meXroma ? ZONES_FRAGMENT_DIL : '') + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + sh.fragmentShader
+      .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}${XROMA_VASIS}${meXroma ? '\n\thighp vec3 v3kathetos = cross(dFdx(vThesiKosmou), dFdy(vThesiKosmou));' : ''}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${id.fragment}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (systima ? SYSTIMA_FRAGMENT : '') + (uPx ? `\n\tdiffuseColor.a *= vAkmi;\n\tif (v3vasi > ${PALETA_VASIS}) diffuseColor = vec4(uPerigramma, min(1.0, diffuseColor.a * 2.0));` : '') + (meXroma ? XROMA_KANONA : ''))
       .replace('#include <opaque_fragment>', `\tif (${meXroma ? `v3vasi <= ${PALETA_VASIS} && ` : ''}uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
       .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35 * v3kat.b);\n#include <premultiplied_alpha_fragment>');

@@ -1,9 +1,11 @@
 // ΟΨ-ΧΡΩΜ-01: τα χρώματα των όψεων του έργου πάνω στα εξωτερικά στοιχεία, χωρίς νέο μοντέλο.
 // Δεδομένα: /montela/<έργο>/xromata_opseon = {sxima, montelo: [sha256 των IFC], xromata: [{id, onoma, xroma}], orofoi: {όροφος: {GlobalId: θέση}}}.
+// Προαιρετικά zones: χρώμα σε μέρος μιας όψης (zones_opseon.js).
 // Το ευρετήριο του μοντέλου δηλώνει το sha256 τους· χωρίς τη δήλωση δεν γίνεται τίποτα, ούτε λήψη.
 // Το χρώμα είναι η ΒΑΣΗ του στοιχείου στη GPU (ylika.js, valeVasi): οι κανόνες του χρήστη, η επιλογή και τα κρυφά μένουν από πάνω.
 // Φαίνεται στα χρώματα «Υλικό» και στη ρεαλιστική προβολή· όχι στα χρώματα ανά επίπεδο, στο «Σχηματικό» και στις «Γραμμές».
 import { sha256hex } from './bytes_glb.js';
+import { zonesOrofou } from './zones_opseon.js';
 import { KLEIDI_XROMATON, SXIMA_XROMATON, idioMontelo } from './xromata_opseon_sxima.js';
 
 export const MINYMATA_XROMATON = Object.freeze({
@@ -50,6 +52,8 @@ export function xromataOpseon(ctx) {
       rec.kat.valeVasi(id, thesi);
       if (thesi) n++;
     });
+    // στο πρόχειρο οι ζώνες ακολουθούν το χρώμα: μόνο όπου το στοιχείο κρατά το χρώμα του δικού του GlobalId
+    rec.kat.valeZones?.(zonesOrofou(rec.feats, d.zones, (id, gid) => !proxeiro || (proxeiro[id] ?? null) === xromaTou(gid)).filter(z => z.thesi <= d.xromata.length));
     stoixeia.set(rec.id, n);
     rec.kat.uniforms.uVasiOn.value = fainontai() ? 1 : 0;
     if (!proxeiro) for (const p of ctx.FL.values()) if (p.kat && ctx.proxeiro?.orofos(p.id) === rec.id) vapse(p);   // ήρθε ο όροφος μετά το πρόχειρό του
