@@ -158,8 +158,8 @@ export function idAkmon(ctx) {
     for (const rec of [...ctx.FL.values(), ...xenes.values()]) if (rec?.kat) k.push(rec.kat.tex.id, rec.kat.ekdosiKryfon ?? NaN, rec.kat.ekdosiEpilogis ?? NaN);
     ctx.scene.traverseVisible(o => {
       if (!o.isMesh || !(o.layers.mask & (1 << STROSI_ID))) return;
-      const g = o.geometry, pos = g.getAttribute('position'), m = o.material;
-      k.push(o.id, g.id, arithmosTou(pos), ekdosi(pos), arithmosTou(g.index), ekdosi(g.index), o.isInstancedMesh ? o.count : 0, ekdosi(o.instanceMatrix), m.polygonOffset ? 1 : 0, m.polygonOffsetFactor, m.polygonOffsetUnits, ...o.matrixWorld.elements);
+      const g = o.geometry, pos = g.getAttribute('position'), lodKal = g.getAttribute('aLodKal'), m = o.material;
+      k.push(o.id, g.id, arithmosTou(pos), ekdosi(pos), arithmosTou(g.index), ekdosi(g.index), arithmosTou(lodKal), ekdosi(lodKal), o.isInstancedMesh ? o.count : 0, ekdosi(o.instanceMatrix), m.polygonOffset ? 1 : 0, m.polygonOffsetFactor, m.polygonOffsetUnits, ...o.matrixWorld.elements);
     });
     return k;
   }
