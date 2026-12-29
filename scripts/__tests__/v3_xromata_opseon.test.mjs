@@ -12,6 +12,7 @@ const THREE = await import('three');
 const { KatastasiStoixeion, KANALI, meKatastasi } = await import('../../public/v3/ylika.js');
 const { kanonesXromatos } = await import('../../public/v3/kanones_xromatos.js');
 const { MINYMATA_XROMATON, xromataOpseon } = await import('../../public/v3/xromata_opseon.js');
+const { zonesOrofou } = await import('../../public/v3/zones_opseon.js');
 const { SXIMA_XROMATON, idioMontelo } = await import('../../public/v3/xromata_opseon_sxima.js');
 const { euretirioSelidas } = await import('../../public/v3/selides_3d.js');
 const { arxeiaXromaton, etoimaseXromata } = await import('../xromata_opseon_etoimasia.mjs');
@@ -103,6 +104,35 @@ test('shader: η βάση φεύγει από το κανάλι A πριν τη 
   assert.ok(akmes.includes('v3kat.a = 0.0') && akmes.indexOf('v3kat = k2') < akmes.indexOf('v3kat.a = 0.0') && !akmes.includes('uVasi[v3vasi'));
   const orio = Number(t.match(/v3kat\.a > ([\d.]+)/)[1]);
   assert.ok(orio > 16 / 255 && orio < 17 / 255);
+  const zoni = t.indexOf('uVasi[int(z1.w + 0.5) - 1]');
+  assert.ok(vasi < zoni && zoni < t.indexOf('diffuseColor.rgb = uPaleta[v3xr - 1]'), 'ζώνη: πάνω από τη βάση, κάτω από τον κανόνα');
+  assert.ok(sh.vertexShader.includes('vThesiKosmou = ') && !akmes.includes('uZones') && akmes.includes('v3vasi -= 64'), 'οι ακμές δεν έχουν ζώνες');
+});
+
+const ZONI = (alla = {}) => ({ xroma: 1, min: [0, -5.02, 2.85], max: [4, -4.98, 3.1], n: [0, -1, 0], ...alla });
+
+test('ζώνες σε μέρος όψης: από το σύστημα του IFC στη σκηνή, μόνο στο στοιχείο τους, κάτω από τον κανόνα', async () => {
+  const t = neo({ d: DEDOMENA({ zones: { 1: { [TOIXOS]: [ZONI(), ZONI({ n: undefined, xroma: 0 })], [MESA]: [ZONI()] } } }) });
+  t.fortose(); await t.api.etoimo;
+  assert.deepEqual(t.A(), [17 + 64, 18, 16 + 64], 'ζώνη και σε στοιχείο χωρίς χρώμα βάσης');
+  const { uZones, uZonesN } = t.rec.kat.uniforms, d = uZones.value.image.data, strog = a => a.map(v => +v.toFixed(3));
+  assert.equal(uZonesN.value, 3); assert.equal(uZones.value.type, THREE.FloatType);
+  assert.deepEqual(strog([...d.slice(0, 12)]), [0, 2.85, 4.98, 0, 4, 3.1, 5.02, 2, 0, 0, 1, 0], 'min, στοιχείο, max, χρώμα, κάθετος');
+  assert.deepEqual([d[19], d[20], d[21], d[22]], [1, 0, 0, 0], 'χωρίς κάθετο: κάθε όψη'); assert.equal(d[27], 2, 'το τρίτο στοιχείο');
+  t.kanones.vale({ onoma: 'Τ', kanones: [{ etiketa: 'Τ', synthikes: [{ idiotita: 'klasi', telestis: 'isa', timi: 'IfcWall' }], xroma: '#ff0000' }] });
+  assert.deepEqual(t.A(), [1, 18, 1], 'ο κανόνας του χρήστη σκεπάζει και τη ζώνη');
+  t.kanones.katharise();
+  assert.deepEqual(t.A(), [81, 18, 80]); assert.equal(t.rec.kat.xroma(0), 0);
+  t.rec.kat.valeAllagi(0, 2); assert.equal(t.A()[0], 34, 'χρώμα αλλαγής του προχείρου από πάνω'); t.rec.kat.valeAllagi(0, 0);
+  t.rec.kat.valeZones([]);
+  assert.deepEqual([t.A(), uZonesN.value], [[17, 18, 0], 0]);
+});
+
+test('ζώνες στο πρόχειρο: ακολουθούν το GlobalId σε όποιον όροφο, μόνο όπου το στοιχείο κρατά το χρώμα του', () => {
+  const zones = { 2: { [TOIXOS]: [ZONI()] } };
+  assert.deepEqual(zonesOrofou(FEATS, zones).map(z => z.id), [0]);
+  assert.deepEqual(zonesOrofou(FEATS, zones, () => false), []);
+  assert.deepEqual([zonesOrofou(FEATS, undefined), zonesOrofou(undefined, zones)], [[], []]);
 });
 
 test('η σελίδα κατασκευής δεν τα ζητά: δικά της χρώματα συνεργείων', () => {
@@ -126,7 +156,8 @@ test('ανέβασμα: δίπλα στο μοντέλο με δήλωση στ�
   assert.deepEqual([minymata, arxeiaXromaton(f), xromata.stoixeia], [[], ['xromata_opseon.json'], 2]);
   const t = JSON.parse(dedomena.xromata_opseon);
   assert.equal(t.sha, sha(t.json)); assert.deepEqual(JSON.parse(dedomena.index).xromata_opseon, { sha256: t.sha });
-  for (const [d, re] of [[DEDOMENA({ montelo: [A] }), /άλλο IFC/], [DEDOMENA({ orofoi: { 1: { [TOIXOS]: 7 } } }), /δεν υπάρχει στη λίστα/], [DEDOMENA({ sxima: 'x' }), /άγνωστη μορφή/], [DEDOMENA({ xromata: [{ xroma: 'κόκκινο' }] }), /#rrggbb/], ['{', /ανεβαίνει χωρίς αυτά/]]) {
+  assert.equal(etoimaseXromata(fakelos(DEDOMENA({ zones: { 1: { [TOIXOS]: [ZONI()] } } })), 'montelo_3d_index.json', orio).xromata.stoixeia, 2, 'σωστές ζώνες');
+  for (const [d, re] of [[DEDOMENA({ montelo: [A] }), /άλλο IFC/], [DEDOMENA({ orofoi: { 1: { [TOIXOS]: 7 } } }), /δεν υπάρχει στη λίστα/], [DEDOMENA({ sxima: 'x' }), /άγνωστη μορφή/], ...[ZONI({ xroma: 9 }), ZONI({ min: [5, 0, 0] }), ZONI({ n: [0, 0, 3] }), ZONI({ max: [1, 2] })].map(z => [DEDOMENA({ zones: { 1: { [TOIXOS]: [z] } } }), /ζώνη όψης με λάθος μορφή/]), [DEDOMENA({ zones: { 1: { [TOIXOS]: Array(513).fill(ZONI()) } } }), /πάνω από 512/], [DEDOMENA({ xromata: [{ xroma: 'κόκκινο' }] }), /#rrggbb/], ['{', /ανεβαίνει χωρίς αυτά/]]) {
     const r = etoimaseXromata(fakelos(d), 'montelo_3d_index.json', orio);
     assert.equal(r.xromata, null); assert.match(r.minymata.join(), re);
   }
