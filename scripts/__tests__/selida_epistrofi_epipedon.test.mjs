@@ -51,7 +51,7 @@ test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρ
     await s.perimene(`window.__v3 && document.querySelector('#v3msg').hidden && __v3.stoixeia('2')?.length > 1 && document.querySelector('#v3layers [data-mono-omada]')`);
     await s.trexe(`${VOITHOI} __v3.kamera.orise({ provoli: 'prooptiki', thesi: [6, 9, 16], stoxos: [0, 3, -4] }, false);`);
     await kare('arxi');
-    assert.equal(await xoroi(), 'false', 'το κουμπί λέει ό,τι φαίνεται: οι χώροι είναι κλειστοί');
+    const stinArxi = await xoroi();
 
     const omada = await s.trexe(`return [...document.querySelectorAll('#v3layers [data-mono-omada]')].find(b => !b.disabled).dataset.monoOmada;`), mono = `[data-mono-omada="${omada}"]`;
     await pata(mono); await kare('mono');
@@ -66,6 +66,8 @@ test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρ
 
     await pata('[data-ep="kanena"]'); await pata('[data-ep="ola"]'); await kare('ola');
     assert.ok(await diafora('arxi', 'ola') <= IDIA, `«Όλα»: άλλαξε ${await diafora('arxi', 'ola')} %`);
+
+    assert.deepEqual([stinArxi, await xoroi()], ['false', 'false'], 'το κουμπί λέει ό,τι φαίνεται: οι χώροι είναι κλειστοί');
 
     // χώροι που άνοιξε ο ίδιος ο χρήστης: φαίνονται, κρύβονται στο «Μόνο» και γυρίζουν στο «Πίσω»
     await pata(`button[data-l3="${LY}"]`);
