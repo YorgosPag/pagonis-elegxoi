@@ -1,6 +1,6 @@
 // 3D-ΜΕΣΑ-01, βήμα 2: οι χώροι (IfcSpace) του χωριστού GLB `index.xoroi` στο 3D. Φορτώνουν lazy, μόνο όταν ζητηθούν
 // (επίπεδο ΧΩΡΟΙ_* από το «Επίπεδα 3D» ή «Μπες μέσα»), με υποχρεωτικό έλεγχο sha256 απέναντι στο ευρετήριο. Κρυφοί στην
-// αρχή (index.xoroi.orato = false). Δεν μπαίνουν στη λίστα modules της κάτοψης: κάθε όροφος των χώρων κρέμεται ως παιδί
+// αρχή, ό,τι κι αν λέει το index.xoroi.orato (η ορατότητα του layer μέσα στο IFC): η κατάσταση λέει πάντα ό,τι φαίνεται. Δεν μπαίνουν στη λίστα modules της κάτοψης: κάθε όροφος των χώρων κρέμεται ως παιδί
 // του group του ίδιου ορόφου (ctx.FL), όπως τα κοντινά κουφώματα (koufomata3d.js), και δεν «πιάνεται» από την επιλογή.
 // Πρότυπο: IFC4 IfcSpace ως ξεχωριστή ομάδα που ανάβει / σβήνει (Revit «Rooms» · Solibri «Spaces» · BIMcollab Zoom).
 
@@ -36,7 +36,7 @@ export function xoroi3d(ctx) {
   const ix = ctx.idx?.xoroi;
   const energo = !!ix?.sha256 && typeof ctx.r?.fortosi === 'function' && typeof ctx.fortoseXorous === 'function';
   const epipeda = energo ? Object.keys(ix.layers ?? {}) : [];
-  const anamma = new Set(ix?.orato ? epipeda : []);   // κρυφοί στην αρχή
+  const anamma = new Set();   // κρυφοί στην αρχή· εδώ μόνο όσα άνοιξε ο χρήστης
   const anaOrofo = new Map();   // όροφος → { group, feats }
   let katastasi = energo ? 'adrani' : 'anenergo', yposxesi = null, sfalma = null, anestalmena = false;
 
@@ -103,11 +103,9 @@ export function xoroi3d(ctx) {
     einai: ly => epipeda.includes(ly),
     orato: ly => anamma.has(ly),
     vale,
-    /** «Όλα» των Επιπέδων 3D: χώροι που ξεκινούν ορατοί ξαναφαίνονται· οι κλειστοί μένουν όπως τους έβαλε ο χρήστης. */
     oratoi: () => [...anamma],
     /** Επαναφορά προηγούμενης προβολής: ακριβώς αυτά ορατά. */
     orise(lys) { anamma.clear(); for (const ly of lys) if (epipeda.includes(ly)) anamma.add(ly); if (anamma.size && katastasi !== 'etoimo') fortose(); enimerose(); },
-    arxika() { if (ix?.orato) epipeda.filter(ly => !anamma.has(ly)).forEach(ly => vale(ly, true)); },
     fortose,
     /** ΦΩΣ-ΑΕΡΑΣ-01: όσο οι χώροι είναι βαμμένοι κατά κατάσταση (fos_aeras_3d.js), δεν ζωγραφίζονται και εδώ από πάνω. */
     anastoli(nai) { anestalmena = !!nai; enimerose(); },

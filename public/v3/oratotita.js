@@ -221,6 +221,7 @@ export function oratotita(ctx) {
     const lista = Array.isArray(k) ? k : [k];
     neoiKryfoi = apomonosi = true; kleista.clear(); kanonasOpsis = null;
     grapse({}, false); lista.forEach(x => grapse(x, true));
+    ctx.xoroi?.orise?.([]);
     mono = { ...lista[0] };
     allaxe();
   }
