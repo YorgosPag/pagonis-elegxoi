@@ -138,7 +138,6 @@ export async function anevaseProxeiro(r, b, { exodos, paketo, simeiose = () => {
   // βγήκε από άλλη ζωντανή έκδοση: η σελίδα δεν το δείχνει ήδη
   if (palio && !idiaVasi(palio.vasi, vasi)) { svise(); palio = null; }
   if (idiaVasi(neo, vasi)) { if (palio) svise(); return { katastasi: 'keno' }; }   // το πρόχειρο έγινε η πλήρης έκδοση
-  if (palio?.v === EKDOSI_PROXEIROU && idiaVasi(palio.neo, neo)) return { katastasi: 'idio', synopsi: palio.synopsi };
 
   if (apotelesma.status === 'rejected') throw apotelesma.reason;
   const { ktiria, p } = apotelesma.value;
@@ -151,6 +150,8 @@ export async function anevaseProxeiro(r, b, { exodos, paketo, simeiose = () => {
 
   const e = eggrafiProxeirou(exodos, { vasi, neo, onomata, orioMb: r.orio_mb });
   if (!e) { if (palio) svise(); return { katastasi: 'keno' }; }
+  // ίδιο = ίδια IFC ΚΑΙ ίδιο περιεχόμενο (sha256 κάθε κομματιού): με τα ίδια IFC, νεότερο pagonis-bim μπορεί να βγάλει άλλο πακέτο
+  if (palio?.v === EKDOSI_PROXEIROU && palio.id === JSON.parse(e.eggrafi.info).id) return { katastasi: 'idio', synopsi: palio.synopsi };
   await metra('ανέβασμα', () => b.orise(KLEIDI_PROXEIROU, e.eggrafi));
   const piso = await metra('ανάγνωση πίσω', () => b.diavase(KLEIDI_PROXEIROU));
   if (piso?.info !== e.eggrafi.info || Object.entries(e.eggrafi.k).some(([k, t]) => piso.k?.[k] !== t)) throw new Error('Η βάση ΔΙΑΦΕΡΕΙ από το πρόχειρο που ανέβηκε. Ξανατρέξε το ανέβασμα.');
