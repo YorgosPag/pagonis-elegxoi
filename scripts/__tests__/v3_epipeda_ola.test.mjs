@@ -133,7 +133,7 @@ const mono = ly => `[data-mono-l3="${ly}"]`, grammi = ly => `[data-l3="${ly}"]`,
 test('προεπιλογή → «Μόνο» → «Πίσω»: ίδια ορατότητα, οι εκσκαφές κρυφές, «Κρυμμένα» 0', () => {
   const { o, b, pata, fainontai } = stise();
   pata(mono(TOI));
-  assert.deepEqual([fainontai(), b(mono(TOI)).textContent, b(mono(TOI)).getAttribute('aria-pressed'), b(mono(DIA)).textContent], [[TOI], 'Πίσω', 'true', 'Μόνο']);
+  assert.deepEqual([fainontai(), b(mono(TOI)).textContent, b(mono(TOI)).classList.contains('piso'), b(mono(DIA)).textContent], [[TOI], 'Πίσω', true, 'Μόνο']);
   assert.ok(o.kryfa() > 0);
   pata(mono(TOI));
   assert.deepEqual([fainontai(), o.kryfa(), b(mono(TOI)).textContent], [KTIRIO, 0, 'Μόνο']);

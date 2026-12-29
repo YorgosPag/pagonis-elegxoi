@@ -49,7 +49,7 @@ ${sel} .${KLASI}-gr>button.${KLASI}-ypo{flex:1 1 auto;min-width:0;font-weight:60
 ${sel} .${KLASI}-gr>button.${KLASI}-me-metr{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);justify-content:stretch}
 ${sel} .${KLASI}-metr{grid-column:4;white-space:normal;font-size:var(--fs-xs);opacity:.75}
 ${sel} .${KLASI}-pos{flex:none;margin-left:auto;font-size:var(--fs-xs);font-variant-numeric:tabular-nums;color:var(--mute)}
-${sel} button.${KLASI}-mono:not([aria-pressed=true]){opacity:0}
+${sel} button.${KLASI}-mono:not(.piso){opacity:0}
 ${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
 @media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}
 ${sel} button.keno{opacity:.3;cursor:not-allowed;background:transparent;border-style:dotted}`;
@@ -267,7 +267,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
     }
     for (const b of doxeio.querySelectorAll(`.${KLASI}-mono`)) {
       const nai = kleidiKoumpiou(b) === energo;
-      b.setAttribute('aria-pressed', String(nai));
+      b.classList.toggle('piso', nai);   // η ετικέτα λέει την κατάσταση: όχι και aria-pressed
       if (nai) b.disabled = false;   // το «Πίσω» δουλεύει και σε όροφο όπου το επίπεδο είναι κενό
       if ((b.textContent === PISO) === nai) continue;
       b.dataset.titlos ??= b.title;
