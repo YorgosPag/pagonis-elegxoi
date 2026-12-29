@@ -63,6 +63,7 @@ import { kleidiKonta } from './kleidia_montelou.js';
 import { FONTO_KAMVA } from './fonto_kamva.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
+import { meYfi, valeMikos, yfiYlikou } from './yfes_ylikon.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
 import { xromataOpseon } from './xromata_opseon.js';
 import { antigrafoEuretiriou, proxeiro3d } from './proxeiro_3d.js';
@@ -156,6 +157,7 @@ export function dimiourgia(canvas, r = {}) {
     synoda: egkyraSynoda(r.synoda ?? idx.synoda ?? SYNODA, SEIRA),   // ΕΔΑΦ-01: πακέτα που συνοδεύουν ορόφους (έδαφος)· [] = κανένα
     xromata, xromaEpilogis, pixelRatio,
     fota: [hemi, sun, sun2],       // της σκιασμένης προβολής· στη ρεαλιστική σβήνουν (realistiki.js)
+    yfes: { skiasi: { value: 0 }, realistiki: { value: 0 } },   // yfes_ylikon.js: η υφή φαίνεται όπου φαίνεται το χρώμα του υλικού
     realistiki: null,              // realistiki.js: φτιάχνεται την πρώτη φορά που διαλέγεται η προβολή
     styl: null,                    // παράμετροι του «Σχηματικού» (styl_provolis.js) όταν είναι ενεργό· null = χρώματα του IFC
   };
@@ -264,6 +266,7 @@ export function dimiourgia(canvas, r = {}) {
   }
   function vapse(rec) {
     const x = xromata();
+    ctx.yfes.skiasi.value = ctx.xromatismos === 'yliko' && !ctx.styl ? 1 : 0; ctx.yfes.realistiki.value = ctx.styl ? 0 : 1;
     for (const o of rec.meshes) {   // το υλικό της σκιασμένης προβολής (η ρεαλιστική έχει δικό της, με το χρώμα του υλικού)
       const e = o.userData.vasiko.userData;
       o.userData.vasiko.color.set(ctx.styl ? xromaSxhmatikou(e, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami
@@ -288,6 +291,8 @@ export function dimiourgia(canvas, r = {}) {
     o.material.dispose();
     o.material = m;
     o.userData = { ly: e.layer, tzami, omalo: false, kleisto: !!e.kleisto, orofos: id, elafry: elafryEpipedo(e.layer), ids: stoixeiaPlegmatos(o.geometry), vasiko: m };
+    o.userData.yfi = tzami ? null : yfiYlikou(e.yliko, r.yfesYlikon ?? idx.yfes_ylikon);
+    if (o.userData.yfi) { valeMikos(o); meYfi(m, ctx.yfes.skiasi); }
     valeEvretirio(o, evretiriou);   // 3D-ΕΛΑΦ-02: η ακτίνα δοκιμάζει μόνο τα στοιχεία που περνά το κουτί τους
   };
 
