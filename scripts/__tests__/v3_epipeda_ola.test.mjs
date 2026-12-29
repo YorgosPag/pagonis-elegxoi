@@ -85,9 +85,10 @@ function stise({ r = {}, meArxika = true } = {}) {
   };
   const doxeio = new Kombos(neoDoc(), 'div'); doxeio.id = 'v3layers';
   epipedaUI(doxeio, v3, { log: { warn() {} }, ...r });
-  const pata = sel => klik(doxeio, doxeio.querySelector(sel));
+  const b = sel => doxeio.querySelector(sel), pata = sel => klik(doxeio, b(sel));
   const fainontai = () => feats.filter((_, i) => !rec.kat.get(i, KANALI.kryfo)).map(f => (f.p.includes('Shading') ? 'ΡΟΛΟ' : f.ly));
-  return { ctx, o, doxeio, pata, fainontai };
+  const fortose = (id, lys) => { const f = lys.map(ly => ({ ly })), x = { id, feats: f, kat: new KatastasiStoixeion(f.length), meshes: [] }; ctx.FL.set(id, x); ctx.anaFortosi.forEach(g => g(x)); return () => f.filter((_, i) => !x.kat.get(i, KANALI.kryfo)).map(y => y.ly); };
+  return { ctx, o, doxeio, b, pata, fainontai, fortose };
 }
 const KTIRIO = [DIA, TOI, KOU, 'ΡΟΛΟ'];
 
@@ -125,6 +126,86 @@ test('λίστα που όρισε η σελίδα (3D Κατασκευής): τ
   const { pata, fainontai } = stise({ r: { epipeda: [EKS, KAL] } });
   pata('[data-ep="ola"]');
   assert.ok(fainontai().includes(EKS) && fainontai().includes(KAL) && !fainontai().includes(FYS));
+});
+
+const mono = ly => `[data-mono-l3="${ly}"]`, grammi = ly => `[data-l3="${ly}"]`, PRIN = '[data-ep="prin"]';
+
+test('προεπιλογή → «Μόνο» → «Πίσω»: ίδια ορατότητα, οι εκσκαφές κρυφές, «Κρυμμένα» 0', () => {
+  const { o, b, pata, fainontai } = stise();
+  pata(mono(TOI));
+  assert.deepEqual([fainontai(), b(mono(TOI)).textContent, b(mono(TOI)).getAttribute('aria-pressed'), b(mono(DIA)).textContent], [[TOI], 'Πίσω', 'true', 'Μόνο']);
+  assert.ok(o.kryfa() > 0);
+  pata(mono(TOI));
+  assert.deepEqual([fainontai(), o.kryfa(), b(mono(TOI)).textContent], [KTIRIO, 0, 'Μόνο']);
+});
+
+test('Alt + κλικ στη γραμμή και «Μόνο» είναι το ίδιο: το ένα γυρίζει το άλλο', () => {
+  const { doxeio, b, pata, fainontai } = stise();
+  klik(doxeio, b(grammi(EKS)), true); assert.deepEqual(fainontai(), [EKS]);
+  pata(mono(EKS)); assert.deepEqual(fainontai(), KTIRIO);
+});
+
+test('«Πίσω» (LAYUNISO): κρατά ό,τι άλλαξε ο χρήστης μετά το «Μόνο»', () => {
+  const { pata, fainontai } = stise();
+  pata(mono(TOI)); pata(grammi(EKS)); pata(grammi(DIA)); pata(grammi(DIA));   // άνοιξε την εκσκαφή· το διαμορφωμένο το άνοιξε και το έκλεισε
+  pata(mono(TOI));
+  assert.deepEqual(fainontai(), [EKS, TOI, KOU, 'ΡΟΛΟ'], 'μετρά η τελευταία επιλογή του χρήστη');
+});
+
+test('δεύτερο «Μόνο» πριν από το «Πίσω»: γυρίζει στην εικόνα πριν από το πρώτο', () => {
+  const { b, pata, fainontai } = stise();
+  pata(grammi(DIA)); pata(mono(TOI)); pata(mono(KOU));
+  assert.deepEqual([fainontai(), b(mono(TOI)).textContent], [[KOU, 'ΡΟΛΟ'], 'Μόνο']);
+  pata(mono(KOU)); assert.deepEqual(fainontai(), [TOI, KOU, 'ΡΟΛΟ']);
+});
+
+test('«Προηγούμενη προβολή» (LAYERP): ένα βήμα τη φορά, και μετά από «Όλα» και «Κανένα»· ανενεργό στην αρχή', () => {
+  const { b, pata, fainontai } = stise(), anenergo = () => b(PRIN).getAttribute('aria-disabled');
+  assert.equal(anenergo(), 'true'); pata(PRIN); assert.deepEqual(fainontai(), KTIRIO);
+  pata(grammi(EKS)); const meEks = fainontai();
+  pata(mono(TOI)); pata('[data-ep="kanena"]'); pata('[data-ep="ola"]');
+  assert.deepEqual([fainontai(), anenergo()], [KTIRIO, 'false']);
+  pata(PRIN); assert.deepEqual(fainontai(), []);
+  pata(PRIN); assert.deepEqual([fainontai(), b(mono(TOI)).textContent], [[TOI], 'Πίσω'], 'το «Μόνο» ισχύει πάλι');
+  pata(PRIN); assert.deepEqual(fainontai(), meEks);
+  pata(PRIN); assert.deepEqual([fainontai(), anenergo()], [KTIRIO, 'true']);
+});
+
+test('βήμα χωρίς αλλαγή δεν μετρά· κρατιούνται όσα λέει η παράμετρος', () => {
+  const { ctx, o, pata } = stise();
+  pata('[data-ep="ola"]'); assert.equal(o.istoriko().vimata, 0);
+  ctx.r = { vimataProvolis: 3 };
+  for (let i = 0; i < 5; i++) pata(grammi(TOI));
+  assert.equal(o.istoriko().vimata, 3);
+});
+
+test('ρολά: ο διακόπτης γυρίζει μαζί· αν τον άλλαξε ο χρήστης μετά το «Μόνο», μένει όπως τον έβαλε', () => {
+  const { b, pata, fainontai } = stise(), rola = () => b('[data-rola]').getAttribute('aria-checked');
+  pata('[data-rola]'); pata('[data-ep="ola"]'); pata(PRIN);
+  assert.deepEqual([rola(), fainontai()], ['false', [DIA, TOI, KOU]]);
+  pata(mono(TOI)); pata('[data-rola]'); pata(mono(TOI));
+  assert.deepEqual([rola(), fainontai()], ['true', KTIRIO]);
+});
+
+test('δέντρο, κάρτα και μενού: ένα «Μόνο»· όροφος που φορτώνει μέσα του γυρίζει στους κανόνες του', () => {
+  const { ctx, o, pata, fainontai, fortose } = stise();
+  pata(grammi(TOI));
+  o.monoEnallagi({ orofos: '0', id: 0 });
+  assert.deepEqual(fainontai(), [FYS]);
+  const allos = fortose('-1', [TOI, KOU, EKS]);
+  assert.deepEqual(allos(), []);
+  ctx.oratoi = () => ['-1', '0'];
+  o.monoEnallagi([{ id: 0, orofos: '0' }]);
+  assert.deepEqual([fainontai(), allos()], [[DIA, KOU, 'ΡΟΛΟ'], [KOU]]);
+  assert.equal(o.istoriko().mono, null);
+});
+
+test('αλλαγή της σελίδας (siopila) δεν είναι βήμα, και το «Πίσω» δεν την κρατά', () => {
+  const { o, pata, fainontai } = stise();
+  pata(mono(TOI)); const n = o.istoriko().vimata;
+  o.siopila(() => o.api.vale([{ orofos: '0', id: 5 }], false));
+  assert.deepEqual([fainontai(), o.istoriko().vimata], [[], n]);
+  pata(mono(TOI)); assert.deepEqual(fainontai(), KTIRIO);
 });
 
 test('χωματουργικά με κοινές όψεις: σταθερή σειρά βάθους, επίχωση μπροστά από εκσκαφή μπροστά από φυσικό έδαφος', () => {

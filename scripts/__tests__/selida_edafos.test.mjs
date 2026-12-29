@@ -56,6 +56,12 @@ test('«Μόνο» στον κάτω όροφο: ομάδα «Έδαφος», δ
     await s.klik('#v3layers [data-ep="kanena"]');
     await s.klik('#v3layers [data-ep="ola"]');
     assert.deepEqual([(await koumpi(FYS))[0], (await koumpi(DIA))[0]], ['false', 'true'], '«Όλα»: η αρχική κατάσταση');
+    await s.klik(`#v3layers [data-mono-l3="${FYS}"]`);
+    assert.deepEqual([(await koumpi(FYS))[0], (await koumpi(DIA))[0]], ['true', 'false']);
+    await s.klik(`#v3layers [data-mono-l3="${FYS}"]`);
+    assert.deepEqual([(await koumpi(FYS))[0], (await koumpi(DIA))[0]], ['false', 'true'], '«Πίσω»');
+    await s.klik('#v3layers [data-ep="prin"]');
+    assert.equal((await koumpi(FYS))[0], 'true', '«Προηγούμενη προβολή»');
     assert.equal(await s.trexe('return __v3.eswteriko.FL.has("hm");'), false, 'το «Όλα» δεν κατεβάζει κλειστό πακέτο');
   } finally { await s.kleise(); }
 });

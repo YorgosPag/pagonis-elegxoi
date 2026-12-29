@@ -538,14 +538,13 @@ export function dimiourgia(canvas, r = {}) {
     xromaTomis(k) { if (k === undefined) return ctx.gemisma.xromaTomis(); const t = ctx.gemisma.xromaTomis(k); ctx.zitaSxediasi(); return t; },
     /** Επίπεδο σε ΟΛΟΥΣ τους ορόφους, και σε όσους φορτώσουν μετά. */
     epipedo(ly, orato) {
-      if (ctx.xoroi.einai(ly)) return ctx.xoroi.vale(ly, orato);
+      if (ctx.xoroi.einai(ly)) return ctx.oratotita.vima(() => ctx.xoroi.vale(ly, orato));
       ctx.oratotita.vale({ ly }, orato);
       if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();   // ΟΜΑΔ-03: το πρώτο άνοιγμα κατεβάζει το πακέτο
     },
     /** Όλα τα επίπεδα στην αρχική τους κατάσταση (ADR-0027)· όσα άνοιξε ο χρήστης από τη γραμμή τους μένουν ανοιχτά. */
     epipedaArxika() {
-      ctx.xoroi.arxika();
-      ctx.oratotita.vale({}, true);
+      ctx.oratotita.vima(() => { ctx.xoroi.arxika(); ctx.oratotita.vale({}, true); });
       if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();
     },
     /** Επίπεδο σε οκνό πακέτο των ορόφων που φαίνονται, που δεν κατέβηκε ακόμη: δεν είναι κενό, απλώς κλειστό. */

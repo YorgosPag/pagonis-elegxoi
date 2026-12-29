@@ -1,7 +1,7 @@
 // 3D-ΟΜΑΔΕΣ-01: το μενού «Επίπεδα 3D» σε ομάδες (taxinomisi_epipedon.js), μέσα σε δοχείο που δίνει η σελίδα.
 // Κάθε ομάδα: βέλος άνοιγμα / κλείσιμο (θυμάται στην αποθήκη της σελίδας), τετραγωνάκι ναι / όχι / μερικώς, «Μόνο».
 // Πάνω: «Όλα» / «Κανένα». Κάθε επίπεδο: το κουμπί του (button[data-l3], aria-pressed, όπως πριν) και «Μόνο»· Alt + κλικ =
-// «Μόνο αυτό» (Photoshop / Figma). Κενό επίπεδο στους ορόφους που φαίνονται: γκρίζο, ανενεργό, η ρύθμιση μένει (όπως η λίστα
+// «Μόνο αυτό» (Photoshop / Figma), και ξανά στο ίδιο = «Πίσω». «Προηγούμενη προβολή» = ένα βήμα πίσω (istoriko_oratotitas.js). Κενό επίπεδο στους ορόφους που φαίνονται: γκρίζο, ανενεργό, η ρύθμιση μένει (όπως η λίστα
 // της κάτοψης: κλάση keno, «Κενό σε αυτόν τον όροφο»). ΚΑΜΙΑ δική του κατάσταση ορατότητας: γράφει και διαβάζει το
 // oratotita.js (v3.epipedo / v3.oratotita.komvos). Ό,τι φτιάχνει, το φτιάχνει με το document του δοχείου.
 // ΚΟΥΦ-3D-01: κάτω από «Όλα» / «Κανένα», διακόπτης «Ρολά» (IfcShadingDevice, rola.js) όταν υπάρχουν ρολά στους ορατούς
@@ -21,11 +21,13 @@ import { eikonidioEpipedou, eikonidioMatiou, eikonidioOmadas, eikonidioPaidiou }
 import { eikonidioSvg } from './grammi_ergaleion.js';
 
 export const KLASI = 'v3-ep';
+const MONO = 'Μόνο', PISO = 'Πίσω', TITLOS_PISO = 'Δείχνει ό,τι φαινόταν πριν από το «Μόνο». Όσα άλλαξες μετά μένουν';
 export const TITLOS_KENOU = 'Κενό σε αυτόν τον όροφο';
 
 /** Ύφος: πάνω στα κουμπιά .ly της σελίδας· sel = ο επιλογέας του δοχείου (με id, για να νικά το «#lyp .ly button»). */
-export const cssEpipedon = sel => `${sel} .${KLASI}-ola{display:flex;gap:6px;padding:2px 0 4px}
+export const cssEpipedon = sel => `${sel} .${KLASI}-ola{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
 ${sel} .${KLASI}-ola button{flex:1 1 0;justify-content:center}
+${sel} .${KLASI}-ola button.${KLASI}-prin{flex-basis:100%}
 ${sel} .${KLASI}-rola{display:flex;padding:0 0 4px}
 ${sel} .${KLASI}-rola>button{flex:1 1 auto;min-width:0}
 ${sel} .${KLASI}-omada{display:flex;flex-direction:column;gap:inherit;flex:1 1 100%;min-width:0}
@@ -47,7 +49,7 @@ ${sel} .${KLASI}-gr>button.${KLASI}-ypo{flex:1 1 auto;min-width:0;font-weight:60
 ${sel} .${KLASI}-gr>button.${KLASI}-me-metr{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);justify-content:stretch}
 ${sel} .${KLASI}-metr{grid-column:4;white-space:normal;font-size:var(--fs-xs);opacity:.75}
 ${sel} .${KLASI}-pos{flex:none;margin-left:auto;font-size:var(--fs-xs);font-variant-numeric:tabular-nums;color:var(--mute)}
-${sel} button.${KLASI}-mono{opacity:0}
+${sel} button.${KLASI}-mono:not([aria-pressed=true]){opacity:0}
 ${sel} .${KLASI}-kef:hover>button.${KLASI}-mono,${sel} .${KLASI}-gr:hover>button.${KLASI}-mono,${sel} button.${KLASI}-mono:focus-visible,${sel} .${KLASI}-kef:focus-within>button.${KLASI}-mono,${sel} .${KLASI}-gr:focus-within>button.${KLASI}-mono{opacity:1}
 @media (hover:none){${sel} button.${KLASI}-mono{opacity:1}}
 ${sel} button.keno{opacity:.3;cursor:not-allowed;background:transparent;border-style:dotted}`;
@@ -137,6 +139,10 @@ export function epipedaUI(doxeio, v3, r = {}) {
     const pano = el('div', `${KLASI}-ola`);
     pano.append(koumpi(null, 'Όλα', 'Το τελειωμένο κτίριο με τα ρολά. Όσα ξεκινούν κλειστά (εκσκαφές, καλούπια, φυσικό έδαφος, δίκτυα) ανοίγουν από τη γραμμή τους'), koumpi(null, 'Κανένα', 'Κανένα επίπεδο ορατό'));
     pano.children[0].dataset.ep = 'ola'; pano.children[1].dataset.ep = 'kanena';
+    if (v3.oratotita.proigoumeni) {
+      const p = koumpi(`${KLASI}-prin`, 'Προηγούμενη προβολή', 'Ένα βήμα πίσω: ό,τι φαινόταν πριν από την τελευταία αλλαγή'); p.dataset.ep = 'prin';
+      pano.append(p);
+    }
     doxeio.append(pano);
     if (rola.length) {
       const gr = el('div', `${KLASI}-rola`);
@@ -161,14 +167,14 @@ export function epipedaUI(doxeio, v3, r = {}) {
       ck.setAttribute('role', 'checkbox'); ck.dataset.omadaCk = o.id;
       ck.append(tkNeo(), eik(o.eikonidio ?? eikonidioOmadas(o.id), `${KLASI}-kl`), onoma(`${o.titlos} (${(o.paidia ?? o.grammes ?? o.epipeda).length})`));
       om.setAttribute('aria-label', o.titlos);
-      const mono = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο η ομάδα «${o.titlos}»`); mono.dataset.monoOmada = o.id;
+      const mono = koumpi(`${KLASI}-mono`, MONO, `Μόνο η ομάδα «${o.titlos}»`); mono.dataset.monoOmada = o.id;
       kef.append(velos, ck, mono);
       const lista = el('div', `${KLASI}-lista`); lista.id = lid;
       for (const p of o.paidia || []) {
         const gr = el('div', `${KLASI}-gr`);
         const b = koumpi(null, null, p.titlos); b.dataset.fk = p.id; b.setAttribute('aria-pressed', 'true');
         b.append(tkNeo(), eik(eikonidioPaidiou(p.id), `${KLASI}-kl`), onoma(p.titlos));
-        const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο «${p.titlos}»`); m.dataset.monoFk = p.id;
+        const m = koumpi(`${KLASI}-mono`, MONO, `Μόνο «${p.titlos}»`); m.dataset.monoFk = p.id;
         gr.append(b, m); lista.append(gr);
       }
       let ypo = null;
@@ -189,7 +195,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
         b.append(tkNeo(), sw, eik(eikonidioEpipedou(ly, ifc.get(ly)), `${KLASI}-kl`), onoma(ypo ? an.eidos : titlos));
         if (metr) b.append(el('span', `${KLASI}-metr`, metr));
         if (g.onoma) { const p = el('span', `${KLASI}-pos`); p.dataset.posotita = g.id; b.append(p); }   // η ποσότητα του είδους, από τις προμετρήσεις· άδεια δεν πιάνει χώρο
-        const m = koumpi(`${KLASI}-mono`, 'Μόνο', `Μόνο το επίπεδο «${titlos}» · ή Alt + κλικ`); m.dataset.monoL3 = g.id;
+        const m = koumpi(`${KLASI}-mono`, MONO, `Μόνο το επίπεδο «${titlos}» · ή Alt + κλικ`); m.dataset.monoL3 = g.id;
         gr.append(b, m); lista.append(gr);
       }
       om.append(kef, lista); doxeio.append(om);
@@ -216,6 +222,9 @@ export function epipedaUI(doxeio, v3, r = {}) {
       if (ypografiTora(omadopoiise(ifc), foreas(ifc), ro) !== ypografi) xtise(); else rola = ro;
     }
     epivoliRolon();
+    const { vimata = 0, mono: energo = null } = v3.oratotita.istoriko?.() ?? {};
+    const prin = doxeio.querySelector('button[data-ep="prin"]');
+    if (prin) { prin.setAttribute('aria-disabled', String(!vimata)); prin.classList.toggle('keno', !vimata); }   // όχι disabled: θα έχανε την εστίαση του πληκτρολογίου
     kena = kenaEpipeda(ola, oratoi.map(o => v3.stoixeia(o)), epipedoStoixeiou);
     for (const ly of ola) if (v3.xoroi?.einai?.(ly) || v3.seAnamoni?.(ly)) kena.delete(ly);   // 3D-ΜΕΣΑ-01: οι χώροι ζουν στο δικό τους GLB (lazy)
     // Ρολά κλειστά ⇒ ορατό = επίπεδο ορατό ΚΑΙ ρολά ανοιχτά· το κουμπί του επιπέδου δείχνει το επίπεδο, όχι τα ρολά
@@ -256,6 +265,14 @@ export function epipedaUI(doxeio, v3, r = {}) {
       ck.classList.toggle('keno', olaKena); ck.disabled = olaKena;
       ck.parentNode.querySelector(`.${KLASI}-mono`).disabled = olaKena;
     }
+    for (const b of doxeio.querySelectorAll(`.${KLASI}-mono`)) {
+      const nai = kleidiKoumpiou(b) === energo;
+      b.setAttribute('aria-pressed', String(nai));
+      if (nai) b.disabled = false;   // το «Πίσω» δουλεύει και σε όροφο όπου το επίπεδο είναι κενό
+      if ((b.textContent === PISO) === nai) continue;
+      b.dataset.titlos ??= b.title;
+      b.textContent = nai ? PISO : MONO; b.title = nai ? TITLOS_PISO : b.dataset.titlos;
+    }
   }
 
   /**
@@ -280,20 +297,24 @@ export function epipedaUI(doxeio, v3, r = {}) {
     const krypse = rolaGiaApokrypsi(dieftynsi(rola), false, k => v3.oratotita.komvos(k));
     if (!krypse.length) return;
     mazika = true;
-    try { v3.oratotita.vale(krypse, false); } finally { mazika = false; }
+    const kane = () => v3.oratotita.vale(krypse, false);
+    try { if (v3.oratotita.siopila) v3.oratotita.siopila(kane); else kane(); } finally { mazika = false; }
   }
   /** Άνοιγμα / κλείσιμο του διακόπτη. Άνοιγμα: ξαναφαίνονται τα ρολά, εκτός από όσα είναι σε επίπεδο κρυμμένο ολόκληρο. */
-  function rolaDiakoptis(orato) {
-    rolaOrata = orato; grapseRola(apothiki, orato);
+  const rolaDiakoptis = orato => mazi(() => { valeRola(orato); efarmoseRola(); });
+  function efarmoseRola() {
     const xr = xorisRola();   // επίπεδο κρυμμένο = κρυμμένα όλα τα ΑΛΛΑ στοιχεία του (τα ρολά τα έκρυβε ο διακόπτης)
-    const lis = orato ? rola.filter(x => xorisRolaKatastasi(x.ly, xr) !== 'false') : rola;
-    if (lis.length) deixeStoixeia(dieftynsi(lis), orato); else ananeosi();
+    const lis = rolaOrata ? rola.filter(x => xorisRolaKatastasi(x.ly, xr) !== 'false') : rola;
+    if (lis.length) v3.oratotita.vale(dieftynsi(lis), rolaOrata);
   }
 
-  /** Πολλές αλλαγές μαζί: μία ανανέωση στο τέλος. */
+  function valeRola(orato) { rolaOrata = orato; grapseRola(apothiki, orato); }
+  const xorisRolaDiakopti = v3.oratotita.synodeyei?.('rola', { pare: () => rolaOrata, vale: x => { if (x !== rolaOrata) valeRola(x); }, efarmose: efarmoseRola });
+
+  /** Πολλές αλλαγές μαζί: μία ανανέωση στο τέλος, και ένα βήμα της «Προηγούμενης προβολής». */
   function mazi(f) {
     mazika = true;
-    try { f(); } finally { mazika = false; ananeosi(); }
+    try { if (v3.oratotita.vima) v3.oratotita.vima(f); else f(); } finally { mazika = false; ananeosi(); }
   }
   const deixe = (lista, orato) => mazi(() => lista.forEach(ly => v3.epipedo(ly, orato)));
   /**
@@ -301,10 +322,18 @@ export function epipedaUI(doxeio, v3, r = {}) {
    * γραμμή του, και αν το άνοιξε ο χρήστης μένει ανοιχτό (ADR-0027). Λίστα που όρισε η σελίδα (r.epipeda) ανοίγει ολόκληρη.
    */
   function deixeOla() {
-    rolaOrata = true; grapseRola(apothiki, true);
-    if (r.epipeda || !v3.epipedaArxika) deixe(ola, true); else mazi(() => v3.epipedaArxika());
+    mazi(() => {
+      valeRola(true);
+      if (r.epipeda || !v3.epipedaArxika) ola.forEach(ly => v3.epipedo(ly, true)); else v3.epipedaArxika();
+    });
   }
-  const monoAuta = lista => { const s = new Set(lista); mazi(() => ola.forEach(ly => v3.epipedo(ly, s.has(ly)))); };
+  /** «Μόνο»: το δεύτερο πάτημα στο ίδιο κουμπί είναι το «Πίσω» του. */
+  function mono(kleidi, f) {
+    const o = v3.oratotita;
+    mazi(o.apomonose ? () => { if (o.istoriko().mono === kleidi) o.piso(); else o.apomonose(kleidi, f); } : f);
+  }
+  const monoAuta = (kleidi, lista) => { const s = new Set(lista); mono(kleidi, () => ola.forEach(ly => v3.epipedo(ly, s.has(ly)))); };
+  const kleidiKoumpiou = b => (b.dataset.monoOmada ? `omada:${b.dataset.monoOmada}` : b.dataset.monoFk ? `fk:${b.dataset.monoFk}` : `l3:${b.dataset.monoL3}`);
   const epipedaYpo = b => (omades.find(o => o.id === b.dataset.ypoOmada)?.epipeda || []).filter(ly => analysiEpipedou(ly)?.ypo === b.dataset.ypo);
   const epipedaGrammis = id => grammes.get(id) ?? [id];
   const omadaMe = id => omades.find(o => o.id === id);
@@ -312,32 +341,33 @@ export function epipedaUI(doxeio, v3, r = {}) {
   const listaPaidiou = id => id === SKALES.id ? skales : (paidia?.find(p => p.id === id)?.stoixeia || []);
   const listaOmadasF = id => id === OMADA_SKALES ? skales : (paidia || []).flatMap(p => p.stoixeia);
   const deixeStoixeia = (lis, orato) => { v3.oratotita.vale(lis, orato); ananeosi(); };
-  const monoStoixeia = lis => { v3.oratotita.monoAuto(lis); ananeosi(); };
+  const monoStoixeia = (kleidi, lis) => mono(kleidi, () => v3.oratotita.monoAuto(lis, kleidi));
 
   const onClick = e => {
     const b = e.target.closest?.('button'); if (!b || b.disabled || !doxeio.contains(b)) return;
     if (b.dataset.ep === 'ola') return deixeOla();
     if (b.dataset.ep === 'kanena') return deixe(ola, false);
+    if (b.dataset.ep === 'prin') { v3.oratotita.proigoumeni(); return ananeosi(); }
     if (b.dataset.rola) return rolaDiakoptis(!rolaOrata);
     if (b.classList.contains(`${KLASI}-velos`)) return anoigma(b.closest(`.${KLASI}-omada`).dataset.omada, b.getAttribute('aria-expanded') !== 'true');
-    if (b.dataset.monoFk) return monoStoixeia(listaPaidiou(b.dataset.monoFk));
-    if (b.dataset.fk) return e.altKey ? monoStoixeia(listaPaidiou(b.dataset.fk)) : deixeStoixeia(listaPaidiou(b.dataset.fk), b.getAttribute('aria-pressed') !== 'true');
-    if (b.dataset.monoOmada && paidia && (b.dataset.monoOmada === OMADA_FEROUSA || b.dataset.monoOmada === OMADA_SKALES)) return monoStoixeia(listaOmadasF(b.dataset.monoOmada));
+    if (b.dataset.monoFk) return monoStoixeia(kleidiKoumpiou(b), listaPaidiou(b.dataset.monoFk));
+    if (b.dataset.fk) return e.altKey ? monoStoixeia(`fk:${b.dataset.fk}`, listaPaidiou(b.dataset.fk)) : deixeStoixeia(listaPaidiou(b.dataset.fk), b.getAttribute('aria-pressed') !== 'true');
+    if (b.dataset.monoOmada && paidia && (b.dataset.monoOmada === OMADA_FEROUSA || b.dataset.monoOmada === OMADA_SKALES)) return monoStoixeia(kleidiKoumpiou(b), listaOmadasF(b.dataset.monoOmada));
     if (b.dataset.omadaCk && paidia && (b.dataset.omadaCk === OMADA_FEROUSA || b.dataset.omadaCk === OMADA_SKALES)) {
       const lis = listaOmadasF(b.dataset.omadaCk);
-      return e.altKey ? monoStoixeia(lis) : deixeStoixeia(lis, b.getAttribute('aria-checked') !== 'true');
+      return e.altKey ? monoStoixeia(`omada:${b.dataset.omadaCk}`, lis) : deixeStoixeia(lis, b.getAttribute('aria-checked') !== 'true');
     }
-    if (b.dataset.monoOmada) return monoAuta(omadaMe(b.dataset.monoOmada)?.epipeda || []);
-    if (b.dataset.monoL3) return monoAuta(epipedaGrammis(b.dataset.monoL3));
-    if (b.dataset.ypo) { const lis = epipedaYpo(b); return e.altKey ? monoAuta(lis) : deixe(lis, b.getAttribute('aria-checked') !== 'true'); }
+    if (b.dataset.monoOmada) return monoAuta(kleidiKoumpiou(b), omadaMe(b.dataset.monoOmada)?.epipeda || []);
+    if (b.dataset.monoL3) return monoAuta(kleidiKoumpiou(b), epipedaGrammis(b.dataset.monoL3));
+    if (b.dataset.ypo) { const lis = epipedaYpo(b); return e.altKey ? monoAuta(`ypo:${b.dataset.ypoOmada}:${b.dataset.ypo}`, lis) : deixe(lis, b.getAttribute('aria-checked') !== 'true'); }
     if (b.dataset.omadaCk) {
       const o = omadaMe(b.dataset.omadaCk); if (!o) return;
-      if (e.altKey) return monoAuta(o.epipeda);
+      if (e.altKey) return monoAuta(`omada:${o.id}`, o.epipeda);
       return deixe(o.epipeda, b.getAttribute('aria-checked') !== 'true');
     }
     if (b.dataset.l3) {
       const lis = epipedaGrammis(b.dataset.l3), orato = b.getAttribute('aria-pressed') !== 'true';
-      if (e.altKey) return monoAuta(lis);
+      if (e.altKey) return monoAuta(`l3:${b.dataset.l3}`, lis);
       if (lis.length === 1) v3.epipedo(lis[0], orato); else deixe(lis, orato);
     }
   };
@@ -353,6 +383,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
     rola: () => ({ orata: rolaOrata, plithos: rola.length }),
     anoigma: (id, anoixto) => anoigma(id, anoixto),
     katastrofi() {
+      xorisRolaDiakopti?.();
       doxeio.removeEventListener('click', onClick);
       v3.off?.('oratotita', ananeosi); v3.off?.('orofoi', ananeosi);
     },

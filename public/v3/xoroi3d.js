@@ -104,6 +104,9 @@ export function xoroi3d(ctx) {
     orato: ly => anamma.has(ly),
     vale,
     /** «Όλα» των Επιπέδων 3D: χώροι που ξεκινούν ορατοί ξαναφαίνονται· οι κλειστοί μένουν όπως τους έβαλε ο χρήστης. */
+    oratoi: () => [...anamma],
+    /** Επαναφορά προηγούμενης προβολής: ακριβώς αυτά ορατά. */
+    orise(lys) { anamma.clear(); for (const ly of lys) if (epipeda.includes(ly)) anamma.add(ly); if (anamma.size && katastasi !== 'etoimo') fortose(); enimerose(); },
     arxika() { if (ix?.orato) epipeda.filter(ly => !anamma.has(ly)).forEach(ly => vale(ly, true)); },
     fortose,
     /** ΦΩΣ-ΑΕΡΑΣ-01: όσο οι χώροι είναι βαμμένοι κατά κατάσταση (fos_aeras_3d.js), δεν ζωγραφίζονται και εδώ από πάνω. */
