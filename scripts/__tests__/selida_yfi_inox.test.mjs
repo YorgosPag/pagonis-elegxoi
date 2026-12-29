@@ -29,7 +29,7 @@ test('υφή inox: γραμμές από κοντά, τίποτα από μακ�
     await s.perimene(`window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`);
     await s.trexe(VOITHOI);
     if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
-    const metra = async (onoma, x, n = 41) => { await s.trexe(`__thea(${x});`); await iremia3D(s); const v = await s.trexe('return __apoklisi(${n});'); t.diagnostic(`${onoma}: ${v.toFixed(2)}`); return v; };
+    const metra = async (onoma, x, n = 41) => { await s.trexe(`__thea(${x});`); await iremia3D(s); const v = await s.trexe(`return __apoklisi(${n});`); t.diagnostic(`${onoma}: ${v.toFixed(2)}`); return v; };
     const KONTA = -4, MAKRIA = 60;   // η επιφάνεια είναι στο x = −4,7
     await s.trexe(`__v3.xromatismos('yliko');`);
     const konta = await metra('σκίαση, από κοντά', KONTA), mesaia = await metra('σκίαση, μέση απόσταση', 20, 9), makria = await metra('σκίαση, από μακριά', MAKRIA, 9);

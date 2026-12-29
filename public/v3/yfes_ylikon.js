@@ -13,6 +13,7 @@ export const YFES_YLIKON = Object.freeze({ ΜΕΤ_ΑΝΟΞΕΙΔΩΤΟ: 'inox', 
  */
 export const INOX = Object.freeze({
   periodoi: Object.freeze([[0.0015, 0.5], [0.005, 0.3], [0.018, 0.2]]), mikosGrammis: 0.15,
+  omoiomorfo: 0.75,   // πόσο μένει στο δικό του χρώμα ανεξάρτητα από τη σκιά: το μέταλλο ανακλά ό,τι έχει γύρω του και δεν σκουραίνει όπως το ματ
   grammes: 0.22, anaklasi: Object.freeze([0.8, 1.3]), gyalada: 0.3, metalness: 0.85, roughness: 0.38,
 });
 
@@ -97,7 +98,7 @@ const SKIASI = `
 \t\tfloat yfiOuranos = smoothstep(-0.7, 0.7, dot(reflect(-yfiThea, yfiN), yfiPano));
 \t\tvec3 yfiMesi = normalize(yfiThea + normalize((viewMatrix * vec4(-0.37, 0.74, 0.56, 0.0)).xyz));
 \t\tfloat yfiT = dot(yfiMikos, yfiMesi), yfiLorida = pow(max(0.0, 1.0 - yfiT * yfiT), 24.0) * pow(max(0.0, dot(yfiN, yfiMesi)), 6.0);
-\t\toutgoingLight = outgoingLight * (mix(${INOX.anaklasi.map(g).join(', ')}, yfiOuranos) + ${g(INOX.grammes)} * yfi) + ${g(INOX.gyalada)} * yfiLorida * (1.0 + 0.5 * yfi);
+\t\toutgoingLight = mix(outgoingLight, diffuseColor.rgb, ${g(INOX.omoiomorfo)}) * (mix(${INOX.anaklasi.map(g).join(', ')}, yfiOuranos) + ${g(INOX.grammes)} * yfi) + ${g(INOX.gyalada)} * yfiLorida * (1.0 + 0.5 * yfi);
 \t}
 `;
 const REALISTIKI = `
