@@ -13,6 +13,7 @@ import { meKatastasi } from './ylika.js';
 import { xromaSxhmatikou } from './styl_provolis.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xromaSystimatos } from './xroma_systimatos.js';
+import { meYfi } from './yfes_ylikon.js';
 
 export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
 /** Αδιαφάνεια του τζαμιού στη ρεαλιστική, όταν δεν την ορίζει στυλ προβολής (για συμβατότητα: η τιμή ζει στο stathera_ylikou.js). */
@@ -132,6 +133,7 @@ export function realistiki(ctx) {
       flatShading: !o.userData.omalo, side: vasi.side, roughness: tzami ? 0.08 : 0.85, metalness: 0,
       transparent: tzami, opacity: tzami ? adiafaneiaTzamiou() : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
     }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });
+    if (o.userData.yfi) meYfi(m, ctx.yfes.realistiki, { realistiki: true });
     m.userData = e;
     m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : xromaYlikou(e));   // και ο ήλιος κρατά το στυλ
     o.userData.realistiko = m;

@@ -33,6 +33,7 @@ export const GNOSTES = [
   { arxeio: 'public/leptomereies-simansi.js', onoma: 'platos', timi: '0.72', logos: PROVOLI },
   { arxeio: 'public/v3/akinito.js', onoma: 'elaxistoYpsos', timi: '1.0', logos: GENIKI },
   { arxeio: 'public/v3/epikalypseis.js', onoma: 'elaxistoPlatos', timi: '220', logos: PROVOLI },
+  { arxeio: 'public/v3/yfes_ylikon.js', onoma: 'mikosGrammis', timi: '0.15', logos: 'υφή υλικού στην οθόνη, όχι διάσταση στοιχείου' },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'YPSOS_PROEPILOGI', timi: '100', logos: 'ύψος εστίασης της κάμερας όταν το στοιχείο δεν δηλώνει ύψος' },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'ypsos', timi: '90', logos: 'ύψος της καρφίτσας πάνω από το σημείο' },
   { arxeio: 'public/v3/exagogi_opsis.js', onoma: 'platos', timi: '180', logos: PROVOLI },
