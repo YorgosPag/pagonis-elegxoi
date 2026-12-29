@@ -1,5 +1,5 @@
-// 3D-ΦΙΝ-01 (μέρος 2) στην αληθινή σελίδα, σε Chromium: η στρώση φινιρίσματος (υλικό ΤΟΙΧ_ΧΡΩΜΑ_* του IFC) φαίνεται από
-// κοντά και όχι από μακριά, σε σκίαση και ρεαλιστική· η ακτίνα επιλογής περνά τότε στον τοίχο· το επιλεγμένο φαίνεται πάντα.
+// Η στρώση φινιρίσματος (υλικό ΤΟΙΧ_ΧΡΩΜΑ_* του IFC) στην αληθινή σελίδα, σε Chromium: ίδιο χρώμα από κοντά, στη μέση απόσταση και από μακριά,
+// χωρίς κουκκίδες, σε σκίαση και ρεαλιστική· η ακτίνα επιλογής βρίσκει ό,τι φαίνεται.
 // Μετριέται από τα εικονοστοιχεία της σχεδίασης (πράσινα = η στρώση χρώματος του ψεύτικου μοντέλου).
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -23,53 +23,36 @@ async function mexri(metrisi, synthiki, orio = 15_000) {
   }
 }
 
-/** Πόσα εικονοστοιχεία του καρέ είναι «πράσινα» (η στρώση χρώματος), χωρίς τη γωνία των αξόνων (ο άξονας Y είναι πράσινος). */
+/** x της κάμερας (η στρώση είναι στο x = −4,7) και απόσταση. */
+const APOSTASEIS = [[2, 'από κοντά (6,7 μ.)'], [20, 'μέση απόσταση (25 μ.)'], [60, 'από μακριά (65 μ.)']];
+/** Πόσα από τα 9 × 9 κεντρικά εικονοστοιχεία του καρέ είναι «πράσινα» (η στρώση χρώματος). */
 const VOITHOI = `
-  window.__prasina = () => new Promise(ok => { __v3.sxediase(); requestAnimationFrame(() => requestAnimationFrame(() => {
-    const { renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4);
-    __v3.sxediase(); requestAnimationFrame(() => { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b);
-      const g = 100 * renderer.getPixelRatio(); let n = 0; for (let i = 0; i < b.length; i += 4) if (!((i / 4) % w < g && i / 4 / w < g) && b[i + 1] > b[i] + 40 && b[i + 1] > b[i + 2] + 40) n++; ok(n); }); })); });
-  window.__meso = () => { const { renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(4 * 40 * 40);
-    __v3.sxediase(); gl.readPixels((w >> 1) - 20, (h >> 1) - 20, 40, 40, gl.RGBA, gl.UNSIGNED_BYTE, b); const m = [0, 0, 0];
-    for (let i = 0; i < b.length; i += 4) for (let k = 0; k < 3; k++) m[k] += b[i + k];
-    return m.map(x => Math.round(x / 1600)).join(','); };
+  window.__prasinaKentrou = () => new Promise(ok => { __v3.sxediase(); requestAnimationFrame(() => requestAnimationFrame(() => {
+    const { renderer } = __v3.eswteriko, gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(9 * 9 * 4);
+    __v3.sxediase(); requestAnimationFrame(() => { gl.readPixels((w >> 1) - 4, (h >> 1) - 4, 9, 9, gl.RGBA, gl.UNSIGNED_BYTE, b);
+      let n = 0; for (let i = 0; i < b.length; i += 4) if (b[i + 1] > b[i] + 40 && b[i + 1] > b[i + 2] + 40) n++; ok(n); }); })); });
   window.__thea = x => { __v3.kamera.orise({ provoli: 'prooptiki', thesi: [x, 2.4, -7], stoxos: [-4.7, 2.4, -7] }, false); };`;
 
-test('φινίρισμα μόνο από κοντά: σκίαση και ρεαλιστική · ακτίνα επιλογής · απενεργοποίηση', EPILOGES, async t => {
+test('φινίρισμα: ίδια επιφάνεια σε κάθε απόσταση, σε σκίαση και ρεαλιστική · ακτίνα επιλογής', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ finirisma: true }), query: '?provoli=3d', allagi });
   try {
     await s.perimene(FORTOSE);
     await s.trexe(VOITHOI);
     await yp(900);
     if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) { await s.klik('#v3cuts [data-c=h]'); await yp(300); }
-    const metra = async x => { await s.trexe(`__thea(${x});`); await yp(200); return s.trexe('return __prasina();'); };
+    // η κάμερα κοιτά κάθετα τη στρώση: το κεντρικό τετράγωνο 9 × 9 είναι ολόκληρο πράσινο, αλλιώς φαίνεται ο τοίχος ανάμεσα (κουκκίδες)
+    const metra = async x => { await s.trexe(`__thea(${x});`); await yp(200); return s.trexe('return __prasinaKentrou();'); };
+    const pantou = async ti => { for (const [x, apostasi] of APOSTASEIS) assert.equal(await mexri(() => metra(x), v => v === 81), 81, `${ti}, ${apostasi}`); };
+    await pantou('σκίαση');
 
-    const konta = await metra(2), makria = await metra(160);
-    assert.ok(konta > 2000, `από κοντά (6,7 μ.) η στρώση χρώματος φαίνεται: ${konta}`);
-    assert.ok(makria < 5, `από μακριά (165 μ.) δεν σχεδιάζεται: ${makria}`);
-
-    // η ακτίνα: από κοντά βρίσκει το χρώμα, από μακριά περνά στον τοίχο
     const klik = async x => { await s.trexe(`__thea(${x}); await __v3.epilogi.katharise();`); await yp(200);
       await s.klik('#v3'); await yp(200);
       return s.trexe(`return __v3.epilogi.trexousa()?.stoixeio?.n || null;`); };
-    assert.equal(await klik(2), 'ΧΡΩΜΑ_1_4');
-    assert.equal(await klik(160), 'ΤΟΙΧΟΣ_1_2');
+    for (const [x, apostasi] of APOSTASEIS) assert.equal(await klik(x), 'ΧΡΩΜΑ_1_4', `επιλογή, ${apostasi}`);
     await s.trexe('await __v3.epilogi.katharise();');
 
-    // ρεαλιστική: ίδιος κανόνας
     await s.klik('#v3emf [data-e=realistiki]');
-    const t0 = Date.now(), realKonta = await mexri(() => metra(2), v => v > 2000);
-    t.diagnostic(`ρεαλιστική από κοντά: ${realKonta} πράσινα σε ${Date.now() - t0} ms`);
-    const diag = async () => ` · κέντρο RGB ${await s.trexe('return __meso();')} · ${JSON.stringify(await s.trexe('return __v3.realistiki.katastasi();'))}`;
-    assert.ok(realKonta > 2000, `ρεαλιστική από κοντά: ${realKonta}${realKonta > 2000 ? '' : await diag()}`);
-    const realMakria = await metra(160);
-    assert.ok(realMakria < 5, `ρεαλιστική από μακριά: ${realMakria}`);
-    await s.klik('#v3emf [data-e=skiasi]'); await yp(300);
-
-    // απενεργοποίηση: πάντα ορατό
-    assert.equal(await s.trexe('return __v3.finirismaApoKonta(false);'), false);
-    assert.ok(await metra(160) > 5, 'χωρίς LOD φαίνεται και από μακριά');
-    assert.equal(await s.trexe('return __v3.finirismaApoKonta(true);'), true);
+    await pantou('ρεαλιστική');
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }
 });
