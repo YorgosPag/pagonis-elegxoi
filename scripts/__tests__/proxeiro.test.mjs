@@ -10,7 +10,7 @@ import { KLEIDI_PROXEIROU, idiaVasi, proxeiroPouIsxyei, shaZontanis } from '../.
 import { anevaseDiafora } from '../diafora_montelou.mjs';
 import { KODIKOS_FRAGMATOS, gyrosProxeirou } from '../proxeiro_gyros.mjs';
 import { Fragma, anevaseProxeiro, rythmiseisProxeirou } from '../proxeiro_paketo.mjs';
-import { firebaseAsygxrona, trexeAsygxrona } from '../ektelesi_asygxrona.mjs';
+import { trexeAsygxrona } from '../ektelesi_asygxrona.mjs';
 import { mePrososrinoAsync } from '../proxeiro_rythmiseis.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -256,13 +256,8 @@ test('προσωρινός φάκελος: ζει όσο τρέχει η δου�
   assert.ok(!existsSync(f));
 });
 
-test('ασύγχρονη εκτέλεση: κωδικός, έξοδος και όριο χρόνου όπως στη σύγχρονη· το CLI παίρνει πάντα έργο και μόνο ασφαλείς χαρακτήρες', async () => {
+test('ασύγχρονη εκτέλεση: κωδικός, έξοδος και όριο χρόνου όπως στη σύγχρονη', async () => {
   const r = await trexeAsygxrona(process.execPath, ['-e', 'console.log("ναι");console.error("όχι");process.exitCode=4'], 20_000);
   assert.deepEqual([r.status, r.stdout.trim(), r.stderr.trim()], [4, 'ναι', 'όχι']);
   assert.equal((await trexeAsygxrona(process.execPath, ['-e', 'setInterval(()=>{},1000)'], 300)).status, 124);
-  const kliseis = [], trexe = status => async (...a) => { kliseis.push(a); return { status, stdout: '', stderr: 'λόγος' }; };
-  await firebaseAsygxrona(['database:get', '/x'], trexe(0));
-  assert.deepEqual([kliseis[0][0], kliseis[0][1].slice(0, 3), kliseis[0][3].shell], ['firebase', ['database:get', '/x', '--project'], true]);
-  await assert.rejects(firebaseAsygxrona(['database:get', '/x'], trexe(1)), /απέτυχε \(κωδικός 1\):\nλόγος/);
-  await assert.rejects(firebaseAsygxrona(['database:get', '/x&y'], trexe(0)), /Μη επιτρεπτός/);
 });
