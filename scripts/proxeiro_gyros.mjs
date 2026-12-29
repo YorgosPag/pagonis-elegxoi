@@ -1,7 +1,7 @@
 // Το πρόχειρο 3D μέσα στον γύρο του αυτόματου ανεβάσματος (ADR-0044). Κλειστό όσο το "proxeiro.energo" του config.json δεν είναι true.
 // Σφάλμα του πρόχειρου δεν αγγίζει το ανέβασμα της εγκεκριμένης έκδοσης: γράφεται μόνο στο ημερολόγιο.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const KODIKOS_FRAGMATOS = 3;   // έξοδος του proxeiro.mjs: δεν πέρασε φράγμα, νέα δοκιμή μόνο με άλλα αρχεία
@@ -9,17 +9,26 @@ const XANA_MS = 10 * 60_000;          // άλλη αποτυχία (δίκτυο
 
 const keimeno = p => { try { return readFileSync(p, 'utf8'); } catch { return ''; } };
 
+/** Αποτύπωμα του κώδικα Python που φτιάχνει το πακέτο (όνομα, μέγεθος, ώρα κάθε αρχείου): νεότερος κώδικας βγάζει άλλο πακέτο από τα ίδια IFC. */
+export function apotypomaKodika(fakelos) {
+  if (typeof fakelos !== 'string' || !existsSync(fakelos)) return '';
+  const h = createHash('sha256');
+  for (const f of readdirSync(fakelos, { recursive: true }).filter(x => x.endsWith('.py')).sort()) { const s = statSync(join(fakelos, f)); h.update(`${f}|${s.size}|${s.mtimeMs}\n`); }
+  return h.digest('hex');
+}
+
 /**
  * → 'kleisto' | 'kanena' | 'idio' | 'anamoni' | 'etrexe' | 'apetyxe'.
  * r: το "proxeiro" του έργου. indexMontelou: το ευρετήριο της τοπικής έκδοσης· όταν αλλάξει, το πρόχειρο κρίνεται ξανά.
+ * kodikas: ο φάκελος του pagonis-bim (PYTHONPATH)· όταν αλλάξει, το πακέτο ξαναβγαίνει, και ανεβαίνει μόνο αν διαφέρει.
  * script(): τρέχει το proxeiro.mjs και γυρίζει την έξοδό του, ή πετά σφάλμα με `kodikos`.
  */
-export function gyrosProxeirou({ id, r, indexMontelou, fakelosKatastasis, script, log, tora = Date.now() }) {
+export function gyrosProxeirou({ id, r, indexMontelou, kodikas = r?.pagonis_bim, fakelosKatastasis, script, log, tora = Date.now() }) {
   if (r?.energo !== true) return 'kleisto';
   const etoimo = typeof r.fakelos === 'string' ? join(r.fakelos, 'etoimo.json') : '';
   if (!etoimo || !existsSync(etoimo)) return 'kanena';
   const arxeio = join(fakelosKatastasis, `proxeiro_${id}.json`);
-  const apotypoma = createHash('sha256').update(JSON.stringify([keimeno(etoimo), keimeno(indexMontelou), r])).digest('hex');
+  const apotypoma = createHash('sha256').update(JSON.stringify([keimeno(etoimo), keimeno(indexMontelou), r, apotypomaKodika(kodikas)])).digest('hex');
   let k = {};
   try { k = JSON.parse(keimeno(arxeio) || '{}'); } catch { /* χαλασμένη κατάσταση: ξανατρέχει */ }
   if (k.apotypoma === apotypoma) {

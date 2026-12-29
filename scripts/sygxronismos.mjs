@@ -725,7 +725,8 @@ function gyros() {
   for (const id of Object.keys(conf.erga)) {
     try {
       const fMontelon = fakelosMontelon(id);
-      if (fMontelon) gyrosProxeirou({ id, r: proxeiroErgou(id), indexMontelou: join(fMontelon, INDEX_MONTELOU), fakelosKatastasis: KAT, script: () => script('proxeiro.mjs', id), log });
+      const r = proxeiroErgou(id);
+      if (fMontelon) gyrosProxeirou({ id, r, kodikas: r?.pagonis_bim ?? glbKlasiErgou(id)?.pagonis_bim, indexMontelou: join(fMontelon, INDEX_MONTELOU), fakelosKatastasis: KAT, script: () => script('proxeiro.mjs', id), log });
     } catch (e) { log(`⚠ [${id}] πρόχειρο 3D: ${e.message}`); }
   }
   return lathos ? 1 : 0;

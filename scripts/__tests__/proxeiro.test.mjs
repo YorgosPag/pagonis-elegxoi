@@ -48,7 +48,7 @@ function stisimo() {
       mkdirSync(exodos, { recursive: true });
       const orofoi = [{ arxeio: `${ktiria[0].onoma}_-1.glb`, sha256: sha(t.glb) }];
       writeFileSync(join(exodos, orofoi[0].arxeio), t.glb);
-      writeFileSync(join(exodos, 'paketo.json'), JSON.stringify({ v: 1, ktiria: [{ ktirio: ktiria[0].onoma, synopsi: t.synopsi, orofoi }] }));
+      writeFileSync(join(exodos, 'paketo.json'), JSON.stringify({ v: 1, ktiria: [{ ktirio: ktiria[0].onoma, synopsi: t.synopsi, orofoi, simeio: t.simeio }] }));
       return { status: 0 };
     },
     anevase: () => anevaseProxeiro(t.r, b, { exodos: p(`ex${t.n++}`), paketo: t.paketo }),
@@ -84,6 +84,12 @@ describe('ανέβασμα', () => {
     t.b.grafes.length = 0;
     assert.equal((await t.anevase()).katastasi, 'idio');
     assert.deepEqual(t.b.grafes, []);
+    t.simeio = [1, 2, 3];   // ίδια IFC και ίδια πλήθη, άλλο περιεχόμενο: νεότερο pagonis-bim
+    assert.equal((await t.anevase()).katastasi, 'anevike');
+    assert.match(gunzipSync(Buffer.from(JSON.parse(t.b.o.proxeiro.k.k_paketo).gz, 'base64')).toString(), /"simeio":\[1,2,3\]/);
+    t.glb = 'άλλο glb';
+    assert.equal((await t.anevase()).katastasi, 'anevike');
+    assert.equal((await t.anevase()).katastasi, 'idio');
     t.etoimo([{ ktirio: 'Β', arxeio: 'nB.ifc', sha256: sha('νέο Β'), zontano: 'zB.ifc' }]);
     assert.equal((await t.anevase()).katastasi, 'anevike');
     assert.deepEqual(Object.keys(t.b.o.proxeiro.k).sort(), ['k_K1_-1', 'k_paketo']);
@@ -201,7 +207,7 @@ describe('αυτόματο', () => {
     const F = mkdtempSync(join(tmpdir(), 'proxg-')), logs = [];
     fakeloi.push(F);
     const t = { F, logs, n: 0, tora: 1e9, r: { energo: true, fakelos: F }, script: () => { t.n++; return '✓ Ανέβηκε'; } };
-    t.trexe = () => gyrosProxeirou({ id: 'dokimi', r: t.r, indexMontelou: join(F, 'index.json'), fakelosKatastasis: F, script: () => t.script(), log: m => logs.push(m), tora: t.tora });
+    t.trexe = () => gyrosProxeirou({ id: 'dokimi', r: t.r, indexMontelou: join(F, 'index.json'), fakelosKatastasis: F, kodikas: t.kodikas, script: () => t.script(), log: m => logs.push(m), tora: t.tora });
     return t;
   }
   const etoimo = (t, x) => writeFileSync(join(t.F, 'etoimo.json'), x);
@@ -226,6 +232,19 @@ describe('αυτόματο', () => {
     writeFileSync(join(t.F, 'index.json'), 'νέα έκδοση');
     assert.equal(t.trexe(), 'etrexe');
     assert.equal(t.n, 3);
+  });
+
+  test('ξανά όταν αλλάξει ο κώδικας που φτιάχνει το πακέτο, όχι για άσχετα αρχεία', () => {
+    const t = gyros();
+    etoimo(t, 'α');
+    t.kodikas = join(t.F, 'src');
+    mkdirSync(join(t.kodikas, 'paketo'), { recursive: true });
+    writeFileSync(join(t.kodikas, 'paketo', 'a.py'), '1');
+    assert.deepEqual([t.trexe(), t.trexe()], ['etrexe', 'idio']);
+    writeFileSync(join(t.kodikas, 'paketo', 'a.pyc'), 'x');
+    assert.equal(t.trexe(), 'idio');
+    writeFileSync(join(t.kodikas, 'paketo', 'a.py'), '12');
+    assert.deepEqual([t.trexe(), t.trexe()], ['etrexe', 'idio']);
   });
 
   test('φράγμα: γράφεται μία φορά και δεν ξαναδοκιμάζεται· άλλη αποτυχία: κάθε 10 λεπτά', () => {
