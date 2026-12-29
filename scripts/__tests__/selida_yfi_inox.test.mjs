@@ -12,11 +12,11 @@ const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const EPILOGES = { timeout: 240_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 
-/** __apoklisi(): τυπική απόκλιση του πράσινου σε 41 × 41 εικονοστοιχεία στο κέντρο. */
+/** __apoklisi(n): τυπική απόκλιση του πράσινου σε n × n εικονοστοιχεία στο κέντρο. Από μακριά n = 9, όπως στο τεστ του φινιρίσματος: μεγαλύτερο παράθυρο πιάνει και την άκρη του ορόφου. */
 const VOITHOI = `
-  window.__apoklisi = () => new Promise(ok => { __v3.sxediase(); requestAnimationFrame(() => {
-    const gl = __v3.eswteriko.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, n = 41, b = new Uint8Array(n * n * 4);
-    gl.readPixels((w >> 1) - 20, (h >> 1) - 20, n, n, gl.RGBA, gl.UNSIGNED_BYTE, b);
+  window.__apoklisi = n => new Promise(ok => { __v3.sxediase(); requestAnimationFrame(() => {
+    const gl = __v3.eswteriko.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(n * n * 4);
+    gl.readPixels((w >> 1) - (n >> 1), (h >> 1) - (n >> 1), n, n, gl.RGBA, gl.UNSIGNED_BYTE, b);
     let s = 0, t = 0; for (let i = 1; i < b.length; i += 4) { s += b[i]; t += b[i] * b[i]; }
     s /= n * n; ok(Math.sqrt(Math.max(0, t / (n * n) - s * s))); }); });
   window.__thea = x => __v3.kamera.orise({ provoli: 'prooptiki', thesi: [x, 2.4, -7], stoxos: [-4.7, 2.4, -7] }, false);`;
@@ -29,11 +29,12 @@ test('υφή inox: γραμμές από κοντά, τίποτα από μακ�
     await s.perimene(`window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`);
     await s.trexe(VOITHOI);
     if (await s.trexe('return __v3.eswteriko.renderer.clippingPlanes.length;')) await s.klik('#v3cuts [data-c=h]');
-    const metra = async (onoma, x) => { await s.trexe(`__thea(${x});`); await iremia3D(s); const v = await s.trexe('return __apoklisi();'); t.diagnostic(`${onoma}: ${v.toFixed(2)}`); return v; };
-    const KONTA = -3.7, MAKRIA = 60;   // η επιφάνεια είναι στο x = −4,7
+    const metra = async (onoma, x, n = 41) => { await s.trexe(`__thea(${x});`); await iremia3D(s); const v = await s.trexe('return __apoklisi(${n});'); t.diagnostic(`${onoma}: ${v.toFixed(2)}`); return v; };
+    const KONTA = -4, MAKRIA = 60;   // η επιφάνεια είναι στο x = −4,7
     await s.trexe(`__v3.xromatismos('yliko');`);
-    assert.ok(await metra('σκίαση, από κοντά', KONTA) > 1, 'από κοντά φαίνονται γραμμές');
-    assert.ok(await metra('σκίαση, από μακριά', MAKRIA) < 0.6, 'από μακριά η επιφάνεια είναι καθαρή');
+    const konta = await metra('σκίαση, από κοντά', KONTA), mesaia = await metra('σκίαση, μέση απόσταση', 20, 9), makria = await metra('σκίαση, από μακριά', MAKRIA, 9);
+    assert.ok(konta > 1, 'από κοντά φαίνονται γραμμές');
+    assert.ok(mesaia < 0.6 && makria < 0.6, 'από μακριά η επιφάνεια είναι καθαρή');
 
     await s.trexe(`__v3.xromatismos('layer');`);
     assert.ok(await metra('χρώματα ανά επίπεδο', KONTA) < 0.6);
