@@ -41,7 +41,11 @@ function stisimo() {
     F, p, b, kliseis: [], r: { fakelos: F, python: 'x', pagonis_bim: 'x', orio_efygan: 300, orio_mb: 8 },
     synopsi: { nea: 1, efygan: 2, allaxan: 3, idia: 9 }, status: 0, n: 0, glb: 'glb',
     zontani: (A = ifc['zA.ifc'], B = ifc['zB.ifc']) => anevaseDiafora({ index: '{}', pigi: JSON.stringify(pigi(A, B)) }, b, { onoma: `m${t.n++}` }),
-    etoimo: (ktiria = [{ ktirio: 'Α', arxeio: 'nA.ifc', sha256: sha(ifc['nA.ifc']), zontano: 'zA.ifc' }], etoimo = true) => writeFileSync(p('etoimo.json'), JSON.stringify({ etoimo, ktiria })),
+    // κάθε κτίριο με αναφορά της πύλης που περνά· `pyli` αλλάζει ό,τι γράφει
+    etoimo: (ktiria = [{ ktirio: 'Α', arxeio: 'nA.ifc', sha256: sha(ifc['nA.ifc']), zontano: 'zA.ifc' }], etoimo = true, pyli = {}) => {
+      for (const k of ktiria) writeFileSync(p(`pyli_${k.arxeio.replace(/\W/g, '')}.json`), JSON.stringify({ vathmida: 'procheiri', perna: true, sha256_ifc: k.sha256, vasi: { sha256_ifc: sha(readFileSync(p(k.zontano))) }, synolo: { stamatoun: 0 }, ...pyli }));
+      writeFileSync(p('etoimo.json'), JSON.stringify({ etoimo, ktiria: ktiria.map(k => ({ pyli: `pyli_${k.arxeio.replace(/\W/g, '')}.json`, ...k })) }));
+    },
     paketo: ({ ktiria, exodos }) => {
       t.kliseis.push(ktiria);
       if (t.status) return { status: t.status, minima: 'λόγος' };
@@ -139,14 +143,23 @@ describe('ανέβασμα', () => {
 });
 
 describe('φράγματα: δεν ανεβαίνει, μένει ό,τι φαινόταν', () => {
+  const A = { ktirio: 'Α', arxeio: 'nA.ifc', sha256: sha('νέο Α'), zontano: 'zA.ifc' };
   const periptoseis = [
     ['νέο IFC που δεν αντιγράφτηκε ολόκληρο', t => writeFileSync(t.p('nA.ifc'), 'νέο'), /άλλο sha256/],
     ['νέο IFC που λείπει', t => rmSync(t.p('nA.ifc')), /λείπει το νέο IFC/],
-    ['βάση που δεν είναι η ζωντανή έκδοση', t => writeFileSync(t.p('zA.ifc'), 'παλιό'), /δεν είναι το IFC της ζωντανής/],
+    ['πύλη που δεν γράφτηκε', t => t.etoimo([{ ...A, pyli: undefined }]), /δεν γράφει την αναφορά/],
+    ['πύλη που λείπει', t => rmSync(t.p('pyli_nAifc.json')), /λείπει η αναφορά/],
+    ['πύλη που δεν διαβάζεται', t => writeFileSync(t.p('pyli_nAifc.json'), '{'), /δεν διαβάζεται/],
+    ['πύλη με νέα λάθη', t => t.etoimo(undefined, true, { perna: false, synolo: { stamatoun: 7 } }), /δεν το περνά, νέα λάθη 7/],
+    ['πύλη χωρίς απάντηση', t => t.etoimo(undefined, true, { perna: undefined, synolo: undefined }), /άγνωστο πόσα/],
+    ['πύλη για άλλο IFC', t => t.etoimo(undefined, true, { sha256_ifc: sha('x') }), /για άλλο IFC/],
+    ['πύλη με άλλη βάση', t => t.etoimo(undefined, true, { vasi: { sha256_ifc: sha('x') } }), /δεν συγκρίθηκε με τη ζωντανή/],
+    ['πύλη άλλης βαθμίδας', t => t.etoimo(undefined, true, { vathmida: 'episimi', vasi: null }), /πρόχειρη βαθμίδα/],
+    ['βάση που δεν είναι η ζωντανή έκδοση', t => { writeFileSync(t.p('zA.ifc'), 'παλιό'); t.etoimo(); }, /δεν είναι το IFC της ζωντανής/],
     ['πολλά στοιχεία που έφυγαν', t => { t.status = 3; }, /λόγος/],
     ['πολύ μεγάλο πρόχειρο', t => { t.r.orio_mb = 0; }, /όριο 0 MB/],
     ['κτίριο που δεν υπάρχει', t => t.etoimo([{ ktirio: 'Γ', arxeio: 'nA.ifc', sha256: sha('νέο Α'), zontano: 'zA.ifc' }]), /δεν υπάρχει στο ζωντανό/],
-    ['αρχείο έξω από τον φάκελο', t => t.etoimo([{ ktirio: 'Α', arxeio: '../nA.ifc', sha256: sha('νέο Α'), zontano: 'zA.ifc' }]), /δεν είναι όνομα αρχείου/],
+    ['αρχείο έξω από τον φάκελο', t => writeFileSync(t.p('etoimo.json'), JSON.stringify({ etoimo: true, ktiria: [{ ...A, arxeio: '../nA.ifc' }] })), /δεν είναι όνομα αρχείου/],
   ];
   for (const [onoma, xalase, re] of periptoseis) {
     test(onoma, async () => {
@@ -221,6 +234,14 @@ describe('αυτόματο', () => {
     t.r = null;
     assert.equal(t.trexe(), 'kleisto');
     assert.equal(t.n, 0);
+  });
+
+  test('νέα αναφορά της πύλης για το ίδιο πρόχειρο: δοκιμάζεται ξανά', () => {
+    const t = gyros();
+    etoimo(t, JSON.stringify({ etoimo: true, ktiria: [{ pyli: 'p.json' }, {}] }));
+    assert.deepEqual([t.trexe(), t.trexe()], ['etrexe', 'idio']);
+    writeFileSync(join(t.F, 'p.json'), '{"perna":true}');
+    assert.deepEqual([t.trexe(), t.trexe()], ['etrexe', 'idio']);
   });
 
   test('μία φορά για κάθε πρόχειρο, και ξανά όταν αλλάξει το πρόχειρο ή η ζωντανή έκδοση', () => {

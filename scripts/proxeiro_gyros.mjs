@@ -2,12 +2,17 @@
 // Σφάλμα του πρόχειρου δεν αγγίζει το ανέβασμα της εγκεκριμένης έκδοσης: γράφεται μόνο στο ημερολόγιο.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 export const KODIKOS_FRAGMATOS = 3;   // έξοδος του proxeiro.mjs: δεν πέρασε φράγμα, νέα δοκιμή μόνο με άλλα αρχεία
 const XANA_MS = 10 * 60_000;          // άλλη αποτυχία (δίκτυο, φορτωμένος υπολογιστής): όπως στο sygxronismos.mjs
 
 const keimeno = p => { try { return readFileSync(p, 'utf8'); } catch { return ''; } };
+
+/** Οι αναφορές της πύλης που γράφει το etoimo.json: νέα αναφορά για το ίδιο IFC ξαναδοκιμάζεται. Χαλασμένο etoimo.json το λέει το proxeiro.mjs. */
+function anaforesPylis(fakelos, etoimo) {
+  try { return JSON.parse(etoimo.replace(/^\uFEFF/, '')).ktiria.map(k => (typeof k.pyli === 'string' ? keimeno(resolve(fakelos, k.pyli)) : '')); } catch { return []; }
+}
 
 /** Αποτύπωμα του κώδικα Python που φτιάχνει το πακέτο (όνομα, μέγεθος, ώρα κάθε αρχείου): νεότερος κώδικας βγάζει άλλο πακέτο από τα ίδια IFC. */
 export function apotypomaKodika(fakelos) {
@@ -28,7 +33,7 @@ export function gyrosProxeirou({ id, r, indexMontelou, kodikas = r?.pagonis_bim,
   const etoimo = typeof r.fakelos === 'string' ? join(r.fakelos, 'etoimo.json') : '';
   if (!etoimo || !existsSync(etoimo)) return 'kanena';
   const arxeio = join(fakelosKatastasis, `proxeiro_${id}.json`);
-  const apotypoma = createHash('sha256').update(JSON.stringify([keimeno(etoimo), keimeno(indexMontelou), r, apotypomaKodika(kodikas)])).digest('hex');
+  const apotypoma = createHash('sha256').update(JSON.stringify([keimeno(etoimo), anaforesPylis(r.fakelos, keimeno(etoimo)), keimeno(indexMontelou), r, apotypomaKodika(kodikas)])).digest('hex');
   let k = {};
   try { k = JSON.parse(keimeno(arxeio) || '{}'); } catch { /* χαλασμένη κατάσταση: ξανατρέχει */ }
   if (k.apotypoma === apotypoma) {
