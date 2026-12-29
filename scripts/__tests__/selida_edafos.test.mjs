@@ -53,6 +53,10 @@ test('«Μόνο» στον κάτω όροφο: ομάδα «Έδαφος», δ
     assert.equal((await koumpi(FYS))[1], true, 'όροφος χωρίς έδαφος: ανενεργό φίλτρο');
     await orofos('1');
     assert.deepEqual([(await koumpi(FYS))[0], (await koumpi(DIA))[0]], ['true', 'false']);
+    await s.klik('#v3layers [data-ep="kanena"]');
+    await s.klik('#v3layers [data-ep="ola"]');
+    assert.deepEqual([(await koumpi(FYS))[0], (await koumpi(DIA))[0]], ['false', 'true'], '«Όλα»: η αρχική κατάσταση');
+    assert.equal(await s.trexe('return __v3.eswteriko.FL.has("hm");'), false, 'το «Όλα» δεν κατεβάζει κλειστό πακέτο');
   } finally { await s.kleise(); }
 });
 

@@ -103,6 +103,8 @@ export function xoroi3d(ctx) {
     einai: ly => epipeda.includes(ly),
     orato: ly => anamma.has(ly),
     vale,
+    /** «Όλα» των Επιπέδων 3D: χώροι που ξεκινούν ορατοί ξαναφαίνονται· οι κλειστοί μένουν όπως τους έβαλε ο χρήστης. */
+    arxika() { if (ix?.orato) epipeda.filter(ly => !anamma.has(ly)).forEach(ly => vale(ly, true)); },
     fortose,
     /** ΦΩΣ-ΑΕΡΑΣ-01: όσο οι χώροι είναι βαμμένοι κατά κατάσταση (fos_aeras_3d.js), δεν ζωγραφίζονται και εδώ από πάνω. */
     anastoli(nai) { anestalmena = !!nai; enimerose(); },

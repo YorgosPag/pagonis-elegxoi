@@ -135,7 +135,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
     doxeio.textContent = '';
     if (r.titlos !== null) doxeio.append(el('span', null, r.titlos ?? 'Επίπεδα 3D'));
     const pano = el('div', `${KLASI}-ola`);
-    pano.append(koumpi(null, 'Όλα', 'Όλα τα επίπεδα ορατά'), koumpi(null, 'Κανένα', 'Κανένα επίπεδο ορατό'));
+    pano.append(koumpi(null, 'Όλα', 'Το τελειωμένο κτίριο με τα ρολά. Όσα ξεκινούν κλειστά (εκσκαφές, καλούπια, φυσικό έδαφος, δίκτυα) ανοίγουν από τη γραμμή τους'), koumpi(null, 'Κανένα', 'Κανένα επίπεδο ορατό'));
     pano.children[0].dataset.ep = 'ola'; pano.children[1].dataset.ep = 'kanena';
     doxeio.append(pano);
     if (rola.length) {
@@ -296,6 +296,14 @@ export function epipedaUI(doxeio, v3, r = {}) {
     try { f(); } finally { mazika = false; ananeosi(); }
   }
   const deixe = (lista, orato) => mazi(() => lista.forEach(ly => v3.epipedo(ly, orato)));
+  /**
+   * «Όλα» = το τελειωμένο κτίριο: ό,τι φαίνεται από προεπιλογή, μαζί με τα ρολά. Επίπεδο που ξεκινά κλειστό ανοίγει μόνο από τη
+   * γραμμή του, και αν το άνοιξε ο χρήστης μένει ανοιχτό (ADR-0027). Λίστα που όρισε η σελίδα (r.epipeda) ανοίγει ολόκληρη.
+   */
+  function deixeOla() {
+    rolaOrata = true; grapseRola(apothiki, true);
+    if (r.epipeda || !v3.epipedaArxika) deixe(ola, true); else mazi(() => v3.epipedaArxika());
+  }
   const monoAuta = lista => { const s = new Set(lista); mazi(() => ola.forEach(ly => v3.epipedo(ly, s.has(ly)))); };
   const epipedaYpo = b => (omades.find(o => o.id === b.dataset.ypoOmada)?.epipeda || []).filter(ly => analysiEpipedou(ly)?.ypo === b.dataset.ypo);
   const epipedaGrammis = id => grammes.get(id) ?? [id];
@@ -308,7 +316,7 @@ export function epipedaUI(doxeio, v3, r = {}) {
 
   const onClick = e => {
     const b = e.target.closest?.('button'); if (!b || b.disabled || !doxeio.contains(b)) return;
-    if (b.dataset.ep === 'ola') return deixe(ola, true);
+    if (b.dataset.ep === 'ola') return deixeOla();
     if (b.dataset.ep === 'kanena') return deixe(ola, false);
     if (b.dataset.rola) return rolaDiakoptis(!rolaOrata);
     if (b.classList.contains(`${KLASI}-velos`)) return anoigma(b.closest(`.${KLASI}-omada`).dataset.omada, b.getAttribute('aria-expanded') !== 'true');

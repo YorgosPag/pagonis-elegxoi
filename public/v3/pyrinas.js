@@ -285,7 +285,7 @@ export function dimiourgia(canvas, r = {}) {
   ctx.valeYliko = (o, id, kat) => {
     const e = o.material.userData || {}, tzami = !!e.tzami;
     const finirisma = !tzami && rolosStrosis(e.yliko) === 'finirisma';   // 3D-ΦΙΝ-01: φαίνεται μόνο από κοντά
-    const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko) }), kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
+    const m = meKatastasi(new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, ...offsetStrosis(e.yliko, e.layer) }), kat, xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: finirisma ? ctx.emfanisi.lod : null });   // λίγο πίσω από τις ακμές· φινίρισμα μπροστά από μόνωση και φέροντα (3D-ΦΙΝ-01)
     m.userData = e;
     o.material.dispose();
     o.material = m;
@@ -541,6 +541,12 @@ export function dimiourgia(canvas, r = {}) {
       if (ctx.xoroi.einai(ly)) return ctx.xoroi.vale(ly, orato);
       ctx.oratotita.vale({ ly }, orato);
       if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();   // ΟΜΑΔ-03: το πρώτο άνοιγμα κατεβάζει το πακέτο
+    },
+    /** Όλα τα επίπεδα στην αρχική τους κατάσταση (ADR-0027)· όσα άνοιξε ο χρήστης από τη γραμμή τους μένουν ανοιχτά. */
+    epipedaArxika() {
+      ctx.xoroi.arxika();
+      ctx.oratotita.vale({}, true);
+      if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();
     },
     /** Επίπεδο σε οκνό πακέτο των ορόφων που φαίνονται, που δεν κατέβηκε ακόμη: δεν είναι κενό, απλώς κλειστό. */
     seAnamoni: ly => meSynoda(ctx.oratoiOrofoi(), ctx.synoda.filter(s => s.epipeda?.includes(ly) && !ctx.FL.get(s.paketo)?.kat), SEIRA, () => true).length > ctx.oratoiOrofoi().length,
