@@ -35,7 +35,8 @@ export function oratotita(ctx) {
   }
   function kathe({ orofos = null, ly = null, id = null }, f) {
     for (const r of eggrafes()) {
-      if (!r.kat || (orofos != null && r.id !== String(orofos))) continue;
+      // ο όροφος έχει μαζί του και το κομμάτι του προχείρου του (ADR-0044): αλλιώς «Μόνο αυτός» θα άφηνε τρύπες στα αλλαγμένα
+      if (!r.kat || (orofos != null && r.id !== String(orofos) && (id != null || ctx.proxeiro?.orofos(r.id) !== String(orofos)))) continue;
       if (id != null) { if (r.feats[id]) f(r, id, r.feats[id]); continue; }   // ένα στοιχείο: χωρίς σάρωση του ορόφου
       if (ly == null) r.feats.forEach((s, i) => f(r, i, s)); else for (const i of theseis(r, ly)) f(r, i, r.feats[i]);
     }

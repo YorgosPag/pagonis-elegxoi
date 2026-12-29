@@ -1,0 +1,187 @@
+// Πρόχειρο 3D στη σελίδα (ADR-0044): ευρετήριο, τι κρύβεται, χρώματα, πριν / μετά, αποτυχία. Φτιαχτά δεδομένα, χωρίς browser.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
+import { test } from 'node:test';
+import './v3_three.mjs';
+
+const THREE = await import('three');
+const { KatastasiStoixeion, KANALI, meKatastasi } = await import('../../public/v3/ylika.js');
+const { oratotita } = await import('../../public/v3/oratotita.js');
+const { antikatastasi } = await import('../../public/v3/antikatastasi.js');
+const { oratoiTora } = await import('../../public/v3/oratoi_orofoi.js');
+const { egkyraSynoda } = await import('../../public/v3/synodeutika.js');
+const { kartaPaketou } = await import('../../public/v3/idiotites_paketou.js');
+const { perigrafiAllagis, proxeiro3d } = await import('../../public/v3/proxeiro_3d.js');
+const { meProxeiro } = await import('../../public/proxeiro_piges.js');
+
+const sha = t => createHash('sha256').update(t).digest('hex'), A = 'a'.repeat(64), B = 'b'.repeat(64);
+const INDEX = () => ({ pigi: { ktiria: [{ ktirio: 'Α', sha256: A }, { ktirio: 'Β', sha256: B }] }, orofoi: [{ id: '0' }, { id: '1' }, { id: 'ed' }], synoda: [{ paketo: 'ed', me: ['0'] }], layers: { ΤΟΙΧΟΙ: '#111111' }, materials: [{ layer: 'ΤΟΙΧΟΙ' }] });
+const PAKETO = {
+  ktiria: [{
+    ktirio: 'K1', orofoi: [{ id: '1', onoma: 'Α΄', bbox: [0, 0, 0, 1, 1, 1] }], layers: { ΤΟΙΧΟΙ: '#222222', ΝΕΟ: '#333333' }, materials: [{ layer: 'ΤΟΙΧΟΙ' }, { layer: 'ΝΕΟ' }],
+    stoixeia: { n: { kat: 'neo', sto_glb: true }, c: { kat: 'allaxe', sto_glb: true, eidi: ['geometria', 'yliko'] }, m: { kat: 'allaxe', sto_glb: true }, x: { kat: 'efyge' }, y: { kat: 'efyge' }, k: { kat: 'allaxe', sto_glb: false } },
+    idiotites: { c: { Pset_Dokimi: { Pedio: 'νέα τιμή' } } },
+  }],
+};
+
+/** Βάση στη μνήμη με το πρόχειρο, και οι πηγές της σελίδας πάνω της. */
+function piges({ vasi = { Α: A, Β: B }, paketo = PAKETO, allo = {}, index = INDEX() } = {}) {
+  const json = JSON.stringify(paketo), glb = Buffer.from('glb'), zitise = [];
+  const kom = (b, j) => JSON.stringify({ sha: sha(b), gz: gzipSync(b).toString('base64'), ...(j && { json: 1 }) });
+  const d = {
+    info: JSON.stringify({ v: 1, id: 'i', ora: '2026-01-02T03:04:00Z', vasi, synopsi: { nea: 1, allaxan: 3, efygan: 2 }, kommatia: { paketo: sha(json), K1_1: sha(glb) } }),
+    'k/k_paketo': kom(json, true), 'k/k_K1_1': kom(glb), ...allo,
+  };
+  const get = async p => { zitise.push(p); const v = d[p.replace('montela/ergo/proxeiro/', '')]; if (v instanceof Error) throw v; return { exists: () => v != null, val: () => v }; };
+  return { ...meProxeiro({ index: async () => index, pigi: async id => ({ id }) }, { db: {}, ref: (_, p) => p, get, ergo: 'ergo' }), zitise, original: index };
+}
+const siopi = async f => { const p = console.warn; console.warn = () => {}; try { return await f(); } finally { console.warn = p; } };
+
+test('το πρόχειρο δίνει τα κομμάτια του ως συνοδά πακέτα· το ευρετήριο δεν αλλάζει', async () => {
+  const p = piges(), x = await (await p.index()).proxeiro();
+  assert.deepEqual(p.original, INDEX());
+  assert.deepEqual(x.orofoi.map(o => o.id), ['prox_K1_1']);
+  assert.equal(x.orofoi[0].sha256, sha('glb'));
+  assert.deepEqual(x.synoda, [{ paketo: 'prox_K1_1', me: ['1'] }]);
+  assert.deepEqual(x.layers, { ΝΕΟ: '#333333' }, 'τα χρώματα της ζωντανής έκδοσης μένουν');
+  assert.deepEqual(x.materials.map(m => m.layer), ['ΝΕΟ']);
+  assert.equal(Buffer.from((await p.pigi('prox_K1_1')).u).toString(), 'glb');
+  assert.deepEqual(await p.pigi('1'), { id: '1' }, 'οι όροφοι έρχονται από το μοντέλο');
+});
+
+test('χωρίς πρόχειρο, με άλλη ζωντανή έκδοση, ή χαλασμένο: κανένα πρόχειρο, χωρίς σφάλμα', async () => {
+  for (const [ti, r] of Object.entries({
+    'χωρίς πρόχειρο': { allo: { info: null } }, 'άλλο sha στο Β': { vasi: { Α: A, Β: A } }, 'μόνο το ένα κτίριο': { vasi: { Α: A } },
+    'άρνηση ανάγνωσης': { allo: { info: new Error('PERMISSION_DENIED') } }, 'λείπει το πακέτο': { allo: { 'k/k_paketo': null } },
+    'άλλο πακέτο': { allo: { 'k/k_paketo': JSON.stringify({ sha: 'x', gz: gzipSync('{}').toString('base64'), json: 1 }) } },
+    'άγνωστος όροφος': { paketo: { ktiria: [{ ...PAKETO.ktiria[0], orofoi: [{ id: '9' }] }] } },
+  })) { const p = piges(r); assert.equal(await siopi(async () => (await p.index()).proxeiro()), null, ti); }
+  assert.equal(await piges({ index: null }).index(), null, 'έργο χωρίς μοντέλο');
+  const p = piges({ vasi: { Α: B, Β: A } }); await (await p.index()).proxeiro();
+  assert.equal(p.zitise.length, 1, 'πρόχειρο που δεν ισχύει δεν κατεβαίνει');
+});
+
+test('η βάση του προχείρου δεν διαβάζεται πριν ανοίξει το 3D, ούτε τα GLB πριν φανεί ο όροφός τους', async () => {
+  const p = piges(), idx = await p.index();
+  assert.deepEqual(p.zitise, [], 'η σελίδα πήρε το ευρετήριο χωρίς να διαβάσει τίποτα από το πρόχειρο');
+  await idx.proxeiro();
+  assert.deepEqual(p.zitise.map(x => x.split('proxeiro/')[1]), ['info', 'k/k_paketo']);
+});
+
+const FEATS = {
+  0: [{ gid: 'x', ly: 'Τ' }, { gid: 'a', ly: 'Τ' }, { gid: 'm', ly: 'Τ' }], 1: [{ gid: 'c', ly: 'Τ' }, { gid: 'b', ly: 'Τ' }, { gid: 'k', ly: 'Τ' }, { gid: ['y', 'b2'], ly: 'Τ' }],
+  prox_K1_1: () => [{ gid: 'n', ly: 'Τ' }, { gid: 'c', ly: 'Τ' }, { gid: 'm', ly: 'Τ' }],
+};
+/** Ο πυρήνας με τα πραγματικά modules ορατότητας, χωρίς σκηνή. */
+async function neo(p = piges()) {
+  const idx = await p.index(), SEIRA = idx.orofoi.map(o => o.id);
+  const ctx = { idx, r: {}, SEIRA, FL: new Map(), orofos: '1', leitourgia: 'one', mazi: [], anaFortosi: [], zitaSxediasi() {}, ev: { emit() {} }, synoda: egkyraSynoda(idx.synoda, SEIRA) };
+  Object.assign(ctx, oratoiTora(ctx, SEIRA));
+  ctx.antikatastasi = antikatastasi(ctx);
+  ctx.oratotita = oratotita(ctx);
+  ctx.enimerosi = async () => { const v = ctx.oratoi(); for (const r of ctx.FL.values()) r.group.visible = v.includes(r.id); ctx.oratotita.antikatastasi(); };
+  ctx.proxeiro = proxeiro3d(ctx);
+  await ctx.proxeiro.etoimo;
+  const fortose = async id => {
+    const feats = typeof FEATS[id] === 'function' ? FEATS[id]() : FEATS[id];
+    const r = { id, feats, kat: new KatastasiStoixeion(feats.length), group: { visible: ctx.oratoi().includes(id) }, meshes: [] };
+    ctx.FL.set(id, r); ctx.anaFortosi.forEach(f => f(r)); ctx.oratotita.antikatastasi();
+  };
+  const kanali = k => id => ctx.FL.get(id).feats.map((_, i) => ctx.FL.get(id).kat.data[i * 4 + k]);
+  return { ctx, api: ctx.proxeiro.api, fortose, kryfa: id => kanali(KANALI.kryfo)(id).map(v => +(v > 127)).join(''), xroma: kanali(KANALI.xroma) };
+}
+
+test('κρύβεται ό,τι έφυγε, και το αλλαγμένο μόλις έρθει το νέο του', async () => {
+  const t = await neo();
+  await t.fortose('1');
+  assert.equal(t.kryfa('1'), '0010', 'όσο κατεβαίνει το πακέτο μένει το παλιό· αλλαγμένο χωρίς νέα γεωμετρία κρύβεται');
+  await t.fortose('prox_K1_1');
+  assert.equal(t.kryfa('1'), '1010', 'ενωμένο με στοιχείο που μένει δεν κρύβεται');
+  t.ctx.orofos = '0'; await t.ctx.enimerosi(); await t.fortose('0');
+  assert.equal(t.ctx.FL.get('prox_K1_1').group.visible, false);
+  assert.equal(t.kryfa('0'), '101', 'όροφος με μόνο διαγραφές, και στοιχείο που πήγε σε άλλον όροφο');
+});
+
+test('πριν / μετά: τα πακέτα δεν φαίνονται ούτε στο «Όλο», και κάθε στοιχείο γυρίζει', async () => {
+  const t = await neo();
+  await t.fortose('1'); await t.fortose('prox_K1_1');
+  assert.deepEqual(kartaPaketou('c').omades.find(o => o.onoma === 'Pset_Dokimi')?.grammes[0].timi, 'νέα τιμή');
+  assert.equal(await t.api.prin(true), true);
+  assert.equal(t.kryfa('1'), '0000');
+  assert.equal(kartaPaketou('c'), null, 'στο «Πριν» η κάρτα δείχνει τις παλιές ιδιότητες');
+  for (const l of ['one', 'upto', 'all']) { t.ctx.leitourgia = l; assert.ok(!t.ctx.oratoi().includes('prox_K1_1'), l); }
+  await t.api.prin(false);
+  assert.equal(t.kryfa('1'), '1010');
+  assert.ok(t.ctx.oratoi().includes('prox_K1_1') && kartaPaketou('c'));
+});
+
+test('απομόνωση: ο όροφος έχει μαζί το κομμάτι του προχείρου, και ό,τι έκρυψε ο χρήστης ισχύει και στην άλλη όψη', async () => {
+  const t = await neo();
+  await t.fortose('0'); await t.fortose('1'); await t.fortose('prox_K1_1');
+  t.ctx.oratotita.api.monoAuto({ orofos: '1' });
+  assert.equal(t.kryfa('prox_K1_1'), '000');
+  t.ctx.oratotita.api.monoAuto({ orofos: '0' });
+  assert.equal(t.kryfa('prox_K1_1'), '111');
+  t.ctx.oratotita.api.vale({}, true);
+  await t.api.prin(true);
+  t.ctx.oratotita.api.vale({ orofos: '1', id: 0 }, false);
+  await t.api.prin(false);
+  assert.equal(t.kryfa('prox_K1_1'), '010', 'το «c» κρύφτηκε στο «Πριν»');
+  t.ctx.oratotita.api.vale({ orofos: 'prox_K1_1', id: 1 }, true);
+  await t.api.prin(true);
+  assert.equal(t.kryfa('1'), '0000');
+});
+
+test('χρώματα: νέο, έφυγε, άλλαξε· κάτω από τον κανόνα του χρήστη, πάνω από τα χρώματα όψεων· σβήνουν', async () => {
+  const t = await neo();
+  await t.fortose('0'); await t.fortose('1'); await t.fortose('prox_K1_1');
+  assert.deepEqual([t.xroma('prox_K1_1'), t.xroma('0'), t.xroma('1')], [[33, 35, 35], [34, 0, 35], [35, 0, 35, 34]]);
+  const { kat } = t.ctx.FL.get('1');
+  kat.valeVasi(0, 2); kat.valeVasi(1, 2);
+  assert.deepEqual(t.xroma('1').slice(0, 2), [35, 18]);
+  kat.valeXroma(0, 3); assert.equal(t.xroma('1')[0], 3);
+  assert.equal(kat.xroma(3), 0, 'για τους κανόνες δεν είναι κανόνας');
+  kat.valeXroma(0, 0);
+  t.api.xromata(false);
+  assert.deepEqual([t.xroma('prox_K1_1'), t.xroma('1')], [[0, 0, 0], [18, 18, 0, 0]]);
+});
+
+test('shader: τα χρώματα αλλαγών φαίνονται και στις «Γραμμές», οι θέσεις τους δεν διαβάζουν την παλέτα βάσης', () => {
+  const y = meKatastasi(new THREE.MeshLambertMaterial(), new KatastasiStoixeion(1), { value: new THREE.Color() });
+  const sh = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: 'void main() {\n#include <color_fragment>\n#include <opaque_fragment>\n#include <premultiplied_alpha_fragment>' };
+  y.onBeforeCompile(sh);
+  assert.match(sh.fragmentShader, /uXarti\.w < 0\.5 && v3vasi <= 16\) diffuseColor\.rgb = uVasi/);
+  assert.match(sh.fragmentShader, /if \(v3vasi > 16\) diffuseColor\.rgb = uAllages\[v3vasi - 17\]/);
+  assert.match(sh.fragmentShader, /if \(v3vasi <= 16 && uXarti\.w > 0\.5 && uXarti\.w < 1\.5/);
+  assert.equal(sh.uniforms.uAllages.value.length, 3);
+});
+
+test('κομμάτι που δεν ήρθε κλείνει όλο το πρόχειρο: μένει η εγκεκριμένη έκδοση', async () => {
+  const t = await neo();
+  await t.fortose('1');
+  await t.ctx.proxeiro.apetyxe();
+  assert.equal(t.kryfa('1'), '0000');
+  assert.deepEqual(t.xroma('1'), [0, 0, 0, 0]);
+  assert.ok(!t.ctx.oratoi().includes('prox_K1_1'));
+  t.api.prin(true); assert.equal(t.api.prin(), false, 'δεν ξανανοίγει');
+});
+
+test('η κάρτα λέει τι άλλαξε, και ότι η πόρτα δείχνεται κλειστή', () => {
+  assert.equal(perigrafiAllagis({ kat: 'allaxe', eidi: ['geometria', 'yliko'], klasi: 'IfcWall' }), 'Πρόχειρο: άλλαξε (γεωμετρία, υλικό).');
+  assert.match(perigrafiAllagis({ kat: 'neo', klasi: 'IfcDoor' }, {}), /νέο στοιχείο\. Στο πρόχειρο δείχνεται κλειστό/);
+});
+
+test('χωρίς πρόχειρο στη βάση ο προβολέας μένει όπως ήταν: ίδιοι όροφοι, συνοδά, ορατότητα και χρώματα, καμία ταινία', async () => {
+  const t = await neo(piges({ allo: { info: null } })), arxiko = INDEX();
+  await t.fortose('0'); await t.fortose('1');
+  assert.equal(t.api, null);
+  assert.deepEqual([t.ctx.SEIRA, t.ctx.synoda, t.ctx.idx.orofoi, t.ctx.idx.layers, t.ctx.idx.materials], [['0', '1', 'ed'], arxiko.synoda, arxiko.orofoi, arxiko.layers, arxiko.materials]);
+  assert.deepEqual([t.kryfa('0'), t.kryfa('1'), t.xroma('0'), t.xroma('1')], ['000', '0000', [0, 0, 0], [0, 0, 0, 0]]);
+  assert.equal(t.ctx.kleistaPaketa, undefined);
+});
+
+test('σελίδα που δεν ζητά πρόχειρο είναι αδρανής', () => {
+  const ctx = { idx: {}, anaFortosi: [] }, x = proxeiro3d(ctx);
+  assert.deepEqual([x.api, x.einai('1'), x.kryfa({}), ctx.anaFortosi.length], [null, false, [], 0]);
+});

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, describe, test } from 'node:test';
-import { KLEIDI_PROXEIROU, idiaVasi, proxeiroPouIsxyei, shaZontanis } from '../../public/v3/proxeiro_sxima.js';
+import { KLEIDI_PROXEIROU, idiaVasi, proxeiroPouIsxyei, shaZontanis } from '../../public/proxeiro_sxima.js';
 import { anevaseDiafora } from '../diafora_montelou.mjs';
 import { KODIKOS_FRAGMATOS, gyrosProxeirou } from '../proxeiro_gyros.mjs';
 import { Fragma, anevaseProxeiro, rythmiseisProxeirou } from '../proxeiro_paketo.mjs';

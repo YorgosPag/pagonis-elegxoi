@@ -4,7 +4,7 @@
 // τη βλέπουν ως κρυφό, και όταν κλείσει το πακέτο κάθε στοιχείο γυρίζει όπως το είχε ο χρήστης. Χωρίς DOM και χωρίς three.js.
 import { epipedoStoixeiou, gidLista } from './logiki.js';
 
-/** ctx: {FL, synoda} του πυρήνα → { ananeosi, epipedaPano }. */
+/** ctx: {FL, synoda, proxeiro} του πυρήνα → { ananeosi, epipedaPano }. */
 export function antikatastasi(ctx) {
   const energa = (ctx.synoda ?? []).filter(s => s.antikathista?.length).map(s => ({ ...s, gids: new Set(s.antikathista) }));
   const paketa = new Set((ctx.synoda ?? []).map(s => s.paketo)), theseis = new WeakMap();   // εγγραφή ορόφου → πακέτο → θέσεις στοιχείων
@@ -22,11 +22,12 @@ export function antikatastasi(ctx) {
   return {
     /** Κρύβει και ξαναδείχνει ό,τι πρέπει με τα πακέτα που φαίνονται τώρα. → άλλαξε κάτι; */
     ananeosi() {
-      if (!energa.length) return false;
+      const { proxeiro } = ctx;   // και όσα κρύβει το πρόχειρο (proxeiro_3d.js), που μπορεί να μην έχει πακέτο στον όροφο
+      if (!energa.length && !proxeiro?.api) return false;
       const tora = energa.filter(s => fainetai(ctx.FL.get(s.paketo)));
       let allaxe = false;
       for (const r of ctx.FL.values()) {
-        if (r.kat && !paketa.has(r.id) && r.kat.antikatastasi(tora.flatMap(s => theseisTou(r, s)))) allaxe = true;
+        if (r.kat && !paketa.has(r.id) && !proxeiro?.einai(r.id) && r.kat.antikatastasi([...tora.flatMap(s => theseisTou(r, s)), ...(proxeiro?.kryfa(r) ?? [])])) allaxe = true;
       }
       return allaxe;
     },

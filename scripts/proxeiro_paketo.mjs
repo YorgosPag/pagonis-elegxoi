@@ -9,7 +9,7 @@ import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve, win32 } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { KOMMATIA, XARTIS, diavaseXarti } from '../public/gz_vasis.js';
-import { EKDOSI_PROXEIROU, KLEIDI_PAKETOU, KLEIDI_PROXEIROU, idiaVasi, shaZontanis } from '../public/v3/proxeiro_sxima.js';
+import { EKDOSI_PROXEIROU, KLEIDI_PAKETOU, KLEIDI_PROXEIROU, idiaVasi, shaZontanis } from '../public/proxeiro_sxima.js';
 import { anoixeKommati, kommati } from './diafora_montelou.mjs';
 
 export const ARXEIO_ETOIMO = 'etoimo.json';

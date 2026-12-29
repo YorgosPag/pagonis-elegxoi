@@ -5,7 +5,7 @@
 // Με το χέρι τρέχει και όταν ο διακόπτης "energo" είναι κλειστός. Το αυτόματο (proxeiro_gyros.mjs) μόνο όταν είναι ανοιχτός.
 import { delimiter, join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { KLEIDI_PROXEIROU } from '../public/v3/proxeiro_sxima.js';
+import { KLEIDI_PROXEIROU } from '../public/proxeiro_sxima.js';
 import { RIZA, glbKlasiErgou } from './koina.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
 import { KODIKOS_FRAGMATOS } from './proxeiro_gyros.mjs';
