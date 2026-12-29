@@ -13,6 +13,9 @@ const { oratoiTora } = await import('../../public/v3/oratoi_orofoi.js');
 const { egkyraSynoda } = await import('../../public/v3/synodeutika.js');
 const { kartaPaketou } = await import('../../public/v3/idiotites_paketou.js');
 const { perigrafiAllagis, proxeiro3d } = await import('../../public/v3/proxeiro_3d.js');
+const { xromataPaketou } = await import('../../public/v3/proxeiro_opsi.js');
+const { xromataOpseon } = await import('../../public/v3/xromata_opseon.js');
+const { kalymmenaMazi, valeKalypsi } = await import('../../public/v3/kalypsi_finirismatos.js');
 const { meProxeiro } = await import('../../public/proxeiro_piges.js');
 
 const sha = t => createHash('sha256').update(t).digest('hex'), A = 'a'.repeat(64), B = 'b'.repeat(64);
@@ -145,6 +148,66 @@ test('χρώματα: νέο, έφυγε, άλλαξε· κάτω από τον 
   kat.valeXroma(0, 0);
   t.api.xromata(false);
   assert.deepEqual([t.xroma('prox_K1_1'), t.xroma('1')], [[0, 0, 0], [18, 18, 0, 0]]);
+});
+
+const XROMATA = { a: 0, b: 1, c: 0, e1: 1, e2: 1, d1: 0, d2: 1, h1: 1 };
+/** Χρώματα όψης ενός πακέτου: φτιαχτός όροφος με όμοια στοιχεία «e» (ίδιο χρώμα), «d» (δύο χρώματα), «h» (ένα χωρίς χρώμα). */
+function opsi(feats, stoixeia, alla = {}) {
+  const orofos = [{ gid: 'a', n: 'ΤΟΙΧΟΣ_1', ly: 'Τ', mat: 'ΤΟΥΒΛΟ' }, { gid: 'e1', n: 'ΟΔΗΓΟΣ_1.01', ly: 'Κ', mat: 'ΡΟΛΟ' }, { gid: 'e2', n: 'ΟΔΗΓΟΣ_1.02', ly: 'Κ', mat: 'ΡΟΛΟ' },
+    { gid: 'd1', n: 'ΤΕΛΑΡΟ_1', ly: 'Κ', mat: 'ΠΡΟΦΙΛ' }, { gid: 'd2', n: 'ΤΕΛΑΡΟ_2', ly: 'Κ', mat: 'ΠΡΟΦΙΛ' }, { gid: 'h1', n: 'ΠΟΔΙΑ_1', ly: 'Κ', mat: 'ΜΑΡΜΑΡΟ' }, { gid: 'h2', n: 'ΠΟΔΙΑ_2', ly: 'Κ', mat: 'ΜΑΡΜΑΡΟ' }];
+  return xromataPaketou({ feats, allagi: g => stoixeia[g] ?? null, xroma: g => XROMATA[g] ?? null, orofos, palio: g => orofos.find(f => f.gid === g) ?? null, allaXromata: new Set(), ...alla });
+}
+
+test('χωρίς χρώματα αλλαγών: το αλλαγμένο κρατά το χρώμα του GlobalId του· με άλλο υλικό ή χρώμα στο IFC μένει το δικό του', () => {
+  const toixos = mat => [{ gid: 'a', n: 'ΤΟΙΧΟΣ_1', ly: 'Τ', mat }], geo = { a: { kat: 'allaxe', eidi: ['geometria'] } }, yliko = { a: { kat: 'allaxe', eidi: ['yliko'] } };
+  assert.deepEqual(opsi(toixos('ΤΟΥΒΛΟ'), geo), [0]);
+  assert.deepEqual(opsi(toixos('ΤΟΥΒΛΟ'), geo, { orofos: null, palio: () => null }), [0], 'δεν περιμένει τον όροφο');
+  assert.deepEqual(opsi(toixos('ΤΟΥΒΛΟ'), yliko), [0], 'ίδιο υλικό και χρώμα, μόνο άλλη γραφή στο IFC');
+  assert.deepEqual(opsi(toixos('ΓΥΑΛΙ'), yliko), [null]);
+  assert.deepEqual(opsi(toixos('ΤΟΥΒΛΟ'), yliko, { allaXromata: new Set(['ΤΟΥΒΛΟ']) }), [null]);
+  assert.deepEqual(opsi(toixos('ΤΟΥΒΛΟ'), yliko, { palio: () => null }), [null], 'δεν ξέρουμε ακόμη το παλιό');
+});
+
+test('χωρίς χρώματα αλλαγών: το νέο παίρνει το χρώμα των ομοίων του μόνο όταν το έχουν όλα', () => {
+  const neo = f => opsi([{ gid: 'n', ...f }], { n: { kat: 'neo' } })[0];
+  assert.equal(neo({ n: 'ΟΔΗΓΟΣ_9.07', ly: 'Κ', mat: 'ΡΟΛΟ' }), 1);
+  assert.equal(neo({ n: 'ΟΔΗΓΟΣ_9', ly: 'Κ', mat: 'ΑΛΛΟ' }), null);
+  assert.equal(neo({ n: 'ΟΔΗΓΟΣ_9', ly: 'Τ', mat: 'ΡΟΛΟ' }), null);
+  assert.equal(neo({ n: 'ΟΔΗΓΟΣ_9', ly: 'Κ', mat: 'ΡΟΛΟ', ifc: 'IfcSlab' }), null);
+  assert.equal(neo({ n: 'ΤΕΛΑΡΟ_9', ly: 'Κ', mat: 'ΠΡΟΦΙΛ' }), null, 'δύο χρώματα');
+  assert.equal(neo({ n: 'ΠΟΔΙΑ_9', ly: 'Κ', mat: 'ΜΑΡΜΑΡΟ' }), null, 'ένα όμοιο δεν έχει χρώμα όψης');
+});
+
+test('τα χρώματα όψης μπαίνουν στο πρόχειρο με όποια σειρά κι αν έρθουν, και φαίνονται όταν σβήσουν οι αλλαγές', async () => {
+  for (const seira of [['1', 'prox_K1_1'], ['prox_K1_1', '1']]) {
+    const t = await neo(), json = JSON.stringify({ sxima: 'xromata_opseon/1', montelo: [A, B], xromata: [{ id: 't', onoma: 'Τ', xroma: '#112233' }, { id: 'g', onoma: 'Γ', xroma: '#445566' }], orofoi: { 0: { m: 1 }, 1: { c: 0, b: 0, k: 0, b2: 0 } } });
+    Object.assign(t.ctx, { xromatismos: 'yliko', proSxediasi: [] });
+    t.ctx.idx.xromata_opseon = { sha256: sha(json) }; t.ctx.r.fortosi = async () => ({ json });
+    const x = xromataOpseon(t.ctx);
+    await x.api.etoimo;
+    for (const id of seira) await t.fortose(id);
+    assert.deepEqual(t.xroma('prox_K1_1'), [33, 35, 35], 'τα χρώματα αλλαγών μένουν από πάνω');
+    t.api.xromata(false);
+    assert.deepEqual(t.xroma('1'), [17, 17, 17, 17]);
+    assert.deepEqual(t.xroma('prox_K1_1'), [17, 17, 18], 'το νέο από τα όμοιά του, το «c» από τον εαυτό του, και το «m» που ήταν σε άλλον όροφο');
+  }
+});
+
+test('δάπεδο του προχείρου με την πλάκα του στον όροφο: σβήνει από μακριά μόνο χωρίς τα χρώματα αλλαγών', async () => {
+  const dapedo = { id: 0, bb: [0, 3, 0, 3, 3.02, 2], finirisma: true, vasi: false }, plaka = i => ({ id: i, bb: [0, 2.8, 0, 3, 3, 2], vasi: true, finirisma: false });
+  assert.deepEqual([[...kalymmenaMazi([dapedo])], [...kalymmenaMazi([dapedo], [plaka(0)])]], [[], [0]]);
+  for (const [thesi, svinei] of [[1, 1], [0, 0]]) {   // 1 = πλάκα που μένει, 0 = πλάκα που άλλαξε και κρύβεται
+    const t = await neo();
+    await t.fortose('1'); await t.fortose('prox_K1_1');
+    t.ctx.FL.get('1').kalypsi = [plaka(thesi)];
+    const g = new THREE.BufferGeometry().setAttribute('fid', new THREE.BufferAttribute(new Float32Array([0, 0, 1]), 1)), r = t.ctx.FL.get('prox_K1_1');
+    Object.assign(r, { kalypsi: [dapedo], meshes: [{ geometry: g, userData: { finirisma: true } }] });
+    valeKalypsi(r, new Set());
+    t.api.xromata(false);
+    assert.deepEqual([...g.getAttribute('aLodKal').array], [svinei, svinei, 0]);
+    t.api.xromata(true);
+    assert.deepEqual([...g.getAttribute('aLodKal').array], [0, 0, 0]);
+  }
 });
 
 test('shader: τα χρώματα αλλαγών φαίνονται και στις «Γραμμές», οι θέσεις τους δεν διαβάζουν την παλέτα βάσης', () => {

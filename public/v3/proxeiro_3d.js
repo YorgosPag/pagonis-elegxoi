@@ -4,6 +4,8 @@
 import { gidLista } from './logiki.js';
 import { dilosePaketo } from './mitroo_paketon.js';
 import { KANALI } from './ylika.js';
+import { kalymmenaMazi, valeKalypsi } from './kalypsi_finirismatos.js';
+import { xromataPaketou } from './proxeiro_opsi.js';
 
 /** Θέση στο χρώμα αλλαγής του shader (ylika.js, XROMATA_ALLAGON). */
 const THESI = Object.freeze({ neo: 1, efyge: 2, allaxe: 3 });
@@ -21,14 +23,14 @@ export function perigrafiAllagis(s, f) {
 /** Δικοί μας πίνακες ορόφων και υλικών: η σελίδα κρατά το ευρετήριό της, και νέος προβολέας ξεκινά από το αρχικό. */
 export const antigrafoEuretiriou = idx => ({ ...idx, orofoi: [...idx.orofoi], materials: [...(idx.materials ?? [])] });
 
-/** ctx του πυρήνα → { einai(id), orofos(id), kryfa(rec), apetyxe(), api (null χωρίς πρόχειρο), etoimo, katastrofi }. */
+/** ctx του πυρήνα → { einai(id), orofos(id), kryfa(rec), xromata(rec, xroma), apetyxe(), api (null χωρίς πρόχειρο), etoimo, katastrofi }. */
 export function proxeiro3d(ctx) {
-  const adranes = { einai: () => false, orofos: () => null, kryfa: () => [], apetyxe() {}, api: null, etoimo: Promise.resolve(false), katastrofi() {} };
+  const adranes = { einai: () => false, orofos: () => null, kryfa: () => [], xromata: () => null, apetyxe() {}, api: null, etoimo: Promise.resolve(false), katastrofi() {} };
   if (typeof ctx.idx?.proxeiro !== 'function') return adranes;
   let x = adranes, telos = false;
   const etoimo = ctx.idx.proxeiro().then(async p => { if (!p || telos) return false; x = egkatastasi(ctx, p); await x.xekina(); return true; }).catch(e => { console.warn('πρόχειρο 3D:', e); return false; });
   return {
-    einai: id => x.einai(id), orofos: id => x.orofos(id), kryfa: rec => x.kryfa(rec), apetyxe: () => x.apetyxe(), get api() { return x.api; }, etoimo,
+    einai: id => x.einai(id), orofos: id => x.orofos(id), kryfa: rec => x.kryfa(rec), xromata: (rec, xroma) => x.xromata(rec, xroma), apetyxe: () => x.apetyxe(), get api() { return x.api; }, etoimo,
     katastrofi() { telos = true; x.katastrofi(); },
   };
 }
@@ -54,6 +56,13 @@ function egkatastasi(ctx, p) {
       const s = gidLista(f?.gid).map(allagi).find(Boolean);
       rec.kat.valeAllagi(i, s && xromata && !apetyxe ? THESI[s.kat] ?? 0 : 0);
     });
+    if (paketa.has(rec.id)) kalypse(rec);
+  }
+  /** Το δάπεδο του προχείρου έχει συχνά την πλάκα του στον όροφο: χωρίς χρώματα αλλαγών σβήνει από μακριά όπως εκεί. Με χρώματα μένει, για να φαίνεται η αλλαγή. */
+  function kalypse(rec) {
+    if (!rec.kalypsi?.some(e => e.finirisma)) return;
+    const o = ctx.FL.get(orofosTou.get(rec.id)), menoun = xromata ? [] : (o?.kalypsi ?? []).filter(e => !gidLista(o.feats[e.id]?.gid).some(allagi));
+    valeKalypsi(rec, kalymmenaMazi(rec.kalypsi, menoun));
   }
   function fortosi(rec) {
     if (paketa.has(rec.id)) {
@@ -65,8 +74,15 @@ function egkatastasi(ctx, p) {
       dilosePaketo(rec.id, energo() ? rec.feats : []);
     }
     vapse(rec);
+    for (const p of ctx.FL.values()) if (p.kat && orofosTou.get(p.id) === rec.id) kalypse(p);   // ήρθε ο όροφος μετά το πρόχειρό του
   }
   ctx.anaFortosi.push(fortosi);
+
+  /** Το στοιχείο της εγκεκριμένης έκδοσης με αυτό το GlobalId, αν ήρθε ο όροφός του. */
+  function palio(gid) {
+    for (const rec of ctx.FL.values()) if (!paketa.has(rec.id)) { const f = rec.feats.find(x => gidLista(x?.gid).includes(gid)); if (f) return f; }
+    return null;
+  }
 
   /** Ό,τι έκρυψε ή απομόνωσε ο χρήστης ισχύει για το ίδιο στοιχείο και στην άλλη όψη: από τα παλιά στα νέα, ή αντίστροφα. */
   function metaferoKryfa(sePaketa) {
@@ -116,6 +132,8 @@ function egkatastasi(ctx, p) {
       }
       return rec.feats.flatMap((f, i) => { const g = gidLista(f?.gid); return g.length && g.every(x => gids.has(x)) ? [i] : []; });
     },
+    /** Οι θέσεις χρώματος όψης των στοιχείων ενός πακέτου του προχείρου· null για όροφο της εγκεκριμένης έκδοσης. */
+    xromata: (rec, xroma) => (paketa.has(rec.id) ? xromataPaketou({ feats: rec.feats, allagi, xroma, orofos: ctx.FL.get(orofosTou.get(rec.id))?.feats, palio, allaXromata: p.allaXromata }) : null),
     apetyxe: apotyxia,
     api,
     katastrofi() { const i = ctx.anaFortosi.indexOf(fortosi); if (i >= 0) ctx.anaFortosi.splice(i, 1); tainia?.katastrofi(); },

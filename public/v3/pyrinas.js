@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Gegonota } from './gegonota.js';
-import { kleidi, offsetStrosis, rolosStrosis, finirismaOrato, kalymmenaFinirismata, emvadaOpseon } from './logiki.js';
+import { kleidi, offsetStrosis, rolosStrosis, finirismaOrato } from './logiki.js';
 import { diloseGoneis } from './meri.js';
 import { rolaOrofou } from './rolo_parametriko.js';
 import { KatastasiStoixeion, KANALI, meKatastasi, psevdonymoFid, stoixeiaPlegmatos } from './ylika.js';
@@ -65,6 +65,7 @@ import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
 import { xoroi3d, KLEIDI_XORON } from './xoroi3d.js';
 import { fosAeras3d } from './fos_aeras_3d.js';
 import { xromataOpseon } from './xromata_opseon.js';
+import { kalymmenaMazi, stoixeiaKalypsis, valeKalypsi } from './kalypsi_finirismatos.js';
 import { antigrafoEuretiriou, proxeiro3d } from './proxeiro_3d.js';
 import { seiraFortosis } from './seira_fortosis.js';
 import { seBytes, sha256hex } from './bytes_glb.js';   // ΜΕΛ-3D: κοινά με τη σελίδα μελέτης
@@ -310,7 +311,7 @@ export function dimiourgia(canvas, r = {}) {
       if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }   // unmount όσο γινόταν η ανάλυση: τίποτα στη σκηνή
       await anasa(); if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }
       // Ο όροφος χτίζεται στο n και δημοσιεύεται ολόκληρος, σε ένα βήμα: κανείς δεν βλέπει στοιχεία ορόφου που δεν είναι ακόμη στη σκηνή
-      const n = { feats: [], meshes: [], kat: null, rola: null, finKalymmena: null };
+      const n = { feats: [], meshes: [], kat: null, rola: null, finKalymmena: null, kalypsi: [] };
       n.feats = g.parser.json.meshes?.[0]?.extras?.features || [];
       if (typeof r.krata === 'function') n.feats = krataStoixeia(g.scene, n.feats, (f, i) => r.krata(f, i, id));   // 3D-ΚΑΤ-01: σελίδα που δείχνει μόνο ένα μέρος του μοντέλου
       if (ctx.synoda.some(s => s.paketo === id)) dilosePaketo(id, n.feats);   // ΙΔΙΟΤ-ΔΙΚΤ-01: οι ιδιότητές τους είναι ήδη εδώ
@@ -326,23 +327,8 @@ export function dimiourgia(canvas, r = {}) {
         n.meshes.push(o);
       }
       // 3D-ΦΙΝ-01: σβήνει από μακριά μόνο το φινίρισμα που καλύπτεται από βάση· μία φορά στη φόρτωση
-      const ana = new Map(), opseis = new Map();
-      for (const o of n.meshes) {
-        const fa = o.geometry.getAttribute('fid'); if (!fa) continue;
-        if (!o.userData.tzami) emvadaOpseon(o.geometry.getAttribute('position'), fa, o.geometry.index, o.matrixWorld.elements, opseis);
-      }
-      for (const o of n.meshes) for (const i of o.userData.ids) {
-        const x = ana.get(i) || { id: i, bb: n.feats[i]?.bb, ep: opseis.get(i), vasi: false, finirisma: false };
-        if (o.userData.finirisma) x.finirisma = true; else if (!o.userData.tzami) x.vasi = true;
-        ana.set(i, x);
-      }
-      n.finKalymmena = kalymmenaFinirismata([...ana.values()]);
-      for (const o of n.meshes) {
-        if (!o.userData.finirisma) continue;
-        const fa = o.geometry.getAttribute('fid'), kal = new Float32Array(fa.count);
-        for (let i = 0; i < fa.count; i++) kal[i] = n.finKalymmena.has(Math.round(fa.getX(i))) ? 1 : 0;
-        o.geometry.setAttribute('aLodKal', new THREE.BufferAttribute(kal, 1));
-      }
+      n.kalypsi = stoixeiaKalypsis(n);
+      valeKalypsi(n, kalymmenaMazi(n.kalypsi));
       await ctx.shaderEtoimoi(g.scene);
       if (katastrafike) { apothesi(g.scene); throw new Error(KATASTRAFIKE); }
       Object.assign(rec, n);

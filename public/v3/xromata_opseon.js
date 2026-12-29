@@ -32,19 +32,27 @@ export function xromataOpseon(ctx) {
   /** Φαίνονται τώρα; Τα χρώματα ανά επίπεδο και το «Σχηματικό» τα διάλεξε ο χρήστης: εκεί σβήνουν. */
   const fainontai = () => !!d && orata && !ctx.styl && (ctx.xromatismos === 'yliko' || ctx.emfanisi?.api?.() === 'realistiki');
 
+  /** Η θέση χρώματος ενός GlobalId σε όποιον όροφο κι αν είναι, ή null. */
+  function xromaTou(gid) {
+    for (const o of Object.values(d.orofoi)) if (Object.hasOwn(o, gid)) return o[gid];
+    return null;
+  }
+
   function vapse(rec) {
     if (!d || !rec?.kat?.valeVasi) return;
     const pal = rec.kat.uniforms.uVasi.value, orofos = d.orofoi[rec.id] ?? {};
     d.xromata.slice(0, pal.length).forEach((x, i) => pal[i].set(x.xroma));
+    const proxeiro = ctx.proxeiro?.xromata(rec, xromaTou);   // στοιχεία του προχείρου (ADR-0044): από την εγκεκριμένη έκδοση
     let n = 0;
     (rec.feats || []).forEach((f, id) => {
       // στοιχείο ενωμένο από πολλά IFC: το πρώτο GlobalId που έχει χρώμα
-      const gid = [f?.gid].flat().find(g => Object.hasOwn(orofos, g)), thesi = gid === undefined ? 0 : orofos[gid] + 1;
+      const gid = [f?.gid].flat().find(g => Object.hasOwn(orofos, g)), thesi = proxeiro ? (proxeiro[id] ?? -1) + 1 : gid === undefined ? 0 : orofos[gid] + 1;
       rec.kat.valeVasi(id, thesi);
       if (thesi) n++;
     });
     stoixeia.set(rec.id, n);
     rec.kat.uniforms.uVasiOn.value = fainontai() ? 1 : 0;
+    if (!proxeiro) for (const p of ctx.FL.values()) if (p.kat && ctx.proxeiro?.orofos(p.id) === rec.id) vapse(p);   // ήρθε ο όροφος μετά το πρόχειρό του
   }
 
   /** Σε κάθε καρέ, φθηνά: ένας αριθμός ανά όροφο, ώστε καμία αλλαγή προβολής να μη χρειάζεται δικό της ακροατή. */
