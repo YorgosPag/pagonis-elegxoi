@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 export const KODIKOS_FRAGMATOS = 3;   // έξοδος του proxeiro.mjs: δεν πέρασε φράγμα, νέα δοκιμή μόνο με άλλα αρχεία
 const XANA_MS = 10 * 60_000;          // άλλη αποτυχία (δίκτυο, φορτωμένος υπολογιστής): όπως στο sygxronismos.mjs
+const SYNEXEIES = 6;                  // τόσοι γύροι στη σειρά συνεχίζουν αμέσως ό,τι κόπηκε από το όριο χρόνου· μετά περιμένει σαν αποτυχία
 
 const keimeno = p => { try { return readFileSync(p, 'utf8'); } catch { return ''; } };
 
@@ -18,10 +19,10 @@ export function apotypomaKodika(fakelos) {
 }
 
 /**
- * → 'kleisto' | 'kanena' | 'idio' | 'anamoni' | 'etrexe' | 'apetyxe'.
+ * → 'kleisto' | 'kanena' | 'idio' | 'anamoni' | 'etrexe' | 'synexizetai' | 'apetyxe'.
  * r: το "proxeiro" του έργου. indexMontelou: το ευρετήριο της τοπικής έκδοσης· όταν αλλάξει, το πρόχειρο κρίνεται ξανά.
  * kodikas: ο φάκελος του pagonis-bim (PYTHONPATH)· όταν αλλάξει, το πακέτο ξαναβγαίνει, και ανεβαίνει μόνο αν διαφέρει.
- * script(): τρέχει το proxeiro.mjs και γυρίζει την έξοδό του, ή πετά σφάλμα με `kodikos`.
+ * script(): τρέχει το proxeiro.mjs και γυρίζει την έξοδό του, ή πετά σφάλμα με `kodikos`, ή με `synexizetai` όταν κόπηκε αλλά προχώρησε.
  */
 export function gyrosProxeirou({ id, r, indexMontelou, kodikas = r?.pagonis_bim, fakelosKatastasis, script, log, tora = Date.now() }) {
   if (r?.energo !== true) return 'kleisto';
@@ -33,13 +34,15 @@ export function gyrosProxeirou({ id, r, indexMontelou, kodikas = r?.pagonis_bim,
   try { k = JSON.parse(keimeno(arxeio) || '{}'); } catch { /* χαλασμένη κατάσταση: ξανατρέχει */ }
   if (k.apotypoma === apotypoma) {
     if (k.telos) return 'idio';
-    if (tora - k.ms < XANA_MS) return 'anamoni';
+    if (!k.synexeies && tora - k.ms < XANA_MS) return 'anamoni';
   }
-  let telos = true, minima, ap = 'etrexe';
+  let telos = true, minima, ap = 'etrexe', synexeies = 0;
   try { minima = script(); } catch (e) {
     ap = 'apetyxe'; telos = e.kodikos === KODIKOS_FRAGMATOS; minima = e.message;
+    const seira = (k.apotypoma === apotypoma && k.synexeies || 0) + 1;
+    if (e.synexizetai && seira <= SYNEXEIES) { ap = 'synexizetai'; synexeies = seira; }
   }
   if (minima !== k.minima || ap === 'etrexe') log(`[${id}] πρόχειρο 3D: ${minima}`);
-  writeFileSync(arxeio, JSON.stringify({ apotypoma, telos, ms: tora, minima }), 'utf8');
+  writeFileSync(arxeio, JSON.stringify({ apotypoma, telos, ms: tora, minima, ...(synexeies ? { synexeies } : {}) }), 'utf8');
   return ap;
 }

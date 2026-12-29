@@ -8,6 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { afterEach, describe, test } from 'node:test';
 import { KLEIDI_PROXEIROU, idiaVasi, proxeiroPouIsxyei, shaZontanis } from '../../public/proxeiro_sxima.js';
 import { anevaseDiafora } from '../diafora_montelou.mjs';
+import { ANEVASMA_MS, orioPaketou, trexePaketo } from '../proxeiro_ektelesi.mjs';
 import { KODIKOS_FRAGMATOS, gyrosProxeirou } from '../proxeiro_gyros.mjs';
 import { Fragma, anevaseProxeiro, rythmiseisProxeirou } from '../proxeiro_paketo.mjs';
 import { trexeAsygxrona } from '../ektelesi_asygxrona.mjs';
@@ -44,7 +45,7 @@ function stisimo() {
     etoimo: (ktiria = [{ ktirio: 'Α', arxeio: 'nA.ifc', sha256: sha(ifc['nA.ifc']), zontano: 'zA.ifc' }], etoimo = true) => writeFileSync(p('etoimo.json'), JSON.stringify({ etoimo, ktiria })),
     paketo: ({ ktiria, exodos }) => {
       t.kliseis.push(ktiria);
-      if (t.status) return { status: t.status, minima: 'λόγος' };
+      if (t.status) return { status: t.status, minima: 'λόγος', synexizetai: t.synexizetai };
       mkdirSync(exodos, { recursive: true });
       const orofoi = [{ arxeio: `${ktiria[0].onoma}_-1.glb`, sha256: sha(t.glb) }];
       writeFileSync(join(exodos, orofoi[0].arxeio), t.glb);
@@ -167,6 +168,14 @@ describe('φράγματα: δεν ανεβαίνει, μένει ό,τι φαι
     assert.equal(t.b.o.proxeiro, undefined);
   });
 
+  test('πακέτο που κόπηκε αλλά προχώρησε: ούτε φράγμα ούτε εγγραφή, βγαίνει ως «συνεχίζεται»', async () => {
+    const t = stisimo();
+    t.status = 124;
+    t.synexizetai = true;
+    await assert.rejects(t.anevase(), e => e.synexizetai === true && !(e instanceof Fragma));
+    assert.equal(t.b.o.proxeiro, undefined);
+  });
+
   test('χωρίς «έτοιμο» δεν διαβάζεται ούτε η βάση', async () => {
     const t = stisimo();
     t.etoimo(undefined, false);
@@ -199,6 +208,9 @@ describe('ρυθμίσεις', () => {
     assert.deepEqual([t.python, t.orio_efygan, t.orio_mb], [p, 5, 8]);
     assert.throws(() => rythmiseisProxeirou({ energo: true, fakelos: 'x' }), /fakelos/);
     assert.throws(() => rythmiseisProxeirou({ ...r, energo: true, orio_mb: '8' }), /orio_mb/);
+    assert.equal(t.orio_paketou_s, 240);
+    assert.equal(rythmiseisProxeirou({ ...r, energo: true, orio_paketou_s: 90, orio_paketou_logos: 'δοκιμή' }).orio_paketou_s, 90);
+    for (const orio_paketou_logos of [undefined, ' ', 5]) assert.throws(() => rythmiseisProxeirou({ ...r, energo: true, orio_paketou_s: 90, orio_paketou_logos }), /orio_paketou_logos/);
   });
 });
 
@@ -247,6 +259,19 @@ describe('αυτόματο', () => {
     assert.deepEqual([t.trexe(), t.trexe()], ['etrexe', 'idio']);
   });
 
+  test('κόπηκε αλλά προχώρησε: συνεχίζει στον επόμενο γύρο, ως έξι φορές στη σειρά', () => {
+    const t = gyros();
+    etoimo(t, 'α');
+    const kopike = () => { t.n++; throw Object.assign(new Error('συνεχίζεται'), { synexizetai: 'x' }); };
+    t.script = kopike;
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map(() => t.trexe()), Array(6).fill('synexizetai'));
+    assert.deepEqual([t.trexe(), t.trexe()], ['apetyxe', 'anamoni']);
+    etoimo(t, 'β');
+    assert.equal(t.trexe(), 'synexizetai', 'νέο πρόχειρο μετρά από την αρχή');
+    t.script = () => '✓ Ανέβηκε';
+    assert.deepEqual([t.trexe(), t.trexe()], ['etrexe', 'idio']);
+  });
+
   test('φράγμα: γράφεται μία φορά και δεν ξαναδοκιμάζεται· άλλη αποτυχία: κάθε 10 λεπτά', () => {
     const t = gyros();
     etoimo(t, 'α');
@@ -279,4 +304,34 @@ test('ασύγχρονη εκτέλεση: κωδικός, έξοδος και �
   const r = await trexeAsygxrona(process.execPath, ['-e', 'console.log("ναι");console.error("όχι");process.exitCode=4'], 20_000);
   assert.deepEqual([r.status, r.stdout.trim(), r.stderr.trim()], [4, 'ναι', 'όχι']);
   assert.equal((await trexeAsygxrona(process.execPath, ['-e', 'setInterval(()=>{},1000)'], 300)).status, 124);
+});
+
+describe('όριο χρόνου του πακέτου', () => {
+  const r = { orio_paketou_s: 240, orio_efygan: 300, python: 'python', pagonis_bim: 'src' }, eisodos = { exodos: 'x', ktiria: [{ onoma: 'K1', zontano: 'a', neo: 'b' }] };
+  function apothiki() { const F = mkdtempSync(join(tmpdir(), 'proxa-')); fakeloi.push(F); return F; }
+  const trexe = (F, x, epiloges = {}) => trexePaketo(r, F, { trexe: async (...a) => { x.orismata = a; x.kane?.(); return x; }, orio: () => 100_000, log: () => {}, ...epiloges })(eisodos);
+
+  test('η παράμετρος, και ποτέ περισσότερο από όσο μένει στον γύρο', () => {
+    assert.equal(orioPaketou(r, { orioGyrou: NaN, perase: 1e9 }), 240_000);
+    assert.equal(orioPaketou(r, { orioGyrou: 300_000, perase: 5_000 }), 240_000);
+    assert.equal(orioPaketou(r, { orioGyrou: 300_000, perase: 100_000 }), 300_000 - 100_000 - ANEVASMA_MS);
+  });
+
+  test('λήξη με κάτι νέο στην αποθήκη = συνεχίζεται· χωρίς τίποτα νέο, ή με μισή εγγραφή = αποτυχία', async () => {
+    const F = apothiki();
+    const p = await trexe(F, { status: 124, stderr: 'ΛΗΞΗ', kane: () => { mkdirSync(join(F, 'ktiria', 'k1'), { recursive: true }); } });
+    assert.deepEqual([p.status, p.synexizetai], [124, true]);
+    assert.equal((await trexe(F, { status: 124, stderr: 'ΛΗΞΗ' })).synexizetai, undefined);
+    const misi = await trexe(F, { status: 124, stderr: 'ΛΗΞΗ', kane: () => { mkdirSync(join(F, 'ktiria', '_miso', 'k'), { recursive: true }); writeFileSync(join(F, 'a.tmp'), ''); } });
+    assert.deepEqual([misi.synexizetai, misi.minima], [undefined, 'ΛΗΞΗ']);
+  });
+
+  test('άλλος κωδικός περνά όπως είναι, και χωρίς χρόνο δεν ξεκινά', async () => {
+    const x = { status: 3, stderr: 'έφυγαν πολλά', kane: () => {} };
+    assert.deepEqual(await trexe(apothiki(), x), { status: 3, minima: 'έφυγαν πολλά' });
+    assert.equal(x.orismata[2], 100_000);
+    const y = { status: 0 };
+    assert.equal((await trexe(apothiki(), y, { orio: () => -1 })).status, 124);
+    assert.equal(y.orismata, undefined);
+  });
 });
