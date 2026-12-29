@@ -535,7 +535,7 @@ export function dimiourgia(canvas, r = {}) {
     },
     /** Όλα τα επίπεδα στην αρχική τους κατάσταση (ADR-0027)· όσα άνοιξε ο χρήστης από τη γραμμή τους μένουν ανοιχτά. */
     epipedaArxika() {
-      ctx.oratotita.vima(() => { ctx.xoroi.arxika(); ctx.oratotita.vale({}, true); });
+      ctx.oratotita.vale({}, true);   // οι όγκοι των χώρων δεν είναι μέρος του κτιρίου: μένουν όπως τους έβαλε ο χρήστης
       if (ctx.oratoi().some(id => !ctx.FL.has(id))) return enimerosi();
     },
     /** Επίπεδο σε οκνό πακέτο των ορόφων που φαίνονται, που δεν κατέβηκε ακόμη: δεν είναι κενό, απλώς κλειστό. */
