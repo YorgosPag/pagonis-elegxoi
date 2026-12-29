@@ -35,5 +35,5 @@ decision-makers: υπεύθυνος του έργου
 
 ### Έλεγχος
 
-* `scripts/__tests__/syzitisi.test.mjs`: ανάγνωση από το φύλλο, sha256, όριο, sandbox και CSP.
-* `scripts/__tests__/selida_syzitisi.test.mjs`: η αληθινή σελίδα σε Chromium. Κώδικας μέσα στο πλαίσιο δεν φτάνει τη σελίδα, τη μνήμη ή το δίκτυο· μήνυμα όταν λείπει· κινητό.
+* `scripts/__tests__/pros_syzitisi.test.mjs`: ανάγνωση από το φύλλο, sha256, όριο, sandbox και CSP.
+* `scripts/__tests__/selida_pros_syzitisi.test.mjs`: η αληθινή σελίδα σε Chromium. Κώδικας μέσα στο πλαίσιο δεν φτάνει τη σελίδα, τη μνήμη ή το δίκτυο· μήνυμα όταν λείπει· κινητό.
