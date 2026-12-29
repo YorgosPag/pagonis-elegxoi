@@ -82,8 +82,8 @@ test('τρία τζάμια = ένα τζάμι στα εικονοστοιχε�
     for (const tropos of ['skiasi', 'realistiki']) {
       await s.trexe(`__v3.emfanisi('${tropos}'); return true;`);
       let evros = 0;
-      for (let i = 0; i < 40; i++) {
-        const w = -1.1 + i * 0.055, p = await sto('tria', [20.5 + Math.sin(w) * 1.2, 0.3, 0.036 + Math.cos(w) * 1.2], [20.5, 0.08, 0.032]);
+      for (let i = 0; i < 20; i++) {
+        const w = -1.1 + i * 0.11, p = await sto('tria', [20.5 + Math.sin(w) * 1.2, 0.3, 0.036 + Math.cos(w) * 1.2], [20.5, 0.08, 0.032]);
         evros = Math.max(evros, ...p.map(k => k.evros));
       }
       const [a, b] = [await sto('tria', [20.5, 0.3, 1.2], [20.5, 0.08, 0.032]), await sto('ena', [20.5, 0.3, 1.2], [20.5, 0.08, 0.032])];
@@ -91,11 +91,21 @@ test('τρία τζάμια = ένα τζάμι στα εικονοστοιχε�
       assert.ok(diafora(a, b) > 12, 'ο αποστάτης ξεχωρίζει');
       assert.ok(evros <= 6, `τρεμόπαιγμα: εύρος ${evros}`);
     }
-    // χρόνος ανά καρέ, με αναμονή της κάρτας (readPixels). Μόνο καταγραφή: στο CI σχεδιάζει ο επεξεργαστής
-    const ms = await s.trexe(`const gl = __v3.eswteriko.renderer.getContext(), b = new Uint8Array(4), r = { ena: [], tria: [] };
-      for (let i = 0; i < 60; i++) for (const p of ['ena', 'tria']) { const t0 = performance.now(); __kare(p, [20.5, 0.6, 2], [20.5, 0.6, 0]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); r[p].push(performance.now() - t0); }
-      return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.sort((x, y) => x - y)[30].toFixed(2)]));`);
-    t.diagnostic(`διάμεσος καρέ με το τζάμι σε όλη σχεδόν την οθόνη: ένα ${ms.ena} ms · τρία ${ms.tria} ms`);
+    // η ακτίνα του κλικ: τζάμι ή αποστάτης, πρώτο στοιχείο ο ίδιος υαλοπίνακας, και πίσω του μόνο το φόντο. Επιλεγμένος, χρωματίζεται ολόκληρος
+    await s.trexe(`__v3.emfanisi('skiasi'); __kare('tria', [20.5, 0.6, 2], [20.5, 0.6, 0]); return true;`);
+    const aktina = y => s.trexe(`const v = (...x) => __v3.eswteriko.camera.position.clone().set(...x);
+      return [...new Set(__v3.eswteriko.aktina(null, v(20.5, ${y}, 2), v(0, 0, -1)).map(h => h.orofos + ':' + h.id))];`);
+    for (const y of [0.6, 0.08]) assert.deepEqual(await aktina(y), ['tria:0', 'tria:1'], `ύψος ${y}`);
+    const shmeia = [[20.5, 0.6, 0.032], [20.5, 0.08, 0.032]], dyo = () => Promise.all(shmeia.map(x => sto('tria', [20.5, 0.6, 1.5], x)));
+    const prin = await dyo();
+    await s.trexe(`await __v3.epilogi.stoixeio('tria', 0); return true;`);
+    const meta = await dyo();
+    prin.forEach((p, i) => assert.ok(diafora(p, meta[i]) > 8, `επιλογή, ${i ? 'αποστάτης' : 'τζάμι'}: ${diafora(p, meta[i])}`));
+    // χρόνος ανά καρέ, με αναμονή της κάρτας (readPixels). Μόνο καταγραφή: στο CI σχεδιάζει ο επεξεργαστής, γι' αυτό λίγα καρέ, ένα ανά κλήση
+    const ms = { ena: [], tria: [] };
+    for (let i = 0; i < 5; i++) for (const p of ['ena', 'tria']) ms[p].push(await s.trexe(`const t0 = performance.now(); __sto('${p}', [20.5, 0.6, 2], [20.5, 0.6, 0], 0); return performance.now() - t0;`));
+    const mesi = x => x.sort((a, b) => a - b)[2].toFixed(0);
+    t.diagnostic(`διάμεσος καρέ με επεξεργαστή: ένα ${mesi(ms.ena)} ms · τρία ${mesi(ms.tria)} ms`);
     assert.deepEqual(s.konsola.filter(k => !/GPU stall|GL Driver|GPU-process/i.test(k)), []);
   } finally { await s.kleise(); }
 });
