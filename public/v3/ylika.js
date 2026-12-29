@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { kanonikaKampylon } from './akmes.js';
 import { stoKleisto } from './arthroseis.js';
 import { efarmoseOmali, eisodosOmalis } from './omali_efarmogi.js';
-import { XROMATA_ALLAGON } from './xromata_allagon.js';
+import { PERIGRAMMA_ALLAGIS, XROMATA_ALLAGON } from './xromata_allagon.js';
 
 const PLATOS_MAX = 2048;
 export const KANALI = { kryfo: 0, epilogi: 1, perasma: 2, xroma: 3 };
@@ -67,7 +67,7 @@ export class KatastasiStoixeion {
     this.valeXroma(id, this.xroma(id));
   }
 
-  /** Χρώμα αλλαγής (ADR-0044): 0 = κανένα, 1…3 = θέση στα XROMATA_ALLAGON. */
+  /** Χρώμα αλλαγής (ADR-0044): 0 = κανένα, 1…4 = θέση στα XROMATA_ALLAGON. */
   valeAllagi(id, thesi) {
     if (id < 0 || id >= this.n) return;
     (this.allagi ??= new Uint8Array(this.n))[id] = Number.isInteger(thesi) && thesi > 0 && thesi <= XROMATA_ALLAGON.length ? thesi : 0;
@@ -147,6 +147,7 @@ export function simeiaKosmou(pigi) {
 }
 
 const ALLAGES = { value: XROMATA_ALLAGON.map(x => new THREE.Color(x)) };   // κοινό σε όλους τους ορόφους
+const PERIGRAMMA = { value: new THREE.Color(PERIGRAMMA_ALLAGIS) };
 const VERTEX_DIL = 'attribute float fid;\nflat varying highp int vFid;\n';
 const FRAGMENT_DIL = `uniform highp sampler2D uKat;\nuniform int uKatW;\nuniform vec3 uPaleta[${PALETA_KANONON}];\nuniform vec3 uVasi[${PALETA_VASIS}];\nuniform float uVasiOn;\nuniform vec3 uAllages[${XROMATA_ALLAGON.length}];\nuniform vec3 uEpil;\nuniform vec3 uPer;\nuniform vec4 uXarti;\nuniform float uEpilA;\nflat varying highp int vFid;\n`;
 // ΣΥΓ-02: χρώμα κανόνα (κανάλι A, θέση 1…16 στην παλέτα) στη θέση του χρώματος του επιπέδου / υλικού. Όχι στις ακμές (μένουν
@@ -191,7 +192,7 @@ const AKMES_VERTEX = `
 \tvec4 akmiMv = mvPosition;
 \takmiMv.xyz += (projectionMatrix[3][3] > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-mvPosition.xyz)) * akmiMetat;
 \tgl_Position = projectionMatrix * akmiMv;`;
-const AKMES_FRAGMENT_DIL = 'varying float vAkmi;\nflat varying highp int vFid2;\n';
+const AKMES_FRAGMENT_DIL = 'uniform vec3 uPerigramma;\nvarying float vAkmi;\nflat varying highp int vFid2;\n';
 // δεύτερο στοιχείο της ακμής (κοινό όριο δύο στοιχείων): κρύβεται μόνο όταν κρύβονται και τα δύο, επιλέγεται όταν επιλέγεται οποιοδήποτε
 const AKMES_FID2 = '\n\tif (vFid2 >= 0) { vec4 k2 = texelFetch(uKat, ivec2(vFid2 % uKatW, vFid2 / uKatW), 0); if (k2.r < 0.5 && (v3kat.r > 0.5 || k2.g > v3kat.g)) v3kat = k2; }';
 
@@ -232,14 +233,14 @@ export function meKatastasi(yliko, katastasi, xromaEpilogis, { emfanisi = XORIS_
   const id = idAkmon || { uniforms: null, vertexDil: '', vertex: '', fragmentDil: '', fragment: '' };
   const meXroma = !uPx && !monoKryfa;
   yliko.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, katastasi.uniforms, { uAllages: ALLAGES, uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia }, systima && { uSystima: systima }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
+    Object.assign(sh.uniforms, katastasi.uniforms, { uAllages: ALLAGES, uEpil: xromaEpilogis, uPer: XROMA_PERASMATOS }, emfanisi, monoEpilegmena && { uMono: monoEpilegmena }, uPx && { uPx, uIerarxia: ierarxia, uPerigramma: PERIGRAMMA }, systima && { uSystima: systima }, lod && { uPx: lod.uPx, uLod: lod.uLod }, id.uniforms);
     sh.vertexShader = VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFid = int(fid + 0.5);');
     if (uPx) sh.vertexShader = AKMES_VERTEX_DIL + id.vertexDil + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${id.vertex}${AKMES_VERTEX}`);   // το βάθος της ακμής ΠΡΙΝ από τη μετατόπιση
     if (systima) sh.vertexShader = SYSTIMA_VERTEX_DIL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSys = sys;');
     if (lod) sh.vertexShader = LOD_VERTEX_DIL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLodW = gl_Position.w * aLodKal;');
     sh.fragmentShader = FRAGMENT_DIL + (monoEpilegmena ? 'uniform float uMono;\n' : '') + (uPx ? AKMES_FRAGMENT_DIL + id.fragmentDil : '') + (systima ? SYSTIMA_FRAGMENT_DIL : '') + (lod ? LOD_FRAGMENT_DIL : '') + sh.fragmentShader
       .replace('void main() {', `void main() {\n\tvec4 v3kat = texelFetch(uKat, ivec2(vFid % uKatW, vFid / uKatW), 0);${uPx ? AKMES_FID2 : ''}${XROMA_VASIS}\n\tif (v3kat.r ${monoKryfa ? '<' : '>'} 0.5) discard;${monoEpilegmena ? '\n\tif (uMono > 0.5 && v3kat.g < 0.5) discard;' : ''}${lod ? LOD_FRAGMENT : ''}${id.fragment}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (systima ? SYSTIMA_FRAGMENT : '') + (uPx ? '\n\tdiffuseColor.a *= vAkmi;' : '') + (meXroma ? XROMA_KANONA : ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n\tif (uXarti.w > 0.5) diffuseColor.rgb = uXarti.rgb;' + (systima ? SYSTIMA_FRAGMENT : '') + (uPx ? `\n\tdiffuseColor.a *= vAkmi;\n\tif (v3vasi > ${PALETA_VASIS}) diffuseColor = vec4(uPerigramma, min(1.0, diffuseColor.a * 2.0));` : '') + (meXroma ? XROMA_KANONA : ''))
       .replace('#include <opaque_fragment>', `\tif (${meXroma ? `v3vasi <= ${PALETA_VASIS} && ` : ''}uXarti.w > 0.5 && uXarti.w < 1.5${meXroma ? ' && v3kat.a < 0.002' : ''}) outgoingLight = uXarti.rgb;\n#include <opaque_fragment>`)
       .replace('#include <premultiplied_alpha_fragment>', '\tif (v3kat.g > 0.5) gl_FragColor = vec4(mix(gl_FragColor.rgb, uEpil, 0.72), max(gl_FragColor.a, uEpilA));\n\telse if (v3kat.b > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, uPer, 0.35 * v3kat.b);\n#include <premultiplied_alpha_fragment>');
   };

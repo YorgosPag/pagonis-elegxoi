@@ -6,6 +6,8 @@ import { dilosePaketo } from './mitroo_paketon.js';
 import { KANALI } from './ylika.js';
 import { kalymmenaMazi, valeKalypsi } from './kalypsi_finirismatos.js';
 import { xromataPaketou } from './proxeiro_opsi.js';
+import { simeia3d } from './proxeiro_simeia.js';
+import { THESI_APALO } from './xromata_simeiou.js';
 
 /** Θέση στο χρώμα αλλαγής του shader (ylika.js, XROMATA_ALLAGON). */
 const THESI = Object.freeze({ neo: 1, efyge: 2, allaxe: 3 });
@@ -13,11 +15,12 @@ const TI = Object.freeze({ neo: 'νέο στοιχείο', allaxe: 'άλλαξε
 const EIDI = Object.freeze({ geometria: 'γεωμετρία', idiotites: 'ιδιότητες', yliko: 'υλικό' });
 const ANOIGEI = new Set(['IfcDoor', 'IfcWindow']);
 
-/** Το κείμενο της κάρτας για ένα στοιχείο του προχείρου. */
-export function perigrafiAllagis(s, f) {
+/** Το κείμενο της κάρτας για ένα στοιχείο του προχείρου. simeio: 'olo', {neo, efyge}, null (δεν άλλαξε το σχήμα) ή undefined (το πακέτο δεν το λέει). */
+export function perigrafiAllagis(s, f, simeio) {
   const eidi = (s.eidi ?? []).map(e => EIDI[e] ?? e).join(', ');
   const kleisti = ANOIGEI.has(s.klasi) && !f?.arth ? ' Στο πρόχειρο δείχνεται κλειστό και δεν ανοίγει.' : '';
-  return `Πρόχειρο: ${TI[s.kat] ?? s.kat}${s.kat === 'allaxe' && eidi ? ` (${eidi})` : ''}.${kleisti}`;
+  const pou = s.kat !== 'allaxe' || simeio === undefined ? '' : simeio === null ? ' Το σχήμα του δεν άλλαξε.' : simeio === 'olo' ? ' Άλλαξε ή μετακινήθηκε σχεδόν ολόκληρο.' : simeio.neo || simeio.efyge ? ' Το έντονο χρώμα δείχνει το σημείο.' : ' Το σχήμα του άλλαξε ελάχιστα.';
+  return `Πρόχειρο: ${TI[s.kat] ?? s.kat}${s.kat === 'allaxe' && eidi ? ` (${eidi})` : ''}.${pou}${kleisti}`;
 }
 
 /** Δικοί μας πίνακες ορόφων και υλικών: η σελίδα κρατά το ευρετήριό της, και νέος προβολέας ξεκινά από το αρχικό. */
@@ -45,6 +48,9 @@ function egkatastasi(ctx, p) {
   const allagi = gid => (Object.hasOwn(p.stoixeia, gid) ? p.stoixeia[gid] : null);
   /** Όσα δεν δείχνει κανένα GLB του προχείρου: έφυγαν, ή έμειναν χωρίς γεωμετρία. */
   const fevgoun = new Set(Object.entries(p.stoixeia).filter(([, s]) => s.kat === 'efyge' || (s.kat === 'allaxe' && !s.sto_glb)).map(([g]) => g));
+  /** Το σημείο αλλαγής ενός στοιχείου του 3D. Στοιχείο που κινείται (arth) βάφεται όλο: το σημείο δεν θα ακολουθούσε την κίνηση. */
+  const simeio = (gid, f) => (!p.simeia ? undefined : f?.arth && p.simeia.has(gid) ? 'olo' : p.simeia.get(gid) ?? null);
+  const simeia = p.simeia && simeia3d(ctx, p.simeia);
   let prin = false, xromata = true, apetyxe = false, tainia = null;
   const energo = () => !prin && !apetyxe;
 
@@ -53,9 +59,10 @@ function egkatastasi(ctx, p) {
   function vapse(rec) {
     if (!rec?.kat?.valeAllagi) return;
     rec.feats.forEach((f, i) => {
-      const s = gidLista(f?.gid).map(allagi).find(Boolean);
-      rec.kat.valeAllagi(i, s && xromata && !apetyxe ? THESI[s.kat] ?? 0 : 0);
+      const gid = gidLista(f?.gid).find(allagi), s = gid && allagi(gid), x = s?.kat === 'allaxe' ? simeio(gid, f) : undefined;
+      rec.kat.valeAllagi(i, s && xromata && !apetyxe ? (x === undefined || x === 'olo' ? THESI[s.kat] ?? 0 : THESI_APALO) : 0);
     });
+    simeia?.deixe(rec.id, xromata && !apetyxe);
     if (paketa.has(rec.id)) kalypse(rec);
   }
   /** Το δάπεδο του προχείρου έχει συχνά την πλάκα του στον όροφο: χωρίς χρώματα αλλαγών σβήνει από μακριά όπως εκεί. Με χρώματα μένει, για να φαίνεται η αλλαγή. */
@@ -68,11 +75,12 @@ function egkatastasi(ctx, p) {
     if (paketa.has(rec.id)) {
       for (const f of rec.feats) {
         const gid = gidLista(f?.gid).find(allagi);
-        if (gid) f.idiotites = { psets: p.idiotites[gid], perigrafi: perigrafiAllagis(allagi(gid), f) };
+        if (gid) f.idiotites = { psets: p.idiotites[gid], perigrafi: perigrafiAllagis(allagi(gid), f, simeio(gid, f)) };
       }
       feats.set(rec.id, rec.feats);
       dilosePaketo(rec.id, energo() ? rec.feats : []);
     }
+    simeia?.vale(rec, paketa.has(rec.id) ? ['neo', 'efyge'] : ['efyge']);
     vapse(rec);
     for (const p of ctx.FL.values()) if (p.kat && orofosTou.get(p.id) === rec.id) kalypse(p);   // ήρθε ο όροφος μετά το πρόχειρό του
   }
@@ -105,9 +113,9 @@ function egkatastasi(ctx, p) {
   const api = {
     /** true = η εγκεκριμένη έκδοση («Πριν»), false = με τις αλλαγές («Μετά»). Χωρίς όρισμα: η τρέχουσα. */
     prin(on) { if (on === undefined) return prin; if (!apetyxe && prin !== !!on) { prin = !!on; metaferoKryfa(!prin); ctx.epilogi?.katharise?.(); return allaxe().then(() => prin); } return prin; },
-    /** Χρώματα αλλαγών: πράσινο νέο, κόκκινο έφυγε, κίτρινο άλλαξε. */
+    /** Χρώματα αλλαγών: πράσινο νέο, κόκκινο έφυγε, κίτρινο άλλαξε (απαλό, με έντονο το σημείο). */
     xromata(on) { if (on !== undefined) { xromata = !!on; for (const rec of ctx.FL.values()) vapse(rec); tainia?.grapse(); ctx.zitaSxediasi?.(); } return xromata; },
-    katastasi: () => ({ prin, xromata, apetyxe, ora: p.ora, synopsi: { ...p.synopsi } }),
+    katastasi: () => ({ prin, xromata, apetyxe, ora: p.ora, synopsi: { ...p.synopsi }, simeia: !!p.simeia }),
   };
   if (ctx.canvas?.parentElement) import('./proxeiro_tainia.js').then(m => { if (!ctx.signal?.aborted) tainia = m.proxeiroTainia(ctx.canvas.parentElement, api, ctx.signal); }, e => { console.warn('ταινία προχείρου:', e); return apotyxia(); });
 
@@ -136,6 +144,6 @@ function egkatastasi(ctx, p) {
     xromata: (rec, xroma) => (paketa.has(rec.id) ? xromataPaketou({ feats: rec.feats, allagi, xroma, orofos: ctx.FL.get(orofosTou.get(rec.id))?.feats, palio, allaXromata: p.allaXromata }) : null),
     apetyxe: apotyxia,
     api,
-    katastrofi() { const i = ctx.anaFortosi.indexOf(fortosi); if (i >= 0) ctx.anaFortosi.splice(i, 1); tainia?.katastrofi(); },
+    katastrofi() { const i = ctx.anaFortosi.indexOf(fortosi); if (i >= 0) ctx.anaFortosi.splice(i, 1); simeia?.katastrofi(); tainia?.katastrofi(); },
   };
 }

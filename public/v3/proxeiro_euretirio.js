@@ -1,8 +1,9 @@
 // Τι προσθέτει το πρόχειρο (ADR-0044) στο ευρετήριο της ζωντανής έκδοσης. Κάθε GLB του προχείρου μπαίνει ως συνοδό πακέτο του ορόφου του
 // (ADR-0027). Το ευρετήριο δεν αλλάζει εδώ. Χωρίς DOM και χωρίς three.js.
 import { sha256hex } from './bytes_glb.js';
+import { simeiaPaketou } from './simeia_paketou.js';
 
-/** → {orofoi, synoda, layers, materials, ora, synopsi, paketa, stoixeia, allaXromata, idiotites}: μόνο τα νέα. @param kommati async κλειδί → {sha, json} · @param prothema πρόθεμα των id στο ευρετήριο · @param paketo κλειδί της λίστας αλλαγών. Λάθος αποτύπωμα ή μορφή: σφάλμα. */
+/** → {orofoi, synoda, layers, materials, ora, synopsi, paketa, stoixeia, allaXromata, idiotites, simeia}: μόνο τα νέα. @param kommati async κλειδί → {sha, json} · @param prothema πρόθεμα των id στο ευρετήριο · @param paketo κλειδί της λίστας αλλαγών. Λάθος αποτύπωμα ή μορφή: σφάλμα. */
 export async function prosthikiProxeirou(idx, info, kommati, prothema, paketo, { sha256 = sha256hex } = {}) {
   const { json } = await kommati(paketo);
   const h = await sha256(new TextEncoder().encode(json));
@@ -27,5 +28,6 @@ export async function prosthikiProxeirou(idx, info, kommati, prothema, paketo, {
     materials: ktiria.flatMap(k => k.materials ?? []).filter(m => !epipeda.has(m.layer)),
     allaXromata: new Set(ktiria.flatMap(k => k.materials ?? []).filter(m => xromata.has(m.yliko) && !xromata.get(m.yliko).has(m.yliko_rgb)).map(m => m.yliko)),
     idiotites: Object.assign({}, ...ktiria.map(k => k.idiotites)),
+    simeia: simeiaPaketou(ktiria),
   };
 }
