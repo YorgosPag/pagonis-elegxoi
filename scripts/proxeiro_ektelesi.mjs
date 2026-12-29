@@ -26,7 +26,7 @@ export function trexePaketo(r, apothiki, { trexe = trexeAsygxrona, orio = () => 
     const prin = etoimaApothikis(apothiki);
     const orismata = ['-X', 'utf8', '-m', 'pagonis_bim', 'paketo-allagon', exodos, '--apothiki', apothiki, '--orio-efygan', String(r.orio_efygan), ...ktiria.flatMap(k => ['--ktirio', k.onoma, k.zontano, k.neo])];
     const env = { ...process.env, PYTHONPATH: [r.pagonis_bim, process.env.PYTHONPATH].filter(Boolean).join(delimiter) };
-    const x = await trexe(r.python, orismata, ms, { env });
+    const x = await trexe(r.python, orismata, ms, { env, windowsHide: true });
     if (x.stdout?.trim()) log(x.stdout.trim());
     const minima = (x.stderr || '').trim().split(/\r?\n/).slice(-3).join(' | ') || `κωδικός ${x.status}`;
     if (x.status !== LIXI) return { status: x.status, minima };
