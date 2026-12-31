@@ -2521,9 +2521,9 @@ const V3 = (() => {
     $('#v3flip').onclick = e => { e.preventDefault(); s3.vflip = !s3.vflip; applyCuts(); render(); };
     $('#v3cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; s3.kolor = b.dataset.k; pressAll('#v3cols', x => x === b); for (const id in FL) paint(FL[id]); render(); };
     const used = [...new Set((IDX.materials || []).map(m => m.layer))].sort((a, b) => a.localeCompare(b, 'el'));
-    lyw.innerHTML = '<span>Επίπεδα 3D</span>' + used.map(l => `<button data-l3="${esc(l)}" aria-pressed="true"><span class="sw" style="background:${esc(IDX.layers[l] || '#999')}"></span>${esc(l)}</button>`).join('');
+    lyw.innerHTML = '<span class="k-ep-titlos">Επίπεδα 3D</span>' + used.map(l => `<button class="k-ep-k" role="checkbox" data-l3="${esc(l)}" aria-checked="true"><span class="k-ep-xr" style="background:${esc(IDX.layers[l] || '#999')}"></span>${esc(l)}</button>`).join('');
     lyw.onclick = e => { const b = e.target.closest('button[data-l3]'); if (!b) return; const l = b.dataset.l3;
-      s3.off.has(l) ? s3.off.delete(l) : s3.off.add(l); b.setAttribute('aria-pressed', String(!s3.off.has(l))); layerVis(); render(); };
+      s3.off.has(l) ? s3.off.delete(l) : s3.off.add(l); b.setAttribute('aria-checked', String(!s3.off.has(l))); layerVis(); render(); };
     const tri = IDX.orofoi.reduce((s, o) => s + (o.trigwna || 0), 0).toLocaleString('el-GR');
     $('#v3note').textContent = 'Μοντέλο 3D · πηγή ' + ((IDX.pigi || {}).eggrafo || '—') + ' · εξαγωγή ' + ((IDX.pigi || {}).xronos || '—') + ' · ' + tri
       + ' τρίγωνα. Επίπεδο λεπτομέρειας «μακρινό» (§77.4, §82): χωρίς χερούλια, μεντεσέδες και πηχάκια· τζάμια και ρολά ως απλοί όγκοι. '
