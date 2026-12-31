@@ -38,14 +38,14 @@ const ANOTATO_EKKREMON = 4;
 /** Πόσα κουμπιά ανά περιέκτη δεν έχουν data-entoli (φίλτρα, τιμές, καρτέλες, σύνδεση, παλιά πάνελ). Οι αριθμοί μόνο μικραίνουν. */
 const EKTOS_MITROOU = {
   elegxoi: {
-    eisodos: 2, 'k-kelyfos-deksia': 3, 'k-pop-logariasmos': 1, kelyfos: 1, vdh: 1, checks: 1, in: 1, 'bar-ergaleia': 1, td: 3,
-    lyp: 1, layers: 2, 'v3-ep-ola': 2, 'v3-ep-kef': 6, 'v3-ep-gr': 4, zoom: 4, 'klim-g': 4, v3modes: 3, v3axnos: 3,
-    v3cuts: 3, 'v3bar-ergaleia': 1, v3emf: 5, 'v3-metakinisi-panel': 1, kinRola: 3, kinEpipla: 3, kinFylla: 3, kinAnelk: 2, v3met: 5,
+    eisodos: 2, 'k-kelyfos-deksia': 3, 'k-pop-logariasmos': 1, kelyfos: 1, checks: 1, 'bar-ergaleia': 1, td: 3,
+    layers: 2, 'v3-ep-ola': 2, 'v3-ep-kef': 6, 'v3-ep-gr': 4, zoom: 2, 'klim-g': 4, v3modes: 3, v3axnos: 3,
+    v3cuts: 3, v3emf: 5, 'v3-metakinisi-panel': 1, kinRola: 3, kinEpipla: 3, kinFylla: 3, kinAnelk: 2, v3met: 5,
     'v3-ids': 1, 'v3-exagogi-menou': 5, 'v3-mesa-mesa': 4, 'v3-ilios-koumpia': 2, 'v3-ilios-pinakas': 1, 'v3-klimaka-g': 5,
     'k5-tabs': 3, 'v3th-r': 1, 'v3-themata-filtra': 6, t2card: 1, atabs: 3,
   },
   meleti: {
-    eisodos: 2, 'v3-ea': 3, 'v3-ea-filtro': 1, st: 1, row2: 2, zoom: 2, kinRola: 3, kinEpipla: 3, kinFylla: 3, wv: 4, 'v3-fylla-grammi': 4,
+    eisodos: 2, 'v3-ea': 3, 'v3-ea-filtro': 1, st: 1, row2: 2, kinRola: 3, kinEpipla: 3, kinFylla: 3, wv: 4, 'v3-fylla-grammi': 4,
     tabs: 6, body: 1,
   },
 };
