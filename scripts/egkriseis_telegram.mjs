@@ -47,7 +47,7 @@ import {
 } from './gefyra_thematon.mjs';
 import { diavaseGrammiEkdosis } from './eidopoiiseis_anevasmatos.mjs';
 import {
-  apotypomaKodika, fylakasKodika, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi,
+  KATHE_MS as KATHE_SYGX_MS, apotypomaKodika, diastimaMeta, fylakasKodika, metaKleidariaApoRythmiseis, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi,
 } from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
 import { KATHE_MITROO_MS, enimeroseMitroo } from './mitroo_ergasion.mjs';
@@ -892,7 +892,7 @@ async function trexe() {
     riza: RIZA, mnimi: mnimiArxeio(join(FAKELOS, 'egkriseis_sygxronismos.json')), log: d.log,
     steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }),
   };
-  let teleytaioSygx = 0;
+  let teleytaioSygx = 0, diastimaSygx = KATHE_SYGX_MS;
   let teleytaioErotiseon = 0;
   let epomenoThematon = 0;
   let epomenoMitroo = 0;
@@ -956,9 +956,10 @@ async function trexe() {
         if (!ergatisGef.zei() && Date.now() >= epomenoThematon) {   // ΘΕΜ-01: μόνο όταν δεν ζει ο worker· σφάλμα δεν σταματά τον βρόχο
           epomenoThematon = Date.now() + await gyrosMeFylaka({ gefyra, erga: ergaApoConfig, fylakas: sfalmataGefyras, log: d.log });
         }
-        if (prepeiSygxronismos(apotelesmata, teleytaioSygx)) {
+        if (prepeiSygxronismos(apotelesmata, teleytaioSygx, Date.now(), diastimaSygx)) {
           teleytaioSygx = Date.now();
           const s = await sygxronise(fakelos).catch(e => { d.log(`✗ συγχρονισμός φακέλου: ${e.message}`); return null; });
+          diastimaSygx = diastimaMeta(s, metaKleidariaApoRythmiseis(rythmiseis));   // κλειδαριά: ξανά στον επόμενο γύρο, όχι σε 15'
           if (s?.apotelesma === 'enimerothike' && xreiazetaiEpanekkinisi(s.allaxan)) {
             d.log('ήρθε νέος κώδικας των scripts: επανεκκίνηση για να τρέξει ο νέος');
             epanekkinisi = !mia;
