@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium, klasiko3D, neesProepiloges } from './selida_chromium.mjs';
+import { anoixeSelida, iremia3D, vresChromium, klasiko3D, neesProepiloges } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 
@@ -100,7 +100,8 @@ test('index.html: import map προς αρχεία που υπάρχουν, πρ
 });
 
 test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα, κλικ → κωδικός / όνομα / layer, Κάτοψη + 3D, δέντρο', EPILOGES, async () => {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi() });
+  const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), allagi });
   try {
     await s.perimene(`!document.querySelector('#prov').hidden`);
     assert.deepEqual(ektosKatopsis(s.zitithikan), [], 'μόνο τα modules της κάτοψης πριν ζητηθεί το 3D');
@@ -168,7 +169,7 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true}));`);
     await s.perimene(`document.querySelector('.v3-dentro-orofos')`);
     await s.trexe(`document.querySelector('#v3p').scrollIntoView({block: 'start'});`);
-    await s.klik('#v3top'); await new Promise(r => setTimeout(r, 1200));   // η κάμερα ξανά από πάνω στον όροφο: το κέντρο του καμβά = η κολώνα, όπως στο klikKolona
+    await s.klik('#v3top'); await iremia3D(s);   // ώσπου να σταθεί (σε αργό μηχάνημα 1,2″ δεν έφταναν)· η κάμερα ξανά από πάνω στον όροφο: το κέντρο του καμβά = η κολώνα, όπως στο klikKolona
     const y = await s.trexe('return scrollY;');
     await s.klikSe(...await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`));
     assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-st[aria-current=true]').textContent;`), 'K2.1', 'το 3D σημαδεύει το στοιχείο στο δέντρο');
