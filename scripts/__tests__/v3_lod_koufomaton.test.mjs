@@ -73,3 +73,8 @@ test('αντιστοίχιση μακρινού ↔ κοντινού μόνο μ
   assert.deepEqual(r.polla, [3]);
   assert.deepEqual(antistoixisi(makria, [0], null).xorisZevgari, [0]);
 });
+
+test('αντιστοίχιση: ίδιο GlobalId σε δύο στοιχεία του ορόφου: ένα προς ένα με τη σειρά, ποτέ δύο σχήματα στην ίδια θέση', () => {
+  const diplo = [{ gid: 'G1' }, { gid: 'G1' }];
+  assert.deepEqual([...antistoixisi(diplo, [0, 1], [{ gid: 'G1' }, { gid: 'G1' }]).zevgaria], [[0, [0]], [1, [1]]]);
+});

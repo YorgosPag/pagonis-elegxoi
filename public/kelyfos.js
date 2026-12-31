@@ -1,15 +1,16 @@
 // kelyfos.js — κοινό κέλυφος (επάνω γραμμή) για τη σελίδα ελέγχων και τη σελίδα μελέτης (φάσεις 1–2: μενού λογαριασμού και «Ομάδα»).
-// Μία γραμμή ≤ 56 px, ίδια σε όλες τις σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | Κάτοψη μελέτης | Σχέδια άδειας | Λεπτομέρειες | Ποσοστά | Στατικά»
+// Μία γραμμή ≤ 56 px, ίδια σε όλες τις σελίδες: λογότυπο, όνομα έργου, καρτέλες «Έλεγχοι | 3D Κατασκευής | Κάτοψη μελέτης | Σχέδια άδειας | Λεπτομέρειες | Ποσοστά | Στατικά»
 // (η τρέχουσα με aria-current="page"), έκδοση, PDF. Η καρτέλα αντικαθιστά το «ΠΙΣΩ ΣΤΟΥΣ ΕΛΕΓΧΟΥΣ»
 // και κρατά στον σύνδεσμο έργο, ακίνητο και όροφο. Το στυλ ζει στο koino.css (ενότητα 4, .k-kelyfos).
 // Καμία καθολική μεταβλητή: το έγγραφο βγαίνει από το στοιχείο-ρίζα (ownerDocument).
 
 /**
  * Οι σελίδες, με τη σειρά των καρτελών. `syntomo`: μία λέξη της ετικέτας για στενή οθόνη (koino.css), ώστε να χωρούν όλες·
- * το \u00AD (αόρατο ενωτικό) δείχνει πού σπάει σε δύο σειρές στο κινητό. `spasimo: 'stena'`: μικρή λέξη, σπάει μόνο ως τα 360 px.
+ * το \u00AD (αόρατο ενωτικό) δείχνει πού σπάει σε δύο σειρές στο κινητό. `spasimo: 'stena'`: μικρή λέξη, σπάει μόνο ως τα 640 px.
  */
 export const SELIDES = Object.freeze({
   elegxoi: Object.freeze({ etiketa: 'Έλεγχοι', syntomo: 'Έλεγ\u00ADχοι', spasimo: 'stena', diadromi: '/' }),
+  kataskevi: Object.freeze({ etiketa: '3D Κατασκευής', syntomo: 'Κατα\u00ADσκευής', diadromi: '/kataskevi.html' }),
   meleti: Object.freeze({ etiketa: 'Κάτοψη μελέτης', syntomo: 'Κάτο\u00ADψη', spasimo: 'stena', diadromi: '/meleti.html' }),
   sxedia: Object.freeze({ etiketa: 'Σχέδια άδειας', syntomo: 'Σχέ\u00ADδια', spasimo: 'stena', diadromi: '/sxedia.html' }),
   leptomereies: Object.freeze({ etiketa: 'Λεπτομέρειες', syntomo: 'Λεπτο\u00ADμέρειες', diadromi: '/leptomereies.html' }),
@@ -133,6 +134,30 @@ function eide(doc, o, p, melh) {
   }).catch(e => console.warn('«Είδε την έκδοση»: δεν διαβάστηκε', e?.message || e));
 }
 
+const SIMEIOSI_XRONOU = 'Η σελίδα καταγράφει πότε μπαίνει κάθε μέλος και πόση ώρα την έχει ανοιχτή μπροστά του (το βλέπει μόνο η ομάδα του έργου).';
+
+/**
+ * Χρόνος μελών (ADR-0043): με κάθε άνοιγμα του «Ομάδα» ρωτά τον πάροχο (o.xronos ή ELEGXOI3D.xronos) και γράφει κάτω από κάθε μέλος
+ * «τελευταία φορά: σήμερα 14:20 · 35 λεπτά, σύνολο 6 ώρες», και στο τέλος της λίστας ότι η σελίδα καταγράφει είσοδο και χρόνο.
+ * Χωρίς πάροχο, ή όσο η βάση αρνείται την ανάγνωση (κανόνες που δεν ανέβηκαν): δεν καταγράφεται και δεν φαίνεται τίποτα.
+ */
+function xronos(doc, o, p, melh) {
+  const paroxos = typeof o.xronos === 'function' ? o.xronos : doc.defaultView?.ELEGXOI3D?.xronos;
+  if (typeof paroxos !== 'function' || !melh.length) return;
+  Promise.resolve().then(() => paroxos(melh.map(m => m.email))).then(ana => {
+    for (const m of melh) {
+      const keimeno = ana?.get?.(m.email.toLowerCase());
+      if (typeof keimeno !== 'string') continue;
+      if (!m.x) { m.x = stoixeio(doc, 'span', 'k-pop-xronos'); m.k.append(m.x); }
+      m.x.textContent = keimeno;
+    }
+    if (melh.simeiosiXronou) return;
+    melh.simeiosiXronou = stoixeio(doc, 'li', 'k-pop-simeiosi', SIMEIOSI_XRONOU);
+    melh.simeiosiXronou.setAttribute('role', 'note');
+    p.append(melh.simeiosiXronou);
+  }).catch(e => console.info('Ο χρόνος μελών δεν διαβάστηκε:', e?.message || e));
+}
+
 /**
  * ΠΑΡΟΥΣΙΑ-01 «Συνδεδεμένος τώρα» (presence, όπως Google Docs / Teams): όσο είναι ανοιχτό το «Ομάδα» ακούει τον πάροχο
  * (o.parousia ή ELEGXOI3D.parousia από το fortotis.js) και δείχνει πράσινη τελεία δίπλα στο όνομα όποιου είναι μέσα τώρα.
@@ -169,7 +194,8 @@ function parousia(doc, o, melh) {
  *           omada?: { onoma: string, rolos?: string, foto?: string, tel?: string, email?: string }[],
  *           anoiximoMeletis?: (e: Event) => void, episkepseis?: (emails: string[]) => Promise<Map<string, string>>,
  *           parousia?: (emails: string[], otanAllazei: (ana: Map<string, boolean>) => void, sfalma?: (e: any) => void) => () => void }} o
- *   episkepseis: ΕΙΔΕ-01, βλ. eide() πιο πάνω· parousia: ΠΑΡΟΥΣΙΑ-01, βλ. parousia() πιο πάνω.
+ *   episkepseis: ΕΙΔΕ-01, βλ. eide() πιο πάνω· parousia: ΠΑΡΟΥΣΙΑ-01, βλ. parousia() πιο πάνω·
+ *   xronos: (emails) → Promise<Map<email, κείμενο>>, βλ. xronos() πιο πάνω.
  *   logariasmos: μενού πάνω δεξιά (αρχικά) → όνομα, email, «Αποσύνδεση»· omada: κουμπί «Ομάδα» με αναδυόμενη λίστα: ανά μέλος
  *     στρογγυλή φωτογραφία 40 px (foto: data:image/… ή https· αλλιώς τα αρχικά), όνομα, ρόλος, τηλέφωνο (tel:+30…), email
  *     (mailto:). Φωτεινή επιφάνεια με σκούρα γράμματα, όπως τα μενού / popover (Material, Autodesk): είναι μενού, όχι tooltip.
@@ -265,6 +291,7 @@ export function kelyfos(riza, o) {
     let stamataParousia = null;
     anadyomeno(doc, 'omada', b, p, () => {
       eide(doc, o, p, melh);
+      xronos(doc, o, p, melh);
       stamataParousia?.();
       stamataParousia = parousia(doc, o, melh);
     }, () => { stamataParousia?.(); stamataParousia = null; });

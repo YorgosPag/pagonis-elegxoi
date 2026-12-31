@@ -181,7 +181,7 @@
 .k-pop-melos-k .k-pop-onoma{font-size:var(--fs-sm)}
 .k-pop-rolos{color:var(--mute)}
 .k-pop-melos-k a{color:inherit;overflow-wrap:anywhere}
-.k-pop-eide{color:var(--mute)}
+.k-pop-eide,.k-pop-xronos{color:var(--mute)}
 .k-pop-eide--nai{color:var(--ok-text)}
 /* ΠΑΡΟΥΣΙΑ-01: «συνδεδεμένος τώρα», πράσινη τελεία (--dot-ok, ίδια σε φωτεινό και σκοτεινό θέμα) με δαχτυλίδι στο χρώμα της κάρτας */
 .k-pop-parousia{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:var(--dot-ok);box-shadow:0 0 0 2px var(--card);vertical-align:middle}
@@ -189,7 +189,7 @@
 .k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
 /* στενή οθόνη: η μία λέξη της ετικέτας (data-syntomo)· το πλήρες όνομα μένει στο aria-label */
 @media (max-width:760px){.k-kelyfos-ekdosi{display:none}}
-@media (max-width:1280px){
+@media (max-width:1440px){
   .k-kartela[data-syntomo]{font-size:0}
   .k-kartela[data-syntomo]::after{content:attr(data-syntomo);font-size:var(--fs-sm)}
   /* η «Έκδοση εφαρμογής» της σελίδας ελέγχων σε τρεις μικρές σειρές: ο αριθμός μένει ορατός και ο λογαριασμός δεν κόβεται */
@@ -197,10 +197,10 @@
   .k-kelyfos>.k-kelyfos-deksia>.ver b{font-size:var(--fs-xs)}
   .k-kelyfos>.k-kelyfos-deksia>.ver small{display:none}
 }
-/* με έξι καρτέλες το λογότυπο χωρά δίπλα τους από τα 1000 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
-@media (max-width:1000px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
-/* κινητό: και οι έξι καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
-@media (max-width:880px){
+/* με επτά καρτέλες το λογότυπο χωρά δίπλα τους από τα 1130 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
+@media (max-width:1130px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
+/* κινητό: και οι επτά καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px (≥ 36 ως τα 360 px)· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
+@media (max-width:1010px){
   .k-kelyfos{padding:0 var(--sp-1)}
   .k-kelyfos,.k-kelyfos-deksia{gap:var(--sp-1)}
   .k-kelyfos-pdf,.k-kelyfos-omada{padding-inline:var(--sp-1)}
@@ -212,8 +212,10 @@
   .k-kartela[data-syntomo]::after{font-size:var(--fs-xs)}
   .k-kartela[data-spasimo="stena"]{white-space:nowrap}
 }
-/* πολύ στενό κινητό (320 px): χωρίς περιθώριο γύρω, ώστε και οι έξι καρτέλες και το PDF να χωρούν χωρίς κύλιση */
-@media (max-width:360px){.k-kelyfos{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
+/* κινητό: χωρίς περιθώριο γύρω, ώστε και οι επτά καρτέλες και το PDF να χωρούν χωρίς κύλιση */
+@media (max-width:640px){.k-kelyfos{padding:0;gap:0}.k-kelyfos-deksia{gap:2px}.k-kelyfos-omada{padding-inline:2px}.k-kelyfos>.k-kelyfos-deksia>.ver{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
+/* 320 px: 7 × 44 + PDF δεν χωρούν. 36 px, πάνω από τα 24 του WCAG 2.5.8 */
+@media (max-width:360px){.k-kartela{min-width:36px;letter-spacing:-.5px}}
 /* μικρό κινητό στη σελίδα ελέγχων: έκδοση, PDF, «Ομάδα» και λογαριασμός δεν χωρούν μαζί· η γραμμή κυλά, δεν κόβει κουμπί */
 @media (max-width:560px){.k-kelyfos{overflow-x:auto;scrollbar-width:none}}
 @media print{.k-kelyfos{display:none}}
@@ -350,8 +352,11 @@
 .k-ep[hidden],.k-ep-lista[hidden]{display:none}
 .k-ep-titlos,.k-ep-ola,.k-ep-rola{grid-column:1/-1}
 .k-ep-titlos{padding:var(--sp-1) var(--sp-1) 0;color:var(--mute);font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font)}
-.k-ep-ola{display:flex;gap:var(--sp-1)}
+.k-ep-ola{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
 .k-ep-ola>button{flex:1 1 0;justify-content:center}
+.k-ep-ola>.k-ep-prin{flex-basis:100%;min-height:max(32px,var(--stoxos-afis,0px));white-space:normal}
+/* Σε δική του σειρά χωρά πάντα η λέξη, και στις «Συμπαγείς» ετικέτες. */
+.k-ep .k-ep-ola>.k-ep-prin .v3-et{position:static;width:auto;height:auto;margin:0;clip:auto;white-space:normal}
 .k-ep-omada{display:flex;flex-direction:column;min-width:0}
 .k-ep-kef,.k-ep-gr{position:relative;display:flex;align-items:center;min-width:0;border-radius:var(--r-sm)}
 .k-ep-lista{padding-inline-start:var(--sp-3)}
@@ -372,20 +377,22 @@
 .k-ep-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .k-ep-ypo{font-weight:var(--fw-semibold)}
 .k-ep-metr{display:block;color:var(--mute);font-weight:var(--fw-regular);font-size:var(--fs-xs)}
+.k-ep-pos{flex:none;margin-inline-start:auto;color:var(--mute);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .k-ep-k>kbd{flex:none;color:var(--mute);font:var(--fw-regular) var(--fs-xs)/1 var(--font)}
 .k-ep-k:hover,.k-ep-ck:hover,.k-ep-velos:hover,.k-ep-mono:hover{background:var(--hover)}
 .k-ep-k:focus-visible,.k-ep-ck:focus-visible,.k-ep-velos:focus-visible,.k-ep-mono:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .k-ep-k[aria-checked="false"],.k-ep-ck[aria-checked="false"]{color:var(--mute)}
 .k-ep-k[aria-checked="false"]>.k-ep-xr,.k-ep-k[aria-checked="false"]>.k-ep-kl{opacity:.4}
 .k-ep-k[aria-checked="mixed"]{flex-wrap:wrap}
-.k-ep-k[aria-checked="mixed"]>.k-ep-on{flex-basis:50%}
-.k-ep-k[aria-checked="mixed"]::after{content:"μερικά κρυμμένα";padding:1px 6px;border-radius:var(--r-sm);background:var(--inb);color:var(--inc);font-size:var(--fs-xs);white-space:nowrap}
+.k-ep-k[aria-checked="mixed"]>.k-ep-on{flex-basis:0}
+.k-ep-k[aria-checked="mixed"]::after{content:"μερικά κρυμμένα";box-sizing:border-box;flex:0 0 100%;padding:1px 6px;border-radius:var(--r-sm);background:var(--inb);color:var(--inc);font-size:var(--fs-xs);white-space:nowrap}
 .k-ep-k:disabled,.k-ep-ck:disabled{opacity:.5;cursor:not-allowed;background:transparent}
 .k-ep-mono{flex:none;padding-inline:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);opacity:0}
 .k-ep-kef:hover>.k-ep-mono,.k-ep-gr:hover>.k-ep-mono,.k-ep-kef:focus-within>.k-ep-mono,.k-ep-gr:focus-within>.k-ep-mono{opacity:1}
 .k-ep-mono:disabled{visibility:hidden}
 /* Με ποντίκι το «Μόνο» έρχεται πάνω από το τέλος της γραμμής, για να μένει όλο το πλάτος στο όνομα. */
 @media (hover:hover){.k-ep-mono{position:absolute;inset-block:0;inset-inline-end:0;background:var(--hover);color:var(--ink)}}
+.k-ep-mono.piso{position:static;opacity:1;color:var(--ink);font-weight:var(--fw-semibold)}
 @media (hover:none){.k-ep-mono{opacity:1}}
 @media (pointer:coarse){.k-ep-k,.k-ep-ck,.k-ep-velos,.k-ep-mono{min-height:var(--touch);min-width:var(--touch)}.k-ep-lista{padding-inline-start:28px}}
 @media (prefers-reduced-motion:reduce){.k-ep-v{transition:none}}

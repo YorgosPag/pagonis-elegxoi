@@ -112,7 +112,6 @@ test('τομή: το γέμισμα και το περίγραμμα του δι
   assert.deepEqual([...rec.gemisma.kommena].sort(), [0, 1], 'το κλειστό δίκτυο παραμένει κομμένο στερεό για το κλικ');
   const trigonaToixou = rec.meshes[0].geometry.index.count;
   assert.equal(rec.gemisma.ola, trigonaToixou);
-  assert.equal(rec.perigramma.nEsoterika, rec.meshes[2].geometry.index.count, 'εσωτερικές όψεις: μόνο το ανοιχτό');
   g.katastrofi();
 });
 

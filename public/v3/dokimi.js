@@ -101,7 +101,7 @@ function xekina({ euretirio, fortosi }) {
   $('#metrisi').onclick = async () => {
     $('#metrisi').disabled = true;
     try {
-      const r = await v3.apodosi.metrisi({ diarkeia: Number(params.get('diarkeia') || 10000) });
+      const r = await v3.apodosi.metrisi({ diarkeia: Number(params.get('diarkeia') || 10000), misiAnalysi: true });
       $('#anafora').hidden = false; $('#anafora').textContent = JSON.stringify(r, null, 2);
       window.v3metrisi = r;
     } finally { $('#metrisi').disabled = false; }

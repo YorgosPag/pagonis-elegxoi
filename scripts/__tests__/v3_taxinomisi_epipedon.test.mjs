@@ -7,6 +7,7 @@ import {
   anaforaLoipon, elegxosTaxinomisis, katastasiOmadas, kenaEpipeda, diavaseKleistes, grapseKleistes, KLEIDI_ANOIGMATOS,
   xromaEpipedou, titlosOmadas,
 } from '../../public/v3/taxinomisi_epipedon.js';
+import { omadesKataskevis } from '../../public/v3/omades_kataskevis.js';
 import { epipedaUI, TITLOS_KENOU } from '../../public/v3/epipeda_ui.js';
 import { keimenoMetriseon } from '../../public/v3/prothemata_epipedon.js';
 
@@ -25,7 +26,7 @@ test('το μοντέλο: όλα τα επίπεδα έχουν ομάδα, κ�
 });
 
 test('η σειρά της απόφασης: ομάδες Α → Ε και σειρά κατασκευής μέσα σε κάθε ομάδα', () => {
-  assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'ΣΤ', 'Ζ', 'Η', 'Χ']);
+  assert.deepEqual(OMADES.map(o => o.gramma), ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'ΣΤ', 'Ζ', 'Η', 'Θ', 'Ι', 'Χ']);
   assert.deepEqual(OMADES[0].epipeda, ['ΘΕΜΕΛΙΩΣΗ', 'ΥΠΟΣΤΥΛΩΜΑΤΑ', 'ΤΟΙΧΙΑ', 'ΔΟΚΟΙ', 'ΠΛΑΚΕΣ', 'ΦΕΡΩΝ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', 'ΣΚΑΛΕΣ']);
   assert.deepEqual(OMADES[1].epipeda, ['ΤΟΙΧΟΠΟΙΙΕΣ', 'ΘΕΡΜΟΠΡΟΣΟΨΗ', 'ΚΟΥΦΩΜΑΤΑ', 'ΕΞΩΣΤΕΣ', 'ΕΡΚΕΡ', 'ΚΑΓΚΕΛΑ', 'ΣΤΕΓΗ', 'ΥΔΡΟΡΡΟΕΣ']);
   assert.deepEqual(OMADES[2].epipeda, ['ΔΑΠΕΔΑ', 'ΕΙΔΗ_ΥΓΙΕΙΝΗΣ', 'ΣΥΣΚΕΥΕΣ', 'ΕΠΙΠΛΑ', 'ΔΙΑΚΟΣΜΗΤΙΚΑ']);
@@ -368,4 +369,25 @@ test('μενού: υποομάδα με τρι-κατάσταση, μετρήσ�
   klik(doxeio, a); assert.equal(a.getAttribute('aria-checked'), 'true');
   klik(doxeio, a);
   assert.deepEqual([...t.krymmena].sort(), ['ΕΚΣΚΑΦΗ_ΥΠΟΓΕΙΟ_Α', 'ΣΤΡΩΣΗ_ΚΑΘΑΡΙΟΤΗΤΑ_Α', 'ΣΤΡΩΣΗ_ΣΚΥΡΑ_Α'], 'μόνο το κτίριο Α');
+});
+
+test('ομαδοποίηση της σελίδας (r.omades): μία γραμμή αλλάζει τα επίπεδα και των δύο κτιρίων, καμία ποσότητα ακόμη', () => {
+  const epipeda = ['ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ_Α', 'ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ_Β', 'ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_Α', 'ΦΕΡΩΝ'], doc = neoDoc(), doxeio = new Kombos(doc, 'div'); doxeio.id = 'epipeda-lista';
+  const { v3, krymmena, klhseis } = v3Me({ 1: epipeda.map(ly => ({ ly, ifc: 'IfcMember' })) });
+  v3.euretirio.metriseis_epipedon = { ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_Α: { ogkos_m3: 3 } };
+  const ui = epipedaUI(doxeio, v3, { epipeda, omades: omadesKataskevis, titlos: null, xroma: () => '#123456' });
+  const pl = doxeio.querySelector('button[data-l3="ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ"]'), katastasi = b => b.getAttribute('aria-checked');
+  assert.deepEqual(doxeio.querySelectorAll('button[data-l3]').map(b => b.dataset.l3), ['ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ', 'ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ', 'A']);
+  assert.deepEqual(doxeio.querySelectorAll('[data-posotita]').map(x => x.textContent), ['', '', '']);
+  assert.ok(!/μ³/.test(doxeio.textContent));
+  klik(doxeio, pl);
+  assert.deepEqual([[...krymmena], katastasi(pl)], [['ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ_Α', 'ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ_Β'], 'false']);
+  v3.epipedo('ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ_Α', true);
+  assert.equal(katastasi(pl), 'mixed');
+  klik(doxeio, doxeio.querySelector('[data-mono-l3="ΚΑΛΟΥΠΙ_ΠΛΑΚΑΖ"]'));
+  assert.deepEqual([...krymmena].sort(), ['ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ_Α', 'ΦΕΡΩΝ']);
+  klik(doxeio, doxeio.querySelector('[data-omada-ck="A"]'));
+  assert.deepEqual(klhseis.at(-1), ['ΦΕΡΩΝ', true]);
+  ui.mazi(() => v3.epipedo('ΦΕΡΩΝ', false));
+  assert.equal(katastasi(doxeio.querySelector('button[data-l3="A"]')), 'false');
 });

@@ -2,7 +2,7 @@
 // υποχώρηση ένα βήμα τη φορά, κοινό όριο χρόνου. Χωρίς Python, χωρίς σύνδεση, μόνο συνθετικά GLB (glb_pseytiko.mjs).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
@@ -101,6 +101,18 @@ describe('ΑΝΕΒ-ΑΡΘ-01: glb-arthroseis μετά το glb-klasi', () => {
     assert.equal(onomata(r)[0], 'glb-arthroseis');
     assert.match(r.minymata[1], /⚠ 2 στοιχεία με ασυνεπή δεδομένα άρθρωσης/);
     assert.ok(!r.minymata.join('\n').includes(SIMA_XORIS_ARTHROSEIS));
+  });
+
+  test('3D-ΚΟΥΦ-02: τα αναλυτικά κουφώματα δεν περνούν από τις εντολές και ανεβαίνουν ίδια από κάθε στάδιο', () => {
+    const s = stisimo(), K = 'montelo_3d_0_konta.glb', ix = index(s.m), eidan = [];
+    writeFileSync(join(s.m, K), 'konta-glb');
+    ix.orofoi[0].koufomata_konta = { arxeio: K, sha256: sha('konta-glb'), bytes: 9 };
+    writeFileSync(join(s.m, 'montelo_3d_index.json'), JSON.stringify(ix));
+    const trexe = runner([]);
+    const r = emploutiseOla(s.m, s.rythm, {}, s.tmp, { trexe: (e, o, ...alla) => { eidan.push(existsSync(join(o[3], K))); return trexe(e, o, ...alla); } });
+    assert.deepEqual(eidan, [false, false]);
+    assert.deepEqual(onomata(r), ['glb-arthroseis', 'glb-klasi', 'arxiko']);
+    for (const f of r.stadia) assert.equal(Buffer.from(JSON.parse(etoimase(f.fakelos).dedomena.konta_0).b64, 'base64').toString(), 'konta-glb', f.onoma);
   });
 
   const lathos = (o = {}) => () => ({ status: null, stdout: '', stderr: '', ...o });

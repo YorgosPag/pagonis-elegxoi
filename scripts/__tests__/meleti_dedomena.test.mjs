@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../../public/meleti.html', import.meta.url), 'utf8');
+const pinakas = readFileSync(new URL('../../public/pinakas_sxedion.js', import.meta.url), 'utf8');
 const script = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*importmap)(?![^>]*type="module")[^>]*>([\s\S]*?)<\/script>/g)]
   .map((x) => x[1]).reduce((a, b) => (b.length > a.length ? b : a), '');
 
@@ -50,6 +51,7 @@ function trexe({ apothiki = { getItem: () => null, setItem() {}, removeItem() {}
   };
   ctx.self = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
+  vm.runInContext(pinakas, ctx, { filename: 'pinakas_sxedion.js' });   // το <script src> πριν από τη σελίδα (ADR-0037)
   vm.runInContext(kodikas, ctx, { filename: 'meleti.html' });
   return { ctx, KL, AN };
 }

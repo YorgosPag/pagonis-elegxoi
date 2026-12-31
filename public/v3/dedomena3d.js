@@ -21,6 +21,7 @@ export async function sha256Keimenou(keimeno) {
 
 export function dedomena3d({ fortosi, kanavos = null, sfalma = () => {} } = {}) {
   if (typeof fortosi !== 'function') throw new Error('dedomena3d: λείπει η fortosi');
+  const akroates = new Set();   // όσοι περιμένουν το στοιχείο της κάρτας
   const cache = new Map();   // diadromi → Promise<{d, sha} | null>
   const apotyxia = (diadromi, minyma) => { try { sfalma(diadromi, minyma); } catch { /* η ειδοποίηση δεν σπάει τη φόρτωση */ } return null; };
 
@@ -62,6 +63,9 @@ export function dedomena3d({ fortosi, kanavos = null, sfalma = () => {} } = {}) 
     /** ΣΥΓ-09: το ανεβασμένο ids_apotelesma.json (έλεγχος sha256 όπως παραπάνω), αναλυμένο, ή null.
      *  Το σχήμα το ελέγχει ο καλών με egkyroApotelesmaIds (ids_plirotita.js). */
     async ids() { return (await apo('ids'))?.d ?? null; },
+    /** Το στοιχείο που διαβάστηκε για την κάρτα «Ιδιότητες» ({gid, stoixeio}), για όποιον δείχνει κάτι ακόμη γι' αυτό. → παύση */
+    otanStoixeio(fn) { akroates.add(fn); return () => akroates.delete(fn); },
+    anakoinoseStoixeio(x) { for (const f of [...akroates]) { try { f(x); } catch (e) { apotyxia('στοιχείο', String(e?.message ?? e)); } } },
     /** Ξεχνά ό,τι φορτώθηκε (π.χ. μετά από νέο ανέβασμα). */
     katharise() { cache.clear(); },
   };

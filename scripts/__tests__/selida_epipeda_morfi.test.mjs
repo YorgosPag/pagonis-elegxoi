@@ -35,7 +35,7 @@ const metrise = (s, lista, grammi) => s.trexe(`
   // «Κάτοψη / 3D / Αναπτύγματα»: με λέξεις ή, στη «Συμπαγή», με εικονίδια· ποτέ κενό κουμπί
   const orato = e => e && e.getClientRects().length && e.getBoundingClientRect().width > 4;
   for (const b of document.querySelectorAll('#menu .views button')) if (!orato(b.querySelector('.v3-eik')) && !orato(b.querySelector('.v3-et'))) lathi.push('κενό κουμπί: ' + b.id);
-  return { morfi: { rolos: g.getAttribute('role'), grammi: st(g), kommatia: kommatia(g), omada: st(k), kommatiaOmadas: kommatia(k), rolosOmadas: k.getAttribute('role'), pano: l.querySelectorAll('.k-ep-ola > button.k-btn').length },
+  return { morfi: { rolos: g.getAttribute('role'), grammi: st(g), kommatia: kommatia(g), omada: st(k), kommatiaOmadas: kommatia(k), rolosOmadas: k.getAttribute('role'), pano: l.querySelectorAll('.k-ep-ola > button.k-btn:not(.k-ep-prin)').length },
     kefalida: document.querySelector('#lyt').textContent.trim(), platos: Math.round((document.querySelector('#lyp') || document.querySelector('#menu')).getBoundingClientRect().width), lathi };`);
 const checked = (s, e) => s.trexe(`return document.querySelector(${JSON.stringify(e)}).getAttribute('aria-checked');`);
 
@@ -98,7 +98,7 @@ test('Μελέτη: επίπεδο, υποομάδα και ομάδα με «μ
     await s.klik(om('A'));
     assert.deepEqual([await checked(s, k('toixoi')), await checked(s, k('z_hm')), await fainetai()], ['true', 'true', true], 'η ομάδα ανάβει και τα παιδιά της υποομάδας');
     await s.trexe(`document.querySelector('${k('z_hm')}').click();`);
-    assert.deepEqual([await checked(s, om('A-5')), await checked(s, om('A'))], ['mixed', 'mixed']);
+    assert.deepEqual([await checked(s, om('A-z_hm')), await checked(s, om('A'))], ['mixed', 'mixed']);
     await s.trexe(`document.querySelector('#layers [data-mono-omada="S"]').click();`);
     assert.deepEqual([await checked(s, om('S')), await checked(s, om('A')), await checked(s, om('E'))], ['true', 'false', 'false']);
     await s.klik('#layers [data-ep="ola"]');
