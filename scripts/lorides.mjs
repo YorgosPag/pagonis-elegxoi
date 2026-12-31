@@ -297,11 +297,15 @@ export function grammesThematon(L, gh) {
 /** Ανάληψη χωρίς ανοιχτό PR παλιότερη από τόσο ⇒ «παλιά ανάληψη, ρώτα τον συντονιστή» (ΔΕΝ ελευθερώνεται μόνη της).
  *  Παράμετρος (ΠΑΡ-01): «--palia-ores N» στην εντολή· προεπιλογή 24 ώρες, χωρίς πηγή (επιλογή του συντονιστή). */
 export const ORIO_PALIAS_ANALIPSIS_MS = 24 * 60 * 60_000;
+/** ΡΟΗ-13: πόσο πίσω ψάχνει η pare στα σχόλια των δύο repositories για ανάληψη του ίδιου κλάδου γραμμένη με το χέρι.
+ *  Παράμετρος της analipseisStaDyoRepo· προεπιλογή 7 ημέρες, χωρίς πηγή (ένας κλάδος εισιτηρίου ζει λίγες ημέρες, και οι σελίδες μένουν λίγες). */
+export const ORIO_XEIROGRAFIS_ANALIPSIS_MS = 7 * 24 * 60 * 60_000;
 /** Σχόλια που μετράνε για ανάληψη / αποδέσμευση: μόνο μέλη του repository (όχι τρίτοι). */
 export const MELI = Object.freeze(['OWNER', 'MEMBER', 'COLLABORATOR']);
-/** Το κείμενο (τίτλος + σώμα PR) κλείνει ή αναφέρει (Refs) το εισιτήριο n του repo; Όχι άλλος αριθμός (#12 ≠ #123). */
-export const anaferei = (soma, n, repo = '') =>
-  new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\\s*:?\\s+(?:${repo ? diafygi(repo) : '[\\w.-]+/[\\w.-]+'})?#${Number(n)}(?!\\d)`, 'i')
+/** Το κείμενο (τίτλος + σώμα PR) κλείνει ή αναφέρει (Refs) το εισιτήριο n του repo; Όχι άλλος αριθμός (#12 ≠ #123).
+ *  alloRepo: το PR είναι σε άλλο repository, άρα μετρά μόνο η πλήρης μορφή «owner/repo#n» (το σκέτο #n είναι δικό του εισιτήριο). */
+export const anaferei = (soma, n, repo = '', { alloRepo = false } = {}) =>
+  new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\\s*:?\\s+(?:${repo ? diafygi(repo) : '[\\w.-]+/[\\w.-]+'})${alloRepo ? '' : '?'}#${Number(n)}(?!\\d)`, 'i')
     .test(String(soma || ''));
 /** Το σχόλιο είναι ανάληψη (+1), αποδέσμευση (−1) ή τίποτα (0) για το εισιτήριο n (ΡΟΗ-10, ΡΟΗ-11).
  *  Ανάληψη: «πήρα το #n» · «το πήρε η συνεδρία …» · σκέτο «το πήρα» (στο ίδιο το εισιτήριο). Αποδέσμευση: «αφήνω το #n». Χωρίς τόνους / κεφαλαία.
@@ -438,8 +442,8 @@ export function ghLoridas(L, trexe = spawnSync) {
     }
   };
   const eisitirio = i => ({ n: i.number, titlos: i.title, url: i.html_url, assignees: (i.assignees || []).map(a => a.login), etiketes: etiketes(i) });
-  const anoixtaOla = () => oles(`repos/${repo}/pulls?state=open`).map(p => ({ n: p.number, titlos: p.title, body: p.body, draft: !!p.draft, klados: p.head?.ref ?? null }));
-  const sxoliaTou = n => oles(`repos/${repo}/issues/${n}/comments`)
+  const anoixtaOla = (r = repo) => oles(`repos/${r}/pulls?state=open`).map(p => ({ n: p.number, titlos: p.title, body: p.body, draft: !!p.draft, klados: p.head?.ref ?? null }));
+  const sxoliaTou = (n, r = repo) => oles(`repos/${r}/issues/${n}/comments`)
     .map(c => ({ id: c.id, body: c.body, author_association: c.author_association, created_at: c.created_at }));
   return {
     repo,
@@ -496,6 +500,24 @@ export function ghLoridas(L, trexe = spawnSync) {
     },
     anoixtaOla,
     sxolia: sxoliaTou,
+    /** ΡΟΗ-13: τα ανοιχτά εισιτήρια των δύο repositories που ο κλάδος ανέλαβε, και με το χέρι και χωρίς ετικέτες λωρίδας, χωρίς ανοιχτό PR:
+     *  [{ repo, n }]. Τα βρίσκει από τα πρόσφατα σχόλια που γράφουν τον κλάδο. Κλάδος με ανοιχτό PR σε ένα από τα δύο ⇒ [] (ΡΟΗ-03). */
+    analipseisStaDyoRepo: ({ klados, tora = Date.now(), pisoMs = ORIO_XEIROGRAFIS_ANALIPSIS_MS }) => {
+      const repos = [repo, ...Object.values(REPO_LORIDAS).filter(r => r !== repo)];
+      const pr = repos.flatMap(r => anoixtaOla(r).map(p => ({ ...p, repo: r })));
+      if (pr.some(p => p.klados === klados)) return [];
+      const apo = new Date(tora - pisoMs).toISOString().replace(/\.\d+/, '');
+      return repos.flatMap(r => {
+        const arithmoi = oles(`repos/${r}/issues/comments?since=${apo}`)
+          .filter(c => (String(c.body || '').match(KLADOS_STO_KEIMENO) || []).includes(klados))
+          .map(c => Number(/\/issues\/(\d+)$/.exec(c.issue_url || '')?.[1])).filter(Boolean);
+        return [...new Set(arithmoi)].sort((a, b) => a - b)
+          .filter(n => energesAnalipseis(sxoliaTou(n, r), n).some(a => a.kladoi.includes(klados)))
+          .filter(n => !pr.some(p => anaferei(`${p.titlos || ''}\n${p.body || ''}`, n, r, { alloRepo: p.repo !== r })))
+          .filter(n => { const i = api(`repos/${r}/issues/${n}`); return i.state === 'open' && !i.pull_request; })
+          .map(n => ({ repo: r, n }));
+      });
+    },
     /** Η μόνη εγγραφή του αρχείου στο GitHub (ΟΥΡΑ-05): σχόλιο ανάληψης / αποδέσμευσης. Επιστρέφει το id του. */
     grapseSxolio: (n, body) => api(`repos/${repo}/issues/${n}/comments`, '-X', 'POST', '-f', `body=${body}`).id,
     /** ΡΟΗ-03-ΕΦΙΚΤΟ: οι εγκεκριμένες δουλειές που μπορεί να πιάσει η συνεδρία: ελεύθερες, και όσες ανέλαβε η ίδια από τον κλάδο της. */
@@ -798,9 +820,13 @@ export function pare(L, n, { klados, gh = ghLoridas(L), tora = Date.now, orio = 
         log(`ΠΙΑΣΜΕΝΟ #${n} — ${einaiPalia(xenos, tora(), orio) ? 'παλιά ανάληψη χωρίς PR, ρώτα τον συντονιστή' : 'σχόλιο ανάληψης'}`);
         return epomenoEleythero();
       }
-      const [proigoumeno] = analipseisXorisPR(gh.epomeno(), { n, klados, repo: gh.repo, tora: tora(), orio });
+      const [stiLorida] = analipseisXorisPR(gh.epomeno(), { n, klados, repo: gh.repo, tora: tora(), orio });
+      const allou = stiLorida ? null
+        : gh.analipseisStaDyoRepo({ klados, tora: tora() }).find(a => a.repo !== gh.repo || a.n !== n);
+      const proigoumeno = stiLorida ?? allou?.n;
       if (proigoumeno) {
-        log(`ΟΧΙ #${n} — έχεις ήδη το #${proigoumeno} χωρίς PR (ΡΟΗ-13: ένα εισιτήριο τη φορά). Άνοιξε το PR του· αν σταμάτησες, γράψε εκεί «Αφήνω το #${proigoumeno}, κλάδος \`${klados}\`» και τον λόγο.`);
+        const pou = allou && allou.repo !== gh.repo ? allou.repo.split('/')[1] : '';
+        log(`ΟΧΙ #${n} — έχεις ήδη το ${pou}#${proigoumeno} χωρίς PR (ΡΟΗ-13: ένα εισιτήριο τη φορά). Άνοιξε το PR του· αν σταμάτησες, γράψε εκεί «Αφήνω το #${proigoumeno}, κλάδος \`${klados}\`» και τον λόγο.`);
         return 3;
       }
       const id = gh.grapseSxolio(n, `Πήρα το #${n} (λωρίδα ${L}), κλάδος \`${klados}\`.`);

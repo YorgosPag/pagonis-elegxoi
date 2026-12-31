@@ -10,22 +10,33 @@ const ora = proMs => new Date(TORA - proMs).toISOString();
 const piraSxolio = (klados, id, proMs = 0) => ({ id, body: `Πήρα το #10, κλάδος \`${klados}\`.`, author_association: 'OWNER', created_at: ora(proMs) });
 
 /** Ένα GitHub για όλους: δύο εγκεκριμένα εισιτήρια (10, 20), τα σχόλια του 10. Το ρολόι μένει ακίνητο ⇒ κάθε νέα ανάληψη ισοπαλεί στην ώρα. */
-function kosmos({ L = 'Β', sxolia = [], sxolia20 = [], pr = [], issue = {} } = {}) {
+function kosmos({ L = 'Β', sxolia = [], sxolia20 = [], pr = [], issue = {}, alla = {} } = {}) {
   const k = { sxolia: [...sxolia], prinGrapsei: null, apotyxia: null, anapoda: false, sxesi: 'OWNER', egrapsan: 0 };
   const labels = [{ name: L === 'Α' ? 'lorida-a' : 'lorida-b' }, { name: 'egkekrimeni-doulia' }];
   const issues = [10, 20].map(n => ({ number: n, title: `Εισιτήριο ${n}`, html_url: `u${n}`, state: 'open', assignees: [], labels, ...(n === 10 ? issue : {}) }));
   k.paths = [];
+  k.egrafes = [];
   const trexe = (cmd, args) => {
     const p = args.at(-1);
     k.paths.push(p);
     const ok = x => ({ status: 0, stdout: JSON.stringify(x) });
     if (args.includes('POST')) {
+      k.egrafes.push(p);
       const prin = k.prinGrapsei; k.prinGrapsei = null; prin?.();
       const c = { id: 100 + ++k.egrapsan, body: args.find(a => a.startsWith('body=')).slice(5), author_association: k.sxesi, created_at: ora(0) };
       k.sxolia.push(c);
       return ok(c);
     }
     if (k.apotyxia?.(p, k)) return { status: 1, stdout: '', stderr: 'HTTP 502' };
+    // alla: { 'owner/repo': { issues: { n: { state, sxolia } }, pr } } — εισιτήρια χωρίς ετικέτες ή στο άλλο repository
+    const [, r, ypol] = /^repos\/([^/]+\/[^/]+)\/(.*)$/.exec(p);
+    const [, arithmos, sx] = /^issues\/(\d+)(\/comments)?/.exec(ypol) || [];
+    const allo = alla[r]?.issues?.[arithmos];
+    if (allo) return ok(sx ? allo.sxolia : { number: Number(arithmos), state: 'open', labels: [], ...allo });
+    if (ypol.startsWith('issues/comments?')) {
+      return ok(Object.entries(alla[r]?.issues || {}).flatMap(([n, i]) => i.sxolia.map(c => ({ ...c, issue_url: `https://api/repos/${r}/issues/${n}` }))));
+    }
+    if (r !== REPO_LORIDAS[L]) return ok(ypol.startsWith('pulls?') ? alla[r]?.pr || [] : []);
     if (/\/issues\/10\/comments/.test(p)) return ok(k.anapoda ? [...k.sxolia].reverse() : k.sxolia);
     if (/\/issues\/20\/comments/.test(p)) return ok(sxolia20);
     if (/\/issues\/10$/.test(p)) return ok(issues[0]);
@@ -96,7 +107,7 @@ describe('pare: ένας παίρνει το εισιτήριο', () => {
   test('η λωρίδα Α γράφει στο δικό της repository', () => {
     const k = kosmos({ L: 'Α' });
     assert.equal(k.pare(A).kod, 0);
-    assert.ok(k.paths.every(p => p.startsWith(`repos/${REPO_LORIDAS['Α']}/`)));
+    assert.deepEqual(k.egrafes, [`repos/${REPO_LORIDAS['Α']}/issues/10/comments`]);
   });
 });
 
@@ -137,6 +148,53 @@ describe('ΡΟΗ-13: ένα εισιτήριο τη φορά', () => {
   test('δεν διαβάστηκαν οι άλλες αναλήψεις ⇒ 2, κανένα σχόλιο', () => {
     const k = kosmos();
     k.apotyxia = p => /\/issues\/20\/comments/.test(p);
+    assert.equal(k.pare(A).kod, 2);
+    assert.equal(k.egrapsan, 0);
+  });
+});
+
+describe('ΡΟΗ-13: ανάληψη με το χέρι και στο άλλο repository', () => {
+  const BIM = REPO_LORIDAS['Α'], ELEGXOI = REPO_LORIDAS['Β'];
+  const sxolio = (body, id = 1, sxesi = 'OWNER') => ({ id, body, author_association: sxesi, created_at: ora(5_000) });
+  const pira = (n, klados = A) => sxolio(`πήρα το #${n}, μόνο ένα κομμάτι. Κλάδος \`${klados}\`.`);
+  const me = (repo, issue, pr) => ({ alla: { [repo]: { issues: { 30: { sxolia: [pira(30)], ...issue } }, pr } } });
+
+  test('εισιτήριο χωρίς ετικέτες λωρίδας ή στο άλλο repository ⇒ όχι, κανένα σχόλιο, και το μήνυμα λέει ποιο', () => {
+    for (const [repo, onoma] of [[ELEGXOI, '#30'], [BIM, 'pagonis-bim#30']]) {
+      const k = kosmos(me(repo));
+      const r = k.pare(A);
+      assert.equal(r.kod, 3);
+      assert.ok(r.out[0].startsWith(`ΟΧΙ #10 — έχεις ήδη το ${onoma} χωρίς PR (ΡΟΗ-13`), r.out[0]);
+      assert.equal(k.egrapsan, 0);
+    }
+  });
+
+  test('ίδιος αριθμός στο άλλο repository είναι άλλο εισιτήριο', () => {
+    assert.equal(kosmos({ alla: { [BIM]: { issues: { 10: { sxolia: [pira(10)] } } } } }).pare(A).kod, 3);
+  });
+
+  test('μετρά και όταν το ίδιο εισιτήριο το μοιράζονται πολλοί κλάδοι', () => {
+    assert.equal(kosmos(me(ELEGXOI, { sxolia: [pira(30, B), { ...pira(30), id: 2 }] })).pare(A).kod, 3);
+  });
+
+  test('κλειστό, «Αφήνω», άλλος κλάδος, όχι μέλος ή απλή αναφορά του κλάδου ⇒ παίρνει το επόμενο', () => {
+    const afino = sxolio(`Αφήνω το #30, κλάδος \`${A}\`: λείπει απόφαση.`, 2);
+    for (const issue of [{ state: 'closed' }, { sxolia: [pira(30), afino] }, { sxolia: [pira(30, B)] },
+      { sxolia: [{ ...pira(30), author_association: 'NONE' }] }, { sxolia: [sxolio(`Ο κλάδος \`${A}\` έχει τεστ.`)] }]) {
+      assert.equal(kosmos(me(ELEGXOI, issue)).pare(A).kod, 0, JSON.stringify(issue));
+    }
+  });
+
+  test('ανοιχτό PR στο άλλο repository: μετρά ο ίδιος κλάδος ή η πλήρης μορφή, όχι το σκέτο #30', () => {
+    const p = x => ({ alla: { [ELEGXOI]: { issues: { 30: { sxolia: [pira(30)] } } }, [BIM]: { pr: [{ number: 5, title: 't', ...x }] } } });
+    assert.equal(kosmos(p({ body: 'Μέρος', head: { ref: A } })).pare(A).kod, 0);
+    assert.equal(kosmos(p({ body: `Closes ${ELEGXOI}#30` })).pare(A).kod, 0);
+    assert.equal(kosmos(p({ body: 'Closes #30' })).pare(A).kod, 3);
+  });
+
+  test('δεν διαβάστηκε το άλλο repository ⇒ 2, κανένα σχόλιο', () => {
+    const k = kosmos();
+    k.apotyxia = path => path.startsWith(`repos/${BIM}/issues/comments`);
     assert.equal(k.pare(A).kod, 2);
     assert.equal(k.egrapsan, 0);
   });

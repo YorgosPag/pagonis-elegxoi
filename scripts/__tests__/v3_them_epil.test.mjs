@@ -65,7 +65,7 @@ function stise({ epilegmena = [], stoSimeio = null } = {}) {
   let anoixtike = 0, energo = true;
   const g = grigoroThemaV3(doc, { goneas, v3, anoixe: () => { anoixtike++; }, energo: () => energo, kathysterisi: 0 });
   const koumpi = goneas.children.find(x => x.className === 'meleti-v3-grigoro');
-  const menou = goneas.children.find(x => x.className === 'meleti-v3-menou');
+  const menou = goneas.children.find(x => x.className?.includes('meleti-v3-menou'));
   return { doc, goneas, cv, v3, g, koumpi, menou, kliseis, anoixtike: () => anoixtike, orisEnergo: x => { energo = x; } };
 }
 

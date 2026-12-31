@@ -45,14 +45,15 @@ test('υπόδειξη σε κουμπί με σκέτο σύμβολο: πον�
   const s = await anoixeMeleti(1500);
   try {
     await s.perimene(`document.querySelector('#v3-tip')`, 'η γραμμή εργαλείων συνδέθηκε');
-    await s.klik('.views #v2');   // στο 3D ο καμβάς είναι πάνω από το «+» της κάτοψης
-    const k = await s.trexe(`const r = document.querySelector('#zin').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
+    // τα κουμπιά της σελίδας έχουν πια εικονίδιο· ό,τι φέρει σκέτο σύμβολο (νέο κουμπί module) παίρνει την ίδια υπόδειξη
+    await s.trexe(`document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;left:40%;top:40%;z-index:99"><button id="dok1" aria-label="Μεγέθυνση">+</button><button id="dok2" aria-label="Σμίκρυνση">−</button></div>');`);
+    const k = await s.trexe(`const r = document.querySelector('#dok1').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
     await s.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...k });
     await s.perimene(`document.querySelector('#v3-tip').textContent === 'Μεγέθυνση' && !document.querySelector('#v3-tip').hidden`, 'η υπόδειξη του «+» άνοιξε με το ποντίκι', 5_000);
-    assert.equal(await s.trexe(`return document.querySelector('#zin').getAttribute('aria-describedby');`), null);
+    assert.equal(await s.trexe(`return document.querySelector('#dok1').getAttribute('aria-describedby');`), null);
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     assert.equal(await ypodeixi(s), null);
-    await s.trexe(`document.querySelector('#zout').focus();`);
+    await s.trexe(`document.querySelector('#dok2').focus();`);
     assert.equal(await ypodeixi(s), 'Σμίκρυνση');
     // κουμπί του μητρώου: όπως πριν, με aria-describedby όσο φαίνεται η υπόδειξη
     await s.trexe(`document.querySelector('#meas').focus();`);

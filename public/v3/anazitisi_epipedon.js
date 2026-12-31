@@ -1,7 +1,8 @@
-// Αναζήτηση μέσα σε λίστα επιπέδων: της κάτοψης (button[data-l]) και του 3D (epipeda_ui.js), σε όποια σελίδα κι αν είναι. Φιλτράρει ΜΟΝΟ τη
+// Αναζήτηση μέσα σε λίστα επιπέδων: της κάτοψης και του 3D (γραμμές .k-ep-* του lista_epipedon.js), σε όποια σελίδα κι αν είναι. Φιλτράρει ΜΟΝΟ τη
 // λίστα· τι φαίνεται στο 3D δεν το αγγίζει. Ούτε τη θυμημένη κατάσταση των ομάδων: ανοίγουν με κλάση, άρα με το σβήσιμο είναι όπως ήταν.
 // Πρότυπο: το πεδίο αναζήτησης στα Visibility/Graphics του Revit και στα Layers του Figma. Τίποτα του 3D δεν φορτώνει από εδώ.
 import { eikonidioSvg } from './grammi_ergaleion.js';
+import { KLASI } from './lista_epipedon.js';
 
 export const KEIMENA = Object.freeze({
   etiketa: 'Αναζήτηση επιπέδου', katharismos: 'Καθαρισμός αναζήτησης', kanena: 'Δεν βρέθηκε επίπεδο',
@@ -39,10 +40,10 @@ export function tairiazei(l, keimeno) {
 export const grammesPouMenoun = (l, omada, grammes) => (omada && tairiazei(l, omada) ? grammes.map(() => true) : grammes.map(g => tairiazei(l, `${omada} ${g}`)));
 
 const KRYFO = 'ep-kryfo', ANOIXTI = 'ep-anoixti', VELOS_OXI = 'ep-xoris-velos';
-const GRAMMI = 'button[data-l3], button[data-fk], button[data-l], button[data-rola]';
+const GRAMMI = 'button[data-l3], button[data-fk], button[data-ep-k], button[data-l], button[data-rola]';
 
 /**
- * Το πεδίο μέσα στο `riza` (το πλαίσιο που κυλά), πριν από το `prin`. Οι λίστες είναι τα παιδιά .ly του riza· ξαναχτίζονται όποτε θέλουν.
+ * Το πεδίο μέσα στο `riza` (το πλαίσιο που κυλά), πριν από το `prin`. Οι λίστες είναι τα παιδιά .k-ep του riza· ξαναχτίζονται όποτε θέλουν.
  * → { katharise(), katastrofi() }
  */
 export function anazitisiEpipedon(riza, { prin = null } = {}) {
@@ -57,11 +58,12 @@ export function anazitisiEpipedon(riza, { prin = null } = {}) {
   grammi.append(pedio); kouti.append(grammi, apotelesma); riza.insertBefore(kouti, prin);
 
   let l = [];
-  const listes = () => [...riza.children].filter(e => e.classList.contains('ly'));
+  const listes = () => [...riza.children].filter(e => e.classList.contains(KLASI));
   const fainetai = e => win.getComputedStyle(e).display !== 'none';
   const pes = t => { if (apotelesma.textContent !== t) apotelesma.textContent = t; };
   const kryve = (e, nai) => e.classList.toggle(KRYFO, nai);
-  const onoma = b => b.querySelector('.v3-ep-on')?.textContent ?? [...b.childNodes].filter(n => n.nodeName !== 'KBD').map(n => n.textContent).join(' ');
+  /** Το όνομα της γραμμής, χωρίς το πλήκτρο και χωρίς τη μέτρηση κάτω από αυτό. */
+  const onoma = b => [...(b.querySelector(`.${KLASI}-on`) ?? b).childNodes].filter(n => n.nodeName !== 'KBD' && !n.classList?.contains(`${KLASI}-metr`)).map(n => n.textContent).join(' ');
 
   /** Κουμπί που αλλάζει και επίπεδα που δεν φαίνονται τώρα στη λίστα: δεν πατιέται, και λέει γιατί. */
   function anenergo(b, nai) {
@@ -70,9 +72,9 @@ export function anazitisiEpipedon(riza, { prin = null } = {}) {
     else { b.title = b.dataset.anazTitlos; delete b.dataset.anazTitlos; b.removeAttribute('aria-disabled'); }
   }
 
-  /** Μία ομάδα του 3D → πόσα επίπεδά της μένουν. */
+  /** Μία ομάδα → πόσα επίπεδά της μένουν. */
   function filtrareOmada(om) {
-    const lista = om.querySelector('.v3-ep-lista'), grammes = [];
+    const lista = om.querySelector(`.${KLASI}-lista`), grammes = [];
     let ypo = null;
     for (const gr of lista.children) {
       const by = gr.querySelector('[data-ypo]');
@@ -95,14 +97,14 @@ export function anazitisiEpipedon(riza, { prin = null } = {}) {
     let n = 0;
     for (const li of listes()) {
       let edo = 0;
-      for (const om of li.querySelectorAll('.v3-ep-omada')) edo += filtrareOmada(om);
+      for (const om of li.querySelectorAll(`.${KLASI}-omada`)) edo += filtrareOmada(om);
       for (const b of li.querySelectorAll('button[data-l], button[data-rola]')) {
         const menei = !l.length || tairiazei(l, onoma(b));
         kryve(b.dataset.rola ? b.parentElement : b, !menei);
         edo += menei;
       }
       for (const b of li.querySelectorAll('[data-ep]')) anenergo(b, l.length > 0);
-      for (const e of li.children) if (e.matches('span, .v3-ep-ola')) kryve(e, l.length > 0 && !edo);
+      for (const e of li.children) if (e.matches(`.${KLASI}-titlos, .${KLASI}-ola`)) kryve(e, l.length > 0 && !edo);
       if (fainetai(li)) n += edo;
     }
     if (pedio.value && !x.isConnected) grammi.append(x); else if (!pedio.value) x.remove();

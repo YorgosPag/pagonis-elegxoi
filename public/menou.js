@@ -57,7 +57,7 @@ function xoresi(lista, koumpi) {
  * @param {HTMLButtonElement} koumpi  το κουμπί που ανοίγει (μπαίνει aria-haspopup / aria-expanded / aria-controls)
  * @param {HTMLElement} lista         η υπάρχουσα ομάδα της σελίδας (π.χ. #v3emf)· τα <button> της = οι επιλογές
  * @param {{ etiketa?: string, pedia?: boolean }} [o]
- *   etiketa: το σταθερό μέρος της ετικέτας («Εμφάνιση» ⇒ «Εμφάνιση: Σκίαση ▾»)·
+ *   etiketa: το σταθερό μέρος της ετικέτας («Εμφάνιση» ⇒ «Εμφάνιση: Σκίαση»)·
  *   pedia: true όταν μέσα υπάρχουν πεδία (τομή με ύψος): role=group, μένει ανοιχτό μετά την επιλογή, χωρίς βελάκια.
  * @returns {{ anoikse: (estiasi?: boolean) => void, klise: (epistrofi?: boolean) => void, anoixto: () => boolean,
  *             enimerose: () => void, apodesmeuse: () => void }}
@@ -94,7 +94,7 @@ export function menou(koumpi, lista, o = {}) {
     const t = keimenoEpilogis(epil);
     koumpi.textContent = `${o.etiketa ?? ''}${o.etiketa && t ? ': ' : ''}${t}`;
     const v = doc.createElement('span');
-    v.className = 'k-menou-velos'; v.setAttribute('aria-hidden', 'true'); v.textContent = '▾';
+    v.className = 'k-menou-velos'; v.setAttribute('aria-hidden', 'true');   // το βέλος: koino.css
     koumpi.append(v);
   }
 

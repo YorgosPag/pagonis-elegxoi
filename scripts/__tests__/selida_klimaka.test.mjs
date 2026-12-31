@@ -62,19 +62,18 @@ test('ΚΑΤ-ΚΛΙΜ βαθμονόμηση οθόνης: ο χάρακας δ�
     await s.perimene(`!document.querySelector('#klimaka').hidden && document.querySelector('#klime').textContent`);
     const P = PX_ANA_MM_CSS * 1.25;   // η «αληθινή» οθόνη: 25 % πυκνότερη από την CSS
     await s.trexe(`const px = [...document.querySelectorAll('#klimr rect')].reduce((a, x) => a + (+x.getAttribute('width')), 0);
-      window.prompt = () => String(px / ${P}).replace('.', ','); return px;`);
-    await s.klik('#klimv');
+      window.__mm = String(px / ${P}).replace('.', ',');`);
+    const dose = async mm => { await s.klik('#klimv'); await s.trexe(`document.querySelector('#klimmm').value = ${mm};`); await s.klik('#klimf [value="ok"]'); };
+    await dose('window.__mm');
     await s.klik('#klimaka [data-klim="100"]');
     await s.perimene(`document.querySelector('#klime').textContent === '1:100'`);
     const k = await katastasi(s);
     assert.ok(Math.abs(k.mAnaPx * 1000 * P - 100) < 0.05, `${k.mAnaPx}`);   // τα πλάτη της ράβδου στο SVG έχουν 2 δεκαδικά
     assert.deepEqual(k.patimeno, ['100']);
-    await s.trexe(`window.prompt = () => '0';`);
-    await s.klik('#klimv');
+    await dose(`'0'`);
     await s.perimene(`document.querySelector('#klime').textContent.startsWith('≈ ')`);
-    await s.trexe(`window.prompt = () => '99999'; window.__alert = 0; window.alert = () => { window.__alert++; };`);
-    await s.klik('#klimv');
-    assert.equal(await s.trexe(`return window.__alert;`), 1, 'παράλογη τιμή: μήνυμα, καμία αλλαγή');
+    await dose(`'99999'`);
+    assert.ok(await s.trexe(`return document.querySelector('#klimd').open && document.querySelector('#klimdm').textContent;`), 'παράλογη τιμή: μήνυμα, καμία αλλαγή');
     assert.ok((await katastasi(s)).endeixi.startsWith('≈ '));
     assert.deepEqual(lathi(s), []);
   } finally { await s.kleise(); }

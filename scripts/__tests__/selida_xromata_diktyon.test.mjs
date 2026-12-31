@@ -39,7 +39,7 @@ test('πρίζα που το μοντέλο τη γράφει άσπρη: ίδι
     await s.perimene(`window.__v3 && __v3.stoixeia('2')?.length > 1 && document.querySelector('#v3layers [data-l3="${HM}"]')`);
     await s.klik(`#v3layers [data-l3="${HM}"]`);
     await s.perimene(`__v3.stoixeia('hm').length === 1 && __v3.eswteriko.FL.get('hm').meshes.length === 1`);
-    assert.equal(await deigma(`#v3layers [data-l3="${HM}"] .sw`), XROMA, 'λίστα');
+    assert.equal(await deigma(`#v3layers [data-l3="${HM}"] .k-ep-xr`), XROMA, 'λίστα');
     await s.trexe(`__v3.xromatismos('layer'); return true;`);
     assert.equal(await plegma(), XROMA, '3D, «Επίπεδα»');
     await s.trexe(`__v3.xromatismos('yliko'); return true;`);

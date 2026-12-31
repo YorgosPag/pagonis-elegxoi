@@ -37,9 +37,14 @@ Write-Host '✓ Task Scheduler: Pagonis\Egkriseis Telegram (στη σύνδεσ�
 
 # Αν τρέχει ήδη, σταματά πρώτα: η νέα προτεραιότητα ισχύει μόνο για νέα διεργασία
 & node (Join-Path $riza 'scripts\egkriseis_telegram.mjs') --stamata
+# Όσο το παλιό wscript δεν έχει κλείσει, το IgnoreNew αγνοεί τη νέα εκκίνηση σιωπηλά: περιμένει έως 30''
+$orio = (Get-Date).AddSeconds(30)
+while ((Get-ScheduledTask -TaskPath '\Pagonis\' -TaskName 'Egkriseis Telegram').State -eq 'Running' -and (Get-Date) -lt $orio) { Start-Sleep -Milliseconds 500 }
 Start-ScheduledTask -TaskPath '\Pagonis\' -TaskName 'Egkriseis Telegram'
-Start-Sleep -Seconds 8
+# Με φορτωμένο υπολογιστή το node αργεί: περιμένει την κλειδαριά έως 60''
 $kl = Join-Path $FAKELOS 'egkriseis_telegram.lock'
+$orio = (Get-Date).AddSeconds(60)
+while (-not (Test-Path $kl) -and (Get-Date) -lt $orio) { Start-Sleep -Seconds 1 }
 if (Test-Path $kl) {
   Write-Host "✓ Τρέχει τώρα (διεργασία $(Get-Content $kl)). Ιστορικό: $(Join-Path $FAKELOS 'egkriseis_telegram.log')"
 } else {
