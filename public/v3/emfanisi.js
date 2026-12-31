@@ -12,13 +12,14 @@ import { cacheKampylon, meKatastasi, simeiaKosmou, xromaAkmonAnaKoryfi } from '.
 import { idioPlegma } from './rolo_parametriko.js';
 import { ekdosiKinisis, ekdosiOrofou } from './arthroseis.js';
 import { realistiki } from './realistiki.js';
-import { LOD_FINIRISMATOS } from './logiki.js';
 import { ADIAFANEIA_TZAMIOU } from './stathera_ylikou.js';
+import { adiafaneiaFyllou } from './fylla_yalopinaka.js';
 import { SKIA_GRAMMIS, systimataPlegmaton } from './xroma_systimatos.js';
 
 export const TROPOI = ['skiasi', 'grammes', 'xray', 'syrma', 'realistiki'];
 const APALOTITA_AKMON = 0.45;   // 0 = μελάνι του θέματος, 1 = χρώμα χαρτιού· η σκιασμένη προβολή χρησιμοποιεί ενδιάμεσο γκρι
 const XRAY = { epifaneia: 0.16, tzami: 0.08, tomi: 0.3, akmi: 0.45, epilogi: 0.75, fantasma: 0.13 };   // αδιαφάνειες
+const SEIRA_FANTASMATON = { proto: 5, xroma: 6 };   // renderOrder: μετά τις ακμές, τα τζάμια, τους χώρους και την τομή· πριν από λαβές και σημάδια
 
 export function emfanisi(ctx) {
   // 3D-ΗΛΙΟΣ-02: ποια προβολή φαίνεται, με μία σειρά: Ήλιος (ρεαλιστική) > προσωρινή ενός εργαλείου > Νύχτα (όχι ρεαλιστική) > του χρήστη.
@@ -39,9 +40,6 @@ export function emfanisi(ctx) {
   const uIerarxia = { value: 1 };   // 0 στο συρματόπλεγμα: όλες οι ακμές ίδιες, όπως στα CAD
   const uSystima = { value: SKIA_GRAMMIS };   // ακμές δικτύων: πόσο από το χρώμα τους (0 = μελάνι, όπως όλες)
   const uPx = { value: 1 };        // μ. ανά px σε βάθος 1 (ylika.js)
-  // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01): όρια σε μ./px· «ΟΛΟ» = πάντα ορατό (r.lodFinirismatos === false ή api)
-  const PANTA = new THREE.Vector2(1e9, 2e9), lod = { uPx, uLod: { value: new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) } };
-  if (ctx.r.lodFinirismatos === false) lod.uLod.value.copy(PANTA);
   const xarti = new THREE.Color(), melani = new THREE.Color(), gkri = new THREE.Color(), akmiXroma = new THREE.Color();
   let katastrafike = false, meAkmesTora = true;   // το τελευταίο efarmogi(): φαίνονται οι ακμές; (για ακμές που φτιάχνονται εκτός efarmogi, akmesOrofou)
 
@@ -102,11 +100,13 @@ export function emfanisi(ctx) {
     if (r.akmesSeAnamoni) return;
     const kratise = !!r.akmes; let ekdosi = 0;
     r.systimata ??= systimataPlegmaton(r.meshes);
+    let mnimes = [];   // της στιγμής του αιτήματος: ως την απάντηση ένα πλέγμα μπορεί να άλλαξε επίπεδο λεπτομέρειας, άρα και τρίγωνα
     r.akmesSeAnamoni = ctx.fonto.vale('akmes', genia => {
       ekdosi = ekdosiOrofou(r);
       if (r.akmes && r.ekdosiAkmon === ekdosi) return null;   // έγιναν ήδη στο νήμα της σελίδας (akmesTora)
       if (r.akmesStoFonto?.genia !== genia) r.akmesStoFonto = { genia, ekdoseis: new Map() };
       const { ekdoseis } = r.akmesStoFonto;
+      mnimes = r.meshes.map(o => (o.isInstancedMesh ? null : cacheKampylon(o.geometry)));
       const meri = r.meshes.map(o => {
         const e = ekdosiKinisis(o);
         if (kratise && ekdoseis.get(o) === e) return null;
@@ -122,7 +122,7 @@ export function emfanisi(ctx) {
       if (x) await ctx.iremia?.();   // όχι στη μέση μιας κίνησης: το ανέβασμα στην κάρτα θα έριχνε τα καρέ
       r.akmesSeAnamoni = null;
       if (!x || katastrafike || ctx.FL.get(r.id) !== r) { nees?.geometry.dispose(); nees?.material.dispose(); return; }
-      x.maskes.forEach((m, i) => { const o = r.meshes[i]; if (m !== undefined && !o.isInstancedMesh) { const c = cacheKampylon(o.geometry); if (c.maska === undefined) c.maska = m; } });
+      x.maskes.forEach((m, i) => { if (m !== undefined && mnimes[i] && mnimes[i].maska === undefined) mnimes[i].maska = m; });
       if (r.akmes) {   // υπήρχαν, ή τις έφτιαξε στο μεταξύ ένα στιγμιότυπο (akmesTora)
         const palia = r.akmes.geometry; r.akmes.geometry = nees?.geometry ?? geometriaApo(r, x.akmes);
         palia.dispose(); nees?.material.dispose();
@@ -151,18 +151,27 @@ export function emfanisi(ctx) {
     return true;
   }
 
-  /** Τα κρυμμένα από την απομόνωση, γκρίζα: ίδια γεωμετρία, υλικό που δείχνει ΜΟΝΟ τα κρυφά στοιχεία. Δεν επιλέγονται. */
+  /**
+   * Τα κρυμμένα από την απομόνωση, γκρίζα: ίδια γεωμετρία, υλικό που δείχνει ΜΟΝΟ τα κρυφά στοιχεία. Δεν επιλέγονται.
+   * Δύο περάσματα (proto, xroma), ώστε οι διάφανες στρώσεις να μην αθροίζονται: το πρώτο γράφει μόνο βάθος, άρα το δεύτερο βάφει
+   * μόνο την κοντινότερη επιφάνεια, μία φορά. Μετά από κάθε άλλο: αλλιώς το βάθος τους θα έκρυβε το απομονωμένο.
+   */
   function ftiaxeFantasmata(r) {
-    // επίπεδη σκίαση, εκτός από τα πλέγματα με καμπύλες (3D-ΑΚΜ-02: ομαλή, με τα κάθετα του pyrinas.js)
-    const yl = [true, false].map(flatShading => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, depthWrite: false, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true }));
-    r.ylFantasmaton = yl;
-    r.fantasmata = r.meshes.map(o => {
-      const m = idioPlegma(THREE, o, yl[o.userData.omalo ? 1 : 0]);
+    // επίπεδη σκίαση, εκτός από τα πλέγματα με καμπύλες (3D-ΑΚΜ-02: ομαλή, με τα κάθετα του pyrinas.js). Ίδιο υλικό στα δύο περάσματα:
+    // ίδιος shader, άρα ίδιο βάθος ως το τελευταίο bit.
+    const yliko = (flatShading, vathos) => meKatastasi(new THREE.MeshLambertMaterial({ color: gkri, flatShading, side: THREE.DoubleSide, transparent: true, opacity: XRAY.fantasma, colorWrite: !vathos, depthWrite: vathos, forceSinglePass: true }), r.kat, ctx.xromaEpilogis, { monoKryfa: true });
+    r.ylFantasmaton = { proto: [yliko(true, true), yliko(false, true)], xroma: [yliko(true, false), yliko(false, false)] };
+    r.fantasmata = fantasmataTon(r, r.meshes);
+  }
+  function fantasmataTon(r, meshes) {
+    return Object.keys(SEIRA_FANTASMATON).flatMap(perasma => meshes.map(o => {
+      const m = idioPlegma(THREE, o, r.ylFantasmaton[perasma][o.userData.omalo ? 1 : 0]);
       m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld);
-      m.raycast = () => {}; m.userData.apo = o;
+      m.renderOrder = SEIRA_FANTASMATON[perasma];
+      m.raycast = () => {}; m.userData.apo = o; m.userData.perasma = perasma;
       r.group.add(m);
       return m;
-    });
+    }));
   }
 
   function diafaneia(m, transparent, opacity, depthWrite, forceSinglePass = false) {
@@ -189,10 +198,14 @@ export function emfanisi(ctx) {
     // ακμές που λείπουν: από την ουρά του φόντου, αλλιώς εδώ (3D-ΕΛΑΦ-03)
     // Σε αργό υπολογιστή (apodosi.js) οι ακμές σβήνουν όσο κινείται η εικόνα. Οι «κρυμμένες γραμμές» δείχνουν τότε σκιασμένο
     // χαρτί, αλλιώς θα έμενε κενή οθόνη· στο συρματόπλεγμα οι ακμές μένουν, γιατί δεν υπάρχει τίποτα άλλο.
-    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes));
+    // «Ποιότητα 3D: Ελαφριά»: ούτε στη στάση όταν φαίνεται πολύ μοντέλο· οι «κρυμμένες γραμμές» είναι οι ίδιες οι ακμές, άρα μένουν
+    const xorisApoPoiotita = !syrma && !real && tropos !== 'grammes' && !!ctx.poiotita3d?.xorisAkmes();
+    const meAkmes = syrma || (!real && !(ctx.elafry || ctx.xorisAkmes) && !xorisApoPoiotita);
+    ctx.poiotita3d?.simeiose(xorisApoPoiotita);
+    const monoOratoi = ctx.poiotita3d?.katigoria === 'elafria' ? ctx.oratoi() : null;
     let leipoun = false;   // όροφος που φαίνεται και περιμένει τις ακμές του: οι «κρυμμένες γραμμές» και το συρματόπλεγμα δείχνουν ακόμη όψεις
     if (meAkmes) for (const r of ctx.FL.values()) {
-      if (!r.kat || r.akmes) continue;
+      if (!r.kat || r.akmes || (monoOratoi && !monoOratoi.includes(r.id))) continue;
       if (ctx.fonto) { zitaAkmes(r); if (r.group.visible) leipoun = true; } else ftiaxeAkmes(r);
     }
     const leitourgia = tropos !== 'grammes' ? 0 : meAkmes && !leipoun ? 1 : 2;
@@ -220,10 +233,10 @@ export function emfanisi(ctx) {
     for (const r of ctx.FL.values()) {
       if (!r.kat) continue;
       for (const o of r.meshes) {
-        const tzami = o.userData.tzami;
+        const { tzami, fylla } = o.userData;
         o.material.visible = !(syrma && r.akmes);   // όχι o.visible: το κλικ βρίσκει τα στοιχεία και στο συρματόπλεγμα
-        if (diafanes) diafaneia(o.material, true, tzami ? XRAY.tzami : XRAY.epifaneia, false, true);
-        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, styl ? styl.tzami.adiafaneia : ADIAFANEIA_TZAMIOU, false);
+        if (diafanes) diafaneia(o.material, true, tzami ? adiafaneiaFyllou(XRAY.tzami, fylla) : XRAY.epifaneia, false, true);
+        else if (tzami && tropos !== 'grammes') diafaneia(o.material, true, adiafaneiaFyllou(styl ? styl.tzami.adiafaneia : ADIAFANEIA_TZAMIOU, fylla), false);
         else diafaneia(o.material, false, 1, true);
       }
       if (r.akmes) { r.akmes.visible = meAkmes; r.akmes.material.color.copy(akmiXroma); r.akmes.material.opacity = diafanes ? XRAY.akmi : styl ? styl.akmes.adiafaneia : 1; }
@@ -251,7 +264,9 @@ export function emfanisi(ctx) {
   }
 
   return {
-    uniforms, efarmogi, thema, prinTiSxediasi, lod, pleyres, ananeosi,
+    uniforms, efarmogi, thema, prinTiSxediasi, pleyres, ananeosi,
+    /** Μπήκαν νέα πλέγματα στον όροφο (koufomata3d.js)· υλικά, ακμές και ορατότητα τα βάζει το επόμενο efarmogi. */
+    prosthetheikan(r, nea) { if (r.fantasmata) r.fantasmata.push(...fantasmataTon(r, nea)); },
     /**
      * 3D-ΟΡΟΦ-02: η γεωμετρία των ακμών του ορόφου (ΙΔΙΕΣ με της προβολής, μία φορά ανά όροφο), και για όροφο που δεν
      * φαίνεται: τα φαντάσματα (fantasmata.js) τη μοιράζονται, δεν ξαναϋπολογίζουν. null αν ο όροφος δεν έχει φορτωθεί, ή αν οι ακμές του
@@ -273,20 +288,14 @@ export function emfanisi(ctx) {
     /** Λύνεται όταν δεν περιμένει κανένας όροφος ακμές από το φόντο. */
     async akmesEtoimes() { for (let p; (p = [...ctx.FL.values()].map(r => r.akmesSeAnamoni).filter(Boolean)).length;) await Promise.all(p); return true; },
     katastrofi() { katastrafike = true; },
-    /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και το φάντασμά του, αν υπάρχει, με το ομαλό υλικό. */
+    /** Το πλέγμα `o` πήρε ομαλή σκίαση (ylika.ouraOmalis): και τα φαντάσματά του, αν υπάρχουν, με το ομαλό υλικό. */
     omalo(r, o) {
-      const f = r.fantasmata?.find(m => m.userData.apo === o);
-      if (f) f.material = r.ylFantasmaton[1];
+      for (const f of r.fantasmata || []) if (f.userData.apo === o) f.material = r.ylFantasmaton[f.userData.perasma][1];
     },
-    /** Μ. ανά px σε ένα σημείο του κόσμου (για την ακτίνα επιλογής· ίδιο με τον shader). */
+    /** Μ. ανά px σε ένα σημείο του κόσμου (ίδιο με τον shader). */
     mAnaPx(simeio) {
       const c = ctx.camera;
       return c.isPerspectiveCamera ? uPx.value * Math.max(0, simeio.clone().sub(c.position).dot(c.getWorldDirection(new THREE.Vector3()))) : uPx.value;
-    },
-    /** Φινίρισμα μόνο από κοντά: true (προεπιλογή) ή false = πάντα ορατό. Χωρίς όρισμα επιστρέφει την τρέχουσα. */
-    lodFinirismatos(nai) {
-      if (nai !== undefined) { lod.uLod.value.copy(nai ? new THREE.Vector2(LOD_FINIRISMATOS.apo, LOD_FINIRISMATOS.eos) : PANTA); ctx.zitaSxediasi(); }
-      return lod.uLod.value.x < PANTA.x;
     },
     /** X-ray χωρίς απομόνωση: όλα ημιδιάφανα, και το γέμισμα της τομής (gemisma.js). */
     get diafanes() { return tropos === 'xray' && !ctx.oratotita.apomonosi; },

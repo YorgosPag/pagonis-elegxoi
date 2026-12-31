@@ -91,13 +91,15 @@ test('ροδέλα σε αργό μηχάνημα: μία ακτίνα, κανέ
     await s.perimene('!__kare.at(-1).elafry', 'σταμάτησε: πλήρης', 20_000);
     await iremia3D(s);
     await s.trexe('window.__argoMs = 0; __kare.length = 0; window.__aktines = 0;');
-    // όλα τα βήματα μέσα στη σελίδα, ένα κάθε 350 ms: πάνω από τα 300 ms που έφερναν την πλήρη εικόνα ανάμεσα στα βήματα
+    // όλα τα βήματα μέσα στη σελίδα, ένα κάθε 350 ms: πάνω από τα 300 ms που έφερναν την πλήρη εικόνα ανάμεσα στα βήματα· και κάθε βήμα περιμένει
+    // το καρέ του προηγούμενου, γιατί σε φορτωμένο μηχάνημα δύο βήματα έμπαιναν στο ίδιο καρέ
     // μέτρηση ισχύει μόνο αν το μηχάνημα κράτησε τον ρυθμό (κάτω από τα 500 ms που τελειώνουν τη σειρά)· αλλιώς ξαναγίνεται, ως πέντε φορές
     let r;
     for (let fora = 0; fora < 5; fora++) {
       if (fora) { await s.perimene('!__kare.at(-1).elafry', 'πλήρης πριν από νέα μέτρηση', 20_000); await iremia3D(s); await s.trexe('__kare.length = 0; window.__aktines = 0;'); }
       r = await s.trexe(`const c = __v3.eswteriko.renderer.domElement, ores = [];
-        for (let i = 0; i < 6; i++) { ores.push(performance.now()); c.dispatchEvent(new WheelEvent('wheel', { clientX: ${x}, clientY: ${y}, deltaY: -60, bubbles: true, cancelable: true })); await new Promise(f => setTimeout(f, 350)); }
+        const kareMeta = async n => { while (__kare.length === n) await new Promise(requestAnimationFrame); };
+        for (let i = 0; i < 6; i++) { const n = __kare.length; ores.push(performance.now()); c.dispatchEvent(new WheelEvent('wheel', { clientX: ${x}, clientY: ${y}, deltaY: -60, bubbles: true, cancelable: true })); await Promise.all([new Promise(f => setTimeout(f, 350)), kareMeta(n)]); }
         return { kare: __kare.slice(), aktines: __aktines, keno: Math.round(Math.max(...ores.slice(1).map((t, i) => t - ores[i]), performance.now() - ores.at(-1))) };`);
       if (r.keno < 480) break;
     }

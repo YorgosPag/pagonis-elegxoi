@@ -14,10 +14,12 @@ import { SELIDA_LEPTOMEREION } from './leptomereies.js';
 import { fereDwg, KOMVOS_DWG, onomaDwg, ORIO_DWG, TYPOS_DWG } from './leptomereies-dwg.js';
 import { aitiaArnisisKataskevis, sxedioGiaApotypoma } from './leptomereies-koina.js';
 import { elegxosMontelou, meSimansi } from './leptomereies-simansi.js';
+import { pliroforiesFyllou } from './leptomereies-stoixeia.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
 import { cssEktyposis, KOUMPIA_FYLLOU, SELIDA_ADEIAS } from './sxedia.js';
 import { aitiaArnisisSvg, diastaseisSvg, elegxosIndex, KLEIDI_INDEX } from './sxedia-koina.js';
+import { diavaseFyllo } from './fyllo_vasis.js';
 import { VIMA_ZOOM, provoleas } from './sxedia-provoleas.js';
 import { sha256Keimenou } from './v3/dedomena3d.js';
 import { grammiErgaleion } from './v3/grammi_ergaleion.js';
@@ -116,7 +118,7 @@ function kateva(href, onoma) { const a = document.createElement('a'); a.href = h
 /** Η σελίδα μετά τη σύνδεση. E: το ευρετήριο, που ξαναδιαβάζεται όσο η σελίδα μένει ανοιχτή. */
 function stise(db, E) {
   const P = provoleas($('skini'), $('fyllo')), mnimi = new Map(), elegmena = new Map();   // elegmena: όσα της μνήμης πέρασαν τους ελέγχους και φάνηκαν, [τι έλεγε τότε το ευρετήριο, SVG]
-  const plirofories = SELIDA.plirofories?.($('skini'), $('fyllo'), { ergo });   // τι είναι το στοιχείο κάτω από τον δείκτη, όπου η σελίδα το δείχνει
+  const plirofories = pliroforiesFyllou($('skini'), $('fyllo'), { ergo });   // τι είναι το στοιχείο κάτω από τον δείκτη, και το κλικ προς το 3D: ένας μηχανισμός για κάθε σελίδα φύλλων
   const mazi = SELIDA.mazi?.($('skini'), { ergo, href: id => syndesmos(id), otanEpilogi: id => epilogi(id), fere: s => elegmenoKeimeno(s),   // όσα πάνε μαζί με το ανοιχτό, κάτω του
     montelo: s => katastasiMontelou(s, ktiria?.timi), simasmeno: (s, arxiko) => simasmeno(s, arxiko, katastasiMontelou(s, ktiria?.timi)) });
   let L, kataId, seira = 0, url = null, kylisi = 0;
@@ -168,7 +170,7 @@ function stise(db, E) {
   function keimeno(s) {
     const kleidi = kleidiMnimis(s);
     if (!mnimi.has(kleidi)) {
-      const y = diavase(db, s.id, 'svg', s.sha256).then(t => t?.svg ?? null);
+      const y = diavaseFyllo({ fere: async k => (await get(ref(db, `sxedia/${ergo}/${k}`))).val(), apotypoma: sha256Keimenou }, s.id, s.sha256);
       y.catch(() => mnimi.delete(kleidi));   // αποτυχία δικτύου: η επόμενη επιλογή ξαναδοκιμάζει
       mnimi.set(kleidi, y);
       if (mnimi.size > MNIMI_SXEDION) {
@@ -217,7 +219,7 @@ function stise(db, E) {
     $('ektyposi-css').textContent = '';
     eidopoiise(null);
     P.fyllo(null);
-    plirofories?.fyllo(null);
+    plirofories.fyllo(null);
   }
 
   /** Το SVG με τη σήμανση της στιγμής μέσα του, αν δίνεται σε συνεργείο. */
@@ -555,10 +557,11 @@ async function arxi() {
     if (trexon && uid !== trexon) { location.reload(); return; }
     const idios = trexon === uid;
     trexon = uid;
-    if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+    if (!xristis) { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
     if (idios) return;
     stiseKelyfos(auth, xristis);
     fortose(db, xristis).catch(e => { console.error(e); deixe('Τα σχέδια δεν άνοιξαν σωστά. Δοκίμασε ανανέωση.', { mporeiExodo: true }); });
+    import('./xronos_syndesi.js').then(m => m.metraXrono(db, ergo, xristis)).catch(() => {});   // ADR-0043
   });
 }
 

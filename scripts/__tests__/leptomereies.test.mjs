@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { kleidiFyllou } from '../../public/fyllo_vasis.js';
 import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron, titlosLeptomereias } from '../../public/leptomereies.js';
 import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, elegxosKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
 import { synolaMazi } from '../../public/leptomereies-mazi.js';
@@ -204,7 +205,7 @@ test('ανέβασμα: ίδιος έλεγχος, και το φύλλο πρέ
       writeFileSync(join(f, 'sxedia_index.json'), JSON.stringify({ v: 1, sxedia: [lept('a1', k, { sha256: sha(svg), bytes: Buffer.byteLength(svg), ...alla }), leipei('l1')] }));
     };
     grapse(SVG, {}, {});
-    assert.deepEqual(Object.keys(etoimase(f).dedomena), ['index', 'a1']);
+    assert.deepEqual(Object.keys(etoimase(f).dedomena), ['index', kleidiFyllou(sha(SVG))]);
     // το αποτύπωμα μετριέται από το ίδιο το φύλλο, δεν πιστεύεται
     grapse(SVG, {}, { apotypoma: IFC.palio });
     assert.throws(() => etoimase(f), new RegExp(`το αποτύπωμα του σχεδίου είναι ${sha(SVG)}, το ευρετήριο γράφει ${IFC.palio}`));

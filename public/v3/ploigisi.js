@@ -3,6 +3,7 @@
 // Μετακίνηση (δεξί κουμπί / δύο δάχτυλα) και ζουμ προς τον δείκτη: OrbitControls του three.js, με απόσβεση.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { seBox3 } from './koutia_thesis.js';
 import { PROEPILOGES_ZOUM, seiraZoum } from './seira_zoum.js';
 import { analogia, apostasiGiaMiso, kameraBcf, misoGiaKouti, misoYpsos, opsiMePerithoria } from './kamera.js';
 
@@ -297,6 +298,7 @@ export function ploigisi(ctx) {
 
   const ISO = [-1, 1, 1];   // ισομετρική από νοτιοδυτικά: ίσες γωνίες με τους τρεις άξονες (ISO 5456-3)
   function estiasi(opsiS = 'tora', omala = true, box = null) {
+    if (Array.isArray(opsiS)) return apoKateythynsi(opsiS, box, !omala);
     if (opsiS === 'pano') return apoKateythynsi([0, 1, 0], box, !omala);
     if (opsiS === 'iso') return apoKateythynsi(ISO, box, !omala);
     const dir = camera.position.clone().sub(controls.target);
@@ -351,13 +353,16 @@ export function ploigisi(ctx) {
     get kineitai() { return !!(peristrofi?.kinithike || adraneia || metavasi); },
     /** 3D-ΕΛΑΦ-02: ο χρήστης ζουμάρει ή μετακινεί τώρα (ροδέλα, + / −, δύο δάχτυλα, δεξί κουμπί): η πλήρης εικόνα περιμένει (apodosi.js). */
     get xeirismos() { return !!metatopisi?.nai || zoum.ypoloipo > 0; },
+    /** 3D-ΕΛΑΦ-08: πατημένο κουμπί ή δάχτυλο πάνω στο 3D, και πριν κουνηθεί: το σύρσιμο ίσως αρχίζει τώρα. */
+    get patimeno() { return deiktes.size > 0; },
     /** ms ως το τέλος της σειράς ζουμ· 0 = καμία. */
     get ypoloipoZoum() { return zoum.ypoloipo; },
     katastrofi() { offZoum.forEach(f => f?.()); controls.dispose(); koukkida.geometry.dispose(); koukkida.material.dispose(); },
     api: {
       pano: () => estiasi('pano'),
       iso: () => estiasi('iso'),
-      estiasi: () => estiasi('tora'),
+      /** Όλο το ορατό με την ίδια γωνία, ή το kouti [x0, y0, z0, x1, y1, z1] (3D-ΚΑΤ-03)· amesa: χωρίς κίνηση. */
+      estiasi: ({ kouti, amesa = false } = {}) => estiasi('tora', !amesa, kouti ? seBox3(kouti) : null),
       apo: dir => apoKateythynsi(dir),
       /** Παράθυρο ζουμ: rect = {x0, y0, x1, y1} σε clientX / clientY. */
       zoomParathyro: (rect, amesa = false) => zoomParathyro(rect, amesa),

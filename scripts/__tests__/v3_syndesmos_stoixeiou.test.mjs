@@ -80,6 +80,32 @@ test('ό,τι δεν βρίσκεται γράφεται, ποτέ σιωπή· 
   assert.equal(diktyo.k.at(-1)[1], MINIMATA.sfalma, 'όροφος που δεν φόρτωσε δεν λέγεται «δεν υπάρχει στο μοντέλο»');
 });
 
+test('στοιχείο σε κλειστό επίπεδο που δεν έχει κατέβει: κατεβαίνει μόνο όταν λείπει κάτι, και μετά βρίσκεται', async () => {
+  const exei = { [A]: ['1'] }, a = viewer(exei);
+  let lipseis = 0;
+  a.v3.fortoseOkna = async () => { lipseis++; exei[B] = ['diktya']; return true; };
+  assert.equal(await deixeStoixeia(a.v3, hash(A)), 1);
+  assert.equal(lipseis, 0, 'όλα βρέθηκαν: καμία επιπλέον λήψη');
+  assert.equal(await deixeStoixeia(a.v3, hash(B)), 1);
+  assert.equal(lipseis, 1);
+  const b = viewer({});
+  b.v3.fortoseOkna = async () => { throw new Error('δίκτυο'); };
+  await deixeStoixeia(b.v3, hash(A));
+  assert.equal(b.k.at(-1)[1], MINIMATA.sfalma, 'λήψη που απέτυχε δεν λέγεται «δεν υπάρχει»');
+});
+
+test('ο στόχος του συνδέσμου κάνει την εστίαση και παίρνει όλο το hash· θέση που δεν ταιριάζει γράφεται', async () => {
+  const a = viewer({ [A]: ['1'] }), h = `${hash(A)}&kouti=0,0,0,1,1,1`;
+  let ektos = false;
+  a.v3.stoxos = { syndesmos(x) { a.k.push(['stoxos', x]); return { simadi: !ektos, ektos }; } };
+  await deixeStoixeia(a.v3, h);
+  assert.deepEqual(kliseis(a.k), ['polla', 'monoAuto', 'stoxos'], 'μία εστίαση, μετά την απομόνωση');
+  assert.deepEqual(a.k.at(-1), ['stoxos', h]);
+  ektos = true;
+  await deixeStoixeia(a.v3, h);
+  assert.deepEqual(a.k.at(-1), ['minima', MINIMATA.ektos, { xronos: 0 }]);
+});
+
 test('χωρίς τέτοιο hash δεν αγγίζει τίποτα, και viewer που έκλεισε δεν παίρνει εντολές', async () => {
   const a = viewer({ [A]: ['1'] });
   assert.equal(await deixeStoixeia(a.v3, '#thema=1'), null);
@@ -90,6 +116,10 @@ test('χωρίς τέτοιο hash δεν αγγίζει τίποτα, και vi
 });
 
 test('ο viewer το διαβάζει μόνος του, άρα δουλεύει σε κάθε σελίδα με 3D', () => {
-  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /v3\.syndesmos = \(hash, o\) => deixeStoixeia\(v3, hash, \{\s*zei: \(\) => !katastrafike, prosorini: /);
+  assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /v3\.syndesmos = \(hash, o\) => \(diavaseSyndesmoAkinitou\(hash\) === null \? deixeStoixeia : deixeAkinito\)\(v3, hash, \{\s*zei: \(\) => !katastrafike, prosorini: /);
   assert.match(readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8'), /if \(r\.syndesmos !== false\) v3\.syndesmos\(canvas\.ownerDocument\?\.defaultView\?\.location\?\.hash\);/);
+});
+
+test('κανένα στατικό import: το αρχείο το φορτώνουν και τα script που ανεβάζουν, χωρίς τον viewer', () => {
+  assert.doesNotMatch(readFileSync(new URL('../../public/v3/syndesmos_stoixeiou.js', import.meta.url), 'utf8'), /^\s*import\s*[{*'"\w]/m);
 });

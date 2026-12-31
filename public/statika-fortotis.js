@@ -43,11 +43,14 @@ async function diavaseFylla(db) {
 /** Η σελίδα με το αρχείο διαβασμένο και ελεγμένο. ktiria3d: από ποιο IFC βγήκε κάθε κτίριο του 3D, ή null όταν δεν διαβάστηκε. */
 function stise(r, meta, ktiria3d, fylla) {
   const montela = k => elegxosMontelou({ ktiria: [k], montela: [{ ktirio: k, sha256: r.ktiria.find(x => x.ktirio === k).montelo.sha256 }] }, ktiria3d);
-  const { anoixeOla } = selidaStatikon($('statika'), r, { ergo, montela, meta, fylla, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
+  const { anoixeOla, deixeMelos } = selidaStatikon($('statika'), r, { ergo, montela, meta, fylla, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
   window.addEventListener('beforeprint', anoixeOla);   // και από το μενού του browser
   $('ektyposi').onclick = () => window.print();
   grammiErgaleion(document, { mitroo: ENTOLES_STATIKON, diakoptis: $('ergaleia'), popover: false, paleta: false, mnimi });
   document.body.dataset.provoli = 'statika';
+  $('eisodos').hidden = true;   // πριν από την κύλιση: η σελίδα έχει το τελικό της ύψος
+  deixeMelos(location.hash);
+  window.addEventListener('hashchange', () => deixeMelos(location.hash));
 }
 
 async function fortose(db, xristis) {
@@ -112,10 +115,11 @@ async function arxi() {
     if (trexon && uid !== trexon) { location.reload(); return; }
     const idios = trexon === uid;
     trexon = uid;
-    if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+    if (!xristis) { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
     if (idios) return;
     stiseKelyfos(auth, xristis);
     fortose(db, xristis).catch(e => { console.error(e); deixe('Τα στατικά δεν άνοιξαν σωστά. Δοκίμασε ανανέωση.', { mporeiExodo: true }); });
+    import('./xronos_syndesi.js').then(m => m.metraXrono(db, ergo, xristis)).catch(() => {});   // ADR-0043
   });
 }
 

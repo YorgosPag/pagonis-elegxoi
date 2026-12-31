@@ -10,8 +10,11 @@ const FINIRISMA = 'IfcCovering';   // μάρμαρα σκάλας κ.λπ.: μπ
 const SKYRODEMA = /ΣΚΥΡΟΔΕΜΑ|ΜΠΕΤΟΝ|CONCRETE|BETON/;
 const FERON = 'A';
 
-/** Υλικό του IFC, κεφαλαία χωρίς τόνους. */
-const yliko = f => String(f?.mat ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+/** Κεφαλαία χωρίς τόνους. */
+const kanoniko = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+
+/** Όνομα υλικού του IFC → οπλισμένο ή άοπλο σκυρόδεμα; */
+export const einaiSkyrodema = yliko => SKYRODEMA.test(kanoniko(yliko));
 
 /**
  * Τοιχίο είναι ο τοίχος που το IFC λέει φέροντα (LoadBearing), διατμητικό (SHEAR) ή από σκυρόδεμα. Αν δεν λέει τίποτα, μετρά και το
@@ -22,5 +25,5 @@ export function einaiFeron(f) {
   if (KLASEIS_FERONTOS.some(k => einaiKlasi(f, k))) return true;
   const stoEpipedo = omadaEpipedou(f?.ly) === FERON;
   if (!TOIXOI.some(k => einaiKlasi(f, k))) return stoEpipedo;
-  return f.fero === true || klaseisIfc(f).some(k => k.endsWith('.SHEAR')) || SKYRODEMA.test(yliko(f)) || (stoEpipedo && f.fero !== false);
+  return f.fero === true || klaseisIfc(f).some(k => k.endsWith('.SHEAR')) || einaiSkyrodema(f.mat) || (stoEpipedo && f.fero !== false);
 }

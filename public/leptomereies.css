@@ -42,12 +42,6 @@
 .lp-mikrografia{display:block;width:100%;margin-top:var(--sp-2);border:1px solid var(--line);background:var(--white)}
 .lp-info{display:none;position:relative;grid-area:1/2;min-width:var(--touch);border-radius:var(--r-pill);font-family:var(--font-head)}
 @media (hover:none),(any-pointer:coarse){.lp-info{display:inline-flex}}
-.lp-foni{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.lp-tonismos{position:absolute;pointer-events:none}
-.lp-tonismos path{fill:var(--sky);fill-opacity:.2;fill-rule:evenodd;stroke:var(--sea-sel-line);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#skini[data-sto3d]:not(:active){cursor:pointer}   /* το στοιχείο κάτω από τον δείκτη ανοίγει στο 3D */
-.lp-ypodeixi{padding:var(--sp-1) var(--sp-2)}
-.lp-ypodeixi>*{display:block}
 /* Φύλλα που πάνε μαζί (leptomereies-mazi.js): κάτω από το ανοιχτό, που αφήνει να φαίνεται η αρχή του επόμενου. Κυλά όλη η στήλη. */
 @media screen{
   body[data-mazi] #provoli{overflow:auto;overscroll-behavior:contain}
@@ -67,4 +61,4 @@
 .lp-mazi-fyllo a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .lp-mazi-minima{place-self:center;padding:var(--sp-4);color:var(--ink);background:var(--card)}
 #mazi[data-anepivevaioto] .lp-mazi-eikona::after{content:"Η κατάσταση δεν ελέγχθηκε, μη χτίσεις από αυτό το φύλλο";position:absolute;inset:auto 0;top:50%;transform:translateY(-50%);padding:var(--sp-4) var(--sp-3);background:var(--danger);color:var(--white);font:var(--fw-semibold) var(--fs-h2)/1.35 var(--font-head);text-align:center}
-@media print{#mazi,#mazi-lista,.lp-parathyro,.lp-tonismos,.lp-ypodeixi,.lp-foni{display:none!important}}
+@media print{#mazi,#mazi-lista,.lp-parathyro{display:none!important}}

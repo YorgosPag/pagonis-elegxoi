@@ -1,5 +1,5 @@
 // Πληροφορίες στο πέρασμα του δείκτη στη σελίδα «Λεπτομέρειες»: το μικρό παράθυρο κάθε φύλλου στη λίστα, και το όνομα του
-// στοιχείου πάνω στο σχέδιο. Συνθετικά δεδομένα (ADR-0007), ψεύτικο έγγραφο με δικό του ρολόι. Σε Chromium: selida_leptomereies.test.mjs.
+// στοιχείου πάνω στο σχέδιο. Συνθετικά δεδομένα (ADR-0007), ψεύτικο έγγραφο με δικό του ρολόι. Σε Chromium: selida_leptomereies.test.mjs, selida_sxedia.test.mjs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -7,6 +7,7 @@ import { listaLeptomereion, SELIDA_LEPTOMEREION } from '../../public/leptomereie
 import { ALLAGI_MS, ANAMONI_MS, keimenoKokkinon, KLEISIMO_MS, parathyroListas, thesiParathyrou } from '../../public/leptomereies-plirofories.js';
 import { daktylioi, DIPLO_KLIK_MS, grammesStoixeiou, INFO_MS, pliroforiesFyllou, simeioMesa, stoixeiaSvg, vresStoixeio } from '../../public/leptomereies-stoixeia.js';
 import { aitiaArnisisKataskevis } from '../../public/leptomereies-koina.js';
+import { SELIDA_ADEIAS } from '../../public/sxedia.js';
 import { aitiaArnisisSvg, elegxosIndex } from '../../public/sxedia-koina.js';
 import { INFO_MS as INFO_MS_KATOPSIS } from '../../public/v3/perasma_katopsis.js';
 import { ftiaxeSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
@@ -464,6 +465,21 @@ test('στοιχείο με GlobalId ανοίγει στο 3D με κλικ, δ�
   assert.match(s.doc.body.children.find(e => /lp-foni/.test(e.className)).textContent, /δεν υπάρχει ακόμη στο 3D/, 'το ακούει και ο αναγνώστης οθόνης');
 });
 
+test('κομμάτι με θέση στον χώρο: ο σύνδεσμος την κουβαλά· άκυρη θέση, ή θέση χωρίς GlobalId, δεν αλλάζει τίποτα', t => {
+  const pige = [], s = stiseFyllo(t, { ergo: 'dokimi', pigaine: h => pige.push(h) }), G = gid(7), href = ftiaxeSyndesmoStoixeiou('dokimi', [G]);
+  const klik = gnorismata => {
+    s.I.fyllo(null);
+    s.I.fyllo(svg(TOIXOS.replace('<path ', `<path ${gnorismata} `)));
+    const p = { pointerType: 'mouse', button: 0, pointerId: 1, isPrimary: true, ...s.se(120, 100) };
+    s.symvan(s.skini, 'pointerdown', p); s.symvan(s.skini, 'pointerup', { ...p, timeStamp: 90 }); s.perase(DIPLO_KLIK_MS);
+    return pige.splice(0);
+  };
+  assert.deepEqual(klik(`data-ifc="${G}" data-thesi3d="1.2 3.4 0 1.5 4.4 0.17"`), [`${href}&kouti=1.2,3.4,0,1.5,4.4,0.17`]);
+  assert.deepEqual(klik(`data-ifc="${G}" data-thesi3d="1 2 3"`), [`${href}&kouti=1,2,3,1,2,3`], 'σημείο');
+  assert.deepEqual(klik(`data-ifc="${G}" data-thesi3d="1 2"`), [href]);
+  assert.deepEqual(klik('data-thesi3d="1 2 3"'), []);
+});
+
 test('χωρίς δοσμένη ενέργεια ο σύνδεσμος ανοίγει στον ίδιο τον browser', t => {
   const s = stiseFyllo(t, { ergo: 'dokimi' }), pige = [], G = gid(7), win = s.doc.defaultView;
   Object.assign(win, { location: { assign: h => pige.push(['edo', h]) }, open: (...a) => pige.push(['nea', ...a]) });
@@ -484,15 +500,28 @@ test('χωρίς έργο δεν υπάρχει σύνδεσμος: το φύλ�
 });
 
 // ---------- σελίδα ----------
-test('σελίδα: το φύλλο μένει <img>, τίποτα από αυτά δεν τυπώνεται, και τα «Σχέδια άδειας» δεν αλλάζουν', () => {
-  assert.equal(SELIDA_LEPTOMEREION.plirofories, pliroforiesFyllou);
-  assert.match(ana('public/sxedia-fortotis.js'), /SELIDA\.plirofories\?\.\(/);
-  assert.doesNotMatch(ana('public/sxedia.js'), /plirofories/);
-  const ektyposi = /@media print\{((?:[^{}]*\{[^{}]*\})*)\}/.exec(ana('public/leptomereies.css'))[1];
-  for (const k of ['.lp-parathyro', '.lp-tonismos', '.lp-ypodeixi', '.lp-foni']) assert.ok(ektyposi.includes(k), k);
-  assert.match(ektyposi, /display:none!important/);
+test('σελίδα: το φύλλο μένει <img>, και τίποτα από αυτά δεν τυπώνεται', () => {
+  const den = (arxeio, klaseis) => {
+    const l = [...ana(arxeio).matchAll(/@media print\{((?:[^{}]*\{[^{}]*\})*)\}/g)].map(m => m[1]).filter(k => k.includes(klaseis[0]));
+    assert.ok(l.length === 1 && /display:none!important/.test(l[0]) && klaseis.every(k => l[0].includes(k)), `${arxeio}: ${klaseis}`);
+  };
+  den('public/leptomereies.css', ['.lp-parathyro']);
+  den('public/sxedia.css', ['.lp-tonismos', '.lp-ypodeixi', '.lp-foni']);
   const css = ana('public/leptomereies.css'), kanonas = k => css.split('\n').find(g => g.startsWith(`${k}{`));
   assert.match(css, /@media \(hover:none\),\(any-pointer:coarse\)\{\.lp-info\{display:inline-flex\}\}/, 'και σε φορητό με ποντίκι και οθόνη αφής');
   assert.match(kanonas('.lp-info'), /position:relative/, 'το κρυφό κείμενο του κουμπιού μένει μέσα του, αλλιώς μεγαλώνει τη σελίδα');
   assert.match(kanonas('.lp-parathyro'), /max-height:calc\(100dvh - var\(--kelyfos-ypsos\) - 8px\);overflow:auto/, 'μεγάλο παράθυρο κυλά, δεν κόβεται');
+});
+
+test('«Σχέδια άδειας» και «Λεπτομέρειες»: ένας μηχανισμός, που τον συνδέει ο κοινός φορτωτής, με τη μορφή του στο κοινό CSS', () => {
+  const fortotis = ana('public/sxedia-fortotis.js');
+  assert.equal(fortotis.match(/pliroforiesFyllou\(\$\('skini'\), \$\('fyllo'\), \{ ergo \}\)/g)?.length, 1);
+  assert.doesNotMatch(fortotis, /SELIDA\.plirofories/, 'καμία σελίδα δεν τον ανάβει ή τον σβήνει μόνη της');
+  for (const S of [SELIDA_ADEIAS, SELIDA_LEPTOMEREION]) assert.equal('plirofories' in S, false, S.kleidi);
+  for (const [selida, css] of [['sxedia', ana('public/sxedia.css')], ['leptomereies', ana('public/leptomereies.css')]]) {
+    const html = ana(`public/${selida}.html`);
+    assert.match(html, /<script type="module" src="sxedia-fortotis\.js">/);
+    assert.match(html, /<link rel="stylesheet" href="sxedia\.css">/);
+    for (const k of ['.lp-tonismos{', '.lp-ypodeixi{', '.lp-foni{', '#skini[data-sto3d]']) assert.equal(css.includes(k), selida === 'sxedia', `${selida}: ${k}`);
+  }
 });
