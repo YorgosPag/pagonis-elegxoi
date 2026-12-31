@@ -313,7 +313,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.ok(timi('ANAMONI_MS') > timi('HSYXIA_MS') && timi('ANAMONI_MS') < 60_000);
     assert.equal(timi('XANA_MS'), 600_000);
     assert.equal(timi('ORIO_MELLONTOS_MS'), 120_000);
-    assert.match(readFileSync(join(REPO, 'scripts/egkatastasi.ps1'), 'utf8'), /\/SC MINUTE \/MO 1 /);
+    assert.match(readFileSync(join(REPO, 'scripts/egkatastasi.ps1'), 'utf8'), /RepetitionInterval \(New-TimeSpan -Minutes 1\)/);
   });
 
   test('τίποτα δεν άλλαξε → καμία κλήση firebase, καμία γραμμή στο ιστορικό', () => {
