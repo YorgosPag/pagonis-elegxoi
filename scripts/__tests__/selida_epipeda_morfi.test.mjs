@@ -105,3 +105,20 @@ test('Μελέτη: επίπεδο, υποομάδα και ομάδα με «μ
     assert.equal(await s.trexe(`return [...document.querySelectorAll('#layers [role=checkbox]')].every(b => b.getAttribute('aria-checked') === 'true');`), true);
   } finally { await s.kleise(); }
 });
+
+test('Παλιός κινητήρας 3D (άνοιγμα από αρχείο, browser χωρίς import map): φαίνεται ποιο επίπεδο είναι κλειστό', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ klasi: true }), query: '?provoli=3d', orismata: syskevi(true),
+    allagi: (d, k) => (d === '/index.html' ? k.replace('const NEO = true;', 'const NEO = false;') : k) });
+  try {
+    await s.perimene(`document.querySelectorAll('#v3layers [data-l3]').length > 1`, 'η λίστα του παλιού κινητήρα');
+    const morfi = () => s.trexe(`await Promise.allSettled(document.getAnimations().map(a => a.finished));
+      return [...document.querySelectorAll('#v3layers [data-l3]')].slice(0, 2).map(b => [b.getAttribute('role'), b.getAttribute('aria-checked'), getComputedStyle(b).color, getComputedStyle(b.querySelector('.k-ep-xr')).opacity]);`);
+    const [prin, allo] = await morfi();
+    assert.deepEqual([prin.slice(0, 2), prin], [['checkbox', 'true'], allo]);
+    await s.trexe(`document.querySelector('#v3layers [data-l3]').click();`);
+    const [kleisto, idio] = await morfi();
+    assert.equal(kleisto[1], 'false');
+    assert.ok(kleisto[2] !== prin[2] && Number(kleisto[3]) < 1, JSON.stringify([prin, kleisto]));
+    assert.deepEqual(idio, allo, 'το διπλανό μένει όπως ήταν');
+  } finally { await s.kleise(); }
+});
