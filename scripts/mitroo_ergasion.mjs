@@ -46,10 +46,10 @@ export function katastasiPR(etiketes, isDraft = false) {
   return isDraft ? 'πρόχειρο' : 'περιμένει έλεγχο';
 }
 /** Τίτλος PR με ασφάλεια: χωρίς `|` (πίνακας), `<` (σχόλιο HTML), `@` (ειδοποίηση) και `#n` (αυτόματος σύνδεσμος). */
-const kelia = t => String(t || '').replace(/\|/g, '/').replace(/</g, '&lt;').replace(/@/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b')
+export const kelia = t => String(t || '').replace(/\|/g, '/').replace(/</g, '&lt;').replace(/@/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b')
   .replace(/\s+/g, ' ').trim();
 /** Αριθμός σε backticks, χωρίς αυτόματο σύνδεσμο: `elegxoi#n` / `bim#n`. */
-const arithmos = (repo, n) => `\`${ONOMA(repo)}#${n}\``;
+export const arithmos = (repo, n) => `\`${ONOMA(repo)}#${n}\``;
 
 /** Καθαρή συνάρτηση: λίστα merged PR (και των δύο repos) → κείμενο Markdown, ανά μήνα, νεότερα πρώτα. */
 export function ftiaxeBody(prs, { orio = ORIO_BODY, anoixta = null } = {}) {
@@ -208,10 +208,14 @@ async function meBodyFile(body, xrisi) {
 }
 
 /** Ξαναγράφει το body του εισιτηρίου του μητρώου (το δημιουργεί αν λείπει). Δεν πετά ποτέ: { ok, ... }·
- *  σφάλμα ⇒ { ok: false, sfalma }, ώστε ένα merge να μη στέκεται ποτέ εξαιτίας του μητρώου. */
-export async function enimeroseMitroo({ trexe = trexeAsync, log = () => {} } = {}) {
+ *  σφάλμα ⇒ { ok: false, sfalma }, ώστε ένα merge να μη στέκεται ποτέ εξαιτίας του μητρώου.
+ *  oura: τι άλλο κοιτά τα ίδια ανοιχτά (ADR-0016, `elegxeOura`), χωρίς δεύτερη ανάγνωση· το σφάλμα του δεν αγγίζει το μητρώο. */
+export async function enimeroseMitroo({ trexe = trexeAsync, log = () => {}, oura = null } = {}) {
   try {
-    const body = ftiaxeBody(await diavasePR(trexe), { anoixta: await diavaseAnoixta(trexe) });
+    const prs = await diavasePR(trexe);
+    const anoixta = await diavaseAnoixta(trexe);
+    if (oura) try { await oura(anoixta); } catch (e) { log(`ουρά: ${e.message}`); }
+    const body = ftiaxeBody(prs, { anoixta });
     const lista = JSON.parse(await gh(trexe, ['issue', 'list', '-R', REPO_MITROO, '--label', ETIKETA_MITROO, '--state', 'open',
       '--json', 'number,title,body', '--limit', '20']));
     const iparxon = lista.find(i => i.title === TITLOS_MITROO);   // ετικέτα ΚΑΙ τίτλος

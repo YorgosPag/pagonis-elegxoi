@@ -51,6 +51,7 @@ import {
 } from './sygxronismos_fakelou.mjs';
 import { Worker } from 'node:worker_threads';
 import { KATHE_MITROO_MS, enimeroseMitroo } from './mitroo_ergasion.mjs';
+import { elegxeOura, mnimiOurasSeArxeio } from './oura_eidopoiisi.mjs';
 import { KATHE_PYLI_MS, ergatisPylis, ghPylis, gyrosPylis, mnimiPylisSeArxeio } from './pyli_g.mjs';
 import { prosorinoSfalma, trexeAsync } from './gh_async.mjs';
 import { fylakasLixeon, metraLixeis } from './fylakas_lixeon.mjs';
@@ -869,6 +870,7 @@ async function trexe() {
   const fOffset = join(FAKELOS, 'egkriseis_offset.json');
   // TG-ΚΟΥΜΠΙΑ-01: κάθε μήνυμα με κουμπιά καταγράφεται, ώστε να ενημερώνεται όταν το PR εγκριθεί / μπει / κλείσει
   const mitroo = mitrooSeArxeio(join(FAKELOS, 'telegram_minymata.json'));
+  const mnimiOuras = mnimiOurasSeArxeio(join(FAKELOS, 'oura_xoris_anathesi.json'));   // ADR-0016
   // BOT-ΦΟΡΤΟΣ-01: κάθε κλήση gh, από όποιο νήμα, λέει στον ίδιο φύλακα αν έληξε
   const lixeis = fylakasLixeon({
     steile: text => d.tg('sendMessage', { chat_id: d.chatId, text, disable_web_page_preview: true }), log: m => d.log(m),
@@ -881,7 +883,7 @@ async function trexe() {
     metriseis: metriseisSeArxeio(join(FAKELOS, 'egkriseis_metriseis.json')),
     anamones: mnimiAnamononSeArxeio(join(FAKELOS, 'egkriseis_anamoni.json')),   // ΠΥΛΗ-04: επιζεί επανεκκίνησης
     erotiseis: ghErotiseis(undefined, metrimeno(spawnSync)),                                                     // ΕΡΩΤ-01
-    mitrooErgasion: () => enimeroseMitroo({ trexe: metrimeno(trexeAsync), log: m => d.log(m) }),
+    mitrooErgasion: () => enimeroseMitroo({ trexe: metrimeno(trexeAsync), log: m => d.log(m), oura: x => elegxeOura(x, { gh: d.erotiseis, mnimi: mnimiOuras, log: m => d.log(m) }) }),
     log: m => { console.log(`${ora()} ${m}`); try { writeFileSync(join(FAKELOS, 'egkriseis_telegram.log'), `${new Date().toISOString()} ${m}\n`, { flag: 'a' }); } catch { /* */ } },
     grapseOffset: o => writeFileSync(fOffset, JSON.stringify({ offset: o })),
   };
