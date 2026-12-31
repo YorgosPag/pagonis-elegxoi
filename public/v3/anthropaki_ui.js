@@ -9,6 +9,7 @@ import { vresAkinito } from './mesa_akinito.js';
 export const KEIMENA = Object.freeze({
   lavi: 'Μπες μέσα',
   laviT: 'Μπες μέσα: σύρε το ανθρωπάκι πάνω σε χώρο του 3D (ή πάτησέ το για τον μεγαλύτερο χώρο του ορόφου)',
+  laviTAkinito: 'Μπες μέσα: σύρε το ανθρωπάκι πάνω σε χώρο του 3D (ή πάτησέ το για τον μεγαλύτερο χώρο του διαμερίσματος)',
   xoris: 'Δεν υπάρχουν χώροι (IfcSpace) στα δεδομένα του ορόφου: το «Μπες μέσα» θέλει τους χώρους στην εξαγωγή του μοντέλου',
   exodos: 'Έξοδος', exodosT: 'Έξοδος στην όψη που είχες πριν (Esc)',
   kinisi: 'Κίνηση μέσα στον χώρο',
@@ -101,11 +102,22 @@ export function anthropakiUI(ctx) {
     return xo.length ? [...fo, ...xo] : fo;
   };
   const oratoi = () => orofoiAnazitisis(ctx.orofos, typeof ctx.oratoi === 'function' ? ctx.oratoi() : [ctx.orofos]);
+  // ΜΕΣΑ-ΜΕΛ-01: η σελίδα μελέτης δίνει το ακίνητό της (r.akinito): το κλικ μένει μέσα σε αυτό. Χωρίς ακίνητο
+  // (σελίδα ελέγχων): ο μεγαλύτερος χώρος του ορόφου. Μόνο όροφοι που φαίνονται (μεζονέτα με ένα επίπεδο)· τα δωμάτια
+  // (IfcSpace του χωριστού GLB δωματίων) έρχονται μετά το άνοιγμα, γι' αυτό διαβάζονται στο κλικ.
+  const kwdSelidas = ctx.r?.akinito?.kwd ?? null;
+  function xorosKlik() {
+    if (!kwdSelidas) { const fs = vresFeats(); return { fs, xoros: megistosXoros(fs) }; }
+    const domatia = ctx.r.akinito.domatia?.() ?? [];
+    const orofoi = new Map(oratoi().map(id => [id, [...feats(id), ...domatia.filter(f => String(f?.f) === id)]]));
+    const h = vresAkinito(orofoi, kwdSelidas);
+    return h ? { fs: orofoi.get(h.orofos), xoros: h.xoros } : { fs: [], xoros: null };
+  }
   let diathesimo = false;
   function enimerose() {
     diathesimo = oratoi().some(id => plithosXoron(feats(id)) > 0) || (!!ctx.xoroi?.energo && ctx.xoroi.katastasi() !== 'etoimo');
     lavi.setAttribute('aria-disabled', String(!diathesimo));   // όχι disabled: το tooltip να φαίνεται και να εστιάζεται
-    lavi.title = diathesimo ? KEIMENA.laviT : KEIMENA.xoris;
+    lavi.title = !diathesimo ? KEIMENA.xoris : kwdSelidas ? KEIMENA.laviTAkinito : KEIMENA.laviT;
     lavi.style.cursor = diathesimo ? 'grab' : 'not-allowed';
   }
 
@@ -127,7 +139,7 @@ export function anthropakiUI(ctx) {
   const vresFeats = () => { teleftaioiFeats = oratoi().map(feats).find(f => plithosXoron(f) > 0) ?? []; return teleftaioiFeats; };
   const off = anthropaki(v3, { lavi, canvas, feats: () => (diathesimo ? vresFeats() : []), otanMpei: mpike, otanVgei: vgike, ypsos: () => ypsos });
 
-  // κλικ / Enter χωρίς σύρσιμο: στον μεγαλύτερο χώρο του ορόφου· μετά από σύρσιμο το κλικ αγνοείται
+  // κλικ / Enter χωρίς σύρσιμο: στον μεγαλύτερο χώρο του ορόφου ή του ακινήτου (xorosKlik)· μετά από σύρσιμο το κλικ αγνοείται
   let arxi = null, syrthike = false;
   // 3D-ΜΕΣΑ-01: με το πιάσιμο του ανθρωπάκου ξεκινά (lazy) η φόρτωση των χώρων, αν δεν έχει γίνει
   lavi.addEventListener('pointerdown', e => { arxi = [e.clientX, e.clientY]; syrthike = false; if (ctx.xoroi?.energo) ctx.xoroi.fortose(); }, { signal });
@@ -140,7 +152,7 @@ export function anthropakiUI(ctx) {
     const htan = syrthike; syrthike = false; arxi = null;
     if (htan || !diathesimo || mesaEnergo(v3)) return;
     if (ctx.xoroi?.energo && ctx.xoroi.katastasi() !== 'etoimo') { ctx.xoroi.fortose().then(ok => ok && lavi.click?.()); return; }
-    const fs = vresFeats(), xoros = megistosXoros(fs);
+    const { fs, xoros } = xorosKlik();
     if (xoros == null) return;
     const a = mpesMesa(v3, { canvas, feats: fs, xoros, ypsos, otanVgei: vgike });
     if (a) mpike(a);
