@@ -32,6 +32,7 @@
 //
 // Οι καθαρές συναρτήσεις (χωρίς three.js / DOM) ελέγχονται με `node --test`· το three.js έρχεται από το ctx (ctx.THREE).
 import { kyrtoPerivlima, apoKouti } from './apotypoma_3d.js';
+import { xorisSynoda } from './synodeutika.js';
 import { idioPlegma } from './rolo_parametriko.js';
 
 /**
@@ -334,7 +335,8 @@ export function fantasmata(ctx) {
     obj.visible = arr.length > 0;
   }
 
-  const panw = () => (energo ? orofoiFantasmatos(ctx.SEIRA, ctx.orofos, ctx.leitourgia, tropos) : []);
+  // όροφος που φαίνεται ήδη (επίπεδα μεζονέτας μαζί, ADR-0023) δεν δείχνεται και ως φάντασμα
+  const panw = () => (energo ? orofoiFantasmatos(xorisSynoda(ctx.SEIRA, ctx.synoda), ctx.orofos, ctx.leitourgia, tropos).filter(id => !ctx.mazi?.length || !ctx.oratoi().includes(id)) : []);
 
   /**
    * Ποιοι όροφοι δείχνονται με όλες τις ακμές (akmesTora) και, για τους υπόλοιπους, οι πίσω πλευρές του περιγράμματος για
@@ -349,7 +351,7 @@ export function fantasmata(ctx) {
     cam.getWorldDirection(dir);
     const katopsi = Math.hypot(dir.x, dir.z) < P.orioKatopsis;   // καθαρή κάτοψη από πάνω: κανένα φάντασμα (όπως στο 3D-ΟΡΟΦ-01)
     const opsi = { kateythynsi: [dir.x, dir.y, dir.z], thesi: cam.isOrthographicCamera ? null : [cam.position.x, -cam.position.z] };
-    const elafry = !!(ctx.elafry || ctx.xorisAkmes);
+    const elafry = !!(ctx.elafry || ctx.xorisAkmes || ctx.poiotita3d?.xorisAkmes());
     const ola = [];
     let fotArr = [];
     for (const id of ids) {

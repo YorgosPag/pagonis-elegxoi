@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { delimiter, join, win32 } from 'node:path';
 import { INDEX_MONTELOU, arxeiaMontelou } from './koina.mjs';
+import { arxeiaKonta } from './koufomata_konta.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
 
 /** Όριο της εντολής. Μέτρηση στο P07 (22/12/2026, 64 MB IFC, 6573 IfcProduct, 4822 στοιχεία σε 8 GLB): 10,1'' συνολικά
@@ -136,7 +137,8 @@ export function emploutise(fakelos, r, prosorinos, { trexe = trexeMeOrio, orioMs
     const eisodos = join(prosorinos, 'glb_klasi_eisodos'), exodos = join(prosorinos, 'glb_klasi');
     if (existsSync(eisodos) || existsSync(exodos)) throw new Error(`ο προσωρινός φάκελος ${exodos} υπάρχει ήδη`);
     mkdirSync(eisodos);
-    for (const a of arxeiaMontelou(fakelos)) copyFileSync(join(fakelos, a), join(eisodos, a));
+    const konta = new Set(arxeiaKonta(fakelos));   // τα βάζει δίπλα το emploutiseOla
+    for (const a of arxeiaMontelou(fakelos).filter(x => !konta.has(x))) copyFileSync(join(fakelos, a), join(eisodos, a));
     const arxi = Date.now();
     const res = trexe(ry.python, ['-m', 'pagonis_bim', 'glb-klasi', eisodos, ry.ifc, exodos], orioMs,
       { cwd: prosorinos, env: perivallon(ry), encoding: 'utf8', windowsHide: true });

@@ -9,7 +9,7 @@ const YLIKA = [
 ];
 // 3D-ΦΙΝ-01: στρώση χρώματος 2 εκ. πάνω στον τοίχο (μόνο με pseytikiVasi({ finirisma: true }))
 const FINIRISMA = { layer: 'ΤΟΙΧΟΠΟΙΙΕΣ', layer_rgb: '#30c030', yliko: 'ΤΟΙΧ_ΧΡΩΜΑ_ΠΡΑΣΙΝΟ', yliko_rgb: '#30c030', tzami: false, kleisto: true };
-// Κλειστό στερεό με ΑΝΑΠΟΔΗ φορά τριγώνων (καθρεφτισμένο κομμάτι στην εξαγωγή), μόνο με pseytikiVasi({ anapodo: true })
+// Κλειστό στερεό με ΑΝΑΠΟΔΗ φορά τριγώνων (καθρεφτισμένο κομμάτι στην εξαγωγή), μόνο με pseytikiVasi({ anapodo: true })· 'anoixto': του λείπει και η κάτω όψη
 const ANAPODO = { layer: 'ΑΝΑΠΟΔΟ', layer_rgb: '#30c030', yliko_rgb: '#30c030', tzami: false, kleisto: true };
 
 /** Κουτί [x0, y0, z0, x1, y1, z1] → 24 σημεία, 36 δείκτες (όψεις προς τα έξω). */
@@ -24,35 +24,41 @@ function kouti([x0, y0, z0, x1, y1, z1]) {
 }
 
 /** GLB 2.0: ένα mesh, ένα primitive ανά υλικό, _FEATURE_ID_0 ανά σημείο, features στα extras (όπως η εξαγωγή του μοντέλου). */
-export function glb(stoixeia, ylika = YLIKA) {
+export function glb(stoixeia, ylika = YLIKA, { kvantismeno = false } = {}) {
+  // kvantismeno: KHR_mesh_quantization όπως η αληθινή εξαγωγή: κορυφές int16 σε −1…1, η θέση και η κλίμακα στον κόμβο
+  const akroOlon = i => [0, 1, 2].map(a => (i ? Math.max : Math.min)(...stoixeia.map(o => o.bb[a + 3 * i])));
+  const kentro = kvantismeno ? akroOlon(0).map((v, a) => (v + akroOlon(1)[a]) / 2) : null, klimaka = kvantismeno ? Math.max(...akroOlon(1).map((v, a) => v - kentro[a])) : 1;
   const meri = [], views = [], accessors = [], primitives = [];
   let thesi = 0;
   const vale = (typed, accessor) => {
     const b = Buffer.from(typed.buffer);
-    views.push({ buffer: 0, byteOffset: thesi, byteLength: b.length }); meri.push(b); thesi += b.length;
-    accessors.push({ bufferView: views.length - 1, ...accessor });
+    const { byteStride, ...a } = accessor;
+    views.push({ buffer: 0, byteOffset: thesi, byteLength: b.length, ...(byteStride ? { byteStride } : {}) }); meri.push(b); thesi += b.length;
+    accessors.push({ bufferView: views.length - 1, ...a });
     return accessors.length - 1;
   };
   ylika.forEach((_, y) => {
     const s = [], f = [], d = [];
-    stoixeia.forEach((o, id) => {
+    // meri: κι άλλα κουτιά του ίδιου στοιχείου, με δικό τους υλικό (υαλοπίνακας με πολλά τζάμια και αποστάτη)
+    stoixeia.flatMap((o, id) => [o, ...(o.meri ?? [])].map(k => [k, id])).forEach(([o, id]) => {
       if (o.y !== y) return;
-      const k = kouti(o.bb), i0 = s.length, dd = o.anapodo ? k.d.map((_, j) => k.d[j - (j % 3) + [0, 2, 1][j % 3]]) : k.d;   // a,b,c → a,c,b
+      const k = kouti(o.bb), i0 = s.length, kd = o.xorisKato ? [...k.d.slice(0, 18), ...k.d.slice(24)] : k.d, dd = o.anapodo ? kd.map((_, j) => kd[j - (j % 3) + [0, 2, 1][j % 3]]) : kd;   // a,b,c → a,c,b
       s.push(...k.s); f.push(...k.s.map(() => id)); d.push(...dd.map(i => i + i0));
     });
     if (!s.length) return;
-    const akro = g => [0, 1, 2].map(a => g(...s.map(p => p[a])));
+    const q = kvantismeno ? s.map(p => p.map((v, a) => Math.round((v - kentro[a]) / klimaka * 32767))) : s;
+    const akro = g => [0, 1, 2].map(a => g(...q.map(p => p[a])));
     primitives.push({
       attributes: {
-        POSITION: vale(new Float32Array(s.flat()), { componentType: 5126, count: s.length, type: 'VEC3', min: akro(Math.min), max: akro(Math.max) }),
+        POSITION: vale(kvantismeno ? new Int16Array(q.flatMap(p => [...p, 0])) : new Float32Array(s.flat()), { ...(kvantismeno ? { componentType: 5122, normalized: true, byteStride: 8 } : { componentType: 5126 }), count: s.length, type: 'VEC3', min: akro(Math.min), max: akro(Math.max) }),
         _FEATURE_ID_0: vale(new Float32Array(f), { componentType: 5126, count: f.length, type: 'SCALAR' }),
       },
       indices: vale(new Uint32Array(d), { componentType: 5125, count: d.length, type: 'SCALAR' }), material: y,
     });
   });
-  const features = stoixeia.map(({ bb, y, anapodo, ...o }) => ({ ...o, bb, ly: ylika[y].layer, gid: o.gid ?? o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
+  const features = stoixeia.map(({ bb, y, anapodo, xorisKato, meri: _, ...o }) => ({ ...o, bb, ly: ylika[y].layer, gid: o.gid ?? o.n.replace(/^.*?_/, 'gid-').replace('_', '-') }));
   const json = Buffer.from(JSON.stringify({
-    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives, extras: { features } }],
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, ...(kvantismeno ? { translation: kentro, scale: [klimaka, klimaka, klimaka] } : {}) }], ...(kvantismeno ? { extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'] } : {}), meshes: [{ primitives, extras: { features } }],
     materials: ylika.map(e => ({ extras: e })), accessors, bufferViews: views, buffers: [{ byteLength: thesi }],
   }));
   const kommati = (b, typos, gemisma) => {
@@ -95,7 +101,7 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
     }
     if (finirisma) st.push({ n: `ΧΡΩΜΑ_${f}_4`, y: 2, bb: [-4.7, h, -10, -4.68, h + 3, 0] });
     // ΤΟΜ-ΦΟΡΑ: κέλυφος με ανάποδα τρίγωνα ΓΥΡΩ από την κολώνα (0,5 μ. γύρω της): από έξω φαίνεται μόνο αυτό, ποτέ η κολώνα
-    if (anapodo) st.push({ n: `ΚΕΛΥΦΟΣ_${f}_5`, y: ylika.indexOf(ANAPODO), anapodo: true, bb: [-1.5, h, -6.5, 1.5, h + 3, -3.5] });
+    if (anapodo) st.push({ n: `ΚΕΛΥΦΟΣ_${f}_5`, y: ylika.indexOf(ANAPODO), anapodo: true, xorisKato: anapodo === 'anoixto', bb: [-1.5, h, -6.5, 1.5, h + 3, -3.5] });
     // 3D-ΜΕΣΑ-01: ένας χώρος (IfcSpace) ανά όροφο, ανάμεσα στον τοίχο και στο τζάμι, μόνο όταν το ζητά το τεστ
     if (xoroi) st.push({ n: `ΣΑΛΟΝΙ_${f}_9`, ifc: 'IfcSpace', y: 1, bb: [-4.6, h, -9.8, 4.8, h + 2.9, -0.2] });
     // 3D-ΜΕΣΑ-01 φάση 4: ο χώρος του διαμερίσματος K-QQ-<f>.01 (κωδικός στο kod, όπως η αληθινή εξαγωγή) με δύο
@@ -135,7 +141,7 @@ export function pseytikiVasi({ finirisma = false, klasi = false, xoroi = false, 
   });
   if (dedomena3d) {   // index: όροφοι με το sha256 τους + ένας IfcGrid με το σχήμα του pagonis-bim (σημεία ΗΔΗ σε συντεταγμένες σελίδας: x, z_ifc, −y_ifc)
     const ax = (etiketa, omada, arxi, telos) => ({ etiketa, omada, kampyli: 'IfcPolyline', arxi, telos });
-    const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [{ global_id: '2O2Fr$t4X7Zf8NOew3FLKI', onoma: 'Κάναβος', orofos: null, axones: [
+    const json = JSON.stringify({ ekdosi_sxhmatos: 1, orofoi: orofoi3d, kanavos: [{ global_id: '2aBcDeFgHiJkLmNoPq$T_4', onoma: 'Κάναβος', orofos: null, axones: [
       ax('Α', 'U', [-5, 0, 0], [-5, 0, -10]), ax('Β', 'U', [5, 0, 0], [5, 0, -10]), ax('1', 'V', [-5, 0, 0], [5, 0, 0]), ax(null, 'V', [-5, 0, -10], [5, 0, -10])] }],
       // ΣΥΓ-08: IfcDocumentReference του τοίχου (στοιχείο 1 του 1ου ορόφου)· ένας ασφαλής σύνδεσμος, ένας javascript:, ένας τοπικός
       ...(eggrafa ? { eggrafa: [

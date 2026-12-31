@@ -1,13 +1,14 @@
 // ΠΑΡΟΥΣΙΑ-01: κανόνες της βάσης για το «Συνδεδεμένος τώρα» (parousia/$ergo/$uid/$syndesi).
 // 1) Στατικοί έλεγχοι του database.rules.json: τρέχουν πάντα.
-// 2) Στον Firebase emulator (Realtime Database), μόνο όταν υπάρχει:
+// 2) Στον Firebase emulator (Realtime Database), στο CI πάντα και αλλού όταν υπάρχει:
 //      firebase emulators:exec --only database --project demo-elegxoi "node --test scripts/__tests__/kanones_parousia.test.mjs"
-//    Χωρίς FIREBASE_DATABASE_EMULATOR_HOST παραλείπονται (το CI σήμερα δεν σηκώνει emulator).
+//    Στο CI τον σηκώνει το ίδιο το τεστ (emulator_vasis.mjs)· αλλού, χωρίς FIREBASE_DATABASE_EMULATOR_HOST, παραλείπονται.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { RIZA } from '../../public/parousia.js';
+import { hostEmulator } from './emulator_vasis.mjs';
 
 const KANONES = readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8');
 const R = JSON.parse(KANONES).rules;
@@ -31,7 +32,7 @@ test('κανόνες: parousia/$ergo — ανάγνωση όπως το episkeps
 });
 
 // ---------------- emulator ----------------
-const HOST = process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+const HOST = await hostEmulator();
 const NS = process.env.GCLOUD_PROJECT ? `${process.env.GCLOUD_PROJECT}-default-rtdb` : 'demo-elegxoi-default-rtdb';
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = (uid, email) => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: uid, user_id: uid, email, email_verified: true, iat: 1, exp: 9999999999, aud: 'demo-elegxoi', iss: 'https://securetoken.google.com/demo-elegxoi', firebase: { sign_in_provider: 'google.com' } })}.`;

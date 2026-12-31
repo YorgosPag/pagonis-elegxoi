@@ -6,7 +6,7 @@ import {
   ORIO_STIGMIOTYPOU_VASIS, apothikiThematon, eggrafiApoThema, kleidiEmail, themaApoEggrafi, themataTopika, themataVasi,
 } from '../../public/v3/themata_vasi.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
 const GUID = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', GUID2 = '4f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', GOPSI = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const opsi = () => ({

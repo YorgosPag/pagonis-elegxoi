@@ -7,6 +7,8 @@
 // 3. Η γραμμή επιλογής του 3D (grammi_epilogis.js) κατεβαίνει κάτω από την ένδειξη έκδοσης, ώστε να μην την κρύβει.
 // Ο έλεγχος σύγκρουσης 3D (AABB) ΔΕΝ είναι εδώ: ζει ήδη στο sygkrouseis_meletis.js (μία υλοποίηση).
 
+import { AKRI_PX, DEXIA_PX, DEXIA_VAR, KATO_KYVOU_PX, mediaStenou, PANO_VAR } from './fylla_kinitou.js';
+
 /** Επικαλύπτονται δύο ορθογώνια {x, y, w, h} (οθόνη, px) με περιθώριο `keno`; Τα ακουμπισμένα δεν επικαλύπτονται. */
 export function epikalyptontai(a, b, keno = 0) {
   return a.x < b.x + b.w + keno && b.x < a.x + a.w + keno && a.y < b.y + b.h + keno && b.y < a.y + a.h + keno;
@@ -79,15 +81,18 @@ const oratoOlo = o => { for (let x = o; x; x = x.parent) if (!x.visible) return 
 /**
  * Αποφυγή επικάλυψης για τα sprites-ετικέτες κάτω από τη `riza`, στην τρέχουσα κάμερα. Δεν αγγίζει το `visible` (το ορίζουν
  * οι στρώσεις)· όσες χάνουν παίρνουν `material.opacity = 0`. Σημασία = εγγύτητα στην κάμερα (η κοντινή κερδίζει).
+ * krymmeno(sprite): ετικέτα που δεν πρέπει να σχεδιαστεί (κρυμμένο σημείο, etiketes_ypsous.js)· δεν πιάνει θέση.
+ * Η ετικέτα ενός μόνο σημείου (userData.monadiki: πέρασμα, επιλογή) προηγείται από όλες.
  * → { synolo, krymmenes }.
  */
-export function apofygiEtiketon3d({ THREE, camera, riza, platos, ypsos, strosi = STROSI_ETIKETON }) {
+export function apofygiEtiketon3d({ THREE, camera, riza, platos, ypsos, strosi = STROSI_ETIKETON, krymmeno = null }) {
   if (!THREE || !camera || !riza || !(platos > 0) || !(ypsos > 0)) return { synolo: 0, krymmenes: 0 };
   const sprites = [];
-  riza.traverse(o => { if (o.isSprite && o.userData?.l === strosi) sprites.push(o); });
+  riza.traverse(o => { if (o.isSprite && (o.userData?.l === strosi || o.userData?.monadiki)) sprites.push(o); });
   const p = new THREE.Vector3(), q = new THREE.Vector3(), pano = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
   const kam = camera.getWorldPosition(new THREE.Vector3());
-  const et = [];
+  const et = [], krypse = o => { const m = o.material; if (m) { m.transparent = true; m.opacity = 0; } krymmenes++; };
+  let krymmenes = 0, synolo = 0;
   sprites.forEach((o, i) => {
     if (o.material) o.material.opacity = 1;
     if (!oratoOlo(o)) return;
@@ -96,13 +101,14 @@ export function apofygiEtiketon3d({ THREE, camera, riza, platos, ypsos, strosi =
     q.copy(p).addScaledVector(pano, s.y);
     const a = p.clone().project(camera), b = q.project(camera);
     if (a.z < -1 || a.z > 1) return;   // πίσω από την κάμερα / έξω από το βάθος
+    synolo++;
+    if (krymmeno?.(o)) { krypse(o); return; }
     const h = Math.abs(b.y - a.y) * ypsos / 2;
-    et.push({ id: i, x: (a.x + 1) * platos / 2, y: (1 - a.y) * ypsos / 2, w: h * (s.x / (s.y || 1)), h, simasia: -p.distanceTo(kam) });
+    et.push({ id: i, x: (a.x + 1) * platos / 2, y: (1 - a.y) * ypsos / 2 - h * (0.5 - (o.center?.y ?? 0.5)), w: h * (s.x / (s.y || 1)), h, simasia: o.userData.monadiki ? 1 : -p.distanceTo(kam) });
   });
   const apot = topothetisiEtiketon(et, { theseis: [THESEIS[0]] });   // τα sprites μένουν στη θέση τους: κρύβεται όποια χάνει
-  let krymmenes = 0;
-  for (const e of et) if (!apot.get(e.id).orati) { const m = sprites[e.id].material; if (m) { m.transparent = true; m.opacity = 0; } krymmenes++; }
-  return { synolo: et.length, krymmenes };
+  for (const e of et) if (!apot.get(e.id).orati) krypse(sprites[e.id]);
+  return { synolo, krymmenes };
 }
 
 /** Η γραμμή επιλογής (.v3-grammi-epilogis) κάτω από την ένδειξη `pano` (ή από όλα, αν είναι πίνακας), με κενό 8 px. */
@@ -131,10 +137,23 @@ export function thesiMinimatos({ koumpia, kato, aristera = 12, pano = 12, keno =
 export function minimaExoApoKoumpia(goneas, minima, omades, { dexia = 0, ...epiloges } = {}) {
   const win = goneas?.ownerDocument?.defaultView, omada = [...(omades?.children ?? [])];
   if (!omades?.getBoundingClientRect || !omada.length) { apofygiGrammis(goneas, minima); return () => {}; }
+  // κινητό: ομάδα που αρχίζει κάτω από τον κύβο (επίπεδα μεζονέτας) πιάνει και το πλάτος δεξιά: μία σειρά αντί για τρεις
+  const aplose = () => {
+    const steno = !!win?.matchMedia?.(mediaStenou()).matches;
+    for (const x of omades.children) {
+      const extra = steno && x.offsetTop + omades.offsetTop >= KATO_KYVOU_PX ? DEXIA_PX - AKRI_PX : 0;
+      Object.assign(x.style, { marginRight: extra ? `-${extra}px` : '', maxWidth: `calc(100% + ${extra}px)` });
+    }
+  };
   const efarmose = () => {
+    aplose();
     const arxi = goneas.getBoundingClientRect().left;
     const th = thesiMinimatos({ koumpia: Math.min(...omada.map(x => x.getBoundingClientRect().left)) - arxi, kato: omades.offsetTop + omades.offsetHeight, ...epiloges });
     Object.assign(minima.style, { boxSizing: 'border-box', top: `${th.top}px`, maxWidth: th.dipla ? `${th.platos}px` : `calc(100% - ${dexia}px)` });
+    // κινητό: πάντα κάτω από τα κουμπιά· αν εκεί έχει τελειώσει και ο κύβος, σε όλο το πλάτος (λιγότερες γραμμές)
+    const pano = thesiMinimatos({ kato: omades.offsetTop + omades.offsetHeight, ...epiloges, koumpia: 0 }).top;
+    minima.style.setProperty(PANO_VAR, `${pano}px`);
+    minima.style.setProperty(DEXIA_VAR, `${pano >= KATO_KYVOU_PX ? AKRI_PX : DEXIA_PX}px`);
     apofygiGrammis(goneas, [minima, omades]);
   };
   efarmose();

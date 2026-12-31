@@ -8,7 +8,7 @@ import { markupXml, etiketaThematos } from '../../public/v3/themata.js';
 import { ENDEIXI_PAROXOS, ENDEIXI_TOPIKA, anagnorisiFonis, enoseKeimeno, ypostirixiFonis } from '../../public/v3/foni.js';
 import { prosarmogeasV3 } from '../../public/v3/prosarmogeas_v3.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G2 = '0K7w_3XnL1qB9sZ2yV4mTa', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G2 = '0aBcDeFgHiJkLmNoPq_RsT', G3 = '1aB2cD3eF4gH5iJ6kL7mN8';
 const GUID = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', GOPSI = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a', GSX = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 
@@ -180,7 +180,7 @@ test('markup.bcf: Comments και Viewpoints ΜΕΣΑ στο Topic, στη σε�
   assert.deepEqual(vpPaidia, ['Viewpoint', 'Snapshot', 'Index']);
   assert.ok(stiSeira(vpPaidia, SEIRA_VP));
   assert.match(vp, /<ViewPoint Guid="9d8c7b6a-[^"]+">\n {4}<Viewpoint>9d8c7b6a-[^<]+\.bcfv<\/Viewpoint>\n {4}<Snapshot>9d8c7b6a-[^<]+\.png<\/Snapshot>\n {4}<Index>0<\/Index>/);
-  assert.match(bcfv.keimeno, /<Selection>\n {3}<Component IfcGuid="2O2Fr\$t4X7Zf8NOew3FLOH"\/>/);
+  assert.match(bcfv.keimeno, /<Selection>\n {3}<Component IfcGuid="2aBcDeFgHiJkLmNoPq\$T_3"\/>/);
 });
 
 test('markup.bcf: χωρίς στιγμιότυπο δεν αναφέρεται .png· χωρίς όψεις/σχόλια μένει όπως στο ΣΥΝ-01', () => {

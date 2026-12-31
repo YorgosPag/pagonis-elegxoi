@@ -14,7 +14,7 @@ const SIMAIA = 'const NEO = true;';
 const LIB = '/elegxoi3d_three-0.170.0.js';
 // Modules της κάτοψης που φορτώνει η σελίδα από την αρχή (καρφίτσες, θέματα, πέρασμα, διάταξη…): κανένα δεν φέρνει 3D.
 // Οτιδήποτε άλλο του /v3/ πριν ζητηθεί το 3D = αποτυχία (απόφαση συντονιστή, PR τεστ σελίδας).
-const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
+const KATOPSI = new Set(['anazitisi_epipedon', 'morfopoiisi', 'ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
   'oratotita_karfitson', 'diaxoristis', 'filtro_thematon', 'omades_karfitson', 'perasma_katopsis', 'themata_bcf', 'karfitses',
   'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon',
   // ΚΑΤ-ΒΟΡ-IFC: ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
@@ -35,10 +35,12 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // ΠΛΟΗΓ-ΑΚΙΝ-01: η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
   'kodikos_akinitou',
   // Το κουτί στοιχείου όπως γράφτηκε στο μοντέλο (import από το karfitses)· καθαρή λογική, χωρίς 3D.
-  'koutia_modelou'].map(m => `/v3/${m}.js`));
+  'koutia_modelou',
+  // 3D-ΟΡΟΦ-05: το ύψος τομής ενός ορόφου από το ευρετήριο (import από το karfitses)· δύο συναρτήσεις αριθμών, χωρίς 3D.
+  'ypsos_orofou'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
-const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
+const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/(index|xartis)$/.test(p)) || /\.glb$/i.test(p);
 const ektosKatopsis = z => z.filter(p => p.startsWith('/v3/') && !KATOPSI.has(p));
 // στο CI το Chromium είναι υποχρεωτικό (αλλιώς το τεστ θα «περνούσε» χωρίς να τρέξει)
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -57,7 +59,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou'];
+const DEDOMENA_KATOPSIS = ['anazitisi_epipedon', 'morfopoiisi', 'dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou', 'ypsos_orofou'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {

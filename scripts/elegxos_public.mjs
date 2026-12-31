@@ -1,4 +1,4 @@
-// Έλεγχος PR: κανένα αρχείο μοντέλου (.glb, .gltf, .bin, montelo_*) στο public/.
+// Έλεγχος PR: κανένα αρχείο μοντέλου (.glb, .gltf, .bin, montelo_*, fotismos.json, aerismos.json) στο public/.
 //   node scripts/elegxos_public.mjs            → έξοδος 1 με τη λίστα, αν βρεθεί
 import { join } from 'node:path';
 import { RIZA } from './koina.mjs';

@@ -291,7 +291,7 @@ export function kanonesXromatos(ctx) {
     }
     for (const k of nea) {
       const r = ctx.FL.get(k.orofos);
-      if (!r?.kat || r.kat.get(k.id, KANALI.kryfo)) continue;   // ήδη κρυφό (από τον χρήστη): δεν το παίρνει ο κανόνας
+      if (!r?.kat || r.kat.kryfoXristi(k.id)) continue;   // ήδη κρυφό (από τον χρήστη): δεν το παίρνει ο κανόνας
       krypse.push(k);
       if (!kryfaMou.has(k.orofos)) kryfaMou.set(k.orofos, new Set());
       kryfaMou.get(k.orofos).add(k.id);

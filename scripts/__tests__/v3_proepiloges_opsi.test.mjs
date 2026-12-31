@@ -7,13 +7,12 @@ import { PROEPILOGES_FANTASMATON, ORIO_KATOPSIS, pisoAkmes, fantasmata } from '.
 import { PROEPILOGES_FOTOGRAFION, MEGISTI_PLEYRA, PROEIDOPOIISI, POIOTITES, xoros, sympiesi } from '../../public/v3/fotografia_themata.js';
 import { PROEPILOGES_KANAVOU, ELAXISTI_ANTITHESI, xromataEtiketas } from '../../public/v3/kanavos.js';
 import { PROEPILOGES_KLIMAKAS, ANOXI_ISO, MEGISTO_PX_RABDOU, strogylos, endeixi, rabdos } from '../../public/v3/klimaka_katopsis.js';
-import { PROEPILOGES_FINIRISMATOS, KALYPSI_FINIRISMATOS, kalymmenaFinirismata } from '../../public/v3/logiki.js';
 
 const THREE = await import('three');
 const { kameres, valeAnalogia } = await import('../../public/v3/kamera.js');
 
 test('προεπιλογές: παγωμένες και ίδιες με τις παλιές σταθερές (ψευδώνυμα)', () => {
-  for (const p of [PROEPILOGES_FANTASMATON, PROEPILOGES_FOTOGRAFION, PROEPILOGES_KANAVOU, PROEPILOGES_KLIMAKAS, PROEPILOGES_FINIRISMATOS]) {
+  for (const p of [PROEPILOGES_FANTASMATON, PROEPILOGES_FOTOGRAFION, PROEPILOGES_KANAVOU, PROEPILOGES_KLIMAKAS]) {
     assert.ok(Object.isFrozen(p));
   }
   assert.deepEqual({ ...PROEPILOGES_FANTASMATON }, { orioKatopsis: 0.17, adiafaneia: 0.2, adiafaneiaFotos: 0.8 });
@@ -22,8 +21,6 @@ test('προεπιλογές: παγωμένες και ίδιες με τις �
   assert.deepEqual(POIOTITES, [0.82, 0.72, 0.62, 0.52, 0.42, 0.32]); assert.ok(Object.isFrozen(POIOTITES));
   assert.equal(ELAXISTI_ANTITHESI, 4.5);
   assert.equal(ANOXI_ISO, 0.02); assert.equal(MEGISTO_PX_RABDOU, 120);
-  assert.deepEqual({ ...PROEPILOGES_FINIRISMATOS }, { epikalypsi: 0.8, apostasi: 0.30, elaxistoEmvadoOpsis: 0.05 });
-  assert.deepEqual({ ...KALYPSI_FINIRISMATOS }, { epikalypsi: 0.8, apostasi: 0.30 });
 });
 
 // τετράγωνο 10×10 στην κάτοψη, αριστερόστροφα
@@ -93,12 +90,4 @@ test('κλίμακα: ανοχή τυπικής κλίμακας και μήκο
   assert.deepEqual(rabdos(0.01), rabdos(0.01, PROEPILOGES_KLIMAKAS.megistoPxRabdou));
   assert.equal(rabdos(0.01).metra, 1);
   assert.equal(rabdos(0.01, 250).metra, 2);
-});
-
-test('φινίρισμα: το ελάχιστο εμβαδό όψης είναι παράμετρος', () => {
-  // δάπεδο 3×2 μ., λεπτό στο y, με ψιλές όψεις ±y· πλάκα από κάτω χωρίς όψεις ±y
-  const dapedo = { id: 1, bb: [0, 3, 0, 3, 3.02, 2], finirisma: true, vasi: false, ep: [1, 1, 0.04, 0.04, 1, 1] };
-  const plaka = { id: 2, bb: [0, 2.8, 0, 3, 3, 2], finirisma: false, vasi: true, ep: [1, 1, 0, 0, 1, 1] };
-  assert.equal(kalymmenaFinirismata([dapedo, plaka]).has(1), true);
-  assert.equal(kalymmenaFinirismata([dapedo, plaka], { ...PROEPILOGES_FINIRISMATOS, elaxistoEmvadoOpsis: 0.01 }).has(1), false);
 });

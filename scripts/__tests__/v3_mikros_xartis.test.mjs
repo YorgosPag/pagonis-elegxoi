@@ -206,6 +206,19 @@ test('εικόνα της κάτοψης: μόνο τα πλέγματα του 
   t.ak.abort();
 });
 
+test('όσο κινείται η εικόνα σε αργό μηχάνημα (κρυμμένα κουφώματα): ο χάρτης τα δείχνει, και μένουν κρυφά στο 3D', () => {
+  const t = neo(), koufoma = new THREE.Mesh(), keno = new THREE.Mesh();
+  Object.assign(koufoma, { name: 'κούφωμα', visible: false, userData: { elafry: true, keno: false } });
+  Object.assign(keno, { name: 'κρυμμένα από τον χρήστη', visible: false, userData: { elafry: true, keno: true } });
+  t.rec.group.add(koufoma, keno); t.rec.meshes.push(koufoma, keno);
+  t.api.anoixe(true); t.kare();
+  const r = t.renderer.kliseis.filter(k => k[0] === 'render').map(k => k[1]);
+  for (const x of r) assert.deepEqual(x.oratoi, ['όροφος', 'πλέγμα', 'κούφωμα']);
+  assert.equal(r.length, 2);
+  assert.deepEqual([koufoma.visible, keno.visible], [false, false]);
+  t.ak.abort();
+});
+
 test('ανά καρέ: ξανασχεδιάζει μόνο όταν κουνηθεί η κάμερα· η εικόνα μόνο όταν αλλάξει κάτι (όροφοι, ορατότητα, επιλογή, φόρτωση, θέμα)', () => {
   const t = neo();
   t.api.anoixe(true);

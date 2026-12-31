@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, u
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { KATHE_MS, KLEIDARIA_MS, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from '../sygxronismos_fakelou.mjs';
+import { KATHE_MS, KLEIDARIA_MS, META_KLEIDARIA_MS, diastimaMeta, metaKleidariaApoRythmiseis, mnimiArxeio, prepeiSygxronismos, sygxronise, xreiazetaiEpanekkinisi } from '../sygxronismos_fakelou.mjs';
 
 const ENV = {
   ...process.env, GIT_AUTHOR_NAME: 'Δοκιμή', GIT_AUTHOR_EMAIL: 'dokimi@example.invalid',
@@ -189,10 +189,38 @@ describe('συγχρονισμός φακέλου με το GitHub (sygxronismos
     assert.equal(prepeiSygxronismos([], tora - KATHE_MS, tora), true);
   });
 
+  test('κλειδαριά δύο γύρους στη σειρά: ξαναδοκιμάζει κάθε φορά στο μικρό διάστημα, και μόλις λυθεί ενημερώνει και γυρίζει στα 15\'', async () => {
+    mkdirSync(join(fakelos, '.katastasi'));
+    const kl = join(fakelos, '.katastasi', 'lock');
+    writeFileSync(kl, '');
+    neoStoGitHub();
+    let tora = 10 * KATHE_MS;
+    for (let i = 0; i < 2; i++) {
+      const d = diastimaMeta(await trexe());
+      assert.equal(d, META_KLEIDARIA_MS);
+      assert.equal(prepeiSygxronismos([], tora, tora + d - 1, d), false);
+      assert.equal(prepeiSygxronismos([], tora, tora += d, d), true);
+    }
+    rmSync(kl);
+    const s = await trexe();
+    assert.equal(s.apotelesma, 'enimerothike');
+    assert.equal(diastimaMeta(s), KATHE_MS);
+    for (const allo of [null, { apotelesma: 'enimeros' }, { apotelesma: 'empodio' }]) assert.equal(diastimaMeta(allo), KATHE_MS);
+  });
+
+  test('το μικρό διάστημα από τις ρυθμίσεις· παράλογες τιμές αγνοούνται', () => {
+    assert.equal(metaKleidariaApoRythmiseis({ sygxronismos_kleidaria_s: 90 }), 90_000);
+    assert.equal(diastimaMeta({ apotelesma: 'kleidaria' }, 90_000), 90_000);
+    for (const kako of [0, -1, 4, 901, 'x', null]) assert.equal(metaKleidariaApoRythmiseis({ sygxronismos_kleidaria_s: kako }), META_KLEIDARIA_MS, String(kako));
+    assert.equal(metaKleidariaApoRythmiseis(null), META_KLEIDARIA_MS);
+    assert.ok(META_KLEIDARIA_MS < 60_000, 'χωρά στον επόμενο γύρο του bot');
+  });
+
   test('ο βρόχος των εγκρίσεων χρησιμοποιεί τον συγχρονισμό (σύνδεση στο egkriseis_telegram.mjs)', () => {
     const kodikas = readFileSync(new URL('../egkriseis_telegram.mjs', import.meta.url), 'utf8');
     assert.match(kodikas, /\(\{ offset, apotelesmata \} = await gyros\(/);
-    assert.match(kodikas, /if \(prepeiSygxronismos\(apotelesmata, teleytaioSygx\)\) \{\s*teleytaioSygx = Date\.now\(\);\s*const s = await sygxronise\(fakelos\)/);
+    assert.match(kodikas, /if \(prepeiSygxronismos\(apotelesmata, teleytaioSygx, Date\.now\(\), diastimaSygx\)\) \{\s*teleytaioSygx = Date\.now\(\);\s*const s = await sygxronise\(fakelos\)/);
+    assert.match(kodikas, /diastimaSygx = diastimaMeta\(s, metaKleidariaApoRythmiseis\(rythmiseis\)\);/);
     assert.match(kodikas, /riza: RIZA/);
   });
 
