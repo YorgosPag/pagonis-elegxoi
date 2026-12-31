@@ -110,12 +110,14 @@ export async function anoixeMeletiSelida(canvas, r = {}) {
     const fortosi = fortosiMeMnimi(id => piges.pigi(id));
     const o = await vresOrofoAkinitou({ euretirio, fortosi, kwd, orofos: r.orofos });
     if (!o.ok) return o;
+    let domatia = [];   // έρχονται μετά το άνοιγμα· ο viewer τα διαβάζει όταν τα χρειαστεί («Μπες μέσα»)
     const a = await anoixeMeleti3d(canvas, {
       euretirio, fortosi, orofos: o.orofos, einaiTouAkinitou: einaiXorosTouAkinitou(kwd), xoroiFeats: o.xoroiFeats, epipeda: o.epipeda,
       perithorio: r.perithorio, orofi: r.orofi, xromata: r.xromata, dimiourgia: r.dimiourgia,
+      akinito: { kwd, domatia: () => domatia },
     });
     if (!a.ok) return a;
-    const domatia = await domatiaOrofou({ euretirio, fortosi, orofos: o.epipeda.map(e => e.orofos) });
+    domatia = await domatiaOrofou({ euretirio, fortosi, orofos: o.epipeda.map(e => e.orofos) });
     const epipeda = o.epipeda.map(e => ({ ...e, domatiaFeats: domatia.filter(f => String(f.f) === e.orofos) }));
     const domatiaFeats = epipeda.find(e => e.orofos === o.orofos)?.domatiaFeats ?? [];
     return { ...a, orofos: o.orofos, euretirio, xoroiFeats: o.xoroiFeats, epipeda, domatiaFeats };
