@@ -159,5 +159,5 @@ test('κώδικας: μόνο μέθοδοι DOM· ο φορτωτής κατα
   for (const k of [kel, epi]) assert.doesNotMatch(k, /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML\(/);
   assert.match(fort, /import \{ katagrapse, paroxos \} from '\.\/episkepseis\.js'/);
   assert.match(fort, /serverTimestamp/);
-  assert.ok(fort.indexOf('const E = xekina(') < fort.indexOf('episkepsi(db, xristis, E?.ekdosi?.v)'));
+  assert.ok(fort.indexOf('const E = await xekina(') < fort.indexOf('episkepsi(db, xristis, E?.ekdosi?.v)'));
 });

@@ -8,9 +8,13 @@
 // (όροφοι, κρυφά στοιχεία, τομές, ποιότητα), όχι όταν κινείται η κάμερα. Τα κρυφά στοιχεία και ό,τι κόβει μια τομή δεν ρίχνουν σκιά.
 // Προσαρμοστική ποιότητα: αρχική κατά συσκευή (μνήμη, κάρτα γραφικών) και αυτόματη πτώση όταν η κίνηση πέσει κάτω από 30 καρέ/″.
 import * as THREE from 'three';
+import { LOGISMIKO } from './grafika_logismikou.js';
 import { meKatastasi } from './ylika.js';
 import { xromaSxhmatikou } from './styl_provolis.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { adiafaneiaFyllou } from './fylla_yalopinaka.js';
+import { xromaSystimatos } from './xroma_systimatos.js';
+import { meYfi } from './yfes_ylikon.js';
 
 export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
 /** Αδιαφάνεια του τζαμιού στη ρεαλιστική, όταν δεν την ορίζει στυλ προβολής (για συμβατότητα: η τιμή ζει στο stathera_ylikou.js). */
@@ -22,7 +26,6 @@ const MAX_TOMES = 8;                                   // κουτί τομής 
 const ILIOS = new THREE.Vector3(-40, 80, 60).normalize();   // προεπιλογή: ίδια κατεύθυνση με τον ήλιο της σκιασμένης προβολής (pyrinas.js)
 // ΗΛΙΟΣ-3D: ο «Ήλιος» του viewer (ilios_ui.js, θέση από το ilios.js) την αλλάζει με το oriseIlio· χωρίς αυτόν, η προεπιλογή.
 export const ILIOS_PROEPILOGI = Object.freeze({ entasi: 2.2, periballon: 0.9 });
-const LOGISMIKO = /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i;
 
 /** Αρχική ποιότητα κατά συσκευή: απόδοση με λογισμικό ή ≤ 2 GB → χαμηλή · ≤ 4 GB → μεσαία · αλλιώς υψηλή. */
 export function arxikiPoiotita({ mnimi, gpu } = {}) {
@@ -105,7 +108,7 @@ export function realistiki(ctx) {
   const { renderer, scene } = ctx;
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-  const prosarmogi = prosarmogiPoiotitas(ctx.r.poiotita || arxikiPoiotita({ mnimi: globalThis.navigator?.deviceMemory, gpu }));
+  const prosarmogi = prosarmogiPoiotitas(ctx.r.poiotita || ctx.poiotita3d?.realistiki || arxikiPoiotita({ mnimi: globalThis.navigator?.deviceMemory, gpu }));
   const uTomes = { uTomes: { value: Array.from({ length: MAX_TOMES }, () => new THREE.Vector4()) }, uNTomes: { value: 0 } };
   const ylikaOrofon = new Map();   // rec → υλικό σκιάς
   let energi = false, periballon = null, ypografi = '', enimeroseisSkias = 0;
@@ -119,7 +122,9 @@ export function realistiki(ctx) {
   scene.add(ilios, ilios.target);
 
   /** Αδιαφάνεια του τζαμιού: του στυλ «Σχηματικό» (styl_provolis.js) ή η προεπιλογή. */
-  const adiafaneiaTzamiou = () => ctx.styl?.tzami.adiafaneia ?? ADIAFANEIA_TZAMIOU;
+  const adiafaneiaTzamiou = o => adiafaneiaFyllou(ctx.styl?.tzami.adiafaneia ?? ADIAFANEIA_TZAMIOU, o.userData.fylla);
+
+  const xromaYlikou = e => xromaSystimatos(e) || e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO;
 
   /** Υλικό PBR ενός πλέγματος, φτιαγμένο την πρώτη φορά που χρειάζεται. Χρώμα = υλικό του IFC· τζάμι = το χρώμα του θέματος. */
   function yliko(o) {
@@ -127,10 +132,11 @@ export function realistiki(ctx) {
     const vasi = o.userData.vasiko, e = vasi.userData, tzami = !!o.userData.tzami;
     const m = meKatastasi(new THREE.MeshStandardMaterial({
       flatShading: !o.userData.omalo, side: vasi.side, roughness: tzami ? 0.08 : 0.85, metalness: 0,
-      transparent: tzami, opacity: tzami ? adiafaneiaTzamiou() : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
-    }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: o.userData.finirisma ? ctx.emfanisi.lod : null });   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01)
+      transparent: tzami, opacity: tzami ? adiafaneiaTzamiou(o) : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
+    }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });
+    if (o.userData.yfi) meYfi(m, ctx.yfes.realistiki, { realistiki: true });
     m.userData = e;
-    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : (e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO));   // και ο ήλιος κρατά το στυλ
+    m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : xromaYlikou(e));   // και ο ήλιος κρατά το στυλ
     o.userData.realistiko = m;
     return m;
   }
@@ -208,15 +214,16 @@ export function realistiki(ctx) {
     for (const rec of ctx.FL.values()) for (const o of rec.meshes) {
       const m = o.userData.realistiko;
       if (!m) continue;
-      m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : (m.userData.yliko_rgb || m.userData.layer_rgb || XROMA_XORIS_YLIKO));
-      if (o.userData.tzami) m.opacity = adiafaneiaTzamiou();
+      m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : xromaYlikou(m.userData));
+      if (o.userData.tzami) m.opacity = adiafaneiaTzamiou(o);
     }
   }
 
   // αυτόματη πτώση ποιότητας: από τις μετρήσεις της κίνησης (apodosi.js)
   ctx.ev.on('apodosi', st => {
-    if (!energi) return;
-    const p = prosarmogi.metrisi(st, performance.now());
+    if (!energi || ctx.poiotita3d?.katigoria === 'pliris') return;
+    // χωρίς τα μεμονωμένα κολλήματα: η ποιότητα δεν ανεβαίνει ποτέ ξανά μόνη της, άρα δεν πρέπει να την κατεβάσουν (3D-ΕΛΑΦ-01)
+    const p = prosarmogi.metrisi({ ...st, fps: st.fps_xoris_kollima ?? st.fps }, performance.now());
     if (p) { valePoiotita(); ctx.ev.emit('poiotita', { poiotita: p, aytomata: true }); ctx.zitaSxediasi(); }
   });
 

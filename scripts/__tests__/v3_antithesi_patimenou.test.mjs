@@ -37,7 +37,7 @@ function apoCss(css, epilogeas, idiotita) {
   return soma.split(';').map(d => d.split(':')).find(([k]) => k.trim() === idiotita)?.[1].trim();
 }
 
-const APOM = pigi('parathyro_apomonosis.js');
+const APOM = pigi('parathyro_apomonosis.js'), FOS_AERAS = pigi('fos_aeras_3d.js');
 const ENERGO = { background: token('color', 'energo') };
 const NTYSIMATA = [
   { onoma: 'κλίμακα 3D, στο χαρτί', patimeno: ENDYMA_KOUMPIOU.patimeno, gyro: () => 'var(--paper)' },
@@ -45,6 +45,8 @@ const NTYSIMATA = [
   { onoma: 'κοινό κουμπί γραμμής εργαλείων', patimeno: ENERGO, gyro: () => token('color', 'grammi-fonto') },
   { onoma: 'παράθυρο απομόνωσης', patimeno: { background: apoCss(APOM, '.v3-apom-kef button[aria-pressed=true]', 'background') },
     gyro: () => apoCss(APOM, '.v3-apom-kef', 'background') },
+  { onoma: 'κατάσταση χώρων, φωτισμός και αερισμός', patimeno: { borderColor: apoCss(FOS_AERAS, '.fa-3d button.fa-g[aria-pressed="true"]', 'border-color') },
+    gyro: () => apoCss(FOS_AERAS, '.fa-3d', 'background') },
 ];
 
 test('το πατημένο ξεχωρίζει από το γύρω φόντο και στα δύο θέματα (WCAG 1.4.11)', () => {
@@ -75,5 +77,5 @@ test('κανένα module με δικό του χρώμα στο [aria-pressed=t
   const kanonas = /\[aria-pressed=["']?true["']?\]\{(.*)/g;
   const vrethikan = readdirSync(V3).filter(f => f.endsWith('.js'))
     .filter(f => [...pigi(f).matchAll(kanonas)].some(([, soma]) => /(^|;)(background|border|outline|box-shadow)/.test(soma)));
-  assert.deepEqual(vrethikan.sort(), ['parathyro_apomonosis.js', 'sxediasi.js']);
+  assert.deepEqual(vrethikan.sort(), ['fos_aeras_3d.js', 'parathyro_apomonosis.js', 'sxediasi.js']);
 });

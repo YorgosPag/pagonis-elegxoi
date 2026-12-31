@@ -123,26 +123,32 @@ function selida(egg, eikona, [W, H], pedia) {
 
 export function exagogiOpsis(ctx) {
   const { canvas, THREE, signal } = ctx, egg = canvas.ownerDocument, goneas = canvas.parentElement;
-  const onoma = katalixi => `opsi_3d_${new Date().toLocaleString('sv').slice(0, 16).replace(' ', '_').replace(':', '')}.${katalixi}`;
+  const meProxeiro = () => { const k = ctx.proxeiro?.api?.katastasi(); return !!k && !k.prin && !k.apetyxe; };   // ADR-0044: το λέει και το αρχείο
+  const onoma = katalixi => `opsi_3d_${meProxeiro() ? 'PROXEIRO_' : ''}${new Date().toLocaleString('sv').slice(0, 16).replace(' ', '_').replace(':', '')}.${katalixi}`;
 
+  /** Η εξαγωγή βγαίνει με όλες τις ακμές, όποια «Ποιότητα 3D» κι αν έχει η οθόνη. */
+  async function meOla(f) {
+    const telos = ctx.poiotita3d?.plirisGia();
+    try { await ctx.emfanisi?.akmesEtoimes?.(); return await f(); } finally { telos?.(); }
+  }
   /** → {onoma, bytes, platos, ypsos} */
-  async function png(klimaka = 1) {
+  const png = (klimaka = 1) => meOla(async () => {
     const bytes = bytesApoDataUrl(ctx.stigmiotypo('image/png', { klimaka })), ihdr = new DataView(bytes.buffer);
     return { onoma: onoma('png'), bytes, platos: ihdr.getUint32(16), ypsos: ihdr.getUint32(20) };
-  }
+  });
 
   /** → {onoma, bytes, pedia} */
-  async function pdf(megethos = 'A4') {
+  const pdf = (megethos = 'A4') => meOla(async () => {
     const diastaseis = SELIDES[megethos];
     if (!diastaseis) throw new TypeError(`άγνωστο μέγεθος σελίδας: ${megethos}`);
     const klimaka = Math.min(STIGMIOTYPO.megisti, Math.max(STIGMIOTYPO.elaxisti, (diastaseis[0] - STIGMIOTYPO.perithorioMm) * DPI / 25.4 / canvas.width));
     const eikona = egg.createElement('img');
     eikona.src = ctx.stigmiotypo('image/png', { klimaka });
-    // η κάμερα διαβάζεται μαζί με την εικόνα, πριν από κάθε await
+    // η κάμερα διαβάζεται μαζί με την εικόνα, πριν από κάθε άλλο await
     const cam = ctx.camera, prooptiki = !!cam.isPerspectiveCamera, kateythynsi = cam.getWorldDirection(new THREE.Vector3());
     const oratoYpsos = prooptiki ? 0 : (cam.top - cam.bottom) / cam.zoom;
     const fo = ctx.flo(ctx.orofos), pos = { one: 'μόνο', upto: 'ως και', all: 'όλοι οι όροφοι, τρέχων' }[ctx.leitourgia];
-    const koina = { titlos: ctx.r.titlos || egg.title || 'Μοντέλο κτιρίου', ypotitlos: `Όροφος: ${pos} ${fo?.onoma || ctx.orofos}` };
+    const koina = { titlos: `${meProxeiro() ? 'ΠΡΟΧΕΙΡΟ. ' : ''}${ctx.r.titlos || egg.title || 'Μοντέλο κτιρίου'}`, ypotitlos: `Όροφος: ${pos} ${fo?.onoma || ctx.orofos}` };
     const ekdosi = await apotypomaMontelou(ctx.idx.orofoi);
     await eikona.decode();
     const pediaGia = ypsosMm => pediaPinakidas({ ...koina, ekdosi, imerominia: new Date().toLocaleDateString('sv'), ...provoliKaiKlimaka({ prooptiki, kateythynsi, oratoYpsos, ypsosMm }) });
@@ -151,7 +157,7 @@ export function exagogiOpsis(ctx) {
     const { kamvas } = selida(egg, eikona, diastaseis, pedia);
     const jpeg = bytesApoDataUrl(kamvas.toDataURL('image/jpeg', POIOTITA_JPEG));
     return { onoma: onoma('pdf'), bytes: pdfMeEikona(jpeg, kamvas.width, kamvas.height, diastaseis), pedia };
-  }
+  });
 
   const api = { png, pdf };
   const grammi = goneas?.querySelector('.v3-grammi-epilogis');
@@ -188,7 +194,7 @@ export function exagogiOpsis(ctx) {
   }
 
   async function katevase(ftiaxe, typos) {
-    minyma.textContent = 'Ετοιμάζεται…';
+    minyma.textContent = 'Ετοιμάζω την εικόνα…';
     try {
       const { onoma: arxeio, bytes } = await ftiaxe();
       const url = URL.createObjectURL(new Blob([bytes], { type: typos })), a = egg.createElement('a');

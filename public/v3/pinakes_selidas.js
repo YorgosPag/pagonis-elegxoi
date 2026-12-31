@@ -7,22 +7,23 @@ import { esc, md, fmt } from './morfopoiisi.js';
 import { STN, chip } from './katastaseis.js';
 import { C, V, FO, items } from './epipeda_selidas.js';
 
-const keli = (x, j) => `<td>${j && typeof x === 'number' ? fmt(x) : esc(x)}</td>`;
-const kefalida = T => '<tr>' + T.cols.map(x => `<th>${esc(x)}</th>`).join('') + '</tr>';
+const arithmos = j => (j ? ' class="k-arithmos"' : '');
+const keli = (x, j) => `<td${arithmos(j)}>${j && typeof x === 'number' ? fmt(x) : esc(x)}</td>`;
+const kefalida = T => '<thead><tr>' + T.cols.map((x, j) => `<th${arithmos(j)}>${esc(x)}</th>`).join('') + '</tr></thead><tbody>';
 
 /** Ο πίνακας του ορόφου: {titlos} για το #fth και {html} για το #ftab. */
 export function pinakasOrofou(x) {
   const {E: e, st} = x, o = e.orofoi.find(y => y.f === st.f), T = FO(C(x), x).tab;
   const titlos = o ? o.name : 'Όροφος';
   if (!T) return {titlos, html: '<tr><td class="mut">Χωρίς στοιχεία</td></tr>'};
-  return {titlos, html: kefalida(T) + T.rows.map(r => '<tr>' + r.map(keli).join('') + '</tr>').join('')};
+  return {titlos, html: kefalida(T) + T.rows.map(r => '<tr>' + r.map(keli).join('') + '</tr>').join('') + '</tbody>'};
 }
 
 /** Ο δεύτερος πίνακας του ορόφου (π.χ. ανά διαμέρισμα): null όταν δεν υπάρχει (η κάρτα #t2card κρύβεται). */
 export function pinakas2(x) {
   const T = FO(C(x), x).tab2;
   if (!T) return null;
-  const html = kefalida(T) + T.rows.map((r, i) => `<tr${T.sel && T.sel[i] ? ` data-r="${i}" style="cursor:pointer"` : ''}${T.gr && T.gr[i] ? ` data-gr="${esc(T.gr[i])}"` : ''}>` + r.map(keli).join('') + '</tr>').join('');
+  const html = kefalida(T) + T.rows.map((r, i) => `<tr${T.sel && T.sel[i] ? ` data-r="${i}" style="cursor:pointer"` : ''}${T.gr && T.gr[i] ? ` data-gr="${esc(T.gr[i])}"` : ''}>` + r.map(keli).join('') + '</tr>').join('') + '</tbody>';
   return {T, titlos: T.t || '', eisagogi: T.intro || '', html};
 }
 

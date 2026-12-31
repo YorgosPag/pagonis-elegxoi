@@ -1,12 +1,13 @@
 // Κανόνες της βάσης για τα σχέδια άδειας (sxedia/$ergo): διαβάζουν μόνο τα μέλη του έργου, ο client δεν γράφει ποτέ.
-// Τρέχει μόνο στον Firebase emulator (όπως το kanones_themata.test.mjs):
+// Τρέχει στον Firebase emulator: στο CI μόνο του (emulator_vasis.mjs), αλλού με:
 //   firebase emulators:exec --only database --project demo-elegxoi "node --test scripts/__tests__/kanones_sxedia.test.mjs"
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { hostEmulator } from './emulator_vasis.mjs';
 
 const KANONES = readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8');
-const HOST = process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+const HOST = await hostEmulator();
 const NS = process.env.GCLOUD_PROJECT ? `${process.env.GCLOUD_PROJECT}-default-rtdb` : 'demo-elegxoi-default-rtdb';
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = (uid, email) => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: uid, user_id: uid, email, email_verified: true, iat: 1, exp: 9999999999, aud: 'demo-elegxoi', iss: 'https://securetoken.google.com/demo-elegxoi', firebase: { sign_in_provider: 'google.com' } })}.`;
@@ -40,5 +41,17 @@ test('emulator: κανόνες σχεδίων άδειας', { skip: !HOST && '�
     assert.equal((await kliisi('PUT', `${D}/index`, { sha: SHA, json: '{}' }, MELOS)).ok, false, 'μέλος δεν γράφει');
     assert.equal((await kliisi('PUT', `${D}/neo`, { sha: SHA, svg: '<svg/>' }, MELOS)).ok, false);
     assert.equal((await kliisi('DELETE', `${D}/katopsi-1`, undefined, MELOS)).ok, false, 'ούτε σβήνει');
+  });
+
+  await t.test('DWG των φύλλων (ADR-0033): τα διαβάζουν όσοι διαβάζουν τα σχέδια, κανείς άλλος, και δεν γράφει κανείς', async () => {
+    const W = `sxedia_dwg/${ERGO}`, stoixeia = { svg_sha: SHA, anatheorisi: 'P01', sha: SHA, bytes: 6 };
+    assert.equal((await kliisi('PUT', W, { stoixeia: { l1: stoixeia }, arxeia: { l1: { sha: SHA, dwg: 'QUMxMDMy' } } })).ok, true);
+    for (const k of ['stoixeia/l1', 'arxeia/l1']) {
+      assert.equal((await kliisi('GET', `${W}/${k}`, undefined, MELOS)).ok, true, k);
+      assert.equal((await kliisi('GET', `${W}/${k}`, undefined, XENOS)).ok, false, `όχι μέλος: ${k}`);
+      assert.equal((await kliisi('DELETE', `${W}/${k}`, undefined, MELOS)).ok, false, k);
+    }
+    assert.equal((await kliisi('GET', 'sxedia_dwg', undefined, MELOS)).ok, false, 'όχι όλη η λίστα');
+    assert.equal((await kliisi('PUT', `${W}/stoixeia/l2`, stoixeia, MELOS)).ok, false, 'μέλος δεν γράφει');
   });
 });

@@ -1,0 +1,64 @@
+/* leptomereies.css — ό,τι προσθέτει η σελίδα «Λεπτομέρειες» στο sxedia.css (λογική: leptomereies.js). Μόνο tokens του koino.css. */
+.lp-anazitisi{width:100%;min-height:max(32px,var(--stoxos-afis,0px));margin:var(--sp-3) 0 var(--sp-2)}
+.lp-filtra summary{display:inline-flex;align-items:center;list-style:none;cursor:pointer}
+.lp-filtra summary::-webkit-details-marker{display:none}
+.lp-filtra summary::before{content:"+";margin-right:var(--sp-1)}
+.lp-filtra[open] summary::before{content:"\2212"}
+.lp-omada-filtron{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+.lp-etiketa{flex-basis:100%;color:var(--mute);font-size:var(--fs-xs)}
+.lp-apotelesma{margin:var(--sp-2) 0;color:var(--mute)}
+.lp-simata{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--sp-1);padding:0 var(--sp-2)}
+#titlos .lp-simata{padding:0}
+.lp-sto3d{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.lp-leipoun summary{display:flex;align-items:center;min-height:max(32px,var(--stoxos-afis,0px));list-style:none;color:var(--mute);cursor:pointer}
+.lp-leipoun summary::-webkit-details-marker{display:none}
+.lp-leipoun summary::before{content:"+";flex:none;width:1.2em;font-weight:var(--fw-semibold);color:var(--ink)}
+.lp-leipoun[open] summary::before{content:"\2212"}
+.lp-leipoun summary:hover{color:var(--ink)}
+.lp-leipoun summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* «Ομάδες ανά» και τίτλος ομάδας: κουμπί μέσα στην επικεφαλίδα. Σε οθόνη με δύο στήλες μένει ορατός όσο κυλά η ομάδα του. */
+.lp-ana{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-2) 0;color:var(--mute);font-size:var(--fs-xs)}
+.lp-ana .k-pedio{flex:1;min-width:0}
+.sx-omada .lp-titlos{margin:var(--sp-3) 0 0}
+.lp-ypotitlos{margin:var(--sp-3) 0 var(--sp-1);padding:0 var(--sp-2);font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head)}
+.lp-anoigma{display:flex;align-items:baseline;width:100%;min-height:max(36px,var(--stoxos-afis,0px));padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--track);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.lp-anoigma::before{content:"+";flex:none;width:1.2em}
+.lp-anoigma[aria-expanded="true"]::before{content:"\2212"}
+.lp-anoigma:hover{background:var(--hover)}
+.lp-anoigma:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.lp-plithos{flex:none;white-space:pre;color:var(--mute);font-weight:var(--fw-regular)}
+.lp-titlos+div>ul>.sx-sxedio:first-child{border-top:0}
+@media (min-width:801px){
+  .lp-titlos{position:sticky;top:calc(-1*var(--sp-3));z-index:1}
+  #lista{scroll-padding-top:var(--touch)}
+}
+/* Πληροφορίες στο πέρασμα του δείκτη (ADR-0029): μικρό παράθυρο ανά γραμμή (leptomereies-plirofories.js), και όνομα στοιχείου πάνω στο
+   φύλλο (leptomereies-stoixeia.js). Το κουμπί «i» όπου υπάρχει οθόνη αφής, και δίπλα σε ποντίκι: αλλού αρκούν ο δείκτης και η εστίαση. */
+.lp-parathyro{position:fixed;z-index:40;width:min(300px,calc(100vw - 8px));max-height:calc(100dvh - var(--kelyfos-ypsos) - 8px);overflow:auto;padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:var(--fs-xs);line-height:1.4;box-shadow:var(--sk-3)}
+.lp-parathyro[hidden]{display:none}
+.lp-parathyro-titlos{display:flex;flex-direction:column;margin:0 0 var(--sp-2);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.lp-parathyro .lp-simata,.lp-parathyro .sx-stoixeia{padding:0}
+.lp-parathyro .sx-stoixeia{flex-direction:column;margin-top:var(--sp-2)}
+.lp-mikrografia{display:block;width:100%;margin-top:var(--sp-2);border:1px solid var(--line);background:var(--white)}
+.lp-info{display:none;position:relative;grid-area:1/2;min-width:var(--touch);border-radius:var(--r-pill);font-family:var(--font-head)}
+@media (hover:none),(any-pointer:coarse){.lp-info{display:inline-flex}}
+/* Φύλλα που πάνε μαζί (leptomereies-mazi.js): κάτω από το ανοιχτό, που αφήνει να φαίνεται η αρχή του επόμενου. Κυλά όλη η στήλη. */
+@media screen{
+  body[data-mazi] #provoli{overflow:auto;overscroll-behavior:contain}
+  body[data-mazi] #provoli>*{flex:none}
+  body[data-mazi] #skini{height:max(280px,calc(100dvh - var(--kelyfos-ypsos) - 240px))}
+}
+#mazi-lista{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-2);color:var(--mute);font-size:var(--fs-xs)}
+#mazi-lista[hidden]{display:none}
+#mazi{padding:var(--sp-3)}
+#mazi h2{margin:0 0 var(--sp-2);font:var(--fw-semibold) var(--fs-h2)/1.3 var(--font-head)}
+.lp-mazi-fyllo{display:flex;flex-direction:column;gap:var(--sp-2);margin:0 0 var(--sp-5)}
+.lp-mazi-fyllo h3{margin:0;font:var(--fw-semibold) var(--fs-body)/1.3 var(--font-head);overflow-wrap:anywhere}
+.lp-mazi-fyllo h3 a{color:var(--ink)}
+.lp-mazi-fyllo .lp-simata{padding:0}
+.lp-mazi-eikona{position:relative;display:grid;aspect-ratio:1.414;background:var(--white);box-shadow:var(--sk-2)}
+.lp-mazi-eikona img{display:block;width:100%;height:100%}
+.lp-mazi-fyllo a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.lp-mazi-minima{place-self:center;padding:var(--sp-4);color:var(--ink);background:var(--card)}
+#mazi[data-anepivevaioto] .lp-mazi-eikona::after{content:"Η κατάσταση δεν ελέγχθηκε, μη χτίσεις από αυτό το φύλλο";position:absolute;inset:auto 0;top:50%;transform:translateY(-50%);padding:var(--sp-4) var(--sp-3);background:var(--danger);color:var(--white);font:var(--fw-semibold) var(--fs-h2)/1.35 var(--font-head);text-align:center}
+@media print{#mazi,#mazi-lista,.lp-parathyro{display:none!important}}

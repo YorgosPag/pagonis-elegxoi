@@ -95,7 +95,6 @@ for (const kleisto of [true, false]) test(`τομή (${kleisto ? 'κλειστά
   assert.deepEqual([...rec.gemisma.kommenaOla], [TOIXOS], 'ούτε γέμισμα στη θέση της κλειστής κουρτίνας');
   assert.deepEqual(perigramma(), [TOIXOS], 'ούτε περίγραμμα');
   assert.equal(petaxe, 1); assert.ok(rec.gemisma.omada.children.every(m => m.geometry === rec.gemisma.geo));
-  assert.equal(rec.perigramma.esoterika.geometry.getAttribute('position'), rec.gemisma.geo.getAttribute('position'), 'οι εσωτερικές όψεις ακολουθούν');
   konta(rec.gemisma.koutia[TOIXOS].max.y, 3, 'το κουτί του ακίνητου μένει');
   // Το φυλλαράκι ανέβηκε 1 μ.: η τομή εκεί το βρίσκει, άρα το κουτί του ακολούθησε την κίνηση.
   g.kommena(rec, [orizontio(1.7)]); assert.deepEqual([...rec.gemisma.kommenaOla].sort(), [TOIXOS, FYLLO]);

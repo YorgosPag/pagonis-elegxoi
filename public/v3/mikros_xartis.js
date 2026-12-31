@@ -137,6 +137,9 @@ export function mikrosXartis(ctx) {
     const krymmena = [], dika = new Set(rec.meshes);
     for (const o of scene.children) if (o !== rec.group && o.visible) { o.visible = false; krymmena.push(o); }
     const gv = rec.group.visible; rec.group.visible = true;
+    // κουφώματα και κάγκελα που λείπουν μόνο όσο κινείται η εικόνα (apodosi.js): ο χάρτης μένει και μετά, άρα τα δείχνει
+    const elafria = rec.meshes.filter(o => !o.visible && o.userData?.elafry && !o.userData.keno);
+    for (const o of elafria) o.visible = true;
     rec.group.traverse(o => { if (o !== rec.group && o.visible && !dika.has(o) && (o.isMesh || o.isLine || o.isPoints || o.isSprite)) { o.visible = false; krymmena.push(o); } });
     const prin = { rt: renderer.getRenderTarget(), clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
       plana: renderer.clippingPlanes, auto: renderer.autoClear, override: scene.overrideMaterial };
@@ -155,7 +158,7 @@ export function mikrosXartis(ctx) {
     } finally {
       scene.overrideMaterial = prin.override; renderer.autoClear = prin.auto; renderer.clippingPlanes = prin.plana;
       renderer.setClearColor(prin.clear, prin.alpha); renderer.setRenderTarget(prin.rt);
-      rec.group.visible = gv; for (const o of krymmena) o.visible = true;
+      rec.group.visible = gv; for (const o of krymmena) o.visible = true; for (const o of elafria) o.visible = false;
     }
     return true;
   }

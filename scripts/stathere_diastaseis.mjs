@@ -28,17 +28,23 @@ const KEIMENO = 'όριο χαρακτήρων κειμένου';
 
 /** Θεμιτές τιμές: αρχείο + όνομα + τιμή, με τον λόγο. Άλλη τιμή ή νέο όνομα κοκκινίζει. */
 export const GNOSTES = [
+  { arxeio: 'public/leptomereies-simansi.js', onoma: 'ypsos', timi: '3.5', logos: PROVOLI },
+  { arxeio: 'public/leptomereies-simansi.js', onoma: 'PLATOS_GRAMMATOS', timi: '0.6', logos: PROVOLI },
+  { arxeio: 'public/leptomereies-simansi.js', onoma: 'platos', timi: '0.72', logos: PROVOLI },
   { arxeio: 'public/v3/akinito.js', onoma: 'elaxistoYpsos', timi: '1.0', logos: GENIKI },
   { arxeio: 'public/v3/epikalypseis.js', onoma: 'elaxistoPlatos', timi: '220', logos: PROVOLI },
+  { arxeio: 'public/v3/yfes_ylikon.js', onoma: 'mikosGrammis', timi: '0.15', logos: 'υφή υλικού στην οθόνη, όχι διάσταση στοιχείου' },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'YPSOS_PROEPILOGI', timi: '100', logos: 'ύψος εστίασης της κάμερας όταν το στοιχείο δεν δηλώνει ύψος' },
   { arxeio: 'public/v3/estiasi_evrimatos.js', onoma: 'ypsos', timi: '90', logos: 'ύψος της καρφίτσας πάνω από το σημείο' },
   { arxeio: 'public/v3/exagogi_opsis.js', onoma: 'platos', timi: '180', logos: PROVOLI },
+  { arxeio: 'public/v3/etiketes_ypsous.js', onoma: 'YPSOS_PX', timi: '20', logos: PROVOLI },
+  { arxeio: 'public/v3/fos_aeras.js', onoma: 'ANOXI_EMVADOU', timi: '0.01', logos: 'ανοχή σύγκρισης του εμβαδού ανάμεσα στις δύο μελέτες (m²)' },
   { arxeio: 'public/v3/fylla_kinitou.js', onoma: 'YPSOS_GRAMMIS_PX', timi: '53', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'ypsos', timi: '18', logos: PROVOLI },
   { arxeio: 'public/v3/kanavos.js', onoma: 'prosthetoPlatos', timi: '14', logos: PROVOLI },
   { arxeio: 'public/v3/karfitses.js', onoma: 'ypsosPanoApoStoixeia', timi: '0.3', logos: GENIKI },
+  { arxeio: 'public/v3/kleista_sterea.js', onoma: 'MEGISTO_PAXOS_KLEISIMATOS', timi: '0.5', logos: GENIKI },
   { arxeio: 'public/v3/klimaka_katopsis.js', onoma: 'ypsos', timi: '6', logos: PROVOLI },
-  { arxeio: 'public/v3/logiki.js', onoma: 'elaxistoEmvadoOpsis', timi: '0.05', logos: GENIKI },
   { arxeio: 'public/v3/mesa.js', onoma: 'ypsosMatiou', timi: '1.7', logos: GENIKI },
   { arxeio: 'public/v3/mesa.js', onoma: 'paxosToixou', timi: '0.6', logos: GENIKI },
   { arxeio: 'public/v3/metakinisi3d.js', onoma: 'MIKOS_BELOUS_PX', timi: '70', logos: PROVOLI },
@@ -50,13 +56,13 @@ export const GNOSTES = [
   { arxeio: 'public/v3/sygkrisi_meletis.js', onoma: 'ypsos', timi: '5', logos: 'ανοχή σύγκρισης (εκ.)' },
   { arxeio: 'public/v3/syzitisi.js', onoma: 'MEGISTO_MIKOS', timi: '4000', logos: KEIMENO },
   { arxeio: 'public/v3/tomes.js', onoma: 'YPSOS_YFIS', timi: '72', logos: PROVOLI },
-  { arxeio: 'public/v3/tomi_iso.js', onoma: 'PLATOS_AKMON', timi: '1', logos: PROVOLI },
-  { arxeio: 'public/v3/tomi_iso.js', onoma: 'PLATOS_PERIGRAMMATOS', timi: '3', logos: PROVOLI },
   { arxeio: 'public/v3/tomi_iso.js', onoma: 'ELAXISTO_PAXOS', timi: '0.005', logos: 'όριο φύλλου / όγκου στη γεωμετρία (μ.)' },
   { arxeio: 'public/v3/ylika.js', onoma: 'PLATOS_MAX', timi: '2048', logos: PROVOLI },
   { arxeio: 'scripts/eidopoiiseis_anevasmatos.mjs', onoma: 'MAX_MIKOS_ALLAGIS', timi: '120', logos: KEIMENO },
   { arxeio: 'scripts/eidopoiiseis_anevasmatos.mjs', onoma: 'MAX_MIKOS_AITIAS', timi: '400', logos: KEIMENO },
   { arxeio: 'scripts/katopsi_montelou.mjs', onoma: 'VATHOS', timi: '2', logos: 'βάθος αναζήτησης σε φακέλους' },
+  { arxeio: 'public/pinakas_sxedion.js', onoma: 'platos_eos', timi: '600', logos: 'πλάτος χαρτιού σε mm (ως Α1, ως πλατύτερο φύλλο): όριο ομάδας παχών γραμμής, όχι διάσταση κτιρίου (ADR-0037)' },
+  { arxeio: 'public/pinakas_sxedion.js', onoma: 'platos_eos', timi: '850', logos: 'πλάτος χαρτιού σε mm (ως Α1, ως πλατύτερο φύλλο): όριο ομάδας παχών γραμμής, όχι διάσταση κτιρίου (ADR-0037)' },
 ];
 
 /** Η γραμμή χωρίς σχόλιο (// ή γραμμή μπλοκ που αρχίζει με * )· το // μέσα σε διεύθυνση (https://) δεν είναι σχόλιο. */
