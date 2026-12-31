@@ -42,10 +42,11 @@ test('σελίδα προς συζήτηση: απομονωμένη, χωρίς
       await s.cdp('Page.navigate', { url: `${origin}/syzitisi.html${q}` });
       await s.perimene(`location.pathname === '/syzitisi.html' && location.search === ${JSON.stringify(q)} && (${synthiki})`, synthiki);
     };
-    // η σελίδα του πλαισίου απαντά μόνο αφού φορτωθεί: ξαναρωτά ως την απάντηση
+    // η σελίδα του πλαισίου απαντά μόνο αφού φορτωθεί, και το Chromium της δίνει το μέγεθός της λίγο μετά (ως τότε innerHeight 0):
+    // ξαναρωτά ως την απάντηση με μέγεθος. Πλαίσιο που δεν παίρνει ποτέ ύψος = καμία απάντηση = αποτυχία.
     const rota = () => s.trexe(`const f = document.querySelector('#selida iframe'); return new Promise(r => {
       const t = setInterval(() => f.contentWindow.postMessage(location.origin, '*'), 200);
-      addEventListener('message', e => { if (e.source !== f.contentWindow) return; clearInterval(t); r({ ...e.data, proeleysi: e.origin, sandbox: f.getAttribute('sandbox') }); }); });`);
+      addEventListener('message', e => { if (e.source !== f.contentWindow || !e.data.ypsos) return; clearInterval(t); r({ ...e.data, proeleysi: e.origin, sandbox: f.getAttribute('sandbox') }); }); });`);
     const mesa = `document.getElementById('eisodos')?.hidden && document.body.dataset.provoli === 'selida'`;
     const keno = `document.getElementById('eisodos')?.hidden && document.body.dataset.provoli === 'keno'`;
 

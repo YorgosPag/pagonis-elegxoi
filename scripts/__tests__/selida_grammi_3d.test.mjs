@@ -57,6 +57,16 @@ for (const platos of [1500, 390]) {
       await s.trexe(STISE);
       await s.perimene(`document.querySelector('${LAVI} .v3-eik') && document.querySelector('${eik('voitheia')} .v3-eik') && !document.querySelector('${eik('kinisi')}').hidden && !document.querySelector('${eik('xartis')}').hidden`, 'τα εικονίδια μπήκαν στη γραμμή');
       await s.trexe(`document.querySelector('#stage').scrollIntoView({ block: 'end' });`);
+      // πριν από την πρώτη χρήση φαίνεται και η οδηγία, όχι μαζί με ανοιχτό πλαίσιο· η πρώτη χρήση του μοντέλου τη διώχνει (#889)
+      const odigia = () => s.trexe(`${orato} const h = document.querySelector('#hint'), r = h.getBoundingClientRect(), g = document.querySelector('${GRAMMI}').getBoundingClientRect(), st = document.querySelector('#stage').getBoundingClientRect();
+        return [orato(h), r.bottom <= g.top + 0.5 && r.left >= st.left && r.right <= st.right];`);
+      assert.deepEqual(await odigia(), [true, true], 'η οδηγία φαίνεται ολόκληρη, πάνω από τη γραμμή');
+      await eikona('_odigia');
+      await s.klik(eik('opsi'));
+      assert.equal((await odigia())[0], false, 'ανοιχτό πλαίσιο: χωρίς οδηγία');
+      await s.klik(eik('opsi'));
+      assert.equal((await odigia())[0], true, 'κλειστό πλαίσιο, καμία χρήση ακόμη');
+      await s.klikSe(...await s.trexe(`const r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 3];`));
       const kleisto = await metra(s);
       assert.deepEqual([kleisto.seires, kleisto.alla, kleisto.anoixta, kleisto.tabs, kleisto.onomata, kleisto.eikonidia], [1, [], [], 1, 0, 0], `κλειστά: μόνο η γραμμή στο κάτω μισό ${JSON.stringify(kleisto)}`);
       assert.ok(kleisto.ypsos <= 48 && kleisto.vasi < 1.5 && kleisto.kentro < 1.5 && kleisto.plithos >= 9, JSON.stringify(kleisto));

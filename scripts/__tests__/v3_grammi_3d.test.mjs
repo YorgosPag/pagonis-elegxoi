@@ -19,7 +19,7 @@ test('βέλη, Home, End: κυκλικά μέσα στη γραμμή· τα ά
   assert.equal(epomeniThesi('ArrowRight', -1, 0), null);
 });
 
-test('η οδηγία ποντικιού δεν φαίνεται στο 3D και είναι στη βοήθεια «?»· τα μηνύματα φαίνονται', () => {
+test('η οδηγία χρήσης ξεχωρίζει από τα μηνύματα, και οι κινήσεις της είναι στη «Βοήθεια»', () => {
   assert.equal(einaiMinima('Σύρετε για περιστροφή · ροδέλα για ζουμ'), false);
   assert.equal(einaiMinima(''), false);
   assert.equal(einaiMinima('Το άνοιγμα δεν βρέθηκε στο 3D του IFC'), true);

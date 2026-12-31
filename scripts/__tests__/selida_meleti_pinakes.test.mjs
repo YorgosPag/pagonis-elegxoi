@@ -77,14 +77,22 @@ for (const platos of [1200, 390, 320]) {
   });
 }
 
-// Η οδηγία της σελίδας (#hint) δεν πιάνει χώρο στο 3D: οι κινήσεις είναι στη «Βοήθεια» της γραμμής εργαλείων· στην κάτοψη στη θέση της.
+// Η οδηγία της σελίδας (#hint) φαίνεται στο 3D ως την πρώτη χρήση (#889, selida_meleti_odigia)· με ανοιχτή «Βοήθεια» δίνει τη θέση της
+// στο πλαίσιο με τις ίδιες κινήσεις· στην κάτοψη στη θέση της.
 for (const platos of [1200, 390]) {
-  test(`3D μελέτης ${platos} px: η οδηγία χρήσης μόνο στη «Βοήθεια»· στην κάτοψη στην παλιά της θέση`, EPILOGES, async () => {
+  test(`3D μελέτης ${platos} px: η οδηγία χρήσης πάνω από τον καμβά, χωρίς κουμπί πάνω της, και στη «Βοήθεια»· στην κάτοψη στην παλιά της θέση`, EPILOGES, async () => {
     const s = await anoixeMeleti(platos);
     try {
       const orata = () => s.trexe(`return ['#hint', '.v3-grammi-voitheia'].map(q => !!document.querySelector(q)?.checkVisibility({ visibilityProperty: true }));`);
       await s.perimene(`document.querySelector('${GRAMMI} [data-ergaleio="voitheia"]')`, 'η γραμμή εργαλείων');
-      assert.deepEqual(await orata(), [false, false]);
+      assert.deepEqual(await orata(), [true, false]);
+      // η οδηγία αφήνει τα πατήματα στο μοντέλο (pointer-events: none)· για τη μέτρηση τα δέχεται, ώστε να φανεί αν κάτι τη σκεπάζει
+      const o = await s.trexe(`const h = document.querySelector('#hint'); h.scrollIntoView({ block: 'center' }); const r = h.getBoundingClientRect();
+        const simeia = [[.03, .5], [.5, .5], [.97, .5]].map(([x, y]) => [r.left + r.width * x, r.top + r.height * y]);
+        const katw = simeia.map(p => document.elementFromPoint(...p)?.localName);
+        h.style.setProperty('pointer-events', 'auto', 'important'); const panw = simeia.every(p => document.elementFromPoint(...p) === h); h.style.pointerEvents = '';
+        return { keimeno: h.textContent.slice(0, 22), panw, katw, mesa: !!h.closest('.v3-gonia-elegxon') };`);
+      assert.deepEqual(o, { keimeno: 'Σύρετε για περιστροφή ', panw: true, katw: ['canvas', 'canvas', 'canvas'], mesa: true });
       await s.klik(`${GRAMMI} [data-ergaleio="voitheia"]`);
       assert.deepEqual(await orata(), [false, true]);
       assert.match(await s.trexe(`return document.querySelector('.v3-grammi-voitheia').textContent;`), /Σύρσιμο.*Περιστροφή.*Ροδέλα/);
