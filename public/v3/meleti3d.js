@@ -6,14 +6,15 @@ import { apomonoseAkinito, PERITHORIO } from './akinito.js';
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{euretirio, fortosi, orofos, einaiTouAkinitou, xoroiFeats?, epipeda?, perithorio?, orofi?, dimiourgia?, xromata?}} r
+ * @param {{euretirio, fortosi, orofos, einaiTouAkinitou, xoroiFeats?, epipeda?, perithorio?, orofi?, dimiourgia?, xromata?, akinito?}} r
  *   xoroiFeats: οι χώροι (feats του GLB χώρων) του ορόφου, όταν το GLB του ορόφου δεν τους έχει (πραγματικό μοντέλο).
  *   epipeda: [{orofos, xoroiFeats}] όλων των ορόφων του ακινήτου, από κάτω προς τα πάνω· χωρίς αυτό, μόνο ο `orofos`.
+ *   akinito: {kwd, domatia: () => feats} το ακίνητο της σελίδας, για το κλικ στο «Μπες μέσα» (anthropaki_ui.js).
  * deixeEpipeda(orofos | null): μόνο ένα επίπεδο, ή όλα (null). Οι φορτωμένοι όροφοι δεν ξαναφορτώνονται.
  * @returns {Promise<{ok: true, v3, kouti, xoroi, diakoptis: (orofi:boolean)=>Promise<object>, deixeEpipeda: (orofos)=>Promise<object>} | {ok: false, minima: string}>}
  */
 export async function anoixeMeleti3d(canvas, r = {}) {
-  const { euretirio, fortosi, orofos, einaiTouAkinitou, xoroiFeats = null, epipeda = null, perithorio = PERITHORIO, xromata } = r;
+  const { euretirio, fortosi, orofos, einaiTouAkinitou, xoroiFeats = null, epipeda = null, perithorio = PERITHORIO, xromata, akinito = null } = r;
   if (typeof einaiTouAkinitou !== 'function') return { ok: false, minima: 'Λείπει το κριτήριο του ακινήτου.' };
   if (orofos == null || !(euretirio?.orofoi || []).some(o => String(o.id) === String(orofos))) {
     return { ok: false, minima: `Δεν υπάρχει όροφος ${orofos} στο ευρετήριο.` };
@@ -21,7 +22,7 @@ export async function anoixeMeleti3d(canvas, r = {}) {
   const dimiourgia = r.dimiourgia || (await import('./pyrinas.js')).dimiourgia;
   let v3;
   try {
-    v3 = dimiourgia(canvas, { euretirio, fortosi, xromata, orofos: String(orofos), leitourgia: 'one', tomiArxiki: 'orofos', synoda: [] /* μόνο το διαμέρισμα, χωρίς έδαφος (ΕΔΑΦ-01) */ });
+    v3 = dimiourgia(canvas, { euretirio, fortosi, xromata, akinito, orofos: String(orofos), leitourgia: 'one', tomiArxiki: 'orofos', synoda: [] /* μόνο το διαμέρισμα, χωρίς έδαφος (ΕΔΑΦ-01) */ });
   } catch (e) {
     return { ok: false, minima: `Το 3D δεν ξεκίνησε: ${e.message}` };
   }
