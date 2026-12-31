@@ -17,7 +17,7 @@ test('προεπιλογές: παγωμένες, ίδιες τιμές με π�
     assert.ok(Object.isFrozen(p));
   }
   assert.deepEqual({ ...PROEPILOGES_METRISIS_3D }, { diploMs: 500, klikPx: 5 });
-  assert.deepEqual({ ...PROEPILOGES_TOMON }, { elaxisto: 0.1 });
+  assert.deepEqual({ ...PROEPILOGES_TOMON }, { elaxisto: 0.1, perithorioDeixe: 0.1 });
   assert.deepEqual({ ...AF.PROEPILOGES_ANOIGMATOS }, { diarkeia: 480, kareMs: 1000 / 60, megistoBimaMs: 100 });
   assert.deepEqual({ ...SK.PROEPILOGES_SKIASTRON }, { diarkeia: 1500, kareMs: 1000 / 60, megistoBimaMs: 100 });
   assert.deepEqual({ ...MN.PROEPILOGES_MINIMATOS }, { xronos: 4000 });

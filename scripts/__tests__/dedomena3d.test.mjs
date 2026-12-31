@@ -45,6 +45,14 @@ test('script: sxedio ανεβάζει μόνο ό,τι άλλαξε και δι�
   assert.deepEqual(S.sxedio(t, { index: t.index, orofoi: t.orofoi }), { grapse: [], sviste: [] });
 }));
 
+test('script: μοντέλο και δεδομένα μόνο από το ίδιο IFC· αποτύπωμα που λείπει δεν μαντεύεται', () => {
+  const ix = sha256 => ({ pigi_ifc: { sha256 } }), A = 'a'.repeat(64), B = 'b'.repeat(64);
+  S.elegxosZeugous(ix(A), ix(A));
+  assert.throws(() => S.elegxosZeugous(ix(A), ix(B)), /από άλλο IFC \(aaaaaaaaaaaa και bbbbbbbbbbbb\)/);
+  assert.throws(() => S.elegxosZeugous(ix(null), ix(A)), /λείπει το pigi_ifc\.sha256 από montelo_3d_index\.json\./);
+  assert.throws(() => S.elegxosZeugous({ pigi: { sha256: A } }, {}), /από montelo_3d_index\.json και dedomena_3d_index\.json/);
+});
+
 // ΣΥΓ-09: προαιρετικό ids_apotelesma.json στον ίδιο φάκελο → /dedomena3d/<έργο>/ids
 const IDS = JSON.stringify({ ekdosi_sxhmatos: 1, synopsi: { katastasi: 'apotyxia' }, prodiagrafes: [], stoixeia: { a: { katastasi: 'apotyxia', elleipseis: [] } } });
 test('script: ids_apotelesma.json προαιρετικό· με sha256· λάθος σχήμα ή JSON = σφάλμα', () => {
@@ -70,7 +78,9 @@ test('script: sxedio για το ids — νέο ⇒ γράφεται, ίδιο �
 }));
 
 test('script: ορίσματα (--dokimi, --fakelos, env) και κανένα όριο πάνω από τους κανόνες', () => {
-  assert.deepEqual(S.orismata(['dokimi', '--fakelos=/x', '--dokimi'], {}), { ergo: 'dokimi', fakelos: '/x', dokimi: true });
+  assert.deepEqual(S.orismata(['dokimi', '--fakelos=/x', '--dokimi'], {}), { ergo: 'dokimi', fakelos: '/x', dokimi: true, epalithefsi: false });
+  assert.equal(S.orismata(['dokimi', '--elegxos'], {}).dokimi, true);
+  assert.equal(S.orismata(['dokimi', '--epalithefsi'], {}).epalithefsi, true);
   assert.equal(S.orismata(['dokimi'], { DEDOMENA3D_FAKELOS: '/y' }).fakelos, '/y');
   assert.throws(() => S.orismata(['dokimi', '--oxi'], {}), /Άγνωστη επιλογή/);
   assert.throws(() => S.orismata([], {}), /όνομα έργου/);

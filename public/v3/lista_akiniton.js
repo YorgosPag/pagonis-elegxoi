@@ -6,9 +6,11 @@
 // αλλιώς το πρώτο τμήμα του κωδικού IFC («K-QQ-1.01» → «K»). Καμία χειροποίητη λίστα, καμία αντιστοίχιση με θέση.
 // Καθαρή λογική, χωρίς DOM και χωρίς καθολικά της σελίδας: δοκιμάζεται στο node.
 import { KODIKOS_AKINITOU } from './kodikos_akinitou.js';
+import { idioKtirio, kanonikopoiisi } from './idio_ktirio.js';
 import { featuresGlb, seBytes, sha256hex } from './bytes_glb.js';
 import { einaiIfcSpace } from './mesa.js';
 import { KLEIDI_XORON } from './xoroi3d.js';
+import { PARAM_EPIPEDO, PARAM_KARTELA } from './epipeda_meletis.js';
 
 const kodikos = k => (k == null ? '' : String(k).trim());
 const SYGKRISI = new Intl.Collator('el', { numeric: true, sensitivity: 'base' });
@@ -26,6 +28,9 @@ export function ktirioXorou(f) {
   const kod = kodikos(f?.kod);
   return kod.includes('-') ? kod.slice(0, kod.indexOf('-')) : '';
 }
+
+/** Το κτίριο ενός ακινήτου: από τον χώρο του στο IFC (ktirioXorou), αλλιώς από τον κωδικό του. '' όταν δεν προκύπτει. */
+export const ktirioAkinitou = (xoros, kwd) => ktirioXorou(xoros) || ktirioXorou({ kod: kwd });
 
 /** Είναι ο χώρος το ίδιο το ακίνητο; IfcSpace με κωδικό, ίσο με τη ζώνη του. */
 export const einaiXorosAkinitou = f => einaiIfcSpace(f) && kodikos(f?.kod) !== '' && kodikos(f?.zoni) === kodikos(f?.kod);
@@ -70,7 +75,7 @@ export function akinitaApoXorous(features, euretirio = null) {
     const orofoi = [...new Set(xoroi.map(f => kodikos(f.f)))].sort(sygkrineOrofous);
     const proto = ekprosopoi[0];
     ap.push({
-      kwd, onoma: idios.length ? kodikos(proto.n) : '', ktirio: ktirioXorou(proto) || ktirioXorou({ kod: kwd }),
+      kwd, onoma: idios.length ? kodikos(proto.n) : '', ktirio: ktirioAkinitou(proto, kwd),
       orofos: orofoi[0], etiketaOrofou: etiketaOrofou(orofosTou(orofoi[0]), orofoi[0]), orofoi,
     });
   }
@@ -90,11 +95,7 @@ export function omadopoiisi(lista) {
   return ktiria;
 }
 
-// Αναζήτηση χωρίς τόνους και πεζά/κεφαλαία, και με τα ελληνικά γράμματα που μοιάζουν με λατινικά ίσα με αυτά: ο κωδικός
-// IFC είναι λατινικός («K-QQ-1.01»), η περιγραφή συχνά ελληνική («Διαμέρισμα Κ1.1»)· ο χρήστης γράφει με όποιο πληκτρολόγιο έχει.
-const OMOIA = { α: 'a', β: 'b', ε: 'e', ζ: 'z', η: 'h', ι: 'i', κ: 'k', μ: 'm', ν: 'n', ο: 'o', ρ: 'p', τ: 't', υ: 'y', χ: 'x', ς: 's', σ: 's' };
-export const kanonikopoiisi = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  .replace(/[αβεζηικμνορτυχςσ]/g, c => OMOIA[c]).replace(/\s+/g, ' ').trim();
+export { idioKtirio, kanonikopoiisi };
 
 /** Τα ακίνητα που ταιριάζουν με όλες τις λέξεις του ερωτήματος (κωδικός, περιγραφή, κτίριο, όροφος). */
 export function anazitisi(lista, erotima) {
@@ -107,8 +108,6 @@ export function anazitisi(lista, erotima) {
   });
 }
 
-/** Ίδιο κτίριο, με ανοχή στα ελληνικά/λατινικά γράμματα («Α» του σκαριφήματος = «A» του κωδικού IFC). */
-export const idioKtirio = (x, y) => kanonikopoiisi(x) === kanonikopoiisi(y);
 
 /** Ο κωδικός του προηγούμενου (vima = -1) ή του επόμενου (+1) ακινήτου· null στα άκρα ή αν ο κωδικός δεν είναι στη λίστα. */
 export function geitonas(lista, kwd, vima) {
@@ -121,9 +120,10 @@ export function geitonas(lista, kwd, vima) {
 /** Ο κωδικός ακινήτου της διεύθυνσης (?akinito=). */
 export const kwdApoDiefthynsi = href => kodikos(new URL(String(href)).searchParams.get('akinito'));
 
-/** Η διεύθυνση της σελίδας για άλλο ακίνητο: αλλάζει μόνο το ?akinito= (το ?ergo= και τα υπόλοιπα μένουν). */
+/** Η διεύθυνση της σελίδας για άλλο ακίνητο: αλλάζει το ?akinito= και φεύγουν επίπεδο και καρτέλα του προηγούμενου (ADR-0023)· τα υπόλοιπα μένουν. */
 export function diefthynsiAkinitou(href, kwd) {
   const u = new URL(String(href));
+  if (u.searchParams.get('akinito') !== kodikos(kwd)) for (const p of [PARAM_EPIPEDO, PARAM_KARTELA]) u.searchParams.delete(p);
   u.searchParams.set('akinito', kodikos(kwd));
   return u.href;
 }

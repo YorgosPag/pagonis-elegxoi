@@ -25,7 +25,10 @@ export const INFO_MS = 400;      // ακινησία πριν από την ετ
 export const PIESI_MS = 500;     // παρατεταμένο άγγιγμα
 const PIESI_PX = 8;              // πιο πολύ = σύρσιμο, όχι παρατεταμένο άγγιγμα
 /** Χρόνοι και κατώφλι αφής (ADR-01 σημ. 5): αλλάζουν ανά σελίδα με ctx.parametroi· οι σταθερές πάνω = ψευδώνυμα. */
-export const PROEPILOGES_PERASMATOS = Object.freeze({ infoMs: INFO_MS, piesiMs: PIESI_MS, piesiPx: PIESI_PX });
+export const PROEPILOGES_PERASMATOS = Object.freeze({
+  infoMs: INFO_MS, piesiMs: PIESI_MS, piesiPx: PIESI_PX,
+  perasmaElafriasMs: 250,   // «Ποιότητα 3D: Ελαφριά»: το φώτισμα ξανασχεδιάζει όλο το καρέ, άρα περιμένει να σταθεί το ποντίκι. Χωρίς εξωτερική πηγή
+});
 
 /** ΕΠΙΛ-03: «K1.1 · Tab: επόμενο (1/2)»· σύνολο / μέρος πολλών στοιχείων: «Σύνολο ΣΚ-01 (6)» / «Μέρος ΚΓ-02 (3)». */
 export function keimenoYpopsifiou(h, feats, i, n) {
@@ -57,7 +60,7 @@ export function perasma(ctx) {
   const yInfo = egg && goneas ? ypodeixi(egg, { goneas, klaseis: 'v3-perasma-info' }) : null;
   const info = yInfo?.stoixeio || null;
 
-  const rec = id => ctx.FL.get(String(id));
+  const rec = id => ctx.FL.get(String(id)) ?? ctx.xena?.get(String(id));   // ΜΕΛ-ΕΠΙΛ-02: και οι στρώσεις της μελέτης
   function anapse(k, nai) { if (k) for (const id of k.ids || [k.id]) rec(k.orofos)?.kat?.set(id, KANALI.perasma, nai && (k.entasi ?? true)); }
 
   function deixe() {
@@ -88,7 +91,7 @@ export function perasma(ctx) {
     if (!info || !h || !thesi || ctx.ploigisi?.kineitai || h.k === aporrifthike || (!info.hidden && infoK === h.k)) return;
     // κάτω δεξιά από τον δείκτη (δεν τον καλύπτει), κάτω από την ένδειξη «2 από 4» όταν φαίνεται· μέσα στο παράθυρο
     const kato = etiketa && !etiketa.hidden ? etiketa.getBoundingClientRect().height + 22 : 18;
-    yInfo.deixe(keimenoPerasmatos(rec(h.orofos)?.feats[h.id], ctx.flo?.(h.orofos)?.onoma || h.orofos), thesi.x, thesi.y, { dy: kato });
+    yInfo.deixe(keimenoPerasmatos(rec(h.orofos)?.feats[h.id], ctx.flo?.(h.orofos)?.onoma || rec(h.orofos)?.onoma || h.orofos), thesi.x, thesi.y, { dy: kato });
     infoK = h.k;
   }
   /** Ο δείκτης πάνω στην ετικέτα (WCAG 1.4.13, «hoverable»): μένει ό,τι δείχνει. */
@@ -109,7 +112,7 @@ export function perasma(ctx) {
     xronos = null;
     if (!thesi || ctx.ploigisi?.kineitai) return;
     teleytaia = performance.now();
-    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y)), ana = monadika(xt.map(h => h.k)).map(k => xt.find(h => h.k === k));
+    const xt = ctx.aktina(ctx.ndc(thesi.x, thesi.y), null, null, { xena: true }), ana = monadika(xt.map(h => h.k)).map(k => xt.find(h => h.k === k));
     // ΕΠΙΚ-ΜΕΛ-02: ένα στοιχείο μία φορά, κατά GlobalId (ίδιο στοιχείο σε δύο ορόφους της προβολής), όχι μόνο κατά όροφο#id
     const hits = monadikaXtypimata(ana, h => ({ gid: rec(h.orofos)?.feats?.[h.id]?.gid, id: h.k })).monadika;
     const nea = typeof ctx.epilogi?.ypopsifioi === 'function' ? ctx.epilogi.ypopsifioi(hits) : hits;   // ΕΠΙΛ-03
@@ -126,7 +129,8 @@ export function perasma(ctx) {
     if (e.pointerType !== 'mouse' || e.buttons) { if (lista.length || infoXronos != null) svise(); thesi = null; return; }
     if (panoStoInfo(e)) return;
     thesi = { x: e.clientX, y: e.clientY };
-    if (xronos == null) xronos = setTimeout(aktina, anamoniAktinas(performance.now(), teleytaia));
+    if (ctx.poiotita3d?.katigoria === 'elafria') { clearTimeout(xronos); xronos = setTimeout(aktina, P.perasmaElafriasMs); }
+    else if (xronos == null) xronos = setTimeout(aktina, anamoniAktinas(performance.now(), teleytaia));
     anameneInfo();
   }, { signal });
   canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { thesi = null; svise(); } }, { signal });

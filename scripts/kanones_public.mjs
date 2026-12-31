@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const MONTELO_RE = /(^|\/)montelo_|\.(glb|gltf|bin)$/i;
+export const MONTELO_RE = /(^|\/)montelo_|(^|\/)(fotismos|aerismos|ylika_[^/]*|xromata_opseon)\.json$|\.(glb|gltf|bin)$/i;   // και οι μελέτες χώρων του μοντέλου (ΦΩΣ-ΑΕΡΑΣ-01)
 
 /** Όλα τα αρχεία ενός φακέλου (και τα κρυφά), με σχετική διαδρομή και /. */
 export function olaTaArxeia(f, pro = '') {

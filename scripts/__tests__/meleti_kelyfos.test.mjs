@@ -59,7 +59,7 @@ test('η σελίδα μελέτης ανοίγει τον v3 με στυλ «Σ
 test('ένας κώδικας στρώσεων για τον v3 και για το παλιό σχηματικό (όχι αντίγραφο)', () => {
   const html = ana('public/meleti.html');
   assert.equal(html.split('const stroseisMeletis=(T,IN,PL,G3,ktirio,opt={})=>{').length - 1, 1);
-  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null,{xorisFylla:true})'), 'στον v3: χωρίς κτίριο από το αντίγραφο και χωρίς εικονικά φύλλα');
+  assert.ok(html.includes('stroseisMeletis(T,IN,[],{},null,{xorisFylla:true,d})'), 'στον v3: χωρίς κτίριο από το αντίγραφο και χωρίς εικονικά φύλλα');
   assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,null)'), 'στο εφεδρικό σχηματικό: επίσης χωρίς κτίριο');
   assert.equal(html.split('CURK=FKEY(f)').length - 1, 1, 'τα έπιπλα του 3D χτίζονται σε ένα μόνο σημείο');
 });
@@ -87,7 +87,7 @@ test('Τομή στο ύψος, Όψη τοίχου, Ήλιος / Νύχτα, Ά
 
 test('ο τονισμός της όψης τοίχου χτίζεται με το three της σκηνής του (όχι δύο three.js σε μία σκηνή) και με φρουρό', () => {
   const html = ana('public/meleti.html');
-  assert.ok(html.includes('T3=T;ROOT3=stroseis3(T)'), 'κρατά το three του v3');
+  assert.ok(html.includes('T3=T;ROOT3=rizaStroseon(T)'), 'κρατά το three του v3');
   assert.ok(html.includes('const HLWT=()=>naiV3()?T3:THREE'), 'v3 → T3, παλιό σχηματικό → THREE του CDN');
   assert.ok(/new TT\.BoxGeometry\(W,H3\(r\),1\)/.test(html) && !/new THREE\.BoxGeometry\(W,H3/.test(html), 'το HLW με το TT');
   assert.ok(html.includes('if(TT&&P3){'), 'χωρίς σκηνή ή three: καμία προσθήκη (όχι TypeError)');
@@ -120,7 +120,7 @@ test('τα εικονικά φύλλα ανοιγμάτων της μελέτη�
   assert.ok(html.includes('stroseisMeletis(T,SC,[PLANE],G3,'), 'το παλιό σχηματικό δεν περνά την επιλογή: κρατά τα φύλλα του');
 });
 
-// Η επιλογή στοιχείων των στρώσεων ζει στο epilogi_stroseon.js, όχι στο κέλυφος.
+// Η επιλογή στοιχείων των στρώσεων είναι η κοινή επιλογή του v3 (eggrafi_stroseon.js), όχι στο κέλυφος.
 test('το κλικ σε στοιχείο των στρώσεων περνά από το κοινό module του v3 (όχι δικός ακροατής στο κέλυφος)', () => {
   const html = ana('public/meleti.html');
   assert.ok(!html.includes('pickStroseis'), 'ο δικός του ακροατής του κελύφους έφυγε');

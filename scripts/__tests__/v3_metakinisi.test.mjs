@@ -16,7 +16,7 @@ import { egkyroThema3d, themaEntolis, arxeiaThematos } from '../../public/v3/the
 import { TYPOI, TYPOI_XEIROKINITON, extensionsXml } from '../../public/v3/themata.js';
 import { metakinisiUI, KEIMENA_METAKINISIS } from '../../public/v3/metakinisi_ui.js';
 
-const G1 = '2O2Fr$t4X7Zf8NOew3FLOH', G2 = '0K7w_3XnL1qB9sZ2yV4mTa';
+const G1 = '2aBcDeFgHiJkLmNoPq$T_3', G2 = '0aBcDeFgHiJkLmNoPq_RsT';
 const GUID = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b', GOPSI = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const opsi = () => ({
@@ -207,7 +207,7 @@ test('θέμα BCF «Μετακίνηση»: στοιχείο (Components IfcGui
   assert.deepEqual(t.entoli.metatopisi, { dx: 0.1, dy: 0, dz: 0 });
   const arxeia = arxeiaThematos(t);
   assert.match(arxeia.find(a => a.onoma.endsWith('markup.bcf')).keimeno, /TopicType="Μετακίνηση" TopicStatus="Ανοιχτό"/);
-  assert.match(arxeia.find(a => a.onoma.endsWith('.bcfv')).keimeno, /<Component IfcGuid="2O2Fr\$t4X7Zf8NOew3FLOH"\/>/);
+  assert.match(arxeia.find(a => a.onoma.endsWith('.bcfv')).keimeno, /<Component IfcGuid="2aBcDeFgHiJkLmNoPq\$T_3"\/>/);
   assert.ok(arxeia.some(a => a.onoma.endsWith('.bcfv') && /CameraViewPoint|OrthogonalCamera/.test(a.keimeno)), 'κάμερα στην όψη');
   const piso = egkyroThema3d(JSON.parse(JSON.stringify(t)));
   assert.deepEqual(piso.entoli, t.entoli, 'η μετατόπιση μένει μετά τη βάση');

@@ -17,24 +17,25 @@ const xorisSxolia = k => k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\
 
 /** Κατάλογος {module: λόγος}. Ο λόγος αρχίζει με μία από τις κατηγορίες της KATIGORIES. */
 const GEOMETRIA = Object.freeze({
+  'proxeiro_simeia.js': 'IFC: το σημείο της αλλαγής ενός στοιχείου, από τα τρίγωνα του πακέτου αλλαγών',
   'emfanisi.js': 'IFC: ακμές των πλεγμάτων του GLB',
   'fantasmata.js': 'IFC: ακμές των ορόφων από πάνω, από το GLB τους',
   'gemisma.js': 'IFC: γέμισμα της τομής των πλεγμάτων του GLB',
   'perigramma_tomis.js': 'IFC: περίγραμμα της τομής των πλεγμάτων του GLB',
-  'koufomata3d.js': 'IFC: λεπτομερή κουφώματα από GLB, σπασμένα ανά στοιχείο',
   'ylika.js': 'IFC: τα τρίγωνα του GLB χωρισμένα ανά υλικό',
   'parathyro_apomonosis.js': 'IFC: αντίγραφο της επιλογής από τα πλέγματα του GLB',
   'rolo_parametriko.js': 'IFC: φυλλαράκια από τις παραμέτρους του Pset του ρολού',
   'kanavos.js': 'IFC: κάναβος και ετικέτες από την εξαγωγή του IfcGrid',
+  'fos_aeras_3d.js': 'IFC: περίγραμμα του επιλεγμένου χώρου από τα πλέγματα των IfcSpace του GLB',
   'metakinisi3d.js': 'βοηθητικό: φάντασμα του επιλεγμένου στοιχείου και βέλη μετακίνησης',
   'axones.js': 'βοηθητικό: σύμβολο των αξόνων X / Y / Z στη γωνία',
   'kyvos.js': 'βοηθητικό: κύβος προσανατολισμού και πυξίδα',
   'ploigisi.js': 'βοηθητικό: κουκκίδα στο σημείο περιστροφής',
   'realistiki.js': 'βοηθητικό: ουρανός και δίσκος του ήλιου',
   'tomes.js': 'βοηθητικό: λαβές της τομής',
+  'stoxos3d.js': 'βοηθητικό: περίγραμμα γύρω από τη θέση που ζήτησε ένας σύνδεσμος',
   'estiasi_evrimatos.js': 'στρώση: τονισμός των στοιχείων ενός ευρήματος της μελέτης',
   'zones_ui.js': 'στρώση: περίγραμμα των ζωνών που συγκρούονται',
-  'epilogi_stroseon.js': 'στρώση: μόνο περίγραμμα τονισμού πάνω σε έπιπλο που υπάρχει, όχι νέα γεωμετρία μελέτης',
   'fantasma_meletis.js': 'στρώση: μόνο περίγραμμα τονισμού πάνω σε στοιχείο που υπάρχει, όχι νέα γεωμετρία μελέτης',
 });
 const KATIGORIES = ['IFC', 'βοηθητικό', 'στρώση'];
@@ -46,7 +47,7 @@ const KTIRIO = /(?:\.|\[['"])(?:walls3d|walls|beams|etics|lintels|parapets|balc)
 /** Κλήσεις που φτιάχνουν σχήμα 3D μέσα στη σελίδα: το three και οι βοηθοί prism / box3 / box. */
 const SXIMA_SELIDAS = /\bnew\s+(?:T|TT|THREE)\.\w*Geometry\b|\b(?:prism|box3|box)\(/;
 /** Πεδία της μελέτης που γίνονται στρώσεις πάνω στο μοντέλο (ADR-0010: έπιπλα, Η/Μ, ζώνες). Τα φύλλα των anoigmata μόνο χωρίς v3. */
-const PEDIA_STROSEON = ['anoigmata', 'diadromh', 'epipla', 'koufwmata', 'metopes', 'rooms', 'themata', 'zwnes'];
+const PEDIA_STROSEON = ['anoigmata', 'diadromh', 'epipla', 'koufwmata', 'metopes', 'rooms', 'symvola', 'themata', 'zwnes'];
 /** Αόρατοι όγκοι σκιάς του εφεδρικού σχηματικού (χωρίς v3)· φεύγουν μαζί του (ΜΕΛ-ΜΙΑ-ΠΗΓΗ). */
 const SKIES = 'ensureCasters';
 

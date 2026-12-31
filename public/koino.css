@@ -109,7 +109,7 @@
   --fs-pykn:var(--fs-sm)
 }
 
-/* Έντονο κείμενο = semibold (ADR-0018 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
+/* Έντονο κείμενο = semibold (ADR-0021 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
    modules που βγάζουν <b> (v3/morfopoiisi.js, v3/pinakes_selidas.js)· οι κανόνες των σελίδων με κλάση και στοιχείο υπερισχύουν. */
 .k-entono{font-weight:var(--fw-semibold)}
 
@@ -181,19 +181,43 @@
 .k-pop-melos-k .k-pop-onoma{font-size:var(--fs-sm)}
 .k-pop-rolos{color:var(--mute)}
 .k-pop-melos-k a{color:inherit;overflow-wrap:anywhere}
-.k-pop-eide{color:var(--mute)}
+.k-pop-eide,.k-pop-xronos{color:var(--mute)}
 .k-pop-eide--nai{color:var(--ok-text)}
 /* ΠΑΡΟΥΣΙΑ-01: «συνδεδεμένος τώρα», πράσινη τελεία (--dot-ok, ίδια σε φωτεινό και σκοτεινό θέμα) με δαχτυλίδι στο χρώμα της κάρτας */
 .k-pop-parousia{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:var(--dot-ok);box-shadow:0 0 0 2px var(--card);vertical-align:middle}
 .k-pop-parousia[hidden]{display:none}
 .k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
-@media (max-width:720px){.k-kelyfos-ekdosi{display:none}}
-@media (max-width:480px){
-  .k-kelyfos{gap:var(--sp-2);padding:0 var(--sp-2)}
-  .k-kelyfos-onoma{display:none}
-  .k-kelyfos-logo{height:28px}
-  .k-kartela{padding:0 var(--sp-2)}
+/* στενή οθόνη: η μία λέξη της ετικέτας (data-syntomo)· το πλήρες όνομα μένει στο aria-label */
+@media (max-width:760px){.k-kelyfos-ekdosi{display:none}}
+@media (max-width:1440px){
+  .k-kartela[data-syntomo]{font-size:0}
+  .k-kartela[data-syntomo]::after{content:attr(data-syntomo);font-size:var(--fs-sm)}
+  /* η «Έκδοση εφαρμογής» της σελίδας ελέγχων σε τρεις μικρές σειρές: ο αριθμός μένει ορατός και ο λογαριασμός δεν κόβεται */
+  .k-kelyfos>.k-kelyfos-deksia>.ver{width:min-content;padding:0 var(--sp-1);line-height:1.1}
+  .k-kelyfos>.k-kelyfos-deksia>.ver b{font-size:var(--fs-xs)}
+  .k-kelyfos>.k-kelyfos-deksia>.ver small{display:none}
 }
+/* με επτά καρτέλες το λογότυπο χωρά δίπλα τους από τα 1130 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
+@media (max-width:1130px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
+/* κινητό: και οι επτά καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px (≥ 36 ως τα 360 px)· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
+@media (max-width:1010px){
+  .k-kelyfos{padding:0 var(--sp-1)}
+  .k-kelyfos,.k-kelyfos-deksia{gap:var(--sp-1)}
+  .k-kelyfos-pdf,.k-kelyfos-omada{padding-inline:var(--sp-1)}
+  .k-kelyfos>.k-kelyfos-deksia>.ver{padding:0 2px}
+  .k-kelyfos>.k-kelyfos-deksia>.ver b{letter-spacing:0}
+  .k-karteles{gap:0}
+  .k-kartela{justify-content:center;min-width:44px;box-sizing:border-box;padding:0 2px;font-size:var(--fs-xs)}
+  .k-kartela[data-syntomo]{width:min-content;white-space:normal;hyphens:manual;text-align:center;line-height:1.1}
+  .k-kartela[data-syntomo]::after{font-size:var(--fs-xs)}
+  .k-kartela[data-spasimo="stena"]{white-space:nowrap}
+}
+/* κινητό: χωρίς περιθώριο γύρω, ώστε και οι επτά καρτέλες και το PDF να χωρούν χωρίς κύλιση */
+@media (max-width:640px){.k-kelyfos{padding:0;gap:0}.k-kelyfos-deksia{gap:2px}.k-kelyfos-omada{padding-inline:2px}.k-kelyfos>.k-kelyfos-deksia>.ver{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
+/* 320 px: 7 × 44 + PDF δεν χωρούν. 36 px, πάνω από τα 24 του WCAG 2.5.8 */
+@media (max-width:360px){.k-kartela{min-width:36px;letter-spacing:-.5px}}
+/* μικρό κινητό στη σελίδα ελέγχων: έκδοση, PDF, «Ομάδα» και λογαριασμός δεν χωρούν μαζί· η γραμμή κυλά, δεν κόβει κουμπί */
+@media (max-width:560px){.k-kelyfos{overflow-x:auto;scrollbar-width:none}}
 @media print{.k-kelyfos{display:none}}
 
 /* ---- 5. Συστατικά φάσης 2 (εισιτήριο 116): segmented, chip-φίλτρο, καρτέλες, πάνελ, σήμα, πίνακας ----
@@ -259,11 +283,13 @@
 /* Πίνακας με πυκνότητα (IBM Carbon: 48 / 32 / 24 px γραμμή): data-pykn = aneti | simpagis | pykni (προεπιλογή: aneti). */
 .k-pinakas{width:100%;border-collapse:collapse;color:var(--ink);font:var(--fw-regular) var(--fs-pykn)/1.3 var(--font)}
 .k-pinakas th{text-align:left;font-weight:var(--fw-semibold);color:var(--mute);border-bottom:1px solid var(--line)}
-.k-pinakas td,.k-pinakas th{height:48px;padding:0 var(--sp-3);border-bottom:1px solid var(--line)}
+.k-pinakas td,.k-pinakas th{height:48px;padding:var(--sp-1) var(--sp-3);border-bottom:1px solid var(--line)}
 .k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{height:32px}
 .k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
+.k-pinakas td{text-align:left}
+@media (max-width:600px){.k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{padding-inline:var(--sp-1)}}
 .k-pinakas tbody tr:hover{background:var(--hover)}
-/* ADR-0018 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
+/* ADR-0021 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
    ίδια από τον πίνακα ή από το 3D· σειρά που πατιέται (tabindex ή aria-selected) = στόχος αφής. */
 .k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
 .k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
@@ -321,7 +347,7 @@
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
 
-/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0018, σημείο 2).
+/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0021, σημείο 2).
    Το περίγραμμα --sky ξεχωρίζει και στο σκοτεινό θέμα, όπου το --sea μοιάζει με το --card. */
 .k-epilogi[aria-selected="true"]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
 

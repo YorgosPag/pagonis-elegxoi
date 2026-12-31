@@ -130,6 +130,19 @@ test('ΤΟΜ-01 οριζόντια: ύψος από τη στάθμη του ο�
   assert.ok(Math.abs(epipedo(ctx).simeio.y - 2.4) < MM);
 });
 
+test("3D-ΚΑΤ-03 tomiArxiki 'oratoi': ένας όροφος με τα δικά του όρια, πολλοί μαζί με όλα και αρχή στη μέση· το ύψος δεν περνά από το ένα στο άλλο", () => {
+  const { ctx, t } = neoCtx({ tomiArxiki: 'oratoi' }), y = () => { const { stathmi, min, max, apolyto } = t.katastasi().ypsos; return [stathmi + min, stathmi + max, apolyto].map(v => +v.toFixed(6)); };
+  ctx.leitourgia = 'one'; ctx.oratoiOrofoi = () => ctx.oratoi(); ctx.tomes.efarmogi();
+  assert.deepEqual(y(), [0, 3.1, 1]);
+  t.ypsos(0.4);
+  ctx.leitourgia = 'all'; ctx.tomes.efarmogi();
+  assert.deepEqual(y(), [0, 6.2, 3.1]);
+  assert.ok(Math.abs(epipedo(ctx).simeio.y - 3.1) < MM);
+  assert.deepEqual(t.ypsos(5.8), { ok: true });
+  ctx.leitourgia = 'one'; ctx.orofos = '2'; ctx.tomes.efarmogi();
+  assert.deepEqual(y(), [3.1, 6.2, 4.1]);
+});
+
 test('ΤΟΜ-01 κατακόρυφη: θέση στο σύστημα του έργου· πληκτρολόγηση = σύρσιμο (1 mm)· το slider κουμπώνει στο εκατοστό', () => {
   const { ctx, t } = neoCtx({ tomiArxiki: 'orofos' });   // ΤΟΜ-ΜΑΧ-01: ρητά η τομή του ορόφου (+1,00)
   t.katheti('x');

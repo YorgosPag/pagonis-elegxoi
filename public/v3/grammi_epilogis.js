@@ -96,7 +96,7 @@ export function grammiEpilogis(ctx) {
   const diploApom = !!egg.querySelector?.('#v3apom') || typeof ctx.apomonose !== 'function';
   apomonosi.addEventListener('click', e => { e.stopPropagation(); ctx.apomonose?.(); });
   function apomonosiKatastasi() {
-    const nai = !!ctx.epilogi.trexousa || !!ctx.epilogi.api.xeno?.();   // ΜΕΛ-ΕΠΙΛ-03: και το ξένο επιλεγμένο
+    const nai = !!ctx.epilogi.trexousa;
     apomonosi.setAttribute('aria-disabled', String(!nai));   // όχι disabled: το πάτημα χωρίς επιλογή εξηγεί τι λείπει
     apomonosi.style.opacity = nai ? '' : '0.5';
     apomonosi.title = nai ? 'Απομόνωση της επιλογής σε μικρό παράθυρο 3D' : 'Επίλεξε πρώτα στοιχείο στο 3D ή στο δέντρο: δείχνεται μόνο του σε μικρό παράθυρο 3D';
@@ -127,7 +127,6 @@ export function grammiEpilogis(ctx) {
   }
   const off = [
     ev.on('epilogi', p => { plithos.textContent = plithosEpilogis(p?.plithos || 0); omoiaKatastasi(); apomonosiKatastasi(); }),
-    ev.on('xeno', x => { if (x || !ctx.epilogi.trexousa) plithos.textContent = plithosEpilogis(x ? 1 : 0); apomonosiKatastasi(); }),
     ev.on('analysi', t => { analysi.value = t; }),
     ev.on('voitheiaPliktron', nai => { voitheia.setAttribute('aria-pressed', String(!!nai)); }),
     ev.on('ergaleio', o => {

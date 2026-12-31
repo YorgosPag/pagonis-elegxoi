@@ -11,6 +11,8 @@
 // Όριο: το περπάτημα μένει μέσα στα κουτιά (bb) των χώρων του ίδιου δαπέδου, με περιθώριο PERITHORIO. Φάση 3: αν το μοντέλο
 // έχει τοίχους (IfcWall…) στο ύψος του σώματος, δεν περνιούνται (ακτίνα 0,2 μ.)· μόνο από τις πόρτες (IfcDoor).
 
+import { zoomPliktrou } from './pliktra.js';
+
 /**
  * Σχεδιαστικές τιμές του περπατήματος (ΠΑΡ-01): παράμετροι με προεπιλογή. Το mpesMesa δέχεται `parametroi` που τις αλλάζει
  * μία-μία· οι παλιές σταθερές (YPSOS_MATIOU, APO_TOIXO …) μένουν ως οι προεπιλογές τους.
@@ -318,6 +320,8 @@ export function mpesMesa(v3, {
         if (tora() - xekleidothike < KLEIDOMA_DEIKTI.esc_ms) return;  // το ίδιο Esc που ξεκλείδωσε
         exodos(); return;
       }
+      const zoom = zoomPliktrou(e);   // + / − μέσα στον χώρο: βήμα, όπως η ροδέλα
+      if (zoom) { e.stopPropagation(); e.preventDefault?.(); vima(zoom * P.vimaRodelas); return; }
       const kat = PLIKTRA[e.key];
       if (!kat) return;
       e.stopPropagation(); e.preventDefault?.();

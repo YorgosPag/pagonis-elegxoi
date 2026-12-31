@@ -6,9 +6,10 @@
 //   · γέμισμα των ανοιχτών πλεγμάτων (π.χ. πλάκα εξώστη χωρίς κάτω όψη στο GLB): όπου οι βρόχοι κλείνουν, πολύγωνο με τρύπες.
 // Τα κλειστά στερεά γεμίζουν με το stencil του gemisma.js· εδώ μόνο η γεωμετρία.
 
-/** CSS px. Οι ακμές του μοντέλου είναι 1 px (ylika.js)· το περίγραμμα της τομής τουλάχιστον 2× (ISO 128-23 / -24). */
-export const PLATOS_AKMON = 1;
-export const PLATOS_PERIGRAMMATOS = 3;
+import '../pinakas_sxedion.js';
+
+/** CSS px, από τον έναν πίνακα (ADR-0037). Οι ακμές του μοντέλου είναι 1 px (ylika.js)· το περίγραμμα της τομής τουλάχιστον 2× (ISO 128-23 / -24). */
+export const { akmes: PLATOS_AKMON, perigramma: PLATOS_PERIGRAMMATOS } = globalThis.PINAKAS_SXEDION.grammes.tomi_3d;
 /** μ.· άκρα πιο κοντά από 0,5 mm = το ίδιο σημείο (όπως akmes.ANOXI_KOINIS_AKMIS). */
 export const ANOXI_VROXOU = 0.0005;
 /** μ.· στοιχείο με μικρότερη διάσταση κάτω από αυτό είναι φύλλο (π.χ. μεμβράνη), όχι όγκος: δεν «γεμίζει» το εσωτερικό του. */

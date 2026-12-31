@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeAnoixta, ftiaxeBody, katastasiPR, xorisAnathesi } from '../mitroo_ergasion.mjs';
+import { ORIO_BODY, eisitiria, enimeroseMitroo, ftiaxeAnoixta, ftiaxeBody, katastasiPR, paliesAnalipseis, xorisAnathesi } from '../mitroo_ergasion.mjs';
 
 const PR = [
   { repo: 'YorgosPag/pagonis-bim', number: 410, title: 'α | β', mergedAt: '2026-12-24T10:00:00Z', body: 'Closes #405\nfixes #405, resolves #7', labels: [{ name: 'lorida-a' }] },
@@ -131,6 +131,25 @@ describe('μητρώο εργασιών', () => {
       prs: [{ repo: ELEGXOI, number: 90, title: 'x', body: 'Refs #6', labels: [], isDraft: true }],
     }).map(i => `${i.repo === BIM ? 'bim' : 'elegxoi'}#${i.number}`);
     assert.deepEqual(n, ['elegxoi#1', 'elegxoi#2', 'elegxoi#60', 'elegxoi#7', 'elegxoi#8', 'bim#6']);
+  });
+  test('παλιά ανάληψη: 23 ώρες όχι, 25 ώρες χωρίς PR ναι, 25 ώρες με ανοιχτό PR όχι· ποτέ μαζί με τα ελεύθερα', () => {
+    const TORA = Date.parse('2026-12-26T12:00:00Z');
+    const prin = (n, ores) => ({ comments: [{ ...sx(`Πήρα το #${n}`)[0], createdAt: new Date(TORA - ores * 3_600_000).toISOString() }] });
+    const dedomena = {
+      eisitiria: [eis(1, prin(1, 23)), eis(2, prin(2, 25)), eis(3, prin(3, 25)), eis(4), eis(5, { ...prin(5, 25), assignees: [{ login: 'melos' }] })],
+      prs: [{ repo: ELEGXOI, number: 90, title: 'x', body: 'Refs #3', labels: [], isDraft: true }],
+    };
+    assert.deepEqual(paliesAnalipseis(dedomena, TORA).map(i => i.number), [2]);
+    assert.deepEqual(xorisAnathesi(dedomena, TORA).map(i => i.number), [4]);
+  });
+  test('παλιά ανάληψη: δική της ενότητα με σημείωση, μετά τα ελεύθερα και πριν από τα ανοιχτά PR', async () => {
+    const g = ftiaxeGh({ ei: [eis(700, { sxolia: [{ ...sx('Πήρα το #700')[0], createdAt: '2020-01-01T00:00:00Z' }] })] });
+    await enimeroseMitroo({ trexe: g.trexe });
+    const b = g.bodies[0];
+    assert.match(b, /## Εγκεκριμένα με παλιά ανάληψη \(1\)\n\n.*\n.*\n\| elegxoi \| `elegxoi#700` \| — \| παλιά ανάληψη \| τ700 \|/);
+    assert.match(b, /## Εγκεκριμένα χωρίς ανάθεση \(0\)/);
+    const [a, p, o] = ['## Εγκεκριμένα χωρίς', '## Εγκεκριμένα με παλιά', '## Ανοιχτά PR'].map(x => b.indexOf(x));
+    assert.ok(a < p && p < o);
   });
   test('χωρίς ανάθεση: το bot διαβάζει τα σχόλια, η λίστα μπαίνει πριν από τα ανοιχτά PR', async () => {
     const gia = async sxolia => {

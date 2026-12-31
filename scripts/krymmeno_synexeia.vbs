@@ -6,4 +6,5 @@ l = WScript.Arguments(0)
 If l <> "A" And l <> "B" Then WScript.Quit 1
 Set sh = CreateObject("WScript.Shell")
 sh.CurrentDirectory = riza
-sh.Run "cmd /c node scripts\lorides.mjs synexeia-oriou " & l & " >> """ & sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\Pagonis\lorides\synexeia.log"" 2>&1", 0, True
+' ΡΟΗ-04 (946): ένα ημερολόγιο ανά λωρίδα (το cmd κρατά το αρχείο κλειδωμένο όσο τρέχει η συνομιλία). Ο κωδικός εξόδου φτάνει στο Task Scheduler.
+WScript.Quit sh.Run("cmd /c node scripts\lorides.mjs synexeia-oriou " & l & " >> """ & sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\Pagonis\lorides\synexeia_" & l & ".log"" 2>&1", 0, True)

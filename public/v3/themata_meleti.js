@@ -17,6 +17,7 @@ import { syllogiPlaisiou } from './plaisio_thematos.js';
 import { KLEISTO } from './filtro_thematon.js';
 import { ORIO_STIGMIOTYPOU_VASIS } from './themata_vasi.js';
 import { gidLista } from './logiki.js';
+import { OROFOS_STROSEON } from './orofos_stroseon.js';
 import { koutiOthonis, thesiKoumpiou, thesiMenou, stoixeiaMenou, epomenoEnergo, syrsimoDexiou, einaiPliktroNeouThematos, PLIKTRO_NEOU_THEMATOS } from './grigoro_thema.js';
 import { themataStoixeion, zografiseEpilogi, efarmoseProtasi } from './themata_stoixeiou.js';
 import { diavaseMetra } from './metakinisi.js';
@@ -159,7 +160,8 @@ export function themataMeletis(doc, { goneas, koumpiGoneas = null, v3, kwd, styl
   /** Το αυτόματο πλαίσιο (plaisio_thematos.js) από την επιλογή του 3D, όπως στη σελίδα ελέγχων· σφάλμα = χωρίς πλαίσιο. */
   const plaisioTora = () => {
     try {
-      const ep = v3?.epilogi?.epilegmena?.() || [], o3 = telEpil3d?.orofos ?? ep[0]?.orofos ?? null;
+      // οι στρώσεις της μελέτης δεν είναι όροφος: το πλαίσιο του θέματος παίρνει όροφο μόνο από στοιχείο του IFC
+      const ep = v3?.epilogi?.epilegmena?.() || [], o3 = [telEpil3d?.orofos, ...ep.map(x => x.orofos)].find(o => o != null && o !== OROFOS_STROSEON) ?? null;
       return syllogiPlaisiou({ apo: '3d', orofos: o3 != null ? orofosOnoma(o3) : null, feats3d: o3 != null ? v3.stoixeia?.(o3) ?? null : null,
         thesi3d: telEpil3d?.thesi ?? null, stoixeia: ep.map(x => (v3.stoixeia?.(x.orofos) || [])[x.id]).filter(Boolean), eggrafo, ekdosi });
     } catch (er) { console.warn('Πλαίσιο θέματος:', er); return null; }
