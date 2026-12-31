@@ -169,7 +169,9 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true}));`);
     await s.perimene(`document.querySelector('.v3-dentro-orofos')`);
     await s.trexe(`document.querySelector('#v3p').scrollIntoView({block: 'start'});`);
-    await s.klik('#v3top'); await iremia3D(s);   // ώσπου να σταθεί (σε αργό μηχάνημα 1,2″ δεν έφταναν)· η κάμερα ξανά από πάνω στον όροφο: το κέντρο του καμβά = η κολώνα, όπως στο klikKolona
+    await s.klik('#v3top'); await iremia3D(s);   // η κάμερα ξανά από πάνω στον όροφο: το κέντρο του καμβά = η κολώνα, όπως στο klikKolona
+    // σε «Κάτοψη + 3D» με ανοιχτό πάνελ ο καμβάς είναι στενός: η γραμμή «Επιλογή» ψηλώνει ως το κέντρο του και, ανάλογα με τα γράμματα, έπαιρνε εκείνη το κλικ
+    await s.trexe(`document.querySelector('.v3-grammi-epilogis').style.visibility = 'hidden';`);
     const y = await s.trexe('return scrollY;');
     await s.klikSe(...await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`));
     assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-st[aria-current=true]').textContent;`), 'K2.1', 'το 3D σημαδεύει το στοιχείο στο δέντρο');
