@@ -49,7 +49,7 @@ test('επιστροφή στα επίπεδα: η εικόνα του 3D γυρ
   };
   const pata = sel => s.trexe(`const b = document.querySelector('#v3layers ${sel}'); if (!b || b.disabled) throw new Error('λείπει ή ανενεργό: ${sel}'); b.click();`);
   const diafora = (a, b) => s.trexe(`return __diafora('${a}', '${b}');`);
-  const xoroi = () => s.trexe(`return document.querySelector('#v3layers button[data-l3="${LY}"]').getAttribute('aria-pressed');`);
+  const xoroi = () => s.trexe(`return document.querySelector('#v3layers button[data-l3="${LY}"]').getAttribute('aria-checked');`);
   try {
     await s.perimene(`window.__v3 && document.querySelector('#v3msg').hidden && __v3.stoixeia('2')?.length > 1 && document.querySelector('#v3layers [data-mono-omada]')`);
     await s.trexe(`${VOITHOI} __v3.kamera.orise({ provoli: 'prooptiki', thesi: [6, 9, 16], stoxos: [0, 3, -4] }, false);`);

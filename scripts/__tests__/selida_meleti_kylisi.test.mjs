@@ -19,6 +19,8 @@ const orato = s => s.trexe(`const r = document.querySelector('#stage').getBoundi
 test('μελέτη 390 px: κάθε κουμπί προβολής φέρνει το σχέδιο στην οθόνη· 1200 px: η σελίδα δεν κουνιέται', EPILOGES, async () => {
   const s = await anoixeMeleti(390);
   try {
+    await s.perimene(`document.querySelector('#layers [data-ep-k]')`);
+    await s.klik('#lyt');   // με ανοιχτή τη λίστα «Επίπεδα» το σχέδιο είναι χαμηλά, έξω από την οθόνη
     for (const k of ['#v2', '#v3', '#v4']) {
       await s.trexe(`scrollTo(0, 0);`);
       assert.ok((await orato(s)).mero < ELAXISTO_ORATO, `${k}: το σχέδιο ξεκινά έξω από την οθόνη`);
