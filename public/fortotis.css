@@ -8,13 +8,6 @@
 .synopsi #exodos{border-color:var(--line);background:var(--card);color:var(--ink)}
 #syndesi{background:var(--sky)!important;color:var(--sea)!important;font-weight:var(--fw-semibold)}
 #exodos{min-height:32px;margin-top:10px;padding:4px 12px;font-size:var(--fs-sm)}
-/* 3D-ΟΡΑΤ-01 (σημ. 1): «Επίπεδα 3D» με μερικά στοιχεία κρυμμένα (από το δέντρο) στους ορόφους που φαίνονται· όχι μόνο
-   αχνό: μισογεμάτο κουμπί και λέξη, όπως το «μερικώς» του δέντρου. Η κατάσταση έρχεται από το v3 (oratotita.komvos). */
-.ly button[aria-pressed=mixed]{border-style:dashed;border-color:var(--mute);color:var(--ink);opacity:1;background:linear-gradient(90deg,var(--card) 50%,transparent 50%)}
-/* Η λέξη σε δική της σειρά: δίπλα στο όνομα, στη στήλη των 220 px, του άφηνε χώρο για ένα γράμμα. */
-.ly button[aria-pressed=mixed]{flex-wrap:wrap}
-#v3layers button[aria-pressed=mixed] .v3-ep-on{flex-basis:0}
-.ly button[aria-pressed=mixed]::after{content:"μερικά κρυμμένα";font-size:var(--fs-xs);padding:1px 6px;border-radius:var(--r-md);background:var(--inb);color:var(--inc);white-space:nowrap;box-sizing:border-box;flex:0 0 100%;grid-column:1/-1}
 /* Αναζήτηση επιπέδου (v3/anazitisi_epipedon.js): σταθερή πάνω από τη λίστα που κυλά. Η σκιά σκεπάζει το περιθώριο του πλαισίου. */
 .ep-anaz{position:sticky;top:0;z-index:2;flex:none;background:var(--panel);box-shadow:0 calc(-1*var(--sp-2)) 0 var(--panel);padding-bottom:var(--sp-1)}
 .ep-anaz-grammi{display:flex;gap:var(--sp-1)}
@@ -26,9 +19,9 @@
 .ep-anaz-plithos{margin:var(--sp-1) 0 0;font-size:var(--fs-xs);color:var(--mute)}
 .ep-anaz-plithos:empty,.closed>.ep-anaz{display:none}
 .ep-kryfo{display:none!important}
-.v3-ep-lista.ep-anoixti[hidden]{display:flex!important}
-.ep-xoris-velos .v3-ep-velos{visibility:hidden}
-.ly button[data-anaz-titlos]{opacity:.45;cursor:not-allowed}
+.k-ep-lista.ep-anoixti[hidden]{display:block!important}
+.ep-xoris-velos .k-ep-velos{visibility:hidden}
+.k-ep button[data-anaz-titlos]{opacity:.45;cursor:not-allowed}
 #lyp{scroll-padding-top:80px}
 /* στενή οθόνη: κυλά η σελίδα, όχι το μενού */
 @media (max-width:700px){.pw:not(:fullscreen)>#lyp{overflow:visible}.pw:not(:fullscreen)>#lyp .ep-anaz{top:var(--kelyfos-ypsos,0px)}}
