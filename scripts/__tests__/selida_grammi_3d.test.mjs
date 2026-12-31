@@ -71,7 +71,7 @@ for (const platos of [1500, 390]) {
       assert.equal((await odigia())[0], false, 'μέσα σε χώρο: η οδηγία δεν πέφτει πάνω στα κουμπιά κίνησης και στο ύψος ματιού');
       await mesa(false);
       assert.equal((await odigia())[0], true, 'έξοδος χωρίς χρήση του μοντέλου: ξαναφαίνεται');
-      await s.klikSe(...await s.trexe(`const r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 3];`));
+      await s.klikSe(...await s.trexe(`const r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + r.width / 2, (Math.max(r.top, 0) + r.top + r.height / 2) / 2];`));   // μέση του ορατού πάνω μισού
       const kleisto = await metra(s);
       assert.deepEqual([kleisto.seires, kleisto.alla, kleisto.anoixta, kleisto.tabs, kleisto.onomata, kleisto.eikonidia], [1, [], [], 1, 0, 0], `κλειστά: μόνο η γραμμή στο κάτω μισό ${JSON.stringify(kleisto)}`);
       assert.ok(kleisto.ypsos <= 48 && kleisto.vasi < 1.5 && kleisto.kentro < 1.5 && kleisto.plithos >= 9, JSON.stringify(kleisto));
