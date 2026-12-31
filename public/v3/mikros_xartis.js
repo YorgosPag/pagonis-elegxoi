@@ -96,7 +96,7 @@ export function mikrosXartis(ctx) {
   const koumpi = el('button', 'v3-xartis-koumpi k-btn k-btn--pykno', '🗺');
   koumpi.type = 'button'; koumpi.title = KEIMENA.koumpiT;
   koumpi.setAttribute('aria-label', KEIMENA.koumpi); koumpi.setAttribute('aria-pressed', 'false');
-  Object.assign(koumpi.style, { fontSize: '17px' });
+  Object.assign(koumpi.style, { fontSize: 'var(--fs-h2)' });
   const plaisio = el('div', 'v3-xartis-plaisio'); plaisio.hidden = true;
   Object.assign(plaisio.style, { display: 'none', flexDirection: 'column', borderRadius: '6px', overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,.3)' });
   const titlos = el('div', 'v3-xartis-titlos', '');
