@@ -11,6 +11,7 @@ export const KEIMENA = Object.freeze({
   laviT: 'Μπες μέσα: σύρε το ανθρωπάκι πάνω σε χώρο του 3D (ή πάτησέ το για τον μεγαλύτερο χώρο του ορόφου)',
   laviTAkinito: 'Μπες μέσα: σύρε το ανθρωπάκι πάνω σε χώρο του 3D (ή πάτησέ το για τον μεγαλύτερο χώρο του διαμερίσματος)',
   xoris: 'Δεν υπάρχουν χώροι (IfcSpace) στα δεδομένα του ορόφου: το «Μπες μέσα» θέλει τους χώρους στην εξαγωγή του μοντέλου',
+  xorisAkinito: 'Το διαμέρισμα δεν είναι στον όροφο που φαίνεται. Διάλεξε τον όροφό του.',
   exodos: 'Έξοδος', exodosT: 'Έξοδος στην όψη που είχες πριν (Esc)',
   kinisi: 'Κίνηση μέσα στον χώρο',
   matia: 'Ύψος ματιού (μ.)',
@@ -150,10 +151,12 @@ export function anthropakiUI(ctx) {
   lavi.addEventListener('click', e => {
     e.stopPropagation();
     const htan = syrthike; syrthike = false; arxi = null;
-    if (htan || !diathesimo || mesaEnergo(v3)) return;
+    if (htan || mesaEnergo(v3)) return;
+    if (!diathesimo) { if (kwdSelidas) ctx.minima?.deixe?.(KEIMENA.xoris); return; }
     if (ctx.xoroi?.energo && ctx.xoroi.katastasi() !== 'etoimo') { ctx.xoroi.fortose().then(ok => ok && lavi.click?.()); return; }
     const { fs, xoros } = xorosKlik();
-    if (xoros == null) return;
+    // ΜΕΣΑ-ΜΕΛ-01: το κλικ δεν μένει βουβό στη σελίδα μελέτης· η αιτία στο μήνυμα του 3D (minima_3d.js)
+    if (xoros == null) { if (kwdSelidas) ctx.minima?.deixe?.(KEIMENA.xorisAkinito); return; }
     const a = mpesMesa(v3, { canvas, feats: fs, xoros, ypsos, otanVgei: vgike });
     if (a) mpike(a);
   }, { signal });
