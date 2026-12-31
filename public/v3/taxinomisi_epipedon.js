@@ -33,9 +33,25 @@ export const OMADES = Object.freeze([
   Object.freeze({ id: 'E', gramma: 'ΣΤ', onoma: 'Εκσκαφές', uniformat: 'G10 · A', uniclass: 'Ss_15', epipeda: Object.freeze([]) }),
   Object.freeze({ id: 'P', gramma: 'Ζ', onoma: 'Στάθμευση', uniformat: 'G20', uniclass: '', epipeda: Object.freeze([]) }),
   Object.freeze({ id: 'F', gramma: 'Η', onoma: 'Περίφραξη', uniformat: 'G20', uniclass: '', epipeda: Object.freeze(['ΠΕΡΙΦΡΑΞΗ']) }),
+  // ΟΜΑΔ-08: προσωρινά έργα, στήνονται πριν από τον φέροντα και φεύγουν· Uniclass 2015, Ss_20.
+  Object.freeze({ id: 'K', gramma: 'Θ', onoma: 'Καλούπια', uniformat: '', uniclass: 'Ss_20', epipeda: Object.freeze([]),
+    // ergasies: οι ομάδες της σελίδας «3D Κατασκευής» με τα λόγια του μπετατζή, είδη του prothemata_epipedon.js (omades_kataskevis.js)
+    ergasies: Object.freeze([
+      { id: 'K-stirigmata', onoma: 'Στηρίγματα', eikonidio: 'separator-vertical', eidi: ['ΣΤΗΡΙΓΜΑΤΑ_ΠΛΑΚΑΣ', 'ΣΤΗΡΙΓΜΑΤΑ_ΔΟΚΑΡΙΟΥ', 'ΠΑΤΟΒΙΔΕΣ', 'ΔΟΚΑΡΙΑ_ΠΑΝΩ_ΑΠΟ_ΚΕΝΟ'] },
+      { id: 'K-xyla', onoma: 'Ξύλα', eikonidio: 'line', eidi: ['ΚΥΡΙΑ_ΞΥΛΑ', 'ΔΕΥΤΕΡΑ_ΞΥΛΑ', 'ΕΓΚΑΡΣΙΑ_ΔΟΚΑΡΙΟΥ'] },
+      { id: 'K-plakaz', onoma: 'Πλακάζ', eikonidio: 'rectangle', eidi: ['ΠΛΑΚΑΖ', 'ΠΛΑΙΝΑ_ΚΡΕΜΑΣΗ_ΑΚΡΗΣ'] },
+      { id: 'K-dokaria', onoma: 'Καλούπι δοκαριών', eikonidio: 'separator-horizontal', eidi: ['ΠΑΤΟΣ_ΠΛΑΙΝΑ_ΔΟΚΑΡΙΟΥ', 'ΣΦΙΓΚΤΗΡΕΣ_ΔΟΚΑΡΙΟΥ'] },
+      { id: 'K-kolones', onoma: 'Καλούπι κολονών και τοιχίων', eikonidio: 'wall', eidi: ['ΚΟΛΟΝΕΣ', 'ΤΟΙΧΙΑ'] },
+      { id: 'K-antirides', onoma: 'Αντηρίδες και ντίζες', eikonidio: 'trending-up', eidi: ['ΑΝΤΗΡΙΔΕΣ', 'ΑΝΤΗΡΙΔΕΣ_ΕΛΞΗΣ_ΘΛΙΨΗΣ', 'ΚΛΕΙΔΙΑ_ΝΤΙΖΕΣ'] },
+      { id: 'K-desimo', onoma: 'Δέσιμο και σφήνες', eikonidio: 'grid-3x3', eidi: ['ΔΕΣΙΜΟ', 'ΧΙΑΣΤΙ', 'ΜΑΔΕΡΙΑ_ΣΦΗΝΕΣ'] },
+      { id: 'K-na-oristei', onoma: 'Να οριστεί', eikonidio: 'box', eidi: ['ΝΑ_ΟΡΙΣΤΕΙ'] },
+    ].map(Object.freeze)) }),
+  // Διακοσμητικά των όψεων με τις στρώσεις τους (ADR-0028)· τα διακοσμητικά των εσωτερικών μένουν στο Γ. UniFormat II, B20 Exterior Enclosure.
+  Object.freeze({ id: 'M', gramma: 'Ι', onoma: 'Διακοσμητικά όψεων', uniformat: 'B20', uniclass: '', epipeda: Object.freeze([]),
+    ergasies: Object.freeze([Object.freeze({ id: 'M', onoma: 'Διακοσμητικά όψεων', eikonidio: 'texture', eidi: ['ΣΚΕΛΕΤΟΣ', 'ΔΟΚΑΡΑΚΙΑ_ΠΡΟΤΑΣΗ', 'ΑΓΚΥΡΙΑ', 'ΤΣΙΜΕΝΤΟΣΑΝΙΔΑ', 'ΣΟΒΑΣ'] })]) }),
   // 3D-ΜΕΣΑ-01: οι χώροι (IfcSpace) από το χωριστό GLB των χώρων (xoroi3d.js)· Uniclass 2015 πίνακας SL (Spaces / locations).
   Object.freeze({ id: 'X', gramma: 'Χ', onoma: 'Χώροι', uniformat: '', uniclass: 'SL',
-    epipeda: Object.freeze(['ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', 'ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ', 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']) }),
+    epipeda: Object.freeze(['ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ', 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', 'ΧΩΡΟΙ_ΕΞΩΣΤΩΝ', 'ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ', 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']) }),
 ]);
 
 /** Η ομάδα για ό,τι δεν αντιστοιχίζεται: πάντα τελευταία. */
@@ -52,7 +68,7 @@ export const ONOMATA = Object.freeze({
   ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'Φυσικό έδαφος', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'Ισοϋψείς φυσικού',
   ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'Διαμορφωμένο έδαφος', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'Ισοϋψείς διαμορφωμένου',
   ΠΕΖΟΔΡΟΜΟΙ: 'Πεζόδρομοι', ΠΕΡΙΦΡΑΞΗ: 'Περίφραξη',
-  ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'Ακίνητα', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'Ημιυπαίθριοι', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'Κοινόχρηστα', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'Κλιμακοστάσια',
+  ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'Ακίνητα', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'Ημιυπαίθριοι', ΧΩΡΟΙ_ΕΞΩΣΤΩΝ: 'Χώροι εξωστών', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'Κοινόχρηστα', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'Κλιμακοστάσια',
 });
 
 /** Άλλα ονόματα για το ίδιο επίπεδο (μόνο όσα έχουν δει τα σχέδια του γραφείου). */
@@ -92,7 +108,7 @@ export function gnostoEpipedo(ly) {
 /** Ό,τι λέει το πρόθεμα για επίπεδο χωρίς δική του θέση στο OMADES (prothemata_epipedon.js), ή null. */
 export const analysiEpipedou = ly => (gnostoEpipedo(ly) ? null : apoProthema(kanoniko(ly)));
 
-/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'G' | 'E' | 'P' | 'F' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
+/** Η ομάδα ('A' | 'B' | 'C' | 'D' | 'G' | 'E' | 'P' | 'F' | 'K' | 'M' | 'L') ενός επιπέδου· ifc = οι κλάσεις IFC των στοιχείων του (προαιρετικό). */
 export function omadaEpipedou(ly, ifc) {
   const g = gnostoEpipedo(ly);
   if (g) return THESI.get(g).omada;

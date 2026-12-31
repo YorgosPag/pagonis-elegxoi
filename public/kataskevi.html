@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>3D Κατασκευής</title>
+<link rel="preload" href="grammata/inter-greek.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="grammata/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="koino.css">
+<link rel="stylesheet" href="fortotis.css">
+<link rel="stylesheet" href="kataskevi.css">
+<script type="importmap">{"imports": {"three": "./v3/vendor/three/build/three.module.min.js", "three/addons/": "./v3/vendor/three/examples/jsm/"}}</script>
+<script type="module" src="kataskevi-fortotis.js"></script>
+</head>
+<body data-provoli="keno">
+<section id="eisodos" aria-labelledby="eisodos-titlos">
+<h2 id="eisodos-titlos">3D Κατασκευής</h2>
+<p id="eisodos-minima" role="status">Φορτώνει…</p>
+<progress id="eisodos-proodos" max="4" value="0" aria-label="Πρόοδος φόρτωσης"></progress>
+<button id="syndesi" class="k-btn" type="button" hidden>Σύνδεση με Google</button>
+<button id="exodos-othonis" class="k-btn" type="button" hidden>Αποσύνδεση</button>
+</section>
+<header id="kelyfos" class="k-kelyfos"></header>
+<p id="keno">Δεν έχει ανέβει ακόμη μοντέλο 3D για αυτό το έργο.</p>
+<main>
+<div id="ergaleia" role="toolbar" aria-label="Τι φαίνεται στο 3D">
+<div id="ktirio" class="k-seg" role="group" aria-label="Κτίριο"></div>
+<div id="orofos" class="k-seg" role="group" aria-label="Όροφος"></div>
+<div id="stirixi" class="k-seg" role="group" aria-label="Στήριξη" hidden></div>
+<div id="diakosmitika" class="k-seg" role="group" aria-label="Διακοσμητικά όψεων" hidden></div>
+<div id="deixe" class="k-seg" role="group" aria-label="Σκυρόδεμα ή καλούπι"></div>
+<button id="tomi" class="k-btn k-btn--pykno" type="button" aria-pressed="false" title="Οριζόντια τομή του ορόφου, με ρύθμιση ύψους">Τομή</button>
+<div id="ypsos" hidden></div>
+<button id="epipeda-koumpi" class="k-btn k-btn--pykno" type="button" aria-expanded="false" aria-controls="epipeda" title="Τι φαίνεται στο 3D, ανά είδος">Επίπεδα</button>
+<button id="ylika-koumpi" class="k-btn k-btn--pykno" type="button" aria-expanded="false" aria-controls="ylika" title="Υλικά ανά συνεργείο για το κτίριο και τον όροφο" hidden>Υλικά</button>
+</div>
+<p class="kt-simansi">Πρόχειρο, προς έλεγχο από τον στατικό. Όχι για κατασκευή.</p>
+<p id="simeioma" role="status" hidden></p>
+<div id="mesa">
+<section id="epipeda" aria-label="Επίπεδα" hidden><div id="epipeda-lista" class="k-ep"></div></section>
+<div id="skini">
+<canvas id="v3" tabindex="0" aria-label="Μοντέλο 3D: φέρων οργανισμός και καλούπια"></canvas>
+<p id="minima" role="status" hidden></p>
+<progress id="proodos" max="1" value="0" aria-label="Πρόοδος φόρτωσης" hidden></progress>
+</div>
+<section id="ylika" aria-label="Υλικά ανά συνεργείο" hidden></section>
+</div>
+<section id="stoixeio" aria-label="Το στοιχείο που διάλεξες" hidden></section>
+</main>
+</body>
+</html>

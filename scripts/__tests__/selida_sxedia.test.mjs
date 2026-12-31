@@ -5,9 +5,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { kleidiFyllou } from '../../public/fyllo_vasis.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { gid } from './statika_fantastika.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));   // χωρίς τελική κάθετο: έτσι συγκρίνει διαδρομές ο server
 const HTML = readFileSync(`${PUBLIC}/sxedia.html`, 'utf8');
@@ -164,5 +167,69 @@ test('σελίδα σχεδίων: λίστα, προβολή ως εικόνα,
 
     await pigaine('?ergo=adeio', `document.body.dataset.provoli === 'keno'`);
     assert.equal(await s.trexe(`return document.getElementById('keno').getBoundingClientRect().height > 0;`), true);
+  } finally { await s.kleise(); }
+});
+
+test('σελίδα σχεδίων: συμπιεσμένα φύλλα, και κλικ με παλιό ευρετήριο αφού το ανέβασμα έσβησε τα φύλλα του', EPILOGES, async () => {
+  const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`, svg = n => SVG.replace('</svg>', `<path d="M0 0h${n}"/></svg>`);
+  const vale = (a, b) => {   // ό,τι αφήνει το scripts/sxedia.mjs
+    for (const k of Object.keys(vasi).filter(x => x.startsWith(`${D}/`))) delete vasi[k];
+    const f = [['a1', svg(a)], ['b1', svg(b)]], json = JSON.stringify({ v: 1, sxedia: f.map(([id, x]) => sxedio(id, 'katopsi', { sha256: sha(x), bytes: Buffer.byteLength(x) })) });
+    vasi[`${D}/index`] = { sha: sha(json), json };
+    for (const [, x] of f) vasi[`${D}/${kleidiFyllou(sha(x))}`] = { sha: sha(x), svg: gzipSync(x).toString('base64') };
+  };
+  vale(1, 2);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  try {
+    const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.navigate', { url: `${origin}/sxedia.html?ergo=${PROEPILOGI}&sxedio=a1` });
+    const fainetai = id => s.perimene(`location.pathname === '/sxedia.html' && document.getElementById('fyllo')?.hidden === false && document.getElementById('fyllo').alt.startsWith('${id.toUpperCase()}')`, id);
+    const keimeno = () => s.trexe(`return (await fetch(document.getElementById('fyllo').src)).text();`);
+    await fainetai('a1');
+    assert.equal(await keimeno(), svg(1));
+    vale(3, 4);
+    await s.trexe(`document.querySelector('#lista a[href*="sxedio=b1"]').click();`);
+    await fainetai('b1');
+    assert.equal(await keimeno(), svg(4), 'το νέο φύλλο, χωρίς ανανέωση της σελίδας');
+  } finally { await s.kleise(); }
+});
+
+test('στοιχείο φύλλου άδειας: τονισμός, όνομα και κλικ προς το 3D, όπως στις «Λεπτομέρειες»· φύλλο χωρίς γνωρίσματα όπως πριν', EPILOGES, async () => {
+  const me = SVG.replace('</svg>', `<path data-onoma="Τοίχος δοκιμής" data-paxos="250" data-ifc="${gid(7)}" d="M155 60L215 60L215 210L155 210Z" fill="#ddd"/></svg>`);
+  const json = JSON.stringify({ v: 1, sxedia: [sxedio('a1', 'katopsi', { sha256: sha(me), bytes: Buffer.byteLength(me) }), sxedio('b1', 'opsi')] });
+  const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`;
+  vasi[`${D}/index`] = { sha: sha(json), json };
+  vasi[`${D}/a1`] = { sha: sha(me), svg: me };
+  vasi[`${D}/b1`] = { sha: sha(SVG), svg: SVG };
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  const pontiki = (type, x, y, alla = {}) => s.cdp('Input.dispatchMouseEvent', { type, x, y, ...alla });
+  try {
+    const origin = await s.trexe('return location.origin;');
+    const pigaine = async id => {
+      await s.cdp('Page.navigate', { url: `${origin}/sxedia.html?ergo=${PROEPILOGI}&sxedio=${id}` });
+      await s.perimene(`location.pathname === '/sxedia.html' && document.getElementById('fyllo')?.hidden === false && document.getElementById('fyllo').alt.startsWith('${id.toUpperCase()}')`, id);
+    };
+    await pigaine('b1');
+    assert.equal(await s.trexe(`return document.querySelectorAll('.lp-tonismos,.lp-ypodeixi').length;`), 0, 'χωρίς γνωρίσματα δεν φτιάχνεται τίποτα');
+    await pigaine('a1');
+    const [x, y] = await s.trexe(`const r = document.getElementById('fyllo').getBoundingClientRect(); return [r.left + r.width * 185 / 420, r.top + r.height * 130 / 297];`);
+    await pontiki('mouseMoved', x, y);
+    await s.perimene(`document.querySelector('.lp-ypodeixi')?.hidden === false`, 'το όνομα του στοιχείου');
+    assert.deepEqual(await s.trexe(`return [...document.querySelector('.lp-ypodeixi').children].map(e => e.textContent);`), ['Τοίχος δοκιμής', 'Πάχος 250 mm', `IFC ${gid(7)}`, 'Κλικ: δείξ’ το στο 3D']);
+    assert.deepEqual(await s.trexe(`const k = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); };
+      return [k('.lp-tonismos') === k('#fyllo'), getComputedStyle(document.querySelector('.lp-tonismos')).position, getComputedStyle(document.getElementById('skini')).cursor];`), [true, 'absolute', 'pointer']);
+    if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}stoixeio.png`, await s.eikona());
+    await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
+    assert.deepEqual(await s.trexe(`return ['.lp-ypodeixi', '.lp-tonismos'].map(q => getComputedStyle(document.querySelector(q)).display);`), ['none', 'none']);
+    await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+    for (const [type, buttons] of [['mouseMoved', 0], ['mousePressed', 1], ['mouseReleased', 0]]) await pontiki(type, x, y, type === 'mouseMoved' ? {} : { button: 'left', buttons, clickCount: 1 });
+    let pige = '';
+    for (let i = 0; i < 100 && !pige; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const istoriko = await s.cdp('Page.getNavigationHistory').catch(e => { if (/Not attached to an active page/.test(e.message)) return null; throw e; });
+      const u = istoriko && istoriko.entries[istoriko.currentIndex].url;
+      if (u && new URL(u).pathname === '/') pige = u;
+    }
+    assert.match(pige, /#stoixeio=/, 'το 3D με το στοιχείο');
   } finally { await s.kleise(); }
 });

@@ -43,10 +43,11 @@ export function ergaleiaEpipedon(doc) {
   }
   const mono = titlos => koumpi(`${KLASI}-mono`, 'Μόνο', titlos);
   const grammi = (b, m) => { const g = el('div', `${KLASI}-gr`); g.append(b); if (m) g.append(m); return g; };
-  /** «Όλα» / «Κανένα», πάνω από κάθε λίστα. */
-  function olaKanena() {
-    const g = el('div', `${KLASI}-ola`), o = koumpi('k-btn k-btn--pykno', 'Όλα', 'Όλα τα επίπεδα ορατά'), k = koumpi('k-btn k-btn--pykno', 'Κανένα', 'Κανένα επίπεδο ορατό');
+  /** «Όλα» / «Κανένα», πάνω από κάθε λίστα· με titlosPrin και η «Προηγούμενη προβολή», σε δική της σειρά. */
+  function olaKanena({ titlosOla = 'Όλα τα επίπεδα ορατά', titlosPrin = null } = {}) {
+    const g = el('div', `${KLASI}-ola`), o = koumpi('k-btn k-btn--pykno', 'Όλα', titlosOla), k = koumpi('k-btn k-btn--pykno', 'Κανένα', 'Κανένα επίπεδο ορατό');
     o.dataset.ep = 'ola'; k.dataset.ep = 'kanena'; g.append(o, k);
+    if (titlosPrin) { const p = koumpi(`k-btn k-btn--pykno ${KLASI}-prin`, 'Προηγούμενη προβολή', titlosPrin); p.dataset.ep = 'prin'; g.append(p); }
     return g;
   }
   /** Ομάδα: κεφαλίδα (βέλος, κουμπί, «Μόνο») και λίστα παιδιών. lid = το id της λίστας, για το aria-controls του βέλους. */
@@ -149,6 +150,6 @@ export function omadesStroseon(LAYERS) {
   const idOmadas = t => t.match(/^([A-Z]) · /)?.[1] ?? (t.startsWith('Μετρήσεις') ? 'metriseis' : t.startsWith('Συντονισμός') ? 'syntonismos' : t);
   return LAYERS.map(([titlos, l]) => {
     const id = idOmadas(titlos);
-    return { id, titlos, eikonidio: eikonidioEidikotitas(id), paidia: l.map((s, i) => s[0] === '*' ? { id: `${id}-${i}`, titlos: s[1], xroma: s[2], paidia: s[3].map(strosi) } : strosi(s)) };
+    return { id, titlos, eikonidio: eikonidioEidikotitas(id), paidia: l.map(s => s[0] === '*' ? { id: `${id}-${s[3][0][0]}`, titlos: s[1], xroma: s[2], paidia: s[3].map(strosi) } : strosi(s)) };
   });
 }

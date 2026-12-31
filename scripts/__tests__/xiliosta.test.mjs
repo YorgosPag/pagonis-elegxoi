@@ -30,7 +30,12 @@ test('σχήμα: δεκτά όλα τα αποτελέσματα της εντ�
 
 test('σχήμα: λάθος πεδίο ονομάζεται, και καμία αντίφαση δεν περνά', () => {
   for (const [onoma, f, re] of [
-    ['mazi', r => { r.ekdosi_sxhmatos = 2; }, /ekdosi_sxhmatos: περίμενα 1, βρήκα 2/],
+    ['mazi', r => { r.ekdosi_sxhmatos = 2; }, /ekdosi_sxhmatos: περίμενα 1 ή 3, βρήκα 2/],
+    ['mazi', r => { r.pinakes[0].grammes[1].xiliosta = 136.5; }, /pinakes\[0\]\.grammes\[1\].*xiliosta/],
+    ['mazi', r => { r.pinakes[0].dekadika = 2; }, /pinakes\[0\]: άγνωστο πεδίο: dekadika/],
+    ['dekadika', r => { r.pinakes[0].grammes[1].xiliosta += 0.001; }, /pinakes\[0\]\.grammes\[1\].*xiliosta/],
+    ['dekadika', r => { delete r.pinakes[1].dekadika; }, /pinakes\[1\].*dekadika/],
+    ['dekadika', r => { r.pinakes[0].dekadika = 3; }, /pinakes\[0\].*dekadika/],
     ['mazi', r => { delete r.simansi; }, /simansi/],
     ['mazi', r => { r.katastasi = 'teliko'; }, /katastasi/],
     ['mazi', r => { r.katastasi = 'toString'; }, /katastasi/],
@@ -50,7 +55,7 @@ test('σχήμα: λάθος πεδίο ονομάζεται, και καμία 
 
 const ENTAXEI = [true, true, true, true, true, true];
 test('έλεγχοι: εντάξει στα παραδείγματα· ίσο βάρος με άλλα χιλιοστά είναι πάντα «Προσοχή»', () => {
-  for (const k of ['mazi', 'xorista']) assert.deepEqual(elegxoi(F[k]).map(e => e.ok), ENTAXEI, k);
+  for (const k of ['mazi', 'xorista', 'dekadika']) assert.deepEqual(elegxoi(F[k]).map(e => e.ok), ENTAXEI, k);
   assert.deepEqual(elegxoi(F.ellipes).map(e => e.ok), [null, null, null, null, true, true]);
   const xorisEvrima = me('isa', r => { r.evrimata = []; });
   for (const r of [F.isa, xorisEvrima]) {
@@ -120,6 +125,29 @@ test('πίνακες και στήλες: οι τιμές του αποτελέ�
   assert.equal(stiles(F.mazi, { ...p1, n: 10000 }).find(s => s.entono).onoma, 'Μερίδια στα 10000');
 });
 
+test('δεκαδικά: άθροισμα ακριβώς 1000,00, σταθερά δύο ψηφία παντού, μικρή αποθήκη πάνω από 0', () => {
+  const r = F.dekadika, p1 = P(r, 'P1'), g = k => p1.grammes.find(x => x.kodikos === k);
+  assert.equal(p1.grammes.reduce((s, x) => s + Math.round(x.xiliosta * 100), 0), 100000);
+  assert.ok(g('ΑΠ-Α-0').xiliosta > 0 && g('ΑΠ-Α-0').xiliosta < 0.5);
+  assert.match(elegxoi(r)[0].keimeno, /^Ακριβώς 1000,00 σε/);
+  const k = csv(r, 1, META).split('\r\n'), kef = k.findIndex(x => x.startsWith('Ιδιοκτησία;')), n = k[kef].split(';').indexOf('Χιλιοστά ‰');
+  const stili = k.slice(kef + 1, kef + 18).map(x => x.split(';')[n]);
+  assert.ok(stili.every(x => /^\d+,\d\d$/.test(x)), stili.join(' '));
+  assert.equal(stili.at(-1), '1000,00');
+  const d = riza(); provoli(d, r, '1');
+  assert.ok(ola(d).some(e => e.textContent === '1000,00'));
+  assert.match(vimata(r, p1, p1.grammes.find(x => x.xiliosta > x.akeraio)).at(-1).keimeno, /^με 2 δεκαδικά \d+,\d\d, υπόλοιπο 0,00\d*\. Πήρε 0,01 από όσα περίσσευαν/);
+  const l = riza(); leptomereies(l, r);
+  assert.match(keimeno(l), /\n\d+,\d\d\n/);
+});
+
+for (const [onoma, f, re] of [
+  ['τελικό +0,01', r => { const g = P(r, 'P1').grammes[0]; g.xiliosta = Math.round(g.xiliosta * 100 + 1) / 100; }, /Αθροίσματα: .*Π1/],
+  ['παράμετρος dekadika άλλη', r => { r.parametroi.dekadika.timi = 1; }, /η παράμετρος dekadika δεν είναι 2/],
+  ['πίνακας με άλλα δεκαδικά', r => { const p = P(r, 'P3-Α'); p.dekadika = 0; for (const g of p.grammes) g.akeraio = g.xiliosta = Math.round(g.xiliosta); }, /Π3-Α: 0 δεκαδικά, ενώ ο Π1 έχει 2/],
+  ['μεταφορά 0,02', r => { const g = P(r, 'P1').grammes, c = x => Math.round(x * 100); g[0].xiliosta = (c(g[0].xiliosta) - 2) / 100; g[2].xiliosta = (c(g[2].xiliosta) + 2) / 100; }, /Στρογγυλοποίηση/],
+]) test(`δεκαδικά, αλλοίωση που απορρίπτεται: ${onoma}`, () => assert.throws(() => diavaseApotelesma(JSON.stringify(me('dekadika', f))), re));
+
 test('«Γιατί αυτός ο αριθμός»: τα βήματα δένουν με το αποτέλεσμα', () => {
   const v = (r, p, k) => vimata(r, P(r, p), P(r, p).grammes.find(g => g.kodikos === k)).map(x => x.keimeno).join('\n');
   const a = v(F.mazi, 'P1', 'Α-0');
@@ -184,7 +212,7 @@ test('σελίδα: σήμανση, τι λείπει, χωρίς πηγή, άν
 test('σελίδα: ποτέ markup από δεδομένα, κανένα inline script, κάθε id υπάρχει, εντολές στο σχήμα του μητρώου', () => {
   const html = ana('public/xiliosta.html');
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son[a-z]+=|<iframe|<object|<embed/i);
-  for (const a of ['xiliosta.js', 'xiliosta-fortotis.js', 'xiliosta-koina.js', 'pososta.js', 'pososta-koina.js', 'pososta-xlsx.js']) {
+  for (const a of ['xiliosta.js', 'xiliosta-fortotis.js', 'xiliosta-koina.js', 'pososta.js', 'pososta-koina.js', 'pososta-xlsx.js', 'akinito-syndesmoi.js']) {
     const k = ana(`public/${a}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(k, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|document\.write|createContextualFragment/, a);
   }

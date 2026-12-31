@@ -44,7 +44,7 @@ export function titlosPollon(ola, onomaOrofou = id => id) {
  */
 export function energeiesEpilogis(doxeio, v3, keimena = {}) {
   const K = { omada: 'Ενέργειες επιλογής', mono: 'Μόνο αυτό', monoT: 'Κρύβει όλα τα άλλα στοιχεία (Navisworks «Hide Unselected»)',
-    krypse: 'Κρύψε', krypseT: 'Κρύβει την επιλογή (Ctrl+H)', ola: 'Δείξε όλα', olaT: 'Δείχνει ό,τι είναι κρυφό', ...keimena };
+    piso: 'Πίσω', pisoT: 'Δείχνει ό,τι φαινόταν πριν από το «Μόνο αυτό»', krypse: 'Κρύψε', krypseT: 'Κρύβει την επιλογή (Ctrl+H)', ola: 'Δείξε όλα', olaT: 'Δείχνει ό,τι είναι κρυφό', ...keimena };
   const egg = doxeio.ownerDocument;
   const omada = egg.createElement('div');
   omada.className = 'v3-karta-energeies';
@@ -63,12 +63,17 @@ export function energeiesEpilogis(doxeio, v3, keimena = {}) {
     omada.append(b);
     return b;
   };
-  const mono = koumpi(K.mono, K.monoT, () => v3.epilogi.monoAuto(), 'mono');
+  const mono = koumpi(K.mono, K.monoT, () => (v3.epilogi.monoEnallagi ?? v3.epilogi.monoAuto)(), 'mono');
   const krypse = koumpi(K.krypse, K.krypseT, () => v3.epilogi.krypse(), 'krypse');
   const ola = koumpi(K.ola, K.olaT, () => v3.epilogi.deixeOla(), 'ola');
   function katastasi() {
     if (!omada.isConnected && omada.dataset.mpike) { off?.(); return; }   // η σελίδα ξανάγραψε την κάρτα: αποσύνδεση
     const ep = !!v3.epilogi.trexousa?.();
+    const energo = !!v3.epilogi.monoEnergo?.();
+    if (energo !== (mono.dataset.piso === '1')) {   // η σελίδα μπορεί να έχει βάλει εικονίδιο: αλλάζει μόνο η ετικέτα
+      (mono.querySelector('.v3-et') ?? mono).textContent = energo ? K.piso : K.mono; mono.title = energo ? K.pisoT : K.monoT;
+      mono.dataset.piso = energo ? '1' : '';
+    }
     mono.disabled = !ep; krypse.disabled = !ep;
     ola.disabled = !(v3.epilogi.kryfa?.() > 0);
     for (const b of [mono, krypse, ola]) b.style.opacity = b.disabled ? '.5' : '';

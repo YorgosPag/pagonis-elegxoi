@@ -2,9 +2,10 @@
 // Δεν λύνει και δεν κρίνει τίποτα: ό,τι δεν διαβάστηκε γράφεται «άγνωστο», ποτέ ως εντάξει. Πρώτα τα κόκκινα, μετά όσα δεν ελέγχθηκαν.
 // Μόνο μέθοδοι DOM (textContent), ποτέ innerHTML: ό,τι έρχεται από τη βάση γράφεται ως κείμενο. Καμία καθολική μεταβλητή.
 import * as filtra from './filtra.js';
-import { EIDI, ELEGXOI, KATASTASEIS, SEIRA, SIMANSI, katastasiElegxou, krithike, metrisi, perilipsi } from './statika-koina.js';
+import { EIDI, ELEGXOI, KATASTASEIS, PIGES_ELEGXOU, SEIRA, SIMANSI, katastasiElegxou, krithike, metrisi, perilipsi } from './statika-koina.js';
 import { sima, st } from './sxedia.js';
-import { ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
+import { diavaseSyndesmoStoixeiou, ftiaxeSyndesmoStoixeiou } from './v3/syndesmos_stoixeiou.js';
+import { diavaseThesi3d, meThesi3d } from './v3/thesi_syndesmou.js';
 
 /** Οι εντολές της σελίδας για την κοινή γραμμή εργαλείων (v3/grammi_ergaleion.js), στο σχήμα του v3/mitroo_entolon.js (ADR-0017). */
 export const ENTOLES_STATIKON = Object.freeze([
@@ -34,6 +35,9 @@ export function timiPros(e) {
   return `${grafi(e.timi, d)} / ${grafi(e.orio, d)}${monada(e.monada)} (${grafi(pososto, d === 3 ? 1 : 0)} %)`;
 }
 
+/** Η πηγή ενός ελέγχου που δεν είναι του στατικού προγράμματος, αλλιώς null. */
+export const pigiElegxou = e => (e.pigi ? PIGES_ELEGXOU[e.pigi] : null);
+
 /**
  * Ο δυσμενέστερος έλεγχος ενός μέλους: πρώτα όσοι κρίθηκαν, με τη χειρότερη κατάσταση, μετά ο μεγαλύτερος λόγος προς το όριο. Τιμή χωρίς
  * όριο φαίνεται μόνο όταν δεν κρίθηκε κανένας άλλος. null όταν δεν διαβάστηκε καμία τιμή.
@@ -49,17 +53,17 @@ export function dysmenesteros(m) {
  */
 export function keimenoDysmenesterou(m) {
   const d = dysmenesteros(m), lathos = m.katastasi === 'ektos' && (!d || katastasiElegxou(d) !== 'ektos') && m.minymata.find(x => x.kodikos[0] === 'E');
-  return lathos ? `${lathos.kodikos}: ${lathos.keimeno}` : d ? `${ELEGXOI[d.kodikos].etiketa} ${timiPros(d)}` : AGNOSTO;
+  return lathos ? `${lathos.kodikos}: ${lathos.keimeno}` : d ? `${ELEGXOI[d.kodikos].etiketa} ${timiPros(d)}${pigiElegxou(d) ? ` · ${pigiElegxou(d)}` : ''}` : AGNOSTO;
 }
 
 /**
- * Τι δεν στέκει σε ένα μέλος, με απλά λόγια: [{ ti, timi | null }]. Όταν καμία τιμή δεν εξηγεί το κόκκινο, πρώτα το κείμενο του κωδικού Ε:
+ * Τι δεν στέκει σε ένα μέλος, με απλά λόγια: [{ ti, timi | null, pigi | null, paradoxi | null }]. Όταν καμία τιμή δεν εξηγεί το κόκκινο, πρώτα το κείμενο του κωδικού Ε:
  * μια σκέτη «προσοχή» δίπλα σε κόκκινο μέλος θα έλεγε λάθος αιτία.
  */
 export function aities(m) {
-  const pano = m.elegxoi.filter(e => krithike(e) && katastasiElegxou(e) !== 'entaxei').map(e => ({ ti: ELEGXOI[e.kodikos].ti, timi: timiPros(e), paradoxi: e.paradoxi }));
+  const pano = m.elegxoi.filter(e => krithike(e) && katastasiElegxou(e) !== 'entaxei').map(e => ({ ti: ELEGXOI[e.kodikos].ti, timi: timiPros(e), pigi: pigiElegxou(e), paradoxi: e.paradoxi }));
   const eksigeitai = m.elegxoi.some(e => katastasiElegxou(e) === 'ektos');
-  return eksigeitai ? pano : [...m.minymata.filter(x => x.kodikos[0] === 'E').map(x => ({ ti: x.keimeno, timi: null, paradoxi: null })), ...pano];
+  return eksigeitai ? pano : [...m.minymata.filter(x => x.kodikos[0] === 'E').map(x => ({ ti: x.keimeno, timi: null, pigi: null, paradoxi: null })), ...pano];
 }
 
 /** Όνομα κάθε στάθμης: ένα, ή όλα όσα δίνουν τα κτίρια για τον ίδιο αριθμό. → Map(αριθμός → κείμενο) */
@@ -87,11 +91,28 @@ export function koinaStoixeia(r) {
 }
 /** Ο σύνδεσμος στο 3D και τι πρέπει να ξέρει όποιος τον πατήσει. → { href | null, simeioseis: [] } */
 export function syndesmos3d(ergo, m, koina) {
+  if (m.mesa_se) {
+    const { global_id: g, akra } = m.mesa_se;
+    return {
+      href: meThesi3d(ftiaxeSyndesmoStoixeiou(ergo, [g]), akra && diavaseThesi3d(akra.join(','))),
+      simeioseis: [`Χωρίς δικό του στοιχείο στο 3D: ανοίγει αυτό που το περιέχει${akra ? ', με περίγραμμα στη θέση του' : ''}`],
+    };
+  }
   if (m.tairiasma === 'oxi') return { href: null, simeioseis: ['Χωρίς στοιχείο στο 3D'] };
   return {
     href: ftiaxeSyndesmoStoixeiou(ergo, m.global_id),
     simeioseis: [m.tairiasma === 'meriko' && 'Η διατομή ή η θέση διαφέρει από το 3D', m.global_id.some(g => koina.has(g)) && (m.eidos === 'plaka' ? 'Φωτίζεται όλη η πλάκα του ορόφου' : 'Φωτίζεται όλη η θεμελίωση')].filter(Boolean),
   };
+}
+
+/** Ποια φύλλα οπλισμού δείχνουν κάθε μέλος, από το ελεγμένο ευρετήριο των σχεδίων. Φύλλο που λείπει δεν μετρά. → Map id μέλους → [{ id, titlos }] */
+export function fyllaOplismou(sxedia) {
+  const x = new Map();
+  for (const s of sxedia) {
+    if (!s.arxeio || s.kataskevi?.katigoria !== 'oplismos') continue;
+    for (const m of s.kataskevi.meli) x.set(m, [...(x.get(m) ?? []), { id: s.id, titlos: [s.kodikos, s.onoma].filter(Boolean).join(' · ') }]);
+  }
+  return x;
 }
 
 const oraKeimeno = t => new Date(t).toLocaleString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Athens' }).replace(',', '');
@@ -110,9 +131,10 @@ function syrtari(doc, klasi, titlos, ...paidia) {
 
 /**
  * Όλη η σελίδα μέσα στο riza. montela: κτίριο → 'idio' | 'allaxe' | 'agnosto'. search() / allaxe(search): η διεύθυνση, ώστε ένας σύνδεσμος
- * με φίλτρα να στέλνεται. → { anoixeOla() πριν από την εκτύπωση }
+ * με φίλτρα να στέλνεται. fylla: id μέλους → φύλλα οπλισμού (fyllaOplismou). → { anoixeOla() πριν από την εκτύπωση,
+ * deixeMelos(hash): οι γραμμές που ζητά ο σύνδεσμος του 3D (#stoixeio=<GlobalId>&melos=<όνομα>), ανοιχτές και με εστίαση στην πρώτη }
  */
-export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe }) {
+export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe, fylla = new Map() }) {
   const doc = riza.ownerDocument, onomata = onomataStathmon(r), FILTRA = filtraStatikon(r), koina = koinaStoixeia(r), polla = r.ktiria.length > 1;
   const tou = k => MONTELO[montela(k)] ?? MONTELO.agnosto;
   const simaMelous = m => sima(doc, m.katastasi === 'entaxei' ? tou(m.ktirio).entaxei : KATASTASEIS[m.katastasi]);
@@ -129,6 +151,14 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
     e.append(...s.simeioseis.map(k => st(doc, 'small', null, k)));
     return e;
   }
+
+  /** Ένας σύνδεσμος για κάθε φύλλο οπλισμού του μέλους, με αριθμό μόνο όταν είναι πολλά. */
+  const prosFylla = m => (fylla.get(m.id) ?? []).map((f, i, l) => {
+    const a = st(doc, 'a', 'k-btn k-btn--pykno sk-fyllo', `Φύλλο οπλισμού${l.length > 1 ? ` ${i + 1}` : ''}`);
+    a.href = `leptomereies.html?${new URLSearchParams({ ergo, sxedio: f.id })}`;
+    a.setAttribute('aria-label', `Φύλλο οπλισμού: ${m.melos}, ${pou(m)}, ${f.titlos}`);
+    return a;
+  });
 
   // ---------- α. ένα κτίριο, μία ματιά ----------
   const simansi = st(doc, 'p', 'sk-simansi');
@@ -157,13 +187,13 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
     for (const m of meli) {
       const li = st(doc, 'li'), t = st(doc, 'p'), k = st(doc, 'div');
       t.append(st(doc, 'strong', null, m.melos), st(doc, 'span', null, ` · ${EIDI[m.eidos].etiketa} · ${pou(m)}`));
-      k.append(t, ...keimena(m).map(x => st(doc, 'p', null, x)));
+      k.append(t, ...keimena(m).map(x => st(doc, 'p', null, x)), ...prosFylla(m));
       li.append(k, sto3d(m, 'Δείξ\u2019 το στο 3D'));
       ul.append(li);
     }
     return ul;
   }
-  const giati = m => [...aities(m).map(a => `${a.ti}${a.timi ? `: ${a.timi}` : ''}${a.paradoxi ? ` · ${a.paradoxi}` : ''}`), ...(m.logos ? [m.logos] : [])];
+  const giati = m => [...aities(m).map(a => `${a.ti}${a.timi ? `: ${a.timi}` : ''}${a.pigi ? ` · ${a.pigi}` : ''}${a.paradoxi ? ` · ${a.paradoxi}` : ''}`), ...(m.logos ? [m.logos] : [])];
   const tis = (k, themelio) => r.meli.filter(m => m.katastasi === k && (m.eidos === 'themeliosi') === themelio);
   const kokkina = tis('ektos', false), gkri = tis('den_elegxthike', false), themelia = [...tis('ektos', true), ...tis('den_elegxthike', true)];
   const douleia = st(doc, 'section', 'sk-tmima');
@@ -186,7 +216,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
     const k = st(doc, 'div', 'sk-elegxoi'), ul = st(doc, 'ul');
     for (const e of m.elegxoi) {
       const li = st(doc, 'li');
-      li.append(sima(doc, KATASTASEIS[e.katastasi]), st(doc, 'b', null, `${ELEGXOI[e.kodikos].etiketa}: `), st(doc, 'span', null, [timiPros(e), e.syndyasmos && `συνδυασμός ${e.syndyasmos}`, e.paradoxi].filter(Boolean).join(' · ')));
+      li.append(sima(doc, KATASTASEIS[e.katastasi]), st(doc, 'b', null, `${ELEGXOI[e.kodikos].etiketa}: `), st(doc, 'span', null, [timiPros(e), pigiElegxou(e), e.syndyasmos && `συνδυασμός ${e.syndyasmos}`, e.paradoxi].filter(Boolean).join(' · ')));
       ul.append(li);
     }
     for (const x of m.minymata) { const li = st(doc, 'li'); li.append(st(doc, 'b', null, `${x.kodikos}: `), st(doc, 'span', null, x.keimeno)); ul.append(li); }
@@ -195,6 +225,7 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
     k.append(st(doc, 'p', 'sk-mikra', `${m.id} · ${m.kalypsi === null ? 'χωρίς σύγκριση με το 3D' : `συμπίπτει με το 3D κατά ${grafi(100 * m.kalypsi, 0)} %`}`));
     return k;
   }
+  const grammes = new Map();   // id μέλους → η γραμμή του, όταν έχει φτιαχτεί
   function pinakas(meli, titlos) {
     const t = st(doc, 'table', 'k-pinakas sk-pinakas'), thead = st(doc, 'thead'), kef = st(doc, 'tr'), soma = st(doc, 'tbody');
     t.dataset.pykn = 'simpagis';
@@ -207,11 +238,12 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
         ex.hidden = !ex.hidden;
         b.setAttribute('aria-expanded', String(!ex.hidden));
       };
+      grammes.set(m.id, { anoixe: () => { if (ex.hidden) allaxeGrammi(); tr.setAttribute('data-stoxos', ''); return b; } });
       const b = koumpi(doc, 'sk-melos', m.melos, e => { e.stopPropagation(); allaxeGrammi(); });
       b.setAttribute('aria-expanded', 'false');
       b.setAttribute('aria-label', `${m.melos}, ${pou(m)}: όλοι οι έλεγχοι`);
       const kelia = [[b, st(doc, 'small', null, [EIDI[m.eidos].etiketa, polla && m.ktirio, m.voithitiko && 'βοηθητικό'].filter(Boolean).join(' · '))], [st(doc, 'span', null, grafi(m.diatomi_cm))], [st(doc, 'span', null, grafi(m.skyrodema))],
-        [st(doc, 'span', null, oplismosKeimeno(m))], [st(doc, 'span', null, keimenoDysmenesterou(m))], [simaMelous(m)], [sto3d(m, '3D')]];
+        [st(doc, 'span', null, oplismosKeimeno(m)), ...prosFylla(m)], [st(doc, 'span', null, keimenoDysmenesterou(m))], [simaMelous(m)], [sto3d(m, '3D')]];
       kelia.forEach((x, n) => {
         const c = st(doc, n ? 'td' : 'th');
         if (n) c.dataset.etiketa = STILES[n]; else c.scope = 'row';
@@ -254,6 +286,8 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
   const katharismos = koumpi(doc, 'k-btn k-btn--pykno', 'Καθαρισμός φίλτρων', () => { F = filtra.filtraApo(FILTRA, '', yparxoun); pedio.value = ''; efarmose(); });
   const apotelesma = st(doc, 'p', 'sk-apotelesma'), periexomeno = st(doc, 'div');
   apotelesma.setAttribute('role', 'status');
+  const denVrethike = st(doc, 'p', 'sk-proeidopoiisi', 'Το μέλος του συνδέσμου δεν υπάρχει σε αυτά τα στατικά. Ο σύνδεσμος βγήκε από άλλη έκδοση του μοντέλου.');
+  denVrethike.hidden = true;
 
   function orofos(stathmi, meli, anoixto) {
     const t = st(doc, 'section', 'sk-orofos'), h = st(doc, 'h3'), soma = st(doc, 'div', 'sk-soma'), onoma = onomata.get(stathmi);
@@ -300,6 +334,25 @@ export function selidaStatikon(riza, r, { ergo, montela, meta, search, allaxe })
   ]) { const g = st(doc, 'div'); g.append(st(doc, 'dt', null, k), st(doc, 'dd', null, v)); dl.append(g); }
 
   zografise();
-  riza.replaceChildren(simansi, ...proeidopoiiseis, st(doc, 'h1', null, 'Στατικά'), ktiria, douleia, ola, syrtari(doc, 'sk-syrtari sk-piges', 'Από πού βγήκαν', dl));
-  return { anoixeOla: () => orofoi.forEach(o => o.deixe(true)) };
+  riza.replaceChildren(simansi, ...proeidopoiiseis, st(doc, 'h1', null, 'Στατικά'), denVrethike, ktiria, douleia, ola, syrtari(doc, 'sk-syrtari sk-piges', 'Από πού βγήκαν', dl));
+
+  function deixeMelos(hash) {
+    const gids = diavaseSyndesmoStoixeiou(hash);
+    if (!gids) return 0;
+    const onoma = new URLSearchParams(hash.replace(/^#/, '')).get('melos'), tou = r.meli.filter(m => [...m.global_id, m.mesa_se?.global_id].some(g => gids.includes(g)));
+    // Χωρίς μέλος με αυτό το όνομα δεν δείχνει άλλο στη θέση του: η γραμμή θα έμοιαζε με απάντηση
+    const l = onoma === null ? tou : tou.filter(m => m.melos === onoma);
+    denVrethike.hidden = l.length > 0;
+    denVrethike.setAttribute('role', l.length ? 'none' : 'alert');
+    if (!l.length) return 0;
+    F = filtra.filtraApo(FILTRA, '', yparxoun);   // φίλτρο της διεύθυνσης δεν κρύβει ό,τι ζήτησε ο σύνδεσμος
+    pedio.value = '';
+    for (const m of l) anoixtoi.add(m.stathmi);
+    efarmose();
+    const [proto] = l.map(m => grammes.get(m.id).anoixe());
+    proto.focus({ preventScroll: true });
+    proto.scrollIntoView({ block: 'center' });
+    return l.length;
+  }
+  return { anoixeOla: () => orofoi.forEach(o => o.deixe(true)), deixeMelos };
 }

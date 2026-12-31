@@ -38,14 +38,14 @@ function orismata(s) {
   return lista();
 }
 
-/** Μόνο οι οντότητες που χρειάζονται: αριθμός → { typos, o: ορίσματα }. Τα «;» μέσα σε κείμενο δεν κόβουν οντότητα. */
-function ontotites(s) {
+/** Μόνο οι οντότητες που ζητά το krata(αριθμός, τύπος): αριθμός → { typos, o: ορίσματα }. Τα «;» μέσα σε κείμενο δεν κόβουν οντότητα. */
+export function ontotites(s, krata = (_, typos) => TYPOI.has(typos)) {
   const ap = new Map(), shmeio = /[';]/g, arxi = /^\s*#(\d+)\s*=\s*([A-Z0-9_]+)\s*(?=\()/;
   let apo = 0;
   for (let m = shmeio.exec(s); m; m = shmeio.exec(s)) {
     if (m[0] === "'") { const t = s.indexOf("'", m.index + 1); if (t < 0) throw new Error('κομμένο κείμενο στο IFC'); shmeio.lastIndex = t + 1; continue; }
     const k = arxi.exec(s.slice(apo, Math.min(m.index, apo + 200)));
-    if (k && TYPOI.has(k[2])) ap.set(Number(k[1]), { typos: k[2], o: orismata(s.slice(apo + k[0].length, m.index)) });
+    if (k && krata(Number(k[1]), k[2])) ap.set(Number(k[1]), { typos: k[2], o: orismata(s.slice(apo + k[0].length, m.index)) });
     apo = m.index + 1;
   }
   return ap;

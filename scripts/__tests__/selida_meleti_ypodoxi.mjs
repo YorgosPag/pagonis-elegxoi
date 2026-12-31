@@ -7,13 +7,13 @@ import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 
-const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+export const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 export const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const AKINITO = 'K-QQ-2.03', KLEIDI = `meletes/${PROEPILOGI}/K-QQ-2_03`;
 export const GRAMMI = '#stage .v3-fylla-grammi';
 
 /** Ελάχιστη συνθετική μελέτη (ίδια μορφή με του meleti_dedomena.test.mjs): δύο χώροι, τέσσερις τοίχοι. */
-function synthetiki(epipleon) {
+export function synthetiki(epipleon) {
   const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   const rooms = [
     { id: 'ΣΑΛΟΝΙ_ΚΟΥΖΙΝΑ', name: 'ΣΑΛΟΝΙ Σ', p: R(1000, 2000, 1500, 2400), fill: '#fff4cc', area: 20, lab: [1250, 2200], zwnh: 'ημέρας', hk: '2,70', hn: '' },

@@ -79,9 +79,13 @@ const KATIGORIES = Object.freeze({
 const PSET_QTO = /^(?:Pset|Qto)_([A-Za-z]+?)(?:Common|BaseQuantities)$/;
 
 /** Ομάδες του έργου (όχι του IFC): όνομα ομάδας → κατηγορία. */
-const OMADES_ERGOU = Object.freeze({ 'PGH_Χώρος_ακινήτου': 'Ακίνητο', 'Μοντέλο': 'Μοντέλο', ...OMADES_DIKTYON });
+const OMADES_ERGOU = Object.freeze({ 'PGH_Χώρος_ακινήτου': 'Ακίνητο', 'Μοντέλο': 'Μοντέλο', PGE_Statika: 'Στατικά', ...OMADES_DIKTYON });
 /** Ονόματα ιδιοτήτων του έργου ανά ομάδα: «Κωδικός_ακινήτου» → «Κωδικός». */
 const IDIOTITES_ERGOU = Object.freeze({
+  PGE_Statika: Object.freeze({
+    Melos: 'Μέλος', Eidos: 'Είδος μέλους', Diatomi_cm: 'Διατομή (εκ.)', Oplismos: 'Οπλισμός', Katastasi: 'Κατάσταση ελέγχου', Vathmos: 'Βαθμός προς το όριο', Elegxos: 'Δυσμενέστερος έλεγχος',
+    Logos: 'Γιατί δεν ελέγχθηκε', Anoixto_simeio: 'Ανοιχτό σημείο', Mesa_se_stoixeio: 'Λωρίδα μέσα στο στοιχείο', Skyrodema: 'Σκυρόδεμα', Xalyvas: 'Χάλυβας', Lysi: 'Λύση', Lysi_ora: 'Ώρα λύσης', Simansi: 'Σήμανση',
+  }),
   'PGH_Χώρος_ακινήτου': Object.freeze({ 'Κωδικός_ακινήτου': 'Κωδικός', 'Κατάσταση_πώλησης': 'Κατάσταση πώλησης' }),
 });
 
@@ -134,12 +138,12 @@ export const einaiTexniki = (omada, onoma = '') => TEXNIKES_OMADES.test(String(o
  *   Χωρίς μετάφραση: kategoria «Λοιπά», onoma = όνομα IFC, metafrasmeno false.
  */
 export function onomaIdiotitas(diadromi) {
-  const { omada, onoma } = spase(diadromi);
+  const { omada: synolo, onoma } = spase(diadromi), omada = synolo.replace(/^(PGE_Statika)_\d+$/, '$1');   // δεύτερο μέλος του ίδιου στοιχείου: ίδια ονόματα
   if (!omada) {
     const on = VASIKA[onoma];
     return { diadromi: String(diadromi), kategoria: KATIGORIA_VASIKA, onoma: on || onoma, monada: '', etiketa: on ? `${KATIGORIA_VASIKA} → ${on}` : onoma, titlos: String(diadromi), metafrasmeno: !!on, texniko: false };
   }
-  const titlos = `${omada} · ${onoma}`;
+  const titlos = `${synolo} · ${onoma}`;
   const texniko = einaiTexniki(omada, onoma);
   const m = PSET_QTO.exec(omada);
   const kat = OMADES_ERGOU[omada] ?? (m ? KATIGORIES[m[1]] : undefined);

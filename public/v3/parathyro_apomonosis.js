@@ -18,6 +18,7 @@ import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
 import { MINIMA_XORIS_EPILOGI, MINIMA_XORIS_GEOMETRIAS } from './minima_3d.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { adiafaneiaFyllou, offsetFyllou } from './fylla_yalopinaka.js';
 import { aploPlegma } from './ylika.js';
 
 export const FOV_APOMONOSIS = 38;
@@ -223,10 +224,10 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) 
       if (Array.isArray(exei) && !exei.some(i => thelo.has(i))) continue;
       const geo = kommatiPlegmatos(o, thelo);
       if (!geo) continue;
-      const tzami = !!o.userData?.tzami, xroma = o.userData?.vasiko?.color ?? o.material?.color;
+      const tzami = !!o.userData?.tzami, fylla = o.userData?.fylla, xroma = o.userData?.vasiko?.color ?? o.material?.color;
       const mat = new THREE.MeshLambertMaterial({
         color: xroma ? xroma.clone() : new THREE.Color(XROMA_XORIS_YLIKO), flatShading: true, side: THREE.DoubleSide,
-        transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+        transparent: tzami, opacity: tzami ? adiafaneiaFyllou(ADIAFANEIA_TZAMIOU, fylla) : 1, depthWrite: !tzami, ...offsetFyllou({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }, fylla),
       });
       const m = new THREE.Mesh(geo, mat);
       m.name = `apomonosi-${orofos}`;

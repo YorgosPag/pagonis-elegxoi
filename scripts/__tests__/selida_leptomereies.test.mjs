@@ -5,9 +5,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { KLEISIMO_MS } from '../../public/leptomereies-plirofories.js';
 import { PROEPILOGI } from '../../public/proepilogi.js';
+import { ftiaxeSyndesmoStoixeiou } from '../../public/v3/syndesmos_stoixeiou.js';
 import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
+import { gid } from './statika_fantastika.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
 const HTML = readFileSync(`${PUBLIC}/leptomereies.html`, 'utf8');
@@ -736,10 +739,26 @@ test('DWG που αργεί: μία λήψη όσα πατήματα κι αν �
   assert.ok(s.konsola.length === 3 && s.konsola.every(k => /αρχεία DWG για αυτό το έργο|DWG κατεβαίνει ακόμη/.test(k)), JSON.stringify(s.konsola));
 }));
 
+/**
+ * Οι προθεσμίες των `ms` της σελίδας με ρολόι του τεστ: __roloi.arxi() το πιάνει, proxora(ms) περνά χρόνο, telos() το αφήνει. Οι κινήσεις του
+ * δείκτη έρχονται μία μία από άλλη διεργασία· με το αληθινό ρολόι, φορτωμένο μηχάνημα που τις καθυστερεί μοιάζει με δείκτη που σταμάτησε.
+ */
+const ROLOI = ms => `window.__roloi = (() => {
+  const vale = window.setTimeout.bind(window), svise = window.clearTimeout.bind(window), ola = new Map();
+  let tora = 0, n = 0, energo = false;
+  window.setTimeout = (f, m, ...a) => { if (!energo || m !== ${ms}) return vale(f, m, ...a); ola.set(--n, { f: () => f(...a), stis: tora + m }); return n; };
+  window.clearTimeout = id => { if (!ola.delete(id)) svise(id); };
+  return {
+    arxi() { energo = true; }, ekkremoun: () => ola.size,
+    proxora(m) { tora += m; for (const [id, x] of [...ola]) if (x.stis <= tora && ola.delete(id)) x.f(); },
+    telos() { energo = false; for (const x of ola.values()) vale(x.f, ${ms}); ola.clear(); },
+  };
+})();`;
+
 test('πληροφορίες στο πέρασμα του δείκτη: πάνω στο σχέδιο και στη λίστα, με ποντίκι και πληκτρολόγιο, χωρίς λήψη και χωρίς ίχνος στο χαρτί', EPILOGES, async () => {
-  const me = SVG.replace('<g stroke="black"', '<path data-onoma="Τοίχος δοκιμής" data-paxos="250" d="M155 60L215 60L215 210L155 210Z" fill="#ddd"/><g stroke="black"');
+  const me = SVG.replace('<g stroke="black"', `<path data-onoma="Τοίχος δοκιμής" data-paxos="250" data-ifc="${gid(7)}" d="M155 60L215 60L215 210L155 210Z" fill="#ddd"/><g stroke="black"`);
   assert.notEqual(me, SVG);
-  const alla = [{ sha256: sha(me), bytes: Buffer.byteLength(me) }, { apotypoma: sha(me), kokkina: [{ poios: 'Στατικός', plithos: 3 }] }];
+  const alla = [{ sha256: sha(me), bytes: Buffer.byteLength(me) }, { apotypoma: sha(me), kokkina: [{ poios: 'Στατικός', plithos: 3 }], sto3d: [{ ktirio: 'Α', orofos: '1', stoixeia: [gid(7), gid(8)] }] }];
   const sxedia = [lept('t1', 'Τοίχος δοκιμής ένα', ['ktistes'], 'toixoi', 'Α', ...alla), lept('t2', 'Τοίχος δοκιμής δύο', ['ktistes'], 'toixoi', 'Α', ...alla)];
   const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`, json = JSON.stringify({ v: 1, sxedia });
   vasi[`${D}/index`] = { sha: sha(json), json };
@@ -751,17 +770,29 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
   const anoixto = k => `document.querySelector('${k}')?.hidden === false`;
   try {
     const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.addScriptToEvaluateOnNewDocument', { source: ROLOI(KLEISIMO_MS) });
     await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=t1` });
     await s.perimene(`location.pathname === '/leptomereies.html' && document.getElementById('fyllo')?.hidden === false && !!document.querySelector('.lp-tonismos')`, 'το φύλλο με τα ονόματά του');
     const [x, y] = await s.trexe(`const r = document.getElementById('fyllo').getBoundingClientRect(); return [r.left + r.width * 213 / 420, r.top + r.height * 130 / 297];`);   // λίγο πριν από τη δεξιά άκρη του
     await pontiki(x, y);
     await s.perimene(anoixto('.lp-ypodeixi'), 'το όνομα του στοιχείου');
-    assert.deepEqual(await s.trexe(`return [...document.querySelector('.lp-ypodeixi').children].map(e => e.textContent);`), ['Τοίχος δοκιμής', 'Πάχος 250 mm']);
+    assert.deepEqual(await s.trexe(`return [...document.querySelector('.lp-ypodeixi').children].map(e => e.textContent);`), ['Τοίχος δοκιμής', 'Πάχος 250 mm', `IFC ${gid(7)}`, 'Κλικ: δείξ’ το στο 3D']);
     assert.deepEqual(await s.trexe(`const k = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
       return [k('.lp-tonismos').join() === k('#fyllo').join(), document.querySelectorAll('#skini path[data-onoma]').length];`), [true, 0], 'ο τονισμός ακριβώς πάνω στην εικόνα, και το SVG έξω από τη σελίδα');
     const [ex, ey] = await s.trexe(`const r = document.querySelector('.lp-ypodeixi').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];`);
-    for (let i = 1; i <= 20; i++) await pontiki(x + (ex - x) * i / 20, y + (ey - y) * i / 20);
-    assert.equal(await s.trexe(`await new Promise(r => setTimeout(r, 600)); return document.querySelector('.lp-ypodeixi').hidden;`), false, 'ο δείκτης βγήκε από τον τοίχο και έφτασε στην ετικέτα: μένει');
+    // σε κάθε βήμα περνά λίγο λιγότερο από την προθεσμία, άρα μένει ανοιχτή μόνο αν την ξαναρχίζει κάθε βήμα που πλησιάζει
+    const vima = ms => s.trexe(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const n = __roloi.ekkremoun(); __roloi.proxora(${ms}); return [n, document.querySelector('.lp-ypodeixi').hidden];`);
+    await s.trexe('__roloi.arxi();');
+    let ektos = 0;   // βήματα έξω και από τον τοίχο και από την ετικέτα
+    for (let i = 1; i <= 20; i++) {
+      await pontiki(x + (ex - x) * i / 20, y + (ey - y) * i / 20);
+      const [n, kryfi] = await vima(KLEISIMO_MS - 1);
+      ektos += n;
+      assert.equal(kryfi, false, `ο δείκτης πλησιάζει την ετικέτα, βήμα ${i} από 20: μένει`);
+    }
+    assert.ok(ektos >= 2, `η προθεσμία μέτρησε στη διαδρομή: ${ektos} βήματα`);
+    assert.deepEqual(await vima(10 * KLEISIMO_MS), [0, false], 'ο δείκτης πάνω στην ετικέτα: μένει όσο κι αν περάσει');
+    await s.trexe('__roloi.telos();');
     await pliktro('Escape', 27);
     assert.equal(await s.trexe(`return document.querySelector('.lp-ypodeixi').hidden;`), true, 'Esc');
 
@@ -783,5 +814,75 @@ test('πληροφορίες στο πέρασμα του δείκτη: πάνω
     assert.deepEqual(await s.trexe(`return [document.activeElement.getAttribute('aria-describedby'), document.querySelector('.lp-parathyro b').textContent];`), ['lp-parathyro', 'DOK-T1']);
     await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
     assert.deepEqual(await s.trexe(`return ['.lp-ypodeixi', '.lp-tonismos', '.lp-parathyro'].map(q => getComputedStyle(document.querySelector(q)).display);`), ['none', 'none', 'none']);
+    await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+
+    // προς το 3D: το κουμπί του φύλλου με όλα του τα στοιχεία, και αληθινό κλικ πάνω στον τοίχο με το δικό του
+    assert.equal(await s.trexe(`return document.querySelector('.lp-sto3d a').getAttribute('href');`), ftiaxeSyndesmoStoixeiou(PROEPILOGI, [gid(7), gid(8)]));
+    // μετά την εκτύπωση το φύλλο ξαναπαίρνει το μέγεθός του και σβήνει τον τονισμό: ο δείκτης ξανακουνιέται ώσπου να ανάψει
+    for (const telos = Date.now() + 45_000; ;) {
+      await pontiki(x + 1, y); await pontiki(x, y);
+      if (await s.trexe(`return getComputedStyle(document.getElementById('skini')).cursor === 'pointer';`)) break;
+      assert.ok(Date.now() < telos, 'ο δείκτης δείχνει ότι πατιέται');
+      await new Promise(r => setTimeout(r, 100));
+    }
+    const koumpi = (type, dx = 0, clickCount = 1) => s.cdp('Input.dispatchMouseEvent', { type, x: x + dx, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount });
+    const menei = ti => s.trexe('await new Promise(r => setTimeout(r, 900)); return location.pathname;').then(p => assert.equal(p, '/leptomereies.html', ti));
+    for (const n of [1, 2]) for (const type of ['mousePressed', 'mouseReleased']) await koumpi(type, 0, n);
+    await menei('διπλό κλικ: όλο το φύλλο, όχι 3D');
+    await koumpi('mousePressed'); for (const dx of [-10, -40]) await koumpi('mouseMoved', dx); await koumpi('mouseReleased', -40);
+    await menei('σύρσιμο που αρχίζει πάνω στον τοίχο');
+    await s.trexe(`document.getElementById('skini').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise(r => setTimeout(r, 900));`);   // το φύλλο πάλι στη θέση του· αμέσως μετά από διπλό το κλικ δεν μετράει
+    await pontiki(x, y);
+    for (const type of ['mousePressed', 'mouseReleased']) await koumpi(type);
+    // από το ιστορικό του browser: κώδικας μέσα σε σελίδα που φεύγει κόβεται στη μέση
+    let pige = '';
+    for (let i = 0; i < 100 && !pige; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      // τη στιγμή που αλλάζει η σελίδα ο browser δεν απαντά: ξαναδοκιμή· κάθε άλλο σφάλμα ρίχνει το τεστ
+      const istoriko = await s.cdp('Page.getNavigationHistory').catch(e => { if (/Not attached to an active page/.test(e.message)) return null; throw e; });
+      if (!istoriko) continue;
+      const { currentIndex, entries } = istoriko;
+      if (new URL(entries[currentIndex].url).pathname === '/') pige = entries[currentIndex].url;
+    }
+    assert.match(pige, /#stoixeio=/, 'το 3D με το στοιχείο');
+  } finally { await s.kleise(); }
+});
+
+test('φύλλα που πάνε μαζί: κάτω από το ανοιχτό, με τη σήμανσή τους, κατεβαίνουν όταν φανούν, το πάτημα τα ανοίγει πάνω', EPILOGES, async () => {
+  const vasi = pseytikiVasi(), D = `sxedia/${PROEPILOGI}`, mazi = ['Σκάλα δοκιμής'];
+  const sxedia = [...['x1', 'x2', 'x3'].map(id => lept(id, `Φύλλο ${id}`, ['ktistes'], 'skales', 'Α', {}, { mazi })), lept('mono', 'Μόνο του', ['ktistes'], 'toixoi', 'Α')], json = JSON.stringify({ v: 1, sxedia });
+  vasi[`${D}/index`] = { sha: sha(json), json };
+  for (const { id } of sxedia) vasi[`${D}/${id}`] = { sha: sha(SVG), svg: SVG };
+  vasi[`montela/${PROEPILOGI}/index`] = JSON.stringify({ orofoi: [], pigi: { ktiria: Object.entries(IFC).map(([ktirio, sha256]) => ({ ktirio, arxeio: `dokimi-${ktirio}.ifc`, sha256 })) } });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
+  const karta = n => `document.querySelectorAll('#mazi .lp-mazi-fyllo')[${n}]`, titloi = () => s.trexe(`return [...document.querySelectorAll('#mazi h3')].map(h => h.textContent);`);
+  try {
+    const origin = await s.trexe('return location.origin;');
+    await s.cdp('Page.navigate', { url: `${origin}/leptomereies.html?ergo=${PROEPILOGI}&sxedio=x1` });
+    await s.perimene(`location.pathname === '/leptomereies.html' && document.getElementById('fyllo')?.hidden === false && document.querySelectorAll('#mazi h3').length === 2`, 'το φύλλο και τα δύο διπλανά του');
+    assert.deepEqual(await titloi(), ['DOK-X2 · P01 · Φύλλο x2', 'DOK-X3 · P01 · Φύλλο x3']);
+    assert.equal(await s.trexe(`return ${karta(1)}.querySelectorAll('img').length;`), 0, 'το τελευταίο δεν κατέβηκε, δεν φαίνεται ακόμη');
+    if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}mazi.png`, await s.eikona());
+
+    // κουμπί «πήγαινε στο φύλλο»: κυλά η στήλη, κατεβαίνει, και γράφει την κατάστασή του μέσα του
+    await s.trexe(`document.querySelectorAll('#mazi-lista button')[1].click();`);
+    await s.perimene(`${karta(1)}.querySelector('img')?.complete`, 'η εικόνα του τελευταίου');
+    assert.equal(await s.trexe(`const p = document.getElementById('provoli').getBoundingClientRect(), k = ${karta(1)}.getBoundingClientRect(); return k.top < p.bottom && k.bottom > p.top;`), true);
+    assert.match(await s.trexe(`return (await fetch(${karta(1)}.querySelector('img').src)).text();`), /ΠΡΟΧΕΙΡΟ/);
+
+    // στο χαρτί μόνο το ανοιχτό
+    await s.cdp('Emulation.setEmulatedMedia', { media: 'print' });
+    assert.deepEqual(await s.trexe(`return ['#mazi', '#mazi-lista'].map(q => getComputedStyle(document.querySelector(q)).display).concat(getComputedStyle(document.getElementById('provoli')).overflow);`), ['none', 'none', 'visible']);
+    await s.cdp('Emulation.setEmulatedMedia', { media: '' });
+
+    // πάτημα πάνω του: γίνεται το ανοιχτό, και η στήλη γυρίζει στην αρχή
+    await s.trexe(`${karta(1)}.querySelector('.lp-mazi-eikona').click();`);
+    await s.perimene(`new URLSearchParams(location.search).get('sxedio') === 'x3' && document.getElementById('fyllo').hidden === false`, 'το τρίτο ανοιχτό');
+    assert.deepEqual([await titloi(), await s.trexe(`return document.getElementById('provoli').scrollTop;`)], [['DOK-X1 · P01 · Φύλλο x1', 'DOK-X2 · P01 · Φύλλο x2'], 0]);
+
+    // φύλλο χωρίς σύνολο: η σελίδα όπως ήταν
+    await s.trexe(`document.querySelector('#lista a[href*="sxedio=mono"]').click();`);
+    await s.perimene(`new URLSearchParams(location.search).get('sxedio') === 'mono' && document.getElementById('fyllo').hidden === false`, 'το μόνο του');
+    assert.deepEqual(await s.trexe(`return [document.body.hasAttribute('data-mazi'), document.getElementById('mazi').hidden, document.querySelectorAll('#mazi *').length];`), [false, true, 0]);
   } finally { await s.kleise(); }
 });

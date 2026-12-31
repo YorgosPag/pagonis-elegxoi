@@ -13,6 +13,8 @@
 // Κινούνται οι κορυφές του ΙΔΙΟΥ στοιχείου (ίδιο πλέγμα, GlobalId, επιλογή, χρώμα), πάντα από τις αρχικές θέσεις: το κλείσιμο
 // επαναφέρει ακριβώς το μοντέλο, χωρίς συσσώρευση σφάλματος. Καθαρή λογική, χωρίς DOM· το THREE το δίνει ο καλών.
 
+import { diloseElegkti } from './prosthiki_plegmaton.js';
+
 export const TYPOI = Object.freeze(['peristrofi', 'olisthisi', 'tyligma']);
 /** Ονόματα του Pset (JointType) ↔ τύποι της μονάδας. Αγγλικά, όπως τα ονόματα του URDF / OpenUSD. */
 export const TYPOS_PSET = Object.freeze({ REVOLUTE: 'peristrofi', PRISMATIC: 'olisthisi', ROLL: 'tyligma' });
@@ -337,10 +339,11 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
   const efarmogi = new Map();   // index → { arthrosi, t }: η κίνηση που έχουν ΤΩΡΑ οι κορυφές του (για την αντίστροφη)
   const plegmata = [];          // [{ mesh, pos, ana: Map<index, {kor, arx, kan}> }]
   const tmp = new THREE.Vector3(), M3 = new THREE.Matrix3();
+  const indexTis = new Map(kinita.map(k => [k.arthrosi, k.index]));
   const fidTou = g => g?.getAttribute('fid') || g?.getAttribute('_feature_id_0');
 
   /** Διαβάζει (ξανά) τις κορυφές των κινητών features από το τρέχον attribute του πλέγματος. */
-  function diavase(e) {
+  function diavase(e, kleisto = false) {
     const g = e.mesh.geometry, fa = fidTou(g), nor = g?.getAttribute('normal');
     let pos = g?.getAttribute('position');
     e.pos = pos; e.ana = new Map();
@@ -363,7 +366,7 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
     const M = e.mesh.matrixWorld, Minv = new THREE.Matrix4().copy(M).invert();
     const NM = M3.getNormalMatrix(M).clone(), NMinv = new THREE.Matrix3().getNormalMatrix(Minv);
     for (const [id, kor] of anaIndex) {
-      const twra = efarmogi.get(id);   // ήδη κινημένο (π.χ. η ομαλή σκίαση έτρεξε με ανοιχτά φύλλα): πίσω στο «κλειστό»
+      const twra = kleisto ? null : efarmogi.get(id);   // ήδη κινημένο (π.χ. η ομαλή σκίαση έτρεξε με ανοιχτά φύλλα): πίσω στο «κλειστό»
       const pisw = twra && twra.t ? twra : null;
       const arx = new Float32Array(kor.length * 3), kan = nor ? new Float32Array(kor.length * 3) : null;
       kor.forEach((v, j) => {
@@ -388,11 +391,16 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
     }
   }
 
-  for (const mesh of meshes || []) {
-    if (!fidTou(mesh.geometry)) continue;
-    const e = { mesh, pos: null, ana: new Map() };
-    diavase(e); plegmata.push(e);
+  /** Παίρνει πλέγματα στην κλειστή θέση του μοντέλου. */
+  function pare(nea) {
+    for (const mesh of nea) {
+      if (!fidTou(mesh.geometry)) continue;
+      const e = { mesh, pos: null, ana: new Map() };
+      diavase(e, true); plegmata.push(e);
+      if (kinita.some(k => k.arthrosi.typos === 'tyligma' && e.ana.has(k.index))) TYLIGMENA.set(mesh, [...(TYLIGMENA.get(mesh) || []), () => kleise(e)]);
+    }
   }
+  pare(meshes || []);
   /** Ξαναδιαβάζει τα πλέγματα που άλλαξαν γεωμετρία ή attribute θέσεων από την τελευταία ανάγνωση. */
   const freskare = () => { for (const e of plegmata) if (e.mesh.geometry?.getAttribute('position') !== e.pos) diavase(e); };
 
@@ -469,10 +477,8 @@ export function elegktisKinisis({ THREE, meshes, kinita }) {
       thesi(a => theseis.get(a), { filtro: k => theseis.has(k.arthrosi) });
     };
   }
-  for (const e of plegmata) {
-    if (!kinita.some(k => k.arthrosi.typos === 'tyligma' && e.ana.has(k.index))) continue;
-    TYLIGMENA.set(e.mesh, [...(TYLIGMENA.get(e.mesh) || []), () => kleise(e)]);
-  }
+  // Πλέγμα που έρχεται μετά (αναλυτικό κούφωμα): από την κλειστή θέση εκεί όπου είναι τώρα το στοιχείο του
+  diloseElegkti(meshes || [], { diavase: pare, efarmose() { thesi(a => efarmogi.get(indexTis.get(a)).t, { filtro: k => { const x = efarmogi.get(k.index); return !!x?.t && x.arthrosi === k.arthrosi; } }); } });
   const exeiPlegma = index => { freskare(); return plegmata.some(e => e.ana.has(index)); };
   return { thesi, timi: gid => trexouses.get(gid) ?? 0, kinita, exeiPlegma };
 }

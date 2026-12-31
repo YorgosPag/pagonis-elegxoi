@@ -179,11 +179,18 @@ test('κλικ: κρύβει όλα τα ρολά, όχι τα παράθυρα 
   assert.equal(kryfa.size, 0); assert.equal(rb().getAttribute('aria-checked'), 'true'); assert.equal(ap.m.get(KLEIDI_ROLON), '1');
 });
 
-test('κλειστός διακόπτης: «Όλα», το επίπεδο ΚΟΥΦΩΜΑΤΑ και νέος όροφος δεν ξαναδείχνουν ρολά', () => {
+test('κλειστός διακόπτης: το «Όλα» τον ανοίγει, το θυμάται και δείχνει τα ρολά', () => {
+  const ap = apothikiMnimis(), { doxeio, rb, kryfa } = stise({ apothiki: ap });
+  klik(doxeio, rb());
+  assert.equal(kryfa.size, 2);
+  klik(doxeio, doxeio.querySelector('button[data-ep="ola"]'));
+  assert.equal(kryfa.size, 0);
+  assert.deepEqual([rb().getAttribute('aria-checked'), ap.m.get(KLEIDI_ROLON)], ['true', '1']);
+});
+
+test('κλειστός διακόπτης: το επίπεδο ΚΟΥΦΩΜΑΤΑ και νέος όροφος δεν ξαναδείχνουν ρολά', () => {
   const { doxeio, rb, kryfa, v3 } = stise();
   klik(doxeio, rb());
-  klik(doxeio, doxeio.querySelector('button[data-ep="ola"]'));
-  assert.deepEqual([...kryfa].sort(), ['1:0', '1:2'], '«Όλα»: τα ρολά μένουν κρυφά');
   v3.epipedo('ΚΟΥΦΩΜΑΤΑ', true);
   assert.deepEqual([...kryfa].sort(), ['1:0', '1:2']);
   v3.allakseOrofous(['2']);   // ίδιο πλήθος ρολών (2), άλλα στοιχεία: πρέπει να κρυφτούν αυτά

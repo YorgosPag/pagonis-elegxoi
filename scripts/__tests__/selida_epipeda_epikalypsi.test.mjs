@@ -38,6 +38,14 @@ for (const [platos, font] of [[1400, ''], [390, ''], [1400, 'Verdana, "DejaVu Sa
         return { grammes: grammes.length, lathi };`);
       assert.ok(r.grammes >= 4, `γραμμές στο μενού: ${r.grammes}`);
       assert.deepEqual(r.lathi, []);
+      // «μερικά κρυμμένα»: η λέξη πάει σε δική της σειρά, το όνομα κρατά το πλάτος του
+      const stena = await s.trexe(`
+        const kk = [...document.querySelectorAll('#v3layers [data-l3], #v3layers [data-fk]')].filter(b => b.getClientRects().length), pl = b => b.querySelector('.k-ep-on').getBoundingClientRect().width;
+        const prin = kk.map(b => { b.setAttribute('aria-checked', 'true'); return pl(b); });
+        for (const b of kk) b.setAttribute('aria-checked', 'mixed');
+        if (!kk.length || !getComputedStyle(kk[0], '::after').content.includes('κρυμμένα')) return ['χωρίς σήμα'];
+        return kk.map((b, i) => [b.textContent, prin[i], pl(b)]).filter(([, a, b]) => b < a - 1);`);
+      assert.deepEqual(stena, []);
     } finally { await s.kleise(); }
   });
 }

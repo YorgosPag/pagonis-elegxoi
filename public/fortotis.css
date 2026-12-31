@@ -8,3 +8,28 @@
 .synopsi #exodos{border-color:var(--line);background:var(--card);color:var(--ink)}
 #syndesi{background:var(--sky)!important;color:var(--sea)!important;font-weight:var(--fw-semibold)}
 #exodos{min-height:32px;margin-top:10px;padding:4px 12px;font-size:var(--fs-sm)}
+/* Αναζήτηση επιπέδου (v3/anazitisi_epipedon.js): σταθερή πάνω από τη λίστα που κυλά. Η σκιά σκεπάζει το περιθώριο του πλαισίου. */
+.ep-anaz{position:sticky;top:0;z-index:2;flex:none;background:var(--panel);box-shadow:0 calc(-1*var(--sp-2)) 0 var(--panel);padding-bottom:var(--sp-1)}
+.ep-anaz-grammi{display:flex;gap:var(--sp-1)}
+.ep-anaz-grammi .k-pedio{flex:1 1 auto;min-width:0;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+.ep-anaz-grammi .k-pedio::-webkit-search-cancel-button{display:none}
+.ep-anaz-x{flex:none;min-width:32px;min-height:32px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.ep-anaz-x:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+@media (pointer:coarse){.ep-anaz-x{min-width:var(--touch);min-height:var(--touch)}}
+.ep-anaz-plithos{margin:var(--sp-1) 0 0;font-size:var(--fs-xs);color:var(--mute)}
+.ep-anaz-plithos:empty,.closed>.ep-anaz{display:none}
+.ep-kryfo{display:none!important}
+.k-ep-lista.ep-anoixti[hidden]{display:block!important}
+.ep-xoris-velos .k-ep-velos{visibility:hidden}
+.k-ep button[data-anaz-titlos]{opacity:.45;cursor:not-allowed}
+#lyp{scroll-padding-top:80px}
+/* στενή οθόνη: κυλά η σελίδα, όχι το μενού */
+@media (max-width:700px){.pw:not(:fullscreen)>#lyp{overflow:visible}.pw:not(:fullscreen)>#lyp .ep-anaz{top:var(--kelyfos-ypsos,0px)}}
+@media (min-width:701px) and (max-width:980px){.prov-dipla .pw:not(:fullscreen)>#lyp{overflow:visible}.prov-dipla .pw:not(:fullscreen)>#lyp .ep-anaz{top:calc(var(--kelyfos-ypsos,0px) + var(--barh,64px))}}
+/* «Σημαντικό» (simantiko_xreosi.js): χαμένη δόμηση. Έντονο πορτοκαλί και όχι --danger, γιατί δεν είναι παράβαση. */
+.simantiko{display:grid;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border:1px solid var(--orange);border-radius:var(--r-xl);background:var(--orange);color:var(--on-orange)}
+.simantiko-t{margin:0;font:var(--fw-semibold) var(--fs-h2)/1.2 var(--font-head);color:inherit}
+.simantiko-g{display:grid;gap:var(--sp-1);width:100%;min-height:var(--touch);padding:var(--sp-2) var(--sp-3);border:1px solid var(--on-orange);border-radius:var(--r-md);background:none;color:inherit;font-size:var(--fs-body);text-align:start;overflow-wrap:anywhere;cursor:pointer}
+.simantiko-g:hover{background:var(--orange-hover)}
+.simantiko-g:focus-visible{outline:3px solid var(--on-orange);outline-offset:2px}
+.simantiko-stoxos{outline:3px solid var(--orange);outline-offset:4px;border-radius:var(--r-sm)}
