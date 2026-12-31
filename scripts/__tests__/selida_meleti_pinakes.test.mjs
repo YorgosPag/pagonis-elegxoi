@@ -1,7 +1,7 @@
 // «▤ Πίνακες» στην ΑΛΗΘΙΝΗ σελίδα μελέτης (public/meleti.html), σε Chromium, με το δικό της dock() και το αληθινό 3D
-// πλαίσιο (meleti3d_selida.js → fylla_kinitou.js). Στα 390 px, με ανοιχτό 3D, το #tdockb κρύβεται και η γραμμή των φύλλων
-// δείχνει «Πίνακες»· το κλικ ανοίγει το συρτάρι #tpanel μέσα στο #stage και το #tclose το κλείνει, με πραγματικά κλικ (CDP:
-// αποτυγχάνουν αν άλλο στοιχείο σκεπάζει τον στόχο). Στα 1200 px η γραμμή δεν φαίνεται και το #tdockb φαίνεται.
+// πλαίσιο (meleti3d_selida.js → fylla_kinitou.js, grammi_3d.js). Σε κάθε πλάτος, με ανοιχτό 3D, το #tdockb κρύβεται και η γραμμή
+// εργαλείων δείχνει «Πίνακες» (ADR-0046)· το κλικ ανοίγει το συρτάρι #tpanel μέσα στο #stage και το #tclose το κλείνει, με
+// πραγματικά κλικ (CDP: αποτυγχάνουν αν άλλο στοιχείο σκεπάζει τον στόχο). Στην κάτοψη το #tdockb ξαναφαίνεται.
 // Η μελέτη είναι ΣΥΝΘΕΤΙΚΗ (καμία πραγματική εγγραφή έργου στο repo), στη μορφή του meleti-fortotis.js: { json, sha256 }.
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
@@ -13,8 +13,8 @@ const PROXY = `${GRAMMI} [data-proxy]`;
 const orato = sel => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false;
   const b = e.getBoundingClientRect(), st = getComputedStyle(e); return b.width > 0 && b.height > 0 && st.display !== 'none' && st.visibility !== 'hidden'; })()`;
 
-test('Πίνακες στα 390 px: το #tdockb κρύβεται, η γραμμή ανοίγει / κλείνει το συρτάρι στο #stage', EPILOGES, async () => {
-  const s = await anoixeMeleti(390);
+for (const platos of [1200, 390]) test(`Πίνακες στα ${platos} px: το #tdockb κρύβεται, η γραμμή ανοίγει / κλείνει το συρτάρι στο #stage`, EPILOGES, async () => {
+  const s = await anoixeMeleti(platos);
   try {
     // 1. με ανοιχτό 3D: το κουμπί της σελίδας κρύβεται, η γραμμή δείχνει «Πίνακες»
     await s.perimene(`!${orato('#tdockb')} && ${orato(PROXY)}`, 'το #tdockb κρυφό και το «Πίνακες» της γραμμής ορατό');
@@ -37,15 +37,11 @@ test('Πίνακες στα 390 px: το #tdockb κρύβεται, η γραμμ
     await s.perimene(`document.getElementById('tpanel').parentElement === document.getElementById('stage')`, 'η γραμμή ξαναάνοιξε το συρτάρι');
     await s.klik('#tclose');
     await s.perimene(`document.getElementById('tpanel').closest('#stage') === null`, 'το συρτάρι έκλεισε ξανά');
-  } finally { await s.kleise(); }
-});
 
-test('Πίνακες στα 1200 px: η γραμμή δεν φαίνεται, το #tdockb φαίνεται', EPILOGES, async () => {
-  const s = await anoixeMeleti(1200);
-  try {
-    await s.perimene(orato('#tdockb'), 'το #tdockb ορατό στο φαρδύ πλάτος');
-    assert.equal(await s.trexe(`return ${orato(GRAMMI)};`), false, 'η γραμμή των φύλλων κρυφή');
-    assert.equal(await s.trexe(`return ${orato(PROXY)};`), false);
+    // 4. στην κάτοψη το κουμπί της σελίδας γυρίζει και η γραμμή του 3D φεύγει
+    await s.klik('.views #v2');
+    await s.perimene(orato('#tdockb'), 'το #tdockb ορατό στην κάτοψη');
+    assert.equal(await s.trexe(`return ${orato(GRAMMI)} || ${orato(PROXY)};`), false, 'η γραμμή του 3D κρυφή στην κάτοψη');
   } finally { await s.kleise(); }
 });
 

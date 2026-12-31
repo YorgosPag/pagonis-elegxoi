@@ -40,7 +40,8 @@ for (const platos of [1200, 390]) for (const n of [13, 50]) {
       await s.perimene(`document.querySelector('${kinisi}')?.getClientRects().length`, 'το εικονίδιο «Κίνηση»');
       await s.klik(kinisi);
       await klikOrato(s, '#kinRola summary');
-      await s.perimene(`document.querySelector('${LISTA}').getBoundingClientRect().height > 40`, 'η λίστα άνοιξε');
+      // το toggle έρχεται μετά το κλικ, και η κλειστή λίστα έχει ήδη ύψος: η θέση (data-thesi) δείχνει ότι το panel_meletis.js την ετοίμασε
+      await s.perimene(`document.querySelector('${LISTA}').parentElement.open && document.querySelector('${LISTA}').dataset.thesi`, 'η λίστα άνοιξε και πήρε θέση');
       const m = await s.trexe(metra), plaisio = JSON.stringify(m);
       assert.ok(m.panel.h <= m.stage.h * orio + 1 && m.panel.w <= ORIA.platosPx + 1, `το πλαίσιο περνά τα όριά του: ${plaisio}`);
       assert.ok(m.kyla && m.lista.x >= m.panel.x && m.lista.d <= m.panel.d, `η λίστα κυλά μέσα στο πλαίσιο: ${plaisio}`);
@@ -53,6 +54,16 @@ for (const platos of [1200, 390]) for (const n of [13, 50]) {
       assert.equal(estiasi.tab, 0);
       assert.match(estiasi.onoma, /Χωρίς πηγή/);
       assert.deepEqual([estiasi.grammes, estiasi.perigramma, estiasi.mesa], [n, 'solid', true]);
+
+      // με την εστίαση στην ίδια τη λίστα, το βέλος κυλά το πλαίσιο. Πάτημα πάνω σε βαρύ καρέ του 3D χάνεται από τον browser:
+      // επαναλαμβάνεται όπως από άνθρωπο. Με κλειστή αλυσίδα κύλισης (overscroll-behavior: contain στη λίστα) δεν κυλά ποτέ.
+      await s.trexe(`document.querySelector('.v3-gonia-elegxon').scrollTop = 0; document.querySelector('${LISTA}').focus({ preventScroll: true }); return true;`);
+      let kylise = 0;
+      for (let i = 0; i < 8 && !kylise; i++) {
+        for (const type of ['rawKeyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+        kylise = await s.trexe(`await new Promise(r => setTimeout(r, 600)); return document.querySelector('.v3-gonia-elegxon').scrollTop;`);
+      }
+      assert.ok(kylise > 0, 'το βέλος δεν κυλά το πλαίσιο');
 
       await klikOrato(s, `${LISTA} li:first-child button`);
       assert.deepEqual(await s.trexe('return window.KLIK;'), [[{ orofos: 'Ο1', id: 0 }]]);

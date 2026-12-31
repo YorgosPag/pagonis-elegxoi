@@ -80,7 +80,7 @@ ${R} .kin>input[type=range]{flex:1 1 60px;width:60px;min-width:60px}
 ${R}[data-ergaleio] :is(#cut,#wv,#sun) :is(button,select){min-height:max(28px,var(--stoxos-afis,0px));padding-block:0}
 ${R}[data-ergaleio] details{flex:1 1 100%;font-size:var(--fs-xs)}
 ${R}[data-ergaleio] summary{display:list-item;align-content:center;min-height:max(22px,var(--stoxos-afis,0px));padding-block:0}
-${R}[data-ergaleio] ${G} details>ul{position:static!important;visibility:visible!important;width:auto!important;max-height:none!important}
+${R}[data-ergaleio] ${G} details>ul{position:static!important;visibility:visible!important;width:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important}
 ${R} .v3-xartis-kamvas{width:min(160px,calc(var(--v3-plaisio-ypsos,200px) - 36px))!important;height:auto!important;aspect-ratio:1}
 ${R} .${VOITHEIA} dl{display:grid;grid-template-columns:auto 1fr;gap:2px var(--sp-2);margin:0 0 var(--sp-1);font-size:var(--fs-xs)}
 ${R} .${VOITHEIA} :is(dt,dd){margin:0}
