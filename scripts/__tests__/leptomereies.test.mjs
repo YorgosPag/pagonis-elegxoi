@@ -440,6 +440,20 @@ test('φύλλα ανά κατοικία: κτίριο και όροφος μέ�
   const l = stiseLista(sxedia); assert.equal(ola(l.riza).filter(e => e.tagName === 'h3').map(e => e.textContent).at(-1), 'Κτίριο Β, 2ος όροφος');
 });
 
+test('ένα φύλλο με κατοικία: υπότιτλοι κτιρίου και ορόφου μόνο στις ομάδες ανά κατηγορία, αλλού μία λίστα κατά κωδικό', () => {
+  const f = (id, kodikos, katigoria, orofoi, katoikia) => lept(id, { katigoria, synergeia: ['ydraylikos'], ktiria: ['Α'], orofoi, ...(katoikia && { katoikia }) }, { kodikos });
+  const { sxedia, lathi } = elegxosIndex({ v: 1, sxedia: [f('mez', 'D-01', 'endodapedia', ['4', '5'], 'Α-4.01'), f('p1', 'D-02', 'mpeta', ['5']), f('en', 'D-03', 'endodapedia', ['1']), f('p2', 'D-04', 'mpeta', ['1'])] });
+  assert.deepEqual(lathi, []);
+  const l = stiseLista(sxedia), ypotitloi = () => ola(l.riza).filter(e => e.className === 'lp-ypotitlos').map(e => e.textContent), DYO = ['Κτίριο Α, 1ος όροφος', 'Κτίριο Α, 4ος όροφος'];
+  assert.deepEqual(ypotitloi(), DYO);
+  for (const [ana, seira] of [['xoris', 'mez,p1,en,p2'], ['synergeio', 'mez,p1,en,p2'], ['orofos', 'en,p2,mez,mez,p1']]) {
+    l.ana(ana);
+    assert.deepEqual([ana, ypotitloi(), l.syndesmoi().join()], [ana, [], seira]);
+  }
+  l.ana('katigoria');
+  assert.deepEqual(ypotitloi(), DYO);
+});
+
 test('ομάδες: κατά αριθμό φύλλου, με τα φύλλα ανά κτίριο μαζί· το πλήθος λέει και πόσα λείπουν', () => {
   const k = l => l.map(kodikos => ({ kodikos })).sort(kataKodiko).map(s => s.kodikos);
   assert.deepEqual(k(['XX-ZZ-9304', 'XX-B-9302', 'XX-ZZ-9301', 'XX-A-9302', 'D-02', 'ΣΚ', 'XX-ZZ-10001']), ['D-02', 'XX-ZZ-9301', 'XX-A-9302', 'XX-B-9302', 'XX-ZZ-9304', 'XX-ZZ-10001', 'ΣΚ']);

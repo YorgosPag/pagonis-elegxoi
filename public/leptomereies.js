@@ -154,7 +154,9 @@ export function listaLeptomereion(riza, sxedia, { href, otanEpilogi, search, all
       t.append(h);
       deixe(filtro || !kleistes.has(k));
     }
-    if (yparxei.length) soma.append(...ypoomades(yparxei, seiraOrofon, onomaOrofou).flatMap(o => [o.titlos !== null && st(doc, 'h3', 'lp-ypotitlos', o.titlos), grammes(o.sxedia)].filter(Boolean)));
+    // υπότιτλοι κτιρίου και ορόφου μόνο μέσα στην κατηγορία (ΛΕΠΤ-12)· στις άλλες ομάδες μία λίστα κατά κωδικό
+    const meri = F.ana === 'katigoria' ? ypoomades(yparxei, seiraOrofon, onomaOrofou) : [{ titlos: null, sxedia: yparxei }];
+    if (yparxei.length) soma.append(...meri.flatMap(o => [o.titlos !== null && st(doc, 'h3', 'lp-ypotitlos', o.titlos), grammes(o.sxedia)].filter(Boolean)));
     if (leipoun.length) {
       const d = st(doc, 'details', 'lp-leipoun'), s = st(doc, 'summary', null, `Λείπουν ακόμη: ${leipoun.length}`);
       d.open = filtro || anoixtes.has(k);
