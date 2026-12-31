@@ -29,6 +29,7 @@ summary{cursor:pointer}
 .sk-lista li>div{flex:1 1 20em;min-width:0}
 .sk-3d{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:18em}
 .sk-lista li>.sk-3d{align-items:flex-end;text-align:right}
+.sk-fyllo{margin:var(--sp-1) var(--sp-1) 0 0}
 .sk-3d small{font-size:var(--fs-xs);color:var(--mute);white-space:normal}
 
 .sk-anazitisi{width:min(100%,26em);margin:var(--sp-2) 0}
@@ -47,6 +48,7 @@ summary{cursor:pointer}
 .sk-pinakas[data-pykn] :is(th,td){height:auto;padding:var(--sp-1);vertical-align:top;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .sk-pinakas thead th{white-space:nowrap}
 .sk-grammi{cursor:pointer}
+.sk-grammi[data-stoxos]>*{box-shadow:inset 0 2px 0 var(--focus)}
 .sk-grammi th small{display:block;font-size:var(--fs-xs);font-weight:var(--fw-regular);color:var(--mute)}
 .sk-melos{padding:0;border:0;background:none;color:var(--ink);font:var(--fw-semibold) var(--fs-sm)/1.45 var(--font);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .sk-pinakas tr[hidden]{display:none}
@@ -78,7 +80,7 @@ summary{cursor:pointer}
 @media print{
   html,body{background:var(--white)}
   :root{color-scheme:light}
-  #eisodos,#kelyfos,#keno,#ergaleia,.sk-anazitisi,.sk-filtra,.sk-tmima>.k-btn,.sk-3d a,.v3-tip{display:none!important}
+  #eisodos,#kelyfos,#keno,#ergaleia,.sk-anazitisi,.sk-filtra,.sk-tmima>.k-btn,.sk-3d a,.sk-fyllo,.v3-tip{display:none!important}
   main{display:block;max-width:none;padding:0}
   #statika{display:block}
   #statika>*{margin-bottom:var(--sp-3)}

@@ -34,6 +34,19 @@ test('lazy: ο πίνακας ενός στοιχείου με γνωστό όρ
   assert.deepEqual(zitiseis, ['index', 'orofoi/5']);
 });
 
+test('στοιχείο που το 3D δείχνει σε όροφο και το IFC χωρίς στάθμη: βρίσκεται στο «xo», και μόνο όταν λείπει από τον όροφό του', async () => {
+  const eggrafi = async json => ({ sha: await sha256Keimenou(json), json }), xo = await eggrafi(orofosJson('xo', { [G(7)]: TOIXOS('Τ7', true, 0.2) })), o5 = await eggrafi(JSON5);
+  const vasi2 = { 'orofoi/5': o5, 'orofoi/xo': xo, index: await eggrafi(JSON.stringify({ pigi_ifc: { md5: MD5 }, orofoi: [{ id: '5', sha256: o5.sha }, { id: 'xo', sha256: xo.sha }] })) };
+  const zitiseis = [], stoixeia = [], ded = dedomena3d({ fortosi: async d => { zitiseis.push(d); return vasi2[d]; } }), api = idiotitesDedomena(ded);
+  ded.otanStoixeio(x => stoixeia.push(x.gid));
+  assert.equal((await api.pinakas(G(1), '5')).orofos, '5');
+  assert.deepEqual(zitiseis, ['index', 'orofoi/5'], 'δεν φορτώνεται χωρίς λόγο');
+  assert.equal((await api.pinakas(G(7), '5')).orofos, 'xo');
+  assert.ok((await api.epipedes(G(7), '5')).idiotites.some(([k]) => k === 'Pset_WallCommon.IsExternal'));
+  assert.deepEqual(stoixeia, [G(1), G(7), G(7)], 'και η κάρτα των στατικών παίρνει το στοιχείο');
+  assert.deepEqual(await api.pinakas(G(8), '5'), { ok: false, minyma: 'το στοιχείο δεν έχει ιδιότητες IFC' });
+});
+
 test('χωρίς όροφο: ψάχνει τους όροφους με τη σειρά και σταματά μόλις βρει το GlobalId', async () => {
   const { api, zitiseis } = await vasi();
   assert.equal((await api.pinakas(G(1))).orofos, '5');

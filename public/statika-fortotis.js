@@ -11,8 +11,9 @@ import { elegxosMontelou } from './leptomereies-simansi.js';
 import { mnimi } from './mnimi-selidas.js';
 import { pigesMontelou } from './montela_piges.js';
 import { PROEPILOGI } from './proepilogi.js';
-import { ENTOLES_STATIKON, selidaStatikon } from './statika.js';
+import { ENTOLES_STATIKON, fyllaOplismou, selidaStatikon } from './statika.js';
 import { diavaseStatika } from './statika-koina.js';
+import { elegxosIndex, KLEIDI_INDEX } from './sxedia-koina.js';
 import { sha256Keimenou } from './v3/dedomena3d.js';
 import { grammiErgaleion } from './v3/grammi_ergaleion.js';
 
@@ -28,21 +29,35 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
 }
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 
+/** Τα φύλλα οπλισμού ανά μέλος. Χωρίς ευρετήριο, ή με ευρετήριο που δεν στέκει, η σελίδα ανοίγει χωρίς συνδέσμους. */
+async function diavaseFylla(db) {
+  const t = (await get(ref(db, `sxedia/${ergo}/${KLEIDI_INDEX}`))).val();
+  if (t == null) return new Map();
+  const sha = await sha256Keimenou(t.json);
+  if (sha !== null && sha !== t.sha) throw new Error('το ευρετήριο των σχεδίων δεν ήρθε ακέραιο (sha256)');
+  const { sxedia, sxima } = elegxosIndex(JSON.parse(t.json));
+  if (sxima.length) throw new Error(`το ευρετήριο των σχεδίων δεν είναι έγκυρο: ${sxima[0]}`);
+  return fyllaOplismou(sxedia);
+}
 
 /** Η σελίδα με το αρχείο διαβασμένο και ελεγμένο. ktiria3d: από ποιο IFC βγήκε κάθε κτίριο του 3D, ή null όταν δεν διαβάστηκε. */
-function stise(r, meta, ktiria3d) {
+function stise(r, meta, ktiria3d, fylla) {
   const montela = k => elegxosMontelou({ ktiria: [k], montela: [{ ktirio: k, sha256: r.ktiria.find(x => x.ktirio === k).montelo.sha256 }] }, ktiria3d);
-  const { anoixeOla } = selidaStatikon($('statika'), r, { ergo, montela, meta, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
+  const { anoixeOla, deixeMelos } = selidaStatikon($('statika'), r, { ergo, montela, meta, fylla, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}${location.hash}`) });
   window.addEventListener('beforeprint', anoixeOla);   // και από το μενού του browser
   $('ektyposi').onclick = () => window.print();
   grammiErgaleion(document, { mitroo: ENTOLES_STATIKON, diakoptis: $('ergaleia'), popover: false, paleta: false, mnimi });
   document.body.dataset.provoli = 'statika';
+  $('eisodos').hidden = true;   // πριν από την κύλιση: η σελίδα έχει το τελικό της ύψος
+  deixeMelos(location.hash);
+  window.addEventListener('hashchange', () => deixeMelos(location.hash));
 }
 
 async function fortose(db, xristis) {
   deixe('Φόρτωση των στατικών…');
   // Μαζί με τα στατικά: αν το 3D δεν διαβαστεί, η σελίδα ανοίγει και γράφει «χωρίς επιβεβαίωση»
   const ktiria3d = pigesMontelou({ db, ref, get, ergo }).ktiria().then(x => x.ktiria, e => { console.warn('πηγές του 3D:', e); return null; });
+  const fylla = diavaseFylla(db).catch(e => { console.warn('φύλλα οπλισμού:', e); return new Map(); });
   let t;
   try { t = (await get(ref(db, `statika/${ergo}`))).val(); } catch (e) {
     console.error(e);
@@ -62,7 +77,7 @@ async function fortose(db, xristis) {
       return;
     }
     const mera = new Date(t.anevike);
-    stise(r, { ekdosi: String(t.sha).slice(0, 12), anevike: Number.isNaN(mera.getTime()) ? 'άγνωστο' : mera.toLocaleString('el-GR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Athens' }) }, await ktiria3d);
+    stise(r, { ekdosi: String(t.sha).slice(0, 12), anevike: Number.isNaN(mera.getTime()) ? 'άγνωστο' : mera.toLocaleString('el-GR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Athens' }) }, await ktiria3d, await fylla);
   }
   $('eisodos').hidden = true;
 }
@@ -100,10 +115,11 @@ async function arxi() {
     if (trexon && uid !== trexon) { location.reload(); return; }
     const idios = trexon === uid;
     trexon = uid;
-    if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+    if (!xristis) { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
     if (idios) return;
     stiseKelyfos(auth, xristis);
     fortose(db, xristis).catch(e => { console.error(e); deixe('Τα στατικά δεν άνοιξαν σωστά. Δοκίμασε ανανέωση.', { mporeiExodo: true }); });
+    import('./xronos_syndesi.js').then(m => m.metraXrono(db, ergo, xristis)).catch(() => {});   // ADR-0043
   });
 }
 

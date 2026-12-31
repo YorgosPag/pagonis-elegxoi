@@ -66,6 +66,7 @@ export const MITROO = Object.freeze([
   e('mono-ayto', 'Μόνο αυτό', 'target', 'panta', ['.v3-karta-energeies [data-e="mono"]'], null, 'Κρύβει όλα τα άλλα στοιχεία.'),
   e('krypse', 'Απόκρυψη', 'eye-off', 'panta', ['.v3-karta-energeies [data-e="krypse"]'], { gramma: 'H', pigi: 'allo', kai: Object.freeze({ gramma: 'H', ctrl: true }) }, 'Κρύβει την επιλογή (Ctrl+H).'),
   e('ola', 'Δείξε όλα', 'eye', 'panta', ['.v3-kryfa [data-e="ola"]', '.v3-karta-energeies [data-e="ola"]'], { gramma: 'H', shift: true, pigi: 'allo' }, 'Δείχνει ό,τι κρύφτηκε.'),
+  e('proigoumeni-provoli', 'Προηγούμενη προβολή', 'eye', 'panta', ['.v3-ep-ola [data-ep="prin"]'], null, 'Ένα βήμα πίσω: ό,τι φαινόταν πριν από την τελευταία αλλαγή στα επίπεδα.'),
   e('deixe-to', 'Δείξε το επιλεγμένο', 'pointer', 'panta', ['.v3-kryfa [data-e="deixe-to"]'], null, 'Δείχνει ξανά το στοιχείο που κρύφτηκε και το επιλέγει.'),
   e('telos-apomonosis', 'Τέλος απομόνωσης', 'x', 'panta', ['#isob'], null, 'Φαίνονται ξανά όλα τα στοιχεία.'),
   e('zoom-kouti', 'Ζουμ σε κουτί', 'marquee-2', 'eikonidio', ['.v3-grammi-epilogis .v3ge-zoom'], { gramma: 'Z', pigi: 'allo' }, 'Σύρε ορθογώνιο για μεγέθυνση (Esc = ακύρωση).'),

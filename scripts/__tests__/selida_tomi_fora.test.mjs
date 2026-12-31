@@ -45,3 +45,20 @@ test('ΤΟΜ-ΦΟΡΑ: με οριζόντια τομή, στερεό με αν�
     assert.ok(prasino(xoris) && !kokkino(xoris), `χωρίς τομή: το κέλυφος (${xoris})`);
   } finally { await s.kleise(); }
 });
+
+test('ανοιχτό στερεό με ανάποδα τρίγωνα, ματιά από πλάι: το χρώμα της τομής μένει στο επίπεδο, δεν βάφει την όψη', EPILOGES, async () => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi({ anapodo: 'anoixto' }), query: '?provoli=3d', allagi });
+  try {
+    await s.perimene(FORTOSE);
+    await klasiko3D(s);
+    await s.trexe("__v3.tomi.orise({ orizontia: true, ypsos: null }); __v3.kamera.orise({ thesi: [2, 6, 20], stoxos: [0, 0.5, -3.5] }, false);");
+    await s.trexe('return __v3.omalaEtoima();');
+    await s.trexe(VOITHOI); await yp(900);
+    for (const p of [[0, 0.2, -3.5], [-1.2, 0.8, -3.5], [1.2, 0.5, -3.5]]) {
+      const x = await s.trexe(`return await __sto(${p});`);
+      assert.ok(prasino(x), `η όψη κρατά το χρώμα της στο ${p} (${x})`);
+    }
+    const tomi = await s.trexe('return await __sto(1.25, 1, -4.5);');
+    assert.ok(!prasino(tomi) && !kokkino(tomi) && Math.max(...tomi) < 200, `πάνω στο επίπεδο: γέμισμα (${tomi})`);
+  } finally { await s.kleise(); }
+});

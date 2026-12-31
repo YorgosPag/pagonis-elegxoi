@@ -25,7 +25,10 @@ export const INFO_MS = 400;      // ακινησία πριν από την ετ
 export const PIESI_MS = 500;     // παρατεταμένο άγγιγμα
 const PIESI_PX = 8;              // πιο πολύ = σύρσιμο, όχι παρατεταμένο άγγιγμα
 /** Χρόνοι και κατώφλι αφής (ADR-01 σημ. 5): αλλάζουν ανά σελίδα με ctx.parametroi· οι σταθερές πάνω = ψευδώνυμα. */
-export const PROEPILOGES_PERASMATOS = Object.freeze({ infoMs: INFO_MS, piesiMs: PIESI_MS, piesiPx: PIESI_PX });
+export const PROEPILOGES_PERASMATOS = Object.freeze({
+  infoMs: INFO_MS, piesiMs: PIESI_MS, piesiPx: PIESI_PX,
+  perasmaElafriasMs: 250,   // «Ποιότητα 3D: Ελαφριά»: το φώτισμα ξανασχεδιάζει όλο το καρέ, άρα περιμένει να σταθεί το ποντίκι. Χωρίς εξωτερική πηγή
+});
 
 /** ΕΠΙΛ-03: «K1.1 · Tab: επόμενο (1/2)»· σύνολο / μέρος πολλών στοιχείων: «Σύνολο ΣΚ-01 (6)» / «Μέρος ΚΓ-02 (3)». */
 export function keimenoYpopsifiou(h, feats, i, n) {
@@ -126,7 +129,8 @@ export function perasma(ctx) {
     if (e.pointerType !== 'mouse' || e.buttons) { if (lista.length || infoXronos != null) svise(); thesi = null; return; }
     if (panoStoInfo(e)) return;
     thesi = { x: e.clientX, y: e.clientY };
-    if (xronos == null) xronos = setTimeout(aktina, anamoniAktinas(performance.now(), teleytaia));
+    if (ctx.poiotita3d?.katigoria === 'elafria') { clearTimeout(xronos); xronos = setTimeout(aktina, P.perasmaElafriasMs); }
+    else if (xronos == null) xronos = setTimeout(aktina, anamoniAktinas(performance.now(), teleytaia));
     anameneInfo();
   }, { signal });
   canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { thesi = null; svise(); } }, { signal });

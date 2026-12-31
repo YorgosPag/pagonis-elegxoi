@@ -1,139 +1,115 @@
-// 3D-ΚΟΥΦ-01: ο οδηγός του LOD κουφωμάτων στον πυρήνα (η λογική είναι στο lod_koufomaton.js, όπως το metrisi.js με το metrisi3d.js).
-// Λειτουργεί ΜΟΝΟ αν η σελίδα δώσει r.fortosiKonta (async id → ArrayBuffer | Uint8Array | {sha, b64}) ΚΑΙ ο όροφος δηλώνει στο ευρετήριο
-// `koufomata_konta: { sha256 }`. Αλλιώς δεν κάνει τίποτα και η σελίδα μένει όπως σήμερα (το σημερινό μακρινό GLB).
+// 3D-ΚΟΥΦ-02: ο οδηγός των δύο επιπέδων λεπτομέρειας στα κουφώματα (πότε: lod_koufomaton.js · πώς: epipeda_koufomaton.js).
+// Λειτουργεί ΜΟΝΟ όταν ο όροφος δηλώνει στο ευρετήριο `koufomata_konta: { sha256 }`. Αλλιώς δεν ζητά και δεν αλλάζει τίποτα.
 //
-// Πώς: το «κοντινό» GLB του ορόφου φορτώνεται ΜΙΑ φορά, όταν πρωτοπλησιάσει κούφωμα (lazy)· σπάει σε ένα πλέγμα ανά (feature, υλικό).
-// Όταν το κούφωμα πλησιάσει (κριτήριο μ./px, με υστέρηση), δείχνονται τα πλέγματά του με polygonOffset μπροστά από το μακρινό
-// (το μακρινό ΔΕΝ κρύβεται: μένει επιλέξιμο και δεν αγγίζει τα κανάλια κατάστασης). Αντιστοίχιση ΜΟΝΟ με GlobalId (Κ-099).
-// Σφάλμα φόρτωσης ή sha ⇒ ο όροφος μένει μακρινός, η σελίδα δεν σπάει· γεγονός 'koufomataLod' {orofos, katastasi}.
-import { koufomataKonta, exeiKonta, antistoixisi } from './lod_koufomaton.js';
-import { OFFSET_KLISIS } from './logiki.js';
-import { STROSI_ID } from './akmes_id.js';
-import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+// Το αναλυτικό GLB του ορόφου έρχεται μία φορά, όταν πρωτοπλησιάσει κούφωμα. Τα πλέγματά του μπαίνουν στα πλέγματα του ορόφου
+// (rec.meshes) με τα στοιχεία, τα υλικά και την κατάσταση του ορόφου: επιλογή, απόκρυψη, κανόνες, προβολές, ακμές, τομή, μέτρηση και
+// κίνηση δουλεύουν όπως σε κάθε στοιχείο. Αντιστοίχιση ΜΟΝΟ με GlobalId (Κ-099). Ο έλεγχος και η αλλαγή γίνονται όταν ηρεμεί η
+// εικόνα: καμία δουλειά μέσα σε κίνηση. Σφάλμα φόρτωσης ή sha256 ⇒ ο όροφος μένει όπως είναι· γεγονός 'koufomataLod' {orofos, katastasi}.
+import { antistoixisi, exeiKonta, koufomataKonta } from './lod_koufomaton.js';
+import { deseStonOrofo, epipedoPlegmatos } from './epipeda_koufomaton.js';
+import { prostheseStisKiniseis } from './prosthiki_plegmaton.js';
+import { ouraOmalisFonto } from './omali_fonto.js';
+import { proetoimaseEvretiria } from './evretirio_aktinas.js';
+import { KANALI } from './ylika.js';
 
-/**
- * polygonOffset [factor, units] των κοντινών (ΑΚΜΕΣ-ΚΟΥΦ-01): ΜΟΝΟ units, όπως οι όψεις (logiki.OFFSET_KLISIS).
- * Με factor −4 μια ξυστή όψη ερχόταν μπροστά ως 4 px κλίσης βάθους (εκατοστά), και το πλαίσιο περνούσε μπροστά από τα φιλαράκια
- * του ρολού. Με ίδια κλίση (0) σε κοντινά και μακρινά, η σειρά όπου συμπίπτουν τη δίνουν μόνο τα units: −4 < +1..+3 του μακρινού.
- */
-export const OFFSET_KONTA = Object.freeze([OFFSET_KLISIS, -4]);
-
-const ELAXISTO_MS = 150;   // ο έλεγχος απόστασης δεν τρέχει ανά καρέ
-/** Χρόνοι (ADR-01 σημ. 5): ανά σελίδα με ctx.parametroi· η σταθερά πάνω = ψευδώνυμο. */
-export const PROEPILOGES_KOUFOMATON_3D = Object.freeze({ elaxistoMs: ELAXISTO_MS });
-/** Υλικό των κοντινών κουφωμάτων (ΠΑΡ-01): αδιαφάνεια του τζαμιού και χρώμα όταν το GLB δεν δίνει layer_rgb / yliko_rgb. */
-export const YLIKO_KONTA = Object.freeze({ adiafaneiaTzamiou: ADIAFANEIA_TZAMIOU, xromaXoris: XROMA_XORIS_YLIKO });
-
-/** Σπάει ένα BufferGeometry με ιδιότητα feature id σε {feature → BufferGeometry} (κοινή θέση/κάθετοι, δικό του index). */
-export function spaseAnaFeature(THREE, geometry, onoma = '_feature_id_0') {
-  const fa = geometry.getAttribute(onoma) || geometry.getAttribute('fid');
-  const index = geometry.index ? geometry.index.array : null, n = index ? index.length : geometry.getAttribute('position').count;
-  const omades = new Map();
-  for (let i = 0; i + 2 < n; i += 3) {
-    const a = index ? index[i] : i, f = fa ? Math.round(fa.getX(a)) : 0;
-    if (!omades.has(f)) omades.set(f, []);
-    omades.get(f).push(index ? index[i] : i, index ? index[i + 1] : i + 1, index ? index[i + 2] : i + 2);
-  }
-  const apo = new Map();
-  for (const [f, dk] of omades) {
-    const g = new THREE.BufferGeometry();
-    for (const [k, att] of Object.entries(geometry.attributes)) g.setAttribute(k, att);
-    g.setIndex(dk);
-    apo.set(f, g);
-  }
-  return apo;
-}
+/** Πόσα κουφώματα ανά όροφο δείχνονται αναλυτικά μαζί, τα πιο κοντινά (ADR-0003: ανά σελίδα με ctx.parametroi). Ελαφριά: «Ποιότητα 3D». */
+export const PROEPILOGES_KOUFOMATON_3D = Object.freeze({ megistoKonta: 60, megistoKontaElafria: 20 });
+const EPIPEDO = 'ΚΟΥΦΩΜΑΤΑ';
 
 export function koufomata3d(ctx) {
-  const THREE = ctx.THREE, r = ctx.r, nea = new Map();   // id ορόφου → { katastasi: 'adrani' | 'fortonei' | 'etoimo' | 'sfalma', group, meriAnaGid: Map(index → [mesh]), proigoumena: Set, zevgaria }
-  let teleytaio = 0, anenergo = false;
-  const { elaxistoMs } = { ...PROEPILOGES_KOUFOMATON_3D, ...ctx.parametroi };
-  const energo = () => typeof r.fortosiKonta === 'function' && typeof ctx.fortoseKonta === 'function';
+  const THREE = ctx.THREE, orofoi = new Map();   // όροφος → {rec, katastasi: 'adrani' | 'fortonei' | 'etoimo' | 'sfalma', koufomata, konta: Set, makrina, kontina}
+  const { megistoKonta, megistoKontaElafria } = { ...PROEPILOGES_KOUFOMATON_3D, ...ctx.parametroi };
+  let seAnamoni = false, telos = false;
+  const isxyei = st => !telos && !ctx.katastrafike?.() && orofoi.get(st.rec.id) === st && ctx.FL.get(st.rec.id) === st.rec;
 
-  const koufomataTouRec = rec => {
+  /** Τα κουφώματα του ορόφου. Όχι όσα σχεδιάζει στοίβα (παραμετρικό ρολό): έχουν ήδη μία μόνο γεωμετρία ανά φυλλαράκι. */
+  function koufomataTou(rec) {
     const ids = new Set();
-    for (const o of rec.meshes) if (o.userData.ly === 'ΚΟΥΦΩΜΑΤΑ') for (const i of o.userData.ids || []) ids.add(i);
+    for (const o of rec.meshes) if (o.userData.ly === EPIPEDO) for (const i of o.userData.ids || []) ids.add(i);
+    for (const o of rec.meshes) if (o.isInstancedMesh) for (const i of o.userData.ids || []) ids.delete(i);
+    for (const s of rec.rola?.stoives || []) for (const i of [s.index, ...s.kourtina]) ids.delete(i);
     return [...ids].map(id => ({ id, bb: rec.feats[id]?.bb })).filter(k => Array.isArray(k.bb));
-  };
+  }
+  const apothesi = riza => riza?.traverse?.(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } });
+  const pes = (st, katastasi, alla = {}) => { st.katastasi = katastasi; ctx.ev.emit('koufomataLod', { orofos: st.rec.id, katastasi, ...alla }); };
 
-  async function fortose(rec, fo) {
-    const st = { katastasi: 'fortonei', group: new THREE.Group(), meri: new Map(), proigoumena: new Set(), zevgaria: new Map(), koufomata: koufomataTouRec(rec) };
-    nea.set(rec.id, st);
-    ctx.ev.emit('koufomataLod', { orofos: rec.id, katastasi: st.katastasi });
+  async function fortose(st, sha256) {
+    const { rec } = st;
+    let g = null;
+    pes(st, 'fortonei');
     try {
-      const g = await ctx.fortoseKonta(rec.id, fo.koufomata_konta.sha256);
-      if (ctx.katastrafike?.() || nea.get(rec.id) !== st) { disposeGroup(g.scene); return; }
-      const featsKonta = g.parser.json.meshes?.[0]?.extras?.features || [];
+      g = await ctx.fortoseKonta(rec.id, sha256);
+      if (!isxyei(st)) { apothesi(g.scene); return; }
+      const { zevgaria } = antistoixisi(rec.feats, st.koufomata.map(k => k.id), g.parser.json.meshes?.[0]?.extras?.features || []);
+      const apo = new Map([...zevgaria].flatMap(([id, meri]) => meri.map(m => [m, id]))), nea = [], perissia = [];
       g.scene.updateMatrixWorld(true);
-      g.scene.traverse(o => {
-        if (!o.isMesh) return;
-        const e = o.material.userData || {}, tzami = !!e.tzami;
-        const yliko = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, transparent: tzami, opacity: tzami ? YLIKO_KONTA.adiafaneiaTzamiou : 1, depthWrite: !tzami, color: e.layer_rgb || e.yliko_rgb || YLIKO_KONTA.xromaXoris, polygonOffset: true, polygonOffsetFactor: OFFSET_KONTA[0], polygonOffsetUnits: OFFSET_KONTA[1] });
-        for (const [f, geo] of spaseAnaFeature(THREE, o.geometry)) {
-          const m = new THREE.Mesh(geo, yliko); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = false;
-          st.group.add(m);
-          if (!st.meri.has(f)) st.meri.set(f, []);
-          st.meri.get(f).push(m);
-        }
-      });
-      st.zevgaria = antistoixisi(rec.feats, st.koufomata.map(k => k.id), featsKonta).zevgaria;
-      // τα αδιαφανή κοντινά μέρη γράφουν στο ID buffer με το id του κουφώματος του ορόφου, ώστε οι ακμές του να
-      // κρατούν την ανοχή βάθους πάνω του και να κρύβονται αυστηρά πίσω από ξένα στοιχεία (akmes_id.js).
-      for (const [kid, jj] of st.zevgaria) for (const j of jj) for (const m of st.meri.get(j) || []) {
-        if (m.userData.idStathero !== undefined || m.material.transparent) continue;
-        m.userData = { orofos: rec.id, idStathero: kid }; m.layers.enable(STROSI_ID);
-      }
-      st.group.name = `koufomata-konta-${rec.id}`;
-      st.katastasi = 'etoimo';
-      rec.group.add(st.group);
-      ctx.ev.emit('koufomataLod', { orofos: rec.id, katastasi: st.katastasi });
-      ctx.zitaSxediasi();
+      g.scene.traverse(o => { if (o.isMesh) (deseStonOrofo(o.geometry, apo) ? nea : perissia).push(o); });
+      for (const o of perissia) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); }
+      for (const o of nea) ctx.valeYliko(o, rec.id, rec.kat);
+      // Η ομαλή σκίαση ξαναφτιάχνει κορυφές και δείκτες: πρώτα εκείνη, και στα πλέγματα του ορόφου, μετά τα επίπεδα.
+      await rec.omala?.telos;
+      if (ctx.fonto) await ouraOmalisFonto(nea, { fonto: ctx.fonto }).telos;
+      await ctx.shaderEtoimoi?.(g.scene);
+      await ctx.iremia?.();
+      if (!isxyei(st)) { apothesi(g.scene); return; }
+      // Μόνο όσα έχουν πράγματι αναλυτικό σχήμα· τα άλλα μένουν ως έχουν σε κάθε απόσταση
+      const me = new Set(nea.flatMap(o => o.userData.ids));
+      st.koufomata = st.koufomata.filter(k => me.has(k.id));
+      st.makrina = rec.meshes.filter(o => !o.isInstancedMesh && o.userData.ids?.some(i => me.has(i))).map(epipedoPlegmatos);
+      st.kontina = nea.map(epipedoPlegmatos);
+      for (const e of st.kontina) e.vale(() => false);
+      prostheseStisKiniseis(rec.meshes, nea);
+      rec.meshes.push(...nea);
+      g.scene.name = `koufomata-konta-${rec.id}`;
+      rec.group.add(g.scene);
+      ctx.vapse?.(rec);
+      ctx.emfanisi.prosthetheikan?.(rec, nea);
+      pes(st, 'etoimo');
+      allaxe(st, st.konta, true);
+      elegxos();
     } catch (e) {
-      if (nea.get(rec.id) !== st) return;
-      st.katastasi = 'sfalma';   // ο όροφος μένει μακρινός
-      console.warn(`κοντινά κουφώματα ορόφου ${rec.id}: ${e.message}`);
-      ctx.ev.emit('koufomataLod', { orofos: rec.id, katastasi: st.katastasi, mynima: e.message });
+      if (!isxyei(st)) return;
+      if (g && !rec.meshes.some(o => o.parent === g.scene)) apothesi(g.scene);
+      console.warn(`αναλυτικά κουφώματα ορόφου ${rec.id}: ${e.message}`);
+      pes(st, 'sfalma', { mynima: e.message });
     }
   }
 
-  const disposeGroup = riza => riza?.traverse?.(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose?.(); });
+  /** Τα `konta` αναλυτικά, τα υπόλοιπα ελαφριά. */
+  function allaxe(st, konta, panta = false) {
+    st.konta = konta;
+    const allagmena = [...st.makrina.filter(e => e.vale(id => !konta.has(id))), ...st.kontina.filter(e => e.vale(id => konta.has(id)))].map(e => e.o);
+    if (!allagmena.length && !panta) return;
+    ctx.oratotita.plegmata(st.rec);
+    ctx.metaKinisi?.();   // ακμές και γέμισμα τομής στο νέο σχήμα, όπως μετά από κίνηση
+    if (ctx.otanIremei) proetoimaseEvretiria(allagmena, ctx.otanIremei, () => !telos);
+    ctx.zitaSxediasi();
+  }
 
-  /** Ο έλεγχος απόστασης: καλείται από το καρέ. Επιστρέφει true αν θέλει κι άλλο καρέ (δεν χρειάζεται: αλλάζει ορατότητα μόνο). */
-  function elegxos(t) {
-    if (anenergo || !energo() || t - teleytaio < elaxistoMs) return false;
-    teleytaio = t;
-    let allaxe = false;
-    const p = new THREE.Vector3();
+  function elegxos() {
+    if (telos || ctx.katastrafike?.() || ctx.elafry) return;
+    const p = new THREE.Vector3(), mAnaPx = c => ctx.emfanisi.mAnaPx(p.set(c[0], c[1], c[2]));
+    const megisto = ctx.poiotita3d?.katigoria === 'elafria' ? megistoKontaElafria : megistoKonta;
     for (const id of ctx.oratoi()) {
       const rec = ctx.FL.get(id), fo = ctx.flo(id);
       if (!rec?.kat || !exeiKonta(fo)) continue;
-      let st = nea.get(id);
-      const mAnaPx = c => ctx.emfanisi.mAnaPx(p.set(c[0], c[1], c[2]));
-      if (!st) {
-        // lazy: φορτώνει μόνο όταν κάποιο κούφωμα μπει στο όριο «κοντά»
-        if (koufomataKonta(koufomataTouRec(rec), mAnaPx).konta.size) fortose(rec, fo);
-        continue;
-      }
-      if (st.katastasi !== 'etoimo') continue;
-      const a = koufomataKonta(st.koufomata, mAnaPx, st.proigoumena);
-      for (const kid of [...a.mpikan, ...a.vgikan]) {
-        const orato = a.konta.has(kid);
-        for (const j of st.zevgaria.get(kid) || []) for (const m of st.meri.get(j) || []) m.visible = orato;
-        allaxe = true;
-      }
-      st.proigoumena = a.konta;
+      let st = orofoi.get(id);
+      if (st?.rec !== rec) orofoi.set(id, st = { rec, katastasi: 'adrani', koufomata: koufomataTou(rec), konta: new Set(), makrina: [], kontina: [] });
+      if (st.katastasi !== 'adrani' && st.katastasi !== 'etoimo') continue;
+      const { konta, mpikan, vgikan } = koufomataKonta(st.koufomata.filter(k => !rec.kat.get(k.id, KANALI.kryfo)), mAnaPx, st.konta, { megisto });
+      if (st.katastasi === 'adrani') { if (konta.size) fortose(st, fo.koufomata_konta.sha256); } else if (mpikan.length || vgikan.length) allaxe(st, konta);
     }
-    if (allaxe) ctx.zitaSxediasi();
-    return false;
   }
-  ctx.proSxediasi.push(elegxos);
+  /** Σε κάθε καρέ, φθηνά: ένας έλεγχος όταν ηρεμήσει η εικόνα. */
+  ctx.proSxediasi.push(() => {
+    if (seAnamoni || telos || !ctx.oratoi().some(id => exeiKonta(ctx.flo(id)))) return false;
+    seAnamoni = true;
+    ctx.otanIremei(() => { seAnamoni = false; elegxos(); });
+    return false;
+  });
 
   return {
-    api: { katastasi: id => nea.get(String(id))?.katastasi ?? 'adrani' },
-    katastrofi() {
-      anenergo = true;
-      for (const st of nea.values()) { st.group.removeFromParent(); disposeGroup(st.group); }
-      nea.clear();
-    },
+    api: { katastasi: id => orofoi.get(String(id))?.katastasi ?? 'adrani', konta: id => [...orofoi.get(String(id))?.konta ?? []] },
+    katastrofi() { telos = true; orofoi.clear(); },   // τα πλέγματα είναι του ορόφου: φεύγουν μαζί του
   };
 }

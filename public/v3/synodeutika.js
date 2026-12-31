@@ -7,6 +7,7 @@ import { kanoniko } from './taxinomisi_epipedon.js';
 /**
  * Πακέτο → οι όροφοι που συνοδεύει: φορτώνει και φαίνεται μαζί με όποιον από αυτούς φαίνεται.
  * Με `epipeda` (ΟΜΑΔ-03) είναι οκνό: κατεβαίνει μόνο όταν ανοίξει ένα από αυτά τα επίπεδα, ποτέ επειδή φάνηκε ο όροφος.
+ * Με `antikathista` (GlobalId στοιχείων του κτιρίου) τα κρύβει όσο φαίνεται το ίδιο (antikatastasi.js).
  */
 export const SYNODA = Object.freeze([Object.freeze({ paketo: 'ed', me: Object.freeze(['-1', '0']) })]);
 
@@ -22,16 +23,20 @@ export const ARXIKA_EPIPEDA = Object.freeze({
   'ΕΚΣΚΑΦΗ_*': Object.freeze([]), 'ΕΠΙΧΩΣΗ_*': Object.freeze([]), 'ΣΤΡΩΣΗ_*': Object.freeze([]), 'ΗΜ_*': Object.freeze([]),
 });
 
-/** Τα συνοδά που ισχύουν: μόνο πακέτα και όροφοι που υπάρχουν στο ευρετήριο. → [{paketo, me: [id…], epipeda?: [όνομα…]}] */
+/** Τα συνοδά που ισχύουν: μόνο πακέτα και όροφοι που υπάρχουν στο ευρετήριο. → [{paketo, me: [id…], epipeda?: [όνομα…], antikathista?: [GlobalId…]}] */
 export function egkyraSynoda(synoda, seira) {
   return (Array.isArray(synoda) ? synoda : []).map(s => ({
     paketo: String(s?.paketo ?? ''), me: (Array.isArray(s?.me) ? s.me : []).map(String).filter(id => seira.includes(id)),
     ...(Array.isArray(s?.epipeda) ? { epipeda: s.epipeda.map(String) } : {}),
+    ...(Array.isArray(s?.antikathista) ? { antikathista: s.antikathista.map(String) } : {}),
   })).filter(s => seira.includes(s.paketo) && s.me.length);
 }
 
 /** Χωρίς τα οκνά πακέτα: ούτε το «Όλο» ούτε το «Ως εδώ» τα κατεβάζει. */
-export const xorisOkna = (oratoi, synoda) => ((synoda || []).some(s => s.epipeda) ? oratoi.filter(id => !synoda.some(s => s.epipeda && s.paketo === id)) : oratoi);
+export function xorisOkna(oratoi, synoda) {
+  const okna = new Set((synoda || []).filter(s => s.epipeda).map(s => s.paketo));
+  return okna.size ? oratoi.filter(id => !okna.has(id)) : oratoi;
+}
 
 /**
  * Οι όροφοι που φαίνονται μαζί με τα πακέτα που τους συνοδεύουν, με τη σειρά του ευρετηρίου.

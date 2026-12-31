@@ -817,6 +817,10 @@ function slist() {
   $('#lth').textContent = L.t; $('#lin').textContent = L.intro || '';
   $('#slist').innerHTML = L.items.length ? L.items.map((x, j) => `<button data-j="${j}"><span>${esc(x.a)}</span><span>${esc(x.m)}</span>${chip(x.st, x.c)}</button>`).join('') : '<p class="mut">Κανένας σε αυτόν τον όροφο.</p>';
 }
+// ΠΗΓ-ΚΑΝ-01 (ADR-0005): σύνδεσμος στο επίσημο ΦΕΚ κάτω από κάθε κανόνα. Οι πηγές φορτώνουν στον πρώτο κανόνα που ανοίγει· χωρίς δίκτυο μένει το κείμενο.
+if (/^https?:$/.test(location.protocol)) new MutationObserver(() => {
+  if ($('#info .law')) import('./v3/pigi_kanona.js').then(K => K.valeSyndesmous($('#info'))).catch(e => console.warn('Πηγές κανόνων:', e));
+}).observe($('#info'), {childList: true});
 function info() {
   const box = $('#info'), c = C();
   if (!st.sel) { box.innerHTML = `<h2>Επιλογή</h2><p class="mut">${esc(c.selectHint || 'Πάτα πάνω σε μια χρωματιστή περιοχή.')}</p>`; return; }

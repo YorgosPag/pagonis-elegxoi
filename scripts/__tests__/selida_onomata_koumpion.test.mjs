@@ -92,6 +92,8 @@ const SELIDES = {
     try {
       await s.perimene(`document.querySelector('.v3bar .k-perissotera') && document.querySelector('#v3msg').hidden`, 'το 3D άνοιξε');
       await s.perimene(KINISEIS, 'στήθηκαν οι κινήσεις');
+      // η HTML έχει την οριζόντια τομή πατημένη ώσπου το 3D να στείλει την πρώτη κατάσταση τομής
+      await s.perimene(`document.querySelector('#v3cuts [data-c=h]').getAttribute('aria-pressed') === 'false'`, 'ήρθε η κατάσταση της τομής');
       return s;
     } catch (e) { await s.kleise(); throw e; }
   },

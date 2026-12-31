@@ -69,3 +69,11 @@ a.sx-titlos[aria-current]{background:var(--sea);color:var(--on-sea);box-shadow:i
   /* Σχέδιο μόνο της άδειας, όταν δεν έγινε ο έλεγχος: τυπώνεται και το γράφει στο περιθώριο, στα 6 έως 10 mm από την άκρη */
   body[data-anelegkto]:not([data-synergeio]) #skini::before{content:'Τυπώθηκε χωρίς έλεγχο ότι το σχέδιο ισχύει ακόμη';position:absolute;top:6mm;left:20mm;font-size:3mm;line-height:3.6mm}
 }
+/* Στοιχείο του φύλλου κάτω από τον δείκτη (leptomereies-stoixeia.js): ίδιο στα «Σχέδια άδειας» και στις «Λεπτομέρειες», ποτέ στο χαρτί */
+.lp-foni{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lp-tonismos{position:absolute;pointer-events:none}
+.lp-tonismos path{fill:var(--sky);fill-opacity:.2;fill-rule:evenodd;stroke:var(--sea-sel-line);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#skini[data-sto3d]:not(:active){cursor:pointer}   /* το στοιχείο κάτω από τον δείκτη ανοίγει στο 3D */
+.lp-ypodeixi{padding:var(--sp-1) var(--sp-2)}
+.lp-ypodeixi>*{display:block}
+@media print{.lp-tonismos,.lp-ypodeixi,.lp-foni{display:none!important}}

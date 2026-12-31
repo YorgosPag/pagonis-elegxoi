@@ -40,12 +40,12 @@ export const EIKONIDIA_EPIPEDON = Object.freeze({
   ΦΩΤΙΣΤΙΚΑ: 'bulb',
   ΕΔΑΦΟΣ_ΦΥΣΙΚΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΦΥΣΙΚΟΥ: 'line-dashed', ΕΔΑΦΟΣ_ΔΙΑΜΟΡΦΩΜΕΝΟ: 'map', ΕΔΑΦΟΣ_ΙΣΟΥΨΕΙΣ_ΔΙΑΜΟΡΦΩΜΕΝΟΥ: 'line-dashed',
   ΠΕΖΟΔΡΟΜΟΙ: 'walk', ΠΕΡΙΦΡΑΞΗ: 'fence',
-  ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'square-dashed', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'square-dashed', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'square-dashed', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'square-dashed',
+  ΧΩΡΟΙ_ΑΚΙΝΗΤΩΝ: 'square-dashed', ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ: 'square-dashed', ΧΩΡΟΙ_ΕΞΩΣΤΩΝ: 'square-dashed', ΧΩΡΟΙ_ΚΟΙΝΟΧΡΗΣΤΑ: 'square-dashed', ΧΩΡΟΙ_ΣΚΑΛΩΝ: 'square-dashed',
 });
 
 /** Ομάδα των «Επιπέδων» (OMADES του taxinomisi_epipedon.js, + S = Σκάλες του foreas_organismos.js) → εικονίδιο. */
 export const EIKONIDIA_OMADON = Object.freeze({
-  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', G: 'map', E: 'arrow-bar-to-down', P: 'marquee', F: 'fence', X: 'square-dashed', L: 'box', S: 'stairs',
+  A: 'building-monument', B: 'building', C: 'armchair', D: 'bolt', G: 'map', E: 'arrow-bar-to-down', P: 'marquee', F: 'fence', K: 'stack-2', M: 'texture', X: 'square-dashed', L: 'box', S: 'stairs',
 });
 
 /** Παιδί του «Φέροντος οργανισμού» (PAIDIA + SKALES του foreas_organismos.js) → εικονίδιο (ίδιο με την κλάση του). */

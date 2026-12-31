@@ -4,7 +4,7 @@
 import { FRASI_EPIFANEION, KATASTASEIS_EPIFANEION, METHODOS, MOIRASMATA, elegxoiEpifaneion, onomaOrofon, onomaOrofoy } from './pososta-koina.js';
 import { st } from './sxedia.js';
 import { grafi, keliCsv, xorisPigi } from './xiliosta.js';
-import { SIMANSI } from './xiliosta-koina.js';
+import { SIMANSI, dekadikaTou, grafiMeridio } from './xiliosta-koina.js';
 
 export const TITLOS_EPIFANEION = 'Πίνακας ποσοστών';
 const YPOSIMEIOSI = 'Τα τ.μ. στρογγυλεύονται ένα ένα και τα σύνολα βγαίνουν από τις ακριβείς τιμές, άρα ένα άθροισμα μπορεί να διαφέρει κατά 0,01. Τα ποσοστά κλείνουν ακριβώς στο 100,00.';
@@ -66,7 +66,7 @@ export function vimataEpifaneion(p, g, xiliosta = null) {
   vale('Ποσοστό επιφάνειας στο σύνολο', `${f(g.T)} ÷ ${f(p.geniko.T)} = ${f(g.pososto_synoloy)} %`);
   vale('Στρογγύλευση', `${YPOSIMEIOSI} Τα εκατοστά που περισσεύουν πάνε στα μεγαλύτερα υπόλοιπα.`);
   const p1 = xiliosta?.pinakes.find(x => x.kodikos === 'P1'), x1 = p1?.grammes.find(x => x.kodikos === g.kodikos);
-  if (x1) vale('Χιλιοστά οικοπέδου', `${grafi(x1.xiliosta)} στα ${grafi(p1.n)}. Είναι άλλος αριθμός με άλλη μέθοδο: μετρά και όροφο, πρόσοψη, εξώστες και αποθήκη.`);
+  if (x1) vale('Χιλιοστά οικοπέδου', `${grafiMeridio(x1.xiliosta, dekadikaTou(p1))} στα ${grafi(p1.n)}. Είναι άλλος αριθμός με άλλη μέθοδο: μετρά και όροφο, πρόσοψη, εξώστες και αποθήκη.`);
   return v;
 }
 
