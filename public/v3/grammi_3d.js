@@ -6,7 +6,7 @@
 //   μέρη του ανοιχτού εργαλείου (data-ergaleio), άρα τιμές, ακροατές και λίστες (panel_meletis.js) μένουν.
 // - Το ανθρωπάκι «Μπες μέσα» είναι το ίδιο κουμπί του anthropaki_ui.js μέσα στη γραμμή: σύρσιμο και κλικ όπως πριν.
 // - Εικονίδια, ονόματα και υποδείξεις από το μητρώο εντολών (mitroo_entolon.js, grammi_ergaleion.js).
-// - Η οδηγία της σελίδας φαίνεται ως την πρώτη χρήση του μοντέλου (odigia_mia_fora.js) και όχι μαζί με ανοιχτό πλαίσιο· μετά οι
+// - Η οδηγία της σελίδας φαίνεται ως την πρώτη χρήση του μοντέλου (odigia_mia_fora.js) και όχι μαζί με ανοιχτό πλαίσιο ή τα κουμπιά κίνησης μέσα σε χώρο· μετά οι
 //   κινήσεις είναι στη «Βοήθεια» (κείμενα από το pliktra.js). Αληθινό μήνυμα στην ίδια θέση φαίνεται πάντα.
 // - Το πάνελ «Θέματα» χωρίς ανοιχτά θέματα μένει ένα εικονίδιο στη γραμμή.
 // Πληκτρολόγιο: WAI-ARIA APG «Toolbar» (ένα Tab για όλη τη γραμμή, βέλη / Home / End μέσα της), Esc κλείνει το πάνελ.
@@ -69,7 +69,7 @@ export function cssGrammis3d(ergaleia = ERGALEIA, { odigia = '#hint', monima = [
   const kartes = ':is(#cut,#wv,#sun,.v3-ilios,.v3-ilios-pinakas)';
   return `${R}:not([data-ergaleio]) :is(#cut,${ektos}){display:none!important}
 ${ergaleia.map(e => `${R}[data-ergaleio="${e.id}"] :is(${e.stoCut ? '#cut>*' : '#cut'},${ektos}):not(${e.mera.join()}){display:none!important}`).join('\n')}
-${R}:is([data-ergaleio],[data-fyllo]) ${G}>${odigia}:not([data-minima]),${R}[data-ergaleio] .meleti-v3-minima,${R} .v3-xartis-koumpi,${B} :is([data-fyllo="provoli"],.v3-fylla-kleisimo),${R}:not([data-fyllo="ypomnima"]) ${YPOMNIMA},${selida} .${KLASI_PROXY}{display:none!important}
+${R}:is([data-ergaleio],[data-fyllo],:has(.v3-mesa-mesa:not([hidden]))) ${G}>${odigia}:not([data-minima]),${R}[data-ergaleio] .meleti-v3-minima,${R} .v3-xartis-koumpi,${B} :is([data-fyllo="provoli"],.v3-fylla-kleisimo),${R}:not([data-fyllo="ypomnima"]) ${YPOMNIMA},${selida} .${KLASI_PROXY}{display:none!important}
 ${R}:not([data-fyllo]) ${G} :is(${monima.join()}),${R}:not([data-fyllo]) ${G}>${odigia}{visibility:visible!important}
 ${R} ${G}>${odigia}:not([data-minima]){pointer-events:none!important}
 ${plaisio}{position:absolute!important;inset:auto auto ${apo}px var(--v3-plaisio-x,0px)!important;width:max-content!important;max-width:min(${oria.platosPx}px,calc(100% - ${2 * oria.kenoPx}px))!important;max-height:${pc(oria.ypsos)}!important;margin:0!important;padding:var(--sp-1) var(--sp-2)!important;box-sizing:border-box!important;overflow:hidden auto!important;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto!important;z-index:7!important;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:var(--r-md)!important;box-shadow:var(--sk-2)!important}

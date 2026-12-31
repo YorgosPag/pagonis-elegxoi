@@ -66,6 +66,11 @@ for (const platos of [1500, 390]) {
       assert.equal((await odigia())[0], false, 'ανοιχτό πλαίσιο: χωρίς οδηγία');
       await s.klik(eik('opsi'));
       assert.equal((await odigia())[0], true, 'κλειστό πλαίσιο, καμία χρήση ακόμη');
+      const mesa = nai => s.trexe(`const m = document.querySelector('.v3-mesa-mesa'); m.hidden = ${!nai}; m.style.display = ${nai} ? 'grid' : 'none';`);
+      await mesa(true);
+      assert.equal((await odigia())[0], false, 'μέσα σε χώρο: η οδηγία δεν πέφτει πάνω στα κουμπιά κίνησης και στο ύψος ματιού');
+      await mesa(false);
+      assert.equal((await odigia())[0], true, 'έξοδος χωρίς χρήση του μοντέλου: ξαναφαίνεται');
       await s.klikSe(...await s.trexe(`const r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 3];`));
       const kleisto = await metra(s);
       assert.deepEqual([kleisto.seires, kleisto.alla, kleisto.anoixta, kleisto.tabs, kleisto.onomata, kleisto.eikonidia], [1, [], [], 1, 0, 0], `κλειστά: μόνο η γραμμή στο κάτω μισό ${JSON.stringify(kleisto)}`);
