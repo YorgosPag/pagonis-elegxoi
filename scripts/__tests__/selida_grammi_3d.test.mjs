@@ -76,6 +76,7 @@ for (const platos of [1500, 390]) {
       assert.deepEqual([kleisto.seires, kleisto.alla, kleisto.anoixta, kleisto.tabs, kleisto.onomata, kleisto.eikonidia], [1, [], [], 1, 0, 0], `κλειστά: μόνο η γραμμή στο κάτω μισό ${JSON.stringify(kleisto)}`);
       assert.ok(kleisto.ypsos <= 48 && kleisto.vasi < 1.5 && kleisto.kentro < 1.5 && kleisto.plithos >= 9, JSON.stringify(kleisto));
       assert.deepEqual(await skepasmena(s, [...Object.keys(PLAISIA).map(eik), PINAKES, LAVI]), [], 'κάθε εικονίδιο πιάνεται στο κέντρο του');
+      assert.deepEqual(await s.trexe(`const G = await import('/v3/grammi_3d.js'); return G.orfana(document.querySelector('.meleti-v3')).map(e => e.id || e.outerHTML.slice(0, 120));`), [], 'κάθε χειριστήριο του πλαισίου ανήκει σε εργαλείο');
       await s.trexe(`document.querySelector('${GRAMMI}').scrollLeft = 0;`);
       await eikona('');
 

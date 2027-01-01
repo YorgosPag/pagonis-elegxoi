@@ -1,4 +1,4 @@
-// Τα εργαλεία του 3D της μελέτης σε ΜΙΑ γραμμή με μικρά εικονίδια στη βάση της οθόνης, όπως στους viewer της Autodesk και της
+// Τα εργαλεία του 3D (μελέτη και σελίδα ελέγχων, grammi_elegxon.js) σε ΜΙΑ γραμμή με μικρά εικονίδια στη βάση της οθόνης, όπως στους viewer της Autodesk και της
 // Trimble. Κάθε εικονίδιο ανοίγει το δικό του μικρό πλαίσιο ακριβώς από πάνω του, ένα τη φορά. Πριν, κάθε εργαλείο είχε δική του
 // σειρά, πάντα ανοιχτή: οκτώ σειρές στο κάτω μέρος του 3D.
 // - Κανένας δεύτερος μηχανισμός: η γραμμή είναι η ίδια .v3-fylla-grammi του κινητού (fylla_kinitou.js), που φαίνεται πια και στο
@@ -38,6 +38,7 @@ const kinisi = sel => g => {
  *   stoCut     τα μέρη είναι μέσα στην κάρτα #cut της σελίδας
  *   allagmeno  (γωνία) → η τιμή δεν είναι στην αρχική θέση
  *   diakoptis  κουμπί που ανοίγει / κλείνει μαζί με το πάνελ
+ *   aftomata   το στοιχείο το ζήτησε ο χρήστης από αλλού: μόλις εμφανιστεί, ανοίγει το πλαίσιό του
  */
 export const ERGALEIA = Object.freeze([
   { id: 'opsi', etiketa: 'Όψη τοίχου', mera: ['#wv'] },
@@ -45,8 +46,19 @@ export const ERGALEIA = Object.freeze([
   { id: 'kinisi', etiketa: 'Κίνηση', stoCut: true, mera: ['#kinRola', '#kinFylla', '#opn', '#kinEpipla', '#zonesLeit'], allagmeno: g => ['#kinRola', '#kinFylla', '#kinEpipla'].some(k => kinisi(k)(g)) },
   { id: 'fos', etiketa: 'Ήλιος / Νύχτα', mera: ['.v3-ilios', '#sun'], allagmeno: g => patimeno(g, '.v3-ilios-koumpi,.v3-nyxta-koumpi,#sunb,#nightb') },
   { id: 'xartis', etiketa: 'Μικρός χάρτης', mera: ['.v3-xartis'], diakoptis: '.v3-xartis-koumpi' },
+  { id: 'fosaeras', etiketa: 'Φως και αέρας', mera: ['.fa-3d'], aftomata: true },
   { id: 'voitheia', etiketa: 'Βοήθεια', mera: [`.${VOITHEIA}`] },
 ].map(Object.freeze));
+
+const MONIMA = Object.freeze(['#isob']), MINIMA = '.meleti-v3-minima';
+/**
+ * Χειριστήρια του πλαισίου που δεν ανήκουν σε κανένα εργαλείο: το CSS τα κρύβει σε κάθε εργαλείο, άρα ο χρήστης δεν τα βρίσκει ποτέ.
+ * @returns {Element[]} κενό = κάθε χειριστήριο έχει εργαλείο
+ */
+export function orfana(pl, ergaleia = ERGALEIA, { odigia = '#hint', monima = MONIMA } = {}) {
+  const dika = [...ergaleia.flatMap(e => e.mera), ...monima, odigia, MINIMA].join();
+  return [...pl.querySelectorAll(`.${GONIA} :is(button,input,select,textarea,summary,a[href])`)].filter(e => !e.closest(dika));
+}
 
 /** Η οδηγία ποντικιού της σελίδας· κάθε άλλο κείμενο στην ίδια θέση είναι μήνυμα και φαίνεται. */
 export const einaiMinima = keimeno => !!keimeno?.trim() && !/^\s*Σύρετε/.test(keimeno);
@@ -61,12 +73,12 @@ export function epomeniThesi(pliktro, thesi, plithos) {
 export const thesiPlaisiou = (kentro, platos, platos3d, keno = ORIA.kenoPx) => Math.max(keno, Math.min(kentro - platos / 2, platos3d - platos - keno));
 
 /** Το CSS (καθαρή συνάρτηση, για το τεστ). Τα !important νικούν inline θέσεις των πάνελ και κανόνες με #id της σελίδας. */
-export function cssGrammis3d(ergaleia = ERGALEIA, { odigia = '#hint', monima = ['#isob'], syrtari = '#tpanel', oria = ORIA } = {}) {
+export function cssGrammis3d(ergaleia = ERGALEIA, { odigia = '#hint', monima = MONIMA, syrtari = '#tpanel', oria = ORIA } = {}) {
   const R = `.${FYLLA}[data-grammi-3d]`, G = `.${GONIA}`, B = `${R} .${KLASI_GRAMMIS}`, TH = '.meleti-v3-themata';
   const ektos = `#ctl3>:not(#cut,${monima.join()}),${G}>:not(#ctl3,.meleti-v3-minima,${odigia})`;
   const apo = YPSOS_GRAMMIS_PX + oria.kenoPx, pc = x => `${+(x * 100).toFixed(2)}%`;
   const plaisio = `${R}[data-ergaleio] ${G},${R}[data-fyllo="ypomnima"] ${YPOMNIMA}`, selida = `body:has(${R}:not([hidden]))`;
-  const kartes = ':is(#cut,#wv,#sun,.v3-ilios,.v3-ilios-pinakas)';
+  const kartes = ':is(#cut,#wv,#sun,.v3-ilios,.v3-ilios-pinakas,.v3z,.v3-kiniseis)';
   return `${R}:not([data-ergaleio]) :is(#cut,${ektos}){display:none!important}
 ${ergaleia.map(e => `${R}[data-ergaleio="${e.id}"] :is(${e.stoCut ? '#cut>*' : '#cut'},${ektos}):not(${e.mera.join()}){display:none!important}`).join('\n')}
 ${R}:is([data-ergaleio],[data-fyllo],:has(.v3-mesa-mesa:not([hidden]))) ${G}>${odigia}:not([data-minima]),${R}[data-ergaleio] .meleti-v3-minima,${R} .v3-xartis-koumpi,${B} :is([data-fyllo="provoli"],.v3-fylla-kleisimo),${R}:not([data-fyllo="ypomnima"]) ${YPOMNIMA},${selida} .${KLASI_PROXY}{display:none!important}
@@ -77,6 +89,7 @@ ${R}[data-ergaleio] #ctl3{max-width:100%;gap:0}
 ${R}[data-ergaleio] ${kartes}{flex-wrap:wrap!important;gap:var(--sp-1)!important;max-width:100%!important;padding:0!important;background:none!important;color:inherit;border:0!important;box-shadow:none!important}
 ${R}[data-ergaleio] .kin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);width:100%}
 ${R}[data-ergaleio] .kin[hidden]{display:none}
+${R}[data-ergaleio] :is(.v3z,.v3-kiniseis){display:flex;flex-direction:row}
 ${R} .kin>span:first-child{flex:0 0 84px;font-size:var(--fs-xs);line-height:1.2}
 ${R} .kin>input[type=range]{flex:1 1 60px;width:60px;min-width:60px}
 ${R}[data-ergaleio] :is(#cut,#wv,#sun) :is(button,select){min-height:max(28px,var(--stoxos-afis,0px));padding-block:0}
@@ -99,6 +112,7 @@ ${selida} #stage>${syrtari}:not([style*="height"]){height:${pc(oria.ypsos)}}
 @media ${mediaStenou()}{
 ${plaisio}{max-height:${pc(oria.ypsosStenou)}!important}
 ${R}:not([data-fyllo]) ${G}{bottom:${apo}px!important}
+${R}:is([data-ergaleio],[data-fyllo="ypomnima"]) .v3-mesa{bottom:calc(${apo + KENO_PX}px + var(--v3-plaisio-y,0px))!important}
 ${selida} #stage>${syrtari}:not([style*="height"]){height:${pc(oria.ypsosStenou)}}
 }
 @media not all and ${mediaStenou()}{
@@ -126,20 +140,22 @@ function ftiaxeVoitheia(pl) {
  * Συνδέει τα εργαλεία στη γραμμή του πλαισίου `pl` (.meleti-v3, με στημένα fylla_kinitou.js και gonia_elegxon.js).
  * @returns {{anoixe(id: string): void, kleise(): void, anoixto(): string|null, katastrofi(): void}}
  */
-export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', oria: orismena = {}, onomata = ONOMATA, syrtari } = {}) {
+export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', monima = MONIMA, oria: orismena = {}, onomata = ONOMATA, syrtari } = {}) {
   const doc = pl.ownerDocument, win = doc.defaultView, oria = { ...ORIA, ...orismena };
   const grammi = pl.querySelector(`.${KLASI_GRAMMIS}`), gonia = pl.querySelector(`.${GONIA}`);
   const provoli = grammi?.querySelector('[data-fyllo="provoli"]'), x = grammi?.querySelector('.v3-fylla-kleisimo');
   if (!gonia || !provoli || !x) return { anoixe() {}, kleise() {}, anoixto: () => null, katastrofi() {} };
   if (!doc.head.querySelector(`#${ID_STYL}`)) {
     const st = doc.createElement('style');
-    st.id = ID_STYL; st.textContent = cssGrammis3d(ergaleia, { odigia, oria, syrtari });
+    st.id = ID_STYL; st.textContent = cssGrammis3d(ergaleia, { odigia, monima, oria, syrtari });
     doc.head.append(st);
   }
   const ac = new win.AbortController(), { signal } = ac;
   const koumpia = new Map(), voitheia = ftiaxeVoitheia(pl);
   let tora = null, teleftaio = null;
-  const meros = e => e.mera.map(m => gonia.querySelector(m)).find(m => m && !m.hidden) ?? null;
+  // ομάδα με όλα τα παιδιά της hidden = δεν υπάρχει: ποτέ εικονίδιο με άδειο πλαίσιο
+  const meros = e => e.mera.map(m => gonia.querySelector(m)).find(m => m && !m.hidden && !(m.children.length && [...m.children].every(c => c.hidden))) ?? null;
+  const yparxan = new Set(), patimena = new Map(), eipothike = new WeakSet();
   const diakoptis = (e, nai) => { const b = e?.diakoptis && gonia.querySelector(e.diakoptis); if (b && (b.getAttribute('aria-pressed') === 'true') !== nai) b.click(); };
   const ergaleio = id => ergaleia.find(e => e.id === id);
 
@@ -192,6 +208,7 @@ export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', ori
     pl.style.setProperty('--v3-plaisio-ypsos', `${Math.round(p.height * (win.matchMedia(mediaStenou()).matches ? oria.ypsosStenou : oria.ypsos))}px`);
     if (!el || !b) return;
     const k = b.getBoundingClientRect();
+    pl.style.setProperty('--v3-plaisio-y', `${el.offsetHeight}px`);   // στενή οθόνη: η «Έξοδος» της περιήγησης ανεβαίνει πάνω από το πάνελ
     pl.style.setProperty('--v3-plaisio-x', `${Math.round(thesiPlaisiou(k.left + k.width / 2 - p.left, el.offsetWidth, p.width, oria.kenoPx))}px`);
   }
   /** Ένα Tab για όλη τη γραμμή: tabindex 0 μόνο στο τελευταίο ορατό που είχε την εστίαση, αλλιώς στο πρώτο. */
@@ -213,6 +230,21 @@ export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', ori
       if (pl.dataset.fyllo === 'provoli') provoli.click();
       vale(null);
     } else if (!tora && pl.dataset.fyllo === 'provoli') vale(ergaleia.find(meros)?.id ?? null);   // το άνοιξε άλλος: ποτέ άδειο πάνελ
+    for (const o of orfana(pl, ergaleia, { odigia, monima })) {
+      if (!eipothike.has(o)) { eipothike.add(o); win.console?.warn('γραμμή 3D: χειριστήριο χωρίς εργαλείο', o.id || o.className || o.textContent); }
+    }
+    for (const e of ergaleia.filter(x => x.aftomata)) {
+      const nai = !!meros(e), neo = nai && !yparxan.has(e.id);
+      if (nai) yparxan.add(e.id); else yparxan.delete(e.id);
+      if (neo) { anoixe(e.id); return; }
+    }
+    // ο διακόπτης άλλαξε από άλλον (ο χάρτης ανοίγει μόνος του μέσα σε χώρο και κλείνει στην έξοδο): το πάνελ ακολουθεί, αλλιώς θα
+    // ήταν ανοιχτό χωρίς να φαίνεται
+    for (const e of ergaleia.filter(x => x.diakoptis)) {
+      const nai = gonia.querySelector(e.diakoptis)?.getAttribute('aria-pressed') === 'true', prin = !!patimena.get(e.id);
+      patimena.set(e.id, nai);
+      if (nai !== prin && nai !== (tora === e.id)) { if (nai) anoixe(e.id); else kleise(); return; }
+    }
     for (const e of ergaleia) {
       const b = koumpia.get(e.id), m = meros(e), allagmeno = !!m && !!e.allagmeno?.(gonia);
       if (b.hidden !== !m) b.hidden = !m;   // μόνο σε αλλαγή: ο παρατηρητής ακούει το hidden της γραμμής
@@ -235,7 +267,7 @@ export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', ori
     l[n].focus(); l[n].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, { signal });
   const esc = e => {
-    if (e.key !== 'Escape' || e.defaultPrevented || !tora) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || !tora || !grammi.getClientRects().length) return;   // κρυμμένο 3D: το Esc δεν είναι δικό του
     const b = koumpia.get(tora);
     e.preventDefault(); e.stopPropagation();
     kleise(); b.focus();
