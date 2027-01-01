@@ -28,7 +28,7 @@ const METRISI = `
     if (!p || !orato(p)) continue;
     if (String(rgba(getComputedStyle(p).backgroundColor)) !== panel) lathi.push(q + ': το φόντο δεν είναι --panel');
     for (const b of p.querySelectorAll('button[aria-pressed="true"]')) {
-      if (!orato(b) || b.closest('.ly')) continue;   // τα «Επίπεδα» δείχνουν ορατότητα, όχι επιλογή (ADR-0021, σημείο 6)
+      if (!orato(b)) continue;
       patimena++;
       if (String(rgba(getComputedStyle(b).backgroundColor)) !== sea) lathi.push(q + ' ' + onoma(b) + ': πατημένο χωρίς --sea');
     }

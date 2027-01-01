@@ -54,7 +54,7 @@ export function fylakas(pid, profil) {
 }
 
 /** Server 127.0.0.1: public/ + η «βάση». allagi(διαδρομή, κείμενο) → κείμενο: αλλαγή αρχείου μόνο για το τεστ. */
-async function server(publicRiza, vasi, allagi) {
+async function server(publicRiza, vasi, allagi, apantisi = null) {
   const zitithikan = [];
   const s = createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -69,17 +69,18 @@ async function server(publicRiza, vasi, allagi) {
     const f = arxeioGia(req.url, publicRiza, null);
     if (!f || !existsSync(f) || !statSync(f).isFile()) return dose(404, 'text/plain', 'δεν βρέθηκε');
     const typos = TYPOI[extname(f)] || 'application/octet-stream';
+    if (apantisi?.(req, res, { p, f, typos })) return;   // το τεστ απαντά μόνο του (π.χ. με τις κεφαλίδες του Hosting)
     return dose(200, typos, allagi && /\.(html|js|css)$/.test(f) ? allagi(p, readFileSync(f, 'utf8')) : readFileSync(f));
   });
   await new Promise(r => s.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${s.address().port}`, zitithikan, kleise: () => { s.closeAllConnections(); s.close(); } };
 }
 
-/** Ανοίγει τη σελίδα. prin(cdp): ό,τι πρέπει να ξεκινήσει πριν από τη φόρτωσή της (π.χ. μέτρηση). Επιστρέφει { trexe, perimene, klik, stathero, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
-export async function anoixeSelida({ publicRiza, vasi, allagi, prin = async () => {}, query = '', poiotita = 'kanoniki', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
+/** Ανοίγει τη σελίδα. prin(cdp): ό,τι πρέπει να ξεκινήσει πριν από τη φόρτωσή της (π.χ. μέτρηση). Επιστρέφει { trexe, perimene, klik, anoixeErgaleio, stathero, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
+export async function anoixeSelida({ publicRiza, vasi, allagi, apantisi, prin = async () => {}, query = '', poiotita = 'kanoniki', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
   const chromium = vresChromium();
   if (!chromium) throw new Error('δεν βρέθηκε Chromium (CHROME_BIN)');
-  const srv = await server(publicRiza, vasi, allagi);
+  const srv = await server(publicRiza, vasi, allagi, apantisi);
   const profil = mkdtempSync(join(tmpdir(), 'selida-v3-'));
   const ch = spawn(chromium, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--no-first-run', '--no-default-browser-check',
     '--do-not-de-elevate',   // Windows, τερματικό διαχειριστή: αλλιώς ξαναξεκινά ως άλλη διεργασία και ξεφεύγει από το kleise()
@@ -162,6 +163,14 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, prin = async () =
     const stathero = epilogeas => trexe(`const e = document.querySelector(${JSON.stringify(epilogeas)}); if (!e) return;
       let p = '', idia = 0; for (let i = 0; i < 90 && idia < 3; i++) { await new Promise(r => requestAnimationFrame(r));
         const b = e.getBoundingClientRect(), k = [b.left, b.top, b.width, b.height].join(); idia = k === p ? idia + 1 : 0; p = k; }`);
+    /** Ανοίγει το εργαλείο της γραμμής του 3D που έχει το στοιχείο, με κλικ στο εικονίδιό του, όπως ο χρήστης. Ανοιχτό: τίποτα. */
+    const anoixeErgaleio = async epilogeas => {
+      const EIK = `[...document.querySelectorAll('.v3-fylla-grammi [data-ergaleio][aria-controls]')].find(k => k.getClientRects().length
+        && document.getElementById(k.getAttribute('aria-controls'))?.contains(document.querySelector(${JSON.stringify(epilogeas)})))`;
+      await perimene(EIK, `εικονίδιο της γραμμής για το ${epilogeas}`);
+      const id = await trexe(`const b = ${EIK}; return b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.ergaleio;`);
+      if (id) await klik(`.v3-fylla-grammi [data-ergaleio="${id}"]`);
+    };
     const klik = async (epilogeas, [dx, dy] = [0, 0]) => {
       // Στόχος μέσα σε κλειστό αναδυόμενο μενού (menou.js: «Τομή», «Εμφάνιση», «Όροφοι»), σε κλειστό πάνελ ή σε μη επιλεγμένη
       // καρτέλα (διάταξη 3D, #k5pan): ο χρήστης ανοίγει πρώτα, από έξω προς τα μέσα, ό,τι τον κρύβει, με το κουμπί που το
@@ -169,7 +178,7 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, prin = async () =
       const anoigma = await trexe(`const e = document.querySelector(${JSON.stringify(epilogeas)});
         let kryfo = null;   // το εξωτερικότερο: ανοίγει πρώτο, τα εσωτερικά στο επόμενο πέρασμα
         for (let x = e && e.parentElement; x; x = x.parentElement) {
-          const k = x.id && [...document.querySelectorAll('[aria-controls="' + x.id + '"]')].find(b => !x.contains(b));
+          const k = x.id && [...document.querySelectorAll('[aria-controls="' + x.id + '"]')].find(b => !x.contains(b) && b.getClientRects().length);   // μόνο ορατό κουμπί: κρυφό δεν πατιέται
           if (k && (x.hidden || k.getAttribute('aria-expanded') === 'false' || k.getAttribute('aria-selected') === 'false')) kryfo = k;
         }
         return !kryfo ? '' : kryfo.id ? '#' + kryfo.id : '[aria-controls="' + kryfo.getAttribute('aria-controls') + '"]';`);
@@ -216,7 +225,7 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, prin = async () =
     await prin(cdp);
     await cdp('Page.navigate', { url: `${srv.url}/index.html${query}` });
     await perimene(`document.getElementById('eisodos')?.hidden`, 'η σελίδα φόρτωσε τα δεδομένα');
-    return { trexe, perimene, klik, klikSe, stathero, pliktro, eikona, konsola, zitithikan: srv.zitithikan, cdp, kleise };
+    return { trexe, perimene, klik, klikSe, anoixeErgaleio, stathero, pliktro, eikona, konsola, zitithikan: srv.zitithikan, cdp, kleise };
   } catch (e) { await kleise(); throw e; }
 }
 /** Χωρίς νέο καρέ τόσα ms = ηρέμησε. Πάνω από τα 300 ms του apodosi.js, που μετά την κίνηση ξαναφέρνει ακμές και πλήρη

@@ -136,7 +136,7 @@ export function syndeseFylla(el, c, { doc = el?.ownerDocument, epilegmena = () =
     : poia === 'kyrio' ? x => x.kyrio === true : null);
   const d = el.querySelector('details');
   const lista = (etiketa, epiloges, allaxe) => {
-    const lab = doc.createElement('label'), sel = doc.createElement('select');
+    const lab = doc.createElement('label'), sel = doc.createElement('select'); sel.className = 'k-pedio';
     lab.textContent = etiketa;
     const opt = epiloges.map(([v, k]) => { const o = doc.createElement('option'); o.value = v; o.textContent = k; return o; });
     sel.replaceChildren(...opt);

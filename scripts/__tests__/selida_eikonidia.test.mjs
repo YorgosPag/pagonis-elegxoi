@@ -36,9 +36,10 @@ test('κουμπιά με λέξη ή emoji: ένα εικονίδιο, όνομ
     // οι «Έξοδος» φαίνονται μόνο σε πλήρη οθόνη / μέσα σε χώρο: το εικονίδιο δεν τις εμφανίζει
     assert.deepEqual(await s.trexe(`return ['.platos-exodos', '.v3-mesa-exodos'].filter(e => document.querySelector(e).getClientRects().length);`), []);
     const patimeno = e => s.trexe(`return document.querySelector(${JSON.stringify(e)}).getAttribute('aria-pressed');`);
-    for (const e of ['#platos [data-platos="pannel"]', '.v3-xartis-koumpi']) {
+    // ο χάρτης ανοίγει από το εικονίδιο της γραμμής· το δικό του κουμπί κρατά την κατάσταση
+    for (const [e, klik = e] of [['#platos [data-platos="pannel"]'], ['.v3-xartis-koumpi', '.v3-fylla-grammi [data-ergaleio="xartis"]']]) {
       const prin = await patimeno(e);
-      await s.klik(e);
+      await s.klik(klik);
       assert.notEqual(await patimeno(e), prin, `${e}: το κλικ δουλεύει`);
     }
   } finally { await s.kleise(); }

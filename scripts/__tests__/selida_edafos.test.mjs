@@ -37,13 +37,13 @@ function vasiMeEdafos() {
 
 test('«Μόνο» στον κάτω όροφο: ομάδα «Έδαφος», διαμορφωμένο ανοιχτό, φυσικό κλειστό, η επιλογή τηρείται', EPILOGES, async () => {
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: vasiMeEdafos(), query: '?provoli=3d', allagi });
-  const koumpi = ly => s.trexe(`const b = document.querySelector('#v3layers [data-l3="${ly}"]'); return b && [b.getAttribute('aria-pressed'), b.disabled, b.textContent.trim()];`);
+  const koumpi = ly => s.trexe(`const b = document.querySelector('#v3layers [data-l3="${ly}"]'); return b && [b.getAttribute('aria-checked'), b.disabled, b.textContent.trim()];`);
   const orofos = async f => { await s.trexe(`await __v3.orofos('${f}', 'one');`); await s.perimene(`__v3.trexonOrofos === '${f}'`); };
   try {
     await s.perimene(`window.__v3 && __v3.stoixeia('1')?.length > 1 && document.querySelector('#v3layers [data-l3]')`);
     await orofos('1');
     assert.deepEqual(await s.trexe('return __v3.oratoiOrofoi();'), ['ed', '1']);
-    assert.match(await s.trexe(`return document.querySelector('#v3layers .v3-ep-omada[data-omada="G"] .v3-ep-ck').textContent;`), /Έδαφος \(2\)/);
+    assert.match(await s.trexe(`return document.querySelector('#v3layers .k-ep-omada[data-omada="G"] .k-ep-ck').textContent;`), /Έδαφος \(2\)/);
     assert.deepEqual([await koumpi(FYS), await koumpi(DIA)], [['false', false, 'Φυσικό έδαφος'], ['true', false, 'Διαμορφωμένο έδαφος']]);
     assert.equal(await s.trexe(`return document.querySelector('.v3-kryfa').hidden;`), true, 'καμία ένδειξη «Κρυμμένα» στην αρχική εικόνα');
     await s.klik(`#v3layers [data-l3="${FYS}"]`);
@@ -72,10 +72,10 @@ test('ΟΜΑΔ-03: το πακέτο Η/Μ δεν κατεβαίνει ούτε 
   try {
     await s.perimene(`window.__v3 && __v3.oratoiOrofoi().length === 3 && __v3.stoixeia('2').length > 1 && document.querySelector('#v3layers [data-l3="${HM}"]')`);
     assert.deepEqual([await s.trexe('return __v3.leitourgia;'), await fortomena()], ['all', ['1', '2', 'ed']]);
-    const b = await s.trexe(`const b = document.querySelector('#v3layers [data-l3="${HM}"]'); return [b.disabled, b.getAttribute('aria-pressed'), b.textContent];`);
+    const b = await s.trexe(`const b = document.querySelector('#v3layers [data-l3="${HM}"]'); return [b.disabled, b.getAttribute('aria-checked'), b.textContent];`);
     assert.deepEqual(b.slice(0, 2), [false, 'false']); assert.match(b[2], /Κρύο νερό.*2,50 μ²/);
     await s.klik(`#v3layers [data-l3="${HM}"]`);
-    await s.perimene(`__v3.stoixeia('hm').length === 1 && document.querySelector('#v3layers [data-l3="${HM}"]').getAttribute('aria-pressed') === 'true'`);
+    await s.perimene(`__v3.stoixeia('hm').length === 1 && document.querySelector('#v3layers [data-l3="${HM}"]').getAttribute('aria-checked') === 'true'`);
     assert.deepEqual(await fortomena(), ['1', '2', 'ed', 'hm']);
     assert.equal(await s.trexe(`return document.querySelector('#v3layers [data-ypo="Ύδρευση"]').getAttribute('aria-checked');`), 'true');
   } finally { await s.kleise(); }

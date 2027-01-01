@@ -371,7 +371,7 @@ test('μενού επιπέδων: ίδια κατάσταση με τα κου�
   const telos = pou => s.perimene(`window.__s && __s.v3.stoixeia('0').length && __s.v3.stoixeia('${pou}').length && document.getElementById('minima').hidden`, pou);
   const orata = () => s.trexe(`const l = []; for (const [id, r] of __s.v3.eswteriko.FL) if (r.group.visible) for (const o of r.meshes) if (o.visible) l.push(o.userData.ly); return [...new Set(l)].sort();`);
   const patimena = () => s.trexe(`return ['deixe', 'diakosmitika'].map(id => document.querySelector('#' + id + ' [aria-pressed=true]')?.dataset.timi ?? null);`);
-  const grammes = () => s.trexe(`return Object.fromEntries([...document.querySelectorAll('#epipeda-lista [data-l3]')].map(b => [b.dataset.l3, b.getAttribute('aria-pressed')]));`);
+  const grammes = () => s.trexe(`return Object.fromEntries([...document.querySelectorAll('#epipeda-lista [data-l3]')].map(b => [b.dataset.l3, b.getAttribute('aria-checked')]));`);
   const grammi = id => s.trexe(`document.querySelector('#epipeda-lista [data-l3="${id}"]').click(); return true;`);
   const omada = (id, ti = 'omada-ck') => s.trexe(`document.querySelector('#epipeda-lista [data-${ti}="${id}"]').click(); return true;`);
   const KOL = 'ΚΑΛΟΥΠΙ_ΚΟΛΟΝΕΣ', XYLA = 'ΚΑΛΟΥΠΙ_ΚΥΡΙΑ_ΞΥΛΑ', SOVAS = 'ΔΙΑΚΟΣΜΗΤΙΚΑ_ΣΟΒΑΣ';

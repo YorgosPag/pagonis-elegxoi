@@ -62,7 +62,6 @@ function stiseKelyfos(auth, xristis) {
 }
 
 async function arxi() {
-  $('grammata').media = 'all';   // η σελίδα δεν περιμένει τα γράμματα της Google για να φανεί
   if (!ERGO_ID.test(ergo)) { deixe('Μη έγκυρο όνομα έργου στον σύνδεσμο.'); return; }
   await vima(1);
   const apantisi = await fetch('/__/firebase/init.json');
