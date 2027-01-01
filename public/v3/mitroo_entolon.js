@@ -77,6 +77,9 @@ export const MITROO = Object.freeze([
   e('ypomnima-simeion', 'Υπόμνημα', 'palette', 'eikonidio', ['.v3-fylla-grammi [data-fyllo="ypomnima"]'], null, 'Τι σημαίνουν τα χρώματα των σημείων στο 3D.'),
   e('ola-pliktra', 'Όλα τα πλήκτρα', 'command', 'panta', ['.v3-grammi-voitheia button'], null, 'Η πλήρης λίστα πλήκτρων του 3D.'),
   e('opsi-toixou', 'Όψη τοίχου', 'eye', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="opsi"]'], null, 'Η κάμερα απέναντι σε έναν τοίχο του χώρου.'),
+  e('ergaleia-provolis', 'Προβολή', 'perspective', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="kamera"]'], null, 'Από πάνω, προοπτική, εστίαση και κάναβος.'),
+  e('fos-aeras', 'Φως και αέρας', 'window', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="fosaeras"]'], null, 'Φυσικός φωτισμός και αερισμός των χώρων πάνω στο 3D.'),
+  e('epilogi-poiotita', 'Επιλογή και ποιότητα', 'pointer', 'eikonidio', ['.v3-fylla-grammi [data-fyllo="epilogi"]'], null, 'Τι επιλέγει το κλικ, παράθυρο, όμοια, εξαγωγή και ποιότητα σχεδίασης.'),
   e('fos', 'Ήλιος / Νύχτα', 'sun', 'eikonidio', ['.v3-fylla-grammi [data-ergaleio="fos"]'], null, 'Σκιές για ημερομηνία και ώρα, ή νυχτερινή όψη.'),
   // Επιλογή στο 3D (ΕΙΚ-02: η γραμμή επιλογής grammi_epilogis.js περνά κι αυτή από το μητρώο)
   e('parathyro', 'Παράθυρο', 'marquee', 'panta', ['.v3-grammi-epilogis .v3ge-parathyro'], null, 'Επιλογή με παράθυρο (και Shift + σύρσιμο): δεξιά = ολόκληρα μέσα, αριστερά = ό,τι ακουμπά.'),

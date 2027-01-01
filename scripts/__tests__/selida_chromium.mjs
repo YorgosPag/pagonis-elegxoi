@@ -169,7 +169,7 @@ export async function anoixeSelida({ publicRiza, vasi, allagi, prin = async () =
       const anoigma = await trexe(`const e = document.querySelector(${JSON.stringify(epilogeas)});
         let kryfo = null;   // το εξωτερικότερο: ανοίγει πρώτο, τα εσωτερικά στο επόμενο πέρασμα
         for (let x = e && e.parentElement; x; x = x.parentElement) {
-          const k = x.id && [...document.querySelectorAll('[aria-controls="' + x.id + '"]')].find(b => !x.contains(b));
+          const k = x.id && [...document.querySelectorAll('[aria-controls="' + x.id + '"]')].find(b => !x.contains(b) && b.getClientRects().length);   // μόνο ορατό κουμπί: κρυφό δεν πατιέται
           if (k && (x.hidden || k.getAttribute('aria-expanded') === 'false' || k.getAttribute('aria-selected') === 'false')) kryfo = k;
         }
         return !kryfo ? '' : kryfo.id ? '#' + kryfo.id : '[aria-controls="' + kryfo.getAttribute('aria-controls') + '"]';`);

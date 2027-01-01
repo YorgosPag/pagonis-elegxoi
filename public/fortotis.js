@@ -62,6 +62,18 @@ async function xekina(dedomena, xristis, mitroo = new Map()) {
   Promise.all([import('./v3/grammi_ergaleion.js'), import('./mnimi-selidas.js')]).then(([m, s]) => m.grammiErgaleion(document, { mnimi: s.mnimi }), e => console.warn('γραμμή εργαλείων:', e));
   import('./v3/anazitisi_epipedon.js').then(m => m.anazitisiEpipedon(document.getElementById('lyp'), { prin: document.getElementById('layers') })).catch(e => console.warn('αναζήτηση επιπέδου:', e));
   import('./simantiko_xreosi.js').then(m => m.simantikoXreosi(document, { ergo: E.id, elegxoi: X.C })).catch(e => console.warn('σημαντικό:', e));
+  // η γραμμή εργαλείων του 3D, ίδια με της μελέτης: το module έρχεται όταν ανοίξει το 3D
+  const v3p = document.getElementById('v3p');
+  if (v3p) {
+    const stise = () => {
+      if (v3p.hidden) return;
+      mo.disconnect();
+      import('./v3/grammi_elegxon.js').then(m => m.grammiElegxon(v3p)).catch(e => console.warn('γραμμή του 3D:', e));
+    };
+    const mo = new MutationObserver(stise);
+    mo.observe(v3p, { attributes: true, attributeFilter: ['hidden'] });
+    stise();
+  }
   // κινητό: το πάνελ του 3D ανοίγει κάτω από την οθόνη. Το module έρχεται με το πάτημα: τίποτα του 3D δεν φορτώνει πριν ζητηθεί
   for (const id of ['k5anoixe', 'v3thk']) {
     document.getElementById(id)?.addEventListener('click', () => import('./v3/kylisi_provolis.js')
