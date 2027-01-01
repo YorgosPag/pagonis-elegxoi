@@ -92,13 +92,16 @@ export function lathiSximatos(r) {
   };
   monadika('synergeia', r.synergeia.map(x => x.id));
   // Η σελίδα ανοίγει με τις γραμμές «Όλο το κτίριο»: υλικό που υπάρχει μόνο ανά όροφο δεν θα φαινόταν ούτε θα μετριόταν εκεί.
-  const yliko = g => JSON.stringify([g.synergeio, g.ergasia, g.ktirio, g.onoma, g.monada]), synola = new Set(r.grammes.filter(g => g.orofos === null).map(yliko));
+  const yliko = g => JSON.stringify([g.synergeio, g.ergasia, g.ktirio, g.onoma, g.monada]), olo = r.grammes.filter(g => g.orofos === null), synola = new Set(olo.map(yliko));
+  // Για τον ίδιο λόγο, όροφος που λείπει φαίνεται και στο σύνολο: μία γραμμή του τουλάχιστον είναι ενδεικτική ή «λείπει», με τον λόγο της.
+  const elliph = new Set(olo.filter(g => g.katastasi !== 'metrimeni').map(yliko));
   const idies = new Set();
   r.grammes.forEach((g, n) => {
     const pou = `grammes[${n}] ${g.onoma}`, kleidi = JSON.stringify([g.synergeio, g.ergasia, g.ktirio, g.orofos, g.onoma, g.monada, g.logos]);
     if (idies.has(kleidi)) lathi.push(`${pou}: διπλή γραμμή`);
     idies.add(kleidi);
     if (!synola.has(yliko(g))) lathi.push(`${pou}: έχει γραμμή ορόφου χωρίς γραμμή για όλο το κτίριο`);
+    else if (g.orofos !== null && g.katastasi === 'leipei' && !elliph.has(yliko(g))) lathi.push(`${pou}: λείπει στον όροφο ${g.orofos}, αλλά το σύνολο του κτιρίου γράφεται μόνο «Μετρημένη»`);
     lathi.push(...lathiGrammis(g, E).map(x => `${pou}: ${x}`));
   });
   return lathi;
