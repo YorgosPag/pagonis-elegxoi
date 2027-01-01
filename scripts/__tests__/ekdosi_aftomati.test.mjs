@@ -142,6 +142,21 @@ describe('ΕΚΔ-03: ολόκληρο το ανέβασμα', { concurrency: fal
     assert.deepEqual([t.ekdoseis()[0].v, t.ekdoseis()[0].s], ['46.12.0', 'Τρίτη αλλαγή.'], 'οι επόμενοι τίτλοι αρχίζουν από την προηγούμενη έκδοση');
   });
 
+  test('εγγραφή με το χέρι που ανέβηκε πριν από τον κώδικά της → ο κώδικας παίρνει τον επόμενο αριθμό', () => {
+    const t = anevasmeno();
+    const xeri = { v: '46.11.0', t: '31/12/2026 08:00 μ.μ.', tags: ['Σελίδα'], s: 'Δική μου περιγραφή.' };
+    writeFileSync(t.p('ergo/ΕΚΔΟΣΕΙΣ.json'), meNeaEggrafi(KEIMENO, xeri));
+    t.gyros();
+    assert.deepEqual(t.ekdoseis(), [xeri, ...PALIES], 'μόνο δεδομένα → κανένας αυτόματος αριθμός');
+    assert.equal(t.stiSelida().v, '46.11.0');
+    pr(t.R, 7, 'Ο κώδικας που περιγράφει');
+    t.gyros();
+    const [nea, ...ypoloipes] = t.ekdoseis();
+    assert.deepEqual([nea.v, nea.s], ['46.12.0', 'Ο κώδικας που περιγράφει.']);
+    assert.deepEqual(ypoloipes, [xeri, ...PALIES], 'η εγγραφή με το χέρι μένει ίδια');
+    assert.equal(t.stiSelida().v, '46.12.0');
+  });
+
   test('νέα εγγραφή με το χέρι → δεν γράφεται δεύτερη, και οι επόμενοι τίτλοι αρχίζουν μετά από αυτήν', () => {
     const t = anevasmeno();
     pr(t.R, 7, 'Γραμμένο με το χέρι');
