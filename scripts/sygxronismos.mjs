@@ -37,6 +37,8 @@
 // Αρχείο μοντέλου στο public/ (.glb, .gltf, .bin, montelo_*) → σφάλμα πριν από κάθε ανέβασμα: δεν ανεβαίνει τίποτα.
 // Μετά το deploy (και σε λήξη χρόνου του) κρίνει η ζωντανή σελίδα: sha256 του index.html / meleti.html ίδιο με το public/
 // (ΣΥΓΧ-ΕΠΑΛ-01, epalithefsi_selidas.mjs).
+// Αριθμός έκδοσης (ΕΚΔ-03): όταν ανεβαίνει νέος κώδικας και κανείς δεν έγραψε εγγραφή, προστίθεται μία στο ΕΚΔΟΣΕΙΣ.json
+// πριν από τα δεδομένα (ekdosi_aftomati.mjs). Αν δεν γίνεται, το ανέβασμα συνεχίζει και η αιτία μπαίνει στο ιστορικό.
 import { createHash } from 'node:crypto';
 import {
   appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync,
@@ -63,6 +65,7 @@ import { proxeiroErgou } from './proxeiro_rythmiseis.mjs';
 import { KODIKOS_SYNEXEIAS, ORIO_ENV } from './synexeia.mjs';
 import { arxeiaXromaton } from './xromata_opseon_etoimasia.mjs';
 import { arxeiaYlikon } from './ylika_etoimasia.mjs';
+import { aftomatiEkdosi, selidaAnevike } from './ekdosi_aftomati.mjs';
 import { ARXEIO_EKDOSIS, asfalesGrapseEkdosiKodika } from './ekdosi_kodika.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
 import { keimenoDiaforas, kleidiAllagis, oraAllagis } from './ora_allagis.mjs';
@@ -468,6 +471,19 @@ function ergo(id, meSelida) {
     if (a.dedomena3d && (a.dedomena3d !== k.dedomena3d || a.montela !== (k.montela ?? null))) script('dedomena3d.mjs', id, '--elegxos');
     if (a.sxedia && a.sxedia !== k.sxedia) script('sxedia.mjs', id, '--elegxos-vasis');   // και απέναντι στη βάση: μήπως χάνονται λεπτομέρειες
 
+    // ΕΚΔ-03: μετά τους ελέγχους (αποτυχία τους δεν καίει αριθμό) και πριν από τα δεδομένα, που πάνε τον αριθμό στη σελίδα
+    if (meSelida && !selidaIdia() && thaAneveiSelida(id, k, a)) {
+      if (metra().dedomena !== a.dedomena) throw new Error('τα δεδομένα άλλαξαν πριν από το ανέβασμα');
+      const { v, aitia } = aftomatiEkdosi({ k, fakelos, publicF: PUBLIC, riza: RIZA });
+      log(`[${id}] αριθμός έκδοσης: ${v ? `γράφτηκε αυτόματα η ${v}` : `δεν γράφτηκε αυτόματα (${aitia})`}`);
+      if (v) {
+        // μόνο τα δεδομένα: ό,τι άλλο άλλαξε στο μεταξύ το πιάνουν οι έλεγχοι «άλλαξε την ώρα του ανεβάσματος»
+        a.dedomena = metra().dedomena;
+        apotypoma = synolo(a);
+        script('anevasma.mjs', id, '--elegxos');
+      }
+    }
+
     const ti = [];
     let synexizetai = null;   // σχέδια που δεν χώρεσαν σε αυτόν τον γύρο
     if (a.dedomena !== k.dedomena) {
@@ -570,6 +586,7 @@ function ergo(id, meSelida) {
         else log(`[${id}] έκδοση κώδικα: ${ek ? `${ek.sha.slice(0, 7)} (${ek.kladi ?? 'χωρίς κλάδο'})` : 'άγνωστη (όχι repository git)· χωρίς ένδειξη'}`);
         deployMeEpalithefsi(id);
         delete k.ekkremei_selida;
+        selidaAnevike(k, ek?.sha);
         ti.push('σελίδα');
         log(`[${id}] deploy hosting OK (${meta.n} αρχεία του public/)· ό,τι άλλαξε στο public/ θέλει commit`);
       }
@@ -581,7 +598,8 @@ function ergo(id, meSelida) {
       k.public_n = meta.n;
     }
     // «η σελίδα ανέβηκε» μία φορά ανά έκδοση που φτάνει στη σελίδα (και με ανέβασμα μόνο δεδομένων)
-    if (ti.includes('σελίδα') || ti.includes('δεδομένα')) {
+    // όσο η σελίδα της έκδοσης εκκρεμεί (σχέδια που συνεχίζονται), το μήνυμα περιμένει: ο κώδικάς της δεν ανέβηκε ακόμη
+    if (ti.includes('σελίδα') || (ti.includes('δεδομένα') && !(synexizetai && k.ekdosi_ekkremei))) {
       try {
         const ekdoseis = eidop.diavaseEkdoseis(fakelos);
         const ap = eidop.apofasiEpityxias(k, ti, ekdoseis);
@@ -622,6 +640,17 @@ function epalithefsi() {
   const r = trexeMeOrio(process.execPath, [join(RIZA, 'scripts', 'epalithefsi_selidas.mjs')], ORIO_EPALITHEFSIS_MS, { cwd: RIZA, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`επαλήθευση της ζωντανής σελίδας: ${(r.stderr || r.stdout || '').trim() || `κωδικός ${r.status}`}`);
   return (r.stdout || '').trim();
+}
+
+/** ΕΚΔ-03: θα γίνει deploy σε αυτόν τον γύρο; Φτιάχνει από τώρα τα παραγόμενα (ίδια εντολή, ίδιο αποτέλεσμα με το βήμα της σελίδας) και
+ *  συγκρίνει: αλλαγή της πηγής που δεν αλλάζει τη σελίδα δεν παίρνει αριθμό. Αν η παραγωγή αποτύχει, το λέει το βήμα της σελίδας. */
+function thaAneveiSelida(id, k, a) {
+  if (k.ekkremei_selida || a.vivliothiki !== a.vivliothiki_public) return true;
+  try {
+    script('viewer.mjs', id);
+    if (a.meleti_html) script('meleti.mjs', id);
+    return hashPublic().hash !== k.index;
+  } catch { return false; }
 }
 
 /** Deploy του hosting· την επιτυχία την κρίνει η ζωντανή σελίδα (ΣΥΓΧ-ΕΠΑΛ-01). Λήξη χρόνου του firebase με ζωντανή
