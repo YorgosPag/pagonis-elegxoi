@@ -40,9 +40,9 @@ const ANOTATO_EKKREMON = 3;
 const EKTOS_MITROOU = {
   elegxoi: {
     eisodos: 2, 'k-kelyfos-deksia': 3, 'k-pop-logariasmos': 1, kelyfos: 1, checks: 1, 'bar-ergaleia': 1, td: 3,
-    zoom: 2, 'klim-g': 4, v3modes: 3, v3axnos: 3,
+    'v3-ergaleio-kamera': 2, 'klim-g': 4, v3modes: 3, v3axnos: 3,
     v3cuts: 3, v3emf: 5, 'v3-metakinisi-panel': 1, kinRola: 3, kinEpipla: 3, kinFylla: 3, kinAnelk: 2, v3met: 5,
-    'v3-ids': 1, 'v3-exagogi-menou': 5, 'v3-mesa-mesa': 4, 'v3-ilios-koumpia': 2, 'v3-ilios-pinakas': 1, 'v3-klimaka-g': 5,
+    'v3-ids': 1, 'v3-exagogi-menou': 5, 'v3-mesa-mesa': 4, 'v3-ilios-koumpia': 2, 'v3-ilios-pinakas': 1, 'v3-klimaka-g': 5, 'v3-fylla-grammi': 1,
     'k5-tabs': 3, 'v3th-r': 1, 'v3-themata-filtra': 6, t2card: 1, atabs: 3,
   },
   meleti: {
