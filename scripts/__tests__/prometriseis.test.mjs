@@ -20,6 +20,7 @@ const ana = p => readFileSync(join(REPO, p), 'utf8');
 const me = f => { const r = fantastiko(); f(r); return r; };
 
 test('το «πλευρών» δεν είναι ποσό', () => assert.deepEqual(lathiSximatos(me(r => { r.grammes[0].kanonas = 'Άθροισμα πλευρών.'; })), []));
+const leipei = g => Object.assign(g, { kathari: null, paraggelia: null, katastasi: 'leipei', logos: 'Φανταστικός λόγος', to_dinei: 'μελετητής' });
 const G = (r, onoma) => r.grammes.find(g => g.onoma === onoma);
 
 test('σχήμα: δεκτό το φανταστικό αρχείο, και κάθε κατάσταση έχει λέξη', () => {
@@ -47,6 +48,8 @@ for (const [onoma, f, re] of [
   ['όλες οι γραμμές ανά όροφο', r => { r.grammes = r.grammes.filter(g => g.orofos !== null); }, /χωρίς γραμμή για όλο το κτίριο/],
   ...[['άλλο συνεργείο', { synergeio: 'plakas', ergasia: 'dapeda' }], ['άλλη εργασία', { ergasia: 'orthia' }], ['άλλο κτίριο', { ktirio: 'T2' }], ['άλλο όνομα', { onoma: 'Άλλο μπετό' }], ['άλλη μονάδα', { monada: 'm²' }]]
     .map(([ti, allo]) => [`το σύνολο είναι για ${ti}`, r => { Object.assign(r.grammes[0], allo); }, /^grammes\[1\] Μπετό πλάκας: έχει γραμμή ορόφου χωρίς γραμμή για όλο το κτίριο/m]),
+  ['λείπει ένας όροφος, το σύνολο «μετρημένη»', r => { leipei(r.grammes[2]); }, /^grammes\[2\] Μπετό πλάκας: λείπει στον όροφο 01, αλλά το σύνολο του κτιρίου γράφεται μόνο «Μετρημένη»$/],
+  ['λείπει ένας όροφος, ενδεικτικό το σύνολο άλλου κτιρίου', r => { leipei(r.grammes[2]); r.grammes.push({ ...r.grammes[0], ktirio: 'T2', katastasi: 'endeiktiki', logos: 'x' }); }, /^grammes\[2\] Μπετό πλάκας: λείπει στον όροφο 01/],
   ['πεδίο τιμής', r => { r.grammes[0].timi = 80; }, /άγνωστο πεδίο: timi/],
   ['πεδίο προμηθευτή', r => { r.promitheftis = 'x'; }, /άγνωστο πεδίο: promitheftis/],
   ['ποσό μέσα σε κείμενο', r => { r.grammes[4].logos = 'περίπου 80 €/m³'; }, /ποσό ή προσφορά μέσα σε κείμενο/],
@@ -54,6 +57,18 @@ for (const [onoma, f, re] of [
   ['προσφορά μέσα σε παραδοχή', r => { r.paradoxes.fyra.pigi = 'Προσφορά 12'; }, /ποσό ή προσφορά μέσα σε κείμενο/],
   ['παλιά έκδοση σχήματος', r => { r.ekdosi_sximatos = 0; }, /περίμενα 1, βρήκα 0/],
 ]) test(`έλεγχος: ${onoma} → απορρίπτεται`, () => assert.match(lathiSximatos(me(f)).join('\n'), re));
+
+for (const [onoma, f] of [
+  ['ενδεικτικό σύνολο', r => { Object.assign(r.grammes[0], { katastasi: 'endeiktiki', logos: 'Λείπει ο 1ος' }); }],
+  ['το σύνολο λείπει και αυτό', r => { leipei(r.grammes[0]); }],
+  ['δίπλα στο μετρημένο σύνολο και γραμμή που λείπει', r => { r.grammes.push(leipei({ ...r.grammes[0] })); }],
+]) test(`έλεγχος: λείπει ένας όροφος, ${onoma} → δεκτό, και η αρχική εικόνα το δείχνει`, () => {
+  const r = me(x => { leipei(x.grammes[2]); f(x); });
+  assert.deepEqual(lathiSximatos(r), []);
+  const { s, grammes } = selida(r); s.anoixeOla();
+  assert.ok(grammes().some(t => t.startsWith('Μπετό πλάκας') && /Ενδεικτική|Λείπει$/.test(t)));
+});
+test('έλεγχος: ενδεικτικός όροφος με μετρημένο σύνολο → δεκτό, ο κανόνας αφορά μόνο ό,τι λείπει', () => assert.deepEqual(lathiSximatos(me(r => { Object.assign(r.grammes[2], { katastasi: 'endeiktiki', logos: 'x' }); })), []));
 
 test('έλεγχος: ό,τι δεν είναι JSON απορρίπτεται, και τα πολλά λάθη δεν γεμίζουν την οθόνη', () => {
   assert.throws(() => diavasePrometriseis('{'), /μη έγκυρο JSON/);
