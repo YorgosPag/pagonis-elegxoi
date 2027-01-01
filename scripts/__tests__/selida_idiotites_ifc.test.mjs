@@ -50,6 +50,7 @@ test('ιδιότητες IFC: πίνακας Pset / Qto · εύρεση κατά
     assert.ok((await s.trexe(`return [...document.querySelectorAll('.v3-kanavos-eti[data-eidos=orofos]')].map(e => e.textContent);`)).every(t => ['Όροφος Α', 'Όροφος Β'].includes(t)));   // το όνομα του ευρετηρίου των GLB, όχι το id
 
     // κουμπί «Κάναβος» (koumpia_viewer.json) και πλήκτρο G: ΜΙΑ εντολή, aria-pressed, «?kanavos=0» στο URL, όλα κλειστά / ανοιχτά
+    await s.anoixeErgaleio('#v3kanavos');   // στο εργαλείο «Προβολή» της γραμμής
     const kk = () => s.trexe(`const b = document.querySelector('#v3kanavos'); return { orato: !!b && !b.hidden && b.offsetWidth > 0, pressed: b?.getAttribute('aria-pressed'), keys: b?.getAttribute('aria-keyshortcuts'), url: new URLSearchParams(location.search).get('kanavos'), grammes: __v3.kanavos.grammes(), etiketes: document.querySelectorAll('.v3-kanavos-eti').length > 0 };`);
     assert.deepEqual(await kk(), { orato: true, pressed: 'true', keys: 'G', url: null, grammes: 4, etiketes: true });
     await s.trexe(`document.querySelector('#v3kanavos').click(); return true;`);

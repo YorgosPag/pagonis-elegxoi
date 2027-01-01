@@ -47,6 +47,7 @@ test('ΚΙΝ-03: ο ανελκυστήρας ανεβαίνει ομαλά στ�
     const y0 = await s.trexe(KATO_Y);
     assert.ok(Math.abs(y0 - 0.02) < 1e-3, `ισόγειο: ${y0}`);
     assert.equal(await s.trexe(`return document.querySelector('#kinAnelk').hidden;`), false);
+    await s.anoixeErgaleio('#kinAnelk');   // οι κινήσεις είναι στο εργαλείο «Κίνηση» της γραμμής
     assert.deepEqual(await s.trexe(ORATA), ['Όροφος κάτω', 'Στάση ανελκυστήρα', 'Όροφος πάνω'], 'τα κουμπιά φαίνονται στη σελίδα');
 
     // ▲: native κουμπί, εστιάσιμο (WCAG 2.1.1)· καταγραφή κάθε καρέ ως το τέλος της κίνησης
@@ -89,6 +90,7 @@ test('ΚΙΝ-03γ (εισιτήριο 724): θάλαμος χωρίς άρθρω
     await s.perimene(`window.__v3 && window.__ANL && document.querySelector('#v3msg').hidden && __v3.eswteriko?.FL?.get('1')?.meshes?.length`);
     await s.perimene(`!document.querySelector('#kinAnelk').hidden`);
     assert.equal(await s.trexe(`return __ANL.c.plithos();`), 0, 'κανένας θάλαμος που κινείται');
+    await s.anoixeErgaleio('#kinAnelk');
     assert.deepEqual(await s.trexe(ORATA), [], 'κανένα κουμπί ή επιλογή που δεν κάνει τίποτα');
     assert.deepEqual(await s.trexe(`return ['[data-kinisi="kato"]', '[data-kinisi="pano"]', 'select', 'output'].map(q => document.querySelector('#kinAnelk ' + q).hidden);`),
       [true, true, true, true]);
