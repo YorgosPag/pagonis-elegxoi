@@ -4,10 +4,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
-import { LEIPEI, allaksanMontela, diavase, giati, ktiriaYlikon, miasEkdoxis, omades, orofoiYlikon, paraggelia, posotita } from '../../public/kataskevi-ylika.js';
+import { athroise } from '../../public/kataskevi-ylika-athroisma.js';
+import { LEIPEI, allaksanMontela, anaOrofo, diavase, giati, ktiriaYlikon, miasEkdoxis, omades, orofoiYlikon, paraggelia, paraggeliaPollon, posotita } from '../../public/kataskevi-ylika.js';
 import { elegxeOrio, etoimase } from '../montela_etoimasia.mjs';
 import { arxeiaYlikon, etoimaseYlika } from '../ylika_etoimasia.mjs';
-import { GRAMMES, arxeiaYlikonDokimis, sha } from './ylika_fantastika.mjs';
+import { GRAMMES, GRAMMES_PANO, arxeiaYlikonDokimis, sha } from './ylika_fantastika.mjs';
 
 const index = JSON.parse(arxeiaYlikonDokimis()['ylika_index.json']), [touvlo, kolla, mpeto] = GRAMMES;
 const fakeloi = [];
@@ -41,6 +42,34 @@ test('στήριξη: μία εκδοχή κάθε φορά, οι γραμμές
   assert.deepEqual(ylika('metallika'), ['metallika', ['panel', 'pontidi']]);
   assert.deepEqual(ylika('alli'), ['lataki', ['panel', 'lataki']]);
   assert.deepEqual(miasEkdoxis([touvlo], 'lataki'), { ekdoxi: null, grammes: [touvlo] });
+});
+
+test('πολλοί όροφοι: μία γραμμή ανά υλικό· όπου λείπει όροφος, κανένα σύνολο σαν πλήρες', () => {
+  const l = athroise([{ onoma: 'Ισόγειο', grammes: GRAMMES }, { onoma: '1ος', grammes: GRAMMES_PANO }]), tou = y => l.find(g => g.yliko === y);
+  assert.deepEqual(l.map(g => g.yliko), GRAMMES.map(g => g.yliko), 'μία γραμμή το καθένα, και τα υλικά ενός μόνο ορόφου');
+  const [t, k, m, p] = ['touvlo', 'kolla', 'mpeto', 'panel'].map(tou);
+  assert.deepEqual([posotita(t), giati(t), t.merika], ['2.000 τεμ.', '', null]);
+  assert.deepEqual(paraggeliaPollon(t), ['2.101 τεμ., σε παλέτες, με φύρα 5%', '']);
+  assert.deepEqual(anaOrofo(t), ['Ισόγειο: 1.467 τεμ., παραγγελία 1.541 τεμ., σε παλέτες, με φύρα 5%.', '1ος: 533 τεμ., παραγγελία 560 τεμ., σε παλέτες, με φύρα 5%.']);
+  assert.deepEqual([posotita(k), k.merika, giati(k)], [LEIPEI, { kathari: 40, orofoi: ['1ος'] }, 'Λείπει: Ισόγειο. Ισόγειο: Δεν γράφει κατανάλωση. Το δίνει: το τεχνικό φύλλο.']);
+  assert.deepEqual(paraggeliaPollon(k), [LEIPEI, 'Λείπει: Ισόγειο. Οι υπόλοιποι: 2 σακιά, 25 kg.']);
+  assert.deepEqual([posotita(m), m.merika, m.monada], [LEIPEI, { kathari: 0.714, orofoi: ['Ισόγειο'] }, 'm³'], 'και όταν η γραμμή που λείπει δεν γράφει μονάδα');
+  assert.match(giati(m), /^Λείπει: 1ος\./);
+  assert.deepEqual([posotita(p), p.orofos, p.stoixeia], ['12,5 m²', '00', GRAMMES[3].stoixeia]);
+  assert.deepEqual([posotita(tou('pontidi')), tou('pontidi').ana.length], ['10 τεμ.', 1]);
+});
+
+test('πολλοί όροφοι: άλλη συσκευασία δεν προστίθεται, άλλη μονάδα δεν αθροίζεται, ενδεικτικός όροφος κάνει ενδεικτικό το σύνολο', () => {
+  const xyla = (posotita, m) => ({ ...touvlo, paraggelia: { posotita, monada: 'ξύλα', syskevasia: `ξύλα ${m} m`, fyra_pct: 0 } }), mia = (...g) => athroise(g.map((x, i) => ({ onoma: `${i + 1}ος`, grammes: [x] })))[0];
+  assert.deepEqual(paraggeliaPollon(mia(xyla(5, 5), xyla(7, 6), xyla(1, 5))), ['6 ξύλα, ξύλα 5 m + 7 ξύλα, ξύλα 6 m', '']);
+  assert.deepEqual(paraggeliaPollon(mia(mpeto, mpeto)), ['', '']);
+  const alli = mia(touvlo, { ...touvlo, monada: 'm²' });
+  assert.deepEqual([posotita(alli), alli.merika], [LEIPEI, null]);
+  assert.match(giati(alli), /δεν αθροίζεται/);
+  const e = mia(touvlo, { ...touvlo, katastasi: 'endeiktiki', logos: 'Παραδοχή.' });
+  assert.deepEqual([posotita(e), giati(e)], ['2.934 τεμ.', 'Ενδεικτικό. 2ος: Παραδοχή.']);
+  assert.equal(giati(mia(mpeto, mpeto)), 'Ενδεικτικό. Παραδοχή χωρίς πηγή.', 'κοινός λόγος μία φορά');
+  assert.equal(posotita(mia({ ...mpeto, kathari: 0.1 }, { ...mpeto, kathari: 0.2 })), '0,3 m³');
 });
 
 test('υλικά άλλης έκδοσης του μοντέλου ή αρχείο που άλλαξε: το λέει', async () => {

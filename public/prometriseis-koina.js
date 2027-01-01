@@ -1,4 +1,4 @@
-// Προμετρήσεις: ο ΕΝΑΣ έλεγχος του αρχείου prometriseis.json που βγαίνει από script από τα μοντέλα IFC (ADR-0043).
+// Προμετρήσεις: ο ΕΝΑΣ έλεγχος του αρχείου prometriseis.json που βγαίνει από script από τα μοντέλα IFC (ADR-0049).
 // Τον χρησιμοποιούν και η σελίδα (prometriseis-fortotis.js) και το ανέβασμα (scripts/prometriseis.mjs). Εδώ δεν μετριέται και δεν αθροίζεται
 // τίποτα. Ελέγχεται ότι ό,τι λείπει γράφεται «λείπει» με τον λόγο του, ποτέ ως αριθμός, και ότι δεν υπάρχει πουθενά ποσό.
 // Καθαρές συναρτήσεις: χωρίς DOM, χωρίς δίκτυο, χωρίς άλλα αρχεία.
@@ -91,11 +91,14 @@ export function lathiSximatos(r) {
     ergasies: monadika('ergasies', r.synergeia.flatMap(s => s.ergasies.map(e => `${s.id}/${e.id}`))),
   };
   monadika('synergeia', r.synergeia.map(x => x.id));
+  // Η σελίδα ανοίγει με τις γραμμές «Όλο το κτίριο»: υλικό που υπάρχει μόνο ανά όροφο δεν θα φαινόταν ούτε θα μετριόταν εκεί.
+  const yliko = g => JSON.stringify([g.synergeio, g.ergasia, g.ktirio, g.onoma, g.monada]), synola = new Set(r.grammes.filter(g => g.orofos === null).map(yliko));
   const idies = new Set();
   r.grammes.forEach((g, n) => {
     const pou = `grammes[${n}] ${g.onoma}`, kleidi = JSON.stringify([g.synergeio, g.ergasia, g.ktirio, g.orofos, g.onoma, g.monada, g.logos]);
     if (idies.has(kleidi)) lathi.push(`${pou}: διπλή γραμμή`);
     idies.add(kleidi);
+    if (!synola.has(yliko(g))) lathi.push(`${pou}: έχει γραμμή ορόφου χωρίς γραμμή για όλο το κτίριο`);
     lathi.push(...lathiGrammis(g, E).map(x => `${pou}: ${x}`));
   });
   return lathi;

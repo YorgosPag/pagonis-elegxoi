@@ -14,8 +14,11 @@ export const KATASTASEIS = Object.freeze({
   'πράσινο': Object.freeze({ etiketa: 'Εντάξει', sima: 'ok' }),
   'δεν ελέγχθηκε': Object.freeze({ etiketa: 'Δεν ελέγχθηκε', sima: 'gkri' }),
 });
-/** Πάνω από αυτό το μέλος είναι κόκκινο ό,τι κι αν γράφει το Katastasi. Το 0,005 είναι η στρογγύλευση του στατικού προγράμματος. */
+/** Πάνω από αυτό το μέλος είναι κόκκινο ό,τι κι αν γράφει το Katastasi, με μία εξαίρεση (ANOIGMA_PROS_PAXOS). Το 0,005 είναι η στρογγύλευση του στατικού προγράμματος. */
 export const ORIO_VATHMOU = 1.005;
+/** Ο λόγος ανοίγματος προς πάχος (EN 1992-1-1 §7.4.2) είναι συνθήκη απαλλαγής: πάνω από το όριο θέλει υπολογισμό βέλους, δεν είναι αστοχία.
+ *  Το IFC δεν γράφει κωδικό ελέγχου, άρα αναγνωρίζεται από ολόκληρο το κείμενο: με ό,τι άλλο δίπλα του δεν είναι αυτός ο έλεγχος. */
+const ANOIGMA_PROS_PAXOS = /^(βέλος: )?άνοιγμα προς πάχος( με \d+([.,]\d+)? εκ\.)?(, δική μας πράξη)?$/;
 
 const keimeno = v => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v).replace('.', ',') : null);
 function arithmos(v) {
@@ -25,13 +28,15 @@ function arithmos(v) {
 
 /** Η κατάσταση ενός μέλους. Τιμή που λείπει ή δεν είναι γνωστή δεν γίνεται ποτέ πράσινη. */
 export function katastasi(p) {
-  const v = arithmos(p.Vathmos);
-  if (v !== null && v > ORIO_VATHMOU) return 'κόκκινο';
-  const k = keimeno(p.Katastasi)?.toLowerCase();
+  const v = arithmos(p.Vathmos), k = keimeno(p.Katastasi)?.toLowerCase();
+  if (v !== null && v > ORIO_VATHMOU) return k === 'πορτοκαλί' && ANOIGMA_PROS_PAXOS.test(keimeno(p.Elegxos) ?? '') ? k : 'κόκκινο';
   return Object.hasOwn(KATASTASEIS, k ?? '') ? k : 'δεν ελέγχθηκε';
 }
 
-/** Τα μέλη ενός στοιχείου από τα psets του, με τη σειρά του IFC (πρώτο το δυσμενέστερο). Κενό: το στοιχείο δεν έχει στατικά. */
+/** Από τη χειρότερη στην καλύτερη, όπως στη σελίδα «Στατικά» (το ελέγχει τεστ). */
+export const SEIRA = Object.freeze(['κόκκινο', 'πορτοκαλί', 'δεν ελέγχθηκε', 'πράσινο']);
+
+/** Τα μέλη ενός στοιχείου από τα psets του: πρώτα το χειρότερο, και στην ίδια κατάσταση με τη σειρά του IFC. Κενό: το στοιχείο δεν έχει στατικά. */
 export function meliStatikon(psets) {
   return Object.entries(psets ?? {}).map(([onoma, p]) => [SYNOLO.exec(onoma), p]).filter(([m, p]) => m && keimeno(p?.Melos))
     .sort(([a], [b]) => Number(a[1] ?? 1) - Number(b[1] ?? 1))
@@ -40,7 +45,8 @@ export function meliStatikon(psets) {
       melos: keimeno(p.Melos), eidos: keimeno(p.Eidos), katastasi: katastasi(p), vathmos: arithmos(p.Vathmos), elegxos: keimeno(p.Elegxos),
       diatomi: keimeno(p.Diatomi_cm), oplismos: (keimeno(p.Oplismos) ?? '').split('|').map(x => x.trim()).filter(Boolean),
       skyrodema: keimeno(p.Skyrodema), xalyvas: keimeno(p.Xalyvas), logos: keimeno(p.Logos), anoixto: keimeno(p.Anoixto_simeio), lysi: keimeno(p.Lysi), ora: keimeno(p.Lysi_ora),
-    }));
+    }))
+    .sort((a, b) => SEIRA.indexOf(a.katastasi) - SEIRA.indexOf(b.katastasi));
 }
 
 /** Ο σύνδεσμος στη γραμμή του μέλους: με GlobalId ΚΑΙ όνομα, γιατί το ίδιο όνομα υπάρχει σε πολλούς ορόφους. null χωρίς έγκυρο GlobalId. */
@@ -50,8 +56,8 @@ export function syndesmosStatikon(ergo, gid, melos) {
 }
 
 const AGNOSTO = 'άγνωστο';
-/** «95 % του ορίου · διάτμηση». Χωρίς βαθμό δεν γράφεται ποσοστό. */
-const orioKeimeno = m => [m.vathmos === null ? null : `${(100 * m.vathmos).toLocaleString('el-GR', { maximumFractionDigits: 1 })} % του ορίου`, m.elegxos].filter(Boolean).join(' · ') || AGNOSTO;
+/** «95 % του ορίου · διάτμηση». Χωρίς βαθμό δεν γράφεται ποσοστό. Πάνω από το όριο χωρίς να είναι κόκκινο: μόνο ο λόγος ανοίγματος προς πάχος. */
+const orioKeimeno = m => [m.vathmos === null ? null : `${(100 * m.vathmos).toLocaleString('el-GR', { maximumFractionDigits: 1 })} % του ορίου${m.vathmos > ORIO_VATHMOU && m.katastasi !== 'κόκκινο' ? ', θέλει υπολογισμό βέλους' : ''}`, m.elegxos].filter(Boolean).join(' · ') || AGNOSTO;
 
 // ADR-0017: μόνο tokens του koino.css· τα σήματα κατάστασης είναι τα κοινά .k-sima.
 const STYL = `.v3-statika{margin:var(--sp-3) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);color:var(--ink)}
@@ -74,7 +80,9 @@ export function kartaStatikon(doc, psets, { gid, ergo = null }) {
   const st = (tag, klasi, t) => { const e = doc.createElement(tag); if (klasi) e.className = klasi; if (t != null) e.textContent = t; return e; };
   const riza = st('section', 'v3-statika');
   riza.setAttribute('aria-label', 'Στατικά');
-  riza.append(st('style', null, STYL), st('h3', null, 'Στατικά'), st('p', 'v3-statika-simansi', SIMANSI));
+  const titlos = st('div', 'v3-statika-titlos'), xeirotero = KATASTASEIS[meli[0].katastasi];
+  titlos.append(st('h3', null, 'Στατικά'), ...(meli.length > 1 ? [st('span', `k-sima k-sima--${xeirotero.sima}`, xeirotero.etiketa)] : []));   // όλου του στοιχείου = του χειρότερου μέλους
+  riza.append(st('style', null, STYL), titlos, st('p', 'v3-statika-simansi', SIMANSI));
   const kokkines = meli.filter(m => m.mesa && m.katastasi === 'κόκκινο').map(m => m.melos);
   if (kokkines.length) {   // πρώτο: το ίδιο το στοιχείο μπορεί να είναι πράσινο
     const p = st('p', 'v3-statika-mesa');

@@ -26,12 +26,13 @@ export const KLADOI = Object.freeze({
   sxedia_dwg: 'εφαρμογής: τα ίδια φύλλα σε DWG, αρχεία προς λήψη με το sha256 του φύλλου από το οποίο βγήκαν· καμία σελίδα δεν τα διαβάζει',
   xiliosta: 'εφαρμογής: ο πίνακας ποσοστών και η έξοδος της εντολής xiliosta του pagonis-bim, έγγραφο προς προβολή με το sha256 κάθε πηγής του· η σελίδα δεν υπολογίζει',
   statika: 'εφαρμογής: τα αποτελέσματα του στατικού προγράμματος από script, έγγραφο προς προβολή με το sha256 της λύσης και του IFC· η σελίδα δεν υπολογίζει (ADR-0034)',
-  prometriseis: 'εφαρμογής: ποσότητες υλικών ανά συνεργείο από script, έγγραφο προς προβολή με το sha256 κάθε IFC· η σελίδα δεν υπολογίζει (ADR-0043)',
+  prometriseis: 'εφαρμογής: ποσότητες υλικών ανά συνεργείο από script, έγγραφο προς προβολή με το sha256 κάθε IFC· η σελίδα δεν υπολογίζει (ADR-0049)',
   meli: 'εφαρμογής: πώς φαίνονται τα μέλη της ομάδας',
   diaxeiristes: 'εφαρμογής: ποιοι διαχειρίζονται τα θέματα',
   fotografies: 'εφαρμογής: φωτογραφίες των θεμάτων',
   episkepseis: 'εφαρμογής: τι είδε τελευταία κάθε χρήστης',
   parousia: 'εφαρμογής: ποιος είναι συνδεδεμένος τώρα',
+  xronos: 'εφαρμογής: πότε μπήκε κάθε μέλος τελευταία φορά και πόση ώρα έμεινε (ADR-0043)',
   themata_ar: 'εφαρμογής: αρίθμηση των θεμάτων',
   themata: 'εφαρμογής: θέματα (BCF) που γράφουν οι χρήστες',
 });
@@ -61,6 +62,7 @@ export const DIKTYO_PUBLIC = Object.freeze({
   'public/kataskevi-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/prometriseis-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/statika-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
+  'public/syzitisi-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/xiliosta-fortotis.js': { logos: 'οι ρυθμίσεις του Firebase Hosting (/__/firebase/init.json)', kliseis: 1 },
   'public/v3/dokimi.js': { logos: 'η σελίδα δοκιμής του v3: ευρετήριο και GLB του μοντέλου από τοπικό server', kliseis: 2 },
 });
@@ -74,7 +76,7 @@ export const JSON_PUBLIC = Object.freeze({
 export const ANOTATO_XEIROPOIITON_JSON = 0;
 /** Τα μόνα script που γράφουν κλάδο του IFC (ανεβάζουν με sha256 της πηγής). */
 export const GRAFEIS_IFC = Object.freeze({
-  montela: ['scripts/montela.mjs'],
+  montela: ['scripts/vasi_montelou.mjs'],
   dedomena3d: ['scripts/dedomena3d.mjs'],
 });
 /** Script που ΜΟΝΟ διαβάζουν κλάδο του IFC (δηλωμένοι αναγνώστες: δεν γράφουν ποτέ, ο κανόνας των γραφέων μένει ίδιος). */
@@ -236,11 +238,19 @@ test('ADR-0002: κάθε .json του public έχει κατηγορία, και
     `χειροποίητα .json: ${xeiropoiita.join(', ')}· νέα λειτουργία δεν διαβάζει χειροποίητο αρχείο, το όριο μόνο μειώνεται`);
 });
 
+/** Ο κλάδος του μοντέλου έχει έναν κοινό γραφέα. Ποιο script τον καλεί, και σε ποιο αρχείο μπαίνει το sha256: το πλήρες μοντέλο και το πρόχειρο (απόφαση στο ADR-0044). */
+const KALOUN_GRAFEA_MONTELOU = Object.freeze({ 'scripts/montela.mjs': 'scripts/montela.mjs', 'scripts/proxeiro.mjs': 'scripts/proxeiro_paketo.mjs' });
+
 test('ADR-0002: στους κλάδους του IFC γράφουν μόνο τα script που ανεβάζουν με sha256 της πηγής', () => {
   const arxeia = kodikas();
   for (const [riza, lista] of Object.entries(GRAFEIS_IFC)) {
     assert.deepEqual(grafeis(arxeia, riza), [...lista].sort(), `${riza}: νέος γραφέας θέλει απόφαση`);
-    for (const a of lista) {
+    const kaloun = riza === 'montela' ? Object.values(KALOUN_GRAFEA_MONTELOU) : lista;
+    if (kaloun !== lista) {
+      const pragmatika = Object.keys(arxeia).filter(a => !a.includes('__tests__') && !lista.includes(a) && lexeisArxeiou(a, arxeia[a]).symvoloseires.some(x => /(^|\/)vasi_montelou\.mjs$/.test(x)));
+      assert.deepEqual(pragmatika.sort(), Object.keys(KALOUN_GRAFEA_MONTELOU), 'νέο script που γράφει στο μοντέλο θέλει απόφαση');
+    }
+    for (const a of kaloun) {
       const { kodikas: k, symvoloseires } = lexeisArxeiou(a, arxeia[a]);
       assert.ok([k, ...symvoloseires].some(x => /\bsha256?\b/.test(x)), `${a}: δεν βάζει sha256`);
     }

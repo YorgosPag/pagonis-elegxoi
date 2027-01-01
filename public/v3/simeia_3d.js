@@ -138,7 +138,7 @@ export function ypomnimaSimeion(doc, goneas, riza = null) {
   d.className = 'v3-simeia-ypomnima';
   d.style.cssText = 'position:absolute;right:12px;bottom:52px;z-index:3;max-width:300px;padding:4px 8px;border-radius:var(--r-sm);'
     + 'background:var(--paper);color:var(--ink);border:1px solid var(--line);font:var(--fw-regular) var(--fs-xs)/1.4 var(--font);box-shadow:0 1px 3px rgba(0,0,0,.25)';   // ADR-0017 (εισιτήριο 659)
-  const s = doc.createElement('summary');
+  const s = doc.createElement('summary'); s.className = 'k-synopsi';
   s.textContent = 'Υπόμνημα σημείων 3D'; s.style.cursor = 'pointer';
   const ul = doc.createElement('ul');
   ul.style.cssText = 'list-style:none;margin:4px 0 0;padding:0';

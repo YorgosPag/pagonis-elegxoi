@@ -51,9 +51,9 @@ export function fpsXorisKollima(diastimata, { argoKareMs, meridioKollimaton } = 
   return Math.round(10_000 * d.length / d.reduce((a, b) => a + b, 0)) / 10;
 }
 
-/** Pixel ratio του καρέ: η ελαφριά εικόνα δεν έχει ποτέ πιο πολλά pixel από την κανονική. klimaka < 1: δοκιμή της μέτρησης. */
-export const analysiKare = ({ elafry, pixelRatio, analysiKinisi = PROEPILOGES_PROSTASIAS.analysiKinisi, klimaka = 1 }) =>
-  (elafry ? Math.min(pixelRatio, analysiKinisi) : pixelRatio) * klimaka;
+/** Pixel ratio του καρέ: η ελαφριά εικόνα δεν έχει ποτέ πιο πολλά pixel από την κανονική. klimaka < 1: δοκιμή της μέτρησης· klimakaKinisis: kinisi_elafria.js. */
+export const analysiKare = ({ elafry, pixelRatio, analysiKinisi = PROEPILOGES_PROSTASIAS.analysiKinisi, klimaka = 1, klimakaKinisis = 1 }) =>
+  (elafry ? Math.min(pixelRatio, analysiKinisi) * klimakaKinisis : pixelRatio) * klimaka;
 
 /**
  * Γιατί είναι αργό το μηχάνημα: η ίδια κίνηση σε κανονική ανάλυση (st) και σε `klimaka` (misi), {mesos_ms, fps}.

@@ -351,7 +351,7 @@ export function fantasmata(ctx) {
     cam.getWorldDirection(dir);
     const katopsi = Math.hypot(dir.x, dir.z) < P.orioKatopsis;   // καθαρή κάτοψη από πάνω: κανένα φάντασμα (όπως στο 3D-ΟΡΟΦ-01)
     const opsi = { kateythynsi: [dir.x, dir.y, dir.z], thesi: cam.isOrthographicCamera ? null : [cam.position.x, -cam.position.z] };
-    const elafry = !!(ctx.elafry || ctx.xorisAkmes);
+    const elafry = !!(ctx.elafry || ctx.xorisAkmes || ctx.poiotita3d?.xorisAkmes());
     const ola = [];
     let fotArr = [];
     for (const id of ids) {

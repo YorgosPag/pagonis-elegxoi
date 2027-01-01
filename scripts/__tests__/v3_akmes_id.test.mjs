@@ -163,9 +163,9 @@ test('ανά αντικείμενο: κατάσταση και αριθμός ο
   assert.equal(u.uOrofos.value, 2); assert.equal(u.uStathero.value, 12); assert.equal(u.uKat.value, kat.tex);
   assert.equal(id.yliko.polygonOffset, true); assert.equal(id.yliko.polygonOffsetUnits, -4);
   const orofou = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial());
-  orofou.userData = { orofos: 'B1', finirisma: true };
+  orofou.userData = { orofos: 'B1' };
   id.yliko.onBeforeRender(null, null, null, null, orofou, null);
-  assert.equal(u.uStathero.value, -1); assert.equal(u.uMeLod.value, 1); assert.equal(id.yliko.polygonOffset, false);
+  assert.equal(u.uStathero.value, -1); assert.equal(id.yliko.polygonOffset, false);
   id.katastrofi();
 });
 
@@ -184,7 +184,7 @@ test('στρώσεις άλλης πηγής (μελέτη): τα αδιαφαν
   assert.ok(!zoni.layers.isEnabled(A.STROSI_ID) && !akmiMeletis.layers.isEnabled(A.STROSI_ID), 'ημιδιάφανη ζώνη, γραμμές: όχι');
   id.yliko.onBeforeRender(null, null, null, null, epiplo, null);
   const u = id.yliko.uniforms;
-  assert.equal(u.uOrofos.value, 0); assert.equal(u.uStathero.value, 0); assert.equal(u.uMeLod.value, 0);
+  assert.equal(u.uOrofos.value, 0); assert.equal(u.uStathero.value, 0);
   assert.ok(u.uKat.value?.isDataTexture, 'χωρίς κατάσταση ορόφου: κανένα κρυφό, όχι null');
   // στη γειτονιά μόνο το έπιπλο (fid 0, όροφος 0), 5 χλστ. μπροστά από τον τοίχο του οποίου η ακμή είναι πίσω του
   const s = senario({ d: 3, theta: rad(40), delta: 0.005, geitonas: () => A.apokodikopoiisi(A.kodikos(0, 0)) });
@@ -192,4 +192,13 @@ test('στρώσεις άλλης πηγής (μελέτη): τα αδιαφαν
   afairesi();
   assert.ok(!epiplo.layers.isEnabled(A.STROSI_ID), 'μετά την αφαίρεση δεν γράφει πια');
   id.katastrofi();
+});
+
+test('φινίρισμα: ο shader δεν το σβήνει ανάλογα με την απόσταση, άρα η επιφάνεια έχει το ίδιο χρώμα από παντού', async () => {
+  const Y = await import('../../public/v3/ylika.js'), L = await import('../../public/v3/logiki.js');
+  const kodikas = y => { const m = Y.meKatastasi(new THREE.MeshLambertMaterial(L.offsetStrosis(y)), new Y.KatastasiStoixeion(1), { value: new THREE.Color() });
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader }; m.onBeforeCompile(sh); return sh; };
+  const f = kodikas('ΔΑΠ_ΠΛΑΚΑΚΙ'), v = kodikas('ΦΕΡ_ΣΚΥΡΟΔΕΜΑ');
+  assert.equal(f.fragmentShader, v.fragmentShader); assert.equal(f.vertexShader, v.vertexShader);
+  assert.equal(f.fragmentShader.match(/\bdiscard\b/g).length, 1, 'μόνο τα κρυφά στοιχεία');
 });
