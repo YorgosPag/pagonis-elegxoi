@@ -167,7 +167,7 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       const uid = xristis ? xristis.uid : null;
       if (trexon && uid !== trexon) { location.reload(); return; }
       trexon = uid;
-      if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+      if (!xristis) { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
       // ΜΕΛ-3D: οι ίδιες πηγές του μοντέλου 3D με τη σελίδα ελέγχων (montela_piges.js), για τον viewer v3 της
       // μελέτης. Ορίζονται ΜΟΝΟ μετά τη σύνδεση· τα μοντέλα μένουν στη βάση, πίσω από τους ίδιους κανόνες πρόσβασης.
       // ΗΛΙΟΣ-ΜΕΛ-01: και τα δεδομένα 3D του IFC (θέση έργου IfcSite, βορράς) για τον Ήλιο, όπως η σελίδα ελέγχων.
@@ -186,6 +186,7 @@ window.MELETI_LOAD = ({ ergo, akinito } = {}) => new Promise((resolve, reject) =
       });
       // ο επιλογέας στήνεται με τη σύνδεση, όχι μόνο μετά από επιτυχή φόρτωση μελέτης· έτσι δουλεύει και σε
       // ακίνητο χωρίς ανεβασμένη μελέτη (◀ ▶ ή λίστα μένουν διαθέσιμα πάνω στο μήνυμα σφάλματος).
+      import('./xronos_syndesi.js').then(m => m.metraXrono(db, ergo, xristis)).catch(() => {});   // ADR-0043
       stisePloigisi({ db, xristis, ergo, akinito }).catch(e => console.warn('επιλογέας ακινήτου:', e));
       diavaseMeleti(db, xristis, ergo, akinito, kleidi).then(json => {
         krypse();
@@ -212,7 +213,7 @@ async function anoixeXorisAkinito(ergo) {
   deixe('Φόρτωση…');
   const { auth, db } = await ksekina();
   onAuthStateChanged(auth, async xristis => {
-    if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+    if (!xristis) { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
     deixe('Φόρτωση της μελέτης…');
     try {
       const kwd = await dialexeAkinito({
@@ -236,3 +237,5 @@ async function anoixeXorisAkinito(ergo) {
 // ΕΙΚ-01: ίδια γραμμή εργαλείων με τη σελίδα ελέγχων (εικονίδια, tooltip) στα κουμπιά της μελέτης· χωρίς παλέτα / popover (δεν έχει κάτοψη-πηγή).
 import('./v3/kylisi_provolis.js').then(m => m.kylisiStinProvoli({ koumpia: ['v2', 'v3', 'v4'].map(id => document.getElementById(id)), stoxos: document.getElementById('stage') }), e => console.warn('κύλιση στην προβολή:', e));
 import('./v3/grammi_ergaleion.js').then(m => m.grammiErgaleion(document, { paleta: false, popover: false, mnimi: window.localStorage }), e => console.warn('γραμμή εργαλείων:', e));
+// Τα εργαλεία του 3D σε μία γραμμή στη βάση του, με πάνελ στο πάτημα.
+import('./v3/grammi_3d.js').then(m => m.grammi3d(document.getElementById('stage')), e => console.warn('εργαλεία του 3D:', e));

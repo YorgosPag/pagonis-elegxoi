@@ -27,7 +27,8 @@ async function anoixe(vasi, diadromi, synthiki, meta = async () => {}) {
     await meta(s);
     const kleidia = [...new Set(s.zitithikan.filter(p => p.startsWith(`/__vasi/${M}/`)).map(p => p.slice(`/__vasi/${M}/`.length)))];
     assert.ok(kleidia.includes('xartis'));
-    assert.deepEqual(kleidia.filter(k => k !== 'xartis' && !k.startsWith('m/')), [], 'κανένα παλιό κλειδί δεν ζητήθηκε');
+    // το πρόχειρο (ADR-0044) έχει δικό του κλειδί, όχι παλιά μορφή του μοντέλου· το 3D ρωτά αν υπάρχει
+    assert.deepEqual(kleidia.filter(k => !['xartis', 'proxeiro/info'].includes(k) && !k.startsWith('m/')), [], 'κανένα παλιό κλειδί δεν ζητήθηκε');
   } finally { await s.kleise(); }
 }
 

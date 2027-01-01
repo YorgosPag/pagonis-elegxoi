@@ -6,6 +6,7 @@
       "fakelos": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΕΛΕΓΧΟΙ",
       "meletes": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΜΕΛΕΤΕΣ",
       "montela": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/ΜΟΝΤΕΛΟ_3D",
+      "dedomena3d": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΔΕΔΟΜΕΝΑ_3D>",
       "sxedia": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΧΕΔΙΑ_ΑΔΕΙΑΣ>",
       "sxedia_dwg": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΧΕΔΙΑ_DWG>",
       "xiliosta": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΧΙΛΙΟΣΤΑ>/xiliosta.json",
@@ -16,6 +17,14 @@
         "pagonis_bim": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/src"
       },
       "glb_arthroseis": {},
+      "proxeiro": {
+        "energo": false,
+        "fakelos": "<ΦΑΚΕΛΟΣ_ΠΡΟΧΕΙΡΩΝ>",
+        "orio_efygan": 300,
+        "orio_mb": 8,
+        "orio_paketou_s": 240,
+        "orio_paketou_logos": "Το script έχει 300 δευτερόλεπτα στον γύρο. Τα υπόλοιπα 60 είναι για sha256, ανέβασμα και ανάγνωση πίσω."
+      },
       "katopsi_montelou": {
         "mitroo": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΜΗΤΡΩΟ_ΜΟΝΤΕΛΩΝ>.json",
         "katopseis": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΚΑΤΟΨΕΙΣ_DXF>",

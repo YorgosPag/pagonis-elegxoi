@@ -108,7 +108,7 @@ function selida({ D = dedomena(), feats = stoixeiaIfc() } = {}) {
   const stoixeia = new Map();
   const document = { getElementById: id => stoixeia.get(id) ?? stoixeia.set(id, { hidden: true, textContent: '', setAttribute() {}, querySelectorAll: () => [], scrollIntoView() {} }).get(id) };
   const s = new Function('D', 'V3S', 'V3P', 'document', `
-    const INFO=[],mode3=true,TDOCK=true,HASB=true,EXO=${JSON.stringify(orth(...EXOSTIS))},EXO_EMB=15,STA='+3,00';
+    const INFO=[],mode3=true,TDOCK=true,HASB=true,EXO_ALLOI=[],KATASKEVI=()=>false,EXO=${JSON.stringify(orth(...EXOSTIS))},EXO_EMB=15,STA='+3,00';
     const svg={querySelectorAll:()=>[]};const neo3=m=>!!m,naiV3=()=>true,setMode=()=>{},show=()=>{},unIso=()=>{};
     ${KODIKAS}
     return {INFO,reg,TABS,GOS,goRow};`)(D, V3S, V3P, document);

@@ -12,7 +12,9 @@ import { LOGISMIKO } from './grafika_logismikou.js';
 import { meKatastasi } from './ylika.js';
 import { xromaSxhmatikou } from './styl_provolis.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { adiafaneiaFyllou } from './fylla_yalopinaka.js';
 import { xromaSystimatos } from './xroma_systimatos.js';
+import { meYfi } from './yfes_ylikon.js';
 
 export const POIOTITES = ['ypsili', 'mesaia', 'xamili'];
 /** Αδιαφάνεια του τζαμιού στη ρεαλιστική, όταν δεν την ορίζει στυλ προβολής (για συμβατότητα: η τιμή ζει στο stathera_ylikou.js). */
@@ -120,7 +122,7 @@ export function realistiki(ctx) {
   scene.add(ilios, ilios.target);
 
   /** Αδιαφάνεια του τζαμιού: του στυλ «Σχηματικό» (styl_provolis.js) ή η προεπιλογή. */
-  const adiafaneiaTzamiou = () => ctx.styl?.tzami.adiafaneia ?? ADIAFANEIA_TZAMIOU;
+  const adiafaneiaTzamiou = o => adiafaneiaFyllou(ctx.styl?.tzami.adiafaneia ?? ADIAFANEIA_TZAMIOU, o.userData.fylla);
 
   const xromaYlikou = e => xromaSystimatos(e) || e.yliko_rgb || e.layer_rgb || XROMA_XORIS_YLIKO;
 
@@ -130,8 +132,9 @@ export function realistiki(ctx) {
     const vasi = o.userData.vasiko, e = vasi.userData, tzami = !!o.userData.tzami;
     const m = meKatastasi(new THREE.MeshStandardMaterial({
       flatShading: !o.userData.omalo, side: vasi.side, roughness: tzami ? 0.08 : 0.85, metalness: 0,
-      transparent: tzami, opacity: tzami ? adiafaneiaTzamiou() : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
-    }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms, lod: o.userData.finirisma ? ctx.emfanisi.lod : null });   // φινίρισμα μόνο από κοντά (3D-ΦΙΝ-01)
+      transparent: tzami, opacity: tzami ? adiafaneiaTzamiou(o) : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: vasi.polygonOffsetFactor, polygonOffsetUnits: vasi.polygonOffsetUnits,   // ίδιος ρόλος στρώσης με τη σκιασμένη (3D-ΦΙΝ-01)
+    }), ctx.FL.get(o.userData.orofos).kat, ctx.xromaEpilogis, { emfanisi: ctx.emfanisi.uniforms });
+    if (o.userData.yfi) meYfi(m, ctx.yfes.realistiki, { realistiki: true });
     m.userData = e;
     m.color.set(ctx.styl ? xromaSxhmatikou(e, tzami, ctx.styl) : tzami ? ctx.xromata().tzami : xromaYlikou(e));   // και ο ήλιος κρατά το στυλ
     o.userData.realistiko = m;
@@ -212,7 +215,7 @@ export function realistiki(ctx) {
       const m = o.userData.realistiko;
       if (!m) continue;
       m.color.set(ctx.styl ? xromaSxhmatikou(m.userData, o.userData.tzami, ctx.styl) : o.userData.tzami ? x.tzami : xromaYlikou(m.userData));
-      if (o.userData.tzami) m.opacity = adiafaneiaTzamiou();
+      if (o.userData.tzami) m.opacity = adiafaneiaTzamiou(o);
     }
   }
 

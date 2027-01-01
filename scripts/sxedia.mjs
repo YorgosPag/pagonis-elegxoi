@@ -3,11 +3,14 @@
 // Ο ίδιος έλεγχος και απέναντι στη βάση, χωρίς εγγραφή:  node scripts/sxedia.mjs <ergo> --elegxos-vasis
 // Από τον φάκελο των σχεδίων ("sxedia" στο config.json): sxedia_index.json (σχήμα: public/sxedia-koina.js) και τα .svg του.
 //   /sxedia/<έργο>/index = { sha: <sha256 του κειμένου>, json: <το ευρετήριο ως κείμενο> }
-//   /sxedia/<έργο>/<id>  = { sha: <sha256 του αρχείου>, svg: <το SVG ως κείμενο> }      (όσα δεν είναι «leipei»)
+//   /sxedia/<έργο>/gz_<αρχή του sha256> = { sha: <sha256 του αρχείου>, svg: <gzip σε base64> }   (όσα δεν είναι «leipei», public/fyllo_vasis.js)
 // Το sha256 και το μέγεθος κάθε αρχείου πρέπει να είναι αυτά του ευρετηρίου. SVG με script ή εξωτερικές αναφορές δεν ανεβαίνει.
-// Γράφονται μόνο το ευρετήριο και τα φύλλα με άλλο sha256 από τη βάση, μαζί με όσα σβήνονται, σε ΜΙΑ εγγραφή (ή όλα ή τίποτα). Μετά:
-//   * κάθε φύλλο που γράφτηκε διαβάζεται πίσω ολόκληρο και συγκρίνεται με το τοπικό
-//   * για όλα τα φύλλα: το ευρετήριο της βάσης (έχει το sha256 του καθενός) και η λίστα των κλειδιών είναι ακριβώς τα τοπικά
+// Τρία βήματα, ώστε η σελίδα να βλέπει ή ολόκληρο το παλιό ευρετήριο ή ολόκληρο το νέο (ADR-0040):
+//   1. τα φύλλα που λείπουν από τη βάση, σε παρτίδες· κάθε παρτίδα διαβάζεται πίσω και συγκρίνεται πριν από την επόμενη
+//   2. το ευρετήριο, που διαβάζεται πίσω
+//   3. σβήνονται όσα κλειδιά δεν τα θέλει το νέο ευρετήριο, και η λίστα των κλειδιών πρέπει να είναι ακριβώς τα τοπικά
+// Ανέβασμα που κόπηκε συνεχίζει από την πρώτη παρτίδα που λείπει. Όταν το τρέχει το sygxronismos.mjs, σταματά μόνο του πριν από το
+// όριο χρόνου («συνεχίζεται, 6 από 13 παρτίδες», synexeia.mjs), και ο επόμενος γύρος πιάνει από εκεί.
 // Φύλλο που δεν γράφεται πρέπει να το έχει ήδη διαβάσει πίσω και συγκρίνει αυτός ο υπολογιστής (.katastasi/sxedia_epalithefsi/<έργο>.json)·
 // αλλιώς διαβάζεται τώρα, και αν διαφέρει ξαναγράφεται. Η μνήμη αυτή λήγει, ώστε κάθε φύλλο να ξαναδιαβάζεται κατά διαστήματα (ADR-0040).
 // Μόνο η επαλήθευση, χωρίς εγγραφή (μετά από λήξη χρόνου, sygxronismos.mjs):  --epalithefsi
@@ -18,13 +21,25 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { einaiKleidiFyllou, kleidiFyllou } from '../public/fyllo_vasis.js';
 import { aitiaArnisisKataskevis, KATASTASEIS_KATASKEVIS, katastasiKataskevis, sxedioGiaApotypoma } from '../public/leptomereies-koina.js';
 import { KLEIDI_INDEX, ORIO_INDEX, ORIO_SVG, aitiaArnisisSvg, diastaseisSvg, elegxosIndex, metrisi, tisAdeias, tisKataskevis } from '../public/sxedia-koina.js';
 import { INDEX_SXEDION, RIZA, arxeiaSxedion, fakelosSxedion, firebase, kyrio, mePrososrino } from './koina.mjs';
+import { KODIKOS_SYNEXEIAS, synexizetai, xronometro } from './synexeia.mjs';
 
-export const ORIO_SYNOLOU = 100_000_000;   // όλα τα σχέδια μαζί (bytes): το πρώτο ανέβασμα τα γράφει και τα διαβάζει όλα (Spark)
-/** Ως τόσα φύλλα διαβάζονται ένα ένα· περισσότερα, με μία ανάγνωση όλου του έργου: κάθε κλήση του Firebase CLI κοστίζει την εκκίνησή του. */
+/**
+ * Όλα τα φύλλα μαζί, όπως μένουν στη βάση (gzip σε base64, bytes). Το Spark δίνει 1 GB αποθήκευση και 10 GB λήψεις τον μήνα, για όλα τα έργα
+ * και τα μοντέλα μαζί (firebase.google.com/pricing). Αλλαγή όλων των φύλλων κρατά για λίγο παλιά και νέα: 200 MB, το 1/5 της αποθήκευσης.
+ * Πλήρης αλλαγή κάθε μέρα διαβάζει πίσω 3 GB τον μήνα, το 1/3 των λήψεων.
+ */
+export const ORIO_SYNOLOU = 100_000_000;
+/** Μέγεθος παρτίδας (bytes). Ανέβασμα 32 MB κόπηκε στο όριο των 4' κάθε κλήσης, άρα η γραμμή δίνει λιγότερο από 133 KB/s· 4 MB με τη μισή ταχύτητα θέλουν 1'. */
+export const ORIO_PARTIDAS = 4_000_000;
+/** Ως τόσα φύλλα διαβάζονται ένα ένα· περισσότερα, με μία ανάγνωση από το πρώτο ως το τελευταίο κλειδί: κάθε κλήση του Firebase CLI κοστίζει την εκκίνησή του. */
 export const ORIO_XEXORISTON = 3;
+/** Οι μικρές κλήσεις μετά την τελευταία παρτίδα: ευρετήριο και κλειδιά ξανά, νέο ευρετήριο και ανάγνωσή του, διαγραφή και κλειδιά. */
+const KLISEIS_TELOUS = 6;
 /** Μετά από τόσο, όλα τα φύλλα ξαναδιαβάζονται από τη βάση, κι ας μην άλλαξαν. */
 export const ORIO_MNIMIS_MS = 7 * 24 * 60 * 60_000;
 const sha256 = b => createHash('sha256').update(b).digest('hex');
@@ -34,7 +49,13 @@ function keimenoUtf8(bytes, arxeio) {
   try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw new Error(`${arxeio}: δεν είναι κείμενο UTF-8`); }
 }
 
-/** Διαβάζει και ελέγχει τον φάκελο. → { sxedia, dedomena, perissa }. Σφάλμα σε κάθε ασυμφωνία, με όλα τα λάθη μαζί. */
+/** Η εγγραφή της βάσης είναι ακέραιο το φύλλο με αυτό το sha256; Κρίνει το περιεχόμενο: άλλη έκδοση του zlib δίνει άλλα bytes για το ίδιο SVG. */
+export function akeraioFyllo(t, sha) {
+  if (!t || Object.keys(t).length !== 2 || t.sha !== sha || typeof t.svg !== 'string') return false;
+  try { return sha256(gunzipSync(Buffer.from(t.svg, 'base64'))) === sha; } catch { return false; }
+}
+
+/** Διαβάζει και ελέγχει τον φάκελο. → { sxedia, dedomena: { index: {sha, json}, <κλειδί φύλλου>: {sha, svg} }, perissa, synolo: bytes στη βάση }. Σφάλμα σε κάθε ασυμφωνία, με όλα τα λάθη μαζί. */
 export function etoimase(fakelos, { orioSynolou = ORIO_SYNOLOU } = {}) {
   if (!existsSync(join(fakelos, INDEX_SXEDION))) throw new Error(`λείπει το ${INDEX_SXEDION} στον φάκελο των σχεδίων άδειας`);
   const json = keimenoUtf8(readFileSync(join(fakelos, INDEX_SXEDION)), INDEX_SXEDION).replace(/^\uFEFF/, '');
@@ -48,12 +69,12 @@ export function etoimase(fakelos, { orioSynolou = ORIO_SYNOLOU } = {}) {
   const perissa = new Set(arxeia), dedomena = { [KLEIDI_INDEX]: { sha: sha256(json), json } };
   let synolo = 0;
   for (const s of sxedia) {
+    if (einaiKleidiFyllou(s.id)) lathi.push(`σχέδιο «${s.id}»: το id έχει τη μορφή κλειδιού φύλλου`);
     if (!s.arxeio) continue;
     // το όνομα συγκρίνεται με τη λίστα του φακέλου: πεζά / κεφαλαία μετρούν και στα Windows
     if (!arxeia.has(s.arxeio)) { lathi.push(`${s.arxeio}: λείπει από τον φάκελο (σχέδιο «${s.id}»)`); continue; }
     perissa.delete(s.arxeio);
     const bytes = readFileSync(join(fakelos, s.arxeio));
-    synolo += bytes.length;
     if (bytes.length >= ORIO_SVG) { lathi.push(`${s.arxeio}: ${bytes.length} bytes, πάνω από το όριο των 10 MB`); continue; }
     if (bytes.length !== s.bytes) { lathi.push(`${s.arxeio}: ${bytes.length} bytes, το ευρετήριο γράφει ${s.bytes}`); continue; }
     const sha = sha256(bytes);
@@ -70,19 +91,20 @@ export function etoimase(fakelos, { orioSynolou = ORIO_SYNOLOU } = {}) {
         if (apotypoma && apotypoma !== metrimeno) throw new Error(`το αποτύπωμα του σχεδίου είναι ${metrimeno}, το ευρετήριο γράφει ${apotypoma}`);
       } catch (e) { lathi.push(`${s.arxeio}: ${e.message}`); continue; }
     }
-    dedomena[s.id] = { sha, svg };
+    const kleidi = kleidiFyllou(sha);   // δύο σχέδια με ίδιο SVG: μία εγγραφή
+    if (Object.hasOwn(dedomena, kleidi)) continue;
+    dedomena[kleidi] = { sha, svg: gzipSync(bytes, { level: 9 }).toString('base64') };
+    synolo += dedomena[kleidi].svg.length;
   }
-  if (synolo > orioSynolou) lathi.push(`όλα τα σχέδια μαζί: ${synolo} bytes, πάνω από το όριο ${orioSynolou}`);
+  if (synolo > orioSynolou) lathi.push(`όλα τα σχέδια μαζί, συμπιεσμένα: ${synolo} bytes, πάνω από το όριο ${orioSynolou}`);
   if (lathi.length) throw new Error(`σχέδια άδειας: ${lathi.join(' · ')}`);
-  return { sxedia, dedomena, perissa: [...perissa] };
+  return { sxedia, dedomena, perissa: [...perissa], synolo };
 }
 
 /** Συγκρίνει ό,τι διαβάστηκε πίσω με τα τοπικά. Επιστρέφει λίστα διαφορών. */
 export function diafores(dedomena, piso) {
-  const d = Object.entries(dedomena).filter(([k, t]) => {
-    const p = piso?.[k];
-    return !p || Object.keys(p).length !== 2 || Object.entries(t).some(([pedio, timi]) => p[pedio] !== timi);
-  }).map(([k]) => k);
+  const idio = (k, t, p) => (k === KLEIDI_INDEX ? !!p && Object.keys(p).length === 2 && p.sha === t.sha && p.json === t.json : akeraioFyllo(p, t.sha));
+  const d = Object.entries(dedomena).filter(([k, t]) => !idio(k, t, piso?.[k])).map(([k]) => k);
   const perissa = Object.keys(piso || {}).filter(k => !Object.hasOwn(dedomena, k));
   if (perissa.length) d.push(`επιπλέον στη βάση: ${perissa.join(', ')}`);
   return d;
@@ -108,24 +130,30 @@ export function xamenaKataskevis(zontana, nea) {
 }
 
 /**
- * Τι πρέπει να γίνει. zontano: το ευρετήριο της βάσης { sha, json } ή null· kleidia: τα κλειδιά της· mnimi: { id: sha } όσων έχουν ήδη
- * διαβαστεί πίσω και συγκριθεί. → { index: γράφεται το ευρετήριο;, grafontai, agnosta, svinontai }, λίστες id.
- * agnosta: η βάση λέει ότι έχει το ίδιο φύλλο, αλλά κανείς δεν το έχει επαληθεύσει· διαβάζονται πριν θεωρηθούν ίδια.
+ * Τι πρέπει να γίνει. zontano: το ευρετήριο της βάσης { sha, json } ή null· kleidia: τα κλειδιά της· mnimi: { κλειδί: sha } όσων έχουν ήδη
+ * διαβαστεί πίσω και συγκριθεί. → { index: γράφεται το ευρετήριο;, grafontai, agnosta, svinontai }, λίστες κλειδιών.
+ * agnosta: το κλειδί υπάρχει, αλλά κανείς δεν έχει επαληθεύσει τι έχει μέσα (και ό,τι άφησε ανέβασμα που κόπηκε)· διαβάζονται πριν θεωρηθούν ίδια.
  */
 export function sxedioAnevasmatos(dedomena, zontano, kleidia, mnimi = {}) {
-  let stiVasi = new Map();
-  try {   // ευρετήριο αλλοιωμένο ή που δεν διαβάζεται: δεν ξέρουμε τίποτα για τη βάση, άρα γράφονται όλα
-    if (sha256(zontano.json) === zontano.sha) stiVasi = new Map(JSON.parse(zontano.json).sxedia.filter(s => s.arxeio).map(s => [s.id, s.sha256]));
-  } catch { /* μένει κενό */ }
-  const exei = new Set(kleidia), { [KLEIDI_INDEX]: index, ...fylla } = dedomena, grafontai = [], agnosta = [];
-  for (const [id, { sha }] of Object.entries(fylla)) {
-    if (stiVasi.get(id) !== sha || !exei.has(id)) grafontai.push(id);
-    else if (mnimi[id] !== sha) agnosta.push(id);
-  }
+  const exei = new Set(kleidia), { [KLEIDI_INDEX]: index, ...fylla } = dedomena, ola = Object.keys(fylla).sort();
   return {
-    index: !zontano || Object.keys(zontano).length !== 2 || zontano.sha !== index.sha || zontano.json !== index.json,
-    grafontai, agnosta, svinontai: [...exei].filter(k => !Object.hasOwn(dedomena, k)),
+    index: diafores({ [KLEIDI_INDEX]: index }, { [KLEIDI_INDEX]: zontano }).length > 0,
+    grafontai: ola.filter(k => !exei.has(k)), agnosta: ola.filter(k => exei.has(k) && mnimi[k] !== fylla[k].sha),
+    svinontai: [...exei].filter(k => !Object.hasOwn(dedomena, k)),
   };
+}
+
+/** Κλειδιά φύλλων, με τη σειρά τους, σε παρτίδες έως orio bytes. Φύλλο μεγαλύτερο από το όριο πάει μόνο του. */
+export function partides(kleidia, dedomena, orio = ORIO_PARTIDAS) {
+  const r = [];
+  let megethos = Infinity;
+  for (const k of [...kleidia].sort()) {
+    const n = dedomena[k].svg.length;
+    if (megethos + n > orio) { r.push([]); megethos = 0; }
+    r.at(-1).push(k);
+    megethos += n;
+  }
+  return r;
 }
 
 /** Η μνήμη των επαληθευμένων φύλλων σε αρχείο. Λείπει, είναι χαλασμένη ή παλιά → κενή, άρα διαβάζονται όλα. */
@@ -137,7 +165,7 @@ export function mnimiEpalithefsis(arxeio, tora = Date.now) {
   } catch { /* πρώτη φορά */ }
   return {
     fylla,
-    /** Προσθέτει όσα μόλις συγκρίθηκαν ίδια και κρατά μόνο όσα υπάρχουν ακόμη. Αποτυχία εγγραφής: θα ξαναδιαβαστούν την επόμενη φορά. */
+    /** Προσθέτει όσα μόλις συγκρίθηκαν ίδια και κρατά μόνο όσα υπάρχουν ακόμη. → γράφτηκε; Αποτυχία: θα ξαναδιαβαστούν την επόμενη φορά. */
     vale(ids, dedomena) {
       for (const id of ids) fylla[id] = dedomena[id].sha;
       for (const id of Object.keys(fylla)) if (!Object.hasOwn(dedomena, id)) delete fylla[id];
@@ -145,7 +173,8 @@ export function mnimiEpalithefsis(arxeio, tora = Date.now) {
         mkdirSync(dirname(arxeio), { recursive: true });
         writeFileSync(`${arxeio}.neo`, JSON.stringify({ ola_ms, fylla }), 'utf8');
         renameSync(`${arxeio}.neo`, arxeio);
-      } catch (e) { console.log(`⚠ η μνήμη επαλήθευσης δεν γράφτηκε (${e.message}): την επόμενη φορά θα ξαναδιαβαστούν όλα`); }
+        return true;
+      } catch (e) { console.log(`⚠ η μνήμη επαλήθευσης δεν γράφτηκε (${e.message}): την επόμενη φορά θα ξαναδιαβαστούν όλα`); return false; }
     },
   };
 }
@@ -157,35 +186,71 @@ const diavaseVasi = (diadromi, ...epiloges) => mePrososrino(f => {
 });
 const diavaseIndex = ergo => diavaseVasi(`/sxedia/${ergo}/${KLEIDI_INDEX}`);
 const diavaseKleidia = ergo => Object.keys(diavaseVasi(`/sxedia/${ergo}`, '--shallow') ?? {});
-/** Τα φύλλα ids ολόκληρα. → { id: { sha, svg } | null } */
-function diavaseFylla(ergo, ids) {
-  const olo = ids.length > ORIO_XEXORISTON ? diavaseVasi(`/sxedia/${ergo}`) : null;
-  return Object.fromEntries(ids.map(id => [id, ids.length > ORIO_XEXORISTON ? olo?.[id] ?? null : diavaseVasi(`/sxedia/${ergo}/${id}`)]));
+/** Μια παρτίδα φύλλων όπως είναι στη βάση. → { κλειδί: { sha, svg } | null } */
+function diavaseFylla(ergo, kleidia) {
+  const mazi = kleidia.length > ORIO_XEXORISTON
+    ? diavaseVasi(`/sxedia/${ergo}`, '--order-by-key', '--start-at', kleidia[0], '--end-at', kleidia.at(-1)) ?? {} : null;
+  return Object.fromEntries(kleidia.map(k => [k, mazi ? mazi[k] ?? null : diavaseVasi(`/sxedia/${ergo}/${k}`)]));
 }
-const dialexe = (dedomena, ids) => Object.fromEntries(ids.map(id => [id, dedomena[id]]));
+const dialexe = (dedomena, kleidia) => Object.fromEntries(kleidia.map(k => [k, dedomena[k]]));
+const grapse = (ergo, timi) => mePrososrino(f => {
+  const pano = join(f, 'pano.json');
+  writeFileSync(pano, JSON.stringify(timi), 'utf8');
+  firebase(['database:update', `/sxedia/${ergo}`, pano, '--force']);
+});
+const DIAFEREI = ti => new Error(`Η βάση ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: ${ti.join(', ')}. Ξανατρέξε το ανέβασμα.`);
 
-/** Ανεβάζει ό,τι διαφέρει και επαληθεύει. monoEpalithefsi: δεν γράφει τίποτα, και σφάλμα αν κάτι διαφέρει. → { grafontai, svinontai, index } */
-function anevase(ergo, dedomena, zontano, { monoEpalithefsi = false } = {}) {
+/** Ανεβάζει ό,τι λείπει και επαληθεύει. monoEpalithefsi: δεν γράφει τίποτα, και σφάλμα αν κάτι διαφέρει. → { grafontai, svinontai, index }
+ *  Όταν δεν φτάνει ο χρόνος για άλλη μία παρτίδα, πετά synexizetai· μόνο αν προχώρησε κάτι σε αυτό το τρέξιμο, αλλιώς θα γύριζε για πάντα. */
+function anevase(ergo, sxedia, dedomena, zontano, { monoEpalithefsi = false } = {}) {
   const mnimi = mnimiEpalithefsis(join(RIZA, '.katastasi', 'sxedia_epalithefsi', `${ergo}.json`));
-  const sx = sxedioAnevasmatos(dedomena, zontano, diavaseKleidia(ergo), mnimi.fylla);
-  const xalasmena = diafores(dialexe(dedomena, sx.agnosta), diavaseFylla(ergo, sx.agnosta));
-  mnimi.vale(sx.agnosta.filter(id => !xalasmena.includes(id)), dedomena);
-  const grafontai = [...sx.grafontai, ...xalasmena], { svinontai, index } = sx;
+  const onoma = k => sxedia.filter(s => s.arxeio && kleidiFyllou(s.sha256) === k).map(s => s.id).join(' = ') || k;
+  const xronos = xronometro();
+  let proxorise = false;
+  /** Διαβάζει μια παρτίδα και θυμάται όσα είναι σωστά. → όσα διαφέρουν */
+  const elegxe = kleidia => {
+    const d = diafores(dialexe(dedomena, kleidia), diavaseFylla(ergo, kleidia));
+    if (mnimi.vale(kleidia.filter(k => !d.includes(k)), dedomena) && d.length < kleidia.length) proxorise = true;
+    return d;
+  };
+  const sx = sxedioAnevasmatos(dedomena, zontano, xronos.metra('mikri', () => diavaseKleidia(ergo)), mnimi.fylla), { svinontai, index } = sx;
+  const grafontai = [...sx.grafontai], agnostes = partides(sx.agnosta, dedomena);
+  for (const [i, dosi] of agnostes.entries()) {
+    if (!monoEpalithefsi && proxorise && !xronos.xoraei(xronos.argoteri.anagnosi)) throw synexizetai(`επαληθεύτηκαν ${i} από ${agnostes.length} παρτίδες`);
+    grafontai.push(...xronos.metra('anagnosi', () => elegxe(dosi)));
+  }
   if (!index && !grafontai.length && !svinontai.length) return { grafontai, svinontai, index };
-  if (monoEpalithefsi) throw new Error(`Η βάση δεν είναι ίδια με τα τοπικά αρχεία: ${[...(index ? ['ευρετήριο'] : []), ...grafontai, ...svinontai].join(', ')}`);
+  if (monoEpalithefsi) throw new Error(`Η βάση δεν είναι ίδια με τα τοπικά αρχεία: ${[...(index ? ['ευρετήριο'] : []), ...grafontai.map(onoma), ...svinontai].join(', ')}`);
 
-  console.log(`Ανέβασμα σχεδίων άδειας «${ergo}»: ${grafontai.length} με αλλαγή από ${Object.keys(dedomena).length - 1}${svinontai.length ? `, σβήνονται ${svinontai.length}` : ''}…`);
-  mePrososrino(f => {
-    const pano = join(f, 'pano.json');
-    writeFileSync(pano, JSON.stringify({ ...dialexe(dedomena, [KLEIDI_INDEX, ...grafontai]), ...Object.fromEntries(svinontai.map(k => [k, null])) }), 'utf8');
-    firebase(['database:update', `/sxedia/${ergo}`, pano, '--force']);   // μία εγγραφή με πολλές διαδρομές: ή όλες ή καμία
-  });
-  const kleidia = new Set(diavaseKleidia(ergo)), d = diafores(dialexe(dedomena, [KLEIDI_INDEX, ...grafontai]), { [KLEIDI_INDEX]: diavaseIndex(ergo), ...diavaseFylla(ergo, grafontai) });
-  mnimi.vale(grafontai.filter(id => !d.includes(id)), dedomena);
-  d.push(...Object.keys(dedomena).filter(k => !kleidia.has(k) && !d.includes(k)));
-  const perissa = [...kleidia].filter(k => !Object.hasOwn(dedomena, k));
-  if (perissa.length) d.push(`επιπλέον στη βάση: ${perissa.join(', ')}`);
-  if (d.length) throw new Error(`Η βάση ΔΙΑΦΕΡΕΙ από τα τοπικά αρχεία: ${d.join(', ')}. Ξανατρέξε το ανέβασμα.`);
+  const fylla = Object.keys(dedomena).length - 1, doseis = partides(grafontai, dedomena);
+  console.log(`Ανέβασμα σχεδίων άδειας «${ergo}»: ${grafontai.length} φύλλα από ${fylla}${doseis.length ? ` σε ${doseis.length} παρτίδες` : ''}${svinontai.length ? `, σβήνονται ${svinontai.length} κλειδιά` : ''}…`);
+  // 1. τα φύλλα. Το ευρετήριο της βάσης δεν τα ξέρει ακόμη: η σελίδα μένει στα προηγούμενα
+  for (const [i, dosi] of doseis.entries()) {
+    // πριν από την πρώτη εγγραφή δεν ξέρουμε πόσο κρατά· γράψιμο και ανάγνωση μαζί, περίπου τρεις αναγνώσεις
+    if (proxorise && !xronos.xoraei(xronos.argoteri.eggrafi ?? 3 * xronos.argoteri.anagnosi)) throw synexizetai(`${i} από ${doseis.length} παρτίδες`);
+    const d = xronos.metra('eggrafi', () => { grapse(ergo, dialexe(dedomena, dosi)); return elegxe(dosi); });
+    proxorise = true;   // τα φύλλα είναι στη βάση, ό,τι κι αν έγινε με τη μνήμη
+    if (d.length) throw DIAFEREI(d.map(onoma));
+    console.log(`  παρτίδα ${i + 1} από ${doseis.length}: ${dosi.length} φύλλα`);
+  }
+  if (proxorise && !xronos.xoraei(KLISEIS_TELOUS * xronos.argoteri.mikri)) throw synexizetai(`${doseis.length ? `${doseis.length} από ${doseis.length}` : `επαληθεύτηκαν ${agnostes.length} από ${agnostes.length}`} παρτίδες, μένει το ευρετήριο`);
+  // 2. το ευρετήριο. Οι παρτίδες πήραν λεπτά: αν στο μεταξύ έγραψε άλλος, ό,τι έκριναν οι φύλακες δεν ισχύει πια
+  if (doseis.length) {
+    const tora = diavaseIndex(ergo), exei = new Set(diavaseKleidia(ergo)), leipoun = Object.keys(dedomena).filter(k => k !== KLEIDI_INDEX && !exei.has(k));
+    if (JSON.stringify([tora?.sha, tora?.json]) !== JSON.stringify([zontano?.sha, zontano?.json])) throw new Error('Το ευρετήριο της βάσης άλλαξε όσο ανέβαιναν τα φύλλα: το έγραψε άλλο ανέβασμα. Το ευρετήριο δεν γράφτηκε. Ξανατρέξε το ανέβασμα.');
+    if (leipoun.length) throw DIAFEREI(leipoun.map(onoma));
+  }
+  if (index) {
+    grapse(ergo, dialexe(dedomena, [KLEIDI_INDEX]));
+    if (diafores(dialexe(dedomena, [KLEIDI_INDEX]), { [KLEIDI_INDEX]: diavaseIndex(ergo) }).length) throw DIAFEREI(['ευρετήριο']);
+  }
+  // 3. όσα δεν τα θέλει πια κανείς: παλιές εκδόσεις και η παλιά μορφή
+  if (svinontai.length) {
+    grapse(ergo, Object.fromEntries(svinontai.map(k => [k, null])));
+    const menoun = new Set(diavaseKleidia(ergo)), d = Object.keys(dedomena).filter(k => !menoun.has(k)).map(onoma), perissa = [...menoun].filter(k => !Object.hasOwn(dedomena, k));
+    if (perissa.length) d.push(`επιπλέον στη βάση: ${perissa.join(', ')}`);
+    if (d.length) throw DIAFEREI(d);
+  }
   return { grafontai, svinontai, index };
 }
 
@@ -208,34 +273,40 @@ function main([ergo, epilogi]) {
   const monoElegxos = epilogi === '--elegxos' || epilogi === '--elegxos-vasis';
   const fakelos = fakelosSxedion(ergo);
   if (!fakelos) throw new Error(`Το έργο «${ergo}» δεν έχει "sxedia" στο config.json`);
-  const { sxedia, dedomena, perissa } = etoimase(fakelos);
+  const { sxedia, dedomena, perissa, synolo } = etoimase(fakelos);
   const zontano = epilogi === '--elegxos' ? null : diavaseIndex(ergo);
   if (epilogi === '--elegxos-vasis' || !epilogi) elegxosZontanou(ergo, zontano, sxedia);
   const adeia = metrisi(tisAdeias(sxedia)).keimeno, lept = tisKataskevis(sxedia);
   const keimeno = lept.length ? `${adeia} · λεπτομέρειες: ${lept.filter(s => s.arxeio).length} με σχέδιο από ${lept.length}` : adeia;
   if (epilogi === '--epalithefsi') {
-    anevase(ergo, dedomena, zontano, { monoEpalithefsi: true });
+    anevase(ergo, sxedia, dedomena, zontano, { monoEpalithefsi: true });
     console.log(`✓ Επαληθεύτηκαν τα σχέδια άδειας (${keimeno}): η βάση είναι ίδια με τα τοπικά αρχεία. Δεν γράφτηκε τίποτα.`);
     return;
   }
-  const { grafontai, svinontai, index } = monoElegxos ? { grafontai: [], svinontai: [] } : anevase(ergo, dedomena, zontano);
+  const { grafontai, svinontai, index } = monoElegxos ? { grafontai: [], svinontai: [] } : anevase(ergo, sxedia, dedomena, zontano);
   if (monoElegxos) {
     const d = diafores(dedomena, JSON.parse(JSON.stringify(dedomena)));
     if (d.length) throw new Error(`Η μετατροπή ΑΛΛΑΞΕ τα δεδομένα: ${d.join(', ')}`);
   }
 
   for (const s of sxedia) {
-    if (!monoElegxos && s.arxeio && !grafontai.includes(s.id)) continue;   // μόνο όσα ανέβηκαν, και όσα λείπουν
+    if (!monoElegxos && s.arxeio && !grafontai.includes(kleidiFyllou(s.sha256))) continue;   // μόνο όσα ανέβηκαν, και όσα λείπουν
     console.log(s.arxeio
-      ? `  ${s.kodikos.padEnd(14)} ${(s.bytes / 1024).toFixed(1).padStart(9)} KB   -> sxedia/${ergo}/${s.id}   sha256 ${s.sha256.slice(0, 12)}`
+      ? `  ${s.kodikos.padEnd(14)} ${(s.bytes / 1024).toFixed(1).padStart(9)} KB   -> sxedia/${ergo}/${kleidiFyllou(s.sha256).slice(0, 15)}…   ${s.id}`
       : `  ${s.kodikos.padEnd(14)} λείπει`);
   }
   if (perissa.length) console.log(`⚠ αρχεία που δεν είναι στο ${INDEX_SXEDION}, δεν ανεβαίνουν: ${perissa.join(', ')}`);
-  const allages = [grafontai.length && `φύλλα ${grafontai.length}`, svinontai.length && `σβήστηκαν ${svinontai.length}`, index && 'ευρετήριο'].filter(Boolean)
+  const allages = [grafontai.length && `φύλλα ${grafontai.length}`, svinontai.length && `σβήστηκαν ${svinontai.length} κλειδιά`, index && 'ευρετήριο'].filter(Boolean)
     .map((x, i) => (i ? `, ${x}` : ` · γράφτηκαν: ${x}`)).join('');
   console.log(monoElegxos
-    ? `✓ Έλεγχος εντάξει (${keimeno}), τα σχέδια μένουν ίδια. Δεν ανέβηκε τίποτα.`
+    ? `✓ Έλεγχος εντάξει (${keimeno}), τα σχέδια μένουν ίδια, ${(synolo / 1e6).toFixed(1)} MB συμπιεσμένα από όριο ${ORIO_SYNOLOU / 1e6}. Δεν ανέβηκε τίποτα.`
     : `✓ ${allages ? 'Ανέβηκαν και επαληθεύτηκαν' : 'Δεν χρειάστηκε ανέβασμα, επαληθεύτηκαν'} τα σχέδια άδειας (${keimeno})${allages}: η βάση είναι ίδια με τα τοπικά αρχεία (${new Date().toLocaleString('el-GR')}).`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) kyrio(main);
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) kyrio(o => {
+  try { main(o); } catch (e) {
+    if (!e.synexizetai) throw e;
+    console.log(e.message);
+    process.exitCode = KODIKOS_SYNEXEIAS;
+  }
+});

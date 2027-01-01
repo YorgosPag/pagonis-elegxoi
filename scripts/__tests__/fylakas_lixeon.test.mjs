@@ -118,5 +118,13 @@ test('οι δύο εργασίες του Task Scheduler εγκαθίσταντ�
   const bot = kodikas('egkatastasi_egkriseon.ps1'), anev = kodikas('egkatastasi.ps1');
   assert.match(bot, /New-ScheduledTaskSettingsSet[^\n]*`\n[^\n]*`\n\s*-Priority [4-6]\b/);
   assert.ok(bot.indexOf('--stamata') > 0 && bot.indexOf('--stamata') < bot.indexOf('\nStart-ScheduledTask'), 'σταματά το παλιό πριν ξεκινήσει το νέο');
-  assert.match(anev, /schtasks\.exe \/Create[\s\S]*\.Settings\.Priority = [4-6]\n[\s\S]*Set-ScheduledTask -InputObject/);
+  assert.match(anev, /New-ScheduledTaskSettingsSet[^\n]* -Priority [4-6]\b/);
+  assert.match(anev, /Register-ScheduledTask[^\n]*'Anevasma elegxon'[^\n]*`\n[^\n]*-Settings \$rythmiseis -Principal \$xrisis/);
+  assert.doesNotMatch(anev, /Set-ScheduledTask|schtasks/, 'το Set-ScheduledTask σε εργασία του schtasks απέτυχε στο γραφείο (UserId)');
+});
+
+test('η εγκατάσταση του bot περιμένει να κλείσει το παλιό πριν το ξεκινήσει, και μετά την κλειδαριά του νέου', () => {
+  const bot = keimeno('egkatastasi_egkriseon.ps1').replace(/\r/g, '');
+  const seira = ['--stamata\n', "-eq 'Running'", '\nStart-ScheduledTask', 'while (-not (Test-Path $kl)', 'if (Test-Path $kl)'].map(k => bot.indexOf(k));
+  assert.ok(seira.every((x, i) => x > 0 && (i === 0 || x > seira[i - 1])), `σειρά: ${seira}`);
 });

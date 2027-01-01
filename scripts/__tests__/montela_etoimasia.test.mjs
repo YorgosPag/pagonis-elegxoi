@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
 import { EKSTRA_GLB, KLEIDI_ANAFORAS, KLEIDI_DOMATION, KLEIDI_XORON, SIMA_XORIS_MELETI, etoimase, etoimaseFosAera } from '../montela_etoimasia.mjs';
+import { grapseGlb } from './glb_pseytiko.mjs';
 import { SHA_X, aerismos, fotismos } from './fos_aeras_pseytika.mjs';
 import { pigesMontelou } from '../../public/montela_piges.js';
 
@@ -62,6 +63,34 @@ describe('montela_etoimasia: από ποιο IFC βγήκε κάθε κτίρι�
   });
   test('όροφος με το όνομα του κλειδιού → σφάλμα', () => {
     assert.throws(() => etoimase(me({ orofoi: [{ id: 'pigi', sha256: sha('g') }] }, { 'montelo_3d_pigi.glb': 'g' })), /μη έγκυρος όροφος «pigi»/);
+  });
+});
+
+describe('montela_etoimasia: πακέτο που αντικαθιστά στοιχεία του κτιρίου (synoda.antikathista)', () => {
+  const G = { 0: ['a', ['b', 'c'], null], 1: ['d'], pak: ['p'], allo: ['q'] };
+  const me = (antikathista, alla = {}) => {
+    const glb = Object.fromEntries(Object.entries(G).map(([id, l]) => [id, grapseGlb({ meshes: [{ extras: { features: l.map(gid => (gid ? { gid } : {})) } }] }, Buffer.alloc(4))]));
+    const f = fakelos({ xoroi: null, glbXoron: null, alla: Object.fromEntries(Object.entries(glb).map(([id, b]) => [`montelo_3d_${id}.glb`, b])) });
+    writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({
+      orofoi: Object.keys(G).map(id => ({ id, sha256: sha(glb[id]) })),
+      synoda: [{ paketo: 'pak', me: ['0'], epipeda: ['Χ'], ...(antikathista === undefined ? {} : { antikathista }), ...alla }, { paketo: 'allo', me: ['0'], epipeda: ['Ψ'] }],
+    }));
+    return f;
+  };
+  test('όλα τα GlobalId στο κτίριο: ανεβαίνει με το πεδίο ως έχει· χωρίς το πεδίο κανένας έλεγχος', () => {
+    assert.deepEqual(JSON.parse(etoimase(me(['a', 'c', 'b', 'd'])).dedomena.index).synoda[0].antikathista, ['a', 'c', 'b', 'd']);
+    assert.ok(etoimase(me(undefined)).dedomena.index);
+  });
+  test('GlobalId που λείπει, ή υπάρχει μόνο σε πακέτο → σφάλμα που λέει ποιο', () => {
+    assert.throws(() => etoimase(me(['a', 'leipei'])), /«pak» έχει GlobalId που δεν υπάρχουν στο κτίριο: leipei$/);
+    assert.throws(() => etoimase(me(['q'])), /δεν υπάρχουν στο κτίριο: q$/);
+    assert.throws(() => etoimase(me(['1', '2', '3', '4', '5', '6', '7'])), /1, 2, 3, 4, 5 \(και 2 ακόμη\)$/);
+  });
+  test('ενωμένο στοιχείο κατά το ήμισυ, κενό «me», άγνωστο πακέτο, όχι λίστα → σφάλμα', () => {
+    assert.throws(() => etoimase(me(['a', 'b'])), /ενωμένου στοιχείου.*: b$/);
+    assert.throws(() => etoimase(me(['a'], { me: [] })), /κανέναν όροφο/);
+    assert.throws(() => etoimase(me(['a'], { paketo: 'agnosto' })), /δεν υπάρχει στη λίστα orofoi/);
+    for (const x of ['a', [], [7], {}]) assert.throws(() => etoimase(me(x)), /πρέπει να είναι λίστα GlobalId/);
   });
 });
 
@@ -256,5 +285,37 @@ describe('montela_etoimasia: GLB των δωματίων (index.domatia)', () =>
     const f = fakelos({ xoroi: null, glbXoron: null });
     writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id: 'domatia', sha256: sha('orofos-0') }] }));
     assert.throws(() => etoimase(f), /μη έγκυρος όροφος «domatia»/);
+  });
+});
+
+describe('montela_etoimasia: αναλυτικά κουφώματα ανά όροφο (3D-ΚΟΥΦ-02)', () => {
+  const K = 'montelo_3d_0_konta.glb';
+  const me = (konta, alla = { [K]: 'konta-glb' }, id = '0') => {
+    const f = fakelos({ xoroi: null, glbXoron: null, alla: { ...alla, [`montelo_3d_${id}.glb`]: 'orofos-0' } });
+    if (id !== '0') rmSync(join(f, 'montelo_3d_0.glb'));
+    writeFileSync(join(f, 'montelo_3d_index.json'), JSON.stringify({ orofoi: [{ id, sha256: sha('orofos-0'), ...(konta && { koufomata_konta: konta }) }] }));
+    return f;
+  };
+  const SOSTO = { arxeio: K, sha256: sha('konta-glb'), bytes: 9 };
+
+  test('ανεβαίνει στο «konta_<όροφος>» ίδιο byte προς byte, και η σελίδα το βρίσκει με την ίδια πηγή των ορόφων', async () => {
+    const { dedomena, konta } = etoimase(me(SOSTO));
+    assert.deepEqual(Object.keys(dedomena).sort(), ['0', 'index', 'konta_0']);
+    assert.equal(konta[0].arxeio, K);
+    const x = JSON.parse(dedomena.konta_0);
+    assert.deepEqual([x.sha, Buffer.from(x.b64, 'base64').toString()], [sha('konta-glb'), 'konta-glb']);
+    const get = async p => { const v = dedomena[p.replace('montela/dokimi/', '')]; return { exists: () => v !== undefined, val: () => v }; };
+    assert.ok(await pigesMontelou({ db: null, ref: (_, p) => p, get, ergo: 'dokimi' }).pigi('konta_0'));
+  });
+  test('χωρίς δήλωση στο ευρετήριο: κανένα κλειδί· αρχείο χωρίς δήλωση: απορρίπτεται', () => {
+    assert.deepEqual(Object.keys(etoimase(me(null, {})).dedomena).sort(), ['0', 'index']);
+    assert.throws(() => etoimase(me(null)), /αρχεία που δεν είναι στο montelo_3d_index\.json: montelo_3d_0_konta\.glb/);
+  });
+  test('δηλωμένο αλλά λείπει, άλλα bytes, άλλο sha256, αρχείο ορόφου ή κρατημένο όνομα: σφάλμα, δεν ανεβαίνει μισό', () => {
+    assert.throws(() => etoimase(me(SOSTO, {})), /λείπει το montelo_3d_0_konta\.glb/);
+    assert.throws(() => etoimase(me({ ...SOSTO, bytes: 8 })), /9 bytes/);
+    assert.throws(() => etoimase(me({ ...SOSTO, sha256: sha('άλλο') })), /sha256/);
+    assert.throws(() => etoimase(me({ ...SOSTO, arxeio: 'montelo_3d_0.glb' })), /μη έγκυρο koufomata_konta/);
+    assert.throws(() => etoimase(me(null, {}, 'konta_0')), /μη έγκυρος όροφος «konta_0»/);
   });
 });

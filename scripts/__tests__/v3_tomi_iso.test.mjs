@@ -149,7 +149,7 @@ function neoGemisma() {
   return { g, rec };
 }
 
-test('ΤΟΜΗ-ISO-01 gemisma: το ανοιχτό μένει έξω από το stencil, αλλά παίρνει περίγραμμα, γέμισμα και εσωτερικές όψεις', () => {
+test('ΤΟΜΗ-ISO-01 gemisma: το ανοιχτό μένει έξω από το stencil, αλλά παίρνει περίγραμμα και γέμισμα, όλα πάνω στο επίπεδο', () => {
   const { g, rec } = neoGemisma();
   assert.ok(rec.gemisma.anoixta.has(1));
   assert.ok(!rec.gemisma.anoixta.has(0));
@@ -161,10 +161,10 @@ test('ΤΟΜΗ-ISO-01 gemisma: το ανοιχτό μένει έξω από το
   assert.deepEqual([...new Set(x.grammes.geometry.getAttribute('fid').array)].sort(), [0, 1]);
   assert.ok(x.gemisma, 'γέμισμα του ανοιχτού');
   assert.deepEqual([...new Set(x.gemisma.geometry.getAttribute('fid').array)], [1]);
-  assert.ok(rec.perigramma.nEsoterika > 0, 'εσωτερικές όψεις του ανοιχτού (όγκος 20 cm)');
+  const y = x.gemisma.geometry.getAttribute('position');
+  for (let i = 0; i < y.count; i++) assert.ok(Math.abs(y.getY(i) - 1.5) < 1e-6, 'ποτέ έξω από το επίπεδο');
   g.kommena(rec, []);
   assert.equal(rec.perigramma.ana.length, 0);
-  assert.equal(rec.perigramma.nEsoterika, 0);
   g.katastrofi();
 });
 

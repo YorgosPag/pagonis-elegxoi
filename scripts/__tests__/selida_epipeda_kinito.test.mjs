@@ -56,7 +56,7 @@ const metra = s => s.trexe(`const W = innerWidth, onoma = e => e.tagName.toLower
   const exo = ola.filter(([e, r]) => (r.right > W + 1 || r.left < -1) && !kovetai(e)).map(([e, r]) => onoma(e) + ' ' + Math.round(r.left) + '…' + Math.round(r.right));
   const menou = [...document.querySelectorAll('#lyp button')].filter(b => b.getClientRects().length).map(b => [b, b.getBoundingClientRect()]);
   const lyp = document.querySelector('#lyp');
-  const stena = [...document.querySelectorAll('#v3layers .v3-ep-on')].filter(e => e.getClientRects().length && e.getBoundingClientRect().width < ${STENO_PX} && e.textContent.length > 12).map(e => e.textContent + ' ' + Math.round(e.getBoundingClientRect().width));
+  const stena = [...document.querySelectorAll('#v3layers .k-ep-on')].filter(e => e.getClientRects().length && e.getBoundingClientRect().width < ${STENO_PX} && e.textContent.length > 12).map(e => e.textContent + ' ' + Math.round(e.getBoundingClientRect().width));
   return { platos: W, selida: document.documentElement.scrollWidth, vv: [visualViewport.width, visualViewport.scale], exo: exo.slice(0, 12), koumpia: menou.length,
     menou: menou.filter(([, r]) => r.left < 0 || r.right > W).map(([b, r]) => b.textContent.trim() + ' ' + Math.round(r.left) + '…' + Math.round(r.right)), lyp: [lyp.scrollWidth, lyp.clientWidth], stena };`);
 
@@ -67,16 +67,18 @@ for (const [platos, megalo] of [[390, false], [390, true], [412, true]]) {
       await s.cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
       await s.cdp('Emulation.setDeviceMetricsOverride', { width: platos, height: 844, deviceScaleFactor: 2, mobile: true });
       await s.perimene(`document.querySelector('.v3bar .k-perissotera') && matchMedia('(pointer: coarse)').matches`);
+      await s.klik('#lyt');   // στο κινητό τα «Επίπεδα» ξεκινούν κλειστά
       const ap = {};
       for (const p of await s.trexe(`return [...document.querySelectorAll('#prov [data-p]')].map(b => b.dataset.p);`)) {
         await s.trexe(`document.querySelector('#prov [data-p="${p}"]').click();`);
-        if (p !== 'katopsi') await s.perimene(`document.querySelector('#v3layers .v3-ep-gr') && document.querySelector('#v3msg').hidden`);
+        if (p !== 'katopsi') await s.perimene(`document.querySelector('#v3layers .k-ep-gr') && document.querySelector('#v3msg').hidden`);
         await s.trexe(`await new Promise(r => setTimeout(r, 300));`);
         ap[p] = await metra(s);
         if (process.env.EIKONA) writeFileSync(`${process.env.EIKONA}_${platos}_${p}.png`, await s.eikona());
       }
       const lathi = Object.entries(ap).filter(([, m]) => m.selida > m.platos || m.platos !== platos || m.exo.length || m.menou.length || m.lyp[0] > m.lyp[1] || m.stena.length);
       assert.equal(Object.keys(ap).length, 3);
+      assert.ok(Object.values(ap).every(m => m.koumpia > 3), 'τα «Επίπεδα» είναι ανοιχτά σε κάθε προβολή');
       if (megalo) assert.ok(ap['3d'].koumpia >= 24, `κουμπιά στο μενού: ${ap['3d'].koumpia}`);
       assert.deepEqual(lathi, [], JSON.stringify(ap, null, 1));
     } finally { await s.kleise(); }

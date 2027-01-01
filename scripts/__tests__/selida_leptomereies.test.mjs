@@ -341,6 +341,7 @@ async function meArgo3D(trexe, { mikro = false } = {}) {
   for (const id of ['t1', 'k1', 'a1']) vasi[`${D}/${id}`] = { sha: sha(SVG), svg: SVG };
   const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, allagi: (d, k) => (d === '/index.html' ? HTML : k) });
   try {
+    // Το όριο της σύνδεσης μένει ολόκληρο όσο το τεστ δεν κρατά το αποτύπωμα: αλλιώς σε αργό υπολογιστή λήγει χωρίς να λείπει απάντηση.
     // Τα δευτερόλεπτα τρέχουν 20 φορές πιο γρήγορα, τα όρια της εκτύπωσης μόνο 5, και τα λεπτά όσο πει το ?lepta=. argei: πόσο κάνει το 3D (−1 = σφάλμα)· kratei: όταν
     // αργεί πάνω από 20″, δεν έρχεται πριν το αφήσει το τεστ (afise), ώστε να μη μετρά η ταχύτητα του υπολογιστή. Φέρνει ό,τι είχε η βάση
     // όταν ζητήθηκε. lipseis: πόσες φορές ζητήθηκε κάθε ευρετήριο (d3 του 3D, sxedia ολόκληρο, sha μόνο το αποτύπωμα), και πόσες έφτασε
@@ -352,7 +353,7 @@ async function meArgo3D(trexe, { mikro = false } = {}) {
       Object.assign(window, { argei, kratei: argei > 20, krateiSxedia: false, krateiSha: false, kratoymena: [], lipseis: { ...MIDEN }, midenise: () => { window.lipseis = { ...MIDEN }; }, ora: 0, typomena: 0, lorides: 0,
         print: () => { window.typomena++; } });
       Date.now = () => tora() + window.ora;
-      window.setTimeout = (f, ms, ...a) => setTimeout(f, ms >= 120_000 ? ms / lepta : ms >= 1000 ? ms / (${JSON.stringify(ORIA)}.includes(ms) ? 5 : 20) : ms, ...a);
+      window.setTimeout = (f, ms, ...a) => setTimeout(f, ms >= 120_000 ? ms / lepta : ms >= 1000 ? ms / (ms === ${ORIA[0]} && !window.krateiSha ? 1 : ${JSON.stringify(ORIA)}.includes(ms) ? 5 : 20) : ms, ...a);
       const kratise = () => new Promise(ok => window.kratoymena.push(ok));
       window.fetch = async (u, ...a) => {
         const [, eidos] = /^\\/__vasi\\/(sxedia\\/[^/]+\\/index(?:\\/sha)?|montela\\/[^/]+\\/${mikro ? 'pigi' : 'index'})$/.exec(u) ?? [];

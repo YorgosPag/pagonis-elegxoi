@@ -18,6 +18,7 @@ import { kleidi, apoKleidi, gidLista } from './logiki.js';
 import { synola, olaTou } from './meri.js';
 import { MINIMA_XORIS_EPILOGI, MINIMA_XORIS_GEOMETRIAS } from './minima_3d.js';
 import { ADIAFANEIA_TZAMIOU, XROMA_XORIS_YLIKO } from './stathera_ylikou.js';
+import { adiafaneiaFyllou, offsetFyllou } from './fylla_yalopinaka.js';
 import { aploPlegma } from './ylika.js';
 
 export const FOV_APOMONOSIS = 38;
@@ -223,10 +224,10 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) 
       if (Array.isArray(exei) && !exei.some(i => thelo.has(i))) continue;
       const geo = kommatiPlegmatos(o, thelo);
       if (!geo) continue;
-      const tzami = !!o.userData?.tzami, xroma = o.userData?.vasiko?.color ?? o.material?.color;
+      const tzami = !!o.userData?.tzami, fylla = o.userData?.fylla, xroma = o.userData?.vasiko?.color ?? o.material?.color;
       const mat = new THREE.MeshLambertMaterial({
         color: xroma ? xroma.clone() : new THREE.Color(XROMA_XORIS_YLIKO), flatShading: true, side: THREE.DoubleSide,
-        transparent: tzami, opacity: tzami ? ADIAFANEIA_TZAMIOU : 1, depthWrite: !tzami, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+        transparent: tzami, opacity: tzami ? adiafaneiaFyllou(ADIAFANEIA_TZAMIOU, fylla) : 1, depthWrite: !tzami, ...offsetFyllou({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }, fylla),
       });
       const m = new THREE.Mesh(geo, mat);
       m.name = `apomonosi-${orofos}`;
@@ -259,8 +260,8 @@ export function skiniApomonosis(FL, lista, { xromata = {}, akmes = true } = {}) 
 // δύο θέματα, το πατημένο κουμπί --pink με --on-accent (αντίθεση ≥ 4,5:1· το λευκό πάνω στο ροζ έβγαινε ~2,9:1).
 const CSS = `
 .v3-apom{position:fixed;z-index:40;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);
-  box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden;font:var(--fw-regular) var(--fs-xs)/1.3 var(--font);color:var(--ink);outline:none}
-.v3-apom:focus-visible{box-shadow:0 0 0 3px var(--focus),0 8px 28px rgba(0,0,0,.22)}
+  box-shadow:var(--sk-3);overflow:hidden;font:var(--fw-regular) var(--fs-xs)/1.3 var(--font);color:var(--ink);outline:none}
+.v3-apom:focus-visible{box-shadow:0 0 0 3px var(--focus),var(--sk-3)}
 .v3-apom-kef{display:flex;align-items:center;gap:4px;padding:4px 6px;background:var(--sea);color:var(--on-sea);cursor:move;user-select:none;touch-action:none;min-height:20px}
 .v3-apom-titlos{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3-apom-kef button{border:0;background:transparent;color:inherit;font:inherit;padding:2px 6px;border-radius:var(--r-sm);cursor:pointer;line-height:1}
