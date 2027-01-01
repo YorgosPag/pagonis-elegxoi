@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 const THREE = await import('three');
 const { xoroi3d, orofosMesh, einaiEpipedoXoron } = await import('../../public/v3/xoroi3d.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
+const { onomaEpipedou, taxinomise } = await import('../../public/v3/taxinomisi_epipedon.js');
+const { eikonidioEpipedou } = await import('../../public/v3/eikonidia_ifc.js');
 
 const SHA = 'b'.repeat(64);
 const FEATS = [
@@ -105,4 +107,20 @@ test('σφάλμα (π.χ. λάθος sha256): κατάσταση sfalma, τίπ
   assert.equal(ctx.FL.get('1').group.children.length, 0);
   assert.equal(await x.fortose(), true);
   assert.deepEqual(gegonota, ['fortonei', 'sfalma', 'fortonei', 'etoimo']);
+});
+
+test('χώροι εξωστών: ελληνικό όνομα και εικονίδιο, στην ομάδα «Χώροι» δίπλα στους ημιυπαίθριους, κλειστοί στην αρχή όπως οι άλλοι', () => {
+  const ly = 'ΧΩΡΟΙ_ΕΞΩΣΤΩΝ', [omada] = taxinomise(['ΧΩΡΟΙ_ΣΚΑΛΩΝ', ly, 'ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ'], new Map());
+  assert.deepEqual([omada.id, omada.epipeda], ['X', ['ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ', ly, 'ΧΩΡΟΙ_ΣΚΑΛΩΝ']]);
+  assert.equal(onomaEpipedou(ly), 'Χώροι εξωστών');
+  assert.equal(eikonidioEpipedou(ly), eikonidioEpipedou('ΧΩΡΟΙ_ΗΜΙΥΠΑΙΘΡΙΟΙ'));
+  const { ctx } = neoCtx({ xoroi: { sha256: SHA, layers: { [ly]: '#5aa0e6' }, orato: false } }), x = xoroi3d(ctx);
+  assert.deepEqual([x.epipeda(), x.orato(ly), ctx.kliseis], [[ly], false, undefined]);
+});
+
+test('index.xoroi.orato = true: κρυφοί στην αρχή, η επαναφορά δεν φορτώνει και δεν ανάβει τίποτα', async () => {
+  const { ctx } = neoCtx({ xoroi: { sha256: SHA, layers: { ΧΩΡΟΙ_ΕΞΩΣΤΩΝ: '#ccd9bf' }, orato: true } }), x = xoroi3d(ctx);
+  assert.deepEqual([x.oratoi(), x.orato('ΧΩΡΟΙ_ΕΞΩΣΤΩΝ')], [[], false]);
+  x.orise(x.oratoi());
+  assert.equal(x.katastasi(), 'adrani', 'καμία λήψη');
 });

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ERGO_ID, kleidiMeletis } from '../public/arxeia.js';
 import { trexeMeOrio } from './me_orio.mjs';
+import { prothemaPrososrinou } from './orfanoi_fakeloi.mjs';
 import { diavaseConfig } from './rythmiseis.mjs';
 
 export const RIZA = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,7 +69,7 @@ export function arxeioStatikon(ergo) {
   return f;
 }
 
-/** Το αρχείο JSON με τις προμετρήσεις ("prometriseis" στο config.json, ADR-0043), ή null αν το έργο δεν έχει. */
+/** Το αρχείο JSON με τις προμετρήσεις ("prometriseis" στο config.json, ADR-0049), ή null αν το έργο δεν έχει. */
 export function arxeioPrometriseon(ergo) {
   const f = rythmiseisErgou(ergo).prometriseis;
   if (f == null) return null;
@@ -138,9 +139,9 @@ export function firebase(orismata, orioMs = ORIO_FIREBASE_MS) {
   return r.stdout;
 }
 
-/** Προσωρινός φάκελος έξω από το repository, που σβήνεται πάντα στο τέλος. */
+/** Προσωρινός φάκελος έξω από το repository, που σβήνεται στο τέλος· αν η διεργασία σκοτωθεί, από τον επόμενο γύρο (orfanoi_fakeloi.mjs). */
 export function mePrososrino(fn) {
-  const f = mkdtempSync(join(tmpdir(), 'elegxoi-'));
+  const f = mkdtempSync(join(tmpdir(), prothemaPrososrinou()));
   try { return fn(f); } finally { rmSync(f, { recursive: true, force: true }); }
 }
 

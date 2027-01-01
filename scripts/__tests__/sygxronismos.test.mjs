@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { kleidiFyllou } from '../../public/fyllo_vasis.js';
 
 import { ORIO_FIREBASE_MS } from '../koina.mjs';
 import { trexeMeOrio } from '../me_orio.mjs';
@@ -38,11 +39,16 @@ if (existsSync(join(D, 'xalasmeno'))) { console.error('Error: network timeout');
 const vasi = join(D, 'vasi' + String(diadromi).replaceAll('/', '_') + '.json');
 if (entoli === 'database:set') copyFileSync(arxeio, vasi);
 if (entoli === 'database:update') {
-  const o = { ...(existsSync(vasi) ? JSON.parse(readFileSync(vasi, 'utf8')) : {}), ...JSON.parse(readFileSync(arxeio, 'utf8')) };
+  const o = existsSync(vasi) ? JSON.parse(readFileSync(vasi, 'utf8')) : {}, nea = JSON.parse(readFileSync(arxeio, 'utf8'));
+  for (const [k, v] of Object.entries(nea)) {
+    const [pano, kato] = k.split('/');
+    if (!kato || !diadromi.startsWith('/dedomena3d/')) o[k] = v;               // «orofoi/1»: μέσα στο orofoi, όπως η αληθινή βάση
+    else { o[pano] = { ...o[pano], [kato]: v }; if (v === null) delete o[pano][kato]; }
+  }
   writeFileSync(vasi, JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null))));
 }
 if (entoli === 'database:get') {
-  const kato = process.argv[process.argv.indexOf('--output') + 1], [, pano, paidi] = /^(.*)_(.*)\\.json$/.exec(vasi);
+  const kato = process.argv[process.argv.indexOf('--output') + 1], paidi = String(diadromi).split('/').at(-1), pano = vasi.slice(0, -(paidi.length + 6));   // «_<παιδί>.json»
   if (existsSync(vasi)) copyFileSync(vasi, kato);                              // αλλιώς παιδί μιας εγγραφής, ή null
   else writeFileSync(kato, JSON.stringify(existsSync(pano + '.json') ? JSON.parse(readFileSync(pano + '.json', 'utf8'))[paidi] ?? null : null));
 }
@@ -76,10 +82,10 @@ function stisimo(xronoi = {}) {
   for (const f of ['scripts', 'public', 'ergo', '3d', 'bin']) mkdirSync(p(f));
   for (const a of readdirSync(join(REPO, 'scripts')).filter(x => x.endsWith('.mjs'))) copyFileSync(join(REPO, 'scripts', a), p('scripts', a));
   copyFileSync(join(REPO, 'public/arxeia.js'), p('public/arxeia.js'));
-  for (const a of ['sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'gz_vasis.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
+  for (const a of ['fyllo_vasis.js', 'sxedia-koina.js', 'leptomereies-koina.js', 'montela_piges.js', 'gz_vasis.js', 'ylika_sxima.js']) copyFileSync(join(REPO, 'public', a), p('public', a));   // το σχήμα του sxedia.mjs, κλειδιά του montela.mjs
   mkdirSync(p('public', 'v3'));
   copyFileSync(join(REPO, 'public/v3/kodikos_akinitou.js'), p('public/v3/kodikos_akinitou.js'));   // το arxeia.js το ξαναεξάγει
-  for (const a of ['fos_aeras.js', 'idio_ktirio.js', 'syndesmos_stoixeiou.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
+  for (const a of ['fos_aeras.js', 'idio_ktirio.js', 'syndesmos_stoixeiou.js', 'kleidia_montelou.js', 'xromata_opseon_sxima.js']) copyFileSync(join(REPO, 'public/v3', a), p('public/v3', a));   // ο έλεγχος των μελετών χώρων του montela.mjs
   copyFileSync(join(REPO, 'firebase.json'), p('firebase.json'));
   let s = PIGI;
   for (const [k, v] of Object.entries({ ...XRONOI, ...xronoi })) {
@@ -154,10 +160,22 @@ function anevasmeno(xronoi) {
   return t;
 }
 const DED = ['database:set /erga/dokimi', 'database:get /erga/dokimi'];
-/** Οι κλήσεις του sxedia.mjs: ζωντανό ευρετήριο, κλειδιά, μία εγγραφή, κλειδιά, ευρετήριο, και τα φύλλα που γράφτηκαν. */
-const sxediaKliseis = (...fylla) => {
-  const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, SX_INDEX = [IX, KL, `database:update ${S}`, KL, IX];
-  return { SX: [...SX_INDEX, ...fylla.map(x => `database:get ${S}/${x}`)], SX_INDEX };
+test('ο γύρος σβήνει τους προσωρινούς φακέλους που άφησε ανέβασμα που κόπηκε, και το γράφει μία φορά', () => {
+  const t = anevasmeno(), temp = t.p('temp'), nekri = spawnSync(process.execPath, ['-e', '0']).pid;
+  for (const [pid, lepta] of [[nekri, 60], [nekri, 1], [process.pid, 60]]) {
+    const f = join(temp, `elegxoi-${pid}-aaaa${lepta < 10 ? 'n' : 'p'}a`), ora = Date.now() / 1000 - lepta * 60;
+    mkdirSync(f, { recursive: true }); utimesSync(f, ora, ora);
+  }
+  Object.assign(t.env, { TMPDIR: temp, TEMP: temp, TMP: temp });
+  for (let i = 0; i < 2; i++) { const r = t.gyros(); assert.equal(r.kodikos, 0, r.exodos); }
+  assert.deepEqual(readdirSync(temp).sort(), [`elegxoi-${nekri}-aaaana`, `elegxoi-${process.pid}-aaaapa`].sort());
+  assert.equal(t.istoriko().filter(x => x.includes('Προσωρινοί φάκελοι')).length, 1);
+});
+
+/** Οι κλήσεις του sxedia.mjs: ευρετήριο και κλειδιά, τα φύλλα με ανάγνωση πίσω, ξανά ευρετήριο και κλειδιά, το νέο ευρετήριο, διαγραφές (ADR-0040). */
+const sxediaKliseis = (svg = [], { svinei = false } = {}) => {
+  const S = '/sxedia/dokimi', IX = `database:get ${S}/index`, KL = `database:get ${S} --shallow`, GR = `database:update ${S}`;
+  return [IX, KL, ...(svg.length ? [GR, ...svg.map(x => `database:get ${S}/${kleidiFyllou(sha(x))}`), IX, KL] : []), GR, IX, ...(svinei ? [GR, KL] : [])];
 };
 /** Το ανέβασμα έτρεξε, αλλά κάθε αρχείο είναι ίδιο με της βάσης: διαβάζεται μόνο ο χάρτης (ADR-0042). */
 const IDIO_MON = ['database:get /montela/dokimi/xartis'];
@@ -295,7 +313,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.ok(timi('ANAMONI_MS') > timi('HSYXIA_MS') && timi('ANAMONI_MS') < 60_000);
     assert.equal(timi('XANA_MS'), 600_000);
     assert.equal(timi('ORIO_MELLONTOS_MS'), 120_000);
-    assert.match(readFileSync(join(REPO, 'scripts/egkatastasi.ps1'), 'utf8'), /\/SC MINUTE \/MO 1 /);
+    assert.match(readFileSync(join(REPO, 'scripts/egkatastasi.ps1'), 'utf8'), /RepetitionInterval \(New-TimeSpan -Minutes 1\)/);
   });
 
   test('τίποτα δεν άλλαξε → καμία κλήση firebase, καμία γραμμή στο ιστορικό', () => {
@@ -456,7 +474,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
 
   test('σχέδια άδειας: νέο "sxedia" → ανεβαίνουν μία φορά· άκυρο SVG σταματά και τα δεδομένα· χωρίς "sxedia" δεν σβήνεται τίποτα', () => {
     const t = anevasmeno();
-    const IX = 'database:get /sxedia/dokimi/index', { SX, SX_INDEX } = sxediaKliseis('k1');   // IX: τι θα χανόταν από τα ζωντανά
+    const IX = 'database:get /sxedia/dokimi/index';   // IX: τι θα χανόταν από τα ζωντανά
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     const rythmisi = sxedia => writeFileSync(t.p('config.json'), JSON.stringify({ ...conf, erga: { dokimi: { ...conf.erga.dokimi, sxedia } } }));
     const sxedio = (svg, mera) => {
@@ -470,8 +488,8 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     mkdirSync(t.p('sx')); sxedio(SVG, '2026-01-01'); rythmisi(t.p('sx'));
     let r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), [IX, ...SX], 'μόνο τα σχέδια, με τον έλεγχο της βάσης πριν από κάθε εγγραφή');
-    assert.equal(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8')).k1.svg, SVG);
+    assert.deepEqual(t.kliseis(), [IX, ...sxediaKliseis([SVG])], 'μόνο τα σχέδια, με τον έλεγχο της βάσης πριν από κάθε εγγραφή');
+    assert.equal(JSON.parse(readFileSync(t.p('vasi_sxedia_dokimi.json'), 'utf8'))[kleidiFyllou(sha(SVG))].sha, sha(SVG));
     assert.match(t.anafora(), /Αποτύπωμα σχεδίων άδειας: [0-9a-f]{16}/);
     assert.equal(t.gyros().kodikos, 0);
     assert.deepEqual(t.kliseis(), [], 'ίδια αρχεία: τίποτα');
@@ -482,7 +500,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.match(t.anafora(), /ΣΦΑΛΜΑ .*a\.svg: περιέχει script/);
     sxedio(SVG, '2026-01-03');
     assert.equal(t.gyros().kodikos, 0);
-    assert.deepEqual(t.kliseis(), [IX, ...DED, ...SX_INDEX], 'ίδιο φύλλο: μόνο το ευρετήριο');
+    assert.deepEqual(t.kliseis(), [IX, ...DED, ...sxediaKliseis()], 'ίδιο φύλλο: μόνο το ευρετήριο');
 
     rythmisi(undefined);
     r = t.gyros();
@@ -490,9 +508,132 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     assert.deepEqual(t.kliseis(), []);
   });
 
+  test('πολλά σχέδια: σταματά πριν από το όριο, «συνεχίζεται», ο επόμενος γύρος πιάνει αμέσως· το ευρετήριο τελευταίο, η σελίδα περιμένει', () => {
+    const t = anevasmeno(), svg = i => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 ${i}"/>`, VASI = t.p('vasi_sxedia_dokimi.json');
+    const allaxe = (a, palio, neo) => { const s = readFileSync(t.p('scripts', a), 'utf8'); assert.match(s, palio); writeFileSync(t.p('scripts', a), s.replace(palio, neo)); };
+    allaxe('sxedia.mjs', /^export const ORIO_PARTIDAS = [^;]+;/m, 'export const ORIO_PARTIDAS = 1;');       // ένα φύλλο η παρτίδα
+    const perithorio = x => allaxe('synexeia.mjs', /^const PERITHORIO = [^;]+;/m, `const PERITHORIO = ${x};`);
+    perithorio(1);                                                                                           // κανένας χρόνος για δεύτερη
+    const vale = ids => {
+      rmSync(t.p('sx'), { recursive: true, force: true }); mkdirSync(t.p('sx'));
+      for (const i of ids) writeFileSync(t.p(`sx/${i}.svg`), svg(i));
+      writeFileSync(t.p('sx/sxedia_index.json'), JSON.stringify({ v: 1, sxedia: ids.map(i => ({ id: `k${i}`, eidos: 'katopsi', kodikos: `Α-${i}`, onoma: 'Κάτοψη', klimaka: '1:50',
+        katastasi: 'etoimo', anatheorisi: null, imerominia: '2026-01-01', pigi: 'δοκιμή', nomos: null, arxeio: `${i}.svg`, sha256: sha(svg(i)), bytes: Buffer.byteLength(svg(i)) })) }));
+      const palia = Date.now() / 1000 - 600;
+      for (const a of readdirSync(t.p('sx'))) utimesSync(t.p('sx', a), palia, palia);
+    };
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    conf.erga.dokimi.sxedia = t.p('sx');
+    writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    const vasi = () => JSON.parse(readFileSync(VASI, 'utf8')), kleidia = ids => ids.map(i => kleidiFyllou(sha(svg(i)))).sort();
+    const palio = { sha: 'x', json: JSON.stringify({ v: 1, sxedia: [] }) };
+    writeFileSync(VASI, JSON.stringify({ index: palio, palio: { sha: 'y', svg: 'z' } }));
+    vale([1, 2, 3]); t.dedomena(2); t.palia();
+    writeFileSync(t.p('public/neo.js'), '1'); t.palia();                                                    // και η σελίδα άλλαξε
+
+    const proodos = ['1 από 3 παρτίδες', '1 από 2 παρτίδες', '1 από 1 παρτίδες, μένει το ευρετήριο'];
+    for (const [i, p] of proodos.entries()) {
+      const r = t.gyros(), k = t.kliseis();
+      assert.equal(r.kodikos, 0, r.exodos);
+      assert.ok(t.istoriko().at(-1).includes(`… [dokimi] ${i ? '' : 'ανέβηκαν: δεδομένα · '}σχέδια άδειας, συνεχίζεται, ${p}. Συνεχίζει μόνο του`), t.istoriko().at(-1));
+      assert.match(t.anafora(), new RegExp(`Σε εξέλιξη: σχέδια άδειας, συνεχίζεται, ${p}\\r\\nΣφάλμα: κανένα`));
+      assert.deepEqual([vasi().index, Object.keys(vasi()).length, t.k().sxedia ?? null, t.k().apotyxia ?? null], [palio, 3 + i, null, null], 'παλιό ευρετήριο ολόκληρο, κανένα σβήσιμο');
+      assert.deepEqual([k.filter(x => x === 'database:update /sxedia/dokimi').length, k.includes('deploy'), k.includes(DED[0])], [1, false, !i]);
+    }
+    const r = t.gyros();                                                                                     // δεν έμειναν φύλλα: τελειώνει, όσος χρόνος κι αν μένει
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.match(t.istoriko().at(-1), /✓ \[dokimi\] ανέβηκαν: σχέδια άδειας \+ σελίδα/);
+    assert.deepEqual(Object.keys(vasi()).sort(), [...kleidia([1, 2, 3]), 'index'].sort());
+    assert.equal(JSON.parse(vasi().index.json).sxedia.length, 3);
+    assert.deepEqual([t.k().synexizetai, /Σε εξέλιξη/.test(t.anafora()), t.istoriko().some(g => g.includes('✗'))], [undefined, false, false]);
+    t.kliseis();
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), []);
+
+    // πραγματική αποτυχία στη μέση: σφάλμα όπως πριν, με τα 10'
+    vale([1, 2, 3, 4, 5]);
+    assert.equal(t.gyros().kodikos, 0);
+    writeFileSync(t.p('xalasmeno'), '');
+    assert.equal(t.gyros().kodikos, 1);
+    assert.deepEqual([t.k().synexizetai, /ΣΦΑΛΜΑ/.test(t.anafora()), /Σε εξέλιξη/.test(t.anafora())], [undefined, true, false]);
+    rmSync(t.p('xalasmeno')); t.kliseis();
+    t.gyros();
+    assert.deepEqual(t.kliseis(), [], 'ίδια αρχεία μετά από αποτυχία: περιμένει');
+    // με κανονικό περιθώριο τελειώνει σε έναν γύρο
+    perithorio(0.05);
+    const x = t.gyros('--tora');
+    assert.equal(x.kodikos, 0, x.exodos);
+    assert.deepEqual(Object.keys(vasi()).sort(), [...kleidia([1, 2, 3, 4, 5]), 'index'].sort());
+  });
+
+  test('δεδομένα 3D: μαζί με το μοντέλο και πριν από τη σελίδα· από άλλο IFC δεν ανεβαίνει κανένα· χωρίς "dedomena3d" τίποτα', () => {
+    const t = anevasmeno(), D3 = '/dedomena3d/dokimi', IFC = n => String(n).repeat(64);
+    const NEO = [`database:get ${D3}/index`, `database:get ${D3} --shallow`, `database:get ${D3}/orofoi --shallow`, `database:update ${D3}`, `database:get ${D3}`];
+    const vasi = () => JSON.parse(readFileSync(t.p('vasi_dedomena3d_dokimi.json'), 'utf8'));
+    const palia = () => { t.palia(); const ora = Date.now() / 1000 - 600; for (const a of readdirSync(t.p('d3'))) utimesSync(t.p('d3', a), ora, ora); };
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
+    const rythmisi = dedomena3d => writeFileSync(t.p('config.json'), JSON.stringify({ ...conf, erga: { dokimi: { ...conf.erga.dokimi, dedomena3d } } }));
+    const montelo = (n, ifc) => { t.montelo(n); const p = t.p('3d/montelo_3d_index.json'); writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(p, 'utf8')), pigi_ifc: { sha256: ifc } })); };
+    const dedomena = (n, ifc, orofoi) => {
+      rmSync(t.p('d3'), { recursive: true, force: true }); mkdirSync(t.p('d3'));
+      const o = orofoi.map(id => [id, JSON.stringify({ id, n })]);
+      for (const [id, x] of o) writeFileSync(t.p(`d3/dedomena_3d_${id}.json`), x);
+      writeFileSync(t.p('d3/dedomena_3d_index.json'), JSON.stringify({ pigi_ifc: { sha256: ifc }, orofoi: o.map(([id, x]) => ({ id, sha256: sha(x) })) }));
+    };
+    // νέο μοντέλο και δεδομένα, μαζί με αλλαγή στη σελίδα
+    montelo(2, IFC(2)); dedomena(2, IFC(2), ['-1', '0', 'xo']); writeFileSync(t.p('d3/ids_apotelesma.json'), JSON.stringify({ ekdosi_sxhmatos: 1, stoixeia: {} }));
+    writeFileSync(t.p('public/nea.js'), '1'); palia(); rythmisi(t.p('d3'));
+    let r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), [...MON, ...NEO, 'deploy']);
+    assert.deepEqual([Object.keys(vasi()).sort(), Object.keys(vasi().orofoi).sort()], [['ids', 'index', 'orofoi'], ['-1', '0', 'xo']]);
+    assert.match(t.anafora(), /Αποτύπωμα δεδομένων 3D: [0-9a-f]{16}/);
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [], 'ίδια αρχεία: τίποτα');
+
+    // νέο μοντέλο με δεδομένα του προηγούμενου IFC: τίποτα, ούτε τα δεδομένα των ελέγχων
+    montelo(3, IFC(3)); t.dedomena(3); palia();
+    assert.equal(t.gyros().kodikos, 1);
+    assert.deepEqual(t.kliseis(), []);
+    assert.match(t.anafora(), /ΣΦΑΛΜΑ .*από άλλο IFC \(333333333333 και 222222222222\)\. Δεν ανεβαίνει ούτε το μοντέλο 3D ούτε τα δεδομένα του/);
+    // ήρθαν και τα δικά του: χωρίς τον όροφο «-1» και χωρίς έλεγχο IDS, που φεύγουν και από τη βάση
+    dedomena(3, IFC(3), ['0', 'xo']); palia();
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), [...DED, ...MON, ...NEO]);
+    assert.deepEqual([Object.keys(vasi()).sort(), Object.keys(vasi().orofoi).sort()], [['index', 'orofoi'], ['0', 'xo']]);
+    assert.equal(t.istoriko().filter(x => /\[dokimi\] ⚠ ο έλεγχος IDS σβήστηκε/.test(x)).length, 1, 'δική του γραμμή στο ιστορικό');
+
+    // χαμένη κατάσταση: η βάση έχει ήδη τα ίδια, δεν ξαναγράφεται τίποτα
+    t.allaxeK({ dedomena3d: null });
+    assert.equal(t.gyros().kodikos, 0);
+    assert.deepEqual(t.kliseis(), [`database:get ${D3}/index`, `database:get ${D3}`]);
+
+    rythmisi(undefined); montelo(4, null); palia();
+    r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.deepEqual(t.kliseis(), MON, 'χωρίς το κλειδί: όπως πριν, και τίποτα δεν σβήνεται');
+  });
+
+  test('δεδομένα 3D: λήξη χρόνου μετά την εγγραφή → κρίνει η επαλήθευση της βάσης, όπως στα σχέδια άδειας', () => {
+    const t = anevasmeno({ ORIO_SCRIPT_MS: '6_000' }), IFC = 'a'.repeat(64), ora = Date.now() / 1000 - 600;
+    mkdirSync(t.p('d3')); writeFileSync(t.p('d3/dedomena_3d_0.json'), '{}');
+    writeFileSync(t.p('d3/dedomena_3d_index.json'), JSON.stringify({ pigi_ifc: { sha256: IFC }, orofoi: [{ id: '0', sha256: sha('{}') }] }));
+    for (const a of readdirSync(t.p('d3'))) utimesSync(t.p('d3', a), ora, ora);
+    const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8')), ix = t.p('3d/montelo_3d_index.json');
+    writeFileSync(ix, JSON.stringify({ ...JSON.parse(readFileSync(ix, 'utf8')), pigi_ifc: { sha256: IFC } })); t.palia();
+    conf.erga.dokimi.dedomena3d = t.p('d3'); writeFileSync(t.p('config.json'), JSON.stringify(conf));
+    const s = t.p('scripts/dedomena3d.mjs');
+    writeFileSync(s, `${readFileSync(s, 'utf8')}\nif (process.argv[1].endsWith('dedomena3d.mjs') && !process.argv[3]) setInterval(() => {}, 1000);\n`);
+    const r = t.gyros();
+    assert.equal(r.kodikos, 0, r.exodos);
+    assert.match(r.exodos, /⚠ dedomena3d\.mjs: ξεπέρασε το όριο χρόνου \(6''\).*αλλά η βάση είναι σωστή\n✓ Επαληθεύτηκαν τα δεδομένα 3D/);
+    assert.ok(t.k().dedomena3d);
+  });
+
   test('λεπτομέρειες: εγκεκριμένο C01 → νέο C02 χωρίς έγκριση: ανεβαίνουν και τα δεδομένα και το φύλλο, και το γράφει· φύλλο που λείπει τα σταματά όλα', () => {
     const t = anevasmeno();
-    const IX = 'database:get /sxedia/dokimi/index', { SX } = sxediaKliseis('d1');
+    const IX = 'database:get /sxedia/dokimi/index';
     const conf = JSON.parse(readFileSync(t.p('config.json'), 'utf8'));
     conf.erga.dokimi.sxedia = t.p('sx');
     writeFileSync(t.p('config.json'), JSON.stringify(conf));
@@ -520,7 +661,7 @@ describe('ΣΥΜΠ-07 σημ. 3: έλεγχος κάθε 1\', ανέβασμα 3
     t.dedomena(2); t.palia(); grapse(fyllo('C02', 2, false));
     r = t.gyros();
     assert.equal(r.kodikos, 0, r.exodos);
-    assert.deepEqual(t.kliseis(), [IX, ...DED, ...SX]);
+    assert.deepEqual(t.kliseis(), [IX, ...DED, ...sxediaKliseis([fyllo('C02', 2, false).svg], { svinei: true })]);
     assert.deepEqual([zontano().anatheorisi, zontano().kataskevi.egkrisi], ['C02', null]);
     assert.match(r.exodos, /Λ-1 «Δοκιμή»: C01 εγκεκριμένο → C02 «ΠΡΟΣ ΕΓΚΡΙΣΗ/);
 

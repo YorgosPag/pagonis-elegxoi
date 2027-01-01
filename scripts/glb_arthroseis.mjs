@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import {
   ORIO_GLB_KLASI_MS, SIMA_XORIS_KLASI, deikse, elegxeArxeia, emploutise, epanaferePigi, perivallon, rythmiseis,
 } from './glb_klasi.mjs';
+import { meKonta } from './koufomata_konta.mjs';
 import { trexeMeOrio } from './me_orio.mjs';
 
 /** Κοινό όριο για τις δύο εντολές μαζί: όλο το montela.mjs έχει 5' (ORIO_SCRIPT_MS του sygxronismos.mjs) και πρέπει να μένει
@@ -73,7 +74,8 @@ export function elegxeArthroseis(eisodos, exodos) {
  *  { stadia, minymata }: οι φάκελοι από τους οποίους μπορεί να ανέβει το μοντέλο, από τον πιο πλήρη ως τον αρχικό (ο
  *  montela.mjs παίρνει τον πρώτο που περνά το etoimase), και οι γραμμές για το ιστορικό. `rk` / `ra` = τα "glb_klasi" /
  *  "glb_arthroseis" του config (ακατέργαστα)· `trexe` και `orioMs` αλλάζουν μόνο στα τεστ. */
-export function emploutiseOla(fakelos, rk, ra, prosorinos, { trexe = trexeMeOrio, orioMs = ORIO_EMPLOUTISMOU_MS, tora = Date.now } = {}) {
+export function emploutiseOla(fakelos, ...alla) { return meKonta(fakelos, emploutiseStadia(fakelos, ...alla)); }
+function emploutiseStadia(fakelos, rk, ra, prosorinos, { trexe = trexeMeOrio, orioMs = ORIO_EMPLOUTISMOU_MS, tora = Date.now } = {}) {
   const telos = tora() + orioMs;
   const k = emploutise(fakelos, rk, prosorinos, { trexe, orioMs: Math.min(ORIO_GLB_KLASI_MS, orioMs) });
   const arxiko = { onoma: 'arxiko', fakelos };

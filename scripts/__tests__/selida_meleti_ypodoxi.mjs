@@ -40,19 +40,21 @@ export function valeXoroAkinitou(vasi, orofoi = [2]) {
 }
 
 /** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D»· epipleon = πεδία της μελέτης πάνω στα συνθετικά, ή συνάρτηση (μελέτη → μελέτη)·
- *  allagi = όπως στο anoixeSelida (π.χ. EKTHESE_V3, για να διαβάζει το τεστ τον viewer). */
+ *  allagi = όπως στο anoixeSelida (π.χ. EKTHESE_V3, για να διαβάζει το τεστ τον viewer)· orismata = του Chromium. */
 export const EKTHESE_V3 = (p, k) => (p === '/v3/meleti3d_selida.js' ? k.replace("kat = 'etoimo';", "kat = 'etoimo'; doc.defaultView.__v3 = apot.v3; doc.defaultView.__apot = apot;") : k);
-export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined, { orofoi, vasi: allaVasis } = {}) {
+export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined, { orofoi, orismata, vasi: allaVasis } = {}) {
   const vasi = pseytikiVasi(), json = JSON.stringify(typeof epipleon === 'function' ? epipleon(synthetiki({})) : synthetiki(epipleon));
   vasi[KLEIDI] = { json, sha256: createHash('sha256').update(json).digest('hex') };
   if (allagi) valeXoroAkinitou(vasi, orofoi);
   allaVasis?.(vasi);   // επιπλέον κλειδιά της βάσης (π.χ. selida_fos_aeras.test.mjs)
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi });
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi, orismata });
   try {
     const origin = await s.trexe('return location.origin;');
     await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=${PROEPILOGI}&akinito=${encodeURIComponent(AKINITO)}` });
     await s.perimene(`location.pathname === '/meleti.html' && window.MELETI3D && document.readyState === 'complete' && !document.getElementById('load')`,
       'η μελέτη φόρτωσε (μετά τη σύνδεση)');
+    // έρχεται με δικό του import και ψηλώνει την κεφαλίδα (42 px στο κινητό): αλλιώς το κλικ πέφτει πιο πάνω από το κουμπί
+    await s.perimene(`document.querySelector('.v3-ea')`, 'ο επιλογέας ακινήτου μπήκε στην κεφαλίδα');
     await s.klik('#v3');
     await s.perimene(`document.querySelector('${GRAMMI}')`, 'το 3D της μελέτης άνοιξε (γραμμή φύλλων μέσα στο #stage)');
     return s;

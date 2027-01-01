@@ -353,6 +353,8 @@ export function ploigisi(ctx) {
     get kineitai() { return !!(peristrofi?.kinithike || adraneia || metavasi); },
     /** 3D-ΕΛΑΦ-02: ο χρήστης ζουμάρει ή μετακινεί τώρα (ροδέλα, + / −, δύο δάχτυλα, δεξί κουμπί): η πλήρης εικόνα περιμένει (apodosi.js). */
     get xeirismos() { return !!metatopisi?.nai || zoum.ypoloipo > 0; },
+    /** 3D-ΕΛΑΦ-08: πατημένο κουμπί ή δάχτυλο πάνω στο 3D, και πριν κουνηθεί: το σύρσιμο ίσως αρχίζει τώρα. */
+    get patimeno() { return deiktes.size > 0; },
     /** ms ως το τέλος της σειράς ζουμ· 0 = καμία. */
     get ypoloipoZoum() { return zoum.ypoloipo; },
     katastrofi() { offZoum.forEach(f => f?.()); controls.dispose(); koukkida.geometry.dispose(); koukkida.material.dispose(); },

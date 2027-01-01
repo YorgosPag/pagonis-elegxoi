@@ -108,10 +108,11 @@ async function arxi() {
     if (trexon && uid !== trexon) { location.reload(); return; }
     const idios = trexon === uid;
     trexon = uid;
-    if (!xristis) { deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
+    if (!xristis) { import('./mnimi_paketon.js').then(m => m.svise()); deixe('Συνδέσου με τον λογαριασμό Google που σου έχει εγκριθεί.', { mporeiSyndesi: true }); return; }
     if (idios) return;
     stiseKelyfos(auth, xristis);
     fortose(db, xristis).catch(e => { console.error(e); deixe('Οι προμετρήσεις δεν άνοιξαν σωστά. Δοκίμασε ανανέωση.', { mporeiExodo: true }); });
+    import('./xronos_syndesi.js').then(m => m.metraXrono(db, ergo, xristis)).catch(() => {});   // ADR-0043
   });
 }
 

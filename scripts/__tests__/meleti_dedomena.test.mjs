@@ -142,17 +142,16 @@ test('Σφάλμα φόρτωσης φαίνεται στη σελίδα και 
 });
 
 // Ύψη σημείων (3D): η σελίδα τρέχει ολόκληρη· από έξω φαίνεται μόνο ο πίνακας στρώσεων ON
-const SIMEIO_ON = "setK(['ypsi3d'],ON.ypsi3d);syncG();";
+const FORTOSI_LISTAS = "import('./v3/lista_epipedon.js')";
 function anoixeMeMnimi(mnimi) {
   const apothiki = { getItem: (k) => mnimi.get(k) ?? null, setItem: (k, v) => { mnimi.set(k, String(v)); }, removeItem: (k) => { mnimi.delete(k); } };
-  assert.equal(script.split(SIMEIO_ON).length, 2, 'το κουτάκι της στρώσης συγχρονίζεται μία φορά στο άνοιγμα');
-  const r = trexe({ apothiki, kodikas: script.replace(SIMEIO_ON, () => `${SIMEIO_ON}globalThis.__ON=ON;`) });
+  assert.equal(script.split(FORTOSI_LISTAS).length, 2, 'η λίστα επιπέδων φορτώνει μία φορά');
+  // στη θέση του module: κρατά ό,τι του δίνει η σελίδα (το δέντρο το ελέγχουν τα selida_epipeda_*)
+  const lista = '(globalThis.__ON=ON,{then:f=>{f({listaEpipedon:(_,r)=>{globalThis.__lista=r},omadesStroseon:()=>[]});return{catch(){}}}})';
+  const r = trexe({ apothiki, kodikas: script.replace(FORTOSI_LISTAS, () => lista) });
   r.ctx.__start(synthetiki());
-  const allagi = r.KL.filter((k) => k[0] === 'addEventListener' && k[1][0] === 'change' && String(k[1][1]).includes('dataset.sg')).map((k) => k[1][1]);
-  assert.equal(allagi.length, 1, 'ένας χειριστής αλλαγής στις στρώσεις');
-  const koumpia = r.AN.filter((a) => a[0] === 'onclick' && String(a[1]).includes('for(const k in ON)')).map((a) => a[1]);
-  assert.equal(koumpia.length, 2, 'τα κουμπιά «όλα» και «κανένα»');
-  return { on: r.ctx.__ON, vale: (k, checked) => allagi[0]({ target: { dataset: { k }, checked } }), ola: koumpia[0], kanena: koumpia[1] };
+  const on = r.ctx.__ON, { vale } = r.ctx.__lista, oles = (v) => vale(Object.fromEntries(Object.keys(on).map((k) => [k, v])));
+  return { on, vale: (k, v) => vale({ [k]: v }), ola: () => oles(true), kanena: () => oles(false) };
 }
 
 test('Τα ύψη σημείων του 3D είναι κλειστά στο άνοιγμα, οι άλλες στρώσεις ανοιχτές', () => {

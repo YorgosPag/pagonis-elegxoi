@@ -16,6 +16,20 @@ export const GRAMMES = [
   g('kaloupatzis', 'kolones', 'lataki', 'Λατάκι', { ekdoxi: 'lataki' }),
   g('kaloupatzis', 'kolones', 'pontidi', 'Μεταλλικό στήριγμα', { ekdoxi: 'metallika' }),
 ];
+/** Οι ίδιες γραμμές στον πάνω όροφο: τούβλα με άλλη ποσότητα, κόλλα που εδώ μετρήθηκε, μπετό που λείπει, πάνελ μία φορά. */
+export const GRAMMES_PANO = [
+  { ...GRAMMES[0], kathari: 533, paraggelia: { ...GRAMMES[0].paraggelia, posotita: 560 }, stoixeia: [] },
+  { ...GRAMMES[1], kathari: 40, katastasi: 'metrimeni', logos: null, to_dinei: null, paraggelia: { posotita: 2, monada: 'σακιά', syskevasia: '25 kg', fyra_pct: 0 } },
+  { ...GRAMMES[2], kathari: null, monada: undefined, katastasi: 'leipei', logos: 'Δεν σχεδιάστηκε ακόμη.' },
+  { ...GRAMMES[3], kathari: 4.5, stoixeia: [] }, { ...GRAMMES[4], kathari: 6 },
+].map(x => ({ ...x, id: x.id.replace(/00$/, '01'), orofos: '01' }));
+/** Ό,τι δίνει το arxeiaYlikonDokimis, και με αρχείο για τον 1ο. Ο 2ος του μοντέλου δεν έχει υλικά. */
+export function arxeiaDyoOrofon() {
+  const pano = JSON.stringify({ sxima: SXIMA, grammes: GRAMMES_PANO }), vasi = arxeiaYlikonDokimis(), index = JSON.parse(vasi['ylika_index.json']);
+  index.orofoi['02'] = { onoma: '2ος', id3d: '2' };
+  index.arxeia.push({ ktirio: 'T2', orofos: '01', arxeio: 'ylika_T2_01.json', sha256: sha(pano) });
+  return { ...vasi, 'ylika_index.json': JSON.stringify(index), 'ylika_T2_01.json': pano };
+}
 /** { 'ylika_index.json': κείμενο, 'ylika_T2_00.json': κείμενο } */
 export function arxeiaYlikonDokimis(grammes = GRAMMES, alla = {}) {
   const orofou = JSON.stringify({ sxima: SXIMA, grammes });

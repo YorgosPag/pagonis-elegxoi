@@ -27,6 +27,10 @@ export const PLIKTRA_3D = Object.freeze([
   { energeia: null, pliktra: 'Tab', aria: 'Tab', keimeno: 'Σε σύνολο: επόμενο μέρος (Shift+Tab: προηγούμενο, Enter: μέσα)' },
   { energeia: null, pliktra: 'Shift + σύρσιμο', aria: null, keimeno: 'Επιλογή με παράθυρο (δεξιά: ολόκληρα μέσα · αριστερά: ό,τι ακουμπά)' },
   { energeia: null, pliktra: 'Ctrl + κλικ', aria: null, keimeno: 'Πρόσθεση στην επιλογή (Alt + κλικ: αφαίρεση)' },
+  { energeia: null, pliktra: 'Σύρσιμο', aria: null, keimeno: 'Περιστροφή' },
+  { energeia: null, pliktra: 'Δεξί κλικ + σύρσιμο', aria: null, keimeno: 'Μετακίνηση (αφή: δύο δάχτυλα)' },
+  { energeia: null, pliktra: 'Ροδέλα', aria: null, keimeno: 'Ζουμ (αφή: τσίμπημα)' },
+  { energeia: null, pliktra: 'Κλικ', aria: null, keimeno: 'Επιλογή στοιχείου και πληροφορίες' },
   { energeia: 'voitheia', pliktra: '?', aria: 'Shift+?', keimeno: 'Αυτή η λίστα' },
 ]);
 
@@ -132,7 +136,7 @@ export function pliktra(ctx) {
   const ENERGEIES = {
     zoom: () => { ctx.plaisio?.zoom?.(!ctx.plaisio.zoom()); return true; },
     krypse: () => !!api()?.krypse?.(),
-    mono: () => !!api()?.monoAuto?.(),
+    mono: () => !!(api()?.monoEnallagi ?? api()?.monoAuto)?.(),
     kanavos: () => { const k = ctx.kanavos?.api; if (!k?.enallagi) return false; k.enallagi(); return true; },
     ola: () => { if (!api()?.deixeOla) return false; api().deixeOla(); return true; },
     voitheia: () => { voitheia(lista.hidden); return true; },

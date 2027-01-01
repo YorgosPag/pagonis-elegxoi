@@ -19,7 +19,7 @@ function tisSelidas() {
   const f = [synartisi('simataSynopsis', 'v'), synartisi('header'), synartisi('marks')];
   if ([...k, hd, ch, ...f].some(x => x === null)) return null;
   return new Function('E', 'K', 'CH', 'st', `
-    const grafei = {}, X = {}, KMM = null, KMO = [], $ = s => (grafei[s] ??= {innerHTML: '', textContent: '', style: {}});
+    const grafei = {}, X = {}, EPL = null, KMM = null, KMO = [], $ = s => (grafei[s] ??= {innerHTML: '', textContent: '', style: {}});
     const orofoi = E.orofoi.map(o => ({dataset: {f: String(o.f)}, innerHTML: '—'})), kartela = {};
     const document = {
       querySelectorAll: s => s === '#floors button' ? orofoi : [],

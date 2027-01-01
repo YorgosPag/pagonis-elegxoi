@@ -1,143 +1,217 @@
-// 3D-ΚΟΥΦ-01: ο οδηγός LOD κουφωμάτων του πυρήνα, σε συνθετικά δεδομένα (χωρίς browser και χωρίς πραγματικό GLB).
+// 3D-ΚΟΥΦ-02 (ADR-0036): κουφώματα σε δύο επίπεδα λεπτομέρειας, πάνω στα πλέγματα του ορόφου. Με τα πραγματικά modules του 3D
+// (κατάσταση, ακμές, τομή, μέτρηση, κίνηση), σε συνθετικά κουτιά, χωρίς WebGL. Ελαφρύ = ένα κουτί, αναλυτικό = δύο στο ίδιο περίγραμμα.
 import './v3_three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const THREE = await import('three');
-const { koufomata3d, spaseAnaFeature, OFFSET_KONTA } = await import('../../public/v3/koufomata3d.js');
-const L = await import('../../public/v3/logiki.js');
+const { koufomata3d, PROEPILOGES_KOUFOMATON_3D } = await import('../../public/v3/koufomata3d.js');
+const { epipedoPlegmatos } = await import('../../public/v3/epipeda_koufomaton.js');
+const { KANALI, KatastasiStoixeion, cacheKampylon, omaliSkiasi, simeiaKosmou, stoixeiaPlegmatos } = await import('../../public/v3/ylika.js');
+const { akmesStoixeion } = await import('../../public/v3/akmes.js');
+const { emfanisi } = await import('../../public/v3/emfanisi.js');
+const { gemisma } = await import('../../public/v3/gemisma.js');
+const { oratotita } = await import('../../public/v3/oratotita.js');
+const { geometriaStoixeiou } = await import('../../public/v3/metrisi3d.js');
+const { koutiaOrofou } = await import('../../public/v3/koutia_thesis.js');
+const { valeEvretirio } = await import('../../public/v3/evretirio_aktinas.js');
+const A = await import('../../public/v3/arthroseis.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 
-const SHA = 'a'.repeat(64);
-
-function trigonaMeFid(fids) {   // ένα τρίγωνο ανά feature
-  const g = new THREE.BufferGeometry(), pos = [], fid = [];
-  fids.forEach((f, i) => { pos.push(i, 0, 0, i + 1, 0, 0, i, 1, 0); fid.push(f, f, f); });
+const SHA = 'a'.repeat(64), KONTA = 0, MAKRIA = 1, TOIXOS = 2, KOUTI = 12;   // τρίγωνα ενός κουτιού
+/** Κουτιά [[στοιχείο, x από, x ως], …] σε ένα πλέγμα, με δείκτες. */
+function plegma(koutia, yliko = {}) {
+  const pos = [], fid = [], ix = [];
+  for (const [f, a, b] of koutia) {
+    const g = new THREE.BoxGeometry(b - a, 1, 0.1).translate((a + b) / 2, 0.5, 0), n = pos.length / 3;
+    pos.push(...g.getAttribute('position').array);
+    for (let i = 0; i < g.getAttribute('position').count; i++) fid.push(f);
+    ix.push(...[...g.index.array].map(i => i + n));
+  }
+  const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('_feature_id_0', new THREE.Float32BufferAttribute(fid, 1));
-  return g;
+  g.setIndex(ix);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+  m.material.userData = { layer: 'ΚΟΥΦΩΜΑΤΑ', kleisto: true, yliko_rgb: '#445566', ...yliko };
+  return m;
 }
-const gltfKonta = gids => {
-  const m = new THREE.Mesh(trigonaMeFid(gids.map((_, i) => i)), new THREE.MeshBasicMaterial());
-  m.material.userData = { layer_rgb: '#336699' };
-  const scene = new THREE.Group(); scene.add(m);
-  return { scene, parser: { json: { meshes: [{ extras: { features: gids.map(gid => ({ gid })) } }] } } };
-};
+/** Το αναλυτικό αρχείο: δύο κουτιά ανά κούφωμα, άλλη σειρά στοιχείων, και ένα στοιχείο που ο όροφος δεν έχει. */
+function glbKonta() {
+  const scene = new THREE.Group();
+  scene.add(plegma([[1, 0, 0.4], [1, 0.6, 1], [0, 10, 10.4], [0, 10.6, 11], [2, 20, 21]]));
+  return { scene, parser: { json: { meshes: [{ extras: { features: [{ gid: 'G-MAKRIA' }, { gid: 'G-KONTA' }, { gid: 'G-ALLO' }] } }] } } };
+}
 
-function neoCtx({ fortosiKonta = true, gltf = () => gltfKonta(['G1', 'G2']), mpx = id => (id === 0 ? 0.003 : 0.02) } = {}) {
-  const ev = new Gegonota(), giaEmit = [];
-  ev.on('koufomataLod', e => giaEmit.push(e));
-  const feats = [{ gid: 'G1', bb: [0, 0, 0, 1, 1, 1] }, { gid: 'G2', bb: [10, 0, 0, 11, 1, 1] }];
-  const rec = { id: '1', group: new THREE.Group(), kat: {}, feats, meshes: [{ userData: { ly: 'ΚΟΥΦΩΜΑΤΑ', ids: [0, 1] } }, { userData: { ly: 'ΤΟΙΧΟΠΟΙΙΕΣ', ids: [5] } }] };
+function stisimo({ konta = true, glb = glbKonta, parametroi, poiotita } = {}) {
+  const ev = new Gegonota(), gegonota = [], oura = [];
+  ev.on('koufomataLod', e => gegonota.push(e));
+  const feats = [
+    { gid: 'G-KONTA', bb: [0, 0, -0.05, 1, 1, 0.05] }, { gid: 'G-MAKRIA', bb: [10, 0, -0.05, 11, 1, 0.05] }, { gid: 'G-T', bb: [30, 0, -0.05, 31, 1, 0.05] }];
+  const rec = { id: '1', group: new THREE.Group(), kat: new KatastasiStoixeion(3), feats, meshes: [] };
+  const thesi = { x: 0 };   // η κάμερα: τόσα χιλιοστά ανά px όσα μέτρα απέχει το κούφωμα
   const ctx = {
-    THREE, ev, r: fortosiKonta ? { fortosiKonta: async () => null } : {}, FL: new Map([['1', rec]]), proSxediasi: [], katastrafike: () => false,
-    oratoi: () => ['1'], flo: id => ({ id, koufomata_konta: { sha256: SHA } }), zitaSxediasi() { this.kare = (this.kare || 0) + 1; },
-    emfanisi: { mAnaPx: p => (p.x < 5 ? mpx(0) : mpx(1)) },   // το πρώτο κούφωμα κοντά, το δεύτερο μακριά
-    fortoseKonta: async (id, sha) => { ctx.zitithike = [id, sha]; return gltf(); },
+    THREE, ev, r: {}, parametroi, FL: new Map([['1', rec]]), xena: new Map(), proSxediasi: [], anaFortosi: [], katastrafike: () => false,
+    poiotita3d: poiotita && { katigoria: poiotita, simeiose() {}, xorisAkmes: () => false },
+    renderer: { clippingPlanes: [] }, scene: new THREE.Scene(), camera: new THREE.OrthographicCamera(), canvas: { clientHeight: 600 }, xromaEpilogis: { value: new THREE.Color() },
+    oratoi: () => ['1'], oratoiOrofoi: () => ['1'], SEIRA: ['1'], idx: {}, synoda: [], flo: id => ({ id, ...(konta && { koufomata_konta: { sha256: SHA } }) }), kare: 0, zitaSxediasi() { ctx.kare++; },
+    otanIremei: f => oura.push(f), metaKinisi() { ctx.kiniseis = (ctx.kiniseis || 0) + 1; }, zitithike: [],
+    fortoseKonta: async (id, sha) => { ctx.zitithike.push([id, sha]); return glb(); },
+    valeYliko(o, id) {
+      const e = o.material.userData;
+      o.userData = { ly: e.layer, tzami: false, kleisto: !!e.kleisto, orofos: id, elafry: e.layer === 'ΚΟΥΦΩΜΑΤΑ', ids: stoixeiaPlegmatos(o.geometry), vasiko: o.material };
+      valeEvretirio(o, { elaxistaTrigwna: 0 });
+    },
   };
-  return { ctx, rec, giaEmit };
+  for (const o of [plegma([[KONTA, 0, 1], [MAKRIA, 10, 11]]), plegma([[TOIXOS, 30, 31]], { layer: 'ΤΟΙΧΟΠΟΙΙΕΣ' })]) {
+    o.geometry.setAttribute('fid', o.geometry.getAttribute('_feature_id_0')); ctx.valeYliko(o, '1'); rec.meshes.push(o); rec.group.add(o);
+  }
+  ctx.scene.add(rec.group); rec.group.updateMatrixWorld(true);
+  ctx.oratotita = oratotita(ctx); ctx.emfanisi = emfanisi(ctx); ctx.gemisma = gemisma(ctx);
+  ctx.emfanisi.mAnaPx = p => Math.abs(p.x - thesi.x) / 1000 + 1e-6;
+  ctx.oratotita.plegmata(rec);
+  const k = koufomata3d(ctx);
+  /** Ένα καρέ, και μετά ηρεμία ώσπου να μη μένει δουλειά. */
+  const iremia = async () => { for (const f of ctx.proSxediasi) f(0); for (let i = 0; i < 20; i++) { oura.splice(0).forEach(f => f()); await new Promise(r => setImmediate(r)); } };
+  return { ctx, rec, k, gegonota, thesi, iremia, oura };
 }
-const perimene = () => new Promise(r => setTimeout(r, 10));
+/** Τρίγωνα που σχεδιάζονται ανά στοιχείο, ανά πλέγμα. */
+const trigona = (rec, id) => rec.meshes.filter(o => o.visible).map(o => { const { fid, deiktes } = simeiaKosmou(o); return [...deiktes].filter((i, j) => j % 3 === 0 && fid[i] === id).length; }).filter(Boolean);
+const aktina = (rec, x) => new THREE.Raycaster(new THREE.Vector3(x, 0.52, 5), new THREE.Vector3(0, 0, -1)).intersectObjects(rec.meshes.filter(o => o.visible), false)
+  .map(h => h.object.geometry.getAttribute('_feature_id_0').getX(h.face.a));
 
-test('χωρίς r.fortosiKonta ο οδηγός δεν κάνει τίποτα και δεν φορτώνει', async () => {
-  const { ctx, rec } = neoCtx({ fortosiKonta: false });
-  const k = koufomata3d(ctx);
-  ctx.proSxediasi[0](1000); await perimene();
-  assert.equal(ctx.zitithike, undefined);
-  assert.equal(k.api.katastasi('1'), 'adrani');
-  assert.equal(rec.group.children.length, 0);
+test('όροφος χωρίς αναλυτικά κουφώματα στο ευρετήριο: δεν ζητά τίποτα, δεν αλλάζει τίποτα', async () => {
+  const { ctx, rec, k, iremia, oura } = stisimo({ konta: false });
+  ctx.proSxediasi[0](0); assert.equal(oura.length, 0);
+  await iremia();
+  assert.deepEqual([ctx.zitithike, rec.meshes.length, k.api.katastasi('1')], [[], 2, 'adrani']);
 });
 
-test('lazy: φορτώνει όταν πλησιάσει κούφωμα, δείχνει μόνο το κοντινό με GlobalId, και το μακρινό μένει στη θέση του', async () => {
-  const { ctx, rec, giaEmit } = neoCtx();
-  const k = koufomata3d(ctx);
-  ctx.proSxediasi[0](1000); await perimene();
-  assert.deepEqual(ctx.zitithike, ['1', SHA]);
-  assert.equal(k.api.katastasi('1'), 'etoimo');
-  assert.deepEqual(giaEmit.map(e => e.katastasi), ['fortonei', 'etoimo']);
-  ctx.proSxediasi[0](2000);   // τώρα υπάρχουν τα κοντινά: υπολογίζεται η ορατότητα
-  const meshes = rec.group.children[0].children;
-  assert.equal(meshes.length, 2);
-  assert.deepEqual(meshes.map(m => m.visible), [true, false]);
-  assert.equal(meshes[0].material.polygonOffset, true);
-  assert.deepEqual([meshes[0].material.polygonOffsetFactor, meshes[0].material.polygonOffsetUnits], [...OFFSET_KONTA], 'ΑΚΜΕΣ-ΚΟΥΦ-01: μόνο units');
-  assert.ok(ctx.kare > 0);
+test('κάθε κούφωμα σχεδιάζεται σε ΕΝΑ επίπεδο: αναλυτικό από κοντά, ελαφρύ από μακριά, και αλλάζει όταν κινηθεί η κάμερα', async () => {
+  const { ctx, rec, k, gegonota, thesi, iremia } = stisimo();
+  await iremia();
+  assert.deepEqual(ctx.zitithike, [['1', SHA]]);
+  assert.deepEqual(gegonota.map(e => e.katastasi), ['fortonei', 'etoimo']);
+  assert.equal(rec.meshes.length, 3, 'το αναλυτικό μπήκε στα πλέγματα του ορόφου');
+  assert.deepEqual([trigona(rec, KONTA), trigona(rec, MAKRIA), trigona(rec, TOIXOS)], [[2 * KOUTI], [KOUTI], [KOUTI]]);
+  thesi.x = 10.5; await iremia();
+  assert.deepEqual([trigona(rec, KONTA), trigona(rec, MAKRIA)], [[KOUTI], [2 * KOUTI]]);
+  assert.deepEqual(k.api.konta('1'), [MAKRIA]);
+  thesi.x = 500; await iremia();
+  assert.deepEqual([trigona(rec, KONTA), trigona(rec, MAKRIA)], [[KOUTI], [KOUTI]]);
+  assert.equal(rec.meshes[2].visible, false, 'πλέγμα χωρίς τρίγωνα: καμία κλήση σχεδίασης');
+  assert.equal(ctx.zitithike.length, 1, 'μία λήψη');
+  const { kare } = ctx; await iremia();
+  assert.equal(ctx.kare, kare, 'τίποτα δεν άλλαξε: κανένα νέο καρέ');
 });
 
-test('ο έλεγχος δεν τρέχει ανά καρέ (πνίγεται στα 150 ms)', async () => {
-  const { ctx } = neoCtx(); koufomata3d(ctx);
-  ctx.proSxediasi[0](1000); ctx.proSxediasi[0](1050);
-  await perimene();
-  let n = 0; const f = ctx.fortoseKonta; ctx.fortoseKonta = async (...a) => { n++; return f(...a); };
-  ctx.proSxediasi[0](1060);
-  assert.equal(n, 0);
+test('όσο κινείται η εικόνα δεν αλλάζει τίποτα· με κρυμμένα τα ελαφριά πλέγματα της κίνησης ούτε στην ηρεμία', async () => {
+  const { ctx, rec, thesi, iremia, oura } = stisimo();
+  await iremia();
+  thesi.x = 10.5; for (let i = 0; i < 5; i++) ctx.proSxediasi[0](i);
+  assert.deepEqual([oura.length, trigona(rec, KONTA)], [1, [2 * KOUTI]], 'ένας έλεγχος σε αναμονή, όχι ένας ανά καρέ');
+  ctx.elafry = true; await iremia(); ctx.elafry = false;
+  assert.deepEqual(trigona(rec, KONTA), [2 * KOUTI]);
 });
 
-test('σφάλμα φόρτωσης ⇒ μένει μακρινό, η σελίδα δεν σπάει, κανένα πλέγμα', async () => {
-  const { ctx, rec, giaEmit } = neoCtx({ gltf: () => { throw new Error('κακό sha256'); } });
-  const k = koufomata3d(ctx), warn = console.warn; console.warn = () => {};
-  try { ctx.proSxediasi[0](1000); await perimene(); } finally { console.warn = warn; }
+test('στοιχεία του ορόφου: η ακτίνα βρίσκει μόνο ό,τι φαίνεται· κρυφό κούφωμα κρύβεται και στα δύο επίπεδα', async () => {
+  const { ctx, rec, thesi, iremia } = stisimo();
+  await iremia();
+  assert.deepEqual([...new Set(aktina(rec, 0.2))], [KONTA]);
+  assert.deepEqual(aktina(rec, 0.5), [], 'ανάμεσα στα δύο μέρη του αναλυτικού: το ελαφρύ δεν είναι από κάτω');
+  assert.deepEqual([...new Set(aktina(rec, 10.5))], [MAKRIA]);
+  ctx.oratotita.vale({ orofos: '1', id: KONTA }, false);
+  assert.equal(rec.kat.get(KONTA, KANALI.kryfo), true);
+  thesi.x = 500; await iremia(); thesi.x = 0; await iremia();
+  assert.deepEqual(trigona(rec, KONTA), [KOUTI], 'κρυφό: δεν γίνεται αναλυτικό');
+});
+
+test('ακμές, μέτρηση, κουτιά και γέμισμα τομής ακολουθούν το επίπεδο', async () => {
+  const { ctx, rec, thesi, iremia } = stisimo();
+  ctx.emfanisi.efarmogi();
+  const akmes = id => { const f = rec.akmes.geometry.getAttribute('fid').array; return [...f].filter((x, i) => i % 2 === 0 && x === id).length; };
+  assert.equal(akmes(KONTA), 12);
+  await iremia();
+  assert.ok(ctx.kiniseis >= 1, 'ζήτησε ανανέωση όπως μετά από κίνηση');
+  assert.equal(ctx.emfanisi.ananeosi(rec), true);
+  assert.deepEqual([akmes(KONTA), akmes(MAKRIA), akmes(TOIXOS)], [24, 12, 12]);
+  const cache = new WeakMap();
+  assert.equal(geometriaStoixeiou(rec, KONTA, cache).akmes.length, 24);
+  assert.deepEqual(koutiaOrofou(rec)[KONTA].map(x => +x.toFixed(4)), rec.feats[KONTA].bb, 'ίδιο κουτί στα δύο επίπεδα');
+  ctx.gemisma.kommena(rec, [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.5)]);
+  const gemato = () => [...rec.gemisma.klista.get(KONTA).values()].reduce((s, m) => s + m.varia.length + m.elafria.length, 0) / 3;
+  assert.equal(gemato(), 2 * KOUTI);
+  thesi.x = 500; await iremia();
+  assert.equal(ctx.gemisma.ananeosi(rec), true);
+  assert.equal(gemato(), KOUTI);
+  ctx.emfanisi.ananeosi(rec);
+  assert.equal(akmes(KONTA), 12);
+  assert.equal(geometriaStoixeiou(rec, KONTA, cache).akmes.length, 12);
+});
+
+test('ανοιχτό φύλλο: το αναλυτικό έρχεται ανοιχτό, κινείται μαζί με το ελαφρύ και κλείνει ακριβώς στη θέση του μοντέλου', async () => {
+  const { rec, iremia } = stisimo();
+  const arthrosi = A.apoPedioArth({ arth: [{ JointType: 'REVOLUTE', AxisLocation: [0, 0, 0], AxisDirection: [0, 1, 0], LowerLimit: 0, UpperLimit: Math.PI / 2, Mode: 'ANOIGMA' }] })[0].arthrosi;
+  const allos = A.elegktisKinisis({ THREE, meshes: rec.meshes, kinita: [{ index: KONTA, arthrosi: { ...arthrosi, gid: 'b' } }] });   // δεύτερος ελεγκτής στο ίδιο φύλλο, κλειστός
+  const e = A.elegktisKinisis({ THREE, meshes: rec.meshes, kinita: [{ index: KONTA, arthrosi }] });
+  const kouti = (o, id) => { const { thesi: t, fid } = simeiaKosmou(o), b = new THREE.Box3(), v = new THREE.Vector3(); fid.forEach((f, i) => { if (f === id) b.expandByPoint(v.fromArray(t, i * 3)); }); return [...b.min.toArray(), ...b.max.toArray()].map(x => +x.toFixed(3) + 0); };
+  const kleisto = kouti(rec.meshes[0], KONTA);
+  e.thesi(1);
+  await iremia();
+  const [elafry, , konta] = rec.meshes;
+  assert.notDeepEqual(kouti(elafry, KONTA), kleisto);
+  assert.deepEqual(kouti(konta, KONTA), kouti(elafry, KONTA));
+  assert.deepEqual(kouti(konta, MAKRIA), kouti(elafry, MAKRIA));
+  e.thesi(0.5); assert.deepEqual(kouti(konta, KONTA), kouti(elafry, KONTA));
+  e.thesi(0); assert.deepEqual(kouti(konta, KONTA), kleisto);
+  allos.thesi(1); assert.notDeepEqual(kouti(konta, KONTA), kleisto); assert.deepEqual(kouti(konta, KONTA), kouti(elafry, KONTA), 'και ο άλλος ελεγκτής, από την κλειστή θέση');
+});
+
+test('όριο ταυτόχρονων: παράμετρος, μικρότερο στην «Ελαφριά»', async () => {
+  assert.ok(PROEPILOGES_KOUFOMATON_3D.megistoKontaElafria < PROEPILOGES_KOUFOMATON_3D.megistoKonta);
+  for (const [poiotita, posa] of [['pliris', 2], ['elafria', 1]]) {
+    const { ctx, k, iremia } = stisimo({ poiotita, parametroi: { megistoKonta: 2, megistoKontaElafria: 1 } });
+    ctx.emfanisi.mAnaPx = p => 0.001 + p.x / 1e6;
+    await iremia();
+    assert.equal(k.api.konta('1').length, posa, poiotita);
+  }
+});
+
+test('σφάλμα φόρτωσης ή sha256: ο όροφος μένει όπως είναι και δεν ξαναζητά', async () => {
+  const { ctx, rec, k, gegonota, iremia } = stisimo({ glb: () => { throw new Error('κακό sha256'); } });
+  const { warn } = console; console.warn = () => {};
+  try { await iremia(); await iremia(); } finally { console.warn = warn; }
   assert.equal(k.api.katastasi('1'), 'sfalma');
-  assert.equal(giaEmit.at(-1).mynima, 'κακό sha256');
-  assert.equal(rec.group.children.length, 0);
-  assert.doesNotThrow(() => ctx.proSxediasi[0](5000));   // δεν ξαναδοκιμάζει
+  assert.equal(gegonota.at(-1).mynima, 'κακό sha256');
+  assert.deepEqual([rec.meshes.length, trigona(rec, KONTA), ctx.zitithike.length], [2, [KOUTI], 1]);
 });
 
-test('κατάρρευση του viewer: καθαρίζει τα πλέγματα και δεν ξαναφορτώνει', async () => {
-  const { ctx, rec } = neoCtx(); const k = koufomata3d(ctx);
-  ctx.proSxediasi[0](1000); await perimene();
-  k.katastrofi();
-  assert.equal(rec.group.children.length, 0);
-  assert.equal(k.api.katastasi('1'), 'adrani');
-  ctx.zitithike = undefined; ctx.proSxediasi[0](9000); await perimene();
-  assert.equal(ctx.zitithike, undefined);
+test('το 3D έκλεισε όσο ερχόταν το αρχείο: δεν μπαίνει τίποτα, η γεωμετρία ελευθερώνεται', async () => {
+  let dose, eleftheres = 0;
+  const g = glbKonta(); g.scene.children[0].geometry.addEventListener('dispose', () => { eleftheres++; });
+  const { rec, k, iremia } = stisimo({ glb: () => new Promise(r => { dose = () => r(g); }) });
+  await iremia(); k.katastrofi(); dose(); await iremia();
+  assert.deepEqual([rec.meshes.length, eleftheres], [2, 1]);
 });
 
-test('spaseAnaFeature: ένα BufferGeometry ανά feature, με κοινά attributes', () => {
-  const g = trigonaMeFid([0, 1, 1]);
-  const apo = spaseAnaFeature(THREE, g);
-  assert.deepEqual([...apo.keys()], [0, 1]);
-  assert.equal(apo.get(0).index.count, 3);
-  assert.equal(apo.get(1).index.count, 6);
-  assert.equal(apo.get(1).getAttribute('position'), g.getAttribute('position'));
+test('καμπύλες: μετά την αλλαγή επιπέδου η ανάλυσή τους ακολουθεί τα τρίγωνα που έμειναν', () => {
+  const kolona = x => new THREE.CylinderGeometry(0.3, 0.3, 1, 24).translate(x, 0, 0), a = kolona(0), b = kolona(5), n = a.getAttribute('position').count;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...a.getAttribute('position').array, ...b.getAttribute('position').array], 3));
+  g.setAttribute('fid', new THREE.Float32BufferAttribute([...Array(n).fill(0), ...Array(n).fill(1)], 1));
+  g.setIndex([...a.index.array, ...[...b.index.array].map(i => i + n)]);
+  assert.equal(omaliSkiasi(g), true);
+  const e = epipedoPlegmatos(new THREE.Mesh(g)), akmes = c => akmesStoixeion(g.getAttribute('position').array, g.index.array, Int32Array.from(g.getAttribute('fid').array), undefined, c).fid.length;
+  const olo = akmes(cacheKampylon(g));
+  assert.equal(e.vale(id => id === 1), true);
+  assert.equal(e.vale(id => id === 1), false, 'ίδιο επίπεδο: καμία δουλειά');
+  assert.equal(akmes(cacheKampylon(g)), olo / 2);
+  assert.equal(akmes({}), olo / 2, 'ίδιο με ανάλυση από την αρχή');
+  e.vale(() => true); assert.equal(akmes(cacheKampylon(g)), olo);
 });
 
-test('ο πυρήνας το συνδέει lazy και το καθαρίζει στην katastrofi', async () => {
-  const { readFileSync } = await import('node:fs');
+test('ο πυρήνας: από τη δική της πηγή αν τη δίνει η σελίδα, αλλιώς με το κλειδί «konta_<όροφος>» από την πηγή των ορόφων', () => {
   const p = readFileSync(new URL('../../public/v3/pyrinas.js', import.meta.url), 'utf8');
-  for (const s of ["import { koufomata3d } from './koufomata3d.js'", "typeof r.fortosiKonta === 'function'", 'ctx.koufomata?.katastrofi()', 'ctx.fortoseKonta = ']) assert.ok(p.includes(s), s);
-});
-
-// ΑΚΜΕΣ-ΚΟΥΦ-01 (Refs): μοντέλο του polygonOffset όπως στο v3_akmes_offset (FOV 38°, 24 bit, 900 px).
-test('ΑΚΜΕΣ-ΚΟΥΦ-01: σε ξυστή γωνία το κοντινό πλαίσιο πίσω από τα φιλαράκια ΔΕΝ περνά μπροστά τους· συμπτωματικά μένει μπροστά από το μακρινό', () => {
-  const n = 0.1, f = 2000, r = 2 ** -24, H = 900, fov = 38 * Math.PI / 180, rad = t => t * Math.PI / 180;
-  const mAnaPx = d => d * 2 * Math.tan(fov / 2) / H;
-  const pisw = ([fa, u], d, th) => fa * mAnaPx(d) * Math.tan(th) + u * r * d * d * (f - n) / (f * n);   // + = πίσω
-  const fil = L.OFFSET_ROLOU.vasi;   // φιλαράκια ρολού (μακρινό GLB)
-  // πλαίσιο Δ πίσω από τα φιλαράκια: περνά όταν (φιλαράκια πίσω) − (πλαίσιο πίσω) ≥ Δ
-  const perna = (konta, d, th, delta) => pisw(fil, d, th) - pisw(konta, d, th) >= delta;
-  assert.ok(perna([-4, -4], 6, rad(85), 0.05), 'έλεγχος του σεναρίου: με factor −4 περνούσε πλαίσιο 5 εκ. πίσω (6 μ., 85°)');
-  assert.equal(OFFSET_KONTA[0], L.OFFSET_KLISIS, 'ίδια κλίση με τις όψεις του μακρινού');
-  for (const d of [2, 6, 12]) for (const t of [0, 60, 80, 85, 88]) {
-    assert.ok(!perna(OFFSET_KONTA, d, rad(t), 0.02), `d ${d}, θ ${t}°: πλαίσιο 2 εκ. πίσω μένει κρυμμένο`);
-    for (const rolos of Object.keys(L.OFFSET_ROLOU)) assert.ok(pisw(OFFSET_KONTA, d, rad(t)) < pisw(L.OFFSET_ROLOU[rolos], d, rad(t)), `συμπτωματικό με «${rolos}»: το κοντινό μπροστά (d ${d}, θ ${t}°)`);
-  }
-});
-
-test('ΠΑΡ-01: το υλικό των κοντινών παίρνει αδιαφάνεια και χρώμα από τις κοινές σταθερές υλικού', async () => {
-  const { YLIKO_KONTA } = await import('../../public/v3/koufomata3d.js');
-  const S = await import('../../public/v3/stathera_ylikou.js');
-  assert.ok(Object.isFrozen(YLIKO_KONTA));
-  assert.deepEqual(YLIKO_KONTA, { adiafaneiaTzamiou: S.ADIAFANEIA_TZAMIOU, xromaXoris: S.XROMA_XORIS_YLIKO });
-  assert.deepEqual([S.ADIAFANEIA_TZAMIOU, S.XROMA_XORIS_YLIKO], [0.32, '#999999'], 'οι σημερινές προεπιλογές μένουν ίδιες');
-});
-
-test('elaxistoMs (ctx.parametroi): ο έλεγχος απόστασης τρέχει το πολύ μία φορά σε τόσα ms', async () => {
-  for (const [p, fortonei] of [[undefined, false], [{ elaxistoMs: 50 }, true]]) {
-    const { ctx } = neoCtx();
-    ctx.parametroi = p;
-    koufomata3d(ctx);
-    ctx.proSxediasi[0](100); await perimene();   // 100 ms μετά την αρχή
-    assert.equal(ctx.zitithike !== undefined, fortonei, `παράμετροι ${JSON.stringify(p)}`);
-  }
+  for (const s of ['ctx.koufomata = koufomata3d(ctx)', 'ctx.koufomata?.katastrofi()', 'r.fortosiKonta ? r.fortosiKonta(id) : r.fortosi(kleidiKonta(id))', 'ctx.valeYliko(o, id, n.kat)']) assert.ok(p.includes(s), s);
 });

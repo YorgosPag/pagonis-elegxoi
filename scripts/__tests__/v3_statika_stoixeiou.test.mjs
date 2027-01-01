@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import './v3_three.mjs';
-import { SIMANSI as SIMANSI_SELIDAS } from '../../public/statika-koina.js';
+import { KATASTASEIS as KATASTASEIS_SELIDAS, SEIRA as SEIRA_SELIDAS, SIMANSI as SIMANSI_SELIDAS } from '../../public/statika-koina.js';
 import { gid, psetStatika, sha } from './statika_fantastika.mjs';
 
-const { KATASTASEIS, ORIO_VATHMOU, SIMANSI, kartaStatikon, katastasi, meliStatikon, syndesmosStatikon } = await import('../../public/v3/statika_stoixeiou.js');
+const { KATASTASEIS, ORIO_VATHMOU, SEIRA, SIMANSI, kartaStatikon, katastasi, meliStatikon, syndesmosStatikon } = await import('../../public/v3/statika_stoixeiou.js');
 const { dedomena3d } = await import('../../public/v3/dedomena3d.js');
 const { eggrafaDedomena, eggrafaUI } = await import('../../public/v3/eggrafa_stoixeiou.js');
 const { idiotitesDedomena } = await import('../../public/v3/idiotites_dedomena.js');
@@ -60,13 +60,38 @@ test('πολλά μέλη στο ίδιο στοιχείο: με τη σειρά
   assert.deepEqual(vres(karta(psets), 'a').map(a => new URLSearchParams(a.href.split('#')[1]).get('melos')), ['Μ1', 'Μ2', 'Μ10']);
 });
 
+test('βαθμός πάνω από το όριο: πορτοκαλί μένει μόνο ο λόγος ανοίγματος προς πάχος, κάθε άλλο είναι κόκκινο', () => {
+  const LD = 'άνοιγμα προς πάχος με 15 εκ., δική μας πράξη', p = (Katastasi, Vathmos, Elegxos) => psetStatika({ Katastasi, Vathmos, Elegxos });
+  for (const e of [LD, 'άνοιγμα προς πάχος', 'βέλος: άνοιγμα προς πάχος']) assert.equal(katastasi(p('πορτοκαλί', 2.329, e)), 'πορτοκαλί', e);
+  for (const e of ['κάμψη', 'τέμνουσα', 'διάτρηση', 'θλίψη με σεισμό (νd)', 'βέλος με υπολογισμό', 'άγνωστος έλεγχος', `${LD} · κάμψη 1,2`, `κάμψη · ${LD}`, undefined]) assert.equal(katastasi(p('πορτοκαλί', 1.2, e)), 'κόκκινο', e);
+  for (const k of ['πράσινο', 'δεν ελέγχθηκε', 'κόκκινο', 'άλλη λέξη', undefined]) for (const e of [LD, 'κάμψη']) assert.equal(katastasi(p(k, 1.2, e)), 'κόκκινο', `${k} · ${e}`);
+
+  const orio = x => pinakas(karta({ PGE_Statika: x }))['Όριο'];
+  assert.equal(orio(p('πορτοκαλί', 2.329, LD)), `232,9 % του ορίου, θέλει υπολογισμό βέλους · ${LD}`);
+  assert.equal(vres(karta({ PGE_Statika: p('πορτοκαλί', 2.329, LD) }), 'k-sima k-sima--prosoxi').length, 1);
+  for (const x of [p('πορτοκαλί', 1.2, 'κάμψη'), p('πορτοκαλί', 0.95, LD), p('πράσινο', 1.2, LD)]) assert.doesNotMatch(orio(x), /υπολογισμό βέλους/);
+});
+
+test('πολλά μέλη: η σήμανση του στοιχείου είναι του χειρότερου, που μπαίνει και πρώτο, όποια σειρά κι αν έχει το IFC', () => {
+  assert.deepEqual(SEIRA.map(k => KATASTASEIS[k].sima), SEIRA_SELIDAS.map(k => KATASTASEIS_SELIDAS[k].sima), 'ίδια σειρά με τη σελίδα «Στατικά»');
+  for (let i = 0; i < SEIRA.length - 1; i++) {
+    const k = karta({ PGE_Statika: psetStatika({ Melos: 'Κ', Katastasi: SEIRA[i + 1] }), PGE_Statika_2: psetStatika({ Melos: 'Χ', Katastasi: SEIRA[i], Mesa_se_stoixeio: true }) });
+    const titlos = k.children.find(e => vres(e, 'h3').length);
+    assert.equal(titlos.children[1].className, `k-sima k-sima--${KATASTASEIS[SEIRA[i]].sima}`);
+    assert.equal(titlos.children[1].textContent, KATASTASEIS[SEIRA[i]].etiketa);
+    assert.deepEqual(vres(k, 'strong').map(e => e.textContent), ['Χ', 'Κ']);
+  }
+  const ena = karta({ PGE_Statika: psetStatika({ Katastasi: 'κόκκινο' }) });
+  assert.equal(vres(ena, 'k-sima k-sima--sfalma').length, 1, 'ένα μέλος: η σήμανση μία φορά');
+});
+
 test('λωρίδα μέσα σε στοιχείο: κόκκινη γράφεται πάνω από όλα, κι ας είναι πράσινο το στοιχείο', () => {
   const lorida = alla => psetStatika({ Melos: 'Δ92.1', Mesa_se_stoixeio: true, ...alla });
   const k = karta({ PGE_Statika: psetStatika({ Melos: 'Π91' }), PGE_Statika_2: lorida({ Vathmos: 1.3 }) });
-  assert.equal(vres(k, 'k-sima k-sima--sfalma')[0].textContent, 'Μέσα του υπάρχει κόκκινη λωρίδα: Δ92.1');
+  assert.equal(vres(vres(k, 'v3-statika-mesa')[0], 'k-sima k-sima--sfalma')[0].textContent, 'Μέσα του υπάρχει κόκκινη λωρίδα: Δ92.1');
   assert.ok(k.children.findIndex(e => e.className === 'v3-statika-mesa') < k.children.findIndex(e => e.className === 'v3-statika-melos'));
-  assert.match(keimeno(vres(k, 'v3-statika-melos')[1]), /Λωρίδα μέσα σε αυτό το στοιχείο/);
-  assert.doesNotMatch(keimeno(vres(k, 'v3-statika-melos')[0]), /Λωρίδα/);
+  assert.match(keimeno(vres(k, 'v3-statika-melos')[0]), /Λωρίδα μέσα σε αυτό το στοιχείο/);
+  assert.doesNotMatch(keimeno(vres(k, 'v3-statika-melos')[1]), /Λωρίδα/);
   assert.match(keimeno(karta({ PGE_Statika: lorida({ Vathmos: 1.3 }), PGE_Statika_2: lorida({ Melos: 'Δ93.1', Katastasi: 'κόκκινο' }) })), /υπάρχουν κόκκινες λωρίδες: Δ92\.1, Δ93\.1/);
   for (const p of [{ PGE_Statika: lorida() }, { PGE_Statika: psetStatika({ Katastasi: 'κόκκινο' }) }]) assert.equal(vres(karta(p), 'v3-statika-mesa').length, 0, 'πράσινη λωρίδα, ή κόκκινο το ίδιο το στοιχείο');
 });

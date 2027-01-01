@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { kleidiFyllou } from '../../public/fyllo_vasis.js';
 import { FILTRA, filtraApo, filtrarismena, listaLeptomereion, meFiltra, onomaOrofou, onomaPdf, SELIDA_LEPTOMEREION, stoixeiaLeptomereias, timesFiltron, titlosLeptomereias } from '../../public/leptomereies.js';
 import { EIDOS_KATASKEVIS, KATASTASEIS_KATASKEVIS, KATIGORIES, METAVLITA, SYNERGEIA, aitiaArnisisKataskevis, elegxosKataskevis, katastasiKataskevis, neaMontela, sxedioGiaApotypoma } from '../../public/leptomereies-koina.js';
 import { synolaMazi } from '../../public/leptomereies-mazi.js';
@@ -204,7 +205,7 @@ test('ανέβασμα: ίδιος έλεγχος, και το φύλλο πρέ
       writeFileSync(join(f, 'sxedia_index.json'), JSON.stringify({ v: 1, sxedia: [lept('a1', k, { sha256: sha(svg), bytes: Buffer.byteLength(svg), ...alla }), leipei('l1')] }));
     };
     grapse(SVG, {}, {});
-    assert.deepEqual(Object.keys(etoimase(f).dedomena), ['index', 'a1']);
+    assert.deepEqual(Object.keys(etoimase(f).dedomena), ['index', kleidiFyllou(sha(SVG))]);
     // το αποτύπωμα μετριέται από το ίδιο το φύλλο, δεν πιστεύεται
     grapse(SVG, {}, { apotypoma: IFC.palio });
     assert.throws(() => etoimase(f), new RegExp(`το αποτύπωμα του σχεδίου είναι ${sha(SVG)}, το ευρετήριο γράφει ${IFC.palio}`));
@@ -437,6 +438,20 @@ test('φύλλα ανά κατοικία: κτίριο και όροφος μέ�
   for (const katoikia of ['', 5, ['Α'], 'Α'.repeat(21)]) assert.match(elegxosIndex({ v: 1, sxedia: [f('x', ['Α'], ['1'], katoikia)] }).lathi.join(), /katoikia/);
   assert.deepEqual(filtrarismena(sxedia, filtraApo('?f_q=1.10', timesFiltron(sxedia))).map(s => s.id), ['a10'], 'η αναζήτηση βρίσκει την κατοικία');
   const l = stiseLista(sxedia); assert.equal(ola(l.riza).filter(e => e.tagName === 'h3').map(e => e.textContent).at(-1), 'Κτίριο Β, 2ος όροφος');
+});
+
+test('ένα φύλλο με κατοικία: υπότιτλοι κτιρίου και ορόφου μόνο στις ομάδες ανά κατηγορία, αλλού μία λίστα κατά κωδικό', () => {
+  const f = (id, kodikos, katigoria, orofoi, katoikia) => lept(id, { katigoria, synergeia: ['ydraylikos'], ktiria: ['Α'], orofoi, ...(katoikia && { katoikia }) }, { kodikos });
+  const { sxedia, lathi } = elegxosIndex({ v: 1, sxedia: [f('mez', 'D-01', 'endodapedia', ['4', '5'], 'Α-4.01'), f('p1', 'D-02', 'mpeta', ['5']), f('en', 'D-03', 'endodapedia', ['1']), f('p2', 'D-04', 'mpeta', ['1'])] });
+  assert.deepEqual(lathi, []);
+  const l = stiseLista(sxedia), ypotitloi = () => ola(l.riza).filter(e => e.className === 'lp-ypotitlos').map(e => e.textContent), DYO = ['Κτίριο Α, 1ος όροφος', 'Κτίριο Α, 4ος όροφος'];
+  assert.deepEqual(ypotitloi(), DYO);
+  for (const [ana, seira] of [['xoris', 'mez,p1,en,p2'], ['synergeio', 'mez,p1,en,p2'], ['orofos', 'en,p2,mez,mez,p1']]) {
+    l.ana(ana);
+    assert.deepEqual([ana, ypotitloi(), l.syndesmoi().join()], [ana, [], seira]);
+  }
+  l.ana('katigoria');
+  assert.deepEqual(ypotitloi(), DYO);
 });
 
 test('ομάδες: κατά αριθμό φύλλου, με τα φύλλα ανά κτίριο μαζί· το πλήθος λέει και πόσα λείπουν', () => {
