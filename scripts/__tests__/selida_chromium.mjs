@@ -54,7 +54,7 @@ export function fylakas(pid, profil) {
 }
 
 /** Server 127.0.0.1: public/ + η «βάση». allagi(διαδρομή, κείμενο) → κείμενο: αλλαγή αρχείου μόνο για το τεστ. */
-async function server(publicRiza, vasi, allagi) {
+async function server(publicRiza, vasi, allagi, apantisi = null) {
   const zitithikan = [];
   const s = createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -69,6 +69,7 @@ async function server(publicRiza, vasi, allagi) {
     const f = arxeioGia(req.url, publicRiza, null);
     if (!f || !existsSync(f) || !statSync(f).isFile()) return dose(404, 'text/plain', 'δεν βρέθηκε');
     const typos = TYPOI[extname(f)] || 'application/octet-stream';
+    if (apantisi?.(req, res, { p, f, typos })) return;   // το τεστ απαντά μόνο του (π.χ. με τις κεφαλίδες του Hosting)
     return dose(200, typos, allagi && /\.(html|js|css)$/.test(f) ? allagi(p, readFileSync(f, 'utf8')) : readFileSync(f));
   });
   await new Promise(r => s.listen(0, '127.0.0.1', r));
@@ -76,10 +77,10 @@ async function server(publicRiza, vasi, allagi) {
 }
 
 /** Ανοίγει τη σελίδα. prin(cdp): ό,τι πρέπει να ξεκινήσει πριν από τη φόρτωσή της (π.χ. μέτρηση). Επιστρέφει { trexe, perimene, klik, stathero, pliktro, eikona, konsola, zitithikan, kleise }. Πάντα kleise() σε finally. */
-export async function anoixeSelida({ publicRiza, vasi, allagi, prin = async () => {}, query = '', poiotita = 'kanoniki', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
+export async function anoixeSelida({ publicRiza, vasi, allagi, apantisi, prin = async () => {}, query = '', poiotita = 'kanoniki', platos = 1400, ypsos = 1000, orismata = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) {
   const chromium = vresChromium();
   if (!chromium) throw new Error('δεν βρέθηκε Chromium (CHROME_BIN)');
-  const srv = await server(publicRiza, vasi, allagi);
+  const srv = await server(publicRiza, vasi, allagi, apantisi);
   const profil = mkdtempSync(join(tmpdir(), 'selida-v3-'));
   const ch = spawn(chromium, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--no-first-run', '--no-default-browser-check',
     '--do-not-de-elevate',   // Windows, τερματικό διαχειριστή: αλλιώς ξαναξεκινά ως άλλη διεργασία και ξεφεύγει από το kleise()

@@ -1,6 +1,6 @@
 // ΑΝΑΒ-03: ειδοποιήσεις ανεβάσματος της σελίδας στο Telegram + γραμμή έκδοσης σε κάθε μήνυμα του bot.
 // Καθαρές συναρτήσεις (χωρίς δίκτυο και χωρίς Telegram): τις καλούν το sygxronismos.mjs και το telegram() του bot.
-// Η λωρίδα ΜΟΝΟ διαβάζει το _CLAUDE (ΕΚΔΟΣΕΙΣ.json)· τίποτα δεν γράφεται εκεί.
+// Εδώ το ΕΚΔΟΣΕΙΣ.json μόνο διαβάζεται· την εγγραφή που λείπει την προσθέτει το ekdosi_aftomati.mjs (ADR-0047).
 import { execFile } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
