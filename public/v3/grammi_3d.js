@@ -112,6 +112,7 @@ ${selida} #stage>${syrtari}:not([style*="height"]){height:${pc(oria.ypsos)}}
 @media ${mediaStenou()}{
 ${plaisio}{max-height:${pc(oria.ypsosStenou)}!important}
 ${R}:not([data-fyllo]) ${G}{bottom:${apo}px!important}
+${R}:is([data-ergaleio],[data-fyllo="ypomnima"]) .v3-mesa{bottom:calc(${apo + KENO_PX}px + var(--v3-plaisio-y,0px))!important}
 ${selida} #stage>${syrtari}:not([style*="height"]){height:${pc(oria.ypsosStenou)}}
 }
 @media not all and ${mediaStenou()}{
@@ -154,7 +155,7 @@ export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', mon
   let tora = null, teleftaio = null;
   // ομάδα με όλα τα παιδιά της hidden = δεν υπάρχει: ποτέ εικονίδιο με άδειο πλαίσιο
   const meros = e => e.mera.map(m => gonia.querySelector(m)).find(m => m && !m.hidden && !(m.children.length && [...m.children].every(c => c.hidden))) ?? null;
-  const yparxan = new Set(), eipothike = new WeakSet();
+  const yparxan = new Set(), patimena = new Map(), eipothike = new WeakSet();
   const diakoptis = (e, nai) => { const b = e?.diakoptis && gonia.querySelector(e.diakoptis); if (b && (b.getAttribute('aria-pressed') === 'true') !== nai) b.click(); };
   const ergaleio = id => ergaleia.find(e => e.id === id);
 
@@ -207,6 +208,7 @@ export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', mon
     pl.style.setProperty('--v3-plaisio-ypsos', `${Math.round(p.height * (win.matchMedia(mediaStenou()).matches ? oria.ypsosStenou : oria.ypsos))}px`);
     if (!el || !b) return;
     const k = b.getBoundingClientRect();
+    pl.style.setProperty('--v3-plaisio-y', `${el.offsetHeight}px`);   // στενή οθόνη: η «Έξοδος» της περιήγησης ανεβαίνει πάνω από το πάνελ
     pl.style.setProperty('--v3-plaisio-x', `${Math.round(thesiPlaisiou(k.left + k.width / 2 - p.left, el.offsetWidth, p.width, oria.kenoPx))}px`);
   }
   /** Ένα Tab για όλη τη γραμμή: tabindex 0 μόνο στο τελευταίο ορατό που είχε την εστίαση, αλλιώς στο πρώτο. */
@@ -235,6 +237,13 @@ export function syndeseErgaleia(pl, { ergaleia = ERGALEIA, odigia = '#hint', mon
       const nai = !!meros(e), neo = nai && !yparxan.has(e.id);
       if (nai) yparxan.add(e.id); else yparxan.delete(e.id);
       if (neo) { anoixe(e.id); return; }
+    }
+    // ο διακόπτης άλλαξε από άλλον (ο χάρτης ανοίγει μόνος του μέσα σε χώρο και κλείνει στην έξοδο): το πάνελ ακολουθεί, αλλιώς θα
+    // ήταν ανοιχτό χωρίς να φαίνεται
+    for (const e of ergaleia.filter(x => x.diakoptis)) {
+      const nai = gonia.querySelector(e.diakoptis)?.getAttribute('aria-pressed') === 'true', prin = !!patimena.get(e.id);
+      patimena.set(e.id, nai);
+      if (nai !== prin && nai !== (tora === e.id)) { if (nai) anoixe(e.id); else kleise(); return; }
     }
     for (const e of ergaleia) {
       const b = koumpia.get(e.id), m = meros(e), allagmeno = !!m && !!e.allagmeno?.(gonia);
