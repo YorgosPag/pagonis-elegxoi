@@ -253,7 +253,8 @@ async function fortose(db, xristis) {
     deixe('Τα δεδομένα του έργου δεν άνοιξαν σωστά.', { mporeiExodo: true });
     return;
   }
-  fortose3d(evretirio).catch(e => console.warn('Το μοντέλο 3D δεν άνοιξε:', e?.message || e));
+  fortose3d(evretirio).catch(e => console.warn('Το μοντέλο 3D δεν άνοιξε:', e?.message || e))
+    .finally(() => window.ELEGXOI3D.telos?.());   // σύνδεσμος «3D» χωρίς μοντέλο: η σελίδα στήνει την κάτοψη που περίμενε
 }
 
 async function arxi() {
