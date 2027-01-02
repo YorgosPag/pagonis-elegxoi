@@ -79,15 +79,8 @@ export function xromaSxhmatikou(e, tzami, par = (proepilogi ??= parametroiSxhmat
   return par.allo;
 }
 
-/**
- * Η προβολή του v3 για ένα στυλ, με τον φωτισμό (ilios_ui.js) να έχει προτεραιότητα: ο Ήλιος θέλει τη ρεαλιστική, η Νύχτα
- * τη σκιασμένη. Έτσι η αλλαγή στυλ ΔΕΝ σβήνει τον Ήλιο ή τη Νύχτα· αλλάζει μόνο χρώματα, ακμές και φώτα πάνω τους.
- */
-export function emfanisiStyl(onoma, fotismos = 'kanoniko') {
-  if (fotismos === 'ilios') return 'realistiki';
-  if (fotismos === 'nyxta') return 'skiasi';
-  return onoma === 'sxhmatiko' ? 'skiasi' : 'realistiki';
-}
+/** Η προβολή του v3 για ένα στυλ. Με Ήλιο ή Νύχτα φαίνεται όταν σβήσουν (emfanisi.js): η αλλαγή στυλ δεν τα σβήνει. */
+export const emfanisiStyl = onoma => (onoma === 'sxhmatiko' ? 'skiasi' : 'realistiki');
 
 /**
  * Πολλαπλασιαστές φώτων του στυλ πάνω στην ΤΩΡΙΝΗ κατάσταση (κανονικό, Ήλιος ή Νύχτα), όχι πάνω σε σταθερή βάση:

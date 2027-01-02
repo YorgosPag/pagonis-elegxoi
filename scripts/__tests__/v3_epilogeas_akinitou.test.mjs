@@ -37,14 +37,14 @@ function ftiaxe(trexon = 'K-QQ-1.02', fortoseLista = async () => LISTA) {
   const r = e.stoixeio;
   const kl = c => r.vres(x => x.className === c);
   return { e, r, d, metavaseis, fortoseis: () => fortoseis, piso: kl('v3-ea-piso'), koumpi: kl('v3-ea-trexon'), mpros: kl('v3-ea-mpros'),
-    panel: kl('v3-ea-panel'), pedio: r.vres(x => x.tag === 'input'), lista: kl('v3-ea-lista'),
+    panel: kl('k-pop v3-ea-panel'), pedio: r.vres(x => x.tag === 'input'), lista: kl('v3-ea-lista'),
     epiloges: () => kl('v3-ea-lista').children.filter(x => x.attrs.role === 'option'),
     omades: () => kl('v3-ea-lista').children.filter(x => x.attrs.role === 'presentation').map(x => x.textContent) };
 }
 
 test('ο επιλογέας δείχνει το τρέχον ακίνητο και φορτώνει τη λίστα μόνο όταν χρειαστεί (μία φορά)', async () => {
   const t = ftiaxe();
-  assert.equal(t.koumpi.textContent, 'K-QQ-1.02 ▾');
+  assert.equal(t.koumpi.textContent, 'K-QQ-1.02');
   assert.equal(t.koumpi.attrs['aria-haspopup'], 'listbox');
   assert.equal(t.panel.hidden, true);
   assert.equal(t.fortoseis(), 0);
@@ -108,7 +108,7 @@ test('◀ ▶ και Alt+PageUp / Alt+PageDown: γείτονες της λίστ
   assert.equal(ev.prolipsi, true);
   assert.deepEqual(t.metavaseis, ['K-QQ-1.02', 'K-QQ-1.02']);   // το τρέχον αλλάζει μόνο με orise (μετά τη φόρτωση)
   t.e.orise('N-QQ-0.01');
-  assert.equal(t.koumpi.textContent, 'N-QQ-0.01 ▾');
+  assert.equal(t.koumpi.textContent, 'N-QQ-0.01');
   assert.equal(t.mpros.disabled, true);
   pliktra.steile('keydown', { key: 'PageDown' }); await tick();
   assert.equal(t.metavaseis.length, 2);

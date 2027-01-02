@@ -17,8 +17,8 @@ function orismos(onoma) {
 
 /** Οι ορισμοί του εξώστη της σελίδας, για μια συνθετική μελέτη D. */
 function exostis(D) {
-  const kodikas = ['sximaExosti', 'EXO', 'EXO_BOX', 'EXO_EMB', 'mesaSto', 'kentroExosti', 'RQP', 'BALCP'].map(orismos).join('\n');
-  return new Function('D', `${kodikas}\nreturn { sximaExosti, EXO, HASB, EXO_BOX, EXO_EMB, mesaSto, kentroExosti, BALCP };`)(D);
+  const kodikas = ['sximaExosti', 'EXO', 'EXO_ALLOI', 'EXO_BOX', 'embPoly', 'EXO_EMB', 'mesaSto', 'kentroExosti', 'RQP', 'BALCP'].map(orismos).join('\n');
+  return new Function('D', `${kodikas}\nreturn { sximaExosti, EXO, HASB, EXO_ALLOI, embPoly, EXO_BOX, EXO_EMB, mesaSto, kentroExosti, BALCP };`)(D);
 }
 
 const ORTH = [100, 50, 400, 230]; // 300 × 180 εκ. = 5,40 τ.μ.
@@ -90,4 +90,30 @@ test('σελίδα: πολύγωνο στην κάτοψη και εμβαδόν
   assert.doesNotMatch(selida, /\['Εμβαδόν','10,62 τ\.μ\.'\]/);
   assert.doesNotMatch(selida, /<td>10,62<\/td>/);
   assert.match(selida, /if\(HASB\)snAdd\(SNP,PP\(EXO\)\)/);
+});
+
+test('περισσότεροι εξώστες: ο δεύτερος σχεδιάζεται με δικό του εμβαδόν', () => {
+  const b = [[500, 0], [600, 0], [600, 200], [500, 200]];
+  const e = exostis({ balc_p: GAMMA, exostes: [{ p: GAMMA, area: 7 }, { p: b, area: 2 }], parapets: [] });
+  assert.deepEqual(e.EXO_ALLOI, [b]);
+  assert.equal(e.embPoly(b).toFixed(2), '2.00');
+  assert.deepEqual(e.BALCP().map(x => x.polys[0]), [GAMMA, b]);
+});
+
+test('εξώστης χωρίς εμβαδόν ή null: κανένας εξώστης', () => {
+  for (const balc of [[0, 0, 0, 0], null]) {
+    const e = exostis({ balc, parapets: [] });
+    assert.equal(e.HASB, false);
+    assert.deepEqual(e.BALCP(), []);
+  }
+});
+
+test('#1080 κουτί στήλης και προτοίχιο: δική τους στρώση, έξω από τον πίνακα επίπλων', () => {
+  const kod = ['SYSK', 'KATASKEVI', 'FKEY'].map(orismos).join('\n');
+  const FKEY = new Function(`${kod}\nreturn FKEY;`)();
+  assert.equal(FKEY({ n: 'ΚΟΥΤΙ_ΣΤΗΛΗΣ', kwd: 'ΗΜ02', perigrafh: 'Κουτί 20×20' }), 'kataskeves');
+  assert.equal(FKEY({ n: 'ΠΡΟΤΟΙΧΙΟ', kwd: 'ΗΜ03' }), 'kataskeves');
+  assert.equal(FKEY({ n: 'ΚΑΝΑΠΕΣ', kwd: 'Ε01' }), 'epipla_e');
+  assert.match(selida, /\['kataskeves','Κουτιά στηλών, προτοίχια'/);
+  assert.match(selida, /'Έπιπλα':\(\)=>\{[^\n]*KATASKEVI\(f\)\)return/);
 });

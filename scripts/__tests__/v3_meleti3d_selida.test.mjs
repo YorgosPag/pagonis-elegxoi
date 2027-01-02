@@ -1,4 +1,4 @@
-// ΜΕΛ-3D (#65), φάση 3: η σελίδα μελέτης βρίσκει τον όροφο του ακινήτου από το GLB των χώρων και ανοίγει τον v3 με κουτί
+// ΜΕΛ-3D, φάση 3: η σελίδα μελέτης βρίσκει τον όροφο του ακινήτου από το GLB των χώρων και ανοίγει τον v3 με κουτί
 // τομής. Δεδομένα στη ΜΟΡΦΗ του πραγματικού μοντέλου: οι όροφοι χωρίς `ifc` (κλάση στη διαδρομή `p`), οι χώροι μόνο στο
 // GLB χώρων με `IfcSpace.INTERNAL`, `kod`, `f`. Ψεύτικος v3 (χωρίς WebGL), ψεύτικη βάση.
 import assert from 'node:assert/strict';
@@ -144,6 +144,18 @@ test('η σελίδα φορτώνει τα δωμάτια του ορόφου �
   assert.deepEqual([Math.round(pl.x0 * 1000) / 1000, Math.round(pl.y0 * 1000) / 1000, pl.zevgi], [-45, -30, 2]);
 });
 
+test('ΜΕΣΑ-ΜΕΛ-01: ο viewer παίρνει το ακίνητο της μελέτης και τα δωμάτιά του από το GLB δωματίων', async () => {
+  const idx = { ...euretirio, domatia: { sha256: sha(DB) } };
+  const pg = { index: async () => idx, pigi: async id => apoB64(id === 'domatia' ? DB : XB) };
+  let epiloges = null, stoAnoigma = null;
+  const ftiaxe = psevtikos([]);
+  const a = await anoixeMeletiSelida({}, { piges: pg, kwd: 'K-QQ-2.03', dimiourgia: (c, r) => { epiloges = r; stoAnoigma = r.akinito?.domatia(); return ftiaxe(c, r); } });
+  assert.equal(a.ok, true, a.minima);
+  assert.equal(epiloges.akinito?.kwd, 'K-QQ-2.03');
+  assert.deepEqual(stoAnoigma, [], 'τα δωμάτια δεν έχουν έρθει ακόμη');
+  assert.deepEqual(epiloges.akinito.domatia().map(f => f.gid), ['R1', 'R2']);
+});
+
 test('το GLB χώρων διαβάζεται μία φορά από τη βάση (μνήμη), οι όροφοι περνούν όπως είναι', async () => {
   const log = [];
   const f = fortosiMeMnimi(async id => { log.push(id); return id; });
@@ -209,7 +221,7 @@ test('πλαίσιο: αποτυχία ⇒ το μήνυμα στην οθόνη
   assert.equal(goneas.children[0].children.find(x => x.tag === 'p').textContent, 'όχι');
 });
 
-// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (#466, διόρθωση 23/12): στυλ προβολής με κουμπί και οι λειτουργίες της μελέτης στον v3, με ψεύτικο v3.
+// ΜΕΛ-ΜΙΑ-ΠΗΓΗ (διόρθωση 23/12): στυλ προβολής με κουμπί και οι λειτουργίες της μελέτης στον v3, με ψεύτικο v3.
 function psevtikosV3(log) {
   return {
     styl: (s, par) => { log.push(['styl', s, par]); return s; },
@@ -382,7 +394,7 @@ test('Ήλιος στη μελέτη: πηγές χωρίς dedomena3d (π.χ. �
   assert.deepEqual(log, [['geo', null]]);
 });
 
-// ΠΡΟΒΟΛΗ-01 (#551): διακόπτης Προοπτικό ↔ Αξονομετρικό (kamera.js / ploigisi.provoli), μνήμη, προεπιλογή ανά στυλ.
+// ΠΡΟΒΟΛΗ-01: διακόπτης Προοπτικό ↔ Αξονομετρικό (kamera.js / ploigisi.provoli), μνήμη, προεπιλογή ανά στυλ.
 function v3Kameras(log) {
   const v = psevtikosV3(log); let t = 'orthografiki';
   v.kamera.provoli = p => { if (p) { t = p; log.push(['provoli', p]); } return t; };

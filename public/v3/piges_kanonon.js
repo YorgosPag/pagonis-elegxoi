@@ -24,6 +24,20 @@ export const PIGES_KANONON = Object.freeze([
     "sha256_pigis": "30eda1d4849ffd7847771021fbd2af9da1a0814581579b7fda7c98b267a8dbcf"
   },
   {
+    "kodikos": "FEK-A-88-2026",
+    "titlos": "Ν. 5306/2026 Κώδικας Χωροταξίας και Πολεοδομίας",
+    "foreas": "Εθνικό Τυπογραφείο",
+    "ekdosi": "2026",
+    "fek": "ΦΕΚ Α΄ 88/2026",
+    "imerominia": "2026-06-08",
+    "url": "https://ia37rg02wpsa01.blob.core.windows.net/fek/01/2026/20260100088.pdf",
+    "syntomografies": [
+      "ν. 5306/2026",
+      "ΦΕΚ Α΄ 88/2026"
+    ],
+    "sha256_pigis": "f4cb1c680f34d12062fb95414ad8b0de7aa6f95009af29e159c2cbf561986b5e"
+  },
+  {
     "kodikos": "FEK-B-3985-2023",
     "titlos": "ΥΑ ΥΠΕΝ/ΔΑΟΚΑ/66006/2360 Κτιριοδομικός Κανονισμός",
     "foreas": "Εθνικό Τυπογραφείο",

@@ -99,6 +99,12 @@
   --touch:44px
 }
 
+/* ---- 1α. Αρχεία γραμμάτων (ADR-0021 §1): Inter και Inter Tight, SIL OFL 1.1, από τη δική μας σελίδα· αρχεία των πακέτων @fontsource-variable/inter και inter-tight 6.0.0, άδεια στο grammata/OFL.txt ---- */
+@font-face{font-family:Inter;src:url(grammata/inter-greek.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0,U+20,U+A0,U+374-376,U+37A-37F,U+384-38A,U+38C,U+38E-3A1,U+3A3-3D7,U+3DC-3DD,U+3F0-3F6,U+3F9-3FA,U+3FC-3FF}
+@font-face{font-family:Inter;src:url(grammata/inter-latin.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0,U+20-7E,U+A0-AC,U+AE-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF}
+@font-face{font-family:"Inter Tight";src:url(grammata/inter-tight-greek.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0,U+20,U+A0,U+374-376,U+37A-37F,U+384-38A,U+38C,U+38E-3A1,U+3A3-3D7,U+3DC-3DD,U+3F0-3F6,U+3F9-3FA,U+3FC-3FF}
+@font-face{font-family:"Inter Tight";src:url(grammata/inter-tight-latin.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0,U+20-7E,U+A0-AC,U+AE-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF}
+
 /* ---- 2. Νέα tokens: σκιές, πυκνότητα ---- */
 :root{
   --sk-1:0 1px 2px var(--shade-20);
@@ -109,7 +115,7 @@
   --fs-pykn:var(--fs-sm)
 }
 
-/* Έντονο κείμενο = semibold (ADR-0018 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
+/* Έντονο κείμενο = semibold (ADR-0021 §1): χωρίς κανόνα ο browser δίνει στο <b> «bolder», δηλαδή 700. Την κλάση τη γράφουν τα
    modules που βγάζουν <b> (v3/morfopoiisi.js, v3/pinakes_selidas.js)· οι κανόνες των σελίδων με κλάση και στοιχείο υπερισχύουν. */
 .k-entono{font-weight:var(--fw-semibold)}
 
@@ -170,7 +176,7 @@
 @media (pointer:coarse){.k-kelyfos-pdf,.k-kelyfos-omada{min-height:var(--touch);min-width:var(--touch)}.k-kelyfos-logariasmos{width:var(--touch);height:var(--touch)}}
 .k-kelyfos-logariasmos:hover{background:var(--on-sea-veil0)}
 .k-kelyfos-logariasmos:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.k-pop{position:fixed;top:var(--kelyfos-ypsos);right:var(--sp-2);z-index:60;display:flex;flex-direction:column;gap:var(--sp-1);min-width:200px;max-width:min(320px,92vw);margin:0;padding:var(--sp-2);list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sk-3)}
+.k-pop{position:fixed;top:var(--kelyfos-ypsos);right:var(--sp-2);z-index:60;display:flex;flex-direction:column;gap:var(--sp-1);min-width:200px;max-width:min(320px,92vw);margin:0;padding:var(--sp-2);list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sk-3)}
 .k-pop[hidden]{display:none}
 .k-pop-email{font-size:var(--fs-xs);overflow-wrap:anywhere}
 /* «Ομάδα» (εισιτήριο 117, 21/12/2026): φωτογραφία 40 px (ή αρχικά), όνομα, ρόλος, τηλέφωνο, email */
@@ -181,25 +187,44 @@
 .k-pop-melos-k .k-pop-onoma{font-size:var(--fs-sm)}
 .k-pop-rolos{color:var(--mute)}
 .k-pop-melos-k a{color:inherit;overflow-wrap:anywhere}
-.k-pop-eide{color:var(--mute)}
+.k-pop-eide,.k-pop-xronos{color:var(--mute)}
 .k-pop-eide--nai{color:var(--ok-text)}
 /* ΠΑΡΟΥΣΙΑ-01: «συνδεδεμένος τώρα», πράσινη τελεία (--dot-ok, ίδια σε φωτεινό και σκοτεινό θέμα) με δαχτυλίδι στο χρώμα της κάρτας */
 .k-pop-parousia{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:var(--dot-ok);box-shadow:0 0 0 2px var(--card);vertical-align:middle}
 .k-pop-parousia[hidden]{display:none}
 .k-pop-simeiosi{border-top:1px solid var(--line);padding-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);line-height:1.35}
 /* στενή οθόνη: η μία λέξη της ετικέτας (data-syntomo)· το πλήρες όνομα μένει στο aria-label */
-@media (max-width:720px){
-  .k-kelyfos-ekdosi{display:none}
+@media (max-width:760px){.k-kelyfos-ekdosi{display:none}}
+@media (max-width:1560px){
   .k-kartela[data-syntomo]{font-size:0}
   .k-kartela[data-syntomo]::after{content:attr(data-syntomo);font-size:var(--fs-sm)}
+  /* η «Έκδοση εφαρμογής» της σελίδας ελέγχων σε τρεις μικρές σειρές: ο αριθμός μένει ορατός και ο λογαριασμός δεν κόβεται */
+  .k-kelyfos>.k-kelyfos-deksia>.ver{width:min-content;padding:0 var(--sp-1);line-height:1.1}
+  .k-kelyfos>.k-kelyfos-deksia>.ver b{font-size:var(--fs-xs)}
+  .k-kelyfos>.k-kelyfos-deksia>.ver small{display:none}
 }
-@media (max-width:480px){
-  .k-kelyfos{gap:var(--sp-2);padding:0 var(--sp-2)}
-  .k-kelyfos-onoma{display:none}
-  .k-kelyfos-logo{height:28px}
-  .k-kartela{padding:0 var(--sp-2)}
+/* με οκτώ καρτέλες το λογότυπο χωρά δίπλα τους από τα 1230 px και πάνω, και με φαρδιά γραμματοσειρά συστήματος */
+@media (max-width:1230px){.k-kelyfos-onoma,.k-kelyfos-brand{display:none}}
+/* κινητό: και οι οκτώ καρτέλες ορατές ως τα 320 px, καθεμία στόχος αφής ≥ 44 px (≥ 36 ως τα 400 px, ≥ 28 ως τα 360)· μεγάλη λέξη σε δύο σειρές (kelyfos.js) */
+@media (max-width:1180px){
+  .k-kelyfos{padding:0 var(--sp-1)}
+  .k-kelyfos,.k-kelyfos-deksia{gap:var(--sp-1)}
+  .k-kelyfos-pdf,.k-kelyfos-omada{padding-inline:var(--sp-1)}
+  .k-kelyfos>.k-kelyfos-deksia>.ver{padding:0 2px}
+  .k-kelyfos>.k-kelyfos-deksia>.ver b{letter-spacing:0}
+  .k-karteles{gap:0}
+  .k-kartela{justify-content:center;min-width:44px;box-sizing:border-box;padding:0 2px;font-size:var(--fs-xs)}
+  .k-kartela[data-syntomo]{width:min-content;white-space:normal;hyphens:manual;text-align:center;line-height:1.1}
+  .k-kartela[data-syntomo]::after{font-size:var(--fs-xs)}
+  .k-kartela[data-spasimo="stena"]{white-space:nowrap}
 }
-@media (max-width:360px){.k-kartela{padding:0 var(--sp-1)}}
+/* κινητό: χωρίς περιθώριο γύρω, ώστε και οι οκτώ καρτέλες και το PDF να χωρούν χωρίς κύλιση */
+@media (max-width:700px){.k-kelyfos{padding:0;gap:0}.k-kelyfos-deksia{gap:2px}.k-kelyfos-omada{padding-inline:2px}.k-kelyfos>.k-kelyfos-deksia>.ver{padding:0}.k-kartela{padding:0 1px}.k-kartela[data-spasimo="stena"]{white-space:normal}.k-kelyfos-pdf{padding-inline:2px}}
+/* 8 × 44 + PDF δεν χωρούν σε κινητό: 36 px, και 28 με μικρότερα γράμματα ως τα 360 px, πάνω από τα 24 του WCAG 2.5.8 */
+@media (max-width:400px){.k-kartela{min-width:36px;letter-spacing:-.5px}}
+@media (max-width:360px){.k-kartela{min-width:28px;padding:0;letter-spacing:-.7px}.k-kartela[data-syntomo]::after{font-size:11px}.k-kelyfos-pdf{padding-inline:0;font-size:11px}}
+/* μικρό κινητό στη σελίδα ελέγχων: έκδοση, PDF, «Ομάδα» και λογαριασμός δεν χωρούν μαζί· η γραμμή κυλά, δεν κόβει κουμπί */
+@media (max-width:640px){.k-kelyfos{overflow-x:auto;scrollbar-width:none}}
 @media print{.k-kelyfos{display:none}}
 
 /* ---- 5. Συστατικά φάσης 2 (εισιτήριο 116): segmented, chip-φίλτρο, καρτέλες, πάνελ, σήμα, πίνακας ----
@@ -265,11 +290,13 @@
 /* Πίνακας με πυκνότητα (IBM Carbon: 48 / 32 / 24 px γραμμή): data-pykn = aneti | simpagis | pykni (προεπιλογή: aneti). */
 .k-pinakas{width:100%;border-collapse:collapse;color:var(--ink);font:var(--fw-regular) var(--fs-pykn)/1.3 var(--font)}
 .k-pinakas th{text-align:left;font-weight:var(--fw-semibold);color:var(--mute);border-bottom:1px solid var(--line)}
-.k-pinakas td,.k-pinakas th{height:48px;padding:0 var(--sp-3);border-bottom:1px solid var(--line)}
+.k-pinakas td,.k-pinakas th{height:48px;padding:var(--sp-1) var(--sp-3);border-bottom:1px solid var(--line)}
 .k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{height:32px}
 .k-pinakas[data-pykn="pykni"] td,.k-pinakas[data-pykn="pykni"] th{height:24px;padding:0 var(--sp-2)}
+.k-pinakas td{text-align:left}
+@media (max-width:600px){.k-pinakas[data-pykn="simpagis"] td,.k-pinakas[data-pykn="simpagis"] th{padding-inline:var(--sp-1)}}
 .k-pinakas tbody tr:hover{background:var(--hover)}
-/* ADR-0018 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
+/* ADR-0021 §4: αριθμοί δεξιά με ψηφία ίσου πλάτους (κλάση στο th και στα td της στήλης)· επιλεγμένη σειρά (aria-selected)
    ίδια από τον πίνακα ή από το 3D· σειρά που πατιέται (tabindex ή aria-selected) = στόχος αφής. */
 .k-pinakas .k-arithmos{text-align:right;font-variant-numeric:tabular-nums}
 .k-pinakas tbody tr[aria-selected="true"]{background:var(--hover)}
@@ -295,7 +322,7 @@
 .k-btn[hidden],.k-pedio[hidden],.k-sima[hidden]{display:none}
 
 /* ---- 6. Μενού (dropdown, εισιτήριο 112, απόφαση Γιώργου 21/12): λογική στο menou.js ----
-   <span class="k-menou"><button class="k-menou-koumpi">Εμφάνιση: Σκίαση ▾</button><div class="k-menou-lista" role="menu">…</div></span>
+   <span class="k-menou"><button class="k-menou-koumpi">Εμφάνιση: Σκίαση<span class="k-menou-velos"></span></button><div class="k-menou-lista" role="menu">…</div></span>
    Επιλογές = τα <button> της ομάδας (role=menuitemradio, aria-checked)· το επιλεγμένο έχει ✓ (WCAG 1.4.1). */
 .k-menou{position:relative;display:inline-flex;flex:none}
 .k-menou-koumpi{
@@ -306,7 +333,6 @@
 .k-menou-koumpi:hover{background:var(--hover)}
 .k-menou-koumpi:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .k-menou-koumpi[aria-expanded="true"]{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
-.k-menou-velos{font-size:var(--fs-xs);color:var(--mute)}
 .k-menou-lista{
   position:absolute;top:calc(100% + var(--sp-1));left:0;z-index:40;display:flex;flex-direction:column;gap:2px;
   min-width:100%;max-height:min(60vh,420px);overflow:auto;padding:var(--sp-1);
@@ -323,13 +349,80 @@
 .k-menou-lista button[aria-checked="true"]{font-weight:var(--fw-semibold)}
 .k-menou-lista button[aria-checked="true"]::before{content:"\2713"}
 .k-menou-lista button[aria-checked="false"]::before{content:"";display:inline-block;width:1ch}
-.k-menou-lista button:disabled{opacity:.5;cursor:not-allowed}
+.k-menou-lista button:disabled,.k-menou-lista button[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 @media (pointer:coarse){.k-menou-koumpi,.k-menou-lista button{min-height:var(--touch)}}
 @media print{.k-menou-lista{display:none}}
 
-/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0018, σημείο 2).
+/* Αριστερό μενού «Επίπεδα» (ADR-0021, σημείο 6), από το v3/lista_epipedon.js: δέντρο με μάτι, ίδιο σε Κάτοψη, 3D και μελέτη.
+   Η γραμμή δεν έχει περίγραμμα· η κατάσταση φαίνεται από το μάτι και το χλωμό χρώμα. Σε φαρδύ δοχείο οι ομάδες μπαίνουν δίπλα. */
+.k-ep{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));align-items:start;gap:var(--sp-1);min-width:0}
+.k-ep[hidden],.k-ep-lista[hidden]{display:none}
+.k-ep-titlos,.k-ep-ola,.k-ep-rola{grid-column:1/-1}
+.k-ep-titlos{padding:var(--sp-1) var(--sp-1) 0;color:var(--mute);font:var(--fw-semibold) var(--fs-xs)/1.2 var(--font)}
+.k-ep-ola{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.k-ep-ola>button{flex:1 1 0;justify-content:center}
+.k-ep-ola>.k-ep-prin{flex-basis:100%;min-height:max(32px,var(--stoxos-afis,0px));white-space:normal}
+/* Σε δική του σειρά χωρά πάντα η λέξη, και στις «Συμπαγείς» ετικέτες. */
+.k-ep .k-ep-ola>.k-ep-prin .v3-et{position:static;width:auto;height:auto;margin:0;clip:auto;white-space:normal}
+.k-ep-omada{display:flex;flex-direction:column;min-width:0}
+.k-ep-kef,.k-ep-gr{position:relative;display:flex;align-items:center;min-width:0;border-radius:var(--r-sm)}
+.k-ep-lista{padding-inline-start:var(--sp-3)}
+.k-ep-k,.k-ep-ck,.k-ep-velos,.k-ep-mono{
+  display:flex;align-items:center;gap:6px;min-height:32px;margin:0;padding:var(--sp-1);border:0;border-radius:var(--r-sm);cursor:pointer;
+  text-align:start;font:var(--fw-regular) var(--fs-sm)/1.2 var(--font);color:var(--ink);background:transparent
+}
+.k-ep-k,.k-ep-ck{flex:1 1 auto;min-width:0}
+/* Στενά κενά: η μεγαλύτερη λέξη («τηλεπικοινωνίες») χωρά και με τα φαρδύτερα γράμματα του συστήματος, όσο δεν έχει φορτώσει το Inter. */
+.k-ep-ck{gap:3px;padding-inline:2px;font-weight:var(--fw-semibold)}
+.k-ep-rola>.k-ep-k{width:100%}
+.k-ep-velos{flex:none;width:24px;justify-content:center;padding:0}
+.k-ep-v{display:inline-flex;transition:transform .15s}
+.k-ep-velos[aria-expanded="false"]>.k-ep-v{transform:rotate(-90deg)}
+.k-ep-tk{display:inline-flex;flex:none;width:16px;justify-content:center}
+.k-ep-tk .v3-eik,.k-ep-v .v3-eik,.k-ep-kl{width:16px;height:16px;flex:none}
+.k-ep-xr{flex:none;width:12px;height:12px;border:1px solid var(--shade-40);border-radius:var(--r-sm)}
+.k-ep-on{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.k-ep-ypo{font-weight:var(--fw-semibold)}
+.k-ep-metr{display:block;color:var(--mute);font-weight:var(--fw-regular);font-size:var(--fs-xs)}
+.k-ep-pos{flex:none;margin-inline-start:auto;color:var(--mute);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.k-ep-k>kbd{flex:none;color:var(--mute);font:var(--fw-regular) var(--fs-xs)/1 var(--font)}
+.k-ep-k:hover,.k-ep-ck:hover,.k-ep-velos:hover,.k-ep-mono:hover{background:var(--hover)}
+.k-ep-k:focus-visible,.k-ep-ck:focus-visible,.k-ep-velos:focus-visible,.k-ep-mono:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.k-ep-k[aria-checked="false"],.k-ep-ck[aria-checked="false"]{color:var(--mute)}
+.k-ep-k[aria-checked="false"]>.k-ep-xr,.k-ep-k[aria-checked="false"]>.k-ep-kl{opacity:.4}
+.k-ep-k[aria-checked="mixed"]{flex-wrap:wrap}
+.k-ep-k[aria-checked="mixed"]>.k-ep-on{flex-basis:0}
+.k-ep-k[aria-checked="mixed"]::after{content:"μερικά κρυμμένα";box-sizing:border-box;flex:0 0 100%;padding:1px 6px;border-radius:var(--r-sm);background:var(--inb);color:var(--inc);font-size:var(--fs-xs);white-space:nowrap}
+.k-ep-k:disabled,.k-ep-ck:disabled{opacity:.5;cursor:not-allowed;background:transparent}
+.k-ep-mono{flex:none;padding-inline:var(--sp-1);color:var(--mute);font-size:var(--fs-xs);opacity:0}
+.k-ep-kef:hover>.k-ep-mono,.k-ep-gr:hover>.k-ep-mono,.k-ep-kef:focus-within>.k-ep-mono,.k-ep-gr:focus-within>.k-ep-mono{opacity:1}
+.k-ep-mono:disabled{visibility:hidden}
+/* Με ποντίκι το «Μόνο» έρχεται πάνω από το τέλος της γραμμής, για να μένει όλο το πλάτος στο όνομα. */
+@media (hover:hover){.k-ep-mono{position:absolute;inset-block:0;inset-inline-end:0;background:var(--hover);color:var(--ink)}}
+.k-ep-mono.piso{position:static;opacity:1;color:var(--ink);font-weight:var(--fw-semibold)}
+@media (hover:none){.k-ep-mono{opacity:1}}
+@media (pointer:coarse){.k-ep-k,.k-ep-ck,.k-ep-velos,.k-ep-mono{min-height:var(--touch);min-width:var(--touch)}.k-ep-lista{padding-inline-start:28px}}
+@media (prefers-reduced-motion:reduce){.k-ep-v{transition:none}}
+
+/* Επιλογή μέσα σε λίστα (role=option, aria-selected): το ένα κοινό «πατημένο», όπως στα .k-btn / .k-chip (ADR-0021, σημείο 2).
    Το περίγραμμα --sky ξεχωρίζει και στο σκοτεινό θέμα, όπου το --sea μοιάζει με το --card. */
 .k-epilogi[aria-selected="true"]{background:var(--sea);color:var(--on-sea);box-shadow:inset 0 0 0 1px var(--sky)}
+
+/* ---- Το ένα βέλος «ανοίγει / κλείνει» (Tabler chevron-down, MIT): μενού, <details>, προηγούμενο / επόμενο ----
+   <summary class="k-synopsi">: κλειστό = δεξιά, ανοιχτό = κάτω. Μάσκα με currentColor: ακολουθεί το χρώμα του κειμένου, σε φωτεινό και σκοτεινό θέμα. */
+.k-velos,.k-menou-velos,.k-synopsi::before{
+  content:"";flex:none;display:inline-block;width:16px;height:16px;vertical-align:-3px;background:currentColor;forced-color-adjust:none;
+  --velos:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
+  -webkit-mask:var(--velos) center/contain no-repeat;mask:var(--velos) center/contain no-repeat
+}
+.k-menou-velos{margin-inline-start:var(--sp-1)}
+.k-velos--pano{transform:rotate(180deg)}
+.k-velos--aristera{transform:rotate(90deg)}
+.k-velos--dexia,.k-synopsi::before{transform:rotate(-90deg)}
+.k-synopsi{list-style:none}
+.k-synopsi::-webkit-details-marker{display:none}
+.k-synopsi::before{margin-inline-end:var(--sp-1)}
+.k-synopsi:where([open]>*)::before{transform:none}
 
 /* ---- 7. Ομαλό άνοιγμα / κλείσιμο αναδυόμενων (ADR-0017, σημείο 11) ----
    Η λογική μένει στο [hidden]: το display αλλάζει με allow-discrete, ώστε να φαίνεται και το κλείσιμο. Όσο κλείνει δεν πατιέται.

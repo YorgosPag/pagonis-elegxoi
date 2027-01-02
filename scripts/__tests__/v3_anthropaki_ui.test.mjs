@@ -40,7 +40,7 @@ class Stoixeio extends EventTarget {
   ola() { return [this, ...this.paidia.flatMap(p => p.ola())]; }
 }
 
-function neo({ fs = XOROI, fortomenos = true } = {}) {
+function neo({ fs = XOROI, fortomenos = true, r = undefined } = {}) {
   const raf = [];
   const dv = Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false }), requestAnimationFrame: f => (raf.push(f), raf.length), cancelAnimationFrame() {} });
   const egg = { defaultView: dv, activeElement: null, createElement: t => new Stoixeio(egg, t) };
@@ -53,7 +53,7 @@ function neo({ fs = XOROI, fortomenos = true } = {}) {
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
   const ak = new AbortController();
   const ctx = {
-    canvas, ev: new Gegonota(), signal: ak.signal, camera, FL: new Map(), orofos: '1', oratoi: () => ['1'], anaFortosi: [],
+    r, canvas, ev: new Gegonota(), signal: ak.signal, camera, FL: new Map(), orofos: '1', oratoi: () => ['1'], anaFortosi: [],
     ploigisi: { api: { katastasi: () => structuredClone(tora), orise: (k, omala = true) => { kliseis.push({ ...structuredClone(k), omala }); tora = { ...tora, ...structuredClone(k) }; } } },
   };
   const fortose = () => { ctx.FL.set('1', { id: '1', feats: fs }); ctx.anaFortosi.forEach(f => f()); };
@@ -189,6 +189,54 @@ test('ΣΥΓ-06 metakinise: χώρος μέσα σε χώρο ⇒ ο μικρό�
   assert.equal(t.ui.metakinise([7, 5]), false, 'x μέσα, z έξω');
   assert.equal(t.ui.metakinise([7, -6]), true);
   assert.equal(mesa.at(-1).xoros, 1, 'το ΥΠΝΟΔΩΜΑΤΙΟ, όχι το ΔΙΑΜΕΡΙΣΜΑ που το περιέχει');
+  t.ak.abort();
+});
+
+// ΜΕΣΑ-ΜΕΛ-01: στη σελίδα μελέτης το κλικ μένει στο διαμέρισμα, ακόμη κι όταν ο όροφος έχει μεγαλύτερους χώρους αλλού
+const OROFOS_MELETIS = [
+  { n: 'ΜΕΓΑΛΟΣ ΚΟΙΝΟΧΡΗΣΤΟΣ', kod: 'K-QQ-ΚΧ', ifc: 'IfcSpace.INTERNAL', bb: [20, L, -30, 50, L + 2.9, 0] },
+  { n: 'Διαμέρισμα', kod: 'K-QQ-1.01', ifc: 'IfcSpace.INTERNAL', bb: [0, L, -8, 10, L + 2.9, 0] },
+];
+const DOMATIA_MELETIS = [
+  { n: 'ΥΠΝΟΔΩΜΑΤΙΟ', kod: 'K-QQ-1.01-02', f: '1', ifc: 'IfcSpace.INTERNAL', bb: [6.2, L, -7.8, 9.8, L + 2.9, -5] },
+  { n: 'ΣΑΛΟΝΙ', kod: 'K-QQ-1.01-01', f: '1', ifc: 'IfcSpace.INTERNAL', bb: [0.2, L, -7.8, 6, L + 2.9, -2] },
+  { n: 'ΣΑΛΟΝΙ ΠΑΝΩ', kod: 'K-QQ-1.01-03', f: '2', ifc: 'IfcSpace.INTERNAL', bb: [0, L, -8, 10, L + 2.9, 0] },
+];
+const mesaStoBb = (thesi, bb) => thesi[0] > bb[0] && thesi[0] < bb[3] && thesi[2] > bb[2] && thesi[2] < bb[5];
+
+test('ΜΕΣΑ-ΜΕΛ-01 κλικ στη μελέτη: το μεγαλύτερο δωμάτιο του διαμερίσματος, όχι ο μεγαλύτερος χώρος του ορόφου', () => {
+  let domatia = [];
+  const t = neo({ fs: OROFOS_MELETIS, r: { akinito: { kwd: 'K-QQ-1.01', domatia: () => domatia } } });
+  assert.equal(t.lavi.title, KEIMENA.laviTAkinito);
+  assert.match(t.lavi.title, /του διαμερίσματος/);
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.ok(mesaStoBb(t.kliseis.at(-1).thesi, OROFOS_MELETIS[1].bb), 'πριν έρθουν τα δωμάτια: στον χώρο του διαμερίσματος');
+  t.vres('v3-mesa-exodos').dispatchEvent(gegonos('click'));
+  domatia = DOMATIA_MELETIS;   // έρχονται μετά το άνοιγμα του 3D
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, true);
+  assert.deepEqual(t.kliseis.at(-1).thesi, [0.5, L + 1.7, -4.9], 'στο ΣΑΛΟΝΙ του ίδιου ορόφου');
+  t.ak.abort();
+});
+
+test('ΜΕΣΑ-ΜΕΛ-01: διαμέρισμα που δεν είναι σε ορατό όροφο ⇒ καμία είσοδος σε ξένο χώρο· μεζονέτα ⇒ το ορατό επίπεδο', () => {
+  const t = neo({ fs: [OROFOS_MELETIS[0]], r: { akinito: { kwd: 'K-QQ-1.01' } } });
+  const pano = { ...OROFOS_MELETIS[1], bb: [0, 6, -8, 10, 8.9, 0] };
+  t.ctx.FL.set('2', { id: '2', feats: [pano] });   // φορτωμένος αλλά κρυμμένος
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, false);
+  assert.equal(t.kliseis.length, 0);
+  t.ctx.orofos = '2'; t.ctx.oratoi = () => ['2'];
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.kliseis.at(-1).thesi[1], 6 + 1.7);
+  t.ak.abort();
+});
+
+test('ΜΕΣΑ-ΜΕΛ-01: χωρίς ακίνητο (σελίδα ελέγχων) το κλικ μένει στον μεγαλύτερο χώρο του ορόφου', () => {
+  const t = neo({ fs: OROFOS_MELETIS, r: {} });
+  assert.equal(t.lavi.title, KEIMENA.laviT);
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.ok(mesaStoBb(t.kliseis.at(-1).thesi, OROFOS_MELETIS[0].bb));
   t.ak.abort();
 });
 

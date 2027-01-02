@@ -13,12 +13,13 @@ const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI &&
 const FORTOSE = `window.__v3 && document.querySelector('#v3msg').hidden && __v3.oratoiOrofoi().length`;
 const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
 const KOUMPI = '.v3-xartis-koumpi', KAMVAS = '.v3-xartis-kamvas', PLAISIO = '.v3-xartis-plaisio';
+const EIKONIDIO = '.v3-fylla-grammi [data-ergaleio="xartis"]';   // η γραμμή του 3D ανοίγει τον χάρτη· το KOUMPI κρατά την κατάσταση
 const q = s => JSON.stringify(s);
 
-const anoixe = async vasi => {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, query: '?provoli=3d', allagi });
+const anoixe = async (vasi, epiloges = {}) => {
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, query: '?provoli=3d', allagi, ...epiloges });
   await s.perimene(FORTOSE);
-  await s.perimene(`document.querySelector(${q(KOUMPI)})`);
+  await s.perimene(`document.querySelector(${q(EIKONIDIO)})?.getClientRects().length`);
   await s.trexe(`document.querySelector('#v3').scrollIntoView({ block: 'end' });`);
   return s;
 };
@@ -39,7 +40,7 @@ test('μικρός χάρτης: κουμπί ⇒ κάτοψη με poche και
   try {
     assert.equal(await s.trexe(`return document.querySelector(${q(PLAISIO)}).hidden;`), true, 'κλειστός από προεπιλογή');
     assert.equal(await s.trexe(`return document.querySelector(${q(KOUMPI)}).getAttribute('aria-label');`), 'Μικρός χάρτης');
-    await s.klik(KOUMPI);
+    await s.klik(EIKONIDIO);
     await s.perimene(`!document.querySelector(${q(PLAISIO)}).hidden && __v3.mikrosXartis.katastasi().deiktis`, 'ανοιχτός, με δείκτη');
     // η εικόνα: φόντο + σκούρα κομμένα στοιχεία (τοίχος, κολώνα) — όχι άδειο τετράγωνο
     await s.perimene(`(() => { const c = document.querySelector(${q(KAMVAS)}), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -73,13 +74,14 @@ test('μικρός χάρτης: κουμπί ⇒ κάτοψη με poche και
     await s.perimene(`Math.abs(__v3.kamera.katastasi().stoxos[2] - (${se[2]})) < 0.05`, 'η κάμερα έφτασε ένα μέτρο βόρεια');
     for (const type of ['keyDown', 'keyUp']) await s.cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.perimene(`document.querySelector(${q(PLAISIO)}).hidden`, 'Esc: κλειστός');
-    assert.equal(await s.trexe(`return document.activeElement?.className;`), `${KOUMPI.slice(1)} k-btn k-btn--pykno`, 'η εστίαση στο κουμπί');
+    assert.equal(await s.trexe(`return document.activeElement === document.querySelector(${q(EIKONIDIO)});`), true, 'η εστίαση στο κουμπί που τον άνοιξε');
     assert.deepEqual(katharh(s), []);
   } finally { await s.kleise(); }
 });
 
-test('μικρός χάρτης στην περιήγηση «μέσα»: ανοίγει μόνος του · κλικ σε σημείο χώρου ⇒ εκεί, σε ύψος ματιού · έξοδος ⇒ κλείνει', EPILOGES, async () => {
-  const s = await anoixe(pseytikiVasi({ xoroi: true }));
+// 390: ο χάρτης δεν σκεπάζει την «Έξοδος»
+for (const platos of [1280, 390]) test(`μικρός χάρτης στην περιήγηση «μέσα», ${platos} px: ανοίγει μόνος του · κλικ σε σημείο χώρου ⇒ εκεί, σε ύψος ματιού · έξοδος ⇒ κλείνει`, EPILOGES, async () => {
+  const s = await anoixe(pseytikiVasi({ xoroi: true }), { platos });
   const pontiki = (type, [x, y], extra = {}) => s.cdp('Input.dispatchMouseEvent', { type, x, y, ...extra });
   try {
     await s.perimene(`document.querySelector('.v3-mesa-anthropaki').getAttribute('aria-disabled') === 'false'`);
@@ -87,6 +89,7 @@ test('μικρός χάρτης στην περιήγηση «μέσα»: ανο
     await s.perimene(`!document.querySelector('.v3-mesa-mesa').hidden`, 'μέσα');
     await s.perimene(`!document.querySelector(${q(PLAISIO)}).hidden && __v3.mikrosXartis.katastasi().deiktis`, 'ο χάρτης άνοιξε μόνος του');
     assert.equal(await s.trexe(`return document.querySelector(${q(KOUMPI)}).getAttribute('aria-pressed');`), 'true');
+    assert.ok(await s.trexe(`return document.querySelector(${q(KAMVAS)}).getClientRects().length > 0;`), 'και φαίνεται, χωρίς κλικ στη γραμμή');
     // κλικ στο (3, −2) του χώρου [−4.6, −9.8 … 4.8, −0.2] ⇒ το μάτι εκεί
     const [x, y] = await seOthoni(s, [3, -2]);
     await pontiki('mouseMoved', [x, y]);

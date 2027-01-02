@@ -1,5 +1,5 @@
 // ADR-01 σημ. 5: χρόνοι σημαδιών, λίστας θεμάτων, κοντινών κουφωμάτων, ανελκυστήρα και μετρητή καρέ = παράμετροι με
-// προεπιλογή (ίδιες τιμές με πριν)· οι παλιές σταθερές μένουν ψευδώνυμα. Ψεύτικο ctx, χωρίς browser.
+// προεπιλογή· οι παλιές σταθερές μένουν ψευδώνυμα. Ψεύτικο ctx, χωρίς browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './v3_three.mjs';
@@ -14,7 +14,7 @@ test('προεπιλογές: παγωμένες, ίδιες τιμές με π�
   for (const [o, tim] of [
     [S.PROEPILOGES_SIMEION_3D, { simeiaMs: 40 }],
     [L.PROEPILOGES_LISTAS_THEMATON, { xronosAnairesis: 10000 }],
-    [K.PROEPILOGES_KOUFOMATON_3D, { elaxistoMs: 150 }],
+    [K.PROEPILOGES_KOUFOMATON_3D, { megistoKonta: 60, megistoKontaElafria: 20 }],
     [A.PROEPILOGES_ANELKYSTIRA, { msAnaOrofo: 2500 }],
     [PROEPILOGES_APODOSIS, { parathyroMs: 1500, synexeiaMs: 120, stopMs: 300 }],
   ]) {

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anoixeSelida, vresChromium, klasiko3D, neesProepiloges } from './selida_chromium.mjs';
+import { anoixeSelida, iremia3D, vresChromium, klasiko3D, neesProepiloges } from './selida_chromium.mjs';
 import { pseytikiVasi } from './selida_pseytika.mjs';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 
@@ -14,12 +14,16 @@ const SIMAIA = 'const NEO = true;';
 const LIB = '/elegxoi3d_three-0.170.0.js';
 // Modules της κάτοψης που φορτώνει η σελίδα από την αρχή (καρφίτσες, θέματα, πέρασμα, διάταξη…): κανένα δεν φέρνει 3D.
 // Οτιδήποτε άλλο του /v3/ πριν ζητηθεί το 3D = αποτυχία (απόφαση συντονιστή, PR τεστ σελίδας).
-const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
+const KATOPSI = new Set(['anazitisi_epipedon', 'morfopoiisi', 'ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis', 'themata_katopsis', 'apotypoma_3d', 'grigoro_thema',
   'oratotita_karfitson', 'diaxoristis', 'filtro_thematon', 'omades_karfitson', 'perasma_katopsis', 'themata_bcf', 'karfitses',
   'syndesi_opseon', 'themata', 'logiki', 'plaisio_thematos', 'arithmoi_thematon',
   // ΚΑΤ-ΒΟΡ-IFC: ο βορράς της κάτοψης έρχεται από το IFC μέσω του κοινού φορτωτή του fortotis (dedomena3d + έλεγχος ορόφου).
   // Μόνο δεδομένα και sha256, χωρίς γεωμετρία: δεν φέρνουν 3D.
   'dedomena3d', 'idiotites_ifc',
+  // ΣΧΕΔ-ΕΝΙΑΙΟ-34: το δέντρο «Επίπεδα» της κάτοψης, κοινό με το 3D και τη μελέτη· ονόματα και εικονίδια, χωρίς 3D.
+  'lista_epipedon', 'eikonidia_ifc', 'taxinomisi_epipedon', 'prothemata_epipedon',
+  // ΟΜΑΔ-08: ο κατάλογος χρωμάτων των δικτύων (import από το taxinomisi_epipedon)· τιμές και αντίθεση, χωρίς 3D.
+  'xromata_diktyon', 'fonto_kamva', 'sxediasi',
   // ΔΙΑΓ-02: οι κανόνες της εντολής «Διαγραφή» (import από το themata_bcf)· καθαρή λογική, χωρίς 3D.
   'entoles',
   // ΜΕΤ-ΣΕΛ: οι κανόνες της «Μετακίνησης» (import από το entoles)· καθαρή λογική, χωρίς 3D.
@@ -35,10 +39,12 @@ const KATOPSI = new Set(['ypovathro', 'ypodeixi', 'diataxi', 'ergaleia_katopsis'
   // ΠΛΟΗΓ-ΑΚΙΝ-01: η μορφή του κωδικού ακινήτου (import από το arxeia.js)· μία regex, χωρίς 3D.
   'kodikos_akinitou',
   // Το κουτί στοιχείου όπως γράφτηκε στο μοντέλο (import από το karfitses)· καθαρή λογική, χωρίς 3D.
-  'koutia_modelou'].map(m => `/v3/${m}.js`));
+  'koutia_modelou',
+  // 3D-ΟΡΟΦ-05: το ύψος τομής ενός ορόφου από το ευρετήριο (import από το karfitses)· δύο συναρτήσεις αριθμών, χωρίς 3D.
+  'ypsos_orofou'].map(m => `/v3/${m}.js`));
 // 3D και βαριά λήψη: ποτέ πριν το ζητήσει ο χρήστης· ο κατάλογος montela/<έργο>/index επιτρέπεται (fortotis.js: δείχνει ή κρύβει το «Προβολή»),
 // οι όροφοι (montela/<έργο>/<id>) και κάθε GLB όχι
-const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/index$/.test(p)) || /\.glb$/i.test(p);
+const VARY = p => /three/i.test(p) || /^\/v3\/(pyrinas|kamera|ploigisi|tomes|emfanisi|realistiki)\.js/.test(p) || (p.includes('/montela/') && !/\/montela\/[^/]+\/(index|xartis)$/.test(p)) || /\.glb$/i.test(p);
 const ektosKatopsis = z => z.filter(p => p.startsWith('/v3/') && !KATOPSI.has(p));
 // στο CI το Chromium είναι υποχρεωτικό (αλλιώς το τεστ θα «περνούσε» χωρίς να τρέξει)
 const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
@@ -57,7 +63,7 @@ async function klikKolona(s) {
 
 // Τα modules δεδομένων του IFC που φορτώνει η κάτοψη (KATOPSI) δεν φέρνουν ποτέ 3D: κανένα import του three
 // (στατικό ή δυναμικό, άμεσα ή μέσω άλλου module του v3) και καμία βιβλιοθήκη 3D. Αλλιώς ο κανόνας χαλαρώνει στα κρυφά.
-const DEDOMENA_KATOPSIS = ['dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou'];
+const DEDOMENA_KATOPSIS = ['anazitisi_epipedon', 'morfopoiisi', 'dedomena3d', 'idiotites_ifc', 'kodikos_akinitou', 'koutia_modelou', 'ypsos_orofou', 'lista_epipedon', 'eikonidia_ifc', 'taxinomisi_epipedon', 'prothemata_epipedon', 'xromata_diktyon'];
 function grafimaImport(arxi) {
   const eidame = new Map(), oura = [arxi];
   while (oura.length) {
@@ -94,7 +100,8 @@ test('index.html: import map προς αρχεία που υπάρχουν, πρ
 });
 
 test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα, κλικ → κωδικός / όνομα / layer, Κάτοψη + 3D, δέντρο', EPILOGES, async () => {
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi() });
+  const allagi = (p, k) => (p === '/index.html' ? k.replace("box.classList.add('neo');", "box.classList.add('neo'); window.__v3 = v3;") : k);
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi: pseytikiVasi(), allagi });
   try {
     await s.perimene(`!document.querySelector('#prov').hidden`);
     assert.deepEqual(ektosKatopsis(s.zitithikan), [], 'μόνο τα modules της κάτοψης πριν ζητηθεί το 3D');
@@ -124,7 +131,7 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     await new Promise(r => setTimeout(r, 400));
     assert.notDeepEqual(await s.eikona(), a);
     await s.klik('#v3layers [data-l3="ΦΕΡΩΝ"]');
-    assert.equal(await pata(s, '#v3layers [data-l3="ΦΕΡΩΝ"]'), 'false');
+    assert.equal(await s.trexe(`return document.querySelector('#v3layers [data-l3="ΦΕΡΩΝ"]').getAttribute('aria-checked');`), 'false');
     await s.klik('#v3');
     assert.match(await keimeno(s, '#info'), /^Επιλογή/, 'κρυφό επίπεδο δεν επιλέγεται');
     await s.klik('#v3layers [data-l3="ΦΕΡΩΝ"]');
@@ -162,7 +169,9 @@ test('3D με τα v3: κουμπιά, όροφος, τομές, επίπεδα,
     await s.trexe(`const i = document.querySelector('.v3-dentro-anaz input'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true}));`);
     await s.perimene(`document.querySelector('.v3-dentro-orofos')`);
     await s.trexe(`document.querySelector('#v3p').scrollIntoView({block: 'start'});`);
-    await s.klik('#v3top'); await new Promise(r => setTimeout(r, 1200));   // η κάμερα ξανά από πάνω στον όροφο: το κέντρο του καμβά = η κολώνα, όπως στο klikKolona
+    await s.klik('#v3top'); await iremia3D(s);   // η κάμερα ξανά από πάνω στον όροφο: το κέντρο του καμβά = η κολώνα, όπως στο klikKolona
+    // σε «Κάτοψη + 3D» με ανοιχτό πάνελ ο καμβάς είναι στενός: η γραμμή «Επιλογή» ψηλώνει ως το κέντρο του και, ανάλογα με τα γράμματα, έπαιρνε εκείνη το κλικ
+    await s.trexe(`document.querySelector('.v3-grammi-epilogis').style.visibility = 'hidden';`);
     const y = await s.trexe('return scrollY;');
     await s.klikSe(...await s.trexe(`const b = document.querySelector('#v3').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`));
     assert.equal(await s.trexe(`return document.querySelector('.v3-dentro-st[aria-current=true]').textContent;`), 'K2.1', 'το 3D σημαδεύει το στοιχείο στο δέντρο');

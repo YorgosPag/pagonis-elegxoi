@@ -94,6 +94,106 @@
         }
       }
     },
+    "statika": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        ".validate": "newData.hasChildren(['sha', 'json', 'anevike'])",
+        "sha": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+        },
+        "json": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 2000000"
+        },
+        "anevike": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z$/)"
+        },
+        "$allo": {
+          ".validate": false
+        }
+      }
+    },
+    "prometriseis": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        ".validate": "newData.hasChildren(['sha', 'json', 'anevike'])",
+        "sha": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+        },
+        "json": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 4000000"
+        },
+        "anevike": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z$/)"
+        },
+        "$allo": {
+          ".validate": false
+        }
+      }
+    },
+    "sxedia_dwg": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        "stoixeia": {
+          "$sxedio": {
+            ".validate": "$sxedio.matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/) && newData.hasChildren(['svg_sha', 'anatheorisi', 'sha', 'bytes'])",
+            "svg_sha": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+            },
+            "anatheorisi": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+            },
+            "sha": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+            },
+            "bytes": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 7000000"
+            },
+            "$allo": {
+              ".validate": false
+            }
+          }
+        },
+        "arxeia": {
+          "$sxedio": {
+            ".validate": "$sxedio.matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/) && newData.hasChildren(['sha', 'dwg'])",
+            "sha": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+            },
+            "dwg": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length < 10000000"
+            },
+            "$allo": {
+              ".validate": false
+            }
+          }
+        },
+        "$allo": {
+          ".validate": false
+        }
+      }
+    },
+    "xiliosta": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        ".write": false,
+        ".validate": "newData.hasChildren(['sha', 'json', 'anevike'])",
+        "sha": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+        },
+        "json": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 2000000"
+        },
+        "anevike": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z$/)"
+        },
+        "$allo": {
+          ".validate": false
+        }
+      }
+    },
     "meli": {
       "$ergo": {
         ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
@@ -191,6 +291,33 @@
             "$allo": {
               ".validate": false
             }
+          }
+        }
+      }
+    },
+    "xronos": {
+      "$ergo": {
+        ".read": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified == true && root.child('epitrepomenoi').child($ergo).child(auth.token.email.toLowerCase().replace('.', ',')).val() == true && auth.uid == $uid && newData.exists()",
+          ".validate": "newData.hasChildren(['m', 't', 'eisodos', 'episkepsi', 'synolo']) && ((!data.exists() && newData.child('eisodos').val() == now && newData.child('episkepsi').val() == 0 && newData.child('synolo').val() == 0) || (data.exists() && newData.child('eisodos').val() == now && now - data.child('t').val() >= 1795000 && newData.child('episkepsi').val() == 0 && newData.child('synolo').val() == data.child('synolo').val()) || (data.exists() && newData.child('eisodos').val() == data.child('eisodos').val() && newData.child('synolo').val() - data.child('synolo').val() >= 1 && newData.child('synolo').val() - data.child('synolo').val() <= 300 && (newData.child('synolo').val() - data.child('synolo').val()) * 1000 <= now - data.child('t').val() + 5000 && newData.child('episkepsi').val() - data.child('episkepsi').val() == newData.child('synolo').val() - data.child('synolo').val()))",
+          "m": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+          },
+          "t": {
+            ".validate": "newData.val() == now"
+          },
+          "eisodos": {
+            ".validate": "newData.isNumber() && newData.val() <= now"
+          },
+          "episkepsi": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 == 0"
+          },
+          "synolo": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 == 0"
+          },
+          "$allo": {
+            ".validate": false
           }
         }
       }

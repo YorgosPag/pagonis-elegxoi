@@ -59,7 +59,7 @@ const idTou = (rec, i) => rec.feats.findIndex(f => f.i === i);
 /** Ο πυρήνας όσο χρειάζεται η επιλογή: ένας όροφος IFC με έναν τοίχο (id 0) και οι στρώσεις στο ctx.xena. */
 function pyrinas(rec) {
   const akroates = {}, gegonota = {}, estiaseis = [];
-  const kat = () => { const d = new Map(); return { get: (i, k) => !!d.get(`${i}/${k}`), set: (i, k, t) => d.set(`${i}/${k}`, !!t), ola(k, t) { this.set(0, k, t); }, plithosMe(k) { return +this.get(0, k); } }; };
+  const kat = () => { const d = new Map(); return { get: (i, k) => !!d.get(`${i}/${k}`), set: (i, k, t) => d.set(`${i}/${k}`, !!t), ola(k, t) { this.set(0, k, t); }, plithosMe(k) { return +this.get(0, k); }, kryfoXristi(i) { return this.get(i, 0); } }; };
   const toixos = { id: '1', group: { visible: true }, meshes: [], kat: kat(), feats: [{ n: 'ΤΟΙΧΟΣ', ly: 'ΤΟΙΧΟΙ', gid: 'g', ifc: 'IfcWall', bb: [0, 0, -9, 9, 3, -8] }] };
   const canvas = { addEventListener: (t, f) => { (akroates[t] ??= []).push(f); }, ownerDocument: { addEventListener() {} }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }) };
   const ctx = {
@@ -79,6 +79,19 @@ test('εγγραφή: κάθε έπιπλο με κωδικό, είδος, δι�
   assert.equal(keimenoPerasmatos(f, rec.onoma), 'Ε1 — Τραπέζι · Έπιπλα · 120 × 80 × 75 εκ. · Μελέτη');
   assert.ok(rec.feats.every(x => x.gid === undefined), 'κανένα επινοημένο GlobalId');
   assert.equal(keimenoDiastaseon([0, 0, 9, 9, 0, 40], [[0, 0], [30, 40], [-10, 70], [-40, 30]]), '50 × 50 × 40 εκ.', 'λοξό: οι πλευρές του, όχι το ορθογώνιο γύρω του');
+});
+
+test('κοινή γεωμετρία: κάθε έπιπλο κρατά το δικό του fid σε όλες τις κορυφές, και κρύβεται μόνο του', () => {
+  const g = new THREE.BoxGeometry(60, 90, 60), yliko = new THREE.MeshLambertMaterial(), riza = new THREE.Group();
+  const [a, b] = [40, 41].map((i, n) => { const o = new THREE.Mesh(g, yliko); o.position.x = 100 * n; o.userData = { i, l: 'epipla_e' }; riza.add(o); return o; });
+  const rec = eggrafiStroseon(riza), fid = o => [...new Set(o.geometry.getAttribute('fid').array)];
+  assert.notEqual(rec.idTou(a), rec.idTou(b));
+  for (const o of [a, b]) {
+    assert.deepEqual(fid(o), [rec.idTou(o)]);
+    assert.equal(o.geometry.getAttribute('fid').count, o.geometry.getAttribute('position').count);
+  }
+  rec.kat.set(rec.idTou(a), KANALI.kryfo, true);
+  assert.deepEqual([a, b].map(o => rec.kat.get(fid(o)[0], KANALI.kryfo)), [true, false]);
 });
 
 test('φύλλα και συρτάρια: μέρη του ΔΙΚΟΥ τους επίπλου, και όταν ο κωδικός επαναλαμβάνεται', () => {

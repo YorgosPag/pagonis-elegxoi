@@ -65,7 +65,7 @@ test('CSS: όλα μέσα στο @media του στενού πλάτους (ί�
   assert.match(anoixto, /background:var\(--card\)!important/, 'αδιαφανές, από token');
   assert.match(anoixto, /opacity:1!important/);
   assert.match(anoixto, new RegExp(`inset:auto 0 ${YPSOS_GRAMMIS_PX}px 0!important`), 'φύλλο κάτω, πάνω από τη γραμμή');
-  assert.ok(YPSOS_GRAMMIS_PX >= 44 + 8, 'στόχος αφής 44 px');
+  assert.ok(YPSOS_GRAMMIS_PX >= 44 + 2 + 1 && YPSOS_GRAMMIS_PX <= 48, 'στόχος αφής 44 px, περιθώριο 2 × 1 px και γραμμή, ως 48 px');
   for (const m of MINIMATA) assert.ok(mesa.includes(`.${KLASI}:not([data-fyllo]) ${m}{visibility:visible!important}`), 'τα μηνύματα μένουν ορατά');
   for (const m of MINIMATA_PANO) assert.ok(mesa.includes(`.${KLASI}[data-fyllo] ${m}{display:none!important}`));
   assert.ok(mesa.includes(`body:has(.${KLASI}:not([hidden])) .${KLASI_PROXY}{display:none!important}`), 'proxy κρυφό μόνο όσο φαίνεται το 3D');

@@ -26,12 +26,15 @@ Write-Host "✓ Κουμπί: $lnk"
 
 # 2. Αυτόματο ανέβασμα: έλεγχος κάθε 1 λεπτό (μόνο όταν είσαι συνδεδεμένος, με τον δικό σου λογαριασμό)
 $vbs = Join-Path $riza 'scripts\krymmeno.vbs'
-& schtasks.exe /Create /TN 'Pagonis\Anevasma elegxon' /SC MINUTE /MO 1 /TR "wscript.exe $vbs" /F | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'Η δημιουργία της προγραμματισμένης εργασίας απέτυχε.' }
-# Το schtasks δεν έχει επιλογή προτεραιότητας: βάζει 7 (BelowNormal). 5 = κανονική (BOT-ΦΟΡΤΟΣ-01)
-$ergasia = Get-ScheduledTask -TaskPath '\Pagonis\' -TaskName 'Anevasma elegxon'
-$ergasia.Settings.Priority = 5
-Set-ScheduledTask -InputObject $ergasia | Out-Null
+$xristis = "$env:USERDOMAIN\$env:USERNAME"
+$energeia = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$vbs`"" -WorkingDirectory $riza
+$enausma = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)   # χωρίς διάρκεια = για πάντα
+# Μία εγγραφή με όλα μαζί: το schtasks δεν έχει επιλογή προτεραιότητας, και το Set-ScheduledTask πάνω στην εργασία του
+# απέτυχε στα Windows του γραφείου (UserId: The parameter is incorrect). 5 = κανονική, η προεπιλογή 7 = BelowNormal (BOT-ΦΟΡΤΟΣ-01)
+$rythmiseis = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -Priority 5
+$xrisis = New-ScheduledTaskPrincipal -UserId $xristis -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskPath '\Pagonis\' -TaskName 'Anevasma elegxon' -Action $energeia -Trigger $enausma `
+  -Settings $rythmiseis -Principal $xrisis -Force | Out-Null
 Write-Host '✓ Αυτόματο ανέβασμα: έλεγχος κάθε 1 λεπτό (Task Scheduler: Pagonis\Anevasma elegxon)'
 
 # 3. Πρώτος γύρος τώρα

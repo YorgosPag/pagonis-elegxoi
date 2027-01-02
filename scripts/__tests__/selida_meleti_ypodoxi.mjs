@@ -7,13 +7,13 @@ import { anoixeSelida, vresChromium } from './selida_chromium.mjs';
 import { glb, pseytikiVasi } from './selida_pseytika.mjs';
 import { PROEPILOGI } from '../../public/proepilogi.js';
 
-const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+export const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 export const EPILOGES = { timeout: 180_000, skip: !vresChromium() && !process.env.CI && 'δεν υπάρχει Chromium σε αυτόν τον υπολογιστή' };
 const AKINITO = 'K-QQ-2.03', KLEIDI = `meletes/${PROEPILOGI}/K-QQ-2_03`;
 export const GRAMMI = '#stage .v3-fylla-grammi';
 
 /** Ελάχιστη συνθετική μελέτη (ίδια μορφή με του meleti_dedomena.test.mjs): δύο χώροι, τέσσερις τοίχοι. */
-function synthetiki(epipleon) {
+export function synthetiki(epipleon) {
   const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   const rooms = [
     { id: 'ΣΑΛΟΝΙ_ΚΟΥΖΙΝΑ', name: 'ΣΑΛΟΝΙ Σ', p: R(1000, 2000, 1500, 2400), fill: '#fff4cc', area: 20, lab: [1250, 2200], zwnh: 'ημέρας', hk: '2,70', hn: '' },
@@ -30,28 +30,31 @@ function synthetiki(epipleon) {
   };
 }
 
-/** Ο χώρος (IfcSpace) του ακινήτου στον 2ο όροφο, στο GLB χώρων της βάσης: χωρίς αυτόν η σελίδα δεν βρίσκει τον όροφο. */
-export function valeXoroAkinitou(vasi) {
+/** Ο χώρος (IfcSpace) του ακινήτου στον 2ο όροφο (μεζονέτα: σε κάθε όροφο του `orofoi`), στο GLB χώρων της βάσης: χωρίς αυτόν η σελίδα δεν βρίσκει τον όροφο. */
+export function valeXoroAkinitou(vasi, orofoi = [2]) {
   const riza = `montela/${PROEPILOGI}`, ix = JSON.parse(vasi[`${riza}/index`]);
-  const b = glb([{ n: 'Διαμέρισμα', kod: AKINITO, gid: 'akin-2', f: '2', ifc: 'IfcSpace.INTERNAL', y: 0, bb: [-4.6, 3, -9.8, 4.8, 5.9, -0.2] }], ix.materials);
+  const b = glb(orofoi.map(f => ({ n: 'Διαμέρισμα', kod: AKINITO, gid: `akin-${f}`, f: String(f), ifc: 'IfcSpace.INTERNAL', y: 0, bb: [-4.6, 3 * (f - 1), -9.8, 4.8, 3 * f - 0.1, -0.2] })), ix.materials);
   const sha = createHash('sha256').update(b).digest('hex');
   vasi[`${riza}/xoroi`] = JSON.stringify({ sha, b64: b.toString('base64') });
   vasi[`${riza}/index`] = JSON.stringify({ ...ix, xoroi: { sha256: sha } });
 }
 
-/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D»· epipleon = πεδία της μελέτης πάνω στα συνθετικά·
- *  allagi = όπως στο anoixeSelida (π.χ. EKTHESE_V3, για να διαβάζει το τεστ τον viewer). */
+/** Ανοίγει τη meleti.html (μετά τη «σύνδεση» της σελίδας ελέγχων) στο πλάτος `platos` και πατά «3D»· epipleon = πεδία της μελέτης πάνω στα συνθετικά, ή συνάρτηση (μελέτη → μελέτη)·
+ *  allagi = όπως στο anoixeSelida (π.χ. EKTHESE_V3, για να διαβάζει το τεστ τον viewer)· orismata = του Chromium. */
 export const EKTHESE_V3 = (p, k) => (p === '/v3/meleti3d_selida.js' ? k.replace("kat = 'etoimo';", "kat = 'etoimo'; doc.defaultView.__v3 = apot.v3; doc.defaultView.__apot = apot;") : k);
-export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined) {
-  const vasi = pseytikiVasi(), json = JSON.stringify(synthetiki(epipleon));
+export async function anoixeMeleti(platos, epipleon = {}, allagi = undefined, { orofoi, orismata, vasi: allaVasis } = {}) {
+  const vasi = pseytikiVasi(), json = JSON.stringify(typeof epipleon === 'function' ? epipleon(synthetiki({})) : synthetiki(epipleon));
   vasi[KLEIDI] = { json, sha256: createHash('sha256').update(json).digest('hex') };
-  if (allagi) valeXoroAkinitou(vasi);
-  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi });
+  if (allagi) valeXoroAkinitou(vasi, orofoi);
+  allaVasis?.(vasi);   // επιπλέον κλειδιά της βάσης (π.χ. selida_fos_aeras.test.mjs)
+  const s = await anoixeSelida({ publicRiza: PUBLIC, vasi, platos, ypsos: 800, allagi, orismata });
   try {
     const origin = await s.trexe('return location.origin;');
     await s.cdp('Page.navigate', { url: `${origin}/meleti.html?ergo=${PROEPILOGI}&akinito=${encodeURIComponent(AKINITO)}` });
     await s.perimene(`location.pathname === '/meleti.html' && window.MELETI3D && document.readyState === 'complete' && !document.getElementById('load')`,
       'η μελέτη φόρτωσε (μετά τη σύνδεση)');
+    // έρχεται με δικό του import και ψηλώνει την κεφαλίδα (42 px στο κινητό): αλλιώς το κλικ πέφτει πιο πάνω από το κουμπί
+    await s.perimene(`document.querySelector('.v3-ea')`, 'ο επιλογέας ακινήτου μπήκε στην κεφαλίδα');
     await s.klik('#v3');
     await s.perimene(`document.querySelector('${GRAMMI}')`, 'το 3D της μελέτης άνοιξε (γραμμή φύλλων μέσα στο #stage)');
     return s;

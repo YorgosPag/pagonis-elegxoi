@@ -46,10 +46,10 @@ export function katastasiPR(etiketes, isDraft = false) {
   return isDraft ? 'πρόχειρο' : 'περιμένει έλεγχο';
 }
 /** Τίτλος PR με ασφάλεια: χωρίς `|` (πίνακας), `<` (σχόλιο HTML), `@` (ειδοποίηση) και `#n` (αυτόματος σύνδεσμος). */
-const kelia = t => String(t || '').replace(/\|/g, '/').replace(/</g, '&lt;').replace(/@/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b')
+export const kelia = t => String(t || '').replace(/\|/g, '/').replace(/</g, '&lt;').replace(/@/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b')
   .replace(/\s+/g, ' ').trim();
 /** Αριθμός σε backticks, χωρίς αυτόματο σύνδεσμο: `elegxoi#n` / `bim#n`. */
-const arithmos = (repo, n) => `\`${ONOMA(repo)}#${n}\``;
+export const arithmos = (repo, n) => `\`${ONOMA(repo)}#${n}\``;
 
 /** Καθαρή συνάρτηση: λίστα merged PR (και των δύο repos) → κείμενο Markdown, ανά μήνα, νεότερα πρώτα. */
 export function ftiaxeBody(prs, { orio = ORIO_BODY, anoixta = null } = {}) {
@@ -84,17 +84,20 @@ export function ftiaxeBody(prs, { orio = ORIO_BODY, anoixta = null } = {}) {
 
 /** ΟΥΡΑ-01 (ADR-0016): τα εγκεκριμένα εισιτήρια που δεν τα έχει κανείς (ούτε ανοιχτό PR, ούτε ανάθεση, ούτε σχόλιο ανάληψης), με τον ίδιο
  *  κανόνα με το `lorides.mjs epomeno`. Εδώ φαίνονται και όσα δεν έχουν ετικέτα λωρίδας, που η `epomeno` δεν τα δείχνει σε καμία λωρίδα. */
-export function xorisAnathesi({ eisitiria: ei = [], prs = [] } = {}) {
+export const xorisAnathesi = (dedomena, tora) => egkekrimenaOpou(d => d.katastasi === 'eleythero', dedomena, tora);
+/** Όσα τα πήρε κάποιος πριν από πάνω από 24 ώρες και δεν έχουν ανοιχτό PR: πιθανώς ξεχάστηκαν. */
+export const paliesAnalipseis = (dedomena, tora) => egkekrimenaOpou(d => d.palia === true, dedomena, tora);
+function egkekrimenaOpou(krata, { eisitiria: ei = [], prs = [] } = {}, tora = Date.now()) {
   return REPOS.flatMap(repo => {
     const dika = ei.filter(i => i && i.repo === repo && onomataEtiketon(i.labels).includes(ETIKETA_EGKEKRIMENI));
-    const eleythera = new Set(katataxiDoulion({
-      repo,
+    const kratimena = new Set(katataxiDoulion({
+      repo, tora,
       doulies: dika.map(i => ({ n: i.number, titlos: i.title, assignees: i.assignees, etiketes: i.labels })),
       pr: prs.filter(p => p && p.repo === repo).map(p => ({ n: p.number, titlos: p.title, body: p.body, draft: p.isDraft })),
       sxolia: Object.fromEntries(dika.map(i => [i.number,
         (i.comments || []).map(c => ({ body: c.body, author_association: c.authorAssociation, created_at: c.createdAt }))])),
-    }).filter(d => d.katastasi === 'eleythero').map(d => d.n));
-    return dika.filter(i => eleythera.has(i.number));
+    }).filter(krata).map(d => d.n));
+    return dika.filter(i => kratimena.has(i.number));
   });
 }
 
@@ -140,6 +143,9 @@ export function ftiaxeAnoixta({ plithi = {}, eisitiria: ei = [], prs = [] } = {}
   lista('Εγκεκριμένα χωρίς ανάθεση', ['| Repo | Εισιτήριο | Λωρίδα | Τίτλος |', '|---|---|---|---|'],
     xorisAnathesi({ eisitiria: ei, prs }).sort(taxinomisi),
     i => `| ${ONOMA(i.repo)} | ${arithmos(i.repo, i.number)} | ${lorida(i.labels)} | ${kelia(i.title)} |`);
+  lista('Εγκεκριμένα με παλιά ανάληψη', ['| Repo | Εισιτήριο | Λωρίδα | Σημείωση | Τίτλος |', '|---|---|---|---|---|'],
+    paliesAnalipseis({ eisitiria: ei, prs }).sort(taxinomisi),
+    i => `| ${ONOMA(i.repo)} | ${arithmos(i.repo, i.number)} | ${lorida(i.labels)} | παλιά ανάληψη | ${kelia(i.title)} |`);
   lista('Ανοιχτά PR', ['| Repo | PR | Λωρίδα | Κατάσταση | Τίτλος |', '|---|---|---|---|---|'],
     prs.filter(Boolean).sort(taxinomisi),
     p => `| ${ONOMA(p.repo)} | ${arithmos(p.repo, p.number)} | ${lorida(p.labels)} | ${katastasiPR(p.labels, p.isDraft)} | ${kelia(p.title)} |`);
@@ -202,10 +208,14 @@ async function meBodyFile(body, xrisi) {
 }
 
 /** Ξαναγράφει το body του εισιτηρίου του μητρώου (το δημιουργεί αν λείπει). Δεν πετά ποτέ: { ok, ... }·
- *  σφάλμα ⇒ { ok: false, sfalma }, ώστε ένα merge να μη στέκεται ποτέ εξαιτίας του μητρώου. */
-export async function enimeroseMitroo({ trexe = trexeAsync, log = () => {} } = {}) {
+ *  σφάλμα ⇒ { ok: false, sfalma }, ώστε ένα merge να μη στέκεται ποτέ εξαιτίας του μητρώου.
+ *  oura: τι άλλο κοιτά τα ίδια ανοιχτά (ADR-0016, `elegxeOura`), χωρίς δεύτερη ανάγνωση· το σφάλμα του δεν αγγίζει το μητρώο. */
+export async function enimeroseMitroo({ trexe = trexeAsync, log = () => {}, oura = null } = {}) {
   try {
-    const body = ftiaxeBody(await diavasePR(trexe), { anoixta: await diavaseAnoixta(trexe) });
+    const prs = await diavasePR(trexe);
+    const anoixta = await diavaseAnoixta(trexe);
+    if (oura) try { await oura(anoixta); } catch (e) { log(`ουρά: ${e.message}`); }
+    const body = ftiaxeBody(prs, { anoixta });
     const lista = JSON.parse(await gh(trexe, ['issue', 'list', '-R', REPO_MITROO, '--label', ETIKETA_MITROO, '--state', 'open',
       '--json', 'number,title,body', '--limit', '20']));
     const iparxon = lista.find(i => i.title === TITLOS_MITROO);   // ετικέτα ΚΑΙ τίτλος

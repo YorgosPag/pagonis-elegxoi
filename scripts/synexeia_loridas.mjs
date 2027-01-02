@@ -6,8 +6,9 @@
 // της ενότητάς της στο _CLAUDE\ΣΕΙΡΑ_ΛΩΡΙΔΩΝ.md που δεν είναι «ΕΓΙΝΕ», με την αρχή της προδιαγραφής που δείχνει.
 // Και (ΡΟΗ-03) τα ανοιχτά PR της λωρίδας με την απόφαση του καθενός, ≤ 10 γραμμές ακόμη· για την Α και τα ανοιχτά θέματα 3D
 // (thema-3d του pagonis-elegxoi, χωρίς PR) ως εγκεκριμένη δουλειά, ≤ 8 γραμμές ακόμη (κανόνας Γιώργου 21/12/2026).
+// Στη συνεδρία του συντονιστή και το τελευταίο σημείωμα παράδοσης, ή ότι λείπει (ADR-0013), ≤ 3 γραμμές ακόμη.
 // Αρχείο που λείπει ⇒ το λέει καθαρά («δεν βρέθηκε … — ρώτα»). Ποτέ δεν γράφει.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { kanonikiLorida } from './anamoni_apofasis.mjs';
@@ -103,6 +104,25 @@ export function fakelosClaude(riza) {
   return dirname(config.erga[config.selida].fakelos);
 }
 
+const SIMEIOMA = /^ΠΑΡΑΔΟΣΗ_ΣΥΝΤΟΝΙΣΤΗ_.+\.md$/;
+const imeraTopiki = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+
+/** Τα σημειώματα παράδοσης του φακέλου: [{ onoma, allagi (Date) }]. */
+export const vreSimeiomata = fakelos => readdirSync(fakelos).filter(o => SIMEIOMA.test(o.normalize('NFC')))
+  .map(onoma => ({ onoma, allagi: statSync(join(fakelos, onoma)).mtime }));
+
+/** ADR-0013: στην αρχή της συνεδρίας του συντονιστή, το τελευταίο σημείωμα παράδοσης. Αν δεν είναι σημερινό ή χθεσινό,
+ *  το λέει καθαρά. Μετρά η τελευταία αλλαγή του αρχείου σε τοπικές ημέρες, όχι το όνομα (η μορφή της ημερομηνίας εκεί
+ *  δεν είναι ορισμένη). */
+export function grammesSimeiomatos(simeiomata, tora = new Date()) {
+  const titlos = ['', '## Σημείωμα παράδοσης του συντονιστή (ADR-0013)'];
+  const t = [...simeiomata].sort((a, b) => b.allagi - a.allagi)[0];
+  if (!t) return [...titlos, 'ΛΕΙΠΕΙ: δεν υπάρχει κανένα ΠΑΡΑΔΟΣΗ_ΣΥΝΤΟΝΙΣΤΗ_<ημερομηνία>.md στον φάκελο _CLAUDE.'];
+  const imeres = imeraTopiki(tora) - imeraTopiki(t.allagi);
+  return [...titlos, imeres <= 1 ? `Ξεκίνα από αυτό: ${t.onoma}`
+    : `ΛΕΙΠΕΙ πρόσφατο: το τελευταίο είναι το ${t.onoma}, πριν από ${imeres} ημέρες. Αν δούλεψε συντονιστής από τότε, δεν άφησε σημείωμα.`];
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const riza = join(dirname(fileURLToPath(import.meta.url)), '..');
   let fakelos = null;
@@ -116,7 +136,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   // αποτίμηση του ίδιου του αρχείου, κανένα από τα δύο δεν τελείωνε («Detected unsettled top-level await»).
   // Η εισαγωγή γίνεται αφού τελειώσει η αποτίμηση, με then/catch.
   if (L) {
-    import('./lorides.mjs').then(({ ghLoridas, anafora, grammesThematon }) => {
+    import('./lorides.mjs').then(({ ghLoridas, anafora, grammesThematon, synedria }) => {
+      if (fakelos && synedria(L).syntonistis) {
+        try { console.log(grammesSimeiomatos(vreSimeiomata(fakelos)).join('\n')); }
+        catch (e) { console.log(`ADR-0013: δεν διαβάστηκαν τα σημειώματα παράδοσης (${String(e.message).slice(0, 120)})`); }
+      }
       const gh = ghLoridas(L);
       let grammes;
       try {

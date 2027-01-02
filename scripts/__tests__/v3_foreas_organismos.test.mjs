@@ -64,7 +64,7 @@ function neoDoc() {
 const klik = (doxeio, b, alt = false) => doxeio.akroates.filter(([t]) => t === 'click').forEach(([, f]) => f({ target: b, altKey: alt }));
 
 
-const omada = (d, id) => d.querySelectorAll(".v3-ep-omada").find(o => o.dataset.omada === id);
+const omada = (d, id) => d.querySelectorAll(".k-ep-omada").find(o => o.dataset.omada === id);
 const LEVELS = ['ΦΕΡΩΝ', 'ΣΕΝΑΖ_ΠΡΕΚΙΑ', 'ΣΚΑΛΕΣ', 'ΤΟΙΧΟΠΟΙΙΕΣ', 'ΔΑΠΕΔΑ'];
 // Στοιχεία του ορόφου 1 (η θέση στον πίνακα = id στοιχείου, όπως στο oratotita.js)
 const FEATS = [
@@ -163,7 +163,7 @@ function stise(apothiki = null) {
 
 test('μενού: ένας γονέας «Φέρων οργανισμός» με παιδιά κατά κλάση· οι Σκάλες χωριστή ομάδα· τα άλλα επίπεδα όπως πριν', () => {
   const { doxeio, ck, fk } = stise();
-  assert.deepEqual(doxeio.querySelectorAll('.v3-ep-omada').map(o => o.dataset.omada), ['A', 'S', 'B', 'C']);
+  assert.deepEqual(doxeio.querySelectorAll('.k-ep-omada').map(o => o.dataset.omada), ['A', 'S', 'B', 'C']);
   assert.deepEqual(omada(doxeio, 'A').querySelectorAll('button[data-fk]').map(b => b.dataset.fk),
     ['themelia', 'ypostylomata', 'dokoi', 'plakes', 'toixomata', 'senaz', 'loipos']);
   assert.equal(omada(doxeio, 'A').querySelectorAll('button[data-l3]').length, 0, 'τα επίπεδα της Α δεν εμφανίζονται πια');
@@ -179,7 +179,7 @@ test('κλικ στο παιδί: μόνο τα στοιχεία της κλάσ
   const { doxeio, ck, fk, kryfa, klhseis } = stise();
   klik(doxeio, fk('ypostylomata'));
   assert.deepEqual([...kryfa].sort(), ['1:0', '1:1']);
-  assert.equal(fk('ypostylomata').getAttribute('aria-pressed'), 'false');
+  assert.equal(fk('ypostylomata').getAttribute('aria-checked'), 'false');
   assert.equal(ck('A').getAttribute('aria-checked'), 'mixed');
   assert.equal(ck('S').getAttribute('aria-checked'), 'true');
   klik(doxeio, ck('A'));   // μερικώς → όλα ορατά
@@ -210,8 +210,8 @@ test('αποθήκη: παλιά κλειστή Α → κλειστές Α κα�
   const m = new Map(); const ap = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
   ap.setItem(KLEIDI_ANOIGMATOS, JSON.stringify(['A']));
   const { doxeio } = stise(ap);
-  assert.equal(omada(doxeio, 'A').querySelector('button.v3-ep-velos').getAttribute('aria-expanded'), 'false');
-  assert.equal(omada(doxeio, 'S').querySelector('button.v3-ep-velos').getAttribute('aria-expanded'), 'false');
+  assert.equal(omada(doxeio, 'A').querySelector('button.k-ep-velos').getAttribute('aria-expanded'), 'false');
+  assert.equal(omada(doxeio, 'S').querySelector('button.k-ep-velos').getAttribute('aria-expanded'), 'false');
   assert.deepEqual([...diavaseKleistes(ap)].sort(), ['A', 'S']);
 });
 
@@ -248,5 +248,5 @@ test('αλλαγή ορόφου με ίδιο πλήθος στοιχείων: �
   assert.deepEqual([...kryfa].sort(), ['2:2', '2:3'], 'τα υποστυλώματα του ορόφου 2, όχι οι θέσεις 0/1 του ορόφου 1');
   klik(doxeio, fk('skales'));
   assert.ok(kryfa.has('2:1') && !kryfa.has('1:2'), 'η σκάλα του ορόφου 2');
-  assert.equal(fk('ypostylomata').getAttribute('aria-pressed'), 'false');
+  assert.equal(fk('ypostylomata').getAttribute('aria-checked'), 'false');
 });

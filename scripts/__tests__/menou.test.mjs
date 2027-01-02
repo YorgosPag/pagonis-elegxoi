@@ -93,7 +93,7 @@ test('ARIA: κουμπί aria-haspopup=menu / aria-expanded / aria-controls· λ
   assert.equal(lista.hidden, true);
   assert.deepEqual(epiloges.map(b => [b.getAttribute('role'), b.getAttribute('aria-checked'), b.tabIndex]),
     [['menuitemradio', 'true', -1], ['menuitemradio', 'false', -1], ['menuitemradio', 'false', -1], ['menuitemradio', 'false', -1]]);
-  assert.equal(koumpi.textContent, 'Εμφάνιση: Σκίαση▾');
+  assert.equal(koumpi.textContent, 'Εμφάνιση: Σκίαση');
   assert.match(koumpi.className, /k-menou-koumpi/);
   assert.match(lista.className, /k-menou-lista/);
 });
@@ -109,7 +109,7 @@ test('ποντίκι: κλικ ανοίγει / κλείνει· επιλογή 
   epiloges[1].dispatchEvent(ev('click'));
   await tick();
   assert.equal(epilogi(), 'grammes');
-  assert.equal(koumpi.textContent, 'Εμφάνιση: Γραμμές▾');
+  assert.equal(koumpi.textContent, 'Εμφάνιση: Γραμμές');
   assert.deepEqual(epiloges.map(b => b.getAttribute('aria-checked')), ['false', 'true', 'false', 'false']);
   assert.equal(lista.hidden, true);
   assert.equal(doc.activeElement, koumpi);
@@ -188,7 +188,7 @@ test('pedia (π.χ. τομή με ύψος): role=group, χωρίς menuitemradi
   epiloges[1].dispatchEvent(ev('click'));
   await tick();
   assert.equal(lista.hidden, false);
-  assert.equal(koumpi.textContent, 'Εμφάνιση: Γραμμές▾');
+  assert.equal(koumpi.textContent, 'Εμφάνιση: Γραμμές');
   const e = ev('keydown', { key: 'ArrowDown' });
   epiloges[1].dispatchEvent(e);
   assert.equal(e.defaultPrevented, false, 'τα βελάκια μένουν στα πεδία (π.χ. ±0,01 στο ύψος)');
