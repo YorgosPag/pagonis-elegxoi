@@ -34,6 +34,10 @@ test('σελίδα προμετρήσεων: σήμανση πρώτη, φίλτ
     await eikona('1400');
     await s.trexe(`[...document.querySelectorAll('.k-chip')].find(b => b.textContent.startsWith('1ος ')).click();`);
     assert.deepEqual(await s.trexe(`return [location.search, document.querySelectorAll('.pm-grammi').length];`), ['?ergo=dokimi&f_orofos=01', 1]);
+    assert.deepEqual(await s.trexe(`let onoma = null, b = null; const palio = URL.createObjectURL, klik = HTMLAnchorElement.prototype.click;
+      URL.createObjectURL = x => { b = x; return palio.call(URL, x); }; HTMLAnchorElement.prototype.click = function () { onoma = this.download; };
+      try { document.getElementById('xlsx').click(); for (let n = 0; n < 200 && !onoma; n++) await new Promise(r => setTimeout(r, 25)); } finally { URL.createObjectURL = palio; HTMLAnchorElement.prototype.click = klik; }
+      return [onoma, [...new Uint8Array(await b.arrayBuffer()).slice(0, 2)], document.getElementById('minima').textContent];`), ['prometriseis_dokimi.xlsx', [0x50, 0x4b], '']);
     assert.deepEqual(s.konsola, []);
 
     // χαρτί: όλα ανοιχτά, η σήμανση μένει, τα κουμπιά των φίλτρων φεύγουν

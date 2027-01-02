@@ -26,11 +26,25 @@ function deixe(keimeno, { mporeiSyndesi = false, mporeiExodo = false } = {}) {
 }
 const arneitai = e => /permission[ _]denied/i.test(`${e?.code} ${e?.message}`);
 
+/** Το xlsx φτιάχνεται στο πάτημα, από τις γραμμές που φαίνονται. Ο κώδικάς του φορτώνεται μόνο τότε. */
+async function katevaseXlsx(r, meta, { trexouses, onomata }) {
+  const [{ xlsxPrometriseon }, { MIME_XLSX }] = await Promise.all([import('./prometriseis-xlsx.js'), import('./xlsx.js')]);
+  const url = URL.createObjectURL(new Blob([xlsxPrometriseon(r, trexouses(), onomata, meta)], { type: MIME_XLSX })), a = document.createElement('a');
+  a.href = url;
+  a.download = `prometriseis_${ergo}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 /** Η σελίδα με το αρχείο διαβασμένο και ελεγμένο. */
 function stise(r, meta) {
-  const { anoixeOla } = selidaPrometriseon($('prometriseis'), r, { meta, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
-  window.addEventListener('beforeprint', anoixeOla);   // και από το μενού του browser
+  const selida = selidaPrometriseon($('prometriseis'), r, { meta, search: () => location.search, allaxe: q => history.replaceState(null, '', `${location.pathname}${q}`) });
+  window.addEventListener('beforeprint', selida.anoixeOla);   // και από το μενού του browser
   $('ektyposi').onclick = () => window.print();
+  $('xlsx').onclick = () => {
+    $('minima').textContent = '';
+    katevaseXlsx(r, meta, selida).catch(e => { console.error(e); $('minima').textContent = 'Το Excel δεν φτιάχτηκε. Δοκίμασε ανανέωση.'; });
+  };
   grammiErgaleion(document, { mitroo: ENTOLES_PROMETRISEON, diakoptis: $('ergaleia'), popover: false, paleta: false, mnimi });
   document.body.dataset.provoli = 'prometriseis';
 }
