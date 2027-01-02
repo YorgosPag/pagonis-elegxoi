@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { anthropakiUI, plithosXoron, orofoiAnazitisis, KEIMENA, KOUMPIA_KINISIS } = await import('../../public/v3/anthropaki_ui.js');
+const { minima3d } = await import('../../public/v3/minima_3d.js');
 const { Gegonota } = await import('../../public/v3/gegonota.js');
 const THREE = await import('three');
 
@@ -229,6 +230,58 @@ test('ΜΕΣΑ-ΜΕΛ-01: διαμέρισμα που δεν είναι σε ο�
   t.ctx.orofos = '2'; t.ctx.oratoi = () => ['2'];
   t.lavi.dispatchEvent(gegonos('click'));
   assert.equal(t.kliseis.at(-1).thesi[1], 6 + 1.7);
+  t.ak.abort();
+});
+
+test('ΜΕΣΑ-ΜΕΛ-01: κλικ στη μελέτη χωρίς χώρο του διαμερίσματος ⇒ μήνυμα του 3D με την αιτία· με χώρο κανένα', () => {
+  const akinito = { kwd: 'K-QQ-9.99', domatia: () => [] };
+  const t = neo({ fs: OROFOS_MELETIS, r: { akinito } });
+  t.ctx.minima = minima3d(t.goneas, { xronometra: { setTimeout: () => 1, clearTimeout() {} } });
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.ui.mesa, false);
+  assert.equal(t.ctx.minima.keimeno(), KEIMENA.xorisAkinito);
+  t.ctx.minima.krypse();
+  akinito.kwd = 'K-QQ-1.01';
+  const m = neo({ fs: OROFOS_MELETIS, r: { akinito } });
+  m.ctx.minima = minima3d(m.goneas, { xronometra: { setTimeout: () => 1, clearTimeout() {} } });
+  m.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(m.ui.mesa, true);
+  assert.equal(m.ctx.minima.orato(), false);
+  t.ak.abort(); m.ak.abort();
+});
+
+test('ΜΕΣΑ-ΜΕΛ-01: όροφος χωρίς χώρους ⇒ η μελέτη λέει την αιτία στο κλικ, η σελίδα ελέγχων μένει όπως ήταν', () => {
+  for (const [r, keimeno] of [[{ akinito: { kwd: 'K-QQ-1.01', domatia: () => [] } }, KEIMENA.xoris], [{}, '']]) {
+    const t = neo({ fs: XORIS, r });
+    t.ctx.minima = minima3d(t.goneas, { xronometra: { setTimeout: () => 1, clearTimeout() {} } });
+    t.lavi.dispatchEvent(gegonos('click'));
+    assert.equal(t.ctx.minima.keimeno(), keimeno);
+    assert.equal(t.ui.mesa, false);
+    t.ak.abort();
+  }
+});
+
+test('ΜΕΣΑ-ΜΕΛ-01: οι χώροι δεν φορτώθηκαν ⇒ η μελέτη το λέει, η σελίδα ελέγχων μένει όπως ήταν', async () => {
+  for (const [r, keimeno] of [[{ akinito: { kwd: 'K-QQ-1.01', domatia: () => [] } }, KEIMENA.denFortosan], [{}, '']]) {
+    const t = neo({ fs: XORIS, r });
+    t.ctx.xoroi = { energo: true, katastasi: () => 'sfalma', fortose: async () => false, featsOrofou: () => [] };
+    t.ctx.minima = minima3d(t.goneas, { xronometra: { setTimeout: () => 1, clearTimeout() {} } });
+    t.ctx.ev.emit('xoroi', {});
+    t.lavi.dispatchEvent(gegonos('click'));
+    await new Promise(f => setImmediate(f));
+    assert.equal(t.ctx.minima.keimeno(), keimeno);
+    assert.equal(t.ui.mesa, false);
+    t.ak.abort();
+  }
+});
+
+test('ΜΕΣΑ-ΜΕΛ-01: σύρση πίσω στο κουμπί ≠ κλικ ⇒ κανένα μήνυμα', () => {
+  const t = neo({ fs: OROFOS_MELETIS, r: { akinito: { kwd: 'K-QQ-9.99', domatia: () => [] } } });
+  t.ctx.minima = minima3d(t.goneas, { xronometra: { setTimeout: () => 1, clearTimeout() {} } });
+  t.lavi.dispatchEvent(gegonos('pointerdown'));
+  t.lavi.dispatchEvent(gegonos('pointermove', { clientX: 40 }));
+  t.lavi.dispatchEvent(gegonos('click'));
+  assert.equal(t.ctx.minima.orato(), false);
   t.ak.abort();
 });
 

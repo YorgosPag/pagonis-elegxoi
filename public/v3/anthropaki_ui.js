@@ -11,6 +11,8 @@ export const KEIMENA = Object.freeze({
   laviT: 'Μπες μέσα: σύρε το ανθρωπάκι πάνω σε χώρο του 3D (ή πάτησέ το για τον μεγαλύτερο χώρο του ορόφου)',
   laviTAkinito: 'Μπες μέσα: σύρε το ανθρωπάκι πάνω σε χώρο του 3D (ή πάτησέ το για τον μεγαλύτερο χώρο του διαμερίσματος)',
   xoris: 'Δεν υπάρχουν χώροι (IfcSpace) στα δεδομένα του ορόφου: το «Μπες μέσα» θέλει τους χώρους στην εξαγωγή του μοντέλου',
+  xorisAkinito: 'Δεν βρέθηκε χώρος του διαμερίσματος στον όροφο που φαίνεται. Αν έχει κι άλλον όροφο, διάλεξέ τον.',
+  denFortosan: 'Οι χώροι του μοντέλου δεν φορτώθηκαν. Δοκίμασε ξανά.',
   exodos: 'Έξοδος', exodosT: 'Έξοδος στην όψη που είχες πριν (Esc)',
   kinisi: 'Κίνηση μέσα στον χώρο',
   matia: 'Ύψος ματιού (μ.)',
@@ -147,13 +149,16 @@ export function anthropakiUI(ctx) {
   const kinithike = e => { if (arxi && Math.hypot(e.clientX - arxi[0], e.clientY - arxi[1]) > 5) syrthike = true; };
   lavi.addEventListener('pointermove', kinithike, { signal });
   egg?.addEventListener?.('pointermove', kinithike, { capture: true, signal });
+  // ΜΕΣΑ-ΜΕΛ-01: το κλικ δεν μένει βουβό στη σελίδα μελέτης· η αιτία στο μήνυμα του 3D (minima_3d.js)
+  const exigise = keimeno => { if (kwdSelidas) ctx.minima?.deixe?.(keimeno); };
   lavi.addEventListener('click', e => {
     e.stopPropagation();
     const htan = syrthike; syrthike = false; arxi = null;
-    if (htan || !diathesimo || mesaEnergo(v3)) return;
-    if (ctx.xoroi?.energo && ctx.xoroi.katastasi() !== 'etoimo') { ctx.xoroi.fortose().then(ok => ok && lavi.click?.()); return; }
+    if (htan || mesaEnergo(v3)) return;
+    if (!diathesimo) { exigise(KEIMENA.xoris); return; }
+    if (ctx.xoroi?.energo && ctx.xoroi.katastasi() !== 'etoimo') { ctx.xoroi.fortose().then(ok => { if (ok) lavi.click?.(); else if (!signal?.aborted) exigise(KEIMENA.denFortosan); }); return; }
     const { fs, xoros } = xorosKlik();
-    if (xoros == null) return;
+    if (xoros == null) { exigise(KEIMENA.xorisAkinito); return; }
     const a = mpesMesa(v3, { canvas, feats: fs, xoros, ypsos, otanVgei: vgike });
     if (a) mpike(a);
   }, { signal });
