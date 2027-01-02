@@ -69,6 +69,14 @@ export function arxeioStatikon(ergo) {
   return f;
 }
 
+/** Το αρχείο JSON με τις προμετρήσεις ("prometriseis" στο config.json, ADR-0049), ή null αν το έργο δεν έχει. */
+export function arxeioPrometriseon(ergo) {
+  const f = rythmiseisErgou(ergo).prometriseis;
+  if (f == null) return null;
+  if (typeof f !== 'string' || !/\.json$/i.test(f)) throw new Error(`Το "prometriseis" του έργου «${ergo}» στο config.json δεν είναι αρχείο .json`);
+  return f;
+}
+
 /** Το "glb_klasi" του έργου στο config.json (ακατέργαστο· το ελέγχει το glb_klasi.mjs) ή null (ΚΛΑΣΗ-02). */
 export const glbKlasiErgou = ergo => rythmiseisErgou(ergo).glb_klasi ?? null;
 

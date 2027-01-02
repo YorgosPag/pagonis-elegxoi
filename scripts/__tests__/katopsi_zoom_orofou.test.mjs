@@ -26,7 +26,7 @@ function selida() {
     const st = {f: 1, c: 'c', v: {}, on: {}, sel: null}, koumpia = {}, $ = s => koumpia[s] ||= {textContent: '', innerHTML: ''};
     const svg = {setAttribute: (k, v) => { if (k === 'viewBox') x.viewBox = v; }}, G = {innerHTML: '', querySelectorAll: () => []};
     const document = {querySelectorAll: () => []}, console = globalThis.console;
-    const keno = () => {}, ovsum = keno, ypov = keno, notes = keno, layers = keno, table = keno, slist = keno, tabs = keno, barh = keno,
+    const keno = () => {}, ovsum = keno, ypov = keno, notes = keno, layers = keno, table = keno, slist = keno, tabs = keno, zografiseKatopsi = keno,
       info = keno, header = keno, overview = keno, totals = keno, save = keno, pressAll = keno, pes = keno, select = keno;
     const allLayers = () => [], drawLayer = () => '', V3 = {sync: () => { x.sync++; }}, sioph = f => f();
     const v3 = {on: (g, f) => { x[g] = f; }, opsi: {anoixe: async () => ({ok: true})}, epilogi: {polla: () => { x.polla++; }}, stoixeia: () => ({})};

@@ -219,7 +219,7 @@ test('«Ομάδα» χωρίς πάροχο ή με άρνηση της βάσ�
 
 test('κάθε σελίδα μετρά, και ζητά τον κώδικα με import(): χωρίς αυτόν ανοίγει κανονικά', () => {
   const diavase = f => readFileSync(new URL(`../../public/${f}`, import.meta.url), 'utf8');
-  for (const f of ['fortotis', 'kataskevi-fortotis', 'meleti-fortotis', 'statika-fortotis', 'sxedia-fortotis', 'syzitisi-fortotis', 'xiliosta-fortotis']) {
+  for (const f of ['fortotis', 'kataskevi-fortotis', 'meleti-fortotis', 'prometriseis-fortotis', 'statika-fortotis', 'sxedia-fortotis', 'syzitisi-fortotis', 'xiliosta-fortotis']) {
     const k = diavase(`${f}.js`);
     assert.match(k, /import\('\.\/xronos_syndesi\.js'\)[\s\S]{0,200}metraXrono\(db, ergo, xristis\)[\s\S]{0,20}\.catch\(\(\) => \{\}\)/, f);
     assert.doesNotMatch(k, /from '\.\/xronos/, f);

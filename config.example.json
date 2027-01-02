@@ -11,6 +11,7 @@
       "sxedia_dwg": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΧΕΔΙΑ_DWG>",
       "xiliosta": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΧΙΛΙΟΣΤΑ>/xiliosta.json",
       "statika": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΣΤΑΤΙΚΑ>/statika.json",
+      "prometriseis": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/_CLAUDE/<ΠΡΟΜΕΤΡΗΣΕΙΣ>/prometriseis.json",
       "glb_klasi": {
         "ifc": "<ΦΑΚΕΛΟΣ_ΕΡΓΟΥ>/<ΜΟΝΤΕΛΟ>.ifc",
         "python": "<ΦΑΚΕΛΟΣ_PAGONIS_BIM>/.venv/Scripts/python.exe",
