@@ -1469,6 +1469,7 @@ $('#slist').onclick = e => {
 };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable=true]')) return;   // γράφει σε πεδίο: κανένα πλήκτρο της σελίδας (ίδια λίστα με το PEDIO_KEIMENOU του v3/pliktra.js)
   if ($('dialog[open]')) return;   // παράθυρο ανοιχτό: τα πλήκτρα tis selidas den trexoun
   const k = e.key.toLowerCase();
   if (/^[0-9]$/.test(k) && E.orofoi.some(o => o.f === +k)) { st.f = +k; save(); overview(); draw(); return; }
